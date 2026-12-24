@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Exclusive.Deconvolution.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Covering.DensityTheoremExtensions
+import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -118,10 +119,9 @@ theorem im_regulatedHardKernelLO (ε x ξ : ℝ) :
       π * (upperHalfPlanePoissonKernel (ξ + ε * I) x -
         upperHalfPlanePoissonKernel (-ξ + ε * I) x) := by
   rw [im_regulatedHardKernelLO_eq, upperHalfPlanePoissonKernel_eq,
-    upperHalfPlanePoissonKernel_eq]
-  simp only [normSq_apply, add_re, add_im, sub_re, sub_im, neg_re, neg_im, mul_re, mul_im,
-    ofReal_re, ofReal_im, I_re, I_im, mul_one, mul_zero, add_zero, zero_add, sub_self, zero_sub,
-    mul_neg, neg_mul, neg_neg, neg_zero, sub_neg_eq_add]
+    upperHalfPlanePoissonKernel_eq, normSq_ofReal_sub, normSq_ofReal_sub]
+  simp only [add_re, add_im, neg_re, neg_im, ofReal_re, ofReal_im, mul_I_re, mul_I_im, neg_zero,
+    add_zero, zero_add]
   field_simp
   ring
 
@@ -210,21 +210,22 @@ theorem regulatedCffLO_eq_of_forall_sub_neg_eq {ε : ℝ} (hε : ε ≠ 0) {H₁
 
 /-! ## The imaginary part -/
 
-/-- For `ε > 0`, the imaginary part of the regulated Compton form factor is `π` times the
+/-- For `ε ≠ 0`, the imaginary part of the regulated Compton form factor is `π` times the
 difference of the Poisson integrals of `x ↦ H(x, ξ, t)` over `[-1, 1]` at `ξ + iε` and
 `-ξ + iε`. -/
-theorem im_regulatedCffLO {ε : ℝ} (hε : 0 < ε) {H : Gpd Flavor} {i : Flavor} {ξ t : ℝ}
+theorem im_regulatedCffLO {ε : ℝ} (hε : ε ≠ 0) {H : Gpd Flavor} {i : Flavor} {ξ t : ℝ}
     (hH : IntegrableOn (fun x => H i x ξ t) (Icc (-1) 1)) :
     (regulatedCffLO ε H i ξ t).im =
       π * ((∫ x in Icc (-1 : ℝ) 1, upperHalfPlanePoissonKernel (ξ + ε * I) x * H i x ξ t) -
         ∫ x in Icc (-1 : ℝ) 1, upperHalfPlanePoissonKernel (-ξ + ε * I) x * H i x ξ t) := by
   have hP (z : ℂ) :
       IntegrableOn (fun x => upperHalfPlanePoissonKernel z x * H i x ξ t) (Icc (-1) 1) := by
-    have hg := integrable_upperHalfPlanePoissonMeasure_indicator measurableSet_Icc hH
+    have hg := integrable_upperHalfPlanePoissonMeasure_of_integrable
+      (hH.integrable_indicator measurableSet_Icc)
     exact (integrable_upperHalfPlanePoissonKernel_smul hg z).integrableOn.congr_fun
       (fun x hx => by simp [indicator_of_mem hx]) measurableSet_Icc
   rw [regulatedCffLO_def, ← RCLike.im_to_complex,
-    ← integral_im (integrableOn_regulatedHardKernelLO_mul hε.ne' hH ξ),
+    ← integral_im (integrableOn_regulatedHardKernelLO_mul hε hH ξ),
     ← integral_sub (hP _) (hP _), ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Icc fun x _ => ?_
   simp only [RCLike.im_to_complex, im_mul_ofReal, im_regulatedHardKernelLO]
@@ -246,9 +247,11 @@ theorem tendsto_im_regulatedCffLO_of_tendsto_lintegral {H : Gpd Flavor} {i : Fla
   have hlim (x₀ : ℝ) (hx₀ : x₀ ∈ Ioo (-1 : ℝ) 1) :=
     tendsto_setIntegral_upperHalfPlanePoissonKernel_mul_of_tendsto (f := fun x => H i x ξ t)
       measurableSet_Icc hH (Icc_mem_nhds hx₀.1 hx₀.2)
-  have hlim₂ := ((hlim ξ hξ' hpos).sub (hlim (-ξ) hnξ' (by simpa using hneg))).const_mul π
+  have hlim₂ := ((hlim ξ hξ' hpos).sub (hlim (-ξ) hnξ' hneg)).const_mul π
+  -- The second pole is `↑(-ξ) + iε`; `push_cast` writes it as `-↑ξ + iε`, as in the goal.
   push_cast at hlim₂
-  exact hlim₂.congr' (eventually_nhdsWithin_of_forall fun ε hε => (im_regulatedCffLO hε hH).symm)
+  exact hlim₂.congr' (eventually_nhdsWithin_of_forall fun ε hε =>
+    (im_regulatedCffLO hε.ne' hH).symm)
 
 /-- **The imaginary part of the leading-order Compton form factor.** Let `x ↦ H(x, ξ, t)` be
 integrable on `[-1, 1]` and continuous at `x = ξ` and `x = -ξ`, with `|ξ| < 1`. Then
