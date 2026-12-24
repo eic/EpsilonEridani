@@ -24,9 +24,23 @@ one-body weights after eliminating the second spatial momentum by momentum conse
 The factors of `2π` follow the convention in which each leg contributes `(2π)⁻³` and the
 four-momentum constraint contributes `(2π)⁴`.
 
-The change of variables uses `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi` for polar
-integration and `Real.hasDerivAt_sqrt_sq_add` for the energy Jacobian.
-For the two-body phase-space formula see E. Byckling and K. Kajantie, *Particle Kinematics* (1973).
+## Main results
+
+* `twoBodyRestMomenta` parametrizes the pair of final momenta by direction.
+* `twoBodyRestMeasure` transports the scaled solid-angle measure to the momentum pair.
+* `lintegral_twoBodyRestMeasure` expresses integration against the measure as an angular integral.
+* `ae_add_eq_and_onShell_twoBodyRestMeasure` gives momentum conservation and both mass-shell
+  conditions almost everywhere.
+* `setLIntegral_Ioi_lintegral_twoBodyRestMeasure` recovers the product of the one-body weights
+  on the chart `(p,-p)` by integrating over the total rest energy.
+* `twoBodyRestMeasure_apply_univ` and `twoBodyRestMeasure_zero_zero_apply_univ` give the
+  total mass above threshold and its value for two massless particles.
+
+## References
+
+* E. Byckling and K. Kajantie, *Particle Kinematics* (1973), for the two-body phase-space formula.
+* TauCeti's polar integration theorem `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`
+  and square-root derivative `Real.hasDerivAt_sqrt_sq_add`.
 -/
 
 public section
@@ -37,6 +51,12 @@ open MeasureTheory Metric Set Real
 open scoped ENNReal Lorentz.Vector
 
 namespace EpsilonEridani.QFT.Scattering.Kinematics
+
+/-- The momentum formula is measurable in the rest energy for fixed masses. -/
+@[fun_prop]
+theorem measurable_twoBodyMomentum (m₁ m₂ : ℝ) : Measurable (twoBodyMomentum · m₁ m₂) := by
+  simp only [twoBodyMomentum_def, kallen_def]
+  fun_prop
 
 namespace PhaseSpace
 
@@ -130,12 +150,11 @@ theorem twoBodyRestMomenta_fst_add_snd {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (
     onShellEnergy_def, norm_neg,
     TauCeti.norm_smul_of_mem_sphere (twoBodyMomentum_nonneg hM'.le m₁ m₂) u]
   exact congrArg (fun E => Lorentz.Vector.ofTimeAndSpatial E 0)
-    (sqrt_add_sqrt_twoBodyMomentum_eq hM' (kallen_sq_sq_pos h₁ h₂ hM).le
-      (abs_sq_sub_sq_le_of_threshold h₁ h₂ hM.le))
+    (sqrt_add_sqrt_twoBodyMomentum_eq_of_lt h₁ h₂ hM)
 
 /-- Almost every momentum pair in the rest-frame measure conserves momentum and lies on both
 mass shells. -/
-theorem ae_twoBodyRestMeasure {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
+theorem ae_add_eq_and_onShell_twoBodyRestMeasure {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
     ∀ᵐ q ∂twoBodyRestMeasure M m₁ m₂,
       q.1 + q.2 = Lorentz.Vector.ofTimeAndSpatial M 0 ∧
         ⟪q.1, q.1⟫ₘ = m₁ ^ 2 ∧ ⟪q.2, q.2⟫ₘ = m₂ ^ 2 := by
@@ -152,15 +171,6 @@ theorem ae_twoBodyRestMeasure {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 
         by simp [twoBodyRestMomenta_def]⟩
   · rw [twoBodyRestMeasure_eq_zero_of_le (le_of_not_gt hM)]
     simp
-
-private theorem image_sqrt_add_sqrt_sq_Ioi {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
-    (fun r => √(m₁ ^ 2 + r ^ 2) + √(m₂ ^ 2 + r ^ 2)) '' Ioi 0 = Ioi (m₁ + m₂) := by
-  refine Subset.antisymm (image_subset_iff.mpr fun _ hr => add_lt_sqrt_add_sqrt h₁ h₂ hr) ?_
-  intro M hM
-  have hM' := (add_nonneg h₁ h₂).trans_lt (mem_Ioi.mp hM)
-  have hk := kallen_sq_sq_pos h₁ h₂ hM
-  exact ⟨twoBodyMomentum M m₁ m₂, twoBodyMomentum_pos hM' hk,
-    sqrt_add_sqrt_twoBodyMomentum_eq hM' hk.le (abs_sq_sub_sq_le_of_threshold h₁ h₂ hM.le)⟩
 
 private theorem lintegral_radialWeight {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
     (f : ℝ → ℝ≥0∞) :
@@ -179,7 +189,7 @@ private theorem lintegral_radialWeight {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h�
   have hE₂ := sqrt_sq_add_sq_pos m₂ hr
   have hr' : 0 < r := hr
   have hd : 0 < r / √(m₁ ^ 2 + r ^ 2) + r / √(m₂ ^ 2 + r ^ 2) := by positivity
-  rw [twoBodyMomentum_sqrt_add_sqrt h₁ h₂ hr, ← mul_assoc, abs_of_pos hd,
+  rw [twoBodyMomentum_sqrt_add_sqrt hr, ← mul_assoc, abs_of_pos hd,
     ← ENNReal.ofReal_mul hd.le]
   congr 2
   field_simp [Real.pi_ne_zero, hE₁.ne', hE₂.ne', (add_pos hE₁ hE₂).ne']
@@ -224,7 +234,7 @@ theorem setLIntegral_Ioi_lintegral_twoBodyRestMeasure {m₁ m₂ : ℝ} (h₁ : 
   ring
 
 /-- The total two-body phase space above threshold is the angular weight times `4π`. -/
-theorem twoBodyRestMeasure_univ {M m₁ m₂ : ℝ} (hM : m₁ + m₂ < M) :
+theorem twoBodyRestMeasure_apply_univ {M m₁ m₂ : ℝ} (hM : m₁ + m₂ < M) :
     twoBodyRestMeasure M m₁ m₂ univ =
       ENNReal.ofReal (twoBodyMomentum M m₁ m₂ / (4 * π * M)) := by
   rw [twoBodyRestMeasure_eq_smul_map hM, smul_apply, smul_eq_mul,
@@ -240,9 +250,9 @@ theorem twoBodyRestMeasure_univ {M m₁ m₂ : ℝ} (hM : m₁ + m₂ < M) :
     ring
 
 /-- In the massless case the integrated two-body phase space is `1 / (8π)`. -/
-theorem twoBodyRestMeasure_zero_zero_univ {M : ℝ} (hM : 0 < M) :
+theorem twoBodyRestMeasure_zero_zero_apply_univ {M : ℝ} (hM : 0 < M) :
     twoBodyRestMeasure M 0 0 univ = ENNReal.ofReal (1 / (8 * π)) := by
-  rw [twoBodyRestMeasure_univ (by simpa using hM), twoBodyMomentum_zero_zero]
+  rw [twoBodyRestMeasure_apply_univ (by simpa using hM), twoBodyMomentum_zero_zero]
   congr 1
   field_simp
   norm_num
