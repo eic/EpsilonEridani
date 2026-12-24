@@ -340,13 +340,11 @@ private theorem cpow_neg_two_smul_one_sub_inv_cpow_div {s : ℂ} {t : ℝ} (ht :
     (t : ℂ) ^ (-(1 : ℂ) - 1) • ((1 - ((t⁻¹ : ℝ) : ℂ) ^ s) / (1 - ((t⁻¹ : ℝ) : ℂ))) =
       ((t : ℂ)⁻¹ - (t : ℂ) ^ (-(s + 1))) / ((t : ℂ) - 1) := by
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 (by linarith)
-  have ht1 : (t : ℂ) - 1 ≠ 0 := by
-    rw [sub_ne_zero, Ne, ← ofReal_one, ofReal_inj]
-    linarith
+  have ht1 : (t : ℂ) - 1 ≠ 0 := by exact_mod_cast (sub_pos.2 ht).ne'
   have hu : (t : ℂ) ^ s ≠ 0 := cpow_ne_zero_iff.2 (Or.inl ht0)
   rw [ofReal_inv, inv_cpow _ _ (by rw [arg_ofReal_of_nonneg (by linarith)]; exact Real.pi_pos.ne),
-    neg_add, cpow_add _ _ ht0, cpow_neg, cpow_neg_one, show -(1 : ℂ) - 1 = -2 by norm_num,
-    cpow_neg, show (2 : ℂ) = ((2 : ℕ) : ℂ) by norm_num, cpow_natCast, smul_eq_mul]
+    show -(1 : ℂ) - 1 = -2 by norm_num]
+  simp only [neg_add, cpow_add _ _ ht0, cpow_neg, cpow_one, cpow_two, smul_eq_mul]
   field_simp
 
 /-- The integrand `(1 - z ^ s) / (1 - z)` of Gauss's integral for `S₁(s)` is integrable on the

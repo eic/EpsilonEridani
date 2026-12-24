@@ -88,8 +88,9 @@ converges.
 * `KernelForm.mellinDis_convolve_pairing_of_re_pos`: for `Re N > 0` the plus part contributes
   `-p S₁(N - 1)`, with `S₁` the continued harmonic sum, so that
   `M[P ⊗ f](N) = (M[r](N) - p S₁(N - 1) + d) M[f](N)` at every complex index of the half-plane.
-* `KernelForm.ofReal_moment`: the moment at a real index `σ > 0` is
-  `∫₀¹ r z z ^ (σ - 1) dz - p S₁(σ - 1) + d`, the real-index form of `KernelForm.pairing_pow`.
+* `KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add`: the moment at a real index
+  `σ > 0` is `∫₀¹ r z z ^ (σ - 1) dz - p S₁(σ - 1) + d`, the real-index form of
+  `KernelForm.pairing_pow`.
 * `KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne`: the pairing is the
   coefficient functional `ofRegular r + p • plusOneMinus + deltaAtOne d` of
   `EpsilonEridani.QFT.Factorization.Convolution.Functional`.
@@ -401,7 +402,8 @@ theorem pairing_pow (P : KernelForm) (n : ℕ) :
 digamma function: the plus part contributes `-S₁(σ - 1)`
 (`EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic`). At `σ = n + 1` this
 is `pairing_pow`. -/
-theorem ofReal_moment (P : KernelForm) {σ : ℝ} (hσ : 0 < σ) :
+theorem ofReal_moment_eq_integral_sub_complexHarmonic_add (P : KernelForm) {σ : ℝ}
+    (hσ : 0 < σ) :
     (P.moment σ : ℂ) = ((∫ z in (0 : ℝ)..1, P.regular z * z ^ (σ - 1) : ℝ) : ℂ) -
       P.plusCoeff * complexHarmonic (σ - 1) + P.deltaCoeff := by
   rw [moment_def, pairing_def]
