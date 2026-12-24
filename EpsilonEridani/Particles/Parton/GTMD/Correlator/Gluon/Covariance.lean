@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Gluon.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.LinearIsometryEquiv
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 
 /-!

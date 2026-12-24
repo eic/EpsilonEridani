@@ -11,7 +11,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.LinearIsometryEquiv
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
 
 /-!
 # The unintegrated off-forward quark correlator

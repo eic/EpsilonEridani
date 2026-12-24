@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.LinearIsometryEquiv
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
 
 /-!
 # Transverse covariance of the quark correlator
