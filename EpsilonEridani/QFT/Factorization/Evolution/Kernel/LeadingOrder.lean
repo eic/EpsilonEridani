@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
+import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
 # The leading-order splitting kernels
@@ -66,6 +67,11 @@ what makes the second momentum identity hold.
   and `N ≥ 2` for `P_gg`, in terms of the harmonic numbers `S₁(N) = H_N`.
 * `pgg_deltaCoeff_eq_beta0_div_two`: the delta coefficient of `P_gg` is `β₀ / 2`.
 * `moment_pqq_one`: quark-number conservation.
+* `moment_pqq_add_one_sub_moment_pqq`, `moment_pqq_add_one_le`, `moment_pqq_add_one_lt`,
+  `moment_pqq_antitone`, `moment_pqq_strictAnti`: for `C_F > 0` the natural moments of `P_qq`
+  decrease strictly with the index.
+* `moment_pqq_neg`, `moment_pqq_eq_zero_iff`: for `C_F > 0` every natural moment beyond quark
+  number is negative, and for `C_F ≠ 0` quark number is the only natural moment that vanishes.
 * `moment_pqq_two_add_moment_pgq_two_eq_zero`,
   `moment_pgg_two_add_moment_pqgSinglet_two_eq_zero`: momentum conservation in the quark and the
   gluon column.
@@ -511,6 +517,84 @@ theorem moment_pgg_two_add_moment_pqgSinglet_two_eq_zero :
     (pgg c).moment 2 + (pqgSinglet c).moment 2 = 0 := by
   rw [moment_pgg_two, moment_pqgSinglet_two]
   ring
+
+/-! ### Ordering of the quark-to-quark moments
+
+At natural indices the quark-to-quark moments decrease strictly: for `C_F > 0`,
+`γ_qq(N + 1) < γ_qq(N)` for every `N ≥ 1`, since the step
+`-2 C_F (1 / (N + 1) + 1 / (N (N + 1) (N + 2)))` is negative. With `γ_qq(1) = 0` this makes
+quark number the only conserved natural moment, and every later moment negative. -/
+
+/-- The step of the quark-to-quark moment between consecutive natural indices `N ≥ 1`:
+`γ_qq(N + 1) - γ_qq(N) = -2 C_F (1 / (N + 1) + 1 / (N (N + 1) (N + 2)))`. -/
+theorem moment_pqq_add_one_sub_moment_pqq {N : ℕ} (hN : N ≠ 0) :
+    (pqq c).moment ((N : ℝ) + 1) - (pqq c).moment N =
+      -(2 * c.cF * (1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) * (N + 1) * (N + 2)))) := by
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  rw [← Nat.cast_add_one, moment_pqq c hN, moment_pqq c N.succ_ne_zero, harmonic_succ]
+  push_cast
+  field_simp
+  ring
+
+/-- For `C_F ≥ 0`, the quark-to-quark moment does not increase between consecutive natural
+indices `N ≥ 1`: `γ_qq(N + 1) ≤ γ_qq(N)`. -/
+theorem moment_pqq_add_one_le (hc : 0 ≤ c.cF) {N : ℕ} (hN : N ≠ 0) :
+    (pqq c).moment ((N : ℝ) + 1) ≤ (pqq c).moment N := by
+  have h := moment_pqq_add_one_sub_moment_pqq c hN
+  have hp : 0 ≤ 1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) * (N + 1) * (N + 2)) := by positivity
+  linarith [mul_nonneg hc hp]
+
+/-- For `C_F > 0`, the quark-to-quark moment decreases strictly between consecutive natural
+indices `N ≥ 1`: `γ_qq(N + 1) < γ_qq(N)`. -/
+theorem moment_pqq_add_one_lt (hc : 0 < c.cF) {N : ℕ} (hN : N ≠ 0) :
+    (pqq c).moment ((N : ℝ) + 1) < (pqq c).moment N := by
+  have h := moment_pqq_add_one_sub_moment_pqq c hN
+  have hp : 0 < 1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) * (N + 1) * (N + 2)) := by
+    have : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+    positivity
+  linarith [mul_pos hc hp]
+
+/-- For `C_F > 0`, the quark-to-quark moments `γ_qq(n + 1)` are strictly antitone in `n`. -/
+theorem moment_pqq_strictAnti (hc : 0 < c.cF) :
+    StrictAnti fun n : ℕ => (pqq c).moment ((n : ℝ) + 1) :=
+  strictAnti_nat_of_succ_lt fun n => by
+    simpa only [Nat.cast_add_one] using moment_pqq_add_one_lt c hc n.succ_ne_zero
+
+/-- For `C_F ≥ 0`, the quark-to-quark moments `γ_qq(n + 1)` are antitone in `n`. -/
+theorem moment_pqq_antitone (hc : 0 ≤ c.cF) :
+    Antitone fun n : ℕ => (pqq c).moment ((n : ℝ) + 1) :=
+  antitone_nat_of_succ_le fun n => by
+    simpa only [Nat.cast_add_one] using moment_pqq_add_one_le c hc n.succ_ne_zero
+
+/-- For `N ≥ 2` the bracket of the closed form `moment_pqq`, the quark-to-quark moment per unit
+of `C_F`, is negative: `3/2 - 2 S₁(N) + 1/(N (N+1)) < 0`. -/
+private theorem three_div_two_sub_two_mul_harmonic_add_neg {N : ℕ} (hN : 2 ≤ N) :
+    3 / 2 - 2 * (harmonic N : ℝ) + 1 / ((N : ℝ) * (N + 1)) < 0 := by
+  have hH : (3 / 2 : ℝ) ≤ harmonic N := by
+    have h : ((harmonic 2 : ℚ) : ℝ) ≤ harmonic N := Rat.cast_le.2 (TauCeti.harmonic_monotone hN)
+    rw [harmonic_two] at h
+    push_cast at h
+    exact h
+  have hN' : (1 : ℝ) ≤ (N : ℝ) * (N + 1) := by
+    have : (2 : ℝ) ≤ N := by exact_mod_cast hN
+    nlinarith
+  have : 1 / ((N : ℝ) * (N + 1)) ≤ 1 := (div_le_one (by linarith)).2 hN'
+  linarith
+
+/-- For `C_F > 0`, every quark-to-quark moment at a natural index `N ≥ 2` is negative. -/
+theorem moment_pqq_neg (hc : 0 < c.cF) {N : ℕ} (hN : 2 ≤ N) : (pqq c).moment N < 0 := by
+  rw [moment_pqq c (by omega)]
+  exact mul_neg_of_pos_of_neg hc (three_div_two_sub_two_mul_harmonic_add_neg hN)
+
+/-- For `C_F ≠ 0`, quark number is the only conserved natural moment of `P_qq`: at a natural
+index `N ≥ 1`, `γ_qq(N) = 0` if and only if `N = 1`. -/
+theorem moment_pqq_eq_zero_iff (hc : c.cF ≠ 0) {N : ℕ} (hN : N ≠ 0) :
+    (pqq c).moment N = 0 ↔ N = 1 := by
+  refine ⟨fun h => ?_, fun h => by simp [h]⟩
+  by_contra h1
+  rw [moment_pqq c hN] at h
+  exact (three_div_two_sub_two_mul_harmonic_add_neg (by omega)).ne
+    ((mul_eq_zero.1 h).resolve_left hc)
 
 end Evolution
 end Factorization
