@@ -129,8 +129,9 @@ values on `(0, 1]`. -/
 theorem orderConvolution_congr_of_eqOn (C : ℕ → Flavor → ℝ → CoefficientFunctional)
     {f g : ℕ → Flavor → ℝ → ℝ → ℝ} {n : ℕ} {Q : ℝ}
     (h : ∀ l ≤ n, ∀ i, EqOn (fun z => f l i z Q) (fun z => g l i z Q) (Ioc 0 1)) {x : ℝ}
-    (hx : 0 < x) : orderConvolution C f n x Q = orderConvolution C g n x Q :=
-  Finset.sum_congr rfl fun _ hkl => Finset.sum_congr rfl fun i _ =>
+    (hx : 0 < x) : orderConvolution C f n x Q = orderConvolution C g n x Q := by
+  rw [orderConvolution_def, orderConvolution_def]
+  exact Finset.sum_congr rfl fun _ hkl => Finset.sum_congr rfl fun i _ =>
     convolve_congr_of_eqOn _ (h _ (antidiagonal.snd_le hkl) i) hx
 
 /-- If only the Born coefficient functionals `w i δ(1 - z)` are present, the order-`n`
