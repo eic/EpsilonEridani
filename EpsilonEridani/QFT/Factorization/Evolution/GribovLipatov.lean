@@ -76,7 +76,8 @@ reciprocity alone generates from the one-loop spacelike input.
   at `N = 1`.
 * `norm_nonSingletTrajectory_timelike_sub_spacelike_le`: **Gribov-Lipatov at first order.** For
   `1 ≤ Re N`, the trajectory's timelike anomalous dimension and the one-loop spacelike one differ
-  by at most a constant times `α_s²`. Where also `1 ≤ Re (N - γ_T(N))`, so that `γ_T(N)` is the
+  by at most `(α_s / π)² (13/4) |C_F| ‖γ_qq(N)‖ / (1 - lip)`, which is `O(α_s²)` as `α_s → 0` at
+  fixed `N`. Where also `1 ≤ Re (N - γ_T(N))`, so that `γ_T(N)` is the
   timelike anomalous dimension that reciprocity assigns to the one-loop spacelike one, this says
   the two agree at first order in the coupling.
 
@@ -226,10 +227,8 @@ theorem nonSingletTrajectory_reciprocity {N : ℂ}
 as the spacelike one does: quark-number conservation holds in both directions. -/
 @[simp]
 theorem nonSingletTrajectory_timelikeAnomalousDim_one :
-    (nonSingletTrajectory c αs hweak).timelikeAnomalousDim 1 = 0 :=
-  (nonSingletTrajectory c αs hweak).timelikeAnomalousDim_eq_zero_iff.2
-    (by rw [nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re hweak (by simp),
-      nonSingletSpacelikeAnomalousDim_one])
+    (nonSingletTrajectory c αs hweak).timelikeAnomalousDim 1 = 0 := by
+  simp
 
 /-- **The Gribov-Lipatov relation at first order.** On the half-plane `1 ≤ Re N`, the timelike
 anomalous dimension of the one-loop non-singlet trajectory differs from the one-loop spacelike one

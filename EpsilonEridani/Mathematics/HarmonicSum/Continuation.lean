@@ -221,21 +221,23 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : -1 < a) {s t : ℂ} (hs : a 
     linarith
   have hreg {z : ℂ} (hz : a ≤ z.re) : ∀ m : ℕ, z + 1 ≠ -(m : ℂ) :=
     ne_neg_natCast_of_re_pos (by simp only [add_re, one_re]; linarith)
-  have hterm (n : ℕ) : ‖(1 / ((n : ℂ) + 1) - 1 / (t + 1 + n)) -
-      (1 / ((n : ℂ) + 1) - 1 / (s + 1 + n))‖ ≤ ‖s - t‖ / (a + 1 + n) ^ 2 := by
-    have heq : (1 / ((n : ℂ) + 1) - 1 / (t + 1 + n)) - (1 / ((n : ℂ) + 1) - 1 / (s + 1 + n)) =
-        (s + 1 + n)⁻¹ - (t + 1 + n)⁻¹ := by
+  -- The `n`-th term of the difference of the two Gauss series.
+  set g : ℕ → ℂ := fun n => (1 / ((n : ℂ) + 1) - 1 / (t + 1 + n)) -
+    (1 / ((n : ℂ) + 1) - 1 / (s + 1 + n)) with hg
+  have hterm (n : ℕ) : ‖g n‖ ≤ ‖s - t‖ / (a + 1 + n) ^ 2 := by
+    have heq : g n = (s + 1 + n)⁻¹ - (t + 1 + n)⁻¹ := by
+      rw [hg]
       ring
     rw [heq, ← show s + 1 + n - (t + 1 + n) = s - t by ring]
     exact norm_inv_sub_inv_le_of_le_re (by positivity) (hre hs n) (hre ht n)
-  have hS := (hasSum_gaussSeries (hreg ht)).sub (hasSum_gaussSeries (hreg hs))
-  rw [← hasSum_nat_add_iff' 1, Finset.sum_range_one] at hS
+  have hS : HasSum (fun n => g (n + 1)) (complexHarmonic t - complexHarmonic s - g 0) := by
+    have h := (hasSum_gaussSeries (hreg ht)).sub (hasSum_gaussSeries (hreg hs))
+    rw [← hasSum_nat_add_iff' 1, Finset.sum_range_one] at h
+    exact h
   have hT := Real.hasSum_digamma_sub_digamma (x := a + 1 + 1) (y := a + 1)
     (Real.ne_neg_natCast_of_pos (by linarith)) (Real.ne_neg_natCast_of_pos ha1)
   rw [Real.digamma_apply_add_one (Real.ne_neg_natCast_of_pos ha1), add_sub_cancel_left] at hT
-  have hbound (n : ℕ) : ‖(1 / (((n + 1 : ℕ) : ℂ) + 1) - 1 / (t + 1 + (n + 1 : ℕ))) -
-      (1 / (((n + 1 : ℕ) : ℂ) + 1) - 1 / (s + 1 + (n + 1 : ℕ)))‖ ≤
-        ‖s - t‖ * (1 / (a + 1 + n) - 1 / (a + 1 + 1 + n)) := by
+  have hbound (n : ℕ) : ‖g (n + 1)‖ ≤ ‖s - t‖ * (1 / (a + 1 + n) - 1 / (a + 1 + 1 + n)) := by
     refine (hterm (n + 1)).trans ?_
     have han : 0 < a + 1 + n := by positivity
     have htel : 1 / (a + 1 + n) - 1 / (a + 1 + 1 + n) = 1 / ((a + 1 + n) * (a + 1 + 1 + n)) := by
@@ -244,13 +246,16 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : -1 < a) {s t : ℂ} (hs : a 
     rw [htel, mul_one_div, sq]
     push_cast
     exact div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) (by nlinarith)
-  have htail := hS.norm_le_of_bounded (hT.mul_left ‖s - t‖) hbound
-  have h0 := hterm 0
-  simp only [Nat.cast_zero, add_zero] at h0
-  rw [complexHarmonic_apply, complexHarmonic_apply, norm_sub_rev, mul_add, mul_one_div,
-    ← mul_one_div ‖s - t‖ (a + 1)]
-  calc _ ≤ _ := norm_le_insert' _ _
-    _ ≤ _ := add_le_add (by simpa using htail) (by simpa [div_eq_mul_inv] using h0)
+  have htail : ‖complexHarmonic t - complexHarmonic s - g 0‖ ≤ ‖s - t‖ * (1 / (a + 1)) :=
+    hS.norm_le_of_bounded (hT.mul_left ‖s - t‖) hbound
+  have h0 : ‖g 0‖ ≤ ‖s - t‖ / (a + 1) ^ 2 := by
+    have h := hterm 0
+    rwa [Nat.cast_zero, add_zero] at h
+  rw [norm_sub_rev]
+  calc ‖complexHarmonic t - complexHarmonic s‖
+      ≤ ‖g 0‖ + ‖complexHarmonic t - complexHarmonic s - g 0‖ := norm_le_insert' _ _
+    _ ≤ ‖s - t‖ / (a + 1) ^ 2 + ‖s - t‖ * (1 / (a + 1)) := add_le_add h0 htail
+    _ = ‖s - t‖ * (1 / (a + 1) + 1 / (a + 1) ^ 2) := by ring
 
 /-- The continued harmonic sum is Lipschitz with constant `1/(a + 1) + 1/(a + 1)²` on the closed
 half-plane `a ≤ Re s`, for `a > -1`. -/
