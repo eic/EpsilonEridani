@@ -311,8 +311,9 @@ theorem continuous_and_posSemidef_zeroSkewnessProfile_iff {W : Kinematics → �
 /-- **The Bochner measure of the profile.** If the zero-skewness profile is integrable, continuous
 and positive definite, its Bochner representing measure `TauCeti.bochnerMeasure`, the unique finite
 measure `μ` with `W(x, 0, k_T, Δ_T) = ∫ exp(-2πi ⟪Δ_T, q⟫) dμ(q)`, has density
-`q ↦ ρ(x, k_T, -q)` with respect to Lebesgue measure. The reflection `q ↦ -q` is the sign of the
-phase of `wignerTransform` against that of `TauCeti.fourierAtom`. -/
+`q ↦ ρ(x, k_T, -q)` with respect to Lebesgue measure. Both `wignerTransform` and
+`TauCeti.fourierAtom` carry the phase `exp(-2πi ⟪·, ·⟫)`; the reflection `q ↦ -q` arises because
+Fourier inversion recovers the profile as `𝓕⁻ ρ`, whose phase is `exp(+2πi ⟪·, ·⟫)`. -/
 theorem bochnerMeasure_zeroSkewnessProfile {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
     (hint : Integrable (zeroSkewnessProfile W x kT))
     (hcont : Continuous (zeroSkewnessProfile W x kT))
