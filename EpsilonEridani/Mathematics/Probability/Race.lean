@@ -21,8 +21,9 @@ call coordinate `i` the winner when `x i` is strictly larger than every other co
 describes the winner:
 
 * `EpsilonEridani.map_restrict_pi_setOfPred_forall_lt`: on the event that `i` wins, the winning
-  value `x i` has law `μ i` with density `t ↦ ∏ j ≠ i, μ j (Iio t)`, the probability that every
-  other coordinate falls below `t`.
+  value `x i` has law `μ i` with density `t ↦ ∏ j ≠ i, μ j (Iio t)`, the product of the
+  `μ j`-masses of `Iio t`; when the `μ j` are probability measures, this is the probability that
+  every other coordinate falls below `t`.
 * `EpsilonEridani.ae_exists_forall_lt_pi`: if no factor has a point mass, almost surely some
   coordinate wins, so the winner is well defined.
 
@@ -63,8 +64,9 @@ private theorem preimage_symm_piSplitAt_setOfPred_forall_lt [DecidableEq ι] (i 
 
 /-- **The law of the winner of a race.** For a finite product of σ-finite measures `μ j` on a
 linear order, on the event that coordinate `i` is strictly larger than every other coordinate, the
-winning value `x i` has law `μ i` with density `t ↦ ∏ j ≠ i, μ j (Iio t)`: the probability that
-every other coordinate falls below `t`. -/
+winning value `x i` has law `μ i` with density `t ↦ ∏ j ≠ i, μ j (Iio t)`, the product of the
+`μ j`-masses of `Iio t`. When the `μ j` are probability measures, this density is the probability
+that every other coordinate falls below `t`. -/
 theorem map_restrict_pi_setOfPred_forall_lt [Fintype ι] [DecidableEq ι] [TopologicalSpace α]
     [OrderClosedTopology α] [SecondCountableTopology α] [OpensMeasurableSpace α]
     (μ : ι → Measure α) [∀ j, SigmaFinite (μ j)] (i : ι) :
