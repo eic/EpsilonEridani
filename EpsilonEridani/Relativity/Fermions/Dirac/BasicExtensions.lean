@@ -43,6 +43,8 @@ open Fermion Fermion.Dirac Matrix
 instance : Nontrivial Dirac :=
   decomposeEquiv.nontrivial
 
+namespace Dirac
+
 /-- The Weyl decomposition sends a Dirac constructor to the pair of its components. -/
 @[simp] theorem decomposeLinEquiv_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
     decomposeLinEquiv ⟨l, r⟩ = (l, r) := rfl
@@ -50,6 +52,8 @@ instance : Nontrivial Dirac :=
 /-- Negation of a Dirac spinor acts componentwise in its Weyl decomposition. -/
 @[simp] theorem neg_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
     -(⟨l, r⟩ : Dirac) = ⟨-l, -r⟩ := rfl
+
+end Dirac
 
 /-- The chiral coordinate of a Dirac endomorphism is the corresponding row of its matrix. -/
 theorem _root_.Module.End.chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :

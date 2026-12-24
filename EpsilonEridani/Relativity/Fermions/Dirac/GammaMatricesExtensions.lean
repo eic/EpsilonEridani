@@ -47,8 +47,9 @@ commutes with `γ⁵` (`commute_gamma5_sigmaMatrix`) and gives the tensor (trans
 `i σ^{j+} γ⁵` of a quark bilinear. An algebra homomorphism transporting `/v` also transports both
 arguments of the spin tensor (`map_sigmaMatrix_of_map_gammaMatrix`).
 
-Chirality acts by opposite signs on the two Weyl summands (`gamma5_apply_mk`) and
-commutes with the spin representation (`commute_rep_gamma5`).
+Chirality acts by opposite signs on the two Weyl summands
+(`EpsilonEridani.Dirac.gamma5_apply_mk`) and commutes with the spin representation
+(`commute_rep_gamma5`).
 
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
 `v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian. Consequently `γ⁰` is self-adjoint
@@ -133,6 +134,8 @@ namespace EpsilonEridani
 open Fermion Fermion.Dirac Matrix MatrixGroups
 open scoped Lorentz.Vector
 
+namespace Dirac
+
 /-- Chirality acts with signs `(-1, +1)` on the two Weyl summands of a Dirac spinor. -/
 @[simp] theorem gamma5_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
     gamma5 ⟨l, r⟩ = ⟨-l, r⟩ := by
@@ -159,6 +162,8 @@ open scoped Lorentz.Vector
       rw [hk, chiralBasis_nat_add]
       simp [f_apply_mk]
   rw [hf, f_apply_mk]
+
+end Dirac
 
 /-- The proper orthochronous Lorentz spin representation commutes with chirality. -/
 theorem commute_rep_gamma5 (g : SL(2, ℂ)) : Commute (rep g) gamma5 := by
