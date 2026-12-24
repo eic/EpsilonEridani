@@ -258,7 +258,12 @@ theorem norm_gammaQQ_sub_le {a : ℝ} (ha : 0 < a) {N M : ℂ} (hN : a ≤ N.re)
       (N⁻¹ - M⁻¹) - ((N + 1)⁻¹ - (M + 1)⁻¹)) := by
     rw [gammaQQ_apply, gammaQQ_apply, hsplit hN, hsplit hM]
     ring
-  have hS := norm_complexHarmonic_sub_le ha hN hM
+  have hS : ‖complexHarmonic N - complexHarmonic M‖ ≤ ‖N - M‖ / a := by
+    refine (norm_complexHarmonic_sub_le (by linarith) hN hM).trans ?_
+    rw [div_eq_mul_one_div ‖N - M‖ a]
+    gcongr
+    rw [div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) ha]
+    nlinarith
   have hI := norm_inv_sub_inv_le_of_le_re ha hN hM
   have hI₁ := norm_inv_sub_inv_le_of_le_re (by linarith) (hre hN) (hre hM)
   rw [show N + 1 - (M + 1) = N - M by ring] at hI₁

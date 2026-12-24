@@ -31,7 +31,7 @@ and develops its basic theory:
   `S₁(-s) = S₁(s - 1) + π cot(π s)`;
 * it is meromorphic on `ℂ`, analytic away from the negative integers, and has a simple pole with
   residue `-1` at each negative integer `-(m + 1)`;
-* it is Lipschitz on every closed right half-plane `a ≤ Re s` with `a > 0`;
+* it is Lipschitz on every closed right half-plane `a ≤ Re s` with `a > -1`;
 * on the half-plane `Re s > -1` it is Gauss's integral `S₁(s) = ∫₀¹ (1 - z ^ s) / (1 - z) dz`,
   which continues the finite geometric-sum formula `S₁(n) = ∫₀¹ (1 - z ^ n) / (1 - z) dz`.
 
@@ -56,7 +56,8 @@ plane is what controls the behaviour of the densities in momentum-fraction space
 * `EpsilonEridani.complexHarmonic_add_one`: the recurrence `S₁(s + 1) = S₁(s) + 1/(s + 1)`.
 * `EpsilonEridani.complexHarmonic_neg`: the reflection formula.
 * `EpsilonEridani.norm_complexHarmonic_sub_le`, `EpsilonEridani.lipschitzOnWith_complexHarmonic`:
-  on the closed half-plane `a ≤ Re s`, `a > 0`, the continuation is Lipschitz with constant `1/a`.
+  on the closed half-plane `a ≤ Re s`, `a > -1`, the continuation is Lipschitz with constant
+  `1/(a + 1) + 1/(a + 1)²`.
 * `EpsilonEridani.analyticAt_complexHarmonic`: analyticity away from the negative integers, with
   `analyticAt_complexHarmonic_of_ne_neg_natCast` for the hypothesis form excluding all
   non-positive integers and `analyticAt_complexHarmonic_one` at `s = 1`.
@@ -205,47 +206,59 @@ theorem analyticAt_complexHarmonic_one : AnalyticAt ℂ complexHarmonic 1 :=
 
 /-! ### A Lipschitz bound on a right half-plane -/
 
-/-- **Lipschitz bound on a right half-plane.** For `a > 0` and `s`, `t` with real parts at least
-`a`, `‖S₁(s) - S₁(t)‖ ≤ ‖s - t‖ / a`. -/
-theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : 0 < a) {s t : ℂ} (hs : a ≤ s.re)
-    (ht : a ≤ t.re) : ‖complexHarmonic s - complexHarmonic t‖ ≤ ‖s - t‖ / a := by
-  -- Gauss' series writes `S₁(t) - S₁(s)` as `∑ₙ (1/(s + n + 1) - 1/(t + n + 1))`. Each term is at
-  -- most `‖s - t‖ / (a + n + 1)²`, which is dominated by the telescoping series
-  -- `‖s - t‖ (1/(a + n) - 1/(a + n + 1))` with sum `‖s - t‖ / a`.
+/-- **Lipschitz bound on a right half-plane.** For `a > -1` and `s`, `t` with real parts at least
+`a`, `‖S₁(s) - S₁(t)‖ ≤ ‖s - t‖ (1/(a + 1) + 1/(a + 1)²)`. -/
+theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : -1 < a) {s t : ℂ} (hs : a ≤ s.re)
+    (ht : a ≤ t.re) :
+    ‖complexHarmonic s - complexHarmonic t‖ ≤ ‖s - t‖ * (1 / (a + 1) + 1 / (a + 1) ^ 2) := by
+  -- Gauss' series writes `S₁(t) - S₁(s)` as `∑ₙ ((s + n + 1)⁻¹ - (t + n + 1)⁻¹)`. The `n`-th term
+  -- is at most `‖s - t‖ / (a + n + 1)²`. The `n = 0` term is kept as it is, and for `n ≥ 1` the
+  -- bound is dominated by the telescoping series `‖s - t‖ (1/(a + n) - 1/(a + n + 1))` with sum
+  -- `‖s - t‖ / (a + 1)`.
+  have ha1 : 0 < a + 1 := by linarith
   have hre {z : ℂ} (hz : a ≤ z.re) (n : ℕ) : a + 1 + n ≤ (z + 1 + n).re := by
     simp only [add_re, one_re, natCast_re]
     linarith
   have hreg {z : ℂ} (hz : a ≤ z.re) : ∀ m : ℕ, z + 1 ≠ -(m : ℂ) :=
     ne_neg_natCast_of_re_pos (by simp only [add_re, one_re]; linarith)
-  have hS := (hasSum_gaussSeries (hreg ht)).sub (hasSum_gaussSeries (hreg hs))
-  have hT := Real.hasSum_digamma_sub_digamma (x := a + 1) (y := a)
-    (Real.ne_neg_natCast_of_pos (by linarith)) (Real.ne_neg_natCast_of_pos ha)
-  rw [Real.digamma_apply_add_one (Real.ne_neg_natCast_of_pos ha), add_sub_cancel_left] at hT
-  have hbound (n : ℕ) : ‖(1 / ((n : ℂ) + 1) - 1 / (t + 1 + n)) -
-      (1 / ((n : ℂ) + 1) - 1 / (s + 1 + n))‖ ≤ ‖s - t‖ * (1 / (a + n) - 1 / (a + 1 + n)) := by
-    have han : 0 < a + n := by positivity
+  have hterm (n : ℕ) : ‖(1 / ((n : ℂ) + 1) - 1 / (t + 1 + n)) -
+      (1 / ((n : ℂ) + 1) - 1 / (s + 1 + n))‖ ≤ ‖s - t‖ / (a + 1 + n) ^ 2 := by
     have heq : (1 / ((n : ℂ) + 1) - 1 / (t + 1 + n)) - (1 / ((n : ℂ) + 1) - 1 / (s + 1 + n)) =
         (s + 1 + n)⁻¹ - (t + 1 + n)⁻¹ := by
       ring
-    have htel : 1 / (a + n) - 1 / (a + 1 + n) = 1 / ((a + n) * (a + 1 + n)) := by
+    rw [heq, ← show s + 1 + n - (t + 1 + n) = s - t by ring]
+    exact norm_inv_sub_inv_le_of_le_re (by positivity) (hre hs n) (hre ht n)
+  have hS := (hasSum_gaussSeries (hreg ht)).sub (hasSum_gaussSeries (hreg hs))
+  rw [← hasSum_nat_add_iff' 1, Finset.sum_range_one] at hS
+  have hT := Real.hasSum_digamma_sub_digamma (x := a + 1 + 1) (y := a + 1)
+    (Real.ne_neg_natCast_of_pos (by linarith)) (Real.ne_neg_natCast_of_pos ha1)
+  rw [Real.digamma_apply_add_one (Real.ne_neg_natCast_of_pos ha1), add_sub_cancel_left] at hT
+  have hbound (n : ℕ) : ‖(1 / (((n + 1 : ℕ) : ℂ) + 1) - 1 / (t + 1 + (n + 1 : ℕ))) -
+      (1 / (((n + 1 : ℕ) : ℂ) + 1) - 1 / (s + 1 + (n + 1 : ℕ)))‖ ≤
+        ‖s - t‖ * (1 / (a + 1 + n) - 1 / (a + 1 + 1 + n)) := by
+    refine (hterm (n + 1)).trans ?_
+    have han : 0 < a + 1 + n := by positivity
+    have htel : 1 / (a + 1 + n) - 1 / (a + 1 + 1 + n) = 1 / ((a + 1 + n) * (a + 1 + 1 + n)) := by
       field_simp
       ring
-    have hst : s + 1 + n - (t + 1 + n) = s - t := by ring
-    rw [heq, htel, mul_one_div]
-    refine (norm_inv_sub_inv_le_of_le_re (by positivity) (hre hs n) (hre ht n)).trans ?_
-    rw [hst, sq]
-    gcongr
-    linarith
-  have h := hS.norm_le_of_bounded (hT.mul_left ‖s - t‖) hbound
-  rw [complexHarmonic_apply, complexHarmonic_apply, norm_sub_rev, div_eq_mul_one_div]
-  exact h
+    rw [htel, mul_one_div, sq]
+    push_cast
+    exact div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) (by nlinarith)
+  have htail := hS.norm_le_of_bounded (hT.mul_left ‖s - t‖) hbound
+  have h0 := hterm 0
+  simp only [Nat.cast_zero, add_zero] at h0
+  rw [complexHarmonic_apply, complexHarmonic_apply, norm_sub_rev, mul_add, mul_one_div,
+    ← mul_one_div ‖s - t‖ (a + 1)]
+  calc _ ≤ _ := norm_le_insert' _ _
+    _ ≤ _ := add_le_add (by simpa using htail) (by simpa [div_eq_mul_inv] using h0)
 
-/-- The continued harmonic sum is Lipschitz with constant `1 / a` on the closed half-plane
-`a ≤ Re s`, for `a > 0`. -/
-theorem lipschitzOnWith_complexHarmonic {a : ℝ} (ha : 0 < a) :
-    LipschitzOnWith (Real.toNNReal a⁻¹) complexHarmonic {s | a ≤ s.re} :=
+/-- The continued harmonic sum is Lipschitz with constant `1/(a + 1) + 1/(a + 1)²` on the closed
+half-plane `a ≤ Re s`, for `a > -1`. -/
+theorem lipschitzOnWith_complexHarmonic {a : ℝ} (ha : -1 < a) :
+    LipschitzOnWith (Real.toNNReal (1 / (a + 1) + 1 / (a + 1) ^ 2)) complexHarmonic
+      {s | a ≤ s.re} :=
   LipschitzOnWith.of_dist_le' fun s hs t ht => by
-    simpa [dist_eq_norm, inv_mul_eq_div] using norm_complexHarmonic_sub_le ha hs ht
+    simpa [dist_eq_norm, mul_comm] using norm_complexHarmonic_sub_le ha hs ht
 
 /-! ### Poles from the recurrence
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
+import TauCeti.Analysis.Normed.Field.Lipschitz
 
 /-!
 # Closed right half-planes of `ℂ`
@@ -22,7 +23,8 @@ half-plane, such as a Mellin moment continued to the right of its rightmost sing
 into a globally Lipschitz function without changing it where it is meaningful.
 
 On the same half-plane, for `a > 0`, inversion is Lipschitz with constant `1 / a²`: this is
-Mathlib's `dist_inv_inv₀`, `dist z⁻¹ w⁻¹ = dist z w / (‖z‖ * ‖w‖)`, with `a ≤ Re z ≤ ‖z‖`.
+the case `f = id` of TauCeti's `LipschitzOnWith.inv_of_le_norm`, inversion on the elements of
+norm at least `a` of a normed division ring, since `a ≤ Re z ≤ ‖z‖`.
 
 ## Main definitions
 
@@ -90,10 +92,9 @@ theorem _root_.LipschitzOnWith.comp_reRetraction {E : Type*} [PseudoEMetricSpace
 `a > 0`. -/
 theorem norm_inv_sub_inv_le_of_le_re {a : ℝ} (ha : 0 < a) {z w : ℂ} (hz : a ≤ z.re)
     (hw : a ≤ w.re) : ‖z⁻¹ - w⁻¹‖ ≤ ‖z - w‖ / a ^ 2 := by
-  have hz' := hz.trans (re_le_norm z)
-  have hw' := hw.trans (re_le_norm w)
-  rw [← dist_eq_norm, ← dist_eq_norm, dist_inv_inv₀ (norm_pos_iff.1 (ha.trans_le hz'))
-    (norm_pos_iff.1 (ha.trans_le hw')), sq]
-  gcongr
+  have h := (LipschitzWith.id.lipschitzOnWith (s := {z : ℂ | a ≤ ‖z‖})).inv_of_le_norm
+    (Real.toNNReal_pos.2 ha) fun z hz => by simpa [Real.coe_toNNReal _ ha.le] using hz
+  have h' := h.dist_le_mul z (hz.trans (re_le_norm z)) w (hw.trans (re_le_norm w))
+  simpa [dist_eq_norm, Real.coe_toNNReal _ ha.le, div_eq_inv_mul] using h'
 
 end EpsilonEridani

@@ -416,11 +416,11 @@ theorem affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff (twis
 trajectory `γ_S(J) = J / 2`, with Lipschitz constant `lip = ‖1/2‖₊ = 1/2`, they are `1/3` and
 `1/2` at spin one, attaining the bound of `norm_timelike_sub_spacelike_le`. -/
 theorem affineTrajectory_half_timelikeAnomalousDim_one_ne_spacelikeAnomalousDim_one
-    (twist : ℂ) (ha : ‖(1 / 2 : ℂ)‖₊ < 1) :
-    (affineTrajectory twist (1 / 2) 0 ha).timelikeAnomalousDim 1 ≠
-      (affineTrajectory twist (1 / 2) 0 ha).spacelikeAnomalousDim 1 := by
-  rw [Ne, affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff]
-  norm_num
+    (twist : ℂ) :
+    let T := affineTrajectory twist (1 / 2) 0 (by rw [← NNReal.coe_lt_coe]; norm_num)
+    T.timelikeAnomalousDim 1 ≠ T.spacelikeAnomalousDim 1 :=
+  (affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff _ _ _ _ 1).not.2
+    (by norm_num)
 
 end ReggeTrajectory
 
