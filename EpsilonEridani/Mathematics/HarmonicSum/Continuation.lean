@@ -202,10 +202,8 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : 0 < a) {s t : ℂ} (hs : a �
   have hre {z : ℂ} (hz : a ≤ z.re) (n : ℕ) : a + 1 + n ≤ (z + 1 + n).re := by
     simp only [add_re, one_re, natCast_re]
     linarith
-  have hreg {z : ℂ} (hz : a ≤ z.re) (m : ℕ) : z + 1 ≠ -(m : ℂ) := fun h => by
-    have := congrArg re h
-    simp only [add_re, one_re, neg_re, natCast_re] at this
-    linarith [m.cast_nonneg (α := ℝ)]
+  have hreg {z : ℂ} (hz : a ≤ z.re) : ∀ m : ℕ, z + 1 ≠ -(m : ℂ) :=
+    ne_neg_natCast_of_re_pos (by simp only [add_re, one_re]; linarith)
   have hS := (hasSum_gaussSeries (hreg ht)).sub (hasSum_gaussSeries (hreg hs))
   have hT := Real.hasSum_digamma_sub_digamma (x := a + 1) (y := a)
     (Real.ne_neg_natCast_of_pos (by linarith)) (Real.ne_neg_natCast_of_pos ha)
@@ -227,9 +225,8 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : 0 < a) {s t : ℂ} (hs : a �
     gcongr
     linarith
   have h := hS.norm_le_of_bounded (hT.mul_left ‖s - t‖) hbound
-  rw [complexHarmonic_apply, complexHarmonic_apply, ← norm_neg, div_eq_mul_one_div]
-  convert h using 2
-  ring
+  rw [complexHarmonic_apply, complexHarmonic_apply, norm_sub_rev, div_eq_mul_one_div]
+  exact h
 
 /-- The continued harmonic sum is Lipschitz with constant `1 / a` on the closed half-plane
 `a ≤ Re s`, for `a > 0`. -/

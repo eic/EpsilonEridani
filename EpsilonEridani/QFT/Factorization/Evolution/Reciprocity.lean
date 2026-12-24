@@ -293,6 +293,12 @@ theorem reciprocity_spacelike (J : ℂ) :
   congr 1
   ring
 
+/-- Where the spacelike anomalous dimension vanishes, so does the timelike one at the same spin:
+a conserved operator is conserved in both directions. -/
+theorem timelikeAnomalousDim_eq_zero_of_spacelikeAnomalousDim_eq_zero {J : ℂ}
+    (h : T.spacelikeAnomalousDim J = 0) : T.timelikeAnomalousDim J = 0 := by
+  simpa [h] using T.reciprocity_spacelike J
+
 /-! ## D. Gribov-Lipatov: how far spacelike and timelike differ -/
 
 /-- **Quantitative Gribov-Lipatov.** The timelike and spacelike anomalous dimensions at the

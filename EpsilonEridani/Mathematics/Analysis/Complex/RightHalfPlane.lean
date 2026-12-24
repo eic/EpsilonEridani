@@ -57,6 +57,7 @@ theorem le_re_reRetraction (a : ℝ) (z : ℂ) : a ≤ (reRetraction a z).re := 
   simp
 
 /-- The retraction fixes every point of the half-plane. -/
+@[simp]
 theorem reRetraction_of_le_re {a : ℝ} {z : ℂ} (hz : a ≤ z.re) : reRetraction a z = z :=
   Complex.ext (by simpa using hz) (by simp)
 

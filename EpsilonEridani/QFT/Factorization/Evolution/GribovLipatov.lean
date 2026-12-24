@@ -49,10 +49,12 @@ and is Lipschitz on all of `ℂ` with constant `lip = (|α_s| / π) (13/4) |C_F|
 The timelike anomalous dimension `γ_T(N)` reads the spacelike one at the shifted spin
 `N - γ_T(N)`, which can leave the half-plane even when `N` does not: on the contour `Re N = 1` at
 large `Im N`, `Re γ_qq(N) < 0` for `C_F > 0`, so for `α_s > 0` the spacelike `γ(N)`, and with it
-`γ_T(N)` at first order, has positive real part. So `γ_T(N)` is the one-loop timelike anomalous
-dimension, the solution of `γ = γ(N - γ)` for the unretracted `γ`, only where
-`1 ≤ Re (N - γ_T(N))` (`nonSingletTrajectory_reciprocity`); elsewhere it is the timelike anomalous
-dimension of the retracted trajectory.
+`γ_T(N)` at first order, has positive real part. So `γ_T(N)` is the timelike anomalous dimension
+that reciprocity assigns to the one-loop spacelike one, the solution of `γ = γ(N - γ)` for the
+unretracted `γ`, only where `1 ≤ Re (N - γ_T(N))` (`nonSingletTrajectory_reciprocity`); elsewhere
+it is the timelike anomalous dimension of the retracted trajectory. Its term of first order in
+`α_s` is the one-loop timelike anomalous dimension; its higher-order terms are those that
+reciprocity alone generates from the one-loop spacelike input.
 
 ## Main definitions
 
@@ -69,13 +71,14 @@ dimension of the retracted trajectory.
   anomalous dimension on `1 ≤ Re J`.
 * `nonSingletTrajectory_reciprocity`: reciprocity instantiated at the one-loop trajectory,
   `γ_T(N) = γ(N - γ_T(N))` whenever `N - γ_T(N)` lies in the half-plane, so that `γ_T(N)` is the
-  one-loop timelike anomalous dimension there.
+  timelike anomalous dimension that reciprocity assigns to the one-loop spacelike one there.
 * `nonSingletTrajectory_timelikeAnomalousDim_one`: the timelike anomalous dimension also vanishes
   at `N = 1`.
 * `norm_nonSingletTrajectory_timelike_sub_spacelike_le`: **Gribov-Lipatov at first order.** For
   `1 ≤ Re N`, the trajectory's timelike anomalous dimension and the one-loop spacelike one differ
   by at most a constant times `α_s²`. Where also `1 ≤ Re (N - γ_T(N))`, so that `γ_T(N)` is the
-  one-loop timelike anomalous dimension, this says the two agree at first order in the coupling.
+  timelike anomalous dimension that reciprocity assigns to the one-loop spacelike one, this says
+  the two agree at first order in the coupling.
 
 That the agreement does not persist beyond first order, already for an affine trajectory, is
 `ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`.
@@ -123,6 +126,7 @@ theorem nonSingletSpacelikeAnomalousDim_one (αs : ℝ) :
   simp [nonSingletSpacelikeAnomalousDim_apply]
 
 /-- At spin two, `γ(2) = (α_s / π) (4/3) C_F`. -/
+@[simp]
 theorem nonSingletSpacelikeAnomalousDim_two (αs : ℝ) :
     nonSingletSpacelikeAnomalousDim c αs 2 = αs / π * (4 / 3 * c.cF) := by
   simp only [nonSingletSpacelikeAnomalousDim_apply, gammaQQ_two]
@@ -194,12 +198,18 @@ theorem nonSingletTrajectory_spacelikeAnomalousDim :
       nonSingletSpacelikeAnomalousDim c αs ∘ reRetraction 1 :=
   (rfl)
 
+@[simp]
+theorem nonSingletTrajectory_spacelikeAnomalousDim_apply (J : ℂ) :
+    (nonSingletTrajectory c αs hweak).spacelikeAnomalousDim J =
+      nonSingletSpacelikeAnomalousDim c αs (reRetraction 1 J) :=
+  (rfl)
+
 /-- On the half-plane `1 ≤ Re J` the trajectory's spacelike anomalous dimension is the one-loop
 non-singlet anomalous dimension. -/
 theorem nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re {J : ℂ} (hJ : 1 ≤ J.re) :
     (nonSingletTrajectory c αs hweak).spacelikeAnomalousDim J =
       nonSingletSpacelikeAnomalousDim c αs J := by
-  rw [nonSingletTrajectory_spacelikeAnomalousDim, Function.comp_apply, reRetraction_of_le_re hJ]
+  rw [nonSingletTrajectory_spacelikeAnomalousDim_apply, reRetraction_of_le_re hJ]
 
 /-- **Reciprocity for the one-loop non-singlet trajectory.** The timelike anomalous dimension at
 spin `N` is the one-loop spacelike anomalous dimension at the shifted spin `N - γ_T(N)`, whenever
@@ -216,20 +226,19 @@ theorem nonSingletTrajectory_reciprocity {N : ℂ}
 as the spacelike one does: quark-number conservation holds in both directions. -/
 @[simp]
 theorem nonSingletTrajectory_timelikeAnomalousDim_one :
-    (nonSingletTrajectory c αs hweak).timelikeAnomalousDim 1 = 0 := by
-  have hS : (nonSingletTrajectory c αs hweak).spacelikeAnomalousDim 1 = 0 := by
-    rw [nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re hweak (by simp),
-      nonSingletSpacelikeAnomalousDim_one]
-  have h := (nonSingletTrajectory c αs hweak).reciprocity_spacelike 1
-  rwa [hS, add_zero] at h
+    (nonSingletTrajectory c αs hweak).timelikeAnomalousDim 1 = 0 :=
+  (nonSingletTrajectory c αs hweak).timelikeAnomalousDim_eq_zero_of_spacelikeAnomalousDim_eq_zero
+    (by rw [nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re hweak (by simp),
+      nonSingletSpacelikeAnomalousDim_one])
 
 /-- **The Gribov-Lipatov relation at first order.** On the half-plane `1 ≤ Re N`, the timelike
 anomalous dimension of the one-loop non-singlet trajectory differs from the one-loop spacelike one
 by at most `(α_s / π)² (13/4) |C_F| ‖γ_qq(N)‖ / (1 - lip)`.
 
-Where also `1 ≤ Re (N - γ_T(N))`, the trajectory's `γ_T(N)` is the one-loop timelike anomalous
-dimension (`nonSingletTrajectory_reciprocity`), and the bound says that the timelike and spacelike
-anomalous dimensions agree at first order in the coupling and differ at most at second order.
+Where also `1 ≤ Re (N - γ_T(N))`, the trajectory's `γ_T(N)` is the timelike anomalous dimension
+that reciprocity assigns to the one-loop spacelike one (`nonSingletTrajectory_reciprocity`), and
+the bound says that the timelike and spacelike anomalous dimensions agree at first order in the
+coupling and differ at most at second order.
 Elsewhere `γ_T(N)` reads the retracted trajectory off the half-plane, and the bound is about that
 retracted trajectory. -/
 theorem norm_nonSingletTrajectory_timelike_sub_spacelike_le {N : ℂ} (hN : 1 ≤ N.re) :
