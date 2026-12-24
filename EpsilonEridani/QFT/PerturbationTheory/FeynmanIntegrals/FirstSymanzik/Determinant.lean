@@ -16,8 +16,9 @@ import TauCeti.Order.Hom.PowersetCard
 
 The loop matrix is the weighted Gram matrix of an integral cycle matrix. For the fundamental
 cycles of a spanning forest, its determinant evaluates the first Symanzik polynomial, independently
-of the orientation and the choice of spanning forest. This is the dual matrix-tree identity used
-when integrating over loop momenta in the Schwinger representation.
+of the orientation and the choice of spanning forest. The determinant is invariant under unimodular
+changes of cycle basis. This is the dual matrix-tree identity used when integrating over loop
+momenta in the Schwinger representation.
 
 ## References
 
@@ -65,6 +66,23 @@ theorem isSymm_loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
   intro i j
   simp only [loopMatrix_apply]
   exact sum_congr rfl fun e _ => by ac_rfl
+
+/-- Left multiplication of the cycle matrix transforms the loop matrix by congruence. -/
+theorem loopMatrix_mul {κ : Type*} [Fintype ι] (U : Matrix κ ι ℤ)
+    (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+    loopMatrix (U * C) x = U.map (Int.castRingHom R) * loopMatrix C x *
+      (U.map (Int.castRingHom R))ᵀ := by
+  classical
+  simp only [loopMatrix_def, Matrix.map_mul, transpose_mul, Matrix.mul_assoc]
+
+/-- A unimodular change of the integral cycle basis preserves the loop determinant. -/
+theorem det_loopMatrix_mul_of_isUnit [Fintype ι] [DecidableEq ι] (U : Matrix ι ι ℤ)
+    (C : Matrix ι E(G) ℤ) (x : E(G) → R) (hU : IsUnit U.det) :
+    (loopMatrix (U * C) x).det = (loopMatrix C x).det := by
+  have hcast : (U.map (Int.castRingHom R)).det = (U.det : R) :=
+    ((Int.castRingHom R).map_det U).symm
+  simp only [loopMatrix_mul, det_mul, det_transpose, hcast]
+  rcases Int.isUnit_iff.mp hU with h | h <;> simp [h]
 
 variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
 
