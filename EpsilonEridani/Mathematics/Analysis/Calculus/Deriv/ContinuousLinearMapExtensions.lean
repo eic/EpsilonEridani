@@ -25,7 +25,7 @@ public section
 
 namespace EpsilonEridani
 
-namespace MonoidHom
+section GroupAction
 
 variable {R G F E : Type*} [Semiring R] [Group G] [Monoid F]
   [AddCommMonoid E] [Module R E] [TopologicalSpace E]
@@ -34,7 +34,7 @@ variable {R G F E : Type*} [Semiring R] [Group G] [Monoid F]
 
 /-- A fixed group element acts by a continuous linear equivalence, with inverse given by
 the action of the inverse group element. -/
-def toContinuousLinearEquiv (g : G) : E ≃L[R] E :=
+def groupActionContinuousLinearEquiv (g : G) : E ≃L[R] E :=
   ContinuousLinearEquiv.ofContinuousLinearMap
     ⟨LinearMap.ofClass (ρ g), show Continuous ⇑(LinearMap.ofClass (ρ g) : E →ₗ[R] E) by
       rw [LinearMap.coe_ofClass]
@@ -55,20 +55,20 @@ def toContinuousLinearEquiv (g : G) : E ≃L[R] E :=
 
 /-- The continuous linear equivalence applies the original group action. -/
 @[simp]
-theorem toContinuousLinearEquiv_apply (g : G) (z : E) :
-    toContinuousLinearEquiv (R := R) ρ g z = ρ g z := by
-  simp only [toContinuousLinearEquiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
+theorem groupActionContinuousLinearEquiv_apply (g : G) (z : E) :
+    groupActionContinuousLinearEquiv (R := R) ρ g z = ρ g z := by
+  simp only [groupActionContinuousLinearEquiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
     ContinuousLinearMap.coe_mk', LinearMap.coe_ofClass]
 
 /-- The inverse continuous linear equivalence applies the inverse group element. -/
 @[simp]
-theorem toContinuousLinearEquiv_symm_apply (g : G) (z : E) :
-    (toContinuousLinearEquiv (R := R) ρ g).symm z = ρ g⁻¹ z := by
-  simp only [toContinuousLinearEquiv, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+theorem groupActionContinuousLinearEquiv_symm_apply (g : G) (z : E) :
+    (groupActionContinuousLinearEquiv (R := R) ρ g).symm z = ρ g⁻¹ z := by
+  simp only [groupActionContinuousLinearEquiv, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
     ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.coe_mk',
     LinearMap.coe_ofClass]
 
-end MonoidHom
+end GroupAction
 
 /-- Differentiation commutes with the action of a fixed group element. Invertibility
 also preserves the cases where `deriv` returns zero for a nondifferentiable curve. -/
@@ -79,7 +79,7 @@ theorem deriv_groupAction {𝕜 R G F E : Type*} [NontriviallyNormedField 𝕜] 
     [IsOneApplyEqSelf F] [IsMulApplyEqComp F] (ρ : G →* F) (g : G) (f : 𝕜 → E) (t : 𝕜) :
     deriv (fun s => ρ g (f s)) t = ρ g (deriv f t) := by
   simpa only [Function.comp_def, ContinuousLinearEquiv.restrictScalars_apply,
-    MonoidHom.toContinuousLinearEquiv_apply] using
-    ((MonoidHom.toContinuousLinearEquiv (R := R) ρ g).restrictScalars 𝕜).comp_deriv f t
+    groupActionContinuousLinearEquiv_apply] using
+    ((groupActionContinuousLinearEquiv (R := R) ρ g).restrictScalars 𝕜).comp_deriv f t
 
 end EpsilonEridani
