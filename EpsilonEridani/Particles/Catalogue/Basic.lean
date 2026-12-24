@@ -23,18 +23,20 @@ zero, which is its own negative: a species stored there would be its own antipar
 record says. Both conditions are decidable, so the well-formedness of a concrete catalogue is
 proved by computation.
 
-Charge states are separate entries, and an isospin multiplet is a relation between a set of keys
-rather than a merged entry. `Table.IsIsospinMultiplet` says that the species at a set of keys
-have equal spin, parity, isospin and flavour content, and that their charges are exactly the
-`2I + 1` charges `isospinCharges` admits.
+Charge states are separate entries, and the isospin-multiplet condition is a relation on a set of
+keys rather than a merged entry. `Table.IsIsospinMultiplet` is the quantum-number condition that
+the members of a complete multiplet satisfy: the species at a set of keys have equal spin, parity,
+isospin, baryon, lepton and flavour numbers, and their charges are exactly the `2I + 1` charges
+`isospinCharges` admits. Like `QuantumRecord.SameIsospinQuantumNumbers`, it does not tell apart
+distinct excitations with the same quantum numbers.
 
 ## Main definitions
 
 * `Table`: an association list from Monte Carlo particle numbers to species.
 * `Table.IsWellFormed`: every species is well formed and no key is the negative of a key.
 * `Table.species`: lookup of a species, through the negated key for an antiparticle.
-* `Table.IsIsospinMultiplet`: the entries at a set of keys form a complete isospin
-  multiplet.
+* `Table.IsIsospinMultiplet`: the entries at a set of keys satisfy the quantum-number
+  condition of a complete isospin multiplet.
 
 ## Main statements
 
@@ -193,12 +195,14 @@ end Table
 
 namespace Table
 
-/-- The species at a finite set of keys form a complete isospin multiplet. Some member has a
-doubled isospin `2I`; at every key `Table.species` returns a species whose record has the same
-isospin quantum numbers as that member and whose charge is one of those `isospinCharges` admits;
-every admitted charge occurs; and there are `2I + 1` keys. Members are looked up through
-`Table.species`, so a multiplet may contain antiparticles, such as the negative pion in the pion
-triplet. -/
+/-- The species at a finite set of keys satisfy the quantum-number condition of a complete isospin
+multiplet. Some member has a doubled isospin `2I`; at every key `Table.species` returns a species
+whose record has the same isospin quantum numbers as that member and whose charge is one of those
+`isospinCharges` admits; every admitted charge occurs; and there are `2I + 1` keys. Members are
+looked up through `Table.species`, so a multiplet may contain antiparticles, such as the negative
+pion in the pion triplet. The condition does not tell apart distinct excitations with the same
+quantum numbers: a charge state of one resonance may stand in for the same charge state of an
+excitation. -/
 def IsIsospinMultiplet (c : Table) (ks : Finset ℤ) : Prop :=
   ∃ k₀ ∈ ks, ∃ s₀ ∈ c.species k₀, ∃ i ∈ s₀.record.twoI,
     (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinQuantumNumbers s₀.record ∧
@@ -219,6 +223,49 @@ instance (c : Table) : DecidablePred c.IsIsospinMultiplet := fun ks =>
   decidable_of_iff _ (isIsospinMultiplet_iff c ks).symm
 
 variable {c : Table} {ks : Finset ℤ}
+
+/-- Every key of a set satisfying the multiplet condition carries a species. -/
+theorem IsIsospinMultiplet.isSome_species (h : c.IsIsospinMultiplet ks) {k : ℤ} (hk : k ∈ ks) :
+    (c.species k).isSome := by
+  obtain ⟨_, -, _, -, _, -, hmem, -, -⟩ := h
+  obtain ⟨s, hs, -⟩ := hmem k hk
+  exact Option.isSome_of_mem hs
+
+/-- Any two members of a set satisfying the multiplet condition have the same isospin quantum
+numbers. -/
+theorem IsIsospinMultiplet.sameIsospinQuantumNumbers (h : c.IsIsospinMultiplet ks) {k k' : ℤ}
+    (hk : k ∈ ks) (hk' : k' ∈ ks) {s s' : Species} (hs : s ∈ c.species k)
+    (hs' : s' ∈ c.species k') : s.record.SameIsospinQuantumNumbers s'.record := by
+  obtain ⟨_, -, _, -, _, -, hmem, -, -⟩ := h
+  obtain ⟨t, ht, hsame, -⟩ := hmem k hk
+  obtain ⟨t', ht', hsame', -⟩ := hmem k' hk'
+  obtain rfl := Option.mem_unique ht hs
+  obtain rfl := Option.mem_unique ht' hs'
+  exact hsame.trans hsame'.symm
+
+/-- The charge of every member of a set satisfying the multiplet condition is one of the charges
+`isospinCharges` admits, with the doubled isospin and the baryon-number and flavour sum read off
+that member. -/
+theorem IsIsospinMultiplet.charge3_mem_isospinCharges (h : c.IsIsospinMultiplet ks) {k : ℤ}
+    (hk : k ∈ ks) {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) :
+    s.record.charge3 ∈ isospinCharges i s.record.baryonFlavorSum3 := by
+  obtain ⟨-, -, s₀, -, i₀, hi₀, hmem, -, -⟩ := h
+  obtain ⟨t, ht, hsame, hq⟩ := hmem k hk
+  obtain rfl := Option.mem_unique ht hs
+  obtain rfl : i = i₀ := Option.mem_unique (hsame.twoI_eq ▸ hi) hi₀
+  rwa [hsame.baryonFlavorSum3_eq]
+
+/-- Every charge `isospinCharges` admits, with the doubled isospin and the baryon-number and
+flavour sum read off any member, occurs in a set satisfying the multiplet condition. -/
+theorem IsIsospinMultiplet.exists_charge3_eq (h : c.IsIsospinMultiplet ks) {k : ℤ}
+    (hk : k ∈ ks) {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) {q : ℤ}
+    (hq : q ∈ isospinCharges i s.record.baryonFlavorSum3) :
+    ∃ k' ∈ ks, ∃ s' ∈ c.species k', s'.record.charge3 = q := by
+  obtain ⟨-, -, s₀, -, i₀, hi₀, hmem, hsurj, -⟩ := h
+  obtain ⟨t, ht, hsame, -⟩ := hmem k hk
+  obtain rfl := Option.mem_unique ht hs
+  obtain rfl : i = i₀ := Option.mem_unique (hsame.twoI_eq ▸ hi) hi₀
+  exact hsurj q (hsame.baryonFlavorSum3_eq ▸ hq)
 
 /-- A complete isospin multiplet of doubled isospin `2I` has `2I + 1` members, where `2I` may be
 read off any member. -/

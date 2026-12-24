@@ -199,10 +199,12 @@ namespace SameIsospinQuantumNumbers
 theorem refl (q : QuantumRecord) : q.SameIsospinQuantumNumbers q := by
   simp [sameIsospinQuantumNumbers_iff]
 
+@[symm]
 theorem symm {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
     r.SameIsospinQuantumNumbers q := by
   simp_all [sameIsospinQuantumNumbers_iff]
 
+@[trans]
 theorem trans {q r t : QuantumRecord} (h : q.SameIsospinQuantumNumbers r)
     (h' : r.SameIsospinQuantumNumbers t) : q.SameIsospinQuantumNumbers t := by
   simp_all [sameIsospinQuantumNumbers_iff]
@@ -217,11 +219,35 @@ theorem parity_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
 theorem twoI_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) : q.twoI = r.twoI :=
   h.2.2.1
 
+theorem baryon3_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+    q.baryon3 = r.baryon3 :=
+  h.2.2.2.1
+
+theorem lepton_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+    q.lepton = r.lepton :=
+  h.2.2.2.2.1
+
+theorem strangeness_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+    q.strangeness = r.strangeness :=
+  h.2.2.2.2.2.1
+
+theorem charm_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+    q.charm = r.charm :=
+  h.2.2.2.2.2.2.1
+
+theorem bottomness_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+    q.bottomness = r.bottomness :=
+  h.2.2.2.2.2.2.2.1
+
+theorem topness_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+    q.topness = r.topness :=
+  h.2.2.2.2.2.2.2.2
+
 /-- Records with the same isospin quantum numbers have the same baryon-number and flavour sum. -/
 theorem baryonFlavorSum3_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
     q.baryonFlavorSum3 = r.baryonFlavorSum3 := by
-  obtain ⟨-, -, -, hb, -, hs, hc, hb', ht⟩ := h
-  simp only [AdditiveQuantumNumbers.baryonFlavorSum3_def, hb, hs, hc, hb', ht]
+  simp only [AdditiveQuantumNumbers.baryonFlavorSum3_def, h.baryon3_eq, h.strangeness_eq,
+    h.charm_eq, h.bottomness_eq, h.topness_eq]
 
 end SameIsospinQuantumNumbers
 
