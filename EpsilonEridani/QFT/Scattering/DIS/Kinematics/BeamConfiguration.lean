@@ -348,6 +348,13 @@ theorem logDerivTanHalfLightConeAngle_apply (v dv : V) :
       L.minus dv / L.minus v + (g (L.transverseProj v) (L.transverseProj dv) +
         g (L.transverseProj dv) (L.transverseProj v)) / (2 * transverseMomentumSq L v) := (rfl)
 
+/-- A variation along `n₊` changes neither `v⁻` nor `v_T`, so it does not move the half-angle
+tangent: its logarithmic derivative vanishes. -/
+@[simp] theorem logDerivTanHalfLightConeAngle_nPlus (v : V) :
+    logDerivTanHalfLightConeAngle L v L.nPlus = 0 := by
+  simp [logDerivTanHalfLightConeAngle_apply, LightConeBasis.minus_nPlus_eq_zero,
+    LightConeBasis.transverseProj_nPlus_eq_zero]
+
 variable {L} {v : V} (dv : V)
 
 /-- The first-order variation of the half-angle tangent `tan (γ / 2) = √2 v⁻ / p_T` of the
@@ -533,6 +540,12 @@ does not affect the hadronic angle. -/
 @[simp] theorem lightConeAngle_add_smul_hadronBeam (v : V) (c : ℝ) :
     lightConeAngle b.frame (v + c • b.hadronBeam) = lightConeAngle b.frame v := by
   rw [hadronBeam_def, smul_smul, lightConeAngle_add_smul_nPlus]
+
+/-- A variation along the hadron beam does not move the half-angle tangent of the light-cone
+angle: its logarithmic derivative vanishes. -/
+@[simp] theorem logDerivTanHalfLightConeAngle_hadronBeam (v : V) :
+    logDerivTanHalfLightConeAngle b.frame v b.hadronBeam = 0 := by
+  simp [hadronBeam_def]
 
 /-- The hadron beam points along `+z`, at angle `0`. -/
 @[simp] theorem lightConeAngle_hadronBeam_eq_zero : lightConeAngle b.frame b.hadronBeam = 0 :=
