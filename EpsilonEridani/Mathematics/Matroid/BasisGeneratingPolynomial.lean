@@ -168,6 +168,7 @@ theorem eval_basisGeneratingPolynomial_dual {K : Type*} [Semifield K] [M.Finite]
 
 /-- **Relabelling.** Mapping a matroid along a function `f` injective on its ground set renames
 the variables of its basis generating polynomial along `f`. -/
+@[simp]
 theorem basisGeneratingPolynomial_map [M.Finite] (f : α → β) (hf : InjOn f M.E) :
     (M.map f hf).basisGeneratingPolynomial R = rename f (M.basisGeneratingPolynomial R) := by
   rw [basisGeneratingPolynomial_def, basisGeneratingPolynomial_def]
