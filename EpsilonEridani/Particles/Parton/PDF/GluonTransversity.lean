@@ -17,8 +17,10 @@ spin `s` in a target of spin `J` are the entries of the forward parton-target he
 `ρ_{(Λ λ), (Λ' λ')}`, indexed by the target helicity `Λ` and the parton helicity `λ = ±s` on each
 side of the cut. The diagonal entries are number densities; an entry with `λ ≠ λ'` flips the
 parton helicity, and the entry `ρ_{(Λ, +s), (Λ', -s)}` (`ForwardHelicityMatrix.transversity`) is
-the parton transversity: for a quark it is the quark transversity, and for a gluon it is the gluon
-transversity (the double-helicity-flip, or linear-polarisation, gluon distribution).
+the parton transversity entry. For a gluon it is the gluon transversity (the double-helicity-flip,
+or linear-polarisation, gluon distribution). This module uses the entry only to count which parton
+helicity flips the target allows; for a quark in a nucleon, the canonical transversity `h₁`, with
+its positivity and Soffer-bound API, is `SpinDensityC.transversity`.
 
 The matrix is a sum over spectator states `X` of products of the amplitudes for the target to emit
 the parton and leave `X`. Rotations about the collision axis act on the entry
@@ -44,8 +46,9 @@ the encoding of `helicityChanges`.
   (`two_notMem_helicityChanges_one`), and so the entry vanishes.
 * `ForwardHelicityMatrix.exists_transversity_ne_zero_of_spinOne_gluon`: the contrast, a spin-one
   target with a nonzero gluon transversity.
-* `ForwardHelicityMatrix.exists_transversity_ne_zero_of_spinHalf_quark`: quark transversity is
-  not excluded by this counting, since the quark flips its helicity by one unit.
+* `ForwardHelicityMatrix.exists_transversity_ne_zero_of_spinHalf_quark`: the parton transversity
+  entry of a quark is not excluded by this counting, since the quark flips its helicity by one
+  unit.
 
 Quark transversity does not mix with the gluons under evolution in any target, since the quark
 operator is chiral-odd and flips the parton helicity by one unit while a gluon operator flips it
@@ -99,7 +102,7 @@ about the collision axis, which multiply the entry at `(a, b)` by the phase
 `exp(i θ (spectatorHelicity a - spectatorHelicity b) / 2)` (doubled helicities, hence the `/ 2`). -/
 @[ext]
 structure ForwardHelicityMatrix (twoJ twoS : ℕ) where
-  /-- The forward parton-target helicity amplitudes `ρ_{(Λ λ), (Λ' λ')}`. -/
+  /-- The entries `ρ_{(Λ λ), (Λ' λ')}` of the forward parton-target helicity density matrix. -/
   mat : Matrix (HelicitySublevel twoJ × Bool) (HelicitySublevel twoJ × Bool) ℂ
   /-- Invariance under a rotation by the angle `θ` about the collision axis. -/
   rotation_invariant (θ : ℝ) (a b : HelicitySublevel twoJ × Bool) :
@@ -160,7 +163,9 @@ def ofSelectionRule (M : Matrix (HelicitySublevel twoJ × Bool) (HelicitySubleve
 
 /-- The parton transversity entry `ρ_{(Λ, +), (Λ', -)}` of the forward helicity matrix, which
 flips the parton helicity from positive to negative while the target goes from helicity `Λ` to
-`Λ'`. For a gluon (`twoS = 2`) this is the gluon transversity. -/
+`Λ'`. For a gluon (`twoS = 2`) this is the gluon transversity. It is the entry that the
+support-counting results below are about; the canonical quark transversity `h₁` of a nucleon is
+`SpinDensityC.transversity`. -/
 def transversity (A : ForwardHelicityMatrix twoJ twoS) (Λ Λ' : HelicitySublevel twoJ) : ℂ :=
   A.mat (Λ, true) (Λ', false)
 
@@ -230,8 +235,9 @@ theorem exists_transversity_ne_zero_of_spinOne_gluon :
     ∃ (A : ForwardHelicityMatrix 2 2) (Λ Λ' : HelicitySublevel 2), A.transversity Λ Λ' ≠ 0 :=
   exists_transversity_ne_zero_iff.2 two_mem_helicityChanges_two
 
-/-- Quark transversity is allowed in a spin-half target: for a quark (`twoS = 1`) in a spin-half
-target (`twoJ = 1`), some forward helicity matrix has a nonzero parton transversity entry. -/
+/-- The counting does not exclude a quark helicity flip in a spin-half target: for a quark
+(`twoS = 1`) in a spin-half target (`twoJ = 1`), some forward helicity matrix has a nonzero parton
+transversity entry. -/
 theorem exists_transversity_ne_zero_of_spinHalf_quark :
     ∃ (A : ForwardHelicityMatrix 1 1) (Λ Λ' : HelicitySublevel 1), A.transversity Λ Λ' ≠ 0 :=
   exists_transversity_ne_zero_iff.2 (by simp)
