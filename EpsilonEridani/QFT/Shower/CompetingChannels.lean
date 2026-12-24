@@ -6,7 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Shower.EmissionScale
+import EpsilonEridani.Mathematics.MeasureTheory.StrictMono
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.Distributions.Relations
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Competing emission channels
@@ -30,16 +33,22 @@ probability.
   `∫ K i t * sudakov (∑ j, K j) t T` over the scales below `T`
   (`pi_emissionLaw_setOfPred_forall_lt`).
 * `ae_exists_forall_lt_pi_emissionLaw`: almost surely one channel proposes strictly above all
-  the others, so the winning channel is well defined.
+  the others, so the winning channel is well defined. This holds for any kernels, since each
+  `emissionLaw (K j) T` has a density and so gives no mass to a single scale.
 
-The kernels are taken continuous and non-negative below `T`, with divergent integrals as the
-scale falls, which is what makes each `emissionLaw (K j) T` a probability measure. The
-kernel-composition model of the veto algorithm with an overestimate of `K j` has the same law
-`emissionLaw (K j) T` (`EpsilonEridani.QFT.Shower.vetoLaw_apply`), so the statements apply to
-proposals produced that way as well. For constant kernels, read
-in the decrement `T - t`, this is the race of exponential clocks,
-`TauCeti.Probability.map_restrict_pi_expMeasure`, whose proof through
-`TauCeti.measurePreserving_piSplitAt` the proof of `map_restrict_pi_emissionLaw` follows.
+Apart from the absence of ties, the kernels are taken continuous and non-negative below `T`, with
+divergent integrals as the scale falls, which is what makes each `emissionLaw (K j) T` a
+probability measure. The kernel-composition model of the veto algorithm with an overestimate of
+`K j` has the same law `emissionLaw (K j) T` (`EpsilonEridani.QFT.Shower.vetoLaw_apply`), so the
+statements apply to proposals produced that way as well. For constant kernels, read in the
+decrement `T - t`, this is the race of exponential clocks of
+`TauCeti/Probability/Distributions/Exponential/Race.lean`, which the winning-channel part of this
+file adapts: the proofs of `map_restrict_pi_emissionLaw` (through
+`TauCeti.measurePreserving_piSplitAt`) and of `pi_emissionLaw_setOfPred_forall_lt`, and the
+section computation behind the former, follow `TauCeti.Probability.map_restrict_pi_expMeasure`,
+`TauCeti.Probability.pi_expMeasure_setOf_forall_lt` and the private section lemma of that file.
+The law of the largest proposal is read off `TauCeti.Probability.cdf_map_max_pi`, and the absence
+of ties off `TauCeti.Probability.ae_injective_pi`.
 
 ## Main results
 
@@ -106,7 +115,7 @@ private theorem tendsto_integral_sum_atTop [Nonempty ι] (hK : ∀ j, Continuous
   filter_upwards [eventually_le_atBot T] with t ht
   simp only [Finset.sum_apply]
   rw [intervalIntegral.integral_finsetSum fun j _ =>
-    ((hK j).mono Icc_subset_Iic_self).intervalIntegrable_of_Icc ht]
+    intervalIntegrable_of_continuousOn_Iic (hK j) ht]
   exact Finset.single_le_sum (fun j _ => intervalIntegral.integral_nonneg ht fun u hu =>
     nonneg_of_continuousOn (hK j) (hK0 j) hu.2) (Finset.mem_univ i)
 
@@ -120,21 +129,24 @@ theorem map_iSup_pi_emissionLaw [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (I
     (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     (Measure.pi fun j => emissionLaw (K j) T).map (fun x => ⨆ j, x j) =
       emissionLaw (∑ j, K j) T := by
+  -- The distribution function of the emission law of a continuous kernel.
+  have hcdf {k : ℝ → ℝ} (hk : ContinuousOn k (Iic T)) (hk0 : ∀ t < T, 0 ≤ k t)
+      (hkdiv : Tendsto (fun t => ∫ s in t..T, k s) atBot atTop) :
+      cdf (emissionLaw k T) = emissionCDF k T :=
+    cdf_emissionLaw hk0 (fun _ ht => hasDerivAt_sudakov_of_continuousOn hk ht)
+      (continuousOn_sudakov_of_continuousOn hk T self_mem_Iic) hkdiv
   have _ (j : ι) := isProbabilityMeasure_emissionLaw_of_continuousOn (hK j) (hK0 j) (hdiv j)
-  have hmeas : Measurable fun x : ι → ℝ => ⨆ j, x j := Measurable.iSup measurable_pi_apply
-  refine Measure.ext_of_Iic _ _ fun x => ?_
-  have hpre : (fun y : ι → ℝ => ⨆ j, y j) ⁻¹' Iic x = univ.pi fun _ => Iic x := by
-    ext y
-    simp only [mem_preimage, mem_Iic, Set.mem_pi, mem_univ, true_implies,
-      ciSup_le_iff (Set.finite_range y).bddAbove]
-  rw [Measure.map_apply hmeas measurableSet_Iic, hpre, Measure.pi_pi,
-    emissionLaw_Iic_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
-      (tendsto_integral_sum_atTop hK hK0 hdiv) x,
-    Finset.prod_congr rfl fun j _ => emissionLaw_Iic_of_continuousOn (hK j) (hK0 j) (hdiv j) x,
-    ← ENNReal.ofReal_prod_of_nonneg fun j _ => emissionCDF_nonneg _ _ _]
-  simp only [emissionCDF_apply]
-  rw [sudakov_sum fun j _ =>
-    ((hK j).mono Icc_subset_Iic_self).intervalIntegrable_of_Icc (min_le_right x T)]
+  have := isProbabilityMeasure_emissionLaw_of_continuousOn (continuousOn_sum hK)
+    (sum_nonneg_of_nonneg hK0) (tendsto_integral_sum_atTop hK hK0 hdiv)
+  have hmax : (fun x : ι → ℝ => ⨆ j, x j) =
+      fun x => Finset.univ.sup' Finset.univ_nonempty fun j => x j :=
+    funext fun x => (Finset.sup'_univ_eq_ciSup x).symm
+  refine Measure.eq_of_cdf _ _ (StieltjesFunction.ext fun x => ?_)
+  rw [hmax, TauCeti.Probability.cdf_map_max_pi,
+    hcdf (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0) (tendsto_integral_sum_atTop hK hK0 hdiv)]
+  simp only [hcdf (hK _) (hK0 _) (hdiv _), emissionCDF_apply]
+  exact (sudakov_sum fun j _ => intervalIntegrable_of_continuousOn_Iic (hK j)
+    (min_le_right x T)).symm
 
 /-- **Competing channels sample the summed kernel**, for random scales: if the scales `τ j` of the
 channels are independent, with laws `emissionLaw (K j) T`, the largest of them has law
@@ -148,14 +160,6 @@ theorem hasLaw_iSup_emissionLaw [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω] 
     map_iSup_pi_emissionLaw hK hK0 hdiv⟩ (hind.hasLaw_pi hτ)
 
 /-! ### The winning channel -/
-
-omit [Fintype ι] in
-/-- The event that channel `i` proposes strictly above every other channel. -/
-private theorem measurableSet_setOfPred_forall_lt [Countable ι] (i : ι) :
-    MeasurableSet {x : ι → ℝ | ∀ j, j ≠ i → x j < x i} := by
-  simp only [ofPred_forall]
-  exact .iInter fun j => .iInter fun _ =>
-    measurableSet_lt (measurable_pi_apply j) (measurable_pi_apply i)
 
 omit [Fintype ι] in
 /-- The section, at a scale `t` of channel `i`, of the event that channel `i` wins at a scale in
@@ -198,7 +202,7 @@ theorem map_restrict_pi_emissionLaw (hK : ∀ j, ContinuousOn (K j) (Iic T))
     rw [measure_congr Iio_ae_eq_Iic,
       emissionLaw_Iic_of_continuousOn (hK j) (hK0 j) (hdiv j) t, emissionCDF_of_le ht]
   -- Splitting off the coordinate `i` and integrating it out.
-  have hW := measurableSet_setOfPred_forall_lt i
+  have hW := measurableSet_setOfPred_forall_lt (α := ℝ) i
   set e := MeasurableEquiv.piSplitAt i fun _ : ι => ℝ
   ext s hs
   have hE := (measurable_pi_apply i hs).inter hW
@@ -214,18 +218,14 @@ theorem map_restrict_pi_emissionLaw (hK : ∀ j, ContinuousOn (K j) (Iic T))
       hE.nullMeasurableSet,
     Measure.prod_apply (e.symm.measurable hE)]
   refine (lintegral_congr fun t => hsec t).trans ?_
-  have hf : AEMeasurable (fun t => ENNReal.ofReal (K i t * sudakov (K i) t T))
-      (volume.restrict (Iic T)) :=
-    ENNReal.measurable_ofReal.comp_aemeasurable (((hK i).aemeasurable measurableSet_Iic).mul
-      ((continuousOn_sudakov_of_continuousOn (hK i)).aemeasurable measurableSet_Iic))
   rw [lintegral_indicator hs, ← withDensity_apply _ hs, emissionLaw_def,
-    ← withDensity_mul₀ hf hg.aemeasurable]
+    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov (hK i) (hK i)) hg.aemeasurable]
   congr 1
   refine withDensity_congr_ae ((ae_restrict_mem measurableSet_Iic).mono fun t ht => ?_)
   dsimp only
   rw [Pi.mul_apply, hgT t ht, ← ENNReal.ofReal_mul' (Finset.prod_nonneg fun j _ =>
       (sudakov_pos _ _ _).le),
-    sudakov_sum fun j _ => ((hK j).mono Icc_subset_Iic_self).intervalIntegrable_of_Icc ht,
+    sudakov_sum fun j _ => intervalIntegrable_of_continuousOn_Iic (hK j) ht,
     Fintype.prod_eq_mul_prod_subtype_ne _ i, mul_assoc]
 
 /-- **The winning channel, given the scale.** On the event that channel `i` proposes strictly above
@@ -240,17 +240,14 @@ theorem map_restrict_pi_emissionLaw_eq_withDensity_div
       (emissionLaw (∑ j, K j) T).withDensity fun t =>
         ENNReal.ofReal (K i t / ∑ j, K j t) := by
   have hKs := continuousOn_sum hK
-  have hf : AEMeasurable (fun t => ENNReal.ofReal ((∑ j, K j) t * sudakov (∑ j, K j) t T))
-      (volume.restrict (Iic T)) :=
-    ENNReal.measurable_ofReal.comp_aemeasurable ((hKs.aemeasurable measurableSet_Iic).mul
-      ((continuousOn_sudakov_of_continuousOn hKs).aemeasurable measurableSet_Iic))
   have hg : AEMeasurable (fun t => ENNReal.ofReal (K i t / ∑ j, K j t))
       (volume.restrict (Iic T)) := by
     refine ENNReal.measurable_ofReal.comp_aemeasurable
       (((hK i).aemeasurable measurableSet_Iic).div ?_)
     rw [← Finset.sum_fn]
     exact hKs.aemeasurable measurableSet_Iic
-  rw [map_restrict_pi_emissionLaw hK hK0 hdiv i, emissionLaw_def, ← withDensity_mul₀ hf hg]
+  rw [map_restrict_pi_emissionLaw hK hK0 hdiv i, emissionLaw_def,
+    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov hKs hKs) hg]
   refine withDensity_congr_ae ?_
   rw [← restrict_congr_set Iio_ae_eq_Iic]
   refine (ae_restrict_mem measurableSet_Iio).mono fun t (ht : t < T) => ?_
@@ -278,39 +275,17 @@ theorem pi_emissionLaw_setOfPred_forall_lt (hK : ∀ j, ContinuousOn (K j) (Iic 
     Measure.restrict_univ] using h
 
 /-- **Competing channels have no ties.** Almost surely, among independent scales drawn from the
-emission laws of the channels, exactly one channel proposes strictly above all the others. -/
-theorem ae_exists_forall_lt_pi_emissionLaw [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (Iic T))
-    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
-    (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
+emission laws of the channels, exactly one channel proposes strictly above all the others. This
+holds for any kernels: each emission law has a density, so the scales are almost surely
+distinct. -/
+theorem ae_exists_forall_lt_pi_emissionLaw [Nonempty ι] :
     ∀ᵐ x ∂Measure.pi (fun j => emissionLaw (K j) T), ∃ i, ∀ j, j ≠ i → x j < x i := by
-  classical
-  have _ (j : ι) := isProbabilityMeasure_emissionLaw_of_continuousOn (hK j) (hK0 j) (hdiv j)
-  have hKs := continuousOn_sum hK
-  have := isProbabilityMeasure_emissionLaw_of_continuousOn hKs (sum_nonneg_of_nonneg hK0)
-    (tendsto_integral_sum_atTop hK hK0 hdiv)
-  set W : ι → Set (ι → ℝ) := fun i => {x | ∀ j, j ≠ i → x j < x i}
-  have hdisj : Pairwise fun i k => Disjoint (W i) (W k) := fun i k hik =>
-    disjoint_left.2 fun _ hi hk => lt_asymm (hi k hik.symm) (hk i hik)
-  -- The winning probabilities add up to the total mass of the summed kernel's emission law.
-  have hunion : Measure.pi (fun j => emissionLaw (K j) T) (⋃ i, W i) = 1 := by
-    rw [measure_iUnion hdisj measurableSet_setOfPred_forall_lt, tsum_fintype]
-    simp only [W, pi_emissionLaw_setOfPred_forall_lt hK hK0 hdiv]
-    rw [← lintegral_finsetSum' (f := fun i t => ENNReal.ofReal (K i t * sudakov (∑ j, K j) t T))
-        _ fun i _ => ENNReal.measurable_ofReal.comp_aemeasurable
-        (((hK i).aemeasurable measurableSet_Iic).mul
-          ((continuousOn_sudakov_of_continuousOn hKs).aemeasurable measurableSet_Iic)),
-      ← measure_univ (μ := emissionLaw (∑ j, K j) T), emissionLaw_apply MeasurableSet.univ,
-      univ_inter]
-    refine setLIntegral_congr_fun_ae measurableSet_Iic (Eventually.of_forall fun t ht => ?_)
-    rw [← ENNReal.ofReal_sum_of_nonneg fun j _ =>
-        mul_nonneg (nonneg_of_continuousOn (hK j) (hK0 j) ht) (sudakov_pos _ _ _).le,
-      ← Finset.sum_mul, Finset.sum_apply]
-  rw [ae_iff]
-  have hcompl : {x : ι → ℝ | ¬∃ i, ∀ j, j ≠ i → x j < x i} = (⋃ i, W i)ᶜ := by
-    ext x
-    simp [W]
-  rw [hcompl, prob_compl_eq_zero_iff (.iUnion measurableSet_setOfPred_forall_lt)]
-  exact hunion
+  have _ (j : ι) : SigmaFinite (emissionLaw (K j) T) := by
+    rw [emissionLaw_def]
+    infer_instance
+  filter_upwards [TauCeti.Probability.ae_injective_pi fun j => emissionLaw (K j) T] with x hx
+  obtain ⟨i, hi⟩ := Finite.exists_max x
+  exact ⟨i, fun j hj => (hi j).lt_of_ne fun h => hj (hx h)⟩
 
 end Shower
 

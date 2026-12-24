@@ -230,12 +230,19 @@ lemma continuousOn_sudakov {K : ℝ → ℝ} {T : ℝ}
   unfold sudakov
   exact ((hprim t ⟨by linarith, ht⟩).mono_of_mem_nhdsWithin hmem).neg.rexp
 
+/-- A kernel continuous on the scales up to `T` is interval integrable between any scale `t ≤ T`
+and `T`, as the Sudakov form factor requires. -/
+lemma intervalIntegrable_of_continuousOn_Iic {K : ℝ → ℝ} {t T : ℝ}
+    (hK : ContinuousOn K (Set.Iic T)) (ht : t ≤ T) :
+    IntervalIntegrable K MeasureTheory.volume t T :=
+  (hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht
+
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
 kernel continuous there. The kernel above `T` does not enter. -/
 lemma continuousOn_sudakov_of_continuousOn {K : ℝ → ℝ} {T : ℝ}
     (hK : ContinuousOn K (Set.Iic T)) :
     ContinuousOn (fun t => sudakov K t T) (Set.Iic T) :=
-  continuousOn_sudakov fun _ ht => (hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht
+  continuousOn_sudakov fun _ ht => intervalIntegrable_of_continuousOn_Iic hK ht
 
 /-- **The derivative of the Sudakov form factor in its lower limit** is `K t` times the factor
 itself, at a point `t` where the kernel is continuous, for a kernel that is integrable between
@@ -260,7 +267,7 @@ a kernel continuous on the scales up to `T`. The kernel above `T` does not enter
 lemma hasDerivAt_sudakov_of_continuousOn {K : ℝ → ℝ} {t T : ℝ}
     (hK : ContinuousOn K (Set.Iic T)) (ht : t < T) :
     HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t :=
-  hasDerivAt_sudakov ((hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht.le)
+  hasDerivAt_sudakov (intervalIntegrable_of_continuousOn_Iic hK ht.le)
     ((hK.mono Set.Iio_subset_Iic_self).stronglyMeasurableAtFilter isOpen_Iio t ht)
     (hK.continuousAt (Iic_mem_nhds ht))
 

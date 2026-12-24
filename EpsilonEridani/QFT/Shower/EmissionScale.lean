@@ -122,6 +122,15 @@ theorem emissionLaw_def (K : ℝ → ℝ) (T : ℝ) :
       (volume.restrict (Iic T)).withDensity fun t => ENNReal.ofReal (K t * sudakov K t T) :=
   (rfl)
 
+/-- A density of the form of the Sudakov density, `k t * sudakov L t T` with a rate `k` and a
+kernel `L` continuous on the scales below `T`, is almost everywhere measurable there, as the
+`withDensity` API requires. -/
+theorem aemeasurable_ofReal_mul_sudakov {k L : ℝ → ℝ} (hk : ContinuousOn k (Iic T))
+    (hL : ContinuousOn L (Iic T)) :
+    AEMeasurable (fun t => ENNReal.ofReal (k t * sudakov L t T)) (volume.restrict (Iic T)) :=
+  ENNReal.measurable_ofReal.comp_aemeasurable ((hk.aemeasurable measurableSet_Iic).mul
+    ((continuousOn_sudakov_of_continuousOn hL).aemeasurable measurableSet_Iic))
+
 /-- `emissionLaw` gives no mass to a single scale, since it has a density against Lebesgue
 measure. -/
 instance (K : ℝ → ℝ) (T : ℝ) : NullSingletonClass (emissionLaw K T) := by
