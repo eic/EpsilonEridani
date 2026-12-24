@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
 
 /-!
 # Transverse covariance of the quark correlator
@@ -70,10 +70,7 @@ theorem integrable_quarkLightFrontProfile_transverseIsometry
     Integrable (quarkLightFrontProfile W' ρ ψ' A f L Λ
         (v.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)
         (u.mapLorentz (transverseIsometry R) (minkowskiProduct_transverseIsometry R) U hU)) := by
-  let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
-  have he : MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
-    (MeasurePreserving.id volume).prod R.measurePreserving
-  apply (he.integrable_comp_emb e.measurableEmbedding).mp
+  apply (R.integrable_comp_prodMap_id_iff (volume : Measure ℝ)).mp
   convert h using 1
   funext z
   exact quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u z
@@ -98,19 +95,10 @@ theorem regularQuarkCorrelator_transverseIsometry
         (integrable_quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u h)
         x (R kT) =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
-  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def, lightFrontFourier_def,
-    lightFrontFourier_def]
-  congr 1
-  let e := (MeasurableEquiv.refl ℝ).prodCongr R.toMeasurableEquiv
-  have he : MeasurePreserving (Prod.map (id : ℝ → ℝ) R) volume volume :=
-    (MeasurePreserving.id volume).prod R.measurePreserving
-  rw [← he.integral_comp e.measurableEmbedding]
-  apply integral_congr_ae
-  filter_upwards [] with z
-  simp only [Prod.map_fst, Prod.map_snd, id_eq, plusComponent_smul,
-    plusComponent_add, plusComponent_transverseIsometry, LinearIsometryEquiv.inner_map_map]
-  have hz := quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u z
-  exact congrArg (_ * ·) hz
+  rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def,
+    lightFrontFourier_comp_linearIsometry]
+  simp only [plusComponent_smul, plusComponent_add, plusComponent_transverseIsometry,
+    quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u]
 
 /-- Transverse covariance holds entrywise for the helicity matrix, with the incoming and
 outgoing helicity families transformed by the state action. -/
