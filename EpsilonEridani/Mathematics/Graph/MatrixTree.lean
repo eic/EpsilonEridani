@@ -44,10 +44,11 @@ rooted at `R` and `0` otherwise.
   theorem, for one deleted vertex in each connected component.
 * `Graph.Orientation.det_reducedWeightedLapMatrix_eq_of_isComponentTransversal`: the determinant
   does not depend on which vertex of each connected component is deleted.
-* `Graph.Orientation.det_reducedWeightedLapMatrix_of_connected`: the matrix-tree theorem for a
-  connected graph.
-* `Graph.Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest`: for `k` deleted
-  vertices of a connected graph, the sum over the spanning `k`-forests separating them.
+* `Graph.Orientation.det_reducedWeightedLapMatrix_singleton_eq_finsum_isSpanningForest`: the
+  matrix-tree theorem for a connected graph with one vertex deleted.
+* `Graph.Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest_and_eq_of_reachable`:
+  for `k` deleted vertices of a connected graph, the sum over the spanning `k`-forests separating
+  them.
 
 ## References
 
@@ -274,16 +275,16 @@ private theorem det_submatrix_mul_det_submatrix [LinearOrder E(G)] (o : G.Orient
 vertices from the weighted Laplacian of a multigraph leaves a matrix whose determinant is the sum
 `∑_F ∏_{e ∈ F} x e` over the forests `F` rooted at `R`. -/
 theorem Orientation.det_reducedWeightedLapMatrix [Fintype {v : V(G) // v ∉ R}]
-    (o : G.Orientation) (x : β → K) :
-    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
-      ∑ᶠ F ∈ {F | G.IsRootedForest R F}, ∏ᶠ e ∈ F, x e := by
+    (o : G.Orientation) (x : E(G) → K) :
+    (reducedWeightedLapMatrix o.tail o.head x R).det =
+      ∑ᶠ F ∈ {F | G.IsRootedForest R F}, ∏ᶠ (e : E(G)) (_ : e.val ∈ F), x e := by
   classical
   let := LinearOrder.lift' (Fintype.equivFin E(G)) (Fintype.equivFin E(G)).injective
   let c : Fin (Fintype.card {v : V(G) // v ∉ R}) ≃ {v : V(G) // v ∉ R} := (Fintype.equivFin _).symm
   rw [reducedWeightedLapMatrix_def, weightedLapMatrix_eq_mul, ← det_submatrix_equiv_self c,
     submatrix_submatrix, det_submatrix_mul_eq_sum]
   refine (sum_congr rfl fun T _ =>
-    det_submatrix_mul_det_submatrix o (fun e => x e) c T).trans ?_
+    det_submatrix_mul_det_submatrix o x c T).trans ?_
   rw [← sum_filter, ← finsum_mem_finset_eq_sum]
   -- A forest rooted at `R` has `|V| - |R|` edges, so it is the image of exactly one `T`.
   refine finsum_mem_eq_of_bijOn (fun T => Subtype.val '' (T.val : Set E(G)))
@@ -302,48 +303,53 @@ theorem Orientation.det_reducedWeightedLapMatrix [Fintype {v : V(G) // v ∉ R}]
       rw [Nat.card_eq_fintype_card] at hR
       omega
     exact ⟨⟨_, hcard⟩, mem_filter.mpr ⟨mem_univ _, himage.symm ▸ hF'⟩, himage⟩
-  · rw [finprod_mem_image Subtype.val_injective.injOn, finprod_mem_coe_finset]
+  · exact (finprod_cond_eq_prod_of_cond_iff x fun _ =>
+      Subtype.val_injective.mem_set_image.trans mem_coe).symm
 
 /-- **The matrix-tree theorem for weighted multigraphs.** If `R` contains exactly one vertex of each
 connected component of `G`, deleting the rows and columns of `R` from the weighted Laplacian leaves
 a matrix whose determinant is the sum `∑_F ∏_{e ∈ F} x e` over the spanning forests `F` of `G`. -/
 theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest
-    [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (x : β → K)
+    [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (x : E(G) → K)
     (hR : G.IsComponentTransversal R) :
-    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
-      ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ F, x e := by
+    (reducedWeightedLapMatrix o.tail o.head x R).det =
+      ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ (e : E(G)) (_ : e.val ∈ F), x e := by
   simp_rw [o.det_reducedWeightedLapMatrix, isRootedForest_iff_isSpanningForest hR]
 
 /-- **Independence of the deleted vertices.** If `R` and `R'` each contain exactly one vertex of
 each connected component of `G`, the weighted Laplacians with the rows and columns of `R` and of
 `R'` deleted have the same determinant. -/
 theorem Orientation.det_reducedWeightedLapMatrix_eq_of_isComponentTransversal {R' : Set V(G)}
-    [Fintype {v : V(G) // v ∉ R}] [Fintype {v : V(G) // v ∉ R'}] (o : G.Orientation) (x : β → K)
+    [Fintype {v : V(G) // v ∉ R}] [Fintype {v : V(G) // v ∉ R'}] (o : G.Orientation) (x : E(G) → K)
     (hR : G.IsComponentTransversal R) (hR' : G.IsComponentTransversal R') :
-    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
-      (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R').det := by
+    (reducedWeightedLapMatrix o.tail o.head x R).det =
+      (reducedWeightedLapMatrix o.tail o.head x R').det := by
   rw [o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x hR,
     o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x hR']
 
 /-- **The matrix-tree theorem for a connected multigraph.** Deleting the row and the column of any
 vertex `r` from the weighted Laplacian of a connected multigraph leaves a matrix whose determinant
-is the sum `∑_T ∏_{e ∈ T} x e` over the spanning trees `T`. -/
-theorem Orientation.det_reducedWeightedLapMatrix_of_connected (o : G.Orientation)
-    (hG : G.Connected) (x : β → K) (r : V(G)) [Fintype {v : V(G) // v ∉ ({r} : Set V(G))}] :
-    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) {r}).det =
-      ∑ᶠ T ∈ {T | G.IsSpanningForest T}, ∏ᶠ e ∈ T, x e :=
+is the sum `∑_F ∏_{e ∈ F} x e` over the spanning forests `F`, which are the spanning trees since the
+graph is connected. -/
+theorem Orientation.det_reducedWeightedLapMatrix_singleton_eq_finsum_isSpanningForest
+    (o : G.Orientation) (hG : G.Connected) (x : E(G) → K) (r : V(G))
+    [Fintype {v : V(G) // v ∉ ({r} : Set V(G))}] :
+    (reducedWeightedLapMatrix o.tail o.head x {r}).det =
+      ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ (e : E(G)) (_ : e.val ∈ F), x e :=
   o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest x
     (hG.isComponentTransversal_singleton r)
 
 /-- **Principal minors of the weighted Laplacian of a connected multigraph.** Deleting the rows and
 columns of a set `R` of `k` vertices leaves a matrix whose determinant is the sum
 `∑_F ∏_{e ∈ F} x e` over the spanning `k`-forests `F` that separate the vertices of `R`. -/
-theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest
-    [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (hG : G.Connected) (x : β → K) :
-    (reducedWeightedLapMatrix o.tail o.head (fun e => x e) R).det =
+theorem Orientation.det_reducedWeightedLapMatrix_eq_finsum_isSpanningKForest_and_eq_of_reachable
+    [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) (hG : G.Connected) (x : E(G) → K) :
+    (reducedWeightedLapMatrix o.tail o.head x R).det =
       ∑ᶠ F ∈ {F | G.IsSpanningKForest R.ncard F ∧
-        ∀ r ∈ R, ∀ s ∈ R, (G.restrict F).Reachable r s → r = s}, ∏ᶠ e ∈ F, x e := by
-  simp_rw [o.det_reducedWeightedLapMatrix, hG.isRootedForest_iff_isSpanningKForest]
+        ∀ r ∈ R, ∀ s ∈ R, (G.restrict F).Reachable r s → r = s},
+          ∏ᶠ (e : E(G)) (_ : e.val ∈ F), x e := by
+  simp_rw [o.det_reducedWeightedLapMatrix,
+    hG.isRootedForest_iff_isSpanningKForest_and_eq_of_reachable]
 
 end MatrixTree
 

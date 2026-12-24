@@ -34,8 +34,10 @@ to it, and parallel edges contribute the sum of their weights.
 * `Graph.Orientation.weightedLapMatrix_apply_self` and
   `Graph.Orientation.weightedLapMatrix_apply_of_ne`: the entries of the weighted Laplacian in terms
   of the edges of the graph.
-* `Graph.edgeLaplacian_eq_mulVecLin_weightedLapMatrix`: TauCeti's operator `Graph.edgeLaplacian` is
-  given by the weighted Laplacian with the reciprocal lengths as weights.
+* `Graph.edgeLaplacian_eq_vecMulLinear_weightedLapMatrix` and
+  `Graph.edgeLaplacian_eq_mulVecLin_weightedLapMatrix`: TauCeti's operator `Graph.edgeLaplacian` is
+  given by the weighted Laplacian with the reciprocal lengths as weights, over a division ring and
+  over a field.
 * `Graph.Orientation.weightedLapMatrix_ofSimpleGraph`: for a simple graph with unit weights, the
   weighted Laplacian is `SimpleGraph.lapMatrix`.
 
@@ -125,20 +127,33 @@ theorem Orientation.weightedLapMatrix_apply_of_ne [NonAssocRing K] (o : G.Orient
   simp only [he, signedIncMatrix_apply]
   split_ifs <;> simp_all
 
-/-- The Laplacian operator `Graph.edgeLaplacian` for rational edge lengths is multiplication by the
-weighted Laplacian with the reciprocal lengths as weights. -/
+/-- The Laplacian operator `Graph.edgeLaplacian` for rational edge lengths is given by the weighted
+Laplacian with the reciprocal lengths as weights. Over a noncommutative division ring the linear
+map of a matrix is multiplication of row vectors by it; for the form with column vectors over a
+field see `edgeLaplacian_eq_mulVecLin_weightedLapMatrix`. -/
+theorem edgeLaplacian_eq_vecMulLinear_weightedLapMatrix [DivisionRing K] [Fintype V(G)]
+    (tail head : E(G) → V(G)) (length : E(G) → ℚ) :
+    edgeLaplacian K tail head length =
+      (weightedLapMatrix tail head fun e => (length e : K)⁻¹).vecMulLinear := by
+  classical
+  refine LinearMap.ext fun f => funext fun v => ?_
+  have hd : f ᵥ* (signedIncMatrix K tail head)ᵀ = edgeDifferential tail head f := by
+    rw [← edgeDifferentialLinear_apply (R := K), edgeDifferentialLinear_eq_vecMulLinear,
+      vecMulLinear_apply]
+  rw [weightedLapMatrix_eq_mul, vecMulLinear_apply, ← vecMul_vecMul, ← vecMul_vecMul, hd,
+    edgeLaplacian_apply, edgeDivergence_apply, vecMul, dotProduct]
+  refine sum_congr rfl fun e _ => ?_
+  rw [vecMul_diagonal, signedIncMatrix_apply]
+  split_ifs <;> simp [div_eq_mul_inv]
+
+/-- Over a field, the Laplacian operator `Graph.edgeLaplacian` for rational edge lengths is
+multiplication by the weighted Laplacian with the reciprocal lengths as weights. -/
 theorem edgeLaplacian_eq_mulVecLin_weightedLapMatrix [Field K] [Fintype V(G)]
     (tail head : E(G) → V(G)) (length : E(G) → ℚ) :
     edgeLaplacian K tail head length =
       (weightedLapMatrix tail head fun e => (length e : K)⁻¹).mulVecLin := by
-  classical
-  refine LinearMap.ext fun f => funext fun v => Eq.symm ?_
-  have hd : signedIncMatrix K tail head *ᵥ f = edgeDifferential tail head f := by
-    rw [← mulVecLin_apply, ← edgeDifferentialLinear_eq_mulVecLin, edgeDifferentialLinear_apply]
-  rw [weightedLapMatrix_eq_mul, mulVecLin_apply, ← mulVec_mulVec, hd, edgeLaplacian_apply,
-    edgeDivergence_apply]
-  simp only [mulVec, dotProduct, mul_diagonal, transpose_apply, signedIncMatrix_apply]
-  exact sum_congr rfl fun e _ => by split_ifs <;> ring
+  rw [edgeLaplacian_eq_vecMulLinear_weightedLapMatrix, ← vecMulLinear_transpose,
+    (isSymm_weightedLapMatrix tail head _).eq]
 
 /-- **The weighted Laplacian of a simple graph.** For the multigraph of a simple graph `H` with unit
 weights, the weighted Laplacian is `H.lapMatrix`, with the vertices of `H` identified with those of
