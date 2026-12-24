@@ -34,31 +34,34 @@ of spin one or more, such as the deuteron, the helicity amplitudes form a larger
 
 **The effective-polarisation representation.** A model of the helicity densities of a polarised
 nucleus with `Z` protons and `N` neutrons convolves the free proton and neutron helicity densities
-`Δf^p`, `Δf^n` with nucleon light-cone momentum distributions `φ_p`, `φ_n`
-(`NucleonMomentumDistribution`) and weights each by an *effective polarisation* `P_p`, `P_n`:
+`Δf^p`, `Δf^n` with spin-dependent nucleon light-cone distributions `φ_p`, `φ_n` and weights
+each by an *effective polarisation* `P_p`, `P_n`:
 
 `Δf_i^A = (Z P_p (φ_p ⊗ Δf_i^p) + N P_n (φ_n ⊗ Δf_i^n)) / A`,
 
 the nucleon average (`nucleonAverage`) of `P_p (φ_p ⊗ Δf^p)` and `P_n (φ_n ⊗ Δf^n)`
 (`NuclearPdf.effectivePolarizationConvolve`). The effective polarisation of a nucleon species is
 the polarisation of a nucleon of that species in the polarised nucleus, a property of the nuclear
-wave function that enters here as a real parameter. For helium-3 the literature values are about
-`P_n ≈ 0.86` and `P_p ≈ -0.028`, and for the deuteron `P_p = P_n = 1 - (3/2) ω_D`, with `ω_D` the
-`D`-state probability. That a given nuclear density has this form is the hypothesis
+wave function that enters here as a real parameter; for helium-3, Friar et al. find about
+`P_n ≈ 0.87` and `P_p ≈ -0.027`. The distributions `φ_p`, `φ_n` have support `(0, A]` and unit
+integral, so that the polarisation of each species is carried by `P_p`, `P_n`, but they are not
+required to be non-negative (`NucleonLightConeDistribution`): a spin-dependent light-cone
+distribution can change sign. That a given nuclear density has this form is the hypothesis
 `NuclearPdf.EffectivePolarizationRepresentation`.
 
 Under it, the first moment of the nuclear helicity density is the nucleon average of the free
 first moments weighted by the effective polarisations,
 `∫_0^A Δf_i^A = (Z P_p ∫_0^1 Δf_i^p + N P_n ∫_0^1 Δf_i^n) / A`
 (`NuclearPdf.EffectivePolarizationRepresentation.integral_perNucleon`): the nuclear spin
-structure is the nucleons', diluted. The momentum distributions enter only through their
-normalisation. The free first moments do not determine the nuclear one: with a common effective
-polarisation `P` the nuclear first moment is `P` times the nucleon average of the free first
-moments (`NuclearPdf.EffectivePolarizationRepresentation.integral_perNucleon_of_eq`), so as `P`
-varies it takes every real value exactly when that average is nonzero
-(`NuclearPdf.surjective_integral_effectivePolarizationConvolve_perNucleon_iff`). Whatever spin
-sum rules the free nucleons satisfy, the nuclear first moment needs the effective polarisations
-as additional input.
+structure is the nucleons', weighted by the effective polarisations. The light-cone
+distributions enter only through their normalisation. Unless the nucleon average of the free
+first moments vanishes, the free first moments do not determine the nuclear one: with a common
+effective polarisation `P` the nuclear first moment is `P` times that nucleon average
+(`NuclearPdf.EffectivePolarizationRepresentation.integral_perNucleon_eq_mul_nucleonAverage`), so
+as `P` varies it takes every real value exactly when the average is nonzero
+(`NuclearPdf.integral_effectivePolarizationConvolve_perNucleon_surjective_iff`). Whatever spin
+sum rules the free nucleons satisfy, the nuclear first moment then needs the effective
+polarisations as additional input.
 
 ## Main definitions
 
@@ -76,8 +79,8 @@ as additional input.
 * `NuclearSpinDensity.abs_helicity_perNucleon_le`: polarised positivity `|Δf_i^A| ≤ f_i^A`.
 * `NuclearPdf.EffectivePolarizationRepresentation.integral_perNucleon`: the first moment under
   the effective-polarisation representation.
-* `NuclearPdf.surjective_integral_effectivePolarizationConvolve_perNucleon_iff`: the free first
-  moments leave the nuclear first moment undetermined.
+* `NuclearPdf.integral_effectivePolarizationConvolve_perNucleon_surjective_iff`: unless their
+  nucleon average vanishes, the free first moments leave the nuclear first moment undetermined.
 
 ## References
 
@@ -171,10 +174,11 @@ variable {nuc : Nucleus} {Flavor : Type}
 
 /-- The effective-polarisation model of the per-nucleon helicity densities of a nucleus,
 `(Z P_p (φ_p ⊗ Δf^p) + N P_n (φ_n ⊗ Δf^n)) / A`: the nucleon average of the free proton and
-neutron helicity densities `Δp`, `Δn`, each convolved with a nucleon light-cone momentum
-distribution (a probability density on `(0, A]`, `NucleonMomentumDistribution`) and weighted by
-the effective polarisation `Pp`, `Pn` of that nucleon species in the polarised nucleus. -/
-def effectivePolarizationConvolve (Pp Pn : ℝ) (φp φn : NucleonMomentumDistribution nuc)
+neutron helicity densities `Δp`, `Δn`, each convolved with a spin-dependent nucleon light-cone
+distribution (support `(0, A]` and unit integral, of either sign: `NucleonLightConeDistribution`)
+and weighted by the effective polarisation `Pp`, `Pn` of that nucleon species in the polarised
+nucleus. -/
+def effectivePolarizationConvolve (Pp Pn : ℝ) (φp φn : NucleonLightConeDistribution nuc)
     (Δp Δn : Pdf Flavor) : NuclearPdf nuc Flavor where
   perNucleon :=
     nucleonAverage nuc (Pp • (φp.convolve Δp).perNucleon) (Pn • (φn.convolve Δn).perNucleon)
@@ -186,29 +190,29 @@ def effectivePolarizationConvolve (Pp Pn : ℝ) (φp φn : NucleonMomentumDistri
 /-- The effective-polarisation model at each parton, momentum fraction and scale. -/
 @[simp]
 lemma effectivePolarizationConvolve_perNucleon (Pp Pn : ℝ)
-    (φp φn : NucleonMomentumDistribution nuc) (Δp Δn : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
+    (φp φn : NucleonLightConeDistribution nuc) (Δp Δn : Pdf Flavor) (i : Flavor) (x Q2 : ℝ) :
     (effectivePolarizationConvolve Pp Pn φp φn Δp Δn).perNucleon i x Q2 =
       (nuc.protonNumber * (Pp * (φp.convolve Δp).perNucleon i x Q2) +
         nuc.neutronNumber * (Pn * (φn.convolve Δn).perNucleon i x Q2)) / nuc.massNumber := by
   simp only [effectivePolarizationConvolve, nucleonAverage_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- The effective-polarisation representation of the helicity densities `Δf` of a polarised
-nucleus, with effective polarisations `Pp`, `Pn`, nucleon light-cone momentum distributions
+nucleus, with effective polarisations `Pp`, `Pn`, spin-dependent nucleon light-cone distributions
 `φp`, `φn` and free proton and neutron helicity densities `Δp`, `Δn`. This is a model assumption
 on the nuclear densities. -/
 def EffectivePolarizationRepresentation (Δf : NuclearPdf nuc Flavor) (Pp Pn : ℝ)
-    (φp φn : NucleonMomentumDistribution nuc) (Δp Δn : Pdf Flavor) : Prop :=
+    (φp φn : NucleonLightConeDistribution nuc) (Δp Δn : Pdf Flavor) : Prop :=
   Δf = effectivePolarizationConvolve Pp Pn φp φn Δp Δn
 
 lemma effectivePolarizationRepresentation_iff (Δf : NuclearPdf nuc Flavor) (Pp Pn : ℝ)
-    (φp φn : NucleonMomentumDistribution nuc) (Δp Δn : Pdf Flavor) :
+    (φp φn : NucleonLightConeDistribution nuc) (Δp Δn : Pdf Flavor) :
     Δf.EffectivePolarizationRepresentation Pp Pn φp φn Δp Δn ↔
       Δf = effectivePolarizationConvolve Pp Pn φp φn Δp Δn :=
   Iff.rfl
 
 @[simp]
 theorem effectivePolarizationRepresentation_effectivePolarizationConvolve (Pp Pn : ℝ)
-    (φp φn : NucleonMomentumDistribution nuc) (Δp Δn : Pdf Flavor) :
+    (φp φn : NucleonLightConeDistribution nuc) (Δp Δn : Pdf Flavor) :
     (effectivePolarizationConvolve Pp Pn φp φn Δp Δn).EffectivePolarizationRepresentation
       Pp Pn φp φn Δp Δn :=
   (effectivePolarizationRepresentation_iff _ _ _ _ _ _ _).2 rfl
@@ -216,9 +220,9 @@ theorem effectivePolarizationRepresentation_effectivePolarizationConvolve (Pp Pn
 /-- **The first moment under the effective-polarisation representation**: the first moment of
 the per-nucleon nuclear helicity density is the nucleon average of the free first moments, each
 weighted by its effective polarisation, `(Z P_p ∫_0^1 Δf_i^p + N P_n ∫_0^1 Δf_i^n) / A`. Only
-the normalisation of the momentum distributions enters. -/
+the normalisation of the light-cone distributions enters. -/
 theorem EffectivePolarizationRepresentation.integral_perNucleon {Δf : NuclearPdf nuc Flavor}
-    {Pp Pn : ℝ} {φp φn : NucleonMomentumDistribution nuc} {Δp Δn : Pdf Flavor}
+    {Pp Pn : ℝ} {φp φn : NucleonLightConeDistribution nuc} {Δp Δn : Pdf Flavor}
     (h : Δf.EffectivePolarizationRepresentation Pp Pn φp φn Δp Δn) (i : Flavor) (Q2 : ℝ)
     (hp : MellinDisConvergent (fun z => Δp i z Q2) 1)
     (hn : MellinDisConvergent (fun z => Δn i z Q2) 1) :
@@ -232,14 +236,13 @@ theorem EffectivePolarizationRepresentation.integral_perNucleon {Δf : NuclearPd
   simp only [effectivePolarizationConvolve_perNucleon]
   rw [intervalIntegral.integral_div, intervalIntegral.integral_add ip in']
   simp only [intervalIntegral.integral_const_mul, nucleonAverage_eq_div,
-    (convolutionRepresentation_convolve φp Δp).integral_perNucleon i Q2 hp,
-    (convolutionRepresentation_convolve φn Δn).integral_perNucleon i Q2 hn]
+    φp.integral_convolve_perNucleon Δp i Q2 hp, φn.integral_convolve_perNucleon Δn i Q2 hn]
 
 /-- With a common effective polarisation `P` for protons and neutrons, the first moment of the
 per-nucleon nuclear helicity density is `P` times the nucleon average of the free first moments:
-the nuclear spin structure is the nucleons', diluted by `P`. -/
-theorem EffectivePolarizationRepresentation.integral_perNucleon_of_eq
-    {Δf : NuclearPdf nuc Flavor} {P : ℝ} {φp φn : NucleonMomentumDistribution nuc}
+the nuclear spin structure is the nucleons', scaled by the effective polarisation `P`. -/
+theorem EffectivePolarizationRepresentation.integral_perNucleon_eq_mul_nucleonAverage
+    {Δf : NuclearPdf nuc Flavor} {P : ℝ} {φp φn : NucleonLightConeDistribution nuc}
     {Δp Δn : Pdf Flavor} (h : Δf.EffectivePolarizationRepresentation P P φp φn Δp Δn)
     (i : Flavor) (Q2 : ℝ) (hp : MellinDisConvergent (fun z => Δp i z Q2) 1)
     (hn : MellinDisConvergent (fun z => Δn i z Q2) 1) :
@@ -248,19 +251,20 @@ theorem EffectivePolarizationRepresentation.integral_perNucleon_of_eq
   rw [h.integral_perNucleon i Q2 hp hn, nucleonAverage_eq_div, nucleonAverage_eq_div]
   ring
 
-/-- **The free first moments do not determine the nuclear one.** For fixed free proton and
-neutron helicity densities and momentum distributions, the first moment of the
+/-- **Unless their nucleon average vanishes, the free first moments do not determine the nuclear
+one.** For fixed free proton and neutron helicity densities and light-cone distributions, the
+first moment of the
 effective-polarisation model with a common effective polarisation `P` takes every real value as
 `P` varies, exactly when the nucleon average of the free first moments is nonzero. -/
-theorem surjective_integral_effectivePolarizationConvolve_perNucleon_iff
-    (φp φn : NucleonMomentumDistribution nuc) {Δp Δn : Pdf Flavor} (i : Flavor) (Q2 : ℝ)
+theorem integral_effectivePolarizationConvolve_perNucleon_surjective_iff
+    (φp φn : NucleonLightConeDistribution nuc) {Δp Δn : Pdf Flavor} (i : Flavor) (Q2 : ℝ)
     (hp : MellinDisConvergent (fun z => Δp i z Q2) 1)
     (hn : MellinDisConvergent (fun z => Δn i z Q2) 1) :
     Function.Surjective (fun P => ∫ x in (0 : ℝ)..nuc.massNumber,
         (effectivePolarizationConvolve P P φp φn Δp Δn).perNucleon i x Q2) ↔
       nucleonAverage nuc (mellinMoment Δp 0 i Q2) (mellinMoment Δn 0 i Q2) ≠ 0 := by
   have hmom (P : ℝ) := (effectivePolarizationRepresentation_effectivePolarizationConvolve
-    P P φp φn Δp Δn).integral_perNucleon_of_eq i Q2 hp hn
+    P P φp φn Δp Δn).integral_perNucleon_eq_mul_nucleonAverage i Q2 hp hn
   simp only [hmom]
   constructor
   · intro hs h0
