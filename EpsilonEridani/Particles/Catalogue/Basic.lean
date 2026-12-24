@@ -50,8 +50,9 @@ distinct excitations with the same quantum numbers.
   (`Table.mass_species_neg`, `Table.width_species_neg`). At the negated key of a self-conjugate
   species there is none (`Table.species_neg_eq_none`); `Table.species_neg_eq_ite` covers both
   cases.
-* `Table.IsWellFormed.mono`, `Table.species_mono`: a catalogue whose entries are among
-  those of a well-formed catalogue is well formed, and every species it returns is returned by the
+* `Table.IsWellFormed.mono`, `Table.species_mono`, `Table.IsIsospinMultiplet.mono`: a catalogue
+  whose entries are among those of a well-formed catalogue is well formed, every species it
+  returns is returned by the larger catalogue, and every multiplet in it is a multiplet of the
   larger catalogue, so what is looked up in a small catalogue is unchanged inside a larger one.
 * `Table.IsIsospinMultiplet.card_eq`, `Table.IsIsospinMultiplet.eq_of_charge3_eq`: a
   multiplet of doubled isospin `2I` has `2I + 1` members, with distinct charges.
@@ -109,11 +110,17 @@ theorem IsWellFormed.zero_notMem (hc : c.IsWellFormed) : (0 : ℤ) ∉ c := fun 
 /-- A catalogue whose entries are among those of a well-formed catalogue is well formed. This
 covers every restriction of a catalogue to a set of keys. -/
 theorem IsWellFormed.mono {c' : Table} (hc : c.IsWellFormed)
-    (h : c'.entries ⊆ c.entries) : c'.IsWellFormed :=
-  (c'.isWellFormed_iff).mpr ⟨fun _ _ hs =>
-    hc.isWellFormed_of_mem_lookup (AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp hs))),
-    fun k hk hk' => hc.neg_notMem k (AList.keys_subset_keys_of_entries_subset_entries h hk)
+    (h : c'.entries ⊆ c.entries) : c'.IsWellFormed := by
+  unfold IsWellFormed at hc ⊢
+  exact ⟨fun e he => hc.1 e (h he), fun k hk hk' =>
+    hc.2 k (AList.keys_subset_keys_of_entries_subset_entries h hk)
       (AList.keys_subset_keys_of_entries_subset_entries h hk')⟩
+
+/-- Every species stored in a catalogue whose entries are among those of `c` is stored in `c` at
+the same key. -/
+theorem mem_lookup_of_entries_subset {c' : Table} (h : c'.entries ⊆ c.entries) {k : ℤ}
+    {s : Species} (hs : s ∈ c'.lookup k) : s ∈ c.lookup k :=
+  AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp hs))
 
 /-! ### Lookup with antiparticles -/
 
@@ -215,11 +222,9 @@ a catalogue whose entries are among those of a catalogue in which no key is the 
 is returned by the larger catalogue at the same key. -/
 theorem species_mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c) (h : c'.entries ⊆ c.entries)
     {k : ℤ} {s : Species} (hs : s ∈ c'.species k) : s ∈ c.species k := by
-  have hlookup : ∀ {j : ℤ} {t : Species}, t ∈ c'.lookup j → t ∈ c.lookup j := fun ht =>
-    AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp ht))
   rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, htsc, rfl⟩
-  · exact mem_species_iff.mpr (Or.inl (hlookup hs))
-  · have ht' := hlookup ht
+  · exact mem_species_iff.mpr (Or.inl (mem_lookup_of_entries_subset h hs))
+  · have ht' := mem_lookup_of_entries_subset h ht
     have hk' : k ∉ c := by
       simpa using hc _ (AList.lookup_isSome.mp (Option.isSome_of_mem ht'))
     exact mem_species_iff.mpr (Or.inr ⟨hk', t, ht', htsc, rfl⟩)
@@ -277,6 +282,18 @@ theorem IsIsospinMultiplet.sameMultipletQuantumNumbers (h : c.IsIsospinMultiplet
   obtain rfl := Option.mem_unique ht hs
   obtain rfl := Option.mem_unique ht' hs'
   exact hsame.trans hsame'.symm
+
+/-- The multiplet condition passes to a larger catalogue: if the entries of `c'` are among those
+of a catalogue `c` in which no key is the negative of a key, as in a well-formed one, a set of keys
+satisfying the condition in `c'` satisfies it in `c`. -/
+theorem IsIsospinMultiplet.mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c)
+    (h : c'.entries ⊆ c.entries) (hm : c'.IsIsospinMultiplet ks) : c.IsIsospinMultiplet ks := by
+  obtain ⟨k₀, hk₀, s₀, hs₀, i, hi, hmem, hsurj, hcard⟩ := hm
+  refine ⟨k₀, hk₀, s₀, species_mono hc h hs₀, i, hi, fun k hk => ?_, fun q hq => ?_, hcard⟩
+  · obtain ⟨s, hs, hrest⟩ := hmem k hk
+    exact ⟨s, species_mono hc h hs, hrest⟩
+  · obtain ⟨k, hk, s, hs, hq⟩ := hsurj q hq
+    exact ⟨k, hk, s, species_mono hc h hs, hq⟩
 
 /-- The multiplet condition holds with any member in place of the witness: every member has the
 multiplet quantum numbers of `s` and a charge `isospinCharges` admits, every admitted charge
