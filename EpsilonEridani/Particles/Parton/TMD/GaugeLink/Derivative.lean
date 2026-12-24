@@ -7,8 +7,8 @@ module
 
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import Mathlib.Analysis.Normed.Operator.LinearIsometry
-import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
+public import EpsilonEridani.Mathematics.Analysis.Normed.Operator.LinearIsometryExtensions
+import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.ContinuousLinearMapExtensions
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -26,14 +26,6 @@ public section
 noncomputable section
 
 namespace EpsilonEridani.Particles.Parton.TMD.GaugeLink
-
-/-- The identity linear isometry acts as the identity on the colour space. -/
-instance {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E] :
-    IsOneApplyEqSelf (E ≃ₗᵢ[R] E) where
-
-/-- Multiplication of linear isometries acts by composition on the colour space. -/
-instance {R E : Type*} [Semiring R] [SeminormedAddCommGroup E] [Module R E] :
-    IsMulApplyEqComp (E ≃ₗᵢ[R] E) where
 
 variable {V G C : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
   [NormedAddCommGroup C] [NormedSpace ℂ C]
@@ -139,30 +131,13 @@ end Linearity
 
 variable [ContinuousLinearMapClass F ℂ C C] [IsMulApplyEqComp F] [IsOneApplyEqSelf F]
 
-/-- Differentiation commutes with the action of a fixed group element, since its inverse
-also acts continuously and linearly. -/
-private theorem deriv_map_apply (g : G) (f : ℝ → C) (t : ℝ) :
-    deriv (fun s => ρ g (f s)) t = ρ g (deriv f t) := by
-  let e : C ≃L[ℂ] C :=
-    { toFun := ρ g
-      invFun := ρ g⁻¹
-      left_inv := fun z => by
-        rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-      right_inv := fun z => by
-        rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-      map_add' := map_add (ρ g)
-      map_smul' := map_smul (ρ g)
-      continuous_toFun := map_continuous (ρ g)
-      continuous_invFun := map_continuous (ρ g⁻¹) }
-  exact (e.restrictScalars ℝ).comp_deriv f t
-
 /-- Under transport to a common base point, the covariant derivative becomes the ordinary
 real derivative. The equality also respects Lean's totalization of derivatives, since link
 transport is an invertible continuous linear map. -/
 theorem deriv_map_apply_add_smul_eq_map_covariantDerivAlong (φ : ℝ → C) (t : ℝ) :
     deriv (fun s => ρ (W x (x + s • v)) (φ s)) t =
       ρ (W x (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  rw [covariantDerivAlong_def, ← deriv_map_apply]
+  rw [covariantDerivAlong_def, ← MonoidHom.deriv_map_apply (R := ℂ)]
   congr 1
   funext s
   exact (W.map_apply_map_apply_add_smul ρ x v t s (φ s)).symm
@@ -192,7 +167,7 @@ its values at the nearby points before differentiation. -/
 theorem covariantDerivAlong_smul (Ω : V → G) (φ : ℝ → C) (t : ℝ) :
     (Ω • W).covariantDerivAlong ρ x v (fun s => ρ (Ω (x + s • v)) (φ s)) t =
       ρ (Ω (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← deriv_map_apply]
+  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← MonoidHom.deriv_map_apply (R := ℂ)]
   congr 1
   funext s
   exact W.map_smul_apply_map_apply ρ Ω _ _ (φ s)
