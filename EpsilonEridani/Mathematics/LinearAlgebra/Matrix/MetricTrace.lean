@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Idempotents
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
+import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 
 /-!
 # The trace and traceless parts of a tensor with respect to a metric
@@ -320,9 +321,8 @@ theorem adjugate_tracePart_one (Γ : Matrix (Fin 2) (Fin 2) K) :
 respect to the identity metric is minus its own adjugate. -/
 theorem adjugate_tracelessPart_one (h2 : (2 : K) ≠ 0) (Γ : Matrix (Fin 2) (Fin 2) K) :
     (tracelessPart 1 Γ).adjugate = -tracelessPart 1 Γ := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [tracelessPart_apply, tracePart_apply, adjugate_fin_two, trace_fin_two] <;>
-    field_simp <;> ring
+  have h := trace_inv_mul_tracelessPart (g := (1 : Matrix (Fin 2) (Fin 2) K)) (by simpa using h2) Γ
+  rw [inv_one, Matrix.one_mul] at h
+  rw [adjugate_fin_two_eq_trace_smul_one_sub, h, zero_smul, zero_sub]
 
 end Matrix
