@@ -35,6 +35,17 @@ to recover the spin structure functions as `g₁ = F₁ (A₁ + γ A₂)/(1 + γ
 `g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)`. In the photon frame, `γ` is positive, so
 `PhotonFrame.g1_eq_and_g2_eq_of_asymmetries` performs this inversion for `F₁ ≠ 0`.
 
+The condition `γ ≠ 0` is necessary and is a property of the change of basis, not of the
+data. The map `(g₁, g₂) ↦ (A₁, A₂)` is injective exactly when `γ ≠ 0`
+(`injective_asymmetry_relations_iff`), which for a massive target and a spacelike probe is
+`x ≠ 0` (`injective_asymmetry_relations_iff_xBj_ne_zero`). As `γ → 0` the inversion for `g₁`
+stays regular (`tendsto_g1_of_asymmetries_nhds_zero`), while the inversion for `g₂`, in which
+`A₂` carries the weight `F₁/(γ (1 + γ²))`, diverges for any fixed `A₂ ≠ 0`
+(`tendsto_abs_g2_of_asymmetries_nhdsNE_zero`). Along a family of kinematics with `γ → 0`
+through positive values the transverse asymmetry therefore loses its grip on `g₂`
+(`tendsto_abs_g2_of_asymmetries_of_tendsto_gamma`), in particular in the Bjorken limit
+`Q² → ∞` at fixed `x ≠ 0` (`tendsto_abs_g2_of_asymmetries_bjorkenLimit`).
+
 References: M. Anselmino, A. Efremov and E. Leader, Phys. Rept. 261 (1995) 1, §§2–3;
 B. Lampe and E. Reya, Phys. Rept. 332 (2000) 1, §§2–3.
 -/
@@ -46,6 +57,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Scattering.DIS.Polarized
 
 open Kinematics Tensors.Hadronic
+open Filter Topology
 open LinearMap (applyₗ)
 open Module (Basis)
 
@@ -60,7 +72,97 @@ theorem g1_eq_and_g2_eq_of_asymmetry_relations {F1 γ g₁ g₂ a₁ a₂ : ℝ}
   have hden : 1 + γ ^ 2 ≠ 0 := by positivity
   constructor <;> field_simp [hF, hγ, hden] <;> ring
 
+/-- **The asymmetries determine the spin structure functions exactly when `γ ≠ 0`.** For
+`F₁ ≠ 0`, the change of basis `(g₁, g₂) ↦ (A₁, A₂) = ((g₁ − γ² g₂)/F₁, γ (g₁ + g₂)/F₁)` is
+injective if and only if `γ ≠ 0`. At `γ = 0` it sends `(g₁, g₂)` to `(g₁/F₁, 0)` whatever `g₂`
+is, so the asymmetries carry no information on `g₂` there. -/
+theorem injective_asymmetry_relations_iff {F1 γ : ℝ} (hF : F1 ≠ 0) :
+    Function.Injective
+        (fun G : ℝ × ℝ => ((G.1 - γ ^ 2 * G.2) / F1, γ * (G.1 + G.2) / F1)) ↔
+      γ ≠ 0 := by
+  refine ⟨fun h hγ => ?_, fun hγ G G' hGG' => ?_⟩
+  · subst hγ
+    simpa using @h (0, 0) (0, 1) (by simp)
+  · rw [Prod.mk.injEq] at hGG'
+    obtain ⟨h₁, h₂⟩ := g1_eq_and_g2_eq_of_asymmetry_relations (g₁ := G.1) (g₂ := G.2) hF hγ
+      rfl rfl
+    obtain ⟨h₁', h₂'⟩ := g1_eq_and_g2_eq_of_asymmetry_relations (g₁ := G'.1) (g₂ := G'.2) hF hγ
+      rfl rfl
+    rw [hGG'.1, hGG'.2] at h₁ h₂
+    exact Prod.ext (h₁.trans h₁'.symm) (h₂.trans h₂'.symm)
+
+/-- The inversion `g₁ = F₁ (A₁ + γ A₂)/(1 + γ²)` of `g1_eq_and_g2_eq_of_asymmetry_relations`
+is regular at `γ = 0`: at fixed `F₁`, `A₁` and `A₂` it tends to `F₁ A₁`, the transverse
+asymmetry entering only through the weight `F₁ γ/(1 + γ²)`, which vanishes there. -/
+theorem tendsto_g1_of_asymmetries_nhds_zero (F1 a₁ a₂ : ℝ) :
+    Tendsto (fun γ : ℝ => F1 * (a₁ + γ * a₂) / (1 + γ ^ 2)) (𝓝 0) (𝓝 (F1 * a₁)) := by
+  have hc : Continuous (fun γ : ℝ => F1 * (a₁ + γ * a₂) / (1 + γ ^ 2)) :=
+    Continuous.div (by fun_prop) (by fun_prop) fun γ => by positivity
+  simpa using hc.tendsto 0
+
+/-- **The inversion for `g₂` is singular as `γ → 0`.** At fixed `F₁ ≠ 0`, fixed `A₁` and fixed
+`A₂ ≠ 0`, the value `g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` reconstructed by
+`g1_eq_and_g2_eq_of_asymmetry_relations` diverges in absolute value as `γ → 0` with `γ ≠ 0`:
+the transverse asymmetry enters `g₂` with the weight `F₁/(γ (1 + γ²))`. -/
+theorem tendsto_abs_g2_of_asymmetries_nhdsNE_zero {F1 a₁ a₂ : ℝ} (hF : F1 ≠ 0)
+    (ha₂ : a₂ ≠ 0) :
+    Tendsto (fun γ : ℝ => |F1 * (a₂ / γ - a₁) / (1 + γ ^ 2)|) (𝓝[≠] 0) atTop := by
+  -- Away from `γ = 0`, `|g₂| = |γ g₂| · |γ|⁻¹`, and `γ g₂ = F₁ (A₂ − γ A₁)/(1 + γ²)` is
+  -- continuous with the nonzero value `F₁ A₂` at `γ = 0`.
+  have hc : Continuous (fun γ : ℝ => |F1 * (a₂ - γ * a₁) / (1 + γ ^ 2)|) :=
+    (Continuous.div (by fun_prop) (by fun_prop) fun γ => by positivity).abs
+  have hlim : Tendsto (fun γ : ℝ => |F1 * (a₂ - γ * a₁) / (1 + γ ^ 2)|) (𝓝[≠] 0)
+      (𝓝 |F1 * a₂|) := by
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hinv : Tendsto (fun γ : ℝ => |γ⁻¹|) (𝓝[≠] 0) atTop :=
+    tendsto_norm_inv_nhdsNE_zero_atTop
+  refine (hlim.pos_mul_atTop (by positivity) hinv).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with γ (hγ : γ ≠ 0)
+  rw [← abs_mul]
+  congr 1
+  field_simp
+
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
+
+/-- **The asymmetries determine the spin structure functions exactly when `x ≠ 0`.** For a
+massive target, a spacelike probe and `F₁ ≠ 0`, the change of basis
+`(g₁, g₂) ↦ ((g₁ − γ² g₂)/F₁, γ (g₁ + g₂)/F₁)` at the kinematic factor `γ` of `K` is
+injective if and only if the Bjorken variable is nonzero. -/
+theorem injective_asymmetry_relations_iff_xBj_ne_zero (g : Bilin V) (K : DisKinematics V)
+    (hM : 0 < K.M2 g) (hQ : 0 < K.Q2 g) {F1 : ℝ} (hF : F1 ≠ 0) :
+    Function.Injective (fun G : ℝ × ℝ =>
+        ((G.1 - K.gammaSq g * G.2) / F1, K.gamma g * (G.1 + G.2) / F1)) ↔
+      K.xBj g ≠ 0 := by
+  rw [← DisKinematics.gamma_sq g K (DisKinematics.gammaSq_nonneg g K hM.le hQ.le),
+    injective_asymmetry_relations_iff hF, ne_eq, ne_eq,
+    DisKinematics.gamma_eq_zero_iff g K hM hQ]
+
+/-- **As `γ → 0` the transverse asymmetry loses its grip on `g₂`.** Along any family of
+kinematics whose kinematic factor `γ` tends to `0` through positive values (small `x` at fixed
+`Q²`, or the Bjorken limit of `tendsto_abs_g2_of_asymmetries_bjorkenLimit`), the value
+`g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` reconstructed from fixed asymmetries `A₁` and `A₂ ≠ 0` with
+`F₁ ≠ 0` diverges in absolute value. -/
+theorem tendsto_abs_g2_of_asymmetries_of_tendsto_gamma (g : Bilin V) {ι : Type*}
+    {l : Filter ι} (K : ι → DisKinematics V) (hγ : Tendsto (fun i => (K i).gamma g) l (𝓝[>] 0))
+    {F1 a₁ a₂ : ℝ} (hF : F1 ≠ 0) (ha₂ : a₂ ≠ 0) :
+    Tendsto (fun i => |F1 * (a₂ / (K i).gamma g - a₁) / (1 + (K i).gammaSq g)|) l atTop := by
+  refine ((tendsto_abs_g2_of_asymmetries_nhdsNE_zero (a₁ := a₁) hF ha₂).comp
+    (hγ.mono_right (nhdsWithin_mono _ fun _ h => ne_of_gt h))).congr' ?_
+  filter_upwards [eventually_mem_of_tendsto_nhdsWithin hγ] with i (hi : 0 < (K i).gamma g)
+  rw [DisKinematics.gamma_def, Real.sqrt_pos] at hi
+  rw [Function.comp_apply, DisKinematics.gamma_sq g (K i) hi.le]
+
+/-- **In the Bjorken limit the transverse asymmetry loses its grip on `g₂`.** Along a family of
+kinematics with fixed positive target mass, fixed Bjorken `x ≠ 0` and `Q² → ∞`, the value
+`g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` reconstructed from fixed asymmetries `A₁` and `A₂ ≠ 0` with
+`F₁ ≠ 0` diverges in absolute value. -/
+theorem tendsto_abs_g2_of_asymmetries_bjorkenLimit (g : Bilin V) {ι : Type*} {l : Filter ι}
+    (K : ι → DisKinematics V) {M2 x F1 a₁ a₂ : ℝ} (hM2 : 0 < M2) (hx0 : x ≠ 0)
+    (hM : ∀ i, (K i).M2 g = M2) (hx : ∀ i, (K i).xBj g = x)
+    (hQ : Tendsto (fun i => (K i).Q2 g) l atTop) (hF : F1 ≠ 0) (ha₂ : a₂ ≠ 0) :
+    Tendsto (fun i => |F1 * (a₂ / (K i).gamma g - a₁) / (1 + (K i).gammaSq g)|) l atTop :=
+  tendsto_abs_g2_of_asymmetries_of_tendsto_gamma g K
+    (DisKinematics.tendsto_gamma_nhdsGT_zero g K hM2 hx0 hM hx hQ) hF ha₂
 
 /-- An oriented orthonormal rest frame of the target with the photon moving along the
 positive third spatial axis. The energy and mass are positive and the photon is spacelike.
