@@ -345,6 +345,11 @@ theorem exists_isSpanningForest_superset (hFE : F ⊆ E(G)) (hF : (G.restrict F)
   simpa only [cycleMatroid_isBase_iff] using
     (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
 
+/-- A spanning forest of `G` with an edge `e` deleted does not contain `e`. -/
+theorem IsSpanningForest.notMem_of_deleteEdges_singleton
+    (hF : (G.deleteEdges {e}).IsSpanningForest F) : e ∉ F := fun heF => by
+  simpa using hF.subset_edgeSet heF
+
 /-- A spanning forest of `G` with a non-bridge edge `e` deleted is a spanning forest of `G`: the
 deletion does not change which vertices are joined. -/
 theorem IsSpanningForest.of_deleteEdges_of_not_isBridge
@@ -365,7 +370,7 @@ theorem cycleMatroid_isColoop_iff : (cycleMatroid G).IsColoop e ↔ G.IsBridge e
     -- spanning forest of `G` missing `e`.
     by_contra hnb
     obtain ⟨B, hB⟩ := (G.deleteEdges {e}).exists_isSpanningForest
-    simpa using hB.subset_edgeSet (h (hB.of_deleteEdges_of_not_isBridge hnb))
+    exact hB.notMem_of_deleteEdges_singleton (h (hB.of_deleteEdges_of_not_isBridge hnb))
   · -- A spanning forest missing `e` would join the ends of `e` with `e` deleted.
     by_contra heF
     obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet he.mem_edgeSet
@@ -403,8 +408,7 @@ theorem IsSpanningForest.deleteEdges {D : Set β} (hF : G.IsSpanningForest F) (h
 non-bridge edge `e` deleted are the spanning forests of `G` that do not contain `e`. -/
 theorem isSpanningForest_deleteEdges_singleton_iff (he : ¬ G.IsBridge e) :
     (G.deleteEdges {e}).IsSpanningForest F ↔ G.IsSpanningForest F ∧ e ∉ F :=
-  ⟨fun hF => ⟨hF.of_deleteEdges_of_not_isBridge he, fun heF => by
-      simpa using hF.subset_edgeSet heF⟩,
+  ⟨fun hF => ⟨hF.of_deleteEdges_of_not_isBridge he, hF.notMem_of_deleteEdges_singleton⟩,
     fun hF => hF.1.deleteEdges (disjoint_singleton_right.mpr hF.2)⟩
 
 /-- Deleting a self-loop does not change the spanning forests. -/

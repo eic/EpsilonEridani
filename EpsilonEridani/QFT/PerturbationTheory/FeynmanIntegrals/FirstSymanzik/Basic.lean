@@ -221,11 +221,13 @@ theorem X_mul_symanzikU_deleteEdges [Finite E(G)] (he : e ∈ E(G)) :
         ∏ᶠ f ∈ E(G) \ F, (X f : MvPolynomial β R) := by
   rw [symanzikU_def, mul_finsum_mem' _ _ finite_setOf_isSpanningForest]
   refine finsum_mem_congr rfl fun F hF => ?_
-  have heF : e ∉ F := fun heF => by simpa using hF.subset_edgeSet heF
+  have heF : e ∉ F := hF.notMem_of_deleteEdges_singleton
   -- The complement in `E(G)` of `F` is that in `E(G \ e)` together with `e`.
   have hcompl : E(G) \ F = insert e (E(G.deleteEdges {e}) \ F) := by
-    rw [edgeSet_deleteEdges, sdiff_sdiff_comm, insert_sdiff_singleton,
-      insert_eq_of_mem (mem_sdiff_of_mem he heF)]
+    ext f
+    obtain rfl | hfe := eq_or_ne f e
+    · simp [he, heF]
+    · simp [hfe]
   rw [hcompl, finprod_mem_insert _ (by simp) (toFinite _)]
 
 /-- **Self-loops.** The variable of a self-loop `e` divides the first Symanzik polynomial, with

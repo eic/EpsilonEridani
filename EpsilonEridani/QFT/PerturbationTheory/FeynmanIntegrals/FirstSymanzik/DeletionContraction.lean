@@ -90,9 +90,10 @@ theorem symanzikU_eq_X_mul_deleteEdges_add_contract [Finite E(G)] (h : G.IsNonlo
 polynomial: every spanning forest contains the bridge. -/
 theorem symanzikU_eq_contract_of_isBridge (hb : G.IsBridge e) :
     symanzikU R G = symanzikU R (G.contract {e}) := by
-  obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet hb.mem_edgeSet
+  obtain ⟨x, _, hxy⟩ := G.exists_isLink_of_mem_edgeSet hb.mem_edgeSet
   have hS : {F | G.IsSpanningForest F} = {F | G.IsSpanningForest F ∧ e ∈ F} :=
     ext fun F => (and_iff_left_of_imp hb.mem_of_isSpanningForest).symm
-  rw [symanzikU_def R G, hS, finsum_isSpanningForest_mem_eq_symanzikU_contract (hb.isNonloopAt hxy)]
+  rw [symanzikU_def R G, hS,
+    finsum_isSpanningForest_mem_eq_symanzikU_contract (hb.isNonloopAt hxy.inc_left)]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
