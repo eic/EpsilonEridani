@@ -34,8 +34,10 @@ a proton and a neutron in a model with the two light flavours related by isospin
 `!![e_u², e_d²; e_d², e_u²]`, which is injective since `e_u² ≠ e_d²`
 (`leadingOrderInjective_deltaAtOne_isospin_iff`). With equal Born weights the densities are not
 determined: when only the Born term is present, injectivity of `w` is also necessary at all
-orders (`forall_orderConvolution_deltaAtOne_eq_imp_eqOn_iff_mulVec_injective`). This is why the
-down and strange quarks, of equal charge, are not separated by the Born term of inclusive
+orders (`forall_orderConvolution_deltaAtOne_eq_imp_eqOn_iff_mulVec_injective`), an instance of
+the necessity of leading-order injectivity at all orders whenever the coefficient functionals of
+positive order vanish (`forall_orderConvolution_eq_imp_eqOn_iff_leadingOrderInjective`). This is
+why the down and strange quarks, of equal charge, are not separated by the Born term of inclusive
 electromagnetic structure functions.
 
 The injectivity in question is that of the map from densities to the whole continuum of
@@ -61,6 +63,8 @@ every `x ∈ (0, 1]`.
   two-target, two-flavour case.
 * `forall_le_orderConvolution_eq_imp_eqOn_iff_leadingOrderInjective`: the factorised expressions
   determine all density series through order `N` exactly when the leading-order map is injective.
+  `forall_orderConvolution_eq_imp_eqOn_iff_leadingOrderInjective` is the all-orders form when the
+  coefficient functionals of positive order vanish.
 * `forall_orderConvolution_deltaAtOne_eq_imp_eqOn_iff_mulVec_injective`: when only the Born term
   is present, the factorised expressions determine the densities exactly when the matrix of Born
   weights is injective.
@@ -209,6 +213,31 @@ theorem forall_le_orderConvolution_eq_imp_eqOn_iff_leadingOrderInjective {N : �
     · simp [hn.ne]
   · exact sum_congr rfl fun l hl => by simp [((mem_range.mp hl).trans_le hn).ne]
 
+/-- **Injectivity of the leading-order map is necessary at all orders.** When the coefficient
+functionals of positive order vanish at scale `Q`, the factorised expressions of the observables
+at every order on `(0, 1]` determine every density series on `(0, 1]` exactly when the
+leading-order map of the order-zero coefficient functionals at scale `Q` is injective. -/
+theorem forall_orderConvolution_eq_imp_eqOn_iff_leadingOrderInjective
+    (hC : ∀ a k i, C a (k + 1) i Q = 0) :
+    (∀ f g : ℕ → Flavor → ℝ → ℝ → ℝ,
+      (∀ a n, ∀ x ∈ Ioc (0 : ℝ) 1,
+        orderConvolution (C a) f n x Q = orderConvolution (C a) g n x Q) →
+        ∀ n i, EqOn (fun x => f n i x Q) (fun x => g n i x Q) (Ioc 0 1)) ↔
+      LeadingOrderInjective fun a i => C a 0 i Q := by
+  refine ⟨fun h v v' hv => ?_, fun hC' f g => (forall_orderConvolution_eq_iff hC').mp⟩
+  have key := h (fun n i z _ => if n = 0 then v i z else 0)
+    (fun n i z _ => if n = 0 then v' i z else 0) (fun a n x hx => ?_) 0
+  · simpa using key
+  rw [orderConvolution_eq_sum_add_sum_range, orderConvolution_eq_sum_add_sum_range]
+  congr 1
+  · rcases n with _ | n
+    · simpa using hv a x hx
+    · simp
+  · -- every coefficient functional meeting a density of order `l < n` has positive order
+    refine sum_congr rfl fun l hl => sum_congr rfl fun i _ => ?_
+    rw [show n - l = n - l - 1 + 1 by have := mem_range.mp hl; omega, hC, convolve_zero,
+      convolve_zero]
+
 /-- **The Born term alone.** When only the Born coefficient functionals `w a i δ(1 - z)` are
 present, the factorised expressions of the observables on `(0, 1]` determine every density series
 on `(0, 1]` exactly when the matrix `w` of Born weights is injective on flavour vectors. -/
@@ -220,17 +249,9 @@ theorem forall_orderConvolution_deltaAtOne_eq_imp_eqOn_iff_mulVec_injective
           orderConvolution (fun k i _ => if k = 0 then deltaAtOne (w a i) else 0) g n x Q) →
         ∀ n i, EqOn (fun x => f n i x Q) (fun x => g n i x Q) (Ioc 0 1)) ↔
       Function.Injective w.mulVec := by
-  rw [← leadingOrderInjective_deltaAtOne_iff]
-  constructor
-  · intro h v v' hv
-    have key := h (fun n i z _ => if n = 0 then v i z else 0)
-      (fun n i z _ => if n = 0 then v' i z else 0) 0 (fun a n x hx => ?_) 0
-    · simpa using key
-    rcases n with _ | n
-    · simpa [orderConvolution_zero_order] using hv a x hx
-    · simp [orderConvolution_deltaAtOne _ _ _ _ _ hx.2]
-  · intro hw f g Q
-    refine (forall_orderConvolution_eq_iff ?_).mp
-    simpa only [↓reduceIte] using hw
+  have hiff := fun Q : ℝ => forall_orderConvolution_eq_imp_eqOn_iff_leadingOrderInjective
+    (C := fun a k i _ => if k = 0 then deltaAtOne (w a i) else 0) (Q := Q) fun _ _ _ => by simp
+  simp only [↓reduceIte, leadingOrderInjective_deltaAtOne_iff] at hiff
+  exact ⟨fun h => (hiff 0).mp fun f g => h f g 0, fun hw f g Q => (hiff Q).mpr hw f g⟩
 
 end EpsilonEridani.QFT.Factorization
