@@ -68,8 +68,8 @@ the real index `N` decreases to `1`.
   `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
-* `norm_gammaQQ_sub_le`: on the closed half-plane `a ≤ Re N`, `a > 0`, `γ_qq` is Lipschitz with
-  constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
+* `norm_gammaQQ_sub_le`, `lipschitzOnWith_gammaQQ`: on the closed half-plane `a ≤ Re N`, `a > 0`,
+  `γ_qq` is Lipschitz with constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
 * `meromorphic_gammaQQ`, `meromorphic_gammaGQ`, `meromorphic_gammaQG`, `meromorphic_gammaGG`,
   `meromorphic_gammaQGSinglet`: the four anomalous dimensions and the singlet-normalised
   `2 n_f γ_qg` are meromorphic on `ℂ`.
@@ -276,6 +276,15 @@ theorem norm_gammaQQ_sub_le {a : ℝ} (ha : 0 < a) {N M : ℂ} (hN : a ≤ N.re)
       rw [norm_mul, norm_neg, Complex.norm_ofNat]
       gcongr
     _ = (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2) * ‖N - M‖ := by ring
+
+/-- The quark-to-quark anomalous dimension is Lipschitz with constant
+`|C_F| (2/a + 1/a² + 1/(a+1)²)` on the closed half-plane `a ≤ Re N`, for `a > 0`. -/
+theorem lipschitzOnWith_gammaQQ {a : ℝ} (ha : 0 < a) :
+    LipschitzOnWith (Real.toNNReal (|c.cF| * (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2))) (gammaQQ c)
+      {N | a ≤ N.re} :=
+  LipschitzOnWith.of_dist_le' fun N hN M hM => by
+    rw [dist_eq_norm, dist_eq_norm]
+    exact norm_gammaQQ_sub_le c ha hN hM
 
 /-! ### Meromorphy and the regions of analyticity -/
 

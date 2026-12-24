@@ -33,7 +33,8 @@ norm at least `a` of a normed division ring, since `a ≤ Re z ≤ ‖z‖`.
 ## Main statements
 
 * `EpsilonEridani.reRetraction_of_le_re`, `EpsilonEridani.le_re_reRetraction`: the retraction
-  fixes the half-plane and maps into it.
+  fixes the half-plane and maps into it; `EpsilonEridani.reRetraction_eq_self_iff`: its fixed
+  points are exactly the half-plane; `EpsilonEridani.reRetraction_of_re_le`: its value off it.
 * `EpsilonEridani.lipschitzWith_reRetraction`: the retraction is `1`-Lipschitz.
 * `LipschitzOnWith.comp_reRetraction`: a `K`-Lipschitz function on the half-plane
   precomposed with the retraction is `K`-Lipschitz on `ℂ`.
@@ -67,6 +68,17 @@ theorem le_re_reRetraction (a : ℝ) (z : ℂ) : a ≤ (reRetraction a z).re := 
 @[simp]
 theorem reRetraction_of_le_re {a : ℝ} {z : ℂ} (hz : a ≤ z.re) : reRetraction a z = z :=
   Complex.ext (by simpa using hz) (by simp)
+
+/-- Off the half-plane the retraction raises the real part to `a` and keeps the imaginary part. -/
+@[simp]
+theorem reRetraction_of_re_le {a : ℝ} {z : ℂ} (hz : z.re ≤ a) : reRetraction a z = ⟨a, z.im⟩ :=
+  Complex.ext (by simpa using hz) (by simp)
+
+/-- The fixed points of the retraction are exactly the points of the half-plane. -/
+theorem reRetraction_eq_self_iff {a : ℝ} {z : ℂ} : reRetraction a z = z ↔ a ≤ z.re := by
+  refine ⟨fun h => ?_, reRetraction_of_le_re⟩
+  rw [← h]
+  exact le_re_reRetraction a z
 
 /-- The retraction onto a closed right half-plane is `1`-Lipschitz. -/
 theorem lipschitzWith_reRetraction (a : ℝ) : LipschitzWith 1 (reRetraction a) := by
