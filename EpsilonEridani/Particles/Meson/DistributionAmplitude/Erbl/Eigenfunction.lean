@@ -24,13 +24,10 @@ is the moment `γ_qq(n + 1) = ∫₀¹ zⁿ P_qq(z) dz` of the leading-order non
 
 Once the leading-order evolution is constructed, this makes the `n`-th Gegenbauer coefficient of an
 amplitude evolve with the same exponent as the `(n + 1)`-th Mellin moment of a non-singlet parton
-density; that evolution is not constructed here. The eigenvalue is `0` at `n = 0`, so the
-asymptotic amplitude `6 u (1 - u)` is a zero mode of the operator. For `C_F > 0` the eigenvalues
-`γ_qq(n + 1)` decrease strictly with the degree (`moment_pqq_strictAnti`) and are at most
-`γ_qq(2) = -(4/3) C_F` for `n ≥ 1` (`moment_pqq_le_moment_pqq_two`, `moment_pqq_neg`), so the
-asymptotic mode is the only Gegenbauer mode with eigenvalue zero (`moment_pqq_eq_zero_iff`). In
-the sign convention in which the ERBL anomalous dimensions are the negated eigenvalues
-`-γ_qq(n + 1)`, they vanish at `n = 0` and are strictly positive and strictly increasing beyond.
+density; that evolution is not constructed here. The ERBL anomalous dimension of degree `n` is the
+negated eigenvalue `γ_n = -γ_qq(n + 1)` (`erblAnomalousDimension`). It is `0` at `n = 0`, so the
+asymptotic amplitude `6 u (1 - u)` is a zero mode of the operator, and for `C_F > 0` it is
+strictly positive for `n ≥ 1` and strictly increasing in `n`.
 
 The proof has three steps.
 
@@ -63,6 +60,8 @@ The proof has three steps.
 
 * `EpsilonEridani.Particles.Meson.erblPolynomial`: the ERBL operator on weighted polynomials,
   `p ↦ q` with `V₀`-plus-convolution of `v (1 - v) p(v)` equal to `u (1 - u) q(u)`.
+* `EpsilonEridani.Particles.Meson.erblAnomalousDimension`: the anomalous dimension
+  `γ_n = -γ_qq(n + 1)` of the `n`-th Gegenbauer mode.
 
 ## Main statements
 
@@ -75,7 +74,10 @@ The proof has three steps.
 * `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are eigenvectors
   of it.
 * `erbl_mul_mul_one_sub_gegenbauerThreeHalves`: `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction
-  of the ERBL operator on the unit interval, with eigenvalue `γ_qq(n + 1)`.
+  of the ERBL operator on the unit interval, with eigenvalue `-γ_n = γ_qq(n + 1)`.
+* `erblAnomalousDimension_zero`, `erblAnomalousDimension_add_one_pos`,
+  `erblAnomalousDimension_strictMono`: the zeroth anomalous dimension vanishes, and for `C_F > 0`
+  every later one is strictly positive and they increase strictly with the degree.
 
 ## References
 
@@ -426,21 +428,54 @@ theorem erblPolynomial_gegenbauerThreeHalves_comp (n : ℕ) :
     (by rw [shiftedGegenbauerThreeHalvesSequence_apply]
         exact coeff_erblPolynomial_of_natDegree_le hg.le)
 
+/-- The leading-order ERBL anomalous dimension of degree `n`,
+`γ_n = -γ_qq(n + 1) = C_F [2 S₁(n + 1) - 3/2 - 1 / ((n + 1) (n + 2))]`: the negated moment of the
+leading-order non-singlet splitting kernel `P_qq`. The ERBL operator has eigenvalue `-γ_n` on the
+weighted Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)`
+(`erbl_mul_mul_one_sub_gegenbauerThreeHalves`). -/
+def erblAnomalousDimension (c : ColorFactors) (n : ℕ) : ℝ :=
+  -(pqq c).moment ((n : ℝ) + 1)
+
+/-- Unfolds `erblAnomalousDimension` to the negated moment of `P_qq`. -/
+theorem erblAnomalousDimension_def (c : ColorFactors) (n : ℕ) :
+    erblAnomalousDimension c n = -(pqq c).moment ((n : ℝ) + 1) :=
+  (rfl)
+
 /-- **Gegenbauer eigenfunctions of the ERBL operator.** On the unit interval, the weighted
 Gegenbauer polynomial `u (1 - u) C_n^{(3/2)}(2u - 1)` is an eigenfunction of the leading-order
-ERBL operator, with eigenvalue the moment
-`γ_qq(n + 1) = C_F [3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))]` of the leading-order non-singlet
-splitting kernel `P_qq`. -/
+ERBL operator, with eigenvalue the negated anomalous dimension
+`-γ_n = γ_qq(n + 1) = C_F [3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))]`, the moment of the
+leading-order non-singlet splitting kernel `P_qq`. -/
 theorem erbl_mul_mul_one_sub_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ)
     (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * (gegenbauerThreeHalves ℝ n).eval (2 * v - 1)) u =
-      (pqq c).moment (n + 1) * (u * (1 - u) * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)) := by
+      -erblAnomalousDimension c n *
+        (u * (1 - u) * (gegenbauerThreeHalves ℝ n).eval (2 * u - 1)) := by
   have h := erbl_mul_mul_one_sub_eval c ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hu
   simp only [erblPolynomial_gegenbauerThreeHalves_comp, eval_mul, eval_C, eval_comp, eval_sub,
     eval_X, eval_one] at h
-  rw [h, ← Nat.cast_succ, moment_pqq c n.succ_ne_zero]
+  rw [h, erblAnomalousDimension_def, neg_neg, ← Nat.cast_succ, moment_pqq c n.succ_ne_zero]
   push_cast
   ring
+
+/-! ### Ordering of the anomalous dimensions -/
+
+/-- The zeroth ERBL anomalous dimension vanishes: the asymptotic amplitude `6 u (1 - u)` is a zero
+mode of the ERBL operator. -/
+@[simp]
+theorem erblAnomalousDimension_zero (c : ColorFactors) : erblAnomalousDimension c 0 = 0 := by
+  rw [erblAnomalousDimension_def, Nat.cast_zero, zero_add, moment_pqq_one, neg_zero]
+
+/-- For `C_F > 0`, every ERBL anomalous dimension of positive degree is strictly positive. -/
+theorem erblAnomalousDimension_add_one_pos {c : ColorFactors} (hc : 0 < c.cF) (n : ℕ) :
+    0 < erblAnomalousDimension c (n + 1) := by
+  rw [erblAnomalousDimension_def, ← Nat.cast_add_one, neg_pos]
+  exact moment_pqq_neg c hc (by omega)
+
+/-- For `C_F > 0`, the ERBL anomalous dimensions increase strictly with the degree. -/
+theorem erblAnomalousDimension_strictMono {c : ColorFactors} (hc : 0 < c.cF) :
+    StrictMono (erblAnomalousDimension c) := fun _ _ h => by
+  simpa only [erblAnomalousDimension_def, neg_lt_neg_iff] using moment_pqq_strictAnti c hc h
 
 end Meson
 end Particles
