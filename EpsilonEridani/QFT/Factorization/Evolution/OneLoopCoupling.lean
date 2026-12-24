@@ -89,9 +89,9 @@ function of `Q²`. Supplying `oneLoopA4LogScale β₀ a₀` to `dglapRhsLogScale
 * H. D. Politzer, *Reliable perturbative results for strong interactions?*, Phys. Rev. Lett. 30
   (1973) 1346.
 * J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011), ch. 3.
-* W. Celmaster and R. J. Gonsalves, *The renormalization prescription dependence of the QCD
-  coupling constant*, Phys. Rev. D 20 (1979) 1420, for the relation between the `Λ` parameters
-  of two schemes.
+* W. Celmaster and R. J. Gonsalves, *Renormalization-prescription dependence of the
+  quantum-chromodynamic coupling constant*, Phys. Rev. D 20 (1979) 1420, for the relation between
+  the `Λ` parameters of two schemes.
 -/
 
 public section
@@ -659,6 +659,7 @@ theorem oneLoopA4LogScale_eq_div_one_sub_mul (ha' : a₀' ≠ 0)
     rw [inv_oneLoopA4LogScale β₀ ha', inv_oneLoopA4LogScale β₀ ha]
     ring
   rw [← inv_inv (oneLoopA4LogScale β₀ a₀' t), hrec, ← inv_div]
+  -- It remains to see `1 / a - C = (1 - C a) / a`, which is `(1 / a - C) a = 1 - C a`.
   congr 1
   rw [eq_div_iff hne, sub_mul, inv_mul_cancel₀ hne]
 
@@ -689,6 +690,8 @@ private theorem eventually_sub_sub_eq_sq_mul (hβ : β₀ ≠ 0) (ha : a₀ ≠ 
   rw [oneLoopA4LogScale_eq_div_one_sub_mul ha' h₁]
   generalize a₀⁻¹ - a₀'⁻¹ = C at h₂ ⊢
   generalize oneLoopA4LogScale β₀ a₀ t = x at h₂ ⊢
+  -- `field_simp` would need `h₂` in its internal form `1 - x * C`. Write `y = (1 - C x)⁻¹`
+  -- instead: the two sides differ by `x ((1 - C x) y - 1)`, which vanishes.
   rw [div_eq_mul_inv, div_eq_mul_inv]
   linear_combination x * mul_inv_cancel₀ h₂
 
@@ -747,6 +750,7 @@ theorem isBigO_oneLoopA4LogScale_sub_sub_iff (hβ : β₀ ≠ 0) (ha : a₀ ≠ 
       h1.eventually_ne one_ne_zero] with t ht h₂
     rw [ht, hC]
     generalize oneLoopA4LogScale β₀ a₀ t = x at h₂ ⊢
+    -- With `y = (1 - c₁ x)⁻¹` the two sides differ by `-x² c₁ ((1 - c₁ x) y - 1)`, which vanishes.
     rw [div_eq_mul_inv, div_eq_mul_inv]
     linear_combination -(x ^ 2 * c₁) * mul_inv_cancel₀ h₂
 
