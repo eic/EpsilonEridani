@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Catalogue.Species
 public import Mathlib.Data.List.AList
+import EpsilonEridani.Mathematics.Data.List.AListExtensions
 
 /-!
 # Particle catalogues
@@ -116,12 +117,6 @@ theorem IsWellFormed.mono {c' : Table} (hc : c.IsWellFormed)
     hc.2 k (AList.keys_subset_keys_of_entries_subset_entries h hk)
       (AList.keys_subset_keys_of_entries_subset_entries h hk')⟩
 
-/-- Every species stored in a catalogue whose entries are among those of `c` is stored in `c` at
-the same key. -/
-theorem mem_lookup_of_entries_subset {c' : Table} (h : c'.entries ⊆ c.entries) {k : ℤ}
-    {s : Species} (hs : s ∈ c'.lookup k) : s ∈ c.lookup k :=
-  AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp hs))
-
 /-! ### Lookup with antiparticles -/
 
 variable (c) in
@@ -223,8 +218,8 @@ is returned by the larger catalogue at the same key. -/
 theorem species_mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c) (h : c'.entries ⊆ c.entries)
     {k : ℤ} {s : Species} (hs : s ∈ c'.species k) : s ∈ c.species k := by
   rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, htsc, rfl⟩
-  · exact mem_species_iff.mpr (Or.inl (mem_lookup_of_entries_subset h hs))
-  · have ht' := mem_lookup_of_entries_subset h ht
+  · exact mem_species_iff.mpr (Or.inl (AList.mem_lookup_of_entries_subset_entries h hs))
+  · have ht' := AList.mem_lookup_of_entries_subset_entries h ht
     have hk' : k ∉ c := by
       simpa using hc _ (AList.lookup_isSome.mp (Option.isSome_of_mem ht'))
     exact mem_species_iff.mpr (Or.inr ⟨hk', t, ht', htsc, rfl⟩)
