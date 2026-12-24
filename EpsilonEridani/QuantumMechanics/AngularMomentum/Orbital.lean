@@ -156,8 +156,8 @@ theorem orbitalAngularMomentumAlong_sub (b : Fin 3 → ℝ) {ψ φ : ℝ³ → V
   simp [orbitalAngularMomentumAlong_def, lieDeriv_sub_left _ hψ hφ, smul_sub]
   abel
 
-/-- The orbital angular momentum is complex-linear: `L · b (c ψ) = c (L · b ψ)` for a constant
-`c : ℂ`, whatever the regularity of `ψ`. -/
+/-- The orbital angular momentum commutes with complex scalars: `L · b (c ψ) = c (L · b ψ)` for a
+constant `c : ℂ`, whatever the regularity of `ψ`. -/
 @[simp]
 theorem orbitalAngularMomentumAlong_const_smul (b : Fin 3 → ℝ) (c : ℂ) (ψ : ℝ³ → V) :
     orbitalAngularMomentumAlong b (c • ψ) = c • orbitalAngularMomentumAlong b ψ := by
@@ -301,8 +301,8 @@ theorem totalAngularMomentumAlong_sub (b : Fin 3 → ℝ) (ρ : AngularMomentumR
     Pi.sub_apply, map_sub]
   abel
 
-/-- The total angular momentum is complex-linear: `J · b (c ψ) = c (J · b ψ)` for a constant
-`c : ℂ`, whatever the regularity of `ψ`. -/
+/-- The total angular momentum commutes with complex scalars: `J · b (c ψ) = c (J · b ψ)` for a
+constant `c : ℂ`, whatever the regularity of `ψ`. -/
 @[simp]
 theorem totalAngularMomentumAlong_const_smul (b : Fin 3 → ℝ)
     (ρ : AngularMomentumRepresentation V) (c : ℂ) (ψ : ℝ³ → V) :
