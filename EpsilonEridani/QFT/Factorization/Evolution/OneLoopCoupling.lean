@@ -64,8 +64,8 @@ Landau scales in the two matching scales and the lowest Landau scale
 (`landauScaleSq_div_landauScaleSq_oneLoopA4LogScale`).
 
 The Landau scale also depends on the renormalisation scheme. A change of scheme
-`a' = a + c₁ a² + ⋯` leaves `β₀` unchanged, so the couplings of two schemes are one-loop couplings
-with the same `β₀` and different reference values. Their Landau log-scales differ by
+`a' = a + c₁ a² + ⋯` leaves `β₀` unchanged, so at one loop the couplings of two schemes run with
+the same `β₀` and differ in their reference values. Their Landau log-scales differ by
 `(a₀⁻¹ - a₀'⁻¹) / β₀` (`landauLogScale_sub_landauLogScale`), and the two couplings are related
 exactly by the redefinition `a ↦ a / (1 - C a)` with `C = a₀⁻¹ - a₀'⁻¹`
 (`oneLoopA4LogScale_eq_div_one_sub_mul`). At large scales they satisfy `a' = a + c₁ a² + o(a²)`,
@@ -448,10 +448,13 @@ theorem tendsto_oneLoopA4LogScale_atTop_zero (hβ : β₀ ≠ 0) :
     simpa using (tendsto_inv_atTop_zero.const_mul β₀⁻¹).congr fun t => (mul_inv β₀ t).symm
   simpa using hrem.add hlead
 
-/-- For `β₀ ≠ 0` and a nonzero reference value, the one-loop coupling is eventually nonzero at
-large scales: it vanishes only at the Landau log-scale, where it takes the junk value `0`. -/
-theorem eventually_oneLoopA4LogScale_ne_zero (hβ : β₀ ≠ 0) (ha : a₀ ≠ 0) :
+/-- For a nonzero reference value, the one-loop coupling is eventually nonzero at large scales: for
+`β₀ ≠ 0` it vanishes only at the Landau log-scale, where it takes the junk value `0`, and for
+`β₀ = 0` it is the constant `a₀`. -/
+theorem eventually_oneLoopA4LogScale_ne_zero (ha : a₀ ≠ 0) :
     ∀ᶠ t in atTop, oneLoopA4LogScale β₀ a₀ t ≠ 0 := by
+  rcases eq_or_ne β₀ 0 with rfl | hβ
+  · simp [oneLoopA4LogScale_def, ha]
   filter_upwards [eventually_ne_atTop (landauLogScale β₀ a₀)] with t ht
   rw [oneLoopA4LogScale_def]
   exact div_ne_zero ha (mt (one_add_mul_eq_zero_iff_eq_landauLogScale (mul_ne_zero hβ ha)).1 ht)
@@ -642,7 +645,8 @@ theorem landauLogScale_sub_landauLogScale (β₀ a₀ a₀' : ℝ) :
 reference value `a₀'`, the one-loop coupling through `a₀'` is the image of the one through `a₀`
 under the redefinition `a ↦ a / (1 - C a) = a + C a² + C² a³ + ⋯` of the coupling, with
 `C = a₀⁻¹ - a₀'⁻¹`. This holds at every `t` where the coupling through `a₀` is nonzero, that is,
-for `a₀ ≠ 0`, everywhere except its Landau log-scale. -/
+for `β₀ ≠ 0` and `a₀ ≠ 0` everywhere except its Landau log-scale, and for `β₀ = 0` and `a₀ ≠ 0`
+everywhere. -/
 theorem oneLoopA4LogScale_eq_div_one_sub_mul (ha' : a₀' ≠ 0)
     (hne : oneLoopA4LogScale β₀ a₀ t ≠ 0) :
     oneLoopA4LogScale β₀ a₀' t =
@@ -650,17 +654,26 @@ theorem oneLoopA4LogScale_eq_div_one_sub_mul (ha' : a₀' ≠ 0)
   have ha : a₀ ≠ 0 := by
     rintro rfl
     exact hne (oneLoopA4LogScale_zero_reference β₀ t)
-  rw [← inv_inv (oneLoopA4LogScale β₀ a₀' t), inv_oneLoopA4LogScale β₀ ha', ← inv_div, sub_div,
-    one_div, mul_div_cancel_right₀ _ hne, inv_oneLoopA4LogScale β₀ ha]
-  ring
+  -- The reciprocals satisfy `1 / a' = 1 / a - C`.
+  have hrec : (oneLoopA4LogScale β₀ a₀' t)⁻¹ = (oneLoopA4LogScale β₀ a₀ t)⁻¹ - (a₀⁻¹ - a₀'⁻¹) := by
+    rw [inv_oneLoopA4LogScale β₀ ha', inv_oneLoopA4LogScale β₀ ha]
+    ring
+  rw [← inv_inv (oneLoopA4LogScale β₀ a₀' t), hrec, ← inv_div]
+  congr 1
+  rw [eq_div_iff hne, sub_mul, inv_mul_cancel₀ hne]
+
+/-- **The Landau log-scales of two schemes differ by `c₁ / β₀`** exactly when the reciprocals of
+the reference values differ by `c₁`, by `landauLogScale_sub_landauLogScale`. -/
+theorem landauLogScale_eq_add_div_iff (hβ : β₀ ≠ 0) :
+    landauLogScale β₀ a₀' = landauLogScale β₀ a₀ + c₁ / β₀ ↔ a₀⁻¹ - a₀'⁻¹ = c₁ := by
+  rw [← sub_eq_iff_eq_add', landauLogScale_sub_landauLogScale, div_left_inj₀ hβ]
 
 /-- For `β₀ ≠ 0` and any `C`, the denominator `1 - C a(t)` of the scheme change of
-`oneLoopA4LogScale_eq_div_one_sub_mul` is eventually nonzero, since the coupling tends to zero. -/
-private theorem eventually_one_sub_mul_oneLoopA4LogScale_ne_zero (a₀ : ℝ) (hβ : β₀ ≠ 0) (C : ℝ) :
-    ∀ᶠ t in atTop, 1 - C * oneLoopA4LogScale β₀ a₀ t ≠ 0 := by
-  have h : Tendsto (fun t => 1 - C * oneLoopA4LogScale β₀ a₀ t) atTop (𝓝 1) := by
-    simpa using ((tendsto_oneLoopA4LogScale_atTop_zero hβ).const_mul C).const_sub 1
-  exact h.eventually_ne one_ne_zero
+`oneLoopA4LogScale_eq_div_one_sub_mul` tends to `1` at large scales, since the coupling tends to
+zero. -/
+private theorem tendsto_one_sub_mul_oneLoopA4LogScale (a₀ : ℝ) (hβ : β₀ ≠ 0) (C : ℝ) :
+    Tendsto (fun t => 1 - C * oneLoopA4LogScale β₀ a₀ t) atTop (𝓝 1) := by
+  simpa using ((tendsto_oneLoopA4LogScale_atTop_zero hβ).const_mul C).const_sub 1
 
 /-- At large scales the remainder `a' - a - c₁ a²` is `a²` times `C / (1 - C a) - c₁`, with
 `C = a₀⁻¹ - a₀'⁻¹`. -/
@@ -670,15 +683,14 @@ private theorem eventually_sub_sub_eq_sq_mul (hβ : β₀ ≠ 0) (ha : a₀ ≠ 
         c₁ * oneLoopA4LogScale β₀ a₀ t ^ 2 =
       oneLoopA4LogScale β₀ a₀ t ^ 2 *
         ((a₀⁻¹ - a₀'⁻¹) / (1 - (a₀⁻¹ - a₀'⁻¹) * oneLoopA4LogScale β₀ a₀ t) - c₁) := by
-  filter_upwards [eventually_oneLoopA4LogScale_ne_zero hβ ha,
-    eventually_one_sub_mul_oneLoopA4LogScale_ne_zero a₀ hβ (a₀⁻¹ - a₀'⁻¹)] with t h₁ h₂
+  filter_upwards [eventually_oneLoopA4LogScale_ne_zero ha,
+    (tendsto_one_sub_mul_oneLoopA4LogScale a₀ hβ (a₀⁻¹ - a₀'⁻¹)).eventually_ne one_ne_zero]
+    with t h₁ h₂
   rw [oneLoopA4LogScale_eq_div_one_sub_mul ha' h₁]
   generalize a₀⁻¹ - a₀'⁻¹ = C at h₂ ⊢
   generalize oneLoopA4LogScale β₀ a₀ t = x at h₂ ⊢
-  -- `field_simp` normalises the denominator to `1 - x * C`.
-  rw [mul_comm] at h₂
-  field_simp
-  ring
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  linear_combination x * mul_inv_cancel₀ h₂
 
 /-- **The `Λ` parameters of two schemes at one loop.** Take two one-loop couplings with the same
 `β₀ ≠ 0` and nonzero reference values `a₀` and `a₀'` at the same reference scale. At large scales
@@ -693,27 +705,19 @@ theorem isLittleO_oneLoopA4LogScale_sub_sub_iff (hβ : β₀ ≠ 0) (ha : a₀ �
       (fun t => oneLoopA4LogScale β₀ a₀ t ^ 2) ↔
       landauLogScale β₀ a₀' = landauLogScale β₀ a₀ + c₁ / β₀ := by
   set C := a₀⁻¹ - a₀'⁻¹ with hCdef
-  have hlim : Tendsto (oneLoopA4LogScale β₀ a₀) atTop (𝓝 0) :=
-    tendsto_oneLoopA4LogScale_atTop_zero hβ
   -- The cofactor `C / (1 - C a) - c₁` of `a²` in the remainder tends to `C - c₁`.
   have hg : Tendsto (fun t => C / (1 - C * oneLoopA4LogScale β₀ a₀ t) - c₁) atTop
       (𝓝 (C - c₁)) := by
-    have h : Tendsto (fun t => 1 - C * oneLoopA4LogScale β₀ a₀ t) atTop (𝓝 1) := by
-      simpa using (hlim.const_mul C).const_sub 1
-    simpa using (tendsto_const_nhds.div h one_ne_zero).sub_const c₁
+    simpa using (tendsto_const_nhds.div (tendsto_one_sub_mul_oneLoopA4LogScale a₀ hβ C)
+      one_ne_zero).sub_const c₁
   rw [isLittleO_congr (eventually_sub_sub_eq_sq_mul hβ ha ha' c₁) EventuallyEq.rfl,
-    ← sub_eq_iff_eq_add', landauLogScale_sub_landauLogScale, div_left_inj₀ hβ, ← hCdef]
-  constructor
-  · intro h
-    have h0 : Tendsto (fun t => C / (1 - C * oneLoopA4LogScale β₀ a₀ t) - c₁) atTop (𝓝 0) := by
-      refine h.tendsto_div_nhds_zero.congr' ?_
-      filter_upwards [eventually_oneLoopA4LogScale_ne_zero hβ ha] with t ht
-      exact mul_div_cancel_left₀ _ (pow_ne_zero 2 ht)
-    exact sub_eq_zero.1 (tendsto_nhds_unique hg h0)
-  · intro hC
-    rw [sub_eq_zero.2 hC] at hg
-    exact ((isBigO_refl _ _).mul_isLittleO ((isLittleO_one_iff ℝ).2 hg)).congr (fun _ => rfl)
-      fun _ => mul_one _
+    landauLogScale_eq_add_div_iff hβ, ← hCdef,
+    isLittleO_iff_tendsto fun t h => by simp [h]]
+  rw [tendsto_congr' (f₂ := fun t => C / (1 - C * oneLoopA4LogScale β₀ a₀ t) - c₁) <| by
+    filter_upwards [eventually_oneLoopA4LogScale_ne_zero ha] with t ht
+    exact mul_div_cancel_left₀ _ (pow_ne_zero 2 ht)]
+  exact ⟨fun h => sub_eq_zero.1 (tendsto_nhds_unique hg h),
+    fun hC => by rwa [sub_eq_zero.2 hC] at hg⟩
 
 /-- **The `Λ` parameters of two schemes, with the third-order remainder.** For two one-loop
 couplings with the same `β₀ ≠ 0` and nonzero reference values, the scheme relation holds with an
@@ -730,27 +734,21 @@ theorem isBigO_oneLoopA4LogScale_sub_sub_iff (hβ : β₀ ≠ 0) (ha : a₀ ≠ 
   refine ⟨fun h => (isLittleO_oneLoopA4LogScale_sub_sub_iff hβ ha ha').1
     (h.trans_isLittleO ?_), fun h => ?_⟩
   · -- `a³ = o(a²)`, because the coupling tends to zero.
-    exact ((isLittleO_one_iff ℝ).2 hlim).mul_isBigO (isBigO_refl _ _) |>.congr
-      (fun _ => by ring) fun _ => one_mul _
-  · have hC : a₀⁻¹ - a₀'⁻¹ = c₁ := by
-      rw [← sub_eq_iff_eq_add', landauLogScale_sub_landauLogScale, div_left_inj₀ hβ] at h
-      exact h
+    exact (isLittleO_pow_pow (by norm_num : 2 < 3)).comp_tendsto hlim
+  · have hC : a₀⁻¹ - a₀'⁻¹ = c₁ := (landauLogScale_eq_add_div_iff hβ).1 h
     -- The remainder is `a³` times `c₁² / (1 - c₁ a)`, which tends to `c₁²`.
+    have h1 := tendsto_one_sub_mul_oneLoopA4LogScale a₀ hβ c₁
     have hk : Tendsto (fun t => c₁ ^ 2 / (1 - c₁ * oneLoopA4LogScale β₀ a₀ t)) atTop
         (𝓝 (c₁ ^ 2)) := by
-      have h1 : Tendsto (fun t => 1 - c₁ * oneLoopA4LogScale β₀ a₀ t) atTop (𝓝 1) := by
-        simpa using (hlim.const_mul c₁).const_sub 1
       simpa [div_eq_mul_inv] using (h1.inv₀ one_ne_zero).const_mul (c₁ ^ 2)
     refine ((isBigO_refl (fun t => oneLoopA4LogScale β₀ a₀ t ^ 3) atTop).mul
       (hk.isBigO_one ℝ)).congr' ?_ (Eventually.of_forall fun _ => mul_one _)
     filter_upwards [eventually_sub_sub_eq_sq_mul hβ ha ha' c₁,
-      eventually_one_sub_mul_oneLoopA4LogScale_ne_zero a₀ hβ c₁] with t ht h₂
+      h1.eventually_ne one_ne_zero] with t ht h₂
     rw [ht, hC]
     generalize oneLoopA4LogScale β₀ a₀ t = x at h₂ ⊢
-    -- `field_simp` normalises the denominator to `1 - x * c₁`.
-    rw [mul_comm] at h₂
-    field_simp
-    ring
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    linear_combination -(x ^ 2 * c₁) * mul_inv_cancel₀ h₂
 
 /-- **The explicit relation between the `Λ` parameters of two schemes.** For two one-loop
 couplings with the same `β₀ ≠ 0` and nonzero reference values at the same reference scale
