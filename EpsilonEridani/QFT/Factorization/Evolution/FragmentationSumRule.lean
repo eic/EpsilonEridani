@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Fragmentation.Basic
+public import EpsilonEridani.Particles.Fragmentation.Symmetries
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 
@@ -42,7 +42,9 @@ The conservation is a statement about the sum over all hadrons at fixed parton, 
 combination of partons. A non-singlet combination `w ⬝ᵥ D` of the fragmentation moments evolves
 alone, with the quark-quark anomalous dimension as its rate, and at the momentum index that rate
 is `γ_qq(2) = -(4/3) C_F`. Its first moment is therefore not conserved wherever it, the coupling
-and `C_F` are non-zero.
+and `C_F` are non-zero. The difference of the favoured and the unfavoured combination of a net
+valence flavour of a hadron is such a non-singlet combination, so its moments evolve alone at the
+quark-quark rate.
 
 The first moment `zMoment D 1` sits at the moment-space index `momentumMomentIndex = 1` of
 `MomentSpace`, which is the literature's `N = 2` at which the anomalous dimensions are evaluated.
@@ -59,7 +61,9 @@ Reducing a `z`-space evolution equation to that system needs the Mellin convolut
 differentiation under the moment integral, as for the parton densities in
 `MomentReductionAssumptions`. What is proved is the conservation of the sum rule by any
 moment-space system with vanishing row sums, the kernel-moment condition at `N = 2` for the
-leading-order timelike matrix, and the non-conservation of the non-singlet first moments.
+leading-order timelike matrix, the decoupling of the non-singlet combinations, among them the
+favoured-minus-unfavoured combination of a net valence flavour, and the non-conservation of the
+non-singlet first moments.
 
 ## Main statements
 
@@ -71,6 +75,9 @@ leading-order timelike matrix, and the non-conservation of the non-singlet first
   anomalous dimensions beyond `n_f` being the number of quark flavours.
 * `IsMomentSolution.hasDerivAt_dotProduct_of_mem_nonSingletSector`: a non-singlet combination of a
   solution of a flavour-blind system evolves alone, at the rate of the quark-quark entry.
+* `IsMomentSolution.hasDerivAt_zMoment_favored_sub_zMoment_unfavored`: at a net valence flavour,
+  the difference of the moments of the favoured and the unfavoured combination evolves alone, at the
+  rate of the quark-quark entry.
 * `IsMomentSolution.deriv_dotProduct_ne_zero_of_gamma_eq_flavorBlindMatrix_two`: at leading order
   and at the momentum index, a non-vanishing non-singlet first moment is not conserved.
 
@@ -156,6 +163,41 @@ theorem IsMomentSolution.hasDerivAt_dotProduct_of_mem_nonSingletSector {Flavor :
   refine hF.hasDerivAt_dotProduct_of_vecMul_eq_smul ?_ τ
   rw [hS, ← mulVec_transpose, transpose_flavorBlindMatrix,
     flavorBlindMatrix_mulVec_eq_smul_of_mem_nonSingletSector _ _ _ _ hw]
+
+/-- **The favoured-minus-unfavoured combination evolves without gluon mixing.** Let the
+`n`-th `z`-moments of the fragmentation functions of the parton species into the hadron `h` solve
+a moment-space system whose anomalous-dimension matrix at `N` is flavour blind. At a net valence
+flavour `i` of `h`, the difference of the moments of the favoured and the unfavoured combination
+is a non-singlet combination (`favoredSubUnfavoredVector_mem_nonSingletSector`), so it evolves
+alone: its derivative in the log scale is the coupling `α_s / (2π)` times the quark-quark entry
+`qq` times the difference itself. Where the quark and the antiquark of `i` are both valence
+constituents of `h`, or neither is, the combination is not non-singlet
+(`favoredSubUnfavoredVector_mem_nonSingletSector_iff`). -/
+theorem IsMomentSolution.hasDerivAt_zMoment_favored_sub_zMoment_unfavored {Hadron Flavor : Type}
+    [Fintype Flavor] [DecidableEq Flavor] {S : DglapMomentSystem (Species Flavor)} {N : ℂ}
+    {qq qg gq gg : ℂ} (hS : S.gamma N = flavorBlindMatrix qq qg gq gg)
+    {D : Frag Hadron (Species Flavor)} {n : ℕ} {h : Hadron}
+    (hD : IsMomentSolution S N fun τ s => ((zMoment D n h s (Real.exp τ) : ℝ) : ℂ))
+    {valence : Hadron → Finset (Species Flavor)} {i : Flavor}
+    (hi : IsNetValenceFlavor valence h i)
+    (hint : ∀ τ, ∀ s ∈ flavorPair i,
+      MeasureTheory.IntegrableOn (fun z => z ^ n * D h s z (Real.exp τ)) (Set.Icc 0 1))
+    (τ : ℝ) :
+    HasDerivAt (fun τ => ((zMoment (favored valence D) n h i (Real.exp τ) -
+        zMoment (unfavored valence D) n h i (Real.exp τ) : ℝ) : ℂ))
+      (((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * qq *
+        ((zMoment (favored valence D) n h i (Real.exp τ) -
+          zMoment (unfavored valence D) n h i (Real.exp τ) : ℝ) : ℂ)) τ := by
+  have key : ∀ τ, ((zMoment (favored valence D) n h i (Real.exp τ) -
+      zMoment (unfavored valence D) n h i (Real.exp τ) : ℝ) : ℂ) =
+        favoredSubUnfavoredVector valence h i ⬝ᵥ
+          fun s => ((zMoment D n h s (Real.exp τ) : ℝ) : ℂ) := fun τ => by
+    rw [zMoment_favored_sub_zMoment_unfavored (hint τ), favoredSubUnfavoredVector_dotProduct,
+      favoredSubUnfavoredVector_dotProduct]
+    simp only [Complex.ofReal_sub, Complex.ofReal_sum]
+  simp only [key]
+  exact hD.hasDerivAt_dotProduct_of_mem_nonSingletSector hS
+    (favoredSubUnfavoredVector_mem_nonSingletSector hi) τ
 
 /-- **Non-singlet first moments are not conserved.** At leading order and at the momentum index,
 where the quark-quark anomalous dimension is `γ_qq(2) = -(4/3) C_F`, a non-singlet combination
