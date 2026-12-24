@@ -191,6 +191,16 @@ theorem isIdempotentElem_chiralEvenPart : IsIdempotentElem chiralEvenPart :=
 theorem isIdempotentElem_chiralOddPart : IsIdempotentElem chiralOddPart :=
   TauCeti.isIdempotentElem_halfOneAdd_neg ℂ mulLeftRight_gamma5_mul_self
 
+/-- The chiral-even part is idempotent, as a product of endomorphisms. -/
+@[simp]
+theorem chiralEvenPart_mul_self : chiralEvenPart * chiralEvenPart = chiralEvenPart :=
+  isIdempotentElem_chiralEvenPart.eq
+
+/-- The chiral-odd part is idempotent, as a product of endomorphisms. -/
+@[simp]
+theorem chiralOddPart_mul_self : chiralOddPart * chiralOddPart = chiralOddPart :=
+  isIdempotentElem_chiralOddPart.eq
+
 /-- The chiral-even part annihilates the chiral-odd part. -/
 @[simp]
 theorem chiralEvenPart_mul_chiralOddPart : chiralEvenPart * chiralOddPart = 0 :=
@@ -301,7 +311,6 @@ theorem gamma5_mul_chiralOddPart (A : Module.End ℂ Dirac) :
     gamma5 * chiralOddPart A = -(chiralOddPart A * gamma5) :=
   chiralOddPart_eq_self_iff.1 (chiralOddPart_chiralOddPart A)
 
-
 /-- Taking the chiral adjoint commutes with taking the chiral-even part. -/
 @[simp]
 theorem chiralAdjoint_chiralEvenPart (A : Module.End ℂ Dirac) :
@@ -326,21 +335,34 @@ theorem chiralConj_chiralOddPart (A : Module.End ℂ Dirac) :
     chiralConj (chiralOddPart A) = chiralOddPart (chiralConj A) := by
   simp [chiralOddPart_apply]
 
+/-- The left chiral projector is the idempotent `TauCeti.halfOneAdd` of `-γ⁵`. -/
+theorem leftChiralProjector_eq_halfOneAdd :
+    leftChiralProjector = TauCeti.halfOneAdd ℂ (-gamma5) := by
+  rw [leftChiralProjector, TauCeti.halfOneAdd_def, invOf_eq_inv, sub_eq_add_neg]
+
+/-- The right chiral projector is the idempotent `TauCeti.halfOneAdd` of `γ⁵`. -/
+theorem rightChiralProjector_eq_halfOneAdd :
+    rightChiralProjector = TauCeti.halfOneAdd ℂ gamma5 := by
+  rw [rightChiralProjector, TauCeti.halfOneAdd_def, invOf_eq_inv]
+
 /-- The left chiral projector moves past an endomorphism anticommuting with `γ⁵` by switching
 chirality, `P_L A = A P_R`. -/
 theorem leftChiralProjector_mul_eq_mul_rightChiralProjector {A : Module.End ℂ Dirac}
     (hA : gamma5 * A = -(A * gamma5)) :
     leftChiralProjector * A = A * rightChiralProjector := by
-  simp only [leftChiralProjector, rightChiralProjector, smul_mul_assoc, mul_smul_comm, sub_mul,
-    mul_add, one_mul, mul_one, hA, sub_neg_eq_add]
+  rw [leftChiralProjector_eq_halfOneAdd, rightChiralProjector_eq_halfOneAdd]
+  exact (TauCeti.mul_halfOneAdd_eq_halfOneAdd_neg_mul ℂ hA).symm
 
 /-- The right chiral projector moves past an endomorphism anticommuting with `γ⁵` by switching
 chirality, `P_R A = A P_L`. -/
 theorem rightChiralProjector_mul_eq_mul_leftChiralProjector {A : Module.End ℂ Dirac}
     (hA : gamma5 * A = -(A * gamma5)) :
     rightChiralProjector * A = A * leftChiralProjector := by
-  simp only [leftChiralProjector, rightChiralProjector, smul_mul_assoc, mul_smul_comm, add_mul,
-    mul_sub, one_mul, mul_one, hA, ← sub_eq_add_neg]
+  have h := TauCeti.mul_halfOneAdd_eq_halfOneAdd_neg_mul ℂ (ω := -gamma5) (x := A)
+    (by rw [neg_mul, mul_neg, hA])
+  rw [neg_neg] at h
+  rw [leftChiralProjector_eq_halfOneAdd, rightChiralProjector_eq_halfOneAdd]
+  exact h.symm
 
 /-- An endomorphism anticommuting with `γ⁵` does not connect the left chirality with itself,
 `P_L A P_L = 0`. -/
