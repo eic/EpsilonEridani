@@ -7,7 +7,10 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Exclusive.Deconvolution.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
+import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Covering.DensityTheoremExtensions
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The leading-order DVCS hard kernel and the imaginary part of a Compton form factor
@@ -43,8 +46,8 @@ corresponding Compton form factor; the leading-order Compton form factor is the 
 
 The integrability hypothesis on `[-1, 1]` is what allows the small-`x` growth of realistic
 distributions; boundedness is not assumed. The proof is Fatou's theorem for Poisson integrals
-(`TauCeti.tendsto_nontangentialFilter_upperHalfPlanePoissonIntegralFun_of_tendsto`) along the
-vertical approach `±ξ + iε`.
+over `[-1, 1]` (`TauCeti.tendsto_setIntegral_upperHalfPlanePoissonKernel_mul_of_tendsto`) along
+the vertical approach `±ξ + iε`.
 
 The real part, the principal-value integral of the same kernel, is not treated here.
 
@@ -116,7 +119,9 @@ theorem im_regulatedHardKernelLO (ε x ξ : ℝ) :
         upperHalfPlanePoissonKernel (-ξ + ε * I) x) := by
   rw [im_regulatedHardKernelLO_eq, upperHalfPlanePoissonKernel_eq,
     upperHalfPlanePoissonKernel_eq]
-  simp [normSq_apply]
+  simp only [normSq_apply, add_re, add_im, sub_re, sub_im, neg_re, neg_im, mul_re, mul_im,
+    ofReal_re, ofReal_im, I_re, I_im, mul_one, mul_zero, add_zero, zero_add, sub_self, zero_sub,
+    mul_neg, neg_mul, neg_neg, neg_zero, sub_neg_eq_add]
   field_simp
   ring
 
@@ -163,26 +168,24 @@ theorem cffOfGpd_eq_regulatedCffLO {K : Deconvolution.ComptonCoefficient} {ε : 
     (ξ t : ℝ) : Deconvolution.cffOfGpd K H i ξ t = regulatedCffLO ε H i ξ t := by
   simp only [Deconvolution.cffOfGpd, regulatedCffLO_def, hK]
 
-/-- For `ε ≠ 0` the integrand of the regulated Compton form factor is integrable on `[-1, 1]`
-whenever the distribution is. -/
-theorem integrableOn_regulatedHardKernelLO_mul {ε : ℝ} (hε : ε ≠ 0) {f : ℝ → ℝ}
-    (hf : IntegrableOn f (Icc (-1) 1)) (ξ : ℝ) :
-    IntegrableOn (fun x => regulatedHardKernelLO ε x ξ * f x) (Icc (-1) 1) :=
+/-- For `ε ≠ 0` the hard kernel times a function integrable on a set `s` is integrable on `s`;
+for `s = [-1, 1]` this is the integrand of the regulated Compton form factor. -/
+theorem integrableOn_regulatedHardKernelLO_mul {ε : ℝ} (hε : ε ≠ 0) {f : ℝ → ℝ} {s : Set ℝ}
+    (hf : IntegrableOn f s) (ξ : ℝ) :
+    IntegrableOn (fun x => regulatedHardKernelLO ε x ξ * f x) s :=
   hf.ofReal.bdd_mul (continuous_regulatedHardKernelLO hε ξ).aestronglyMeasurable
     (.of_forall fun x => norm_regulatedHardKernelLO_le hε x ξ)
 
-/-- A distribution even in the momentum fraction has vanishing Compton form factor. -/
+open scoped Pointwise in
+/-- A distribution even in the momentum fraction on `[-1, 1]` has vanishing Compton form
+factor. -/
 theorem regulatedCffLO_eq_zero_of_forall_neg_eq {ε : ℝ} {H : Gpd Flavor} {i : Flavor} {ξ t : ℝ}
-    (hH : ∀ x, H i (-x) ξ t = H i x ξ t) : regulatedCffLO ε H i ξ t = 0 := by
-  set F : ℝ → ℂ := fun x => regulatedHardKernelLO ε x ξ * H i x ξ t
-  have hF : ∀ x, F (-x) = -F x := fun x => by
-    simp [F, hH]
-  have hint : ∫ x in (-1 : ℝ)..1, F x = -∫ x in (-1 : ℝ)..1, F x := by
-    conv_lhs => rw [← neg_neg (1 : ℝ), ← intervalIntegral.integral_comp_neg]
-    simp [hF, intervalIntegral.integral_neg]
-  rw [regulatedCffLO_def, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le
-    (by norm_num)]
-  exact CharZero.eq_neg_self_iff.1 hint
+    (hH : ∀ x ∈ Icc (-1 : ℝ) 1, H i (-x) ξ t = H i x ξ t) : regulatedCffLO ε H i ξ t = 0 := by
+  have hsymm : -Icc (-1 : ℝ) 1 = Icc (-1) 1 := by simp
+  have := Measure.isNegInvariant_restrict (μ := (volume : Measure ℝ)) hsymm
+  rw [regulatedCffLO_def]
+  refine integral_eq_zero_of_odd ((ae_restrict_mem measurableSet_Icc).mono fun x hx => ?_)
+  simp [hH x hx]
 
 /-- The regulated Compton form factor is additive on integrable distributions. -/
 theorem regulatedCffLO_sub {ε : ℝ} (hε : ε ≠ 0) {H₁ H₂ : Gpd Flavor} {i : Flavor} {ξ t : ℝ}
@@ -198,12 +201,12 @@ theorem regulatedCffLO_sub {ε : ℝ} (hε : ε ≠ 0) {H₁ H₂ : Gpd Flavor} 
 theorem regulatedCffLO_eq_of_forall_sub_neg_eq {ε : ℝ} (hε : ε ≠ 0) {H₁ H₂ : Gpd Flavor}
     {i : Flavor} {ξ t : ℝ} (h₁ : IntegrableOn (fun x => H₁ i x ξ t) (Icc (-1) 1))
     (h₂ : IntegrableOn (fun x => H₂ i x ξ t) (Icc (-1) 1))
-    (h : ∀ x, H₁ i x ξ t - H₁ i (-x) ξ t = H₂ i x ξ t - H₂ i (-x) ξ t) :
+    (h : ∀ x ∈ Icc (-1 : ℝ) 1, H₁ i x ξ t - H₁ i (-x) ξ t = H₂ i x ξ t - H₂ i (-x) ξ t) :
     regulatedCffLO ε H₁ i ξ t = regulatedCffLO ε H₂ i ξ t := by
   rw [← sub_eq_zero, ← regulatedCffLO_sub hε h₁ h₂]
-  refine regulatedCffLO_eq_zero_of_forall_neg_eq fun x => ?_
+  refine regulatedCffLO_eq_zero_of_forall_neg_eq fun x hx => ?_
   simp only [Pi.sub_apply]
-  linarith [h x]
+  linarith [h x hx]
 
 /-! ## The imaginary part -/
 
@@ -215,16 +218,14 @@ theorem im_regulatedCffLO {ε : ℝ} (hε : 0 < ε) {H : Gpd Flavor} {i : Flavor
     (regulatedCffLO ε H i ξ t).im =
       π * ((∫ x in Icc (-1 : ℝ) 1, upperHalfPlanePoissonKernel (ξ + ε * I) x * H i x ξ t) -
         ∫ x in Icc (-1 : ℝ) 1, upperHalfPlanePoissonKernel (-ξ + ε * I) x * H i x ξ t) := by
-  have hP (z : ℂ) (hz : 0 < z.im) :
+  have hP (z : ℂ) :
       IntegrableOn (fun x => upperHalfPlanePoissonKernel z x * H i x ξ t) (Icc (-1) 1) := by
-    refine hH.bdd_mul (c := 2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / π)
-      (measurable_upperHalfPlanePoissonKernel z).aestronglyMeasurable (.of_forall fun x => ?_)
-    rw [Real.norm_of_nonneg (upperHalfPlanePoissonKernel_nonneg hz.le x)]
-    refine (upperHalfPlanePoissonKernel_le hz.le x).trans (div_le_self (by positivity) ?_)
-    nlinarith [sq_nonneg x]
+    have hg := integrable_upperHalfPlanePoissonMeasure_indicator measurableSet_Icc hH
+    exact (integrable_upperHalfPlanePoissonKernel_smul hg z).integrableOn.congr_fun
+      (fun x hx => by simp [indicator_of_mem hx]) measurableSet_Icc
   rw [regulatedCffLO_def, ← RCLike.im_to_complex,
     ← integral_im (integrableOn_regulatedHardKernelLO_mul hε.ne' hH ξ),
-    ← integral_sub (hP _ (by simpa using hε)) (hP _ (by simpa using hε)), ← integral_const_mul]
+    ← integral_sub (hP _) (hP _), ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Icc fun x _ => ?_
   simp only [RCLike.im_to_complex, im_mul_ofReal, im_regulatedHardKernelLO]
   ring
@@ -240,44 +241,11 @@ theorem tendsto_im_regulatedCffLO_of_tendsto_lintegral {H : Gpd Flavor} {i : Fla
       volume (closedBall (-ξ) r)) (𝓝[>] 0) (𝓝 0)) :
     Tendsto (fun ε => (regulatedCffLO ε H i ξ t).im) (𝓝[>] 0)
       (𝓝 (π * (H i ξ ξ t - H i (-ξ) ξ t))) := by
-  -- The distribution, extended by zero off `[-1, 1]`, is integrable for the Poisson measure.
-  set f : ℝ → ℝ := fun x => H i x ξ t
-  set g : ℝ → ℂ := (Icc (-1 : ℝ) 1).indicator fun x => (f x : ℂ)
-  have hg : Integrable g upperHalfPlanePoissonMeasure :=
-    integrable_upperHalfPlanePoissonMeasure_of_integrable
-      ((integrable_indicator_iff measurableSet_Icc).2 hH.ofReal)
-  -- At an interior Lebesgue point of `f`, the Poisson integrals of `f` over `[-1, 1]` along the
-  -- vertical approach converge to the value of `f` (Fatou's theorem).
-  have hlim : ∀ x₀ ∈ Ioo (-1 : ℝ) 1,
-      Tendsto (fun r => (∫⁻ y in closedBall x₀ r, ‖f y - f x₀‖ₑ) / volume (closedBall x₀ r))
-        (𝓝[>] 0) (𝓝 0) →
-      Tendsto (fun ε : ℝ => ∫ x in Icc (-1 : ℝ) 1,
-        upperHalfPlanePoissonKernel (x₀ + ε * I) x * f x) (𝓝[>] 0) (𝓝 (f x₀)) := by
-    intro x₀ hx₀ hL
-    have hδ : (0 : ℝ) < min (x₀ + 1) (1 - x₀) := lt_min (by linarith [hx₀.1]) (by linarith [hx₀.2])
-    have hsub : ∀ᶠ r in 𝓝[>] (0 : ℝ), closedBall x₀ r ⊆ Icc (-1) 1 := by
-      filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
-      rw [Real.closedBall_eq_Icc]
-      exact Icc_subset_Icc (by linarith [hr.2, min_le_left (x₀ + 1) (1 - x₀)])
-        (by linarith [hr.2, min_le_right (x₀ + 1) (1 - x₀)])
-    have hgx₀ : g x₀ = f x₀ := indicator_of_mem (Ioo_subset_Icc_self hx₀) _
-    have hLg : Tendsto (fun r => (∫⁻ y in closedBall x₀ r, ‖g y - g x₀‖ₑ) /
-        volume (closedBall x₀ r)) (𝓝[>] 0) (𝓝 0) := by
-      refine hL.congr' (hsub.mono fun r hr => ?_)
-      congr 1
-      refine setLIntegral_congr_fun measurableSet_closedBall fun y hy => ?_
-      have hgy : g y = f y := indicator_of_mem (hr hy) _
-      rw [hgx₀, hgy, ← ofReal_sub, ← ofReal_norm, ← ofReal_norm, norm_real]
-    have hF := (continuous_re.tendsto _).comp <| tendsto_vertical_of_tendsto_nontangentialFilter
-      one_pos (tendsto_nontangentialFilter_upperHalfPlanePoissonIntegralFun_of_tendsto hg hLg 1)
-    rw [hgx₀, ofReal_re] at hF
-    refine hF.congr fun ε => ?_
-    rw [Function.comp_apply, re_upperHalfPlanePoissonIntegralFun hg, ← integral_indicator
-      measurableSet_Icc]
-    congr 1 with x
-    by_cases hx : x ∈ Icc (-1 : ℝ) 1 <;> simp [g, hx]
   have hξ' : ξ ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [neg_abs_le ξ], by linarith [le_abs_self ξ]⟩
   have hnξ' : -ξ ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [le_abs_self ξ], by linarith [neg_abs_le ξ]⟩
+  have hlim (x₀ : ℝ) (hx₀ : x₀ ∈ Ioo (-1 : ℝ) 1) :=
+    tendsto_setIntegral_upperHalfPlanePoissonKernel_mul_of_tendsto (f := fun x => H i x ξ t)
+      measurableSet_Icc hH (Icc_mem_nhds hx₀.1 hx₀.2)
   have hlim₂ := ((hlim ξ hξ' hpos).sub (hlim (-ξ) hnξ' (by simpa using hneg))).const_mul π
   push_cast at hlim₂
   exact hlim₂.congr' (eventually_nhdsWithin_of_forall fun ε hε => (im_regulatedCffLO hε hH).symm)
