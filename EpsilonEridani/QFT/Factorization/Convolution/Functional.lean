@@ -366,6 +366,22 @@ theorem convolve_smul (a : ℝ) (C : CoefficientFunctional) (f : ℝ → ℝ) (x
 theorem convolve_zero (f : ℝ → ℝ) (x : ℝ) : convolve 0 f x = 0 :=
   (rfl)
 
+/-- The zero functional convolves to the zero density. -/
+theorem convolve_zero_eq (f : ℝ → ℝ) : convolve 0 f = fun _ => 0 :=
+  funext (convolve_zero f)
+
+/-- The convolution with the zero functional has a convergent Mellin transform at every index. -/
+@[simp]
+theorem mellinDisConvergent_convolve_zero (f : ℝ → ℝ) (N : ℂ) :
+    MellinDisConvergent (convolve 0 f) N := by
+  rw [convolve_zero_eq]
+  exact mellinDisConvergent_zero N
+
+/-- The Mellin transform of the convolution with the zero functional vanishes. -/
+@[simp]
+theorem mellinDis_convolve_zero (f : ℝ → ℝ) (N : ℂ) : mellinDis (convolve 0 f) N = 0 := by
+  rw [convolve_zero_eq, mellinDis_zero]
+
 /-- The convolution commutes with negation of the coefficient functional. -/
 @[simp]
 theorem convolve_neg (C : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) :
