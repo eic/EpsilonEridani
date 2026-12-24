@@ -61,11 +61,11 @@ theorem exists_reflTransGen_clusterStep_pScheme_sum_sub_jets_sum_eq_two_smul_n :
     simpa only [m, genKtMeasure_pairDist] using h
   have hstep : ClusterStep m restFrameWit.pScheme ⊤ (.init (a ::ₘ b ::ₘ 0)) ⟨{0}, 0⟩ := by
     rw [ClusterState.init_def, ← hmerge]
-    exact .merge a b 0 0 (fun _ _ _ => m.pairDist_le_of_cons_cons_eq_pair)
+    exact .merge a b 0 0 (fun c d r hr => (m.pairDist_eq_of_cons_cons_eq_cons_singleton hr).ge)
       (fun c _ => by rw [hbeam]; exact hdist) (by simp)
-  have hfinish : ClusterStep m restFrameWit.pScheme ⊤ ⟨{0}, 0⟩ ⟨0, {0}⟩ :=
-    .beam_singleton 0 0
-  have hhist := ReflTransGen.head hstep (.single hfinish)
+  have hhist : ReflTransGen (ClusterStep m restFrameWit.pScheme ⊤) (.init (a ::ₘ b ::ₘ 0))
+      ⟨0, {0}⟩ :=
+    .head hstep (.single (.beam_singleton 0 0))
   have ht : (⟨0, {0}⟩ : ClusterState (ℝ × ℝ × ℝ)).IsTerminal := by simp
   refine ⟨⟨0, {0}⟩, hhist, ht, rfl, ?_⟩
   rw [sum_sub_jets_sum_eq_smul_n_of_reflTransGen_clusterStep_pScheme hhist ht]
@@ -224,7 +224,7 @@ theorem exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE (p : ℝ) {R : �
       ⟨0, (eScheme _).merge ((eScheme _).merge triA triB) triC ::ₘ 0⟩ := by
     rw [ClusterState.init_def]
     exact .merge triA triB (triC ::ₘ 0) 0 h1pair h1beam (WithTop.coe_lt_top _)
-      (.merge _ triC 0 0 (fun _ _ _ => m.pairDist_le_of_cons_cons_eq_pair) h2beam
+      (.merge _ triC 0 0 (fun _ _ _ h => (m.pairDist_eq_of_cons_cons_eq_cons_singleton h).ge) h2beam
         (WithTop.coe_lt_top _) (.beam _ 0 0 (.beam_singleton _ 0) (.refl _)))
   refine ⟨_, _, _, hist, ClusterState.isTerminal_def.2 rfl, ?_⟩
   -- the second merge scale is below the first

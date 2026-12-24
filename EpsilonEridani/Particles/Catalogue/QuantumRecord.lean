@@ -23,7 +23,12 @@ the Gell-Mann–Nishijima relation. For hadrons, the relation determines the ele
 from the third component of isospin, baryon number and the flavour quantum numbers. The finite set
 `isospinCharges` enumerates the corresponding charges in thirds for a fixed isospin and
 baryon-number and flavour sum `B + S + C + B′ + T`. When a charge assignment is possible,
-the set has `2I + 1` members, spaced by one unit of electric charge.
+the set has `2I + 1` members, spaced by one unit of electric charge. Two records have the same
+multiplet quantum numbers, `QuantumRecord.SameMultipletQuantumNumbers`, when they agree in the
+quantum numbers labelling an isospin multiplet: spin, parity, isospin and baryon, lepton and
+flavour numbers. They may differ in electric charge, C-parity and G-parity. Members of one
+isospin multiplet are related in this way, but the relation does not single out a multiplet:
+excitations with the same quantum numbers are related too.
 
 ## References
 
@@ -170,6 +175,71 @@ theorem IsWellFormed.odd_twoJ_iff {q : QuantumRecord} (h : q.IsWellFormed) :
 theorem IsWellFormed.even_twoI_and_gParity_eq {q : QuantumRecord} (h : q.IsWellFormed)
     {c g : ℤˣ} {i : ℕ} (hc : c ∈ q.cParity) (hg : g ∈ q.gParity) (hi : i ∈ q.twoI) :
     Even i ∧ g = c * (-1) ^ (i / 2) := (q.isWellFormed_iff.mp h).2.2.1 c hc g hg i hi
+
+/-- Two records have the same multiplet quantum numbers, those labelling an isospin multiplet:
+equal spin, parity and isospin and equal baryon, lepton and flavour numbers. Their electric
+charges, C-parities and G-parities may differ. The members of one isospin multiplet are related
+in this way, but so are records of distinct multiplets with the same quantum numbers. -/
+structure SameMultipletQuantumNumbers (q r : QuantumRecord) : Prop where
+  /-- The doubled spins agree. -/
+  twoJ_eq : q.twoJ = r.twoJ
+  /-- The intrinsic parities agree. -/
+  parity_eq : q.parity = r.parity
+  /-- The doubled isospins agree. -/
+  twoI_eq : q.twoI = r.twoI
+  /-- The tripled baryon numbers agree. -/
+  baryon3_eq : q.baryon3 = r.baryon3
+  /-- The lepton numbers agree. -/
+  lepton_eq : q.lepton = r.lepton
+  /-- The strangenesses agree. -/
+  strangeness_eq : q.strangeness = r.strangeness
+  /-- The charms agree. -/
+  charm_eq : q.charm = r.charm
+  /-- The bottomnesses agree. -/
+  bottomness_eq : q.bottomness = r.bottomness
+  /-- The topnesses agree. -/
+  topness_eq : q.topness = r.topness
+
+theorem sameMultipletQuantumNumbers_iff (q r : QuantumRecord) : q.SameMultipletQuantumNumbers r ↔
+    q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.twoI = r.twoI ∧ q.baryon3 = r.baryon3 ∧
+      q.lepton = r.lepton ∧ q.strangeness = r.strangeness ∧ q.charm = r.charm ∧
+      q.bottomness = r.bottomness ∧ q.topness = r.topness :=
+  ⟨fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ => ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩,
+    fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ => ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩⟩
+
+instance : DecidableRel SameMultipletQuantumNumbers := fun q r =>
+  decidable_of_iff _ (sameMultipletQuantumNumbers_iff q r).symm
+
+namespace SameMultipletQuantumNumbers
+
+/-- Every record has the same multiplet quantum numbers as itself. -/
+@[refl]
+theorem refl (q : QuantumRecord) : q.SameMultipletQuantumNumbers q := by
+  simp [sameMultipletQuantumNumbers_iff]
+
+@[symm]
+theorem symm {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
+    r.SameMultipletQuantumNumbers q := by
+  simp_all [sameMultipletQuantumNumbers_iff]
+
+@[trans]
+theorem trans {q r t : QuantumRecord} (h : q.SameMultipletQuantumNumbers r)
+    (h' : r.SameMultipletQuantumNumbers t) : q.SameMultipletQuantumNumbers t := by
+  simp_all [sameMultipletQuantumNumbers_iff]
+
+/-- Records with the same multiplet quantum numbers have the same baryon-number and flavour sum.
+-/
+theorem baryonFlavorSum3_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
+    q.baryonFlavorSum3 = r.baryonFlavorSum3 := by
+  simp only [AdditiveQuantumNumbers.baryonFlavorSum3_def, h.baryon3_eq, h.strangeness_eq,
+    h.charm_eq, h.bottomness_eq, h.topness_eq]
+
+end SameMultipletQuantumNumbers
+
+/-- Having the same multiplet quantum numbers is an equivalence relation on records. -/
+theorem sameMultipletQuantumNumbers_equivalence : Equivalence SameMultipletQuantumNumbers :=
+  ⟨SameMultipletQuantumNumbers.refl, SameMultipletQuantumNumbers.symm,
+    SameMultipletQuantumNumbers.trans⟩
 
 end QuantumRecord
 

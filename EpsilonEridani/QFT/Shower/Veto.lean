@@ -429,9 +429,7 @@ theorem isProbabilityMeasure_vetoLaw {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsProbabilityMeasure (vetoLaw K G T) := by
   rw [vetoLaw_apply hK hG hK0 hKG]
-  exact isProbabilityMeasure_emissionLaw (fun t _ => hK0 t)
-    (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK.continuousOn ht)
-    (continuousOn_sudakov_of_continuousOn hK.continuousOn T self_mem_Iic) hdiv
+  exact isProbabilityMeasure_emissionLaw_of_continuousOn hK.continuousOn (fun t _ => hK0 t) hdiv
 
 end Densities
 
