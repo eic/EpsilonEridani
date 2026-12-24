@@ -106,6 +106,20 @@ theorem charFun_bind_of_forall_charFun_eq [IsProbabilityMeasure ρ] (hmeas : Mea
   filter_upwards [hρ] with ℓ hℓ
   rw [(hlaw ℓ hℓ).2]
 
+/-- Dilating a path-length distribution on `[0, ∞)` by `t ≥ 0` keeps it on `[0, ∞)`. -/
+private lemma ae_map_mul_nonneg (hρ : ∀ᵐ ℓ ∂ρ, 0 ≤ ℓ) {t : ℝ} (ht : 0 ≤ t) :
+    ∀ᵐ ℓ ∂ρ.map (t * ·), 0 ≤ ℓ :=
+  (ae_map_iff (measurable_const_mul t).aemeasurable measurableSet_Ici).2
+    (hρ.mono fun _ hℓ ↦ mul_nonneg ht hℓ)
+
+omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [BorelSpace V] in
+/-- The geometry-averaged broadening kernel of the medium dilated by `t ≥ 0` is a probability
+measure. -/
+private lemma isProbabilityMeasure_bind_map_mul [IsProbabilityMeasure ρ] (hmeas : Measurable law)
+    (hlaw : ∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (law t)) (hρ : ∀ᵐ ℓ ∂ρ, 0 ≤ ℓ) {t : ℝ}
+    (ht : 0 ≤ t) : IsProbabilityMeasure ((ρ.map (t * ·)).bind law) :=
+  isProbabilityMeasure_bind hmeas.aemeasurable ((ae_map_mul_nonneg hρ ht).mono hlaw)
+
 /-- The dipole S-matrix of the geometry-averaged broadening kernel of the medium dilated by
 `t ≥ 0`, whose path-length distribution is `ρ.map (t * ·)`. -/
 private lemma charFun_bind_map_mul_of_forall_charFun_eq [IsProbabilityMeasure ρ]
@@ -115,10 +129,8 @@ private lemma charFun_bind_map_mul_of_forall_charFun_eq [IsProbabilityMeasure ρ
     (hρ : ∀ᵐ ℓ ∂ρ, 0 ≤ ℓ) {t : ℝ} (ht : 0 ≤ t) (r : V) :
     charFun ((ρ.map (t * ·)).bind law) r =
       ((∫ ℓ, Real.exp (-(t * ℓ) * σDip r) ∂ρ : ℝ) : ℂ) := by
-  have hmul : AEMeasurable (t * ·) ρ := (measurable_const_mul t).aemeasurable
-  have hρt : ∀ᵐ ℓ ∂ρ.map (t * ·), 0 ≤ ℓ :=
-    (ae_map_iff hmul measurableSet_Ici).2 (hρ.mono fun ℓ hℓ ↦ mul_nonneg ht hℓ)
-  rw [charFun_bind_of_forall_charFun_eq hmeas hlaw hρt, integral_map hmul (by fun_prop)]
+  rw [charFun_bind_of_forall_charFun_eq hmeas hlaw (ae_map_mul_nonneg hρ ht),
+    integral_map (measurable_const_mul t).aemeasurable (by fun_prop)]
 
 variable [CompleteSpace V] [SecondCountableTopology V]
 
@@ -138,9 +150,7 @@ theorem isPathLengthSemigroup_bind_map_mul_iff [IsProbabilityMeasure ρ] (hmeas 
     -- Compare the dipole S-matrices at `r₀` of the media of sizes `2 = 1 + 1` and `1`: with
     -- `Z ℓ = exp (-ℓ σDip r₀)`, the semigroup property gives `∫ Z² dρ = (∫ Z dρ)²`, so `Z` has
     -- zero variance.
-    have := isProbabilityMeasure_bind hmeas.aemeasurable <|
-      ((ae_map_iff (measurable_const_mul 1).aemeasurable measurableSet_Ici).2
-        (hρ.mono fun ℓ hℓ ↦ mul_nonneg zero_le_one hℓ)).mono fun ℓ hℓ ↦ (hlaw ℓ hℓ).1
+    have := isProbabilityMeasure_bind_map_mul hmeas (fun t ht ↦ (hlaw t ht).1) hρ zero_le_one
     have h2 := congrArg (charFun · r₀) (h.apply_add zero_le_one zero_le_one)
     simp only [one_add_one_eq_two] at h2
     rw [charFun_conv, charFun_bind_map_mul_of_forall_charFun_eq hmeas hlaw hρ zero_le_two,
@@ -208,17 +218,6 @@ instance [IsProbabilityMeasure ρ] (qhat : ℝ) :
     IsProbabilityMeasure (ρ.bind (harmonicOscillatorKernel qhat)) :=
   isProbabilityMeasure_bind (measurable_harmonicOscillatorKernel qhat).aemeasurable
     (ae_of_all _ fun _ ↦ inferInstance)
-
-/-- The harmonic-oscillator kernel is a probability measure with dipole S-matrix
-`exp (-ℓ (qhat ‖r‖² / 4))` at every path length `ℓ ≥ 0`, for `qhat ≥ 0`. -/
-private lemma forall_charFun_harmonicOscillatorKernel (hq : 0 ≤ qhat) :
-    ∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (harmonicOscillatorKernel qhat t) ∧
-      charFun (harmonicOscillatorKernel qhat t) =
-        fun r => ((Real.exp (-t * (qhat * ‖r‖ ^ 2 / 4)) : ℝ) : ℂ) := fun t ht ↦
-  ⟨inferInstance, funext fun r ↦ by
-    rw [charFun_harmonicOscillatorKernel (mul_nonneg hq ht)]
-    congr 2
-    ring⟩
 
 /-- The dipole S-matrix of the geometry-averaged harmonic-oscillator kernel: for `qhat ≥ 0` and a
 path-length distribution `ρ` on `[0, ∞)`, its characteristic function at transverse size `r` is the

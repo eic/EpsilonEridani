@@ -65,7 +65,8 @@ maps probability measures to probability measures.
   conditionally negative definite.
 * `isAdmissibleDipoleCrossSection_iff`: the characterisation in finite dimensions, admissible if
   and only if continuous, even, vanishing at zero size and conditionally negative definite.
-* `isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four`: the quadratic dipole cross section
+* `forall_charFun_harmonicOscillatorKernel`,
+  `isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four`: the quadratic dipole cross section
   of the harmonic-oscillator approximation is admissible; by `charFun_harmonicOscillatorKernel`
   its laws are the Gaussians `harmonicOscillatorKernel qhat t`.
 * `isPathLengthSemigroup_of_forall_charFun_eq`,
@@ -229,17 +230,24 @@ theorem IsAdmissibleDipoleCrossSection.exists_isPathLengthSemigroup
 
 end Admissible
 
+/-- The harmonic-oscillator kernel is a probability measure with dipole S-matrix
+`exp (-t (qhat ‖r‖² / 4))` at every path length `t ≥ 0`, for `qhat ≥ 0`. -/
+theorem forall_charFun_harmonicOscillatorKernel {qhat : ℝ} (hq : 0 ≤ qhat) :
+    ∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (harmonicOscillatorKernel qhat t) ∧
+      charFun (harmonicOscillatorKernel qhat t) =
+        fun r => ((Real.exp (-t * (qhat * ‖r‖ ^ 2 / 4)) : ℝ) : ℂ) := fun t ht =>
+  ⟨inferInstance, funext fun r => by
+    rw [charFun_harmonicOscillatorKernel (mul_nonneg hq ht)]
+    congr 2
+    ring⟩
+
 /-- The quadratic dipole cross section `qhat ‖r‖² / 4` of the harmonic-oscillator approximation is
 admissible for `qhat ≥ 0`. By `charFun_harmonicOscillatorKernel`, at path length `t` its dipole
 S-matrix is the characteristic function of the Gaussian `harmonicOscillatorKernel qhat t`. -/
 theorem isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four {qhat : ℝ} (hq : 0 ≤ qhat) :
-    IsAdmissibleDipoleCrossSection fun r : EuclideanSpace ℝ (Fin 2) => qhat * ‖r‖ ^ 2 / 4 := by
-  refine isAdmissibleDipoleCrossSection_def.2 fun t ht =>
-    ⟨harmonicOscillatorKernel qhat t, inferInstance, ?_⟩
-  funext r
-  rw [charFun_harmonicOscillatorKernel (mul_nonneg hq ht)]
-  congr 2
-  ring
+    IsAdmissibleDipoleCrossSection fun r : EuclideanSpace ℝ (Fin 2) => qhat * ‖r‖ ^ 2 / 4 :=
+  isAdmissibleDipoleCrossSection_def.2 fun t ht =>
+    ⟨_, forall_charFun_harmonicOscillatorKernel hq t ht⟩
 
 /-! ### A monotone saturating dipole cross section that is not admissible -/
 
