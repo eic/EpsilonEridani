@@ -66,6 +66,8 @@ by `T ↦ Λᵀ * T * Λ` and preserves `g` when `Λᵀ * g * Λ = g`.
   tensors.
 * `Matrix.tracePart_equivariant`, `Matrix.tracelessPart_equivariant`: both parts transform as
   tensors under transformations preserving the metric.
+* `Matrix.adjugate_tracePart_one`, `Matrix.adjugate_tracelessPart_one`: for `2 × 2` matrices and
+  the identity metric, the adjugate is `+1` on the trace part and `-1` on the traceless part.
 
 ## References
 
@@ -305,5 +307,24 @@ theorem tracelessPart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g)
     tracelessPart g (Λᵀ * T * Λ) = Λᵀ * tracelessPart g T * Λ := by
   rw [tracelessPart_apply, tracelessPart_apply, tracePart_equivariant hΛ, Matrix.mul_sub,
     Matrix.sub_mul]
+
+/-! ### The adjugate of the two parts in dimension two -/
+
+/-- In dimension two the trace part `(Tr Γ / 2) • 1` with respect to the identity metric is its
+own adjugate. -/
+@[simp]
+theorem adjugate_tracePart_one (Γ : Matrix (Fin 2) (Fin 2) K) :
+    (tracePart 1 Γ).adjugate = tracePart 1 Γ := by
+  rw [tracePart_apply, adjugate_smul, adjugate_one, Fintype.card_fin, pow_one]
+
+/-- In dimension two, away from characteristic two, the traceless part `Γ - (Tr Γ / 2) • 1` with
+respect to the identity metric is minus its own adjugate. -/
+@[simp]
+theorem adjugate_tracelessPart_one (h2 : (2 : K) ≠ 0) (Γ : Matrix (Fin 2) (Fin 2) K) :
+    (tracelessPart 1 Γ).adjugate = -tracelessPart 1 Γ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [tracelessPart_apply, tracePart_apply, adjugate_fin_two, trace_fin_two] <;>
+    field_simp <;> ring
 
 end Matrix

@@ -218,8 +218,7 @@ namespace SpinChannel
 @[simp]
 theorem adjugate_bilinearProj (s : SpinChannel) (Γ : Matrix (Fin 2) (Fin 2) ℂ) :
     (bilinearProj s Γ).adjugate = (-1 : ℂ) ^ s.spin • bilinearProj s Γ := by
-  cases s <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    simp [tracelessPart_apply, tracePart_apply, adjugate_fin_two, trace_fin_two] <;> ring
+  cases s <;> simp
 
 /-- A bilinear matrix in the spin channel `s` has adjugate `(-1)^S Γ`. -/
 theorem adjugate_of_bilinearProj_eq {s : SpinChannel} {Γ : Matrix (Fin 2) (Fin 2) ℂ}
