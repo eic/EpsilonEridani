@@ -96,7 +96,7 @@ theorem regularQuarkCorrelator_transverseIsometry
         x (R kT) =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
   rw [regularQuarkCorrelator_def, regularQuarkCorrelator_def,
-    lightFrontFourier_apply_linearIsometryEquiv]
+    lightFrontFourier_transverseIsometry]
   simp only [plusComponent_smul, plusComponent_add, plusComponent_transverseIsometry,
     quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u]
 

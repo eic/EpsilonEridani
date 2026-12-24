@@ -123,7 +123,7 @@ theorem regularGluonCorrelator_transverseIsometry
       ∑ s : Fin 2, ∑ t : Fin 2, (B i s * B j t) *
         regularGluonCorrelator W ρ F L Λ v u s t (h s t) x kT := by
   simp only [regularGluonCorrelator_def, plusComponent_smul, plusComponent_add,
-    plusComponent_transverseIsometry, lightFrontFourier_apply_linearIsometryEquiv,
+    plusComponent_transverseIsometry, lightFrontFourier_transverseIsometry,
     gluonLightFrontProfile_transverseIsometry ρ L R U hW hF hU Λ v u]
   rw [lightFrontFourier_finsetSum _ _ _ _
     (fun s _ => integrable_finsetSum _ fun t _ => (h s t).const_mul _)]
