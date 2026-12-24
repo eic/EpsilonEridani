@@ -227,8 +227,10 @@ theorem nonSingletTrajectory_reciprocity {N : ℂ}
 as the spacelike one does: quark-number conservation holds in both directions. -/
 @[simp]
 theorem nonSingletTrajectory_timelikeAnomalousDim_one :
-    (nonSingletTrajectory c αs hweak).timelikeAnomalousDim 1 = 0 := by
-  simp
+    (nonSingletTrajectory c αs hweak).timelikeAnomalousDim 1 = 0 :=
+  (nonSingletTrajectory c αs hweak).timelikeAnomalousDim_eq_zero_iff.2
+    (by rw [nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re hweak (by simp),
+      nonSingletSpacelikeAnomalousDim_one])
 
 /-- **The Gribov-Lipatov relation at first order.** On the half-plane `1 ≤ Re N`, the timelike
 anomalous dimension of the one-loop non-singlet trajectory differs from the one-loop spacelike one

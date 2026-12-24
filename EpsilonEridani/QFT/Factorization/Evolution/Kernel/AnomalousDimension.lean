@@ -260,7 +260,7 @@ theorem norm_gammaQQ_sub_le {a : ℝ} (ha : 0 < a) {N M : ℂ} (hN : a ≤ N.re)
     ring
   have hS : ‖complexHarmonic N - complexHarmonic M‖ ≤ ‖N - M‖ / a := by
     refine (norm_complexHarmonic_sub_le (by linarith) hN hM).trans ?_
-    rw [div_eq_mul_one_div ‖N - M‖ a]
+    rw [div_eq_mul_one_div ‖N - M‖ a, mul_comm ‖N - M‖ (1 / a)]
     gcongr
     rw [div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) ha]
     nlinarith

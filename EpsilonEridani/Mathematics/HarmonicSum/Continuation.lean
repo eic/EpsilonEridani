@@ -207,10 +207,10 @@ theorem analyticAt_complexHarmonic_one : AnalyticAt ℂ complexHarmonic 1 :=
 /-! ### A Lipschitz bound on a right half-plane -/
 
 /-- **Lipschitz bound on a right half-plane.** For `a > -1` and `s`, `t` with real parts at least
-`a`, `‖S₁(s) - S₁(t)‖ ≤ ‖s - t‖ (1/(a + 1) + 1/(a + 1)²)`. -/
+`a`, `‖S₁(s) - S₁(t)‖ ≤ (1/(a + 1) + 1/(a + 1)²) ‖s - t‖`. -/
 theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : -1 < a) {s t : ℂ} (hs : a ≤ s.re)
     (ht : a ≤ t.re) :
-    ‖complexHarmonic s - complexHarmonic t‖ ≤ ‖s - t‖ * (1 / (a + 1) + 1 / (a + 1) ^ 2) := by
+    ‖complexHarmonic s - complexHarmonic t‖ ≤ (1 / (a + 1) + 1 / (a + 1) ^ 2) * ‖s - t‖ := by
   -- Gauss' series writes `S₁(t) - S₁(s)` as `∑ₙ ((s + n + 1)⁻¹ - (t + n + 1)⁻¹)`. The `n`-th term
   -- is at most `‖s - t‖ / (a + n + 1)²`. The `n = 0` term is kept as it is, and for `n ≥ 1` the
   -- bound is dominated by the telescoping series `‖s - t‖ (1/(a + n) - 1/(a + n + 1))` with sum
@@ -255,7 +255,7 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : -1 < a) {s t : ℂ} (hs : a 
   calc ‖complexHarmonic t - complexHarmonic s‖
       ≤ ‖g 0‖ + ‖complexHarmonic t - complexHarmonic s - g 0‖ := norm_le_insert' _ _
     _ ≤ ‖s - t‖ / (a + 1) ^ 2 + ‖s - t‖ * (1 / (a + 1)) := add_le_add h0 htail
-    _ = ‖s - t‖ * (1 / (a + 1) + 1 / (a + 1) ^ 2) := by ring
+    _ = (1 / (a + 1) + 1 / (a + 1) ^ 2) * ‖s - t‖ := by ring
 
 /-- The continued harmonic sum is Lipschitz with constant `1/(a + 1) + 1/(a + 1)²` on the closed
 half-plane `a ≤ Re s`, for `a > -1`. -/
@@ -263,7 +263,8 @@ theorem lipschitzOnWith_complexHarmonic {a : ℝ} (ha : -1 < a) :
     LipschitzOnWith (Real.toNNReal (1 / (a + 1) + 1 / (a + 1) ^ 2)) complexHarmonic
       {s | a ≤ s.re} :=
   LipschitzOnWith.of_dist_le' fun s hs t ht => by
-    simpa [dist_eq_norm, mul_comm] using norm_complexHarmonic_sub_le ha hs ht
+    rw [dist_eq_norm, dist_eq_norm]
+    exact norm_complexHarmonic_sub_le ha hs ht
 
 /-! ### Poles from the recurrence
 
