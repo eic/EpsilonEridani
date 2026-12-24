@@ -1,0 +1,310 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Particles.Catalogue.Species
+public import Mathlib.Data.List.AList
+
+/-!
+# Particle catalogues
+
+A catalogue is a finite table of particle species keyed by their Monte Carlo particle numbers.
+It is an association list `AList`, so that lookup of a concrete key computes. A particle and its
+antiparticle share one entry: the antiparticle is addressed by the negated key, and
+`Table.species` returns the stored species at a key that is present, and the antiparticle of
+the species stored at the negated key otherwise.
+
+A catalogue is well formed when every species in it is well formed in the sense of
+`Species.IsWellFormed` and no key is the negative of a key. The second condition excludes the key
+zero, which is its own negative: a species stored there would be its own antiparticle whatever its
+record says. Both conditions are decidable, so the well-formedness of a concrete catalogue is
+proved by computation.
+
+Charge states are separate entries, and an isospin multiplet is a relation between a set of keys
+rather than a merged entry. `Table.IsIsospinMultiplet` says that the species at a set of keys
+have equal spin, parity, isospin and flavour content, and that their charges are exactly the
+`2I + 1` charges `isospinCharges` admits.
+
+## Main definitions
+
+* `Table`: an association list from Monte Carlo particle numbers to species.
+* `Table.IsWellFormed`: every species is well formed and no key is the negative of a key.
+* `Table.species`: lookup of a species, through the negated key for an antiparticle.
+* `Table.IsIsospinMultiplet`: the entries at a set of keys form a complete isospin
+  multiplet.
+
+## Main statements
+
+* `Table.species_neg`: when no key is the negative of a key, as in a well-formed catalogue, the
+  species at the negated key is the antiparticle of the species at the key; in particular lookup
+  at negated keys preserves mass and width (`Table.mass_species_neg`, `Table.width_species_neg`).
+* `Table.IsWellFormed.mono`, `Table.species_mono`: a catalogue whose entries are among
+  those of a well-formed catalogue is well formed, and every species it returns is returned by the
+  larger catalogue, so what is looked up in a small catalogue is unchanged inside a larger one.
+* `Table.IsIsospinMultiplet.card_eq`, `Table.IsIsospinMultiplet.eq_of_charge3_eq`: a
+  multiplet of doubled isospin `2I` has `2I + 1` members, with distinct charges.
+
+## References
+
+* Particle Data Group, *Review of Particle Physics* (2026), reviews "Monte Carlo particle
+  numbering scheme" and "Quark model".
+-/
+
+public section
+
+namespace EpsilonEridani.Particles.Catalogue
+
+/-- A particle catalogue: a finite map from Monte Carlo particle numbers to species, as an
+association list. An antiparticle is not stored; it is addressed by the negated key. -/
+abbrev Table := AList fun _ : ℤ => Species
+
+namespace Table
+
+variable (c : Table)
+
+/-! ### Well-formedness -/
+
+/-- A catalogue is well formed when every species in it is well formed and no key is the
+negative of a key. In particular the key zero, which is its own negative, does not occur. -/
+def IsWellFormed : Prop :=
+  (∀ e ∈ c.entries, e.2.IsWellFormed) ∧ ∀ k ∈ c.keys, -k ∉ c.keys
+
+instance : DecidablePred IsWellFormed := fun c =>
+  inferInstanceAs (Decidable ((∀ e ∈ c.entries, e.2.IsWellFormed) ∧ ∀ k ∈ c.keys, -k ∉ c.keys))
+
+/-- Well-formedness of a catalogue in terms of lookup and key membership. -/
+theorem isWellFormed_iff :
+    c.IsWellFormed ↔ (∀ k, ∀ s ∈ c.lookup k, s.IsWellFormed) ∧ ∀ k ∈ c, -k ∉ c := by
+  simp only [IsWellFormed, AList.mem_keys]
+  refine and_congr ⟨fun h k s hs => h _ (AList.mem_lookup_iff.mp hs), fun h e he => ?_⟩ Iff.rfl
+  exact h e.1 e.2 (AList.mem_lookup_iff.mpr he)
+
+variable {c}
+
+/-- Every species stored in a well-formed catalogue is well formed. -/
+theorem IsWellFormed.isWellFormed_of_mem_lookup (hc : c.IsWellFormed) {k : ℤ} {s : Species}
+    (hs : s ∈ c.lookup k) : s.IsWellFormed :=
+  (c.isWellFormed_iff.mp hc).1 k s hs
+
+/-- In a well-formed catalogue, the negative of a key is not a key. -/
+theorem IsWellFormed.neg_notMem (hc : c.IsWellFormed) : ∀ k ∈ c, -k ∉ c :=
+  (c.isWellFormed_iff.mp hc).2
+
+/-- A well-formed catalogue has no entry at the key zero. -/
+theorem IsWellFormed.zero_notMem (hc : c.IsWellFormed) : (0 : ℤ) ∉ c := fun h =>
+  hc.neg_notMem 0 h (by rwa [neg_zero])
+
+/-- A catalogue whose entries are among those of a well-formed catalogue is well formed. This
+covers every restriction of a catalogue to a set of keys. -/
+theorem IsWellFormed.mono {c' : Table} (hc : c.IsWellFormed)
+    (h : c'.entries ⊆ c.entries) : c'.IsWellFormed :=
+  ⟨fun e he => hc.1 e (h he), fun k hk hk' =>
+    hc.2 k (AList.keys_subset_keys_of_entries_subset_entries h hk)
+      (AList.keys_subset_keys_of_entries_subset_entries h hk')⟩
+
+/-! ### Lookup with antiparticles -/
+
+variable (c) in
+/-- The species at a Monte Carlo particle number: the stored species if the key is present, and
+otherwise the antiparticle of the species stored at the negated key. The body is exposed so that
+lookup in a concrete catalogue computes. -/
+@[expose]
+def species (k : ℤ) : Option Species :=
+  match c.lookup k with
+  | some s => some s
+  | none => (c.lookup (-k)).map Species.antiparticle
+
+/-- At a key that is present, `species` returns the stored species. -/
+theorem species_of_mem {k : ℤ} (hk : k ∈ c) : c.species k = c.lookup k := by
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (AList.lookup_isSome.mpr hk)
+  simp [species, hs]
+
+/-- At a key that is absent, `species` returns the antiparticle of the species at the negated
+key, if there is one. -/
+theorem species_of_notMem {k : ℤ} (hk : k ∉ c) :
+    c.species k = (c.lookup (-k)).map Species.antiparticle := by
+  simp [species, AList.lookup_eq_none.mpr hk]
+
+/-- `species` is defined at a key exactly when the key or its negative is present. -/
+@[simp]
+theorem isSome_species_iff {k : ℤ} : (c.species k).isSome ↔ k ∈ c ∨ -k ∈ c := by
+  by_cases hk : k ∈ c
+  · simp [species_of_mem hk, AList.lookup_isSome, hk]
+  · simp [species_of_notMem hk, AList.lookup_isSome, hk]
+
+/-- In a catalogue in which no key is the negative of a key, as in a well-formed one
+(`Table.IsWellFormed.neg_notMem`), the species at the negated key is the antiparticle of the
+species at the key. -/
+theorem species_neg (hc : ∀ k ∈ c, -k ∉ c) (k : ℤ) :
+    c.species (-k) = (c.species k).map Species.antiparticle := by
+  by_cases hk : k ∈ c
+  · rw [species_of_notMem (hc k hk), neg_neg, species_of_mem hk]
+  · rw [species_of_notMem hk]
+    by_cases hk' : -k ∈ c
+    · simp [species_of_mem hk', Option.map_map, Function.comp_def]
+    · rw [species_of_notMem hk', neg_neg]
+      simp [AList.lookup_eq_none.mpr hk, AList.lookup_eq_none.mpr hk']
+
+/-- In a catalogue in which no key is the negative of a key, lookup at the negated key returns
+the same mass. -/
+theorem mass_species_neg (hc : ∀ k ∈ c, -k ∉ c) (k : ℤ) :
+    (c.species (-k)).map Species.mass = (c.species k).map Species.mass := by
+  simp [species_neg hc, Option.map_map, Function.comp_def]
+
+/-- In a catalogue in which no key is the negative of a key, lookup at the negated key returns
+the same width. -/
+theorem width_species_neg (hc : ∀ k ∈ c, -k ∉ c) (k : ℤ) :
+    (c.species (-k)).map Species.width = (c.species k).map Species.width := by
+  simp [species_neg hc, Option.map_map, Function.comp_def]
+
+/-- Every species a well-formed catalogue returns, stored or obtained as an antiparticle, is well
+formed. -/
+theorem IsWellFormed.isWellFormed_of_mem_species (hc : c.IsWellFormed) {k : ℤ} {s : Species}
+    (hs : s ∈ c.species k) : s.IsWellFormed := by
+  by_cases hk : k ∈ c
+  · rw [species_of_mem hk] at hs
+    exact hc.isWellFormed_of_mem_lookup hs
+  · rw [species_of_notMem hk, Option.mem_map] at hs
+    obtain ⟨t, ht, rfl⟩ := hs
+    exact (hc.isWellFormed_of_mem_lookup ht).antiparticle
+
+/-- Lookup is monotone under passing to a catalogue with fewer entries: every species returned by
+a catalogue whose entries are among those of a catalogue in which no key is the negative of a key
+is returned by the larger catalogue at the same key. -/
+theorem species_mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c) (h : c'.entries ⊆ c.entries)
+    {k : ℤ} {s : Species} (hs : s ∈ c'.species k) : s ∈ c.species k := by
+  have hlookup : ∀ {j : ℤ} {t : Species}, t ∈ c'.lookup j → t ∈ c.lookup j := fun ht =>
+    AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp ht))
+  by_cases hk : k ∈ c'
+  · rw [species_of_mem hk] at hs
+    have hs' := hlookup hs
+    rwa [species_of_mem (AList.lookup_isSome.mp (Option.isSome_of_mem hs'))]
+  · rw [species_of_notMem hk, Option.mem_map] at hs
+    obtain ⟨t, ht, rfl⟩ := hs
+    have ht' := hlookup ht
+    have hk' : k ∉ c := by
+      simpa using hc _ (AList.lookup_isSome.mp (Option.isSome_of_mem ht'))
+    rw [species_of_notMem hk']
+    exact Option.mem_map_of_mem _ ht'
+
+end Table
+
+/-! ### Isospin multiplets -/
+
+namespace Table
+
+/-- The species at a finite set of keys form a complete isospin multiplet. Some member has a
+doubled isospin `2I`; at every key `Table.species` returns a species whose record is in the same
+multiplet as that member and whose charge is one of those `isospinCharges` admits; every admitted
+charge occurs; and there are `2I + 1` keys. Members are looked up through `Table.species`, so a
+multiplet may contain antiparticles, such as the negative pion in the pion triplet. -/
+def IsIsospinMultiplet (c : Table) (ks : Finset ℤ) : Prop :=
+  ∃ k₀ ∈ ks, ∃ s₀ ∈ c.species k₀, ∃ i ∈ s₀.record.twoI,
+    (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinMultiplet s₀.record ∧
+      s.record.charge3 ∈ isospinCharges i s₀.record.baryonFlavorSum3) ∧
+    (∀ q ∈ isospinCharges i s₀.record.baryonFlavorSum3,
+      ∃ k ∈ ks, ∃ s ∈ c.species k, s.record.charge3 = q) ∧
+    ks.card = i + 1
+
+theorem isIsospinMultiplet_iff (c : Table) (ks : Finset ℤ) : c.IsIsospinMultiplet ks ↔
+    ∃ k₀ ∈ ks, ∃ s₀ ∈ c.species k₀, ∃ i ∈ s₀.record.twoI,
+      (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinMultiplet s₀.record ∧
+        s.record.charge3 ∈ isospinCharges i s₀.record.baryonFlavorSum3) ∧
+      (∀ q ∈ isospinCharges i s₀.record.baryonFlavorSum3,
+        ∃ k ∈ ks, ∃ s ∈ c.species k, s.record.charge3 = q) ∧
+      ks.card = i + 1 := Iff.rfl
+
+instance (c : Table) : DecidablePred c.IsIsospinMultiplet := fun ks =>
+  decidable_of_iff _ (isIsospinMultiplet_iff c ks).symm
+
+variable {c : Table} {ks : Finset ℤ}
+
+/-- A complete isospin multiplet of doubled isospin `2I` has `2I + 1` members, where `2I` may be
+read off any member. -/
+theorem IsIsospinMultiplet.card_eq (h : c.IsIsospinMultiplet ks) {k : ℤ} (hk : k ∈ ks)
+    {s : Species} (hs : s ∈ c.species k) {i : ℕ} (hi : i ∈ s.record.twoI) : ks.card = i + 1 := by
+  obtain ⟨k₀, -, s₀, -, i₀, hi₀, hmem, -, hcard⟩ := h
+  obtain ⟨s', hs', hsame, -⟩ := hmem k hk
+  obtain rfl : s' = s := Option.mem_unique hs' hs
+  have htwoI := ((QuantumRecord.sameIsospinMultiplet_iff _ _).mp hsame).2.2.1
+  obtain rfl : i = i₀ := Option.mem_unique (htwoI ▸ hi) hi₀
+  exact hcard
+
+/-- Distinct members of a complete isospin multiplet have distinct electric charges. -/
+theorem IsIsospinMultiplet.eq_of_charge3_eq (h : c.IsIsospinMultiplet ks) {k k' : ℤ}
+    (hk : k ∈ ks) (hk' : k' ∈ ks) {s s' : Species} (hs : s ∈ c.species k)
+    (hs' : s' ∈ c.species k') (hq : s.record.charge3 = s'.record.charge3) : k = k' := by
+  obtain ⟨k₀, hk₀, s₀, hs₀, i, hi, hmem, hsurj, hcard⟩ := h
+  -- The charge of a member, read from the catalogue; the default is never used on `ks`.
+  let f : ∀ j ∈ ks, ℤ := fun j _ => ((c.species j).map fun t => t.record.charge3).getD 0
+  have hf : ∀ {j : ℤ} {t : Species}, t ∈ c.species j → (hj : j ∈ ks) →
+      f j hj = t.record.charge3 := fun ht _ => by simp [f, Option.mem_def.mp ht]
+  obtain ⟨t₀, -, -, hq₀⟩ := hmem k₀ hk₀
+  refine Finset.inj_on_of_surj_on_of_card_le (t := isospinCharges i s₀.record.baryonFlavorSum3)
+    f ?_ ?_ ?_ hk hk' ((hf hs hk).trans (hq.trans (hf hs' hk').symm))
+  · intro j hj
+    obtain ⟨t, ht, -, htq⟩ := hmem j hj
+    rwa [hf ht hj]
+  · intro q hqT
+    obtain ⟨j, hj, t, ht, rfl⟩ := hsurj q hqT
+    exact ⟨j, hj, hf ht hj⟩
+  · rw [hcard, card_isospinCharges_of_mem hq₀]
+
+end Table
+
+/-! ### Examples -/
+
+-- A table with the charged and neutral pions and the proton, with illustrative masses in GeV
+-- close to the tabulated ones. It is well formed; the negative pion is returned at the key
+-- `-211` with negative charge and the charged-pion mass; the pion triplet `{211, 111, -211}` has
+-- two distinct central masses and is a complete isospin multiplet, while the pair `{211, 111}`
+-- is not.
+example :
+    let piPlus : Species :=
+      { record :=
+          { charge3 := 3, baryon3 := 0, lepton := 0, strangeness := 0, charm := 0,
+            bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), cParity := none,
+            gParity := some (-1), twoI := some 2 }
+        mass := some ⟨13957039 / 10 ^ 8, 18 / 10 ^ 8, 18 / 10 ^ 8⟩
+        width := none, name := "pi+", provenance := "S008" }
+    let piZero : Species :=
+      { record :=
+          { charge3 := 0, baryon3 := 0, lepton := 0, strangeness := 0, charm := 0,
+            bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), cParity := some 1,
+            gParity := some (-1), twoI := some 2 }
+        mass := some ⟨1349768 / 10 ^ 7, 5 / 10 ^ 7, 5 / 10 ^ 7⟩
+        width := none, name := "pi0", provenance := "S009" }
+    let proton : Species :=
+      { record :=
+          { charge3 := 3, baryon3 := 3, lepton := 0, strangeness := 0, charm := 0,
+            bottomness := 0, topness := 0, twoJ := 1, parity := some 1, cParity := none,
+            gParity := none, twoI := some 1 }
+        mass := some ⟨93827208816 / 10 ^ 11, 29 / 10 ^ 11, 29 / 10 ^ 11⟩
+        width := none, name := "p", provenance := "S016" }
+    let c : Table := [⟨211, piPlus⟩, ⟨111, piZero⟩, ⟨2212, proton⟩].toAList
+    c.IsWellFormed ∧
+      (c.species (-211)).map (·.record.charge3) = some (-3) ∧
+      ((c.species (-211)).bind Species.mass).map Measured.value = some (13957039 / 10 ^ 8) ∧
+      ((c.species 211).bind Species.mass).map Measured.value ≠
+        ((c.species 111).bind Species.mass).map Measured.value ∧
+      c.IsIsospinMultiplet {211, 111, -211} ∧ ¬ c.IsIsospinMultiplet {211, 111} := by
+  decide +kernel
+
+-- Storing a species at the key zero, or at both a key and its negative, makes a table ill
+-- formed, even when every species in it is well formed.
+example :
+    let piZero : Species :=
+      { record :=
+          { charge3 := 0, baryon3 := 0, lepton := 0, strangeness := 0, charm := 0,
+            bottomness := 0, topness := 0, twoJ := 0, parity := some (-1), cParity := some 1,
+            gParity := some (-1), twoI := some 2 }
+        mass := none, width := none, name := "pi0", provenance := "S009" }
+    piZero.IsWellFormed ∧
+      ¬ Table.IsWellFormed [⟨0, piZero⟩].toAList ∧
+      ¬ Table.IsWellFormed [⟨111, piZero⟩, ⟨-111, piZero⟩].toAList := by
+  decide +kernel
+
+end EpsilonEridani.Particles.Catalogue

@@ -23,7 +23,8 @@ the Gell-Mann–Nishijima relation. For hadrons, the relation determines the ele
 from the third component of isospin, baryon number and the flavour quantum numbers. The finite set
 `isospinCharges` enumerates the corresponding charges in thirds for a fixed isospin and
 baryon-number and flavour sum `B + S + C + B′ + T`. When a charge assignment is possible,
-the set has `2I + 1` members, spaced by one unit of electric charge.
+the set has `2I + 1` members, spaced by one unit of electric charge. Two records can belong to one
+multiplet, `QuantumRecord.SameIsospinMultiplet`, when they differ at most in electric charge.
 
 ## References
 
@@ -170,6 +171,34 @@ theorem IsWellFormed.odd_twoJ_iff {q : QuantumRecord} (h : q.IsWellFormed) :
 theorem IsWellFormed.even_twoI_and_gParity_eq {q : QuantumRecord} (h : q.IsWellFormed)
     {c g : ℤˣ} {i : ℕ} (hc : c ∈ q.cParity) (hg : g ∈ q.gParity) (hi : i ∈ q.twoI) :
     Even i ∧ g = c * (-1) ^ (i / 2) := (q.isWellFormed_iff.mp h).2.2.1 c hc g hg i hi
+
+/-- Two records can belong to one isospin multiplet: they have equal spin, parity and isospin and
+equal baryon, lepton and flavour numbers. Their electric charges may differ. -/
+def SameIsospinMultiplet (q r : QuantumRecord) : Prop :=
+  q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.twoI = r.twoI ∧ q.baryon3 = r.baryon3 ∧
+    q.lepton = r.lepton ∧ q.strangeness = r.strangeness ∧ q.charm = r.charm ∧
+    q.bottomness = r.bottomness ∧ q.topness = r.topness
+
+theorem sameIsospinMultiplet_iff (q r : QuantumRecord) : q.SameIsospinMultiplet r ↔
+    q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.twoI = r.twoI ∧ q.baryon3 = r.baryon3 ∧
+      q.lepton = r.lepton ∧ q.strangeness = r.strangeness ∧ q.charm = r.charm ∧
+      q.bottomness = r.bottomness ∧ q.topness = r.topness := Iff.rfl
+
+instance : DecidableRel SameIsospinMultiplet := fun q r =>
+  decidable_of_iff _ (sameIsospinMultiplet_iff q r).symm
+
+/-- Belonging to one isospin multiplet is an equivalence relation on records. -/
+theorem sameIsospinMultiplet_equivalence : Equivalence SameIsospinMultiplet where
+  refl _ := by simp [sameIsospinMultiplet_iff]
+  symm h := by simp_all [sameIsospinMultiplet_iff]
+  trans h h' := by simp_all [sameIsospinMultiplet_iff]
+
+/-- Records of one isospin multiplet have the same baryon-number and flavour sum. -/
+theorem SameIsospinMultiplet.baryonFlavorSum3_eq {q r : QuantumRecord}
+    (h : q.SameIsospinMultiplet r) :
+    q.baryonFlavorSum3 = r.baryonFlavorSum3 := by
+  obtain ⟨-, -, -, hb, -, hs, hc, hb', ht⟩ := h
+  simp only [AdditiveQuantumNumbers.baryonFlavorSum3_def, hb, hs, hc, hb', ht]
 
 end QuantumRecord
 

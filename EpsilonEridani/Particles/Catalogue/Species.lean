@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Particles.Catalogue.Antiparticle
+public import EpsilonEridani.Particles.Catalogue.Measured.Basic
+
+/-!
+# Particle species as catalogue entries
+
+A species, as a particle table lists it, is a quantum-number record together with what was
+measured about it: a mass, which is a measured quantity or is not quoted, and a width, which is a
+measured quantity, a limit, or is not quoted. Both are in GeV. A width quoted only as a bound is a
+`Limit` and has no central value, so the width field holds `Measured ⊕ Limit`. A species also
+carries its name and the identifier its source uses for it. These two strings are documentation
+and provenance: no definition in the catalogue reads them.
+
+A species is well formed when its record is well formed in the sense of
+`QuantumRecord.IsWellFormed` and, if a mass is quoted, the interval it spans at multiplier one
+lies in the nonnegative rationals. Both conditions are decidable.
+
+The antiparticle of a species has the antiparticle record of `QuantumRecord.antiparticle` and the
+same mass, width, name and provenance; a table lists one entry for a particle and its
+antiparticle. The map is an involution and preserves well-formedness.
+
+## Main definitions
+
+* `Species`: a quantum-number record with an optional mass, an optional width, a name and a
+  provenance identifier.
+* `Species.IsWellFormed`: the record is well formed and the mass interval at multiplier one is
+  nonnegative.
+* `Species.antiparticle`: the species with the antiparticle record.
+
+## References
+
+* Particle Data Group, *Review of Particle Physics* (2026), Introduction, and the reviews
+  "Quark model" and "Naming scheme for hadrons".
+-/
+
+public section
+
+namespace EpsilonEridani.Particles.Catalogue
+
+/-- A particle species as a table lists it: its quantum numbers, its mass and width in GeV where
+these are quoted, its name and the identifier of its source. A width may be quoted as a limit,
+which carries no central value. The name and the provenance identifier are documentation only. -/
+@[ext]
+structure Species where
+  /-- The quantum numbers of the species. -/
+  record : QuantumRecord
+  /-- The mass in GeV, where quoted. -/
+  mass : Option Measured
+  /-- The total width in GeV, where quoted, as a measured quantity or as a limit. -/
+  width : Option (Measured ⊕ Limit)
+  /-- The name of the species; documentation only. -/
+  name : String
+  /-- The identifier the source uses for the species; provenance only. -/
+  provenance : String
+
+-- Expose the decision procedure so that importing modules can decide concrete equalities.
+@[expose] section
+
+deriving instance DecidableEq for Species
+
+end
+
+namespace Species
+
+/-- A species is well formed when its quantum-number record is well formed and, if a mass is
+quoted, the lower end of the mass interval at multiplier one is nonnegative. -/
+def IsWellFormed (s : Species) : Prop :=
+  s.record.IsWellFormed ∧ ∀ m ∈ s.mass, 0 ≤ m.lower 1
+
+theorem isWellFormed_iff (s : Species) :
+    s.IsWellFormed ↔ s.record.IsWellFormed ∧ ∀ m ∈ s.mass, 0 ≤ m.lower 1 := Iff.rfl
+
+instance : DecidablePred IsWellFormed := fun s =>
+  decidable_of_iff _ (isWellFormed_iff s).symm
+
+/-- The record of a well-formed species is well formed. -/
+theorem IsWellFormed.record {s : Species} (h : s.IsWellFormed) : s.record.IsWellFormed :=
+  h.1
+
+/-- Every mass the interval of a well-formed species allows at multiplier one is nonnegative. -/
+theorem IsWellFormed.nonneg_of_mem_realInterval {s : Species} (h : s.IsWellFormed)
+    {m : Measured} (hm : m ∈ s.mass) {t : ℝ} (ht : t ∈ m.realInterval 1) : 0 ≤ t :=
+  le_trans (by exact_mod_cast h.2 m hm) ((Measured.mem_realInterval m 1).mp ht).1
+
+/-- The antiparticle species: the antiparticle record, with the same mass, width, name and
+provenance. The body is exposed so that the antiparticle of a concrete species computes. -/
+@[expose]
+def antiparticle (s : Species) : Species :=
+  { s with record := s.record.antiparticle }
+
+variable (s : Species)
+
+@[simp] theorem record_antiparticle : s.antiparticle.record = s.record.antiparticle := (rfl)
+@[simp] theorem mass_antiparticle : s.antiparticle.mass = s.mass := (rfl)
+@[simp] theorem width_antiparticle : s.antiparticle.width = s.width := (rfl)
+@[simp] theorem name_antiparticle : s.antiparticle.name = s.name := (rfl)
+@[simp] theorem provenance_antiparticle : s.antiparticle.provenance = s.provenance := (rfl)
+
+/-- The antiparticle of the antiparticle is the species itself. -/
+@[simp]
+theorem antiparticle_antiparticle : s.antiparticle.antiparticle = s := by
+  ext <;> simp
+
+/-- Taking the antiparticle is an involution on species. -/
+theorem antiparticle_involutive : Function.Involutive antiparticle :=
+  antiparticle_antiparticle
+
+theorem antiparticle_injective : Function.Injective antiparticle :=
+  antiparticle_involutive.injective
+
+@[simp]
+theorem antiparticle_inj {s t : Species} : s.antiparticle = t.antiparticle ↔ s = t :=
+  antiparticle_injective.eq_iff
+
+/-- A species is well formed exactly when its antiparticle is. -/
+@[simp]
+theorem isWellFormed_antiparticle_iff : s.antiparticle.IsWellFormed ↔ s.IsWellFormed := by
+  simp [isWellFormed_iff]
+
+/-- The antiparticle of a well-formed species is well formed. -/
+theorem IsWellFormed.antiparticle {s : Species} (h : s.IsWellFormed) :
+    s.antiparticle.IsWellFormed :=
+  (isWellFormed_antiparticle_iff s).mpr h
+
+end Species
+
+end EpsilonEridani.Particles.Catalogue
