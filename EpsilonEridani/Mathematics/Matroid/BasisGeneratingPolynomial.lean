@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Matroid.Map
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.GroupWithZero.Indicator
 public import Mathlib.Algebra.MvPolynomial.Rename
 
 /-!
@@ -24,11 +25,16 @@ A relabelling of the ground set along a map injective on it relabels the variabl
 
 For the cycle matroid of a multigraph, the polynomial of the dual matroid is the sum over
 spanning forests of the products of the edge variables outside the forest, the first Symanzik
-polynomial of the graph (or Kirchhoff polynomial), and the duality above is the relation between
-the Symanzik polynomials of a planar graph and of its planar dual.
+polynomial `U` of the graph, and the duality above is the relation between the Symanzik
+polynomials of a planar graph and of its planar dual. The polynomial of the cycle matroid itself,
+the sum over spanning forests of the products of the edge variables in the forest, is the
+Kirchhoff polynomial of Bogner–Weinzierl, and the duality is their relation `U = (∏ x) * K(x⁻¹)`.
 
 Sums over bases are taken as finite sums (`finsum`), so the definition needs no finiteness
-assumption, and the results assume a finite ground set.
+assumption. The reindexing of sums over the bases of the dual
+(`Matroid.finsum_mem_setOfPred_isBase_dual`) and `Matroid.basisGeneratingPolynomial_dual` hold for
+every matroid; the `Finset`-sum form, the coefficients, the evaluation, duality and relabelling
+results assume `M.Finite`.
 
 ## Main definitions
 
@@ -37,6 +43,10 @@ assumption, and the results assume a finite ground set.
 
 ## Main results
 
+* `Matroid.coeff_basisGeneratingPolynomial`: the coefficient of a monomial is `1` when its
+  exponent is the indicator function of a base and `0` otherwise.
+* `Matroid.basisGeneratingPolynomial_dual`: the polynomial of `M✶` as the sum over the bases `B` of
+  `M` of the products of the variables outside `B`.
 * `Matroid.eval_basisGeneratingPolynomial`: the value at a point is the sum over the bases of the
   products of the coordinates.
 * `Matroid.eval_basisGeneratingPolynomial_dual`: the duality `P_{M✶}(x) = (∏ x) * P_M(x⁻¹)` at a
@@ -74,21 +84,51 @@ theorem basisGeneratingPolynomial_def (M : Matroid α) :
 theorem finite_setOfPred_isBase [M.Finite] : {B | M.IsBase B}.Finite :=
   M.ground_finite.finite_subsets.subset fun _ hB => hB.subset_ground
 
+/-- For a finite ground set, the basis generating polynomial is the `Finset` sum over the bases of
+the products of their variables. -/
+theorem basisGeneratingPolynomial_eq_sum [M.Finite] :
+    M.basisGeneratingPolynomial R =
+      ∑ B ∈ (finite_setOfPred_isBase (M := M)).toFinset, ∏ᶠ e ∈ B, X e := by
+  rw [basisGeneratingPolynomial_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOfPred_isBase]
+
+open scoped Classical in
+/-- **Coefficients of the basis generating polynomial.** For a finite ground set, the coefficient
+of the monomial with exponent `n` is `1` when `n` is the indicator function of a base and `0`
+otherwise: the bases are recorded as distinct squarefree monomials. -/
+theorem coeff_basisGeneratingPolynomial [M.Finite] (n : α →₀ ℕ) :
+    (M.basisGeneratingPolynomial R).coeff n =
+      if ∃ B, M.IsBase B ∧ ⇑n = B.indicator 1 then 1 else 0 := by
+  -- The monomial of a base `B` has coefficient `1` exactly at the indicator function of `B`.
+  have hcoeff : ∀ B, M.IsBase B →
+      (∏ᶠ e ∈ B, (X e : MvPolynomial α R)).coeff n = if ⇑n = B.indicator 1 then 1 else 0 := by
+    intro B hB
+    have hBf := M.ground_finite.subset hB.subset_ground
+    have hprod := prod_X_pow (R := R) (fun _ => 1) hBf.toFinset
+    simp only [pow_one] at hprod
+    rw [finprod_mem_eq_finite_toFinset_prod _ hBf, hprod, coeff_monomial]
+    refine if_congr ?_ rfl rfl
+    simp [DFunLike.ext_iff, funext_iff, Finsupp.indicator_apply, Set.indicator_apply]
+  rw [basisGeneratingPolynomial_eq_sum, coeff_sum, Finset.sum_congr rfl fun B hB =>
+    hcoeff B (finite_setOfPred_isBase.mem_toFinset.mp hB), Finset.sum_ite_zero]
+  · simp
+  · exact fun B _ B' _ hB hB' => Set.indicator_one_inj ℕ (hB.symm.trans hB')
+
+/-- For a finite ground set over a nontrivial semiring, the monomials of the basis generating
+polynomial are exactly the indicator functions of the bases. -/
+theorem mem_support_basisGeneratingPolynomial_iff [Nontrivial R] [M.Finite] {n : α →₀ ℕ} :
+    n ∈ (M.basisGeneratingPolynomial R).support ↔ ∃ B, M.IsBase B ∧ ⇑n = B.indicator 1 := by
+  classical
+  rw [mem_support_iff, coeff_basisGeneratingPolynomial]
+  split_ifs with h <;> simp [h]
+
 /-- A sum over the bases of the dual matroid is the sum over the bases `B` of `M` of the summand
 at their complements `M.E \ B`. -/
 theorem finsum_mem_setOfPred_isBase_dual {S : Type*} [AddCommMonoid S] (g : Set α → S) :
     ∑ᶠ B ∈ {B | M✶.IsBase B}, g B = ∑ᶠ B ∈ {B | M.IsBase B}, g (M.E \ B) := by
-  have himage : {B | M✶.IsBase B} = (M.E \ ·) '' {B | M.IsBase B} := by
-    ext B
-    simp only [mem_ofPred_eq, mem_image]
-    refine ⟨fun hB => ⟨M.E \ B, hB.compl_isBase_of_dual, sdiff_sdiff_cancel_left hB.subset_ground⟩,
-      ?_⟩
-    rintro ⟨B, hB, rfl⟩
-    exact hB.compl_isBase_dual
   have hinj : InjOn (M.E \ ·) {B | M.IsBase B} := fun B hB B' hB' h => by
     simpa only [sdiff_sdiff_cancel_left hB.subset_ground,
       sdiff_sdiff_cancel_left hB'.subset_ground] using congrArg (M.E \ ·) h
-  rw [himage, finsum_mem_image hinj]
+  rw [setOfPred_dual_isBase_eq, finsum_mem_image hinj]
 
 variable (R) in
 /-- **The basis generating polynomial of the dual.** The basis generating polynomial of `M✶` is
@@ -136,8 +176,7 @@ theorem basisGeneratingPolynomial_map [M.Finite] (f : α → β) (hf : InjOn f M
   have himage : {B | (M.map f hf).IsBase B} = (f '' ·) '' {B | M.IsBase B} := by
     ext B
     simp [eq_comm]
-  have hinj : InjOn (f '' ·) {B | M.IsBase B} := fun B hB B' hB' h =>
-    (hf.image_eq_image_iff hB.subset_ground hB'.subset_ground).mp h
+  have hinj : InjOn (f '' ·) {B | M.IsBase B} := hf.image.mono fun _ hB => hB.subset_ground
   rw [himage, finsum_mem_image hinj]
   refine finsum_mem_congr rfl fun B hB => ?_
   rw [finprod_mem_image (hf.mono hB.subset_ground)]
