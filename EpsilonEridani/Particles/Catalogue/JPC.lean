@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Catalogue.QuantumRecord
+public import EpsilonEridani.Particles.Catalogue.Antiparticle
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.QuantumNumbers
 public import Mathlib.Data.Option.NAry
 
@@ -41,6 +41,13 @@ theorem isSome_toQuantumNumbers_iff (q : QuantumRecord) :
   by_cases h : Even q.twoJ <;>
     simp [toQuantumNumbers, h, Option.isSome_iff_ne_none, not_or]
 
+/-- The projection fails for half-integer spin or when either parity eigenvalue is missing. -/
+@[simp]
+theorem toQuantumNumbers_eq_none_iff (q : QuantumRecord) :
+    q.toQuantumNumbers = none ↔ ¬ Even q.twoJ ∨ q.parity = none ∨ q.cParity = none := by
+  rw [← Option.not_isSome_iff_eq_none, isSome_toQuantumNumbers_iff]
+  simp only [not_and_or, Option.not_isSome_iff_eq_none]
+
 /-- A projected assignment determines the doubled spin and the two recorded eigenvalues, and
 those fields suffice to recover the assignment. -/
 @[simp]
@@ -65,6 +72,12 @@ theorem toQuantumNumbers_eq_iff {q r : QuantumRecord} (hq : q.toQuantumNumbers.i
   rw [ha, eq_comm, toQuantumNumbers_eq_some_iff, ← hJ, ← hP, ← hC]
   simp only [eq_comm]
 
+/-- A record and its antiparticle have the same `J^{PC}` projection. -/
+@[simp]
+theorem toQuantumNumbers_antiparticle (q : QuantumRecord) :
+    q.antiparticle.toQuantumNumbers = q.toQuantumNumbers := by
+  by_cases h : Even q.twoJ <;> simp [toQuantumNumbers, h]
+
 /-- The record has a `J^{PC}` assignment that no quark-antiquark pair can attain. -/
 def HasUnattainableJPC (q : QuantumRecord) : Prop :=
   ∃ a ∈ q.toQuantumNumbers, ¬ a.QqbarAttainable
@@ -82,6 +95,12 @@ instance : DecidablePred HasUnattainableJPC := fun q =>
 theorem hasUnattainableJPC_iff_of_eq_some {q : QuantumRecord} {a : QuantumNumbers}
     (h : q.toQuantumNumbers = some a) : q.HasUnattainableJPC ↔ ¬ a.QqbarAttainable := by
   simp [hasUnattainableJPC_iff, h]
+
+/-- A record has an unattainable `J^{PC}` assignment exactly when its antiparticle does. -/
+@[simp]
+theorem hasUnattainableJPC_antiparticle_iff (q : QuantumRecord) :
+    q.antiparticle.HasUnattainableJPC ↔ q.HasUnattainableJPC := by
+  simp only [hasUnattainableJPC_iff, toQuantumNumbers_antiparticle]
 
 /-! ### Examples -/
 
