@@ -44,7 +44,8 @@ stays regular (`tendsto_g1_of_asymmetries_nhds_zero`), while the inversion for `
 (`tendsto_abs_g2_of_asymmetries_nhdsNE_zero`). Along a family of kinematics with `γ → 0`
 through positive values the transverse asymmetry therefore loses its grip on `g₂`
 (`tendsto_abs_g2_of_asymmetries_of_tendsto_gamma`), in particular in the Bjorken limit
-`Q² → ∞` at fixed `x ≠ 0` (`tendsto_abs_g2_of_asymmetries_bjorkenLimit`).
+`Q² → ∞` at fixed `x ≠ 0`, where `DisKinematics.tendsto_gamma_nhdsGT_zero` supplies `γ → 0` through
+positive values.
 
 References: M. Anselmino, A. Efremov and E. Leader, Phys. Rept. 261 (1995) 1, §§2–3;
 B. Lampe and E. Reya, Phys. Rept. 332 (2000) 1, §§2–3.
@@ -139,9 +140,13 @@ theorem injective_asymmetry_relations_iff_xBj_ne_zero (g : Bilin V) (K : DisKine
 
 /-- **As `γ → 0` the transverse asymmetry loses its grip on `g₂`.** Along any family of
 kinematics whose kinematic factor `γ` tends to `0` through positive values (small `x` at fixed
-`Q²`, or the Bjorken limit of `tendsto_abs_g2_of_asymmetries_bjorkenLimit`), the value
-`g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` reconstructed from fixed asymmetries `A₁` and `A₂ ≠ 0` with
-`F₁ ≠ 0` diverges in absolute value. -/
+`Q²`, or the Bjorken limit), the value `g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` reconstructed from fixed
+asymmetries `A₁` and `A₂ ≠ 0` with `F₁ ≠ 0` diverges in absolute value.
+
+In the Bjorken limit, with fixed target mass `M² > 0`, fixed Bjorken `x ≠ 0` and `Q² → ∞`, the
+hypothesis on `γ` is `DisKinematics.tendsto_gamma_nhdsGT_zero`, so the divergence there is
+`tendsto_abs_g2_of_asymmetries_of_tendsto_gamma g K
+(DisKinematics.tendsto_gamma_nhdsGT_zero g K hM2 hx0 hM hx hQ) hF ha₂`. -/
 theorem tendsto_abs_g2_of_asymmetries_of_tendsto_gamma (g : Bilin V) {ι : Type*}
     {l : Filter ι} (K : ι → DisKinematics V) (hγ : Tendsto (fun i => (K i).gamma g) l (𝓝[>] 0))
     {F1 a₁ a₂ : ℝ} (hF : F1 ≠ 0) (ha₂ : a₂ ≠ 0) :
@@ -151,18 +156,6 @@ theorem tendsto_abs_g2_of_asymmetries_of_tendsto_gamma (g : Bilin V) {ι : Type*
   filter_upwards [eventually_mem_of_tendsto_nhdsWithin hγ] with i (hi : 0 < (K i).gamma g)
   rw [DisKinematics.gamma_def, Real.sqrt_pos] at hi
   rw [Function.comp_apply, DisKinematics.gamma_sq g (K i) hi.le]
-
-/-- **In the Bjorken limit the transverse asymmetry loses its grip on `g₂`.** Along a family of
-kinematics with fixed positive target mass, fixed Bjorken `x ≠ 0` and `Q² → ∞`, the value
-`g₂ = F₁ (A₂/γ − A₁)/(1 + γ²)` reconstructed from fixed asymmetries `A₁` and `A₂ ≠ 0` with
-`F₁ ≠ 0` diverges in absolute value. -/
-theorem tendsto_abs_g2_of_asymmetries_bjorkenLimit (g : Bilin V) {ι : Type*} {l : Filter ι}
-    (K : ι → DisKinematics V) {M2 x F1 a₁ a₂ : ℝ} (hM2 : 0 < M2) (hx0 : x ≠ 0)
-    (hM : ∀ i, (K i).M2 g = M2) (hx : ∀ i, (K i).xBj g = x)
-    (hQ : Tendsto (fun i => (K i).Q2 g) l atTop) (hF : F1 ≠ 0) (ha₂ : a₂ ≠ 0) :
-    Tendsto (fun i => |F1 * (a₂ / (K i).gamma g - a₁) / (1 + (K i).gammaSq g)|) l atTop :=
-  tendsto_abs_g2_of_asymmetries_of_tendsto_gamma g K
-    (DisKinematics.tendsto_gamma_nhdsGT_zero g K hM2 hx0 hM hx hQ) hF ha₂
 
 /-- An oriented orthonormal rest frame of the target with the photon moving along the
 positive third spatial axis. The energy and mass are positive and the photon is spacelike.
