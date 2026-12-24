@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
+public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
@@ -16,6 +17,7 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryExtensions
+import Physlib.Relativity.Causality.TimeLike
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -95,6 +97,11 @@ declaration order, the file contains:
   transverse part. This is the inequality behind lower bounds on momentum transfers at fixed
   light-cone momentum fractions, such as the minimal momentum transfer of off-forward parton
   kinematics;
+* timelike segments between future timelike vectors
+  (`norm_spatialPart_lineMap_lt_timeComponent`) or timelike vectors in either common time cone
+  (`norm_spatialPart_lineMap_lt_abs_timeComponent`);
+* nonvanishing of the product of a timelike vector with a causal vector of unit time component
+  (`minkowskiProduct_ofTimeAndSpatial_one_ne_zero`);
 * the existence of a non-zero vector Minkowski-orthogonal to each of a finite family of fewer
   than `d + 1` given vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski
   instance of the dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
@@ -415,6 +422,59 @@ namespace EpsilonEridani
 
 open Real InnerProductGeometry Lorentz.Vector
 open scoped InnerProductSpace Lorentz.Vector
+
+/-- The segment between two future timelike Lorentz vectors is future timelike. -/
+theorem norm_spatialPart_lineMap_lt_timeComponent {d : ℕ} {p q : Lorentz.Vector d}
+    (hp : ‖p.spatialPart‖ < p.timeComponent) (hq : ‖q.spatialPart‖ < q.timeComponent)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(AffineMap.lineMap p q t).spatialPart‖ < (AffineMap.lineMap p q t).timeComponent := by
+  have ht' : 0 ≤ 1 - t := sub_nonneg.mpr ht.2
+  simp only [AffineMap.lineMap_apply_module, spatialPart_add, spatialPart_smul, timeComponent_add,
+    timeComponent, apply_smul]
+  refine (norm_add_le _ _).trans_lt ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_of_nonneg ht', abs_of_nonneg ht.1]
+  rcases ht.1.eq_or_lt with h | h
+  · simpa [← h] using hp
+  exact add_lt_add_of_le_of_lt (mul_le_mul_of_nonneg_left hp.le ht')
+    (mul_lt_mul_of_pos_left hq h)
+
+/-- The segment between timelike vectors with positive mutual Minkowski product
+stays timelike, in either time cone. -/
+theorem norm_spatialPart_lineMap_lt_abs_timeComponent {d : ℕ} {p q : Lorentz.Vector d}
+    (hp : 0 < ⟪p, p⟫ₘ) (hq : 0 < ⟪q, q⟫ₘ) (hpq : 0 < ⟪p, q⟫ₘ)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(AffineMap.lineMap p q t).spatialPart‖ < |(AffineMap.lineMap p q t).timeComponent| := by
+  have hp' := (minkowskiProduct_self_pos_iff p).mp hp
+  have hq' := (minkowskiProduct_self_pos_iff q).mp hq
+  rcases (minkowskiProduct_pos_iff_of_timeLike
+    ((timeLike_iff_norm_sq_pos p).mpr hp) ((timeLike_iff_norm_sq_pos q).mpr hq)).mp hpq with
+    ⟨hpt, hqt⟩ | ⟨hpt, hqt⟩
+  · rw [abs_of_pos hpt] at hp'
+    rw [abs_of_pos hqt] at hq'
+    exact (norm_spatialPart_lineMap_lt_timeComponent hp' hq' ht).trans_le (le_abs_self _)
+  · rw [abs_of_neg hpt] at hp'
+    rw [abs_of_neg hqt] at hq'
+    have h := norm_spatialPart_lineMap_lt_timeComponent (p := -p) (q := -q)
+      (by simpa only [spatialPart_neg, norm_neg, timeComponent_neg] using hp')
+      (by simpa only [spatialPart_neg, norm_neg, timeComponent_neg] using hq') ht
+    have hflip : AffineMap.lineMap (-p) (-q) t = -AffineMap.lineMap p q t := by
+      ext μ
+      simp only [AffineMap.lineMap_apply_module, apply_add, apply_smul, Lorentz.Vector.neg_apply,
+        mul_neg, neg_add]
+    rw [hflip, spatialPart_neg, norm_neg, timeComponent_neg] at h
+    exact h.trans_le (neg_le_abs _)
+
+/-- The product of a timelike vector with a causal vector of unit time component
+is nonzero, in either time cone. -/
+theorem minkowskiProduct_ofTimeAndSpatial_one_ne_zero {d : ℕ} {p : Lorentz.Vector d}
+    (hp : ‖p.spatialPart‖ < |p.timeComponent|) {u : EuclideanSpace ℝ (Fin d)}
+    (hu : ‖u‖ ≤ 1) : ⟪p, ofTimeAndSpatial 1 u⟫ₘ ≠ 0 := by
+  simp only [minkowskiProduct_eq_timeComponent_spatialPart, timeComponent_ofTimeAndSpatial_eq,
+    spatialPart_ofTimeAndSpatial_eq, mul_one, sub_ne_zero]
+  have hinner := (abs_real_inner_le_norm p.spatialPart u).trans
+    (mul_le_of_le_one_right (norm_nonneg _) hu)
+  exact fun h => (hinner.trans_lt hp).ne (congrArg abs h.symm)
 
 /-- Contracting a Minkowski product against the inverse metric evaluates the first
 slot of a bilinear map at the paired vector. -/
