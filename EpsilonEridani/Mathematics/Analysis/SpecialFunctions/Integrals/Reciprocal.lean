@@ -40,9 +40,12 @@ theorem integral_inv_sq_lineMap {a b : ℝ} (h : (0 : ℝ) ∉ [[a, b]]) :
     rw [AffineMap.lineMap_apply_ring', mul_comm]
   simp only [mul_zero, zero_add, hend, hline] at hchange
   have hendpoint : (∫ x in a..b, (x ^ 2)⁻¹) = a⁻¹ - b⁻¹ := by
-    have hpow := integral_zpow (a := a) (b := b) (n := -2) (Or.inr ⟨by decide, h⟩)
-    norm_num [zpow_neg, div_neg, neg_sub] at hpow
-    exact hpow
+    calc
+      (∫ x in a..b, (x ^ 2)⁻¹) = ∫ x in a..b, x ^ (-2 : ℤ) := by
+        simp only [zpow_neg, zpow_ofNat]
+      _ = _ := by
+        rw [integral_zpow (Or.inr ⟨by decide, h⟩)]
+        norm_num [zpow_neg, div_neg, neg_sub]
   apply mul_left_cancel₀ hsub
   calc
     _ = a⁻¹ - b⁻¹ := by rw [← hendpoint, hchange]

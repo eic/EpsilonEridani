@@ -83,11 +83,27 @@ units of the positron charge, and whether it is incoming or outgoing. -/
 
 namespace ChargedLeg
 
+/-- Apply a function to the momentum of a charged leg, preserving its charge and direction. -/
+def mapMomentum {W : Type} (f : V → W) (L : ChargedLeg V) : ChargedLeg W :=
+  ⟨f L.momentum, L.charge, L.direction⟩
+
+@[simp] theorem mapMomentum_momentum {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).momentum = f L.momentum := rfl
+
+@[simp] theorem mapMomentum_charge {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).charge = L.charge := rfl
+
+@[simp] theorem mapMomentum_direction {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).direction = L.direction := rfl
+
 /-- The signed charge `η Q` of a leg: the charge it carries out of the process. -/
 noncomputable def signedCharge (L : ChargedLeg V) : ℝ := L.direction.sign * L.charge
 
 @[simp] theorem signedCharge_mk (p : V) (Q : ℝ) (d : LegDirection) :
     (ChargedLeg.mk p Q d).signedCharge = d.sign * Q := (rfl)
+
+@[simp] theorem signedCharge_mapMomentum {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).signedCharge = L.signedCharge := rfl
 
 end ChargedLeg
 

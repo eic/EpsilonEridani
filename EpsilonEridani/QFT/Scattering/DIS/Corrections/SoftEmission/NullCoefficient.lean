@@ -58,18 +58,14 @@ theorem eikonalAngularAverage_one_eq_neg_sum (L : ι → ChargedLeg (Lorentz.Vec
       ⟪(M j).momentum, ofTimeAndSpatial 1 n.val⟫ₘ)⁻¹
   have hf (i : ι) (j : κ) : Integrable (f i j) σ := by
     refine Continuous.integrable_of_hasCompactSupport ?_ (.of_compactSpace _)
-    simp only [f, minkowskiProduct_eq_timeComponent_spatialPart,
-      timeComponent_ofTimeAndSpatial_eq, spatialPart_ofTimeAndSpatial_eq, mul_one]
     apply continuous_const.mul (Continuous.inv₀ (by fun_prop) ?_)
     intro n
     have hn := (norm_eq_of_mem_sphere n).le
-    simpa only [minkowskiProduct_eq_timeComponent_spatialPart, timeComponent_ofTimeAndSpatial_eq,
-      spatialPart_ofTimeAndSpatial_eq, mul_one] using
-      mul_ne_zero
-        (minkowskiProduct_ofTimeAndSpatial_one_ne_zero
-          ((minkowskiProduct_self_pos_iff _).mp (hL i)) hn)
-        (minkowskiProduct_ofTimeAndSpatial_one_ne_zero
-          ((minkowskiProduct_self_pos_iff _).mp (hM j)) hn)
+    exact mul_ne_zero
+      (minkowskiProduct_ofTimeAndSpatial_one_ne_zero
+        ((minkowskiProduct_self_pos_iff _).mp (hL i)) hn)
+      (minkowskiProduct_ofTimeAndSpatial_one_ne_zero
+        ((minkowskiProduct_self_pos_iff _).mp (hM j)) hn)
   calc
     _ = ⨍ n : ↥S², -(∑ i, ∑ j, f i j n) ∂σ := by
       simp only [eikonalAngularAverage_def, one_smul, eikonalAngularWeight_eq_sum,
@@ -92,18 +88,19 @@ theorem eikonalAngularAverage_one_invariant
     (hL : ∀ i, 0 < ⟪(L i).momentum, (L i).momentum⟫ₘ)
     (hM : ∀ j, 0 < ⟪(M j).momentum, (M j).momentum⟫ₘ)
     (hLM : ∀ i j, 0 < ⟪(L i).momentum, (M j).momentum⟫ₘ) :
-    eikonalAngularAverage (fun i => { L i with momentum := Λ • (L i).momentum })
-      (fun j => { M j with momentum := Λ • (M j).momentum }) 1 =
+    eikonalAngularAverage (fun i => (L i).mapMomentum (Λ • ·))
+      (fun j => (M j).mapMomentum (Λ • ·)) 1 =
         eikonalAngularAverage L M 1 := by
-  let L' (i : ι) := { L i with momentum := Λ • (L i).momentum }
-  let M' (j : κ) := { M j with momentum := Λ • (M j).momentum }
+  let L' (i : ι) := (L i).mapMomentum (Λ • ·)
+  let M' (j : κ) := (M j).mapMomentum (Λ • ·)
   have h := eikonalAngularAverage_one_eq_neg_sum L' M'
-    (by simpa only [L', minkowskiProduct_invariant] using hL)
-    (by simpa only [M', minkowskiProduct_invariant] using hM)
-    (by simpa only [L', M', minkowskiProduct_invariant] using hLM)
+    (by simpa only [L', ChargedLeg.mapMomentum_momentum, minkowskiProduct_invariant] using hL)
+    (by simpa only [M', ChargedLeg.mapMomentum_momentum, minkowskiProduct_invariant] using hM)
+    (by simpa only [L', M', ChargedLeg.mapMomentum_momentum, minkowskiProduct_invariant] using hLM)
   have h' := eikonalAngularAverage_one_eq_neg_sum L M hL hM hLM
   refine h.trans ?_
   rw [h']
-  simp only [L', M', ChargedLeg.signedCharge, minkowskiProduct_invariant]
+  simp only [L', M', ChargedLeg.signedCharge_mapMomentum, ChargedLeg.mapMomentum_momentum,
+    minkowskiProduct_invariant]
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections

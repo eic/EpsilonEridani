@@ -5,10 +5,10 @@ Authors: Codex
 -/
 module
 
+public import PhyslibAlpha.Mathematics.Geometry.Sphere.Profile
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import PhyslibAlpha.Mathematics.Geometry.Sphere.Profile
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
