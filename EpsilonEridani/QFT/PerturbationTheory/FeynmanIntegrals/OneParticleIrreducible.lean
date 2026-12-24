@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
 public import EpsilonEridani.Mathematics.Graph.Bridge
 import EpsilonEridani.Mathematics.Graph.Subgraph
+public import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 
 /-!
 # One-particle irreducibility and bridge components
@@ -61,6 +62,14 @@ theorem isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two : IsOnePar
       hc.nonempty).mpr ⟨hc, hb⟩⟩
   · rintro ⟨hv, h⟩
     exact (isEdgeConnected_two_iff_connected_and_forall_not_isBridge hv).mp h
+
+/-- One-particle irreducibility is invariant under multigraph isomorphism. -/
+@[simp]
+theorem Iso.isOneParticleIrreducible_iff {α' β' : Type*} {K : Graph α' β'} (f : Iso G K) :
+    K.IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
+  rw [isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,
+    isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two, f.isEdgeConnected_iff,
+    ← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
 
 /-- A 1PI graph is connected and remains connected after cutting any individual edge. -/
 theorem isOneParticleIrreducible_iff_connected_deleteEdges : IsOneParticleIrreducible G ↔
