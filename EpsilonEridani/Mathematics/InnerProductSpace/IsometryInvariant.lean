@@ -255,14 +255,10 @@ theorem pseudovector_zero_left_eq_areaForm_smulRight {T : V → V → V →ₗ[�
     -- `t ↦ T 0 0 t` is pseudoscalar as a function of the pair `(t, t)`, whose area form vanishes.
     simpa using pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun t _ : V => T 0 0 t)
       (fun R t _ => by simpa using hT R 0 0 t) (o.areaForm_apply_self t)
-  · -- `T 0 v v` is a pseudoscalar function of `(0, v)`, so it vanishes.
-    have hTv : T 0 v v = 0 :=
-      pseudoscalar_eq_zero_of_areaForm_eq_zero (o := o) (f := fun u v => T u v v)
-        (fun R u v => hT R u v v) (by simp)
-    have hv' : ‖v‖ ^ 2 ≠ 0 := by positivity
-    rw [← sub_eq_zero]
-    refine o.linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero hv ?_ ?_ <;>
-      simp [hTv, smul_smul, hv']
+  · -- With its two vector arguments swapped, `T` is pseudovector-valued at the collinear pair
+    -- `(v, 0)`.
+    exact pseudovector_eq_areaForm_smulRight_of_areaForm_eq_zero (T := fun x y => T y x)
+      (fun R u v t => hT R v u t) (by simp) hv
 
 /-- A pseudovector-valued function of two vectors of an oriented plane, a family of linear
 functionals `T u v` with `T (R u) (R v) (R t) = det R • T u v t` for every linear isometry `R`, is
