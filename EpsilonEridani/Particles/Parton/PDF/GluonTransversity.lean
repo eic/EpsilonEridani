@@ -47,10 +47,12 @@ the encoding of `helicityChanges`.
 * `ForwardHelicityMatrix.exists_transversity_ne_zero_of_spinHalf_quark`: quark transversity is
   not excluded by this counting, since the quark flips its helicity by one unit.
 
-The absence of a gluon transversity is the reason quark transversity has no gluon density to mix
-with under evolution, so that its leading-order kernel is the single quark kernel
-`EpsilonEridani.QFT.Factorization.Evolution.deltaTPqq`; the evolution statement itself is not made
-here.
+Quark transversity does not mix with the gluons under evolution in any target, since the quark
+operator is chiral-odd and flips the parton helicity by one unit while a gluon operator flips it
+by two; its leading-order kernel is the single quark kernel
+`EpsilonEridani.QFT.Factorization.Evolution.deltaTPqq`. That non-mixing does not depend on the
+target and is not proved here; this module shows only that a spin-half target has no gluon
+transversity at all.
 
 ## References
 
