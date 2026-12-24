@@ -180,15 +180,32 @@ theorem IsWellFormed.even_twoI_and_gParity_eq {q : QuantumRecord} (h : q.IsWellF
 equal spin, parity and isospin and equal baryon, lepton and flavour numbers. Their electric
 charges, C-parities and G-parities may differ. The members of one isospin multiplet are related
 in this way, but so are records of distinct multiplets with the same quantum numbers. -/
-def SameMultipletQuantumNumbers (q r : QuantumRecord) : Prop :=
-  q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.twoI = r.twoI ∧ q.baryon3 = r.baryon3 ∧
-    q.lepton = r.lepton ∧ q.strangeness = r.strangeness ∧ q.charm = r.charm ∧
-    q.bottomness = r.bottomness ∧ q.topness = r.topness
+structure SameMultipletQuantumNumbers (q r : QuantumRecord) : Prop where
+  /-- The doubled spins agree. -/
+  twoJ_eq : q.twoJ = r.twoJ
+  /-- The intrinsic parities agree. -/
+  parity_eq : q.parity = r.parity
+  /-- The doubled isospins agree. -/
+  twoI_eq : q.twoI = r.twoI
+  /-- The tripled baryon numbers agree. -/
+  baryon3_eq : q.baryon3 = r.baryon3
+  /-- The lepton numbers agree. -/
+  lepton_eq : q.lepton = r.lepton
+  /-- The strangenesses agree. -/
+  strangeness_eq : q.strangeness = r.strangeness
+  /-- The charms agree. -/
+  charm_eq : q.charm = r.charm
+  /-- The bottomnesses agree. -/
+  bottomness_eq : q.bottomness = r.bottomness
+  /-- The topnesses agree. -/
+  topness_eq : q.topness = r.topness
 
 theorem sameMultipletQuantumNumbers_iff (q r : QuantumRecord) : q.SameMultipletQuantumNumbers r ↔
     q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.twoI = r.twoI ∧ q.baryon3 = r.baryon3 ∧
       q.lepton = r.lepton ∧ q.strangeness = r.strangeness ∧ q.charm = r.charm ∧
-      q.bottomness = r.bottomness ∧ q.topness = r.topness := Iff.rfl
+      q.bottomness = r.bottomness ∧ q.topness = r.topness :=
+  ⟨fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ => ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩,
+    fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ => ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩⟩
 
 instance : DecidableRel SameMultipletQuantumNumbers := fun q r =>
   decidable_of_iff _ (sameMultipletQuantumNumbers_iff q r).symm
@@ -209,40 +226,6 @@ theorem symm {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
 theorem trans {q r t : QuantumRecord} (h : q.SameMultipletQuantumNumbers r)
     (h' : r.SameMultipletQuantumNumbers t) : q.SameMultipletQuantumNumbers t := by
   simp_all [sameMultipletQuantumNumbers_iff]
-
-theorem twoJ_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) : q.twoJ = r.twoJ :=
-  h.1
-
-theorem parity_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
-    q.parity = r.parity :=
-  h.2.1
-
-theorem twoI_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) : q.twoI = r.twoI :=
-  h.2.2.1
-
-theorem baryon3_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
-    q.baryon3 = r.baryon3 :=
-  h.2.2.2.1
-
-theorem lepton_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
-    q.lepton = r.lepton :=
-  h.2.2.2.2.1
-
-theorem strangeness_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
-    q.strangeness = r.strangeness :=
-  h.2.2.2.2.2.1
-
-theorem charm_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
-    q.charm = r.charm :=
-  h.2.2.2.2.2.2.1
-
-theorem bottomness_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
-    q.bottomness = r.bottomness :=
-  h.2.2.2.2.2.2.2.1
-
-theorem topness_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
-    q.topness = r.topness :=
-  h.2.2.2.2.2.2.2.2
 
 /-- Records with the same multiplet quantum numbers have the same baryon-number and flavour sum.
 -/

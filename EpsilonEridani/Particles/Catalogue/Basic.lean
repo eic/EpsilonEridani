@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Catalogue.Species
 public import Mathlib.Data.List.AList
-import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
 # Particle catalogues
@@ -17,8 +16,9 @@ It is an association list `AList`, so that lookup of a concrete key computes. A 
 antiparticle share one entry: the antiparticle is addressed by the negated key, and
 `Table.species` returns the stored species at a key that is present, and otherwise the antiparticle
 of the species stored at the negated key, unless that species is self-conjugate. A self-conjugate
-species, one whose record is a fixed point of `QuantumRecord.antiparticle`, has no negated key: the
-numbering scheme assigns no particle to `-111` or `-22`.
+species (`Species.IsSelfConjugate`), one whose record is a fixed point of
+`QuantumRecord.antiparticle`, has no negated key: the numbering scheme assigns no particle to
+`-111` or `-22`.
 
 A catalogue is well formed when every species in it is well formed in the sense of
 `Species.IsWellFormed` and no key is the negative of a key. The second condition excludes the key
@@ -110,8 +110,9 @@ theorem IsWellFormed.zero_notMem (hc : c.IsWellFormed) : (0 : ℤ) ∉ c := fun 
 covers every restriction of a catalogue to a set of keys. -/
 theorem IsWellFormed.mono {c' : Table} (hc : c.IsWellFormed)
     (h : c'.entries ⊆ c.entries) : c'.IsWellFormed :=
-  ⟨fun e he => hc.1 e (h he), fun k hk hk' =>
-    hc.2 k (AList.keys_subset_keys_of_entries_subset_entries h hk)
+  (c'.isWellFormed_iff).mpr ⟨fun _ _ hs =>
+    hc.isWellFormed_of_mem_lookup (AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp hs))),
+    fun k hk hk' => hc.neg_notMem k (AList.keys_subset_keys_of_entries_subset_entries h hk)
       (AList.keys_subset_keys_of_entries_subset_entries h hk')⟩
 
 /-! ### Lookup with antiparticles -/
@@ -119,12 +120,12 @@ theorem IsWellFormed.mono {c' : Table} (hc : c.IsWellFormed)
 variable (c) in
 /-- The species at a Monte Carlo particle number: the stored species if the key is present, and
 otherwise the antiparticle of the species stored at the negated key, provided that species is not
-self-conjugate (its record is not a fixed point of `QuantumRecord.antiparticle`). The body is
-exposed so that lookup in a concrete catalogue computes. -/
+self-conjugate in the sense of `Species.IsSelfConjugate`. The body is exposed so that lookup in a
+concrete catalogue computes. -/
 @[expose]
 def species (k : ℤ) : Option Species :=
-  (c.lookup k).or (((c.lookup (-k)).filter fun s =>
-    !decide (Function.IsFixedPt QuantumRecord.antiparticle s.record)).map Species.antiparticle)
+  (c.lookup k).or (((c.lookup (-k)).filter fun s => !decide s.IsSelfConjugate).map
+    Species.antiparticle)
 
 /-- At a key that is present, `species` returns the stored species. -/
 @[simp]
@@ -135,16 +136,15 @@ theorem species_of_mem {k : ℤ} (hk : k ∈ c) : c.species k = c.lookup k :=
 key, if there is one and it is not self-conjugate. -/
 @[simp]
 theorem species_of_notMem {k : ℤ} (hk : k ∉ c) :
-    c.species k = ((c.lookup (-k)).filter fun s =>
-      !decide (Function.IsFixedPt QuantumRecord.antiparticle s.record)).map
-        Species.antiparticle := by
+    c.species k =
+      ((c.lookup (-k)).filter fun s => !decide s.IsSelfConjugate).map Species.antiparticle := by
   simp [species, AList.lookup_eq_none.mpr hk]
 
 /-- A species is returned at a key exactly when it is stored there, or the key is absent and it is
 the antiparticle of a species stored at the negated key that is not self-conjugate. -/
 theorem mem_species_iff {k : ℤ} {s : Species} :
     s ∈ c.species k ↔ s ∈ c.lookup k ∨ (k ∉ c ∧ ∃ t ∈ c.lookup (-k),
-      ¬ Function.IsFixedPt QuantumRecord.antiparticle t.record ∧ t.antiparticle = s) := by
+      ¬ t.IsSelfConjugate ∧ t.antiparticle = s) := by
   by_cases hk : k ∈ c
   · simp [hk]
   · simp [hk, AList.lookup_eq_none.mpr hk, and_assoc]
@@ -153,7 +153,7 @@ theorem mem_species_iff {k : ℤ} {s : Species} :
 negative is not self-conjugate. -/
 @[simp]
 theorem isSome_species_iff {k : ℤ} : (c.species k).isSome ↔
-    k ∈ c ∨ ∃ t ∈ c.lookup (-k), ¬ Function.IsFixedPt QuantumRecord.antiparticle t.record := by
+    k ∈ c ∨ ∃ t ∈ c.lookup (-k), ¬ t.IsSelfConjugate := by
   by_cases hk : k ∈ c
   · simp [AList.lookup_isSome, hk]
   · simp [hk, Option.any_eq_true]
@@ -162,7 +162,7 @@ theorem isSome_species_iff {k : ℤ} : (c.species k).isSome ↔
 (`Table.IsWellFormed.neg_notMem`), the negated key of a species returns its antiparticle, unless the
 species is self-conjugate, in which case it returns nothing. -/
 theorem species_neg_eq_ite (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k) :
-    c.species (-k) = if Function.IsFixedPt QuantumRecord.antiparticle s.record then none
+    c.species (-k) = if s.IsSelfConjugate then none
       else some s.antiparticle := by
   by_cases hk : k ∈ c
   · rw [species_of_mem hk] at hs
@@ -171,34 +171,34 @@ theorem species_neg_eq_ite (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} 
   · obtain ⟨t, ht, htsc, rfl⟩ := ((mem_species_iff.mp hs).resolve_left
       (by simp [AList.lookup_eq_none.mpr hk])).2
     rw [Option.mem_def.mp (mem_species_iff.mpr (Or.inl ht))]
-    simp [Function.Injective.isFixedPt_apply_iff QuantumRecord.antiparticle_injective, htsc]
+    simp [htsc]
 
 /-- In a catalogue in which no key is the negative of a key, as in a well-formed one, the species
 at the negated key is the antiparticle of a species at the key that is not self-conjugate. Applied
 twice, it shows that lookup at negated keys is an involution on such species. -/
 theorem species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
-    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    (hsc : ¬ s.IsSelfConjugate) :
     c.species (-k) = some s.antiparticle := by
   simp [species_neg_eq_ite hc hs, hsc]
 
 /-- In a catalogue in which no key is the negative of a key, there is no species at the negated
 key of a self-conjugate species. -/
 theorem species_neg_eq_none (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species}
-    (hs : s ∈ c.species k) (hsc : Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    (hs : s ∈ c.species k) (hsc : s.IsSelfConjugate) :
     c.species (-k) = none := by
   simp [species_neg_eq_ite hc hs, hsc]
 
 /-- In a catalogue in which no key is the negative of a key, lookup at the negated key of a
 species that is not self-conjugate returns the same mass. -/
 theorem mass_species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
-    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    (hsc : ¬ s.IsSelfConjugate) :
     (c.species (-k)).map Species.mass = some s.mass := by
   simp [species_neg hc hs hsc]
 
 /-- In a catalogue in which no key is the negative of a key, lookup at the negated key of a
 species that is not self-conjugate returns the same width. -/
 theorem width_species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
-    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    (hsc : ¬ s.IsSelfConjugate) :
     (c.species (-k)).map Species.width = some s.width := by
   simp [species_neg hc hs hsc]
 

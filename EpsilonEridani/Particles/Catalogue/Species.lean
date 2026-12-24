@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Catalogue.Antiparticle
 public import EpsilonEridani.Particles.Catalogue.Measured.Basic
+import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
 # Particle species as catalogue entries
@@ -24,7 +25,11 @@ lies in the nonnegative rationals. Both conditions are decidable.
 
 The antiparticle of a species has the antiparticle record of `QuantumRecord.antiparticle` and the
 same mass, width, name and provenance; a table lists one entry for a particle and its
-antiparticle. The map is an involution and preserves well-formedness.
+antiparticle. The map is an involution and preserves well-formedness. A species is
+self-conjugate when its record is a fixed point of `QuantumRecord.antiparticle`, equivalently
+when it is a fixed point of `Species.antiparticle`. Like the record condition, this is a
+condition on quantum numbers only: muonium (`e⁻μ⁺`) has a fixed-point record although
+antimuonium is a distinct state.
 
 ## Main definitions
 
@@ -33,6 +38,7 @@ antiparticle. The map is an involution and preserves well-formedness.
 * `Species.IsWellFormed`: the record is well formed and the mass interval at multiplier one is
   nonnegative.
 * `Species.antiparticle`: the species with the antiparticle record.
+* `Species.IsSelfConjugate`: the record of the species is its own antiparticle record.
 
 ## References
 
@@ -82,14 +88,20 @@ instance : DecidablePred IsWellFormed := fun s =>
 
 /-- The record of a well-formed species is well formed. -/
 theorem IsWellFormed.record {s : Species} (h : s.IsWellFormed) : s.record.IsWellFormed :=
-  h.1
+  (s.isWellFormed_iff.mp h).1
+
+/-- If a well-formed species quotes a mass, the lower end of its interval at multiplier one is
+nonnegative. -/
+theorem IsWellFormed.lower_nonneg {s : Species} (h : s.IsWellFormed) {m : Measured}
+    (hm : m ∈ s.mass) : 0 ≤ m.lower 1 :=
+  (s.isWellFormed_iff.mp h).2 m hm
 
 /-- Every mass the interval of a well-formed species allows at any multiplier `k ≤ 1` (in
 particular the central value, at `k = 0`) is nonnegative. -/
 theorem IsWellFormed.nonneg_of_mem_realInterval {s : Species} (h : s.IsWellFormed)
     {m : Measured} (hm : m ∈ s.mass) {k : ℚ≥0} (hk : k ≤ 1) {t : ℝ}
     (ht : t ∈ m.realInterval k) : 0 ≤ t :=
-  le_trans (by exact_mod_cast (h.2 m hm).trans (m.lower_antitone hk))
+  le_trans (by exact_mod_cast (h.lower_nonneg hm).trans (m.lower_antitone hk))
     ((Measured.mem_realInterval m k).mp ht).1
 
 /-- The antiparticle species: the antiparticle record, with the same mass, width, name and
@@ -131,6 +143,33 @@ theorem isWellFormed_antiparticle_iff : s.antiparticle.IsWellFormed ↔ s.IsWell
 theorem IsWellFormed.antiparticle {s : Species} (h : s.IsWellFormed) :
     s.antiparticle.IsWellFormed :=
   (isWellFormed_antiparticle_iff s).mpr h
+
+/-! ### Self-conjugate species -/
+
+/-- A species is self-conjugate when its record is a fixed point of `QuantumRecord.antiparticle`.
+This is a condition on quantum numbers only: muonium (`e⁻μ⁺`) has a fixed-point record although
+antimuonium is a distinct state. -/
+def IsSelfConjugate : Prop :=
+  Function.IsFixedPt QuantumRecord.antiparticle s.record
+
+theorem isSelfConjugate_iff :
+    s.IsSelfConjugate ↔ Function.IsFixedPt QuantumRecord.antiparticle s.record := Iff.rfl
+
+instance : DecidablePred IsSelfConjugate := fun s =>
+  decidable_of_iff _ (isSelfConjugate_iff s).symm
+
+/-- A species is self-conjugate exactly when its antiparticle is. -/
+@[simp]
+theorem isSelfConjugate_antiparticle_iff :
+    s.antiparticle.IsSelfConjugate ↔ s.IsSelfConjugate := by
+  rw [isSelfConjugate_iff, isSelfConjugate_iff, record_antiparticle,
+    QuantumRecord.antiparticle_injective.isFixedPt_apply_iff]
+
+/-- A species is self-conjugate exactly when it is a fixed point of `Species.antiparticle`. -/
+theorem isSelfConjugate_iff_isFixedPt_antiparticle :
+    s.IsSelfConjugate ↔ Function.IsFixedPt antiparticle s := by
+  rw [isSelfConjugate_iff, Function.IsFixedPt, Function.IsFixedPt, Species.ext_iff]
+  simp
 
 end Species
 
