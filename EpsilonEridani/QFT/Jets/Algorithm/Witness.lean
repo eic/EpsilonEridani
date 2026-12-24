@@ -100,7 +100,7 @@ private theorem cosAngle_tri {x y : Fin 4 → ℝ} (hx : x = triA ∨ x = triB �
   rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
     first
     | exact absurd rfl hxy
-    | simp [cosAngle_restFrameFour_apply, triA, triB, triC]; norm_num [h2]
+    | rw [cosAngle_restFrameFour_apply]; norm_num [triA, triB, triC, h2]
 
 /-- The merged momentum `triA + triB` is closer in angle to `triC` than `triA` is to `triB`:
 `cos θ = 1 / √3 > 1 / 2`. -/
@@ -111,8 +111,8 @@ private theorem one_half_lt_cosAngle_add_triC :
     exact (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
   have hpos : 0 < Real.sqrt 6 * Real.sqrt 2 := by positivity
   have hcos : restFrameFour.cosAngle (triA + triB) triC = 2 / (Real.sqrt 6 * Real.sqrt 2) := by
-    simp [cosAngle_restFrameFour_apply, triA, triB, triC]
-    norm_num
+    rw [cosAngle_restFrameFour_apply]
+    norm_num [triA, triB, triC]
   rw [hcos, lt_div_iff₀ hpos]
   linarith
 
@@ -168,14 +168,11 @@ and `(2, 0, 1, 1)` are at equal pairwise distances, and the sum `(4, 2, 1, 1)` o
 closer to the third. -/
 theorem not_isMergeMonotone_genKtDist_eScheme_restFrameFour (p : ℝ) {R : ℝ} (hR : R ≠ 0) :
     ¬ (eScheme (Fin 4 → ℝ)).IsMergeMonotone (restFrameFour.genKtDist p R) := by
-  intro h
   have hd := genKtDist_tri p R (.inl rfl) (.inr (.inl rfl)) triA_ne_triB
   have hAC := genKtDist_tri p R (.inl rfl) (.inr (.inr rfl)) triA_ne_triC
   have hBC := genKtDist_tri p R (.inr (.inl rfl)) (.inr (.inr rfl)) triB_ne_triC
-  have hle := RecombinationScheme.isMergeMonotone_def.1 h triA triB triC (by rw [hd, hAC])
-    (by rw [hd, hBC])
-  rw [eScheme_merge] at hle
-  exact (genKtDist_add_triC_lt p hR).not_ge hle
+  exact RecombinationScheme.not_isMergeMonotone_of_lt (c := triC) (by rw [hd, hAC])
+    (by rw [hd, hBC]) (by rw [eScheme_merge]; exact genKtDist_add_triC_lt p hR)
 
 /-- With the `E` scheme the merge scales of a generalised-`k_T` clustering need not be
 non-decreasing, so the merge-monotonicity hypothesis of
@@ -260,13 +257,10 @@ distance `4 / Q²` from each other, and the sum `(4, 2, 1, 1)` of the first two 
 distance `8 (1 - 1 / √3) / Q²` from the third. -/
 theorem not_isMergeMonotone_durhamDist_eScheme_restFrameFour {Q2 : ℝ} (hQ2 : 0 < Q2) :
     ¬ (eScheme (Fin 4 → ℝ)).IsMergeMonotone (restFrameFour.durhamDist Q2) := by
-  intro h
   have hd := durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) triA_ne_triB
   have hAC := durhamDist_tri Q2 (.inl rfl) (.inr (.inr rfl)) triA_ne_triC
   have hBC := durhamDist_tri Q2 (.inr (.inl rfl)) (.inr (.inr rfl)) triB_ne_triC
-  have hle := RecombinationScheme.isMergeMonotone_def.1 h triA triB triC (by rw [hd, hAC])
-    (by rw [hd, hBC])
-  rw [eScheme_merge] at hle
-  exact (durhamDist_add_triC_lt hQ2).not_ge hle
+  exact RecombinationScheme.not_isMergeMonotone_of_lt (c := triC) (by rw [hd, hAC])
+    (by rw [hd, hBC]) (by rw [eScheme_merge]; exact durhamDist_add_triC_lt hQ2)
 
 end EpsilonEridani.QFT.Jets.Frame.Witness

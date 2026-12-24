@@ -225,9 +225,9 @@ theorem spatialPart_restFrameFour_apply (p : Fin 4 → ℝ) :
 three components. -/
 theorem spatialNorm_restFrameFour_apply (p : Fin 4 → ℝ) :
     restFrameFour.spatialNorm p = Real.sqrt (p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2) := by
-  rw [spatialNorm_def, spatialPart_restFrameFour_apply]
+  rw [spatialNorm_def, spatialPart_restFrameFour_apply, gFour_apply]
   congr 1
-  simp
+  simp only [Matrix.cons_val]
   ring
 
 /-- In the rest frame of `gFour`, `cos θ` is the Euclidean cosine of the angle between the last
@@ -236,17 +236,16 @@ theorem cosAngle_restFrameFour_apply (a b : Fin 4 → ℝ) :
     restFrameFour.cosAngle a b = (a 1 * b 1 + a 2 * b 2 + a 3 * b 3) /
       (Real.sqrt (a 1 ^ 2 + a 2 ^ 2 + a 3 ^ 2) * Real.sqrt (b 1 ^ 2 + b 2 ^ 2 + b 3 ^ 2)) := by
   rw [cosAngle_def, spatialNorm_restFrameFour_apply, spatialNorm_restFrameFour_apply,
-    spatialPart_restFrameFour_apply, spatialPart_restFrameFour_apply]
+    spatialPart_restFrameFour_apply, spatialPart_restFrameFour_apply, gFour_apply]
   congr 1
-  simp
+  simp only [Matrix.cons_val]
   ring
 
 /-- The Minkowski form `gFour` is nonpositive on the spatial parts of its rest frame, so the
 bounds `|cos θ| ≤ 1` and the Durham-distance bounds apply to it. -/
 theorem apply_spatialPart_self_restFrameFour_nonpos (v : Fin 4 → ℝ) :
     gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 := by
-  simp only [spatialPart_restFrameFour_apply, gFour_apply]
-  simp
+  simp only [spatialPart_restFrameFour_apply, gFour_apply, Matrix.cons_val]
   nlinarith [sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
 
 end Witness

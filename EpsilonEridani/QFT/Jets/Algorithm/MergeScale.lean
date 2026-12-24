@@ -43,6 +43,8 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
   `ClusterState.init s` merges `s.card` minus the number of jets times.
 * `ClusterHistory.nonneg_of_mem`, `ClusterHistory.lt_of_mem`: every merge scale is nonnegative and
   below the cut.
+* `RecombinationScheme.not_isMergeMonotone_of_lt`: a strict decrease at a closest pair of three
+  pseudojets refutes merge-monotonicity.
 * `RecombinationScheme.IsMergeMonotone.le_pairDist_merge_cons`: after a merge of the closest pair,
   under a merge-monotone scheme, every pair distance is at least the merge scale.
 * `ClusterHistory.sortedLE_of_isMergeMonotone`: under a merge-monotone scheme the merge scales of
@@ -73,6 +75,13 @@ def RecombinationScheme.IsMergeMonotone (R : RecombinationScheme V) (d : V → V
 theorem RecombinationScheme.isMergeMonotone_def {R : RecombinationScheme V} {d : V → V → ℝ} :
     R.IsMergeMonotone d ↔ ∀ a b c : V, d a b ≤ d a c → d a b ≤ d b c → d a b ≤ d (R.merge a b) c :=
   Iff.rfl
+
+/-- A scheme is not merge-monotone as soon as merging the closest pair `a`, `b` of three
+pseudojets brings the merged pseudojet strictly closer to the third than `a` was to `b`. -/
+theorem RecombinationScheme.not_isMergeMonotone_of_lt {R : RecombinationScheme V}
+    {d : V → V → ℝ} {a b c : V} (hac : d a b ≤ d a c) (hbc : d a b ≤ d b c)
+    (hlt : d (R.merge a b) c < d a b) : ¬ R.IsMergeMonotone d :=
+  fun h => hlt.not_ge (h a b c hac hbc)
 
 variable {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop ℝ}
 
