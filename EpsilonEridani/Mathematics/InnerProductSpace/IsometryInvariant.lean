@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
-public import TauCeti.Analysis.InnerProductSpace.OrientedJacobian
+import TauCeti.Analysis.InnerProductSpace.OrientedJacobian
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
@@ -48,6 +48,9 @@ classification of generalized parton correlators.
   vanishing area form are fixed by an isometry of determinant `-1`.
 * `Orientation.exists_forall_eq_areaForm_smul`: a pseudoscalar function of two vectors is the area
   form times a function of the Gram data.
+* `Orientation.pseudovector_eq_areaForm_smulRight_of_areaForm_eq_zero`,
+  `Orientation.pseudovector_zero_left_eq_areaForm_smulRight`: on a pair with vanishing area form a
+  pseudovector-valued function is `ω (u, ·)`, or `ω (v, ·)` when `u = 0`, times one vector.
 * `Orientation.exists_forall_eq_areaForm_smul_add_areaForm_smul`: a pseudovector-valued function
   of two vectors is `ω (u, ·) • a + ω (v, ·) • b` with `a`, `b` functions of the Gram data.
 * `Orientation.eq_and_eq_of_areaForm_ne_zero_of_areaForm_smul_add_areaForm_smul_eq`: uniqueness
@@ -127,18 +130,19 @@ theorem areaForm_comp_linearIsometryEquiv_inv_smul_det_smul (R : V ≃ₗᵢ[ℝ
     (o.areaForm (R u) (R v))⁻¹ • (LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • x) =
       (o.areaForm u v)⁻¹ • x := by
   have hdet := (LinearEquiv.isUnit_det' R.toLinearEquiv).ne_zero
-  rw [o.areaForm_comp_linearIsometryEquiv_eq_det_mul, smul_smul, mul_inv_rev, mul_assoc,
-    inv_mul_cancel₀ hdet, mul_one]
+  rw [o.areaForm_comp_linearIsometryEquiv_eq_det_mul, smul_smul, mul_inv_rev,
+    inv_mul_cancel_right₀ hdet]
 
 /-- The quarter turn `J` of an oriented plane commutes with a linear isometry up to its
 determinant: `J (R x) = det R • R (J x)`. -/
 theorem rightAngleRotation_comp_linearIsometryEquiv_eq_det_smul (R : V ≃ₗᵢ[ℝ] V) (x : V) :
     o.rightAngleRotation (R x) =
       LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • R (o.rightAngleRotation x) := by
+  -- Pair both sides with `R y`; the inner products with a quarter turn are area forms.
   refine ext_inner_right ℝ fun y => ?_
-  rw [o.inner_rightAngleRotation_left, real_inner_smul_left, ← R.apply_symm_apply y,
-    R.inner_map_map, o.inner_rightAngleRotation_left]
-  exact o.areaForm_comp_eq_det_mul (R.toLinearEquiv : V →ₗ[ℝ] V) x (R.symm y)
+  obtain ⟨y, rfl⟩ := R.surjective y
+  simp [o.inner_rightAngleRotation_left, real_inner_smul_left,
+    o.areaForm_comp_linearIsometryEquiv_eq_det_mul]
 
 /-- In an oriented plane, two vectors with vanishing area form, that is two collinear vectors, are
 fixed by a linear isometry of determinant `-1`: the reflection in their common line. -/
@@ -210,6 +214,56 @@ theorem linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero {
   o.linearMap_eq_zero_of_areaForm_ne_zero
     (by rw [o.areaForm_rightAngleRotation_right, real_inner_self_eq_norm_sq]; positivity) h₁ h₂
 
+/-- Evaluated at the quarter turn `J w` of its third vector, a pseudovector-valued function of two
+vectors of an oriented plane is isometry invariant: the determinants picked up by `T` and by `J`
+cancel. -/
+theorem pseudovector_apply_rightAngleRotation_comp_linearIsometryEquiv {T : V → V → V →ₗ[ℝ] X}
+    (hT : ∀ (R : V ≃ₗᵢ[ℝ] V) u v t,
+      T (R u) (R v) (R t) = LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • T u v t)
+    (R : V ≃ₗᵢ[ℝ] V) (u v w : V) : T (R u) (R v) (J (R w)) = T u v (J w) := by
+  simp [o.rightAngleRotation_comp_linearIsometryEquiv_eq_det_smul, hT, smul_smul,
+    mul_self_eq_one_iff.2 R.det_eq_one_or_neg_one]
+
+variable {o}
+
+/-- A pseudovector-valued function of two vectors of an oriented plane, at a pair with vanishing
+area form and nonzero first vector `u`, is `ω (u, ·)` times its value at `J u` over `‖u‖²`. -/
+theorem pseudovector_eq_areaForm_smulRight_of_areaForm_eq_zero {T : V → V → V →ₗ[ℝ] X}
+    (hT : ∀ (R : V ≃ₗᵢ[ℝ] V) u v t,
+      T (R u) (R v) (R t) = LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • T u v t)
+    {u v : V} (h : o.areaForm u v = 0) (hu : u ≠ 0) :
+    T u v = (o.areaForm u).smulRight ((‖u‖ ^ 2)⁻¹ • T u v (J u)) := by
+  -- `T u v u` is a pseudoscalar function of `(u, v)`, so it vanishes on the collinear pair.
+  have hTu : T u v u = 0 :=
+    pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun u v => T u v u) (fun R u v => hT R u v u) h
+  have hu' : ‖u‖ ^ 2 ≠ 0 := by positivity
+  rw [← sub_eq_zero]
+  refine o.linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero hu ?_ ?_ <;>
+    simp [hTu, smul_smul, hu']
+
+variable (o)
+
+/-- A pseudovector-valued function of two vectors of an oriented plane, with vanishing first
+vector, is `ω (v, ·)` times its value at `J v` over `‖v‖²`. -/
+theorem pseudovector_zero_left_eq_areaForm_smulRight {T : V → V → V →ₗ[ℝ] X}
+    (hT : ∀ (R : V ≃ₗᵢ[ℝ] V) u v t,
+      T (R u) (R v) (R t) = LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • T u v t)
+    (v : V) : T 0 v = (o.areaForm v).smulRight ((‖v‖ ^ 2)⁻¹ • T 0 v (J v)) := by
+  by_cases hv : v = 0
+  · subst hv
+    ext t
+    -- `t ↦ T 0 0 t` is pseudoscalar as a function of the pair `(t, t)`, whose area form vanishes.
+    simpa using pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun t _ : V => T 0 0 t)
+      (fun R t _ => by simpa using hT R 0 0 t) (o.areaForm_apply_self t)
+  · -- `T 0 v v` is a pseudoscalar function of `(0, v)`, so it vanishes.
+    have hTv : T 0 v v = 0 :=
+      pseudoscalar_eq_zero_of_areaForm_eq_zero (o := o) (f := fun u v => T u v v)
+        (fun R u v => hT R u v v) (by simp)
+    have hv' : ‖v‖ ^ 2 ≠ 0 := by positivity
+    rw [← sub_eq_zero]
+    refine o.linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero hv ?_ ?_ <;>
+      simp [hTv, smul_smul, hv']
+
 /-- A pseudovector-valued function of two vectors of an oriented plane, a family of linear
 functionals `T u v` with `T (R u) (R v) (R t) = det R • T u v t` for every linear isometry `R`, is
 `ω (u, t) • a + ω (v, t) • b` with coefficients `a` and `b` functions of the Gram data. -/
@@ -222,74 +276,40 @@ theorem exists_forall_eq_areaForm_smul_add_areaForm_smul {T : V → V → V →�
   classical
   -- Away from `ω (u, v) = 0` the coefficients are read off at `t = v` and `t = u`; on collinear
   -- pairs they are read off at `t = J u`, or at `t = J v` when `u = 0`.
-  -- The quarter turn of the third vector cancels the determinant: `det R * det R = 1`.
-  have hJ (R : V ≃ₗᵢ[ℝ] V) (u v w : V) : T (R u) (R v) (J (R w)) = T u v (J w) := by
-    rw [o.rightAngleRotation_comp_linearIsometryEquiv_eq_det_smul, map_smul, hT, smul_smul,
-      mul_self_eq_one_iff.2 R.det_eq_one_or_neg_one, one_smul]
-  have hquot (R : V ≃ₗᵢ[ℝ] V) (u v w : V) :
-      (o.areaForm (R u) (R v))⁻¹ • T (R u) (R v) (R w) = (o.areaForm u v)⁻¹ • T u v w := by
-    rw [hT, o.areaForm_comp_linearIsometryEquiv_inv_smul_det_smul]
-  -- The two coefficients, as functions of the pair `(u, v)`.
   let fa : V → V → X := fun u v =>
     if o.areaForm u v = 0 then (‖u‖ ^ 2)⁻¹ • T u v (J u) else (o.areaForm u v)⁻¹ • T u v v
   let fb : V → V → X := fun u v =>
     if o.areaForm u v = 0 then (if u = 0 then (‖v‖ ^ 2)⁻¹ • T u v (J v) else 0)
     else -((o.areaForm u v)⁻¹ • T u v u)
+  -- Both are isometry invariant, so they factor through the Gram data.
   obtain ⟨a, ha⟩ := EpsilonEridani.exists_forall_eq_apply_norm_sq_inner (f := fa) fun R u v => by
-    simp only [fa, o.areaForm_comp_linearIsometryEquiv_eq_zero_iff, hquot, hJ, R.norm_map]
+    simp only [fa, o.areaForm_comp_linearIsometryEquiv_eq_zero_iff, hT,
+      o.areaForm_comp_linearIsometryEquiv_inv_smul_det_smul,
+      o.pseudovector_apply_rightAngleRotation_comp_linearIsometryEquiv hT, R.norm_map]
   obtain ⟨b, hb⟩ := EpsilonEridani.exists_forall_eq_apply_norm_sq_inner (f := fb) fun R u v => by
-    simp only [fb, o.areaForm_comp_linearIsometryEquiv_eq_zero_iff, hquot, hJ, R.norm_map,
+    simp only [fb, o.areaForm_comp_linearIsometryEquiv_eq_zero_iff, hT,
+      o.areaForm_comp_linearIsometryEquiv_inv_smul_det_smul,
+      o.pseudovector_apply_rightAngleRotation_comp_linearIsometryEquiv hT, R.norm_map,
       R.map_eq_zero_iff]
   refine ⟨a, b, fun u v t => ?_⟩
-  rw [← ha, ← hb, ← sub_eq_zero]
-  -- The difference of the two sides is a linear functional of `t`; it vanishes on a spanning pair.
-  let φ : V →ₗ[ℝ] X :=
-    T u v - (o.areaForm u).smulRight (fa u v) - (o.areaForm v).smulRight (fb u v)
-  have hφ (w : V) : φ w = T u v w - o.areaForm u w • fa u v - o.areaForm v w • fb u v := by
-    simp only [φ, LinearMap.sub_apply, LinearMap.smulRight_apply]
-  suffices hφ₀ : φ = 0 by
-    simpa only [hφ, LinearMap.zero_apply, sub_sub] using LinearMap.congr_fun hφ₀ t
-  -- `t ↦ T u v t` evaluated at `u` and at `v` are pseudoscalar functions of `(u, v)`.
-  have hTu : o.areaForm u v = 0 → T u v u = 0 :=
-    pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun u v => T u v u) fun R u v => hT R u v u
-  have hTv : o.areaForm u v = 0 → T u v v = 0 :=
-    pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun u v => T u v v) fun R u v => hT R u v v
-  -- The values of the two coefficients in each case.
-  have hfa (h : o.areaForm u v ≠ 0) : fa u v = (o.areaForm u v)⁻¹ • T u v v := by
-    simp only [fa, h, ↓reduceIte]
-  have hfb (h : o.areaForm u v ≠ 0) : fb u v = -((o.areaForm u v)⁻¹ • T u v u) := by
-    simp only [fb, h, ↓reduceIte]
-  have hfa₀ (h : o.areaForm u v = 0) : fa u v = (‖u‖ ^ 2)⁻¹ • T u v (J u) := by
-    simp only [fa, h, ↓reduceIte]
-  have hfb₀ (h : o.areaForm u v = 0) (hu : u ≠ 0) : fb u v = 0 := by
-    simp only [fb, h, hu, ↓reduceIte]
-  have hfb₀₀ (hu : u = 0) : fb u v = (‖v‖ ^ 2)⁻¹ • T u v (J v) := by
-    subst hu
-    simp [fb]
+  rw [← ha, ← hb]
   by_cases h : o.areaForm u v = 0
   · by_cases hu : u = 0
-    · by_cases hv : v = 0
-      · subst hu hv
-        ext t
-        -- `t ↦ T 0 0 t` is pseudoscalar as a function of the pair `(t, t)`, whose area form
-        -- vanishes.
-        have := pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun t _ : V => T 0 0 t)
-          (fun R t _ => by simpa using hT R 0 0 t) (o.areaForm_apply_self t)
-        simp [hφ, this]
-      · have hv' : ‖v‖ ^ 2 ≠ 0 := by positivity
-        refine o.linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero hv ?_ ?_
-        · simp [hφ, h, hTv h]
-        · rw [hφ, hfb₀₀ hu, hu]
-          simp [smul_smul, mul_inv_cancel₀ hv']
-    · refine o.linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero hu ?_ ?_
-      · simp [hφ, hfb₀ h hu, hTu h]
-      · rw [hφ, hfa₀ h, hfb₀ h hu]
-        simp [smul_smul, hu]
-  · refine o.linearMap_eq_zero_of_areaForm_ne_zero h ?_ ?_
-    · rw [hφ, hfb h]
-      simp [o.areaForm_swap v u, smul_smul, h]
-    · rw [hφ, hfa h]
-      simp [smul_smul, h]
+    · subst hu
+      rw [LinearMap.congr_fun (o.pseudovector_zero_left_eq_areaForm_smulRight hT v) t]
+      simp [fa, fb]
+    · rw [LinearMap.congr_fun (pseudovector_eq_areaForm_smulRight_of_areaForm_eq_zero hT h hu) t]
+      simp [fa, fb, h, hu]
+  · -- `T u v` and the right-hand side are linear functionals agreeing at the spanning pair `u, v`.
+    have hφ := o.linearMap_eq_zero_of_areaForm_ne_zero (φ := T u v -
+      (o.areaForm u).smulRight ((o.areaForm u v)⁻¹ • T u v v) +
+      (o.areaForm v).smulRight ((o.areaForm u v)⁻¹ • T u v u)) h
+      (by simp [o.areaForm_swap v u, smul_smul, h]) (by simp [smul_smul, h])
+    have := LinearMap.congr_fun hφ t
+    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smulRight_apply,
+      LinearMap.zero_apply] at this
+    simp only [fa, fb, h, ↓reduceIte, smul_neg]
+    linear_combination (norm := module) this
 
 /-- The two coefficients of a pseudovector-valued function are unique where the area form of the
 two vectors does not vanish. -/
