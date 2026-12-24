@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.ColumnSums
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
@@ -59,7 +60,7 @@ theorem hasDerivAt_sum_matrix_smul (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t) :
     HasDerivAt (fun s => ∑ a, (Z • P s) a)
       ((Z 0 0 + Z 1 0 - (Z 0 1 + Z 1 1)) • F) t := by
-  simp only [sum_matrix_smul_fin_two, sub_smul]
+  simp only [Matrix.Module.sum_smul_fin_two, sub_smul]
   simpa only [smul_neg, sub_eq_add_neg] using
     HasDerivAt.fun_add (hq.fun_const_smul (Z 0 0 + Z 1 0))
       (hg.fun_const_smul (Z 0 1 + Z 1 1))
@@ -81,10 +82,10 @@ theorem hasDerivAt_sum_matrix_smul_zero_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
 /-- A zero derivative of the mixed translation charge and equality with the bare charge at the
 given time characterize unit column sums. In the forward implication, equality of the charges
 is the charge-level normalization supplied by the translation Ward identity. The resulting
-operator normalization via `sum_matrix_smul_of_one_vecMul_eq_one` is conditional on this input.
-Nonzero exchange detects the difference of the column sums, and the nonzero total momentum detects
-their common normalization. The momentum rates can be supplied componentwise by the local field
-equations. -/
+operator normalization via `Matrix.Module.sum_smul_of_one_vecMul_eq_one` is conditional on
+this input. Nonzero exchange detects the difference of the column sums, and the nonzero total
+momentum detects their common normalization. The momentum rates can be supplied componentwise
+by the local field equations. -/
 theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t)
     (hF : F ≠ 0) (hP : P t 0 + P t 1 ≠ 0) :
@@ -94,7 +95,7 @@ theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix
   constructor
   · rintro ⟨hcons, hnorm⟩
     have heq := (hasDerivAt_sum_matrix_smul_zero_iff Z hq hg hF).mp hcons
-    rw [sum_matrix_smul_fin_two, ← heq, ← smul_add, Fin.sum_univ_two] at hnorm
+    rw [Matrix.Module.sum_smul_fin_two, ← heq, ← smul_add, Fin.sum_univ_two] at hnorm
     have hqcol : Z 0 0 + Z 1 0 = 1 :=
       smul_left_injective ℝ hP (by simpa only [one_smul] using hnorm)
     funext b
@@ -103,15 +104,14 @@ theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix
     · exact hqcol
     · exact heq.symm.trans hqcol
   · intro hZ
-    have h (s : ℝ) := sum_matrix_smul_of_one_vecMul_eq_one Z (P s) hZ
+    have h (s : ℝ) := Matrix.Module.sum_smul_of_one_vecMul_eq_one Z (P s) hZ
     refine ⟨?_, h t⟩
     simpa only [h, Fin.sum_univ_two, add_neg_cancel] using HasDerivAt.fun_add hq hg
 
 end Momentum
 
-/-- The one-loop mixing matrix in a minimal-subtraction scheme in dimensional regularization.
-For a pole matrix `P`, coupling expansion parameter `a`, and regulator `ε`, the order-`a`
-counterterm is the pure pole `(a / ε) • P`. -/
+/-- A mixing matrix of one-loop minimal-subtraction form `1 + (a / ε) • P`, with arbitrary pole
+matrix `P`, coupling expansion parameter `a`, and dimensional regulator `ε`. -/
 def simplePoleMixingMatrix {n : Type*} [DecidableEq n]
     (P : Matrix n n ℝ) (a ε : ℝ) : Matrix n n ℝ :=
   1 + (a / ε) • P
