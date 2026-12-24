@@ -27,8 +27,8 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
 * for Minkowski-orthogonal `u, v`, `/u γ⁵` and `/v γ⁵` anticommute
   (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero`);
 * `/v γ⁵` anticommutes with `γ⁵` (`gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul`);
-* `γ⁵` is invertible (`isUnit_gamma5`), and so is `/v` for a non-null `v`, `v · v ≠ 0`
-  (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
+* `γ⁵` and each `γ^μ` are invertible (`isUnit_gamma5`, `isUnit_gamma`), and so is `/v` for a
+  non-null `v`, `v · v ≠ 0` (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
 
 The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
 `EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
@@ -97,6 +97,14 @@ theorem gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul (v : Lorentz.Vector)
 /-- Chirality is invertible: `γ⁵` is its own inverse. -/
 theorem isUnit_gamma5 : IsUnit (gamma5 : Module.End ℂ Dirac) :=
   ⟨⟨gamma5, gamma5, gamma5_mul_self, gamma5_mul_self⟩, rfl⟩
+
+/-- Each gamma endomorphism is invertible: `γ^μ` squares to `±1`. -/
+theorem isUnit_gamma (μ : Fin 1 ⊕ Fin 3) : IsUnit (gamma μ) := by
+  rcases μ with i | i
+  · obtain rfl := Subsingleton.elim i 0
+    exact ⟨⟨_, _, gamma_inl_zero_mul_self, gamma_inl_zero_mul_self⟩, rfl⟩
+  · exact ⟨⟨gamma (Sum.inr i), -gamma (Sum.inr i), by rw [mul_neg, gamma_inr_mul_self, neg_neg],
+      by rw [neg_mul, gamma_inr_mul_self, neg_neg]⟩, rfl⟩
 
 /-- Clifford multiplication by a non-null vector is invertible, with inverse `(v · v)⁻¹ /v`. -/
 theorem isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero {v : Lorentz.Vector}

@@ -233,6 +233,9 @@ theorem chiralEvenPart_eq_zero_iff {A : Module.End ℂ Dirac} :
 
 /-- The chiral-even endomorphisms, the range of the chiral-even part, are those commuting with
 `γ⁵`. -/
+-- `simp↓`: the simp lemma `LinearMap.mem_range'` would otherwise first rewrite the membership
+-- into an existential, which no simp lemma closes.
+@[simp↓]
 theorem mem_range_chiralEvenPart_iff {A : Module.End ℂ Dirac} :
     A ∈ LinearMap.range chiralEvenPart ↔ Commute gamma5 A := by
   rw [LinearMap.IsIdempotentElem.mem_range_iff isIdempotentElem_chiralEvenPart,
@@ -240,6 +243,9 @@ theorem mem_range_chiralEvenPart_iff {A : Module.End ℂ Dirac} :
 
 /-- The chiral-odd endomorphisms, the range of the chiral-odd part, are those anticommuting with
 `γ⁵`. -/
+-- `simp↓`: the simp lemma `LinearMap.mem_range'` would otherwise first rewrite the membership
+-- into an existential, which no simp lemma closes.
+@[simp↓]
 theorem mem_range_chiralOddPart_iff {A : Module.End ℂ Dirac} :
     A ∈ LinearMap.range chiralOddPart ↔ gamma5 * A = -(A * gamma5) := by
   rw [LinearMap.IsIdempotentElem.mem_range_iff isIdempotentElem_chiralOddPart,
@@ -306,25 +312,37 @@ theorem chiralConj_chiralOddPart (A : Module.End ℂ Dirac) :
     chiralConj (chiralOddPart A) = chiralOddPart (chiralConj A) := by
   simp [chiralOddPart_apply]
 
+/-- The left chiral projector moves past an endomorphism anticommuting with `γ⁵` by switching
+chirality, `P_L A = A P_R`. -/
+theorem leftChiralProjector_mul_eq_mul_rightChiralProjector {A : Module.End ℂ Dirac}
+    (hA : gamma5 * A = -(A * gamma5)) :
+    leftChiralProjector * A = A * rightChiralProjector := by
+  simp only [leftChiralProjector, rightChiralProjector, smul_mul_assoc, mul_smul_comm, sub_mul,
+    mul_add, one_mul, mul_one, hA, sub_neg_eq_add]
+
+/-- The right chiral projector moves past an endomorphism anticommuting with `γ⁵` by switching
+chirality, `P_R A = A P_L`. -/
+theorem rightChiralProjector_mul_eq_mul_leftChiralProjector {A : Module.End ℂ Dirac}
+    (hA : gamma5 * A = -(A * gamma5)) :
+    rightChiralProjector * A = A * leftChiralProjector := by
+  simp only [leftChiralProjector, rightChiralProjector, smul_mul_assoc, mul_smul_comm, add_mul,
+    mul_sub, one_mul, mul_one, hA, ← sub_eq_add_neg]
+
 /-- An endomorphism anticommuting with `γ⁵` does not connect the left chirality with itself,
 `P_L A P_L = 0`. -/
 theorem leftChiralProjector_mul_mul_leftChiralProjector_eq_zero {A : Module.End ℂ Dirac}
     (hA : gamma5 * A = -(A * gamma5)) :
     leftChiralProjector * (A * leftChiralProjector) = 0 := by
-  have h : leftChiralProjector * A = A * rightChiralProjector := by
-    simp only [leftChiralProjector, rightChiralProjector, smul_mul_assoc, mul_smul_comm, sub_mul,
-      mul_add, one_mul, mul_one, hA, sub_neg_eq_add]
-  rw [← mul_assoc, h, mul_assoc, rightChiralProjector_mul_leftChiralProjector, mul_zero]
+  rw [← mul_assoc, leftChiralProjector_mul_eq_mul_rightChiralProjector hA, mul_assoc,
+    rightChiralProjector_mul_leftChiralProjector, mul_zero]
 
 /-- An endomorphism anticommuting with `γ⁵` does not connect the right chirality with itself,
 `P_R A P_R = 0`. -/
 theorem rightChiralProjector_mul_mul_rightChiralProjector_eq_zero {A : Module.End ℂ Dirac}
     (hA : gamma5 * A = -(A * gamma5)) :
     rightChiralProjector * (A * rightChiralProjector) = 0 := by
-  have h : rightChiralProjector * A = A * leftChiralProjector := by
-    simp only [leftChiralProjector, rightChiralProjector, smul_mul_assoc, mul_smul_comm, add_mul,
-      mul_sub, one_mul, mul_one, hA, ← sub_eq_add_neg]
-  rw [← mul_assoc, h, mul_assoc, leftChiralProjector_mul_rightChiralProjector, mul_zero]
+  rw [← mul_assoc, rightChiralProjector_mul_eq_mul_leftChiralProjector hA, mul_assoc,
+    leftChiralProjector_mul_rightChiralProjector, mul_zero]
 
 /-! ### The standard Dirac structures -/
 
@@ -332,25 +350,16 @@ theorem rightChiralProjector_mul_mul_rightChiralProjector_eq_zero {A : Module.En
 structure `Γ` anticommuting with `γ⁵` gives a chiral-even bilinear `ψbar Γ ψ`. -/
 theorem commute_gamma5_gamma_inl_zero_mul_iff {Γ : Module.End ℂ Dirac} :
     Commute gamma5 (gamma (Sum.inl 0) * Γ) ↔ gamma5 * Γ = -(Γ * gamma5) := by
-  have h0 := gamma5_mul_gamma (Sum.inl 0)
-  constructor <;> intro h
-  · have h' := congrArg (gamma (Sum.inl 0) * ·) h.eq
-    simp only [← mul_assoc, h0, neg_mul, gamma_inl_zero_mul_self, one_mul, mul_neg] at h'
-    simpa [mul_assoc, gamma_inl_zero_mul_self] using congrArg (-·) h'
-  · simp only [Commute, SemiconjBy, ← mul_assoc, h0, neg_mul]
-    simp only [mul_assoc, h, mul_neg, neg_neg]
+  rw [Commute, SemiconjBy, ← mul_assoc, gamma5_mul_gamma, neg_mul, mul_assoc, mul_assoc, ← mul_neg,
+    (isUnit_gamma (Sum.inl 0)).mul_right_inj, neg_eq_iff_eq_neg]
 
 /-- The insertion `γ⁰ Γ` anticommutes with `γ⁵` exactly when `Γ` commutes with it: a Dirac
 structure `Γ` commuting with `γ⁵` gives a chiral-odd bilinear `ψbar Γ ψ`. -/
 theorem gamma5_mul_gamma_inl_zero_mul_eq_neg_iff {Γ : Module.End ℂ Dirac} :
     gamma5 * (gamma (Sum.inl 0) * Γ) = -(gamma (Sum.inl 0) * Γ * gamma5) ↔
       Commute gamma5 Γ := by
-  have h0 := gamma5_mul_gamma (Sum.inl 0)
-  rw [← mul_assoc, h0, neg_mul, neg_inj, mul_assoc, mul_assoc]
-  constructor <;> intro h
-  · have h' := congrArg (gamma (Sum.inl 0) * ·) h
-    simpa [← mul_assoc, gamma_inl_zero_mul_self, Commute, SemiconjBy] using h'
-  · rw [h.eq]
+  rw [← mul_assoc, gamma5_mul_gamma, neg_mul, neg_inj, mul_assoc, mul_assoc,
+    (isUnit_gamma (Sum.inl 0)).mul_right_inj, Commute, SemiconjBy]
 
 /-- The vector insertion `γ⁰ /v` is chiral-even. -/
 theorem commute_gamma5_vectorSpinInsertion (v : Lorentz.Vector) :

@@ -89,6 +89,9 @@ only connects opposite chiralities, so both of those projected correlators vanis
 * `HigherTwist.quarkGluonQuarkTrilocal_endLift`,
   `HigherTwist.quarkGluonQuarkTrilocal_eq_conj_chiralConj`: spin congruence and the antiunitary
   transformation law of the trilocal, inherited from the bilocal.
+* `HigherTwist.quarkGluonQuarkLightConeProfile_endLift`,
+  `HigherTwist.regularQuarkGluonQuarkCorrelator_endLift`: spin congruence of the light-cone profile
+  and of the correlator.
 * `HigherTwist.quarkGluonQuarkTrilocal_eq_lightConeProfile`: at light-cone positions every pair
   of link paths, at every cutoff, gives the light-cone profile.
 * `HigherTwist.quarkGluonQuarkTrilocal_straight_eq_quarkBilocal`: with the identity in place of
@@ -371,6 +374,21 @@ theorem quarkGluonQuarkLightConeProfile_add_spin (A' : Module.End ℂ Dirac) (l 
       quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l +
         quarkGluonQuarkLightConeProfile W ρ ψ A' F f i v u l := by
   simp only [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_add_spin]
+
+/-- The light-cone profile of the zero spin insertion vanishes. -/
+@[simp]
+theorem quarkGluonQuarkLightConeProfile_zero_spin (l : ℝ × ℝ) :
+    quarkGluonQuarkLightConeProfile W ρ ψ 0 F f i v u l = 0 := by
+  simp [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_def,
+    GPD.quarkBilocalOfOperator_eq_sum]
+
+/-- Acting by the same spin endomorphism `S` on both quark fields transforms the spin insertion of
+the light-cone profile by congruence, `A ↦ S† A S`. -/
+theorem quarkGluonQuarkLightConeProfile_endLift (S : Module.End ℂ Dirac) (l : ℝ × ℝ) :
+    quarkGluonQuarkLightConeProfile W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A F f i
+        v u l =
+      quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint S * (A * S)) F f i v u l := by
+  simp only [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_endLift]
 
 /-- The light-cone profile is additive in the field-strength insertion. -/
 @[simp]
@@ -656,6 +674,27 @@ theorem regularQuarkGluonQuarkCorrelator_self_re (hvv : Integrable
   rw [Complex.neg_re, Complex.conj_re] at this
   linarith
 
+/-- Acting by the same spin endomorphism `S` on both quark fields preserves integrability of the
+light-cone profile exactly when the congruence `S† A S` of the spin insertion does. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_endLift_iff (S : Module.End ℂ Dirac) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A F f i v u) ↔
+      Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint S * (A * S)) F f i v u) := by
+  rw [funext (quarkGluonQuarkLightConeProfile_endLift W ρ ψ A F f i v u S)]
+
+/-- **Spin congruence of the correlator.** Acting by the same spin endomorphism `S` on both quark
+fields transforms the spin insertion of the correlator by congruence, `A ↦ S† A S`. -/
+theorem regularQuarkGluonQuarkCorrelator_endLift (S : Module.End ℂ Dirac)
+    (hS : Integrable (quarkGluonQuarkLightConeProfile W ρ
+      (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A F f i v u)) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A F f
+        i v u hS x₁ x₂ =
+      regularQuarkGluonQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) F f i v u
+        ((integrable_quarkGluonQuarkLightConeProfile_endLift_iff W ρ ψ A F f i v u S).1 hS)
+        x₁ x₂ := by
+  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def,
+    funext (quarkGluonQuarkLightConeProfile_endLift W ρ ψ A F f i v u S)]
+
 /-! ### Chiral-even and chiral-odd correlators -/
 
 /-- **Chirality split of the light-cone profile.** The light-cone profiles of the left-handed and of
@@ -669,9 +708,9 @@ theorem quarkGluonQuarkLightConeProfile_leftChiralProjector_add_rightChiralProje
           (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
           A F f i v u l =
       quarkGluonQuarkLightConeProfile W ρ ψ (chiralEvenPart A) F f i v u l := by
-  rw [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkLightConeProfile_def,
-    quarkGluonQuarkLightConeProfile_def,
-    quarkGluonQuarkTrilocal_leftChiralProjector_add_rightChiralProjector]
+  rw [quarkGluonQuarkLightConeProfile_endLift, quarkGluonQuarkLightConeProfile_endLift,
+    chiralAdjoint_leftChiralProjector, chiralAdjoint_rightChiralProjector,
+    ← quarkGluonQuarkLightConeProfile_add_spin, chiralEvenPart_apply, mul_assoc, mul_assoc]
 
 /-- The light-cone profile with the chiral-even part of the spin insertion is integrable when the
 profiles of the left-handed and of the right-handed projections of the quark fields are. -/
@@ -760,8 +799,9 @@ theorem quarkGluonQuarkLightConeProfile_leftChiralProjector_eq_zero
         (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
         A F f i v u = 0 := by
   funext l
-  rw [quarkGluonQuarkLightConeProfile_def,
-    quarkGluonQuarkTrilocal_leftChiralProjector_eq_zero (hA := hA), Pi.zero_apply]
+  rw [quarkGluonQuarkLightConeProfile_endLift, chiralAdjoint_leftChiralProjector,
+    leftChiralProjector_mul_mul_leftChiralProjector_eq_zero hA,
+    quarkGluonQuarkLightConeProfile_zero_spin, Pi.zero_apply]
 
 /-- **Chiral-odd profiles connect opposite chiralities.** For a spin insertion anticommuting with
 `γ⁵`, the light-cone profile of the right-handed projections of the quark fields vanishes. -/
@@ -771,8 +811,9 @@ theorem quarkGluonQuarkLightConeProfile_rightChiralProjector_eq_zero
         (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
         A F f i v u = 0 := by
   funext l
-  rw [quarkGluonQuarkLightConeProfile_def,
-    quarkGluonQuarkTrilocal_rightChiralProjector_eq_zero (hA := hA), Pi.zero_apply]
+  rw [quarkGluonQuarkLightConeProfile_endLift, chiralAdjoint_rightChiralProjector,
+    rightChiralProjector_mul_mul_rightChiralProjector_eq_zero hA,
+    quarkGluonQuarkLightConeProfile_zero_spin, Pi.zero_apply]
 
 /-- For a spin insertion anticommuting with `γ⁵`, the light-cone profile of the left-handed
 projections of the quark fields is integrable, being zero. -/
