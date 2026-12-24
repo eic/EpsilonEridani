@@ -354,18 +354,6 @@ theorem bilinearProj_singlet : bilinearProj singlet = tracePart 1 := (rfl)
 @[simp]
 theorem bilinearProj_triplet : bilinearProj triplet = tracelessPart 1 := (rfl)
 
-/-- A bilinear matrix lies in the spin-singlet channel exactly when it is a multiple of `1`. -/
-theorem bilinearProj_singlet_apply_eq_self_iff {Γ : Matrix (Fin 2) (Fin 2) ℂ} :
-    bilinearProj singlet Γ = Γ ↔ ∃ c : ℂ, c • 1 = Γ := by
-  rw [bilinearProj_singlet, ← colorSingletProj_eq_tracePart (N := 2)]
-  exact (colorSingletProj_apply_eq_self_iff Γ).trans (exists_congr fun _ => eq_comm)
-
-/-- A bilinear matrix lies in the spin-triplet channel exactly when it is traceless. -/
-theorem bilinearProj_triplet_apply_eq_self_iff {Γ : Matrix (Fin 2) (Fin 2) ℂ} :
-    bilinearProj triplet Γ = Γ ↔ Γ.trace = 0 := by
-  rw [bilinearProj_triplet, ← colorOctetProj_eq_tracelessPart (N := 2)]
-  exact colorOctetProj_apply_eq_self_iff Γ
-
 end SpinChannel
 
 /-! ### The four colour-spin channels -/
