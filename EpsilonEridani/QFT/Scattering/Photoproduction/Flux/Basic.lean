@@ -42,11 +42,11 @@ cutoff appearing as a decay rather than as a sharp edge; and it grows like `-log
 `ξ` (`isEquivalent_photonFluxProfile_neg_log`), so the spectrum behaves as the inverse photon
 energy times the logarithm of the ratio of the maximal photon energy `γ / b_min` to the actual one
 (`ChargedSource.isEquivalent_photonFlux_mul_log_div`). That logarithm forgets a rescaling of the
-argument, `photonFluxProfile (c ξ) ~ photonFluxProfile ξ` for `c > 0`
-(`isEquivalent_photonFluxProfile_const_mul`), so the low-energy spectrum does not depend on the
-cutoff to leading order. The charge enters only through
-the overall `Z²`, so two sources with the same Lorentz factor have spectra in the ratio of their
-squared charges (`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`).
+argument, `photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺` for `c > 0`
+(`isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero`), so the low-energy spectrum does not
+depend on the cutoff to leading order. The charge enters only through the overall `Z²`, so two
+sources with the same Lorentz factor have spectra in the ratio of their squared charges
+(`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`).
 
 The charge radius carried by `ChargedSource` plays no role here: this is the point-source
 spectrum, and `b_min` is an external cutoff on the impact parameter rather than a property of the
@@ -216,13 +216,14 @@ theorem photonFluxProfile_pos {ξ : ℝ} (hξ : 0 < ξ) : 0 < photonFluxProfile 
   exact (photonFluxProfile_nonneg (ξ + 1)).trans_lt
     (strictAntiOn_photonFluxProfile hξ (mem_Ioi.2 (by linarith)) (by linarith))
 
-/-- **A lower bound on the profile.** For `ξ > 0`,
-`exp (-2 (ξ + 1)) / (ξ + 1) ≤ photonFluxProfile ξ`: the tail integral `∫_ξ^∞ t K₁(t)² dt` is at
-least its part over `(ξ, ξ + 1]`, where `K₁(t) > exp (-t) / t` (`exp_neg_div_lt_besselK_one`)
-makes the integrand at least `exp (-2t) / t`. Together with `abs_photonFluxProfile_le_mul_exp_neg`
-it brackets the profile at finite argument. -/
+/-- **A lower bound on the profile:** `exp (-2 (ξ + 1)) / (ξ + 1) ≤ photonFluxProfile ξ` for
+`ξ > 0`. Together with the upper bound `abs_photonFluxProfile_le_mul_exp_neg` it brackets the
+profile at finite argument. -/
 theorem exp_neg_div_le_photonFluxProfile {ξ : ℝ} (hξ : 0 < ξ) :
     exp (-(2 * (ξ + 1))) / (ξ + 1) ≤ photonFluxProfile ξ := by
+  -- Keep the part of the tail integral `∫_ξ^∞ t K₁(t)² dt` over `(ξ, ξ + 1]`, where
+  -- `K₁(t) > exp (-t) / t` makes the integrand at least `exp (-2t) / t`, hence at least
+  -- `exp (-2 (ξ + 1)) / (ξ + 1)`.
   have hsub : Ioc ξ (ξ + 1) ⊆ Ioi ξ := Ioc_subset_Ioi_self
   have hint := integrableOn_mul_besselK_one_sq_Ioi hξ
   calc exp (-(2 * (ξ + 1))) / (ξ + 1)
@@ -283,11 +284,11 @@ theorem isEquivalent_photonFluxProfile_neg_log :
   ring
 
 /-- **Rescaling the argument does not change the leading logarithm:** for `c > 0`,
-`photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺`. Both are equivalent to `-log ξ`,
-because `-log (c ξ) = -log ξ - log c` and the constant `log c` is negligible beside the
-divergent `-log ξ`. -/
-theorem isEquivalent_photonFluxProfile_const_mul {c : ℝ} (hc : 0 < c) :
+`photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺`. -/
+theorem isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
     (fun ξ ↦ photonFluxProfile (c * ξ)) ~[𝓝[>] (0 : ℝ)] photonFluxProfile := by
+  -- Both are equivalent to `-log ξ`: `-log (c ξ) = -log ξ - log c`, and the constant `log c` is
+  -- negligible beside the divergent `-log ξ`.
   have hscale : Tendsto (fun ξ : ℝ ↦ c * ξ) (𝓝[>] 0) (𝓝[>] 0) :=
     tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hc).ge
   have hlog : (fun ξ : ℝ ↦ -log (c * ξ)) ~[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ := by
@@ -370,14 +371,16 @@ theorem charge_sq_mul_photonFlux_eq_charge_sq_mul (s t : ChargedSource)
   ring
 
 /-- **The ratio of two spectra is the ratio of the squared charges times the ratio of the
-profiles.** At a common nonzero photon energy `k`, two point sources with Lorentz factors `γ_s`,
+profiles.** At a common photon energy `k`, two point sources with Lorentz factors `γ_s`,
 `γ_t` and minimum impact parameters `b_s`, `b_t` have spectra in the ratio
 `n_s(k) / n_t(k) = (Z_s² / Z_t²) · P(k b_s / γ_s) / P(k b_t / γ_t)`, where `P` is
 `photonFluxProfile`. The identity is algebraic and needs no sign conditions: if `t` is uncharged,
-or its profile factor vanishes, both sides are `0` under the convention `x / 0 = 0`. -/
-theorem photonFlux_div_photonFlux (s t : ChargedSource) {bs bt : ℝ} (hα : α ≠ 0) (hk : k ≠ 0) :
+its profile factor vanishes, or `k = 0`, both sides are `0` under the convention `x / 0 = 0`. -/
+theorem photonFlux_div_photonFlux (s t : ChargedSource) {bs bt : ℝ} (hα : α ≠ 0) :
     s.photonFlux α bs k / t.photonFlux α bt k = s.charge ^ 2 / t.charge ^ 2 *
       (photonFluxProfile (k * bs / s.gamma) / photonFluxProfile (k * bt / t.gamma)) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp [photonFlux_def]
   rw [photonFlux_def, photonFlux_def, mul_div_mul_comm]
   congr 1
   rcases eq_or_ne t.charge 0 with ht | ht
