@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+import EpsilonEridani.Mathematics.Algebra.Group.Basic
 import TauCeti.Algebra.Ring.Commute
 
 /-!
@@ -54,15 +55,6 @@ theorem transverseReflectionSpin_mul_self {n : EuclideanSpace ℝ (Fin 2)} (hn :
   rw [transverseReflectionSpin_def, gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5,
     gammaMatrix_mul_self]
   simp [hn]
-
-private theorem transverseReflectionSpin_conj_mul {n : EuclideanSpace ℝ (Fin 2)}
-    (hn : ‖n‖ = 1) (B C : Module.End ℂ Dirac) :
-    transverseReflectionSpin n * (B * C) * transverseReflectionSpin n =
-      (transverseReflectionSpin n * B * transverseReflectionSpin n) *
-        (transverseReflectionSpin n * C * transverseReflectionSpin n) := by
-  simp only [mul_assoc]
-  rw [← mul_assoc (transverseReflectionSpin n) (transverseReflectionSpin n),
-    transverseReflectionSpin_mul_self hn, one_mul]
 
 /-- The Clifford conjugation by the spin representative implements light-front parity. -/
 theorem transverseReflectionSpin_mul_gammaMatrix_mul {n : EuclideanSpace ℝ (Fin 2)}
@@ -172,7 +164,8 @@ theorem transverseReflectionSpin_congr_axialSpinInsertion {n : EuclideanSpace �
   calc
     S * (vectorSpinInsertion p * gamma5 * S) =
         (S * (vectorSpinInsertion p * S)) * (S * gamma5 * S) := by
-      rw [← mul_assoc, transverseReflectionSpin_conj_mul hn, mul_assoc S]
+      rw [← mul_assoc, mul_mul_mul_of_mul_self_eq_one (transverseReflectionSpin_mul_self hn),
+        mul_assoc S]
     _ = _ := by
       have hv := transverseReflectionSpin_congr_vectorSpinInsertion hn p
       rw [chiralAdjoint_transverseReflectionSpin] at hv
@@ -193,8 +186,10 @@ theorem transverseReflectionSpin_congr_sigmaMatrix_mul_gamma5 {n : EuclideanSpac
       (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) v)
       (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) w) := by
     simp only [S, sigmaMatrix_def, mul_smul_comm, smul_mul_assoc, mul_sub, sub_mul,
-      transverseReflectionSpin_conj_mul hn, transverseReflectionSpin_mul_gammaMatrix_mul hn]
-  rw [transverseReflectionSpin_congr_gamma_inl_zero_mul n, transverseReflectionSpin_conj_mul hn,
+      mul_mul_mul_of_mul_self_eq_one (transverseReflectionSpin_mul_self hn),
+      transverseReflectionSpin_mul_gammaMatrix_mul hn]
+  rw [transverseReflectionSpin_congr_gamma_inl_zero_mul n,
+    mul_mul_mul_of_mul_self_eq_one (transverseReflectionSpin_mul_self hn),
     hσ, transverseReflectionSpin_mul_gamma5_mul hn]
   simp only [mul_neg]
 
