@@ -23,7 +23,7 @@ spectra in the two regimes of the photon energy.
   (`tendsto_photonFlux_div_photonFlux_nhdsGT_zero`).
 * Above the coherence bounds both spectra are exponentially suppressed, the one with the lower
   coherence bound faster: if `b_t / γ_t < b_s / γ_s` then `n_s(k) / n_t(k) → 0` as `k → ∞`
-  (`tendsto_photonFlux_div_photonFlux_atTop`), whatever the charges.
+  (`tendsto_photonFlux_div_photonFlux_atTop_nhds_zero`), whatever the charges.
 
 For a gold nucleus (`Z = 79`, radius about `6.4 fm`) and a proton (`Z = 1`, radius about
 `0.9 fm`) at the same Lorentz factor, with each minimum impact parameter taken as the source
@@ -59,21 +59,18 @@ open Flux
 
 variable {s t : ChargedSource} {α bs bt : ℝ}
 
-/-- The ratio of two spectra at a common photon energy is the ratio of the squared charges times
-the ratio of the two flux profiles. -/
-private theorem photonFlux_div_photonFlux (hα : α ≠ 0) {k : ℝ} (hk : k ≠ 0) :
+/-- The ratio of two spectra as the ratio of the squared charges times the ratio of the profile at
+a dilated argument to the profile itself: with `ξ = b_t k / γ_t` and `c = b_s γ_t / (γ_s b_t)`,
+`n_s(k) / n_t(k) = (Z_s² / Z_t²) · P(c ξ) / P(ξ)`. -/
+private theorem photonFlux_div_photonFlux_eq_dilate (hγs : 0 < s.gamma) (hγt : 0 < t.gamma)
+    (hbt : 0 < bt) (hα : α ≠ 0) {k : ℝ} (hk : k ≠ 0) :
     s.photonFlux α bs k / t.photonFlux α bt k = s.charge ^ 2 / t.charge ^ 2 *
-      (photonFluxProfile (k * bs / s.gamma) / photonFluxProfile (k * bt / t.gamma)) := by
-  rw [photonFlux_def, photonFlux_def, mul_div_mul_comm]
-  congr 1
-  rcases eq_or_ne t.charge 0 with ht | ht
-  · simp [ht]
-  · field_simp
-
-/-- The scaling variable of `s` is a fixed multiple of that of `t`. -/
-private theorem mul_div_gamma_eq (hγs : 0 < s.gamma) (hγt : 0 < t.gamma) (hbt : 0 < bt) (k : ℝ) :
-    k * bs / s.gamma = bs * t.gamma / (s.gamma * bt) * (bt / t.gamma * k) := by
-  field_simp
+      (photonFluxProfile (bs * t.gamma / (s.gamma * bt) * (bt / t.gamma * k)) /
+        photonFluxProfile (bt / t.gamma * k)) := by
+  have hs : bs * t.gamma / (s.gamma * bt) * (bt / t.gamma * k) = k * bs / s.gamma := by
+    field_simp
+  have ht : bt / t.gamma * k = k * bt / t.gamma := by ring
+  rw [hs, ht, photonFlux_div_photonFlux s t hα hk]
 
 /-- **Far below both coherence bounds the spectra are in the ratio of the squared charges:**
 `n_s(k) / n_t(k) → Z_s² / Z_t²` as `k → 0⁺`, for any positive Lorentz factors and minimum impact
@@ -91,17 +88,14 @@ theorem tendsto_photonFlux_div_photonFlux_nhdsGT_zero (hγs : 0 < s.gamma) (hγt
       (by positivity))
   have h := ((hratio.comp hscale).const_mul (s.charge ^ 2 / t.charge ^ 2))
   rw [mul_one] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with k (hk : 0 < k)
-  have hkt : k * bt / t.gamma = bt / t.gamma * k := by ring
-  simp only [Function.comp_apply, Pi.div_apply]
-  rw [photonFlux_div_photonFlux hα hk.ne', mul_div_gamma_eq hγs hγt hbt k, hkt]
+  exact h.congr' (eventually_mem_nhdsWithin.mono fun k (hk : 0 < k) ↦
+    (photonFlux_div_photonFlux_eq_dilate hγs hγt hbt hα hk.ne').symm)
 
-/-- **Above the coherence bounds the source with the lower bound is exponentially dimmer:** if
+/-- **At large photon energy the source with the lower coherence bound is negligible:** if
 the maximal coherent photon energy `γ_s / b_s` of `s` is below the one `γ_t / b_t` of `t`, then
 `n_s(k) / n_t(k) → 0` as `k → ∞`, whatever the two charges. -/
-theorem tendsto_photonFlux_div_photonFlux_atTop (hγs : 0 < s.gamma) (hγt : 0 < t.gamma)
-    (hbt : 0 < bt) (hα : α ≠ 0) (hlt : bt / t.gamma < bs / s.gamma) :
+theorem tendsto_photonFlux_div_photonFlux_atTop_nhds_zero (hγs : 0 < s.gamma)
+    (hγt : 0 < t.gamma) (hbt : 0 < bt) (hα : α ≠ 0) (hlt : bt / t.gamma < bs / s.gamma) :
     Tendsto (fun k ↦ s.photonFlux α bs k / t.photonFlux α bt k) atTop (𝓝 0) := by
   have hscale : Tendsto (fun k : ℝ ↦ bt / t.gamma * k) atTop atTop :=
     tendsto_id.const_mul_atTop (by positivity)
@@ -109,14 +103,11 @@ theorem tendsto_photonFlux_div_photonFlux_atTop (hγs : 0 < s.gamma) (hγt : 0 <
     rw [div_lt_div_iff₀ hγt hγs] at hlt
     rw [one_lt_div (by positivity)]
     linarith
-  have h := ((tendsto_photonFluxProfile_const_mul_div_atTop hc).comp hscale).const_mul
-    (s.charge ^ 2 / t.charge ^ 2)
+  have h := ((tendsto_photonFluxProfile_const_mul_div_atTop_nhds_zero hc).comp
+    hscale).const_mul (s.charge ^ 2 / t.charge ^ 2)
   rw [mul_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with k (hk : 0 < k)
-  have hkt : k * bt / t.gamma = bt / t.gamma * k := by ring
-  simp only [Function.comp_apply]
-  rw [photonFlux_div_photonFlux hα hk.ne', mul_div_gamma_eq hγs hγt hbt k, hkt]
+  exact h.congr' ((eventually_gt_atTop 0).mono fun k hk ↦
+    (photonFlux_div_photonFlux_eq_dilate hγs hγt hbt hα hk.ne').symm)
 
 /-- **At low photon energy the source with the larger squared charge is the brighter one:** if
 `Z_t² < Z_s²` then `n_t(k) < n_s(k)` for all small enough positive photon energies, whatever the
@@ -144,7 +135,7 @@ energies, whatever the charge of `s`. -/
 theorem eventually_photonFlux_lt_photonFlux_atTop (hγs : 0 < s.gamma) (hγt : 0 < t.gamma)
     (hbt : 0 < bt) (hα : 0 < α) (ht : t.charge ≠ 0) (hlt : bt / t.gamma < bs / s.gamma) :
     ∀ᶠ k in atTop, s.photonFlux α bs k < t.photonFlux α bt k := by
-  have hlim := tendsto_photonFlux_div_photonFlux_atTop hγs hγt hbt hα.ne' hlt
+  have hlim := tendsto_photonFlux_div_photonFlux_atTop_nhds_zero hγs hγt hbt hα.ne' hlt
   filter_upwards [hlim.eventually (eventually_lt_nhds one_pos), eventually_gt_atTop 0]
     with k hk hk0
   exact (div_lt_one (photonFlux_pos ht hγt hα hbt hk0)).1 hk
@@ -161,19 +152,12 @@ theorem exists_photonFlux_eq_photonFlux (hγs : 0 < s.gamma) (hγt : 0 < t.gamma
   have hbs : 0 < bs := by
     have : 0 < bs / s.gamma := (div_pos hbt hγt).trans hlt
     exact (div_pos_iff_of_pos_right hγs).1 this
-  obtain ⟨k₁, hk₁, hk₁0⟩ := ((eventually_photonFlux_lt_photonFlux_nhdsGT_zero hγs hγt hbs hbt hα
-    hZ).and self_mem_nhdsWithin).exists
-  obtain ⟨k₂, hk₂, hk₁₂⟩ := ((eventually_photonFlux_lt_photonFlux_atTop hγs hγt hbt hα ht
-    hlt).and (eventually_gt_atTop k₁)).exists
-  have hk₁0' : 0 < k₁ := hk₁0
-  -- The difference `n_s - n_t` is continuous on `[k₁, k₂] ⊆ (0, ∞)`, positive at `k₁` and
-  -- negative at `k₂`, so it vanishes in between.
-  have hcont : ContinuousOn (fun k ↦ s.photonFlux α bs k - t.photonFlux α bt k) (Icc k₁ k₂) :=
-    ((continuousOn_photonFlux hγs hbs).sub (continuousOn_photonFlux hγt hbt)).mono
-      fun k hk ↦ mem_Ioi.2 (hk₁0'.trans_le hk.1)
-  obtain ⟨k, hk, hk0⟩ := intermediate_value_Icc' hk₁₂.le hcont
-    (mem_Icc.2 ⟨sub_nonpos.2 hk₂.le, sub_nonneg.2 hk₁.le⟩)
-  exact ⟨k, hk₁0'.trans_le hk.1, sub_eq_zero.1 hk0⟩
+  obtain ⟨k, hk, h⟩ := isPreconnected_Ioi.intermediate_value₂_eventually₂
+    (le_principal_iff.2 self_mem_nhdsWithin) (le_principal_iff.2 (Ioi_mem_atTop 0))
+    (continuousOn_photonFlux hγt hbt) (continuousOn_photonFlux hγs hbs)
+    ((eventually_photonFlux_lt_photonFlux_nhdsGT_zero hγs hγt hbs hbt hα hZ).mono fun _ h ↦ h.le)
+    ((eventually_photonFlux_lt_photonFlux_atTop hγs hγt hbt hα ht hlt).mono fun _ h ↦ h.le)
+  exact ⟨k, hk, h.symm⟩
 
 end Kinematics.ChargedSource
 

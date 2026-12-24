@@ -337,6 +337,20 @@ theorem charge_sq_mul_photonFlux_eq_charge_sq_mul (s t : ChargedSource)
   rw [photonFlux_def, photonFlux_def, h]
   ring
 
+/-- **The ratio of two spectra is the ratio of the squared charges times the ratio of the
+profiles.** At a common nonzero photon energy `k`, two point sources with Lorentz factors `γ_s`,
+`γ_t` and minimum impact parameters `b_s`, `b_t` have spectra in the ratio
+`n_s(k) / n_t(k) = (Z_s² / Z_t²) · P(k b_s / γ_s) / P(k b_t / γ_t)`, where `P` is
+`photonFluxProfile`. -/
+theorem photonFlux_div_photonFlux (s t : ChargedSource) {bs bt : ℝ} (hα : α ≠ 0) (hk : k ≠ 0) :
+    s.photonFlux α bs k / t.photonFlux α bt k = s.charge ^ 2 / t.charge ^ 2 *
+      (photonFluxProfile (k * bs / s.gamma) / photonFluxProfile (k * bt / t.gamma)) := by
+  rw [photonFlux_def, photonFlux_def, mul_div_mul_comm]
+  congr 1
+  rcases eq_or_ne t.charge 0 with ht | ht
+  · simp [ht]
+  · field_simp
+
 /-- **At small photon energy the flux is the inverse energy times a logarithm.** For a point
 source the maximal coherent photon energy is `γ / b_min`, and the spectrum behaves as
 `(2 Z² α / π) (1/k) log (γ / (k b_min))`, the logarithm of the ratio of that maximum to the actual

@@ -17,8 +17,8 @@ At large dimensionless argument `ξ = k b_min / γ`, the integrated photon flux 
 asymptotic to `(π/4) exp(-2ξ)`. The coefficient and the rate follow from the common Hankel
 asymptotic of the modified Bessel functions and the tail integral representation of the
 profile. The result gives the exact leading large-energy spectrum of a point source, and shows
-that dilating the argument by `c > 1` makes the profile exponentially smaller
-(`tendsto_photonFluxProfile_const_mul_div_atTop`).
+that dilating the argument by `c > 1` makes the profile negligible beside the undilated one
+(`tendsto_photonFluxProfile_const_mul_div_atTop_nhds_zero`).
 
 ## References
 
@@ -55,10 +55,10 @@ theorem isEquivalent_photonFluxProfile_atTop :
   exact (h.congr_left ((eventually_gt_atTop 0).mono fun _ hξ ↦
     (photonFluxProfile_eq_integral hξ).symm)).congr_right (.of_forall hexp)
 
-/-- **A dilated profile is exponentially smaller at large argument:** for `c > 1`,
-`photonFluxProfile (c ξ) / photonFluxProfile ξ → 0` as `ξ → ∞`. By
-`isEquivalent_photonFluxProfile_atTop` the ratio is asymptotic to `exp (-2 (c - 1) ξ)`. -/
-theorem tendsto_photonFluxProfile_const_mul_div_atTop {c : ℝ} (hc : 1 < c) :
+/-- **A dilated profile is negligible beside the undilated one at large argument:** for `c > 1`,
+`photonFluxProfile (c ξ) / photonFluxProfile ξ → 0` as `ξ → ∞`. The proof compares both with
+`isEquivalent_photonFluxProfile_atTop`. -/
+theorem tendsto_photonFluxProfile_const_mul_div_atTop_nhds_zero {c : ℝ} (hc : 1 < c) :
     Tendsto (fun ξ ↦ photonFluxProfile (c * ξ) / photonFluxProfile ξ) atTop (𝓝 0) := by
   have hscale : Tendsto (fun ξ : ℝ ↦ c * ξ) atTop atTop :=
     tendsto_id.const_mul_atTop (by linarith)
@@ -70,7 +70,8 @@ theorem tendsto_photonFluxProfile_const_mul_div_atTop {c : ℝ} (hc : 1 < c) :
   refine hexp.congr fun ξ ↦ ?_
   simp only [Pi.div_apply, Function.comp_apply]
   rw [mul_div_mul_left _ _ (by positivity), ← exp_sub]
-  ring_nf
+  congr 1
+  ring
 
 end Flux
 
