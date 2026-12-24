@@ -61,11 +61,9 @@ def chromoelectric (Dt : A) (D : Fin 3 → A) (j : Fin 3) : A :=
 def chromomagnetic (D : Fin 3 → A) (j : Fin 3) : A :=
   I • ⁅D (j + 1), D (j + 2)⁆
 
-@[simp]
 theorem chromoelectric_apply (Dt : A) (D : Fin 3 → A) (j : Fin 3) :
     chromoelectric Dt D j = -I • ⁅Dt, D j⁆ := (rfl)
 
-@[simp]
 theorem chromomagnetic_apply (D : Fin 3 → A) (j : Fin 3) :
     chromomagnetic D j = I • ⁅D (j + 1), D (j + 2)⁆ := (rfl)
 
@@ -220,7 +218,7 @@ theorem antiquarkOperator_spinOrbit (m : ℝ) (Dt : A) (D : Fin 3 → A) :
 change of gauge that conjugates the covariant derivatives conjugates the resulting operator
 entries by the same transformation. -/
 @[simp]
-theorem map_operator {F : Type*} [FunLike F A B] [AlgHomClass F ℂ A B]
+theorem operator_map {F : Type*} [FunLike F A B] [AlgHomClass F ℂ A B]
     (f : F) (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
     (operator m Dt D b).map f = operator m (f Dt) (fun j => f (D j)) b := by
   have map_scalar (a : A) : (Matrix.scalar (Fin 2) a).map f =
@@ -228,17 +226,17 @@ theorem map_operator {F : Type*} [FunLike F A B] [AlgHomClass F ℂ A B]
     simp only [Matrix.scalar_apply, Matrix.diagonal_map (map_zero f)]
   cases b <;>
     simp only [operator, Matrix.map_smul f _ (map_smul f _), map_scalar,
-      map_vectorMatrixOp, chromoelectric_apply,
+      vectorMatrixOp_map, chromoelectric_apply,
       chromomagnetic_apply, funext (chromomagnetic_apply (fun j => f (D j))), Ring.lie_def,
       map_smul f, map_pow f, map_sum f, map_mul f, map_add f, map_sub f]
 
 /-- The same covariance law holds for the antiquark operators. -/
 @[simp]
-theorem map_antiquarkOperator {F : Type*} [FunLike F A B] [AlgHomClass F ℂ A B]
+theorem antiquarkOperator_map {F : Type*} [FunLike F A B] [AlgHomClass F ℂ A B]
     (f : F) (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
     (antiquarkOperator m Dt D b).map f =
       antiquarkOperator m (f Dt) (fun j => f (D j)) b := by
-  cases b <;> simp only [antiquarkOperator, Matrix.map_neg f (map_neg f), map_operator]
+  cases b <;> simp only [antiquarkOperator, Matrix.map_neg f (map_neg f), operator_map]
 
 /-- The sum of the quark spatial kinetic and magnetic terms has the Pauli-square form. -/
 theorem operator_kinetic_add_operator_magnetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
@@ -264,7 +262,8 @@ def bilinearDensity (ev : V →ₗ[ℂ] W) (ψ : Fin 2 → V) :
 
 /-- The bilinear density is the spin sum of the colour inner products with the action of
 all the operator entries. -/
-theorem bilinearDensity_def (ev : V →ₗ[ℂ] W) (ψ : Fin 2 → V)
+@[simp]
+theorem bilinearDensity_apply (ev : V →ₗ[ℂ] W) (ψ : Fin 2 → V)
     (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V)) :
     bilinearDensity ev ψ K = ∑ a, inner ℂ (ev (ψ a)) (ev (∑ b, K a b (ψ b))) := by
   simp [bilinearDensity, PiLp.inner_apply]
@@ -281,7 +280,7 @@ theorem bilinearDensity_eq_of_intertwines {V' W' : Type*} [AddCommGroup V'] [Mod
     (hU : ∀ x y, inner ℂ (ev' (U x)) (ev' (U y)) = inner ℂ (ev x) (ev y))
     (ψ : Fin 2 → V) :
     bilinearDensity ev' (fun a => U (ψ a)) K' = bilinearDensity ev ψ K := by
-  simp only [bilinearDensity_def, hK, ← map_sum, hU]
+  simp only [bilinearDensity_apply, hK, ← map_sum, hU]
 
 /-- The number-conserving heavy-field contribution to the NRQCD Lagrangian at the evaluation
 point, for a common coefficient assignment `c` on the quark and antiquark terms. In the usual
@@ -312,8 +311,8 @@ theorem bilinearLagrangian_conjAlgEquiv {V' W' : Type*} [AddCommGroup V'] [Modul
       c (fun a => U (ψ a)) (fun a => U (χ a)) = bilinearLagrangian ev m Dt D c ψ χ := by
   rw [bilinearLagrangian_def, bilinearLagrangian_def]
   refine Finset.sum_congr rfl fun b _ => ?_
-  have hq := BilinearTerm.map_operator (U.conjAlgEquiv ℂ) m Dt D b
-  have ha := BilinearTerm.map_antiquarkOperator (U.conjAlgEquiv ℂ) m Dt D b
+  have hq := BilinearTerm.operator_map (U.conjAlgEquiv ℂ) m Dt D b
+  have ha := BilinearTerm.antiquarkOperator_map (U.conjAlgEquiv ℂ) m Dt D b
   rw [← hq, ← ha]
   congr 1
   congr 1 <;>

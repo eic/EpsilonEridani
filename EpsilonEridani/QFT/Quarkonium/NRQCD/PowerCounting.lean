@@ -126,9 +126,8 @@ theorem totalDegree_le_totalDegree_compositeDeg {o : FreeMonoid B} {b : B} (hb :
 least `k` times its number of factors. -/
 theorem mul_length_le_totalDegree_compositeDeg {k : ℕ} (h : ∀ b, k ≤ totalDegree (deg b))
     (o : FreeMonoid B) : k * o.toList.length ≤ totalDegree (compositeDeg deg o) := by
-  rw [totalDegree_compositeDeg,
-    ← List.length_map (f := fun b => totalDegree (deg b))]
-  simpa [Nat.nsmul_eq_mul, Nat.mul_comm] using List.length_nsmul_le_sum
+  rw [totalDegree_compositeDeg, Nat.mul_comm k]
+  simpa only [Nat.nsmul_eq_mul, List.length_map] using List.length_nsmul_le_sum
     (o.toList.map fun b => totalDegree (deg b)) k (fun _ hi => by
       obtain ⟨b, -, rfl⟩ := List.mem_map.1 hi
       exact h b)
