@@ -39,12 +39,16 @@ defined: this is `EpsilonEridani.ae_exists_forall_lt_pi` applied to the emission
 for any kernels, since each `emissionLaw (K j) T` is σ-finite and has a density, so gives no mass
 to a single scale.
 
-The kernels are taken continuous and non-negative below `T`, with
-divergent integrals as the scale falls, which is what makes each `emissionLaw (K j) T` a
-probability measure. For a kernel `K j` continuous and non-negative at all scales, with a
-continuous overestimate `G j ≥ K j`, the kernel-composition model of the veto algorithm has the
-same law `emissionLaw (K j) T` (`EpsilonEridani.QFT.Shower.vetoLaw_apply`), so the statements apply
-to proposals produced that way as well. For constant kernels, read in the
+The kernels are taken continuous and non-negative below `T`, with divergent integrals as the scale
+falls, which is what makes each `emissionLaw (K j) T` a probability measure. The winning-channel
+results need the divergence, and the non-negativity outside
+`map_restrict_pi_emissionLaw_eq_withDensity_div`, only for the channels other than the winner
+`i`, whose own emission law may be a sub-probability measure.
+
+For a kernel `K j` continuous and non-negative at all scales, with a continuous overestimate
+`G j ≥ K j`, the kernel-composition model of the veto algorithm has the same law
+`emissionLaw (K j) T` (`EpsilonEridani.QFT.Shower.vetoLaw_apply`), so the statements apply to
+proposals produced that way as well. For constant kernels, read in the
 decrement `T - t`, this is the race of exponential clocks of
 `TauCeti/Probability/Distributions/Exponential/Race.lean`, which the winning-channel part of this
 file adapts: the general race law behind `map_restrict_pi_emissionLaw` follows
@@ -167,9 +171,9 @@ theorem hasLaw_iSup_emissionLaw [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω] 
 /-- **The law of the winning scale.** On the event that channel `i` proposes strictly above every
 other channel, its scale has density `K i t * sudakov (∑ j, K j) t T` on the scales below `T`:
 the rate of channel `i` times the probability that no channel at all emits above `t`. -/
-theorem map_restrict_pi_emissionLaw (hK : ∀ j, ContinuousOn (K j) (Iic T))
-    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
-    (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) (i : ι) :
+theorem map_restrict_pi_emissionLaw (i : ι) (hK : ∀ j, ContinuousOn (K j) (Iic T))
+    (hK0 : ∀ j, j ≠ i → ∀ t < T, 0 ≤ K j t)
+    (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     ((Measure.pi fun j => emissionLaw (K j) T).restrict {x | ∀ j, j ≠ i → x j < x i}).map
         (fun x => x i) =
       (volume.restrict (Iic T)).withDensity fun t =>
@@ -185,8 +189,8 @@ theorem map_restrict_pi_emissionLaw (hK : ∀ j, ContinuousOn (K j) (Iic T))
       g t = ENNReal.ofReal (∏ j : {j // j ≠ i}, sudakov (K j) t T) := by
     rw [ENNReal.ofReal_prod_of_nonneg fun j _ => (sudakov_pos _ _ _).le]
     refine Finset.prod_congr rfl fun j _ => ?_
-    rw [measure_congr Iio_ae_eq_Iic,
-      emissionLaw_Iic_of_continuousOn (hK j) (hK0 j) (hdiv j) t, emissionCDF_of_le ht]
+    rw [measure_congr Iio_ae_eq_Iic, emissionLaw_Iic_of_continuousOn (hK j) (hK0 j j.property)
+      (hdiv j j.property) t, emissionCDF_of_le ht]
   rw [map_restrict_pi_setOfPred_forall_lt, emissionLaw_def (K i),
     ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov ((hK i).aemeasurable measurableSet_Iic)
       fun _ ht => (hK i).intervalIntegrable_of_Iic ht) hg.aemeasurable]
@@ -201,9 +205,9 @@ theorem map_restrict_pi_emissionLaw (hK : ∀ j, ContinuousOn (K j) (Iic T))
 every other channel, its scale has law `emissionLaw (∑ j, K j) T` with density
 `K i t / ∑ j, K j t`: the first emission is drawn from the summed kernel, and given that it happens
 at the scale `t`, it is in channel `i` with probability `K i t / ∑ j, K j t`. -/
-theorem map_restrict_pi_emissionLaw_eq_withDensity_div
+theorem map_restrict_pi_emissionLaw_eq_withDensity_div (i : ι)
     (hK : ∀ j, ContinuousOn (K j) (Iic T)) (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
-    (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) (i : ι) :
+    (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     ((Measure.pi fun j => emissionLaw (K j) T).restrict {x | ∀ j, j ≠ i → x j < x i}).map
         (fun x => x i) =
       (emissionLaw (∑ j, K j) T).withDensity fun t =>
@@ -215,7 +219,7 @@ theorem map_restrict_pi_emissionLaw_eq_withDensity_div
       (((hK i).aemeasurable measurableSet_Iic).div ?_)
     rw [← Finset.sum_fn]
     exact hKs.aemeasurable measurableSet_Iic
-  rw [map_restrict_pi_emissionLaw hK hK0 hdiv i, emissionLaw_def,
+  rw [map_restrict_pi_emissionLaw i hK (fun j _ => hK0 j) hdiv, emissionLaw_def,
     ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov (hKs.aemeasurable measurableSet_Iic)
       fun _ ht => hKs.intervalIntegrable_of_Iic ht) hg]
   refine withDensity_congr_ae ?_
@@ -234,12 +238,12 @@ theorem map_restrict_pi_emissionLaw_eq_withDensity_div
 
 /-- **The probability that a channel wins.** Channel `i` proposes strictly above every other channel
 with probability `∫ K i t * sudakov (∑ j, K j) t T` over the scales `t` below `T`. -/
-theorem pi_emissionLaw_setOfPred_forall_lt (hK : ∀ j, ContinuousOn (K j) (Iic T))
-    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
-    (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) (i : ι) :
+theorem pi_emissionLaw_setOfPred_forall_lt (i : ι) (hK : ∀ j, ContinuousOn (K j) (Iic T))
+    (hK0 : ∀ j, j ≠ i → ∀ t < T, 0 ≤ K j t)
+    (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     Measure.pi (fun j => emissionLaw (K j) T) {x | ∀ j, j ≠ i → x j < x i} =
       ∫⁻ t in Iic T, ENNReal.ofReal (K i t * sudakov (∑ j, K j) t T) := by
-  have h := congrArg (· univ) (map_restrict_pi_emissionLaw hK hK0 hdiv i)
+  have h := congrArg (· univ) (map_restrict_pi_emissionLaw i hK hK0 hdiv)
   simpa only [Measure.map_apply (measurable_pi_apply i) MeasurableSet.univ, preimage_univ,
     Measure.restrict_apply_univ, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] using h
