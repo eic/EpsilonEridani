@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Derivative
 public import EpsilonEridani.Mathematics.Analysis.Normed.Operator.LinearIsometryExtensions
-import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.CalculusExtensions
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 
 /-!
 # Local covariant-derivative quark bilinears
@@ -99,6 +99,11 @@ theorem iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
   have hTransport := W.iteratedDeriv_map_apply_add_smul_zero_eq_iterate_covariantDerivAlong ρ a n
   rw [iteratedDeriv_fun_sum (fun i _ => contDiffAt_const.inner ℂ (h i))]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [iteratedDeriv_inner_const_left _ (h i), hTransport]
+  have hPairing :=
+    ((innerSL ℂ (ψ f a v (chiralBasis.coord i))).restrictScalars ℝ).iteratedDeriv_comp_left
+      (h i) le_rfl
+  simp only [ContinuousLinearMap.coe_restrictScalars', coe_innerSL_apply, Function.comp_def]
+    at hPairing
+  rw [hPairing, hTransport]
 
 end EpsilonEridani.Particles.Parton.GPD
