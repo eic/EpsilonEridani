@@ -83,6 +83,12 @@ private def triB : Fin 4 → ℝ := ![2, 1, 0, 1]
 /-- The third momentum of the triple, with spatial part `(0, 1, 1)`. -/
 private def triC : Fin 4 → ℝ := ![2, 0, 1, 1]
 
+private theorem triA_ne_triB : triA ≠ triB := by simp [triA, triB]
+
+private theorem triA_ne_triC : triA ≠ triC := by simp [triA, triC]
+
+private theorem triB_ne_triC : triB ≠ triC := by simp [triB, triC]
+
 private theorem energy_tri {x : Fin 4 → ℝ} (hx : x = triA ∨ x = triB ∨ x = triC) :
     restFrameFour.energy x = 2 := by
   rcases hx with rfl | rfl | rfl <;> simp [triA, triB, triC]
@@ -118,7 +124,7 @@ private theorem angle_tri {x y : Fin 4 → ℝ} (hx : x = triA ∨ x = triB ∨ 
 
 private theorem angle_add_triC_lt : restFrameFour.angle (triA + triB) triC <
     restFrameFour.angle triA triB := by
-  rw [angle_def, angle_def, cosAngle_tri (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB])]
+  rw [angle_def, angle_def, cosAngle_tri (.inl rfl) (.inr (.inl rfl)) triA_ne_triB]
   exact Real.arccos_lt_arccos (by norm_num) one_half_lt_cosAngle_add_triC
     (restFrameFour.cosAngle_le_one gFour_isSymm apply_spatialPart_self_restFrameFour_nonpos _ _)
 
@@ -131,9 +137,9 @@ private theorem genKtBeamDist_tri (p : ℝ) {x : Fin 4 → ℝ} (hx : x = triA �
 private theorem genKtDist_tri (p R : ℝ) {x y : Fin 4 → ℝ} (hx : x = triA ∨ x = triB ∨ x = triC)
     (hy : y = triA ∨ y = triB ∨ y = triC) (hxy : x ≠ y) :
     restFrameFour.genKtDist p R x y =
-      restFrameFour.genKtBeamDist p triC * Real.arccos (1 / 2) ^ 2 / R ^ 2 := by
-  rw [genKtDist_def, angle_def, cosAngle_tri hx hy hxy, genKtBeamDist_tri p hx,
-    genKtBeamDist_tri p hy, min_self]
+      restFrameFour.genKtBeamDist p triC * (Real.pi / 3) ^ 2 / R ^ 2 := by
+  rw [genKtDist_def, angle_tri hx hy hxy, genKtBeamDist_tri p hx, genKtBeamDist_tri p hy,
+    min_self]
 
 /-- After merging `triA` with `triB` in the `E` scheme, the generalised-`k_T` distance of the
 merged pseudojet to `triC` is below the distance of `triA` to `triB`, for every exponent. -/
@@ -153,8 +159,8 @@ private theorem genKtDist_add_triC_lt (p : ℝ) {R : ℝ} (hR : R ≠ 0) :
         gcongr
         exact angle_add_triC_lt
     _ = restFrameFour.genKtDist p R triA triB := by
-        rw [genKtDist_tri p R (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB]), angle_def,
-          cosAngle_tri (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB])]
+        rw [genKtDist_tri p R (.inl rfl) (.inr (.inl rfl)) triA_ne_triB,
+          angle_tri (.inl rfl) (.inr (.inl rfl)) triA_ne_triB]
 
 /-- In the `E` scheme the generalised-`k_T` distance is not merge-monotone in the rest frame of
 `gFour`, for any exponent `p` and nonzero radius `R`: the momenta `(2, 1, 1, 0)`, `(2, 1, 0, 1)`
@@ -163,12 +169,9 @@ closer to the third. -/
 theorem not_isMergeMonotone_genKtDist_eScheme_restFrameFour (p : ℝ) {R : ℝ} (hR : R ≠ 0) :
     ¬ (eScheme (Fin 4 → ℝ)).IsMergeMonotone (restFrameFour.genKtDist p R) := by
   intro h
-  have hd := genKtDist_tri p R (x := triA) (y := triB) (.inl rfl) (.inr (.inl rfl))
-    (by simp [triA, triB])
-  have hAC := genKtDist_tri p R (x := triA) (y := triC) (.inl rfl) (.inr (.inr rfl))
-    (by simp [triA, triC])
-  have hBC := genKtDist_tri p R (x := triB) (y := triC) (.inr (.inl rfl)) (.inr (.inr rfl))
-    (by simp [triB, triC])
+  have hd := genKtDist_tri p R (.inl rfl) (.inr (.inl rfl)) triA_ne_triB
+  have hAC := genKtDist_tri p R (.inl rfl) (.inr (.inr rfl)) triA_ne_triC
+  have hBC := genKtDist_tri p R (.inr (.inl rfl)) (.inr (.inr rfl)) triB_ne_triC
   have hle := RecombinationScheme.isMergeMonotone_def.1 h triA triB triC (by rw [hd, hAC])
     (by rw [hd, hBC])
   rw [eScheme_merge] at hle
@@ -192,19 +195,20 @@ theorem exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE (p : ℝ) {R : �
   set m := restFrameFour.genKtMeasure gFour_isSymm p R with hm
   -- the pairs merged are at opening angle at most `π / 3 ≤ |R|`, so below their beam distances
   have hAB : restFrameFour.angle triA triB ≤ |R| := by
-    rwa [angle_tri (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB])]
+    rwa [angle_tri (.inl rfl) (.inr (.inl rfl)) triA_ne_triB]
   have hABC : restFrameFour.angle ((eScheme _).merge triA triB) triC ≤ |R| := by
     rw [eScheme_merge]
     exact angle_add_triC_lt.le.trans hAB
   have hmem : ∀ x ∈ triA ::ₘ triB ::ₘ triC ::ₘ 0, x = triA ∨ x = triB ∨ x = triC := by simp
-  have hnd : (triA ::ₘ triB ::ₘ triC ::ₘ 0).Nodup := by simp [triA, triB, triC]
+  have hnd : (triA ::ₘ triB ::ₘ triC ::ₘ 0).Nodup := by
+    simp [triA_ne_triB, triA_ne_triC, triB_ne_triC]
   -- the first merge: all three pair distances are equal and below every beam distance
   have h1pair (c d : Fin 4 → ℝ) (r : Multiset (Fin 4 → ℝ))
       (h : c ::ₘ d ::ₘ r = triA ::ₘ triB ::ₘ triC ::ₘ 0) :
       m.pairDist triA triB ≤ m.pairDist c d := by
     have hne : c ≠ d := Multiset.ne_of_nodup_cons_cons (h ▸ hnd)
-    rw [hm, genKtMeasure_pairDist, genKtDist_tri p R (.inl rfl) (.inr (.inl rfl))
-      (by simp [triA, triB]), genKtDist_tri p R (hmem c (h ▸ by simp)) (hmem d (h ▸ by simp)) hne]
+    rw [hm, genKtMeasure_pairDist, genKtDist_tri p R (.inl rfl) (.inr (.inl rfl)) triA_ne_triB,
+      genKtDist_tri p R (hmem c (h ▸ by simp)) (hmem d (h ▸ by simp)) hne]
   have h1beam (c : Fin 4 → ℝ) (hc : c ∈ triA ::ₘ triB ::ₘ triC ::ₘ 0) :
       m.pairDist triA triB ≤ m.beamDist c := by
     rw [hm, genKtMeasure_pairDist, genKtMeasure_beamDist, genKtBeamDist_tri p (hmem c hc),
@@ -238,6 +242,18 @@ private theorem durhamDist_tri (Q2 : ℝ) {x y : Fin 4 → ℝ} (hx : x = triA �
   rw [durhamDist_def, energy_tri hx, energy_tri hy, cosAngle_tri hx hy hxy]
   norm_num
 
+/-- After merging `triA` with `triB` in the `E` scheme, the Durham distance `8 (1 - 1 / √3) / Q²`
+of the merged pseudojet to `triC` is below the distance `4 / Q²` of `triA` to `triB`. -/
+private theorem durhamDist_add_triC_lt {Q2 : ℝ} (hQ2 : 0 < Q2) :
+    restFrameFour.durhamDist Q2 (triA + triB) triC < restFrameFour.durhamDist Q2 triA triB := by
+  have hmin : min (restFrameFour.energy (triA + triB) ^ 2) (restFrameFour.energy triC ^ 2) = 4 := by
+    rw [map_add, energy_tri (.inl rfl), energy_tri (.inr (.inl rfl)), energy_tri (.inr (.inr rfl)),
+      min_eq_right (by norm_num)]
+    norm_num
+  rw [durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) triA_ne_triB, durhamDist_def, hmin,
+    div_lt_div_iff_of_pos_right hQ2]
+  linarith [one_half_lt_cosAngle_add_triC]
+
 /-- In the `E` scheme the Durham distance is not merge-monotone in the rest frame of `gFour`, for
 any `Q² > 0`: the momenta `(2, 1, 1, 0)`, `(2, 1, 0, 1)` and `(2, 0, 1, 1)` are at the same Durham
 distance `4 / Q²` from each other, and the sum `(4, 2, 1, 1)` of the first two is at the smaller
@@ -245,16 +261,12 @@ distance `8 (1 - 1 / √3) / Q²` from the third. -/
 theorem not_isMergeMonotone_durhamDist_eScheme_restFrameFour {Q2 : ℝ} (hQ2 : 0 < Q2) :
     ¬ (eScheme (Fin 4 → ℝ)).IsMergeMonotone (restFrameFour.durhamDist Q2) := by
   intro h
-  have hle := RecombinationScheme.isMergeMonotone_def.1 h triA triB triC
-    (by rw [durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB]),
-      durhamDist_tri Q2 (.inl rfl) (.inr (.inr rfl)) (by simp [triA, triC])])
-    (by rw [durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB]),
-      durhamDist_tri Q2 (.inr (.inl rfl)) (.inr (.inr rfl)) (by simp [triB, triC])])
-  rw [durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB]), eScheme_merge,
-    durhamDist_def, map_add, energy_tri (.inl rfl), energy_tri (.inr (.inl rfl)),
-    energy_tri (.inr (.inr rfl)), div_le_div_iff_of_pos_right hQ2] at hle
-  have := one_half_lt_cosAngle_add_triC
-  norm_num at hle
-  linarith
+  have hd := durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) triA_ne_triB
+  have hAC := durhamDist_tri Q2 (.inl rfl) (.inr (.inr rfl)) triA_ne_triC
+  have hBC := durhamDist_tri Q2 (.inr (.inl rfl)) (.inr (.inr rfl)) triB_ne_triC
+  have hle := RecombinationScheme.isMergeMonotone_def.1 h triA triB triC (by rw [hd, hAC])
+    (by rw [hd, hBC])
+  rw [eScheme_merge] at hle
+  exact (durhamDist_add_triC_lt hQ2).not_ge hle
 
 end EpsilonEridani.QFT.Jets.Frame.Witness
