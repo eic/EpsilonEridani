@@ -26,11 +26,12 @@ variable {R F E : Type*} [Semiring R]
 private theorem continuous_ofClass (φ : F) : Continuous ⇑(LinearMap.ofClass φ : E →ₗ[R] E) := by
   simpa only [LinearMap.coe_ofClass] using map_continuous φ
 
-variable {G : Type*} [Group G] [Monoid F]
-  [IsOneApplyEqSelf F] [IsMulApplyEqComp F] (ρ : G →* F)
+variable {G Hom : Type*} [Group G] [Monoid F]
+  [IsOneApplyEqSelf F] [IsMulApplyEqComp F]
+  [FunLike Hom G F] [MonoidHomClass Hom G F] (ρ : Hom)
 
 /-- A fixed group element acts by a continuous linear equivalence, with inverse given by
-the action of the inverse group element. -/
+the action of the inverse group element. The action may be any `MonoidHomClass` member. -/
 def continuousLinearEquivOfMonoidHom (g : G) : E ≃L[R] E :=
   ContinuousLinearEquiv.ofContinuousLinearMap
     ⟨LinearMap.ofClass (ρ g), continuous_ofClass (ρ g)⟩
