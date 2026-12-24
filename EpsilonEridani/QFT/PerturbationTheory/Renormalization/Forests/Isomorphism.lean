@@ -141,15 +141,22 @@ theorem disjointPartsEquiv_nonempty_iff (f : G.Iso H)
   rw [← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort]
   exact (disjointPartsMemberEquiv f hω M).symm.nonempty_congr
 
+-- Rewrite the entire union before `coe_disjointPartsEquiv_apply` expands the family.
+/-- Transporting a coproduct index maps the union of its parts' edge sets. -/
+@[simp↓]
+theorem biUnion_edgeSet_disjointPartsEquiv (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
+    (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) = f.mapEdgeSet (⋃ γ ∈ M.val, E(γ)) := by
+  rw [coe_disjointPartsEquiv_eq, biUnion_edgeSet_subgraphFamilyEquiv]
+
 /-- The contractions corresponding to two transported coproduct indices are isomorphic. -/
 noncomputable def disjointPartsContractIso (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     Iso (G.contract (⋃ γ ∈ M.val, E(γ)))
       (H.contract (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))) :=
-  contractIso f _ (by
-    rw [coe_disjointPartsEquiv_eq]
-    simp)
+  contractIso f _ (biUnion_edgeSet_disjointPartsEquiv f hω M).symm
 
 /-- The cograph isomorphism sends the class of each vertex to the class of its image. -/
 @[simp]
