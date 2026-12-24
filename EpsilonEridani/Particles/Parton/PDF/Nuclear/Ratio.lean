@@ -84,8 +84,8 @@ They are different functions, and the theorems below relate them.
   their isovector difference
   (`NuclearPdf.IsospinDecomposition.f2LO_perNucleon_of_boundIsospinSymmetry`).
   For lead-208 this writes `R_c`, and with it the difference `R_c - R`, through the bound proton's
-  isoscalar and isovector parts (the `NuclearPdf.IsospinDecomposition` version of
-  `isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208`).
+  isoscalar and isovector parts (in `NuclearPdf.IsospinDecomposition`,
+  `isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208_f2LO_boundProton`).
   At leading order the structure function is affine in the densities
   (`QFT.Scattering.DIS.f2LO_lineMap`), so that of the nucleon average is the nucleon average of
   the structure functions (`f2LO_nucleonAverage`), that of the isoscalar average is the isoscalar
@@ -756,7 +756,7 @@ proton's isoscalar and isovector parts,
 `R_c = 208 ((F₂^{p/A} + F₂^{n/A}) / 2 - (11 / 312) x (f_u^{p/A} - f_d^{p/A}))
   / (82 F₂^p + 126 F₂^n)`,
 with `F₂^{n/A}` the structure function of the isospin conjugate of the bound proton. -/
-theorem isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208
+theorem isoscalarCorrectedRatio_sub_structureFunctionRatio_isoscalarAverage_lead208_f2LO_boundProton
     {f : NuclearPdf Nucleus.lead208 LightFlavor} {D : f.IsospinDecomposition}
     (h : D.BoundIsospinSymmetry (Equiv.swap u d)) {q : Pdf LightFlavor} {x Q2 : ℝ}
     (hc : 82 * f2LO charge q x Q2 + 126 * f2LO charge (isospinConj u d q) x Q2 ≠ 0)
