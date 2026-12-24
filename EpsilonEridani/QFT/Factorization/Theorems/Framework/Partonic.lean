@@ -196,9 +196,9 @@ theorem partonicOrderConvolution_eq_sum_add_sum_range
 `δᵢⱼ δ(1 - z)` and the order-`n` coefficient functionals vanish on the zero test function, the
 order-`n` partonic sum is the order-`n` coefficient functional `C n j` plus terms involving only
 coefficient functionals of order `k < n`. -/
-theorem partonicOrderConvolution_eq_add_sum_range [DecidableEq Flavor]
-    (hD0 : ∀ i j, D 0 i j = if i = j then deltaAtOne 1 else 0) {n : ℕ}
-    (hC : ∀ i, C n i 0 = 0) (j : Flavor) :
+theorem partonicOrderConvolution_eq_add_sum_range [DecidableEq Flavor] {j : Flavor}
+    (hD0 : ∀ i, D 0 i j = if i = j then deltaAtOne 1 else 0) {n : ℕ}
+    (hC : ∀ i, C n i 0 = 0) :
     partonicOrderConvolution C D n j =
       C n j + ∑ k ∈ range n, ∑ i, conv (C k i) (D (n - k) i j) := by
   rw [partonicOrderConvolution_eq_sum_add_sum_range, sum_eq_single j]
@@ -284,13 +284,15 @@ theorem forall_le_partonicOrderConvolution_eq_iff [DecidableEq Flavor]
         sum_congr rfl fun k hk => by
           rw [ih k (mem_range.mp hk) (by have := mem_range.mp hk; omega)]
       rw [partonicCoefficient_def, ← hlow, ← h n hn j,
-        partonicOrderConvolution_eq_add_sum_range hD0 (hC n hn), add_sub_cancel_right]
+        partonicOrderConvolution_eq_add_sum_range (fun i => hD0 i j) (hC n hn),
+        add_sub_cancel_right]
   · intro h n hn j
     have hpc : ∀ i, partonicCoefficient F D n i 0 = 0 := fun i => by
       rw [← h n hn]
       exact hC n hn i
     rw [partonicOrderConvolution_congr_left fun k hk => h k (hk.trans hn),
-      partonicOrderConvolution_eq_add_sum_range hD0 hpc, partonicCoefficient_def, sub_add_cancel]
+      partonicOrderConvolution_eq_add_sum_range (fun i => hD0 i j) hpc, partonicCoefficient_def,
+      sub_add_cancel]
 
 /-- **The partonic observables determine the coefficient functionals, to all orders.** When the
 order-zero density of parton `i` in parton `j` is `δᵢⱼ δ(1 - z)`, a coefficient series vanishing
