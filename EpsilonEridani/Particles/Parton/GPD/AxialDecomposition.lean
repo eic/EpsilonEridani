@@ -286,11 +286,12 @@ coefficients. The axial structure `/n̂ γ⁵` is self-adjoint in the Dirac sens
 anti-self-adjoint and its factor `-ξ / M` changes sign with the skewness. -/
 theorem diracBar_axialGpdVertex (c : ℂ × ℂ) :
     diracBar (axialGpdVertex K c) = axialGpdVertex K.swap (star c) := by
+  -- The bar reverses `/n̂ γ⁵` to `-γ⁵ /n̂ = /n̂ γ⁵`, and the sign of `γ⁵` cancels against
+  -- `-ξ ↦ ξ` in the pseudoscalar coefficient.
   simp only [axialGpdVertex_apply, diracBar_add, diracBar_smul, diracBar_mul, diracBar_γ5,
-    diracBar_diracSlash, K.normalizedLightConeDirection_swap, K.skewness_swap,
-    Prod.fst_star, Prod.snd_star, star_div₀, Complex.star_def, map_neg, Complex.conj_ofReal,
-    neg_mul]
-  rw [gamma5_mul_diracSlash, neg_neg, Complex.ofReal_neg]
+    diracBar_diracSlash, gamma5_mul_diracSlash, K.normalizedLightConeDirection_swap,
+    K.skewness_swap, Prod.fst_star, Prod.snd_star, star_div₀, Complex.star_def, map_neg,
+    Complex.conj_ofReal, Complex.ofReal_neg, neg_mul, neg_neg]
   module
 
 /-- Hermiticity fixes the axial coefficients at the exchanged kinematics. Suppose the on-shell

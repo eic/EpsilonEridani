@@ -85,11 +85,18 @@ private theorem diracBilinear_swap_eq_star
   rw [hΦ K v u hv hu, hΦ K.swap u v (by simpa using hu) (by simpa using hv)] at h
   simpa using h
 
+/-- A coefficient that equals its conjugate under reversal of zero skewness is real. -/
+private lemma im_eq_zero_of_neg_zero_eq_star {F : ℝ → ℝ → ℂ} {t : ℝ}
+    (h : F (-0) t = star (F 0 t)) : (F 0 t).im = 0 := by
+  rw [neg_zero, eq_comm, Complex.star_def, Complex.conj_eq_iff_im] at h
+  exact h
+
 /-- **Hermiticity of `H` and `E`.** If the vector matrix elements `Φ` decompose with the
 coefficient functions `H` and `E` and are hermitian under exchange of the hadrons, then
 `H(-ξ, t) = H(ξ, t)*` and `E(-ξ, t) = E(ξ, t)*` at nonzero mass, for `|ξ| < 1` and `t < t₀(ξ)`.
-The hermiticity hypothesis is the relation `GPD.regularQuarkCorrelator_vector_swap` proves
-for the quark correlator, with the external states labelled by their spinors. -/
+The hypothesis `hherm` is the spinor-level form of the hermiticity relation that
+`GPD.regularQuarkCorrelator_vector_swap` proves for the correlator's momentum eigenstates; it is
+assumed here, not derived from the correlator. -/
 theorem vectorGpd_neg_skewness_eq_star {H E : ℝ → ℝ → ℂ}
     {Φ : OffForwardKinematics 3 M → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ}
     (hΦ : ∀ K v u, slash K.pPrime *ᵥ v = (M : ℂ) • v → slash K.p *ᵥ u = (M : ℂ) • u →
@@ -148,8 +155,8 @@ theorem vectorGpd_zero_skewness_im_eq_zero {H E : ℝ → ℝ → ℂ}
     · exact congrArg Prod.fst
         (vectorGpdVertex_swap_coeff_eq_star K hm (by simpa [hξ] using ht) hherm')
     · exact vectorGpdVertex_swap_fst_eq_star_of_tMom_eq_zero K hm ht hherm'
-  rw [hξ, neg_zero, eq_comm, Complex.star_def, Complex.conj_eq_iff_im] at h
-  exact h
+  rw [hξ] at h
+  exact im_eq_zero_of_neg_zero_eq_star h
 
 /-- **Reality of `E` at zero skewness.** Under the hypotheses of
 `vectorGpd_neg_skewness_eq_star`, `E(0, t)` is real for every `t < 0`. -/
@@ -162,10 +169,8 @@ theorem vectorGpd_zero_skewness_pauli_im_eq_zero {H E : ℝ → ℝ → ℂ}
       Φ K.swap u v = star (Φ K v u))
     (hm : M ≠ 0) {t : ℝ} (ht : t < 0) :
     (E 0 t).im = 0 := by
-  have hE := (vectorGpd_neg_skewness_eq_star hΦ hherm hm (ξ := 0) (by simp)
-    (by simpa using ht)).2
-  rw [neg_zero, eq_comm, Complex.star_def, Complex.conj_eq_iff_im] at hE
-  exact hE
+  exact im_eq_zero_of_neg_zero_eq_star
+    (vectorGpd_neg_skewness_eq_star hΦ hherm hm (ξ := 0) (by simp) (by simpa using ht)).2
 
 /-- **Reality of `Htilde` at zero skewness.** If the axial matrix elements `Φ` decompose with
 the coefficient functions `Ht` and `Et` and are hermitian under exchange of the hadrons, then
@@ -185,8 +190,7 @@ theorem axialGpd_zero_skewness_im_eq_zero {Ht Et : ℝ → ℝ → ℂ}
   have h := axialGpdVertex_swap_fst_eq_star_of_skewness_eq_zero K hξ
     (diracBilinear_swap_eq_star (V := axialGpdVertex) (c := fun ξ t => (Ht ξ t, Et ξ t))
       hΦ hherm K)
-  simp only [hξ, neg_zero] at h
-  rw [eq_comm, Complex.star_def, Complex.conj_eq_iff_im] at h
-  exact h
+  simp only [hξ] at h
+  exact im_eq_zero_of_neg_zero_eq_star h
 
 end EpsilonEridani.Particles.Parton.GPD
