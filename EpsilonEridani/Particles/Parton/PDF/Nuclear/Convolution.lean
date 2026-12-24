@@ -52,6 +52,18 @@ namespace EpsilonEridani.Particles.Parton.PDF
 open Nuclei MeasureTheory Set
 open QFT.Factorization.Convolution
 
+/-- For `x > 0` and `y ∈ (x, A]`, the value `f^N(x / y) / y` is bounded by `C / x` when
+`|f^N| ≤ C` on `[x / A, 1)`, the range of `x / y`. This bounds the free-density factor of the
+nucleon convolution integrand. -/
+theorem Pdf.abs_apply_div_div_le {Flavor : Type} (fN : Pdf Flavor) (i : Flavor) {x y A : ℝ}
+    (Q2 : ℝ) (hx : 0 < x) {C : ℝ} (hC : ∀ z ∈ Ico (x / A) 1, |fN i z Q2| ≤ C)
+    (hy : y ∈ Ioc x A) : |fN i (x / y) Q2 / y| ≤ C / x := by
+  have hy0 : 0 < y := hx.trans hy.1
+  have hz : |fN i (x / y) Q2| ≤ C :=
+    hC _ ⟨div_le_div_of_nonneg_left hx.le hy0 hy.2, (div_lt_one hy0).2 hy.1⟩
+  rw [abs_div, abs_of_pos hy0]
+  exact div_le_div₀ ((abs_nonneg _).trans hz) hz hx hy.1.le
+
 /-- A distribution in the nucleon light-cone momentum fraction relative to `P_A / A`, with
 support `(0, A]` and unit integral but no sign condition. The probability densities of the
 unpolarised convolution model are the non-negative ones (`NucleonMomentumDistribution`); the
@@ -90,6 +102,13 @@ interval and vanishes outside it. -/
 theorem integrable_density : Integrable φ.density :=
   ((intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le).1
     φ.intervalIntegrable_density).integrable_of_forall_notMem_eq_zero φ.density_eq_zero_of_notMem
+
+/-- The distribution has unit integral over the whole real line, as it has unit integral over
+the nuclear interval and vanishes outside it. -/
+@[simp]
+theorem integral_density_eq_one : ∫ y, φ.density y = 1 := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero φ.density_eq_zero_of_notMem,
+    ← intervalIntegral.integral_of_le nuc.cast_massNumber_pos.le, φ.integral_density]
 
 /-- The light-cone distribution in the variable `u = y / A`. -/
 def unitDensity (u : ℝ) : ℝ := nuc.massNumber * φ.density (nuc.massNumber * u)
@@ -220,12 +239,8 @@ theorem intervalIntegrable_convolve_integrand (fN : Pdf Flavor) (i : Flavor) {x 
       fun y hy => (hx.1.trans hy.1).ne') fun y hy => ?_) continuousOn_id
       fun y hy => (hx.1.trans hy.1).ne'
     exact ⟨div_pos hx.1 (hx.1.trans hy.1), (div_lt_one (hx.1.trans hy.1)).2 hy.1⟩
-  · refine ae_restrict_of_forall_mem measurableSet_Ioc fun y hy => ?_
-    have hy0 : 0 < y := hx.1.trans hy.1
-    have hz : |fN i (x / y) Q2| ≤ C :=
-      hC _ ⟨div_le_div_of_nonneg_left hx.1.le hy0 hy.2, (div_lt_one hy0).2 hy.1⟩
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos hy0]
-    exact div_le_div₀ ((abs_nonneg _).trans hz) hz hx.1 hy.1.le
+  · exact ae_restrict_of_forall_mem measurableSet_Ioc fun y hy =>
+      (Real.norm_eq_abs _).trans_le (fN.abs_apply_div_div_le i Q2 hx.1 hC hy)
 
 /-- Every convergent natural moment of the convolution factorises into the moment of the
 light-cone distribution and the Mellin moment of the free density. -/
