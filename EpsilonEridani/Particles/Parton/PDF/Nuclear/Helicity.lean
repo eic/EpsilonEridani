@@ -20,17 +20,18 @@ aligned and anti-aligned with the nuclear spin.
 amplitudes at fixed flavour, momentum fraction and scale form the positive semidefinite matrix
 `SpinDensity` of `EpsilonEridani.Particles.Parton.PDF.Positivity`, with the nucleon helicity
 replaced by the nuclear one. Passing to the per-nucleon convention of `NuclearPdf` multiplies the
-matrix at `x_A = x / A` by `A⁻²`, which keeps it positive semidefinite. A `NuclearSpinDensity` is
-a family of such matrices whose unpolarised entry `f₁` vanishes outside `(0, A]`. It induces
-the unpolarised and the helicity densities of the nucleus as `NuclearPdf`s
-(`NuclearSpinDensity.unpolarized`, `NuclearSpinDensity.helicity`). The helicity density inherits
-the support `(0, A]` from the unpolarised one, since `|g₁| ≤ f₁`, and satisfies
-`|Δf_i^A(x, Q²)| ≤ f_i^A(x, Q²)` for every flavour, momentum fraction and scale
-(`NuclearSpinDensity.abs_helicity_perNucleon_le`). As for a free nucleon, this is a statement
-about densities that are number densities, as at leading order; beyond leading order it is a
-statement in a scheme (see `EpsilonEridani.Particles.Parton.PDF.MsbarPositivity`). For a nucleus
-of spin one or more, such as the deuteron, the helicity amplitudes form a larger matrix than
-`SpinDensity`; that case is not treated here.
+matrix at `x_A = x / A` by `A⁻²`, which keeps it positive semidefinite. A
+`SpinHalfNuclearSpinDensity` is a family of such matrices whose unpolarised entry `f₁` vanishes
+outside `(0, A]`. It induces the unpolarised and the helicity densities of the nucleus as
+`NuclearPdf`s (`SpinHalfNuclearSpinDensity.unpolarized`, `SpinHalfNuclearSpinDensity.helicity`).
+The helicity density inherits the support `(0, A]` from the unpolarised one, since `|g₁| ≤ f₁`,
+and satisfies `|Δf_i^A(x, Q²)| ≤ f_i^A(x, Q²)` for every flavour, momentum fraction and scale
+(`SpinHalfNuclearSpinDensity.abs_helicity_perNucleon_le`). As for a free nucleon, this is a
+statement about densities that are number densities, as at leading order; beyond leading order it
+is a statement in a scheme (see `EpsilonEridani.Particles.Parton.PDF.MsbarPositivity`). `Nucleus`
+records no spin, so the restriction to spin one half is carried by `SpinHalfNuclearSpinDensity`.
+For a nucleus of spin one or more, such as the deuteron, the helicity amplitudes form a larger
+matrix than `SpinDensity`; that case is not treated here.
 
 **The effective-polarisation representation.** A model of the helicity densities of a polarised
 nucleus with `Z` protons and `N` neutrons convolves the free proton and neutron helicity densities
@@ -54,10 +55,10 @@ first moments weighted by the effective polarisations,
 `∫_0^A Δf_i^A = (Z P_p ∫_0^1 Δf_i^p + N P_n ∫_0^1 Δf_i^n) / A`
 (`NuclearPdf.EffectivePolarizationRepresentation.integral_perNucleon`): the nuclear spin
 structure is the nucleons', weighted by the effective polarisations. The light-cone
-distributions enter only through their normalisation. Unless both free first moments vanish,
-the free first moments do not determine the nuclear one: as the effective polarisations
-`(P_p, P_n)` vary, the nuclear first moment takes every real value exactly when one of
-`Z ∫_0^1 Δf_i^p` and `N ∫_0^1 Δf_i^n` is nonzero
+distributions enter only through their normalisation. Unless `Z ∫_0^1 Δf_i^p` and
+`N ∫_0^1 Δf_i^n` both vanish, the free first moments do not determine the nuclear one: as the
+effective polarisations `(P_p, P_n)` vary, the nuclear first moment takes every real value
+exactly when one of `Z ∫_0^1 Δf_i^p` and `N ∫_0^1 Δf_i^n` is nonzero
 (`NuclearPdf.integral_effectivePolarizationConvolve_perNucleon_surjective_iff`). With a common
 effective polarisation `P` the nuclear first moment is `P` times the nucleon average of the free
 first moments
@@ -69,10 +70,10 @@ polarisations as additional input.
 
 ## Main definitions
 
-* `NuclearSpinDensity`: the per-nucleon parton spin-density matrices of a nucleus of spin one
-  half.
-* `NuclearSpinDensity.unpolarized`, `NuclearSpinDensity.helicity`: the unpolarised and the
-  helicity densities they induce.
+* `SpinHalfNuclearSpinDensity`: the per-nucleon parton spin-density matrices of a nucleus of spin
+  one half.
+* `SpinHalfNuclearSpinDensity.unpolarized`, `SpinHalfNuclearSpinDensity.helicity`: the
+  unpolarised and the helicity densities they induce.
 * `NuclearPdf.effectivePolarizationConvolve`: the effective-polarisation model of the nuclear
   helicity densities.
 * `NuclearPdf.EffectivePolarizationRepresentation`: the hypothesis that a nuclear density has
@@ -80,11 +81,12 @@ polarisations as additional input.
 
 ## Main statements
 
-* `NuclearSpinDensity.abs_helicity_perNucleon_le`: polarised positivity `|Δf_i^A| ≤ f_i^A`.
+* `SpinHalfNuclearSpinDensity.abs_helicity_perNucleon_le`: polarised positivity `|Δf_i^A| ≤ f_i^A`.
 * `NuclearPdf.EffectivePolarizationRepresentation.integral_perNucleon`: the first moment under
   the effective-polarisation representation.
-* `NuclearPdf.integral_effectivePolarizationConvolve_perNucleon_surjective_iff`: unless both
-  vanish, the free first moments leave the nuclear first moment undetermined.
+* `NuclearPdf.integral_effectivePolarizationConvolve_perNucleon_surjective_iff`: unless
+  `Z ∫_0^1 Δf_i^p` and `N ∫_0^1 Δf_i^n` both vanish, the free first moments leave the nuclear
+  first moment undetermined.
 * `NuclearPdf.integral_effectivePolarizationConvolve_self_perNucleon_surjective_iff`: the same
   with a common effective polarisation, unless the nucleon average of the free first moments
   vanishes.
@@ -116,18 +118,20 @@ for each flavour `i`, momentum fraction `x` relative to `P_A / A` and scale `Q²
 semidefinite matrix of forward parton-nucleus helicity amplitudes (`SpinDensity`, with the nucleon
 helicity read as the nuclear helicity) in the per-nucleon convention of `NuclearPdf`. Its
 unpolarised entry vanishes outside the per-nucleon support `(0, A]`, and then so does the whole
-matrix. -/
+matrix. `Nucleus` records no spin, so the restriction to spin one half is carried by this
+structure: an instance for a nucleus whose spin is not one half, such as the deuteron, is not a
+model of its parton densities. -/
 @[ext]
-structure NuclearSpinDensity (nuc : Nucleus) (Flavor : Type) where
+structure SpinHalfNuclearSpinDensity (nuc : Nucleus) (Flavor : Type) where
   /-- The per-nucleon parton-nucleus spin-density matrix. -/
   spinDensity : Flavor → ℝ → ℝ → SpinDensity
   /-- The unpolarised density vanishes outside the momentum-fraction interval `(0, A]`. -/
   f1_eq_zero_of_notMem :
     ∀ i x Q2, x ∉ Ioc (0 : ℝ) nuc.massNumber → f1 (spinDensity i x Q2) = 0
 
-namespace NuclearSpinDensity
+namespace SpinHalfNuclearSpinDensity
 
-variable {nuc : Nucleus} {Flavor : Type} (ρ : NuclearSpinDensity nuc Flavor)
+variable {nuc : Nucleus} {Flavor : Type} (ρ : SpinHalfNuclearSpinDensity nuc Flavor)
 
 /-- The unpolarised per-nucleon densities `f_i^A` of the nucleus, the nuclear-helicity averages
 `f₁` of its spin-density matrices. -/
@@ -159,19 +163,20 @@ theorem unpolarized_perNucleon_nonneg (i : Flavor) (x Q2 : ℝ) :
 
 /-- **Polarised positivity**: the per-nucleon helicity density of a nucleus of spin one half is
 bounded in absolute value by its unpolarised density, `|Δf_i^A(x, Q²)| ≤ f_i^A(x, Q²)`, for every
-flavour, momentum fraction and scale. -/
+flavour, momentum fraction and scale. The spin-one-half hypothesis is the use of
+`SpinHalfNuclearSpinDensity`; this bound is not claimed for nuclei of other spin. -/
 theorem abs_helicity_perNucleon_le (i : Flavor) (x Q2 : ℝ) :
     |ρ.helicity.perNucleon i x Q2| ≤ ρ.unpolarized.perNucleon i x Q2 :=
   abs_g1_le_f1 _
 
-/-- Polarised positivity in the per-nucleus convention. -/
+/-- Polarised positivity for a nucleus of spin one half, in the per-nucleus convention. -/
 theorem abs_helicity_perNucleus_le (i : Flavor) (xA Q2 : ℝ) :
     |ρ.helicity.perNucleus i xA Q2| ≤ ρ.unpolarized.perNucleus i xA Q2 := by
   rw [NuclearPdf.perNucleus_apply, NuclearPdf.perNucleus_apply, abs_mul,
     abs_of_nonneg (by positivity)]
   exact mul_le_mul_of_nonneg_left (ρ.abs_helicity_perNucleon_le _ _ _) (by positivity)
 
-end NuclearSpinDensity
+end SpinHalfNuclearSpinDensity
 
 /-! ### The effective-polarisation representation -/
 
@@ -258,7 +263,8 @@ theorem EffectivePolarizationRepresentation.integral_perNucleon_eq_mul_nucleonAv
   rw [h.integral_perNucleon i Q2 hp hn, nucleonAverage_eq_div, nucleonAverage_eq_div]
   ring
 
-/-- **Unless both vanish, the free first moments do not determine the nuclear one.** For fixed
+/-- **Unless `Z ∫_0^1 Δf_i^p` and `N ∫_0^1 Δf_i^n` both vanish, the free first moments do not
+determine the nuclear one.** For fixed
 free proton and neutron helicity densities and light-cone distributions, the first moment of the
 effective-polarisation model takes every real value as the effective polarisations `(Pp, Pn)`
 vary, exactly when `Z ∫_0^1 Δf_i^p` or `N ∫_0^1 Δf_i^n` is nonzero. -/
