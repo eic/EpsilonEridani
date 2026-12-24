@@ -26,11 +26,10 @@ against a nonzero bare translation charge at that time then fixes their common v
 Unit column sums imply preservation of the sum for any pair of operators on which the same
 matrix acts, by `Matrix.Module.sum_smul_apply_of_one_vecMul_eq_one`.
 
-Mathlib's `LinearMap.mapMatrixModule` makes each linear metric projection commute with
-the action of a single scalar mixing matrix. Application to quantum QCD requires the translation
-Ward identity, operator insertion counterterms, and a proof of sector separation in dimensional
-regularization. The momentum-exchange input is the opposite-rate relation proved for
-classical fields in `EpsilonEridani.QFT.QCD.EnergyMomentumTensor.MomentumExchange`.
+Application to quantum QCD requires the translation Ward identity, operator insertion
+counterterms, and a proof of sector separation in dimensional regularization. The momentum-exchange
+input is the opposite-rate relation proved for classical fields in
+`EpsilonEridani.QFT.QCD.EnergyMomentumTensor.MomentumExchange`.
 
 ## References
 
