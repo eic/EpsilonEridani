@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.TwoDimExtensions
 import EpsilonEridani.Mathematics.InnerProductSpace.IsometryInvariant
 public import EpsilonEridani.Mathematics.InnerProductSpace.Orientation
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
