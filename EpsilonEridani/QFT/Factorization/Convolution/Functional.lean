@@ -48,6 +48,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `Convolution.IsCollinearKernel.convolveAt_eq_convolve_ofRegular`: for `0 < x`, the
   convolution against a collinear kernel with coefficient function `C` is the convolution with
   the functional `ofRegular C`.
+* `Convolution.mellinTestFunction_congr_of_eqOn`, `CoefficientFunctional.convolve_congr_of_eqOn`:
+  at `0 < x` the convolution only involves the values of the density on `(0, 1]`.
 * `Convolution.mellinTestFunction_eq_ite`: `mellinTestFunction f x z` is `f (x / z) / z` for
   `x ≤ z` and `0` otherwise.
 * `Convolution.measurable_mellinTestFunction`,
@@ -174,6 +176,17 @@ theorem mellinTestFunction_eq_collinearKernel (f : ℝ → ℝ) {x : ℝ} (hx : 
   · rw [mellinTestFunction_of_le f hxz, collinearKernel_of_mem f (hx.trans_le hxz) hxz,
       div_eq_inv_mul]
   · rw [mellinTestFunction_of_lt f hzx, collinearKernel_of_lt f hzx]
+
+/-- For `0 < x`, the test function of the collinear convolution at `x` only involves the values
+of the density on `(0, 1]`: at `z ≥ x` the ratio `x / z` lies in `(0, 1]`. -/
+theorem mellinTestFunction_congr_of_eqOn {f g : ℝ → ℝ} (hfg : EqOn f g (Ioc (0 : ℝ) 1)) {x : ℝ}
+    (hx : 0 < x) : mellinTestFunction f x = mellinTestFunction g x := by
+  funext z
+  rcases le_or_gt x z with hxz | hzx
+  · have hz : 0 < z := hx.trans_le hxz
+    rw [mellinTestFunction_of_le f hxz, mellinTestFunction_of_le g hxz,
+      hfg ⟨div_pos hx hz, (div_le_one hz).mpr hxz⟩]
+  · rw [mellinTestFunction_of_lt f hzx, mellinTestFunction_of_lt g hzx]
 
 /-- For a measurable density `f`, the test function of the collinear convolution is jointly
 measurable in the point `x` and the variable `z`. -/
@@ -348,6 +361,12 @@ def convolve (C : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
 theorem convolve_def (C : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) :
     convolve C f x = C (mellinTestFunction f x) :=
   (rfl)
+
+/-- At `0 < x` the convolution only involves the values of the density on `(0, 1]`, whatever
+the coefficient functional. -/
+theorem convolve_congr_of_eqOn (C : CoefficientFunctional) {f g : ℝ → ℝ}
+    (hfg : EqOn f g (Ioc (0 : ℝ) 1)) {x : ℝ} (hx : 0 < x) : convolve C f x = convolve C g x := by
+  rw [convolve_def, convolve_def, mellinTestFunction_congr_of_eqOn hfg hx]
 
 /-- The convolution is additive in the coefficient functional. -/
 @[simp]
