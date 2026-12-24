@@ -38,6 +38,8 @@ scattered lepton.
 * `BeamConfiguration.doubleAngleMethod_lightConeAngle_eq_electronMethod`: without radiation, for
   a massless scattered lepton, the double-angle method returns the invariants of the electron
   method, which are the true ones.
+  In terms of a radiative event without a photon this is
+  `BeamConfiguration.doubleAngleMethod_lightConeAngle_eq_trueInvariants_of_photon_eq_zero`.
 * After exactly collinear initial-state emission leaving the fraction `z` of the lepton momentum,
   the double-angle method is exact for the beam configuration of the hard scattering, whose lepton
   energy is `z E_e`:
@@ -175,6 +177,21 @@ theorem doubleAngleMethod_lightConeAngle_eq_electronMethod (hg : g.IsSymm) {kPri
   · rw [doubleAngleMethod_y, ht, hc, b.electronMethod_y_leptonBeam_hadronBeam hEe hEp]
     field_simp
     linear_combination b.leptonEnergy * w * h2
+
+/-- At a radiative event without a photon whose beams are those of `b`, the double-angle method
+returns the true invariants, whichever line is taken to radiate: for a symmetric `g`, a massless
+scattered lepton with `p_T² > 0` and nonzero beam energies, it agrees with the electron method
+(`doubleAngleMethod_lightConeAngle_eq_electronMethod`), which is exact without radiation. -/
+theorem doubleAngleMethod_lightConeAngle_eq_trueInvariants_of_photon_eq_zero (hg : g.IsSymm)
+    {e : RadiativeEvent V} (l : EmissionLine) (h0 : e.photon = 0)
+    (hk : e.k = b.leptonBeam) (hp : e.p = b.hadronBeam) (hk' : g e.kPrime e.kPrime = 0)
+    (hT : 0 < transverseMomentumSq b.frame e.kPrime) (hEe : b.leptonEnergy ≠ 0)
+    (hEp : b.hadronEnergy ≠ 0) :
+    b.doubleAngleMethod (lightConeAngle b.frame e.kPrime) (lightConeAngle b.frame e.pX) =
+      (e.trueInvariants g l).toReconstructedInvariants := by
+  rw [b.doubleAngleMethod_lightConeAngle_eq_electronMethod hg
+    (by rw [← hk, ← hp, e.conservation, h0, add_zero]) hk' hT hEe hEp, ← hk, ← hp,
+    e.electronMethod_eq_trueInvariants_of_photon_eq_zero g l h0]
 
 /-! ### Initial-state radiation -/
 

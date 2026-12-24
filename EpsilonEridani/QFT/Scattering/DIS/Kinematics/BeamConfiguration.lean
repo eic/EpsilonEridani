@@ -133,6 +133,19 @@ theorem tan_lightConeAngle_div_two (v : V) :
     Real.tan (lightConeAngle L v / 2) = √2 * L.minus v / √(transverseMomentumSq L v) := by
   rw [lightConeAngle_def, mul_div_cancel_left₀ _ two_ne_zero, Complex.tan_arg]
 
+/-- The half-angle tangent of the light-cone angle is nonzero for `E - p_z ≠ 0` and `p_T² > 0`. -/
+theorem tan_lightConeAngle_div_two_ne_zero {v : V} (hm : L.minus v ≠ 0)
+    (hT : 0 < transverseMomentumSq L v) : Real.tan (lightConeAngle L v / 2) ≠ 0 := by
+  rw [tan_lightConeAngle_div_two]
+  exact div_ne_zero (mul_ne_zero (by positivity) hm) (Real.sqrt_pos.2 hT).ne'
+
+/-- The half-angle tangent of the light-cone angle is positive for `E - p_z > 0` and
+`p_T² > 0`. -/
+theorem tan_lightConeAngle_div_two_pos {v : V} (hm : 0 < L.minus v)
+    (hT : 0 < transverseMomentumSq L v) : 0 < Real.tan (lightConeAngle L v / 2) := by
+  rw [tan_lightConeAngle_div_two]
+  exact div_pos (mul_pos (by positivity) hm) (Real.sqrt_pos.2 hT)
+
 /-- The light-cone angle is unchanged by adding a multiple of `n₊`, which carries neither
 transverse momentum nor `E - p_z`: the beam remnant, lost along `n₊`, does not affect it. -/
 @[simp] theorem lightConeAngle_add_smul_nPlus (v : V) (c : ℝ) :
