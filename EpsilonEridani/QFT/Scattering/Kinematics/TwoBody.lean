@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -179,6 +180,12 @@ def twoBodyMomentum (M m₁ m₂ : ℝ) : ℝ :=
 theorem twoBodyMomentum_def (M m₁ m₂ : ℝ) :
     twoBodyMomentum M m₁ m₂ = √(kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) / (2 * M) := (rfl)
 
+/-- The momentum formula is measurable in the rest energy for fixed masses. -/
+@[fun_prop]
+theorem measurable_twoBodyMomentum (m₁ m₂ : ℝ) : Measurable (twoBodyMomentum · m₁ m₂) := by
+  simp only [twoBodyMomentum_def, kallen_def]
+  fun_prop
+
 /-- Exchanging the masses preserves the common spatial momentum magnitude. -/
 theorem twoBodyMomentum_comm (M m₁ m₂ : ℝ) :
     twoBodyMomentum M m₁ m₂ = twoBodyMomentum M m₂ m₁ := by
@@ -211,34 +218,42 @@ theorem twoBodyMomentum_zero_zero (M : ℝ) : twoBodyMomentum M 0 0 = M / 2 := b
   · simp [hM]
   · field_simp
 
-/-- The spatial momentum magnitude is positive above the two-body threshold. -/
-theorem twoBodyMomentum_pos {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
-    (hM : m₁ + m₂ < M) : 0 < twoBodyMomentum M m₁ m₂ := by
+/-- The spatial momentum magnitude is positive for positive rest energy and Källén function. -/
+theorem twoBodyMomentum_pos {M m₁ m₂ : ℝ} (hM : 0 < M)
+    (h : 0 < kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) : 0 < twoBodyMomentum M m₁ m₂ := by
   rw [twoBodyMomentum_def]
-  exact div_pos (Real.sqrt_pos.2 (kallen_sq_sq_pos h₁ h₂ hM)) (by linarith)
+  exact div_pos (Real.sqrt_pos.2 h) (by positivity)
 
-/-- Above threshold, the first on-shell energy is the kinematic energy of the first body. -/
-theorem sqrt_sq_add_twoBodyMomentum_sq {M m₁ m₂ : ℝ}
-    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
+/-- For real momentum, the first on-shell energy is the kinematic energy of the first body
+when that energy is nonnegative. -/
+theorem sqrt_sq_add_twoBodyMomentum_sq {M m₁ m₂ : ℝ} (hM : 0 < M)
+    (h : 0 ≤ kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) (h₂ : m₂ ^ 2 - m₁ ^ 2 ≤ M ^ 2) :
     √(m₁ ^ 2 + twoBodyMomentum M m₁ m₂ ^ 2) = twoBodyEnergy M m₁ m₂ := by
-  have hM' : 0 < M := by linarith
-  have h₂sq := (sq_lt_sq₀ h₂ hM'.le).2 (show m₂ < M by linarith)
-  have hdiff : m₂ ^ 2 - m₁ ^ 2 ≤ M ^ 2 := by linarith [sq_nonneg m₁]
-  have hE := twoBodyEnergy_nonneg hM'.le hdiff
+  have hE := twoBodyEnergy_nonneg hM.le h₂
   rw [← Real.sqrt_sq hE]
   congr 1
-  rw [twoBodyMomentum_sq (kallen_sq_sq_pos h₁ h₂ hM).le, twoBodyEnergy_def, kallen_def]
-  field_simp
+  rw [twoBodyMomentum_sq h, twoBodyEnergy_def, kallen_def]
+  field_simp [hM.ne']
   ring
 
-/-- Above threshold, the two on-shell energies at the common momentum sum to the rest energy. -/
-theorem sqrt_add_sqrt_twoBodyMomentum_eq {M m₁ m₂ : ℝ}
-    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
+/-- For real momentum and nonnegative kinematic energies, the two on-shell energies at
+the common momentum sum to the rest energy. -/
+theorem sqrt_add_sqrt_twoBodyMomentum_eq {M m₁ m₂ : ℝ} (hM : 0 < M)
+    (h : 0 ≤ kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) (hE : |m₁ ^ 2 - m₂ ^ 2| ≤ M ^ 2) :
     √(m₁ ^ 2 + twoBodyMomentum M m₁ m₂ ^ 2) +
       √(m₂ ^ 2 + twoBodyMomentum M m₁ m₂ ^ 2) = M := by
-  rw [sqrt_sq_add_twoBodyMomentum_sq h₁ h₂ hM, twoBodyMomentum_comm M m₁ m₂,
-    sqrt_sq_add_twoBodyMomentum_sq h₂ h₁ (by simpa [add_comm] using hM)]
-  exact twoBodyEnergy_add_twoBodyEnergy (by linarith) m₁ m₂
+  obtain ⟨hE₁, hE₂⟩ := abs_sub_le_iff.1 hE
+  rw [sqrt_sq_add_twoBodyMomentum_sq hM h hE₂, twoBodyMomentum_comm M m₁ m₂,
+    sqrt_sq_add_twoBodyMomentum_sq hM (by rwa [kallen_right_comm]) hE₁,
+    twoBodyEnergy_add_twoBodyEnergy hM.ne']
+
+/-- At or above the two-body threshold, the difference of the squared masses is bounded
+in absolute value by the squared rest energy. -/
+theorem abs_sq_sub_sq_le_of_threshold {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
+    (hM : m₁ + m₂ ≤ M) : |m₁ ^ 2 - m₂ ^ 2| ≤ M ^ 2 := by
+  have hs := (sq_le_sq₀ (add_nonneg h₁ h₂) ((add_nonneg h₁ h₂).trans hM)).2 hM
+  rw [abs_sub_le_iff]
+  constructor <;> nlinarith [sq_nonneg m₁, sq_nonneg m₂, mul_nonneg h₁ h₂]
 
 /-- The sum of the two on-shell energies strictly increases with nonnegative radial momentum. -/
 theorem strictMonoOn_sqrt_add_sqrt_sq (m₁ m₂ : ℝ) :
@@ -248,16 +263,21 @@ theorem strictMonoOn_sqrt_add_sqrt_sq (m₁ m₂ : ℝ) :
   exact add_lt_add (Real.sqrt_lt_sqrt (by positivity) (add_lt_add_right hsq _))
     (Real.sqrt_lt_sqrt (by positivity) (add_lt_add_right hsq _))
 
+/-- At positive radial momentum the sum of on-shell energies exceeds the two-body threshold. -/
+theorem add_lt_sqrt_add_sqrt {m₁ m₂ r : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hr : 0 < r) :
+    m₁ + m₂ < √(m₁ ^ 2 + r ^ 2) + √(m₂ ^ 2 + r ^ 2) := by
+  simpa only [zero_pow two_ne_zero, add_zero, Real.sqrt_sq h₁, Real.sqrt_sq h₂] using
+    strictMonoOn_sqrt_add_sqrt_sq m₁ m₂ (le_rfl : (0 : ℝ) ≤ 0) hr.le hr
+
 /-- The common momentum recovers the positive radius from the sum of the on-shell energies. -/
 theorem twoBodyMomentum_sqrt_add_sqrt {m₁ m₂ r : ℝ}
     (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hr : 0 < r) :
     twoBodyMomentum (√(m₁ ^ 2 + r ^ 2) + √(m₂ ^ 2 + r ^ 2)) m₁ m₂ = r := by
-  have hmono := strictMonoOn_sqrt_add_sqrt_sq m₁ m₂
-  have hM : m₁ + m₂ < √(m₁ ^ 2 + r ^ 2) + √(m₂ ^ 2 + r ^ 2) := by
-    simpa only [zero_pow two_ne_zero, add_zero, Real.sqrt_sq h₁, Real.sqrt_sq h₂] using
-      hmono (le_rfl : (0 : ℝ) ≤ 0) hr.le hr
-  exact hmono.injOn (twoBodyMomentum_pos h₁ h₂ hM).le hr.le
-    (sqrt_add_sqrt_twoBodyMomentum_eq h₁ h₂ hM)
+  have hM := add_lt_sqrt_add_sqrt h₁ h₂ hr
+  have hM' := (add_nonneg h₁ h₂).trans_lt hM
+  have hk := kallen_sq_sq_pos h₁ h₂ hM
+  exact (strictMonoOn_sqrt_add_sqrt_sq m₁ m₂).injOn (twoBodyMomentum_nonneg hM'.le _ _) hr.le
+    (sqrt_add_sqrt_twoBodyMomentum_eq hM' hk.le (abs_sq_sub_sq_le_of_threshold h₁ h₂ hM.le))
 
 /-! ### The binding momentum -/
 
