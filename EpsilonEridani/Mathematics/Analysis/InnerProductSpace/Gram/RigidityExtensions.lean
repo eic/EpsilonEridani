@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
 # Isometry-invariant functions of two vectors
@@ -14,7 +15,9 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 A function of two vectors of a finite-dimensional real inner product space that is invariant
 under every linear isometry depends on the pair only through its Gram data `(‖u‖², ‖v‖², ⟪u, v⟫)`:
 two pairs with the same Gram data are related by a linear isometry, by Gram rigidity
-(`TauCeti.exists_linearIsometryEquiv_of_inner_eq`).
+(`TauCeti.exists_linearIsometryEquiv_of_inner_eq`). An invariant function of one vector is
+likewise a function of `‖u‖²`. In dimension at least two a function of one vector that picks up
+the determinant of every isometry vanishes, since every vector is fixed by a reflection.
 
 The same reduction classifies an isometry-invariant family of linear functionals `T u`,
 `T (R u) (R t) = T u t`: it is `⟪u, ·⟫` times a function of `‖u‖²`. The reflection in the line
@@ -32,6 +35,10 @@ oriented plane, pseudoscalar and pseudovector-valued functions, are classified i
 * `TauCeti.factorsThrough_norm_sq_inner`,
   `TauCeti.exists_forall_eq_apply_norm_sq_inner`: an isometry-invariant function of two
   vectors factors through the Gram data.
+* `TauCeti.exists_forall_eq_apply_norm_sq`: an isometry-invariant function of one vector is a
+  function of `‖u‖²`.
+* `TauCeti.pseudoscalar_eq_zero`: in dimension at least two, a function of one vector that picks
+  up the determinant of every linear isometry vanishes.
 * `TauCeti.exists_forall_apply_eq_inner_smul`: an isometry-invariant family of linear functionals
   `T u` is `⟪u, ·⟫` times a function of `‖u‖²`.
 
@@ -76,18 +83,34 @@ theorem exists_forall_eq_apply_norm_sq_inner {f : E → E → X}
       (fun p : E × E => f p.1 p.2) (fun _ => f 0 0),
     fun u v => ((factorsThrough_norm_sq_inner hf).extend_apply _ (u, v)).symm⟩
 
+/-- A function of one vector invariant under every linear isometry is a function of `‖u‖²`. -/
+theorem exists_forall_eq_apply_norm_sq {f : E → X} (hf : ∀ (R : E ≃ₗᵢ[ℝ] E) u, f (R u) = f u) :
+    ∃ a : ℝ → X, ∀ u, f u = a (‖u‖ ^ 2) := by
+  obtain ⟨g, hg⟩ := exists_forall_eq_apply_norm_sq_inner (f := fun u (_ : E) => f u)
+    fun R u _ => hf R u
+  exact ⟨fun r => g (r, 0, 0), fun u => by simpa using hg u 0⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- In dimension at least two, a pseudoscalar function of one vector, one that picks up the
+determinant of every linear isometry, vanishes: every vector is fixed by a reflection. -/
+theorem pseudoscalar_eq_zero [AddCommGroup X] [Module ℝ X] (hE : 2 ≤ Module.finrank ℝ E) {f : E → X}
+    (hf : ∀ (R : E ≃ₗᵢ[ℝ] E) u, f (R u) = LinearMap.det (R.toLinearEquiv : E →ₗ[ℝ] E) • f u)
+    (u : E) : f u = 0 := by
+  obtain ⟨R, hdet, hu⟩ := exists_det_eq_neg_one_apply_eq_self (𝕜 := ℝ) hE u
+  have h : f u = -f u := by simpa [hu, ← LinearEquiv.coe_det, hdet] using hf R u
+  have h2 : (2 : ℝ) • f u = 0 := by linear_combination (norm := module) h
+  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
+
 /-- A family of linear functionals `T u` invariant under every linear isometry,
 `T (R u) (R t) = T u t`, is `⟪u, ·⟫` times a function of `‖u‖²`. -/
 theorem exists_forall_apply_eq_inner_smul {X : Type*} [AddCommGroup X] [Module ℝ X]
     {T : E → E →ₗ[ℝ] X} (hT : ∀ (R : E ≃ₗᵢ[ℝ] E) u t, T (R u) (R t) = T u t) :
     ∃ a : ℝ → X, ∀ u t, T u t = ⟪u, t⟫ • a (‖u‖ ^ 2) := by
   -- The coefficient `‖u‖⁻² • T u u` is invariant, hence a function of `‖u‖²`.
-  obtain ⟨g, hg⟩ := exists_forall_eq_apply_norm_sq_inner
-    (f := fun u (_ : E) => (‖u‖ ^ 2)⁻¹ • T u u) fun R u _ => by simp [hT]
-  refine ⟨fun r => g (r, 0, 0), fun u t => ?_⟩
-  have hgu : (‖u‖ ^ 2)⁻¹ • T u u = g (‖u‖ ^ 2, 0, 0) := by simpa using hg u 0
-  dsimp only
-  rw [← hgu, smul_smul, ← div_eq_mul_inv]
+  obtain ⟨g, hg⟩ := exists_forall_eq_apply_norm_sq (f := fun u => (‖u‖ ^ 2)⁻¹ • T u u)
+    fun R u => by simp [hT]
+  refine ⟨g, fun u t => ?_⟩
+  rw [← hg u, smul_smul, ← div_eq_mul_inv]
   -- The reflection in the line through `u` fixes `u` and sends `t` to
   -- `2 (⟪u, t⟫ / ‖u‖²) • u - t`, so `T u t` is half of `2 (⟪u, t⟫ / ‖u‖²) • T u u`.
   have h := hT (ℝ ∙ u).reflection u t

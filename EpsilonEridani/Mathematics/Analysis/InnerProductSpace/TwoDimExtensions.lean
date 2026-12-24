@@ -341,8 +341,7 @@ theorem exists_forall_apply_apply_eq_inner_smul_add_inner_mul_inner_smul
   refine ⟨fun r => if r = 0 then e 1 else d r, fun r => r⁻¹ • (c r - d r), fun u s t => ?_⟩
   by_cases hu : u = 0
   · subst hu
-    simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, ↓reduceIte,
-      inner_zero_left, zero_mul, zero_smul, add_zero]
+    suffices B 0 s t = ⟪s, t⟫ • e 1 by simpa
     by_cases hs : s = 0
     · simp [hs]
     · -- Rescale `s` to a unit vector, at which the coefficient of `B 0` is `e 1`.

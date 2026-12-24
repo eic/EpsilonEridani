@@ -134,22 +134,19 @@ theorem spinHalf_vector_covariant_iff {M : ℝ} (hM : M ≠ 0)
     simp only [LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv] at hp
     -- The unpolarised part is invariant, a function of `‖kT‖²`.
-    obtain ⟨f1, hf1⟩ := TauCeti.exists_forall_eq_apply_norm_sq_inner
-      (f := fun kT (_ : Transverse) => vector kT 0) fun R kT _ => (hp R kT).1
+    obtain ⟨f1, hU⟩ := TauCeti.exists_forall_eq_apply_norm_sq (f := fun kT => vector kT 0)
+      fun R kT => (hp R kT).1
     -- The longitudinal slope is a pseudoscalar function of `kT` alone, hence zero.
-    have hL kT : (vector kT).linear (1, 0) = 0 :=
-      Orientation.pseudoscalar_eq_zero_of_areaForm_eq_zero (o := o)
-        (f := fun kT (_ : Transverse) => (vector kT).linear (1, 0))
-        (fun R kT _ => (hp R kT).2.1) (o.areaForm_apply_self kT)
+    have hL := TauCeti.pseudoscalar_eq_zero finrank_euclideanSpace_fin.ge
+      (f := fun kT => (vector kT).linear (1, 0)) fun R kT => (hp R kT).2.1
     -- The transverse part is pseudovector-valued, `ω (kT, ·)` times a function of `‖kT‖²`.
     obtain ⟨a, ha⟩ := o.exists_forall_apply_eq_areaForm_smul
       (T := fun kT => (vector kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s =>
         (hp R kT).2.2 s
-    refine ⟨fun r => f1 (r, 0, 0), fun r => -(M • a r), fun kT SL ST => ?_⟩
-    have hU : vector kT 0 = f1 (‖kT‖ ^ 2, 0, 0) := by simpa using hf1 kT 0
+    refine ⟨f1, fun r => -(M • a r), fun kT SL ST => ?_⟩
     have hT := ha kT ST
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply] at hT
-    rw [AffineMap.apply_prodMk_eq_apply_zero_add_smul_add, hU, hL, hT]
+    rw [AffineMap.apply_prodMk_eq_apply_zero_add_smul_add, hU kT, hL kT, hT]
     match_scalars <;> field_simp
   · rintro ⟨f1, f1Tperp, h⟩ R kT SL ST
     simp only [h, LinearIsometryEquiv.norm_map, map_smul, smul_eq_mul,
@@ -179,22 +176,19 @@ theorem spinHalf_axial_covariant_iff {M : ℝ} (hM : M ≠ 0)
       LinearIsometryEquiv.coe_toLinearEquiv, smul_smul, LinearIsometryEquiv.det_mul_self_eq_one,
       one_smul] at hp
     -- The unpolarised part is a pseudoscalar function of `kT` alone, hence zero.
-    have hU kT : axial kT 0 = 0 :=
-      Orientation.pseudoscalar_eq_zero_of_areaForm_eq_zero (o := o)
-        (f := fun kT (_ : Transverse) => axial kT 0) (fun R kT _ => (hp R kT).1)
-        (o.areaForm_apply_self kT)
+    have hU := TauCeti.pseudoscalar_eq_zero finrank_euclideanSpace_fin.ge
+      (f := fun kT => axial kT 0) fun R kT => (hp R kT).1
     -- The longitudinal slope is invariant, a function of `‖kT‖²`.
-    obtain ⟨g1L, hg1L⟩ := TauCeti.exists_forall_eq_apply_norm_sq_inner
-      (f := fun kT (_ : Transverse) => (axial kT).linear (1, 0)) fun R kT _ => (hp R kT).2.1
+    obtain ⟨g1L, hL⟩ := TauCeti.exists_forall_eq_apply_norm_sq
+      (f := fun kT => (axial kT).linear (1, 0)) fun R kT => (hp R kT).2.1
     -- The transverse part is an invariant family of linear forms, `⟪kT, ·⟫` times a function.
     obtain ⟨b, hb⟩ := TauCeti.exists_forall_apply_eq_inner_smul
       (T := fun kT => (axial kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s =>
         (hp R kT).2.2 s
-    refine ⟨fun r => g1L (r, 0, 0), fun r => M • b r, fun kT SL ST => ?_⟩
-    have hL : (axial kT).linear (1, 0) = g1L (‖kT‖ ^ 2, 0, 0) := by simpa using hg1L kT 0
+    refine ⟨g1L, fun r => M • b r, fun kT SL ST => ?_⟩
     have hT := hb kT ST
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply] at hT
-    rw [AffineMap.apply_prodMk_eq_apply_zero_add_smul_add, hU, hL, hT]
+    rw [AffineMap.apply_prodMk_eq_apply_zero_add_smul_add, hU kT, hL kT, hT]
     match_scalars <;> field_simp
   · rintro ⟨g1L, g1T, h⟩ R kT SL ST
     simp only [h, LinearIsometryEquiv.norm_map, smul_add, smul_smul, real_inner_smul_right,
