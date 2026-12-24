@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Interval integrability after division by a function
+# Interval integrability from division by a function or continuity on a half-line
 
 If `f x / g x` is integrable on an interval for a continuous `g` that vanishes only on a null
 subset of the interval, so is `f`: almost everywhere there `f x` is that integrand times the
@@ -23,6 +23,9 @@ integrable, and this spares them a separate integrability hypothesis on `f`.
   interval integrable.
 * `IntervalIntegrable.of_div_id`: the case `g x = x`, for a measure without atoms, so that `0`
   carries no mass.
+* `ContinuousOn.intervalIntegrable_of_Iic`: a function continuous on the half-line `Iic b` is
+  interval integrable between any `a ≤ b` and `b`, the half-line form of
+  `ContinuousOn.intervalIntegrable_of_Icc` used for kernels integrated up to a fixed upper limit.
 -/
 
 public section
@@ -52,3 +55,10 @@ theorem of_div_id {f : ℝ → ℝ} [NullSingletonClass μ]
   h.of_div (g := fun x => x) (by fun_prop) (ae_restrict_of_ae (Measure.ae_ne μ 0))
 
 end IntervalIntegrable
+
+/-- A function continuous on the half-line `Iic b` is interval integrable between any `a ≤ b` and
+`b`. -/
+theorem ContinuousOn.intervalIntegrable_of_Iic {E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ}
+    [IsLocallyFiniteMeasure μ] {u : ℝ → E} {a b : ℝ} (h : a ≤ b)
+    (hu : ContinuousOn u (Set.Iic b)) : IntervalIntegrable u μ a b :=
+  (hu.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc h
