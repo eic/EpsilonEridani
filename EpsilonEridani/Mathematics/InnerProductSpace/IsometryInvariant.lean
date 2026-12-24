@@ -107,7 +107,9 @@ attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
 local notation "J" => o.rightAngleRotation
 
 /-- A linear isometry of an oriented plane multiplies the area form by its determinant. This is
-`Orientation.areaForm_comp_eq_det_mul` for the underlying linear map. -/
+`Orientation.areaForm_comp_eq_det_mul` for the underlying linear map, stated with the isometry's
+own coercion `R u`, which the upstream lemma's `(R.toLinearEquiv : V →ₗ[ℝ] V) u` does not match
+syntactically, so the upstream lemma cannot rewrite `ω (R u, R v)`. -/
 theorem areaForm_comp_linearIsometryEquiv_eq_det_mul (R : V ≃ₗᵢ[ℝ] V) (u v : V) :
     o.areaForm (R u) (R v) = LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) * o.areaForm u v :=
   o.areaForm_comp_eq_det_mul _ u v
@@ -127,11 +129,6 @@ theorem areaForm_comp_linearIsometryEquiv_inv_smul_det_smul (R : V ≃ₗᵢ[ℝ
   have hdet := (LinearEquiv.isUnit_det' R.toLinearEquiv).ne_zero
   rw [o.areaForm_comp_linearIsometryEquiv_eq_det_mul, smul_smul, mul_inv_rev, mul_assoc,
     inv_mul_cancel₀ hdet, mul_one]
-
-/-- The area form of a vector and its quarter turn is its squared norm. -/
-theorem areaForm_rightAngleRotation_right_self (x : V) :
-    o.areaForm x (o.rightAngleRotation x) = ‖x‖ ^ 2 := by
-  rw [o.areaForm_rightAngleRotation_right, real_inner_self_eq_norm_sq]
 
 /-- The quarter turn `J` of an oriented plane commutes with a linear isometry up to its
 determinant: `J (R x) = det R • R (J x)`. -/
@@ -211,7 +208,7 @@ zero. -/
 theorem linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero {φ : V →ₗ[ℝ] X}
     {x : V} (hx : x ≠ 0) (h₁ : φ x = 0) (h₂ : φ (J x) = 0) : φ = 0 :=
   o.linearMap_eq_zero_of_areaForm_ne_zero
-    (by rw [o.areaForm_rightAngleRotation_right_self]; positivity) h₁ h₂
+    (by rw [o.areaForm_rightAngleRotation_right, real_inner_self_eq_norm_sq]; positivity) h₁ h₂
 
 /-- A pseudovector-valued function of two vectors of an oriented plane, a family of linear
 functionals `T u v` with `T (R u) (R v) (R t) = det R • T u v t` for every linear isometry `R`, is
@@ -248,16 +245,16 @@ theorem exists_forall_eq_areaForm_smul_add_areaForm_smul {T : V → V → V →�
   -- The difference of the two sides is a linear functional of `t`; it vanishes on a spanning pair.
   let φ : V →ₗ[ℝ] X :=
     T u v - (o.areaForm u).smulRight (fa u v) - (o.areaForm v).smulRight (fb u v)
-  suffices hφ : φ = 0 by
-    simpa only [φ, LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smulRight_apply,
-      LinearMap.zero_apply, sub_sub] using LinearMap.congr_fun hφ t
+  have hφ (w : V) : φ w = T u v w - o.areaForm u w • fa u v - o.areaForm v w • fb u v := by
+    simp only [φ, LinearMap.sub_apply, LinearMap.smulRight_apply]
+  suffices hφ₀ : φ = 0 by
+    simpa only [hφ, LinearMap.zero_apply, sub_sub] using LinearMap.congr_fun hφ₀ t
   -- `t ↦ T u v t` evaluated at `u` and at `v` are pseudoscalar functions of `(u, v)`.
   have hTu : o.areaForm u v = 0 → T u v u = 0 :=
     pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun u v => T u v u) fun R u v => hT R u v u
   have hTv : o.areaForm u v = 0 → T u v v = 0 :=
     pseudoscalar_eq_zero_of_areaForm_eq_zero (f := fun u v => T u v v) fun R u v => hT R u v v
-  -- The values of `φ` and of the two coefficients in each case.
-  have hφ (w : V) : φ w = T u v w - o.areaForm u w • fa u v - o.areaForm v w • fb u v := rfl
+  -- The values of the two coefficients in each case.
   have hfa (h : o.areaForm u v ≠ 0) : fa u v = (o.areaForm u v)⁻¹ • T u v v := by
     simp only [fa, h, ↓reduceIte]
   have hfb (h : o.areaForm u v ≠ 0) : fb u v = -((o.areaForm u v)⁻¹ • T u v u) := by
@@ -283,11 +280,11 @@ theorem exists_forall_eq_areaForm_smul_add_areaForm_smul {T : V → V → V →�
         refine o.linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero hv ?_ ?_
         · simp [hφ, h, hTv h]
         · rw [hφ, hfb₀₀ hu, hu]
-          simp [o.areaForm_rightAngleRotation_right_self, smul_smul, mul_inv_cancel₀ hv']
+          simp [smul_smul, mul_inv_cancel₀ hv']
     · refine o.linearMap_eq_zero_of_apply_eq_zero_of_apply_rightAngleRotation_eq_zero hu ?_ ?_
       · simp [hφ, hfb₀ h hu, hTu h]
       · rw [hφ, hfa₀ h, hfb₀ h hu]
-        simp [o.areaForm_rightAngleRotation_right_self, smul_smul, hu]
+        simp [smul_smul, hu]
   · refine o.linearMap_eq_zero_of_areaForm_ne_zero h ?_ ?_
     · rw [hφ, hfb h]
       simp [o.areaForm_swap v u, smul_smul, h]
