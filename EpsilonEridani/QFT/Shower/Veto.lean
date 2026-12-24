@@ -422,12 +422,13 @@ theorem vetoBranchKernel_apply (T : ℝ) (n : ℕ) :
   simp_rw [vetoWeight_eq_ordered hK hG]
 
 include hK hG hKG in
-/-- **Summing the veto series under a rate.** For a continuous non-negative rate `h`, the measures
-with densities `h t * vetoWeight (∫ G) (∫ G - ∫ K) n` below `T`, the integrals running from `t` to
-`T`, add up over `n` to `thinnedKernel K h T`, of density `h t * sudakov K t T`: the series
-`sudakov_veto_eq` summed under the factor `h t`. With `h = K` it gives the law of the accepted scale
-(`vetoLaw_apply`), with `h = G - K` the intensity of the rejected ones. -/
-theorem sum_withDensity_vetoWeight {h : ℝ → ℝ} (hh : Continuous h) (hh0 : ∀ t, 0 ≤ h t) (T : ℝ) :
+/-- **Summing the veto series under a rate.** For a measurable rate `h`, non-negative below `T`,
+the measures with densities `h t * vetoWeight (∫ G) (∫ G - ∫ K) n` below `T`, the integrals running
+from `t` to `T`, add up over `n` to `thinnedKernel K h T`, of density `h t * sudakov K t T`: the
+series `sudakov_veto_eq` summed under the factor `h t`. With `h = K` it gives the law of the
+accepted scale (`vetoLaw_apply`), with `h = G - K` the intensity of the rejected ones. -/
+theorem sum_withDensity_vetoWeight {h : ℝ → ℝ} (hh : Measurable h) (T : ℝ)
+    (hh0 : ∀ t ≤ T, 0 ≤ h t) :
     Measure.sum (fun n => (volume.restrict (Iic T)).withDensity fun t => ENNReal.ofReal (h t *
       vetoWeight (∫ s in t..T, G s) ((∫ s in t..T, G s) - ∫ s in t..T, K s) n)) =
       thinnedKernel K h T := by
@@ -438,13 +439,13 @@ theorem sum_withDensity_vetoWeight {h : ℝ → ℝ} (hh : Continuous h) (hh0 : 
     have hKc := continuous_integral_lower hK T
     fun_prop
   rw [← withDensity_tsum hmeas,
-    thinnedKernel_apply (fun a b => hK.intervalIntegrable a b) hh.measurable]
+    thinnedKernel_apply (fun a b => hK.intervalIntegrable a b) hh]
   refine withDensity_congr_ae (ae_restrict_of_forall_mem measurableSet_Iic fun t ht => ?_)
   have hd : 0 ≤ (∫ s in t..T, G s) - ∫ s in t..T, K s := by
     rw [← intervalIntegral.integral_sub (hG.intervalIntegrable _ _) (hK.intervalIntegrable _ _)]
     exact intervalIntegral.integral_nonneg ht fun s _ => sub_nonneg.2 (hKG s)
   rw [ENNReal.tsum_apply, ← ENNReal.ofReal_tsum_of_nonneg
-      (fun n => mul_nonneg (hh0 t) (vetoWeight_nonneg hd n))
+      (fun n => mul_nonneg (hh0 t ht) (vetoWeight_nonneg hd n))
       ((vetoWeight_summable _ _).mul_left _),
     tsum_mul_left, sudakov_veto_eq]
 
@@ -458,7 +459,7 @@ realised as a process on a trajectory space, is not proved here. -/
 theorem vetoLaw_apply (T : ℝ) : vetoLaw K G T = emissionLaw K T := by
   rw [vetoLaw_def, Kernel.sum_apply]
   simp_rw [vetoBranchKernel_apply hK hG hK0 hKG T]
-  rw [sum_withDensity_vetoWeight hK hG hKG hK hK0,
+  rw [sum_withDensity_vetoWeight hK hG hKG hK.measurable T fun t _ => hK0 t,
     thinnedKernel_self hK.measurable (fun a b => hK.intervalIntegrable a b)]
 
 include hK hG hK0 hKG in
