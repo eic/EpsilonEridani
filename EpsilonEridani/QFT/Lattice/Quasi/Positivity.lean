@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.QFT.Lattice.Quasi.Basic
+public import EpsilonEridani.Particles.Parton.PDF.Positivity
+import EpsilonEridani.Mathematics.Analysis.Fourier.Integral
 import EpsilonEridani.Mathematics.Gaussian
 import TauCeti.Analysis.Fourier.Continuous
 
@@ -15,7 +17,8 @@ import TauCeti.Analysis.Fourier.Continuous
 
 A unit-integral, signed Gaussian coefficient gives a model matching convolution with a negative
 quasi-distribution at zero momentum fraction. The input is a nonnegative, unit-integral density
-supported on `[1/2, 1]`. The equal-time profile is an explicit Gaussian mixture whose Fourier
+supported on `[1/2, 1]`, realized as a PDF induced by a diagonal spin-density family.
+The equal-time profile is an explicit Gaussian mixture whose Fourier
 transform realizes the convolution at every nonzero longitudinal momentum.
 
 The regular scaling kernel uses the `1/y` Jacobian of the matching convention in
@@ -31,6 +34,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Lattice.Quasi
 
 open MeasureTheory Set
+open Particles.Parton.PDF (SpinDensity pdfOfSpinDensity)
 open Factorization.Convolution (Kernel convolveAt scalingKernel scalingKernel_apply
   integrable_convolveAt_scalingKernel integral_convolveAt_scalingKernel)
 open scoped FourierTransform Topology
@@ -85,6 +89,17 @@ theorem integral_density : ∫ y, density y = 1 := by
     intervalIntegral.integral_const_mul, integral_id]
   norm_num
 
+-- As in `PDF.modelSpinDensity`, each helicity-diagonal entry carries half the unpolarized density.
+private def spinDensity : Unit → ℝ → ℝ → SpinDensity := fun _ y _ =>
+  { mat := Matrix.diagonal fun _ => density y / 2
+    posSemidef := Matrix.PosSemidef.diagonal fun _ => div_nonneg (density_nonneg y) (by norm_num) }
+
+private theorem pdfOfSpinDensity_spinDensity (y : ℝ) :
+    pdfOfSpinDensity spinDensity () y 1 = density y := by
+  simp only [Particles.Parton.PDF.pdfOfSpinDensity_apply, Particles.Parton.PDF.f1_def,
+    spinDensity, Matrix.diagonal_apply_eq]
+  ring
+
 /-- The signed model matching coefficient, the difference of two Gaussians of different widths. -/
 def coefficient (u : ℝ) : ℝ := gaussian (u / 2) - 2 * gaussian (2 * u)
 
@@ -130,6 +145,7 @@ theorem integral_coefficient : ∫ u, coefficient u = 1 := by
 def kernel : Kernel := scalingKernel coefficient
 
 /-- The model kernel in terms of its coefficient and the momentum fractions. -/
+@[simp]
 theorem kernel_apply (x y : ℝ) : kernel x y = y⁻¹ * coefficient (x / y) :=
   scalingKernel_apply coefficient x y
 
@@ -188,34 +204,20 @@ private theorem continuous_gaussianMixture (a : ℝ) : Continuous (gaussianMixtu
     (f := fun t y : ℝ => (↑((8 / 3 : ℝ) * y) : ℂ) * (gaussian (a * y * t) : ℂ))
     (by fun_prop) isCompact_Icc
 
-private theorem fourier_setIntegral_comm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {s : Set ℝ} {F : ℝ → ℝ → E}
-    (hF : Integrable (fun p : ℝ × ℝ => F p.1 p.2) (volume.prod (volume.restrict s)))
-    (x : ℝ) :
-    𝓕 (fun t => ∫ y in s, F t y) x = ∫ y in s, 𝓕 (fun t => F t y) x := by
-  let phase (t : ℝ) := Complex.exp (↑(-2 * Real.pi * t * x) * Complex.I)
-  have hphase : Continuous (fun p : ℝ × ℝ => phase p.1) := by
-    unfold phase
-    fun_prop
-  have h : Integrable (fun p : ℝ × ℝ => phase p.1 • F p.1 p.2)
-      (volume.prod (volume.restrict s)) := by
-    refine hF.mono (hphase.aestronglyMeasurable.smul hF.aestronglyMeasurable) ?_
-    exact ae_of_all _ fun p => by
-      simp only [phase, norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul, le_refl]
-  simp only [Real.fourier_real_eq_integral_exp_smul, ← integral_smul]
-  exact integral_integral_swap h
-
 private theorem fourier_gaussianMixture {a : ℝ} (ha : 0 < a) (x : ℝ) :
     𝓕 (gaussianMixture a) x =
       ∫ y in Icc (1 / 2 : ℝ) 1, (↑((8 / 3 : ℝ) / a * gaussian (x / (a * y))) : ℂ) := by
   unfold gaussianMixture
-  rw [fourier_setIntegral_comm (integrable_gaussianMixtureIntegrand ha)]
+  rw [fourier_integral_comm (integrable_gaussianMixtureIntegrand ha) x]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
   have hy₀ : 0 < y := by linarith [hy.1]
   have hay : 0 < a * y := mul_pos ha hy₀
-  change 𝓕 ((↑((8 / 3 : ℝ) * y) : ℂ) • fun t => (gaussian (a * y * t) : ℂ)) x = _
-  rw [Real.fourier_const_smul]
+  have hscalar : (fun t => (↑((8 / 3 : ℝ) * y) : ℂ) * (gaussian (a * y * t) : ℂ)) =
+      (↑((8 / 3 : ℝ) * y) : ℂ) • (fun t => (gaussian (a * y * t) : ℂ)) := by
+    funext t
+    simp only [Pi.smul_apply, smul_eq_mul]
+  rw [hscalar, Real.fourier_const_smul]
   simp only [Pi.smul_apply, smul_eq_mul, gaussian]
   rw [Gaussian.fourier_gaussian_comp_mul, abs_of_pos hay, ← Complex.ofReal_mul]
   congr 1
@@ -359,16 +361,21 @@ theorem exists_nonneg_convolveAt_neg :
   norm_num
 
 /-- At every nonzero longitudinal momentum, a normalized quasi-distribution can be negative
-even when it matches a nonnegative, unit-normalized light-cone density supported on `[0,1]`
-through an integrable, unit-normalized scaling coefficient. -/
+even when it matches a nonnegative, unit-normalized light-cone PDF supported on `[0,1]`.
+The PDF is induced by a positive-semidefinite spin-density family, and the matching coefficient
+is integrable and unit-normalized. -/
 theorem exists_re_quasiDistribution_neg {P : ℝ} (hP : P ≠ 0) :
-    ∃ (m : ℝ → ℂ) (C f : ℝ → ℝ), Integrable C ∧ (∫ u, C u) = 1 ∧ (∀ y, 0 ≤ f y) ∧
+    ∃ (m : ℝ → ℂ) (C : ℝ → ℝ) (ρ : Unit → ℝ → ℝ → SpinDensity),
+      let f := fun y => pdfOfSpinDensity ρ () y 1
+      Integrable C ∧ (∫ u, C u) = 1 ∧ (∀ y, 0 ≤ f y) ∧
       (∀ y, y < 0 ∨ 1 < y → f y = 0) ∧ (∫ y, f y) = 1 ∧
       (∀ x, quasiDistribution P m x = ↑(convolveAt (scalingKernel C) f x)) ∧
       (∫ x, quasiDistribution P m x) = 1 ∧ ∃ x, (quasiDistribution P m x).re < 0 := by
   open PositivityCounterexample in
-  refine ⟨profile P, coefficient, density, integrable_coefficient, integral_coefficient,
-    density_nonneg, fun y hy => density_eq_zero_of_notMem_Icc (fun hm => hy.elim
+  refine ⟨profile P, coefficient, spinDensity, integrable_coefficient, integral_coefficient,
+    fun y => Particles.Parton.PDF.pdfOfSpinDensity_nonneg spinDensity () y 1, ?_⟩
+  simp only [pdfOfSpinDensity_spinDensity]
+  refine ⟨fun y hy => density_eq_zero_of_notMem_Icc (fun hm => hy.elim
       (not_lt_of_ge hm.1) (not_lt_of_ge hm.2)), integral_density,
     quasiDistribution_profile hP, integral_quasiDistribution_profile hP, 0, ?_⟩
   rw [quasiDistribution_profile_apply_zero hP]
