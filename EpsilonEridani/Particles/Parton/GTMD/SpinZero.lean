@@ -39,10 +39,10 @@ spin representatives of `R` are fixed, which is not done here.
 The laws alone force the parametrization of Meissner, Metz, Schlegel and Goeke,
 
 * `W^[γ⁺] = F₁`,
-* `W^[γ⁺γ⁵] = (i ε_T^{ij} kT^i ΔT^j / M²) G̃₁`,
+* `W^[γ⁺γ⁵] = (i ε_T^{ij} kT^i ΔT^j / M²) G₁tilde`,
 * `W^[iσ^{j+}γ⁵] = (i ε_T^{ij} kT^i / M) H₁^k + (i ε_T^{ij} ΔT^i / M) H₁^Δ`,
 
-with four complex amplitudes `F₁`, `G̃₁` (written `G₁tilde`), `H₁^k`, `H₁^Δ` depending on the
+with four complex amplitudes `F₁`, `G₁tilde` (the paper's G-tilde), `H₁^k`, `H₁^Δ` depending on the
 transverse vectors only through the invariants `(kT², ΔT², kT · ΔT)`
 (`exists_spinZero_leadingTwist_amplitudes`), and the amplitudes are determined by the correlator
 wherever `kT` and `ΔT` are not collinear (`spinZero_leadingTwist_amplitudes_eq`). The
@@ -83,9 +83,9 @@ projections of the quark correlator, as functions of the transverse parton momen
 transverse momentum transfer `ΔT`, that are respectively invariant, pseudoscalar and pseudovector
 under the linear isometries of the transverse plane, are given by four amplitudes `F₁`,
 `G₁tilde`, `H₁k`, `H₁Δ` of the invariants `(kT², ΔT², kT · ΔT)`, in the parametrization of
-Meissner, Metz, Schlegel and Goeke with hadron mass `M`: they are the paper's `F₁`, `G̃₁`, `H₁^k`
-and `H₁^Δ`, the minus sign of the tensor structures coming from `W^[iσ^{t+}γ⁵] = -tʲ W^[iσ^{j+}γ⁵]`
-(see the module docstring). -/
+Meissner, Metz, Schlegel and Goeke with hadron mass `M`: they are the paper's `F₁`, G-tilde
+`G₁`, `H₁^k` and `H₁^Δ`, the minus sign of the tensor structures coming from
+`W^[iσ^{t+}γ⁵] = -tʲ W^[iσ^{j+}γ⁵]` (see the module docstring). -/
 theorem exists_spinZero_leadingTwist_amplitudes {M : ℝ} (hM : M ≠ 0)
     (vector axial : Transverse → Transverse → ℂ)
     (tensor : Transverse → Transverse → Transverse →ₗ[ℝ] ℂ)
