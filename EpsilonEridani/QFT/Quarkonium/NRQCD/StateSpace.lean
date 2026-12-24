@@ -69,6 +69,9 @@ pair, which is constant on each channel (`rTensor_casimir_genM_mul_colorSpinProj
 * `ColorChannel.dim`, `ColorChannel.casimir`: the dimension `1`, `N² - 1` of a colour channel and
   the value `0`, `N` of the colour Casimir on it.
 * `SpinChannel.spin`: the total spin `S = 0`, `1` of a spin channel.
+* `SpinChannel.bilinearProj`: the spin-channel projectors on the `2 × 2` spin matrices `Γ` of the
+  quark-antiquark bilinears `ψ† Γ χ`, the trace part for the singlet and the traceless part for
+  the triplet.
 * `colorSpinProj N (c, s)`: the projector onto the colour-spin channel `(c, s)` of
   `Matrix (Fin N) (Fin N) ℂ ⊗ (ℂ² ⊗ ℂ²)`.
 
@@ -337,6 +340,19 @@ theorem comm_mul_proj (s : SpinChannel) :
   · rw [proj_singlet, comm_mul_antisymmetrizer, spin_singlet]
     module
   · simp [comm_mul_symmetrizer]
+
+/-- The projector onto a spin channel of the spin matrices `Γ` of the bilinears `ψ† Γ χ`: the
+trace part `(Tr Γ / 2) • 1` for the singlet, whose bilinear is `ψ† χ`, and the traceless part for
+the triplet, whose bilinears are `ψ† σⁱ χ`. -/
+def bilinearProj : SpinChannel → Module.End ℂ (Matrix (Fin 2) (Fin 2) ℂ)
+  | singlet => tracePart 1
+  | triplet => tracelessPart 1
+
+@[simp]
+theorem bilinearProj_singlet : bilinearProj singlet = tracePart 1 := (rfl)
+
+@[simp]
+theorem bilinearProj_triplet : bilinearProj triplet = tracelessPart 1 := (rfl)
 
 end SpinChannel
 
