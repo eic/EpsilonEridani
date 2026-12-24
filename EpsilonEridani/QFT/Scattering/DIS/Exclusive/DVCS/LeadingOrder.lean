@@ -219,11 +219,8 @@ theorem im_regulatedCffLO {ε : ℝ} (hε : ε ≠ 0) {H : Gpd Flavor} {i : Flav
       π * ((∫ x in Icc (-1 : ℝ) 1, upperHalfPlanePoissonKernel (ξ + ε * I) x * H i x ξ t) -
         ∫ x in Icc (-1 : ℝ) 1, upperHalfPlanePoissonKernel (-ξ + ε * I) x * H i x ξ t) := by
   have hP (z : ℂ) :
-      IntegrableOn (fun x => upperHalfPlanePoissonKernel z x * H i x ξ t) (Icc (-1) 1) := by
-    have hg := integrable_upperHalfPlanePoissonMeasure_of_integrable
-      (hH.integrable_indicator measurableSet_Icc)
-    exact (integrable_upperHalfPlanePoissonKernel_smul hg z).integrableOn.congr_fun
-      (fun x hx => by simp [indicator_of_mem hx]) measurableSet_Icc
+      IntegrableOn (fun x => upperHalfPlanePoissonKernel z x * H i x ξ t) (Icc (-1) 1) :=
+    integrableOn_upperHalfPlanePoissonKernel_smul measurableSet_Icc hH z
   rw [regulatedCffLO_def, ← RCLike.im_to_complex,
     ← integral_im (integrableOn_regulatedHardKernelLO_mul hε hH ξ),
     ← integral_sub (hP _) (hP _), ← integral_const_mul]
