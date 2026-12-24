@@ -137,7 +137,8 @@ theorem mul_length_le_totalDegree_compositeDeg {k : ℕ} (h : ∀ b, k ≤ total
 total degree. -/
 theorem length_le_totalDegree_compositeDeg (hpos : ∀ b, 0 < totalDegree (deg b))
     (o : FreeMonoid B) : o.toList.length ≤ totalDegree (compositeDeg deg o) := by
-  simpa using mul_length_le_totalDegree_compositeDeg deg hpos o
+  simpa using mul_length_le_totalDegree_compositeDeg (k := 1) deg
+    (fun b => Nat.one_le_iff_ne_zero.2 (hpos b).ne') o
 
 /-! ### Finiteness of the truncations -/
 

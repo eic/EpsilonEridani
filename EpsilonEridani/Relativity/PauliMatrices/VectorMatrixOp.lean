@@ -49,8 +49,9 @@ theorem vectorMatrixOp_apply (D : Fin 3 → A) (a b : Fin 2) :
 
 /-- Linear maps of the coefficient module commute with the spin contraction. -/
 @[simp]
-theorem map_vectorMatrixOp (f : A →ₗ[ℂ] B) (D : Fin 3 → A) :
-    (vectorMatrixOp D).map f = vectorMatrixOp (f ∘ D) := by
+theorem map_vectorMatrixOp {F : Type*} [FunLike F A B] [LinearMapClass F ℂ A B]
+    (f : F) (D : Fin 3 → A) :
+    (vectorMatrixOp D).map f = vectorMatrixOp (fun j => f (D j)) := by
   ext a b
   simp
 

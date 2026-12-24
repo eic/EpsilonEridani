@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PowerCounting
-public import EpsilonEridani.Relativity.PauliMatrices.OperatorDot
+public import EpsilonEridani.Relativity.PauliMatrices.VectorMatrixOp
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
@@ -106,7 +106,8 @@ theorem degree_fst_le_two_iff (b : BilinearTerm) :
   cases b <;> simp
 
 /-- The explicit total-degree-four truncation of the free words in the one-body labels. -/
-theorem truncation_four : (powerCounting.truncation 4 : Set (FreeMonoid BilinearTerm)) =
+theorem powerCounting_truncation_four :
+    (powerCounting.truncation 4 : Set (FreeMonoid BilinearTerm)) =
     {1, FreeMonoid.of timeDeriv, FreeMonoid.of kinetic, (FreeMonoid.of timeDeriv) ^ 2} := by
   classical
   ext o
@@ -153,9 +154,36 @@ def operator (m : ℝ) (Dt : A) (D : Fin 3 → A) : BilinearTerm → Matrix (Fin
       D (j + 2) * chromoelectric Dt D (j + 1) -
       chromoelectric Dt D (j + 1) * D (j + 2))
 
--- Simplify the individual terms while keeping operators with an arbitrary label intact.
-attribute [simp] operator.eq_1 operator.eq_2 operator.eq_3 operator.eq_4
-  operator.eq_5 operator.eq_6
+-- These equations simplify concrete labels without unfolding the match on an arbitrary label.
+@[simp]
+theorem operator_timeDeriv (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    operator m Dt D timeDeriv = Matrix.scalar _ (I • Dt) := (rfl)
+
+@[simp]
+theorem operator_kinetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    operator m Dt D kinetic = (1 / (2 * (m : ℂ))) • Matrix.scalar _ (∑ j, D j ^ 2) := (rfl)
+
+@[simp]
+theorem operator_relativisticKinetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    operator m Dt D relativisticKinetic =
+      (1 / (8 * (m : ℂ) ^ 3)) • Matrix.scalar _ ((∑ j, D j ^ 2) ^ 2) := (rfl)
+
+@[simp]
+theorem operator_magnetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    operator m Dt D magnetic = (1 / (2 * (m : ℂ))) • vectorMatrixOp (chromomagnetic D) := (rfl)
+
+@[simp]
+theorem operator_darwin (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    operator m Dt D darwin =
+      (1 / (8 * (m : ℂ) ^ 2)) • Matrix.scalar _ (∑ j, ⁅D j, chromoelectric Dt D j⁆) := (rfl)
+
+@[simp]
+theorem operator_spinOrbit (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    operator m Dt D spinOrbit = (I / (8 * (m : ℂ) ^ 2)) • vectorMatrixOp (fun j =>
+      D (j + 1) * chromoelectric Dt D (j + 2) +
+      chromoelectric Dt D (j + 2) * D (j + 1) -
+      D (j + 2) * chromoelectric Dt D (j + 1) -
+      chromoelectric Dt D (j + 1) * D (j + 2)) := (rfl)
 
 /-- The corresponding operator for a field that creates an antiquark. -/
 def antiquarkOperator (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
@@ -164,31 +192,50 @@ def antiquarkOperator (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
   | kinetic | relativisticKinetic | magnetic => -operator m Dt D b
   | timeDeriv | darwin | spinOrbit => operator m Dt D b
 
-attribute [simp] antiquarkOperator.eq_1 antiquarkOperator.eq_2 antiquarkOperator.eq_3
-  antiquarkOperator.eq_4 antiquarkOperator.eq_5 antiquarkOperator.eq_6
+@[simp]
+theorem antiquarkOperator_timeDeriv (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    antiquarkOperator m Dt D timeDeriv = operator m Dt D timeDeriv := (rfl)
+
+@[simp]
+theorem antiquarkOperator_kinetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    antiquarkOperator m Dt D kinetic = -operator m Dt D kinetic := (rfl)
+
+@[simp]
+theorem antiquarkOperator_relativisticKinetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    antiquarkOperator m Dt D relativisticKinetic = -operator m Dt D relativisticKinetic := (rfl)
+
+@[simp]
+theorem antiquarkOperator_magnetic (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    antiquarkOperator m Dt D magnetic = -operator m Dt D magnetic := (rfl)
+
+@[simp]
+theorem antiquarkOperator_darwin (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    antiquarkOperator m Dt D darwin = operator m Dt D darwin := (rfl)
+
+@[simp]
+theorem antiquarkOperator_spinOrbit (m : ℝ) (Dt : A) (D : Fin 3 → A) :
+    antiquarkOperator m Dt D spinOrbit = operator m Dt D spinOrbit := (rfl)
 
 /-- Every term is covariant under maps of the differential-operator algebra. In particular a
 change of gauge that conjugates the covariant derivatives conjugates the resulting operator
 entries by the same transformation. -/
 @[simp]
-theorem map_operator (f : A →ₐ[ℂ] B) (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
+theorem map_operator {F : Type*} [FunLike F A B] [AlgHomClass F ℂ A B]
+    (f : F) (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
     (operator m Dt D b).map f = operator m (f Dt) (fun j => f (D j)) b := by
-  cases b
-  case magnetic | spinOrbit =>
-    rw [operator, operator, Matrix.map_smul f _ (map_smul f _), ← AlgHom.coe_toLinearMap,
-      map_vectorMatrixOp]
-    congr 2
-    funext j
-    simp [Ring.lie_def]
-  all_goals
-    ext a c
-    simp [Matrix.scalar, Matrix.diagonal_apply, apply_ite, Ring.lie_def]
-    split <;> simp_all
+  have map_scalar (a : A) : (Matrix.scalar (Fin 2) a).map f =
+      Matrix.scalar (Fin 2) (f a) := by
+    simp only [Matrix.scalar_apply, Matrix.diagonal_map (map_zero f)]
+  cases b <;>
+    simp only [operator, Matrix.map_smul f _ (map_smul f _), map_scalar,
+      map_vectorMatrixOp, chromoelectric_apply,
+      chromomagnetic_apply, funext (chromomagnetic_apply (fun j => f (D j))), Ring.lie_def,
+      map_smul f, map_pow f, map_sum f, map_mul f, map_add f, map_sub f]
 
 /-- The same covariance law holds for the antiquark operators. -/
 @[simp]
-theorem map_antiquarkOperator (f : A →ₐ[ℂ] B) (m : ℝ) (Dt : A) (D : Fin 3 → A)
-    (b : BilinearTerm) :
+theorem map_antiquarkOperator {F : Type*} [FunLike F A B] [AlgHomClass F ℂ A B]
+    (f : F) (m : ℝ) (Dt : A) (D : Fin 3 → A) (b : BilinearTerm) :
     (antiquarkOperator m Dt D b).map f =
       antiquarkOperator m (f Dt) (fun j => f (D j)) b := by
   cases b <;> simp only [antiquarkOperator, Matrix.map_neg f (map_neg f), map_operator]
@@ -206,43 +253,21 @@ variable {V W : Type*} [AddCommGroup V] [Module ℂ V]
 
 /-- Local quark or antiquark bilinear `ψ† Kψ`, with `K` a matrix of differential operators
 on the two spin components and `ev` evaluation of the colour-valued test fields at a point.
-The evaluation can also be the inclusion into a space with an integrated inner product. -/
-def bilinearDensity (ev : V →ₗ[ℂ] W) (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
-    (ψ : Fin 2 → V) : ℂ :=
-  inner ℂ (WithLp.toLp 2 (ev ∘ ψ))
-    (WithLp.toLp 2 (ev ∘ (endVecAlgEquivMatrixEnd (Fin 2) ℂ ℂ V).symm K ψ))
+The evaluation can also be the inclusion into a space with an integrated inner product.
+For a fixed field `ψ` the density is complex-linear in `K`. -/
+def bilinearDensity (ev : V →ₗ[ℂ] W) (ψ : Fin 2 → V) :
+    Matrix (Fin 2) (Fin 2) (Module.End ℂ V) →ₗ[ℂ] ℂ :=
+  innerₛₗ ℂ (WithLp.toLp 2 (ev ∘ ψ)) ∘ₗ
+    (WithLp.linearEquiv 2 ℂ (Fin 2 → W)).symm.toLinearMap ∘ₗ
+    ev.compLeft (Fin 2) ∘ₗ LinearMap.applyₗ (R := ℂ) ψ ∘ₗ
+    (endVecAlgEquivMatrixEnd (Fin 2) ℂ ℂ V).symm.toLinearMap
 
 /-- The bilinear density is the spin sum of the colour inner products with the action of
 all the operator entries. -/
-theorem bilinearDensity_def (ev : V →ₗ[ℂ] W) (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
-    (ψ : Fin 2 → V) :
-    bilinearDensity ev K ψ = ∑ a, inner ℂ (ev (ψ a)) (ev (∑ b, K a b (ψ b))) := by
+theorem bilinearDensity_def (ev : V →ₗ[ℂ] W) (ψ : Fin 2 → V)
+    (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V)) :
+    bilinearDensity ev ψ K = ∑ a, inner ℂ (ev (ψ a)) (ev (∑ b, K a b (ψ b))) := by
   simp [bilinearDensity, PiLp.inner_apply]
-
-@[simp]
-theorem bilinearDensity_zero (ev : V →ₗ[ℂ] W) (ψ : Fin 2 → V) :
-    bilinearDensity ev 0 ψ = 0 := by
-  simp [bilinearDensity_def]
-
-@[simp]
-theorem bilinearDensity_add (ev : V →ₗ[ℂ] W) (K L : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
-    (ψ : Fin 2 → V) :
-    bilinearDensity ev (K + L) ψ = bilinearDensity ev K ψ + bilinearDensity ev L ψ := by
-  simp [bilinearDensity_def, Finset.sum_add_distrib, inner_add_right]
-
-@[simp]
-theorem bilinearDensity_neg (ev : V →ₗ[ℂ] W) (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V))
-    (ψ : Fin 2 → V) :
-    bilinearDensity ev (-K) ψ = -bilinearDensity ev K ψ := by
-  simp only [bilinearDensity_def, Matrix.neg_apply, LinearMap.neg_apply, Finset.sum_neg_distrib,
-    map_neg, inner_neg_right]
-
-@[simp]
-theorem bilinearDensity_smul (ev : V →ₗ[ℂ] W) (c : ℂ)
-    (K : Matrix (Fin 2) (Fin 2) (Module.End ℂ V)) (ψ : Fin 2 → V) :
-    bilinearDensity ev (c • K) ψ = c • bilinearDensity ev K ψ := by
-  simp only [bilinearDensity_def, Matrix.smul_apply, LinearMap.smul_apply, ← Finset.smul_sum,
-    map_smul, inner_smul_right, smul_eq_mul, ← Finset.mul_sum]
 
 /-- A bilinear is invariant under a simultaneous field and operator transformation when the
 operators intertwine the field transformation and its point evaluation preserves inner products.
@@ -255,7 +280,7 @@ theorem bilinearDensity_eq_of_intertwines {V' W' : Type*} [AddCommGroup V'] [Mod
     (hK : ∀ a b x, K' a b (U x) = U (K a b x))
     (hU : ∀ x y, inner ℂ (ev' (U x)) (ev' (U y)) = inner ℂ (ev x) (ev y))
     (ψ : Fin 2 → V) :
-    bilinearDensity ev' K' (fun a => U (ψ a)) = bilinearDensity ev K ψ := by
+    bilinearDensity ev' (fun a => U (ψ a)) K' = bilinearDensity ev ψ K := by
   simp only [bilinearDensity_def, hK, ← map_sum, hU]
 
 /-- The number-conserving heavy-field contribution to the NRQCD Lagrangian at the evaluation
@@ -264,20 +289,20 @@ kinetic normalisation `c timeDeriv = c kinetic = 1`, and the four remaining valu
 Wilson coefficients at the chosen coupling order and matching scale. -/
 def bilinearLagrangian (ev : V →ₗ[ℂ] W) (m : ℝ) (Dt : Module.End ℂ V)
     (D : Fin 3 → Module.End ℂ V) (c : BilinearTerm → ℝ) (ψ χ : Fin 2 → V) : ℂ :=
-  ∑ b, (c b : ℂ) * (bilinearDensity ev (BilinearTerm.operator m Dt D b) ψ +
-    bilinearDensity ev (BilinearTerm.antiquarkOperator m Dt D b) χ)
+  ∑ b, (c b : ℂ) * (bilinearDensity ev ψ (BilinearTerm.operator m Dt D b) +
+    bilinearDensity ev χ (BilinearTerm.antiquarkOperator m Dt D b))
 
 /-- The heavy-field contribution in terms of its quark and antiquark densities. -/
 theorem bilinearLagrangian_def (ev : V →ₗ[ℂ] W) (m : ℝ) (Dt : Module.End ℂ V)
     (D : Fin 3 → Module.End ℂ V) (c : BilinearTerm → ℝ) (ψ χ : Fin 2 → V) :
     bilinearLagrangian ev m Dt D c ψ χ =
-      ∑ b, (c b : ℂ) * (bilinearDensity ev (BilinearTerm.operator m Dt D b) ψ +
-        bilinearDensity ev (BilinearTerm.antiquarkOperator m Dt D b) χ) := (rfl)
+      ∑ b, (c b : ℂ) * (bilinearDensity ev ψ (BilinearTerm.operator m Dt D b) +
+        bilinearDensity ev χ (BilinearTerm.antiquarkOperator m Dt D b)) := (rfl)
 
 /-- Covariance of the bilinear Lagrangian. Conjugate the covariant derivatives by a linear
 field equivalence `U` and transform both fields by `U`. If the equivalence preserves the colour
 inner product at evaluation, the Lagrangian is invariant. -/
-theorem bilinearLagrangian_conj {V' W' : Type*} [AddCommGroup V'] [Module ℂ V']
+theorem bilinearLagrangian_conjAlgEquiv {V' W' : Type*} [AddCommGroup V'] [Module ℂ V']
     [NormedAddCommGroup W'] [InnerProductSpace ℂ W']
     (ev : V →ₗ[ℂ] W) (ev' : V' →ₗ[ℂ] W') (U : V ≃ₗ[ℂ] V')
     (hU : ∀ x y, inner ℂ (ev' (U x)) (ev' (U y)) = inner ℂ (ev x) (ev y))
@@ -287,9 +312,8 @@ theorem bilinearLagrangian_conj {V' W' : Type*} [AddCommGroup V'] [Module ℂ V'
       c (fun a => U (ψ a)) (fun a => U (χ a)) = bilinearLagrangian ev m Dt D c ψ χ := by
   rw [bilinearLagrangian_def, bilinearLagrangian_def]
   refine Finset.sum_congr rfl fun b _ => ?_
-  have hq := BilinearTerm.map_operator (U.conjAlgEquiv ℂ).toAlgHom m Dt D b
-  have ha := BilinearTerm.map_antiquarkOperator (U.conjAlgEquiv ℂ).toAlgHom m Dt D b
-  simp only [AlgEquiv.toAlgHom_apply] at hq ha
+  have hq := BilinearTerm.map_operator (U.conjAlgEquiv ℂ) m Dt D b
+  have ha := BilinearTerm.map_antiquarkOperator (U.conjAlgEquiv ℂ) m Dt D b
   rw [← hq, ← ha]
   congr 1
   congr 1 <;>
