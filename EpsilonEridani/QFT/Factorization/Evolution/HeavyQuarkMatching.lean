@@ -36,15 +36,19 @@ of the physical structure functions at the matching scale is not stated in this 
 two thresholds composes (`loMatchingMatrix_mul`).
 
 In moment space the evolution across a threshold at the log-scale `τm` is
-`thresholdMomentEvolution S S' e N τ₀ τm τ`: evolve with the `n_f`-flavour system `S` from `τ₀`
-to `τm`, match, and evolve with the `n_f + 1`-flavour system `S'` from `τm` to `τ`. The couplings
-of `S` and `S'` are the couplings with `n_f` and with `n_f + 1` active flavours, which at leading
-order are matched continuously (`EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold`);
-none of the statements here needs that. Every solution of the `n_f + 1`-flavour system whose value
+`thresholdMomentEvolution S S' M N τ₀ τm τ`: evolve with the `n_f`-flavour system `S` from `τ₀`
+to `τm`, match with the matrix `M`, and evolve with the `n_f + 1`-flavour system `S'` from `τm` to
+`τ`. Its laws hold for any matching matrix; at leading order `M` is `loMatchingMatrix e`. The
+couplings of `S` and `S'` are the couplings with `n_f` and with `n_f + 1` active flavours, which at
+leading order are matched continuously
+(`EpsilonEridani.QFT.Factorization.Evolution.FlavorThreshold`); none of the statements here needs
+that. Every solution of the `n_f + 1`-flavour system whose value
 at `τm` is the matched value of a solution of the `n_f`-flavour system is this composite flow
 applied to the initial moments (`IsMomentSolution.eq_thresholdMomentEvolution_mulVec`). A
-conserved linear functional of the moments below the threshold continues to one above it when the
-two agree on the light species, so the momentum sum rule holds across the threshold
+conserved linear functional `w` of the moments below the threshold continues to a conserved
+functional `w'` above it when `w' ᵥ* M = w`
+(`IsMomentSolution.dotProduct_eq_dotProduct_of_eq_mulVec`); at leading order this says the two
+agree on the light species, and the momentum sum rule holds across the threshold
 (`IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec`). Only a single threshold is
 treated: the flow across several thresholds at different scales (charm, then bottom) is not
 defined here.
@@ -62,8 +66,8 @@ anomalous-dimension matrix, as at leading order, the heavy quark's derivative th
 
 * `loMatchingMatrix e`: the leading-order matching matrix, the extension by zero from the species
   of `Flavor` to the species of `Flavor'`.
-* `thresholdMomentEvolution S S' e N τ₀ τm τ`: the moment-space evolution across a threshold at
-  `τm`.
+* `thresholdMomentEvolution S S' M N τ₀ τm τ`: the moment-space evolution across a threshold at
+  `τm` with matching matrix `M`.
 
 ## Main statements
 
@@ -79,6 +83,7 @@ anomalous-dimension matrix, as at leading order, the heavy quark's derivative th
   `isMomentSolution_thresholdMomentEvolution_mulVec`: the composite flow is the unique continuation
   of a moment-space solution across the threshold.
 * `vecMul_thresholdMomentEvolution_of_vecMul_eq_zero`,
+  `IsMomentSolution.dotProduct_eq_dotProduct_of_eq_mulVec`,
   `IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec`: conserved functionals, the momentum
   sum rule among them, are conserved across the threshold.
 * `IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec`: the derivative of a moment
@@ -171,16 +176,19 @@ theorem loMatchingMatrix_mulVec (v : Species Flavor → R) :
 
 /-- Matching keeps the light species and the gluon: the matched vector at the image `t.map e` of a
 species `t` is the value at `t`. -/
+@[simp]
 theorem loMatchingMatrix_mulVec_map (v : Species Flavor → R) (t : Species Flavor) :
     (loMatchingMatrix e *ᵥ v) (t.map e) = v t := by
   rw [loMatchingMatrix_mulVec, (Species.map_injective e.injective).extend_apply]
 
 /-- A light quark is continuous across the threshold. -/
+@[simp]
 theorem loMatchingMatrix_mulVec_quark (v : Species Flavor → R) (i : Flavor) :
     (loMatchingMatrix e *ᵥ v) (quark (e i)) = v (quark i) := by
   simpa using loMatchingMatrix_mulVec_map e v (quark i)
 
 /-- A light antiquark is continuous across the threshold. -/
+@[simp]
 theorem loMatchingMatrix_mulVec_antiquark (v : Species Flavor → R) (i : Flavor) :
     (loMatchingMatrix e *ᵥ v) (antiquark (e i)) = v (antiquark i) := by
   simpa using loMatchingMatrix_mulVec_map e v (antiquark i)
@@ -265,108 +273,117 @@ end Matching
 
 section Threshold
 
-variable [Fintype Flavor] [DecidableEq Flavor] [Fintype Flavor'] [DecidableEq Flavor']
-  (S : DglapMomentSystem (Species Flavor)) (S' : DglapMomentSystem (Species Flavor'))
-  (e : Flavor ↪ Flavor') (N : ℂ)
+variable {ι ι' : Type} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
+  (S : DglapMomentSystem ι) (S' : DglapMomentSystem ι') (M : Matrix ι' ι ℂ) (N : ℂ)
 
-/-- The moment-space evolution across a heavy-quark threshold at the log-scale `τm`, at Mellin
-index `N`: evolution from `τ₀` to `τm` with the system `S` of the light flavours, leading-order
-matching along `e`, and evolution from `τm` to `τ` with the system `S'` of the flavours active
-above the threshold. -/
-def thresholdMomentEvolution (τ₀ τm τ : ℝ) : Matrix (Species Flavor') (Species Flavor) ℂ :=
-  momentEvolution S' N τm τ * (loMatchingMatrix e : Matrix _ _ ℂ) * momentEvolution S N τ₀ τm
+/-- The moment-space evolution across a threshold at the log-scale `τm`, at Mellin index `N`, with
+matching matrix `M`: evolution from `τ₀` to `τm` with the system `S` active below the threshold,
+matching by `M`, and evolution from `τm` to `τ` with the system `S'` active above it. At a
+heavy-quark threshold at leading order, `S` and `S'` are the systems of the light flavours and of
+the flavours active above the threshold, and `M` is `loMatchingMatrix e`. -/
+def thresholdMomentEvolution (τ₀ τm τ : ℝ) : Matrix ι' ι ℂ :=
+  momentEvolution S' N τm τ * M * momentEvolution S N τ₀ τm
 
 theorem thresholdMomentEvolution_def (τ₀ τm τ : ℝ) :
-    thresholdMomentEvolution S S' e N τ₀ τm τ =
-      momentEvolution S' N τm τ * (loMatchingMatrix e : Matrix _ _ ℂ) * momentEvolution S N τ₀ τm :=
+    thresholdMomentEvolution S S' M N τ₀ τm τ =
+      momentEvolution S' N τm τ * M * momentEvolution S N τ₀ τm :=
   (rfl)
 
 /-- At the matching scale the evolution across the threshold is the matched evolution below it. -/
 @[simp]
 theorem thresholdMomentEvolution_self (τ₀ τm : ℝ) :
-    thresholdMomentEvolution S S' e N τ₀ τm τm =
-      (loMatchingMatrix e : Matrix _ _ ℂ) * momentEvolution S N τ₀ τm := by
+    thresholdMomentEvolution S S' M N τ₀ τm τm = M * momentEvolution S N τ₀ τm := by
   rw [thresholdMomentEvolution_def, momentEvolution_self, Matrix.one_mul]
+
+/-- Starting at the matching scale, the evolution across the threshold is matching followed by the
+evolution above it. -/
+@[simp]
+theorem thresholdMomentEvolution_self_left (τm τ : ℝ) :
+    thresholdMomentEvolution S S' M N τm τm τ = momentEvolution S' N τm τ * M := by
+  rw [thresholdMomentEvolution_def, momentEvolution_self, Matrix.mul_one]
 
 /-- The cocycle law above the threshold: evolving across the threshold to `τ₁` and then with `S'`
 from `τ₁` to `τ₂` is evolving across the threshold to `τ₂`. -/
 theorem momentEvolution_mul_thresholdMomentEvolution (τ₀ τm τ₁ τ₂ : ℝ) :
-    momentEvolution S' N τ₁ τ₂ * thresholdMomentEvolution S S' e N τ₀ τm τ₁ =
-      thresholdMomentEvolution S S' e N τ₀ τm τ₂ := by
+    momentEvolution S' N τ₁ τ₂ * thresholdMomentEvolution S S' M N τ₀ τm τ₁ =
+      thresholdMomentEvolution S S' M N τ₀ τm τ₂ := by
   rw [thresholdMomentEvolution_def, thresholdMomentEvolution_def, ← Matrix.mul_assoc,
     ← Matrix.mul_assoc, momentEvolution_mul_adjacent]
 
 /-- The cocycle law below the threshold: evolving with `S` from `τ₀` to `τ₁` and then across the
 threshold from `τ₁` is evolving across the threshold from `τ₀`. -/
 theorem thresholdMomentEvolution_mul_momentEvolution (τ₀ τ₁ τm τ : ℝ) :
-    thresholdMomentEvolution S S' e N τ₁ τm τ * momentEvolution S N τ₀ τ₁ =
-      thresholdMomentEvolution S S' e N τ₀ τm τ := by
+    thresholdMomentEvolution S S' M N τ₁ τm τ * momentEvolution S N τ₀ τ₁ =
+      thresholdMomentEvolution S S' M N τ₀ τm τ := by
   rw [thresholdMomentEvolution_def, thresholdMomentEvolution_def, Matrix.mul_assoc,
     momentEvolution_mul_adjacent]
 
 /-- The evolution across the threshold applied to initial moments solves the moment-space system
-of the flavours active above the threshold. -/
-theorem isMomentSolution_thresholdMomentEvolution_mulVec (τ₀ τm : ℝ) (F₀ : Species Flavor → ℂ) :
-    IsMomentSolution S' N fun τ => thresholdMomentEvolution S S' e N τ₀ τm τ *ᵥ F₀ := by
+active above the threshold. -/
+theorem isMomentSolution_thresholdMomentEvolution_mulVec (τ₀ τm : ℝ) (F₀ : ι → ℂ) :
+    IsMomentSolution S' N fun τ => thresholdMomentEvolution S S' M N τ₀ τm τ *ᵥ F₀ := by
   simpa only [thresholdMomentEvolution_def, ← Matrix.mulVec_mulVec] using
-    isMomentSolution_momentEvolution_mulVec S' N τm
-      (loMatchingMatrix e *ᵥ (momentEvolution S N τ₀ τm *ᵥ F₀))
+    isMomentSolution_momentEvolution_mulVec S' N τm (M *ᵥ (momentEvolution S N τ₀ τm *ᵥ F₀))
 
-variable {S S' e N}
+variable {S S' M N}
 
-/-- **Uniqueness of the evolution across a threshold.** If `F` solves the system `S` of the light
-flavours and `G` solves the system `S'` of the flavours active above the threshold, with the
-leading-order matching condition `G τm = loMatchingMatrix e *ᵥ F τm` at the log-scale `τm`, then
-`G` is the evolution across the threshold applied to the value of `F` at any reference scale. -/
-theorem IsMomentSolution.eq_thresholdMomentEvolution_mulVec {F : ℝ → Species Flavor → ℂ}
-    {G : ℝ → Species Flavor' → ℂ} (hF : IsMomentSolution S N F) (hG : IsMomentSolution S' N G)
-    {τm : ℝ} (hm : G τm = loMatchingMatrix e *ᵥ F τm) (τ₀ τ : ℝ) :
-    G τ = thresholdMomentEvolution S S' e N τ₀ τm τ *ᵥ F τ₀ := by
+/-- **Uniqueness of the evolution across a threshold.** If `F` solves the system `S` active below
+the threshold and `G` solves the system `S'` active above it, with the matching condition
+`G τm = M *ᵥ F τm` at the log-scale `τm`, then `G` is the evolution across the threshold applied
+to the value of `F` at any reference scale. -/
+theorem IsMomentSolution.eq_thresholdMomentEvolution_mulVec {F : ℝ → ι → ℂ} {G : ℝ → ι' → ℂ}
+    (hF : IsMomentSolution S N F) (hG : IsMomentSolution S' N G) {τm : ℝ}
+    (hm : G τm = M *ᵥ F τm) (τ₀ τ : ℝ) :
+    G τ = thresholdMomentEvolution S S' M N τ₀ τm τ *ᵥ F τ₀ := by
   rw [hG.eq_momentEvolution_mulVec τm τ, hm, hF.eq_momentEvolution_mulVec τ₀ τm,
     thresholdMomentEvolution_def, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
 
 /-- **Conserved functionals continue across a threshold.** If `w` and `w'` are left null vectors
-of the anomalous-dimension matrices of `S` and `S'` at `N`, and `w'` restricts to `w` on the light
-species, then `w'` composed with the evolution across the threshold is `w`. -/
-theorem vecMul_thresholdMomentEvolution_of_vecMul_eq_zero {w : Species Flavor → ℂ}
-    {w' : Species Flavor' → ℂ} (hw : w ᵥ* S.gamma N = 0) (hw' : w' ᵥ* S'.gamma N = 0)
-    (hww' : w' ∘ Species.map e = w) (τ₀ τm τ : ℝ) :
-    w' ᵥ* thresholdMomentEvolution S S' e N τ₀ τm τ = w := by
+of the anomalous-dimension matrices of `S` and `S'` at `N`, and `w' ᵥ* M = w`, then `w'` composed
+with the evolution across the threshold is `w`. -/
+theorem vecMul_thresholdMomentEvolution_of_vecMul_eq_zero {w : ι → ℂ} {w' : ι' → ℂ}
+    (hw : w ᵥ* S.gamma N = 0) (hw' : w' ᵥ* S'.gamma N = 0) (hww' : w' ᵥ* M = w) (τ₀ τm τ : ℝ) :
+    w' ᵥ* thresholdMomentEvolution S S' M N τ₀ τm τ = w := by
   rw [thresholdMomentEvolution_def, ← vecMul_vecMul, ← vecMul_vecMul,
-    vecMul_momentEvolution_of_vecMul_eq_zero S' N hw', vecMul_loMatchingMatrix, hww',
+    vecMul_momentEvolution_of_vecMul_eq_zero S' N hw', hww',
     vecMul_momentEvolution_of_vecMul_eq_zero S N hw]
 
-omit [DecidableEq Flavor] in
-/-- **Conserved functionals of solutions across a threshold.** Under the hypotheses of
-`vecMul_thresholdMomentEvolution_of_vecMul_eq_zero`, for solutions `F` of `S` and `G` of `S'`
-matched at `τm`, the value of `w'` on `G` at any scale equals the value of `w` on `F` at any
-scale. -/
-theorem IsMomentSolution.dotProduct_eq_dotProduct_of_eq_loMatchingMatrix_mulVec
-    {F : ℝ → Species Flavor → ℂ} {G : ℝ → Species Flavor' → ℂ} (hF : IsMomentSolution S N F)
-    (hG : IsMomentSolution S' N G) {τm : ℝ} (hm : G τm = loMatchingMatrix e *ᵥ F τm)
-    {w : Species Flavor → ℂ} {w' : Species Flavor' → ℂ} (hw : w ᵥ* S.gamma N = 0)
-    (hw' : w' ᵥ* S'.gamma N = 0) (hww' : w' ∘ Species.map e = w) (τ₀ τ : ℝ) :
+omit [DecidableEq ι] [DecidableEq ι'] in
+/-- **Conserved functionals of solutions across a threshold.** Let `w` and `w'` be left null
+vectors of the anomalous-dimension matrices of `S` and `S'` at `N` with `w' ᵥ* M = w`. For
+solutions `F` of `S` and `G` of `S'` matched by `M` at `τm`, the value of `w'` on `G` at any scale
+equals the value of `w` on `F` at any scale. -/
+theorem IsMomentSolution.dotProduct_eq_dotProduct_of_eq_mulVec {F : ℝ → ι → ℂ} {G : ℝ → ι' → ℂ}
+    (hF : IsMomentSolution S N F) (hG : IsMomentSolution S' N G) {τm : ℝ}
+    (hm : G τm = M *ᵥ F τm) {w : ι → ℂ} {w' : ι' → ℂ} (hw : w ᵥ* S.gamma N = 0)
+    (hw' : w' ᵥ* S'.gamma N = 0) (hww' : w' ᵥ* M = w) (τ₀ τ : ℝ) :
     w' ⬝ᵥ G τ = w ⬝ᵥ F τ₀ := by
-  classical
-  rw [hF.eq_thresholdMomentEvolution_mulVec hG hm τ₀ τ, dotProduct_mulVec,
-    vecMul_thresholdMomentEvolution_of_vecMul_eq_zero hw hw' hww']
+  rw [hG.dotProduct_eq_of_vecMul_eq_zero hw' τ τm, hm, dotProduct_mulVec, hww',
+    hF.dotProduct_eq_of_vecMul_eq_zero hw τm τ₀]
 
-omit [DecidableEq Flavor] in
+end Threshold
+
+section LeadingOrder
+
+variable [Fintype Flavor] [Fintype Flavor'] [DecidableEq Flavor']
+  {S : DglapMomentSystem (Species Flavor)} {S' : DglapMomentSystem (Species Flavor')}
+  {e : Flavor ↪ Flavor'} {N : ℂ}
+
 /-- **The sum rule across a threshold.** If the anomalous-dimension matrices of `S` and `S'` both
 have vanishing column sums at `N`, as they do at the momentum index, then the total moment of a
-solution `G` above the threshold, matched at `τm` to a solution `F` below it, equals the total
-moment of `F`: the momentum sum rule holds across the threshold. -/
+solution `G` above the threshold, matched at leading order at `τm` to a solution `F` below it,
+equals the total moment of `F`: the momentum sum rule holds across the threshold. -/
 theorem IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec {F : ℝ → Species Flavor → ℂ}
     {G : ℝ → Species Flavor' → ℂ} (hF : IsMomentSolution S N F) (hG : IsMomentSolution S' N G)
     {τm : ℝ} (hm : G τm = loMatchingMatrix e *ᵥ F τm) (hcol : ∀ j, ∑ i, S.gamma N i j = 0)
     (hcol' : ∀ j, ∑ i, S'.gamma N i j = 0) (τ₀ τ : ℝ) :
     ∑ s, G τ s = ∑ t, F τ₀ t := by
   simpa [one_dotProduct] using
-    hF.dotProduct_eq_dotProduct_of_eq_loMatchingMatrix_mulVec hG hm
+    hF.dotProduct_eq_dotProduct_of_eq_mulVec hG hm
       (one_vecMul_gamma_eq_zero_of_sum_eq_zero S N hcol)
-      (one_vecMul_gamma_eq_zero_of_sum_eq_zero S' N hcol') (Pi.one_comp _) τ₀ τ
+      (one_vecMul_gamma_eq_zero_of_sum_eq_zero S' N hcol') (one_vecMul_loMatchingMatrix e) τ₀ τ
 
-end Threshold
+end LeadingOrder
 
 /-! ### Generation of the heavy quark above the threshold -/
 
@@ -393,7 +410,8 @@ theorem IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec
 anomalous-dimension matrix at `N` is flavour-blind, as at leading order, and take at the log-scale
 `τm` the matched value of a vector `v` on the light species. The derivative at `τm` of the moment of
 a heavy quark is the coupling `α_s / (2π)` times `qg`, the quark-from-gluon entry, times the gluon
-moment: above the threshold the heavy-quark density is produced by gluon splitting. That the
+moment: at the threshold the heavy-quark moment starts to be generated by gluon splitting alone.
+That the
 moment itself vanishes at `τm` is `loMatchingMatrix_mulVec_quark_of_notMem_range`. -/
 theorem IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range (hG : IsMomentSolution S' N G)
     (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg) (hm : G τm = loMatchingMatrix e *ᵥ v)
