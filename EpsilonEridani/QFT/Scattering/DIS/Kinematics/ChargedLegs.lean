@@ -87,6 +87,14 @@ namespace ChargedLeg
 def mapMomentum {W : Type} (f : V → W) (L : ChargedLeg V) : ChargedLeg W :=
   ⟨f L.momentum, L.charge, L.direction⟩
 
+@[simp] theorem mapMomentum_mk {W : Type} (f : V → W) (p : V) (Q : ℝ) (d : LegDirection) :
+    (ChargedLeg.mk p Q d).mapMomentum f = ChargedLeg.mk (f p) Q d := rfl
+
+@[simp] theorem mapMomentum_id (L : ChargedLeg V) : L.mapMomentum id = L := rfl
+
+@[simp] theorem mapMomentum_comp {W U : Type} (f : V → W) (g : W → U) (L : ChargedLeg V) :
+    (L.mapMomentum f).mapMomentum g = L.mapMomentum (g ∘ f) := rfl
+
 @[simp] theorem mapMomentum_momentum {W : Type} (f : V → W) (L : ChargedLeg V) :
     (L.mapMomentum f).momentum = f L.momentum := rfl
 

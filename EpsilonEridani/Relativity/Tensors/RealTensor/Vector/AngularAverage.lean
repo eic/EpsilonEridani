@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Geometry.Sphere.ProfileExtensions
 public import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.Reciprocal
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.FeynmanParameter
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -95,17 +96,6 @@ theorem average_inv_sq_minkowskiProduct_ofTimeAndSpatial_one {p : Lorentz.Vector
   · rw [abs_of_neg h] at hp
     simpa only [map_neg, _root_.neg_apply, neg_sq, neg_neg] using
       average_inv_sq_of_future (norm_spatialPart_neg_lt_timeComponent hp)
-
-/-- The Feynman-parameter identity for two Minkowski denominators whose affine
-interpolation avoids zero. -/
-private theorem inv_mul_minkowskiProduct_eq_integral {d : ℕ} {p q k : Lorentz.Vector d}
-    (hne : ∀ t ∈ Icc (0 : ℝ) 1, ⟪AffineMap.lineMap p q t, k⟫ₘ ≠ 0) :
-    (⟪p, k⟫ₘ * ⟪q, k⟫ₘ)⁻¹ = ∫ t in (0 : ℝ)..1, (⟪AffineMap.lineMap p q t, k⟫ₘ ^ 2)⁻¹ := by
-  have hzero : (0 : ℝ) ∉ [[⟪p, k⟫ₘ, ⟪q, k⟫ₘ]] := by
-    rw [← segment_eq_uIcc, segment_eq_image_lineMap]
-    rintro ⟨t, ht, he⟩
-    exact hne t ht ((minkowskiProduct_lineMap_left p q k t).trans he)
-  simpa only [minkowskiProduct_lineMap_left] using (integral_inv_sq_lineMap hzero).symm
 
 /-- The averaged pair of null photon denominators is the integral of the inverse Minkowski
 square of the Feynman-interpolated momentum. Positive mutual Minkowski product puts the

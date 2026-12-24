@@ -15,7 +15,8 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 # Directional averages on the Euclidean two-sphere
 
 This transports PhyslibAlpha's Archimedes projection from `Space 3` to Mathlib's
-`EuclideanSpace ℝ (Fin 3)` by the orthonormal coordinate isometry.
+`EuclideanSpace ℝ (Fin 3)` by the orthonormal coordinate isometry, using TauCeti's
+`LinearIsometryEquiv.map_toSphere` to transport the sphere measure.
 -/
 
 public section
