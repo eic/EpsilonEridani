@@ -196,6 +196,16 @@ theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
 
 variable {G : Type*} [Group G]
 
+/-- If a linear change of coordinates transforms straight links by a group homomorphism `θ`,
+the link along any realized path transforms by `θ` as well. -/
+theorem pathLink_cutoffPath_map_hom {V' G' : Type*} [AddCommGroup V'] [Module ℝ V'] [Group G']
+    (W : GaugeLink V G) (W' : GaugeLink V' G') (F : V →ₗ[ℝ] V') (θ : G →* G')
+    (hW : ∀ a b, W' (F a) (F b) = θ (W a b))
+    (L : LinkPath) (n : V) (Λ : ℝ) (a b : V) :
+    W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) = θ (W.pathLink (L.cutoffPath n Λ a b)) := by
+  rw [← L.map_cutoffPath F]
+  exact W.pathLink_map_hom W' F θ hW _
+
 /-- A linear change of coordinates preserving straight links preserves the link along any
 realized path, with its endpoints and leg direction transformed together. -/
 theorem pathLink_cutoffPath_map {V' : Type*} [AddCommGroup V'] [Module ℝ V']
@@ -203,8 +213,8 @@ theorem pathLink_cutoffPath_map {V' : Type*} [AddCommGroup V'] [Module ℝ V']
     (hW : ∀ a b, W' (F a) (F b) = W a b)
     (L : LinkPath) (n : V) (Λ : ℝ) (a b : V) :
     W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) = W.pathLink (L.cutoffPath n Λ a b) := by
-  rw [← L.map_cutoffPath F]
-  exact W.pathLink_map W' F hW _
+  simpa only [MonoidHom.id_apply] using
+    pathLink_cutoffPath_map_hom W W' F (MonoidHom.id G) hW L n Λ a b
 
 /-- A reflection of all field points reverses the staple direction. If the straight links
 transform by a group homomorphism, the realized reversed path transforms by the same map. -/
@@ -213,10 +223,8 @@ theorem pathLink_cutoffPath_reverse_of_map_neg {G' : Type*} [Group G']
     (hW : ∀ a b, W' (-a) (-b) = θ (W a b))
     (L : LinkPath) (n : V) (Λ : ℝ) (a b : V) :
     W'.pathLink (L.reverse.cutoffPath n Λ (-a) (-b)) = θ (W.pathLink (L.cutoffPath n Λ a b)) := by
-  have h := W.pathLink_map_hom W' (-LinearMap.id : V →ₗ[ℝ] V) θ
-    (fun a b => by simpa only [LinearMap.neg_apply, LinearMap.id_apply] using hW a b)
-    (L.cutoffPath n Λ a b)
-  simpa only [map_cutoffPath, LinearMap.neg_apply, LinearMap.id_apply, cutoffPath_reverse] using h
+  simpa only [LinearMap.neg_apply, LinearMap.id_apply, cutoffPath_reverse] using
+    pathLink_cutoffPath_map_hom W W' (-LinearMap.id : V →ₗ[ℝ] V) θ hW L n Λ a b
 
 /-- **The link from `y` to `x` is the inverse of the link from `x` to `y`** along every link
 path, at every cutoff. -/
