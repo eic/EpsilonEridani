@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.Legendre.Basic
 public import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.WeightedOrthogonalBasis
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 
 /-!
@@ -63,10 +64,9 @@ theorem coeFn_shiftedLegendreHilbertBasis (n : ℕ) :
     ⇑(shiftedLegendreHilbertBasis 𝕜 n) =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
       fun x => (algebraMap ℝ 𝕜)
         (Real.sqrt (2 * n + 1) * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x) := by
-  refine (TauCeti.coeFn_hilbertBasisOfOrthogonalSystem _ _ _ _ _ _ _ _ _ n).trans
+  refine (coeFn_hilbertBasisOfOrthogonalSystem_eq_sqrt_inv_mul _ _ _ _ _ _ _ _ _ n).trans
     (ae_of_all _ fun x => ?_)
-  simp only [Real.sqrt_one, mul_one]
-  rw [div_eq_mul_inv, ← Real.sqrt_inv, inv_div, div_one, mul_comm]
+  simp only [Real.sqrt_one, mul_one, inv_div, div_one]
 
 variable {𝕜}
 
@@ -77,10 +77,7 @@ theorem shiftedLegendreHilbertBasis_repr_apply
       Real.sqrt (2 * n + 1) •
         ∫ x in Ioc (0 : ℝ) 1,
           ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x • f x := by
-  rw [HilbertBasis.repr_apply_apply, L2.inner_def, ← integral_smul]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_shiftedLegendreHilbertBasis 𝕜 n] with x hx
-  rw [hx, RCLike.inner_apply', RCLike.algebraMap_eq_ofReal, RCLike.conj_ofReal, smul_smul,
-    RCLike.real_smul_eq_coe_mul]
+  refine (hilbertBasisOfOrthogonalSystem_repr_apply _ _ _ _ _ _ _ _ _ f n).trans ?_
+  simp only [Real.sqrt_one, mul_one, inv_div, div_one]
 
 end EpsilonEridani.Polynomial
