@@ -231,10 +231,13 @@ variable (hf : f.NumberSumRule i Q2 cA) (hN : mellinMoment fN 0 i Q2 = cN)
   (hc : ∫ x in (1 : ℝ)..nuc.massNumber, valenceDensity f.perNucleon i Q2 x ≤ cA - cN)
 include hf hN hNi hsupp hN0 hc
 
-/-- **Forced antishadowing.** Under the hypotheses of the valence crossing theorem, if the valence
-ratio `R_{q_v}^A` shows shadowing on `(0, x₁)` with `x₁ ≤ 1`, where the reference valence density
-does not vanish almost everywhere, and lies below one on `(x₂, 1)`, then `R_{q_v}^A` exceeds one
-on a subset of `(x₁, x₂)` of positive measure. -/
+/-- **Forced antishadowing.** Under the number sum rule of a nucleus with count `c_A` and a
+free-nucleon reference valence density with valence number `c_N`, with a reference valence density
+non-negative on `(0, 1]`, a nuclear valence density vanishing wherever the reference one does
+there, and a valence number carried beyond `x = 1` at most the offset `c_A - c_N`: if the
+valence ratio `R_{q_v}^A` shows shadowing on `(0, x₁)` with `x₁ ≤ 1`, where the reference valence
+density does not vanish almost everywhere, and lies below one on `(x₂, 1)`, then `R_{q_v}^A`
+exceeds one on a subset of `(x₁, x₂)` of positive measure. -/
 theorem measure_one_lt_modificationRatio_Ioo_pos {x₁ x₂ : ℝ} (hx₁ : x₁ ≤ 1)
     (hshadow : Shadowing (fun x => f.valencePdf.modificationRatio fN i x Q2) x₁)
     (hlarge : ∀ x ∈ Ioo x₂ 1, f.valencePdf.modificationRatio fN i x Q2 < 1)
@@ -256,7 +259,10 @@ theorem measure_one_lt_modificationRatio_Ioo_pos {x₁ x₂ : ℝ} (hx₁ : x₁
   · refine ae_restrict_of_ae_restrict_of_subset (s := Ioo 0 x₁) (fun x hx => ?_) h
     exact ⟨Ioo_subset_Ioc_self (Ioo_subset_Ioo_right hx₁ hx), fun h => h.1.not_gt hx.2⟩
 
-/-- **Shadowing forces enhancement.** Under the hypotheses of the valence crossing theorem, if the
+/-- **Shadowing forces enhancement.** Under the number sum rule of a nucleus with count `c_A` and a
+free-nucleon reference valence density with valence number `c_N`, with a reference valence density
+non-negative on `(0, 1]`, a nuclear valence density vanishing wherever the reference one does
+there, and a valence number carried beyond `x = 1` at most the offset `c_A - c_N`: if the
 valence ratio `R_{q_v}^A` shows shadowing on `(0, x₁)` with `x₁ ≤ 1`, where the reference valence
 density does not vanish almost everywhere, then `R_{q_v}^A` exceeds one on a subset of `(x₁, 1)`
 of positive measure. -/
