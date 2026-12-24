@@ -14,10 +14,10 @@ import TauCeti.Order.Hom.PowersetCard
 /-!
 # Loop determinant of the first Symanzik polynomial
 
-The loop matrix is the weighted Gram matrix of the fundamental cycles of a spanning forest.
-Its determinant evaluates the first Symanzik polynomial, so the determinant is independent
-of both the orientation and the choice of spanning forest. This is the dual matrix-tree
-identity used when integrating over loop momenta in the Schwinger representation.
+The loop matrix is the weighted Gram matrix of an integral cycle matrix. For the fundamental
+cycles of a spanning forest, its determinant evaluates the first Symanzik polynomial, independently
+of the orientation and the choice of spanning forest. This is the dual matrix-tree identity used
+when integrating over loop momenta in the Schwinger representation.
 
 ## References
 
@@ -32,39 +32,41 @@ open Finset Graph Matrix MvPolynomial Set
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
-variable {α β R : Type*} [CommRing R] {G : Graph α β} [DecidableEq V(G)] [Fintype E(G)]
-variable {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
+variable {α β R : Type*} [CommRing R] {G : Graph α β} [Fintype E(G)]
 
-open Classical in
-/-- The weighted Gram matrix of the integral fundamental cycles of a spanning forest. -/
-noncomputable def loopMatrix (x : E(G) → R) :
-    Matrix (E(G) \ T : Set β) (E(G) \ T : Set β) R :=
-  let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
-  C * Matrix.diagonal x * Cᵀ
+variable {ι : Type*}
 
-open Classical in
+/-- The weighted Gram matrix of an integral cycle matrix, with one weight per edge. -/
+noncomputable def loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) : Matrix ι ι R :=
+  letI := Classical.decEq E(G)
+  let A := C.map (Int.castRingHom R)
+  A * Matrix.diagonal x * Aᵀ
+
 /-- The loop matrix factors through the diagonal matrix of edge weights. -/
-theorem loopMatrix_def (x : E(G) → R) :
-    loopMatrix o hT x = (fundamentalCycleMatrix o hT).map (Int.castRingHom R) *
-      Matrix.diagonal x * ((fundamentalCycleMatrix o hT).map (Int.castRingHom R))ᵀ := (rfl)
+theorem loopMatrix_def [DecidableEq E(G)] (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+    loopMatrix C x = C.map (Int.castRingHom R) * Matrix.diagonal x *
+      (C.map (Int.castRingHom R))ᵀ := by
+  unfold loopMatrix
+  rw [Subsingleton.elim (Classical.decEq E(G)) ‹DecidableEq E(G)›]
 
 /-- Each loop-matrix entry is the sum of the products of the two cycle coefficients
 weighted by the corresponding edge parameters. -/
 @[simp]
-theorem loopMatrix_apply (x : E(G) → R) (i j : (E(G) \ T : Set β)) :
-    loopMatrix o hT x i j =
-      ∑ e, (fundamentalCycleMatrix o hT i e : R) * x e *
-        (fundamentalCycleMatrix o hT j e : R) := by
+theorem loopMatrix_apply (C : Matrix ι E(G) ℤ) (x : E(G) → R) (i j : ι) :
+    loopMatrix C x i j = ∑ e, (C i e : R) * x e * (C j e : R) := by
   classical
   rw [loopMatrix_def, Matrix.mul_apply]
   simp [Matrix.mul_diagonal]
 
 /-- The loop matrix is symmetric over any commutative coefficient ring. -/
-theorem loopMatrix_isSymm (x : E(G) → R) : (loopMatrix o hT x).IsSymm := by
+theorem isSymm_loopMatrix (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
+    (loopMatrix C x).IsSymm := by
   apply Matrix.IsSymm.ext
   intro i j
   simp only [loopMatrix_apply]
   exact sum_congr rfl fun e _ => by ac_rfl
+
+variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
 
 open Classical in
 private theorem loopMatrix_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -132,11 +134,13 @@ private theorem sum_spanningForest_complement
 -- (`TauCeti/Combinatorics/SimpleGraph/LapMatrix/MatrixTree.lean`), using the Cauchy–Binet minor
 -- expansion `Matrix.det_submatrix_mul_eq_sum` and reindexing the surviving terms by forests.
 
-/-- **Dual matrix-tree theorem.** For any spanning forest and any edge orientation, the
-determinant of the loop matrix is the first Symanzik polynomial evaluated at the edge weights. -/
+/-- **Dual matrix-tree theorem.** The determinant of the loop matrix of the fundamental cycle
+basis of any spanning forest and orientation is the first Symanzik polynomial evaluated at the
+edge weights. -/
 theorem det_loopMatrix_eq_eval_symanzikU
     [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] (x : β → R) :
-    (loopMatrix o hT (x ∘ Subtype.val)).det = MvPolynomial.eval x (symanzikU R G) := by
+    (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)).det =
+      MvPolynomial.eval x (symanzikU R G) := by
   classical
   let : LinearOrder E(G) := (Fintype.equivFin E(G)).linearOrder
   let k := Fintype.card (E(G) \ T : Set β)
