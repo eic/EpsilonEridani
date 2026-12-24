@@ -87,7 +87,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.deltaAtOne_conv`: `conv (deltaAtOne c) D = c • D`.
   `CoefficientFunctional.conv_zero_eq_const`: `conv C 0` is the constant functional with value
   `C 0`, so the zero functional is a right zero only for functionals vanishing on the zero test
-  function.
+  function (`CoefficientFunctional.conv_zero_of_apply_zero`), and
+  `CoefficientFunctional.conv_apply_zero_of_apply_zero`: the product of two such functionals
+  vanishes on the zero test function.
 
 ## Implementation notes
 
@@ -793,6 +795,17 @@ The value is written `C fun _ => 0`, the form `conv_apply` and `Pi.zero_apply` p
 @[simp]
 theorem conv_zero_eq_const (C : CoefficientFunctional) : conv C 0 = fun _ => C fun _ => 0 :=
   (rfl)
+
+/-- The zero functional is a right zero of the product for a left factor vanishing on the zero
+test function. -/
+theorem conv_zero_of_apply_zero {C : CoefficientFunctional} (hC : C 0 = 0) : conv C 0 = 0 := by
+  funext _
+  simp [← Pi.zero_def, hC]
+
+/-- The product of two functionals vanishing on the zero test function vanishes on it. -/
+theorem conv_apply_zero_of_apply_zero {C D : CoefficientFunctional} (hC : C 0 = 0)
+    (hD : D 0 = 0) : conv C D 0 = 0 := by
+  simp [← Pi.zero_def, hC, hD]
 
 /-- The product is homogeneous in its left factor, for arbitrary functionals. -/
 @[simp]

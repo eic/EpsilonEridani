@@ -204,9 +204,7 @@ theorem partonicOrderConvolution_eq_add_sum_range [DecidableEq Flavor] {j : Flav
   rw [partonicOrderConvolution_eq_sum_add_sum_range, sum_eq_single j]
   · simp [hD0]
   · intro i _ hij
-    rw [hD0, ite_eq_right hij, conv_zero_eq_const]
-    funext _
-    simp [← Pi.zero_def, hC i]
+    rw [hD0, ite_eq_right hij, conv_zero_of_apply_zero (hC i)]
   · simp
 
 /-! ## The coefficient functionals determined by the partonic observables -/
@@ -262,7 +260,8 @@ theorem partonicCoefficient_apply_zero (hF : ∀ n j, F n j 0 = 0)
     refine sum_eq_zero fun k hk => sum_eq_zero fun i _ => ?_
     have hkn := mem_range.mp hk
     obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
-    simp only [conv_apply, Pi.zero_apply, hl, ← Pi.zero_def, hD, ih k hkn]
+    rw [hl]
+    exact conv_apply_zero_of_apply_zero (ih k hkn i) (hD _ _ _)
 
 /-- **The partonic observables determine the coefficient functionals.** Let the order-zero
 density of parton `i` in parton `j` be `δᵢⱼ δ(1 - z)`, and let the coefficient functionals of
