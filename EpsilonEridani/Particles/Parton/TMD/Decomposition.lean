@@ -9,7 +9,8 @@ public import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.TwoDimExtens
 public import EpsilonEridani.Mathematics.InnerProductSpace.Orientation
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.Gram.RigidityExtensions
-import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.SpecialOrthogonal
+import EpsilonEridani.Mathematics.LinearAlgebra.AffineSpace.AffineMapExtensions
 
 /-!
 # The leading-twist decomposition of the quark TMD correlator
@@ -92,39 +93,25 @@ local notation "ω" => Orientation.areaForm (EuclideanSpace.orientation (Fin 2))
 
 variable {X : Type*} [AddCommGroup X] [Module ℝ X]
 
-/-- An isometry of the transverse plane has determinant `±1`, so scaling twice by it is trivial. -/
-private theorem det_smul_det_smul {Y : Type*} [AddCommGroup Y] [Module ℝ Y]
-    (R : Transverse ≃ₗᵢ[ℝ] Transverse) (y : Y) :
-    LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) •
-      LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • y = y := by
-  rw [smul_smul, mul_self_eq_one_iff.2 R.det_eq_one_or_neg_one, one_smul]
-
-/-- An affine function of the spin vector `(S_L, S_T)` is its value at zero spin plus `S_L` times
-its longitudinal slope plus its transverse linear part. -/
-private theorem affine_apply_eq {Y : Type*} [AddCommGroup Y] [Module ℝ Y]
-    (f : ℝ × Transverse →ᵃ[ℝ] Y) (SL : ℝ) (ST : Transverse) :
-    f (SL, ST) = f 0 + SL • f.linear (1, 0) + f.linear (0, ST) := by
-  have hS : ((SL, ST) : ℝ × Transverse) = SL • (1, 0) + (0, ST) := by simp
-  rw [congrFun f.decomp, hS, Pi.add_apply, map_add, map_smul]
-  abel
-
-/-- A transformation law of an affine function of the spin vector, read off at zero spin, on the
-longitudinal slope and on the transverse linear part. -/
+/-- A transformation law of an affine function of the spin vector, under a sign `d` acting on the
+spin, read off at zero spin, on the longitudinal slope and on the transverse linear part. The spin
+part of each slope picks up the sign `d` once. -/
 private theorem affine_law_parts {Y Y' Z : Type*} [AddCommGroup Y] [Module ℝ Y] [AddCommGroup Y']
     [Module ℝ Y'] [AddCommGroup Z] [Module ℝ Z] (f : ℝ × Transverse →ᵃ[ℝ] Y)
-    (g : ℝ × Transverse →ᵃ[ℝ] Y') (φ : Y →ₗ[ℝ] Z) (ψ : Y' →ₗ[ℝ] Z) (d : ℝ)
+    (g : ℝ × Transverse →ᵃ[ℝ] Y') (φ : Y →ₗ[ℝ] Z) (ψ : Y' →ₗ[ℝ] Z) {d : ℝ} (hd : d * d = 1)
     (R : Transverse →ₗ[ℝ] Transverse) (h : ∀ SL ST, φ (f (d * SL, d • R ST)) = ψ (g (SL, ST))) :
-    φ (f 0) = ψ (g 0) ∧ d • φ (f.linear (1, 0)) = ψ (g.linear (1, 0)) ∧
-      ∀ s, φ (f.linear (0, d • R s)) = ψ (g.linear (0, s)) := by
+    φ (f 0) = ψ (g 0) ∧ φ (f.linear (1, 0)) = d • ψ (g.linear (1, 0)) ∧
+      ∀ s, φ (f.linear (0, R s)) = d • ψ (g.linear (0, s)) := by
   have h0 : φ (f 0) = ψ (g 0) := by
     simpa only [mul_zero, map_zero, smul_zero, Prod.mk_zero_zero] using h 0 0
   -- The linear parts are the increments from zero spin.
   have hf S : f.linear S = f S - f 0 := by simp [congrFun f.decomp' S]
   have hg S : g.linear S = g S - g 0 := by simp [congrFun g.decomp' S]
   refine ⟨h0, ?_, fun s => ?_⟩
-  · rw [← map_smul, ← map_smul, hf, hg, map_sub, map_sub, ← h0, ← h 1 0]
-    simp
-  · rw [hf, hg, map_sub, map_sub, ← h0, ← h 0 s, mul_zero]
+  · have h1 : φ (f (1, 0)) = ψ (g (d • (1, 0))) := by simpa [hd] using h d 0
+    rw [← map_smul, ← map_smul, hf, hg, map_sub, map_sub, ← h0, h1]
+  · have h1 : φ (f (0, R s)) = ψ (g (d • (0, s))) := by simpa [smul_smul, hd] using h 0 (d • s)
+    rw [← map_smul, ← map_smul, hf, hg, map_sub, map_sub, ← h0, h1]
 
 /-- **The vector projection of a spin-half hadron.** An affine function of the spin vector
 `(S_L, S_T)`, depending on the transverse parton momentum `kT`, is invariant under the transverse
@@ -142,8 +129,8 @@ theorem spinHalf_vector_covariant_iff {M : ℝ} (hM : M ≠ 0)
   set o := EuclideanSpace.orientation (Fin 2)
   constructor
   · intro hv
-    have hp R kT := affine_law_parts (vector (R kT)) (vector kT) LinearMap.id LinearMap.id _
-      R.toLinearEquiv.toLinearMap (hv R kT)
+    have hp R kT := affine_law_parts (vector (R kT)) (vector kT) LinearMap.id LinearMap.id
+      (det_linearIsometryEquiv_mul_self_eq_one R) R.toLinearEquiv.toLinearMap (hv R kT)
     simp only [LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv] at hp
     -- The unpolarised part is invariant, a function of `‖kT‖²`.
@@ -153,25 +140,21 @@ theorem spinHalf_vector_covariant_iff {M : ℝ} (hM : M ≠ 0)
     have hL kT : (vector kT).linear (1, 0) = 0 :=
       Orientation.pseudoscalar_eq_zero_of_areaForm_eq_zero (o := o)
         (f := fun kT (_ : Transverse) => (vector kT).linear (1, 0))
-        (fun R kT _ => by rw [← (hp R kT).2.1, det_smul_det_smul]) (o.areaForm_apply_self kT)
+        (fun R kT _ => (hp R kT).2.1) (o.areaForm_apply_self kT)
     -- The transverse part is pseudovector-valued, `ω (kT, ·)` times a function of `‖kT‖²`.
     obtain ⟨a, ha⟩ := o.exists_forall_apply_eq_areaForm_smul
-      (T := fun kT => (vector kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s => by
-        have e : ((0 : ℝ), LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • R s) =
-            LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • ((0 : ℝ), R s) := by
-          simp
-        simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply]
-        rw [← (hp R kT).2.2 s, e, map_smul, det_smul_det_smul]
+      (T := fun kT => (vector kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s =>
+        (hp R kT).2.2 s
     refine ⟨fun r => f1 (r, 0, 0), fun r => -(M • a r), fun kT SL ST => ?_⟩
     have hU : vector kT 0 = f1 (‖kT‖ ^ 2, 0, 0) := by simpa using hf1 kT 0
     have hT := ha kT ST
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply] at hT
-    rw [affine_apply_eq, hU, hL, hT, smul_zero, add_zero, smul_neg, smul_smul,
-      div_mul_cancel₀ _ hM, sub_neg_eq_add]
+    rw [AffineMap.apply_prodMk_eq_apply_zero_add_smul_add, hU, hL, hT]
+    match_scalars <;> field_simp
   · rintro ⟨f1, f1Tperp, h⟩ R kT SL ST
     simp only [h, LinearIsometryEquiv.norm_map, map_smul, smul_eq_mul,
       o.areaForm_comp_linearIsometryEquiv_eq_det_mul, ← mul_assoc,
-      mul_self_eq_one_iff.2 R.det_eq_one_or_neg_one, one_mul]
+      det_linearIsometryEquiv_mul_self_eq_one, one_mul]
 
 /-- **The axial projection of a spin-half hadron.** An affine function of the spin vector
 `(S_L, S_T)`, depending on the transverse parton momentum `kT`, is a pseudoscalar under the
@@ -190,10 +173,11 @@ theorem spinHalf_axial_covariant_iff {M : ℝ} (hM : M ≠ 0)
   constructor
   · intro ha
     have hp R kT := affine_law_parts (axial (R kT)) (axial kT) LinearMap.id
-      (LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • LinearMap.id) _
-      R.toLinearEquiv.toLinearMap (ha R kT)
+      (LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • LinearMap.id)
+      (det_linearIsometryEquiv_mul_self_eq_one R) R.toLinearEquiv.toLinearMap (ha R kT)
     simp only [LinearMap.id_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv] at hp
+      LinearIsometryEquiv.coe_toLinearEquiv, smul_smul, det_linearIsometryEquiv_mul_self_eq_one,
+      one_smul] at hp
     -- The unpolarised part is a pseudoscalar function of `kT` alone, hence zero.
     have hU kT : axial kT 0 = 0 :=
       Orientation.pseudoscalar_eq_zero_of_areaForm_eq_zero (o := o)
@@ -201,24 +185,17 @@ theorem spinHalf_axial_covariant_iff {M : ℝ} (hM : M ≠ 0)
         (o.areaForm_apply_self kT)
     -- The longitudinal slope is invariant, a function of `‖kT‖²`.
     obtain ⟨g1L, hg1L⟩ := TauCeti.exists_forall_eq_apply_norm_sq_inner
-      (f := fun kT (_ : Transverse) => (axial kT).linear (1, 0)) fun R kT _ => by
-        rw [← det_smul_det_smul R ((axial (R kT)).linear (1, 0)), (hp R kT).2.1,
-          det_smul_det_smul]
+      (f := fun kT (_ : Transverse) => (axial kT).linear (1, 0)) fun R kT _ => (hp R kT).2.1
     -- The transverse part is an invariant family of linear forms, `⟪kT, ·⟫` times a function.
     obtain ⟨b, hb⟩ := TauCeti.exists_forall_apply_eq_inner_smul
-      (T := fun kT => (axial kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s => by
-        have e : ((0 : ℝ), LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • R s) =
-            LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • ((0 : ℝ), R s) := by
-          simp
-        have h := (hp R kT).2.2 s
-        rw [e, map_smul] at h
-        simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply]
-        rw [← det_smul_det_smul R ((axial (R kT)).linear (0, R s)), h, det_smul_det_smul]
+      (T := fun kT => (axial kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s =>
+        (hp R kT).2.2 s
     refine ⟨fun r => g1L (r, 0, 0), fun r => M • b r, fun kT SL ST => ?_⟩
     have hL : (axial kT).linear (1, 0) = g1L (‖kT‖ ^ 2, 0, 0) := by simpa using hg1L kT 0
     have hT := hb kT ST
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply] at hT
-    rw [affine_apply_eq, hU, hL, hT, zero_add, smul_smul, div_mul_cancel₀ _ hM]
+    rw [AffineMap.apply_prodMk_eq_apply_zero_add_smul_add, hU, hL, hT]
+    match_scalars <;> field_simp
   · rintro ⟨g1L, g1T, h⟩ R kT SL ST
     simp only [h, LinearIsometryEquiv.norm_map, smul_add, smul_smul, real_inner_smul_right,
       LinearIsometryEquiv.inner_map_map, mul_div_assoc']
@@ -246,41 +223,35 @@ theorem spinHalf_tensor_covariant_iff {M : ℝ} (hM : M ≠ 0)
   constructor
   · intro hτ
     have hp R kT t := affine_law_parts (tensor (R kT)) (tensor kT) (LinearMap.applyₗ (R t))
-      (LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • LinearMap.applyₗ t) _
-      R.toLinearEquiv.toLinearMap fun SL ST => hτ R kT SL ST t
+      (LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • LinearMap.applyₗ t)
+      (det_linearIsometryEquiv_mul_self_eq_one R) R.toLinearEquiv.toLinearMap
+      fun SL ST => hτ R kT SL ST t
     simp only [LinearMap.applyₗ_apply_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv] at hp
+      LinearIsometryEquiv.coe_toLinearEquiv, smul_smul, det_linearIsometryEquiv_mul_self_eq_one,
+      one_smul] at hp
     -- The unpolarised part is pseudovector-valued, `ω (kT, ·)` times a function of `‖kT‖²`.
     obtain ⟨p, hpp⟩ := o.exists_forall_apply_eq_areaForm_smul (T := fun kT => tensor kT 0)
       fun R kT t => (hp R kT t).1
     -- The longitudinal slope is an invariant family of linear forms.
     obtain ⟨q, hq⟩ := TauCeti.exists_forall_apply_eq_inner_smul
-      (T := fun kT => (tensor kT).linear (1, 0)) fun R kT t => by
-        rw [← det_smul_det_smul R ((tensor (R kT)).linear (1, 0) (R t)), (hp R kT t).2.1,
-          det_smul_det_smul]
+      (T := fun kT => (tensor kT).linear (1, 0)) fun R kT t => (hp R kT t).2.1
     -- The transverse part is an invariant family of bilinear forms.
     obtain ⟨a, b, hab⟩ := exists_forall_apply_apply_eq_inner_smul_add_inner_mul_inner_smul
-      (B := fun kT => (tensor kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s t => by
-        have e : ((0 : ℝ), LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • R s) =
-            LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) • ((0 : ℝ), R s) := by
-          simp
-        have h := (hp R kT t).2.2 s
-        rw [e, map_smul, LinearMap.smul_apply] at h
-        simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply]
-        rw [← det_smul_det_smul R ((tensor (R kT)).linear (0, R s) (R t)), h, det_smul_det_smul]
+      (B := fun kT => (tensor kT).linear ∘ₗ LinearMap.inr ℝ ℝ Transverse) fun R kT s t =>
+        (hp R kT t).2.2 s
     refine ⟨fun r => -(a r + (r / 2) • b r), fun r => -(M • q r), fun r => -(M ^ 2 • b r),
       fun r => M • p r, fun kT SL ST t => ?_⟩
     have hT := hab kT ST t
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.inr_apply] at hT
-    rw [affine_apply_eq, LinearMap.add_apply, LinearMap.add_apply, LinearMap.smul_apply, hpp, hq,
-      hT]
+    rw [AffineMap.apply_prodMk_eq_apply_zero_add_smul_add, LinearMap.add_apply,
+      LinearMap.add_apply, LinearMap.smul_apply, hpp, hq, hT]
     match_scalars <;> field_simp
     ring
   · rintro ⟨h1, h1Lperp, h1Tperp, h1perp, h⟩ R kT SL ST t
     simp only [h, LinearIsometryEquiv.norm_map, real_inner_smul_left,
       real_inner_smul_right, LinearIsometryEquiv.inner_map_map,
       o.areaForm_comp_linearIsometryEquiv_eq_det_mul]
-    have hd := mul_self_eq_one_iff.2 R.det_eq_one_or_neg_one
+    have hd := det_linearIsometryEquiv_mul_self_eq_one R
     generalize LinearMap.det (R.toLinearEquiv : Transverse →ₗ[ℝ] Transverse) = d at hd ⊢
     rcases mul_self_eq_one_iff.1 hd with rfl | rfl <;> match_scalars <;> ring
 

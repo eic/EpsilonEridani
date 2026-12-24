@@ -12,7 +12,9 @@ import Mathlib.Analysis.CStarAlgebra.Basic
 # Compactness and determinants of the special orthogonal group
 
 The special orthogonal group of a finite-dimensional real inner product space is compact.
-Its elements correspond to linear isometries of determinant one.
+Its elements correspond to linear isometries of determinant one. The determinant of any linear
+isometry squares to one (`det_linearIsometryEquiv_mul_self_eq_one`), so a sign picked up twice
+under an isometry, as by a pseudoscalar or pseudovector, cancels.
 -/
 
 public section
@@ -36,5 +38,11 @@ theorem det_linearIsometryEquiv_specialOrthogonalGroup_eq_one [CompleteSpace E]
   rw [← LinearEquiv.coe_det, ← Unitary.det_coe_symm_linearIsometryEquiv,
     MulEquiv.symm_apply_apply]
   exact TauCeti.mem_specialOrthogonalGroup_iff.mp a.property
+
+/-- The determinant of a linear isometry squares to one. -/
+theorem det_linearIsometryEquiv_mul_self_eq_one (R : E ≃ₗᵢ[ℝ] E) :
+    LinearMap.det (R.toLinearEquiv : E →ₗ[ℝ] E) * LinearMap.det (R.toLinearEquiv : E →ₗ[ℝ] E) =
+      1 :=
+  mul_self_eq_one_iff.2 R.det_eq_one_or_neg_one
 
 end EpsilonEridani

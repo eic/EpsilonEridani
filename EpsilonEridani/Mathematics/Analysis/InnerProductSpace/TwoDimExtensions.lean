@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.Gram.RigidityExtensions
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.SpecialOrthogonal
 import TauCeti.Analysis.InnerProductSpace.OrientedJacobian
 import TauCeti.Analysis.InnerProductSpace.Reflection
-import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 
 /-!
@@ -60,9 +60,9 @@ classification of generalized parton correlators.
   is `ω (u, ·)` times a function of `‖u‖²`.
 * `Orientation.sq_norm_smul_eq_inner_smul_add_areaForm_smul`:
   `‖u‖² • s = ⟪u, s⟫ • u + ω (u, s) • J u`.
-* `exists_forall_apply_apply_eq_inner_smul_add_inner_mul_inner_smul`: an isometry-invariant family
-  of bilinear forms `B u` on a Euclidean plane is `⟪s, t⟫ • a + ⟪u, s⟫ ⟪u, t⟫ • b` with `a` and `b`
-  functions of `‖u‖²`.
+* `EpsilonEridani.exists_forall_apply_apply_eq_inner_smul_add_inner_mul_inner_smul`: an
+  isometry-invariant family of bilinear forms `B u` on a Euclidean plane is
+  `⟪s, t⟫ • a + ⟪u, s⟫ ⟪u, t⟫ • b` with `a` and `b` functions of `‖u‖²`.
 
 ## References
 
@@ -201,7 +201,7 @@ theorem pseudovector_apply_rightAngleRotation_comp_linearIsometryEquiv {T : V �
       T (R u) (R v) (R t) = LinearMap.det (R.toLinearEquiv : V →ₗ[ℝ] V) • T u v t)
     (R : V ≃ₗᵢ[ℝ] V) (u v w : V) : T (R u) (R v) (J (R w)) = T u v (J w) := by
   simp [o.rightAngleRotation_comp_linearIsometryEquiv_eq_det_smul, hT, smul_smul,
-    mul_self_eq_one_iff.2 R.det_eq_one_or_neg_one]
+    EpsilonEridani.det_linearIsometryEquiv_mul_self_eq_one]
 
 variable {o}
 
@@ -311,6 +311,8 @@ theorem sq_norm_smul_eq_inner_smul_add_areaForm_smul (u s : V) :
 
 end Orientation
 
+namespace EpsilonEridani
+
 section Bilinear
 
 variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 2)]
@@ -347,7 +349,7 @@ theorem exists_forall_apply_apply_eq_inner_smul_add_inner_mul_inner_smul
     · -- Rescale `s` to a unit vector, at which the coefficient of `B 0` is `e 1`.
       have hs' : ‖s‖ ≠ 0 := norm_ne_zero_iff.2 hs
       have h1 := he (‖s‖⁻¹ • s) t
-      rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hs', one_pow, map_smul,
+      simp only [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hs', one_pow, map_smul,
         LinearMap.smul_apply, real_inner_smul_left] at h1
       calc B 0 s t = ‖s‖ • (‖s‖⁻¹ • B 0 s t) := by rw [smul_smul, mul_inv_cancel₀ hs', one_smul]
         _ = ⟪s, t⟫ • e 1 := by rw [h1, smul_smul, mul_inv_cancel_left₀ hs']
@@ -355,9 +357,9 @@ theorem exists_forall_apply_apply_eq_inner_smul_add_inner_mul_inner_smul
     -- Expand `s` in the frame `(u, J u)`.
     have key : ‖u‖ ^ 2 • B u s t = (⟪u, s⟫ * ⟪u, t⟫) • c (‖u‖ ^ 2) +
         (‖u‖ ^ 2 * ⟪s, t⟫ - ⟪u, s⟫ * ⟪u, t⟫) • d (‖u‖ ^ 2) := by
-      rw [← LinearMap.smul_apply, ← map_smul, o.sq_norm_smul_eq_inner_smul_add_areaForm_smul,
-        map_add, map_smul, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-        LinearMap.smul_apply, hc, hd, ← o.inner_mul_inner_add_areaForm_mul_areaForm u s t]
+      rw [← LinearMap.smul_apply, ← map_smul, o.sq_norm_smul_eq_inner_smul_add_areaForm_smul]
+      simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hc, hd]
+      rw [← o.inner_mul_inner_add_areaForm_mul_areaForm u s t]
       module
     simp only [hu2, ↓reduceIte]
     refine smul_right_injective X hu2 ?_
@@ -368,3 +370,5 @@ theorem exists_forall_apply_apply_eq_inner_smul_add_inner_mul_inner_smul
     module
 
 end Bilinear
+
+end EpsilonEridani
