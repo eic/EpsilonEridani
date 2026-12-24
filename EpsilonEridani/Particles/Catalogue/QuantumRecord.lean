@@ -24,10 +24,11 @@ from the third component of isospin, baryon number and the flavour quantum numbe
 `isospinCharges` enumerates the corresponding charges in thirds for a fixed isospin and
 baryon-number and flavour sum `B + S + C + B′ + T`. When a charge assignment is possible,
 the set has `2I + 1` members, spaced by one unit of electric charge. Two records have the same
-isospin quantum numbers, `QuantumRecord.SameIsospinQuantumNumbers`, when they agree in spin,
-parity, isospin and baryon, lepton and flavour numbers; they may differ in electric charge,
-C-parity and G-parity. Members of one isospin multiplet are related in this way, but the relation
-does not single out a multiplet: excitations with the same quantum numbers are related too.
+multiplet quantum numbers, `QuantumRecord.SameMultipletQuantumNumbers`, when they agree in the
+quantum numbers labelling an isospin multiplet: spin, parity, isospin and baryon, lepton and
+flavour numbers. They may differ in electric charge, C-parity and G-parity. Members of one
+isospin multiplet are related in this way, but the relation does not single out a multiplet:
+excitations with the same quantum numbers are related too.
 
 ## References
 
@@ -175,86 +176,87 @@ theorem IsWellFormed.even_twoI_and_gParity_eq {q : QuantumRecord} (h : q.IsWellF
     {c g : ℤˣ} {i : ℕ} (hc : c ∈ q.cParity) (hg : g ∈ q.gParity) (hi : i ∈ q.twoI) :
     Even i ∧ g = c * (-1) ^ (i / 2) := (q.isWellFormed_iff.mp h).2.2.1 c hc g hg i hi
 
-/-- Two records have the same isospin quantum numbers: equal spin, parity and isospin and equal
-baryon, lepton and flavour numbers. Their electric charges, C-parities and G-parities may differ.
-The members of one isospin multiplet are related in this way, but so are records of distinct
-multiplets with the same quantum numbers. -/
-def SameIsospinQuantumNumbers (q r : QuantumRecord) : Prop :=
+/-- Two records have the same multiplet quantum numbers, those labelling an isospin multiplet:
+equal spin, parity and isospin and equal baryon, lepton and flavour numbers. Their electric
+charges, C-parities and G-parities may differ. The members of one isospin multiplet are related
+in this way, but so are records of distinct multiplets with the same quantum numbers. -/
+def SameMultipletQuantumNumbers (q r : QuantumRecord) : Prop :=
   q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.twoI = r.twoI ∧ q.baryon3 = r.baryon3 ∧
     q.lepton = r.lepton ∧ q.strangeness = r.strangeness ∧ q.charm = r.charm ∧
     q.bottomness = r.bottomness ∧ q.topness = r.topness
 
-theorem sameIsospinQuantumNumbers_iff (q r : QuantumRecord) : q.SameIsospinQuantumNumbers r ↔
+theorem sameMultipletQuantumNumbers_iff (q r : QuantumRecord) : q.SameMultipletQuantumNumbers r ↔
     q.twoJ = r.twoJ ∧ q.parity = r.parity ∧ q.twoI = r.twoI ∧ q.baryon3 = r.baryon3 ∧
       q.lepton = r.lepton ∧ q.strangeness = r.strangeness ∧ q.charm = r.charm ∧
       q.bottomness = r.bottomness ∧ q.topness = r.topness := Iff.rfl
 
-instance : DecidableRel SameIsospinQuantumNumbers := fun q r =>
-  decidable_of_iff _ (sameIsospinQuantumNumbers_iff q r).symm
+instance : DecidableRel SameMultipletQuantumNumbers := fun q r =>
+  decidable_of_iff _ (sameMultipletQuantumNumbers_iff q r).symm
 
-namespace SameIsospinQuantumNumbers
+namespace SameMultipletQuantumNumbers
 
-/-- Every record has the same isospin quantum numbers as itself. -/
+/-- Every record has the same multiplet quantum numbers as itself. -/
 @[refl]
-theorem refl (q : QuantumRecord) : q.SameIsospinQuantumNumbers q := by
-  simp [sameIsospinQuantumNumbers_iff]
+theorem refl (q : QuantumRecord) : q.SameMultipletQuantumNumbers q := by
+  simp [sameMultipletQuantumNumbers_iff]
 
 @[symm]
-theorem symm {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
-    r.SameIsospinQuantumNumbers q := by
-  simp_all [sameIsospinQuantumNumbers_iff]
+theorem symm {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
+    r.SameMultipletQuantumNumbers q := by
+  simp_all [sameMultipletQuantumNumbers_iff]
 
 @[trans]
-theorem trans {q r t : QuantumRecord} (h : q.SameIsospinQuantumNumbers r)
-    (h' : r.SameIsospinQuantumNumbers t) : q.SameIsospinQuantumNumbers t := by
-  simp_all [sameIsospinQuantumNumbers_iff]
+theorem trans {q r t : QuantumRecord} (h : q.SameMultipletQuantumNumbers r)
+    (h' : r.SameMultipletQuantumNumbers t) : q.SameMultipletQuantumNumbers t := by
+  simp_all [sameMultipletQuantumNumbers_iff]
 
-theorem twoJ_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) : q.twoJ = r.twoJ :=
+theorem twoJ_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) : q.twoJ = r.twoJ :=
   h.1
 
-theorem parity_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+theorem parity_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.parity = r.parity :=
   h.2.1
 
-theorem twoI_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) : q.twoI = r.twoI :=
+theorem twoI_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) : q.twoI = r.twoI :=
   h.2.2.1
 
-theorem baryon3_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+theorem baryon3_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.baryon3 = r.baryon3 :=
   h.2.2.2.1
 
-theorem lepton_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+theorem lepton_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.lepton = r.lepton :=
   h.2.2.2.2.1
 
-theorem strangeness_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+theorem strangeness_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.strangeness = r.strangeness :=
   h.2.2.2.2.2.1
 
-theorem charm_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+theorem charm_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.charm = r.charm :=
   h.2.2.2.2.2.2.1
 
-theorem bottomness_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+theorem bottomness_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.bottomness = r.bottomness :=
   h.2.2.2.2.2.2.2.1
 
-theorem topness_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+theorem topness_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.topness = r.topness :=
   h.2.2.2.2.2.2.2.2
 
-/-- Records with the same isospin quantum numbers have the same baryon-number and flavour sum. -/
-theorem baryonFlavorSum3_eq {q r : QuantumRecord} (h : q.SameIsospinQuantumNumbers r) :
+/-- Records with the same multiplet quantum numbers have the same baryon-number and flavour sum.
+-/
+theorem baryonFlavorSum3_eq {q r : QuantumRecord} (h : q.SameMultipletQuantumNumbers r) :
     q.baryonFlavorSum3 = r.baryonFlavorSum3 := by
   simp only [AdditiveQuantumNumbers.baryonFlavorSum3_def, h.baryon3_eq, h.strangeness_eq,
     h.charm_eq, h.bottomness_eq, h.topness_eq]
 
-end SameIsospinQuantumNumbers
+end SameMultipletQuantumNumbers
 
-/-- Having the same isospin quantum numbers is an equivalence relation on records. -/
-theorem sameIsospinQuantumNumbers_equivalence : Equivalence SameIsospinQuantumNumbers :=
-  ⟨SameIsospinQuantumNumbers.refl, SameIsospinQuantumNumbers.symm,
-    SameIsospinQuantumNumbers.trans⟩
+/-- Having the same multiplet quantum numbers is an equivalence relation on records. -/
+theorem sameMultipletQuantumNumbers_equivalence : Equivalence SameMultipletQuantumNumbers :=
+  ⟨SameMultipletQuantumNumbers.refl, SameMultipletQuantumNumbers.symm,
+    SameMultipletQuantumNumbers.trans⟩
 
 end QuantumRecord
 

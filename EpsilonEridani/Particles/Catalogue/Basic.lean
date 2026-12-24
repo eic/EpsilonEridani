@@ -27,7 +27,7 @@ Charge states are separate entries, and the isospin-multiplet condition is a rel
 keys rather than a merged entry. `Table.IsIsospinMultiplet` is the quantum-number condition that
 the members of a complete multiplet satisfy: the species at a set of keys have equal spin, parity,
 isospin, baryon, lepton and flavour numbers, and their charges are exactly the `2I + 1` charges
-`isospinCharges` admits. Like `QuantumRecord.SameIsospinQuantumNumbers`, it does not tell apart
+`isospinCharges` admits. Like `QuantumRecord.SameMultipletQuantumNumbers`, it does not tell apart
 distinct excitations with the same quantum numbers.
 
 ## Main definitions
@@ -118,21 +118,29 @@ def species (k : ℤ) : Option Species :=
   (c.lookup k).or ((c.lookup (-k)).map Species.antiparticle)
 
 /-- At a key that is present, `species` returns the stored species. -/
+@[simp]
 theorem species_of_mem {k : ℤ} (hk : k ∈ c) : c.species k = c.lookup k :=
   Option.or_of_isSome (AList.lookup_isSome.mpr hk)
 
 /-- At a key that is absent, `species` returns the antiparticle of the species at the negated
 key, if there is one. -/
+@[simp]
 theorem species_of_notMem {k : ℤ} (hk : k ∉ c) :
     c.species k = (c.lookup (-k)).map Species.antiparticle := by
   simp [species, AList.lookup_eq_none.mpr hk]
 
+/-- A species is returned at a key exactly when it is stored there, or the key is absent and it is
+the antiparticle of a species stored at the negated key. -/
+theorem mem_species_iff {k : ℤ} {s : Species} :
+    s ∈ c.species k ↔ s ∈ c.lookup k ∨ (k ∉ c ∧ ∃ t ∈ c.lookup (-k), t.antiparticle = s) := by
+  by_cases hk : k ∈ c
+  · simp [hk]
+  · simp [hk, AList.lookup_eq_none.mpr hk]
+
 /-- `species` is defined at a key exactly when the key or its negative is present. -/
 @[simp]
 theorem isSome_species_iff {k : ℤ} : (c.species k).isSome ↔ k ∈ c ∨ -k ∈ c := by
-  by_cases hk : k ∈ c
-  · simp [species_of_mem hk, AList.lookup_isSome, hk]
-  · simp [species_of_notMem hk, AList.lookup_isSome, hk]
+  by_cases hk : k ∈ c <;> simp [AList.lookup_isSome, hk]
 
 /-- In a catalogue in which no key is the negative of a key, as in a well-formed one
 (`Table.IsWellFormed.neg_notMem`), the species at the negated key is the antiparticle of the
@@ -163,12 +171,9 @@ theorem width_species_neg (hc : ∀ k ∈ c, -k ∉ c) (k : ℤ) :
 formed. -/
 theorem IsWellFormed.isWellFormed_of_mem_species (hc : c.IsWellFormed) {k : ℤ} {s : Species}
     (hs : s ∈ c.species k) : s.IsWellFormed := by
-  by_cases hk : k ∈ c
-  · rw [species_of_mem hk] at hs
-    exact hc.isWellFormed_of_mem_lookup hs
-  · rw [species_of_notMem hk, Option.mem_map] at hs
-    obtain ⟨t, ht, rfl⟩ := hs
-    exact (hc.isWellFormed_of_mem_lookup ht).antiparticle
+  rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, rfl⟩
+  · exact hc.isWellFormed_of_mem_lookup hs
+  · exact (hc.isWellFormed_of_mem_lookup ht).antiparticle
 
 /-- Lookup is monotone under passing to a catalogue with fewer entries: every species returned by
 a catalogue whose entries are among those of a catalogue in which no key is the negative of a key
@@ -177,17 +182,12 @@ theorem species_mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c) (h : c'.entries �
     {k : ℤ} {s : Species} (hs : s ∈ c'.species k) : s ∈ c.species k := by
   have hlookup : ∀ {j : ℤ} {t : Species}, t ∈ c'.lookup j → t ∈ c.lookup j := fun ht =>
     AList.mem_lookup_iff.mpr (h (AList.mem_lookup_iff.mp ht))
-  by_cases hk : k ∈ c'
-  · rw [species_of_mem hk] at hs
-    have hs' := hlookup hs
-    rwa [species_of_mem (AList.lookup_isSome.mp (Option.isSome_of_mem hs'))]
-  · rw [species_of_notMem hk, Option.mem_map] at hs
-    obtain ⟨t, ht, rfl⟩ := hs
-    have ht' := hlookup ht
+  rcases mem_species_iff.mp hs with hs | ⟨-, t, ht, rfl⟩
+  · exact mem_species_iff.mpr (Or.inl (hlookup hs))
+  · have ht' := hlookup ht
     have hk' : k ∉ c := by
       simpa using hc _ (AList.lookup_isSome.mp (Option.isSome_of_mem ht'))
-    rw [species_of_notMem hk']
-    exact Option.mem_map_of_mem _ ht'
+    exact mem_species_iff.mpr (Or.inr ⟨hk', t, ht', rfl⟩)
 
 end Table
 
@@ -197,7 +197,7 @@ namespace Table
 
 /-- The species at a finite set of keys satisfy the quantum-number condition of a complete isospin
 multiplet. Some member has a doubled isospin `2I`; at every key `Table.species` returns a species
-whose record has the same isospin quantum numbers as that member and whose charge is one of those
+whose record has the same multiplet quantum numbers as that member and whose charge is one of those
 `isospinCharges` admits; every admitted charge occurs; and there are `2I + 1` keys. Members are
 looked up through `Table.species`, so a multiplet may contain antiparticles, such as the negative
 pion in the pion triplet. The condition does not tell apart distinct excitations with the same
@@ -205,7 +205,7 @@ quantum numbers: a charge state of one resonance may stand in for the same charg
 excitation. -/
 def IsIsospinMultiplet (c : Table) (ks : Finset ℤ) : Prop :=
   ∃ k₀ ∈ ks, ∃ s₀ ∈ c.species k₀, ∃ i ∈ s₀.record.twoI,
-    (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinQuantumNumbers s₀.record ∧
+    (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameMultipletQuantumNumbers s₀.record ∧
       s.record.charge3 ∈ isospinCharges i s₀.record.baryonFlavorSum3) ∧
     (∀ q ∈ isospinCharges i s₀.record.baryonFlavorSum3,
       ∃ k ∈ ks, ∃ s ∈ c.species k, s.record.charge3 = q) ∧
@@ -213,7 +213,7 @@ def IsIsospinMultiplet (c : Table) (ks : Finset ℤ) : Prop :=
 
 theorem isIsospinMultiplet_iff (c : Table) (ks : Finset ℤ) : c.IsIsospinMultiplet ks ↔
     ∃ k₀ ∈ ks, ∃ s₀ ∈ c.species k₀, ∃ i ∈ s₀.record.twoI,
-      (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinQuantumNumbers s₀.record ∧
+      (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameMultipletQuantumNumbers s₀.record ∧
         s.record.charge3 ∈ isospinCharges i s₀.record.baryonFlavorSum3) ∧
       (∀ q ∈ isospinCharges i s₀.record.baryonFlavorSum3,
         ∃ k ∈ ks, ∃ s ∈ c.species k, s.record.charge3 = q) ∧
@@ -231,11 +231,11 @@ theorem IsIsospinMultiplet.isSome_species (h : c.IsIsospinMultiplet ks) {k : ℤ
   obtain ⟨s, hs, -⟩ := hmem k hk
   exact Option.isSome_of_mem hs
 
-/-- Any two members of a set satisfying the multiplet condition have the same isospin quantum
-numbers. -/
-theorem IsIsospinMultiplet.sameIsospinQuantumNumbers (h : c.IsIsospinMultiplet ks) {k k' : ℤ}
+/-- Any two members of a set satisfying the multiplet condition have the same multiplet
+quantum numbers. -/
+theorem IsIsospinMultiplet.sameMultipletQuantumNumbers (h : c.IsIsospinMultiplet ks) {k k' : ℤ}
     (hk : k ∈ ks) (hk' : k' ∈ ks) {s s' : Species} (hs : s ∈ c.species k)
-    (hs' : s' ∈ c.species k') : s.record.SameIsospinQuantumNumbers s'.record := by
+    (hs' : s' ∈ c.species k') : s.record.SameMultipletQuantumNumbers s'.record := by
   obtain ⟨_, -, _, -, _, -, hmem, -, -⟩ := h
   obtain ⟨t, ht, hsame, -⟩ := hmem k hk
   obtain ⟨t', ht', hsame', -⟩ := hmem k' hk'
