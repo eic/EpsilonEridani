@@ -171,35 +171,35 @@ theorem FermiRise.mono {x₄ x₄' : ℝ} (h : FermiRise R x₄) (hx : x₄ ≤ 
     (hx' : x₄' < 1) : FermiRise R x₄' :=
   ⟨hx', fun x hx'' => h.2.1 x (Ioo_subset_Ioo_left hx hx''), h.2.2⟩
 
+/-- An interval on which `R` lies below one and an interval on which it exceeds one do not
+overlap. -/
+private lemma disjoint_Ioo_of_lt_one_of_one_lt {a b c d : ℝ} (hlt : ∀ x ∈ Ioo a b, R x < 1)
+    (hgt : ∀ x ∈ Ioo c d, 1 < R x) : Disjoint (Ioo a b) (Ioo c d) :=
+  disjoint_left.2 fun x hx hx' => (hlt x hx).not_gt (hgt x hx')
+
 /-- A shadowing interval ends at or before a non-empty antishadowing interval in `x ≥ 0` begins. -/
 theorem Shadowing.le_of_antishadowing {x₁ x₂ x₃ : ℝ} (hs : Shadowing R x₁)
     (ha : Antishadowing R x₂ x₃) (h₂ : 0 ≤ x₂) (h₂₃ : x₂ < x₃) : x₁ ≤ x₂ := by
-  by_contra! h
-  obtain ⟨x, hx₂, hx⟩ := exists_between (lt_min h h₂₃)
-  exact (hs x ⟨h₂.trans_lt hx₂, hx.trans_le (min_le_left _ _)⟩).not_gt
-    (ha x ⟨hx₂, hx.trans_le (min_le_right _ _)⟩)
+  have := Ioo_disjoint_Ioo.1 (disjoint_Ioo_of_lt_one_of_one_lt hs ha)
+  grind
 
 /-- An antishadowing interval and an EMC depletion interval do not overlap. -/
 theorem Antishadowing.disjoint_of_emcDepletion {x₁ x₂ x₃ x₄ : ℝ}
     (ha : Antishadowing R x₁ x₂) (he : EMCDepletion R x₃ x₄) :
     Disjoint (Ioo x₁ x₂) (Ioo x₃ x₄) :=
-  disjoint_left.2 fun x hx hx' => (ha x hx).not_gt (he.2 x hx')
+  (disjoint_Ioo_of_lt_one_of_one_lt he.2 ha).symm
 
 /-- A non-empty EMC depletion interval ends at or before the Fermi rise begins. -/
 theorem EMCDepletion.le_of_fermiRise {x₃ x₄ x₄' : ℝ} (he : EMCDepletion R x₃ x₄)
     (hF : FermiRise R x₄') (h₃₄ : x₃ < x₄) : x₄ ≤ x₄' := by
-  by_contra! h
-  obtain ⟨x, hx₃, hx⟩ := exists_between (max_lt h₃₄ h)
-  exact (he.2 x ⟨(le_max_left _ _).trans_lt hx₃, hx⟩).not_gt
-    (hF.2.1 x ⟨(le_max_right _ _).trans_lt hx₃, hx.trans he.1⟩)
+  have := Ioo_disjoint_Ioo.1 (disjoint_Ioo_of_lt_one_of_one_lt he.2 hF.2.1)
+  grind [he.1]
 
 /-- A non-empty shadowing interval ends at or before the Fermi rise begins. -/
 theorem Shadowing.le_of_fermiRise {x₁ x₄ : ℝ} (hs : Shadowing R x₁)
     (hF : FermiRise R x₄) (h₁ : 0 < x₁) : x₁ ≤ x₄ := by
-  by_contra! h
-  obtain ⟨x, hx₄, hx⟩ := exists_between (max_lt (lt_min h₁ zero_lt_one) (lt_min h hF.1))
-  exact (hs x ⟨(le_max_left _ _).trans_lt hx₄, hx.trans_le (min_le_left _ _)⟩).not_gt
-    (hF.2.1 x ⟨(le_max_right _ _).trans_lt hx₄, hx.trans_le (min_le_right _ _)⟩)
+  have := Ioo_disjoint_Ioo.1 (disjoint_Ioo_of_lt_one_of_one_lt hs hF.2.1)
+  grind [hF.1]
 
 /-- **The regions are ordered.** If the four regions hold on non-empty intervals `(0, x₁)`,
 `(x₁, x₂)`, `(x₃, x₄)` and `(x₄, 1)`, and shadowing does not end where the Fermi rise begins, then
@@ -213,10 +213,8 @@ theorem Shadowing.ordered_of_antishadowing_emcDepletion_fermiRise {x₁ x₂ x�
     0 < x₁ ∧ x₁ ≤ x₂ ∧ x₂ ≤ x₃ ∧ x₃ ≤ x₄ ∧ x₄ < 1 := by
   refine ⟨h₁, h₁₂.le, ?_, h₃₄.le, hF.1⟩
   have h₁₄' : x₁ < x₄ := (hs.le_of_fermiRise hF h₁).lt_of_ne h₁₄
-  by_contra! h
-  obtain ⟨x, hx₁, hx⟩ := exists_between (max_lt (lt_min h₁₂ h₁₄') (lt_min h h₃₄))
-  exact (ha x ⟨(le_max_left _ _).trans_lt hx₁, hx.trans_le (min_le_left _ _)⟩).not_gt
-    (he.2 x ⟨(le_max_right _ _).trans_lt hx₁, hx.trans_le (min_le_right _ _)⟩)
+  have := Ioo_disjoint_Ioo.1 (ha.disjoint_of_emcDepletion he)
+  grind
 
 end Regions
 
