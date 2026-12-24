@@ -82,7 +82,6 @@ theorem eikonalAngularAverage_one_eq_neg_sum (L : ι → ChargedLeg (Lorentz.Vec
 
 /-- The null-angle coefficient for timelike pairs in the same time cone is invariant under
 the full Lorentz group, including transformations that reverse the time cone. -/
-@[simp]
 theorem eikonalAngularAverage_one_invariant
     (L : ι → ChargedLeg (Lorentz.Vector 3)) (M : κ → ChargedLeg (Lorentz.Vector 3))
     (Λ : LorentzGroup 3)
