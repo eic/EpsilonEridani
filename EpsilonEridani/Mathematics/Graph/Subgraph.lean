@@ -163,8 +163,7 @@ def subgraphFamilyMemberEquiv (f : Iso G H) (M : {M : Set (Graph α β) // M ⊆
 theorem coe_subgraphFamilyMemberEquiv_apply (f : Iso G H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G}) (S : M.val) :
     (f.subgraphFamilyMemberEquiv M S).val = f.mapSubgraph ⟨S, M.property S.property⟩ := by
-  rw [← coe_subgraphOrderIso_apply]
-  rfl
+  simp [subgraphFamilyMemberEquiv, Subtype.ext_iff]
 
 /-- Transporting a family preserves pairwise relations that are equivalent on corresponding
 subgraphs. -/
