@@ -22,18 +22,18 @@ heavy-quark and heavy-antiquark densities vanish there. Since `δ(1 - z)` convol
 matching acts on the densities at each momentum fraction, and on their moments at each Mellin
 index, by one and the same matrix of zeros and ones.
 
-The light flavours are embedded in the flavours above the threshold by a map
-`e : Flavor → Flavor'`; for one heavy quark this is `some : Flavor → Option Flavor`, and an
-embedding missing several flavours matches several heavy quarks at once. The leading-order
-matching matrix `loMatchingMatrix e` extends a vector on the species of `Flavor` by zero to the
-species of `Flavor'`. It keeps the quark singlet and the gluon, so the two-dimensional singlet
-system continues across the threshold with the same initial data, and maps non-singlet vectors to
-non-singlet vectors. Its transpose restricts a vector of coefficients to the light species, so a
-linear observable `∑ₛ wₛ fₛ` whose coefficients for the light species are unchanged takes the same
-value on both sides of the threshold (`dotProduct_loMatchingMatrix_mulVec`). This is the
-leading-order case of the principle that fixes the matching conditions, the continuity of the
-physical structure functions at the matching scale. Matching at two thresholds composes
-(`loMatchingMatrix_mul`).
+The light flavours are embedded in the flavours above the threshold by an embedding
+`e : Flavor ↪ Flavor'`; for one heavy quark this is `Function.Embedding.some : Flavor ↪ Option
+Flavor`, and an embedding missing several flavours matches several heavy quarks at once. The
+leading-order matching matrix `loMatchingMatrix e` extends a vector on the species of `Flavor` by
+zero to the species of `Flavor'` (`loMatchingMatrix_mulVec`). It keeps the quark singlet and the
+gluon, so the two-dimensional singlet system continues across the threshold with the same initial
+data, and maps non-singlet vectors to non-singlet vectors. Its transpose restricts a vector of
+coefficients to the light species, so a linear combination `∑ₛ wₛ fₛ` whose coefficients for the
+light species are unchanged takes the same value on both sides of the threshold
+(`dotProduct_loMatchingMatrix_mulVec`). No structure function is formalised here: the continuity
+of the physical structure functions at the matching scale is not stated in this file. Matching at
+two thresholds composes (`loMatchingMatrix_mul`).
 
 In moment space the evolution across a threshold at the log-scale `τm` is
 `thresholdMomentEvolution S S' e N τ₀ τm τ`: evolve with the `n_f`-flavour system `S` from `τ₀`
@@ -45,10 +45,18 @@ at `τm` is the matched value of a solution of the `n_f`-flavour system is this 
 applied to the initial moments (`IsMomentSolution.eq_thresholdMomentEvolution_mulVec`). A
 conserved linear functional of the moments below the threshold continues to one above it when the
 two agree on the light species, so the momentum sum rule holds across the threshold
-(`IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec`). The heavy-quark density, zero at
-the matching scale, does not stay zero: with a flavour-blind leading-order anomalous-dimension
-matrix, it is generated from the gluon at the rate `a γ_qg M[g]`
-(`IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range`).
+(`IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec`). Only a single threshold is
+treated: the flow across several thresholds at different scales (charm, then bottom) is not
+defined here.
+
+The heavy-quark moment, zero at the matching scale
+(`loMatchingMatrix_mulVec_quark_of_notMem_range`), does not stay zero. At the matching scale the
+derivative of the moment of any species is `S'.alphaSLogScale τm / (2π)` times the columns of the
+anomalous-dimension matrix for the light species and the gluon, applied to the light moments
+(`IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec`). With a flavour-blind
+anomalous-dimension matrix, as at leading order, the heavy quark's derivative there is
+`S'.alphaSLogScale τm / (2π)` times the quark-from-gluon entry `qg` times the gluon moment
+`v gluon` (`IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range`).
 
 ## Main definitions
 
@@ -59,10 +67,11 @@ matrix, it is generated from the gluon at the rate `a γ_qg M[g]`
 
 ## Main statements
 
+* `loMatchingMatrix_mulVec`: matching is extension by zero along `Species.map e`.
 * `loMatchingMatrix_mulVec_map`, `loMatchingMatrix_mulVec_of_notMem_range`: the light species and
   the gluon are kept, and the heavy species are set to zero.
 * `vecMul_loMatchingMatrix`, `dotProduct_loMatchingMatrix_mulVec`: the transpose restricts to the
-  light species, and linear observables with unchanged light coefficients are continuous.
+  light species, and linear combinations with unchanged light coefficients are continuous.
 * `singlet_loMatchingMatrix_mulVec`, `singletGluon_loMatchingMatrix_mulVec`: the quark singlet and
   the gluon are continuous across the threshold.
 * `loMatchingMatrix_mul`: matching at two thresholds is matching along the composite embedding.
@@ -72,8 +81,11 @@ matrix, it is generated from the gluon at the rate `a γ_qg M[g]`
 * `vecMul_thresholdMomentEvolution_of_vecMul_eq_zero`,
   `IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec`: conserved functionals, the momentum
   sum rule among them, are conserved across the threshold.
-* `IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range` (and the antiquark form): the
-  heavy-quark moment starts at zero and is generated from the gluon.
+* `IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec`: the derivative of a moment
+  at the matching scale involves only the columns of the anomalous-dimension matrix for the light
+  species and the gluon.
+* `IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range` (and the antiquark form): with a
+  flavour-blind anomalous-dimension matrix, the heavy-quark moment is generated from the gluon.
 
 ## References
 
@@ -104,14 +116,15 @@ variable {Flavor Flavor' Flavor'' : Type}
 
 section Matching
 
-variable {R : Type*} [CommSemiring R] [DecidableEq Flavor'] (e : Flavor → Flavor')
+variable {R : Type*} [CommSemiring R] [DecidableEq Flavor'] (e : Flavor ↪ Flavor')
 
 /-- The leading-order matching matrix at a heavy-quark threshold, for the light flavours `Flavor`
 embedded by `e` in the flavours `Flavor'` active above the threshold. Its entry in row `s` and
-column `t` is one when `s` is the image `t.map e` of `t` and zero otherwise, so it extends a
-vector on the species of `Flavor` by zero to the species of `Flavor'`: the light quarks and
-antiquarks and the gluon are kept, and the quarks and antiquarks of the flavours outside the range
-of `e`, the heavy ones, are set to zero. -/
+column `t` is one when `s` is the image `t.map e` of `t` and zero otherwise. Since `e` is
+injective, it extends a vector on the species of `Flavor` by zero to the species of `Flavor'`
+(`loMatchingMatrix_mulVec`): the light quarks and antiquarks and the gluon are kept, and the
+quarks and antiquarks of the flavours outside the range of `e`, the heavy ones, are set to
+zero. -/
 def loMatchingMatrix : Matrix (Species Flavor') (Species Flavor) R :=
   (1 : Matrix (Species Flavor') (Species Flavor') R).submatrix id (Species.map e)
 
@@ -128,55 +141,61 @@ theorem loMatchingMatrix_apply (s : Species Flavor') (t : Species Flavor) :
 /-- Matching along the identity of the flavours is the identity. -/
 @[simp]
 theorem loMatchingMatrix_id [DecidableEq Flavor] :
-    (loMatchingMatrix (id : Flavor → Flavor) : Matrix (Species Flavor) (Species Flavor) R) = 1 := by
+    (loMatchingMatrix (Function.Embedding.refl Flavor) :
+      Matrix (Species Flavor) (Species Flavor) R) = 1 := by
   ext s t
-  simp [Matrix.one_apply]
+  simp [Matrix.one_apply, Function.Embedding.coe_refl]
 
 /-- **Matching at two thresholds composes.** Matching from `Flavor` to `Flavor'` and then from
 `Flavor'` to `Flavor''` is matching along the composite embedding. -/
-theorem loMatchingMatrix_mul [Fintype Flavor'] [DecidableEq Flavor''] (e' : Flavor' → Flavor'') :
+@[simp]
+theorem loMatchingMatrix_mul [Fintype Flavor'] [DecidableEq Flavor''] (e' : Flavor' ↪ Flavor'') :
     (loMatchingMatrix e' : Matrix (Species Flavor'') (Species Flavor') R) *
         (loMatchingMatrix e : Matrix (Species Flavor') (Species Flavor) R) =
-      loMatchingMatrix (e' ∘ e) := by
+      loMatchingMatrix (e.trans e') := by
   ext s t
+  rw [loMatchingMatrix_apply, Function.Embedding.coe_trans, ← Species.map_map]
   simp [Matrix.mul_apply]
 
 section Light
 
-variable [Fintype Flavor]
+variable [Fintype Flavor] [Finite Flavor']
+
+/-- **Matching is extension by zero.** The matched vector is the extension by zero of `v` along
+the species map `Species.map e`. -/
+theorem loMatchingMatrix_mulVec (v : Species Flavor → R) :
+    loMatchingMatrix e *ᵥ v = Function.extend (Species.map e) v 0 := by
+  cases nonempty_fintype Flavor'
+  rw [loMatchingMatrix_def, ← Matrix.mulVec_extend_zero (Species.map_injective e.injective),
+    Matrix.one_mulVec]
 
 /-- Matching keeps the light species and the gluon: the matched vector at the image `t.map e` of a
 species `t` is the value at `t`. -/
-theorem loMatchingMatrix_mulVec_map (he : Function.Injective e) (v : Species Flavor → R)
-    (t : Species Flavor) : (loMatchingMatrix e *ᵥ v) (t.map e) = v t := by
-  rw [Matrix.mulVec_apply_eq_sum]
-  refine (Finset.sum_eq_single t (fun u _ hu => ?_) (by simp)).trans (by simp)
-  simp [(Species.map_injective he).ne hu.symm]
+theorem loMatchingMatrix_mulVec_map (v : Species Flavor → R) (t : Species Flavor) :
+    (loMatchingMatrix e *ᵥ v) (t.map e) = v t := by
+  rw [loMatchingMatrix_mulVec, (Species.map_injective e.injective).extend_apply]
 
 /-- A light quark is continuous across the threshold. -/
-theorem loMatchingMatrix_mulVec_quark (he : Function.Injective e) (v : Species Flavor → R)
-    (i : Flavor) : (loMatchingMatrix e *ᵥ v) (quark (e i)) = v (quark i) := by
-  simpa using loMatchingMatrix_mulVec_map e he v (quark i)
+theorem loMatchingMatrix_mulVec_quark (v : Species Flavor → R) (i : Flavor) :
+    (loMatchingMatrix e *ᵥ v) (quark (e i)) = v (quark i) := by
+  simpa using loMatchingMatrix_mulVec_map e v (quark i)
 
 /-- A light antiquark is continuous across the threshold. -/
-theorem loMatchingMatrix_mulVec_antiquark (he : Function.Injective e) (v : Species Flavor → R)
-    (i : Flavor) : (loMatchingMatrix e *ᵥ v) (antiquark (e i)) = v (antiquark i) := by
-  simpa using loMatchingMatrix_mulVec_map e he v (antiquark i)
+theorem loMatchingMatrix_mulVec_antiquark (v : Species Flavor → R) (i : Flavor) :
+    (loMatchingMatrix e *ᵥ v) (antiquark (e i)) = v (antiquark i) := by
+  simpa using loMatchingMatrix_mulVec_map e v (antiquark i)
 
 /-- The gluon is continuous across the threshold. -/
 @[simp]
 theorem loMatchingMatrix_mulVec_gluon (v : Species Flavor → R) :
     (loMatchingMatrix e *ᵥ v) gluon = v gluon := by
-  simp [mulVec, dotProduct, Species.sum_univ]
+  simpa using loMatchingMatrix_mulVec_map e v gluon
 
 /-- **The heavy species vanish at the matching scale.** The matched vector is zero at every
 species outside the image of `Species.map e`. -/
 theorem loMatchingMatrix_mulVec_of_notMem_range (v : Species Flavor → R) {s : Species Flavor'}
     (hs : s ∉ Set.range (Species.map e)) : (loMatchingMatrix e *ᵥ v) s = 0 := by
-  rw [Matrix.mulVec_apply_eq_sum]
-  refine Finset.sum_eq_zero fun t _ => ?_
-  have hst : s ≠ t.map e := fun h => hs ⟨t, h.symm⟩
-  simp [hst]
+  rw [loMatchingMatrix_mulVec, Function.extend_apply' _ _ _ hs, Pi.zero_apply]
 
 /-- The heavy quark vanishes at the matching scale. -/
 theorem loMatchingMatrix_mulVec_quark_of_notMem_range (v : Species Flavor → R) {h : Flavor'}
@@ -208,11 +227,10 @@ theorem one_vecMul_loMatchingMatrix : (1 : Species Flavor' → R) ᵥ* loMatchin
 
 variable [Fintype Flavor]
 
-/-- **Continuity of linear observables at leading order.** A linear observable `∑ₛ wₛ fₛ` of the
-`Flavor'` species, evaluated on the matched vector, equals the observable of the `Flavor` species
-with the same coefficients for the light species, `w ∘ Species.map e`. For the leading-order
-structure functions, whose coefficients are the squared quark charges, this is their continuity at
-the matching scale. -/
+/-- **Linear combinations with unchanged light coefficients are continuous.** A linear
+combination `∑ₛ wₛ fₛ` of the `Flavor'` species, evaluated on the matched vector, equals the linear
+combination of the `Flavor` species with the same coefficients for the light species,
+`w ∘ Species.map e`. -/
 theorem dotProduct_loMatchingMatrix_mulVec (w : Species Flavor' → R) (v : Species Flavor → R) :
     w ⬝ᵥ (loMatchingMatrix e *ᵥ v) = (w ∘ Species.map e) ⬝ᵥ v := by
   rw [dotProduct_mulVec, vecMul_loMatchingMatrix]
@@ -249,7 +267,7 @@ section Threshold
 
 variable [Fintype Flavor] [DecidableEq Flavor] [Fintype Flavor'] [DecidableEq Flavor']
   (S : DglapMomentSystem (Species Flavor)) (S' : DglapMomentSystem (Species Flavor'))
-  (e : Flavor → Flavor') (N : ℂ)
+  (e : Flavor ↪ Flavor') (N : ℂ)
 
 /-- The moment-space evolution across a heavy-quark threshold at the log-scale `τm`, at Mellin
 index `N`: evolution from `τ₀` to `τm` with the system `S` of the light flavours, leading-order
@@ -343,13 +361,10 @@ theorem IsMomentSolution.sum_eq_sum_of_eq_loMatchingMatrix_mulVec {F : ℝ → S
     {τm : ℝ} (hm : G τm = loMatchingMatrix e *ᵥ F τm) (hcol : ∀ j, ∑ i, S.gamma N i j = 0)
     (hcol' : ∀ j, ∑ i, S'.gamma N i j = 0) (τ₀ τ : ℝ) :
     ∑ s, G τ s = ∑ t, F τ₀ t := by
-  classical
-  have hw : (1 : Species Flavor → ℂ) ᵥ* S.gamma N = 0 :=
-    funext fun j => by simpa [vecMul, dotProduct] using hcol j
-  have hw' : (1 : Species Flavor' → ℂ) ᵥ* S'.gamma N = 0 :=
-    funext fun j => by simpa [vecMul, dotProduct] using hcol' j
   simpa [one_dotProduct] using
-    hF.dotProduct_eq_dotProduct_of_eq_loMatchingMatrix_mulVec hG hm hw hw' (Pi.one_comp _) τ₀ τ
+    hF.dotProduct_eq_dotProduct_of_eq_loMatchingMatrix_mulVec hG hm
+      (one_vecMul_gamma_eq_zero_of_sum_eq_zero S N hcol)
+      (one_vecMul_gamma_eq_zero_of_sum_eq_zero S' N hcol') (Pi.one_comp _) τ₀ τ
 
 end Threshold
 
@@ -358,35 +373,47 @@ end Threshold
 section Generation
 
 variable [Fintype Flavor] [Fintype Flavor'] [DecidableEq Flavor']
-  {S' : DglapMomentSystem (Species Flavor')} {e : Flavor → Flavor'} {N : ℂ}
+  {S' : DglapMomentSystem (Species Flavor')} {e : Flavor ↪ Flavor'} {N : ℂ}
   {G : ℝ → Species Flavor' → ℂ} {qq qg gq gg : ℂ} {τm : ℝ} {v : Species Flavor → ℂ} {h : Flavor'}
+
+/-- **The derivative at the matching scale.** Let `G` solve the moment-space system `S'` and take
+at the log-scale `τm` the matched value of a vector `v` on the light species. At `τm` the
+derivative of the moment of any species `s` is the coupling `α_s / (2π)` times
+`∑ₜ γ(N) s (t.map e) * v t`: only the columns of `γ(N)` belonging to the light species and the
+gluon contribute. -/
+theorem IsMomentSolution.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec
+    (hG : IsMomentSolution S' N G) (hm : G τm = loMatchingMatrix e *ᵥ v) (s : Species Flavor') :
+    HasDerivAt (fun τ => G τ s) (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) *
+      ∑ t, S'.gamma N s (t.map e) * v t) τm := by
+  simpa [momentRhs_eq_smul_mulVec, hm, loMatchingMatrix_mulVec,
+    Matrix.mulVec_extend_zero (Species.map_injective e.injective), mulVec, dotProduct] using
+    hG s τm
 
 /-- **The heavy quark is generated from the gluon.** Let `G` solve a moment-space system whose
 anomalous-dimension matrix at `N` is flavour-blind, as at leading order, and take at the log-scale
-`τm` the matched value of a vector `v` on the light species. The moment of a heavy quark is zero at
-`τm`, and its derivative there is the coupling `α_s / (2π)` times `qg`, the quark-from-gluon entry,
-times the gluon moment: above the threshold the heavy-quark density is produced by gluon
-splitting. -/
+`τm` the matched value of a vector `v` on the light species. The derivative at `τm` of the moment of
+a heavy quark is the coupling `α_s / (2π)` times `qg`, the quark-from-gluon entry, times the gluon
+moment: above the threshold the heavy-quark density is produced by gluon splitting. That the
+moment itself vanishes at `τm` is `loMatchingMatrix_mulVec_quark_of_notMem_range`. -/
 theorem IsMomentSolution.hasDerivAt_apply_quark_of_notMem_range (hG : IsMomentSolution S' N G)
     (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg) (hm : G τm = loMatchingMatrix e *ᵥ v)
     (hh : h ∉ Set.range e) :
     HasDerivAt (fun τ => G τ (quark h))
       (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon)) τm := by
-  have hd := hG (quark h) τm
-  rwa [momentRhs_eq_smul_mulVec, hγ, hm, Pi.smul_apply, flavorBlindMatrix_mulVec_quark,
-    loMatchingMatrix_mulVec_quark_of_notMem_range e v hh, loMatchingMatrix_mulVec_gluon, mul_zero,
-    zero_add, smul_eq_mul] at hd
+  have hne : ∀ i, h ≠ e i := fun i hi => hh ⟨i, hi.symm⟩
+  simpa [hγ, Species.sum_univ, hne] using
+    hG.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec hm (quark h)
 
-/-- The heavy antiquark is generated from the gluon at the same rate as the heavy quark. -/
+/-- The heavy antiquark is generated from the gluon at the same rate as the heavy quark. That the
+moment itself vanishes at `τm` is `loMatchingMatrix_mulVec_antiquark_of_notMem_range`. -/
 theorem IsMomentSolution.hasDerivAt_apply_antiquark_of_notMem_range
     (hG : IsMomentSolution S' N G) (hγ : S'.gamma N = flavorBlindMatrix qq qg gq gg)
     (hm : G τm = loMatchingMatrix e *ᵥ v) (hh : h ∉ Set.range e) :
     HasDerivAt (fun τ => G τ (antiquark h))
       (((S'.alphaSLogScale τm / (2 * Real.pi) : ℝ) : ℂ) * (qg * v gluon)) τm := by
-  have hd := hG (antiquark h) τm
-  rwa [momentRhs_eq_smul_mulVec, hγ, hm, Pi.smul_apply, flavorBlindMatrix_mulVec_antiquark,
-    loMatchingMatrix_mulVec_antiquark_of_notMem_range e v hh, loMatchingMatrix_mulVec_gluon,
-    mul_zero, zero_add, smul_eq_mul] at hd
+  have hne : ∀ i, h ≠ e i := fun i hi => hh ⟨i, hi.symm⟩
+  simpa [hγ, Species.sum_univ, hne] using
+    hG.hasDerivAt_apply_of_eq_loMatchingMatrix_mulVec hm (antiquark h)
 
 end Generation
 
