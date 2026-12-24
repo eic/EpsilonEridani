@@ -312,14 +312,12 @@ theorem tracelessPart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g)
 
 /-- In dimension two the trace part `(Tr Γ / 2) • 1` with respect to the identity metric is its
 own adjugate. -/
-@[simp]
 theorem adjugate_tracePart_one (Γ : Matrix (Fin 2) (Fin 2) K) :
     (tracePart 1 Γ).adjugate = tracePart 1 Γ := by
   rw [tracePart_apply, adjugate_smul, adjugate_one, Fintype.card_fin, pow_one]
 
 /-- In dimension two, away from characteristic two, the traceless part `Γ - (Tr Γ / 2) • 1` with
 respect to the identity metric is minus its own adjugate. -/
-@[simp]
 theorem adjugate_tracelessPart_one (h2 : (2 : K) ≠ 0) (Γ : Matrix (Fin 2) (Fin 2) K) :
     (tracelessPart 1 Γ).adjugate = -tracelessPart 1 Γ := by
   ext i j
