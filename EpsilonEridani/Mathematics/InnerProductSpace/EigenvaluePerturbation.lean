@@ -77,10 +77,12 @@ namespace LinearMap.IsSymmetric
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
-/-- Removing the component along a unit vector `ψ` does not increase norms. -/
-private lemma norm_sub_inner_smul_le_of_norm_eq_one {ψ : E} (hψ : ‖ψ‖ = 1) (x : E) :
-    ‖x - ⟪ψ, x⟫_𝕜 • ψ‖ ≤ ‖x‖ := by
-  simpa [hψ] using TauCeti.norm_sub_div_norm_sq_smul_self_le (𝕜 := 𝕜) x ψ
+/-- The part of `V x` orthogonal to a unit vector `ψ` is at most `ε ‖x‖` when `‖V x‖ ≤ ε ‖x‖`:
+removing the `ψ`-component does not increase norms. -/
+private lemma norm_apply_sub_inner_smul_le {V : E →ₗ[𝕜] E} {ψ : E} {ε : ℝ} (hψ : ‖ψ‖ = 1)
+    (hVε : ∀ x, ‖V x‖ ≤ ε * ‖x‖) (x : E) : ‖V x - ⟪ψ, V x⟫_𝕜 • ψ‖ ≤ ε * ‖x‖ := by
+  refine le_trans ?_ (hVε x)
+  simpa [hψ] using TauCeti.norm_sub_div_norm_sq_smul_self_le (𝕜 := 𝕜) (V x) ψ
 
 /-- **First-order perturbation of a simple eigenvalue, a priori form.** Let `ψ` be a unit
 eigenvector of a symmetric operator `H` with eigenvalue `lam`, isolated by the gap `δ` in the sense
@@ -142,7 +144,7 @@ theorem abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E} (hH : H.IsSy
       _ ≤ ‖a‖ * ‖r‖ + ε * ‖w‖ := by
           rw [norm_smul]
           gcongr
-          exact (norm_sub_inner_smul_le_of_norm_eq_one hψ (V w)).trans (hVε w)
+          exact norm_apply_sub_inner_smul_le hψ hVε w
   -- The gap bounds the orthogonal component `w`.
   have hwle : (δ - |mu - lam| - ε) * ‖w‖ ≤ ‖a‖ * ‖r‖ := by
     have h := (hgap w hw).trans_eq (congrArg norm horth)
@@ -191,17 +193,17 @@ theorem exists_hasEigenvalue_norm_sub_mul_norm_le {T : E →ₗ[𝕜] E} (hT : T
   set e : EuclideanSpace 𝕜 (Fin n) ≃L[𝕜] E := b.repr.symm.toContinuousLinearEquiv
   have he : ∀ i, (LinearMap.toContinuousLinearMap T) (e (PiLp.single 2 i 1)) =
       (hT.eigenvalues hn i : 𝕜) • e (PiLp.single 2 i 1) := fun i ↦ by
-    have hb : e (PiLp.single 2 i 1) = b i := b.repr_symm_single i
-    rw [hb]
+    rw [LinearMap.coe_toContinuousLinearMap', LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      b.repr_symm_single]
     exact hT.apply_eigenvectorBasis hn i
   obtain ⟨i, hi⟩ := ContinuousLinearMap.exists_norm_sub_mul_norm_le_cond_mul_norm_apply_sub_smul
     (LinearMap.toContinuousLinearMap T) e he mu u
   refine ⟨hT.eigenvalues hn i, hT.hasEigenvalue_eigenvalues hn i, hi.trans ?_⟩
   -- `e` and its inverse are isometries, so the condition number is at most `1`.
   have h1 : ‖(e : EuclideanSpace 𝕜 (Fin n) →L[𝕜] E)‖ ≤ 1 :=
-    b.repr.symm.toLinearIsometry.norm_toContinuousLinearMap_le
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp [e]
   have h2 : ‖(e.symm : E →L[𝕜] EuclideanSpace 𝕜 (Fin n))‖ ≤ 1 :=
-    b.repr.toLinearIsometry.norm_toContinuousLinearMap_le
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp [e]
   calc ‖(e : EuclideanSpace 𝕜 (Fin n) →L[𝕜] E)‖ *
         ‖(e.symm : E →L[𝕜] EuclideanSpace 𝕜 (Fin n))‖ * ‖T u - mu • u‖
       ≤ 1 * 1 * ‖T u - mu • u‖ := by gcongr
@@ -235,17 +237,11 @@ theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[
     hH.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn hinv hgap
       (Submodule.mem_orthogonal_singleton_iff_inner_right.2 hw)
   -- The off-diagonal part `r = V ψ - v₀ ψ` and the diagonal part `v₀` are both at most `ε`.
-  have hr : ‖V ψ - v₀ • ψ‖ ≤ ε := by
-    -- `V ψ - v₀ ψ` is the orthogonal projection of `V ψ` onto `(𝕜 ∙ ψ)ᗮ`.
-    have h := norm_sub_inner_smul_le_of_norm_eq_one (𝕜 := 𝕜) hψ (V ψ)
-    rw [hψV] at h
-    exact h.trans ((hVε ψ).trans_eq (by rw [hψ, mul_one]))
+  have hr : ‖V ψ - v₀ • ψ‖ ≤ ε := by simpa [hψV, hψ] using norm_apply_sub_inner_smul_le hψ hVε ψ
   have hv₀ : |re v₀| ≤ ε := by
-    have h : ‖v₀‖ ≤ ‖V ψ‖ * ‖ψ‖ := norm_inner_le_norm (V ψ) ψ
-    rw [hψ, mul_one] at h
-    have hn : ‖((re v₀ : ℝ) : 𝕜)‖ = |re v₀| := norm_ofReal _
-    rw [← hn, hre]
-    exact h.trans ((hVε ψ).trans_eq (by rw [hψ, mul_one]))
+    rw [← norm_ofReal (K := 𝕜), hre]
+    calc ‖v₀‖ ≤ ‖V ψ‖ * ‖ψ‖ := norm_inner_le_norm (V ψ) ψ
+      _ ≤ ε := by simpa [hψ] using hVε ψ
   -- The residual bound locates an eigenvalue of `H + V` within `‖r‖` of `lam + re v₀`.
   obtain ⟨mu, hmu, hres⟩ :=
     (hH.add hV).exists_hasEigenvalue_norm_sub_mul_norm_le hψ0 ((lam + re v₀ : ℝ) : 𝕜)
@@ -279,10 +275,9 @@ theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le_sq_div {H V : E 
   obtain ⟨mu, hmu, -, hbound⟩ :=
     hH.exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le hV hψ hHψ hgap hVε hε
   refine ⟨mu, hmu, hbound.trans (div_le_div_of_nonneg_right ?_ (by linarith))⟩
-  -- The variance numerator is at most `ε²`: removing the `ψ`-component does not increase norms.
-  have hr := (norm_sub_inner_smul_le_of_norm_eq_one (𝕜 := 𝕜) hψ (V ψ)).trans
-    ((hVε ψ).trans_eq (by rw [hψ, mul_one]))
-  rw [← hV ψ ψ] at hr
+  -- The variance numerator is at most `ε²`.
+  have hr : ‖V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ‖ ≤ ε := by
+    simpa [← hV ψ ψ, hψ] using norm_apply_sub_inner_smul_le hψ hVε ψ
   exact pow_le_pow_left₀ (norm_nonneg _) hr 2
 
 end LinearMap.IsSymmetric
