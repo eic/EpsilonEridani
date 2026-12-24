@@ -40,7 +40,10 @@ an algebraic prefactor (`abs_photonFluxProfile_le_mul_exp_neg`, and
 cutoff appearing as a decay rather than as a sharp edge; and it grows like `-log ξ` at small
 `ξ` (`isEquivalent_photonFluxProfile_neg_log`), so the spectrum behaves as the inverse photon
 energy times the logarithm of the ratio of the maximal photon energy `γ / b_min` to the actual one
-(`ChargedSource.isEquivalent_photonFlux_mul_log_div`). The charge enters only through
+(`ChargedSource.isEquivalent_photonFlux_mul_log_div`). That logarithm forgets a rescaling of the
+argument, `photonFluxProfile (c ξ) ~ photonFluxProfile ξ` for `c > 0`
+(`isEquivalent_photonFluxProfile_const_mul`), so the low-energy spectrum does not depend on the
+cutoff to leading order. The charge enters only through
 the overall `Z²`, so two sources with the same Lorentz factor have spectra in the ratio of their
 squared charges (`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`).
 
@@ -247,6 +250,25 @@ theorem isEquivalent_photonFluxProfile_neg_log :
   rw [Pi.add_apply, photonFluxProfile_def]
   ring
 
+/-- **Rescaling the argument does not change the leading logarithm:** for `c > 0`,
+`photonFluxProfile (c ξ) ~ photonFluxProfile ξ` as `ξ → 0⁺`. Both are equivalent to `-log ξ`,
+because `-log (c ξ) = -log ξ - log c` and the constant `log c` is negligible beside the
+divergent `-log ξ`. -/
+theorem isEquivalent_photonFluxProfile_const_mul {c : ℝ} (hc : 0 < c) :
+    (fun ξ ↦ photonFluxProfile (c * ξ)) ~[𝓝[>] (0 : ℝ)] photonFluxProfile := by
+  have hscale : Tendsto (fun ξ : ℝ ↦ c * ξ) (𝓝[>] 0) (𝓝[>] 0) :=
+    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hc).ge
+  have hlog : (fun ξ : ℝ ↦ -log (c * ξ)) ~[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ := by
+    have hconst : (fun _ : ℝ ↦ -log c) =o[𝓝[>] (0 : ℝ)] fun ξ ↦ -log ξ :=
+      (isLittleO_const_left.2 (Or.inr (tendsto_abs_atBot_atTop.comp
+        tendsto_log_nhdsGT_zero))).neg_right
+    refine (IsEquivalent.refl.add_isLittleO hconst).congr_left ?_
+    filter_upwards [self_mem_nhdsWithin] with ξ (hξ : 0 < ξ)
+    rw [Pi.add_apply, log_mul hc.ne' hξ.ne']
+    ring
+  exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans hlog).trans
+    isEquivalent_photonFluxProfile_neg_log.symm
+
 end Flux
 
 /-! ### The spectrum of a charged source -/
@@ -281,6 +303,15 @@ theorem photonFlux_pos (hZ : s.charge ≠ 0) (hγ : 0 < s.gamma) (hα : 0 < α)
     div_pos (div_pos (mul_pos (mul_pos two_pos hZ') hα) pi_pos) hk
   rw [photonFlux_def]
   exact mul_pos hnum (photonFluxProfile_pos hξ)
+
+/-- The flux is continuous in the photon energy on `(0, ∞)`. -/
+theorem continuousOn_photonFlux (hγ : 0 < s.gamma) (hb : 0 < bMin) :
+    ContinuousOn (fun k ↦ s.photonFlux α bMin k) (Ioi 0) := by
+  simp only [photonFlux_def]
+  refine (continuousOn_const.div continuousOn_id fun k hk ↦ (mem_Ioi.1 hk).ne').mul
+    (continuousOn_photonFluxProfile.comp (by fun_prop) fun k hk ↦ ?_)
+  have : 0 < k := hk
+  exact mem_Ioi.2 (by positivity)
 
 /-- **The flux is exponentially suppressed above the coherent energy.** At photon energy `k` the
 spectrum is bounded by `exp (-(2 k b_min / γ))` up to an algebraic prefactor, so the suppression
