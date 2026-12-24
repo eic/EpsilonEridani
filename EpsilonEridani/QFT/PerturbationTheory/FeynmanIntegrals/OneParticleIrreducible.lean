@@ -165,7 +165,7 @@ theorem exists_overlapping_isOneParticleIrreducible_not_isOneParticleIrreducible
 
 end Graph
 
-namespace EpsilonEridani.GraphIso
+namespace EpsilonEridani.Graph.Iso
 
 /-- One-particle irreducibility is invariant under multigraph isomorphism. -/
 theorem isOneParticleIrreducible_iff {α β α' β' : Type*}
@@ -175,4 +175,4 @@ theorem isOneParticleIrreducible_iff {α β α' β' : Type*}
     Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two, f.isEdgeConnected_iff,
     ← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
 
-end EpsilonEridani.GraphIso
+end EpsilonEridani.Graph.Iso
