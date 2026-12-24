@@ -61,6 +61,8 @@ The representing measure of Bochner's theorem is written in the convention
 
 * `wignerTransform_congr`: the Wigner transform depends on `W` only through its values at zero
   skewness.
+* `wignerTransform_add`, `wignerTransform_sub`, `wignerTransform_smul` and their `wigner`
+  versions: linearity in `W`, for integrable profiles.
 * `ofReal_wigner`: **reality** — if the profile satisfies the hermiticity relation
   `W(x, 0, k_T, -Δ_T) = conj W(x, 0, k_T, Δ_T)`, the Wigner transform is real, so `wigner` loses
   nothing; `zeroSkewnessProfile_neg` derives the relation from hermiticity under the kinematic
@@ -121,6 +123,27 @@ lemma zeroSkewnessProfile_congr {W W' : Kinematics → ℂ}
     zeroSkewnessProfile W x kT = zeroSkewnessProfile W' x kT :=
   funext fun ΔT => h ⟨x, 0, kT, ΔT⟩ (by simp)
 
+/-- The profile of a sum of GTMD functions is the sum of their profiles, as functions. -/
+@[simp]
+lemma zeroSkewnessProfile_add (W₁ W₂ : Kinematics → ℂ) (x : ℝ) (kT : Transverse) :
+    zeroSkewnessProfile (W₁ + W₂) x kT =
+      zeroSkewnessProfile W₁ x kT + zeroSkewnessProfile W₂ x kT :=
+  funext fun _ => by simp
+
+/-- The profile of a difference of GTMD functions is the difference of their profiles, as
+functions. -/
+@[simp]
+lemma zeroSkewnessProfile_sub (W₁ W₂ : Kinematics → ℂ) (x : ℝ) (kT : Transverse) :
+    zeroSkewnessProfile (W₁ - W₂) x kT =
+      zeroSkewnessProfile W₁ x kT - zeroSkewnessProfile W₂ x kT :=
+  funext fun _ => by simp
+
+/-- The profile of a scalar multiple of a GTMD function is the scalar multiple of its profile. -/
+@[simp]
+lemma zeroSkewnessProfile_smul (c : ℂ) (W : Kinematics → ℂ) (x : ℝ) (kT : Transverse) :
+    zeroSkewnessProfile (c • W) x kT = c • zeroSkewnessProfile W x kT :=
+  funext fun _ => by simp
+
 /-- **Hermiticity at zero skewness.** If `W` at the reversed kinematics `(ξ, Δ_T) ↦ (-ξ, -Δ_T)` is
 the complex conjugate of `W`, at zero skewness, then each zero-skewness profile is
 conjugate-symmetric in `Δ_T`. The hypothesis is the form that hermiticity of the correlator,
@@ -180,6 +203,33 @@ theorem continuous_wignerTransform {W : Kinematics → ℂ} {x : ℝ} {kT : Tran
   rw [wignerTransform_eq_fourier]
   exact hint.continuous_fourier
 
+/-- **Linearity.** The Wigner transform of a sum of two GTMD functions with integrable
+zero-skewness profiles is the sum of their Wigner transforms. -/
+theorem wignerTransform_add {W₁ W₂ : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
+    (h₁ : Integrable (zeroSkewnessProfile W₁ x kT)) (h₂ : Integrable (zeroSkewnessProfile W₂ x kT))
+    (bT : Transverse) :
+    wignerTransform (W₁ + W₂) x kT bT =
+      wignerTransform W₁ x kT bT + wignerTransform W₂ x kT bT := by
+  simp only [wignerTransform_eq_fourier, zeroSkewnessProfile_add, h₁.fourier_add h₂, Pi.add_apply]
+
+/-- **Linearity.** The Wigner transform of a difference of two GTMD functions with integrable
+zero-skewness profiles, such as the same projection along two link paths, is the difference of
+their Wigner transforms. -/
+theorem wignerTransform_sub {W₁ W₂ : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
+    (h₁ : Integrable (zeroSkewnessProfile W₁ x kT)) (h₂ : Integrable (zeroSkewnessProfile W₂ x kT))
+    (bT : Transverse) :
+    wignerTransform (W₁ - W₂) x kT bT =
+      wignerTransform W₁ x kT bT - wignerTransform W₂ x kT bT := by
+  simp only [wignerTransform_eq_fourier, zeroSkewnessProfile_sub, h₁.fourier_sub h₂, Pi.sub_apply]
+
+/-- **Homogeneity.** The Wigner transform commutes with complex scalar multiples of `W`. No
+integrability is needed. -/
+@[simp]
+theorem wignerTransform_smul (c : ℂ) (W : Kinematics → ℂ) (x : ℝ) (kT bT : Transverse) :
+    wignerTransform (c • W) x kT bT = c * wignerTransform W x kT bT := by
+  simp only [wignerTransform_eq_fourier, zeroSkewnessProfile_smul, Real.fourier_const_smul,
+    Pi.smul_apply, smul_eq_mul]
+
 /-- **The transverse-position marginal.** If the zero-skewness profile and the Wigner transform
 are integrable and the profile is continuous at `Δ_T = 0`, the Wigner transform integrates over
 the transverse plane to the forward value `W(x, 0, k_T, 0)`. This is Fourier inversion at the
@@ -234,6 +284,30 @@ theorem integral_wigner {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
   simp only [wigner_def]
   rw [← integral_wignerTransform hint hρint h0]
   exact integral_re hρint
+
+/-- **Linearity.** The Wigner distribution of a sum of two GTMD functions with integrable
+zero-skewness profiles is the sum of their Wigner distributions. -/
+theorem wigner_add {W₁ W₂ : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
+    (h₁ : Integrable (zeroSkewnessProfile W₁ x kT)) (h₂ : Integrable (zeroSkewnessProfile W₂ x kT))
+    (bT : Transverse) :
+    wigner (W₁ + W₂) x kT bT = wigner W₁ x kT bT + wigner W₂ x kT bT := by
+  simp only [wigner_def, wignerTransform_add h₁ h₂, Complex.add_re]
+
+/-- **Linearity.** The Wigner distribution of a difference of two GTMD functions with integrable
+zero-skewness profiles is the difference of their Wigner distributions. -/
+theorem wigner_sub {W₁ W₂ : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
+    (h₁ : Integrable (zeroSkewnessProfile W₁ x kT)) (h₂ : Integrable (zeroSkewnessProfile W₂ x kT))
+    (bT : Transverse) :
+    wigner (W₁ - W₂) x kT bT = wigner W₁ x kT bT - wigner W₂ x kT bT := by
+  simp only [wigner_def, wignerTransform_sub h₁ h₂, Complex.sub_re]
+
+/-- **Homogeneity.** The Wigner distribution commutes with real scalar multiples of `W`. No
+integrability is needed. -/
+@[simp]
+theorem wigner_smul (c : ℝ) (W : Kinematics → ℂ) (x : ℝ) (kT bT : Transverse) :
+    wigner (c • W) x kT bT = c * wigner W x kT bT := by
+  have hc : c • W = (c : ℂ) • W := funext fun _ => (Complex.coe_smul c _).symm
+  simp only [hc, wigner_def, wignerTransform_smul, Complex.re_ofReal_mul]
 
 /-! ### Positivity -/
 
