@@ -155,7 +155,9 @@ theorem transverseMoment_fun_norm (M : ℝ) (n : ℕ) (g : ℝ → ℝ) :
       2 * π * ∫ r in Ioi 0, r * ((r ^ 2 / (2 * M ^ 2)) ^ n * g r) := by
   have h := EuclideanSpace.setIntegral_preimage_norm_fun_norm_fin_two
     (fun r => (r ^ 2 / (2 * M ^ 2)) ^ n * g r) MeasurableSet.univ
-  simpa [transverseMoment, transverseMomentWeight] using h
+  simp only [transverseMoment_def, transverseMomentWeight_def, preimage_univ,
+    Measure.restrict_univ, inter_univ, smul_eq_mul] at h ⊢
+  exact h
 
 /-- **Polar coordinates for a truncated transverse moment.** The truncated `n`-th moment of an
 azimuthally symmetric profile `g |k_T|` is `2π ∫₀^Λ dr r (r² / (2 M²))ⁿ g(r)`. -/
@@ -251,9 +253,12 @@ theorem tendsto_setIntegral_ball_inverseSquareTail_atTop {k₀ : ℝ} (hk₀ : 0
 
 /-- The tail `1 / k_T²` is not integrable over the transverse plane. -/
 theorem not_integrable_inverseSquareTail {k₀ : ℝ} (hk₀ : 0 < k₀) :
-    ¬ Integrable (inverseSquareTail k₀) := fun h =>
-  not_tendsto_nhds_of_tendsto_atTop (tendsto_setIntegral_ball_inverseSquareTail_atTop hk₀) _
-    ((aecover_ball (x := 0) tendsto_id).integral_tendsto_of_countably_generated h)
+    ¬ Integrable (inverseSquareTail k₀) := fun h => by
+  have hT := tendsto_truncatedTransverseMoment (M := 0) (n := 0) (F := inverseSquareTail k₀)
+    (by simpa only [transverseMomentWeight_zero, one_mul] using h)
+  simp only [truncatedTransverseMoment_zero, transverseMoment_zero] at hT
+  exact not_tendsto_nhds_of_tendsto_atTop (tendsto_setIntegral_ball_inverseSquareTail_atTop hk₀) _
+    hT
 
 /-- **The zeroth moment diverges logarithmically.** If a profile `F` is `c / k_T²` at large
 transverse momentum up to an integrable remainder, its integral over the disc `|k_T| < Λ` is
@@ -263,8 +268,9 @@ theorem tendsto_setIntegral_ball_sub_log_of_integrable_sub_mul_inverseSquareTail
     (hF : Integrable fun kT => F kT - c * inverseSquareTail k₀ kT) :
     Tendsto (fun Λ => (∫ kT in ball 0 Λ, F kT) - 2 * π * c * log Λ) atTop
       (𝓝 ((∫ kT, F kT - c * inverseSquareTail k₀ kT) - 2 * π * c * log k₀)) := by
-  have hR := (aecover_ball (x := 0) tendsto_id).integral_tendsto_of_countably_generated hF
-  simp only [id] at hR
+  have hR := tendsto_truncatedTransverseMoment (M := 0) (n := 0)
+    (by simpa only [transverseMomentWeight_zero, one_mul] using hF)
+  simp only [truncatedTransverseMoment_zero, transverseMoment_zero] at hR
   refine Tendsto.congr' ?_ (hR.sub_const (2 * π * c * log k₀))
   filter_upwards [eventually_ge_atTop k₀] with Λ hΛ
   have hsplit : ∫ kT in ball 0 Λ, F kT =
@@ -323,8 +329,9 @@ theorem integrable_transverseMomentWeight_mul_of_abs_le {M C r : ℝ} {n : ℕ}
   refine (hint.const_mul (C * ((2 * M ^ 2)⁻¹) ^ n)).mono'
     ((continuous_transverseMomentWeight M n).aestronglyMeasurable.mul hF)
     (hle.mono fun kT hkT => ?_)
-  rw [norm_mul, Real.norm_of_nonneg (transverseMomentWeight_nonneg _ _ _), Real.norm_eq_abs,
-    transverseMomentWeight_def, div_eq_inv_mul, mul_pow, ← pow_mul, rpow_natCast]
+  rw [norm_mul, Real.norm_of_nonneg (transverseMomentWeight_nonneg _ _ _)]
+  simp only [Real.norm_eq_abs, transverseMomentWeight_def, div_eq_inv_mul, mul_pow, ← pow_mul,
+    rpow_natCast]
   calc ((2 * M ^ 2)⁻¹) ^ n * ‖kT‖ ^ (2 * n) * |F kT|
       ≤ ((2 * M ^ 2)⁻¹) ^ n * ‖kT‖ ^ (2 * n) * (C * (1 + ‖kT‖) ^ (-r)) := by gcongr
     _ = C * ((2 * M ^ 2)⁻¹) ^ n * (‖kT‖ ^ (2 * n) * (1 + ‖kT‖) ^ (-r)) := by ring
