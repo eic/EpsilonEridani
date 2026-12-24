@@ -63,18 +63,10 @@ variable {α' β' : Type*} {H : Graph α' β'}
 -- Rewrite before `Graph.disjoint_iff` turns graph disjointness into vertex-set disjointness.
 /-- Isomorphism transport of subgraphs preserves and reflects vertex-disjointness. -/
 @[simp↓, grind =]
-theorem mapSubgraph_disjoint_iff (f : Iso G H) (S T : Set.Iic G) :
+theorem disjoint_mapSubgraph_iff (f : Iso G H) (S T : Set.Iic G) :
     Disjoint (f.mapSubgraph S) (f.mapSubgraph T) ↔ Disjoint S.val T.val := by
-  rw [Graph.disjoint_iff, Graph.disjoint_iff, vertexSet_mapSubgraph, vertexSet_mapSubgraph,
-    disjoint_iff_inter_eq_empty, ← mapVertexSet_inter, disjoint_iff_inter_eq_empty]
-  constructor
-  · intro h
-    have h' := congrArg f.symm.mapVertexSet h
-    simpa [f.symm_mapVertexSet_mapVertexSet S.property.vertexSet_mono,
-      f.symm_mapVertexSet_mapVertexSet T.property.vertexSet_mono]
-      using h'
-  · intro h
-    simp [h]
+  simpa only [Set.Iic.disjoint_iff, coe_subgraphOrderIso_apply] using
+    disjoint_map_orderIso_iff f.subgraphOrderIso (a := S) (b := T)
 
 /-- Transport preserves and reflects strict inclusion between subgraphs. -/
 @[simp, grind =]
@@ -89,36 +81,50 @@ theorem mapSubgraph_lt_iff (f : Iso G H) (S : Iic G) :
     f.mapSubgraph S < H ↔ S.val < G := by
   simpa only [mapSubgraph_top, Iic.coe_top] using f.mapSubgraph_lt_mapSubgraph_iff S ⊤
 
-/-- The isomorphism of spanning restrictions to corresponding sets of edges.
-The edge equivalence is restricted as in TauCeti's `Graph.Iso.subgraphIso`. -/
+/-- Isomorphism from a subgraph to any graph equal to its transported image. -/
+def _root_.EpsilonEridani.subgraphIsoOfEq (f : Iso G H) (S : Iic G) {T : Graph α' β'}
+    (h : f.mapSubgraph S = T) : Iso S.val T :=
+  h ▸ f.subgraphIso S
+
+/-- Transport to an equal image sends a subgraph vertex to its image in the ambient graph. -/
+@[simp]
+theorem _root_.EpsilonEridani.coe_subgraphIsoOfEq_vertexEquiv_apply (f : Iso G H)
+    (S : Iic G) {T : Graph α' β'} (h : f.mapSubgraph S = T) (x : V(S.val)) :
+    ((EpsilonEridani.subgraphIsoOfEq f S h).vertexEquiv x : α') =
+      f.vertexEquiv ⟨x, S.property.vertexSet_mono x.property⟩ := by
+  subst T
+  exact f.coe_subgraphIso_vertexEquiv_apply S x
+
+/-- Transport to an equal image sends a subgraph edge to its image in the ambient graph. -/
+@[simp]
+theorem _root_.EpsilonEridani.coe_subgraphIsoOfEq_edgeEquiv_apply (f : Iso G H)
+    (S : Iic G) {T : Graph α' β'} (h : f.mapSubgraph S = T) (e : E(S.val)) :
+    ((EpsilonEridani.subgraphIsoOfEq f S h).edgeEquiv e : β') =
+      f.edgeEquiv ⟨e, S.property.edgeSet_mono e.property⟩ := by
+  subst T
+  exact f.coe_subgraphIso_edgeEquiv_apply S e
+
+/-- The isomorphism of spanning restrictions to corresponding sets of edges. -/
 def restrictIso (f : Iso G H) (F : Set β) {F' : Set β'} (h : f.mapEdgeSet F = F') :
-    Iso (G.restrict F) (H.restrict F') where
-  vertexEquiv := f.vertexEquiv
-  edgeEquiv :=
-    (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ E(G))) (q := (· ∈ E(G.restrict F)))
-      (fun {_} he => restrict_le.edgeSet_mono he)).symm.trans
-      ((f.edgeEquiv.subtypeEquiv (fun e => by simp [← h])).trans
-        (Equiv.subtypeSubtypeEquivSubtype (fun {_} he => restrict_le.edgeSet_mono he)))
-  map_isLink_iff e x y := by
-    -- The subtype equivalences only change membership proofs. On edge identities, the composite
-    -- reduces to the ambient edge map, so both link and edge-set membership transport apply.
-    change (H.restrict F').IsLink (f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩)
-      (f.vertexEquiv x) (f.vertexEquiv y) ↔ _
-    simp only [restrict_isLink, ← h, f.mem_mapEdgeSet_iff, Equiv.symm_apply_apply,
-      f.map_isLink_iff ⟨e, restrict_le.edgeSet_mono e.property⟩ x y]
+    Iso (G.restrict F) (H.restrict F') :=
+  EpsilonEridani.subgraphIsoOfEq f ⟨G.restrict F, restrict_le⟩
+    (by rw [mapSubgraph_restrict_self, h])
 
 /-- The isomorphism of spanning restrictions acts on vertices as the original isomorphism. -/
 @[simp]
 theorem coe_restrictIso_vertexEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'}
     (h : f.mapEdgeSet F = F') (x : V(G.restrict F)) :
-    ((f.restrictIso F h).vertexEquiv x : α') = f.vertexEquiv x := (rfl)
+    ((f.restrictIso F h).vertexEquiv x : α') = f.vertexEquiv x := by
+  -- The spanning restriction has the same vertex set as the ambient graph.
+  exact EpsilonEridani.coe_subgraphIsoOfEq_vertexEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ x
 
 /-- The isomorphism of spanning restrictions acts on edges as the original isomorphism. -/
 @[simp]
 theorem coe_restrictIso_edgeEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'}
     (h : f.mapEdgeSet F = F') (e : E(G.restrict F)) :
     ((f.restrictIso F h).edgeEquiv e : β') =
-      f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩ := (rfl)
+      f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩ :=
+  EpsilonEridani.coe_subgraphIsoOfEq_edgeEquiv_apply f ⟨G.restrict F, restrict_le⟩ _ e
 
 /-- An isomorphism transports families of subgraphs by its subgraph order isomorphism. -/
 def subgraphFamilyEquiv (f : Iso G H) :

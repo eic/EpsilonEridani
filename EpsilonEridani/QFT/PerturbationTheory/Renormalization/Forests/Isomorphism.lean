@@ -51,8 +51,7 @@ theorem isZimmermannForest_subgraphFamilyEquiv_iff (f : G.Iso H)
         let T : Iic G := ⟨S, M.property S.property⟩
         exact (isRenormalizationPart_mapSubgraph_iff f T (hω T S.property)).symm).symm
   · simp only [TauCeti.nestedOrDisjoint_def, f.mapSubgraph_le_mapSubgraph_iff,
-      f.mapSubgraph_disjoint_iff]
-    rfl
+      f.disjoint_mapSubgraph_iff, Subtype.mk_le_mk]
 
 /-- Isomorphism transport preserves and reflects normal forests, since it sends the ambient
 graph to the ambient graph. -/
@@ -65,28 +64,20 @@ theorem isNormalForest_subgraphFamilyEquiv_iff (f : G.Iso H)
   simpa only [isNormalForest_iff] using
     and_congr (isZimmermannForest_subgraphFamilyEquiv_iff f M hω) (not_congr htop)
 
-/-- The subgraph family equivalence preserves and reflects normal forests with pairwise disjoint
-members, the indices of the subgraph coproduct. -/
-theorem isNormalForest_and_pairwiseDisjoint_subgraphFamilyEquiv_iff (f : G.Iso H)
-    (M : {M : Set (Graph α β) // M ⊆ Iic G})
-    (hω : ∀ S : Iic G, S.val ∈ M.val → (0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)) :
-    (IsNormalForest ω' H (f.subgraphFamilyEquiv M).val ∧
-      (f.subgraphFamilyEquiv M).val.PairwiseDisjoint id) ↔
-    (IsNormalForest ω G M.val ∧ M.val.PairwiseDisjoint id) :=
-  and_congr (isNormalForest_subgraphFamilyEquiv_iff f M hω)
-    (f.pairwise_subgraphFamilyEquiv_iff M fun S T =>
-      f.mapSubgraph_disjoint_iff ⟨S, M.property S.property⟩ ⟨T, M.property T.property⟩)
-
 /-- An isomorphism preserving superficial divergence on subgraphs bijects the families of
 pairwise disjoint proper renormalisation parts. The empty family is included. -/
 def disjointPartsEquiv (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val) :
     {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id} ≃
     {M : Set (Graph α' β') // IsNormalForest ω' H M ∧ M.PairwiseDisjoint id} :=
-  (Equiv.subtypeSubtypeEquivSubtype (p := (· ⊆ Iic G)) (fun {_} h => h.1.subset_Iic)).symm.trans
+  (Equiv.subtypeSubtypeEquivSubtype (p := (· ⊆ Iic G))
+    (fun {_} h => h.1.isZimmermannForest.subset_Iic)).symm.trans
     ((f.subgraphFamilyEquiv.subtypeEquiv (fun M =>
-      (isNormalForest_and_pairwiseDisjoint_subgraphFamilyEquiv_iff f M fun S _ => hω S).symm)).trans
-      (Equiv.subtypeSubtypeEquivSubtype (fun {_} h => h.1.subset_Iic)))
+      (and_congr (isNormalForest_subgraphFamilyEquiv_iff f M fun S _ => hω S)
+        (f.pairwise_subgraphFamilyEquiv_iff M fun S T =>
+          f.disjoint_mapSubgraph_iff ⟨S, M.property S.property⟩
+            ⟨T, M.property T.property⟩)).symm)).trans
+      (Equiv.subtypeSubtypeEquivSubtype (fun {_} h => h.1.isZimmermannForest.subset_Iic)))
 
 /-- The bijection of coproduct indices transports each individual renormalisation part. -/
 @[simp, grind =]
@@ -94,7 +85,7 @@ theorem coe_disjointPartsEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     (disjointPartsEquiv f hω M).val = f.mapSubgraph '' (Subtype.val ⁻¹' M.val) :=
-  f.coe_subgraphFamilyEquiv_apply ⟨M.val, M.property.1.subset_Iic⟩
+  f.coe_subgraphFamilyEquiv_apply ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩
 
 /-- The bijection on the individual parts in a coproduct index, used to transport the product
 of their graph classes. -/
@@ -102,7 +93,7 @@ def disjointPartsMemberEquiv (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     M.val ≃ (disjointPartsEquiv f hω M).val :=
-  f.subgraphFamilyMemberEquiv ⟨M.val, M.property.1.subset_Iic⟩
+  f.subgraphFamilyMemberEquiv ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩
 
 /-- Individual parts in the transported index are the isomorphic images of the original parts. -/
 @[simp]
@@ -110,8 +101,8 @@ theorem coe_disjointPartsMemberEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) (S : M.val) :
     (disjointPartsMemberEquiv f hω M S).val =
-      f.mapSubgraph ⟨S.val, M.property.1.subset_Iic S.property⟩ :=
-  f.coe_subgraphFamilyMemberEquiv_apply ⟨M.val, M.property.1.subset_Iic⟩ S
+      f.mapSubgraph ⟨S.val, M.property.1.isZimmermannForest.subset_Iic S.property⟩ :=
+  f.coe_subgraphFamilyMemberEquiv_apply ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩ S
 
 /-- The family bijection preserves the nonempty indices of the reduced coproduct. -/
 @[simp↓]
@@ -122,19 +113,17 @@ theorem disjointPartsEquiv_nonempty_iff (f : G.Iso H)
   rw [← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort]
   exact (disjointPartsMemberEquiv f hω M).symm.nonempty_congr
 
-private theorem mapEdgeSet_biUnion_disjointPartsEquiv (f : G.Iso H)
-    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
-    (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
-    f.mapEdgeSet (⋃ γ ∈ M.val, E(γ)) = ⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ) :=
-  (f.biUnion_edgeSet_subgraphFamilyEquiv ⟨M.val, M.property.1.subset_Iic⟩).symm
-
 /-- The contractions corresponding to two transported coproduct indices are isomorphic. -/
 noncomputable def disjointPartsContractIso (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     Iso (G.contract (⋃ γ ∈ M.val, E(γ)))
       (H.contract (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))) :=
-  f.contractIso _ (mapEdgeSet_biUnion_disjointPartsEquiv f hω M)
+  f.contractIso _ (by
+    rw [coe_disjointPartsEquiv_apply]
+    simpa only [f.coe_subgraphFamilyEquiv_apply] using
+      (f.biUnion_edgeSet_subgraphFamilyEquiv
+        ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩).symm)
 
 /-- The cograph isomorphism sends the class of each vertex to the class of its image. -/
 @[simp]
