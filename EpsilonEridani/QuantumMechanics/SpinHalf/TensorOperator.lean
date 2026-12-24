@@ -433,8 +433,9 @@ theorem differentiableAt_tensorForceOperator
       ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx))).smul
     (differentiableAt_tensorForceOperatorAt_apply hψ)
 
-/-- The orbital angular momentum of the quadratic tensor operator field `r ↦ S₁₂(r)` is minus its
-commutator with the total spin: `(L · b) S₁₂ (r) = S₁₂(r) (S · b) - (S · b) S₁₂(r)`. Rotating the
+/-- The orbital angular momentum of the quadratic tensor operator field `r ↦ S₁₂(r)` is
+`-[S · b, S₁₂(r)]`, its commutator `[S₁₂(r), S · b]` with the total spin:
+`(L · b) S₁₂ (r) = S₁₂(r) (S · b) - (S · b) S₁₂(r)`. Rotating the
 position changes `S₁₂(r)` as rotating the spins does
 (`tensorForceOperatorAt_add_smul_cross`). -/
 theorem orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt (b : Fin 3 → ℝ)
