@@ -21,9 +21,9 @@ identity used when integrating over loop momenta in the Schwinger representation
 
 ## References
 
+* R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 5
+  (Cycles and Cuts), Exercise 3, for cycle Gram determinants and cotrees.
 * C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010), §3.
-* TauCeti, Cauchy–Binet in the form of the principal-minor expansion used by
-  SimpleGraph.det_submatrix_laplacian_weightMatrix.
 -/
 
 public section
@@ -45,11 +45,12 @@ noncomputable def loopMatrix (x : E(G) → R) :
 open Classical in
 /-- The loop matrix factors through the diagonal matrix of edge weights. -/
 theorem loopMatrix_def (x : E(G) → R) :
-    let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
-    loopMatrix o hT x = C * Matrix.diagonal x * Cᵀ := (rfl)
+    loopMatrix o hT x = (fundamentalCycleMatrix o hT).map (Int.castRingHom R) *
+      Matrix.diagonal x * ((fundamentalCycleMatrix o hT).map (Int.castRingHom R))ᵀ := (rfl)
 
 /-- Each loop-matrix entry is the sum of the products of the two cycle coefficients
 weighted by the corresponding edge parameters. -/
+@[simp]
 theorem loopMatrix_apply (x : E(G) → R) (i j : (E(G) \ T : Set β)) :
     loopMatrix o hT x i j =
       ∑ e, (fundamentalCycleMatrix o hT i e : R) * x e *
@@ -58,27 +59,34 @@ theorem loopMatrix_apply (x : E(G) → R) (i j : (E(G) \ T : Set β)) :
   rw [loopMatrix_def, Matrix.mul_apply]
   simp [Matrix.mul_diagonal]
 
+/-- The loop matrix is symmetric over any commutative coefficient ring. -/
+theorem loopMatrix_isSymm (x : E(G) → R) : (loopMatrix o hT x).IsSymm := by
+  apply Matrix.IsSymm.ext
+  intro i j
+  simp only [loopMatrix_apply]
+  exact sum_congr rfl fun e _ => by ac_rfl
+
 open Classical in
 private theorem loopMatrix_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
     (r : ι ≃ (E(G) \ T : Set β)) (f : ι ↪ E(G)) (x : E(G) → R) :
-    let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
-    ((C * Matrix.diagonal x).submatrix r f).det * (Cᵀ.submatrix f r).det =
+    (((fundamentalCycleMatrix o hT).map (Int.castRingHom R) * Matrix.diagonal x).submatrix
+      r f).det * (((fundamentalCycleMatrix o hT).map (Int.castRingHom R))ᵀ.submatrix f r).det =
       if G.IsSpanningForest (E(G) \ Set.range (Subtype.val ∘ f))
       then ∏ i, x (f i) else 0 := by
   classical
-  dsimp only
-  let C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R)
+  set C := (fundamentalCycleMatrix o hT).map (Int.castRingHom R) with hC
   have hw : (C * Matrix.diagonal x).submatrix r f = C.submatrix r f * Matrix.diagonal (x ∘ f) := by
     ext i j
-    simp [C, mul_diagonal]
+    simp [mul_diagonal]
   have hcast : (C.submatrix r f).det =
       ↑(((fundamentalCycleMatrix o hT).submatrix r f).det) := by
+    rw [hC]
     exact ((Int.castRingHom R).map_det ((fundamentalCycleMatrix o hT).submatrix r f)).symm
   rw [hw, det_mul, det_diagonal, ← transpose_submatrix, det_transpose, hcast]
-  obtain ⟨hunit, hzero⟩ := det_submatrix_fundamentalCycleMatrix o hT r f
   split_ifs with h
-  · rcases Int.isUnit_iff.mp (hunit h) with hs | hs <;> simp [hs]
-  · simp [hzero h]
+  · rcases Int.isUnit_iff.mp ((isUnit_det_submatrix_fundamentalCycleMatrix_iff o hT r f).mpr h)
+      with hs | hs <;> simp [hs]
+  · simp [(det_submatrix_fundamentalCycleMatrix_eq_zero_iff o hT r f).mpr h]
 
 omit [DecidableEq V(G)] in
 open Classical in
@@ -120,6 +128,10 @@ private theorem sum_spanningForest_complement
     apply Finset.coe_injective
     rw [Finite.coe_toFinset]
 
+-- This proof adapts TauCeti’s `SimpleGraph.det_submatrix_eq_sum_rootedForests`
+-- (`TauCeti/Combinatorics/SimpleGraph/LapMatrix/MatrixTree.lean`), using the Cauchy–Binet minor
+-- expansion `Matrix.det_submatrix_mul_eq_sum` and reindexing the surviving terms by forests.
+
 /-- **Dual matrix-tree theorem.** For any spanning forest and any edge orientation, the
 determinant of the loop matrix is the first Symanzik polynomial evaluated at the edge weights. -/
 theorem det_loopMatrix_eq_eval_symanzikU
@@ -130,9 +142,8 @@ theorem det_loopMatrix_eq_eval_symanzikU
   let k := Fintype.card (E(G) \ T : Set β)
   let r : Fin k ≃ (E(G) \ T : Set β) := (Fintype.equivFin _).symm
   have hk (F : Set β) (hF : G.IsSpanningForest F) : (E(G) \ F).ncard = k := by
-    unfold k
-    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
-    exact ncard_sdiff_eq_of_isSpanningForest hF hT
+    simpa only [k, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] using
+      ncard_sdiff_eq_of_isSpanningForest hF hT
   rw [← det_submatrix_equiv_self r, loopMatrix_def, det_submatrix_mul_eq_sum,
     ← sum_spanningForest_complement k hk x]
   refine sum_congr rfl fun A _ => ?_
@@ -143,7 +154,10 @@ theorem det_loopMatrix_eq_eval_symanzikU
     exact Set.ext (powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem A)
   trans if G.IsSpanningForest (E(G) \ Set.range (Subtype.val ∘ f))
     then ∏ i, x (f i).val else 0
-  · exact loopMatrix_minor_term o hT r f (x ∘ Subtype.val)
+  · have hcoe : (f : Fin k → E(G)) = powersetCard.ofFinEmbEquiv.symm A := by
+      simp only [f, RelEmbedding.coe_toEmbedding]
+    rw [← hcoe, loopMatrix_minor_term o hT r f (x ∘ Subtype.val)]
+    simp only [Function.comp_apply]
   rw [hf]
   split_ifs
   · exact powersetCard.prod_comp_ofFinEmbEquiv_symm A (x ∘ Subtype.val)

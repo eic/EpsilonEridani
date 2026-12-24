@@ -334,6 +334,13 @@ theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningFore
     exact (hF.isForest.isForest_restrict_insert_iff hxy hf.2).mp
       (cycleMatroid_indep_iff.mp hind).2 (hF.reachable hxy.reachable)
 
+/-- The complements of two spanning forests have the same cardinality. -/
+theorem _root_.EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest {T : Set β}
+    (hF : G.IsSpanningForest F) (hT : G.IsSpanningForest T) :
+    (E(G) \ F).ncard = (E(G) \ T).ncard :=
+  (cycleMatroid_isBase_iff.mpr hF).compl_isBase_dual.ncard_eq_ncard_of_isBase
+    (cycleMatroid_isBase_iff.mpr hT).compl_isBase_dual
+
 /-- Every multigraph has a spanning forest. -/
 theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by
   obtain ⟨B, hB⟩ := (cycleMatroid G).exists_isBase
@@ -344,6 +351,21 @@ theorem exists_isSpanningForest_superset (hFE : F ⊆ E(G)) (hF : (G.restrict F)
     ∃ T, G.IsSpanningForest T ∧ F ⊆ T := by
   simpa only [cycleMatroid_isBase_iff] using
     (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
+
+/-- A forest with finite complement of the same size as a spanning forest's complement
+is itself spanning. -/
+theorem _root_.EpsilonEridani.isSpanningForest_of_isForest_of_ncard_sdiff_eq {T : Set β}
+    (hF : (G.restrict F).IsForest) (hFE : F ⊆ E(G)) (hfin : (E(G) \ F).Finite)
+    (hT : G.IsSpanningForest T) (hcard : (E(G) \ F).ncard = (E(G) \ T).ncard) :
+    G.IsSpanningForest F := by
+  obtain ⟨U, hU, hFU⟩ := exists_isSpanningForest_superset hFE hF
+  have heq : E(G) \ U = E(G) \ F :=
+    eq_of_subset_of_ncard_le (sdiff_subset_sdiff_right hFU)
+      (hcard.trans (EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest hT hU)).le hfin
+  have hUF : U = F := by
+    simpa only [sdiff_sdiff_cancel_left hU.subset_edgeSet, sdiff_sdiff_cancel_left hFE]
+      using congrArg (E(G) \ ·) heq
+  exact hUF ▸ hU
 
 /-- A spanning forest of `G` with an edge `e` deleted does not contain `e`. -/
 theorem IsSpanningForest.notMem_of_deleteEdges_singleton
