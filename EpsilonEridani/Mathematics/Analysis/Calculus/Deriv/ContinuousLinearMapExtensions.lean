@@ -57,6 +57,15 @@ theorem groupActionContinuousLinearEquiv_apply (g : G) (z : E) :
   rw [ContinuousLinearEquiv.coe_ofContinuousLinearMap]
   rfl
 
+/-- The inverse continuous linear equivalence applies the inverse group element. -/
+@[simp]
+theorem groupActionContinuousLinearEquiv_symm_apply (g : G) (z : E) :
+    (groupActionContinuousLinearEquiv (R := R) ρ g).symm z = ρ g⁻¹ z := by
+  unfold groupActionContinuousLinearEquiv
+  rw [ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+    ContinuousLinearEquiv.coe_ofContinuousLinearMap]
+  rfl
+
 end Equivalence
 
 /-- Differentiation commutes with the action of a fixed group element. Invertibility
