@@ -87,6 +87,14 @@ theorem coe_disjointPartsEquiv_apply (f : G.Iso H)
     (disjointPartsEquiv f hω M).val = f.mapSubgraph '' (Subtype.val ⁻¹' M.val) :=
   f.coe_subgraphFamilyEquiv_apply ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩
 
+/-- Inverse transport of coproduct indices maps each renormalisation part back. -/
+@[simp]
+theorem coe_disjointPartsEquiv_symm_apply (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : Set (Graph α' β') // IsNormalForest ω' H M ∧ M.PairwiseDisjoint id}) :
+    ((disjointPartsEquiv f hω).symm M).val = f.symm.mapSubgraph '' (Subtype.val ⁻¹' M.val) :=
+  coe_subgraphFamilyEquiv_symm_apply f ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩
+
 /-- The bijection on the individual parts in a coproduct index, used to transport the product
 of their graph classes. -/
 def disjointPartsMemberEquiv (f : G.Iso H)
@@ -103,6 +111,16 @@ theorem coe_disjointPartsMemberEquiv_apply (f : G.Iso H)
     (disjointPartsMemberEquiv f hω M S).val =
       f.mapSubgraph ⟨S.val, M.property.1.isZimmermannForest.subset_Iic S.property⟩ :=
   f.coe_subgraphFamilyMemberEquiv_apply ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩ S
+
+/-- The inverse member bijection maps an individual part back by inverse subgraph transport. -/
+@[simp]
+theorem coe_disjointPartsMemberEquiv_symm_apply (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
+    (T : (disjointPartsEquiv f hω M).val) :
+    ((disjointPartsMemberEquiv f hω M).symm T).val = f.symm.mapSubgraph
+      ⟨T, (disjointPartsEquiv f hω M).property.1.isZimmermannForest.subset_Iic T.property⟩ :=
+  coe_subgraphFamilyMemberEquiv_symm_apply f ⟨M.val, M.property.1.isZimmermannForest.subset_Iic⟩ T
 
 /-- The family bijection preserves the nonempty indices of the reduced coproduct. -/
 @[simp↓]

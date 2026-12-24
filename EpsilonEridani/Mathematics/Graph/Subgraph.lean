@@ -68,19 +68,6 @@ theorem disjoint_mapSubgraph_iff (f : Iso G H) (S T : Set.Iic G) :
   simpa only [Set.Iic.disjoint_iff, coe_subgraphOrderIso_apply] using
     disjoint_map_orderIso_iff f.subgraphOrderIso (a := S) (b := T)
 
-/-- Transport preserves and reflects strict inclusion between subgraphs. -/
-@[simp, grind =]
-theorem mapSubgraph_lt_mapSubgraph_iff (f : Iso G H) (S T : Iic G) :
-    f.mapSubgraph S < f.mapSubgraph T ↔ S.val < T.val := by
-  simpa only [← Subtype.coe_lt_coe, coe_subgraphOrderIso_apply] using
-    f.subgraphOrderIso.lt_iff_lt (x := S) (y := T)
-
-/-- The proper subgraphs are preserved and reflected by transport. -/
-@[simp, grind =]
-theorem mapSubgraph_lt_iff (f : Iso G H) (S : Iic G) :
-    f.mapSubgraph S < H ↔ S.val < G := by
-  simpa only [mapSubgraph_top, Iic.coe_top] using f.mapSubgraph_lt_mapSubgraph_iff S ⊤
-
 /-- Isomorphism from a subgraph to any graph equal to its transported image. -/
 def _root_.EpsilonEridani.subgraphIsoOfEq (f : Iso G H) (S : Iic G) {T : Graph α' β'}
     (h : f.mapSubgraph S = T) : Iso S.val T :=
@@ -140,6 +127,15 @@ theorem coe_subgraphFamilyEquiv_apply (f : Iso G H) (M : {M : Set (Graph α β) 
   change Subtype.val '' (f.subgraphOrderIso '' (Subtype.val ⁻¹' M.val)) = _
   simp only [Set.image_image, coe_subgraphOrderIso_apply]
 
+/-- Inverse family transport takes the image of the family under inverse subgraph transport. -/
+@[simp]
+theorem _root_.EpsilonEridani.coe_subgraphFamilyEquiv_symm_apply (f : Iso G H)
+    (M : {M : Set (Graph α' β') // M ⊆ Iic H}) :
+    (f.subgraphFamilyEquiv.symm M).val = f.symm.mapSubgraph '' (Subtype.val ⁻¹' M.val) := by
+  -- Display the two successive set images so that `Set.image_image` applies.
+  change Subtype.val '' (f.subgraphOrderIso.symm '' (Subtype.val ⁻¹' M.val)) = _
+  simp only [Set.image_image, coe_subgraphOrderIso_symm_apply]
+
 /-- Membership of a transported subgraph in the transported family is equivalent to membership
 in the original family. -/
 @[simp↓]
@@ -163,6 +159,14 @@ def subgraphFamilyMemberEquiv (f : Iso G H) (M : {M : Set (Graph α β) // M ⊆
 theorem coe_subgraphFamilyMemberEquiv_apply (f : Iso G H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G}) (S : M.val) :
     (f.subgraphFamilyMemberEquiv M S).val = f.mapSubgraph ⟨S, M.property S.property⟩ := by
+  simp [subgraphFamilyMemberEquiv, Subtype.ext_iff]
+
+/-- The inverse member bijection acts by inverse subgraph transport. -/
+@[simp]
+theorem _root_.EpsilonEridani.coe_subgraphFamilyMemberEquiv_symm_apply (f : Iso G H)
+    (M : {M : Set (Graph α β) // M ⊆ Iic G}) (T : (f.subgraphFamilyEquiv M).val) :
+    ((f.subgraphFamilyMemberEquiv M).symm T).val =
+      f.symm.mapSubgraph ⟨T, (f.subgraphFamilyEquiv M).property T.property⟩ := by
   simp [subgraphFamilyMemberEquiv, Subtype.ext_iff]
 
 /-- Transporting a family preserves pairwise relations that are equivalent on corresponding
