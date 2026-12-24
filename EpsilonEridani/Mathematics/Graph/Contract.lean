@@ -543,6 +543,7 @@ theorem coe_contractIsoVertexEquiv_symm_apply (f : Iso G H) (F : Set β)
 
 /-- The image of a contracted vertex is the class of an image vertex exactly when the original
 contracted vertex is the class of the original vertex. -/
+@[simp]
 theorem contractVertex_eq_contractIsoVertexEquiv_iff (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (z : V(G)) (u : V(G.contract F)) :
     H.contractVertex F' (f.vertexEquiv z) = (contractIsoVertexEquiv f F h u).val ↔
