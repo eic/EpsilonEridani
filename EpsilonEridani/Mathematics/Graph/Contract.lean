@@ -564,7 +564,7 @@ theorem coe_contractVertexEquiv_symm_apply (f : Iso G H) (F : Set β)
 
 /-- The image of a contracted vertex is the class of an image vertex exactly when the original
 contracted vertex is the class of the original vertex. -/
-theorem contractVertexEquiv_eq_iff (f : Iso G H) (F : Set β)
+theorem contractVertex_eq_contractVertexEquiv_iff (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (z : V(G)) (u : V(G.contract F)) :
     H.contractVertex F' (f.vertexEquiv z) = (contractVertexEquiv f F h u).val ↔
       G.contractVertex F z = u.val := by
@@ -622,16 +622,16 @@ noncomputable def contractIso (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F
       let b₀ : V(H) := ⟨b, hab.right_mem⟩
       refine ⟨f.vertexEquiv.symm a₀, f.vertexEquiv.symm b₀, ?_, ?_, ?_⟩
       · simpa [a₀, b₀, e₀] using f.symm.map_isLink hab
-      · exact (contractVertexEquiv_eq_iff f F h (f.vertexEquiv.symm a₀) x).mp
+      · exact (contractVertex_eq_contractVertexEquiv_iff f F h (f.vertexEquiv.symm a₀) x).mp
           (by simpa only [Equiv.apply_symm_apply] using ha)
-      · exact (contractVertexEquiv_eq_iff f F h (f.vertexEquiv.symm b₀) y).mp
+      · exact (contractVertex_eq_contractVertexEquiv_iff f F h (f.vertexEquiv.symm b₀) y).mp
           (by simpa only [Equiv.apply_symm_apply] using hb)
     · rintro ⟨a, b, hab, ha, hb⟩
       let a₀ : V(G) := ⟨a, hab.left_mem⟩
       let b₀ : V(G) := ⟨b, hab.right_mem⟩
       exact ⟨f.vertexEquiv a₀, f.vertexEquiv b₀, f.map_isLink hab,
-        (contractVertexEquiv_eq_iff f F h a₀ x).mpr ha,
-        (contractVertexEquiv_eq_iff f F h b₀ y).mpr hb⟩
+        (contractVertex_eq_contractVertexEquiv_iff f F h a₀ x).mpr ha,
+        (contractVertex_eq_contractVertexEquiv_iff f F h b₀ y).mpr hb⟩
 
 /-- The vertex equivalence of the contracted graph isomorphism is the transport of classes. -/
 @[simp]
