@@ -19,9 +19,9 @@ The two parts of the energy-momentum tensor form a column of operators in the or
 linear combinations of these operators. In dimensional regularization the coefficients
 can depend on the subtraction scheme, renormalization scale and regulator.
 
-Conservation of the total momentum alone forces the two column sums of a scalar mixing
-matrix to coincide, provided that there is nonzero quark-gluon momentum exchange. The
-normalization of the total translation charge then fixes their common value to one.
+At a time with nonzero quark-gluon momentum exchange, a zero derivative of the mixed total
+momentum forces the two column sums of a scalar mixing matrix to coincide. Normalization
+against a nonzero bare translation charge then fixes their common value to one.
 Consequently the sum of the mixed operators is the original total. For a mixing matrix
 of the simple-pole form `1 + (a / ε) • P`, this means that the pole matrix `P` has zero
 column sums (when `a / ε ≠ 0`).
@@ -57,15 +57,23 @@ def mixParts (Z : Matrix (Fin 2) (Fin 2) ℝ) : (Fin 2 → V) →ₗ[ℝ] (Fin 2
   LinearMap.pi fun a => ∑ b, Z a b • LinearMap.proj b
 
 /-- Each mixed part is the linear combination of the two bare parts in its row. -/
+@[simp low]
 lemma mixParts_apply (Z : Matrix (Fin 2) (Fin 2) ℝ) (T : Fin 2 → V) (a : Fin 2) :
     mixParts Z T a = Z a 0 • T 0 + Z a 1 • T 1 := by
   simp [mixParts, Fin.sum_univ_two]
 
 /-- Identity mixing leaves both parts unchanged. -/
 @[simp]
-theorem mixParts_one (T : Fin 2 → V) : mixParts 1 T = T := by
+theorem one_mixParts (T : Fin 2 → V) : mixParts 1 T = T := by
   funext a
   simp [mixParts, Matrix.one_apply]
+
+/-- Matrix multiplication acts by successive mixing, with the right matrix acting first. -/
+theorem mul_mixParts (Z Y : Matrix (Fin 2) (Fin 2) ℝ) (T : Fin 2 → V) :
+    mixParts (Z * Y) T = mixParts Z (mixParts Y T) := by
+  funext a
+  simp only [mixParts_apply, Matrix.mul_apply, Fin.sum_univ_two, add_smul, smul_add, mul_smul]
+  ac_rfl
 
 /-- On real matrix elements or other real parts, the mixing is ordinary matrix-vector
 multiplication, with the same convention as the singlet evolution matrix. -/
@@ -92,7 +100,8 @@ theorem sum_mixParts_eq (Z : Matrix (Fin 2) (Fin 2) ℝ) (T : Fin 2 → V)
     (hZ : (1 : Fin 2 → ℝ) ᵥ* Z = 1) : mixParts Z T 0 + mixParts Z T 1 = T 0 + T 1 := by
   have h (b : Fin 2) : Z 0 b + Z 1 b = 1 := by
     simpa [vecMul, dotProduct, Fin.sum_univ_two] using congrFun hZ b
-  simp [sum_mixParts, h]
+  rw [sum_mixParts]
+  simp [h]
 
 end Mixing
 
@@ -123,8 +132,8 @@ theorem hasDerivAt_sum_mixParts (Z : Matrix (Fin 2) (Fin 2) ℝ)
     HasDerivAt.fun_add (hq.fun_const_smul (Z 0 0 + Z 1 0))
       (hg.fun_const_smul (Z 0 1 + Z 1 1))
 
-/-- At a nonzero exchange rate, conservation of the mixed total is equivalent to equality
-of the column sums. The common value is not fixed by conservation alone. -/
+/-- At a time with nonzero exchange rate, the mixed total has zero derivative if and only
+if the column sums are equal. Their common value is fixed by charge normalization. -/
 theorem sum_mixParts_conserved_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t)
     (hF : F ≠ 0) :
@@ -137,8 +146,8 @@ theorem sum_mixParts_conserved_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
   · intro h
     simpa [h] using hd
 
-/-- The conservation and normalization conditions on the mixed translation charge characterize
-the allowed column sums. In the forward implication, the equality of the mixed and bare charges
+/-- A zero derivative of the mixed translation charge and equality with the bare charge at the
+given time characterize unit column sums. In the forward implication, equality of the charges
 is the charge-level normalization supplied by the translation Ward identity. The resulting
 operator normalization via `sum_mixParts_eq` is conditional on this input. Nonzero exchange
 detects the difference of the column sums, and the nonzero total momentum detects their common
@@ -172,12 +181,6 @@ def simplePoleMixingMatrix
     (S : RenormalizationScheme) (μ ε : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   1 + (a / ε) • P S μ
 
-/-- The evaluated simple-pole matrix, including its identity term. -/
-lemma simplePoleMixingMatrix_def
-    (P : RenormalizationScheme → ℝ → Matrix (Fin 2) (Fin 2) ℝ) (a : ℝ)
-    (S : RenormalizationScheme) (μ ε : ℝ) :
-    simplePoleMixingMatrix P a S μ ε = 1 + (a / ε) • P S μ := (rfl)
-
 /-- Unit column sums of a simple-pole mixing matrix at nonzero coupling and regulator
 are equivalent to zero column sums of its pole matrix. -/
 theorem one_vecMul_simplePoleMixingMatrix_eq_one_iff
@@ -185,6 +188,6 @@ theorem one_vecMul_simplePoleMixingMatrix_eq_one_iff
     (μ : ℝ) {a ε : ℝ} (ha : a ≠ 0) (hε : ε ≠ 0) :
     (1 : Fin 2 → ℝ) ᵥ* simplePoleMixingMatrix P a S μ ε = 1 ↔
       (1 : Fin 2 → ℝ) ᵥ* P S μ = 0 := by
-  simp [simplePoleMixingMatrix_def, vecMul_add, vecMul_smul, div_ne_zero ha hε]
+  simp [simplePoleMixingMatrix, vecMul_add, vecMul_smul, div_ne_zero ha hε]
 
 end EpsilonEridani.QFT.QCD.EnergyMomentumTensor
