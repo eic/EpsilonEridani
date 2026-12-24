@@ -202,6 +202,15 @@ lemma sudakov_mul_sudakov {K : ℝ → ℝ} {t u T : ℝ}
   rw [sudakov, sudakov, sudakov, ← Real.exp_add,
     ← intervalIntegral.integral_add_adjacent_intervals htu huT, neg_add]
 
+/-- **The Sudakov form factor of a sum of kernels is the product of their Sudakov factors**, for
+kernels integrable between the two scales: the probability of no emission in any of several
+channels is the product of the no-emission probabilities of the channels. -/
+lemma sudakov_sum {ι : Type*} {s : Finset ι} {K : ι → ℝ → ℝ} {t T : ℝ}
+    (hK : ∀ j ∈ s, IntervalIntegrable (K j) MeasureTheory.volume t T) :
+    sudakov (∑ j ∈ s, K j) t T = ∏ j ∈ s, sudakov (K j) t T := by
+  simp only [sudakov, Finset.sum_apply, intervalIntegral.integral_finsetSum hK, ← Real.exp_sum,
+    Finset.sum_neg_distrib]
+
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
 kernel that is integrable between each of those scales and `T`. The kernel above `T` does not
 enter. -/
