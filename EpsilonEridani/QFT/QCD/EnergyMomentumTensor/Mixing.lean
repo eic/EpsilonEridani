@@ -24,7 +24,7 @@ At a time with nonzero quark-gluon momentum exchange, a zero derivative of the m
 momentum forces the two column sums of a scalar mixing matrix to coincide. Normalization
 against a nonzero bare translation charge at that time then fixes their common value to one.
 Unit column sums imply preservation of the sum for any pair of operators on which the same
-matrix acts, by `Matrix.Module.sum_smul_of_one_vecMul_eq_one`.
+matrix acts, by `Matrix.Module.sum_smul_apply_of_one_vecMul_eq_one`.
 
 Mathlib's `LinearMap.mapMatrixModule` makes each linear metric projection commute with
 the action of a single scalar mixing matrix. Application to quantum QCD requires the translation
@@ -59,7 +59,7 @@ theorem hasDerivAt_sum_matrix_smul (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t) :
     HasDerivAt (fun s => ∑ a, (Z • P s) a)
       ((Z 0 0 + Z 1 0 - (Z 0 1 + Z 1 1)) • F) t := by
-  simp only [Matrix.Module.sum_smul_fin_two, sub_smul]
+  simp only [Matrix.Module.sum_smul_apply_fin_two, sub_smul]
   simpa only [smul_neg, sub_eq_add_neg] using
     HasDerivAt.fun_add (hq.fun_const_smul (Z 0 0 + Z 1 0))
       (hg.fun_const_smul (Z 0 1 + Z 1 1))
@@ -82,8 +82,8 @@ theorem hasDerivAt_sum_matrix_smul_zero_iff (Z : Matrix (Fin 2) (Fin 2) ℝ)
 given time characterize unit column sums. The regularized translation Ward identity is the
 intended source of these charge-level conditions. Nonzero exchange detects the difference of
 the column sums, and the nonzero total momentum detects their common normalization. This
-lets `Matrix.Module.sum_smul_of_one_vecMul_eq_one` promote the charge-level conditions at one
-time to preservation of the sum for any pair of bare operators acted on by `Z`. -/
+lets `Matrix.Module.sum_smul_apply_of_one_vecMul_eq_one` promote the charge-level conditions
+at one time to preservation of the sum for any pair of bare operators acted on by `Z`. -/
 theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix (Fin 2) (Fin 2) ℝ)
     (hq : HasDerivAt (fun s => P s 0) F t) (hg : HasDerivAt (fun s => P s 1) (-F) t)
     (hF : F ≠ 0) (hP : P t 0 + P t 1 ≠ 0) :
@@ -93,7 +93,7 @@ theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix
   constructor
   · rintro ⟨hcons, hnorm⟩
     have heq := (hasDerivAt_sum_matrix_smul_zero_iff Z hq hg hF).mp hcons
-    rw [Matrix.Module.sum_smul_fin_two, ← heq, ← smul_add, Fin.sum_univ_two] at hnorm
+    rw [Matrix.Module.sum_smul_apply_fin_two, ← heq, ← smul_add, Fin.sum_univ_two] at hnorm
     have hqcol : Z 0 0 + Z 1 0 = 1 :=
       smul_left_injective ℝ hP (by simpa only [one_smul] using hnorm)
     funext b
@@ -102,7 +102,7 @@ theorem hasDerivAt_sum_matrix_smul_zero_and_eq_iff_one_vecMul_eq_one (Z : Matrix
     · exact hqcol
     · exact heq.symm.trans hqcol
   · intro hZ
-    have h (s : ℝ) := Matrix.Module.sum_smul_of_one_vecMul_eq_one Z (P s) hZ
+    have h (s : ℝ) := Matrix.Module.sum_smul_apply_of_one_vecMul_eq_one Z (P s) hZ
     refine ⟨?_, h t⟩
     simpa only [h, Fin.sum_univ_two, add_neg_cancel] using HasDerivAt.fun_add hq hg
 

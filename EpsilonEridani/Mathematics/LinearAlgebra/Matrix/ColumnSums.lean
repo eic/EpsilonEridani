@@ -24,22 +24,22 @@ namespace Module
 variable {n R V : Type*} [Fintype n] [DecidableEq n] [Ring R]
   [AddCommGroup V] [Module R V]
 
-/-- Summing a matrix action weights the inputs by the column sums. -/
-theorem sum_smul (Z : Matrix n n R) (v : n → V) :
+/-- Summing the entries of a matrix action weights the inputs by the column sums. -/
+theorem sum_smul_apply (Z : Matrix n n R) (v : n → V) :
     ∑ i, (Z • v) i = ∑ j, ((1 : n → R) ᵥ* Z) j • v j := by
   simp only [Matrix.Module.smul_apply, Matrix.vecMul_apply_eq_sum, Pi.one_apply, one_mul]
   rw [Finset.sum_comm]
   simp only [Finset.sum_smul]
 
-/-- For a two-component family, summing the matrix action gives the two column-sum terms. -/
-theorem sum_smul_fin_two (Z : Matrix (Fin 2) (Fin 2) R) (v : Fin 2 → V) :
+/-- Summing the two entries of a matrix action gives the two column-sum terms. -/
+theorem sum_smul_apply_fin_two (Z : Matrix (Fin 2) (Fin 2) R) (v : Fin 2 → V) :
     ∑ i, (Z • v) i = (Z 0 0 + Z 1 0) • v 0 + (Z 0 1 + Z 1 1) • v 1 := by
-  simp only [sum_smul, Matrix.vecMul_apply_eq_sum, Pi.one_apply, one_mul, Fin.sum_univ_two]
+  simp only [sum_smul_apply, Matrix.vecMul_apply_eq_sum, Pi.one_apply, one_mul, Fin.sum_univ_two]
 
 /-- A matrix whose columns sum to one preserves the sum of the family. -/
-theorem sum_smul_of_one_vecMul_eq_one (Z : Matrix n n R) (v : n → V)
+theorem sum_smul_apply_of_one_vecMul_eq_one (Z : Matrix n n R) (v : n → V)
     (hZ : (1 : n → R) ᵥ* Z = 1) : ∑ i, (Z • v) i = ∑ j, v j := by
-  simp only [sum_smul, hZ, Pi.one_apply, one_smul]
+  simp only [sum_smul_apply, hZ, Pi.one_apply, one_smul]
 
 end Module
 
