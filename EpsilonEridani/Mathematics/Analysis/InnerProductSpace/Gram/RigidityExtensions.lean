@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
+import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 
 /-!
 # Isometry-invariant functions of two vectors
@@ -14,6 +15,11 @@ A function of two vectors of a finite-dimensional real inner product space that 
 under every linear isometry depends on the pair only through its Gram data `(‖u‖², ‖v‖², ⟪u, v⟫)`:
 two pairs with the same Gram data are related by a linear isometry, by Gram rigidity
 (`TauCeti.exists_linearIsometryEquiv_of_inner_eq`).
+
+The same reduction classifies an isometry-invariant family of linear functionals `T u`,
+`T (R u) (R t) = T u t`: it is `⟪u, ·⟫` times a function of `‖u‖²`. The reflection in the line
+through `u` fixes `u` and reverses the orthogonal complement of that line, on which `T u` must
+therefore vanish.
 
 This is the reduction behind the decomposition of a rotation- and reflection-invariant amplitude
 of two transverse momenta into scalar structure functions of the invariants, as in the
@@ -26,6 +32,8 @@ oriented plane, pseudoscalar and pseudovector-valued functions, are classified i
 * `TauCeti.factorsThrough_norm_sq_inner`,
   `TauCeti.exists_forall_eq_apply_norm_sq_inner`: an isometry-invariant function of two
   vectors factors through the Gram data.
+* `TauCeti.exists_forall_apply_eq_inner_smul`: an isometry-invariant family of linear functionals
+  `T u` is `⟪u, ·⟫` times a function of `‖u‖²`.
 
 ## References
 
@@ -67,5 +75,25 @@ theorem exists_forall_eq_apply_norm_sq_inner {f : E → E → X}
   ⟨Function.extend (fun p : E × E => (‖p.1‖ ^ 2, ‖p.2‖ ^ 2, ⟪p.1, p.2⟫))
       (fun p : E × E => f p.1 p.2) (fun _ => f 0 0),
     fun u v => ((factorsThrough_norm_sq_inner hf).extend_apply _ (u, v)).symm⟩
+
+/-- A family of linear functionals `T u` invariant under every linear isometry,
+`T (R u) (R t) = T u t`, is `⟪u, ·⟫` times a function of `‖u‖²`. -/
+theorem exists_forall_apply_eq_inner_smul {X : Type*} [AddCommGroup X] [Module ℝ X]
+    {T : E → E →ₗ[ℝ] X} (hT : ∀ (R : E ≃ₗᵢ[ℝ] E) u t, T (R u) (R t) = T u t) :
+    ∃ a : ℝ → X, ∀ u t, T u t = ⟪u, t⟫ • a (‖u‖ ^ 2) := by
+  -- The coefficient `‖u‖⁻² • T u u` is invariant, hence a function of `‖u‖²`.
+  obtain ⟨g, hg⟩ := exists_forall_eq_apply_norm_sq_inner
+    (f := fun u (_ : E) => (‖u‖ ^ 2)⁻¹ • T u u) fun R u _ => by simp [hT]
+  refine ⟨fun r => g (r, 0, 0), fun u t => ?_⟩
+  have hgu : (‖u‖ ^ 2)⁻¹ • T u u = g (‖u‖ ^ 2, 0, 0) := by simpa using hg u 0
+  dsimp only
+  rw [← hgu, smul_smul, ← div_eq_mul_inv]
+  -- The reflection in the line through `u` fixes `u` and sends `t` to
+  -- `2 (⟪u, t⟫ / ‖u‖²) • u - t`, so `T u t` is half of `2 (⟪u, t⟫ / ‖u‖²) • T u u`.
+  have h := hT (ℝ ∙ u).reflection u t
+  rw [Submodule.reflection_mem_subspace_eq_self (Submodule.mem_span_singleton_self u),
+    Submodule.reflection_singleton_apply, map_sub, map_nsmul, map_smul] at h
+  simp only [RCLike.ofReal_real_eq_id, id_eq, two_nsmul] at h
+  linear_combination (norm := module) (-2⁻¹ : ℝ) • h
 
 end TauCeti
