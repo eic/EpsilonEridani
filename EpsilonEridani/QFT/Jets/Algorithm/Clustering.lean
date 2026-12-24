@@ -247,6 +247,12 @@ theorem exists_reflTransGen_clusterStep_isTerminal (m : ClusteringMeasure V)
     obtain ⟨u, htu, hu⟩ := ih t hst
     exact ⟨u, .head hst htu, hu⟩
 
+/-- Along a history the number of pseudojets does not increase. -/
+theorem card_pseudojets_le_of_reflTransGen_clusterStep
+    (h : ReflTransGen (ClusterStep m R yCut) s t) : t.pseudojets.card ≤ s.pseudojets.card := by
+  simpa [reflTransGen_eq_self] using h.lift (p := (· ≥ ·))
+    (fun u => u.pseudojets.card) fun _ _ h => h.card_pseudojets_lt.le
+
 /-- Along a history the number of pseudojets and jets together does not increase. -/
 theorem card_add_card_le_of_reflTransGen_clusterStep (h : ReflTransGen (ClusterStep m R yCut) s t) :
     t.pseudojets.card + t.jets.card ≤ s.pseudojets.card + s.jets.card := by
@@ -288,6 +294,18 @@ structure IsPairTieFree (m : ClusteringMeasure V) (yCut : WithTop ℝ) (P : Mult
   /-- No pair distance below the cut equals a beam distance. -/
   pairDist_ne_beamDist : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P →
     (m.pairDist a b : WithTop ℝ) < yCut → ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c
+
+/-- At most two pseudojets form at most one unordered pair, so no two pair distances can be tied
+and only a tie of a pair distance below the cut with a beam distance remains to be excluded. -/
+theorem isPairTieFree_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2)
+    (h : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
+      ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c) :
+    IsPairTieFree m yCut P := by
+  refine ⟨fun a b c d r r' hr hr' _ _ => ?_, h⟩
+  have hr0 : r = 0 := Multiset.card_eq_zero.1 <| by
+    have := congrArg Multiset.card hr; simp at this; omega
+  subst hr0
+  exact (Multiset.cons_cons_eq_cons_singleton_iff.1 (hr'.trans hr.symm)).2.symm
 
 /-- When no pair distance is tied and the pair `a`, `b` meets the merge conditions, the beam
 condition of a member `c` fails on that pair, so a merge of `a` with `b` and a beam step on `c` do
