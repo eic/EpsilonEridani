@@ -10,7 +10,7 @@ public import EpsilonEridani.Mathematics.Graph.Contract
 public import EpsilonEridani.Mathematics.Graph.Subgraph
 
 /-!
-# Transport of coproduct indices under graph isomorphisms
+# Transport of forests and coproduct indices under graph isomorphisms
 
 The subgraph coproduct of Connes and Kreimer sums over sets of pairwise disjoint proper
 renormalisation parts. An isomorphism of the underlying multigraphs that preserves the
@@ -19,7 +19,8 @@ parts are isomorphic by restriction, and the graph contracted along the union of
 is isomorphic to the corresponding contracted graph on the target side. These are the
 combinatorial ingredients of invariance of the sum under relabelling.
 
-The degree functions are explicit, as they can depend on field and vertex labels.
+The same transport preserves general Zimmermann forests and normal forests, including nested
+parts. The degree functions are explicit, as they can depend on field and vertex labels.
 
 ## References
 
@@ -36,38 +37,45 @@ namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
 variable {α β α' β' : Type*} {G : Graph α β} {H : Graph α' β'}
   {ω : Graph α β → ℝ} {ω' : Graph α' β' → ℝ}
 
-/-- The subgraph family equivalence preserves and reflects the conditions for a coproduct
-index, including properness of each renormalisation part and pairwise disjointness. -/
+/-- Isomorphism transport preserves and reflects Zimmermann forests, including nested parts. -/
+theorem isZimmermannForest_subgraphFamilyEquiv_iff (f : G.Iso H)
+    (M : {M : Set (Graph α β) // M ⊆ Iic G})
+    (hω : ∀ S : Iic G, S.val ∈ M.val → (0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)) :
+    IsZimmermannForest ω' H (f.subgraphFamilyEquiv M).val ↔ IsZimmermannForest ω G M.val := by
+  rw [isZimmermannForest_iff, isZimmermannForest_iff]
+  refine and_congr ?_ (f.pairwise_subgraphFamilyEquiv_iff M fun S T => ?_)
+  · simpa only [SetCoe.forall] using ((f.subgraphFamilyMemberEquiv M).forall_congr
+      (p := fun S => IsRenormalizationPart ω G S.val)
+      (q := fun T => IsRenormalizationPart ω' H T.val) fun S => by
+        rw [f.coe_subgraphFamilyMemberEquiv_apply]
+        let T : Iic G := ⟨S, M.property S.property⟩
+        exact (isRenormalizationPart_mapSubgraph_iff f T (hω T S.property)).symm).symm
+  · simp only [TauCeti.nestedOrDisjoint_def, f.mapSubgraph_le_mapSubgraph_iff,
+      f.mapSubgraph_disjoint_iff]
+    rfl
+
+/-- Isomorphism transport preserves and reflects normal forests, since it sends the ambient
+graph to the ambient graph. -/
+theorem isNormalForest_subgraphFamilyEquiv_iff (f : G.Iso H)
+    (M : {M : Set (Graph α β) // M ⊆ Iic G})
+    (hω : ∀ S : Iic G, S.val ∈ M.val → (0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)) :
+    IsNormalForest ω' H (f.subgraphFamilyEquiv M).val ↔ IsNormalForest ω G M.val := by
+  have htop : H ∈ (f.subgraphFamilyEquiv M).val ↔ G ∈ M.val := by
+    simpa only [f.mapSubgraph_top, Iic.coe_top] using f.mapSubgraph_mem_subgraphFamilyEquiv_iff M ⊤
+  simpa only [isNormalForest_iff] using
+    and_congr (isZimmermannForest_subgraphFamilyEquiv_iff f M hω) (not_congr htop)
+
+/-- The subgraph family equivalence preserves and reflects normal forests with pairwise disjoint
+members, the indices of the subgraph coproduct. -/
 theorem isNormalForest_and_pairwiseDisjoint_subgraphFamilyEquiv_iff (f : G.Iso H)
-    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
-    (M : {M : Set (Graph α β) // M ⊆ Iic G}) :
+    (M : {M : Set (Graph α β) // M ⊆ Iic G})
+    (hω : ∀ S : Iic G, S.val ∈ M.val → (0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)) :
     (IsNormalForest ω' H (f.subgraphFamilyEquiv M).val ∧
       (f.subgraphFamilyEquiv M).val.PairwiseDisjoint id) ↔
-    (IsNormalForest ω G M.val ∧ M.val.PairwiseDisjoint id) := by
-  simp only [isNormalForest_and_pairwiseDisjoint_iff]
-  constructor
-  · intro ⟨hparts, hdisj⟩
-    refine ⟨fun γ hγ => ?_, fun γ hγ δ hδ hne => ?_⟩
-    · let S : Iic G := ⟨γ, M.property hγ⟩
-      have h := hparts (f.mapSubgraph S) ((f.mapSubgraph_mem_subgraphFamilyEquiv_iff M S).mpr hγ)
-      exact ⟨(isRenormalizationPart_mapSubgraph_iff f S (hω S)).mp h.1,
-        (f.mapSubgraph_lt_iff S).mp h.2⟩
-    · let S : Iic G := ⟨γ, M.property hγ⟩
-      let T : Iic G := ⟨δ, M.property hδ⟩
-      exact (f.mapSubgraph_disjoint_iff S T).mp
-        (hdisj ((f.mapSubgraph_mem_subgraphFamilyEquiv_iff M S).mpr hγ)
-          ((f.mapSubgraph_mem_subgraphFamilyEquiv_iff M T).mpr hδ)
-          (fun h => hne (congrArg Subtype.val ((f.mapSubgraph_inj S T).mp h))))
-  · intro ⟨hparts, hdisj⟩
-    rw [f.coe_subgraphFamilyEquiv_apply]
-    refine ⟨?_, ?_⟩
-    · rintro _ ⟨S, hS, rfl⟩
-      have h := hparts S.val hS
-      exact ⟨(isRenormalizationPart_mapSubgraph_iff f S (hω S)).mpr h.1,
-        (f.mapSubgraph_lt_iff S).mpr h.2⟩
-    · rintro _ ⟨S, hS, rfl⟩ _ ⟨T, hT, rfl⟩ hne
-      exact (f.mapSubgraph_disjoint_iff S T).mpr
-        (hdisj hS hT (fun h => hne (congrArg f.mapSubgraph (Subtype.ext h))))
+    (IsNormalForest ω G M.val ∧ M.val.PairwiseDisjoint id) :=
+  and_congr (isNormalForest_subgraphFamilyEquiv_iff f M hω)
+    (f.pairwise_subgraphFamilyEquiv_iff M fun S T =>
+      f.mapSubgraph_disjoint_iff ⟨S, M.property S.property⟩ ⟨T, M.property T.property⟩)
 
 /-- An isomorphism preserving superficial divergence on subgraphs bijects the families of
 pairwise disjoint proper renormalisation parts. The empty family is included. -/
@@ -75,19 +83,18 @@ def disjointPartsEquiv (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val) :
     {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id} ≃
     {M : Set (Graph α' β') // IsNormalForest ω' H M ∧ M.PairwiseDisjoint id} :=
-  (Equiv.subtypeSubtypeEquivSubtype (p := (· ⊆ Iic G))
-    (fun {_} h _ hγ => h.1.isZimmermannForest.le hγ)).symm.trans
+  (Equiv.subtypeSubtypeEquivSubtype (p := (· ⊆ Iic G)) (fun {_} h => h.1.subset_Iic)).symm.trans
     ((f.subgraphFamilyEquiv.subtypeEquiv (fun M =>
-      (isNormalForest_and_pairwiseDisjoint_subgraphFamilyEquiv_iff f hω M).symm)).trans
-      (Equiv.subtypeSubtypeEquivSubtype (fun {_} h _ hγ =>
-        h.1.isZimmermannForest.le hγ)))
+      (isNormalForest_and_pairwiseDisjoint_subgraphFamilyEquiv_iff f M fun S _ => hω S).symm)).trans
+      (Equiv.subtypeSubtypeEquivSubtype (fun {_} h => h.1.subset_Iic)))
 
 /-- The bijection of coproduct indices transports each individual renormalisation part. -/
+@[simp, grind =]
 theorem coe_disjointPartsEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     (disjointPartsEquiv f hω M).val = f.mapSubgraph '' (Subtype.val ⁻¹' M.val) :=
-  f.coe_subgraphFamilyEquiv_apply ⟨M.val, fun _ h => M.property.1.isZimmermannForest.le h⟩
+  f.coe_subgraphFamilyEquiv_apply ⟨M.val, M.property.1.subset_Iic⟩
 
 /-- The bijection on the individual parts in a coproduct index, used to transport the product
 of their graph classes. -/
@@ -95,7 +102,7 @@ def disjointPartsMemberEquiv (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     M.val ≃ (disjointPartsEquiv f hω M).val :=
-  f.subgraphFamilyMemberEquiv ⟨M.val, fun _ h => M.property.1.isZimmermannForest.le h⟩
+  f.subgraphFamilyMemberEquiv ⟨M.val, M.property.1.subset_Iic⟩
 
 /-- Individual parts in the transported index are the isomorphic images of the original parts. -/
 @[simp]
@@ -103,13 +110,11 @@ theorem coe_disjointPartsMemberEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) (S : M.val) :
     (disjointPartsMemberEquiv f hω M S).val =
-      f.mapSubgraph ⟨S.val, M.property.1.isZimmermannForest.le S.property⟩ := by
-  rw [disjointPartsMemberEquiv]
-  exact f.coe_subgraphFamilyMemberEquiv_apply
-    ⟨M.val, fun _ h => M.property.1.isZimmermannForest.le h⟩ S
+      f.mapSubgraph ⟨S.val, M.property.1.subset_Iic S.property⟩ :=
+  f.coe_subgraphFamilyMemberEquiv_apply ⟨M.val, M.property.1.subset_Iic⟩ S
 
 /-- The family bijection preserves the nonempty indices of the reduced coproduct. -/
-@[simp]
+@[simp↓]
 theorem disjointPartsEquiv_nonempty_iff (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
@@ -117,16 +122,40 @@ theorem disjointPartsEquiv_nonempty_iff (f : G.Iso H)
   rw [← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort]
   exact (disjointPartsMemberEquiv f hω M).symm.nonempty_congr
 
+private theorem mapEdgeSet_biUnion_disjointPartsEquiv (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
+    f.mapEdgeSet (⋃ γ ∈ M.val, E(γ)) = ⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ) :=
+  (f.biUnion_edgeSet_subgraphFamilyEquiv ⟨M.val, M.property.1.subset_Iic⟩).symm
+
 /-- The contractions corresponding to two transported coproduct indices are isomorphic. -/
 noncomputable def disjointPartsContractIso (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     Iso (G.contract (⋃ γ ∈ M.val, E(γ)))
-      (H.contract (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))) := by
-  have h := f.biUnion_edgeSet_subgraphFamilyEquiv
-    ⟨M.val, fun _ h => M.property.1.isZimmermannForest.le h⟩
-  rw [coe_disjointPartsEquiv_apply, ← f.coe_subgraphFamilyEquiv_apply
-    ⟨M.val, fun _ h => M.property.1.isZimmermannForest.le h⟩, h]
-  exact f.contractIso _
+      (H.contract (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))) :=
+  f.contractIso _ (mapEdgeSet_biUnion_disjointPartsEquiv f hω M)
+
+/-- The cograph isomorphism sends the class of each vertex to the class of its image. -/
+@[simp]
+theorem coe_disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) (x : V(G)) :
+    ((disjointPartsContractIso f hω M).vertexEquiv ⟨G.contractVertex _ x,
+      contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
+        H.contractVertex (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) (f.vertexEquiv x) := by
+  rw [disjointPartsContractIso, Iso.contractIso_vertexEquiv, Iso.coe_contractVertexEquiv_apply]
+
+/-- The cograph isomorphism transports surviving edges by the original edge equivalence. -/
+@[simp]
+theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
+    (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
+    ((disjointPartsContractIso f hω M).edgeEquiv e).val = f.edgeEquiv
+      ⟨e, by
+        have he : (e : β) ∈ E(G) \ ⋃ γ ∈ M.val, E(γ) := by simpa using e.property
+        exact he.1⟩ := by
+  rw [disjointPartsContractIso, Iso.contractIso_edgeEquiv, Iso.coe_contractEdgeEquiv_apply]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization

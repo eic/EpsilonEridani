@@ -60,7 +60,9 @@ namespace Iso
 
 variable {α' β' : Type*} {H : Graph α' β'}
 
+-- Rewrite before `Graph.disjoint_iff` turns graph disjointness into vertex-set disjointness.
 /-- Isomorphism transport of subgraphs preserves and reflects vertex-disjointness. -/
+@[simp↓, grind =]
 theorem mapSubgraph_disjoint_iff (f : Iso G H) (S T : Set.Iic G) :
     Disjoint (f.mapSubgraph S) (f.mapSubgraph T) ↔ Disjoint S.val T.val := by
   rw [Graph.disjoint_iff, Graph.disjoint_iff, vertexSet_mapSubgraph, vertexSet_mapSubgraph,
@@ -74,46 +76,49 @@ theorem mapSubgraph_disjoint_iff (f : Iso G H) (S T : Set.Iic G) :
   · intro h
     simp [h]
 
+/-- Transport preserves and reflects strict inclusion between subgraphs. -/
+@[simp, grind =]
+theorem mapSubgraph_lt_mapSubgraph_iff (f : Iso G H) (S T : Iic G) :
+    f.mapSubgraph S < f.mapSubgraph T ↔ S.val < T.val := by
+  simpa only [← Subtype.coe_lt_coe, coe_subgraphOrderIso_apply] using
+    f.subgraphOrderIso.lt_iff_lt (x := S) (y := T)
+
 /-- The proper subgraphs are preserved and reflected by transport. -/
-@[simp]
+@[simp, grind =]
 theorem mapSubgraph_lt_iff (f : Iso G H) (S : Iic G) :
     f.mapSubgraph S < H ↔ S.val < G := by
-  have h := f.subgraphOrderIso.lt_iff_lt (x := S) (y := ⊤)
-  simpa only [← Subtype.coe_lt_coe, coe_subgraphOrderIso_apply, mapSubgraph_top, Iic.coe_top]
-    using h
+  simpa only [mapSubgraph_top, Iic.coe_top] using f.mapSubgraph_lt_mapSubgraph_iff S ⊤
 
-/-- The isomorphism of spanning restrictions induced by an isomorphism of multigraphs. -/
-def restrictIso (f : Iso G H) (F : Set β) : Iso (G.restrict F) (H.restrict (f.mapEdgeSet F)) :=
-  f.mapSubgraph_restrict_self F ▸ f.subgraphIso ⟨G.restrict F, restrict_le⟩
+/-- The isomorphism of spanning restrictions to corresponding sets of edges.
+The edge equivalence is restricted as in TauCeti's `Graph.Iso.subgraphIso`. -/
+def restrictIso (f : Iso G H) (F : Set β) {F' : Set β'} (h : f.mapEdgeSet F = F') :
+    Iso (G.restrict F) (H.restrict F') where
+  vertexEquiv := f.vertexEquiv
+  edgeEquiv :=
+    (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ E(G))) (q := (· ∈ E(G.restrict F)))
+      (fun {_} he => restrict_le.edgeSet_mono he)).symm.trans
+      ((f.edgeEquiv.subtypeEquiv (fun e => by simp [← h])).trans
+        (Equiv.subtypeSubtypeEquivSubtype (fun {_} he => restrict_le.edgeSet_mono he)))
+  map_isLink_iff e x y := by
+    -- The subtype equivalences only change membership proofs. On edge identities, the composite
+    -- reduces to the ambient edge map, so both link and edge-set membership transport apply.
+    change (H.restrict F').IsLink (f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩)
+      (f.vertexEquiv x) (f.vertexEquiv y) ↔ _
+    simp only [restrict_isLink, ← h, f.mem_mapEdgeSet_iff, Equiv.symm_apply_apply,
+      f.map_isLink_iff ⟨e, restrict_le.edgeSet_mono e.property⟩ x y]
 
 /-- The isomorphism of spanning restrictions acts on vertices as the original isomorphism. -/
 @[simp]
-theorem coe_restrictIso_vertexEquiv (f : Iso G H) (F : Set β) (x : V(G.restrict F)) :
-    ((f.restrictIso F).vertexEquiv x : α') = f.vertexEquiv ⟨x, restrict_le.vertexSet_mono
-      x.property⟩ := by
-  -- Transport in the target graph index does not change the underlying vertex.
-  suffices ∀ (K : Graph α' β') (h : f.mapSubgraph ⟨G.restrict F, restrict_le⟩ = K),
-      ((h ▸ f.subgraphIso ⟨G.restrict F, restrict_le⟩ :
-        Iso (G.restrict F) K).vertexEquiv x : α') =
-          f.vertexEquiv ⟨x, restrict_le.vertexSet_mono x.property⟩ by
-    exact this _ (f.mapSubgraph_restrict_self F)
-  intro K h
-  subst K
-  exact f.coe_subgraphIso_vertexEquiv_apply ⟨G.restrict F, restrict_le⟩ x
+theorem coe_restrictIso_vertexEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'}
+    (h : f.mapEdgeSet F = F') (x : V(G.restrict F)) :
+    ((f.restrictIso F h).vertexEquiv x : α') = f.vertexEquiv x := (rfl)
 
 /-- The isomorphism of spanning restrictions acts on edges as the original isomorphism. -/
 @[simp]
-theorem coe_restrictIso_edgeEquiv (f : Iso G H) (F : Set β) (e : E(G.restrict F)) :
-    ((f.restrictIso F).edgeEquiv e : β') = f.edgeEquiv ⟨e, restrict_le.edgeSet_mono
-      e.property⟩ := by
-  -- Transport in the target graph index does not change the underlying edge.
-  suffices ∀ (K : Graph α' β') (h : f.mapSubgraph ⟨G.restrict F, restrict_le⟩ = K),
-      (((h ▸ f.subgraphIso ⟨G.restrict F, restrict_le⟩ : Iso (G.restrict F) K).edgeEquiv e) : β') =
-        f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩ by
-    exact this _ (f.mapSubgraph_restrict_self F)
-  intro K h
-  subst K
-  exact f.coe_subgraphIso_edgeEquiv_apply ⟨G.restrict F, restrict_le⟩ e
+theorem coe_restrictIso_edgeEquiv_apply (f : Iso G H) (F : Set β) {F' : Set β'}
+    (h : f.mapEdgeSet F = F') (e : E(G.restrict F)) :
+    ((f.restrictIso F h).edgeEquiv e : β') =
+      f.edgeEquiv ⟨e, restrict_le.edgeSet_mono e.property⟩ := (rfl)
 
 /-- An isomorphism transports families of subgraphs by its subgraph order isomorphism. -/
 def subgraphFamilyEquiv (f : Iso G H) :
@@ -122,6 +127,7 @@ def subgraphFamilyEquiv (f : Iso G H) :
     (f.subgraphOrderIso.toEquiv.setCongr.trans (Equiv.Set.powerset (Iic H)).symm)
 
 /-- The subgraphs in a transported family are the images of the original members. -/
+@[simp, grind =]
 theorem coe_subgraphFamilyEquiv_apply (f : Iso G H) (M : {M : Set (Graph α β) // M ⊆ Iic G}) :
     (f.subgraphFamilyEquiv M).val = f.mapSubgraph '' (Subtype.val ⁻¹' M.val) := by
   -- Display the two successive set images so that `Set.image_image` applies.
@@ -130,7 +136,7 @@ theorem coe_subgraphFamilyEquiv_apply (f : Iso G H) (M : {M : Set (Graph α β) 
 
 /-- Membership of a transported subgraph in the transported family is equivalent to membership
 in the original family. -/
-@[simp]
+@[simp↓]
 theorem mapSubgraph_mem_subgraphFamilyEquiv_iff (f : Iso G H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G}) (S : Iic G) :
     f.mapSubgraph S ∈ (f.subgraphFamilyEquiv M).val ↔ S.val ∈ M.val := by
@@ -153,6 +159,22 @@ theorem coe_subgraphFamilyMemberEquiv_apply (f : Iso G H)
     (f.subgraphFamilyMemberEquiv M S).val = f.mapSubgraph ⟨S, M.property S.property⟩ := by
   rw [← coe_subgraphOrderIso_apply]
   rfl
+
+/-- Transporting a family preserves pairwise relations that are equivalent on corresponding
+subgraphs. -/
+theorem pairwise_subgraphFamilyEquiv_iff (f : Iso G H)
+    (M : {M : Set (Graph α β) // M ⊆ Iic G})
+    {r : Graph α β → Graph α β → Prop} {r' : Graph α' β' → Graph α' β' → Prop}
+    (hr : ∀ S T : M.val,
+      r' (f.mapSubgraph ⟨S, M.property S.property⟩) (f.mapSubgraph ⟨T, M.property T.property⟩) ↔
+        r S.val T.val) :
+    (f.subgraphFamilyEquiv M).val.Pairwise r' ↔ M.val.Pairwise r := by
+  rw [← pairwise_subtype_iff_pairwise_set, ← pairwise_subtype_iff_pairwise_set]
+  unfold Pairwise
+  let e := f.subgraphFamilyMemberEquiv M
+  refine (e.forall₂_congr e ?_).symm
+  intro S T
+  simp only [Ne, e, Equiv.apply_eq_iff_eq, coe_subgraphFamilyMemberEquiv_apply, hr]
 
 /-- Transport commutes with taking the union of the edge sets of a family. -/
 theorem biUnion_edgeSet_subgraphFamilyEquiv (f : Iso G H)

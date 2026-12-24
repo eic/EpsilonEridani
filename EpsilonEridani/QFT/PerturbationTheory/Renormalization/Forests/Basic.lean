@@ -122,6 +122,10 @@ theorem IsNormalForest.isZimmermannForest (h : IsNormalForest ω G F) :
     IsZimmermannForest ω G F :=
   h.1
 
+/-- Every member of a normal forest is a subgraph of its ambient graph. -/
+theorem IsNormalForest.subset_Iic (h : IsNormalForest ω G F) : F ⊆ Iic G :=
+  fun _ hγ => h.isZimmermannForest.le hγ
+
 theorem IsNormalForest.notMem (h : IsNormalForest ω G F) : G ∉ F := h.2
 
 theorem IsFullForest.isZimmermannForest (h : IsFullForest ω G F) : IsZimmermannForest ω G F :=
