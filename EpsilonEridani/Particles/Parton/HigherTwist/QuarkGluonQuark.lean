@@ -75,11 +75,14 @@ only connects opposite chiralities, so both of those projected correlators vanis
 * `HigherTwist.quarkGluonQuarkTrilocal_leftChiralProjector_add_rightChiralProjector`: projecting
   both quark fields onto the same chirality and summing over chiralities keeps the chiral-even part
   of the spin insertion.
-* `HigherTwist.regularQuarkGluonQuarkCorrelator_leftChiralProjector_add_rightChiralProjector`: a
-  chiral-even correlator is the sum of its equal-chirality projections.
+* `HigherTwist.regularQuarkGluonQuarkCorrelator_leftChiralProjector_add_rightChiralProjector`: the
+  equal-chirality projections of a correlator add up to the correlator with the chiral-even part
+  of the spin insertion.
+* `regularQuarkGluonQuarkCorrelator_leftChiralProjector_add_rightChiralProjector_of_commute`:
+  a chiral-even correlator is the sum of its equal-chirality projections.
 * `HigherTwist.regularQuarkGluonQuarkCorrelator_leftChiralProjector_eq_zero`,
   `HigherTwist.regularQuarkGluonQuarkCorrelator_rightChiralProjector_eq_zero`: the equal-chirality
-  projections of a chiral-odd correlator vanish.
+  projections of a chiral-odd correlator vanish, their light-cone profiles being identically zero.
 * `HigherTwist.quarkGluonQuarkTrilocal_gaugeLink_smul`,
   `HigherTwist.regularQuarkGluonQuarkCorrelator_gaugeLink_smul`: gauge invariance, with the field
   strength transforming in the adjoint.
@@ -241,7 +244,8 @@ theorem quarkGluonQuarkTrilocal_leftChiralProjector_add_rightChiralProjector (n 
         (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A F f L₁ L₂ n Λ
         a b c i v u =
       quarkGluonQuarkTrilocal W ρ ψ (chiralEvenPart A) F f L₁ L₂ n Λ a b c i v u :=
-  GPD.quarkBilocalOfOperator_leftChiralProjector_add_rightChiralProjector ψ A f _ a c v u
+  by simpa only [quarkGluonQuarkTrilocal_def] using
+    GPD.quarkBilocalOfOperator_leftChiralProjector_add_rightChiralProjector ψ A f _ a c v u
 
 /-- **Chiral-odd trilocals connect opposite chiralities.** For a spin insertion anticommuting with
 `γ⁵`, the trilocal of the left-handed projections of the quark fields vanishes. -/
@@ -249,7 +253,8 @@ theorem quarkGluonQuarkTrilocal_leftChiralProjector_eq_zero (hA : gamma5 * A = -
     (n : Lorentz.Vector) (Λ : ℝ) (a b c : Lorentz.Vector) (i : Fin 2) (v u : H) :
     quarkGluonQuarkTrilocal W ρ (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
       A F f L₁ L₂ n Λ a b c i v u = 0 :=
-  GPD.quarkBilocalOfOperator_leftChiralProjector_eq_zero ψ A f hA _ a c v u
+  by simpa only [quarkGluonQuarkTrilocal_def] using
+    GPD.quarkBilocalOfOperator_leftChiralProjector_eq_zero ψ A f hA _ a c v u
 
 /-- **Chiral-odd trilocals connect opposite chiralities.** For a spin insertion anticommuting with
 `γ⁵`, the trilocal of the right-handed projections of the quark fields vanishes. -/
@@ -258,7 +263,8 @@ theorem quarkGluonQuarkTrilocal_rightChiralProjector_eq_zero (hA : gamma5 * A = 
     quarkGluonQuarkTrilocal W ρ
       (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A F f L₁ L₂ n Λ
       a b c i v u = 0 :=
-  GPD.quarkBilocalOfOperator_rightChiralProjector_eq_zero ψ A f hA _ a c v u
+  by simpa only [quarkGluonQuarkTrilocal_def] using
+    GPD.quarkBilocalOfOperator_rightChiralProjector_eq_zero ψ A f hA _ a c v u
 
 /-- **Gauge invariance of the trilocal.** Gauge transforming the quark fields by `Ω`, the gauge
 link by `Ω • W` and the field-strength insertion in the adjoint, `F z i ↦ ρ(Ω z) F z i ρ(Ω z)⁻¹`,
@@ -652,62 +658,167 @@ theorem regularQuarkGluonQuarkCorrelator_self_re (hvv : Integrable
 
 /-! ### Chiral-even and chiral-odd correlators -/
 
+/-- **Chirality split of the light-cone profile.** The light-cone profiles of the left-handed and of
+the right-handed projections of the quark fields add up to the profile with the chiral-even part
+of the spin insertion. -/
+theorem quarkGluonQuarkLightConeProfile_leftChiralProjector_add_rightChiralProjector (l : ℝ × ℝ) :
+    quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u l +
+      quarkGluonQuarkLightConeProfile W ρ
+          (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+          A F f i v u l =
+      quarkGluonQuarkLightConeProfile W ρ ψ (chiralEvenPart A) F f i v u l := by
+  rw [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkLightConeProfile_def,
+    quarkGluonQuarkLightConeProfile_def,
+    quarkGluonQuarkTrilocal_leftChiralProjector_add_rightChiralProjector]
+
+/-- The light-cone profile with the chiral-even part of the spin insertion is integrable when the
+profiles of the left-handed and of the right-handed projections of the quark fields are. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_chiralEvenPart
+    (hL : Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u))
+    (hR : Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A F f i v u)) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (chiralEvenPart A) F f i v u) := by
+  convert hL.add hR using 1
+  funext l
+  exact (quarkGluonQuarkLightConeProfile_leftChiralProjector_add_rightChiralProjector
+    W ρ ψ A F f i v u l).symm
+
+/-- **Chirality split of the correlator.** The correlators of the left-handed and of the
+right-handed projections of the quark fields add up to the correlator with the chiral-even part
+`P_L A P_L + P_R A P_R` of the spin insertion, when both projected light-cone profiles are
+integrable. -/
+theorem regularQuarkGluonQuarkCorrelator_leftChiralProjector_add_rightChiralProjector
+    (hL : Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u))
+    (hR : Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A F f i v u)) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W ρ
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u hL x₁ x₂ +
+      regularQuarkGluonQuarkCorrelator W ρ
+          (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+          A F f i v u hR x₁ x₂ =
+      regularQuarkGluonQuarkCorrelator W ρ ψ (chiralEvenPart A) F f i v u
+        (integrable_quarkGluonQuarkLightConeProfile_chiralEvenPart W ρ ψ A F f i v u hL hR)
+        x₁ x₂ := by
+  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def,
+    regularQuarkGluonQuarkCorrelator_def, ← mul_add, ← lightConeFourier_add _ _ hL hR]
+  congr 2
+  funext l
+  exact quarkGluonQuarkLightConeProfile_leftChiralProjector_add_rightChiralProjector
+    W ρ ψ A F f i v u l
+
+/-- The light-cone profile of a spin insertion commuting with `γ⁵` is integrable when the profiles
+of the left-handed and of the right-handed projections of the quark fields are. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_of_commute_gamma5 (hA : Commute gamma5 A)
+    (hL : Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u))
+    (hR : Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A F f i v u)) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u) := by
+  simpa only [chiralEvenPart_eq_self_iff.2 hA] using
+    integrable_quarkGluonQuarkLightConeProfile_chiralEvenPart W ρ ψ A F f i v u hL hR
+
 /-- **Chiral-even correlators connect equal chiralities.** For a spin insertion commuting with
 `γ⁵`, such as the vector and axial insertions `γ⁰ γ⁺` and `γ⁰ γ⁺ γ⁵`, the correlator is the sum of
 the correlators of the left-handed and of the right-handed projections of the quark fields, when
 both projected light-cone profiles are integrable. -/
-theorem regularQuarkGluonQuarkCorrelator_leftChiralProjector_add_rightChiralProjector
+theorem regularQuarkGluonQuarkCorrelator_leftChiralProjector_add_rightChiralProjector_of_commute
     (hA : Commute gamma5 A)
     (hL : Integrable (quarkGluonQuarkLightConeProfile W ρ
-      (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A F f i v u))
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u))
     (hR : Integrable (quarkGluonQuarkLightConeProfile W ρ
-      (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A F f i v u))
-    (x₁ x₂ : ℝ) :
+        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A F f i v u)) (x₁ x₂ : ℝ) :
     regularQuarkGluonQuarkCorrelator W ρ
-        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A F f i v u hL x₁ x₂ +
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u hL x₁ x₂ +
       regularQuarkGluonQuarkCorrelator W ρ
-        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A F f i v u hR x₁ x₂ =
-      regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u h x₁ x₂ := by
-  have hprof : quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u =
-      fun l => quarkGluonQuarkLightConeProfile W ρ
-          (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A F f i v u l +
-        quarkGluonQuarkLightConeProfile W ρ
-          (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A F f i v u l := by
-    funext l
-    rw [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkLightConeProfile_def,
-      quarkGluonQuarkLightConeProfile_def,
-      quarkGluonQuarkTrilocal_leftChiralProjector_add_rightChiralProjector,
-      chiralEvenPart_eq_self_iff.2 hA]
-  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def,
-    regularQuarkGluonQuarkCorrelator_def, hprof, lightConeFourier_add _ _ hL hR, mul_add]
+          (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+          A F f i v u hR x₁ x₂ =
+      regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u
+        (integrable_quarkGluonQuarkLightConeProfile_of_commute_gamma5 W ρ ψ A F f i v u hA hL hR)
+        x₁ x₂ := by
+  rw [regularQuarkGluonQuarkCorrelator_leftChiralProjector_add_rightChiralProjector]
+  simp only [chiralEvenPart_eq_self_iff.2 hA]
+
+/-- **Chiral-odd profiles connect opposite chiralities.** For a spin insertion anticommuting with
+`γ⁵`, the light-cone profile of the left-handed projections of the quark fields vanishes. -/
+theorem quarkGluonQuarkLightConeProfile_leftChiralProjector_eq_zero
+    (hA : gamma5 * A = -(A * gamma5)) :
+    quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u = 0 := by
+  funext l
+  rw [quarkGluonQuarkLightConeProfile_def,
+    quarkGluonQuarkTrilocal_leftChiralProjector_eq_zero (hA := hA), Pi.zero_apply]
+
+/-- **Chiral-odd profiles connect opposite chiralities.** For a spin insertion anticommuting with
+`γ⁵`, the light-cone profile of the right-handed projections of the quark fields vanishes. -/
+theorem quarkGluonQuarkLightConeProfile_rightChiralProjector_eq_zero
+    (hA : gamma5 * A = -(A * gamma5)) :
+    quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A F f i v u = 0 := by
+  funext l
+  rw [quarkGluonQuarkLightConeProfile_def,
+    quarkGluonQuarkTrilocal_rightChiralProjector_eq_zero (hA := hA), Pi.zero_apply]
+
+/-- For a spin insertion anticommuting with `γ⁵`, the light-cone profile of the left-handed
+projections of the quark fields is integrable, being zero. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_leftChiralProjector
+    (hA : gamma5 * A = -(A * gamma5)) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u) := by
+  rw [quarkGluonQuarkLightConeProfile_leftChiralProjector_eq_zero W ρ ψ A F f i v u hA]
+  exact integrable_zero _ _ _
+
+/-- For a spin insertion anticommuting with `γ⁵`, the light-cone profile of the right-handed
+projections of the quark fields is integrable, being zero. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_rightChiralProjector
+    (hA : gamma5 * A = -(A * gamma5)) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ
+        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A F f i v u) := by
+  rw [quarkGluonQuarkLightConeProfile_rightChiralProjector_eq_zero W ρ ψ A F f i v u hA]
+  exact integrable_zero _ _ _
 
 /-- **Chiral-odd correlators connect opposite chiralities.** For a spin insertion anticommuting
 with `γ⁵`, such as the scalar and tensor insertions `γ⁰` and `γ⁰ σ^{+i}`, the correlator of the
 left-handed projections of the quark fields vanishes. -/
 theorem regularQuarkGluonQuarkCorrelator_leftChiralProjector_eq_zero
-    (hA : gamma5 * A = -(A * gamma5))
-    (hL : Integrable (quarkGluonQuarkLightConeProfile W ρ
-      (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A F f i v u))
-    (x₁ x₂ : ℝ) :
+    (hA : gamma5 * A = -(A * gamma5)) (x₁ x₂ : ℝ) :
     regularQuarkGluonQuarkCorrelator W ρ
-      (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A F f i v u hL x₁ x₂ =
-      0 := by
-  rw [regularQuarkGluonQuarkCorrelator_eq_integral]
-  simp [quarkGluonQuarkLightConeProfile_def,
-    quarkGluonQuarkTrilocal_leftChiralProjector_eq_zero (hA := hA)]
+        (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z))
+        A F f i v u
+      (integrable_quarkGluonQuarkLightConeProfile_leftChiralProjector W ρ ψ A F f i v u hA)
+      x₁ x₂ = 0 := by
+  rw [regularQuarkGluonQuarkCorrelator_eq_integral,
+    quarkGluonQuarkLightConeProfile_leftChiralProjector_eq_zero W ρ ψ A F f i v u hA]
+  simp
 
 /-- **Chiral-odd correlators connect opposite chiralities.** For a spin insertion anticommuting
 with `γ⁵`, the correlator of the right-handed projections of the quark fields vanishes. -/
 theorem regularQuarkGluonQuarkCorrelator_rightChiralProjector_eq_zero
-    (hA : gamma5 * A = -(A * gamma5))
-    (hR : Integrable (quarkGluonQuarkLightConeProfile W ρ
-      (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A F f i v u))
-    (x₁ x₂ : ℝ) :
+    (hA : gamma5 * A = -(A * gamma5)) (x₁ x₂ : ℝ) :
     regularQuarkGluonQuarkCorrelator W ρ
-      (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A F f i v u hR x₁ x₂ =
-      0 := by
-  rw [regularQuarkGluonQuarkCorrelator_eq_integral]
-  simp [quarkGluonQuarkLightConeProfile_def,
-    quarkGluonQuarkTrilocal_rightChiralProjector_eq_zero (hA := hA)]
+        (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A F f i v u
+      (integrable_quarkGluonQuarkLightConeProfile_rightChiralProjector W ρ ψ A F f i v u hA)
+      x₁ x₂ = 0 := by
+  rw [regularQuarkGluonQuarkCorrelator_eq_integral,
+    quarkGluonQuarkLightConeProfile_rightChiralProjector_eq_zero W ρ ψ A F f i v u hA]
+  simp
 
 end EpsilonEridani.Particles.Parton.HigherTwist
