@@ -305,6 +305,13 @@ theorem cycleMatroid_isLoop_iff : (cycleMatroid G).IsLoop e ↔ ∃ x, G.IsLoopA
   · rintro ⟨x, hx⟩
     exact ⟨fun ⟨_, hF⟩ => hx.notMem_of_isForest_restrict hF rfl, hx.edge_mem⟩
 
+/-- An edge that is not a self-loop is independent in the cycle matroid. -/
+theorem IsNonloopAt.cycleMatroid_indep_singleton {x : α} (h : G.IsNonloopAt e x) :
+    (cycleMatroid G).Indep {e} :=
+  Matroid.indep_singleton.mpr <| Matroid.isNonloop_of_not_isLoop h.edge_mem fun hl =>
+    have ⟨y, hy⟩ := cycleMatroid_isLoop_iff.mp hl
+    h.not_isLoopAt y hy
+
 /-- **The bases of the cycle matroid are the spanning forests.** -/
 @[simp]
 theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningForest F := by
@@ -402,16 +409,9 @@ theorem isSpanningForest_deleteEdges_singleton_iff (he : ¬ G.IsBridge e) :
 
 /-- Deleting a self-loop does not change the spanning forests. -/
 theorem IsLoopAt.isSpanningForest_deleteEdges_iff {x : α} (h : G.IsLoopAt e x) :
-    (G.deleteEdges {e}).IsSpanningForest F ↔ G.IsSpanningForest F := by
-  obtain ⟨B, hB⟩ := G.exists_isSpanningForest
-  have hcoind : (cycleMatroid G).Coindep {e} := Matroid.coindep_iff_exists'.mpr
-    ⟨⟨B, cycleMatroid_isBase_iff.mpr hB, subset_sdiff.mpr ⟨hB.subset_edgeSet,
-      disjoint_singleton_right.mpr (h.notMem_of_isForest_restrict hB.isForest)⟩⟩,
-      singleton_subset_iff.mpr h.edge_mem⟩
-  rw [← cycleMatroid_isBase_iff, ← cycleMatroid_delete, hcoind.delete_isBase_iff,
-    cycleMatroid_isBase_iff.symm]
-  exact and_iff_left_of_imp fun hF => disjoint_singleton_right.mpr
-    (h.notMem_of_isForest_restrict (cycleMatroid_indep_iff.mp hF.indep).2)
+    (G.deleteEdges {e}).IsSpanningForest F ↔ G.IsSpanningForest F :=
+  (isSpanningForest_deleteEdges_singleton_iff h.not_isBridge).trans
+    (and_iff_left_of_imp fun hF => h.notMem_of_isForest_restrict hF.isForest)
 
 /-- Restricting the graph to `F` restricts its cycle matroid to the actual edges in `F`. -/
 @[simp]
@@ -485,12 +485,8 @@ theorem isSpanningForest_contract_iff (hI : I ⊆ E(G)) (hIf : (G.restrict I).Is
 `F` not containing `e` for which `insert e F` is a spanning forest of `G`. -/
 theorem IsNonloopAt.isSpanningForest_contract_singleton_iff {x : α} (h : G.IsNonloopAt e x) :
     (G.contract {e}).IsSpanningForest F ↔ G.IsSpanningForest (insert e F) ∧ e ∉ F := by
-  have hind : (cycleMatroid G).Indep {e} := Matroid.indep_singleton.mpr <|
-    (Matroid.not_isLoop_iff (by simpa using h.edge_mem)).mp fun hl =>
-      have ⟨y, hy⟩ := cycleMatroid_isLoop_iff.mp hl
-      h.not_isLoopAt y hy
-  rw [cycleMatroid_indep_iff] at hind
-  rw [isSpanningForest_contract_iff hind.1 hind.2, union_singleton, disjoint_singleton_right]
+  obtain ⟨hsub, hforest⟩ := cycleMatroid_indep_iff.mp h.cycleMatroid_indep_singleton
+  rw [isSpanningForest_contract_iff hsub hforest, union_singleton, disjoint_singleton_right]
 
 variable [Finite V(G)] [Finite E(G)]
 

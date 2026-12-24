@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
+import EpsilonEridani.Mathematics.Graph.Bridge
 
 /-!
 # Deletion and contraction for the first Symanzik polynomial
@@ -54,10 +55,10 @@ private theorem finsum_isSpanningForest_mem_eq_symanzikU_contract (h : G.IsNonlo
       insert e '' {F | (G.contract {e}).IsSpanningForest F} := by
     ext F
     simp only [mem_ofPred_eq, mem_image, h.isSpanningForest_contract_singleton_iff]
-    refine ⟨fun ⟨hF, heF⟩ => ⟨F \ {e}, ?_, by rw [insert_sdiff_singleton, insert_eq_of_mem heF]⟩,
-      ?_⟩
-    · rw [insert_sdiff_singleton, insert_eq_of_mem heF]
-      exact ⟨hF, fun h => h.2 rfl⟩
+    constructor
+    · rintro ⟨hF, heF⟩
+      have hins : insert e (F \ {e}) = F := by rw [insert_sdiff_singleton, insert_eq_of_mem heF]
+      exact ⟨F \ {e}, ⟨by rwa [hins], fun h => h.2 rfl⟩, hins⟩
     · rintro ⟨F', ⟨hF', -⟩, rfl⟩
       exact ⟨hF', mem_insert e F'⟩
   rw [himage, finsum_mem_image ((insert_injOn_notMem e).mono fun F hF =>
@@ -83,26 +84,15 @@ theorem symanzikU_eq_X_mul_deleteEdges_add_contract [Finite E(G)] (h : G.IsNonlo
       ((isSpanningForest_deleteEdges_singleton_iff hb).mp hF).2 hF'.2
   rw [symanzikU_def R G, hS, finsum_mem_union hdisj finite_setOf_isSpanningForest
     (finite_setOf_isSpanningForest.subset fun F hF => hF.1),
-    finsum_isSpanningForest_mem_eq_symanzikU_contract h, symanzikU_def R (G.deleteEdges {e}),
-    mul_finsum_mem' _ _ finite_setOf_isSpanningForest]
-  congr 1
-  -- The complement in `E(G)` of a spanning forest missing `e` is that in `E(G \ e)` plus `e`.
-  refine finsum_mem_congr rfl fun F hF => ?_
-  have heF : e ∉ F := ((isSpanningForest_deleteEdges_singleton_iff hb).mp hF).2
-  have hcompl : E(G) \ F = insert e (E(G.deleteEdges {e}) \ F) := by
-    ext f
-    obtain rfl | hfe := eq_or_ne f e <;> simp [*, h.edge_mem]
-  rw [hcompl, finprod_mem_insert _ (by simp) (toFinite _)]
+    finsum_isSpanningForest_mem_eq_symanzikU_contract h, X_mul_symanzikU_deleteEdges h.edge_mem]
 
 /-- **Contraction of a bridge.** Contracting a bridge does not change the first Symanzik
 polynomial: every spanning forest contains the bridge. -/
 theorem symanzikU_eq_contract_of_isBridge (hb : G.IsBridge e) :
     symanzikU R G = symanzikU R (G.contract {e}) := by
   obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet hb.mem_edgeSet
-  have h : G.IsNonloopAt e x :=
-    ⟨y, fun hyx => (hyx ▸ hxy : G.IsLoopAt e x).not_isBridge hb, hxy⟩
   have hS : {F | G.IsSpanningForest F} = {F | G.IsSpanningForest F ∧ e ∈ F} :=
     ext fun F => (and_iff_left_of_imp hb.mem_of_isSpanningForest).symm
-  rw [symanzikU_def R G, hS, finsum_isSpanningForest_mem_eq_symanzikU_contract h]
+  rw [symanzikU_def R G, hS, finsum_isSpanningForest_mem_eq_symanzikU_contract (hb.isNonloopAt hxy)]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

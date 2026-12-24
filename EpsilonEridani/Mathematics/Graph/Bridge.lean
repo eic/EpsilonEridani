@@ -13,7 +13,7 @@ public import EpsilonEridani.Mathematics.Graph.Delete
 # Bridge components and forests of a multigraph
 
 Bridgeless subgraphs avoid all ambient bridges, and the bridge components partition the
-non-bridge edges.
+non-bridge edges, and a bridge is not a self-loop at either of its ends.
 
 For forests spanned by edge sets of a fixed multigraph, a cycle on a larger edge set leaves the
 forest, adding an edge keeps a forest exactly when its ends are not already joined, and a set of
@@ -30,6 +30,11 @@ namespace Graph
 open Set
 
 variable {α β : Type*} {G H : Graph α β} {e : β}
+
+/-- A bridge is not a self-loop at either of its ends. -/
+theorem IsBridge.isNonloopAt {x y : α} (hb : G.IsBridge e) (hxy : G.IsLink e x y) :
+    G.IsNonloopAt e x :=
+  isNonloopAt_iff_inc_not_isLoopAt.mpr ⟨hxy.inc_left, fun hl => hl.not_isBridge hb⟩
 
 /-- A bridgeless subgraph is contained in the graph obtained by deleting all ambient bridges. -/
 theorem le_deleteEdges_bridgeSet_of_forall_not_isBridge
