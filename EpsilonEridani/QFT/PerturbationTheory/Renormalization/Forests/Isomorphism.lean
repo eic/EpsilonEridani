@@ -141,10 +141,8 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
-    ((disjointPartsContractIso f hω M).edgeEquiv e).val = f.edgeEquiv
-      ⟨e, by
-        have he : (e : β) ∈ E(G) \ ⋃ γ ∈ M.val, E(γ) := by simpa using e.property
-        exact he.1⟩ := by
+    ((disjointPartsContractIso f hω M).edgeEquiv e).val =
+      f.edgeEquiv ⟨e, edgeSet_contract_subset e.property⟩ := by
   rw [disjointPartsContractIso, Iso.contractIso_edgeEquiv, Iso.coe_contractEdgeEquiv_apply]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization

@@ -87,6 +87,11 @@ theorem edgeSet_contract (G : Graph α β) (F : Set β) :
     E(G.contract F) = E(G) \ F := by
   simp [contract]
 
+/-- Every surviving edge of a contraction is an edge of the original graph. -/
+theorem _root_.EpsilonEridani.edgeSet_contract_subset : E(G.contract F) ⊆ E(G) := by
+  rw [edgeSet_contract]
+  exact sdiff_subset
+
 instance [Finite V(G)] : Finite V(G.contract F) := by
   rw [vertexSet_contract]
   exact ((Set.toFinite V(G)).image _).to_subtype
@@ -551,26 +556,25 @@ theorem _root_.EpsilonEridani.iso_contractVertexEquiv_eq_iff (f : Iso G H) (F : 
 def contractEdgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
     E(G.contract F) ≃ E(H.contract F') :=
   (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ E(G)))
-    (q := (· ∈ E(G.contract F))) (fun {_} he => (edgeSet_contract G F ▸ he).1)).symm.trans
+    (q := (· ∈ E(G.contract F)))
+    (fun {_} he => EpsilonEridani.edgeSet_contract_subset he)).symm.trans
     ((f.edgeEquiv.subtypeEquiv (fun e => by simp [← h])).trans
-      (Equiv.subtypeSubtypeEquivSubtype (fun {_} he => (edgeSet_contract H _ ▸ he).1)))
+      (Equiv.subtypeSubtypeEquivSubtype (fun {_} he => EpsilonEridani.edgeSet_contract_subset he)))
 
 /-- Surviving edge identities are transported by the original isomorphism. -/
 @[simp]
 theorem coe_contractEdgeEquiv_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (e : E(G.contract F)) :
-    (f.contractEdgeEquiv F h e).val = f.edgeEquiv ⟨e, by
-      have he : (e : β) ∈ E(G) \ F := by simpa using e.property
-      exact he.1⟩ :=
+    (f.contractEdgeEquiv F h e).val =
+      f.edgeEquiv ⟨e, EpsilonEridani.edgeSet_contract_subset e.property⟩ :=
   (rfl)
 
 /-- The inverse equivalence on surviving edges acts by the original inverse edge equivalence. -/
 @[simp]
 theorem _root_.EpsilonEridani.coe_iso_contractEdgeEquiv_symm_apply (f : Iso G H) (F : Set β)
     (h : f.mapEdgeSet F = F') (e : E(H.contract F')) :
-    ((f.contractEdgeEquiv F h).symm e).val = f.edgeEquiv.symm ⟨e, by
-      have he : (e : β') ∈ E(H) \ F' := by simpa using e.property
-      exact he.1⟩ :=
+    ((f.contractEdgeEquiv F h).symm e).val =
+      f.edgeEquiv.symm ⟨e, EpsilonEridani.edgeSet_contract_subset e.property⟩ :=
   (rfl)
 
 /-- Isomorphic multigraphs contracted along corresponding edge sets are isomorphic.
@@ -580,11 +584,12 @@ noncomputable def contractIso (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F
   vertexEquiv := f.contractVertexEquiv F h
   edgeEquiv := f.contractEdgeEquiv F h
   map_isLink_iff e x y := by
-    have he : (e : β) ∈ E(G) ∧ (e : β) ∉ F := by simpa using e.property
-    let e₀ : E(G) := ⟨e, he.1⟩
-    have he' : (f.edgeEquiv e₀ : β') ∉ F' := by simpa [← h] using he.2
+    let e₀ : E(G) := ⟨e, EpsilonEridani.edgeSet_contract_subset e.property⟩
+    have he : (e : β) ∉ F := (show (e : β) ∈ E(G) \ F from
+      edgeSet_contract G F ▸ e.property).2
+    have he' : (f.edgeEquiv e₀ : β') ∉ F' := by simpa [← h] using he
     simp only [coe_contractEdgeEquiv_apply, contract_isLink_iff]
-    rw [and_iff_right he', and_iff_right he.2]
+    rw [and_iff_right he', and_iff_right he]
     constructor
     · rintro ⟨a, b, hab, ha, hb⟩
       let a₀ : V(H) := ⟨a, hab.left_mem⟩
