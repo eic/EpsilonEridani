@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import EpsilonEridani.Particles.Parton.TMD.Reduction
 public import EpsilonEridani.Mathematics.Gaussian
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntegralEqImproperExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
@@ -136,12 +137,6 @@ theorem truncatedTransverseMoment_zero (M Λ : ℝ) (F : GTMD.Transverse → ℝ
     truncatedTransverseMoment M 0 Λ F = ∫ kT in ball 0 Λ, F kT := by
   simp [truncatedTransverseMoment]
 
-/-- **Removing the cutoff.** For an integrable profile `F` on the transverse plane, the integral
-over the disc `|k_T| < Λ` converges to the integral over the whole plane as `Λ → ∞`. -/
-theorem tendsto_setIntegral_ball_of_integrable {F : GTMD.Transverse → ℝ} (hF : Integrable F) :
-    Tendsto (fun Λ => ∫ kT in ball 0 Λ, F kT) atTop (𝓝 (∫ kT, F kT)) :=
-  (aecover_ball tendsto_id).integral_tendsto_of_countably_generated hF
-
 /-- When the integrand of the `n`-th moment is integrable, the truncated moments converge to it as
 the cutoff is removed. -/
 theorem tendsto_truncatedTransverseMoment {M : ℝ} {n : ℕ} {F : GTMD.Transverse → ℝ}
@@ -149,7 +144,7 @@ theorem tendsto_truncatedTransverseMoment {M : ℝ} {n : ℕ} {F : GTMD.Transver
     Tendsto (fun Λ => truncatedTransverseMoment M n Λ F) atTop
       (𝓝 (transverseMoment M n F)) := by
   simpa only [truncatedTransverseMoment_def, transverseMoment_def] using
-    tendsto_setIntegral_ball_of_integrable hF
+    tendsto_setIntegral_ball_of_integrable 0 hF
 
 /-! ### Azimuthally symmetric profiles -/
 
@@ -260,7 +255,7 @@ theorem tendsto_setIntegral_ball_inverseSquareTail_atTop {k₀ : ℝ} (hk₀ : 0
 theorem not_integrable_inverseSquareTail {k₀ : ℝ} (hk₀ : 0 < k₀) :
     ¬ Integrable (inverseSquareTail k₀) := fun h =>
   not_tendsto_nhds_of_tendsto_atTop (tendsto_setIntegral_ball_inverseSquareTail_atTop hk₀) _
-    (tendsto_setIntegral_ball_of_integrable h)
+    (tendsto_setIntegral_ball_of_integrable 0 h)
 
 /-- **The zeroth moment diverges logarithmically.** If a profile `F` is `c / k_T²` at large
 transverse momentum up to an integrable remainder, its integral over the disc `|k_T| < Λ` is
@@ -271,7 +266,7 @@ theorem tendsto_setIntegral_ball_sub_log_of_integrable_sub_mul_inverseSquareTail
     Tendsto (fun Λ => (∫ kT in ball 0 Λ, F kT) - 2 * π * c * log Λ) atTop
       (𝓝 ((∫ kT, F kT - c * inverseSquareTail k₀ kT) - 2 * π * c * log k₀)) := by
   refine Tendsto.congr' ?_
-    ((tendsto_setIntegral_ball_of_integrable hF).sub_const (2 * π * c * log k₀))
+    ((tendsto_setIntegral_ball_of_integrable 0 hF).sub_const (2 * π * c * log k₀))
   filter_upwards [eventually_ge_atTop k₀] with Λ hΛ
   have hsplit : ∫ kT in ball 0 Λ, F kT =
       (∫ kT in ball 0 Λ, F kT - c * inverseSquareTail k₀ kT) +
