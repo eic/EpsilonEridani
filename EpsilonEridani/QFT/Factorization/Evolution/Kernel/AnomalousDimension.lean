@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
-import EpsilonEridani.Mathematics.Analysis.Complex.RightHalfPlane
+import EpsilonEridani.Mathematics.Analysis.Normed.Field.Basic
 
 /-!
 # The leading-order anomalous dimensions as meromorphic functions of `N`
@@ -230,8 +230,9 @@ theorem norm_gammaQQ_sub_le {a : ℝ} (ha : 0 < a) {N M : ℂ} (hN : a ≤ N.re)
     rw [gammaQQ_apply, gammaQQ_apply, hsplit hN, hsplit hM]
     ring
   have hS := norm_complexHarmonic_sub_le ha hN hM
-  have hI := norm_inv_sub_inv_le_of_le_re ha hN hM
-  have hI₁ := norm_inv_sub_inv_le_of_le_re (by linarith) (hre hN) (hre hM)
+  have hI := norm_inv_sub_inv_le_of_le_norm ha (hN.trans (re_le_norm N)) (hM.trans (re_le_norm M))
+  have hI₁ := norm_inv_sub_inv_le_of_le_norm (by linarith) ((hre hN).trans (re_le_norm _))
+    ((hre hM).trans (re_le_norm _))
   rw [show N + 1 - (M + 1) = N - M by ring] at hI₁
   rw [heq, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_assoc]
   gcongr

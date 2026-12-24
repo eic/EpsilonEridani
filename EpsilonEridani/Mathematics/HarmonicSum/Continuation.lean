@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Digamma.Extensions
-import EpsilonEridani.Mathematics.Analysis.Complex.RightHalfPlane
+import EpsilonEridani.Mathematics.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 
@@ -221,7 +221,8 @@ theorem norm_complexHarmonic_sub_le {a : ℝ} (ha : 0 < a) {s t : ℂ} (hs : a �
       ring
     have hst : s + 1 + n - (t + 1 + n) = s - t := by ring
     rw [heq, htel, mul_one_div]
-    refine (norm_inv_sub_inv_le_of_le_re (by positivity) (hre hs n) (hre ht n)).trans ?_
+    refine (norm_inv_sub_inv_le_of_le_norm (by positivity) ((hre hs n).trans (re_le_norm _))
+      ((hre ht n).trans (re_le_norm _))).trans ?_
     rw [hst, sq]
     gcongr
     linarith

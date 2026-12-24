@@ -40,11 +40,19 @@ The moment `γ_qq` is meromorphic with poles at the non-positive integers, so it
 all of `ℂ`. On the closed half-plane `1 ≤ Re J`, which contains every physical spin and the
 Mellin inversion contour, it is Lipschitz with constant `(13/4) |C_F|` (`norm_gammaQQ_sub_le` at
 `a = 1`). The trajectory `nonSingletTrajectory` is `γ` precomposed with the nearest-point
-retraction `EpsilonEridani.reRetraction 1` onto that half-plane: it is the one-loop anomalous
-dimension on the half-plane (`nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re`) and is
-Lipschitz on all of `ℂ` with constant `lip = (|α_s| / π) (13/4) |C_F|`. The hypothesis
+retraction `EpsilonEridani.reRetraction 1` onto that half-plane: its spacelike anomalous dimension
+is the one-loop one on the half-plane (`nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re`)
+and is Lipschitz on all of `ℂ` with constant `lip = (|α_s| / π) (13/4) |C_F|`. The hypothesis
 `lip < 1` of `ReggeTrajectory` is therefore the explicit weak-coupling condition
 `|α_s| · 13 |C_F| < 4π`; for `C_F = 4/3` it reads `|α_s| < 3π/13 ≈ 0.72`.
+
+The timelike anomalous dimension `γ_T(N)` reads the spacelike one at the shifted spin
+`N - γ_T(N)`, which can leave the half-plane even when `N` does not: on the contour `Re N = 1` at
+large `Im N`, `Re γ_qq(N) < 0` for `C_F > 0`, so for `α_s > 0` the spacelike `γ(N)`, and with it
+`γ_T(N)` at first order, has positive real part. So `γ_T(N)` is the one-loop timelike anomalous
+dimension, the solution of `γ = γ(N - γ)` for the unretracted `γ`, only where
+`1 ≤ Re (N - γ_T(N))` (`nonSingletTrajectory_reciprocity`); elsewhere it is the timelike anomalous
+dimension of the retracted trajectory.
 
 ## Main definitions
 
@@ -60,14 +68,17 @@ Lipschitz on all of `ℂ` with constant `lip = (|α_s| / π) (13/4) |C_F|`. The 
 * `nonSingletTrajectory_spacelikeAnomalousDim_of_one_le_re`: the trajectory is the one-loop
   anomalous dimension on `1 ≤ Re J`.
 * `nonSingletTrajectory_reciprocity`: reciprocity instantiated at the one-loop trajectory,
-  `γ_T(N) = γ(N - γ_T(N))` whenever `N - γ_T(N)` lies in the half-plane.
+  `γ_T(N) = γ(N - γ_T(N))` whenever `N - γ_T(N)` lies in the half-plane, so that `γ_T(N)` is the
+  one-loop timelike anomalous dimension there.
 * `nonSingletTrajectory_timelikeAnomalousDim_one`: the timelike anomalous dimension also vanishes
   at `N = 1`.
-* `norm_nonSingletTrajectory_timelike_sub_spacelike_le`: **Gribov-Lipatov at first order.** The
-  timelike and spacelike anomalous dimensions differ by at most a constant times `α_s²`: they agree
-  at first order in the coupling.
-* `exists_reggeTrajectory_timelikeAnomalousDim_ne_spacelikeAnomalousDim`: the relation fails
-  beyond first order; a trajectory with the explicit `lip = 1/2` has `γ_T(1) ≠ γ_S(1)`.
+* `norm_nonSingletTrajectory_timelike_sub_spacelike_le`: **Gribov-Lipatov at first order.** For
+  `1 ≤ Re N`, the trajectory's timelike anomalous dimension and the one-loop spacelike one differ
+  by at most a constant times `α_s²`. Where also `1 ≤ Re (N - γ_T(N))`, so that `γ_T(N)` is the
+  one-loop timelike anomalous dimension, this says the two agree at first order in the coupling.
+
+That the agreement does not persist beyond first order, already for an affine trajectory, is
+`ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`.
 
 ## References
 
@@ -117,11 +128,14 @@ theorem nonSingletSpacelikeAnomalousDim_two (αs : ℝ) :
   simp only [nonSingletSpacelikeAnomalousDim_apply, gammaQQ_two]
   ring
 
+/-- The norm of the coupling prefactor `-(α_s / π)`. -/
+private theorem norm_neg_ofReal_div_pi (αs : ℝ) : ‖-((αs : ℂ) / π)‖ = |αs| / π := by
+  simp [abs_of_pos Real.pi_pos]
+
 /-- The norm of the one-loop anomalous dimension is `|α_s| / π` times that of `γ_qq`. -/
 theorem norm_nonSingletSpacelikeAnomalousDim (αs : ℝ) (J : ℂ) :
     ‖nonSingletSpacelikeAnomalousDim c αs J‖ = |αs| / π * ‖gammaQQ c J‖ := by
-  rw [nonSingletSpacelikeAnomalousDim_apply, norm_mul, norm_neg, ← ofReal_div, norm_real,
-    Real.norm_eq_abs, abs_div, abs_of_pos Real.pi_pos]
+  rw [nonSingletSpacelikeAnomalousDim_apply, norm_mul, norm_neg_ofReal_div_pi]
 
 /-- On the closed half-plane `1 ≤ Re J` the one-loop anomalous dimension is Lipschitz in the
 spin with constant `(|α_s| / π) (13/4) |C_F|`. -/
@@ -131,8 +145,7 @@ theorem norm_nonSingletSpacelikeAnomalousDim_sub_le (αs : ℝ) {J M : ℂ} (hJ 
       |αs| / π * (13 / 4 * |c.cF|) * ‖J - M‖ := by
   have h := norm_gammaQQ_sub_le c one_pos hJ hM
   rw [nonSingletSpacelikeAnomalousDim_apply, nonSingletSpacelikeAnomalousDim_apply, ← mul_sub,
-    norm_mul, norm_neg, ← ofReal_div, norm_real, Real.norm_eq_abs, abs_div,
-    abs_of_pos Real.pi_pos]
+    norm_mul, norm_neg_ofReal_div_pi]
   calc |αs| / π * ‖gammaQQ c J - gammaQQ c M‖
       ≤ |αs| / π * (|c.cF| * (2 / 1 + 1 / 1 ^ 2 + 1 / (1 + 1) ^ 2) * ‖J - M‖) := by gcongr
     _ = |αs| / π * (13 / 4 * |c.cF|) * ‖J - M‖ := by ring
@@ -159,8 +172,7 @@ def nonSingletTrajectory (αs : ℝ) (hweak : |αs| / π * (13 / 4 * |c.cF|) < 1
   twist := 2
   spacelikeAnomalousDim := nonSingletSpacelikeAnomalousDim c αs ∘ reRetraction 1
   lip := Real.toNNReal (|αs| / π * (13 / 4 * |c.cF|))
-  lipschitz :=
-    lipschitzWith_comp_reRetraction (lipschitzOnWith_nonSingletSpacelikeAnomalousDim c αs)
+  lipschitz := (lipschitzOnWith_nonSingletSpacelikeAnomalousDim c αs).comp_reRetraction
   lip_lt_one := by rwa [Real.toNNReal_lt_one]
 
 variable {c} {αs : ℝ} (hweak : |αs| / π * (13 / 4 * |c.cF|) < 1)
@@ -212,9 +224,14 @@ theorem nonSingletTrajectory_timelikeAnomalousDim_one :
   rwa [hS, add_zero] at h
 
 /-- **The Gribov-Lipatov relation at first order.** On the half-plane `1 ≤ Re N`, the timelike
-anomalous dimension of the one-loop non-singlet trajectory differs from the spacelike one by at
-most `(α_s / π)² (13/4) |C_F| ‖γ_qq(N)‖ / (1 - lip)`: the two agree at first order in the coupling,
-and differ at most at second order. -/
+anomalous dimension of the one-loop non-singlet trajectory differs from the one-loop spacelike one
+by at most `(α_s / π)² (13/4) |C_F| ‖γ_qq(N)‖ / (1 - lip)`.
+
+Where also `1 ≤ Re (N - γ_T(N))`, the trajectory's `γ_T(N)` is the one-loop timelike anomalous
+dimension (`nonSingletTrajectory_reciprocity`), and the bound says that the timelike and spacelike
+anomalous dimensions agree at first order in the coupling and differ at most at second order.
+Elsewhere `γ_T(N)` reads the retracted trajectory off the half-plane, and the bound is about that
+retracted trajectory. -/
 theorem norm_nonSingletTrajectory_timelike_sub_spacelike_le {N : ℂ} (hN : 1 ≤ N.re) :
     ‖(nonSingletTrajectory c αs hweak).timelikeAnomalousDim N -
         nonSingletSpacelikeAnomalousDim c αs N‖ ≤
@@ -241,25 +258,6 @@ theorem norm_nonSingletTrajectory_timelike_sub_spacelike_le {N : ℂ} (hN : 1 �
     _ ≤ ℓ * (|αs| / π) * ‖gammaQQ c N‖ := by
       rw [mul_assoc ℓ]
       gcongr
-
-/-! ### Failure beyond first order -/
-
-/-- **The Gribov-Lipatov relation fails beyond first order.** There is a Regge trajectory, with
-the explicit Lipschitz constant `1/2`, whose timelike and spacelike anomalous dimensions differ:
-for the affine trajectory `γ_S(J) = J / 2` they are `1/3` and `1/2` at spin one. -/
-theorem exists_reggeTrajectory_timelikeAnomalousDim_ne_spacelikeAnomalousDim :
-    ∃ T : ReggeTrajectory,
-      T.lip = 1 / 2 ∧ T.timelikeAnomalousDim 1 ≠ T.spacelikeAnomalousDim 1 := by
-  have hnorm : ‖(1 / 2 : ℂ)‖₊ = 1 / 2 := by
-    ext
-    simp
-  have ha : ‖(1 / 2 : ℂ)‖₊ < 1 := by
-    rw [hnorm]
-    norm_num
-  refine ⟨ReggeTrajectory.affineTrajectory 2 (1 / 2) 0 ha, hnorm, ?_⟩
-  rw [ReggeTrajectory.affineTrajectory_timelikeAnomalousDim]
-  simp only [ReggeTrajectory.affineTrajectory]
-  norm_num
 
 end Evolution
 end Factorization

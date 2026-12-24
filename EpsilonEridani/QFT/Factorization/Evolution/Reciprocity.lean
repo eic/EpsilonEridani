@@ -76,6 +76,9 @@ spacelike one.
   defined.
 - `affineTrajectory` and `affineTrajectory_spacelike_sub_timelike` exhibit the whole structure
   on a solvable trajectory and display the reciprocity-violating difference explicitly.
+- `ReggeTrajectory.exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim`: the two anomalous
+  dimensions genuinely differ beyond first order; a trajectory with `lip = 1/2` has
+  `γ_T 1 ≠ γ_S 1`.
 
 ## iv. Conventions
 
@@ -346,6 +349,21 @@ def affineTrajectory (twist a b : ℂ) (ha : ‖a‖₊ < 1) : ReggeTrajectory w
     exact hEq.le
   lip_lt_one := ha
 
+@[simp]
+lemma affineTrajectory_twist (twist a b : ℂ) (ha : ‖a‖₊ < 1) :
+    (affineTrajectory twist a b ha).twist = twist :=
+  (rfl)
+
+@[simp]
+lemma affineTrajectory_spacelikeAnomalousDim (twist a b : ℂ) (ha : ‖a‖₊ < 1) (J : ℂ) :
+    (affineTrajectory twist a b ha).spacelikeAnomalousDim J = a * J + b :=
+  (rfl)
+
+@[simp]
+lemma affineTrajectory_lip (twist a b : ℂ) (ha : ‖a‖₊ < 1) :
+    (affineTrajectory twist a b ha).lip = ‖a‖₊ :=
+  (rfl)
+
 lemma affineTrajectory_one_add_ne_zero {a : ℂ} (ha : ‖a‖₊ < 1) : (1 : ℂ) + a ≠ 0 := by
   intro h
   have hva : a = -1 := by linear_combination h
@@ -375,6 +393,22 @@ lemma affineTrajectory_spacelike_sub_timelike (twist a b : ℂ) (ha : ‖a‖₊
   change a * N + b - (a * N + b) / (1 + a) = a * (a * N + b) / (1 + a)
   field_simp
   ring
+
+/-- **The Gribov-Lipatov relation fails beyond first order.** There is a Regge trajectory, with
+the explicit Lipschitz constant `1/2`, whose timelike and spacelike anomalous dimensions differ:
+for the affine trajectory `γ_S(J) = J / 2` they are `1/3` and `1/2` at spin one. -/
+theorem exists_timelikeAnomalousDim_ne_spacelikeAnomalousDim :
+    ∃ T : ReggeTrajectory,
+      T.lip = 1 / 2 ∧ T.timelikeAnomalousDim 1 ≠ T.spacelikeAnomalousDim 1 := by
+  have hnorm : ‖(1 / 2 : ℂ)‖₊ = 1 / 2 := by
+    ext
+    simp
+  have ha : ‖(1 / 2 : ℂ)‖₊ < 1 := by
+    rw [hnorm]
+    norm_num
+  refine ⟨affineTrajectory 2 (1 / 2) 0 ha, by rw [affineTrajectory_lip, hnorm], ?_⟩
+  rw [affineTrajectory_timelikeAnomalousDim, affineTrajectory_spacelikeAnomalousDim]
+  norm_num
 
 end ReggeTrajectory
 
