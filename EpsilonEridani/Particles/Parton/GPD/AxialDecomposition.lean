@@ -19,8 +19,8 @@ and transfer strictly below the minimum-transfer boundary. At zero skewness the
 pseudoscalar structure vanishes, even for nonzero transverse transfer. At minimum
 transfer, the kernel is the line spanned by `(ξ², 1 - ξ²)`.
 The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
-coefficients. Thus hermiticity of the matrix elements makes the coefficients at `-ξ` the
-complex conjugates of those at `ξ`.
+coefficients. Thus for matrix elements admitting this decomposition, hermiticity makes the
+coefficients at `-ξ` the complex conjugates of those at `ξ`.
 
 The equivalence onto the range extracts coefficients of correlators admitting the
 axial decomposition. A general correlator's membership in this range requires a
@@ -297,7 +297,9 @@ theorem diracBar_axialGpdVertex (c : ℂ × ℂ) :
 /-- Hermiticity fixes the axial coefficients at the exchanged kinematics. Suppose the on-shell
 matrix elements with coefficients `c'` at the exchanged kinematics are the complex conjugates of
 those with coefficients `c`. Then `c' = c*` at nonzero skewness strictly below the
-minimum-transfer boundary. This is `(Htilde, Etilde)(x, -ξ, t) = (Htilde, Etilde)(x, ξ, t)*`. -/
+minimum-transfer boundary. This is the vertex-level form of
+`(Htilde, Etilde)(x, -ξ, t) = (Htilde, Etilde)(x, ξ, t)*` for matrix elements admitting the
+decomposition. -/
 theorem axialGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) {c c' : ℂ × ℂ}
     (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →

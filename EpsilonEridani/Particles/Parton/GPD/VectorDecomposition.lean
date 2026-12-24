@@ -22,8 +22,9 @@ when `t < t₀(ξ)`. This establishes uniqueness on the actual mass-shell spinor
 At `t = t₀(ξ)` the nonzero coefficient pair `(ξ², 1 - ξ²)` gives zero on shell.
 At forward kinematics the Pauli structure vanishes, so the vector correlator cannot fix `E` there.
 The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
-coefficients. Thus hermiticity of the matrix elements makes the coefficients at `-ξ` the
-complex conjugates of those at `ξ`.
+coefficients. Thus for matrix elements admitting this decomposition, hermiticity makes the
+coefficients at `-ξ` the complex conjugates of those at `ξ`; this is a statement about the
+vertex, and existence of the decomposition for the quark correlator is not proved here.
 
 The linear equivalence onto the range of the two structures is the coefficient extraction
 for correlators admitting this decomposition. Lorentz and discrete-symmetry restrictions
@@ -341,8 +342,9 @@ theorem diracBar_vectorGpdVertex (c : ℂ × ℂ) :
 /-- Hermiticity fixes the vector coefficients at the exchanged kinematics. Suppose the
 on-shell matrix elements with coefficients `c'` at the exchanged kinematics are the complex
 conjugates of those with coefficients `c`. Then `c' = c*` strictly below the minimum-transfer
-boundary. Since exchanging the hadrons reverses the skewness and keeps `t`, this is
-`(H, E)(x, -ξ, t) = (H, E)(x, ξ, t)*`. -/
+boundary. Since exchanging the hadrons reverses the skewness and keeps `t`, this is the
+vertex-level form of `(H, E)(x, -ξ, t) = (H, E)(x, ξ, t)*` for matrix elements admitting the
+decomposition. -/
 theorem vectorGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
     {c c' : ℂ × ℂ}
     (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
