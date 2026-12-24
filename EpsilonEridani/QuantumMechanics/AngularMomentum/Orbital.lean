@@ -91,8 +91,8 @@ along the rotation field `b × r`, times `-i`. -/
 noncomputable def orbitalAngularMomentumAlong (b : Fin 3 → ℝ) (ψ : ℝ³ → V) (x : ℝ³) : V :=
   -(I • lieDeriv ℝ ψ (euclideanCrossProduct (toLp 2 b)) x)
 
-/-- The defining formula `(L · b) ψ (r) = -i Dψ(r) (b × r)`, with `D` the Lie derivative along the
-rotation field. -/
+/-- The defining formula `(L · b) ψ (r) = -i Dψ(r) (b × r)`, with `Dψ(r)` the Fréchet derivative
+of `ψ` at `r`: `-i` times the Lie derivative of `ψ` at `r` along the rotation field `r ↦ b × r`. -/
 theorem orbitalAngularMomentumAlong_def (b : Fin 3 → ℝ) (ψ : ℝ³ → V) (x : ℝ³) :
     orbitalAngularMomentumAlong b ψ x =
       -(I • lieDeriv ℝ ψ (euclideanCrossProduct (toLp 2 b)) x) :=
