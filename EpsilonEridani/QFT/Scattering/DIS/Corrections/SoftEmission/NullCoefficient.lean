@@ -39,7 +39,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 /-- The soft-real logarithm's null-angle coefficient is a signed sum of invariant
 Feynman-parameter integrals, one for each pair of legs. The two momenta in each
 pair are timelike and lie in the same time cone. -/
-theorem eikonalAngularAverage_one_eq_sum (L : ι → ChargedLeg (Lorentz.Vector 3))
+theorem eikonalAngularAverage_one_eq_neg_sum (L : ι → ChargedLeg (Lorentz.Vector 3))
     (M : κ → ChargedLeg (Lorentz.Vector 3))
     (hL : ∀ i, 0 < ⟪(L i).momentum, (L i).momentum⟫ₘ)
     (hM : ∀ j, 0 < ⟪(M j).momentum, (M j).momentum⟫ₘ)
@@ -97,11 +97,11 @@ theorem eikonalAngularAverage_one_invariant
         eikonalAngularAverage L M 1 := by
   let L' (i : ι) := { L i with momentum := Λ • (L i).momentum }
   let M' (j : κ) := { M j with momentum := Λ • (M j).momentum }
-  have h := eikonalAngularAverage_one_eq_sum L' M'
+  have h := eikonalAngularAverage_one_eq_neg_sum L' M'
     (by simpa only [L', minkowskiProduct_invariant] using hL)
     (by simpa only [M', minkowskiProduct_invariant] using hM)
     (by simpa only [L', M', minkowskiProduct_invariant] using hLM)
-  have h' := eikonalAngularAverage_one_eq_sum L M hL hM hLM
+  have h' := eikonalAngularAverage_one_eq_neg_sum L M hL hM hLM
   refine h.trans ?_
   rw [h']
   simp only [L', M', ChargedLeg.signedCharge, minkowskiProduct_invariant]
