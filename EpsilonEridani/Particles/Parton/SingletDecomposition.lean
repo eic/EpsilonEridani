@@ -374,7 +374,11 @@ end Field
 
 section Matrix
 
-variable {R : Type*} [CommSemiring R] [DecidableEq Flavor]
+variable [DecidableEq Flavor]
+
+section Zero
+
+variable {R : Type*} [Zero R]
 
 /-- The flavour structure of a kernel matrix on the parton species whose quark lines conserve
 flavour and whose four channels are blind to the flavour and to the distinction between quark and
@@ -441,7 +445,7 @@ theorem flavorBlindMatrix_conj_conj (s t : Species Flavor) :
 
 section Induction
 
-variable {S T : Type*} [CommSemiring S] [CommSemiring T] {qq qg gq gg : R}
+variable {S T : Type*} [Zero S] [Zero T] {qq qg gq gg : R}
   {qq' qg' gq' gg' : S} {qq'' qg'' gq'' gg'' : T}
 
 /-- **Entrywise relations between three flavour-blind matrices.** A relation `p` holds between the
@@ -479,6 +483,10 @@ theorem transpose_flavorBlindMatrix :
       flavorBlindMatrix qq gq qg gg := by
   ext s t
   cases s <;> cases t <;> simp [eq_comm]
+
+end Zero
+
+variable {R : Type*} [CommSemiring R] (qq qg gq gg : R)
 
 /-- The `2 × 2` matrix by which a flavour-blind kernel acts on the pair `(Σ, g)` of the quark
 singlet and the gluon: its quark-from-gluon entry is the singlet combination `2 n_f qg`. The flavour
