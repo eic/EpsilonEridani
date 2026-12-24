@@ -10,7 +10,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 /-!
 # Chiral-even and chiral-odd spin insertions
 
-A quark bilinear `ψ̄ Γ ψ = ψ† A ψ` is recorded by its spin insertion `A = γ⁰ Γ`, an
+A quark bilinear `ψbar Γ ψ = ψ† A ψ` is recorded by its spin insertion `A = γ⁰ Γ`, an
 endomorphism of the Dirac spinors. Physlib's chiral projectors `P_L = (1 - γ⁵)/2` and
 `P_R = (1 + γ⁵)/2` resolve the identity, so `A` splits into the four blocks `P_χ A P_χ'`, and the
 bilinear into the terms `(P_χ ψ)† A (P_χ' ψ)`. The *chiral-even part* `P_L A P_L + P_R A P_R`
@@ -250,7 +250,7 @@ theorem rightChiralProjector_mul_mul_rightChiralProjector_eq_zero {A : Module.En
 /-! ### The standard Dirac structures -/
 
 /-- The insertion `γ⁰ Γ` commutes with `γ⁵` exactly when `Γ` anticommutes with it: a Dirac
-structure `Γ` anticommuting with `γ⁵` gives a chiral-even bilinear `ψ̄ Γ ψ`. -/
+structure `Γ` anticommuting with `γ⁵` gives a chiral-even bilinear `ψbar Γ ψ`. -/
 theorem commute_gamma5_gamma_inl_zero_mul_iff {Γ : Module.End ℂ Dirac} :
     Commute gamma5 (gamma (Sum.inl 0) * Γ) ↔ gamma5 * Γ = -(Γ * gamma5) := by
   have h0 := gamma5_mul_gamma (Sum.inl 0)
@@ -262,7 +262,7 @@ theorem commute_gamma5_gamma_inl_zero_mul_iff {Γ : Module.End ℂ Dirac} :
     simp only [mul_assoc, h, mul_neg, neg_neg]
 
 /-- The insertion `γ⁰ Γ` anticommutes with `γ⁵` exactly when `Γ` commutes with it: a Dirac
-structure `Γ` commuting with `γ⁵` gives a chiral-odd bilinear `ψ̄ Γ ψ`. -/
+structure `Γ` commuting with `γ⁵` gives a chiral-odd bilinear `ψbar Γ ψ`. -/
 theorem gamma5_mul_gamma_inl_zero_mul_eq_neg_iff {Γ : Module.End ℂ Dirac} :
     gamma5 * (gamma (Sum.inl 0) * Γ) = -(gamma (Sum.inl 0) * Γ * gamma5) ↔
       Commute gamma5 Γ := by
