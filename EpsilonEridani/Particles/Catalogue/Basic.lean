@@ -113,14 +113,11 @@ otherwise the antiparticle of the species stored at the negated key. The body is
 lookup in a concrete catalogue computes. -/
 @[expose]
 def species (k : ℤ) : Option Species :=
-  match c.lookup k with
-  | some s => some s
-  | none => (c.lookup (-k)).map Species.antiparticle
+  (c.lookup k).or ((c.lookup (-k)).map Species.antiparticle)
 
 /-- At a key that is present, `species` returns the stored species. -/
-theorem species_of_mem {k : ℤ} (hk : k ∈ c) : c.species k = c.lookup k := by
-  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (AList.lookup_isSome.mpr hk)
-  simp [species, hs]
+theorem species_of_mem {k : ℤ} (hk : k ∈ c) : c.species k = c.lookup k :=
+  Option.or_of_isSome (AList.lookup_isSome.mpr hk)
 
 /-- At a key that is absent, `species` returns the antiparticle of the species at the negated
 key, if there is one. -/
@@ -197,13 +194,14 @@ end Table
 namespace Table
 
 /-- The species at a finite set of keys form a complete isospin multiplet. Some member has a
-doubled isospin `2I`; at every key `Table.species` returns a species whose record is in the same
-multiplet as that member and whose charge is one of those `isospinCharges` admits; every admitted
-charge occurs; and there are `2I + 1` keys. Members are looked up through `Table.species`, so a
-multiplet may contain antiparticles, such as the negative pion in the pion triplet. -/
+doubled isospin `2I`; at every key `Table.species` returns a species whose record has the same
+isospin quantum numbers as that member and whose charge is one of those `isospinCharges` admits;
+every admitted charge occurs; and there are `2I + 1` keys. Members are looked up through
+`Table.species`, so a multiplet may contain antiparticles, such as the negative pion in the pion
+triplet. -/
 def IsIsospinMultiplet (c : Table) (ks : Finset ℤ) : Prop :=
   ∃ k₀ ∈ ks, ∃ s₀ ∈ c.species k₀, ∃ i ∈ s₀.record.twoI,
-    (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinMultiplet s₀.record ∧
+    (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinQuantumNumbers s₀.record ∧
       s.record.charge3 ∈ isospinCharges i s₀.record.baryonFlavorSum3) ∧
     (∀ q ∈ isospinCharges i s₀.record.baryonFlavorSum3,
       ∃ k ∈ ks, ∃ s ∈ c.species k, s.record.charge3 = q) ∧
@@ -211,7 +209,7 @@ def IsIsospinMultiplet (c : Table) (ks : Finset ℤ) : Prop :=
 
 theorem isIsospinMultiplet_iff (c : Table) (ks : Finset ℤ) : c.IsIsospinMultiplet ks ↔
     ∃ k₀ ∈ ks, ∃ s₀ ∈ c.species k₀, ∃ i ∈ s₀.record.twoI,
-      (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinMultiplet s₀.record ∧
+      (∀ k ∈ ks, ∃ s ∈ c.species k, s.record.SameIsospinQuantumNumbers s₀.record ∧
         s.record.charge3 ∈ isospinCharges i s₀.record.baryonFlavorSum3) ∧
       (∀ q ∈ isospinCharges i s₀.record.baryonFlavorSum3,
         ∃ k ∈ ks, ∃ s ∈ c.species k, s.record.charge3 = q) ∧
@@ -229,8 +227,7 @@ theorem IsIsospinMultiplet.card_eq (h : c.IsIsospinMultiplet ks) {k : ℤ} (hk :
   obtain ⟨k₀, -, s₀, -, i₀, hi₀, hmem, -, hcard⟩ := h
   obtain ⟨s', hs', hsame, -⟩ := hmem k hk
   obtain rfl : s' = s := Option.mem_unique hs' hs
-  have htwoI := ((QuantumRecord.sameIsospinMultiplet_iff _ _).mp hsame).2.2.1
-  obtain rfl : i = i₀ := Option.mem_unique (htwoI ▸ hi) hi₀
+  obtain rfl : i = i₀ := Option.mem_unique (hsame.twoI_eq ▸ hi) hi₀
   exact hcard
 
 /-- Distinct members of a complete isospin multiplet have distinct electric charges. -/
