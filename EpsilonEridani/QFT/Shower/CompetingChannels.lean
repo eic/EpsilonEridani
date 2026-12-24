@@ -41,9 +41,10 @@ to a single scale.
 
 The kernels are taken continuous and non-negative below `T`, with
 divergent integrals as the scale falls, which is what makes each `emissionLaw (K j) T` a
-probability measure. The kernel-composition model of the veto algorithm with an overestimate of
-`K j` has the same law `emissionLaw (K j) T` (`EpsilonEridani.QFT.Shower.vetoLaw_apply`), so the
-statements apply to proposals produced that way as well. For constant kernels, read in the
+probability measure. For a kernel `K j` continuous and non-negative at all scales, with a
+continuous overestimate `G j ≥ K j`, the kernel-composition model of the veto algorithm has the
+same law `emissionLaw (K j) T` (`EpsilonEridani.QFT.Shower.vetoLaw_apply`), so the statements apply
+to proposals produced that way as well. For constant kernels, read in the
 decrement `T - t`, this is the race of exponential clocks of
 `TauCeti/Probability/Distributions/Exponential/Race.lean`, which the winning-channel part of this
 file adapts: the general race law behind `map_restrict_pi_emissionLaw` follows
