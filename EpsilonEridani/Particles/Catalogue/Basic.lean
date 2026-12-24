@@ -48,7 +48,8 @@ distinct excitations with the same quantum numbers.
   species at the negated key is the antiparticle of a species at the key that is not
   self-conjugate; in particular lookup at negated keys preserves mass and width
   (`Table.mass_species_neg`, `Table.width_species_neg`). At the negated key of a self-conjugate
-  species there is none (`Table.species_neg_eq_none`).
+  species there is none (`Table.species_neg_eq_none`); `Table.species_neg_eq_ite` covers both
+  cases.
 * `Table.IsWellFormed.mono`, `Table.species_mono`: a catalogue whose entries are among
   those of a well-formed catalogue is well formed, and every species it returns is returned by the
   larger catalogue, so what is looked up in a small catalogue is unchanged inside a larger one.
@@ -158,34 +159,34 @@ theorem isSome_species_iff {k : ℤ} : (c.species k).isSome ↔
   · simp [hk, Option.any_eq_true]
 
 /-- In a catalogue in which no key is the negative of a key, as in a well-formed one
-(`Table.IsWellFormed.neg_notMem`), the species at the negated key is the antiparticle of a species
-at the key that is not self-conjugate. Applied twice, it shows that lookup at negated keys is an
-involution on such species. -/
-theorem species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
-    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
-    c.species (-k) = some s.antiparticle := by
+(`Table.IsWellFormed.neg_notMem`), the negated key of a species returns its antiparticle, unless the
+species is self-conjugate, in which case it returns nothing. -/
+theorem species_neg_eq_ite (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k) :
+    c.species (-k) = if Function.IsFixedPt QuantumRecord.antiparticle s.record then none
+      else some s.antiparticle := by
   by_cases hk : k ∈ c
   · rw [species_of_mem hk] at hs
     rw [species_of_notMem (hc k hk), neg_neg, Option.mem_def.mp hs]
-    simp [hsc]
-  · obtain ⟨t, ht, -, rfl⟩ := ((mem_species_iff.mp hs).resolve_left
+    split_ifs with hsc <;> simp [hsc]
+  · obtain ⟨t, ht, htsc, rfl⟩ := ((mem_species_iff.mp hs).resolve_left
       (by simp [AList.lookup_eq_none.mpr hk])).2
-    simp [species, Option.mem_def.mp ht]
+    rw [Option.mem_def.mp (mem_species_iff.mpr (Or.inl ht))]
+    simp [Function.Injective.isFixedPt_apply_iff QuantumRecord.antiparticle_injective, htsc]
+
+/-- In a catalogue in which no key is the negative of a key, as in a well-formed one, the species
+at the negated key is the antiparticle of a species at the key that is not self-conjugate. Applied
+twice, it shows that lookup at negated keys is an involution on such species. -/
+theorem species_neg (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species} (hs : s ∈ c.species k)
+    (hsc : ¬ Function.IsFixedPt QuantumRecord.antiparticle s.record) :
+    c.species (-k) = some s.antiparticle := by
+  simp [species_neg_eq_ite hc hs, hsc]
 
 /-- In a catalogue in which no key is the negative of a key, there is no species at the negated
 key of a self-conjugate species. -/
 theorem species_neg_eq_none (hc : ∀ k ∈ c, -k ∉ c) {k : ℤ} {s : Species}
     (hs : s ∈ c.species k) (hsc : Function.IsFixedPt QuantumRecord.antiparticle s.record) :
     c.species (-k) = none := by
-  by_cases hk : k ∈ c
-  · rw [species_of_mem hk] at hs
-    rw [species_of_notMem (hc k hk), neg_neg, Option.mem_def.mp hs]
-    simp [hsc]
-  · obtain ⟨t, -, ht, rfl⟩ := ((mem_species_iff.mp hs).resolve_left
-      (by simp [AList.lookup_eq_none.mpr hk])).2
-    rw [Species.record_antiparticle,
-      Function.Injective.isFixedPt_apply_iff QuantumRecord.antiparticle_injective] at hsc
-    exact absurd hsc ht
+  simp [species_neg_eq_ite hc hs, hsc]
 
 /-- In a catalogue in which no key is the negative of a key, lookup at the negated key of a
 species that is not self-conjugate returns the same mass. -/
