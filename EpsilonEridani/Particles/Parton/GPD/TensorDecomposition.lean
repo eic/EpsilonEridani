@@ -5,7 +5,8 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
+public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Dirac
+import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
 import Physlib.Relativity.Causality.TimeLike
 
 /-!
@@ -61,7 +62,8 @@ def tensorGpdVertex (a : Vector 3) : (Fin 4 → ℂ) →ₗ[ℂ] Matrix (Fin 4) 
     (LinearMap.proj (R := ℂ) (φ := fun _ : Fin 4 => ℂ) 3).smulRight
       ((1 / (M : ℂ)) • ((⟪K.avgMomentum, a⟫ₘ : ℂ) • N - slash a))
 
-@[simp]
+/-- The explicit coefficient expansion. The projection linearity and vanishing lemmas below
+provide the simplifier rules. -/
 theorem tensorGpdVertex_apply (a : Vector 3) (c : Fin 4 → ℂ) :
     tensorGpdVertex K a c = c 0 • (I • endEquivMatrix (sigmaMatrix n̂ a)) +
       c 1 • ((1 / (2 * (M : ℂ))) • ((⟪K.delta, a⟫ₘ : ℂ) • N - (⟪K.delta, n̂⟫ₘ : ℂ) • slash a)) +
@@ -70,6 +72,7 @@ theorem tensorGpdVertex_apply (a : Vector 3) (c : Fin 4 → ℂ) :
       c 3 • ((1 / (M : ℂ)) • ((⟪K.avgMomentum, a⟫ₘ : ℂ) • N - slash a)) := (rfl)
 
 /-- The tensor vertex is additive in its second projection vector. -/
+@[simp]
 theorem tensorGpdVertex_add (a b : Vector 3) (c : Fin 4 → ℂ) :
     tensorGpdVertex K (a + b) c = tensorGpdVertex K a c + tensorGpdVertex K b c := by
   simp only [tensorGpdVertex_apply, map_add, ← slashLinear_apply, add_mul,
@@ -77,6 +80,7 @@ theorem tensorGpdVertex_add (a b : Vector 3) (c : Fin 4 → ℂ) :
   module
 
 /-- The tensor vertex is homogeneous in its second projection vector. -/
+@[simp]
 theorem tensorGpdVertex_smul (r : ℝ) (a : Vector 3) (c : Fin 4 → ℂ) :
     tensorGpdVertex K (r • a) c = (r : ℂ) • tensorGpdVertex K a c := by
   simp only [tensorGpdVertex_apply, ← slashLinear_apply, map_smul, smul_eq_mul, Complex.ofReal_mul,
@@ -84,15 +88,15 @@ theorem tensorGpdVertex_smul (r : ℝ) (a : Vector 3) (c : Fin 4 → ℂ) :
   module
 
 /-- The longitudinal tensor projection vanishes when the two projection vectors coincide. -/
+@[simp]
 theorem tensorGpdVertex_normalizedLightConeDirection (c : Fin 4 → ℂ) :
     tensorGpdVertex K n̂ c = 0 := by
-  simp [K.minkowskiProduct_avgMomentum_normalizedLightConeDirection]
+  simp [tensorGpdVertex_apply]
 
 /-- The tensor projection depends only on the transverse class modulo the null direction. -/
 theorem tensorGpdVertex_add_smul_normalizedLightConeDirection (a : Vector 3) (r : ℝ)
     (c : Fin 4 → ℂ) : tensorGpdVertex K (a + r • n̂) c = tensorGpdVertex K a c := by
-  rw [tensorGpdVertex_add, tensorGpdVertex_smul, tensorGpdVertex_normalizedLightConeDirection,
-    _root_.smul_zero, add_zero]
+  simp
 
 /-- The mass-shell restriction of the tensor vertex, for all vectors orthogonal to
 `n̂`. The second projection is a free index of the correlator. -/

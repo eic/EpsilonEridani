@@ -9,11 +9,14 @@ public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 
 /-!
-# Dirac structures at minimum transfer
+# Dirac structures at minimum and strict transfer
 
 The collinearity of the hadron momenta and normalized light-cone direction at minimum
 transfer relates their slashes between mass-shell factors. This relation controls
 the degeneracy of the vector and axial GPD decompositions.
+At strict transfer the normalized light-cone slash and scalar structures between
+opposite-mass Dirac numerators are independent. This independence gives coefficient
+uniqueness in the axial and tensor GPD decompositions.
 -/
 
 public section
