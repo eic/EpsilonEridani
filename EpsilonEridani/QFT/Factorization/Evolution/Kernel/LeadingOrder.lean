@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
+import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
 # The leading-order splitting kernels
@@ -66,11 +67,9 @@ what makes the second momentum identity hold.
   and `N ≥ 2` for `P_gg`, in terms of the harmonic numbers `S₁(N) = H_N`.
 * `pgg_deltaCoeff_eq_beta0_div_two`: the delta coefficient of `P_gg` is `β₀ / 2`.
 * `moment_pqq_one`: quark-number conservation.
-* `moment_pqq_add_one_sub_moment_pqq`, `moment_pqq_add_one_lt`, `moment_pqq_antitone`,
-  `moment_pqq_strictAnti`: for `C_F > 0` the natural moments of `P_qq` decrease strictly with the
-  index.
-* `three_div_two_sub_two_mul_harmonic_add_neg`: the bracket `3/2 - 2 S₁(N) + 1/(N (N+1))` of
-  `moment_pqq` is negative for `N ≥ 2`.
+* `moment_pqq_add_one_sub_moment_pqq`, `moment_pqq_add_one_le`, `moment_pqq_add_one_lt`,
+  `moment_pqq_antitone`, `moment_pqq_strictAnti`: for `C_F > 0` the natural moments of `P_qq`
+  decrease strictly with the index.
 * `moment_pqq_le_moment_pqq_two`, `moment_pqq_neg`, `moment_pqq_eq_zero_iff`: for `C_F > 0`
   every natural moment beyond quark number is at most `γ_qq(2) = -(4/3) C_F`, hence negative, and
   for `C_F ≠ 0` quark number is the only natural moment that vanishes.
@@ -539,6 +538,14 @@ theorem moment_pqq_add_one_sub_moment_pqq {N : ℕ} (hN : N ≠ 0) :
   field_simp
   ring
 
+/-- For `C_F ≥ 0`, the quark-to-quark moment does not increase between consecutive natural
+indices `N ≥ 1`: `γ_qq(N + 1) ≤ γ_qq(N)`. -/
+theorem moment_pqq_add_one_le (hc : 0 ≤ c.cF) {N : ℕ} (hN : N ≠ 0) :
+    (pqq c).moment ((N : ℝ) + 1) ≤ (pqq c).moment N := by
+  have h := moment_pqq_add_one_sub_moment_pqq c hN
+  have hp : 0 ≤ 1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) * (N + 1) * (N + 2)) := by positivity
+  linarith [mul_nonneg hc hp]
+
 /-- For `C_F > 0`, the quark-to-quark moment decreases strictly between consecutive natural
 indices `N ≥ 1`: `γ_qq(N + 1) < γ_qq(N)`. -/
 theorem moment_pqq_add_one_lt (hc : 0 < c.cF) {N : ℕ} (hN : N ≠ 0) :
@@ -555,27 +562,21 @@ theorem moment_pqq_strictAnti (hc : 0 < c.cF) :
   strictAnti_nat_of_succ_lt fun n => by
     simpa only [Nat.cast_add_one] using moment_pqq_add_one_lt c hc n.succ_ne_zero
 
-/-- For `C_F ≥ 0`, the quark-to-quark moments `γ_qq(n + 1)` are antitone in `n`. At `C_F = 0`
-the kernel vanishes and so do all its natural moments. -/
+/-- For `C_F ≥ 0`, the quark-to-quark moments `γ_qq(n + 1)` are antitone in `n`. -/
 theorem moment_pqq_antitone (hc : 0 ≤ c.cF) :
-    Antitone fun n : ℕ => (pqq c).moment ((n : ℝ) + 1) := by
-  obtain hc | hc := hc.lt_or_eq
-  · exact (moment_pqq_strictAnti c hc).antitone
-  · intro m n _
-    simp only [← Nat.cast_add_one, moment_pqq c (Nat.succ_ne_zero _), ← hc, zero_mul, le_refl]
+    Antitone fun n : ℕ => (pqq c).moment ((n : ℝ) + 1) :=
+  antitone_nat_of_succ_le fun n => by
+    simpa only [Nat.cast_add_one] using moment_pqq_add_one_le c hc n.succ_ne_zero
 
-/-- For `N ≥ 2` the bracket of the closed form `moment_pqq` is negative:
-`3/2 - 2 S₁(N) + 1/(N (N+1)) < 0`. It is the quark-to-quark moment per unit of `C_F`. -/
-theorem three_div_two_sub_two_mul_harmonic_add_neg {N : ℕ} (hN : 2 ≤ N) :
+/-- For `N ≥ 2` the bracket of the closed form `moment_pqq`, the quark-to-quark moment per unit
+of `C_F`, is negative: `3/2 - 2 S₁(N) + 1/(N (N+1)) < 0`. -/
+private theorem three_div_two_sub_two_mul_harmonic_add_neg {N : ℕ} (hN : 2 ≤ N) :
     3 / 2 - 2 * (harmonic N : ℝ) + 1 / ((N : ℝ) * (N + 1)) < 0 := by
   have hH : (3 / 2 : ℝ) ≤ harmonic N := by
-    induction N, hN using Nat.le_induction with
-    | base => norm_num [harmonic]
-    | succ n _ ih =>
-      rw [harmonic_succ]
-      push_cast
-      have : (0 : ℝ) ≤ ((n : ℝ) + 1)⁻¹ := by positivity
-      linarith
+    have h : ((harmonic 2 : ℚ) : ℝ) ≤ harmonic N := Rat.cast_le.2 (TauCeti.harmonic_monotone hN)
+    rw [harmonic_two] at h
+    push_cast at h
+    exact h
   have hN' : (1 : ℝ) ≤ (N : ℝ) * (N + 1) := by
     have : (2 : ℝ) ≤ N := by exact_mod_cast hN
     nlinarith
