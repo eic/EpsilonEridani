@@ -184,19 +184,80 @@ theorem twoBodyMomentum_comm (M m₁ m₂ : ℝ) :
     twoBodyMomentum M m₁ m₂ = twoBodyMomentum M m₂ m₁ := by
   rw [twoBodyMomentum_def, twoBodyMomentum_def, kallen_right_comm]
 
-/-- A massless pair shares its rest energy equally. -/
+/-- The common spatial momentum is nonnegative for nonnegative rest energy. -/
+theorem twoBodyMomentum_nonneg {M : ℝ} (hM : 0 ≤ M) (m₁ m₂ : ℝ) :
+    0 ≤ twoBodyMomentum M m₁ m₂ := by
+  rw [twoBodyMomentum_def]
+  positivity
+
+/-- The momentum formula gives zero wherever the Källén function is nonpositive. -/
+theorem twoBodyMomentum_eq_zero_of_kallen_nonpos {M m₁ m₂ : ℝ}
+    (h : kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) ≤ 0) : twoBodyMomentum M m₁ m₂ = 0 := by
+  rw [twoBodyMomentum_def, Real.sqrt_eq_zero'.2 h, zero_div]
+
+/-- The square of the common spatial momentum in terms of the Källén function. -/
+theorem twoBodyMomentum_sq {M m₁ m₂ : ℝ}
+    (h : 0 ≤ kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2)) :
+    twoBodyMomentum M m₁ m₂ ^ 2 = kallen (M ^ 2) (m₁ ^ 2) (m₂ ^ 2) / (4 * M ^ 2) := by
+  rw [twoBodyMomentum_def, div_pow, Real.sq_sqrt h]
+  ring
+
+/-- For two massless bodies with rest energy `M`, the momentum formula gives `M / 2`. -/
 @[simp]
-theorem twoBodyMomentum_zero_zero {M : ℝ} (hM : 0 < M) :
-    twoBodyMomentum M 0 0 = M / 2 := by
+theorem twoBodyMomentum_zero_zero (M : ℝ) : twoBodyMomentum M 0 0 = M / 2 := by
   have hk : kallen (M ^ 2) (0 ^ 2) (0 ^ 2) = (M ^ 2) ^ 2 := by simp [kallen_def]
   rw [twoBodyMomentum_def, hk, Real.sqrt_sq (sq_nonneg M)]
-  field_simp
+  by_cases hM : M = 0
+  · simp [hM]
+  · field_simp
 
 /-- The spatial momentum magnitude is positive above the two-body threshold. -/
 theorem twoBodyMomentum_pos {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
     (hM : m₁ + m₂ < M) : 0 < twoBodyMomentum M m₁ m₂ := by
   rw [twoBodyMomentum_def]
   exact div_pos (Real.sqrt_pos.2 (kallen_sq_sq_pos h₁ h₂ hM)) (by linarith)
+
+/-- Above threshold, the first on-shell energy is the kinematic energy of the first body. -/
+theorem sqrt_sq_add_twoBodyMomentum_sq {M m₁ m₂ : ℝ}
+    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
+    √(m₁ ^ 2 + twoBodyMomentum M m₁ m₂ ^ 2) = twoBodyEnergy M m₁ m₂ := by
+  have hM' : 0 < M := by linarith
+  have h₂sq := (sq_lt_sq₀ h₂ hM'.le).2 (show m₂ < M by linarith)
+  have hdiff : m₂ ^ 2 - m₁ ^ 2 ≤ M ^ 2 := by linarith [sq_nonneg m₁]
+  have hE := twoBodyEnergy_nonneg hM'.le hdiff
+  rw [← Real.sqrt_sq hE]
+  congr 1
+  rw [twoBodyMomentum_sq (kallen_sq_sq_pos h₁ h₂ hM).le, twoBodyEnergy_def, kallen_def]
+  field_simp
+  ring
+
+/-- Above threshold, the two on-shell energies at the common momentum sum to the rest energy. -/
+theorem sqrt_add_sqrt_twoBodyMomentum_eq {M m₁ m₂ : ℝ}
+    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
+    √(m₁ ^ 2 + twoBodyMomentum M m₁ m₂ ^ 2) +
+      √(m₂ ^ 2 + twoBodyMomentum M m₁ m₂ ^ 2) = M := by
+  rw [sqrt_sq_add_twoBodyMomentum_sq h₁ h₂ hM, twoBodyMomentum_comm M m₁ m₂,
+    sqrt_sq_add_twoBodyMomentum_sq h₂ h₁ (by simpa [add_comm] using hM)]
+  exact twoBodyEnergy_add_twoBodyEnergy (by linarith) m₁ m₂
+
+/-- The sum of the two on-shell energies strictly increases with nonnegative radial momentum. -/
+theorem strictMonoOn_sqrt_add_sqrt_sq (m₁ m₂ : ℝ) :
+    StrictMonoOn (fun r : ℝ => √(m₁ ^ 2 + r ^ 2) + √(m₂ ^ 2 + r ^ 2)) (Set.Ici 0) := by
+  intro r hr s _ hrs
+  have hsq := (sq_lt_sq₀ hr (hr.trans hrs.le)).2 hrs
+  exact add_lt_add (Real.sqrt_lt_sqrt (by positivity) (add_lt_add_right hsq _))
+    (Real.sqrt_lt_sqrt (by positivity) (add_lt_add_right hsq _))
+
+/-- The common momentum recovers the positive radius from the sum of the on-shell energies. -/
+theorem twoBodyMomentum_sqrt_add_sqrt {m₁ m₂ r : ℝ}
+    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hr : 0 < r) :
+    twoBodyMomentum (√(m₁ ^ 2 + r ^ 2) + √(m₂ ^ 2 + r ^ 2)) m₁ m₂ = r := by
+  have hmono := strictMonoOn_sqrt_add_sqrt_sq m₁ m₂
+  have hM : m₁ + m₂ < √(m₁ ^ 2 + r ^ 2) + √(m₂ ^ 2 + r ^ 2) := by
+    simpa only [zero_pow two_ne_zero, add_zero, Real.sqrt_sq h₁, Real.sqrt_sq h₂] using
+      hmono (le_rfl : (0 : ℝ) ≤ 0) hr.le hr
+  exact hmono.injOn (twoBodyMomentum_pos h₁ h₂ hM).le hr.le
+    (sqrt_add_sqrt_twoBodyMomentum_eq h₁ h₂ hM)
 
 /-! ### The binding momentum -/
 

@@ -150,17 +150,19 @@ private theorem mul_lt_sqrt_add_sq {a β : ℝ} (q : ℝ) (ha : 0 ≤ a) (hβ : 
   rw [onShellEnergy_sqrt_single ha] at h
   exact (le_abs_self _).trans_lt (by simpa using h)
 
+/-- The radial energy `√(a + q²)` has derivative `q / √(a + q²)` where `a + q² ≠ 0`. -/
+theorem hasDerivAt_sqrt_add_sq {a q : ℝ} (h : a + q ^ 2 ≠ 0) :
+    HasDerivAt (fun q => √(a + q ^ 2)) (q / √(a + q ^ 2)) q := by
+  convert ((hasDerivAt_pow 2 q).const_add a).sqrt h using 1
+  field_simp
+  ring
+
 /-- Away from `q = 0`, where `√(a + q²)` may fail to be differentiable when `a = 0`, the
 one-dimensional boost `q ↦ γ (q - β √(a + q²))` has derivative `γ (1 - β q / √(a + q²))`. -/
 private theorem hasDerivAt_boost_single {a q : ℝ} (β : ℝ) (ha : 0 ≤ a) (hq : q ≠ 0) :
     HasDerivAt (fun q => γ β * (q - β * √(a + q ^ 2))) (γ β * (1 - β * (q / √(a + q ^ 2))))
-      q := by
-  have hpos : a + q ^ 2 ≠ 0 := by positivity
-  have hs : HasDerivAt (fun q => √(a + q ^ 2)) (q / √(a + q ^ 2)) q := by
-    convert ((hasDerivAt_pow 2 q).const_add a).sqrt hpos using 1
-    field_simp
-    ring
-  exact ((hasDerivAt_id' q).sub (hs.const_mul β)).const_mul (γ β)
+      q :=
+  ((hasDerivAt_id' q).sub ((hasDerivAt_sqrt_add_sq (by positivity)).const_mul β)).const_mul (γ β)
 
 /-- The one-dimensional core of boost invariance: on the line of transverse mass `√a`, the
 measure `dq / (2 √(a + q²))` is invariant under the boost `q ↦ γ (q - β √(a + q²))`. -/

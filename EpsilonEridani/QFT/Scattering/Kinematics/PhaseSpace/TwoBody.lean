@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.Basic
 public import EpsilonEridani.QFT.Scattering.Kinematics.TwoBody
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
@@ -48,60 +49,17 @@ private theorem radialEnergy_pos (m : ℝ) {r : ℝ} (hr : 0 < r) : 0 < radialEn
   Real.sqrt_pos.2 (by positivity)
 
 private theorem hasDerivAt_radialEnergy (m : ℝ) {r : ℝ} (hr : 0 < r) :
-    HasDerivAt (radialEnergy m) (r / radialEnergy m r) r := by
-  have h : m ^ 2 + r ^ 2 ≠ 0 := by positivity
-  have hE := radialEnergy_pos m hr
-  unfold radialEnergy at hE ⊢
-  convert ((hasDerivAt_pow 2 r).const_add (m ^ 2)).sqrt h using 1
-  norm_num
-  field_simp
+    HasDerivAt (radialEnergy m) (r / radialEnergy m r) r :=
+  hasDerivAt_sqrt_add_sq (by positivity)
 
-private theorem radialEnergy_lt_radialEnergy (m : ℝ) {r s : ℝ} (hr : 0 ≤ r) (hrs : r < s) :
-    radialEnergy m r < radialEnergy m s :=
-  Real.sqrt_lt_sqrt (by positivity)
-    (add_lt_add_right ((sq_lt_sq₀ hr (hr.trans hrs.le)).2 hrs) _)
-
-private theorem strictMonoOn_totalEnergy (m₁ m₂ : ℝ) :
-    StrictMonoOn (totalEnergy m₁ m₂) (Ici 0) :=
-  fun _ hr _ _ hrs => add_lt_add (radialEnergy_lt_radialEnergy m₁ hr hrs)
-    (radialEnergy_lt_radialEnergy m₂ hr hrs)
-
-private theorem radialEnergy_twoBodyMomentum {M m₁ m₂ : ℝ}
-    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
-    radialEnergy m₁ (twoBodyMomentum M m₁ m₂) = twoBodyEnergy M m₁ m₂ := by
-  have hM' : 0 < M := by linarith
-  have h₂M : m₂ < M := by linarith
-  have h₂sq := (sq_lt_sq₀ h₂ hM'.le).2 h₂M
-  have hdiff : m₂ ^ 2 - m₁ ^ 2 < M ^ 2 := by linarith [sq_nonneg m₁]
-  have hE := twoBodyEnergy_pos hM' hdiff
-  unfold radialEnergy
-  rw [← Real.sqrt_sq hE.le]
-  congr 1
-  rw [twoBodyMomentum_def, twoBodyEnergy_def, div_pow, Real.sq_sqrt
-    (kallen_sq_sq_pos h₁ h₂ hM).le, kallen_def]
-  field_simp
-  ring
-
-private theorem totalEnergy_twoBodyMomentum {M m₁ m₂ : ℝ}
-    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hM : m₁ + m₂ < M) :
-    totalEnergy m₁ m₂ (twoBodyMomentum M m₁ m₂) = M := by
-  have hM' : M ≠ 0 := by linarith
-  unfold totalEnergy
-  rw [radialEnergy_twoBodyMomentum h₁ h₂ hM, twoBodyMomentum_comm M m₁ m₂,
-    radialEnergy_twoBodyMomentum h₂ h₁ (by simpa [add_comm] using hM)]
-  exact twoBodyEnergy_add_twoBodyEnergy hM' m₁ m₂
+private theorem totalEnergy_zero {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
+    totalEnergy m₁ m₂ 0 = m₁ + m₂ := by
+  simp [totalEnergy, radialEnergy, Real.sqrt_sq, h₁, h₂]
 
 private theorem totalEnergy_mem_Ioi {m₁ m₂ r : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hr : 0 < r) :
     totalEnergy m₁ m₂ r ∈ Ioi (m₁ + m₂) := by
-  have h := strictMonoOn_totalEnergy m₁ m₂ (le_rfl : (0 : ℝ) ≤ 0) hr.le hr
-  simpa [totalEnergy, radialEnergy, Real.sqrt_sq, h₁, h₂] using h
-
-private theorem twoBodyMomentum_totalEnergy {m₁ m₂ r : ℝ}
-    (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) (hr : 0 < r) :
-    twoBodyMomentum (totalEnergy m₁ m₂ r) m₁ m₂ = r := by
-  have hM := totalEnergy_mem_Ioi h₁ h₂ hr
-  exact (strictMonoOn_totalEnergy m₁ m₂).injOn (twoBodyMomentum_pos h₁ h₂ hM).le hr.le
-    (totalEnergy_twoBodyMomentum h₁ h₂ hM)
+  rw [← totalEnergy_zero h₁ h₂]
+  exact strictMonoOn_sqrt_add_sqrt_sq m₁ m₂ (le_rfl : (0 : ℝ) ≤ 0) hr.le hr
 
 /-- The on-shell pair for a rest energy `M` above threshold. The first spatial momentum
 points along `u` and the second points in the opposite direction. -/
@@ -123,6 +81,12 @@ theorem measurable_twoBodyRestMomenta (m₁ m₂ : ℝ) :
       twoBodyRestMomenta x.1 m₁ m₂ x.2) := by
   simp only [twoBodyRestMomenta_def, twoBodyMomentum_def, kallen_def]
   fun_prop
+
+/-- At fixed rest energy the pair parametrization is measurable in the direction. -/
+@[fun_prop]
+theorem measurable_twoBodyRestMomenta_left (M m₁ m₂ : ℝ) :
+    Measurable (twoBodyRestMomenta M m₁ m₂) :=
+  (measurable_twoBodyRestMomenta m₁ m₂).comp measurable_prodMk_left
 
 /-- At rest energy `M`, scale the solid-angle measure by `|p| / (16π² M)` and transport
 it to the pair of final four-momenta. The measure vanishes at and below threshold. -/
@@ -148,48 +112,60 @@ theorem twoBodyRestMeasure_eq_zero_of_le {M m₁ m₂ : ℝ} (hM : M ≤ m₁ + 
 instance (M m₁ m₂ : ℝ) : IsFiniteMeasure (twoBodyRestMeasure M m₁ m₂) := by
   by_cases hM : m₁ + m₂ < M
   · rw [twoBodyRestMeasure_eq_smul_map hM]
-    have hm : Measurable (twoBodyRestMomenta M m₁ m₂) :=
-      (measurable_twoBodyRestMomenta m₁ m₂).comp measurable_prodMk_left
-    exact ⟨by
-      rw [smul_apply, smul_eq_mul, Measure.map_apply hm MeasurableSet.univ, preimage_univ]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)⟩
+    have := Measure.isFiniteMeasure_map ((volume : Measure Spatial).toSphere)
+      (twoBodyRestMomenta M m₁ m₂)
+    exact Measure.smul_finite _ ENNReal.ofReal_ne_top
   · rw [twoBodyRestMeasure_eq_zero_of_le (le_of_not_gt hM)]
     infer_instance
 
 /-- The integral of an observable in two-body phase space is its angular integral
 at the corresponding momentum magnitude, times the phase-space coefficient. -/
-theorem lintegral_twoBodyRestMeasure_eq_lintegral_toSphere {M m₁ m₂ : ℝ} (hM : m₁ + m₂ < M)
+theorem lintegral_twoBodyRestMeasure {M m₁ m₂ : ℝ} (hM : m₁ + m₂ < M)
     {F : Lorentz.Vector 3 × Lorentz.Vector 3 → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ q, F q ∂twoBodyRestMeasure M m₁ m₂ =
       ENNReal.ofReal (twoBodyMomentum M m₁ m₂ / (16 * π ^ 2 * M)) *
         ∫⁻ u, F (twoBodyRestMomenta M m₁ m₂ u) ∂(volume : Measure
           (EuclideanSpace ℝ (Fin 3))).toSphere := by
-  have hm : Measurable (twoBodyRestMomenta M m₁ m₂) :=
-    (measurable_twoBodyRestMomenta m₁ m₂).comp measurable_prodMk_left
-  rw [twoBodyRestMeasure_eq_smul_map hM, lintegral_smul_measure, lintegral_map hF hm]
-  rfl
-
-private theorem norm_smul_direction (u : Direction) {r : ℝ} (hr : 0 ≤ r) :
-    ‖r • (u : Spatial)‖ = r := by
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hr, mem_sphere_zero_iff_norm.mp u.property,
-    mul_one]
+  rw [twoBodyRestMeasure_eq_smul_map hM, lintegral_smul_measure, smul_eq_mul,
+    lintegral_map hF (measurable_twoBodyRestMomenta_left M m₁ m₂)]
 
 /-- Every angular direction gives an on-shell pair whose sum is the prescribed rest momentum. -/
-theorem twoBodyRestMomenta_add {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
+theorem twoBodyRestMomenta_fst_add_snd {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
     (hM : m₁ + m₂ < M) (u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     (twoBodyRestMomenta M m₁ m₂ u).1 + (twoBodyRestMomenta M m₁ m₂ u).2 =
       Lorentz.Vector.ofTimeAndSpatial M 0 := by
   rw [twoBodyRestMomenta_def]
   simp only [onShellMomentum_def, ← Lorentz.Vector.ofTimeAndSpatial_add, add_neg_cancel,
-    onShellEnergy_def, norm_neg, norm_smul_direction u (twoBodyMomentum_pos h₁ h₂ hM).le]
+    onShellEnergy_def, norm_neg,
+    TauCeti.norm_smul_of_mem_sphere (twoBodyMomentum_pos h₁ h₂ hM).le u]
   exact congrArg (fun E => Lorentz.Vector.ofTimeAndSpatial E 0)
-    (totalEnergy_twoBodyMomentum h₁ h₂ hM)
+    (sqrt_add_sqrt_twoBodyMomentum_eq h₁ h₂ hM)
+
+/-- Almost every momentum pair in the rest-frame measure conserves momentum and lies on both
+mass shells. -/
+theorem ae_twoBodyRestMeasure {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
+    ∀ᵐ q ∂twoBodyRestMeasure M m₁ m₂,
+      q.1 + q.2 = Lorentz.Vector.ofTimeAndSpatial M 0 ∧
+        ⟪q.1, q.1⟫ₘ = m₁ ^ 2 ∧ ⟪q.2, q.2⟫ₘ = m₂ ^ 2 := by
+  by_cases hM : m₁ + m₂ < M
+  · rw [twoBodyRestMeasure_eq_smul_map hM]
+    have hsq : Measurable (fun p : Lorentz.Vector 3 => ⟪p, p⟫ₘ) :=
+      (Lorentz.Vector.minkowskiProduct.continuous.clm_apply continuous_id).measurable
+    refine Measure.ae_smul_measure ((ae_map_iff
+      (measurable_twoBodyRestMomenta_left M m₁ m₂).aemeasurable ?_).2 ?_) _
+    · exact (measurableSet_eq_fun (measurable_fst.add measurable_snd) measurable_const).inter
+        ((measurableSet_eq_fun (hsq.comp measurable_fst) measurable_const).inter
+          (measurableSet_eq_fun (hsq.comp measurable_snd) measurable_const))
+    · exact Filter.Eventually.of_forall fun u => ⟨twoBodyRestMomenta_fst_add_snd h₁ h₂ hM u,
+        by simp [twoBodyRestMomenta_def]⟩
+  · rw [twoBodyRestMeasure_eq_zero_of_le (le_of_not_gt hM)]
+    simp
 
 private theorem image_totalEnergy_Ioi {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
     totalEnergy m₁ m₂ '' Ioi 0 = Ioi (m₁ + m₂) := by
   refine Subset.antisymm (image_subset_iff.mpr fun _ hr => totalEnergy_mem_Ioi h₁ h₂ hr) ?_
   exact fun M hM => ⟨twoBodyMomentum M m₁ m₂, twoBodyMomentum_pos h₁ h₂ hM,
-    totalEnergy_twoBodyMomentum h₁ h₂ hM⟩
+    sqrt_add_sqrt_twoBodyMomentum_eq h₁ h₂ hM⟩
 
 private theorem lintegral_radialWeight {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
     (f : ℝ → ℝ≥0∞) :
@@ -202,14 +178,16 @@ private theorem lintegral_radialWeight {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h�
     (f := totalEnergy m₁ m₂)
     measurableSet_Ioi (fun r hr =>
       ((hasDerivAt_radialEnergy m₁ hr).add (hasDerivAt_radialEnergy m₂ hr)).hasDerivWithinAt)
-    ((strictMonoOn_totalEnergy m₁ m₂).mono Ioi_subset_Ici_self).injOn]
+    ((strictMonoOn_sqrt_add_sqrt_sq m₁ m₂).mono Ioi_subset_Ici_self).injOn]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
   have hE₁ := radialEnergy_pos m₁ hr
   have hE₂ := radialEnergy_pos m₂ hr
   have hE : 0 < totalEnergy m₁ m₂ r := add_pos hE₁ hE₂
   have hr' : 0 < r := hr
   have hd : 0 < r / radialEnergy m₁ r + r / radialEnergy m₂ r := by positivity
-  rw [twoBodyMomentum_totalEnergy h₁ h₂ hr, ← mul_assoc, abs_of_pos hd,
+  have hp : twoBodyMomentum (totalEnergy m₁ m₂ r) m₁ m₂ = r :=
+    twoBodyMomentum_sqrt_add_sqrt h₁ h₂ hr
+  rw [hp, ← mul_assoc, abs_of_pos hd,
     ← ENNReal.ofReal_mul hd.le]
   congr 2
   have hsum : radialEnergy m₁ r + radialEnergy m₂ r ≠ 0 := hE.ne'
@@ -217,9 +195,9 @@ private theorem lintegral_radialWeight {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h�
   field_simp [Real.pi_ne_zero, hE₁.ne', hE₂.ne', hsum]
   ring
 
-/-- Integrating the rest-frame measures in the total energy recovers the product of the
-one-body weights on the chart `(p,-p)` obtained by spatial momentum conservation. -/
-theorem lintegral_twoBodyRestMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
+/-- Integrating in the total rest energy gives the weight `d³p / (2E₁) · (2π)⁻² / (2E₂)`
+on the chart `(p,-p)` obtained by spatial momentum conservation. -/
+theorem setLIntegral_Ioi_lintegral_twoBodyRestMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
     {F : Lorentz.Vector 3 × Lorentz.Vector 3 → ℝ≥0∞} (hF : Measurable F) :
     (∫⁻ M in Ioi (m₁ + m₂), (∫⁻ q, F q ∂twoBodyRestMeasure M m₁ m₂)) =
       ∫⁻ p, ENNReal.ofReal (((2 * π) ^ 2 * (2 * onShellEnergy m₂ (-p)))⁻¹) *
@@ -236,10 +214,8 @@ theorem lintegral_twoBodyRestMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂
     exact (hcoeff.comp measurable_fst).mul (hF.comp (measurable_twoBodyRestMomenta m₁ m₂))
   have hangular (M : ℝ) (hM : M ∈ Ioi (m₁ + m₂)) :
       ∫⁻ q, F q ∂twoBodyRestMeasure M m₁ m₂ = ∫⁻ u, G M u ∂(volume : Measure Spatial).toSphere := by
-    have hm : Measurable (twoBodyRestMomenta M m₁ m₂) :=
-      (measurable_twoBodyRestMomenta m₁ m₂).comp measurable_prodMk_left
-    rw [lintegral_twoBodyRestMeasure_eq_lintegral_toSphere hM hF]
-    exact (lintegral_const_mul _ (hF.comp hm)).symm
+    rw [lintegral_twoBodyRestMeasure hM hF]
+    exact (lintegral_const_mul _ (hF.comp (measurable_twoBodyRestMomenta_left M m₁ m₂))).symm
   rw [setLIntegral_congr_fun measurableSet_Ioi hangular, ← lintegral_prod _ hG.aemeasurable,
     lintegral_prod_symm _ hG.aemeasurable, lintegral_oneBodyMeasure,
     TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := (volume : Measure Spatial))
@@ -250,7 +226,7 @@ theorem lintegral_twoBodyRestMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂
     (fun r => F (onShellMomentum m₁ (r • u.val), onShellMomentum m₂ (-(r • u.val))))]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
   simp only [finrank_euclideanSpace_fin, Nat.reduceSub, onShellEnergy_def, norm_neg,
-    norm_smul_direction u hr.le, ← radialEnergy.eq_def]
+    TauCeti.norm_smul_of_mem_sphere hr.le u, ← radialEnergy.eq_def]
   rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (sq_nonneg r),
     ← ENNReal.ofReal_mul (by
       have := radialEnergy_pos m₁ hr
@@ -259,21 +235,29 @@ theorem lintegral_twoBodyRestMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂
   field_simp [Real.pi_ne_zero, (radialEnergy_pos m₁ hr).ne', (radialEnergy_pos m₂ hr).ne']
   ring
 
+/-- The total two-body phase space above threshold is the angular weight times `4π`. -/
+theorem twoBodyRestMeasure_univ {M m₁ m₂ : ℝ} (hM : m₁ + m₂ < M) :
+    twoBodyRestMeasure M m₁ m₂ univ =
+      ENNReal.ofReal (twoBodyMomentum M m₁ m₂ / (4 * π * M)) := by
+  rw [twoBodyRestMeasure_eq_smul_map hM, smul_apply, smul_eq_mul,
+    Measure.map_apply (measurable_twoBodyRestMomenta_left M m₁ m₂) MeasurableSet.univ,
+    preimage_univ, Measure.toSphere_apply_univ, EuclideanSpace.volume_ball_fin_three]
+  simp only [finrank_euclideanSpace_fin, ENNReal.ofReal_one, one_pow, one_mul]
+  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg 3),
+    ← ENNReal.ofReal_mul' (by positivity)]
+  congr 1
+  by_cases h : M = 0
+  · simp [h]
+  · field_simp
+    ring
+
 /-- In the massless case the integrated two-body phase space is `1 / (8π)`. -/
 theorem twoBodyRestMeasure_zero_zero_univ {M : ℝ} (hM : 0 < M) :
     twoBodyRestMeasure M 0 0 univ = ENNReal.ofReal (1 / (8 * π)) := by
-  have hm : Measurable (twoBodyRestMomenta M 0 0) :=
-    (measurable_twoBodyRestMomenta 0 0).comp measurable_prodMk_left
-  rw [twoBodyRestMeasure_eq_smul_map (by simpa using hM), smul_apply, smul_eq_mul,
-    Measure.map_apply hm MeasurableSet.univ, preimage_univ, Measure.toSphere_apply_univ,
-    EuclideanSpace.volume_ball_fin_three, twoBodyMomentum_zero_zero hM]
-  simp only [finrank_euclideanSpace_fin, ENNReal.ofReal_one, one_pow, one_mul]
-  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg 3),
-    ← ENNReal.ofReal_mul (by positivity)]
+  rw [twoBodyRestMeasure_univ (by simpa using hM), twoBodyMomentum_zero_zero]
   congr 1
-  norm_num
   field_simp
-  ring
+  norm_num
 
 end PhaseSpace
 end EpsilonEridani.QFT.Scattering.Kinematics
