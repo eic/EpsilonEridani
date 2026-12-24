@@ -25,9 +25,10 @@ H(x, -ξ, t) = H(x, ξ, t)*,    E(x, -ξ, t) = E(x, ξ, t)*,
 Htilde(x, -ξ, t) = Htilde(x, ξ, t)*,    Etilde(x, -ξ, t) = Etilde(x, ξ, t)*.
 ```
 
-So the real parts are even in the skewness and the imaginary parts odd. In particular the
-distributions are real at zero skewness, and at a given `(ξ, t)` a distribution is real exactly
-when it takes the same value at `-ξ`.
+So the real parts are even in the skewness and the imaginary parts odd, and at a given `(ξ, t)`
+a distribution is real exactly when it takes the same value at `-ξ`. In particular `H` and `E`
+are real at zero skewness for `t < 0`, and `Htilde` for `t ≤ 0`. `Etilde` is not fixed at
+zero skewness, where the pseudoscalar structure drops out of the axial vertex.
 
 ## Setting
 

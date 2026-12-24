@@ -300,8 +300,7 @@ structure is conjugated, and exchanging the hadrons reverses `Δ`. -/
 theorem diracBar_vectorGpdVertex (c : ℂ × ℂ) :
     diracBar (vectorGpdVertex K c) = vectorGpdVertex K.swap (star c) := by
   have hΔ : slash K.swap.delta = -slash K.delta := by
-    have hd : K.swap.delta = -K.delta := by simp
-    rw [hd, ← slashLinear_apply, map_neg, slashLinear_apply]
+    rw [K.delta_swap, ← slashLinear_apply, map_neg, slashLinear_apply]
   rw [vectorGpdVertex_eq_commutator, vectorGpdVertex_eq_commutator, hΔ,
     K.normalizedLightConeDirection_swap]
   simp only [diracBar_add, diracBar_smul, diracBar_sub, diracBar_mul, diracBar_diracSlash,
@@ -322,8 +321,7 @@ theorem vectorGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (ht : K.tMom < tZero M
         star (diracBilinear v (vectorGpdVertex K c) u)) :
     c' = star c := by
   have hi := vectorGpdSandwich_injective K.swap hm (by simpa using ht)
-  rw [vectorGpdSandwich, show K.swap.p = K.pPrime by simp,
-    show K.swap.pPrime = K.p by simp] at hi
+  rw [vectorGpdSandwich, K.p_swap, K.pPrime_swap] at hi
   exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self (diracBar_vectorGpdVertex K) hi h
 

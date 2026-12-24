@@ -143,11 +143,25 @@ theorem diracMassShellSandwich_coeff_eq {C : Type*} [AddCommMonoid C] [Module �
   simp only [diracMassShellSandwich_apply]
   exact diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq hp hp' h
 
-/-- Coefficients related by hermiticity are complex conjugate. Suppose the Dirac bar carries the
-vertex family `V` to `V'` with conjugated coefficients, `\bar{V(c)} = V'(c*)`. If the on-shell
-bilinears of `V'(c')` with the roles of `p` and `p'` exchanged are the complex conjugates of
-those of `V(c)`, `\bar{u} V'(c') v = (\bar{v} V(c) u)*`, and the sandwiched family `V'` between
-incoming `p'` and outgoing `p` is injective, then `c' = c*`. -/
+/-- Sandwiched vertices related by hermiticity agree. Suppose the Dirac bar carries the vertex
+family `V` to `V'` with conjugated coefficients, `\bar{V(c)} = V'(c*)`. If the on-shell bilinears
+of `V'(c')` with the roles of `p` and `p'` exchanged are the complex conjugates of those of
+`V(c)`, `\bar{u} V'(c') v = (\bar{v} V(c) u)*`, then `V'(c')` and `V'(c*)` agree between
+incoming `p'` and outgoing `p`. -/
+theorem diracMassShellSandwich_eq_apply_star {C : Type*} [AddCommMonoid C] [Module ℂ C]
+    [Star C] {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    {V V' : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ} (hV : ∀ c, diracBar (V c) = V' (star c))
+    {c c' : C}
+    (h : ∀ (v u : Fin 4 → ℂ), slash p' *ᵥ v = (m : ℂ) • v → slash p *ᵥ u = (m : ℂ) • u →
+      diracBilinear u (V' c') v = star (diracBilinear v (V c) u)) :
+    diracMassShellSandwich p' p m V' c' = diracMassShellSandwich p' p m V' (star c) := by
+  simp only [diracMassShellSandwich_apply]
+  exact diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq hp' hp fun u v hu hv => by
+    rw [h v u hv hu, star_diracBilinear, hV]
+
+/-- Coefficients related by hermiticity are complex conjugate: under the hypotheses of
+`diracMassShellSandwich_eq_apply_star`, if the sandwiched family `V'` between incoming `p'` and
+outgoing `p` is injective, then `c' = c*`. -/
 theorem diracMassShellSandwich_coeff_eq_star {C : Type*} [AddCommMonoid C] [Module ℂ C]
     [Star C] {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
     {V V' : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ} (hV : ∀ c, diracBar (V c) = V' (star c))
@@ -155,8 +169,7 @@ theorem diracMassShellSandwich_coeff_eq_star {C : Type*} [AddCommMonoid C] [Modu
     (h : ∀ (v u : Fin 4 → ℂ), slash p' *ᵥ v = (m : ℂ) • v → slash p *ᵥ u = (m : ℂ) • u →
       diracBilinear u (V' c') v = star (diracBilinear v (V c) u)) :
     c' = star c :=
-  diracMassShellSandwich_coeff_eq hp' hp hi fun u v hu hv => by
-    rw [h v u hv hu, star_diracBilinear, hV]
+  hi (diracMassShellSandwich_eq_apply_star hp hp' hV h)
 
 /-- Expansion of a trace probe of a vertex between two Dirac numerators, with
 independent incoming and outgoing masses. -/

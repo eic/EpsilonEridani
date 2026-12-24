@@ -299,8 +299,7 @@ theorem axialGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (hξ : K.skewness ≠ 0
         star (diracBilinear v (axialGpdVertex K c) u)) :
     c' = star c := by
   have hi := axialGpdSandwich_injective K.swap hm (by simpa using hξ) (by simpa using ht)
-  rw [axialGpdSandwich, show K.swap.p = K.pPrime by simp,
-    show K.swap.pPrime = K.p by simp] at hi
+  rw [axialGpdSandwich, K.p_swap, K.pPrime_swap] at hi
   exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) hi h
 
@@ -314,16 +313,10 @@ theorem axialGpdVertex_swap_fst_eq_star_of_skewness_eq_zero (hξ : K.skewness = 
       diracBilinear u (axialGpdVertex K.swap c') v =
         star (diracBilinear v (axialGpdVertex K c) u)) :
     c'.1 = star c.1 := by
-  have hp : K.swap.p = K.pPrime := by simp
-  have hp' : K.swap.pPrime = K.p := by simp
-  have hs := diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq
-    K.swap.minkowskiProduct_p_self K.swap.minkowskiProduct_pPrime_self
-    (A := axialGpdVertex K.swap c') (B := axialGpdVertex K.swap (star c)) fun u v hu hv => by
-      rw [hp'] at hu
-      rw [hp] at hv
-      rw [h v u hv hu, star_diracBilinear, diracBar_axialGpdVertex]
+  have hs := diracMassShellSandwich_eq_apply_star K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) h
   have he := (axialGpdSandwich_eq_iff_of_skewness_eq_zero K.swap (by simpa using hξ) c'
-    (star c)).1 (by rw [axialGpdSandwich_apply, axialGpdSandwich_apply, hs])
+    (star c)).1 (by rwa [axialGpdSandwich, K.p_swap, K.pPrime_swap])
   simpa using he
 
 end EpsilonEridani.Particles.Parton.GPD
