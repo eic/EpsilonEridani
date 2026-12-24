@@ -23,7 +23,7 @@ corresponding limit statement instead.
 Let `φ_n` be nucleon momentum distributions that concentrate at `y = 1`: for every `δ > 0`, the
 probability `∫_{|y - 1| ≥ δ} φ_n` tends to zero. This is the usual characterisation of weak
 convergence of probability measures to the point mass at `y = 1`. Such families exist for every
-nucleus (`NucleonMomentumDistribution.exists_tendsto_integral_density`). If the free density
+nucleus (`NucleonMomentumDistribution.exists_tendsto_setIntegral_density_zero`). If the free density
 `f^N` is continuous on `(0, 1)` and bounded on `[x / A, 1)`, the range of `x / y` for
 `y ∈ (x, A]`, then the convolution at `x` tends to `f^N(x)`
 (`NucleonMomentumDistribution.tendsto_convolve_perNucleon`), and wherever `f^N(x) ≠ 0` the
@@ -34,13 +34,14 @@ The convergence is pointwise on `(0, 1)`. Neither the momentum normalisation
 `NucleonMomentumDistribution.NucleonsCarryAllMomentum` nor any sum rule enters: the limit is a
 property of the averaging alone. With bound nucleons identical to free ones, the departure of the
 modification ratio from one at a fixed `x < 1` therefore vanishes as `φ_A` concentrates at
-`y = 1`. At `x → 1⁻` the opposite happens for a fixed `φ_A` with weight above `y = 1`: the ratio
-diverges (`EpsilonEridani.Particles.Parton.PDF.Nuclear.FermiRise`).
+`y = 1`. At `x → 1⁻` the opposite happens for a fixed `φ_A` with weight above `y = 1` and a free
+density positive and continuous on `(0, 1)` that vanishes as `x → 1⁻`: the ratio diverges
+(`NuclearPdf.ConvolutionRepresentation.tendsto_modificationRatio_nhdsLT_one_atTop`).
 
 ## Main results
 
-* `NucleonMomentumDistribution.exists_tendsto_integral_density`: nucleon momentum distributions
-  concentrating at `y = 1` exist for every nucleus.
+* `NucleonMomentumDistribution.exists_tendsto_setIntegral_density_zero`: nucleon momentum
+  distributions concentrating at `y = 1` exist for every nucleus.
 * `NucleonMomentumDistribution.tendsto_convolve_perNucleon`: as the nucleon momentum
   distributions concentrate at `y = 1`, the convolution at `x ∈ (0, 1)` tends to `f^N(x)`.
 * `NucleonMomentumDistribution.tendsto_modificationRatio_convolve`: the modification ratio of the
@@ -96,16 +97,14 @@ private def uniformBelowOne (nuc : Nucleus) {ε : ℝ} (hε : ε ∈ Ioc (0 : �
     ⟨(sub_nonneg.2 hε.2).trans_lt h.1, h.2.trans nuc.one_le_cast_massNumber⟩) _
   integral_density := by
     rw [intervalIntegral.integral_of_le nuc.cast_massNumber_pos.le,
-      setIntegral_indicator measurableSet_Ioc, setIntegral_const, smul_eq_mul,
-      Ioc_inter_Ioc, max_eq_right (sub_nonneg.2 hε.2), min_eq_right nuc.one_le_cast_massNumber,
-      measureReal_def, Real.volume_Ioc, sub_sub_cancel, ENNReal.toReal_ofReal hε.1.le,
-      mul_inv_cancel₀ hε.1.ne']
+      setIntegral_indicator measurableSet_Ioc]
+    simp [Ioc_inter_Ioc, sub_nonneg.2 hε.2, nuc.one_le_cast_massNumber, hε.1.le, hε.1.ne']
 
 /-- Nucleon momentum distributions concentrating at `y = 1` exist for every nucleus, so the
 hypothesis of `tendsto_convolve_perNucleon` is satisfiable: the uniform distributions on
 `(1 - 1 / (n + 1), 1]` put no probability at distance `δ` or more from `y = 1` once
 `1 / (n + 1) < δ`. -/
-theorem exists_tendsto_integral_density (nuc : Nucleus) :
+theorem exists_tendsto_setIntegral_density_zero (nuc : Nucleus) :
     ∃ φ : ℕ → NucleonMomentumDistribution nuc,
       ∀ δ > 0, Tendsto (fun n => ∫ y in {y | δ ≤ |y - 1|}, (φ n).density y) atTop (𝓝 0) := by
   have hε (n : ℕ) : 1 / ((n : ℝ) + 1) ∈ Ioc (0 : ℝ) 1 :=
@@ -146,10 +145,9 @@ private lemma abs_integral_density_mul_sub_le (φ : NucleonMomentumDistribution 
   have hbd : Integrable fun y => ε * φ.density y + B * S.indicator φ.density y :=
     (hφ.const_mul ε).add ((hφ.indicator hSm).const_mul B)
   have hest := norm_integral_le_of_norm_le hbd (Eventually.of_forall hpt)
-  rwa [integral_sub hG (hφ.const_mul c), integral_const_mul, φ.integral_density_eq_one, mul_one,
-    integral_add (hφ.const_mul _) ((hφ.indicator hSm).const_mul _), integral_const_mul,
-    integral_const_mul, φ.integral_density_eq_one, mul_one, integral_indicator hSm,
-    Real.norm_eq_abs] at hest
+  simpa [integral_sub hG (hφ.const_mul c),
+    integral_add (hφ.const_mul _) ((hφ.indicator hSm).const_mul _), integral_indicator hSm,
+    integral_const_mul] using hest
 
 /-- **The point-mass limit of the nucleon convolution.** Let `φ_n` be nucleon momentum
 distributions concentrating at `y = 1`, in the sense that the probability `∫_{|y - 1| ≥ δ} φ_n`
@@ -175,10 +173,8 @@ theorem tendsto_convolve_perNucleon {ι : Type*} {l : Filter ι}
   have hGM : ∀ y ∈ Ioc (0 : ℝ) nuc.massNumber, |G y| ≤ C / x := by
     intro y hy
     by_cases hyx : x < y
-    · have hy0 : 0 < y := hx.1.trans hyx
-      rw [hG_def, indicator_of_mem (mem_Ioi.2 hyx), abs_div, abs_of_pos hy0]
-      exact div_le_div₀ hC0
-        (hC _ ⟨div_le_div_of_nonneg_left hx.1.le hy0 hy.2, (div_lt_one hy0).2 hyx⟩) hx.1 hyx.le
+    · rw [hG_def, indicator_of_mem (mem_Ioi.2 hyx)]
+      exact NucleonLightConeDistribution.abs_convolve_integrand_le fN i Q2 hx.1 hC ⟨hyx, hy.2⟩
     · rw [hG_def, indicator_of_notMem hyx, abs_zero]
       exact div_nonneg hC0 hx.1.le
   -- `G` is continuous at `y = 1`, with value `f^N(x)` there.
