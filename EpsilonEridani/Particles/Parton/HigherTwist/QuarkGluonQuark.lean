@@ -55,15 +55,15 @@ instead, as in much of the literature; that equivalence is not proved here.
 
 ## Main results
 
-* `HigherTwist.quarkGluonQuarkTrilocal_swap`: **hermiticity** of the trilocal — for a Hermitian
-  field-strength insertion, exchanging the states and the two quark points, reversing the order
-  of the links and taking the adjoint spin insertion conjugates the trilocal.
+* `HigherTwist.quarkGluonQuarkTrilocal_swap`: **hermiticity** of the trilocal — exchanging the
+  states and the two quark points, reversing the order of the links, taking the adjoint spin
+  insertion and the adjoint field-strength insertion conjugates the trilocal.
 * `HigherTwist.regularQuarkGluonQuarkCorrelator_swap`: hermiticity of the correlator,
-  `F_{Γ}(x₁, x₂; v, u)‾ = F_{γ⁰Γ†γ⁰}(x₂, x₁; u, v)`.
+  `F_{Γ, F}(x₁, x₂; v, u)‾ = F_{γ⁰Γ†γ⁰, F†}(x₂, x₁; u, v)`.
 * `HigherTwist.regularQuarkGluonQuarkCorrelator_self_im`,
   `HigherTwist.regularQuarkGluonQuarkCorrelator_self_re`: on the diagonal `x₁ = x₂` and for
-  equal states, the correlator is real for a self-adjoint insertion and purely imaginary for an
-  anti-self-adjoint one.
+  equal states and a Hermitian field strength, the correlator is real for a self-adjoint spin
+  insertion and purely imaginary for an anti-self-adjoint one.
 * `HigherTwist.quarkGluonQuarkTrilocal_gaugeLink_smul`,
   `HigherTwist.regularQuarkGluonQuarkCorrelator_gaugeLink_smul`: gauge invariance, with the field
   strength transforming in the adjoint.
@@ -78,8 +78,11 @@ instead, as in much of the literature; that equivalence is not proved here.
 
 ## References
 
-* J.-W. Qiu and G. Sterman, *Power corrections in hadronic scattering. 1. Leading 1/Q²
-  corrections*, Nucl. Phys. B **378** (1992) 52.
+* A. V. Efremov and O. V. Teryaev, *On spin effects in quantum chromodynamics*, Sov. J. Nucl.
+  Phys. **36** (1982) 140, and *QCD asymmetry and polarized hadron structure functions
+  measurement*, Phys. Lett. B **150** (1985) 383: the quark-gluon-quark correlator.
+* J.-W. Qiu and G. Sterman, *Single transverse spin asymmetries in direct photon production*,
+  Nucl. Phys. B **378** (1992) 52: the light-cone quark-gluon-quark correlator.
 * D. Boer, P. J. Mulders and F. Pijlman, *Universality of T-odd effects in single spin and
   azimuthal asymmetries*, Nucl. Phys. B **667** (2003) 201: the gauge links of the
   quark-gluon-quark correlators.
@@ -165,16 +168,18 @@ theorem quarkGluonQuarkTrilocal_smul_fieldStrength (z : ℂ) (n : Lorentz.Vector
   simp only [quarkGluonQuarkTrilocal_def, Pi.smul_apply, LinearMap.smul_comp, LinearMap.comp_smul,
     GPD.quarkBilocalOfOperator_smul_operator]
 
-/-- **Hermiticity of the trilocal.** For a Hermitian field-strength insertion, complex conjugation
-exchanges the states and the two quark points, traverses each link path in the opposite
-direction (so `L₂` comes first and `L₁` second) and takes the adjoint of the spin insertion. -/
-theorem quarkGluonQuarkTrilocal_swap {b : Lorentz.Vector} {i : Fin 2} (hF : (F b i).IsSymmetric)
+/-- **Hermiticity of the trilocal.** Complex conjugation exchanges the states and the two quark
+points, traverses each link path in the opposite direction (so `L₂` comes first and `L₁` second),
+replaces the field-strength insertion `F b i` by its adjoint `F' b i` and takes the adjoint of the
+spin insertion. For a Hermitian insertion take `F' = F`. -/
+theorem quarkGluonQuarkTrilocal_swap {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C}
+    {b : Lorentz.Vector} {i : Fin 2} (hF : ∀ x y, ⟪F' b i x, y⟫_ℂ = ⟪x, F b i y⟫_ℂ)
     (n : Lorentz.Vector) (Λ : ℝ) (a c : Lorentz.Vector) (v u : H) :
-    quarkGluonQuarkTrilocal W ρ ψ (chiralAdjoint A) F f L₂ L₁ n Λ c b a i u v =
+    quarkGluonQuarkTrilocal W ρ ψ (chiralAdjoint A) F' f L₂ L₁ n Λ c b a i u v =
       conj (quarkGluonQuarkTrilocal W ρ ψ A F f L₁ L₂ n Λ a b c i v u) :=
   GPD.quarkBilocalOfOperator_swap ψ A f (fun x y => by
     simp [TMD.LinkPath.pathLink_cutoffPath_swap_eq_inv W _ n Λ b, map_inv,
-      LinearIsometryEquiv.coe_inv, LinearIsometryEquiv.inner_map_eq_flip, hF _ _]) a c v u
+      LinearIsometryEquiv.coe_inv, LinearIsometryEquiv.inner_map_eq_flip, hF]) a c v u
 
 /-- Acting by the same spin endomorphism `S` on both quark fields transforms the spin insertion by
 congruence, `A ↦ S† A S`, along every pair of link paths. -/
@@ -331,11 +336,12 @@ theorem quarkGluonQuarkLightConeProfile_smul_fieldStrength (z : ℂ) (l : ℝ ×
       z * quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l := by
   simp only [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_smul_fieldStrength]
 
-/-- Hermiticity of the light-cone profile: for a Hermitian field strength at the origin,
-conjugation exchanges the states and the two light-cone positions and takes the adjoint spin
-insertion. -/
-theorem quarkGluonQuarkLightConeProfile_swap (hF : (F 0 i).IsSymmetric) (l : ℝ × ℝ) :
-    quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint A) F f i u v l =
+/-- Hermiticity of the light-cone profile: conjugation exchanges the states and the two
+light-cone positions, takes the adjoint spin insertion and replaces the field strength `F 0 i` at
+the origin by its adjoint `F' 0 i`. -/
+theorem quarkGluonQuarkLightConeProfile_swap {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C}
+    (hF : ∀ x y, ⟪F' 0 i x, y⟫_ℂ = ⟪x, F 0 i y⟫_ℂ) (l : ℝ × ℝ) :
+    quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint A) F' f i u v l =
       conj (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l.swap) := by
   simp only [quarkGluonQuarkLightConeProfile_def, Prod.fst_swap, Prod.snd_swap]
   exact quarkGluonQuarkTrilocal_swap W ρ ψ A F f .straight .straight hF _ 0 _ _ v.val u.val
@@ -549,23 +555,25 @@ theorem regularQuarkGluonQuarkCorrelator_gaugeLink_smul (Ω : Lorentz.Vector →
   rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def,
     funext (quarkGluonQuarkLightConeProfile_gaugeLink_smul W ρ ψ A F f i v u Ω)]
 
-/-- For a Hermitian field strength at the origin, the light-cone profile with the adjoint spin
-insertion and exchanged states is integrable. -/
+/-- The light-cone profile with the adjoint spin insertion, the adjoint field strength `F' 0 i` at
+the origin and exchanged states is integrable. -/
 theorem integrable_quarkGluonQuarkLightConeProfile_swap
     (h : Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u))
-    (hF : (F 0 i).IsSymmetric) :
-    Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint A) F f i u v) := by
+    {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C} (hF : ∀ x y, ⟪F' 0 i x, y⟫_ℂ = ⟪x, F 0 i y⟫_ℂ) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint A) F' f i u v) := by
   -- the swap `(λ₁, λ₂) ↦ (λ₂, λ₁)` preserves the product measure `volume = volume.prod volume`
   rw [Measure.volume_eq_prod] at h ⊢
   convert Complex.conjCLE.toContinuousLinearMap.integrable_comp h.swap using 1
   funext l
   simpa using quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i v u hF l
 
-/-- **Hermiticity of the quark-gluon-quark correlator.** For a Hermitian field strength at the
-origin, `F_{Γ}(x₁, x₂; v, u)‾ = F_{γ⁰Γ†γ⁰}(x₂, x₁; u, v)`: conjugation exchanges the two momentum
-fractions and the two states and takes the adjoint spin insertion. -/
-theorem regularQuarkGluonQuarkCorrelator_swap (hF : (F 0 i).IsSymmetric) (x₁ x₂ : ℝ) :
-    regularQuarkGluonQuarkCorrelator W ρ ψ (chiralAdjoint A) F f i u v
+/-- **Hermiticity of the quark-gluon-quark correlator.**
+`F_{Γ, F}(x₁, x₂; v, u)‾ = F_{γ⁰Γ†γ⁰, F†}(x₂, x₁; u, v)`: conjugation exchanges the two momentum
+fractions and the two states, takes the adjoint spin insertion and replaces the field strength
+`F 0 i` at the origin by its adjoint `F' 0 i`. -/
+theorem regularQuarkGluonQuarkCorrelator_swap {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C}
+    (hF : ∀ x y, ⟪F' 0 i x, y⟫_ℂ = ⟪x, F 0 i y⟫_ℂ) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W ρ ψ (chiralAdjoint A) F' f i u v
         (integrable_quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i v u h hF) x₂ x₁ =
       conj (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u h x₁ x₂) := by
   rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def, map_mul,
@@ -579,7 +587,7 @@ theorem regularQuarkGluonQuarkCorrelator_self_im (hvv : Integrable
     (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v v)) (hA : chiralAdjoint A = A)
     (hF : (F 0 i).IsSymmetric) (x : ℝ) :
     (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v v hvv x x).im = 0 := by
-  have hs := regularQuarkGluonQuarkCorrelator_swap W ρ ψ A F f i v v hvv hF x x
+  have hs := regularQuarkGluonQuarkCorrelator_swap W ρ ψ A F f i v v hvv (F' := F) hF x x
   simp only [hA] at hs
   exact Complex.conj_eq_iff_im.1 hs.symm
 
@@ -589,7 +597,7 @@ theorem regularQuarkGluonQuarkCorrelator_self_re (hvv : Integrable
     (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v v)) (hA : chiralAdjoint A = -A)
     (hF : (F 0 i).IsSymmetric) (x : ℝ) :
     (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v v hvv x x).re = 0 := by
-  have hs := regularQuarkGluonQuarkCorrelator_swap W ρ ψ A F f i v v hvv hF x x
+  have hs := regularQuarkGluonQuarkCorrelator_swap W ρ ψ A F f i v v hvv (F' := F) hF x x
   simp only [hA, ← neg_one_smul ℂ A,
     regularQuarkGluonQuarkCorrelator_smul_spin W ρ ψ A F f i v v hvv, neg_one_mul] at hs
   have := congrArg Complex.re hs

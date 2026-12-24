@@ -304,6 +304,29 @@ theorem quarkBilocalOfLink_eq_conj_chiralConj
       simpa only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv] using hU c)
     hv hu
 
+/-- The bilocal with a link element depends on the fields only through the chiral components of
+the bra field at `a` on `v` and of the ket field at `b` on `u`: fields `ψ'` (at `a'`, `b'`, on
+`v'`, `u'`) with the same components give the same bilocal. -/
+theorem quarkBilocalOfLink_congr_fields
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} (U : G)
+    {a b a' b' : Lorentz.Vector} {v u v' u' : H}
+    (hv : ∀ i, ψ' f a' v' (chiralBasis.coord i) = ψ f a v (chiralBasis.coord i))
+    (hu : ∀ i, ψ' f b' u' (chiralBasis.coord i) = ψ f b u (chiralBasis.coord i)) :
+    quarkBilocalOfLink ρ ψ' A f U a' b' v' u' = quarkBilocalOfLink ρ ψ A f U a b v u :=
+  quarkBilocalOfOperator_congr_fields ψ A f _ hv hu
+
+/-- The bilocal with a link element is conjugate-linear in the bra. -/
+@[simp]
+theorem quarkBilocalOfLink_smul_bra (c : ℂ) (U : G) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ A f U a b (c • v) u = conj c * quarkBilocalOfLink ρ ψ A f U a b v u :=
+  quarkBilocalOfOperator_smul_bra ψ A f c _ a b v u
+
+/-- The bilocal with a link element is linear in the ket. -/
+@[simp]
+theorem quarkBilocalOfLink_smul_ket (c : ℂ) (U : G) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLink ρ ψ A f U a b v (c • u) = c * quarkBilocalOfLink ρ ψ A f U a b v u :=
+  quarkBilocalOfOperator_smul_ket ψ A f c _ a b v u
+
 /-- The flavour-`f` quark bilocal between bra `v` and ket `u`, with an external classical
 colour link. The spin endomorphism `A` represents `γ⁰Γ`. -/
 def quarkBilocal (a b : Lorentz.Vector) (v u : H) : ℂ :=
@@ -332,6 +355,18 @@ theorem quarkBilocal_add_spin (A' : Module.End ℂ Dirac) (a b : Lorentz.Vector)
 theorem quarkBilocal_smul_spin (c : ℂ) (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal W ρ ψ (c • A) f a b v u = c * quarkBilocal W ρ ψ A f a b v u :=
   quarkBilocalOfLink_smul_spin ρ ψ A f c (W a b) a b v u
+
+/-- The bilocal is conjugate-linear in the bra. -/
+@[simp]
+theorem quarkBilocal_smul_bra (c : ℂ) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ ψ A f a b (c • v) u = conj c * quarkBilocal W ρ ψ A f a b v u :=
+  quarkBilocalOfLink_smul_bra ρ ψ A f c (W a b) a b v u
+
+/-- The bilocal is linear in the ket. -/
+@[simp]
+theorem quarkBilocal_smul_ket (c : ℂ) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocal W ρ ψ A f a b v (c • u) = c * quarkBilocal W ρ ψ A f a b v u :=
+  quarkBilocalOfLink_smul_ket ρ ψ A f c (W a b) a b v u
 
 /-- When the link is the identity the bilocal is the spin-weighted pairing of the fields. -/
 theorem quarkBilocal_of_link_eq_one {a b : Lorentz.Vector} (h : W a b = 1) (v u : H) :
@@ -377,12 +412,10 @@ theorem quarkBilocal_translate {p p' : Lorentz.Vector}
   have heq : quarkBilocal W ρ ψ A f (a + c) (b + c)
       (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
       quarkBilocal W ρ ψ A f a b v.val u.val := by
-    rw [quarkBilocal_def, quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfLink_def, hlink]
-    exact quarkBilocalOfOperator_congr_fields ψ A f _ (fun i => by rw [hbra])
-      (fun i => by rw [hket])
+    rw [quarkBilocal_def, quarkBilocal_def, hlink]
+    exact quarkBilocalOfLink_congr_fields ρ ψ A f _ (fun i => by rw [hbra]) (fun i => by rw [hket])
   rw [v.property c, u.property c] at heq
-  rw [← heq, quarkBilocal_def, quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfLink_def,
-    quarkBilocalOfOperator_smul_bra, quarkBilocalOfOperator_smul_ket, mul_assoc]
+  rw [← heq, quarkBilocal_smul_bra, quarkBilocal_smul_ket, mul_assoc]
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
@@ -788,9 +821,8 @@ theorem quarkLightConeProfile_factorsThrough_skewness_tMom :
   funext s
   simp only [quarkLightConeProfile_def]
   rw [← hn, ← map_smul, ← map_smul, ← hv, ← hu, hspin]
-  rw [← quarkBilocal_endLift, quarkBilocal_def, quarkBilocal_def, quarkBilocalOfLink_def,
-    quarkBilocalOfLink_def, hlink]
-  exact quarkBilocalOfOperator_congr_fields _ _ f _
+  rw [← quarkBilocal_endLift, quarkBilocal_def, quarkBilocal_def, hlink]
+  exact quarkBilocalOfLink_congr_fields _ _ _ f _
     (fun i => by simp only [hfield, LinearMap.comp_apply])
     (fun i => by simp only [hfield, LinearMap.comp_apply])
 
