@@ -85,6 +85,12 @@ theorem vectorGpdSandwich_apply (c : ℂ × ℂ) :
       diracMassShellNumerator K.p M := by
   rw [vectorGpdSandwich, diracMassShellSandwich_apply]
 
+/-- At the exchanged kinematics the vector vertex is sandwiched between the numerators of the
+original momenta, with the roles of `p` and `p'` exchanged. -/
+theorem vectorGpdSandwich_swap :
+    vectorGpdSandwich K.swap = diracMassShellSandwich K.pPrime K.p M (vectorGpdVertex K.swap) := by
+  rw [vectorGpdSandwich, K.p_swap, K.pPrime_swap]
+
 local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
@@ -321,8 +327,31 @@ theorem vectorGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (ht : K.tMom < tZero M
         star (diracBilinear v (vectorGpdVertex K c) u)) :
     c' = star c := by
   have hi := vectorGpdSandwich_injective K.swap hm (by simpa using ht)
-  rw [vectorGpdSandwich, K.p_swap, K.pPrime_swap] at hi
+  rw [vectorGpdSandwich_swap] at hi
   exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self (diracBar_vectorGpdVertex K) hi h
+
+/-- At zero transfer, hermiticity fixes the vector coefficient `H` at nonzero mass: the
+coefficient at the exchanged kinematics is the complex conjugate. The trace of the sandwiched
+vertex there is `8 M H`, independently of `E`. -/
+theorem vectorGpdVertex_swap_fst_eq_star_of_tMom_eq_zero (hm : M ≠ 0) (ht : K.tMom = 0)
+    {c c' : ℂ × ℂ}
+    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
+      slash K.p *ᵥ u = (M : ℂ) • u →
+      diracBilinear u (vectorGpdVertex K.swap c') v =
+        star (diracBilinear v (vectorGpdVertex K c) u)) :
+    c'.1 = star c.1 := by
+  have hs := diracMassShellSandwich_eq_apply_star K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self (diracBar_vectorGpdVertex K) h
+  rw [← vectorGpdSandwich_swap] at hs
+  have he := congrArg trace hs
+  have ht' : K.swap.tMom = 0 := by simpa using ht
+  have hmC : (M : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hm
+  have htr (x : ℂ × ℂ) : trace (vectorGpdSandwich K.swap x) = x.1 * (8 * (M : ℂ)) := by
+    rw [trace_vectorGpdSandwich K.swap hm, ht', Complex.ofReal_zero]
+    field_simp
+    ring
+  rw [htr, htr, Prod.fst_star] at he
+  exact mul_right_cancel₀ (mul_ne_zero (by norm_num) hmC) he
 
 end EpsilonEridani.Particles.Parton.GPD

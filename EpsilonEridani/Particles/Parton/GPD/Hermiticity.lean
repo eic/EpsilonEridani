@@ -26,8 +26,8 @@ Htilde(x, -ξ, t) = Htilde(x, ξ, t)*,    Etilde(x, -ξ, t) = Etilde(x, ξ, t)*.
 ```
 
 So the real parts are even in the skewness and the imaginary parts odd, and at a given `(ξ, t)`
-a distribution is real exactly when it takes the same value at `-ξ`. In particular `H` and `E`
-are real at zero skewness for `t < 0`, and `Htilde` for `t ≤ 0`. `Etilde` is not fixed at
+a distribution is real exactly when it takes the same value at `-ξ`. In particular `H` and
+`Htilde` are real at zero skewness for `t ≤ 0`, and `E` for `t < 0`. `Etilde` is not fixed at
 zero skewness, where the pseudoscalar structure drops out of the axial vertex.
 
 ## Setting
@@ -45,7 +45,9 @@ pair also at nonzero skewness.
 
 * `vectorGpd_neg_skewness_eq_star`: `H(-ξ, t) = H(ξ, t)*` and `E(-ξ, t) = E(ξ, t)*`.
 * `axialGpd_neg_skewness_eq_star`: the same for `Htilde` and `Etilde`, at `ξ ≠ 0`.
-* `vectorGpd_zero_skewness_im_eq_zero`: `H(0, t)` and `E(0, t)` are real for `t < 0`.
+* `vectorGpd_zero_skewness_im_eq_zero`: `H(0, t)` is real for every `t ≤ 0`, including the
+  forward limit.
+* `vectorGpd_zero_skewness_pauli_im_eq_zero`: `E(0, t)` is real for `t < 0`.
 * `axialGpd_zero_skewness_im_eq_zero`: `Htilde(0, t)` is real for every `t ≤ 0`, including the
   forward limit.
 
@@ -102,7 +104,7 @@ theorem vectorGpd_neg_skewness_eq_star {H E : ℝ → ℝ → ℂ}
   have h := vectorGpdVertex_swap_coeff_eq_star K hm ht
     (diracBilinear_swap_eq_star (V := vectorGpdVertex) (c := fun ξ t => (H ξ t, E ξ t))
       hΦ hherm K)
-  exact Prod.ext_iff.1 h
+  simpa only [Prod.ext_iff, Prod.fst_star, Prod.snd_star] using h
 
 /-- **Hermiticity of `Htilde` and `Etilde`.** If the axial matrix elements `Φ` decompose with
 the coefficient functions `Ht` and `Et` and are hermitian under exchange of the hadrons, then
@@ -122,10 +124,11 @@ theorem axialGpd_neg_skewness_eq_star {Ht Et : ℝ → ℝ → ℂ}
   have h := axialGpdVertex_swap_coeff_eq_star K hm hξ0 ht
     (diracBilinear_swap_eq_star (V := axialGpdVertex) (c := fun ξ t => (Ht ξ t, Et ξ t))
       hΦ hherm K)
-  exact Prod.ext_iff.1 h
+  simpa only [Prod.ext_iff, Prod.fst_star, Prod.snd_star] using h
 
-/-- **Reality of `H` and `E` at zero skewness.** Under the hypotheses of
-`vectorGpd_neg_skewness_eq_star`, `H(0, t)` and `E(0, t)` are real for every `t < 0`. -/
+/-- **Reality of `H` at zero skewness.** Under the hypotheses of
+`vectorGpd_neg_skewness_eq_star`, `H(0, t)` is real for every `t ≤ 0`. This includes the
+forward limit `t = 0`, where the Pauli structure drops out. -/
 theorem vectorGpd_zero_skewness_im_eq_zero {H E : ℝ → ℝ → ℂ}
     {Φ : OffForwardKinematics 3 M → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ}
     (hΦ : ∀ K v u, slash K.pPrime *ᵥ v = (M : ℂ) • v → slash K.p *ᵥ u = (M : ℂ) • u →
@@ -133,12 +136,36 @@ theorem vectorGpd_zero_skewness_im_eq_zero {H E : ℝ → ℝ → ℂ}
         diracBilinear v (vectorGpdVertex K (H K.skewness K.tMom, E K.skewness K.tMom)) u / 2)
     (hherm : ∀ K v u, slash K.pPrime *ᵥ v = (M : ℂ) • v → slash K.p *ᵥ u = (M : ℂ) • u →
       Φ K.swap u v = star (Φ K v u))
+    (hm : M ≠ 0) {t : ℝ} (ht : t ≤ 0) :
+    (H 0 t).im = 0 := by
+  obtain ⟨K, hξ, rfl⟩ := OffForwardKinematics.exists_of_mem_physicalRegion (d := 3)
+    (M := M) (by norm_num) (q := (0, t))
+    ((mem_physicalRegion_iff M _).2 ⟨by simp, by simpa using ht⟩)
+  have hherm' := diracBilinear_swap_eq_star (V := vectorGpdVertex)
+    (c := fun ξ t => (H ξ t, E ξ t)) hΦ hherm K
+  have h : H (-K.skewness) K.tMom = star (H K.skewness K.tMom) := by
+    rcases ht.lt_or_eq with ht | ht
+    · exact congrArg Prod.fst
+        (vectorGpdVertex_swap_coeff_eq_star K hm (by simpa [hξ] using ht) hherm')
+    · exact vectorGpdVertex_swap_fst_eq_star_of_tMom_eq_zero K hm ht hherm'
+  rw [hξ, neg_zero, eq_comm, Complex.star_def, Complex.conj_eq_iff_im] at h
+  exact h
+
+/-- **Reality of `E` at zero skewness.** Under the hypotheses of
+`vectorGpd_neg_skewness_eq_star`, `E(0, t)` is real for every `t < 0`. -/
+theorem vectorGpd_zero_skewness_pauli_im_eq_zero {H E : ℝ → ℝ → ℂ}
+    {Φ : OffForwardKinematics 3 M → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ}
+    (hΦ : ∀ K v u, slash K.pPrime *ᵥ v = (M : ℂ) • v → slash K.p *ᵥ u = (M : ℂ) • u →
+      Φ K v u =
+        diracBilinear v (vectorGpdVertex K (H K.skewness K.tMom, E K.skewness K.tMom)) u / 2)
+    (hherm : ∀ K v u, slash K.pPrime *ᵥ v = (M : ℂ) • v → slash K.p *ᵥ u = (M : ℂ) • u →
+      Φ K.swap u v = star (Φ K v u))
     (hm : M ≠ 0) {t : ℝ} (ht : t < 0) :
-    (H 0 t).im = 0 ∧ (E 0 t).im = 0 := by
-  obtain ⟨hH, hE⟩ := vectorGpd_neg_skewness_eq_star hΦ hherm hm (ξ := 0) (by simp)
-    (by simpa using ht)
-  rw [neg_zero, eq_comm, Complex.star_def, Complex.conj_eq_iff_im] at hH hE
-  exact ⟨hH, hE⟩
+    (E 0 t).im = 0 := by
+  have hE := (vectorGpd_neg_skewness_eq_star hΦ hherm hm (ξ := 0) (by simp)
+    (by simpa using ht)).2
+  rw [neg_zero, eq_comm, Complex.star_def, Complex.conj_eq_iff_im] at hE
+  exact hE
 
 /-- **Reality of `Htilde` at zero skewness.** If the axial matrix elements `Φ` decompose with
 the coefficient functions `Ht` and `Et` and are hermitian under exchange of the hadrons, then

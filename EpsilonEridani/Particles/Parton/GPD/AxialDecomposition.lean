@@ -72,6 +72,12 @@ theorem axialGpdSandwich_apply (c : ℂ × ℂ) :
     axialGpdSandwich K c = S₁ * axialGpdVertex K c * S₂ := by
   rw [axialGpdSandwich, diracMassShellSandwich_apply]
 
+/-- At the exchanged kinematics the axial vertex is sandwiched between the numerators of the
+original momenta, with the roles of `p` and `p'` exchanged. -/
+theorem axialGpdSandwich_swap :
+    axialGpdSandwich K.swap = diracMassShellSandwich K.pPrime K.p M (axialGpdVertex K.swap) := by
+  rw [axialGpdSandwich, K.p_swap, K.pPrime_swap]
+
 /-- Multiplying the sandwiched axial vertex on the right by chirality removes the
 chirality insertion and reverses the sign of the incoming slash. -/
 theorem axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
@@ -299,7 +305,7 @@ theorem axialGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (hξ : K.skewness ≠ 0
         star (diracBilinear v (axialGpdVertex K c) u)) :
     c' = star c := by
   have hi := axialGpdSandwich_injective K.swap hm (by simpa using hξ) (by simpa using ht)
-  rw [axialGpdSandwich, K.p_swap, K.pPrime_swap] at hi
+  rw [axialGpdSandwich_swap] at hi
   exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) hi h
 
@@ -316,7 +322,7 @@ theorem axialGpdVertex_swap_fst_eq_star_of_skewness_eq_zero (hξ : K.skewness = 
   have hs := diracMassShellSandwich_eq_apply_star K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) h
   have he := (axialGpdSandwich_eq_iff_of_skewness_eq_zero K.swap (by simpa using hξ) c'
-    (star c)).1 (by rwa [axialGpdSandwich, K.p_swap, K.pPrime_swap])
+    (star c)).1 (by rwa [axialGpdSandwich_swap])
   simpa using he
 
 end EpsilonEridani.Particles.Parton.GPD
