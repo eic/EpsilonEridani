@@ -146,9 +146,9 @@ private lemma abs_integral_density_mul_sub_le (φ : NucleonMomentumDistribution 
   have hbd : Integrable fun y => ε * φ.density y + B * S.indicator φ.density y :=
     (hφ.const_mul ε).add ((hφ.indicator hSm).const_mul B)
   have hest := norm_integral_le_of_norm_le hbd (Eventually.of_forall hpt)
-  rwa [integral_sub hG (hφ.const_mul c), integral_const_mul, integral_density_eq_one, mul_one,
+  rwa [integral_sub hG (hφ.const_mul c), integral_const_mul, φ.integral_density_eq_one, mul_one,
     integral_add (hφ.const_mul _) ((hφ.indicator hSm).const_mul _), integral_const_mul,
-    integral_const_mul, integral_density_eq_one, mul_one, integral_indicator hSm,
+    integral_const_mul, φ.integral_density_eq_one, mul_one, integral_indicator hSm,
     Real.norm_eq_abs] at hest
 
 /-- **The point-mass limit of the nucleon convolution.** Let `φ_n` be nucleon momentum
