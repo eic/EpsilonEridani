@@ -64,7 +64,8 @@ theorem localCovariantBilinear_def (a n : Lorentz.Vector) (v u : H) (k : ℕ) :
 theorem localCovariantBilinear_zero (a n : Lorentz.Vector) (v u : H) :
     localCovariantBilinear W ρ ψ A f a n v u 0 =
       GPD.quarkBilocal W ρ ψ A f a a v u := by
-  simp [localCovariantBilinear_def, GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def]
+  rw [GPD.quarkBilocal_of_link_eq_one W ρ ψ A f (W.apply_self a)]
+  simp only [localCovariantBilinear_def, Function.iterate_zero, id_eq, zero_smul, add_zero]
 
 /-- A simultaneous gauge transformation of the link and quark fields preserves the local
 bilinear with any number of covariant-derivative insertions. -/
@@ -95,7 +96,8 @@ theorem iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
       (QuarkSpinor.endLift A (ψ f (a + t • n) u) (chiralBasis.coord i))) 0) :
     iteratedDeriv k (fun t : ℝ => GPD.quarkBilocal W ρ ψ A f a (a + t • n) v u) 0 =
       localCovariantBilinear W ρ ψ A f a n v u k := by
-  simp only [GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def, localCovariantBilinear_def]
+  simp only [GPD.quarkBilocal_def, GPD.quarkBilocalOfLink_def, GPD.quarkBilocalOfOperator_def,
+    LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, localCovariantBilinear_def]
   have hTransport := W.iteratedDeriv_map_apply_add_smul_zero_eq_iterate_covariantDerivAlong ρ a n
   rw [iteratedDeriv_fun_sum (fun i _ => contDiffAt_const.inner ℂ (h i))]
   refine Finset.sum_congr rfl fun i _ => ?_
