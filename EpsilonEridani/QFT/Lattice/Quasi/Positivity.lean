@@ -5,7 +5,7 @@ Authors: witeg4, Codex
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Convolution.Properties
+public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.QFT.Lattice.Quasi.Basic
 import EpsilonEridani.Mathematics.Gaussian
 import TauCeti.Analysis.Fourier.Continuous
@@ -188,30 +188,35 @@ private theorem continuous_gaussianMixture (a : ℝ) : Continuous (gaussianMixtu
     (f := fun t y : ℝ => (↑((8 / 3 : ℝ) * y) : ℂ) * (gaussian (a * y * t) : ℂ))
     (by fun_prop) isCompact_Icc
 
+private theorem fourier_setIntegral_comm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {s : Set ℝ} {F : ℝ → ℝ → E}
+    (hF : Integrable (fun p : ℝ × ℝ => F p.1 p.2) (volume.prod (volume.restrict s)))
+    (x : ℝ) :
+    𝓕 (fun t => ∫ y in s, F t y) x = ∫ y in s, 𝓕 (fun t => F t y) x := by
+  let phase (t : ℝ) := Complex.exp (↑(-2 * Real.pi * t * x) * Complex.I)
+  have hphase : Continuous (fun p : ℝ × ℝ => phase p.1) := by
+    unfold phase
+    fun_prop
+  have h : Integrable (fun p : ℝ × ℝ => phase p.1 • F p.1 p.2)
+      (volume.prod (volume.restrict s)) := by
+    refine hF.mono (hphase.aestronglyMeasurable.smul hF.aestronglyMeasurable) ?_
+    exact ae_of_all _ fun p => by
+      simp only [phase, norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul, le_refl]
+  simp only [Real.fourier_real_eq_integral_exp_smul, ← integral_smul]
+  exact integral_integral_swap h
+
 private theorem fourier_gaussianMixture {a : ℝ} (ha : 0 < a) (x : ℝ) :
     𝓕 (gaussianMixture a) x =
       ∫ y in Icc (1 / 2 : ℝ) 1, (↑((8 / 3 : ℝ) / a * gaussian (x / (a * y))) : ℂ) := by
-  have hF := integrable_gaussianMixtureIntegrand ha
-  have hphase : Integrable (fun p : ℝ × ℝ =>
-      Complex.exp (↑(-2 * Real.pi * p.1 * x) * Complex.I) *
-        ((↑((8 / 3 : ℝ) * p.2) : ℂ) * (gaussian (a * p.2 * p.1) : ℂ)))
-      (volume.prod (volume.restrict (Icc (1 / 2 : ℝ) 1))) := by
-    refine hF.mono (Continuous.aestronglyMeasurable (by fun_prop)) ?_
-    exact ae_of_all _ fun p => by simp [Complex.norm_exp]
-  rw [Real.fourier_real_eq_integral_exp_smul]
-  simp_rw [gaussianMixture]
-  simp_rw [smul_eq_mul, ← integral_const_mul]
-  rw [integral_integral_swap hphase]
+  unfold gaussianMixture
+  rw [fourier_setIntegral_comm (integrable_gaussianMixtureIntegrand ha)]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
   have hy₀ : 0 < y := by linarith [hy.1]
   have hay : 0 < a * y := mul_pos ha hy₀
-  simp_rw [mul_left_comm _ (↑((8 / 3 : ℝ) * y) : ℂ), integral_const_mul]
-  have hf := Real.fourier_real_eq_integral_exp_smul
-    (fun t => (gaussian (a * y * t) : ℂ)) x
-  simp only [smul_eq_mul] at hf
-  rw [← hf]
-  simp only [gaussian]
+  change 𝓕 ((↑((8 / 3 : ℝ) * y) : ℂ) • fun t => (gaussian (a * y * t) : ℂ)) x = _
+  rw [Real.fourier_const_smul]
+  simp only [Pi.smul_apply, smul_eq_mul, gaussian]
   rw [Gaussian.fourier_gaussian_comp_mul, abs_of_pos hay, ← Complex.ofReal_mul]
   congr 1
   field_simp [ha.ne', hy₀.ne']
@@ -353,14 +358,20 @@ theorem exists_nonneg_convolveAt_neg :
   rw [← kernel, convolveAt_kernel_density_apply_zero]
   norm_num
 
-/-- There is a unit-integral quasi-distribution at nonzero longitudinal momentum whose real
-part is strictly negative at some momentum fraction. -/
-theorem exists_re_quasiDistribution_neg :
-    ∃ (P : ℝ) (m : ℝ → ℂ), P ≠ 0 ∧ (∫ x, quasiDistribution P m x) = 1 ∧
-      ∃ x, (quasiDistribution P m x).re < 0 := by
+/-- At every nonzero longitudinal momentum, a normalized quasi-distribution can be negative
+even when it matches a nonnegative, unit-normalized light-cone density supported on `[0,1]`
+through an integrable, unit-normalized scaling coefficient. -/
+theorem exists_re_quasiDistribution_neg {P : ℝ} (hP : P ≠ 0) :
+    ∃ (m : ℝ → ℂ) (C f : ℝ → ℝ), Integrable C ∧ (∫ u, C u) = 1 ∧ (∀ y, 0 ≤ f y) ∧
+      (∀ y, y < 0 ∨ 1 < y → f y = 0) ∧ (∫ y, f y) = 1 ∧
+      (∀ x, quasiDistribution P m x = ↑(convolveAt (scalingKernel C) f x)) ∧
+      (∫ x, quasiDistribution P m x) = 1 ∧ ∃ x, (quasiDistribution P m x).re < 0 := by
   open PositivityCounterexample in
-  refine ⟨1, profile 1, one_ne_zero, integral_quasiDistribution_profile one_ne_zero, 0, ?_⟩
-  rw [quasiDistribution_profile_apply_zero one_ne_zero]
+  refine ⟨profile P, coefficient, density, integrable_coefficient, integral_coefficient,
+    density_nonneg, fun y hy => density_eq_zero_of_notMem_Icc (fun hm => hy.elim
+      (not_lt_of_ge hm.1) (not_lt_of_ge hm.2)), integral_density,
+    quasiDistribution_profile hP, integral_quasiDistribution_profile hP, 0, ?_⟩
+  rw [quasiDistribution_profile_apply_zero hP]
   norm_num [Complex.div_re]
 
 end EpsilonEridani.QFT.Lattice.Quasi

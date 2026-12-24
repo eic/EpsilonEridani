@@ -19,6 +19,8 @@ collinear factorization,
 exactly when the kernel has the scaling form `K x z = z⁻¹ * C (x / z)` on the support `x ≤ z`,
 `0 < z`, and vanishes elsewhere. This module isolates that class of kernels.
 
+The unrestricted scaling kernel also describes convolutions with output on the full real line.
+
 `convolveAt` is deliberately *not* redefined: the general operator is needed for kernels that do
 not scale (DVCS convolutions, detector response matrices), and every linearity lemma already
 proved for `convolveAt` applies verbatim to the collinear specialization.
@@ -36,6 +38,7 @@ proved for `convolveAt` applies verbatim to the collinear specialization.
 
 ## Table of contents
 
+- The unrestricted scaling kernel
 - A. The collinear kernel
 - B. Values and support
 - C. Linearity in the coefficient function
@@ -43,14 +46,98 @@ proved for `convolveAt` applies verbatim to the collinear specialization.
 
 -/
 
-@[expose] public section
-
 noncomputable section
 
 namespace EpsilonEridani
 namespace QFT
 namespace Factorization
 namespace Convolution
+
+public section
+
+open MeasureTheory Set
+
+/-!
+
+## The unrestricted scaling kernel
+
+-/
+
+/-- The kernel with scaling coefficient `C` and Jacobian `1/y`, for output fractions on `ℝ`. -/
+def scalingKernel (C : ℝ → ℝ) : Kernel := fun x y => y⁻¹ * C (x / y)
+
+/-- The scaling kernel evaluates its coefficient at the ratio of momentum fractions. -/
+@[simp]
+lemma scalingKernel_apply (C : ℝ → ℝ) (x y : ℝ) :
+    scalingKernel C x y = y⁻¹ * C (x / y) := (rfl)
+
+private theorem ae_pos_on_unitInterval :
+    ∀ᵐ y ∂(volume : Measure ℝ).restrict (Icc 0 1), 0 < y := by
+  rw [← restrict_Ioc_eq_restrict_Icc]
+  exact (ae_restrict_mem measurableSet_Ioc).mono fun _ hy => hy.1
+
+private theorem quasiMeasurePreserving_div_restrict_Icc :
+    QuasiMeasurePreserving (fun p : ℝ × ℝ => p.1 / p.2)
+      (volume.prod (volume.restrict (Icc 0 1))) volume := by
+  refine QuasiMeasurePreserving.prod_of_left (Measurable.aemeasurable (by fun_prop)) ?_
+  filter_upwards [ae_pos_on_unitInterval] with y hy
+  simpa only [div_eq_inv_mul, smul_eq_mul] using
+    Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hy.ne')
+
+/-- For a positive input fraction, integrating the scaling kernel in the output fraction
+cancels its Jacobian and leaves the integral of the coefficient. -/
+theorem integral_scalingKernel (C : ℝ → ℝ) {y : ℝ} (hy : 0 < y) :
+    ∫ x, scalingKernel C x y = ∫ u, C u := by
+  simp_rw [scalingKernel_apply]
+  rw [integral_const_mul, Measure.integral_comp_div, abs_of_pos hy,
+    smul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hy.ne', one_mul]
+
+/-- The scaling convolution integrand is jointly integrable over `ℝ × [0,1]` when the
+coefficient is integrable on `ℝ` and the input density is integrable on `[0,1]`. -/
+theorem integrable_integrand_scalingKernel {C f : ℝ → ℝ} (hC : Integrable C)
+    (hf : IntegrableOn f (Icc 0 1)) :
+    Integrable (fun p : ℝ × ℝ => integrand (scalingKernel C) f p.1 p.2)
+      (volume.prod (volume.restrict (Icc 0 1))) := by
+  let ν : Measure ℝ := volume.restrict (Icc 0 1)
+  have hmeas : AEStronglyMeasurable (fun p : ℝ × ℝ => integrand (scalingKernel C) f p.1 p.2)
+      (volume.prod ν) := by
+    have hinv : Measurable (fun p : ℝ × ℝ => p.2⁻¹) := by fun_prop
+    have hcoeff := hC.aestronglyMeasurable.comp_quasiMeasurePreserving
+      quasiMeasurePreserving_div_restrict_Icc
+    exact (hinv.aestronglyMeasurable.mul hcoeff).mul
+      (hf.aestronglyMeasurable.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
+  refine (integrable_prod_iff' hmeas).2 ⟨?_, ?_⟩
+  · filter_upwards [ae_pos_on_unitInterval] with y hy
+    simpa only [integrand, scalingKernel_apply, div_eq_inv_mul] using
+      ((hC.comp_mul_left' (inv_ne_zero hy.ne')).const_mul y⁻¹).mul_const (f y)
+  · refine (hf.norm.const_mul (∫ u, ‖C u‖)).congr ?_
+    filter_upwards [ae_pos_on_unitInterval] with y hy
+    symm
+    simp only [integrand, scalingKernel_apply, norm_mul,
+      Real.norm_of_nonneg (inv_nonneg.mpr hy.le), integral_mul_const]
+    rw [← integral_scalingKernel (fun u => ‖C u‖) hy]
+    simp only [scalingKernel_apply]
+
+/-- An integrable scaling coefficient and an input integrable on `[0,1]` give an integrable
+convolution on the full output line. -/
+theorem integrable_convolveAt_scalingKernel {C f : ℝ → ℝ} (hC : Integrable C)
+    (hf : IntegrableOn f (Icc 0 1)) : Integrable (convolveAt (scalingKernel C) f) :=
+  (integrable_integrand_scalingKernel hC hf).integral_prod_left
+
+/-- The integral of a scaling convolution is the coefficient integral times the integral of
+the input on `[0,1]`. -/
+theorem integral_convolveAt_scalingKernel {C f : ℝ → ℝ} (hC : Integrable C)
+    (hf : IntegrableOn f (Icc 0 1)) :
+    ∫ x, convolveAt (scalingKernel C) f x = (∫ u, C u) * ∫ y in Icc 0 1, f y := by
+  simp only [convolveAt]
+  rw [integral_integral_swap (integrable_integrand_scalingKernel hC hf), ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_pos_on_unitInterval] with y hy
+  simp only [integrand, integral_mul_const, integral_scalingKernel C hy]
+
+end
+
+@[expose] public section
 
 /-!
 
@@ -151,6 +238,17 @@ lemma convolveAt_eq_integral_Ioc (K : Kernel) (f : ℝ → ℝ) (x : ℝ) :
   -- source; the term itself is not compiler-checked (no elaborator available here).
   exact MeasureTheory.integral_Icc_eq_integral_Ioc
 
+/-- The collinear convolution is the full-line scaling convolution of the coefficient
+truncated to ratios at most one. -/
+theorem convolveAt_collinearKernel_eq_scalingKernel (C f : ℝ → ℝ) (x : ℝ) :
+    convolveAt (collinearKernel C) f x =
+      convolveAt (scalingKernel ((Set.Iic 1).indicator C)) f x := by
+  rw [convolveAt_eq_integral_Ioc, convolveAt_eq_integral_Ioc]
+  refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun z hz => ?_
+  have hle : x / z ≤ 1 ↔ x ≤ z := by rw [div_le_iff₀ hz.1, one_mul]
+  simp only [integrand, collinearKernel_apply, hz.1, and_true, scalingKernel_apply,
+    Set.indicator_apply, Set.mem_Iic, hle, mul_ite, mul_zero]
+
 /-- Explicit collinear form of the convolution:
 `(C ⊗ f) (x) = ∫_{(0,1]} 1_{x ≤ z} * z⁻¹ * C (x / z) * f z dz`, i.e. `∫_x^1 (dz / z) C (x / z) f z`
 once the indicator is absorbed into the domain. -/
@@ -188,6 +286,8 @@ lemma convolveAt_collinearKernel_zero (f : ℝ → ℝ) (x : ℝ) :
     convolveAt (collinearKernel (fun _ => 0)) f x = 0 := by
   rw [collinearKernel_zero]
   exact convolveAt_zero_kernel f x
+
+end
 
 end Convolution
 end Factorization
