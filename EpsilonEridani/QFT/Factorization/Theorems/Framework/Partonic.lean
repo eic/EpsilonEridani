@@ -238,14 +238,14 @@ theorem partonicCoefficient_def (F : ℕ → Flavor → CoefficientFunctional)
 
 /-- At order zero the coefficient functionals are the partonic observables. -/
 @[simp]
-theorem partonicCoefficient_zero (F : ℕ → Flavor → CoefficientFunctional)
+theorem partonicCoefficient_zero_order (F : ℕ → Flavor → CoefficientFunctional)
     (D : ℕ → Flavor → Flavor → CoefficientFunctional) (j : Flavor) :
     partonicCoefficient F D 0 j = F 0 j := by
   simp [partonicCoefficient_def F D 0 j]
 
 /-- At order one the coefficient functional is the order-one partonic observable minus the
 order-zero observables times the order-one densities, `C₁,ⱼ = F₁,ⱼ - ∑ᵢ F₀,ᵢ ⋆ D₁,ᵢⱼ`. -/
-theorem partonicCoefficient_one (F : ℕ → Flavor → CoefficientFunctional)
+theorem partonicCoefficient_one_order (F : ℕ → Flavor → CoefficientFunctional)
     (D : ℕ → Flavor → Flavor → CoefficientFunctional) (j : Flavor) :
     partonicCoefficient F D 1 j = F 1 j - ∑ i, conv (F 0 i) (D 1 i j) := by
   simp [partonicCoefficient_def F D 1 j]

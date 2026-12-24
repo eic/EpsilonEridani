@@ -787,7 +787,6 @@ theorem zero_conv (D : CoefficientFunctional) : conv 0 D = 0 :=
 /-- The product with the zero functional is the constant functional with value `C 0`, the left
 factor at the zero test function. It is zero exactly when `C 0 = 0`, as it is for every linear
 functional; for an arbitrary functional the zero functional is not a right zero. -/
-@[simp]
 theorem conv_zero (C : CoefficientFunctional) : conv C 0 = fun _ => C 0 :=
   (rfl)
 
