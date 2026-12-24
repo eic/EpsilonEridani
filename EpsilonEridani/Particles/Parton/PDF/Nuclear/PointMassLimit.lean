@@ -100,6 +100,11 @@ private def uniformBelowOne (nuc : Nucleus) {ε : ℝ} (hε : ε ∈ Ioc (0 : �
       setIntegral_indicator measurableSet_Ioc]
     simp [Ioc_inter_Ioc, sub_nonneg.2 hε.2, nuc.one_le_cast_massNumber, hε.1.le, hε.1.ne']
 
+/-- The density of `uniformBelowOne` is `ε⁻¹` on `(1 - ε, 1]` and zero elsewhere. -/
+private lemma uniformBelowOne_density (nuc : Nucleus) {ε : ℝ} (hε : ε ∈ Ioc (0 : ℝ) 1) (y : ℝ) :
+    (uniformBelowOne nuc hε).density y = (Ioc (1 - ε) 1).indicator (fun _ => ε⁻¹) y :=
+  rfl
+
 /-- Nucleon momentum distributions concentrating at `y = 1` exist for every nucleus, so the
 hypothesis of `tendsto_convolve_perNucleon` is satisfiable: the uniform distributions on
 `(1 - 1 / (n + 1), 1]` put no probability at distance `δ` or more from `y = 1` once
@@ -112,9 +117,8 @@ theorem exists_tendsto_setIntegral_density_zero (nuc : Nucleus) :
   refine ⟨fun n => uniformBelowOne nuc (hε n), fun δ hδ => tendsto_const_nhds.congr' ?_⟩
   filter_upwards [(tendsto_one_div_add_atTop_nhds_zero_nat).eventually (gt_mem_nhds hδ)] with n hn
   refine (setIntegral_eq_zero_of_forall_eq_zero fun y hy => ?_).symm
-  -- The density of `uniformBelowOne` is, by definition, the indicator of `(1 - 1 / (n + 1), 1]`.
-  refine indicator_of_notMem (fun hmem : y ∈ Ioc (1 - 1 / ((n : ℝ) + 1)) 1 => ?_)
-    fun _ => (1 / ((n : ℝ) + 1))⁻¹
+  rw [uniformBelowOne_density]
+  refine indicator_of_notMem (fun hmem : y ∈ Ioc (1 - 1 / ((n : ℝ) + 1)) 1 => ?_) _
   rw [mem_ofPred_eq, abs_of_nonpos (sub_nonpos.2 hmem.2)] at hy
   linarith [hmem.1]
 
@@ -145,9 +149,10 @@ private lemma abs_integral_density_mul_sub_le (φ : NucleonMomentumDistribution 
   have hbd : Integrable fun y => ε * φ.density y + B * S.indicator φ.density y :=
     (hφ.const_mul ε).add ((hφ.indicator hSm).const_mul B)
   have hest := norm_integral_le_of_norm_le hbd (Eventually.of_forall hpt)
-  simpa [integral_sub hG (hφ.const_mul c),
-    integral_add (hφ.const_mul _) ((hφ.indicator hSm).const_mul _), integral_indicator hSm,
-    integral_const_mul] using hest
+  simp only [integral_sub hG (hφ.const_mul c),
+    integral_add (hφ.const_mul _) ((hφ.indicator hSm).const_mul _), integral_const_mul,
+    integral_indicator hSm, φ.integral_density_eq_one, mul_one, Real.norm_eq_abs] at hest
+  exact hest
 
 /-- **The point-mass limit of the nucleon convolution.** Let `φ_n` be nucleon momentum
 distributions concentrating at `y = 1`, in the sense that the probability `∫_{|y - 1| ≥ δ} φ_n`
