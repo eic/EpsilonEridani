@@ -202,8 +202,9 @@ theorem quarkBilocalOfLink_def (U : G) (a b : Lorentz.Vector) (v u : H) :
 theorem quarkBilocalOfLink_eq_sum (U : G) (a b : Lorentz.Vector) (v u : H) :
     quarkBilocalOfLink ρ ψ A f U a b v u =
       ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
-        ⟪ψ f a v (chiralBasis.coord i), ρ U (ψ f b u (chiralBasis.coord j))⟫_ℂ :=
-  quarkBilocalOfOperator_eq_sum ψ A f _ a b v u
+        ⟪ψ f a v (chiralBasis.coord i), ρ U (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
+  simp only [quarkBilocalOfLink_def, quarkBilocalOfOperator_eq_sum, LinearEquiv.coe_toLinearMap,
+    LinearIsometryEquiv.coe_toLinearEquiv]
 
 /-- The bilocal with a given link element is additive in the spin insertion. -/
 @[simp]
@@ -246,8 +247,8 @@ theorem quarkBilocalOfLink_one (a b : Lorentz.Vector) (v u : H) :
     quarkBilocalOfLink ρ ψ A f 1 a b v u =
       ∑ i, ⟪ψ f a v (chiralBasis.coord i),
         QuarkSpinor.endLift A (ψ f b u) (chiralBasis.coord i)⟫_ℂ := by
-  rw [quarkBilocalOfLink_def, map_one]
-  exact quarkBilocalOfOperator_one ψ A f a b v u
+  have h1 : (1 : C ≃ₗᵢ[ℂ] C).toLinearEquiv.toLinearMap = 1 := by ext; simp
+  rw [quarkBilocalOfLink_def, map_one, h1, quarkBilocalOfOperator_one]
 
 /-- Acting by the same spin endomorphism on both fields transforms the insertion by congruence,
 for every link element. -/
@@ -270,7 +271,10 @@ theorem quarkBilocalOfLink_eq_conj_chiralConj
     (hu : ∀ i, ψ' f b' u' (chiralBasis.coord i) = κ (ψ f b u (chiralBasis.coord i))) :
     quarkBilocalOfLink ρ ψ' A f U' a' b' v' u' =
       conj (quarkBilocalOfLink ρ ψ (chiralConj A) f U a b v u) :=
-  quarkBilocalOfOperator_eq_conj_chiralConj ψ A f κ hκ hU hv hu
+  quarkBilocalOfOperator_eq_conj_chiralConj ψ A f κ hκ
+    (fun c => by
+      simpa only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv] using hU c)
+    hv hu
 
 /-- The flavour-`f` quark bilocal between bra `v` and ket `u`, with an external classical
 colour link. The spin endomorphism `A` represents `γ⁰Γ`. -/
