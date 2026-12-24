@@ -27,9 +27,12 @@ The Pauli identity relates the square of the contracted covariant derivative to 
 magnetic terms. A matrix of differential operators acts on the two-component field via
 Mathlib's `endVecAlgEquivMatrixEnd`. Contracting the
 result against the conjugate field at a point gives the bilinear density. The Wilson coefficients
-are independent multipliers of the operators, with their values to be fixed by matching. The
-antiquark convention is that its field creates an antiquark, so the spatial kinetic, relativistic
-kinetic and magnetic terms have the opposite sign from the quark terms.
+are independent multipliers of the operators, with their values to be fixed by matching.
+The field `ψ` annihilates a quark, and `χ` creates an antiquark. Both fields transform in the
+fundamental colour representation, as in Brambilla et al., Section II.A, and use the same
+covariant derivatives.
+The spatial kinetic, relativistic kinetic and magnetic terms have the opposite sign from the
+quark terms.
 
 The grading records the declared Coulombic velocity order of each term relative to the mass term,
 and the explicit inverse mass power, as two separate coordinates. These are formal power-counting
@@ -41,6 +44,8 @@ redefinitions, or construct the four-fermion sector.
 
 * G. T. Bodwin, E. Braaten and G. P. Lepage, *Rigorous QCD analysis of inclusive annihilation and
   production of heavy quarkonium*, Phys. Rev. D 51 (1995) 1125, equations (2.4), (2.5) and Table I.
+* N. Brambilla, A. Pineda, J. Soto and A. Vairo, *Effective-field theories for heavy quarkonium*,
+  Rev. Mod. Phys. 77 (2005) 1423, Section II.A.
 -/
 
 public section
@@ -61,6 +66,7 @@ def chromoelectric (Dt : A) (D : Fin 3 → A) (j : Fin 3) : A :=
 def chromomagnetic (D : Fin 3 → A) (j : Fin 3) : A :=
   I • ⁅D (j + 1), D (j + 2)⁆
 
+-- Keep the component equations explicit so simp can use the algebra-map covariance rules.
 theorem chromoelectric_apply (Dt : A) (D : Fin 3 → A) (j : Fin 3) :
     chromoelectric Dt D j = -I • ⁅Dt, D j⁆ := (rfl)
 
@@ -256,6 +262,7 @@ theorem operator_kinetic_add_operator_magnetic (m : {x : ℝ // 0 < x}) (Dt : A)
     operator m Dt D kinetic + operator m Dt D magnetic =
       (1 / (2 * (m.val : ℂ))) • vectorMatrixOp D ^ 2 := by
   simp only [vectorMatrixOp_sq, operator_kinetic, operator_magnetic, smul_add]
+  unfold chromomagnetic
   rfl
 
 end BilinearTerm
