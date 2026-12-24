@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
 public import EpsilonEridani.QFT.Jets.Algorithm.MomentumDefect
 public import EpsilonEridani.QFT.Jets.Frame.Witness
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 
 /-!
 # Examples of sequential-recombination clustering
@@ -23,8 +24,9 @@ at equal pairwise distances, while the sum `(4, 2, 1, 1)` of the first two is at
 `arccos (1 / √3)` from the third. Neither the Durham distance
 (`not_isMergeMonotone_durhamDist_eScheme_restFrameFour`) nor the generalised-`k_T` distance of any
 exponent (`not_isMergeMonotone_genKtDist_eScheme_restFrameFour`) is therefore merge-monotone in
-the `E` scheme, and the inclusive generalised-`k_T` clustering of the three momenta merges at a
-decreasing pair of scales (`exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE`).
+the `E` scheme, and, for a radius with `π / 3 ≤ |R|`, the inclusive generalised-`k_T` clustering of
+the three momenta merges at a decreasing pair of scales
+(`exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE`).
 -/
 
 public section
@@ -50,29 +52,19 @@ theorem exists_reflTransGen_clusterStep_pScheme_sum_sub_jets_sum_eq_two_smul_n :
   have hmerge : restFrameWit.pScheme.merge a b = 0 := pScheme_merge_backToBack_restFrameWit
   have hbeam (c : ℝ × ℝ × ℝ) : m.beamDist c = 1 := by simp [m]
   have hdist : m.pairDist a b ≤ 1 := by
-    simp only [m, genKtMeasure_pairDist, genKtDist_def, genKtBeamDist_zero, min_self, one_mul]
-    rw [div_le_one (by positivity)]
-    have h := restFrameWit.angle_le_pi a b
-    have h' := restFrameWit.angle_nonneg a b
-    nlinarith [Real.pi_pos]
+    have hR : Real.pi ≤ |2 * Real.pi| := by
+      rw [abs_of_pos Real.two_pi_pos]
+      linarith [Real.pi_pos]
+    have h := restFrameWit.genKtDist_le_min_of_angle_le_abs 0
+      ((restFrameWit.angle_le_pi a b).trans hR)
+    rw [genKtBeamDist_zero, genKtBeamDist_zero, min_self] at h
+    simpa only [m, genKtMeasure_pairDist] using h
   have hstep : ClusterStep m restFrameWit.pScheme ⊤ (.init (a ::ₘ b ::ₘ 0)) ⟨{0}, 0⟩ := by
     rw [ClusterState.init_def, ← hmerge]
-    refine .merge a b 0 0 ?_ (fun c _ => by rw [hbeam]; exact hdist) (by simp)
-    intro c d r hr
-    have hc := congrArg Multiset.card hr
-    simp only [Multiset.card_cons, Multiset.card_zero] at hc
-    have hr0 : r = 0 := Multiset.card_eq_zero.1 (by omega)
-    subst r
-    simp only [Multiset.cons_zero, Multiset.cons_eq_cons, Multiset.singleton_inj,
-      Multiset.singleton_eq_cons_iff, exists_eq_right_right, and_true] at hr
-    rcases hr with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩
-    · rfl
-    · rw [m.pairDist_comm]
-  have hfinish : ClusterStep m restFrameWit.pScheme ⊤ ⟨{0}, 0⟩ ⟨0, {0}⟩ := by
-    refine .beam 0 0 0 (fun c _ => by simp [hbeam]) ?_
-    intro c d r hr
-    have hc := congrArg Multiset.card hr
-    simp at hc
+    exact .merge a b 0 0 (fun _ _ _ => m.pairDist_le_of_cons_cons_eq_pair)
+      (fun c _ => by rw [hbeam]; exact hdist) (by simp)
+  have hfinish : ClusterStep m restFrameWit.pScheme ⊤ ⟨{0}, 0⟩ ⟨0, {0}⟩ :=
+    .beam_singleton 0 0
   have hhist := ReflTransGen.head hstep (.single hfinish)
   have ht : (⟨0, {0}⟩ : ClusterState (ℝ × ℝ × ℝ)).IsTerminal := by simp
   refine ⟨⟨0, {0}⟩, hhist, ht, rfl, ?_⟩
@@ -112,10 +104,17 @@ private theorem one_half_lt_cosAngle_add_triC :
     rw [← Real.sqrt_mul (by norm_num)]
     exact (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
   have hpos : 0 < Real.sqrt 6 * Real.sqrt 2 := by positivity
-  simp only [cosAngle_restFrameFour_apply, triA, triB, triC]
-  norm_num
-  rw [lt_div_iff₀ hpos]
+  have hcos : restFrameFour.cosAngle (triA + triB) triC = 2 / (Real.sqrt 6 * Real.sqrt 2) := by
+    simp [cosAngle_restFrameFour_apply, triA, triB, triC]
+    norm_num
+  rw [hcos, lt_div_iff₀ hpos]
   linarith
+
+/-- Two distinct momenta of the triple are at opening angle `π / 3`. -/
+private theorem angle_tri {x y : Fin 4 → ℝ} (hx : x = triA ∨ x = triB ∨ x = triC)
+    (hy : y = triA ∨ y = triB ∨ y = triC) (hxy : x ≠ y) :
+    restFrameFour.angle x y = Real.pi / 3 := by
+  rw [angle_def, cosAngle_tri hx hy hxy, Real.arccos_one_half]
 
 private theorem angle_add_triC_lt : restFrameFour.angle (triA + triB) triC <
     restFrameFour.angle triA triB := by
@@ -170,7 +169,7 @@ theorem not_isMergeMonotone_genKtDist_eScheme_restFrameFour (p : ℝ) {R : ℝ} 
     (by simp [triA, triC])
   have hBC := genKtDist_tri p R (x := triB) (y := triC) (.inr (.inl rfl)) (.inr (.inr rfl))
     (by simp [triB, triC])
-  have hle := RecombinationScheme.isMergeMonotone_iff.1 h triA triB triC (by rw [hd, hAC])
+  have hle := RecombinationScheme.isMergeMonotone_def.1 h triA triB triC (by rw [hd, hAC])
     (by rw [hd, hBC])
   rw [eScheme_merge] at hle
   exact (genKtDist_add_triC_lt p hR).not_ge hle
@@ -178,11 +177,11 @@ theorem not_isMergeMonotone_genKtDist_eScheme_restFrameFour (p : ℝ) {R : ℝ} 
 /-- With the `E` scheme the merge scales of a generalised-`k_T` clustering need not be
 non-decreasing, so the merge-monotonicity hypothesis of
 `ClusterHistory.sortedLE_of_isMergeMonotone` cannot be dropped. For every exponent `p` and every
-radius with `π ≤ |R|`, the inclusive clustering of the three momenta `(2, 1, 1, 0)`, `(2, 1, 0, 1)`
-and `(2, 0, 1, 1)`, at equal pairwise distances, merges the first two and then merges their sum
-`(4, 2, 1, 1)` with the third at a smaller scale. -/
+radius with `π / 3 ≤ |R|`, the inclusive clustering of the three momenta `(2, 1, 1, 0)`,
+`(2, 1, 0, 1)` and `(2, 0, 1, 1)`, at equal pairwise distances and pairwise opening angle `π / 3`,
+merges the first two and then merges their sum `(4, 2, 1, 1)` with the third at a smaller scale. -/
 theorem exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE (p : ℝ) {R : ℝ}
-    (hR : Real.pi ≤ |R|) :
+    (hR : Real.pi / 3 ≤ |R|) :
     ∃ (s : Multiset (Fin 4 → ℝ)) (l : List ℝ) (t : ClusterState (Fin 4 → ℝ)),
       ClusterHistory (restFrameFour.genKtMeasure gFour_isSymm p R) (eScheme _) ⊤ (.init s) l t ∧
       t.IsTerminal ∧ ¬ l.SortedLE := by
@@ -191,6 +190,12 @@ theorem exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE (p : ℝ) {R : �
     simp only [abs_zero] at hR
     linarith [Real.pi_pos]
   set m := restFrameFour.genKtMeasure gFour_isSymm p R with hm
+  -- the pairs merged are at opening angle at most `π / 3 ≤ |R|`, so below their beam distances
+  have hAB : restFrameFour.angle triA triB ≤ |R| := by
+    rwa [angle_tri (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB])]
+  have hABC : restFrameFour.angle ((eScheme _).merge triA triB) triC ≤ |R| := by
+    rw [eScheme_merge]
+    exact angle_add_triC_lt.le.trans hAB
   have hmem : ∀ x ∈ triA ::ₘ triB ::ₘ triC ::ₘ 0, x = triA ∨ x = triB ∨ x = triC := by simp
   have hnd : (triA ::ₘ triB ::ₘ triC ::ₘ 0).Nodup := by simp [triA, triB, triC]
   -- the first merge: all three pair distances are equal and below every beam distance
@@ -204,41 +209,27 @@ theorem exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE (p : ℝ) {R : �
       m.pairDist triA triB ≤ m.beamDist c := by
     rw [hm, genKtMeasure_pairDist, genKtMeasure_beamDist, genKtBeamDist_tri p (hmem c hc),
       ← genKtBeamDist_tri p (x := triA) (.inl rfl)]
-    exact (restFrameFour.genKtDist_le_min_of_pi_le_abs p hR _ _).trans (min_le_left _ _)
+    exact (restFrameFour.genKtDist_le_min_of_angle_le_abs p hAB).trans (min_le_left _ _)
   -- the second merge, of the only pair left
-  have h2pair (c d : Fin 4 → ℝ) (r : Multiset (Fin 4 → ℝ))
-      (hr : c ::ₘ d ::ₘ r = (eScheme _).merge triA triB ::ₘ triC ::ₘ 0) :
-      m.pairDist ((eScheme _).merge triA triB) triC ≤ m.pairDist c d := by
-    have hc := congrArg Multiset.card hr
-    simp only [Multiset.card_cons, Multiset.card_zero] at hc
-    obtain rfl : r = 0 := Multiset.card_eq_zero.1 (by omega)
-    simp only [Multiset.cons_zero, Multiset.cons_eq_cons, Multiset.singleton_inj,
-      Multiset.singleton_eq_cons_iff, exists_eq_right_right, and_true] at hr
-    rcases hr with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩
-    · rfl
-    · rw [m.pairDist_comm]
   have h2beam (c : Fin 4 → ℝ) (hc : c ∈ (eScheme _).merge triA triB ::ₘ triC ::ₘ 0) :
       m.pairDist ((eScheme _).merge triA triB) triC ≤ m.beamDist c := by
-    have h := restFrameFour.genKtDist_le_min_of_pi_le_abs p hR ((eScheme _).merge triA triB) triC
+    have h := restFrameFour.genKtDist_le_min_of_angle_le_abs p hABC
     simp only [Multiset.mem_cons, Multiset.notMem_zero, or_false] at hc
     rw [hm, genKtMeasure_pairDist, genKtMeasure_beamDist]
     rcases hc with rfl | rfl
     exacts [h.trans (min_le_left _ _), h.trans (min_le_right _ _)]
-  -- the last pseudojet is completed as the single jet
-  have h3 (a : Fin 4 → ℝ) : ClusterStep m (eScheme _) ⊤ ⟨a ::ₘ 0, 0⟩ ⟨0, a ::ₘ 0⟩ := by
-    refine .beam a 0 0 (fun c hc => ?_) fun c d r hr => ?_
-    · rw [Multiset.mem_singleton.1 hc]
-    · have hc := congrArg Multiset.card hr
-      simp at hc
   have hist : ClusterHistory m (eScheme _) ⊤ (.init (triA ::ₘ triB ::ₘ triC ::ₘ 0))
       [m.pairDist triA triB, m.pairDist ((eScheme _).merge triA triB) triC]
       ⟨0, (eScheme _).merge ((eScheme _).merge triA triB) triC ::ₘ 0⟩ := by
     rw [ClusterState.init_def]
     exact .merge triA triB (triC ::ₘ 0) 0 h1pair h1beam (WithTop.coe_lt_top _)
-      (.merge _ triC 0 0 h2pair h2beam (WithTop.coe_lt_top _) (.beam _ 0 0 (h3 _) (.refl _)))
+      (.merge _ triC 0 0 (fun _ _ _ => m.pairDist_le_of_cons_cons_eq_pair) h2beam
+        (WithTop.coe_lt_top _) (.beam _ 0 0 (.beam_singleton _ 0) (.refl _)))
   refine ⟨_, _, _, hist, ClusterState.isTerminal_def.2 rfl, ?_⟩
-  rw [List.sortedLE_iff_pairwise]
-  simpa [hm, eScheme_merge] using genKtDist_add_triC_lt p hR0
+  -- the second merge scale is below the first
+  rw [List.sortedLE_iff_pairwise, List.pairwise_pair, not_le, hm, genKtMeasure_pairDist,
+    eScheme_merge]
+  exact genKtDist_add_triC_lt p hR0
 
 /-- The members of the triple are at Durham distance `4 / Q²` from each other. -/
 private theorem durhamDist_tri (Q2 : ℝ) {x y : Fin 4 → ℝ} (hx : x = triA ∨ x = triB ∨ x = triC)
@@ -254,7 +245,7 @@ distance `8 (1 - 1 / √3) / Q²` from the third. -/
 theorem not_isMergeMonotone_durhamDist_eScheme_restFrameFour {Q2 : ℝ} (hQ2 : 0 < Q2) :
     ¬ (eScheme (Fin 4 → ℝ)).IsMergeMonotone (restFrameFour.durhamDist Q2) := by
   intro h
-  have hle := RecombinationScheme.isMergeMonotone_iff.1 h triA triB triC
+  have hle := RecombinationScheme.isMergeMonotone_def.1 h triA triB triC
     (by rw [durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB]),
       durhamDist_tri Q2 (.inl rfl) (.inr (.inr rfl)) (by simp [triA, triC])])
     (by rw [durhamDist_tri Q2 (.inl rfl) (.inr (.inl rfl)) (by simp [triA, triB]),

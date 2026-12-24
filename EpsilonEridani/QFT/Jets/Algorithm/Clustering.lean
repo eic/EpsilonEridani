@@ -157,7 +157,29 @@ inductive ClusterStep (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCu
 variable {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop ℝ}
   {s t t₁ t₂ : ClusterState V}
 
+/-- Of two pseudojets `a` and `b`, the pair `a`, `b` is the closest pair: every decomposition
+`c ::ₘ d ::ₘ r` of `a ::ₘ b ::ₘ 0` lists the same two pseudojets, in either order. -/
+theorem ClusteringMeasure.pairDist_le_of_cons_cons_eq_pair (m : ClusteringMeasure V)
+    {a b c d : V} {r : Multiset V} (h : c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ 0) :
+    m.pairDist a b ≤ m.pairDist c d := by
+  have hc := congrArg Multiset.card h
+  simp only [Multiset.card_cons, Multiset.card_zero] at hc
+  obtain rfl : r = 0 := Multiset.card_eq_zero.1 (by omega)
+  simp only [Multiset.cons_zero, Multiset.cons_eq_cons, Multiset.singleton_inj,
+    Multiset.singleton_eq_cons_iff, exists_eq_right_right, and_true] at h
+  rcases h with ⟨rfl, rfl⟩ | ⟨_, rfl, rfl⟩
+  · rfl
+  · rw [m.pairDist_comm]
+
 namespace ClusterStep
+
+/-- A single pseudojet is completed as a jet, at every cut: there is no pair to merge. -/
+theorem beam_singleton (a : V) (jets : Multiset V) :
+    ClusterStep m R yCut ⟨a ::ₘ 0, jets⟩ ⟨0, a ::ₘ jets⟩ := by
+  refine .beam a 0 jets (fun c hc => ?_) fun c d r hr => ?_
+  · rw [Multiset.mem_singleton.1 hc]
+  · have hc := congrArg Multiset.card hr
+    simp at hc
 
 /-- Every step removes exactly one pseudojet. -/
 theorem card_pseudojets_add_one (h : ClusterStep m R yCut s t) :

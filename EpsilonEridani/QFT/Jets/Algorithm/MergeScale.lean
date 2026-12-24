@@ -20,10 +20,10 @@ distance between the remaining pseudojets is at least the merge scale, because `
 closest pair; the merge scales can decrease only if the merged pseudojet is closer to some
 remaining pseudojet `c` than `a` was to `b`. `RecombinationScheme.IsMergeMonotone R d` excludes
 this: whenever `d a b` is at most `d a c` and `d b c`, it is at most `d (R.merge a b) c`. This
-three-point condition is what the merge scales of every history require; it is not automatic, and
-it fails for the Durham and generalised-`k_T` distances in the `E` scheme, where the momentum of a
-merged pair can point closer to a third momentum than either of its constituents does
-(`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
+three-point condition suffices for the merge scales of every history to be non-decreasing; it is
+not automatic, and it fails for the Durham and generalised-`k_T` distances in the `E` scheme, where
+the momentum of a merged pair can point closer to a third momentum than either of its constituents
+does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
 `Frame.Witness.exists_clusterHistory_genKtMeasure_eScheme_not_sortedLE`).
 
 ## Main definitions
@@ -70,7 +70,7 @@ the pair was the closest of the three: `d a b ≤ d a c` and `d a b ≤ d b c` i
 def RecombinationScheme.IsMergeMonotone (R : RecombinationScheme V) (d : V → V → ℝ) : Prop :=
   ∀ a b c : V, d a b ≤ d a c → d a b ≤ d b c → d a b ≤ d (R.merge a b) c
 
-theorem RecombinationScheme.isMergeMonotone_iff {R : RecombinationScheme V} {d : V → V → ℝ} :
+theorem RecombinationScheme.isMergeMonotone_def {R : RecombinationScheme V} {d : V → V → ℝ} :
     R.IsMergeMonotone d ↔ ∀ a b c : V, d a b ≤ d a c → d a b ≤ d b c → d a b ≤ d (R.merge a b) c :=
   Iff.rfl
 
