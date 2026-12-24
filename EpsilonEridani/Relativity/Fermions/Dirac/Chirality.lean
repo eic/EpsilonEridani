@@ -217,43 +217,43 @@ theorem mulLeftRight_gamma5_smul (A : Module.End ℂ Dirac) :
   rw [Module.End.smul_def, LinearMap.mulLeftRight_apply]
 
 /-- The chiral-even part acts as the idempotent `TauCeti.halfOneAdd` of conjugation by `γ⁵`. -/
-theorem chiralEvenPart_apply_eq_smul (A : Module.End ℂ Dirac) :
-    chiralEvenPart A = TauCeti.halfOneAdd ℂ (LinearMap.mulLeftRight ℂ (gamma5, gamma5)) • A :=
-  (rfl)
+theorem chiralEvenPart_apply_eq_halfOneAdd_smul (A : Module.End ℂ Dirac) :
+    chiralEvenPart A = TauCeti.halfOneAdd ℂ (LinearMap.mulLeftRight ℂ (gamma5, gamma5)) • A := by
+  rw [chiralEvenPart_def, Module.End.smul_def]
 
 /-- The chiral-odd part acts as the idempotent `TauCeti.halfOneAdd` of minus conjugation by
 `γ⁵`. -/
-theorem chiralOddPart_apply_eq_smul (A : Module.End ℂ Dirac) :
-    chiralOddPart A = TauCeti.halfOneAdd ℂ (-LinearMap.mulLeftRight ℂ (gamma5, gamma5)) • A :=
-  (rfl)
+theorem chiralOddPart_apply_eq_halfOneAdd_smul (A : Module.End ℂ Dirac) :
+    chiralOddPart A = TauCeti.halfOneAdd ℂ (-LinearMap.mulLeftRight ℂ (gamma5, gamma5)) • A := by
+  rw [chiralOddPart_def, Module.End.smul_def]
 
 /-- An endomorphism is its own chiral-even part exactly when it commutes with `γ⁵`. -/
 @[simp]
 theorem chiralEvenPart_eq_self_iff {A : Module.End ℂ Dirac} :
     chiralEvenPart A = A ↔ Commute gamma5 A := by
-  rw [chiralEvenPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_self_iff, mulLeftRight_gamma5_smul,
-    gamma5_mul_mul_gamma5_eq_self_iff]
+  rw [chiralEvenPart_apply_eq_halfOneAdd_smul, TauCeti.halfOneAdd_smul_eq_self_iff,
+    mulLeftRight_gamma5_smul, gamma5_mul_mul_gamma5_eq_self_iff]
 
 /-- An endomorphism is its own chiral-odd part exactly when it anticommutes with `γ⁵`. -/
 @[simp]
 theorem chiralOddPart_eq_self_iff {A : Module.End ℂ Dirac} :
     chiralOddPart A = A ↔ gamma5 * A = -(A * gamma5) := by
-  rw [chiralOddPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_self_iff, neg_smul,
+  rw [chiralOddPart_apply_eq_halfOneAdd_smul, TauCeti.halfOneAdd_smul_eq_self_iff, neg_smul,
     mulLeftRight_gamma5_smul, neg_eq_iff_eq_neg, gamma5_mul_mul_gamma5_eq_neg_iff]
 
 /-- The chiral-odd part vanishes exactly when the endomorphism commutes with `γ⁵`. -/
 @[simp]
 theorem chiralOddPart_eq_zero_iff {A : Module.End ℂ Dirac} :
     chiralOddPart A = 0 ↔ Commute gamma5 A := by
-  rw [chiralOddPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_zero_iff, neg_smul,
+  rw [chiralOddPart_apply_eq_halfOneAdd_smul, TauCeti.halfOneAdd_smul_eq_zero_iff, neg_smul,
     mulLeftRight_gamma5_smul, neg_inj, gamma5_mul_mul_gamma5_eq_self_iff]
 
 /-- The chiral-even part vanishes exactly when the endomorphism anticommutes with `γ⁵`. -/
 @[simp]
 theorem chiralEvenPart_eq_zero_iff {A : Module.End ℂ Dirac} :
     chiralEvenPart A = 0 ↔ gamma5 * A = -(A * gamma5) := by
-  rw [chiralEvenPart_apply_eq_smul, TauCeti.halfOneAdd_smul_eq_zero_iff, mulLeftRight_gamma5_smul,
-    gamma5_mul_mul_gamma5_eq_neg_iff]
+  rw [chiralEvenPart_apply_eq_halfOneAdd_smul, TauCeti.halfOneAdd_smul_eq_zero_iff,
+    mulLeftRight_gamma5_smul, gamma5_mul_mul_gamma5_eq_neg_iff]
 
 /-- The chiral-even endomorphisms, the range of the chiral-even part, are those commuting with
 `γ⁵`. -/
