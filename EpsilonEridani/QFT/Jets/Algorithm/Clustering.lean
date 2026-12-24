@@ -540,19 +540,27 @@ private theorem clusterStep_absSub_beam (a : ℝ) (rest jets : Multiset ℝ) (hX
   rcases hX' c (by simp) with rfl | rfl <;> rcases hX' d (by simp) with rfl | rfl <;>
     first | exact absurd rfl hne | exact WithTop.coe_le_coe.2 (by norm_num)
 
+/-- For the measure `ClusteringMeasure.absSub d` and the `E` scheme, a pair `a`, `b` at the
+smallest pair distance `|a - b|`, at most the beam distance `d` and below the cut, is merged into
+`c = a + b`. -/
+theorem ClusterStep.merge_absSub {d : ℝ} {a b c : ℝ} {rest jets : Multiset ℝ}
+    (hpair : ∀ (a' b' : ℝ) (rest' : Multiset ℝ), a' ::ₘ b' ::ₘ rest' = a ::ₘ b ::ₘ rest →
+      |a - b| ≤ |a' - b'|)
+    (hbeam : |a - b| ≤ d) (hcut : ((|a - b| : ℝ) : WithTop ℝ) < yCut) (hc : a + b = c) :
+    ClusterStep (.absSub d) (eScheme ℝ) yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ ⟨c ::ₘ rest, jets⟩ := by
+  rw [← hc, ← eScheme_merge]
+  exact .merge a b rest jets (by simpa using hpair)
+    (fun _ _ => by simpa using hbeam) (by simpa using hcut)
+
 /-- In a multiset `a ::ₘ b ::ₘ rest ⊆ {0, 1, 2, 3}` without repetitions, the pair `a`, `b` at pair
 distance `1` is merged into `c = a + b`. -/
 private theorem clusterStep_absSub_merge (a b c : ℝ) (rest : Multiset ℝ)
     (hX : (a ::ₘ b ::ₘ rest).Nodup) (hX' : ∀ x ∈ a ::ₘ b ::ₘ rest, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3)
     (hab : |a - b| = 1) (hc : a + b = c) :
     ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
-      ⟨a ::ₘ b ::ₘ rest, 0⟩ ⟨c ::ₘ rest, 0⟩ := by
-  rw [← hc, ← eScheme_merge]
-  refine .merge a b rest 0 (fun c d r h => ?_) (fun _ _ => ?_) ?_ <;>
-    simp only [ClusteringMeasure.absSub_pairDist, ClusteringMeasure.absSub_beamDist, hab]
-  · exact one_le_abs_sub_of_cons_cons_eq h hX hX'
-  · norm_num
-  · exact WithTop.coe_lt_coe.2 (by norm_num)
+      ⟨a ::ₘ b ::ₘ rest, 0⟩ ⟨c ::ₘ rest, 0⟩ :=
+  .merge_absSub (fun _ _ _ h => by rw [hab]; exact one_le_abs_sub_of_cons_cons_eq h hX hX')
+    (by rw [hab]; norm_num) (WithTop.coe_lt_coe.2 (by rw [hab]; norm_num)) hc
 
 /-- An explicit tie: for the measure `ClusteringMeasure.absSub 10`, the `E` scheme and the cut
 `3 / 2`, the final state `{0, 1, 2}` has a tie between its pair distances `|0 - 1|` and `|1 - 2|`.

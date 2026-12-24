@@ -98,20 +98,6 @@ private theorem absSub_pairDist_ne_beamDist {a b : ℝ}
   rw [ClusteringMeasure.absSub_beamDist]
   exact ne_of_lt (by linarith)
 
-/-- A pair `a`, `b` at the smallest pair distance `|a - b| < 3 / 2` is merged into `c = a + b`. -/
-private theorem clusterStep_absSub_tie_merge {a b c : ℝ} {rest : Multiset ℝ}
-    (hpair : ∀ (c d : ℝ) (rest' : Multiset ℝ), c ::ₘ d ::ₘ rest' = a ::ₘ b ::ₘ rest →
-      |a - b| ≤ |c - d|)
-    (hcut : |a - b| < 3 / 2) (hc : a + b = c) :
-    ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
-      ⟨a ::ₘ b ::ₘ rest, 0⟩ ⟨c ::ₘ rest, 0⟩ := by
-  rw [← hc, ← eScheme_merge]
-  refine .merge a b rest 0 (fun c d r h => ?_) (fun _ _ => ?_) ?_ <;>
-    simp only [ClusteringMeasure.absSub_pairDist, ClusteringMeasure.absSub_beamDist]
-  · exact hpair c d r h
-  · linarith
-  · exact WithTop.coe_lt_coe.2 hcut
-
 /-- For `0 < |ε| < 1 / 2` the pair distances `1 + ε`, `1 - ε` of `{0, 1 + ε, 2}` below the cut
 `3 / 2` are not tied, with each other or with the beam distance `10`. -/
 private theorem isPairTieFree_absSub_tie (hε₀ : ε ≠ 0) (hε : |ε| < 1 / 2) :
@@ -158,7 +144,8 @@ theorem jets_absSub_tie_of_pos (h₀ : 0 < ε) (h₁ : ε < 1 / 2) :
   have hs₁ : ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
       (.init (0 ::ₘ (1 + ε) ::ₘ 2 ::ₘ 0)) ⟨(3 + ε) ::ₘ 0 ::ₘ 0, 0⟩ := by
     rw [ClusterState.init_def, hA]
-    refine clusterStep_absSub_tie_merge (fun c d r hr => ?_) (by rw [h₃]; linarith) (by ring)
+    refine .merge_absSub (fun c d r hr => ?_) (by rw [h₃]; linarith)
+      (WithTop.coe_lt_coe.2 (by rw [h₃]; linarith)) (by ring)
     rw [← hA] at hr
     rcases pair_of_cons_cons_eq_absSub_tie hε hr with h | h | h <;> rw [h.2, h₃] <;> linarith
   -- complete the jet `3 + ε`, then the jet `0`
@@ -185,12 +172,14 @@ theorem jets_absSub_tie_of_neg (h₀ : -(1 / 2) < ε) (h₁ : ε < 0) :
   have hs₁ : ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
       (.init (0 ::ₘ (1 + ε) ::ₘ 2 ::ₘ 0)) ⟨(1 + ε) ::ₘ 2 ::ₘ 0, 0⟩ := by
     rw [ClusterState.init_def]
-    refine clusterStep_absSub_tie_merge (fun c d r hr => ?_) (by rw [h₁']; linarith) (zero_add _)
+    refine .merge_absSub (fun c d r hr => ?_) (by rw [h₁']; linarith)
+      (WithTop.coe_lt_coe.2 (by rw [h₁']; linarith)) (zero_add _)
     rcases pair_of_cons_cons_eq_absSub_tie hε hr with h | h | h <;> rw [h.2, h₁'] <;> linarith
   -- merge `1 + ε` with `2`
   have hs₂ : ClusterStep (.absSub 10) (eScheme ℝ) ((3 / 2 : ℝ) : WithTop ℝ)
       ⟨(1 + ε) ::ₘ 2 ::ₘ 0, 0⟩ ⟨(3 + ε) ::ₘ 0, 0⟩ := by
-    refine clusterStep_absSub_tie_merge (fun c d r hr => ?_) (by rw [h₃]; linarith) (by ring)
+    refine .merge_absSub (fun c d r hr => ?_) (by rw [h₃]; linarith)
+      (WithTop.coe_lt_coe.2 (by rw [h₃]; linarith)) (by ring)
     have := (ClusteringMeasure.absSub 10).pairDist_eq_of_cons_cons_eq_cons_singleton hr
     rw [ClusteringMeasure.absSub_pairDist, ClusteringMeasure.absSub_pairDist] at this
     exact this.ge
