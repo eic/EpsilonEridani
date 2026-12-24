@@ -24,7 +24,8 @@ file proves that statement with an explicit remainder.
   (`LinearMap.IsSymmetric.abs_sub_sub_re_inner_apply_self_le`). The numerator is the squared norm
   of the part of `V ψ` orthogonal to `ψ`, i.e. the variance `‖V ψ‖² - ⟪V ψ, ψ⟫²` of `V` in the
   state `ψ`; it is at most `ε²`, and it vanishes when `ψ` is also an eigenvector of `V`. The
-  bound needs no finiteness hypothesis.
+  bound needs no finiteness hypothesis, and it uses `‖V w‖ ≤ ε ‖w‖` only for `w` orthogonal to
+  `ψ`, so it also covers a large diagonal shift `⟪V ψ, ψ⟫` with small off-diagonal coupling.
 * **Existence.** On a finite-dimensional space, suppose that `λ` is simple and isolated by `δ` in
   spectral terms: every eigenvalue of `H` carried by an eigenvector orthogonal to `ψ` lies at
   distance at least `δ` from `λ` (TauCeti's `Module.End.PointSpectrumIn`). If `2 ε < δ`, then
@@ -79,64 +80,49 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 
 /-- The part of `V x` orthogonal to a unit vector `ψ` is at most `ε ‖x‖` when `‖V x‖ ≤ ε ‖x‖`:
 removing the `ψ`-component does not increase norms. -/
-private lemma norm_apply_sub_inner_smul_le {V : E →ₗ[𝕜] E} {ψ : E} {ε : ℝ} (hψ : ‖ψ‖ = 1)
-    (hVε : ∀ x, ‖V x‖ ≤ ε * ‖x‖) (x : E) : ‖V x - ⟪ψ, V x⟫_𝕜 • ψ‖ ≤ ε * ‖x‖ := by
-  refine le_trans ?_ (hVε x)
+private lemma norm_apply_sub_inner_smul_le {V : E →ₗ[𝕜] E} {ψ x : E} {ε : ℝ} (hψ : ‖ψ‖ = 1)
+    (hx : ‖V x‖ ≤ ε * ‖x‖) : ‖V x - ⟪ψ, V x⟫_𝕜 • ψ‖ ≤ ε * ‖x‖ := by
+  refine le_trans ?_ hx
   simpa [hψ] using TauCeti.norm_sub_div_norm_sq_smul_self_le (𝕜 := 𝕜) (V x) ψ
 
-/-- The component along a unit vector `ψ` of the eigenvalue equation of `H + V`, given its
-pairing with `ψ`, `⟪ψ, V φ⟫ = (mu - lam) a` where `a = ⟪ψ, φ⟫`: with `w = φ - a ψ`,
+/-- The component along `ψ` of the eigenvalue equation of `H + V` at `φ = a ψ + w` with
+`w ⟂ ψ`, given its pairing with `ψ`, `⟪ψ, V φ⟫ = (mu - lam) a`:
 `(mu - lam - ⟪V ψ, ψ⟫) a = ⟪V ψ - ⟪V ψ, ψ⟫ ψ, w⟫`. -/
-private lemma sub_sub_inner_mul_inner_eq_inner {V : E →ₗ[𝕜] E} (hV : V.IsSymmetric)
-    {ψ φ : E} {lam mu : ℝ} (hψ : ‖ψ‖ = 1)
-    (hpair : ⟪ψ, V φ⟫_𝕜 = ((mu : 𝕜) - lam) * ⟪ψ, φ⟫_𝕜) :
-    ((mu : 𝕜) - lam - ⟪V ψ, ψ⟫_𝕜) * ⟪ψ, φ⟫_𝕜 =
-      ⟪V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ, φ - ⟪ψ, φ⟫_𝕜 • ψ⟫_𝕜 := by
-  set v₀ : 𝕜 := ⟪V ψ, ψ⟫_𝕜
-  set a : 𝕜 := ⟪ψ, φ⟫_𝕜 with ha_def
-  set w : E := φ - a • ψ with hw_def
-  have hψV : ⟪ψ, V ψ⟫_𝕜 = v₀ := (hV ψ ψ).symm
-  have hw : ⟪ψ, w⟫_𝕜 = 0 := by simp [hw_def, inner_sub_right, inner_smul_right, ha_def, hψ]
-  have hVφ : V φ = a • V ψ + V w := by
-    rw [show φ = a • ψ + w by simp [hw_def], map_add, map_smul]
-  have h1 : ⟪ψ, V φ⟫_𝕜 = a * v₀ + ⟪V ψ, w⟫_𝕜 := by
-    rw [hVφ, inner_add_right, inner_smul_right, hψV, ← hV ψ w]
-  have h2 : ⟪V ψ - v₀ • ψ, w⟫_𝕜 = ⟪V ψ, w⟫_𝕜 := by
+private lemma sub_sub_inner_mul_eq_inner {V : E →ₗ[𝕜] E} (hV : V.IsSymmetric)
+    {ψ φ w : E} {a : 𝕜} {lam mu : ℝ} (hφ : φ = a • ψ + w) (hw : ⟪ψ, w⟫_𝕜 = 0)
+    (hpair : ⟪ψ, V φ⟫_𝕜 = ((mu : 𝕜) - lam) * a) :
+    ((mu : 𝕜) - lam - ⟪V ψ, ψ⟫_𝕜) * a = ⟪V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ, w⟫_𝕜 := by
+  have h1 : ⟪ψ, V φ⟫_𝕜 = a * ⟪V ψ, ψ⟫_𝕜 + ⟪V ψ, w⟫_𝕜 := by
+    rw [hφ, map_add, map_smul, inner_add_right, inner_smul_right, ← hV ψ ψ, ← hV ψ w]
+  have h2 : ⟪V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ, w⟫_𝕜 = ⟪V ψ, w⟫_𝕜 := by
     simp [inner_sub_left, inner_smul_left, hw]
   rw [h2]
   linear_combination hpair.symm.trans h1
 
 /-- The component orthogonal to a unit eigenvector `ψ` of `H` (eigenvalue `lam`, isolated by the
-gap `δ`) of the eigenvalue equation `(H + V) φ = mu φ`, where `‖V x‖ ≤ ε ‖x‖`, given its pairing
-with `ψ`, `⟪ψ, V φ⟫ = (mu - lam) a` where `a = ⟪ψ, φ⟫`: with `w = φ - a ψ`,
+gap `δ`) of the eigenvalue equation `(H + V) φ = mu φ` at `φ = a ψ + w` with `w ⟂ ψ`, where
+`‖V x‖ ≤ ε ‖x‖` for `x ⟂ ψ`, given its pairing with `ψ`, `⟪ψ, V φ⟫ = (mu - lam) a`:
 `(δ - |mu - lam| - ε) ‖w‖ ≤ ‖a‖ ‖V ψ - ⟪V ψ, ψ⟫ ψ‖`. -/
-private lemma mul_norm_sub_inner_smul_le {H V : E →ₗ[𝕜] E} (hV : V.IsSymmetric) {ψ φ : E}
-    {lam mu δ ε : ℝ} (hψ : ‖ψ‖ = 1) (hHψ : H ψ = (lam : 𝕜) • ψ)
-    (hgap : ∀ w, ⟪ψ, w⟫_𝕜 = 0 → δ * ‖w‖ ≤ ‖H w - (lam : 𝕜) • w‖)
-    (hVε : ∀ x, ‖V x‖ ≤ ε * ‖x‖) (hHVφ : (H + V) φ = (mu : 𝕜) • φ)
-    (hpair : ⟪ψ, V φ⟫_𝕜 = ((mu : 𝕜) - lam) * ⟪ψ, φ⟫_𝕜) :
-    (δ - |mu - lam| - ε) * ‖φ - ⟪ψ, φ⟫_𝕜 • ψ‖ ≤ ‖⟪ψ, φ⟫_𝕜‖ * ‖V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ‖ := by
-  set v₀ : 𝕜 := ⟪V ψ, ψ⟫_𝕜
-  set r : E := V ψ - v₀ • ψ with hr_def
-  set a : 𝕜 := ⟪ψ, φ⟫_𝕜 with ha_def
-  set w : E := φ - a • ψ with hw_def
-  have hψV : ⟪ψ, V ψ⟫_𝕜 = v₀ := (hV ψ ψ).symm
-  have hφw : φ = a • ψ + w := by simp [hw_def]
-  have hw : ⟪ψ, w⟫_𝕜 = 0 := by simp [hw_def, inner_sub_right, inner_smul_right, ha_def, hψ]
-  have hVφ : V φ = a • V ψ + V w := by rw [hφw, map_add, map_smul]
+private lemma mul_norm_le_norm_mul_norm_sub_inner_smul {H V : E →ₗ[𝕜] E} (hV : V.IsSymmetric)
+    {ψ φ w : E} {a : 𝕜} {lam mu δ ε : ℝ} (hψ : ‖ψ‖ = 1) (hHψ : H ψ = (lam : 𝕜) • ψ)
+    (hgap : ∀ x, ⟪ψ, x⟫_𝕜 = 0 → δ * ‖x‖ ≤ ‖H x - (lam : 𝕜) • x‖)
+    (hVε : ∀ x, ⟪ψ, x⟫_𝕜 = 0 → ‖V x‖ ≤ ε * ‖x‖) (hφ : φ = a • ψ + w) (hw : ⟪ψ, w⟫_𝕜 = 0)
+    (hHVφ : (H + V) φ = (mu : 𝕜) • φ) (hpair : ⟪ψ, V φ⟫_𝕜 = ((mu : 𝕜) - lam) * a) :
+    (δ - |mu - lam| - ε) * ‖w‖ ≤ ‖a‖ * ‖V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ‖ := by
+  set r : E := V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ with hr_def
   -- Equation orthogonal to `ψ`: `H w - lam w = (mu - lam) w - (V φ - ⟪ψ, V φ⟫ ψ)`.
   have horth : H w - (lam : 𝕜) • w =
       ((mu : 𝕜) - lam) • w - (V φ - ⟪ψ, V φ⟫_𝕜 • ψ) := by
     have hHφ : H φ = (mu : 𝕜) • φ - V φ := by
       rw [← hHVφ, LinearMap.add_apply, add_sub_cancel_right]
     have hHw : H w = H φ - (a * lam) • ψ := by
-      rw [hw_def, map_sub, map_smul, hHψ, smul_smul]
-    rw [hHw, hHφ, hpair, hφw]
+      rw [hφ, map_add, map_smul, hHψ, smul_smul, add_sub_cancel_left]
+    rw [hHw, hHφ, hpair, hφ]
     module
   -- Projecting out `ψ` does not increase norms.
   have hproj : ‖V φ - ⟪ψ, V φ⟫_𝕜 • ψ‖ ≤ ‖a‖ * ‖r‖ + ε * ‖w‖ := by
     have hsplit : V φ - ⟪ψ, V φ⟫_𝕜 • ψ = a • r + (V w - ⟪ψ, V w⟫_𝕜 • ψ) := by
-      rw [hVφ, inner_add_right, inner_smul_right, hψV, hr_def]
+      rw [hφ, map_add, map_smul, inner_add_right, inner_smul_right, ← hV ψ ψ, hr_def]
       module
     rw [hsplit]
     calc ‖a • r + (V w - ⟪ψ, V w⟫_𝕜 • ψ)‖
@@ -144,59 +130,64 @@ private lemma mul_norm_sub_inner_smul_le {H V : E →ₗ[𝕜] E} (hV : V.IsSymm
       _ ≤ ‖a‖ * ‖r‖ + ε * ‖w‖ := by
           rw [norm_smul]
           gcongr
-          exact norm_apply_sub_inner_smul_le hψ hVε w
+          exact norm_apply_sub_inner_smul_le hψ (hVε w hw)
   -- The gap bounds the orthogonal component `w`.
   have h := (hgap w hw).trans_eq (congrArg norm horth)
   have h' : ‖((mu : 𝕜) - lam) • w - (V φ - ⟪ψ, V φ⟫_𝕜 • ψ)‖ ≤
       |mu - lam| * ‖w‖ + (‖a‖ * ‖r‖ + ε * ‖w‖) := by
     refine (norm_sub_le _ _).trans (add_le_add ?_ hproj)
-    rw [norm_smul, ← ofReal_sub, norm_ofReal]
+    rw [norm_smul]
+    norm_cast
   nlinarith
 
 /-- **First-order perturbation of a simple eigenvalue, a priori form.** Let `ψ` be a unit
 eigenvector of a symmetric operator `H` with eigenvalue `lam`, isolated by the gap `δ` in the sense
 that `δ ‖w‖ ≤ ‖H w - lam w‖` for every `w` orthogonal to `ψ`, and let `V` be a symmetric
-operator with `‖V x‖ ≤ ε ‖x‖`. Then every eigenvalue `mu` of `H + V` with `|mu - lam| + ε < δ`
-satisfies
+operator with `‖V w‖ ≤ ε ‖w‖` for every `w` orthogonal to `ψ`. Then every eigenvalue `mu` of
+`H + V` with `|mu - lam| + ε < δ` satisfies
 `|mu - lam - ⟪V ψ, ψ⟫| ≤ ‖V ψ - ⟪V ψ, ψ⟫ ψ‖² / (δ - |mu - lam| - ε)`:
 the first-order shift is the expectation value `⟪V ψ, ψ⟫`, with a remainder of second order in
 `V`. -/
 theorem abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E} (hH : H.IsSymmetric)
-    (hV : V.IsSymmetric) {ψ φ : E} {lam mu δ ε : ℝ} (hψ : ‖ψ‖ = 1)
+    (hV : V.IsSymmetric) {ψ : E} {lam mu δ ε : ℝ} (hψ : ‖ψ‖ = 1)
     (hHψ : H ψ = (lam : 𝕜) • ψ)
     (hgap : ∀ w, ⟪ψ, w⟫_𝕜 = 0 → δ * ‖w‖ ≤ ‖H w - (lam : 𝕜) • w‖)
-    (hVε : ∀ x, ‖V x‖ ≤ ε * ‖x‖) (hφ : φ ≠ 0) (hHVφ : (H + V) φ = (mu : 𝕜) • φ)
+    (hVε : ∀ w, ⟪ψ, w⟫_𝕜 = 0 → ‖V w‖ ≤ ε * ‖w‖) (hHV : HasEigenvalue (H + V) (mu : 𝕜))
     (hmu : |mu - lam| + ε < δ) :
     |mu - lam - re ⟪V ψ, ψ⟫_𝕜| ≤
       ‖V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ‖ ^ 2 / (δ - |mu - lam| - ε) := by
-  -- Write `φ = a ψ + w` with `w ⟂ ψ`, and `r = V ψ - v₀ ψ` for the part of `V ψ` orthogonal
-  -- to `ψ`. The component of the eigenvalue equation along `ψ` gives `hkey`, the component
-  -- orthogonal to `ψ` together with the gap gives `hwle`, and the two combine at the end.
+  -- Write an eigenvector as `φ = a ψ + w` with `w ⟂ ψ`, and `r = V ψ - v₀ ψ` for the part of
+  -- `V ψ` orthogonal to `ψ`. The component of the eigenvalue equation along `ψ` gives `hkey`,
+  -- the component orthogonal to `ψ` together with the gap gives `hwle`, and the two combine at
+  -- the end.
+  obtain ⟨φ, hφ⟩ := hHV.exists_hasEigenvector
+  -- Pairing the eigenvalue equation with `ψ`: `⟪ψ, V φ⟫ = (mu - lam) a`.
+  have hpair : ⟪ψ, V φ⟫_𝕜 = ((mu : 𝕜) - lam) * ⟪ψ, φ⟫_𝕜 := by
+    simpa using hH.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul hHψ hφ.apply_eq_smul
+  have hw : ⟪ψ, φ - ⟪ψ, φ⟫_𝕜 • ψ⟫_𝕜 = 0 := inner_eq_zero_symm.1 <| by
+    simpa [hψ] using TauCeti.inner_sub_div_norm_sq_smul_self_eq_zero (𝕜 := 𝕜) φ ψ
   set v₀ : 𝕜 := ⟪V ψ, ψ⟫_𝕜
   set r : E := V ψ - v₀ • ψ
   set a : 𝕜 := ⟪ψ, φ⟫_𝕜
-  set w : E := φ - a • ψ with hw_def
-  have hφw : φ = a • ψ + w := by simp [hw_def]
+  set w : E := φ - a • ψ
+  have hφw : φ = a • ψ + w := (add_sub_cancel _ _).symm
   have hpos : 0 < δ - |mu - lam| - ε := by linarith
-  -- Pairing the eigenvalue equation with `ψ`: `⟪ψ, V φ⟫ = (mu - lam) a`.
-  have hpair : ⟪ψ, V φ⟫_𝕜 = ((mu : 𝕜) - lam) * a := by
-    simpa using hH.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul hHψ hHVφ
-  have hkey : ((mu : 𝕜) - lam - v₀) * a = ⟪r, w⟫_𝕜 :=
-    sub_sub_inner_mul_inner_eq_inner hV hψ hpair
+  have hkey : ((mu : 𝕜) - lam - v₀) * a = ⟪r, w⟫_𝕜 := sub_sub_inner_mul_eq_inner hV hφw hw hpair
   have hwle : (δ - |mu - lam| - ε) * ‖w‖ ≤ ‖a‖ * ‖r‖ :=
-    mul_norm_sub_inner_smul_le hV hψ hHψ hgap hVε hHVφ hpair
+    mul_norm_le_norm_mul_norm_sub_inner_smul hV hψ hHψ hgap hVε hφw hw hφ.apply_eq_smul hpair
   have ha : a ≠ 0 := by
     rintro ha0
     have hw0 : w = 0 := by
       have : (δ - |mu - lam| - ε) * ‖w‖ ≤ 0 := by simpa [ha0] using hwle
       exact norm_eq_zero.1 (le_antisymm (nonpos_of_mul_nonpos_right this hpos) (norm_nonneg _))
-    exact hφ (by rw [hφw, ha0, hw0, zero_smul, add_zero])
+    exact hφ.2 (by rw [hφw, ha0, hw0, zero_smul, add_zero])
   have hapos : 0 < ‖a‖ := norm_pos_iff.2 ha
   -- Combine: `|mu - lam - v₀| ‖a‖ = ‖⟪r, w⟫‖ ≤ ‖r‖ ‖w‖ ≤ ‖r‖² ‖a‖ / (δ - |mu - lam| - ε)`.
   have hre : ((re v₀ : ℝ) : 𝕜) = v₀ := hV.coe_re_inner_apply_self ψ
   have habs : |mu - lam - re v₀| * ‖a‖ ≤ ‖r‖ * ‖w‖ := by
     have : |mu - lam - re v₀| = ‖(mu : 𝕜) - lam - v₀‖ := by
-      rw [← norm_ofReal (K := 𝕜), ofReal_sub, ofReal_sub, hre]
+      rw [← hre]
+      norm_cast
     rw [this, ← norm_mul, hkey]
     exact norm_inner_le_norm r w
   rw [le_div_iff₀ hpos]
@@ -210,14 +201,13 @@ theorem abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[𝕜] E} (hH : H.IsSy
 
 variable [FiniteDimensional 𝕜 E]
 
-/-- **Residual bound.** For a symmetric operator `T` on a finite-dimensional space, a nonzero
+/-- **Residual bound.** For a symmetric operator `T` on a nontrivial finite-dimensional space, a
 vector `u` and a scalar `mu`, some (real) eigenvalue `nu` of `T` satisfies
 `‖nu - mu‖ ‖u‖ ≤ ‖T u - mu u‖`: a small residual places `mu` near the spectrum. This is the
 Bauer–Fike theorem for an orthonormal eigenbasis, whose condition number is `1`. -/
-theorem exists_hasEigenvalue_norm_sub_mul_norm_le {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric)
-    {u : E} (hu : u ≠ 0) (mu : 𝕜) :
+theorem exists_hasEigenvalue_norm_sub_mul_norm_le [Nontrivial E] {T : E →ₗ[𝕜] E}
+    (hT : T.IsSymmetric) (u : E) (mu : 𝕜) :
     ∃ nu : ℝ, HasEigenvalue T (nu : 𝕜) ∧ ‖(nu : 𝕜) - mu‖ * ‖u‖ ≤ ‖T u - mu • u‖ := by
-  have : Nontrivial E := ⟨⟨u, 0, hu⟩⟩
   set n := Module.finrank 𝕜 E
   have hn : Module.finrank 𝕜 E = n := rfl
   have : Nonempty (Fin n) := ⟨⟨0, Module.finrank_pos⟩⟩
@@ -225,9 +215,7 @@ theorem exists_hasEigenvalue_norm_sub_mul_norm_le {T : E →ₗ[𝕜] E} (hT : T
   set e : EuclideanSpace 𝕜 (Fin n) ≃L[𝕜] E := b.repr.symm.toContinuousLinearEquiv
   have he : ∀ i, (LinearMap.toContinuousLinearMap T) (e (PiLp.single 2 i 1)) =
       (hT.eigenvalues hn i : 𝕜) • e (PiLp.single 2 i 1) := fun i ↦ by
-    rw [LinearMap.coe_toContinuousLinearMap', LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-      b.repr_symm_single]
-    exact hT.apply_eigenvectorBasis hn i
+    simp [e, b, hT.apply_eigenvectorBasis]
   obtain ⟨i, hi⟩ := ContinuousLinearMap.exists_norm_sub_mul_norm_le_cond_mul_norm_apply_sub_smul
     (LinearMap.toContinuousLinearMap T) e he mu u
   refine ⟨hT.eigenvalues hn i, hT.hasEigenvalue_eigenvalues hn i, hi.trans ?_⟩
@@ -266,17 +254,17 @@ theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le {H V : E →ₗ[
     hH.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn hinv hgap
       (Submodule.mem_orthogonal_singleton_iff_inner_right.2 hw)
   -- The residual bound locates an eigenvalue of `H + V` within `‖V ψ‖ ≤ ε` of `lam`.
-  obtain ⟨mu, hmu, hres⟩ :=
-    (hH.add hV).exists_hasEigenvalue_norm_sub_mul_norm_le hψ0 (lam : 𝕜)
+  have : Nontrivial E := ⟨⟨ψ, 0, hψ0⟩⟩
+  obtain ⟨mu, hmu, hres⟩ := (hH.add hV).exists_hasEigenvalue_norm_sub_mul_norm_le ψ (lam : 𝕜)
   have hres' : (H + V) ψ - (lam : 𝕜) • ψ = V ψ := by
     rw [LinearMap.add_apply, hHψ, add_sub_cancel_left]
-  rw [hres', hψ, mul_one, ← ofReal_sub, norm_ofReal] at hres
-  have hd : |mu - lam| ≤ ε := hres.trans (by simpa [hψ] using hVε ψ)
+  have hd : |mu - lam| ≤ ε := by
+    rw [hres', hψ, mul_one] at hres
+    exact_mod_cast hres.trans (by simpa [hψ] using hVε ψ)
   -- The a priori bound sharpens the location to second order.
-  obtain ⟨φ, hφ⟩ := hmu.exists_hasEigenvector
   refine ⟨mu, hmu, hd, ?_⟩
-  have hbound := hH.abs_sub_sub_re_inner_apply_self_le hV hψ hHψ hgap' hVε hφ.2
-    hφ.apply_eq_smul (by linarith)
+  have hbound := hH.abs_sub_sub_re_inner_apply_self_le hV hψ hHψ hgap' (fun w _ ↦ hVε w) hmu
+    (by linarith)
   exact hbound.trans (div_le_div_of_nonneg_left (sq_nonneg _) (by linarith) (by linarith))
 
 /-- **First-order perturbation of a simple eigenvalue, with an `ε²` remainder.** Under the
@@ -294,7 +282,7 @@ theorem exists_hasEigenvalue_abs_sub_sub_re_inner_apply_self_le_sq_div {H V : E 
   refine ⟨mu, hmu, hbound.trans (div_le_div_of_nonneg_right ?_ (by linarith))⟩
   -- The variance numerator is at most `ε²`.
   have hr : ‖V ψ - ⟪V ψ, ψ⟫_𝕜 • ψ‖ ≤ ε := by
-    simpa [← hV ψ ψ, hψ] using norm_apply_sub_inner_smul_le hψ hVε ψ
+    simpa [← hV ψ ψ, hψ] using norm_apply_sub_inner_smul_le hψ (hVε ψ)
   exact pow_le_pow_left₀ (norm_nonneg _) hr 2
 
 end LinearMap.IsSymmetric
