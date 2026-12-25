@@ -24,12 +24,13 @@ open Set
 
 namespace EpsilonEridani
 
+open Classical in
 /-- If one coordinate is constant on `s`, the Jacobian determinant of a map
 vanishes at each point of `s` where the map is differentiable and `s` is uniquely
 differentiable. Each row records the derivative in one standard basis direction. -/
 theorem det_fderiv_eq_zero_of_eqOn_const {𝕜 𝕜' ι : Type*}
     [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
-    [Fintype ι] [DecidableEq ι] {F : (ι → 𝕜) → ι → 𝕜'}
+    [Fintype ι] {F : (ι → 𝕜) → ι → 𝕜'}
     {s : Set (ι → 𝕜)} {x : ι → 𝕜} {k : ι} {c : 𝕜'}
     (hs : UniqueDiffWithinAt 𝕜 s x) (hx : x ∈ s) (hF : DifferentiableAt 𝕜 F x)
     (hc : EqOn (fun y ↦ F y k) (fun _ ↦ c) s) :
@@ -45,9 +46,10 @@ theorem det_fderiv_eq_zero_of_eqOn_const {𝕜 𝕜' ι : Type*}
     ((fderiv_apply hF k).symm.trans hd)
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, zero_apply] using hj
 
+open Classical in
 /-- The complex Jacobian determinant of the coordinatewise inclusion of real tuples
 is one. -/
-theorem det_fderiv_ofReal {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → ℝ) :
+theorem det_fderiv_ofReal {ι : Type*} [Fintype ι] (x : ι → ℝ) :
     (Matrix.of fun j ↦ fderiv ℝ (fun y : ι → ℝ ↦ fun i ↦ (y i : ℂ)) x
       (Pi.single j 1)).det = 1 := by
   have hd : HasFDerivAt (fun y : ι → ℝ ↦ fun i ↦ (y i : ℂ))
