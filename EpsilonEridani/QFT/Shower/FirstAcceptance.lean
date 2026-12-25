@@ -102,7 +102,7 @@ noncomputable def vetoAcceptSet (K G : ℝ → ℝ) : Set (ℝ × ℝ) :=
   AcceptReject.acceptSet (fun t => K t / G t) (fun _ => 1) 1
 
 /-- Membership in the veto acceptance set is the acceptance inequality on the trial coordinates. -/
-theorem mem_vetoAcceptSet {p : ℝ × ℝ} :
+@[simp] theorem mem_vetoAcceptSet {p : ℝ × ℝ} :
     p ∈ vetoAcceptSet K G ↔ p.2 ≤ K p.1 / G p.1 := by
   simp [vetoAcceptSet]
 
@@ -175,14 +175,14 @@ theorem fst_restrict_vetoTrialKernel_comp_pow_eq_prodMkRight_vetoBranchKernel
   induction n with
   | zero => simpa only [pow_zero, ← Kernel.mul_def, mul_one, vetoBranchKernel_zero] using ha
   | succ n ih =>
-    rw [pow_succ, Kernel.mul_def, ← Kernel.comp_assoc, Kernel.fst_comp, ih,
-      Kernel.prodMkRight, ← Kernel.comp_map _ _ measurable_fst, ← Kernel.fst_eq, hr]
     have hsucc : vetoBranchKernel K G (n + 1) =
         vetoBranchKernel K G n ∘ₖ thinnedKernel G (fun t => G t - K t) := by
       rw [vetoBranchKernel_def, vetoBranchKernel_def, pow_succ, Kernel.mul_def, Kernel.comp_assoc]
-    rw [hsucc]
+    rw [pow_succ, Kernel.mul_def, ← Kernel.comp_assoc, Kernel.fst_comp, ih, hsucc]
     ext p s hs
     simp only [Kernel.comp_apply' _ _ _ hs, Kernel.prodMkRight_apply]
+    rw [← Kernel.lintegral_fst r p ((vetoBranchKernel K G n).measurable_coe hs), hr,
+      Kernel.prodMkRight_apply]
 
 section Trajectory
 
@@ -212,19 +212,11 @@ theorem map_restrict_vetoTrajectory_vetoAcceptanceTime_eq_vetoBranchKernel
     (hKG : ∀ t, K t ≤ G t) (T : ℝ) (n : ℕ) :
     ((vetoTrajectory G T).restrict {ω | vetoAcceptanceTime K G ω = ↑(n + 1)}).map
         (fun ω => (ω (n + 1)).1) = vetoBranchKernel K G n T := by
-  ext s hs
-  have hm : Measurable fun ω : ℕ → ℝ × ℝ => (ω (n + 1)).1 := by fun_prop
-  rw [Measure.map_apply hm hs, Measure.restrict_apply (hs.preimage hm),
-    inter_comm, vetoTrajectory_def]
-  have hevent : {ω | vetoAcceptanceTime K G ω = ↑(n + 1)} ∩
-      (fun ω : ℕ → ℝ × ℝ => (ω (n + 1)).1) ⁻¹' s =
-      {ω | Function.hittingAfter ω (vetoAcceptSet K G) 1 = ↑(n + 1) ∧
-        ω (n + 1) ∈ Prod.fst ⁻¹' s} := by
-    ext ω
-    simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, vetoAcceptanceTime_def]
-  rw [hevent, markovChainLaw_dirac_setOf_hittingAfter_eq_succ_and_mem (vetoTrialKernel G)
-    (measurableSet_vetoAcceptSet hK hG) (hs.preimage measurable_fst)]
-  rw [← Kernel.map_apply' _ measurable_fst (T, 0) hs, ← Kernel.fst_eq,
+  simp only [vetoTrajectory_def, vetoAcceptanceTime_def]
+  refine (Measure.map_map (f := fun ω : ℕ → ℝ × ℝ => ω (n + 1)) measurable_fst
+    (measurable_pi_apply (n + 1))).symm.trans ?_
+  rw [map_restrict_markovChainLaw_dirac_hittingAfter_eq_succ (vetoTrialKernel G)
+      (measurableSet_vetoAcceptSet hK hG), ← Kernel.fst_apply,
     fst_restrict_vetoTrialKernel_comp_pow_eq_prodMkRight_vetoBranchKernel hK hG hGi hK0 hKG,
     Kernel.prodMkRight_apply]
 
@@ -256,12 +248,17 @@ theorem map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw
     fst_restrict_vetoTrialKernel_comp_pow_eq_prodMkRight_vetoBranchKernel hK hG hGi hK0 hKG,
     Kernel.prodMkRight_apply]
 
+end Trajectory
+
 /-- For continuous rates `0 ≤ K ≤ G`, the veto algorithm accepts after finitely many
 trials almost surely when the integrated true intensity diverges as the scale falls. -/
 theorem ae_vetoAcceptanceTime_ne_top (hK : Continuous K) (hG : Continuous G)
     (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
-    ∀ᵐ ω ∂vetoTrajectory G T, vetoAcceptanceTime K G ω ≠ ⊤ := by
+    ∀ᵐ ω ∂(@vetoTrajectory G
+      (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv) T),
+      vetoAcceptanceTime K G ω ≠ ⊤ := by
+  let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv
   have hlaw := map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw hK.measurable hG.measurable
     (fun a b => hG.intervalIntegrable a b) hK0 hKG T
   have hprob := isProbabilityMeasure_vetoLaw hK hG hK0 hKG hdiv
@@ -279,13 +276,13 @@ theorem hasLaw_stoppedValue_vetoAcceptanceTime (hK : Continuous K) (hG : Continu
     (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     HasLaw (stoppedValue (fun n (ω : ℕ → ℝ × ℝ) => (ω n).1) (vetoAcceptanceTime K G))
-      (emissionLaw K T) (vetoTrajectory G T) := by
+      (emissionLaw K T) (@vetoTrajectory G
+        (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv) T) := by
+  let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv
   refine ⟨(measurable_vetoStoppedScale hK.measurable hG.measurable).aemeasurable, ?_⟩
   have hlaw := map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw hK.measurable hG.measurable
     (fun a b => hG.intervalIntegrable a b) hK0 hKG T
   rwa [Measure.restrict_eq_self_of_ae_mem (ae_vetoAcceptanceTime_ne_top hK hG hK0 hKG hdiv),
     vetoLaw_apply hK hG hK0 hKG] at hlaw
-
-end Trajectory
 
 end EpsilonEridani.QFT.Shower

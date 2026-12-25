@@ -78,6 +78,18 @@ theorem markovChainLaw_dirac_setOf_hittingAfter_eq_succ_and_mem
         simp only [mem_inter_iff, mem_preimage, mt h.mp hy, and_false, mem_empty_iff_false])).trans
         measure_empty
 
+/-- On paths whose first entrance after time zero occurs at step `n + 1`, the endpoint law
+is the composition of `n` transitions into the complement followed by one into the target. -/
+theorem map_restrict_markovChainLaw_dirac_hittingAfter_eq_succ
+    (hA : MeasurableSet A) (n : ℕ) (x : α) :
+    ((markovChainLaw (Measure.dirac x) κ).restrict
+        {ω | Function.hittingAfter ω A 1 = ↑(n + 1)}).map (fun ω => ω (n + 1)) =
+      (κ.restrict hA ∘ₖ ((κ.restrict hA.compl) ^ n)) x := by
+  ext s hs
+  rw [Measure.map_apply (measurable_pi_apply _) hs,
+    Measure.restrict_apply (hs.preimage (measurable_pi_apply _)), inter_comm]
+  exact markovChainLaw_dirac_setOf_hittingAfter_eq_succ_and_mem κ hA hs n x
+
 /-- On paths that enter the target after time zero, the stopped state has the sum of the
 laws for each possible number of transitions into the complement before the entrance. -/
 theorem map_restrict_markovChainLaw_dirac_stoppedValue_hittingAfter
@@ -114,14 +126,6 @@ theorem map_restrict_markovChainLaw_dirac_stoppedValue_hittingAfter
       apply Measure.map_congr
       filter_upwards [ae_restrict_mem (hE n)] with ω hω
       exact stoppedValue_of_eq hω
-    _ = _ := by
-      ext s hs
-      rw [Measure.map_apply (measurable_pi_apply _) hs,
-        Measure.restrict_apply (hs.preimage (measurable_pi_apply _)), inter_comm]
-      have hevent : E n ∩ (fun ω : ℕ → α => ω (n + 1)) ⁻¹' s =
-          {ω | Function.hittingAfter ω A 1 = ↑(n + 1) ∧ ω (n + 1) ∈ s} := by
-        ext ω
-        simp only [E, τ, mem_inter_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-      rw [hevent, markovChainLaw_dirac_setOf_hittingAfter_eq_succ_and_mem κ hA hs n x]
+    _ = _ := map_restrict_markovChainLaw_dirac_hittingAfter_eq_succ κ hA n x
 
 end EpsilonEridani
