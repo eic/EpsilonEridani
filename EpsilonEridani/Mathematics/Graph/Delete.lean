@@ -12,7 +12,8 @@ public import Mathlib.Data.Set.Finite.Basic
 # Finiteness of graphs under edge restriction and deletion
 
 Restricting or deleting edges preserves finiteness of the vertex and edge sets, restricting to
-a set of edges of the graph keeps exactly those edges, and deleting edges from a restriction is
+a set of edges of the graph keeps exactly those edges, a subgraph lies in the restriction of the
+graph to its edges, and deleting edges from a restriction is
 again a restriction, as is restricting a graph with edges deleted; restricting to edges disjoint
 from the deleted ones undoes the deletion. Each edge has finitely many ends, and inducing on a set
 of vertices that contains every end of every edge keeps every edge.
@@ -43,6 +44,10 @@ instance [Finite E(G)] : Finite E(G.deleteEdges F) :=
 /-- Restricting to a set of edges of the graph keeps exactly that set of edges. -/
 theorem edgeSet_restrict_of_subset (h : F ⊆ E(G)) : E(G.restrict F) = F := by
   rw [edgeSet_restrict, inter_eq_right.mpr h]
+
+/-- A subgraph lies in the spanning subgraph of the graph on the edges of the subgraph. -/
+theorem le_restrict_edgeSet {H : Graph α β} (h : H ≤ G) : H ≤ G.restrict E(H) := by
+  simpa using restrict_mono_left h E(H)
 
 /-- Each edge has finitely many ends. -/
 theorem finite_setOf_inc (G : Graph α β) (e : β) : {x | G.Inc e x}.Finite := by

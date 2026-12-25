@@ -248,19 +248,17 @@ theorem loopNumber_restrict_add_contract (G : Graph α β) [Finite E(G)] (F : Se
   have hE := Set.ncard_inter_add_ncard_sdiff_eq_ncard E(G) F (Set.toFinite E(G))
   omega
 
+/-- A subgraph has the loop number of the spanning subgraph of the ambient graph on its edges. -/
+theorem loopNumber_restrict_edgeSet [Finite V(G)] [Finite E(G)] (hle : H ≤ G) :
+    loopNumber (G.restrict E(H)) = loopNumber H :=
+  (loopNumber_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle)
+    (edgeSet_restrict_of_subset hle.edgeSet_mono).symm).symm
+
 /-- Cycle rank is additive under contraction of any subgraph, including one that omits vertices
 of the ambient graph. -/
 theorem loopNumber_add_contract [Finite V(G)] [Finite E(G)] (hle : H ≤ G) :
     loopNumber H + loopNumber (G.contract E(H)) = loopNumber G := by
-  have hle' : H ≤ G.restrict E(H) := by
-    constructor
-    · simpa using hle.vertexSet_mono
-    · intro e x y h
-      rw [Graph.restrict_isLink]
-      exact ⟨h.edge_mem, h.mono hle⟩
-  have heq : E(H) = E(G.restrict E(H)) := by
-    simp [Set.inter_eq_right.mpr hle.edgeSet_mono]
-  rw [loopNumber_eq_of_le_of_edgeSet_eq hle' heq]
+  rw [← loopNumber_restrict_edgeSet hle]
   exact loopNumber_restrict_add_contract G E(H)
 
 /-- Edgeless graphs, including graphs with arbitrarily many isolated vertices, have no loops. -/
