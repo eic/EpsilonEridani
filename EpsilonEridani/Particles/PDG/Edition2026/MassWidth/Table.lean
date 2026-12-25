@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.PDG.Edition2026.MassWidth.Baryons
 public import EpsilonEridani.Particles.PDG.Edition2026.MassWidth.Elementary
-public import EpsilonEridani.Particles.PDG.Edition2026.MassWidth.FlavouredMesons
+public import EpsilonEridani.Particles.PDG.Edition2026.MassWidth.FlavoredMesons
 public import EpsilonEridani.Particles.PDG.Edition2026.MassWidth.LightMesons
 public import EpsilonEridani.Particles.PDG.Edition2026.MassWidth.Quarkonia
 public import EpsilonEridani.Particles.PDG.Edition2026.QuantumNumbers
@@ -26,7 +26,7 @@ with its own kernel-checked agreement:
 |-------------------|---------|--------------------------------------------------------|
 | `Elementary`      | 1–17    | gauge bosons, the Higgs boson, leptons and quarks      |
 | `LightMesons`     | 18–69   | light unflavoured mesons                               |
-| `FlavouredMesons` | 70–113  | strange, charmed and bottom mesons                     |
+| `FlavoredMesons`  | 70–113  | strange, charmed and bottom mesons                     |
 | `Quarkonia`       | 114–144 | charmonium and bottomonium                             |
 | `Baryons`         | 145–232 | baryons                                                |
 
@@ -80,12 +80,12 @@ open MassWidth (Row parseLine)
 
 /-- The 232 data lines of `mass_width_2026.txt`, verbatim and in the file's order. -/
 def massWidthLines : List String :=
-  elementaryMassWidthLines ++ lightMesonMassWidthLines ++ flavouredMesonMassWidthLines ++
+  elementaryMassWidthLines ++ lightMesonMassWidthLines ++ flavoredMesonMassWidthLines ++
     quarkoniumMassWidthLines ++ baryonMassWidthLines
 
 /-- The rows of the data lines of `mass_width_2026.txt`, in the order of `massWidthLines`. -/
 def massWidthRows : List Row :=
-  elementaryMassWidthRows ++ lightMesonMassWidthRows ++ flavouredMesonMassWidthRows ++
+  elementaryMassWidthRows ++ lightMesonMassWidthRows ++ flavoredMesonMassWidthRows ++
     quarkoniumMassWidthRows ++ baryonMassWidthRows
 
 /-- Parsing the verbatim data lines of `mass_width_2026.txt` gives the rows of the table. -/
@@ -93,7 +93,7 @@ theorem map_parseLine_massWidthLines :
     massWidthLines.map (fun l => parseLine l.toList) = massWidthRows.map some := by
   simp only [massWidthLines, massWidthRows, List.map_append,
     map_parseLine_elementaryMassWidthLines, map_parseLine_lightMesonMassWidthLines,
-    map_parseLine_flavouredMesonMassWidthLines, map_parseLine_quarkoniumMassWidthLines,
+    map_parseLine_flavoredMesonMassWidthLines, map_parseLine_quarkoniumMassWidthLines,
     map_parseLine_baryonMassWidthLines]
 
 /-- The file has 232 data lines. -/

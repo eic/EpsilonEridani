@@ -30,7 +30,7 @@ open MassWidth (Row parseLine)
 /-- The data lines of `mass_width_2026.txt` for the strange, charmed and bottom mesons, verbatim
 and in the file's order. Each line is split after its column 70 to respect the line-length limit.
 -/
-def flavouredMesonMassWidthLines : List String := [
+def flavoredMesonMassWidthLines : List String := [
   "     321                          4.93677E-01       +1.5E-05 -1.5E-05 " ++
     " 5.317E-17         +9.0E-20 -9.0E-20 K                   +",
   "     311                          4.97611E-01       +1.3E-05 -1.3E-05 " ++
@@ -121,8 +121,8 @@ def flavouredMesonMassWidthLines : List String := [
     " 1.291E-12         +2.3E-14 -2.3E-14 B(c)                +"]
 
 /-- The rows of the data lines for the strange, charmed and bottom mesons, in the order of
-`flavouredMesonMassWidthLines`. -/
-def flavouredMesonMassWidthRows : List Row := [
+`flavoredMesonMassWidthLines`. -/
+def flavoredMesonMassWidthRows : List Row := [
   ⟨[321], some (.mk ⟨493677, -6⟩ ⟨15, -6⟩ ⟨15, -6⟩),
     some (.mk ⟨5317, -20⟩ ⟨90, -21⟩ ⟨90, -21⟩), "K".toList, [3]⟩,
   ⟨[311], some (.mk ⟨497611, -6⟩ ⟨13, -6⟩ ⟨13, -6⟩), none, "K".toList, [0]⟩,
@@ -206,9 +206,9 @@ def flavouredMesonMassWidthRows : List Row := [
     some (.mk ⟨1291, -15⟩ ⟨23, -15⟩ ⟨23, -15⟩), "B(c)".toList, [3]⟩]
 
 /-- Parsing each data line for the strange, charmed and bottom mesons gives its row. -/
-theorem map_parseLine_flavouredMesonMassWidthLines :
-    flavouredMesonMassWidthLines.map (fun l => parseLine l.toList) =
-      flavouredMesonMassWidthRows.map some := by
+theorem map_parseLine_flavoredMesonMassWidthLines :
+    flavoredMesonMassWidthLines.map (fun l => parseLine l.toList) =
+      flavoredMesonMassWidthRows.map some := by
   decide +kernel
 
 end EpsilonEridani.Particles.PDG.Edition2026
