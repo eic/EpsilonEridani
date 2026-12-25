@@ -63,26 +63,6 @@ theorem commute_diracSlash_mul_gamma5_vectorGpdSandwich {e : Vector 3}
   exact ((commute_diracSlash_mul_gamma5_diracMassShellNumerator hp' M).mul_right hv).mul_right
     (commute_diracSlash_mul_gamma5_diracMassShellNumerator hp M)
 
-private def axialBasisSandwich : (ℂ × ℂ) →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
-  diracMassShellSandwich K.p K.pPrime M
-    ((LinearMap.fst ℂ ℂ ℂ).smulRight (N * γ5) + (LinearMap.snd ℂ ℂ ℂ).smulRight γ5)
-
-private theorem axialBasisSandwich_apply (c : ℂ × ℂ) :
-    axialBasisSandwich K c = S₁ * ((c.1 • N + c.2 • (1 : Matrix (Fin 4) (Fin 4) ℂ)) * γ5) * S₂ := by
-  simp [axialBasisSandwich, add_mul]
-
-private theorem axialBasisSandwich_injective (ht : K.tMom < tZero M K.skewness) :
-    Function.Injective (axialBasisSandwich K) := by
-  apply (injective_iff_map_eq_zero (axialBasisSandwich K)).2
-  intro c hc
-  have h := congrArg (· * γ5) hc
-  rw [axialBasisSandwich_apply] at h
-  simp only [mul_assoc, gamma5_mul_diracMassShellNumerator_mul_gamma5, mul_neg,
-    neg_eq_zero, zero_mul] at h
-  rw [← mul_assoc] at h
-  obtain ⟨h₁, h₂⟩ := (K.diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff ht c.1 c.2).mp h
-  exact Prod.ext h₁ h₂
-
 private theorem diracSlash_mul_gamma5_mul_axialBasisSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
@@ -97,11 +77,6 @@ private theorem diracSlash_mul_gamma5_mul_axialBasisSandwich {e : Vector 3}
   have h := (h₁.mul_right (SemiconjBy.mul_right hmiddle hg)).mul_right h₂
   rw [axialBasisSandwich_apply]
   simpa only [mul_neg, neg_mul] using h.eq
-
-private theorem axialGpdSandwich_eq_axialBasisSandwich (c : ℂ × ℂ) :
-    axialGpdSandwich K c =
-      axialBasisSandwich K (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
-  simp [axialBasisSandwich_apply, add_mul, smul_smul]
 
 /-- The on-shell axial structures anticommute with the spin reflection fixing the kinematics. -/
 theorem diracSlash_mul_gamma5_mul_axialGpdSandwich {e : Vector 3}
@@ -132,7 +107,7 @@ private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.
     rintro B ⟨⟨c, d⟩, rfl⟩
     refine ⟨vectorGpdVertex K c +
       ((d.1 • N + d.2 • (1 : Matrix (Fin 4) (Fin 4) ℂ)) * γ5), ?_⟩
-    simp [heval, g, axialBasisSandwich_apply, mul_add, add_mul]
+    simp [heval, g, mul_add, add_mul]
   have hinj : Function.Injective f := by
     apply (injective_iff_map_eq_zero f).2
     rintro ⟨c, d⟩ h
