@@ -20,7 +20,7 @@ Drafts, held PRs and stacked bases are reported separately.
 | `merge-check-failed` | A scope or pin-validation check failed |
 | `awaiting-review` | Current-head reviews are absent or incomplete |
 | `review-in-progress` | A live review delays enqueueing |
-| `awaiting-author` | A current review requests changes or the PR conflicts |
+| `awaiting-author` | A current review requests changes, the PR conflicts, or the `size` check failed |
 | `needs-human-review` | Approved changes include human-owned files |
 | `awaiting-dependency` | The PR targets a stacked branch rather than main |
 | `on-hold` | The PR is a draft or has an explicit hold label |

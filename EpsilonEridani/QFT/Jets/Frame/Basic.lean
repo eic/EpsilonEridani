@@ -289,10 +289,12 @@ theorem spatialNorm_eq_sqrt_energy_sq_sub (hg : g.IsSymm) (p : V) :
   ring
 
 /-- With the canonical topology on the momentum space, the energy is continuous. -/
+@[fun_prop]
 theorem continuous_energy [TopologicalSpace V] [IsModuleTopology ℝ V] : Continuous F.energy :=
   IsModuleTopology.continuous_of_linearMap F.energy
 
 /-- With the canonical topology on the momentum space, the spatial projection is continuous. -/
+@[fun_prop]
 theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
     Continuous F.spatialPart :=
   have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
@@ -309,6 +311,7 @@ theorem continuous_apply_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ 
 
 /-- On a finite-dimensional momentum space with its canonical topology, the spatial norm is
 continuous. -/
+@[fun_prop]
 theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] :
     Continuous F.spatialNorm := by
   rw [funext F.spatialNorm_def]
@@ -324,6 +327,13 @@ theorem spatialNorm_eq_abs_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p 
 theorem spatialNorm_eq_zero_of_spatialPart_eq_zero {p : V} (h : F.spatialPart p = 0) :
     F.spatialNorm p = 0 := by
   rw [← spatialNorm_spatialPart, h, spatialNorm_zero]
+
+/-- Every momentum of a final state of zero total spatial norm has spatial norm zero. -/
+theorem spatialNorm_eq_zero_of_mem_of_sum_map_spatialNorm_eq_zero {s : Multiset V}
+    (h : (s.map F.spatialNorm).sum = 0) {a : V} (ha : a ∈ s) : F.spatialNorm a = 0 :=
+  Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
+    (Multiset.forall_mem_map_iff.2 fun c _ => F.spatialNorm_nonneg c) h _
+    (Multiset.mem_map_of_mem _ ha)
 
 /-- A massless momentum of nonnegative energy has spatial norm equal to its energy. -/
 theorem spatialNorm_eq_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0)

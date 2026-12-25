@@ -163,11 +163,13 @@ theorem tIntegrate_pos (hf : IntegrableOn f (Icc tLo tHi)) (hpos : ∀ t ∈ Ioo
     ((intervalIntegrable_iff_integrableOn_Icc_of_le h.le).mpr hf) hpos h
 
 /-- Monotonicity in the profile. -/
+@[gcongr]
 theorem tIntegrate_mono (hf : IntegrableOn f (Icc tLo tHi)) (hg : IntegrableOn g (Icc tLo tHi))
     (h : ∀ t ∈ Icc tLo tHi, f t ≤ g t) : tIntegrate tLo tHi f ≤ tIntegrate tLo tHi g :=
   setIntegral_mono_on hf hg measurableSet_Icc h
 
 /-- Monotonicity in the range, for a non-negative profile. -/
+@[gcongr]
 theorem tIntegrate_mono_set {tLo' tHi' : ℝ} (hf : IntegrableOn f (Icc tLo' tHi'))
     (hf₀ : ∀ t ∈ Icc tLo' tHi', 0 ≤ f t) (hLo : tLo' ≤ tLo) (hHi : tHi ≤ tHi') :
     tIntegrate tLo tHi f ≤ tIntegrate tLo' tHi' f :=

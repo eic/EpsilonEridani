@@ -8,6 +8,7 @@ module
 public import Physlib.Relativity.Fermions.Dirac.GammaMatrices
 public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Extensions of Clifford multiplication on Dirac spinors
@@ -27,15 +28,21 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
 * for Minkowski-orthogonal `u, v`, `/u γ⁵` and `/v γ⁵` anticommute
   (`gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero`);
 * `/v γ⁵` anticommutes with `γ⁵` (`gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul`);
-* `γ⁵` is invertible (`isUnit_gamma5`), and so is `/v` for a non-null `v`, `v · v ≠ 0`
-  (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
+* `γ⁵` and each `γ^μ` are invertible (`isUnit_gamma5`, `isUnit_gamma`), and so is `/v` for a
+  non-null `v`, `v · v ≠ 0` (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
 
 The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
 `EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
 (`sigmaMatrix_swap`) and equals `i (/v /w - v · w)`
 (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub`), so for Minkowski-orthogonal `v, w` it is
-`i /v /w` (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero`). With `γ⁵` it
-gives the tensor (transversity) projection `i σ^{j+} γ⁵` of a quark bilinear.
+`i /v /w` (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero`). The spin tensor
+commutes with `γ⁵` (`commute_gamma5_sigmaMatrix`) and gives the tensor (transversity) projection
+`i σ^{j+} γ⁵` of a quark bilinear. An algebra homomorphism transporting `/v` also transports both
+arguments of the spin tensor (`map_sigmaMatrix_of_map_gammaMatrix`).
+
+Chirality acts by opposite signs on the two Weyl summands
+(`EpsilonEridani.gamma5_apply_mk`) and commutes with the spin representation
+(`commute_rep_gamma5`).
 
 For the vector bilinear, `EpsilonEridani.vectorSpinInsertion` gives the real-linear map
 `v ↦ γ⁰ /v`, whose matrix in the chiral basis is Hermitian. Consequently `γ⁰` is self-adjoint
@@ -98,6 +105,14 @@ theorem gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul (v : Lorentz.Vector)
 theorem isUnit_gamma5 : IsUnit (gamma5 : Module.End ℂ Dirac) :=
   ⟨⟨gamma5, gamma5, gamma5_mul_self, gamma5_mul_self⟩, rfl⟩
 
+/-- Each gamma endomorphism is invertible: `γ^μ` squares to `±1`. -/
+theorem isUnit_gamma (μ : Fin 1 ⊕ Fin 3) : IsUnit (gamma μ) := by
+  rcases μ with i | i
+  · obtain rfl := Subsingleton.elim i 0
+    exact ⟨⟨_, _, gamma_inl_zero_mul_self, gamma_inl_zero_mul_self⟩, rfl⟩
+  · exact ⟨⟨gamma (Sum.inr i), -gamma (Sum.inr i), by rw [mul_neg, gamma_inr_mul_self, neg_neg],
+      by rw [neg_mul, gamma_inr_mul_self, neg_neg]⟩, rfl⟩
+
 /-- Clifford multiplication by a non-null vector is invertible, with inverse `(v · v)⁻¹ /v`. -/
 theorem isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero {v : Lorentz.Vector}
     (h : ⟪v, v⟫ₘ ≠ 0) : IsUnit (gammaMatrix v) :=
@@ -109,8 +124,42 @@ end Fermion.Dirac
 
 namespace EpsilonEridani
 
-open Fermion Fermion.Dirac Matrix
+open Fermion Fermion.Dirac Matrix MatrixGroups
 open scoped Lorentz.Vector
+
+/-- Chirality acts with signs `(-1, +1)` on the two Weyl summands of a Dirac spinor. -/
+@[simp] theorem gamma5_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
+    gamma5 ⟨l, r⟩ = ⟨-l, r⟩ := by
+  let f : Module.End ℂ Dirac := decomposeLinEquiv.symm.toLinearMap ∘ₗ
+    ((-LinearMap.id : Module.End ℂ LeftHandedWeyl).prodMap
+      (LinearMap.id : Module.End ℂ DualRightHandedWeyl)) ∘ₗ decomposeLinEquiv.toLinearMap
+  have f_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) : f ⟨l, r⟩ = ⟨-l, r⟩ := by
+    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      decomposeLinEquiv_apply_mk, LinearMap.prodMap_apply, LinearMap.neg_apply, LinearMap.id_apply,
+      decomposeLinEquiv_symm_apply]
+  have hf : gamma5 = f := by
+    apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
+    rw [gamma5_toMatrix]
+    rw [eq_comm, Module.Basis.toMatrix_eq_diagonal_iff]
+    refine Fin.addCases (m := 2) (n := 2) ?_ ?_
+    · intro k
+      have hk : (![(-1 : ℂ), -1, 1, 1] : Fin 4 → ℂ) (Fin.castAdd 2 k) = -1 := by
+        fin_cases k <;> rfl
+      rw [hk, chiralBasis_cast_add]
+      apply decomposeLinEquiv.injective
+      simp [f_apply_mk]
+    · intro k
+      have hk : (![(-1 : ℂ), -1, 1, 1] : Fin 4 → ℂ) (Fin.natAdd 2 k) = 1 := by
+        fin_cases k <;> rfl
+      rw [hk, chiralBasis_nat_add]
+      simp [f_apply_mk]
+  rw [hf, f_apply_mk]
+
+/-- The proper orthochronous Lorentz spin representation commutes with chirality. -/
+theorem commute_rep_gamma5 (g : SL(2, ℂ)) : Commute (rep g) gamma5 := by
+  apply LinearMap.ext
+  rintro ⟨l, r⟩
+  simp [mul_apply_eq_comp, rep_apply_mk]
 
 /-! ### The spin tensor `σ^{μν}` -/
 
@@ -152,6 +201,14 @@ theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero {v w :
     (h : ⟪v, w⟫ₘ = 0) :
     sigmaMatrix v w = Complex.I • (gammaMatrix v * gammaMatrix w) := by
   rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub, h, zero_smul, sub_zero]
+
+/-- An algebra homomorphism transporting Clifford multiplication transports the spin tensor
+by the same map on both vector arguments. -/
+theorem map_sigmaMatrix_of_map_gammaMatrix
+    (e : Module.End ℂ Dirac →ₐ[ℂ] Module.End ℂ Dirac) (L : Lorentz.Vector → Lorentz.Vector)
+    (h : ∀ v, e (gammaMatrix v) = gammaMatrix (L v)) (v w : Lorentz.Vector) :
+    e (sigmaMatrix v w) = sigmaMatrix (L v) (L w) := by
+  simp only [sigmaMatrix_def, map_smul, map_sub, map_mul, h]
 
 /-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
 noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=
@@ -245,5 +302,12 @@ theorem chiralAdjoint_sigmaMatrix (v w : Lorentz.Vector) :
   simp only [← mul_assoc, gamma_inl_zero_mul_self, one_mul, star_div₀, Complex.star_def,
     Complex.conj_I, star_ofNat]
   module
+
+/-- The spin tensor `σ^{vw}` commutes with `γ⁵`. -/
+theorem commute_gamma5_sigmaMatrix (v w : Lorentz.Vector) :
+    Commute gamma5 (sigmaMatrix v w) := by
+  simp only [Commute, SemiconjBy, sigmaMatrix_def, mul_smul_comm, smul_mul_assoc, mul_sub,
+    sub_mul, ← mul_assoc, gamma5_mul_gammaMatrix, neg_mul]
+  simp only [mul_assoc, gamma5_mul_gammaMatrix, mul_neg, neg_neg]
 
 end EpsilonEridani

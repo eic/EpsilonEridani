@@ -8,7 +8,8 @@ module
 public import Mathlib.Combinatorics.Graph.Maps
 public import EpsilonEridani.Mathematics.Graph.Component
 public import EpsilonEridani.Mathematics.Graph.Delete
-public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import EpsilonEridani.Mathematics.Graph.Subgraph
+public import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 
 /-!
@@ -34,15 +35,18 @@ the canonical relabelling `Graph.contractContractEquiv` of the two vertex quotie
 (`Graph.contractContractIso`). In particular contractions of two edge sets commute
 (`Graph.contractCommIso`). These are the identities by which contracting nested or disjoint
 subgraphs of a Feynman graph one after another agrees with contracting them together.
+The construction also commutes with graph isomorphisms (`EpsilonEridani.GraphIso.contractIso`).
+It uses TauCeti's `Graph.Iso.subgraphIso` on the spanning restrictions and edge deletions,
+and `Graph.Iso.connectedComponentEquiv` on the components of the restrictions.
 -/
 
 public section
 
 open Set
 
-namespace Graph
-
 variable {α β : Type*} {G : Graph α β} {F : Set β} {x y : α} {e : β}
+
+namespace Graph
 
 /-- The map to the vertex quotient for contraction of `F`. -/
 def contractVertex (G : Graph α β) (F : Set β) : α → Quot (G.restrict F).Reachable :=
@@ -491,3 +495,127 @@ theorem coe_contractCommIso_edgeEquiv_symm (e : E((G.contract F₂).contract F�
 end ContractContract
 
 end Graph
+
+namespace EpsilonEridani.GraphIso
+
+open Graph Graph.Iso
+
+variable {α' β' : Type*} {H : Graph α' β'} {F' : Set β'}
+
+/-- The equivalence on contracted vertices transports components of the spanning restriction. -/
+noncomputable def contractIsoVertexEquiv (f : Iso G H) (F : Set β)
+    (h : f.mapEdgeSet F = F') : V(G.contract F) ≃ V(H.contract F') :=
+  (G.contractVertexEquiv F).symm.trans
+    ((restrictIso f F h).connectedComponentEquiv.trans (H.contractVertexEquiv F'))
+
+/-- The induced equivalence on contracted vertices maps the class of `x` to the class of its
+image under the original isomorphism. -/
+@[simp]
+theorem coe_contractIsoVertexEquiv_apply (f : Iso G H) (F : Set β)
+    (h : f.mapEdgeSet F = F') (x : V(G)) :
+    (contractIsoVertexEquiv f F h ⟨G.contractVertex F x,
+      contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
+        H.contractVertex F' (f.vertexEquiv x) := by
+  have hx : (x : α) ∈ V(G.restrict F) := by
+    simpa only [vertexSet_restrict] using x.property
+  have heq : G.contractVertexEquiv F ((G.restrict F).connectedComponentOf x hx) =
+      ⟨G.contractVertex F x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
+    Subtype.ext (Graph.contractVertexEquiv_connectedComponentOf hx)
+  simp [← heq, contractIsoVertexEquiv, connectedComponentEquiv_connectedComponentOf,
+    Graph.contractVertexEquiv_connectedComponentOf, coe_restrictIso_vertexEquiv_apply,
+    -contractVertex_eq_iff_of_mem]
+
+/-- The inverse equivalence maps the class of a target vertex to the class of its preimage. -/
+@[simp]
+theorem coe_contractIsoVertexEquiv_symm_apply (f : Iso G H) (F : Set β)
+    (h : f.mapEdgeSet F = F') (y : V(H)) :
+    ((contractIsoVertexEquiv f F h).symm ⟨H.contractVertex F' y,
+      contractVertex_mem_vertexSet_iff.mpr y.property⟩).val =
+        G.contractVertex F (f.vertexEquiv.symm y) := by
+  have hxy : (contractIsoVertexEquiv f F h).symm
+      ⟨H.contractVertex F' y, contractVertex_mem_vertexSet_iff.mpr y.property⟩ =
+        ⟨G.contractVertex F (f.vertexEquiv.symm y),
+          contractVertex_mem_vertexSet_iff.mpr (f.vertexEquiv.symm y).property⟩ := by
+    rw [Equiv.symm_apply_eq]
+    apply Subtype.ext
+    simp only [coe_contractIsoVertexEquiv_apply, Equiv.apply_symm_apply]
+  exact congrArg Subtype.val hxy
+
+/-- The image of a contracted vertex is the class of an image vertex exactly when the original
+contracted vertex is the class of the original vertex. -/
+@[simp]
+theorem contractVertex_eq_contractIsoVertexEquiv_iff (f : Iso G H) (F : Set β)
+    (h : f.mapEdgeSet F = F') (z : V(G)) (u : V(G.contract F)) :
+    H.contractVertex F' (f.vertexEquiv z) = (contractIsoVertexEquiv f F h u).val ↔
+      G.contractVertex F z = u.val := by
+  simpa only [← Subtype.val_inj, coe_contractIsoVertexEquiv_apply] using
+    (contractIsoVertexEquiv f F h).apply_eq_iff_eq
+      (x := ⟨G.contractVertex F z, contractVertex_mem_vertexSet_iff.mpr z.property⟩) (y := u)
+
+/-- The equivalence on surviving edges, obtained by restricting the original edge equivalence. -/
+def contractIsoEdgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
+    E(G.contract F) ≃ E(H.contract F') :=
+  (Set.equivOfEq (by simp)).trans
+    ((subgraphIsoOfEq f ⟨G.deleteEdges F, deleteEdges_le⟩
+      (T := H.deleteEdges F') (by rw [mapSubgraph_deleteEdges_self, h])).edgeEquiv.trans
+        (Set.equivOfEq (by simp)))
+
+/-- Surviving edge identities are transported by the original isomorphism. -/
+@[simp]
+theorem coe_contractIsoEdgeEquiv_apply (f : Iso G H) (F : Set β)
+    (h : f.mapEdgeSet F = F') (e : E(G.contract F)) :
+    (contractIsoEdgeEquiv f F h e).val =
+      f.edgeEquiv ⟨e, sdiff_subset (t := F) (G.edgeSet_contract F ▸ e.property)⟩ := by
+  simp only [contractIsoEdgeEquiv, Equiv.trans_apply, Set.equivOfEq_apply]
+  exact coe_subgraphIsoOfEq_edgeEquiv_apply f ⟨G.deleteEdges F, deleteEdges_le⟩ _ _
+
+/-- The inverse equivalence on surviving edges acts by the original inverse edge equivalence. -/
+@[simp]
+theorem coe_contractIsoEdgeEquiv_symm_apply (f : Iso G H) (F : Set β)
+    (h : f.mapEdgeSet F = F') (e : E(H.contract F')) :
+    ((contractIsoEdgeEquiv f F h).symm e).val =
+      f.edgeEquiv.symm ⟨e, sdiff_subset (t := F') (H.edgeSet_contract F' ▸ e.property)⟩ := by
+  simp only [contractIsoEdgeEquiv, Equiv.symm_trans_apply, Set.equivOfEq_symm_apply]
+  exact coe_subgraphIsoOfEq_edgeEquiv_symm_apply f ⟨G.deleteEdges F, deleteEdges_le⟩ _ _
+
+/-- Isomorphic multigraphs contracted along corresponding edge sets are isomorphic.
+The induced maps transport surviving edges and quotient classes. -/
+noncomputable def contractIso (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
+    Iso (G.contract F) (H.contract F') where
+  vertexEquiv := contractIsoVertexEquiv f F h
+  edgeEquiv := contractIsoEdgeEquiv f F h
+  map_isLink_iff e x y := by
+    have hmem : (e : β) ∈ E(G) \ F := G.edgeSet_contract F ▸ e.property
+    let e₀ : E(G) := ⟨e, hmem.1⟩
+    have he : (e : β) ∉ F := hmem.2
+    have he' : (f.edgeEquiv e₀ : β') ∉ F' := by simpa [← h] using he
+    simp only [coe_contractIsoEdgeEquiv_apply, contract_isLink_iff]
+    rw [and_iff_right he', and_iff_right he]
+    constructor
+    · rintro ⟨a, b, hab, ha, hb⟩
+      let a₀ : V(H) := ⟨a, hab.left_mem⟩
+      let b₀ : V(H) := ⟨b, hab.right_mem⟩
+      refine ⟨f.vertexEquiv.symm a₀, f.vertexEquiv.symm b₀, ?_, ?_, ?_⟩
+      · simpa [a₀, b₀, e₀] using f.symm.map_isLink hab
+      · exact (contractVertex_eq_contractIsoVertexEquiv_iff f F h (f.vertexEquiv.symm a₀) x).mp
+          (by simpa only [Equiv.apply_symm_apply] using ha)
+      · exact (contractVertex_eq_contractIsoVertexEquiv_iff f F h (f.vertexEquiv.symm b₀) y).mp
+          (by simpa only [Equiv.apply_symm_apply] using hb)
+    · rintro ⟨a, b, hab, ha, hb⟩
+      let a₀ : V(G) := ⟨a, hab.left_mem⟩
+      let b₀ : V(G) := ⟨b, hab.right_mem⟩
+      exact ⟨f.vertexEquiv a₀, f.vertexEquiv b₀, f.map_isLink hab,
+        (contractVertex_eq_contractIsoVertexEquiv_iff f F h a₀ x).mpr ha,
+        (contractVertex_eq_contractIsoVertexEquiv_iff f F h b₀ y).mpr hb⟩
+
+/-- The vertex equivalence of the contracted graph isomorphism is the transport of classes. -/
+@[simp]
+theorem contractIso_vertexEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
+    (contractIso f F h).vertexEquiv = contractIsoVertexEquiv f F h := (rfl)
+
+/-- The edge equivalence of the contracted graph isomorphism is the transport of surviving edges. -/
+@[simp]
+theorem contractIso_edgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F') :
+    (contractIso f F h).edgeEquiv = contractIsoEdgeEquiv f F h := (rfl)
+
+end EpsilonEridani.GraphIso

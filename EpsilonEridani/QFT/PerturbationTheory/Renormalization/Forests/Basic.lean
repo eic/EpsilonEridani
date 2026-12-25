@@ -113,6 +113,10 @@ theorem IsZimmermannForest.nestedOrDisjoint (h : IsZimmermannForest ω G F) (hγ
 theorem IsZimmermannForest.le (h : IsZimmermannForest ω G F) (hγ : γ ∈ F) : γ ≤ G :=
   (h.isRenormalizationPart hγ).le
 
+/-- Every member of a Zimmermann forest is a subgraph of its ambient graph. -/
+theorem IsZimmermannForest.subset_Iic (h : IsZimmermannForest ω G F) : F ⊆ Iic G :=
+  fun _ hγ => h.le hγ
+
 /-- A set of pairwise disjoint renormalisation parts of `G` is a forest of `G`. -/
 theorem isZimmermannForest_of_pairwiseDisjoint (h : ∀ γ ∈ F, IsRenormalizationPart ω G γ)
     (hF : F.PairwiseDisjoint id) : IsZimmermannForest ω G F :=

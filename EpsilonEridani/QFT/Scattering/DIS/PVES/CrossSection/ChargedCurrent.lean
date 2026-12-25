@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.Contraction
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak.ChargedCurrent
 public import EpsilonEridani.QFT.Scattering.DIS.ChargedCurrent
+public import EpsilonEridani.Mathematics.Data.Matrix.Mul
 
 /-!
 # The charged-current cross section and its helicity structure
@@ -82,6 +83,16 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   theorems: massless leptons, target mass `M`, `p·k ≠ 0`, `x ≠ 0`, `G_F ≠ 0`, `M_W ≠ 0`,
   `M_W² + Q² ≠ 0`, nonzero weights of both channels in the closed form (for a massless target,
   `y ≠ 1`) and no vanishing row or column of the mixing matrix.
+* **The flavour weight.** At a fixed kinematic point the leading-order cross sections are linear
+  functionals `ρ ↦ w ⬝ᵥ ρ` of the parton densities `ρ s = f s x Q²`. The `W⁻` weight
+  `CrossSection.chargedCurrentMinusWeight w w' V up down` gives the up-type quark `up i` the
+  coefficient `w Σⱼ ‖V i j‖²` and the down-type antiquark `down j` the coefficient
+  `w' Σᵢ ‖V i j‖²` (`CrossSection.chargedCurrentMinusWeight_quark_up`,
+  `CrossSection.chargedCurrentMinusWeight_antiquark_down`), and the `W⁻` cross section is the
+  prefactor of `CrossSection.chargedCurrentMinusLO_eq` times its functional
+  (`CrossSection.chargedCurrentMinusLO_eq_mul_dotProduct`). The `W⁺` cross section is the same
+  prefactor times the functional of the charge-conjugate weight `w ∘ Species.conj` of the
+  opposite helicity (`CrossSection.chargedCurrentPlusLO_eq_mul_dotProduct`).
 * **Charge conjugation.** On the parity-odd structure function `-F₃`, a beam with vertex
   `(g_V, g_A)` has the cross section of a beam of the opposite helicity with the charge-conjugate
   vertex `(-g_V, g_A)` on `F₃`, at every kinematic point
@@ -110,7 +121,7 @@ namespace EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
 
 open Electroweak Inclusive Kinematics Lorentz Lorentz.Vector Function
 open Particles.Parton (Species)
-open Particles.Parton.Species (quark antiquark)
+open Particles.Parton.Species (quark antiquark gluon)
 open Particles.Parton.PDF (Pdf chargeConj chargeConj_apply chargeConj_chargeConj
   dependsOn_comp_chargeConj)
 
@@ -195,6 +206,90 @@ theorem chargedCurrentCrossSection_antilepton_false (GF mW F1 F2 F3 : ℝ) :
     chargedCurrentCrossSection K GF mW antileptonChargedCurrentCouplings false F1 F2 F3 = 0 :=
   chargedCurrentCrossSection_false_eq_zero_of_gL_eq_zero K GF mW
     antileptonChargedCurrentCouplings_gL F1 F2 F3
+
+/-!
+## The flavour weight of the `W⁻` cross section
+-/
+
+section Weight
+
+variable {Flavor ι κ : Type} [DecidableEq Flavor] [Fintype ι] [Fintype κ]
+  (w w' : ℝ) (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor)
+
+/-- The **flavour weight of the `W⁻` cross section**: with the mixing matrix `V` between the
+up-type flavours `up i` and the down-type flavours `down j`, the quark of flavour `a` carries
+`w Σ_{up i = a} Σⱼ ‖V i j‖²` and the antiquark of flavour `a` carries
+`w' Σ_{down j = a} Σᵢ ‖V i j‖²`, for the quark and antiquark weights `w`, `w'` of the beam. The
+gluon does not enter. -/
+def chargedCurrentMinusWeight : Species Flavor → ℝ
+  | .quark a => w * ∑ i, if up i = a then ∑ j, ‖V i j‖ ^ 2 else 0
+  | .antiquark a => w' * ∑ j, if down j = a then ∑ i, ‖V i j‖ ^ 2 else 0
+  | .gluon => 0
+
+theorem chargedCurrentMinusWeight_quark (a : Flavor) :
+    chargedCurrentMinusWeight w w' V up down (quark a) =
+      w * ∑ i, if up i = a then ∑ j, ‖V i j‖ ^ 2 else 0 :=
+  (rfl)
+
+theorem chargedCurrentMinusWeight_antiquark (a : Flavor) :
+    chargedCurrentMinusWeight w w' V up down (antiquark a) =
+      w' * ∑ j, if down j = a then ∑ i, ‖V i j‖ ^ 2 else 0 :=
+  (rfl)
+
+@[simp]
+theorem chargedCurrentMinusWeight_gluon : chargedCurrentMinusWeight w w' V up down gluon = 0 :=
+  (rfl)
+
+/-- For injective up-type flavours, the quark `up i` carries `w Σⱼ ‖V i j‖²`. -/
+theorem chargedCurrentMinusWeight_quark_up (hup : Function.Injective up) (i : ι) :
+    chargedCurrentMinusWeight w w' V up down (quark (up i)) = w * ∑ j, ‖V i j‖ ^ 2 := by
+  rw [chargedCurrentMinusWeight_quark,
+    Finset.sum_eq_single i (fun b _ hb => by simp [hup.ne hb])
+      (fun h => absurd (Finset.mem_univ i) h)]
+  simp
+
+/-- For injective down-type flavours, the antiquark `down j` carries `w' Σᵢ ‖V i j‖²`. -/
+theorem chargedCurrentMinusWeight_antiquark_down (hdown : Function.Injective down) (j : κ) :
+    chargedCurrentMinusWeight w w' V up down (antiquark (down j)) = w' * ∑ i, ‖V i j‖ ^ 2 := by
+  rw [chargedCurrentMinusWeight_antiquark, Finset.sum_eq_single j
+    (fun b _ hb => by simp [hdown.ne hb]) (fun h => absurd (Finset.mem_univ j) h)]
+  simp
+
+/-- A quark of a flavour that is not up-type has no `W⁻` weight. -/
+theorem chargedCurrentMinusWeight_quark_eq_zero {a : Flavor} (ha : ∀ i, up i ≠ a) :
+    chargedCurrentMinusWeight w w' V up down (quark a) = 0 := by
+  simp [chargedCurrentMinusWeight_quark, ha]
+
+/-- An antiquark of a flavour that is not down-type has no `W⁻` weight. -/
+theorem chargedCurrentMinusWeight_antiquark_eq_zero {a : Flavor} (ha : ∀ j, down j ≠ a) :
+    chargedCurrentMinusWeight w w' V up down (antiquark a) = 0 := by
+  simp [chargedCurrentMinusWeight_antiquark, ha]
+
+variable [Fintype Flavor]
+
+/-- The functional of the `W⁻` weight:
+`w ⬝ᵥ ρ = Σᵢⱼ ‖V i j‖² (w ρ(up i) + w' ρ(down j bar))`. -/
+theorem chargedCurrentMinusWeight_dotProduct (ρ : Species Flavor → ℝ) :
+    chargedCurrentMinusWeight w w' V up down ⬝ᵥ ρ =
+      ∑ i, ∑ j, ‖V i j‖ ^ 2 * (w * ρ (quark (up i)) + w' * ρ (antiquark (down j))) := by
+  -- Regroup each flavour sum by the mixing-matrix index that feeds it.
+  have hfib {α : Type} [Fintype α] (σ : α → Flavor) (r : α → ℝ) (F : Flavor → ℝ) (a : ℝ) :
+      ∑ b, (a * ∑ i, if σ i = b then r i else 0) * F b = a * ∑ i, r i * F (σ i) := by
+    simp only [Finset.mul_sum, Finset.sum_mul, mul_ite, ite_mul, mul_zero, zero_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_ite_eq]
+    simp only [Finset.mem_univ, ite_true]
+    ring
+  rw [dotProduct, Species.sum_univ, chargedCurrentMinusWeight_gluon, zero_mul, add_zero]
+  simp only [chargedCurrentMinusWeight_quark, chargedCurrentMinusWeight_antiquark, hfib]
+  simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
+  congr 1
+  · exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  · rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+
+end Weight
 
 /-!
 ## Leading order with quark mixing
@@ -389,6 +484,54 @@ theorem chargedCurrentPlusLO_eq (M : ℝ) (hk : g K.k K.k = 0) (hk' : g K.kPrime
   · simp only [chargeConj_apply, Species.conj_quark, Species.conj_antiquark, Bool.not_false,
       Bool.not_true, Bool.cond_false, Bool.cond_true]
     ring
+
+section ThroughWeight
+
+variable [DecidableEq Flavor] [Fintype Flavor]
+
+/-- **The `W⁻` cross section through its weight.** For massless leptons, target mass `M`,
+`p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is
+`G_F²/π (M_W²/(M_W²+Q²))² ((g_V - λ g_A)/2)²` times the functional of the densities at the
+kinematic point with the weight `chargedCurrentMinusWeight w w' V up down`, where
+`(w, w') = (1 - μ, (1-y)² - μ)` for a left-handed beam and `((1-y)² - μ, 1 - μ)` for a
+right-handed one, `μ = M² x² y² / Q²`. -/
+theorem chargedCurrentMinusLO_eq_mul_dotProduct (M : ℝ) (hk : g K.k K.k = 0)
+    (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0)
+    (hx : K.xBj g ≠ 0) :
+    chargedCurrentMinusLO K GF mW ℓ h V up down f =
+      GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
+        (chargedCurrentMinusWeight
+            ((bif h then (1 - K.yInel g) ^ 2 else 1) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
+            ((bif h then 1 else (1 - K.yInel g) ^ 2) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
+            V up down ⬝ᵥ fun s => f s (K.xBj g) (K.Q2 g)) := by
+  rw [chargedCurrentMinusLO_eq K GF mW ℓ h V up down f M hk hk' hp hpk hx,
+    chargedCurrentMinusWeight_dotProduct]
+
+/-- **The `W⁺` cross section through its weight.** Under the hypotheses of
+`chargedCurrentMinusLO_eq_mul_dotProduct`, the leading-order `W⁺` cross section is the same
+prefactor times the functional with the charge conjugate `w ∘ conj` of the `W⁻` weight
+`w = chargedCurrentMinusWeight w₁ w₂ V up down`, where `(w₁, w₂)` are the `W⁻` weights of the
+opposite helicity. In particular a right-handed positron has the weight `w ∘ conj` of the `W⁻`
+weight `w` of a left-handed electron at the same kinematic point. -/
+theorem chargedCurrentPlusLO_eq_mul_dotProduct (M : ℝ) (hk : g K.k K.k = 0)
+    (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0)
+    (hx : K.xBj g ≠ 0) :
+    chargedCurrentPlusLO K GF mW ℓ h V up down f =
+      GF ^ 2 / Real.pi * (mW ^ 2 / (mW ^ 2 + K.Q2 g)) ^ 2 * (ℓ.helicityCoupling h / 2) ^ 2 *
+        (chargedCurrentMinusWeight
+            ((bif h then 1 else (1 - K.yInel g) ^ 2) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
+            ((bif h then (1 - K.yInel g) ^ 2 else 1) - M ^ 2 * K.xBj g ^ 2 * K.yInel g ^ 2 / K.Q2 g)
+            V up down ∘ Species.conj ⬝ᵥ fun s => f s (K.xBj g) (K.Q2 g)) := by
+  -- Charge conjugation of the species moves from the weight onto the densities.
+  rw [chargedCurrentPlusLO_eq K GF mW ℓ h V up down f M hk hk' hp hpk hx,
+    Species.conj_involutive.comp_dotProduct,
+    chargedCurrentMinusWeight_dotProduct]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  simp only [Function.comp_apply, Species.conj_quark, Species.conj_antiquark]
+  ring
+
+end ThroughWeight
 
 /-- **The electron cross section.** For a left-handed electron, massless leptons, a massless
 target, `p·k ≠ 0` and `x ≠ 0`, the leading-order `W⁻` cross section is

@@ -116,8 +116,8 @@ theorem separationSq_ofInvariants (hM : 0 < M) (i : Fin d) (ν : ℝ) (s : Set.I
 /-- At fixed nonzero mass, two kinematics are related by a simultaneous Minkowski isometry
 exactly when their Ioffe times and invariant separations agree. -/
 theorem exists_isometryEquiv_iff {K' : SpacelikeKinematics d M} (hM : M ≠ 0) :
-    (∃ e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-        (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap,
+    (∃ e : (minkowskiQuadraticForm (d := d)).IsometryEquiv
+        (minkowskiQuadraticForm (d := d)),
       e K.p = K'.p ∧ e K.z = K'.z) ↔
       K.ioffeTime = K'.ioffeTime ∧ K.separationSq = K'.separationSq := by
   constructor

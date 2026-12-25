@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
@@ -48,11 +49,15 @@ object.
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
   `⟨[K]₊, φ⟩` depends only on the a.e. class of `K` on `(0, 1]`, and on the a.e. class of `φ`
-  there together with the value `φ 1`.
+  there together with the value `φ 1`. `EpsilonEridani.dependsOn_plusFunctional`,
+  `EpsilonEridani.dependsOn_plusOneMinus`: in particular it depends only on the values of `φ` on
+  `(0, 1]`.
 * `EpsilonEridani.plusFunctional_const_right`: a plus functional annihilates constants.
 * `EpsilonEridani.plusFunctional_const_mul_left`, `EpsilonEridani.plusFunctional_const_mul_right`,
   `EpsilonEridani.plusFunctional_add_left`, `EpsilonEridani.plusFunctional_add_right`: the plus
   functional is linear in each slot, additivity holding when the integrands converge.
+  `EpsilonEridani.plusFunctional_apply_smul`, `EpsilonEridani.plusOneMinus_apply_smul` state the
+  homogeneity in the test function in the form `D (c • φ) = c * D φ`.
   `EpsilonEridani.plusFunctional_finsetSum_right` gives the corresponding finite-sum rule.
 * `EpsilonEridani.plusFunctional_mul_right`: the multiplication identity
   `⟨[K]₊, g φ⟩ = g 1 ⟨[K]₊, φ⟩ + ∫₀¹ K z (g z - g 1) φ z dz`, which for `K z = 1 / (1 - z)`
@@ -71,7 +76,9 @@ object.
 * `EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic`: at every real index
   `σ > 0` the moment of `[1 / (1 - z)]₊` is the continued harmonic sum,
   `⟨[1 / (1 - z)]₊, z ^ (σ - 1)⟩ = -S₁(σ - 1)`, extending `plusOneMinus_pow` off the integers.
-* `EpsilonEridani.plusOneMinus_one_sub_pow_succ`: its shifted monomial moments are
+* `EpsilonEridani.plusOneMinus_one_sub_rpow`: its pairing with `(1 - z) ^ t` is `1 / t` for every
+  real `t > 0`, unbounded as `t → 0⁺` although `0 ≤ (1 - z) ^ t ≤ 1` on `[0, 1]`;
+  `EpsilonEridani.plusOneMinus_one_sub_pow_succ` is the case of the shifted monomial moments,
   `⟨[1 / (1 - z)]₊, (1 - z) ^ (j + 1)⟩ = 1 / (j + 1)`.
 
 ## The hypothesis on the test function
@@ -234,6 +241,16 @@ theorem plusFunctional_congr_ae_right (K : ℝ → ℝ) {φ ψ : ℝ → ℝ}
   rw [uIoc_of_le zero_le_one]
   exact h.mono fun z hz => by simp [hz, h1]
 
+/-- A plus functional depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_plusFunctional (K : ℝ → ℝ) : DependsOn (plusFunctional K) (Ioc 0 1) :=
+  fun _ _ h => plusFunctional_congr_ae_right K
+    ((ae_restrict_mem measurableSet_Ioc).mono fun z hz => h z hz) (h 1 ⟨one_pos, le_rfl⟩)
+
+/-- `[1 / (1 - z)]₊` depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_plusOneMinus : DependsOn plusOneMinus (Ioc 0 1) := fun _ _ h => by
+  rw [plusOneMinus_def, plusOneMinus_def]
+  exact dependsOn_plusFunctional _ h
+
 /-- The plus distribution `[1 / (1 - z)]₊` depends only on the almost-everywhere class of the
 test function on `(0, 1]` together with its value at `1`. -/
 theorem plusOneMinus_congr_ae {φ ψ : ℝ → ℝ}
@@ -270,11 +287,26 @@ theorem plusFunctional_const_mul_right (K : ℝ → ℝ) (c : ℝ) (φ : ℝ →
   congr 1 with z
   ring
 
+/-- A plus functional is homogeneous on arbitrary test functions, in the scalar-multiplication
+form of `plusFunctional_const_mul_right`. -/
+@[simp]
+theorem plusFunctional_apply_smul (K : ℝ → ℝ) (c : ℝ) (φ : ℝ → ℝ) :
+    plusFunctional K (c • φ) = c * plusFunctional K φ := by
+  have hφ : c • φ = fun z => c * φ z := funext fun z => by rw [Pi.smul_apply, smul_eq_mul]
+  rw [hφ, plusFunctional_const_mul_right]
+
 /-- Scaling the test function scales the pairing with `[1 / (1 - z)]₊`. -/
 @[simp]
 theorem plusOneMinus_const_mul (c : ℝ) (φ : ℝ → ℝ) :
     plusOneMinus (fun z => c * φ z) = c * plusOneMinus φ :=
   plusFunctional_const_mul_right _ c φ
+
+/-- `[1 / (1 - z)]₊` is homogeneous on arbitrary test functions, in the scalar-multiplication
+form of `plusOneMinus_const_mul`. -/
+@[simp]
+theorem plusOneMinus_apply_smul (c : ℝ) (φ : ℝ → ℝ) :
+    plusOneMinus (c • φ) = c * plusOneMinus φ :=
+  plusFunctional_apply_smul _ c φ
 
 /-- A plus functional is additive in the kernel. The integrability hypotheses are needed
 because the interval integral is additive only on integrable functions: if one integrand
@@ -438,19 +470,31 @@ theorem ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic {σ : ℝ} (hσ 
     ((plusOneMinus fun z => z ^ (σ - 1) : ℝ) : ℂ) = -complexHarmonic (σ - 1) := by
   rw [ofReal_plusOneMinus_rpow_sub_one, integral_cpow_sub_one_sub_one_div_one_sub (by simpa)]
 
-/-- The pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`. These shifted monomials vanish
+/-- The pairing with `(1 - z) ^ t` at a real exponent `t > 0` is `1 / t`. These test functions
+vanish at the subtraction point and lie between `0` and `1` on `[0, 1]`, so as `t → 0⁺` the
+pairing of `[1 / (1 - z)]₊` with test functions bounded by `1` is unbounded. -/
+@[simp]
+theorem plusOneMinus_one_sub_rpow {t : ℝ} (ht : 0 < t) :
+    plusOneMinus (fun z => (1 - z) ^ t) = 1 / t := by
+  rw [plusOneMinus_def, plusFunctional_def]
+  calc
+    _ = ∫ z in (0 : ℝ)..1, (1 - z) ^ (t - 1) := by
+      refine intervalIntegral.integral_congr_ae ?_
+      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
+      simp [Real.zero_rpow ht.ne', Real.rpow_sub_one (sub_ne_zero.mpr hz.symm), div_eq_inv_mul]
+    _ = _ := by
+      rw [integral_comp_sub_left (fun s : ℝ => s ^ (t - 1)) 1,
+        integral_rpow (Or.inl (by linarith))]
+      simp [Real.zero_rpow ht.ne']
+
+/-- The pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`, the case of
+`plusOneMinus_one_sub_rpow` at a positive integer exponent. These shifted monomials vanish
 at the subtraction point. -/
 @[simp]
 theorem plusOneMinus_one_sub_pow_succ (j : ℕ) :
     plusOneMinus (fun z => (1 - z) ^ (j + 1)) = 1 / (j + 1 : ℝ) := by
-  rw [plusOneMinus_def, plusFunctional_def]
-  calc
-    _ = ∫ z in (0 : ℝ)..1, (1 - z) ^ j := by
-      refine intervalIntegral.integral_congr_ae ?_
-      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
-      simp [pow_succ', sub_ne_zero.mpr hz.symm]
-    _ = _ := by
-      rw [integral_comp_sub_left (fun t : ℝ => t ^ j) 1]
-      simp [integral_pow]
+  have h := plusOneMinus_one_sub_rpow (t := ((j + 1 : ℕ) : ℝ)) (by positivity)
+  simp only [Real.rpow_natCast] at h
+  exact_mod_cast h
 
 end EpsilonEridani

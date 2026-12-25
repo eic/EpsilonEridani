@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Orbit
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
-public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
-public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
+public import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
@@ -27,7 +27,8 @@ identity, as in light-cone gauge along the link direction, the formula reduces t
 link-free quark matrix element used in QCD. The bilocal is built from
 `quarkBilocalOfOperator`, which takes the colour operator between the two fields as an argument,
 through its case `quarkBilocalOfLink`, which takes the link element; their expansion, rescaling,
-conjugation, spin-congruence, antiunitary-transformation, identity-link and gauge lemmas serve
+conjugation, spin-congruence, chirality-split, antiunitary-transformation, identity-link and gauge
+lemmas serve
 every choice of link, such as the link along a staple path, and every colour insertion between
 links.
 
@@ -91,6 +92,12 @@ theorem quarkBilocalOfOperator_add_spin (A' : Module.End ℂ Dirac) (M : Module.
       quarkBilocalOfOperator ψ A f M a b v u + quarkBilocalOfOperator ψ A' f M a b v u := by
   simp only [quarkBilocalOfOperator_eq_sum, map_add, Matrix.add_apply, add_mul,
     Finset.sum_add_distrib]
+
+/-- The bilocal of the zero spin insertion vanishes, for every colour operator. -/
+@[simp]
+theorem quarkBilocalOfOperator_zero_spin (M : Module.End ℂ C) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfOperator ψ 0 f M a b v u = 0 := by
+  simp [quarkBilocalOfOperator_eq_sum]
 
 /-- Rescaling the spin insertion rescales the bilocal with a given colour operator. -/
 @[simp]
@@ -169,6 +176,40 @@ theorem quarkBilocalOfOperator_endLift (S : Module.End ℂ Dirac) (M : Module.En
     map_smul, inner_sum, inner_smul_right, Finset.sum_mul, Finset.mul_sum, mul_assoc,
     starRingEnd_apply]
   rw [Finset.sum_comm]
+
+/-- **Chirality split of the bilocal.** Projecting both quark fields onto the same chirality and
+summing over the two chiralities gives the bilocal with the chiral-even part `P_L A P_L + P_R A P_R`
+of the spin insertion, for every colour operator. -/
+theorem quarkBilocalOfOperator_leftChiralProjector_add_rightChiralProjector (M : Module.End ℂ C)
+    (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfOperator (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A f
+        M a b v u +
+      quarkBilocalOfOperator (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z))
+        A f M a b v u =
+      quarkBilocalOfOperator ψ (chiralEvenPart A) f M a b v u := by
+  rw [quarkBilocalOfOperator_endLift, quarkBilocalOfOperator_endLift,
+    chiralAdjoint_leftChiralProjector, chiralAdjoint_rightChiralProjector,
+    ← quarkBilocalOfOperator_add_spin, chiralEvenPart_apply, mul_assoc, mul_assoc]
+
+/-- **Chiral-odd bilocals connect opposite chiralities.** For a spin insertion anticommuting with
+`γ⁵`, the bilocal of the left-handed projections of the quark fields vanishes, for every colour
+operator. -/
+theorem quarkBilocalOfOperator_leftChiralProjector_eq_zero (hA : gamma5 * A = -(A * gamma5))
+    (M : Module.End ℂ C) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfOperator (fun f z => (QuarkSpinor.endLift leftChiralProjector).comp (ψ f z)) A f
+      M a b v u = 0 := by
+  rw [quarkBilocalOfOperator_endLift, chiralAdjoint_leftChiralProjector,
+    leftChiralProjector_mul_mul_leftChiralProjector_eq_zero hA, quarkBilocalOfOperator_zero_spin]
+
+/-- **Chiral-odd bilocals connect opposite chiralities.** For a spin insertion anticommuting with
+`γ⁵`, the bilocal of the right-handed projections of the quark fields vanishes, for every colour
+operator. -/
+theorem quarkBilocalOfOperator_rightChiralProjector_eq_zero (hA : gamma5 * A = -(A * gamma5))
+    (M : Module.End ℂ C) (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfOperator (fun f z => (QuarkSpinor.endLift rightChiralProjector).comp (ψ f z)) A
+      f M a b v u = 0 := by
+  rw [quarkBilocalOfOperator_endLift, chiralAdjoint_rightChiralProjector,
+    rightChiralProjector_mul_mul_rightChiralProjector_eq_zero hA, quarkBilocalOfOperator_zero_spin]
 
 /-- **Antiunitary transformation of the bilocal with a colour operator.** Suppose the chiral
 components of the two fields `ψ'` (at `a'`, `b'`, on the states `v'`, `u'`) are the images under an
@@ -792,8 +833,8 @@ variable
     (spin : OffForwardKinematics 3 M → Module.End ℂ Dirac)
     (outgoing incoming : (p : Lorentz.Vector) → MomentumEigenstate T p)
     (hcov : ∀ (K₁ K₂ : OffForwardKinematics 3 M)
-      (e : (minkowskiProduct (d := 3)).toBilinForm.toQuadraticMap.IsometryEquiv
-        (minkowskiProduct (d := 3)).toBilinForm.toQuadraticMap),
+      (e : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+        (minkowskiQuadraticForm (d := 3))),
       e K₁.p = K₂.p → e K₁.pPrime = K₂.pPrime →
       e K₁.normalizedLightConeDirection = K₂.normalizedLightConeDirection →
       ∃ (U : H ≃ₗ[ℂ] H) (S : Dirac ≃ₗ[ℂ] Dirac),

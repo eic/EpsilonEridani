@@ -17,7 +17,9 @@ computation of the matrix exponential of such a matrix. The lemma `Matrix.sum_su
 expresses weighted sums of dot products by summing first over the dot-product index.
 `Matrix.mulVec_comp_of_injective` computes selected rows of a matrix-vector product using only
 columns in the range of an injection when the selected rows vanish elsewhere. It is the vector
-analogue of TauCeti's `Matrix.submatrix_mul_of_injective`.
+analogue of TauCeti's `Matrix.submatrix_mul_of_injective`. An involution of the index type moves
+across a dot product (`Function.Involutive.comp_dotProduct`), the involutive case of Mathlib's
+`Matrix.comp_equiv_symm_dotProduct`.
 -/
 
 public section
@@ -63,3 +65,11 @@ theorem mulVec_comp_of_injective {m n l o R : Type*} [Fintype n] [Fintype o]
     (fun _ => rfl)).symm
 
 end Matrix
+
+open Matrix in
+/-- An involution `σ` of the index type moves across a dot product:
+`w ∘ σ ⬝ᵥ ρ = w ⬝ᵥ ρ ∘ σ`. -/
+theorem Function.Involutive.comp_dotProduct {n R : Type*} [Fintype n]
+    [NonUnitalNonAssocSemiring R] {σ : n → n} (hσ : Function.Involutive σ) (w ρ : n → R) :
+    w ∘ σ ⬝ᵥ ρ = w ⬝ᵥ ρ ∘ σ := by
+  simpa using comp_equiv_symm_dotProduct w ρ (hσ.toPerm σ)

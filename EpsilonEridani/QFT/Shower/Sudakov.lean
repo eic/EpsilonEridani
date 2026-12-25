@@ -78,9 +78,13 @@ Everything in this file is an identity between real numbers: there is no probabi
 composition of Markov kernels on the scales, one composite for each number of rejections, and
 `EpsilonEridani.QFT.Shower.vetoLaw_apply` identifies the sum of those composites with the Sudakov
 emission law of the true kernel.  The multiplicativity `sudakov_mul_sudakov` of the Sudakov factor
-over adjacent scale intervals is what lets the rejected trials compose there.  Still open is the
-identification of that sum with the law of the scale the algorithm accepts, as a process on a
-trajectory space stopped at its first acceptance.
+over adjacent scale intervals is what lets the rejected trials compose there.
+In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw` identifies that sum
+with the law of the scale at first acceptance on trajectories with finite acceptance time.
+`EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` gives the Sudakov law
+on the full trajectory measure for continuous rates `0 ≤ K ≤ G` with divergent integrated
+true intensity. The identification with the Sudakov law for merely measurable rates remains open.
 
 Everything here is real-valued.  The executable shower is a `Float` transcription and is
 not connected to these theorems by any proof; see the generator plan for why that bridge is
@@ -368,7 +372,9 @@ over the number of rejections gives the Sudakov form factor of the *true* kernel
 This is the analysis half of the veto argument end to end: no step between the ordered
 `n`-fold integrals and `Δ_K` is left on paper.  `EpsilonEridani.QFT.Shower.vetoLaw_apply`
 identifies the sum of the composed-trial kernels of the veto algorithm with the emission law of
-`K`; the form at the first-acceptance stopping time is open.  See the module docstring. -/
+`K`. In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` identifies the law at
+first acceptance for continuous rates `0 ≤ K ≤ G` with divergent integrated true intensity. -/
 lemma sudakov_veto_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Continuous G) (t T : ℝ) :
     ∑' n : ℕ, sudakov G t T *
         OrderedSimplex.orderedProdIntegral (fun s => G s - K s) T n t = sudakov K t T := by

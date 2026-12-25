@@ -132,6 +132,7 @@ lemma circleAverageTransverse_eq_zero_of_odd_on_circle {g : Transverse → E} {R
     the transverse transport of `MeasureTheory.StronglyMeasurable.circleAverage`, which is what
     carries measurability of the transverse-momentum slices of a `VectorTmd` to regularity of
     their azimuthal average. -/
+@[fun_prop]
 lemma stronglyMeasurable_circleAverageTransverse {g : Transverse → E}
     (hg : MeasureTheory.StronglyMeasurable g) :
     MeasureTheory.StronglyMeasurable (circleAverageTransverse g) := by

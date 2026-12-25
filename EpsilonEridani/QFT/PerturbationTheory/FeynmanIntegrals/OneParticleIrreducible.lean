@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
 public import EpsilonEridani.Mathematics.Graph.Bridge
 import EpsilonEridani.Mathematics.Graph.Subgraph
+public import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 
 /-!
 # One-particle irreducibility and bridge components
@@ -163,3 +164,14 @@ theorem exists_overlapping_isOneParticleIrreducible_not_isOneParticleIrreducible
     decide
 
 end Graph
+
+namespace EpsilonEridani.GraphIso
+
+/-- One-particle irreducibility is invariant under multigraph isomorphism. -/
+theorem isOneParticleIrreducible_iff {α β α' β' : Type*}
+    {G : Graph α β} {H : Graph α' β'} (f : G.Iso H) :
+    H.IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
+  simp only [Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,
+    f.isEdgeConnected_iff, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
+
+end EpsilonEridani.GraphIso

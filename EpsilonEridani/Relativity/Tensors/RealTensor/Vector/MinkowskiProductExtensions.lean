@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
+public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
@@ -33,7 +34,7 @@ declaration order, the file contains:
   `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
 * the preservation of the Minkowski bilinear form by isometries of its quadratic form
-  (`EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
+  (`EpsilonEridani.minkowskiQuadraticForm`, `EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
 * the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
   statements about isometries of abstract bilinear forms apply to a change of Lorentz frame;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
@@ -86,7 +87,8 @@ declaration order, the file contains:
   `⟪ofTimeAndSpatial x s, ofTimeAndSpatial x' s'⟫ₘ = x x' - ⟪s, s'⟫`
   (`minkowskiProduct_ofTimeAndSpatial_eq`);
 * positivity of the product of a future timelike vector with a causal vector of unit time component
-  (`minkowskiProduct_ofTimeAndSpatial_one_pos`);
+  (`minkowskiProduct_ofTimeAndSpatial_one_pos`) and nonvanishing for timelike vectors in either
+  time cone (`EpsilonEridani.minkowskiProduct_ofTimeAndSpatial_one_ne_zero`);
 * the causal-orthogonality bound: the Minkowski orthogonal complement of a non-zero causal
   (time-like or light-like) vector `n` contains no time-like vector, i.e. every `w` with
   `⟪n, w⟫ₘ = 0` has `⟪w, w⟫ₘ ≤ 0` (`minkowskiProduct_self_nonpos_of_causal_of_orthogonal`). For
@@ -95,6 +97,8 @@ declaration order, the file contains:
   transverse part. This is the inequality behind lower bounds on momentum transfers at fixed
   light-cone momentum fractions, such as the minimal momentum transfer of off-forward parton
   kinematics;
+* the Minkowski product and square of an affine interpolant
+  (`minkowskiProduct_lineMap_left`, `minkowskiProduct_lineMap_self`);
 * the existence of a non-zero vector Minkowski-orthogonal to each of a finite family of fewer
   than `d + 1` given vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski
   instance of the dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
@@ -135,10 +139,23 @@ theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
   ⟨minkowskiProduct_symm⟩
 
+/-- The quadratic form obtained by evaluating the Minkowski product on the diagonal. -/
+def _root_.EpsilonEridani.minkowskiQuadraticForm {d : ℕ} : QuadraticForm ℝ (Vector d) :=
+  (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap
+
+/-- The Minkowski quadratic form is the quadratic map of the Minkowski bilinear form. -/
+theorem _root_.EpsilonEridani.minkowskiQuadraticForm_def {d : ℕ} :
+    EpsilonEridani.minkowskiQuadraticForm (d := d) =
+      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap := (rfl)
+
+@[simp]
+theorem _root_.EpsilonEridani.minkowskiQuadraticForm_apply {d : ℕ} (v : Vector d) :
+    EpsilonEridani.minkowskiQuadraticForm v = ⟪v, v⟫ₘ := (rfl)
+
 /-- An isometry of the Minkowski quadratic form preserves the Minkowski bilinear form. -/
 theorem _root_.EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv {d : ℕ}
-    (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap) :
+    (e : (EpsilonEridani.minkowskiQuadraticForm (d := d)).IsometryEquiv
+      (EpsilonEridani.minkowskiQuadraticForm (d := d))) :
     minkowskiProduct.toBilinForm.IsOrthogonal e.toLinearEquiv.toLinearMap :=
   LinearMap.BilinForm.isOrthogonal_of_isometry
     (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
@@ -386,6 +403,16 @@ lemma minkowskiProduct_ofTimeAndSpatial_one_pos {d : ℕ} {p : Vector d}
   exact sub_pos.mpr (((real_inner_le_norm _ _).trans
     (mul_le_of_le_one_right (norm_nonneg _) hu)).trans_lt hp)
 
+/-- The product of a timelike vector with a causal vector of unit time component
+is nonzero, in either time cone. -/
+theorem _root_.EpsilonEridani.minkowskiProduct_ofTimeAndSpatial_one_ne_zero
+    {d : ℕ} {p : Vector d} (hp : ‖p.spatialPart‖ < |p.timeComponent|)
+    {u : EuclideanSpace ℝ (Fin d)} (hu : ‖u‖ ≤ 1) : ⟪p, ofTimeAndSpatial 1 u⟫ₘ ≠ 0 := by
+  rcases EpsilonEridani.norm_spatialPart_lt_timeComponent_or_neg hp with hp | hp
+  · exact (minkowskiProduct_ofTimeAndSpatial_one_pos hp hu).ne'
+  · simpa only [map_neg, _root_.neg_apply, neg_ne_zero] using
+      (minkowskiProduct_ofTimeAndSpatial_one_pos hp hu).ne'
+
 /-- A vector Minkowski-orthogonal to a non-zero causal vector is space-like or light-like:
 if `0 ≤ ⟪n, n⟫ₘ`, `n ≠ 0` and `⟪n, w⟫ₘ = 0`, then `⟪w, w⟫ₘ ≤ 0`. -/
 lemma minkowskiProduct_self_nonpos_of_causal_of_orthogonal {d : ℕ} (w : Vector d) {n : Vector d}
@@ -415,6 +442,22 @@ namespace EpsilonEridani
 
 open Real InnerProductGeometry Lorentz.Vector
 open scoped InnerProductSpace Lorentz.Vector
+
+/-- At fixed second argument, the Minkowski product maps affine interpolation
+to scalar affine interpolation. -/
+theorem minkowskiProduct_lineMap_left {d : ℕ} (p q k : Lorentz.Vector d) (t : ℝ) :
+    ⟪AffineMap.lineMap p q t, k⟫ₘ = AffineMap.lineMap ⟪p, k⟫ₘ ⟪q, k⟫ₘ t := by
+  simpa only [minkowskiProduct_symm _ k, LinearMap.coe_toAffineMap,
+    ContinuousLinearMap.coe_coe] using
+    (minkowskiProduct k).toLinearMap.toAffineMap.apply_lineMap p q t
+
+/-- The Minkowski square along the segment from `p` to `q`. -/
+theorem minkowskiProduct_lineMap_self {d : ℕ} (p q : Lorentz.Vector d) (t : ℝ) :
+    ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ =
+      (1 - t) ^ 2 * ⟪p, p⟫ₘ + 2 * t * (1 - t) * ⟪p, q⟫ₘ + t ^ 2 * ⟪q, q⟫ₘ := by
+  simp only [AffineMap.lineMap_apply_module, minkowskiProduct_add_self,
+    map_smul, _root_.smul_apply, smul_eq_mul]
+  ring
 
 /-- Contracting a Minkowski product against the inverse metric evaluates the first
 slot of a bilinear map at the paired vector. -/

@@ -9,6 +9,8 @@ public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
+import EpsilonEridani.Mathematics.Analysis.Complex.RightHalfPlane
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -65,7 +67,11 @@ the real index `N` decreases to `1`.
 * `gammaS_zero_zero`, `gammaS_zero_one`, `gammaS_one_zero`, `gammaS_one_one`: the entries of
   `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
+* `flavorBlindMatrix_moment_natCast_eq_gamma`: the same for the flavour-blind matrix on the parton
+  species.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
+* `norm_gammaQQ_sub_le`, `lipschitzOnWith_gammaQQ`: on the closed half-plane `a ≤ Re N`, `a > 0`,
+  `γ_qq` is Lipschitz with constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
 * `meromorphic_gammaQQ`, `meromorphic_gammaGQ`, `meromorphic_gammaQG`, `meromorphic_gammaGG`,
   `meromorphic_gammaQGSinglet`: the four anomalous dimensions and the singlet-normalised
   `2 n_f γ_qg` are meromorphic on `ℂ`.
@@ -223,6 +229,22 @@ theorem gammaGG_ofReal_eq_moment {N : ℝ} (hN : 1 < N) : gammaGG c N = (pgg c).
 theorem gammaGG_natCast_eq_moment {n : ℕ} (hn : 2 ≤ n) : gammaGG c n = (pgg c).moment n := by
   simpa using gammaGG_ofReal_eq_moment c (N := n) (by exact_mod_cast hn)
 
+open Particles.Parton.Species in
+/-- At a natural index `n ≥ 2` the flavour-blind matrix of the leading-order kernel moments
+`M[P_qq](n)`, `M[P_qg](n)`, `M[P_gq](n)`, `M[P_gg](n)` is that of the anomalous dimensions
+`γ_qq(n)`, `γ_qg(n)`, `γ_gq(n)`, `γ_gg(n)`. -/
+theorem flavorBlindMatrix_moment_natCast_eq_gamma {Flavor : Type} [DecidableEq Flavor] {n : ℕ}
+    (hn : 2 ≤ n) :
+    flavorBlindMatrix (Flavor := Flavor) ((pqq c).moment n : ℂ) ((pqg c).moment n)
+        ((pgq c).moment n) ((pgg c).moment n) =
+      flavorBlindMatrix (gammaQQ c n) (gammaQG c n) (gammaGQ c n) (gammaGG c n) := by
+  have hn0ℕ : 0 < n := by omega
+  have hn1ℕ : 1 < n := by omega
+  have hqg := gammaQG_ofReal_eq_moment c (Nat.cast_pos.mpr hn0ℕ : (0 : ℝ) < n)
+  have hgq := gammaGQ_ofReal_eq_moment c (Nat.one_lt_cast.mpr hn1ℕ : (1 : ℝ) < n)
+  simp only [Complex.ofReal_natCast] at hqg hgq
+  rw [← gammaQQ_natCast_eq_moment c hn0ℕ.ne', ← hqg, ← hgq, ← gammaGG_natCast_eq_moment c hn]
+
 /-- **Quark-number conservation** in moment space: `γ_qq(1) = 0`. -/
 @[simp]
 theorem gammaQQ_one : gammaQQ c 1 = 0 := by
@@ -236,6 +258,51 @@ theorem gammaQQ_two : gammaQQ c 2 = -(4 / 3 * c.cF) := by
   rw [h, moment_pqq_two]
   push_cast
   ring
+
+/-! ### A Lipschitz bound on a right half-plane -/
+
+/-- On the closed half-plane `a ≤ Re N`, `a > 0`, the quark-to-quark anomalous dimension is
+Lipschitz in `N`: `‖γ_qq(N) - γ_qq(M)‖ ≤ |C_F| (2/a + 1/a² + 1/(a+1)²) ‖N - M‖`. -/
+theorem norm_gammaQQ_sub_le {a : ℝ} (ha : 0 < a) {N M : ℂ} (hN : a ≤ N.re) (hM : a ≤ M.re) :
+    ‖gammaQQ c N - gammaQQ c M‖ ≤
+      |c.cF| * (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2) * ‖N - M‖ := by
+  have hne {z : ℂ} (hz : a ≤ z.re) : z ≠ 0 := fun h => by simp [h] at hz; linarith
+  have hre {z : ℂ} (hz : a ≤ z.re) : a + 1 ≤ (z + 1).re := by simp; linarith
+  have hsplit {z : ℂ} (hz : a ≤ z.re) : 1 / (z * (z + 1)) = z⁻¹ - (z + 1)⁻¹ := by
+    have h1 : z + 1 ≠ 0 := hne (by linarith [hre hz])
+    rw [one_div]
+    exact TauCeti.inv_mul_add_one_eq_inv_sub_inv (hne hz) h1
+  have heq : gammaQQ c N - gammaQQ c M = c.cF * (-2 * (complexHarmonic N - complexHarmonic M) +
+      (N⁻¹ - M⁻¹) - ((N + 1)⁻¹ - (M + 1)⁻¹)) := by
+    rw [gammaQQ_apply, gammaQQ_apply, hsplit hN, hsplit hM]
+    ring
+  have hS : ‖complexHarmonic N - complexHarmonic M‖ ≤ ‖N - M‖ / a := by
+    refine (norm_complexHarmonic_sub_le (by linarith) hN hM).trans ?_
+    rw [div_eq_mul_one_div ‖N - M‖ a, mul_comm ‖N - M‖ (1 / a)]
+    gcongr
+    rw [div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) ha]
+    nlinarith
+  have hI := norm_inv_sub_inv_le_of_le_re ha hN hM
+  have hI₁ := norm_inv_sub_inv_le_of_le_re (by linarith) (hre hN) (hre hM)
+  rw [show N + 1 - (M + 1) = N - M by ring] at hI₁
+  rw [heq, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_assoc]
+  gcongr
+  calc ‖-2 * (complexHarmonic N - complexHarmonic M) + (N⁻¹ - M⁻¹) - ((N + 1)⁻¹ - (M + 1)⁻¹)‖
+      ≤ ‖-2 * (complexHarmonic N - complexHarmonic M)‖ + ‖N⁻¹ - M⁻¹‖ +
+          ‖(N + 1)⁻¹ - (M + 1)⁻¹‖ := norm_sub_le_of_le (norm_add_le _ _) le_rfl
+    _ ≤ 2 * (‖N - M‖ / a) + ‖N - M‖ / a ^ 2 + ‖N - M‖ / (a + 1) ^ 2 := by
+      rw [norm_mul, norm_neg, Complex.norm_ofNat]
+      gcongr
+    _ = (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2) * ‖N - M‖ := by ring
+
+/-- The quark-to-quark anomalous dimension is Lipschitz with constant
+`|C_F| (2/a + 1/a² + 1/(a+1)²)` on the closed half-plane `a ≤ Re N`, for `a > 0`. -/
+theorem lipschitzOnWith_gammaQQ {a : ℝ} (ha : 0 < a) :
+    LipschitzOnWith (Real.toNNReal (|c.cF| * (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2))) (gammaQQ c)
+      {N | a ≤ N.re} :=
+  LipschitzOnWith.of_dist_le' fun N hN M hM => by
+    rw [dist_eq_norm, dist_eq_norm]
+    exact norm_gammaQQ_sub_le c ha hN hM
 
 /-! ### Meromorphy and the regions of analyticity -/
 

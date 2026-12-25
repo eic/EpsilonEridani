@@ -195,6 +195,7 @@ theorem integrable_quasiDistribution_iff (hp : P ≠ 0) :
   rw [he, integrable_comp_mul_left_iff _ (div_ne_zero hp (by positivity))]
 
 /-- The quasi-distribution is continuous in the momentum fraction. -/
+@[fun_prop]
 theorem continuous_quasiDistribution : Continuous (quasiDistribution P m) :=
   (Real.uniformContinuous_fourier _).continuous
 

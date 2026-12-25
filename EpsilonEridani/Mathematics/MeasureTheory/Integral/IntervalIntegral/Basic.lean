@@ -18,7 +18,8 @@ integrable, and this spares them a separate integrability hypothesis on `f`. A f
 on a half-line `Iic b` is likewise interval integrable up to `b`. Finally, for finitely many
 functions non-negative below `b`, the integral up to `b` of their sum diverges as the lower limit
 falls as soon as that of one of them does, which is how the divergence of one kernel's integral
-passes to a sum of kernels.
+passes to a sum of kernels. Divergence also passes to a larger integrand and is preserved
+by changing the upper limit across an interval on which the integrand is integrable.
 
 ## Main results
 
@@ -33,6 +34,9 @@ passes to a sum of kernels.
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
+* `EpsilonEridani.tendsto_integral_atBot_atTop_mono`: divergence passes to a larger integrand.
+* `EpsilonEridani.tendsto_integral_atBot_atTop_of_intervalIntegrable`: changing the upper limit
+  preserves divergence if the integrand is integrable between the two upper limits.
 -/
 
 public section
@@ -87,3 +91,29 @@ theorem intervalIntegral.tendsto_integral_finsetSum_atBot_atTop {ι : Type*} {s 
   filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae (Measure.ae_ne μ b)]
     with x hx hxb
   exact hf0 j hj x (lt_of_le_of_ne hx.2 hxb)
+
+namespace EpsilonEridani
+
+open Filter
+
+/-- Divergence of an integral as the lower limit tends to `-∞` passes to a larger integrand. -/
+theorem tendsto_integral_atBot_atTop_mono {f g : ℝ → ℝ} {μ : Measure ℝ} {b : ℝ}
+    (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) (hg : ∀ a ≤ b, IntervalIntegrable g μ a b)
+    (hfg : ∀ x ≤ b, f x ≤ g x)
+    (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) :
+    Tendsto (fun a => ∫ x in a..b, g x ∂μ) atBot atTop := by
+  refine tendsto_atTop_mono' atBot ?_ hdiv
+  filter_upwards [eventually_le_atBot b] with a ha
+  exact intervalIntegral.integral_mono_on ha (hf a ha) (hg a ha)
+    (fun x hx => hfg x hx.2)
+
+/-- Changing the upper limit adds a fixed interval integral and preserves divergence. -/
+theorem tendsto_integral_atBot_atTop_of_intervalIntegrable {f : ℝ → ℝ} {μ : Measure ℝ} {b c : ℝ}
+    (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) (hbc : IntervalIntegrable f μ b c)
+    (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) :
+    Tendsto (fun a => ∫ x in a..c, f x ∂μ) atBot atTop := by
+  refine (tendsto_atTop_add_const_right _ (∫ x in b..c, f x ∂μ) hdiv).congr' ?_
+  filter_upwards [eventually_le_atBot b] with a ha
+  exact intervalIntegral.integral_add_adjacent_intervals (hf a ha) hbc
+
+end EpsilonEridani

@@ -10,6 +10,7 @@ import EpsilonEridani.Mathematics.Graph.Bridge
 public import Mathlib.Combinatorics.Matroid.IndepAxioms
 public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
+import EpsilonEridani.Mathematics.Combinatorics.Matroid.Minor.ContractExtensions
 
 /-!
 # Spanning forests and the cycle matroid of a multigraph
@@ -54,6 +55,8 @@ The spanning-forest deletion results use TauCeti's
 ## Main results
 
 * `Graph.cycleMatroid_isBase_iff`: the bases of the cycle matroid are the spanning forests.
+* `Graph.dual_cycleMatroid_isBase_iff`: the bases of its dual are the sets of edges whose
+  complements are spanning forests.
 * `Graph.cycleMatroid_isLoop_iff`: the loops of the cycle matroid are the self-loops.
 * `Graph.cycleMatroid_isColoop_iff`: the coloops of the cycle matroid are the bridges.
 * `Graph.IsBridge.mem_of_isSpanningForest` and `Graph.IsLoopAt.notMem_of_isForest_restrict`:
@@ -72,8 +75,23 @@ The spanning-forest deletion results use TauCeti's
   spanning forests.
 * `Graph.isSpanningForest_deleteEdges_singleton_iff`: the spanning forests after deleting a
   non-bridge `e` are the spanning forests not containing `e`.
-* `Graph.isSpanningForest_contract_iff`: the spanning forests after contracting a forest `I` are
-  the sets `F` disjoint from `I` with `F ∪ I` a spanning forest.
+* `Graph.IsSpanningForest.isSpanningForest_contract_iff` and
+  `Graph.isSpanningForest_contract_iff`: if `I` is a spanning forest of `G.restrict F`, for
+  instance `F` itself when `F` is a forest, the spanning forests after contracting `F` are the sets
+  `J` disjoint from `F` with `J ∪ I` a spanning forest.
+* `Graph.cycleMatroid_eq_of_le_of_edgeSet_eq`: isolated vertices do not change the cycle matroid.
+* `Graph.IsSpanningForest.inter_subset_edgeSet_restrict` and
+  `Graph.IsSpanningForest.isForest_restrict_inter`: the edges of a spanning forest lying in `F`
+  form a forest of the spanning subgraph `G.restrict F`.
+* `Graph.IsSpanningForest.loopNumber_restrict_le_ncard` and
+  `Graph.IsSpanningForest.ncard_sdiff_inter_eq_loopNumber_restrict_iff`: a spanning forest `T`
+  leaves at least `loopNumber (G.restrict F)` edges of `F` outside it, with equality exactly when
+  `T ∩ F` is a spanning forest of `G.restrict F`.
+* `Graph.IsSpanningForest.ncard_sdiff_inter_compl_add_ncard_sdiff_inter`: the edges outside a
+  spanning forest, counted outside and inside `F`, number
+  `loopNumber (G.restrict F) + loopNumber (G / F)`.
+* `Graph.isSpanningForest_restrict_iff_cycleMatroid_isBasis'`: the spanning forests of
+  `G.restrict F` are the bases of `F` in the cycle matroid.
 
 ## References
 
@@ -334,6 +352,21 @@ theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningFore
     exact (hF.isForest.isForest_restrict_insert_iff hxy hf.2).mp
       (cycleMatroid_indep_iff.mp hind).2 (hF.reachable hxy.reachable)
 
+/-- **The bases of the dual cycle matroid** are the sets of edges `B` whose complement `E(G) \ B`
+is a spanning forest. -/
+@[simp]
+theorem dual_cycleMatroid_isBase_iff {B : Set β} :
+    (cycleMatroid G)✶.IsBase B ↔ G.IsSpanningForest (E(G) \ B) ∧ B ⊆ E(G) := by
+  rw [Matroid.dual_isBase_iff', cycleMatroid_ground, cycleMatroid_isBase_iff]
+
+/-- The complements of two spanning forests have the same cardinality. -/
+theorem _root_.EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest {T : Set β}
+    (hF : G.IsSpanningForest F) (hT : G.IsSpanningForest T) :
+    (E(G) \ F).ncard = (E(G) \ T).ncard := by
+  simpa only [cycleMatroid_ground] using
+    (cycleMatroid_isBase_iff.mpr hF).compl_isBase_dual.ncard_eq_ncard_of_isBase
+      (cycleMatroid_isBase_iff.mpr hT).compl_isBase_dual
+
 /-- Every multigraph has a spanning forest. -/
 theorem exists_isSpanningForest : ∃ F, G.IsSpanningForest F := by
   obtain ⟨B, hB⟩ := (cycleMatroid G).exists_isBase
@@ -344,6 +377,21 @@ theorem exists_isSpanningForest_superset (hFE : F ⊆ E(G)) (hF : (G.restrict F)
     ∃ T, G.IsSpanningForest T ∧ F ⊆ T := by
   simpa only [cycleMatroid_isBase_iff] using
     (cycleMatroid_indep_iff.mpr ⟨hFE, hF⟩).exists_isBase_superset
+
+/-- A forest with finite complement of the same size as a spanning forest's complement
+is itself spanning. -/
+theorem _root_.EpsilonEridani.isSpanningForest_of_isForest_of_ncard_sdiff_eq {T : Set β}
+    (hF : (G.restrict F).IsForest) (hFE : F ⊆ E(G)) (hfin : (E(G) \ F).Finite)
+    (hT : G.IsSpanningForest T) (hcard : (E(G) \ F).ncard = (E(G) \ T).ncard) :
+    G.IsSpanningForest F := by
+  obtain ⟨U, hU, hFU⟩ := exists_isSpanningForest_superset hFE hF
+  have heq : E(G) \ U = E(G) \ F :=
+    eq_of_subset_of_ncard_le (sdiff_subset_sdiff_right hFU)
+      (hcard.trans (EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest hT hU)).le hfin
+  have hUF : U = F := by
+    simpa only [sdiff_sdiff_cancel_left hU.subset_edgeSet, sdiff_sdiff_cancel_left hFE]
+      using congrArg (E(G) \ ·) heq
+  exact hUF ▸ hU
 
 /-- A spanning forest of `G` with an edge `e` deleted does not contain `e`. -/
 theorem IsSpanningForest.notMem_of_deleteEdges_singleton
@@ -424,15 +472,20 @@ theorem cycleMatroid_restrict (F : Set β) :
   rw [restrict_eq_deleteEdges, ← cycleMatroid_delete, Matroid.delete_eq_restrict,
     cycleMatroid_ground, sdiff_sdiff_right_self, inter_comm]
 
+/-- The spanning forests of the spanning subgraph `G.restrict F` are the bases of `F` in the cycle
+matroid of `G`. -/
+theorem isSpanningForest_restrict_iff_cycleMatroid_isBasis' :
+    (G.restrict F).IsSpanningForest I ↔ (cycleMatroid G).IsBasis' I F := by
+  rw [← cycleMatroid_isBase_iff, ← cycleMatroid_restrict, Matroid.isBase_restrict_iff',
+    Matroid.isBasis'_iff_isBasis_inter_ground, Matroid.isBasis'_iff_isBasis_inter_ground,
+    cycleMatroid_ground, inter_assoc, inter_self]
+
 /-- An edge belongs to the matroid closure of `F` exactly when its endpoints are joined by
 edges of `F`. This includes self-loops even when `F` is empty. -/
 theorem IsLink.mem_cycleMatroid_closure_iff {x y : α} (he : G.IsLink e x y) :
     e ∈ (cycleMatroid G).closure F ↔ (G.restrict F).Reachable x y := by
   obtain ⟨I, hI⟩ := (cycleMatroid G).exists_isBasis' F
-  have hB : (cycleMatroid (G.restrict F)).IsBase I := by
-    rw [← cycleMatroid_restrict, Matroid.isBase_restrict_iff']
-    exact hI.isBasis_inter_ground.isBasis'
-  have hforest := cycleMatroid_isBase_iff.mp hB
+  have hforest := isSpanningForest_restrict_iff_cycleMatroid_isBasis'.mpr hI
   have hreach : (G.restrict I).Reachable x y ↔ (G.restrict F).Reachable x y := by
     simpa only [restrict_restrict, inter_eq_right.mpr hI.subset] using
       hforest.reachable_restrict_iff (x := x) (y := y)
@@ -477,13 +530,24 @@ theorem cycleMatroid_contract (F : Set β) :
     obtain ⟨heF, x, y, hxy, rfl, rfl⟩ := contract_isLink_iff.mp hlink
     exact ⟨⟨x, y, hxy, (reachable_contract_restrict_iff I).mp hreach⟩, heF⟩
 
+/-- **Spanning forests after contracting an edge set.** If `I` is a spanning forest of the spanning
+subgraph `G.restrict F`, the spanning forests of `G` with `F` contracted are the sets `J` disjoint
+from `F` for which `J ∪ I` is a spanning forest of `G`. -/
+theorem IsSpanningForest.isSpanningForest_contract_iff {J : Set β}
+    (hI : (G.restrict F).IsSpanningForest I) :
+    (G.contract F).IsSpanningForest J ↔ G.IsSpanningForest (J ∪ I) ∧ Disjoint J F := by
+  rw [← cycleMatroid_isBase_iff, ← cycleMatroid_contract,
+    (isSpanningForest_restrict_iff_cycleMatroid_isBasis'.mp hI).contract_isBase_iff,
+    cycleMatroid_isBase_iff]
+
 /-- **Spanning forests after contracting a forest.** If `I` is a set of edges of `G` containing no
 cycle, the spanning forests of `G` with `I` contracted are the sets `F` disjoint from `I` for
 which `F ∪ I` is a spanning forest of `G`. -/
 theorem isSpanningForest_contract_iff (hI : I ⊆ E(G)) (hIf : (G.restrict I).IsForest) :
     (G.contract I).IsSpanningForest F ↔ G.IsSpanningForest (F ∪ I) ∧ Disjoint F I := by
-  rw [← cycleMatroid_isBase_iff, ← cycleMatroid_contract,
-    (cycleMatroid_indep_iff.mpr ⟨hI, hIf⟩).contract_isBase_iff, cycleMatroid_isBase_iff]
+  have hII := isSpanningForest_edgeSet_iff.mpr hIf
+  rw [edgeSet_restrict_of_subset hI] at hII
+  exact hII.isSpanningForest_contract_iff
 
 /-- The spanning forests of `G` with an edge `e` that is not a self-loop contracted are the sets
 `F` not containing `e` for which `insert e F` is a spanning forest of `G`. -/
@@ -491,6 +555,32 @@ theorem IsNonloopAt.isSpanningForest_contract_singleton_iff {x : α} (h : G.IsNo
     (G.contract {e}).IsSpanningForest F ↔ G.IsSpanningForest (insert e F) ∧ e ∉ F := by
   obtain ⟨hsub, hforest⟩ := cycleMatroid_indep_iff.mp h.cycleMatroid_indep_singleton
   rw [isSpanningForest_contract_iff hsub hforest, union_singleton, disjoint_singleton_right]
+
+/-- The edges of a spanning forest `T` lying in `F` are edges of the spanning subgraph
+`G.restrict F`. -/
+theorem IsSpanningForest.inter_subset_edgeSet_restrict {T : Set β}
+    (hT : G.IsSpanningForest T) (F : Set β) : T ∩ F ⊆ E(G.restrict F) := by
+  rw [edgeSet_restrict]
+  exact inter_subset_inter_left _ hT.subset_edgeSet
+
+/-- The edges of a spanning forest `T` lying in `F` form a forest of `G.restrict F`. -/
+theorem IsSpanningForest.isForest_restrict_inter {T : Set β} (hT : G.IsSpanningForest T)
+    (F : Set β) : ((G.restrict F).restrict (T ∩ F)).IsForest := by
+  rw [restrict_restrict]
+  exact hT.isForest.anti (G.restrict_mono_right (inter_subset_right.trans inter_subset_left))
+
+/-- **Isolated vertices.** A subgraph with all the edges of the graph has the same cycle matroid. -/
+theorem cycleMatroid_eq_of_le_of_edgeSet_eq {H : Graph α β} (hle : H ≤ G) (hE : E(H) = E(G)) :
+    cycleMatroid H = cycleMatroid G := by
+  refine Matroid.ext_indep (by rw [cycleMatroid_ground, cycleMatroid_ground, hE]) fun I _ => ?_
+  have hle' := restrict_mono_left hle I
+  have hE' : E(H.restrict I) = E(G.restrict I) := by rw [edgeSet_restrict, edgeSet_restrict, hE]
+  -- A cycle of `G.restrict I` uses only edges of `H.restrict I`, so it is a cycle there too.
+  rw [cycleMatroid_indep_iff, cycleMatroid_indep_iff, hE]
+  refine and_congr_right fun _ => ⟨fun hH => isForest_def.mpr fun _ p hp => ?_, fun hG =>
+    hG.anti hle'⟩
+  exact isForest_def.mp hH (p.transfer hle' fun e he => hE' ▸ p.edges_subset_edgeSet he)
+    ((Walk.isCycle_transfer hle' p _).mpr hp)
 
 variable [Finite V(G)] [Finite E(G)]
 
@@ -503,6 +593,37 @@ theorem eRank_cycleMatroid_add_componentCount :
   rw [← hB.encard_eq_eRank, ← hBfin.cast_ncard_eq,
     ← (cycleMatroid_isBase_iff.mp hB).ncard_add_componentCount]
   norm_cast
+
+/-- A spanning forest `T` of `G` leaves at least `loopNumber (G.restrict F)` edges of `F` outside
+it. -/
+theorem IsSpanningForest.loopNumber_restrict_le_ncard {T : Set β} (hT : G.IsSpanningForest T)
+    (F : Set β) : loopNumber (G.restrict F) ≤ ((E(G) \ T) ∩ F).ncard := by
+  obtain ⟨U, hU, hTU⟩ := exists_isSpanningForest_superset (hT.inter_subset_edgeSet_restrict F)
+    (hT.isForest_restrict_inter F)
+  rw [← hU.ncard_sdiff_eq_loopNumber, inter_sdiff_distrib_right, ← edgeSet_restrict]
+  exact ncard_le_ncard (sdiff_subset_sdiff_right hTU) (toFinite _)
+
+/-- A spanning forest `T` of `G` leaves exactly `loopNumber (G.restrict F)` edges of `F` outside it
+exactly when `T ∩ F` is a spanning forest of `G.restrict F`. -/
+theorem IsSpanningForest.ncard_sdiff_inter_eq_loopNumber_restrict_iff {T : Set β}
+    (hT : G.IsSpanningForest T) (F : Set β) :
+    ((E(G) \ T) ∩ F).ncard = loopNumber (G.restrict F) ↔
+      (G.restrict F).IsSpanningForest (T ∩ F) := by
+  rw [inter_sdiff_distrib_right, ← edgeSet_restrict]
+  refine ⟨fun h => ?_, fun h => h.ncard_sdiff_eq_loopNumber⟩
+  obtain ⟨U, hU⟩ := (G.restrict F).exists_isSpanningForest
+  exact EpsilonEridani.isSpanningForest_of_isForest_of_ncard_sdiff_eq
+    (hT.isForest_restrict_inter F) (hT.inter_subset_edgeSet_restrict F) (toFinite _) hU
+    (h.trans hU.ncard_sdiff_eq_loopNumber.symm)
+
+/-- The edges outside a spanning forest `T` of `G`, counted outside and inside an edge set `F`,
+number `loopNumber (G.restrict F) + loopNumber (G / F)`. -/
+theorem IsSpanningForest.ncard_sdiff_inter_compl_add_ncard_sdiff_inter {T : Set β}
+    (hT : G.IsSpanningForest T) (F : Set β) :
+    ((E(G) \ T) ∩ Fᶜ).ncard + ((E(G) \ T) ∩ F).ncard =
+      loopNumber (G.restrict F) + loopNumber (G.contract F) := by
+  rw [loopNumber_restrict_add_contract G F, ← hT.ncard_sdiff_eq_loopNumber, ← sdiff_eq, add_comm]
+  exact ncard_inter_add_ncard_sdiff_eq_ncard _ _ (toFinite _)
 
 /-- The rank of the dual of the cycle matroid is the loop number. -/
 theorem eRank_dual_cycleMatroid : (cycleMatroid G)✶.eRank = loopNumber G := by
