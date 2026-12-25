@@ -18,8 +18,8 @@ The beam-charge asymmetry compares a left-handed electron to a right-handed posi
 same kinematic point and on the same target, with the electron cross section first in the
 difference. At leading order the `W⁻` and `W⁺` channels have a common prefactor. The numerator
 after dividing out this prefactor selects the valence combination
-`Σᵢⱼ |Vᵢⱼ|² (w (uᵢ - ūᵢ) - w' (dⱼ - d̄ⱼ))`. The two weights include the common
-target-mass term of the inclusive bracket.
+`Σᵢⱼ |Vᵢⱼ|² (w (uᵢ - ubarᵢ) - w' (dⱼ - dbarⱼ))`, where `ubarᵢ` and `dbarⱼ` are
+antiquark densities. The two weights include the common target-mass term of the inclusive bracket.
 
 On the light-quark densities the charge numerator is independent of the two neutral-current
 rows wherever the four proton, deuteron, `W⁻`, and `W⁺` rows are independent. Adding the charge
