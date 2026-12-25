@@ -80,6 +80,9 @@ The spanning-forest deletion results use TauCeti's
   instance `F` itself when `F` is a forest, the spanning forests after contracting `F` are the sets
   `J` disjoint from `F` with `J ∪ I` a spanning forest.
 * `Graph.cycleMatroid_eq_of_le_of_edgeSet_eq`: isolated vertices do not change the cycle matroid.
+* `Graph.IsSpanningForest.inter_subset_edgeSet_restrict` and
+  `Graph.IsSpanningForest.isForest_restrict_inter`: the edges of a spanning forest lying in `F`
+  form a forest of the spanning subgraph `G.restrict F`.
 * `Graph.IsSpanningForest.loopNumber_restrict_le_ncard` and
   `Graph.IsSpanningForest.ncard_sdiff_inter_eq_loopNumber_restrict_iff`: a spanning forest `T`
   leaves at least `loopNumber (G.restrict F)` edges of `F` outside it, with equality exactly when
@@ -555,13 +558,13 @@ theorem IsNonloopAt.isSpanningForest_contract_singleton_iff {x : α} (h : G.IsNo
 
 /-- The edges of a spanning forest `T` lying in `F` are edges of the spanning subgraph
 `G.restrict F`. -/
-private theorem IsSpanningForest.inter_subset_edgeSet_restrict {T : Set β}
+theorem IsSpanningForest.inter_subset_edgeSet_restrict {T : Set β}
     (hT : G.IsSpanningForest T) (F : Set β) : T ∩ F ⊆ E(G.restrict F) := by
   rw [edgeSet_restrict]
   exact inter_subset_inter_left _ hT.subset_edgeSet
 
 /-- The edges of a spanning forest `T` lying in `F` form a forest of `G.restrict F`. -/
-private theorem IsSpanningForest.isForest_restrict_inter {T : Set β} (hT : G.IsSpanningForest T)
+theorem IsSpanningForest.isForest_restrict_inter {T : Set β} (hT : G.IsSpanningForest T)
     (F : Set β) : ((G.restrict F).restrict (T ∩ F)).IsForest := by
   rw [restrict_restrict]
   exact hT.isForest.anti (G.restrict_mono_right (inter_subset_right.trans inter_subset_left))
