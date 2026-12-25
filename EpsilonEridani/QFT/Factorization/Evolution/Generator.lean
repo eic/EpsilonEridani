@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
+public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 
 /-!
 # The DGLAP generator and its moment-space form
@@ -91,6 +92,9 @@ converges absolutely as a double integral over the unit square. That holds for e
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
   solution are differentiable in the log scale with derivative the moment of the right-hand
   side.
+* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment`: when the Mellin transform
+  intertwines the generator with the matrix of a moment-space system, the moments of a solution
+  solve that system.
 
 ## References
 
@@ -541,6 +545,40 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment
       exact hx s hs) hb hdiff'
   simpa only [PDF.mellinMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one]
     using key.2
+
+/-- **The moments of a solution of the generator equation solve the moment-space system.** Let
+`f` solve the generator equation of `C` with running coupling `αs`, and let `S` be a moment-space
+system with log-scale coupling `τ ↦ αs(e^τ)`. Suppose that at every log scale the moment
+integrands `x ^ n f_j(x)` are integrable on `(0, 1]`, the moment integrand of the right-hand side
+is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the
+scale, and the Mellin transform at `n + 1` intertwines the generator of `C` with `S.gamma n`.
+Then the `n`-th moments `τ ↦ (mellinMoment f n j (e^τ))_j` solve `S` at index `n`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {S : DglapMomentSystem ι}
+    (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
+    (hint : ∀ j τ, IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+    (hC : ∀ τ, (fun i => Convolution.mellinDis
+        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
+      S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
+    IsMomentSolution S n fun τ j => ((PDF.mellinMoment f n j (Real.exp τ) : ℝ) : ℂ) := by
+  intro i τ
+  obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
+  have hA := hf.hasDerivAt_mellinMoment
+    (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
+  -- The moment of the right-hand side is the coupling times the Mellin transform of the generator.
+  have hvalue : ((∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ : ℝ) : ℂ) =
+      momentRhs S n τ (fun j => ((PDF.mellinMoment f n j (Real.exp τ) : ℝ) : ℂ)) i := by
+    simp_rw [dglapGeneratorRhsLogScale_def, mul_left_comm _ (αs (Real.exp τ) / (2 * Real.pi)),
+      integral_const_mul]
+    rw [momentRhs_eq_smul_mulVec, Pi.smul_apply, smul_eq_mul, hα, Complex.ofReal_mul,
+      ← Convolution.mellinDis_natCast_add_one_eq_ofReal, congrFun (hC τ) i]
+    simp only [Convolution.mellinDis_eq_mellinMoment]
+  rw [← hvalue]
+  exact hA.ofReal_comp
 
 end Equation
 

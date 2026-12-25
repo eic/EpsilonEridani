@@ -37,8 +37,10 @@ leading-order anomalous-dimension matrix
 against `z ^ n` therefore turns the `n`-th `z`-moments of the family into a solution of the
 moment-space system of `MomentSpace`, at index `n`, with the matrix
 `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the Mellin index `n + 1`
-(`isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation`). The step under the integral sign
-is `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`, so the hypotheses are a
+(`isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation`), the instance of the
+direction-free `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment` at the timelike
+kernels. Its step under the integral sign is
+`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`, so the hypotheses are a
 domination of the right-hand side, almost everywhere in `z` and locally uniformly in the scale,
 the integrability of the moment integrands, and the absolute convergence of the Mellin integrands
 of the plus distribution. At the momentum index this discharges the moment-space hypothesis of
@@ -225,40 +227,25 @@ theorem isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation {αs : Runni
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z s| ≤ bound z) :
     IsMomentSolution S n fun τ j => ((zMoment D n h j (Real.exp τ) : ℝ) : ℂ) := by
-  intro i τ
-  obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
   -- The `z`-moments of `D h` are its moments `mellinMoment (D h)` as a family in the partons.
   have hzmoment (j : Species Flavor) (Q2 : ℝ) :
       zMoment D n h j Q2 = PDF.mellinMoment (D h) n j Q2 := by
     rw [zMoment_eq_intervalIntegral, PDF.mellinMoment_eq_intervalIntegral]
-  have hA := ((isTimelikeDGLAPLogScaleEquation_iff c).mp hD h).hasDerivAt_mellinMoment
-    (Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
-  simp only [← hzmoment] at hA
-  set f : Species Flavor → ℝ → ℝ := fun j w => D h j w (Real.exp τ) with hf_def
+  simp only [hzmoment]
+  refine ((isTimelikeDGLAPLogScaleEquation_iff c).mp hD h).isMomentSolution_mellinMoment hα
+    hint hbound fun τ => ?_
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
-  have hfconv (t : Species Flavor) : Convolution.MellinDisConvergent (f t) ((n + 1 : ℕ) : ℂ) := by
+  have hfconv (t : Species Flavor) :
+      Convolution.MellinDisConvergent (fun w => D h t w (Real.exp τ)) ((n + 1 : ℕ) : ℂ) := by
     have hre : ((n + 1 : ℕ) : ℂ).re - 1 = n := by
       rw [Complex.natCast_re, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
     rw [Convolution.mellinDisConvergent_iff_integrableOn_rpow_mul, hre]
-    simpa only [hf_def, Real.rpow_natCast] using hint t τ
-  have hmellin := congrFun (mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast c
-    (n := n + 1) (by omega) hfconv (fun t => by rw [hcast]; exact hplus t τ)) i
+    simpa only [Real.rpow_natCast] using hint t τ
+  have hmellin := mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast c (n := n + 1)
+    (by omega) hfconv fun t => by rw [hcast]; exact hplus t τ
   rw [hcast] at hmellin
-  have hzm (t : Species Flavor) :
-      Convolution.mellinDis (f t) ((n : ℂ) + 1) = ((zMoment D n h t (Real.exp τ) : ℝ) : ℂ) := by
-    rw [hzmoment]
-    exact Convolution.mellinDis_eq_mellinMoment (D h) n t (Real.exp τ)
-  -- The moment of the right-hand side is the coupling times the Mellin transform of the generator.
-  have hvalue : ((∫ z in Ioc (0 : ℝ) 1,
-      z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z τ : ℝ) : ℂ) =
-      momentRhs S n τ (fun j => ((zMoment D n h j (Real.exp τ) : ℝ) : ℂ)) i := by
-    simp_rw [dglapGeneratorRhsLogScale_def, mul_left_comm _ (αs (Real.exp τ) / (2 * Real.pi)),
-      integral_const_mul]
-    rw [momentRhs_eq_smul_mulVec, Pi.smul_apply, smul_eq_mul, hα, hS, Complex.ofReal_mul,
-      ← Convolution.mellinDis_natCast_add_one_eq_ofReal, hmellin]
-    simp only [hzm]
-  rw [← hvalue]
-  exact hA.ofReal_comp
+  rw [hS]
+  exact hmellin
 
 /-- **The momentum sum rule is conserved by the leading-order timelike evolution in `z`.** Let
 `D` solve the leading-order timelike equation with a running coupling `αs` continuous in the log
