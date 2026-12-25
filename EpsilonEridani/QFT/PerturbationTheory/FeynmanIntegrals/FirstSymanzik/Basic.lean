@@ -101,19 +101,6 @@ theorem symanzikU_eq_basisGeneratingPolynomial_dual (G : Graph α β) :
     symanzikU R G = (cycleMatroid G)✶.basisGeneratingPolynomial R := by
   simp [symanzikU_def, basisGeneratingPolynomial_dual]
 
-open Classical in
-/-- The product of variables on the omitted edges has coefficient `1` at the indicator exponent
-and coefficient `0` at every other exponent. -/
-theorem coeff_prod_X_sdiff [Finite E(G)] (F : Set β) (n : β →₀ ℕ) :
-    (∏ e ∈ (E(G) \ F).toFinite.toFinset, (X e : MvPolynomial β R)).coeff n =
-      if ⇑n = (E(G) \ F).indicator 1 then 1 else 0 := by
-  have hind : ⇑(Finsupp.indicator (E(G) \ F).toFinite.toFinset fun _ _ => 1) =
-      (E(G) \ F).indicator 1 := by
-    ext x
-    simp [Finsupp.indicator_apply, indicator_apply]
-  simpa only [pow_one, ← DFunLike.coe_fn_eq, hind] using
-    coeff_prod_X_pow (R := R) n (fun _ => 1) (E(G) \ F).toFinite.toFinset
-
 /-- The product of variables on the omitted edges is homogeneous of degree the number
 of omitted edges. -/
 theorem isHomogeneous_prod_X_sdiff [Finite E(G)] (F : Set β) :

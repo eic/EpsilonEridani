@@ -72,6 +72,23 @@ public section
 
 open Set MvPolynomial
 
+namespace EpsilonEridani
+
+open scoped Classical in
+/-- The product of variables in a finite set has coefficient `1` at the indicator exponent
+and coefficient `0` at every other exponent. -/
+theorem coeff_finprod_X {α R : Type*} [CommSemiring R] (s : Set α) (hs : s.Finite)
+    (n : α →₀ ℕ) :
+    (∏ᶠ e ∈ s, (X e : MvPolynomial α R)).coeff n = if ⇑n = s.indicator 1 then 1 else 0 := by
+  have hind : ⇑(Finsupp.indicator hs.toFinset fun _ _ => 1) = s.indicator 1 := by
+    ext x
+    simp [Finsupp.indicator_apply, Set.indicator_apply]
+  rw [finprod_mem_eq_finite_toFinset_prod _ hs]
+  simpa only [pow_one, ← DFunLike.coe_fn_eq, hind] using
+    coeff_prod_X_pow (R := R) n (fun _ => 1) hs.toFinset
+
+end EpsilonEridani
+
 namespace Matroid
 
 variable {α β R : Type*} [CommSemiring R] {M : Matroid α}
@@ -106,18 +123,9 @@ otherwise: the bases are recorded as distinct squarefree monomials. -/
 theorem coeff_basisGeneratingPolynomial [M.Finite] (n : α →₀ ℕ) :
     (M.basisGeneratingPolynomial R).coeff n =
       if ∃ B, M.IsBase B ∧ ⇑n = B.indicator 1 then 1 else 0 := by
-  -- The monomial of a base `B` has coefficient `1` exactly at the indicator function of `B`.
-  have hcoeff : ∀ B, M.IsBase B →
-      (∏ᶠ e ∈ B, (X e : MvPolynomial α R)).coeff n = if ⇑n = B.indicator 1 then 1 else 0 := by
-    intro B hB
-    have hBf := hB.finite
-    have hcoeffB := coeff_prod_X_pow (R := R) n (fun _ => 1) hBf.toFinset
-    simp only [pow_one] at hcoeffB
-    rw [finprod_mem_eq_finite_toFinset_prod _ hBf, hcoeffB]
-    refine if_congr ?_ rfl rfl
-    simp [DFunLike.ext_iff, funext_iff, Finsupp.indicator_apply, Set.indicator_apply]
   rw [basisGeneratingPolynomial_eq_sum, coeff_sum, Finset.sum_congr rfl fun B hB =>
-    hcoeff B (finite_setOfPred_isBase.mem_toFinset.mp hB), Finset.sum_ite_zero]
+    EpsilonEridani.coeff_finprod_X B (finite_setOfPred_isBase.mem_toFinset.mp hB).finite n,
+    Finset.sum_ite_zero]
   · simp
   · exact fun B _ B' _ hB hB' => Set.indicator_one_inj ℕ (hB.symm.trans hB')
 

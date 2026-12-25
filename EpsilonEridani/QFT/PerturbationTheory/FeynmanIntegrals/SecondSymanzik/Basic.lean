@@ -54,6 +54,11 @@ theorem componentMomentum_def [AddCommMonoid M] (a : L → V(G)) (p : L → M)
     componentMomentum a p D = ∑ l ∈ Finset.univ.filter (fun l => (a l : α) ∈ V(D.val)), p l :=
   (rfl)
 
+/-- The momentum of each component vanishes when all external momenta are zero. -/
+@[simp] theorem componentMomentum_zero [AddCommMonoid M] (a : L → V(G))
+    (D : (G.restrict F).ConnectedComponent) : componentMomentum (M := M) a 0 D = 0 := by
+  simp [componentMomentum_def]
+
 /-- External momentum is partitioned by the components of a spanning restriction. -/
 theorem sum_componentMomentum [AddCommMonoid M] (a : L → V(G)) (p : L → M)
     [Fintype (G.restrict F).ConnectedComponent] :
@@ -69,6 +74,16 @@ theorem sum_componentMomentum [AddCommMonoid M] (a : L → V(G)) (p : L → M)
           (mem_vertexSet_connectedComponentOf_self _) hl,
         fun hl => hl ▸ mem_vertexSet_connectedComponentOf_self _⟩) fun _ _ => rfl
 
+private theorem natCard_components_of_connected {k : ℕ} (hF : G.IsSpanningKForest k F)
+    (hG : G.Connected) : Nat.card (G.restrict F).ConnectedComponent = k := by
+  rw [← componentCount_def, hF.componentCount_restrict_of_connected hG]
+
+private theorem univ_eq_pair_of_natCard_eq_two {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hcard : Nat.card ι = 2) {i j : ι} (hij : i ≠ j) : Finset.univ = {i, j} := by
+  symm
+  apply Finset.eq_univ_of_card
+  rw [Finset.card_pair hij, ← Nat.card_eq_fintype_card, hcard]
+
 /-- In a spanning two-forest of a connected graph, the two component momenta are opposite
 when the total external momentum vanishes. -/
 theorem componentMomentum_eq_neg [AddCommGroup M] (a : L → V(G)) (p : L → M)
@@ -76,10 +91,11 @@ theorem componentMomentum_eq_neg [AddCommGroup M] (a : L → V(G)) (p : L → M)
     {E D : (G.restrict F).ConnectedComponent} (hED : E ≠ D) :
     componentMomentum a p E = -componentMomentum a p D := by
   classical
-  have := finite_connectedComponent_restrict_of_connected hF hG
+  have hcard := natCard_components_of_connected hF hG
+  have : Finite (G.restrict F).ConnectedComponent := Nat.finite_of_card_ne_zero (by simp [hcard])
   let := Fintype.ofFinite (G.restrict F).ConnectedComponent
   have hsum := sum_componentMomentum (F := F) a p
-  rw [univ_eq_pair_of_isSpanningTwoForest hG hF hED, Finset.sum_pair hED, hp] at hsum
+  rw [univ_eq_pair_of_natCard_eq_two hcard hED, Finset.sum_pair hED, hp] at hsum
   exact eq_neg_of_add_eq_zero_left hsum
 
 variable [AddCommGroup M] [Module ℝ M]
@@ -98,18 +114,23 @@ theorem twoForestWeight_def (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L �
       (∑ᶠ D : (G.restrict F).ConnectedComponent, Q (componentMomentum a p D)) / 2 :=
   (rfl)
 
+/-- The two-forest weight vanishes when all external momenta are zero. -/
+@[simp] theorem twoForestWeight_zero_momentum (Q : QuadraticForm ℝ M) (a : L → V(G)) :
+    twoForestWeight G Q a 0 F = 0 := by
+  simp [twoForestWeight_def]
+
 /-- Either component of a spanning two-forest gives its momentum weight when the total
 external momentum vanishes. -/
-theorem twoForestWeight_eq (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+theorem twoForestWeight_eq_of_sum_eq_zero (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (hG : G.Connected) (hF : G.IsSpanningKForest 2 F) (hp : ∑ l, p l = 0)
     (D : (G.restrict F).ConnectedComponent) :
     twoForestWeight G Q a p F = Q (componentMomentum a p D) := by
   classical
-  have := finite_connectedComponent_restrict_of_connected hF hG
+  have hcard := natCard_components_of_connected hF hG
+  have : Finite (G.restrict F).ConnectedComponent := Nat.finite_of_card_ne_zero (by simp [hcard])
   let := Fintype.ofFinite (G.restrict F).ConnectedComponent
-  obtain ⟨E, hED, _⟩ := (Nat.card_eq_two_iff' D).mp
-    (natCard_connectedComponent_restrict_of_connected hF hG)
-  rw [twoForestWeight_def, finsum_eq_sum_of_fintype, univ_eq_pair_of_isSpanningTwoForest hG hF hED,
+  obtain ⟨E, hED, _⟩ := (Nat.card_eq_two_iff' D).mp hcard
+  rw [twoForestWeight_def, finsum_eq_sum_of_fintype, univ_eq_pair_of_natCard_eq_two hcard hED,
     Finset.sum_pair hED, componentMomentum_eq_neg a p hG hF hp hED, Q.map_neg, add_self_div_two]
 
 /-- The momentum part of the second Symanzik polynomial, summed over spanning two-forests.
@@ -155,7 +176,7 @@ theorem symanzikF_def (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G
 /-- At zero external momenta the momentum part of the second Symanzik polynomial vanishes. -/
 @[simp] theorem symanzikF₀_zero_momentum (Q : QuadraticForm ℝ M) (a : L → V(G)) :
     symanzikF₀ G Q a 0 = 0 := by
-  simp [symanzikF₀_def, twoForestWeight_def, componentMomentum_def]
+  simp [symanzikF₀_def]
 
 /-- A nonnegative quadratic form gives nonnegative component weights. -/
 theorem twoForestWeight_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
@@ -211,7 +232,8 @@ theorem coeff_symanzikF₀_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p 
   refine Finset.sum_nonneg fun F _ => ?_
   rw [coeff_C_mul]
   refine mul_nonneg (twoForestWeight_nonneg Q a p hQ) ?_
-  rw [coeff_prod_X_sdiff]
+  rw [← finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite,
+    coeff_finprod_X (E(G) \ F) (E(G) \ F).toFinite n]
   split_ifs <;> norm_num
 
 /-- The momentum polynomial is nonnegative on the nonnegative orthant when the quadratic
