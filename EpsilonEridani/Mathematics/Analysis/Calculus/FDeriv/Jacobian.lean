@@ -9,14 +9,13 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Const
-import Mathlib.Analysis.Calculus.TangentCone.Real
 
 /-!
 # Complex Jacobian determinants of maps on real tuples
 
-A constant complex coordinate on a real box forces the corresponding Jacobian determinant
-to vanish, including at the boundary when the box has nonempty interior. The inclusion
-of real tuples into complex tuples has Jacobian determinant one.
+A complex coordinate that is constant on a set forces the corresponding Jacobian determinant
+to vanish wherever the set is uniquely differentiable and the map is differentiable. The
+inclusion of real tuples into complex tuples has Jacobian determinant one.
 -/
 
 public section
@@ -27,21 +26,16 @@ namespace EpsilonEridani
 
 variable {n : ℕ}
 
-/-- The complex Jacobian determinant of a differentiable map on a real box vanishes
-at every point of the box where the map is differentiable if one coordinate is constant
-on the box. Each row of the matrix records the derivative in one standard basis direction. -/
+/-- If one coordinate is constant on `s`, the complex Jacobian determinant of a map
+vanishes at each point of `s` where the map is differentiable and `s` is uniquely
+differentiable. Each row records the derivative in one standard basis direction. -/
 theorem det_fderiv_eq_zero_of_eqOn_const {F : (Fin n → ℝ) → Fin n → ℂ}
-    {a b x : Fin n → ℝ} {k : Fin n} {c : ℂ}
-    (hab : ∀ j, a j < b j) (hx : x ∈ Icc a b) (hF : DifferentiableAt ℝ F x)
-    (hc : EqOn (fun y ↦ F y k) (fun _ ↦ c) (Icc a b)) :
+    {s : Set (Fin n → ℝ)} {x : Fin n → ℝ} {k : Fin n} {c : ℂ}
+    (hs : UniqueDiffWithinAt ℝ s x) (hx : x ∈ s) (hF : DifferentiableAt ℝ F x)
+    (hc : EqOn (fun y ↦ F y k) (fun _ ↦ c) s) :
     (Matrix.of fun j ↦ fderiv ℝ F x (Pi.single j 1)).det = 0 := by
-  have hu : UniqueDiffWithinAt ℝ (Icc a b) x := by
-    refine uniqueDiffOn_convex (convex_Icc a b) ?_ x hx
-    rw [← Set.pi_univ_Icc, interior_pi_set finite_univ]
-    simp only [interior_Icc, Set.pi_nonempty_iff, mem_univ, true_implies]
-    exact fun i ↦ nonempty_Ioo.mpr (hab i)
   have hd : fderiv ℝ (fun y ↦ F y k) x = 0 := by
-    rw [← fderivWithin_eq_fderiv hu ((differentiableAt_pi.mp hF) k),
+    rw [← fderivWithin_eq_fderiv hs ((differentiableAt_pi.mp hF) k),
       fderivWithin_congr' hc hx]
     exact fderivWithin_const_apply c
   apply Matrix.det_eq_zero_of_column_eq_zero k

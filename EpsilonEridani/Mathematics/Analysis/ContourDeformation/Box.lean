@@ -13,6 +13,8 @@ import EpsilonEridani.Mathematics.Analysis.Calculus.DifferentialForm.RestrictSca
 import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.FinInsertNth
 import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.Jacobian
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.TangentCone.Pi
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Analysis.Calculus.DifferentialForm.Box
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
@@ -57,15 +59,57 @@ private theorem insertNth_endpoint_mem_Icc {a b : Fin (n + 1) → ℝ}
 private theorem pullback_det_apply_face {H : (Fin (n + 1) → ℝ) → Fin n → ℂ}
     {f : (Fin n → ℂ) → ℂ} (i : Fin (n + 1)) (c : ℝ) (x : Fin n → ℝ)
     (hH : DifferentiableAt ℝ H (i.insertNth c x)) :
-    let y := i.insertNth c x
     compContinuousLinearMap
-        ((f (H y) • (Pi.basisFun ℂ (Fin n)).continuousDet).restrictScalars ℝ)
-        (fderiv ℝ H y) (i.removeNth (α := fun _ ↦ Fin (n + 1) → ℝ) fun j ↦ Pi.single j 1) =
-      f (H y) * (Matrix.of fun j ↦
+        ((f (H (i.insertNth c x)) • (Pi.basisFun ℂ (Fin n)).continuousDet).restrictScalars ℝ)
+        (fderiv ℝ H (i.insertNth c x))
+        (i.removeNth (α := fun _ ↦ Fin (n + 1) → ℝ) fun j ↦ Pi.single j 1) =
+      f (H (i.insertNth c x)) * (Matrix.of fun j ↦
         fderiv ℝ (fun y ↦ H (i.insertNth (α := fun _ ↦ ℝ) c y)) x (Pi.single j 1)).det := by
   simp only [compContinuousLinearMap_apply, coe_restrictScalars, smul_apply, smul_eq_mul,
     Module.Basis.continuousDet_apply, Pi.basisFun_det_apply, Function.comp_def,
-    Fin.removeNth_apply, fderiv_comp_insertNth_apply_single hH]
+    Fin.removeNth_apply, fderiv_comp_finInsertNth_const_apply_single hH]
+
+/-- Stokes' theorem equates the two end-face integrals of a closed form that
+vanishes on the lateral faces of a coordinate box. -/
+private theorem integral_endFace_eq_of_extDeriv_eq_zero_of_lateral
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a b : Fin (n + 1) → ℝ}
+    {α : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ) [⋀^Fin n]→L[ℝ] F}
+    (hab_le : a ≤ b) (hα : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 α x)
+    (hclosed : ∀ x ∈ Icc a b, extDeriv α x = 0)
+    (hvan : ∀ (j : Fin n) (c : ℝ), c ∈ ({a j.succ, b j.succ} : Set ℝ) →
+      ∀ x ∈ Icc (a ∘ j.succ.succAbove) (b ∘ j.succ.succAbove),
+        α (j.succ.insertNth c x) (j.succ.removeNth fun i ↦ (Pi.single i 1 : Fin (n + 1) → ℝ)) = 0) :
+    (∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ),
+      α (Fin.cons (b 0) x) (Fin.tail fun i : Fin (n + 1) ↦ (Pi.single i 1 : Fin (n + 1) → ℝ))) =
+    ∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ),
+      α (Fin.cons (a 0) x) (Fin.tail fun i : Fin (n + 1) ↦ (Pi.single i 1 : Fin (n + 1) → ℝ)) := by
+  let eR : Fin (n + 1) → Fin (n + 1) → ℝ := fun i ↦ Pi.single i 1
+  have hint : (fun x ↦ extDeriv α x eR) =ᵐ[volume.restrict (Icc a b)] (fun _ ↦ (0 : F)) :=
+    ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ by simp [hclosed x hx]
+  have hstokes := TauCeti.integral_extDeriv_Icc hab_le
+    (ω := α) (fun x hx ↦ (hα x hx).continuousAt.continuousWithinAt)
+    (fun x hx ↦ (hα x ⟨fun i ↦ (hx i (mem_univ i)).1.le,
+      fun i ↦ (hx i (mem_univ i)).2.le⟩).differentiableAt one_ne_zero)
+    ((integrable_zero _ _ _).congr hint.symm)
+  rw [integral_congr_ae hint, integral_zero] at hstokes
+  let faceIntegral (i : Fin (n + 1)) (c : ℝ) : F :=
+    ∫ x in Icc (a ∘ i.succAbove) (b ∘ i.succAbove),
+      (-1 : ℝ) ^ i.val • α (i.insertNth c x) (i.removeNth eR)
+  have hlateral (j : Fin n) (c : ℝ) (hc : c ∈ ({a j.succ, b j.succ} : Set ℝ)) :
+      faceIntegral j.succ c = 0 := by
+    refine integral_eq_zero_of_ae (ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ ?_)
+    change (-1 : ℝ) ^ j.succ.val • α (j.succ.insertNth c x) (j.succ.removeNth eR) = 0
+    simp only [eR, hvan j c hc x hx, smul_zero]
+  have hsum : (∑ j : Fin n, (faceIntegral j.succ (b j.succ) -
+      faceIntegral j.succ (a j.succ))) = 0 :=
+    Finset.sum_eq_zero fun j _ ↦ by rw [hlateral _ _ (by simp), hlateral _ _ (by simp), sub_zero]
+  have heq : faceIntegral 0 (b 0) = faceIntegral 0 (a 0) := by
+    have hboundary : (∑ i, (faceIntegral i (b i) - faceIntegral i (a i))) = 0 := by
+      simpa only [TauCeti.boxBoundarySum_def, faceIntegral, eR] using hstokes.symm
+    rwa [Fin.sum_univ_succ, hsum, add_zero, sub_eq_zero] at hboundary
+  simpa only [faceIntegral, eR, Fin.val_zero, pow_zero, one_smul, Fin.succAbove_zero,
+    Fin.insertNth_zero', Fin.removeNth_zero] using heq
 
 /-- Deforming a contour parametrised by a real coordinate box preserves its holomorphic
 integral when each lateral face stays in a complex coordinate hyperplane. The first
@@ -95,8 +139,7 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
   have hη x (hx : x ∈ Icc a b) : ContDiffAt ℂ 1 η (H x) :=
     (hf x hx).contDiffAt.smul contDiffAt_const
   have hωdiff x (hx : x ∈ Icc a b) : ContDiffAt ℝ 1 ω (H x) :=
-    ((hf x hx).restrictScalars (𝕜 := ℝ)).contDiffAt.smul
-      (contDiffAt_const (c := e.continuousDet.restrictScalars ℝ))
+    contDiffAt_continuousAlternatingMap_restrictScalars (hη x hx)
   have hα x (hx : x ∈ Icc a b) : ContDiffAt ℝ 1 α x :=
     (hH x hx).differentialForm_pullback (hωdiff x hx)
   have hab_le i := (hab i).le
@@ -107,51 +150,28 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
     obtain ⟨z, hz⟩ := hside j c hc
     have hmem y hy := insertNth_endpoint_mem_Icc hab_le j.succ c hc y hy
     have hh := (hH _ (hmem x hx)).differentiableAt (by simp)
+    have hu : UniqueDiffWithinAt ℝ (Icc (a ∘ j.succ.succAbove) (b ∘ j.succ.succAbove)) x := by
+      rw [← Set.pi_univ_Icc] at hx ⊢
+      exact UniqueDiffOn.univ_pi (fun i ↦ uniqueDiffOn_Icc (hab (j.succ.succAbove i))) x hx
     have hd := det_fderiv_eq_zero_of_eqOn_const
       (F := fun y ↦ H (j.succ.insertNth c y)) (k := j)
-      (fun i ↦ hab (j.succ.succAbove i)) hx
-      (hh.comp x (hasFDerivAt_insertNth j.succ c x).differentiableAt)
+      hu hx (hh.comp x (hasFDerivAt_finInsertNth_const (𝕜 := ℝ) j.succ c x).differentiableAt)
       (fun y hy ↦ hz _ (hmem y hy) (Fin.insertNth_apply_same ..))
+    simp only [α, ω, η, e, eR]
     simpa only [hd, mul_zero] using pullback_det_apply_face (f := f) j.succ c x hh
-  have hint : (fun x ↦ extDeriv α x eR) =ᵐ[volume.restrict (Icc a b)]
-      (fun _ ↦ (0 : ℂ)) :=
-    (ae_restrict_iff' measurableSet_Icc).mpr (Filter.Eventually.of_forall fun x hx ↦ by
-      have hclosed : extDeriv α x = 0 :=
-        extDeriv_pullback_restrictScalars_eq_zero_of_finrank_le
-          (by simp) ((hη x hx).differentiableAt one_ne_zero) (hH x hx) (by simp)
-      simp [hclosed])
-  -- Stokes leaves the two end faces after the lateral contributions vanish.
-  have hstokes := TauCeti.integral_extDeriv_Icc hab_le
-    (ω := α) (fun x hx ↦ (hα x hx).continuousAt.continuousWithinAt)
-    (fun x hx ↦ (hα x ⟨fun i ↦ (hx i (mem_univ i)).1.le,
-      fun i ↦ (hx i (mem_univ i)).2.le⟩).differentiableAt one_ne_zero)
-    ((integrable_zero _ _ _).congr hint.symm)
-  rw [integral_congr_ae hint, integral_zero] at hstokes
-  let faceIntegral (i : Fin (n + 1)) (c : ℝ) : ℂ :=
-    ∫ x in Icc (a ∘ i.succAbove) (b ∘ i.succAbove),
-      (-1 : ℝ) ^ i.val • α (i.insertNth c x) (i.removeNth eR)
-  have hlateral (j : Fin n) (c : ℝ) (hc : c ∈ ({a j.succ, b j.succ} : Set ℝ)) :
-      faceIntegral j.succ c = 0 := by
-    exact integral_eq_zero_of_ae (ae_restrict_of_forall_mem measurableSet_Icc
-      fun x hx ↦ by simp only [hvan j c hc x hx, smul_zero, Pi.zero_apply])
-  have hsum : (∑ j : Fin n, (faceIntegral j.succ (b j.succ) -
-      faceIntegral j.succ (a j.succ))) = 0 :=
-    Finset.sum_eq_zero fun j _ ↦ by rw [hlateral _ _ (by simp), hlateral _ _ (by simp), sub_zero]
-  have heq : faceIntegral 0 (b 0) = faceIntegral 0 (a 0) := by
-    have hboundary : (∑ i, (faceIntegral i (b i) - faceIntegral i (a i))) = 0 := by
-      simpa only [TauCeti.boxBoundarySum_def]
-        using hstokes.symm
-    rwa [Fin.sum_univ_succ, hsum, add_zero, sub_eq_zero] at hboundary
+  have hclosed x (hx : x ∈ Icc a b) : extDeriv α x = 0 :=
+    extDeriv_pullback_restrictScalars_eq_zero_of_finrank_le
+      (by simp) ((hη x hx).differentiableAt one_ne_zero) (hH x hx) (by simp)
+  have heq := integral_endFace_eq_of_extDeriv_eq_zero_of_lateral hab_le hα hclosed hvan
   have hface c (hc : c ∈ ({a 0, b 0} : Set ℝ)) :
       (∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ), α (Fin.cons c x) (Fin.tail eR)) =
       ∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ), f (H (Fin.cons c x)) *
         (Matrix.of fun j ↦ fderiv ℝ (fun y ↦ H (Fin.cons c y)) x (Pi.single j 1)).det := by
     refine setIntegral_congr_fun measurableSet_Icc fun x hx ↦ ?_
     have hh := (hH _ (insertNth_endpoint_mem_Icc hab_le 0 c hc x hx)).differentiableAt (by simp)
+    simp only [α, ω, η, e, eR]
     simpa only [Fin.insertNth_zero', Fin.removeNth_zero] using
       pullback_det_apply_face (f := f) 0 c x hh
-  simp only [faceIntegral, Fin.val_zero, pow_zero, one_smul, Fin.succAbove_zero,
-    Fin.insertNth_zero', Fin.removeNth_zero] at heq
   exact (hface (b 0) (by simp)).symm.trans (heq.trans (hface (a 0) (by simp)))
 
 private theorem contDiffAt_imaginaryDisplacement
