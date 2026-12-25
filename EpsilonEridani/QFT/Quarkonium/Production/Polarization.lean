@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import EpsilonEridani.Mathematics.LinearAlgebra.UnitaryGroup
 public import EpsilonEridani.Particles.Nuclei.Light.SpinDensityMatrix
 
 /-!
@@ -95,16 +96,6 @@ theorem reInFrame_def (F : orthogonalGroup (Fin 3) ℝ) (ρ : Matrix (Fin 3) (Fi
 
 variable (F : orthogonalGroup (Fin 3) ℝ) (ρ : Matrix (Fin 3) (Fin 3) ℂ)
 
-/-- The axes of a frame are orthonormal: `F Fᵀ = 1`. -/
-theorem frame_mul_transpose :
-    (F : Matrix (Fin 3) (Fin 3) ℝ) * (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ = 1 :=
-  (mem_orthogonalGroup_iff (Fin 3) ℝ).mp F.property
-
-/-- The transpose of a frame is its inverse: `Fᵀ F = 1`. -/
-theorem frame_transpose_mul :
-    (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * (F : Matrix (Fin 3) (Fin 3) ℝ) = 1 :=
-  (mem_orthogonalGroup_iff' (Fin 3) ℝ).mp F.property
-
 /-- In the identity frame, `reInFrame` is the real part of `ρ`. -/
 @[simp]
 theorem reInFrame_one : reInFrame 1 ρ = ρ.map Complex.re := by
@@ -132,7 +123,7 @@ theorem reInFrame_apply (i j : Fin 3) :
 /-- A change of frame preserves the trace. -/
 @[simp]
 theorem trace_reInFrame : (reInFrame F ρ).trace = ρ.trace.re := by
-  rw [reInFrame_def, trace_mul_cycle, frame_transpose_mul, one_mul]
+  rw [reInFrame_def, trace_mul_cycle, orthogonalGroup.coe_transpose_mul, one_mul]
   simp [trace]
 
 /-- The real part of a positive semidefinite density matrix is positive semidefinite in every
@@ -170,13 +161,15 @@ theorem decayAngularDistribution_eq (n : Fin 3 → ℝ) :
 `m` in the frame `F`, the distribution is computed from the components `reInFrame F ρ`. -/
 theorem decayAngularDistribution_transpose_mulVec (m : Fin 3 → ℝ) :
     decayAngularDistribution ρ ((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ *ᵥ m) =
-      (m ⬝ᵥ m) * (reInFrame F ρ).trace - m ⬝ᵥ (reInFrame F ρ *ᵥ m) := by
+      (m ⬝ᵥ m) * ρ.trace.re - m ⬝ᵥ (reInFrame F ρ *ᵥ m) := by
   set A := (F : Matrix (Fin 3) (Fin 3) ℝ)
-  have hm : (Aᵀ *ᵥ m) ⬝ᵥ (Aᵀ *ᵥ m) = m ⬝ᵥ m := by
-    rw [dotProduct_mulVec, vecMul_transpose, mulVec_mulVec, frame_mul_transpose, one_mulVec,
-      dotProduct_comm]
-  rw [decayAngularDistribution_eq, trace_reInFrame, reInFrame_def, hm, ← mulVec_mulVec,
-    ← mulVec_mulVec, dotProduct_mulVec m A, ← mulVec_transpose]
+  -- a quadratic form at `Aᵀ m` is the conjugated form at `m`; for `M = 1` it is `m ⬝ᵥ m`
+  have key (M : Matrix (Fin 3) (Fin 3) ℝ) :
+      (Aᵀ *ᵥ m) ⬝ᵥ (M *ᵥ (Aᵀ *ᵥ m)) = m ⬝ᵥ ((A * M * Aᵀ) *ᵥ m) := by
+    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec m A, ← mulVec_transpose]
+  have hA : A * Aᵀ = 1 := orthogonalGroup.coe_mul_transpose F
+  have hm : (Aᵀ *ᵥ m) ⬝ᵥ (Aᵀ *ᵥ m) = m ⬝ᵥ m := by simpa [hA] using key 1
+  rw [decayAngularDistribution_eq, reInFrame_def, hm, key]
 
 /-! ### The polarization coefficients -/
 
@@ -184,96 +177,106 @@ theorem decayAngularDistribution_transpose_mulVec (m : Fin 3 → ℝ) :
 the coefficient of `cos² θ` in the decay angular distribution. -/
 noncomputable def lambdaTheta (F : orthogonalGroup (Fin 3) ℝ) (ρ : Matrix (Fin 3) (Fin 3) ℂ) :
     ℝ :=
-  ((reInFrame F ρ).trace - 3 * reInFrame F ρ 2 2) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2)
+  (ρ.trace.re - 3 * reInFrame F ρ 2 2) / (ρ.trace.re + reInFrame F ρ 2 2)
 
 /-- The azimuthal anisotropy `λ_φ` in the frame `F`: the coefficient of `sin² θ cos 2φ`. -/
 noncomputable def lambdaPhi (F : orthogonalGroup (Fin 3) ℝ) (ρ : Matrix (Fin 3) (Fin 3) ℂ) :
     ℝ :=
-  (reInFrame F ρ 1 1 - reInFrame F ρ 0 0) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2)
+  (reInFrame F ρ 1 1 - reInFrame F ρ 0 0) / (ρ.trace.re + reInFrame F ρ 2 2)
 
 /-- The polar-azimuthal correlation `λ_θφ` in the frame `F`: the coefficient of
 `sin 2θ cos φ`. -/
 noncomputable def lambdaThetaPhi (F : orthogonalGroup (Fin 3) ℝ)
     (ρ : Matrix (Fin 3) (Fin 3) ℂ) : ℝ :=
-  -(reInFrame F ρ 0 2 + reInFrame F ρ 2 0) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2)
+  -(reInFrame F ρ 0 2 + reInFrame F ρ 2 0) / (ρ.trace.re + reInFrame F ρ 2 2)
 
 /-- The coefficient `λ_φ^⊥` of `sin² θ sin 2φ` in the frame `F`; it vanishes for a density
 matrix symmetric under reflection in the `xz`-plane of `F`. -/
 noncomputable def lambdaPhiPerp (F : orthogonalGroup (Fin 3) ℝ)
     (ρ : Matrix (Fin 3) (Fin 3) ℂ) : ℝ :=
-  -(reInFrame F ρ 0 1 + reInFrame F ρ 1 0) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2)
+  -(reInFrame F ρ 0 1 + reInFrame F ρ 1 0) / (ρ.trace.re + reInFrame F ρ 2 2)
 
 /-- The coefficient `λ_θφ^⊥` of `sin 2θ sin φ` in the frame `F`; it vanishes for a density
 matrix symmetric under reflection in the `xz`-plane of `F`. -/
 noncomputable def lambdaThetaPhiPerp (F : orthogonalGroup (Fin 3) ℝ)
     (ρ : Matrix (Fin 3) (Fin 3) ℂ) : ℝ :=
-  -(reInFrame F ρ 1 2 + reInFrame F ρ 2 1) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2)
+  -(reInFrame F ρ 1 2 + reInFrame F ρ 2 1) / (ρ.trace.re + reInFrame F ρ 2 2)
 
 theorem lambdaTheta_def : lambdaTheta F ρ =
-    ((reInFrame F ρ).trace - 3 * reInFrame F ρ 2 2) /
-      ((reInFrame F ρ).trace + reInFrame F ρ 2 2) :=
+    (ρ.trace.re - 3 * reInFrame F ρ 2 2) /
+      (ρ.trace.re + reInFrame F ρ 2 2) :=
   (rfl)
 
 theorem lambdaPhi_def : lambdaPhi F ρ =
-    (reInFrame F ρ 1 1 - reInFrame F ρ 0 0) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2) :=
+    (reInFrame F ρ 1 1 - reInFrame F ρ 0 0) / (ρ.trace.re + reInFrame F ρ 2 2) :=
   (rfl)
 
 theorem lambdaThetaPhi_def : lambdaThetaPhi F ρ =
-    -(reInFrame F ρ 0 2 + reInFrame F ρ 2 0) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2) :=
+    -(reInFrame F ρ 0 2 + reInFrame F ρ 2 0) / (ρ.trace.re + reInFrame F ρ 2 2) :=
   (rfl)
 
 theorem lambdaPhiPerp_def : lambdaPhiPerp F ρ =
-    -(reInFrame F ρ 0 1 + reInFrame F ρ 1 0) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2) :=
+    -(reInFrame F ρ 0 1 + reInFrame F ρ 1 0) / (ρ.trace.re + reInFrame F ρ 2 2) :=
   (rfl)
 
 theorem lambdaThetaPhiPerp_def : lambdaThetaPhiPerp F ρ =
-    -(reInFrame F ρ 1 2 + reInFrame F ρ 2 1) / ((reInFrame F ρ).trace + reInFrame F ρ 2 2) :=
+    -(reInFrame F ρ 1 2 + reInFrame F ρ 2 1) / (ρ.trace.re + reInFrame F ρ 2 2) :=
   (rfl)
+
+/-- Rescaling `ρ` by a real number rescales the real part of its trace. -/
+theorem re_trace_smul (c : ℝ) : ((c : ℂ) • ρ).trace.re = c * ρ.trace.re := by
+  rw [trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
+
+/-- Rescaling `ρ` by a real number rescales each of its components in the frame `F`. -/
+theorem reInFrame_smul_apply (c : ℝ) (i j : Fin 3) :
+    reInFrame F ((c : ℂ) • ρ) i j = c * reInFrame F ρ i j := by
+  rw [reInFrame_smul, Matrix.smul_apply, smul_eq_mul]
 
 /-- `λ_θ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaTheta_smul {c : ℝ} (hc : c ≠ 0) : lambdaTheta F ((c : ℂ) • ρ) = lambdaTheta F ρ := by
-  simp only [lambdaTheta_def, reInFrame_smul, trace_smul, Matrix.smul_apply, smul_eq_mul]
-  convert mul_div_mul_left _ _ hc using 2 <;> ring
+  simp only [lambdaTheta_def, re_trace_smul, reInFrame_smul_apply, ← mul_sub, ← mul_add,
+    mul_left_comm _ c, mul_div_mul_left _ _ hc]
 
 /-- `λ_φ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhi_smul {c : ℝ} (hc : c ≠ 0) : lambdaPhi F ((c : ℂ) • ρ) = lambdaPhi F ρ := by
-  simp only [lambdaPhi_def, reInFrame_smul, trace_smul, Matrix.smul_apply, smul_eq_mul]
-  convert mul_div_mul_left _ _ hc using 2 <;> ring
+  simp only [lambdaPhi_def, re_trace_smul, reInFrame_smul_apply, ← mul_sub, ← mul_add,
+    mul_div_mul_left _ _ hc]
 
 /-- `λ_θφ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhi_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaThetaPhi F ((c : ℂ) • ρ) = lambdaThetaPhi F ρ := by
-  simp only [lambdaThetaPhi_def, reInFrame_smul, trace_smul, Matrix.smul_apply, smul_eq_mul]
-  convert mul_div_mul_left _ _ hc using 2 <;> ring
+  simp only [lambdaThetaPhi_def, re_trace_smul, reInFrame_smul_apply, ← mul_add, ← mul_neg,
+    mul_div_mul_left _ _ hc]
 
 /-- `λ_φ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaPhiPerp F ((c : ℂ) • ρ) = lambdaPhiPerp F ρ := by
-  simp only [lambdaPhiPerp_def, reInFrame_smul, trace_smul, Matrix.smul_apply, smul_eq_mul]
-  convert mul_div_mul_left _ _ hc using 2 <;> ring
+  simp only [lambdaPhiPerp_def, re_trace_smul, reInFrame_smul_apply, ← mul_add, ← mul_neg,
+    mul_div_mul_left _ _ hc]
 
 /-- `λ_θφ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaThetaPhiPerp F ((c : ℂ) • ρ) = lambdaThetaPhiPerp F ρ := by
-  simp only [lambdaThetaPhiPerp_def, reInFrame_smul, trace_smul, Matrix.smul_apply, smul_eq_mul]
-  convert mul_div_mul_left _ _ hc using 2 <;> ring
+  simp only [lambdaThetaPhiPerp_def, re_trace_smul, reInFrame_smul_apply, ← mul_add, ← mul_neg,
+    mul_div_mul_left _ _ hc]
 
 /-- For a positive semidefinite `ρ`, the normaliser `tr ρ + ρ_zz` of the coefficients is
 non-negative. -/
-theorem trace_add_reInFrame_apply_two_two_nonneg {ρ : Matrix (Fin 3) (Fin 3) ℂ}
-    (hρ : ρ.PosSemidef) : 0 ≤ (reInFrame F ρ).trace + reInFrame F ρ 2 2 :=
-  add_nonneg (posSemidef_reInFrame F hρ).trace_nonneg (posSemidef_reInFrame F hρ).diag_nonneg
+theorem re_trace_add_reInFrame_apply_two_two_nonneg {ρ : Matrix (Fin 3) (Fin 3) ℂ}
+    (hρ : ρ.PosSemidef) : 0 ≤ ρ.trace.re + reInFrame F ρ 2 2 := by
+  rw [← trace_reInFrame]
+  exact add_nonneg (posSemidef_reInFrame F hρ).trace_nonneg (posSemidef_reInFrame F hρ).diag_nonneg
 
 /-- For a positive semidefinite `ρ`, the normaliser `tr ρ + ρ_zz` of the coefficients vanishes
 exactly when the diagonal of `reInFrame F ρ` does; every coefficient is then `0`. -/
-theorem trace_add_reInFrame_apply_two_two_eq_zero_iff {ρ : Matrix (Fin 3) (Fin 3) ℂ}
+theorem re_trace_add_reInFrame_apply_two_two_eq_zero_iff {ρ : Matrix (Fin 3) (Fin 3) ℂ}
     (hρ : ρ.PosSemidef) :
-    (reInFrame F ρ).trace + reInFrame F ρ 2 2 = 0 ↔ ∀ i, reInFrame F ρ i i = 0 := by
+    ρ.trace.re + reInFrame F ρ 2 2 = 0 ↔ ∀ i, reInFrame F ρ i i = 0 := by
   have hR := posSemidef_reInFrame F hρ
   have hx := hR.diag_nonneg (i := 0)
   have hy := hR.diag_nonneg (i := 1)
   have hz := hR.diag_nonneg (i := 2)
-  rw [trace_fin_three]
+  rw [← trace_reInFrame, trace_fin_three]
   refine ⟨fun h i => ?_, fun h => by rw [h 0, h 1, h 2]; norm_num⟩
   fin_cases i <;> dsimp <;> linarith
 
@@ -282,16 +285,17 @@ with polar angle `θ` and azimuth `φ` with respect to the frame `F`, the angula
 `(1 + λ_θ cos² θ + λ_φ sin² θ cos 2φ + λ_θφ sin 2θ cos φ + λ_φ^⊥ sin² θ sin 2φ
   + λ_θφ^⊥ sin 2θ sin φ)` up to the normalisation `(tr ρ + ρ_zz) / 2`. -/
 theorem decayAngularDistribution_eq_lambda (θ φ : ℝ)
-    (h : (reInFrame F ρ).trace + reInFrame F ρ 2 2 ≠ 0) :
+    (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
     decayAngularDistribution ρ
         ((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ *ᵥ ![sin θ * cos φ, sin θ * sin φ, cos θ]) =
-      ((reInFrame F ρ).trace + reInFrame F ρ 2 2) / 2 *
+      (ρ.trace.re + reInFrame F ρ 2 2) / 2 *
         (1 + lambdaTheta F ρ * cos θ ^ 2 + lambdaPhi F ρ * sin θ ^ 2 * cos (2 * φ) +
           lambdaThetaPhi F ρ * sin (2 * θ) * cos φ +
           lambdaPhiPerp F ρ * sin θ ^ 2 * sin (2 * φ) +
           lambdaThetaPhiPerp F ρ * sin (2 * θ) * sin φ) := by
   rw [decayAngularDistribution_transpose_mulVec, lambdaTheta_def, lambdaPhi_def,
     lambdaThetaPhi_def, lambdaPhiPerp_def, lambdaThetaPhiPerp_def]
+  rw [← trace_reInFrame F ρ] at h ⊢
   set R := reInFrame F ρ
   simp only [trace_fin_three, dotProduct, mulVec, Fin.sum_univ_three, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at h ⊢
@@ -319,17 +323,17 @@ theorem lambda_mem_polarizationRegion {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : �
     (lambdaTheta F ρ, lambdaPhi F ρ, lambdaThetaPhi F ρ) ∈ polarizationRegion := by
   have hR := posSemidef_reInFrame F hρ
   rw [lambdaTheta_def, lambdaPhi_def, lambdaThetaPhi_def]
-  rcases (trace_add_reInFrame_apply_two_two_nonneg F hρ).eq_or_lt with hD | hD
+  rcases (re_trace_add_reInFrame_apply_two_two_nonneg F hρ).eq_or_lt with hD | hD
   · -- a vanishing normaliser makes the triple `(0, 0, 0)`, which lies in the region
     rw [← hD, div_zero, div_zero, div_zero]
     norm_num
+  rw [← trace_reInFrame F ρ, trace_fin_three] at hD ⊢
   set R := reInFrame F ρ
   have hx := hR.diag_nonneg (i := 0)
   have hy := hR.diag_nonneg (i := 1)
   have hz := hR.diag_nonneg (i := 2)
   have hc := hR.sq_apply_le 0 2
   have hsymm : R 2 0 = R 0 2 := by simpa using hR.1.apply 0 2
-  rw [trace_fin_three] at hD ⊢
   rw [hsymm]
   refine ⟨?_, abs_le.mpr ⟨?_, ?_⟩, ?_⟩
   · rw [div_le_one hD]; linarith
@@ -371,17 +375,20 @@ theorem exists_posSemidef_of_mem_polarizationRegion {p : ℝ × ℝ × ℝ}
     field_simp
     ring
   set A := (F : Matrix (Fin 3) (Fin 3) ℝ)
-  have hA : A * Aᵀ = 1 := frame_mul_transpose F
+  have hA : A * Aᵀ = 1 := orthogonalGroup.coe_mul_transpose F
   have hre : reInFrame F ((Aᵀ * R₀ * A).map ((↑) : ℝ → ℂ)) = R₀ := by
     have : ((Aᵀ * R₀ * A).map ((↑) : ℝ → ℂ)).map Complex.re = Aᵀ * R₀ * A := by ext; simp
-    rw [reInFrame_def, this, ← mul_assoc, ← mul_assoc, hA, one_mul, mul_assoc, hA, mul_one]
-  refine ⟨(Aᵀ * R₀ * A).map (↑), ?_, ?_, ?_⟩
+    rw [reInFrame_def, this, show (F : Matrix (Fin 3) (Fin 3) ℝ) = A from rfl]
+    simp [← Matrix.mul_assoc, hA, Matrix.mul_assoc _ A Aᵀ]
+  have hρtr : ((Aᵀ * R₀ * A).map ((↑) : ℝ → ℂ)).trace = 1 := by
+    have h : (Aᵀ * R₀ * A).trace = 1 := by rw [trace_mul_cycle, hA, Matrix.one_mul, htr]
+    rw [← Complex.ofReal_one, ← h]
+    simp [trace]
+  refine ⟨(Aᵀ * R₀ * A).map (↑), ?_, hρtr, ?_⟩
   · refine posSemidef_map_ofReal_iff.mpr ?_
     simpa [conjTranspose_eq_transpose_of_trivial] using hR₀psd.conjTranspose_mul_mul_same A
-  · have h : (Aᵀ * R₀ * A).trace = 1 := by rw [trace_mul_cycle, hA, Matrix.one_mul, htr]
-    rw [← Complex.ofReal_one, ← h]
-    exact (AddMonoidHom.map_trace Complex.ofRealHom _).symm
-  · rw [lambdaTheta_def, lambdaPhi_def, lambdaThetaPhi_def, hre, htr, h₀₀, h₁₁, h₂₂, h₀₂, h₂₀]
+  · rw [lambdaTheta_def, lambdaPhi_def, lambdaThetaPhi_def, hre, hρtr, Complex.one_re, h₀₀, h₁₁,
+      h₂₂, h₀₂, h₂₀]
     refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> field_simp <;> ring
 
 /-- **The physical region of the polarization coefficients.** In any frame, a point
@@ -448,27 +455,27 @@ theorem lambdaTilde_def :
 
 /-- The exceptional locus `λ_φ = 1` of `lambdaTilde` is where the `yy` component of `ρ` in the
 frame `F` carries the whole trace. -/
-theorem lambdaPhi_eq_one_iff (h : (reInFrame F ρ).trace + reInFrame F ρ 2 2 ≠ 0) :
+theorem lambdaPhi_eq_one_iff (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
     lambdaPhi F ρ = 1 ↔ reInFrame F ρ 1 1 = ρ.trace.re := by
   rw [lambdaPhi_def, div_eq_one_iff_eq h, ← trace_reInFrame F ρ, trace_fin_three]
   constructor <;> intro h' <;> linarith
 
 /-- `lambdaTilde` in terms of the `yy` component of `ρ` in the frame `F` and the trace of `ρ`. -/
-theorem lambdaTilde_eq (h : (reInFrame F ρ).trace + reInFrame F ρ 2 2 ≠ 0) :
+theorem lambdaTilde_eq (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
     lambdaTilde F ρ =
       (3 * reInFrame F ρ 1 1 - ρ.trace.re) / (ρ.trace.re - reInFrame F ρ 1 1) := by
   -- numerator and denominator of `lambdaTilde` are twice those of the target over the
   -- common normaliser `tr ρ + ρ_zz`
   have hnum : lambdaTheta F ρ + 3 * lambdaPhi F ρ = 2 * (3 * reInFrame F ρ 1 1 - ρ.trace.re) /
-      ((reInFrame F ρ).trace + reInFrame F ρ 2 2) := by
-    rw [lambdaTheta_def, lambdaPhi_def, ← trace_reInFrame F ρ]
-    rw [trace_fin_three] at h ⊢
+      (ρ.trace.re + reInFrame F ρ 2 2) := by
+    rw [lambdaTheta_def, lambdaPhi_def]
+    rw [← trace_reInFrame F ρ, trace_fin_three] at h ⊢
     field_simp
     ring
   have hden : 1 - lambdaPhi F ρ = 2 * (ρ.trace.re - reInFrame F ρ 1 1) /
-      ((reInFrame F ρ).trace + reInFrame F ρ 2 2) := by
-    rw [lambdaPhi_def, ← trace_reInFrame F ρ]
-    rw [trace_fin_three] at h ⊢
+      (ρ.trace.re + reInFrame F ρ 2 2) := by
+    rw [lambdaPhi_def]
+    rw [← trace_reInFrame F ρ, trace_fin_three] at h ⊢
     field_simp
     ring
   rw [lambdaTilde_def, hnum, hden, div_div_div_cancel_right₀ h, mul_div_mul_left _ _ two_ne_zero]
@@ -478,9 +485,9 @@ theorem lambdaTilde_eq (h : (reInFrame F ρ).trace + reInFrame F ρ 2 2 ≠ 0) :
 theorem lambdaTilde_eq_of_posSemidef {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemidef) :
     lambdaTilde F ρ =
       (3 * reInFrame F ρ 1 1 - ρ.trace.re) / (ρ.trace.re - reInFrame F ρ 1 1) := by
-  by_cases hD : (reInFrame F ρ).trace + reInFrame F ρ 2 2 = 0
+  by_cases hD : ρ.trace.re + reInFrame F ρ 2 2 = 0
   · -- the diagonal vanishes, so both sides are `0`
-    have hd := (trace_add_reInFrame_apply_two_two_eq_zero_iff F hρ).mp hD
+    have hd := (re_trace_add_reInFrame_apply_two_two_eq_zero_iff F hρ).mp hD
     have hT : ρ.trace.re = 0 := by
       rw [← trace_reInFrame, trace_fin_three, hd 0, hd 1, hd 2]
       norm_num
