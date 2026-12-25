@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic
+import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Asymptotics
 import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Basic
 
 /-!
@@ -14,9 +15,9 @@ import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Basic
 The squared light-cone wave functions of a virtual photon splitting into a quark-antiquark dipole
 (`EpsilonEridani.QFT.SmallX.photonWaveFunctionSqT`,
 `EpsilonEridani.QFT.SmallX.photonWaveFunctionSqL` in
-`EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunction`, which has the physics, the normalisation and
-the references) depend on the transverse separation `r` only through the dipole size
-`ρ = ‖r‖`:
+`EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunction.Basic`, which has the physics, the
+normalisation and the references) depend on the transverse separation `r` only through the dipole
+size `ρ = ‖r‖`:
 
 ```
 |Ψ_T|² = (2 N_c α_em e_f² / π) [(z² + (1-z)²) ε² K₁(ε ρ)² + m_f² K₀(ε ρ)²],
@@ -498,34 +499,34 @@ theorem mul_exp_neg_div_sq_le_photonWaveFunctionSqTRadial (hα : 0 ≤ αem)
 /-! ### Continuity -/
 
 /-- The radial profile of `|Ψ_T|²` depends continuously on the quark mass, the virtuality, the
-momentum fraction and the dipole size at every point where these do, provided `ε > 0` and `ρ > 0`
+momentum fraction and the dipole size at every point where these do, provided `ε > 0` and `ρ ≠ 0`
 there. -/
 @[fun_prop]
 protected theorem _root_.ContinuousAt.photonWaveFunctionSqTRadial {X : Type*} [TopologicalSpace X]
     {m Q2 z ρ : X → ℝ} {x : X} (hm : ContinuousAt m x) (hQ : ContinuousAt Q2 x)
     (hz : ContinuousAt z x) (hρ : ContinuousAt ρ x) (hε : 0 < photonEpsilon (m x) (Q2 x) (z x))
-    (hρ0 : 0 < ρ x) :
+    (hρ0 : ρ x ≠ 0) :
     ContinuousAt (fun y ↦ SmallX.photonWaveFunctionSqTRadial Nc αem e (m y) (Q2 y) (z y) (ρ y))
       x := by
   have hK₀ : ContinuousAt (fun y ↦ besselK 0 (photonEpsilon (m y) (Q2 y) (z y) * ρ y)) x :=
-    ContinuousAt.besselK 0 (by fun_prop) (mul_pos hε hρ0).ne'
+    ContinuousAt.besselK 0 (by fun_prop) (mul_ne_zero hε.ne' hρ0)
   have hK₁ : ContinuousAt (fun y ↦ besselK 1 (photonEpsilon (m y) (Q2 y) (z y) * ρ y)) x :=
-    ContinuousAt.besselK 1 (by fun_prop) (mul_pos hε hρ0).ne'
+    ContinuousAt.besselK 1 (by fun_prop) (mul_ne_zero hε.ne' hρ0)
   simp only [photonWaveFunctionSqTRadial_def]
   fun_prop
 
 /-- The radial profile of `|Ψ_L|²` depends continuously on the quark mass, the virtuality, the
-momentum fraction and the dipole size at every point where these do, provided `ε > 0` and `ρ > 0`
+momentum fraction and the dipole size at every point where these do, provided `ε > 0` and `ρ ≠ 0`
 there. -/
 @[fun_prop]
 protected theorem _root_.ContinuousAt.photonWaveFunctionSqLRadial {X : Type*} [TopologicalSpace X]
     {m Q2 z ρ : X → ℝ} {x : X} (hm : ContinuousAt m x) (hQ : ContinuousAt Q2 x)
     (hz : ContinuousAt z x) (hρ : ContinuousAt ρ x) (hε : 0 < photonEpsilon (m x) (Q2 x) (z x))
-    (hρ0 : 0 < ρ x) :
+    (hρ0 : ρ x ≠ 0) :
     ContinuousAt (fun y ↦ SmallX.photonWaveFunctionSqLRadial Nc αem e (m y) (Q2 y) (z y) (ρ y))
       x := by
   have hK₀ : ContinuousAt (fun y ↦ besselK 0 (photonEpsilon (m y) (Q2 y) (z y) * ρ y)) x :=
-    ContinuousAt.besselK 0 (by fun_prop) (mul_pos hε hρ0).ne'
+    ContinuousAt.besselK 0 (by fun_prop) (mul_ne_zero hε.ne' hρ0)
   simp only [photonWaveFunctionSqLRadial_def]
   fun_prop
 

@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunctionRadial
+public import EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunction.Radial
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Asymptotics
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -69,12 +70,12 @@ The results are the analytic properties a dipole cross section is integrated aga
 The scale `ε` (`EpsilonEridani.QFT.SmallX.photonEpsilon`) and the radial profiles
 (`EpsilonEridani.QFT.SmallX.photonWaveFunctionSqTRadial`,
 `EpsilonEridani.QFT.SmallX.photonWaveFunctionSqLRadial`), as functions of the dipole size `ρ`, are
-defined in `EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunctionRadial`.
+defined in `EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunction.Radial`.
 
 ## Main statements
 
 Every statement about `|Ψ_T|²` or `|Ψ_L|²` below, except the vector-only ones listed next, is first
-proved for the radial profile in `EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunctionRadial`, under
+proved for the radial profile in `EpsilonEridani.QFT.SmallX.Dipole.PhotonWaveFunction.Radial`, under
 the name with `Radial` appended to the wave function (for instance
 `photonWaveFunctionSqTRadial_le_mul_one_div_sq`,
 `ContinuousAt.photonWaveFunctionSqLRadial`), with the dipole size `ρ` in place of `‖r‖`; the
@@ -476,7 +477,7 @@ protected theorem _root_.ContinuousAt.photonWaveFunctionSqT {X : Type*} [Topolog
     (hε : 0 < photonEpsilon (m x) (Q2 x) (z x)) (hr0 : r x ≠ 0) :
     ContinuousAt (fun y ↦ SmallX.photonWaveFunctionSqT Nc αem e (m y) (Q2 y) (z y) (r y)) x := by
   simp only [photonWaveFunctionSqT_def]
-  exact ContinuousAt.photonWaveFunctionSqTRadial hm hQ hz hr.norm hε (norm_pos_iff.2 hr0)
+  exact ContinuousAt.photonWaveFunctionSqTRadial hm hQ hz hr.norm hε (norm_ne_zero_iff.2 hr0)
 
 /-- `|Ψ_L|²` depends continuously on the quark mass, the virtuality, the momentum fraction and the
 separation at every point where these do, provided `ε > 0` and `r ≠ 0` there. -/
@@ -487,7 +488,7 @@ protected theorem _root_.ContinuousAt.photonWaveFunctionSqL {X : Type*} [Topolog
     (hε : 0 < photonEpsilon (m x) (Q2 x) (z x)) (hr0 : r x ≠ 0) :
     ContinuousAt (fun y ↦ SmallX.photonWaveFunctionSqL Nc αem e (m y) (Q2 y) (z y) (r y)) x := by
   simp only [photonWaveFunctionSqL_def]
-  exact ContinuousAt.photonWaveFunctionSqLRadial hm hQ hz hr.norm hε (norm_pos_iff.2 hr0)
+  exact ContinuousAt.photonWaveFunctionSqLRadial hm hQ hz hr.norm hε (norm_ne_zero_iff.2 hr0)
 
 /-- `|Ψ_T|²` is jointly continuous in the quark mass, the virtuality, the momentum fraction and the
 separation at every point with `ε > 0` and `r ≠ 0`. -/
