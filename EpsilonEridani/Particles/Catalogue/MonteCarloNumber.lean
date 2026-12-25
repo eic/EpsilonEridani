@@ -265,16 +265,12 @@ theorem flavor_natCast (n : ℕ) : flavor n = particleFlavor n := by
 antiparticle, whose additive quantum numbers are negated. -/
 @[simp]
 theorem flavor_neg (k : ℤ) : flavor (-k) = (flavor k).map Neg.neg := by
-  rcases lt_trichotomy k 0 with hk | rfl | hk
-  · simp only [flavor, Int.natAbs_neg, Option.map_map]
-    congr 1
-    funext a
-    simp [hk, hk.le]
+  obtain rfl | hk := eq_or_ne k 0
   · simp [flavor, show particleFlavor 0 = none by decide +kernel]
-  · simp only [flavor, Int.natAbs_neg, Option.map_map]
-    congr 1
-    funext a
-    simp [hk, hk.not_gt]
+  simp only [flavor, Int.natAbs_neg, Option.map_map]
+  congr 1
+  funext a
+  rcases hk.lt_or_gt with hk | hk <;> simp [hk, hk.not_gt]
 
 /-- The flavour assignment agrees with the antiparticle map: if a record carries the additive
 numbers of the code `k`, its antiparticle record carries those of `-k`. -/
@@ -365,12 +361,12 @@ private theorem odd_nJ_sub_one_iff_of_particleFlavor_eq_some {n : ℕ} {a : Addi
   rcases hcode with hm | hB
   · rw [particleFlavor_of_isMesonCode hm, Option.some_inj] at ha
     subst ha
-    have hJ := hm.2.2.2.2.2
+    have ⟨_, _, _, _, _, hJ⟩ := hm
     simp only [baryon3_mesonFlavor hm, lepton_mesonFlavor, Nat.odd_iff, Int.odd_iff]
     omega
   · rw [particleFlavor_of_isBaryonCode hB, Option.some_inj] at ha
     subst ha
-    obtain ⟨hJ, hJ₀⟩ := hB.2.2.2.2.2.2.2
+    have ⟨_, _, _, _, _, _, _, hJ, hJ₀⟩ := hB
     simp only [baryon3_baryonFlavor hB, lepton_baryonFlavor, Nat.odd_iff, Int.odd_iff]
     omega
 

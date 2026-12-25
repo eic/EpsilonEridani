@@ -156,11 +156,12 @@ instance : AddCommGroup AdditiveQuantumNumbers where
   zsmul_neg' _ _ := by ext <;> simp [Int.negSucc_eq, add_mul]
 
 /-- The additive quantum numbers of a particle and its antiparticle vanish together. -/
-@[simp]
 theorem isAllZero_neg : (-a).IsAllZero ↔ a.IsAllZero := by
   simp [isAllZero_iff]
 
-/-- All additive quantum numbers vanish exactly when they are the zero of the group. -/
+/-- All additive quantum numbers vanish exactly when they are the zero of the group. This is the
+simp normal form of `IsAllZero`. -/
+@[simp]
 theorem isAllZero_iff_eq_zero : a.IsAllZero ↔ a = 0 := by
   simp [AdditiveQuantumNumbers.ext_iff, isAllZero_iff]
 
