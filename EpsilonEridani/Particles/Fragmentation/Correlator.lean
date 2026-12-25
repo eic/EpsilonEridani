@@ -350,6 +350,12 @@ theorem isFiniteMeasure_fractionMeasure_iff :
     IsFiniteMeasure (K.fractionMeasure μ r A) ↔ IsFiniteMeasure (K.spectralMeasure μ r A) := by
   rw [fractionMeasure_def, Measure.isFiniteMeasure_map_iff measurable_inv.aemeasurable]
 
+/-- The fraction spectrum inherits σ-finiteness from the frequency spectrum. -/
+instance instSigmaFiniteFractionMeasure [SigmaFinite (K.spectralMeasure μ r A)] :
+    SigmaFinite (K.fractionMeasure μ r A) := by
+  rw [fractionMeasure_def]
+  exact (MeasurableEquiv.inv ℝ).sigmaFinite_map
+
 /-- Lower integration against the fraction spectrum is the weighted lower integral of the test
 function evaluated at each state's momentum fraction. -/
 theorem lintegral_fractionMeasure (hr : Measurable fun x => K.frequency (r x))
