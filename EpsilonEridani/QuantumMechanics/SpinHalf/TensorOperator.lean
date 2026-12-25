@@ -21,7 +21,6 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Analysis.InnerProductSpace.NormPow
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -296,10 +295,9 @@ theorem tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one
       (8 : ℂ) • χ - (2 : ℂ) • tensorForceOperatorAt n.ofLp χ := by
   have h1 : n.ofLp ⬝ᵥ n.ofLp = 1 := by
     simpa [hn] using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) n
-  rw [← mul_apply_eq_comp, tensorForceOperatorAt_mul_self, h1, LinearMap.add_apply,
-    LinearMap.smul_apply, LinearMap.smul_apply, (symmetrizer_apply_eq_self_iff χ).2 hχ]
-  simp only [Complex.ofReal_one, mul_one, one_pow, neg_smul]
-  abel
+  rw [← mul_apply_eq_comp, tensorForceOperatorAt_mul_self, h1]
+  simp [(symmetrizer_apply_eq_self_iff χ).2 hχ]
+  module
 
 /-! ### The total spin -/
 
@@ -461,9 +459,8 @@ theorem differentiableAt_tensorForceOperator
     (hψ : DifferentiableAt ℝ ψ x) :
     DifferentiableAt ℝ (tensorForceOperator ψ) x := by
   rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ)]
-  exact ((TauCeti.differentiableAt_comp_norm_iff hx).2 (((differentiableAt_id.pow 2).inv
-      (by simpa using hx) : DifferentiableAt ℝ (fun s : ℝ ↦ (s ^ 2)⁻¹) ‖x‖).hasDerivAt.ofReal_comp
-      |>.differentiableAt)).smul
+  exact (Complex.ofRealCLM.differentiableAt.comp x
+      ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx))).smul
     (differentiableAt_tensorForceOperatorAt_apply hψ)
 
 /-- The orbital angular momentum of the quadratic tensor operator field `r ↦ S₁₂(r)` is
@@ -531,9 +528,8 @@ theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
         (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ) x := by
   rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ),
     totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ (((s ^ 2)⁻¹ : ℝ) : ℂ)) b _
-      ((TauCeti.differentiableAt_comp_norm_iff hx).2 (((differentiableAt_id.pow 2).inv
-        (by simpa using hx) : DifferentiableAt ℝ (fun s : ℝ ↦ (s ^ 2)⁻¹) ‖x‖).hasDerivAt.ofReal_comp
-        |>.differentiableAt))
+      (Complex.ofRealCLM.differentiableAt.comp x
+        ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx)))
       (differentiableAt_tensorForceOperatorAt_apply hψ),
     totalAngularMomentumAlong_tensorForceOperatorAt_apply b hψ,
     tensorForceOperator_apply_eq_inv_norm_sq_smul]
