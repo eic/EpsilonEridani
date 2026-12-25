@@ -30,9 +30,9 @@ of the resulting jets rests on.
   frame. The two agree only for momenta of nonnegative energy and nonzero spatial norm and
   `Q² > 0`: `durhamY` returns `0` at a zero spatial norm or `Q² ≤ 0`, while `durhamDist` keeps its
   formula, with `cos θ_ab = 0` at a zero spatial norm; and `durhamY` squares the smaller energy,
-  while `durhamDist` takes the smaller square, which differ when an energy is negative. It is a
-  pair distance only: the exclusive Durham algorithm clusters against a cut on `y_ab` and has no
-  beam distance.
+  while `durhamDist` takes the smaller square, which differ when an energy is negative.
+  `Frame.durhamMeasure` pairs `durhamDist` with a constant beam distance `b`. When `b` is at least
+  the cut, `ClusterStep` implements exclusive Durham clustering with this measure.
 * `ClusteringMeasure.absSub d` is a toy measure on `ℝ`, with pair distance `|a - b|` and the
   constant beam distance `d`.
 

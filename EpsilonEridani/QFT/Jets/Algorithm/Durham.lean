@@ -27,10 +27,11 @@ nonempty input.
 `Frame.durhamMergeScale` records the scale of the merge from `k + 1` to `k` jets.
 `Frame.durhamY23` is its specialization to the three-to-two merge. When that merge occurs, its
 scale equals `Frame.durhamResolution` for two jets exactly when all earlier merge scales are at
-most `y₂₃`. An earlier merge can exceed `y₂₃` in the `E` scheme. On a three-particle event `y₂₃`
-equals the two-jet resolution and the minimum pair distance. For events with at most two particles,
-adding a soft momentum sends the scale to zero, and exact collinear splitting preserves it if the
-split momentum has zero energy or nonzero spatial norm.
+most `y₂₃` (`Frame.durhamMergeScale_eq_durhamResolution_iff`). An earlier merge can exceed `y₂₃`
+in the `E` scheme. On a three-particle event `y₂₃` equals the two-jet resolution and the minimum
+pair distance. For events with at most two particles, adding a soft momentum sends the scale to
+zero, and exact collinear splitting preserves it if the split momentum has zero energy or nonzero
+spatial norm.
 
 ## References
 
@@ -341,6 +342,36 @@ theorem durhamMergeScale_le_durhamResolution (k : ℕ) (s : Multiset V) :
     rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk.1 hk.2, ← List.getElem_take (h := hi)]
     exact F.le_durhamResolution_of_mem_take hg hs Q2 hQ2 (List.getElem_mem hi)
   · simpa [durhamMergeScale, hk] using F.durhamResolution_nonneg hg hs Q2 hQ2 k s
+
+/-- The scale of a merge to `k` jets equals the resolution for `k` jets exactly when every
+earlier merge scale is at most that scale. -/
+theorem durhamMergeScale_eq_durhamResolution_iff {s : Multiset V} {k : ℕ}
+    (hk : 0 < k) (h : k < s.card) :
+    F.durhamMergeScale hg hs Q2 hQ2 k s = F.durhamResolution hg hs Q2 hQ2 k s ↔
+      ∀ y ∈ (F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - (k + 1)),
+        y ≤ F.durhamMergeScale hg hs Q2 hQ2 k s := by
+  let l := F.durhamMergeScales hg hs Q2 hQ2 s
+  have hi : s.card - (k + 1) < l.length := by
+    dsimp [l]
+    rw [F.length_durhamMergeScales hg hs Q2 hQ2]
+    omega
+  have htake : l.take (s.card - k) =
+      l.take (s.card - (k + 1)) ++ [F.durhamMergeScale hg hs Q2 hQ2 k s] := by
+    rw [show s.card - k = s.card - (k + 1) + 1 by omega, List.take_succ_eq_append_getElem hi,
+      F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk h]
+  constructor
+  · intro heq y hy
+    rw [heq]
+    apply F.le_durhamResolution_of_mem_take hg hs Q2 hQ2
+    rw [htake]
+    exact List.mem_append_left _ hy
+  · intro hall
+    refine le_antisymm (F.durhamMergeScale_le_durhamResolution hg hs Q2 hQ2 k s) ?_
+    have hne : l.take (s.card - k) ≠ [] := by simp [htake]
+    rw [durhamResolution_def, List.max?_eq_some_max hne, Option.getD_some, List.max_le_iff]
+    intro y hy
+    rw [htake, List.mem_append, List.mem_singleton] at hy
+    exact hy.elim (hall y) Eq.le
 
 /-- On an event with `k + 1` particles the scale and resolution for `k` jets agree. For
 positive `k` they are the scale of the first merge. -/
