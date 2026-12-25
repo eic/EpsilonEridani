@@ -11,6 +11,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -159,12 +160,9 @@ theorem quarkBilocalOfLinkPath_map
     (n : Lorentz.Vector) (Λ : ℝ) (a b : Lorentz.Vector) (v u : H) :
     quarkBilocalOfLinkPath W' ρ ψ' A f L (F n) Λ (F a) (F b) (U v) (U u) =
       quarkBilocalOfLinkPath W ρ ψ (chiralAdjoint S * (A * S)) f L n Λ a b v u := by
-  have hLink : W'.pathLink (L.cutoffPath (F n) Λ (F a) (F b)) =
-      W.pathLink (L.cutoffPath n Λ a b) := by
-    rw [← L.map_cutoffPath F n Λ a b]
-    exact W.pathLink_map W' F hW _
   rw [← quarkBilocalOfLinkPath_endLift W ρ ψ A f L S]
-  simp only [quarkBilocalOfLinkPath_eq_sum, hLink, hψ, LinearMap.comp_apply]
+  simp only [quarkBilocalOfLinkPath_eq_sum, TMD.LinkPath.pathLink_cutoffPath_map W W' F hW,
+    hψ, LinearMap.comp_apply]
 
 /-- Along the straight link path the bilocal is the straight-link bilocal. -/
 @[simp]
@@ -350,6 +348,19 @@ theorem lightFrontFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transverse)
       (Filter.Eventually.of_forall fun z => by
         simp only [phase, Complex.norm_exp_ofReal_mul_I, le_refl])
   simp only [lightFrontFourier_def, ← integral_finsetSum s hi, Finset.mul_sum, phase]
+
+/-- The light-front Fourier phase and separation measure are invariant under a simultaneous
+transverse isometry of momentum and separation. -/
+theorem lightFrontFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
+    (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
+    lightFrontFourier kPlus (R kT) φ =
+      lightFrontFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
+  rw [lightFrontFourier_def, lightFrontFourier_def, Measure.volume_eq_prod,
+    ← R.integral_comp_prodMap_id (volume : Measure ℝ)]
+  apply integral_congr_ae
+  filter_upwards [] with z
+  rcases z with ⟨a, b⟩
+  simp [LinearIsometryEquiv.inner_map_map]
 
 /-- Conjugating and reflecting a profile conjugates its light-front Fourier transform. -/
 theorem lightFrontFourier_eq_conj_of_eq_conj_neg {φ ψ : ℝ × Transverse → ℂ}
@@ -559,6 +570,19 @@ theorem regularQuarkCorrelatorMatrix_apply (v : ι → MomentumEigenstate T p')
     (kT : Transverse) (i : ι) (j : κ) :
     regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT i j =
       regularQuarkCorrelator W ρ ψ A f L Λ (v i) (u j) (h i j) x kT := (rfl)
+
+/-- Replacing the spin insertion by an equal one, with the integrability hypothesis transported
+along the equality, does not change the helicity matrix. This is the form in which a computed
+identity `A = A'` of insertions is used to rewrite a helicity matrix whose integrability argument
+depends on the insertion. -/
+theorem regularQuarkCorrelatorMatrix_congr_spin {A' : Module.End ℂ Dirac} (hA : A = A')
+    (v : ι → MomentumEigenstate T p') (u : κ → MomentumEigenstate T p)
+    (h : ∀ i j, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ (v i) (u j))) (x : ℝ)
+    (kT : Transverse) :
+    regularQuarkCorrelatorMatrix W ρ ψ A' f L Λ v u (fun i j => hA ▸ h i j) x kT =
+      regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u h x kT := by
+  subst hA
+  rfl
 
 /-- Rescaling the spin insertion rescales the helicity matrix. -/
 @[simp]

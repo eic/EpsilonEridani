@@ -43,8 +43,11 @@ directions. For `qhat ℓ ≤ 0`, and in particular in the vacuum `qhat = 0`, it
 
 * `isPathLengthSemigroup_harmonicOscillatorKernel`: the harmonic-oscillator kernel is a convolution
   semigroup in path length.
+* `measurable_harmonicOscillatorKernel`: it is measurable in the path length.
 * `harmonicOscillatorKernel_eq_dirac_iff`: it is the point mass `δ₀`, so there is no broadening,
   exactly when `qhat ℓ ≤ 0`.
+* `charFun_harmonicOscillatorKernel`: its dipole S-matrix is `exp (-qhat ℓ ‖r‖² / 4)` for
+  `qhat ℓ ≥ 0`.
 * `integral_id_harmonicOscillatorKernel`: its mean transverse momentum vanishes.
 * `integral_norm_sq_harmonicOscillatorKernel`: its second moment is `⟨p⊥²⟩ = qhat ℓ` for
   `qhat ℓ ≥ 0`, so the approximation reproduces `qhat` by construction.
@@ -130,6 +133,14 @@ instance (qhat ℓ : ℝ) : IsGaussian (harmonicOscillatorKernel qhat ℓ) := by
   rw [harmonicOscillatorKernel_def]
   infer_instance
 
+/-- The harmonic-oscillator kernel is measurable in the path length, so that it can be averaged
+against a path-length distribution with `MeasureTheory.Measure.bind`. -/
+@[fun_prop]
+theorem measurable_harmonicOscillatorKernel (qhat : ℝ) :
+    Measurable (harmonicOscillatorKernel qhat) := by
+  simp only [funext (harmonicOscillatorKernel_def qhat)]
+  exact measurable_multivariateGaussian.comp (measurable_const.prodMk (by fun_prop))
+
 /-- The harmonic-oscillator kernel is the point mass `δ₀`, that is, there is no broadening,
 exactly when `qhat ℓ ≤ 0`. -/
 theorem harmonicOscillatorKernel_eq_dirac_iff {qhat ℓ : ℝ} :
@@ -156,6 +167,19 @@ theorem harmonicOscillatorKernel_zero_left (ℓ : ℝ) :
 theorem harmonicOscillatorKernel_zero_right (qhat : ℝ) :
     harmonicOscillatorKernel qhat 0 = Measure.dirac 0 :=
   harmonicOscillatorKernel_eq_dirac_iff.2 (by simp)
+
+/-- The dipole S-matrix of the harmonic-oscillator kernel: for `qhat ℓ ≥ 0` its characteristic
+function at transverse size `r` is `exp (-qhat ℓ ‖r‖² / 4)`, so the kernel corresponds to the
+quadratic dipole cross section `qhat ‖r‖² / 4`. -/
+theorem charFun_harmonicOscillatorKernel {qhat ℓ : ℝ} (h : 0 ≤ qhat * ℓ)
+    (r : EuclideanSpace ℝ (Fin 2)) :
+    charFun (harmonicOscillatorKernel qhat ℓ) r =
+      ((Real.exp (-(qhat * ℓ * ‖r‖ ^ 2 / 4)) : ℝ) : ℂ) := by
+  rw [harmonicOscillatorKernel_def, charFun_multivariateGaussian_smul_one 0 (by linarith)]
+  push_cast
+  congr 1
+  simp only [inner_zero_right, Complex.ofReal_zero, zero_mul, zero_sub]
+  ring
 
 /-- The harmonic-oscillator kernel is a convolution semigroup in path length, for every transport
 coefficient `qhat`: Gaussian covariances add under convolution. -/

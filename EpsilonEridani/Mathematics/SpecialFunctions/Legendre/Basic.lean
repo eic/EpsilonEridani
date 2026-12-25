@@ -10,7 +10,10 @@ public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
+import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
 # Legendre polynomials
@@ -37,6 +40,8 @@ unique.
   `(2n choose n) / 2ⁿ`;
 * `legendre_comp_neg_X`: the parity relation `Pₙ (-X) = (-1)ⁿ Pₙ`;
 * `legendre_eval_one`, `legendre_eval_neg_one`: `Pₙ (1) = 1` and `Pₙ (-1) = (-1)ⁿ`;
+* `shiftedLegendre_map_eq_legendre_comp`, `legendre_comp_two_mul_X_sub_one`: Mathlib's shifted
+  polynomial satisfies `Pₙ* (X) = Pₙ (1 - 2X)` and `Pₙ (2X - 1) = (-1)ⁿ Pₙ* (X)`;
 * `derivative_legendre_succ`, `X_mul_derivative_legendre_succ`,
   `one_sub_X_sq_mul_derivative_legendre_succ`: the ladder relations for the derivatives;
 * `derivative_one_sub_X_sq_mul_derivative_legendre`: Legendre's differential equation
@@ -47,11 +52,15 @@ unique.
   against a weight integrable on `[-1, 1]`, with values in a real normed space;
 * `integral_legendre_mul_legendre`, `setIntegral_Icc_legendre_mul_legendre`: the orthogonality
   relation `∫₋₁¹ Pₘ Pₙ = if m = n then 2 / (2n + 1) else 0`, as an interval integral and as a set
-  integral over `Set.Icc (-1) 1`.
+  integral over `Set.Icc (-1) 1`;
+* `setIntegral_Ioc_shiftedLegendre_mul_shiftedLegendre`: the shifted orthogonality relation
+  `∫₀¹ Pₘ* Pₙ* = if m = n then 1 / (2n + 1) else 0`.
 
 Mathlib's `Polynomial.shiftedLegendre` is the integer-coefficient family on `[0, 1]` given by
-explicit coefficients, with its Rodrigues formula. The two are related by
-`Pₙ (x) = shiftedLegendre n ((1 - x) / 2)`; that identification is not formalised here.
+explicit coefficients, with its Rodrigues formula. The identification with `Pₙ (1 - 2X)`
+uses TauCeti's `shiftedLegendre_eval₂_succ_succ` for Bonnet's recurrence in the shifted variable.
+Its orthogonality on `(0, 1]` follows from Legendre orthogonality by the substitution
+`x = (1 - t) / 2`.
 
 ## References
 
@@ -109,6 +118,31 @@ theorem legendre_add_two_eval (n : ℕ) (x : ℝ) : (legendre (n + 2)).eval x =
   rw [eq_div_iff (by positivity), mul_comm]
   exact add_two_mul_legendre_add_two_eval n x
 
+/-- Over the reals, Mathlib's shifted Legendre polynomial is `Pₙ (1 - 2X)`. -/
+theorem shiftedLegendre_map_eq_legendre_comp (n : ℕ) :
+    (shiftedLegendre n).map (Int.castRingHom ℝ) = (legendre n).comp (1 - 2 * X) := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp [shiftedLegendre_zero]
+  | one => simp [shiftedLegendre_one]
+  | more n h₀ h₁ =>
+    have hmap (k : ℕ) :
+        (shiftedLegendre k).eval₂ (Int.castRingHom ℝ[X]) X =
+          (shiftedLegendre k).map (Int.castRingHom ℝ) :=
+      congrArg (fun f => (shiftedLegendre k).eval₂ f X) (RingHom.ext_int _ _)
+    have h := TauCeti.shiftedLegendre_eval₂_succ_succ n (X : ℝ[X])
+    have hl := congrArg (·.comp (1 - 2 * X)) (add_two_mul_legendre_add_two n)
+    simp only [mul_comp, sub_comp, add_comp, natCast_comp, ofNat_comp, one_comp, X_comp,
+      Nat.cast_ofNat] at hl
+    simp only [hmap, h₀, h₁] at h
+    rw [← hl] at h
+    have hne : (n + 2 : ℝ[X]) ≠ 0 := by exact_mod_cast (by omega : n + 2 ≠ 0)
+    exact mul_left_cancel₀ hne h
+
+/-- Mathlib's shifted Legendre polynomial evaluated at `x` equals `Pₙ (1 - 2x)`. -/
+theorem shiftedLegendre_eval_eq_legendre_eval (n : ℕ) (x : ℝ) :
+    ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x = (legendre n).eval (1 - 2 * x) := by
+  simp [shiftedLegendre_map_eq_legendre_comp, eval_comp]
+
 /-- `P₂ = (3X² - 1) / 2`. -/
 theorem legendre_two : legendre 2 = C 2⁻¹ * (3 * X ^ 2 - 1) := by
   rw [legendre_add_two]
@@ -145,6 +179,20 @@ theorem legendre_comp_neg_X (n : ℕ) : (legendre n).comp (-X) = (-1) ^ n * lege
     simp only [mul_comp, sub_comp, add_comp, natCast_comp, ofNat_comp, one_comp, X_comp, h₀, h₁,
       Nat.cast_ofNat] at h
     linear_combination h - (-1) ^ n * add_two_mul_legendre_add_two n
+
+/-- The reflected shifted Legendre polynomial is `Pₙ (2X - 1) = (-1)ⁿ Pₙ* (X)`. -/
+theorem legendre_comp_two_mul_X_sub_one (n : ℕ) :
+    (legendre n).comp (2 * X - 1) = C ((-1) ^ n) * (shiftedLegendre n).map (Int.castRingHom ℝ) := by
+  have harg : (-X : ℝ[X]).comp (1 - 2 * X) = 2 * X - 1 := by
+    rw [neg_comp, X_comp, neg_sub]
+  rw [← harg, ← comp_assoc, legendre_comp_neg_X, mul_comp, pow_comp, neg_comp, one_comp,
+    shiftedLegendre_map_eq_legendre_comp, map_pow, C_neg, C_1]
+
+/-- The reflected shifted Legendre polynomial satisfies `Pₙ (2x - 1) = (-1)ⁿ Pₙ* (x)`. -/
+theorem legendre_eval_two_mul_sub_one_eq_neg_one_pow_mul_shiftedLegendre (n : ℕ) (x : ℝ) :
+    (legendre n).eval (2 * x - 1) =
+      (-1) ^ n * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x := by
+  simpa [eval_comp] using congrArg (eval x) (legendre_comp_two_mul_X_sub_one n)
 
 /-- Parity of the Legendre polynomials, evaluated at a point. -/
 @[simp] theorem legendre_eval_neg (n : ℕ) (x : ℝ) :
@@ -391,6 +439,35 @@ theorem setIntegral_Icc_legendre_mul_legendre (m n : ℕ) :
       if m = n then (2 / (2 * n + 1) : ℝ) else 0 := by
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num),
     integral_legendre_mul_legendre]
+
+/-- Transfer a weighted shifted Legendre integral to an ordinary Legendre integral on
+`[-1, 1]` by the substitution `x = (1 - t) / 2`. -/
+theorem setIntegral_Ioc_mul_shiftedLegendre_eq_half_integral (n : ℕ) (w : ℝ → ℝ) :
+    ∫ x in Set.Ioc (0 : ℝ) 1, w x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
+      (2 : ℝ)⁻¹ * ∫ t in (-1 : ℝ)..1, w ((1 - t) / 2) * (legendre n).eval t := by
+  rw [← intervalIntegral.integral_of_le zero_le_one]
+  let f (t : ℝ) := w ((1 - t) / 2) * (legendre n).eval t
+  calc
+    _ = ∫ x in (0 : ℝ)..1, f (1 - 2 * x) := by
+      apply intervalIntegral.integral_congr
+      intro x _
+      simp only [f, shiftedLegendre_eval_eq_legendre_eval, show (1 - (1 - 2 * x)) / 2 = x by ring]
+    _ = (2 : ℝ)⁻¹ * ∫ t in (-1 : ℝ)..1, f t := by
+      have h := intervalIntegral.integral_comp_sub_mul (a := 0) (b := 1) f two_ne_zero 1
+      norm_num only [mul_zero, mul_one, sub_zero, smul_eq_mul] at h
+      rwa [one_div] at h
+
+/-- Mathlib's shifted Legendre polynomials are orthogonal on `(0, 1]` with squared norm
+`1/(2n+1)`. -/
+theorem setIntegral_Ioc_shiftedLegendre_mul_shiftedLegendre (m n : ℕ) :
+    ∫ x in Set.Ioc (0 : ℝ) 1, ((shiftedLegendre m).map (Int.castRingHom ℝ)).eval x *
+      ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
+      if m = n then 1 / (2 * (n : ℝ) + 1) else 0 := by
+  rw [setIntegral_Ioc_mul_shiftedLegendre_eq_half_integral]
+  simp_rw [shiftedLegendre_eval_eq_legendre_eval,
+    show ∀ t : ℝ, 1 - 2 * ((1 - t) / 2) = t from fun t => by ring,
+    integral_legendre_mul_legendre]
+  split_ifs <;> ring
 
 end Orthogonality
 

@@ -51,8 +51,9 @@ holomorphy on the half-plane `b < Re N`.
 The convolution theorem in `EpsilonEridani.QFT.Factorization.Convolution.Algebra` is for
 *integrable* coefficient functions. Physical splitting
 kernels have `1 / (1 - z)` endpoint singularities regulated by plus-distributions; those are not
-functions `ℝ → ℝ` and are out of scope, as is the corresponding `1 / (1 - z)` term of the
-transform. Extending the theorem to distributional kernels is a separate development.
+functions `ℝ → ℝ`, and their convolution theorem is proved for coefficient functionals in
+`EpsilonEridani.QFT.Factorization.Convolution.Functional`
+(`CoefficientFunctional.mellinDis_convolve_plusOneMinus`).
 
 ## Table of contents
 
@@ -204,6 +205,15 @@ lemma mellinDis_add_of_mellinDis_eq_zero {f g : ℝ → ℝ} {N : ℂ} (hg : Mel
     rw [mellinDisConvergent_def] at hf hfg
     rw [mellinDis_def, mellinDis_def, MeasureTheory.integral_undef hf,
       MeasureTheory.integral_undef hfg]
+
+/-- The convergence strip of a finite sum contains the intersection of the individual strips. -/
+lemma mellinDisConvergent_finsetSum {ι : Type*} (s : Finset ι) {g : ι → ℝ → ℝ} {N : ℂ}
+    (h : ∀ i ∈ s, MellinDisConvergent (g i) N) :
+    MellinDisConvergent (fun x => ∑ i ∈ s, g i x) N := by
+  simp only [mellinDisConvergent_def] at h ⊢
+  refine (MeasureTheory.integrable_finsetSum s h).congr
+    (Filter.Eventually.of_forall fun x => ?_)
+  simp only [Complex.ofReal_sum, Finset.mul_sum]
 
 /-- The Mellin transform commutes with finite sums on the convergence strip. This is the form
 needed by flavor sums, in particular by the DGLAP operator. -/

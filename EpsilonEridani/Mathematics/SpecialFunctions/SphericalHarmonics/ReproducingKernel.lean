@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space
+public import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Basic
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalHarmonics.Basic
 public import TauCeti.MeasureTheory.Integral.Kernel.FiniteRank
 import TauCeti.MeasureTheory.Integral.ContinuousMap

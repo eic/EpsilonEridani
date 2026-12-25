@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Normed.Field.Lemmas
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.Ring
 
 /-!
-# Comparisons with `x⁻¹` along a filter
+# Comparisons with `x⁻¹` along a filter, and a ratio of quadratics near `0`
 
 Elementary estimates for functions on a normed division ring (such as `ℝ` or `ℂ`) against powers
 of `x⁻¹`, along an arbitrary filter:
@@ -26,6 +29,11 @@ of `x⁻¹`, along an arbitrary filter:
 They are the estimates by which large-argument asymptotics of special functions, such as the
 spherical Bessel functions, are reduced from bounds on `x f(x)` to bounds on `f(x)`; the forms
 along `cocompact 𝕜` are in `EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact`.
+
+Near `0`, `Asymptotics.isBigO_quadratic_div_quadratic_sub_mul` gives the first-order expansion
+`(t a + t² b) / (c + t d + t² e) = t (a / c) + O(t²)` of a ratio of quadratics with `c ≠ 0`, the
+form in which a ratio of cross sections expanded in a small coupling or propagator ratio is
+linearised.
 -/
 
 public section
@@ -67,5 +75,28 @@ theorem isLittleO_inv_sq_inv (h : Tendsto (fun x : 𝕜 => x⁻¹) l (𝓝 0)) :
     (fun x : 𝕜 => (x ^ 2)⁻¹) =o[l] fun x => x⁻¹ :=
   ((isBigO_refl (fun x : 𝕜 => x⁻¹) _).mul_isLittleO ((isLittleO_one_iff 𝕜).2 h)).congr
     (fun x => by rw [← sq, inv_pow]) fun _ => mul_one _
+
+section quadratic
+
+variable {𝕜 : Type*} [NormedField 𝕜]
+
+/-- **A ratio of quadratics to first order.** If `c ≠ 0`, then
+`(t a + t² b) / (c + t d + t² e) = t (a / c) + O(t²)` as `t → 0`: the difference is `t²` times
+`(b c - a d - t a e) / ((c + t d + t² e) c)`, which is continuous at `0`. -/
+theorem isBigO_quadratic_div_quadratic_sub_mul (a b c d e : 𝕜) (hc : c ≠ 0) :
+    (fun t => (t * a + t ^ 2 * b) / (c + t * d + t ^ 2 * e) - t * (a / c))
+      =O[𝓝 0] fun t => t ^ 2 := by
+  have hD : ContinuousAt (fun t : 𝕜 => c + t * d + t ^ 2 * e) 0 := by fun_prop
+  have hg : ContinuousAt
+      (fun t : 𝕜 => (b * c - a * d - t * a * e) / ((c + t * d + t ^ 2 * e) * c)) 0 :=
+    (by fun_prop : Continuous fun t : 𝕜 => b * c - a * d - t * a * e).continuousAt.div
+      (hD.mul continuousAt_const) (by simpa using mul_ne_zero hc hc)
+  refine isBigO_iff_exists_eq_mul.2 ⟨_, hg.norm.tendsto.isBoundedUnder_le, ?_⟩
+  filter_upwards [hD.eventually_ne (by simpa using hc)] with t ht
+  simp only [Pi.mul_apply]
+  field_simp
+  ring
+
+end quadratic
 
 end Asymptotics

@@ -46,6 +46,8 @@ only one scale.
 * `EpsilonEridani.Particles.Parton.PDF.valenceDensity`: `q_i(x) - qbar_i(x)` at one scale.
 * `EpsilonEridani.Particles.Parton.PDF.quarkAddAntiquark`: the charge-conjugation even
   combination `q_i + qbar_i`, as a density over the flavours.
+* `EpsilonEridani.Particles.Parton.PDF.quarkSubAntiquark`: the corresponding signed valence
+  density `q_i - qbar_i` over the flavours.
 * `EpsilonEridani.Particles.Parton.PDF.helicityCharge`: `∫₀¹ (Δq_i + Δqbar_i)`.
 
 ## Main statements
@@ -53,17 +55,25 @@ only one scale.
 * `PDF.IsPartonDensity.chargeConj`, `PDF.Regularity.chargeConj`, `PDF.Assumptions.chargeConj`,
   `PDF.SumRuleAssumptions.chargeConj`: charge conjugation preserves the density assumptions and
   the sum-rule bundle.
+* `PDF.dependsOn_comp_chargeConj`: a function of the densities determined by a set of species is,
+  after charge conjugation, determined by the conjugate species.
 * `PDF.sum_mellinMoment_chargeConj`: it preserves every species-summed moment, in particular the
   momentum sum.
 * `PDF.chargeConj_weight`: it commutes with a species-wise rescaling, conjugating the weight.
 * `PDF.valenceNumber_chargeConj`, `PDF.valenceDensity_chargeConj`: it negates the valence numbers
   and the valence densities.
+* `PDF.quarkSubAntiquark_chargeConj`: it negates the signed valence PDF;
+  `PDF.quarkSubAntiquark_apply_eq_valenceDensity` identifies its values with the valence density
+  at a fixed scale.
 * `PDF.valenceDensity_weight`: the valence density of a species-wise rescaling.
 * `PDF.helicityCharge_chargeConj`: it preserves the helicity charges.
 * `PDF.helicityCharge_eq_integral`: for integrable densities the helicity charge is
   `∫₀¹ (Δq_i + Δqbar_i)`.
 * `PDF.helicityCharge_eq_mellinMoment_quarkAddAntiquark`: for integrable densities the helicity
   charge is the zeroth moment of `PDF.quarkAddAntiquark`.
+* `PDF.sum_mellinMoment_one_quark_add_antiquark_eq_one_sub`: when the momentum sum rule holds at a
+  scale, the quark and antiquark momentum fractions there sum to one minus the gluon momentum
+  fraction.
 * `PDF.valenceNumber_eq_sub_valenceTarget`: under the sum-rule bundle, the valence number is the
   quark target minus the antiquark target.
 * `PDF.forall_valenceNumber_eq_iff_valenceTarget`: under the sum-rule bundle, prescribed valence
@@ -120,6 +130,16 @@ theorem chargeConj_involutive :
     Function.Involutive (chargeConj : Pdf (Species Flavor) → Pdf (Species Flavor)) :=
   chargeConj_chargeConj
 
+/-- A function of the densities determined by the densities of the species in `S` becomes, after
+charge conjugation of its argument, determined by the densities of the conjugates of `S`. -/
+theorem dependsOn_comp_chargeConj {β : Type*} {F : Pdf (Species Flavor) → β}
+    {S : Set (Species Flavor)} (hF : DependsOn F S) :
+    DependsOn (F ∘ chargeConj) (conj ⁻¹' S) := by
+  rw [← conj_involutive.image_eq_preimage_symm]
+  convert dependsOn_comp_comap conj hF using 1
+  funext f
+  simp only [Function.comp_apply, chargeConj_eq_comap]
+
 @[simp]
 theorem mellinMoment_chargeConj (f : Pdf (Species Flavor)) (n : ℕ) (s : Species Flavor)
     (Q2 : ℝ) : mellinMoment (chargeConj f) n s Q2 = mellinMoment f n s.conj Q2 := by
@@ -168,6 +188,19 @@ theorem SumRuleAssumptions.chargeConj_valenceTarget [Fintype Flavor] {f : Pdf (S
     (h : SumRuleAssumptions f) (s : Species Flavor) :
     h.chargeConj.valenceTarget s = h.valenceTarget s.conj :=
   (rfl)
+
+/-- **The momentum sum rule, quarks against the gluon.** When the momentum fractions of all parton
+species sum to one at the scale `Q2` (the momentum field `PDF.SumRuleAssumptions.momentum` of the
+sum-rule bundle at that scale), the momentum fractions `∫₀¹ x q_i` and `∫₀¹ x qbar_i` of the quarks
+and antiquarks of all flavours add up to one minus the momentum fraction `∫₀¹ x g` of the gluon: the
+momentum the quarks and antiquarks do not carry is carried by the gluon. -/
+theorem sum_mellinMoment_one_quark_add_antiquark_eq_one_sub [Fintype Flavor]
+    {f : Pdf (Species Flavor)} {Q2 : ℝ} (hmom : ∑ s, mellinMoment f 1 s Q2 = 1) :
+    ∑ i, (mellinMoment f 1 (.quark i) Q2 + mellinMoment f 1 (.antiquark i) Q2)
+      = 1 - mellinMoment f 1 .gluon Q2 := by
+  rw [Species.sum_univ] at hmom
+  rw [Finset.sum_add_distrib]
+  linarith
 
 /-- The valence number `∫₀¹ (q_i(x, Q²) - qbar_i(x, Q²)) dx` of flavour `i` in the density `f`:
 the net number of quarks of flavour `i` that the density carries at the scale `Q2`. It is the
@@ -267,7 +300,7 @@ theorem valenceNumber_eq_intervalIntegral_valenceDensity {f : Pdf (Species Flavo
     valenceNumber f i Q2 = ∫ x in (0 : ℝ)..1, valenceDensity f i Q2 x := by
   simpa only [valenceDensity_apply] using valenceNumber_eq_intervalIntegral hq hqbar
 
-/-! ### The quark plus antiquark density
+/-! ### The quark plus and minus antiquark densities
 
 The charge-conjugation even combination `q_i + qbar_i` of a flavour is what a vector current that
 couples to quarks and antiquarks with the same squared charge sees, for instance the leading-order
@@ -291,6 +324,27 @@ theorem quarkAddAntiquark_apply (f : Pdf (Species Flavor)) (i : Flavor) (x Q2 : 
   rw [quarkAddAntiquark_eq_comap_add_comap, Pi.add_apply, Pi.add_apply, Pi.add_apply, comap_apply,
     comap_apply]
 
+/-- The signed valence density of each flavour, `q_i - qbar_i`, as a density over the flavours:
+the difference of the pullbacks of the quark and antiquark densities. -/
+def quarkSubAntiquark (f : Pdf (Species Flavor)) : Pdf Flavor :=
+  comap Species.quark f - comap Species.antiquark f
+
+/-- The signed valence density is the difference of the quark and antiquark pullbacks. -/
+theorem quarkSubAntiquark_eq_comap_sub_comap (f : Pdf (Species Flavor)) :
+    quarkSubAntiquark f = comap Species.quark f - comap Species.antiquark f :=
+  (rfl)
+
+/-- The value of the signed valence density at momentum fraction `x` and scale `Q2`. -/
+@[simp]
+theorem quarkSubAntiquark_apply (f : Pdf (Species Flavor)) (i : Flavor) (x Q2 : ℝ) :
+    quarkSubAntiquark f i x Q2 = f (.quark i) x Q2 - f (.antiquark i) x Q2 :=
+  (rfl)
+
+/-- At a fixed scale, the signed valence PDF gives the valence density of each flavour. -/
+theorem quarkSubAntiquark_apply_eq_valenceDensity (f : Pdf (Species Flavor)) (i : Flavor)
+    (x Q2 : ℝ) : quarkSubAntiquark f i x Q2 = valenceDensity f i Q2 x :=
+  (rfl)
+
 /-- The quark plus antiquark density is invariant under charge conjugation: a hadron and its
 antiparticle have the same `q_i + qbar_i`. -/
 @[simp]
@@ -298,6 +352,27 @@ theorem quarkAddAntiquark_chargeConj (f : Pdf (Species Flavor)) :
     quarkAddAntiquark (chargeConj f) = quarkAddAntiquark f := by
   ext i x Q2
   simp [add_comm]
+
+/-- Charge conjugation negates the signed valence PDF of every flavour. -/
+@[simp]
+theorem quarkSubAntiquark_chargeConj (f : Pdf (Species Flavor)) :
+    quarkSubAntiquark (chargeConj f) = -quarkSubAntiquark f := by
+  ext i x Q2
+  simp
+
+/-- If every flavour in `s` has vanishing quark and antiquark densities at `x` and `Q2`, every
+weighted sum of `q + qbar` over `s` vanishes there. -/
+theorem sum_mul_quarkAddAntiquark_eq_zero {f : Pdf (Species Flavor)} {s : Finset Flavor}
+    {x Q2 : ℝ} (h : ∀ i ∈ s, f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
+    (g : Flavor → ℝ) : ∑ i ∈ s, g i * quarkAddAntiquark f i x Q2 = 0 :=
+  Finset.sum_eq_zero fun i hi => by simp [(h i hi).1, (h i hi).2]
+
+/-- If every flavour in `s` has vanishing quark and antiquark densities at `x` and `Q2`, every
+weighted sum of `q - qbar` over `s` vanishes there. -/
+theorem sum_mul_quarkSubAntiquark_eq_zero {f : Pdf (Species Flavor)} {s : Finset Flavor}
+    {x Q2 : ℝ} (h : ∀ i ∈ s, f (.quark i) x Q2 = 0 ∧ f (.antiquark i) x Q2 = 0)
+    (g : Flavor → ℝ) : ∑ i ∈ s, g i * quarkSubAntiquark f i x Q2 = 0 :=
+  Finset.sum_eq_zero fun i hi => by simp [(h i hi).1, (h i hi).2]
 
 /-- When the quark and the antiquark moment integrands are integrable on the unit interval, the
 moment of `q_i + qbar_i` is the sum of the moments of the quark and of the antiquark density. -/

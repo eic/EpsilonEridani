@@ -49,7 +49,11 @@ has exponent one.
 ## Main results
 
 * `PDF.hasLargeXExponent_iff_exists_isEquivalent`: the exponent as an asymptotic equivalence.
+* `PDF.HasLargeXExponent.tendsto_div_one_sub_rpow_nhds_zero`: a function with exponent `β`
+  divided by `(1 - x)^γ` with `γ < β` vanishes as `x → 1⁻`.
 * `PDF.HasLargeXExponent.unique`: the large-`x` exponent of a function is unique.
+* `PDF.HasLargeXExponent.tendsto_nhds_zero`: a function with a positive exponent vanishes as
+  `x → 1⁻`.
 * `PDF.HasLargeXExponent.mul_left`: multiplying by a function with a positive limit at the endpoint
   preserves the exponent.
 * `PDF.hasLargeXExponent_mul_one_sub_rpow`: a function tending to a positive limit times
@@ -113,6 +117,24 @@ theorem hasLargeXExponent_iff_exists_isEquivalent :
       simp only [Pi.div_apply]
       field_simp
 
+/-- **A function is negligible at the endpoint against a power below its exponent**: if `g` has
+large-`x` exponent `β` and `γ < β`, then `g x / (1 - x)^γ → 0` as `x → 1⁻`. -/
+theorem HasLargeXExponent.tendsto_div_one_sub_rpow_nhds_zero {γ : ℝ} (h : HasLargeXExponent g β)
+    (hγ : γ < β) : Tendsto (fun x => g x / (1 - x) ^ γ) (𝓝[<] 1) (𝓝 0) := by
+  obtain ⟨c, -, hgc⟩ := h
+  -- `g / (1 - x)^γ` is `g / (1 - x)^β` times `(1 - x)^(β - γ)`, which tends to zero.
+  have h1 : Tendsto (fun x : ℝ => 1 - x) (𝓝 1) (𝓝 0) :=
+    (continuous_const.sub continuous_id).tendsto' 1 0 (sub_self 1)
+  have hprod := hgc.mul ((h1.rpow_const_nhds_zero (sub_pos.2 hγ)).mono_left nhdsWithin_le_nhds)
+  rw [mul_zero] at hprod
+  refine hprod.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  have hx' : 0 < 1 - x := sub_pos.2 hx
+  have hβ := (Real.rpow_pos_of_pos hx' β).ne'
+  have hγ' := (Real.rpow_pos_of_pos hx' γ).ne'
+  rw [Real.rpow_sub hx']
+  field_simp
+
 /-- **The large-`x` exponent is unique**: a function cannot behave as a positive multiple of two
 different powers of `1 - x` at the endpoint. -/
 theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExponent g β') :
@@ -122,24 +144,14 @@ theorem HasLargeXExponent.unique (h : HasLargeXExponent g β) (h' : HasLargeXExp
     · exact absurd hlt (key h h')
     · exact heq
     · exact absurd hgt (key h' h)
-  rintro β β' ⟨c, hc, hgc⟩ ⟨c', -, hgc'⟩ hlt
-  -- `g / (1 - x)^β` is `g / (1 - x)^β'` times `(1 - x)^(β' - β)`, which tends to zero.
-  have hd : 0 < β' - β := sub_pos.2 hlt
-  have hpow : Tendsto (fun x : ℝ => (1 - x) ^ (β' - β)) (𝓝[<] 1) (𝓝 0) := by
-    have hc1 : Continuous fun x : ℝ => (1 - x) ^ (β' - β) :=
-      (continuous_const.sub continuous_id).rpow_const fun _ => Or.inr hd.le
-    have h1 := hc1.tendsto 1
-    rw [sub_self, Real.zero_rpow hd.ne'] at h1
-    exact h1.mono_left nhdsWithin_le_nhds
-  have hprod := hgc'.mul hpow
-  rw [mul_zero] at hprod
-  refine hc.ne' (tendsto_nhds_unique hgc (hprod.congr' ?_))
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  have hx' : 0 < 1 - x := sub_pos.2 hx
-  have hβ := (Real.rpow_pos_of_pos hx' β).ne'
-  have hβ' := (Real.rpow_pos_of_pos hx' β').ne'
-  rw [Real.rpow_sub hx']
-  field_simp
+  rintro β β' ⟨c, hc, hgc⟩ h' hlt
+  exact hc.ne' (tendsto_nhds_unique hgc (h'.tendsto_div_one_sub_rpow_nhds_zero hlt))
+
+/-- **A density with a positive large-`x` exponent vanishes at the endpoint**: if `g` behaves as
+`c (1 - x)^β` with `0 < β`, then `g x → 0` as `x → 1⁻`. -/
+theorem HasLargeXExponent.tendsto_nhds_zero (h : HasLargeXExponent g β) (hβ : 0 < β) :
+    Tendsto g (𝓝[<] 1) (𝓝 0) := by
+  simpa only [Real.rpow_zero, div_one] using h.tendsto_div_one_sub_rpow_nhds_zero (γ := 0) hβ
 
 /-- The large-`x` exponent depends only on the function near the endpoint `x = 1`, below it. -/
 theorem HasLargeXExponent.congr' (h : HasLargeXExponent g β) (hg : g =ᶠ[𝓝[<] 1] g') :

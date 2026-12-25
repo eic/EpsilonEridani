@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.HalfLine
 public import EpsilonEridani.Particles.Nuclei.Light.Channel
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
 public import EpsilonEridani.Mathematics.MeasureTheory.MemLp
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.L2Space
@@ -247,14 +247,14 @@ everywhere on the half-line. -/
 theorem sStateProbability_eq_zero_iff :
     ψ.sStateProbability = 0 ↔ ψ.uS =ᵐ[volume.restrict (Ioi 0)] 0 := by
   rw [sStateProbability_def]
-  exact integral_sq_eq_zero_iff ψ.memLp_uS_Ioi.integrable_sq
+  simpa only [Real.norm_eq_abs, sq_abs] using ψ.memLp_uS_Ioi.integral_norm_sq_eq_zero_iff
 
 /-- The d-state probability vanishes exactly when the d-wave amplitude vanishes almost
 everywhere on the half-line. -/
 theorem dStateProbability_eq_zero_iff :
     ψ.dStateProbability = 0 ↔ ψ.uD =ᵐ[volume.restrict (Ioi 0)] 0 := by
   rw [dStateProbability_def]
-  exact integral_sq_eq_zero_iff ψ.memLp_uD_Ioi.integrable_sq
+  simpa only [Real.norm_eq_abs, sq_abs] using ψ.memLp_uD_Ioi.integral_norm_sq_eq_zero_iff
 
 /-! ### The quadrupole moment -/
 

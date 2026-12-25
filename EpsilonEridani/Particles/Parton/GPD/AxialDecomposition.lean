@@ -18,6 +18,10 @@ The two structures are independent on the mass shell precisely at nonzero skewne
 and transfer strictly below the minimum-transfer boundary. At zero skewness the
 pseudoscalar structure vanishes, even for nonzero transverse transfer. At minimum
 transfer, the kernel is the line spanned by `(ξ², 1 - ξ²)`.
+The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
+coefficients. Thus for matrix elements admitting this decomposition, at nonzero mass and
+skewness and `t < t₀(ξ)`, hermiticity makes the coefficients at `-ξ` the complex conjugates of
+those at `ξ`.
 
 The equivalence onto the range extracts coefficients of correlators admitting the
 axial decomposition. A general correlator's membership in this range requires a
@@ -68,6 +72,12 @@ def axialGpdSandwich : ℂ × ℂ →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
 theorem axialGpdSandwich_apply (c : ℂ × ℂ) :
     axialGpdSandwich K c = S₁ * axialGpdVertex K c * S₂ := by
   rw [axialGpdSandwich, diracMassShellSandwich_apply]
+
+/-- At the exchanged kinematics the axial vertex is sandwiched between the numerators of the
+original momenta, with the roles of `p` and `p'` exchanged. -/
+theorem axialGpdSandwich_swap :
+    axialGpdSandwich K.swap = diracMassShellSandwich K.pPrime K.p M (axialGpdVertex K.swap) := by
+  rw [axialGpdSandwich, K.toOnShellPair_swap, OnShellPair.p_swap, OnShellPair.pPrime_swap]
 
 /-- Multiplying the sandwiched axial vertex on the right by chirality removes the
 chirality insertion and reverses the sign of the incoming slash. -/
@@ -132,28 +142,16 @@ theorem axialGpdSandwich_injective (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     Function.Injective (axialGpdSandwich K) := by
   apply (injective_iff_map_eq_zero (axialGpdSandwich K)).2
   intro c hc
-  have h1 := congrArg (fun A => trace (A * γ5)) hc
-  have h2 := congrArg (fun A => trace (N * (A * γ5))) hc
-  rw [trace_axialGpdSandwich_mul_gamma5, zero_mul, trace_zero] at h1
-  rw [trace_slash_mul_axialGpdSandwich_mul_gamma5, zero_mul, mul_zero, trace_zero] at h2
-  have hd := (lt_tZero_iff M K.abs_skewness_lt_one K.tMom).mp ht
-  have hdC : (1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
-      4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2 ≠ 0 := by
-    exact_mod_cast hd.ne
-  have he : ((1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
-      4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2) *
-        (c.2 * (K.skewness : ℂ) / (M : ℂ)) = 0 := by
-    linear_combination -(1 - (K.skewness : ℂ) ^ 2) / 2 * h1 +
-      (M : ℂ) * (K.skewness : ℂ) / 2 * h2
-  have hc₂ : c.2 = 0 := by
-    have hz := (mul_eq_zero.mp he).resolve_left hdC
-    exact (mul_eq_zero.mp ((div_eq_zero_iff.mp hz).resolve_right
-      (Complex.ofReal_ne_zero.mpr hm))).resolve_right (Complex.ofReal_ne_zero.mpr hξ)
-  have hc₁ : -8 * (M : ℂ) * (K.skewness : ℂ) * c.1 = 0 := by
-    simpa [hc₂] using h1
-  exact Prod.ext ((mul_eq_zero.mp hc₁).resolve_left
-    (mul_ne_zero (mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr hm))
-      (Complex.ofReal_ne_zero.mpr hξ))) hc₂
+  have hz := congrArg (· * γ5) hc
+  rw [axialGpdSandwich_mul_gamma5, zero_mul] at hz
+  have hz' : S₁ * ((-c.1) • N + (c.2 * (K.skewness : ℂ) / (M : ℂ)) • 1) *
+      diracMassShellNumerator K.p (-M) = 0 := by
+    convert hz using 1
+    simp only [mul_add, add_mul, smul_mul_assoc, mul_smul_comm, mul_one,
+      mul_neg, _root_.smul_neg, sub_neg_eq_add, _root_.neg_smul, neg_mul]
+  obtain ⟨h1, h2⟩ := (K.diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff ht _ _).1 hz'
+  exact Prod.ext (neg_eq_zero.mp h1) ((mul_eq_zero.mp ((div_eq_zero_iff.mp h2).resolve_right
+    (Complex.ofReal_ne_zero.mpr hm))).resolve_right (Complex.ofReal_ne_zero.mpr hξ))
 
 /-- Equality of the axial matrix elements for all pairs of on-shell spinors
 determines both coefficients in the nondegenerate region. -/
@@ -269,5 +267,38 @@ theorem axialGpdSandwich_injective_iff (hm : M ≠ 0) :
   · have hc := hi ((axialGpdSandwich_eq_zero_of_tMom_eq_tZero K hm ht).trans (map_zero _).symm)
     have he := congrArg (fun c : ℂ × ℂ => c.1 + c.2) hc
     simp at he
+
+/-! ### Hermiticity -/
+
+/-- The Dirac bar of the axial vertex is the vertex at the exchanged kinematics with conjugated
+coefficients. The axial structure `/n̂ γ⁵` is self-adjoint in the Dirac sense, while `γ⁵` is
+anti-self-adjoint and its factor `-ξ / M` changes sign with the skewness. -/
+theorem diracBar_axialGpdVertex (c : ℂ × ℂ) :
+    diracBar (axialGpdVertex K c) = axialGpdVertex K.swap (star c) := by
+  -- The bar reverses `/n̂ γ⁵` to `-γ⁵ /n̂ = /n̂ γ⁵`, and the sign of `γ⁵` cancels against
+  -- `-ξ ↦ ξ` in the pseudoscalar coefficient.
+  simp only [axialGpdVertex_apply, diracBar_add, diracBar_smul, diracBar_mul, diracBar_γ5,
+    diracBar_diracSlash, gamma5_mul_diracSlash, K.normalizedLightConeDirection_swap,
+    K.skewness_swap, Prod.fst_star, Prod.snd_star, star_div₀, Complex.star_def, map_neg,
+    Complex.conj_ofReal, Complex.ofReal_neg, neg_mul, neg_neg]
+  module
+
+/-- Hermiticity fixes the axial coefficients at the exchanged kinematics. Suppose the on-shell
+matrix elements with coefficients `c'` at the exchanged kinematics are the complex conjugates of
+those with coefficients `c`. Then `c' = c*` at nonzero skewness strictly below the
+minimum-transfer boundary. This is the vertex-level form of
+`(Htilde, Etilde)(x, -ξ, t) = (Htilde, Etilde)(x, ξ, t)*` for matrix elements admitting the
+decomposition. -/
+theorem axialGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
+    (ht : K.tMom < tZero M K.skewness) {c c' : ℂ × ℂ}
+    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
+      slash K.p *ᵥ u = (M : ℂ) • u →
+      diracBilinear u (axialGpdVertex K.swap c') v =
+        star (diracBilinear v (axialGpdVertex K c) u)) :
+    c' = star c := by
+  have hi := axialGpdSandwich_injective K.swap hm (by simpa using hξ) (by simpa using ht)
+  rw [axialGpdSandwich_swap] at hi
+  exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self (diracBar_axialGpdVertex K) hi h
 
 end EpsilonEridani.Particles.Parton.GPD

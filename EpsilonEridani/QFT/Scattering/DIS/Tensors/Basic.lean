@@ -182,6 +182,19 @@ lemma lMuNuOdd_apply (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKine
     lMuNuOdd ε K v w = ε ![v, w, K.k, K.kPrime] :=
   ε.bilinMap_apply _ v w
 
+/-- Expressing the outgoing momentum as `k - q`, alternation gives the odd leptonic
+tensor with the transfer and incoming momentum as the fixed arguments. -/
+lemma lMuNuOdd_eq_bilinMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKinematics V) :
+    lMuNuOdd ε K = ε.bilinMap ![K.q, K.k] := by
+  rw [lMuNuOdd, K.kPrime_eq, AlternatingMap.bilinMap_pair_sub_snd,
+    AlternatingMap.bilinMap_pair_self]
+  have h : ![K.q, K.k] = ![K.k, K.q] ∘ Equiv.swap 0 1 := by
+    ext i
+    fin_cases i <;> simp
+  rw [h, AlternatingMap.bilinMap_comp_swap _ _ (by decide : (0 : Fin 2) ≠ 1)]
+  ext v w
+  simp
+
 /-- The parity-odd leptonic structure is alternating. -/
 lemma isAlt_lMuNuOdd (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKinematics V) :
     (lMuNuOdd ε K).IsAlt :=

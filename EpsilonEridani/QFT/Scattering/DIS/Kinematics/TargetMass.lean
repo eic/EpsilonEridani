@@ -42,8 +42,11 @@ structure function.
 * `DisKinematics.gammaSq_pos`, `DisKinematics.gamma_pos`: for a massive target, a spacelike
   probe and `x ≠ 0` (in particular on the physical region of `BasicAssumptions`), `γ² > 0` and
   `γ > 0`.
+* `DisKinematics.gamma_eq_zero_iff`: for a massive target and a spacelike probe, `γ = 0`
+  exactly when `x = 0`.
 * `DisKinematics.tendsto_gammaSq_zero`, `DisKinematics.tendsto_gamma_zero`: in the Bjorken
-  limit `Q² → ∞` at fixed `x` and fixed target mass, `γ → 0`.
+  limit `Q² → ∞` at fixed `x` and fixed target mass, `γ → 0`; for a massive target and `x ≠ 0`
+  the limit is approached through positive values (`DisKinematics.tendsto_gamma_nhdsGT_zero`).
 
 ## References
 
@@ -182,6 +185,26 @@ theorem tendsto_gamma_zero (g : Bilin V) {ι : Type*} {l : Filter ι}
     (hx : ∀ i, (K i).xBj g = x) (hQ : Tendsto (fun i => (K i).Q2 g) l atTop) :
     Tendsto (fun i => (K i).gamma g) l (𝓝 0) := by
   simpa [gamma] using (tendsto_gammaSq_zero g K hM hx hQ).sqrt
+
+/-- For a massive target and a spacelike probe, `γ` vanishes exactly at `x = 0`. -/
+theorem gamma_eq_zero_iff (g : Bilin V) (K : DisKinematics V) (hM : 0 < K.M2 g)
+    (hQ : 0 < K.Q2 g) : K.gamma g = 0 ↔ K.xBj g = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · by_contra hx
+    exact (gamma_pos g K hM hx hQ).ne' h
+  · simp [gamma, gammaSq, h]
+
+/-- **The Bjorken limit of `γ`, from above.** Along a family of kinematics with fixed positive
+target mass and fixed nonzero Bjorken variable `x` whose hard scale `Q²` tends to infinity, `γ`
+tends to `0` through positive values. -/
+theorem tendsto_gamma_nhdsGT_zero (g : Bilin V) {ι : Type*} {l : Filter ι}
+    (K : ι → DisKinematics V) {M2 x : ℝ} (hM2 : 0 < M2) (hx0 : x ≠ 0)
+    (hM : ∀ i, (K i).M2 g = M2) (hx : ∀ i, (K i).xBj g = x)
+    (hQ : Tendsto (fun i => (K i).Q2 g) l atTop) :
+    Tendsto (fun i => (K i).gamma g) l (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.2 ⟨tendsto_gamma_zero g K hM hx hQ,
+    (hQ.eventually_gt_atTop 0).mono fun i hi =>
+      gamma_pos g (K i) (hM i ▸ hM2) (hx i ▸ hx0) hi⟩
 
 end DisKinematics
 

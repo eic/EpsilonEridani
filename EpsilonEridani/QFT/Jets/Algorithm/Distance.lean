@@ -60,6 +60,9 @@ zero energy.
   partner.
   `Frame.tendsto_genKtBeamDist_smul_nhdsGT_zero` and `Frame.eventually_genKtDist_smul_left_eq`
   are the case of a momentum softened along a fixed direction.
+* `Frame.genKtDist_le_min_of_angle_le_abs`: when the opening angle of a pair is at most `|R|` the
+  pair distance is at most both beam distances, for every pair as soon as `π ≤ |R|`
+  (`Frame.genKtDist_le_min_of_pi_le_abs`).
 * `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
@@ -244,6 +247,22 @@ theorem genKtDist_le_left (p R : ℝ) (a b : V) :
   rw [genKtDist_def]
   gcongr
   exact min_le_left _ _
+
+/-- When the opening angle of the pair is at most `|R|`, the pair distance is at most both beam
+distances: neither beam distance of the pair is below its pair distance. Since the opening angle is
+at most `π` (`Frame.angle_le_pi`), this holds for every pair as soon as `π ≤ |R|`
+(`Frame.genKtDist_le_min_of_pi_le_abs`). -/
+theorem genKtDist_le_min_of_angle_le_abs (p : ℝ) {R : ℝ} {a b : V} (h : F.angle a b ≤ |R|) :
+    F.genKtDist p R a b ≤ min (F.genKtBeamDist p a) (F.genKtBeamDist p b) := by
+  rw [genKtDist_def, mul_div_assoc, ← sq_abs R]
+  refine mul_le_of_le_one_right (le_min (F.genKtBeamDist_nonneg p a) (F.genKtBeamDist_nonneg p b))
+    (div_le_one_of_le₀ ?_ (sq_nonneg _))
+  exact pow_le_pow_left₀ (F.angle_nonneg a b) h 2
+
+/-- As soon as `π ≤ |R|`, the pair distance of every pair is at most both beam distances. -/
+theorem genKtDist_le_min_of_pi_le_abs (p : ℝ) {R : ℝ} (hR : Real.pi ≤ |R|) (a b : V) :
+    F.genKtDist p R a b ≤ min (F.genKtBeamDist p a) (F.genKtBeamDist p b) :=
+  F.genKtDist_le_min_of_angle_le_abs p ((F.angle_le_pi a b).trans hR)
 
 /-- The pair distance vanishes when the first momentum carries no energy, for every nonzero
 exponent. -/

@@ -10,7 +10,7 @@ public import Mathlib.Data.Fin.VecNotation
 /-!
 # `Matrix.vecCons` and `Function.update`
 
-Two facts relating the vector notation `Matrix.vecCons` (and `![a, b]`) to `Function.update`.
+Facts relating the vector notation `Matrix.vecCons` (and `![a, b]`) to `Function.update`.
 They let a statement about updating one entry of a family, such as the multilinearity lemmas
 `MultilinearMap.map_update_add` and `MultilinearMap.map_update_smul`, be applied to a family
 written in vector notation.
@@ -21,6 +21,7 @@ written in vector notation.
   `Fin.cons_update` does for `Fin.cons`.
 - `Matrix.vecCons_pair_eq_update`: a pair with a replaced second entry is an update of the
   original pair.
+- `Matrix.vecCons_pair_eq_update_zero`: the corresponding update of the first entry.
 -/
 
 public section
@@ -39,5 +40,10 @@ theorem vecCons_update {n : ℕ} (x : α) (p : Fin n → α) (i : Fin n) (y : α
 theorem vecCons_pair_eq_update (a b x : α) : ![a, x] = Function.update ![a, b] 1 x := by
   rw [← Fin.succ_zero_eq_one, ← vecCons_update]
   exact congrArg (vecCons a) (Fin.update_cons_zero (α := fun _ => α) b ![] x).symm
+
+/-- A pair with a replaced first entry is an update of the original pair. -/
+theorem vecCons_pair_eq_update_zero (a b x : α) :
+    ![x, b] = Function.update ![a, b] 0 x :=
+  (Fin.update_cons_zero (α := fun _ => α) a ![b] x).symm
 
 end Matrix
