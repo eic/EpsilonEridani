@@ -108,7 +108,7 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
     rw [K.minkowskiProduct_p_add_pPrime_eq,
       K.minkowskiProduct_avgMomentum_normalizedLightConeDirection]
     norm_num
-  rw [← K.delta_def, hn, mul_smul_comm, smul_mul_assoc] at hG
+  rw [← K.delta_def, hn, ← two_mul, mul_smul_comm, smul_mul_assoc] at hG
   simp only [vectorGpdSandwich_apply, vectorGpdVertex_apply, div_eq_inv_mul I, ← smul_smul,
     mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hG]
   match_scalars <;> field_simp
@@ -146,6 +146,7 @@ theorem trace_vectorGpdSandwich (hm : M ≠ 0) (c : ℂ × ℂ) :
     trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
       K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, ← K.delta_def,
     K.minkowskiProduct_delta_self_eq, smul_eq_mul]
+  ring
 
 /-- The trace against `/n̂` is the second linear probe of the coefficients. -/
 theorem trace_slash_mul_vectorGpdSandwich (hm : M ≠ 0) (c : ℂ × ℂ) :

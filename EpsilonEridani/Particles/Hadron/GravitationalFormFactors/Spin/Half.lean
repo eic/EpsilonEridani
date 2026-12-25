@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Hadron.GravitationalFormFactors.SpinZero
+public import EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Spin.Zero
 public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 
 /-!
@@ -24,7 +24,7 @@ with `P = (p + p') / 2`, `Δ = p' - p`, `Δ² = t = -Q²`, and the symmetrisatio
 This file states the decomposition, reduces it on the mass shell with the Gordon identity, and
 shows that the on-shell matrix elements determine the form factors.
 
-As in `EpsilonEridani.Particles.Hadron.GravitationalFormFactors.SpinZero`, a rank-two tensor is
+As in `EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Spin.Zero`, a rank-two tensor is
 contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is the slash `/v` and
 `σ^{μν} v_μ w_ν` is `sigmaMatrix v w`. The Dirac spinors of the states are the solutions `ψ` of
 `/p ψ = M ψ` and `ψ'` of `/p' ψ' = M ψ'`, and the matrix element is the Dirac bilinear `ψbar' Γ ψ`
@@ -70,7 +70,8 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   sandwiched vertex is a spin-zero decomposition `SpinZero.formFactorTensor`
   (`SpinHalf.trace_formFactorSandwich`), whose coefficients the spin-zero uniqueness
   theorem reads off. The trace against `/e` of the vertex evaluated on `(P, e)` is
-  `(A + B) P² t e²`, so it fixes `A + B` only when `Q² ≠ 0`.
+  `(A + B) P² t e²` (`SpinHalf.trace_slash_mul_formFactorSandwich_of_spectator`), so it fixes
+  `A + B` only when `Q² ≠ 0`.
 
 ## The form factors as functions of `Q²`
 
@@ -98,6 +99,13 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   `gffB a 0` and `gffC a 0` — the part's anomalous gravitomagnetic moment and a quarter of its
   `D`-term (`dTerm a = 4 * gffC a 0`) — are seen by no forward matrix element, which is why
   `gffJ a 0` and `dTerm a` are not fixed by the forward matrix element alone.
+* Scale and scheme: `FormFactors` and `HasFormFactors` carry no renormalization scale or scheme
+  of their own. The form factors are those of the family `Θ` of matrix elements they are
+  attached to, so when the parts are renormalized operators at a scale `μ` in a scheme, `F`,
+  and with it `gffJ`, `dTermFF` and `dTerm` of each part, are at that same scale and scheme. A
+  scale-dependent statement takes the scale and scheme as arguments of the family, in the form
+  `HasFormFactors (Θ μ) (F μ)`; nothing here asserts that a part's form factors are
+  scale-independent.
 
 The spin-zero `gffC` of `SpinZero.FormFactors` multiplies `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` instead of
 `(Δ^μ Δ^ν - g^{μν} Δ²) / M`, so for the same `D`-term it is four times the spin-half `gffC`.
@@ -298,9 +306,8 @@ theorem formFactorSandwich_apply_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
     formFactorSandwich K A B C Cbar K.delta w =
       ((Cbar * T.mass * ⟪K.delta, w⟫ₘ : ℝ) : ℂ) • (N' * N) := by
   have hΔ : N' * slash K.delta * N = 0 := by
-    rw [delta_def]
-    exact diracMassShellNumerator_mul_diracSlash_sub_mul_diracMassShellNumerator
-      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
+    rw [delta_def, diracMassShellNumerator_mul_diracSlash_sub_mul_diracMassShellNumerator
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, sub_self, zero_smul]
   rw [formFactorSandwich_eq_gordon, K.minkowskiProduct_avgMomentum_delta_eq_zero,
     K.minkowskiProduct_delta_self_eq, hΔ]
   simp
@@ -344,8 +351,9 @@ theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p �
     rwa [mul_zero, zero_mul, ← formFactorSandwich_apply] at hz
   rw [formFactorSandwich_apply_delta_left, K.minkowskiProduct_delta_self_eq] at hs
   have hN : N' * N ≠ 0 := diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero
-    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self T.mass_ne_zero
-    (by rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]; exact K.tMom_nonpos)
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self (by
+      rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]
+      exact (K.tMom_nonpos.trans_lt (pow_pos (add_pos T.mass_pos T.mass_pos) 2)).ne)
   have h2 : Cbar * T.mass * K.tMom = 0 := by
     exact_mod_cast (smul_eq_zero.mp hs).resolve_right hN
   exact (mul_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right ht)).resolve_right T.mass_ne_zero
@@ -410,7 +418,7 @@ theorem trace_formFactorSandwich (A B C Cbar : ℝ) (v w : Vector 3) :
 
 /-- The trace against the slash of a spectator `e` of the vertex on `(P, e)`: only the `γ`
 structure survives, `tr(/e (/p' + M) Γ(P, e) (/p + M)) = (A + B) P² t e²`. -/
-private lemma trace_slash_mul_formFactorSandwich_of_spectator {e : Vector 3}
+theorem trace_slash_mul_formFactorSandwich_of_spectator {e : Vector 3}
     (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, e⟫ₘ = 0) (A B C Cbar : ℝ) :
     trace (slash e * formFactorSandwich K A B C Cbar K.avgMomentum e) =
       (((A + B) * ⟪K.avgMomentum, K.avgMomentum⟫ₘ * K.tMom * ⟪e, e⟫ₘ : ℝ) : ℂ) := by
@@ -532,7 +540,11 @@ end Transition
 
 /-- The gravitational form factors of a spin-half target, one quadruple for each part `a : ι` of
 the energy-momentum tensor, each a function of `Q² ≥ 0`: `gffA a`, `gffB a`, `gffC a` and the
-non-conserved term `gffCbar a`. -/
+non-conserved term `gffCbar a`.
+
+The structure records the values at one fixed renormalization scale and scheme, those of the
+matrix elements `Θ` in `HasFormFactors Θ F`; for renormalized parts the scale and scheme enter as
+arguments of the family, `HasFormFactors (Θ μ) (F μ)`. -/
 @[ext]
 structure FormFactors (ι : Type*) where
   /-- The momentum form factor `A_a(Q²)`. -/
