@@ -540,6 +540,24 @@ theorem regularQuarkGluonQuarkCorrelator_eq_integral (x₁ x₂ : ℝ) :
           quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l := by
   simp only [regularQuarkGluonQuarkCorrelator_def, lightConeFourier_eq_integral, mul_sub, mul_assoc]
 
+/-- **Conjugate correlator of a reflected profile.** If a second light-cone profile, between
+states of the same momentum `p`, is at every separation `l` the complex conjugate of the profile of
+`v`, `u` at `-l`, then its correlator is the complex conjugate of the correlator of `v`, `u`, at the
+same momentum fractions. -/
+theorem regularQuarkGluonQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
+    {W' : TMD.GaugeLink Lorentz.Vector G} {ρ' : G →* C ≃ₗᵢ[ℂ] C}
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {A' : Module.End ℂ Dirac}
+    {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C} {f' : Flavor} {i' : Fin 2}
+    {v' u' : MomentumEigenstate T p}
+    (h' : Integrable (quarkGluonQuarkLightConeProfile W' ρ' ψ' A' F' f' i' v' u'))
+    (hP : ∀ l, quarkGluonQuarkLightConeProfile W' ρ' ψ' A' F' f' i' v' u' l =
+      conj (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u (-l))) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W' ρ' ψ' A' F' f' i' v' u' h' x₁ x₂ =
+      conj (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u h x₁ x₂) := by
+  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def, map_mul,
+    lightConeFourier_eq_conj_of_eq_conj_neg hP]
+  simp [map_ofNat, Complex.conj_ofReal]
+
 /-- Rescaling the spin insertion preserves integrability of the light-cone profile. -/
 theorem integrable_quarkGluonQuarkLightConeProfile_smul_spin
     (h : Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u)) (z : ℂ) :

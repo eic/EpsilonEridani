@@ -191,6 +191,23 @@ theorem spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul (v : L
     spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul, chiralConj_gamma5,
     spaceTimeReflectionSpin_mul_gamma5_mul, mul_neg]
 
+/-- The vector structure `/v` is carried by space-time reflection to the multiple `1 • /v` of
+itself: the form `S Γ* S = c • Γ`, with `c = 1`, of
+`spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul`. -/
+theorem spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_eq_one_smul (v : Lorentz.Vector) :
+    spaceTimeReflectionSpin * chiralConj (gammaMatrix v) * spaceTimeReflectionSpin =
+      (1 : ℂ) • gammaMatrix v := by
+  rw [one_smul, spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul]
+
+/-- The axial structure `/v γ⁵` is carried by space-time reflection to the multiple
+`(-1) • (/v γ⁵)` of itself: the form `S Γ* S = c • Γ`, with `c = -1`, of
+`spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul`. -/
+theorem spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul_eq_neg_one_smul
+    (v : Lorentz.Vector) :
+    spaceTimeReflectionSpin * chiralConj (gammaMatrix v * gamma5) * spaceTimeReflectionSpin =
+      (-1 : ℂ) • (gammaMatrix v * gamma5) := by
+  rw [neg_one_smul, spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul]
+
 /-- **The spin tensor under space-time reflection**: `S (i σ^{vw})* S = i σ^{vw}` for all real
 Lorentz vectors `v`, `w`. Since `i σ^{vw} = -(1/2) [/v, /w]` has real coefficients, it is fixed
 like `/v` and `/w`. -/
