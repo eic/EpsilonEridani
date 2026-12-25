@@ -19,7 +19,10 @@ point from `μ.withDensity (g i)`. The point is weighted against the mixture
 
 * `withDensity_mixture`: the law `μ.withDensity (mixture a g)` is the finite mixture
   `∑ i, a i • μ.withDensity (g i)` of the channel laws.
-* `bind_withDensity_eq_withDensity_mixture`: drawing a channel from the categorical law of a
+* `withDensity_mixture_eq_finiteMixtureMeasure`: for channel weights given by a probability
+  vector `p`, that law is TauCeti's finite mixture `TauCeti.Probability.finiteMixtureMeasure p` of
+  the channel laws.
+* `bind_categoricalMeasure_withDensity`: drawing a channel from the categorical law of a
   probability vector `p` and then a point from that channel's law gives a point with law
   `μ.withDensity (mixture (fun i => p.weights i) g)`, through TauCeti's
   `TauCeti.Probability.finiteMixtureMeasure_eq_bind`. So the two-stage construction is an
@@ -160,15 +163,25 @@ theorem withDensity_mixture (hg : ∀ i, AEMeasurable (g i) μ) :
   rw [withDensity_apply _ hs, lintegral_mixture fun i => (hg i).restrict]
   simp [withDensity_apply _ hs]
 
+/-- For channel weights given by a probability vector `p`, the law of the mixture is TauCeti's
+finite mixture `TauCeti.Probability.finiteMixtureMeasure p` of the channel laws, so TauCeti's
+mixture API (for instance `TauCeti.Probability.isProbabilityMeasure_finiteMixtureMeasure`)
+applies to it. -/
+theorem withDensity_mixture_eq_finiteMixtureMeasure (p : Convexity.StdSimplex NNReal ι)
+    (hg : ∀ i, AEMeasurable (g i) μ) :
+    μ.withDensity (mixture (fun i => p.weights i) g) =
+      TauCeti.Probability.finiteMixtureMeasure p (fun i => μ.withDensity (g i)) := by
+  rw [TauCeti.Probability.finiteMixtureMeasure_def, withDensity_mixture hg]
+
 /-- **The two-stage sampler.** Drawing a channel `i` from the categorical law of a probability
 vector `p` and then a point from the channel law `μ.withDensity (g i)` gives a point whose law has
 the mixture with channel weights `p.weights i` as its density. -/
-theorem bind_withDensity_eq_withDensity_mixture [MeasurableSpace ι] [MeasurableSingletonClass ι]
+theorem bind_categoricalMeasure_withDensity [MeasurableSpace ι] [MeasurableSingletonClass ι]
     (p : Convexity.StdSimplex NNReal ι) (hg : ∀ i, AEMeasurable (g i) μ) :
     (TauCeti.Probability.categoricalMeasure p).bind (fun i => μ.withDensity (g i)) =
       μ.withDensity (mixture (fun i => p.weights i) g) := by
-  rw [← TauCeti.Probability.finiteMixtureMeasure_eq_bind,
-    TauCeti.Probability.finiteMixtureMeasure_def, withDensity_mixture hg]
+  rw [withDensity_mixture_eq_finiteMixtureMeasure p hg,
+    TauCeti.Probability.finiteMixtureMeasure_eq_bind]
 
 /-- **Unbiasedness of multi-channel sampling.** For finite channel weights, almost everywhere
 finite channels, and a mixture vanishing only where `f` does, the integral of the multi-channel

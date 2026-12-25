@@ -208,11 +208,17 @@ theorem two_mul_mul_ofReal_weight_sq_le {h : α → ℝ≥0∞} {x : α} (hfh : 
 
 variable [MeasurableSpace α] {μ : Measure α}
 
+/-- The weight of almost everywhere measurable `f` and `g` is almost everywhere measurable. -/
+@[fun_prop]
+theorem aemeasurable_weight (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    AEMeasurable (weight f g) μ :=
+  hf.div hg.ennreal_toReal
+
 /-- The weight is almost everywhere strongly measurable under the proposal law. -/
 @[fun_prop]
 theorem aestronglyMeasurable_weight (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
-    AEStronglyMeasurable (weight f g) (μ.withDensity g) := by
-  exact (hf.div hg.ennreal_toReal).aestronglyMeasurable.mono_ac
+    AEStronglyMeasurable (weight f g) (μ.withDensity g) :=
+  (aemeasurable_weight hf hg).aestronglyMeasurable.mono_ac
     (withDensity_absolutelyContinuous μ g)
 
 /-- Almost everywhere, the density times the weight recovers the target. -/
@@ -384,16 +390,13 @@ theorem two_mul_weightSecondMoment_le {h : α → ℝ≥0∞} (hf : AEMeasurable
     (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) (hfh : ∀ᵐ x ∂μ, h x = 0 → f x = 0) :
     2 * weightSecondMoment f g (μ.withDensity g) ≤
       weightSecondMoment f h (μ.withDensity h) + weightSecondMoment f g (μ.withDensity h) := by
-  have hm : ∀ k : α → ℝ≥0∞, AEMeasurable k μ →
-      AEMeasurable (fun x => ENNReal.ofReal (weight f k x ^ 2)) μ := fun k hk => by
-    simp_rw [weight_apply]
-    fun_prop
-  simp only [weightSecondMoment_def, lintegral_withDensity_eq_lintegral_mul₀ hg (hm g hg),
-    lintegral_withDensity_eq_lintegral_mul₀ hh (hm g hg),
-    lintegral_withDensity_eq_lintegral_mul₀ hh (hm h hh), Pi.mul_apply]
-  have hmh : AEMeasurable (fun x => h x * ENNReal.ofReal (weight f h x ^ 2)) μ :=
-    hh.mul (hm h hh)
-  rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, ← lintegral_add_left' hmh]
+  have hmg : AEMeasurable (fun x => ENNReal.ofReal (weight f g x ^ 2)) μ := by fun_prop
+  have hmh : AEMeasurable (fun x => ENNReal.ofReal (weight f h x ^ 2)) μ := by fun_prop
+  simp only [weightSecondMoment_def, lintegral_withDensity_eq_lintegral_mul₀ hg hmg,
+    lintegral_withDensity_eq_lintegral_mul₀ hh hmg,
+    lintegral_withDensity_eq_lintegral_mul₀ hh hmh, Pi.mul_apply]
+  have hhmh : AEMeasurable (fun x => h x * ENNReal.ofReal (weight f h x ^ 2)) μ := by fun_prop
+  rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, ← lintegral_add_left' hhmh]
   refine lintegral_mono_ae ?_
   filter_upwards [hfh] with x hfhx using two_mul_mul_ofReal_weight_sq_le hfhx
 
