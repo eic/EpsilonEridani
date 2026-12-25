@@ -27,7 +27,7 @@ shows that the on-shell matrix elements determine the form factors.
 As in `EpsilonEridani.Particles.Hadron.GravitationalFormFactors.SpinZero`, a rank-two tensor is
 contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is the slash `/v` and
 `σ^{μν} v_μ w_ν` is `sigmaMatrix v w`. The Dirac spinors of the states are the solutions `ψ` of
-`/p ψ = M ψ` and `ψ'` of `/p' ψ' = M ψ'`, and the matrix element is the Dirac bilinear `ψ̄' Γ ψ`
+`/p ψ = M ψ` and `ψ'` of `/p' ψ' = M ψ'`, and the matrix element is the Dirac bilinear `ψbar' Γ ψ`
 (`diracBilinear ψ' Γ ψ`).
 
 ## One transition
@@ -42,11 +42,11 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   `σ` structure: the sandwiched vertex is `(A + B) γ^{(μ} P^{ν)}` plus a scalar multiple of the
   identity, `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
   (`SpinHalf.sandwich_formFactorVertex`).
-* Contracted with `Δ` on the mass shell only the `Cbar` term survives, `M Cbar Δ^ν ψ̄' ψ`
+* Contracted with `Δ` on the mass shell only the `Cbar` term survives, `M Cbar Δ^ν ψbar' ψ`
   (`SpinHalf.sandwich_formFactorVertex_delta_left`), and in the forward direction the vertex is
   `(A p^μ p^ν / M + Cbar M g^{μν})` times the identity
   (`SpinHalf.sandwich_formFactorVertex_of_p_eq_pPrime`), so for spinors normalised to
-  `ψ̄ ψ = 2M` its matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`.
+  `ψbar ψ = 2M` its matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`.
 * Uniqueness: the on-shell matrix elements of the vertex determine `A` and `Cbar` at every
   transition and, off the forward direction, `B` and `C`
   (`SpinHalf.forall_diracBilinear_formFactorVertex_eq_iff`). The four structures are therefore
@@ -177,9 +177,9 @@ theorem sandwich_formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) :
   match_scalars <;> field_simp <;> ring
 
 /-- **Conservation at one transition.** Contracted with the transfer `Δ` on the mass shell, the
-vertex leaves only the non-conserved term: `Δ_μ ψ̄' Γ^{μν} ψ = M Cbar Δ^ν ψ̄' ψ`. The `A` and `B`
-structures drop out because `P · Δ = 0` and `ψ̄' /Δ ψ = 0`, the `C` structure because it is
-transverse to `Δ`. -/
+vertex leaves only the non-conserved term: `Δ_μ ψbar' Γ^{μν} ψ = M Cbar Δ^ν ψbar' ψ`. The `A`
+and `B` structures drop out because `P · Δ = 0` and `ψbar' /Δ ψ = 0`, the `C` structure because it
+is transverse to `Δ`. -/
 theorem sandwich_formFactorVertex_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
     N' * formFactorVertex K A B C Cbar K.delta w * N =
       ((Cbar * T.mass * ⟪K.delta, w⟫ₘ : ℝ) : ℂ) • (N' * N) := by
@@ -192,7 +192,7 @@ theorem sandwich_formFactorVertex_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
   simp
 
 /-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is
-`A p^μ p^ν / M + Cbar M g^{μν}` times the identity; for spinors normalised to `ψ̄ ψ = 2M` its
+`A p^μ p^ν / M + Cbar M g^{μν}` times the identity; for spinors normalised to `ψbar ψ = 2M` its
 matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`, the spin-zero form of the forward matrix
 element. -/
 theorem sandwich_formFactorVertex_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cbar : ℝ)
@@ -360,7 +360,7 @@ theorem forall_sandwich_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' : ℝ
   exact key
 
 /-- **Uniqueness of the coefficients.** Two spin-half decompositions have the same matrix
-elements `ψ̄' Γ^{μν} ψ` between all on-shell spinors, `/p' ψ' = M ψ'` and `/p ψ = M ψ`, exactly
+elements `ψbar' Γ^{μν} ψ` between all on-shell spinors, `/p' ψ' = M ψ'` and `/p ψ = M ψ`, exactly
 when their `A` and `Cbar` agree and, off the forward direction, their `B` and `C` agree. -/
 theorem forall_diracBilinear_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' : ℝ} :
     (∀ v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
@@ -423,7 +423,7 @@ variable {ι : Type*}
 `a : ι` of the energy-momentum tensor, indexed by the elastic transitions `K` and by the Dirac
 spinors `ψ`, `ψ'` of the incoming and outgoing states, has the gravitational form factors `F` if
 the target has spin one half, `T.twiceSpin = 1`, at every transition and for all on-shell spinors
-(`/p ψ = M ψ`, `/p' ψ' = M ψ'`) the matrix element is the Dirac bilinear `ψ̄' Γ^{μν} ψ` of the
+(`/p ψ = M ψ`, `/p' ψ' = M ψ'`) the matrix element is the Dirac bilinear `ψbar' Γ^{μν} ψ` of the
 spin-half decomposition with coefficients the values of `F` at `Q² = K.Q2`, and `gffB` and
 `gffC` of every part are continuous functions of `Q²`.
 
