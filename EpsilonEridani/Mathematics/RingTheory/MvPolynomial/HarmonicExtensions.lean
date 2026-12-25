@@ -44,6 +44,9 @@ of the harmonic homogeneous polynomials of degree `l` in three variables.
   stated for a single polynomial.
 * `MvPolynomial.finrank_harmonicSubmodule_of_card_eq_three`: in three variables the harmonic
   homogeneous polynomials of degree `l` form a space of dimension `2 l + 1`.
+* `MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule`: in `n` variables the
+  traceless quadratics `n Xᵢ Xⱼ - δᵢⱼ r²` are harmonic, from `Δ (Xᵢ Xⱼ) = 2 δᵢⱼ`
+  (`MvPolynomial.laplacian_X_mul_X`).
 
 ## References
 
@@ -155,5 +158,30 @@ theorem finrank_harmonicSubmodule_of_card_eq_three {K : Type*} [Field K] [CharZe
     rw [Nat.multichoose_two] at h₁ h₂
     rw [finrank_harmonicSubmodule_add_two, h3]
     omega
+
+/-- The Laplacian of a product of two variables: `Δ (Xᵢ Xⱼ) = 2 δᵢⱼ`. -/
+theorem laplacian_X_mul_X [DecidableEq σ] (i j : σ) :
+    laplacian (X i * X j : MvPolynomial σ R) = if i = j then 2 else 0 := by
+  rw [laplacian_mul, laplacian_X, laplacian_X, zero_mul, mul_zero, add_zero, zero_add]
+  simp only [pderiv_X, Pi.single_apply, mul_ite, mul_one, mul_zero]
+  split_ifs with h
+  · simp [h]
+  · simp [h]
+
+/-- The traceless quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n` variables is a harmonic homogeneous
+polynomial of degree two. -/
+theorem card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule {R : Type*} [CommRing R]
+    [DecidableEq σ] (i j : σ) :
+    Fintype.card σ • (X i * X j) - (if i = j then normSq σ R else 0) ∈
+      harmonicSubmodule σ R 2 := by
+  refine mem_harmonicSubmodule_iff.2 ⟨?_, ?_⟩
+  · rw [← mem_homogeneousSubmodule]
+    refine Submodule.sub_mem _ (Submodule.smul_of_tower_mem _ _
+      ((mem_homogeneousSubmodule 2 _).2 ((isHomogeneous_X R i).mul (isHomogeneous_X R j)))) ?_
+    split_ifs
+    · exact (mem_homogeneousSubmodule 2 _).2 (isHomogeneous_normSq σ R)
+    · exact Submodule.zero_mem _
+  · rw [map_sub, map_nsmul, laplacian_X_mul_X]
+    split_ifs <;> simp [laplacian_normSq, nsmul_eq_mul, mul_comm]
 
 end MvPolynomial
