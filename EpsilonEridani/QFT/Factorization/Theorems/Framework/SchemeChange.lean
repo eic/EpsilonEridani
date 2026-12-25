@@ -60,7 +60,8 @@ satisfy all of these (`CoefficientFunctional.dependsOn_ofRegular`,
 `CoefficientFunctional.dependsOn_deltaAtOne`, `EpsilonEridani.dependsOn_plusFunctional`,
 `EpsilonEridani.dependsOn_plusOneMinus`, `EpsilonEridani.dependsOn_plusLogOneMinus`,
 `CoefficientFunctional.ofRegular_apply_smul`, `CoefficientFunctional.deltaAtOne_apply_smul`,
-`EpsilonEridani.plusOneMinus_apply_smul` and `EpsilonEridani.plusFunctional_const_mul_right`),
+`EpsilonEridani.plusFunctional_apply_smul`, `EpsilonEridani.plusOneMinus_apply_smul` and
+`EpsilonEridani.plusLogOneMinus_apply_smul`),
 and so do the splitting kernels in normal form (`Evolution.KernelForm.dependsOn_pairing`,
 `Evolution.KernelForm.pairing_apply_smul`). Locality is preserved by sums, differences and scalar
 multiples (`DependsOn.add`, `DependsOn.sub`, `DependsOn.smul`) and by the product of functionals

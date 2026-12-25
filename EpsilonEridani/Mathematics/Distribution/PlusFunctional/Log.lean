@@ -97,6 +97,13 @@ theorem plusLogOneMinus_const_mul (k : ℕ) (c : ℝ) (φ : ℝ → ℝ) :
     plusLogOneMinus k (fun z => c * φ z) = c * plusLogOneMinus k φ := by
   simp only [plusLogOneMinus_def, plusFunctional_const_mul_right]
 
+/-- The logarithmic plus pairing is homogeneous on arbitrary test functions, in the
+scalar-multiplication form of `plusLogOneMinus_const_mul`. -/
+@[simp]
+theorem plusLogOneMinus_apply_smul (k : ℕ) (c : ℝ) (φ : ℝ → ℝ) :
+    plusLogOneMinus k (c • φ) = c * plusLogOneMinus k φ := by
+  rw [plusLogOneMinus_def, plusLogOneMinus_def, plusFunctional_apply_smul]
+
 /-- The logarithmic plus pairing is additive in the test function, provided both integrands
 converge (for instance under `intervalIntegrable_plusLogOneMinus_integrand`). -/
 theorem plusLogOneMinus_add (k : ℕ) {φ ψ : ℝ → ℝ}

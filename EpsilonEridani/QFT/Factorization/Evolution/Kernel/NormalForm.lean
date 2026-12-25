@@ -200,6 +200,7 @@ theorem dependsOn_pairing (P : KernelForm) : DependsOn P.pairing (Ioc 0 1) := by
     (union_subset (union_subset subset_rfl subset_rfl) (singleton_subset_iff.mpr ⟨one_pos, le_rfl⟩))
 
 /-- A kernel in normal form is homogeneous on arbitrary test functions. -/
+@[simp]
 theorem pairing_apply_smul (P : KernelForm) (c : ℝ) (φ : ℝ → ℝ) :
     P.pairing (c • φ) = c * P.pairing φ := by
   rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]

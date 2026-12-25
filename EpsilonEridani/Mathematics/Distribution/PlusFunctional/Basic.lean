@@ -56,6 +56,8 @@ object.
 * `EpsilonEridani.plusFunctional_const_mul_left`, `EpsilonEridani.plusFunctional_const_mul_right`,
   `EpsilonEridani.plusFunctional_add_left`, `EpsilonEridani.plusFunctional_add_right`: the plus
   functional is linear in each slot, additivity holding when the integrands converge.
+  `EpsilonEridani.plusFunctional_apply_smul`, `EpsilonEridani.plusOneMinus_apply_smul` state the
+  homogeneity in the test function in the form `D (c • φ) = c * D φ`.
   `EpsilonEridani.plusFunctional_finsetSum_right` gives the corresponding finite-sum rule.
 * `EpsilonEridani.plusFunctional_mul_right`: the multiplication identity
   `⟨[K]₊, g φ⟩ = g 1 ⟨[K]₊, φ⟩ + ∫₀¹ K z (g z - g 1) φ z dz`, which for `K z = 1 / (1 - z)`
@@ -285,6 +287,14 @@ theorem plusFunctional_const_mul_right (K : ℝ → ℝ) (c : ℝ) (φ : ℝ →
   congr 1 with z
   ring
 
+/-- A plus functional is homogeneous on arbitrary test functions, in the scalar-multiplication
+form of `plusFunctional_const_mul_right`. -/
+@[simp]
+theorem plusFunctional_apply_smul (K : ℝ → ℝ) (c : ℝ) (φ : ℝ → ℝ) :
+    plusFunctional K (c • φ) = c * plusFunctional K φ := by
+  have hφ : c • φ = fun z => c * φ z := funext fun z => by rw [Pi.smul_apply, smul_eq_mul]
+  rw [hφ, plusFunctional_const_mul_right]
+
 /-- Scaling the test function scales the pairing with `[1 / (1 - z)]₊`. -/
 @[simp]
 theorem plusOneMinus_const_mul (c : ℝ) (φ : ℝ → ℝ) :
@@ -293,10 +303,10 @@ theorem plusOneMinus_const_mul (c : ℝ) (φ : ℝ → ℝ) :
 
 /-- `[1 / (1 - z)]₊` is homogeneous on arbitrary test functions, in the scalar-multiplication
 form of `plusOneMinus_const_mul`. -/
+@[simp]
 theorem plusOneMinus_apply_smul (c : ℝ) (φ : ℝ → ℝ) :
-    plusOneMinus (c • φ) = c * plusOneMinus φ := by
-  have hφ : c • φ = fun z => c * φ z := funext fun z => by rw [Pi.smul_apply, smul_eq_mul]
-  rw [hφ, plusOneMinus_const_mul]
+    plusOneMinus (c • φ) = c * plusOneMinus φ :=
+  plusFunctional_apply_smul _ c φ
 
 /-- A plus functional is additive in the kernel. The integrability hypotheses are needed
 because the interval integral is additive only on integrable functions: if one integrand
