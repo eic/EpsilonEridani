@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Fin.VecNotation
@@ -64,7 +64,7 @@ theorem sub_apply_mul_div_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
 
 /-- In dimension greater than two, a symmetric nondegenerate form negative semidefinite on
 `p^⊥` for a positive vector `p` has a negative direction orthogonal to both `p` and `q`. -/
-theorem exists_apply_self_neg_of_two_lt_finrank [FiniteDimensional K V]
+theorem exists_apply_self_neg_of_two_lt_finrank
     (hg : g.IsSymm) (hnd : g.Nondegenerate) (hdim : 2 < Module.finrank K V)
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
     ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
@@ -137,8 +137,7 @@ private theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
 and `g` negative semidefinite on `p^⊥`. An isotropic vector with pairings `g p ℓ = u`
 and `g q ℓ = c` exists exactly when the squared projected pairing is at most the product of
 the squared projected lengths. -/
-theorem exists_isotropic_with_pairings_iff [FiniteDimensional ℝ V] (hg : g.IsSymm)
-    (hnd : g.Nondegenerate)
+theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerate)
     (hdim : 2 < Module.finrank ℝ V) (hp : 0 < g p p)
     (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {u c : ℝ} :
     (∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c) ↔

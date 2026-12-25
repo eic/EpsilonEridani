@@ -96,7 +96,7 @@ choosing a photon contraction `u` in `[0, ω]`, with `u ≤ a = p·(k - k')`. Wr
 `(c - a u / p²)² ≤ (a² / p² + Q²_e) (u² / p²)`. The hadronic mass restriction is
 `Q² ≤ 2 (a - u)`, and `x` and `y` are formed from that remaining transfer. The angular
 and hadronic restrictions on `(x, Q²)` apply to either emitting line. -/
-theorem mem_tailSupport_electronMethod_iff [FiniteDimensional ℝ V]
+theorem mem_tailSupport_electronMethod_iff
     {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
     (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
@@ -134,7 +134,7 @@ theorem mem_tailSupport_electronMethod_iff [FiniteDimensional ℝ V]
 `x ≤ 1` and the unique required photon energy and angular contraction are allowed.
 The required photon contraction is `u = a - Q²/(2x)`. The test is independent of which
 lepton line radiates. -/
-theorem exists_mem_tailSupport_electronMethod_x_Q2_iff [FiniteDimensional ℝ V]
+theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
     {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
     (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
