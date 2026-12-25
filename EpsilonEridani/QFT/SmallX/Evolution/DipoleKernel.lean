@@ -73,9 +73,10 @@ its singularities and their cancellation.
   measurable, bounded, and Hölder of positive exponent near the endpoints, the BFKL integrand is
   integrable over the whole transverse plane.
 - `SmallX.not_integrableOn_dipoleKernel_mul_const` and
-  `SmallX.not_integrableOn_dipoleKernel_mul_add`: the virtual term and the real terms are
-  separately not integrable on any neighbourhood of the quark whenever the parent dipole
-  scatters, `N x y ≠ 0`.
+  `SmallX.not_integrableOn_dipoleKernel_mul_add`: whenever the parent dipole scatters,
+  `N x y ≠ 0`, the virtual term is not integrable on any neighbourhood of the quark, and neither
+  are the real terms for an amplitude that is colour-transparent at the quark, `N x x = 0`, and
+  continuous there in each endpoint.
 - `SmallX.bfklOperator_add`, `SmallX.bfklOperator_sub`, `SmallX.bfklOperator_neg`,
   `SmallX.bfklOperator_smul`: linearity of the operator.
 - `SmallX.bfklOperator_self`, `SmallX.bfklOperator_comm`: the operator vanishes on the diagonal
@@ -468,7 +469,10 @@ theorem not_integrableOn_dipoleKernel_mul_add {x y : EuclideanSpace ℝ (Fin 2)}
 `(K N) x y = (αbar / (2 π)) ∫ d²z ‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y)`.
 The integral is a Bochner integral, and is meaningful when the integrand is integrable, which
 `SmallX.integrable_dipoleKernel_mul_bfklBracket` guarantees for bounded, colour-transparent,
-Hölder continuous amplitudes. -/
+Hölder continuous amplitudes. When the integrand is not integrable, the Bochner integral, and
+hence this definition, returns the junk value `0` rather than the divergent physical integral;
+lemmas such as `SmallX.bfklOperator_neg` and `SmallX.bfklOperator_smul` hold without
+integrability hypotheses only because of this convention. -/
 def bfklOperator (αbar : ℝ) (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
     (x y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   αbar / (2 * Real.pi) * ∫ z, dipoleKernel x y z * bfklBracket N x y z
@@ -513,8 +517,8 @@ theorem bfklOperator_smul (αbar c : ℝ)
     bfklOperator αbar (c • N) x y = c * bfklOperator αbar N x y := by
   simp only [bfklOperator_def, bfklBracket_smul, mul_left_comm _ c, integral_const_mul]
 
-/-- The BFKL operator vanishes on the diagonal: a dipole of zero size does not evolve, so
-evolution preserves colour transparency. -/
+/-- The BFKL operator vanishes on the diagonal: a dipole of zero size does not evolve. This
+is the linear condition under which evolution can preserve colour transparency. -/
 @[simp]
 theorem bfklOperator_self (αbar : ℝ)
     (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
