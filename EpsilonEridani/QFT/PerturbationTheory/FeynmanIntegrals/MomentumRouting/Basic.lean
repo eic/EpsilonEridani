@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.IncidenceMatrix
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
-import EpsilonEridani.Mathematics.Algebra.BigOperators.GroupWithZero.ActionExtensions
 
 /-!
 # Momentum routings of a Feynman graph
@@ -106,10 +105,11 @@ conservation of momentum across that cut. -/
 theorem sum_edgeDifferential_smul_add_sum_smul_eq_zero (hk : k ∈ momentumRoutings R o a p)
     (f : V(G) → R) :
     ∑ e, edgeDifferential o.tail o.head f e • k e + ∑ l, f (a l) • p l = 0 := by
-  let s := univ.image o.tail ∪ univ.image o.head ∪ univ.image a
-  rw [sum_edgeDifferential_smul_eq_sum_smul_boundaryLinear R o.tail o.head f k s
-    (by simp [s]) (by simp [s]), mem_momentumRoutings_iff_boundaryLinear_eq.mp hk,
-    ← sum_smul_sum_fiberwise_of_maps_to (t := s) (g := a) (by simp [s]) f p]
+  have hb : boundaryLinear R o.tail o.head k = fun v => ∑ l with a l = v, (-p) l := by
+    rw [mem_momentumRoutings_iff_boundaryLinear_eq.mp hk]
+    ext v
+    simp
+  rw [sum_edgeDifferential_smul_eq_sum_smul_of_boundaryLinear_eq R hb f]
   simp
 
 open Classical in

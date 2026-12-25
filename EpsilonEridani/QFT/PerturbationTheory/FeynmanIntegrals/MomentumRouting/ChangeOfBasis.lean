@@ -59,7 +59,7 @@ private theorem loopRouting_funLeft_loopRouting [Ring R] [Module R M] (o : G.Ori
       (loopRouting R M o hT ℓ)) = loopRouting R M o hT ℓ := by
   have h := eq_loopRouting_add_treeRouting hT'
     (loopRouting_mem_momentumRoutings_zero (R := R) (o := o) (a := Empty.elim) hT ℓ)
-  rw [treeRouting_zero, add_zero] at h
+  rw [map_zero, add_zero] at h
   exact (congrArg _ (funext fun i => LinearMap.funLeft_apply ..)).trans h.symm
 
 section Algebra
@@ -83,6 +83,7 @@ noncomputable def loopMomentumChange (o : G.Orientation) (hT : G.IsSpanningFores
 variable (o : G.Orientation) (hT : G.IsSpanningForest T) (hT' : G.IsSpanningForest T')
 
 /-- The new loop momenta are the momenta of the edges outside the second forest. -/
+@[simp]
 theorem loopMomentumChange_apply (ℓ : (E(G) \ T : Set β) → M) (i : (E(G) \ T' : Set β)) :
     loopMomentumChange R M o hT hT' ℓ i = loopRouting R M o hT ℓ ⟨i.val, i.property.1⟩ :=
   (rfl)
@@ -108,6 +109,22 @@ theorem loopRouting_loopMomentumChange (ℓ : (E(G) \ T : Set β) → M) :
     loopRouting R M o hT' (loopMomentumChange R M o hT hT' ℓ) = loopRouting R M o hT ℓ :=
   loopRouting_funLeft_loopRouting o hT hT' ℓ
 
+/-- The change of loop momenta from a forest to itself is the identity. -/
+@[simp]
+theorem loopMomentumChange_self :
+    loopMomentumChange R M o hT hT = LinearEquiv.refl R ((E(G) \ T : Set β) → M) :=
+  LinearEquiv.ext fun ℓ => loopRouting_injective (R := R) o hT <| by
+    rw [loopRouting_loopMomentumChange, LinearEquiv.refl_apply]
+
+/-- Changing the loop momenta from `T` to `T'` and then to `T''` is the change from `T` to `T''`. -/
+@[simp]
+theorem loopMomentumChange_trans {T'' : Set β} [Fintype (E(G) \ T'' : Set β)]
+    (hT'' : G.IsSpanningForest T'') :
+    (loopMomentumChange R M o hT hT').trans (loopMomentumChange R M o hT' hT'') =
+      loopMomentumChange R M o hT hT'' :=
+  LinearEquiv.ext fun ℓ => loopRouting_injective (R := R) o hT'' <| by
+    simp only [LinearEquiv.trans_apply, loopRouting_loopMomentumChange]
+
 /-- With external momenta present, the change of loop momenta is affine: the loop momenta of a
 routing outside `T'` are obtained from those outside `T` by the linear change of variables and a
 translation by the momenta that the external momenta send through `T`. -/
@@ -115,7 +132,7 @@ theorem comp_inclusion_eq_loopMomentumChange_add [Fintype L] {a : L → V(G)} {p
     {k : E(G) → M} (hk : k ∈ momentumRoutings R o a p) :
     k ∘ Set.inclusion (Set.sdiff_subset (t := T')) =
       loopMomentumChange R M o hT hT' (k ∘ Set.inclusion Set.sdiff_subset) +
-        treeRouting T o a p ∘ Set.inclusion Set.sdiff_subset := by
+        treeRouting R M T o a p ∘ Set.inclusion Set.sdiff_subset := by
   ext i
   exact congrFun (eq_loopRouting_add_treeRouting hT hk) ⟨i.val, i.property.1⟩
 
@@ -186,9 +203,9 @@ routing of the external momenta exists, every nonnegative extended-real function
 has the same lower Lebesgue integral over the loop momenta of any two spanning forests. -/
 theorem lintegral_loopRouting_add_treeRouting_eq [Fintype L] {a : L → V(G)} {p : L → M}
     (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) (F : (E(G) → M) → ℝ≥0∞) :
-    ∫⁻ ℓ, F (loopRouting ℝ M o hT ℓ + treeRouting T o a p) ∂Measure.pi (fun _ => μ) =
-      ∫⁻ ℓ, F (loopRouting ℝ M o hT' ℓ + treeRouting T' o a p) ∂Measure.pi (fun _ => μ) := by
-  let c : (E(G) \ T' : Set β) → M := treeRouting T o a p ∘ Set.inclusion Set.sdiff_subset
+    ∫⁻ ℓ, F (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) ∂Measure.pi (fun _ => μ) =
+      ∫⁻ ℓ, F (loopRouting ℝ M o hT' ℓ + treeRouting ℝ M T' o a p) ∂Measure.pi (fun _ => μ) := by
+  let c : (E(G) \ T' : Set β) → M := treeRouting ℝ M T o a p ∘ Set.inclusion Set.sdiff_subset
   have hc : MeasurePreserving (fun ℓ => loopMomentumChange ℝ M o hT hT' ℓ + c)
       (Measure.pi fun _ => μ) (Measure.pi fun _ => μ) :=
     (measurePreserving_add_right _ c).comp (measurePreserving_loopMomentumChange μ o hT hT')
@@ -199,10 +216,9 @@ theorem lintegral_loopRouting_add_treeRouting_eq [Fintype L] {a : L → V(G)} {p
   refine lintegral_congr fun ℓ => congrArg F ?_
   -- Both sides are the same routing, written in the loop momenta of `T` and of `T'`.
   have hk := loopRouting_add_treeRouting_mem_momentumRoutings hT h ℓ
-  have hℓ : (loopRouting ℝ M o hT ℓ + treeRouting T o a p) ∘ Set.inclusion Set.sdiff_subset =
+  have hℓ : (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) ∘ Set.inclusion Set.sdiff_subset =
       ℓ := by
-    ext i
-    simp [Set.inclusion, i.property.2]
+    rw [Pi.add_comp, loopRouting_comp_inclusion, treeRouting_comp_inclusion, add_zero]
   have h' := eq_loopRouting_add_treeRouting hT' hk
   rwa [comp_inclusion_eq_loopMomentumChange_add o hT hT' hk, hℓ] at h'
 
