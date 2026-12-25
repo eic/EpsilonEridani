@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.NormRpowExtensions
-public import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions
+public import Mathlib.Topology.MetricSpace.Holder
 
 /-!
 # The leading-order dipole kernel and the real-virtual cancellation
@@ -60,16 +60,18 @@ its singularities and their cancellation.
   `SmallX.div_le_dipoleKernel_of_norm_sub_le_half` gives the lower bound `4 / (9 ‖x - z‖²)`
   within half the dipole size of the quark.
 - `SmallX.abs_bfklBracket_le_left`, `SmallX.abs_bfklBracket_le_right`: the bracket of a
-  colour-transparent `α`-Hölder amplitude is `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
-- `SmallX.abs_bfklBracket_le`, `SmallX.continuous_bfklBracket`: the bracket of a bounded,
-  continuous amplitude is bounded and continuous in the emission point.
+  colour-transparent amplitude, `α`-Hölder on the slices through the parent endpoints, is
+  `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
+- `SmallX.abs_bfklBracket_le`, `SmallX.continuous_bfklBracket`: the bracket of an amplitude
+  bounded, resp. continuous, on those slices is bounded, resp. continuous, in the emission point.
 - `SmallX.integrableOn_dipoleKernel_mul_ball`: the kernel times a function vanishing at the quark
   at a Hölder rate is integrable near the quark.
 - `SmallX.integrableOn_dipoleKernel_compl_union_ball`: the kernel is integrable away from its two
   singular points.
-- `SmallX.integrable_dipoleKernel_mul_bfklBracket`: **the real-virtual cancellation**. For a
-  bounded amplitude that is Hölder of positive exponent and colour-transparent at both endpoints,
-  the BFKL integrand is integrable over the whole transverse plane.
+- `SmallX.integrable_dipoleKernel_mul_bfklBracket`: **the real-virtual cancellation**. For an
+  amplitude that is colour-transparent at both endpoints and bounded and Hölder of positive
+  exponent on the slices through them, the BFKL integrand is integrable over the whole
+  transverse plane.
 - `SmallX.not_integrable_dipoleKernel_mul_const` and
   `SmallX.not_integrable_dipoleKernel_mul_add`: the virtual term and the real terms are
   separately not integrable whenever the parent dipole scatters, `N x y ≠ 0`.
@@ -227,46 +229,47 @@ theorem bfklBracket_comm (hN : ∀ x y, N x y = N y x) (x y z : EuclideanSpace �
   rw [bfklBracket_def, bfklBracket_def, hN x z, hN z y, hN x y]
   ring
 
-/-- **The real-virtual cancellation at the quark.** For an amplitude that is Hölder continuous
-of exponent `α` with constant `C` and colour-transparent at the quark, `N x x = 0`, the bracket
-vanishes at `z = x` at the rate `|N x z + N z y - N x y| ≤ 2 C ‖x - z‖ ^ α`. -/
-theorem abs_bfklBracket_le_left {C α : ℝ≥0} (hN : HolderWith C α (Function.uncurry N))
-    (x y : EuclideanSpace ℝ (Fin 2)) (hdiag : N x x = 0) (z : EuclideanSpace ℝ (Fin 2)) :
-    |bfklBracket N x y z| ≤ 2 * C * ‖x - z‖ ^ (α : ℝ) := by
-  have h₁ := (hN.uncurry_left x).dist_le x z
-  have h₂ := (hN.uncurry_right y).dist_le x z
+/-- **The real-virtual cancellation at the quark.** For an amplitude whose slices `N x` and
+`fun w ↦ N w y` through the parent endpoints are Hölder continuous of exponent `α` with constant
+`C`, and which is colour-transparent at the quark, `N x x = 0`, the bracket vanishes at `z = x`
+at the rate `|N x z + N z y - N x y| ≤ 2 C ‖x - z‖ ^ α`. -/
+theorem abs_bfklBracket_le_left {C α : ℝ≥0} {x y : EuclideanSpace ℝ (Fin 2)}
+    (hx : HolderWith C α (N x)) (hy : HolderWith C α fun w ↦ N w y) (hdiag : N x x = 0)
+    (z : EuclideanSpace ℝ (Fin 2)) : |bfklBracket N x y z| ≤ 2 * C * ‖x - z‖ ^ (α : ℝ) := by
+  have h₁ := hx.dist_le x z
+  have h₂ := hy.dist_le x z
   rw [Real.dist_eq, hdiag, zero_sub, abs_neg, dist_eq_norm] at h₁
   rw [Real.dist_eq, dist_eq_norm] at h₂
   rw [show bfklBracket N x y z = N x z - (N x y - N z y) by rw [bfklBracket_def]; ring]
   linarith [abs_sub (N x z) (N x y - N z y)]
 
-/-- **The real-virtual cancellation at the antiquark.** For an amplitude that is Hölder
-continuous of exponent `α` with constant `C` and colour-transparent at the antiquark,
-`N y y = 0`, the bracket vanishes at `z = y` at the rate
-`|N x z + N z y - N x y| ≤ 2 C ‖y - z‖ ^ α`. -/
-theorem abs_bfklBracket_le_right {C α : ℝ≥0} (hN : HolderWith C α (Function.uncurry N))
-    (x y : EuclideanSpace ℝ (Fin 2)) (hdiag : N y y = 0) (z : EuclideanSpace ℝ (Fin 2)) :
-    |bfklBracket N x y z| ≤ 2 * C * ‖y - z‖ ^ (α : ℝ) := by
-  have h₁ := (hN.uncurry_right y).dist_le y z
-  have h₂ := (hN.uncurry_left x).dist_le y z
-  rw [Real.dist_eq, hdiag, zero_sub, abs_neg, dist_eq_norm] at h₁
-  rw [Real.dist_eq, dist_eq_norm] at h₂
-  rw [show bfklBracket N x y z = N z y - (N x y - N x z) by rw [bfklBracket_def]; ring]
-  linarith [abs_sub (N z y) (N x y - N x z)]
+/-- **The real-virtual cancellation at the antiquark.** For an amplitude whose slices `N x` and
+`fun w ↦ N w y` through the parent endpoints are Hölder continuous of exponent `α` with constant
+`C`, and which is colour-transparent at the antiquark, `N y y = 0`, the bracket vanishes at
+`z = y` at the rate `|N x z + N z y - N x y| ≤ 2 C ‖y - z‖ ^ α`. -/
+theorem abs_bfklBracket_le_right {C α : ℝ≥0} {x y : EuclideanSpace ℝ (Fin 2)}
+    (hx : HolderWith C α (N x)) (hy : HolderWith C α fun w ↦ N w y) (hdiag : N y y = 0)
+    (z : EuclideanSpace ℝ (Fin 2)) : |bfklBracket N x y z| ≤ 2 * C * ‖y - z‖ ^ (α : ℝ) := by
+  -- The quark-side bound for the amplitude with its endpoints exchanged, at the dipole `(y, x)`.
+  have h := abs_bfklBracket_le_left (N := fun a b ↦ N b a) hy hx hdiag z
+  rwa [show bfklBracket (fun a b ↦ N b a) y x z = bfklBracket N x y z by
+    simp only [bfklBracket_def]; ring] at h
 
-/-- The bracket of an amplitude bounded by `B` is bounded by `3 B`. -/
-theorem abs_bfklBracket_le {B : ℝ} (hB : ∀ x y, |N x y| ≤ B) (x y z : EuclideanSpace ℝ (Fin 2)) :
-    |bfklBracket N x y z| ≤ 3 * B := by
-  have h₁ := abs_le.1 (hB x z)
-  have h₂ := abs_le.1 (hB z y)
-  have h₃ := abs_le.1 (hB x y)
+/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
+endpoints are bounded by `B` is bounded by `3 B`. -/
+theorem abs_bfklBracket_le {B : ℝ} {x y : EuclideanSpace ℝ (Fin 2)} (hx : ∀ z, |N x z| ≤ B)
+    (hy : ∀ z, |N z y| ≤ B) (z : EuclideanSpace ℝ (Fin 2)) : |bfklBracket N x y z| ≤ 3 * B := by
+  have h₁ := abs_le.1 (hx z)
+  have h₂ := abs_le.1 (hy z)
+  have h₃ := abs_le.1 (hx y)
   rw [bfklBracket_def, abs_le]
   constructor <;> linarith
 
-/-- The bracket of a jointly continuous amplitude is continuous in the emission point. -/
-theorem continuous_bfklBracket (hN : Continuous (Function.uncurry N))
-    (x y : EuclideanSpace ℝ (Fin 2)) : Continuous (bfklBracket N x y) :=
-  ((hN.uncurry_left x).add (hN.uncurry_right y)).sub continuous_const
+/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
+endpoints are continuous is continuous in the emission point. -/
+theorem continuous_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Continuous (N x))
+    (hy : Continuous fun w ↦ N w y) : Continuous (bfklBracket N x y) :=
+  (hx.add hy).sub continuous_const
 
 /-! ### Integrability of the BFKL integrand -/
 
@@ -339,35 +342,36 @@ theorem integrableOn_dipoleKernel_compl_union_ball (x y : EuclideanSpace ℝ (Fi
   rw [hker'] at hker
   rwa [Real.norm_of_nonneg (dipoleKernel_nonneg x y z)]
 
-/-- **The real-virtual cancellation.** For a bounded amplitude that is Hölder continuous of
-positive exponent and colour-transparent at both endpoints, `N x x = N y y = 0`, the
-leading-order BFKL integrand
+/-- **The real-virtual cancellation.** For an amplitude whose slices `N x` and `fun w ↦ N w y`
+through the parent endpoints are bounded and Hölder continuous of positive exponent, and which is
+colour-transparent at both endpoints, `N x x = N y y = 0`, the leading-order BFKL integrand
 `‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y)` is integrable over the transverse plane.
 The singularities of the kernel at `z = x` and `z = y` are cancelled by the vanishing of the
 bracket there, and the `‖z‖⁻⁴` decay of the kernel controls large `z`. -/
 theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα : 0 < α)
-    (hN : HolderWith C α (Function.uncurry N)) (hB : ∀ x y, |N x y| ≤ B)
-    (x y : EuclideanSpace ℝ (Fin 2)) (hx : N x x = 0) (hy : N y y = 0) :
+    {x y : EuclideanSpace ℝ (Fin 2)} (hx : HolderWith C α (N x))
+    (hy : HolderWith C α fun w ↦ N w y) (hBx : ∀ z, |N x z| ≤ B) (hBy : ∀ z, |N z y| ≤ B)
+    (hxx : N x x = 0) (hyy : N y y = 0) :
     Integrable (fun z ↦ dipoleKernel x y z * bfklBracket N x y z) := by
   rcases eq_or_ne x y with rfl | hxy
   · simp
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
   set δ := ‖x - y‖ / 2
-  have hbr := continuous_bfklBracket (hN.continuous hα) x y
+  have hbr := continuous_bfklBracket (hx.continuous hα) (hy.continuous hα)
   -- Split the plane into the balls of radius `δ` about the two endpoints and their complement.
   rw [← integrableOn_univ, ← union_compl_self (ball x δ ∪ ball y δ)]
   refine (IntegrableOn.union ?_ ?_).union ?_
   · exact integrableOn_dipoleKernel_mul_ball (half_lt_self hr) hbr.aestronglyMeasurable
       (by positivity) (NNReal.coe_pos.2 hα)
-      (fun z _ ↦ abs_bfklBracket_le_left hN x y hx z)
+      (fun z _ ↦ abs_bfklBracket_le_left hx hy hxx z)
   · -- Near the antiquark, by the symmetry of the kernel.
     have h := integrableOn_dipoleKernel_mul_ball (x := y) (y := x) (δ := δ)
       (by rw [norm_sub_rev]; exact half_lt_self hr) hbr.aestronglyMeasurable
       (by positivity) (NNReal.coe_pos.2 hα)
-      (fun z _ ↦ abs_bfklBracket_le_right hN x y hy z)
+      (fun z _ ↦ abs_bfklBracket_le_right hx hy hyy z)
     exact h.congr_fun (fun z _ ↦ by rw [dipoleKernel_comm]) measurableSet_ball
   · exact (integrableOn_dipoleKernel_compl_union_ball x y (half_pos hr)).mul_bdd
-      hbr.aestronglyMeasurable.restrict (ae_of_all _ (abs_bfklBracket_le hB x y))
+      hbr.aestronglyMeasurable.restrict (ae_of_all _ (abs_bfklBracket_le hBx hBy))
 
 /-! ### The separate divergences -/
 
