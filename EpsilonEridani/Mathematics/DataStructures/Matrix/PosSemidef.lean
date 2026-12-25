@@ -222,7 +222,9 @@ lemma posSemidef_fin_three_xz_iff {𝕜 : Type*} [RCLike 𝕜] {p s r q : ℝ} :
   have h : (!![(p : 𝕜), 0, (q : 𝕜); 0, (s : 𝕜), 0; (q : 𝕜), 0, (r : 𝕜)]).submatrix
       (finSumFinEquiv.trans (Equiv.swap 1 2)) (finSumFinEquiv.trans (Equiv.swap 1 2)) =
       fromBlocks !![(p : 𝕜), (q : 𝕜); (q : 𝕜), (r : 𝕜)] 0 0 (diagonal ![(s : 𝕜)]) := by
-    ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> rfl
+    -- evaluate both sides entrywise, computing the reindexing through `Equiv.swap_apply_def`
+    ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
+      simp [Equiv.swap_apply_def, finSumFinEquiv]
   rw [← posSemidef_submatrix_equiv, h, posSemidef_fromBlocks_zero₁₂_zero₂₁_iff,
     posSemidef_diagonal_iff, Fin.forall_fin_one, posSemidef_fin_two_ofReal_iff,
     Matrix.cons_val_zero, RCLike.ofReal_nonneg]

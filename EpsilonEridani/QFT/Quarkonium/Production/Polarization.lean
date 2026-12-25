@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import EpsilonEridani.Particles.Nuclei.Light.SpinDensityMatrix
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # The polarization coefficients of a vector state
@@ -126,8 +127,8 @@ theorem reInFrame_apply (i j : Fin 3) :
 /-- A change of frame preserves the trace. -/
 @[simp]
 theorem trace_reInFrame : (reInFrame F ρ).trace = ρ.trace.re := by
-  rw [reInFrame_def, trace_mul_cycle, (mem_orthogonalGroup_iff' _ _).mp F.property, one_mul]
-  exact (AddMonoidHom.map_trace Complex.reAddGroupHom ρ).symm
+  rw [reInFrame_def, trace_mul_cycle, (mem_orthogonalGroup_iff' _ _).mp F.property, one_mul,
+    ← Complex.coe_reAddGroupHom, ← AddMonoidHom.map_trace]
 
 /-- The real part of the trace of `ρ` is the sum of its diagonal components in any frame. -/
 theorem re_trace_eq_reInFrame :
@@ -148,7 +149,7 @@ theorem reInFrame_transpose_mul_mul_map_ofReal (R : Matrix (Fin 3) (Fin 3) ℝ) 
     reInFrame F (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F).map ((↑) : ℝ → ℂ)) = R := by
   have hA := (mem_orthogonalGroup_iff _ _).mp F.property
   have h : (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F).map ((↑) : ℝ → ℂ)).map Complex.re =
-      (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F := by ext; simp
+      (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F := by rw [Matrix.map_map]; ext; simp
   rw [reInFrame_def, h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hA, Matrix.one_mul,
     Matrix.mul_assoc, hA, Matrix.mul_one]
 
@@ -164,8 +165,7 @@ theorem exists_posSemidef_reInFrame_eq {R : Matrix (Fin 3) (Fin 3) ℝ} (hR : R.
     simpa [conjTranspose_eq_transpose_of_trivial] using hR.conjTranspose_mul_mul_same A
   · have h : (Aᵀ * R * A).trace = 1 := by
       rw [trace_mul_cycle, (mem_orthogonalGroup_iff _ _).mp F.property, Matrix.one_mul, htr]
-    rw [← Complex.ofReal_one, ← h]
-    exact (AddMonoidHom.map_trace Complex.ofRealHom _).symm
+    rw [trace_map_ofReal, h, Complex.ofReal_one]
 
 /-- The angular distribution, up to normalisation, of the decay of a spin-one state with density
 matrix `ρ` into a final state of angular-momentum projection `±1` along the direction `n`, such
@@ -270,10 +270,7 @@ density matrix: `Re Pᵢⱼ = δᵢⱼ tr ρ - (3/2) (Rᵢⱼ + Rⱼᵢ)`. -/
 theorem re_tensorPolarization_spinOneMatrix_reInFrame (i j : Fin 3) :
     (Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map ((↑) : ℝ → ℂ)) i j).re =
       (if i = j then ρ.trace.re else 0) - 3 / 2 * (reInFrame F ρ i j + reInFrame F ρ j i) := by
-  have ht : ((reInFrame F ρ).map ((↑) : ℝ → ℂ)).trace = (ρ.trace.re : ℂ) := by
-    rw [← trace_reInFrame F ρ]
-    exact (AddMonoidHom.map_trace Complex.ofRealHom _).symm
-  rw [Spin.tensorPolarization_spinOneMatrix, ht]
+  rw [Spin.tensorPolarization_spinOneMatrix, trace_map_ofReal, trace_reInFrame]
   split_ifs <;> simp
 
 /-- The numerator of `λ_θ` is the tensor polarization `P_zz` of the components of `ρ` in the
@@ -331,33 +328,49 @@ theorem reInFrame_smul_apply (c : ℝ) (i j : Fin 3) :
     reInFrame F ((c : ℂ) • ρ) i j = c * reInFrame F ρ i j := by
   rw [reInFrame_smul, Matrix.smul_apply, smul_eq_mul]
 
+/-- Rescaling `ρ` by a real number rescales the normaliser `tr ρ + ρ_zz` of the coefficients. -/
+theorem re_trace_add_reInFrame_apply_two_two_smul (c : ℝ) :
+    ((c : ℂ) • ρ).trace.re + reInFrame F ((c : ℂ) • ρ) 2 2 =
+      c * (ρ.trace.re + reInFrame F ρ 2 2) := by
+  rw [trace_smul, smul_eq_mul, Complex.re_ofReal_mul, reInFrame_smul_apply, mul_add]
+
 /-- `λ_θ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaTheta_smul {c : ℝ} (hc : c ≠ 0) : lambdaTheta F ((c : ℂ) • ρ) = lambdaTheta F ρ := by
-  simp only [lambdaTheta_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
-    reInFrame_smul_apply, ← mul_sub, ← mul_add, mul_left_comm _ c, mul_div_mul_left _ _ hc]
+  rw [lambdaTheta_def, lambdaTheta_def, re_trace_add_reInFrame_apply_two_two_smul,
+    ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
+  simp only [reInFrame_smul_apply, trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
+  ring_nf
 
 /-- `λ_φ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhi_smul {c : ℝ} (hc : c ≠ 0) : lambdaPhi F ((c : ℂ) • ρ) = lambdaPhi F ρ := by
-  simp only [lambdaPhi_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
-    reInFrame_smul_apply, ← mul_sub, ← mul_add, mul_div_mul_left _ _ hc]
+  rw [lambdaPhi_def, lambdaPhi_def, re_trace_add_reInFrame_apply_two_two_smul,
+    ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
+  simp only [reInFrame_smul_apply]
+  ring_nf
 
 /-- `λ_θφ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhi_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaThetaPhi F ((c : ℂ) • ρ) = lambdaThetaPhi F ρ := by
-  simp only [lambdaThetaPhi_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
-    reInFrame_smul_apply, ← mul_add, ← mul_neg, mul_div_mul_left _ _ hc]
+  rw [lambdaThetaPhi_def, lambdaThetaPhi_def, re_trace_add_reInFrame_apply_two_two_smul,
+    ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
+  simp only [reInFrame_smul_apply]
+  ring_nf
 
 /-- `λ_φ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaPhiPerp F ((c : ℂ) • ρ) = lambdaPhiPerp F ρ := by
-  simp only [lambdaPhiPerp_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
-    reInFrame_smul_apply, ← mul_add, ← mul_neg, mul_div_mul_left _ _ hc]
+  rw [lambdaPhiPerp_def, lambdaPhiPerp_def, re_trace_add_reInFrame_apply_two_two_smul,
+    ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
+  simp only [reInFrame_smul_apply]
+  ring_nf
 
 /-- `λ_θφ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaThetaPhiPerp F ((c : ℂ) • ρ) = lambdaThetaPhiPerp F ρ := by
-  simp only [lambdaThetaPhiPerp_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
-    reInFrame_smul_apply, ← mul_add, ← mul_neg, mul_div_mul_left _ _ hc]
+  rw [lambdaThetaPhiPerp_def, lambdaThetaPhiPerp_def, re_trace_add_reInFrame_apply_two_two_smul,
+    ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
+  simp only [reInFrame_smul_apply]
+  ring_nf
 
 /-- For a positive semidefinite `ρ`, the normaliser `tr ρ + ρ_zz` of the coefficients is
 non-negative. -/
