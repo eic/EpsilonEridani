@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Beta
 public import Mathlib.Probability.Distributions.Beta
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The exponentiated radiator and its Mellin moments
@@ -43,10 +44,11 @@ the point mass `δ(1 - z)`, and the moments vary as
 
   `Γ(N) Γ(1 + β) / Γ(N + β) = 1 - β S₁(N - 1) + o(β)`,
 
-where `S₁` is the first harmonic sum continued to complex index (`complexHarmonic`). The
-coefficient `-S₁(σ - 1)` is the moment of the plus distribution `[1 / (1 - z)]₊`
-(`plusOneMinus`), so to first order in `β` the radiator is `δ(1 - z) + β [1 / (1 - z)]₊`: the
-soft part of the first-order lepton emission spectrum.
+where `S₁` is the first harmonic sum continued to complex index (`complexHarmonic`). At a real
+index `σ > 0` the coefficient `-S₁(σ - 1)` is the moment of the plus distribution
+`[1 / (1 - z)]₊` (`plusOneMinus`), so in moment space (at real index `σ > 0`) the radiator is
+`δ(1 - z) + β [1 / (1 - z)]₊` to first order in `β`: the soft part of the first-order lepton
+emission spectrum.
 
 ## Main definitions
 
@@ -86,10 +88,13 @@ namespace Scattering
 namespace DIS
 namespace Corrections
 
-/-- The exponentiated radiator `D_β(z) = β (1 - z) ^ (β - 1)` with exponent `β`, the
-soft-photon resummed density of the momentum fraction `z` kept by a radiating lepton. It is the
-density of the Beta distribution with shape parameters `1` and `β`, and vanishes off the open unit
-interval. -/
+/-- The exponentiated radiator with exponent `β`, the soft-photon resummed density of the
+momentum fraction `z` kept by a radiating lepton, defined as Mathlib's Beta density
+`betaPDFReal 1 β`. It vanishes off the open unit interval. For `0 ≤ β` it is
+`D_β(z) = β (1 - z) ^ (β - 1)` on `(0, 1)` (`exponentiatedRadiator_of_mem_Ioo`), and for `0 < β`
+it is the probability density of the Beta distribution with shape parameters `1` and `β`. Other
+values of `β` give junk values of `betaPDFReal`: at `β = -1, -2, …` Mathlib's `beta 1 β` is `0`,
+through the junk value of `Real.Gamma` at its poles, and so is the radiator. -/
 def exponentiatedRadiator (β : ℝ) : ℝ → ℝ :=
   betaPDFReal 1 β
 
@@ -165,23 +170,14 @@ theorem tendsto_mellinDis_exponentiatedRadiator_sub_one_div {N : ℂ} (hN : 0 < 
     Tendsto (fun β : ℝ => (mellinDis (exponentiatedRadiator β) N - 1) / β) (𝓝[>] 0)
       (𝓝 (-complexHarmonic (N - 1))) := by
   have hΓN : Complex.Gamma N ≠ 0 := Complex.Gamma_ne_zero_of_re_pos hN
-  -- `Γ' = ψ Γ` on the right half plane, used at the two points `1` and `N`
-  have hderiv {s : ℂ} (hs : 0 < s.re) :
-      HasDerivAt Complex.Gamma (Complex.digamma s * Complex.Gamma s) s := by
-    have h := (Complex.differentiableAt_Gamma s fun m hm => by
-      have := congrArg Complex.re hm
-      simp only [Complex.neg_re, Complex.natCast_re] at this
-      linarith [(m.cast_nonneg : (0 : ℝ) ≤ m)]).hasDerivAt
-    rwa [Complex.digamma_def, logDeriv_apply,
-      div_mul_cancel₀ _ (Complex.Gamma_ne_zero_of_re_pos hs)]
   have h1 : HasDerivAt (fun b : ℂ => Complex.Gamma (b + 1)) (Complex.digamma 1) 0 := by
     have h : HasDerivAt Complex.Gamma (Complex.digamma 1) (0 + 1) := by
-      simpa using hderiv (s := 1) (by simp)
+      simpa using hasDerivAt_Gamma (Complex.ne_neg_natCast_of_re_pos (b := 1) (by simp))
     exact h.comp_add_const 0 1
   have h2 : HasDerivAt (fun b : ℂ => Complex.Gamma (N + b))
       (Complex.digamma N * Complex.Gamma N) 0 := by
     have h : HasDerivAt Complex.Gamma (Complex.digamma N * Complex.Gamma N) (N + 0) := by
-      simpa using hderiv hN
+      simpa using hasDerivAt_Gamma (Complex.ne_neg_natCast_of_re_pos hN)
     exact h.comp_const_add N 0
   -- the moment function `b ↦ Γ(N) Γ(b + 1) / Γ(N + b)` has derivative `ψ(1) - ψ(N)` at `0`
   have hG : HasDerivAt
@@ -196,9 +192,7 @@ theorem tendsto_mellinDis_exponentiatedRadiator_sub_one_div {N : ℂ} (hN : 0 < 
   refine ((hG.comp_ofReal (z := 0)).tendsto_slope.mono_left (nhdsWithin_mono _
     fun β (hβ : β ∈ Ioi 0) => mem_compl_singleton_iff.2 (ne_of_gt hβ))).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with β (hβ : 0 < β)
-  rw [mellinDis_exponentiatedRadiator hβ hN, slope_def_module, sub_zero, Complex.ofReal_zero,
-    zero_add, add_zero, Complex.Gamma_one, mul_one, div_self hΓN, Complex.real_smul,
-    Complex.ofReal_inv, inv_mul_eq_div]
+  simp [mellinDis_exponentiatedRadiator hβ hN, slope_def_module, div_self hΓN, inv_mul_eq_div]
 
 /-- **The soft limit of the exponentiated radiator.** As `β → 0⁺` every moment with `0 < Re N`
 tends to one, the corresponding moment of the point mass `δ(1 - z)`. -/
@@ -214,8 +208,8 @@ theorem tendsto_mellinDis_exponentiatedRadiator {N : ℂ} (hN : 0 < N.re) :
 
 /-- **The first-order term of the exponentiated radiator is the plus distribution.** At a real
 index `σ > 0`, the first-order coefficient in `β` of the moments of `D_β` is the moment
-`∫₀¹ (z ^ (σ - 1) - 1) / (1 - z) dz` of `[1 / (1 - z)]₊`: to first order,
-`D_β(z) = δ(1 - z) + β [1 / (1 - z)]₊`. -/
+`∫₀¹ (z ^ (σ - 1) - 1) / (1 - z) dz` of `[1 / (1 - z)]₊`: in moment space (at real index
+`σ > 0`), `D_β(z) = δ(1 - z) + β [1 / (1 - z)]₊` to first order. -/
 theorem tendsto_mellinDis_exponentiatedRadiator_sub_one_div_plusOneMinus {σ : ℝ} (hσ : 0 < σ) :
     Tendsto (fun β : ℝ => (mellinDis (exponentiatedRadiator β) σ - 1) / β) (𝓝[>] 0)
       (𝓝 (plusOneMinus fun z => z ^ (σ - 1) : ℝ)) := by
