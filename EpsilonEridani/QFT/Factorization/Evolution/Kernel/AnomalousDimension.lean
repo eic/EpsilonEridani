@@ -67,6 +67,8 @@ the real index `N` decreases to `1`.
 * `gammaS_zero_zero`, `gammaS_zero_one`, `gammaS_one_zero`, `gammaS_one_one`: the entries of
   `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
+* `flavorBlindMatrix_moment_natCast_eq_gamma`: the same for the flavour-blind matrix on the parton
+  species.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
 * `norm_gammaQQ_sub_le`, `lipschitzOnWith_gammaQQ`: on the closed half-plane `a ≤ Re N`, `a > 0`,
   `γ_qq` is Lipschitz with constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
@@ -226,6 +228,22 @@ theorem gammaGG_ofReal_eq_moment {N : ℝ} (hN : 1 < N) : gammaGG c N = (pgg c).
 /-- `γ_gg` continues the moments of `P_gg` from the natural indices `N ≥ 2`. -/
 theorem gammaGG_natCast_eq_moment {n : ℕ} (hn : 2 ≤ n) : gammaGG c n = (pgg c).moment n := by
   simpa using gammaGG_ofReal_eq_moment c (N := n) (by exact_mod_cast hn)
+
+open Particles.Parton.Species in
+/-- At a natural index `n ≥ 2` the flavour-blind matrix of the leading-order kernel moments
+`M[P_qq](n)`, `M[P_qg](n)`, `M[P_gq](n)`, `M[P_gg](n)` is that of the anomalous dimensions
+`γ_qq(n)`, `γ_qg(n)`, `γ_gq(n)`, `γ_gg(n)`. -/
+theorem flavorBlindMatrix_moment_natCast_eq_gamma {Flavor : Type} [DecidableEq Flavor] {n : ℕ}
+    (hn : 2 ≤ n) :
+    flavorBlindMatrix (Flavor := Flavor) ((pqq c).moment n : ℂ) ((pqg c).moment n)
+        ((pgq c).moment n) ((pgg c).moment n) =
+      flavorBlindMatrix (gammaQQ c n) (gammaQG c n) (gammaGQ c n) (gammaGG c n) := by
+  have hn0ℕ : 0 < n := by omega
+  have hn1ℕ : 1 < n := by omega
+  have hqg := gammaQG_ofReal_eq_moment c (Nat.cast_pos.mpr hn0ℕ : (0 : ℝ) < n)
+  have hgq := gammaGQ_ofReal_eq_moment c (Nat.one_lt_cast.mpr hn1ℕ : (1 : ℝ) < n)
+  simp only [Complex.ofReal_natCast] at hqg hgq
+  rw [← gammaQQ_natCast_eq_moment c hn0ℕ.ne', ← hqg, ← hgq, ← gammaGG_natCast_eq_moment c hn]
 
 /-- **Quark-number conservation** in moment space: `γ_qq(1) = 0`. -/
 @[simp]

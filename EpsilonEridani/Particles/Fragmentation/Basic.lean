@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import Mathlib
+public import EpsilonEridani.Particles.Parton.PDF.Basic
 /-!
 
 # Fragmentation Function Interfaces (Stage 13)
@@ -13,9 +14,10 @@ public import Mathlib
 This module introduces minimal fragmentation-function interfaces for
 semi-inclusive DIS extensions.
 
-It also provides basic lemmas about the `z`-moments `zMoment` (as interval integrals,
-non-negativity, domination by a second family, and the moments of monomials `c zᵐ`), and the
-construction `indicatorUnitInterval`, which cuts a family off outside the unit interval and is
+It also provides basic lemmas about the `z`-moments `zMoment` (as interval integrals, as the
+moments `PDF.mellinMoment` of each hadron's family, non-negativity, domination by a second
+family, and the moments of monomials `c zᵐ`), and the construction
+`indicatorUnitInterval`, which cuts a family off outside the unit interval and is
 used to build explicit fragmentation families satisfying `Assumptions`.
 
 Finally it provides the pullback `comap τ σ D` of a family along a map `τ` of the observed
@@ -60,6 +62,12 @@ def zMoment
 lemma zMoment_eq_intervalIntegral (D : Frag Hadron Flavor) (n : ℕ) (h : Hadron) (i : Flavor)
     (Q2 : ℝ) : zMoment D n h i Q2 = ∫ z in (0 : ℝ)..1, z ^ n * D h i z Q2 := by
   rw [zMoment, integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le zero_le_one]
+
+/-- A `z`-moment of `D` is the moment `PDF.mellinMoment` of the family `D h`, indexed by the
+parton flavour. -/
+lemma zMoment_eq_mellinMoment (D : Frag Hadron Flavor) (n : ℕ) (h : Hadron) (i : Flavor)
+    (Q2 : ℝ) : zMoment D n h i Q2 = Parton.PDF.mellinMoment (D h) n i Q2 := by
+  rw [zMoment_eq_intervalIntegral, Parton.PDF.mellinMoment_eq_intervalIntegral]
 
 /-- A `z`-moment of a family that is non-negative on the unit interval is non-negative. -/
 lemma zMoment_nonneg {D : Frag Hadron Flavor} {h : Hadron} {i : Flavor} {Q2 : ℝ}
