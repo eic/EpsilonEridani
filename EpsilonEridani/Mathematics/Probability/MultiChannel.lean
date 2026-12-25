@@ -57,7 +57,7 @@ whose mixture vanishes only where `f` does, `2 M(a) ≤ M(b) + ∑ i, b i W_i(a)
   for the variance against every `b` in the simplex whose weight is square-integrable; both
   mixtures are required to vanish only where `f` does, so `a` minimises the variance over that
   class.
-* `channelMoment_of_ae_eq_mul_mixture`: for a target proportional to the mixture,
+* `channelMoment_eq_of_ae_eq_mul_mixture`: for a target proportional to the mixture,
   `f = c · ∑ i, a i g i`, with finite channel weights in the simplex, all non-zero, and normalised,
   almost everywhere finite channels, every channel moment is `c²`, so the condition is met.
 
@@ -95,6 +95,11 @@ theorem mixture_apply (a : ι → ℝ≥0∞) (g : ι → α → ℝ≥0∞) (x 
     mixture a g x = ∑ i, a i * g i x :=
   (rfl)
 
+/-- The mixture as a function is the weighted sum `∑ i, a i • g i` of the channel densities. -/
+theorem mixture_eq_sum (a : ι → ℝ≥0∞) (g : ι → α → ℝ≥0∞) : mixture a g = ∑ i, a i • g i := by
+  ext x
+  simp [mixture_apply]
+
 /-- The mixture vanishes at `x` exactly when every channel of non-zero weight vanishes there. -/
 @[simp]
 theorem mixture_eq_zero_iff {x : α} : mixture a g x = 0 ↔ ∀ i, a i = 0 ∨ g i x = 0 := by
@@ -106,6 +111,12 @@ theorem mixture_ne_top {x : α} (ha : ∀ i, a i ≠ ∞) (hg : ∀ i, g i x ≠
   exact fun i _ => ENNReal.mul_ne_top (ha i) (hg i)
 
 variable [MeasurableSpace α] {μ : Measure α}
+
+/-- The mixture of measurable channels is measurable. -/
+@[fun_prop]
+theorem measurable_mixture (hg : ∀ i, Measurable (g i)) : Measurable (mixture a g) := by
+  simp_rw [funext (mixture_apply a g)]
+  fun_prop
 
 /-- The mixture of almost everywhere measurable channels is almost everywhere measurable. -/
 @[fun_prop]
@@ -245,7 +256,7 @@ finite channel weights with `a i ≠ 0` and almost everywhere finite channels, t
 moment of channel `i` is `c² ∫ g i dμ`. For normalised channels and all channel weights non-zero,
 all channel moments are then equal to `c²`, so such channel weights in the simplex satisfy the
 hypothesis of `weightSecondMoment_mixture_le_of_channelMoment_eq`. -/
-theorem channelMoment_of_ae_eq_mul_mixture (i : ι) (ha : a i ≠ 0) (ha_top : ∀ i, a i ≠ ∞)
+theorem channelMoment_eq_of_ae_eq_mul_mixture (i : ι) (ha : a i ≠ 0) (ha_top : ∀ i, a i ≠ ∞)
     (hg : AEMeasurable (g i) μ) (hg_top : ∀ i, ∀ᵐ x ∂μ, g i x < ∞) {c : ℝ}
     (hfc : ∀ᵐ x ∂μ, f x = c * (mixture a g x).toReal) :
     channelMoment f μ a g i = ENNReal.ofReal (c ^ 2) * ∫⁻ x, g i x ∂μ := by

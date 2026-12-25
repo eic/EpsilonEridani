@@ -309,6 +309,17 @@ theorem weightSecondMoment_finsetSum_measure {ι : Type*} (s : Finset ι) (ν : 
     weightSecondMoment f g (∑ i ∈ s, ν i) = ∑ i ∈ s, weightSecondMoment f g (ν i) := by
   simp [weightSecondMoment_def]
 
+/-- The extended second moment is additive in the measure. -/
+@[simp]
+theorem weightSecondMoment_add_measure (ν₁ ν₂ : Measure α) :
+    weightSecondMoment f g (ν₁ + ν₂) = weightSecondMoment f g ν₁ + weightSecondMoment f g ν₂ := by
+  simp [weightSecondMoment_def]
+
+/-- The extended second moment against the zero measure vanishes. -/
+@[simp]
+theorem weightSecondMoment_zero_measure : weightSecondMoment f g (0 : Measure α) = 0 := by
+  simp [weightSecondMoment_def]
+
 /-- The extended second moment is homogeneous in the measure. -/
 @[simp]
 theorem weightSecondMoment_smul_measure (c : ℝ≥0∞) (ν : Measure α) :
