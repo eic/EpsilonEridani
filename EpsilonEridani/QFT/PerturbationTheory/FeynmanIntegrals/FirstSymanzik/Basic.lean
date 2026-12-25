@@ -28,7 +28,8 @@ and the polynomial is stated for the underlying `Graph`, so it depends neither o
 on an orientation of the edges.
 
 Sums over spanning forests are taken as finite sums (`finsum`), so the definition needs no
-finiteness assumption, and the results assume finitely many edges. Spanning forests rather than
+finiteness assumption, and the results other than `symanzikU_eq_basisGeneratingPolynomial_dual`
+assume finitely many edges. Spanning forests rather than
 spanning trees enter so that a disconnected graph does not get the polynomial `0`.
 
 ## Main definitions
@@ -89,9 +90,9 @@ theorem symanzikU_eq_sum_prod [Finite E(G)] :
   exact Finset.sum_congr rfl fun F _ => finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite
 
 variable (R) in
-/-- **The first Symanzik polynomial of a matroid.** The first Symanzik polynomial of `G` is the
-basis generating polynomial of the dual of its cycle matroid, `∑_F ∏_{e ∈ E(G) \ F} X e` over
-the bases `F` of the cycle matroid. -/
+/-- **The first Symanzik polynomial as a matroid polynomial.** The first Symanzik polynomial
+of `G` is the basis generating polynomial of the dual of its cycle matroid,
+`∑_F ∏_{e ∈ E(G) \ F} X e` over the bases `F` of the cycle matroid. -/
 theorem symanzikU_eq_basisGeneratingPolynomial_dual (G : Graph α β) :
     symanzikU R G = (cycleMatroid G)✶.basisGeneratingPolynomial R := by
   simp [symanzikU_def, basisGeneratingPolynomial_dual]
