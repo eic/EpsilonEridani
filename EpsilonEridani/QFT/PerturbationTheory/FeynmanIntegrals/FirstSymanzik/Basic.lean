@@ -6,10 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Graph.CycleMatroid
-public import Mathlib.Algebra.BigOperators.Finprod
+public import EpsilonEridani.Mathematics.Matroid.BasisGeneratingPolynomial
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -26,8 +25,12 @@ on the positive orthant makes `U ^ (-d / 2)` well defined there. External legs c
 and the polynomial is stated for the underlying `Graph`, so it depends neither on the legs nor
 on an orientation of the edges.
 
-Sums over spanning forests are taken as finite sums (`finsum`), so the definition needs no
-finiteness assumption, and the results assume finitely many edges. Spanning forests rather than
+Sums over spanning forests and products over edges are taken as `finsum` and `finprod`, so the
+definition typechecks for every multigraph, but it is the first Symanzik polynomial only for
+finitely many edges: with infinitely many spanning forests the `finsum` is `0`, and a complement
+`E(G) \ F` with infinitely many edges contributes the `finprod` value `1`.
+`symanzikU_eq_basisGeneratingPolynomial_dual` holds for every multigraph as a formal identity
+between these `finsum`s; the other results assume finitely many edges. Spanning forests rather than
 spanning trees enter so that a disconnected graph does not get the polynomial `0`.
 
 ## Main definitions
@@ -36,6 +39,8 @@ spanning trees enter so that a disconnected graph does not get the polynomial `0
 
 ## Main results
 
+* `symanzikU_eq_basisGeneratingPolynomial_dual`: `U_G` is the basis generating polynomial of
+  the dual of the cycle matroid of `G`.
 * `coeff_symanzikU`: the coefficient of a monomial is `1` when its exponent is the indicator of
   the complement of a spanning forest and `0` otherwise.
 * `exists_isSpanningForest_of_mem_support_symanzikU` and `mem_support_symanzikU_iff`: the
@@ -56,13 +61,13 @@ spanning trees enter so that a disconnected graph does not get the polynomial `0
 ## References
 
 * C. Bogner and S. Weinzierl, *Feynman graph polynomials*, Int. J. Mod. Phys. A 25 (2010) 2585,
-  §3.
+  §3 and §§6–7.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach (1971), ch. 2.
 -/
 
 public section
 
-open Set Graph MvPolynomial
+open Set Graph Matroid MvPolynomial
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
@@ -87,6 +92,15 @@ theorem symanzikU_eq_sum_prod [Finite E(G)] :
   rw [symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest]
   exact Finset.sum_congr rfl fun F _ => finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite
 
+variable (R) in
+/-- **The first Symanzik polynomial as a matroid polynomial.** The first Symanzik polynomial
+of `G` is the basis generating polynomial of the dual of its cycle matroid,
+`∑_F ∏_{e ∈ E(G) \ F} X e` over the bases `F` of the cycle matroid. For infinitely many edges
+this is a formal identity between the `finsum`s defining both sides. -/
+theorem symanzikU_eq_basisGeneratingPolynomial_dual (G : Graph α β) :
+    symanzikU R G = (cycleMatroid G)✶.basisGeneratingPolynomial R := by
+  simp [symanzikU_def, basisGeneratingPolynomial_dual]
+
 open Classical in
 /-- **The coefficients of the first Symanzik polynomial.** The coefficient of a monomial is `1`
 when its exponent is the indicator of the complement `E(G) \ F` of a spanning forest `F`, and `0`
@@ -94,30 +108,13 @@ otherwise. -/
 theorem coeff_symanzikU [Finite E(G)] (n : β →₀ ℕ) :
     (symanzikU R G).coeff n =
       if ∃ F, G.IsSpanningForest F ∧ ⇑n = (E(G) \ F).indicator 1 then 1 else 0 := by
-  rw [symanzikU_eq_sum_prod, coeff_sum]
-  -- The monomial of `F` has exponent `n` exactly when `n` is the indicator of `E(G) \ F`.
-  have hmon (F : Set β) : (∏ e ∈ (E(G) \ F).toFinite.toFinset, (X e : MvPolynomial β R)).coeff n =
-      if ⇑n = (E(G) \ F).indicator 1 then 1 else 0 := by
-    have hind : ⇑(Finsupp.indicator (E(G) \ F).toFinite.toFinset fun _ _ => 1) =
-        (E(G) \ F).indicator 1 := by
-      ext x
-      simp [Finsupp.indicator_apply, indicator_apply]
-    simpa only [pow_one, ← DFunLike.coe_fn_eq, hind] using
-      coeff_prod_X_pow (R := R) n (fun _ => 1) (E(G) \ F).toFinite.toFinset
-  simp_rw [hmon]
-  split_ifs with h
-  · obtain ⟨F, hF, hn⟩ := h
-    rw [Finset.sum_eq_single_of_mem F (by simpa using hF) fun F' hF' hne => ?_]
-    · simp only [hn, ↓reduceIte]
-    -- Two spanning forests with the same complement in `E(G)` are equal.
-    rw [Finite.mem_toFinset, mem_ofPred_eq] at hF'
-    have hn' : ¬ ⇑n = (E(G) \ F').indicator 1 := fun hn' => hne <| by
-      rw [← sdiff_sdiff_cancel_left hF'.subset_edgeSet, indicator_one_inj ℕ (hn'.symm.trans hn),
-        sdiff_sdiff_cancel_left hF.subset_edgeSet]
-    simp only [hn', ↓reduceIte]
-  · refine Finset.sum_eq_zero fun F hF => ?_
-    have hn : ¬ ⇑n = (E(G) \ F).indicator 1 := fun hn => h ⟨F, by simpa using hF, hn⟩
-    simp only [hn, ↓reduceIte]
+  rw [symanzikU_eq_basisGeneratingPolynomial_dual, coeff_basisGeneratingPolynomial]
+  refine if_congr ?_ rfl rfl
+  simp only [dual_cycleMatroid_isBase_iff]
+  -- The bases of the dual and the spanning forests correspond by taking complements in `E(G)`.
+  refine ⟨fun ⟨B, ⟨hB, hBE⟩, hn⟩ => ⟨E(G) \ B, hB, by rwa [sdiff_sdiff_cancel_left hBE]⟩,
+    fun ⟨F, hF, hn⟩ => ⟨E(G) \ F, ⟨?_, sdiff_subset⟩, hn⟩⟩
+  rwa [sdiff_sdiff_cancel_left hF.subset_edgeSet]
 
 /-- Every coefficient of the first Symanzik polynomial is `0` or `1`. -/
 theorem coeff_symanzikU_eq_zero_or_eq_one [Finite E(G)] (n : β →₀ ℕ) :
