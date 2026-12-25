@@ -83,10 +83,9 @@ theorem integrableOn_lt_norm_fun_norm_fin_two {f : ℝ → F} {R : ℝ} (hR : 0 
 /-- The sphere measure `volume.toSphere` of the unit sphere in `ℝ³` has total mass `4π`. -/
 theorem volume_toSphere_real_univ_fin_three :
     (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere.real univ = 4 * π := by
-  rw [measureReal_def, Measure.toSphere_apply_univ, EuclideanSpace.volume_ball_fin_three]
+  rw [Measure.toSphere_real_apply_univ, measureReal_def, EuclideanSpace.volume_ball_fin_three]
   simp only [finrank_euclideanSpace, Fintype.card_fin, Nat.cast_ofNat, ENNReal.ofReal_one, one_pow,
-    one_mul, ENNReal.toReal_mul, ENNReal.toReal_ofNat,
-    ENNReal.toReal_ofReal (by positivity : 0 ≤ π * 4 / 3)]
+    one_mul, ENNReal.toReal_ofReal (by positivity : 0 ≤ π * 4 / 3)]
   ring
 
 end EuclideanSpace

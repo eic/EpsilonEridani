@@ -26,12 +26,14 @@ the tensor operator between them.
 
 The two terms carry the quantum numbers of their channels:
 
-* both have total angular momentum one: away from the origin, the total angular momentum `J · b`
-  acts on them as the total spin `S · b` acts on `χ` (`totalAngularMomentumAlong_tripletS1Wave`,
-  `totalAngularMomentumAlong_tripletD1Wave`), so for `χ` in the spin triplet each family
-  `χ ↦ ψ(χ)` is a multiplet of `J = 1`, and so is the deuteron wave function
-  (`DeuteronWave.totalAngularMomentumAlong_orbitalSpinWave`). For the `³D₁` term this is the
-  commutation of `S₁₂` with `J`;
+* both have total angular momentum one: at each nonzero point `r` at which the radial amplitude
+  is differentiable at `|r|`, the total angular momentum `J · b` acts on them as the total spin
+  `S · b` acts on `χ` (`totalAngularMomentumAlong_tripletS1Wave`,
+  `totalAngularMomentumAlong_tripletD1Wave`), and likewise for the deuteron wave function where
+  both amplitudes are differentiable (`DeuteronWave.totalAngularMomentumAlong_orbitalSpinWave`).
+  So when the amplitudes are differentiable at every positive radius, for `χ` in the spin triplet
+  each family `χ ↦ ψ(χ)` is, away from the origin, a multiplet of `J = 1`. For the `³D₁` term
+  this is the commutation of `S₁₂` with `J`;
 * the `³S₁` term is a radial function times a constant spinor, of orbital angular momentum zero.
   Each spin component of the `³D₁` term is a radial function times a harmonic homogeneous
   polynomial of degree two in `r` (`exists_mem_harmonicSubmodule_inner_tripletD1Wave`), of orbital
@@ -137,19 +139,46 @@ theorem tripletS1Wave_apply_zero (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
 theorem tripletD1Wave_apply_zero (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) : tripletD1Wave w χ 0 = 0 := by
   simp [tripletD1Wave_apply]
 
+/-- The `³S₁` wave function of the zero radial amplitude vanishes. -/
+@[simp]
+theorem tripletS1Wave_zero_left (χ : ℂ² ⊗[ℂ] ℂ²) : tripletS1Wave 0 χ = 0 := by
+  ext x
+  simp [tripletS1Wave_apply]
+
+/-- The `³D₁` wave function of the zero radial amplitude vanishes. -/
+@[simp]
+theorem tripletD1Wave_zero_left (χ : ℂ² ⊗[ℂ] ℂ²) : tripletD1Wave 0 χ = 0 := by
+  ext x
+  simp [tripletD1Wave_apply]
+
+/-- The `³S₁` wave function of the zero spin state vanishes. -/
+@[simp]
+theorem tripletS1Wave_zero_right (u : ℝ → ℝ) : tripletS1Wave u 0 = 0 := by
+  ext x
+  simp [tripletS1Wave_apply]
+
+/-- The `³D₁` wave function of the zero spin state vanishes. -/
+@[simp]
+theorem tripletD1Wave_zero_right (w : ℝ → ℝ) : tripletD1Wave w 0 = 0 := by
+  ext x
+  simp [tripletD1Wave_apply]
+
 /-- The `³S₁` wave function is additive in its radial amplitude. -/
+@[simp]
 theorem tripletS1Wave_add_left (u u' : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletS1Wave (u + u') χ = tripletS1Wave u χ + tripletS1Wave u' χ := by
   ext x
   simp only [tripletS1Wave_apply, Pi.add_apply, add_div, Complex.ofReal_add, add_smul]
 
 /-- The `³D₁` wave function is additive in its radial amplitude. -/
+@[simp]
 theorem tripletD1Wave_add_left (w w' : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave (w + w') χ = tripletD1Wave w χ + tripletD1Wave w' χ := by
   ext x
   simp only [tripletD1Wave_apply, Pi.add_apply, add_div, Complex.ofReal_add, add_smul]
 
 /-- The `³S₁` wave function is homogeneous in its radial amplitude. -/
+@[simp]
 theorem tripletS1Wave_smul_left (c : ℝ) (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletS1Wave (c • u) χ = (c : ℂ) • tripletS1Wave u χ := by
   ext x
@@ -157,6 +186,7 @@ theorem tripletS1Wave_smul_left (c : ℝ) (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ]
     mul_smul]
 
 /-- The `³D₁` wave function is homogeneous in its radial amplitude. -/
+@[simp]
 theorem tripletD1Wave_smul_left (c : ℝ) (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave (c • w) χ = (c : ℂ) • tripletD1Wave w χ := by
   ext x
@@ -164,24 +194,28 @@ theorem tripletD1Wave_smul_left (c : ℝ) (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ]
     mul_smul]
 
 /-- The `³S₁` wave function is additive in its spin state. -/
+@[simp]
 theorem tripletS1Wave_add_right (u : ℝ → ℝ) (χ χ' : ℂ² ⊗[ℂ] ℂ²) :
     tripletS1Wave u (χ + χ') = tripletS1Wave u χ + tripletS1Wave u χ' := by
   ext x
   simp only [tripletS1Wave_apply, Pi.add_apply, smul_add]
 
 /-- The `³D₁` wave function is additive in its spin state. -/
+@[simp]
 theorem tripletD1Wave_add_right (w : ℝ → ℝ) (χ χ' : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave w (χ + χ') = tripletD1Wave w χ + tripletD1Wave w χ' := by
   ext x
   simp only [tripletD1Wave_apply, Pi.add_apply, map_add, smul_add]
 
 /-- The `³S₁` wave function is `ℂ`-homogeneous in its spin state. -/
+@[simp]
 theorem tripletS1Wave_smul_right (u : ℝ → ℝ) (c : ℂ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletS1Wave u (c • χ) = c • tripletS1Wave u χ := by
   ext x
   simp only [tripletS1Wave_apply, Pi.smul_apply, smul_comm c]
 
 /-- The `³D₁` wave function is `ℂ`-homogeneous in its spin state. -/
+@[simp]
 theorem tripletD1Wave_smul_right (w : ℝ → ℝ) (c : ℂ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave w (c • χ) = c • tripletD1Wave w χ := by
   ext x
@@ -242,7 +276,8 @@ theorem tensorForceOperator_tripletD1Wave (w : ℝ → ℝ) {χ : ℂ² ⊗[ℂ]
       tripletS1Wave (√8 • w) χ + tripletD1Wave ((-2 : ℝ) • w) χ := by
   ext x
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [tripletS1Wave_apply, tripletD1Wave_apply]
+  · rw [Pi.add_apply, tripletS1Wave_apply_zero, tripletD1Wave_apply_zero, add_zero]
+    simp
   have hn : ‖‖x‖⁻¹ • x‖ = 1 := by simp [norm_smul, hx]
   rw [tensorForceOperator_apply, tripletD1Wave_apply, map_smul,
     tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one hn hχ]
@@ -320,9 +355,10 @@ theorem differentiableAt_tripletD1Wave {w : ℝ → ℝ} (χ : ℂ² ⊗[ℂ] �
   exact (differentiableAt_tripletD1Wave_radial hx hw).smul
     (differentiableAt_tensorForceOperator hx (differentiableAt_const (c := χ)))
 
-/-- Away from the origin, `J · b` acts on `tripletS1Wave u χ` as the total spin `S · b` acts on
-`χ`; for `χ` in the spin triplet the family `χ ↦ tripletS1Wave u χ` is therefore a multiplet of
-`J = 1`. -/
+/-- At a nonzero point `x` at which the amplitude `u` is differentiable at `‖x‖`, `J · b` acts on
+`tripletS1Wave u χ` as the total spin `S · b` acts on `χ`. So if `u` is differentiable at every
+positive radius, then for `χ` in the spin triplet the family `χ ↦ tripletS1Wave u χ` is, away from
+the origin, a multiplet of `J = 1`. -/
 theorem totalAngularMomentumAlong_tripletS1Wave (b : Fin 3 → ℝ) {u : ℝ → ℝ}
     (χ : ℂ² ⊗[ℂ] ℂ²) {x : ℝ³} (hx : x ≠ 0) (hu : DifferentiableAt ℝ u ‖x‖) :
     totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) (tripletS1Wave u χ) x =
@@ -332,9 +368,10 @@ theorem totalAngularMomentumAlong_tripletS1Wave (b : Fin 3 → ℝ) {u : ℝ →
       (differentiableAt_tripletS1Wave_radial hx hu) (differentiableAt_const (c := χ)),
     totalAngularMomentumAlong_const, tripletS1Wave_apply]
 
-/-- Away from the origin, `J · b` acts on `tripletD1Wave w χ` as the total spin `S · b` acts on
-`χ`; for `χ` in the spin triplet the family `χ ↦ tripletD1Wave w χ` is therefore a multiplet of
-`J = 1`. This uses that the tensor operator commutes with `J`. -/
+/-- At a nonzero point `x` at which the amplitude `w` is differentiable at `‖x‖`, `J · b` acts on
+`tripletD1Wave w χ` as the total spin `S · b` acts on `χ`. So if `w` is differentiable at every
+positive radius, then for `χ` in the spin triplet the family `χ ↦ tripletD1Wave w χ` is, away from
+the origin, a multiplet of `J = 1`. This uses that the tensor operator commutes with `J`. -/
 theorem totalAngularMomentumAlong_tripletD1Wave (b : Fin 3 → ℝ) {w : ℝ → ℝ}
     (χ : ℂ² ⊗[ℂ] ℂ²) {x : ℝ³} (hx : x ≠ 0) (hw : DifferentiableAt ℝ w ‖x‖) :
     totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) (tripletD1Wave w χ) x =
@@ -364,7 +401,13 @@ theorem orbitalSpinWave_def (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ²) :
     ψ.orbitalSpinWave χ = tripletS1Wave ψ.uS χ + tripletD1Wave ψ.uD χ :=
   (rfl)
 
+/-- The deuteron wave function of the zero polarisation vanishes. -/
+@[simp]
+theorem orbitalSpinWave_zero_right (ψ : DeuteronWave) : ψ.orbitalSpinWave 0 = 0 := by
+  simp [orbitalSpinWave_def]
+
 /-- The deuteron wave function is additive in its polarisation. -/
+@[simp]
 theorem orbitalSpinWave_add_right (ψ : DeuteronWave) (χ χ' : ℂ² ⊗[ℂ] ℂ²) :
     ψ.orbitalSpinWave (χ + χ') = ψ.orbitalSpinWave χ + ψ.orbitalSpinWave χ' := by
   rw [orbitalSpinWave_def, orbitalSpinWave_def, orbitalSpinWave_def, tripletS1Wave_add_right,
@@ -372,6 +415,7 @@ theorem orbitalSpinWave_add_right (ψ : DeuteronWave) (χ χ' : ℂ² ⊗[ℂ] �
   abel
 
 /-- The deuteron wave function is `ℂ`-homogeneous in its polarisation. -/
+@[simp]
 theorem orbitalSpinWave_smul_right (ψ : DeuteronWave) (c : ℂ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     ψ.orbitalSpinWave (c • χ) = c • ψ.orbitalSpinWave χ := by
   rw [orbitalSpinWave_def, orbitalSpinWave_def, tripletS1Wave_smul_right, tripletD1Wave_smul_right,
@@ -390,9 +434,10 @@ theorem orbitalSpinWave_apply_zero (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ�
     ψ.orbitalSpinWave χ 0 = 0 := by
   simp [orbitalSpinWave_def]
 
-/-- Away from the origin, `J · b` acts on the deuteron wave function as the total spin `S · b`
-acts on its polarisation `χ`; for `χ` in the spin triplet the deuteron states form a multiplet of
-`J = 1`. -/
+/-- At a nonzero point `x` at which both radial amplitudes are differentiable at `‖x‖`, `J · b`
+acts on the deuteron wave function as the total spin `S · b` acts on its polarisation `χ`. So if
+both amplitudes are differentiable at every positive radius, then for `χ` in the spin triplet the
+deuteron states form, away from the origin, a multiplet of `J = 1`. -/
 theorem totalAngularMomentumAlong_orbitalSpinWave (b : Fin 3 → ℝ) (ψ : DeuteronWave)
     (χ : ℂ² ⊗[ℂ] ℂ²) {x : ℝ³} (hx : x ≠ 0) (hS : DifferentiableAt ℝ ψ.uS ‖x‖)
     (hD : DifferentiableAt ℝ ψ.uD ‖x‖) :
@@ -506,13 +551,6 @@ theorem continuous_tripletD1Wave_apply_smul (w : ℝ → ℝ) (χ : ℂ² ⊗[�
   exact ((continuous_tensorForceOperatorAt_apply χ).comp continuous_subtypeVal).const_smul
     ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ)
 
-/-- The inner product of two continuous functions on the unit sphere is integrable against the
-sphere measure, which is finite. -/
-private theorem integrable_toSphere_inner {f g : sphere (0 : ℝ³) 1 → ℂ² ⊗[ℂ] ℂ²}
-    (hf : Continuous f) (hg : Continuous g) :
-    Integrable (fun n ↦ inner ℂ (f n) (g n)) μ.toSphere :=
-  (hf.inner hg).integrable_of_compactSpace
-
 /-- The `³S₁`-`³S₁` matrix element of the tensor operator on the sphere of radius `r > 0`
 vanishes: `S₁₂` maps the `³S₁` channel into the `³D₁` channel. -/
 theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletS1Wave_eq_zero
@@ -545,8 +583,9 @@ theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletD1Wave 
       √8 * (μ.toSphere.real univ / (4 * π)) * (u' r * w r / r ^ 2) * inner ℂ χ' χ := by
   have hS' := continuous_tripletS1Wave_apply_smul u' χ' hr
   simp_rw [tensorForceOperator_tripletD1Wave _ hχ, Pi.add_apply, inner_add_right]
-  rw [integral_add (integrable_toSphere_inner μ hS' (continuous_tripletS1Wave_apply_smul _ χ hr))
-      (integrable_toSphere_inner μ hS' (continuous_tripletD1Wave_apply_smul _ χ hr)),
+  rw [integral_add
+      (hS'.inner (continuous_tripletS1Wave_apply_smul _ χ hr)).integrable_of_compactSpace
+      (hS'.inner (continuous_tripletD1Wave_apply_smul _ χ hr)).integrable_of_compactSpace,
     integral_toSphere_inner_tripletS1Wave_tripletS1Wave μ _ _ _ _ hr,
     integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ hr, add_zero]
   push_cast [Pi.smul_apply, smul_eq_mul]
@@ -562,11 +601,38 @@ theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletD1Wave 
       -2 * (μ.toSphere.real univ / (4 * π)) * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
   have hD' := continuous_tripletD1Wave_apply_smul w' χ' hr
   simp_rw [tensorForceOperator_tripletD1Wave _ hχ, Pi.add_apply, inner_add_right]
-  rw [integral_add (integrable_toSphere_inner μ hD' (continuous_tripletS1Wave_apply_smul _ χ hr))
-      (integrable_toSphere_inner μ hD' (continuous_tripletD1Wave_apply_smul _ χ hr)),
+  rw [integral_add
+      (hD'.inner (continuous_tripletS1Wave_apply_smul _ χ hr)).integrable_of_compactSpace
+      (hD'.inner (continuous_tripletD1Wave_apply_smul _ χ hr)).integrable_of_compactSpace,
     integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero μ _ _ _ _ hr,
     integral_toSphere_inner_tripletD1Wave_tripletD1Wave μ _ _ _ hχ hr, zero_add]
   push_cast [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- The angular integral of the inner product of two sums of a `³S₁` and a `³D₁` wave function on
+the sphere of radius `r > 0`, for `χ` in the spin triplet: the channels are orthogonal, so
+`∫_{S²} ⟪ψ_S(u', χ') + ψ_D(w', χ'), ψ_S(u, χ) + ψ_D(w, χ)⟫ =
+(|S²| / 4π) ((u'(r) u(r) + w'(r) w(r)) / r²) ⟪χ', χ⟫`. -/
+private theorem integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave (u' w' u w : ℝ → ℝ)
+    (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
+    (hr : 0 < r) :
+    ∫ n : sphere (0 : ℝ³) 1, inner ℂ ((tripletS1Wave u' χ' + tripletD1Wave w' χ') (r • (n : ℝ³)))
+        ((tripletS1Wave u χ + tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
+      μ.toSphere.real univ / (4 * π) * ((u' r * u r + w' r * w r) / r ^ 2) * inner ℂ χ' χ := by
+  have hS' := continuous_tripletS1Wave_apply_smul u' χ' hr
+  have hD' := continuous_tripletD1Wave_apply_smul w' χ' hr
+  have hS := continuous_tripletS1Wave_apply_smul u χ hr
+  have hD := continuous_tripletD1Wave_apply_smul w χ hr
+  have hSS := (hS'.inner (𝕜 := ℂ) hS).integrable_of_compactSpace (μ := μ.toSphere)
+  have hSD := (hS'.inner (𝕜 := ℂ) hD).integrable_of_compactSpace (μ := μ.toSphere)
+  have hDS := (hD'.inner (𝕜 := ℂ) hS).integrable_of_compactSpace (μ := μ.toSphere)
+  have hDD := (hD'.inner (𝕜 := ℂ) hD).integrable_of_compactSpace (μ := μ.toSphere)
+  simp_rw [Pi.add_apply, inner_add_left, inner_add_right]
+  rw [integral_add (hSS.fun_add hSD) (hDS.fun_add hDD), integral_add hSS hSD, integral_add hDS hDD,
+    integral_toSphere_inner_tripletS1Wave_tripletS1Wave μ _ _ _ _ hr,
+    integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ hr,
+    integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero μ _ _ _ _ hr,
+    integral_toSphere_inner_tripletD1Wave_tripletD1Wave μ _ _ _ hχ hr]
   ring
 
 namespace DeuteronWave
@@ -580,22 +646,8 @@ theorem integral_toSphere_inner_orbitalSpinWave_orbitalSpinWave (ψ' ψ : Deuter
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (ψ'.orbitalSpinWave χ' (r • (n : ℝ³)))
         (ψ.orbitalSpinWave χ (r • (n : ℝ³))) ∂μ.toSphere =
       μ.toSphere.real univ / (4 * π) * ((ψ'.uS r * ψ.uS r + ψ'.uD r * ψ.uD r) / r ^ 2) *
-        inner ℂ χ' χ := by
-  have hS' := continuous_tripletS1Wave_apply_smul ψ'.uS χ' hr
-  have hD' := continuous_tripletD1Wave_apply_smul ψ'.uD χ' hr
-  have hS := continuous_tripletS1Wave_apply_smul ψ.uS χ hr
-  have hD := continuous_tripletD1Wave_apply_smul ψ.uD χ hr
-  have hSS := integrable_toSphere_inner μ hS' hS
-  have hSD := integrable_toSphere_inner μ hS' hD
-  have hDS := integrable_toSphere_inner μ hD' hS
-  have hDD := integrable_toSphere_inner μ hD' hD
-  simp_rw [orbitalSpinWave_def, Pi.add_apply, inner_add_left, inner_add_right]
-  rw [integral_add (hSS.fun_add hSD) (hDS.fun_add hDD), integral_add hSS hSD, integral_add hDS hDD,
-    integral_toSphere_inner_tripletS1Wave_tripletS1Wave μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletD1Wave_tripletD1Wave μ _ _ _ hχ hr]
-  ring
+        inner ℂ χ' χ :=
+  integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr
 
 /-- The matrix element of the tensor operator between two deuteron wave functions on the sphere of
 radius `r > 0`, for `χ` in the spin triplet: by the channel matrix elements,
@@ -609,21 +661,8 @@ theorem integral_toSphere_inner_orbitalSpinWave_tensorForceOperator_orbitalSpinW
       μ.toSphere.real univ / (4 * π) *
         ((√8 * (ψ'.uS r * ψ.uD r + ψ'.uD r * ψ.uS r) - 2 * (ψ'.uD r * ψ.uD r)) / r ^ 2) *
         inner ℂ χ' χ := by
-  have hS' := continuous_tripletS1Wave_apply_smul ψ'.uS χ' hr
-  have hD' := continuous_tripletD1Wave_apply_smul ψ'.uD χ' hr
-  have hS := continuous_tripletS1Wave_apply_smul (√8 • ψ.uD) χ hr
-  have hD := continuous_tripletD1Wave_apply_smul (√8 • ψ.uS + (-2 : ℝ) • ψ.uD) χ hr
-  have hSS := integrable_toSphere_inner μ hS' hS
-  have hSD := integrable_toSphere_inner μ hS' hD
-  have hDS := integrable_toSphere_inner μ hD' hS
-  have hDD := integrable_toSphere_inner μ hD' hD
-  rw [tensorForceOperator_orbitalSpinWave ψ hχ]
-  simp_rw [orbitalSpinWave_def, Pi.add_apply, inner_add_left, inner_add_right]
-  rw [integral_add (hSS.fun_add hSD) (hDS.fun_add hDD), integral_add hSS hSD, integral_add hDS hDD,
-    integral_toSphere_inner_tripletS1Wave_tripletS1Wave μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletD1Wave_tripletD1Wave μ _ _ _ hχ hr]
+  rw [tensorForceOperator_orbitalSpinWave ψ hχ, orbitalSpinWave_def,
+    integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr]
   push_cast [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
