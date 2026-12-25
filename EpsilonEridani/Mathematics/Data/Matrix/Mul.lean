@@ -18,7 +18,8 @@ expresses weighted sums of dot products by summing first over the dot-product in
 `Matrix.mulVec_comp_of_injective` computes selected rows of a matrix-vector product using only
 columns in the range of an injection when the selected rows vanish elsewhere. It is the vector
 analogue of TauCeti's `Matrix.submatrix_mul_of_injective`. An involution of the index type moves
-across a dot product (`Function.Involutive.comp_dotProduct`).
+across a dot product (`Function.Involutive.comp_dotProduct`), the involutive case of Mathlib's
+`Matrix.comp_equiv_symm_dotProduct`.
 -/
 
 public section
@@ -68,8 +69,7 @@ end Matrix
 open Matrix in
 /-- An involution `σ` of the index type moves across a dot product:
 `w ∘ σ ⬝ᵥ ρ = w ⬝ᵥ ρ ∘ σ`. -/
-theorem Function.Involutive.comp_dotProduct {n R : Type*} [Fintype n] [Mul R] [AddCommMonoid R]
-    {σ : n → n} (hσ : Function.Involutive σ) (w ρ : n → R) : w ∘ σ ⬝ᵥ ρ = w ⬝ᵥ ρ ∘ σ := by
-  simp only [dotProduct, Function.comp_apply]
-  exact Fintype.sum_equiv (hσ.toPerm σ) _ _ fun i => by
-    rw [Function.Involutive.coe_toPerm, hσ i]
+theorem Function.Involutive.comp_dotProduct {n R : Type*} [Fintype n]
+    [NonUnitalNonAssocSemiring R] {σ : n → n} (hσ : Function.Involutive σ) (w ρ : n → R) :
+    w ∘ σ ⬝ᵥ ρ = w ⬝ᵥ ρ ∘ σ := by
+  simpa using comp_equiv_symm_dotProduct w ρ (hσ.toPerm σ)
