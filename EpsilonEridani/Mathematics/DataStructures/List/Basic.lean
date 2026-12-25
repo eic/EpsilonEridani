@@ -9,7 +9,7 @@ public import Mathlib.Data.List.Basic
 public import Mathlib.Data.List.DropRight
 
 /-!
-# Folds and counts over lists
+# Folds, counts, splitting and trimming of lists
 
 Structure-free facts about lists, used to reason about executable algorithms that scan an array
 by index and about the parsing of fixed-column text.

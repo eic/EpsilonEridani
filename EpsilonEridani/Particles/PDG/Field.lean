@@ -16,7 +16,9 @@ public import Mathlib.Data.List.DropRight
 The Particle Data Group publishes its tables of masses and widths as text files of fixed-width
 lines, read by FORTRAN `I` and `E` edit descriptors with blanks ignored. This file holds the
 printers and parsers for the individual fields of such a line, as functions on `List Char`, and
-the theorem for each that parsing what was printed returns what was printed.
+the theorem for each that parsing what was printed recovers the printed value: the whole value
+for natural numbers, integers and signed decimals, and the magnitude for the unsigned scientific
+printer, which does not print the sign of the mantissa.
 
 * A field is padded with blanks, and the blanks around its content carry nothing:
   `trimBlanks` removes them, and `parseBlankOr p` parses a field that may be left entirely blank,
@@ -41,8 +43,12 @@ are not exposed; an importing module unfolds each through its defining equation
 * `trimBlanks_replicate_append_append_replicate`: trimming a blank-free content padded with
   blanks on both sides returns the content.
 * `parseBlankOr_eq_some_none_iff`: a field is absent exactly when it is blank.
-* `parseNat_toDigits`, `parseInt_toList_repr`, `parseScientific_scientificChars`,
-  `parseBlankOr_signedScientificChars_append_replicate`: each parser inverts its printer.
+* `parseNat_toDigits`, `parseInt_toList_repr`: parsing a printed natural number or integer
+  returns it.
+* `parseScientific_scientificChars`: parsing the unsigned scientific notation of a decimal
+  recovers its magnitude, the absolute value of the mantissa together with the exponent.
+* `parseBlankOr_signedScientificChars_append_replicate`: parsing the signed scientific notation
+  of a decimal, padded with blanks, recovers the full signed decimal.
 
 ## References
 
