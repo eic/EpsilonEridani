@@ -190,6 +190,7 @@ theorem mellinTestFunction_congr_of_eqOn {f g : ℝ → ℝ} (hfg : EqOn f g (Io
 
 /-- For a measurable density `f`, the test function of the collinear convolution is jointly
 measurable in the point `x` and the variable `z`. -/
+@[fun_prop]
 theorem measurable_mellinTestFunction {f : ℝ → ℝ} (hf : Measurable f) :
     Measurable fun p : ℝ × ℝ => mellinTestFunction f p.1 p.2 := by
   simp only [mellinTestFunction_eq_ite]

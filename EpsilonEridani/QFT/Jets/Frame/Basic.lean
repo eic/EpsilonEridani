@@ -289,10 +289,12 @@ theorem spatialNorm_eq_sqrt_energy_sq_sub (hg : g.IsSymm) (p : V) :
   ring
 
 /-- With the canonical topology on the momentum space, the energy is continuous. -/
+@[fun_prop]
 theorem continuous_energy [TopologicalSpace V] [IsModuleTopology ℝ V] : Continuous F.energy :=
   IsModuleTopology.continuous_of_linearMap F.energy
 
 /-- With the canonical topology on the momentum space, the spatial projection is continuous. -/
+@[fun_prop]
 theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
     Continuous F.spatialPart :=
   have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
