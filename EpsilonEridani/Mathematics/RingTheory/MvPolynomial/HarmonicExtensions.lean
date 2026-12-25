@@ -191,13 +191,13 @@ theorem eval_card_nsmul_X_mul_X_sub_ite_normSq {R : Type*} [CommRing R] [Decidab
       Fintype.card σ * f i * f j - if i = j then ∑ k, f k ^ 2 else 0 := by
   split_ifs <;> simp [eval_normSq, nsmul_eq_mul, mul_assoc]
 
-/-- At the image `f ∘ a` of a point `a : Fin n → S` under a ring hom `f : S →+* R`, the traceless
-quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` evaluates to `f (n aᵢ aⱼ - δᵢⱼ a ⬝ a)`. -/
+/-- At the image `f ∘ a` of a point `a : σ → S` under a ring hom `f : S →+* R`, the traceless
+quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n = |σ|` variables evaluates to `f (n aᵢ aⱼ - δᵢⱼ a ⬝ a)`. -/
 theorem eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq {S R : Type*} [CommRing S] [CommRing R]
-    (f : S →+* R) {n : ℕ} (a : Fin n → S) (i j : Fin n) :
+    [DecidableEq σ] (f : S →+* R) (a : σ → S) (i j : σ) :
     eval (fun k ↦ f (a k))
-      (Fintype.card (Fin n) • (X i * X j) - (if i = j then normSq (Fin n) R else 0)) =
-      f (n * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
+      (Fintype.card σ • (X i * X j) - (if i = j then normSq σ R else 0)) =
+      f (Fintype.card σ * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
   rw [eval_card_nsmul_X_mul_X_sub_ite_normSq]
   split_ifs <;> simp [dotProduct, sq]
 
