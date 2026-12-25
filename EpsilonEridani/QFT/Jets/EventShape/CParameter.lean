@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Frame.Basic
+public import EpsilonEridani.QFT.Jets.Frame.Breit
 public import EpsilonEridani.QFT.Jets.Observable.PairSum
 
 /-!
@@ -60,8 +60,8 @@ dimensions. The sharper bound `C ≤ 1` needs three spatial dimensions and is no
 * `Frame.isCollinearSafe_cParameter`, `Frame.isIRCSafe_cParameter`: the `C` parameter is collinear
   safe, and infrared and collinear safe for a symmetric form nonpositive on spatial momenta on a
   finite-dimensional momentum space.
-* `Frame.cParameter_eq_of_n_eq_smul`: the `C` parameter is unchanged when the frame vector is
-  rescaled.
+* `Frame.cParameter_eq_of_n_eq_smul`, `Frame.IsBreit.cParameter_eq`: the `C` parameter is
+  unchanged when the frame vector is rescaled, so any two Breit frames give the same `C`.
 
 ## References
 
@@ -80,7 +80,7 @@ namespace EpsilonEridani
 namespace QFT
 namespace Jets
 
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Filter Topology
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
@@ -213,11 +213,6 @@ theorem cParameterWeight_nonneg (hg : g.IsSymm)
   mul_nonneg (mul_nonneg (F.spatialNorm_nonneg a) (F.spatialNorm_nonneg b))
     (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (F.abs_cosAngle_le_one hg hs a b)))
 
-private theorem sum_map_cParameterWeight_nonneg (hg : g.IsSymm)
-    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a : V) (s : Multiset V) :
-    0 ≤ (s.map (F.cParameterWeight a)).sum :=
-  Multiset.sum_nonneg (Multiset.forall_mem_map_iff.2 fun b _ => cParameterWeight_nonneg hg hs a b)
-
 variable (F)
 
 /-! ### Values and bounds -/
@@ -245,10 +240,8 @@ theorem cParameter_pair (hg : g.IsSymm) (a b : V) :
 momentum is the only one with a direction. -/
 theorem cParameter_cons_eq_zero_of_sum_eq_zero {s : Multiset V}
     (h : (s.map F.spatialNorm).sum = 0) (p : V) : F.cParameter (p ::ₘ s) = 0 := by
-  rw [cParameter_def]
-  refine div_eq_zero_iff.2 (Or.inl (mul_eq_zero_of_right _ (Multiset.sum_eq_zero
-    (Multiset.forall_mem_map_iff.2 fun a ha => Multiset.sum_eq_zero
-      (Multiset.forall_mem_map_iff.2 fun b hb => ?_)))))
+  rw [cParameter_def, multisetSum_map_multisetSum_map_eq_zero, mul_zero, zero_div]
+  intro a ha b hb
   rcases Multiset.mem_cons.1 ha with rfl | ha
   · rcases Multiset.mem_cons.1 hb with rfl | hb
     · exact F.cParameterWeight_self _
@@ -262,7 +255,7 @@ theorem cParameter_map_smul {c : ℝ} (hc : c ≠ 0) (s : Multiset V) :
     F.cParameter (s.map (c • ·)) = F.cParameter s := by
   simp only [cParameter_def, Multiset.map_map, Function.comp_def, cParameterWeight_smul_left,
     cParameterWeight_smul_right, spatialNorm_smul, Multiset.sum_map_mul_left, mul_pow]
-  rw [← mul_assoc |c|, ← sq, mul_left_comm,
+  rw [← mul_assoc |c| |c|, ← sq, mul_left_comm (3 / 2 : ℝ) (|c| ^ 2),
     mul_div_mul_left _ _ (pow_ne_zero 2 (abs_ne_zero.2 hc))]
 
 variable {F}
@@ -272,7 +265,8 @@ theorem cParameter_nonneg (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.sp
     (s : Multiset V) : 0 ≤ F.cParameter s := by
   rw [cParameter_def]
   refine div_nonneg (mul_nonneg (by norm_num) (Multiset.sum_nonneg ?_)) (sq_nonneg _)
-  exact Multiset.forall_mem_map_iff.2 fun a _ => sum_map_cParameterWeight_nonneg hg hs a s
+  exact Multiset.forall_mem_map_iff.2 fun a _ => Multiset.sum_nonneg
+    (Multiset.forall_mem_map_iff.2 fun b _ => cParameterWeight_nonneg hg hs a b)
 
 /-- The `C` parameter is at most `3 / 2`, since each `sin² θ_ab` is at most `1` and
 `∑_{a, b} |a| |b| = (∑_a |a|)²`. This bound holds in any number of spatial dimensions. -/
@@ -302,15 +296,11 @@ theorem cParameter_eq_zero_iff (hg : g.IsSymm)
     pow_eq_zero_iff two_ne_zero]
   constructor
   · rintro (hN | hD) a ha b hb hna hnb
-    · have hrow := Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
-        (Multiset.forall_mem_map_iff.2 fun c _ => sum_map_cParameterWeight_nonneg hg hs c s) hN _
-        (Multiset.mem_map_of_mem _ ha)
-      exact (F.cParameterWeight_eq_zero_iff a b).1 (Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
-        (Multiset.forall_mem_map_iff.2 fun d _ => cParameterWeight_nonneg hg hs a d) hrow _
-        (Multiset.mem_map_of_mem _ hb)) hna hnb
+    · exact (F.cParameterWeight_eq_zero_iff a b).1
+        ((multisetSum_map_multisetSum_map_eq_zero_iff_of_nonneg
+          fun c _ d _ => cParameterWeight_nonneg hg hs c d).1 hN a ha b hb) hna hnb
     · exact (hna (F.spatialNorm_eq_zero_of_sum_eq_zero hD ha)).elim
-  · refine fun h => Or.inl (Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 fun a ha => ?_))
-    exact Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 fun b hb =>
+  · exact fun h => Or.inl (multisetSum_map_multisetSum_map_eq_zero fun a ha b hb =>
       (F.cParameterWeight_eq_zero_iff a b).2 (h a ha b hb))
 
 /-! ### Safety -/
@@ -319,12 +309,13 @@ variable (F)
 
 /-- The `C` parameter is collinear safe: its numerator and the scalar momentum sum in its
 denominator are sums of positively homogeneous functions of the momenta. -/
-theorem isCollinearSafe_cParameter : IsCollinearSafe F.cParameter :=
-  (isCollinearSafe_multisetSum_map_multisetSum_map
+theorem isCollinearSafe_cParameter : IsCollinearSafe F.cParameter := by
+  rw [show F.cParameter = _ from funext F.cParameter_def]
+  exact (isCollinearSafe_multisetSum_map_multisetSum_map
     (fun c hc a b => by rw [cParameterWeight_smul_left, abs_of_nonneg hc, smul_eq_mul])
     (fun c hc a b => by rw [cParameterWeight_smul_right, abs_of_nonneg hc, smul_eq_mul])).map₂
     (fun x y => 3 / 2 * x / y ^ 2)
-    (isCollinearSafe_multisetSum_map_of_smul fun c hc a => by
+    (isCollinearSafe_multisetSum.comp_multisetMap_of_smul fun c hc a => by
       rw [spatialNorm_smul, abs_of_nonneg hc, smul_eq_mul])
 
 variable {F}
@@ -351,7 +342,7 @@ theorem isInfraredSafe_cParameter [TopologicalSpace V] [IsModuleTopology ℝ V] 
     simp only [F.cParameter_cons_eq_zero_of_sum_eq_zero hD]
     rw [show F.cParameter s = 0 by simp [cParameter_def, hD]]
     exact tendsto_const_nhds
-  · have hDt := isInfraredSafe_def.1 (isInfraredSafe_multisetSum_map_of_tendsto hnorm) s
+  · have hDt := isInfraredSafe_def.1 (isInfraredSafe_multisetSum.comp_multisetMap hnorm) s
     simp only [cParameter_def]
     exact ((isInfraredSafe_def.1 hN s).const_mul (3 / 2)).div (hDt.pow 2) (pow_ne_zero 2 hD)
 
@@ -370,6 +361,15 @@ theorem cParameter_eq_of_n_eq_smul (F' : Frame g) {c : ℝ} (h : F'.n = c • F.
   ext s
   simp only [cParameter_def, cParameterWeight_def, F.spatialNorm_eq_of_n_eq_smul F' h,
     F.cosAngle_eq_of_n_eq_smul F' h]
+
+variable {F}
+
+/-- Any two Breit frames of a configuration give the same `C` parameter. -/
+theorem IsBreit.cParameter_eq {K : DisKinematics V} {F' : Frame g} (hF : F.IsBreit K)
+    (hF' : F'.IsBreit K) (hg : g.IsSymm) (hq : g K.q K.q ≠ 0) :
+    F'.cParameter = F.cParameter := by
+  obtain ⟨c, -, hn⟩ := hF.exists_pos_n_eq_smul_n hF' hg hq
+  exact F.cParameter_eq_of_n_eq_smul F' hn
 
 end Frame
 

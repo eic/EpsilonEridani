@@ -22,13 +22,13 @@ form. This file gives the conditions on the pair function `w` under which such a
   to `0`: adding a momentum `p` adds the terms `w p p`, `w p b` and `w b p`.
 
 The single sums `∑_{a ∈ s} f a` that such observables are normalised by, such as the scalar
-momentum sum `∑ |a|`, are covered by the same two arguments with one argument fewer.
+momentum sum `∑ |a|`, are pullbacks of the total momentum `Multiset.sum` along `f`
+(`IsCollinearSafe.comp_multisetMap_of_smul`, `IsInfraredSafe.comp_multisetMap`).
 
 ## Main statements
 
-* `isCollinearSafe_multisetSum_map_of_smul`, `isInfraredSafe_multisetSum_map_of_tendsto`: a sum
-  over the particles of a positively homogeneous function is collinear safe, and of a function
-  vanishing in the soft limit is infrared safe.
+* `multisetSum_map_multisetSum_map_eq_zero_iff_of_nonneg`: a pair sum of nonnegative weights
+  vanishes exactly when every weight does.
 * `isCollinearSafe_multisetSum_map_multisetSum_map`: a pair sum of a function positively
   homogeneous of degree one in each argument is collinear safe.
 * `isInfraredSafe_multisetSum_map_multisetSum_map`: a pair sum of a function vanishing in the
@@ -50,41 +50,41 @@ open Filter Topology
 
 variable {V X : Type*}
 
-/-- A sum `∑_{a ∈ s} f a` over the particles of a final state is collinear safe when `f` is
-positively homogeneous of degree one, `f (c • a) = c • f a` for `0 ≤ c`: the two fragments of a
-split momentum contribute exactly what it does. Unlike `isCollinearSafe_multisetSum_map`, `f` need
-not be additive. -/
-theorem isCollinearSafe_multisetSum_map_of_smul [AddCommGroup V] [Module ℝ V] [AddCommMonoid X]
-    [Module ℝ X] {f : V → X} (hf : ∀ c : ℝ, 0 ≤ c → ∀ a, f (c • a) = c • f a) :
-    IsCollinearSafe fun s : Multiset V => (s.map f).sum := by
-  rw [isCollinearSafe_def]
-  intro s p z hz
-  simp only [Multiset.map_cons, Multiset.sum_cons, hf z hz.1, hf (1 - z) (sub_nonneg.2 hz.2),
-    ← add_assoc, smul_add_one_sub_smul]
+/-- A sum over the ordered pairs of particles of a final state vanishes when every weight
+`w a b` with `a, b ∈ s` does. -/
+theorem multisetSum_map_multisetSum_map_eq_zero [AddCommMonoid X] {w : V → V → X}
+    {s : Multiset V} (h : ∀ a ∈ s, ∀ b ∈ s, w a b = 0) :
+    (s.map fun a => (s.map (w a)).sum).sum = 0 :=
+  Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 fun a ha =>
+    Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 fun b hb => h a ha b hb))
 
-/-- A sum `∑_{a ∈ s} f a` over the particles of a final state is infrared safe when `f p` tends to
-`0` as `p` tends to `0`. Unlike `isInfraredSafe_multisetSum_map`, `f` need not be additive. -/
-theorem isInfraredSafe_multisetSum_map_of_tendsto [Zero V] [TopologicalSpace V] [AddCommMonoid X]
-    [TopologicalSpace X] [ContinuousAdd X] {f : V → X} (hf : Tendsto f (𝓝 0) (𝓝 0)) :
-    IsInfraredSafe fun s : Multiset V => (s.map f).sum := by
-  rw [isInfraredSafe_def]
-  intro s
-  simp only [Multiset.map_cons, Multiset.sum_cons]
-  simpa using hf.add_const (s.map f).sum
+/-- A sum over the ordered pairs of particles of a final state of nonnegative weights vanishes
+exactly when every weight `w a b` with `a, b ∈ s` does. -/
+theorem multisetSum_map_multisetSum_map_eq_zero_iff_of_nonneg [AddCommMonoid X] [PartialOrder X]
+    [IsOrderedAddMonoid X] {w : V → V → X} {s : Multiset V}
+    (hw : ∀ a ∈ s, ∀ b ∈ s, 0 ≤ w a b) :
+    (s.map fun a => (s.map (w a)).sum).sum = 0 ↔ ∀ a ∈ s, ∀ b ∈ s, w a b = 0 := by
+  refine ⟨fun h a ha b hb => ?_, multisetSum_map_multisetSum_map_eq_zero⟩
+  have hrow := Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
+    (Multiset.forall_mem_map_iff.2 fun c hc => Multiset.sum_nonneg
+      (Multiset.forall_mem_map_iff.2 fun d hd => hw c hc d hd)) h _ (Multiset.mem_map_of_mem _ ha)
+  exact Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
+    (Multiset.forall_mem_map_iff.2 fun d hd => hw a ha d hd) hrow _ (Multiset.mem_map_of_mem _ hb)
 
 /-- A sum `∑_{a ∈ s} ∑_{b ∈ s} w a b` over the ordered pairs of particles of a final state is
 collinear safe when `w` is positively homogeneous of degree one in each argument,
 `w (c • a) b = c • w a b` and `w a (c • b) = c • w a b` for `0 ≤ c`. -/
 theorem isCollinearSafe_multisetSum_map_multisetSum_map [AddCommGroup V] [Module ℝ V]
-    [AddCommMonoid X] [Module ℝ X] {w : V → V → X}
+    [AddCommGroup X] [Module ℝ X] {w : V → V → X}
     (hl : ∀ c : ℝ, 0 ≤ c → ∀ a b, w (c • a) b = c • w a b)
     (hr : ∀ c : ℝ, 0 ≤ c → ∀ a b, w a (c • b) = c • w a b) :
     IsCollinearSafe fun s : Multiset V => (s.map fun a => (s.map (w a)).sum).sum := by
   rw [isCollinearSafe_def]
   intro s p z hz
   -- Each inner sum, and then the outer sum, is a sum of a positively homogeneous function.
-  have key (f : V → X) (hf : ∀ c : ℝ, 0 ≤ c → ∀ a, f (c • a) = c • f a) :=
-    isCollinearSafe_def.1 (isCollinearSafe_multisetSum_map_of_smul hf) s p z hz
+  have key (f : V → X) (hf : ∀ c : ℝ, 0 ≤ c → ∀ a, f (c • a) = c • f a) :
+      ((z • p ::ₘ (1 - z) • p ::ₘ s).map f).sum = ((p ::ₘ s).map f).sum :=
+    isCollinearSafe_def.1 (isCollinearSafe_multisetSum.comp_multisetMap_of_smul hf) s p z hz
   rw [Multiset.map_congr rfl fun a _ => key (w a) fun c hc b => hr c hc a b]
   refine key _ fun c hc a => ?_
   simp only [hl c hc a, Multiset.smul_sum, Multiset.map_map, Function.comp_def]
