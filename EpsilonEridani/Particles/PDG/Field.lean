@@ -31,7 +31,9 @@ the theorem for each that parsing what was printed returns what was printed.
 
 The parsers are built from structural recursions on lists (`List.dropWhile`, `List.foldl`,
 `List.all`, and `splitOnChar`, a restatement of `List.splitOn`), and their bodies are exposed, so
-that the kernel can evaluate them on concrete lines, also in an importing module.
+that the kernel can evaluate them on concrete lines, also in an importing module. The printers
+are not exposed; an importing module unfolds each through its defining equation (`intChars_def`,
+`exponentChars_def`, `scientificChars_def`, `signedScientificChars_def`).
 
 ## Main statements
 
@@ -171,8 +173,13 @@ theorem parseNat_replicate_zero_append (k : ℕ) {l : List Char} (hl : l ≠ [])
     Bool.not_false]
 
 /-- The digits of an integer, preceded by `-` when it is negative. -/
-@[expose] def intChars (z : ℤ) : List Char :=
+def intChars (z : ℤ) : List Char :=
   if z < 0 then '-' :: Nat.toDigits 10 z.natAbs else Nat.toDigits 10 z.natAbs
+
+/-- The defining equation of `intChars`, for unfolding it in an importing module. -/
+theorem intChars_def (z : ℤ) :
+    intChars z = if z < 0 then '-' :: Nat.toDigits 10 z.natAbs else Nat.toDigits 10 z.natAbs :=
+  (rfl)
 
 /-- A string of digits with an optional leading `-`, read as an integer. -/
 @[expose] def parseInt : List Char → Option ℤ
@@ -214,8 +221,13 @@ theorem intChars_ne_nil (z : ℤ) : intChars z ≠ [] := by
 /-! ### Decimals in scientific notation -/
 
 /-- An exponent as the file prints it: its sign, `+` or `-`, and at least two digits. -/
-@[expose] def exponentChars (e : ℤ) : List Char :=
+def exponentChars (e : ℤ) : List Char :=
   (if e < 0 then '-' else '+') :: (Nat.toDigits 10 e.natAbs).leftpad 2 '0'
+
+/-- The defining equation of `exponentChars`, for unfolding it in an importing module. -/
+theorem exponentChars_def (e : ℤ) :
+    exponentChars e = (if e < 0 then '-' else '+') :: (Nat.toDigits 10 e.natAbs).leftpad 2 '0' :=
+  (rfl)
 
 /-- A sign `+` or `-` followed by a string of digits, read as an integer: the exponent of a
 decimal in scientific notation, or the numerator of a charge in thirds. -/
@@ -238,9 +250,16 @@ The digits printed are exactly those of the mantissa, so trailing zeros are kept
 form determines the magnitude of the decimal (the absolute value of its mantissa and its exponent);
 a zero mantissa is printed `0.`. The sign of the mantissa is not printed: `signedScientificChars`
 prints the full decimal. -/
-@[expose] def scientificChars (d : Decimal) : List Char :=
+def scientificChars (d : Decimal) : List Char :=
   (Nat.toDigits 10 d.mantissa.natAbs).take 1 ++ '.' :: (Nat.toDigits 10 d.mantissa.natAbs).drop 1 ++
     'E' :: exponentChars (d.exponent + ((Nat.toDigits 10 d.mantissa.natAbs).length - 1 : ℕ))
+
+/-- The defining equation of `scientificChars`, for unfolding it in an importing module. -/
+theorem scientificChars_def (d : Decimal) :
+    scientificChars d = (Nat.toDigits 10 d.mantissa.natAbs).take 1 ++ '.' ::
+      (Nat.toDigits 10 d.mantissa.natAbs).drop 1 ++
+      'E' :: exponentChars (d.exponent + ((Nat.toDigits 10 d.mantissa.natAbs).length - 1 : ℕ)) :=
+  (rfl)
 
 /-- A decimal in scientific notation, read with every printed digit: a nonempty string of digits,
 a decimal point, a possibly empty string of digits, `E` and a signed exponent. The mantissa is the
@@ -302,8 +321,13 @@ theorem parseScientific_scientificChars (d : Decimal) :
 
 /-- A decimal with its sign, as a value field of the file prints it: `-` for a negative mantissa
 and a blank, in the sign position, otherwise, followed by `scientificChars`. -/
-@[expose] def signedScientificChars (d : Decimal) : List Char :=
+def signedScientificChars (d : Decimal) : List Char :=
   (if d.mantissa < 0 then '-' else ' ') :: scientificChars d
+
+/-- The defining equation of `signedScientificChars`, for unfolding it in an importing module. -/
+theorem signedScientificChars_def (d : Decimal) :
+    signedScientificChars d = (if d.mantissa < 0 then '-' else ' ') :: scientificChars d :=
+  (rfl)
 
 /-- A decimal in scientific notation with an optional leading `-`. -/
 @[expose] def parseSignedScientific : List Char → Option Decimal

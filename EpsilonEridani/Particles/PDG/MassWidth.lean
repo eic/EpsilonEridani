@@ -38,7 +38,8 @@ and every charge an integer number of thirds;
 parser reads each field from its stated columns and, like the `1X` edit descriptors of the
 format, does not inspect the blank separator columns. It is a composite of structural recursions
 on the characters of the line, and its body is exposed, so that the kernel can evaluate it on
-concrete lines of the published file.
+concrete lines of the published file. The printers are not exposed; an importing module unfolds
+each through its defining equation (`MassWidth.printLine_def` and those of its field printers).
 
 ## Main definitions
 
@@ -52,7 +53,7 @@ concrete lines of the published file.
 
 * `MassWidth.parseLine_printLine`: parsing the printed form of a row that fits returns the row.
 * `MassWidth.length_printLine`: the printed line has 128 characters, and
-  `MassWidth.take_printLine`, `MassWidth.take_drop_printLine_mass`,
+  `MassWidth.take_printLine_ids`, `MassWidth.take_drop_printLine_mass`,
   `MassWidth.take_drop_printLine_width` and `MassWidth.drop_printLine_name` place each field at
   its stated columns.
 * `MassWidth.parseLine_cons_star`: a line beginning with the comment character `*` parses to no
@@ -117,10 +118,17 @@ end
 /-- A charge, in thirds of the elementary charge, as the name column prints it: `0`; for a
 nonzero whole charge, as many `+` or `-` as units of charge; and otherwise its sign, its number
 of thirds and `/3`. -/
-@[expose] def chargeChars (q : ℤ) : List Char :=
+def chargeChars (q : ℤ) : List Char :=
   if q = 0 then ['0']
   else if 3 ∣ q then List.replicate (q / 3).natAbs (if 0 < q then '+' else '-')
   else (if 0 < q then '+' else '-') :: Nat.toDigits 10 q.natAbs ++ ['/', '3']
+
+/-- The defining equation of `chargeChars`, for unfolding it in an importing module. -/
+theorem chargeChars_def (q : ℤ) : chargeChars q =
+    if q = 0 then ['0']
+    else if 3 ∣ q then List.replicate (q / 3).natAbs (if 0 < q then '+' else '-')
+    else (if 0 < q then '+' else '-') :: Nat.toDigits 10 q.natAbs ++ ['/', '3'] :=
+  (rfl)
 
 /-- A whole charge, in thirds: `0`, or a nonempty string of `+` or of `-`, one per unit. -/
 @[expose] def parseWholeCharge (l : List Char) : Option ℤ :=
@@ -195,12 +203,21 @@ theorem chargeChars_ne_nil (q : ℤ) : chargeChars q ≠ [] := by
   split_ifs <;> simp <;> omega
 
 /-- The charges of a line, separated by commas. -/
-@[expose] def chargesChars (qs : List ℤ) : List Char :=
+def chargesChars (qs : List ℤ) : List Char :=
   [','].intercalate (qs.map chargeChars)
+
+/-- The defining equation of `chargesChars`, for unfolding it in an importing module. -/
+theorem chargesChars_def (qs : List ℤ) : chargesChars qs = [','].intercalate (qs.map chargeChars) :=
+  (rfl)
 
 /-- A comma-separated list of charges, read in thirds. -/
 @[expose] def parseCharges (l : List Char) : Option (List ℤ) :=
   (splitOnChar ',' l).mapM parseCharge
+
+/-- Parsing each printed charge of a list returns the list. -/
+theorem mapM_parseCharge_map_chargeChars (qs : List ℤ) :
+    (qs.map chargeChars).mapM parseCharge = some qs := by
+  induction qs <;> simp_all [List.mapM_cons]
 
 /-- Parsing the printed form of a nonempty list of charges returns the list. -/
 theorem parseCharges_chargesChars {qs : List ℤ} (hqs : qs ≠ []) :
@@ -209,7 +226,7 @@ theorem parseCharges_chargesChars {qs : List ℤ} (hqs : qs ≠ []) :
       simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
       exact fun q _ => notMem_chargeChars (by decide) (by decide) (by decide) (by decide) q)
     (by simpa using hqs)]
-  simpa [Function.comp_def] using List.mapM_pure (m := Option) (l := qs) (f := id)
+  exact mapM_parseCharge_map_chargeChars qs
 
 /-- A printed list of charges contains no blank, so it is one word of the name field. -/
 theorem blank_notMem_chargesChars (qs : List ℤ) : ' ' ∉ chargesChars qs :=
@@ -220,9 +237,16 @@ theorem blank_notMem_chargesChars (qs : List ℤ) : ' ' ∉ chargesChars qs :=
 
 /-- The name field, columns 108–128: the name left-justified and the charges right-justified in
 21 columns. -/
-@[expose] def nameFieldChars (name : List Char) (charges : List ℤ) : List Char :=
+def nameFieldChars (name : List Char) (charges : List ℤ) : List Char :=
   name ++ List.replicate (21 - name.length - (chargesChars charges).length) ' ' ++
     chargesChars charges
+
+/-- The defining equation of `nameFieldChars`, for unfolding it in an importing module. -/
+theorem nameFieldChars_def (name : List Char) (charges : List ℤ) :
+    nameFieldChars name charges =
+      name ++ List.replicate (21 - name.length - (chargesChars charges).length) ' ' ++
+        chargesChars charges :=
+  (rfl)
 
 /-- The name field read as a name and a list of charges: the field must consist of exactly two
 words separated by blanks. -/
@@ -249,26 +273,37 @@ theorem parseNameField_nameFieldChars {name : List Char} {qs : List ℤ} (hn : n
 /-! ### Quantities -/
 
 /-- An error field: the decimal in scientific notation after a fixed sign character. -/
-@[expose] def parseError (sign : Char) : List Char → Option Decimal
+@[expose] def parseErrorField (sign : Char) : List Char → Option Decimal
   | c :: l => if c = sign then parseScientific l else none
   | [] => none
 
 /-- A value with its two errors, in the 36 columns of the mass or of the width: the value in
 18 columns with its sign position first, a blank, the positive error in 8 columns, a blank, and
 the negative error in 8 columns. A quantity that is not quoted is 36 blanks. -/
-@[expose] def quantityChars : Option Quantity → List Char
+def quantityChars : Option Quantity → List Char
   | none => List.replicate 36 ' '
   | some q => (signedScientificChars q.value).rightpad 18 ' ' ++
       ' ' :: ('+' :: scientificChars q.errPlus).rightpad 8 ' ' ++
       ' ' :: ('-' :: scientificChars q.errMinus).rightpad 8 ' '
+
+/-- A quantity that is not quoted prints as 36 blanks. -/
+theorem quantityChars_none : quantityChars none = List.replicate 36 ' ' := (rfl)
+
+/-- A quoted quantity prints as its value, its positive error and its negative error, each padded
+to its columns and separated by single blanks. -/
+theorem quantityChars_some (q : Quantity) : quantityChars (some q) =
+    (signedScientificChars q.value).rightpad 18 ' ' ++
+      ' ' :: ('+' :: scientificChars q.errPlus).rightpad 8 ' ' ++
+      ' ' :: ('-' :: scientificChars q.errMinus).rightpad 8 ' ' :=
+  (rfl)
 
 /-- The 36 columns of a mass or a width read as a quantity. If the value and both errors are
 blank the quantity is absent; if all three are present it is read; otherwise the field does not
 parse. -/
 @[expose] def parseQuantity (l : List Char) : Option (Option Quantity) :=
   match parseBlankOr parseSignedScientific (l.take 18),
-    parseBlankOr (parseError '+') ((l.drop 19).take 8),
-    parseBlankOr (parseError '-') ((l.drop 28).take 8) with
+    parseBlankOr (parseErrorField '+') ((l.drop 19).take 8),
+    parseBlankOr (parseErrorField '-') ((l.drop 28).take 8) with
   | some none, some none, some none => some none
   | some (some v), some (some p), some (some m) => some (some ⟨v, p, m⟩)
   | _, _, _ => none
@@ -289,12 +324,12 @@ errors. -/
 instance : DecidablePred Quantity.Fits := fun q =>
   decidable_of_iff _ (Quantity.fits_iff q).symm
 
-private theorem parseBlankOr_parseError_rightpad (c : Char) (hc : c ≠ ' ') (d : Decimal)
-    (hd : 0 ≤ d.mantissa) (n : ℕ) :
-    parseBlankOr (parseError c) ((c :: scientificChars d).rightpad n ' ') = some (some d) := by
+private theorem parseBlankOr_parseErrorField_rightpad (c : Char) (hc : c ≠ ' ')
+    (d : Decimal) (hd : 0 ≤ d.mantissa) (n : ℕ) :
+    parseBlankOr (parseErrorField c) ((c :: scientificChars d).rightpad n ' ') = some (some d) := by
   rw [List.rightpad, parseBlankOr_append_replicate _
     (by simp [Ne.symm hc, blank_notMem_scientificChars]) (List.cons_ne_nil _ _)]
-  simp only [parseError, ↓reduceIte, parseScientific_scientificChars,
+  simp only [parseErrorField, ↓reduceIte, parseScientific_scientificChars,
     Decimal.mk_natAbs_of_nonneg hd, Option.map_some]
 
 /-- A quantity that fits its columns, or an absent one, prints to 36 columns. -/
@@ -313,8 +348,8 @@ theorem parseQuantity_eq_some_none_iff {l : List Char} :
     parseQuantity l = some none ↔ (∀ c ∈ l.take 18, c = ' ') ∧
       (∀ c ∈ (l.drop 19).take 8, c = ' ') ∧ ∀ c ∈ (l.drop 28).take 8, c = ' ' := by
   rw [← parseBlankOr_eq_some_none_iff (p := parseSignedScientific),
-    ← parseBlankOr_eq_some_none_iff (p := parseError '+'),
-    ← parseBlankOr_eq_some_none_iff (p := parseError '-'), parseQuantity]
+    ← parseBlankOr_eq_some_none_iff (p := parseErrorField '+'),
+    ← parseBlankOr_eq_some_none_iff (p := parseErrorField '-'), parseQuantity]
   constructor
   · intro h
     split at h <;> simp_all
@@ -344,8 +379,8 @@ theorem parseQuantity_quantityChars {q : Option Quantity} (hq : ∀ x ∈ q, x.F
       rw [List.length_rightpad, List.length_cons]; omega
     have p₁ := parseBlankOr_signedScientificChars_append_replicate q.value
       (18 - (signedScientificChars q.value).length)
-    have p₂ := parseBlankOr_parseError_rightpad '+' (by decide) q.errPlus hp 8
-    have p₃ := parseBlankOr_parseError_rightpad '-' (by decide) q.errMinus hm 8
+    have p₂ := parseBlankOr_parseErrorField_rightpad '+' (by decide) q.errPlus hp 8
+    have p₃ := parseBlankOr_parseErrorField_rightpad '-' (by decide) q.errMinus hm 8
     rw [← List.rightpad] at p₁
     simp only [quantityChars]
     generalize (signedScientificChars q.value).rightpad 18 ' ' = A at l₁ p₁
@@ -362,12 +397,20 @@ theorem parseQuantity_quantityChars {q : Option Quantity} (hq : ∀ x ∈ q, x.F
 /-! ### The Monte Carlo numbers -/
 
 /-- A Monte Carlo number right-justified in 8 columns. -/
-@[expose] def idSlotChars (z : ℤ) : List Char := (intChars z).leftpad 8 ' '
+def idSlotChars (z : ℤ) : List Char := (intChars z).leftpad 8 ' '
+
+/-- The defining equation of `idSlotChars`, for unfolding it in an importing module. -/
+theorem idSlotChars_def (z : ℤ) : idSlotChars z = (intChars z).leftpad 8 ' ' := (rfl)
 
 /-- The Monte Carlo numbers of a line, columns 1–32: each right-justified in 8 columns, followed
 by blank columns for the remaining slots. -/
-@[expose] def idsChars (ids : List ℤ) : List Char :=
+def idsChars (ids : List ℤ) : List Char :=
   (ids.map idSlotChars).flatten ++ List.replicate (8 * (4 - ids.length)) ' '
+
+/-- The defining equation of `idsChars`, for unfolding it in an importing module. -/
+theorem idsChars_def (ids : List ℤ) :
+    idsChars ids = (ids.map idSlotChars).flatten ++ List.replicate (8 * (4 - ids.length)) ' ' :=
+  (rfl)
 
 /-- The Monte Carlo numbers in `n` slots of 8 columns. Blank slots are skipped, so the numbers
 are returned in the order in which they appear. -/
@@ -467,9 +510,15 @@ instance : DecidablePred Row.Fits := fun r =>
 
 /-- The printed form of a row: the Monte Carlo numbers, the mass, the width and the name field,
 separated by single blank columns. -/
-@[expose] def printLine (r : Row) : List Char :=
+def printLine (r : Row) : List Char :=
   idsChars r.ids ++ ' ' :: quantityChars r.mass ++ ' ' :: quantityChars r.width ++
     ' ' :: nameFieldChars r.name r.charges
+
+/-- The defining equation of `printLine`, for unfolding it in an importing module. -/
+theorem printLine_def (r : Row) : printLine r =
+    idsChars r.ids ++ ' ' :: quantityChars r.mass ++ ' ' :: quantityChars r.width ++
+      ' ' :: nameFieldChars r.name r.charges :=
+  (rfl)
 
 /-- A line of the file read as a row. A line beginning with `*` is documentation and gives no
 row; so does a line one of whose fields does not parse. The Monte Carlo numbers are read from
@@ -501,7 +550,7 @@ theorem length_printLine : (printLine r).length = 128 := by
   omega
 
 /-- Columns 1–32 of the printed line hold the Monte Carlo numbers. -/
-theorem take_printLine : (printLine r).take 32 = idsChars r.ids := by
+theorem take_printLine_ids : (printLine r).take 32 = idsChars r.ids := by
   obtain ⟨h₁, h₂, -⟩ := hr
   rw [printLine, List.append_assoc, List.append_assoc, List.take_left' (length_idsChars h₁ h₂)]
 
@@ -531,7 +580,7 @@ theorem parseLine_printLine : parseLine (printLine r) = some r := by
       rw [length_idsChars h₁ h₂]; omega)
     rw [printLine, List.append_assoc, List.append_assoc, List.head?_append_of_ne_nil _ hne]
     exact fun h => star_notMem_idsChars r.ids (List.mem_of_mem_head? h)
-  rw [parseLine, ite_eq_right_of_eq_false _ _ (eq_false hhead), take_printLine hr,
+  rw [parseLine, ite_eq_right_of_eq_false _ _ (eq_false hhead), take_printLine_ids hr,
     take_drop_printLine_mass hr,
     take_drop_printLine_width hr, drop_printLine_name hr, parseIds_idsChars h₁ h₂,
     parseQuantity_quantityChars hm, parseQuantity_quantityChars hw,
@@ -585,8 +634,9 @@ example : parseLine ("     211                          1.3957039E-01     +1.8E-
 
 example : printLine piRow = ("     211                          1.3957039E-01     +1.8E-07 " ++
     "-1.8E-07  2.5284E-17        +5.0E-21 -5.0E-21 pi                  +").toList := by
-  simp [piRow, printLine, idsChars, idSlotChars, intChars, quantityChars, signedScientificChars,
-    scientificChars, exponentChars, nameFieldChars, chargesChars, chargeChars, Nat.toDigits_eq_ite]
+  simp [piRow, printLine_def, idsChars_def, idSlotChars_def, intChars_def, quantityChars_some,
+    signedScientificChars_def, scientificChars_def, exponentChars_def, nameFieldChars_def,
+    chargesChars_def, chargeChars_def, Nat.toDigits_eq_ite]
 
 -- A line with three charge states, whose Monte Carlo numbers and charges are listed in the same
 -- order.
