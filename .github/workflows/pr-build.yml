@@ -412,7 +412,13 @@ jobs:
             first=$(head -n 1 <<<"$long"); more=$(( $(grep -c . <<<"$long") - 1 ))
             if ! [[ "$first" =~ ^[A-Za-z0-9_./-]+\.lean\ \([0-9]+\ lines\)$ ]]; then first="a new .lean file"; fi
             if [ "$more" -gt 0 ]; then first="$first (+$more more)"; fi
-            echo "SIZE_DESC=new-file-length: $first exceeds 1000 lines; split it into modules" >> "$GITHUB_ENV"
+            size_desc="new-file-length: $first exceeds 1000 lines; split it into modules"
+            # A status description holds 140 characters. Never let a long path be cut mid-name:
+            # a truncated path identifies nothing, so point at the run instead.
+            if [ "${#size_desc}" -gt 140 ]; then
+              size_desc="new-file-length: a new .lean file exceeds 1000 lines; split it into modules (the run names it)"
+            fi
+            echo "SIZE_DESC=$size_desc" >> "$GITHUB_ENV"
           fi
           echo "SIZE_CHECKED=1" >> "$GITHUB_ENV"
 
@@ -435,6 +441,17 @@ jobs:
             state=success; desc="diff and new-file sizes are within limits"
           else
             echo "size guards did not complete; posting no size status"; exit 0
+          fi
+          # The guards read the pull request's CURRENT diff from the API, while a status is keyed
+          # by commit. If the PR has moved since this run captured its head and base (a push, a
+          # retarget), the verdict above may describe another diff, and attached to the captured
+          # commit it would outlive that: the same SHA can become the head again. Post only when
+          # the PR is verifiably still the one this run is about; unreadable counts as moved.
+          now=$(gh api "repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.num }}" \
+                  --jq '[.head.sha, .base.ref] | join(" ")' 2>/dev/null) || now=""
+          if [ "$now" != "${{ steps.pr.outputs.sha }} ${{ steps.pr.outputs.base_ref }}" ]; then
+            echo "::warning::PR is now '${now:-unreadable}', not '${{ steps.pr.outputs.sha }} ${{ steps.pr.outputs.base_ref }}'; posting no size status"
+            exit 0
           fi
           for attempt in 1 2 3; do
             if gh api -X POST "repos/${{ github.repository }}/statuses/${{ steps.pr.outputs.status_sha }}" \
