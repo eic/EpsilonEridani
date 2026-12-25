@@ -23,8 +23,8 @@ thirds, the lepton number, and the four flavour quantum numbers of the particle 
 an `AdditiveQuantumNumbers`. It is defined exactly on
 
 * the quark codes `1` to `6` (`d u s c b t`): baryon number one third, charge `-1/3` for `d s b`
-  and `2/3` for `u c t`, and for a heavy quark a flavour quantum number of magnitude one with the
-  sign of its charge (`MonteCarloNumber.quark`);
+  and `2/3` for `u c t`, and for each of `s c b t` a flavour quantum number of magnitude one with
+  the sign of its charge (`MonteCarloNumber.quarkFlavor`);
 * the lepton codes `11` to `16` (`e⁻ νₑ μ⁻ ν_μ τ⁻ ν_τ`): lepton number one, and charge `-1` for the
   odd codes and `0` for the even ones;
 * the gauge and Higgs boson codes `21` to `25` (`g γ Z W⁺ h`): all numbers zero but the charge `+1`
@@ -62,7 +62,7 @@ self-conjugate species; the flavour assignment at the unused negative code is th
 
 ## Main definitions
 
-* `MonteCarloNumber.quark`: the additive quantum numbers of the quark of a given flavour code.
+* `MonteCarloNumber.quarkFlavor`: the additive quantum numbers of the quark of a given flavour code.
 * `MonteCarloNumber.IsMesonCode`, `MonteCarloNumber.IsBaryonCode`: the ordinary meson and baryon
   codes, as natural numbers.
 * `MonteCarloNumber.flavor`: the flavour assignment, a partial map from codes to
@@ -77,8 +77,10 @@ self-conjugate species; the flavour assignment at the unused negative code is th
 * `MonteCarloNumber.isSome_flavor_iff`, `MonteCarloNumber.isSome_twoJ_iff`: the domains, and
   `MonteCarloNumber.flavor_eq_some_iff`, `MonteCarloNumber.twoJ_eq_some_iff` the values.
 * `MonteCarloNumber.odd_twoJ_iff_of_flavor_eq_some`: the spin and fermion-number condition on the
-  common domain, and `MonteCarloNumber.isWellFormed_of_flavor_eq_some_of_twoJ_eq_some` the
-  well-formed record it gives;
+  common domain; `MonteCarloNumber.isWellFormed_iff_of_flavor_eq_some_of_twoJ_eq_some` the
+  well-formedness of any record carrying the decoded values, and
+  `MonteCarloNumber.isWellFormed_of_flavor_eq_some_of_twoJ_eq_some` the well-formed record they
+  give;
   `MonteCarloNumber.odd_baryon3_add_lepton_of_quark_or_lepton_of_flavor_eq_some` for the quark and
   lepton codes.
 
@@ -123,10 +125,10 @@ def nq1 (n : ℕ) : ℕ := n / 1000 % 10
 
 /-- The additive quantum numbers of the quark with flavour code `q`, for `1 ≤ q ≤ 6`: `d u s c b t`
 in this order. Each has baryon number one third; the down-type quarks `d s b` have charge `-1/3`
-and the up-type quarks `u c t` charge `2/3`; and the four heavy quarks carry strangeness `-1`,
+and the up-type quarks `u c t` charge `2/3`; and the quarks `s c b t` carry strangeness `-1`,
 charm `+1`, bottomness `-1` and topness `+1` respectively. Every other `q` is given zero, and
-`quark` is only used at quark digits between `1` and `6`. -/
-def quark : ℕ → AdditiveQuantumNumbers
+`quarkFlavor` is only used at quark digits between `1` and `6`. -/
+def quarkFlavor : ℕ → AdditiveQuantumNumbers
   | 1 => ⟨-1, 1, 0, 0, 0, 0, 0⟩
   | 2 => ⟨2, 1, 0, 0, 0, 0, 0⟩
   | 3 => ⟨-1, 1, 0, -1, 0, 0, 0⟩
@@ -155,12 +157,13 @@ instance : DecidablePred IsBaryonCode := fun _ =>
 /-- The additive quantum numbers of the meson with positive code `n`: the quark `q₂` and the
 antiquark of `q₃` when `n_q2` is even, the antiquark of `q₂` and the quark `q₃` when it is odd. -/
 def mesonFlavor (n : ℕ) : AdditiveQuantumNumbers :=
-  if nq2 n % 2 = 0 then quark (nq2 n) - quark (nq3 n) else quark (nq3 n) - quark (nq2 n)
+  if nq2 n % 2 = 0 then quarkFlavor (nq2 n) - quarkFlavor (nq3 n)
+  else quarkFlavor (nq3 n) - quarkFlavor (nq2 n)
 
 /-- The additive quantum numbers of the baryon with positive code `n`: the sum over its three
 quarks. -/
 def baryonFlavor (n : ℕ) : AdditiveQuantumNumbers :=
-  quark (nq1 n) + quark (nq2 n) + quark (nq3 n)
+  quarkFlavor (nq1 n) + quarkFlavor (nq2 n) + quarkFlavor (nq3 n)
 
 /-- The additive quantum numbers of the lepton with code `n`, for `11 ≤ n ≤ 16`: lepton number one,
 and charge `-1` for the odd codes `e⁻ μ⁻ τ⁻` and zero for the neutrinos. -/
@@ -176,7 +179,7 @@ def bosonFlavor (n : ℕ) : AdditiveQuantumNumbers :=
 quantum numbers of the particle (not the antiparticle) the code names, where the scheme determines
 them. -/
 def particleFlavor (n : ℕ) : Option AdditiveQuantumNumbers :=
-  if 1 ≤ n ∧ n ≤ 6 then some (quark n)
+  if 1 ≤ n ∧ n ≤ 6 then some (quarkFlavor n)
   else if 11 ≤ n ∧ n ≤ 16 then some (leptonFlavor n)
   else if 21 ≤ n ∧ n ≤ 25 then some (bosonFlavor n)
   else if IsMesonCode n then some (mesonFlavor n)
@@ -207,20 +210,20 @@ theorem isBaryonCode_iff (n : ℕ) : IsBaryonCode n ↔
       nJ n % 2 = 0 ∧ nJ n ≠ 0 := Iff.rfl
 
 /-- Every quark has baryon number one third. -/
-theorem baryon3_quark {q : ℕ} (h₁ : 1 ≤ q) (h₂ : q ≤ 6) : (quark q).baryon3 = 1 := by
+theorem baryon3_quarkFlavor {q : ℕ} (h₁ : 1 ≤ q) (h₂ : q ≤ 6) : (quarkFlavor q).baryon3 = 1 := by
   interval_cases q <;> rfl
 
 /-- A quark has no lepton number. -/
 @[simp]
-theorem lepton_quark (q : ℕ) : (quark q).lepton = 0 := by
-  unfold quark
+theorem lepton_quarkFlavor (q : ℕ) : (quarkFlavor q).lepton = 0 := by
+  unfold quarkFlavor
   split <;> rfl
 
 /-- A meson has baryon number zero. -/
 theorem baryon3_mesonFlavor {n : ℕ} (h : IsMesonCode n) : (mesonFlavor n).baryon3 = 0 := by
   obtain ⟨-, -, h₃, h₃₂, h₂, -⟩ := h
   unfold mesonFlavor
-  split <;> simp [baryon3_quark, h₃, h₂, h₃.trans h₃₂, h₃₂.trans h₂]
+  split <;> simp [baryon3_quarkFlavor, h₃, h₂, h₃.trans h₃₂, h₃₂.trans h₂]
 
 /-- A meson has no lepton number. -/
 @[simp]
@@ -231,7 +234,7 @@ theorem lepton_mesonFlavor (n : ℕ) : (mesonFlavor n).lepton = 0 := by
 /-- A baryon has baryon number one, three in thirds. -/
 theorem baryon3_baryonFlavor {n : ℕ} (h : IsBaryonCode n) : (baryonFlavor n).baryon3 = 3 := by
   obtain ⟨-, h₁, h₁', h₂, h₂', h₃, h₃', -⟩ := h
-  simp [baryonFlavor, baryon3_quark, *]
+  simp [baryonFlavor, baryon3_quarkFlavor, *]
 
 /-- A baryon has no lepton number. -/
 @[simp]
@@ -306,7 +309,7 @@ theorem twoJ_neg (k : ℤ) : twoJ (-k) = twoJ k := by
 
 /-- The flavour assignment at a quark code `1` to `6`. -/
 theorem particleFlavor_of_quark {n : ℕ} (h₁ : 1 ≤ n) (h₂ : n ≤ 6) :
-    particleFlavor n = some (quark n) := by
+    particleFlavor n = some (quarkFlavor n) := by
   simp [particleFlavor, h₁, h₂]
 
 /-- The flavour assignment at a lepton code `11` to `16`. -/
@@ -362,13 +365,13 @@ private theorem odd_nJ_sub_one_iff_of_particleFlavor_eq_some {n : ℕ} {a : Addi
   rcases hcode with hm | hB
   · rw [particleFlavor_of_isMesonCode hm, Option.some_inj] at ha
     subst ha
-    simp [baryon3_mesonFlavor hm, Nat.odd_iff]
-    obtain ⟨-, -, -, -, -, hJ⟩ := hm
+    have hJ := hm.2.2.2.2.2
+    simp only [baryon3_mesonFlavor hm, lepton_mesonFlavor, Nat.odd_iff, Int.odd_iff]
     omega
   · rw [particleFlavor_of_isBaryonCode hB, Option.some_inj] at ha
     subst ha
-    simp [baryon3_baryonFlavor hB, Nat.odd_iff, Int.odd_iff]
-    obtain ⟨-, -, -, -, -, -, -, hJ, hJ₀⟩ := hB
+    obtain ⟨hJ, hJ₀⟩ := hB.2.2.2.2.2.2.2
+    simp only [baryon3_baryonFlavor hB, lepton_baryonFlavor, Nat.odd_iff, Int.odd_iff]
     omega
 
 /-- On every code where both the flavour assignment and the spin decoder are defined, the doubled
@@ -382,14 +385,26 @@ theorem odd_twoJ_iff_of_flavor_eq_some {k : ℤ} {a : AdditiveQuantumNumbers} {j
   · rw [AdditiveQuantumNumbers.odd_baryon3_add_lepton_neg]
     exact odd_nJ_sub_one_iff_of_particleFlavor_eq_some hb hcode
 
+/-- A record carrying the additive numbers and the doubled spin a code determines satisfies the
+spin and fermion-number condition, so it is well formed exactly when its charge-conjugation,
+G-parity and isospin entries satisfy the remaining conditions of `QuantumRecord.IsWellFormed`. -/
+theorem isWellFormed_iff_of_flavor_eq_some_of_twoJ_eq_some {k : ℤ} {q : QuantumRecord}
+    (ha : flavor k = some q.toAdditiveQuantumNumbers) (hj : twoJ k = some q.twoJ) :
+    q.IsWellFormed ↔
+      (q.cParity.isSome → q.toAdditiveQuantumNumbers.IsAllZero) ∧
+        (q.gParity.isSome → q.twoI.isSome ∧ q.baryon3 = 0 ∧ q.lepton = 0 ∧
+          q.strangeness = 0 ∧ q.charm = 0 ∧ q.bottomness = 0 ∧ q.topness = 0) ∧
+        (∀ c ∈ q.cParity, ∀ g ∈ q.gParity, ∀ i ∈ q.twoI, Even i ∧ g = c * (-1) ^ (i / 2)) := by
+  simp only [QuantumRecord.isWellFormed_iff, odd_twoJ_iff_of_flavor_eq_some ha hj, iff_self,
+    and_true]
+
 /-- The record with the additive numbers and the doubled spin a code determines, and no parity,
 charge-conjugation, G-parity or isospin recorded, is well formed. -/
 theorem isWellFormed_of_flavor_eq_some_of_twoJ_eq_some {k : ℤ} {a : AdditiveQuantumNumbers}
     {j : ℕ} (ha : flavor k = some a) (hj : twoJ k = some j) :
     ({ a with twoJ := j, parity := none, cParity := none, gParity := none, twoI := none } :
-      QuantumRecord).IsWellFormed := by
-  rw [QuantumRecord.isWellFormed_iff]
-  exact ⟨by simp, by simp, by simp, odd_twoJ_iff_of_flavor_eq_some ha hj⟩
+      QuantumRecord).IsWellFormed :=
+  (isWellFormed_iff_of_flavor_eq_some_of_twoJ_eq_some ha hj).mpr (by simp)
 
 /-- At a quark or lepton code, which has spin one half, three times the baryon number plus the
 lepton number is odd. -/
@@ -401,7 +416,7 @@ theorem odd_baryon3_add_lepton_of_quark_or_lepton_of_flavor_eq_some {k : ℤ}
   have hodd : Odd (b.baryon3 + b.lepton) := by
     rcases hk with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
     · rw [particleFlavor_of_quark h₁ h₂, Option.some_inj] at hb
-      simp [← hb, baryon3_quark h₁ h₂]
+      simp [← hb, baryon3_quarkFlavor h₁ h₂]
     · rw [particleFlavor_of_lepton h₁ h₂, Option.some_inj] at hb
       simp [← hb, leptonFlavor]
   rcases hab with ⟨-, rfl⟩ | ⟨-, rfl⟩

@@ -79,6 +79,17 @@ instance : Sub AdditiveQuantumNumbers :=
     a.strangeness - b.strangeness, a.charm - b.charm, a.bottomness - b.bottomness,
     a.topness - b.topness⟩⟩
 
+/-- Multiplication of every additive quantum number by a natural number, as for a composite of
+several identical constituents. -/
+instance : SMul ℕ AdditiveQuantumNumbers :=
+  ⟨fun n a => ⟨n • a.charge3, n • a.baryon3, n • a.lepton, n • a.strangeness, n • a.charm,
+    n • a.bottomness, n • a.topness⟩⟩
+
+/-- Multiplication of every additive quantum number by an integer. -/
+instance : SMul ℤ AdditiveQuantumNumbers :=
+  ⟨fun n a => ⟨n • a.charge3, n • a.baryon3, n • a.lepton, n • a.strangeness, n • a.charm,
+    n • a.bottomness, n • a.topness⟩⟩
+
 @[simp] theorem charge3_zero : (0 : AdditiveQuantumNumbers).charge3 = 0 := (rfl)
 @[simp] theorem baryon3_zero : (0 : AdditiveQuantumNumbers).baryon3 = 0 := (rfl)
 @[simp] theorem lepton_zero : (0 : AdditiveQuantumNumbers).lepton = 0 := (rfl)
@@ -105,6 +116,24 @@ variable (b : AdditiveQuantumNumbers)
 @[simp] theorem bottomness_sub : (a - b).bottomness = a.bottomness - b.bottomness := (rfl)
 @[simp] theorem topness_sub : (a - b).topness = a.topness - b.topness := (rfl)
 
+variable (n : ℕ) (m : ℤ)
+
+@[simp] theorem charge3_nsmul : (n • a).charge3 = n • a.charge3 := (rfl)
+@[simp] theorem baryon3_nsmul : (n • a).baryon3 = n • a.baryon3 := (rfl)
+@[simp] theorem lepton_nsmul : (n • a).lepton = n • a.lepton := (rfl)
+@[simp] theorem strangeness_nsmul : (n • a).strangeness = n • a.strangeness := (rfl)
+@[simp] theorem charm_nsmul : (n • a).charm = n • a.charm := (rfl)
+@[simp] theorem bottomness_nsmul : (n • a).bottomness = n • a.bottomness := (rfl)
+@[simp] theorem topness_nsmul : (n • a).topness = n • a.topness := (rfl)
+
+@[simp] theorem charge3_zsmul : (m • a).charge3 = m • a.charge3 := (rfl)
+@[simp] theorem baryon3_zsmul : (m • a).baryon3 = m • a.baryon3 := (rfl)
+@[simp] theorem lepton_zsmul : (m • a).lepton = m • a.lepton := (rfl)
+@[simp] theorem strangeness_zsmul : (m • a).strangeness = m • a.strangeness := (rfl)
+@[simp] theorem charm_zsmul : (m • a).charm = m • a.charm := (rfl)
+@[simp] theorem bottomness_zsmul : (m • a).bottomness = m • a.bottomness := (rfl)
+@[simp] theorem topness_zsmul : (m • a).topness = m • a.topness := (rfl)
+
 /-- The additive quantum numbers form an additive commutative group under fieldwise addition, with
 the negation of the antiparticle as inverse. -/
 instance : AddCommGroup AdditiveQuantumNumbers where
@@ -118,8 +147,13 @@ instance : AddCommGroup AdditiveQuantumNumbers where
   add_comm _ _ := by ext <;> simp [add_comm]
   neg_add_cancel _ := by ext <;> simp
   sub_eq_add_neg _ _ := by ext <;> simp [sub_eq_add_neg]
-  nsmul := nsmulRec
-  zsmul := zsmulRec
+  nsmul := (· • ·)
+  nsmul_zero _ := by ext <;> simp
+  nsmul_succ _ _ := by ext <;> simp [add_mul]
+  zsmul := (· • ·)
+  zsmul_zero' _ := by ext <;> simp
+  zsmul_succ' _ _ := by ext <;> simp [add_mul]
+  zsmul_neg' _ _ := by ext <;> simp [Int.negSucc_eq, add_mul]
 
 /-- The additive quantum numbers of a particle and its antiparticle vanish together. -/
 @[simp]
