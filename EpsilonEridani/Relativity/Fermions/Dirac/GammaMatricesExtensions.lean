@@ -7,6 +7,7 @@ module
 
 public import Physlib.Relativity.Fermions.Dirac.GammaMatrices
 public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import EpsilonEridani.Relativity.CliffordAlgebraExtensions
@@ -36,7 +37,8 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
 * `γ⁵` and each `γ^μ` are invertible (`isUnit_gamma5`, `isUnit_gamma`), and so is `/v` for a
   non-null `v`, `v · v ≠ 0` (`isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero`).
 
-The real Clifford algebra of Minkowski space acts on Dirac spinors via
+The real Clifford algebra of `EpsilonEridani.minkowskiQuadraticForm` in four spacetime dimensions
+acts on Dirac spinors via
 `EpsilonEridani.diracCliffordRepresentation`, which sends each vector generator to
 its Clifford multiplication endomorphism. Over the complex numbers, the Clifford
 multiplications generate all Dirac endomorphisms (`adjoin_range_gammaMatrix_eq_top`).
@@ -198,18 +200,16 @@ theorem adjoin_range_gammaMatrix_eq_top :
   rw [Algebra.map_top, (AlgHom.range_eq_top _).mpr endEquivMatrix.surjective]
   exact htop
 
-local notation "Q" => LinearMap.BilinMap.toQuadraticMap
-  (ContinuousLinearMap.toBilinForm (Lorentz.Vector.minkowskiProduct (d := 3)))
-
 /-- The Dirac representation of the real Clifford algebra of Minkowski space. -/
-noncomputable def diracCliffordRepresentation : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ Dirac :=
-  CliffordAlgebra.lift Q ⟨gammaMatrix, fun v => by
-    simpa only [Algebra.algebraMap_eq_smul_one, LinearMap.BilinMap.toQuadraticMap_apply,
-      ContinuousLinearMap.toBilinForm_apply] using gammaMatrix_mul_self v⟩
+noncomputable def diracCliffordRepresentation :
+    CliffordAlgebra (minkowskiQuadraticForm (d := 3)) →ₐ[ℝ] Module.End ℂ Dirac :=
+  CliffordAlgebra.lift (minkowskiQuadraticForm (d := 3)) ⟨gammaMatrix, fun v => by
+    simpa only [Algebra.algebraMap_eq_smul_one, minkowskiQuadraticForm_apply] using
+      gammaMatrix_mul_self v⟩
 
 /-- The Clifford vector generators act by the corresponding slashed vectors. -/
 @[simp] theorem diracCliffordRepresentation_ι (v : Lorentz.Vector) :
-    diracCliffordRepresentation (CliffordAlgebra.ι Q v) = gammaMatrix v :=
+    diracCliffordRepresentation (CliffordAlgebra.ι minkowskiQuadraticForm v) = gammaMatrix v :=
   CliffordAlgebra.lift_ι_apply _ _ v
 
 open scoped TensorProduct
@@ -217,14 +217,13 @@ open scoped TensorProduct
 /-- The Dirac representation identifies the complexified Minkowski Clifford algebra with
 the algebra of complex endomorphisms of Dirac spinors. -/
 noncomputable def diracCliffordRepresentationComplex :
-    (ℂ ⊗[ℝ] CliffordAlgebra Q) ≃ₐ[ℂ] Module.End ℂ Dirac := by
-  let f := AlgHom.liftEquiv ℝ ℂ (CliffordAlgebra Q) (Module.End ℂ Dirac)
-    diracCliffordRepresentation
+    (ℂ ⊗[ℝ] CliffordAlgebra (minkowskiQuadraticForm (d := 3))) ≃ₐ[ℂ] Module.End ℂ Dirac := by
+  let f := AlgHom.liftEquiv ℝ ℂ _ (Module.End ℂ Dirac) diracCliffordRepresentation
   have hf : Function.Surjective f := by
     rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_gammaMatrix_eq_top]
     exact Algebra.adjoin_le fun _ ⟨v, hv⟩ =>
-      ⟨1 ⊗ₜ[ℝ] CliffordAlgebra.ι Q v, by simp [f, hv]⟩
-  have hdim : Module.finrank ℂ (ℂ ⊗[ℝ] CliffordAlgebra Q) =
+      ⟨1 ⊗ₜ[ℝ] CliffordAlgebra.ι minkowskiQuadraticForm v, by simp [f, hv]⟩
+  have hdim : Module.finrank ℂ (ℂ ⊗[ℝ] CliffordAlgebra (minkowskiQuadraticForm (d := 3))) =
       Module.finrank ℂ (Module.End ℂ Dirac) := by
     rw [Module.finrank_baseChange, CliffordAlgebra.finrank_eq_two_pow,
       Module.finrank_eq_card_basis Lorentz.Vector.basis, endEquivMatrix.toLinearEquiv.finrank_eq]
@@ -232,14 +231,22 @@ noncomputable def diracCliffordRepresentationComplex :
   exact AlgEquiv.ofBijective f
     ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mpr hf, hf⟩
 
+/-- On a pure tensor, the complexified representation scales the real Clifford action. -/
+@[simp] theorem diracCliffordRepresentationComplex_tmul (z : ℂ)
+    (a : CliffordAlgebra (minkowskiQuadraticForm (d := 3))) :
+    diracCliffordRepresentationComplex (z ⊗ₜ[ℝ] a) = z • diracCliffordRepresentation a :=
+  AlgHom.liftEquiv_tmul diracCliffordRepresentation z a
+
 /-- The vector generators in the complexified Clifford algebra act by slashed vectors. -/
-@[simp] theorem diracCliffordRepresentationComplex_one_tmul_ι (v : Lorentz.Vector) :
-    diracCliffordRepresentationComplex (1 ⊗ₜ[ℝ] CliffordAlgebra.ι Q v) = gammaMatrix v := by
-  exact (AlgHom.liftEquiv_tmul diracCliffordRepresentation (1 : ℂ)
-    (CliffordAlgebra.ι Q v)).trans (by rw [one_smul, diracCliffordRepresentation_ι])
+theorem diracCliffordRepresentationComplex_one_tmul_ι (v : Lorentz.Vector) :
+    diracCliffordRepresentationComplex (1 ⊗ₜ[ℝ] CliffordAlgebra.ι minkowskiQuadraticForm v) =
+      gammaMatrix v := by
+  simp
 
 /-- A Minkowski isometry acts on Dirac endomorphisms through the complexified Clifford algebra. -/
-noncomputable def diracLorentzTransport (L : QuadraticMap.IsometryEquiv Q Q) :
+noncomputable def diracLorentzTransport
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3))) :
     Module.End ℂ Dirac ≃ₐ[ℂ] Module.End ℂ Dirac :=
   diracCliffordRepresentationComplex.symm.trans
     ((Algebra.TensorProduct.congr (AlgEquiv.refl : ℂ ≃ₐ[ℂ] ℂ)
@@ -247,12 +254,15 @@ noncomputable def diracLorentzTransport (L : QuadraticMap.IsometryEquiv Q Q) :
 
 /-- The identity Minkowski isometry acts as the identity on Dirac endomorphisms. -/
 @[simp] theorem diracLorentzTransport_refl :
-    diracLorentzTransport (QuadraticMap.IsometryEquiv.refl Q) = AlgEquiv.refl := by
+    diracLorentzTransport (QuadraticMap.IsometryEquiv.refl minkowskiQuadraticForm) =
+      AlgEquiv.refl := by
   ext A : 1
   simp [diracLorentzTransport]
 
 /-- Successive Minkowski isometries act by successive transports on Dirac endomorphisms. -/
-@[simp] theorem diracLorentzTransport_trans (L M : QuadraticMap.IsometryEquiv Q Q) :
+@[simp] theorem diracLorentzTransport_trans
+    (L M : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3))) :
     diracLorentzTransport (L.trans M) =
       (diracLorentzTransport L).trans (diracLorentzTransport M) := by
   have hrefl : (AlgEquiv.refl : ℂ ≃ₐ[ℂ] ℂ).trans AlgEquiv.refl = AlgEquiv.refl := by
@@ -266,13 +276,17 @@ noncomputable def diracLorentzTransport (L : QuadraticMap.IsometryEquiv Q Q) :
   simp only [diracLorentzTransport, AlgEquiv.trans_apply, h, AlgEquiv.symm_apply_apply]
 
 /-- The inverse Minkowski isometry reverses transport on Dirac endomorphisms. -/
-@[simp] theorem diracLorentzTransport_symm (L : QuadraticMap.IsometryEquiv Q Q) :
+@[simp] theorem diracLorentzTransport_symm
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3))) :
     (diracLorentzTransport L).symm = diracLorentzTransport L.symm := by
   ext A : 1
   simp [diracLorentzTransport, ← Algebra.TensorProduct.congr_symm]
 
 /-- Transport by a Minkowski isometry acts on the vector argument of Clifford multiplication. -/
-@[simp] theorem diracLorentzTransport_gammaMatrix (L : QuadraticMap.IsometryEquiv Q Q)
+@[simp] theorem diracLorentzTransport_gammaMatrix
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3)))
     (v : Lorentz.Vector) :
     diracLorentzTransport L (gammaMatrix v) = gammaMatrix (L v) := by
   rw [← diracCliffordRepresentationComplex_one_tmul_ι v]
@@ -333,7 +347,8 @@ theorem map_sigmaMatrix_of_map_gammaMatrix
 
 /-- Transport by a Minkowski isometry acts on both vector arguments of the spin tensor. -/
 @[simp] theorem diracLorentzTransport_sigmaMatrix
-    (L : QuadraticMap.IsometryEquiv Q Q)
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3)))
     (v w : Lorentz.Vector) :
     diracLorentzTransport L (sigmaMatrix v w) = sigmaMatrix (L v) (L w) :=
   map_sigmaMatrix_of_map_gammaMatrix (diracLorentzTransport L).toAlgHom L

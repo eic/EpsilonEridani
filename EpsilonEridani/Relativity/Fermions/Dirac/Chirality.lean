@@ -180,6 +180,11 @@ private theorem gamma5Conjugation_toLinearMap_mul_self :
 @[simp] theorem gamma5Conjugation_gamma5 : gamma5Conjugation gamma5 = gamma5 := by
   rw [gamma5Conjugation_apply, gamma5_mul_self, one_mul]
 
+/-- Chirality conjugation fixes the Dirac spin representatives. -/
+@[simp] theorem gamma5Conjugation_rep (g : SL(2, ℂ)) : gamma5Conjugation (rep g) = rep g := by
+  rw [gamma5Conjugation_apply]
+  exact gamma5_mul_mul_gamma5_eq_self_iff.mpr (commute_rep_gamma5 g).symm
+
 /-- Vector current insertions are odd under conjugation by chirality. -/
 @[simp] theorem gamma5Conjugation_gammaMatrix (v : Lorentz.Vector) :
     gamma5Conjugation (gammaMatrix v) = -gammaMatrix v := by
@@ -243,13 +248,12 @@ theorem map_mem_eigenspace_gamma5Conjugation_iff_of_mapsTo_range_gammaMatrix
   map_mem_eigenspace_gamma5Conjugation_iff_of_commute e
     (map_gamma5Conjugation_of_mapsTo_range_gammaMatrix e he) z A
 
-local notation "Q" => LinearMap.BilinMap.toQuadraticMap
-  (ContinuousLinearMap.toBilinForm (Lorentz.Vector.minkowskiProduct (d := 3)))
-
 /-- Transport by a Minkowski isometry preserves and reflects membership in every
 chirality eigenspace. -/
-theorem diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff
-    (L : QuadraticMap.IsometryEquiv Q Q) (z : ℂ) (A : Module.End ℂ Dirac) :
+@[simp↓] theorem diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3)))
+    (z : ℂ) (A : Module.End ℂ Dirac) :
     diracLorentzTransport L A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z ↔
       A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
   refine map_mem_eigenspace_gamma5Conjugation_iff_of_mapsTo_range_gammaMatrix
@@ -258,7 +262,8 @@ theorem diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff
   exact ⟨L v, (diracLorentzTransport_gammaMatrix L v).symm⟩
 
 /-- In the Dirac representation, Clifford grade involution acts by conjugation by `γ⁵`. -/
-@[simp] theorem gamma5Conjugation_diracCliffordRepresentation (A : CliffordAlgebra Q) :
+@[simp] theorem gamma5Conjugation_diracCliffordRepresentation
+    (A : CliffordAlgebra (minkowskiQuadraticForm (d := 3))) :
     gamma5Conjugation (diracCliffordRepresentation A) =
       diracCliffordRepresentation (CliffordAlgebra.involute A) := by
   have h : gamma5 * diracCliffordRepresentation A =
@@ -268,7 +273,7 @@ theorem diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff
       CliffordAlgebra.comp_eq_map_comp_of_forall_ι
         (ρ₁ := diracCliffordRepresentation)
         (ρ₂ := diracCliffordRepresentation.comp CliffordAlgebra.involute)
-        (f := QuadraticMap.Isometry.id Q) (U := gamma5) (fun v => by
+        (f := QuadraticMap.Isometry.id minkowskiQuadraticForm) (U := gamma5) (fun v => by
           simp [← Module.End.mul_eq_comp, gamma5_mul_gammaMatrix]) A
   rw [gamma5Conjugation_apply, h, mul_assoc, gamma5_mul_self, mul_one]
 

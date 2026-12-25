@@ -33,7 +33,7 @@ declaration order, the file contains:
   `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
 * the preservation of the Minkowski bilinear form by isometries of its quadratic form
-  (`EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
+  (`EpsilonEridani.minkowskiQuadraticForm`, `EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
 * the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
   statements about isometries of abstract bilinear forms apply to a change of Lorentz frame;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
@@ -134,6 +134,14 @@ of `LightConeBasis.bilinForm_eq_plus_mul_minus_add` and
 theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
   ⟨minkowskiProduct_symm⟩
+
+/-- The quadratic form obtained by evaluating the Minkowski product on the diagonal. -/
+@[expose] def _root_.EpsilonEridani.minkowskiQuadraticForm {d : ℕ} : QuadraticForm ℝ (Vector d) :=
+  (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap
+
+@[simp]
+theorem _root_.EpsilonEridani.minkowskiQuadraticForm_apply {d : ℕ} (v : Vector d) :
+    EpsilonEridani.minkowskiQuadraticForm v = ⟪v, v⟫ₘ := rfl
 
 /-- An isometry of the Minkowski quadratic form preserves the Minkowski bilinear form. -/
 theorem _root_.EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv {d : ℕ}
