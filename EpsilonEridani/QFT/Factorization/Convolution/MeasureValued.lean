@@ -56,7 +56,8 @@ measure, the difference of the integrals against two finite measures carried by 
   `CoefficientFunctional.isPositive_ofRegular`: for `K ≥ 0` integrable on `[0, 1]`, `ofRegular K`
   is the measure with density `K` on `[0, 1]`.
 * `CoefficientFunctional.not_exists_measure_plusOneMinus`: no measure on `ℝ` represents
-  `[1 / (1 - z)]₊` on the test functions continuous on `[0, 1]`.
+  `[1 / (1 - z)]₊` on the test functions continuous on `[0, 1]`; in particular
+  `CoefficientFunctional.not_isPositive_plusOneMinus`, it is not a positive functional.
 * `CoefficientFunctional.not_exists_forall_plusOneMinus_le`: `[1 / (1 - z)]₊` is unbounded on the
   test functions continuous on `[0, 1]` and bounded by `1` there, so it is not of order zero.
 * `CoefficientFunctional.not_exists_measure_sub_measure_plusOneMinus`: no difference of two
@@ -199,13 +200,18 @@ theorem IsPositive.existsUnique_measure (hC : IsPositive C) :
         map_add' h₁ h₂ := hC.map_add (hext h₁) (hext h₂)
         map_smul' c h := hC.map_smul c (hext h) }
     obtain ⟨μ₀, hμ₀reg, hμ₀⟩ := L.exists_regular_integral_eq fun h hh =>
-      hC.nonneg (hext h) fun z _ => hh _
+      hC.nonneg (hext h) fun z _ => by
+        rw [IccExtend_apply]
+        exact ContinuousMap.le_def.mp hh _
     refine ⟨μ₀.map Subtype.val, inferInstance, ?_, fun φ hφ => ?_⟩
     · rw [Measure.map_apply measurable_subtypeVal measurableSet_Icc.compl]
       simp
     · rw [(MeasurableEmbedding.subtypeVal measurableSet_Icc).integral_map]
       let h : C(Icc (0 : ℝ) 1, ℝ) := ⟨(Icc 0 1).domRestrict φ, hφ.domRestrict⟩
-      refine (hC.apply_congr_of_eqOn hφ (hext h) fun z hz => ?_).trans (hμ₀ h).symm
+      -- Definitionally, `h x` is `φ x` and `L h` is `C (IccExtend zero_le_one h)`, by the
+      -- construction of `h` and `L`.
+      have hμ₀h : ∫ x, φ x ∂μ₀ = C (IccExtend zero_le_one h) := hμ₀ h
+      refine (hC.apply_congr_of_eqOn hφ (hext h) fun z hz => ?_).trans hμ₀h.symm
       simp [h, IccExtend_of_mem zero_le_one _ hz, Set.domRestrict_apply]
   refine ⟨μ, ⟨hμfin, hμ, hCμ⟩, fun ν ⟨hνfin, _, hν⟩ => ?_⟩
   exact ext_of_forall_integral_eq_of_IsFiniteMeasure fun f => by
@@ -312,11 +318,16 @@ theorem not_exists_measure_sub_measure_plusOneMinus :
   refine not_exists_forall_plusOneMinus_le ⟨μ.real univ + ν.real univ, fun φ hφ hφ1 => ?_⟩
   have hbound {ρ : Measure ℝ} [IsFiniteMeasure ρ] (hρ : ρ (Icc 0 1)ᶜ = 0) :
       |∫ z, φ z ∂ρ| ≤ ρ.real univ := by
-    have hae : ∀ᵐ z ∂ρ, z ∈ Icc (0 : ℝ) 1 := mem_ae_iff.mpr hρ
-    simpa using norm_integral_le_of_norm_le_const (f := φ) (C := 1)
-      (hae.mono fun z hz => (Real.norm_eq_abs _).trans_le (hφ1 z hz))
+    simpa using (isPositive_integral ρ hρ).abs_apply_le hφ hφ1
   rw [h φ hφ]
   linarith [abs_le.mp (hbound hμ), abs_le.mp (hbound hν)]
+
+/-- **`[1 / (1 - z)]₊` is not a positive functional**: by `isPositive_iff_exists_measure`, a
+positive functional is a measure, and the plus distribution is not
+(`not_exists_measure_plusOneMinus`). -/
+theorem not_isPositive_plusOneMinus : ¬ IsPositive plusOneMinus := fun h =>
+  let ⟨μ, _, _, hμ⟩ := isPositive_iff_exists_measure.mp h
+  not_exists_measure_plusOneMinus ⟨μ, hμ⟩
 
 end CoefficientFunctional
 end Factorization
