@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.FragmentationSumRule
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
-public import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # Leading-order timelike evolution of fragmentation functions
@@ -28,8 +27,9 @@ one sums over the parent at fixed produced parton, so the timelike kernel matrix
 *transpose* of the spacelike `loKernelMatrix` (`loTimelikeKernelMatrix_eq_transpose`). On the
 parton species its flavour-blind channels are exchanged: a quark fragments through a gluon by
 `P_gq`, and the gluon fragments through each quark and antiquark by `P_qg`. The difference
-between the two directions lives entirely in the kernel, which is why the generator
-`dglapGenerator` of a matrix of coefficient functionals serves both.
+between the two directions lives entirely in the kernel. So the timelike equation is the
+direction-free generator equation `IsDGLAPGeneratorLogScaleEquation` of `Generator`, applied to
+the fragmentation functions of each hadron with the kernel matrix `loTimelikeKernelMatrix`.
 
 The Mellin transform intertwines the leading-order timelike generator with the transpose of the
 leading-order anomalous-dimension matrix
@@ -38,7 +38,7 @@ against `z ^ n` therefore turns the `n`-th `z`-moments of the family into a solu
 moment-space system of `MomentSpace`, at index `n`, with the matrix
 `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the Mellin index `n + 1`
 (`isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation`). The step under the integral sign
-is Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le`, so the hypotheses are a
+is `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`, so the hypotheses are a
 domination of the right-hand side, almost everywhere in `z` and locally uniformly in the scale,
 the integrability of the moment integrands, and the absolute convergence of the Mellin integrands
 of the plus distribution. At the momentum index this discharges the moment-space hypothesis of
@@ -53,21 +53,18 @@ at `z ≤ 0` its value is not that of a convolution.
 ## Main definitions
 
 * `loTimelikeKernelMatrix c`: the leading-order timelike kernel matrix on the parton species.
-* `timelikeRhsLogScale A αs D h i z τ`: the right-hand side of the timelike equation for the
-  kernel matrix `A`, `(α_s(e^τ) / 2π) ∑_j (A_ij ⊗ D_h^j)(z, e^τ)`.
-* `IsTimelikeDGLAPLogScaleEquation A αs D`: the family `D` solves the timelike equation with
-  kernel matrix `A` on `0 < z ≤ 1`.
+* `IsTimelikeDGLAPLogScaleEquation c αs D`: for every hadron `h`, the fragmentation functions
+  `D h` solve the generator equation with the kernel matrix `loTimelikeKernelMatrix c` on
+  `0 < z ≤ 1`.
 
 ## Main statements
 
 * `loTimelikeKernelMatrix_eq_transpose`: the leading-order timelike kernels are the spacelike
-  ones, with the kernel matrix transposed.
+  ones, with the kernel matrix transposed; `loTimelikeKernelMatrix_eq_flavorBlindMatrix` gives
+  its channels.
 * `mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast`: at a natural index `n ≥ 2` the Mellin
   transform of the timelike generator is `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` applied
   to the transforms of the family.
-* `IsTimelikeDGLAPLogScaleEquation.hasDerivAt_zMoment`: under a local domination of the
-  right-hand side, the `z`-moments of a solution are differentiable in the log scale with
-  derivative the moment of the right-hand side.
 * `isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation`: the `n`-th `z`-moments, `n ≥ 1`,
   of a solution of the leading-order timelike equation solve the transposed leading-order
   moment-space system.
@@ -168,138 +165,42 @@ theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast {f : Species Fla
     (fun s => Convolution.mellinDis (dglapGenerator (loTimelikeKernelMatrix c) f s) n) =
       flavorBlindMatrix (gammaQQ c n) (gammaGQ c n) (gammaQG c n) (gammaGG c n) *ᵥ
         fun t => Convolution.mellinDis (f t) n := by
-  have hn0ℕ : 0 < n := by omega
   have hn1ℕ : 1 < n := by omega
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr hn0ℕ
-  have hn1 : (1 : ℝ) < n := Nat.one_lt_cast.mpr hn1ℕ
-  have h := mellinDis_dglapGenerator_loTimelikeKernelMatrix c (σ := n) hn1
+  have h := mellinDis_dglapGenerator_loTimelikeKernelMatrix c (σ := n) (Nat.one_lt_cast.mpr hn1ℕ)
     (by simpa only [Complex.ofReal_natCast] using hf)
     (by simpa only [Complex.ofReal_natCast] using hint)
-  have hqg := gammaQG_ofReal_eq_moment c hn0
-  have hgq := gammaGQ_ofReal_eq_moment c hn1
-  simp only [Complex.ofReal_natCast] at h hqg hgq
-  rw [h, ← gammaQQ_natCast_eq_moment c (by omega), ← hqg, ← hgq,
-    ← gammaGG_natCast_eq_moment c hn]
+  simp only [Complex.ofReal_natCast] at h
+  rw [h, ← transpose_flavorBlindMatrix ((pqq c).moment n : ℂ),
+    flavorBlindMatrix_moment_natCast_eq_gamma c hn, transpose_flavorBlindMatrix]
 
 end KernelMatrix
 
-/-! ### The timelike evolution equation -/
-
-section Equation
-
-variable {Hadron ι : Type} [Fintype ι]
-
-/-- The right-hand side of the timelike DGLAP equation in the log scale `τ = log Q²`, for the
-fragmentation functions of the partons `i` into the hadron `h` and the kernel matrix `A`:
-
-`timelikeRhsLogScale A αs D h i z τ = (αs(e^τ) / 2π) ∑_j (A_ij ⊗ D_h^j)(z, e^τ)`.
-
-The entry `A_ij` is the kernel for the parton `i` to produce the parton `j`, which then fragments
-into `h`; the prefactor follows `dglapRhsLogScale`. -/
-noncomputable def timelikeRhsLogScale (A : Matrix ι ι CoefficientFunctional)
-    (αs : RunningCoupling) (D : Frag Hadron ι) (h : Hadron) (i : ι) (z τ : ℝ) : ℝ :=
-  αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator A (fun j w => D h j w (Real.exp τ)) i z
-
-/-- Unfolding lemma for `timelikeRhsLogScale`, whose body is not exposed. -/
-theorem timelikeRhsLogScale_def (A : Matrix ι ι CoefficientFunctional) (αs : RunningCoupling)
-    (D : Frag Hadron ι) (h : Hadron) (i : ι) (z τ : ℝ) :
-    timelikeRhsLogScale A αs D h i z τ =
-      αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator A (fun j w => D h j w (Real.exp τ)) i z :=
-  (rfl)
-
-/-- The timelike DGLAP evolution equation in the log scale `τ = log Q²`, with kernel matrix `A`:
-for every hadron `h`, parton `i` and momentum fraction `0 < z ≤ 1`, the function
-`s ↦ D h i z (exp s)` has derivative `timelikeRhsLogScale A αs D h i z τ` at every `τ`. With
-`A = loTimelikeKernelMatrix c` this is the leading-order evolution of fragmentation functions.
-`isTimelikeDGLAPLogScaleEquation_iff` states it, and `IsTimelikeDGLAPLogScaleEquation.hasDerivAt`
-and `IsTimelikeDGLAPLogScaleEquation.deriv_eq` read off the derivative at a point. -/
-def IsTimelikeDGLAPLogScaleEquation (A : Matrix ι ι CoefficientFunctional)
-    (αs : RunningCoupling) (D : Frag Hadron ι) : Prop :=
-  ∀ h i, ∀ z ∈ Ioc (0 : ℝ) 1, ∀ τ,
-    HasDerivAt (fun s => D h i z (Real.exp s)) (timelikeRhsLogScale A αs D h i z τ) τ
-
-/-- Characterisation of `IsTimelikeDGLAPLogScaleEquation`, whose body is not exposed. -/
-theorem isTimelikeDGLAPLogScaleEquation_iff {A : Matrix ι ι CoefficientFunctional}
-    {αs : RunningCoupling} {D : Frag Hadron ι} :
-    IsTimelikeDGLAPLogScaleEquation A αs D ↔ ∀ h i, ∀ z ∈ Ioc (0 : ℝ) 1, ∀ τ,
-      HasDerivAt (fun s => D h i z (Real.exp s)) (timelikeRhsLogScale A αs D h i z τ) τ :=
-  Iff.rfl
-
-/-- A solution of the timelike equation has, at every `0 < z ≤ 1` and every log scale `τ`, the
-right-hand side of the equation as its derivative in the log scale. -/
-theorem IsTimelikeDGLAPLogScaleEquation.hasDerivAt {A : Matrix ι ι CoefficientFunctional}
-    {αs : RunningCoupling} {D : Frag Hadron ι} (hD : IsTimelikeDGLAPLogScaleEquation A αs D)
-    (h : Hadron) (i : ι) {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) (τ : ℝ) :
-    HasDerivAt (fun s => D h i z (Real.exp s)) (timelikeRhsLogScale A αs D h i z τ) τ :=
-  isTimelikeDGLAPLogScaleEquation_iff.mp hD h i z hz τ
-
-/-- The `deriv` form of the timelike equation at `0 < z ≤ 1`. -/
-theorem IsTimelikeDGLAPLogScaleEquation.deriv_eq {A : Matrix ι ι CoefficientFunctional}
-    {αs : RunningCoupling} {D : Frag Hadron ι} (hD : IsTimelikeDGLAPLogScaleEquation A αs D)
-    (h : Hadron) (i : ι) {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) (τ : ℝ) :
-    deriv (fun s => D h i z (Real.exp s)) τ = timelikeRhsLogScale A αs D h i z τ :=
-  (hD.hasDerivAt h i hz τ).deriv
-
-/-- **Differentiation of the `z`-moments under the integral sign.** Let `D` solve the timelike
-equation with kernel matrix `A`. If the moment integrands `z ^ n D_h^i(z, e^s)` are almost
-everywhere strongly measurable on `(0, 1]` at every scale `s` near `τ` and integrable at `τ`, and
-for almost every `z ∈ (0, 1]` the moment integrand `z ^ n` times the right-hand side is dominated
-by an integrable `bound z`, uniformly for `s` in a ball around `τ`, then the `n`-th `z`-moment is
-differentiable in the log scale at `τ` with derivative the `n`-th moment of the right-hand
-side. -/
-theorem IsTimelikeDGLAPLogScaleEquation.hasDerivAt_zMoment {A : Matrix ι ι CoefficientFunctional}
-    {αs : RunningCoupling} {D : Frag Hadron ι} (hD : IsTimelikeDGLAPLogScaleEquation A αs D)
-    {n : ℕ} {h : Hadron} {i : ι} {τ : ℝ}
-    (hmeas : ∀ᶠ s in nhds τ, AEStronglyMeasurable (fun z => z ^ n * D h i z (Real.exp s))
-      (volume.restrict (Ioc 0 1)))
-    (hint : IntegrableOn (fun z => z ^ n * D h i z (Real.exp τ)) (Ioc 0 1)) {ε : ℝ}
-    (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
-    (hbound : ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-      |z ^ n * timelikeRhsLogScale A αs D h i z s| ≤ bound z) :
-    HasDerivAt (fun s => zMoment D n h i (Real.exp s))
-      (∫ z in Ioc (0 : ℝ) 1, z ^ n * timelikeRhsLogScale A αs D h i z τ) τ := by
-  classical
-  set F : ℝ → ℝ → ℝ := fun s z => z ^ n * D h i z (Real.exp s) with hF_def
-  have hdiff (z : ℝ) (hz : z ∈ Ioc (0 : ℝ) 1) (s : ℝ) :
-      HasDerivAt (fun s => F s z) (z ^ n * timelikeRhsLogScale A αs D h i z s) s :=
-    (hD.hasDerivAt h i hz s).const_mul _
-  -- The derivative at `τ` is a limit of difference quotients at scales near `τ`, hence
-  -- measurable. Off the neighbourhood where `F s` is measurable, replace `F s` by `F τ`.
-  set U : Set ℝ := {s | AEStronglyMeasurable (F s) (volume.restrict (Ioc 0 1))} with hU_def
-  have hU : U ∈ nhds τ := hmeas
-  let G : ℝ → ℝ → ℝ := fun s => if s ∈ U then F s else F τ
-  have hG (s : ℝ) : AEStronglyMeasurable (G s) (volume.restrict (Ioc 0 1)) := by
-    by_cases hs : s ∈ U
-    · have hGs : G s = F s := by simp only [G, hs, ↓reduceIte]
-      exact hGs ▸ hs
-    · simpa only [G, hs, ↓reduceIte] using hint.aestronglyMeasurable
-  have hGF (z : ℝ) : (fun s => G s z) =ᶠ[nhds τ] fun s => F s z := by
-    filter_upwards [hU] with s hs
-    simp only [G, hs, ↓reduceIte]
-  have hF'meas : AEStronglyMeasurable (fun z => z ^ n * timelikeRhsLogScale A αs D h i z τ)
-      (volume.restrict (Ioc 0 1)) := by
-    refine (TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt (θ := τ) hG ?_).congr ?_
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz using
-        ((hdiff z hz τ).congr_of_eventuallyEq (hGF z)).differentiableAt
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz using
-        ((hdiff z hz τ).congr_of_eventuallyEq (hGF z)).deriv
-  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F := F) (F' := fun s z => z ^ n * timelikeRhsLogScale A αs D h i z s)
-    (Metric.ball_mem_nhds τ hε) hmeas hint hF'meas
-    (hbound.mono fun z hz s hs => by
-      rw [Real.norm_eq_abs]
-      exact hz s hs) hb
-    (ae_restrict_of_forall_mem measurableSet_Ioc fun z hz s _ => hdiff z hz s)
-  simpa only [hF_def, zMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one]
-    using key.2
-
-end Equation
-
-/-! ### Leading-order timelike evolution in moment space -/
+/-! ### The leading-order timelike evolution equation -/
 
 section LeadingOrder
 
 variable (c : ColorFactors) {Hadron Flavor : Type} [Fintype Flavor] [DecidableEq Flavor]
+
+/-- The leading-order timelike DGLAP evolution equation in the log scale `τ = log Q²`: for every
+hadron `h`, the fragmentation functions `D_h^i` of the partons into `h` solve the generator
+equation `IsDGLAPGeneratorLogScaleEquation` with the kernel matrix `loTimelikeKernelMatrix c`.
+That is, for `0 < z ≤ 1`,
+
+`∂_τ D_h^i(z, e^τ) = (α_s(e^τ) / 2π) ∑_j (P^T_ij ⊗ D_h^j)(z, e^τ)`,
+
+the kernel `P^T_ij` being that for the parton `i` to produce the parton `j`. The hadron is a
+spectator, and the equation is that of the spacelike evolution with the kernel matrix
+transposed. -/
+def IsTimelikeDGLAPLogScaleEquation (αs : RunningCoupling) (D : Frag Hadron (Species Flavor)) :
+    Prop :=
+  ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h)
+
+/-- Characterisation of `IsTimelikeDGLAPLogScaleEquation`, whose body is not exposed. -/
+theorem isTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling}
+    {D : Frag Hadron (Species Flavor)} :
+    IsTimelikeDGLAPLogScaleEquation c αs D ↔
+      ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
+  Iff.rfl
 
 /-- **The `z`-moments of a leading-order timelike solution solve the transposed moment-space
 system.** Let `D` solve the leading-order timelike equation with running coupling `αs`, and let
@@ -312,7 +213,7 @@ at `n + 1`, and the moment integrand of the right-hand side is dominated, at alm
 `z`-moments `τ ↦ (zMoment D n h j (e^τ))_j` solve `S` at index `n`. -/
 theorem isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation {αs : RunningCoupling}
     {D : Frag Hadron (Species Flavor)}
-    (hD : IsTimelikeDGLAPLogScaleEquation (loTimelikeKernelMatrix c) αs D) {n : ℕ} (hn : 1 ≤ n)
+    (hD : IsTimelikeDGLAPLogScaleEquation c αs D) {n : ℕ} (hn : 1 ≤ n)
     {S : DglapMomentSystem (Species Flavor)}
     (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
     (hS : S.gamma n = flavorBlindMatrix (gammaQQ c (n + 1)) (gammaGQ c (n + 1))
@@ -322,29 +223,36 @@ theorem isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation {αs : Runni
       (fun z => (1 - z)⁻¹) (fun z => D h j z (Real.exp τ)) (n + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
     (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |z ^ n * timelikeRhsLogScale (loTimelikeKernelMatrix c) αs D h i z s| ≤ bound z) :
+        |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z s| ≤ bound z) :
     IsMomentSolution S n fun τ j => ((zMoment D n h j (Real.exp τ) : ℝ) : ℂ) := by
   intro i τ
   obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
-  have hA := hD.hasDerivAt_zMoment
+  -- The `z`-moments of `D h` are its moments `mellinMoment (D h)` as a family in the partons.
+  have hzmoment (j : Species Flavor) (Q2 : ℝ) :
+      zMoment D n h j Q2 = PDF.mellinMoment (D h) n j Q2 := by
+    rw [zMoment_eq_intervalIntegral, PDF.mellinMoment_eq_intervalIntegral]
+  have hA := ((isTimelikeDGLAPLogScaleEquation_iff c).mp hD h).hasDerivAt_mellinMoment
     (Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
+  simp only [← hzmoment] at hA
   set f : Species Flavor → ℝ → ℝ := fun j w => D h j w (Real.exp τ) with hf_def
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
   have hfconv (t : Species Flavor) : Convolution.MellinDisConvergent (f t) ((n + 1 : ℕ) : ℂ) := by
-    rw [Convolution.mellinDisConvergent_iff_integrableOn_rpow_mul]
-    simpa [hf_def, Real.rpow_natCast] using hint t τ
+    have hre : ((n + 1 : ℕ) : ℂ).re - 1 = n := by
+      rw [Complex.natCast_re, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
+    rw [Convolution.mellinDisConvergent_iff_integrableOn_rpow_mul, hre]
+    simpa only [hf_def, Real.rpow_natCast] using hint t τ
   have hmellin := congrFun (mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast c
     (n := n + 1) (by omega) hfconv (fun t => by rw [hcast]; exact hplus t τ)) i
   rw [hcast] at hmellin
   have hzm (t : Species Flavor) :
       Convolution.mellinDis (f t) ((n : ℂ) + 1) = ((zMoment D n h t (Real.exp τ) : ℝ) : ℂ) := by
-    simpa only [zMoment, PDF.mellinMoment] using
-      Convolution.mellinDis_eq_mellinMoment (D h) n t (Real.exp τ)
+    rw [hzmoment]
+    exact Convolution.mellinDis_eq_mellinMoment (D h) n t (Real.exp τ)
   -- The moment of the right-hand side is the coupling times the Mellin transform of the generator.
   have hvalue : ((∫ z in Ioc (0 : ℝ) 1,
-      z ^ n * timelikeRhsLogScale (loTimelikeKernelMatrix c) αs D h i z τ : ℝ) : ℂ) =
+      z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z τ : ℝ) : ℂ) =
       momentRhs S n τ (fun j => ((zMoment D n h j (Real.exp τ) : ℝ) : ℂ)) i := by
-    simp_rw [timelikeRhsLogScale_def, mul_left_comm _ (αs (Real.exp τ) / (2 * Real.pi)),
+    simp_rw [dglapGeneratorRhsLogScale_def, mul_left_comm _ (αs (Real.exp τ) / (2 * Real.pi)),
       integral_const_mul]
     rw [momentRhs_eq_smul_mulVec, Pi.smul_apply, smul_eq_mul, hα, hS, Complex.ofReal_mul,
       ← Convolution.mellinDis_natCast_add_one_eq_ofReal, hmellin]
@@ -364,13 +272,13 @@ squared scale `Q2`. -/
 theorem sum_zMoment_one_eq_one_of_isTimelikeDGLAPLogScaleEquation [Fintype Hadron]
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) {αs : RunningCoupling}
     (hα : Continuous fun τ => αs (Real.exp τ)) {D : Frag Hadron (Species Flavor)}
-    (hD : IsTimelikeDGLAPLogScaleEquation (loTimelikeKernelMatrix c) αs D)
+    (hD : IsTimelikeDGLAPLogScaleEquation c αs D)
     (hint : ∀ h j τ, IntegrableOn (fun z => z * D h j z (Real.exp τ)) (Ioc 0 1))
     (hplus : ∀ h j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
       (fun z => (1 - z)⁻¹) (fun z => D h j z (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
     (hbound : ∀ h i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |z * timelikeRhsLogScale (loTimelikeKernelMatrix c) αs D h i z s| ≤ bound z)
+        |z * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z s| ≤ bound z)
     {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2) (h₀ : ∀ i, ∑ h, zMoment D 1 h i Q2₀ = 1)
     (i : Species Flavor) :
     ∑ h, zMoment D 1 h i Q2 = 1 := by
@@ -383,7 +291,7 @@ theorem sum_zMoment_one_eq_one_of_isTimelikeDGLAPLogScaleEquation [Fintype Hadro
   have key := isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation c hD le_rfl (S := S)
     rfl (by rw [h2]) h (by simpa only [pow_one] using hint h) (by rw [h2]; exact hplus h)
     (by simpa only [pow_one] using hbound h)
-  simpa only [Nat.cast_one, momentumMomentIndex] using key
+  rwa [Nat.cast_one, ← momentumMomentIndex_eq_one] at key
 
 end LeadingOrder
 

@@ -472,6 +472,10 @@ theorem sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N
 same sum rule sits at `N = 2`. -/
 def momentumMomentIndex : ℂ := 1
 
+/-- The value of `momentumMomentIndex`, whose body is not exposed. -/
+theorem momentumMomentIndex_eq_one : momentumMomentIndex = 1 :=
+  (rfl)
+
 /-- The Mellin index carrying the valence (number) sum rules, in the convention of
 `EpsilonEridani.Particles.Parton.PDF.mellinMoment`, namely `n = 0`. In the literature's convention
 the same sum rules sit at `N = 1`. -/
