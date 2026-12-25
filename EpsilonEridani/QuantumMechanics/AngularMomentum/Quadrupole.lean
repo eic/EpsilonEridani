@@ -226,25 +226,6 @@ private theorem quadrupole_eq_add (ρ : AngularMomentumRepresentation V) (a b : 
     smul_mul_assoc, mul_smul_comm, Complex.ofReal_add, Complex.ofReal_mul]
   module
 
-/-- Every component of the quadrupole tensor is a traceless operator: `tr Q(a, b) = 0` (zero by
-convention when `V` is infinite-dimensional). -/
-@[simp]
-theorem trace_quadrupole (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
-    LinearMap.trace ℂ V (ρ.quadrupole a b) = 0 := by
-  simp only [quadrupole_eq_add, map_add, map_smul, smul_zero, add_zero,
-    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
-      (lie_mul_self_of_lie ρ.comm_yz),
-    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
-      (lie_mul_self_of_lie ρ.comm_zx),
-    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
-      (lie_mul_self_of_lie ρ.comm_xy),
-    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
-      (lie_mul_of_lie ρ.comm_zx ρ.comm_xy),
-    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
-      (lie_mul_of_lie ρ.comm_xy ρ.comm_yz),
-    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
-      (lie_mul_of_lie ρ.comm_yz ρ.comm_zx)]
-
 /-- Every component of the quadrupole tensor, acting on the left factor of `V ⊗ W`, is traceless
 when tensored with an arbitrary endomorphism: `tr (Q(a, b) ⊗ d) = 0` for every
 `d : Module.End ℂ W`. -/
@@ -268,6 +249,18 @@ theorem trace_tensorProduct_quadrupole_left (ρ : AngularMomentumRepresentation 
       (lie_mul_of_lie ρ.comm_xy ρ.comm_yz),
     LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero
       (lie_mul_of_lie ρ.comm_yz ρ.comm_zx)]
+
+/-- Every component of the quadrupole tensor is a traceless operator: `tr Q(a, b) = 0` (zero by
+convention when `V` is infinite-dimensional). -/
+@[simp]
+theorem trace_quadrupole (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
+    LinearMap.trace ℂ V (ρ.quadrupole a b) = 0 := by
+  -- The case `W = ℂ`, `d = 1` of the tensor-product statement, carried along `V ⊗ ℂ ≃ V`.
+  have h : (TensorProduct.rid ℂ V).conj (TensorProduct.map (ρ.quadrupole a b) LinearMap.id) =
+      ρ.quadrupole a b := by
+    ext v
+    simp [LinearEquiv.conj_apply]
+  rw [← h, LinearMap.trace_conj', trace_tensorProduct_quadrupole_left]
 
 end Trace
 

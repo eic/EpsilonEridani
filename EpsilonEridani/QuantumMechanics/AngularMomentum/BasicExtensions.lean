@@ -148,22 +148,24 @@ theorem lie_Jalong_Jalong (ρ : AngularMomentumRepresentation V) (a b : Fin 3 �
 the order `y, x`: `Jy (Jx v) = Jx (Jy v) - i Jz v`. -/
 theorem Jy_Jx_apply (ρ : AngularMomentumRepresentation V) (v : V) :
     ρ.Jy (ρ.Jx v) = ρ.Jx (ρ.Jy v) - Complex.I • ρ.Jz v := by
-  rw [← LinearMap.smul_apply, ← ρ.comm_xy, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    mul_apply_eq_comp, sub_sub_cancel]
+  rw [eq_sub_iff_add_eq]
+  simpa only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply] using
+    congr($(mul_eq_of_lie_eq ρ.comm_xy) v).symm
 
 /-- The commutation relation `[Jy, Jz] = i Jx` applied to a vector and solved for the product in
 the order `z, y`: `Jz (Jy v) = Jy (Jz v) - i Jx v`. -/
 theorem Jz_Jy_apply (ρ : AngularMomentumRepresentation V) (v : V) :
     ρ.Jz (ρ.Jy v) = ρ.Jy (ρ.Jz v) - Complex.I • ρ.Jx v := by
-  rw [← LinearMap.smul_apply, ← ρ.comm_yz, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    mul_apply_eq_comp, sub_sub_cancel]
+  rw [eq_sub_iff_add_eq]
+  simpa only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply] using
+    congr($(mul_eq_of_lie_eq ρ.comm_yz) v).symm
 
 /-- The commutation relation `[Jz, Jx] = i Jy` applied to a vector and solved for the product in
 the order `z, x`: `Jz (Jx v) = Jx (Jz v) + i Jy v`. -/
 theorem Jz_Jx_apply (ρ : AngularMomentumRepresentation V) (v : V) :
     ρ.Jz (ρ.Jx v) = ρ.Jx (ρ.Jz v) + Complex.I • ρ.Jy v := by
-  rw [← LinearMap.smul_apply, ← ρ.comm_zx, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    mul_apply_eq_comp, add_sub_cancel]
+  simpa only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply] using
+    congr($(mul_eq_of_lie_eq ρ.comm_zx) v)
 
 /-- The `z`-component of an angular momentum is traceless, being `-i [Jx, Jy]`. -/
 @[simp]
