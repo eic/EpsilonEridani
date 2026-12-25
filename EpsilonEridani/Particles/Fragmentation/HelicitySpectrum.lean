@@ -116,6 +116,19 @@ theorem integrable_fraction_pow_three_mul_inner (hr : Measurable fun x => K.freq
   rw [norm_pow, Complex.norm_real, Real.norm_of_nonneg hz.1.le]
   exact pow_le_one₀ hz.1.le hz.2
 
+omit [InnerProductSpace ℂ E] in
+/-- The `z ^ 3`-weighted squared norm of a square-integrable amplitude is integrable over the final
+states, since the momentum fraction of every physical final state lies in `(0, 1]`. -/
+theorem integrable_norm_sq_mul_fraction_pow_three (hr : Measurable fun x => K.frequency (r x))
+    (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a : ι} (ha : MemLp (A a K 0) 2 μ) :
+    Integrable (fun x => ‖A a K 0 x‖ ^ 2 * K.fraction (r x) ^ 3) μ := by
+  refine ha.norm.integrable_sq.mul_bdd (c := 1)
+    ((K.measurable_fraction_comp hr).pow_const 3).aestronglyMeasurable ?_
+  filter_upwards [hX] with x hx
+  have hz := K.fraction_mem_Ioc hx
+  rw [norm_pow, Real.norm_of_nonneg hz.1.le]
+  exact pow_le_one₀ hz.1.le hz.2
+
 /-- **The final-state sum makes the helicity matrix positive semidefinite.** For square-integrable
 helicity amplitudes and a spectrum of physical final states, the helicity matrix of the states with
 momentum fraction in any set `t` is positive semidefinite, being the `z ^ 3`-weighted final-state
@@ -169,15 +182,10 @@ theorem ae_eq_collinearDensity_of_setIntegral_eq (hr : Measurable fun x => K.fre
     (fun z => ρ z a a) =ᵐ[volume.restrict (Ioc 0 1)]
       fun z => (K.collinearDensity μ r (A a) z : ℂ) := by
   have hw := K.aemeasurable_stateWeight μ (A a) ha.aestronglyMeasurable
-  -- The `z ^ 3`-weighted squared amplitude is integrable over the final states.
-  have hint : Integrable (fun x => ‖A a K 0 x‖ ^ 2 * K.fraction (r x) ^ 3) μ :=
-    (K.integrable_fraction_pow_three_mul_inner μ r A hr hX ha ha).re.congr
-      (ae_of_all _ fun x => by
-        dsimp only; rw [K.fraction_pow_three_mul_inner_self r A a x, RCLike.re_to_complex,
-          Complex.ofReal_re])
   have hD : IntegrableOn (K.collinearDensity μ r (A a)) (Ioc 0 1) := by
     simpa using (K.integrableOn_collinearDensity_smul_iff μ r (A a) hr hw hac
-      (f := fun _ => (1 : ℝ)) aestronglyMeasurable_const).2 (by simpa using hint)
+      (f := fun _ => (1 : ℝ)) aestronglyMeasurable_const).2
+      (by simpa using K.integrable_norm_sq_mul_fraction_pow_three μ r A hr hX ha)
   refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hρ hD.ofReal fun t ht _ => ?_
   rw [Measure.restrict_restrict ht, hdens t ht, helicityFractionMatrix_apply_self,
     integral_complex_ofReal, K.setIntegral_inter_collinearDensity μ r (A a) hr hw hac ht]

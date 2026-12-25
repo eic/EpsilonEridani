@@ -49,23 +49,28 @@ theorem ae_posSemidef_of_forall_setIntegral_posSemidef
       (Matrix.of fun i j => ∫ x in s, ρ x i j ∂μ).PosSemidef) :
     ∀ᵐ x ∂μ, (ρ x).PosSemidef := by
   have := Fintype.ofFinite ι
-  -- Work in the normed space `ι → ι → 𝕜` underlying the matrices, with the closed convex cone
-  -- of positive-semidefinite matrices.
-  let f : α → ι → ι → 𝕜 := ρ
+  -- Work in the normed space `ι → ι → 𝕜` underlying the matrices (`Matrix ι ι 𝕜` is this function
+  -- type, and `Matrix.of` the identification), with the closed convex cone of
+  -- positive-semidefinite matrices.
+  let f : α → ι → ι → 𝕜 := fun x => Matrix.of.symm (ρ x)
+  have hf (i j : ι) : Integrable (fun x => f x i j) μ := by
+    simpa only [f, Matrix.of_symm_apply] using hint i j
   have hrow (s : Set α) (i : ι) : Integrable (fun x => f x i) (μ.restrict s) :=
-    integrable_pi_iff.2 fun j => (hint i j).restrict
+    integrable_pi_iff.2 fun j => (hf i j).restrict
   have hconv : Convex ℝ {M : ι → ι → 𝕜 | (Matrix.of M).PosSemidef} :=
     fun M hM N hN a b ha hb _ => (hM.smul ha).add (hN.smul hb)
-  refine TauCeti.ae_mem_of_set_averages_of_zero_mem (C := {M | (Matrix.of M).PosSemidef})
-    (f := f) (integrable_pi_iff.2 fun i => integrable_pi_iff.2 (hint i)) hconv
+  have hae := TauCeti.ae_mem_of_set_averages_of_zero_mem (C := {M | (Matrix.of M).PosSemidef})
+    (f := f) (integrable_pi_iff.2 fun i => integrable_pi_iff.2 (hf i)) hconv
     isClosed_setOfPred_posSemidef PosSemidef.zero fun s hs _ hμs => ?_
+  · filter_upwards [hae] with x hx
+    simpa only [f, Equiv.apply_symm_apply] using hx
   -- Each set average is a non-negative multiple of the entrywise set integral.
-  have havg : (⨍ x in s, f x ∂μ) =
+  have havg : Matrix.of (⨍ x in s, f x ∂μ) =
       (μ s).toReal⁻¹ • Matrix.of fun i j => ∫ x in s, ρ x i j ∂μ := by
     ext i j
-    rw [average_eq, Measure.real_def, Measure.restrict_apply_univ, Pi.smul_apply, Pi.smul_apply,
-      eval_integral (hrow s) i, eval_integral (fun j => (hint i j).restrict) j]
-    rfl
+    simp only [Matrix.of_apply, Matrix.smul_apply, average_eq, Measure.real_def,
+      Measure.restrict_apply_univ, Pi.smul_apply, eval_integral (hrow s) i,
+      eval_integral (fun j => (hf i j).restrict) j, f, Matrix.of_symm_apply]
   rw [Set.mem_ofPred_eq, havg]
   exact (hρ s hs hμs).smul (inv_nonneg.2 ENNReal.toReal_nonneg)
 
