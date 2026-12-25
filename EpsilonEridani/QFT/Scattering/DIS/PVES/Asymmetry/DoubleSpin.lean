@@ -171,9 +171,7 @@ theorem beamSpinAsymmetry_doublePolarizedNeutralCurrent_parityConj :
     beamSpinAsymmetry
         (doublePolarizedNeutralCurrent K x Q2 y q η ℓ.parityConj H.parityConj G.parityConj) =
       -beamSpinAsymmetry (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) := by
-  rw [beamSpinAsymmetry_def, beamSpinAsymmetry_def,
-    beamOddTargetEven_doublePolarizedNeutralCurrent_parityConj,
-    polarizationSum_doublePolarizedNeutralCurrent_parityConj, neg_div]
+  rw [doublePolarizedNeutralCurrent_parityConj, beamSpinAsymmetry_not_not]
 
 /-- The double-spin asymmetry of the double-polarised cross section is invariant under the parity
 reflection of the couplings and the hadronic input. -/
@@ -181,9 +179,7 @@ theorem doubleSpinAsymmetry_doublePolarizedNeutralCurrent_parityConj :
     doubleSpinAsymmetry
         (doublePolarizedNeutralCurrent K x Q2 y q η ℓ.parityConj H.parityConj G.parityConj) =
       doubleSpinAsymmetry (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) := by
-  rw [doubleSpinAsymmetry_def, doubleSpinAsymmetry_def,
-    beamOddTargetOdd_doublePolarizedNeutralCurrent_parityConj,
-    polarizationSum_doublePolarizedNeutralCurrent_parityConj]
+  rw [doublePolarizedNeutralCurrent_parityConj, doubleSpinAsymmetry_not_not]
 
 variable {ℓ H G}
 

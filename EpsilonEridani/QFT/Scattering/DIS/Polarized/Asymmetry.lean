@@ -27,7 +27,8 @@ and the asymmetries are `beamSpinAsymmetry σ = beamOddTargetEven σ / polarizat
 beam-helicity asymmetry with the target spin averaged, and
 `doubleSpinAsymmetry σ = beamOddTargetOdd σ / polarizationSum σ`, in which both helicities are
 reversed. The `_not_left`, `_not_right` and `_not_not` lemmas record the behaviour of each
-combination under reversal of the beam helicity, the target helicity, or both.
+combination and each asymmetry under reversal of the beam helicity, the target helicity, or
+both.
 -/
 
 public section
@@ -162,6 +163,41 @@ theorem beamSpinAsymmetry_def : beamSpinAsymmetry σ = beamOddTargetEven σ / po
 theorem doubleSpinAsymmetry_def :
     doubleSpinAsymmetry σ = beamOddTargetOdd σ / polarizationSum σ :=
   (rfl)
+
+/-- The beam-spin asymmetry is odd under reversal of the beam helicity. -/
+theorem beamSpinAsymmetry_not_left :
+    beamSpinAsymmetry (fun h hN => σ (!h) hN) = -beamSpinAsymmetry σ := by
+  rw [beamSpinAsymmetry_def, beamSpinAsymmetry_def, beamOddTargetEven_not_left,
+    polarizationSum_not_left, neg_div]
+
+/-- The beam-spin asymmetry is invariant under reversal of the target helicity. -/
+theorem beamSpinAsymmetry_not_right :
+    beamSpinAsymmetry (fun h hN => σ h (!hN)) = beamSpinAsymmetry σ := by
+  rw [beamSpinAsymmetry_def, beamSpinAsymmetry_def, beamOddTargetEven_not_right,
+    polarizationSum_not_right]
+
+/-- The beam-spin asymmetry is odd under reversal of both helicities. -/
+theorem beamSpinAsymmetry_not_not :
+    beamSpinAsymmetry (fun h hN => σ (!h) (!hN)) = -beamSpinAsymmetry σ := by
+  rw [beamSpinAsymmetry_not_left (fun h hN => σ h (!hN)), beamSpinAsymmetry_not_right]
+
+/-- The double-spin asymmetry is odd under reversal of the beam helicity. -/
+theorem doubleSpinAsymmetry_not_left :
+    doubleSpinAsymmetry (fun h hN => σ (!h) hN) = -doubleSpinAsymmetry σ := by
+  rw [doubleSpinAsymmetry_def, doubleSpinAsymmetry_def, beamOddTargetOdd_not_left,
+    polarizationSum_not_left, neg_div]
+
+/-- The double-spin asymmetry is odd under reversal of the target helicity. -/
+theorem doubleSpinAsymmetry_not_right :
+    doubleSpinAsymmetry (fun h hN => σ h (!hN)) = -doubleSpinAsymmetry σ := by
+  rw [doubleSpinAsymmetry_def, doubleSpinAsymmetry_def, beamOddTargetOdd_not_right,
+    polarizationSum_not_right, neg_div]
+
+/-- The double-spin asymmetry is invariant under reversal of both helicities. -/
+theorem doubleSpinAsymmetry_not_not :
+    doubleSpinAsymmetry (fun h hN => σ (!h) (!hN)) = doubleSpinAsymmetry σ := by
+  rw [doubleSpinAsymmetry_not_left (fun h hN => σ h (!hN)), doubleSpinAsymmetry_not_right,
+    neg_neg]
 
 end combinations
 
