@@ -283,14 +283,6 @@ theorem chiralAdjoint_gamma5 : chiralAdjoint gamma5 = gamma5 := by
   ext i
   fin_cases i <;> simp
 
-/-- The axial insertion `γ⁰ /v γ⁵` of a real Lorentz vector `v` is fixed by the chiral adjoint:
-`(γ⁰ /v γ⁵)† = γ⁵ γ⁰ /v`, and `γ⁵` anticommutes with both `γ⁰` and `/v`. -/
-theorem chiralAdjoint_vectorSpinInsertion_mul_gamma5 (v : Lorentz.Vector) :
-    chiralAdjoint (vectorSpinInsertion v * gamma5) = vectorSpinInsertion v * gamma5 := by
-  rw [Module.End.chiralAdjoint_mul, chiralAdjoint_gamma5, chiralAdjoint_vectorSpinInsertion,
-    vectorSpinInsertion_apply, ← mul_assoc, gamma5_mul_gamma, neg_mul, mul_assoc,
-    gamma5_mul_gammaMatrix, mul_neg, neg_neg, mul_assoc]
-
 /-- Chirality is real in the chiral basis. -/
 @[simp]
 theorem chiralConj_gamma5 : chiralConj gamma5 = gamma5 := by

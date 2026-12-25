@@ -142,25 +142,24 @@ theorem quarkGluonQuarkLightConeProfile_spaceTimeReflection (l : ℝ × ℝ) :
     quarkGluonQuarkLightConeProfile W' ρ ψ' A F' f i (v.mapAntilinear Θ hΘ)
         (u.mapAntilinear Θ hΘ) l =
       -conj (quarkGluonQuarkLightConeProfile W ρ ψ (chiralConj A) F f i v u (-l)) := by
-  have hW₁ : W' (l.1 • ofLightFront 0 1 0) 0 = θ (W ((-l).1 • ofLightFront 0 1 0) 0) := by
-    simpa using hW ((-l).1 • ofLightFront 0 1 0) 0
-  have hW₂ : W' 0 (l.2 • ofLightFront 0 1 0) = θ (W 0 ((-l).2 • ofLightFront 0 1 0)) := by
-    simpa using hW 0 ((-l).2 • ofLightFront 0 1 0)
-  have hv : ∀ k, ψ' f (l.1 • ofLightFront 0 1 0) (Θ v.val) (chiralBasis.coord k) =
-      κ (ψ f ((-l).1 • ofLightFront 0 1 0) v.val (chiralBasis.coord k)) := fun k => by
-    simpa using hψ ((-l).1 • ofLightFront 0 1 0) v.val k
-  have hu : ∀ k, ψ' f (l.2 • ofLightFront 0 1 0) (Θ u.val) (chiralBasis.coord k) =
-      κ (ψ f ((-l).2 • ofLightFront 0 1 0) u.val (chiralBasis.coord k)) := fun k => by
-    simpa using hψ ((-l).2 • ofLightFront 0 1 0) u.val k
-  have key := GPD.quarkBilocalOfOperator_eq_conj_chiralConj ψ A f κ hκ
-    (M := (ρ (W ((-l).1 • ofLightFront 0 1 0) 0)).toLinearEquiv.toLinearMap ∘ₗ F 0 i ∘ₗ
-      (ρ (W 0 ((-l).2 • ofLightFront 0 1 0))).toLinearEquiv.toLinearMap)
-    (M' := (-1 : ℂ) • ((ρ (W' (l.1 • ofLightFront 0 1 0) 0)).toLinearEquiv.toLinearMap ∘ₗ
-      F' 0 i ∘ₗ (ρ (W' 0 (l.2 • ofLightFront 0 1 0))).toLinearEquiv.toLinearMap))
-    (fun x => by simp [hW₁, hW₂, hρ, hF]) hv hu
-  rw [GPD.quarkBilocalOfOperator_smul_operator] at key
-  simp only [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_straight,
-    MomentumEigenstate.val_mapAntilinear]
+  set n := ofLightFront 0 1 0
+  have hW₁ : W' (l.1 • n) 0 = θ (W ((-l).1 • n) 0) := by simpa using hW ((-l).1 • n) 0
+  have hW₂ : W' 0 (l.2 • n) = θ (W 0 ((-l).2 • n)) := by simpa using hW 0 ((-l).2 • n)
+  -- The antiunitary law of the trilocal, with the field strength `-F'` absorbing its sign.
+  have key := quarkGluonQuarkTrilocal_eq_conj_chiralConj W ρ ψ A F f .straight .straight κ hκ
+    (ψ' := ψ') (W' := W') (F' := (-1 : ℂ) • F') (L₁' := .straight) (L₂' := .straight)
+    (n := n) (n' := n) (Λ := 0) (Λ' := 0) (a := (-l).1 • n) (b := 0) (c := (-l).2 • n)
+    (a' := l.1 • n) (b' := 0) (c' := l.2 • n) (i := i) (i' := i) (v := v.val) (u := u.val)
+    (v' := Θ v.val) (u' := Θ u.val)
+    (fun x => by
+      simp [TMD.GaugeLink.pathLink_cons_cons, TMD.GaugeLink.pathLink_singleton, hW₁, hρ])
+    (fun x => by simp [hF])
+    (fun x => by
+      simp [TMD.GaugeLink.pathLink_cons_cons, TMD.GaugeLink.pathLink_singleton, hW₂, hρ])
+    (fun k => by simpa using hψ ((-l).1 • n) v.val k)
+    (fun k => by simpa using hψ ((-l).2 • n) u.val k)
+  rw [quarkGluonQuarkTrilocal_smul_fieldStrength] at key
+  simp only [quarkGluonQuarkLightConeProfile_def, MomentumEigenstate.val_mapAntilinear]
   linear_combination -key
 
 /-- Space-time reflection preserves integrability of the light-cone profile. -/
@@ -200,6 +199,18 @@ section SpinAction
 
 variable {Γ : Module.End ℂ Dirac} {c : ℂ}
 
+/-- If `S Γ* S = c • Γ` for the spin matrix `S = γ⁵ γ²`, the light-cone profile with the reflected
+insertion `(S† γ⁰ Γ S)*`, which is `c • γ⁰ Γ`, is integrable when the profile with insertion `γ⁰ Γ`
+is. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_chiralConj_spaceTimeReflectionSpin_of_eq_smul
+    (hΓ : spaceTimeReflectionSpin * chiralConj Γ * spaceTimeReflectionSpin = c • Γ)
+    (h : Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (gamma (Sum.inl 0) * Γ) F f i v u)) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ ψ
+      (chiralConj (chiralAdjoint spaceTimeReflectionSpin *
+        (gamma (Sum.inl 0) * Γ * spaceTimeReflectionSpin))) F f i v u) := by
+  simpa only [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul, hΓ,
+    mul_smul_comm] using integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i v u h c
+
 include hκ hρ hW hF hψ
 
 /-- **Space-time reflection of the light-cone profile with a sign.** Let the reflected quark field
@@ -230,10 +241,8 @@ theorem integrable_quarkGluonQuarkLightConeProfile_spaceTimeReflection_of_eq_smu
       (gamma (Sum.inl 0) * Γ) F' f i (v.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)) :=
   (integrable_quarkGluonQuarkLightConeProfile_endLift_iff W' ρ ψ' _ F' f i _ _ _).2
     (integrable_quarkGluonQuarkLightConeProfile_spaceTimeReflection ρ _ f i hκ hρ hW hF hψ hΘ v u
-      (by
-        simpa only [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul, hΓ,
-          mul_smul_comm] using integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i
-            v u h c))
+      (integrable_quarkGluonQuarkLightConeProfile_chiralConj_spaceTimeReflectionSpin_of_eq_smul ρ
+        f i v u hΓ h))
 
 /-- **Space-time reflection of the correlator with a sign.** Let the reflected quark field carry
 the spin matrix `S = γ⁵ γ²` of the space-time reflection, and let `S Γ* S = c • Γ` with `c` real.
@@ -253,14 +262,10 @@ theorem regularQuarkGluonQuarkCorrelator_spaceTimeReflection_of_eq_smul
       -(c * conj (regularQuarkGluonQuarkCorrelator W ρ ψ (gamma (Sum.inl 0) * Γ) F f i v u h
         x₁ x₂)) := by
   -- The spin action turns the insertion into `S† γ⁰ Γ S`, whose chiral conjugate is `c • γ⁰ Γ`.
-  have h' : Integrable (quarkGluonQuarkLightConeProfile W ρ ψ
-      (chiralConj (chiralAdjoint spaceTimeReflectionSpin *
-        (gamma (Sum.inl 0) * Γ * spaceTimeReflectionSpin))) F f i v u) := by
-    simpa only [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul, hΓ,
-      mul_smul_comm] using
-        integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i v u h c
   rw [regularQuarkGluonQuarkCorrelator_endLift W' ρ ψ' _ F' f i _ _ spaceTimeReflectionSpin,
-    regularQuarkGluonQuarkCorrelator_spaceTimeReflection ρ _ f i hκ hρ hW hF hψ hΘ v u h']
+    regularQuarkGluonQuarkCorrelator_spaceTimeReflection ρ _ f i hκ hρ hW hF hψ hΘ v u
+      (integrable_quarkGluonQuarkLightConeProfile_chiralConj_spaceTimeReflectionSpin_of_eq_smul ρ
+        f i v u hΓ h)]
   simp only [chiralConj_chiralAdjoint_spaceTimeReflectionSpin_mul_gamma_inl_zero_mul, hΓ,
     mul_smul_comm, regularQuarkGluonQuarkCorrelator_smul_spin W ρ ψ _ F f i v u h c, map_mul, hc]
 
