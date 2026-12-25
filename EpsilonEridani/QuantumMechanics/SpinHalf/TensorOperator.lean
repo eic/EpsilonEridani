@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.Orbital
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Quadrupole
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.LinearAlgebra.CrossProduct
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
@@ -61,7 +62,10 @@ The results are the spin-space properties of the tensor operator:
 * in terms of the total spin `S` of the pair, the angular momentum of
   `tensor pauliSpinHalf pauliSpinHalf`, and its component `S · a` along `a`
   (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong`),
-  `S₁₂ = 2 (3 (S · a)² - (a · a) S²)` (`tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf`);
+  `S₁₂ = 2 (3 (S · a)² - (a · a) S²)` (`tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf`),
+  that is, six times the quadrupole tensor `Q_S(a, a) = (S · a)² - (a · a) S² / 3` of the total
+  spin (`tensorForceOperatorAt_eq_smul_quadrupole`,
+  `PhyslibAlpha.Sl2.AngularMomentumRepresentation.quadrupole`);
 * it satisfies `S₁₂² = -2 (a · a) S₁₂ + 8 (a · a)² Π₁`, where `Π₁` is the projector onto the
   spin triplet (`tensorForceOperatorAt_mul_self`). For a unit vector its eigenvalues on the
   triplet are therefore among the roots `2` and `-4` of `x² + 2 x - 8`.
@@ -288,6 +292,13 @@ theorem tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf (a : Fin 3 → ℝ)
     rw [Module.End.mul_eq_comp, LinearMap.lTensor_comp_rTensor]
   simp only [smul_mul_smul_comm, add_mul, mul_add, hrr, hll, hrl, hlr, invOf_eq_inv]
   module
+
+/-- The tensor operator is six times the quadrupole tensor of the total spin `S` of the pair:
+`S₁₂(a) = 6 Q_S(a, a) = 6 ((S · a)² - (a · a) S² / 3)`. -/
+theorem tensorForceOperatorAt_eq_smul_quadrupole (a : Fin 3 → ℝ) :
+    tensorForceOperatorAt a = (6 : ℂ) • (tensor pauliSpinHalf pauliSpinHalf).quadrupole a a := by
+  rw [tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf, quadrupole_self, smul_sub, smul_smul]
+  ring_nf
 
 /-- The commutator of the total spin along `b` with the tensor operator:
 `[S · b, S₁₂(a)] = 3 i ((σ · (b × a)) ⊗ (σ · a) + (σ · a) ⊗ (σ · (b × a)))`. -/

@@ -18,6 +18,9 @@ of the angular momentum along a real three-vector `b` is `J · b = b₀ Jx + b�
 `Jy`, `Jz` at the standard basis vectors, and its commutators are
 `[J · a, J · b] = i J · (a × b)`, the vector form of the commutation relations
 `[Jx, Jy] = i Jz` (cyclically). For a unit vector `b` it is the generator of rotations about `b`.
+Applied to a vector, the commutation relations reorder a product of two components into the
+order `x, y, z` (`Jy_Jx_apply`, `Jz_Jy_apply`, `Jz_Jx_apply`), the normal form in which identities
+between quadratic expressions in the components are checked.
 
 Each Cartesian component `Jᵢ` is traceless, being `-i` times a commutator (`i Jz = [Jx, Jy]` and
 cyclically), and so is each `Jᵢ ⊗ d` on a tensor product `V ⊗ W`, for an arbitrary endomorphism
@@ -44,6 +47,8 @@ The commutation relation is stated for the commutator bracket of `LieRing.ofAsso
   `Jalong_single_two`: `J · eₓ = Jx`, `J · e_y = Jy`, `J · e_z = Jz`.
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.lie_Jalong_Jalong`:
   `[J · a, J · b] = i J · (a × b)`.
+* `PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jy_Jx_apply`, `Jz_Jy_apply`, `Jz_Jx_apply`:
+  `Jy Jx = Jx Jy - i Jz`, `Jz Jy = Jy Jz - i Jx`, `Jz Jx = Jx Jz + i Jy` on every vector.
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_Jx`, `trace_Jy`, `trace_Jz`: each
   Cartesian component of an angular momentum is traceless, being a multiple of a commutator.
 * `PhyslibAlpha.Sl2.AngularMomentumRepresentation.trace_tensorProduct_Jx_left`,
@@ -138,6 +143,29 @@ theorem lie_Jalong_Jalong (ρ : AngularMomentumRepresentation V) (a b : Fin 3 �
   simp only [cross_apply, Fin.isValue, cons_val_zero, cons_val_one, cons_val, Complex.ofReal_sub,
     Complex.ofReal_mul]
   module
+
+/-- The commutation relation `[Jx, Jy] = i Jz` applied to a vector and solved for the product in
+the order `y, x`: `Jy (Jx v) = Jx (Jy v) - i Jz v`. -/
+theorem Jy_Jx_apply (ρ : AngularMomentumRepresentation V) (v : V) :
+    ρ.Jy (ρ.Jx v) = ρ.Jx (ρ.Jy v) - Complex.I • ρ.Jz v := by
+  rw [eq_sub_iff_add_eq]
+  simpa only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply] using
+    congr($(mul_eq_of_lie_eq ρ.comm_xy) v).symm
+
+/-- The commutation relation `[Jy, Jz] = i Jx` applied to a vector and solved for the product in
+the order `z, y`: `Jz (Jy v) = Jy (Jz v) - i Jx v`. -/
+theorem Jz_Jy_apply (ρ : AngularMomentumRepresentation V) (v : V) :
+    ρ.Jz (ρ.Jy v) = ρ.Jy (ρ.Jz v) - Complex.I • ρ.Jx v := by
+  rw [eq_sub_iff_add_eq]
+  simpa only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply] using
+    congr($(mul_eq_of_lie_eq ρ.comm_yz) v).symm
+
+/-- The commutation relation `[Jz, Jx] = i Jy` applied to a vector and solved for the product in
+the order `z, x`: `Jz (Jx v) = Jx (Jz v) + i Jy v`. -/
+theorem Jz_Jx_apply (ρ : AngularMomentumRepresentation V) (v : V) :
+    ρ.Jz (ρ.Jx v) = ρ.Jx (ρ.Jz v) + Complex.I • ρ.Jy v := by
+  simpa only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply] using
+    congr($(mul_eq_of_lie_eq ρ.comm_zx) v)
 
 /-- The `z`-component of an angular momentum is traceless, being `-i [Jx, Jy]`. -/
 @[simp]
