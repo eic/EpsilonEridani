@@ -289,12 +289,6 @@ theorem formFactorSandwich_eq_gordon (A B C Cbar : ℝ) (v w : Vector 3) :
   push_cast
   match_scalars <;> field_simp <;> ring
 
-/-- The factor `8 M² - 2t` of the trace `tr((/p' + M)(/p + M))` is nonzero for `M ≠ 0` and
-`t ≤ 0`. -/
-private lemma eight_mul_sq_sub_two_mul_ne_zero {M t : ℝ} (hM : M ≠ 0) (ht : t ≤ 0) :
-    8 * M ^ 2 - 2 * t ≠ 0 := by
-  nlinarith [sq_pos_of_ne_zero hM]
-
 /-- **Conservation at one transition.** Contracted with the transfer `Δ` on the mass shell, the
 vertex leaves only the non-conserved term: `Δ_μ ψbar' Γ^{μν} ψ = M Cbar Δ^ν ψbar' ψ`. The `A`
 and `B` structures drop out because `P · Δ = 0` and `ψbar' /Δ ψ = 0`, the `C` structure because it
@@ -349,13 +343,9 @@ theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p �
       (B := 0)).mpr fun ψ' ψ hψ' hψ => by rw [h K.delta ψ' ψ hψ' hψ, diracBilinear_zero]
     rwa [mul_zero, zero_mul, ← formFactorSandwich_apply] at hz
   rw [formFactorSandwich_apply_delta_left, K.minkowskiProduct_delta_self_eq] at hs
-  -- `(/p' + M)(/p + M)` is nonzero: its trace is `8 M² - 2t ≠ 0`
-  have hN : N' * N ≠ 0 := fun h0 => by
-    have h1 := congrArg trace h0
-    rw [trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
-      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, ← K.delta_def,
-      K.minkowskiProduct_delta_self_eq, trace_zero] at h1
-    exact eight_mul_sq_sub_two_mul_ne_zero T.mass_ne_zero K.tMom_nonpos (by exact_mod_cast h1)
+  have hN : N' * N ≠ 0 := diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self T.mass_ne_zero
+    (by rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]; exact K.tMom_nonpos)
   have h2 : Cbar * T.mass * K.tMom = 0 := by
     exact_mod_cast (smul_eq_zero.mp hs).resolve_right hN
   exact (mul_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right ht)).resolve_right T.mass_ne_zero
@@ -442,7 +432,7 @@ private lemma coeff_eq_zero_of_projections {M t A B C Cbar : ℝ} (hM : M ≠ 0)
     (hA : 4 * M * A + t * B / M = 0) (hCbar : (8 * M ^ 2 - 2 * t) * Cbar / (2 * M) = 0)
     (hC : t ≠ 0 → 2 * (8 * M ^ 2 - 2 * t) * C / M = 0) (hAB : (A + B) * t = 0) :
     A = 0 ∧ Cbar = 0 ∧ (t ≠ 0 → B = 0 ∧ C = 0) := by
-  have hτ := eight_mul_sq_sub_two_mul_ne_zero hM ht
+  have hτ : 8 * M ^ 2 - 2 * t ≠ 0 := by nlinarith [sq_pos_of_ne_zero hM]
   have hCbar' : Cbar = 0 := by
     simpa [hτ, hM] using hCbar
   by_cases ht0 : t = 0

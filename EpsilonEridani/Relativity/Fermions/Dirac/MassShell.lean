@@ -24,7 +24,8 @@ sandwiched slash is the pairing with the momentum
 (`diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self`). The traces of the
 sandwiched identity and slash, alone and against a further slash, are computed in closed form
 for independent incoming and outgoing masses, the first also on the mass shell in terms of the
-transfer.
+transfer; for a transfer that is not timelike that trace is positive, so the sandwiched identity
+does not vanish (`diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero`).
 
 ## References
 
@@ -298,6 +299,20 @@ theorem trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiPr
     hp']
   push_cast
   ring
+
+/-- At nonzero mass, for momenta on the mass shell whose transfer is not timelike,
+`(p' - p)² ≤ 0`, the product `(/p' + m)(/p + m)` of the Dirac numerators is nonzero: its trace
+`8 m² - 2 (p' - p)²` is positive. -/
+theorem diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero {p p' : Vector 3} {m : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) (hm : m ≠ 0)
+    (ht : ⟪p' - p, p' - p⟫ₘ ≤ 0) :
+    diracMassShellNumerator p' m * diracMassShellNumerator p m ≠ 0 := by
+  intro h
+  have h1 := congrArg trace h
+  rw [trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq hp hp',
+    trace_zero] at h1
+  have h2 : 8 * m ^ 2 - 2 * ⟪p' - p, p' - p⟫ₘ = 0 := by exact_mod_cast h1
+  nlinarith [sq_pos_of_ne_zero hm]
 
 /-- The trace of a slash times the product of two Dirac numerators,
 `tr(/u (/p' + m')(/p + m)) = 4 (m u·p' + m' u·p)`. -/
