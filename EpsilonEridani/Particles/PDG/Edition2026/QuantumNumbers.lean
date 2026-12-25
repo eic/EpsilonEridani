@@ -22,7 +22,7 @@ paired with its decoded values. Every stored row parses to its recorded decoded 
 On charged meson rows, a populated `quantum_c` column gives the neutral member's C-parity.
 The `quantum_g` column gives the multiplet's G-parity. The table retains both source columns.
 The catalogue join should omit C-parity for charged states. The theorem
-`quantumNumberEntries_charged_cParity_keys` enumerates the affected Monte Carlo numbers.
+`quantumNumberEntries_charged_cColumn_keys` enumerates the affected Monte Carlo numbers.
 
 The PDG data are licensed under CC BY 4.0.
 Data source: F. Takahashi et al. (Particle Data Group), *Review of Particle Physics*,
@@ -818,15 +818,14 @@ end
   decide +kernel
 
 /-- Look up the decoded source fields for a Monte Carlo number in the 2026 table.
-A charged meson can carry the neutral member's C-parity in these fields. -/
+On a charged meson row, `cColumn` can report the neutral member's C-parity. -/
 def quantumNumbers? (k : ℤ) : Option QuantumNumbers.Fields :=
   (quantumNumberEntries.lookup k).map (·.fields)
 
 /-- A successful lookup returns the decoded fields of the row with the requested key. -/
-@[simp] theorem quantumNumbers?_eq_some_iff {k : ℤ} {f : QuantumNumbers.Fields} :
-    quantumNumbers? k = some f ↔
+theorem mem_quantumNumbers?_iff {k : ℤ} {f : QuantumNumbers.Fields} :
+    f ∈ quantumNumbers? k ↔
       ∃ e, ⟨k, e⟩ ∈ quantumNumberEntries.entries ∧ e.fields = f := by
-  rw [← Option.mem_def]
   simp only [quantumNumbers?, Option.mem_map, AList.mem_lookup_iff]
 
 /-- A lookup fails exactly when the table contains no row with the requested key. -/
@@ -844,10 +843,10 @@ theorem parse_eq_some_of_mem_quantumNumberEntries {k : ℤ} {e : QuantumNumbers.
     (he : ⟨k, e⟩ ∈ quantumNumberEntries.entries) : QuantumNumbers.parse e.raw = some e.fields := by
   simpa using List.all_eq_true.mp all_parse_quantumNumberEntries ⟨k, e⟩ he
 
-/-- The Monte Carlo numbers of charged rows whose source columns carry a C-parity value. -/
-theorem quantumNumberEntries_charged_cParity_keys :
+/-- The Monte Carlo numbers of charged rows with a populated `quantum_c` column. -/
+theorem quantumNumberEntries_charged_cColumn_keys :
     (quantumNumberEntries.entries.filter
-      (fun e => e.2.fields.charge3.any (· != 0) && e.2.fields.cParity.isSome)).map Sigma.fst =
+      (fun e => e.2.fields.charge3.any (· != 0) && e.2.fields.cColumn.isSome)).map Sigma.fst =
     [213, 215, 217, 219, 10211, 10213, 10215, 20213, 30213, 100211, 100213, 9000211, 9000215,
       9010211, 9010213, 9020213] := by
   decide +kernel

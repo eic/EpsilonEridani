@@ -65,8 +65,8 @@ structure RawFields where
   isospin : String
   /-- Intrinsic parity (`quantum_p`). -/
   parity : String
-  /-- Charge conjugation (`quantum_c`). -/
-  cParity : String
+  /-- Source column `quantum_c`. -/
+  cColumn : String
   /-- G-parity (`quantum_g`). -/
   gParity : String
   /-- Electric charge, using the text returned by SQLite's `CAST(charge AS TEXT)`. -/
@@ -82,9 +82,9 @@ structure Fields where
   isospin : Option Isospin
   /-- Intrinsic parity, when reported. -/
   parity : Option (Reported ℤˣ)
-  /-- C-parity as reported. On a charged meson row the source can report the neutral member's
-  C-parity. A charged state has undefined C-parity. -/
-  cParity : Option (Reported ℤˣ)
+  /-- Decoded `quantum_c` column. On charged meson rows it can report the neutral member's
+  C-parity. -/
+  cColumn : Option (Reported ℤˣ)
   /-- G-parity as reported for the multiplet, including on rows for charged members. -/
   gParity : Option (Reported ℤˣ)
   /-- Three times electric charge in units of the positron charge, when reported. -/
@@ -111,10 +111,10 @@ def parse (raw : RawFields) : Option Fields := do
   let spin ← parseOptional parseSpin raw.spin.toList
   let isospin ← parseOptional parseIsospin raw.isospin.toList
   let parity ← parseOptional parseParity raw.parity.toList
-  let cParity ← parseOptional parseParity raw.cParity.toList
+  let cColumn ← parseOptional parseParity raw.cColumn.toList
   let gParity ← parseOptional parseParity raw.gParity.toList
   let charge3 ← parseOptional parseCharge3 raw.charge.toList
-  return ⟨spin, isospin, parity, cParity, gParity, charge3⟩
+  return ⟨spin, isospin, parity, cColumn, gParity, charge3⟩
 where
   /-- Read a nonempty prefix of ASCII digits, returning its value and the remaining characters. -/
   natPrefix (cs : List Char) : Option (ℕ × List Char) :=
@@ -189,7 +189,7 @@ theorem parse_fields_eq_none_iff {raw : RawFields} {f : Fields} (h : parse raw =
     (f.spin = none ↔ raw.spin = "") ∧
     (f.isospin = none ↔ raw.isospin = "") ∧
     (f.parity = none ↔ raw.parity = "") ∧
-    (f.cParity = none ↔ raw.cParity = "") ∧
+    (f.cColumn = none ↔ raw.cColumn = "") ∧
     (f.gParity = none ↔ raw.gParity = "") ∧
     (f.charge3 = none ↔ raw.charge = "") := by
   simp only [parse, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
