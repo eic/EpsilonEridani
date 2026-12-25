@@ -19,17 +19,20 @@ every pair distance is at least the cut (`ClusterStep.le_pairDist_of_beam`), so 
 merges and then completes the pseudojets left, one by one.
 
 This file compares the clusterings of one final state at two cuts `yCut ≤ yCut'`, with every beam
-distance at least `yCut'`. If a terminal history at `yCut'` merges, in order, at the merge scales
-`l`, then some terminal history at `yCut` merges at the scales of the longest initial segment
-`l.takeWhile (· < yCut)` of `l` below the cut: it stops at the first merge scale at or above `yCut`,
-even when a later merge scale is again below the cut. Where no pair distance below `yCut` is tied,
-every terminal history at `yCut` has the same jets (`jets_eq_of_isPairTieFree`), so this fixes the
-number of jets of the clustering at `yCut`. No assumption on the recombination scheme is needed.
+distance at least the smaller cut `yCut`, so that the clustering at `yCut` is exclusive; the
+clustering at `yCut'` need not be. If a terminal history at `yCut'` merges, in order, at the merge
+scales `l`, then some terminal history at `yCut` merges at the scales of the longest initial
+segment `l.takeWhile (· < yCut)` of `l` below the cut: it stops at the first merge scale at or
+above `yCut`, even when a later merge scale is again below the cut. Where no pair distance below
+`yCut` is tied, every terminal history at `yCut` has the same jets (`jets_eq_of_isPairTieFree`), so
+this fixes the number of jets of the clustering at `yCut`. No assumption on the recombination
+scheme is needed.
 In particular the merge scales are not assumed non-decreasing, which they need not be in the `E`
 scheme, where the Durham distance is not merge-monotone
 (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`).
 
-The jet multiplicity of an exclusive clustering is therefore a non-increasing step function of the
+The jet multiplicity at a cut with every beam distance at least the cut is therefore at least the
+jet multiplicity at any larger cut, and on such cuts it is a non-increasing step function of the
 cut, which can jump only at a merge scale of the clustering at the larger cut. Where the jets are a
 function of the input, that is where no pair distance below the cut is tied along the way
 (`jets_eq_of_isPairTieFree`), this is a statement about `jetMultiplicity`.
@@ -37,13 +40,13 @@ function of the input, that is where no pair distance below the cut is tied alon
 ## Main statements
 
 * `ClusterHistory.exists_clusterHistory_takeWhile`: for `yCut ≤ yCut'` and every beam distance at
-  least `yCut'`, a terminal history at the cut `yCut'` with merge scales `l` gives a terminal
+  least `yCut`, a terminal history at the cut `yCut'` with merge scales `l` gives a terminal
   history at the cut `yCut` with merge scales `l.takeWhile (· < yCut)`.
 * `jetMultiplicity_eq_card_sub_length_takeWhile`: the jet multiplicity at the smaller cut is the
   number of particles minus the length of that initial segment, where no pair distance below the
   smaller cut is tied.
 * `jetMultiplicity_le_jetMultiplicity_of_le` and `antitoneOn_jetMultiplicity`: the jet multiplicity
-  does not increase with the cut.
+  does not increase with the cut, from a cut at most every beam distance.
 * `jetMultiplicity_eq_jetMultiplicity_of_forall_mem`: two cuts between which no merge scale of the
   clustering at the larger cut lies give the same jet multiplicity.
 
@@ -69,10 +72,10 @@ variable {s t : ClusterState V} {l : List ℝ}
 
 /-- Some terminal history at a smaller cut has as merge scales the initial segment of those of a
 terminal history at a larger cut below the smaller cut. For cuts `yCut ≤ yCut'` with every beam
-distance at least `yCut'`, a terminal history at the cut `yCut'` with merge scales `l` gives a
+distance at least `yCut`, a terminal history at the cut `yCut'` with merge scales `l` gives a
 terminal history at the cut `yCut`, from the same state, with merge scales
 `l.takeWhile (· < yCut)`. -/
-theorem exists_clusterHistory_takeWhile (hb : ∀ v, yCut' ≤ (m.beamDist v : WithTop ℝ))
+theorem exists_clusterHistory_takeWhile (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
     (hle : yCut ≤ yCut') (h : ClusterHistory m R yCut' s l t) (ht : t.IsTerminal) :
     ∃ u, ClusterHistory m R yCut s (l.takeWhile fun y : ℝ => (y : WithTop ℝ) < yCut) u ∧
       u.IsTerminal := by
@@ -90,21 +93,22 @@ theorem exists_clusterHistory_takeWhile (hb : ∀ v, yCut' ≤ (m.beamDist v : W
         (not_lt.1 hcut).trans (WithTop.coe_le_coe.2 (hpair c d r hr))
   | beam a rest jets hstep h _ =>
     -- the history at the larger cut completes a jet, so every pair distance is at least
-    -- the larger cut, and neither history merges again
+    -- the smaller cut: the history at the smaller cut merges no more, and the first merge
+    -- scale, if any, of the history at the larger cut is at least the smaller cut
     have hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ rest →
-        yCut' ≤ (m.pairDist c d : WithTop ℝ) := fun _ _ _ hr => hstep.le_pairDist_of_beam (hb a) hr
-    rw [(ClusterHistory.beam a rest jets hstep h).eq_nil_of_le_pairDist hpair]
-    exact exists_clusterHistory_nil_isTerminal_of_le_pairDist m R fun c d r hr =>
-      hle.trans (hpair c d r hr)
+        yCut ≤ (m.pairDist c d : WithTop ℝ) := fun _ _ _ hr =>
+      hstep.le_pairDist_of_beam (hb a) hle hr
+    rw [(ClusterHistory.beam a rest jets hstep h).takeWhile_eq_nil_of_le_pairDist hpair]
+    exact exists_clusterHistory_nil_isTerminal_of_le_pairDist m R hpair
 
 end ClusterHistory
 
 /-- The jet multiplicity of an exclusive clustering at the cut `yCut`, where no pair distance below
-`yCut` is tied, is the number of particles minus the number of merge scales, in order, below `yCut`
-of any terminal history at a larger cut `yCut'` with every beam distance at least `yCut'`: the
+`yCut` is tied and every beam distance is at least `yCut`, is the number of particles minus the
+number of merge scales, in order, below `yCut` of any terminal history at a larger cut `yCut'`: the
 merges stop at the first merge scale at or above `yCut`. -/
 theorem jetMultiplicity_eq_card_sub_length_takeWhile {s : Multiset V} {l : List ℝ}
-    {t : ClusterState V} (hb : ∀ v, yCut' ≤ (m.beamDist v : WithTop ℝ)) (hle : yCut ≤ yCut')
+    {t : ClusterState V} (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ)) (hle : yCut ≤ yCut')
     (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) (.init s) u →
       IsPairTieFree m yCut u.pseudojets)
     (h : ClusterHistory m R yCut' (.init s) l t) (ht : t.IsTerminal) :
@@ -114,11 +118,11 @@ theorem jetMultiplicity_eq_card_sub_length_takeWhile {s : Multiset V} {l : List 
   rw [jetMultiplicity_def, jets_eq_of_isPairTieFree hsep hu.reflTransGen hut,
     ← hu.length_add_card_jets hut, Nat.add_sub_cancel_left]
 
-/-- The jet multiplicity of an exclusive clustering does not increase with the cut: for cuts
-`yCut ≤ yCut'` with every beam distance at least `yCut'`, the clustering at `yCut'` has at most as
-many jets as the clustering at `yCut`, provided no pair distance below `yCut` is tied along the
-way. No tie-freeness is needed at `yCut'`. -/
-theorem jetMultiplicity_le_jetMultiplicity_of_le (hb : ∀ v, yCut' ≤ (m.beamDist v : WithTop ℝ))
+/-- The jet multiplicity does not increase with the cut, from a cut at most every beam distance:
+for cuts `yCut ≤ yCut'` with every beam distance at least `yCut`, the clustering at `yCut'` has at
+most as many jets as the clustering at `yCut`, provided no pair distance below `yCut` is tied along
+the way. No assumption is needed at `yCut'`, which may be `⊤`. -/
+theorem jetMultiplicity_le_jetMultiplicity_of_le (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
     (hle : yCut ≤ yCut') {s : Multiset V}
     (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) (.init s) u →
       IsPairTieFree m yCut u.pseudojets) :
@@ -133,23 +137,23 @@ theorem jetMultiplicity_le_jetMultiplicity_of_le (hb : ∀ v, yCut' ≤ (m.beamD
   omega
 
 /-- The jet multiplicity of an exclusive clustering is a non-increasing function of the cut on the
-cuts up to `yCut'`, when every beam distance is at least `yCut'` and no pair distance below any of
-these cuts is tied along the way. -/
-theorem antitoneOn_jetMultiplicity (hb : ∀ v, yCut' ≤ (m.beamDist v : WithTop ℝ)) {s : Multiset V}
-    (hsep : ∀ y ≤ yCut', ∀ u, ReflTransGen (ClusterStep m R y) (.init s) u →
-      IsPairTieFree m y u.pseudojets) :
-    AntitoneOn (fun y => jetMultiplicity m R y s) (Set.Iic yCut') :=
-  fun _ hy₁ _ hy₂ h₁₂ => jetMultiplicity_le_jetMultiplicity_of_le
-    (fun v => (Set.mem_Iic.1 hy₂).trans (hb v)) h₁₂ (hsep _ hy₁)
+cuts at most every beam distance, when no pair distance below any of these cuts is tied along the
+way. -/
+theorem antitoneOn_jetMultiplicity {s : Multiset V}
+    (hsep : ∀ y, (∀ v, y ≤ (m.beamDist v : WithTop ℝ)) → ∀ u,
+      ReflTransGen (ClusterStep m R y) (.init s) u → IsPairTieFree m y u.pseudojets) :
+    AntitoneOn (fun y => jetMultiplicity m R y s) {y | ∀ v, y ≤ (m.beamDist v : WithTop ℝ)} :=
+  fun _ hy₁ _ _ h₁₂ => jetMultiplicity_le_jetMultiplicity_of_le hy₁ h₁₂ (hsep _ hy₁)
 
 /-- The jet multiplicity of an exclusive clustering is a step function of the cut, which can jump
-only at a merge scale: two cuts `yCut₁`, `yCut₂` up to `yCut'`, with every beam distance at least
-`yCut'`, give the same jet multiplicity when every merge scale of a terminal history at `yCut'`
+only at a merge scale: two cuts `yCut₁`, `yCut₂` up to `yCut'`, each at most every beam distance,
+give the same jet multiplicity when every merge scale of a terminal history at `yCut'`
 lies on the same side of both, provided no pair distance below either cut is tied along the
 way. -/
 theorem jetMultiplicity_eq_jetMultiplicity_of_forall_mem {yCut₁ yCut₂ : WithTop ℝ}
     {s : Multiset V} {l : List ℝ} {t : ClusterState V}
-    (hb : ∀ v, yCut' ≤ (m.beamDist v : WithTop ℝ)) (hle₁ : yCut₁ ≤ yCut') (hle₂ : yCut₂ ≤ yCut')
+    (hb₁ : ∀ v, yCut₁ ≤ (m.beamDist v : WithTop ℝ)) (hb₂ : ∀ v, yCut₂ ≤ (m.beamDist v : WithTop ℝ))
+    (hle₁ : yCut₁ ≤ yCut') (hle₂ : yCut₂ ≤ yCut')
     (hsep₁ : ∀ u, ReflTransGen (ClusterStep m R yCut₁) (.init s) u →
       IsPairTieFree m yCut₁ u.pseudojets)
     (hsep₂ : ∀ u, ReflTransGen (ClusterStep m R yCut₂) (.init s) u →
@@ -157,8 +161,8 @@ theorem jetMultiplicity_eq_jetMultiplicity_of_forall_mem {yCut₁ yCut₂ : With
     (h : ClusterHistory m R yCut' (.init s) l t) (ht : t.IsTerminal)
     (hl : ∀ y ∈ l, (y : WithTop ℝ) < yCut₁ ↔ (y : WithTop ℝ) < yCut₂) :
     jetMultiplicity m R yCut₁ s = jetMultiplicity m R yCut₂ s := by
-  rw [jetMultiplicity_eq_card_sub_length_takeWhile hb hle₁ hsep₁ h ht,
-    jetMultiplicity_eq_card_sub_length_takeWhile hb hle₂ hsep₂ h ht]
+  rw [jetMultiplicity_eq_card_sub_length_takeWhile hb₁ hle₁ hsep₁ h ht,
+    jetMultiplicity_eq_card_sub_length_takeWhile hb₂ hle₂ hsep₂ h ht]
   exact congrArg (s.card - List.length ·)
     (List.takeWhile_congr fun y hy => decide_eq_decide.2 (hl y hy))
 
