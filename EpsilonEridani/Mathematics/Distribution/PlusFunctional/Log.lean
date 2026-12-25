@@ -16,6 +16,8 @@ The endpoint terms of perturbative coefficient functions include the distributio
 endpoint value of the test function gives an integrable expression under the same one-sided
 Lipschitz hypothesis as for `plusOneMinus`. The pairing is bounded by `k!` times that
 Lipschitz constant, and its polynomial moments are finite sums of logarithmic weight integrals.
+Like every plus distribution it depends only on the values of the test function on `(0, 1]`
+(`dependsOn_plusLogOneMinus`).
 
 The logarithmic weight integrals are evaluated using
 `TauCeti.integral_pow_mul_log_pow` and `TauCeti.integral_pow_mul_neg_log_pow`.
@@ -43,6 +45,12 @@ def plusLogOneMinus (k : ℕ) (φ : ℝ → ℝ) : ℝ :=
 theorem plusLogOneMinus_def (k : ℕ) (φ : ℝ → ℝ) :
     plusLogOneMinus k φ = plusFunctional (fun z => log (1 - z) ^ k / (1 - z)) φ :=
   (rfl)
+
+/-- `[log^k (1 - z) / (1 - z)]₊` depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_plusLogOneMinus (k : ℕ) : DependsOn (plusLogOneMinus k) (Ioc 0 1) :=
+  fun _ _ h => by
+    rw [plusLogOneMinus_def, plusLogOneMinus_def]
+    exact dependsOn_plusFunctional _ h
 
 /-- At logarithmic order zero, the distribution is `[1 / (1 - z)]₊`. -/
 @[simp high] -- Prefer the harmonic-number moments at logarithmic order zero.

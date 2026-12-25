@@ -58,8 +58,13 @@ have to depend on the values of the test function on `(0, ∞)` and on `(-∞, 1
 the `Z` to be positively homogeneous; `ofRegular K`, `deltaAtOne c` and the plus distributions
 satisfy all of these (`CoefficientFunctional.dependsOn_ofRegular`,
 `CoefficientFunctional.dependsOn_deltaAtOne`, `EpsilonEridani.dependsOn_plusFunctional`,
+`EpsilonEridani.dependsOn_plusOneMinus`, `EpsilonEridani.dependsOn_plusLogOneMinus`,
 `CoefficientFunctional.ofRegular_apply_smul`, `CoefficientFunctional.deltaAtOne_apply_smul` and
-`EpsilonEridani.plusFunctional_const_mul_right`). The remaining hypothesis is that
+`EpsilonEridani.plusFunctional_const_mul_right`), and so do the splitting kernels in normal form
+(`Evolution.KernelForm.dependsOn_pairing`, `Evolution.KernelForm.pairing_apply_smul`). Locality is
+preserved by sums, differences and scalar multiples (`DependsOn.add`, `DependsOn.sub`,
+`DependsOn.const_smul`, `DependsOn.finset_sum`) and by the product of functionals
+(`CoefficientFunctional.dependsOn_conv`). The remaining hypothesis is that
 the convolution with each `C'` distributes over the finite sum that defines the transformed
 density. It holds for every additive functional (`convolve_orderConvolution`), and for
 `ofRegular K` or a plus distribution when the integrals of the individual terms converge, so it

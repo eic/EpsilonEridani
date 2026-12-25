@@ -494,8 +494,10 @@ finite sums. -/
 theorem convolve_finset_sum_right {C : CoefficientFunctional}
     (hC : ∀ φ ψ, C (φ + ψ) = C φ + C ψ) {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (x : ℝ) :
     convolve C (fun y => ∑ t ∈ s, f t y) x = ∑ t ∈ s, convolve C (f t) x := by
-  rw [convolve_def, mellinTestFunction_sum]
-  exact map_sum (AddMonoidHom.mk' C hC) _ s
+  -- `C` is the additive group homomorphism `AddMonoidHom.mk' C hC`, which commutes with sums.
+  simp only [convolve_def, mellinTestFunction_sum]
+  simpa only [AddMonoidHom.mk'_apply] using
+    map_sum (AddMonoidHom.mk' C hC) (fun t => mellinTestFunction (f t) x) s
 
 /-- **The Born term convolves as multiplication.** Convolution with `c δ(1 - z)` multiplies the
 density by `c` at every `x ≤ 1`. -/
@@ -973,8 +975,8 @@ theorem deltaAtOne_one_conv (D : CoefficientFunctional) : conv (deltaAtOne 1) D 
 of the test function on `(-∞, 1]` and vanishes on the zero test function is zero. -/
 theorem convolve_of_one_lt {D : CoefficientFunctional} (hD : DependsOn D (Iic 1))
     (hD0 : D 0 = 0) (f : ℝ → ℝ) {x : ℝ} (hx : 1 < x) : convolve D f x = 0 := by
-  rw [convolve_def, ← hD0]
-  exact hD fun w hw => mellinTestFunction_of_lt f (lt_of_le_of_lt hw hx)
+  rw [convolve_def]
+  exact (hD fun w hw => mellinTestFunction_of_lt f (lt_of_le_of_lt hw hx)).trans hD0
 
 /-- **The product of coefficient functionals convolves as an iterated convolution**,
 `(C ⋆ D) ⊗ f = C ⊗ (D ⊗ f)`. The left factor `C` only has to depend on the values of the test

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+import EpsilonEridani.Mathematics.Logic.Function.DependsOn
 
 /-!
 # Partonic collinear factorisation and the uniqueness of coefficient functionals
@@ -275,15 +276,12 @@ theorem dependsOn_partonicCoefficient {s t : Set ℝ} (hF : ∀ n j, DependsOn (
     (j : Flavor) : DependsOn (partonicCoefficient F D n j) s := by
   induction n using Nat.strong_induction_on generalizing j with
   | _ n ih =>
-    intro φ ψ h
     rw [partonicCoefficient_def]
-    simp only [Pi.sub_apply, Finset.sum_apply]
-    rw [hF n j h]
-    refine congrArg _ (sum_congr rfl fun k hk => sum_congr rfl fun i _ => ?_)
+    refine (hF n j).sub (DependsOn.finset_sum _ fun k hk => DependsOn.finset_sum _ fun i _ => ?_)
     have hkn := mem_range.mp hk
     obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
     rw [hl]
-    exact dependsOn_conv (ih k hkn i) (hD l i j) hst h
+    exact dependsOn_conv (ih k hkn i) (hD l i j) hst
 
 /-- **The partonic observables determine the coefficient functionals.** Let the order-zero
 density of parton `i` in parton `j` be `δᵢⱼ δ(1 - z)`, and let the coefficient functionals of
