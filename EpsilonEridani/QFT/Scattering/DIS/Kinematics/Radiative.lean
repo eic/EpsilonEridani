@@ -182,6 +182,16 @@ theorem pX_sub_p_eq_k_sub_kPrime_sub_photon : e.pX - e.p = e.k - e.kPrime - e.ph
     _ = e.k + e.p - e.kPrime - e.photon - e.p := by rw [e.conservation]
     _ = e.k - e.kPrime - e.photon := by abel
 
+/-- The energy balance of a radiative event as measured by any vector `a`, for any bilinear form:
+`a·k = a·(p_X - p) + a·k' + a·ℓ`. For the target, `a = p`, it splits the beam-lepton energy in the
+target rest frame into the energy transfer to the hadrons, the scattered-lepton energy and the
+photon energy. -/
+theorem apply_k_eq_apply_pX_sub_p_add_apply_kPrime_add_apply_photon (g : Bilin V) (a : V) :
+    g a e.k = g a (e.pX - e.p) + g a e.kPrime + g a e.photon := by
+  rw [pX_sub_p_eq_k_sub_kPrime_sub_photon]
+  simp only [map_sub]
+  ring
+
 omit [Module ℝ V] in
 /-- Whichever line radiates, the hard lepton line transfers `p_X - p` to the hadrons. -/
 theorem leptonIn_sub_leptonOut_eq_pX_sub_p (l : EmissionLine) :
