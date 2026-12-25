@@ -15,9 +15,9 @@ meta import Mathlib.Tactic.SetNotationForOrder  -- registers subsetDotNotationLi
 The PDG SQLite table `pdgparticle` supplies spin, isospin, three parity signs, and electric
 charge. `QuantumNumbers.parse` decodes these fields independently of the Monte Carlo number.
 The result preserves reported uncertainty about discrete quantum numbers, including a lower
-bound on spin and a pair of listed isospin labels. A blank field denotes an absent value. An
-unrecognized field causes the row to fail parsing. The charge decoder is supplied by the
-edition so it can account for the source's decimal spellings.
+bound on spin and a pair of listed isospin labels. A blank field denotes an absent value.
+An unrecognized field causes the row to fail parsing. The source can report the neutral
+member's C-parity and the multiplet's G-parity on a charged member's row.
 
 ## References
 
@@ -73,7 +73,8 @@ structure RawFields where
   charge : String
 
 /-- Quantum-number columns decoded independently of any particle-number assignment.
-A blank column is `none`. An explicit question mark is `some .unknown`. -/
+A blank column is `none`. A question mark in spin or any of the three parity columns is
+`some .unknown`. A question mark in isospin or charge causes the entire row to fail parsing. -/
 structure Fields where
   /-- Spin, when reported. -/
   spin : Option (Reported Spin)
@@ -81,26 +82,38 @@ structure Fields where
   isospin : Option Isospin
   /-- Intrinsic parity, when reported. -/
   parity : Option (Reported ℤˣ)
-  /-- Charge conjugation, when reported. -/
+  /-- C-parity as reported. On a charged meson row the source can report the neutral member's
+  C-parity. A charged state has undefined C-parity. -/
   cParity : Option (Reported ℤˣ)
-  /-- G-parity, when reported. -/
+  /-- G-parity as reported for the multiplet, including on rows for charged members. -/
   gParity : Option (Reported ℤˣ)
   /-- Three times electric charge in units of the positron charge, when reported. -/
   charge3 : Option ℤ
   deriving DecidableEq
 
+/-- The provenance identifier and quantum-number columns of a `pdgparticle` extract row.
+The Monte Carlo number is stored separately as the table key. -/
+structure Entry where
+  /-- PDG provenance identifier. -/
+  pdgid : String
+  /-- Source spellings of the quantum-number columns. -/
+  raw : RawFields
+  /-- The decoded quantum numbers. -/
+  fields : Fields
+
 /-- Read the six columns of a PDG particle-table record. The outer `none` denotes a syntax
 error. Empty columns are retained as `none` inside a successful result. Angular momenta
 are written as nonnegative integers or fractions with denominator two. A spin lower bound
-starts with `>=`, and paired isospin labels are separated by a comma. Nonempty charge
-columns are decoded by `decodeCharge3` into integer thirds of the positron charge. -/
-def parse (decodeCharge3 : List Char → Option ℤ) (raw : RawFields) : Option Fields := do
+starts with `>=`, and paired isospin labels are separated by a comma. Charge accepts the
+SQLite spellings `n.0`, `0.33333333333333332`, and `0.66666666666666663`, each with an optional
+leading minus. The result gives charge in integer thirds of the positron charge. -/
+def parse (raw : RawFields) : Option Fields := do
   let spin ← parseOptional parseSpin raw.spin.toList
   let isospin ← parseOptional parseIsospin raw.isospin.toList
   let parity ← parseOptional parseParity raw.parity.toList
   let cParity ← parseOptional parseParity raw.cParity.toList
   let gParity ← parseOptional parseParity raw.gParity.toList
-  let charge3 ← parseOptional decodeCharge3 raw.charge.toList
+  let charge3 ← parseOptional parseCharge3 raw.charge.toList
   return ⟨spin, isospin, parity, cParity, gParity, charge3⟩
 where
   /-- Read a nonempty prefix of ASCII digits, returning its value and the remaining characters. -/
@@ -142,6 +155,17 @@ where
     | ['-'] => some (.value (-1))
     | ['?'] => some .unknown
     | _ => none
+  /-- Decode a nonnegative SQLite charge into integer thirds. -/
+  parseUnsignedCharge3 (cs : List Char) : Option ℤ :=
+    if cs = "0.33333333333333332".toList then some 1
+    else if cs = "0.66666666666666663".toList then some 2
+    else do
+      let (n, ['.', '0']) ← natPrefix cs | none
+      return 3 * (n : ℤ)
+  /-- Decode a SQLite charge with an optional leading minus. -/
+  parseCharge3 : List Char → Option ℤ
+    | '-' :: rest => (parseUnsignedCharge3 rest).map Neg.neg
+    | cs => parseUnsignedCharge3 cs
   /-- Treat an empty field as absent and propagate decoding failure for a nonempty field. -/
   parseOptional {α : Type} (decode : List Char → Option α) :
       List Char → Option (Option α)
@@ -161,8 +185,7 @@ private theorem parseOptional_eq_none_iff {α : Type} {decode : List Char → Op
     simp
 
 /-- In a successful parse, each decoded field is absent exactly when its source column is blank. -/
-theorem parse_fields_eq_none_iff {decodeCharge3 : List Char → Option ℤ} {raw : RawFields}
-    {f : Fields} (h : parse decodeCharge3 raw = some f) :
+theorem parse_fields_eq_none_iff {raw : RawFields} {f : Fields} (h : parse raw = some f) :
     (f.spin = none ↔ raw.spin = "") ∧
     (f.isospin = none ↔ raw.isospin = "") ∧
     (f.parity = none ↔ raw.parity = "") ∧
@@ -175,11 +198,10 @@ theorem parse_fields_eq_none_iff {decodeCharge3 : List Char → Option ℤ} {raw
     parseOptional_eq_none_iff hc, parseOptional_eq_none_iff hg, parseOptional_eq_none_iff hq⟩
 
 /-- An empty set of source columns parses with all six quantum numbers absent. -/
-@[simp] theorem parse_empty (decodeCharge3 : List Char → Option ℤ) :
-    parse decodeCharge3 ⟨"", "", "", "", "", ""⟩ =
-      some ⟨none, none, none, none, none, none⟩ := (rfl)
+@[simp] theorem parse_empty :
+    parse ⟨"", "", "", "", "", ""⟩ = some ⟨none, none, none, none, none, none⟩ := rfl
 
 -- A nonempty malformed field causes a parse failure even when all other fields are empty.
-example : parse (fun _ => none) ⟨"1/3", "", "", "", "", ""⟩ = none := by decide +kernel
+example : parse ⟨"1/3", "", "", "", "", ""⟩ = none := by decide +kernel
 
 end EpsilonEridani.Particles.PDG.QuantumNumbers

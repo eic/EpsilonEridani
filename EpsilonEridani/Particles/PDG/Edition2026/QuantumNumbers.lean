@@ -6,7 +6,8 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.PDG.QuantumNumbers
-import Mathlib.Data.List.Nodup
+public import Mathlib.Data.List.AList
+import Mathlib.Data.Option.Basic
 
 /-!
 # Quantum numbers from the 2026 Review of Particle Physics
@@ -16,7 +17,12 @@ Monte Carlo numbers of `mass_width_2026.txt`. The selection uses columns 1–32 
 width file. The database columns are `mcid`, `pdgid`, `quantum_j`, `quantum_i`, `quantum_p`,
 `quantum_c`, `quantum_g`, and `CAST(charge AS TEXT)`, ordered by `mcid`. The text fields retain
 the database spelling, with SQL NULL represented by the empty string. Each raw record is
-paired with its decoded values. The parser agreement is proved by kernel computation.
+paired with its decoded values. Every stored row parses to its recorded decoded fields.
+
+On charged meson rows, a populated `quantum_c` column gives the neutral member's C-parity.
+The `quantum_g` column gives the multiplet's G-parity. The table retains both source columns.
+The catalogue join should omit C-parity for charged states. The theorem
+`quantumNumberEntries_charged_cParity_keys` enumerates the affected Monte Carlo numbers.
 
 The PDG data are licensed under CC BY 4.0.
 Data source: F. Takahashi et al. (Particle Data Group), *Review of Particle Physics*,
@@ -33,48 +39,14 @@ momenta and charge in thirds.
   11-May-2026.
 -/
 
-public section
+@[expose] public section
 
 namespace EpsilonEridani.Particles.PDG.Edition2026
 
-/-- Read an unsigned whole charge with the SQLite suffix `.0` into integer thirds. -/
-private def parseWholeCharge3 (cs : List Char) : Option ℤ := do
-  let (n, ['.', '0']) ← QuantumNumbers.parse.natPrefix cs | none
-  return 3 * (n : ℤ)
+section
 
-/-- Read a signed whole charge or one of the rounded quark-charge spellings in the 2026
-database into exact integer thirds. -/
-private def parseCharge3 (cs : List Char) : Option ℤ :=
-  if cs = "-0.33333333333333332".toList then some (-1)
-  else if cs = "0.66666666666666663".toList then some 2
-  else
-    match cs with
-    | '-' :: rest => (parseWholeCharge3 rest).map Neg.neg
-    | _ => parseWholeCharge3 cs
-
-/-- Decode the quantum-number columns in the 2026 PDG particle table. -/
-def parseQuantumNumbers (raw : QuantumNumbers.RawFields) : Option QuantumNumbers.Fields :=
-  QuantumNumbers.parse parseCharge3 raw
-
-example : parseQuantumNumbers ⟨"", "", "", "", "", "0.33333333333333332"⟩ = none := by
-  decide +kernel
-
-/-- A keyed source extract and its decoded quantum numbers from the 2026 particle table. -/
-structure QuantumNumberEntry where
-  /-- Monte Carlo particle number. -/
-  mcid : ℤ
-  /-- PDG provenance identifier. -/
-  pdgid : String
-  /-- Source spellings of the quantum-number columns. -/
-  raw : QuantumNumbers.RawFields
-  /-- The decoded quantum numbers. -/
-  fields : QuantumNumbers.Fields
-
-namespace QuantumNumberEntries
-
-/-- Batch of rows with keys below 1000. -/
-private def entriesBelow1000 : List QuantumNumberEntry :=
-  [
+-- Local syntax keeps each batch in a short command and expands it into the exposed table.
+local macro "entriesBelow1000" : term => `(([
     ⟨1, "Q001", ⟨"1/2", "1/2", "+", "", "", "-0.33333333333333332"⟩,
       ⟨some (.value (.exact 1)), some (.exact 1), some (.value 1), none, none, some (-1)⟩⟩,
     ⟨2, "Q002", ⟨"1/2", "1/2", "+", "", "", "0.66666666666666663"⟩,
@@ -247,11 +219,9 @@ private def entriesBelow1000 : List QuantumNumberEntry :=
     ⟨555, "M078", ⟨"2", "0", "+", "+", "+", "0.0"⟩,
       ⟨some (.value (.exact 4)), some (.exact 0), some (.value 1),
         some (.value 1), some (.value 1), some 0⟩⟩
-  ]
+  ] : List (Σ _ : ℤ, QuantumNumbers.Entry)))
 
-/-- Batch of rows with four-digit keys. -/
-private def fourDigitKeyEntries : List QuantumNumberEntry :=
-  [
+local macro "fourDigitKeyEntries" : term => `(([
     ⟨1112, "B082", ⟨"1/2", "3/2", "-", "", "", "-1.0"⟩,
       ⟨some (.value (.exact 1)), some (.exact 3), some (.value (-1)), none, none, some (-3)⟩⟩,
     ⟨1114, "B033", ⟨"3/2", "3/2", "+", "", "", "-1.0"⟩,
@@ -388,11 +358,9 @@ private def fourDigitKeyEntries : List QuantumNumberEntry :=
       ⟨some (.value (.exact 1)), some (.exact 1), some (.value 1), none, none, some 0⟩⟩,
     ⟨5332, "S063", ⟨"1/2", "0", "+", "", "", "-1.0"⟩,
       ⟨some (.value (.exact 1)), some (.exact 0), some (.value 1), none, none, some (-3)⟩⟩
-  ]
+  ] : List (Σ _ : ℤ, QuantumNumbers.Entry)))
 
-/-- First batch of rows with five-digit keys. -/
-private def lowFiveDigitKeyEntries : List QuantumNumberEntry :=
-  [
+local macro "lowFiveDigitKeyEntries" : term => `(([
     ⟨10111, "M149", ⟨"0", "1", "+", "+", "-", "0.0"⟩,
       ⟨some (.value (.exact 0)), some (.exact 2), some (.value 1),
         some (.value 1), some (.value (-1)), some 0⟩⟩,
@@ -521,11 +489,9 @@ private def lowFiveDigitKeyEntries : List QuantumNumberEntry :=
       ⟨some (.value (.exact 3)), some (.exact 2), some (.value (-1)), none, none, some 3⟩⟩,
     ⟨13226, "B046", ⟨"5/2", "1", "+", "", "", "1.0"⟩,
       ⟨some (.value (.exact 5)), some (.exact 2), some (.value 1), none, none, some 3⟩⟩
-  ]
+  ] : List (Σ _ : ℤ, QuantumNumbers.Entry)))
 
-/-- Second batch of rows with five-digit keys. -/
-private def highFiveDigitKeyEntries : List QuantumNumberEntry :=
-  [
+local macro "highFiveDigitKeyEntries" : term => `(([
     ⟨13314, "B050", ⟨"3/2", "1/2", "-", "", "", "-1.0"⟩,
       ⟨some (.value (.exact 3)), some (.exact 1), some (.value (-1)), none, none, some (-3)⟩⟩,
     ⟨13324, "B050", ⟨"3/2", "1/2", "-", "", "", "0.0"⟩,
@@ -649,11 +615,9 @@ private def highFiveDigitKeyEntries : List QuantumNumberEntry :=
       ⟨some (.value (.exact 1)), some (.exact 0), some (.value (-1)), none, none, some 0⟩⟩,
     ⟨53122, "B077", ⟨"1/2", "0", "+", "", "", "0.0"⟩,
       ⟨some (.value (.exact 1)), some (.exact 0), some (.value 1), none, none, some 0⟩⟩
-  ]
+  ] : List (Σ _ : ℤ, QuantumNumbers.Entry)))
 
-/-- Batch of rows with keys of at least six digits. -/
-private def longKeyEntries : List QuantumNumberEntry :=
-  [
+local macro "longKeyEntries" : term => `(([
     ⟨100111, "M058", ⟨"0", "1", "-", "+", "-", "0.0"⟩,
       ⟨some (.value (.exact 0)), some (.exact 2), some (.value (-1)),
         some (.value 1), some (.value (-1)), some 0⟩⟩,
@@ -838,59 +802,54 @@ private def longKeyEntries : List QuantumNumberEntry :=
     ⟨9090225, "M108", ⟨"2", "0", "+", "+", "+", "0.0"⟩,
       ⟨some (.value (.exact 4)), some (.exact 0), some (.value 1),
         some (.value 1), some (.value 1), some 0⟩⟩
-  ]
-
-end QuantumNumberEntries
+  ] : List (Σ _ : ℤ, QuantumNumbers.Entry)))
 
 /-- The 2026 quantum-number rows for the keys of the companion mass-and-width file. -/
-def quantumNumberEntries : List QuantumNumberEntry :=
-  open QuantumNumberEntries in
-  entriesBelow1000 ++ fourDigitKeyEntries ++ lowFiveDigitKeyEntries ++ highFiveDigitKeyEntries ++
-    longKeyEntries
+def quantumNumberEntries : AList (fun _ : ℤ => QuantumNumbers.Entry) :=
+  ⟨entriesBelow1000 ++ fourDigitKeyEntries ++ lowFiveDigitKeyEntries ++ highFiveDigitKeyEntries ++
+    longKeyEntries, by
+    unfold List.NodupKeys
+    decide +kernel⟩
+
+end
 
 /-- The pinned table contains 322 rows. -/
-@[simp] theorem quantumNumberEntries_length : quantumNumberEntries.length = 322 := by
+@[simp] theorem quantumNumberEntries_length : quantumNumberEntries.entries.length = 322 := by
   decide +kernel
 
-/-- Every Monte Carlo number in the pinned table occurs only once. -/
-theorem quantumNumberEntries_mcid_nodup :
-    (quantumNumberEntries.map (·.mcid)).Nodup := by
-  decide +kernel
-
-/-- Look up the decoded quantum numbers for a Monte Carlo number in the 2026 table. -/
+/-- Look up the decoded source fields for a Monte Carlo number in the 2026 table.
+A charged meson can carry the neutral member's C-parity in these fields. -/
 def quantumNumbers? (k : ℤ) : Option QuantumNumbers.Fields :=
-  (quantumNumberEntries.find? (fun e => e.mcid == k)).map (·.fields)
+  (quantumNumberEntries.lookup k).map (·.fields)
 
 /-- A successful lookup returns the decoded fields of the row with the requested key. -/
 @[simp] theorem quantumNumbers?_eq_some_iff {k : ℤ} {f : QuantumNumbers.Fields} :
-    quantumNumbers? k = some f ↔ ∃ e ∈ quantumNumberEntries, e.mcid = k ∧ e.fields = f := by
-  simp only [quantumNumbers?, Option.map_eq_some_iff]
-  constructor
-  · rintro ⟨e, he, hf⟩
-    have hk := List.find?_some (p := fun row : QuantumNumberEntry => row.mcid == k) he
-    exact ⟨e, List.mem_of_find?_eq_some he, beq_iff_eq.mp hk, hf⟩
-  · rintro ⟨e, he, hk, hf⟩
-    have hFound : (quantumNumberEntries.find? (fun e => e.mcid == k)).isSome :=
-      List.find?_isSome.mpr ⟨e, he, beq_iff_eq.mpr hk⟩
-    obtain ⟨entry, hEntry⟩ := Option.isSome_iff_exists.mp hFound
-    have hKey := List.find?_some (p := fun row : QuantumNumberEntry => row.mcid == k) hEntry
-    have hEq : entry = e := List.inj_on_of_nodup_map quantumNumberEntries_mcid_nodup
-      (List.mem_of_find?_eq_some hEntry) he ((beq_iff_eq.mp hKey).trans hk.symm)
-    exact ⟨entry, hEntry, (congrArg QuantumNumberEntry.fields hEq).trans hf⟩
+    quantumNumbers? k = some f ↔
+      ∃ e, ⟨k, e⟩ ∈ quantumNumberEntries.entries ∧ e.fields = f := by
+  rw [← Option.mem_def]
+  simp only [quantumNumbers?, Option.mem_map, AList.mem_lookup_iff]
 
 /-- A lookup fails exactly when the table contains no row with the requested key. -/
 @[simp] theorem quantumNumbers?_eq_none_iff {k : ℤ} :
-    quantumNumbers? k = none ↔ ∀ e ∈ quantumNumberEntries, e.mcid ≠ k := by
-  simp [quantumNumbers?]
+    quantumNumbers? k = none ↔ k ∉ quantumNumberEntries := by
+  simp [quantumNumbers?, AList.lookup_eq_none]
 
-private theorem parse_quantumNumberEntries :
-    quantumNumberEntries.all (fun e => decide (parseQuantumNumbers e.raw = some e.fields)) =
-      true := by
+private theorem all_parse_quantumNumberEntries :
+    quantumNumberEntries.entries.all
+      (fun e => decide (QuantumNumbers.parse e.2.raw = some e.2.fields)) = true := by
   decide +kernel
 
 /-- The recorded quantum numbers of an entry can be recovered from its source fields. -/
-theorem parse_eq_some_of_mem_quantumNumberEntries {e : QuantumNumberEntry}
-    (he : e ∈ quantumNumberEntries) : parseQuantumNumbers e.raw = some e.fields := by
-  simpa using List.all_eq_true.mp parse_quantumNumberEntries e he
+theorem parse_eq_some_of_mem_quantumNumberEntries {k : ℤ} {e : QuantumNumbers.Entry}
+    (he : ⟨k, e⟩ ∈ quantumNumberEntries.entries) : QuantumNumbers.parse e.raw = some e.fields := by
+  simpa using List.all_eq_true.mp all_parse_quantumNumberEntries ⟨k, e⟩ he
+
+/-- The Monte Carlo numbers of charged rows whose source columns carry a C-parity value. -/
+theorem quantumNumberEntries_charged_cParity_keys :
+    (quantumNumberEntries.entries.filter
+      (fun e => e.2.fields.charge3.any (· != 0) && e.2.fields.cParity.isSome)).map Sigma.fst =
+    [213, 215, 217, 219, 10211, 10213, 10215, 20213, 30213, 100211, 100213, 9000211, 9000215,
+      9010211, 9010213, 9020213] := by
+  decide +kernel
 
 end EpsilonEridani.Particles.PDG.Edition2026
