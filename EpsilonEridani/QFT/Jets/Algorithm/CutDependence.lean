@@ -46,9 +46,11 @@ function of the input, that is where no pair distance below the cut is tied alon
   number of particles minus the length of that initial segment, where no pair distance below the
   smaller cut is tied.
 * `jetMultiplicity_le_jetMultiplicity_of_le` and `antitoneOn_jetMultiplicity`: the jet multiplicity
-  does not increase with the cut, from a cut at most every beam distance.
+  does not increase with the cut, from a cut at most every beam distance, where no pair distance
+  below the smaller cut is tied along the way.
 * `jetMultiplicity_eq_jetMultiplicity_of_forall_mem`: two cuts between which no merge scale of the
-  clustering at the larger cut lies give the same jet multiplicity.
+  clustering at the larger cut lies give the same jet multiplicity, where no pair distance below
+  either cut is tied along the way.
 
 ## References
 

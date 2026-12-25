@@ -49,8 +49,8 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
 * `ClusterHistory.takeWhile_eq_nil_of_le_pairDist`: from a state at which every pair distance is at
   least `y`, the first merge scale of a history, if any, is at least `y`.
 * `ClusterHistory.eq_nil_of_le_pairDist`: from a state at which every pair distance is at least the
-  cut, a history performs no merge, and `exists_clusterHistory_nil_isTerminal_of_le_pairDist`: such
-  a history reaches a terminal state.
+  cut, a history performs no merge, and `exists_clusterHistory_nil_isTerminal_of_le_pairDist`: from
+  such a state some history with no merge reaches a terminal state.
 * `RecombinationScheme.not_isMergeMonotone_of_lt`: a strict decrease at a closest pair of three
   pseudojets refutes merge-monotonicity.
 * `RecombinationScheme.IsMergeMonotone.le_pairDist_merge_cons`: after a merge of the closest pair,
