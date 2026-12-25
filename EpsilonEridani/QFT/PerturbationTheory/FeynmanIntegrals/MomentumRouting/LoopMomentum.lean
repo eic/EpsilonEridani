@@ -36,9 +36,10 @@ weighted by the Schwinger parameters is `loopMatrix`.
 
 * `eq_loopRouting_add_treeRouting`: every routing is the sum of the routings of its loop momenta
   and of the external momenta.
-* `loopRouting_add_treeRouting_mem`: conversely every choice of loop momenta gives a routing.
+* `loopRouting_add_treeRouting_mem_momentumRoutings`: conversely every choice of loop momenta gives
+  a routing.
 * `finrank_direction_momentumRoutings`: the dimension of the space of routings.
-* `apply_eq_neg_sum_of_isBridge`: the momentum of a bridge.
+* `apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings`: the momentum of a bridge.
 
 ## References
 
@@ -142,6 +143,37 @@ theorem treeRouting_zero : treeRouting T o a (0 : L → M) = 0 := by
   ext e
   simp [treeRouting]
 
+/-- The tree routing is additive in the external momenta. -/
+@[simp]
+theorem treeRouting_add (p p' : L → M) :
+    treeRouting T o a (p + p') = treeRouting T o a p + treeRouting T o a p' := by
+  classical
+  ext e
+  by_cases he : e.val ∈ T
+  · simp only [Pi.add_apply, treeRouting_of_mem he, sum_add_distrib, neg_add]
+  · simp [he]
+
+/-- The tree routing commutes with multiplication of the external momenta by scalars. -/
+@[simp]
+theorem treeRouting_smul {S : Type*} [Monoid S] [DistribMulAction S M] (c : S) (p : L → M) :
+    treeRouting T o a (c • p) = c • treeRouting T o a p := by
+  classical
+  ext e
+  by_cases he : e.val ∈ T
+  · simp only [Pi.smul_apply, treeRouting_of_mem he, smul_neg, smul_sum]
+  · simp [he]
+
+/-- Negating the external momenta negates the tree routing. -/
+@[simp]
+theorem treeRouting_neg (p : L → M) : treeRouting T o a (-p) = -treeRouting T o a p := by
+  simpa using treeRouting_smul (T := T) (o := o) (a := a) (-1 : ℤ) p
+
+/-- The tree routing of a difference of external momenta is the difference of the tree routings. -/
+@[simp]
+theorem treeRouting_sub (p p' : L → M) :
+    treeRouting T o a (p - p') = treeRouting T o a p - treeRouting T o a p' := by
+  simp only [sub_eq_add_neg, treeRouting_add, treeRouting_neg]
+
 end TreeRouting
 
 variable [DecidableEq V(G)] [Fintype E(G)] [Fintype (E(G) \ T : Set β)] [Ring R] [AddCommGroup M]
@@ -219,7 +251,7 @@ theorem eq_loopRouting_add_treeRouting (hk : k ∈ momentumRoutings R o a p) :
   · simp [he, Set.inclusion]
 
 /-- When a routing of the external momenta exists, every choice of loop momenta gives one. -/
-theorem loopRouting_add_treeRouting_mem
+theorem loopRouting_add_treeRouting_mem_momentumRoutings
     (h : (momentumRoutings R o a p : Set (E(G) → M)).Nonempty) (ℓ : (E(G) \ T : Set β) → M) :
     loopRouting R M o hT ℓ + treeRouting T o a p ∈ momentumRoutings R o a p := by
   obtain ⟨k, hk⟩ := h
@@ -254,15 +286,14 @@ theorem finrank_direction_momentumRoutings [Finite V(G)] [StrongRankCondition R]
   classical
   obtain ⟨T, hT⟩ := G.exists_isSpanningForest
   have : Fintype (E(G) \ T : Set β) := Fintype.ofFinite _
-  rw [direction_momentumRoutings hT h, LinearMap.finrank_range_of_inj (loopRouting_injective o hT),
-    Module.finrank_pi_fintype, sum_const, card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card,
-    Nat.card_coe_set_eq, hT.ncard_sdiff_eq_loopNumber]
+  rw [direction_momentumRoutings hT h, LinearMap.finrank_range_of_inj (loopRouting_injective o hT)]
+  simp [Module.finrank_pi_fintype, ← hT.ncard_sdiff_eq_loopNumber]
 
 omit [Fintype (E(G) \ T : Set β)] in
 open Classical in
 /-- The momentum of a bridge of the graph is fixed by the external momenta: it is minus the sum of
 the external momenta attached on the side of its tail. -/
-theorem apply_eq_neg_sum_of_isBridge {e : E(G)} (he : G.IsBridge e.val)
+theorem apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings {e : E(G)} (he : G.IsBridge e.val)
     (hk : k ∈ momentumRoutings R o a p) :
     k e = -∑ l with (G.deleteEdges {e.val}).Reachable (o.tail e) (a l), p l := by
   have : IsEmpty (E(G) \ E(G) : Set β) := by simp
@@ -274,7 +305,7 @@ theorem apply_eq_neg_sum_of_isBridge {e : E(G)} (he : G.IsBridge e.val)
 /-- No loop momentum runs through a bridge. -/
 theorem loopRouting_apply_of_isBridge (ℓ : (E(G) \ T : Set β) → M) {e : E(G)}
     (he : G.IsBridge e.val) : loopRouting R M o hT ℓ e = 0 := by
-  simpa using apply_eq_neg_sum_of_isBridge he
+  simpa using apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings he
     (loopRouting_mem_momentumRoutings_zero (a := Empty.elim) hT ℓ)
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

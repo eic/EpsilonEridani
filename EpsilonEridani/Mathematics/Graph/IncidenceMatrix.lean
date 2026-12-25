@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Graph.Orientation.Laplacian
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import TauCeti.LinearAlgebra.Pi.Coordinates
+import EpsilonEridani.Mathematics.Algebra.BigOperators.GroupWithZero.ActionExtensions
 
 /-!
 # Incidence matrices and the cycle space of multigraphs
@@ -18,6 +19,7 @@ public import TauCeti.LinearAlgebra.Pi.Coordinates
 We use TauCeti's `Graph.Orientation` and `Graph.signedIncMatrix`, whose rows are edges
 and whose columns are vertices. The boundary operator on edge momenta is therefore the
 transpose of this matrix, with positive sign at the tail and negative sign at the head.
+For edge coefficients with values in a module it is the linear map `Graph.boundaryLinear`.
 The cut space is the existing `Graph.exactCochains`, the range of the edge differential.
 The commutative-ring cycle-space results generalize TauCeti's results for unit-length harmonic
 cochains over a field. The equality `cycleSpace_eq_harmonicCochains` relates the two spaces.
@@ -156,6 +158,62 @@ theorem signedIncMatrix_restrict_apply (R : Type*) [AddGroupWithOne R] {H : Grap
     simp only [Subtype.ext_iff, Orientation.coe_restrict_head]
   simp only [signedIncMatrix_apply, ht, hh]
 
+section BoundaryLinear
+
+variable (R : Type*) {M : Type*} [AddCommGroup M] [Fintype E(G)]
+
+/-- The boundary of edge coefficients with values in a module `M`: at each vertex, the sum of the
+coefficients on the edges leaving it minus the sum on the edges entering it. This is the transpose
+of the signed incidence matrix acting on `M`-valued coefficients. -/
+def boundaryLinear [Semiring R] [Module R M] (tail head : E(G) → V(G)) :
+    (E(G) → M) →ₗ[R] (V(G) → M) :=
+  LinearMap.pi fun v =>
+    ∑ e with tail e = v, LinearMap.proj e - ∑ e with head e = v, LinearMap.proj e
+
+/-- The boundary at a vertex is the sum of the coefficients on the edges leaving it minus the sum
+on the edges entering it. -/
+@[simp]
+theorem boundaryLinear_apply [Semiring R] [Module R M] (tail head : E(G) → V(G)) (c : E(G) → M)
+    (v : V(G)) : boundaryLinear R tail head c v =
+      (∑ e with tail e = v, c e) - ∑ e with head e = v, c e := by
+  simp [boundaryLinear]
+
+/-- On scalar coefficients the boundary is the action of the transposed incidence matrix. -/
+theorem transpose_signedIncMatrix_mulVec_eq_boundaryLinear [Ring R] (tail head : E(G) → V(G))
+    (c : E(G) → R) : (signedIncMatrix R tail head)ᵀ *ᵥ c = boundaryLinear R tail head c := by
+  ext v
+  simp [mulVec, dotProduct, signedIncMatrix_apply, sub_mul, ite_mul, sum_sub_distrib, sum_filter]
+
+/-- Reversing selected edges and negating their module-valued coefficients leaves the boundary
+unchanged. -/
+@[simp]
+theorem boundaryLinear_reverseOn_piSignChange [Semiring R] [Module R M] (o : G.Orientation)
+    (p : E(G) → Prop) [DecidablePred p] (c : E(G) → M) :
+    boundaryLinear R (o.reverseOn p).tail (o.reverseOn p).head (TauCeti.piSignChange R p c) =
+      boundaryLinear R o.tail o.head c := by
+  ext v
+  simp only [boundaryLinear_apply, sum_filter, ← sum_sub_distrib]
+  refine sum_congr rfl fun e _ => ?_
+  by_cases he : p e
+  · simp only [Orientation.reverseOn_tail, Orientation.reverseOn_head, TauCeti.piSignChange_apply,
+      he, ite_true]
+    split_ifs <;> simp
+  · simp [he]
+
+/-- Summing module-valued edge coefficients against the differential of a function `f` on the
+vertices equals summing their boundary against `f`, over any finite set containing all edge
+endpoints. -/
+theorem sum_edgeDifferential_smul_eq_sum_smul_boundaryLinear [Ring R] [Module R M]
+    (tail head : E(G) → V(G)) (f : V(G) → R) (z : E(G) → M) (s : Finset V(G))
+    (ht : ∀ e, tail e ∈ s) (hh : ∀ e, head e ∈ s) :
+    ∑ e, edgeDifferential tail head f e • z e =
+      ∑ v ∈ s, f v • boundaryLinear R tail head z v := by
+  simp only [boundaryLinear_apply, edgeDifferential_apply, smul_sub, sub_smul, sum_sub_distrib]
+  rw [sum_smul_sum_fiberwise_of_maps_to (fun e _ => ht e),
+    sum_smul_sum_fiberwise_of_maps_to (fun e _ => hh e)]
+
+end BoundaryLinear
+
 /-- Reversing selected edges and negating their coefficients leaves the vertex boundary
 unchanged. -/
 @[simp]
@@ -164,11 +222,8 @@ theorem transpose_signedIncMatrix_reverseOn_mulVec_piSignChange (R : Type*) [Rin
     (p : E(G) → Prop) [DecidablePred p] (c : E(G) → R) :
     (signedIncMatrix R (o.reverseOn p).tail (o.reverseOn p).head)ᵀ *ᵥ
       TauCeti.piSignChange R p c = (signedIncMatrix R o.tail o.head)ᵀ *ᵥ c := by
-  funext v
-  simp only [mulVec, dotProduct, transpose_apply, signedIncMatrix_reverseOn_apply,
-    TauCeti.piSignChange_apply]
-  refine sum_congr rfl fun e _ => ?_
-  by_cases he : p e <;> simp [he]
+  simp only [transpose_signedIncMatrix_mulVec_eq_boundaryLinear,
+    boundaryLinear_reverseOn_piSignChange]
 
 /-- The boundary of an edge with coefficient one is the difference of its endpoint indicators. -/
 theorem transpose_signedIncMatrix_mulVecLin_single (R : Type*) [CommRing R]
@@ -297,13 +352,8 @@ theorem edgeDifferential_dotProduct_eq_sum (R : Type*) [Ring R] (tail head : E(G
     (s : Finset V(G)) (ht : ∀ e, tail e ∈ s) (hh : ∀ e, head e ∈ s) :
     edgeDifferential tail head f ⬝ᵥ z =
       ∑ v ∈ s, f v * ((signedIncMatrix R tail head)ᵀ *ᵥ z) v := by
-  classical
-  simp only [dotProduct, edgeDifferential_apply, mulVec, transpose_apply, Finset.mul_sum]
-  rw [sum_comm]
-  apply sum_congr rfl
-  intro e _
-  simp [signedIncMatrix_apply, mul_sub, sub_mul, mul_ite, ite_mul, sum_sub_distrib,
-    ht e, hh e, eq_comm]
+  simpa only [dotProduct, smul_eq_mul, transpose_signedIncMatrix_mulVec_eq_boundaryLinear] using
+    sum_edgeDifferential_smul_eq_sum_smul_boundaryLinear R tail head f z s ht hh
 
 section CycleCoordinates
 
@@ -593,10 +643,7 @@ theorem cycleSpace_eq_bot_iff_isForest [Nontrivial R] : cycleSpace R o = ⊥ ↔
     · intro e he
       exact (he e.property).elim
 
-/-- Each connected component has a representative vertex `r C` such that every vertex `v` is joined
-to the representative of its component by a chain `a v`, whose boundary is the difference of the two
-vertex indicators. -/
-theorem exists_component_chains :
+private theorem exists_component_chains :
     ∃ (r : G.toSimpleGraph.ConnectedComponent → V(G)) (a : V(G) → E(G) → R),
       ∀ v, (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin (a v) =
         Pi.single v 1 - Pi.single (r (G.toSimpleGraph.connectedComponentMk v)) 1 := by
@@ -654,6 +701,52 @@ theorem mem_exactCochains_iff_forall_mem_cycleSpace_dotProduct_eq_zero (c : E(G)
     rw [edgeDifferential_apply]
     exact sub_eq_zero.mp hc
 
+/-- **Module-valued sources that are boundaries.** Attach finitely many elements `x i` of a module
+to the vertices `g i`. The resulting vertex source is the boundary of edge coefficients exactly when
+the elements attached to each connected component sum to zero. -/
+theorem mem_range_boundaryLinear_iff {ι S M : Type*} [Fintype ι] [Ring S] [AddCommGroup M]
+    [Module S M] [DecidableEq G.toSimpleGraph.ConnectedComponent] (g : ι → V(G)) (x : ι → M) :
+    (fun v => ∑ i with g i = v, x i) ∈ LinearMap.range (boundaryLinear S o.tail o.head) ↔
+      ∀ C : G.toSimpleGraph.ConnectedComponent,
+        ∑ i with G.toSimpleGraph.connectedComponentMk (g i) = C, x i = 0 := by
+  classical
+  constructor
+  · rintro ⟨c, hc⟩ C
+    let f : V(G) → S := fun v => if G.toSimpleGraph.connectedComponentMk v = C then 1 else 0
+    have hf : edgeDifferential o.tail o.head f = 0 := by
+      funext e
+      simp [edgeDifferential_apply, f,
+        toSimpleGraph_connectedComponentMk_eq_iff.mpr (o.isLink e).reachable]
+    let s := univ.image o.tail ∪ univ.image o.head ∪ univ.image g
+    have h := sum_edgeDifferential_smul_eq_sum_smul_boundaryLinear S o.tail o.head f c s
+      (by simp [s]) (by simp [s])
+    rw [hc, sum_smul_sum_fiberwise_of_maps_to (fun i _ => by simp [s]), hf] at h
+    simpa [f, ite_smul, sum_filter] using h.symm
+  · intro h
+    -- Carry each element from its vertex to the representative of the component; there the elements
+    -- of the component add up to zero.
+    obtain ⟨r, a, ha⟩ := exists_component_chains ℤ o
+    refine ⟨∑ i, fun e => a (g i) e • x i, funext fun v => ?_⟩
+    have hi (i : ι) : boundaryLinear S o.tail o.head (fun e => a (g i) e • x i) v =
+        (if g i = v then x i else 0) -
+          if r (G.toSimpleGraph.connectedComponentMk (g i)) = v then x i else 0 := by
+      have hv := congrFun (ha (g i)) v
+      rw [Matrix.mulVecLin_apply, transpose_signedIncMatrix_mulVec_apply] at hv
+      rw [boundaryLinear_apply, ← sum_smul, ← sum_smul, ← sub_smul, hv]
+      simp [Pi.single_apply, sub_smul, ite_smul, eq_comm]
+    have hroot : ∑ i, (if r (G.toSimpleGraph.connectedComponentMk (g i)) = v then x i else 0) =
+        0 := by
+      rw [← sum_fiberwise_of_maps_to (g := fun i => G.toSimpleGraph.connectedComponentMk (g i))
+        (t := univ.image fun i => G.toSimpleGraph.connectedComponentMk (g i))
+        (fun i hi => mem_image_of_mem _ hi)]
+      refine sum_eq_zero fun C _ => ?_
+      trans ∑ i with G.toSimpleGraph.connectedComponentMk (g i) = C, if r C = v then x i else 0
+      · exact sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).2]
+      · split_ifs
+        exacts [h C, sum_const_zero]
+    rw [map_sum, Finset.sum_apply]
+    simp only [hi, sum_sub_distrib, hroot, sub_zero, sum_filter]
+
 /-- A scalar vertex source can be realized as the boundary of edge coefficients exactly
 when the sum of the sources in each connected component is zero. -/
 theorem mem_range_transpose_signedIncMatrix_iff [Fintype V(G)]
@@ -661,36 +754,9 @@ theorem mem_range_transpose_signedIncMatrix_iff [Fintype V(G)]
     b ∈ LinearMap.range (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin ↔
       ∀ C : G.toSimpleGraph.ConnectedComponent,
         ∑ v with G.toSimpleGraph.connectedComponentMk v = C, b v = 0 := by
-  classical
-  constructor
-  · rintro ⟨c, rfl⟩ C
-    let f : V(G) → R := fun v => if G.toSimpleGraph.connectedComponentMk v = C then 1 else 0
-    have hf : edgeDifferential o.tail o.head f = 0 := by
-      funext e
-      simp [edgeDifferential_apply, f,
-        toSimpleGraph_connectedComponentMk_eq_iff.mpr (o.isLink e).reachable]
-    have h := edgeDifferential_dotProduct_eq_sum R o.tail o.head f c univ
-      (fun _ => mem_univ _) (fun _ => mem_univ _)
-    rw [hf, zero_dotProduct] at h
-    simp only [Matrix.mulVecLin_apply]
-    simpa only [f, sum_filter, ite_mul, one_mul, zero_mul] using h.symm
-  · intro h
-    obtain ⟨r, a, ha⟩ := exists_component_chains R o
-    refine ⟨∑ v, b v • a v, ?_⟩
-    rw [map_sum]
-    simp_rw [map_smul, ha, smul_sub, sum_sub_distrib]
-    rw [← pi_eq_sum_univ' b]
-    suffices hzero : ∑ v, b v • Pi.single (r (G.toSimpleGraph.connectedComponentMk v))
-        (1 : R) = 0 by rw [hzero, sub_zero]
-    let : Fintype G.toSimpleGraph.ConnectedComponent := Fintype.ofFinite _
-    rw [← Finset.sum_fiberwise univ G.toSimpleGraph.connectedComponentMk]
-    apply sum_eq_zero
-    intro C _
-    trans ∑ v with G.toSimpleGraph.connectedComponentMk v = C, b v • Pi.single (r C) (1 : R)
-    · apply sum_congr rfl
-      intro v hv
-      rw [(mem_filter.mp hv).2]
-    · rw [← sum_smul, h C, zero_smul]
+  have hrange : (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin = boundaryLinear R o.tail o.head :=
+    LinearMap.ext fun c => transpose_signedIncMatrix_mulVec_eq_boundaryLinear R o.tail o.head c
+  simpa [hrange, sum_filter] using mem_range_boundaryLinear_iff (S := R) o id b
 
 end CycleCoordinates
 
