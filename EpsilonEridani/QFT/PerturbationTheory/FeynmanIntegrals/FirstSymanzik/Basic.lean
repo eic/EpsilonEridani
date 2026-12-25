@@ -45,7 +45,6 @@ spanning trees enter so that a disconnected graph does not get the polynomial `0
   the complement of a spanning forest and `0` otherwise.
 * `exists_isSpanningForest_of_mem_support_symanzikU` and `mem_support_symanzikU_iff`: the
   monomials of `U_G` are those of the complements of spanning forests.
-* `symanzikU_eq_of_le_of_edgeSet_eq`: isolated vertices do not change `U_G`.
 * `symanzikU_isHomogeneous`: `U_G` is homogeneous of degree `loopNumber G`.
 * `degreeOf_symanzikU_le_one`: `U_G` has degree at most one in each variable.
 * `symanzikU_ne_zero` and `symanzikU_eq_one_iff`: `U_G` is non-zero, and equal to `1` exactly when
@@ -92,16 +91,6 @@ theorem symanzikU_eq_sum_prod [Finite E(G)] :
       ∏ e ∈ (E(G) \ F).toFinite.toFinset, X e := by
   rw [symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest]
   exact Finset.sum_congr rfl fun F _ => finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite
-
-/-- **Isolated vertices.** A subgraph with all the edges of the graph has the same first Symanzik
-polynomial: vertices meeting no edge do not contribute. -/
-theorem symanzikU_eq_of_le_of_edgeSet_eq [Finite V(G)] [Finite E(G)] {H : Graph α β}
-    (hle : H ≤ G) (hE : E(H) = E(G)) : symanzikU R H = symanzikU R G := by
-  have hS : {F | H.IsSpanningForest F} = {F | G.IsSpanningForest F} := by
-    ext F
-    rw [mem_ofPred_eq, mem_ofPred_eq, ← cycleMatroid_isBase_iff, ← cycleMatroid_isBase_iff,
-      cycleMatroid_eq_of_le_of_edgeSet_eq hle hE]
-  rw [symanzikU_def, symanzikU_def, hS, hE]
 
 variable (R) in
 /-- **The first Symanzik polynomial as a matroid polynomial.** The first Symanzik polynomial

@@ -27,6 +27,8 @@ generating polynomial of the dual of the cycle matroid
 
 * `symanzikU_eq_of_cycleMatroid_eq`: graphs with equal cycle matroids have equal first Symanzik
   polynomials.
+* `symanzikU_restrict_edgeSet`: a subgraph `H ≤ G` has the first Symanzik polynomial of the
+  spanning subgraph of `G` on its edges.
 * `symanzikU_eq_rename_of_map_cycleMatroid_eq`: a relabelling of the edges carrying the cycle
   matroid of `G` to that of `H` renames the variables of `U_G` to give `U_H`.
 * `eval_symanzikU_of_cycleMatroid_eq_dual`: if the cycle matroid of `H` is dual to that of `G`,
@@ -51,6 +53,14 @@ variable {α α' β β' R : Type*} [CommSemiring R] {G : Graph α β}
 theorem symanzikU_eq_of_cycleMatroid_eq {H : Graph α' β} (h : cycleMatroid G = cycleMatroid H) :
     symanzikU R G = symanzikU R H := by
   rw [symanzikU_eq_basisGeneratingPolynomial_dual, h, symanzikU_eq_basisGeneratingPolynomial_dual]
+
+/-- **Isolated vertices.** A subgraph `H` of `G` has the first Symanzik polynomial of the spanning
+subgraph of `G` on the edges of `H`: the vertices of `G` meeting no edge of `H` do not
+contribute. -/
+theorem symanzikU_restrict_edgeSet {H : Graph α β} (hle : H ≤ G) :
+    symanzikU R (G.restrict E(H)) = symanzikU R H :=
+  symanzikU_eq_of_cycleMatroid_eq (cycleMatroid_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle)
+    (edgeSet_restrict_of_subset hle.edgeSet_mono).symm).symm
 
 /-- **Isomorphic cycle matroids.** If a map `f` of edges, injective on `E(G)`, carries the cycle
 matroid of `G` to that of `H`, then the first Symanzik polynomial of `H` is that of `G` with

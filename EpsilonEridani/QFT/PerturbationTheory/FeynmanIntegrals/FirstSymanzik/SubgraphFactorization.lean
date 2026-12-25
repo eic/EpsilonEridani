@@ -5,8 +5,9 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
-public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Duality
+public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
+public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -21,25 +22,41 @@ occurs. Hence `ρ_λ U_G = λ ^ loopNumber H * (U_H * U_{G/H} + λ * R)` for a p
 and the edge variables. Dually, under the rescaling of the edges outside `H`, the highest power of
 `λ` is `λ ^ loopNumber (G / H)`, with the same coefficient `U_H * U_{G/H}`.
 
-These statements are recorded through the weighted homogeneous components of Mathlib
+These statements are first recorded through the weighted homogeneous components of Mathlib
 (`MvPolynomial.weightedHomogeneousComponent`), for the weight `E(H).indicator 1` counting the
 edges of `H` in a monomial, respectively `E(H)ᶜ.indicator 1` counting the others. Under `ρ_λ` the
-component of weight `k` is multiplied by `λ ^ k`, so the vanishing of the components below
-`loopNumber H` and the identification of the component at `loopNumber H` say exactly that
-`ρ_λ U_G = λ ^ loopNumber H * (U_H * U_{G/H} + λ * R)`. This is the combinatorial input to
-ultraviolet power counting in a Hepp sector, where the parameters of a nested family of subgraphs
-are scaled to zero, and to the subtraction of subdivergences.
+component of weight `k` is multiplied by `λ ^ k` (TauCeti's
+`MvPolynomial.IsWeightedHomogeneous.aeval_pow_mul`), so the vanishing of the components below
+`loopNumber H` and the identification of the component at `loopNumber H` give the rescaled form
+`ρ_λ U_G = λ ^ loopNumber H * (U_H * U_{G/H} + λ * R)`, with `R` the explicit sum of the higher
+components. In these statements the factor is a polynomial `c`, and `ρ_c` is the substitution
+`X e ↦ c ^ (E(H).indicator 1 e) * X e`. A constant factor `λ` is the case `c = C λ`, where `ρ_c`
+is TauCeti's `MvPolynomial.rescale` by `fun e => λ ^ (E(H).indicator 1 e)`.
+
+This is the `U` part of the combinatorial input to ultraviolet power counting in a Hepp sector,
+where the parameters of a nested family of subgraphs are scaled to zero, for a single subgraph.
+The iterated statement along a nested chain of subgraphs and the analogue for the second Symanzik
+polynomial are separate.
 
 ## Main results
 
-* `weightedHomogeneousComponent_symanzikU_eq_zero_of_lt`: every monomial of `U_G` has at least
-  `loopNumber H` variables of edges of `H`.
+* `weightedHomogeneousComponent_symanzikU_eq_finsum`: the part of `U_G` with exactly `k`
+  variables of edges of a set `S` is the sum over the spanning forests leaving `k` edges of `S`
+  outside.
+* `symanzikU_restrict_mul_symanzikU_contract`: `U_{G.restrict F} * U_{G/F}` is the sum over the
+  spanning forests of `G` meeting `F` in a spanning forest of `G.restrict F`.
+* `weightedHomogeneousComponent_symanzikU_eq_zero_of_lt_loopNumber`: every monomial of `U_G` has
+  at least `loopNumber H` variables of edges of `H`.
 * `weightedHomogeneousComponent_loopNumber_symanzikU`: the part of `U_G` with exactly
   `loopNumber H` variables of edges of `H` is `U_H * U_{G/H}`.
-* `weightedHomogeneousComponent_compl_symanzikU_eq_zero_of_lt`: every monomial of `U_G` has at
-  most `loopNumber (G / H)` variables of edges outside `H`.
+* `weightedHomogeneousComponent_compl_symanzikU_eq_zero_of_loopNumber_contract_lt`: every monomial
+  of `U_G` has at most `loopNumber (G / H)` variables of edges outside `H`.
 * `weightedHomogeneousComponent_compl_loopNumber_symanzikU`: the part of `U_G` with exactly
   `loopNumber (G / H)` variables of edges outside `H` is `U_H * U_{G/H}`.
+* `aeval_pow_indicator_mul_X_symanzikU`: rescaling the edges of `H` by `c`,
+  `ρ_c U_G = c ^ loopNumber H * (U_H * U_{G/H} + c * R)`.
+* `aeval_pow_indicator_compl_mul_X_symanzikU`: rescaling the edges outside `H` by `c`, the highest
+  power of `c` in `ρ_c U_G` is `c ^ loopNumber (G / H)`, with coefficient `U_H * U_{G/H}`.
 
 ## References
 
@@ -61,7 +78,7 @@ variable {α β R : Type*} [CommSemiring R] {G H : Graph α β}
 /-- The component of the first Symanzik polynomial of weight `k`, for the weight counting the
 variables of edges in `S`, is the sum of the monomials of the spanning forests leaving exactly `k`
 edges of `S` outside. -/
-private theorem weightedHomogeneousComponent_symanzikU_eq_finsum [Finite E(G)] (S : Set β)
+theorem weightedHomogeneousComponent_symanzikU_eq_finsum [Finite E(G)] (S : Set β)
     (k : ℕ) :
     weightedHomogeneousComponent (S.indicator 1) k (symanzikU R G) =
       ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ ((E(G) \ T) ∩ S).ncard = k},
@@ -91,13 +108,15 @@ private theorem weightedHomogeneousComponent_symanzikU_eq_finsum [Finite E(G)] (
   · rw [← h, hhom.weightedHomogeneousComponent_same]
   · exact hhom.weightedHomogeneousComponent_ne _ (Ne.symm h)
 
-/-- The monomials of the spanning forests of `G` meeting `F` in a spanning forest of
-`G.restrict F` sum to `U_{G.restrict F} * U_{G / F}`: such a forest is the union of a spanning
-forest of `G.restrict F` and one of `G / F`, and its monomial is the product of theirs. -/
-private theorem finsum_isSpanningForest_restrict_inter_eq_mul [Finite E(G)] (F : Set β) :
-    ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ (G.restrict F).IsSpanningForest (T ∩ F)},
-        ∏ᶠ e ∈ E(G) \ T, (X e : MvPolynomial β R) =
-      symanzikU R (G.restrict F) * symanzikU R (G.contract F) := by
+/-- **Product of the restriction and the contraction.** `U_{G.restrict F} * U_{G / F}` is the sum
+of the monomials of the spanning forests of `G` meeting `F` in a spanning forest of
+`G.restrict F`: such a forest is the union of a spanning forest of `G.restrict F` and one of
+`G / F`, and its monomial is the product of theirs. -/
+theorem symanzikU_restrict_mul_symanzikU_contract [Finite E(G)] (F : Set β) :
+    symanzikU R (G.restrict F) * symanzikU R (G.contract F) =
+      ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ (G.restrict F).IsSpanningForest (T ∩ F)},
+        ∏ᶠ e ∈ E(G) \ T, (X e : MvPolynomial β R) := by
+  symm
   classical
   have hfin : {T | G.IsSpanningForest T ∧ (G.restrict F).IsSpanningForest (T ∩ F)}.Finite :=
     finite_setOf_isSpanningForest.subset fun T hT => hT.1
@@ -141,27 +160,27 @@ private theorem finsum_isSpanningForest_restrict_inter_eq_mul [Finite E(G)] (F :
       exact disjoint_left.mpr fun e he he' => he'.1.2 he.1.2
     rw [hsplit, finprod_mem_union hdisj (toFinite _) (toFinite _)]
 
-variable [Finite V(G)] [Finite E(G)]
+/-- The components of the first Symanzik polynomial of weight above `S.ncard`, for the weight
+counting the variables of edges in a finite set `S`, vanish. -/
+private theorem weightedHomogeneousComponent_symanzikU_eq_zero_of_ncard_lt [Finite E(G)]
+    {S : Set β}
+    (hS : S.Finite) {k : ℕ} (hk : S.ncard < k) :
+    weightedHomogeneousComponent (S.indicator 1) k (symanzikU R G) = 0 := by
+  rw [weightedHomogeneousComponent_symanzikU_eq_finsum]
+  refine finsum_mem_of_eqOn_zero fun T hT => absurd hT.2 (ne_of_lt ?_)
+  exact (ncard_le_ncard inter_subset_right hS).trans_lt hk
 
-/-- The edges outside a spanning forest `T` of `G` number `loopNumber H + loopNumber (G / H)`,
-counted inside and outside a subgraph `H`. -/
-private theorem ncard_inter_compl_add_ncard_inter (hle : H ≤ G) {T : Set β}
-    (hT : G.IsSpanningForest T) :
-    ((E(G) \ T) ∩ E(H)ᶜ).ncard + ((E(G) \ T) ∩ E(H)).ncard =
-      loopNumber H + loopNumber (G.contract E(H)) := by
-  rw [loopNumber_add_contract hle, ← hT.ncard_sdiff_eq_loopNumber, ← sdiff_eq, add_comm]
-  exact ncard_inter_add_ncard_sdiff_eq_ncard _ _ (toFinite _)
+variable [Finite V(G)] [Finite E(G)]
 
 /-- **Leading power under rescaling of a subgraph.** Every monomial of the first Symanzik
 polynomial of `G` contains at least `loopNumber H` variables of edges of a subgraph `H`: its
 components of lower weight, for the weight counting those variables, vanish. -/
-theorem weightedHomogeneousComponent_symanzikU_eq_zero_of_lt (hle : H ≤ G) {k : ℕ}
+theorem weightedHomogeneousComponent_symanzikU_eq_zero_of_lt_loopNumber (hle : H ≤ G) {k : ℕ}
     (hk : k < loopNumber H) :
     weightedHomogeneousComponent (E(H).indicator 1) k (symanzikU R G) = 0 := by
   rw [weightedHomogeneousComponent_symanzikU_eq_finsum]
   refine finsum_mem_of_eqOn_zero fun T hT => absurd hT.2 (ne_of_gt ?_)
-  rw [loopNumber_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle)
-    (edgeSet_restrict_of_subset hle.edgeSet_mono).symm] at hk
+  rw [← loopNumber_restrict_edgeSet hle] at hk
   exact hk.trans_le (hT.1.loopNumber_restrict_le_ncard E(H))
 
 /-- **Factorisation under rescaling of a subgraph.** The part of the first Symanzik polynomial of
@@ -169,11 +188,8 @@ theorem weightedHomogeneousComponent_symanzikU_eq_zero_of_lt (hle : H ≤ G) {k 
 theorem weightedHomogeneousComponent_loopNumber_symanzikU (hle : H ≤ G) :
     weightedHomogeneousComponent (E(H).indicator 1) (loopNumber H) (symanzikU R G) =
       symanzikU R H * symanzikU R (G.contract E(H)) := by
-  have hE := (edgeSet_restrict_of_subset hle.edgeSet_mono).symm
-  rw [weightedHomogeneousComponent_symanzikU_eq_finsum,
-    symanzikU_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle) hE,
-    loopNumber_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle) hE,
-    ← finsum_isSpanningForest_restrict_inter_eq_mul]
+  rw [weightedHomogeneousComponent_symanzikU_eq_finsum, ← symanzikU_restrict_edgeSet hle,
+    ← loopNumber_restrict_edgeSet hle, symanzikU_restrict_mul_symanzikU_contract]
   exact finsum_mem_congr (ext fun T => and_congr_right fun hT =>
     hT.ncard_sdiff_inter_eq_loopNumber_restrict_iff E(H)) fun _ _ => rfl
 
@@ -181,15 +197,14 @@ theorem weightedHomogeneousComponent_loopNumber_symanzikU (hle : H ≤ G) :
 Symanzik polynomial of `G` contains at most `loopNumber (G / H)` variables of edges outside a
 subgraph `H`: its components of higher weight, for the weight counting those variables,
 vanish. -/
-theorem weightedHomogeneousComponent_compl_symanzikU_eq_zero_of_lt (hle : H ≤ G) {k : ℕ}
-    (hk : loopNumber (G.contract E(H)) < k) :
+theorem weightedHomogeneousComponent_compl_symanzikU_eq_zero_of_loopNumber_contract_lt
+    (hle : H ≤ G) {k : ℕ} (hk : loopNumber (G.contract E(H)) < k) :
     weightedHomogeneousComponent (E(H)ᶜ.indicator 1) k (symanzikU R G) = 0 := by
   rw [weightedHomogeneousComponent_symanzikU_eq_finsum]
   refine finsum_mem_of_eqOn_zero fun T hT => ?_
-  have hsum := ncard_inter_compl_add_ncard_inter hle hT.1
+  have hsum := hT.1.ncard_sdiff_inter_compl_add_ncard_sdiff_inter hle
   have hL := hT.1.loopNumber_restrict_le_ncard E(H)
-  rw [← loopNumber_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle)
-    (edgeSet_restrict_of_subset hle.edgeSet_mono).symm] at hL
+  rw [loopNumber_restrict_edgeSet hle] at hL
   have := hT.2
   omega
 
@@ -200,14 +215,54 @@ theorem weightedHomogeneousComponent_compl_loopNumber_symanzikU (hle : H ≤ G) 
     weightedHomogeneousComponent (E(H)ᶜ.indicator 1) (loopNumber (G.contract E(H)))
         (symanzikU R G) =
       symanzikU R H * symanzikU R (G.contract E(H)) := by
-  have hE := (edgeSet_restrict_of_subset hle.edgeSet_mono).symm
-  rw [weightedHomogeneousComponent_symanzikU_eq_finsum,
-    symanzikU_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle) hE,
-    ← finsum_isSpanningForest_restrict_inter_eq_mul]
+  rw [weightedHomogeneousComponent_symanzikU_eq_finsum, ← symanzikU_restrict_edgeSet hle,
+    symanzikU_restrict_mul_symanzikU_contract]
   refine finsum_mem_congr (ext fun T => and_congr_right fun hT => ?_) fun _ _ => rfl
-  rw [← hT.ncard_sdiff_inter_eq_loopNumber_restrict_iff,
-    ← loopNumber_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle) hE]
-  have hsum := ncard_inter_compl_add_ncard_inter hle hT
+  rw [← hT.ncard_sdiff_inter_eq_loopNumber_restrict_iff, loopNumber_restrict_edgeSet hle]
+  have hsum := hT.ncard_sdiff_inter_compl_add_ncard_sdiff_inter hle
   omega
+
+/-- **Rescaling a subgraph.** Rescaling the parameters of the edges of a subgraph `H` by `c`,
+`X e ↦ c * X e` for `e ∈ E(H)`, turns the first Symanzik polynomial of `G` into
+`c ^ loopNumber H * (U_H * U_{G / H} + c * R)`, where `R` collects the components with more than
+`loopNumber H` variables of edges of `H`, each weighted by the excess power of `c`. -/
+theorem aeval_pow_indicator_mul_X_symanzikU (hle : H ≤ G) (c : MvPolynomial β R) :
+    aeval (fun e => c ^ (E(H).indicator 1 : β → ℕ) e * X e) (symanzikU R G) =
+      c ^ loopNumber H * (symanzikU R H * symanzikU R (G.contract E(H)) +
+        c * ∑ m ∈ Finset.range E(H).ncard,
+          c ^ m * weightedHomogeneousComponent (E(H).indicator 1) (loopNumber H + 1 + m)
+            (symanzikU R G)) := by
+  have hfin : E(H).Finite := (toFinite E(G)).subset hle.edgeSet_mono
+  have hsum := sum_range_weightedHomogeneousComponent (n := loopNumber H + 1 + E(H).ncard)
+    (w := E(H).indicator 1) (φ := symanzikU R G) fun k hk =>
+      weightedHomogeneousComponent_symanzikU_eq_zero_of_ncard_lt hfin (by omega)
+  conv_lhs => rw [← hsum]
+  simp only [map_sum, (weightedHomogeneousComponent_isWeightedHomogeneous _ _).aeval_pow_mul,
+    aeval_X_left_apply]
+  rw [Finset.sum_range_add, Finset.sum_range_succ, Finset.sum_eq_zero fun k hk =>
+    by rw [weightedHomogeneousComponent_symanzikU_eq_zero_of_lt_loopNumber hle
+      (Finset.mem_range.mp hk), mul_zero],
+    weightedHomogeneousComponent_loopNumber_symanzikU hle, zero_add, mul_add, Finset.mul_sum,
+    Finset.mul_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun m _ => by ring
+
+/-- **Rescaling the complement of a subgraph.** Rescaling the parameters of the edges outside a
+subgraph `H` by `c`, `X e ↦ c * X e` for `e ∉ E(H)`, turns the first Symanzik polynomial of `G`
+into a sum of the powers of `c` up to `c ^ loopNumber (G / H)`, whose coefficient is
+`U_H * U_{G / H}`. -/
+theorem aeval_pow_indicator_compl_mul_X_symanzikU (hle : H ≤ G) (c : MvPolynomial β R) :
+    aeval (fun e => c ^ (E(H)ᶜ.indicator 1 : β → ℕ) e * X e) (symanzikU R G) =
+      ∑ k ∈ Finset.range (loopNumber (G.contract E(H))),
+          c ^ k * weightedHomogeneousComponent (E(H)ᶜ.indicator 1) k (symanzikU R G) +
+        c ^ loopNumber (G.contract E(H)) * (symanzikU R H * symanzikU R (G.contract E(H))) := by
+  have hsum := sum_range_weightedHomogeneousComponent (n := loopNumber (G.contract E(H)) + 1)
+    (w := E(H)ᶜ.indicator 1) (φ := symanzikU R G) fun k hk =>
+      weightedHomogeneousComponent_compl_symanzikU_eq_zero_of_loopNumber_contract_lt hle
+        (by omega)
+  conv_lhs => rw [← hsum]
+  simp only [map_sum, (weightedHomogeneousComponent_isWeightedHomogeneous _ _).aeval_pow_mul,
+    aeval_X_left_apply]
+  rw [Finset.sum_range_succ, weightedHomogeneousComponent_compl_loopNumber_symanzikU hle]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
