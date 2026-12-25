@@ -15,9 +15,10 @@ At the null endpoint the mixed soft-real angular average is a sum over pairs of 
 legs. Combining two photon denominators by a Feynman parameter reduces the angular integral
 to that of one squared denominator. PhyslibAlpha's directional sphere integral evaluates it
 as the inverse Minkowski square of the interpolated momentum. The null-endpoint angular
-average for timelike pairs in the same time cone is invariant under the full Lorentz group,
-including time reversal. For future timelike legs, it gives the coefficient in the soft-real
-infrared asymptotic, with the factor `α / π`. This interpretation applies in both frames
+average for timelike legs is invariant under the full Lorentz group, including time reversal.
+Independent changes of momentum sign reduce the proof to pairs in a common time cone.
+For future timelike legs, the average gives the coefficient in the soft-real infrared asymptotic,
+with the factor `α / π`. This interpretation applies in both frames
 under orthochronous Lorentz transformations. The energy cutoff and the finite soft remainder
 refer to a particular frame. For future timelike legs,
 `EpsilonEridani.minkowskiProducts_pos_of_norm_lt_timeComponent` supplies the three product
@@ -85,11 +86,8 @@ theorem eikonalAngularAverage_one_eq_neg_sum (L : ι → ChargedLeg (Lorentz.Vec
           (hLM i j).1 (hLM i j).2.1 (hLM i j).2.2
       simp only [f, average_const_mul, hpair, c]
 
-/-- The solid-angle average at the null endpoint `v = 1` for timelike pairs in the same time
-cone is invariant under the full Lorentz group, including time reversal. For future timelike legs
-and orthochronous transformations, both averages give the logarithmic coefficient of
-`tendsto_eikonalSoftRealContraction_sub_log`, with the factor `α / π`. -/
-theorem eikonalAngularAverage_one_invariant
+/-- Same-cone pairs give equal null-endpoint averages by the invariant integral formula. -/
+private theorem eikonalAngularAverage_one_invariant_of_minkowskiProducts_pos
     (L : ι → ChargedLeg (Lorentz.Vector 3)) (M : κ → ChargedLeg (Lorentz.Vector 3))
     (Λ : LorentzGroup 3)
     (hLM : ∀ i j, 0 < ⟪(L i).momentum, (L i).momentum⟫ₘ ∧
@@ -106,5 +104,56 @@ theorem eikonalAngularAverage_one_invariant
   rw [h']
   simp only [L', M', ChargedLeg.signedCharge_mapMomentum, ChargedLeg.mapMomentum_momentum,
     minkowskiProduct_invariant]
+
+/-- The solid-angle average at the null endpoint `v = 1` for timelike legs is invariant under the
+full Lorentz group, including time reversal. For future timelike legs and orthochronous
+transformations, both averages give the logarithmic coefficient of
+`tendsto_eikonalSoftRealContraction_sub_log`, with the factor `α / π`. -/
+theorem eikonalAngularAverage_one_invariant
+    (L : ι → ChargedLeg (Lorentz.Vector 3)) (M : κ → ChargedLeg (Lorentz.Vector 3))
+    (Λ : LorentzGroup 3)
+    (hL : ∀ i, 0 < ⟪(L i).momentum, (L i).momentum⟫ₘ)
+    (hM : ∀ j, 0 < ⟪(M j).momentum, (M j).momentum⟫ₘ) :
+    eikonalAngularAverage (fun i => (L i).mapMomentum (Λ • ·))
+      (fun j => (M j).mapMomentum (Λ • ·)) 1 =
+        eikonalAngularAverage L M 1 := by
+  let future (p : Lorentz.Vector 3) := if 0 ≤ p.timeComponent then p else -p
+  have hfuture (p : Lorentz.Vector 3) (hp : 0 < ⟪p, p⟫ₘ) :
+      ‖(future p).spatialPart‖ < (future p).timeComponent := by
+    have h := (minkowskiProduct_self_pos_iff p).mp hp
+    by_cases ht : 0 ≤ p.timeComponent
+    · simpa only [future, ite_eq_left ht, abs_of_nonneg ht] using h
+    · rw [abs_of_neg (lt_of_not_ge ht)] at h
+      simpa only [future, ite_eq_right ht] using norm_spatialPart_neg_lt_timeComponent h
+  have hsign (p : Lorentz.Vector 3) : future p = p ∨ future p = -p := by
+    unfold future
+    split <;> simp
+  have hsignΛ (p : Lorentz.Vector 3) :
+      Λ • future p = Λ • p ∨ Λ • future p = -(Λ • p) :=
+    (hsign p).imp (congrArg (Λ • ·)) fun h => by rw [h, Lorentz.Vector.smul_neg]
+  let L' (i : ι) := (L i).mapMomentum future
+  let M' (j : κ) := (M j).mapMomentum future
+  let g := (minkowskiProduct (d := 3)).toBilinForm
+  have hJL (k : Lorentz.Vector 3) : eikonalCurrent g L' k = eikonalCurrent g L k :=
+    eikonalCurrent_eq_of_momentum_eq_or_eq_neg g L L' k (fun _ => rfl) (fun i => hsign _)
+  have hJM (k : Lorentz.Vector 3) : eikonalCurrent g M' k = eikonalCurrent g M k :=
+    eikonalCurrent_eq_of_momentum_eq_or_eq_neg g M M' k (fun _ => rfl) (fun j => hsign _)
+  have hJLΛ (k : Lorentz.Vector 3) :
+      eikonalCurrent g (fun i => (L' i).mapMomentum (Λ • ·)) k =
+        eikonalCurrent g (fun i => (L i).mapMomentum (Λ • ·)) k :=
+    eikonalCurrent_eq_of_momentum_eq_or_eq_neg g _ _ k (fun _ => rfl) (fun i => hsignΛ _)
+  have hJMΛ (k : Lorentz.Vector 3) :
+      eikonalCurrent g (fun j => (M' j).mapMomentum (Λ • ·)) k =
+        eikonalCurrent g (fun j => (M j).mapMomentum (Λ • ·)) k :=
+    eikonalCurrent_eq_of_momentum_eq_or_eq_neg g _ _ k (fun _ => rfl) (fun j => hsignΛ _)
+  calc
+    _ = eikonalAngularAverage (fun i => (L' i).mapMomentum (Λ • ·))
+        (fun j => (M' j).mapMomentum (Λ • ·)) 1 := by
+      simp only [eikonalAngularAverage_def, eikonalAngularWeight_def, ← hJLΛ, ← hJMΛ, g]
+    _ = eikonalAngularAverage L' M' 1 :=
+      eikonalAngularAverage_one_invariant_of_minkowskiProducts_pos L' M' Λ fun i j =>
+        minkowskiProducts_pos_of_norm_lt_timeComponent (hfuture _ (hL i)) (hfuture _ (hM j))
+    _ = _ := by
+      simp only [eikonalAngularAverage_def, eikonalAngularWeight_def, hJL, hJM, g]
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections
