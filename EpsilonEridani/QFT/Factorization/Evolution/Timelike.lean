@@ -205,6 +205,14 @@ theorem isLOTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling}
       ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
   Iff.rfl
 
+/-- For each hadron `h`, a solution of the leading-order timelike equation solves the generator
+equation of `loTimelikeKernelMatrix c` in its parton index. -/
+theorem IsLOTimelikeDGLAPLogScaleEquation.isDGLAPGeneratorLogScaleEquation
+    {αs : RunningCoupling} {D : Frag Hadron (Species Flavor)}
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D) (h : Hadron) :
+    IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
+  (isLOTimelikeDGLAPLogScaleEquation_iff c).mp hD h
+
 /-- **The `z`-moments of a leading-order timelike solution solve the transposed moment-space
 system.** Let `D` solve the leading-order timelike equation with running coupling `αs`, and let
 `S` be a moment-space system with log-scale coupling `τ ↦ αs(e^τ)` whose matrix at the index
@@ -230,8 +238,8 @@ theorem isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation {αs : Run
     IsMomentSolution S n fun τ j => ((zMoment D n h j (Real.exp τ) : ℝ) : ℂ) := by
   -- The `z`-moments of `D h` are the moment vector of `D h` as a family in the partons.
   simp only [zMoment_eq_mellinMoment, ← momentVector_apply]
-  refine ((isLOTimelikeDGLAPLogScaleEquation_iff c).mp hD h).isMomentSolution_mellinMoment hα
-    hint hbound fun τ => ?_
+  refine (hD.isDGLAPGeneratorLogScaleEquation c h).isMomentSolution_mellinMoment hα hint hbound
+    fun τ => ?_
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
   have hfconv (t : Species Flavor) :
       Convolution.MellinDisConvergent (fun w => D h t w (Real.exp τ)) ((n + 1 : ℕ) : ℂ) := by

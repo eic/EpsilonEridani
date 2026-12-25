@@ -481,6 +481,10 @@ theorem momentumMomentIndex_eq_one : momentumMomentIndex = 1 :=
 the same sum rules sit at `N = 1`. -/
 def valenceMomentIndex : ℂ := 0
 
+/-- The value of `valenceMomentIndex`, for rewriting without unfolding the definition. -/
+theorem valenceMomentIndex_eq_zero : valenceMomentIndex = 0 :=
+  (rfl)
+
 /-- **Momentum sum-rule conservation.** If the anomalous dimensions have vanishing column
 sums at the momentum index, the total momentum fraction carried by the partons is
 independent of the scale.
@@ -613,12 +617,11 @@ theorem momentVector_apply (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) 
 index `n`, with real anomalous dimensions `γ`.
 
 Neither field is an opaque proposition: `derivMoment` is the interchange of the
-`τ`-derivative with the moment integral (differentiation under the integral sign; for the
-generator form of the equation it is derived under a domination hypothesis in
-`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`), and
+`τ`-derivative with the moment integral (differentiation under the integral sign), and
 `mellinFactorization` is the Mellin convolution theorem for the collinear kernel. For the
-generator form of the equation both fields are derived, from integrability and domination
-assumptions, in `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment`. -/
+generator form of the equation, the conclusion of `isMomentSolution_momentVector` is proved
+directly, from integrability and domination hypotheses, by
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment`, without this structure. -/
 structure MomentReductionAssumptions [Fintype Flavor]
     (P : SplittingKernel Flavor) (αs : RunningCoupling)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
