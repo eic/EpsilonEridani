@@ -687,7 +687,9 @@ theorem unique (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F = F' 
 parts is conserved at every transition and between all on-shell spinors,
 `Δ_μ Σ_a ⟨p', ψ'| T_a^{μν} |p, ψ⟩ = 0`, exactly when the non-conserved form factors of those parts
 sum to zero at every `Q² ≠ 0`. At `Q² = 0` the contraction with `Δ` is vacuous, and
-`HasFormFactors` assumes no continuity of `gffCbar` that would carry the cancellation there. -/
+`HasFormFactors` assumes no continuity of `gffCbar` that would carry the cancellation there; the
+value at `Q² = 0` is fixed instead by the forward matrix element
+(`forall_sum_apply_eq_of_p_eq_pPrime_iff`). -/
 theorem forall_sum_apply_delta_left_eq_zero_iff (hF : HasFormFactors Θ F) (s : Finset ι) :
     (∀ (K : ElasticKinematics T 3) w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
         slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ → ∑ a ∈ s, Θ a K K.delta w ψ' ψ = 0) ↔
