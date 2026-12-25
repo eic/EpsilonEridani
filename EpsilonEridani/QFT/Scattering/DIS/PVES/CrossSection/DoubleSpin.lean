@@ -194,6 +194,22 @@ theorem neutralCurrentSpinDifference_eq_FL :
     Tensors.Longitudinal.FL_def]
   ring
 
+/-- If both weak channels obey the Dicus relation, their longitudinal contribution to the
+spin-dependent difference vanishes. -/
+theorem neutralCurrentSpinDifference_of_dicus
+    (hγZ : Tensors.Longitudinal.IsCallanGross x G.gammaZG5 G.gammaZG4)
+    (hZ : Tensors.Longitudinal.IsCallanGross x G.zBosonG5 G.zBosonG4) :
+    neutralCurrentSpinDifference K x Q2 y q η ℓ G h =
+      2 * (K / (x * Q2)) *
+        (-Yplus y * (q * (η * ℓ.helicityCoupling h) * G.gammaZG4
+            + (η * ℓ.helicityCoupling h) ^ 2 * G.zBosonG4)
+          - 2 * helicitySign h * Yminus y * (x * (q ^ 2 * G.photonG1
+            + q * (η * ℓ.helicityCoupling h) * G.gammaZG1
+            + (η * ℓ.helicityCoupling h) ^ 2 * G.zBosonG1))) := by
+  rw [neutralCurrentSpinDifference_eq_FL, (Tensors.Longitudinal.isCallanGross_iff _ _ _).mp hγZ,
+    (Tensors.Longitudinal.isCallanGross_iff _ _ _).mp hZ, Tensors.Longitudinal.FL_def]
+  ring
+
 /-- The cross section `d²σ/dx dQ²` of a massless lepton of charge `q`, couplings `ℓ` and helicity
 `helicitySign h` on a nucleon of helicity `helicitySign hN`, at leading power in `M² / Q²`: the
 target-spin-averaged cross section `neutralCurrent` at zero target mass, minus `λ_N / 2` times
