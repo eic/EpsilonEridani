@@ -201,6 +201,7 @@ theorem parseCharge_chargeChars (q : ℤ) : parseCharge (chargeChars q) = some q
     omega
 
 /-- Every charge prints to a nonempty string. -/
+@[simp]
 theorem chargeChars_ne_nil (q : ℤ) : chargeChars q ≠ [] := by
   unfold chargeChars
   split_ifs <;> simp <;> omega
@@ -223,6 +224,7 @@ theorem mapM_parseCharge_map_chargeChars (qs : List ℤ) :
   induction qs <;> simp_all [List.mapM_cons]
 
 /-- Parsing the printed form of a nonempty list of charges returns the list. -/
+@[simp]
 theorem parseCharges_chargesChars {qs : List ℤ} (hqs : qs ≠ []) :
     parseCharges (chargesChars qs) = some qs := by
   rw [parseCharges, chargesChars, splitOnChar_eq_splitOn, List.splitOn_intercalate _ (by
@@ -260,6 +262,7 @@ words separated by blanks. -/
 
 /-- Parsing the printed name field returns the name and the charges, when the name is a nonempty
 word and the two fit in 21 columns with a blank between them. -/
+@[simp]
 theorem parseNameField_nameFieldChars {name : List Char} {qs : List ℤ} (hn : name ≠ [])
     (hn' : ' ' ∉ name) (hqs : qs ≠ []) (hlen : name.length + (chargesChars qs).length < 21) :
     parseNameField (nameFieldChars name qs) = some (name, qs) := by
@@ -368,6 +371,7 @@ theorem parseQuantity_eq_some_none_of_forall {l : List Char} (hl : ∀ c ∈ l, 
 
 /-- Parsing the printed form of a quantity that fits its columns, or of an absent one, returns
 it. -/
+@[simp]
 theorem parseQuantity_quantityChars {q : Option Quantity} (hq : ∀ x ∈ q, x.Fits) :
     parseQuantity (quantityChars q) = some q := by
   cases q with
@@ -458,6 +462,7 @@ private theorem parseIds_flatten_append_replicate {ids : List ℤ}
 
 /-- Parsing the printed Monte Carlo numbers of a line returns them, when there are at most four
 and each fits in 8 columns. -/
+@[simp]
 theorem parseIds_idsChars {ids : List ℤ} (h₁ : ids.length ≤ 4)
     (h₂ : ∀ z ∈ ids, z.repr.toList.length ≤ 8) : parseIds 4 (idsChars ids) = some ids :=
   parseIds_flatten_append_replicate h₂ h₁
@@ -577,6 +582,7 @@ theorem drop_printLine_name : (printLine r).drop 107 = nameFieldChars r.name r.c
     length_quantityChars hm, length_quantityChars hw]
 
 /-- Parsing the printed form of a row that fits its columns returns the row. -/
+@[simp]
 theorem parseLine_printLine : parseLine (printLine r) = some r := by
   obtain ⟨h₁, h₂, hm, hw, hn, hn', hqs, hlen⟩ := id hr
   have hhead : (printLine r).head? ≠ some '*' := by

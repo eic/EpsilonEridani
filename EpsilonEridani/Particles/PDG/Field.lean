@@ -340,6 +340,7 @@ theorem blank_notMem_scientificChars (d : Decimal) : ' ' ∉ scientificChars d :
   notMem_scientificChars (by decide) (by decide) (by decide) (by decide) (by decide) d
 
 /-- Every decimal prints to a nonempty string in scientific notation. -/
+@[simp]
 theorem scientificChars_ne_nil (d : Decimal) : scientificChars d ≠ [] := by
   simp [scientificChars]
 
@@ -355,6 +356,7 @@ private theorem scientificChars_ne_cons_minus (d : Decimal) (l : List Char) :
     exact Nat.notMem_toDigits_ten_of_isDigit_eq_false (by decide) _ hm
 
 /-- A value field holding a signed decimal, padded with blanks, parses to that decimal. -/
+@[simp]
 theorem parseBlankOr_signedScientificChars_append_replicate (d : Decimal) (b : ℕ) :
     parseBlankOr parseSignedScientific (signedScientificChars d ++ List.replicate b ' ') =
       some (some d) := by
