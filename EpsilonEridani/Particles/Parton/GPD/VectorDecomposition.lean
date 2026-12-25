@@ -100,8 +100,9 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
     vectorGpdSandwich K c = (c.1 + c.2) • (S₁ * N * S₂) -
       (c.2 / (M : ℂ)) • (S₁ * S₂) := by
   have hmC := Complex.ofReal_ne_zero.mpr hm
-  have hG := diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator
-    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self K.normalizedLightConeDirection
+  have hG :=
+    diracMassShellNumerator_mul_I_smul_endEquivMatrix_sigmaMatrix_mul_diracMassShellNumerator
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self K.normalizedLightConeDirection
   -- `(p + p') · n̂ = 2`, since `n̂ · P = 1`
   have hn : (⟪K.p + K.pPrime, K.normalizedLightConeDirection⟫ₘ : ℂ) = 2 := by
     rw [K.minkowskiProduct_p_add_pPrime_eq,
