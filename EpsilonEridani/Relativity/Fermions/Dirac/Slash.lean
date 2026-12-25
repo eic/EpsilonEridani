@@ -9,10 +9,12 @@ public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 public import Physlib.Relativity.Fermions.Dirac.Slash
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
+import EpsilonEridani.Mathematics.Algebra.Ring.Regular
 import PhyslibAlpha.Mathematics.LeviCivita.Basic
+import TauCeti.Algebra.Ring.Commute
 
 /-!
-# Chirality and Dirac slash traces
+# Chirality, Dirac slash traces, and spin reflections
 
 The chirality matrix anticommutes with a slash and commutes with the product of two slashes.
 Two slashes between opposite chiral projectors give zero.
@@ -29,6 +31,11 @@ similarity, so the trace identities apply in the latter convention as well.
 The spin tensor times `i` is half the commutator of two slashes in reverse order
 (`I_smul_endEquivMatrix_sigmaMatrix`). The lowered-index slash is linear, so it takes negations
 and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`).
+
+Lowered-component slashes of orthogonal vectors anticommute. For a non-null vector `e`,
+the spin-reflection matrix `/e γ⁵` is invertible and commutes with the slash of any vector
+orthogonal to `e`. These identities determine reflection parity for massive Dirac structures.
+Matrices of opposite reflection parity can sum to zero only when both vanish.
 
 See Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §5.1.
 -/
@@ -199,12 +206,50 @@ theorem diracSlash_anticomm (v w : Vector 3) :
   simpa only [Fermion.Dirac.Slash.slash, map_add, map_mul, map_one, map_smul,
     ← Complex.coe_smul, Complex.ofReal_mul, Complex.ofReal_ofNat] using h
 
+/-- The lowered-index slashes of Minkowski-orthogonal vectors anticommute. -/
+theorem diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
+    {v w : Vector 3} (h : ⟪v, w⟫ₘ = 0) :
+    Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash w =
+      -(Fermion.Dirac.Slash.slash w * Fermion.Dirac.Slash.slash v) := by
+  have h' := congrArg Fermion.Dirac.endEquivMatrix
+    (Fermion.Dirac.gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h)
+  simpa only [Fermion.Dirac.Slash.slash, map_mul, map_neg] using h'
+
 /-- The square of the lowered-index slash is the Minkowski square. -/
 theorem diracSlash_mul_self (v : Vector 3) :
     Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash v =
       (⟪v, v⟫ₘ : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
   have h := congrArg Fermion.Dirac.endEquivMatrix (Fermion.Dirac.gammaMatrix_mul_self v)
   simpa only [Fermion.Dirac.Slash.slash, map_mul, map_one, map_smul, ← Complex.coe_smul] using h
+
+/-- The spin representative of reflection normal to `e`, up to normalization, is a unit
+for every non-null normal. -/
+theorem isUnit_diracSlash_mul_gamma5 {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) :
+    IsUnit (Fermion.Dirac.Slash.slash e * γ5) := by
+  rw [Fermion.Dirac.Slash.slash, γ5_eq_endEquivMatrix, ← map_mul]
+  exact ((Fermion.Dirac.isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero he).mul
+    Fermion.Dirac.isUnit_gamma5).map Fermion.Dirac.endEquivMatrix
+
+local instance : HasUniqueDiv (Matrix (Fin 4) (Fin 4) ℂ) := .of_isTorsionFree ℂ _
+
+/-- If an even matrix and an odd matrix under a spin reflection with non-null normal
+sum to zero, both matrices vanish. -/
+theorem eq_zero_and_eq_zero_of_reflection_parity {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    {x y : Matrix (Fin 4) (Fin 4) ℂ} (hx : Commute (Fermion.Dirac.Slash.slash e * γ5) x)
+    (hy : (Fermion.Dirac.Slash.slash e * γ5) * y = -(y * (Fermion.Dirac.Slash.slash e * γ5)))
+    (h : x + y = 0) : x = 0 ∧ y = 0 := by
+  have hy' : y * (Fermion.Dirac.Slash.slash e * γ5) =
+      -((Fermion.Dirac.Slash.slash e * γ5) * y) := by rw [hy, neg_neg]
+  have hsplit := (isUnit_diracSlash_mul_gamma5 he).isRegular.left
+    |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hx.symm hy'
+  simp only [one_mul] at hsplit
+  exact hsplit.mp h
+
+/-- The spin reflection normal to `e` commutes with the slash of a vector orthogonal to `e`. -/
+theorem commute_diracSlash_mul_gamma5_diracSlash {e v : Vector 3} (h : ⟪e, v⟫ₘ = 0) :
+    Commute (Fermion.Dirac.Slash.slash e * γ5) (Fermion.Dirac.Slash.slash v) :=
+  TauCeti.commute_mul_of_mul_eq_neg_mul
+    (diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero h) (gamma5_mul_diracSlash v)
 
 /-- The trace of one lowered-index slash vanishes. -/
 @[simp]

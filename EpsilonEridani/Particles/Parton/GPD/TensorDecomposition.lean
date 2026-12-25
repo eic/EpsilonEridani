@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Dirac
 import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
-import Physlib.Relativity.Causality.TimeLike
 
 /-!
 # Tensor structures of the quark GPD
@@ -115,15 +114,13 @@ theorem tensorGpdSandwich_apply (c : Fin 4 → ℂ) (a : {a : Vector 3 // ⟪n̂
 private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (c : Fin 4 → ℂ)
     (hc : tensorGpdSandwich K c = 0) : c 0 = 0 ∧ c 3 = (K.skewness : ℂ) * c 1 := by
-  obtain ⟨e, he, horth⟩ := exists_ne_zero_forall_minkowskiProduct_eq_zero
-    (d := 3) (ι := Fin 3) (by decide) ![n̂, K.p, K.pPrime]
-  have hn : ⟪n̂, e⟫ₘ = 0 := horth 0
-  have hp : ⟪K.p, e⟫ₘ = 0 := horth 1
-  have hp' : ⟪K.pPrime, e⟫ₘ = 0 := horth 2
+  obtain ⟨e, he, hep, hep', hen⟩ := K.exists_reflection_normal le_rfl
+  have hn : ⟪n̂, e⟫ₘ = 0 := by rwa [minkowskiProduct_symm]
+  have hp : ⟪K.p, e⟫ₘ = 0 := by rwa [minkowskiProduct_symm]
+  have hp' : ⟪K.pPrime, e⟫ₘ = 0 := by rwa [minkowskiProduct_symm]
   have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simp [K.avgMomentum_def, hp, hp']
   have hΔ : ⟪K.delta, e⟫ₘ = 0 := by simp [K.delta_def, hp, hp']
-  have hs : ⟪e, e⟫ₘ < 0 := minkowskiProduct_self_neg_of_timeLike_orthogonal
-    ((timeLike_iff_norm_sq_pos _).2 (by rw [K.minkowskiProduct_p_self]; positivity)) he hp
+  have hs := K.minkowskiProduct_self_neg_of_orthogonal_p hm he hep
   have hmC := Complex.ofReal_ne_zero.mpr hm
   have hσ : I • endEquivMatrix (sigmaMatrix n̂ e) = -(N * slash e) := by
     rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero hn, map_smul,
@@ -134,10 +131,7 @@ private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     rw [tensorGpdVertex_apply, hσ, K.minkowskiProduct_delta_normalizedLightConeDirection_eq, hP, hΔ]
     simp [add_mul, smul_smul]
     module
-  have hcomm : slash e * slash K.p = -(slash K.p * slash e) := by
-    have h := diracSlash_anticomm e K.p
-    rw [minkowskiProduct_symm e K.p, hp, Complex.ofReal_zero, mul_zero, zero_smul] at h
-    exact eq_neg_of_add_eq_zero_left h
+  have hcomm := diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero hep
   have hmove : slash e * S₂ = -diracMassShellNumerator K.p (-M) * slash e := by
     simp only [diracMassShellNumerator_def, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
       hcomm, mul_one, one_mul, Complex.ofReal_neg, neg_add, neg_mul, _root_.neg_smul]

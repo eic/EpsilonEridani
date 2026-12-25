@@ -48,6 +48,32 @@ local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
 
+/-- The axial and pseudoscalar structures between the on-shell numerators, with the
+pseudoscalar coefficient left unscaled so it can also be used at zero skewness. -/
+def unscaledAxialGpdSandwich : (ℂ × ℂ) →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
+  diracMassShellSandwich K.p K.pPrime M
+    ((LinearMap.fst ℂ ℂ ℂ).smulRight (N * γ5) + (LinearMap.snd ℂ ℂ ℂ).smulRight γ5)
+
+@[simp]
+theorem unscaledAxialGpdSandwich_apply (c : ℂ × ℂ) :
+    unscaledAxialGpdSandwich K c =
+      S₁ * ((c.1 • N + c.2 • (1 : Matrix (Fin 4) (Fin 4) ℂ)) * γ5) * S₂ := by
+  simp [unscaledAxialGpdSandwich, add_mul]
+
+/-- At strict transfer the unscaled axial and pseudoscalar structures are independent
+on the mass shell. -/
+theorem unscaledAxialGpdSandwich_injective (ht : K.tMom < tZero M K.skewness) :
+    Function.Injective (unscaledAxialGpdSandwich K) := by
+  apply (injective_iff_map_eq_zero (unscaledAxialGpdSandwich K)).2
+  intro c hc
+  have h := congrArg (· * γ5) hc
+  rw [unscaledAxialGpdSandwich_apply] at h
+  simp only [mul_assoc, gamma5_mul_diracMassShellNumerator_mul_gamma5, mul_neg,
+    neg_eq_zero, zero_mul] at h
+  rw [← mul_assoc] at h
+  obtain ⟨h₁, h₂⟩ := (K.diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff ht c.1 c.2).mp h
+  exact Prod.ext h₁ h₂
+
 /-- The axial vertex for the coefficient pair `(Htilde, Etilde)`. Its Dirac bilinear divided
 by two gives the axial light-cone decomposition at nonzero mass. -/
 def axialGpdVertex : ℂ × ℂ →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
@@ -73,6 +99,39 @@ theorem axialGpdSandwich_apply (c : ℂ × ℂ) :
     axialGpdSandwich K c = S₁ * axialGpdVertex K c * S₂ := by
   rw [axialGpdSandwich, diracMassShellSandwich_apply]
 
+/-- The physical axial sandwich rescales the pseudoscalar coefficient by the
+skewness and mass factor `-ξ/M`. -/
+theorem axialGpdSandwich_eq_unscaledAxialGpdSandwich (c : ℂ × ℂ) :
+    axialGpdSandwich K c =
+      unscaledAxialGpdSandwich K (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
+  simp [add_mul, smul_smul]
+
+private def axialGpdCoefficientRescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
+    (ℂ × ℂ) ≃ₗ[ℂ] (ℂ × ℂ) :=
+  let k := Units.mk0 (-(K.skewness : ℂ) / (M : ℂ))
+    (div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm))
+  (LinearEquiv.refl ℂ ℂ).prodCongr (k.mulRightLinearEquiv ℂ)
+
+private theorem axialGpdCoefficientRescale_apply (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
+    (c : ℂ × ℂ) :
+    axialGpdCoefficientRescale K hm hξ c = (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
+  simp [axialGpdCoefficientRescale]
+
+private theorem axialGpdSandwich_eq_comp_rescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
+    axialGpdSandwich K =
+      (unscaledAxialGpdSandwich K).comp (axialGpdCoefficientRescale K hm hξ).toLinearMap := by
+  apply LinearMap.ext
+  intro c
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, axialGpdCoefficientRescale_apply]
+  exact axialGpdSandwich_eq_unscaledAxialGpdSandwich K c
+
+/-- At nonzero mass and skewness, the scaled and unscaled axial sandwiches have the same range. -/
+theorem range_axialGpdSandwich_eq_range_unscaledAxialGpdSandwich (hm : M ≠ 0)
+    (hξ : K.skewness ≠ 0) :
+    LinearMap.range (axialGpdSandwich K) = LinearMap.range (unscaledAxialGpdSandwich K) := by
+  rw [axialGpdSandwich_eq_comp_rescale K hm hξ,
+    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
+
 /-- At the exchanged kinematics the axial vertex is sandwiched between the numerators of the
 original momenta, with the roles of `p` and `p'` exchanged. -/
 theorem axialGpdSandwich_swap :
@@ -85,15 +144,9 @@ theorem axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     axialGpdSandwich K c * γ5 =
       c.1 • (S₁ * N * (-diracMassShellNumerator K.p (-M))) -
         (c.2 * (K.skewness : ℂ) / (M : ℂ)) • (S₁ * (-diracMassShellNumerator K.p (-M))) := by
-  have h : γ5 * (S₂ * γ5) = -diracMassShellNumerator K.p (-M) := by
-    rw [← mul_assoc]
-    simp only [diracMassShellNumerator_def, mul_add, add_mul, gamma5_mul_diracSlash,
-      mul_smul_comm, smul_mul_assoc, mul_one, neg_mul, mul_assoc, γ5_mul_self,
-      Complex.ofReal_neg, _root_.neg_smul]
-    abel
   simp only [axialGpdSandwich_apply, axialGpdVertex_apply, mul_add, add_mul,
-    mul_smul_comm, smul_mul_assoc, mul_assoc, h, smul_smul,
-    mul_neg, neg_div, sub_eq_add_neg]
+    mul_smul_comm, smul_mul_assoc, mul_assoc, gamma5_mul_diracMassShellNumerator_mul_gamma5,
+    smul_smul, mul_neg, neg_div, sub_eq_add_neg]
   module
 
 -- Insert the identity as the middle matrix of the scalar term so both terms
@@ -138,18 +191,9 @@ structures are independent on shell. -/
 theorem axialGpdSandwich_injective (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) :
     Function.Injective (axialGpdSandwich K) := by
-  apply (injective_iff_map_eq_zero (axialGpdSandwich K)).2
-  intro c hc
-  have hz := congrArg (· * γ5) hc
-  rw [axialGpdSandwich_mul_gamma5, zero_mul] at hz
-  have hz' : S₁ * ((-c.1) • N + (c.2 * (K.skewness : ℂ) / (M : ℂ)) • 1) *
-      diracMassShellNumerator K.p (-M) = 0 := by
-    convert hz using 1
-    simp only [mul_add, add_mul, smul_mul_assoc, mul_smul_comm, mul_one,
-      mul_neg, _root_.smul_neg, sub_neg_eq_add, _root_.neg_smul, neg_mul]
-  obtain ⟨h1, h2⟩ := (K.diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff ht _ _).1 hz'
-  exact Prod.ext (neg_eq_zero.mp h1) ((mul_eq_zero.mp ((div_eq_zero_iff.mp h2).resolve_right
-    (Complex.ofReal_ne_zero.mpr hm))).resolve_right (Complex.ofReal_ne_zero.mpr hξ))
+  rw [axialGpdSandwich_eq_comp_rescale K hm hξ]
+  exact (unscaledAxialGpdSandwich_injective K ht).comp
+    (axialGpdCoefficientRescale K hm hξ).injective
 
 /-- Equality of the axial matrix elements for all pairs of on-shell spinors
 determines both coefficients in the nondegenerate region. -/

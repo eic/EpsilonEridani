@@ -6,6 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.Slash
+import EpsilonEridani.Mathematics.LinearAlgebra.FreeModule.Finite.MatrixExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
 
 /-!
 # Dirac bilinears on the mass shell
@@ -218,6 +220,41 @@ theorem diracMassShellSandwich_apply {C : Type*} [AddCommMonoid C] [Module ℂ C
     (p p' : Vector 3) (m : ℝ) (V : C →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ) (c : C) :
     diracMassShellSandwich p p' m V c =
       diracMassShellNumerator p' m * V c * diracMassShellNumerator p m := (rfl)
+
+/-- The spin reflection normal to `e` commutes with the numerator of an orthogonal momentum. -/
+theorem commute_diracSlash_mul_gamma5_diracMassShellNumerator {e p : Vector 3}
+    (h : ⟪e, p⟫ₘ = 0) (m : ℝ) :
+    Commute (slash e * γ5) (diracMassShellNumerator p m) := by
+  rw [diracMassShellNumerator_def]
+  exact (commute_diracSlash_mul_gamma5_diracSlash h).add_right
+    ((Commute.one_right _).smul_right _)
+
+/-- Conjugating a Dirac numerator by chirality negates the numerator with the opposite mass. -/
+theorem gamma5_mul_diracMassShellNumerator_mul_gamma5 (p : Vector 3) (m : ℝ) :
+    γ5 * (diracMassShellNumerator p m * γ5) = -diracMassShellNumerator p (-m) := by
+  rw [← mul_assoc]
+  simp [diracMassShellNumerator_def, gamma5_mul_diracSlash, mul_add, add_mul, mul_assoc,
+    add_comm]
+
+/-- At nonzero mass the Dirac numerator has a two-dimensional image on the mass shell. -/
+theorem rank_diracMassShellNumerator {p : Vector 3} {m : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hm : m ≠ 0) : (diracMassShellNumerator p m).rank = 2 := by
+  have h := trace_eq_mul_rank_of_mul_self_eq_smul (diracMassShellNumerator_mul_self hp)
+  have htrace : (diracMassShellNumerator p m).trace = 2 * (m : ℂ) * (2 : ℂ) := by
+    simp [diracMassShellNumerator_def, trace_smul]
+    ring
+  rw [htrace] at h
+  exact_mod_cast mul_left_cancel₀ (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr hm)) h.symm
+
+/-- At nonzero incoming and outgoing masses, the space of all sandwiched vertex matrices
+has dimension four. -/
+theorem finrank_range_mulLeftRight_diracMassShellNumerator {p p' : Vector 3} {m m' : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m' ^ 2)
+    (hm : m ≠ 0) (hm' : m' ≠ 0) :
+    Module.finrank ℂ (LinearMap.range (LinearMap.mulLeftRight ℂ
+      (diracMassShellNumerator p' m', diracMassShellNumerator p m))) = 4 := by
+  rw [finrank_range_mulLeftRight_matrix, rank_diracMassShellNumerator hp hm,
+    rank_diracMassShellNumerator hp' hm']
 
 /-- An injective sandwiched vertex family has unique coefficients on the physical spinor spaces. -/
 theorem diracMassShellSandwich_coeff_eq {C : Type*} [AddCommMonoid C] [Module ℂ C]

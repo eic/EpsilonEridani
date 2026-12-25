@@ -239,6 +239,16 @@ def normalizedLightConeDirection : Vector d :=
 lemma normalizedLightConeDirection_def :
     K.normalizedLightConeDirection = ⟪K.n, K.avgMomentum⟫ₘ⁻¹ • K.n := (rfl)
 
+/-- With at least three spatial dimensions, a nonzero normal to both hadron momenta and the
+normalized light-cone direction exists. -/
+theorem exists_reflection_normal (hd : 3 ≤ d) :
+    ∃ e : Vector d, e ≠ 0 ∧ ⟪e, K.p⟫ₘ = 0 ∧ ⟪e, K.pPrime⟫ₘ = 0 ∧
+      ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := by
+  obtain ⟨e, he, h⟩ := exists_ne_zero_forall_minkowskiProduct_eq_zero
+    (ι := Fin 3) (by rw [Fintype.card_fin]; omega) ![K.p, K.pPrime, K.normalizedLightConeDirection]
+  exact ⟨e, he, by simpa [minkowskiProduct_symm] using h 0,
+    by simpa [minkowskiProduct_symm] using h 1, by simpa [minkowskiProduct_symm] using h 2⟩
+
 @[simp]
 lemma minkowskiProduct_normalizedLightConeDirection_self :
     ⟪K.normalizedLightConeDirection, K.normalizedLightConeDirection⟫ₘ = 0 := by
