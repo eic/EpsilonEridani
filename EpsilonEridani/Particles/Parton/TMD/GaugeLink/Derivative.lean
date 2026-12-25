@@ -139,15 +139,19 @@ end Linearity
 
 variable [ContinuousLinearMapClass F ℂ C C] [IsMulApplyEqComp F] [IsOneApplyEqSelf F]
 
+/-- A fixed colour transformation commutes with the real derivative of a colour field. -/
+private theorem deriv_map_apply (g : G) (φ : ℝ → C) (t : ℝ) :
+    deriv (fun s => ρ g (φ s)) t = ρ g (deriv φ t) := by
+  simpa only [MonoidHom.coe_toHomUnits, Function.comp_def] using
+    deriv_unit_comp (𝕜 := ℝ) (R := ℂ) (ρ.toHomUnits g) φ t
+
 /-- Under transport to a common base point, the covariant derivative becomes the ordinary
 real derivative. The equality also respects Lean's totalization of derivatives, since link
 transport is an invertible continuous linear map. -/
 theorem deriv_map_apply_add_smul_eq_map_covariantDerivAlong (φ : ℝ → C) (t : ℝ) :
     deriv (fun s => ρ (W x (x + s • v)) (φ s)) t =
       ρ (W x (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  have h := deriv_unit_comp (𝕜 := ℝ) (R := ℂ) (ρ.toHomUnits (W x (x + t • v)))
-  simp only [MonoidHom.coe_toHomUnits, Function.comp_def] at h
-  rw [covariantDerivAlong_def, ← h]
+  rw [covariantDerivAlong_def, ← deriv_map_apply ρ]
   congr 1
   funext s
   exact (W.map_apply_map_apply_add_smul ρ x v t s (φ s)).symm
@@ -177,9 +181,7 @@ its values at the nearby points before differentiation. -/
 theorem covariantDerivAlong_smul (Ω : V → G) (φ : ℝ → C) (t : ℝ) :
     (Ω • W).covariantDerivAlong ρ x v (fun s => ρ (Ω (x + s • v)) (φ s)) t =
       ρ (Ω (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  have h := deriv_unit_comp (𝕜 := ℝ) (R := ℂ) (ρ.toHomUnits (Ω (x + t • v)))
-  simp only [MonoidHom.coe_toHomUnits, Function.comp_def] at h
-  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← h]
+  rw [covariantDerivAlong_def, covariantDerivAlong_def, ← deriv_map_apply ρ]
   congr 1
   funext s
   exact W.map_smul_apply_map_apply ρ Ω _ _ (φ s)
