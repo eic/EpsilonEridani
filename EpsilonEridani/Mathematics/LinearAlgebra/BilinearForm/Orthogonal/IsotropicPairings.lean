@@ -85,22 +85,25 @@ theorem exists_apply_self_neg_of_two_lt_finrank [FiniteDimensional K V]
 
 end OrderedField
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
-  (g : LinearMap.BilinForm ℝ V) {p q : V}
+private theorem projected_pairing_div_bounds {D d r : ℝ} (hD : 0 ≤ D) (hr : 0 ≤ r)
+    (h : d ^ 2 ≤ D * r) : d / D * D = d ∧ d ^ 2 / D ≤ r := by
+  have hd : D = 0 → d = 0 := by
+    intro hzero
+    exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using h)
+  refine ⟨div_mul_cancel_of_imp hd, ?_⟩
+  rcases hD.eq_or_lt with hzero | hpos
+  · simpa only [← hzero, div_zero] using hr
+  · exact (div_le_iff₀ hpos).2 (h.trans_eq (mul_comm D r))
 
-/-- Let `g` be symmetric and nondegenerate in finite dimension at least three, with `g p p > 0`
-and `g` negative semidefinite on `p^⊥`. An isotropic vector with pairings `g p ℓ = u`
-and `g q ℓ = c` exists exactly when the squared projected pairing is at most the product of
-the squared projected lengths. -/
-theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerate)
-    (hdim : 2 < Module.finrank ℝ V) (hp : 0 < g p p)
-    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {u c : ℝ} :
-    (∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c) ↔
-      (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p) := by
-  refine ⟨?_, ?_⟩
-  · rintro ⟨ℓ, hℓ, rfl, rfl⟩
-    simpa only [hℓ, sub_zero] using sub_apply_mul_div_sq_le g (q := q) (ℓ := ℓ) hg hp hneg
-  intro h
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] (g : LinearMap.BilinForm ℝ V) {p q : V}
+
+private theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
+    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {w : V} (hpw : g p w = 0) (hqw : g q w = 0)
+    (hww : g w w < 0) {u c : ℝ}
+    (h : (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p)) :
+    ∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c := by
+  -- Write `ℓ = (u / g p p) • p + (-(d / D)) • z + scale • w`.
+  -- The first two coefficients prescribe the pairings, and `scale` cancels the remaining square.
   let z := g.orthogonalProjectionCompl p q
   let D := (g p q) ^ 2 / g p p - g q q
   have hz : g z p = 0 := g.apply_orthogonalProjectionCompl_eq_zero hp.ne' q
@@ -108,20 +111,10 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerat
     rw [g.orthogonalProjectionCompl_pairing, hg.eq q p]
     ring
   have hD : 0 ≤ D := neg_nonpos.mp (hzz ▸ hneg z hz)
-  obtain ⟨w, hpw, hqw, hww⟩ := exists_apply_self_neg_of_two_lt_finrank g hg hnd hdim hp hneg
-    (q := q)
   have hwp := (hg.eq _ _).trans hpw
   let d := c - g p q * u / g p p
-  -- If the projected length vanishes, the angular bound forces the residual pairing to vanish.
-  have hcomponent : d / D * D = d ∧ d ^ 2 / D ≤ u ^ 2 / g p p := by
-    rcases hD.eq_or_lt with hzero | hpos
-    · have hdSq : d ^ 2 ≤ D * (u ^ 2 / g p p) := h
-      rw [← hzero, zero_mul] at hdSq
-      have hd : d = 0 := by nlinarith
-      refine ⟨by simp [hd], ?_⟩
-      rw [← hzero, div_zero]
-      positivity
-    · exact ⟨div_mul_cancel₀ _ hpos.ne', (div_le_iff₀ hpos).2 (h.trans_eq (mul_comm D _))⟩
+  have hcomponent : d / D * D = d ∧ d ^ 2 / D ≤ u ^ 2 / g p p :=
+    projected_pairing_div_bounds hD (by positivity) h
   have hcomponent_sq : (-(d / D)) ^ 2 * -D = -(d ^ 2 / D) := by
     calc
       _ = -((d / D) * (d / D * D)) := by ring
@@ -150,5 +143,23 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerat
     rw [neg_mul_neg, hcomponent.1]
     dsimp only [d]
     ring
+
+/-- Let `g` be symmetric and nondegenerate in finite dimension at least three, with `g p p > 0`
+and `g` negative semidefinite on `p^⊥`. An isotropic vector with pairings `g p ℓ = u`
+and `g q ℓ = c` exists exactly when the squared projected pairing is at most the product of
+the squared projected lengths. -/
+theorem exists_isotropic_with_pairings_iff [FiniteDimensional ℝ V] (hg : g.IsSymm)
+    (hnd : g.Nondegenerate)
+    (hdim : 2 < Module.finrank ℝ V) (hp : 0 < g p p)
+    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {u c : ℝ} :
+    (∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c) ↔
+      (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p) := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨ℓ, hℓ, rfl, rfl⟩
+    simpa only [hℓ, sub_zero] using sub_apply_mul_div_sq_le g (q := q) (ℓ := ℓ) hg hp hneg
+  · intro h
+    obtain ⟨w, hpw, hqw, hww⟩ := exists_apply_self_neg_of_two_lt_finrank g hg hnd hdim hp hneg
+      (q := q)
+    exact exists_isotropic_of_sq_le g hg hp hneg hpw hqw hww h
 
 end EpsilonEridani.IsotropicPairings

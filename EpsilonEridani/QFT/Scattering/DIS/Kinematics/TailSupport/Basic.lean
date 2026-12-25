@@ -150,14 +150,14 @@ def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
       0 < g p e.pX ∧ g p p ≤ g e.pX e.pX :=
   (Iff.rfl)
 
-/-- A null photon within the energy cutoff yields a tail event if the remaining target-frame
-transfer is nonnegative and the true virtuality meets the hadronic mass threshold. The event
+/-- A null photon within the energy cutoff yields a tail event if the hadronic energy is
+positive and the true virtuality meets the hadronic mass threshold. The event
 has the given scattered lepton and photon, with the displayed hadronic energy, invariant mass
 and true invariants. -/
 theorem exists_mem_tailEvents_of_photon {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
     {k p kPrime photon : V} {ω : ℝ} (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
-    (hp : 0 < g p p) (hll : g photon photon = 0) (hu : g p photon ∈ Set.Icc 0 ω)
-    (hua : g p photon ≤ g p (k - kPrime))
+    (hll : g photon photon = 0) (hu : g p photon ∈ Set.Icc 0 ω)
+    (henergy_pos : 0 < g p p + (g p (k - kPrime) - g p photon))
     (hW : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon ≤
       2 * (g p (k - kPrime) - g p photon)) :
     let ν := g p (k - kPrime) - g p photon
@@ -180,8 +180,7 @@ theorem exists_mem_tailEvents_of_photon {g : Bilin V} (hg : g.IsSymm) (l : Emiss
     rw [e.apply_pX_self g hg l, htransfer, hQ2]
   refine ⟨e, mem_tailEvents_iff.2 ⟨rfl, rfl, hk', hpk', hll, hu.1, hu.2, ?_, ?_⟩,
     rfl, rfl, henergy, hmass, ?_⟩
-  · rw [henergy]
-    exact add_pos_of_pos_of_nonneg hp (sub_nonneg.mpr hua)
+  · rwa [henergy]
   · rw [hmass]
     linarith
   · ext
@@ -253,27 +252,18 @@ theorem exists_mem_tailSupport_electronMethod_toReconstructedInvariants_eq (hg :
     ∃ t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
         (electronMethod g k p kPrime),
       t.toReconstructedInvariants = electronMethod g k p kPrime := by
-  -- The event without a photon, whose hadrons carry `p + q_e`.
-  obtain ⟨e, hek, hep, hekp, he, hepX⟩ : ∃ e : RadiativeEvent V, e.k = k ∧ e.p = p ∧
-      e.kPrime = kPrime ∧ e.photon = 0 ∧ e.pX = p + (k - kPrime) :=
-    ⟨⟨k, p, kPrime, 0, p + (k - kPrime), by abel⟩, rfl, rfl, rfl, rfl, rfl⟩
-  have hpX : e.pX - e.p = k - kPrime := by rw [hepX, hep, add_sub_cancel_left]
-  -- Its invariant mass exceeds the target mass by `2 p·q_e (1 - x_e) ≥ 0`.
-  have hW : g e.pX e.pX = g p p + 2 * g p (k - kPrime) - (electronMethod g k p kPrime).Q2 := by
-    rw [e.apply_pX_self g hg l, trueInvariants_Q2_eq_neg_apply_pX_sub_p, hpX, hep,
-      electronMethod_Q2]
   have hQ : (electronMethod g k p kPrime).Q2 ≤ 2 * g p (k - kPrime) := by
     rw [electronMethod_x, div_le_one (by positivity)] at hx
     rwa [electronMethod_Q2]
+  obtain ⟨e, he, hekp, hphoton, -, -, -⟩ :=
+    exists_mem_tailEvents_of_photon hg l (photon := 0) hk' hpk' (by simp)
+      (by simpa using hω) (by simpa using add_pos_of_nonneg_of_pos hp hpq)
+      (by simpa using hQ)
+  obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
   have hm : electronMethod g e.k e.p e.kPrime = electronMethod g k p kPrime := by
     rw [hek, hep, hekp]
-  refine ⟨e.trueInvariants g l, mem_tailSupport_iff.2 ⟨e, ?_, hm, rfl⟩, ?_⟩
-  · rw [mem_tailEvents_iff, hekp, he]
-    refine ⟨hek, hep, hk', hpk', by simp, by simp, by simpa using hω, ?_, by linarith⟩
-    rw [hepX, map_add]
-    linarith
-  · rw [← hm]
-    exact (e.electronMethod_eq_trueInvariants_of_photon_eq_zero g l he).symm
+  exact ⟨e.trueInvariants g l, mem_tailSupport_iff.2 ⟨e, he, hm, rfl⟩,
+    (e.electronMethod_eq_trueInvariants_of_photon_eq_zero g l hphoton).symm.trans hm⟩
 
 /-- For massless leptons and a symmetric `g`, the electron-method tail support for initial-state
 emission at the reconstruction of `k`, `p`, `k'` contains the true invariants of the event in which

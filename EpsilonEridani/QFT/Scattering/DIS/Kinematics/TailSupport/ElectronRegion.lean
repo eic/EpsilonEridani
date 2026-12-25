@@ -118,8 +118,10 @@ theorem mem_tailSupport_electronMethod_iff [FiniteDimensional ℝ V]
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
     rw [hql]
     ring
-  obtain ⟨e, he, hekp, -, -, -, ht⟩ := exists_mem_tailEvents_of_photon hg l hk' hpk' hp hll
-    (by simpa only [hpl] using hu) (by rwa [hpl]) (by rwa [hQ2, hpl])
+  obtain ⟨e, he, hekp, -, -, -, ht⟩ := exists_mem_tailEvents_of_photon hg l hk' hpk' hll
+    (by simpa only [hpl] using hu)
+    (by rw [hpl]; exact add_pos_of_pos_of_nonneg hp (sub_nonneg.mpr hua))
+    (by rwa [hQ2, hpl])
   obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
   refine mem_tailSupport_iff.2 ⟨e, he, by rw [hek, hep, hekp], ht.trans ?_⟩
   rw [hQ2, hpl]
