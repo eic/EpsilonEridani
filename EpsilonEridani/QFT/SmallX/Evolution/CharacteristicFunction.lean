@@ -112,7 +112,8 @@ theorem bfklChi_one_half : bfklChi (1 / 2) = 4 * log 2 := by
 theorem contDiffAt_bfklChi {n : WithTop ℕ∞} (hγ : ∀ n : ℤ, γ ≠ n) : ContDiffAt ℝ n bfklChi γ := by
   have h₀ := TauCeti.ne_neg_natCast_of_forall_ne_intCast hγ
   have h₁ := TauCeti.one_sub_ne_neg_natCast_of_forall_ne_intCast hγ
-  exact (contDiffAt_const.sub (contDiffAt_digamma h₀)).sub (contDiffAt_digamma_one_sub h₁)
+  exact (contDiffAt_const.sub (contDiffAt_digamma h₀)).sub
+    ((contDiffAt_digamma h₁).fun_comp γ (contDiffAt_const.sub contDiffAt_id))
 
 /-- The derivatives of the characteristic function away from the integers:
 `χ⁽ᵏ⁾(γ) = -ψ⁽ᵏ⁾(γ) - (-1)ᵏ ψ⁽ᵏ⁾(1 - γ)` for `k ≥ 1`. -/
@@ -123,7 +124,7 @@ theorem iteratedDeriv_bfklChi {k : ℕ} (hk : 0 < k) (hγ : ∀ n : ℤ, γ ≠ 
   have h₁ := TauCeti.one_sub_ne_neg_natCast_of_forall_ne_intCast hγ
   have h : bfklChi = fun t ↦ (2 * digamma 1 - digamma t) - digamma (1 - t) := funext bfklChi_def
   rw [h, iteratedDeriv_fun_sub (contDiffAt_const.sub (contDiffAt_digamma h₀))
-    (contDiffAt_digamma_one_sub h₁),
+    ((contDiffAt_digamma h₁).fun_comp γ (contDiffAt_const.sub contDiffAt_id)),
     iteratedDeriv_const_sub hk, iteratedDeriv_neg, iteratedDeriv_comp_const_sub]
   simp only [smul_eq_mul]
 
