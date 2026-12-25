@@ -71,7 +71,9 @@ object.
 * `EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic`: at every real index
   `σ > 0` the moment of `[1 / (1 - z)]₊` is the continued harmonic sum,
   `⟨[1 / (1 - z)]₊, z ^ (σ - 1)⟩ = -S₁(σ - 1)`, extending `plusOneMinus_pow` off the integers.
-* `EpsilonEridani.plusOneMinus_one_sub_pow_succ`: its shifted monomial moments are
+* `EpsilonEridani.plusOneMinus_one_sub_rpow`: its pairing with `(1 - z) ^ t` is `1 / t` for every
+  real `t > 0`, unbounded as `t → 0⁺` although `0 ≤ (1 - z) ^ t ≤ 1` on `[0, 1]`;
+  `EpsilonEridani.plusOneMinus_one_sub_pow_succ` is the case of the shifted monomial moments,
   `⟨[1 / (1 - z)]₊, (1 - z) ^ (j + 1)⟩ = 1 / (j + 1)`.
 
 ## The hypothesis on the test function
@@ -438,19 +440,32 @@ theorem ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic {σ : ℝ} (hσ 
     ((plusOneMinus fun z => z ^ (σ - 1) : ℝ) : ℂ) = -complexHarmonic (σ - 1) := by
   rw [ofReal_plusOneMinus_rpow_sub_one, integral_cpow_sub_one_sub_one_div_one_sub (by simpa)]
 
-/-- The pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`. These shifted monomials vanish
+/-- The pairing with `(1 - z) ^ t` at a real exponent `t > 0` is `1 / t`. These test functions
+vanish at the subtraction point and lie between `0` and `1` on `[0, 1]`, so as `t → 0⁺` the
+pairing of `[1 / (1 - z)]₊` with test functions bounded by `1` is unbounded. -/
+@[simp]
+theorem plusOneMinus_one_sub_rpow {t : ℝ} (ht : 0 < t) :
+    plusOneMinus (fun z => (1 - z) ^ t) = 1 / t := by
+  rw [plusOneMinus_def, plusFunctional_def]
+  calc
+    _ = ∫ z in (0 : ℝ)..1, (1 - z) ^ (t - 1) := by
+      refine intervalIntegral.integral_congr_ae ?_
+      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
+      rw [sub_self, Real.zero_rpow ht.ne', sub_zero,
+        Real.rpow_sub_one (sub_ne_zero.mpr hz.symm), div_eq_inv_mul]
+    _ = _ := by
+      rw [integral_comp_sub_left (fun s : ℝ => s ^ (t - 1)) 1,
+        integral_rpow (Or.inl (by linarith))]
+      simp [Real.zero_rpow ht.ne']
+
+/-- The pairing with `(1 - z)^(j + 1)` is `1 / (j + 1)`, the case of
+`plusOneMinus_one_sub_rpow` at a positive integer exponent. These shifted monomials vanish
 at the subtraction point. -/
 @[simp]
 theorem plusOneMinus_one_sub_pow_succ (j : ℕ) :
     plusOneMinus (fun z => (1 - z) ^ (j + 1)) = 1 / (j + 1 : ℝ) := by
-  rw [plusOneMinus_def, plusFunctional_def]
-  calc
-    _ = ∫ z in (0 : ℝ)..1, (1 - z) ^ j := by
-      refine intervalIntegral.integral_congr_ae ?_
-      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
-      simp [pow_succ', sub_ne_zero.mpr hz.symm]
-    _ = _ := by
-      rw [integral_comp_sub_left (fun t : ℝ => t ^ j) 1]
-      simp [integral_pow]
+  have h := plusOneMinus_one_sub_rpow (t := ((j + 1 : ℕ) : ℝ)) (by positivity)
+  simp only [Real.rpow_natCast] at h
+  exact_mod_cast h
 
 end EpsilonEridani
