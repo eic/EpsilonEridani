@@ -127,7 +127,7 @@ theorem reInFrame_apply (i j : Fin 3) :
 @[simp]
 theorem trace_reInFrame : (reInFrame F ρ).trace = ρ.trace.re := by
   rw [reInFrame_def, trace_mul_cycle, (mem_orthogonalGroup_iff' _ _).mp F.property, one_mul]
-  simp [trace]
+  exact (AddMonoidHom.map_trace Complex.reAddGroupHom ρ).symm
 
 /-- The real part of the trace of `ρ` is the sum of its diagonal components in any frame. -/
 theorem re_trace_eq_reInFrame :
@@ -151,6 +151,21 @@ theorem reInFrame_transpose_mul_mul_map_ofReal (R : Matrix (Fin 3) (Fin 3) ℝ) 
       (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F := by ext; simp
   rw [reInFrame_def, h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hA, Matrix.one_mul,
     Matrix.mul_assoc, hA, Matrix.mul_one]
+
+/-- Every real positive semidefinite matrix `R` of unit trace is the matrix of components, in the
+frame `F`, of a density matrix: a positive semidefinite matrix of unit trace. -/
+theorem exists_posSemidef_reInFrame_eq {R : Matrix (Fin 3) (Fin 3) ℝ} (hR : R.PosSemidef)
+    (htr : R.trace = 1) :
+    ∃ ρ : Matrix (Fin 3) (Fin 3) ℂ, ρ.PosSemidef ∧ ρ.trace = 1 ∧ reInFrame F ρ = R := by
+  have hre := reInFrame_transpose_mul_mul_map_ofReal F R
+  set A := (F : Matrix (Fin 3) (Fin 3) ℝ)
+  refine ⟨(Aᵀ * R * A).map ((↑) : ℝ → ℂ), ?_, ?_, hre⟩
+  · refine posSemidef_map_ofReal_iff.mpr ?_
+    simpa [conjTranspose_eq_transpose_of_trivial] using hR.conjTranspose_mul_mul_same A
+  · have h : (Aᵀ * R * A).trace = 1 := by
+      rw [trace_mul_cycle, (mem_orthogonalGroup_iff _ _).mp F.property, Matrix.one_mul, htr]
+    rw [← Complex.ofReal_one, ← h]
+    exact (AddMonoidHom.map_trace Complex.ofRealHom _).symm
 
 /-- The angular distribution, up to normalisation, of the decay of a spin-one state with density
 matrix `ρ` into a final state of angular-momentum projection `±1` along the direction `n`, such
@@ -257,7 +272,7 @@ theorem re_tensorPolarization_spinOneMatrix_reInFrame (i j : Fin 3) :
       (if i = j then ρ.trace.re else 0) - 3 / 2 * (reInFrame F ρ i j + reInFrame F ρ j i) := by
   have ht : ((reInFrame F ρ).map ((↑) : ℝ → ℂ)).trace = (ρ.trace.re : ℂ) := by
     rw [← trace_reInFrame F ρ]
-    simp [trace]
+    exact (AddMonoidHom.map_trace Complex.ofRealHom _).symm
   rw [Spin.tensorPolarization_spinOneMatrix, ht]
   split_ifs <;> simp
 
@@ -461,19 +476,11 @@ theorem exists_posSemidef_of_mem_polarizationRegion {p : ℝ × ℝ × ℝ}
     rw [trace_fin_three, h₀₀, h₁₁, h₂₂]
     field_simp
     ring
-  have hA := (mem_orthogonalGroup_iff _ _).mp F.property
-  have hre := reInFrame_transpose_mul_mul_map_ofReal F R₀
-  set A := (F : Matrix (Fin 3) (Fin 3) ℝ)
-  have hρtr : ((Aᵀ * R₀ * A).map ((↑) : ℝ → ℂ)).trace = 1 := by
-    have h : (Aᵀ * R₀ * A).trace = 1 := by rw [trace_mul_cycle, hA, Matrix.one_mul, htr]
-    rw [← Complex.ofReal_one, ← h]
-    simp [trace]
-  refine ⟨(Aᵀ * R₀ * A).map (↑), ?_, hρtr, ?_⟩
-  · refine posSemidef_map_ofReal_iff.mpr ?_
-    simpa [conjTranspose_eq_transpose_of_trivial] using hR₀psd.conjTranspose_mul_mul_same A
-  · rw [lambdaTheta_def, lambdaPhi_def, lambdaThetaPhi_def, hre, hρtr, Complex.one_re, h₀₀, h₁₁,
-      h₂₂, h₀₂, h₂₀]
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> field_simp <;> ring
+  obtain ⟨ρ, hρ, hρtr, hre⟩ := exists_posSemidef_reInFrame_eq F hR₀psd htr
+  refine ⟨ρ, hρ, hρtr, ?_⟩
+  rw [lambdaTheta_def, lambdaPhi_def, lambdaThetaPhi_def, hre, hρtr, Complex.one_re, h₀₀, h₁₁,
+    h₂₂, h₀₂, h₂₀]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> field_simp <;> ring
 
 /-- **The physical region of the polarization coefficients.** In any frame, a point
 `(λ_θ, λ_φ, λ_θφ)` is the coefficient triple of some density matrix if and only if it lies in
