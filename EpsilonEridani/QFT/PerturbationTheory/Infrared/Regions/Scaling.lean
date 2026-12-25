@@ -408,6 +408,13 @@ theorem HasScalingLE.congr' (h : HasScalingLE L s Q k) (he : k =ᶠ[𝓝[>] 0] p
   ⟨h.plus.congr' (he.fun_comp L.plus) .rfl, h.minus.congr' (he.fun_comp L.minus) .rfl,
     h.transverse.congr' (he.fun_comp fun x => B (L.transverseProj x) (L.transverseProj x)) .rfl⟩
 
+/-- An eventual equality of momentum families preserves exact scaling. -/
+theorem HasScaling.congr' (h : HasScaling L s Q k) (he : k =ᶠ[𝓝[>] 0] p) : HasScaling L s Q p :=
+  ⟨(he.fun_comp L.plus).symm.trans_isTheta h.plus,
+    (he.fun_comp L.minus).symm.trans_isTheta h.minus,
+    (he.fun_comp fun x => B (L.transverseProj x) (L.transverseProj x)).symm.trans_isTheta
+      h.transverse⟩
+
 /-- **A lower bound fixes the exponents.** If the momentum `k` has scaling `s` and is bounded by
 the scaling `t`, then `t ≤ s`, provided `Q ≠ 0`: each component of order `lam ^ e` is bounded by
 `lam ^ e'` only if `e' ≤ e`. -/
@@ -648,6 +655,18 @@ theorem HasScalingLE.sum {ι : Type*} {S : Finset ι} (hS : S.Nonempty) {σ : ι
     rw [Finset.inf'_cons hS, Finset.sum_cons]
     exact (h a (Finset.mem_cons_self a S)).add hB htr
       (ih fun i hi => h i (Finset.mem_cons_of_mem hi))
+
+omit hB htr in
+/-- A finite sum that eventually vanishes and contains a momentum with exact scaling at a nonzero
+hard scale must contain at least one other term. -/
+theorem HasScaling.nonempty_erase_of_eventually_sum_eq_zero {ι : Type*} [DecidableEq ι]
+    {S : Finset ι} {k : ι → ℝ → V} {i : ι} (hi : HasScaling L s Q (k i)) (hiS : i ∈ S)
+    (hsum : (fun lam => ∑ j ∈ S, k j lam) =ᶠ[𝓝[>] 0] 0) (hQ : Q ≠ 0) :
+    (S.erase i).Nonempty := by
+  by_contra h
+  have hS : S = {i} := by
+    simpa [Finset.not_nonempty_iff_eq_empty.mp h] using (Finset.insert_erase hiS).symm
+  exact hi.not_eventuallyEq_zero hQ (by simpa [hS] using hsum)
 
 /-- **Momentum conservation constrains the scalings.** If the momenta `k j`, `j ∈ S`, eventually
 sum to zero, the momentum `k i` has scaling `σ i` and every other `k j` is bounded by `σ j`, then
