@@ -240,9 +240,11 @@ decimal in scientific notation, or the numerator of a charge in thirds. -/
 @[simp]
 theorem parseSignedNat_exponentChars (e : ℤ) : parseSignedNat (exponentChars e) = some e := by
   unfold exponentChars
-  split_ifs with he <;>
-    simp [parseSignedNat, List.leftpad, parseNat_replicate_zero_append _ Nat.toDigits_ne_nil,
-      abs_of_neg, abs_of_nonneg, le_of_not_gt, he]
+  split_ifs with he
+  · simp [parseSignedNat, List.leftpad, parseNat_replicate_zero_append _ Nat.toDigits_ne_nil,
+      abs_of_neg he]
+  · simp [parseSignedNat, List.leftpad, parseNat_replicate_zero_append _ Nat.toDigits_ne_nil,
+      abs_of_nonneg (not_lt.mp he)]
 
 /-- The magnitude of a decimal in scientific notation, as `1.3957039E-01`: the first digit of the
 mantissa, a decimal point, its remaining digits, `E` and the exponent that gives the same value.
@@ -368,13 +370,14 @@ theorem scientificChars_ne_nil (d : Decimal) : scientificChars d ≠ [] := by
 private theorem scientificChars_ne_cons_minus (d : Decimal) (l : List Char) :
     scientificChars d ≠ '-' :: l := by
   intro h
-  have hm : '-' ∈ (Nat.toDigits 10 d.mantissa.natAbs).take 1 := by
-    rcases hds : Nat.toDigits 10 d.mantissa.natAbs with _ | ⟨c, t⟩
-    · exact absurd hds Nat.toDigits_ne_nil
-    · rw [scientificChars, hds] at h
-      simp_all
-  have := Nat.isDigit_of_mem_toDigits (by decide) (le_refl _) (List.mem_of_mem_take hm)
-  exact absurd this (by decide)
+  rcases hds : Nat.toDigits 10 d.mantissa.natAbs with _ | ⟨c, t⟩
+  · exact Nat.toDigits_ne_nil hds
+  · rw [scientificChars, hds] at h
+    simp only [List.take_succ_cons, List.take_zero, List.cons_append, List.nil_append,
+      List.cons.injEq] at h
+    have hm : '-' ∈ Nat.toDigits 10 d.mantissa.natAbs := hds ▸ h.1 ▸ List.mem_cons_self
+    exact Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (by decide) (by decide) (by decide)
+      _ hm
 
 /-- A value field holding a signed decimal, padded with blanks, parses to that decimal. -/
 theorem parseBlankOr_signedScientificChars_append_replicate (d : Decimal) (b : ℕ) :
