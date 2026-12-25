@@ -292,11 +292,11 @@ theorem tensorForceOperator_tripletD1Wave (w : ℝ → ℝ) {χ : ℂ² ⊗[ℂ]
     tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one (by simp [norm_smul, hx]) hχ]
   simp only [Pi.sub_apply, Pi.smul_apply, tripletS1Wave_apply, tripletD1Wave_apply]
   match_scalars
-  · have hx' : (‖x‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hx
+  · simp only [Complex.coe_algebraMap]
+    have hx' : (‖x‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hx
     have hπ : ((√(4 * π) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by positivity : √(4 * π) ≠ 0)
     have h8 : ((√8 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by positivity : √8 ≠ 0)
     field_simp
-    rw [Complex.coe_algebraMap]
     linear_combination -((w ‖x‖ : ℝ) : ℂ) * ofReal_sqrt_eight_sq
   · ring
 
@@ -602,13 +602,14 @@ theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletD1Wave 
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletS1Wave u' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
       √8 * (μ.toSphere.real univ / (4 * π)) * (u' r * w r / r ^ 2) * inner ℂ χ' χ := by
-  -- Write the bra as the channel sum `ψ_S(u', χ') + ψ_D(0, χ')` and apply the channel-sum
-  -- integral.
-  rw [tensorForceOperator_tripletD1Wave _ hχ, sub_eq_add_neg, ← neg_smul, ← tripletS1Wave_smul_left,
-    ← tripletD1Wave_smul_left, ← add_zero (tripletS1Wave u' χ'),
-    ← tripletD1Wave_zero_left χ',
-    integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr]
-  push_cast [Pi.zero_apply, Pi.smul_apply, smul_eq_mul]
+  -- The channel-sum integral with bra amplitudes `(u', 0)` and ket amplitudes `(√8 w, -2 w)`.
+  have h := integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ u' 0 (√8 • w)
+    ((-2 : ℝ) • w) χ' hχ hr
+  simp only [tripletD1Wave_zero_left, add_zero, tripletS1Wave_smul_left,
+    tripletD1Wave_smul_left] at h
+  simp only [neg_smul, ← sub_eq_add_neg] at h
+  rw [tensorForceOperator_tripletD1Wave _ hχ, h]
+  push_cast [Pi.zero_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
 /-- The `³D₁`-`³D₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
@@ -619,13 +620,14 @@ theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletD1Wave 
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
       -2 * (μ.toSphere.real univ / (4 * π)) * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
-  -- Write the bra as the channel sum `ψ_S(0, χ') + ψ_D(w', χ')` and apply the channel-sum
-  -- integral.
-  rw [tensorForceOperator_tripletD1Wave _ hχ, sub_eq_add_neg, ← neg_smul, ← tripletS1Wave_smul_left,
-    ← tripletD1Wave_smul_left, ← zero_add (tripletD1Wave w' χ'),
-    ← tripletS1Wave_zero_left χ',
-    integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr]
-  push_cast [Pi.zero_apply, Pi.smul_apply, smul_eq_mul]
+  -- The channel-sum integral with bra amplitudes `(0, w')` and ket amplitudes `(√8 w, -2 w)`.
+  have h := integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ 0 w' (√8 • w)
+    ((-2 : ℝ) • w) χ' hχ hr
+  simp only [tripletS1Wave_zero_left, zero_add, tripletS1Wave_smul_left,
+    tripletD1Wave_smul_left] at h
+  simp only [neg_smul, ← sub_eq_add_neg] at h
+  rw [tensorForceOperator_tripletD1Wave _ hχ, h]
+  push_cast [Pi.zero_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
 namespace DeuteronWave
@@ -639,8 +641,9 @@ theorem integral_toSphere_inner_orbitalSpinWave_orbitalSpinWave (ψ' ψ : Deuter
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (ψ'.orbitalSpinWave χ' (r • (n : ℝ³)))
         (ψ.orbitalSpinWave χ (r • (n : ℝ³))) ∂μ.toSphere =
       μ.toSphere.real univ / (4 * π) * ((ψ'.uS r * ψ.uS r + ψ'.uD r * ψ.uD r) / r ^ 2) *
-        inner ℂ χ' χ :=
-  integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr
+        inner ℂ χ' χ := by
+  rw [orbitalSpinWave_def, orbitalSpinWave_def]
+  exact integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr
 
 /-- The matrix element of the tensor operator between two deuteron wave functions on the sphere of
 radius `r > 0`, for `χ` in the spin triplet: by the channel matrix elements,
@@ -654,11 +657,13 @@ theorem integral_toSphere_inner_orbitalSpinWave_tensorForceOperator_orbitalSpinW
       μ.toSphere.real univ / (4 * π) *
         ((√8 * (ψ'.uS r * ψ.uD r + ψ'.uD r * ψ.uS r) - 2 * (ψ'.uD r * ψ.uD r)) / r ^ 2) *
         inner ℂ χ' χ := by
-  rw [tensorForceOperator_orbitalSpinWave ψ hχ, sub_eq_add_neg, ← neg_smul,
-    ← tripletS1Wave_smul_left, ← tripletD1Wave_smul_left, ← tripletD1Wave_smul_left,
-    ← tripletD1Wave_add_left, orbitalSpinWave_def,
-    integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr]
-  push_cast [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  -- The channel-sum integral with ket amplitudes `(√8 u_D, √8 u_S - 2 u_D)`.
+  have h := integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ ψ'.uS ψ'.uD (√8 • ψ.uD)
+    (√8 • ψ.uS + (-2 : ℝ) • ψ.uD) χ' hχ hr
+  simp only [tripletS1Wave_smul_left, tripletD1Wave_add_left, tripletD1Wave_smul_left] at h
+  simp only [neg_smul, ← sub_eq_add_neg] at h
+  rw [tensorForceOperator_orbitalSpinWave ψ hχ, orbitalSpinWave_def, h]
+  push_cast [Pi.add_apply, Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
 /-- For the volume measure, of total mass `4π` on the unit sphere, the angular integral of the
