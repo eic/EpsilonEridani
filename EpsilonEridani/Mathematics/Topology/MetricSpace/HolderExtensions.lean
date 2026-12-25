@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Holder
 
 /-!
-# The difference quotient of a Hölder function
+# The difference quotient of a Hölder function, and Hölder functions of two variables
 
 A function `(C, r)`-Hölder on a set `s` has difference quotients bounded by
 `C * dist x y ^ (r - 1)` on `s`. For `r < 1` the bound blows up on the diagonal, but on the real
@@ -19,6 +19,8 @@ integrable against a kernel `1 / |x - y|`.
 
 * `HolderOnWith.dist_div_dist_le`: `dist (f x) (f y) / dist x y ≤ C * dist x y ^ (r - 1)` for
   `x, y ∈ s`.
+* `HolderWith.uncurry_left`, `HolderWith.uncurry_right`: a `(C, r)`-Hölder function of two
+  variables is `(C, r)`-Hölder in each variable separately.
 -/
 
 public section
@@ -40,3 +42,19 @@ theorem dist_div_dist_le (hf : HolderOnWith C r f s) (hx : x ∈ s) (hy : y ∈ 
     exact hf.dist_le hx hy
 
 end HolderOnWith
+
+namespace HolderWith
+
+variable {Z : Type*} [PseudoMetricSpace Z] {g : X → Y → Z}
+
+/-- A `(C, r)`-Hölder function of two variables is `(C, r)`-Hölder in its second variable. -/
+theorem uncurry_left (x : X) (hg : HolderWith C r (Function.uncurry g)) :
+    HolderWith C r (g x) := fun y y' ↦ by
+  simpa [Prod.edist_eq] using hg (x, y) (x, y')
+
+/-- A `(C, r)`-Hölder function of two variables is `(C, r)`-Hölder in its first variable. -/
+theorem uncurry_right (y : Y) (hg : HolderWith C r (Function.uncurry g)) :
+    HolderWith C r fun x ↦ g x y := fun x x' ↦ by
+  simpa [Prod.edist_eq] using hg (x, y) (x', y)
+
+end HolderWith

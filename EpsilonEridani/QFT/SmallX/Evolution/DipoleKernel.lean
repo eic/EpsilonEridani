@@ -6,8 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.MeasureTheory.Integral.NormRpow
+public import EpsilonEridani.Mathematics.MeasureTheory.Integral.NormRpowExtensions
+public import EpsilonEridani.Mathematics.Topology.MetricSpace.HolderExtensions
 
 /-!
 # The leading-order dipole kernel and the real-virtual cancellation
@@ -61,6 +61,8 @@ its singularities and their cancellation.
   within half the dipole size of the quark.
 - `SmallX.abs_bfklBracket_le_left`, `SmallX.abs_bfklBracket_le_right`: the bracket of a
   colour-transparent `α`-Hölder amplitude is `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
+- `SmallX.abs_bfklBracket_le`, `SmallX.continuous_bfklBracket`: the bracket of a bounded,
+  continuous amplitude is bounded and continuous in the emission point.
 - `SmallX.integrableOn_dipoleKernel_mul_ball`: the kernel times a function vanishing at the quark
   at a Hölder rate is integrable near the quark.
 - `SmallX.integrableOn_dipoleKernel_compl_union_ball`: the kernel is integrable away from its two
@@ -71,7 +73,8 @@ its singularities and their cancellation.
 - `SmallX.not_integrable_dipoleKernel_mul_const` and
   `SmallX.not_integrable_dipoleKernel_mul_add`: the virtual term and the real terms are
   separately not integrable whenever the parent dipole scatters, `N x y ≠ 0`.
-- `SmallX.bfklOperator_add`, `SmallX.bfklOperator_smul`: linearity of the operator.
+- `SmallX.bfklOperator_add`, `SmallX.bfklOperator_sub`, `SmallX.bfklOperator_neg`,
+  `SmallX.bfklOperator_smul`: linearity of the operator.
 - `SmallX.bfklOperator_self`, `SmallX.bfklOperator_comm`: the operator vanishes on the diagonal
   and preserves endpoint symmetry.
 - `SmallX.bfklOperator_nonneg_of_apply_eq_zero`: the positive-minimum property.
@@ -205,6 +208,19 @@ theorem bfklBracket_smul (c : ℝ) (N : EuclideanSpace ℝ (Fin 2) → Euclidean
   simp only [bfklBracket_def, Pi.smul_apply, smul_eq_mul]
   ring
 
+@[simp]
+theorem bfklBracket_neg (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
+    (x y z : EuclideanSpace ℝ (Fin 2)) : bfklBracket (-N) x y z = -bfklBracket N x y z := by
+  simp only [bfklBracket_def, Pi.neg_apply]
+  ring
+
+@[simp]
+theorem bfklBracket_sub (N M : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
+    (x y z : EuclideanSpace ℝ (Fin 2)) :
+    bfklBracket (N - M) x y z = bfklBracket N x y z - bfklBracket M x y z := by
+  simp only [bfklBracket_def, Pi.sub_apply]
+  ring
+
 /-- For a symmetric amplitude the bracket is symmetric under exchange of the parent endpoints. -/
 theorem bfklBracket_comm (hN : ∀ x y, N x y = N y x) (x y z : EuclideanSpace ℝ (Fin 2)) :
     bfklBracket N x y z = bfklBracket N y x z := by
@@ -217,12 +233,12 @@ vanishes at `z = x` at the rate `|N x z + N z y - N x y| ≤ 2 C ‖x - z‖ ^ �
 theorem abs_bfklBracket_le_left {C α : ℝ≥0} (hN : HolderWith C α (Function.uncurry N))
     (x y : EuclideanSpace ℝ (Fin 2)) (hdiag : N x x = 0) (z : EuclideanSpace ℝ (Fin 2)) :
     |bfklBracket N x y z| ≤ 2 * C * ‖x - z‖ ^ (α : ℝ) := by
-  have h₁ : |N x z| ≤ C * ‖x - z‖ ^ (α : ℝ) := by
-    simpa [Prod.dist_eq, dist_eq_norm, Real.dist_eq, hdiag] using hN.dist_le (x, x) (x, z)
-  have h₂ : |N z y - N x y| ≤ C * ‖x - z‖ ^ (α : ℝ) := by
-    simpa [Prod.dist_eq, dist_eq_norm, Real.dist_eq, abs_sub_comm] using hN.dist_le (x, y) (z, y)
-  rw [bfklBracket_def, add_sub_assoc]
-  linarith [abs_add_le (N x z) (N z y - N x y)]
+  have h₁ := (hN.uncurry_left x).dist_le x z
+  have h₂ := (hN.uncurry_right y).dist_le x z
+  rw [Real.dist_eq, hdiag, zero_sub, abs_neg, dist_eq_norm] at h₁
+  rw [Real.dist_eq, dist_eq_norm] at h₂
+  rw [show bfklBracket N x y z = N x z - (N x y - N z y) by rw [bfklBracket_def]; ring]
+  linarith [abs_sub (N x z) (N x y - N z y)]
 
 /-- **The real-virtual cancellation at the antiquark.** For an amplitude that is Hölder
 continuous of exponent `α` with constant `C` and colour-transparent at the antiquark,
@@ -231,11 +247,26 @@ continuous of exponent `α` with constant `C` and colour-transparent at the anti
 theorem abs_bfklBracket_le_right {C α : ℝ≥0} (hN : HolderWith C α (Function.uncurry N))
     (x y : EuclideanSpace ℝ (Fin 2)) (hdiag : N y y = 0) (z : EuclideanSpace ℝ (Fin 2)) :
     |bfklBracket N x y z| ≤ 2 * C * ‖y - z‖ ^ (α : ℝ) := by
-  -- Exchanging the roles of the quark and the antiquark swaps the arguments of `N`.
-  have hN' : HolderWith C α (Function.uncurry fun a b ↦ N b a) := fun ⟨a, b⟩ ⟨c, d⟩ ↦ by
-    simpa [Prod.edist_eq, max_comm] using hN (b, a) (d, c)
-  rw [bfklBracket_def, add_comm (N x z)]
-  exact abs_bfklBracket_le_left hN' y x hdiag z
+  have h₁ := (hN.uncurry_right y).dist_le y z
+  have h₂ := (hN.uncurry_left x).dist_le y z
+  rw [Real.dist_eq, hdiag, zero_sub, abs_neg, dist_eq_norm] at h₁
+  rw [Real.dist_eq, dist_eq_norm] at h₂
+  rw [show bfklBracket N x y z = N z y - (N x y - N x z) by rw [bfklBracket_def]; ring]
+  linarith [abs_sub (N z y) (N x y - N x z)]
+
+/-- The bracket of an amplitude bounded by `B` is bounded by `3 B`. -/
+theorem abs_bfklBracket_le {B : ℝ} (hB : ∀ x y, |N x y| ≤ B) (x y z : EuclideanSpace ℝ (Fin 2)) :
+    |bfklBracket N x y z| ≤ 3 * B := by
+  have h₁ := abs_le.1 (hB x z)
+  have h₂ := abs_le.1 (hB z y)
+  have h₃ := abs_le.1 (hB x y)
+  rw [bfklBracket_def, abs_le]
+  constructor <;> linarith
+
+/-- The bracket of a jointly continuous amplitude is continuous in the emission point. -/
+theorem continuous_bfklBracket (hN : Continuous (Function.uncurry N))
+    (x y : EuclideanSpace ℝ (Fin 2)) : Continuous (bfklBracket N x y) :=
+  ((hN.uncurry_left x).add (hN.uncurry_right y)).sub continuous_const
 
 /-! ### Integrability of the BFKL integrand -/
 
@@ -279,15 +310,9 @@ theorem integrableOn_dipoleKernel_compl_union_ball (x y : EuclideanSpace ℝ (Fi
     (hδ : 0 < δ) : IntegrableOn (dipoleKernel x y) (ball x δ ∪ ball y δ)ᶜ := by
   set c := ‖x - y‖ / δ + 1
   have hc : 0 < c := by positivity
-  have hpow : IntegrableOn (fun z ↦ ‖x - z‖ ^ (-4 : ℝ)) (closedBall x (δ / 2))ᶜ := by
-    have h0 : IntegrableOn (fun w : EuclideanSpace ℝ (Fin 2) ↦ ‖w‖ ^ (-4 : ℝ))
-        (closedBall 0 (δ / 2))ᶜ :=
-      (TauCeti.integrableOn_norm_rpow_compl_closedBall_iff (half_pos hδ)).2 (by simp; norm_num)
-    have hpre : (fun w ↦ x + w) ⁻¹' (closedBall x (δ / 2))ᶜ = (closedBall 0 (δ / 2))ᶜ := by
-      ext w; simp [mem_closedBall, dist_eq_norm]
-    rw [← (measurePreserving_add_left volume x).integrableOn_comp_preimage
-      (measurableEmbedding_addLeft x), hpre]
-    simpa [Function.comp_def] using h0
+  have hpow : IntegrableOn (fun z ↦ ‖x - z‖ ^ (-4 : ℝ)) (closedBall x (δ / 2))ᶜ :=
+    (TauCeti.integrableOn_norm_sub_rpow_compl_closedBall_iff (half_pos hδ) x).2
+      (by simp; norm_num)
   have hsub : (ball x δ ∪ ball y δ)ᶜ ⊆ (closedBall x (δ / 2))ᶜ :=
     compl_subset_compl.2 (subset_union_of_subset_left
       (closedBall_subset_ball (half_lt_self hδ)) _)
@@ -309,7 +334,7 @@ theorem integrableOn_dipoleKernel_compl_union_ball (x y : EuclideanSpace ℝ (Fi
   have hker := dipoleKernel_le_div (x := x) (by positivity) h3
   have hker' : ‖x - y‖ ^ 2 / ((‖x - z‖ / c) ^ 2 * ‖x - z‖ ^ 2) =
       ‖x - y‖ ^ 2 * c ^ 2 * ‖x - z‖ ^ (-4 : ℝ) := by
-    rw [Real.rpow_neg ht.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+    rw [Real.rpow_neg ht.le, Real.rpow_ofNat]
     field_simp
   rw [hker'] at hker
   rwa [Real.norm_of_nonneg (dipoleKernel_nonneg x y z)]
@@ -328,18 +353,7 @@ theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα 
   · simp
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
   set δ := ‖x - y‖ / 2
-  have hcont := hN.continuous hα
-  have hbr : Continuous (bfklBracket N x y) := by
-    have h₁ : Continuous (N x) := hcont.comp (Continuous.prodMk_right x)
-    have h₂ : Continuous fun z ↦ N z y := hcont.comp (Continuous.prodMk_left y)
-    exact (h₁.add h₂).sub continuous_const
-  have hbr3 (z : EuclideanSpace ℝ (Fin 2)) : ‖bfklBracket N x y z‖ ≤ 3 * B := by
-    rw [Real.norm_eq_abs, bfklBracket_def]
-    have h₁ := abs_le.1 (hB x z)
-    have h₂ := abs_le.1 (hB z y)
-    have h₃ := abs_le.1 (hB x y)
-    rw [abs_le]
-    constructor <;> linarith
+  have hbr := continuous_bfklBracket (hN.continuous hα) x y
   -- Split the plane into the balls of radius `δ` about the two endpoints and their complement.
   rw [← integrableOn_univ, ← union_compl_self (ball x δ ∪ ball y δ)]
   refine (IntegrableOn.union ?_ ?_).union ?_
@@ -353,7 +367,7 @@ theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα 
       (fun z _ ↦ abs_bfklBracket_le_right hN x y hy z)
     exact h.congr_fun (fun z _ ↦ by rw [dipoleKernel_comm]) measurableSet_ball
   · exact (integrableOn_dipoleKernel_compl_union_ball x y (half_pos hr)).mul_bdd
-      hbr.aestronglyMeasurable.restrict (ae_of_all _ hbr3)
+      hbr.aestronglyMeasurable.restrict (ae_of_all _ (abs_bfklBracket_le hB x y))
 
 /-! ### The separate divergences -/
 
@@ -440,6 +454,20 @@ theorem bfklOperator_add (αbar : ℝ) {x y : EuclideanSpace ℝ (Fin 2)}
     (hM : Integrable fun z ↦ dipoleKernel x y z * bfklBracket M x y z) :
     bfklOperator αbar (N + M) x y = bfklOperator αbar N x y + bfklOperator αbar M x y := by
   simp only [bfklOperator_def, bfklBracket_add, mul_add, integral_add hN hM]
+
+/-- The BFKL operator maps differences to differences on amplitudes whose BFKL integrands are
+integrable. -/
+theorem bfklOperator_sub (αbar : ℝ) {x y : EuclideanSpace ℝ (Fin 2)}
+    (hN : Integrable fun z ↦ dipoleKernel x y z * bfklBracket N x y z)
+    (hM : Integrable fun z ↦ dipoleKernel x y z * bfklBracket M x y z) :
+    bfklOperator αbar (N - M) x y = bfklOperator αbar N x y - bfklOperator αbar M x y := by
+  simp only [bfklOperator_def, bfklBracket_sub, mul_sub, integral_sub hN hM]
+
+/-- The BFKL operator commutes with negation of the amplitude. -/
+@[simp]
+theorem bfklOperator_neg (αbar : ℝ) (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
+    (x y : EuclideanSpace ℝ (Fin 2)) : bfklOperator αbar (-N) x y = -bfklOperator αbar N x y := by
+  simp only [bfklOperator_def, bfklBracket_neg, mul_neg, integral_neg]
 
 /-- The BFKL operator annihilates the zero amplitude. -/
 @[simp]
