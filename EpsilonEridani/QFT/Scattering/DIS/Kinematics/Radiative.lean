@@ -46,6 +46,8 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   invariants of the covariant methods are in `Kinematics.AccessMethods`.
 * `RadiativeEvent.electronMethod_eq_trueInvariants_of_photon_eq_zero` and its analogues: without
   a photon, every method returns the true invariants.
+* `RadiativeEvent.trueInvariants_Q2_eq_electronMethod_Q2_add`: for a real photon the true
+  virtuality is the electron-method virtuality plus `2 (k - k')·ℓ`, whichever line radiates.
 * `RadiativeEvent.shiftXQ2_hadronicMethod_eq_zero`: the hadronic method recovers `x` and `Q²`
   whichever line radiates, and `RadiativeEvent.hadronicMethod_eq_trueInvariants_finalState` it is
   exact for final-state radiation, while after collinear final-state emission the electron method
@@ -483,6 +485,29 @@ theorem mixedMethod_eq_trueInvariants_of_photon_eq_zero (h : e.photon = 0) :
   · rw [mixedMethod_y, hy, TrueInvariants.toReconstructedInvariants_y]
 
 end BornLimit
+
+/-! ### The true virtuality from the electron method -/
+
+/-- For a symmetric `g` and a real photon, `ℓ² = 0`, the true virtuality equals the
+electron-method virtuality plus `2 q_e·ℓ`, for the lepton momentum transfer `q_e = k - k'`,
+whichever line radiates. -/
+theorem trueInvariants_Q2_eq_electronMethod_Q2_add {g : Bilin V} (hg : g.IsSymm)
+    (l : EmissionLine) (hl : g e.photon e.photon = 0) :
+    (e.trueInvariants g l).Q2 =
+      (electronMethod g e.k e.p e.kPrime).Q2 + 2 * g (e.k - e.kPrime) e.photon := by
+  rw [trueInvariants_Q2_eq_neg_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
+    electronMethod_Q2]
+  simp only [map_sub, LinearMap.sub_apply, hl, hg.eq e.photon]
+  ring
+
+/-- The true Bjorken variable is `Q² / (2 (p·q_e - p·ℓ))`, for the lepton momentum transfer
+`q_e = k - k'`, whichever line radiates. -/
+theorem trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub (g : Bilin V)
+    (l : EmissionLine) :
+    (e.trueInvariants g l).x =
+      (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
+    map_sub (g e.p) (e.k - e.kPrime)]
 
 /-! ### Initial-state radiation -/
 
