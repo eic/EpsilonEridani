@@ -68,6 +68,8 @@ the admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.posSemidef_map_ofReal_iff`: positive semidefiniteness is unchanged by `ℝ → 𝕜`.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
+- `Matrix.posSemidef_fin_three_xz_iff`: positive semidefiniteness of a real `3 × 3` matrix
+  coupling only its first and last coordinates.
 
 ## Implementation notes
 
@@ -206,5 +208,27 @@ lemma posSemidef_single_self_iff {R : Type*} [Ring R] [PartialOrder R] [StarRing
     (single i i r).PosSemidef ↔ 0 ≤ r := by
   rw [← diagonal_single, posSemidef_diagonal_iff]
   exact Pi.single_nonneg
+
+/-- A real symmetric `3 × 3` matrix coupling only its first and last coordinates (its `xz` block,
+in coordinates `x, y, z`) is positive semidefinite exactly when its diagonal entries and the
+minor `p r - q²` of that block are non-negative. -/
+lemma posSemidef_fin_three_xz_iff {p s r q : ℝ} :
+    (!![p, 0, q; 0, s, 0; q, 0, r] : Matrix (Fin 3) (Fin 3) ℝ).PosSemidef ↔
+      0 ≤ p ∧ 0 ≤ s ∧ 0 ≤ r ∧ q ^ 2 ≤ p * r := by
+  refine ⟨fun h => ?_, fun ⟨hp, hs, hr, hq⟩ => ?_⟩
+  · simpa using ⟨h.diag_nonneg (i := 0), h.diag_nonneg (i := 1), h.diag_nonneg (i := 2),
+      h.sq_apply_le 0 2⟩
+  refine posSemidef_iff_dotProduct_mulVec.mpr ⟨?_, fun x => ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  -- the `xz` block is a non-negative binary quadratic form
+  have h₁ : 0 ≤ p * x 0 ^ 2 + 2 * q * x 0 * x 2 + r * x 2 ^ 2 := by
+    rcases hp.eq_or_lt with h₀ | h₀
+    · have hq₀ : q = 0 := by nlinarith [sq_nonneg q]
+      subst hq₀ h₀
+      nlinarith [mul_nonneg hr (sq_nonneg (x 2))]
+    · nlinarith [sq_nonneg (p * x 0 + q * x 2), mul_nonneg (sub_nonneg.mpr hq) (sq_nonneg (x 2))]
+  simp [dotProduct, mulVec, Fin.sum_univ_three]
+  nlinarith [mul_nonneg hs (sq_nonneg (x 1))]
 
 end Matrix
