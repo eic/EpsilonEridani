@@ -13,21 +13,24 @@ import TauCeti.Analysis.Complex.Sqrt
 /-!
 # The two Breit-Wigner conventions
 
-A resonance quoted with a Breit-Wigner mass `M` and width `Γ` is quoted against one of two
-denominators: the nonrelativistic `M - √s - iΓ/2` or the relativistic `M² - s - iMΓ`. The same
-pair of numbers therefore names two different poles in `√s`,
+Two constant-width Breit-Wigner denominators are in common use: the nonrelativistic
+`M - √s - iΓ/2` and the relativistic `M² - s - iMΓ`. The same pair of numbers therefore names
+two different poles in `√s`,
 
 * `nonrelativisticPole M Γ = M - iΓ/2`, and
 * `relativisticPole M Γ = √(M² - iMΓ)`, on the principal branch, which for `M > 0` has positive
   real part.
 
-A table that prints `M` and `Γ` without saying which denominator they belong to leaves the pole
-mass undetermined by the *convention shift*
+A table that prints `M` and `Γ` without saying which of these two denominators they belong to
+leaves the pole mass undetermined by the *convention shift*
 
   `conventionShift M Γ = Re √(M² - iMΓ) - M`,
 
 which is positive for every `M > 0` and `Γ ≠ 0`. This file proves the facts needed to decide,
 for measured `M` and `Γ`, whether that shift is larger than the uncertainty quoted on `M`.
+Breit-Wigner forms whose width depends on the energy, which are also in common use — notably
+for the Z mass — are not covered here, and the convention shift is not the relevant discrepancy
+for them.
 
 For `M ≥ 0`, the comparison of the shift with a number `u ≥ 0` is exact and needs no square root:
 `u < conventionShift M Γ` holds exactly when `(2 (M + u)² - M²)² < M² (M² + Γ²)`, a polynomial
