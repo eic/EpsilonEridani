@@ -7,11 +7,15 @@ module
 
 public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.RealExtensions
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.GaussSeriesExtensions
+import EpsilonEridani.Mathematics.Data.Nat.Cast.BasicExtensions
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # The leading-order BFKL characteristic function
@@ -48,8 +52,9 @@ double-logarithmic DGLAP evolution, so the eigenvalues of the BFKL operator are 
 - `SmallX.bfklChi_one_half_lt`, `SmallX.isMinOn_bfklChi`: `γ = 1/2` is the unique minimum of `χ`
   on `(0, 1)`.
 - `SmallX.iteratedDeriv_bfklChi`: the derivatives of `χ` in terms of those of `ψ`.
-- `SmallX.ofReal_iteratedDeriv_two_bfklChi_one_half`: the curvature `χ''(1/2) = 28 ζ(3)`,
-  positive by `SmallX.iteratedDeriv_two_bfklChi_one_half_pos`.
+- `SmallX.iteratedDeriv_two_bfklChi_one_half`: the curvature `χ''(1/2) = 28 ζ(3)`, as an identity
+  of real numbers; `SmallX.ofReal_iteratedDeriv_two_bfklChi_one_half` is the same identity in `ℂ`.
+  It is positive by `SmallX.iteratedDeriv_two_bfklChi_one_half_pos`.
 - `SmallX.tendsto_bfklChi_sub_inv_nhdsNE_zero`: `χ(γ) = 1 / γ + o(1)` as `γ → 0`.
 - `SmallX.tendsto_bfklChi_nhdsGT_zero`, `SmallX.tendsto_bfklChi_nhdsLT_one`: `χ` tends to `+∞` at
   both ends of the strip.
@@ -86,10 +91,8 @@ equals `χ(γ)`. -/
 theorem ofReal_bfklChi (γ : ℝ) :
     (bfklChi γ : ℂ) =
       2 * Complex.digamma 1 - Complex.digamma γ - Complex.digamma (1 - γ) := by
-  rw [bfklChi_def, ← Complex.ofReal_one, ← Complex.ofReal_sub]
-  simp only [Complex.digamma_ofReal]
-  push_cast
-  rfl
+  rw [bfklChi_def]
+  simp [← Complex.digamma_ofReal]
 
 /-- The characteristic function is symmetric about `γ = 1/2`. -/
 @[simp]
@@ -104,27 +107,11 @@ theorem bfklChi_one_half : bfklChi (1 / 2) = 4 * log 2 := by
 
 /-! ### Derivatives -/
 
-/-- Away from the integers, neither `γ` nor `1 - γ` is a pole of the digamma function. -/
-private theorem ne_neg_natCast_and_one_sub (hγ : ∀ n : ℤ, γ ≠ n) :
-    (∀ m : ℕ, γ ≠ -m) ∧ ∀ m : ℕ, 1 - γ ≠ -m :=
-  ⟨fun m h ↦ hγ (-m) (by simpa using h), fun m h ↦ hγ (m + 1) (by push_cast; linarith)⟩
-
-/-- A point of the open unit interval is not an integer. -/
-private theorem ne_intCast_of_mem_Ioo (hγ : γ ∈ Ioo (0 : ℝ) 1) (n : ℤ) : γ ≠ n := by
-  rintro rfl
-  have h₀ : 0 < n := by exact_mod_cast hγ.1
-  have h₁ : n < 1 := by exact_mod_cast hγ.2
-  omega
-
-/-- Away from the integers, the reflected digamma function `t ↦ ψ(1 - t)` is smooth. -/
-private theorem contDiffAt_digamma_one_sub {n : WithTop ℕ∞} (hγ : ∀ m : ℕ, 1 - γ ≠ -m) :
-    ContDiffAt ℝ n (fun t ↦ digamma (1 - t)) γ :=
-  (contDiffAt_digamma hγ).comp γ (contDiffAt_const.sub contDiffAt_id)
-
 /-- The characteristic function is smooth, indeed analytic, away from its poles, the integers. -/
 @[fun_prop]
 theorem contDiffAt_bfklChi {n : WithTop ℕ∞} (hγ : ∀ n : ℤ, γ ≠ n) : ContDiffAt ℝ n bfklChi γ := by
-  obtain ⟨h₀, h₁⟩ := ne_neg_natCast_and_one_sub hγ
+  have h₀ := TauCeti.ne_neg_natCast_of_forall_ne_intCast hγ
+  have h₁ := TauCeti.one_sub_ne_neg_natCast_of_forall_ne_intCast hγ
   exact (contDiffAt_const.sub (contDiffAt_digamma h₀)).sub (contDiffAt_digamma_one_sub h₁)
 
 /-- The derivatives of the characteristic function away from the integers:
@@ -132,7 +119,8 @@ theorem contDiffAt_bfklChi {n : WithTop ℕ∞} (hγ : ∀ n : ℤ, γ ≠ n) : 
 theorem iteratedDeriv_bfklChi {k : ℕ} (hk : 0 < k) (hγ : ∀ n : ℤ, γ ≠ n) :
     iteratedDeriv k bfklChi γ =
       -iteratedDeriv k digamma γ - (-1) ^ k * iteratedDeriv k digamma (1 - γ) := by
-  obtain ⟨h₀, h₁⟩ := ne_neg_natCast_and_one_sub hγ
+  have h₀ := TauCeti.ne_neg_natCast_of_forall_ne_intCast hγ
+  have h₁ := TauCeti.one_sub_ne_neg_natCast_of_forall_ne_intCast hγ
   have h : bfklChi = fun t ↦ (2 * digamma 1 - digamma t) - digamma (1 - t) := funext bfklChi_def
   rw [h, iteratedDeriv_fun_sub (contDiffAt_const.sub (contDiffAt_digamma h₀))
     (contDiffAt_digamma_one_sub h₁),
@@ -150,31 +138,37 @@ theorem deriv_bfklChi (hγ : ∀ n : ℤ, γ ≠ n) :
 
 /-- The symmetry point `γ = 1/2` is a critical point of the characteristic function. -/
 theorem deriv_bfklChi_one_half : deriv bfklChi (1 / 2) = 0 := by
-  rw [deriv_bfklChi (ne_intCast_of_mem_Ioo ⟨by norm_num, by norm_num⟩), sub_half, sub_self]
+  rw [deriv_bfklChi (TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨by norm_num, by norm_num⟩),
+    sub_half, sub_self]
 
-/-- **The diffusion coefficient**: `χ''(1/2) = 28 ζ(3)`. -/
-theorem ofReal_iteratedDeriv_two_bfklChi_one_half :
-    ((iteratedDeriv 2 bfklChi (1 / 2) : ℝ) : ℂ) = 28 * riemannZeta 3 := by
+/-- **The diffusion coefficient**: `χ''(1/2) = 28 ζ(3)`, as an identity of real numbers. -/
+theorem iteratedDeriv_two_bfklChi_one_half :
+    iteratedDeriv 2 bfklChi (1 / 2) = 28 * (riemannZeta 3).re := by
   have hψ : ((iteratedDeriv 2 digamma (1 / 2) : ℝ) : ℂ) = -14 * riemannZeta 3 := by
     rw [← TauCeti.iteratedDeriv_digamma_ofReal 2 (ne_neg_natCast_of_pos one_half_pos),
       ← Complex.polygamma_def]
     push_cast
     rw [Complex.polygamma_apply_one_half one_le_two]
     norm_num
-  rw [iteratedDeriv_bfklChi two_pos (ne_intCast_of_mem_Ioo ⟨by norm_num, by norm_num⟩), sub_half]
-  push_cast
-  rw [hψ]
+  have hre : iteratedDeriv 2 digamma (1 / 2) = -14 * (riemannZeta 3).re := by
+    simpa using congrArg Complex.re hψ
+  rw [iteratedDeriv_bfklChi two_pos
+    (TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨by norm_num, by norm_num⟩), sub_half, hre]
   ring
+
+/-- The diffusion coefficient `χ''(1/2) = 28 ζ(3)`, as an identity of complex numbers. -/
+theorem ofReal_iteratedDeriv_two_bfklChi_one_half :
+    ((iteratedDeriv 2 bfklChi (1 / 2) : ℝ) : ℂ) = 28 * riemannZeta 3 := by
+  rw [iteratedDeriv_two_bfklChi_one_half]
+  push_cast
+  rw [TauCeti.ofReal_riemannZeta_re (Complex.im_ofNat 3)]
 
 /-- The curvature of the characteristic function at `γ = 1/2` is positive, so the minimum there is
 nondegenerate. -/
 theorem iteratedDeriv_two_bfklChi_one_half_pos : 0 < iteratedDeriv 2 bfklChi (1 / 2) := by
   have hζ : 0 < (riemannZeta 3).re := by
     simpa using riemannZeta_re_pos_of_one_lt (x := 3) (by norm_num)
-  have h := congrArg Complex.re ofReal_iteratedDeriv_two_bfklChi_one_half
-  simp only [Complex.ofReal_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul,
-    sub_zero] at h
-  rw [h]
+  rw [iteratedDeriv_two_bfklChi_one_half]
   positivity
 
 /-! ### Convexity and the minimum on the unit interval -/
@@ -183,11 +177,12 @@ theorem iteratedDeriv_two_bfklChi_one_half_pos : 0 < iteratedDeriv 2 bfklChi (1 
 theorem strictConvexOn_bfklChi : StrictConvexOn ℝ (Ioo 0 1) bfklChi := by
   refine StrictMonoOn.strictConvexOn_of_deriv (convex_Ioo 0 1) (fun γ hγ ↦ ?_) ?_
   · exact (contDiffAt_bfklChi (n := 0)
-      (ne_intCast_of_mem_Ioo hγ)).continuousAt.continuousWithinAt
+      (TauCeti.ne_intCast_of_mem_Ioo_zero_one hγ)).continuousAt.continuousWithinAt
   · -- `χ'(γ) = ψ'(1 - γ) - ψ'(γ)` increases strictly because `ψ'` decreases strictly.
     rw [interior_Ioo]
     intro a ha b hb hab
-    rw [deriv_bfklChi (ne_intCast_of_mem_Ioo ha), deriv_bfklChi (ne_intCast_of_mem_Ioo hb)]
+    rw [deriv_bfklChi (TauCeti.ne_intCast_of_mem_Ioo_zero_one ha),
+      deriv_bfklChi (TauCeti.ne_intCast_of_mem_Ioo_zero_one hb)]
     have h₁ := strictAntiOn_deriv_digamma (mem_Ioi.2 ha.1) (mem_Ioi.2 hb.1) hab
     have h₂ := strictAntiOn_deriv_digamma (mem_Ioi.2 (sub_pos.2 hb.2)) (mem_Ioi.2 (sub_pos.2 ha.2))
       (sub_lt_sub_left hab 1)
@@ -224,14 +219,9 @@ theorem tendsto_bfklChi_sub_inv_nhdsNE_zero :
       (hψ.tendsto.comp (Continuous.tendsto' (by fun_prop) _ _ (by simp)))
   rw [show 2 * digamma 1 - digamma 1 - digamma 1 = 0 by ring] at hc
   refine (hc.mono_left nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioo_mem_nhds neg_one_lt_zero one_pos)]
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds neg_one_lt_zero)]
     with γ hne hγ
-  have hreg : ∀ m : ℕ, γ ≠ -m := by
-    rintro (_ | m) h
-    · exact hne (by simpa using h)
-    · push_cast at h
-      linarith [hγ.1, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
-  rw [bfklChi_def, digamma_apply_add_one hreg]
+  rw [bfklChi_def, digamma_apply_add_one (ne_neg_natCast_of_neg_one_lt_of_ne_zero hγ hne)]
   ring
 
 /-- The characteristic function tends to `+∞` at the lower end of the unit interval. -/
