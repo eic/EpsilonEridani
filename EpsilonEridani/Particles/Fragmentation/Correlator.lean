@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
 # The final-state spectral representation of a fragmentation correlator
@@ -308,6 +309,28 @@ theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] 
   simpa only [quarkAmplitudeOfField_apply, zero_smul, neg_mul, Complex.ofReal_neg,
     Complex.exp_neg] using (eq_inv_smul_iff₀ (Complex.exp_ne_zero _)).2 hx
 
+/-- For a translation-covariant field with a σ-finite, absolutely continuous spectrum, the
+light-cone bilocal is the Fourier integral of the spectral Radon–Nikodym density. -/
+theorem lightConeProfile_eq_integral_rnDeriv_smul_of_translation
+    {H : Type*} [AddCommGroup H] [Module ℂ H]
+    {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
+    (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
+    (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
+    (hr : Measurable fun x => K.frequency (r x))
+    [SigmaFinite (K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val))]
+    (hac : K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val) ≪ volume)
+    (hB : AEMeasurable (K.stateWeight (quarkAmplitudeOfField ψ fun x => (v x).val)) μ)
+    (s : ℝ)
+    (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
+      (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) :
+    K.lightConeProfile μ (quarkAmplitudeOfField ψ fun x => (v x).val) s =
+      ∫ ω, ((K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val)).rnDeriv
+        volume ω).toReal • Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I) := by
+  rw [K.lightConeProfile_eq_charFun_of_translation μ r ψ v hr hB s htranslate,
+    charFun_apply_real]
+  exact (integral_rnDeriv_smul
+    (f := fun ω : ℝ => Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I)) hac).symm
+
 end Profile
 
 /-- The spectrum is concentrated on frequencies at least one, as a consequence of the causal
@@ -349,6 +372,12 @@ theorem fractionMeasure_apply (hr : Measurable fun x => K.frequency (r x))
 theorem isFiniteMeasure_fractionMeasure_iff :
     IsFiniteMeasure (K.fractionMeasure μ r A) ↔ IsFiniteMeasure (K.spectralMeasure μ r A) := by
   rw [fractionMeasure_def, Measure.isFiniteMeasure_map_iff measurable_inv.aemeasurable]
+
+/-- The fraction spectrum inherits σ-finiteness from the frequency spectrum. -/
+instance instSigmaFiniteFractionMeasure [SigmaFinite (K.spectralMeasure μ r A)] :
+    SigmaFinite (K.fractionMeasure μ r A) := by
+  rw [fractionMeasure_def]
+  exact (MeasurableEquiv.inv ℝ).sigmaFinite_map
 
 /-- Lower integration against the fraction spectrum is the weighted lower integral of the test
 function evaluated at each state's momentum fraction. -/
