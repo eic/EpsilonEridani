@@ -297,6 +297,20 @@ theorem mellinDisConvergent_rpow_iff {a : ℝ} {N : ℂ} :
     rw [mellinDisConvergent_iff_mellinConvergent_indicator, indicator_rpow_eq_indicator_cpow]
     exact (hasMellin_cpow_Ioc a (by simpa using hN)).1
 
+/-- A finite linear combination of real powers has a convergent Mellin transform on the common
+half-plane of the powers. Its value is the same linear combination of their transforms. -/
+theorem mellinDis_finsetSum_const_mul_rpow {ι : Type*} (s : Finset ι) (c a : ι → ℝ) {N : ℂ}
+    (hN : ∀ i ∈ s, 0 < N.re + a i) :
+    MellinDisConvergent (fun x => ∑ i ∈ s, c i * x ^ a i) N ∧
+      mellinDis (fun x => ∑ i ∈ s, c i * x ^ a i) N = ∑ i ∈ s, (c i : ℂ) / (N + a i) := by
+  have hconv i (hi : i ∈ s) :
+      MellinDisConvergent (fun x => c i * x ^ a i) N :=
+    (mellinDisConvergent_rpow_iff.mpr (hN i hi)).const_mul _
+  refine ⟨mellinDisConvergent_finsetSum s hconv, ?_⟩
+  rw [mellinDis_finsetSum s _ N hconv]
+  exact Finset.sum_congr rfl fun i hi => by
+    rw [mellinDis_const_mul, mellinDis_rpow (hN i hi), mul_one_div]
+
 end Convolution
 end Factorization
 end QFT

@@ -350,7 +350,9 @@ theorem mellinDisConvergent_dglapGenerator_loKernelMatrix {f : Species Flavor �
     (mellinDisConvergent_pgq_regular c hN) (mellinDisConvergent_pgg_regular c hN) hf hint s
 
 /-- The moment transform intertwines the leading-order generator with the anomalous-dimension
-matrix throughout the common half-plane `1 < Re N`. -/
+matrix at every index with `1 < Re N` where the density transforms converge and, for each entry
+with a nonzero plus coefficient, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f_t` is absolutely
+integrable on the unit square. -/
 theorem mellinDis_dglapGenerator_loKernelMatrix {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hN : 1 < N.re) (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
     (hint : ∀ s t,
