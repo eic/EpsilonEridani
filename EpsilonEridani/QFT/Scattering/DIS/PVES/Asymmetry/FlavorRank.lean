@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.PVES.Asymmetry.PartonModel
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.ChargedCurrent
 public import EpsilonEridani.Mathematics.Data.Matrix.Mul
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
 
 /-!
 # The flavour combinations selected by the electroweak observables, and their rank
@@ -27,7 +28,7 @@ from `CrossSection.chargedCurrentMinusWeight`.
 `eᵢ (P C₁ᵢ ± Y₋ C₂ᵢ)`. For a deuteron treated as the isoscalar average of a free
 proton and its isospin partner, the numerator is the same functional of the averaged densities,
 equivalently the functional of the *proton* densities with the isospin-averaged weight
-`isoscalarAverage w (w ∘ Species.map (Equiv.swap u d))`
+`deuteronAsymmetryPVWeight P Y₋ ℓ e c u d = isoscalarAverage w (w ∘ Species.map (Equiv.swap u d))`
 (`asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_neg_dotProduct_div`).
 
 **The charged current.** The `W⁻` cross section is a prefactor times `w ⬝ᵥ ρ` with the weight
@@ -44,12 +45,12 @@ of the charged-current beam-helicity asymmetries.
 
 **The rank.** Restricted to the up and down quarks and antiquarks `u, d, ū, dbar`
 (`lightSpecies`), the proton and deuteron asymmetry weights for beam couplings `ℓ` and the
-electron and positron charged-current weights form a `4 × 4` matrix, which maps densities
-supported on the light species to the four functionals (`lightFlavorMatrix_mulVec`). If the `W⁻`
-weight vanishes on `d` and `ū`, its determinant depends on that weight only through its values
-on `u` and `dbar` (`det_lightFlavorMatrix_of_chargedCurrentMinusWeight_eq_zero`). For injective
-flavour maps with disjoint images, and with `C₁ᵢ = ℓ.c1 (c i)` and `C₂ᵢ = ℓ.c2 (c i)`, the
-determinant is
+electron and positron charged-current weights (`lightFlavorWeights`) form a `4 × 4` matrix,
+which maps densities supported on the light species to the four functionals
+(`lightFlavorMatrix_mulVec`). If the `W⁻` weight vanishes on `d` and `ū`, its determinant
+depends on that weight only through its values on `u` and `dbar`
+(`det_lightFlavorMatrix_of_chargedCurrentMinusWeight_eq_zero`). For injective flavour maps with
+disjoint images, and with `C₁ᵢ = ℓ.c1 (c i)` and `C₂ᵢ = ℓ.c2 (c i)`, the determinant is
 `P Y₋ ((w² R² + w'² R'²) e_u e_d (C_{2u} C_{1d} - C_{1u} C_{2d})
   - 2 w w' R R' (e_u² C_{1u} C_{2u} - e_d² C_{1d} C_{2d}))`,
 with the row and column sums `R = Σⱼ ‖V_{u j}‖²` and `R' = Σᵢ ‖V_{i d}‖²` of the mixing matrix,
@@ -74,7 +75,11 @@ their denominators, which themselves depend on the light-quark densities.
 
 * `asymmetryPVWeight P Ym ℓ e c`: the flavour weight of the numerator of the parity-violating
   asymmetry.
+* `deuteronAsymmetryPVWeight P Ym ℓ e c u d`: the isospin-averaged weight of the deuteron
+  asymmetry.
 * `lightSpecies u d`: the light quarks and antiquarks `u, d, ū, dbar`.
+* `lightFlavorWeights P Ym w w' ℓ e c V up down u d`: the proton, deuteron, `W⁻` and `W⁺`
+  weights.
 * `lightFlavorMatrix P Ym w w' ℓ e c V up down u d`: the four weights on the light species.
 
 ## Main statements
@@ -149,6 +154,53 @@ theorem asymmetryPVWeight_antiquark (i : Flavor) :
 theorem asymmetryPVWeight_gluon : asymmetryPVWeight P Ym ℓ e c gluon = 0 :=
   (rfl)
 
+section deuteron
+
+variable [DecidableEq Flavor] (u d : Flavor)
+
+/-- The **flavour weight of the deuteron asymmetry**: the asymmetry weight averaged with its image
+under the exchange `u ↔ d` of two flavours. It is the weight of a deuteron treated as the isoscalar
+average of a proton and its isospin partner, expressed on the *proton* densities. -/
+def deuteronAsymmetryPVWeight : Species Flavor → ℝ :=
+  isoscalarAverage (asymmetryPVWeight P Ym ℓ e c)
+    (asymmetryPVWeight P Ym ℓ e c ∘ Species.map (Equiv.swap u d))
+
+theorem deuteronAsymmetryPVWeight_def :
+    deuteronAsymmetryPVWeight P Ym ℓ e c u d =
+      isoscalarAverage (asymmetryPVWeight P Ym ℓ e c)
+        (asymmetryPVWeight P Ym ℓ e c ∘ Species.map (Equiv.swap u d)) :=
+  (rfl)
+
+/-- The deuteron weight at a species is the average of the asymmetry weight at that species and
+at its `u ↔ d` image. -/
+theorem deuteronAsymmetryPVWeight_apply (s : Species Flavor) :
+    deuteronAsymmetryPVWeight P Ym ℓ e c u d s =
+      (asymmetryPVWeight P Ym ℓ e c s +
+        asymmetryPVWeight P Ym ℓ e c (s.map (Equiv.swap u d))) / 2 := by
+  rw [deuteronAsymmetryPVWeight_def, pi_isoscalarAverage_apply, isoscalarAverage_eq_div,
+    Function.comp_apply]
+
+@[simp]
+theorem deuteronAsymmetryPVWeight_quark (i : Flavor) :
+    deuteronAsymmetryPVWeight P Ym ℓ e c u d (quark i) =
+      (asymmetryPVWeight P Ym ℓ e c (quark i) +
+        asymmetryPVWeight P Ym ℓ e c (quark (Equiv.swap u d i))) / 2 := by
+  rw [deuteronAsymmetryPVWeight_apply, Species.map_quark]
+
+@[simp]
+theorem deuteronAsymmetryPVWeight_antiquark (i : Flavor) :
+    deuteronAsymmetryPVWeight P Ym ℓ e c u d (antiquark i) =
+      (asymmetryPVWeight P Ym ℓ e c (antiquark i) +
+        asymmetryPVWeight P Ym ℓ e c (antiquark (Equiv.swap u d i))) / 2 := by
+  rw [deuteronAsymmetryPVWeight_apply, Species.map_antiquark]
+
+@[simp]
+theorem deuteronAsymmetryPVWeight_gluon : deuteronAsymmetryPVWeight P Ym ℓ e c u d gluon = 0 := by
+  rw [deuteronAsymmetryPVWeight_apply, Species.map_gluon, asymmetryPVWeight_gluon, add_zero,
+    zero_div]
+
+end deuteron
+
 variable [Fintype Flavor]
 
 /-- The functional of the asymmetry weight:
@@ -179,16 +231,15 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_neg_dotProduct_di
 /-- **The deuteron asymmetry through its weight.** For the isoscalar average of a proton with
 densities `p` and the neutron obtained by exchanging the flavours `u` and `d`, at `x ≠ 0`, the
 numerator of the parton-model slope is the functional of the *proton* densities with the
-isospin-averaged weight `avg(w, w ∘ swap)`, where `w` is the asymmetry weight. -/
+isospin-averaged weight `deuteronAsymmetryPVWeight`, the average of the asymmetry weight `w` and
+`w ∘ swap`. -/
 theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_neg_dotProduct_div
     [DecidableEq Flavor] (p : Pdf (Species Flavor)) (u d : Flavor) (hx : x ≠ 0) :
     asymmetryPVSlope M x Q2 y q ℓ
         (neutralCurrentStructureFunctionsLO e c
           (isoscalarAverage p (Particles.Parton.PDF.speciesSwapFlavor u d p)) x Q2) =
-      -(isoscalarAverage
-            (asymmetryPVWeight (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) (Yminus y) ℓ e c)
-            (asymmetryPVWeight (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) (Yminus y) ℓ e c ∘
-              Species.map (Equiv.swap u d)) ⬝ᵥ fun s => p s x Q2) /
+      -(deuteronAsymmetryPVWeight (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) (Yminus y) ℓ e c u d ⬝ᵥ
+          fun s => p s x Q2) /
         (q * (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) * ∑ i, e i ^ 2 *
           quarkAddAntiquark (isoscalarAverage p (Particles.Parton.PDF.speciesSwapFlavor u d p))
             i x Q2) := by
@@ -209,7 +260,7 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_
       smul_eq_mul]
     ring
   rw [asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_neg_dotProduct_div ℓ e c M x Q2 y q _
-    hx, hρ, hw]
+    hx, hρ, deuteronAsymmetryPVWeight_def, hw]
   simp only [dotProduct_smul, smul_dotProduct, dotProduct_add, add_dotProduct,
     ← hσ.comp_dotProduct, smul_eq_mul]
   ring
@@ -244,28 +295,47 @@ variable [DecidableEq Flavor] {ι κ : Type} [Fintype ι] [Fintype κ]
   (c : Flavor → VectorAxialCouplings) (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor)
   (u d : Flavor)
 
-/-- The **light-quark flavour matrix**: the rows are the weights of the proton asymmetry with beam
-couplings `ℓ`, the deuteron asymmetry (the proton weight averaged with its `u ↔ d` image), the
-`W⁻` cross section and the `W⁺` cross section of the charge-conjugate weight, and the columns are
-the light species `u, d, ū, dbar`. Its rows are the restrictions of the four functionals to the
-light-quark densities. -/
+/-- The **four light-quark flavour weights**: the weights of the proton asymmetry with beam
+couplings `ℓ`, of the deuteron asymmetry, of the `W⁻` cross section and of the `W⁺` cross section
+(the charge conjugate of the `W⁻` weight). -/
+def lightFlavorWeights : Fin 4 → Species Flavor → ℝ :=
+  ![asymmetryPVWeight P Ym ℓ e c, deuteronAsymmetryPVWeight P Ym ℓ e c u d,
+    chargedCurrentMinusWeight w w' V up down,
+    chargedCurrentMinusWeight w w' V up down ∘ Species.conj]
+
+@[simp]
+theorem lightFlavorWeights_zero :
+    lightFlavorWeights P Ym w w' ℓ e c V up down u d 0 = asymmetryPVWeight P Ym ℓ e c :=
+  (rfl)
+
+@[simp]
+theorem lightFlavorWeights_one :
+    lightFlavorWeights P Ym w w' ℓ e c V up down u d 1 = deuteronAsymmetryPVWeight P Ym ℓ e c u d :=
+  (rfl)
+
+@[simp]
+theorem lightFlavorWeights_two :
+    lightFlavorWeights P Ym w w' ℓ e c V up down u d 2 = chargedCurrentMinusWeight w w' V up down :=
+  (rfl)
+
+@[simp]
+theorem lightFlavorWeights_three :
+    lightFlavorWeights P Ym w w' ℓ e c V up down u d 3 =
+      chargedCurrentMinusWeight w w' V up down ∘ Species.conj :=
+  (rfl)
+
+/-- The **light-quark flavour matrix**: the rows are the four light-quark flavour weights
+`lightFlavorWeights` and the columns are the light species `u, d, ū, dbar`. Its rows are the
+restrictions of the four functionals to the light-quark densities. -/
 def lightFlavorMatrix : Matrix (Fin 4) (Fin 4) ℝ :=
-  (Matrix.of ![asymmetryPVWeight P Ym ℓ e c,
-      isoscalarAverage (asymmetryPVWeight P Ym ℓ e c)
-        (asymmetryPVWeight P Ym ℓ e c ∘ Species.map (Equiv.swap u d)),
-      chargedCurrentMinusWeight w w' V up down,
-      chargedCurrentMinusWeight w w' V up down ∘ Species.conj]).submatrix id (lightSpecies u d)
+  Matrix.of fun k l => lightFlavorWeights P Ym w w' ℓ e c V up down u d k (lightSpecies u d l)
 
 /-- The entry of the light-quark flavour matrix in row `k` and column `l` is the `k`-th weight at
 the `l`-th light species. -/
 @[simp]
 theorem lightFlavorMatrix_apply (k l : Fin 4) :
     lightFlavorMatrix P Ym w w' ℓ e c V up down u d k l =
-      ![asymmetryPVWeight P Ym ℓ e c,
-        isoscalarAverage (asymmetryPVWeight P Ym ℓ e c)
-          (asymmetryPVWeight P Ym ℓ e c ∘ Species.map (Equiv.swap u d)),
-        chargedCurrentMinusWeight w w' V up down,
-        chargedCurrentMinusWeight w w' V up down ∘ Species.conj] k (lightSpecies u d l) :=
+      lightFlavorWeights P Ym w w' ℓ e c V up down u d k (lightSpecies u d l) :=
   (rfl)
 
 variable {P Ym w w' ℓ e c V up down u d}
@@ -283,11 +353,7 @@ weights and the two charged-current weights. -/
 theorem lightFlavorMatrix_mulVec [Fintype Flavor] (hud : u ≠ d) {ρ : Species Flavor → ℝ}
     (hρ : ∀ s ∉ Set.range (lightSpecies u d), ρ s = 0) :
     lightFlavorMatrix P Ym w w' ℓ e c V up down u d *ᵥ (ρ ∘ lightSpecies u d) =
-      fun k => ![asymmetryPVWeight P Ym ℓ e c,
-        isoscalarAverage (asymmetryPVWeight P Ym ℓ e c)
-          (asymmetryPVWeight P Ym ℓ e c ∘ Species.map (Equiv.swap u d)),
-        chargedCurrentMinusWeight w w' V up down,
-        chargedCurrentMinusWeight w w' V up down ∘ Species.conj] k ⬝ᵥ ρ := by
+      fun k => lightFlavorWeights P Ym w w' ℓ e c V up down u d k ⬝ᵥ ρ := by
   funext k
   simp only [mulVec, dotProduct, lightFlavorMatrix_apply, Function.comp_apply]
   exact Fintype.sum_of_injective _ (lightSpecies_injective hud) _ _
@@ -325,11 +391,9 @@ theorem det_lightFlavorMatrix_of_chargedCurrentMinusWeight_eq_zero
       0, b, a, 0] := by
     ext k l
     fin_cases k <;> fin_cases l <;>
-      simp [lightSpecies, isoscalarAverage_eq_div, a, b, hd, hu]
-  -- Expand along the first row, then each `3 × 3` minor by `det_fin_three`.
-  rw [hM, det_succ_row_zero, Fin.sum_univ_four]
-  simp [det_fin_three, Fin.succAbove_of_castSucc_lt, Fin.succAbove_of_le_castSucc, Fin.lt_def,
-    Fin.le_def]
+      simp [lightSpecies, lightFlavorWeights, a, b, hd, hu]
+  rw [hM, det_fin_four]
+  simp
   ring
 
 /-- **The determinant of the light-quark flavour matrix.** Let the up-type and down-type flavours
