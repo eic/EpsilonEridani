@@ -166,8 +166,8 @@ theorem xi_lt_one_iff_apply_pPrime_q_pos {K : DisKinematics V} (hpq : 0 < g K.p 
 theorem xi_le_one_iff_MX2_sub_tMom_le {K : DisKinematics V} (hg : g.IsSymm)
     (hpq : 0 < g K.p K.q) : xi g K ≤ 1 ↔ MX2 g K - tMom g K ≤ K.W2 g - g K.p K.p := by
   have hden : 0 < K.Q2 g + K.W2 g - g K.p K.p := by
-    rw [DisKinematics.W2_eq_with_Q2 g K hg]
-    linarith
+    rw [DisKinematics.Q2_add_W2_sub_apply_p_p_eq_two_mul g K hg]
+    positivity
   rw [xi_eq_Q2_add_MX2_sub_tMom_div g hg K, div_le_one hden]
   constructor <;> intro h <;> linarith
 
@@ -176,8 +176,8 @@ theorem xi_le_one_iff_MX2_sub_tMom_le {K : DisKinematics V} (hg : g.IsSymm)
 theorem xi_lt_one_iff_MX2_sub_tMom_lt {K : DisKinematics V} (hg : g.IsSymm)
     (hpq : 0 < g K.p K.q) : xi g K < 1 ↔ MX2 g K - tMom g K < K.W2 g - g K.p K.p := by
   have hden : 0 < K.Q2 g + K.W2 g - g K.p K.p := by
-    rw [DisKinematics.W2_eq_with_Q2 g K hg]
-    linarith
+    rw [DisKinematics.Q2_add_W2_sub_apply_p_p_eq_two_mul g K hg]
+    positivity
   rw [xi_eq_Q2_add_MX2_sub_tMom_div g hg K, div_lt_one hden]
   constructor <;> intro h <;> linarith
 

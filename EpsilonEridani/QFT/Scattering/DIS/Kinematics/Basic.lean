@@ -146,6 +146,12 @@ lemma W2_eq_with_Q2 (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm) :
   unfold Q2
   ring
 
+/-- The virtuality and hadronic invariant mass give `Q² + W² - P² = 2 P·q`. -/
+lemma Q2_add_W2_sub_apply_p_p_eq_two_mul (g : Bilin V) (K : DisKinematics V)
+    (hSymm : g.IsSymm) : K.Q2 g + K.W2 g - g K.p K.p = 2 * g K.p K.q := by
+  rw [W2_eq_with_Q2 g K hSymm]
+  ring
+
 /-- A non-zero Bjorken variable forces `p·q ≠ 0`, since `x = Q² / (2 p·q)`. -/
 lemma pq_ne_zero_of_xBj_ne_zero (g : Bilin V) (K : DisKinematics V) (hx : K.xBj g ≠ 0) :
     g K.p K.q ≠ 0 := by
