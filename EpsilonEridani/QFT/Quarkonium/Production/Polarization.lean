@@ -57,7 +57,7 @@ the trace of `ρ` need not be normalised.
   `reInFrame F ρ`. In particular `λ_θ ∈ [-1, 1]` (`lambdaTheta_mem_Icc`), and the region is
   convex and closed (`convex_polarizationRegion`, `isClosed_polarizationRegion`).
 * **The invariant** (`lambdaTilde_eq_lambdaTilde_of_apply_one_eq`). The combination
-  `λ̃ = (λ_θ + 3 λ_φ) / (1 - λ_φ)` (`lambdaTilde`) equals `(3 ρ_yy - tr ρ) / (tr ρ - ρ_yy)`
+  `lambdaTilde = (λ_θ + 3 λ_φ) / (1 - λ_φ)` equals `(3 ρ_yy - tr ρ) / (tr ρ - ρ_yy)`
   (`lambdaTilde_eq`), and so takes the same value in any two frames with the same `y`-axis:
   it may be compared between the helicity, Collins-Soper and Gottfried-Jackson frames, whereas
   `λ_θ`, `λ_φ` and `λ_θφ` individually may not. The exceptional locus `λ_φ = 1`, where the
@@ -377,8 +377,8 @@ theorem isClosed_polarizationRegion : IsClosed polarizationRegion := by
 
 /-! ### The frame-invariant combination -/
 
-/-- The combination `λ̃ = (λ_θ + 3 λ_φ) / (1 - λ_φ)` of the polarization coefficients in the
-frame `F`. It is `0` on the exceptional locus `λ_φ = 1`, where the quotient is undefined. -/
+/-- The combination `lambdaTilde = (λ_θ + 3 λ_φ) / (1 - λ_φ)` of the polarization coefficients
+in the frame `F`. It is `0` on the exceptional locus `λ_φ = 1`, where the quotient is undefined. -/
 noncomputable def lambdaTilde (F : orthogonalGroup (Fin 3) ℝ) (ρ : Matrix (Fin 3) (Fin 3) ℂ) :
     ℝ :=
   (lambdaTheta F ρ + 3 * lambdaPhi F ρ) / (1 - lambdaPhi F ρ)
@@ -387,14 +387,14 @@ theorem lambdaTilde_def :
     lambdaTilde F ρ = (lambdaTheta F ρ + 3 * lambdaPhi F ρ) / (1 - lambdaPhi F ρ) :=
   (rfl)
 
-/-- The exceptional locus `λ_φ = 1` of `λ̃` is where the `yy` component of `ρ` in the frame `F`
-carries the whole trace. -/
+/-- The exceptional locus `λ_φ = 1` of `lambdaTilde` is where the `yy` component of `ρ` in the
+frame `F` carries the whole trace. -/
 theorem lambdaPhi_eq_one_iff (h : (reInFrame F ρ).trace + reInFrame F ρ 2 2 ≠ 0) :
     lambdaPhi F ρ = 1 ↔ reInFrame F ρ 1 1 = ρ.trace.re := by
   rw [lambdaPhi_def, div_eq_one_iff_eq h, ← trace_reInFrame F ρ, trace_fin_three]
   constructor <;> intro h' <;> linarith
 
-/-- `λ̃` in terms of the `yy` component of `ρ` in the frame `F` and the trace of `ρ`. -/
+/-- `lambdaTilde` in terms of the `yy` component of `ρ` in the frame `F` and the trace of `ρ`. -/
 theorem lambdaTilde_eq (h : (reInFrame F ρ).trace + reInFrame F ρ 2 2 ≠ 0) :
     lambdaTilde F ρ =
       (3 * reInFrame F ρ 1 1 - ρ.trace.re) / (ρ.trace.re - reInFrame F ρ 1 1) := by
@@ -410,8 +410,8 @@ theorem lambdaTilde_eq (h : (reInFrame F ρ).trace + reInFrame F ρ 2 2 ≠ 0) :
     field_simp; ring
   rw [h₁, h₂, div_div_div_cancel_right₀ h, mul_div_mul_left _ _ two_ne_zero]
 
-/-- For a positive semidefinite density matrix, `λ̃` in terms of the `yy` component of `ρ` in the
-frame `F` and the trace of `ρ`. -/
+/-- For a positive semidefinite density matrix, `lambdaTilde` in terms of the `yy` component of
+`ρ` in the frame `F` and the trace of `ρ`. -/
 theorem lambdaTilde_eq_of_posSemidef {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemidef) :
     lambdaTilde F ρ =
       (3 * reInFrame F ρ 1 1 - ρ.trace.re) / (ρ.trace.re - reInFrame F ρ 1 1) := by
@@ -428,9 +428,9 @@ theorem lambdaTilde_eq_of_posSemidef {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ
     simp
   · exact lambdaTilde_eq F ρ hD
 
-/-- **Frame invariance of `λ̃`.** For a positive semidefinite density matrix, `λ̃` takes the same
-value in any two frames with the same `y`-axis, that is, in any two frames related by a rotation
-about the normal to the production plane. -/
+/-- **Frame invariance of `lambdaTilde`.** For a positive semidefinite density matrix,
+`lambdaTilde` takes the same value in any two frames with the same `y`-axis, that is, in any two
+frames related by a rotation about the normal to the production plane. -/
 theorem lambdaTilde_eq_lambdaTilde_of_apply_one_eq {F F' : orthogonalGroup (Fin 3) ℝ}
     (hF : (F : Matrix (Fin 3) (Fin 3) ℝ) 1 = (F' : Matrix (Fin 3) (Fin 3) ℝ) 1)
     {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemidef) :
