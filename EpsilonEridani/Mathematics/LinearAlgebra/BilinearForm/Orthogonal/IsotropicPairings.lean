@@ -82,6 +82,14 @@ end OrderedField
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (g : LinearMap.BilinForm ℝ V) {p q : V}
 
+/-- The projected coefficient realizes the prescribed pairing and fits within the square bound.
+When `D = 0`, the bound forces `d = 0`, so the coefficient still realizes the pairing. -/
+private theorem projected_coefficient_of_sq_le {d D b : ℝ} (hD : 0 ≤ D) (hb : 0 ≤ b)
+    (hbound : d ^ 2 ≤ D * b) : d / D * D = d ∧ d ^ 2 / D ≤ b := by
+  refine ⟨div_mul_cancel_of_imp ?_, div_le_of_le_mul₀ hD hb (hbound.trans_eq (mul_comm _ _))⟩
+  intro hzero
+  exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using hbound)
+
 /-- Given a negative direction `w` orthogonal to both `p` and `q`, the squared pairing
 bound suffices for an isotropic vector with pairings `g p ℓ = u` and `g q ℓ = c` for a
 symmetric form with `g p p > 0`. -/
@@ -107,17 +115,12 @@ theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
     rw [g.orthogonalProjectionCompl_pairing, hg.eq q p]
     ring
   have hwp := (hg.eq _ _).trans hpw
-  have hcancel : d / D * D = d := by
-    apply div_mul_cancel_of_imp
-    intro hzero
-    exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using hbound)
+  obtain ⟨hcancel, hprojected_sq⟩ := projected_coefficient_of_sq_le hD (by positivity) hbound
   have hcomponent_sq : (-(d / D)) ^ 2 * -D = -(d ^ 2 / D) := by
     calc
       _ = -((d / D) * (d / D * D)) := by ring
       _ = _ := by rw [hcancel]; ring
-  -- The transverse component fills the gap left by the prescribed projection.
-  have hroom : 0 ≤ u ^ 2 / g p p - d ^ 2 / D :=
-    sub_nonneg.mpr (div_le_of_le_mul₀ hD (by positivity) (hbound.trans_eq (mul_comm _ _)))
+  have hroom : 0 ≤ u ^ 2 / g p p - d ^ 2 / D := sub_nonneg.mpr hprojected_sq
   let scale := √((u ^ 2 / g p p - d ^ 2 / D) / (-g w w))
   have hscale : scale ^ 2 * (-g w w) = u ^ 2 / g p p - d ^ 2 / D :=
     (eq_div_iff (neg_pos.mpr hww).ne').1
