@@ -54,8 +54,8 @@ The spanning-forest deletion results use TauCeti's
 ## Main results
 
 * `Graph.cycleMatroid_isBase_iff`: the bases of the cycle matroid are the spanning forests.
-* `Graph.dual_cycleMatroid_isBase_iff`: the bases of its dual are the complements of the
-  spanning forests.
+* `Graph.dual_cycleMatroid_isBase_iff`: the bases of its dual are the sets of edges whose
+  complements are spanning forests.
 * `Graph.cycleMatroid_isLoop_iff`: the loops of the cycle matroid are the self-loops.
 * `Graph.cycleMatroid_isColoop_iff`: the coloops of the cycle matroid are the bridges.
 * `Graph.IsBridge.mem_of_isSpanningForest` and `Graph.IsLoopAt.notMem_of_isForest_restrict`:
@@ -336,19 +336,12 @@ theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningFore
     exact (hF.isForest.isForest_restrict_insert_iff hxy hf.2).mp
       (cycleMatroid_indep_iff.mp hind).2 (hF.reachable hxy.reachable)
 
-/-- **The bases of the dual cycle matroid** are the complements `E(G) \ F` of the spanning
-forests `F`. -/
+/-- **The bases of the dual cycle matroid** are the sets of edges `B` whose complement `E(G) \ B`
+is a spanning forest. -/
 @[simp]
 theorem dual_cycleMatroid_isBase_iff {B : Set β} :
-    (cycleMatroid G)✶.IsBase B ↔ ∃ F, G.IsSpanningForest F ∧ E(G) \ F = B := by
-  refine ⟨fun hB => ?_, ?_⟩
-  · have hBE : B ⊆ E(G) := by
-      simpa only [Matroid.dual_ground, cycleMatroid_ground] using hB.subset_ground
-    have hcompl : (cycleMatroid G).IsBase (E(G) \ B) := by
-      simpa only [cycleMatroid_ground] using hB.compl_isBase_of_dual
-    exact ⟨E(G) \ B, cycleMatroid_isBase_iff.mp hcompl, sdiff_sdiff_cancel_left hBE⟩
-  · rintro ⟨F, hF, rfl⟩
-    simpa only [cycleMatroid_ground] using (cycleMatroid_isBase_iff.mpr hF).compl_isBase_dual
+    (cycleMatroid G)✶.IsBase B ↔ G.IsSpanningForest (E(G) \ B) ∧ B ⊆ E(G) := by
+  rw [Matroid.dual_isBase_iff', cycleMatroid_ground, cycleMatroid_isBase_iff]
 
 /-- The complements of two spanning forests have the same cardinality. -/
 theorem _root_.EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest {T : Set β}

@@ -109,7 +109,10 @@ theorem coeff_symanzikU [Finite E(G)] (n : β →₀ ℕ) :
   rw [symanzikU_eq_basisGeneratingPolynomial_dual, coeff_basisGeneratingPolynomial]
   refine if_congr ?_ rfl rfl
   simp only [dual_cycleMatroid_isBase_iff]
-  grind
+  -- The bases of the dual and the spanning forests correspond by taking complements in `E(G)`.
+  refine ⟨fun ⟨B, ⟨hB, hBE⟩, hn⟩ => ⟨E(G) \ B, hB, by rwa [sdiff_sdiff_cancel_left hBE]⟩,
+    fun ⟨F, hF, hn⟩ => ⟨E(G) \ F, ⟨?_, sdiff_subset⟩, hn⟩⟩
+  rwa [sdiff_sdiff_cancel_left hF.subset_edgeSet]
 
 /-- Every coefficient of the first Symanzik polynomial is `0` or `1`. -/
 theorem coeff_symanzikU_eq_zero_or_eq_one [Finite E(G)] (n : β →₀ ℕ) :
