@@ -262,6 +262,13 @@ theorem vetoBranchKernel_zero (K G : ℝ → ℝ) : vetoBranchKernel K G 0 = thi
   rw [vetoBranchKernel_def, pow_zero]
   exact Kernel.comp_id _
 
+/-- The branch with one more rejection first takes a rejected transition, then the
+branch with `n` rejections. -/
+theorem vetoBranchKernel_succ (K G : ℝ → ℝ) (n : ℕ) :
+    vetoBranchKernel K G (n + 1) =
+      vetoBranchKernel K G n ∘ₖ thinnedKernel G (fun t => G t - K t) := by
+  rw [vetoBranchKernel_def, vetoBranchKernel_def, pow_succ, Kernel.mul_def, Kernel.comp_assoc]
+
 /-! ### The densities of the composed trials
 
 The composition of trials is computed with the ordered integral

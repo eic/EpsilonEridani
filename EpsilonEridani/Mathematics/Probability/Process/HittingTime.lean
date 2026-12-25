@@ -44,7 +44,7 @@ theorem hittingAfter_eq_coe_iff {ι α : Type*} [ConditionallyCompleteLinearOrde
       WithTop.coe_le_coe.mpr (le_of_not_gt fun h => hmiss k ⟨hk, h⟩ hA)
 
 /-- The first entrance is at the starting time exactly when the path is already in the target. -/
-theorem hittingAfter_eq_start_iff {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+@[simp] theorem hittingAfter_eq_start_iff {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
     [WellFoundedLT ι] {f : ι → α} {A : Set α} {m : ι} :
     Function.hittingAfter f A m = (m : WithTop ι) ↔ f m ∈ A := by
   simp [hittingAfter_eq_coe_iff]

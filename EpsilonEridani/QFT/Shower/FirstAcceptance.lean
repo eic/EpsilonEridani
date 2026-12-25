@@ -25,8 +25,8 @@ The trajectory uses Tau Ceti's `markovChainLaw`, the Ionescu–Tulcea law of a h
 chain. The path events with a given number of rejections recover the branches of
 `vetoBranchKernel`. With probability-valued proposals and measurable rates `0 ≤ K ≤ G`
 with locally integrable `G`, the stopped scale on the finite-acceptance event has law
-`vetoLaw K G T`. When both rates are continuous and the integrated true intensity diverges
-as the scale falls, first acceptance is almost surely finite and the stopped scale has the
+`vetoLaw K G T`. If this law has mass one, first acceptance is almost surely finite.
+For continuous rates with divergent integrated true intensity, the stopped scale has the
 Sudakov law `emissionLaw K T`.
 
 See T. Sjöstrand, *A model for initial state parton showers*, Phys. Lett. B 157 (1985) 321,
@@ -121,6 +121,11 @@ theorem vetoAcceptanceTime_def (ω : ℕ → ℝ × ℝ) :
     vetoAcceptanceTime K G ω = Function.hittingAfter ω (vetoAcceptSet K G) 1 :=
   (rfl)
 
+/-- Time zero carries the initial state, so the first acceptance time is at least one. -/
+theorem one_le_vetoAcceptanceTime (ω : ℕ → ℝ × ℝ) : 1 ≤ vetoAcceptanceTime K G ω := by
+  rw [vetoAcceptanceTime_def]
+  exact Function.start_le_hittingAfter ω (vetoAcceptSet K G) 1
+
 /-- First acceptance at trial `n + 1` means that trials `1` through `n` were rejected and
 trial `n + 1` was accepted. -/
 theorem vetoAcceptanceTime_eq_coe_succ_iff (ω : ℕ → ℝ × ℝ) (n : ℕ) :
@@ -175,10 +180,7 @@ theorem fst_restrict_vetoTrialKernel_comp_pow_eq_prodMkRight_vetoBranchKernel
   induction n with
   | zero => simpa only [pow_zero, ← Kernel.mul_def, mul_one, vetoBranchKernel_zero] using ha
   | succ n ih =>
-    have hsucc : vetoBranchKernel K G (n + 1) =
-        vetoBranchKernel K G n ∘ₖ thinnedKernel G (fun t => G t - K t) := by
-      rw [vetoBranchKernel_def, vetoBranchKernel_def, pow_succ, Kernel.mul_def, Kernel.comp_assoc]
-    rw [pow_succ, Kernel.mul_def, ← Kernel.comp_assoc, Kernel.fst_comp, ih, hsucc]
+    rw [pow_succ, Kernel.mul_def, ← Kernel.comp_assoc, Kernel.fst_comp, ih, vetoBranchKernel_succ]
     ext p s hs
     simp only [Kernel.comp_apply' _ _ _ hs, Kernel.prodMkRight_apply]
     rw [← Kernel.lintegral_fst r p ((vetoBranchKernel K G n).measurable_coe hs), hr,
@@ -248,6 +250,35 @@ theorem map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw
     fst_restrict_vetoTrialKernel_comp_pow_eq_prodMkRight_vetoBranchKernel hK hG hGi hK0 hKG,
     Kernel.prodMkRight_apply]
 
+/-- The veto algorithm accepts almost surely if the sum of its finite-acceptance branches
+has mass one. -/
+theorem ae_vetoAcceptanceTime_ne_top_of_isProbabilityMeasure
+    (hK : Measurable K) (hG : Measurable G) (hGi : ∀ a b, IntervalIntegrable G volume a b)
+    (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) {T : ℝ}
+    [IsProbabilityMeasure (vetoLaw K G T)] :
+    ∀ᵐ ω ∂vetoTrajectory G T, vetoAcceptanceTime K G ω ≠ ⊤ := by
+  have hlaw := map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw hK hG hGi hK0 hKG T
+  have hτ := (isStoppingTime_vetoAcceptanceTime hK hG).measurable'
+  have hmeas : MeasurableSet {ω | vetoAcceptanceTime K G ω ≠ ⊤} :=
+    (measurableSet_eq_fun hτ measurable_const).compl
+  have hmass := congrArg (fun μ : Measure ℝ => μ univ) hlaw
+  rw [Measure.map_apply (measurable_vetoStoppedScale hK hG)
+      MeasurableSet.univ, preimage_univ, Measure.restrict_apply_univ, measure_univ] at hmass
+  exact (mem_ae_iff_prob_eq_one hmeas).2 hmass
+
+/-- When the veto law has mass one and equals `μ`, the scale at first acceptance has law `μ`
+under the full trajectory measure. -/
+theorem hasLaw_stoppedValue_vetoAcceptanceTime_of_isProbabilityMeasure
+    (hK : Measurable K) (hG : Measurable G) (hGi : ∀ a b, IntervalIntegrable G volume a b)
+    (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) {T : ℝ}
+    [IsProbabilityMeasure (vetoLaw K G T)] {μ : Measure ℝ} (hμ : vetoLaw K G T = μ) :
+    HasLaw (stoppedValue (fun n (ω : ℕ → ℝ × ℝ) => (ω n).1) (vetoAcceptanceTime K G)) μ
+      (vetoTrajectory G T) := by
+  refine ⟨(measurable_vetoStoppedScale hK hG).aemeasurable, ?_⟩
+  have hlaw := map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw hK hG hGi hK0 hKG T
+  rwa [Measure.restrict_eq_self_of_ae_mem
+    (ae_vetoAcceptanceTime_ne_top_of_isProbabilityMeasure hK hG hGi hK0 hKG), hμ] at hlaw
+
 end Trajectory
 
 /-- For continuous rates `0 ≤ K ≤ G`, the veto algorithm accepts after finitely many
@@ -259,16 +290,9 @@ theorem ae_vetoAcceptanceTime_ne_top (hK : Continuous K) (hG : Continuous G)
       (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv) T),
       vetoAcceptanceTime K G ω ≠ ⊤ := by
   let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv
-  have hlaw := map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw hK.measurable hG.measurable
-    (fun a b => hG.intervalIntegrable a b) hK0 hKG T
-  have hprob := isProbabilityMeasure_vetoLaw hK hG hK0 hKG hdiv
-  have hτ := (isStoppingTime_vetoAcceptanceTime hK.measurable hG.measurable).measurable'
-  have hmeas : MeasurableSet {ω | vetoAcceptanceTime K G ω ≠ ⊤} :=
-    (measurableSet_eq_fun hτ measurable_const).compl
-  have hmass := congrArg (fun μ : Measure ℝ => μ univ) hlaw
-  rw [Measure.map_apply (measurable_vetoStoppedScale hK.measurable hG.measurable)
-      MeasurableSet.univ, preimage_univ, Measure.restrict_apply_univ, measure_univ] at hmass
-  exact (mem_ae_iff_prob_eq_one hmeas).2 hmass
+  let := isProbabilityMeasure_vetoLaw hK hG hK0 hKG hdiv
+  exact ae_vetoAcceptanceTime_ne_top_of_isProbabilityMeasure hK.measurable hG.measurable
+    hG.intervalIntegrable hK0 hKG
 
 /-- For continuous rates `0 ≤ K ≤ G` with divergent integrated true intensity, the
 scale at first acceptance has the Sudakov emission law of the true rate. -/
@@ -279,10 +303,8 @@ theorem hasLaw_stoppedValue_vetoAcceptanceTime (hK : Continuous K) (hG : Continu
       (emissionLaw K T) (@vetoTrajectory G
         (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv) T) := by
   let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv
-  refine ⟨(measurable_vetoStoppedScale hK.measurable hG.measurable).aemeasurable, ?_⟩
-  have hlaw := map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw hK.measurable hG.measurable
-    (fun a b => hG.intervalIntegrable a b) hK0 hKG T
-  rwa [Measure.restrict_eq_self_of_ae_mem (ae_vetoAcceptanceTime_ne_top hK hG hK0 hKG hdiv),
-    vetoLaw_apply hK hG hK0 hKG] at hlaw
+  let := isProbabilityMeasure_vetoLaw hK hG hK0 hKG hdiv
+  exact hasLaw_stoppedValue_vetoAcceptanceTime_of_isProbabilityMeasure hK.measurable hG.measurable
+    hG.intervalIntegrable hK0 hKG (vetoLaw_apply hK hG hK0 hKG T)
 
 end EpsilonEridani.QFT.Shower
