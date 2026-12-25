@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Algebra.Order.BigOperators.Group.Multiset
 public import EpsilonEridani.QFT.Jets.Frame.Breit
 public import EpsilonEridani.QFT.Jets.Observable.PairSum
 
@@ -236,17 +237,22 @@ theorem cParameter_pair (hg : g.IsSymm) (a b : V) :
     F.cParameterWeight_comm hg b a]
   ring
 
+/-- A final state of zero total spatial norm has `C = 0`, by the convention `0 / 0 = 0`. -/
+theorem cParameter_eq_zero_of_sum_map_spatialNorm_eq_zero {s : Multiset V}
+    (h : (s.map F.spatialNorm).sum = 0) : F.cParameter s = 0 := by
+  rw [cParameter_def, h, zero_pow two_ne_zero, div_zero]
+
 /-- Adding a momentum to a final state of zero total spatial norm gives `C = 0`: the added
 momentum is the only one with a direction. -/
-theorem cParameter_cons_eq_zero_of_sum_eq_zero {s : Multiset V}
+theorem cParameter_cons_eq_zero_of_sum_map_spatialNorm_eq_zero {s : Multiset V}
     (h : (s.map F.spatialNorm).sum = 0) (p : V) : F.cParameter (p ::ₘ s) = 0 := by
-  rw [cParameter_def, multisetSum_map_multisetSum_map_eq_zero, mul_zero, zero_div]
+  rw [cParameter_def, Multiset.sum_map_sum_map_eq_zero, mul_zero, zero_div]
   intro a ha b hb
   rcases Multiset.mem_cons.1 ha with rfl | ha
   · rcases Multiset.mem_cons.1 hb with rfl | hb
     · exact F.cParameterWeight_self _
-    · simp [cParameterWeight_def, F.spatialNorm_eq_zero_of_sum_eq_zero h hb]
-  · simp [cParameterWeight_def, F.spatialNorm_eq_zero_of_sum_eq_zero h ha]
+    · simp [cParameterWeight_def, F.spatialNorm_eq_zero_of_mem_of_sum_map_spatialNorm_eq_zero h hb]
+  · simp [cParameterWeight_def, F.spatialNorm_eq_zero_of_mem_of_sum_map_spatialNorm_eq_zero h ha]
 
 /-- The `C` parameter is unchanged when every momentum is rescaled by the same nonzero factor: the
 numerator and the squared scalar momentum sum both scale by `c²`. -/
@@ -255,8 +261,8 @@ theorem cParameter_map_smul {c : ℝ} (hc : c ≠ 0) (s : Multiset V) :
     F.cParameter (s.map (c • ·)) = F.cParameter s := by
   simp only [cParameter_def, Multiset.map_map, Function.comp_def, cParameterWeight_smul_left,
     cParameterWeight_smul_right, spatialNorm_smul, Multiset.sum_map_mul_left, mul_pow]
-  rw [← mul_assoc |c| |c|, ← sq, mul_left_comm (3 / 2 : ℝ) (|c| ^ 2),
-    mul_div_mul_left _ _ (pow_ne_zero 2 (abs_ne_zero.2 hc))]
+  conv_rhs => rw [← mul_div_mul_left _ _ (pow_ne_zero 2 (abs_ne_zero.2 hc))]
+  ring
 
 variable {F}
 
@@ -297,10 +303,10 @@ theorem cParameter_eq_zero_iff (hg : g.IsSymm)
   constructor
   · rintro (hN | hD) a ha b hb hna hnb
     · exact (F.cParameterWeight_eq_zero_iff a b).1
-        ((multisetSum_map_multisetSum_map_eq_zero_iff_of_nonneg
+        ((Multiset.sum_map_sum_map_eq_zero_iff_of_nonneg
           fun c _ d _ => cParameterWeight_nonneg hg hs c d).1 hN a ha b hb) hna hnb
-    · exact (hna (F.spatialNorm_eq_zero_of_sum_eq_zero hD ha)).elim
-  · exact fun h => Or.inl (multisetSum_map_multisetSum_map_eq_zero fun a ha b hb =>
+    · exact (hna (F.spatialNorm_eq_zero_of_mem_of_sum_map_spatialNorm_eq_zero hD ha)).elim
+  · exact fun h => Or.inl (Multiset.sum_map_sum_map_eq_zero fun a ha b hb =>
       (F.cParameterWeight_eq_zero_iff a b).2 (h a ha b hb))
 
 /-! ### Safety -/
@@ -339,8 +345,8 @@ theorem isInfraredSafe_cParameter [TopologicalSpace V] [IsModuleTopology ℝ V] 
   intro s
   by_cases hD : (s.map F.spatialNorm).sum = 0
   · -- An added momentum is the only one with a direction, so `C` vanishes with and without it.
-    simp only [F.cParameter_cons_eq_zero_of_sum_eq_zero hD]
-    rw [show F.cParameter s = 0 by simp [cParameter_def, hD]]
+    simp only [F.cParameter_cons_eq_zero_of_sum_map_spatialNorm_eq_zero hD]
+    rw [F.cParameter_eq_zero_of_sum_map_spatialNorm_eq_zero hD]
     exact tendsto_const_nhds
   · have hDt := isInfraredSafe_def.1 (isInfraredSafe_multisetSum.comp_multisetMap hnorm) s
     simp only [cParameter_def]

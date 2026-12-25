@@ -329,8 +329,8 @@ theorem spatialNorm_eq_zero_of_spatialPart_eq_zero {p : V} (h : F.spatialPart p 
   rw [← spatialNorm_spatialPart, h, spatialNorm_zero]
 
 /-- Every momentum of a final state of zero total spatial norm has spatial norm zero. -/
-theorem spatialNorm_eq_zero_of_sum_eq_zero {s : Multiset V} (h : (s.map F.spatialNorm).sum = 0)
-    {a : V} (ha : a ∈ s) : F.spatialNorm a = 0 :=
+theorem spatialNorm_eq_zero_of_mem_of_sum_map_spatialNorm_eq_zero {s : Multiset V}
+    (h : (s.map F.spatialNorm).sum = 0) {a : V} (ha : a ∈ s) : F.spatialNorm a = 0 :=
   Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
     (Multiset.forall_mem_map_iff.2 fun c _ => F.spatialNorm_nonneg c) h _
     (Multiset.mem_map_of_mem _ ha)
