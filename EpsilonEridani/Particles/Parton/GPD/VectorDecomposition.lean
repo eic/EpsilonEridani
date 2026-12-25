@@ -68,10 +68,9 @@ theorem vectorGpdVertex_eq_commutator (c : ℂ × ℂ) :
       (c.2 / (4 * (M : ℂ))) •
         (slash K.delta * slash K.normalizedLightConeDirection -
           slash K.normalizedLightConeDirection * slash K.delta) := by
-  rw [vectorGpdVertex_apply, div_eq_mul_inv I, mul_comm I, ← smul_smul,
-    I_smul_endEquivMatrix_sigmaMatrix, smul_smul, smul_smul]
-  congr 2
-  ring
+  simp only [vectorGpdVertex_apply, div_eq_inv_mul I, ← smul_smul,
+    I_smul_endEquivMatrix_sigmaMatrix]
+  module
 
 /-- The vector vertex between the outgoing and incoming Dirac numerators, as a linear
 map of its coefficient pair. The sandwiched matrix encodes the restriction to on-shell
@@ -105,11 +104,9 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
     K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self K.normalizedLightConeDirection
   -- `(p + p') · n̂ = 2`, since `n̂ · P = 1`
   have hn : (⟪K.p + K.pPrime, K.normalizedLightConeDirection⟫ₘ : ℂ) = 2 := by
-    rw [map_add, _root_.add_apply, minkowskiProduct_symm K.p, minkowskiProduct_symm K.pPrime,
-      K.minkowskiProduct_normalizedLightConeDirection_p_eq,
-      K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
-    push_cast
-    ring
+    rw [K.minkowskiProduct_p_add_pPrime_eq,
+      K.minkowskiProduct_avgMomentum_normalizedLightConeDirection]
+    norm_num
   rw [← K.delta_def, hn, mul_smul_comm, smul_mul_assoc] at hG
   have hσ : S₁ * endEquivMatrix (sigmaMatrix K.normalizedLightConeDirection K.delta) * S₂ =
       (-I) • ((2 * (M : ℂ)) • (S₁ * N * S₂) - (2 : ℂ) • (S₁ * S₂)) := by
@@ -119,38 +116,26 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
   match_scalars <;> field_simp <;> ring_nf <;> simp only [I_sq] <;> ring
 
 private theorem trace_vector : trace (S₁ * N * S₂) = 8 * (M : ℂ) := by
-  rw [trace_diracMassShellNumerator_mul_slash_mul_diracMassShellNumerator,
+  rw [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
     minkowskiProduct_symm K.pPrime, K.minkowskiProduct_normalizedLightConeDirection_p_eq,
     K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
   push_cast
   ring
 
-private theorem trace_scalar : trace (S₁ * S₂) = 8 * (M : ℂ) ^ 2 - 2 * (K.tMom : ℂ) := by
-  rw [trace_diracMassShellNumerator_mul_diracMassShellNumerator, minkowskiProduct_symm K.pPrime,
-    K.minkowskiProduct_p_pPrime_eq]
-  push_cast
-  ring
-
 private theorem trace_slash_vector :
     trace (N * (S₁ * N * S₂)) = 8 * (1 - (K.skewness : ℂ) ^ 2) := by
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, ← mul_assoc,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
-    K.minkowskiProduct_normalizedLightConeDirection_self, minkowskiProduct_symm K.pPrime,
-    hnp, hnp']
+  rw [trace_diracSlash_mul_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+    K.minkowskiProduct_normalizedLightConeDirection_self,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq,
+    K.minkowskiProduct_pPrime_normalizedLightConeDirection_eq]
   push_cast
   ring
 
 private theorem trace_slash_scalar : trace (N * (S₁ * S₂)) = 8 * (M : ℂ) := by
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, ← mul_assoc,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
-    trace_diracSlash, hnp, hnp']
+  rw [trace_diracSlash_mul_diracMassShellNumerator_mul_diracMassShellNumerator,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
   push_cast
   ring
 
@@ -159,7 +144,9 @@ theorem trace_vectorGpdSandwich (hm : M ≠ 0) (c : ℂ × ℂ) :
     trace (vectorGpdSandwich K c) = (c.1 + c.2) * (8 * (M : ℂ)) -
       c.2 / (M : ℂ) * (8 * (M : ℂ) ^ 2 - 2 * (K.tMom : ℂ)) := by
   simp only [vectorGpdSandwich_eq_gordon K hm, trace_sub, trace_smul, trace_vector,
-    trace_scalar, smul_eq_mul]
+    trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, ← K.delta_def,
+    K.minkowskiProduct_delta_self_eq, smul_eq_mul]
 
 /-- The trace against `/n̂` is the second linear probe of the coefficients. -/
 theorem trace_slash_mul_vectorGpdSandwich (hm : M ≠ 0) (c : ℂ × ℂ) :

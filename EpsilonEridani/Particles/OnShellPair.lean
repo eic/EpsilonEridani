@@ -190,8 +190,8 @@ lemma minkowskiProduct_avgMomentum_pPrime_eq :
 it, `(p + p') · w = 2 P · w`. -/
 lemma minkowskiProduct_p_add_pPrime_eq (w : Vector d) :
     ⟪K.p + K.pPrime, w⟫ₘ = 2 * ⟪K.avgMomentum, w⟫ₘ := by
-  rw [avgMomentum_def, map_smul, _root_.smul_apply, smul_eq_mul, ← mul_assoc,
-    mul_inv_cancel₀ two_ne_zero, one_mul]
+  simp [avgMomentum_def]
+  ring
 
 /-- The spatial part of the average momentum is the average of the two spatial momenta. -/
 lemma spatialPart_avgMomentum_eq :

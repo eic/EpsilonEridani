@@ -17,8 +17,11 @@ sandwiched between the outgoing and incoming numerators.
 
 Between the numerators the transfer slash `/p' - /p` vanishes, and the Gordon identity
 (`diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator`) trades the spin
-tensor `i σ^{wΔ}` for the slash `/w` and the identity. The traces of the sandwiched identity and
-slash are computed in closed form.
+tensor `i σ^{wΔ}` for the slash `/w` and the identity; at equal momenta a sandwiched slash is
+the pairing with the momentum
+(`diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self`). The traces of the
+sandwiched identity and slash, alone and against a further slash, are computed in closed form,
+the first also on the mass shell in terms of the transfer.
 
 ## References
 
@@ -62,6 +65,14 @@ theorem diracMassShellNumerator_mul_diracSlash {p : Vector 3} {m : ℝ}
     diracMassShellNumerator p m * slash p = (m : ℂ) • diracMassShellNumerator p m := by
   simp only [diracMassShellNumerator_def, add_mul, smul_mul_assoc, one_mul,
     diracSlash_mul_self, hp, Complex.ofReal_pow]
+  module
+
+/-- On shell the numerator squares to `2m` times itself, `(/p + m)² = 2m (/p + m)`. -/
+theorem diracMassShellNumerator_mul_self {p : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) :
+    diracMassShellNumerator p m * diracMassShellNumerator p m =
+      (2 * (m : ℂ)) • diracMassShellNumerator p m := by
+  nth_rw 2 [diracMassShellNumerator_def]
+  rw [mul_add, diracMassShellNumerator_mul_diracSlash hp, mul_smul_comm, mul_one]
   module
 
 /-- Every image of the numerator solves the momentum-space Dirac equation on shell. -/
@@ -129,8 +140,8 @@ theorem diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq {p p' : Vecto
 
 /-- Between the mass-shell numerators the slash of the transfer vanishes,
 `(/p' + m) (/p' - /p) (/p + m) = 0`: on shell the vector current is conserved, `ū' /Δ u = 0`. -/
-theorem diracMassShellNumerator_mul_slash_sub_mul_diracMassShellNumerator {p p' : Vector 3}
-    {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) :
+theorem diracMassShellNumerator_mul_diracSlash_sub_mul_diracMassShellNumerator
+    {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) :
     diracMassShellNumerator p' m * slash (p' - p) * diracMassShellNumerator p m = 0 := by
   rw [← slashLinear_apply, map_sub, slashLinear_apply, slashLinear_apply, mul_sub, sub_mul,
     diracMassShellNumerator_mul_diracSlash hp', mul_assoc _ (slash p),
@@ -167,6 +178,24 @@ theorem diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerat
     ← mul_assoc, hN']
   simp only [mul_assoc, hN, mul_smul_comm]
   module
+
+/-- **The forward Gordon identity**: a slash between two numerators of the same on-shell
+momentum is the pairing with that momentum, `(/p + m) /u (/p + m) = 2 (p·u) (/p + m)`. Between
+on-shell spinors of equal momentum it reads `ū' /u u = (p·u / m) ū' u` at nonzero mass. -/
+theorem diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self {p : Vector 3}
+    {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (u : Vector 3) :
+    diracMassShellNumerator p m * slash u * diracMassShellNumerator p m =
+      (2 * (⟪p, u⟫ₘ : ℂ)) • diracMassShellNumerator p m := by
+  have h := diracSlash_anticomm p u
+  have hN := diracMassShellNumerator_mul_diracSlash hp
+  -- `/u (/p + m) = 2 (p·u) - (/p - m) /u`, and `(/p + m)(/p - m) = 0` on shell
+  have hu : slash u * diracMassShellNumerator p m =
+      (2 * (⟪p, u⟫ₘ : ℂ)) • 1 - (slash p - (m : ℂ) • 1) * slash u := by
+    rw [diracMassShellNumerator_def, ← h]
+    simp only [mul_add, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
+    abel
+  rw [mul_assoc, hu, mul_sub, mul_smul_comm, mul_one, ← mul_assoc, mul_sub, hN, mul_smul_comm,
+    mul_one, sub_self, zero_mul, sub_zero]
 
 /-- A linear family of vertices between the outgoing and incoming Dirac numerators. -/
 def diracMassShellSandwich {C : Type*} [AddCommMonoid C] [Module ℂ C]
@@ -246,13 +275,49 @@ theorem trace_diracMassShellNumerator_mul_diracMassShellNumerator (p p' : Vector
 
 /-- The trace of a slash between two Dirac numerators,
 `tr((/p' + m) /w (/p + m)) = 4 m (p'·w + w·p)`. -/
-theorem trace_diracMassShellNumerator_mul_slash_mul_diracMassShellNumerator (p p' w : Vector 3)
-    (m : ℝ) :
+theorem trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator
+    (p p' w : Vector 3) (m : ℝ) :
     trace (diracMassShellNumerator p' m * slash w * diracMassShellNumerator p m) =
       4 * (m : ℂ) * ((⟪p', w⟫ₘ : ℂ) + ⟪w, p⟫ₘ) := by
   simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
     one_mul, mul_one, trace_add, trace_smul, trace_diracSlash_mul_diracSlash_mul_diracSlash,
     trace_diracSlash_mul_diracSlash, trace_diracSlash, smul_eq_mul]
+  ring
+
+/-- On the mass shell the trace of the product of two Dirac numerators is fixed by the
+transfer, `tr((/p' + m)(/p + m)) = 8 m² - 2 (p' - p)²`. -/
+theorem trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
+    {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) :
+    trace (diracMassShellNumerator p' m * diracMassShellNumerator p m) =
+      8 * (m : ℂ) ^ 2 - 2 * (⟪p' - p, p' - p⟫ₘ : ℂ) := by
+  rw [trace_diracMassShellNumerator_mul_diracMassShellNumerator, minkowskiProduct_sub_self, hp,
+    hp']
+  push_cast
+  ring
+
+/-- The trace of a slash times the product of two Dirac numerators,
+`tr(/u (/p' + m)(/p + m)) = 4 m (u·p' + u·p)`. -/
+theorem trace_diracSlash_mul_diracMassShellNumerator_mul_diracMassShellNumerator
+    (p p' u : Vector 3) (m : ℝ) :
+    trace (slash u * (diracMassShellNumerator p' m * diracMassShellNumerator p m)) =
+      4 * (m : ℂ) * ((⟪u, p'⟫ₘ : ℂ) + ⟪u, p⟫ₘ) := by
+  have h := trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator p p' m m (slash u) 1
+  simp only [mul_one, trace_diracSlash_mul_diracSlash_mul_diracSlash,
+    trace_diracSlash_mul_diracSlash, trace_diracSlash] at h
+  rw [h]
+  ring
+
+/-- The trace of two slashes interleaved with two Dirac numerators,
+`tr(/u (/p' + m) /w (/p + m)) = 4 ((u·p')(w·p) - (u·w)(p'·p) + (u·p)(p'·w)) + 4 m² (u·w)`. -/
+theorem trace_diracSlash_mul_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator
+    (p p' u w : Vector 3) (m : ℝ) :
+    trace (slash u * (diracMassShellNumerator p' m * slash w * diracMassShellNumerator p m)) =
+      4 * ((⟪u, p'⟫ₘ : ℂ) * ⟪w, p⟫ₘ - (⟪u, w⟫ₘ : ℂ) * ⟪p', p⟫ₘ + (⟪u, p⟫ₘ : ℂ) * ⟪p', w⟫ₘ) +
+        4 * (m : ℂ) ^ 2 * ⟪u, w⟫ₘ := by
+  rw [trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator,
+    trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
+    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash_mul_diracSlash,
+    trace_diracSlash_mul_diracSlash]
   ring
 
 /-- At nonzero mass a matrix with vanishing mass-shell sandwich has zero bilinear on every
