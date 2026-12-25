@@ -71,7 +71,8 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
       ((e.trueInvariants g l).Q2 - (electronMethod g k p kPrime).Q2) / 2 := by
     rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll, hQe]
     ring
-  have hangle := sub_apply_mul_div_sq_le_of_isotropic hg hp hneg (q := e.k - e.kPrime) hll
+  have hangle := sub_apply_mul_div_sq_le (q := e.k - e.kPrime) (ℓ := e.photon) hg hp hneg
+  rw [hll, sub_zero] at hangle
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rw [← hep, htransfer] at hν
     exact sub_nonneg.mp hν
@@ -87,8 +88,8 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
   · rw [trueInvariants_y_eq_apply_k_sub_kPrime_sub_div, hep, ha, hek]
 
-/-- At the reconstruction of a measured on-shell lepton of positive target-frame energy and
-spacelike transfer, the electron-method tail support consists exactly of the points obtained by
+/-- At the reconstruction of a measured on-shell lepton of positive target-frame energy,
+the electron-method tail support consists exactly of the points obtained by
 choosing a photon contraction `u` in `[0, ω]`, with `u ≤ a = p·(k - k')`. Writing
 `c = (Q² - Q²_e)/2`, the angular restriction is
 `(c - a u / p²)² ≤ (a² / p² + Q²_e) (u² / p²)`. The hadronic mass restriction is
@@ -99,7 +100,6 @@ theorem mem_tailSupport_electronMethod_iff [FiniteDimensional ℝ V]
     (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
     (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
-    (hQ : 0 < (electronMethod g k p kPrime).Q2)
     {l : EmissionLine} {ω : ℝ} {t : TrueInvariants} :
     let a := g p (k - kPrime)
     let Qe := (electronMethod g k p kPrime).Q2
@@ -111,12 +111,9 @@ theorem mem_tailSupport_electronMethod_iff [FiniteDimensional ℝ V]
         t.y = (a - u) / (g p k - if l = .initialState then u else 0) := by
   refine ⟨exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg, ?_⟩
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
-  have hqe : 0 < g p (k - kPrime) ^ 2 / g p p - g (k - kPrime) (k - kPrime) := by
-    rw [apply_transfer_sq_div_sub_eq]
-    exact add_pos_of_nonneg_of_pos (by positivity) hQ
   rw [← apply_transfer_sq_div_sub_eq] at hangle
   obtain ⟨photon, hll, hpl, hql⟩ :=
-    (exists_isotropic_with_pairings_iff hg hnd hdim hp hneg hqe).2 hangle
+    (exists_isotropic_with_pairings_iff hg hnd hdim hp hneg).2 hangle
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
     rw [hql]
     ring
@@ -139,7 +136,6 @@ theorem exists_mem_tailSupport_electronMethod_x_Q2_iff [FiniteDimensional ℝ V]
     (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
     (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
-    (hQe : 0 < (electronMethod g k p kPrime).Q2)
     {l : EmissionLine} {ω x Q2 : ℝ} (hx : 0 < x) (hQ : 0 < Q2) :
     let a := g p (k - kPrime)
     let Qe := (electronMethod g k p kPrime).Q2
@@ -174,7 +170,7 @@ theorem exists_mem_tailSupport_electronMethod_x_Q2_iff [FiniteDimensional ℝ V]
     have huv : g p (k - kPrime) - u = ν := sub_sub_cancel a ν
     have h2ν : 0 < 2 * ν := by positivity
     let t : TrueInvariants := ⟨x, Q2, ν / (g p k - if l = .initialState then u else 0)⟩
-    refine ⟨t, (mem_tailSupport_electronMethod_iff hg hnd hdim hp hneg hk' hpk' hQe).2
+    refine ⟨t, (mem_tailSupport_electronMethod_iff hg hnd hdim hp hneg hk' hpk').2
       ⟨u, hu, sub_le_self _ hν.le, ?_, hangle, ?_, ?_⟩, rfl, rfl⟩
     · simp only [t, huv]
       exact hQu.trans_le (mul_le_of_le_one_right h2ν.le hx1)
