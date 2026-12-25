@@ -87,26 +87,6 @@ theorem edgeSet_contract (G : Graph α β) (F : Set β) :
     E(G.contract F) = E(G) \ F := by
   simp [contract]
 
-end Graph
-
-namespace EpsilonEridani.Graph
-
-open _root_.Graph
-
-/-- Every surviving edge of a contraction is an edge of the original graph. -/
-theorem mem_edgeSet_of_mem_edgeSet_contract (he : e ∈ E(G.contract F)) : e ∈ E(G) := by
-  simp only [edgeSet_contract, mem_sdiff] at he
-  exact he.1
-
-/-- Every surviving edge of a contraction lies outside the contracted set. -/
-theorem notMem_of_mem_edgeSet_contract (he : e ∈ E(G.contract F)) : e ∉ F := by
-  simp only [edgeSet_contract, mem_sdiff] at he
-  exact he.2
-
-end EpsilonEridani.Graph
-
-namespace Graph
-
 instance [Finite V(G)] : Finite V(G.contract F) := by
   rw [vertexSet_contract]
   exact ((Set.toFinite V(G)).image _).to_subtype
@@ -515,6 +495,22 @@ theorem coe_contractCommIso_edgeEquiv_symm (e : E((G.contract F₂).contract F�
 end ContractContract
 
 end Graph
+
+namespace EpsilonEridani.Graph
+
+open _root_.Graph
+
+/-- Every surviving edge of a contraction is an edge of the original graph. -/
+theorem mem_edgeSet_of_mem_edgeSet_contract (he : e ∈ E(G.contract F)) : e ∈ E(G) := by
+  simp only [edgeSet_contract, mem_sdiff] at he
+  exact he.1
+
+/-- Every surviving edge of a contraction lies outside the contracted set. -/
+theorem notMem_of_mem_edgeSet_contract (he : e ∈ E(G.contract F)) : e ∉ F := by
+  simp only [edgeSet_contract, mem_sdiff] at he
+  exact he.2
+
+end EpsilonEridani.Graph
 
 namespace EpsilonEridani.GraphIso
 
