@@ -1,7 +1,6 @@
 /-
 Copyright (c) 2026 Epsilon Eridani contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-The PDG data in this file are attributed below and licensed under CC BY 4.0.
 Authors: witeg4
 -/
 module
@@ -18,6 +17,7 @@ width file. The database columns are `mcid`, `pdgid`, `quantum_j`, `quantum_i`, 
 the database spelling, with SQL NULL represented by the empty string. Each raw record is
 paired with its decoded values. The parser agreement is proved by kernel computation.
 
+The PDG data are licensed under CC BY 4.0.
 Data source: F. Takahashi et al. (Particle Data Group), *Review of Particle Physics*,
 Int. J. Mod. Phys. A **41**, 2630011 (2026),
 [DOI 10.1142/S0217751X26300115](https://doi.org/10.1142/S0217751X26300115),
