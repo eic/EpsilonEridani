@@ -85,6 +85,8 @@ The Dirac representation intertwines the Clifford grade involution with conjugat
   `EpsilonEridani.commute_gamma5_vectorSpinInsertion_mul_gamma5`,
   `EpsilonEridani.gamma5_mul_gamma_inl_zero_mul_sigmaMatrix`: the vector and axial insertions are
   chiral-even and the tensor insertion is chiral-odd.
+* `EpsilonEridani.chiralAdjoint_vectorSpinInsertion_mul_gamma5`: the axial insertion is
+  self-adjoint.
 
 ## References
 
@@ -696,6 +698,13 @@ theorem commute_gamma5_vectorSpinInsertion (v : Lorentz.Vector) :
 theorem commute_gamma5_vectorSpinInsertion_mul_gamma5 (v : Lorentz.Vector) :
     Commute gamma5 (vectorSpinInsertion v * gamma5) :=
   (commute_gamma5_vectorSpinInsertion v).mul_right (Commute.refl gamma5)
+
+/-- The axial insertion `γ⁰ /v γ⁵` is fixed by the chiral adjoint: its adjoint `γ⁵ γ⁰ /v` equals it
+because the vector insertion `γ⁰ /v` commutes with `γ⁵`. -/
+theorem chiralAdjoint_vectorSpinInsertion_mul_gamma5 (v : Lorentz.Vector) :
+    chiralAdjoint (vectorSpinInsertion v * gamma5) = vectorSpinInsertion v * gamma5 := by
+  rw [Module.End.chiralAdjoint_mul, chiralAdjoint_gamma5, chiralAdjoint_vectorSpinInsertion,
+    (commute_gamma5_vectorSpinInsertion v).eq]
 
 /-- The tensor insertion `γ⁰ σ^{vw}` is chiral-odd. -/
 theorem gamma5_mul_gamma_inl_zero_mul_sigmaMatrix (v w : Lorentz.Vector) :

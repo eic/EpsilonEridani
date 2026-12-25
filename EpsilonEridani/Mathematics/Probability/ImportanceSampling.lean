@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Probability.MonteCarloAverage
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Order.Group.Lattice
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Importance sampling and the weighted Monte Carlo estimator
@@ -51,6 +52,27 @@ The variance results additionally assume a normalised proposal (`∫⁻ g dμ = 
   whose weighted value `weight f g * O` has variance `∫ (f O)² / g dμ - (∫ f O dμ)²`, at least
   `(∫ |f O| dμ)² - (∫ f O dμ)²`, with equality for the proposal `|f O| / ∫ |f O| dμ`, which has
   zero variance when `f O ≥ 0` (`variance_weight_mul_optimalProposal_eq_zero_of_nonneg`).
+
+Without normalisation or integrability, the extended second moment
+`weightSecondMoment f g ν = ∫⁻ w² dν` of the weight compares two proposals:
+
+* `two_mul_weightSecondMoment_le`: for proposals `g` and `h`, with `h` vanishing only where `f`
+  does, twice the second moment of `g`'s weight is at most the second moment of `h`'s weight plus
+  the second moment of `g`'s weight under `h`'s law. It drives the optimality of channel weights in
+  `EpsilonEridani.Mathematics.Probability.MultiChannel`.
+* `weightSecondMoment_le_of_le`: hence, if the second moment of `g`'s weight is finite and not
+  exceeded by its second moment under `h`'s law, it is at most the second moment of `h`'s weight.
+* `weightSecondMoment_withDensity`: under the proposal law the second moment of the weight is
+  `∫⁻ f² / g dμ`.
+* `weightSecondMoment_eq_eLpNorm_sq`: under any measure for which the weight is almost everywhere
+  strongly measurable, the extended second moment is the square of the `L²` seminorm of the weight.
+* `memLp_weight_two_iff_weightSecondMoment_ne_top`: hence the weight is square-integrable exactly
+  when its second moment under the proposal law is finite.
+
+For a normalised proposal vanishing only where `f` does and a square-integrable weight,
+`variance_weight_eq_toReal_weightSecondMoment_sub` gives the variance as that second moment minus
+`(∫ f dμ)²`, so for two such proposals the smaller second moment has the smaller variance
+(`variance_weight_le_of_weightSecondMoment_le`).
 
 For an integrable target density `f` and the estimator built from draws `X i`:
 
@@ -142,13 +164,62 @@ theorem toReal_mul_weight_sq (f : α → ℝ) (g : α → ℝ≥0∞) (x : α) :
   · rw [weight_apply]
     field_simp
 
+/-- **Comparison of two proposals, pointwise.** For proposal densities `g` and `h`, with `h`
+finite at `x` and vanishing there only if `f` does, `2 g w_g² ≤ h (w_h² + w_g²)`, where `w_g` and
+`w_h` are the two importance weights at `x` and densities are read in `ℝ` through `toReal`. Where
+`g x` is finite the gap is `h (w_h - w_g)²`; where it is infinite the left-hand side is `0`. -/
+theorem two_mul_toReal_mul_weight_sq_le {h : α → ℝ≥0∞} {x : α} (hh : h x ≠ ∞)
+    (hfh : h x = 0 → f x = 0) :
+    2 * ((g x).toReal * weight f g x ^ 2) ≤
+      (h x).toReal * (weight f h x ^ 2 + weight f g x ^ 2) := by
+  rcases eq_or_ne (g x) ∞ with hg | hg
+  · rw [hg, ENNReal.toReal_top, zero_mul, mul_zero]
+    positivity
+  -- `g w_g² = f w_g = h w_h w_g`, which is at most `h (w_h² + w_g²) / 2`.
+  have hgw : (g x).toReal * weight f g x ^ 2 = (h x).toReal * weight f h x * weight f g x := by
+    rw [toReal_mul_weight hh hfh]
+    rcases eq_or_ne (g x) 0 with h0 | h0
+    · simp [weight_of_eq_zero h0]
+    · rw [sq, ← mul_assoc, toReal_mul_weight hg fun h' => absurd h' h0]
+  rw [hgw]
+  nlinarith [mul_nonneg (ENNReal.toReal_nonneg (a := h x))
+    (sq_nonneg (weight f h x - weight f g x))]
+
+/-- **Comparison of two proposals, pointwise, in `ℝ≥0∞`.** For proposal densities `g` and `h`,
+with `h` vanishing at `x` only if `f` does, `2 g w_g² ≤ h w_h² + h w_g²`, where `w_g` and `w_h`
+are the two importance weights at `x`. No finiteness is needed: where `g x = ∞` the weight `w_g`
+vanishes, and where `h x = ∞` the right-hand side is infinite unless `w_g` vanishes. -/
+theorem two_mul_mul_ofReal_weight_sq_le {h : α → ℝ≥0∞} {x : α} (hfh : h x = 0 → f x = 0) :
+    2 * (g x * ENNReal.ofReal (weight f g x ^ 2)) ≤
+      h x * ENNReal.ofReal (weight f h x ^ 2) + h x * ENNReal.ofReal (weight f g x ^ 2) := by
+  rcases eq_or_ne (g x) ∞ with hg | hg
+  · simp [weight_of_eq_top hg]
+  rcases eq_or_ne (weight f g x) 0 with hw | hw
+  · simp [hw]
+  rcases eq_or_ne (h x) ∞ with hh | hh
+  · simp [hh, hw]
+  calc 2 * (g x * ENNReal.ofReal (weight f g x ^ 2))
+      = ENNReal.ofReal (2 * ((g x).toReal * weight f g x ^ 2)) := by
+        simp [ENNReal.ofReal_mul, hg]
+    _ ≤ ENNReal.ofReal ((h x).toReal * (weight f h x ^ 2 + weight f g x ^ 2)) :=
+        ENNReal.ofReal_le_ofReal (two_mul_toReal_mul_weight_sq_le hh hfh)
+    _ = _ := by
+        rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hh,
+          ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _), mul_add]
+
 variable [MeasurableSpace α] {μ : Measure α}
+
+/-- The weight of almost everywhere measurable `f` and `g` is almost everywhere measurable. -/
+@[fun_prop]
+theorem aemeasurable_weight (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    AEMeasurable (weight f g) μ :=
+  hf.div hg.ennreal_toReal
 
 /-- The weight is almost everywhere strongly measurable under the proposal law. -/
 @[fun_prop]
 theorem aestronglyMeasurable_weight (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
-    AEStronglyMeasurable (weight f g) (μ.withDensity g) := by
-  exact (hf.div hg.ennreal_toReal).aestronglyMeasurable.mono_ac
+    AEStronglyMeasurable (weight f g) (μ.withDensity g) :=
+  (aemeasurable_weight hf hg).aestronglyMeasurable.mono_ac
     (withDensity_absolutelyContinuous μ g)
 
 /-- Almost everywhere, the density times the weight recovers the target. -/
@@ -227,6 +298,136 @@ theorem memLp_weight_mul_two_iff {O : α → ℝ} (hf : AEMeasurable (f * O) μ)
       Integrable (fun x => (f x * O x) ^ 2 / (g x).toReal) μ := by
   rw [← weight_mul]
   simpa only [Pi.mul_apply] using memLp_weight_two_iff hf hg hg_top
+
+/-- The *extended second moment* `∫⁻ w² dν` of the importance weight `w = weight f g` under a
+measure `ν`. Under the proposal law `ν = μ.withDensity g` it is the second moment of the weight,
+finite exactly when the weight is square-integrable
+(`memLp_weight_two_iff_weightSecondMoment_ne_top`). -/
+def weightSecondMoment (f : α → ℝ) (g : α → ℝ≥0∞) (ν : Measure α) : ℝ≥0∞ :=
+  ∫⁻ x, ENNReal.ofReal (weight f g x ^ 2) ∂ν
+
+/-- Unfolds `weightSecondMoment`; the body of `weightSecondMoment` is not exposed outside this
+module. -/
+theorem weightSecondMoment_def (f : α → ℝ) (g : α → ℝ≥0∞) (ν : Measure α) :
+    weightSecondMoment f g ν = ∫⁻ x, ENNReal.ofReal (weight f g x ^ 2) ∂ν :=
+  (rfl)
+
+/-- The extended second moment is additive in the measure over finite sums. -/
+@[simp]
+theorem weightSecondMoment_finsetSum_measure {ι : Type*} (s : Finset ι) (ν : ι → Measure α) :
+    weightSecondMoment f g (∑ i ∈ s, ν i) = ∑ i ∈ s, weightSecondMoment f g (ν i) := by
+  simp [weightSecondMoment_def]
+
+/-- The extended second moment is additive in the measure. -/
+@[simp]
+theorem weightSecondMoment_add_measure (ν₁ ν₂ : Measure α) :
+    weightSecondMoment f g (ν₁ + ν₂) = weightSecondMoment f g ν₁ + weightSecondMoment f g ν₂ := by
+  simp [weightSecondMoment_def]
+
+/-- The extended second moment against the zero measure vanishes. -/
+@[simp]
+theorem weightSecondMoment_zero_measure : weightSecondMoment f g (0 : Measure α) = 0 := by
+  simp [weightSecondMoment_def]
+
+/-- The extended second moment is homogeneous in the measure. -/
+@[simp]
+theorem weightSecondMoment_smul_measure (c : ℝ≥0∞) (ν : Measure α) :
+    weightSecondMoment f g (c • ν) = c * weightSecondMoment f g ν := by
+  simp [weightSecondMoment_def]
+
+/-- **The second moment under the proposal law.** For an almost everywhere finite proposal density
+`g`, the extended second moment of the weight under its own law is `∫⁻ f² / g dμ`. -/
+theorem weightSecondMoment_withDensity (hg : AEMeasurable g μ) (hg_top : ∀ᵐ x ∂μ, g x < ∞) :
+    weightSecondMoment f g (μ.withDensity g) =
+      ∫⁻ x, ENNReal.ofReal (f x ^ 2 / (g x).toReal) ∂μ := by
+  rw [weightSecondMoment_def, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hg hg_top]
+  refine lintegral_congr_ae ?_
+  filter_upwards [hg_top] with x hx
+  rw [Pi.mul_apply, ← toReal_mul_weight_sq, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal hx.ne]
+
+/-- **The second moment as an `L²` seminorm.** Under any measure `ν` for which the weight is
+almost everywhere strongly measurable, its extended second moment is `‖w‖₂²`, the square of
+`eLpNorm (weight f g) 2 ν`. -/
+theorem weightSecondMoment_eq_eLpNorm_sq {ν : Measure α}
+    (hw : AEStronglyMeasurable (weight f g) ν) :
+    weightSecondMoment f g ν = eLpNorm (weight f g) 2 ν ^ 2 := by
+  rw [TauCeti.eLpNorm_two_sq_eq_lintegral hw, weightSecondMoment_def]
+  congr! 2 with x
+  rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+
+/-- The weight is square-integrable under the proposal law exactly when its extended second moment
+`weightSecondMoment f g (μ.withDensity g)` is finite. -/
+theorem memLp_weight_two_iff_weightSecondMoment_ne_top (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) :
+    MemLp (weight f g) 2 (μ.withDensity g) ↔ weightSecondMoment f g (μ.withDensity g) ≠ ∞ := by
+  rw [weightSecondMoment_eq_eLpNorm_sq (aestronglyMeasurable_weight hf hg),
+    memLp_iff_eLpNorm_of_ne_zero two_ne_zero, lt_top_iff_ne_top, ENNReal.pow_ne_top_iff]
+  simp
+
+/-- **The extended second moment and the variance.** For a normalised proposal density `g` that
+vanishes only where `f` does and whose weight is square-integrable, the variance of the weight is
+its extended second moment `weightSecondMoment f g (μ.withDensity g)`, as a real number, minus
+`(∫ f dμ)²`. -/
+theorem variance_weight_eq_toReal_weightSecondMoment_sub (hg : AEMeasurable g μ)
+    (hg1 : ∫⁻ x, g x ∂μ = 1) (hfg : ∀ᵐ x ∂μ, g x = 0 → f x = 0)
+    (hw : MemLp (weight f g) 2 (μ.withDensity g)) :
+    variance (weight f g) (μ.withDensity g) =
+      (weightSecondMoment f g (μ.withDensity g)).toReal - (∫ x, f x ∂μ) ^ 2 := by
+  have := isProbabilityMeasure_withDensity_iff.2 hg1
+  have hg_top : ∀ᵐ x ∂μ, g x < ∞ := ae_lt_top' hg (by simp [hg1])
+  rw [variance_eq_sub hw, integral_weight hg hg_top hfg, Pi.pow_def, weightSecondMoment_def,
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x => sq_nonneg _)
+      (hw.aestronglyMeasurable.pow 2)]
+
+/-- **Comparison of two proposals.** For proposal densities `g` and `h`, with `h` vanishing only
+where `f` does, twice the extended second moment of `g`'s weight under its own law is at most the
+second moment of `h`'s weight under `h`'s law plus the second moment of `g`'s weight under `h`'s
+law. Hence `g`'s weight has the smaller second moment whenever its second moment under `h`'s law
+does not exceed the one under its own and is finite (`weightSecondMoment_le_of_le`). -/
+theorem two_mul_weightSecondMoment_le {h : α → ℝ≥0∞} (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) (hfh : ∀ᵐ x ∂μ, h x = 0 → f x = 0) :
+    2 * weightSecondMoment f g (μ.withDensity g) ≤
+      weightSecondMoment f h (μ.withDensity h) + weightSecondMoment f g (μ.withDensity h) := by
+  have hmg : AEMeasurable (fun x => ENNReal.ofReal (weight f g x ^ 2)) μ := by fun_prop
+  have hmh : AEMeasurable (fun x => ENNReal.ofReal (weight f h x ^ 2)) μ := by fun_prop
+  simp only [weightSecondMoment_def, lintegral_withDensity_eq_lintegral_mul₀ hg hmg,
+    lintegral_withDensity_eq_lintegral_mul₀ hh hmg,
+    lintegral_withDensity_eq_lintegral_mul₀ hh hmh, Pi.mul_apply]
+  have hhmh : AEMeasurable (fun x => h x * ENNReal.ofReal (weight f h x ^ 2)) μ := by fun_prop
+  rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, ← lintegral_add_left' hhmh]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hfh] with x hfhx using two_mul_mul_ofReal_weight_sq_le hfhx
+
+/-- **Comparing second moments through a cross moment.** If the extended second moment of `g`'s
+weight is finite and its second moment under `h`'s law does not exceed it, then `g`'s weight has
+a second moment at most that of `h`'s weight, for any proposal `h` vanishing only where `f` does.
+-/
+theorem weightSecondMoment_le_of_le {h : α → ℝ≥0∞} (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) (hfh : ∀ᵐ x ∂μ, h x = 0 → f x = 0)
+    (hle : weightSecondMoment f g (μ.withDensity h) ≤ weightSecondMoment f g (μ.withDensity g))
+    (hM : weightSecondMoment f g (μ.withDensity g) ≠ ∞) :
+    weightSecondMoment f g (μ.withDensity g) ≤ weightSecondMoment f h (μ.withDensity h) := by
+  refine ENNReal.le_of_add_le_add_right hM ?_
+  calc _ = 2 * weightSecondMoment f g (μ.withDensity g) := (two_mul _).symm
+    _ ≤ _ := two_mul_weightSecondMoment_le hf hg hh hfh
+    _ ≤ _ := by gcongr
+
+/-- **Comparing variances through second moments.** For normalised proposal densities `g` and `h`
+that vanish only where `f` does, with `h`'s weight square-integrable, if the extended second moment
+of `g`'s weight is at most that of `h`'s weight, then so is its variance. -/
+theorem variance_weight_le_of_weightSecondMoment_le {h : α → ℝ≥0∞} (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) (hg1 : ∫⁻ x, g x ∂μ = 1)
+    (hh1 : ∫⁻ x, h x ∂μ = 1) (hfg : ∀ᵐ x ∂μ, g x = 0 → f x = 0)
+    (hfh : ∀ᵐ x ∂μ, h x = 0 → f x = 0)
+    (hle : weightSecondMoment f g (μ.withDensity g) ≤ weightSecondMoment f h (μ.withDensity h))
+    (hwh : MemLp (weight f h) 2 (μ.withDensity h)) :
+    variance (weight f g) (μ.withDensity g) ≤ variance (weight f h) (μ.withDensity h) := by
+  have hMh := (memLp_weight_two_iff_weightSecondMoment_ne_top hf hh).1 hwh
+  have hwg := (memLp_weight_two_iff_weightSecondMoment_ne_top hf hg).2 (ne_top_of_le_ne_top hMh hle)
+  rw [variance_weight_eq_toReal_weightSecondMoment_sub hg hg1 hfg hwg,
+    variance_weight_eq_toReal_weightSecondMoment_sub hh hh1 hfh hwh]
+  exact sub_le_sub_right (ENNReal.toReal_mono hMh hle) _
 
 /-- **The variance of the importance weight.** For a normalised proposal density `g` that vanishes
 only where `f` does and whose weight is square-integrable, the variance of the weight is

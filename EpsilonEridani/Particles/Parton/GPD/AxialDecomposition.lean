@@ -160,10 +160,9 @@ theorem trace_axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
       -8 * (M : ℂ) * (K.skewness : ℂ) * c.1 -
         2 * (K.tMom : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) := by
   -- The identity is the left trace probe for this specialization of the shared expansion.
-  rw [← one_mul (axialGpdSandwich K c * γ5), trace_mul_axialGpdSandwich_mul_gamma5_eq,
-    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator,
-    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator]
-  simp [trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime,
+  rw [← one_mul (axialGpdSandwich K c * γ5), trace_mul_axialGpdSandwich_mul_gamma5_eq]
+  simp [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+    trace_diracMassShellNumerator_mul_diracMassShellNumerator, minkowskiProduct_symm K.pPrime,
     K.minkowskiProduct_p_pPrime_eq]
   ring
 
@@ -173,11 +172,10 @@ theorem trace_slash_mul_axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     trace (N * (axialGpdSandwich K c * γ5)) =
       -8 * (1 - (K.skewness : ℂ) ^ 2) * c.1 +
         8 * (M : ℂ) * (K.skewness : ℂ) * (c.2 * (K.skewness : ℂ) / (M : ℂ)) := by
-  rw [trace_mul_axialGpdSandwich_mul_gamma5_eq,
-    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator,
-    trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator]
-  simp [trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
-    trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime]
+  rw [trace_mul_axialGpdSandwich_mul_gamma5_eq, mul_one,
+    trace_diracSlash_mul_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+    trace_diracSlash_mul_diracMassShellNumerator_mul_diracMassShellNumerator]
+  simp [minkowskiProduct_symm K.pPrime]
   ring
 
 /-- Away from zero skewness and minimum transfer, the axial and pseudoscalar

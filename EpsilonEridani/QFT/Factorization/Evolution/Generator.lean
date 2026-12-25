@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
+public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
+public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
 
 /-!
 # The DGLAP generator and its moment-space form
@@ -56,6 +58,11 @@ converges absolutely as a double integral over the unit square. That holds for e
   functionals on a vector of densities.
 * `loKernelMatrix c`: the leading-order kernel matrix on the parton species, with the per-flavour
   kernels `P_qq`, `P_qg`, `P_gq` and `P_gg` in its four flavour-blind channels.
+* `dglapGeneratorRhsLogScale C αs f i x τ`: the right-hand side
+  `(α_s(e^τ) / 2π) ∑_j (C_ij ⊗ f_j)(x, e^τ)` of the evolution equation of the generator of `C`.
+* `IsDGLAPGeneratorLogScaleEquation C αs f`: the family `f` solves the evolution equation of the
+  generator of `C` in the log scale on `0 < x ≤ 1`. It is direction-free: the spacelike and the
+  timelike evolution differ only in the kernel matrix `C`.
 
 ## Main results
 
@@ -75,11 +82,19 @@ converges absolutely as a double integral over the unit square. That holds for e
   applied to `M[f](σ)`; `mellinDisConvergent_dglapGenerator_loKernelMatrix` gives its
   convergence at every complex index with `1 < Re N`.
 * `mellinDis_dglapGenerator_loKernelMatrix_natCast`: at natural `n ≥ 2` that matrix is the
-  flavour-blind matrix of `γ_qq(n)`, `γ_qg(n)`, `γ_gq(n)`, `γ_gg(n)`.
+  flavour-blind matrix of `γ_qq(n)`, `γ_qg(n)`, `γ_gq(n)`, `γ_gg(n)`
+  (`flavorBlindMatrix_moment_natCast_eq_gamma`).
 * `singletGluon_mellinDis_dglapGenerator_loKernelMatrix`: when `n_f` (`c.nF`) is the number of
   quark flavours `card Flavor`, the singlet sector evolves by `γ^S(n)`.
 * `dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector`: every non-singlet
   combination evolves by `γ_qq(n)`, with no gluon mixing.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`: under a domination of the
+  right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
+  solution are differentiable in the log scale with derivative the moment of the right-hand
+  side.
+* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
+  intertwines the generator with the matrix of a moment-space system, the moments of a solution
+  solve that system.
 
 ## References
 
@@ -380,16 +395,12 @@ theorem mellinDis_dglapGenerator_loKernelMatrix_natCast {f : Species Flavor → 
     (fun s => Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) n) =
       flavorBlindMatrix (gammaQQ c n) (gammaQG c n) (gammaGQ c n) (gammaGG c n) *ᵥ
         fun t => Convolution.mellinDis (f t) n := by
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have hn1 : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
-  have h := mellinDis_dglapGenerator_loKernelMatrix c (σ := n) hn1
+  have hn1ℕ : 1 < n := by omega
+  have h := mellinDis_dglapGenerator_loKernelMatrix c (σ := n) (Nat.one_lt_cast.mpr hn1ℕ)
     (by simpa only [Complex.ofReal_natCast] using hf)
     (by simpa only [Complex.ofReal_natCast] using hint)
-  have hqg := gammaQG_ofReal_eq_moment c hn0
-  have hgq := gammaGQ_ofReal_eq_moment c hn1
-  simp only [Complex.ofReal_natCast] at h hqg hgq
-  rw [h, ← gammaQQ_natCast_eq_moment c (by omega), ← hqg, ← hgq,
-    ← gammaGG_natCast_eq_moment c hn]
+  simp only [Complex.ofReal_natCast] at h
+  rw [h, flavorBlindMatrix_moment_natCast_eq_gamma c hn]
 
 /-- **The singlet sector evolves by `γ^S`.** When `n_f` is the number of quark flavours, at a
 natural index `n ≥ 2` and under the hypotheses of `mellinDis_dglapGenerator_loKernelMatrix`, the
@@ -423,6 +434,149 @@ theorem dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSect
     dotProduct_flavorBlindMatrix_mulVec_of_mem_nonSingletSector _ _ _ _ hw]
 
 end LeadingOrder
+
+/-! ### The evolution equation of a generator -/
+
+section Equation
+
+variable {ι : Type} [Fintype ι]
+
+/-- The right-hand side of the DGLAP equation in the log scale `τ = log Q²` for the generator of
+a matrix `C` of coefficient functionals, acting on a family `f i x Q²`:
+
+`dglapGeneratorRhsLogScale C αs f i x τ = (αs(e^τ) / 2π) ∑_j (C_ij ⊗ f_j)(x, e^τ)`.
+
+The prefactor follows `dglapRhsLogScale`. -/
+noncomputable def dglapGeneratorRhsLogScale (C : Matrix ι ι CoefficientFunctional)
+    (αs : RunningCoupling) (f : ι → ℝ → ℝ → ℝ) (i : ι) (x τ : ℝ) : ℝ :=
+  αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator C (fun j w => f j w (Real.exp τ)) i x
+
+/-- Unfolding lemma for `dglapGeneratorRhsLogScale`, whose body is not exposed. -/
+theorem dglapGeneratorRhsLogScale_def (C : Matrix ι ι CoefficientFunctional)
+    (αs : RunningCoupling) (f : ι → ℝ → ℝ → ℝ) (i : ι) (x τ : ℝ) :
+    dglapGeneratorRhsLogScale C αs f i x τ =
+      αs (Real.exp τ) / (2 * Real.pi) * dglapGenerator C (fun j w => f j w (Real.exp τ)) i x :=
+  (rfl)
+
+/-- The DGLAP evolution equation in the log scale `τ = log Q²` for the generator of a matrix `C`
+of coefficient functionals: for every index `i` and momentum fraction `0 < x ≤ 1`, the function
+`s ↦ f i x (exp s)` has derivative `dglapGeneratorRhsLogScale C αs f i x τ` at every `τ`.
+
+The equation does not depend on the direction of the evolution: that is carried by `C`. At
+leading order, for example, the matrix of spacelike kernels evolves densities and its
+transpose evolves the fragmentation functions of the partons into one hadron. The equation is
+imposed for `0 < x ≤ 1`, the interval on which `CoefficientFunctional.convolve` is the
+collinear convolution. -/
+def IsDGLAPGeneratorLogScaleEquation (C : Matrix ι ι CoefficientFunctional)
+    (αs : RunningCoupling) (f : ι → ℝ → ℝ → ℝ) : Prop :=
+  ∀ i, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
+    HasDerivAt (fun s => f i x (Real.exp s)) (dglapGeneratorRhsLogScale C αs f i x τ) τ
+
+/-- Characterisation of `IsDGLAPGeneratorLogScaleEquation`, whose body is not exposed. -/
+theorem isDGLAPGeneratorLogScaleEquation_iff {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ} :
+    IsDGLAPGeneratorLogScaleEquation C αs f ↔ ∀ i, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
+      HasDerivAt (fun s => f i x (Real.exp s)) (dglapGeneratorRhsLogScale C αs f i x τ) τ :=
+  Iff.rfl
+
+/-- A solution of the generator equation has, at every `0 < x ≤ 1` and every log scale `τ`, the
+right-hand side of the equation as its derivative in the log scale. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f)
+    (i : ι) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (τ : ℝ) :
+    HasDerivAt (fun s => f i x (Real.exp s)) (dglapGeneratorRhsLogScale C αs f i x τ) τ :=
+  isDGLAPGeneratorLogScaleEquation_iff.mp hf i x hx τ
+
+/-- The `deriv` form of the generator equation at `0 < x ≤ 1`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.deriv_eq {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f)
+    (i : ι) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (τ : ℝ) :
+    deriv (fun s => f i x (Real.exp s)) τ = dglapGeneratorRhsLogScale C αs f i x τ :=
+  (hf.hasDerivAt i hx τ).deriv
+
+/-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
+equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly
+measurable on `(0, 1]` at every scale `s` near `τ` and integrable at `τ`, and for almost every
+`x ∈ (0, 1]` the moment integrand `x ^ n` times the right-hand side is dominated by an integrable
+`bound x`, uniformly for `s` in a ball around `τ`, then the `n`-th moment `mellinMoment f n i` is
+differentiable in the log scale at `τ` with derivative the `n`-th moment of the right-hand
+side. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {i : ι} {τ : ℝ}
+    (hmeas : ∀ᶠ s in nhds τ, AEStronglyMeasurable (fun x => x ^ n * f i x (Real.exp s))
+      (volume.restrict (Ioc 0 1)))
+    (hint : IntegrableOn (fun x => x ^ n * f i x (Real.exp τ)) (Ioc 0 1)) {ε : ℝ}
+    (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
+    (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+      |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
+    HasDerivAt (fun s => PDF.mellinMoment f n i (Real.exp s))
+      (∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ) τ := by
+  have hdiff (x : ℝ) (hx : x ∈ Ioc (0 : ℝ) 1) (s : ℝ) :
+      HasDerivAt (fun s => x ^ n * f i x (Real.exp s))
+        (x ^ n * dglapGeneratorRhsLogScale C αs f i x s) s :=
+    (hf.hasDerivAt i hx s).const_mul _
+  have hdiff' : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
+      HasDerivAt (fun s => x ^ n * f i x (Real.exp s))
+        (x ^ n * dglapGeneratorRhsLogScale C αs f i x s) s :=
+    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s _ => hdiff x hx s
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun s x => x ^ n * f i x (Real.exp s))
+    (F' := fun s x => x ^ n * dglapGeneratorRhsLogScale C αs f i x s)
+    (Metric.ball_mem_nhds τ hε) hmeas hint
+    (aestronglyMeasurable_of_hasDerivAt hmeas
+      (hdiff'.mono fun x hx => hx τ (Metric.mem_ball_self hε)))
+    (hbound.mono fun x hx s hs => by
+      rw [Real.norm_eq_abs]
+      exact hx s hs) hb hdiff'
+  simpa only [PDF.mellinMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one]
+    using key.2
+
+/-- **The moments of a solution of the generator equation solve the moment-space system.** Let
+`f` solve the generator equation of `C` with running coupling `αs`, and let `S` be a moment-space
+system with log-scale coupling `τ ↦ αs(e^τ)`. Suppose that at every log scale the moment
+integrands `x ^ n f_j(x)` are integrable on `(0, 1]`, the moment integrand of the right-hand side
+is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the
+scale, and the Mellin transform at `n + 1` intertwines the generator of `C` with `S.gamma n`.
+Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S`
+at index `n`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {S : DglapMomentSystem ι}
+    (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
+    (hint : ∀ j τ, IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+    (hC : ∀ τ, (fun i => Convolution.mellinDis
+        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
+      S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
+    IsMomentSolution S n (momentVector f n) := by
+  intro i τ
+  obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
+  have hA := hf.hasDerivAt_mellinMoment
+    (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
+  -- The moment of the right-hand side is the coupling times the moment of the generator.
+  have hpull : ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ =
+      αs (Real.exp τ) / (2 * Real.pi) *
+        ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGenerator C (fun j w => f j w (Real.exp τ)) i x := by
+    rw [← integral_const_mul]
+    congr 1 with x
+    rw [dglapGeneratorRhsLogScale_def]
+    ring
+  -- The moment of the generator is its Mellin transform at `n + 1`, which `hC` evaluates.
+  have hgen := congrFun (hC τ) i
+  rw [Convolution.mellinDis_natCast_add_one_eq_ofReal] at hgen
+  simp only [Convolution.mellinDis_eq_mellinMoment] at hgen
+  have hvalue : ((∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ : ℝ) : ℂ) =
+      momentRhs S n τ (momentVector f n τ) i := by
+    rw [hpull, Complex.ofReal_mul, hgen]
+    simp only [momentRhs, momentVector_apply, hα, Matrix.mulVec, dotProduct]
+  rw [← hvalue]
+  simp only [momentVector_apply]
+  exact hA.ofReal_comp
+
+end Equation
 
 end Evolution
 end Factorization

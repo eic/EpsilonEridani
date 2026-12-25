@@ -472,10 +472,18 @@ theorem sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N
 same sum rule sits at `N = 2`. -/
 def momentumMomentIndex : ℂ := 1
 
+/-- The value of `momentumMomentIndex`, for rewriting without unfolding the definition. -/
+theorem momentumMomentIndex_eq_one : momentumMomentIndex = 1 :=
+  (rfl)
+
 /-- The Mellin index carrying the valence (number) sum rules, in the convention of
 `EpsilonEridani.Particles.Parton.PDF.mellinMoment`, namely `n = 0`. In the literature's convention
 the same sum rules sit at `N = 1`. -/
 def valenceMomentIndex : ℂ := 0
+
+/-- The value of `valenceMomentIndex`, for rewriting without unfolding the definition. -/
+theorem valenceMomentIndex_eq_zero : valenceMomentIndex = 0 :=
+  (rfl)
 
 /-- **Momentum sum-rule conservation.** If the anomalous dimensions have vanishing column
 sums at the momentum index, the total momentum fraction carried by the partons is
@@ -487,7 +495,8 @@ This is the moment-space counterpart of the `momentum` field of
 assertion can hold at every scale at once, namely that the DGLAP flow preserves the total
 first moment. Connecting the two literally — turning `∑ i, F τ i` into
 `∑ i, mellinMoment f 1 i (exp τ)` — needs the reduction of section D together with the
-Mellin convolution theorem of task `task/e1-mellin-convolution`. -/
+Mellin convolution theorem. For the generator form of the equation that reduction is
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`. -/
 theorem momentum_sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι)
     (hcol : ∀ j, ∑ i, S.gamma momentumMomentIndex i j = 0)
     (F : ℝ → ι → ℂ) (hF : IsMomentSolution S momentumMomentIndex F) (τ₁ τ₂ : ℝ) :
@@ -595,15 +604,26 @@ def momentVector (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) 
     (i : Flavor) : ℂ :=
   ((EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp τ) : ℝ) : ℂ)
 
+/-- The entries of `momentVector`: the `n`-th Mellin moments at the squared scale `e^τ`. -/
+@[simp]
+theorem momentVector_apply (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) (τ : ℝ)
+    (i : Flavor) :
+    momentVector f n τ i =
+      ((EpsilonEridani.Particles.Parton.PDF.mellinMoment f n i (Real.exp τ) : ℝ) : ℂ) :=
+  (rfl)
+
 /-- Assumptions reducing an `x`-space DGLAP solution to the moment-space linear system at
 index `n`, with real anomalous dimensions `γ`.
 
 Neither field is an opaque proposition: `derivMoment` is the interchange of the
-`τ`-derivative with the moment integral (differentiation under the integral sign, which
-needs dominated-convergence hypotheses not available in this development), and
-`mellinFactorization` is the Mellin convolution theorem for the collinear kernel, which is
-the target of task `task/e1-mellin-convolution`. Once that task lands, both become
-derivable from integrability assumptions on `f` and `P` rather than assumed. -/
+`τ`-derivative with the moment integral (differentiation under the integral sign), and
+`mellinFactorization` is the Mellin convolution theorem for the collinear kernel. For the
+generator form of the equation, `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`
+reaches the conclusion of `isMomentSolution_momentVector` without this structure: it derives the
+counterpart of `derivMoment` from integrability and domination hypotheses, but still takes the
+counterpart of `mellinFactorization`, the Mellin intertwining of the generator, as its hypothesis
+`hC`. For the leading-order timelike kernels that hypothesis is discharged by
+`mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast`. -/
 structure MomentReductionAssumptions [Fintype Flavor]
     (P : SplittingKernel Flavor) (αs : RunningCoupling)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)
