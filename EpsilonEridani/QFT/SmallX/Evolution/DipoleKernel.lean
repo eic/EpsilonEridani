@@ -16,12 +16,12 @@ In Mueller's dipole picture, leading-order BFKL evolution of the colour dipole a
 `N x y` acts by
 
 ```
-(K N) x y = (ᾱ_s / (2 π)) ∫ d²z ‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y).
+(K N) x y = (αbar / (2 π)) ∫ d²z ‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y).
 ```
 
 A parent dipole `(x, y)` emits a soft gluon at the transverse position `z` and splits into the
 two dipoles `(x, z)` and `(z, y)`. The *dipole kernel* `‖x - y‖² / (‖x - z‖² ‖z - y‖²)`
-(`SmallX.dipoleKernel`), times `ᾱ_s / (2 π)`, is the emission rate per unit rapidity and per
+(`SmallX.dipoleKernel`), times `αbar / (2 π)`, is the emission rate per unit rapidity and per
 unit transverse area; it is not normalisable. The *BFKL bracket*
 `N x z + N z y - N x y` (`SmallX.bfklBracket`) is the scattering of the two daughter dipoles
 (the real terms) minus that of the parent (the virtual term). The operator itself is
@@ -49,7 +49,7 @@ its singularities and their cancellation.
 
 - `SmallX.dipoleKernel`: the leading-order dipole kernel `‖x - y‖² / (‖x - z‖² ‖z - y‖²)`.
 - `SmallX.bfklBracket`: the real-virtual combination `N x z + N z y - N x y`.
-- `SmallX.bfklOperator`: the leading-order BFKL operator at fixed coupling `ᾱ_s`.
+- `SmallX.bfklOperator`: the leading-order BFKL operator at fixed coupling `αbar`.
 
 ## Main results
 
@@ -88,7 +88,7 @@ open scoped NNReal
 
 /-! ### The dipole kernel -/
 
-/-- The **leading-order dipole kernel** `‖x - y‖² / (‖x - z‖² ‖z - y‖²)`. Times `ᾱ_s / (2 π)`,
+/-- The **leading-order dipole kernel** `‖x - y‖² / (‖x - z‖² ‖z - y‖²)`. Times `αbar / (2 π)`,
 it is the rate per unit rapidity and per unit transverse area at which a dipole with quark at `x`
 and antiquark at `y` emits a soft gluon at the transverse position `z`, splitting into the dipoles
 `(x, z)` and `(z, y)`. At the singular points `z = x` and `z = y` the division by zero makes it
@@ -395,8 +395,8 @@ theorem not_integrable_dipoleKernel_mul_add {x y : EuclideanSpace ℝ (Fin 2)} (
 
 /-! ### The leading-order BFKL operator -/
 
-/-- The **leading-order BFKL operator** at fixed coupling `ᾱ_s = α_s N_c / π`:
-`(K N) x y = (ᾱ_s / (2 π)) ∫ d²z ‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y)`.
+/-- The **leading-order BFKL operator** at fixed coupling `αbar = α_s N_c / π`:
+`(K N) x y = (αbar / (2 π)) ∫ d²z ‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y)`.
 The integral is a Bochner integral, and is meaningful when the integrand is integrable, which
 `SmallX.integrable_dipoleKernel_mul_bfklBracket` guarantees for bounded, colour-transparent,
 Hölder continuous amplitudes. -/
