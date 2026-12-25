@@ -20,14 +20,6 @@ public section
 
 namespace EpsilonEridani
 
-/-- Bundling an operator from a continuous linear map class as a linear map preserves continuity. -/
-theorem continuous_linearMap_ofClass {R F E E' : Type*} [Semiring R]
-    [AddCommMonoid E] [Module R E] [TopologicalSpace E]
-    [AddCommMonoid E'] [Module R E'] [TopologicalSpace E']
-    [FunLike F E E'] [ContinuousLinearMapClass F R E E'] (φ : F) :
-    Continuous ⇑(LinearMap.ofClass φ : E →ₗ[R] E') := by
-  simpa only [LinearMap.coe_ofClass] using map_continuous φ
-
 variable {R F E : Type*} [Semiring R]
   [AddCommMonoid E] [Module R E] [TopologicalSpace E]
   [FunLike F E E] [ContinuousLinearMapClass F R E E]
@@ -35,13 +27,13 @@ variable {R F E : Type*} [Semiring R]
 
 /-- Bundle a monoid of continuous linear operators as continuous linear endomorphisms. -/
 def continuousLinearMapOfClassMonoidHom : F →* (E →L[R] E) where
-  toFun φ := ⟨LinearMap.ofClass φ, continuous_linearMap_ofClass φ⟩
+  toFun φ := ⟨LinearMap.ofClass φ, map_continuous φ⟩
   map_one' := by
     ext z : 1
-    simp [ContinuousLinearMap.coe_mk', one_apply_eq_self]
+    exact one_apply_eq_self (F := F) z
   map_mul' φ ψ := by
     ext z : 1
-    simp [ContinuousLinearMap.coe_mk', mul_apply_eq_comp]
+    exact mul_apply_eq_comp φ ψ z
 
 /-- The bundled continuous linear endomorphism acts by the original operator. -/
 @[simp]
