@@ -309,11 +309,11 @@ solution on *some* rapidity interval around the initial rapidity, with no contro
 length beyond what the Lipschitz constant of section B provides. Section F shows that this
 is the best that follows from the structure assumed here. -/
 
-/-- The BK vector field is continuously differentiable. -/
+/-- The BK vector field is smooth: it is continuously differentiable to every order `n`. -/
 @[fun_prop]
-lemma contDiff_bkRhs (S : SmallXSystem E) : ContDiff ℝ 1 (bkRhs S) := by
-  have h1 : ContDiff ℝ 1 (fun N : E => S.bfklKernel N) := S.bfklKernel.contDiff
-  have h2 : ContDiff ℝ 1 (fun N : E => S.dipolePairing N N) :=
+lemma contDiff_bkRhs {n : WithTop ℕ∞} (S : SmallXSystem E) : ContDiff ℝ n (bkRhs S) := by
+  have h1 : ContDiff ℝ n (fun N : E => S.bfklKernel N) := S.bfklKernel.contDiff
+  have h2 : ContDiff ℝ n (fun N : E => S.dipolePairing N N) :=
     S.dipolePairing.contDiff.clm_apply contDiff_id
   exact h1.sub h2
 
@@ -326,8 +326,8 @@ be, for systems of this generality. -/
 lemma bk_exists_local [CompleteSpace E] (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) :
     ∃ N : ℝ → E, N Y₀ = N₀ ∧ ∃ ε > (0 : ℝ),
       ∀ Y ∈ Set.Ioo (Y₀ - ε) (Y₀ + ε), HasDerivAt N (bkRhs S (N Y)) Y :=
-  (contDiff_bkRhs S).contDiffAt.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt₀
-    Y₀
+  (contDiff_bkRhs (n := 1) S).contDiffAt
+    |>.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt₀ Y₀
 
 /-! ## E. BFKL: global well-posedness of the linearized system
 

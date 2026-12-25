@@ -293,7 +293,6 @@ private lemma vertexRadialRemainder_def (m Q2 lam t : ℝ) :
     vertexRadialRemainder m Q2 lam t = radialRemainder (vertexParameterMassSq m Q2 t) lam :=
   rfl
 
-@[fun_prop]
 private lemma stronglyMeasurable_vertexRadialRemainder (m Q2 lam : ℝ) :
     StronglyMeasurable (vertexRadialRemainder m Q2 lam) := by
   unfold vertexRadialRemainder radialRemainder
