@@ -227,6 +227,20 @@ def durhamMergeScale (k : ℕ) (s : Multiset V) : ℝ :=
     ((F.durhamMergeScales hg hs Q2 hQ2 s)[s.card - (k + 1)]?).getD 0
   else 0
 
+/-- The scale is read from the complete history when the merge to `k` jets occurs. -/
+theorem durhamMergeScale_def (k : ℕ) (s : Multiset V) :
+    F.durhamMergeScale hg hs Q2 hQ2 k s =
+      if 0 < k ∧ k < s.card then
+        ((F.durhamMergeScales hg hs Q2 hQ2 s)[s.card - (k + 1)]?).getD 0
+      else 0 :=
+  (rfl)
+
+/-- The complete Durham history has no merge to zero jets. -/
+@[simp]
+theorem durhamMergeScale_zero (s : Multiset V) :
+    F.durhamMergeScale hg hs Q2 hQ2 0 s = 0 := by
+  simp [durhamMergeScale_def]
+
 /-- If the complete history contains the merge to `k` jets, its scale is recorded at index
 `s.card - (k + 1)`. -/
 theorem durhamMergeScale_eq_getElem {s : Multiset V} {k : ℕ} (hk : 0 < k) (h : k < s.card) :
@@ -236,7 +250,7 @@ theorem durhamMergeScale_eq_getElem {s : Multiset V} {k : ℕ} (hk : 0 < k) (h :
   have hi : s.card - (k + 1) < (F.durhamMergeScales hg hs Q2 hQ2 s).length := by
     rw [F.length_durhamMergeScales hg hs Q2 hQ2]
     omega
-  simp [durhamMergeScale, hk, h, List.getElem?_eq_getElem hi]
+  simp [durhamMergeScale_def, hk, h, List.getElem?_eq_getElem hi]
 
 /-- The Durham three-to-two merge scale `y₂₃`, with value zero on events of at most two
 particles. -/
@@ -273,14 +287,22 @@ theorem isLeast_getElem_zero_durhamMergeScales {s : Multiset V} (hs₂ : 2 ≤ s
       omega
   exact hfirst _ (List.getElem?_eq_getElem _)
 
+/-- On an event with `k + 1` particles, the merge scale for positive `k` is the minimum pair
+distance, including when several pairs tie. -/
+theorem isLeast_durhamMergeScale_of_card_eq_add_one {s : Multiset V} {k : ℕ} (hk : 0 < k)
+    (h : s.card = k + 1) :
+    IsLeast {y | ∃ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = s ∧ y = F.durhamDist Q2 a b}
+      (F.durhamMergeScale hg hs Q2 hQ2 k s) := by
+  rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk (by omega)]
+  simpa only [h, Nat.sub_self] using
+    F.isLeast_getElem_zero_durhamMergeScales hg hs Q2 hQ2 (by omega)
+
 /-- On a three-particle event `y₂₃` is the minimum pair distance, including when several pairs
 tie. -/
 theorem isLeast_durhamY23_of_card_eq_three {s : Multiset V} (hs₃ : s.card = 3) :
     IsLeast {y | ∃ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = s ∧ y = F.durhamDist Q2 a b}
-      (F.durhamY23 hg hs Q2 hQ2 s) := by
-  rw [durhamY23, F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 (k := 2) (by decide) (by omega)]
-  simpa only [hs₃, Nat.sub_self] using
-    F.isLeast_getElem_zero_durhamMergeScales hg hs Q2 hQ2 (by omega)
+      (F.durhamY23 hg hs Q2 hQ2 s) :=
+  F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 (by decide) hs₃
 
 /-- If the event already has at most `k` particles, its resolution for `k` jets is zero. -/
 @[simp]
@@ -321,7 +343,7 @@ theorem durhamResolution_lt_iff {s : Multiset V} {k : ℕ} {b : ℝ} (hb : 0 < b
 @[simp]
 theorem durhamMergeScale_eq_zero_of_card_le {s : Multiset V} {k : ℕ} (h : s.card ≤ k) :
     F.durhamMergeScale hg hs Q2 hQ2 k s = 0 := by
-  simp [durhamMergeScale, not_lt.2 h]
+  simp [durhamMergeScale_def, not_lt.2 h]
 
 /-- Every Durham merge scale is nonnegative. -/
 theorem durhamMergeScale_nonneg (k : ℕ) (s : Multiset V) :
@@ -329,7 +351,7 @@ theorem durhamMergeScale_nonneg (k : ℕ) (s : Multiset V) :
   by_cases hk : 0 < k ∧ k < s.card
   · rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk.1 hk.2]
     exact F.nonneg_of_mem_durhamMergeScales hg hs Q2 hQ2 (List.getElem_mem _)
-  · simp [durhamMergeScale, hk]
+  · simp [durhamMergeScale_def, hk]
 
 /-- The recorded scale of the merge to `k` jets is bounded by the resolution for `k` jets. -/
 theorem durhamMergeScale_le_durhamResolution (k : ℕ) (s : Multiset V) :
@@ -341,7 +363,7 @@ theorem durhamMergeScale_le_durhamResolution (k : ℕ) (s : Multiset V) :
       omega
     rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk.1 hk.2, ← List.getElem_take (h := hi)]
     exact F.le_durhamResolution_of_mem_take hg hs Q2 hQ2 (List.getElem_mem hi)
-  · simpa [durhamMergeScale, hk] using F.durhamResolution_nonneg hg hs Q2 hQ2 k s
+  · simpa [durhamMergeScale_def, hk] using F.durhamResolution_nonneg hg hs Q2 hQ2 k s
 
 /-- The scale of a merge to `k` jets equals the resolution for `k` jets exactly when every
 earlier merge scale is at most that scale. -/
@@ -378,13 +400,13 @@ positive `k` they are the scale of the first merge. -/
 theorem durhamMergeScale_eq_durhamResolution_of_card_eq_add_one {s : Multiset V} {k : ℕ}
     (h : s.card = k + 1) :
     F.durhamMergeScale hg hs Q2 hQ2 k s = F.durhamResolution hg hs Q2 hQ2 k s := by
-  by_cases hk : 0 < k
-  · exact (F.durhamMergeScale_eq_durhamResolution_iff hg hs Q2 hQ2 hk (by omega)).2 (by simp [h])
+  rcases k.eq_zero_or_pos with rfl | hk
   · have hl : F.durhamMergeScales hg hs Q2 hQ2 s = [] := by
       apply List.eq_nil_iff_length_eq_zero.2
       rw [F.length_durhamMergeScales hg hs Q2 hQ2]
       omega
-    simp [durhamMergeScale, durhamResolution_def, hk, hl]
+    simp [durhamMergeScale_zero, durhamResolution_def, hl]
+  · exact (F.durhamMergeScale_eq_durhamResolution_iff hg hs Q2 hQ2 hk (by omega)).2 (by simp [h])
 
 /-- At a positive cut with no pair ties below it at any state reachable from the input,
 a Durham run returns at most `k` jets exactly when the cut exceeds the resolution for `k` jets
@@ -423,45 +445,69 @@ theorem jetMultiplicity_durhamMeasure_le_two_iff {s : Multiset V} {b : ℝ} (hb 
   simpa only [hk, true_and] using
     F.jetMultiplicity_durhamMeasure_le_iff hg hs Q2 hQ2 (k := 2) hb hsep
 
-/-- On adding a particle to an event with at most two particles, the resulting three-to-two
-scale is bounded by the added particle's energy squared times `4 / Q²`. -/
-theorem durhamY23_cons_le_four_mul_energy_sq_div {s : Multiset V} (h : s.card ≤ 2) (a : V) :
-    F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 := by
-  by_cases h₂ : s.card = 2
-  · have h₃ : (a ::ₘ s).card = 3 := by simp [h₂]
-    have hne : s ≠ 0 := by intro hz; simp [hz] at h₂
+/-- On adding a particle to an event with at most `k` particles, the merge scale for `k` jets
+is bounded by the added particle's energy squared times `4 / Q²`. -/
+theorem durhamMergeScale_cons_le_four_mul_energy_sq_div {s : Multiset V} {k : ℕ}
+    (h : s.card ≤ k) (a : V) :
+    F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · rw [durhamMergeScale_zero]
+    positivity
+  by_cases hcard : s.card = k
+  · have hcons : (a ::ₘ s).card = k + 1 := by simp [hcard]
+    have hne : s ≠ 0 := by
+      intro hz
+      simp [hz] at hcard
+      omega
     obtain ⟨b, hb⟩ := Multiset.exists_mem_of_ne_zero hne
     obtain ⟨r, rfl⟩ := Multiset.exists_cons_of_mem hb
-    refine ((F.isLeast_durhamY23_of_card_eq_three hg hs Q2 hQ2 h₃).2
+    refine ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hcons).2
       ⟨a, b, r, rfl, rfl⟩).trans ((F.durhamDist_le_four_mul_min_div hg hs hQ2 a b).trans ?_)
     gcongr
     exact min_le_left _ _
-  · rw [durhamY23, F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 (by simp; omega)]
+  · rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 (by simp; omega)]
     positivity
+
+/-- On adding a particle to an event with at most two particles, the resulting three-to-two
+scale is bounded by the added particle's energy squared times `4 / Q²`. -/
+theorem durhamY23_cons_le_four_mul_energy_sq_div {s : Multiset V} (h : s.card ≤ 2) (a : V) :
+    F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s) ≤ 4 * F.energy a ^ 2 / Q2 :=
+  F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h a
+
+/-- Adding a soft momentum to a state of at most `k` particles sends the merge scale for `k`
+jets to its value on the original state. -/
+theorem tendsto_durhamMergeScale_cons [TopologicalSpace V] [IsModuleTopology ℝ V]
+    {s : Multiset V} {k : ℕ} (h : s.card ≤ k) :
+    Tendsto (fun a => F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ s)) (𝓝 0)
+      (𝓝 (F.durhamMergeScale hg hs Q2 hQ2 k s)) := by
+  rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 h]
+  have he := F.continuous_energy.tendsto' 0 0 (map_zero _)
+  refine squeeze_zero (fun a => F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
+    (F.durhamMergeScale_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h) ?_
+  simpa using ((he.pow 2).const_mul 4).div_const Q2
 
 /-- Adding a soft momentum to a state of at most two particles sends `y₂₃` to its value
 on the original state. -/
 theorem tendsto_durhamY23_cons [TopologicalSpace V] [IsModuleTopology ℝ V]
     {s : Multiset V} (h : s.card ≤ 2) :
     Tendsto (fun a => F.durhamY23 hg hs Q2 hQ2 (a ::ₘ s)) (𝓝 0)
-      (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) := by
-  rw [durhamY23, F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 h]
-  have he := F.continuous_energy.tendsto' 0 0 (map_zero _)
-  refine squeeze_zero (fun a => F.durhamMergeScale_nonneg hg hs Q2 hQ2 2 _)
-    (F.durhamY23_cons_le_four_mul_energy_sq_div hg hs Q2 hQ2 h) ?_
-  simpa using ((he.pow 2).const_mul 4).div_const Q2
+      (𝓝 (F.durhamY23 hg hs Q2 hQ2 s)) :=
+  F.tendsto_durhamMergeScale_cons hg hs Q2 hQ2 h
 
-/-- An exact collinear splitting in an event with at most two particles leaves the Durham
-three-to-two scale unchanged if the split momentum has zero energy or nonzero spatial norm. -/
-theorem durhamY23_smul_cons_one_sub_smul_cons {r : Multiset V} (h : r.card ≤ 1) {p : V}
+/-- An exact collinear splitting in an event with at most `k` particles leaves the Durham
+merge scale for positive `k` unchanged if the split momentum has zero energy or nonzero
+spatial norm. -/
+theorem durhamMergeScale_smul_cons_one_sub_smul_cons {r : Multiset V} {k : ℕ}
+    (hk : 0 < k) (h : r.card ≤ k - 1) {p : V}
     (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
-    F.durhamY23 hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ r) =
-      F.durhamY23 hg hs Q2 hQ2 (p ::ₘ r) := by
-  simp only [durhamY23,
-    F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2
-      (k := 2) (s := p ::ₘ r) (by simp; omega)]
-  by_cases h₁ : r.card = 1
-  · have h₃ : (z • p ::ₘ (1 - z) • p ::ₘ r).card = 3 := by simp [h₁]
+    F.durhamMergeScale hg hs Q2 hQ2 k (z • p ::ₘ (1 - z) • p ::ₘ r) =
+      F.durhamMergeScale hg hs Q2 hQ2 k (p ::ₘ r) := by
+  have hcons : (p ::ₘ r).card ≤ k := by simp; omega
+  rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hcons]
+  by_cases hcard : r.card = k - 1
+  · have hsplit : (z • p ::ₘ (1 - z) • p ::ₘ r).card = k + 1 := by
+      simp only [Multiset.card_cons]
+      omega
     have hd : F.durhamDist Q2 (z • p) ((1 - z) • p) = 0 := by
       rcases hz.1.eq_or_lt with hzero | hpos
       · simp [← hzero]
@@ -470,12 +516,20 @@ theorem durhamY23_smul_cons_one_sub_smul_cons {r : Multiset V} (h : r.card ≤ 1
       rcases hp with he | hsp
       · exact F.durhamDist_eq_zero_of_energy_eq_zero_left Q2 (by simp [he]) _
       · exact F.durhamDist_smul_smul_self Q2 hsp hpos (sub_pos.2 hlt)
-    exact le_antisymm ((F.isLeast_durhamY23_of_card_eq_three hg hs Q2 hQ2 h₃).2
-      ⟨_, _, r, rfl, hd.symm⟩) (F.durhamMergeScale_nonneg hg hs Q2 hQ2 2 _)
-  · have hcard : (z • p ::ₘ (1 - z) • p ::ₘ r).card ≤ 2 := by
+    exact le_antisymm ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hsplit).2
+      ⟨_, _, r, rfl, hd.symm⟩) (F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
+  · have hsplit : (z • p ::ₘ (1 - z) • p ::ₘ r).card ≤ k := by
       simp only [Multiset.card_cons]
       omega
-    exact F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hcard
+    exact F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hsplit
+
+/-- An exact collinear splitting in an event with at most two particles leaves the Durham
+three-to-two scale unchanged if the split momentum has zero energy or nonzero spatial norm. -/
+theorem durhamY23_smul_cons_one_sub_smul_cons {r : Multiset V} (h : r.card ≤ 1) {p : V}
+    (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
+    F.durhamY23 hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ r) =
+      F.durhamY23 hg hs Q2 hQ2 (p ::ₘ r) :=
+  F.durhamMergeScale_smul_cons_one_sub_smul_cons hg hs Q2 hQ2 (by decide) h hp hz
 
 end Frame
 
