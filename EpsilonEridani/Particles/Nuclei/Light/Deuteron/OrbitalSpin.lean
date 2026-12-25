@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Nuclei.Light.Deuteron.Wave
 public import EpsilonEridani.QuantumMechanics.SpinHalf.TensorOperator
 import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.CalculusExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -16,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 The deuteron in the spin state `χ ∈ ℂ² ⊗ ℂ²` (a state of the spin triplet, which fixes its
 polarisation) has the wave function
 
-`ψ_χ(r) = (u(|r|) / |r|) χ + (w(|r|) / (√8 |r|)) S₁₂(r̂) χ`
+`ψ_χ(r) = (1 / √(4π)) ((u(|r|) / |r|) χ + (w(|r|) / (√8 |r|)) S₁₂(r̂) χ)`
 
 of the relative position `r`, where `u` and `w` are the `r`-weighted radial amplitudes of the `³S₁`
 and `³D₁` channels carried by `DeuteronWave` and `S₁₂(r̂)` is the tensor operator. This file builds
@@ -45,28 +46,33 @@ On the pair of radial amplitudes `(u, w)` the tensor operator acts by the matrix
 radius `r > 0`, against the sphere measure `μ.toSphere` of total mass `|S²|`, show that the
 channels are orthogonal and that the `√8` makes the `³D₁` term as normalised as the `³S₁` term:
 
-`∫_{S²} ⟪ψ_S(u', χ'), ψ_S(u, χ)⟫ = |S²| (u'(r) u(r) / r²) ⟪χ', χ⟫`,
-`∫_{S²} ⟪ψ_D(w', χ'), ψ_D(w, χ)⟫ = |S²| (w'(r) w(r) / r²) ⟪χ', χ⟫`,
+`∫_{S²} ⟪ψ_S(u', χ'), ψ_S(u, χ)⟫ = (|S²| / 4π) (u'(r) u(r) / r²) ⟪χ', χ⟫`,
+`∫_{S²} ⟪ψ_D(w', χ'), ψ_D(w, χ)⟫ = (|S²| / 4π) (w'(r) w(r) / r²) ⟪χ', χ⟫`,
 
 and the mixed integrals vanish, so the angular integral of the deuteron wave function is
-`|S²| ((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`
-(`DeuteronWave.integral_toSphere_inner_orbitalSpinWave_orbitalSpinWave`). Consequently the matrix
-elements of the tensor operator between the channels are the standard ones,
+`(|S²| / 4π) ((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`
+(`DeuteronWave.integral_toSphere_inner_orbitalSpinWave_orbitalSpinWave`). The factor `1 / √(4π)`
+of the spin-angle functions normalises the channels: for the volume measure `|S²| = 4π`
+(`EuclideanSpace.volume_toSphere_real_univ_fin_three`), so the angular integral is
+`((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`
+(`DeuteronWave.integral_volume_toSphere_inner_orbitalSpinWave_orbitalSpinWave`). For `ψ' = ψ` and
+`χ' = χ`, `r²` times this is `(u_S(r)² + u_D(r)²) ‖χ‖²`, whose radial integral is `‖χ‖²` by the
+normalisation `∫₀^∞ (u_S² + u_D²) dr = 1` of `DeuteronWave`. Consequently the matrix elements
+of the tensor operator between the channels are the standard ones,
 
 `⟨³S₁|S₁₂|³S₁⟩ = 0`, `⟨³D₁|S₁₂|³S₁⟩ = ⟨³S₁|S₁₂|³D₁⟩ = √8`, `⟨³D₁|S₁₂|³D₁⟩ = -2`,
 
-each multiplying `|S²|`, the product of the radial amplitudes divided by `r²`, and `⟪χ', χ⟫`
+each multiplying `|S²| / 4π` (which is `1` for the volume measure), the product of the radial
+amplitudes divided by `r²`, and `⟪χ', χ⟫`
 (`integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletS1Wave_eq_zero` and its three
-companions). The tensor operator is what couples the two channels of the deuteron. The usual
-normalisation factor `1 / √(4π)` of the spin-angle functions is not included, so the shell
-integrals carry the factor `|S²|`, which is `4π` for the volume measure.
+companions). The tensor operator is what couples the two channels of the deuteron.
 
 ## Main definitions
 
 * `EpsilonEridani.Particles.Nuclei.tripletS1Wave u χ`: the `³S₁` wave function
-  `r ↦ (u(|r|) / |r|) χ`.
+  `r ↦ (u(|r|) / (√(4π) |r|)) χ`.
 * `EpsilonEridani.Particles.Nuclei.tripletD1Wave w χ`: the `³D₁` wave function
-  `r ↦ (w(|r|) / (√8 |r|)) S₁₂(r̂) χ`.
+  `r ↦ (w(|r|) / (√(4π) √8 |r|)) S₁₂(r̂) χ`.
 * `EpsilonEridani.Particles.Nuclei.DeuteronWave.orbitalSpinWave ψ χ`: the deuteron wave function
   of the radial amplitudes `ψ` with polarisation `χ`.
 
@@ -81,7 +87,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Metric Set TensorProduct PhyslibAlpha.Sl2
+open MeasureTheory Metric Real Set TensorProduct PhyslibAlpha.Sl2
 open PhyslibAlpha.Sl2.AngularMomentumRepresentation
 open EpsilonEridani.QuantumMechanics EpsilonEridani.QuantumMechanics.SpinHalf
 
@@ -91,27 +97,32 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 local notation "ℂ²" => EuclideanSpace ℂ (Fin 2)
 
-/-- The `³S₁` wave function `r ↦ (u(|r|) / |r|) χ` with `r`-weighted radial amplitude `u` and
-constant spin state `χ`; it is a `³S₁` state when `χ` lies in the spin triplet. At the origin it
-takes the value `0`. -/
+/-- The `³S₁` wave function `r ↦ (u(|r|) / (√(4π) |r|)) χ` with `r`-weighted radial amplitude
+`u` and constant spin state `χ`; it is a `³S₁` state when `χ` lies in the spin triplet. The factor
+`1 / √(4π)` normalises the spin-angle part: against the volume sphere measure, of total mass `4π`,
+the angular integral of `‖ψ_S(r)‖²` is `(u(r) / r)² ‖χ‖²`. At the origin it takes the value
+`0`. -/
 def tripletS1Wave (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) : ℂ² ⊗[ℂ] ℂ² :=
-  ((u ‖x‖ / ‖x‖ : ℝ) : ℂ) • χ
+  ((u ‖x‖ / (√(4 * π) * ‖x‖) : ℝ) : ℂ) • χ
 
-/-- The `³D₁` wave function `r ↦ (w(|r|) / (√8 |r|)) S₁₂(r̂) χ` with `r`-weighted radial amplitude
-`w`, built from the spin state `χ`; it is a `³D₁` state when `χ` lies in the spin triplet, and it
-vanishes when `χ` lies in the singlet. At the origin it takes the value `0`. -/
+/-- The `³D₁` wave function `r ↦ (w(|r|) / (√(4π) √8 |r|)) S₁₂(r̂) χ` with `r`-weighted radial
+amplitude `w`, built from the spin state `χ`; it is a `³D₁` state when `χ` lies in the spin
+triplet, and it vanishes when `χ` lies in the singlet. The factor `1 / (√(4π) √8)` normalises
+the spin-angle part for `χ` in the spin triplet: against the volume sphere measure, of total mass
+`4π`, the angular integral of `‖ψ_D(r)‖²` is `(w(r) / r)² ‖χ‖²`. At the origin it takes the
+value `0`. -/
 def tripletD1Wave (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) : ℂ² ⊗[ℂ] ℂ² :=
-  ((w ‖x‖ / (√8 * ‖x‖) : ℝ) : ℂ) • tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ
+  ((w ‖x‖ / (√(4 * π) * (√8 * ‖x‖)) : ℝ) : ℂ) • tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ
 
 /-- The value of the `³S₁` wave function at `r`. -/
 theorem tripletS1Wave_apply (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
-    tripletS1Wave u χ x = ((u ‖x‖ / ‖x‖ : ℝ) : ℂ) • χ :=
+    tripletS1Wave u χ x = ((u ‖x‖ / (√(4 * π) * ‖x‖) : ℝ) : ℂ) • χ :=
   (rfl)
 
 /-- The value of the `³D₁` wave function at `r`. -/
 theorem tripletD1Wave_apply (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
     tripletD1Wave w χ x =
-      ((w ‖x‖ / (√8 * ‖x‖) : ℝ) : ℂ) • tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ :=
+      ((w ‖x‖ / (√(4 * π) * (√8 * ‖x‖)) : ℝ) : ℂ) • tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ :=
   (rfl)
 
 /-- The `³S₁` wave function vanishes at the origin. -/
@@ -183,18 +194,19 @@ theorem tripletD1Wave_eq_zero_of_mem_antisymmetricTensors (w : ℝ → ℝ) {χ 
     tensorForceOperatorAt_mul_antisymmetrizer]
   simp
 
-/-- On the sphere of radius `r > 0`, the `³S₁` wave function is the constant `(u(r) / r) χ`. -/
+/-- On the sphere of radius `r > 0`, the `³S₁` wave function is the constant
+`(u(r) / (√(4π) r)) χ`. -/
 theorem tripletS1Wave_apply_smul (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r)
     (n : sphere (0 : ℝ³) 1) :
-    tripletS1Wave u χ (r • (n : ℝ³)) = ((u r / r : ℝ) : ℂ) • χ := by
+    tripletS1Wave u χ (r • (n : ℝ³)) = ((u r / (√(4 * π) * r) : ℝ) : ℂ) • χ := by
   simp [tripletS1Wave_apply, norm_smul, abs_of_pos hr]
 
-/-- On the sphere of radius `r > 0`, the `³D₁` wave function is `(w(r) / (√8 r)) S₁₂(n) χ` at the
-direction `n`. -/
+/-- On the sphere of radius `r > 0`, the `³D₁` wave function is `(w(r) / (√(4π) √8 r)) S₁₂(n) χ`
+at the direction `n`. -/
 theorem tripletD1Wave_apply_smul (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r)
     (n : sphere (0 : ℝ³) 1) :
     tripletD1Wave w χ (r • (n : ℝ³)) =
-      ((w r / (√8 * r) : ℝ) : ℂ) • tensorForceOperatorAt (n : ℝ³).ofLp χ := by
+      ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) • tensorForceOperatorAt (n : ℝ³).ofLp χ := by
   simp [tripletD1Wave_apply, norm_smul, abs_of_pos hr, smul_smul, hr.ne']
 
 /-! ### The tensor operator between the two channels -/
@@ -203,6 +215,11 @@ private theorem ofReal_sqrt_eight_sq : ((√8 : ℝ) : ℂ) ^ 2 = 8 := by
   rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
   norm_num
 
+private theorem ofReal_sqrt_four_mul_pi_sq : ((√(4 * π) : ℝ) : ℂ) ^ 2 = 4 * π := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]
+  push_cast
+  rfl
+
 /-- The tensor operator maps the `³S₁` wave function of amplitude `u` to the `³D₁` wave function of
 amplitude `√8 u`. -/
 theorem tensorForceOperator_tripletS1Wave (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
@@ -210,7 +227,7 @@ theorem tensorForceOperator_tripletS1Wave (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ]
   ext x
   have h8 : √8 ≠ 0 := by positivity
   rw [tensorForceOperator_apply, tripletS1Wave_apply, tripletD1Wave_apply, map_smul,
-    Pi.smul_apply, smul_eq_mul, mul_div_mul_left _ _ h8]
+    Pi.smul_apply, smul_eq_mul, mul_left_comm √(4 * π), mul_div_mul_left _ _ h8]
 
 /-- For `χ` in the spin triplet, the tensor operator maps the `³D₁` wave function of amplitude `w`
 to the `³S₁` wave function of amplitude `√8 w` plus the `³D₁` wave function of amplitude
@@ -228,17 +245,19 @@ theorem tensorForceOperator_tripletD1Wave (w : ℝ → ℝ) {χ : ℂ² ⊗[ℂ]
   simp only [Pi.add_apply, tripletS1Wave_apply, tripletD1Wave_apply, Pi.smul_apply, smul_eq_mul]
   match_scalars
   · have hx' : (‖x‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hx
+    have hπ : ((√(4 * π) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by positivity : √(4 * π) ≠ 0)
     rw [← ofReal_sqrt_eight_sq]
     field_simp
   · ring
 
 /-- The `³D₁` wave function has orbital angular momentum two: each of its spin components is the
-radial factor `w(|r|) / (√8 |r|³)` times a harmonic homogeneous polynomial of degree two in `r`,
-`⟪χ', ψ_D(r)⟫ = (w(|r|) / (√8 |r|³)) p(r)` with `p ∈ H₂`. -/
+radial factor `w(|r|) / (√(4π) √8 |r|³)` times a harmonic homogeneous polynomial of degree two in
+`r`, `⟪χ', ψ_D(r)⟫ = (w(|r|) / (√(4π) √8 |r|³)) p(r)` with `p ∈ H₂`. -/
 theorem exists_mem_harmonicSubmodule_inner_tripletD1Wave (w : ℝ → ℝ) (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
     ∃ p ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℂ 2, ∀ x : ℝ³,
       inner ℂ χ' (tripletD1Wave w χ x) =
-        ((w ‖x‖ / (√8 * ‖x‖ ^ 3) : ℝ) : ℂ) * MvPolynomial.eval (fun i ↦ (x i : ℂ)) p := by
+        ((w ‖x‖ / (√(4 * π) * (√8 * ‖x‖ ^ 3)) : ℝ) : ℂ) *
+          MvPolynomial.eval (fun i ↦ (x i : ℂ)) p := by
   obtain ⟨p, hp, hpe⟩ := exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply χ' χ
   refine ⟨p, hp, fun x ↦ ?_⟩
   simp only [hpe, tripletD1Wave_apply, WithLp.ofLp_smul, tensorForceOperatorAt_smul,
@@ -251,26 +270,27 @@ theorem exists_mem_harmonicSubmodule_inner_tripletD1Wave (w : ℝ → ℝ) (χ' 
 
 /-! ### The total angular momentum -/
 
-/-- The radial factor `u(|r|) / |r|` of the `³S₁` wave function is differentiable away from the
-origin wherever `u` is. -/
+/-- The radial factor `u(|r|) / (√(4π) |r|)` of the `³S₁` wave function is differentiable away
+from the origin wherever `u` is. -/
 private theorem differentiableAt_tripletS1Wave_radial {u : ℝ → ℝ} {x : ℝ³} (hx : x ≠ 0)
     (hu : DifferentiableAt ℝ u ‖x‖) :
-    DifferentiableAt ℝ (fun y : ℝ³ ↦ ((u ‖y‖ / ‖y‖ : ℝ) : ℂ)) x :=
-  (hu.div differentiableAt_id (norm_ne_zero_iff.2 hx) :
-    DifferentiableAt ℝ (fun s ↦ u s / s) ‖x‖).ofReal_comp_norm hx
+    DifferentiableAt ℝ (fun y : ℝ³ ↦ ((u ‖y‖ / (√(4 * π) * ‖y‖) : ℝ) : ℂ)) x :=
+  (hu.div (differentiableAt_id.const_mul _) (mul_ne_zero (by positivity) (norm_ne_zero_iff.2 hx)) :
+    DifferentiableAt ℝ (fun s ↦ u s / (√(4 * π) * s)) ‖x‖).ofReal_comp_norm hx
 
-/-- The radial factor `w(|r|) / (√8 |r|)` of the `³D₁` wave function is differentiable away from
-the origin wherever `w` is. -/
+/-- The radial factor `w(|r|) / (√(4π) √8 |r|)` of the `³D₁` wave function is differentiable away
+from the origin wherever `w` is. -/
 private theorem differentiableAt_tripletD1Wave_radial {w : ℝ → ℝ} {x : ℝ³} (hx : x ≠ 0)
     (hw : DifferentiableAt ℝ w ‖x‖) :
-    DifferentiableAt ℝ (fun y : ℝ³ ↦ ((w ‖y‖ / (√8 * ‖y‖) : ℝ) : ℂ)) x :=
-  (hw.div (differentiableAt_id.const_mul _) (mul_ne_zero (by positivity) (norm_ne_zero_iff.2 hx)) :
-    DifferentiableAt ℝ (fun s ↦ w s / (√8 * s)) ‖x‖).ofReal_comp_norm hx
+    DifferentiableAt ℝ (fun y : ℝ³ ↦ ((w ‖y‖ / (√(4 * π) * (√8 * ‖y‖)) : ℝ) : ℂ)) x :=
+  (hw.div ((differentiableAt_id.const_mul _).const_mul _)
+      (mul_ne_zero (by positivity) (mul_ne_zero (by positivity) (norm_ne_zero_iff.2 hx))) :
+    DifferentiableAt ℝ (fun s ↦ w s / (√(4 * π) * (√8 * s))) ‖x‖).ofReal_comp_norm hx
 
 /-- The `³D₁` wave function is its radial factor times `S₁₂` applied to the constant `χ`. -/
 private theorem tripletD1Wave_eq_smul_tensorForceOperator (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave w χ =
-      fun y ↦ ((w ‖y‖ / (√8 * ‖y‖) : ℝ) : ℂ) • tensorForceOperator (fun _ ↦ χ) y :=
+      fun y ↦ ((w ‖y‖ / (√(4 * π) * (√8 * ‖y‖)) : ℝ) : ℂ) • tensorForceOperator (fun _ ↦ χ) y :=
   funext fun y ↦ by rw [tripletD1Wave_apply, tensorForceOperator_apply]
 
 /-- Away from the origin the `³S₁` wave function is differentiable wherever its amplitude is. -/
@@ -293,7 +313,8 @@ theorem totalAngularMomentumAlong_tripletS1Wave (b : Fin 3 → ℝ) {u : ℝ →
     (χ : ℂ² ⊗[ℂ] ℂ²) {x : ℝ³} (hx : x ≠ 0) (hu : DifferentiableAt ℝ u ‖x‖) :
     totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) (tripletS1Wave u χ) x =
       tripletS1Wave u ((tensor pauliSpinHalf pauliSpinHalf).Jalong b χ) x := by
-  have h := totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ ((u s / s : ℝ) : ℂ)) b
+  have h := totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ ((u s / (√(4 * π) * s) : ℝ) : ℂ))
+    b
     (tensor pauliSpinHalf pauliSpinHalf) (differentiableAt_tripletS1Wave_radial hx hu)
     (differentiableAt_const (c := χ))
   rw [funext (tripletS1Wave_apply u χ), tripletS1Wave_apply]
@@ -307,7 +328,8 @@ theorem totalAngularMomentumAlong_tripletD1Wave (b : Fin 3 → ℝ) {w : ℝ →
     totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) (tripletD1Wave w χ) x =
       tripletD1Wave w ((tensor pauliSpinHalf pauliSpinHalf).Jalong b χ) x := by
   rw [tripletD1Wave_eq_smul_tensorForceOperator,
-    totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ ((w s / (√8 * s) : ℝ) : ℂ)) b _
+    totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ ((w s / (√(4 * π) * (√8 * s)) : ℝ) : ℂ))
+      b _
       (differentiableAt_tripletD1Wave_radial hx hw)
       (differentiableAt_tensorForceOperator hx (differentiableAt_const (c := χ))),
     totalAngularMomentumAlong_tensorForceOperator b hx (differentiableAt_const (c := χ)),
@@ -318,8 +340,10 @@ theorem totalAngularMomentumAlong_tripletD1Wave (b : Fin 3 → ℝ) {w : ℝ →
 namespace DeuteronWave
 
 /-- The deuteron wave function on the orbital-spin space,
-`ψ_χ(r) = (u_S(|r|) / |r|) χ + (u_D(|r|) / (√8 |r|)) S₁₂(r̂) χ`. For the deuteron the spin
-state `χ` lies in the spin triplet and fixes the polarisation. -/
+`ψ_χ(r) = (1 / √(4π)) ((u_S(|r|) / |r|) χ + (u_D(|r|) / (√8 |r|)) S₁₂(r̂) χ)`. For the deuteron
+the spin state `χ` lies in the spin triplet and fixes the polarisation. The factor `1 / √(4π)`
+normalises the spin-angle functions for the volume measure
+(`integral_volume_toSphere_inner_orbitalSpinWave_orbitalSpinWave`). -/
 def orbitalSpinWave (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ²) : ℝ³ → ℂ² ⊗[ℂ] ℂ² :=
   tripletS1Wave ψ.uS χ + tripletD1Wave ψ.uD χ
 
@@ -365,34 +389,36 @@ variable (μ : Measure ℝ³) [μ.IsAddHaarMeasure]
 
 omit [μ.IsAddHaarMeasure] in
 /-- The angular integral of the inner product of two `³S₁` wave functions on the sphere of radius
-`r > 0`: `∫_{S²} ⟪ψ_S(u', χ'), ψ_S(u, χ)⟫ = |S²| (u'(r) u(r) / r²) ⟪χ', χ⟫`. -/
+`r > 0`: `∫_{S²} ⟪ψ_S(u', χ'), ψ_S(u, χ)⟫ = (|S²| / 4π) (u'(r) u(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletS1Wave_tripletS1Wave (u' u : ℝ → ℝ)
     (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletS1Wave u' χ' (r • (n : ℝ³)))
         (tripletS1Wave u χ (r • (n : ℝ³))) ∂μ.toSphere =
-      μ.toSphere.real univ * (u' r * u r / r ^ 2) * inner ℂ χ' χ := by
+      μ.toSphere.real univ / (4 * π) * (u' r * u r / r ^ 2) * inner ℂ χ' χ := by
   simp only [tripletS1Wave_apply_smul _ _ hr, inner_smul_left (E := ℂ² ⊗[ℂ] ℂ²),
     inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²), integral_const, Complex.real_smul, Complex.conj_ofReal]
+  have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   push_cast
-  ring
+  rw [← ofReal_sqrt_four_mul_pi_sq]
+  field_simp
 
 /-- On the sphere of radius `r > 0`, the inner product of the `³S₁` and `³D₁` wave functions at
-the direction `n` is `(u(r) / r) (w(r) / (√8 r)) ⟪χ', S₁₂(n) χ⟫`. -/
+the direction `n` is `(u(r) / (√(4π) r)) (w(r) / (√(4π) √8 r)) ⟪χ', S₁₂(n) χ⟫`. -/
 theorem inner_tripletS1Wave_apply_smul_tripletD1Wave_apply_smul (u w : ℝ → ℝ)
     (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) (n : sphere (0 : ℝ³) 1) :
     inner ℂ (tripletS1Wave u χ' (r • (n : ℝ³))) (tripletD1Wave w χ (r • (n : ℝ³))) =
-      ((u r / r : ℝ) : ℂ) * ((w r / (√8 * r) : ℝ) : ℂ) *
+      ((u r / (√(4 * π) * r) : ℝ) : ℂ) * ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) *
         inner ℂ χ' (tensorForceOperatorAt (n : ℝ³).ofLp χ) := by
   rw [tripletS1Wave_apply_smul _ _ hr, tripletD1Wave_apply_smul _ _ hr,
     inner_smul_left (E := ℂ² ⊗[ℂ] ℂ²), inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²),
     Complex.conj_ofReal, mul_assoc]
 
 /-- On the sphere of radius `r > 0`, the inner product of two `³D₁` wave functions at the
-direction `n` is `(w'(r) / (√8 r)) (w(r) / (√8 r)) ⟪S₁₂(n) χ', S₁₂(n) χ⟫`. -/
+direction `n` is `(w'(r) / (√(4π) √8 r)) (w(r) / (√(4π) √8 r)) ⟪S₁₂(n) χ', S₁₂(n) χ⟫`. -/
 theorem inner_tripletD1Wave_apply_smul_tripletD1Wave_apply_smul (w' w : ℝ → ℝ)
     (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) (n : sphere (0 : ℝ³) 1) :
     inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³))) (tripletD1Wave w χ (r • (n : ℝ³))) =
-      ((w' r / (√8 * r) : ℝ) : ℂ) * ((w r / (√8 * r) : ℝ) : ℂ) *
+      ((w' r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) * ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) *
         inner ℂ (tensorForceOperatorAt (n : ℝ³).ofLp χ')
           (tensorForceOperatorAt (n : ℝ³).ofLp χ) := by
   rw [tripletD1Wave_apply_smul _ _ hr, tripletD1Wave_apply_smul _ _ hr,
@@ -418,19 +444,19 @@ theorem integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero (w u : ℝ �
 
 /-- The angular integral of the inner product of two `³D₁` wave functions on the sphere of radius
 `r > 0`, for `χ` in the spin triplet:
-`∫_{S²} ⟪ψ_D(w', χ'), ψ_D(w, χ)⟫ = |S²| (w'(r) w(r) / r²) ⟪χ', χ⟫`. -/
+`∫_{S²} ⟪ψ_D(w', χ'), ψ_D(w, χ)⟫ = (|S²| / 4π) (w'(r) w(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletD1Wave_tripletD1Wave (w' w : ℝ → ℝ)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
     (hr : 0 < r) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³)))
         (tripletD1Wave w χ (r • (n : ℝ³))) ∂μ.toSphere =
-      μ.toSphere.real univ * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
+      μ.toSphere.real univ / (4 * π) * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
   simp_rw [inner_tripletD1Wave_apply_smul_tripletD1Wave_apply_smul _ _ _ _ hr]
   rw [integral_const_mul,
     integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorAt_apply μ χ' hχ]
   have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
-  rw [← ofReal_sqrt_eight_sq]
   push_cast
+  rw [← ofReal_sqrt_eight_sq, ← ofReal_sqrt_four_mul_pi_sq]
   field_simp
 
 private theorem continuous_tripletS1Wave_apply_smul (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ}
@@ -442,7 +468,7 @@ private theorem continuous_tripletD1Wave_apply_smul (w : ℝ → ℝ) (χ : ℂ�
     (hr : 0 < r) : Continuous fun n : sphere (0 : ℝ³) 1 ↦ tripletD1Wave w χ (r • (n : ℝ³)) := by
   simp_rw [tripletD1Wave_apply_smul _ _ hr]
   exact ((continuous_tensorForceOperatorAt_apply χ).comp continuous_subtypeVal).const_smul
-    ((w r / (√8 * r) : ℝ) : ℂ)
+    ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ)
 
 /-- The `³S₁`-`³S₁` matrix element of the tensor operator on the sphere of radius `r > 0`
 vanishes: `S₁₂` maps the `³S₁` channel into the `³D₁` channel. -/
@@ -454,26 +480,26 @@ theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletS1Wave_
     integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ hr]
 
 /-- The `³D₁`-`³S₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
-`∫_{S²} ⟪ψ_D(w', χ'), S₁₂ ψ_S(u, χ)⟫ = √8 |S²| (w'(r) u(r) / r²) ⟪χ', χ⟫`. -/
+`∫_{S²} ⟪ψ_D(w', χ'), S₁₂ ψ_S(u, χ)⟫ = √8 (|S²| / 4π) (w'(r) u(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletS1Wave (w' u : ℝ → ℝ)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
     (hr : 0 < r) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletS1Wave u χ) (r • (n : ℝ³))) ∂μ.toSphere =
-      √8 * μ.toSphere.real univ * (w' r * u r / r ^ 2) * inner ℂ χ' χ := by
+      √8 * (μ.toSphere.real univ / (4 * π)) * (w' r * u r / r ^ 2) * inner ℂ χ' χ := by
   rw [tensorForceOperator_tripletS1Wave,
     integral_toSphere_inner_tripletD1Wave_tripletD1Wave μ _ _ _ hχ hr]
   push_cast [Pi.smul_apply, smul_eq_mul]
   ring
 
 /-- The `³S₁`-`³D₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
-`∫_{S²} ⟪ψ_S(u', χ'), S₁₂ ψ_D(w, χ)⟫ = √8 |S²| (u'(r) w(r) / r²) ⟪χ', χ⟫`. -/
+`∫_{S²} ⟪ψ_S(u', χ'), S₁₂ ψ_D(w, χ)⟫ = √8 (|S²| / 4π) (u'(r) w(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletD1Wave (u' w : ℝ → ℝ)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
     (hr : 0 < r) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletS1Wave u' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
-      √8 * μ.toSphere.real univ * (u' r * w r / r ^ 2) * inner ℂ χ' χ := by
+      √8 * (μ.toSphere.real univ / (4 * π)) * (u' r * w r / r ^ 2) * inner ℂ χ' χ := by
   have hS' := continuous_tripletS1Wave_apply_smul u' χ' hr
   have hS := continuous_tripletS1Wave_apply_smul (√8 • w) χ hr
   have hD := continuous_tripletD1Wave_apply_smul ((-2 : ℝ) • w) χ hr
@@ -485,13 +511,13 @@ theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletD1Wave 
   all_goals exact Continuous.integrable_of_compactSpace (by fun_prop)
 
 /-- The `³D₁`-`³D₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
-`∫_{S²} ⟪ψ_D(w', χ'), S₁₂ ψ_D(w, χ)⟫ = -2 |S²| (w'(r) w(r) / r²) ⟪χ', χ⟫`. -/
+`∫_{S²} ⟪ψ_D(w', χ'), S₁₂ ψ_D(w, χ)⟫ = -2 (|S²| / 4π) (w'(r) w(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletD1Wave (w' w : ℝ → ℝ)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
     (hr : 0 < r) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
-      -2 * μ.toSphere.real univ * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
+      -2 * (μ.toSphere.real univ / (4 * π)) * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
   have hD' := continuous_tripletD1Wave_apply_smul w' χ' hr
   have hS := continuous_tripletS1Wave_apply_smul (√8 • w) χ hr
   have hD := continuous_tripletD1Wave_apply_smul ((-2 : ℝ) • w) χ hr
@@ -506,13 +532,14 @@ namespace DeuteronWave
 
 /-- The angular integral of the inner product of two deuteron wave functions on the sphere of
 radius `r > 0`, for `χ` in the spin triplet: the channels are orthogonal, so
-`∫_{S²} ⟪ψ'_{χ'}, ψ_χ⟫ = |S²| ((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`. -/
+`∫_{S²} ⟪ψ'_{χ'}, ψ_χ⟫ = (|S²| / 4π) ((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_orbitalSpinWave_orbitalSpinWave (ψ' ψ : DeuteronWave)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
     (hr : 0 < r) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (ψ'.orbitalSpinWave χ' (r • (n : ℝ³)))
         (ψ.orbitalSpinWave χ (r • (n : ℝ³))) ∂μ.toSphere =
-      μ.toSphere.real univ * ((ψ'.uS r * ψ.uS r + ψ'.uD r * ψ.uD r) / r ^ 2) * inner ℂ χ' χ := by
+      μ.toSphere.real univ / (4 * π) * ((ψ'.uS r * ψ.uS r + ψ'.uD r * ψ.uD r) / r ^ 2) *
+        inner ℂ χ' χ := by
   have hS' := continuous_tripletS1Wave_apply_smul ψ'.uS χ' hr
   have hD' := continuous_tripletD1Wave_apply_smul ψ'.uD χ' hr
   have hS := continuous_tripletS1Wave_apply_smul ψ.uS χ hr
@@ -525,6 +552,24 @@ theorem integral_toSphere_inner_orbitalSpinWave_orbitalSpinWave (ψ' ψ : Deuter
     integral_toSphere_inner_tripletD1Wave_tripletD1Wave μ _ _ _ hχ hr]
   · ring
   all_goals exact Continuous.integrable_of_compactSpace (by fun_prop)
+
+/-- For the volume measure, of total mass `4π` on the unit sphere, the angular integral of the
+inner product of two deuteron wave functions on the sphere of radius `r > 0`, for `χ` in the spin
+triplet, is `∫_{S²} ⟪ψ'_{χ'}, ψ_χ⟫ = ((u'_S(r) u_S(r) + u'_D(r) u_D(r)) / r²) ⟪χ', χ⟫`: the
+factor `1 / √(4π)` normalises the spin-angle functions. For `ψ' = ψ` and `χ' = χ`, `r²` times
+this is `(u_S(r)² + u_D(r)²) ‖χ‖²`, whose radial integral is `‖χ‖²` by
+`DeuteronWave.normalized`. -/
+theorem integral_volume_toSphere_inner_orbitalSpinWave_orbitalSpinWave (ψ' ψ : DeuteronWave)
+    (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
+    (hr : 0 < r) :
+    ∫ n : sphere (0 : ℝ³) 1, inner ℂ (ψ'.orbitalSpinWave χ' (r • (n : ℝ³)))
+        (ψ.orbitalSpinWave χ (r • (n : ℝ³))) ∂(volume : Measure ℝ³).toSphere =
+      (ψ'.uS r * ψ.uS r + ψ'.uD r * ψ.uD r) / r ^ 2 * inner ℂ χ' χ := by
+  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast pi_ne_zero
+  rw [integral_toSphere_inner_orbitalSpinWave_orbitalSpinWave volume ψ' ψ χ' hχ hr,
+    EuclideanSpace.volume_toSphere_real_univ_fin_three]
+  push_cast
+  field_simp
 
 end DeuteronWave
 
