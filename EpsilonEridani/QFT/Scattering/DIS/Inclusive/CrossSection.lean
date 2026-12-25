@@ -259,6 +259,12 @@ lemma crossSectionBracket_const_mul (M s x Q2 y c F1 F2 F3 : ℝ) :
   simp only [crossSectionBracket_def]
   ring
 
+/-- The bracket is odd in the structure functions. -/
+lemma crossSectionBracket_neg (M s x Q2 y F1 F2 F3 : ℝ) :
+    crossSectionBracket M s x Q2 y (-F1) (-F2) (-F3) =
+      -crossSectionBracket M s x Q2 y F1 F2 F3 := by
+  simpa only [neg_one_mul] using crossSectionBracket_const_mul M s x Q2 y (-1) F1 F2 F3
+
 /-- **The bracket in terms of `F_L`.** Trading `F₁` for the longitudinal structure function
 `F_L = F₂ - 2 x F₁` gives the familiar `Y₊ F₂ ∓ Y₋ x F₃ - y² F_L` plus the target-mass term
 `-(2 M² x² y² / Q²) F₂`, exactly. -/

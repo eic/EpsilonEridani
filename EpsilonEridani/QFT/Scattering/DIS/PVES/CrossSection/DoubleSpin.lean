@@ -250,6 +250,19 @@ theorem doublePolarizedNeutralCurrent_not_not :
     neutralCurrentSpinDifference_not, helicitySign_not]
   ring
 
+/-- **The three terms of the spin-dependent difference.** By linearity, the spin-dependent
+difference is twice the sum of a pure-photon, an interference and a pure-`Z` contraction, each
+evaluated with `F₁ → -g₅`, `F₂ → -g₄`, `F₃ → 2 g₁`. -/
+theorem neutralCurrentSpinDifference_eq_add :
+    neutralCurrentSpinDifference K x Q2 y q η ℓ G h =
+      2 * (q ^ 2 * dSigmaDxDQ2 K 0 (helicitySign h) x Q2 y 0 0 (2 * G.photonG1)
+        + gammaZTerm K 0 x Q2 y q η ℓ h (-G.gammaZG5) (-G.gammaZG4) (2 * G.gammaZG1)
+        + zBosonTerm K 0 x Q2 y η ℓ h (-G.zBosonG5) (-G.zBosonG4) (2 * G.zBosonG1)) := by
+  rw [gammaZTerm_def, zBosonTerm_def, ← dSigmaDxDQ2_const_mul, ← dSigmaDxDQ2_const_mul,
+    ← dSigmaDxDQ2_const_mul, ← dSigmaDxDQ2_add, ← dSigmaDxDQ2_add,
+    neutralCurrentSpinDifference_def]
+  congr 2 <;> ring
+
 /-- The beam-helicity difference of the spin-dependent difference:
 `Δσ_R - Δσ_L = 4 (K / (x Q²)) (η q g_A B₅^{γZ} + 2 η² g_V g_A B₅^Z
   - 2 Y₋ x (q² g₁^γ + η q g_V g₁^{γZ} + η² (g_V² + g_A²) g₁^Z))`,
@@ -262,9 +275,18 @@ theorem neutralCurrentSpinDifference_true_sub_false :
           + 2 * η ^ 2 * ℓ.gV * ℓ.gA * crossSectionBracket 0 0 x Q2 y G.zBosonG5 G.zBosonG4 0
           - 2 * Yminus y * (x * (q ^ 2 * G.photonG1 + η * q * ℓ.gV * G.gammaZG1
             + η ^ 2 * (ℓ.gV ^ 2 + ℓ.gA ^ 2) * G.zBosonG1))) := by
-  simp only [neutralCurrentSpinDifference_def, dSigmaDxDQ2_def, crossSectionBracket_def,
-    VectorAxialCouplings.helicityCoupling_def, helicitySign_true, helicitySign_false]
-  ring
+  have hγ := add_helicitySign_mul_mul_dSigmaDxDQ2_true_sub_false K 0 x Q2 y 0 0
+    (2 * G.photonG1) (q ^ 2) 0
+  have hγZ := gammaZTerm_true_sub_false K 0 x Q2 y q η ℓ (-G.gammaZG5) (-G.gammaZG4)
+    (2 * G.gammaZG1)
+  have hZ := zBosonTerm_true_sub_false K 0 x Q2 y η ℓ (-G.zBosonG5) (-G.zBosonG4)
+    (2 * G.zBosonG1)
+  have hneg (F1 F2 : ℝ) : crossSectionBracket 0 0 x Q2 y (-F1) (-F2) 0 =
+      -crossSectionBracket 0 0 x Q2 y F1 F2 0 := by
+    simpa only [neg_zero] using crossSectionBracket_neg 0 0 x Q2 y F1 F2 0
+  rw [hneg] at hγZ hZ
+  rw [neutralCurrentSpinDifference_eq_add, neutralCurrentSpinDifference_eq_add]
+  linear_combination 2 * (hγ + hγZ + hZ)
 
 /-- The beam-helicity sum of the spin-dependent difference:
 `Δσ_R + Δσ_L = -4 (K / (x Q²)) (η q g_V B₅^{γZ} + η² (g_V² + g_A²) B₅^Z
@@ -279,9 +301,21 @@ theorem neutralCurrentSpinDifference_true_add_false :
           + η ^ 2 * (ℓ.gV ^ 2 + ℓ.gA ^ 2) * crossSectionBracket 0 0 x Q2 y G.zBosonG5 G.zBosonG4 0
           - 2 * Yminus y * (x * (η * q * ℓ.gA * G.gammaZG1
             + 2 * η ^ 2 * ℓ.gV * ℓ.gA * G.zBosonG1))) := by
-  simp only [neutralCurrentSpinDifference_def, dSigmaDxDQ2_def, crossSectionBracket_def,
-    VectorAxialCouplings.helicityCoupling_def, helicitySign_true, helicitySign_false]
-  ring
+  have hγ := add_helicitySign_mul_mul_dSigmaDxDQ2_true_add_false K 0 x Q2 y 0 0
+    (2 * G.photonG1) (q ^ 2) 0
+  have h0 : crossSectionBracket 0 0 x Q2 y 0 0 0 = 0 := by
+    simpa only [mul_zero, zero_mul] using crossSectionBracket_const_mul 0 0 x Q2 y 0 0 0 0
+  rw [h0] at hγ
+  have hγZ := gammaZTerm_true_add_false K 0 x Q2 y q η ℓ (-G.gammaZG5) (-G.gammaZG4)
+    (2 * G.gammaZG1)
+  have hZ := zBosonTerm_true_add_false K 0 x Q2 y η ℓ (-G.zBosonG5) (-G.zBosonG4)
+    (2 * G.zBosonG1)
+  have hneg (F1 F2 : ℝ) : crossSectionBracket 0 0 x Q2 y (-F1) (-F2) 0 =
+      -crossSectionBracket 0 0 x Q2 y F1 F2 0 := by
+    simpa only [neg_zero] using crossSectionBracket_neg 0 0 x Q2 y F1 F2 0
+  rw [hneg] at hγZ hZ
+  rw [neutralCurrentSpinDifference_eq_add, neutralCurrentSpinDifference_eq_add]
+  linear_combination 2 * (hγ + hγZ + hZ)
 
 end
 

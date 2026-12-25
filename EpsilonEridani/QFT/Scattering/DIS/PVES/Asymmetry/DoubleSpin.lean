@@ -55,6 +55,7 @@ unpolarised-target cross section, so `beamSpinAsymmetry` of the double-polarised
 the single-spin asymmetry `asymmetryPV` (`beamSpinAsymmetry_doublePolarizedNeutralCurrent`), and
 `beamOddTargetOdd_doublePolarizedNeutralCurrent` is minus the beam-helicity difference of the
 spin-dependent difference, which carries `g₁` with the couplings `q²`, `q g_V`, `g_V² + g_A²`
+and `g₄`, `g₅` with `q g_A`, `2 g_V g_A`
 (`CrossSection.neutralCurrentSpinDifference_true_sub_false`).
 
 ## References
@@ -163,6 +164,26 @@ theorem beamOddTargetOdd_not_right :
   simp only [beamOddTargetOdd_def, Bool.not_true, Bool.not_false]
   ring
 
+/-- The polarisation sum is invariant under reversal of both helicities. -/
+theorem polarizationSum_not_not :
+    polarizationSum (fun h hN => σ (!h) (!hN)) = polarizationSum σ := by
+  rw [polarizationSum_not_left (fun h hN => σ h (!hN)), polarizationSum_not_right]
+
+/-- The beam-odd target-even combination is odd under reversal of both helicities. -/
+theorem beamOddTargetEven_not_not :
+    beamOddTargetEven (fun h hN => σ (!h) (!hN)) = -beamOddTargetEven σ := by
+  rw [beamOddTargetEven_not_left (fun h hN => σ h (!hN)), beamOddTargetEven_not_right]
+
+/-- The beam-even target-odd combination is odd under reversal of both helicities. -/
+theorem beamEvenTargetOdd_not_not :
+    beamEvenTargetOdd (fun h hN => σ (!h) (!hN)) = -beamEvenTargetOdd σ := by
+  rw [beamEvenTargetOdd_not_left (fun h hN => σ h (!hN)), beamEvenTargetOdd_not_right]
+
+/-- The beam-odd target-odd combination is invariant under reversal of both helicities. -/
+theorem beamOddTargetOdd_not_not :
+    beamOddTargetOdd (fun h hN => σ (!h) (!hN)) = beamOddTargetOdd σ := by
+  rw [beamOddTargetOdd_not_left (fun h hN => σ h (!hN)), beamOddTargetOdd_not_right, neg_neg]
+
 /-- The beam-spin asymmetry `(σ₊₊ + σ₊₋ - σ₋₊ - σ₋₋) / (σ₊₊ + σ₊₋ + σ₋₊ + σ₋₋)`: the beam
 helicity (the first argument of `σ`) is reversed and the target helicity is summed over. -/
 def beamSpinAsymmetry : ℝ :=
@@ -263,9 +284,7 @@ theorem beamOddTargetEven_doublePolarizedNeutralCurrent_parityConj :
     beamOddTargetEven
         (doublePolarizedNeutralCurrent K x Q2 y q η ℓ.parityConj H.parityConj G.parityConj) =
       -beamOddTargetEven (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) := by
-  rw [doublePolarizedNeutralCurrent_parityConj_eq]
-  simp only [beamOddTargetEven_def, Bool.not_true, Bool.not_false]
-  ring
+  rw [doublePolarizedNeutralCurrent_parityConj_eq, beamOddTargetEven_not_not]
 
 /-- **The beam-even target-odd combination is parity-violating.** Under the parity reflection of
 the couplings and the hadronic input it changes sign. -/
@@ -273,9 +292,7 @@ theorem beamEvenTargetOdd_doublePolarizedNeutralCurrent_parityConj :
     beamEvenTargetOdd
         (doublePolarizedNeutralCurrent K x Q2 y q η ℓ.parityConj H.parityConj G.parityConj) =
       -beamEvenTargetOdd (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) := by
-  rw [doublePolarizedNeutralCurrent_parityConj_eq]
-  simp only [beamEvenTargetOdd_def, Bool.not_true, Bool.not_false]
-  ring
+  rw [doublePolarizedNeutralCurrent_parityConj_eq, beamEvenTargetOdd_not_not]
 
 /-- **The beam-odd target-odd combination is parity-conserving.** It is invariant under the
 parity reflection of the couplings and the hadronic input. -/
@@ -283,9 +300,7 @@ theorem beamOddTargetOdd_doublePolarizedNeutralCurrent_parityConj :
     beamOddTargetOdd
         (doublePolarizedNeutralCurrent K x Q2 y q η ℓ.parityConj H.parityConj G.parityConj) =
       beamOddTargetOdd (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) := by
-  rw [doublePolarizedNeutralCurrent_parityConj_eq]
-  simp only [beamOddTargetOdd_def, Bool.not_true, Bool.not_false]
-  ring
+  rw [doublePolarizedNeutralCurrent_parityConj_eq, beamOddTargetOdd_not_not]
 
 /-- **The polarisation sum is parity-conserving.** It is invariant under the parity reflection of
 the couplings and the hadronic input. -/
@@ -293,9 +308,7 @@ theorem polarizationSum_doublePolarizedNeutralCurrent_parityConj :
     polarizationSum
         (doublePolarizedNeutralCurrent K x Q2 y q η ℓ.parityConj H.parityConj G.parityConj) =
       polarizationSum (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) := by
-  rw [doublePolarizedNeutralCurrent_parityConj_eq]
-  simp only [polarizationSum_def, Bool.not_true, Bool.not_false]
-  ring
+  rw [doublePolarizedNeutralCurrent_parityConj_eq, polarizationSum_not_not]
 
 /-- The beam-spin asymmetry of the double-polarised cross section changes sign under the parity
 reflection of the couplings and the hadronic input. -/

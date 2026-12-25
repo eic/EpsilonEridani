@@ -244,13 +244,8 @@ theorem parityConj_parityConj : c.parityConj.parityConj = c := by
 
 /-- A coupling pair is parity-invariant exactly when its axial coupling vanishes. -/
 theorem parityConj_eq_self_iff : c.parityConj = c ↔ c.gA = 0 := by
-  obtain ⟨cV, cA⟩ := c
-  rw [parityConj, mk.injEq]
-  constructor
-  · rintro ⟨-, h⟩
-    linarith
-  · rintro (h : cA = 0)
-    simp [h]
+  rw [VectorAxialCouplings.ext_iff, parityConj_gV, parityConj_gA]
+  grind
 
 /-- The parity-conjugate vertex couples a fermion of helicity `λ` as the original vertex couples
 one of helicity `-λ`: `g_V + λ g_A`. -/
