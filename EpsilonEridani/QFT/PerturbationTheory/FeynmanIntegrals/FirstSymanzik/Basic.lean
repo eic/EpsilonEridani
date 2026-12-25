@@ -101,6 +101,14 @@ theorem symanzikU_eq_basisGeneratingPolynomial_dual (G : Graph α β) :
     symanzikU R G = (cycleMatroid G)✶.basisGeneratingPolynomial R := by
   simp [symanzikU_def, basisGeneratingPolynomial_dual]
 
+/-- The product of variables on the omitted edges is homogeneous of degree the number
+of omitted edges. -/
+theorem isHomogeneous_prod_X_sdiff [Finite E(G)] (F : Set β) :
+    (∏ e ∈ (E(G) \ F).toFinite.toFinset, (X e : MvPolynomial β R)).IsHomogeneous
+      (E(G) \ F).ncard := by
+  rw [ncard_eq_toFinset_card _ (E(G) \ F).toFinite, Finset.card_eq_sum_ones]
+  exact IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X R e
+
 open Classical in
 /-- **The coefficients of the first Symanzik polynomial.** The coefficient of a monomial is `1`
 when its exponent is the indicator of the complement `E(G) \ F` of a spanning forest `F`, and `0`
@@ -146,9 +154,7 @@ theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
   rw [symanzikU_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   rw [Finite.mem_toFinset, mem_ofPred_eq] at hF
-  rw [← hF.ncard_sdiff_eq_loopNumber, ncard_eq_toFinset_card _ (E(G) \ F).toFinite,
-    Finset.card_eq_sum_ones]
-  exact IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X R e
+  exact hF.ncard_sdiff_eq_loopNumber ▸ isHomogeneous_prod_X_sdiff F
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by
@@ -188,17 +194,29 @@ theorem symanzikU_eq_one_iff [Nontrivial R] [Finite E(G)] : symanzikU R G = 1 �
         hF.subset_edgeSet
     simp [symanzikU_def, hS]
 
+/-- The omitted-edge monomial is nonnegative when all edge coordinates are nonnegative. -/
+theorem eval_prod_X_sdiff_nonneg [Preorder R] [ZeroLEOneClass R] [PosMulMono R] [Finite E(G)]
+    (F : Set β) {x : β → R} (hx : ∀ e ∈ E(G), 0 ≤ x e) :
+    0 ≤ eval x (∏ e ∈ (E(G) \ F).toFinite.toFinset, X e) := by
+  rw [map_prod]
+  simp only [eval_X]
+  exact Finset.prod_nonneg fun e he => hx e ((Finite.mem_toFinset _).mp he).1
+
+/-- The omitted-edge monomial is positive when all edge coordinates are positive. -/
+theorem eval_prod_X_sdiff_pos [PartialOrder R] [ZeroLEOneClass R] [PosMulStrictMono R]
+    [Nontrivial R] [Finite E(G)] (F : Set β) {x : β → R} (hx : ∀ e ∈ E(G), 0 < x e) :
+    0 < eval x (∏ e ∈ (E(G) \ F).toFinite.toFinset, X e) := by
+  rw [map_prod]
+  simp only [eval_X]
+  exact Finset.prod_pos fun e he => hx e ((Finite.mem_toFinset _).mp he).1
+
 /-- **Positivity.** The first Symanzik polynomial is positive at every point whose coordinates on
 the edges are positive. -/
 theorem eval_symanzikU_pos [PartialOrder R] [IsStrictOrderedRing R] [Finite E(G)] {x : β → R}
     (hx : ∀ e ∈ E(G), 0 < x e) : 0 < eval x (symanzikU R G) := by
   rw [symanzikU_eq_sum_prod, map_sum]
   obtain ⟨F₀, hF₀⟩ := G.exists_isSpanningForest
-  refine Finset.sum_pos (fun F _ => ?_) ⟨F₀, by simpa using hF₀⟩
-  rw [map_prod]
-  exact Finset.prod_pos fun e he => by
-    rw [eval_X]
-    exact hx e ((Finite.mem_toFinset _).mp he).1
+  exact Finset.sum_pos (fun F _ => eval_prod_X_sdiff_pos F hx) ⟨F₀, by simpa using hF₀⟩
 
 /-- At nonzero values of the edge variables, the first Symanzik polynomial is the product of all
 the variables times the sum over spanning forests `F` of the products of the inverse variables of
