@@ -35,7 +35,7 @@ namespace EpsilonEridani.QFT.Lattice.Quasi
 
 open MeasureTheory Set
 open Particles.Parton.PDF (SpinDensity pdfOfSpinDensity)
-open Factorization.Convolution (Kernel convolveAt scalingKernel scalingKernel_apply
+open Factorization.Convolution (convolveAt scalingKernel scalingKernel_apply
   integrable_convolveAt_scalingKernel integral_convolveAt_scalingKernel)
 open scoped FourierTransform Topology
 
@@ -141,14 +141,6 @@ theorem integral_coefficient : ∫ u, coefficient u = 1 := by
     rw [integral_gaussian, div_self Real.pi_ne_zero, Real.sqrt_one]
   norm_num [hg]
 
-/-- The signed model matching kernel includes the `1/y` scaling Jacobian. -/
-def kernel : Kernel := scalingKernel coefficient
-
-/-- The model kernel in terms of its coefficient and the momentum fractions. -/
-@[simp]
-theorem kernel_apply (x y : ℝ) : kernel x y = y⁻¹ * coefficient (x / y) :=
-  scalingKernel_apply coefficient x y
-
 private def gaussianMixture (a t : ℝ) : ℂ :=
   ∫ y in Icc (1 / 2 : ℝ) 1, (↑((8 / 3 : ℝ) * y) : ℂ) * (gaussian (a * y * t) : ℂ)
 
@@ -224,17 +216,18 @@ private theorem fourier_gaussianMixture {a : ℝ} (ha : 0 < a) (x : ℝ) :
   field_simp [ha.ne', hy₀.ne']
 
 /-- The model density cancels the scaling Jacobian on the interval `[1/2,1]`. -/
-theorem convolveAt_kernel_density (x : ℝ) :
-    convolveAt kernel density x =
+theorem convolveAt_coefficient_density (x : ℝ) :
+    convolveAt (scalingKernel coefficient) density x =
       ∫ y in Icc (1 / 2 : ℝ) 1, (8 / 3 : ℝ) * coefficient (x / y) := by
   rw [Factorization.Convolution.convolveAt]
   simp only [Factorization.Convolution.integrand, density]
-  simp_rw [← indicator_mul_right (Icc (1 / 2 : ℝ) 1) (kernel x) (fun y => (8 / 3 : ℝ) * y)]
+  simp_rw [← indicator_mul_right (Icc (1 / 2 : ℝ) 1) (scalingKernel coefficient x)
+    (fun y => (8 / 3 : ℝ) * y)]
   rw [setIntegral_indicator measurableSet_Icc, inter_eq_right.mpr]
   · refine integral_congr_ae ?_
     filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
     have hy₀ : y ≠ 0 := by linarith [hy.1]
-    rw [kernel_apply]
+    rw [scalingKernel_apply]
     field_simp
   · intro y hy
     exact ⟨by linarith [hy.1], hy.2⟩
@@ -250,7 +243,7 @@ private theorem integrableOn_fourier_gaussianMixtureIntegrand {a : ℝ} (ha : 0 
 /-- The quasi-distribution of the model's equal-time profile equals the matching convolution,
 with the regular coefficient evaluated at the ratio of momentum fractions. -/
 theorem quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) (x : ℝ) :
-    quasiDistribution P (profile P) x = ↑(convolveAt kernel density x) := by
+    quasiDistribution P (profile P) x = ↑(convolveAt (scalingKernel coefficient) density x) := by
   have hscale (t : ℝ) :
       P / (2 * Real.pi) * (2 * Real.pi / P * t) = t := by
     field_simp [hP, Real.pi_ne_zero]
@@ -264,7 +257,7 @@ theorem quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) (x : ℝ) :
     (integrable_gaussianMixture hhalf), Real.fourier_const_smul]
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, fourier_gaussianMixture h₂,
     fourier_gaussianMixture hhalf]
-  rw [convolveAt_kernel_density, ← integral_const_mul,
+  rw [convolveAt_coefficient_density, ← integral_const_mul,
     ← integral_sub ((integrableOn_fourier_gaussianMixtureIntegrand h₂ x).const_mul _)
       (integrableOn_fourier_gaussianMixtureIntegrand hhalf x), ← integral_complex_ofReal]
   refine integral_congr_ae ?_
@@ -276,8 +269,9 @@ theorem quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) (x : ℝ) :
   ring
 
 /-- The matching convolution of the model density with the signed kernel has integral one. -/
-theorem integral_convolveAt_kernel_density : ∫ x, convolveAt kernel density x = 1 := by
-  rw [kernel, integral_convolveAt_scalingKernel integrable_coefficient
+theorem integral_convolveAt_coefficient_density :
+    ∫ x, convolveAt (scalingKernel coefficient) density x = 1 := by
+  rw [integral_convolveAt_scalingKernel integrable_coefficient
     integrable_density.integrableOn, integral_coefficient, one_mul,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun _ => density_eq_zero_of_notMem_Icc,
     integral_density]
@@ -285,7 +279,7 @@ theorem integral_convolveAt_kernel_density : ∫ x, convolveAt kernel density x 
 /-- Every model quasi-distribution with nonzero longitudinal momentum is integrable. -/
 theorem integrable_quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) :
     Integrable (quasiDistribution P (profile P)) := by
-  have h : Integrable (convolveAt kernel density) :=
+  have h : Integrable (convolveAt (scalingKernel coefficient) density) :=
     integrable_convolveAt_scalingKernel integrable_coefficient integrable_density.integrableOn
   exact (h.ofReal (𝕜 := ℂ)).congr (ae_of_all _ fun x => by
     rw [quasiDistribution_profile hP, RCLike.ofReal_eq_complex_ofReal])
@@ -321,15 +315,15 @@ theorem integral_quasiDistribution_profile {P : ℝ} (hP : P ≠ 0) :
     profile_apply_zero]
 
 /-- The matching convolution is strictly negative at zero momentum fraction. -/
-theorem convolveAt_kernel_density_apply_zero :
-    convolveAt kernel density 0 = -(4 / 3 : ℝ) := by
-  rw [convolveAt_kernel_density]
+theorem convolveAt_coefficient_density_apply_zero :
+    convolveAt (scalingKernel coefficient) density 0 = -(4 / 3 : ℝ) := by
+  rw [convolveAt_coefficient_density]
   norm_num [setIntegral_const, measureReal_def, Real.volume_Icc]
 
 /-- The normalized model quasi-distribution has value `-4/3` at zero for any nonzero momentum. -/
 theorem quasiDistribution_profile_apply_zero {P : ℝ} (hP : P ≠ 0) :
     quasiDistribution P (profile P) 0 = -(4 / 3 : ℂ) := by
-  rw [quasiDistribution_profile hP, convolveAt_kernel_density_apply_zero]
+  rw [quasiDistribution_profile hP, convolveAt_coefficient_density_apply_zero]
   push_cast
   norm_num
 
@@ -356,8 +350,8 @@ theorem exists_nonneg_convolveAt_neg :
   refine ⟨coefficient, density, integrable_coefficient, integral_coefficient, density_nonneg,
     fun y hy => density_eq_zero_of_notMem_Icc (fun hm => hy.elim
       (not_lt_of_ge hm.1) (not_lt_of_ge hm.2)), integral_density,
-    integral_convolveAt_kernel_density, 0, ?_⟩
-  rw [← kernel, convolveAt_kernel_density_apply_zero]
+    integral_convolveAt_coefficient_density, 0, ?_⟩
+  rw [convolveAt_coefficient_density_apply_zero]
   norm_num
 
 /-- At every nonzero longitudinal momentum, a normalized quasi-distribution can be negative

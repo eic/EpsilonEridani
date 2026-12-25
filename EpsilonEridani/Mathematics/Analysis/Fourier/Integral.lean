@@ -19,26 +19,27 @@ public section
 namespace EpsilonEridani
 
 open MeasureTheory
-open scoped FourierTransform
+open scoped FourierTransform RealInnerProductSpace
 
-/-- The real Fourier transform commutes with integration over a parameter when the
-integrand is jointly integrable. -/
-theorem fourier_integral_comm {β E : Type*} [MeasurableSpace β]
+/-- On a finite-dimensional real inner product space, the Fourier transform commutes with
+integration over a parameter when the integrand is jointly integrable. -/
+theorem fourier_integral_comm {V β E : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [MeasurableSpace V] [BorelSpace V] [MeasurableSpace β]
     [NormedAddCommGroup E] [NormedSpace ℂ E] {ν : Measure β} [SFinite ν]
-    {F : ℝ → β → E}
-    (hF : Integrable (fun p : ℝ × β => F p.1 p.2) (volume.prod ν)) (x : ℝ) :
-    𝓕 (fun t => ∫ y, F t y ∂ν) x = ∫ y, 𝓕 (fun t => F t y) x ∂ν := by
-  let phase (t : ℝ) := Complex.exp (↑(-2 * Real.pi * t * x) * Complex.I)
-  have hphase : Continuous phase := by
-    unfold phase
-    fun_prop
-  have h : Integrable (fun p : ℝ × β => phase p.1 • F p.1 p.2)
+    {F : V → β → E}
+    (hF : Integrable (fun p : V × β => F p.1 p.2) (volume.prod ν)) (w : V) :
+    𝓕 (fun t => ∫ y, F t y ∂ν) w = ∫ y, 𝓕 (fun t => F t y) w ∂ν := by
+  let phase (t : V) := Real.fourierChar (-⟪t, w⟫)
+  have hphase : Continuous phase :=
+    Real.continuous_fourierChar.comp (by fun_prop)
+  have h : Integrable (fun p : V × β => phase p.1 • F p.1 p.2)
       (volume.prod ν) := by
-    refine hF.mono
-      ((hphase.measurable.comp measurable_fst).aestronglyMeasurable.smul hF.aestronglyMeasurable) ?_
-    exact ae_of_all _ fun p => by
-      simp only [phase, norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul, le_refl]
-  simp only [Real.fourier_real_eq_integral_exp_smul, ← integral_smul]
-  exact integral_integral_swap h
+    have hphase_prod : StronglyMeasurable (fun p : V × β => phase p.1) :=
+      hphase.stronglyMeasurable.comp_measurable measurable_fst
+    exact hF.mono (hphase_prod.aestronglyMeasurable.fun_smul hF.aestronglyMeasurable)
+      (ae_of_all _ fun p => (Circle.norm_smul (phase p.1) (F p.1 p.2)).le)
+  simp only [Real.fourier_eq, Circle.smul_def, ← integral_smul]
+  simpa only [phase, Circle.smul_def] using integral_integral_swap h
 
 end EpsilonEridani
