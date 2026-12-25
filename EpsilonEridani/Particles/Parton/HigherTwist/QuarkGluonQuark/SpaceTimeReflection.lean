@@ -364,21 +364,15 @@ theorem regularQuarkGluonQuarkCorrelator_sub_mapAntilinear_eq_mul_swap {ζ : ℂ
   set u' := u.mapAntilinear Θ hΘ
   have h' := integrable_quarkGluonQuarkLightConeProfile_mapAntilinear ρ f i hκ hρ hΘ u u hWi hFi
     hψi hΓ h
-  -- The doubly reflected state has the same light-cone profile as `u`.
-  have hP : quarkGluonQuarkLightConeProfile W ρ ψ (gamma (Sum.inl 0) * Γ) F f i
-      (u'.mapAntilinear Θ hΘ) (u'.mapAntilinear Θ hΘ) =
-      quarkGluonQuarkLightConeProfile W ρ ψ (gamma (Sum.inl 0) * Γ) F f i u u := by
-    funext l
-    simp only [u', quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_def,
-      MomentumEigenstate.val_mapAntilinear, hu, GPD.quarkBilocalOfOperator_smul_bra,
-      GPD.quarkBilocalOfOperator_smul_ket, ← mul_assoc]
-    rw [mul_comm ζ, hζ, one_mul]
+  -- The doubly reflected state is `ζ • u`, so it has the same light-cone profile as `u`.
+  have hu' : (u'.mapAntilinear Θ hΘ).val = ζ • u.val := by
+    rw [MomentumEigenstate.val_mapAntilinear, MomentumEigenstate.val_mapAntilinear, hu]
   have h₁ := mul_regularQuarkGluonQuarkCorrelator_swap_eq_neg_mapAntilinear ρ f i hκ hρ hΘ u u hWi
     hFi hψi hΓ hc hA hFs h x₁ x₂
   have h₂ := mul_regularQuarkGluonQuarkCorrelator_swap_eq_neg_mapAntilinear ρ f i hκ hρ hΘ u' u' hWi
     hFi hψi hΓ hc hA hFs h' x₁ x₂
-  simp only [regularQuarkGluonQuarkCorrelator_def] at h₁ h₂ ⊢
-  rw [hP] at h₂
+  rw [regularQuarkGluonQuarkCorrelator_eq_of_profile_eq W ρ ψ _ F f i u u h _
+    (quarkGluonQuarkLightConeProfile_eq_of_val_eq_smul W ρ ψ _ F f i u u hu' hu' hζ)] at h₂
   linear_combination h₂ - h₁
 
 end Invariant
@@ -405,16 +399,21 @@ theorem regularQuarkGluonQuarkCorrelator_vector_sub_mapAntilinear_swap
         regularQuarkGluonQuarkCorrelator W ρ ψ (gamma (Sum.inl 0) * gammaMatrix n) F f i
           (u.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)
           (integrable_quarkGluonQuarkLightConeProfile_mapAntilinear ρ f i hκ hρ hΘ u u hWi hFi
-            hψi (spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_eq_one_smul n) h)
+            hψi
+            ((spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul n).trans (one_smul ℂ _).symm)
+            h)
           x₂ x₁ =
       regularQuarkGluonQuarkCorrelator W ρ ψ (gamma (Sum.inl 0) * gammaMatrix n) F f i u u h x₁ x₂ -
         regularQuarkGluonQuarkCorrelator W ρ ψ (gamma (Sum.inl 0) * gammaMatrix n) F f i
           (u.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)
           (integrable_quarkGluonQuarkLightConeProfile_mapAntilinear ρ f i hκ hρ hΘ u u hWi hFi
-            hψi (spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_eq_one_smul n) h)
+            hψi
+            ((spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul n).trans (one_smul ℂ _).symm)
+            h)
           x₁ x₂ := by
   have := regularQuarkGluonQuarkCorrelator_sub_mapAntilinear_eq_mul_swap ρ f i hκ hρ hΘ u hWi hFi
-    hψi (spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_eq_one_smul n) (map_one _)
+    hψi ((spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul n).trans (one_smul ℂ _).symm)
+    (map_one _)
     (by simpa only [vectorSpinInsertion_apply] using chiralAdjoint_vectorSpinInsertion n) hFs hu
     hζ h x₁ x₂
   rw [one_mul] at this
@@ -443,7 +442,8 @@ theorem regularQuarkGluonQuarkCorrelator_axial_sub_mapAntilinear_eq_neg_swap
           (u.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)
           (integrable_quarkGluonQuarkLightConeProfile_mapAntilinear ρ f i hκ hρ hΘ u u hWi hFi
             hψi
-            (spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul_eq_neg_one_smul n)
+            ((spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul n).trans
+              (neg_one_smul ℂ _).symm)
             h) x₂ x₁ =
       -(regularQuarkGluonQuarkCorrelator W ρ ψ (gamma (Sum.inl 0) * (gammaMatrix n * gamma5)) F f
           i u u h x₁ x₂ -
@@ -451,11 +451,14 @@ theorem regularQuarkGluonQuarkCorrelator_axial_sub_mapAntilinear_eq_neg_swap
           (u.mapAntilinear Θ hΘ) (u.mapAntilinear Θ hΘ)
           (integrable_quarkGluonQuarkLightConeProfile_mapAntilinear ρ f i hκ hρ hΘ u u hWi hFi
             hψi
-            (spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul_eq_neg_one_smul n)
+            ((spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul n).trans
+              (neg_one_smul ℂ _).symm)
             h) x₁ x₂) := by
   have := regularQuarkGluonQuarkCorrelator_sub_mapAntilinear_eq_mul_swap ρ f i hκ hρ hΘ u hWi hFi
-    hψi (spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul_eq_neg_one_smul n)
-    (by simp) (chiralAdjoint_gamma_inl_zero_mul_gammaMatrix_mul_gamma5 n) hFs hu hζ h x₁ x₂
+    hψi ((spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul_gamma5_mul n).trans
+      (neg_one_smul ℂ _).symm) (by simp)
+    (by simpa only [vectorSpinInsertion_apply, mul_assoc] using
+      chiralAdjoint_vectorSpinInsertion_mul_gamma5 n) hFs hu hζ h x₁ x₂
   linear_combination this
 
 end EpsilonEridani.Particles.Parton.HigherTwist
