@@ -199,7 +199,11 @@ theorem decayAngularDistribution_eq_tensorPolarization (n : Fin 3 → ℝ) :
     decayAngularDistribution ρ n = 2 / 3 * (n ⬝ᵥ n) * ρ.trace.re +
       1 / 3 * ∑ i, ∑ j, n i * n j * (Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re := by
   rw [decayAngularDistribution_eq]
-  simp [Spin.tensorPolarization_spinOneMatrix, Fin.sum_univ_three, dotProduct, mulVec]
+  simp only [dotProduct, Fin.sum_univ_three, Fin.isValue, mulVec, map_apply, one_div,
+    Spin.tensorPolarization_spinOneMatrix, Complex.sub_re, Complex.mul_re, Complex.div_ofNat_re,
+    Complex.re_ofNat, Complex.add_re, Complex.div_ofNat_im, Complex.im_ofNat, zero_div,
+    Complex.add_im, zero_mul, sub_zero, ↓reduceIte, zero_ne_one, Complex.zero_re, zero_sub,
+    mul_neg, Fin.reduceEq, one_ne_zero]
   ring
 
 /-- The frame-rotation law of the angular distribution: in a direction with Cartesian components
@@ -325,7 +329,7 @@ theorem lambdaPhi_eq_re_tensorPolarization :
         (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
   rw [re_tensorPolarization_spinOneMatrix_reInFrame, re_tensorPolarization_spinOneMatrix_reInFrame,
     lambdaPhi_def, ite_eq_left rfl, ite_eq_left rfl, ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
-  ring_nf
+  ring
 
 /-- The numerator of `λ_θφ` is two thirds of `P_xz`, in terms of the tensor polarization of the
 components of `ρ` in the frame `F`. -/
@@ -335,7 +339,7 @@ theorem lambdaThetaPhi_eq_re_tensorPolarization :
         (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
   rw [re_tensorPolarization_spinOneMatrix_reInFrame, lambdaThetaPhi_def, ite_eq_right (by decide),
     ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
-  ring_nf
+  ring
 
 /-- The numerator of `λ_φ^⊥` is two thirds of `P_xy`, in terms of the tensor polarization of the
 components of `ρ` in the frame `F`. -/
@@ -345,7 +349,7 @@ theorem lambdaPhiPerp_eq_re_tensorPolarization :
         (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
   rw [re_tensorPolarization_spinOneMatrix_reInFrame, lambdaPhiPerp_def, ite_eq_right (by decide),
     ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
-  ring_nf
+  ring
 
 /-- The numerator of `λ_θφ^⊥` is two thirds of `P_yz`, in terms of the tensor polarization of the
 components of `ρ` in the frame `F`. -/
@@ -355,7 +359,7 @@ theorem lambdaThetaPhiPerp_eq_re_tensorPolarization :
         (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
   rw [re_tensorPolarization_spinOneMatrix_reInFrame, lambdaThetaPhiPerp_def,
     ite_eq_right (by decide), ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
-  ring_nf
+  ring
 
 /-- Rescaling `ρ` by a real number rescales each of its components in the frame `F`. -/
 theorem reInFrame_smul_apply (c : ℝ) (i j : Fin 3) :
@@ -373,14 +377,14 @@ theorem lambdaTheta_smul {c : ℝ} (hc : c ≠ 0) : lambdaTheta F ((c : ℂ) •
   rw [lambdaTheta_def, lambdaTheta_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply, trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
-  ring_nf
+  ring
 
 /-- `λ_φ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhi_smul {c : ℝ} (hc : c ≠ 0) : lambdaPhi F ((c : ℂ) • ρ) = lambdaPhi F ρ := by
   rw [lambdaPhi_def, lambdaPhi_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
-  ring_nf
+  ring
 
 /-- `λ_θφ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhi_smul {c : ℝ} (hc : c ≠ 0) :
@@ -388,7 +392,7 @@ theorem lambdaThetaPhi_smul {c : ℝ} (hc : c ≠ 0) :
   rw [lambdaThetaPhi_def, lambdaThetaPhi_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
-  ring_nf
+  ring
 
 /-- `λ_φ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
@@ -396,7 +400,7 @@ theorem lambdaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
   rw [lambdaPhiPerp_def, lambdaPhiPerp_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
-  ring_nf
+  ring
 
 /-- `λ_θφ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
@@ -404,7 +408,7 @@ theorem lambdaThetaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
   rw [lambdaThetaPhiPerp_def, lambdaThetaPhiPerp_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
-  ring_nf
+  ring
 
 /-- For a positive semidefinite `ρ`, the normaliser `tr ρ + ρ_zz` of the coefficients is
 non-negative. -/
@@ -446,6 +450,8 @@ theorem decayAngularDistribution_eq_lambda (θ φ : ℝ)
   simp only [dotProduct, mulVec, Fin.sum_univ_three, Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at h ⊢
   rw [cos_two_mul, sin_two_mul, sin_two_mul]
+  -- after clearing the denominator `N = R₀₀ + R₁₁ + 2 R₂₂`, the two sides differ only by
+  -- multiples of `sin² φ + cos² φ - 1` and `sin² θ + cos² θ - 1`
   field_simp
   linear_combination (2 * sin θ ^ 2 * (R 0 0 + R 2 2)) * sin_sq_add_cos_sq φ +
     (R 0 0 + R 1 1 + 2 * R 2 2) * sin_sq_add_cos_sq θ
@@ -596,7 +602,8 @@ frame `F` carries the whole trace. -/
 theorem lambdaPhi_eq_one_iff (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
     lambdaPhi F ρ = 1 ↔ reInFrame F ρ 1 1 = ρ.trace.re := by
   rw [eq_comm, ← sub_eq_zero, one_sub_lambdaPhi F ρ h, div_eq_zero_iff, or_iff_left h,
-    mul_eq_zero, or_iff_right two_ne_zero, sub_eq_zero, eq_comm]
+    eq_comm (a := reInFrame F ρ 1 1)]
+  simp [sub_eq_zero]
 
 /-- `lambdaTilde` in terms of the `yy` component of `ρ` in the frame `F` and the trace of `ρ`. -/
 theorem lambdaTilde_eq (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
