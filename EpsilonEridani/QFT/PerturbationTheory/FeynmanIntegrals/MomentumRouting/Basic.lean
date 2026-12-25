@@ -38,6 +38,7 @@ consists of the routings without external momenta, the `M`-valued cycles.
 * `direction_momentumRoutings_eq_ker` and `mem_direction_momentumRoutings_iff`: the direction of the
   space of routings, when a routing exists.
 * `mem_momentumRoutings_reverseOn_iff`: reversing an edge negates its momentum.
+* `comp_mem_momentumRoutings`: a linear map applied to all momenta sends routings to routings.
 
 ## References
 
@@ -104,6 +105,15 @@ theorem mem_momentumRoutings_reverseOn_iff (q : E(G) → Prop) [DecidablePred q]
       TauCeti.piSignChange R q k ∈ momentumRoutings R o a p := by
   rw [mem_momentumRoutings_iff_boundaryLinear_eq, mem_momentumRoutings_iff_boundaryLinear_eq,
     ← boundaryLinear_reverseOn_piSignChange R o q, TauCeti.piSignChange_piSignChange]
+
+/-- A linear map applied to all edge momenta sends the routings with external momenta `p` to
+routings with the external momenta transformed by the same map. -/
+theorem comp_mem_momentumRoutings {M' : Type*} [AddCommGroup M'] [Module R M']
+    (hk : k ∈ momentumRoutings R o a p) (f : M →ₗ[R] M') :
+    f ∘ k ∈ momentumRoutings R o a (f ∘ p) := by
+  rw [mem_momentumRoutings_iff] at hk ⊢
+  intro v
+  simpa using congrArg f (hk v)
 
 /-- **Conservation of momentum against a function of the vertices.** For every function `f` on the
 vertices, the edge momenta weighted by the differences `f (tail e) - f (head e)` and the external

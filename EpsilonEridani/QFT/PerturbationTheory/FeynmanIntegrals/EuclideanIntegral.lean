@@ -30,9 +30,10 @@ The integrand is nonnegative, so the integral always has a value in `ℝ≥0∞`
 is the Bochner integral. It is the value in `ℝ≥0∞` with `∞` replaced by `0`, so a statement about it
 has content only together with convergence.
 
-Both integrals are taken against `routingMeasure`, so no choice of loop momenta enters their
-definition. The formula in terms of the loop momenta of a spanning forest is a theorem, and it holds
-for every spanning forest.
+Both integrals are taken against `routingMeasure`, so no choice of loop momenta appears in their
+notation. That measure is defined with a chosen spanning forest, and `routingMeasure_eq_map` shows
+that every spanning forest gives the same one. The formula in terms of the loop momenta therefore
+holds for every spanning forest.
 
 A massless propagator with positive power is infinite at zero momentum. Its value in `ℝ≥0∞` is `∞`
 there, while the real power in the real integrand is `0`. In positive dimension the two integrals
@@ -53,8 +54,9 @@ everywhere.
   integral as an integral over the loop momenta of any spanning forest.
 * `euclideanIntegral_eq_toReal`: the Bochner integral is `ENNReal.toReal` of the integral in
   `ℝ≥0∞`.
-* `integrable_euclideanIntegrand_iff`: unless a massless bridge with positive power carries no
-  momentum, the integrand is integrable if and only if the integral in `ℝ≥0∞` is finite.
+* `integrable_euclideanIntegrand_iff`: in positive dimension, unless a massless bridge with positive
+  power carries no momentum, the integrand is integrable if and only if the integral in `ℝ≥0∞` is
+  finite.
 * `euclideanLIntegral_orientation_eq`: the integral does not depend on the orientation.
 * `euclideanLIntegral_comp_linearIsometryEquiv` and `euclideanLIntegral_eq_of_gram_eq`: it is
   invariant under orthogonal transformations of the external momenta, and hence a function of
@@ -111,7 +113,7 @@ theorem pi_loopMeasure (ι : Type*) [Fintype ι] :
     fun _ => (volume : Measure M)
   rw [prod_const, card_univ, ← Real.toNNReal_pow (by positivity)] at hpi
   rw [hexp, Real.rpow_mul pi_pos.le, Real.rpow_natCast, volume_pi]
-  simpa only [loopMeasure_def, ENNReal.ofReal, ENNReal.smul_def] using hpi
+  simpa only [loopMeasure_def, ← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul] using hpi
 
 variable {M} in
 /-- Linear isometries preserve the loop measure. -/
@@ -313,11 +315,11 @@ theorem integrable_euclideanIntegrand (h : euclideanLIntegral o a p m ν ≠ ∞
   simpa using integrable_toReal_of_lintegral_ne_top
     (measurable_euclideanLIntegrand m ν).aemeasurable h
 
-/-- **Convergence of the Feynman integral.** If every massless bridge with positive power carries a
-nonzero momentum, the integrand is integrable if and only if the integral in `ℝ≥0∞` is finite. The
-condition cannot be dropped: if such a bridge carries no momentum, the real integrand vanishes on
-all routings and is integrable, while the integral in `ℝ≥0∞` is infinite unless the other factors
-vanish almost everywhere. -/
+/-- **Convergence of the Feynman integral.** If the space of momenta has positive dimension and
+every massless bridge with positive power carries a nonzero momentum, the integrand is integrable if
+and only if the integral in `ℝ≥0∞` is finite. The condition on bridges cannot be dropped: if such a
+bridge carries no momentum, the real integrand vanishes on all routings and is integrable, while the
+integral in `ℝ≥0∞` is infinite unless the other factors vanish almost everywhere. -/
 theorem integrable_euclideanIntegrand_iff [Nontrivial M]
     (h : ∀ e : E(G), G.IsBridge e.val → 0 < ν e → m e = 0 →
       ∀ k ∈ momentumRoutings ℝ o a p, k e ≠ 0) :

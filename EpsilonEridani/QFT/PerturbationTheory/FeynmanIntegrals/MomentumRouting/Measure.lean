@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.ChangeOfBasis
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -37,8 +38,9 @@ function of each connected component has been removed.
 * `measurePreserving_piSignChange_routingMeasure`: reversing edges negates their momenta.
 * `measurePreserving_comp_routingMeasure`: a linear automorphism of `M` that preserves `μ`
   transports the measure for `p` to the measure for the transformed external momenta.
-* `ae_apply_ne_of_not_isBridge` and `ae_apply_eq_of_isBridge`: the momentum of an edge that is not a
-  bridge almost never takes a given value, and the momentum of a bridge is constant.
+* `ae_apply_ne_of_not_isBridge` and `ae_apply_eq_of_isBridge`: in positive dimension, the momentum
+  of an edge that is not a bridge almost never takes a given value. In any dimension, the momentum
+  of a bridge is constant.
 * `ae_apply_ne_or_ae_apply_eq`: hence the momentum of any edge takes a given value almost never or
   almost always.
 
@@ -216,19 +218,15 @@ momenta, transports the measure on routings with external momenta `p` to the one
 momenta `φ ∘ p`. -/
 theorem measurePreserving_comp_routingMeasure {φ : M ≃ₗ[ℝ] M} (hφ : MeasurePreserving φ μ μ) :
     MeasurePreserving (φ ∘ ·) (routingMeasure μ o a p) (routingMeasure μ o a (φ ∘ p)) := by
-  have hmem (ψ : M ≃ₗ[ℝ] M) (r : L → M) (k : E(G) → M) (hk : k ∈ momentumRoutings ℝ o a r) :
-      ψ ∘ k ∈ momentumRoutings ℝ o a (ψ ∘ r) := by
-    rw [mem_momentumRoutings_iff] at hk ⊢
-    intro v
-    simpa using congrArg ψ (hk v)
-  refine measurePreserving_routingMeasure ?_ (hmem φ p) (fun ⟨k, hk⟩ => ⟨φ.symm ∘ k, ?_⟩)
+  refine measurePreserving_routingMeasure ?_
+    (fun k hk => comp_mem_momentumRoutings hk φ.toLinearMap) (fun ⟨k, hk⟩ => ⟨φ.symm ∘ k, ?_⟩)
     fun T _ => ⟨(φ ∘ ·), measurePreserving_pi _ _ fun _ => hφ,
       fun k => Function.comp_assoc φ k _⟩
   · exact .of_eval fun e => hφ.measurable.comp (measurable_pi_apply e)
-  · simpa [← Function.comp_assoc] using hmem φ.symm _ k hk
+  · simpa [← Function.comp_assoc] using comp_mem_momentumRoutings hk φ.symm.toLinearMap
 
-/-- **The momentum of an edge that is not a bridge varies freely.** It almost never takes a given
-value. -/
+/-- **The momentum of an edge that is not a bridge varies freely.** In positive dimension, it
+almost never takes a given value. -/
 theorem ae_apply_ne_of_not_isBridge [Nontrivial M] {e : E(G)} (he : ¬ G.IsBridge e.val) (v : M) :
     ∀ᵐ k ∂routingMeasure μ o a p, k e ≠ v := by
   by_cases h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty
