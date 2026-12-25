@@ -61,6 +61,8 @@ Without normalisation or integrability, the extended second moment
   `EpsilonEridani.Mathematics.Probability.MultiChannel`.
 * `weightSecondMoment_le_of_le`: hence, if the second moment of `g`'s weight is finite and not
   exceeded by its second moment under `h`'s law, it is at most the second moment of `h`'s weight.
+* `weightSecondMoment_withDensity`: under the proposal law the second moment of the weight is
+  `∫⁻ f² / g dμ`.
 * `memLp_weight_two_iff_weightSecondMoment_ne_top`: the weight is square-integrable exactly when
   its second moment under the proposal law is finite.
 
@@ -312,6 +314,17 @@ theorem weightSecondMoment_finsetSum_measure {ι : Type*} (s : Finset ι) (ν : 
 theorem weightSecondMoment_smul_measure (c : ℝ≥0∞) (ν : Measure α) :
     weightSecondMoment f g (c • ν) = c * weightSecondMoment f g ν := by
   simp [weightSecondMoment_def]
+
+/-- **The second moment under the proposal law.** For an almost everywhere finite proposal density
+`g`, the extended second moment of the weight under its own law is `∫⁻ f² / g dμ`. -/
+theorem weightSecondMoment_withDensity (hg : AEMeasurable g μ) (hg_top : ∀ᵐ x ∂μ, g x < ∞) :
+    weightSecondMoment f g (μ.withDensity g) =
+      ∫⁻ x, ENNReal.ofReal (f x ^ 2 / (g x).toReal) ∂μ := by
+  rw [weightSecondMoment_def, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hg hg_top]
+  refine lintegral_congr_ae ?_
+  filter_upwards [hg_top] with x hx
+  rw [Pi.mul_apply, ← toReal_mul_weight_sq, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal hx.ne]
 
 /-- The weight is square-integrable under the proposal law exactly when its extended second moment
 `weightSecondMoment f g (μ.withDensity g)` is finite. -/

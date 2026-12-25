@@ -16,12 +16,13 @@ sampling takes finitely many *channel* densities `g i` against `μ`, each adapte
 point from `μ.withDensity (g i)`. The point is weighted against the mixture
 `MultiChannel.mixture a g = ∑ i, a i • g i`, not against the channel that produced it.
 
-* `bind_withDensity_eq_withDensity_mixture`, `withDensity_mixture`: drawing a channel from a law
-  `ν` on the channels and then a point from that channel's law gives a point with law
-  `μ.withDensity (mixture (fun i => ν {i}) g)`. In particular the two-stage construction is an
-  importance sampler with the mixture as its proposal density, which is a normalised density when
-  the channel weights lie in the standard simplex and every channel is normalised
-  (`lintegral_mixture_eq_one`).
+* `withDensity_mixture`: the law `μ.withDensity (mixture a g)` is the finite mixture
+  `∑ i, a i • μ.withDensity (g i)` of the channel laws. For channel weights forming a probability
+  vector `p`, TauCeti's `TauCeti.Probability.finiteMixtureMeasure_eq_bind` identifies that finite
+  mixture with drawing a channel from `p` and then a point from that channel's law, so the
+  two-stage construction is an importance sampler with the mixture as its proposal density, which
+  is a normalised density when the channel weights lie in the standard simplex and every channel is
+  normalised (`lintegral_mixture_eq_one`).
 * `integral_weight_mixture`: for finite channel weights and almost everywhere finite channels, the
   integral of the weight against the law of the mixture is `∫ f dμ` (the mean weight, for channel
   weights in the simplex and normalised channels) as soon as the mixture vanishes only where `f`
@@ -49,8 +50,10 @@ whose mixture vanishes only where `f` does, `2 M(a) ≤ M(b) + ∑ i, b i W_i(a)
   and all channel moments at `a` take a common finite value, then `M(a) ≤ M(b)` for every such `b`,
   and that common value is `M(a)` (`weightSecondMoment_mixture_eq_of_channelMoment_eq`).
 * `variance_weight_mixture_le_of_channelMoment_le` and
-  `variance_weight_mixture_le_of_channelMoment_eq`: the same comparison for the variance, where
-  both mixtures are required to vanish only where `f` does, so `a` is a minimiser.
+  `variance_weight_mixture_le_of_channelMoment_eq`: for normalised channels, the same comparison
+  for the variance against every `b` in the simplex whose weight is square-integrable; both
+  mixtures are required to vanish only where `f` does, so `a` minimises the variance over that
+  class.
 * `channelMoment_of_ae_eq_mul_mixture`: for a target proportional to the mixture,
   `f = c · ∑ i, a i g i`, with finite channel weights in the simplex, all non-zero, and normalised,
   almost everywhere finite channels, every channel moment is `c²`, so the condition is met.
@@ -141,23 +144,6 @@ theorem withDensity_mixture (hg : ∀ i, AEMeasurable (g i) μ) :
   ext s hs
   rw [withDensity_apply _ hs, lintegral_mixture fun i => (hg i).restrict]
   simp [withDensity_apply _ hs]
-
-/-- **The two-stage sampler.** Drawing a channel `i` from a law `ν` on the finitely many channels
-and then a point from the channel law `μ.withDensity (g i)` gives a point whose law has the mixture
-with channel weights `ν {i}` as its density. -/
-theorem bind_withDensity_eq_withDensity_mixture [MeasurableSpace ι] [MeasurableSingletonClass ι]
-    (ν : Measure ι) (hg : ∀ i, AEMeasurable (g i) μ) :
-    ν.bind (fun i => μ.withDensity (g i)) = μ.withDensity (mixture (fun i => ν {i}) g) := by
-  ext s hs
-  rw [Measure.bind_apply hs (measurable_of_countable _).aemeasurable, lintegral_fintype,
-    withDensity_apply _ hs, lintegral_mixture fun i => (hg i).restrict]
-  simp [withDensity_apply _ hs, mul_comm]
-
-/-- Integrating against the law of the mixture is the weighted sum of the integrals against the
-channel laws. -/
-theorem lintegral_withDensity_mixture (hg : ∀ i, AEMeasurable (g i) μ) (φ : α → ℝ≥0∞) :
-    ∫⁻ x, φ x ∂μ.withDensity (mixture a g) = ∑ i, a i * ∫⁻ x, φ x ∂μ.withDensity (g i) := by
-  simp [withDensity_mixture hg, lintegral_finsetSum_measure]
 
 /-- **Unbiasedness of multi-channel sampling.** For finite channel weights, almost everywhere
 finite channels, and a mixture vanishing only where `f` does, the integral of the multi-channel
