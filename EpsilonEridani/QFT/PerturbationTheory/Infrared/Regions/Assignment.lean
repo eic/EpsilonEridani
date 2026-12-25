@@ -16,10 +16,12 @@ Momentum conservation requires the smallest exponent of each component at a vert
 at least twice among the lines contributing to that vertex's conservation equation. An
 internal self-loop has zero net incidence, so its scaling does not enter that equation.
 
-The necessity theorem uses the signed conservation law of
-`FeynmanIntegrals.sum_vertexLines_zsmul_eq_zero` and the componentwise
-finite-sum bound for `HasScalingLE`. It applies to exact scalings of the momentum families
-as the positive scaling parameter tends to zero.
+For a symmetric bilinear form nonpositive on transverse vectors and a nonzero reference scale,
+`RegionAssignment.isAdmissible_of_eventually_mem_momentumRoutings` proves admissibility when
+every contributing line has its assigned exact scaling and the momenta satisfy the routing
+equations for all sufficiently small positive values of the scaling parameter.
+`admissibleRegionAssignments` enumerates the admissible assignments from a finite palette
+of exponent triples.
 
 ## References
 
@@ -46,12 +48,22 @@ variable [Fintype E(G)] [Fintype Leg] [DecidableEq E(G)] [DecidableEq Leg]
 exponent of some other contributing line. The other line may differ across components.
 In particular, an isolated vertex satisfies this condition and a vertex with a single
 contributing line fails it. -/
-@[expose] def RegionAssignment.IsAdmissible (σ : RegionAssignment G Leg)
+def RegionAssignment.IsAdmissible (σ : RegionAssignment G Leg)
     (a : Leg → V(G)) : Prop :=
   ∀ v, ∀ i ∈ vertexLines a v,
     (∃ j ∈ (vertexLines a v).erase i, (σ j).plus ≤ (σ i).plus) ∧
     (∃ j ∈ (vertexLines a v).erase i, (σ j).minus ≤ (σ i).minus) ∧
     (∃ j ∈ (vertexLines a v).erase i, (σ j).transverse ≤ (σ i).transverse)
+
+/-- For each line contributing at a vertex and each component, admissibility requires another
+contributing line whose exponent in that component is at most that of the given line. -/
+theorem RegionAssignment.isAdmissible_def (σ : RegionAssignment G Leg)
+    (a : Leg → V(G)) :
+    σ.IsAdmissible a ↔ ∀ v, ∀ i ∈ vertexLines a v,
+      (∃ j ∈ (vertexLines a v).erase i, (σ j).plus ≤ (σ i).plus) ∧
+      (∃ j ∈ (vertexLines a v).erase i, (σ j).minus ≤ (σ i).minus) ∧
+      (∃ j ∈ (vertexLines a v).erase i, (σ j).transverse ≤ (σ i).transverse) :=
+  (Iff.rfl)
 
 /-- Admissibility is the componentwise minimum test on the other lines at every vertex. -/
 theorem RegionAssignment.isAdmissible_iff (σ : RegionAssignment G Leg)
@@ -59,7 +71,7 @@ theorem RegionAssignment.isAdmissible_iff (σ : RegionAssignment G Leg)
     σ.IsAdmissible a ↔ ∀ v, ∀ i ∈ vertexLines a v,
       ∃ h : ((vertexLines a v).erase i).Nonempty,
         ((vertexLines a v).erase i).inf' h σ ≤ σ i := by
-  unfold RegionAssignment.IsAdmissible
+  rw [σ.isAdmissible_def a]
   refine forall_congr' fun v => forall_congr' fun i => imp_congr_right fun _ => ?_
   simp only [Scaling.le_def, Finset.apply_inf'_eq_inf'_comp _ Scaling.plus Scaling.inf_plus,
     Finset.apply_inf'_eq_inf'_comp _ Scaling.minus Scaling.inf_minus,
@@ -67,9 +79,11 @@ theorem RegionAssignment.isAdmissible_iff (σ : RegionAssignment G Leg)
     Finset.inf'_le_iff, Function.comp_apply]
   exact ⟨fun h => ⟨h.1.imp fun _ hj => hj.1, h⟩, fun ⟨_, h⟩ => h⟩
 
+/-- Finite vertex and line types make the admissibility test decidable, so
+`admissibleRegionAssignments` can filter the finite space of assignments. -/
 noncomputable instance [Fintype V(G)] (σ : RegionAssignment G Leg) (a : Leg → V(G)) :
     Decidable (σ.IsAdmissible a) := by
-  unfold RegionAssignment.IsAdmissible
+  rw [σ.isAdmissible_def a]
   infer_instance
 
 /-- The finite set of admissible assignments with scaling triples drawn from `palette`. -/
