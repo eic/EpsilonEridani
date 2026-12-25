@@ -285,7 +285,7 @@ theorem exists_mem_tailSupport_electronMethod_mem_elasticLine (hg : g.IsSymm)
   have hab : 0 < g p k - g p kPrime := by rwa [map_sub] at hpq
   have hxe : (electronMethod g k p kPrime).x =
       (electronMethod g k p kPrime).Q2 / (2 * (g p k - g p kPrime)) := by
-    rw [electronMethod_x, electronMethod_Q2, map_sub (g p)]
+    rw [electronMethod_x_eq_Q2_div_two_mul_apply, map_sub (g p)]
   have hye : (electronMethod g k p kPrime).y = (g p k - g p kPrime) / g p k := by
     rw [electronMethod_y, map_sub]
   rw [hxe, div_le_one (by linarith)] at hx
@@ -452,11 +452,9 @@ theorem abs_x_sub_le_of_mem_tailSupport_electronMethod (hk : 0 ≤ g k k) (hω :
   obtain ⟨rfl, rfl, -, -, -, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
   -- The reconstructed and the true energy transfers `ν = p·q_e` and `ν - u`, with `u = p·ℓ`.
   have hν := electronMethod_y_mul_apply g e.k e.p e.kPrime hpk.ne'
-  have hxr : (electronMethod g e.k e.p e.kPrime).x =
-      (electronMethod g e.k e.p e.kPrime).Q2 / (2 * g e.p (e.k - e.kPrime)) := by
-    rw [electronMethod_x, electronMethod_Q2]
   rw [hν] at hω ⊢
-  rw [e.trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, hxr]
+  rw [e.trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub,
+    electronMethod_x_eq_Q2_div_two_mul_apply]
   generalize g e.p (e.k - e.kPrime) = ν at *
   generalize g e.p e.photon = u at *
   generalize (e.trueInvariants g l).Q2 = Q at *
@@ -495,7 +493,8 @@ theorem x_eq_of_mem_tailSupport_electronMethod_of_y_nonpos (hy : r.y ≤ 0)
   rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub] at hν
   have h0 : g e.p (e.k - e.kPrime) = 0 := by linarith
   have h0' : g e.p (e.k - e.kPrime) - g e.p e.photon = 0 := by linarith
-  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, h0', electronMethod_x, h0]
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, h0',
+    electronMethod_x_eq_Q2_div_two_mul_apply, h0]
   simp
 
 /-- **The electron-method tail support shrinks to the reconstruction point.** For a symmetric `g`
@@ -568,7 +567,7 @@ theorem toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero
       mul_zero, add_zero]
   have hx : (e.trueInvariants g l).x = (electronMethod g e.k e.p e.kPrime).x := by
     rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, hu, sub_zero, hQ,
-      electronMethod_x, electronMethod_Q2]
+      electronMethod_x_eq_Q2_div_two_mul_apply]
   ext
   · rw [TrueInvariants.toReconstructedInvariants_x, hx]
   · rw [TrueInvariants.toReconstructedInvariants_Q2, hQ]
