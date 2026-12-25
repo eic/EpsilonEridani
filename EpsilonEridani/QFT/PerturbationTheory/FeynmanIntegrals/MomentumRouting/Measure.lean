@@ -30,6 +30,9 @@ function of each connected component has been removed.
 ## Main results
 
 * `routingMeasure_eq_map`: its expression in the loop momenta of any spanning forest.
+* `lintegral_routingMeasure_eq`, `integrable_routingMeasure_iff` and `integral_routingMeasure_eq`:
+  lower Lebesgue integrals, integrability and Bochner integrals against it, in the loop momenta of
+  any spanning forest.
 * `ae_mem_momentumRoutings`: almost every edge momentum is a momentum routing.
 * `measurePreserving_piSignChange_routingMeasure`: reversing edges negates their momenta.
 * `measurePreserving_comp_routingMeasure`: a linear automorphism of `M` that preserves `μ`
@@ -48,6 +51,7 @@ function of each connected component has been removed.
 public section
 
 open Finset Graph MeasureTheory
+open scoped ENNReal
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
@@ -72,18 +76,29 @@ variable {μ : Measure M} {o : G.Orientation} {a : L → V(G)} {p : L → M}
 
 /-- When the external momenta admit no routing, the measure on routings is zero. -/
 theorem routingMeasure_eq_zero (h : ¬ (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
-    routingMeasure μ o a p = 0 :=
-  ite_eq_right h
+    routingMeasure μ o a p = 0 := by
+  rw [routingMeasure, ite_eq_right h]
+
+/-- The definition of `routingMeasure` when a routing exists, in the loop momenta of the chosen
+spanning forest and for any `Fintype` instance on them. -/
+private theorem routingMeasure_of_nonempty
+    [inst : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β)]
+    (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
+    routingMeasure μ o a p = (Measure.pi fun _ => μ).map fun ℓ =>
+      loopRouting ℝ M o G.exists_isSpanningForest.choose_spec ℓ +
+        treeRouting ℝ M G.exists_isSpanningForest.choose o a p := by
+  rw [routingMeasure, ite_eq_left h, Subsingleton.elim (Fintype.ofFinite _) inst]
 
 variable [FiniteDimensional ℝ M] [BorelSpace M]
 
 /-- The measure on routings is σ-finite, so Tonelli's theorem applies to it. -/
 instance [SigmaFinite μ] : SigmaFinite (routingMeasure μ o a p) := by
-  let _ : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β) := Fintype.ofFinite _
-  rw [routingMeasure]
-  split_ifs
-  · exact (measurableEmbedding_loopRouting_add o _ _).sigmaFinite_map
-  · infer_instance
+  by_cases h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty
+  · have : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β) := Fintype.ofFinite _
+    rw [routingMeasure_of_nonempty h]
+    exact (measurableEmbedding_loopRouting_add o _ _).sigmaFinite_map
+  · rw [routingMeasure_eq_zero h]
+    infer_instance
 
 variable [μ.IsAddHaarMeasure]
 
@@ -97,8 +112,8 @@ theorem routingMeasure_eq_map (hT : G.IsSpanningForest T)
     (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
     routingMeasure μ o a p = (Measure.pi fun _ => μ).map
       fun ℓ => loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p := by
-  let _ : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β) := Fintype.ofFinite _
-  rw [routingMeasure, ite_eq_left h]
+  have : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β) := Fintype.ofFinite _
+  rw [routingMeasure_of_nonempty h]
   exact map_loopRouting_add_treeRouting_eq μ o G.exists_isSpanningForest.choose_spec hT h
 
 /-- A property of edge momenta holds almost everywhere for the measure on routings if and only if it
@@ -108,6 +123,34 @@ theorem ae_routingMeasure_iff (hT : G.IsSpanningForest T)
     (∀ᵐ k ∂routingMeasure μ o a p, P k) ↔
       ∀ᵐ ℓ ∂Measure.pi (fun _ => μ), P (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) := by
   rw [routingMeasure_eq_map hT h, (measurableEmbedding_loopRouting_add o hT _).ae_map_iff]
+
+/-- The lower Lebesgue integral against the measure on routings is an integral over the loop momenta
+of any spanning forest. -/
+theorem lintegral_routingMeasure_eq (hT : G.IsSpanningForest T)
+    (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) (F : (E(G) → M) → ℝ≥0∞) :
+    ∫⁻ k, F k ∂routingMeasure μ o a p =
+      ∫⁻ ℓ, F (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) ∂Measure.pi (fun _ => μ) := by
+  rw [routingMeasure_eq_map hT h, (measurableEmbedding_loopRouting_add o hT _).lintegral_map]
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- A function of the edge momenta is integrable for the measure on routings if and only if it is
+integrable over the loop momenta of any given spanning forest. -/
+theorem integrable_routingMeasure_iff (hT : G.IsSpanningForest T)
+    (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) (F : (E(G) → M) → E) :
+    Integrable F (routingMeasure μ o a p) ↔
+      Integrable (fun ℓ => F (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p))
+        (Measure.pi fun _ => μ) := by
+  rw [routingMeasure_eq_map hT h, (measurableEmbedding_loopRouting_add o hT _).integrable_map_iff,
+    Function.comp_def]
+
+/-- The Bochner integral against the measure on routings is an integral over the loop momenta of any
+spanning forest. -/
+theorem integral_routingMeasure_eq [NormedSpace ℝ E] (hT : G.IsSpanningForest T)
+    (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) (F : (E(G) → M) → E) :
+    ∫ k, F k ∂routingMeasure μ o a p =
+      ∫ ℓ, F (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) ∂Measure.pi (fun _ => μ) := by
+  rw [routingMeasure_eq_map hT h, (measurableEmbedding_loopRouting_add o hT _).integral_map]
 
 end Forest
 

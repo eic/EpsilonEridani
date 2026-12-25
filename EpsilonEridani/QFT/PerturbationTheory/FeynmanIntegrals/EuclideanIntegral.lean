@@ -83,32 +83,35 @@ variable (M : Type*) [NormedAddCommGroup M] [InnerProductSpace ℝ M] [FiniteDim
 /-- The measure `d ^ d k / π ^ (d / 2)` for one loop momentum in a Euclidean space of
 dimension `d`. -/
 noncomputable def loopMeasure : Measure M :=
-  (π ^ (-(finrank ℝ M : ℝ) / 2)).toNNReal • volume
+  ENNReal.ofReal (π ^ (-(finrank ℝ M : ℝ) / 2)) • volume
 
-theorem loopMeasure_def : loopMeasure M = (π ^ (-(finrank ℝ M : ℝ) / 2)).toNNReal • volume :=
+theorem loopMeasure_def :
+    loopMeasure M = ENNReal.ofReal (π ^ (-(finrank ℝ M : ℝ) / 2)) • volume :=
   (rfl)
 
 instance : (loopMeasure M).IsAddHaarMeasure :=
-  .nnreal_smul _ (Real.toNNReal_pos.mpr (by positivity)).ne'
+  .smul _ (ENNReal.ofReal_pos.mpr (by positivity)).ne' ENNReal.ofReal_ne_top
 
 /-- The loop measure is normalised so that the Gaussian `exp (-‖k‖ ^ 2)` has integral `1`. -/
 theorem integral_exp_neg_norm_sq_loopMeasure : ∫ k, rexp (-‖k‖ ^ 2) ∂loopMeasure M = 1 := by
   have h := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := M) one_pos
   simp only [neg_mul, one_mul, div_one] at h
-  rw [loopMeasure_def, integral_smul_nnreal_measure, h, NNReal.smul_def,
-    Real.coe_toNNReal _ (by positivity), smul_eq_mul, ← Real.rpow_add pi_pos]
+  rw [loopMeasure_def, integral_smul_measure, h, ENNReal.toReal_ofReal (by positivity),
+    smul_eq_mul, ← Real.rpow_add pi_pos]
   simp [neg_div]
 
 /-- The product of the measures of several loop momenta is Lebesgue measure divided by `π ^ (d / 2)`
 for each of them. -/
 theorem pi_loopMeasure (ι : Type*) [Fintype ι] :
     Measure.pi (fun _ : ι => loopMeasure M) =
-      (π ^ (-(Fintype.card ι * finrank ℝ M : ℝ) / 2)).toNNReal • volume := by
-  rw [volume_pi]
-  simp only [loopMeasure_def]
-  rw [Measure.pi_smul, prod_const, card_univ, ← Real.toNNReal_pow (by positivity),
-    ← Real.rpow_natCast, ← Real.rpow_mul pi_pos.le]
-  ring_nf
+      ENNReal.ofReal (π ^ (-(Fintype.card ι * finrank ℝ M : ℝ) / 2)) • volume := by
+  have hexp : -(Fintype.card ι * finrank ℝ M : ℝ) / 2 =
+      -(finrank ℝ M : ℝ) / 2 * Fintype.card ι := by ring
+  have hpi := Measure.pi_smul (fun _ : ι => (π ^ (-(finrank ℝ M : ℝ) / 2)).toNNReal)
+    fun _ => (volume : Measure M)
+  rw [prod_const, card_univ, ← Real.toNNReal_pow (by positivity)] at hpi
+  rw [hexp, Real.rpow_mul pi_pos.le, Real.rpow_natCast, volume_pi]
+  simpa only [loopMeasure_def, ENNReal.ofReal, ENNReal.smul_def] using hpi
 
 variable {M} in
 /-- Linear isometries preserve the loop measure. -/
@@ -150,12 +153,14 @@ theorem toReal_euclideanLIntegrand (m ν : β → ℝ) (k : E(G) → M) :
   refine prod_congr rfl fun e _ => ?_
   rw [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity)]
 
-theorem euclideanIntegrand_nonneg (m ν : β → ℝ) (k : E(G) → M) : 0 ≤ euclideanIntegrand m ν k :=
-  prod_nonneg fun _ _ => by positivity
+theorem euclideanIntegrand_nonneg (m ν : β → ℝ) (k : E(G) → M) : 0 ≤ euclideanIntegrand m ν k := by
+  rw [euclideanIntegrand_def]
+  positivity
 
 /-- The integrand is finite unless a massless edge carries no momentum. -/
 theorem euclideanLIntegrand_ne_top (h : ∀ e : E(G), 0 < ν e → m e = 0 → k e ≠ 0) :
     euclideanLIntegrand m ν k ≠ ∞ := by
+  rw [euclideanLIntegrand_def]
   refine ENNReal.prod_ne_top fun e _ => ?_
   rcases le_or_gt (ν e) 0 with hν | hν
   · exact ENNReal.rpow_ne_top_of_nonneg (neg_nonneg.mpr hν) ENNReal.ofReal_ne_top
@@ -214,6 +219,12 @@ theorem euclideanIntegral_def (o : G.Orientation) (a : L → V(G)) (p : L → M)
       ∫ k, euclideanIntegrand m ν k ∂routingMeasure (loopMeasure M) o a p :=
   (rfl)
 
+/-- The Feynman integral is nonnegative: with real masses and powers, every propagator is. -/
+theorem euclideanIntegral_nonneg (o : G.Orientation) (a : L → V(G)) (p : L → M) (m ν : β → ℝ) :
+    0 ≤ euclideanIntegral o a p m ν := by
+  rw [euclideanIntegral_def]
+  exact integral_nonneg (euclideanIntegrand_nonneg m ν)
+
 /-- The Feynman integral is zero when the external momenta admit no routing. -/
 theorem euclideanLIntegral_eq_zero (h : ¬ (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
     euclideanLIntegral o a p m ν = 0 := by
@@ -228,16 +239,13 @@ section LoopMomenta
 
 variable [Finite V(G)] {T : Set β} [Fintype (E(G) \ T : Set β)]
 
-/-- The measure on routings for the loop measure is the image of Lebesgue measure on the loop
-momenta outside any spanning forest, divided by `π ^ (d / 2)` for each loop. -/
-theorem routingMeasure_loopMeasure_eq_smul_map (hT : G.IsSpanningForest T)
-    (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
-    routingMeasure (loopMeasure M) o a p =
-      (π ^ (-(G.loopNumber * finrank ℝ M : ℝ) / 2)).toNNReal •
-        volume.map fun ℓ => loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p := by
-  rw [routingMeasure_eq_map hT h, pi_loopMeasure, Measure.map_smul, Set.fintypeCard_eq_ncard,
-    hT.ncard_sdiff_eq_loopNumber]
-  exact (measurableEmbedding_loopRouting_add o hT _).measurable.aemeasurable
+omit [DecidableEq V(G)] [Fintype E(G)] in
+/-- The product of the measures of the loop momenta outside a spanning forest is Lebesgue measure
+divided by `π ^ (d / 2)` for each loop. -/
+theorem pi_loopMeasure_of_isSpanningForest [Finite E(G)] (hT : G.IsSpanningForest T) :
+    Measure.pi (fun _ : (E(G) \ T : Set β) => loopMeasure M) =
+      ENNReal.ofReal (π ^ (-(G.loopNumber * finrank ℝ M : ℝ) / 2)) • volume := by
+  rw [pi_loopMeasure, Set.fintypeCard_eq_ncard, hT.ncard_sdiff_eq_loopNumber]
 
 /-- **The Feynman integral as an integral over loop momenta.** For every spanning forest, it is the
 Lebesgue integral over the loop momenta outside the forest, divided by `π ^ (d / 2)` for each
@@ -247,18 +255,17 @@ theorem euclideanLIntegral_eq_lintegral_loopRouting (hT : G.IsSpanningForest T)
     euclideanLIntegral o a p m ν =
       ENNReal.ofReal (π ^ (-(G.loopNumber * finrank ℝ M : ℝ) / 2)) *
         ∫⁻ ℓ, euclideanLIntegrand m ν (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) := by
-  rw [euclideanLIntegral_def, routingMeasure_loopMeasure_eq_smul_map hT h, lintegral_smul_measure,
-    (measurableEmbedding_loopRouting_add o hT _).lintegral_map, ENNReal.smul_def, smul_eq_mul,
-    ENNReal.ofNNReal_toNNReal]
+  rw [euclideanLIntegral_def, lintegral_routingMeasure_eq hT h,
+    pi_loopMeasure_of_isSpanningForest hT, lintegral_smul_measure, smul_eq_mul]
 
 /-- The Bochner form of `euclideanLIntegral_eq_lintegral_loopRouting`. -/
 theorem euclideanIntegral_eq_integral_loopRouting (hT : G.IsSpanningForest T)
     (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
     euclideanIntegral o a p m ν = π ^ (-(G.loopNumber * finrank ℝ M : ℝ) / 2) *
       ∫ ℓ, euclideanIntegrand m ν (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) := by
-  rw [euclideanIntegral_def, routingMeasure_loopMeasure_eq_smul_map hT h,
-    integral_smul_nnreal_measure, (measurableEmbedding_loopRouting_add o hT _).integral_map,
-    NNReal.smul_def, Real.coe_toNNReal _ (by positivity), smul_eq_mul]
+  rw [euclideanIntegral_def, integral_routingMeasure_eq hT h,
+    pi_loopMeasure_of_isSpanningForest hT, integral_smul_measure,
+    ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
 
 end LoopMomenta
 
@@ -287,18 +294,22 @@ theorem euclideanIntegral_eq_toReal :
     -- matches `toReal` whether or not the integral in `ℝ≥0∞` is finite.
     push Not at h
     obtain ⟨e, hν, hm, he⟩ := h
-    have h₀ : euclideanIntegral o a p m ν = 0 :=
-      integral_eq_zero_of_ae <| he.mono fun k hk =>
-        prod_eq_zero (mem_univ e) (by simp [hk, hm, Real.zero_rpow (neg_ne_zero.mpr hν.ne')])
+    have h₀ : euclideanIntegral o a p m ν = 0 := by
+      rw [euclideanIntegral_def]
+      refine integral_eq_zero_of_ae (he.mono fun k hk => ?_)
+      rw [euclideanIntegrand_def]
+      exact prod_eq_zero (mem_univ e) (by simp [hk, hm, Real.zero_rpow (neg_ne_zero.mpr hν.ne')])
     by_cases htop : euclideanLIntegral o a p m ν = ∞
     · rw [h₀, htop, ENNReal.toReal_top]
-    · have hfin := ae_lt_top (measurable_euclideanLIntegrand m ν) htop
-      rw [euclideanIntegral_def, euclideanLIntegral_def, ← integral_toReal (by fun_prop) hfin]
+    · rw [euclideanLIntegral_def] at htop
+      rw [euclideanIntegral_def, euclideanLIntegral_def, ← integral_toReal (by fun_prop)
+        (ae_lt_top (measurable_euclideanLIntegrand m ν) htop)]
       simp
 
 /-- The integrand is integrable when the integral in `ℝ≥0∞` is finite. -/
 theorem integrable_euclideanIntegrand (h : euclideanLIntegral o a p m ν ≠ ∞) :
     Integrable (euclideanIntegrand m ν) (routingMeasure (loopMeasure M) o a p) := by
+  rw [euclideanLIntegral_def] at h
   simpa using integrable_toReal_of_lintegral_ne_top
     (measurable_euclideanLIntegrand m ν).aemeasurable h
 
