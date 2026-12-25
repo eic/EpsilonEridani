@@ -1,0 +1,380 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import Mathlib.Analysis.RCLike.Sqrt
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.Complex.Sqrt
+
+/-!
+# The two Breit-Wigner conventions
+
+A resonance quoted with a Breit-Wigner mass `M` and width `Γ` is quoted against one of two
+denominators: the nonrelativistic `M - √s - iΓ/2` or the relativistic `M² - s - iMΓ`. The same
+pair of numbers therefore names two different poles in `√s`,
+
+* `nonrelativisticPole M Γ = M - iΓ/2`, and
+* `relativisticPole M Γ = √(M² - iMΓ)`, on the principal branch, which has positive real part.
+
+A table that prints `M` and `Γ` without saying which denominator they belong to leaves the pole
+mass undetermined by the *convention shift*
+
+  `conventionShift M Γ = Re √(M² - iMΓ) - M`,
+
+which is positive for every `Γ ≠ 0`. This file proves the facts needed to decide, for measured
+`M` and `Γ`, whether that shift is larger than the uncertainty quoted on `M`.
+
+The comparison of the shift with a number `u ≥ 0` is exact and needs no square root:
+`u < conventionShift M Γ` holds exactly when `(2 (M + u)² - M²)² < M² (M² + Γ²)`, a polynomial
+inequality that is decidable on rationals. The shift is strictly increasing in `Γ ≥ 0` and
+strictly decreasing in `M` on `|Γ| ≤ 2M`, so on a box of masses and widths with `Γ ≤ M` the
+comparison throughout the box reduces to the comparison at one corner.
+
+The leading term of the shift is `Γ² / (8M)`, and it is a strict upper bound. It is therefore
+never the quantity to compare: for `M = 1 ± 0.11` and `Γ = 1` the leading term exceeds `0.11` at
+every mass in the interval, while the shift itself does not.
+
+## Main definitions
+
+* `BreitWigner.nonrelativisticPole M Γ`: the pole `M - iΓ/2` of `M - √s - iΓ/2`.
+* `BreitWigner.relativisticPole M Γ`: the pole `√(M² - iMΓ)` of `M² - s - iMΓ` in `√s`.
+* `BreitWigner.conventionShift M Γ`: the difference of the real parts of the two poles.
+
+## Main statements
+
+* `BreitWigner.re_relativisticPole`: the real part in closed form.
+* `BreitWigner.lt_re_relativisticPole`, `BreitWigner.im_relativisticPole_mem_Ioo`: for
+  `M, Γ > 0` the relativistic pole has real part above `M` and imaginary part in `(-Γ/2, 0)`.
+* `BreitWigner.lt_conventionShift_iff`, `BreitWigner.conventionShift_lt_iff`,
+  `BreitWigner.conventionShift_le_iff`: the exact polynomial comparison with `u ≥ 0`.
+* `BreitWigner.strictMonoOn_conventionShift`, `BreitWigner.strictAntiOn_conventionShift`: the
+  shift increases with the width and decreases with the mass on `|Γ| ≤ 2M`.
+* `BreitWigner.conventionShift_lt`: the shift is strictly below `Γ² / (8M)`.
+* `BreitWigner.norm_relativisticPole_sub_le`, `BreitWigner.norm_relativisticPole_sub_le_of_le`:
+  `√(M² - iMΓ) = M - iΓ/2 + Γ²/(8M) + R` with `‖R‖ ≤ 9 |Γ|³ / (128 M²)` for `|Γ| ≤ M`.
+* `BreitWigner.conventionShift_le_and_lt_of_mem_Icc`: the leading term exceeds `0.11` throughout
+  `M ∈ [0.89, 1.11]` at `Γ = 1`, while the shift does not.
+
+## References
+
+* S. Willenbrock and G. Valencia, *On the definition of the Z-boson mass*, Phys. Lett. B259
+  (1991) 373.
+* A. Bohm and Y. Sato, *Relativistic resonances: their masses, widths, lifetimes, superposition,
+  and causal evolution*, Phys. Rev. D71 (2005) 085018.
+* Particle Data Group, *Review of Particle Physics* (2026), review "Resonances".
+-/
+
+public section
+
+open Complex Set
+
+namespace EpsilonEridani.Particles.Catalogue.BreitWigner
+
+variable {M Γ u : ℝ}
+
+/-! ### The two poles -/
+
+/-- The pole `M - iΓ/2` in `√s` of the nonrelativistic Breit-Wigner denominator
+`M - √s - iΓ/2`. -/
+noncomputable def nonrelativisticPole (M Γ : ℝ) : ℂ := M - Γ / 2 * I
+
+theorem nonrelativisticPole_def (M Γ : ℝ) : nonrelativisticPole M Γ = M - Γ / 2 * I := (rfl)
+
+@[simp]
+theorem re_nonrelativisticPole (M Γ : ℝ) : (nonrelativisticPole M Γ).re = M := by
+  simp [nonrelativisticPole_def]
+
+@[simp]
+theorem im_nonrelativisticPole (M Γ : ℝ) : (nonrelativisticPole M Γ).im = -(Γ / 2) := by
+  simp [nonrelativisticPole_def]
+
+/-- The pole `√(M² - iMΓ)` in `√s` of the relativistic Breit-Wigner denominator `M² - s - iMΓ`,
+on the principal branch of the square root. For `M > 0` this is the root with positive real
+part. -/
+noncomputable def relativisticPole (M Γ : ℝ) : ℂ := Complex.sqrt (M ^ 2 - M * Γ * I)
+
+theorem relativisticPole_def (M Γ : ℝ) :
+    relativisticPole M Γ = Complex.sqrt (M ^ 2 - M * Γ * I) := (rfl)
+
+/-- The square of the relativistic pole is `M² - iMΓ`, so it is a zero of `M² - s - iMΓ` as a
+function of `√s`. -/
+@[simp]
+theorem relativisticPole_sq (M Γ : ℝ) : relativisticPole M Γ ^ 2 = M ^ 2 - M * Γ * I :=
+  Complex.sq_sqrt _
+
+/-- The real part of the relativistic pole in closed form. -/
+theorem re_relativisticPole (hM : 0 ≤ M) (Γ : ℝ) :
+    (relativisticPole M Γ).re = √((M * √(M ^ 2 + Γ ^ 2) + M ^ 2) / 2) := by
+  have hnorm : ‖(M : ℂ) ^ 2 - M * Γ * I‖ = M * √(M ^ 2 + Γ ^ 2) := by
+    rw [Complex.norm_def, Complex.normSq_apply]
+    have : ((M : ℂ) ^ 2 - M * Γ * I).re = M ^ 2 := by simp [pow_two]
+    have h' : ((M : ℂ) ^ 2 - M * Γ * I).im = -(M * Γ) := by simp [pow_two]
+    rw [this, h', show M ^ 2 * M ^ 2 + -(M * Γ) * -(M * Γ) = M ^ 2 * (M ^ 2 + Γ ^ 2) by ring,
+      Real.sqrt_mul (sq_nonneg M), Real.sqrt_sq hM]
+  rw [relativisticPole_def, Complex.sqrt, cpow_inv_two_re, hnorm]
+  simp [pow_two]
+
+/-! ### The convention shift -/
+
+/-- The *convention shift*: the real part of the relativistic pole minus that of the
+nonrelativistic one, `Re √(M² - iMΓ) - M`. It is the amount by which the pole mass changes when
+the same Breit-Wigner parameters are read against the other denominator. -/
+noncomputable def conventionShift (M Γ : ℝ) : ℝ := (relativisticPole M Γ).re - M
+
+theorem conventionShift_def (M Γ : ℝ) :
+    conventionShift M Γ = (relativisticPole M Γ).re - M := (rfl)
+
+/-- The convention shift is the difference of the real parts of the two poles. -/
+theorem conventionShift_eq_re_sub_re (M Γ : ℝ) :
+    conventionShift M Γ = (relativisticPole M Γ).re - (nonrelativisticPole M Γ).re := by
+  simp [conventionShift_def]
+
+/-- The convention shift in closed form. -/
+theorem conventionShift_eq_sqrt_sub (hM : 0 ≤ M) (Γ : ℝ) :
+    conventionShift M Γ = √((M * √(M ^ 2 + Γ ^ 2) + M ^ 2) / 2) - M := by
+  rw [conventionShift_def, re_relativisticPole hM]
+
+/-- The convention shift exceeds `u ≥ 0` exactly when a polynomial inequality holds; no square
+root is approximated, and on rational `M`, `Γ` and `u` the comparison is decidable. -/
+theorem lt_conventionShift_iff (hM : 0 ≤ M) (hu : 0 ≤ u) :
+    u < conventionShift M Γ ↔ (2 * (M + u) ^ 2 - M ^ 2) ^ 2 < M ^ 2 * (M ^ 2 + Γ ^ 2) := by
+  have hS : 0 ≤ M * √(M ^ 2 + Γ ^ 2) := by positivity
+  have hP : 0 ≤ 2 * (M + u) ^ 2 - M ^ 2 := by nlinarith
+  have hS2 : (M * √(M ^ 2 + Γ ^ 2)) ^ 2 = M ^ 2 * (M ^ 2 + Γ ^ 2) := by
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+  rw [conventionShift_eq_sqrt_sub hM, lt_sub_iff_add_lt', Real.lt_sqrt (by positivity), ← hS2,
+    pow_lt_pow_iff_left₀ hP hS two_ne_zero]
+  constructor <;> intro h <;> linarith
+
+/-- The convention shift is below `u ≥ 0` exactly when a polynomial inequality holds. -/
+theorem conventionShift_lt_iff (hM : 0 ≤ M) (hu : 0 ≤ u) :
+    conventionShift M Γ < u ↔ M ^ 2 * (M ^ 2 + Γ ^ 2) < (2 * (M + u) ^ 2 - M ^ 2) ^ 2 := by
+  have hS : 0 ≤ M * √(M ^ 2 + Γ ^ 2) := by positivity
+  have hP : 0 ≤ 2 * (M + u) ^ 2 - M ^ 2 := by nlinarith
+  have hS2 : (M * √(M ^ 2 + Γ ^ 2)) ^ 2 = M ^ 2 * (M ^ 2 + Γ ^ 2) := by
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+  rw [conventionShift_eq_sqrt_sub hM, sub_lt_iff_lt_add',
+    Real.sqrt_lt (by positivity) (by positivity), ← hS2,
+    pow_lt_pow_iff_left₀ hS hP two_ne_zero]
+  constructor <;> intro h <;> linarith
+
+/-- The convention shift is at most `u ≥ 0` exactly when a polynomial inequality holds. -/
+theorem conventionShift_le_iff (hM : 0 ≤ M) (hu : 0 ≤ u) :
+    conventionShift M Γ ≤ u ↔ M ^ 2 * (M ^ 2 + Γ ^ 2) ≤ (2 * (M + u) ^ 2 - M ^ 2) ^ 2 := by
+  rw [← not_lt, lt_conventionShift_iff hM hu, not_lt]
+
+/-- The convention shift is nonnegative. -/
+theorem conventionShift_nonneg (M Γ : ℝ) : 0 ≤ conventionShift M Γ := by
+  rcases lt_or_ge M 0 with hM | hM
+  · -- The principal square root has nonnegative real part.
+    rw [conventionShift_def, relativisticPole_def]
+    linarith [Complex.sqrt_re_nonneg ((M : ℂ) ^ 2 - M * Γ * I)]
+  rw [conventionShift_eq_sqrt_sub hM, sub_nonneg, Real.le_sqrt hM (by positivity)]
+  have : M ≤ √(M ^ 2 + Γ ^ 2) := Real.le_sqrt_of_sq_le (by nlinarith)
+  nlinarith
+
+/-- For a nonzero width the convention shift is positive. -/
+theorem conventionShift_pos (hM : 0 < M) (hΓ : Γ ≠ 0) : 0 < conventionShift M Γ := by
+  rw [lt_conventionShift_iff hM.le le_rfl]
+  have := pow_pos hM 2
+  have := pow_pos (sq_pos_of_ne_zero hΓ) 1
+  nlinarith
+
+/-- The convention shift vanishes exactly at zero width. -/
+theorem conventionShift_eq_zero_iff (hM : 0 < M) : conventionShift M Γ = 0 ↔ Γ = 0 := by
+  refine ⟨fun h => by_contra fun hΓ => (conventionShift_pos hM hΓ).ne' h, ?_⟩
+  rintro rfl
+  exact le_antisymm ((conventionShift_le_iff hM.le le_rfl).2 (le_of_eq (by ring)))
+    (conventionShift_nonneg M 0)
+
+/-- The real part of the relativistic pole is at least `M`. -/
+theorem le_re_relativisticPole (M Γ : ℝ) : M ≤ (relativisticPole M Γ).re := by
+  simpa [conventionShift_def] using conventionShift_nonneg M Γ
+
+/-- For a nonzero width the real part of the relativistic pole exceeds `M`. -/
+theorem lt_re_relativisticPole (hM : 0 < M) (hΓ : Γ ≠ 0) : M < (relativisticPole M Γ).re := by
+  simpa [conventionShift_def] using conventionShift_pos hM hΓ
+
+/-- The imaginary part of the relativistic pole in terms of its real part. -/
+theorem im_relativisticPole (M Γ : ℝ) :
+    (relativisticPole M Γ).im = -(M * Γ) / (2 * (relativisticPole M Γ).re) := by
+  have h := congrArg Complex.im (relativisticPole_sq M Γ)
+  have h' := congrArg Complex.re (relativisticPole_sq M Γ)
+  simp only [pow_two, mul_im, sub_im, mul_re, sub_re, ofReal_re, ofReal_im, I_re, I_im] at h h'
+  rcases eq_or_ne (relativisticPole M Γ).re 0 with hre | hre
+  · -- A purely imaginary root of `M² - iMΓ` forces `M = 0`, and then the root is zero.
+    rw [hre] at h'
+    have hM : M = 0 := by nlinarith
+    have him : (relativisticPole M Γ).im = 0 := by nlinarith
+    rw [him, hM]
+    simp
+  · field_simp
+    linarith
+
+/-- For `M, Γ > 0` the imaginary part of the relativistic pole lies strictly between `-Γ/2` and
+zero. -/
+theorem im_relativisticPole_mem_Ioo (hM : 0 < M) (hΓ : 0 < Γ) :
+    (relativisticPole M Γ).im ∈ Ioo (-Γ / 2) 0 := by
+  have hlt := lt_re_relativisticPole hM hΓ.ne'
+  have hre : 0 < (relativisticPole M Γ).re := hM.trans hlt
+  rw [im_relativisticPole, mem_Ioo, neg_div, neg_div, neg_lt_neg_iff, neg_lt_zero,
+    div_lt_div_iff₀ (by positivity) (by positivity)]
+  constructor
+  · nlinarith [mul_pos hM hΓ]
+  · positivity
+
+/-! ### Monotonicity -/
+
+/-- At fixed positive mass, the convention shift is strictly increasing in the width `Γ ≥ 0`. -/
+theorem strictMonoOn_conventionShift (hM : 0 < M) :
+    StrictMonoOn (conventionShift M) (Ici 0) := by
+  intro Γ₁ hΓ₁ Γ₂ _ h
+  rw [conventionShift_eq_sqrt_sub hM.le, conventionShift_eq_sqrt_sub hM.le]
+  have : Γ₁ ^ 2 < Γ₂ ^ 2 := pow_lt_pow_left₀ h hΓ₁ two_ne_zero
+  gcongr
+
+/-- At fixed nonzero width, the convention shift is strictly decreasing in the mass on
+`|Γ| ≤ 2M`. In particular it is strictly decreasing on `|Γ| ≤ M`. -/
+theorem strictAntiOn_conventionShift (hΓ : Γ ≠ 0) :
+    StrictAntiOn (conventionShift · Γ) (Ici (|Γ| / 2)) := by
+  have hΓ' : 0 < |Γ| := abs_pos.2 hΓ
+  have hpos : ∀ M ∈ Ici (|Γ| / 2), 0 < M := fun M hM => lt_of_lt_of_le (by positivity) hM
+  refine StrictAntiOn.congr ?_ fun M hM => (conventionShift_eq_sqrt_sub (hpos M hM).le Γ).symm
+  refine strictAntiOn_of_hasDerivWithinAt_neg (convex_Ici _) (by fun_prop)
+    (f' := fun M => ((√(M ^ 2 + Γ ^ 2) + M * (2 * M / (2 * √(M ^ 2 + Γ ^ 2))) + 2 * M) / 2) /
+      (2 * √((M * √(M ^ 2 + Γ ^ 2) + M ^ 2) / 2)) - 1) ?_ ?_
+  all_goals rw [interior_Ici]
+  · intro M hM
+    have hM0 : 0 < M := lt_of_lt_of_le (by positivity) (le_of_lt hM)
+    have hS : HasDerivAt (fun M => √(M ^ 2 + Γ ^ 2)) (2 * M / (2 * √(M ^ 2 + Γ ^ 2))) M := by
+      simpa using ((hasDerivAt_pow 2 M).add_const (Γ ^ 2)).sqrt (by positivity)
+    have hA : HasDerivAt (fun M => (M * √(M ^ 2 + Γ ^ 2) + M ^ 2) / 2)
+        ((√(M ^ 2 + Γ ^ 2) + M * (2 * M / (2 * √(M ^ 2 + Γ ^ 2))) + 2 * M) / 2) M := by
+      convert (((hasDerivAt_id' M).mul hS).add (hasDerivAt_pow 2 M)).div_const 2 using 1
+      simp
+    exact ((hA.sqrt (by positivity)).sub (hasDerivAt_id' M)).hasDerivWithinAt
+  · intro M hM
+    have hM0 : 0 < M := lt_of_lt_of_le (by positivity) (le_of_lt hM)
+    set S := √(M ^ 2 + Γ ^ 2)
+    have hS0 : 0 < S := by positivity
+    have hS2 : S ^ 2 = M ^ 2 + Γ ^ 2 := Real.sq_sqrt (by positivity)
+    have hMS : M < S := Real.lt_sqrt_of_sq_lt (by nlinarith [sq_pos_of_ne_zero hΓ])
+    have hΓM : Γ ^ 2 < 4 * M ^ 2 := by
+      have : |Γ| < 2 * M := by linarith [mem_Ioi.1 hM]
+      nlinarith [sq_abs Γ, abs_nonneg Γ]
+    have hR2 : √((M * S + M ^ 2) / 2) ^ 2 = (M * S + M ^ 2) / 2 := Real.sq_sqrt (by positivity)
+    have hA' : (S + M * (2 * M / (2 * S)) + 2 * M) / 2 = (S + M) ^ 2 / (2 * S) := by
+      field_simp
+      ring
+    rw [hA', sub_neg, div_lt_one (by positivity)]
+    refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
+    rw [mul_pow, hR2, div_pow, div_lt_iff₀ (by positivity)]
+    -- `(S + M)³ < 8 M S²` because `(S + M)³ - 8 M S² = (S - M) (Γ² - 4 S M)`.
+    have key : (S + M) ^ 3 < 8 * M * S ^ 2 := by nlinarith [mul_pos (sub_pos.2 hMS) hS0]
+    nlinarith [mul_pos (add_pos hS0 hM0) hS0]
+
+/-! ### The leading term -/
+
+/-- The leading term `Γ² / (8M)` of the convention shift is a strict upper bound for it. An
+interval for the leading term lying above an uncertainty therefore certifies nothing about the
+shift. -/
+theorem conventionShift_lt (hM : 0 < M) (hΓ : Γ ≠ 0) :
+    conventionShift M Γ < Γ ^ 2 / (8 * M) := by
+  rw [conventionShift_lt_iff hM.le (by positivity)]
+  have hexp : 2 * (M + Γ ^ 2 / (8 * M)) ^ 2 - M ^ 2 =
+      M ^ 2 + Γ ^ 2 / 2 + (Γ ^ 2) ^ 2 / (32 * M ^ 2) := by
+    field_simp
+    ring
+  rw [hexp]
+  have h1 : 0 ≤ (Γ ^ 2) ^ 2 / (32 * M ^ 2) := by positivity
+  have h2 : 0 < Γ ^ 2 := sq_pos_of_ne_zero hΓ
+  nlinarith [sq_nonneg M]
+
+/-- The expansion `√(M² - iMΓ) = M - iΓ/2 + Γ²/(8M) + R` of the relativistic pole about the
+nonrelativistic one, with the remainder bounded for every width. -/
+theorem norm_relativisticPole_sub_le (hM : 0 < M) (Γ : ℝ) :
+    ‖relativisticPole M Γ - (nonrelativisticPole M Γ + (Γ ^ 2 / (8 * M) : ℝ))‖ ≤
+      |Γ| ^ 3 / (16 * M ^ 2) + Γ ^ 4 / (128 * M ^ 3) := by
+  set a : ℝ := Γ ^ 2 / (8 * M) with ha
+  set w := relativisticPole M Γ
+  set c := nonrelativisticPole M Γ + (a : ℂ)
+  have ha0 : 0 ≤ a := by positivity
+  -- `w² - c² = -a² + i a Γ`, since `2 M a = Γ² / 4`.
+  have hsq : (w - c) * (w + c) = -(a : ℂ) ^ 2 + a * Γ * I := by
+    have h₀ : (2 : ℂ) * M * a = Γ ^ 2 / 4 := by
+      rw [ha]
+      push_cast
+      field_simp
+      ring
+    have : (w - c) * (w + c) = w ^ 2 - c ^ 2 := by ring
+    rw [this, relativisticPole_sq]
+    simp only [c, nonrelativisticPole_def]
+    linear_combination (-(Γ : ℂ) ^ 2 / 4) * I_sq - h₀
+  -- `‖w + c‖ ≥ Re (w + c) ≥ 2 M`.
+  have hre : 2 * M ≤ ‖w + c‖ := by
+    refine le_trans ?_ (re_le_norm _)
+    have := le_re_relativisticPole M Γ
+    simp only [add_re, re_nonrelativisticPole, ofReal_re, c]
+    linarith
+  have hnorm : ‖w - c‖ * ‖w + c‖ ≤ a ^ 2 + a * |Γ| := by
+    rw [← norm_mul, hsq]
+    refine (norm_add_le _ _).trans (le_of_eq ?_)
+    rw [norm_neg, norm_mul, norm_mul, norm_I, mul_one, norm_pow, norm_real, norm_real,
+      Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ha0]
+  have hc : 0 < ‖w + c‖ := by linarith
+  have hbound : a ^ 2 + a * |Γ| = (|Γ| ^ 3 / (16 * M ^ 2) + Γ ^ 4 / (128 * M ^ 3)) * (2 * M) := by
+    rw [ha, pow_succ |Γ|, sq_abs]
+    field_simp
+    ring
+  rw [← le_div_iff₀ hc, hbound] at hnorm
+  refine hnorm.trans ?_
+  rw [div_le_iff₀ hc]
+  gcongr
+
+/-- For `|Γ| ≤ M` the remainder of the expansion `√(M² - iMΓ) = M - iΓ/2 + Γ²/(8M) + R` is of
+third order: `‖R‖ ≤ 9 |Γ|³ / (128 M²)`. -/
+theorem norm_relativisticPole_sub_le_of_le (hΓ : |Γ| ≤ M) :
+    ‖relativisticPole M Γ - (nonrelativisticPole M Γ + (Γ ^ 2 / (8 * M) : ℝ))‖ ≤
+      9 * |Γ| ^ 3 / (128 * M ^ 2) := by
+  rcases ((abs_nonneg Γ).trans hΓ).eq_or_lt with hM | hM
+  · -- At `M = 0` the hypothesis forces `Γ = 0`, and both poles vanish.
+    have hΓ0 : Γ = 0 := abs_eq_zero.1 (le_antisymm (hM ▸ hΓ) (abs_nonneg Γ))
+    simp [← hM, hΓ0, relativisticPole_def, nonrelativisticPole_def]
+  refine (norm_relativisticPole_sub_le hM Γ).trans ?_
+  have h4 : Γ ^ 4 = |Γ| ^ 3 * |Γ| := by
+    rw [← pow_succ, ← abs_pow, abs_of_nonneg (by positivity : (0 : ℝ) ≤ Γ ^ 4)]
+  rw [h4]
+  have : |Γ| ^ 3 * |Γ| / (128 * M ^ 3) ≤ |Γ| ^ 3 / (128 * M ^ 2) := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have := pow_nonneg (abs_nonneg Γ) 3
+    nlinarith [mul_le_mul_of_nonneg_left hΓ this, pow_pos hM 2]
+  calc |Γ| ^ 3 / (16 * M ^ 2) + |Γ| ^ 3 * |Γ| / (128 * M ^ 3)
+      ≤ |Γ| ^ 3 / (16 * M ^ 2) + |Γ| ^ 3 / (128 * M ^ 2) := by gcongr
+    _ = 9 * |Γ| ^ 3 / (128 * M ^ 2) := by
+        field_simp
+        ring
+
+/-! ### The leading term is not the quantity to compare -/
+
+/-- The shift at `M = Γ = 1` is below `0.0987`. -/
+theorem conventionShift_one_one_lt : conventionShift 1 1 < 0.0987 := by
+  rw [conventionShift_lt_iff zero_le_one (by norm_num)]
+  norm_num
+
+/-- For `M = 1 ± 0.11` and `Γ = 1` the leading term `Γ² / (8M)` exceeds the mass uncertainty
+`0.11` at every mass in the interval, while the convention shift does not exceed it at any. -/
+theorem conventionShift_le_and_lt_of_mem_Icc (hM : M ∈ Icc (0.89 : ℝ) 1.11) :
+    conventionShift M 1 ≤ 0.11 ∧ 0.11 < 1 ^ 2 / (8 * M) := by
+  obtain ⟨h₁, h₂⟩ := hM
+  have hM0 : 0 < M := by linarith
+  refine ⟨(conventionShift_le_iff hM0.le (by norm_num)).2 ?_, ?_⟩
+  · nlinarith [mul_nonneg (mul_nonneg hM0.le hM0.le) (by linarith : (0 : ℝ) ≤ 0.88 * M - 0.758)]
+  · rw [lt_div_iff₀ (by positivity)]
+    nlinarith
+
+end EpsilonEridani.Particles.Catalogue.BreitWigner
