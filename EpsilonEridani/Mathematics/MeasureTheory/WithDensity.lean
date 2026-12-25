@@ -27,9 +27,9 @@ The signed measure `μ.withDensityᵥ f` of a non-integrable `f` is `0`
 `exists_integrable_exp_mul_abs_of_subset_Icc` supplies the exponential moment hypothesis
 for polynomial bases on bounded real intervals with constant weight `1`.
 
-For an absolutely continuous, σ-finite measure concentrated on `[1, ∞)`, the reciprocal
-pushforward has a density on `(0, 1]` given by the reciprocal change of variables, using
-TauCeti's `map_withDensity_abs_deriv_mul`.
+The reciprocal pushforward of an absolutely continuous, σ-finite real measure has a density
+given by the reciprocal change of variables, using TauCeti's `map_withDensity_abs_deriv_mul`.
+For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
 -/
 
 public section
@@ -41,32 +41,36 @@ open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
+/-- The reciprocal pushforward of an absolutely continuous, σ-finite real measure has density
+given by evaluating the original density at the reciprocal and weighting by the inverse square. -/
+theorem map_inv_eq_withDensity {ν : Measure ℝ} [SigmaFinite ν] (hac : ν ≪ volume) :
+    ν.map (fun ω : ℝ => ω⁻¹) = volume.withDensity
+      (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
+  have himage : (fun z : ℝ => z⁻¹) '' ({0}ᶜ : Set ℝ) = {0}ᶜ := by
+    rw [inv_involutive.image_eq_preimage_symm]
+    ext z
+    simp
+  -- Push the proposed density back to the original measure, then invert again.
+  have hmap := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul
+    (f := ν.rnDeriv volume) (measurableSet_singleton (0 : ℝ)).compl
+    (fun z hz => (hasDerivAt_inv (by simpa using hz : z ≠ 0)).hasDerivWithinAt)
+    inv_injective.injOn
+  rw [himage, restrict_compl_singleton, Measure.withDensity_rnDeriv_eq _ _ hac] at hmap
+  simpa only [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
+    Measure.map_id, abs_neg, abs_inv, abs_sq] using
+    (congrArg (Measure.map (fun z : ℝ => z⁻¹)) hmap).symm
+
 /-- For an absolutely continuous, σ-finite measure concentrated on `[1, ∞)`, the reciprocal
-pushforward's density on `(0, 1]` is the original density evaluated at the reciprocal
-and weighted by the inverse square. -/
+pushforward has the reciprocal change-of-variables density on `(0, 1]`. -/
 theorem map_inv_eq_withDensity_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]
     (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
     ν.map (fun ω : ℝ => ω⁻¹) = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
-  have himage : (fun z : ℝ => z⁻¹) '' Ioc 0 1 = Ici 1 := by
-    ext ω
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact one_le_inv_iff₀.mpr hz
-    · intro hω
-      exact ⟨ω⁻¹, one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹), inv_inv ω⟩
-  have hrestrict : (volume.restrict (Ici (1 : ℝ))).withDensity (ν.rnDeriv volume) = ν := by
-    rw [← restrict_withDensity measurableSet_Ici, Measure.withDensity_rnDeriv_eq _ _ hac]
-    exact Measure.restrict_eq_self_of_ae_mem hν
-  -- Push the proposed density back to the original measure, then invert again.
-  have hmap := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul
-    (f := ν.rnDeriv volume) measurableSet_Ioc
-    (fun z (hz : z ∈ Ioc (0 : ℝ) 1) => (hasDerivAt_inv hz.1.ne').hasDerivWithinAt)
-    (fun _ _ _ _ h => inv_injective h)
-  rw [himage, hrestrict] at hmap
-  simpa only [Measure.map_map measurable_inv measurable_inv, inv_involutive.comp_self,
-    Measure.map_id, abs_neg, abs_inv, abs_sq] using
-    (congrArg (Measure.map (fun z : ℝ => z⁻¹)) hmap).symm
+  have hmem : ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Ioc (0 : ℝ) 1 :=
+    (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
+      hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
+  rw [← restrict_withDensity measurableSet_Ioc, ← map_inv_eq_withDensity hac,
+    Measure.restrict_eq_self_of_ae_mem hmem]
 
 /-- Inversion sends an absolutely continuous σ-finite measure on `[1, ∞)` to a measure
 absolutely continuous with respect to Lebesgue measure on `(0, 1]`. -/
