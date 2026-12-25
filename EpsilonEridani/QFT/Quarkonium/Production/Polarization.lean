@@ -116,11 +116,9 @@ theorem reInFrame_mul (G : orthogonalGroup (Fin 3) ℝ) :
   simp only [reInFrame_def, UnitaryGroup.mul_val, transpose_mul, Matrix.mul_assoc]
 
 /-- `reInFrame` is homogeneous under real rescalings of `ρ`. -/
--- `simp↓`: the post-order simp lemma `Complex.coe_smul` would first rewrite `(c : ℂ) • ρ` to
--- `c • ρ`, so a plain `@[simp]` tag never fires (and fails the simpNF linter).
-@[simp↓]
-theorem reInFrame_smul (c : ℝ) : reInFrame F ((c : ℂ) • ρ) = c • reInFrame F ρ := by
-  have h : ((c : ℂ) • ρ).map Complex.re = c • ρ.map Complex.re := by ext; simp
+@[simp]
+theorem reInFrame_smul (c : ℝ) : reInFrame F (c • ρ) = c • reInFrame F ρ := by
+  have h : (c • ρ).map Complex.re = c • ρ.map Complex.re := by ext; simp
   rw [reInFrame_def, reInFrame_def, h, Matrix.mul_smul, Matrix.smul_mul]
 
 /-- The `ij` component of `ρ` in the frame `F` depends only on the `i`-th and `j`-th axes of `F`. -/
@@ -377,24 +375,23 @@ theorem lambdaThetaPhiPerp_eq_re_tensorPolarization :
 
 /-- Rescaling `ρ` by a real number rescales each of its components in the frame `F`. -/
 theorem reInFrame_smul_apply (c : ℝ) (i j : Fin 3) :
-    reInFrame F ((c : ℂ) • ρ) i j = c * reInFrame F ρ i j := by
+    reInFrame F (c • ρ) i j = c * reInFrame F ρ i j := by
   simp
 
 /-- Rescaling `ρ` by a real number rescales the normaliser `tr ρ + ρ_zz` of the coefficients. -/
 theorem re_trace_add_reInFrame_apply_two_two_smul (c : ℝ) :
-    ((c : ℂ) • ρ).trace.re + reInFrame F ((c : ℂ) • ρ) 2 2 =
-      c * (ρ.trace.re + reInFrame F ρ 2 2) := by
-  rw [trace_smul, smul_eq_mul, Complex.re_ofReal_mul, reInFrame_smul_apply, mul_add]
+    (c • ρ).trace.re + reInFrame F (c • ρ) 2 2 = c * (ρ.trace.re + reInFrame F ρ 2 2) := by
+  rw [trace_smul, Complex.smul_re, smul_eq_mul, reInFrame_smul_apply, mul_add]
 
 /-- `λ_θ` is unchanged by a non-zero real rescaling of `ρ`. -/
-theorem lambdaTheta_smul {c : ℝ} (hc : c ≠ 0) : lambdaTheta F ((c : ℂ) • ρ) = lambdaTheta F ρ := by
+theorem lambdaTheta_smul {c : ℝ} (hc : c ≠ 0) : lambdaTheta F (c • ρ) = lambdaTheta F ρ := by
   rw [lambdaTheta_def, lambdaTheta_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
-  simp only [reInFrame_smul_apply, trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
+  simp only [reInFrame_smul_apply, trace_smul, Complex.smul_re, smul_eq_mul]
   ring
 
 /-- `λ_φ` is unchanged by a non-zero real rescaling of `ρ`. -/
-theorem lambdaPhi_smul {c : ℝ} (hc : c ≠ 0) : lambdaPhi F ((c : ℂ) • ρ) = lambdaPhi F ρ := by
+theorem lambdaPhi_smul {c : ℝ} (hc : c ≠ 0) : lambdaPhi F (c • ρ) = lambdaPhi F ρ := by
   rw [lambdaPhi_def, lambdaPhi_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
@@ -402,7 +399,7 @@ theorem lambdaPhi_smul {c : ℝ} (hc : c ≠ 0) : lambdaPhi F ((c : ℂ) • ρ)
 
 /-- `λ_θφ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhi_smul {c : ℝ} (hc : c ≠ 0) :
-    lambdaThetaPhi F ((c : ℂ) • ρ) = lambdaThetaPhi F ρ := by
+    lambdaThetaPhi F (c • ρ) = lambdaThetaPhi F ρ := by
   rw [lambdaThetaPhi_def, lambdaThetaPhi_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
@@ -410,7 +407,7 @@ theorem lambdaThetaPhi_smul {c : ℝ} (hc : c ≠ 0) :
 
 /-- `λ_φ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
-    lambdaPhiPerp F ((c : ℂ) • ρ) = lambdaPhiPerp F ρ := by
+    lambdaPhiPerp F (c • ρ) = lambdaPhiPerp F ρ := by
   rw [lambdaPhiPerp_def, lambdaPhiPerp_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
@@ -418,7 +415,7 @@ theorem lambdaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
 
 /-- `λ_θφ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
-    lambdaThetaPhiPerp F ((c : ℂ) • ρ) = lambdaThetaPhiPerp F ρ := by
+    lambdaThetaPhiPerp F (c • ρ) = lambdaThetaPhiPerp F ρ := by
   rw [lambdaThetaPhiPerp_def, lambdaThetaPhiPerp_def, re_trace_add_reInFrame_apply_two_two_smul,
     ← mul_div_mul_left _ (ρ.trace.re + reInFrame F ρ 2 2) hc]
   simp only [reInFrame_smul_apply]
