@@ -213,8 +213,9 @@ unpolarised-target cross section. -/
 theorem polarizationSum_doublePolarizedNeutralCurrent :
     polarizationSum (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) =
       2 * (neutralCurrent K 0 x Q2 y q η ℓ H true + neutralCurrent K 0 x Q2 y q η ℓ H false) := by
-  rw [polarizationSum_def, mul_add, ← doublePolarizedNeutralCurrent_true_add_false,
-    ← doublePolarizedNeutralCurrent_true_add_false]
+  rw [polarizationSum_def, mul_add,
+    ← doublePolarizedNeutralCurrent_true_add_false K x Q2 y q η ℓ H G true,
+    ← doublePolarizedNeutralCurrent_true_add_false K x Q2 y q η ℓ H G false]
   ring
 
 /-- The beam-odd target-even combination of the double-polarised cross section is twice the
@@ -223,8 +224,9 @@ cancels. -/
 theorem beamOddTargetEven_doublePolarizedNeutralCurrent :
     beamOddTargetEven (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) =
       2 * (neutralCurrent K 0 x Q2 y q η ℓ H true - neutralCurrent K 0 x Q2 y q η ℓ H false) := by
-  rw [beamOddTargetEven_def, mul_sub, ← doublePolarizedNeutralCurrent_true_add_false,
-    ← doublePolarizedNeutralCurrent_true_add_false]
+  rw [beamOddTargetEven_def, mul_sub,
+    ← doublePolarizedNeutralCurrent_true_add_false K x Q2 y q η ℓ H G true,
+    ← doublePolarizedNeutralCurrent_true_add_false K x Q2 y q η ℓ H G false]
   ring
 
 /-- The beam-even target-odd combination of the double-polarised cross section is minus the
@@ -233,8 +235,8 @@ theorem beamEvenTargetOdd_doublePolarizedNeutralCurrent :
     beamEvenTargetOdd (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) =
       -(neutralCurrentSpinDifference K x Q2 y q η ℓ G true
         + neutralCurrentSpinDifference K x Q2 y q η ℓ G false) := by
-  rw [beamEvenTargetOdd_def, ← doublePolarizedNeutralCurrent_false_sub_true,
-    ← doublePolarizedNeutralCurrent_false_sub_true]
+  rw [beamEvenTargetOdd_def, ← doublePolarizedNeutralCurrent_false_sub_true K x Q2 y q η ℓ H G true,
+    ← doublePolarizedNeutralCurrent_false_sub_true K x Q2 y q η ℓ H G false]
   ring
 
 /-- The beam-odd target-odd combination of the double-polarised cross section is minus the
@@ -243,8 +245,8 @@ theorem beamOddTargetOdd_doublePolarizedNeutralCurrent :
     beamOddTargetOdd (doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G) =
       -(neutralCurrentSpinDifference K x Q2 y q η ℓ G true
         - neutralCurrentSpinDifference K x Q2 y q η ℓ G false) := by
-  rw [beamOddTargetOdd_def, ← doublePolarizedNeutralCurrent_false_sub_true,
-    ← doublePolarizedNeutralCurrent_false_sub_true]
+  rw [beamOddTargetOdd_def, ← doublePolarizedNeutralCurrent_false_sub_true K x Q2 y q η ℓ H G true,
+    ← doublePolarizedNeutralCurrent_false_sub_true K x Q2 y q η ℓ H G false]
   ring
 
 /-- **The beam-spin asymmetry of a polarised target is the single-spin asymmetry.** Averaging
