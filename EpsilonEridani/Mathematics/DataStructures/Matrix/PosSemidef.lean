@@ -69,8 +69,8 @@ the admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.posSemidef_map_ofReal_iff`: positive semidefiniteness is unchanged by `ℝ → 𝕜`.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
-- `Matrix.posSemidef_fin_three_xz_iff`: positive semidefiniteness of a real `3 × 3` matrix
-  coupling only its first and last coordinates.
+- `Matrix.posSemidef_fin_three_xz_iff`: positive semidefiniteness of a `3 × 3` matrix with real
+  entries coupling only its first and last coordinates.
 
 ## Implementation notes
 
@@ -210,22 +210,22 @@ lemma posSemidef_single_self_iff {R : Type*} [Ring R] [PartialOrder R] [StarRing
   rw [← diagonal_single, posSemidef_diagonal_iff]
   exact Pi.single_nonneg
 
-/-- A real symmetric `3 × 3` matrix coupling only its first and last coordinates (its `xz` block,
-in coordinates `x, y, z`) is positive semidefinite exactly when its diagonal entries and the
-minor `p r - q²` of that block are non-negative. -/
-lemma posSemidef_fin_three_xz_iff {p s r q : ℝ} :
-    (!![p, 0, q; 0, s, 0; q, 0, r] : Matrix (Fin 3) (Fin 3) ℝ).PosSemidef ↔
+/-- A symmetric `3 × 3` matrix with real entries, coupling only its first and last coordinates
+(its `xz` block, in coordinates `x, y, z`), is positive semidefinite exactly when its diagonal
+entries and the minor `p r - q²` of that block are non-negative. It is also valid when the matrix
+is regarded as a matrix over any `RCLike` field. -/
+lemma posSemidef_fin_three_xz_iff {𝕜 : Type*} [RCLike 𝕜] {p s r q : ℝ} :
+    (!![(p : 𝕜), 0, (q : 𝕜); 0, (s : 𝕜), 0; (q : 𝕜), 0, (r : 𝕜)]).PosSemidef ↔
       0 ≤ p ∧ 0 ≤ s ∧ 0 ≤ r ∧ q ^ 2 ≤ p * r := by
   -- reorder the coordinates as `(x, z) ⊕ y`, which makes the matrix block diagonal, and apply
   -- the `2 × 2` criterion to the `xz` block
-  have h : (!![p, 0, q; 0, s, 0; q, 0, r] : Matrix (Fin 3) (Fin 3) ℝ).submatrix
+  have h : (!![(p : 𝕜), 0, (q : 𝕜); 0, (s : 𝕜), 0; (q : 𝕜), 0, (r : 𝕜)]).submatrix
       (finSumFinEquiv.trans (Equiv.swap 1 2)) (finSumFinEquiv.trans (Equiv.swap 1 2)) =
-      fromBlocks !![p, q; q, r] 0 0 (diagonal ![s]) := by
+      fromBlocks !![(p : 𝕜), (q : 𝕜); (q : 𝕜), (r : 𝕜)] 0 0 (diagonal ![(s : 𝕜)]) := by
     ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> rfl
-  have h₂ := posSemidef_fin_two_ofReal_iff (𝕜 := ℝ) p q r
-  simp only [RCLike.ofReal_real_eq_id, id] at h₂
   rw [← posSemidef_submatrix_equiv, h, posSemidef_fromBlocks_zero₁₂_zero₂₁_iff,
-    posSemidef_diagonal_iff, Fin.forall_fin_one, h₂, Matrix.cons_val_zero]
+    posSemidef_diagonal_iff, Fin.forall_fin_one, posSemidef_fin_two_ofReal_iff,
+    Matrix.cons_val_zero, RCLike.ofReal_nonneg]
   tauto
 
 end Matrix

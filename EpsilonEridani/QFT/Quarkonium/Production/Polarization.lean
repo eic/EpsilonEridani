@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
-public import EpsilonEridani.Mathematics.LinearAlgebra.UnitaryGroup
 public import EpsilonEridani.Particles.Nuclei.Light.SpinDensityMatrix
 
 /-!
@@ -128,7 +126,7 @@ theorem reInFrame_apply (i j : Fin 3) :
 /-- A change of frame preserves the trace. -/
 @[simp]
 theorem trace_reInFrame : (reInFrame F ρ).trace = ρ.trace.re := by
-  rw [reInFrame_def, trace_mul_cycle, orthogonalGroup.coe_transpose_mul, one_mul]
+  rw [reInFrame_def, trace_mul_cycle, (mem_orthogonalGroup_iff' _ _).mp F.property, one_mul]
   simp [trace]
 
 /-- The real part of the trace of `ρ` is the sum of its diagonal components in any frame. -/
@@ -148,7 +146,7 @@ theorem posSemidef_reInFrame {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemi
 `Fᵀ R F`, has components `R` in the frame `F`. -/
 theorem reInFrame_transpose_mul_mul_map_ofReal (R : Matrix (Fin 3) (Fin 3) ℝ) :
     reInFrame F (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F).map ((↑) : ℝ → ℂ)) = R := by
-  have hA := orthogonalGroup.coe_mul_transpose F
+  have hA := (mem_orthogonalGroup_iff _ _).mp F.property
   have h : (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F).map ((↑) : ℝ → ℂ)).map Complex.re =
       (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F := by ext; simp
   rw [reInFrame_def, h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hA, Matrix.one_mul,
@@ -196,7 +194,7 @@ theorem decayAngularDistribution_transpose_mulVec (m : Fin 3 → ℝ) :
   have key (M : Matrix (Fin 3) (Fin 3) ℝ) :
       (Aᵀ *ᵥ m) ⬝ᵥ (M *ᵥ (Aᵀ *ᵥ m)) = m ⬝ᵥ ((A * M * Aᵀ) *ᵥ m) := by
     rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec m A, ← mulVec_transpose]
-  have hA : A * Aᵀ = 1 := orthogonalGroup.coe_mul_transpose F
+  have hA : A * Aᵀ = 1 := (mem_orthogonalGroup_iff _ _).mp F.property
   have hm : (Aᵀ *ᵥ m) ⬝ᵥ (Aᵀ *ᵥ m) = m ⬝ᵥ m := by simpa [hA] using key 1
   rw [decayAngularDistribution_eq, reInFrame_def, hm, key]
 
@@ -320,31 +318,31 @@ theorem reInFrame_smul_apply (c : ℝ) (i j : Fin 3) :
 
 /-- `λ_θ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaTheta_smul {c : ℝ} (hc : c ≠ 0) : lambdaTheta F ((c : ℂ) • ρ) = lambdaTheta F ρ := by
-  simp only [lambdaTheta_def, re_trace_ofReal_smul, reInFrame_smul_apply, ← mul_sub, ← mul_add,
-    mul_left_comm _ c, mul_div_mul_left _ _ hc]
+  simp only [lambdaTheta_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
+    reInFrame_smul_apply, ← mul_sub, ← mul_add, mul_left_comm _ c, mul_div_mul_left _ _ hc]
 
 /-- `λ_φ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhi_smul {c : ℝ} (hc : c ≠ 0) : lambdaPhi F ((c : ℂ) • ρ) = lambdaPhi F ρ := by
-  simp only [lambdaPhi_def, re_trace_ofReal_smul, reInFrame_smul_apply, ← mul_sub, ← mul_add,
-    mul_div_mul_left _ _ hc]
+  simp only [lambdaPhi_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
+    reInFrame_smul_apply, ← mul_sub, ← mul_add, mul_div_mul_left _ _ hc]
 
 /-- `λ_θφ` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhi_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaThetaPhi F ((c : ℂ) • ρ) = lambdaThetaPhi F ρ := by
-  simp only [lambdaThetaPhi_def, re_trace_ofReal_smul, reInFrame_smul_apply, ← mul_add, ← mul_neg,
-    mul_div_mul_left _ _ hc]
+  simp only [lambdaThetaPhi_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
+    reInFrame_smul_apply, ← mul_add, ← mul_neg, mul_div_mul_left _ _ hc]
 
 /-- `λ_φ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaPhiPerp F ((c : ℂ) • ρ) = lambdaPhiPerp F ρ := by
-  simp only [lambdaPhiPerp_def, re_trace_ofReal_smul, reInFrame_smul_apply, ← mul_add, ← mul_neg,
-    mul_div_mul_left _ _ hc]
+  simp only [lambdaPhiPerp_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
+    reInFrame_smul_apply, ← mul_add, ← mul_neg, mul_div_mul_left _ _ hc]
 
 /-- `λ_θφ^⊥` is unchanged by a non-zero real rescaling of `ρ`. -/
 theorem lambdaThetaPhiPerp_smul {c : ℝ} (hc : c ≠ 0) :
     lambdaThetaPhiPerp F ((c : ℂ) • ρ) = lambdaThetaPhiPerp F ρ := by
-  simp only [lambdaThetaPhiPerp_def, re_trace_ofReal_smul, reInFrame_smul_apply, ← mul_add,
-    ← mul_neg, mul_div_mul_left _ _ hc]
+  simp only [lambdaThetaPhiPerp_def, trace_smul, smul_eq_mul, Complex.re_ofReal_mul,
+    reInFrame_smul_apply, ← mul_add, ← mul_neg, mul_div_mul_left _ _ hc]
 
 /-- For a positive semidefinite `ρ`, the normaliser `tr ρ + ρ_zz` of the coefficients is
 non-negative. -/
@@ -446,7 +444,10 @@ theorem exists_posSemidef_of_mem_polarizationRegion {p : ℝ × ℝ × ℝ}
       0, (1 + a + 2 * b) / (3 + a), 0;
       -(2 * c) / (3 + a), 0, (1 - a) / (3 + a)] with hR₀
   have hR₀psd : R₀.PosSemidef := by
-    refine posSemidef_fin_three_xz_iff.mpr ⟨div_nonneg (by linarith) hk.le,
+    have h := posSemidef_fin_three_xz_iff (𝕜 := ℝ) (p := (1 + a - 2 * b) / (3 + a))
+      (s := (1 + a + 2 * b) / (3 + a)) (r := (1 - a) / (3 + a)) (q := -(2 * c) / (3 + a))
+    simp only [RCLike.ofReal_real_eq_id, id] at h
+    refine h.mpr ⟨div_nonneg (by linarith) hk.le,
       div_nonneg (by linarith) hk.le, div_nonneg (by linarith) hk.le, ?_⟩
     rw [div_pow, div_mul_div_comm, ← sq]
     exact div_le_div_of_nonneg_right (by nlinarith) (sq_nonneg _)
@@ -460,7 +461,7 @@ theorem exists_posSemidef_of_mem_polarizationRegion {p : ℝ × ℝ × ℝ}
     rw [trace_fin_three, h₀₀, h₁₁, h₂₂]
     field_simp
     ring
-  have hA := orthogonalGroup.coe_mul_transpose F
+  have hA := (mem_orthogonalGroup_iff _ _).mp F.property
   have hre := reInFrame_transpose_mul_mul_map_ofReal F R₀
   set A := (F : Matrix (Fin 3) (Fin 3) ℝ)
   have hρtr : ((Aᵀ * R₀ * A).map ((↑) : ℝ → ℂ)).trace = 1 := by
