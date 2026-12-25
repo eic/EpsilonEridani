@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
-import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The scalar Feynman integral in Euclidean signature
@@ -107,13 +106,13 @@ for each of them. -/
 theorem pi_loopMeasure (ι : Type*) [Fintype ι] :
     Measure.pi (fun _ : ι => loopMeasure M) =
       ENNReal.ofReal (π ^ (-(Fintype.card ι * finrank ℝ M : ℝ) / 2)) • volume := by
-  have hexp : -(Fintype.card ι * finrank ℝ M : ℝ) / 2 =
-      -(finrank ℝ M : ℝ) / 2 * Fintype.card ι := by ring
-  have hpi := Measure.pi_smul (fun _ : ι => (π ^ (-(finrank ℝ M : ℝ) / 2)).toNNReal)
-    fun _ => (volume : Measure M)
-  rw [prod_const, card_univ, ← Real.toNNReal_pow (by positivity)] at hpi
-  rw [hexp, Real.rpow_mul pi_pos.le, Real.rpow_natCast, volume_pi]
-  simpa only [loopMeasure_def, ← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul] using hpi
+  have hpow : π ^ (-(Fintype.card ι * finrank ℝ M : ℝ) / 2) =
+      (π ^ (-(finrank ℝ M : ℝ) / 2)) ^ Fintype.card ι := by
+    rw [← Real.rpow_mul_natCast pi_pos.le]
+    ring_nf
+  refine Measure.pi_eq fun s _ => ?_
+  simp [hpow, loopMeasure_def, volume_pi_pi, prod_mul_distrib,
+    ENNReal.ofReal_pow (rpow_nonneg pi_nonneg _)]
 
 variable {M} in
 /-- Linear isometries preserve the loop measure. -/
@@ -315,11 +314,12 @@ theorem integrable_euclideanIntegrand (h : euclideanLIntegral o a p m ν ≠ ∞
   simpa using integrable_toReal_of_lintegral_ne_top
     (measurable_euclideanLIntegrand m ν).aemeasurable h
 
-/-- **Convergence of the Feynman integral.** If the space of momenta has positive dimension and
-every massless bridge with positive power carries a nonzero momentum, the integrand is integrable if
-and only if the integral in `ℝ≥0∞` is finite. The condition on bridges cannot be dropped: if such a
-bridge carries no momentum, the real integrand vanishes on all routings and is integrable, while the
-integral in `ℝ≥0∞` is infinite unless the other factors vanish almost everywhere. -/
+/-- **Integrability of the integrand is finiteness of the Feynman integral.** If the space of
+momenta has positive dimension and every massless bridge with positive power carries a nonzero
+momentum, the integrand is integrable if and only if the integral in `ℝ≥0∞` is finite. The condition
+on bridges cannot be dropped: if such a bridge carries no momentum, the real integrand vanishes on
+all routings and is integrable, while the integral in `ℝ≥0∞` is infinite unless the other factors
+vanish almost everywhere. -/
 theorem integrable_euclideanIntegrand_iff [Nontrivial M]
     (h : ∀ e : E(G), G.IsBridge e.val → 0 < ν e → m e = 0 →
       ∀ k ∈ momentumRoutings ℝ o a p, k e ≠ 0) :

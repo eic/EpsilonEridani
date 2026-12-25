@@ -205,13 +205,14 @@ theorem measurePreserving_piSignChange_routingMeasure (q : E(G) → Prop) [Decid
     split_ifs <;> fun_prop
   · rwa [mem_momentumRoutings_reverseOn_iff, TauCeti.piSignChange_piSignChange]
   · exact ⟨_, (mem_momentumRoutings_reverseOn_iff q).mp hk⟩
-  · let f (i : (E(G) \ T : Set β)) (x : M) : M := if q ⟨i.val, i.property.1⟩ then -x else x
+  · let f (i : (E(G) \ T : Set β)) (x : M) : M :=
+      if q (Set.inclusion Set.sdiff_subset i) then -x else x
     refine ⟨fun ℓ i => f i (ℓ i), measurePreserving_pi _ _ fun i => ?_, fun k => ?_⟩
-    · by_cases hi : q ⟨i.val, i.property.1⟩
+    · by_cases hi : q (Set.inclusion Set.sdiff_subset i)
       · simpa [f, hi] using Measure.measurePreserving_neg μ
       · simpa [f, hi, Function.id_def] using MeasurePreserving.id μ
     · ext i
-      simp [f, Set.inclusion]
+      simp [f]
 
 /-- A linear automorphism `φ` of the space of momenta that preserves `μ`, applied to all edge
 momenta, transports the measure on routings with external momenta `p` to the one with external
