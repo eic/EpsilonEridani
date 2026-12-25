@@ -99,7 +99,10 @@ variable {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module 
 
 /-- The quadrupole tensor `Q(a, b) = ((J · a)(J · b) + (J · b)(J · a)) / 2 - (a · b) J² / 3` of
 an angular momentum `J` along two real three-vectors: the traceless symmetric part of the
-products of two components of `J`. -/
+products of two components of `J`. For an angular momentum given by spin matrices on
+`EuclideanSpace ℂ n`, three times its components `Q(eᵢ, eⱼ)` are the matrices
+`EpsilonEridani.Spin.spinTensorOperator` that define the tensor polarization of a spin density
+matrix (`EpsilonEridani.Spin.toEuclideanLin_spinTensorOperator`). -/
 noncomputable def quadrupole (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
     Module.End ℂ V :=
   (1 / 2 : ℂ) • (ρ.Jalong a * ρ.Jalong b + ρ.Jalong b * ρ.Jalong a) -
@@ -194,48 +197,53 @@ theorem sum_quadrupole_single_self (ρ : AngularMomentumRepresentation V) :
     Jalong_single_two, single_dotProduct, Pi.single_eq_same, one_mul, Complex.ofReal_one, Jsq]
   module
 
-/-- A linear functional `T` on endomorphisms with `T (x y) = T (y x)` vanishes on every component
-of the quadrupole tensor: by the commutation relations `T (Jᵢ Jⱼ) = 0` for `i ≠ j`, while
-`T (Jx²) = T (Jy²) = T (Jz²)`. -/
-private theorem map_quadrupole_eq_zero (ρ : AngularMomentumRepresentation V)
-    (T : Module.End ℂ V →ₗ[ℂ] ℂ) (hT : ∀ x y, T (x * y) = T (y * x)) (a b : Fin 3 → ℝ) :
-    T (ρ.quadrupole a b) = 0 := by
-  -- If `[z, x] = i y`, then `i T (x y) = T (x [z, x]) = 0`.
-  have hoff : ∀ x y z : Module.End ℂ V, z * x - x * z = Complex.I • y → T (x * y) = 0 := by
-    intro x y z h
-    have h' : Complex.I • T (x * y) = 0 := by
-      rw [← map_smul, ← mul_smul_comm, ← h, mul_sub, map_sub, hT x (z * x), mul_assoc,
-        hT z (x * x), mul_assoc, sub_self]
-    exact (smul_eq_zero.mp h').resolve_left Complex.I_ne_zero
-  -- If `[y, z] = i x` and `[z, x] = i y`, then `i T (x²) = T (x [y, z]) = T (y [z, x]) = i T (y²)`.
-  have hdiag : ∀ x y z : Module.End ℂ V, y * z - z * y = Complex.I • x →
-      z * x - x * z = Complex.I • y → T (x * x) = T (y * y) := by
-    intro x y z hx hy
-    have h' : Complex.I • T (x * x) = Complex.I • T (y * y) := by
-      rw [← map_smul, ← map_smul, ← mul_smul_comm, ← mul_smul_comm, ← hx, ← hy, mul_sub, mul_sub,
-        map_sub, map_sub, hT x (y * z), hT x (z * y), mul_assoc, mul_assoc, hT z (y * x),
-        mul_assoc]
-    exact smul_right_injective ℂ Complex.I_ne_zero h'
-  have hxy := ρ.comm_xy
-  have hyz := ρ.comm_yz
-  have hzx := ρ.comm_zx
-  rw [Ring.lie_def] at hxy hyz hzx
-  have h₁ := hoff _ _ _ hzx
-  have h₂ := hoff _ _ _ hxy
-  have h₃ := hoff _ _ _ hyz
-  have h₄ := hdiag _ _ _ hyz hzx
-  have h₅ := hdiag _ _ _ hzx hxy
+section Trace
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- If `[x, z] = i y`, then `[x², z] = i (x y + y x)`. -/
+private theorem lie_mul_self_of_lie {x y z : Module.End ℂ V} (h : ⁅x, z⁆ = Complex.I • y) :
+    ⁅x * x, z⁆ = Complex.I • (x * y + y * x) := by
+  rw [leibniz_end, h, mul_smul_comm, smul_mul_assoc, smul_add]
+
+/-- If `[z, x] = i y` and `[x, y] = i z`, then `[y z, x] = i (y² - z²)`. -/
+private theorem lie_mul_of_lie {x y z : Module.End ℂ V} (hzx : ⁅z, x⁆ = Complex.I • y)
+    (hxy : ⁅x, y⁆ = Complex.I • z) : ⁅y * z, x⁆ = Complex.I • (y * y - z * z) := by
+  rw [leibniz_end, hzx, ← lie_skew, hxy, mul_smul_comm, neg_mul, smul_mul_assoc, smul_sub,
+    sub_eq_add_neg]
+
+/-- The quadrupole tensor as a combination of the anticommutators of distinct components and the
+differences of their squares, each of which is a multiple of a commutator. -/
+private theorem quadrupole_eq_add (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
+    ρ.quadrupole a b =
+      ((a 0 * b 1 + a 1 * b 0) / 2 : ℂ) • (ρ.Jy * ρ.Jx + ρ.Jx * ρ.Jy) +
+      ((a 1 * b 2 + a 2 * b 1) / 2 : ℂ) • (ρ.Jz * ρ.Jy + ρ.Jy * ρ.Jz) +
+      ((a 2 * b 0 + a 0 * b 2) / 2 : ℂ) • (ρ.Jx * ρ.Jz + ρ.Jz * ρ.Jx) +
+      ((a 1 * b 1 - a 2 * b 2) / 3 : ℂ) • (ρ.Jy * ρ.Jy - ρ.Jz * ρ.Jz) +
+      ((a 2 * b 2 - a 0 * b 0) / 3 : ℂ) • (ρ.Jz * ρ.Jz - ρ.Jx * ρ.Jx) +
+      ((a 0 * b 0 - a 1 * b 1) / 3 : ℂ) • (ρ.Jx * ρ.Jx - ρ.Jy * ρ.Jy) := by
   simp only [quadrupole_def, Jalong_def, Jsq, dotProduct, Fin.sum_univ_three, add_mul, mul_add,
-    smul_mul_assoc, mul_smul_comm, map_add, map_sub, map_smul, smul_eq_mul, Complex.ofReal_add,
-    Complex.ofReal_mul, hT ρ.Jy ρ.Jx, hT ρ.Jz ρ.Jy, hT ρ.Jx ρ.Jz, h₁, h₂, h₃, h₄, h₅]
-  ring
+    smul_mul_assoc, mul_smul_comm, Complex.ofReal_add, Complex.ofReal_mul]
+  module
 
 /-- Every component of the quadrupole tensor is a traceless operator: `tr Q(a, b) = 0` (zero by
 convention when `V` is infinite-dimensional). -/
 @[simp]
 theorem trace_quadrupole (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
-    LinearMap.trace ℂ V (ρ.quadrupole a b) = 0 :=
-  ρ.map_quadrupole_eq_zero _ (LinearMap.trace_mul_comm ℂ) a b
+    LinearMap.trace ℂ V (ρ.quadrupole a b) = 0 := by
+  simp only [quadrupole_eq_add, map_add, map_smul, smul_zero, add_zero,
+    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_self_of_lie ρ.comm_yz),
+    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_self_of_lie ρ.comm_zx),
+    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_self_of_lie ρ.comm_xy),
+    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_of_lie ρ.comm_zx ρ.comm_xy),
+    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_of_lie ρ.comm_xy ρ.comm_yz),
+    LinearMap.trace_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_of_lie ρ.comm_yz ρ.comm_zx)]
 
 /-- Every component of the quadrupole tensor, acting on the left factor of `V ⊗ W`, is traceless
 when tensored with an arbitrary endomorphism: `tr (Q(a, b) ⊗ d) = 0` for every
@@ -244,14 +252,24 @@ when tensored with an arbitrary endomorphism: `tr (Q(a, b) ⊗ d) = 0` for every
 theorem trace_tensorProduct_quadrupole_left (ρ : AngularMomentumRepresentation V)
     (a b : Fin 3 → ℝ) (d : Module.End ℂ W) :
     LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map (ρ.quadrupole a b) d) = 0 := by
-  -- The functional `x ↦ tr (x ⊗ d)` satisfies `tr (x y ⊗ d) = tr (y x ⊗ d)`: the two sides are
-  -- the traces of `(x ⊗ 1) (y ⊗ d)` and `(y ⊗ d) (x ⊗ 1)`.
-  refine ρ.map_quadrupole_eq_zero (LinearMap.trace ℂ (V ⊗[ℂ] W) ∘ₗ
-    (TensorProduct.mapBilinear (RingHom.id ℂ) V W V W).flip d) (fun x y => ?_) a b
-  have hxy := LinearMap.trace_mul_comm ℂ (TensorProduct.map x (1 : Module.End ℂ W))
-    (TensorProduct.map y d)
-  simpa only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mapBilinear_apply,
-    ← TensorProduct.map_mul, one_mul, mul_one] using hxy
+  rw [quadrupole_eq_add]
+  -- Distribute only the outer sum: `simp` would split the anticommutators as well.
+  repeat rw [TensorProduct.map_add_left]
+  simp only [TensorProduct.map_smul_left, map_add, map_smul, smul_zero, add_zero,
+    LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_self_of_lie ρ.comm_yz),
+    LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_self_of_lie ρ.comm_zx),
+    LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_self_of_lie ρ.comm_xy),
+    LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_of_lie ρ.comm_zx ρ.comm_xy),
+    LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_of_lie ρ.comm_xy ρ.comm_yz),
+    LinearMap.trace_tensorProduct_eq_zero_of_lie_eq_smul Complex.I_ne_zero
+      (lie_mul_of_lie ρ.comm_yz ρ.comm_zx)]
+
+end Trace
 
 /-! ### The quadrupole coupling of two angular momenta -/
 
