@@ -51,7 +51,7 @@ def ChargeState.flavor (s : ChargeState) : AdditiveQuantumNumbers :=
 
 /-- Decoding the code of a retained state returns its flavour assignment. -/
 @[simp]
-theorem ChargeState.flavor_id (s : ChargeState) :
+theorem ChargeState.flavor_id_eq_some (s : ChargeState) :
     MonteCarloNumber.flavor s.id = some s.flavor :=
   (Option.some_get s.flavor_isSome).symm
 
@@ -76,14 +76,18 @@ theorem isSome_chargeStates_iff {ids charges : List ℤ} :
     (chargeStates ids charges).isSome ↔ ids.length = charges.length := by
   rw [Option.isSome_iff_ne_none, ne_eq, chargeStates_eq_none_iff, not_not]
 
+/-- Successful charge-state decoding requires columns of equal length. -/
+theorem length_eq_of_chargeStates {ids charges : List ℤ} {states : List ChargeState}
+    (h : chargeStates ids charges = some states) : ids.length = charges.length :=
+  isSome_chargeStates_iff.mp (by simp [h])
+
 /-- The output preserves the source pairing and order, omitting precisely the codes outside
 the domain of the flavour assignment. -/
 theorem map_id_charge3_of_chargeStates {ids charges : List ℤ} {states : List ChargeState}
     (h : chargeStates ids charges = some states) :
     states.map (fun s => (s.id, s.charge3)) =
       (ids.zip charges).filter (fun p => (MonteCarloNumber.flavor p.1).isSome) := by
-  have hlen : ids.length = charges.length :=
-    isSome_chargeStates_iff.mp (by simp [h])
+  have hlen := length_eq_of_chargeStates h
   simp only [chargeStates, ite_eq_left hlen, Option.some.injEq] at h
   rw [← h, List.map_filterMap, ← List.filterMap_eq_filter]
   congr 1
@@ -91,15 +95,33 @@ theorem map_id_charge3_of_chargeStates {ids charges : List ℤ} {states : List C
   by_cases hp : (MonteCarloNumber.flavor p.1).isSome <;>
     simp [Option.guard, hp]
 
+private theorem chargeState_pair_injective :
+    Function.Injective (fun s : ChargeState => (s.id, s.charge3)) :=
+  fun _ _ h => ChargeState.ext (congrArg Prod.fst h) (congrArg Prod.snd h)
+
+/-- In columns of equal length, the decoder returns exactly the states whose code-charge
+pairs are the source pairs with a flavour assignment, in source order. -/
+@[simp]
+theorem chargeStates_eq_some_iff {ids charges : List ℤ} {states : List ChargeState} :
+    chargeStates ids charges = some states ↔
+      ids.length = charges.length ∧
+        states.map (fun s => (s.id, s.charge3)) =
+          (ids.zip charges).filter (fun p => (MonteCarloNumber.flavor p.1).isSome) := by
+  refine ⟨fun h => ⟨length_eq_of_chargeStates h, map_id_charge3_of_chargeStates h⟩, ?_⟩
+  rintro ⟨hlen, hpairs⟩
+  obtain ⟨output, houtput⟩ :=
+    Option.isSome_iff_exists.mp (isSome_chargeStates_iff.mpr hlen)
+  have heq : output = states :=
+    chargeState_pair_injective.list_map ((map_id_charge3_of_chargeStates houtput).trans hpairs.symm)
+  exact houtput.trans (congrArg some heq)
+
 /-- A supported charge state occurs exactly when the code and the printed charge occur at
 one common source position. -/
-theorem mem_of_chargeStates_iff {ids charges : List ℤ} {states : List ChargeState}
+theorem mem_iff_exists_getElem?_of_chargeStates {ids charges : List ℤ} {states : List ChargeState}
     (h : chargeStates ids charges = some states) {s : ChargeState} :
     s ∈ states ↔ ∃ i : ℕ, ids[i]? = some s.id ∧ charges[i]? = some s.charge3 := by
-  have hmap : (s.id, s.charge3) ∈ states.map (fun t => (t.id, t.charge3)) ↔ s ∈ states := by
-    simp only [List.mem_map, Prod.mk.injEq]
-    exact ⟨fun ⟨t, ht, hid, hq⟩ => ChargeState.ext hid hq ▸ ht, fun hs => ⟨s, hs, rfl, rfl⟩⟩
-  rw [← hmap, map_id_charge3_of_chargeStates h, List.mem_filter]
+  rw [← List.mem_map_of_injective chargeState_pair_injective,
+    map_id_charge3_of_chargeStates h, List.mem_filter]
   simp only [s.flavor_isSome, and_true, List.mem_iff_getElem?, List.getElem?_zip_eq_some]
 
 /-- A decoded code at a source position supplies an output state at the charge printed there. -/
@@ -108,29 +130,28 @@ theorem exists_mem_of_chargeStates {ids charges : List ℤ} {states : List Charg
     (hid : ids[i]? = some id) (hq : charges[i]? = some q)
     (hf : (MonteCarloNumber.flavor id).isSome) :
     ∃ s ∈ states, s.id = id ∧ s.charge3 = q :=
-  ⟨⟨id, q, hf⟩, (mem_of_chargeStates_iff h).mpr ⟨i, hid, hq⟩, rfl, rfl⟩
+  ⟨⟨id, q, hf⟩, (mem_iff_exists_getElem?_of_chargeStates h).mpr ⟨i, hid, hq⟩, rfl, rfl⟩
+
+/-- The retained code-charge pairs form a sublist of the paired source columns. -/
+theorem map_id_charge3_sublist_of_chargeStates {ids charges : List ℤ} {states : List ChargeState}
+    (h : chargeStates ids charges = some states) :
+    (states.map fun s => (s.id, s.charge3)).Sublist (ids.zip charges) := by
+  rw [map_id_charge3_of_chargeStates h]
+  exact List.filter_sublist
 
 /-- The keys of the resulting charge states form a sublist of the source keys. -/
 theorem map_id_sublist_of_chargeStates {ids charges : List ℤ} {states : List ChargeState}
     (h : chargeStates ids charges = some states) :
     List.Sublist (states.map ChargeState.id) ids := by
-  have hlen : ids.length = charges.length :=
-    isSome_chargeStates_iff.mp (by simp [h])
-  have hs := (List.filter_sublist (l := ids.zip charges)
-    (p := fun p => (MonteCarloNumber.flavor p.1).isSome)).map Prod.fst
-  simpa only [← map_id_charge3_of_chargeStates h, List.map_map, Function.comp_def,
-    List.map_fst_zip hlen.le] using hs
+  simpa only [List.map_map, Function.comp_def, List.map_fst_zip (length_eq_of_chargeStates h).le]
+    using (map_id_charge3_sublist_of_chargeStates h).map Prod.fst
 
 /-- The printed charges of the resulting states form a sublist of the source charges. -/
 theorem map_charge3_sublist_of_chargeStates {ids charges : List ℤ} {states : List ChargeState}
     (h : chargeStates ids charges = some states) :
     List.Sublist (states.map ChargeState.charge3) charges := by
-  have hlen : ids.length = charges.length :=
-    isSome_chargeStates_iff.mp (by simp [h])
-  have hs := (List.filter_sublist (l := ids.zip charges)
-    (p := fun p => (MonteCarloNumber.flavor p.1).isSome)).map Prod.snd
-  simpa only [← map_id_charge3_of_chargeStates h, List.map_map, Function.comp_def,
-    List.map_snd_zip hlen.ge] using hs
+  simpa only [List.map_map, Function.comp_def, List.map_snd_zip (length_eq_of_chargeStates h).ge]
+    using (map_id_charge3_sublist_of_chargeStates h).map Prod.snd
 
 /-- Distinct printed charges in a source row give distinct charges among its retained states. -/
 theorem nodup_map_charge3_of_chargeStates {ids charges : List ℤ} {states : List ChargeState}
