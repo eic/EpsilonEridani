@@ -25,10 +25,9 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 A closed form with vanishing lateral pullbacks has the same integral on the two
 faces normal to the first coordinate. This gives invariance across the box
-when the first coordinate parametrizes a deformation. The result uses
-`TauCeti.integral_extDeriv_Icc`. TauCeti's smooth approximation theorem
-`ContDiffOn.exists_contDiff_norm_sub_lt_and_norm_fderiv_sub_lt` extends the
-vanishing boundary integral to pullbacks of closed forms along `C¹` maps.
+when the first coordinate parametrizes a deformation. The boundary sum also
+vanishes for the pullback along a `C¹` map when the form is `C¹` and closed on
+an open neighborhood of the image.
 -/
 
 public section
@@ -141,7 +140,7 @@ theorem boxBoundarySum_pullback_eq_zero
       ((ω (H x)).compContinuousLinearMap (fderiv ℝ H x))
         (i.removeNth fun j ↦ (Pi.single j 1 : Fin (n + 1) → ℝ))) =
       0 := by
-  -- Approximate the map and its derivative uniformly on the box.
+  -- Use TauCeti's smooth approximation theorem for the map and derivative on the box.
   obtain ⟨V, hV, hKV, hHV⟩ := TauCeti.exists_isOpen_superset_contDiffOn (by simp) hH
   choose G hG hclose using fun k : ℕ ↦
     hHV.exists_contDiff_norm_sub_lt_and_norm_fderiv_sub_lt hV isCompact_Icc hKV

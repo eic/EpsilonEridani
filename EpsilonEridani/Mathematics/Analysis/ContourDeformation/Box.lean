@@ -27,8 +27,7 @@ when every lateral face remains in a complex coordinate hyperplane. This is
 the situation for an imaginary displacement tangent to every face of the
 original real box.
 
-The proof uses the vanishing boundary integral of the pullback along a `C¹` map.
-The homotopy parameter is the first coordinate of the box.
+The homotopy is `C¹`, with the first coordinate of the box as its parameter.
 The complex Jacobian determinants on the two end faces are the pullback
 coefficients of the form. See Eden, Landshoff, Olive and Polkinghorne,
 *The Analytic S-Matrix* (1966), §2.1, for deformation in the analysis of singularities.
@@ -43,17 +42,6 @@ open MeasureTheory Set ContinuousAlternatingMap
 namespace EpsilonEridani.ContourDeformation
 
 variable {n : ℕ}
-
-private theorem insertNth_endpoint_mem_Icc {a b : Fin (n + 1) → ℝ}
-    (hab : ∀ i, a i ≤ b i) (i : Fin (n + 1)) (c : ℝ) (hc : c ∈ ({a i, b i} : Set ℝ))
-    (x : Fin n → ℝ) (hx : x ∈ Icc (a ∘ i.succAbove) (b ∘ i.succAbove)) :
-    i.insertNth c x ∈ Icc a b := by
-  apply Fin.insertNth_mem_Icc.mpr
-  refine ⟨?_, hx⟩
-  rcases (by simpa only [mem_insert_iff, mem_singleton_iff] using hc : c = a i ∨ c = b i)
-    with rfl | rfl
-  · exact left_mem_Icc.mpr (hab i)
-  · exact right_mem_Icc.mpr (hab i)
 
 private theorem pullback_det_apply_face {H : (Fin (n + 1) → ℝ) → Fin n → ℂ}
     {f : (Fin n → ℂ) → ℂ} (i : Fin (n + 1)) (c : ℝ) (x : Fin n → ℝ)
@@ -100,6 +88,8 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
     simp only [setIntegral_measure_zero _ hzero]
   have hstrict (i : Fin (n + 1)) : a i < b i :=
     Fin.cases (lt_of_le_of_ne (hab 0) htime) hspatial i
+  have hend (i : Fin (n + 1)) : ({a i, b i} : Set ℝ) ⊆ Icc (a i) (b i) :=
+    pair_subset (left_mem_Icc.mpr (hab i)) (right_mem_Icc.mpr (hab i))
   -- Pull the closed holomorphic top form back to the real homotopy box.
   let e := Pi.basisFun ℂ (Fin n)
   let eR : Fin (n + 1) → Fin (n + 1) → ℝ := fun i ↦ Pi.single i 1
@@ -120,7 +110,9 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
       (x : Fin n → ℝ) (hx : x ∈ Icc (a ∘ j.succ.succAbove) (b ∘ j.succ.succAbove)) :
       α (j.succ.insertNth c x) (j.succ.removeNth eR) = 0 := by
     obtain ⟨z, hz⟩ := hside j c hc
-    have hmem y hy := insertNth_endpoint_mem_Icc hab j.succ c hc y hy
+    have hmem (y : Fin n → ℝ) (hy : y ∈ Icc (a ∘ j.succ.succAbove) (b ∘ j.succ.succAbove)) :
+        j.succ.insertNth c y ∈ Icc a b :=
+      Fin.insertNth_mem_Icc.mpr ⟨hend j.succ hc, hy⟩
     have hh := (hH _ (hmem x hx)).differentiableAt (by simp)
     have hu : UniqueDiffWithinAt ℝ (Icc (a ∘ j.succ.succAbove) (b ∘ j.succ.succAbove)) x := by
       rw [← Set.pi_univ_Icc] at hx ⊢
@@ -129,9 +121,6 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
       (F := fun y ↦ H (j.succ.insertNth c y)) (k := j)
       hu hx (hh.comp x (hasFDerivAt_finInsertNth_const (𝕜 := ℝ) j.succ c x).differentiableAt)
       (fun y hy ↦ hz _ (hmem y hy) (Fin.insertNth_apply_same ..))
-    -- The general Jacobian lemma uses classical equality; the face formula uses Fin equality.
-    rw [Subsingleton.elim (fun j k : Fin n ↦ Classical.propDecidable (j = k))
-      (inferInstance : DecidableEq (Fin n))] at hd
     simp only [α, ω, η, e, eR]
     simpa only [hd, mul_zero] using pullback_det_apply_face (f := f) j.succ c x hh
   have heq := integral_endFace_eq_of_boxBoundarySum_eq_zero_of_lateral
@@ -141,7 +130,9 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
       ∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ), f (H (Fin.cons c x)) *
         (Matrix.of fun j ↦ fderiv ℝ (fun y ↦ H (Fin.cons c y)) x (Pi.single j 1)).det := by
     refine setIntegral_congr_fun measurableSet_Icc fun x hx ↦ ?_
-    have hh := (hH _ (insertNth_endpoint_mem_Icc hab 0 c hc x hx)).differentiableAt (by simp)
+    have hmem : (0 : Fin (n + 1)).insertNth c x ∈ Icc a b :=
+      Fin.insertNth_mem_Icc.mpr ⟨hend 0 hc, hx⟩
+    have hh := (hH _ hmem).differentiableAt (by simp)
     simp only [α, ω, η, e, eR]
     simpa only [Fin.insertNth_zero', Fin.removeNth_zero] using
       pullback_det_apply_face (f := f) 0 c x hh
@@ -199,10 +190,7 @@ theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
     change J (fun x ↦ H (Fin.cons t x)) = J (fun x ↦ H (Fin.cons 0 x)) at h
     rw [congrArg J (hcons t), congrArg J hflat] at h
     have hreal : J (fun x i ↦ (x i : ℂ)) = ∫ x in Icc a b, f (fun i ↦ (x i : ℂ)) := by
-      have hdet (x : Fin n → ℝ) := det_fderiv_ofReal x
-      rw [Subsingleton.elim (fun j k : Fin n ↦ Classical.propDecidable (j = k))
-        (inferInstance : DecidableEq (Fin n))] at hdet
-      simp only [J, hdet, mul_one]
+      simp only [J, det_fderiv_ofReal, mul_one]
     rw [hreal] at h
     exact h.symm
   · intro j c hc
