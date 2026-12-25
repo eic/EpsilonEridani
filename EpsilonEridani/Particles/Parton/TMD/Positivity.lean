@@ -65,9 +65,11 @@ spin-density matrix `ρ(S) = ½ (1 + S · σ)`, `S = (S_T, S_L)`, is therefore t
 the matrix against `ρ(S)ᵀ ⊗ Γ`, with `Γ` the chirality matrix of the Dirac structure
 (`LeadingTwistProjection.chiralityMatrix`): `1` for `γ⁺`, `σ₃` for `γ⁺γ⁵` and `σ_j` for
 `iσ^{j+}γ⁵`, hence `-(t · σ)` for the Clifford contraction `iσ^{t+}γ⁵ = -t^j iσ^{j+}γ⁵` used by
-the parametrization. `LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix` states that
-this trace is `2` times the parametrization, for each of the three projections and every spin
-vector `(S_L, S_T)`; the factor `2` is common to the three.
+the parametrization. These chirality matrices are posited in the chirality basis, as the standard
+good-component reductions of the three Dirac structures; they are not derived here from gamma
+matrices. `LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix` states that this trace
+is `2` times the parametrization, for each of the three projections and every spin vector
+`(S_L, S_T)`; the factor `2` is common to the three.
 
 The four bounds on the triple `(f₁, g_{1L}, h₁)` — `f1_nonneg`, `abs_g1L_le_f1`, `soffer_tmd`
 and `abs_h1_le_f1` — are the pointwise analogues, at fixed `(x, k_T)`, of the collinear bounds of
@@ -194,7 +196,10 @@ target mass `M`, at transverse parton momentum `kT`, when the eight leading-twis
 values `a` at `kT`; in the helicity basis `(Λ, λ) = (+,+), (+,-), (-,+), (-,-)` of target helicity
 and quark chirality. The transverse momentum enters as `κ = (k_T^x + i k_T^y) / M`
 (`complexMomentum`). The arguments are those of `LeadingTwistProjection.parametrization`, of which
-this is the matrix (`LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix`). -/
+this is the matrix (`LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix`). The rows and
+columns are reordered from the paper's chirality-major order to the target-helicity-major order
+above, and `f_{1T}^⊥` has the sign of `LeadingTwistProjection.parametrization`, opposite to the
+paper's. -/
 def spinDensityMatrix (M : ℝ) (kT : Transverse) (a : LeadingTwistTMD → ℝ) :
     Matrix (Fin 4) (Fin 4) ℂ :=
   mat a (complexMomentum M kT)
@@ -609,7 +614,8 @@ open LeadingTwistTMD
 /-- The matrix of a leading-twist Dirac structure on the two quark chiralities `λ = +, -`, between
 good light-cone components: `1` for `γ⁺`, `σ₃` for `γ⁺γ⁵`, and `-(t · σ)` for `iσ^{t+}γ⁵`, the
 Clifford contraction `-t^j iσ^{j+}γ⁵` of the chirality-flip matrices `σ_j` of `iσ^{j+}γ⁵`. The
-transverse direction `t` enters only the tensor structure. -/
+transverse direction `t` enters only the tensor structure. These matrices are posited in the
+chirality basis, not derived here from the gamma matrices. -/
 def chiralityMatrix (P : LeadingTwistProjection) (t : Transverse) : Matrix (Fin 2) (Fin 2) ℂ :=
   match P with
   | vector => 1
@@ -651,13 +657,14 @@ theorem trace_kronecker_mul_spinDensityMatrix (P : LeadingTwistProjection) (M : 
   have e₀₁ : finProdFinEquiv ((0 : Fin 2), (1 : Fin 2)) = (1 : Fin 4) := rfl
   have e₁₀ : finProdFinEquiv ((1 : Fin 2), (0 : Fin 2)) = (2 : Fin 4) := rfl
   have e₁₁ : finProdFinEquiv ((1 : Fin 2), (1 : Fin 2)) = (3 : Fin 4) := rfl
-  cases P <;>
+  cases P <;> apply Complex.ext <;>
     simp [Matrix.trace, Fintype.sum_prod_type, Fin.sum_univ_two, Fin.sum_univ_three,
       Matrix.mul_apply, PauliMatrix.vectorMatrix,
       PauliMatrix.pauliMatrix, e₀₀, e₀₁, e₁₀, e₁₁, complexMomentum_def,
       EuclideanSpace.areaForm_orientation_apply, EuclideanSpace.norm_sq_eq,
-      PiLp.inner_apply] <;>
-    ring_nf <;> simp only [I_sq, I_pow_four] <;> ring
+      PiLp.inner_apply, (sq : ∀ z : ℂ, z ^ 2 = z * z),
+      -Complex.ofReal_pow] <;>
+    ring
 
 end LeadingTwistProjection
 
