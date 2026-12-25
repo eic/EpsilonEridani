@@ -49,7 +49,11 @@ where `ρ_zz` is a component of `reInFrame F ρ` and the coefficients (`lambdaTh
 functionals of the components of `reInFrame F ρ`, for instance
 `λ_θ = (tr ρ - 3 ρ_zz) / (tr ρ + ρ_zz)`. The last two vanish when `ρ` is symmetric under
 reflection in the production plane. The coefficients are homogeneous of degree zero in `ρ`
-(`lambdaTheta_smul` and its siblings), so the trace of `ρ` need not be normalised.
+(`lambdaTheta_smul` and its siblings), so the trace of `ρ` need not be normalised. Their
+numerators are components of the tensor polarization `EpsilonEridani.Spin.tensorPolarization` of
+`reInFrame F ρ` (`lambdaTheta_eq_re_tensorPolarization` and its siblings), and the distribution
+itself is affine in the tensor polarization of `ρ`
+(`decayAngularDistribution_eq_tensorPolarization`).
 
 ## Results
 
@@ -140,6 +144,16 @@ theorem posSemidef_reInFrame {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemi
   have := hρ.map_rclikeRe.mul_mul_conjTranspose_same (F : Matrix (Fin 3) (Fin 3) ℝ)
   rwa [h, conjTranspose_eq_transpose_of_trivial, ← reInFrame_def] at this
 
+/-- A real matrix `R` of components in the frame `F`, carried back to the fixed basis as
+`Fᵀ R F`, has components `R` in the frame `F`. -/
+theorem reInFrame_transpose_mul_mul_map_ofReal (R : Matrix (Fin 3) (Fin 3) ℝ) :
+    reInFrame F (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F).map ((↑) : ℝ → ℂ)) = R := by
+  have hA := orthogonalGroup.coe_mul_transpose F
+  have h : (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F).map ((↑) : ℝ → ℂ)).map Complex.re =
+      (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F := by ext; simp
+  rw [reInFrame_def, h, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hA, Matrix.one_mul,
+    Matrix.mul_assoc, hA, Matrix.mul_one]
+
 /-- The angular distribution, up to normalisation, of the decay of a spin-one state with density
 matrix `ρ` into a final state of angular-momentum projection `±1` along the direction `n`, such
 as a pair of massless fermions: `tr (ρ (n · S)²)`, the probability that the spin projection of the
@@ -162,6 +176,15 @@ theorem decayAngularDistribution_eq (n : Fin 3 → ℝ) :
   simp only [trace, diag_apply, Matrix.mul_apply, Matrix.map_apply, vecMulVec_apply,
     Complex.re_sum, Complex.re_mul_ofReal, dotProduct, mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+/-- The angular distribution in terms of the tensor polarization `Pᵢⱼ` of `ρ`:
+`(2/3) |n|² tr ρ + (1/3) ∑ᵢⱼ nᵢ nⱼ Re Pᵢⱼ`, from `(n · S)² = (2/3) |n|² + (1/3) ∑ᵢⱼ nᵢ nⱼ Σᵢⱼ`. -/
+theorem decayAngularDistribution_eq_tensorPolarization (n : Fin 3 → ℝ) :
+    decayAngularDistribution ρ n = 2 / 3 * (n ⬝ᵥ n) * ρ.trace.re +
+      1 / 3 * ∑ i, ∑ j, n i * n j * (Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re := by
+  rw [decayAngularDistribution_eq]
+  simp [Spin.tensorPolarization_spinOneMatrix, Fin.sum_univ_three, dotProduct, mulVec]
+  ring
 
 /-- The frame-rotation law of the angular distribution: in a direction with Cartesian components
 `m` in the frame `F`, the distribution is computed from the components `reInFrame F ρ`. -/
@@ -228,6 +251,67 @@ theorem lambdaPhiPerp_def : lambdaPhiPerp F ρ =
 theorem lambdaThetaPhiPerp_def : lambdaThetaPhiPerp F ρ =
     -(reInFrame F ρ 1 2 + reInFrame F ρ 2 1) / (ρ.trace.re + reInFrame F ρ 2 2) :=
   (rfl)
+
+/-- The real part of the tensor polarization of the components `R = reInFrame F ρ`, regarded as a
+density matrix: `Re Pᵢⱼ = δᵢⱼ tr ρ - (3/2) (Rᵢⱼ + Rⱼᵢ)`. -/
+theorem re_tensorPolarization_spinOneMatrix_reInFrame (i j : Fin 3) :
+    (Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map ((↑) : ℝ → ℂ)) i j).re =
+      (if i = j then ρ.trace.re else 0) - 3 / 2 * (reInFrame F ρ i j + reInFrame F ρ j i) := by
+  have ht : ((reInFrame F ρ).map ((↑) : ℝ → ℂ)).trace = (ρ.trace.re : ℂ) := by
+    rw [← trace_reInFrame F ρ]
+    simp [trace]
+  rw [Spin.tensorPolarization_spinOneMatrix, ht]
+  split_ifs <;> simp
+
+/-- The numerator of `λ_θ` is the tensor polarization `P_zz` of the components of `ρ` in the
+frame `F`. -/
+theorem lambdaTheta_eq_re_tensorPolarization :
+    lambdaTheta F ρ =
+      (Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map (↑)) 2 2).re /
+        (ρ.trace.re + reInFrame F ρ 2 2) := by
+  rw [re_tensorPolarization_spinOneMatrix_reInFrame, lambdaTheta_def, ite_eq_left rfl]
+  ring
+
+/-- The numerator of `λ_φ` is a third of `P_xx - P_yy`, in terms of the tensor polarization of the
+components of `ρ` in the frame `F`. -/
+theorem lambdaPhi_eq_re_tensorPolarization :
+    lambdaPhi F ρ =
+      ((Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map (↑)) 0 0).re -
+        (Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map (↑)) 1 1).re) /
+        (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
+  rw [re_tensorPolarization_spinOneMatrix_reInFrame, re_tensorPolarization_spinOneMatrix_reInFrame,
+    lambdaPhi_def, ite_eq_left rfl, ite_eq_left rfl, ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
+  ring_nf
+
+/-- The numerator of `λ_θφ` is two thirds of `P_xz`, in terms of the tensor polarization of the
+components of `ρ` in the frame `F`. -/
+theorem lambdaThetaPhi_eq_re_tensorPolarization :
+    lambdaThetaPhi F ρ =
+      2 * (Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map (↑)) 0 2).re /
+        (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
+  rw [re_tensorPolarization_spinOneMatrix_reInFrame, lambdaThetaPhi_def, ite_eq_right (by decide),
+    ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
+  ring_nf
+
+/-- The numerator of `λ_φ^⊥` is two thirds of `P_xy`, in terms of the tensor polarization of the
+components of `ρ` in the frame `F`. -/
+theorem lambdaPhiPerp_eq_re_tensorPolarization :
+    lambdaPhiPerp F ρ =
+      2 * (Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map (↑)) 0 1).re /
+        (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
+  rw [re_tensorPolarization_spinOneMatrix_reInFrame, lambdaPhiPerp_def, ite_eq_right (by decide),
+    ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
+  ring_nf
+
+/-- The numerator of `λ_θφ^⊥` is two thirds of `P_yz`, in terms of the tensor polarization of the
+components of `ρ` in the frame `F`. -/
+theorem lambdaThetaPhiPerp_eq_re_tensorPolarization :
+    lambdaThetaPhiPerp F ρ =
+      2 * (Spin.tensorPolarization Spin.spinOneMatrix ((reInFrame F ρ).map (↑)) 1 2).re /
+        (3 * (ρ.trace.re + reInFrame F ρ 2 2)) := by
+  rw [re_tensorPolarization_spinOneMatrix_reInFrame, lambdaThetaPhiPerp_def,
+    ite_eq_right (by decide), ← mul_div_mul_left _ _ (three_ne_zero' ℝ)]
+  ring_nf
 
 /-- Rescaling `ρ` by a real number rescales each of its components in the frame `F`. -/
 theorem reInFrame_smul_apply (c : ℝ) (i j : Fin 3) :
@@ -335,7 +419,7 @@ theorem lambda_mem_polarizationRegion {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : �
   have hy := hR.diag_nonneg (i := 1)
   have hz := hR.diag_nonneg (i := 2)
   have hc := hR.sq_apply_le 0 2
-  have hsymm : R 2 0 = R 0 2 := by simpa using hR.1.apply 0 2
+  have hsymm : R 2 0 = R 0 2 := by simpa using hR.isHermitian.apply 0 2
   rw [hsymm]
   refine ⟨?_, abs_le.mpr ⟨?_, ?_⟩, ?_⟩
   · rw [div_le_one hD]; linarith
@@ -377,13 +461,7 @@ theorem exists_posSemidef_of_mem_polarizationRegion {p : ℝ × ℝ × ℝ}
     field_simp
     ring
   have hA := orthogonalGroup.coe_mul_transpose F
-  have hre : reInFrame F (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R₀ * F).map ((↑) : ℝ → ℂ)) = R₀ := by
-    have : (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R₀ * F).map ((↑) : ℝ → ℂ)).map Complex.re =
-        (F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R₀ * F := by ext; simp
-    -- cancel `F Fᵀ = 1` on the left, then on the right
-    rw [reInFrame_def, this]
-    simp only [← Matrix.mul_assoc, hA, Matrix.one_mul]
-    simp [Matrix.mul_assoc, hA]
+  have hre := reInFrame_transpose_mul_mul_map_ofReal F R₀
   set A := (F : Matrix (Fin 3) (Fin 3) ℝ)
   have hρtr : ((Aᵀ * R₀ * A).map ((↑) : ℝ → ℂ)).trace = 1 := by
     have h : (Aᵀ * R₀ * A).trace = 1 := by rw [trace_mul_cycle, hA, Matrix.one_mul, htr]

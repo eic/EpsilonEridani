@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Tactic.Linarith
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 
 
 /-!
@@ -215,20 +216,16 @@ minor `p r - q²` of that block are non-negative. -/
 lemma posSemidef_fin_three_xz_iff {p s r q : ℝ} :
     (!![p, 0, q; 0, s, 0; q, 0, r] : Matrix (Fin 3) (Fin 3) ℝ).PosSemidef ↔
       0 ≤ p ∧ 0 ≤ s ∧ 0 ≤ r ∧ q ^ 2 ≤ p * r := by
-  refine ⟨fun h => ?_, fun ⟨hp, hs, hr, hq⟩ => ?_⟩
-  · simpa using ⟨h.diag_nonneg (i := 0), h.diag_nonneg (i := 1), h.diag_nonneg (i := 2),
-      h.sq_apply_le 0 2⟩
-  refine posSemidef_iff_dotProduct_mulVec.mpr ⟨?_, fun x => ?_⟩
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  -- the `xz` block is a non-negative binary quadratic form
-  have h₁ : 0 ≤ p * x 0 ^ 2 + 2 * q * x 0 * x 2 + r * x 2 ^ 2 := by
-    rcases hp.eq_or_lt with h₀ | h₀
-    · have hq₀ : q = 0 := by nlinarith [sq_nonneg q]
-      subst hq₀ h₀
-      nlinarith [mul_nonneg hr (sq_nonneg (x 2))]
-    · nlinarith [sq_nonneg (p * x 0 + q * x 2), mul_nonneg (sub_nonneg.mpr hq) (sq_nonneg (x 2))]
-  simp [dotProduct, mulVec, Fin.sum_univ_three]
-  nlinarith [mul_nonneg hs (sq_nonneg (x 1))]
+  -- reorder the coordinates as `(x, z) ⊕ y`, which makes the matrix block diagonal, and apply
+  -- the `2 × 2` criterion to the `xz` block
+  have h : (!![p, 0, q; 0, s, 0; q, 0, r] : Matrix (Fin 3) (Fin 3) ℝ).submatrix
+      (finSumFinEquiv.trans (Equiv.swap 1 2)) (finSumFinEquiv.trans (Equiv.swap 1 2)) =
+      fromBlocks !![p, q; q, r] 0 0 (diagonal ![s]) := by
+    ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> rfl
+  have h₂ := posSemidef_fin_two_ofReal_iff (𝕜 := ℝ) p q r
+  simp only [RCLike.ofReal_real_eq_id, id] at h₂
+  rw [← posSemidef_submatrix_equiv, h, posSemidef_fromBlocks_zero₁₂_zero₂₁_iff,
+    posSemidef_diagonal_iff, Fin.forall_fin_one, h₂, Matrix.cons_val_zero]
+  tauto
 
 end Matrix
