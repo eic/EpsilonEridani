@@ -556,16 +556,24 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment
   obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
   have hA := hf.hasDerivAt_mellinMoment
     (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
-  -- The moment of the right-hand side is the coupling times the Mellin transform of the generator.
+  -- The moment of the right-hand side is the coupling times the moment of the generator.
+  have hpull : ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ =
+      αs (Real.exp τ) / (2 * Real.pi) *
+        ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGenerator C (fun j w => f j w (Real.exp τ)) i x := by
+    rw [← integral_const_mul]
+    congr 1 with x
+    rw [dglapGeneratorRhsLogScale_def]
+    ring
+  -- The moment of the generator is its Mellin transform at `n + 1`, which `hC` evaluates.
+  have hgen := congrFun (hC τ) i
+  rw [Convolution.mellinDis_natCast_add_one_eq_ofReal] at hgen
+  simp only [Convolution.mellinDis_eq_mellinMoment] at hgen
   have hvalue : ((∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ : ℝ) : ℂ) =
       momentRhs S n τ (momentVector f n τ) i := by
-    unfold momentVector
-    simp_rw [dglapGeneratorRhsLogScale_def, mul_left_comm _ (αs (Real.exp τ) / (2 * Real.pi)),
-      integral_const_mul]
-    rw [momentRhs_eq_smul_mulVec, Pi.smul_apply, smul_eq_mul, hα, Complex.ofReal_mul,
-      ← Convolution.mellinDis_natCast_add_one_eq_ofReal, congrFun (hC τ) i]
-    simp only [Convolution.mellinDis_eq_mellinMoment]
+    rw [hpull, Complex.ofReal_mul, hgen]
+    simp only [momentRhs, momentVector_apply, hα, Matrix.mulVec, dotProduct]
   rw [← hvalue]
+  simp only [momentVector_apply]
   exact hA.ofReal_comp
 
 end Equation

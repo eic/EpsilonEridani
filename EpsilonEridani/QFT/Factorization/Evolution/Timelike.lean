@@ -134,10 +134,10 @@ theorem loTimelikeKernelMatrix_apply (i j : Species Flavor) :
 variable [Fintype Flavor]
 
 /-- **The leading-order timelike generator in moment space, at a real index.** For `σ > 1`, if
-the transforms of the densities converge at `σ` and the Mellin integrands of
-`[1 / (1 - z)]₊ ⊗ f_t` converge absolutely, then `M[A^T f](σ)` is the flavour-blind matrix of
-the kernel moments `M[P_qq](σ)`, `M[P_gq](σ)`, `M[P_qg](σ)`, `M[P_gg](σ)` applied to
-`M[f](σ)`. -/
+the transforms of the family `f` converge at `σ` and the Mellin integrands of
+`[1 / (1 - z)]₊ ⊗ f_t` converge absolutely, then the transform at `σ` of
+`dglapGenerator (loTimelikeKernelMatrix c) f` is the flavour-blind matrix of the kernel moments
+`M[P_qq](σ)`, `M[P_gq](σ)`, `M[P_qg](σ)`, `M[P_gg](σ)` applied to `M[f](σ)`. -/
 theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix {f : Species Flavor → ℝ → ℝ} {σ : ℝ}
     (hσ : 1 < σ) (hf : ∀ t, Convolution.MellinDisConvergent (f t) σ)
     (hint : ∀ t, IntegrableOn
@@ -157,8 +157,9 @@ theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix {f : Species Flavor → 
 
 /-- **The moment transform intertwines the leading-order timelike generator with the transposed
 anomalous-dimension matrix.** At a natural index `n ≥ 2`, under the hypotheses of
-`mellinDis_dglapGenerator_loTimelikeKernelMatrix`, `M[A^T f](n) = γ(n)ᵀ M[f](n)`, where `γ(n)ᵀ`
-is the flavour-blind matrix of `γ_qq(n)`, `γ_gq(n)`, `γ_qg(n)` and `γ_gg(n)`. -/
+`mellinDis_dglapGenerator_loTimelikeKernelMatrix`, the transform at `n` of
+`dglapGenerator (loTimelikeKernelMatrix c) f` is `γ(n)ᵀ M[f](n)`, where `γ(n)ᵀ` is the
+flavour-blind matrix of `γ_qq(n)`, `γ_gq(n)`, `γ_qg(n)` and `γ_gg(n)`. -/
 theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast {f : Species Flavor → ℝ → ℝ}
     {n : ℕ} (hn : 2 ≤ n) (hf : ∀ t, Convolution.MellinDisConvergent (f t) n)
     (hint : ∀ t, IntegrableOn
@@ -227,11 +228,8 @@ theorem isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation {αs : Run
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs (D h) i z s| ≤ bound z) :
     IsMomentSolution S n fun τ j => ((zMoment D n h j (Real.exp τ) : ℝ) : ℂ) := by
-  -- The `z`-moments of `D h` are its moments `mellinMoment (D h)` as a family in the partons.
-  have hzmoment (j : Species Flavor) (Q2 : ℝ) :
-      zMoment D n h j Q2 = PDF.mellinMoment (D h) n j Q2 := by
-    rw [zMoment_eq_intervalIntegral, PDF.mellinMoment_eq_intervalIntegral]
-  simp only [hzmoment]
+  -- The `z`-moments of `D h` are the moment vector of `D h` as a family in the partons.
+  simp only [zMoment_eq_mellinMoment, ← momentVector_apply]
   refine ((isLOTimelikeDGLAPLogScaleEquation_iff c).mp hD h).isMomentSolution_mellinMoment hα
     hint hbound fun τ => ?_
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
@@ -270,12 +268,16 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
   let S : DglapMomentSystem (Species Flavor) :=
     ⟨fun _ => flavorBlindMatrix (gammaQQ c 2) (gammaGQ c 2) (gammaQG c 2) (gammaGG c 2),
       fun τ => αs (Real.exp τ), hα⟩
+  -- By construction `S` has the constant matrix `γ(2)ᵀ` and the log-scale coupling of `αs`.
+  have hSγ (N : ℂ) : S.gamma N =
+      flavorBlindMatrix (gammaQQ c 2) (gammaGQ c 2) (gammaQG c 2) (gammaGG c 2) := rfl
+  have hSα : S.alphaSLogScale = fun τ => αs (Real.exp τ) := rfl
   have h2 : ((1 : ℕ) : ℂ) + 1 = 2 := by norm_num
-  refine sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two c hnf (S := S) rfl
+  refine sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two c hnf (S := S) (hSγ _)
     (fun h => ?_) hQ2₀ hQ2 h₀ i
   have key := isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation c hD le_rfl (S := S)
-    rfl (by rw [h2]) h (by simpa only [pow_one] using hint h) (by rw [h2]; exact hplus h)
-    (by simpa only [pow_one] using hbound h)
+    hSα ((hSγ _).trans (by rw [h2])) h (by simpa only [pow_one] using hint h)
+    (by rw [h2]; exact hplus h) (by simpa only [pow_one] using hbound h)
   rw [momentumMomentIndex_eq_one]
   simpa only [Nat.cast_one] using key
 
