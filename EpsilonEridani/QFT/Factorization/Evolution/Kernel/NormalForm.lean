@@ -65,6 +65,8 @@ converges.
 * `EpsilonEridani.QFT.Factorization.Evolution.KernelForm`: a kernel in normal form.
 * `KernelForm.pairing P φ`: the action `⟨P, φ⟩` of the kernel on a test function.
 * `KernelForm.moment P N`: the Mellin moment `⟨P, z ^ (N - 1)⟩` at a real index `N`.
+* `KernelForm.complexMoment P N`: the corresponding moment at a complex index, agreeing with
+  the real moment via `KernelForm.complexMoment_ofReal`.
 
 ## Main results
 
@@ -85,9 +87,8 @@ converges.
   integrability required by `CoefficientFunctional.mellinDis_convolve_plusOneMinus`.
   `KernelForm.mellinDis_convolve_pairing_ofReal` is its form `M[P ⊗ f](σ) = M[P](σ) M[f](σ)` at a
   real index.
-* `KernelForm.mellinDis_convolve_pairing_eq_sub_complexHarmonic_add_mul`: for `Re N > 0` the plus
-  part contributes `-p S₁(N - 1)`, with `S₁` the continued harmonic sum, so that
-  `M[P ⊗ f](N) = (M[r](N) - p S₁(N - 1) + d) M[f](N)` at every complex index of the half-plane.
+* `KernelForm.complexMoment_eq_sub_complexHarmonic_add`: for `Re N > 0` the plus part contributes
+  `-p S₁(N - 1)`, with `S₁` the continued harmonic sum.
 * `KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add`: the moment at a real index
   `σ > 0` is `∫₀¹ r z z ^ (σ - 1) dz - p S₁(σ - 1) + d`, the real-index form of
   `KernelForm.pairing_pow`.
@@ -304,6 +305,37 @@ theorem mellinDisConvergent_convolve_pairing (P : KernelForm) {f : ℝ → ℝ} 
     (((hr.mellinConv hf).add (mellinDisConvergent_plusCoeff_mul_convolve P hint)).add
       (hf.const_mul _))
 
+/-- The moment of a kernel in normal form at a complex index. The test power contributes
+its ordinary Mellin integral against the regular part, its endpoint-subtracted integral against
+the plus part, and its value one against the delta part. -/
+noncomputable def complexMoment (P : KernelForm) (N : ℂ) : ℂ :=
+  Convolution.mellinDis P.regular N +
+    P.plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) + P.deltaCoeff
+
+/-- The complex moment as the sum of the three contributions of the normal form. -/
+theorem complexMoment_def (P : KernelForm) (N : ℂ) :
+    P.complexMoment N = Convolution.mellinDis P.regular N +
+      P.plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) + P.deltaCoeff :=
+  (rfl)
+
+/-- At a real index the complex moment is the real pairing, included into `ℂ`. -/
+@[simp]
+theorem complexMoment_ofReal (P : KernelForm) (σ : ℝ) :
+    P.complexMoment σ = (P.moment σ : ℂ) := by
+  rw [complexMoment_def, ← ofReal_plusOneMinus_rpow_sub_one,
+    Convolution.mellinDis_ofReal_eq_ofReal, moment_def, pairing_def,
+    intervalIntegral.integral_of_le zero_le_one]
+  simp only [Real.one_rpow, mul_one, mul_comm (P.regular _), Complex.ofReal_add,
+    Complex.ofReal_mul]
+
+/-- On `Re N > 0` the plus part of the complex moment contributes `-p S₁(N - 1)`. -/
+theorem complexMoment_eq_sub_complexHarmonic_add (P : KernelForm) {N : ℂ} (hN : 0 < N.re) :
+    P.complexMoment N =
+      Convolution.mellinDis P.regular N - P.plusCoeff * complexHarmonic (N - 1) +
+        P.deltaCoeff := by
+  rw [complexMoment_def, integral_cpow_sub_one_sub_one_div_one_sub hN]
+  ring
+
 /-- **The convolution theorem for kernels in normal form.** At an index `N` at which the Mellin
 transforms of the regular part and of the density converge, and either the kernel has no plus part
 or the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f` converges absolutely as a double integral over the
@@ -324,9 +356,7 @@ theorem mellinDis_convolve_pairing (P : KernelForm) {f : ℝ → ℝ} {N : ℂ}
       (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N)
       (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.mellinDis (CoefficientFunctional.convolve P.pairing f) N =
-      (Convolution.mellinDis P.regular N +
-        P.plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) + P.deltaCoeff) *
-        Convolution.mellinDis f N := by
+      P.complexMoment N * Convolution.mellinDis f N := by
   -- The regular part, through the convolution theorem for integrable kernels.
   have hc := hr.mellinConv hf
   have hreg := Convolution.mellinDis_mellinConv hr hf
@@ -344,7 +374,7 @@ theorem mellinDis_convolve_pairing (P : KernelForm) {f : ℝ → ℝ} {N : ℂ}
   have hdelta := Convolution.mellinDis_const_mul P.deltaCoeff f N
   rw [Convolution.mellinDis_congr_ae (convolve_pairing_ae_eq P f),
     Convolution.mellinDis_add _ _ _ (hc.add hp) (hf.const_mul _),
-    Convolution.mellinDis_add _ _ _ hc hp, hreg, hplus, hdelta]
+    Convolution.mellinDis_add _ _ _ hc hp, hreg, hplus, hdelta, complexMoment_def]
   ring
 
 /-- **The convolution theorem for kernels in normal form at a real index.** At a real index `σ`
@@ -363,30 +393,7 @@ theorem mellinDis_convolve_pairing_ofReal (P : KernelForm) {f : ℝ → ℝ} {σ
       (Ioc 0 1 ×ˢ Ioc 0 1)) :
     Convolution.mellinDis (CoefficientFunctional.convolve P.pairing f) σ =
       P.moment σ * Convolution.mellinDis f σ := by
-  rw [mellinDis_convolve_pairing P hr hf hint, ← ofReal_plusOneMinus_rpow_sub_one,
-    Convolution.mellinDis_ofReal_eq_ofReal, moment_def, pairing_def,
-    intervalIntegral.integral_of_le zero_le_one]
-  simp only [Real.one_rpow, mul_one, mul_comm (P.regular _), Complex.ofReal_add,
-    Complex.ofReal_mul]
-
-/-- **The convolution theorem for kernels in normal form, with harmonic sums.** On the half-plane
-`Re N > 0`, under the hypotheses of `mellinDis_convolve_pairing`, the Mellin transform of the
-convolution `P ⊗ f` is `(M[r](N) - p S₁(N - 1) + d) M[f](N)`, with `S₁` the first harmonic sum
-continued through the digamma function: the plus part contributes the moment
-`∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz = -S₁(N - 1)`
-(`EpsilonEridani.integral_cpow_sub_one_sub_one_div_one_sub`). This is the form of the convolution
-theorem on the complex contour of the inverse Mellin transform. -/
-theorem mellinDis_convolve_pairing_eq_sub_complexHarmonic_add_mul (P : KernelForm) {f : ℝ → ℝ}
-    {N : ℂ} (hN : 0 < N.re) (hr : Convolution.MellinDisConvergent P.regular N)
-    (hf : Convolution.MellinDisConvergent f N)
-    (hint : P.plusCoeff = 0 ∨ IntegrableOn
-      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) f N)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    Convolution.mellinDis (CoefficientFunctional.convolve P.pairing f) N =
-      (Convolution.mellinDis P.regular N - P.plusCoeff * complexHarmonic (N - 1) +
-        P.deltaCoeff) * Convolution.mellinDis f N := by
-  rw [mellinDis_convolve_pairing P hr hf hint, integral_cpow_sub_one_sub_one_div_one_sub hN]
-  ring
+  rw [mellinDis_convolve_pairing P hr hf hint, complexMoment_ofReal]
 
 /-- **Natural moments of a kernel.** The pairing with `z ^ n` is
 `∫₀¹ r z * z ^ n dz - p H_n + d`: the plus part contributes the harmonic number `H_n` and the

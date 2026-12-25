@@ -28,9 +28,9 @@ closed forms
 * `γ_gg(N) = 2 C_A [-S₁(N) + 1/(N-1) - 1/N + 1/(N+1) - 1/(N+2)] + (11/6) C_A - (2/3) n_f T_F`
 
 are meromorphic functions on the whole complex `N`-plane. Each agrees with the kernel moment on
-the real half-line where that moment converges: `N > 0` for `P_qq` and `P_qg`, and `N > 1` for
-`P_gq` and `P_gg`. They are normalised to `α_s / (2π)`, as
-the kernels are, and the inverse Mellin transform that reconstructs the densities integrates them
+the complex half-plane of absolute convergence: `Re N > 0` for `P_qq` and `P_qg`, and
+`Re N > 1` for `P_gq` and `P_gg` (for nonzero colour factors). They are normalised to
+`α_s / (2π)`, as the kernels are. The inverse Mellin transform integrates them
 along a contour in the complex plane, to the right of their rightmost singularity.
 
 The singlet anomalous-dimension matrix `γ^S(N)` acts on the pair `(Σ, g)` of the quark singlet
@@ -58,6 +58,10 @@ the real index `N` decreases to `1`.
 * `gammaS`: the singlet anomalous-dimension matrix in the basis `(Σ, g)`.
 
 ## Main statements
+
+* `gammaQQ_eq_complexMoment`, `gammaQG_eq_complexMoment`, `gammaGQ_eq_complexMoment`,
+  `gammaGG_eq_complexMoment`: the complex moments of the four kernels on their convergence
+  half-planes, as computed from the regular, plus and delta parts.
 
 * `gammaQQ_ofReal_eq_moment`, `gammaGG_ofReal_eq_moment`: the continuations agree with the kernel
   moments on the real half-lines `N > 0` and `N > 1`, and `gammaQQ_natCast_eq_moment`,
@@ -170,18 +174,62 @@ theorem gammaQGSinglet_apply (N : ℂ) : gammaQGSinglet c N = 2 * c.nF * gammaQG
 
 /-! ### Agreement with the kernel moments -/
 
-/-- `γ_qq` continues the moments of `P_qq` from the real half-line `N > 0`, on which the moment
-`M[P_qq](N) = -C_F (1/N + 1/(N + 1)) - 2 C_F S₁(N - 1) + (3/2) C_F` converges. -/
-theorem gammaQQ_ofReal_eq_moment {N : ℝ} (hN : 0 < N) : gammaQQ c N = (pqq c).moment N := by
-  have h0 : (N : ℂ) ≠ 0 := ofReal_ne_zero.2 hN.ne'
-  have h1 : (N : ℂ) + 1 ≠ 0 := by exact_mod_cast (by linarith : 0 < N + 1).ne'
-  rw [KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add _ hN,
-    integral_pqq_regular_mul_rpow c hN,
-    complexHarmonic_sub_one (ne_neg_natCast_of_re_pos (by simpa using hN)), gammaQQ_apply,
+/-- The non-singlet anomalous dimension is the moment of `P_qq` on `0 < Re N`. -/
+theorem gammaQQ_eq_complexMoment {N : ℂ} (hN : 0 < N.re) :
+    gammaQQ c N = (pqq c).complexMoment N := by
+  have h0 := ne_zero_of_re_pos hN
+  have h1 : N + 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  rw [KernelForm.complexMoment_eq_sub_complexHarmonic_add _ hN, mellinDis_pqq_regular c hN,
+    complexHarmonic_sub_one (ne_neg_natCast_of_re_pos hN), gammaQQ_apply,
     pqq_plusCoeff, pqq_deltaCoeff]
   push_cast
   field_simp
   ring
+
+/-- The quark-in-gluon anomalous dimension per flavour is the moment of `P_qg` on
+`0 < Re N`. -/
+theorem gammaQG_eq_complexMoment {N : ℂ} (hN : 0 < N.re) :
+    gammaQG c N = (pqg c).complexMoment N := by
+  have h0 := ne_zero_of_re_pos hN
+  have h1 : N + 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  have h2 : N + 2 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  rw [KernelForm.complexMoment_eq_sub_complexHarmonic_add _ hN, mellinDis_pqg_regular c hN,
+    gammaQG_apply, pqg_plusCoeff, pqg_deltaCoeff]
+  simp only [ofReal_zero, zero_mul, sub_zero, add_zero]
+  field_simp
+  ring
+
+/-- The gluon-in-quark anomalous dimension is the moment of `P_gq` on `1 < Re N`. -/
+theorem gammaGQ_eq_complexMoment {N : ℂ} (hN : 1 < N.re) :
+    gammaGQ c N = (pgq c).complexMoment N := by
+  have hN0 : 0 < N.re := by linarith
+  have hm : N - 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  have h0 := ne_zero_of_re_pos hN0
+  have h1 : N + 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  rw [KernelForm.complexMoment_eq_sub_complexHarmonic_add _ hN0, mellinDis_pgq_regular c hN,
+    gammaGQ_apply, pgq_plusCoeff, pgq_deltaCoeff]
+  simp only [ofReal_zero, zero_mul, sub_zero, add_zero]
+  field_simp
+  ring
+
+/-- The gluon-in-gluon anomalous dimension is the moment of `P_gg` on `1 < Re N`. -/
+theorem gammaGG_eq_complexMoment {N : ℂ} (hN : 1 < N.re) :
+    gammaGG c N = (pgg c).complexMoment N := by
+  have hN0 : 0 < N.re := by linarith
+  have hm : N - 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  have h0 := ne_zero_of_re_pos hN0
+  have h1 : N + 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  have h2 : N + 2 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
+  rw [KernelForm.complexMoment_eq_sub_complexHarmonic_add _ hN0, mellinDis_pgg_regular c hN,
+    complexHarmonic_sub_one (ne_neg_natCast_of_re_pos hN0), gammaGG_apply,
+    pgg_plusCoeff, pgg_deltaCoeff]
+  push_cast
+  field_simp
+  ring
+
+/-- `γ_qq` agrees with the real moment of `P_qq` for `N > 0`. -/
+theorem gammaQQ_ofReal_eq_moment {N : ℝ} (hN : 0 < N) : gammaQQ c N = (pqq c).moment N := by
+  simpa using gammaQQ_eq_complexMoment c (N := N) (by simpa)
 
 /-- `γ_qq` continues the moments of `P_qq` from the natural indices `N ≥ 1`. -/
 theorem gammaQQ_natCast_eq_moment {n : ℕ} (hn : n ≠ 0) : gammaQQ c n = (pqq c).moment n := by
@@ -189,16 +237,12 @@ theorem gammaQQ_natCast_eq_moment {n : ℕ} (hn : n ≠ 0) : gammaQQ c n = (pqq 
 
 /-- `γ_gq` continues the moments of `P_gq` from the real half-line `N > 1`. -/
 theorem gammaGQ_ofReal_eq_moment {N : ℝ} (hN : 1 < N) : gammaGQ c N = (pgq c).moment N := by
-  rw [moment_pgq c hN, gammaGQ_apply]
-  push_cast
-  ring
+  simpa using gammaGQ_eq_complexMoment c (N := N) (by simpa)
 
 /-- `γ_qg` continues the moments of the per-flavour kernel `P_qg` from the real half-line
 `N > 0`. -/
 theorem gammaQG_ofReal_eq_moment {N : ℝ} (hN : 0 < N) : gammaQG c N = (pqg c).moment N := by
-  rw [moment_pqg c hN, gammaQG_apply]
-  push_cast
-  ring
+  simpa using gammaQG_eq_complexMoment c (N := N) (by simpa)
 
 /-- The singlet-normalised `2 n_f γ_qg` continues the moments of `pqgSinglet` from the real
 half-line `N > 0`. -/
@@ -211,17 +255,7 @@ theorem gammaQGSinglet_ofReal_eq_moment {N : ℝ} (hN : 0 < N) :
 /-- `γ_gg` continues the moments of `P_gg` from the real half-line `N > 1`. Below it the `1 / z`
 singularity of the regular part makes the moment diverge. -/
 theorem gammaGG_ofReal_eq_moment {N : ℝ} (hN : 1 < N) : gammaGG c N = (pgg c).moment N := by
-  have h0 : (N : ℂ) ≠ 0 := by exact_mod_cast (by linarith : 0 < N).ne'
-  have h1 : (N : ℂ) - 1 ≠ 0 := by exact_mod_cast (sub_pos.2 hN).ne'
-  have h2 : (N : ℂ) + 1 ≠ 0 := by exact_mod_cast (by linarith : 0 < N + 1).ne'
-  have h3 : (N : ℂ) + 2 ≠ 0 := by exact_mod_cast (by linarith : 0 < N + 2).ne'
-  rw [KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add _ (by linarith),
-    integral_pgg_regular_mul_rpow c hN,
-    complexHarmonic_sub_one (ne_neg_natCast_of_re_pos (by simp; linarith)), gammaGG_apply,
-    pgg_plusCoeff, pgg_deltaCoeff]
-  push_cast
-  field_simp
-  ring
+  simpa using gammaGG_eq_complexMoment c (N := N) (by simpa)
 
 /-- `γ_gg` continues the moments of `P_gg` from the natural indices `N ≥ 2`. -/
 theorem gammaGG_natCast_eq_moment {n : ℕ} (hn : 2 ≤ n) : gammaGG c n = (pgg c).moment n := by
