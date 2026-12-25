@@ -20,11 +20,13 @@ stability are unchanged when `n` is rescaled by a positive factor (`Frame.cone_s
 `Frame.isStableCone_smul_iff_of_pos`). A stable cone is never empty, and its axis and its total
 momentum have nonzero spatial norm (`Frame.IsStableCone.cone_ne_zero`).
 
-## The set of all stable cones is safe
+## The set of stable axes is collinear safe
 
-Membership of a cone is unchanged by positive rescaling of a momentum, so the total momentum of a
-cone with a fixed axis is an infrared and collinear safe observable (`Frame.isIRCSafe_sum_cone`),
-by the restriction theorem `IsIRCSafe.comp_filter`. Stability of the cone about `n` is a property
+Membership of a cone is unchanged by positive rescaling of a momentum, so by the restriction
+theorem `IsIRCSafe.comp_filter` the restriction of an infrared and collinear safe observable to a
+cone with a fixed axis is infrared and collinear safe (`IsIRCSafe.comp_cone`, and
+`IsCollinearSafe.comp_cone`, `IsInfraredSafe.comp_cone`); in particular so is the total momentum of
+the cone (`Frame.isIRCSafe_sum_cone`). Stability of the cone about `n` is a property
 of that total momentum, so the set of axes of the stable cones (`Frame.stableAxes`) is
 
 * collinear safe: splitting a momentum collinearly does not change it
@@ -52,10 +54,10 @@ two fragments below it. With no seeds the algorithm finds nothing
 (`Frame.seededJets_eq_empty_of_seeds_eq_zero`). A single momentum `p` of nonzero spatial norm
 with `E₀ ≤ E(p)` is found as the one jet `{p}` for every `R ≥ 0` (`Frame.seededJets_singleton`),
 while after a splitting in which both fragments fall below `E₀` no jet is found
-(`Frame.seededJets_smul_cons_smul_cons_eq_empty`). So for every `R ≥ 0` and `E₀ > 0`, in any
+(`Frame.seededJets_smul_cons_one_sub_smul_cons_eq_empty`). So for every `R ≥ 0` and `E₀ > 0`, in any
 frame with a momentum of nonzero spatial norm, the number of jets a seeded cone algorithm finds is
 not collinear safe (`Frame.not_isCollinearSafe_ncard_seededJets`), and neither is the set of jets
-(`Frame.not_isCollinearSafe_seededJets`), although the set of all stable cones is.
+(`Frame.not_isCollinearSafe_seededJets`), although the set of stable axes is.
 
 ## References
 
@@ -144,17 +146,50 @@ theorem sum_cone_zero_cons (R : ℝ) (n : V) (s : Multiset V) :
   rw [cone_def, cone_def, Multiset.filter_cons]
   split_ifs <;> simp
 
+end Frame
+
+section Restriction
+
+variable {X : Type*} {O : Multiset V → X}
+
+/-- The restriction of a collinear safe observable to the cone of radius `R` about a fixed axis
+`n` is collinear safe, provided the observable takes the same value on the final state `{0}` as on
+the empty one whenever the cone contains the zero momentum. -/
+theorem IsCollinearSafe.comp_cone (hO : IsCollinearSafe O) (F : Frame g) (R : ℝ) (n : V)
+    (hO0 : F.angle 0 n ≤ R → O {0} = O 0) : IsCollinearSafe fun s => O (F.cone R n s) :=
+  hO.comp_filter hO0 (F.isPosScaleClosed_angle_le R n)
+
+variable [TopologicalSpace V] [TopologicalSpace X]
+
+/-- The restriction of an infrared safe observable to a cone about a fixed axis is infrared
+safe. -/
+theorem IsInfraredSafe.comp_cone (hO : IsInfraredSafe O) (F : Frame g) (R : ℝ) (n : V) :
+    IsInfraredSafe fun s => O (F.cone R n s) :=
+  hO.comp_filter _
+
+/-- The restriction of an infrared and collinear safe observable to the cone of radius `R` about a
+fixed axis `n` is infrared and collinear safe, provided the observable takes the same value on the
+final state `{0}` as on the empty one whenever the cone contains the zero momentum, as every one
+with values in a T1 space does (`IsInfraredSafe.apply_singleton_zero`). -/
+theorem IsIRCSafe.comp_cone (hO : IsIRCSafe O) (F : Frame g) (R : ℝ) (n : V)
+    (hO0 : F.angle 0 n ≤ R → O {0} = O 0) : IsIRCSafe fun s => O (F.cone R n s) :=
+  hO.comp_filter hO0 (F.isPosScaleClosed_angle_le R n)
+
+end Restriction
+
+namespace Frame
+
+variable (F : Frame g) {R E₀ : ℝ} {n p : V} {s : Multiset V}
+
 /-- **The total momentum of a cone about a fixed axis is collinear safe.** -/
 theorem isCollinearSafe_sum_cone (R : ℝ) (n : V) :
-    IsCollinearSafe fun s => (F.cone R n s).sum := by
-  simp only [cone_def]
-  exact isCollinearSafe_multisetSum.comp_filter (fun _ => by simp) (F.isPosScaleClosed_angle_le R n)
+    IsCollinearSafe fun s => (F.cone R n s).sum :=
+  isCollinearSafe_multisetSum.comp_cone F R n fun _ => by simp
 
 /-- **The total momentum of a cone about a fixed axis is infrared and collinear safe.** -/
 theorem isIRCSafe_sum_cone [TopologicalSpace V] [ContinuousAdd V] (R : ℝ) (n : V) :
-    IsIRCSafe fun s => (F.cone R n s).sum := by
-  simp only [cone_def]
-  exact isIRCSafe_multisetSum.comp_filter (fun _ => by simp) (F.isPosScaleClosed_angle_le R n)
+    IsIRCSafe fun s => (F.cone R n s).sum :=
+  isIRCSafe_multisetSum.comp_cone F R n fun _ => by simp
 
 /-! ### Stable cones -/
 
@@ -184,6 +219,7 @@ theorem IsStableCone.cone_ne_zero (h : F.IsStableCone R n s) : F.cone R n s ≠ 
   exact h.spatialNorm_sum_ne_zero (by rw [h0, Multiset.sum_zero, spatialNorm_zero])
 
 /-- Stability depends only on the direction of the axis. -/
+@[simp]
 theorem isStableCone_smul_iff_of_pos {c : ℝ} (hc : 0 < c) :
     F.IsStableCone R (c • n) s ↔ F.IsStableCone R n s := by
   simp only [isStableCone_def, F.cone_smul_of_pos hc, F.angle_smul_right_of_pos hc]
@@ -200,7 +236,7 @@ theorem isStableCone_zero_cons : F.IsStableCone R n (0 ::ₘ s) ↔ F.IsStableCo
   simp only [isStableCone_def, sum_cone_zero_cons]
 
 /-- A collinear splitting does not change which cones are stable. -/
-theorem isStableCone_smul_cons_smul_cons {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
+theorem isStableCone_smul_cons_one_sub_smul_cons {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
     F.IsStableCone R n (z • p ::ₘ (1 - z) • p ::ₘ s) ↔ F.IsStableCone R n (p ::ₘ s) := by
   rw [isStableCone_def, isStableCone_def,
     isCollinearSafe_def.1 (F.isCollinearSafe_sum_cone R n) s p z hz]
@@ -214,14 +250,15 @@ def stableAxes (R : ℝ) (s : Multiset V) : Set V :=
 theorem mem_stableAxes : n ∈ F.stableAxes R s ↔ F.IsStableCone R n s :=
   Iff.rfl
 
-/-- **An added zero momentum does not change the set of stable cones.** -/
+/-- **An added zero momentum does not change the set of stable axes.** -/
 @[simp]
 theorem stableAxes_zero_cons : F.stableAxes R (0 ::ₘ s) = F.stableAxes R s :=
   Set.ext fun _ => F.isStableCone_zero_cons
 
-/-- **The set of stable cones is collinear safe.** -/
+/-- **The set of stable axes is collinear safe.** -/
 theorem isCollinearSafe_stableAxes (R : ℝ) : IsCollinearSafe (F.stableAxes R) :=
-  isCollinearSafe_def.2 fun _ _ _ hz => Set.ext fun _ => F.isStableCone_smul_cons_smul_cons hz
+  isCollinearSafe_def.2 fun _ _ _ hz =>
+    Set.ext fun _ => F.isStableCone_smul_cons_one_sub_smul_cons hz
 
 /-! ### Seeded cone algorithms -/
 
@@ -235,6 +272,30 @@ theorem seeds_def (E₀ : ℝ) (s : Multiset V) : F.seeds E₀ s = s.filter (E�
 @[simp]
 theorem mem_seeds : p ∈ F.seeds E₀ s ↔ p ∈ s ∧ E₀ ≤ F.energy p :=
   Multiset.mem_filter
+
+@[simp]
+theorem seeds_zero (E₀ : ℝ) : F.seeds E₀ 0 = 0 :=
+  Multiset.filter_zero _
+
+/-- A momentum with energy at least the threshold is a seed. -/
+@[simp]
+theorem seeds_cons_of_le (h : E₀ ≤ F.energy p) (s : Multiset V) :
+    F.seeds E₀ (p ::ₘ s) = p ::ₘ F.seeds E₀ s :=
+  Multiset.filter_cons_of_pos _ h
+
+/-- A momentum with energy below the threshold is not a seed. -/
+@[simp]
+theorem seeds_cons_of_lt (h : F.energy p < E₀) (s : Multiset V) :
+    F.seeds E₀ (p ::ₘ s) = F.seeds E₀ s :=
+  Multiset.filter_cons_of_neg _ h.not_ge
+
+@[simp]
+theorem seeds_add (E₀ : ℝ) (s t : Multiset V) :
+    F.seeds E₀ (s + t) = F.seeds E₀ s + F.seeds E₀ t :=
+  Multiset.filter_add _ _ _
+
+theorem seeds_le (E₀ : ℝ) (s : Multiset V) : F.seeds E₀ s ≤ s :=
+  Multiset.filter_le _ _
 
 /-- A final state has no seeds exactly when every momentum has energy below the threshold. -/
 theorem seeds_eq_zero_iff : F.seeds E₀ s = 0 ↔ ∀ p ∈ s, F.energy p < E₀ := by
@@ -308,12 +369,11 @@ theorem seededJets_singleton (hR : 0 ≤ R) (hp : F.spatialNorm p ≠ 0) (hE₀ 
 
 /-- Splitting a momentum `p` into two fragments that both have energy below the threshold leaves
 the final state `{z • p, (1 - z) • p}` with no jet found by a seeded cone search. -/
-theorem seededJets_smul_cons_smul_cons_eq_empty {z : ℝ} (hz : z * F.energy p < E₀)
+theorem seededJets_smul_cons_one_sub_smul_cons_eq_empty {z : ℝ} (hz : z * F.energy p < E₀)
     (hz' : (1 - z) * F.energy p < E₀) :
     F.seededJets R E₀ (z • p ::ₘ (1 - z) • p ::ₘ 0) = ∅ :=
-  F.seededJets_eq_empty_of_seeds_eq_zero <| F.seeds_eq_zero_iff.2 <| by
-    simpa only [Multiset.mem_cons, Multiset.notMem_zero, or_false, forall_eq_or_imp, forall_eq,
-      map_smul, smul_eq_mul] using ⟨hz, hz'⟩
+  F.seededJets_eq_empty_of_seeds_eq_zero <| by
+    rw [F.seeds_cons_of_lt (by simpa using hz), F.seeds_cons_of_lt (by simpa using hz'), seeds_zero]
 
 /-- **The number of jets of a seeded cone algorithm is not collinear safe.** For a positive seed
 threshold `E₀` and a radius `R ≥ 0`, in a frame with a momentum `v` of nonzero spatial norm, a
@@ -322,22 +382,18 @@ below the threshold, give none. -/
 theorem not_isCollinearSafe_ncard_seededJets (hR : 0 ≤ R) (hE₀ : 0 < E₀) {v : V}
     (hv : F.spatialNorm v ≠ 0) : ¬IsCollinearSafe fun s => (F.seededJets R E₀ s).ncard := by
   intro h
-  -- The momentum `p = a • n + v` with `a` chosen so that `E(p) = E₀`; its spatial part is `v_s`.
-  set p := ((E₀ - F.energy v) / F.energy F.n) • F.n + v with hp_def
-  have hpE : F.energy p = E₀ := by
-    rw [hp_def, map_add, map_smul, smul_eq_mul, div_mul_cancel₀ _ F.energy_n_pos.ne',
-      sub_add_cancel]
+  obtain ⟨p, hpE, hpv⟩ := F.exists_energy_eq_spatialPart_eq E₀ v
   have hps : F.spatialNorm p ≠ 0 := by
-    rwa [← F.spatialNorm_spatialPart, hp_def, map_add, map_smul, spatialPart_n, smul_zero,
-      zero_add, spatialNorm_spatialPart]
+    rwa [← F.spatialNorm_spatialPart, hpv, spatialNorm_spatialPart]
   have hsplit := isCollinearSafe_def.1 h 0 p (1 / 2) ⟨by norm_num, by norm_num⟩
-  rw [F.seededJets_smul_cons_smul_cons_eq_empty (by rw [hpE]; linarith)
+  rw [F.seededJets_smul_cons_one_sub_smul_cons_eq_empty (by rw [hpE]; linarith)
     (by rw [hpE]; linarith), Multiset.cons_zero, F.seededJets_singleton hR hps hpE.ge,
     Set.ncard_empty, Set.ncard_singleton] at hsplit
   exact zero_ne_one hsplit
 
-/-- **The jets of a seeded cone algorithm are not collinear safe**, in contrast to the set of all
-stable cones (`Frame.isCollinearSafe_stableAxes`). -/
+/-- **The jets of a seeded cone algorithm are not collinear safe**, in contrast to the set of
+stable axes (`Frame.isCollinearSafe_stableAxes`): the seed threshold changes which stable cones
+are found. -/
 theorem not_isCollinearSafe_seededJets (hR : 0 ≤ R) (hE₀ : 0 < E₀) {v : V}
     (hv : F.spatialNorm v ≠ 0) : ¬IsCollinearSafe (F.seededJets R E₀) :=
   fun h => F.not_isCollinearSafe_ncard_seededJets hR hE₀ hv (h.map Set.ncard)

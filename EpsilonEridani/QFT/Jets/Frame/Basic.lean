@@ -69,7 +69,7 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   and range the momenta `p` with `g p n = 0`, which by `Frame.ker_energy` are the momenta of zero
   energy.
 * `Frame.eq_of_energy_eq_of_spatialPart_eq`: a momentum is determined by its energy and its spatial
-  part.
+  part, and by `Frame.exists_energy_eq_spatialPart_eq` every energy and spatial part occur together.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
 * `Frame.spatialNorm_eq_sqrt_energy_sq_sub`: `|p_s| = √(E(p)² - g p p)`, and
   `Frame.spatialNorm_eq_abs_energy_of_massless`: a massless momentum has `|p_s| = |E(p)|`, and
@@ -209,6 +209,13 @@ theorem spatialPart_eq_self_iff {p : V} : F.spatialPart p = p ↔ g p F.n = 0 :=
 @[simp]
 theorem spatialPart_spatialPart (p : V) : F.spatialPart (F.spatialPart p) = F.spatialPart p :=
   g.orthogonalProjectionCompl_orthogonalProjectionCompl F.n p
+
+/-- Any energy and the spatial part of any momentum are carried together by some momentum:
+`p = (E / √(g n n)) • n + v_s` has `E(p) = E` and `p_s = v_s`. -/
+theorem exists_energy_eq_spatialPart_eq (E : ℝ) (v : V) :
+    ∃ p, F.energy p = E ∧ F.spatialPart p = F.spatialPart v :=
+  ⟨(E / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart v,
+    by simp [div_mul_cancel₀ _ (Real.sqrt_pos.mpr F.timelike).ne'], by simp⟩
 
 /-- The momenta with vanishing spatial part are the multiples of the frame vector. -/
 theorem ker_spatialPart : LinearMap.ker F.spatialPart = ℝ ∙ F.n :=
@@ -529,16 +536,14 @@ theorem angle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.angle p p = 0 := by
 theorem spatialNorm_ne_zero_left_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
     F.spatialNorm a ≠ 0 := by
   intro ha
-  rw [angle_eq_zero_iff, cosAngle_def, ha, zero_mul, div_zero] at h
-  exact absurd h (by norm_num)
+  norm_num [angle_eq_zero_iff, cosAngle_def, ha] at h
 
 /-- A momentum to which another is at angle zero has nonzero spatial norm: `cos θ_ab` is `0`
 when `|b_s| = 0`. -/
 theorem spatialNorm_ne_zero_right_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
     F.spatialNorm b ≠ 0 := by
   intro hb
-  rw [angle_eq_zero_iff, cosAngle_def, hb, mul_zero, div_zero] at h
-  exact absurd h (by norm_num)
+  norm_num [angle_eq_zero_iff, cosAngle_def, hb] at h
 
 /-- Rescaling a momentum by a positive factor does not change the opening angle. -/
 theorem angle_smul_left_of_pos {c : ℝ} (hc : 0 < c) (a b : V) :
