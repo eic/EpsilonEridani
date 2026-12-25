@@ -21,8 +21,9 @@ proposes a scale `s` from `emissionLaw G T`, draws an independent standard unifo
 and accepts `s` when `u ≤ K s / G s`; on rejection it repeats from `s`, the rejected scale, not
 from `T`. This file proves that the kernel-composition model of the algorithm, summed over the
 number of rejections, has law `emissionLaw K T`, for every continuous overestimate `G ≥ K ≥ 0` of a
-continuous kernel. That this is the law of the scale accepted at the first-acceptance stopping
-time is not proved here.
+continuous kernel. In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` proves that this is the law
+of the scale at first acceptance when the integrated true intensity diverges.
 
 The algorithm is written as a composition of Markov kernels on the scales, in the sense of
 `ProbabilityTheory.Kernel.comp`. One trial from the scale `T` splits the proposal law
@@ -44,8 +45,10 @@ need only a measurable, locally integrable overestimate. Then
 * `vetoLaw K G` sums `vetoBranchKernel K G n` over the number of rejections `n`, modelling the law
   of the accepted scale on the event that the algorithm stops.
 
-These event readings are the intended interpretation of the composites; as said below, their
-identification with the algorithm run as a process is not proved here.
+In `QFT/Shower/FirstAcceptance.lean`, `EpsilonEridani.QFT.Shower.vetoTrajectory` constructs
+the trial process.
+`EpsilonEridani.QFT.Shower.map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw` identifies
+`vetoLaw` with the law of its stopped scale on the finite-acceptance event.
 
 The densities of these kernels are the terms of the veto series (`thinnedKernel_sub_pow_succ_apply`,
 `vetoBranchKernel_apply`): with exactly `n` rejections, the accepted scale `t` has density
@@ -61,12 +64,10 @@ the branches with `n` rejections add up to one, so `vetoLaw K G T` has no defect
 
 The densities take both kernels continuous, which is what the ordered-integral identity
 `EpsilonEridani.OrderedSimplex.orderedProdIntegral_eq` needs, with `0 ≤ K ≤ G` at every scale.
-This is the continuous case of the correctness of the veto algorithm; the case of a measurable
-kernel under a measurable overestimate with a primitive is not proved here. The law of a
-composite is the Giry composition of its steps; the realisation of the same chain as a process on
-a trajectory space, with the accepted scale its value at the first-acceptance stopping time, is
-not constructed here, so neither that identification nor the almost-sure termination of that
-process is proved.
+The identification with `emissionLaw` for a merely measurable kernel under a measurable
+overestimate with a primitive remains open. For continuous rates with divergent integrated true
+intensity, `EpsilonEridani.QFT.Shower.ae_vetoAcceptanceTime_ne_top` in
+`QFT/Shower/FirstAcceptance.lean` proves almost-sure termination of the trajectory.
 
 ## Main definitions
 
@@ -289,6 +290,13 @@ theorem vetoBranchKernel_zero (K G : ℝ → ℝ) : vetoBranchKernel K G 0 = thi
   rw [vetoBranchKernel_def, pow_zero]
   exact Kernel.comp_id _
 
+/-- The branch with one more rejection first takes a rejected transition, then the
+branch with `n` rejections. -/
+theorem vetoBranchKernel_succ (K G : ℝ → ℝ) (n : ℕ) :
+    vetoBranchKernel K G (n + 1) =
+      vetoBranchKernel K G n ∘ₖ thinnedKernel G (fun t => G t - K t) := by
+  rw [vetoBranchKernel_def, vetoBranchKernel_def, pow_succ, Kernel.mul_def, Kernel.comp_assoc]
+
 /-! ### The densities of the composed trials
 
 The composition of trials is computed with the ordered integral
@@ -453,10 +461,10 @@ theorem sum_withDensity_vetoWeight {h : ℝ → ℝ} (hh : Measurable h) (T : �
 include hK hG hK0 hKG in
 /-- **The kernel-composition model of the veto algorithm has the Sudakov emission law of the true
 kernel.** For continuous kernels with `0 ≤ K ≤ G`, the sum over the number of rejections of the
-composed-trial kernels `vetoBranchKernel K G n` at `T` is `emissionLaw K T`. The overestimate `G`
-does not appear: it changes how many proposals are rejected, not the law of the one accepted. That
-this is the law of the scale accepted at the first-acceptance stopping time of the algorithm,
-realised as a process on a trajectory space, is not proved here. -/
+composed-trial kernels `vetoBranchKernel K G n` at `T` is `emissionLaw K T`, independently of
+the overestimate `G`. In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` gives the corresponding
+law at first acceptance when the integrated true intensity diverges. -/
 theorem vetoLaw_apply (T : ℝ) : vetoLaw K G T = emissionLaw K T := by
   rw [vetoLaw_def, Kernel.sum_apply]
   simp_rw [vetoBranchKernel_apply hK hG hK0 hKG T]
@@ -466,8 +474,9 @@ theorem vetoLaw_apply (T : ℝ) : vetoLaw K G T = emissionLaw K T := by
 include hK hG hK0 hKG in
 /-- **`vetoLaw K G T` has no defect** when the integrated kernel diverges as the
 scale falls: the masses of the branches with `n` rejections then add up to one, so `vetoLaw K G T`
-is a probability measure. The almost-sure termination of the algorithm, realised as a process on
-a trajectory space, is not proved here. -/
+is a probability measure. In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.ae_vetoAcceptanceTime_ne_top` uses this result to prove the
+trajectory accepts almost surely. -/
 theorem isProbabilityMeasure_vetoLaw {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsProbabilityMeasure (vetoLaw K G T) := by
