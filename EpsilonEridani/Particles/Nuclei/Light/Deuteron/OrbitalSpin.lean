@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Particles.Nuclei.Light.Deuteron.Wave
 public import EpsilonEridani.QuantumMechanics.SpinHalf.TensorOperator
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
