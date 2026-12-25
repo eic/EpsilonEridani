@@ -15,10 +15,10 @@ public import EpsilonEridani.QFT.Scattering.DIS.Polarized.PartonModel
 In the massless quark-parton model, the three exchanges in
 `PolarizedNeutralCurrentStructureFunctions` have C-even helicity sums in `g₁` and C-odd helicity
 differences in `g₅`. The `g₅` fields use minus half the `neutralCurrentStructureFunctionsLO`
-`F₃` weights, reversing the sign of the `g₅` formula in PDG eq. (18.18). At `x = 0` the weights
-are evaluated directly because the spin-averaged implementation divides `x F₃` by `x`.
-With the `-g₅` and `-g₄` slots of `neutralCurrentSpinDifference`, this sign gives the same
-inelasticity dependence as the spin-averaged cross section in the matched-chirality quark channel.
+`F₃` weights, reversing the sign of the `g₅` formula in PDG eq. (18.18). The flavour sums
+give the same formula at every `x`, including zero. With the `-g₅` and `-g₄` slots of
+`neutralCurrentSpinDifference`, this sign gives the angular weights of the spin-averaged
+chiral channels, with opposite helicity signs for quarks and antiquarks of the same field chirality.
 The Dicus relation `g₄ = 2 x g₅` eliminates the longitudinal contribution to the target-helicity
 difference. In the resulting difference, the photon and Z combine into effective vector and
 axial quark couplings for each fixed beam helicity.
@@ -28,6 +28,8 @@ axial quark couplings for each fixed beam helicity.
 * S. Navas et al. (Particle Data Group), *Review of Particle Physics* (2024),
   ["Structure functions"](https://pdg.lbl.gov/2024/reviews/rpp2024-rev-structure-functions.pdf),
   eq. (18.18) for the helicity-density weights and eq. (18.17) for the longitudinal combination.
+* D. A. Dicus, [Phys. Rev. D **5** (1972) 1367](https://doi.org/10.1103/PhysRevD.5.1367),
+  for the relation `g₄ = 2 x g₅`.
 -/
 
 public section
@@ -40,10 +42,9 @@ namespace EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection
 
 open Electroweak Inclusive
 open Particles.Parton (Species)
-open Particles.Parton.Species (antiquark)
+open Particles.Parton.Species (quark antiquark)
 open Particles.Parton.PDF (Pdf chargeConj quarkAddAntiquark quarkSubAntiquark
-  quarkAddAntiquark_apply quarkSubAntiquark_apply quarkAddAntiquark_chargeConj
-  quarkSubAntiquark_chargeConj)
+  quarkAddAntiquark_apply quarkSubAntiquark_apply weight weight_apply)
 open Tensors.Longitudinal (IsCallanGross isCallanGross_iff)
 
 variable {Flavor : Type} [Fintype Flavor]
@@ -56,10 +57,8 @@ on `Δq + Δqbar`. The two `g₅` fields use the negative vector–axial weights
 in the convention of `neutralCurrentSpinDifference`. The two `g₄` fields are `2 x g₅`. -/
 def polarizedNeutralCurrentStructureFunctionsLO : PolarizedNeutralCurrentStructureFunctions :=
   let H := neutralCurrentStructureFunctionsLO e c Δ x Q2
-  let gammaZG5 := if x = 0 then -(∑ i, e i * (c i).gA * quarkSubAntiquark Δ i x Q2)
-    else -H.gammaZF3 / 2
-  let zBosonG5 := if x = 0 then -(∑ i, (c i).gV * (c i).gA * quarkSubAntiquark Δ i x Q2)
-    else -H.zBosonF3 / 2
+  let gammaZG5 := -(∑ i, e i * (c i).gA * quarkSubAntiquark Δ i x Q2)
+  let zBosonG5 := -(∑ i, (c i).gV * (c i).gA * quarkSubAntiquark Δ i x Q2)
   { photonG1 := (Polarized.partonModel e Δ).g1 x Q2
     gammaZG1 := H.gammaZF1
     gammaZG4 := 2 * x * gammaZG5
@@ -90,12 +89,11 @@ theorem polarizedNeutralCurrentStructureFunctionsLO_gammaZG1 :
       ∑ i, e i * (c i).gV * quarkAddAntiquark Δ i x Q2 :=
   neutralCurrentStructureFunctionsLO_gammaZF1_eq e c Δ x Q2
 
-/-- The interference `g₅` reuses `F₃` away from zero and evaluates the helicity weights at zero. -/
+/-- The interference `g₅` weights helicity differences by `-eᵢ g_Aᵢ`. -/
 @[simp]
 theorem polarizedNeutralCurrentStructureFunctionsLO_gammaZG5 :
     (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).gammaZG5 =
-      if x = 0 then -(∑ i, e i * (c i).gA * quarkSubAntiquark Δ i x Q2)
-      else -(neutralCurrentStructureFunctionsLO e c Δ x Q2).gammaZF3 / 2 :=
+      -(∑ i, e i * (c i).gA * quarkSubAntiquark Δ i x Q2) :=
   (rfl)
 
 /-- The Dicus relation in the photon–Z interference channel. -/
@@ -112,12 +110,11 @@ theorem polarizedNeutralCurrentStructureFunctionsLO_zBosonG1 :
       ∑ i, ((c i).gV ^ 2 + (c i).gA ^ 2) / 2 * quarkAddAntiquark Δ i x Q2 :=
   neutralCurrentStructureFunctionsLO_zBosonF1_eq e c Δ x Q2
 
-/-- The pure-Z `g₅` reuses `F₃` away from zero and evaluates the helicity weights at zero. -/
+/-- The pure-Z `g₅` weights helicity differences by `-g_Vᵢ g_Aᵢ`. -/
 @[simp]
 theorem polarizedNeutralCurrentStructureFunctionsLO_zBosonG5 :
     (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).zBosonG5 =
-      if x = 0 then -(∑ i, (c i).gV * (c i).gA * quarkSubAntiquark Δ i x Q2)
-      else -(neutralCurrentStructureFunctionsLO e c Δ x Q2).zBosonF3 / 2 :=
+      -(∑ i, (c i).gV * (c i).gA * quarkSubAntiquark Δ i x Q2) :=
   (rfl)
 
 /-- The Dicus relation in the pure-Z channel. -/
@@ -143,25 +140,47 @@ theorem isCallanGross_polarizedNeutralCurrentStructureFunctionsLO_zBoson :
 theorem polarizedNeutralCurrentStructureFunctionsLO_gammaZG4_eq_neg_xf3NCLO :
     (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).gammaZG4 =
       -xf3NCLO e (fun i => (c i).gA) Δ x Q2 := by
-  rw [polarizedNeutralCurrentStructureFunctionsLO_gammaZG4,
-    polarizedNeutralCurrentStructureFunctionsLO_gammaZG5,
-    ← x_mul_neutralCurrentStructureFunctionsLO_gammaZF3 e c Δ x Q2]
-  by_cases hx : x = 0
-  · simp only [hx, mul_zero, zero_mul, neg_zero]
-  · rw [ite_eq_right hx]
-    ring
+  simp only [polarizedNeutralCurrentStructureFunctionsLO_gammaZG4,
+    polarizedNeutralCurrentStructureFunctionsLO_gammaZG5, xf3NCLO_def,
+    quarkSubAntiquark_apply, mul_neg, neg_inj, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
 
 /-- The pure-Z `g₄` is minus the helicity-weighted `x F₃`, including at `x = 0`. -/
 theorem polarizedNeutralCurrentStructureFunctionsLO_zBosonG4_eq_neg_xf3NCLO :
     (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).zBosonG4 =
       -xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) Δ x Q2 := by
-  rw [polarizedNeutralCurrentStructureFunctionsLO_zBosonG4,
-    polarizedNeutralCurrentStructureFunctionsLO_zBosonG5,
-    ← x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 e c Δ x Q2]
-  by_cases hx : x = 0
-  · simp only [hx, mul_zero, zero_mul, neg_zero]
-  · rw [ite_eq_right hx]
-    ring
+  simp only [polarizedNeutralCurrentStructureFunctionsLO_zBosonG4,
+    polarizedNeutralCurrentStructureFunctionsLO_zBosonG5, xf3NCLO_def,
+    quarkSubAntiquark_apply, mul_neg, neg_inj, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+/-- At nonzero `x`, the interference `g₅` is minus half the interference `F₃`
+evaluated on the helicity PDFs. -/
+theorem polarizedNeutralCurrentStructureFunctionsLO_gammaZG5_eq_neg_gammaZF3_div_two
+    (hx : x ≠ 0) :
+    (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).gammaZG5 =
+      -(neutralCurrentStructureFunctionsLO e c Δ x Q2).gammaZF3 / 2 := by
+  apply mul_left_cancel₀ hx
+  rw [← mul_div_assoc, mul_neg, x_mul_neutralCurrentStructureFunctionsLO_gammaZF3,
+    ← polarizedNeutralCurrentStructureFunctionsLO_gammaZG4_eq_neg_xf3NCLO,
+    polarizedNeutralCurrentStructureFunctionsLO_gammaZG4]
+  ring
+
+/-- At nonzero `x`, the pure-Z `g₅` is minus half the pure-Z `F₃`
+evaluated on the helicity PDFs. -/
+theorem polarizedNeutralCurrentStructureFunctionsLO_zBosonG5_eq_neg_zBosonF3_div_two
+    (hx : x ≠ 0) :
+    (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).zBosonG5 =
+      -(neutralCurrentStructureFunctionsLO e c Δ x Q2).zBosonF3 / 2 := by
+  apply mul_left_cancel₀ hx
+  rw [← mul_div_assoc, mul_neg, x_mul_neutralCurrentStructureFunctionsLO_zBosonF3,
+    ← polarizedNeutralCurrentStructureFunctionsLO_zBosonG4_eq_neg_xf3NCLO,
+    polarizedNeutralCurrentStructureFunctionsLO_zBosonG4]
+  ring
 
 /-- Exchanging the quark and antiquark helicity PDFs fixes the three `g₁` fields and negates
 the `g₄` and `g₅` fields. -/
@@ -169,23 +188,7 @@ the `g₄` and `g₅` fields. -/
 theorem polarizedNeutralCurrentStructureFunctionsLO_chargeConj :
     polarizedNeutralCurrentStructureFunctionsLO e c (chargeConj Δ) x Q2 =
       (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).parityConj := by
-  ext <;> simp only [PolarizedNeutralCurrentStructureFunctions.parityConj_photonG1,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG1,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG4,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG5,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG1,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG4,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG5,
-    polarizedNeutralCurrentStructureFunctionsLO_photonG1,
-    polarizedNeutralCurrentStructureFunctionsLO_gammaZG1,
-    polarizedNeutralCurrentStructureFunctionsLO_gammaZG4_eq_neg_xf3NCLO,
-    polarizedNeutralCurrentStructureFunctionsLO_gammaZG5,
-    polarizedNeutralCurrentStructureFunctionsLO_zBosonG1,
-    polarizedNeutralCurrentStructureFunctionsLO_zBosonG4_eq_neg_xf3NCLO,
-    polarizedNeutralCurrentStructureFunctionsLO_zBosonG5,
-    quarkAddAntiquark_chargeConj, quarkSubAntiquark_chargeConj, Pi.neg_apply, mul_neg,
-    Finset.sum_neg_distrib, neg_ite, neutralCurrentStructureFunctionsLO_gammaZF3,
-    neutralCurrentStructureFunctionsLO_zBosonF3, xf3NCLO_chargeConj, neg_div, neg_neg]
+  ext <;> simp [-quarkAddAntiquark_apply, -quarkSubAntiquark_apply, Finset.sum_neg_distrib]
 
 /-- The target-helicity difference at fixed beam helicity in the leading-order parton model.
 For `κ = η (g_V^ℓ - λ g_A^ℓ)`, the effective quark couplings are
@@ -218,40 +221,40 @@ theorem neutralCurrentSpinDifference_polarizedNeutralCurrentStructureFunctionsLO
   intro i _
   ring
 
-/-- When only the quark channel matching the beam helicity couples, and the antiquark helicity
-densities vanish, the target-helicity difference is `-2 λ` times the spin-averaged cross section
-evaluated on the same signed densities. The surviving channel is independent of `y`. -/
-theorem neutralCurrentSpinDifference_of_matchedChiral_of_antiquark_eq_zero
+/-- At fixed beam helicity, the target-helicity difference is `-2` times the sum of the
+chiral terms weighted by the quark helicity sign. Each antiquark density is negated because
+the antiquark created by the same quark field has opposite helicity. -/
+theorem neutralCurrentSpinDifference_eq_sum_chiralTermLO
+    (K y q η : ℝ) (ℓ : VectorAxialCouplings) (h : Bool) :
+    let signedDensity := weight (fun | antiquark _ => -1 | _ => 1) Δ
+    neutralCurrentSpinDifference K x Q2 y q η ℓ
+        (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2) h =
+      -2 * ∑ r : Bool, helicitySign r *
+        neutralCurrentChiralTermLO K 0 x Q2 y q η ℓ e c signedDensity h r := by
+  dsimp only
+  rw [neutralCurrentSpinDifference_polarizedNeutralCurrentStructureFunctionsLO, Fintype.sum_bool]
+  simp only [neutralCurrentChiralTermLO_def, chiralNeutralCurrentAmplitudeFactor_def,
+    weight_apply, quarkAddAntiquark_apply, quarkSubAntiquark_apply, one_mul, neg_one_mul,
+    zero_pow (by decide : 2 ≠ 0), zero_mul, zero_div, sub_zero, mul_add, mul_sub,
+    Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  -- Compare the two chiral squares at a single flavour for each beam helicity.
+  cases h <;> simp [VectorAxialCouplings.helicityCoupling_def, Yplus_def, Yminus_def] <;> ring
+
+/-- If the opposite-chirality amplitude factors and the antiquark helicity densities vanish,
+the target-helicity difference is `-2 λ` times the spin-averaged cross section evaluated on the
+same signed densities. -/
+theorem neutralCurrentSpinDifference_eq_mul_neutralCurrent_of_chiralAmplitudeFactor_eq_zero
     (K y q η : ℝ) (ℓ : VectorAxialCouplings) (h : Bool)
-    (hMatched : ∀ i, q * e i + (η * ℓ.helicityCoupling h) * (c i).gV =
-      -helicitySign h * ((η * ℓ.helicityCoupling h) * (c i).gA))
+    (hOpposite : ∀ i, chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h (!h) = 0)
     (hAntiquark : ∀ i, Δ (antiquark i) x Q2 = 0) :
     neutralCurrentSpinDifference K x Q2 y q η ℓ
         (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2) h =
       -2 * helicitySign h * neutralCurrent K 0 x Q2 y q η ℓ
         (neutralCurrentStructureFunctionsLO e c Δ x Q2) h := by
-  have hOpposite i :
-      chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h (!h) = 0 := by
-    rw [chiralNeutralCurrentAmplitudeFactor_def, (c i).helicityCoupling_def, helicitySign_not]
-    linear_combination hMatched i
-  have hCoupled i :
-      chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h h =
-        -2 * helicitySign h * ((η * ℓ.helicityCoupling h) * (c i).gA) := by
-    rw [chiralNeutralCurrentAmplitudeFactor_def, (c i).helicityCoupling_def]
-    linear_combination hMatched i
-  rw [neutralCurrentSpinDifference_polarizedNeutralCurrentStructureFunctionsLO,
-    neutralCurrent_eq_sum_chiralTermLO, Finset.sum_eq_single h]
-  · simp only [neutralCurrentChiralTermLO_def, hCoupled, hMatched,
-      mul_pow, neg_sq, helicitySign_sq, mul_one, one_mul, quarkAddAntiquark_apply,
-      quarkSubAntiquark_apply, hAntiquark, add_zero, sub_zero, mul_zero, zero_mul,
-      zero_pow (by decide : 2 ≠ 0), zero_div, ite_true,
-      Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [Yplus_def, Yminus_def]
-    ring
-  · intro r _ hr
-    simp [Bool.eq_not_of_ne hr, neutralCurrentChiralTermLO_def, hOpposite]
-  · simp
+  rw [neutralCurrentSpinDifference_eq_sum_chiralTermLO, neutralCurrent_eq_sum_chiralTermLO,
+    Fintype.sum_bool, Fintype.sum_bool]
+  cases h <;> simp_all [neutralCurrentChiralTermLO_def]
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection

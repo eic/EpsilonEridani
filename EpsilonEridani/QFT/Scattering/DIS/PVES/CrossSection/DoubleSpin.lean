@@ -63,6 +63,8 @@ here.
 * Particle Data Group, *Review of Particle Physics* (2024), section 18 "Structure functions",
   eqs. (18.13)–(18.16), for the spin-dependent difference and its relation to the unpolarised
   cross section.
+* D. A. Dicus, [Phys. Rev. D **5** (1972) 1367](https://doi.org/10.1103/PhysRevD.5.1367),
+  for the relation `g₄ = 2 x g₅`.
 * M. Anselmino, P. Gambino and J. Kalinowski, *Polarized deep inelastic scattering at high
   energies and parity violating structure functions*, Z. Phys. C **64** (1994) 267.
 -/
@@ -194,8 +196,9 @@ theorem neutralCurrentSpinDifference_eq_FL :
     Tensors.Longitudinal.FL_def]
   ring
 
-/-- If both weak channels obey the Dicus relation, their longitudinal contribution to the
-spin-dependent difference vanishes. -/
+/-- If the Dicus relation `g₄ = 2 x g₅`, expressed by `IsCallanGross x g₅ g₄`, holds in both
+weak channels, then `g_L = 0` and `Δσ = 2 (K / (x Q²)) (-Y₊ g₄ - 2 λ Y₋ x g₁)` on the
+coupling-weighted structure functions. -/
 theorem neutralCurrentSpinDifference_of_isCallanGross
     (hγZ : Tensors.Longitudinal.IsCallanGross x G.gammaZG5 G.gammaZG4)
     (hZ : Tensors.Longitudinal.IsCallanGross x G.zBosonG5 G.zBosonG4) :
