@@ -26,8 +26,12 @@ momentum have nonzero spatial norm (`Frame.IsStableCone.cone_ne_zero`,
 Membership of a cone is unchanged by positive rescaling of a momentum, so by the restriction
 theorem `IsIRCSafe.comp_filter` the restriction of an infrared and collinear safe observable to a
 cone with a fixed axis is infrared and collinear safe (`IsIRCSafe.comp_cone`, and
-`IsCollinearSafe.comp_cone`, `IsInfraredSafe.comp_cone`); in particular so is the total momentum of
-the cone (`Frame.isIRCSafe_sum_cone`). Stability of the cone about `n` is a property
+`IsCollinearSafe.comp_cone`, `IsInfraredSafe.comp_cone`), provided the observable takes the same
+value on the final state `{0}` as on the empty one whenever the cone contains the zero momentum,
+that is, when `π / 2 ≤ R` (`Frame.angle_zero_left`). That holds automatically for an infrared
+safe observable with values in a T1 space (`IsInfraredSafe.apply_singleton_zero`), and is not
+needed for infrared safety alone. In particular the total momentum of the cone is infrared and
+collinear safe (`Frame.isIRCSafe_sum_cone`). Stability of the cone about `n` is a property
 of that total momentum, so the set of axes of the stable cones (`Frame.stableAxes`) is
 
 * collinear safe: splitting a momentum collinearly does not change it

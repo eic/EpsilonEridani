@@ -86,6 +86,8 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
+* `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
+  every momentum.
 * `Frame.spatialNorm_ne_zero_left_of_angle_eq_zero`,
   `Frame.spatialNorm_ne_zero_right_of_angle_eq_zero`: two momenta at angle zero both have nonzero
   spatial norm.
@@ -530,6 +532,16 @@ theorem angle_eq_zero_iff_cosAngle_eq_one (hg : g.IsSymm)
 /-- A momentum of nonzero spatial norm makes angle zero with itself. -/
 theorem angle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.angle p p = 0 := by
   rw [angle_def, F.cosAngle_self hp, Real.arccos_one]
+
+/-- The zero momentum makes angle `π / 2` with every momentum: `cos θ_0b` is `0 / 0 = 0`. -/
+@[simp]
+theorem angle_zero_left (b : V) : F.angle 0 b = Real.pi / 2 := by
+  simp [angle_def, cosAngle_def]
+
+/-- Every momentum makes angle `π / 2` with the zero momentum: `cos θ_a0` is `0 / 0 = 0`. -/
+@[simp]
+theorem angle_zero_right (a : V) : F.angle a 0 = Real.pi / 2 := by
+  simp [angle_def, cosAngle_def]
 
 /-- A momentum at angle zero to another has nonzero spatial norm: `cos θ_ab` is `0` when
 `|a_s| = 0`. -/
