@@ -362,7 +362,7 @@ theorem favoredSubUnfavoredVector_apply [AddCommGroupWithOne R] (s : Species Fla
 /-- A map preserving addition and `1`, such as a ring homomorphism, fixes
 `favoredSubUnfavoredVector`: its entries are `1`, `-1` and `0`. -/
 @[simp]
-theorem map_favoredSubUnfavoredVector {S F : Type*} [AddCommGroupWithOne R]
+theorem map_comp_favoredSubUnfavoredVector {S F : Type*} [AddCommGroupWithOne R]
     [AddCommGroupWithOne S] [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S]
     (f : F) :
     f ∘ (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
@@ -488,6 +488,38 @@ theorem zMoment_unfavored {n : ℕ} {Q2 : ℝ}
   simp only [zMoment, unfavored_def, Finset.mul_sum]
   exact MeasureTheory.integral_finsetSum _ hint
 
+/-- When the quark of a flavour is its hadron's valence constituent and the antiquark is not,
+the `z`-moment of the favoured combination is the quark's `z`-moment. -/
+theorem zMoment_favored_of_quark_mem (hq : Species.quark i ∈ valence h)
+    (hq' : Species.antiquark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (favored valence D) n h i Q2 = zMoment D n h (Species.quark i) Q2 := by
+  unfold zMoment
+  simp only [favored_eq_of_quark_mem hq hq']
+
+/-- When the antiquark of a flavour is its hadron's valence constituent and the quark is not,
+the `z`-moment of the favoured combination is the antiquark's `z`-moment. -/
+theorem zMoment_favored_of_antiquark_mem (hq' : Species.antiquark i ∈ valence h)
+    (hq : Species.quark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (favored valence D) n h i Q2 = zMoment D n h (Species.antiquark i) Q2 := by
+  unfold zMoment
+  simp only [favored_eq_of_antiquark_mem hq' hq]
+
+/-- When the quark of a flavour is its hadron's valence constituent and the antiquark is not,
+the `z`-moment of the unfavoured combination is the antiquark's `z`-moment. -/
+theorem zMoment_unfavored_of_quark_mem (hq : Species.quark i ∈ valence h)
+    (hq' : Species.antiquark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (unfavored valence D) n h i Q2 = zMoment D n h (Species.antiquark i) Q2 := by
+  unfold zMoment
+  simp only [unfavored_eq_of_quark_mem hq hq']
+
+/-- When the antiquark of a flavour is its hadron's valence constituent and the quark is not,
+the `z`-moment of the unfavoured combination is the quark's `z`-moment. -/
+theorem zMoment_unfavored_of_antiquark_mem (hq' : Species.antiquark i ∈ valence h)
+    (hq : Species.quark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (unfavored valence D) n h i Q2 = zMoment D n h (Species.quark i) Q2 := by
+  unfold zMoment
+  simp only [unfavored_eq_of_antiquark_mem hq' hq]
+
 /-- The difference of the `z`-moments of the favoured and the unfavoured combination is the
 pairing of `favoredSubUnfavoredVector` with the moments of the species, when the moment integrands
 of the two species of the flavour are integrable. -/
@@ -508,11 +540,12 @@ theorem zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor [Fintype Fla
     zMoment (favored valence D) n h i Q2 - zMoment (unfavored valence D) n h i Q2 =
       favoredSubUnfavoredVector valence h i ⬝ᵥ fun s => zMoment D n h s Q2 := by
   rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩
-  · simp only [zMoment, favored_eq_of_quark_mem hq hq', unfavored_eq_of_quark_mem hq hq',
-      favoredSubUnfavoredVector_eq_of_quark_mem hq hq', sub_dotProduct, single_dotProduct, one_mul]
-  · simp only [zMoment, favored_eq_of_antiquark_mem hq' hq, unfavored_eq_of_antiquark_mem hq' hq,
+  · rw [zMoment_favored_of_quark_mem hq hq', zMoment_unfavored_of_quark_mem hq hq',
+      favoredSubUnfavoredVector_eq_of_quark_mem hq hq', sub_dotProduct, single_dotProduct,
+      single_dotProduct, one_mul, one_mul]
+  · rw [zMoment_favored_of_antiquark_mem hq' hq, zMoment_unfavored_of_antiquark_mem hq' hq,
       favoredSubUnfavoredVector_eq_of_antiquark_mem hq' hq, sub_dotProduct, single_dotProduct,
-      one_mul]
+      single_dotProduct, one_mul, one_mul]
 
 /-! ### Reindexing the combinations by conjugation -/
 
