@@ -116,6 +116,9 @@ theorem reInFrame_mul (G : orthogonalGroup (Fin 3) ℝ) :
   simp only [reInFrame_def, UnitaryGroup.mul_val, transpose_mul, Matrix.mul_assoc]
 
 /-- `reInFrame` is homogeneous under real rescalings of `ρ`. -/
+-- `simp↓`: the post-order simp lemma `Complex.coe_smul` would first rewrite `(c : ℂ) • ρ` to
+-- `c • ρ`, so a plain `@[simp]` tag never fires (and fails the simpNF linter).
+@[simp↓]
 theorem reInFrame_smul (c : ℝ) : reInFrame F ((c : ℂ) • ρ) = c • reInFrame F ρ := by
   have h : ((c : ℂ) • ρ).map Complex.re = c • ρ.map Complex.re := by ext; simp
   rw [reInFrame_def, reInFrame_def, h, Matrix.mul_smul, Matrix.smul_mul]
@@ -148,6 +151,9 @@ theorem posSemidef_reInFrame {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemi
 
 /-- A real matrix `R` of components in the frame `F`, carried back to the fixed basis as
 `Fᵀ R F`, has components `R` in the frame `F`. -/
+-- `simp↓`: the post-order simp lemma `Matrix.map_ofReal_mul` would first split the `map` over
+-- the product, so a plain `@[simp]` tag never fires (and fails the simpNF linter).
+@[simp↓]
 theorem reInFrame_transpose_mul_mul_map_ofReal (R : Matrix (Fin 3) (Fin 3) ℝ) :
     reInFrame F (((F : Matrix (Fin 3) (Fin 3) ℝ)ᵀ * R * F).map ((↑) : ℝ → ℂ)) = R := by
   have hA := (mem_orthogonalGroup_iff _ _).mp F.property
@@ -364,7 +370,7 @@ theorem lambdaThetaPhiPerp_eq_re_tensorPolarization :
 /-- Rescaling `ρ` by a real number rescales each of its components in the frame `F`. -/
 theorem reInFrame_smul_apply (c : ℝ) (i j : Fin 3) :
     reInFrame F ((c : ℂ) • ρ) i j = c * reInFrame F ρ i j := by
-  rw [reInFrame_smul, Matrix.smul_apply, smul_eq_mul]
+  simp
 
 /-- Rescaling `ρ` by a real number rescales the normaliser `tr ρ + ρ_zz` of the coefficients. -/
 theorem re_trace_add_reInFrame_apply_two_two_smul (c : ℝ) :
