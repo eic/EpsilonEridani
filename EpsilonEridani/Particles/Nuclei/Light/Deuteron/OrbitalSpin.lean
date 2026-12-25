@@ -197,16 +197,14 @@ theorem tripletD1Wave_add_left (w w' : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) 
 theorem tripletS1Wave_smul_left (c : ℝ) (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletS1Wave (c • u) χ = c • tripletS1Wave u χ := by
   ext x
-  rw [Pi.smul_apply, tripletS1Wave_apply, tripletS1Wave_apply, ← smul_assoc, Complex.real_smul,
-    ← Complex.ofReal_mul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]
+  simp [tripletS1Wave_apply, ← smul_assoc, mul_div_assoc]
 
 /-- The `³D₁` wave function is homogeneous in its radial amplitude. -/
 @[simp]
 theorem tripletD1Wave_smul_left (c : ℝ) (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave (c • w) χ = c • tripletD1Wave w χ := by
-  ext x
-  rw [Pi.smul_apply, tripletD1Wave_apply, tripletD1Wave_apply, ← smul_assoc, Complex.real_smul,
-    ← Complex.ofReal_mul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]
+  rw [tripletD1Wave_def, tripletD1Wave_def, smul_comm, tripletS1Wave_smul_left,
+    LinearMap.map_smul_of_tower]
 
 /-- The `³S₁` wave function is additive in its spin state. -/
 @[simp]

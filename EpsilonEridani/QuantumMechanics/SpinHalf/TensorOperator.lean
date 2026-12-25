@@ -307,8 +307,8 @@ theorem tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one
       (8 : ℂ) • χ - (2 : ℂ) • tensorForceOperatorAt n.ofLp χ := by
   have h1 : n.ofLp ⬝ᵥ n.ofLp = 1 := by
     simpa [hn] using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) n
-  rw [tensorForceOperatorAt_tensorForceOperatorAt_apply _ hχ, h1, Complex.ofReal_one, one_pow,
-    mul_one, mul_one]
+  rw [tensorForceOperatorAt_tensorForceOperatorAt_apply _ hχ, h1]
+  simp
 
 /-! ### The total spin -/
 
