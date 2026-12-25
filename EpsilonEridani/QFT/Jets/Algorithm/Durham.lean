@@ -7,11 +7,11 @@ module
 
 public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
 
-import EpsilonEridani.Mathematics.DataStructures.List.Basic
+import Mathlib.Data.List.TakeWhile
 import EpsilonEridani.QFT.Jets.Frame.Recombination
 
 /-!
-# Complete Durham clustering and the three-to-two resolution scale
+# Complete Durham clustering and the three-to-two merge scale
 
 The Durham algorithm merges the closest pair until its distance reaches the cut or fewer than
 two pseudojets remain. A constant beam distance equal to the cut implements this rule in
@@ -21,13 +21,16 @@ increase, which gives a finite cut above every pair distance encountered in a co
 `Frame.durhamMergeScales` records a complete history down to one pseudojet on nonempty input.
 `Frame.durhamResolution` for a target of `k` jets is the maximum of the first `n - k` merge scales
 for an input of `n` particles, with value zero for an empty prefix. With a positive cut and no
-ties below it, clustering returns at most `k` jets exactly when the cut exceeds this maximum and
-the target allows at least one jet for nonempty input.
+pair ties below the cut at any state reachable during clustering, the run returns at most `k`
+jets exactly when the cut exceeds this maximum and the target allows at least one jet for
+nonempty input.
 
-`Frame.durhamY23` is the scale recorded at the three-to-two merge. On a three-particle event it is
-the minimum pair distance. For events with at most two particles, adding a soft momentum sends the
-scale to zero, and exact collinear splitting preserves it if the split momentum has zero energy or
-nonzero spatial norm.
+`Frame.durhamY23` is the scale recorded at the three-to-two merge. When that merge occurs, its
+scale equals `Frame.durhamResolution` for two jets exactly when all earlier merge scales are at
+most `y₂₃`. An earlier merge can exceed `y₂₃` in the `E` scheme. On a three-particle event `y₂₃`
+equals the two-jet resolution and the minimum pair distance. For events with at most two particles,
+adding a soft momentum sends the scale to zero, and exact collinear splitting preserves it if the
+split momentum has zero energy or nonzero spatial norm.
 
 ## References
 
@@ -306,9 +309,34 @@ theorem durhamY23_nonneg (s : Multiset V) : 0 ≤ F.durhamY23 hg hs Q2 hQ2 s := 
     exact F.nonneg_of_mem_durhamMergeScales hg hs Q2 hQ2 (List.getElem_mem _)
   · simp [F.durhamY23_eq_zero_of_card_lt hg hs Q2 hQ2 (not_le.1 h)]
 
-/-- At a positive cut without pair ties below it, a Durham run returns at most `k` jets
-exactly when the cut exceeds the resolution for `k` jets and nonempty input is allowed
-at least one jet. -/
+/-- The recorded three-to-two merge scale is bounded by the resolution for two jets. -/
+theorem durhamY23_le_durhamResolution_two (s : Multiset V) :
+    F.durhamY23 hg hs Q2 hQ2 s ≤ F.durhamResolution hg hs Q2 hQ2 2 s := by
+  by_cases h : 3 ≤ s.card
+  · have hi : s.card - 3 < ((F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - 2)).length := by
+      rw [List.length_take, F.length_durhamMergeScales hg hs Q2 hQ2]
+      omega
+    rw [F.durhamY23_eq_getElem hg hs Q2 hQ2 h, ← List.getElem_take (h := hi)]
+    exact F.le_durhamResolution_of_mem_take hg hs Q2 hQ2 (List.getElem_mem hi)
+  · rw [F.durhamY23_eq_zero_of_card_lt hg hs Q2 hQ2 (not_le.1 h)]
+    exact F.durhamResolution_nonneg hg hs Q2 hQ2 2 s
+
+/-- On a three-particle event, the two-jet resolution is the scale of the only merge
+needed to reach two jets. -/
+theorem durhamY23_eq_durhamResolution_two_of_card_eq_three {s : Multiset V} (h : s.card = 3) :
+    F.durhamY23 hg hs Q2 hQ2 s = F.durhamResolution hg hs Q2 hQ2 2 s := by
+  have hcard : s.card - 2 = 1 := by omega
+  have hindex : s.card - 3 = 0 := by omega
+  have hlen : 0 < (F.durhamMergeScales hg hs Q2 hQ2 s).length := by
+    rw [F.length_durhamMergeScales hg hs Q2 hQ2, h]
+    decide
+  rw [F.durhamResolution_def, hcard, List.take_one, List.head?_eq_getElem?,
+    List.getElem?_eq_getElem hlen, Option.toList_some, List.max?_singleton, durhamY23, hindex]
+  simp [h]
+
+/-- At a positive cut with no pair ties below it at any state reachable from the input,
+a Durham run returns at most `k` jets exactly when the cut exceeds the resolution for `k` jets
+and nonempty input is allowed at least one jet. -/
 theorem jetMultiplicity_durhamMeasure_le_iff {s : Multiset V} {k : ℕ} {b : ℝ} (hb : 0 < b)
     (hsep : ∀ u, Relation.ReflTransGen
         (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b)) (.init s) u →
@@ -323,16 +351,26 @@ theorem jetMultiplicity_durhamMeasure_le_iff {s : Multiset V} {k : ℕ} {b : ℝ
   rw [jetMultiplicity_def, jets_eq_of_isPairTieFree hsep h'.reflTransGen ht']
   have hprefix : (l.take (s.card - k)).length ≤ (l.takeWhile p).length ↔
       ∀ y ∈ l.take (s.card - k), y < b := by
-    simpa only [p, decide_eq_true_eq] using
-      length_le_length_takeWhile_iff (p := p) (List.take_prefix (s.card - k) l)
+    suffices (l.take (s.card - k)).length ≤ (l.takeWhile p).length ↔
+        ∀ y ∈ l.take (s.card - k), p y by
+      simpa only [p, decide_eq_true_eq] using this
+    have hpref := List.take_prefix (s.card - k) l
+    refine ⟨fun hlen y hy => List.mem_takeWhile_imp
+      ((List.prefix_of_prefix_length_le hpref (List.takeWhile_prefix p) hlen).mem hy), ?_⟩
+    intro hall
+    obtain ⟨r, hr⟩ := hpref
+    have htake := List.takeWhile_append_of_pos (l₂ := r) hall
+    rw [hr] at htake
+    exact List.IsPrefix.length_le ⟨r.takeWhile p, htake.symm⟩
   have hlen : l.length = s.card - 1 := F.length_durhamMergeScales hg hs Q2 hQ2 s
   have hle := (List.takeWhile_prefix (l := l) p).length_le
   rw [F.durhamResolution_lt_iff hg hs Q2 hQ2 hb, ← hprefix]
   simp only [List.length_take]
   omega
 
-/-- At a positive cut without pair ties below it, a Durham run returns at most two jets
-exactly when the cut exceeds the maximum of the merge scales needed to reach two jets. -/
+/-- At a positive cut with no pair ties below it at any state reachable from the input,
+a Durham run returns at most two jets exactly when the cut exceeds the maximum of the merge
+scales needed to reach two jets. -/
 theorem jetMultiplicity_durhamMeasure_le_two_iff {s : Multiset V} {b : ℝ} (hb : 0 < b)
     (hsep : ∀ u, Relation.ReflTransGen
         (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b)) (.init s) u →
