@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Graph.SpanningKForest
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
 
 /-!
 # The second Symanzik polynomial
@@ -233,7 +234,7 @@ theorem coeff_symanzikF₀_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p 
   rw [coeff_C_mul]
   refine mul_nonneg (twoForestWeight_nonneg Q a p hQ) ?_
   rw [← finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite,
-    coeff_finprod_X (E(G) \ F) (E(G) \ F).toFinite n]
+    EpsilonEridani.MvPolynomial.coeff_finprod_X (E(G) \ F) (E(G) \ F).toFinite n]
   split_ifs <;> norm_num
 
 /-- The momentum polynomial is nonnegative on the nonnegative orthant when the quadratic

@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Matroid.Map
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.GroupWithZero.Indicator
 public import Mathlib.Algebra.MvPolynomial.Rename
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
 
 /-!
 # The basis generating polynomial of a matroid
@@ -72,23 +73,6 @@ public section
 
 open Set MvPolynomial
 
-namespace EpsilonEridani
-
-open scoped Classical in
-/-- The product of variables in a finite set has coefficient `1` at the indicator exponent
-and coefficient `0` at every other exponent. -/
-theorem coeff_finprod_X {α R : Type*} [CommSemiring R] (s : Set α) (hs : s.Finite)
-    (n : α →₀ ℕ) :
-    (∏ᶠ e ∈ s, (X e : MvPolynomial α R)).coeff n = if ⇑n = s.indicator 1 then 1 else 0 := by
-  have hind : ⇑(Finsupp.indicator hs.toFinset fun _ _ => 1) = s.indicator 1 := by
-    ext x
-    simp [Finsupp.indicator_apply, Set.indicator_apply]
-  rw [finprod_mem_eq_finite_toFinset_prod _ hs]
-  simpa only [pow_one, ← DFunLike.coe_fn_eq, hind] using
-    coeff_prod_X_pow (R := R) n (fun _ => 1) hs.toFinset
-
-end EpsilonEridani
-
 namespace Matroid
 
 variable {α β R : Type*} [CommSemiring R] {M : Matroid α}
@@ -124,7 +108,8 @@ theorem coeff_basisGeneratingPolynomial [M.Finite] (n : α →₀ ℕ) :
     (M.basisGeneratingPolynomial R).coeff n =
       if ∃ B, M.IsBase B ∧ ⇑n = B.indicator 1 then 1 else 0 := by
   rw [basisGeneratingPolynomial_eq_sum, coeff_sum, Finset.sum_congr rfl fun B hB =>
-    EpsilonEridani.coeff_finprod_X B (finite_setOfPred_isBase.mem_toFinset.mp hB).finite n,
+    EpsilonEridani.MvPolynomial.coeff_finprod_X B
+      (finite_setOfPred_isBase.mem_toFinset.mp hB).finite n,
     Finset.sum_ite_zero]
   · simp
   · exact fun B _ B' _ hB hB' => Set.indicator_one_inj ℕ (hB.symm.trans hB')
