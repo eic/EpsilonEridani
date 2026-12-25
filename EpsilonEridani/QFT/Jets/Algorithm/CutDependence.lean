@@ -107,8 +107,8 @@ end ClusterHistory
 
 /-- The jet multiplicity of an exclusive clustering at the cut `yCut`, where no pair distance below
 `yCut` is tied and every beam distance is at least `yCut`, is the number of particles minus the
-number of merge scales, in order, below `yCut` of any terminal history at a larger cut `yCut'`: the
-merges stop at the first merge scale at or above `yCut`. -/
+length of the longest initial segment of the merge scales of any terminal history at a larger cut
+`yCut'` that lies below `yCut`: the merges stop at the first merge scale at or above `yCut`. -/
 theorem jetMultiplicity_eq_card_sub_length_takeWhile {s : Multiset V} {l : List ℝ}
     {t : ClusterState V} (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ)) (hle : yCut ≤ yCut')
     (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) (.init s) u →

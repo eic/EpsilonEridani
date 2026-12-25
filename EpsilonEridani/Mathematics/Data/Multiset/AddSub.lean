@@ -19,8 +19,8 @@ sub-multisets of a fixed size.
 A pair `a`, `b` at two distinct positions of a multiset `s`, phrased as a decomposition
 `a ::ₘ b ::ₘ r = s`, is the sub-multiset `a ::ₘ {b} ≤ s` (`Multiset.exists_cons_cons_eq_iff`);
 in a multiset without repetitions the two are distinct (`Multiset.ne_of_nodup_cons_cons`). A
-property of every such pair of `a ::ₘ s` holds of every such pair of `s`
-(`Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons`).
+property of every such pair of `t` holds of every such pair of any `s ≤ t`
+(`Multiset.forall_cons_cons_eq_of_le`).
 -/
 
 public section
@@ -39,12 +39,12 @@ theorem exists_cons_cons_eq_iff {a b : α} {s : Multiset α} :
 theorem ne_of_nodup_cons_cons {a b : α} {r : Multiset α} (h : (a ::ₘ b ::ₘ r).Nodup) : a ≠ b :=
   fun hab => (nodup_cons.1 h).1 (hab ▸ mem_cons_self b r)
 
-/-- A property of every pair at two distinct positions of `a ::ₘ s` holds of every pair at two
-distinct positions of `s`. -/
-theorem forall_cons_cons_eq_of_forall_cons_cons_eq_cons {P : α → α → Prop} {a : α}
-    {s : Multiset α} (h : ∀ c d r, c ::ₘ d ::ₘ r = a ::ₘ s → P c d) :
-    ∀ c d r, c ::ₘ d ::ₘ r = s → P c d :=
-  fun c d r hr => h c d (a ::ₘ r) (by rw [← hr, cons_swap d a, cons_swap c a])
+/-- A property of every pair at two distinct positions of `t` holds of every pair at two distinct
+positions of any sub-multiset `s ≤ t`. -/
+theorem forall_cons_cons_eq_of_le {P : α → α → Prop} {s t : Multiset α} (hst : s ≤ t)
+    (h : ∀ c d r, c ::ₘ d ::ₘ r = t → P c d) :
+    ∀ c d r, c ::ₘ d ::ₘ r = s → P c d := fun c d r hr =>
+  (exists_cons_cons_eq_iff.2 ((exists_cons_cons_eq_iff.1 ⟨r, hr⟩).trans hst)).elim (h c d)
 
 variable [DecidableEq α]
 

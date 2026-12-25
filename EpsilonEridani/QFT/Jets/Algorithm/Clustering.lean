@@ -343,7 +343,7 @@ theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Mu
     ClusterStep m R yCut ⟨c ::ₘ rest, jets⟩ ⟨rest, c ::ₘ jets⟩ := by
   rw [hac] at hbeam hpair
   exact .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
-    (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hpair)
+    (Multiset.forall_cons_cons_eq_of_le (Multiset.le_cons_self _ _) hpair)
 
 /-- For `y` at most the cut and at most the beam distance of `a`, a step completing the jet `a`
 applies only once every pair distance of the pseudojets is at least `y`: a pair below `y` is below

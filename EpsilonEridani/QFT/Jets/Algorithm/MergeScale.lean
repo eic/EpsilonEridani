@@ -208,7 +208,7 @@ theorem takeWhile_eq_nil_of_le_pairDist (h : ClusterHistory m R yCut s l t) {y :
   | merge a b rest jets _ _ _ _ _ =>
     exact List.takeWhile_cons_of_neg (by simpa using hs a b rest rfl)
   | beam a rest jets _ _ ih =>
-    exact ih (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hs)
+    exact ih (Multiset.forall_cons_cons_eq_of_le (Multiset.le_cons_self _ _) hs)
 
 /-- From a state at which every pair distance of the pseudojets is at least the cut, a history
 performs no merge: every merge scale is below the cut. -/
@@ -230,7 +230,7 @@ theorem isChain_cons_of_isMergeMonotone (hR : R.IsMergeMonotone m.pairDist)
   | merge a b rest jets hpair _ _ _ ih =>
     exact .cons_cons (hy a b rest rfl) (ih fun c d r hr => hR.le_pairDist_merge_cons hpair hr)
   | beam a rest jets _ _ ih =>
-    exact ih (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hy)
+    exact ih (Multiset.forall_cons_cons_eq_of_le (Multiset.le_cons_self _ _) hy)
 
 /-- Under a scheme merge-monotone for the pair distance, the merge scales of every history are
 non-decreasing. -/
