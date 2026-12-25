@@ -172,8 +172,7 @@ theorem eq_loopRouting_add_treeRouting (hk : k ∈ momentumRoutings R o a p) :
       Function.comp_apply]
     abel
   · rw [Pi.add_apply, loopRouting_apply_of_notMem o hT _ he, treeRouting_apply_of_notMem he,
-      add_zero]
-    rfl
+      add_zero, Function.comp_apply, Set.inclusion_right Set.sdiff_subset e ⟨e.property, he⟩]
 
 /-- When a routing of the external momenta exists, every choice of loop momenta gives one. -/
 theorem loopRouting_add_treeRouting_mem_momentumRoutings
