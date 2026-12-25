@@ -85,15 +85,9 @@ theorem axialGpdSandwich_mul_gamma5 (c : ℂ × ℂ) :
     axialGpdSandwich K c * γ5 =
       c.1 • (S₁ * N * (-diracMassShellNumerator K.p (-M))) -
         (c.2 * (K.skewness : ℂ) / (M : ℂ)) • (S₁ * (-diracMassShellNumerator K.p (-M))) := by
-  have h : γ5 * (S₂ * γ5) = -diracMassShellNumerator K.p (-M) := by
-    rw [← mul_assoc]
-    simp only [diracMassShellNumerator_def, mul_add, add_mul, gamma5_mul_diracSlash,
-      mul_smul_comm, smul_mul_assoc, mul_one, neg_mul, mul_assoc, γ5_mul_self,
-      Complex.ofReal_neg, _root_.neg_smul]
-    abel
   simp only [axialGpdSandwich_apply, axialGpdVertex_apply, mul_add, add_mul,
-    mul_smul_comm, smul_mul_assoc, mul_assoc, h, smul_smul,
-    mul_neg, neg_div, sub_eq_add_neg]
+    mul_smul_comm, smul_mul_assoc, mul_assoc, gamma5_mul_diracMassShellNumerator_mul_gamma5,
+    smul_smul, mul_neg, neg_div, sub_eq_add_neg]
   module
 
 -- Insert the identity as the middle matrix of the scalar term so both terms
