@@ -92,7 +92,7 @@ converges absolutely as a double integral over the unit square. That holds for e
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
   solution are differentiable in the log scale with derivative the moment of the right-hand
   side.
-* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment`: when the Mellin transform
+* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   solve that system.
 
@@ -540,7 +540,7 @@ is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uni
 scale, and the Mellin transform at `n + 1` intertwines the generator of `C` with `S.gamma n`.
 Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S`
 at index `n`. -/
-theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {S : DglapMomentSystem ι}
     (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))

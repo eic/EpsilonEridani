@@ -496,7 +496,7 @@ assertion can hold at every scale at once, namely that the DGLAP flow preserves 
 first moment. Connecting the two literally — turning `∑ i, F τ i` into
 `∑ i, mellinMoment f 1 i (exp τ)` — needs the reduction of section D together with the
 Mellin convolution theorem. For the generator form of the equation that reduction is
-`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment`, which
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`, which
 `sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation` uses for the momentum sum rule of
 fragmentation functions. -/
 theorem momentum_sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι)
@@ -621,7 +621,7 @@ Neither field is an opaque proposition: `derivMoment` is the interchange of the
 `mellinFactorization` is the Mellin convolution theorem for the collinear kernel. For the
 generator form of the equation, the conclusion of `isMomentSolution_momentVector` is proved
 directly, from integrability and domination hypotheses, by
-`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment`, without this structure. -/
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`, without this structure. -/
 structure MomentReductionAssumptions [Fintype Flavor]
     (P : SplittingKernel Flavor) (αs : RunningCoupling)
     (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor)

@@ -57,8 +57,8 @@ hypothesis `hD`. That its anomalous-dimension matrix is the leading-order timeli
 hypothesis `hS`, which encodes the leading-order coincidence of the timelike and spacelike kernels.
 The reduction of the leading-order timelike equation in `z` to that system, by the Mellin
 convolution theorem and differentiation under the moment integral, is
-`isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation` in `Evolution/Timelike.lean`,
-and the conservation it then gives is
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix` in
+`Evolution/Timelike.lean`, and the conservation it then gives is
 `sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation` there. What this file proves is
 the conservation of the sum rule by any moment-space system with vanishing row sums, the
 kernel-moment condition at `N = 2` for the leading-order timelike matrix, and the
