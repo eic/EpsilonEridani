@@ -10,6 +10,7 @@ public import Physlib.Relativity.Fermions.Dirac.Slash
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 import PhyslibAlpha.Mathematics.LeviCivita.Basic
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # Chirality and Dirac slash traces
@@ -208,9 +209,9 @@ theorem isUnit_diracSlash_mul_gamma5 {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) :
 
 /-- The spin reflection normal to `e` commutes with the slash of a vector orthogonal to `e`. -/
 theorem commute_diracSlash_mul_gamma5_diracSlash {e v : Vector 3} (h : ⟪e, v⟫ₘ = 0) :
-    Commute (Fermion.Dirac.Slash.slash e * γ5) (Fermion.Dirac.Slash.slash v) := by
-  rw [Commute, SemiconjBy, mul_assoc, gamma5_mul_diracSlash, mul_neg, ← mul_assoc,
-    diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero h, neg_mul, neg_neg, mul_assoc]
+    Commute (Fermion.Dirac.Slash.slash e * γ5) (Fermion.Dirac.Slash.slash v) :=
+  TauCeti.commute_mul_of_mul_eq_neg_mul
+    (diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero h) (gamma5_mul_diracSlash v)
 
 /-- The trace of one lowered-index slash vanishes. -/
 @[simp]

@@ -111,6 +111,15 @@ theorem diracSlash_mul_gamma5_mul_axialGpdSandwich {e : Vector 3}
   rw [axialGpdSandwich_eq_axialBasisSandwich]
   exact diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn _
 
+private theorem eq_zero_and_eq_zero_of_reflection_parity {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    {x y : Matrix (Fin 4) (Fin 4) ℂ} (hx : Commute R[e] x)
+    (hy : R[e] * y = -(y * R[e])) (h : x + y = 0) : x = 0 ∧ y = 0 := by
+  have hy' : y * R[e] = -(R[e] * y) := by rw [hy, neg_neg]
+  have hsplit := (isUnit_diracSlash_mul_gamma5 he).isRegular.left
+    |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hx.symm hy'
+  simp only [one_mul] at hsplit
+  exact hsplit.mp h
+
 private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
     {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (A : Matrix (Fin 4) (Fin 4) ℂ) :
@@ -128,13 +137,9 @@ private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.
     apply (injective_iff_map_eq_zero f).2
     rintro ⟨c, d⟩ h
     rw [heval] at h
-    have hy := (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).symm
-    have hx : axialBasisSandwich K d * R[e] = -(R[e] * axialBasisSandwich K d) := by
-      rw [diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, neg_neg]
-    have hsplit := (isUnit_diracSlash_mul_gamma5 he).isRegular.left
-      |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hy hx
-    obtain ⟨hc, hd⟩ := hsplit.mp (by simpa only [one_mul] using h)
-    simp only [one_mul] at hc hd
+    obtain ⟨hc, hd⟩ := eq_zero_and_eq_zero_of_reflection_parity he
+      (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c)
+      (diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d) h
     exact Prod.ext ((injective_iff_map_eq_zero _).1 (vectorGpdSandwich_injective K hm ht) _ hc)
       ((injective_iff_map_eq_zero _).1 (axialBasisSandwich_injective K ht) _ hd)
   have hrange : range f = range g := by
@@ -158,14 +163,10 @@ theorem mem_range_vectorGpdSandwich_iff_commute (hm : M ≠ 0) (ht : K.tMom < tZ
   · intro h
     have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
     obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht hs hp hp' hn A
-    have hy := ((commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).sub_right h).symm
-    have hx : axialBasisSandwich K d * R[e] = -(R[e] * axialBasisSandwich K d) := by
-      rw [diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, neg_neg]
-    have hsplit := (isUnit_diracSlash_mul_gamma5 hs).isRegular.left
-      |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hy hx
-    have hd := (hsplit.mp (by
-      rw [one_mul, sub_add_eq_add_sub, hcd, sub_self])).2
-    rw [one_mul] at hd
+    have hd := (eq_zero_and_eq_zero_of_reflection_parity hs
+      ((commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).sub_right h)
+      (diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d)
+      (by rw [sub_add_eq_add_sub, hcd, sub_self])).2
     exact ⟨c, by simpa [hd] using hcd⟩
 
 /-- At strict transfer and nonzero skewness a massive on-shell vertex has an axial
@@ -184,15 +185,13 @@ theorem mem_range_axialGpdSandwich_iff_anticommute (hm : M ≠ 0) (hξ : K.skewn
   · intro h
     have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
     obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht hs hp hp' hn A
-    have hy := (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).symm
-    have hx : (axialBasisSandwich K d - S₁ * A * S₂) * R[e] =
-        -(R[e] * (axialBasisSandwich K d - S₁ * A * S₂)) := by
-      rw [sub_mul, mul_sub, diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, h,
+    have hy : R[e] * (axialBasisSandwich K d - S₁ * A * S₂) =
+        -((axialBasisSandwich K d - S₁ * A * S₂) * R[e]) := by
+      rw [mul_sub, sub_mul, diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, h,
         neg_sub_neg, neg_sub]
-    have hsplit := (isUnit_diracSlash_mul_gamma5 hs).isRegular.left
-      |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hy hx
-    have hc := (hsplit.mp (by rw [one_mul, ← add_sub_assoc, hcd, sub_self])).1
-    rw [one_mul] at hc
+    have hc := (eq_zero_and_eq_zero_of_reflection_parity hs
+      (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c) hy
+      (by rw [← add_sub_assoc, hcd, sub_self])).1
     let k := -(K.skewness : ℂ) / (M : ℂ)
     have hk : k ≠ 0 := div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm)
     refine ⟨(d.1, d.2 / k), ?_⟩
