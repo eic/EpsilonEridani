@@ -299,26 +299,29 @@ eigenspace of `gamma5Conjugation`. -/
           simp [← Module.End.mul_eq_comp, gamma5_mul_gammaMatrix]) A
   rw [gamma5Conjugation_apply, h, mul_assoc, gamma5_mul_self, mul_one]
 
-/-- Multiplication on either side by endomorphisms commuting with `γ⁵` commutes with
-conjugation by `γ⁵`. -/
-theorem gamma5Conjugation_mul_mul_of_commute (u v A : Module.End ℂ Dirac)
-    (hu : Commute u gamma5) (hv : Commute v gamma5) :
-    gamma5Conjugation (u * A * v) = u * gamma5Conjugation A * v := by
-  simp only [gamma5Conjugation_apply, mul_assoc, hv.eq]
-  rw [← mul_assoc gamma5, ← hu.eq, mul_assoc]
+/-- Conjugation by a unit that sends `γ⁵` to `γ⁵` or `-γ⁵` commutes with conjugation by
+`γ⁵`. -/
+theorem units_mul_mul_inv_gamma5Conjugation
+    (u : (Module.End ℂ Dirac)ˣ)
+    (hu : ↑u * gamma5 * ↑u⁻¹ = gamma5 ∨ ↑u * gamma5 * ↑u⁻¹ = -gamma5)
+    (A : Module.End ℂ Dirac) :
+    ↑u * gamma5Conjugation A * ↑u⁻¹ = gamma5Conjugation (↑u * A * ↑u⁻¹) := by
+  simp only [← conjByUnit_apply] at hu ⊢
+  simp only [gamma5Conjugation_apply, map_mul]
+  rcases hu with hu | hu <;> simp [hu]
 
-/-- Conjugation by a unit commuting with `γ⁵` preserves and reflects membership in each
-eigenspace of `gamma5Conjugation`. -/
+/-- Conjugation by a unit that sends `γ⁵` to `γ⁵` or `-γ⁵` preserves and reflects membership
+in each eigenspace of `gamma5Conjugation`. -/
 theorem units_mul_mul_inv_mem_eigenspace_gamma5Conjugation_iff
-    (u : (Module.End ℂ Dirac)ˣ) (hu : Commute (u : Module.End ℂ Dirac) gamma5)
+    (u : (Module.End ℂ Dirac)ˣ)
+    (hu : ↑u * gamma5 * ↑u⁻¹ = gamma5 ∨ ↑u * gamma5 * ↑u⁻¹ = -gamma5)
     (z : ℂ) (A : Module.End ℂ Dirac) :
     (↑u * A * ↑u⁻¹) ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z ↔
       A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
   rw [← conjByUnit_apply]
   apply mem_eigenspace_gamma5Conjugation_iff_of_commute
   intro B
-  simpa only [conjByUnit_apply] using
-    (gamma5Conjugation_mul_mul_of_commute _ _ B hu hu.units_inv_left).symm
+  simpa only [conjByUnit_apply] using units_mul_mul_inv_gamma5Conjugation u hu B
 
 /-- Conjugation by the Dirac spin representative preserves and reflects membership in each
 eigenspace of `gamma5Conjugation`. -/
@@ -328,7 +331,9 @@ eigenspace of `gamma5Conjugation`. -/
       A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
   simpa only [← map_inv rep.asGroupHom, Representation.asGroupHom_apply] using
     units_mul_mul_inv_mem_eigenspace_gamma5Conjugation_iff
-      (rep.asGroupHom g) (commute_rep_gamma5 g) z A
+      (rep.asGroupHom g) (Or.inl (by
+        rw [Representation.asGroupHom_apply, (commute_rep_gamma5 g).eq]
+        exact Units.mul_inv_cancel_right gamma5 (rep.asGroupHom g))) z A
 
 /-! ### The chiral-even and chiral-odd parts -/
 
