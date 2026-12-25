@@ -71,6 +71,27 @@ def scalingKernel (C : ℝ → ℝ) : Kernel := fun x y => y⁻¹ * C (x / y)
 lemma scalingKernel_apply (C : ℝ → ℝ) (x y : ℝ) :
     scalingKernel C x y = y⁻¹ * C (x / y) := (rfl)
 
+/-- The scaling kernel of the zero coefficient function is the zero kernel. -/
+@[simp]
+lemma scalingKernel_zero : scalingKernel (fun _ => 0) = fun _ _ => (0 : ℝ) := by
+  funext x y
+  simp only [scalingKernel_apply, mul_zero]
+
+/-- The scaling kernel is additive in its coefficient function. -/
+lemma scalingKernel_add (C₁ C₂ : ℝ → ℝ) (x y : ℝ) :
+    scalingKernel (fun u => C₁ u + C₂ u) x y = scalingKernel C₁ x y + scalingKernel C₂ x y := by
+  simp only [scalingKernel_apply, mul_add]
+
+/-- The scaling kernel is homogeneous in its coefficient function. -/
+lemma scalingKernel_const_mul (c : ℝ) (C : ℝ → ℝ) (x y : ℝ) :
+    scalingKernel (fun u => c * C u) x y = c * scalingKernel C x y := by
+  simp only [scalingKernel_apply, mul_left_comm]
+
+/-- The scaling convolution of the zero coefficient function vanishes. -/
+lemma convolveAt_scalingKernel_zero (f : ℝ → ℝ) (x : ℝ) :
+    convolveAt (scalingKernel (fun _ => 0)) f x = 0 := by
+  simpa only [scalingKernel_zero] using convolveAt_zero_kernel f x
+
 private theorem ae_pos_on_unitInterval :
     ∀ᵐ y ∂(volume : Measure ℝ).restrict (Icc 0 1), 0 < y := by
   rw [← restrict_Ioc_eq_restrict_Icc]
@@ -238,17 +259,6 @@ lemma convolveAt_eq_integral_Ioc (K : Kernel) (f : ℝ → ℝ) (x : ℝ) :
   -- source; the term itself is not compiler-checked (no elaborator available here).
   exact MeasureTheory.integral_Icc_eq_integral_Ioc
 
-/-- The collinear convolution is the full-line scaling convolution of the coefficient
-truncated to ratios at most one. -/
-theorem convolveAt_collinearKernel_eq_scalingKernel (C f : ℝ → ℝ) (x : ℝ) :
-    convolveAt (collinearKernel C) f x =
-      convolveAt (scalingKernel ((Set.Iic 1).indicator C)) f x := by
-  rw [convolveAt_eq_integral_Ioc, convolveAt_eq_integral_Ioc]
-  refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun z hz => ?_
-  have hle : x / z ≤ 1 ↔ x ≤ z := by rw [div_le_iff₀ hz.1, one_mul]
-  simp only [integrand, collinearKernel_apply, hz.1, and_true, scalingKernel_apply,
-    Set.indicator_apply, Set.mem_Iic, hle, mul_ite, mul_zero]
-
 /-- Explicit collinear form of the convolution:
 `(C ⊗ f) (x) = ∫_{(0,1]} 1_{x ≤ z} * z⁻¹ * C (x / z) * f z dz`, i.e. `∫_x^1 (dz / z) C (x / z) f z`
 once the indicator is absorbed into the domain. -/
@@ -286,6 +296,21 @@ lemma convolveAt_collinearKernel_zero (f : ℝ → ℝ) (x : ℝ) :
     convolveAt (collinearKernel (fun _ => 0)) f x = 0 := by
   rw [collinearKernel_zero]
   exact convolveAt_zero_kernel f x
+
+end
+
+public section
+
+/-- The collinear convolution is the full-line scaling convolution of the coefficient
+truncated to ratios at most one. -/
+theorem convolveAt_collinearKernel_eq_scalingKernel (C f : ℝ → ℝ) (x : ℝ) :
+    convolveAt (collinearKernel C) f x =
+      convolveAt (scalingKernel ((Set.Iic 1).indicator C)) f x := by
+  rw [convolveAt_eq_integral_Ioc, convolveAt_eq_integral_Ioc]
+  refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun z hz => ?_
+  have hle : x / z ≤ 1 ↔ x ≤ z := by rw [div_le_iff₀ hz.1, one_mul]
+  simp only [integrand, collinearKernel_apply, hz.1, and_true, scalingKernel_apply,
+    Set.indicator_apply, Set.mem_Iic, hle, mul_ite, mul_zero]
 
 end
 

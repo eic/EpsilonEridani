@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.QFT.Lattice.Quasi.Basic
 public import EpsilonEridani.Particles.Parton.PDF.Positivity
-import EpsilonEridani.Mathematics.Analysis.Fourier.Integral
+import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import EpsilonEridani.Mathematics.Gaussian
 import TauCeti.Analysis.Fourier.Continuous
 
@@ -200,7 +200,7 @@ private theorem fourier_gaussianMixture {a : ℝ} (ha : 0 < a) (x : ℝ) :
     𝓕 (gaussianMixture a) x =
       ∫ y in Icc (1 / 2 : ℝ) 1, (↑((8 / 3 : ℝ) / a * gaussian (x / (a * y))) : ℂ) := by
   unfold gaussianMixture
-  rw [fourier_integral_comm (integrable_gaussianMixtureIntegrand ha) x]
+  rw [(integrable_gaussianMixtureIntegrand ha).fourier_integral_comm x]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with y hy
   have hy₀ : 0 < y := by linarith [hy.1]

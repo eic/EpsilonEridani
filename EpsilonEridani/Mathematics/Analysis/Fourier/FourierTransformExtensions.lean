@@ -23,7 +23,7 @@ open scoped FourierTransform RealInnerProductSpace
 
 /-- On a finite-dimensional real inner product space, the Fourier transform commutes with
 integration over a parameter when the integrand is jointly integrable. -/
-theorem fourier_integral_comm {V β E : Type*}
+theorem _root_.MeasureTheory.Integrable.fourier_integral_comm {V β E : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     [MeasurableSpace V] [BorelSpace V] [MeasurableSpace β]
     [NormedAddCommGroup E] [NormedSpace ℂ E] {ν : Measure β} [SFinite ν]
