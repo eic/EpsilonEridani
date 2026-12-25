@@ -46,11 +46,10 @@ The two terms carry the quantum numbers of their channels:
 For `χ` in the spin triplet, the tensor operator acts on the pair of radial amplitudes `(u, w)` by
 the matrix `[[0, √8], [√8, -2]]` (`tensorForceOperator_tripletS1Wave`,
 `tensorForceOperator_tripletD1Wave`, `DeuteronWave.tensorForceOperator_orbitalSpinWave`); in
-particular the `³D₁` term is `S₁₂` applied to a `³S₁` term
-(`tripletD1Wave_eq_tensorForceOperator_tripletS1Wave`). The angular integrals over the sphere of
-radius `r > 0`, against the sphere measure `μ.toSphere` of total mass `|S²|`, show that the
-channels are orthogonal and, for `χ` in the spin triplet, that the `√8` makes the `³D₁` term as
-normalised as the `³S₁` term:
+particular the `³D₁` term is `S₁₂` applied to a `³S₁` term (`tripletD1Wave_def`). The angular
+integrals over the sphere of radius `r > 0`, against the sphere measure `μ.toSphere` of total
+mass `|S²|`, show that the channels are orthogonal and, for `χ` in the spin triplet, that the
+`√8` makes the `³D₁` term as normalised as the `³S₁` term:
 
 `∫_{S²} ⟪ψ_S(u', χ'), ψ_S(u, χ)⟫ = (|S²| / 4π) (u'(r) u(r) / r²) ⟪χ', χ⟫`,
 `∫_{S²} ⟪ψ_D(w', χ'), ψ_D(w, χ)⟫ = (|S²| / 4π) (w'(r) w(r) / r²) ⟪χ', χ⟫`,
@@ -121,20 +120,30 @@ amplitude `w`, built from the spin state `χ`; it is a `³D₁` state when `χ` 
 triplet, and it vanishes when `χ` lies in the singlet. The factor `1 / (√(4π) √8)` normalises
 the spin-angle part for `χ` in the spin triplet: against the volume sphere measure, of total mass
 `4π`, the angular integral of `‖ψ_D(r)‖²` is `(w(r) / r)² ‖χ‖²`. At the origin it takes the
-value `0`. -/
-def tripletD1Wave (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) : ℂ² ⊗[ℂ] ℂ² :=
-  ((w ‖x‖ / (√(4 * π) * (√8 * ‖x‖)) : ℝ) : ℂ) • tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ
+value `0`. It is defined as the tensor operator applied to the `³S₁` wave function of amplitude
+`w / √8` (`tripletD1Wave_def`), with the pointwise form `tripletD1Wave_apply`. -/
+def tripletD1Wave (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) : ℝ³ → ℂ² ⊗[ℂ] ℂ² :=
+  tensorForceOperator (tripletS1Wave ((√8)⁻¹ • w) χ)
 
 /-- The value of the `³S₁` wave function at `r`. -/
 theorem tripletS1Wave_apply (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
     tripletS1Wave u χ x = ((u ‖x‖ / (√(4 * π) * ‖x‖) : ℝ) : ℂ) • χ :=
   (rfl)
 
+/-- The `³D₁` wave function of amplitude `w` is the tensor operator applied to the `³S₁` wave
+function of amplitude `w / √8`. -/
+theorem tripletD1Wave_def (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tripletD1Wave w χ = tensorForceOperator (tripletS1Wave ((√8)⁻¹ • w) χ) :=
+  (rfl)
+
 /-- The value of the `³D₁` wave function at `r`. -/
 theorem tripletD1Wave_apply (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
     tripletD1Wave w χ x =
-      ((w ‖x‖ / (√(4 * π) * (√8 * ‖x‖)) : ℝ) : ℂ) • tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ :=
-  (rfl)
+      ((w ‖x‖ / (√(4 * π) * (√8 * ‖x‖)) : ℝ) : ℂ) • tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp χ := by
+  rw [tripletD1Wave_def, tensorForceOperator_apply, tripletS1Wave_apply, map_smul, Pi.smul_apply,
+    smul_eq_mul]
+  congr 2
+  ring
 
 /-- The `³S₁` wave function vanishes at the origin. -/
 @[simp]
@@ -167,8 +176,7 @@ theorem tripletS1Wave_zero_right (u : ℝ → ℝ) : tripletS1Wave u 0 = 0 := by
 /-- The `³D₁` wave function of the zero spin state vanishes. -/
 @[simp]
 theorem tripletD1Wave_zero_right (w : ℝ → ℝ) : tripletD1Wave w 0 = 0 := by
-  ext x
-  simp [tripletD1Wave_apply]
+  rw [tripletD1Wave_def, tripletS1Wave_zero_right, map_zero]
 
 /-- The `³S₁` wave function is additive in its radial amplitude. -/
 @[simp]
@@ -211,8 +219,7 @@ theorem tripletS1Wave_add_right (u : ℝ → ℝ) (χ χ' : ℂ² ⊗[ℂ] ℂ²
 @[simp]
 theorem tripletD1Wave_add_right (w : ℝ → ℝ) (χ χ' : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave w (χ + χ') = tripletD1Wave w χ + tripletD1Wave w χ' := by
-  ext x
-  simp only [tripletD1Wave_apply, Pi.add_apply, map_add, smul_add]
+  simp only [tripletD1Wave_def, tripletS1Wave_add_right, map_add]
 
 /-- The `³S₁` wave function is `ℂ`-homogeneous in its spin state. -/
 @[simp]
@@ -225,8 +232,7 @@ theorem tripletS1Wave_smul_right (u : ℝ → ℝ) (c : ℂ) (χ : ℂ² ⊗[ℂ
 @[simp]
 theorem tripletD1Wave_smul_right (w : ℝ → ℝ) (c : ℂ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave w (c • χ) = c • tripletD1Wave w χ := by
-  ext x
-  simp only [tripletD1Wave_apply, Pi.smul_apply, map_smul, smul_comm c]
+  simp only [tripletD1Wave_def, tripletS1Wave_smul_right, map_smul]
 
 /-- There is no spin-singlet `³D₁` wave function: `tripletD1Wave w χ = 0` for `χ` in the spin
 singlet, which the tensor operator annihilates. -/
@@ -271,18 +277,7 @@ private theorem ofReal_sqrt_four_mul_pi_sq : ((√(4 * π) : ℝ) : ℂ) ^ 2 = 4
 amplitude `√8 u`. -/
 theorem tensorForceOperator_tripletS1Wave (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tensorForceOperator (tripletS1Wave u χ) = tripletD1Wave (√8 • u) χ := by
-  ext x
-  have h8 : √8 ≠ 0 := by positivity
-  rw [tensorForceOperator_apply, tripletS1Wave_apply, tripletD1Wave_apply, map_smul]
-  congr 2
-  simp only [Pi.smul_apply, smul_eq_mul]
-  field_simp
-
-/-- The `³D₁` wave function of amplitude `w` is the tensor operator applied to the `³S₁` wave
-function of amplitude `w / √8`. -/
-theorem tripletD1Wave_eq_tensorForceOperator_tripletS1Wave (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
-    tripletD1Wave w χ = tensorForceOperator (tripletS1Wave ((√8)⁻¹ • w) χ) := by
-  rw [tensorForceOperator_tripletS1Wave, smul_inv_smul₀ (by positivity : √8 ≠ 0)]
+  rw [tripletD1Wave_def, inv_smul_smul₀ (by positivity : √8 ≠ 0)]
 
 /-- For `χ` in the spin triplet, the tensor operator maps the `³D₁` wave function of amplitude `w`
 to the `³S₁` wave function of amplitude `√8 w` plus the `³D₁` wave function of amplitude
@@ -350,7 +345,7 @@ theorem differentiableAt_tripletS1Wave {u : ℝ → ℝ} (χ : ℂ² ⊗[ℂ] �
 /-- Away from the origin the `³D₁` wave function is differentiable wherever its amplitude is. -/
 theorem differentiableAt_tripletD1Wave {w : ℝ → ℝ} (χ : ℂ² ⊗[ℂ] ℂ²) {x : ℝ³} (hx : x ≠ 0)
     (hw : DifferentiableAt ℝ w ‖x‖) : DifferentiableAt ℝ (tripletD1Wave w χ) x := by
-  rw [tripletD1Wave_eq_tensorForceOperator_tripletS1Wave]
+  rw [tripletD1Wave_def]
   exact differentiableAt_tensorForceOperator hx
     (differentiableAt_tripletS1Wave χ hx (hw.const_smul _))
 
@@ -376,10 +371,10 @@ theorem totalAngularMomentumAlong_tripletD1Wave (b : Fin 3 → ℝ) {w : ℝ →
     totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) (tripletD1Wave w χ) x =
       tripletD1Wave w ((tensor pauliSpinHalf pauliSpinHalf).Jalong b χ) x := by
   have hw' : DifferentiableAt ℝ ((√8)⁻¹ • w) ‖x‖ := hw.const_smul _
-  rw [tripletD1Wave_eq_tensorForceOperator_tripletS1Wave,
+  rw [tripletD1Wave_def,
     totalAngularMomentumAlong_tensorForceOperator b hx (differentiableAt_tripletS1Wave χ hx hw'),
     tensorForceOperator_apply, totalAngularMomentumAlong_tripletS1Wave b χ hx hw',
-    ← tensorForceOperator_apply, ← tripletD1Wave_eq_tensorForceOperator_tripletS1Wave]
+    ← tensorForceOperator_apply, ← tripletD1Wave_def]
 
 /-! ### The deuteron wave function -/
 
