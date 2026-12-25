@@ -45,6 +45,8 @@ spanning trees enter so that a disconnected graph does not get the polynomial `0
 * `symanzikU_ne_zero` and `symanzikU_eq_one_iff`: `U_G` is non-zero, and equal to `1` exactly when
   `G` is a forest.
 * `eval_symanzikU_pos`: `U_G` is positive at every point with positive edge coordinates.
+* `eval_symanzikU_eq_finprod_mul_finsum_inv`: at nonzero values of the variables, `U_G` in terms of
+  the products of inverse variables over spanning forests.
 * `notMem_vars_symanzikU_of_isBridge`: the variable of a bridge does not occur in `U_G`.
 * `X_mul_symanzikU_deleteEdges`: `X e * U_{G \ e}` as a sum over the spanning forests of
   `G \ e`.
@@ -200,6 +202,27 @@ theorem eval_symanzikU_pos [PartialOrder R] [IsStrictOrderedRing R] [Finite E(G)
   exact Finset.prod_pos fun e he => by
     rw [eval_X]
     exact hx e ((Finite.mem_toFinset _).mp he).1
+
+/-- At nonzero values of the edge variables, the first Symanzik polynomial is the product of all
+the variables times the sum over spanning forests `F` of the products of the inverse variables of
+the edges in `F`. -/
+theorem eval_symanzikU_eq_finprod_mul_finsum_inv {K : Type*} [Semifield K] [Finite E(G)]
+    {x : β → K} (hx : ∀ e ∈ E(G), x e ≠ 0) :
+    eval x (symanzikU K G) =
+      (∏ᶠ e ∈ E(G), x e) * ∑ᶠ F ∈ {F | G.IsSpanningForest F}, ∏ᶠ e ∈ F, (x e)⁻¹ := by
+  rw [symanzikU_eq_sum_prod, map_sum,
+    finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun F hF => ?_
+  have hFE : F ⊆ E(G) := IsSpanningForest.subset_edgeSet (by simpa using hF)
+  have hFfin := (toFinite E(G)).subset hFE
+  have hF0 : ∏ᶠ e ∈ F, x e ≠ 0 := by
+    rw [finprod_mem_eq_finite_toFinset_prod _ hFfin]
+    exact Finset.prod_ne_zero_iff.mpr fun e he => hx e (hFE (by simpa using he))
+  -- Split the product over all edges into those in `F`, which cancel, and those outside.
+  rw [map_prod, finprod_mem_inv_distrib _ hFfin, ← finprod_mem_mul_sdiff hFE (toFinite E(G)),
+    mul_right_comm, mul_inv_cancel₀ hF0, one_mul,
+    finprod_mem_eq_finite_toFinset_prod _ (toFinite (E(G) \ F))]
+  simp only [eval_X]
 
 /-- **Bridges.** The variable of a bridge does not occur in the first Symanzik polynomial, as a
 bridge lies in every spanning forest. -/

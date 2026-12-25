@@ -61,6 +61,17 @@ universe u w
 
 variable {α : Type u} {β : Type*} {G : Graph α β} [DecidableEq V(G)]
 
+/-- An edge is at `v` without being a self-loop exactly when one of its oriented ends is `v` and the
+other is not. -/
+theorem Orientation.isNonloopAt_iff {G : Graph α β} (o : G.Orientation) (e : E(G)) (v : V(G)) :
+    G.IsNonloopAt e v ↔ o.tail e = v ∧ o.head e ≠ v ∨ o.tail e ≠ v ∧ o.head e = v := by
+  simp only [IsNonloopAt, (o.isLink e).isLink_iff, ne_eq, Subtype.ext_iff]
+  constructor
+  · rintro ⟨y, hy, ⟨ht, rfl⟩ | ⟨rfl, hh⟩⟩
+    exacts [.inl ⟨ht, hy⟩, .inr ⟨hy, hh⟩]
+  · rintro (⟨ht, hh⟩ | ⟨ht, hh⟩)
+    exacts [⟨_, hh, .inl ⟨ht, rfl⟩⟩, ⟨_, ht, .inr ⟨rfl, hh⟩⟩]
+
 section Entries
 
 variable (R : Type*) [AddGroupWithOne R] (o : G.Orientation)
@@ -103,6 +114,21 @@ theorem sum_signedIncMatrix_apply (R : Type*) [AddCommGroupWithOne R] [Fintype V
     (tail head : E(G) → V(G)) (e : E(G)) :
     ∑ v, signedIncMatrix R tail head e v = 0 := by
   simp [signedIncMatrix_apply, sum_sub_distrib]
+
+/-- A submatrix of the signed incidence matrix on distinct vertices `c i` sends `f` to the
+differences, along the selected edges, of the extension of `f` by zero to all vertices. -/
+theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] [Finite V(G)] {ι κ : Type*}
+    [Fintype ι] (tail head : E(G) → V(G)) (g : κ → E(G)) {c : ι → V(G)}
+    (hc : Function.Injective c) (f : ι → R) :
+    (signedIncMatrix R tail head).submatrix g c *ᵥ f =
+      edgeDifferential tail head (Function.extend c f 0) ∘ g := by
+  let := Fintype.ofFinite V(G)
+  funext j
+  have hrow : ((signedIncMatrix R tail head).submatrix g c *ᵥ f) j =
+      ((signedIncMatrix R tail head).row (g j) ∘ c) ⬝ᵥ f := by
+    simp only [mulVec, dotProduct, submatrix_apply, row_apply, Function.comp_apply]
+  rw [hrow, ← dotProduct_extend_zero hc, signedIncMatrix_row, sub_dotProduct,
+    single_one_dotProduct, single_one_dotProduct, Function.comp_apply, edgeDifferential_apply]
 
 /-- The signed incidence matrix is totally unimodular over any commutative ring, including
 when some of its edge rows are zero. -/
