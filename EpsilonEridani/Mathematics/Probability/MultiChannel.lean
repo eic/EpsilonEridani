@@ -38,7 +38,8 @@ point from `μ.withDensity (g i)`. The point is weighted against the mixture
 Choosing the channel weights to minimise that variance is the adaptive step of multi-channel
 sampling. Kleiss and Pittau characterise the optimum through the *channel moments*
 `channelMoment f μ a g i`, the second moments `W_i(a) = ∫ w_a² d(μ.withDensity (g i))` of the
-weight `w_a = weight f (mixture a g)` under each channel's law. Their `a`-average is the second
+weight `w_a = weight f (mixture a g)` under each channel's law, equal to `∫⁻ w_a² · g i dμ` for an
+almost everywhere finite channel (`channelMoment_eq_lintegral`). Their `a`-average is the second
 moment `M(a) = weightSecondMoment f (mixture a g) (μ.withDensity (mixture a g))` of the weight;
 their `b`-average is the second moment of `w_a` under the law of the mixture for `b`
 (`sum_mul_channelMoment`). Comparing `w_a` and `w_b` pointwise gives, for any channel weights `b`
@@ -204,6 +205,15 @@ theorem channelMoment_def (f : α → ℝ) (μ : Measure α) (a : ι → ℝ≥0
     channelMoment f μ a g i = weightSecondMoment f (mixture a g) (μ.withDensity (g i)) :=
   (rfl)
 
+/-- **The channel moment as an integral against `μ`.** For an almost everywhere finite channel
+`g i`, the channel moment is `∫⁻ w_a² · g i dμ`, with `w_a = weight f (mixture a g)`. -/
+theorem channelMoment_eq_lintegral {i : ι} (hg : AEMeasurable (g i) μ)
+    (hg_top : ∀ᵐ x ∂μ, g i x < ∞) :
+    channelMoment f μ a g i = ∫⁻ x, ENNReal.ofReal (weight f (mixture a g) x ^ 2) * g i x ∂μ := by
+  rw [channelMoment_def, weightSecondMoment_def,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hg hg_top]
+  simp only [Pi.mul_apply, mul_comm]
+
 /-- The channel moments at `a` averaged with channel weights `b` give the extended second moment
 of the multi-channel weight for `a` under the law of the mixture for `b`. For `b = a` this is the
 second moment of the weight under its own law. -/
@@ -260,17 +270,14 @@ theorem channelMoment_eq_of_ae_eq_mul_mixture (i : ι) (ha : a i ≠ 0) (ha_top 
     (hg : AEMeasurable (g i) μ) (hg_top : ∀ i, ∀ᵐ x ∂μ, g i x < ∞) {c : ℝ}
     (hfc : ∀ᵐ x ∂μ, f x = c * (mixture a g x).toReal) :
     channelMoment f μ a g i = ENNReal.ofReal (c ^ 2) * ∫⁻ x, g i x ∂μ := by
-  rw [channelMoment_def, weightSecondMoment_def,
-    lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hg (hg_top i),
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rw [channelMoment_eq_lintegral hg (hg_top i), ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_congr_ae ?_
   filter_upwards [hfc, ae_mixture_lt_top ha_top hg_top] with x hfx hmx
   rcases eq_or_ne (g i x) 0 with h0 | h0
   · simp [h0]
   · -- Channel `i` is non-zero at `x`, so the mixture is too and the weight is `c`.
     have hm0 : mixture a g x ≠ 0 := fun h => h0 ((mixture_eq_zero_iff.1 h i).resolve_left ha)
-    rw [Pi.mul_apply, weight_apply, hfx,
-      mul_div_cancel_right₀ _ (ENNReal.toReal_ne_zero.2 ⟨hm0, hmx.ne⟩), mul_comm]
+    rw [weight_apply, hfx, mul_div_cancel_right₀ _ (ENNReal.toReal_ne_zero.2 ⟨hm0, hmx.ne⟩)]
 
 /-- **Equal channel moments are optimal.** If all channel moments at channel weights `a` in the
 simplex take a common finite value, then the extended second moment of the weight for `a` is at

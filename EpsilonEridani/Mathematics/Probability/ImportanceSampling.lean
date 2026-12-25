@@ -63,8 +63,10 @@ Without normalisation or integrability, the extended second moment
   exceeded by its second moment under `h`'s law, it is at most the second moment of `h`'s weight.
 * `weightSecondMoment_withDensity`: under the proposal law the second moment of the weight is
   `∫⁻ f² / g dμ`.
-* `memLp_weight_two_iff_weightSecondMoment_ne_top`: the weight is square-integrable exactly when
-  its second moment under the proposal law is finite.
+* `weightSecondMoment_eq_eLpNorm_sq`: under any measure for which the weight is almost everywhere
+  strongly measurable, the extended second moment is the square of the `L²` seminorm of the weight.
+* `memLp_weight_two_iff_weightSecondMoment_ne_top`: hence the weight is square-integrable exactly
+  when its second moment under the proposal law is finite.
 
 For a normalised proposal vanishing only where `f` does and a square-integrable weight,
 `variance_weight_eq_toReal_weightSecondMoment_sub` gives the variance as that second moment minus
@@ -337,15 +339,26 @@ theorem weightSecondMoment_withDensity (hg : AEMeasurable g μ) (hg_top : ∀ᵐ
   rw [Pi.mul_apply, ← toReal_mul_weight_sq, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
     ENNReal.ofReal_toReal hx.ne]
 
+/-- **The second moment as an `L²` seminorm.** Under any measure `ν` for which the weight is
+almost everywhere strongly measurable, its extended second moment is `‖w‖₂²`, the square of
+`eLpNorm (weight f g) 2 ν`. -/
+theorem weightSecondMoment_eq_eLpNorm_sq {ν : Measure α}
+    (hw : AEStronglyMeasurable (weight f g) ν) :
+    weightSecondMoment f g ν = eLpNorm (weight f g) 2 ν ^ 2 := by
+  have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hw
+  simp only [NNReal.coe_ofNat, ENNReal.rpow_two, ENNReal.coe_ofNat] at h
+  rw [h, weightSecondMoment_def]
+  congr! 2 with x
+  rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+
 /-- The weight is square-integrable under the proposal law exactly when its extended second moment
 `weightSecondMoment f g (μ.withDensity g)` is finite. -/
 theorem memLp_weight_two_iff_weightSecondMoment_ne_top (hf : AEMeasurable f μ)
     (hg : AEMeasurable g μ) :
     MemLp (weight f g) 2 (μ.withDensity g) ↔ weightSecondMoment f g (μ.withDensity g) ≠ ∞ := by
-  have hw := aestronglyMeasurable_weight hf hg
-  rw [memLp_two_iff_integrable_sq hw, weightSecondMoment_def]
-  exact (lintegral_ofReal_ne_top_iff_integrable (f := fun x => weight f g x ^ 2) (hw.pow 2)
-    (ae_of_all _ fun x => sq_nonneg _)).symm
+  rw [weightSecondMoment_eq_eLpNorm_sq (aestronglyMeasurable_weight hf hg),
+    memLp_iff_eLpNorm_of_ne_zero two_ne_zero, lt_top_iff_ne_top, ENNReal.pow_ne_top_iff]
+  simp
 
 /-- **The extended second moment and the variance.** For a normalised proposal density `g` that
 vanishes only where `f` does and whose weight is square-integrable, the variance of the weight is
