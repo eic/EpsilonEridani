@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.Data.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
@@ -24,6 +25,8 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
   sees the symmetric part of `X`.
 - `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`: the full contraction
   `trace (A * X * A * Yᵀ)` of two tensors through a symmetric `A` is symmetric in `X` and `Y`.
+- `Matrix.re_trace_ofReal_smul`: rescaling a complex matrix by a real number rescales the real
+  part of its trace.
 -/
 
 public section
@@ -43,5 +46,10 @@ theorem IsSymm.trace_mul_mul_mul_transpose_comm {n R : Type*} [Fintype n] [CommS
     {A : Matrix n n R} (hA : A.IsSymm) (X Y : Matrix n n R) :
     trace (A * X * A * Yᵀ) = trace (A * Y * A * Xᵀ) := by
   simpa [Matrix.mul_assoc, transpose_mul, hA.eq] using (hA.trace_mul_transpose (X * A * Yᵀ)).symm
+
+/-- Rescaling a complex matrix by a real number `c` rescales the real part of its trace by `c`. -/
+theorem re_trace_ofReal_smul {n : Type*} [Fintype n] (c : ℝ) (A : Matrix n n ℂ) :
+    ((c : ℂ) • A).trace.re = c * A.trace.re := by
+  rw [trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
 
 end Matrix
