@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Asymmetry.PartonModel
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.ChargedCurrent
 public import EpsilonEridani.Mathematics.Data.Matrix.Mul
-public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.NonsingularInverse
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -22,13 +21,13 @@ of the four of them that probe the light quarks.
 
 **The neutral-current asymmetry.** The slope of the single-spin asymmetry is
 `-(w ⬝ᵥ ρ) / (q P Σᵢ eᵢ² (qᵢ + qbarᵢ))`
-(`asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_dotProduct`), with the weight
+(`asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_neg_dotProduct_div`), with the weight
 `asymmetryPVWeight P Y₋ ℓ e c` that gives the quark and antiquark of flavour `i` the coefficients
 `eᵢ (P C₁ᵢ ± Y₋ C₂ᵢ)`. For a deuteron treated as the isoscalar average of a free
 proton and its isospin partner, the numerator is the same functional of the averaged densities,
 equivalently the functional of the *proton* densities with the isospin-averaged weight
 `isoscalarAverage w (w ∘ Species.map (Equiv.swap u d))`
-(`asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_dotProduct`).
+(`asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_neg_dotProduct_div`).
 
 **The charged current.** The `W⁻` cross section is a prefactor times `w ⬝ᵥ ρ` with the weight
 `chargedCurrentMinusWeight w w' V up down`, which gives the up-type quark `up i` the coefficient
@@ -55,10 +54,11 @@ with the row and column sums `R = Σⱼ ‖V_{u j}‖²` and `R' = Σᵢ ‖V_{i
 both `1` for a unitary one (`det_lightFlavorMatrix`, and
 `det_lightFlavorMatrix_neutralCurrentCouplings` in the low-energy couplings of a bundle). The four
 functionals are linearly independent on the light-quark densities, and the matrix has rank four,
-exactly when the determinant is nonzero (`Matrix.linearIndependent_row_iff_det_ne_zero`,
-`Matrix.rank_eq_card_iff_det_ne_zero`), that is, when this closed form is nonzero
-(`linearIndependent_row_lightFlavorMatrix_iff`, `rank_lightFlavorMatrix_eq_four_iff`). With the
-tree-level Standard Model couplings at `sin² θ_W = s` the determinant is
+exactly when the determinant is nonzero (`Matrix.linearIndependent_row_iff` with
+`Matrix.nonsingular_iff_det_ne_zero`, and `Matrix.rank_eq_card_iff_det_ne_zero`), that is, when
+this closed form is nonzero (`linearIndependent_row_lightFlavorMatrix_iff`,
+`rank_lightFlavorMatrix_eq_four_iff`). With the tree-level Standard Model couplings at
+`sin² θ_W = s` the determinant is
 `P Y₋ (4s - 1) / 54 · ((9 - 28 s) w w' R R' - 4 s (w² R² + w'² R'²))`
 (`det_lightFlavorMatrix_smTreeLevelCouplings`). The rank therefore drops at `y = 0`, where
 `Y₋ = 0`; at `s = 1/4`, where `C_{2q} = 0` and the neutral current sees only `q + qbar`; and on the
@@ -78,8 +78,8 @@ their denominators, which themselves depend on the light-quark densities.
 
 ## Main statements
 
-* `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_dotProduct`,
-  `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_dotProduct`:
+* `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_neg_dotProduct_div`,
+  `asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_neg_dotProduct_div`:
   the proton and deuteron asymmetries through their weights.
 * `chargedCurrentMinusLO_eq_mul_dotProduct`, `chargedCurrentPlusLO_eq_mul_dotProduct`: the
   charged-current cross sections through their weights.
@@ -158,18 +158,16 @@ theorem asymmetryPVWeight_dotProduct (ρ : Species Flavor → ℝ) :
     asymmetryPVWeight P Ym ℓ e c ⬝ᵥ ρ =
       P * ∑ i, e i * ℓ.c1 (c i) * (ρ (quark i) + ρ (antiquark i)) +
         Ym * ∑ i, e i * ℓ.c2 (c i) * (ρ (quark i) - ρ (antiquark i)) := by
-  rw [dotProduct, Species.sum_univ, asymmetryPVWeight_gluon, zero_mul, add_zero,
-    ← Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [asymmetryPVWeight_quark, asymmetryPVWeight_antiquark]
-  ring
+  simp only [dotProduct, Species.sum_univ, asymmetryPVWeight_quark, asymmetryPVWeight_antiquark,
+    asymmetryPVWeight_gluon, zero_mul, add_zero, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 variable (M x Q2 y q : ℝ) (f : Pdf (Species Flavor))
 
 /-- **The proton asymmetry through its weight.** At `x ≠ 0`, the parton-model slope of the
 single-spin asymmetry is `-(w ⬝ᵥ ρ) / (q P Σᵢ eᵢ² (qᵢ + qbarᵢ))`, with `w` the asymmetry weight
 at `P = Y₊ - 2 M² x² y² / Q²` and `Y₋`, and `ρ` the densities at the kinematic point. -/
-theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_dotProduct (hx : x ≠ 0) :
+theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_neg_dotProduct_div (hx : x ≠ 0) :
     asymmetryPVSlope M x Q2 y q ℓ (neutralCurrentStructureFunctionsLO e c f x Q2) =
       -(asymmetryPVWeight (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) (Yminus y) ℓ e c ⬝ᵥ
           fun s => f s x Q2) /
@@ -183,7 +181,7 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_dotProduct (hx : 
 densities `p` and the neutron obtained by exchanging the flavours `u` and `d`, at `x ≠ 0`, the
 numerator of the parton-model slope is the functional of the *proton* densities with the
 isospin-averaged weight `avg(w, w ∘ swap)`, where `w` is the asymmetry weight. -/
-theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_dotProduct
+theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_neg_dotProduct_div
     [DecidableEq Flavor] (p : Pdf (Species Flavor)) (u d : Flavor) (hx : x ≠ 0) :
     asymmetryPVSlope M x Q2 y q ℓ
         (neutralCurrentStructureFunctionsLO e c
@@ -211,9 +209,11 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO_isoscalarAverage_eq_
     simp only [pi_isoscalarAverage_apply, isoscalarAverage_eq_div, Pi.smul_apply, Pi.add_apply,
       smul_eq_mul]
     ring
-  rw [asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_dotProduct ℓ e c M x Q2 y q _ hx, hρ,
-    hw, dotProduct_smul, smul_dotProduct, dotProduct_add, add_dotProduct, ← hσ.comp_dotProduct,
-    add_comm (w ⬝ᵥ ρ)]
+  rw [asymmetryPVSlope_neutralCurrentStructureFunctionsLO_eq_neg_dotProduct_div ℓ e c M x Q2 y q _
+    hx, hρ, hw]
+  simp only [dotProduct_smul, smul_dotProduct, dotProduct_add, add_dotProduct,
+    ← hσ.comp_dotProduct, smul_eq_mul]
+  ring
 
 end neutralCurrent
 
@@ -514,7 +514,8 @@ theorem linearIndependent_row_lightFlavorMatrix_iff (hup : Function.Injective up
           e u * e d * (ℓ.c2 (c u) * ℓ.c1 (c d) - ℓ.c1 (c u) * ℓ.c2 (c d)) -
         2 * w * w' * (∑ j, ‖V i₀ j‖ ^ 2) * (∑ i, ‖V i j₀‖ ^ 2) *
           (e u ^ 2 * ℓ.c1 (c u) * ℓ.c2 (c u) - e d ^ 2 * ℓ.c1 (c d) * ℓ.c2 (c d))) ≠ 0 := by
-  rw [linearIndependent_row_iff_det_ne_zero, det_lightFlavorMatrix hup hdown hdisj hu hd]
+  rw [linearIndependent_row_iff, nonsingular_iff_det_ne_zero,
+    det_lightFlavorMatrix hup hdown hdisj hu hd]
 
 /-- **The rank on the light quarks.** Under the hypotheses of `det_lightFlavorMatrix`, the
 light-quark flavour matrix has rank four exactly when the closed form of its determinant is
@@ -527,8 +528,9 @@ theorem rank_lightFlavorMatrix_eq_four_iff (hup : Function.Injective up)
           e u * e d * (ℓ.c2 (c u) * ℓ.c1 (c d) - ℓ.c1 (c u) * ℓ.c2 (c d)) -
         2 * w * w' * (∑ j, ‖V i₀ j‖ ^ 2) * (∑ i, ‖V i j₀‖ ^ 2) *
           (e u ^ 2 * ℓ.c1 (c u) * ℓ.c2 (c u) - e d ^ 2 * ℓ.c1 (c d) * ℓ.c2 (c d))) ≠ 0 := by
-  refine rank_eq_card_iff_det_ne_zero.trans ?_
-  rw [det_lightFlavorMatrix hup hdown hdisj hu hd]
+  have hrank := rank_eq_card_iff_det_ne_zero (A := lightFlavorMatrix P Ym w w' ℓ e c V up down u d)
+  rw [Fintype.card_fin] at hrank
+  rw [hrank, det_lightFlavorMatrix hup hdown hdisj hu hd]
 
 /-- **The determinant at tree level.** With the Standard Model couplings at `sin² θ_W = s`, the
 electron of that bundle as the beam, and the quark charges `e_u = 2/3`, `e_d = -1/3`, under the
@@ -563,8 +565,10 @@ theorem rank_lightFlavorMatrix_smTreeLevelCouplings_eq_four_iff (s : ℝ)
       P ≠ 0 ∧ Ym ≠ 0 ∧ s ≠ 1 / 4 ∧
         (9 - 28 * s) * w * w' * (∑ j, ‖V i₀ j‖ ^ 2) * (∑ i, ‖V i j₀‖ ^ 2) ≠
           4 * s * (w ^ 2 * (∑ j, ‖V i₀ j‖ ^ 2) ^ 2 + w' ^ 2 * (∑ i, ‖V i j₀‖ ^ 2) ^ 2) := by
-  refine rank_eq_card_iff_det_ne_zero.trans ?_
-  rw [det_lightFlavorMatrix_smTreeLevelCouplings s hup hdown hdisj hu hd heu hed hcu hcd]
+  have hrank := rank_eq_card_iff_det_ne_zero
+    (A := lightFlavorMatrix P Ym w w' (smTreeLevelCouplings s).electron e c V up down u d)
+  rw [Fintype.card_fin] at hrank
+  rw [hrank, det_lightFlavorMatrix_smTreeLevelCouplings s hup hdown hdisj hu hd heu hed hcu hcd]
   -- Only the sign pattern of a product remains; the mixing-matrix sums are opaque reals here.
   generalize ∑ j, ‖V i₀ j‖ ^ 2 = R
   generalize ∑ i, ‖V i j₀‖ ^ 2 = R'

@@ -6,24 +6,27 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Matrix.Nonsingular
+public import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Full rank of a square matrix through its determinant
 
-Over a field, a square matrix has full rank exactly when its determinant is nonzero
+Over an integral domain, a square matrix has full rank exactly when its determinant is nonzero
 (`Matrix.rank_eq_card_iff_det_ne_zero`). Mathlib has the forward direction as
-`Matrix.rank_of_det_ne_zero`.
+`Matrix.rank_of_det_ne_zero`; the converse goes through TauCeti's
+`Matrix.rank_eq_card_iff_mulVec_injective` and Mathlib's `Matrix.nonsingular_iff_det_ne_zero`.
 -/
 
 public section
 
 namespace Matrix
 
-/-- Over a field, a square matrix has rank equal to its size exactly when its determinant is
-nonzero. -/
-theorem rank_eq_card_iff_det_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
-    {A : Matrix n n K} : A.rank = Fintype.card n ↔ A.det ≠ 0 := by
-  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_surjective_iff_isUnit,
-    mulVec_surjective_iff_rank_eq_card]
+/-- Over an integral domain, a square matrix has rank equal to its size exactly when its
+determinant is nonzero. -/
+theorem rank_eq_card_iff_det_ne_zero {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [IsDomain R] {A : Matrix n n R} : A.rank = Fintype.card n ↔ A.det ≠ 0 := by
+  rw [rank_eq_card_iff_mulVec_injective, mulVec_injective_iff, linearIndependent_col_iff,
+    nonsingular_iff_det_ne_zero]
 
 end Matrix
