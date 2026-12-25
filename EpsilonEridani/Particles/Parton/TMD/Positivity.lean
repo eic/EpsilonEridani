@@ -52,7 +52,8 @@ reordered from their chirality-major order `(R+, R-, L+, L-)` to the target-heli
 above (right-handed chirality is positive quark helicity), and with the Sivers function
 `f_{1T}^⊥` entering with the sign that the parametrization of
 `EpsilonEridani.Particles.Parton.TMD.Decomposition` gives it,
-`Φ^[γ⁺] = f₁ - (ε_T^{ij} k_T^i S_T^j / M) f_{1T}^⊥` with `ε_T^{12} = 1`. The T-odd functions
+`Φ^[γ⁺] = f₁ - (ε_T^{ij} k_T^i S_T^j / M) f_{1T}^⊥` with `ε_T^{12} = 1`, which is opposite to the
+sign of Bacchetta et al.: their `f_{1T}^⊥` is minus the one here. The T-odd functions
 `f_{1T}^⊥` and `h₁^⊥` are minus the imaginary part of `z` and the imaginary part of `w`. The
 value `h₁` is the transversity `h₁ = h_{1T} + (k_T² / 2M²) h_{1T}^⊥`, the coefficient of `S_T^i`
 once the `k_T`-dependent transverse-spin structure is made traceless.
@@ -91,7 +92,9 @@ phase of `κ`, and it is positive semidefinite exactly when, with `r² = k_T² /
 * the same three inequalities with the signs of `h₁`, `h_{1T}^⊥`, `h_{1L}^⊥` and `h₁^⊥` reversed.
 
 This is the block decomposition behind the four eigenvalues computed by Bacchetta et al., and the
-conditions are equivalent to their nonnegativity, eqs. (23)-(26) there. The bounds below follow
+conditions are equivalent to the nonnegativity of their eigenvalues, eqs. (23)-(26) there, after
+`f_{1T}^⊥ ↦ -f_{1T}^⊥`, the Sivers sign convention of
+`EpsilonEridani.Particles.Parton.TMD.Decomposition` described above. The bounds below follow
 from positive semidefiniteness alone:
 
 * `LeadingTwistTMD.f1_nonneg`: `0 ≤ f₁`, and `LeadingTwistTMD.abs_g1L_le_f1`: `|g_{1L}| ≤ f₁`;
@@ -144,14 +147,15 @@ open GTMD (Transverse)
 /-! ### The complex transverse momentum -/
 
 /-- The transverse momentum in units of the target mass, as a complex number:
-`κ = (k_T^x + i k_T^y) / M`. -/
+`κ = (k_T^x + i k_T^y) / M`, the transverse momentum read in the coordinates
+`Complex.orthonormalBasisOneI` and divided by `M`. -/
 def complexMomentum (M : ℝ) (kT : Transverse) : ℂ :=
-  (kT 0 + kT 1 * I) / M
+  Complex.orthonormalBasisOneI.repr.symm kT / M
 
 /-- The complex transverse momentum is `(k_T^x + i k_T^y) / M`. -/
 lemma complexMomentum_def (M : ℝ) (kT : Transverse) :
-    complexMomentum M kT = (kT 0 + kT 1 * I) / M :=
-  (rfl)
+    complexMomentum M kT = (kT 0 + kT 1 * I) / M := by
+  rw [complexMomentum, Complex.orthonormalBasisOneI_repr_symm_apply]
 
 /-- The complex transverse momentum vanishes at `k_T = 0`. -/
 @[simp]
@@ -161,8 +165,8 @@ lemma complexMomentum_zero (M : ℝ) : complexMomentum M 0 = 0 := by
 /-- The norm of the complex transverse momentum is `|k_T| / |M|`. -/
 lemma norm_complexMomentum (M : ℝ) (kT : Transverse) :
     ‖complexMomentum M kT‖ = ‖kT‖ / |M| := by
-  rw [complexMomentum_def, norm_div, Complex.norm_real, Real.norm_eq_abs, Complex.norm_add_mul_I,
-    EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+  simp only [complexMomentum, norm_div, LinearIsometryEquiv.norm_map, Complex.norm_real,
+    Real.norm_eq_abs]
 
 /-- The squared norm of the complex transverse momentum is `k_T² / M²`. -/
 lemma sq_norm_complexMomentum (M : ℝ) (kT : Transverse) :
@@ -418,7 +422,8 @@ hold. Behind them the matrix is the direct sum of two `2 × 2` blocks, on the pa
 `(1, 0, 0, 1), (0, -u, u*, 0)` and `(1, 0, 0, -1), (0, u, u*, 0)`, where `u` is the phase of
 `κ`; the six inequalities are the positivity of those blocks, and are equivalent to the
 nonnegativity of the four eigenvalues computed by Bacchetta, Boglione, Henneman and Mulders,
-eqs. (23)-(26) there. -/
+eqs. (23)-(26) there, after `f_{1T}^⊥ ↦ -f_{1T}^⊥`: their Sivers function has the opposite sign to
+the one of the parametrization in `EpsilonEridani.Particles.Parton.TMD.Decomposition`. -/
 theorem posSemidef_spinDensityMatrix_iff :
     (spinDensityMatrix M kT a).PosSemidef ↔
       (0 ≤ a f1 + a g1L + 2 * a h1 ∧ 0 ≤ a f1 - a g1L - ‖kT‖ ^ 2 / M ^ 2 * a h1Tperp ∧
@@ -513,10 +518,9 @@ theorem sq_norm_div_sq_mul_g1T_sq_add_f1Tperp_sq_le
     ‖kT‖ ^ 2 / M ^ 2 * (a g1T ^ 2 + a f1Tperp ^ 2) ≤ (a f1 + a g1L) * (a f1 - a g1L) := by
   have h := hD.normSq_le 0 2
   rw [spinDensityMatrix_apply_zero_two, spinDensityMatrix_apply_zero_zero,
-    spinDensityMatrix_apply_two_two, sub_eq_add_neg, ← neg_mul, ← Complex.ofReal_neg] at h
-  simp only [RCLike.normSq_to_complex, ← Complex.sq_norm, Complex.sq_norm_mul_add_mul_I,
-    RCLike.re_to_complex, Complex.ofReal_re, neg_sq, sq_norm_complexMomentum] at h
-  exact h
+    spinDensityMatrix_apply_two_two] at h
+  simpa only [RCLike.normSq_to_complex, ← Complex.sq_norm, Complex.sq_norm_mul_sub_mul_I,
+    RCLike.re_to_complex, Complex.ofReal_re, sq_norm_complexMomentum] using h
 
 /-- The two-by-two minor coupling the chiral-odd functions `h_{1L}^⊥` and `h₁^⊥` to the
 diagonal: `(k_T² / M²) (h_{1L}^⊥² + h₁^⊥²) ≤ (f₁ + g_{1L}) (f₁ - g_{1L})`. -/
