@@ -235,6 +235,22 @@ theorem trace_quadrupole (ρ : AngularMomentumRepresentation V) (a b : Fin 3 →
     LinearMap.trace ℂ V (ρ.quadrupole a b) = 0 :=
   ρ.map_quadrupole_eq_zero _ (LinearMap.trace_mul_comm ℂ) a b
 
+/-- Every component of the quadrupole tensor, acting on the left factor of `V ⊗ W`, is traceless
+when tensored with an arbitrary endomorphism: `tr (Q(a, b) ⊗ d) = 0` for every
+`d : Module.End ℂ W`. -/
+@[simp]
+theorem trace_tensorProduct_quadrupole_left (ρ : AngularMomentumRepresentation V)
+    (a b : Fin 3 → ℝ) (d : Module.End ℂ W) :
+    LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map (ρ.quadrupole a b) d) = 0 := by
+  -- The functional `x ↦ tr (x ⊗ d)` satisfies `tr (x y ⊗ d) = tr (y x ⊗ d)`: the two sides are
+  -- the traces of `(x ⊗ 1) (y ⊗ d)` and `(y ⊗ d) (x ⊗ 1)`.
+  refine ρ.map_quadrupole_eq_zero (LinearMap.trace ℂ (V ⊗[ℂ] W) ∘ₗ
+    (TensorProduct.mapBilinear (RingHom.id ℂ) V W V W).flip d) (fun x y => ?_) a b
+  have hxy := LinearMap.trace_mul_comm ℂ (TensorProduct.map x (1 : Module.End ℂ W))
+    (TensorProduct.map y d)
+  simpa only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mapBilinear_apply,
+    ← TensorProduct.map_mul, one_mul, mul_one] using hxy
+
 /-! ### The quadrupole coupling of two angular momenta -/
 
 /-- The quadrupole coupling `Q(L) : Q(S) = Σᵢⱼ Q_L(eᵢ, eⱼ) ⊗ Q_S(eᵢ, eⱼ)` of two angular momenta
@@ -279,19 +295,8 @@ angular momenta (zero by convention when `V ⊗ W` is infinite-dimensional). -/
 theorem trace_quadrupoleDot (ρ₁ : AngularMomentumRepresentation V)
     (ρ₂ : AngularMomentumRepresentation W) :
     LinearMap.trace ℂ (V ⊗[ℂ] W) (quadrupoleDot ρ₁ ρ₂) = 0 := by
-  -- Each term `Q_L(eᵢ, eⱼ) ⊗ d` is traceless, because `x ↦ tr (x ⊗ d)` is a linear functional
-  -- with `tr (x y ⊗ d) = tr (y x ⊗ d)`: the two sides are the traces of `(x ⊗ 1) (y ⊗ d)` and
-  -- `(y ⊗ d) (x ⊗ 1)`.
-  have h : ∀ (a b : Fin 3 → ℝ) (d : Module.End ℂ W),
-      LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map (ρ₁.quadrupole a b) d) = 0 := by
-    intro a b d
-    refine ρ₁.map_quadrupole_eq_zero (LinearMap.trace ℂ (V ⊗[ℂ] W) ∘ₗ
-      (TensorProduct.mapBilinear (RingHom.id ℂ) V W V W).flip d) (fun x y => ?_) a b
-    have hxy := LinearMap.trace_mul_comm ℂ (TensorProduct.map x (1 : Module.End ℂ W))
-      (TensorProduct.map y d)
-    simpa only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mapBilinear_apply,
-      ← TensorProduct.map_mul, one_mul, mul_one] using hxy
-  simp only [quadrupoleDot_def, map_sum, h, Finset.sum_const_zero]
+  simp only [quadrupoleDot_def, map_sum, trace_tensorProduct_quadrupole_left,
+    Finset.sum_const_zero]
 
 end AngularMomentumRepresentation
 
