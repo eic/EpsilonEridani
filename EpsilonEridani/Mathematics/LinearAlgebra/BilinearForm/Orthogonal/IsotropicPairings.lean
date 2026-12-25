@@ -84,24 +84,29 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] (g : LinearMap.BilinForm �
 
 /-- Given a negative direction `w` orthogonal to both `p` and `q`, the squared pairing
 bound suffices for an isotropic vector with pairings `g p ℓ = u` and `g q ℓ = c` for a
-symmetric form with `g p p > 0` that is negative semidefinite on `p^⊥`. -/
+symmetric form with `g p p > 0`. -/
 theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
-    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {w : V} (hpw : g p w = 0) (hqw : g q w = 0)
-    (hww : g w w < 0) {u c : ℝ}
+    {w : V} (hpw : g p w = 0) (hqw : g q w = 0) (hww : g w w < 0) {u c : ℝ}
     (h : (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p)) :
     ∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c := by
+  let D := (g p q) ^ 2 / g p p - g q q
+  let d := c - g p q * u / g p p
+  have hbound : d ^ 2 ≤ D * (u ^ 2 / g p p) := h
+  by_cases! hD : D < 0
+  · have hu : u = 0 := by
+      by_contra hu
+      exact (not_lt_of_ge ((sq_nonneg d).trans hbound))
+        (mul_neg_of_neg_of_pos hD (div_pos (sq_pos_of_ne_zero hu) hp))
+    have hc : c = 0 := by simpa [d, hu, sq_nonpos_iff] using hbound
+    exact ⟨0, by simp [hu, hc]⟩
   -- Write `ℓ = (u / g p p) • p + (-(d / D)) • z + scale • w`.
   -- The first two coefficients prescribe the pairings, and `scale` cancels the remaining square.
   let z := g.orthogonalProjectionCompl p q
-  let D := (g p q) ^ 2 / g p p - g q q
   have hz : g z p = 0 := g.apply_orthogonalProjectionCompl_eq_zero hp.ne' q
   have hzz : g z z = -D := by
     rw [g.orthogonalProjectionCompl_pairing, hg.eq q p]
     ring
-  have hD : 0 ≤ D := neg_nonpos.mp (hzz ▸ hneg z hz)
   have hwp := (hg.eq _ _).trans hpw
-  let d := c - g p q * u / g p p
-  have hbound : d ^ 2 ≤ D * (u ^ 2 / g p p) := h
   have hcancel : d / D * D = d := by
     apply div_mul_cancel_of_imp
     intro hzero
@@ -151,6 +156,6 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerat
   · intro h
     obtain ⟨w, hpw, hqw, hww⟩ := exists_apply_self_neg_of_two_lt_finrank g hg hnd hdim hp hneg
       (q := q)
-    exact exists_isotropic_of_sq_le g hg hp hneg hpw hqw hww h
+    exact exists_isotropic_of_sq_le g hg hp hpw hqw hww h
 
 end EpsilonEridani.IsotropicPairings
