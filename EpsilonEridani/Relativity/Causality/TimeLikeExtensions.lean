@@ -73,8 +73,8 @@ theorem exists_minkowskiIsometryEquiv_of_pullback_eq {d : ℕ} {E : Type*}
       map_app' := by
         rintro ⟨_, x, rfl⟩
         refine (congrArg (fun z : Vector d => Q z) (he x)).trans ?_
-        change Q (F' x) = Q (F x)
-        simpa only [Q, minkowskiQuadraticForm_apply] using (hGram x x).symm }
+        simpa only [QuadraticMap.restrict_apply, Q, minkowskiQuadraticForm_apply] using
+          (hGram x x).symm }
   have hnd : (Q.restrict F.range).Nondegenerate := by
     rw [nondegenerate_iff_radical_eq_bot, radical_eq_ker_polarBilin, Submodule.eq_bot_iff]
     intro x hx
