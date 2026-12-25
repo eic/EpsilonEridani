@@ -74,7 +74,14 @@ structure Decimal where
   mantissa : ℤ
   /-- The power of ten multiplying the mantissa. -/
   exponent : ℤ
-deriving DecidableEq, Repr
+deriving Repr
+
+-- Expose the decision procedure so that importing modules can decide concrete equalities.
+@[expose] section
+
+deriving instance DecidableEq for Decimal
+
+end
 
 namespace Decimal
 
