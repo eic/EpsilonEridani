@@ -26,10 +26,14 @@ tensors
 `Q(L) : Q(S) = Σᵢⱼ Q_L(eᵢ, eⱼ) ⊗ Q_S(eᵢ, eⱼ)`
 
 (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.quadrupoleDot`) is the rank-two analogue of the
-spin-orbit operator `L · S`. It is the angular part of the tensor interactions of quantum
-mechanics: the spin factor of the tensor operator `S₁₂(a)` of two spin-`1/2` particles is
-`6 Q_S(a, a)` for their total spin `S`, and the electric quadrupole hyperfine interaction of a
-nucleus with its electron cloud has the same structure. This module proves:
+spin-orbit operator `L · S`. Within a multiplet of fixed `l` and `s` the angular part of a tensor
+interaction, such as the tensor force between two spin-`1/2` particles or the electric quadrupole
+hyperfine interaction, acts as a multiple of `Q(L) : Q(S)`. That is a consequence of the
+Wigner–Eckart theorem which is not formalised here; between multiplets of different `l` a tensor
+interaction also has matrix elements, whereas `Q(L) : Q(S)` has none. Of the tensor force only the
+spin factor is treated: `S₁₂(a) = 6 Q_S(a, a)` for the total spin `S` of the two particles
+(`EpsilonEridani.QuantumMechanics.SpinHalf.tensorForceOperatorAt_eq_smul_quadrupole`). This module
+proves:
 
 * **The Casimir form.** `Q(L) : Q(S) = (L · S)² + (L · S) / 2 - L² S² / 3`
   (`quadrupoleDot_eq`), from the commutation relations alone. Only the term `(L · S) / 2`
@@ -39,9 +43,12 @@ nucleus with its electron cloud has the same structure. This module proves:
   `X² + X / 2 - l(l + 1) s(s + 1) / 3`, where `X = (J(J + 1) - l(l + 1) - s(s + 1)) / 2` is the
   eigenvalue of `L · S` (`quadrupoleDotValue`, `quadrupoleDot_coupled_stringVec`).
 * **The centre-of-gravity sum rule.** These eigenvalues, weighted by the multiplicities `2J + 1`,
-  sum to zero (`sum_mul_quadrupoleDotValue_eq_zero`): a tensor interaction leaves the
-  `(2J + 1)`-weighted centre of gravity of a multiplet unshifted at first order, as the spin-orbit
-  interaction does (`PhyslibAlpha.Sl2.sum_mul_spinOrbitValue_eq_zero`).
+  sum to zero (`sum_mul_quadrupoleDotValue_eq_zero`): an interaction acting on the multiplet as a
+  multiple of `Q(L) : Q(S)` leaves its `(2J + 1)`-weighted centre of gravity unshifted at first
+  order, as the spin-orbit interaction does (`PhyslibAlpha.Sl2.sum_mul_spinOrbitValue_eq_zero`).
+  For the tensor operator `S₁₂(r̂)` this needs the identification described below, which is not
+  formalised here. In operator form, `Q(L) : Q(S)` is traceless on `V ⊗ W` for any two angular
+  momenta (`trace_quadrupoleDot`).
 * **The `³P` triad.** For `l = s = 1` the eigenvalues on `J = 2, 1, 0` are `1/6`, `-5/6`, `5/3`
   (`quadrupoleDotValue_two_two_zero`, `quadrupoleDotValue_two_two_one`,
   `quadrupoleDotValue_two_two_two`), so `5 · 1/6 + 3 · (-5/6) + 1 · 5/3 = 0`.
@@ -114,17 +121,20 @@ theorem quadrupole_self (ρ : AngularMomentumRepresentation V) (a : Fin 3 → �
   norm_num
 
 /-- The quadrupole tensor is additive in its first vector. -/
+@[simp]
 theorem quadrupole_add_left (ρ : AngularMomentumRepresentation V) (a b c : Fin 3 → ℝ) :
     ρ.quadrupole (a + b) c = ρ.quadrupole a c + ρ.quadrupole b c := by
   simp only [quadrupole_def, Jalong_add, add_dotProduct, Complex.ofReal_add, add_mul, mul_add]
   module
 
 /-- The quadrupole tensor is additive in its second vector. -/
+@[simp]
 theorem quadrupole_add_right (ρ : AngularMomentumRepresentation V) (a b c : Fin 3 → ℝ) :
     ρ.quadrupole a (b + c) = ρ.quadrupole a b + ρ.quadrupole a c := by
   rw [quadrupole_comm, quadrupole_add_left, quadrupole_comm ρ b, quadrupole_comm ρ c]
 
 /-- The quadrupole tensor is homogeneous over `ℝ` in its first vector. -/
+@[simp]
 theorem quadrupole_smul_left (ρ : AngularMomentumRepresentation V) (t : ℝ) (a b : Fin 3 → ℝ) :
     ρ.quadrupole (t • a) b = (t : ℂ) • ρ.quadrupole a b := by
   simp only [quadrupole_def, Jalong_smul, smul_dotProduct, smul_eq_mul, Complex.ofReal_mul,
@@ -132,17 +142,98 @@ theorem quadrupole_smul_left (ρ : AngularMomentumRepresentation V) (t : ℝ) (a
   module
 
 /-- The quadrupole tensor is homogeneous over `ℝ` in its second vector. -/
+@[simp]
 theorem quadrupole_smul_right (ρ : AngularMomentumRepresentation V) (t : ℝ) (a b : Fin 3 → ℝ) :
     ρ.quadrupole a (t • b) = (t : ℂ) • ρ.quadrupole a b := by
   rw [quadrupole_comm, quadrupole_smul_left, quadrupole_comm]
 
+/-- The quadrupole tensor vanishes when its first vector does. -/
+@[simp]
+theorem quadrupole_zero_left (ρ : AngularMomentumRepresentation V) (b : Fin 3 → ℝ) :
+    ρ.quadrupole 0 b = 0 := by
+  simpa using ρ.quadrupole_smul_left 0 0 b
+
+/-- The quadrupole tensor vanishes when its second vector does. -/
+@[simp]
+theorem quadrupole_zero_right (ρ : AngularMomentumRepresentation V) (a : Fin 3 → ℝ) :
+    ρ.quadrupole a 0 = 0 := by
+  rw [quadrupole_comm, quadrupole_zero_left]
+
+/-- The quadrupole tensor changes sign with its first vector. -/
+@[simp]
+theorem quadrupole_neg_left (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
+    ρ.quadrupole (-a) b = -ρ.quadrupole a b := by
+  simpa using ρ.quadrupole_smul_left (-1) a b
+
+/-- The quadrupole tensor changes sign with its second vector. -/
+@[simp]
+theorem quadrupole_neg_right (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
+    ρ.quadrupole a (-b) = -ρ.quadrupole a b := by
+  rw [quadrupole_comm, quadrupole_neg_left, quadrupole_comm]
+
+/-- The quadrupole tensor respects subtraction in its first vector. -/
+@[simp]
+theorem quadrupole_sub_left (ρ : AngularMomentumRepresentation V) (a b c : Fin 3 → ℝ) :
+    ρ.quadrupole (a - b) c = ρ.quadrupole a c - ρ.quadrupole b c := by
+  simp only [sub_eq_add_neg, quadrupole_add_left, quadrupole_neg_left]
+
+/-- The quadrupole tensor respects subtraction in its second vector. -/
+@[simp]
+theorem quadrupole_sub_right (ρ : AngularMomentumRepresentation V) (a b c : Fin 3 → ℝ) :
+    ρ.quadrupole a (b - c) = ρ.quadrupole a b - ρ.quadrupole a c := by
+  simp only [sub_eq_add_neg, quadrupole_add_right, quadrupole_neg_right]
+
 /-- The quadrupole tensor is traceless: summed along the diagonal of the standard basis it
 vanishes, `Q(eₓ, eₓ) + Q(e_y, e_y) + Q(e_z, e_z) = 0`. -/
+@[simp]
 theorem sum_quadrupole_single_self (ρ : AngularMomentumRepresentation V) :
     ∑ i : Fin 3, ρ.quadrupole (Pi.single i 1) (Pi.single i 1) = 0 := by
   simp only [quadrupole_self, Fin.sum_univ_three, Jalong_single_zero, Jalong_single_one,
     Jalong_single_two, single_dotProduct, Pi.single_eq_same, one_mul, Complex.ofReal_one, Jsq]
   module
+
+/-- A linear functional `T` on endomorphisms with `T (x y) = T (y x)` vanishes on every component
+of the quadrupole tensor: by the commutation relations `T (Jᵢ Jⱼ) = 0` for `i ≠ j`, while
+`T (Jx²) = T (Jy²) = T (Jz²)`. -/
+private theorem map_quadrupole_eq_zero (ρ : AngularMomentumRepresentation V)
+    (T : Module.End ℂ V →ₗ[ℂ] ℂ) (hT : ∀ x y, T (x * y) = T (y * x)) (a b : Fin 3 → ℝ) :
+    T (ρ.quadrupole a b) = 0 := by
+  -- If `[z, x] = i y`, then `i T (x y) = T (x [z, x]) = 0`.
+  have hoff : ∀ x y z : Module.End ℂ V, z * x - x * z = Complex.I • y → T (x * y) = 0 := by
+    intro x y z h
+    have h' : Complex.I • T (x * y) = 0 := by
+      rw [← map_smul, ← mul_smul_comm, ← h, mul_sub, map_sub, hT x (z * x), mul_assoc,
+        hT z (x * x), mul_assoc, sub_self]
+    exact (smul_eq_zero.mp h').resolve_left Complex.I_ne_zero
+  -- If `[y, z] = i x` and `[z, x] = i y`, then `i T (x²) = T (x [y, z]) = T (y [z, x]) = i T (y²)`.
+  have hdiag : ∀ x y z : Module.End ℂ V, y * z - z * y = Complex.I • x →
+      z * x - x * z = Complex.I • y → T (x * x) = T (y * y) := by
+    intro x y z hx hy
+    have h' : Complex.I • T (x * x) = Complex.I • T (y * y) := by
+      rw [← map_smul, ← map_smul, ← mul_smul_comm, ← mul_smul_comm, ← hx, ← hy, mul_sub, mul_sub,
+        map_sub, map_sub, hT x (y * z), hT x (z * y), mul_assoc, mul_assoc, hT z (y * x),
+        mul_assoc]
+    exact smul_right_injective ℂ Complex.I_ne_zero h'
+  have hxy := ρ.comm_xy
+  have hyz := ρ.comm_yz
+  have hzx := ρ.comm_zx
+  rw [Ring.lie_def] at hxy hyz hzx
+  have h₁ := hoff _ _ _ hzx
+  have h₂ := hoff _ _ _ hxy
+  have h₃ := hoff _ _ _ hyz
+  have h₄ := hdiag _ _ _ hyz hzx
+  have h₅ := hdiag _ _ _ hzx hxy
+  simp only [quadrupole_def, Jalong_def, Jsq, dotProduct, Fin.sum_univ_three, add_mul, mul_add,
+    smul_mul_assoc, mul_smul_comm, map_add, map_sub, map_smul, smul_eq_mul, Complex.ofReal_add,
+    Complex.ofReal_mul, hT ρ.Jy ρ.Jx, hT ρ.Jz ρ.Jy, hT ρ.Jx ρ.Jz, h₁, h₂, h₃, h₄, h₅]
+  ring
+
+/-- Every component of the quadrupole tensor is a traceless operator: `tr Q(a, b) = 0` (zero by
+convention when `V` is infinite-dimensional). -/
+@[simp]
+theorem trace_quadrupole (ρ : AngularMomentumRepresentation V) (a b : Fin 3 → ℝ) :
+    LinearMap.trace ℂ V (ρ.quadrupole a b) = 0 :=
+  ρ.map_quadrupole_eq_zero _ (LinearMap.trace_mul_comm ℂ) a b
 
 /-! ### The quadrupole coupling of two angular momenta -/
 
@@ -181,6 +272,26 @@ theorem quadrupoleDot_eq (ρ₁ : AngularMomentumRepresentation V)
   -- (`i ≤ j`, `k ≤ l`) and their lower-order companions. Their coefficients agree once
   -- `i² = -1` is used, which `module` would treat as an atom, so compare them one by one.
   match_scalars <;> ring_nf <;> simp only [Complex.I_sq] <;> ring
+
+/-- **The quadrupole coupling is traceless**: `tr (Q(L) : Q(S)) = 0` on `V ⊗ W` for any two
+angular momenta (zero by convention when `V ⊗ W` is infinite-dimensional). -/
+@[simp]
+theorem trace_quadrupoleDot (ρ₁ : AngularMomentumRepresentation V)
+    (ρ₂ : AngularMomentumRepresentation W) :
+    LinearMap.trace ℂ (V ⊗[ℂ] W) (quadrupoleDot ρ₁ ρ₂) = 0 := by
+  -- Each term `Q_L(eᵢ, eⱼ) ⊗ d` is traceless, because `x ↦ tr (x ⊗ d)` is a linear functional
+  -- with `tr (x y ⊗ d) = tr (y x ⊗ d)`: the two sides are the traces of `(x ⊗ 1) (y ⊗ d)` and
+  -- `(y ⊗ d) (x ⊗ 1)`.
+  have h : ∀ (a b : Fin 3 → ℝ) (d : Module.End ℂ W),
+      LinearMap.trace ℂ (V ⊗[ℂ] W) (TensorProduct.map (ρ₁.quadrupole a b) d) = 0 := by
+    intro a b d
+    refine ρ₁.map_quadrupole_eq_zero (LinearMap.trace ℂ (V ⊗[ℂ] W) ∘ₗ
+      (TensorProduct.mapBilinear (RingHom.id ℂ) V W V W).flip d) (fun x y => ?_) a b
+    have hxy := LinearMap.trace_mul_comm ℂ (TensorProduct.map x (1 : Module.End ℂ W))
+      (TensorProduct.map y d)
+    simpa only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mapBilinear_apply,
+      ← TensorProduct.map_mul, one_mul, mul_one] using hxy
+  simp only [quadrupoleDot_def, map_sum, h, Finset.sum_const_zero]
 
 end AngularMomentumRepresentation
 
@@ -230,8 +341,8 @@ theorem quadrupoleDotValue_comm (m n k : ℕ) :
 /-- **The centre-of-gravity sum rule for the quadrupole coupling.** The eigenvalues of
 `Q(L) : Q(S)` on the levels `J = (m + n)/2 - k`, `0 ≤ k ≤ min m n`, of the multiplet
 `V(m) ⊗ V(n)` (orbital angular momentum `l = m/2`, spin `s = n/2`), weighted by their
-multiplicities `2J + 1`, sum to zero. So a tensor interaction does not move the
-`(2J + 1)`-weighted centre of gravity of the multiplet at first order. -/
+multiplicities `2J + 1`, sum to zero. So an interaction acting on the multiplet as a multiple of
+`Q(L) : Q(S)` does not move its `(2J + 1)`-weighted centre of gravity at first order. -/
 theorem sum_mul_quadrupoleDotValue_eq_zero (m n : ℕ) :
     ∑ k ∈ Finset.range (min m n + 1),
       (((m + n - 2 * k : ℕ) : ℂ) + 1) * quadrupoleDotValue m n k = 0 := by
