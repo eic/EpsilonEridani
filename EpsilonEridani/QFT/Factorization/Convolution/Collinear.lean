@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Properties
+import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 /-!
 
 # Collinear convolution kernels
@@ -92,19 +93,6 @@ lemma convolveAt_scalingKernel_zero (f : ℝ → ℝ) (x : ℝ) :
     convolveAt (scalingKernel (fun _ => 0)) f x = 0 := by
   simpa only [scalingKernel_zero] using convolveAt_zero_kernel f x
 
-private theorem ae_pos_on_unitInterval :
-    ∀ᵐ y ∂(volume : Measure ℝ).restrict (Icc 0 1), 0 < y := by
-  rw [← restrict_Ioc_eq_restrict_Icc]
-  exact (ae_restrict_mem measurableSet_Ioc).mono fun _ hy => hy.1
-
-private theorem quasiMeasurePreserving_div_restrict_Icc :
-    QuasiMeasurePreserving (fun p : ℝ × ℝ => p.1 / p.2)
-      (volume.prod (volume.restrict (Icc 0 1))) volume := by
-  refine QuasiMeasurePreserving.prod_of_left (Measurable.aemeasurable (by fun_prop)) ?_
-  filter_upwards [ae_pos_on_unitInterval] with y hy
-  simpa only [div_eq_inv_mul, smul_eq_mul] using
-    Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hy.ne')
-
 /-- For a positive input fraction, integrating the scaling kernel in the output fraction
 cancels its Jacobian and leaves the integral of the coefficient. -/
 theorem integral_scalingKernel (C : ℝ → ℝ) {y : ℝ} (hy : 0 < y) :
@@ -128,11 +116,11 @@ theorem integrable_integrand_scalingKernel {C f : ℝ → ℝ} (hC : Integrable 
     exact (hinv.aestronglyMeasurable.mul hcoeff).mul
       (hf.aestronglyMeasurable.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
   refine (integrable_prod_iff' hmeas).2 ⟨?_, ?_⟩
-  · filter_upwards [ae_pos_on_unitInterval] with y hy
+  · filter_upwards [ae_pos_volume_restrict_Icc_zero_one] with y hy
     simpa only [integrand, scalingKernel_apply, div_eq_inv_mul] using
       ((hC.comp_mul_left' (inv_ne_zero hy.ne')).const_mul y⁻¹).mul_const (f y)
   · refine (hf.norm.const_mul (∫ u, ‖C u‖)).congr ?_
-    filter_upwards [ae_pos_on_unitInterval] with y hy
+    filter_upwards [ae_pos_volume_restrict_Icc_zero_one] with y hy
     symm
     simp only [integrand, scalingKernel_apply, norm_mul,
       Real.norm_of_nonneg (inv_nonneg.mpr hy.le), integral_mul_const]
@@ -153,7 +141,7 @@ theorem integral_convolveAt_scalingKernel {C f : ℝ → ℝ} (hC : Integrable C
   simp only [convolveAt]
   rw [integral_integral_swap (integrable_integrand_scalingKernel hC hf), ← integral_const_mul]
   refine integral_congr_ae ?_
-  filter_upwards [ae_pos_on_unitInterval] with y hy
+  filter_upwards [ae_pos_volume_restrict_Icc_zero_one] with y hy
   simp only [integrand, integral_mul_const, integral_scalingKernel C hy]
 
 end
