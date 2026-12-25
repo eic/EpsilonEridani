@@ -13,7 +13,7 @@ import PhyslibAlpha.Mathematics.LeviCivita.Basic
 import TauCeti.Algebra.Ring.Commute
 
 /-!
-# Chirality and Dirac slash traces
+# Chirality, Dirac slash traces, and spin reflections
 
 The chirality matrix anticommutes with a slash and commutes with the product of two slashes.
 Two slashes between opposite chiral projectors give zero.
@@ -26,6 +26,10 @@ the coefficient is `4 i`.
 These identities are used in massless chiral-current spin traces. We also relate the
 upper-component slash in `spaceTime.γ.Slash` to Physlib’s lowered-component slash by
 similarity, so the trace identities apply in the latter convention as well.
+
+Lowered-component slashes of orthogonal vectors anticommute. For a non-null vector `e`,
+the spin-reflection matrix `/e γ⁵` is invertible and commutes with the slash of any vector
+orthogonal to `e`. These identities determine reflection parity for massive Dirac structures.
 
 See Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §5.1.
 -/

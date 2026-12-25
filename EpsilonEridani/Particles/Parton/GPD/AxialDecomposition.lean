@@ -50,23 +50,24 @@ local notation "S₂" => diracMassShellNumerator K.p M
 
 /-- The axial and pseudoscalar structures between the on-shell numerators, with the
 pseudoscalar coefficient left unscaled so it can also be used at zero skewness. -/
-def axialBasisSandwich : (ℂ × ℂ) →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
+def unscaledAxialGpdSandwich : (ℂ × ℂ) →ₗ[ℂ] Matrix (Fin 4) (Fin 4) ℂ :=
   diracMassShellSandwich K.p K.pPrime M
     ((LinearMap.fst ℂ ℂ ℂ).smulRight (N * γ5) + (LinearMap.snd ℂ ℂ ℂ).smulRight γ5)
 
 @[simp]
-theorem axialBasisSandwich_apply (c : ℂ × ℂ) :
-    axialBasisSandwich K c = S₁ * ((c.1 • N + c.2 • (1 : Matrix (Fin 4) (Fin 4) ℂ)) * γ5) * S₂ := by
-  simp [axialBasisSandwich, add_mul]
+theorem unscaledAxialGpdSandwich_apply (c : ℂ × ℂ) :
+    unscaledAxialGpdSandwich K c =
+      S₁ * ((c.1 • N + c.2 • (1 : Matrix (Fin 4) (Fin 4) ℂ)) * γ5) * S₂ := by
+  simp [unscaledAxialGpdSandwich, add_mul]
 
 /-- At strict transfer the unscaled axial and pseudoscalar structures are independent
 on the mass shell. -/
-theorem axialBasisSandwich_injective (ht : K.tMom < tZero M K.skewness) :
-    Function.Injective (axialBasisSandwich K) := by
-  apply (injective_iff_map_eq_zero (axialBasisSandwich K)).2
+theorem unscaledAxialGpdSandwich_injective (ht : K.tMom < tZero M K.skewness) :
+    Function.Injective (unscaledAxialGpdSandwich K) := by
+  apply (injective_iff_map_eq_zero (unscaledAxialGpdSandwich K)).2
   intro c hc
   have h := congrArg (· * γ5) hc
-  rw [axialBasisSandwich_apply] at h
+  rw [unscaledAxialGpdSandwich_apply] at h
   simp only [mul_assoc, gamma5_mul_diracMassShellNumerator_mul_gamma5, mul_neg,
     neg_eq_zero, zero_mul] at h
   rw [← mul_assoc] at h
@@ -100,9 +101,9 @@ theorem axialGpdSandwich_apply (c : ℂ × ℂ) :
 
 /-- The physical axial sandwich rescales the pseudoscalar coefficient by the
 skewness and mass factor `-ξ/M`. -/
-theorem axialGpdSandwich_eq_axialBasisSandwich (c : ℂ × ℂ) :
+theorem axialGpdSandwich_eq_unscaledAxialGpdSandwich (c : ℂ × ℂ) :
     axialGpdSandwich K c =
-      axialBasisSandwich K (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
+      unscaledAxialGpdSandwich K (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
   simp [add_mul, smul_smul]
 
 private def axialGpdCoefficientRescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
@@ -113,13 +114,13 @@ private def axialGpdCoefficientRescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
 
 private theorem axialGpdSandwich_eq_comp_rescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
     axialGpdSandwich K =
-      (axialBasisSandwich K).comp (axialGpdCoefficientRescale K hm hξ).toLinearMap :=
-  LinearMap.ext (axialGpdSandwich_eq_axialBasisSandwich K)
+      (unscaledAxialGpdSandwich K).comp (axialGpdCoefficientRescale K hm hξ).toLinearMap :=
+  LinearMap.ext (axialGpdSandwich_eq_unscaledAxialGpdSandwich K)
 
 /-- At nonzero mass and skewness, the scaled and unscaled axial sandwiches have the same range. -/
-theorem range_axialGpdSandwich_eq_range_axialBasisSandwich (hm : M ≠ 0)
+theorem range_axialGpdSandwich_eq_range_unscaledAxialGpdSandwich (hm : M ≠ 0)
     (hξ : K.skewness ≠ 0) :
-    LinearMap.range (axialGpdSandwich K) = LinearMap.range (axialBasisSandwich K) := by
+    LinearMap.range (axialGpdSandwich K) = LinearMap.range (unscaledAxialGpdSandwich K) := by
   rw [axialGpdSandwich_eq_comp_rescale K hm hξ,
     LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
 
@@ -185,7 +186,8 @@ theorem axialGpdSandwich_injective (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) :
     Function.Injective (axialGpdSandwich K) := by
   rw [axialGpdSandwich_eq_comp_rescale K hm hξ]
-  exact (axialBasisSandwich_injective K ht).comp (axialGpdCoefficientRescale K hm hξ).injective
+  exact (unscaledAxialGpdSandwich_injective K ht).comp
+    (axialGpdCoefficientRescale K hm hξ).injective
 
 /-- Equality of the axial matrix elements for all pairs of on-shell spinors
 determines both coefficients in the nondegenerate region. -/

@@ -20,10 +20,7 @@ in the corresponding ranges, with nonzero skewness required for the axial criter
 A correlator admits the corresponding decomposition once its sandwiched matrix is shown
 to have that parity under these hypotheses.
 
-The proof fills the four-dimensional space of sandwiched matrices with two independent
-structures of each parity. For the dimension argument the pseudoscalar structure is
-used without its skewness prefactor, so the vector existence theorem also applies at
-zero skewness.
+The vector criterion also applies at zero skewness.
 
 ## Reference
 
@@ -63,10 +60,10 @@ theorem commute_diracSlash_mul_gamma5_vectorGpdSandwich {e : Vector 3}
   exact ((commute_diracSlash_mul_gamma5_diracMassShellNumerator hp' M).mul_right hv).mul_right
     (commute_diracSlash_mul_gamma5_diracMassShellNumerator hp M)
 
-private theorem diracSlash_mul_gamma5_mul_axialBasisSandwich {e : Vector 3}
+private theorem diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
-    R[e] * axialBasisSandwich K c = -(axialBasisSandwich K c * R[e]) := by
+    R[e] * unscaledAxialGpdSandwich K c = -(unscaledAxialGpdSandwich K c * R[e]) := by
   have hmiddle := ((commute_diracSlash_mul_gamma5_diracSlash hn).smul_right c.1).add_right
     ((Commute.one_right R[e]).smul_right c.2)
   have hg : SemiconjBy R[e] γ5 (-γ5) := by
@@ -75,7 +72,7 @@ private theorem diracSlash_mul_gamma5_mul_axialBasisSandwich {e : Vector 3}
   have h₁ : SemiconjBy R[e] S₁ S₁ := commute_diracSlash_mul_gamma5_diracMassShellNumerator hp' M
   have h₂ : SemiconjBy R[e] S₂ S₂ := commute_diracSlash_mul_gamma5_diracMassShellNumerator hp M
   have h := (h₁.mul_right (SemiconjBy.mul_right hmiddle hg)).mul_right h₂
-  rw [axialBasisSandwich_apply]
+  rw [unscaledAxialGpdSandwich_apply]
   simpa only [mul_neg, neg_mul] using h.eq
 
 /-- The on-shell axial structures anticommute with the spin reflection fixing the kinematics. -/
@@ -83,8 +80,8 @@ theorem diracSlash_mul_gamma5_mul_axialGpdSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
     R[e] * axialGpdSandwich K c = -(axialGpdSandwich K c * R[e]) := by
-  rw [axialGpdSandwich_eq_axialBasisSandwich]
-  exact diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn _
+  rw [axialGpdSandwich_eq_unscaledAxialGpdSandwich]
+  exact diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn _
 
 private theorem eq_zero_and_eq_zero_of_reflection_parity {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
     {x y : Matrix (Fin 4) (Fin 4) ℂ} (hx : Commute R[e] x)
@@ -98,10 +95,11 @@ private theorem eq_zero_and_eq_zero_of_reflection_parity {e : Vector 3} (he : �
 private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
     {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (A : Matrix (Fin 4) (Fin 4) ℂ) :
-    ∃ c d : ℂ × ℂ, vectorGpdSandwich K c + axialBasisSandwich K d = S₁ * A * S₂ := by
-  let f := (vectorGpdSandwich K).coprod (axialBasisSandwich K)
+    ∃ c d : ℂ × ℂ,
+      vectorGpdSandwich K c + unscaledAxialGpdSandwich K d = S₁ * A * S₂ := by
+  let f := (vectorGpdSandwich K).coprod (unscaledAxialGpdSandwich K)
   let g := LinearMap.mulLeftRight ℂ (S₁, S₂)
-  have heval (c d : ℂ × ℂ) : f (c, d) = vectorGpdSandwich K c + axialBasisSandwich K d :=
+  have heval (c d : ℂ × ℂ) : f (c, d) = vectorGpdSandwich K c + unscaledAxialGpdSandwich K d :=
     LinearMap.coprod_apply _ _ _
   have hle : range f ≤ range g := by
     rintro B ⟨⟨c, d⟩, rfl⟩
@@ -114,9 +112,9 @@ private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.
     rw [heval] at h
     obtain ⟨hc, hd⟩ := eq_zero_and_eq_zero_of_reflection_parity he
       (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c)
-      (diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d) h
+      (diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d) h
     exact Prod.ext ((injective_iff_map_eq_zero _).1 (vectorGpdSandwich_injective K hm ht) _ hc)
-      ((injective_iff_map_eq_zero _).1 (axialBasisSandwich_injective K ht) _ hd)
+      ((injective_iff_map_eq_zero _).1 (unscaledAxialGpdSandwich_injective K ht) _ hd)
   have hrange : range f = range g := by
     apply Submodule.eq_of_le_of_finrank_le hle
     rw [finrank_range_of_inj hinj, finrank_range_mulLeftRight_diracMassShellNumerator
@@ -140,7 +138,7 @@ theorem mem_range_vectorGpdSandwich_iff_commute (hm : M ≠ 0) (ht : K.tMom < tZ
     obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht hs hp hp' hn A
     have hd := (eq_zero_and_eq_zero_of_reflection_parity hs
       ((commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).sub_right h)
-      (diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d)
+      (diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d)
       (by rw [sub_add_eq_add_sub, hcd, sub_self])).2
     exact ⟨c, by simpa [hd] using hcd⟩
 
@@ -160,14 +158,14 @@ theorem mem_range_axialGpdSandwich_iff_anticommute (hm : M ≠ 0) (hξ : K.skewn
   · intro h
     have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
     obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht hs hp hp' hn A
-    have hy : R[e] * (axialBasisSandwich K d - S₁ * A * S₂) =
-        -((axialBasisSandwich K d - S₁ * A * S₂) * R[e]) := by
-      rw [mul_sub, sub_mul, diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, h,
+    have hy : R[e] * (unscaledAxialGpdSandwich K d - S₁ * A * S₂) =
+        -((unscaledAxialGpdSandwich K d - S₁ * A * S₂) * R[e]) := by
+      rw [mul_sub, sub_mul, diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d, h,
         neg_sub_neg, neg_sub]
     have hc := (eq_zero_and_eq_zero_of_reflection_parity hs
       (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c) hy
       (by rw [← add_sub_assoc, hcd, sub_self])).1
-    rw [range_axialGpdSandwich_eq_range_axialBasisSandwich K hm hξ]
+    rw [range_axialGpdSandwich_eq_range_unscaledAxialGpdSandwich K hm hξ]
     exact ⟨d, by simpa only [hc, zero_add] using hcd⟩
 
 end EpsilonEridani.Particles.Parton.GPD
