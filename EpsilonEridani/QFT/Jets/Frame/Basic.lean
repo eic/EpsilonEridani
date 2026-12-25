@@ -69,7 +69,7 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   and range the momenta `p` with `g p n = 0`, which by `Frame.ker_energy` are the momenta of zero
   energy.
 * `Frame.eq_of_energy_eq_of_spatialPart_eq`: a momentum is determined by its energy and its spatial
-  part.
+  part, and by `Frame.exists_energy_eq_spatialPart_eq` every energy and spatial part occur together.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
 * `Frame.spatialNorm_eq_sqrt_energy_sq_sub`: `|p_s| = √(E(p)² - g p p)`, and
   `Frame.spatialNorm_eq_abs_energy_of_massless`: a massless momentum has `|p_s| = |E(p)|`, and
@@ -86,6 +86,11 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
+* `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
+  every momentum.
+* `Frame.spatialNorm_ne_zero_left_of_angle_eq_zero`,
+  `Frame.spatialNorm_ne_zero_right_of_angle_eq_zero`: two momenta at angle zero both have nonzero
+  spatial norm.
 * `Frame.tendsto_energy_smul_nhdsGT_zero`: a momentum of nonzero energy softened along its own
   direction has energy tending to zero through nonzero values.
 
@@ -206,6 +211,13 @@ theorem spatialPart_eq_self_iff {p : V} : F.spatialPart p = p ↔ g p F.n = 0 :=
 @[simp]
 theorem spatialPart_spatialPart (p : V) : F.spatialPart (F.spatialPart p) = F.spatialPart p :=
   g.orthogonalProjectionCompl_orthogonalProjectionCompl F.n p
+
+/-- Any energy and the spatial part of any momentum are carried together by some momentum:
+`p = (E / √(g n n)) • n + v_s` has `E(p) = E` and `p_s = v_s`. -/
+theorem exists_energy_eq_spatialPart_eq (E : ℝ) (v : V) :
+    ∃ p, F.energy p = E ∧ F.spatialPart p = F.spatialPart v :=
+  ⟨(E / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart v,
+    by simp [div_mul_cancel₀ _ (Real.sqrt_pos.mpr F.timelike).ne'], by simp⟩
 
 /-- The momenta with vanishing spatial part are the multiples of the frame vector. -/
 theorem ker_spatialPart : LinearMap.ker F.spatialPart = ℝ ∙ F.n :=
@@ -520,6 +532,30 @@ theorem angle_eq_zero_iff_cosAngle_eq_one (hg : g.IsSymm)
 /-- A momentum of nonzero spatial norm makes angle zero with itself. -/
 theorem angle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.angle p p = 0 := by
   rw [angle_def, F.cosAngle_self hp, Real.arccos_one]
+
+/-- The zero momentum makes angle `π / 2` with every momentum: `cos θ_0b` is `0 / 0 = 0`. -/
+@[simp]
+theorem angle_zero_left (b : V) : F.angle 0 b = Real.pi / 2 := by
+  simp [angle_def, cosAngle_def]
+
+/-- Every momentum makes angle `π / 2` with the zero momentum: `cos θ_a0` is `0 / 0 = 0`. -/
+@[simp]
+theorem angle_zero_right (a : V) : F.angle a 0 = Real.pi / 2 := by
+  simp [angle_def, cosAngle_def]
+
+/-- A momentum at angle zero to another has nonzero spatial norm: `cos θ_ab` is `0` when
+`|a_s| = 0`. -/
+theorem spatialNorm_ne_zero_left_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
+    F.spatialNorm a ≠ 0 := by
+  intro ha
+  norm_num [angle_eq_zero_iff, cosAngle_def, ha] at h
+
+/-- A momentum to which another is at angle zero has nonzero spatial norm: `cos θ_ab` is `0`
+when `|b_s| = 0`. -/
+theorem spatialNorm_ne_zero_right_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
+    F.spatialNorm b ≠ 0 := by
+  intro hb
+  norm_num [angle_eq_zero_iff, cosAngle_def, hb] at h
 
 /-- Rescaling a momentum by a positive factor does not change the opening angle. -/
 theorem angle_smul_left_of_pos {c : ℝ} (hc : 0 < c) (a b : V) :
