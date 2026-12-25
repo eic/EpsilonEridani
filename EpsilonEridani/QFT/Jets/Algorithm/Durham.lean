@@ -248,17 +248,17 @@ theorem isLeast_getElem_zero_durhamMergeScales {s : Multiset V} (hs₂ : 2 ≤ s
     cases h with
     | refl => simp at hy
     | merge a b r J hpair _ _ _ =>
-      simp only at hP
+      have hP' : a ::ₘ b ::ₘ r = s := hP
       simp only [List.getElem?_cons_zero, Option.some.injEq, durhamMeasure_pairDist] at hy
       subst y
-      refine ⟨⟨a, b, r, hP, rfl⟩, ?_⟩
+      refine ⟨⟨a, b, r, hP', rfl⟩, ?_⟩
       rintro y ⟨c, d, r', hcd, rfl⟩
-      exact hpair c d r' (hcd.trans hP.symm)
+      exact hpair c d r' (hcd.trans hP'.symm)
     | beam a r J hstep _ =>
-      simp only at hP
+      have hP' : a ::ₘ r = s := hP
       have hr := (F.durhamFullCut_beam hg hs Q2 hQ2 (s := s)
-        (by simp only [hP, le_refl]) hstep).1
-      rw [← hP, hr, Multiset.card_cons, Multiset.card_zero] at hs₂
+        (by simp only [hP', le_refl]) hstep).1
+      rw [← hP', hr, Multiset.card_cons, Multiset.card_zero] at hs₂
       omega
   exact hfirst _ (List.getElem?_eq_getElem _)
 
