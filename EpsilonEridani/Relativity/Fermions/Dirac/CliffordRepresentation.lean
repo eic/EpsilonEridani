@@ -13,6 +13,7 @@ import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Maps
 import Physlib.Relativity.CliffordAlgebra
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
 # Clifford representation on Dirac spinors
@@ -163,8 +164,8 @@ noncomputable def diracLorentzTransport
       AlgEquiv.refl := by
   apply algEquiv_ext_gammaMatrix
   intro v
-  simp only [diracLorentzTransport_gammaMatrix, AlgEquiv.coe_refl, id_eq]
-  exact congrArg gammaMatrix (LinearEquiv.refl_apply (R := ℝ) v)
+  simp only [diracLorentzTransport_gammaMatrix, AlgEquiv.coe_refl, id_eq,
+    QuadraticMap.IsometryEquiv.refl_apply]
 
 /-- Successive Minkowski isometries act by successive transports on Dirac endomorphisms. -/
 @[simp] theorem diracLorentzTransport_trans
@@ -174,9 +175,8 @@ noncomputable def diracLorentzTransport
       (diracLorentzTransport L).trans (diracLorentzTransport M) := by
   apply algEquiv_ext_gammaMatrix
   intro v
-  simp only [diracLorentzTransport_gammaMatrix, AlgEquiv.trans_apply]
-  exact congrArg gammaMatrix
-    (LinearEquiv.trans_apply (e₁₂ := L.toLinearEquiv) (e₂₃ := M.toLinearEquiv) v)
+  simp only [diracLorentzTransport_gammaMatrix, AlgEquiv.trans_apply,
+    QuadraticMap.IsometryEquiv.trans_apply]
 
 /-- The inverse Minkowski isometry reverses transport on Dirac endomorphisms. -/
 @[simp] theorem diracLorentzTransport_symm
