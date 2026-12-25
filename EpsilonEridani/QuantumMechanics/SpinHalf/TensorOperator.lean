@@ -78,7 +78,7 @@ degree two:
 * hence `∫_{S²} S₁₂(n) χ dσ(n) = 0` for the sphere measure `σ = μ.toSphere` of an additive Haar
   measure (`integral_toSphere_tensorForceOperatorAt_apply_eq_zero`), and, for `χ` in the spin
   triplet, where `S₁₂(n)² = 8 - 2 S₁₂(n)` at a unit vector `n`
-  (`tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one`),
+  (`tensorForceOperatorAt_tensorForceOperatorAt_apply`),
   `∫_{S²} ⟪S₁₂(n) χ', S₁₂(n) χ⟫ dσ(n) = 8 |S²| ⟪χ', χ⟫`
   (`integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorAt_apply`).
 
@@ -285,18 +285,16 @@ theorem tensorForceOperatorAt_mul_self (a : Fin 3 → ℝ) :
     hPB, hBP, hBB, comm_mul_comm, invOf_eq_inv]
   module
 
-/-- On the spin triplet the tensor operator at a unit vector `n` satisfies
-`S₁₂(n)² χ = 8 χ - 2 S₁₂(n) χ`, so its eigenvalues there lie among the roots `2` and `-4` of
+/-- On the spin triplet the tensor operator satisfies
+`S₁₂(a)² χ = 8 (a · a)² χ - 2 (a · a) S₁₂(a) χ`. For a unit vector `a` this is
+`S₁₂(a)² χ = 8 χ - 2 S₁₂(a) χ`, so the eigenvalues there lie among the roots `2` and `-4` of
 `x² + 2 x - 8`. -/
-theorem tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one
-    {n : EuclideanSpace ℝ (Fin 3)} (hn : ‖n‖ = 1) {χ : ℂ² ⊗[ℂ] ℂ²}
+theorem tensorForceOperatorAt_tensorForceOperatorAt_apply (a : Fin 3 → ℝ) {χ : ℂ² ⊗[ℂ] ℂ²}
     (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
-    tensorForceOperatorAt n.ofLp (tensorForceOperatorAt n.ofLp χ) =
-      (8 : ℂ) • χ - (2 : ℂ) • tensorForceOperatorAt n.ofLp χ := by
-  have h1 : n.ofLp ⬝ᵥ n.ofLp = 1 := by
-    simpa [hn] using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) n
-  rw [← mul_apply_eq_comp, tensorForceOperatorAt_mul_self, h1]
-  simp [(symmetrizer_apply_eq_self_iff χ).2 hχ]
+    tensorForceOperatorAt a (tensorForceOperatorAt a χ) =
+      (8 * ((a ⬝ᵥ a : ℝ) : ℂ) ^ 2) • χ - (2 * ((a ⬝ᵥ a : ℝ) : ℂ)) • tensorForceOperatorAt a χ := by
+  rw [← mul_apply_eq_comp, tensorForceOperatorAt_mul_self, LinearMap.add_apply,
+    LinearMap.smul_apply, LinearMap.smul_apply, (symmetrizer_apply_eq_self_iff χ).2 hχ]
   module
 
 /-! ### The total spin -/
@@ -624,8 +622,7 @@ theorem exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply
   have h := MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq Complex.ofRealHom a
   simp only [Complex.ofRealHom_eq_coe, Fintype.card_fin, Nat.cast_ofNat] at h
   simp only [map_sum, MvPolynomial.smul_eval, Fintype.card_fin, h, tensorForceOperatorAt_eq_sum,
-    LinearMap.sum_apply, LinearMap.smul_apply, inner_sum, inner_smul_right]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+    LinearMap.sum_apply, LinearMap.smul_apply, inner_sum, inner_smul_right, mul_comm]
 
 variable (μ : Measure ℝ³) [μ.IsAddHaarMeasure]
 
@@ -636,28 +633,22 @@ theorem integral_toSphere_tensorForceOperatorAt_apply_eq_zero (χ : ℂ² ⊗[�
     ∫ x : sphere (0 : ℝ³) 1,
       tensorForceOperatorAt (x : ℝ³).ofLp χ ∂μ.toSphere = 0 := by
   -- The coefficient of `σᵢ ⊗ σⱼ` is a harmonic homogeneous quadratic, which integrates to zero.
-  have hc (i j : Fin 3) : ∫ x : sphere (0 : ℝ³) 1,
-      (3 * (x : ℝ³) i * (x : ℝ³) j -
-        if i = j then (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp
-        else 0) ∂μ.toSphere = 0 := by
-    refine (integral_congr_ae (ae_of_all _ fun x ↦ ?_)).trans
-      (MvPolynomial.integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ
-        (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j) two_ne_zero)
-    rw [MvPolynomial.sphereEval_apply]
-    simpa only [Fintype.card_fin, Nat.cast_ofNat, RingHom.id_apply, Algebra.algebraMap_self] using
-      (MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq (RingHom.id ℝ) _ i j).symm
-  have hi (i j : Fin 3) : Integrable (fun x : sphere (0 : ℝ³) 1 ↦
-      ((3 * (x : ℝ³) i * (x : ℝ³) j -
-        if i = j then (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp
-        else 0 : ℝ) : ℂ)) μ.toSphere := by
-    refine Continuous.integrable_of_compactSpace ?_
-    split_ifs <;> simp only [dotProduct, Fin.sum_univ_three] <;> fun_prop
-  simp only [tensorForceOperatorAt_eq_sum, LinearMap.sum_apply, LinearMap.smul_apply]
+  have hc (i j : Fin 3) (x : sphere (0 : ℝ³) 1) :
+      (3 * (x : ℝ³) i * (x : ℝ³) j - if i = j then (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp else 0) =
+        MvPolynomial.sphereEval (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
+          if i = j then MvPolynomial.normSq (Fin 3) ℝ else 0) x := by
+    rw [MvPolynomial.sphereEval_card_nsmul_X_mul_X_sub_ite_normSq_apply, Fintype.card_fin,
+      Nat.cast_ofNat]
+  simp only [tensorForceOperatorAt_eq_sum, LinearMap.sum_apply, LinearMap.smul_apply, hc]
   refine (integral_finsetSum _ fun i _ ↦ ?_).trans (Finset.sum_eq_zero fun i _ ↦ ?_)
-  · exact integrable_finsetSum _ fun j _ ↦ (hi i j).smul_const _
+  · exact integrable_finsetSum _ fun j _ ↦
+      ((MvPolynomial.sphereEval _).integrable _).ofReal.smul_const _
   refine (integral_finsetSum _ fun j _ ↦ ?_).trans (Finset.sum_eq_zero fun j _ ↦ ?_)
-  · exact (hi i j).smul_const _
-  rw [integral_smul_const, integral_complex_ofReal, hc, Complex.ofReal_zero, zero_smul]
+  · exact ((MvPolynomial.sphereEval _).integrable _).ofReal.smul_const _
+  rw [integral_smul_const, integral_complex_ofReal,
+    MvPolynomial.integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ
+      (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j) two_ne_zero,
+    Complex.ofReal_zero, zero_smul]
 
 /-- The angular average of every matrix element of the tensor operator vanishes:
 `∫_{S²} ⟪χ', S₁₂(n) χ⟫ dσ(n) = 0`. -/
@@ -681,9 +672,12 @@ theorem integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorA
       inner ℂ (tensorForceOperatorAt (x : ℝ³).ofLp χ')
         (tensorForceOperatorAt (x : ℝ³).ofLp χ) =
       8 * inner ℂ χ' χ - 2 * inner ℂ χ' (tensorForceOperatorAt (x : ℝ³).ofLp χ) := by
+    have h1 : (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp = 1 := by
+      simpa using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) (x : ℝ³)
     rw [(LinearMap.isSymmetric_iff_isSelfAdjoint _).2 (isSelfAdjoint_tensorForceOperatorAt _),
-      tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one (by simp) hχ,
-      inner_sub_right, inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²), inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²)]
+      tensorForceOperatorAt_tensorForceOperatorAt_apply _ hχ, h1, Complex.ofReal_one, one_pow,
+      mul_one, mul_one, inner_sub_right, inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²),
+      inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²)]
   simp_rw [h]
   rw [integral_sub (integrable_const _), integral_const_mul, integral_const_mul,
     integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero, integral_const]
