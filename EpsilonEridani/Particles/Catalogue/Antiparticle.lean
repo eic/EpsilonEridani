@@ -16,8 +16,10 @@ isospin are those of the particle, and so are its charge-conjugation and G-parit
 where these are defined. Its intrinsic parity is the particle's for a boson and the opposite for a
 fermion, so it is multiplied by `(-1)^(2J)`.
 
-This file defines negation of `AdditiveQuantumNumbers` and the antiparticle map
-`QuantumRecord.antiparticle`. The main results are:
+This file defines negation of `AdditiveQuantumNumbers`, together with the fieldwise addition that
+makes them an additive commutative group (the additive quantum numbers of a composite are the sums
+over its constituents), and the antiparticle map `QuantumRecord.antiparticle`. The main results
+are:
 
 * `QuantumRecord.antiparticle_involutive`: the antiparticle map is an involution;
 * `QuantumRecord.isWellFormed_antiparticle_iff`: it preserves and reflects well-formedness;
@@ -62,13 +64,72 @@ variable (a : AdditiveQuantumNumbers)
 @[simp] theorem bottomness_neg : (-a).bottomness = -a.bottomness := (rfl)
 @[simp] theorem topness_neg : (-a).topness = -a.topness := (rfl)
 
-instance : InvolutiveNeg AdditiveQuantumNumbers where
-  neg_neg a := by ext <;> simp
+/-- Vanishing additive quantum numbers. -/
+instance : Zero AdditiveQuantumNumbers := ⟨⟨0, 0, 0, 0, 0, 0, 0⟩⟩
+
+/-- Addition of every additive quantum number, as for a composite of two constituents. -/
+instance : Add AdditiveQuantumNumbers :=
+  ⟨fun a b => ⟨a.charge3 + b.charge3, a.baryon3 + b.baryon3, a.lepton + b.lepton,
+    a.strangeness + b.strangeness, a.charm + b.charm, a.bottomness + b.bottomness,
+    a.topness + b.topness⟩⟩
+
+/-- Subtraction of every additive quantum number. -/
+instance : Sub AdditiveQuantumNumbers :=
+  ⟨fun a b => ⟨a.charge3 - b.charge3, a.baryon3 - b.baryon3, a.lepton - b.lepton,
+    a.strangeness - b.strangeness, a.charm - b.charm, a.bottomness - b.bottomness,
+    a.topness - b.topness⟩⟩
+
+@[simp] theorem charge3_zero : (0 : AdditiveQuantumNumbers).charge3 = 0 := (rfl)
+@[simp] theorem baryon3_zero : (0 : AdditiveQuantumNumbers).baryon3 = 0 := (rfl)
+@[simp] theorem lepton_zero : (0 : AdditiveQuantumNumbers).lepton = 0 := (rfl)
+@[simp] theorem strangeness_zero : (0 : AdditiveQuantumNumbers).strangeness = 0 := (rfl)
+@[simp] theorem charm_zero : (0 : AdditiveQuantumNumbers).charm = 0 := (rfl)
+@[simp] theorem bottomness_zero : (0 : AdditiveQuantumNumbers).bottomness = 0 := (rfl)
+@[simp] theorem topness_zero : (0 : AdditiveQuantumNumbers).topness = 0 := (rfl)
+
+variable (b : AdditiveQuantumNumbers)
+
+@[simp] theorem charge3_add : (a + b).charge3 = a.charge3 + b.charge3 := (rfl)
+@[simp] theorem baryon3_add : (a + b).baryon3 = a.baryon3 + b.baryon3 := (rfl)
+@[simp] theorem lepton_add : (a + b).lepton = a.lepton + b.lepton := (rfl)
+@[simp] theorem strangeness_add : (a + b).strangeness = a.strangeness + b.strangeness := (rfl)
+@[simp] theorem charm_add : (a + b).charm = a.charm + b.charm := (rfl)
+@[simp] theorem bottomness_add : (a + b).bottomness = a.bottomness + b.bottomness := (rfl)
+@[simp] theorem topness_add : (a + b).topness = a.topness + b.topness := (rfl)
+
+@[simp] theorem charge3_sub : (a - b).charge3 = a.charge3 - b.charge3 := (rfl)
+@[simp] theorem baryon3_sub : (a - b).baryon3 = a.baryon3 - b.baryon3 := (rfl)
+@[simp] theorem lepton_sub : (a - b).lepton = a.lepton - b.lepton := (rfl)
+@[simp] theorem strangeness_sub : (a - b).strangeness = a.strangeness - b.strangeness := (rfl)
+@[simp] theorem charm_sub : (a - b).charm = a.charm - b.charm := (rfl)
+@[simp] theorem bottomness_sub : (a - b).bottomness = a.bottomness - b.bottomness := (rfl)
+@[simp] theorem topness_sub : (a - b).topness = a.topness - b.topness := (rfl)
+
+/-- The additive quantum numbers form an additive commutative group under fieldwise addition, with
+the negation of the antiparticle as inverse. -/
+instance : AddCommGroup AdditiveQuantumNumbers where
+  add := (· + ·)
+  zero := 0
+  neg := Neg.neg
+  sub := (· - ·)
+  add_assoc _ _ _ := by ext <;> simp [add_assoc]
+  zero_add _ := by ext <;> simp
+  add_zero _ := by ext <;> simp
+  add_comm _ _ := by ext <;> simp [add_comm]
+  neg_add_cancel _ := by ext <;> simp
+  sub_eq_add_neg _ _ := by ext <;> simp [sub_eq_add_neg]
+  nsmul := nsmulRec
+  zsmul := zsmulRec
 
 /-- The additive quantum numbers of a particle and its antiparticle vanish together. -/
 @[simp]
 theorem isAllZero_neg : (-a).IsAllZero ↔ a.IsAllZero := by
   simp [isAllZero_iff]
+
+/-- All additive quantum numbers vanish exactly when they are the zero of the group. -/
+theorem isAllZero_iff_eq_zero : a.IsAllZero ↔ a = 0 := by
+  simp only [AdditiveQuantumNumbers.ext_iff, isAllZero_iff, charge3_zero, baryon3_zero,
+    lepton_zero, strangeness_zero, charm_zero, bottomness_zero, topness_zero]
 
 /-- A set of additive quantum numbers equals its negation exactly when it vanishes. -/
 theorem neg_eq_self_iff : -a = a ↔ a.IsAllZero := by
