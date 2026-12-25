@@ -100,6 +100,14 @@ theorem coeff_prod_X_sdiff [Finite E(G)] (F : Set β) (n : β →₀ ℕ) :
   simpa only [pow_one, ← DFunLike.coe_fn_eq, hind] using
     coeff_prod_X_pow (R := R) n (fun _ => 1) (E(G) \ F).toFinite.toFinset
 
+/-- The product of variables on the omitted edges is homogeneous of degree the number
+of omitted edges. -/
+theorem isHomogeneous_prod_X_sdiff [Finite E(G)] (F : Set β) :
+    (∏ e ∈ (E(G) \ F).toFinite.toFinset, (X e : MvPolynomial β R)).IsHomogeneous
+      (E(G) \ F).ncard := by
+  rw [ncard_eq_toFinset_card _ (E(G) \ F).toFinite, Finset.card_eq_sum_ones]
+  exact IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X R e
+
 open Classical in
 /-- **The coefficients of the first Symanzik polynomial.** The coefficient of a monomial is `1`
 when its exponent is the indicator of the complement `E(G) \ F` of a spanning forest `F`, and `0`
@@ -153,9 +161,7 @@ theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
   rw [symanzikU_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   rw [Finite.mem_toFinset, mem_ofPred_eq] at hF
-  rw [← hF.ncard_sdiff_eq_loopNumber, ncard_eq_toFinset_card _ (E(G) \ F).toFinite,
-    Finset.card_eq_sum_ones]
-  exact IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X R e
+  exact hF.ncard_sdiff_eq_loopNumber ▸ isHomogeneous_prod_X_sdiff F
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by

@@ -142,6 +142,42 @@ theorem IsSpanningKForest.componentCount_restrict_of_connected (hF : G.IsSpannin
   have := hF.pos
   omega
 
+end Graph
+
+namespace EpsilonEridani
+
+open Graph
+
+variable {α β : Type*} {G : Graph α β} {F : Set β} {k : ℕ}
+
+/-- The component type of a spanning `k`-forest of a connected graph has cardinality `k`. -/
+theorem natCard_connectedComponent_restrict_of_connected (hF : G.IsSpanningKForest k F)
+    (hG : G.Connected) : Nat.card (G.restrict F).ConnectedComponent = k := by
+  rw [← componentCount_def, hF.componentCount_restrict_of_connected hG]
+
+/-- A spanning `k`-forest of a connected graph has finitely many components. -/
+theorem finite_connectedComponent_restrict_of_connected (hF : G.IsSpanningKForest k F)
+    (hG : G.Connected) : Finite (G.restrict F).ConnectedComponent :=
+  Nat.finite_of_card_ne_zero
+    ((natCard_connectedComponent_restrict_of_connected hF hG).trans_ne hF.pos.ne')
+
+open Classical in
+/-- Two distinct components of a spanning two-forest of a connected graph exhaust its
+component finset. -/
+theorem univ_eq_pair_of_isSpanningTwoForest [Fintype (G.restrict F).ConnectedComponent]
+    (hG : G.Connected) (hF : G.IsSpanningKForest 2 F)
+    {E D : (G.restrict F).ConnectedComponent} (hED : E ≠ D) : Finset.univ = {E, D} := by
+  symm
+  apply Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
+  rw [Finset.card_pair hED, Finset.card_univ, ← Nat.card_eq_fintype_card,
+    natCard_connectedComponent_restrict_of_connected hF hG]
+
+end EpsilonEridani
+
+namespace Graph
+
+variable {α β : Type*} {G : Graph α β} {F : Set β} {k : ℕ}
+
 /-- For a connected graph, spanning `k`-forests are precisely acyclic edge sets with
 `k` connected components in their spanning restriction, for a positive index. Positivity
 excludes restrictions with infinitely many components, whose natural component count is zero. -/

@@ -69,15 +69,6 @@ theorem sum_componentMomentum [AddCommMonoid M] (a : L → V(G)) (p : L → M)
           (mem_vertexSet_connectedComponentOf_self _) hl,
         fun hl => hl ▸ mem_vertexSet_connectedComponentOf_self _⟩) fun _ _ => rfl
 
-open Classical in
-private theorem univ_eq_pair_of_isSpanningTwoForest [Fintype (G.restrict F).ConnectedComponent]
-    (hG : G.Connected) (hF : G.IsSpanningKForest 2 F)
-    {E D : (G.restrict F).ConnectedComponent} (hED : E ≠ D) : Finset.univ = {E, D} := by
-  symm
-  apply Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
-  rw [Finset.card_pair hED, Finset.card_univ, ← Nat.card_eq_fintype_card, ← componentCount_def,
-    hF.componentCount_restrict_of_connected hG]
-
 /-- In a spanning two-forest of a connected graph, the two component momenta are opposite
 when the total external momentum vanishes. -/
 theorem componentMomentum_eq_neg [AddCommGroup M] (a : L → V(G)) (p : L → M)
@@ -85,10 +76,8 @@ theorem componentMomentum_eq_neg [AddCommGroup M] (a : L → V(G)) (p : L → M)
     {E D : (G.restrict F).ConnectedComponent} (hED : E ≠ D) :
     componentMomentum a p E = -componentMomentum a p D := by
   classical
-  have hc : Nat.card (G.restrict F).ConnectedComponent = 2 := by
-    rw [← componentCount_def, hF.componentCount_restrict_of_connected hG]
-  have : Finite (G.restrict F).ConnectedComponent := Nat.finite_of_card_ne_zero (by simp [hc])
-  have := Fintype.ofFinite (G.restrict F).ConnectedComponent
+  have := finite_connectedComponent_restrict_of_connected hF hG
+  let := Fintype.ofFinite (G.restrict F).ConnectedComponent
   have hsum := sum_componentMomentum (F := F) a p
   rw [univ_eq_pair_of_isSpanningTwoForest hG hF hED, Finset.sum_pair hED, hp] at hsum
   exact eq_neg_of_add_eq_zero_left hsum
@@ -116,11 +105,10 @@ theorem twoForestWeight_eq (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L →
     (D : (G.restrict F).ConnectedComponent) :
     twoForestWeight G Q a p F = Q (componentMomentum a p D) := by
   classical
-  have hc : Nat.card (G.restrict F).ConnectedComponent = 2 := by
-    rw [← componentCount_def, hF.componentCount_restrict_of_connected hG]
-  have : Finite (G.restrict F).ConnectedComponent := Nat.finite_of_card_ne_zero (by simp [hc])
-  have := Fintype.ofFinite (G.restrict F).ConnectedComponent
-  obtain ⟨E, hED, _⟩ := (Nat.card_eq_two_iff' D).mp hc
+  have := finite_connectedComponent_restrict_of_connected hF hG
+  let := Fintype.ofFinite (G.restrict F).ConnectedComponent
+  obtain ⟨E, hED, _⟩ := (Nat.card_eq_two_iff' D).mp
+    (natCard_connectedComponent_restrict_of_connected hF hG)
   rw [twoForestWeight_def, finsum_eq_sum_of_fintype, univ_eq_pair_of_isSpanningTwoForest hG hF hED,
     Finset.sum_pair hED, componentMomentum_eq_neg a p hG hF hp hED, Q.map_neg, add_self_div_two]
 
@@ -175,8 +163,6 @@ theorem twoForestWeight_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L
   rw [twoForestWeight_def]
   exact div_nonneg (finsum_nonneg fun _ => hQ _) (by norm_num)
 
-variable [Finite E(G)]
-
 /-- The momentum polynomial depends only on the Gram entries of the external momenta.
 The polar bilinear forms give twice the Gram entries of the corresponding quadratic forms. -/
 theorem symanzikF₀_eq_of_polarBilin_eq {N : Type*} [AddCommGroup N] [Module ℝ N]
@@ -184,19 +170,20 @@ theorem symanzikF₀_eq_of_polarBilin_eq {N : Type*} [AddCommGroup N] [Module �
     (p : L → M) (p' : L → N)
     (h : ∀ i j, Q.polarBilin (p i) (p j) = Q'.polarBilin (p' i) (p' j)) :
     symanzikF₀ G Q a p = symanzikF₀ G Q' a p' := by
-  classical
-  simp only [symanzikF₀_eq_sum_prod]
-  refine Finset.sum_congr rfl fun F _ => ?_
+  rw [symanzikF₀_def, symanzikF₀_def]
+  refine finsum_mem_congr rfl fun F _ => ?_
   suffices hWeight : twoForestWeight G Q a p F = twoForestWeight G Q' a p' F by rw [hWeight]
   simp only [twoForestWeight_def]
   apply congrArg (· / 2)
-  congr with D
+  refine finsum_congr fun D => ?_
   have hGram : Q.polarBilin (componentMomentum a p D) (componentMomentum a p D) =
       Q'.polarBilin (componentMomentum a p' D) (componentMomentum a p' D) := by
     simp only [componentMomentum_def, LinearMap.map_sum₂]
     simp only [map_sum, h]
   simp only [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self, two_nsmul] at hGram
   linarith
+
+variable [Finite E(G)]
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the cycle rank. -/
@@ -205,10 +192,7 @@ theorem symanzikF₀_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : 
   rw [symanzikF₀_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   have hforest : G.IsSpanningKForest 2 F := by simpa using hF
-  have hcard : (E(G) \ F).ncard = G.loopNumber + 1 := hforest.ncard_sdiff_eq_loopNumber_add
-  rw [← hcard,
-    ncard_eq_toFinset_card _ (E(G) \ F).toFinite, Finset.card_eq_sum_ones]
-  exact (IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X ℝ e).C_mul _
+  exact hforest.ncard_sdiff_eq_loopNumber_add ▸ (isHomogeneous_prod_X_sdiff F).C_mul _
 
 /-- The second Symanzik polynomial is homogeneous of degree one more than the cycle rank. -/
 theorem symanzikF_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
