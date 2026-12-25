@@ -43,21 +43,22 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   (`diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator`) removes the
   `σ` structure: the sandwiched vertex is `(A + B) γ^{(μ} P^{ν)}` plus a scalar multiple of the
   identity, `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
-  (`SpinHalf.sandwich_formFactorVertex`).
+  (`SpinHalf.formFactorSandwich_eq_gordon`, for the sandwiched vertex
+  `SpinHalf.formFactorSandwich`).
 * Contracted with `Δ` on the mass shell only the `Cbar` term survives, `M Cbar Δ^ν ψbar' ψ`
-  (`SpinHalf.sandwich_formFactorVertex_delta_left`), and in the forward direction the vertex is
+  (`SpinHalf.formFactorSandwich_delta_left`), and in the forward direction the vertex is
   `(A p^μ p^ν / M + Cbar M g^{μν})` times the identity
-  (`SpinHalf.sandwich_formFactorVertex_of_p_eq_pPrime`), so for spinors normalised to
+  (`SpinHalf.formFactorSandwich_of_p_eq_pPrime`), so for spinors normalised to
   `ψbar ψ = 2M` its matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`.
 * Uniqueness: the on-shell matrix elements of the vertex determine `A` and `Cbar` at every
   transition and, off the forward direction, `B` and `C`
   (`SpinHalf.forall_diracBilinear_formFactorVertex_eq_iff`). The four structures are therefore
   linearly independent on the mass shell when `Q² ≠ 0`
-  (`SpinHalf.forall_sandwich_formFactorVertex_eq_zero_iff`). Given a spectator `e`, a non-null
+  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff`). Given a spectator `e`, a non-null
   vector orthogonal to `P` and `Δ`
-  (`SpinHalf.forall_sandwich_formFactorVertex_eq_zero_iff_of_spectator`), the trace of the
+  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff_of_spectator`), the trace of the
   sandwiched vertex is a spin-zero decomposition `SpinZero.formFactorTensor`
-  (`SpinHalf.trace_sandwich_formFactorVertex`), whose coefficients the spin-zero uniqueness
+  (`SpinHalf.trace_formFactorSandwich`), whose coefficients the spin-zero uniqueness
   theorem reads off, and the trace against `/e` evaluated on `(P, e)` gives `A + B`.
 
 ## The form factors as functions of `Q²`
@@ -194,11 +195,27 @@ theorem formFactorVertex_eq_of_Q2_eq_zero (hK : K.Q2 = 0) (A B C Cbar B' C' : �
 local notation "N'" => diracMassShellNumerator K.pPrime T.mass
 local notation "N" => diracMassShellNumerator K.p T.mass
 
+/-- The spin-half vertex sandwiched between the mass-shell numerators,
+`(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`. Between on-shell spinors it carries exactly the Dirac
+bilinears of the vertex (`forall_diracBilinear_formFactorVertex_eq_iff`). -/
+def formFactorSandwich (A B C Cbar : ℝ) (v w : Vector 3) : Matrix (Fin 4) (Fin 4) ℂ :=
+  N' * formFactorVertex K A B C Cbar v w * N
+
+theorem formFactorSandwich_def (A B C Cbar : ℝ) (v w : Vector 3) :
+    formFactorSandwich K A B C Cbar v w = N' * formFactorVertex K A B C Cbar v w * N := (rfl)
+
+/-- The difference of two sandwiched vertices is the sandwiched vertex of the differences of the
+coefficients. -/
+theorem formFactorSandwich_sub (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3) :
+    formFactorSandwich K A B C Cbar v w - formFactorSandwich K A' B' C' Cbar' v w =
+      formFactorSandwich K (A - A') (B - B') (C - C') (Cbar - Cbar') v w := by
+  simp only [formFactorSandwich_def, ← formFactorVertex_sub, mul_sub, sub_mul]
+
 /-- **The Gordon reduction.** Between the mass-shell numerators the `σ` structure of the vertex
 is traded for `γ` and the identity: the sandwiched vertex is `(A + B) γ^{(μ} P^{ν)}` plus
 `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}` times the identity. -/
-theorem sandwich_formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) :
-    N' * formFactorVertex K A B C Cbar v w * N =
+theorem formFactorSandwich_eq_gordon (A B C Cbar : ℝ) (v w : Vector 3) :
+    formFactorSandwich K A B C Cbar v w =
       (((A + B) / 2 : ℝ) : ℂ) • ((⟪K.avgMomentum, v⟫ₘ : ℂ) • (N' * slash w * N) +
           (⟪K.avgMomentum, w⟫ₘ : ℂ) • (N' * slash v * N)) +
         ((-(B / T.mass) * (⟪K.avgMomentum, v⟫ₘ * ⟪K.avgMomentum, w⟫ₘ) +
@@ -210,7 +227,8 @@ theorem sandwich_formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) :
       K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self u
   simp only [← delta_def, K.minkowskiProduct_p_add_pPrime_eq, mul_smul_comm,
     smul_mul_assoc] at hG
-  simp only [formFactorVertex_def, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one, hG]
+  simp only [formFactorSandwich_def, formFactorVertex_def, mul_add, add_mul, mul_smul_comm,
+    smul_mul_assoc, mul_one, hG]
   push_cast
   match_scalars <;> field_simp <;> ring
 
@@ -218,14 +236,14 @@ theorem sandwich_formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) :
 vertex leaves only the non-conserved term: `Δ_μ ψbar' Γ^{μν} ψ = M Cbar Δ^ν ψbar' ψ`. The `A`
 and `B` structures drop out because `P · Δ = 0` and `ψbar' /Δ ψ = 0`, the `C` structure because it
 is transverse to `Δ`. -/
-theorem sandwich_formFactorVertex_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
-    N' * formFactorVertex K A B C Cbar K.delta w * N =
+theorem formFactorSandwich_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
+    formFactorSandwich K A B C Cbar K.delta w =
       ((Cbar * T.mass * ⟪K.delta, w⟫ₘ : ℝ) : ℂ) • (N' * N) := by
   have hΔ : N' * slash K.delta * N = 0 := by
     rw [delta_def]
     exact diracMassShellNumerator_mul_diracSlash_sub_mul_diracMassShellNumerator
       K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
-  rw [sandwich_formFactorVertex, K.minkowskiProduct_avgMomentum_delta_eq_zero,
+  rw [formFactorSandwich_eq_gordon, K.minkowskiProduct_avgMomentum_delta_eq_zero,
     K.minkowskiProduct_delta_self_eq, hΔ]
   simp
 
@@ -233,15 +251,15 @@ theorem sandwich_formFactorVertex_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
 `A p^μ p^ν / M + Cbar M g^{μν}` times the identity; for spinors normalised to `ψbar ψ = 2M` its
 matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`, the spin-zero form of the forward matrix
 element. -/
-theorem sandwich_formFactorVertex_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cbar : ℝ)
+theorem formFactorSandwich_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cbar : ℝ)
     (v w : Vector 3) :
-    N' * formFactorVertex K A B C Cbar v w * N =
+    formFactorSandwich K A B C Cbar v w =
       ((A / T.mass * (⟪K.p, v⟫ₘ * ⟪K.p, w⟫ₘ) + Cbar * T.mass * ⟪v, w⟫ₘ : ℝ) : ℂ) •
         (N' * N) := by
   have hM : (T.mass : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr T.mass_ne_zero
   have hP : K.avgMomentum = K.p := K.avgMomentum_eq_p_of_p_eq_pPrime h
   have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr h
-  rw [sandwich_formFactorVertex]
+  rw [formFactorSandwich_eq_gordon]
   simp only [hP, hΔ, K.tMom_def, ← h,
     diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self
       K.minkowskiProduct_p_self, diracMassShellNumerator_mul_self K.minkowskiProduct_p_self,
@@ -253,27 +271,26 @@ theorem sandwich_formFactorVertex_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cba
 
 /-! ### Linear independence on the mass shell -/
 
-private lemma trace_sandwich_slash (w : Vector 3) :
-    trace (N' * slash w * N) = 8 * (T.mass : ℂ) * ⟪K.avgMomentum, w⟫ₘ := by
-  have h : (⟪K.p + K.pPrime, w⟫ₘ : ℂ) = 2 * ⟪K.avgMomentum, w⟫ₘ := by
-    exact_mod_cast K.minkowskiProduct_p_add_pPrime_eq w
-  rw [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
-    minkowskiProduct_symm w K.p]
-  push_cast [map_add, _root_.add_apply] at h
-  linear_combination 4 * (T.mass : ℂ) * h
-
 /-- **The trace of the sandwiched vertex is a spin-zero decomposition.** The trace of the
 spin-half vertex between the mass-shell numerators is the spin-zero decomposition
 `SpinZero.formFactorTensor` with coefficients `4 M A + t B / M`, `2 (8 M² - 2t) C / M` and
 `(8 M² - 2t) Cbar / (2M)`, where `t = Δ²`. -/
-theorem trace_sandwich_formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) :
-    trace (N' * formFactorVertex K A B C Cbar v w * N) =
+theorem trace_formFactorSandwich (A B C Cbar : ℝ) (v w : Vector 3) :
+    trace (formFactorSandwich K A B C Cbar v w) =
       (SpinZero.formFactorTensor K (4 * T.mass * A + K.tMom * B / T.mass)
         (2 * (8 * T.mass ^ 2 - 2 * K.tMom) * C / T.mass)
         ((8 * T.mass ^ 2 - 2 * K.tMom) * Cbar / (2 * T.mass)) v w : ℂ) := by
   have hM : (T.mass : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr T.mass_ne_zero
-  rw [sandwich_formFactorVertex, SpinZero.formFactorTensor_apply]
-  simp only [trace_add, trace_smul, trace_sandwich_slash,
+  -- `tr((/p' + M) /u (/p + M)) = 4M (p' + p)·u = 8M P·u`
+  have hS (u : Vector 3) : trace (N' * slash u * N) = 8 * (T.mass : ℂ) * ⟪K.avgMomentum, u⟫ₘ := by
+    have h : (⟪K.p + K.pPrime, u⟫ₘ : ℂ) = 2 * ⟪K.avgMomentum, u⟫ₘ := by
+      exact_mod_cast K.minkowskiProduct_p_add_pPrime_eq u
+    rw [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+      minkowskiProduct_symm u K.p]
+    push_cast [map_add, _root_.add_apply] at h
+    linear_combination 4 * (T.mass : ℂ) * h
+  rw [formFactorSandwich_eq_gordon, SpinZero.formFactorTensor_apply]
+  simp only [trace_add, trace_smul, hS,
     trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
       K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, ← K.delta_def,
     K.minkowskiProduct_delta_self_eq, smul_eq_mul]
@@ -283,13 +300,13 @@ theorem trace_sandwich_formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) :
 
 /-- The trace against the slash of a spectator `e` of the vertex on `(P, e)`: only the `γ`
 structure survives, `tr(/e (/p' + M) Γ(P, e) (/p + M)) = (A + B) P² t e²`. -/
-private lemma trace_slash_mul_sandwich_formFactorVertex_of_spectator {e : Vector 3}
+private lemma trace_slash_mul_formFactorSandwich_of_spectator {e : Vector 3}
     (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, e⟫ₘ = 0) (A B C Cbar : ℝ) :
-    trace (slash e * (N' * formFactorVertex K A B C Cbar K.avgMomentum e * N)) =
+    trace (slash e * formFactorSandwich K A B C Cbar K.avgMomentum e) =
       (((A + B) * ⟪K.avgMomentum, K.avgMomentum⟫ₘ * K.tMom * ⟪e, e⟫ₘ : ℝ) : ℂ) := by
   have hpe := K.minkowskiProduct_p_eq_zero_of_spectator hPe hΔe
   have hp'e := K.minkowskiProduct_pPrime_eq_zero_of_spectator hPe hΔe
-  rw [sandwich_formFactorVertex]
+  rw [formFactorSandwich_eq_gordon]
   simp only [mul_add, mul_smul_comm, trace_add, trace_smul,
     trace_diracSlash_mul_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
     trace_diracSlash_mul_diracMassShellNumerator_mul_diracMassShellNumerator,
@@ -326,13 +343,13 @@ private lemma coeff_eq_zero_of_projections {M t A B C Cbar : ℝ} (hM : M ≠ 0)
 /-- **Linear independence on the mass shell, given a spectator.** If the transition has a
 non-null vector `e` orthogonal to `P` and `Δ`, the sandwiched vertex vanishes for all `v`, `w`
 exactly when `A` and `Cbar` vanish and, off the forward direction, `B` and `C` vanish. The trace
-of the sandwiched vertex is a spin-zero decomposition (`trace_sandwich_formFactorVertex`), whose
+of the sandwiched vertex is a spin-zero decomposition (`trace_formFactorSandwich`), whose
 coefficients the spin-zero uniqueness theorem reads off; the trace against `/e` on `(P, e)` gives
 `A + B`. -/
-theorem forall_sandwich_formFactorVertex_eq_zero_iff_of_spectator {e : Vector 3}
+theorem forall_formFactorSandwich_eq_zero_iff_of_spectator {e : Vector 3}
     (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, e⟫ₘ = 0) (he : ⟪e, e⟫ₘ ≠ 0)
     {A B C Cbar : ℝ} :
-    (∀ v w, N' * formFactorVertex K A B C Cbar v w * N = 0) ↔
+    (∀ v w, formFactorSandwich K A B C Cbar v w = 0) ↔
       A = 0 ∧ Cbar = 0 ∧ (K.Q2 ≠ 0 → B = 0 ∧ C = 0) := by
   constructor
   · intro h
@@ -342,13 +359,13 @@ theorem forall_sandwich_formFactorVertex_eq_zero_iff_of_spectator {e : Vector 3}
           SpinZero.formFactorTensor K 0 0 0 := by
       ext v w
       have h1 := congrArg trace (h v w)
-      rw [trace_sandwich_formFactorVertex, trace_zero, Complex.ofReal_eq_zero] at h1
+      rw [trace_formFactorSandwich, trace_zero, Complex.ofReal_eq_zero] at h1
       rw [h1]
       simp [SpinZero.formFactorTensor_apply]
     obtain ⟨hA, hCbar, hC⟩ :=
       (SpinZero.formFactorTensor_eq_formFactorTensor_iff_of_spectator K hPe hΔe he).mp hT
     have h4 := congrArg (fun X => trace (slash e * X)) (h K.avgMomentum e)
-    simp only [trace_slash_mul_sandwich_formFactorVertex_of_spectator K hPe hΔe, mul_zero,
+    simp only [trace_slash_mul_formFactorSandwich_of_spectator K hPe hΔe, mul_zero,
       trace_zero, Complex.ofReal_eq_zero] at h4
     have hAB : (A + B) * K.tMom = 0 := by
       have h4' : (A + B) * K.tMom * (⟪K.avgMomentum, K.avgMomentum⟫ₘ * ⟪e, e⟫ₘ) = 0 := by
@@ -361,6 +378,7 @@ theorem forall_sandwich_formFactorVertex_eq_zero_iff_of_spectator {e : Vector 3}
       (fun h => hC (htQ.mp h)) hAB
     exact ⟨hQ.1, hQ.2.1, fun h => hQ.2.2 (htQ.mpr h)⟩
   · rintro ⟨rfl, rfl, hBC⟩ v w
+    rw [formFactorSandwich_def]
     by_cases hq : K.Q2 = 0
     · rw [formFactorVertex_eq_of_Q2_eq_zero K hq 0 B C 0 0 0, formFactorVertex_zero, mul_zero,
         zero_mul]
@@ -371,22 +389,21 @@ theorem forall_sandwich_formFactorVertex_eq_zero_iff_of_spectator {e : Vector 3}
 exactly when `A` and `Cbar` vanish and, off the forward direction, `B` and `C` vanish. Off the
 forward direction the four structures are therefore linearly independent between on-shell
 spinors; in the forward direction the `B` and `C` structures vanish. -/
-theorem forall_sandwich_formFactorVertex_eq_zero_iff {A B C Cbar : ℝ} :
-    (∀ v w, N' * formFactorVertex K A B C Cbar v w * N = 0) ↔
+theorem forall_formFactorSandwich_eq_zero_iff {A B C Cbar : ℝ} :
+    (∀ v w, formFactorSandwich K A B C Cbar v w = 0) ↔
       A = 0 ∧ Cbar = 0 ∧ (K.Q2 ≠ 0 → B = 0 ∧ C = 0) := by
   obtain ⟨e, hPe, hΔe, he⟩ := K.exists_spectator (by norm_num)
-  exact forall_sandwich_formFactorVertex_eq_zero_iff_of_spectator K hPe hΔe he.ne
+  exact forall_formFactorSandwich_eq_zero_iff_of_spectator K hPe hΔe he.ne
 
 /-- **Uniqueness of the coefficients, sandwiched form.** Two vertices agree between the mass-shell
 numerators for all `v`, `w` exactly when their `A` and `Cbar` agree and, off the forward
 direction, their `B` and `C` agree. -/
-theorem forall_sandwich_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' : ℝ} :
-    (∀ v w, N' * formFactorVertex K A B C Cbar v w * N =
-        N' * formFactorVertex K A' B' C' Cbar' v w * N) ↔
+theorem forall_formFactorSandwich_eq_iff {A B C Cbar A' B' C' Cbar' : ℝ} :
+    (∀ v w, formFactorSandwich K A B C Cbar v w = formFactorSandwich K A' B' C' Cbar' v w) ↔
       A = A' ∧ Cbar = Cbar' ∧ (K.Q2 ≠ 0 → B = B' ∧ C = C') := by
-  have key := forall_sandwich_formFactorVertex_eq_zero_iff K (A := A - A') (B := B - B')
+  have key := forall_formFactorSandwich_eq_zero_iff K (A := A - A') (B := B - B')
     (C := C - C') (Cbar := Cbar - Cbar')
-  simp only [← formFactorVertex_sub, mul_sub, sub_mul, sub_eq_zero] at key
+  simp only [← formFactorSandwich_sub, sub_eq_zero] at key
   exact key
 
 /-- **Uniqueness of the coefficients.** Two spin-half decompositions have the same matrix
@@ -398,7 +415,7 @@ theorem forall_diracBilinear_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' 
         diracBilinear ψ' (formFactorVertex K A B C Cbar v w) ψ =
           diracBilinear ψ' (formFactorVertex K A' B' C' Cbar' v w) ψ) ↔
       A = A' ∧ Cbar = Cbar' ∧ (K.Q2 ≠ 0 → B = B' ∧ C = C') := by
-  simp only [← forall_sandwich_formFactorVertex_eq_iff K,
+  simp only [← forall_formFactorSandwich_eq_iff K, formFactorSandwich_def,
     diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
       K.minkowskiProduct_pPrime_self T.mass_ne_zero]
 

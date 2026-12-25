@@ -23,7 +23,8 @@ Minkowski volume form, using the existing four-slash trace identity and PhyslibA
 the coefficient is `4 i`.
 
 The spin tensor times `i` is half the commutator of two slashes in reverse order
-(`I_smul_endEquivMatrix_sigmaMatrix`).
+(`I_smul_endEquivMatrix_sigmaMatrix`). The lowered-index slash is linear, so it takes negations
+and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`).
 
 These identities are used in massless chiral-current spin traces. We also relate the
 upper-component slash in `spaceTime.γ.Slash` to Physlib’s lowered-component slash by
@@ -167,6 +168,19 @@ theorem diracBar_diracSlash (v : Vector 3) :
     simp only [slash, Fin.sum_univ_four, diracBar_add, diracBar_smul, diracBar_γ]
     simp [coord]
   rw [h, mul_assoc]
+
+/-- The lowered-index slash of a negated vector is the negated slash. -/
+@[simp]
+theorem diracSlash_neg (v : Vector 3) :
+    Fermion.Dirac.Slash.slash (-v) = -Fermion.Dirac.Slash.slash v :=
+  map_neg Fermion.Dirac.Slash.slashLinear v
+
+/-- The lowered-index slash of a difference is the difference of the slashes. -/
+@[simp]
+theorem diracSlash_sub (v w : Vector 3) :
+    Fermion.Dirac.Slash.slash (v - w) =
+      Fermion.Dirac.Slash.slash v - Fermion.Dirac.Slash.slash w :=
+  map_sub Fermion.Dirac.Slash.slashLinear v w
 
 /-- Chirality anticommutes with the lowered-index Dirac slash. -/
 theorem gamma5_mul_diracSlash (v : Vector 3) :

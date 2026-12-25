@@ -71,8 +71,8 @@ theorem diracMassShellNumerator_mul_diracSlash {p : Vector 3} {m : ℝ}
 theorem diracMassShellNumerator_mul_self {p : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) :
     diracMassShellNumerator p m * diracMassShellNumerator p m =
       (2 * (m : ℂ)) • diracMassShellNumerator p m := by
-  nth_rw 2 [diracMassShellNumerator_def]
-  rw [mul_add, diracMassShellNumerator_mul_diracSlash hp, mul_smul_comm, mul_one]
+  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
+    one_mul, mul_one, diracSlash_mul_self, hp, Complex.ofReal_pow]
   module
 
 /-- Every image of the numerator solves the momentum-space Dirac equation on shell. -/
@@ -143,9 +143,9 @@ theorem diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq {p p' : Vecto
 theorem diracMassShellNumerator_mul_diracSlash_sub_mul_diracMassShellNumerator
     {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) :
     diracMassShellNumerator p' m * slash (p' - p) * diracMassShellNumerator p m = 0 := by
-  rw [← slashLinear_apply, map_sub, slashLinear_apply, slashLinear_apply, mul_sub, sub_mul,
-    diracMassShellNumerator_mul_diracSlash hp', mul_assoc _ (slash p),
-    diracSlash_mul_diracMassShellNumerator hp, smul_mul_assoc, mul_smul_comm, sub_self]
+  simp only [diracSlash_sub, mul_sub, sub_mul, diracMassShellNumerator_mul_diracSlash hp',
+    mul_assoc _ (slash p), diracSlash_mul_diracMassShellNumerator hp, smul_mul_assoc,
+    mul_smul_comm, sub_self]
 
 /-- **The Gordon identity** between the mass-shell numerators: for `p`, `p'` on the mass shell
 of `m`, with `Δ = p' - p`,
@@ -170,8 +170,7 @@ theorem diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerat
   have he : slash (p' - p) * slash w - slash w * slash (p' - p) =
       (2 : ℂ) • (slash p' * slash w + slash w * slash p) -
         (2 * (⟪p + p', w⟫ₘ : ℂ)) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
-    rw [← slashLinear_apply, map_sub, slashLinear_apply, slashLinear_apply, mul_sub, sub_mul,
-      eq_sub_of_add_eq h1, eq_sub_of_add_eq h2, hsum]
+    rw [diracSlash_sub, mul_sub, sub_mul, eq_sub_of_add_eq h1, eq_sub_of_add_eq h2, hsum]
     module
   rw [I_smul_endEquivMatrix_sigmaMatrix, he]
   simp only [mul_sub, sub_mul, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one,
@@ -194,8 +193,9 @@ theorem diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self 
     rw [diracMassShellNumerator_def, ← h]
     simp only [mul_add, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
     abel
-  rw [mul_assoc, hu, mul_sub, mul_smul_comm, mul_one, ← mul_assoc, mul_sub, hN, mul_smul_comm,
-    mul_one, sub_self, zero_mul, sub_zero]
+  rw [mul_assoc, hu]
+  simp only [mul_sub, sub_mul, mul_smul_comm, mul_one, ← mul_assoc, hN]
+  module
 
 /-- A linear family of vertices between the outgoing and incoming Dirac numerators. -/
 def diracMassShellSandwich {C : Type*} [AddCommMonoid C] [Module ℂ C]
