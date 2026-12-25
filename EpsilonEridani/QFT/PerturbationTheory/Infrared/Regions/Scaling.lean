@@ -77,8 +77,8 @@ the exponent is only an upper bound.
   `p_T · k_T = O(Q ^ 2 lam ^ (t_T + s_T))`, by the Cauchy–Schwarz inequality.
 * `HasScalingLE.add`, `HasScalingLE.sub`, `HasScalingLE.sum`: under the same hypothesis on `B`,
   the sum of momenta bounded by `s` and `t` is bounded by the componentwise minimum `s ⊓ t`.
-* `HasScaling.inf'_erase_le_of_sum_eq_zero`: under the same hypothesis on `B` and for `Q ≠ 0`,
-  when momenta sum to zero, as at a vertex of a graph, and there is at least one other momentum
+* `HasScaling.inf'_erase_le_of_eventually_sum_eq_zero`: under the same hypothesis on `B` and for
+  `Q ≠ 0`, when momenta eventually sum to zero and there is at least one other momentum
   (the erased set is nonempty), the scaling of each is at least the componentwise minimum of the
   scalings of the others.
 
@@ -396,6 +396,18 @@ theorem HasScalingLE.neg (h : HasScalingLE L s Q k) : HasScalingLE L s Q (-k) wh
   minus := by simpa using h.minus.neg_left
   transverse := by simpa using h.transverse
 
+/-- Reversing the momentum preserves its scaling. -/
+theorem HasScaling.neg (h : HasScaling L s Q k) : HasScaling L s Q (-k) where
+  plus := by simpa [IsTheta] using h.plus
+  minus := by simpa [IsTheta] using h.minus
+  transverse := by simpa using h.transverse
+
+/-- An eventual equality of momentum families preserves an upper scaling bound. -/
+theorem HasScalingLE.congr' (h : HasScalingLE L s Q k) (he : k =ᶠ[𝓝[>] 0] p) :
+    HasScalingLE L s Q p :=
+  ⟨h.plus.congr' (he.fun_comp L.plus) .rfl, h.minus.congr' (he.fun_comp L.minus) .rfl,
+    h.transverse.congr' (he.fun_comp fun x => B (L.transverseProj x) (L.transverseProj x)) .rfl⟩
+
 /-- **A lower bound fixes the exponents.** If the momentum `k` has scaling `s` and is bounded by
 the scaling `t`, then `t ≤ s`, provided `Q ≠ 0`: each component of order `lam ^ e` is bounded by
 `lam ^ e'` only if `e' ≤ e`. -/
@@ -410,6 +422,15 @@ theorem HasScalingLE.le_of_hasScaling (h' : HasScalingLE L t Q k) (h : HasScalin
       (pow_ne_zero 2 hQ) (pow_ne_zero 2 hQ)).1
       (h.transverse.symm.isBigO.trans h'.transverse)
     linarith
+
+/-- A family that vanishes eventually has no exact scaling at a nonzero hard scale. -/
+theorem HasScaling.not_eventuallyEq_zero (h : HasScaling L s Q k) (hQ : Q ≠ 0) :
+    ¬ k =ᶠ[𝓝[>] 0] 0 := by
+  intro he
+  have hzero : HasScalingLE L ⟨s.plus + 1, s.minus, s.transverse⟩ Q k :=
+    hasScalingLE_zero.congr' he.symm
+  have hle := Scaling.le_def.mp (hzero.le_of_hasScaling h hQ)
+  linarith [hle.1]
 
 /-- The scalings by which a momentum of scaling `s` is bounded are exactly those below `s`,
 provided `Q ≠ 0`. -/
@@ -628,22 +649,24 @@ theorem HasScalingLE.sum {ι : Type*} {S : Finset ι} (hS : S.Nonempty) {σ : ι
     exact (h a (Finset.mem_cons_self a S)).add hB htr
       (ih fun i hi => h i (Finset.mem_cons_of_mem hi))
 
-/-- **Momentum conservation constrains the scalings.** If the momenta `k j`, `j ∈ S`, sum to
-zero, the momentum `k i` has scaling `σ i` and every other `k j` is bounded by `σ j`, then
+/-- **Momentum conservation constrains the scalings.** If the momenta `k j`, `j ∈ S`, eventually
+sum to zero, the momentum `k i` has scaling `σ i` and every other `k j` is bounded by `σ j`, then
 `σ i` is at least the componentwise minimum of the other `σ j` (provided `Q ≠ 0` and `S` contains
 at least one index other than `i`, i.e. `S.erase i` is nonempty): no light-cone
 component of one momentum can be parametrically larger than the same component of all the others.
 This is the condition momentum conservation imposes on the scalings of the lines at a vertex. -/
-theorem HasScaling.inf'_erase_le_of_sum_eq_zero {ι : Type*} [DecidableEq ι] {S : Finset ι}
+theorem HasScaling.inf'_erase_le_of_eventually_sum_eq_zero {ι : Type*} [DecidableEq ι]
+    {S : Finset ι}
     {σ : ι → Scaling} {k : ι → ℝ → V} {i : ι} (hi : HasScaling L (σ i) Q (k i)) (hiS : i ∈ S)
     (hne : (S.erase i).Nonempty) (h : ∀ j ∈ S.erase i, HasScalingLE L (σ j) Q (k j))
-    (hsum : ∑ j ∈ S, k j = 0) (hQ : Q ≠ 0) :
+    (hsum : (fun lam => ∑ j ∈ S, k j lam) =ᶠ[𝓝[>] 0] 0) (hQ : Q ≠ 0) :
     (S.erase i).inf' hne σ ≤ σ i := by
-  have hki : -∑ j ∈ S.erase i, k j = k i := by
-    rw [neg_eq_iff_add_eq_zero, add_comm, Finset.add_sum_erase S k hiS, hsum]
-  have hsum' := (HasScalingLE.sum hB htr hne h).neg
-  rw [hki] at hsum'
-  exact hsum'.le_of_hasScaling hi hQ
+  have hki : -∑ j ∈ S.erase i, k j =ᶠ[𝓝[>] 0] k i := by
+    filter_upwards [hsum] with lam hlam
+    rw [Pi.neg_apply, Finset.sum_apply, neg_eq_iff_add_eq_zero, add_comm, Finset.add_sum_erase S
+      (fun j => k j lam) hiS]
+    exact hlam
+  exact ((HasScalingLE.sum hB htr hne h).neg.congr' hki).le_of_hasScaling hi hQ
 
 end IsSymm
 
