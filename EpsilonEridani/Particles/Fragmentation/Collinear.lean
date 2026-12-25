@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Fragmentation.Basic
 public import EpsilonEridani.Particles.Fragmentation.Correlator
-import TauCeti.MeasureTheory.Measure.WithDensity
+import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 
 /-!
 # Collinear densities from fragmentation spectra
@@ -23,8 +23,8 @@ when applied to the frequency density at `ω = 1 / z`.
 The pushforward to `z` already includes the Jacobian `1 / z²`. Thus the collinear density is
 `z ^ 3` times the Radon–Nikodym derivative of the fraction spectrum on `(0, 1]`.
 Absolute continuity and σ-finiteness of the frequency spectrum are analytic hypotheses.
-For a finite spectrum, `FragCorrelator.exists_frequencyDensity_of_translation` relates the
-input field's light-cone bilocal and the extracted density through the same frequency density.
+The Fourier formula `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation`
+uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
 The operator-level transverse reduction and renormalization are inputs to the quark application.
 
 See Metz and Vossen, *Parton fragmentation functions*, Prog. Part. Nucl. Phys. 91 (2016)
@@ -53,29 +53,17 @@ theorem fractionMeasure_eq_withDensity
     (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * (K.spectralMeasure μ r A).rnDeriv volume z⁻¹) := by
-  let ν := K.spectralMeasure μ r A
-  have himage : (fun z : ℝ => z⁻¹) '' Ioc 0 1 = Ici 1 := by
-    ext ω
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact one_le_inv_iff₀.mpr hz
-    · intro hω
-      exact ⟨ω⁻¹, one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹), inv_inv ω⟩
-  have hν : (volume.restrict (Ici (1 : ℝ))).withDensity (ν.rnDeriv volume) = ν := by
-    rw [← restrict_withDensity measurableSet_Ici, Measure.withDensity_rnDeriv_eq _ _ hac]
-    exact Measure.restrict_eq_self_of_ae_mem hω
-  -- Push the proposed density back to frequency space, then use involutivity of inversion.
-  have hmap := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul
-    (f := ν.rnDeriv volume) measurableSet_Ioc
-    (fun z (hz : z ∈ Ioc (0 : ℝ) 1) => (hasDerivAt_inv hz.1.ne').hasDerivWithinAt)
-    (fun _ _ _ _ h => inv_injective h)
-  rw [himage, hν] at hmap
-  simp only [abs_neg, abs_inv, abs_sq] at hmap
-  have hinv : (fun z : ℝ => z⁻¹) ∘ (fun z : ℝ => z⁻¹) = id := funext inv_inv
-  calc
-    K.fractionMeasure μ r A = ν.map (fun ω : ℝ => ω⁻¹) := K.fractionMeasure_def μ r A
-    _ = _ := by
-      conv_lhs => rw [← hmap, Measure.map_map measurable_inv measurable_inv, hinv, Measure.map_id]
+  rw [K.fractionMeasure_def]
+  exact map_inv_eq_withDensity_of_ae_one_le hac hω
+
+/-- An absolutely continuous frequency spectrum supported on `[1, ∞)` yields an absolutely
+continuous fraction spectrum on the physical interval. -/
+theorem fractionMeasure_absolutelyContinuous
+    (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
+    [SigmaFinite (K.spectralMeasure μ r A)] (hac : K.spectralMeasure μ r A ≪ volume) :
+    K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
+  rw [K.fractionMeasure_def]
+  exact map_inv_absolutelyContinuous_of_ae_one_le hac hω
 
 /-- The fraction spectrum's Radon–Nikodym derivative weighted by `z ^ 3` on `(0, 1]` and
 extended by zero. The quark interpretation uses projected and normalized collinear input. -/
@@ -140,35 +128,26 @@ theorem collinearDensity_ae_eq_mul
   filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with z hz hmem
   rw [K.collinearDensity_of_mem μ r A hmem, hz, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
-  rw [← mul_assoc, pow_succ' z 2, mul_inv_cancel_right₀ (pow_ne_zero 2 hmem.1.ne')]
+  field_simp [hmem.1.ne']
 
-/-- For a translation-covariant field with a finite, absolutely continuous spectrum, the
-light-cone bilocal is the Fourier integral of a measurable frequency density and the
-collinear extraction is its reciprocal-frequency evaluation times `z`. The field input
-is taken at zero transverse separation with the constant quark projection factors absorbed. -/
-theorem exists_frequencyDensity_of_translation {H : Type*} [AddCommGroup H] [Module ℂ H]
+/-- For a translation-covariant field with a σ-finite, absolutely continuous spectrum, the
+light-cone bilocal is the Fourier integral of the spectral Radon–Nikodym density. -/
+theorem lightConeProfile_eq_integral_rnDeriv_smul_of_translation
+    {H : Type*} [AddCommGroup H] [Module ℂ H]
     [InnerProductSpace ℂ E] {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
     (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
     (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
     (hr : Measurable fun x => K.frequency (r x))
-    (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) :
-    let B := quarkAmplitudeOfField ψ fun x => (v x).val
-    ∀ [IsFiniteMeasure (K.spectralMeasure μ r B)],
-      K.spectralMeasure μ r B ≪ volume →
-      AEMeasurable (K.stateWeight B) μ →
-      (∀ s : ℝ, ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
-        (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) →
-      ∃ g : ℝ → ℝ, Measurable g ∧
-        (∀ s : ℝ, K.lightConeProfile μ B s =
-          ∫ ω, g ω • Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I)) ∧
-        K.collinearDensity μ r B =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)]
-          fun z => z * g z⁻¹ := by
-  intro B _ hac hB htranslate
-  refine ⟨fun ω => ((K.spectralMeasure μ r B).rnDeriv volume ω).toReal,
-    (Measure.measurable_rnDeriv _ _).ennreal_toReal, ?_,
-    K.collinearDensity_ae_eq_mul μ r B (K.ae_one_le_spectralMeasure μ r B hr hX) hac⟩
-  intro s
-  rw [K.lightConeProfile_eq_charFun_of_translation μ r ψ v hr hB s (htranslate s),
+    [SigmaFinite (K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val))]
+    (hac : K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val) ≪ volume)
+    (hB : AEMeasurable (K.stateWeight (quarkAmplitudeOfField ψ fun x => (v x).val)) μ)
+    (s : ℝ)
+    (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
+      (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) :
+    K.lightConeProfile μ (quarkAmplitudeOfField ψ fun x => (v x).val) s =
+      ∫ ω, ((K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val)).rnDeriv
+        volume ω).toReal • Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I) := by
+  rw [K.lightConeProfile_eq_charFun_of_translation μ r ψ v hr hB s htranslate,
     charFun_apply_real]
   exact (integral_rnDeriv_smul
     (f := fun ω : ℝ => Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I)) hac).symm
@@ -179,15 +158,6 @@ private theorem collinearDensity_smul_eq {F : Type*} [MulAction ℝ F]
       ((K.fractionMeasure μ r A).rnDeriv (volume.restrict (Ioc (0 : ℝ) 1)) z).toReal •
         (z ^ 3 • c) := by
   rw [K.collinearDensity_of_mem μ r A hz, ← mul_smul, mul_comm]
-
-/-- An absolutely continuous frequency spectrum supported on `[1, ∞)` yields an absolutely
-continuous fraction spectrum on the physical interval. -/
-theorem fractionMeasure_absolutelyContinuous
-    (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
-    [SigmaFinite (K.spectralMeasure μ r A)] (hac : K.spectralMeasure μ r A ≪ volume) :
-    K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
-  rw [K.fractionMeasure_eq_withDensity μ r A hω hac]
-  exact withDensity_absolutelyContinuous _ _
 
 section Integration
 
@@ -219,7 +189,7 @@ theorem integrableOn_collinearDensity_smul_iff :
 include hr hA hac hf in
 /-- Integration against the collinear density is a final-state sum with the test function
 weighted by the cube of the observed fraction. -/
-theorem integral_collinearDensity_smul :
+theorem setIntegral_collinearDensity_smul :
     ∫ z in Ioc (0 : ℝ) 1, K.collinearDensity μ r A z • f z =
       ∫ x, ‖A K 0 x‖ ^ 2 • (K.fraction (r x) ^ 3 • f (K.fraction (r x))) ∂μ := by
   calc
@@ -234,6 +204,23 @@ theorem integral_collinearDensity_smul :
       ((measurable_id.pow_const 3).aestronglyMeasurable.smul hf)
 
 end Integration
+
+/-- The `n`-th moment of a collinear fragmentation family is the final-state sum weighted
+by the `(n + 3)`-rd power of the observed fraction. -/
+theorem zMoment_collinearDensity {H F : Type}
+    (C : H → F → ℝ → FragCorrelator H F) (m : H → F → ℝ → Measure X)
+    (p : H → F → ℝ → X → Lorentz.Vector) (B : FragCorrelator H F → ℝ → X → E)
+    (n : ℕ) (h : H) (i : F) (Q : ℝ)
+    (hr : Measurable fun x => (C h i Q).frequency (p h i Q x))
+    (hB : AEMeasurable ((C h i Q).stateWeight B) (m h i Q))
+    [SigmaFinite ((C h i Q).fractionMeasure (m h i Q) (p h i Q) B)]
+    (hac : (C h i Q).fractionMeasure (m h i Q) (p h i Q) B ≪
+      volume.restrict (Ioc (0 : ℝ) 1)) :
+    zMoment (fun h i z Q => (C h i Q).collinearDensity (m h i Q) (p h i Q) B z) n h i Q =
+      ∫ x, ‖B (C h i Q) 0 x‖ ^ 2 * (C h i Q).fraction (p h i Q x) ^ (n + 3) ∂m h i Q := by
+  simpa only [zMoment, integral_Icc_eq_integral_Ioc, smul_eq_mul, ← pow_add, Nat.add_comm 3 n,
+    mul_comm] using (C h i Q).setIntegral_collinearDensity_smul (m h i Q) (p h i Q) B hr hB hac
+      (f := fun z => z ^ n) (by fun_prop)
 
 end FragCorrelator
 end EpsilonEridani.Particles.Fragmentation
