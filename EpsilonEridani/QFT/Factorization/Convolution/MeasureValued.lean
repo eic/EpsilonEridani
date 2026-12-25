@@ -6,8 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
-public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
-public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
+import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 
 /-!
 # Positive coefficient functionals are measures
@@ -16,11 +15,12 @@ A coefficient functional `C`, a functional on test functions of the momentum fra
 *positive* (`CoefficientFunctional.IsPositive`) if on the test functions continuous on `[0, 1]`
 it is linear and nonnegative on those nonnegative on `[0, 1]`. Such a functional is of order
 zero, bounded by `C 1` times the supremum of `|φ|` on `[0, 1]`, and by the
-Riesz–Markov–Kakutani theorem it is integration against a finite measure carried by `[0, 1]`,
-unique among such measures. This is the sense in which the nonnegative coefficient functionals
-without plus distributions (`c ≥ 0`, `K ≥ 0`) are measures in the momentum fraction:
-`c δ(1 - z)` with `c ≥ 0` is the Dirac measure at `1` scaled by `c`, and the functional
-`ofRegular K` of a nonnegative integrable kernel is the measure with density `K` on `[0, 1]`.
+Riesz–Markov–Kakutani theorem it agrees, on the test functions continuous on `[0, 1]`,
+with integration against a finite measure carried by `[0, 1]`, unique among such measures.
+This is the sense in which the nonnegative coefficient functionals without plus distributions
+(`c ≥ 0`, `K ≥ 0`) are measures in the momentum fraction: `c δ(1 - z)` with `c ≥ 0` is the
+Dirac measure at `1` scaled by `c`, and the functional `ofRegular K` of a nonnegative integrable
+kernel is the measure with density `K` on `[0, 1]`.
 The positive functionals form a convex cone, so the Born term plus a nonnegative regular kernel
 is again a measure.
 
@@ -46,8 +46,9 @@ measure, the difference of the integrals against two finite measures carried by 
   `|C φ| ≤ B * C 1` when `|φ| ≤ B` on `[0, 1]`.
 * `CoefficientFunctional.isPositive_integral`: integration against a finite measure carried by
   `[0, 1]` is positive.
-* `CoefficientFunctional.IsPositive.existsUnique_measure`: a positive functional is integration
-  against a unique finite measure carried by `[0, 1]`;
+* `CoefficientFunctional.IsPositive.existsUnique_measure`: on the test functions continuous on
+  `[0, 1]`, a positive functional is integration against a unique finite measure carried by
+  `[0, 1]`;
   `CoefficientFunctional.isPositive_iff_exists_measure` is the resulting characterisation.
 * `CoefficientFunctional.deltaAtOne_apply_eq_integral_smul_dirac`,
   `CoefficientFunctional.isPositive_deltaAtOne`: for `c ≥ 0`, `c δ(1 - z)` is the measure
@@ -96,8 +97,9 @@ namespace CoefficientFunctional
 
 /-- A coefficient functional is *positive* if, on the test functions continuous on `[0, 1]`, it
 is linear and is nonnegative on those nonnegative on `[0, 1]`. A positive functional has order
-zero (`IsPositive.abs_apply_le`) and is integration against a unique finite measure carried by
-`[0, 1]` (`IsPositive.existsUnique_measure`). -/
+zero (`IsPositive.abs_apply_le`) and agrees, on the test functions continuous on `[0, 1]`, with
+integration against a unique finite measure carried by `[0, 1]`
+(`IsPositive.existsUnique_measure`). -/
 structure IsPositive (C : CoefficientFunctional) : Prop where
   /-- Additivity on test functions continuous on `[0, 1]`. -/
   map_add {φ ψ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc 0 1)) (hψ : ContinuousOn ψ (Icc 0 1)) :
