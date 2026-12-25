@@ -833,8 +833,8 @@ variable
     (spin : OffForwardKinematics 3 M → Module.End ℂ Dirac)
     (outgoing incoming : (p : Lorentz.Vector) → MomentumEigenstate T p)
     (hcov : ∀ (K₁ K₂ : OffForwardKinematics 3 M)
-      (e : (minkowskiProduct (d := 3)).toBilinForm.toQuadraticMap.IsometryEquiv
-        (minkowskiProduct (d := 3)).toBilinForm.toQuadraticMap),
+      (e : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+        (minkowskiQuadraticForm (d := 3))),
       e K₁.p = K₂.p → e K₁.pPrime = K₂.pPrime →
       e K₁.normalizedLightConeDirection = K₂.normalizedLightConeDirection →
       ∃ (U : H ≃ₗ[ℂ] H) (S : Dirac ≃ₗ[ℂ] Dirac),

@@ -136,17 +136,22 @@ theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
   ⟨minkowskiProduct_symm⟩
 
 /-- The quadratic form obtained by evaluating the Minkowski product on the diagonal. -/
-@[expose] def _root_.EpsilonEridani.minkowskiQuadraticForm {d : ℕ} : QuadraticForm ℝ (Vector d) :=
+def _root_.EpsilonEridani.minkowskiQuadraticForm {d : ℕ} : QuadraticForm ℝ (Vector d) :=
   (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap
+
+/-- The Minkowski quadratic form is the quadratic map of the Minkowski bilinear form. -/
+theorem _root_.EpsilonEridani.minkowskiQuadraticForm_def {d : ℕ} :
+    EpsilonEridani.minkowskiQuadraticForm (d := d) =
+      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap := (rfl)
 
 @[simp]
 theorem _root_.EpsilonEridani.minkowskiQuadraticForm_apply {d : ℕ} (v : Vector d) :
-    EpsilonEridani.minkowskiQuadraticForm v = ⟪v, v⟫ₘ := rfl
+    EpsilonEridani.minkowskiQuadraticForm v = ⟪v, v⟫ₘ := (rfl)
 
 /-- An isometry of the Minkowski quadratic form preserves the Minkowski bilinear form. -/
 theorem _root_.EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv {d : ℕ}
-    (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap) :
+    (e : (EpsilonEridani.minkowskiQuadraticForm (d := d)).IsometryEquiv
+      (EpsilonEridani.minkowskiQuadraticForm (d := d))) :
     minkowskiProduct.toBilinForm.IsOrthogonal e.toLinearEquiv.toLinearMap :=
   LinearMap.BilinForm.isOrthogonal_of_isometry
     (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
