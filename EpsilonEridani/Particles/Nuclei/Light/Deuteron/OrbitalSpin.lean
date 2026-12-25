@@ -34,10 +34,10 @@ The two terms carry the quantum numbers of their channels:
   So when the amplitudes are differentiable at every positive radius, for `χ` in the spin triplet
   each family `χ ↦ ψ(χ)` is, away from the origin, a multiplet of `J = 1`. For the `³D₁` term
   this is the commutation of `S₁₂` with `J`;
-* the `³S₁` term is a radial function times a constant spinor, of orbital angular momentum zero.
-  Each spin component of the `³D₁` term is a radial function times a harmonic homogeneous
-  polynomial of degree two in `r` (`exists_mem_harmonicSubmodule_inner_tripletD1Wave`), of orbital
-  angular momentum two;
+* the `³S₁` term is a radial function times a constant spinor, so `L · b` annihilates it: it has
+  orbital angular momentum zero (`orbitalAngularMomentumAlong_tripletS1Wave`). Each spin component
+  of the `³D₁` term is a radial function times a harmonic homogeneous polynomial of degree two in
+  `r` (`exists_mem_harmonicSubmodule_inner_tripletD1Wave`), of orbital angular momentum two;
 * both have total spin one for `χ` in the spin triplet: their values lie in the triplet
   (`tripletS1Wave_apply_mem_symmetricTensors`, `tripletD1Wave_apply_mem_symmetricTensors`), and
   so do those of the deuteron wave function
@@ -252,6 +252,60 @@ theorem tripletD1Wave_apply_mem_symmetricTensors (w : ℝ → ℝ) (χ : ℂ² �
   rw [tripletD1Wave_apply]
   exact Submodule.smul_mem _ _ (tensorForceOperatorAt_apply_mem_symmetricTensors _ χ)
 
+/-- The `³S₁` wave function of the negated radial amplitude is the negated wave function. -/
+@[simp]
+theorem tripletS1Wave_neg_left (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tripletS1Wave (-u) χ = -tripletS1Wave u χ := by
+  ext x
+  simp only [tripletS1Wave_apply, Pi.neg_apply, neg_div, Complex.ofReal_neg, neg_smul]
+
+/-- The `³D₁` wave function of the negated radial amplitude is the negated wave function. -/
+@[simp]
+theorem tripletD1Wave_neg_left (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tripletD1Wave (-w) χ = -tripletD1Wave w χ := by
+  simp only [tripletD1Wave_def, smul_neg, tripletS1Wave_neg_left, map_neg]
+
+/-- The `³S₁` wave function of a difference of radial amplitudes is the difference of the wave
+functions. -/
+@[simp]
+theorem tripletS1Wave_sub_left (u u' : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tripletS1Wave (u - u') χ = tripletS1Wave u χ - tripletS1Wave u' χ := by
+  simp only [sub_eq_add_neg, tripletS1Wave_add_left, tripletS1Wave_neg_left]
+
+/-- The `³D₁` wave function of a difference of radial amplitudes is the difference of the wave
+functions. -/
+@[simp]
+theorem tripletD1Wave_sub_left (w w' : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tripletD1Wave (w - w') χ = tripletD1Wave w χ - tripletD1Wave w' χ := by
+  simp only [sub_eq_add_neg, tripletD1Wave_add_left, tripletD1Wave_neg_left]
+
+/-- The `³S₁` wave function of the negated spin state is the negated wave function. -/
+@[simp]
+theorem tripletS1Wave_neg_right (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tripletS1Wave u (-χ) = -tripletS1Wave u χ := by
+  ext x
+  simp only [tripletS1Wave_apply, Pi.neg_apply, smul_neg]
+
+/-- The `³D₁` wave function of the negated spin state is the negated wave function. -/
+@[simp]
+theorem tripletD1Wave_neg_right (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tripletD1Wave w (-χ) = -tripletD1Wave w χ := by
+  simp only [tripletD1Wave_def, tripletS1Wave_neg_right, map_neg]
+
+/-- The `³S₁` wave function of a difference of spin states is the difference of the wave
+functions. -/
+@[simp]
+theorem tripletS1Wave_sub_right (u : ℝ → ℝ) (χ χ' : ℂ² ⊗[ℂ] ℂ²) :
+    tripletS1Wave u (χ - χ') = tripletS1Wave u χ - tripletS1Wave u χ' := by
+  simp only [sub_eq_add_neg, tripletS1Wave_add_right, tripletS1Wave_neg_right]
+
+/-- The `³D₁` wave function of a difference of spin states is the difference of the wave
+functions. -/
+@[simp]
+theorem tripletD1Wave_sub_right (w : ℝ → ℝ) (χ χ' : ℂ² ⊗[ℂ] ℂ²) :
+    tripletD1Wave w (χ - χ') = tripletD1Wave w χ - tripletD1Wave w χ' := by
+  simp only [sub_eq_add_neg, tripletD1Wave_add_right, tripletD1Wave_neg_right]
+
 /-- There is no spin-singlet `³D₁` wave function: `tripletD1Wave w χ = 0` for `χ` in the spin
 singlet, which the tensor operator annihilates. -/
 theorem tripletD1Wave_eq_zero_of_mem_antisymmetricTensors (w : ℝ → ℝ) {χ : ℂ² ⊗[ℂ] ℂ²}
@@ -321,6 +375,16 @@ theorem tensorForceOperator_tripletD1Wave (w : ℝ → ℝ) {χ : ℂ² ⊗[ℂ]
     field_simp
     linear_combination -((w ‖x‖ : ℝ) : ℂ) * ofReal_sqrt_eight_sq
   · ring
+
+/-- The `³S₁` wave function has orbital angular momentum zero: `L · b` annihilates it for every
+axis `b`, since it depends on `r` only through `|r|`. No differentiability of the amplitude is
+needed. -/
+@[simp]
+theorem orbitalAngularMomentumAlong_tripletS1Wave (b : Fin 3 → ℝ) (u : ℝ → ℝ)
+    (χ : ℂ² ⊗[ℂ] ℂ²) : orbitalAngularMomentumAlong b (tripletS1Wave u χ) = 0 := by
+  rw [funext (tripletS1Wave_apply u χ)]
+  exact orbitalAngularMomentumAlong_comp_norm b
+    fun s ↦ ((u s / (√(4 * π) * s) : ℝ) : ℂ) • χ
 
 /-- The `³D₁` wave function has orbital angular momentum two: each of its spin components is the
 radial factor `w(|r|) / (√(4π) √8 |r|³)` times a harmonic homogeneous polynomial of degree two in
@@ -434,6 +498,20 @@ theorem orbitalSpinWave_smul_right (ψ : DeuteronWave) (c : ℂ) (χ : ℂ² ⊗
     ψ.orbitalSpinWave (c • χ) = c • ψ.orbitalSpinWave χ := by
   rw [orbitalSpinWave_def, orbitalSpinWave_def, tripletS1Wave_smul_right, tripletD1Wave_smul_right,
     smul_add]
+
+/-- The deuteron wave function of the negated polarisation is the negated wave function. -/
+@[simp]
+theorem orbitalSpinWave_neg_right (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    ψ.orbitalSpinWave (-χ) = -ψ.orbitalSpinWave χ := by
+  rw [orbitalSpinWave_def, orbitalSpinWave_def, tripletS1Wave_neg_right, tripletD1Wave_neg_right,
+    neg_add]
+
+/-- The deuteron wave function of a difference of polarisations is the difference of the wave
+functions. -/
+@[simp]
+theorem orbitalSpinWave_sub_right (ψ : DeuteronWave) (χ χ' : ℂ² ⊗[ℂ] ℂ²) :
+    ψ.orbitalSpinWave (χ - χ') = ψ.orbitalSpinWave χ - ψ.orbitalSpinWave χ' := by
+  simp only [sub_eq_add_neg, orbitalSpinWave_add_right, orbitalSpinWave_neg_right]
 
 /-- Away from the origin the deuteron wave function is differentiable wherever its two radial
 amplitudes are. -/
@@ -617,12 +695,11 @@ theorem integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave_tensorForceOpera
         ((√8 * (u' r * w r + w' r * u r) - 2 * (w' r * w r)) / r ^ 2) * inner ℂ χ' χ := by
   -- The channel-sum integral with ket amplitudes `(√8 w, √8 u - 2 w)`.
   have h := integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ u' w' (√8 • w)
-    (√8 • u + (-2 : ℝ) • w) χ' hχ hr
-  simp only [tripletS1Wave_smul_left, tripletD1Wave_add_left, tripletD1Wave_smul_left] at h
-  simp only [neg_smul, ← sub_eq_add_neg] at h
+    (√8 • u - (2 : ℝ) • w) χ' hχ hr
+  simp only [tripletS1Wave_smul_left, tripletD1Wave_sub_left, tripletD1Wave_smul_left] at h
   rw [map_add, tensorForceOperator_tripletS1Wave, tensorForceOperator_tripletD1Wave _ hχ,
     add_sub_left_comm, h]
-  push_cast [Pi.add_apply, Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
+  push_cast [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
 /-- The `³S₁`-`³S₁` matrix element of the tensor operator on every sphere centred at the origin
@@ -634,7 +711,8 @@ theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletS1Wave_
   rw [tensorForceOperator_tripletS1Wave, ← tripletD1Wave_smul_left,
     integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ r]
 
-/-- The `³D₁`-`³S₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
+/-- The `³D₁`-`³S₁` matrix element of the tensor operator on the sphere of radius `r > 0`, for
+`χ` in the spin triplet:
 `∫_{S²} ⟪ψ_D(w', χ'), S₁₂ ψ_S(u, χ)⟫ = √8 (|S²| / 4π) (w'(r) u(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletS1Wave (w' u : ℝ → ℝ)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
@@ -647,7 +725,8 @@ theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletS1Wave 
   push_cast [Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- The `³S₁`-`³D₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
+/-- The `³S₁`-`³D₁` matrix element of the tensor operator on the sphere of radius `r > 0`, for
+`χ` in the spin triplet:
 `∫_{S²} ⟪ψ_S(u', χ'), S₁₂ ψ_D(w, χ)⟫ = √8 (|S²| / 4π) (u'(r) w(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletD1Wave (u' w : ℝ → ℝ)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
@@ -664,7 +743,8 @@ theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletD1Wave 
   push_cast
   ring
 
-/-- The `³D₁`-`³D₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
+/-- The `³D₁`-`³D₁` matrix element of the tensor operator on the sphere of radius `r > 0`, for
+`χ` in the spin triplet:
 `∫_{S²} ⟪ψ_D(w', χ'), S₁₂ ψ_D(w, χ)⟫ = -2 (|S²| / 4π) (w'(r) w(r) / r²) ⟪χ', χ⟫`. -/
 theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletD1Wave (w' w : ℝ → ℝ)
     (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) {r : ℝ}
