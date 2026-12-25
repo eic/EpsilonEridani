@@ -68,7 +68,9 @@ theorem trimBlanks_replicate_append_append_replicate {s : List Char} (hs : ' ' �
   · simp [trimBlanks, List.rdropWhile]
   · have hc : c ≠ ' ' := fun h => hs (by simp [h])
     have hhead : (s ++ [c] ++ List.replicate b ' ').head? ≠ some ' ' := by
-      cases s <;> simp_all [eq_comm]
+      cases s with
+      | nil => simpa using hc
+      | cons x _ => simpa using fun h : x = ' ' => hs (h ▸ List.mem_cons_self ..)
     rw [trimBlanks, List.append_assoc, List.dropWhile_replicate_append (by simpa using hhead) a,
       List.rdropWhile, List.reverse_append, List.reverse_replicate,
       List.dropWhile_replicate_append (by simp [hc]) b, List.reverse_reverse]
@@ -107,6 +109,20 @@ theorem parseBlankOr_replicate_append_append_replicate {α : Type*} (p : List Ch
   rw [parseBlankOr, trimBlanks_replicate_append_append_replicate hs]
   simp [hne]
 
+/-- A field whose content contains no blank and is nonempty, padded with blanks on the right,
+parses as its content. -/
+theorem parseBlankOr_append_replicate {α : Type*} (p : List Char → Option α) {s : List Char}
+    (hs : ' ' ∉ s) (hne : s ≠ []) (b : ℕ) :
+    parseBlankOr p (s ++ List.replicate b ' ') = (p s).map some := by
+  simpa using parseBlankOr_replicate_append_append_replicate p hs hne 0 b
+
+/-- A field whose content contains no blank and is nonempty, padded with blanks on the left,
+parses as its content. -/
+theorem parseBlankOr_replicate_append {α : Type*} (p : List Char → Option α) {s : List Char}
+    (hs : ' ' ∉ s) (hne : s ≠ []) (a : ℕ) :
+    parseBlankOr p (List.replicate a ' ' ++ s) = (p s).map some := by
+  simpa using parseBlankOr_replicate_append_append_replicate p hs hne a 0
+
 /-- `List.splitOn c`: the pieces of a list between the occurrences of `c` (`splitOnChar_eq`).
 It is restated by structural recursion so that the kernel can evaluate it in an importing
 module, to which the body of `List.splitOn` is not exposed. -/
@@ -115,6 +131,7 @@ module, to which the body of `List.splitOn` is not exposed. -/
   | x :: l => if x = c then [] :: splitOnChar c l else (splitOnChar c l).modifyHead (x :: ·)
 
 /-- `splitOnChar c` is `List.splitOn c`. -/
+@[simp]
 theorem splitOnChar_eq (c : Char) (l : List Char) : splitOnChar c l = l.splitOn c := by
   induction l with
   | nil => rw [List.splitOn_nil]; rfl
@@ -162,14 +179,23 @@ theorem parseNat_replicate_zero_append (k : ℕ) {l : List Char} (hl : l ≠ [])
   | '-' :: l => (parseNat l).map fun n => -(n : ℤ)
   | l => (parseNat l).map fun n => (n : ℤ)
 
+/-- A string not beginning with `-` is read as a natural number. -/
+theorem parseInt_of_forall_ne_cons_minus {l : List Char} (h : ∀ t, l ≠ '-' :: t) :
+    parseInt l = (parseNat l).map fun n => (n : ℤ) := by
+  unfold parseInt
+  split
+  · exact absurd rfl (h _)
+  · rfl
+
 /-- Parsing the printed form of an integer returns the integer. -/
 @[simp]
 theorem parseInt_intChars (z : ℤ) : parseInt (intChars z) = some z := by
   unfold intChars
   split_ifs with hz
   · simp [parseInt, abs_of_neg hz]
-  · rw [parseInt.eq_2 _ fun l h => Nat.notMem_toDigits_of_isDigit_eq_false (b := 10)
-      (c := '-') (by decide) (by decide) (by decide) z.natAbs (by simp [h])]
+  · rw [parseInt_of_forall_ne_cons_minus fun l h =>
+      Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (c := '-') (by decide) (by decide)
+        (by decide) z.natAbs (by simp [h])]
     simp [abs_of_nonneg (not_lt.mp hz)]
 
 /-- A character that is neither a digit nor `-` does not occur in the printed form of an
@@ -283,6 +309,19 @@ and a blank, in the sign position, otherwise, followed by `scientificChars`. -/
   | '-' :: l => (parseScientific l).map (- ·)
   | l => parseScientific l
 
+/-- A string beginning with `-` is read as the negative of the decimal after the sign. -/
+@[simp]
+theorem parseSignedScientific_cons_minus (l : List Char) :
+    parseSignedScientific ('-' :: l) = (parseScientific l).map (- ·) := rfl
+
+/-- A string not beginning with `-` is read as an unsigned decimal. -/
+theorem parseSignedScientific_of_forall_ne_cons_minus {l : List Char} (h : ∀ t, l ≠ '-' :: t) :
+    parseSignedScientific l = parseScientific l := by
+  unfold parseSignedScientific
+  split
+  · exact absurd rfl (h _)
+  · rfl
+
 /-- A character other than a digit, `.`, `E`, `+` and `-` does not occur in the scientific
 notation of a decimal. -/
 theorem notMem_scientificChars {c : Char} (hc : c.isDigit = false) (h₁ : c ≠ '.') (h₂ : c ≠ 'E')
@@ -318,15 +357,14 @@ theorem parseBlankOr_signedScientificChars_append_replicate (d : Decimal) (b : �
       some (some d) := by
   unfold signedScientificChars
   split_ifs with hd
-  · rw [← List.nil_append ('-' :: _), ← List.replicate_zero (a := ' '),
-      parseBlankOr_replicate_append_append_replicate _
-        (by simpa using blank_notMem_scientificChars d) (List.cons_ne_nil _ _) 0 b]
-    rw [parseSignedScientific.eq_1, parseScientific_scientificChars, Option.map_some,
-      Decimal.neg_mk_natAbs_of_neg hd, Option.map_some]
+  · rw [parseBlankOr_append_replicate _ (by simpa using blank_notMem_scientificChars d)
+        (List.cons_ne_nil _ _) b, parseSignedScientific_cons_minus,
+      parseScientific_scientificChars, Option.map_some, Decimal.neg_mk_natAbs_of_neg hd,
+      Option.map_some]
   · rw [← List.singleton_append, ← List.replicate_one,
       parseBlankOr_replicate_append_append_replicate _ (blank_notMem_scientificChars d)
         (scientificChars_ne_nil d) 1 b,
-      parseSignedScientific.eq_2 _ (scientificChars_ne_cons_minus d),
+      parseSignedScientific_of_forall_ne_cons_minus (scientificChars_ne_cons_minus d),
       parseScientific_scientificChars, Decimal.mk_natAbs_of_nonneg (not_lt.mp hd), Option.map_some]
 
 /-! ### Examples -/

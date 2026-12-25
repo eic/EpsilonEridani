@@ -296,9 +296,8 @@ instance : DecidablePred Quantity.Fits := fun q =>
 private theorem parseBlankOr_parseError_rightpad (c : Char) (hc : c ≠ ' ') (d : Decimal)
     (hd : 0 ≤ d.mantissa) (n : ℕ) :
     parseBlankOr (parseError c) ((c :: scientificChars d).rightpad n ' ') = some (some d) := by
-  rw [List.rightpad, ← List.nil_append (c :: _), ← List.replicate_zero (a := ' '),
-    parseBlankOr_replicate_append_append_replicate _
-      (by simp [Ne.symm hc, blank_notMem_scientificChars]) (List.cons_ne_nil _ _)]
+  rw [List.rightpad, parseBlankOr_append_replicate _
+    (by simp [Ne.symm hc, blank_notMem_scientificChars]) (List.cons_ne_nil _ _)]
   simp only [parseError, ↓reduceIte, parseScientific_scientificChars,
     Decimal.mk_natAbs_of_nonneg hd, Option.map_some]
 
@@ -338,7 +337,7 @@ it. -/
 theorem parseQuantity_quantityChars {q : Option Quantity} (hq : ∀ x ∈ q, x.Fits) :
     parseQuantity (quantityChars q) = some q := by
   cases q with
-  | none => decide
+  | none => exact parseQuantity_eq_some_none_of_forall fun _ h => List.eq_of_mem_replicate h
   | some q =>
     obtain ⟨h₁, hp, h₂, hm, h₃⟩ := hq q rfl
     have l₁ : ((signedScientificChars q.value).rightpad 18 ' ').length = 18 := by
@@ -405,10 +404,8 @@ private theorem parseIds_flatten_append_replicate {ids : List ℤ}
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at hn; omega⟩
     have hz := length_idSlotChars (hids z (by simp))
     have hslot : parseBlankOr parseInt (idSlotChars z) = some (some z) := by
-      rw [idSlotChars, List.leftpad, ← List.append_nil (intChars z),
-        ← List.replicate_zero (a := ' '),
-        ← List.append_assoc, parseBlankOr_replicate_append_append_replicate _
-          (notMem_intChars (by decide) (by decide) z) (intChars_ne_nil z)]
+      rw [idSlotChars, List.leftpad, parseBlankOr_replicate_append _
+        (notMem_intChars (by decide) (by decide) z) (intChars_ne_nil z)]
       simp
     simp only [List.map_cons, List.flatten_cons, List.append_assoc, List.length_cons,
       Nat.add_sub_add_right] at hn ⊢
@@ -509,23 +506,26 @@ theorem length_printLine : (printLine r).length = 128 := by
 
 /-- Columns 1–32 of the printed line hold the Monte Carlo numbers. -/
 theorem take_printLine : (printLine r).take 32 = idsChars r.ids := by
-  rw [printLine, List.append_assoc, List.append_assoc,
-    List.take_left' (length_idsChars hr.1 hr.2.1)]
+  obtain ⟨h₁, h₂, -⟩ := hr
+  rw [printLine, List.append_assoc, List.append_assoc, List.take_left' (length_idsChars h₁ h₂)]
 
 /-- Columns 34–69 of the printed line hold the mass. -/
 theorem take_drop_printLine_mass : ((printLine r).drop 33).take 36 = quantityChars r.mass := by
-  simp [printLine, List.drop_append, List.take_append, length_idsChars hr.1 hr.2.1,
-    length_quantityChars hr.2.2.1]
+  obtain ⟨h₁, h₂, hm, -⟩ := hr
+  simp [printLine, List.drop_append, List.take_append, length_idsChars h₁ h₂,
+    length_quantityChars hm]
 
 /-- Columns 71–106 of the printed line hold the width. -/
 theorem take_drop_printLine_width : ((printLine r).drop 70).take 36 = quantityChars r.width := by
-  simp [printLine, List.drop_append, List.drop_of_length_le, length_idsChars hr.1 hr.2.1,
-    length_quantityChars hr.2.2.1, length_quantityChars hr.2.2.2.1]
+  obtain ⟨h₁, h₂, hm, hw, -⟩ := hr
+  simp [printLine, List.drop_append, List.drop_of_length_le, length_idsChars h₁ h₂,
+    length_quantityChars hm, length_quantityChars hw]
 
 /-- Columns 108–128 of the printed line hold the name field. -/
 theorem drop_printLine_name : (printLine r).drop 107 = nameFieldChars r.name r.charges := by
-  simp [printLine, List.drop_append, List.drop_of_length_le, length_idsChars hr.1 hr.2.1,
-    length_quantityChars hr.2.2.1, length_quantityChars hr.2.2.2.1]
+  obtain ⟨h₁, h₂, hm, hw, -⟩ := hr
+  simp [printLine, List.drop_append, List.drop_of_length_le, length_idsChars h₁ h₂,
+    length_quantityChars hm, length_quantityChars hw]
 
 /-- Parsing the printed form of a row that fits its columns returns the row. -/
 theorem parseLine_printLine : parseLine (printLine r) = some r := by
@@ -552,33 +552,24 @@ theorem parseLine_eq_some_iff {l : List Char} {r : Row} :
       parseQuantity ((l.drop 33).take 36) = some r.mass ∧
       parseQuantity ((l.drop 70).take 36) = some r.width ∧
       parseNameField (l.drop 107) = some (r.name, r.charges) := by
-  unfold parseLine
-  split_ifs with hl
-  · simp [hl]
-  · split
-    · rename_i ids m w name qs h₁ h₂ h₃ h₄
-      rw [h₁, h₂, h₃, h₄]
-      simp only [Option.some.injEq, Prod.mk.injEq, hl, ne_eq, not_false_eq_true, true_and]
-      constructor
-      · rintro rfl
-        exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-      · rintro ⟨rfl, rfl, rfl, rfl, rfl⟩
-        rfl
-    · rename_i hne
-      simp only [reduceCtorEq, false_iff, not_and]
-      exact fun _ h₁ h₂ h₃ h₄ => hne _ _ _ _ _ h₁ h₂ h₃ h₄
+  rcases h₁ : parseIds 4 (l.take 32) with _ | ids <;>
+    rcases h₂ : parseQuantity ((l.drop 33).take 36) with _ | m <;>
+    rcases h₃ : parseQuantity ((l.drop 70).take 36) with _ | w <;>
+    rcases h₄ : parseNameField (l.drop 107) with _ | ⟨name, qs⟩ <;>
+    by_cases hl : l.head? = some '*' <;>
+    simp [parseLine, hl, h₁, h₂, h₃, h₄, Row.ext_iff, eq_comm]
 
 /-- A mass left blank in columns 34–69 of a line is read as absent, never as zero. -/
 theorem mass_eq_none_of_parseLine {l : List Char} {r : Row} (h : parseLine l = some r)
-    (hl : ∀ c ∈ (l.drop 33).take 36, c = ' ') : r.mass = none :=
-  Option.some.inj ((parseLine_eq_some_iff.mp h).2.2.1.symm.trans
-    (parseQuantity_eq_some_none_of_forall hl))
+    (hl : ∀ c ∈ (l.drop 33).take 36, c = ' ') : r.mass = none := by
+  obtain ⟨-, -, hm, -, -⟩ := parseLine_eq_some_iff.mp h
+  exact Option.some.inj (hm.symm.trans (parseQuantity_eq_some_none_of_forall hl))
 
 /-- A width left blank in columns 71–106 of a line is read as absent, never as zero. -/
 theorem width_eq_none_of_parseLine {l : List Char} {r : Row} (h : parseLine l = some r)
-    (hl : ∀ c ∈ (l.drop 70).take 36, c = ' ') : r.width = none :=
-  Option.some.inj ((parseLine_eq_some_iff.mp h).2.2.2.1.symm.trans
-    (parseQuantity_eq_some_none_of_forall hl))
+    (hl : ∀ c ∈ (l.drop 70).take 36, c = ' ') : r.width = none := by
+  obtain ⟨-, -, -, hw, -⟩ := parseLine_eq_some_iff.mp h
+  exact Option.some.inj (hw.symm.trans (parseQuantity_eq_some_none_of_forall hl))
 
 /-! ### Examples
 
