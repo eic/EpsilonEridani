@@ -108,8 +108,8 @@ theorem dipoleKernel_nonneg (x y z : EuclideanSpace ℝ (Fin 2)) : 0 ≤ dipoleK
 
 /-- The dipole kernel is symmetric under exchange of the quark and the antiquark. -/
 theorem dipoleKernel_comm (x y z : EuclideanSpace ℝ (Fin 2)) :
-    dipoleKernel y x z = dipoleKernel x y z := by
-  rw [dipoleKernel_def, dipoleKernel_def, norm_sub_rev y x, norm_sub_rev y z, norm_sub_rev z x,
+    dipoleKernel x y z = dipoleKernel y x z := by
+  rw [dipoleKernel_def, dipoleKernel_def, norm_sub_rev x y, norm_sub_rev x z, norm_sub_rev z y,
     mul_comm]
 
 /-- A dipole of zero size does not emit. -/
@@ -135,7 +135,7 @@ theorem measurable_dipoleKernel (x y : EuclideanSpace ℝ (Fin 2)) :
   fun_prop
 
 /-- Away from the antiquark, the dipole kernel is bounded by the inverse square distance to the
-quark: if `δ ≤ ‖z - y‖` with `δ > 0`, then `K x y z ≤ ‖x - y‖² / (δ² ‖x - z‖²)`. -/
+quark: if `δ ≤ ‖z - y‖` with `δ > 0`, then `dipoleKernel x y z ≤ ‖x - y‖² / (δ² ‖x - z‖²)`. -/
 theorem dipoleKernel_le_div {x y z : EuclideanSpace ℝ (Fin 2)} {δ : ℝ} (hδ : 0 < δ)
     (h : δ ≤ ‖z - y‖) : dipoleKernel x y z ≤ ‖x - y‖ ^ 2 / (δ ^ 2 * ‖x - z‖ ^ 2) := by
   rcases eq_or_ne x z with rfl | hxz
@@ -146,7 +146,7 @@ theorem dipoleKernel_le_div {x y z : EuclideanSpace ℝ (Fin 2)} {δ : ℝ} (hδ
 
 /-- Within distance `D` of the antiquark (but not at it), the dipole kernel is bounded below by
 the inverse square distance to the quark: if `0 < ‖z - y‖ ≤ D`, then
-`‖x - y‖² / (D² ‖x - z‖²) ≤ K x y z`. -/
+`‖x - y‖² / (D² ‖x - z‖²) ≤ dipoleKernel x y z`. -/
 theorem div_le_dipoleKernel {x y z : EuclideanSpace ℝ (Fin 2)} {D : ℝ} (hzy : 0 < ‖z - y‖)
     (h : ‖z - y‖ ≤ D) : ‖x - y‖ ^ 2 / (D ^ 2 * ‖x - z‖ ^ 2) ≤ dipoleKernel x y z := by
   rcases eq_or_ne x z with rfl | hxz
@@ -156,7 +156,7 @@ theorem div_le_dipoleKernel {x y z : EuclideanSpace ℝ (Fin 2)} {D : ℝ} (hzy 
   gcongr
 
 /-- Near the quark, the dipole kernel is bounded below by the inverse square distance to the
-quark: if `‖x - z‖ ≤ ‖x - y‖ / 2`, then `4 / (9 ‖x - z‖²) ≤ K x y z`. -/
+quark: if `‖x - z‖ ≤ ‖x - y‖ / 2`, then `4 / (9 ‖x - z‖²) ≤ dipoleKernel x y z`. -/
 theorem div_le_dipoleKernel_of_norm_sub_le_half {x y z : EuclideanSpace ℝ (Fin 2)}
     (h : ‖x - z‖ ≤ ‖x - y‖ / 2) : 4 / (9 * ‖x - z‖ ^ 2) ≤ dipoleKernel x y z := by
   rcases eq_or_ne x z with rfl | hxz
@@ -207,8 +207,8 @@ theorem bfklBracket_smul (c : ℝ) (N : EuclideanSpace ℝ (Fin 2) → Euclidean
 
 /-- For a symmetric amplitude the bracket is symmetric under exchange of the parent endpoints. -/
 theorem bfklBracket_comm (hN : ∀ x y, N x y = N y x) (x y z : EuclideanSpace ℝ (Fin 2)) :
-    bfklBracket N y x z = bfklBracket N x y z := by
-  rw [bfklBracket_def, bfklBracket_def, hN y z, hN z x, hN y x]
+    bfklBracket N x y z = bfklBracket N y x z := by
+  rw [bfklBracket_def, bfklBracket_def, hN x z, hN z y, hN x y]
   ring
 
 /-- **The real-virtual cancellation at the quark.** For an amplitude that is Hölder continuous
@@ -240,16 +240,16 @@ theorem abs_bfklBracket_le_right {C α : ℝ≥0} (hN : HolderWith C α (Functio
 /-! ### Integrability of the BFKL integrand -/
 
 /-- **Integrability near the quark.** The dipole kernel times a function vanishing at the quark
-at the Hölder rate `|g z| ≤ K ‖x - z‖ ^ α`, `α > 0`, is integrable on every ball about the quark
+at the Hölder rate `|g z| ≤ C ‖x - z‖ ^ α`, `α > 0`, is integrable on every ball about the quark
 that stays away from the antiquark: there the product is
 `O(‖x - z‖ ^ (α - 2))`, which is integrable in two dimensions. -/
 theorem integrableOn_dipoleKernel_mul_ball {x y : EuclideanSpace ℝ (Fin 2)} {δ : ℝ}
     (hδ : δ < ‖x - y‖) {g : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hg : AEStronglyMeasurable g (volume.restrict (ball x δ))) {K α : ℝ} (hK : 0 ≤ K)
-    (hα : 0 < α) (hb : ∀ z ∈ ball x δ, |g z| ≤ K * ‖x - z‖ ^ α) :
+    (hg : AEStronglyMeasurable g (volume.restrict (ball x δ))) {C α : ℝ} (hC : 0 ≤ C)
+    (hα : 0 < α) (hb : ∀ z ∈ ball x δ, |g z| ≤ C * ‖x - z‖ ^ α) :
     IntegrableOn (fun z ↦ dipoleKernel x y z * g z) (ball x δ) := by
   set c := ‖x - y‖ ^ 2 / (‖x - y‖ - δ) ^ 2
-  have hint : IntegrableOn (fun z ↦ c * K * ‖x - z‖ ^ (α - 2)) (ball x δ) :=
+  have hint : IntegrableOn (fun z ↦ c * C * ‖x - z‖ ^ (α - 2)) (ball x δ) :=
     (TauCeti.integrableOn_norm_sub_rpow_ball (by simp; linarith) x).const_mul _
   refine hint.mono' ((measurable_dipoleKernel x y).aestronglyMeasurable.restrict.mul hg) ?_
   filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
@@ -266,9 +266,9 @@ theorem integrableOn_dipoleKernel_mul_ball {x y : EuclideanSpace ℝ (Fin 2)} {�
   have hker := dipoleKernel_le_div (x := x) (sub_pos.2 hδ) hzy
   rw [div_mul_eq_div_div] at hker
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (dipoleKernel_nonneg x y z)]
-  calc dipoleKernel x y z * |g z| ≤ c / ‖x - z‖ ^ 2 * (K * ‖x - z‖ ^ α) :=
+  calc dipoleKernel x y z * |g z| ≤ c / ‖x - z‖ ^ 2 * (C * ‖x - z‖ ^ α) :=
         mul_le_mul hker (hb z hz) (abs_nonneg _) (by positivity)
-    _ = c * K * ‖x - z‖ ^ (α - 2) := by
+    _ = c * C * ‖x - z‖ ^ (α - 2) := by
         rw [Real.rpow_sub ht, Real.rpow_two]
         ring
 
@@ -368,8 +368,8 @@ theorem not_integrable_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace �
   obtain ⟨ε, hε, hεg⟩ := Metric.continuousAt_iff.1 hg (|g x| / 2) (half_pos hgx')
   set ρ := min ε (‖x - y‖ / 2) with hρ_def
   have hρ : 0 < ρ := lt_min hε (half_pos hr)
-  -- On `ball x ρ`, `‖x - z‖⁻² ≤ (9 / (2 |g x|)) ‖K x y z g z‖`, which would make `‖x - z‖⁻²`
-  -- integrable near `x`.
+  -- On `ball x ρ`, `‖x - z‖⁻² ≤ (9 / (2 |g x|)) ‖dipoleKernel x y z * g z‖`, which would make
+  -- `‖x - z‖⁻²` integrable near `x`.
   have hpow : IntegrableOn (fun z ↦ ‖x - z‖ ^ (-2 : ℝ)) (ball x ρ) := by
     refine ((hint.integrableOn (s := ball x ρ)).norm.const_mul (9 / (2 * |g x|))).mono'
       (by fun_prop : Measurable fun z ↦ ‖x - z‖ ^ (-2 : ℝ)).aestronglyMeasurable.restrict ?_
@@ -465,8 +465,8 @@ theorem bfklOperator_self (αbar : ℝ)
 
 /-- The BFKL operator preserves the symmetry of an amplitude under exchange of the endpoints. -/
 theorem bfklOperator_comm (αbar : ℝ) (hN : ∀ x y, N x y = N y x)
-    (x y : EuclideanSpace ℝ (Fin 2)) : bfklOperator αbar N y x = bfklOperator αbar N x y := by
-  simp only [bfklOperator_def, dipoleKernel_comm y x, bfklBracket_comm hN y x]
+    (x y : EuclideanSpace ℝ (Fin 2)) : bfklOperator αbar N x y = bfklOperator αbar N y x := by
+  simp only [bfklOperator_def, dipoleKernel_comm x y, bfklBracket_comm hN x y]
 
 /-- **The positive-minimum property.** At a zero of a non-negative amplitude, the BFKL operator
 at non-negative coupling is non-negative: there the virtual term vanishes and only the
