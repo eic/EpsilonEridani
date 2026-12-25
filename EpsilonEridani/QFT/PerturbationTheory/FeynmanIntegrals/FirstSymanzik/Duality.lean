@@ -20,8 +20,8 @@ generating polynomial of the dual of the cycle matroid
   identifications and twists), and a relabelling of the edges that carries one cycle matroid to
   the other renames the variables;
 * if the cycle matroid of `H` is the dual of that of `G`, as for a connected plane graph and its
-  planar dual, then at a point `x` with no zero coordinate on `E(G)`,
-  `U_H(x) = (∏_{e ∈ E(G)} x e) * U_G(x⁻¹)`.
+  planar dual, then at a point `x` with no zero coordinate at the edges of `G` that are not
+  bridges, `U_H(x) = (∏_{e ∈ E(G)} x e) * U_G(x⁻¹)`.
 
 ## Main results
 
@@ -65,13 +65,16 @@ theorem symanzikU_eq_rename_of_map_cycleMatroid_eq [Finite E(G)] {H : Graph α' 
 
 /-- **Duality.** If the cycle matroid of `H` is the dual of the cycle matroid of `G`, as for a
 connected plane graph `G` and its planar dual `H`, then at a point `x` of a semifield with no
-zero coordinate on the edges of `G`, `U_H(x) = (∏_{e ∈ E(G)} x e) * U_G(x⁻¹)`. -/
+zero coordinate at the edges of `G` that are not bridges,
+`U_H(x) = (∏_{e ∈ E(G)} x e) * U_G(x⁻¹)`. The coordinates at the bridges of `G` may vanish: a
+bridge lies in every spanning forest of `G`, so it is a loop of `H` and both sides then vanish. -/
 theorem eval_symanzikU_of_cycleMatroid_eq_dual {K : Type*} [Semifield K] [Finite E(G)]
     {H : Graph α' β} (h : cycleMatroid H = (cycleMatroid G)✶) {x : β → K}
-    (hx : ∀ e ∈ E(G), x e ≠ 0) :
+    (hx : ∀ e ∈ E(G), ¬ G.IsBridge e → x e ≠ 0) :
     eval x (symanzikU K H) = (∏ᶠ e ∈ E(G), x e) * eval x⁻¹ (symanzikU K G) := by
   rw [symanzikU_eq_basisGeneratingPolynomial_dual, h, symanzikU_eq_basisGeneratingPolynomial_dual]
   simpa using eval_basisGeneratingPolynomial_dual (M := (cycleMatroid G)✶) (x := x)
-    fun e he => hx e (by simpa using he)
+    fun e he => hx e (by simpa only [dual_ground, cycleMatroid_ground] using he.mem_ground)
+      (cycleMatroid_isColoop_iff.not.mp (dual_isLoop_iff_isColoop.not.mp he.not_isLoop))
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

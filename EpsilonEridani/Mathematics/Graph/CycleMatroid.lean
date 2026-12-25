@@ -338,12 +338,17 @@ theorem cycleMatroid_isBase_iff : (cycleMatroid G).IsBase F ↔ G.IsSpanningFore
 
 /-- **The bases of the dual cycle matroid** are the complements `E(G) \ F` of the spanning
 forests `F`. -/
+@[simp]
 theorem dual_cycleMatroid_isBase_iff {B : Set β} :
     (cycleMatroid G)✶.IsBase B ↔ ∃ F, G.IsSpanningForest F ∧ E(G) \ F = B := by
-  refine ⟨fun hB => ⟨E(G) \ B, cycleMatroid_isBase_iff.mp hB.compl_isBase_of_dual,
-    sdiff_sdiff_cancel_left hB.subset_ground⟩, ?_⟩
-  rintro ⟨F, hF, rfl⟩
-  exact (cycleMatroid_isBase_iff.mpr hF).compl_isBase_dual
+  refine ⟨fun hB => ?_, ?_⟩
+  · have hBE : B ⊆ E(G) := by
+      simpa only [Matroid.dual_ground, cycleMatroid_ground] using hB.subset_ground
+    have hcompl : (cycleMatroid G).IsBase (E(G) \ B) := by
+      simpa only [cycleMatroid_ground] using hB.compl_isBase_of_dual
+    exact ⟨E(G) \ B, cycleMatroid_isBase_iff.mp hcompl, sdiff_sdiff_cancel_left hBE⟩
+  · rintro ⟨F, hF, rfl⟩
+    simpa only [cycleMatroid_ground] using (cycleMatroid_isBase_iff.mpr hF).compl_isBase_dual
 
 /-- The complements of two spanning forests have the same cardinality. -/
 theorem _root_.EpsilonEridani.ncard_sdiff_eq_of_isSpanningForest {T : Set β}

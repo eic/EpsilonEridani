@@ -7,10 +7,8 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.CycleMatroid
 public import EpsilonEridani.Mathematics.Matroid.BasisGeneratingPolynomial
-public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -27,9 +25,12 @@ on the positive orthant makes `U ^ (-d / 2)` well defined there. External legs c
 and the polynomial is stated for the underlying `Graph`, so it depends neither on the legs nor
 on an orientation of the edges.
 
-Sums over spanning forests are taken as finite sums (`finsum`), so the definition needs no
-finiteness assumption, and the results other than `symanzikU_eq_basisGeneratingPolynomial_dual`
-assume finitely many edges. Spanning forests rather than
+Sums over spanning forests and products over edges are taken as `finsum` and `finprod`, so the
+definition typechecks for every multigraph, but it is the first Symanzik polynomial only for
+finitely many edges: with infinitely many spanning forests the `finsum` is `0`, and a complement
+`E(G) \ F` with infinitely many edges contributes the `finprod` value `1`.
+`symanzikU_eq_basisGeneratingPolynomial_dual` holds for every multigraph as a formal identity
+between these `finsum`s; the other results assume finitely many edges. Spanning forests rather than
 spanning trees enter so that a disconnected graph does not get the polynomial `0`.
 
 ## Main definitions
@@ -92,7 +93,8 @@ theorem symanzikU_eq_sum_prod [Finite E(G)] :
 variable (R) in
 /-- **The first Symanzik polynomial as a matroid polynomial.** The first Symanzik polynomial
 of `G` is the basis generating polynomial of the dual of its cycle matroid,
-`∑_F ∏_{e ∈ E(G) \ F} X e` over the bases `F` of the cycle matroid. -/
+`∑_F ∏_{e ∈ E(G) \ F} X e` over the bases `F` of the cycle matroid. For infinitely many edges
+this is a formal identity between the `finsum`s defining both sides. -/
 theorem symanzikU_eq_basisGeneratingPolynomial_dual (G : Graph α β) :
     symanzikU R G = (cycleMatroid G)✶.basisGeneratingPolynomial R := by
   simp [symanzikU_def, basisGeneratingPolynomial_dual]

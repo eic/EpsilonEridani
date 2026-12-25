@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Matroid.Loop
 public import Mathlib.Combinatorics.Matroid.Map
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.GroupWithZero.Indicator
@@ -16,24 +17,28 @@ public import Mathlib.Algebra.MvPolynomial.Rename
 The *basis generating polynomial* of a matroid `M` on `α` is the polynomial
 `P_M = ∑_B ∏_{e ∈ B} X e`
 in one variable `X e` for each element `e`, the sum running over the bases `B` of `M`. It records
-the bases of `M` as squarefree monomials. Since the bases of the dual matroid `M✶` are the
-complements `M.E \ B` of the bases of `M`, the polynomial of the dual is obtained from that of
-`M` by inverting every variable and multiplying by the product of all variables of the ground
-set: at a point `x` with no zero coordinate on `M.E`,
-`P_{M✶}(x) = (∏_{e ∈ M.E} x e) * P_M(x⁻¹)`.
+the bases of `M` as squarefree monomials when the ground set `M.E` is finite. Since the bases of
+the dual matroid `M✶` are the complements `M.E \ B` of the bases of `M`, for a finite ground set
+the polynomial of the dual is obtained from that of `M` by inverting every variable and
+multiplying by the product of all variables of the ground set: at a point `x` with no zero
+coordinate at the nonloops of `M`, `P_{M✶}(x) = (∏_{e ∈ M.E} x e) * P_M(x⁻¹)`.
 A relabelling of the ground set along a map injective on it relabels the variables.
 
-For the cycle matroid of a multigraph, the polynomial of the dual matroid is the sum over
-spanning forests of the products of the edge variables outside the forest, the first Symanzik
-polynomial `U` of the graph, and the duality above is the relation between the Symanzik
-polynomials of a planar graph and of its planar dual. The polynomial of the cycle matroid itself,
-the sum over spanning forests of the products of the edge variables in the forest, is the
-Kirchhoff polynomial of Bogner–Weinzierl, and the duality is their relation `U = (∏ x) * K(x⁻¹)`.
+For the cycle matroid of a multigraph with finitely many edges, the polynomial of the dual matroid
+is the sum over spanning forests of the products of the edge variables outside the forest, the
+first Symanzik polynomial `U` of the graph, and the duality above is the relation between the
+Symanzik polynomials of a planar graph and of its planar dual. The polynomial of the cycle
+matroid itself, the sum over spanning forests of the products of the edge variables in the
+forest, is the Kirchhoff polynomial of Bogner–Weinzierl, and the duality is their relation
+`U = (∏ x) * K(x⁻¹)`.
 
-Sums over bases are taken as finite sums (`finsum`), so the definition needs no finiteness
-assumption. The reindexing of sums over the bases of the dual
-(`Matroid.finsum_mem_setOfPred_dual_isBase`) and `Matroid.basisGeneratingPolynomial_dual` hold for
-every matroid; the `Finset`-sum form, the coefficients, the evaluation, duality and relabelling
+Sums over bases and products over elements are taken as `finsum` and `finprod`, so the
+definition typechecks for every matroid, but it is the basis generating polynomial only for a
+finite ground set: when there are infinitely many bases the `finsum` is `0`, and a base with
+infinitely many elements contributes the `finprod` value `1`. The reindexing of sums over the
+bases of the dual (`Matroid.finsum_mem_setOfPred_dual_isBase`) and
+`Matroid.basisGeneratingPolynomial_dual` hold for every matroid, as formal identities between
+these `finsum`s; the `Finset`-sum form, the coefficients, the evaluation, duality and relabelling
 results assume `M.Finite`.
 
 ## Main definitions
@@ -52,7 +57,7 @@ results assume `M.Finite`.
 * `Matroid.eval_basisGeneratingPolynomial`: the value at a point is the sum over the bases of the
   products of the coordinates.
 * `Matroid.eval_basisGeneratingPolynomial_dual`: the duality `P_{M✶}(x) = (∏ x) * P_M(x⁻¹)` at a
-  point of a semifield with no zero coordinate on the ground set.
+  point of a semifield with no zero coordinate at the nonloops.
 * `Matroid.basisGeneratingPolynomial_map`: relabelling the ground set renames the variables.
 
 ## References
@@ -73,7 +78,8 @@ variable {α β R : Type*} [CommSemiring R] {M : Matroid α}
 
 variable (R) in
 /-- The *basis generating polynomial* `∑_B ∏_{e ∈ B} X e` of a matroid, the sum over its bases
-`B`. The sums are `finsum`s, meaningful for a finite ground set. -/
+`B`. The sums are `finsum`s, meaningful for a finite ground set; for an infinite ground set the
+definition is a formal expression that need not record the bases. -/
 noncomputable def basisGeneratingPolynomial (M : Matroid α) : MvPolynomial α R :=
   ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ B, X e
 
@@ -105,9 +111,9 @@ theorem coeff_basisGeneratingPolynomial [M.Finite] (n : α →₀ ℕ) :
       (∏ᶠ e ∈ B, (X e : MvPolynomial α R)).coeff n = if ⇑n = B.indicator 1 then 1 else 0 := by
     intro B hB
     have hBf := hB.finite
-    have hprod := prod_X_pow (R := R) (fun _ => 1) hBf.toFinset
-    simp only [pow_one] at hprod
-    rw [finprod_mem_eq_finite_toFinset_prod _ hBf, hprod, coeff_monomial]
+    have hcoeffB := coeff_prod_X_pow (R := R) n (fun _ => 1) hBf.toFinset
+    simp only [pow_one] at hcoeffB
+    rw [finprod_mem_eq_finite_toFinset_prod _ hBf, hcoeffB]
     refine if_congr ?_ rfl rfl
     simp [DFunLike.ext_iff, funext_iff, Finsupp.indicator_apply, Set.indicator_apply]
   rw [basisGeneratingPolynomial_eq_sum, coeff_sum, Finset.sum_congr rfl fun B hB =>
@@ -135,7 +141,7 @@ theorem finsum_mem_setOfPred_dual_isBase {S : Type*} [AddCommMonoid S] (g : Set 
 variable (R) in
 /-- **The basis generating polynomial of the dual.** The basis generating polynomial of `M✶` is
 `∑_B ∏_{e ∈ M.E \ B} X e`, the sum over the bases `B` of `M` of the products of the variables
-outside `B`. -/
+outside `B`. For an infinite ground set this is a formal identity between the `finsum`s. -/
 theorem basisGeneratingPolynomial_dual (M : Matroid α) :
     M✶.basisGeneratingPolynomial R = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ M.E \ B, X e := by
   rw [basisGeneratingPolynomial_def, finsum_mem_setOfPred_dual_isBase]
@@ -155,11 +161,12 @@ theorem eval_basisGeneratingPolynomial [M.Finite] (x : α → R) :
     eval x (M.basisGeneratingPolynomial R) = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ B, x e := by
   simp [map_basisGeneratingPolynomial]
 
-/-- **Duality.** At a point `x` of a semifield whose coordinates on the ground set are non-zero,
-the basis generating polynomial of the dual matroid is
-`P_{M✶}(x) = (∏_{e ∈ M.E} x e) * P_M(x⁻¹)`. -/
+/-- **Duality.** At a point `x` of a semifield whose coordinates at the nonloops of `M` are
+non-zero, the basis generating polynomial of the dual matroid is
+`P_{M✶}(x) = (∏_{e ∈ M.E} x e) * P_M(x⁻¹)`. The coordinates at the loops of `M` may vanish: a loop
+of `M` lies in every base of `M✶`, so both sides then vanish. -/
 theorem eval_basisGeneratingPolynomial_dual {K : Type*} [Semifield K] [M.Finite] {x : α → K}
-    (hx : ∀ e ∈ M.E, x e ≠ 0) :
+    (hx : ∀ e, M.IsNonloop e → x e ≠ 0) :
     eval x (M✶.basisGeneratingPolynomial K) =
       (∏ᶠ e ∈ M.E, x e) * eval x⁻¹ (M.basisGeneratingPolynomial K) := by
   rw [eval_basisGeneratingPolynomial, finsum_mem_setOfPred_dual_isBase,
@@ -168,7 +175,7 @@ theorem eval_basisGeneratingPolynomial_dual {K : Type*} [Semifield K] [M.Finite]
   -- On a base `B`, the product over `M.E` splits into the products over `B` and `M.E \ B`.
   have hE := M.ground_finite
   have hone : ∏ᶠ e ∈ B, x e * x⁻¹ e = 1 := finprod_mem_eq_one_of_forall_eq_one fun e he => by
-    rw [Pi.inv_apply, mul_inv_cancel₀ (hx e (hB.subset_ground he))]
+    rw [Pi.inv_apply, mul_inv_cancel₀ (hx e (hB.indep.isNonloop_of_mem he))]
   rw [← finprod_mem_mul_sdiff hB.subset_ground hE, mul_right_comm,
     ← finprod_mem_mul_distrib hB.finite, hone, one_mul]
 
