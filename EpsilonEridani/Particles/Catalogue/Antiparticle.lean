@@ -128,8 +128,7 @@ theorem isAllZero_neg : (-a).IsAllZero ↔ a.IsAllZero := by
 
 /-- All additive quantum numbers vanish exactly when they are the zero of the group. -/
 theorem isAllZero_iff_eq_zero : a.IsAllZero ↔ a = 0 := by
-  simp only [AdditiveQuantumNumbers.ext_iff, isAllZero_iff, charge3_zero, baryon3_zero,
-    lepton_zero, strangeness_zero, charm_zero, bottomness_zero, topness_zero]
+  simp [AdditiveQuantumNumbers.ext_iff, isAllZero_iff]
 
 /-- A set of additive quantum numbers equals its negation exactly when it vanishes. -/
 theorem neg_eq_self_iff : -a = a ↔ a.IsAllZero := by
@@ -150,6 +149,12 @@ theorem gellMannNishijima_neg (twoI3 : ℤ) :
     (-a).GellMannNishijima twoI3 ↔ a.GellMannNishijima (-twoI3) := by
   simp only [gellMannNishijima_iff, charge3_neg, baryonFlavorSum3_neg]
   omega
+
+/-- The parity of three times the baryon number plus the lepton number does not change under
+negation, so a particle and its antiparticle are both bosons or both fermions. -/
+theorem odd_baryon3_add_lepton_neg :
+    Odd ((-a).baryon3 + (-a).lepton) ↔ Odd (a.baryon3 + a.lepton) := by
+  simp [Int.odd_add]
 
 end AdditiveQuantumNumbers
 
@@ -212,9 +217,9 @@ theorem antiparticle_inj {q r : QuantumRecord} : q.antiparticle = r.antiparticle
 /-- A record is well formed exactly when its antiparticle record is. -/
 @[simp]
 theorem isWellFormed_antiparticle_iff : q.antiparticle.IsWellFormed ↔ q.IsWellFormed := by
-  have hodd : Odd (-q.baryon3 + -q.lepton) ↔ Odd (q.baryon3 + q.lepton) := by
-    rw [← neg_add, odd_neg]
-  simp [isWellFormed_iff, hodd]
+  simp only [isWellFormed_iff, toAdditiveQuantumNumbers_antiparticle,
+    AdditiveQuantumNumbers.odd_baryon3_add_lepton_neg]
+  simp
 
 /-- The antiparticle of a well-formed record is well formed. -/
 theorem IsWellFormed.antiparticle {q : QuantumRecord} (h : q.IsWellFormed) :

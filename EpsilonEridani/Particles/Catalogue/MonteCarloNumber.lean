@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Catalogue.Antiparticle
-public import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # The flavour content of a Monte Carlo particle number
@@ -74,11 +74,13 @@ self-conjugate species; the flavour assignment at the unused negative code is th
 * `MonteCarloNumber.flavor_neg`, `MonteCarloNumber.twoJ_neg`: negating the code negates the
   additive numbers and keeps the spin, in agreement with `QuantumRecord.antiparticle`
   (`MonteCarloNumber.flavor_neg_of_flavor_eq_some`).
-* `MonteCarloNumber.isSome_flavor_iff`, `MonteCarloNumber.isSome_twoJ_iff`: the domains.
+* `MonteCarloNumber.isSome_flavor_iff`, `MonteCarloNumber.isSome_twoJ_iff`: the domains, and
+  `MonteCarloNumber.flavor_eq_some_iff`, `MonteCarloNumber.twoJ_eq_some_iff` the values.
 * `MonteCarloNumber.odd_twoJ_iff_of_flavor_eq_some`: the spin and fermion-number condition on the
   common domain, and `MonteCarloNumber.isWellFormed_of_flavor_eq_some_of_twoJ_eq_some` the
-  well-formed record it gives; `MonteCarloNumber.odd_baryon3_add_lepton_of_flavor_eq_some` for the
-  quark and lepton codes.
+  well-formed record it gives;
+  `MonteCarloNumber.odd_baryon3_add_lepton_of_quark_or_lepton_of_flavor_eq_some` for the quark and
+  lepton codes.
 
 ## Implementation notes
 
@@ -254,8 +256,7 @@ private theorem not_isBaryonCode_of_le_twentyFive {n : ℕ} (h : n ≤ 25) : ¬ 
 /-- The flavour assignment of the particle at a nonnegative code. -/
 @[simp]
 theorem flavor_natCast (n : ℕ) : flavor n = particleFlavor n := by
-  simp only [flavor, Int.natAbs_natCast, Int.not_lt.mpr (Int.natCast_nonneg n), ite_false,
-    Option.map_id']
+  simp [flavor, (Int.natCast_nonneg n).not_gt]
 
 /-- The flavour assignment commutes with negation of the code: the negative of a code names the
 antiparticle, whose additive quantum numbers are negated. -/
@@ -279,10 +280,27 @@ theorem flavor_neg_of_flavor_eq_some {k : ℤ} {q : QuantumRecord}
     flavor (-k) = some q.antiparticle.toAdditiveQuantumNumbers := by
   simp [h]
 
+/-- The flavour assignment at a code is that at its absolute value, negated exactly for a negative
+code. -/
+theorem flavor_eq_some_iff {k : ℤ} {a : AdditiveQuantumNumbers} :
+    flavor k = some a ↔
+      ∃ b, particleFlavor k.natAbs = some b ∧ ((0 ≤ k ∧ a = b) ∨ (k < 0 ∧ a = -b)) := by
+  simp only [flavor, Option.map_eq_some_iff]
+  refine exists_congr fun b => and_congr_right fun _ => ?_
+  by_cases hk : k < 0 <;> simp [hk, eq_comm, Int.not_lt.mp]
+
+/-- The value of the spin decoder: `n_J - 1` at an ordinary meson or baryon code or at its
+negative. -/
+theorem twoJ_eq_some_iff {k : ℤ} {j : ℕ} : twoJ k = some j ↔
+    (IsMesonCode k.natAbs ∨ IsBaryonCode k.natAbs) ∧ j = nJ k.natAbs - 1 := by
+  simp only [twoJ]
+  split_ifs <;> simp_all [eq_comm]
+
 /-- Negating a code does not change its doubled spin. -/
 @[simp]
 theorem twoJ_neg (k : ℤ) : twoJ (-k) = twoJ k := by
-  simp [twoJ]
+  ext j
+  simp [twoJ_eq_some_iff]
 
 /-! ### Values at each kind of code -/
 
@@ -329,8 +347,7 @@ theorem isSome_flavor_iff (k : ℤ) : (flavor k).isSome ↔
 /-- The domain of the spin decoder: the ordinary meson and baryon codes and their negatives. -/
 theorem isSome_twoJ_iff (k : ℤ) : (twoJ k).isSome ↔
     IsMesonCode k.natAbs ∨ IsBaryonCode k.natAbs := by
-  simp only [twoJ]
-  split_ifs <;> simp_all
+  simp [Option.isSome_iff_exists, twoJ_eq_some_iff]
 
 /-- The spin decoder is defined only where the flavour assignment is. -/
 theorem isSome_flavor_of_isSome_twoJ {k : ℤ} (h : (twoJ k).isSome) : (flavor k).isSome :=
@@ -338,31 +355,20 @@ theorem isSome_flavor_of_isSome_twoJ {k : ℤ} (h : (twoJ k).isSome) : (flavor k
 
 /-! ### Spin and fermion number -/
 
-/-- The parity of three times the baryon number plus the lepton number does not change under
-negation, so a particle and its antiparticle are both bosons or both fermions. -/
-private theorem odd_baryon3_add_lepton_neg (a : AdditiveQuantumNumbers) :
-    Odd ((-a).baryon3 + (-a).lepton) ↔ Odd (a.baryon3 + a.lepton) := by
-  rw [AdditiveQuantumNumbers.baryon3_neg, AdditiveQuantumNumbers.lepton_neg, ← neg_add, odd_neg]
-
-/-- The spin and fermion-number condition at a positive code. -/
-private theorem odd_twoJ_iff_of_particleFlavor_eq_some {n : ℕ} {a : AdditiveQuantumNumbers}
-    {j : ℕ} (ha : particleFlavor n = some a) (hj : twoJ n = some j) :
-    Odd j ↔ Odd (a.baryon3 + a.lepton) := by
-  simp only [twoJ, Int.natAbs_natCast] at hj
-  split_ifs at hj with hcode
-  obtain rfl := Option.some_injective _ hj
+/-- The spin and fermion-number condition at an ordinary meson or baryon code. -/
+private theorem odd_nJ_sub_one_iff_of_particleFlavor_eq_some {n : ℕ} {a : AdditiveQuantumNumbers}
+    (ha : particleFlavor n = some a) (hcode : IsMesonCode n ∨ IsBaryonCode n) :
+    Odd (nJ n - 1) ↔ Odd (a.baryon3 + a.lepton) := by
   rcases hcode with hm | hB
   · rw [particleFlavor_of_isMesonCode hm, Option.some_inj] at ha
     subst ha
-    rw [baryon3_mesonFlavor hm, lepton_mesonFlavor, add_zero, Nat.odd_iff]
+    simp [baryon3_mesonFlavor hm, Nat.odd_iff]
     obtain ⟨-, -, -, -, -, hJ⟩ := hm
-    simp only [Int.odd_iff, Int.zero_emod, zero_ne_one, iff_false]
     omega
   · rw [particleFlavor_of_isBaryonCode hB, Option.some_inj] at ha
     subst ha
-    rw [baryon3_baryonFlavor hB, lepton_baryonFlavor, add_zero, Nat.odd_iff]
+    simp [baryon3_baryonFlavor hB, Nat.odd_iff, Int.odd_iff]
     obtain ⟨-, -, -, -, -, -, -, hJ, hJ₀⟩ := hB
-    simp only [Int.odd_iff]
     omega
 
 /-- On every code where both the flavour assignment and the spin decoder are defined, the doubled
@@ -370,12 +376,11 @@ spin is odd exactly when three times the baryon number plus the lepton number is
 integer spin and baryons half-integer spin. -/
 theorem odd_twoJ_iff_of_flavor_eq_some {k : ℤ} {a : AdditiveQuantumNumbers} {j : ℕ}
     (ha : flavor k = some a) (hj : twoJ k = some j) : Odd j ↔ Odd (a.baryon3 + a.lepton) := by
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
-  · exact odd_twoJ_iff_of_particleFlavor_eq_some (by rwa [← flavor_natCast]) hj
-  · rw [flavor_neg, Option.map_eq_some_iff] at ha
-    obtain ⟨b, hb, rfl⟩ := ha
-    rw [odd_baryon3_add_lepton_neg]
-    exact odd_twoJ_iff_of_particleFlavor_eq_some (by rwa [← flavor_natCast]) (by rwa [← twoJ_neg])
+  obtain ⟨hcode, rfl⟩ := twoJ_eq_some_iff.mp hj
+  obtain ⟨b, hb, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩ := flavor_eq_some_iff.mp ha
+  · exact odd_nJ_sub_one_iff_of_particleFlavor_eq_some hb hcode
+  · rw [AdditiveQuantumNumbers.odd_baryon3_add_lepton_neg]
+    exact odd_nJ_sub_one_iff_of_particleFlavor_eq_some hb hcode
 
 /-- The record with the additive numbers and the doubled spin a code determines, and no parity,
 charge-conjugation, G-parity or isospin recorded, is well formed. -/
@@ -388,24 +393,20 @@ theorem isWellFormed_of_flavor_eq_some_of_twoJ_eq_some {k : ℤ} {a : AdditiveQu
 
 /-- At a quark or lepton code, which has spin one half, three times the baryon number plus the
 lepton number is odd. -/
-theorem odd_baryon3_add_lepton_of_flavor_eq_some {k : ℤ} {a : AdditiveQuantumNumbers}
+theorem odd_baryon3_add_lepton_of_quark_or_lepton_of_flavor_eq_some {k : ℤ}
+    {a : AdditiveQuantumNumbers}
     (hk : (1 ≤ k.natAbs ∧ k.natAbs ≤ 6) ∨ (11 ≤ k.natAbs ∧ k.natAbs ≤ 16))
     (ha : flavor k = some a) : Odd (a.baryon3 + a.lepton) := by
-  suffices h : ∀ n : ℕ, (1 ≤ n ∧ n ≤ 6) ∨ (11 ≤ n ∧ n ≤ 16) →
-      ∀ b, particleFlavor n = some b → Odd (b.baryon3 + b.lepton) by
-    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
-    · exact h n (by simpa using hk) a (by rwa [← flavor_natCast])
-    · rw [flavor_neg, Option.map_eq_some_iff] at ha
-      obtain ⟨b, hb, rfl⟩ := ha
-      rw [odd_baryon3_add_lepton_neg]
-      exact h n (by simpa using hk) b (by rwa [← flavor_natCast])
-  rintro n (⟨h₁, h₂⟩ | ⟨h₁, h₂⟩) b hb
-  · rw [particleFlavor_of_quark h₁ h₂, Option.some_inj] at hb
-    subst hb
-    simp [baryon3_quark h₁ h₂]
-  · rw [particleFlavor_of_lepton h₁ h₂, Option.some_inj] at hb
-    subst hb
-    simp [leptonFlavor]
+  obtain ⟨b, hb, hab⟩ := flavor_eq_some_iff.mp ha
+  have hodd : Odd (b.baryon3 + b.lepton) := by
+    rcases hk with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+    · rw [particleFlavor_of_quark h₁ h₂, Option.some_inj] at hb
+      simp [← hb, baryon3_quark h₁ h₂]
+    · rw [particleFlavor_of_lepton h₁ h₂, Option.some_inj] at hb
+      simp [← hb, leptonFlavor]
+  rcases hab with ⟨-, rfl⟩ | ⟨-, rfl⟩
+  · exact hodd
+  · rwa [AdditiveQuantumNumbers.odd_baryon3_add_lepton_neg]
 
 /-! ### Examples -/
 
@@ -431,7 +432,7 @@ example : flavor 411 = some ⟨3, 0, 0, 0, 1, 0, 0⟩ ∧ flavor 521 = some ⟨3
   decide +kernel
 
 -- The `J/ψ`, `443 = c cbar`, has vanishing additive numbers and spin one; so does the
--- `χ_c1(3872)`, `20443`.
+-- `χ_c1(1P)`, `20443`.
 example : flavor 443 = some 0 ∧ twoJ 443 = some 2 ∧ flavor 20443 = some 0 ∧
     twoJ 20443 = some 2 := by
   decide +kernel
@@ -446,8 +447,9 @@ example : flavor 11 = some ⟨-3, 0, 1, 0, 0, 0, 0⟩ ∧ flavor (-24) = some �
 example : flavor 130 = none ∧ flavor 310 = none ∧ flavor 311 = some ⟨0, 0, 0, 1, 0, 0, 0⟩ := by
   decide +kernel
 
--- A diquark code, `2101 = (ud)₀`, and the `f₀(980)`, flagged `9010221`, are outside the domain.
-example : flavor 2101 = none ∧ flavor 9010221 = none := by
+-- A diquark code, `2101 = (ud)₀`, and the `f₀(980)` and `χ_c1(3872)`, flagged `9010221` and
+-- `9920443`, are outside the domain.
+example : flavor 2101 = none ∧ flavor 9010221 = none ∧ flavor 9920443 = none := by
   decide +kernel
 
 end MonteCarloNumber
