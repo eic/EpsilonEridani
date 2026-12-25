@@ -72,9 +72,10 @@ its singularities and their cancellation.
   amplitude that is colour-transparent at both endpoints and bounded and Hölder of positive
   exponent on the slices through them, the BFKL integrand is integrable over the whole
   transverse plane.
-- `SmallX.not_integrable_dipoleKernel_mul_const` and
-  `SmallX.not_integrable_dipoleKernel_mul_add`: the virtual term and the real terms are
-  separately not integrable whenever the parent dipole scatters, `N x y ≠ 0`.
+- `SmallX.not_integrableOn_dipoleKernel_mul_const` and
+  `SmallX.not_integrableOn_dipoleKernel_mul_add`: the virtual term and the real terms are
+  separately not integrable on any neighbourhood of the quark whenever the parent dipole
+  scatters, `N x y ≠ 0`.
 - `SmallX.bfklOperator_add`, `SmallX.bfklOperator_sub`, `SmallX.bfklOperator_neg`,
   `SmallX.bfklOperator_smul`: linearity of the operator.
 - `SmallX.bfklOperator_self`, `SmallX.bfklOperator_comm`: the operator vanishes on the diagonal
@@ -91,7 +92,7 @@ namespace QFT
 namespace SmallX
 
 open MeasureTheory Metric Set
-open scoped NNReal
+open scoped NNReal Topology
 
 /-! ### The dipole kernel -/
 
@@ -375,21 +376,25 @@ theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα 
 
 /-! ### The separate divergences -/
 
-/-- The singularity of the dipole kernel at the quark is not integrable against any function
-that is continuous and non-zero there. -/
-theorem not_integrable_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace ℝ (Fin 2)}
-    (hxy : x ≠ y) {g : EuclideanSpace ℝ (Fin 2) → ℝ} (hg : ContinuousAt g x) (hgx : g x ≠ 0) :
-    ¬Integrable (fun z ↦ dipoleKernel x y z * g z) := by
+/-- The singularity of the dipole kernel at the quark is not integrable, on any neighbourhood of
+the quark, against any function that is continuous and non-zero there. -/
+theorem not_integrableOn_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace ℝ (Fin 2)}
+    (hxy : x ≠ y) {g : EuclideanSpace ℝ (Fin 2) → ℝ} (hg : ContinuousAt g x) (hgx : g x ≠ 0)
+    {s : Set (EuclideanSpace ℝ (Fin 2))} (hs : s ∈ 𝓝 x) :
+    ¬IntegrableOn (fun z ↦ dipoleKernel x y z * g z) s := by
   intro hint
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
   have hgx' : 0 < |g x| := abs_pos.2 hgx
   obtain ⟨ε, hε, hεg⟩ := Metric.continuousAt_iff.1 hg (|g x| / 2) (half_pos hgx')
-  set ρ := min ε (‖x - y‖ / 2) with hρ_def
-  have hρ : 0 < ρ := lt_min hε (half_pos hr)
+  obtain ⟨ρ₀, hρ₀, hρ₀s⟩ := Metric.mem_nhds_iff.1 hs
+  set ρ := min ε (min (‖x - y‖ / 2) ρ₀) with hρ_def
+  have hρ : 0 < ρ := lt_min hε (lt_min (half_pos hr) hρ₀)
+  have hρs : ball x ρ ⊆ s :=
+    (ball_subset_ball ((min_le_right _ _).trans (min_le_right _ _))).trans hρ₀s
   -- On `ball x ρ`, `‖x - z‖⁻² ≤ (9 / (2 |g x|)) ‖dipoleKernel x y z * g z‖`, which would make
   -- `‖x - z‖⁻²` integrable near `x`.
   have hpow : IntegrableOn (fun z ↦ ‖x - z‖ ^ (-2 : ℝ)) (ball x ρ) := by
-    refine ((hint.integrableOn (s := ball x ρ)).norm.const_mul (9 / (2 * |g x|))).mono'
+    refine ((hint.mono_set hρs).norm.const_mul (9 / (2 * |g x|))).mono'
       (by fun_prop : Measurable fun z ↦ ‖x - z‖ ^ (-2 : ℝ)).aestronglyMeasurable.restrict ?_
     filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
     rw [Real.norm_of_nonneg (by positivity)]
@@ -400,7 +405,8 @@ theorem not_integrable_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace �
     have ht : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hxz)
     rw [mem_ball] at hz
     have hzx : ‖x - z‖ ≤ ‖x - y‖ / 2 := by
-      rw [← dist_eq_norm, dist_comm]; exact hz.le.trans (min_le_right _ _)
+      rw [← dist_eq_norm, dist_comm]
+      exact hz.le.trans ((min_le_right _ _).trans (min_le_left _ _))
     have hgz : |g x| / 2 ≤ |g z| := by
       have := hεg (hz.trans_le (min_le_left _ _))
       rw [Real.dist_eq] at this
@@ -422,19 +428,23 @@ theorem not_integrable_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace �
   exact lt_irrefl _ this
 
 /-- **The virtual term diverges.** If the parent dipole scatters, `N x y ≠ 0`, then the virtual
-term `‖x - y‖² / (‖x - z‖² ‖z - y‖²) N x y` is not integrable over the transverse plane. -/
-theorem not_integrable_dipoleKernel_mul_const {x y : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y)
-    (hN : N x y ≠ 0) : ¬Integrable (fun z ↦ dipoleKernel x y z * N x y) :=
-  not_integrable_dipoleKernel_mul_of_continuousAt hxy continuousAt_const hN
+term `‖x - y‖² / (‖x - z‖² ‖z - y‖²) N x y` is not integrable on any neighbourhood of the
+quark. -/
+theorem not_integrableOn_dipoleKernel_mul_const {x y : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y)
+    (hN : N x y ≠ 0) {s : Set (EuclideanSpace ℝ (Fin 2))} (hs : s ∈ 𝓝 x) :
+    ¬IntegrableOn (fun z ↦ dipoleKernel x y z * N x y) s :=
+  not_integrableOn_dipoleKernel_mul_of_continuousAt hxy continuousAt_const hN hs
 
 /-- **The real terms diverge.** For a colour-transparent amplitude continuous in each endpoint
 at the quark, if the parent dipole scatters, `N x y ≠ 0`, then the real-emission term
-`‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y)` is not integrable over the transverse plane:
-as `z → x` the daughter amplitudes tend to `N x x + N x y = N x y`. -/
-theorem not_integrable_dipoleKernel_mul_add {x y : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y)
+`‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y)` is not integrable on any neighbourhood of the
+quark: as `z → x` the daughter amplitudes tend to `N x x + N x y = N x y`. -/
+theorem not_integrableOn_dipoleKernel_mul_add {x y : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y)
     (h₁ : ContinuousAt (N x) x) (h₂ : ContinuousAt (fun z ↦ N z y) x) (hdiag : N x x = 0)
-    (hN : N x y ≠ 0) : ¬Integrable (fun z ↦ dipoleKernel x y z * (N x z + N z y)) :=
-  not_integrable_dipoleKernel_mul_of_continuousAt hxy (h₁.add h₂) (by simpa [hdiag] using hN)
+    (hN : N x y ≠ 0) {s : Set (EuclideanSpace ℝ (Fin 2))} (hs : s ∈ 𝓝 x) :
+    ¬IntegrableOn (fun z ↦ dipoleKernel x y z * (N x z + N z y)) s :=
+  not_integrableOn_dipoleKernel_mul_of_continuousAt hxy (h₁.add h₂) (by simpa [hdiag] using hN)
+    hs
 
 /-! ### The leading-order BFKL operator -/
 
@@ -500,15 +510,16 @@ theorem bfklOperator_comm (αbar : ℝ) (hN : ∀ x y, N x y = N y x)
     (x y : EuclideanSpace ℝ (Fin 2)) : bfklOperator αbar N x y = bfklOperator αbar N y x := by
   simp only [bfklOperator_def, dipoleKernel_comm x y, bfklBracket_comm hN x y]
 
-/-- **The positive-minimum property.** At a zero of a non-negative amplitude, the BFKL operator
-at non-negative coupling is non-negative: there the virtual term vanishes and only the
-non-negative real terms remain. -/
-theorem bfklOperator_nonneg_of_apply_eq_zero {αbar : ℝ} (hαbar : 0 ≤ αbar) (hN : 0 ≤ N)
-    {x y : EuclideanSpace ℝ (Fin 2)} (hxy : N x y = 0) : 0 ≤ bfklOperator αbar N x y := by
+/-- **The positive-minimum property.** At a zero `(x, y)` of an amplitude that is non-negative on
+the slices `N x` and `fun w ↦ N w y`, the BFKL operator at non-negative coupling is
+non-negative: there the virtual term vanishes and only the non-negative real terms remain. -/
+theorem bfklOperator_nonneg_of_apply_eq_zero {αbar : ℝ} (hαbar : 0 ≤ αbar)
+    {x y : EuclideanSpace ℝ (Fin 2)} (hx : ∀ z, 0 ≤ N x z) (hy : ∀ z, 0 ≤ N z y)
+    (hxy : N x y = 0) : 0 ≤ bfklOperator αbar N x y := by
   rw [bfklOperator_def]
   refine mul_nonneg (by positivity) (integral_nonneg fun z ↦ ?_)
   rw [bfklBracket_def, hxy, sub_zero]
-  exact mul_nonneg (dipoleKernel_nonneg x y z) (add_nonneg (hN x z) (hN z y))
+  exact mul_nonneg (dipoleKernel_nonneg x y z) (add_nonneg (hx z) (hy z))
 
 end SmallX
 end QFT
