@@ -175,7 +175,8 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
     ((disjointPartsContractIso f hω M).edgeEquiv e).val =
-      f.edgeEquiv ⟨e, EpsilonEridani.Graph.mem_edgeSet_of_mem_edgeSet_contract e.property⟩ := by
+      f.edgeEquiv ⟨e, sdiff_subset (t := ⋃ γ ∈ M.val, E(γ))
+        (G.edgeSet_contract _ ▸ e.property)⟩ := by
   rw [disjointPartsContractIso, contractIso_edgeEquiv f, coe_contractIsoEdgeEquiv_apply f]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
