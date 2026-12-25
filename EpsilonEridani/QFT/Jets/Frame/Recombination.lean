@@ -96,6 +96,15 @@ namespace Frame
 
 variable (F : Frame g)
 
+/-! ### The `E` scheme -/
+
+/-- Merging two pseudojets in the `E` scheme cannot increase the sum of absolute energies. -/
+theorem sum_abs_energy_eScheme_merge_cons_le (a b : V) (r : Multiset V) :
+    (((eScheme V).merge a b ::ₘ r).map fun p => |F.energy p|).sum ≤
+      ((a ::ₘ b ::ₘ r).map fun p => |F.energy p|).sum := by
+  simpa only [eScheme_merge, map_add, Multiset.map_cons, Multiset.sum_cons, add_assoc] using
+    add_le_add_left (abs_add_le (F.energy a) (F.energy b)) (r.map fun p => |F.energy p|).sum
+
 /-! ### The `p` scheme -/
 
 /-- The `p` scheme relative to the frame `F`: the merged pseudojet of `a` and `b` has the spatial
