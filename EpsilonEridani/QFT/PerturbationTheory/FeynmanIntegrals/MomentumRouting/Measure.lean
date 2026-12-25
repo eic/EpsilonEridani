@@ -75,7 +75,17 @@ theorem routingMeasure_eq_zero (h : ¬ (momentumRoutings ℝ o a p : Set (E(G) �
     routingMeasure μ o a p = 0 :=
   ite_eq_right h
 
-variable [FiniteDimensional ℝ M] [BorelSpace M] [μ.IsAddHaarMeasure]
+variable [FiniteDimensional ℝ M] [BorelSpace M]
+
+/-- The measure on routings is σ-finite, so Tonelli's theorem applies to it. -/
+instance [SigmaFinite μ] : SigmaFinite (routingMeasure μ o a p) := by
+  let _ : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β) := Fintype.ofFinite _
+  rw [routingMeasure]
+  split_ifs
+  · exact (measurableEmbedding_loopRouting_add o _ _).sigmaFinite_map
+  · infer_instance
+
+variable [μ.IsAddHaarMeasure]
 
 section Forest
 
@@ -87,9 +97,9 @@ theorem routingMeasure_eq_map (hT : G.IsSpanningForest T)
     (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
     routingMeasure μ o a p = (Measure.pi fun _ => μ).map
       fun ℓ => loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p := by
-  have : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β) := Fintype.ofFinite _
+  let _ : Fintype (E(G) \ G.exists_isSpanningForest.choose : Set β) := Fintype.ofFinite _
   rw [routingMeasure, ite_eq_left h]
-  convert map_loopRouting_add_treeRouting_eq μ o G.exists_isSpanningForest.choose_spec hT h
+  exact map_loopRouting_add_treeRouting_eq μ o G.exists_isSpanningForest.choose_spec hT h
 
 /-- A property of edge momenta holds almost everywhere for the measure on routings if and only if it
 holds for almost all loop momenta. -/

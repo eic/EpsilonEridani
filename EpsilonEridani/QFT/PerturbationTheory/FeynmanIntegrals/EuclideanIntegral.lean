@@ -34,10 +34,11 @@ Both integrals are taken against `routingMeasure`, so no choice of loop momenta 
 definition. The formula in terms of the loop momenta of a spanning forest is a theorem, and it holds
 for every spanning forest.
 
-A massless propagator is infinite at zero momentum. The integrand in `ℝ≥0∞` has the value `∞`
+A massless propagator with positive power is infinite at zero momentum. Its value in `ℝ≥0∞` is `∞`
 there, while the real power in the real integrand is `0`. In positive dimension the two integrals
-see the difference only when a massless bridge carries no momentum: the first is then `∞`, and the
-second is `0`.
+see the difference only when a massless bridge with positive power carries no momentum: the real
+integral is then `0`, while the integral in `ℝ≥0∞` is `∞` unless the other factors vanish almost
+everywhere.
 
 ## Main definitions
 
@@ -52,9 +53,9 @@ second is `0`.
   integral as an integral over the loop momenta of any spanning forest.
 * `euclideanIntegral_eq_toReal`: the Bochner integral is `ENNReal.toReal` of the integral in
   `ℝ≥0∞`.
-* `integrable_euclideanIntegrand_iff`: unless a massless bridge carries no momentum, the integrand
-  is integrable if and only if the integral in `ℝ≥0∞` is finite.
-* `euclideanLIntegral_congr_orientation`: the integral does not depend on the orientation.
+* `integrable_euclideanIntegrand_iff`: unless a massless bridge with positive power carries no
+  momentum, the integrand is integrable if and only if the integral in `ℝ≥0∞` is finite.
+* `euclideanLIntegral_orientation_eq`: the integral does not depend on the orientation.
 * `euclideanLIntegral_comp_linearIsometryEquiv` and `euclideanLIntegral_eq_of_gram_eq`: it is
   invariant under orthogonal transformations of the external momenta, and hence a function of
   their Gram matrix.
@@ -111,7 +112,7 @@ theorem pi_loopMeasure (ι : Type*) [Fintype ι] :
 
 variable {M} in
 /-- Linear isometries preserve the loop measure. -/
-theorem measurePreserving_loopMeasure (φ : M ≃ₗᵢ[ℝ] M) :
+theorem _root_.LinearIsometryEquiv.measurePreserving_loopMeasure (φ : M ≃ₗᵢ[ℝ] M) :
     MeasurePreserving φ (loopMeasure M) (loopMeasure M) :=
   φ.measurePreserving.smul_measure _
 
@@ -203,7 +204,7 @@ theorem euclideanLIntegral_def (o : G.Orientation) (a : L → V(G)) (p : L → M
 
 /-- The scalar Feynman integral in Euclidean signature as a real number: the Bochner integral of the
 product of the propagators over the momentum routings with external momenta `p`. It is `0` when the
-integral diverges. -/
+integral diverges, and also when the external momenta admit no routing. -/
 noncomputable def euclideanIntegral (o : G.Orientation) (a : L → V(G)) (p : L → M) (m ν : β → ℝ) :
     ℝ :=
   ∫ k, euclideanIntegrand m ν k ∂routingMeasure (loopMeasure M) o a p
@@ -213,9 +214,30 @@ theorem euclideanIntegral_def (o : G.Orientation) (a : L → V(G)) (p : L → M)
       ∫ k, euclideanIntegrand m ν k ∂routingMeasure (loopMeasure M) o a p :=
   (rfl)
 
+/-- The Feynman integral is zero when the external momenta admit no routing. -/
+theorem euclideanLIntegral_eq_zero (h : ¬ (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
+    euclideanLIntegral o a p m ν = 0 := by
+  rw [euclideanLIntegral_def, routingMeasure_eq_zero h, lintegral_zero_measure]
+
+/-- The Bochner form of `euclideanLIntegral_eq_zero`. -/
+theorem euclideanIntegral_eq_zero (h : ¬ (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
+    euclideanIntegral o a p m ν = 0 := by
+  rw [euclideanIntegral_def, routingMeasure_eq_zero h, integral_zero_measure]
+
 section LoopMomenta
 
 variable [Finite V(G)] {T : Set β} [Fintype (E(G) \ T : Set β)]
+
+/-- The measure on routings for the loop measure is the image of Lebesgue measure on the loop
+momenta outside any spanning forest, divided by `π ^ (d / 2)` for each loop. -/
+theorem routingMeasure_loopMeasure_eq_smul_map (hT : G.IsSpanningForest T)
+    (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
+    routingMeasure (loopMeasure M) o a p =
+      (π ^ (-(G.loopNumber * finrank ℝ M : ℝ) / 2)).toNNReal •
+        volume.map fun ℓ => loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p := by
+  rw [routingMeasure_eq_map hT h, pi_loopMeasure, Measure.map_smul, Set.fintypeCard_eq_ncard,
+    hT.ncard_sdiff_eq_loopNumber]
+  exact (measurableEmbedding_loopRouting_add o hT _).measurable.aemeasurable
 
 /-- **The Feynman integral as an integral over loop momenta.** For every spanning forest, it is the
 Lebesgue integral over the loop momenta outside the forest, divided by `π ^ (d / 2)` for each
@@ -225,19 +247,17 @@ theorem euclideanLIntegral_eq_lintegral_loopRouting (hT : G.IsSpanningForest T)
     euclideanLIntegral o a p m ν =
       ENNReal.ofReal (π ^ (-(G.loopNumber * finrank ℝ M : ℝ) / 2)) *
         ∫⁻ ℓ, euclideanLIntegrand m ν (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) := by
-  rw [euclideanLIntegral_def, routingMeasure_eq_map hT h,
-    (measurableEmbedding_loopRouting_add o hT _).lintegral_map, pi_loopMeasure,
-    lintegral_smul_measure, ← hT.ncard_sdiff_eq_loopNumber, ← Set.fintypeCard_eq_ncard,
-    ENNReal.smul_def, smul_eq_mul, ENNReal.ofNNReal_toNNReal]
+  rw [euclideanLIntegral_def, routingMeasure_loopMeasure_eq_smul_map hT h, lintegral_smul_measure,
+    (measurableEmbedding_loopRouting_add o hT _).lintegral_map, ENNReal.smul_def, smul_eq_mul,
+    ENNReal.ofNNReal_toNNReal]
 
 /-- The Bochner form of `euclideanLIntegral_eq_lintegral_loopRouting`. -/
 theorem euclideanIntegral_eq_integral_loopRouting (hT : G.IsSpanningForest T)
     (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) :
     euclideanIntegral o a p m ν = π ^ (-(G.loopNumber * finrank ℝ M : ℝ) / 2) *
       ∫ ℓ, euclideanIntegrand m ν (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) := by
-  rw [euclideanIntegral_def, routingMeasure_eq_map hT h,
-    (measurableEmbedding_loopRouting_add o hT _).integral_map, pi_loopMeasure,
-    integral_smul_nnreal_measure, ← hT.ncard_sdiff_eq_loopNumber, ← Set.fintypeCard_eq_ncard,
+  rw [euclideanIntegral_def, routingMeasure_loopMeasure_eq_smul_map hT h,
+    integral_smul_nnreal_measure, (measurableEmbedding_loopRouting_add o hT _).integral_map,
     NNReal.smul_def, Real.coe_toNNReal _ (by positivity), smul_eq_mul]
 
 end LoopMomenta
@@ -263,7 +283,8 @@ theorem euclideanIntegral_eq_toReal :
     exact integral_toReal (by fun_prop)
       ((ae_euclideanLIntegrand_ne_top fun e hν hm =>
         (ae_apply_ne_or_ae_apply_eq e 0).resolve_right (h e hν hm)).mono fun k hk => hk.lt_top)
-  · -- A massless edge without momentum makes the real integrand vanish and the other one infinite.
+  · -- A massless edge with positive power and no momentum makes the real integral vanish. This
+    -- matches `toReal` whether or not the integral in `ℝ≥0∞` is finite.
     push Not at h
     obtain ⟨e, hν, hm, he⟩ := h
     have h₀ : euclideanIntegral o a p m ν = 0 :=
@@ -281,18 +302,20 @@ theorem integrable_euclideanIntegrand (h : euclideanLIntegral o a p m ν ≠ ∞
   simpa using integrable_toReal_of_lintegral_ne_top
     (measurable_euclideanLIntegrand m ν).aemeasurable h
 
-/-- **Convergence of the Feynman integral.** If every massless bridge carries a nonzero momentum,
-the integrand is integrable if and only if the integral in `ℝ≥0∞` is finite. The condition cannot be
-dropped: for positive powers, a massless bridge without momentum makes the integral in `ℝ≥0∞`
-infinite, while the real integrand vanishes on all routings. -/
+/-- **Convergence of the Feynman integral.** If every massless bridge with positive power carries a
+nonzero momentum, the integrand is integrable if and only if the integral in `ℝ≥0∞` is finite. The
+condition cannot be dropped: if such a bridge carries no momentum, the real integrand vanishes on
+all routings and is integrable, while the integral in `ℝ≥0∞` is infinite unless the other factors
+vanish almost everywhere. -/
 theorem integrable_euclideanIntegrand_iff [Nontrivial M]
-    (h : ∀ e : E(G), G.IsBridge e.val → m e = 0 → ∀ k ∈ momentumRoutings ℝ o a p, k e ≠ 0) :
+    (h : ∀ e : E(G), G.IsBridge e.val → 0 < ν e → m e = 0 →
+      ∀ k ∈ momentumRoutings ℝ o a p, k e ≠ 0) :
     Integrable (euclideanIntegrand m ν) (routingMeasure (loopMeasure M) o a p) ↔
       euclideanLIntegral o a p m ν ≠ ∞ := by
   have hfin := ae_euclideanLIntegrand_ne_top (o := o) (a := a) (p := p) (m := m) (ν := ν)
-    fun e _ hm => by
+    fun e hν hm => by
       by_cases he : G.IsBridge e.val
-      · exact ae_mem_momentumRoutings.mono (h e he hm)
+      · exact ae_mem_momentumRoutings.mono (h e he hν hm)
       · exact ae_apply_ne_of_not_isBridge he 0
   simpa [euclideanLIntegral_def] using
     integrable_toReal_iff (measurable_euclideanLIntegrand m ν).aemeasurable hfin
@@ -302,25 +325,19 @@ end Convergence
 section Invariance
 
 /-- **The Feynman integral does not depend on the orientation of the edges.** -/
-theorem euclideanLIntegral_congr_orientation (o o' : G.Orientation) (a : L → V(G)) (p : L → M)
+theorem euclideanLIntegral_orientation_eq (o o' : G.Orientation) (a : L → V(G)) (p : L → M)
     (m ν : β → ℝ) : euclideanLIntegral o a p m ν = euclideanLIntegral o' a p m ν := by
-  -- `o'` is obtained from `o` by reversing the edges on which the two differ.
-  have ho : o.reverseOn (fun e => o.tail e ≠ o'.tail e) = o' := by
-    ext e
-    rcases o.tail_eq_and_head_eq_or_tail_eq_and_head_eq o' e with h | h
-    · simp [h.1]
-    · by_cases ht : o.tail e = o'.tail e <;> simp [ht, h.2]
-  rw [← ho, euclideanLIntegral_def, euclideanLIntegral_def,
+  rw [← o.reverseOn_tail_ne_eq o', euclideanLIntegral_def, euclideanLIntegral_def,
     ← (measurePreserving_piSignChange_routingMeasure _).lintegral_comp
       (measurable_euclideanLIntegrand m ν)]
   refine lintegral_congr fun k => euclideanLIntegrand_congr_norm fun e => ?_
   rw [TauCeti.piSignChange_apply]
   split_ifs <;> simp
 
-/-- The Bochner form of `euclideanLIntegral_congr_orientation`. -/
-theorem euclideanIntegral_congr_orientation (o o' : G.Orientation) (a : L → V(G)) (p : L → M)
+/-- The Bochner form of `euclideanLIntegral_orientation_eq`. -/
+theorem euclideanIntegral_orientation_eq (o o' : G.Orientation) (a : L → V(G)) (p : L → M)
     (m ν : β → ℝ) : euclideanIntegral o a p m ν = euclideanIntegral o' a p m ν := by
-  simp only [euclideanIntegral_eq_toReal, euclideanLIntegral_congr_orientation o o']
+  simp only [euclideanIntegral_eq_toReal, euclideanLIntegral_orientation_eq o o']
 
 /-- **The Feynman integral is invariant under orthogonal transformations** applied to all external
 momenta. -/
@@ -328,7 +345,7 @@ momenta. -/
 theorem euclideanLIntegral_comp_linearIsometryEquiv (φ : M ≃ₗᵢ[ℝ] M) :
     euclideanLIntegral o a (φ ∘ p) m ν = euclideanLIntegral o a p m ν := by
   have h := measurePreserving_comp_routingMeasure (φ := φ.toLinearEquiv) (o := o) (a := a) (p := p)
-    (measurePreserving_loopMeasure φ)
+    φ.measurePreserving_loopMeasure
   rw [LinearIsometryEquiv.coe_toLinearEquiv] at h
   rw [euclideanLIntegral_def, euclideanLIntegral_def,
     ← h.lintegral_comp (measurable_euclideanLIntegrand m ν)]
