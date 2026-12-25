@@ -9,7 +9,9 @@ public import Physlib.Relativity.Causality.TimeLike
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Spanning
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
+import Mathlib.Analysis.Convex.Basic
 import Mathlib.LinearAlgebra.Basis.Bilinear
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
@@ -19,6 +21,10 @@ import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 A span containing a timelike vector has nondegenerate restricted Minkowski form. The
 Witt extension theorem (as formalized in TauCeti) extends an isometry of such spans
 to the ambient space.
+
+The open future time cone is convex (`convex_setOf_norm_spatialPart_lt_timeComponent`).
+The segment between two timelike vectors in a common time cone stays timelike
+(`norm_spatialPart_lineMap_lt_abs_timeComponent`).
 -/
 
 public section
@@ -26,6 +32,65 @@ public section
 namespace EpsilonEridani
 
 open _root_.Lorentz _root_.Lorentz.Vector QuadraticMap
+
+open scoped InnerProductSpace
+
+/-- The open future time cone at the origin is convex. -/
+theorem convex_setOf_norm_spatialPart_lt_timeComponent (d : ℕ) :
+    Convex ℝ {p : Vector d | ‖p.spatialPart‖ < p.timeComponent} := by
+  refine convex_iff_segment_subset.mpr fun p hp q hq => ?_
+  rw [segment_eq_image_lineMap]
+  rintro _ ⟨t, ht, rfl⟩
+  have ht' : 0 ≤ 1 - t := sub_nonneg.mpr ht.2
+  simp only [Set.mem_ofPred_eq, AffineMap.lineMap_apply_module, spatialPart_add, spatialPart_smul,
+    timeComponent_add, timeComponent, apply_smul]
+  refine (norm_add_le _ _).trans_lt ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_of_nonneg ht', abs_of_nonneg ht.1]
+  rcases ht.1.eq_or_lt with h | h
+  · simpa [← h] using hp
+  exact add_lt_add_of_le_of_lt (mul_le_mul_of_nonneg_left hp.le ht')
+    (mul_lt_mul_of_pos_left hq h)
+
+/-- The two Minkowski squares and mutual Minkowski product of future timelike vectors
+are positive. -/
+theorem minkowskiProducts_pos_of_norm_lt_timeComponent {d : ℕ} {p q : Vector d}
+    (hp : ‖p.spatialPart‖ < p.timeComponent) (hq : ‖q.spatialPart‖ < q.timeComponent) :
+    0 < ⟪p, p⟫ₘ ∧ 0 < ⟪q, q⟫ₘ ∧ 0 < ⟪p, q⟫ₘ := by
+  have hp' := (minkowskiProduct_self_pos_iff p).mpr (hp.trans_le (le_abs_self _))
+  have hq' := (minkowskiProduct_self_pos_iff q).mpr (hq.trans_le (le_abs_self _))
+  exact ⟨hp', hq', (minkowskiProduct_pos_iff_of_timeLike
+    ((timeLike_iff_norm_sq_pos p).mpr hp') ((timeLike_iff_norm_sq_pos q).mpr hq')).mpr
+    (Or.inl ⟨(norm_nonneg _).trans_lt hp, (norm_nonneg _).trans_lt hq⟩)⟩
+
+/-- The segment between timelike vectors with positive mutual Minkowski product
+stays timelike, in either time cone. -/
+theorem norm_spatialPart_lineMap_lt_abs_timeComponent {d : ℕ} {p q : Vector d}
+    (hp : 0 < ⟪p, p⟫ₘ) (hq : 0 < ⟪q, q⟫ₘ) (hpq : 0 < ⟪p, q⟫ₘ)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(AffineMap.lineMap p q t).spatialPart‖ < |(AffineMap.lineMap p q t).timeComponent| := by
+  have hp' := (minkowskiProduct_self_pos_iff p).mp hp
+  have hq' := (minkowskiProduct_self_pos_iff q).mp hq
+  have hcone := (minkowskiProduct_pos_iff_of_timeLike
+    ((timeLike_iff_norm_sq_pos p).mpr hp) ((timeLike_iff_norm_sq_pos q).mpr hq)).mp hpq
+  have hconv := convex_setOf_norm_spatialPart_lt_timeComponent d
+  rcases norm_spatialPart_lt_timeComponent_or_neg hp' with hpf | hpp
+  · have hpt := (norm_nonneg _).trans_lt hpf
+    have hqt := (hcone.resolve_right fun h => hpt.not_gt h.1).2
+    rw [abs_of_pos hqt] at hq'
+    have h := hconv.lineMap_mem hpf hq' ht
+    rw [Set.mem_ofPred_eq] at h
+    exact h.trans_le (le_abs_self _)
+  · have hpt : p.timeComponent < 0 := by
+      simpa only [timeComponent_neg, neg_pos] using (norm_nonneg _).trans_lt hpp
+    have hqt := (hcone.resolve_left fun h => hpt.not_gt h.1).2
+    rw [abs_of_neg hqt] at hq'
+    have h := hconv.lineMap_mem hpp (norm_spatialPart_neg_lt_timeComponent hq') ht
+    have hflip : AffineMap.lineMap (-p) (-q) t = -AffineMap.lineMap p q t := by
+      simp only [AffineMap.lineMap_apply_module, neg_add]
+      exact congrArg₂ (· + ·) (smul_neg (1 - t) p) (smul_neg t q)
+    simp only [Set.mem_ofPred_eq, hflip, spatialPart_neg, norm_neg, timeComponent_neg] at h
+    exact h.trans_le (neg_le_abs _)
 
 /-- A null vector orthogonal to a timelike vector must vanish. -/
 theorem eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal {d : ℕ}

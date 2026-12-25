@@ -87,6 +87,17 @@ photon of momentum `ℓ`, with scalar products taken with `g`. -/
 noncomputable def eikonalCurrent (g : Bilin V) (L : ι → ChargedLeg V) (ℓ : V) : V :=
   ∑ i, ((L i).signedCharge / g (L i).momentum ℓ) • (L i).momentum
 
+/-- The eikonal current is invariant under independent nonzero rescalings of the leg momenta
+with the signed charges fixed. -/
+theorem eikonalCurrent_eq_of_momentum_eq_smul (g : Bilin V) (L L' : ι → ChargedLeg V)
+    (ℓ : V) (c : ι → ℝ) (hQ : ∀ i, (L' i).signedCharge = (L i).signedCharge)
+    (hp : ∀ i, (L' i).momentum = c i • (L i).momentum) (hc : ∀ i, c i ≠ 0) :
+    eikonalCurrent g L' ℓ = eikonalCurrent g L ℓ := by
+  simp only [eikonalCurrent]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [hQ i, hp i, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_smul]
+  rw [div_mul_eq_mul_div₀, mul_comm (c i), mul_div_mul_right _ _ (hc i)]
+
 /-- The eikonal current contracted with a vector `v` in the first slot:
 `J(ℓ)·v = ∑ᵢ ηᵢ Qᵢ (pᵢ·v) / (pᵢ·ℓ)`. -/
 theorem apply_eikonalCurrent_left (g : Bilin V) (L : ι → ChargedLeg V) (ℓ v : V) :
