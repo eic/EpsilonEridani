@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Probability.ImportanceSampling
+public import TauCeti.Probability.Distributions.Mixture.Basic
 
 /-!
 # Multi-channel importance sampling
@@ -17,12 +18,14 @@ point from `μ.withDensity (g i)`. The point is weighted against the mixture
 `MultiChannel.mixture a g = ∑ i, a i • g i`, not against the channel that produced it.
 
 * `withDensity_mixture`: the law `μ.withDensity (mixture a g)` is the finite mixture
-  `∑ i, a i • μ.withDensity (g i)` of the channel laws. For channel weights forming a probability
-  vector `p`, TauCeti's `TauCeti.Probability.finiteMixtureMeasure_eq_bind` identifies that finite
-  mixture with drawing a channel from `p` and then a point from that channel's law, so the
-  two-stage construction is an importance sampler with the mixture as its proposal density, which
-  is a normalised density when the channel weights lie in the standard simplex and every channel is
-  normalised (`lintegral_mixture_eq_one`).
+  `∑ i, a i • μ.withDensity (g i)` of the channel laws.
+* `bind_withDensity_eq_withDensity_mixture`: drawing a channel from the categorical law of a
+  probability vector `p` and then a point from that channel's law gives a point with law
+  `μ.withDensity (mixture (fun i => p.weights i) g)`, through TauCeti's
+  `TauCeti.Probability.finiteMixtureMeasure_eq_bind`. So the two-stage construction is an
+  importance sampler with the mixture as its proposal density, which is a normalised density when
+  the channel weights lie in the standard simplex and every channel is normalised
+  (`lintegral_mixture_eq_one`).
 * `integral_weight_mixture`: for finite channel weights and almost everywhere finite channels, the
   integral of the weight against the law of the mixture is `∫ f dμ` (the mean weight, for channel
   weights in the simplex and normalised channels) as soon as the mixture vanishes only where `f`
@@ -144,6 +147,16 @@ theorem withDensity_mixture (hg : ∀ i, AEMeasurable (g i) μ) :
   ext s hs
   rw [withDensity_apply _ hs, lintegral_mixture fun i => (hg i).restrict]
   simp [withDensity_apply _ hs]
+
+/-- **The two-stage sampler.** Drawing a channel `i` from the categorical law of a probability
+vector `p` and then a point from the channel law `μ.withDensity (g i)` gives a point whose law has
+the mixture with channel weights `p.weights i` as its density. -/
+theorem bind_withDensity_eq_withDensity_mixture [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    (p : Convexity.StdSimplex NNReal ι) (hg : ∀ i, AEMeasurable (g i) μ) :
+    (TauCeti.Probability.categoricalMeasure p).bind (fun i => μ.withDensity (g i)) =
+      μ.withDensity (mixture (fun i => p.weights i) g) := by
+  rw [← TauCeti.Probability.finiteMixtureMeasure_eq_bind,
+    TauCeti.Probability.finiteMixtureMeasure_def, withDensity_mixture hg]
 
 /-- **Unbiasedness of multi-channel sampling.** For finite channel weights, almost everywhere
 finite channels, and a mixture vanishing only where `f` does, the integral of the multi-channel
