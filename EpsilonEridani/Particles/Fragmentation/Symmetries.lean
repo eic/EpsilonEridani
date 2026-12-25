@@ -539,13 +539,10 @@ theorem zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor [Fintype Fla
     {Q2 : ℝ} (hi : IsNetValenceFlavor valence h i) :
     zMoment (favored valence D) n h i Q2 - zMoment (unfavored valence D) n h i Q2 =
       favoredSubUnfavoredVector valence h i ⬝ᵥ fun s => zMoment D n h s Q2 := by
-  rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩
-  · rw [zMoment_favored_of_quark_mem hq hq', zMoment_unfavored_of_quark_mem hq hq',
-      favoredSubUnfavoredVector_eq_of_quark_mem hq hq', sub_dotProduct, single_dotProduct,
-      single_dotProduct, one_mul, one_mul]
-  · rw [zMoment_favored_of_antiquark_mem hq' hq, zMoment_unfavored_of_antiquark_mem hq' hq,
-      favoredSubUnfavoredVector_eq_of_antiquark_mem hq' hq, sub_dotProduct, single_dotProduct,
-      single_dotProduct, one_mul, one_mul]
+  rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩ <;>
+    simp [hq, hq', zMoment_favored_of_quark_mem, zMoment_unfavored_of_quark_mem,
+      zMoment_favored_of_antiquark_mem, zMoment_unfavored_of_antiquark_mem,
+      favoredSubUnfavoredVector_eq_of_quark_mem, favoredSubUnfavoredVector_eq_of_antiquark_mem]
 
 /-! ### Reindexing the combinations by conjugation -/
 
