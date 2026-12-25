@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Group.IsApply
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 
 /-!
-# Continuous linear equivalences from group actions
+# Continuous linear equivalences from units
 
-A monoid homomorphism from a group to continuous linear endomorphisms acts by continuous
-linear equivalences. The inverse equivalence acts by the inverse group element.
+A unit in a monoid of continuous linear operators acts by a continuous linear equivalence.
+The inverse equivalence acts by the inverse unit.
 -/
 
 public section
@@ -26,40 +26,29 @@ variable {R F E : Type*} [Semiring R]
 private theorem continuous_ofClass (φ : F) : Continuous ⇑(LinearMap.ofClass φ : E →ₗ[R] E) := by
   simpa only [LinearMap.coe_ofClass] using map_continuous φ
 
-variable {G Hom : Type*} [Group G] [Monoid F]
-  [IsOneApplyEqSelf F] [IsMulApplyEqComp F]
-  [FunLike Hom G F] [MonoidHomClass Hom G F] (ρ : Hom)
+variable [Monoid F] [IsOneApplyEqSelf F] [IsMulApplyEqComp F]
 
-/-- A fixed group element acts by a continuous linear equivalence, with inverse given by
-the action of the inverse group element. The action may be any `MonoidHomClass` member. -/
-def continuousLinearEquivOfMonoidHom (g : G) : E ≃L[R] E :=
-  ContinuousLinearEquiv.ofContinuousLinearMap
-    ⟨LinearMap.ofClass (ρ g), continuous_ofClass (ρ g)⟩
-    ⟨LinearMap.ofClass (ρ g⁻¹), continuous_ofClass (ρ g⁻¹)⟩
-    (by
-      ext z : 1
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_mk',
-        LinearMap.coe_ofClass, ContinuousLinearMap.id_apply]
-      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self])
-    (by
-      ext z : 1
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_mk',
-        LinearMap.coe_ofClass, ContinuousLinearMap.id_apply]
-      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self])
+private def continuousLinearMapOfClassMonoidHom : F →* (E →L[R] E) where
+  toFun φ := ⟨LinearMap.ofClass φ, continuous_ofClass φ⟩
+  map_one' := by
+    ext z : 1
+    simp [ContinuousLinearMap.coe_mk', one_apply_eq_self]
+  map_mul' φ ψ := by
+    ext z : 1
+    simp [ContinuousLinearMap.coe_mk', mul_apply_eq_comp]
 
-/-- The continuous linear equivalence applies the original group action. -/
+/-- A unit in a monoid of continuous linear operators acts by a continuous linear equivalence. -/
+def continuousLinearEquivOfUnit (u : Fˣ) : E ≃L[R] E :=
+  ContinuousLinearEquiv.ofUnit (Units.map continuousLinearMapOfClassMonoidHom u)
+
+/-- The continuous linear equivalence applies the underlying operator of the unit. -/
 @[simp]
-theorem continuousLinearEquivOfMonoidHom_apply (g : G) (z : E) :
-    continuousLinearEquivOfMonoidHom (R := R) ρ g z = ρ g z := by
-  simp only [continuousLinearEquivOfMonoidHom, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
-    ContinuousLinearMap.coe_mk', LinearMap.coe_ofClass]
+theorem continuousLinearEquivOfUnit_apply (u : Fˣ) (z : E) :
+    continuousLinearEquivOfUnit (R := R) u z = (u : F) z := (rfl)
 
-/-- The inverse continuous linear equivalence applies the inverse group element. -/
+/-- The inverse equivalence applies the underlying operator of the inverse unit. -/
 @[simp]
-theorem continuousLinearEquivOfMonoidHom_symm_apply (g : G) (z : E) :
-    (continuousLinearEquivOfMonoidHom (R := R) ρ g).symm z = ρ g⁻¹ z := by
-  simp only [continuousLinearEquivOfMonoidHom, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
-    ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.coe_mk',
-    LinearMap.coe_ofClass]
+theorem continuousLinearEquivOfUnit_symm_apply (u : Fˣ) (z : E) :
+    (continuousLinearEquivOfUnit (R := R) u).symm z = (↑u⁻¹ : F) z := (rfl)
 
 end EpsilonEridani

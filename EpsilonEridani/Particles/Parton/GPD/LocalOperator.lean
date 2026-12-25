@@ -35,7 +35,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.GPD
 
 open Fermion Fermion.Dirac
-open scoped InnerProductSpace
+open scoped InnerProductSpace ComplexConjugate
 
 variable {H C G : Type*} [AddCommGroup H] [Module ℂ H]
   [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
@@ -84,6 +84,22 @@ theorem localCovariantBilinear_gaugeLink_smul (Ω : Lorentz.Vector → G)
 @[simp]
 theorem localCovariantBilinear_smul_spin (c : ℂ) (a n : Lorentz.Vector) (v u : H) (k : ℕ) :
     localCovariantBilinear W ρ ψ (c • A) f a n v u k =
+      c * localCovariantBilinear W ρ ψ A f a n v u k := by
+  simp only [localCovariantBilinear_def, map_smul, LinearMap.smul_apply,
+    W.iterate_covariantDerivAlong_const_smul, inner_smul_right, Finset.mul_sum]
+
+/-- The local matrix element is conjugate-linear under rescaling of the bra. -/
+@[simp]
+theorem localCovariantBilinear_smul_bra (c : ℂ) (a n : Lorentz.Vector) (v u : H) (k : ℕ) :
+    localCovariantBilinear W ρ ψ A f a n (c • v) u k =
+      conj c * localCovariantBilinear W ρ ψ A f a n v u k := by
+  simp only [localCovariantBilinear_def, map_smul, LinearMap.smul_apply, inner_smul_left,
+    Finset.mul_sum]
+
+/-- The local matrix element is linear under rescaling of the ket. -/
+@[simp]
+theorem localCovariantBilinear_smul_ket (c : ℂ) (a n : Lorentz.Vector) (v u : H) (k : ℕ) :
+    localCovariantBilinear W ρ ψ A f a n v (c • u) k =
       c * localCovariantBilinear W ρ ψ A f a n v u k := by
   simp only [localCovariantBilinear_def, map_smul, LinearMap.smul_apply,
     W.iterate_covariantDerivAlong_const_smul, inner_smul_right, Finset.mul_sum]
