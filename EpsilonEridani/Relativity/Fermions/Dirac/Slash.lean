@@ -9,6 +9,7 @@ public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 public import Physlib.Relativity.Fermions.Dirac.Slash
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
+import EpsilonEridani.Mathematics.Algebra.Ring.Regular
 import PhyslibAlpha.Mathematics.LeviCivita.Basic
 import TauCeti.Algebra.Ring.Commute
 
@@ -34,6 +35,7 @@ and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`
 Lowered-component slashes of orthogonal vectors anticommute. For a non-null vector `e`,
 the spin-reflection matrix `/e γ⁵` is invertible and commutes with the slash of any vector
 orthogonal to `e`. These identities determine reflection parity for massive Dirac structures.
+Matrices of opposite reflection parity can sum to zero only when both vanish.
 
 See Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §5.1.
 -/
@@ -227,6 +229,21 @@ theorem isUnit_diracSlash_mul_gamma5 {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) :
   rw [Fermion.Dirac.Slash.slash, γ5_eq_endEquivMatrix, ← map_mul]
   exact ((Fermion.Dirac.isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero he).mul
     Fermion.Dirac.isUnit_gamma5).map Fermion.Dirac.endEquivMatrix
+
+local instance : HasUniqueDiv (Matrix (Fin 4) (Fin 4) ℂ) := .of_isTorsionFree ℂ _
+
+/-- If an even matrix and an odd matrix under a spin reflection with non-null normal
+sum to zero, both matrices vanish. -/
+theorem eq_zero_and_eq_zero_of_reflection_parity {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    {x y : Matrix (Fin 4) (Fin 4) ℂ} (hx : Commute (Fermion.Dirac.Slash.slash e * γ5) x)
+    (hy : (Fermion.Dirac.Slash.slash e * γ5) * y = -(y * (Fermion.Dirac.Slash.slash e * γ5)))
+    (h : x + y = 0) : x = 0 ∧ y = 0 := by
+  have hy' : y * (Fermion.Dirac.Slash.slash e * γ5) =
+      -((Fermion.Dirac.Slash.slash e * γ5) * y) := by rw [hy, neg_neg]
+  have hsplit := (isUnit_diracSlash_mul_gamma5 he).isRegular.left
+    |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hx.symm hy'
+  simp only [one_mul] at hsplit
+  exact hsplit.mp h
 
 /-- The spin reflection normal to `e` commutes with the slash of a vector orthogonal to `e`. -/
 theorem commute_diracSlash_mul_gamma5_diracSlash {e v : Vector 3} (h : ⟪e, v⟫ₘ = 0) :

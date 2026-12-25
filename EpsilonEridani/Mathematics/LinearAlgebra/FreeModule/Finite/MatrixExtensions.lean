@@ -10,10 +10,9 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.LinearMap.Range
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
-# Ranks of endomorphisms and matrices
+# The dimension of a block of endomorphisms
 
 For endomorphisms `P` and `Q` of a finite-dimensional vector space `V`, the sandwich map
 `Γ ↦ Q Γ P` (`LinearMap.mulLeftRight`) sends the endomorphisms of `V` onto a block: its range
@@ -22,16 +21,12 @@ composites of `P` with a linear map from the range of `P` to the range of `Q`. I
 therefore the product of the ranks of `P` and `Q`, by `Module.finrank_linearMap`.
 
 The matrix form gives the dimension of a sandwich map in terms of matrix ranks.
-If a square matrix squares to a scalar multiple of itself, its trace is that scalar
-times its rank.
 
 ## Main results
 
 * `LinearMap.finrank_range_mulLeftRight`: for any `P` and `Q`,
   `finrank (range (Γ ↦ Q Γ P)) = finrank (range P) * finrank (range Q)`.
 * `EpsilonEridani.finrank_range_mulLeftRight_matrix`: the same dimension in terms of matrix ranks.
-* `EpsilonEridani.trace_eq_mul_rank_of_mul_self_eq_smul`: the trace of a matrix whose square
-  is a scalar multiple of itself.
 -/
 
 public section
@@ -83,38 +78,16 @@ namespace EpsilonEridani
 
 open Matrix Module
 
-/-- If a square matrix over a domain squares to a scalar multiple of itself, its trace is
-that scalar times its rank. -/
-theorem trace_eq_mul_rank_of_mul_self_eq_smul {R n : Type*} [CommRing R] [IsDomain R]
-    [Fintype n] {S : Matrix n n R} {a : R} (h : S * S = a • S) :
-    S.trace = a * (S.rank : R) := by
-  classical
-  have ht := TauCeti.LinearMap.trace_eq_mul_finrank_range
-    (f := S.mulVecLin) (by
-      calc
-        S.mulVecLin * S.mulVecLin = (S * S).mulVecLin := by
-          rw [mulVecLin_mul, Module.End.mul_eq_comp]
-        _ = a • S.mulVecLin := by
-          rw [h]
-          apply LinearMap.ext
-          intro v
-          simp only [Matrix.mulVecLin_apply, LinearMap.smul_apply, Matrix.smul_mulVec])
-  rwa [trace_mulVecLin_eq, finrank_range_mulVecLin] at ht
-
 /-- Over a field, the dimension of the space of matrices of the form `Q A P` is the
 product of the ranks of `P` and `Q`. -/
 theorem finrank_range_mulLeftRight_matrix {K n : Type*} [Field K] [Fintype n]
     {P Q : Matrix n n K} :
     finrank K (LinearMap.range (LinearMap.mulLeftRight K (Q, P))) = P.rank * Q.rank := by
   classical
-  let e := (Matrix.toLinAlgEquiv' (R := K) (n := n)).toLinearEquiv
+  let e : Matrix n n K ≃ₗ[K] ((n → K) →ₗ[K] (n → K)) := Matrix.toLin'
   let f := LinearMap.mulLeftRight K (Q, P)
   let g := LinearMap.mulLeftRight K (Q.mulVecLin, P.mulVecLin)
-  have he (A : Matrix n n K) : e A = A.mulVecLin := by
-    apply LinearMap.ext
-    intro v
-    simpa only [e, AlgEquiv.coe_toLinearEquiv, Matrix.mulVecLin_apply] using
-      Matrix.toLinAlgEquiv'_apply A v
+  have he (A : Matrix n n K) : e A = A.mulVecLin := Matrix.toLin'_apply' A
   have h : g.comp e.toLinearMap = e.toLinearMap.comp f := by
     ext1 A
     simp [f, g, he, LinearMap.mulLeftRight_apply, mulVecLin_mul, Module.End.mul_eq_comp]

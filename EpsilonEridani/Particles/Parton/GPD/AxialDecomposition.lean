@@ -112,10 +112,18 @@ private def axialGpdCoefficientRescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
     (div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm))
   (LinearEquiv.refl ℂ ℂ).prodCongr (k.mulRightLinearEquiv ℂ)
 
+private theorem axialGpdCoefficientRescale_apply (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
+    (c : ℂ × ℂ) :
+    axialGpdCoefficientRescale K hm hξ c = (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
+  simp [axialGpdCoefficientRescale]
+
 private theorem axialGpdSandwich_eq_comp_rescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
     axialGpdSandwich K =
-      (unscaledAxialGpdSandwich K).comp (axialGpdCoefficientRescale K hm hξ).toLinearMap :=
-  LinearMap.ext (axialGpdSandwich_eq_unscaledAxialGpdSandwich K)
+      (unscaledAxialGpdSandwich K).comp (axialGpdCoefficientRescale K hm hξ).toLinearMap := by
+  apply LinearMap.ext
+  intro c
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, axialGpdCoefficientRescale_apply]
+  exact axialGpdSandwich_eq_unscaledAxialGpdSandwich K c
 
 /-- At nonzero mass and skewness, the scaled and unscaled axial sandwiches have the same range. -/
 theorem range_axialGpdSandwich_eq_range_unscaledAxialGpdSandwich (hm : M ≠ 0)

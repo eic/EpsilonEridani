@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.Slash
 import EpsilonEridani.Mathematics.LinearAlgebra.FreeModule.Finite.MatrixExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
 
 /-!
 # Dirac bilinears on the mass shell
@@ -238,19 +239,9 @@ theorem gamma5_mul_diracMassShellNumerator_mul_gamma5 (p : Vector 3) (m : ℝ) :
 /-- At nonzero mass the Dirac numerator has a two-dimensional image on the mass shell. -/
 theorem rank_diracMassShellNumerator {p : Vector 3} {m : ℝ}
     (hp : ⟪p, p⟫ₘ = m ^ 2) (hm : m ≠ 0) : (diracMassShellNumerator p m).rank = 2 := by
-  let S := diracMassShellNumerator p m
-  have hS : S = slash p + (m : ℂ) • 1 := diracMassShellNumerator_def p m
-  have hsq : S * S = (2 * (m : ℂ)) • S := by
-    calc
-      S * S = S * slash p + (m : ℂ) • S := by
-        nth_rw 2 [hS]
-        rw [mul_add, mul_smul_comm, mul_one]
-      _ = (2 * (m : ℂ)) • S := by
-        rw [diracMassShellNumerator_mul_diracSlash hp]
-        module
-  have h := trace_eq_mul_rank_of_mul_self_eq_smul hsq
-  have htrace : S.trace = 2 * (m : ℂ) * (2 : ℂ) := by
-    simp [S, diracMassShellNumerator_def, trace_smul]
+  have h := trace_eq_mul_rank_of_mul_self_eq_smul (diracMassShellNumerator_mul_self hp)
+  have htrace : (diracMassShellNumerator p m).trace = 2 * (m : ℂ) * (2 : ℂ) := by
+    simp [diracMassShellNumerator_def, trace_smul]
     ring
   rw [htrace] at h
   exact_mod_cast mul_left_cancel₀ (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr hm)) h.symm
