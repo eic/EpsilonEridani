@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Probability.MonteCarloAverage
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Order.Group.Lattice
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Importance sampling and the weighted Monte Carlo estimator
@@ -351,9 +352,7 @@ almost everywhere strongly measurable, its extended second moment is `‖w‖₂
 theorem weightSecondMoment_eq_eLpNorm_sq {ν : Measure α}
     (hw : AEStronglyMeasurable (weight f g) ν) :
     weightSecondMoment f g ν = eLpNorm (weight f g) 2 ν ^ 2 := by
-  have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hw
-  simp only [NNReal.coe_ofNat, ENNReal.rpow_two, ENNReal.coe_ofNat] at h
-  rw [h, weightSecondMoment_def]
+  rw [TauCeti.eLpNorm_two_sq_eq_lintegral hw, weightSecondMoment_def]
   congr! 2 with x
   rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
 
