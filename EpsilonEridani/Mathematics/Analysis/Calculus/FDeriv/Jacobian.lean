@@ -11,9 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Const
 
 /-!
-# Complex Jacobian determinants of maps on real tuples
+# Jacobian determinants of maps between finite tuples
 
-A complex coordinate that is constant on a set forces the corresponding Jacobian determinant
+A coordinate that is constant on a set forces the Jacobian determinant
 to vanish wherever the set is uniquely differentiable and the map is differentiable. The
 inclusion of real tuples into complex tuples has Jacobian determinant one.
 -/
@@ -24,24 +24,24 @@ open Set
 
 namespace EpsilonEridani
 
-variable {n : ℕ}
-
-/-- If one coordinate is constant on `s`, the complex Jacobian determinant of a map
+/-- If one coordinate is constant on `s`, the Jacobian determinant of a map
 vanishes at each point of `s` where the map is differentiable and `s` is uniquely
 differentiable. Each row records the derivative in one standard basis direction. -/
-theorem det_fderiv_eq_zero_of_eqOn_const {F : (Fin n → ℝ) → Fin n → ℂ}
-    {s : Set (Fin n → ℝ)} {x : Fin n → ℝ} {k : Fin n} {c : ℂ}
-    (hs : UniqueDiffWithinAt ℝ s x) (hx : x ∈ s) (hF : DifferentiableAt ℝ F x)
+theorem det_fderiv_eq_zero_of_eqOn_const {𝕜 𝕜' ι : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [Fintype ι] [DecidableEq ι] {F : (ι → 𝕜) → ι → 𝕜'}
+    {s : Set (ι → 𝕜)} {x : ι → 𝕜} {k : ι} {c : 𝕜'}
+    (hs : UniqueDiffWithinAt 𝕜 s x) (hx : x ∈ s) (hF : DifferentiableAt 𝕜 F x)
     (hc : EqOn (fun y ↦ F y k) (fun _ ↦ c) s) :
-    (Matrix.of fun j ↦ fderiv ℝ F x (Pi.single j 1)).det = 0 := by
-  have hd : fderiv ℝ (fun y ↦ F y k) x = 0 := by
+    (Matrix.of fun j ↦ fderiv 𝕜 F x (Pi.single j 1)).det = 0 := by
+  have hd : fderiv 𝕜 (fun y ↦ F y k) x = 0 := by
     rw [← fderivWithin_eq_fderiv hs ((differentiableAt_pi.mp hF) k),
       fderivWithin_congr' hc hx]
     exact fderivWithin_const_apply c
   apply Matrix.det_eq_zero_of_column_eq_zero k
   intro j
   rw [Matrix.of_apply]
-  have hj := congrArg (fun L : (Fin n → ℝ) →L[ℝ] ℂ ↦ L (Pi.single j 1))
+  have hj := congrArg (fun L : (ι → 𝕜) →L[𝕜] 𝕜' ↦ L (Pi.single j 1))
     ((fderiv_apply hF k).symm.trans hd)
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, zero_apply] using hj
 

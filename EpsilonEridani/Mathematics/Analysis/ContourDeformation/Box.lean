@@ -9,13 +9,13 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import EpsilonEridani.Mathematics.Analysis.Calculus.DifferentialForm.Box
 import EpsilonEridani.Mathematics.Analysis.Calculus.DifferentialForm.RestrictScalars
 import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.FinInsertNth
 import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.Jacobian
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.TangentCone.Pi
 import Mathlib.Analysis.Calculus.TangentCone.Real
-import TauCeti.Analysis.Calculus.DifferentialForm.Box
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 
@@ -28,7 +28,7 @@ when every lateral face remains in a complex coordinate hyperplane. This is
 the situation for an imaginary displacement tangent to every face of the
 original real box.
 
-The proof applies `TauCeti.integral_extDeriv_Icc` to the pullback of the
+The proof applies the end-face corollary of `TauCeti.integral_extDeriv_Icc` to the pullback of the
 holomorphic form to the box with the homotopy parameter as its first coordinate.
 The complex Jacobian determinants on the two end faces are the pullback
 coefficients of the form. See Eden, Landshoff, Olive and Polkinghorne,
@@ -68,48 +68,6 @@ private theorem pullback_det_apply_face {H : (Fin (n + 1) → ℝ) → Fin n →
   simp only [compContinuousLinearMap_apply, coe_restrictScalars, smul_apply, smul_eq_mul,
     Module.Basis.continuousDet_apply, Pi.basisFun_det_apply, Function.comp_def,
     Fin.removeNth_apply, fderiv_comp_finInsertNth_const_apply_single hH]
-
-/-- Stokes' theorem equates the two end-face integrals of a closed form that
-vanishes on the lateral faces of a coordinate box. -/
-private theorem integral_endFace_eq_of_extDeriv_eq_zero_of_lateral
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {a b : Fin (n + 1) → ℝ}
-    {α : (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ) [⋀^Fin n]→L[ℝ] F}
-    (hab_le : a ≤ b) (hα : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 α x)
-    (hclosed : ∀ x ∈ Icc a b, extDeriv α x = 0)
-    (hvan : ∀ (j : Fin n) (c : ℝ), c ∈ ({a j.succ, b j.succ} : Set ℝ) →
-      ∀ x ∈ Icc (a ∘ j.succ.succAbove) (b ∘ j.succ.succAbove),
-        α (j.succ.insertNth c x) (j.succ.removeNth fun i ↦ (Pi.single i 1 : Fin (n + 1) → ℝ)) = 0) :
-    (∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ),
-      α (Fin.cons (b 0) x) (Fin.tail fun i : Fin (n + 1) ↦ (Pi.single i 1 : Fin (n + 1) → ℝ))) =
-    ∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ),
-      α (Fin.cons (a 0) x) (Fin.tail fun i : Fin (n + 1) ↦ (Pi.single i 1 : Fin (n + 1) → ℝ)) := by
-  let eR : Fin (n + 1) → Fin (n + 1) → ℝ := fun i ↦ Pi.single i 1
-  have hint : (fun x ↦ extDeriv α x eR) =ᵐ[volume.restrict (Icc a b)] (fun _ ↦ (0 : F)) :=
-    ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ by simp [hclosed x hx]
-  have hstokes := TauCeti.integral_extDeriv_Icc hab_le
-    (ω := α) (fun x hx ↦ (hα x hx).continuousAt.continuousWithinAt)
-    (fun x hx ↦ (hα x ⟨fun i ↦ (hx i (mem_univ i)).1.le,
-      fun i ↦ (hx i (mem_univ i)).2.le⟩).differentiableAt one_ne_zero)
-    ((integrable_zero _ _ _).congr hint.symm)
-  rw [integral_congr_ae hint, integral_zero] at hstokes
-  let faceIntegral (i : Fin (n + 1)) (c : ℝ) : F :=
-    ∫ x in Icc (a ∘ i.succAbove) (b ∘ i.succAbove),
-      (-1 : ℝ) ^ i.val • α (i.insertNth c x) (i.removeNth eR)
-  have hlateral (j : Fin n) (c : ℝ) (hc : c ∈ ({a j.succ, b j.succ} : Set ℝ)) :
-      faceIntegral j.succ c = 0 := by
-    refine integral_eq_zero_of_ae (ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ ?_)
-    change (-1 : ℝ) ^ j.succ.val • α (j.succ.insertNth c x) (j.succ.removeNth eR) = 0
-    simp only [eR, hvan j c hc x hx, smul_zero]
-  have hsum : (∑ j : Fin n, (faceIntegral j.succ (b j.succ) -
-      faceIntegral j.succ (a j.succ))) = 0 :=
-    Finset.sum_eq_zero fun j _ ↦ by rw [hlateral _ _ (by simp), hlateral _ _ (by simp), sub_zero]
-  have heq : faceIntegral 0 (b 0) = faceIntegral 0 (a 0) := by
-    have hboundary : (∑ i, (faceIntegral i (b i) - faceIntegral i (a i))) = 0 := by
-      simpa only [TauCeti.boxBoundarySum_def, faceIntegral, eR] using hstokes.symm
-    rwa [Fin.sum_univ_succ, hsum, add_zero, sub_eq_zero] at hboundary
-  simpa only [faceIntegral, eR, Fin.val_zero, pow_zero, one_smul, Fin.succAbove_zero,
-    Fin.insertNth_zero', Fin.removeNth_zero] using heq
 
 /-- Deforming a contour parametrised by a real coordinate box preserves its holomorphic
 integral when each lateral face stays in a complex coordinate hyperplane. The first
