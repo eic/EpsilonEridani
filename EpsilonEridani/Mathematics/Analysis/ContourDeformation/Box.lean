@@ -78,7 +78,7 @@ normal to the `j`-th spatial coordinate. The two constants may differ. -/
 theorem integral_mul_det_fderiv_eq_of_box_homotopy
     {a b : Fin (n + 1) → ℝ} {H : (Fin (n + 1) → ℝ) → Fin n → ℂ}
     {f : (Fin n → ℂ) → ℂ}
-    (hab : a ≤ b) (hspatial : ∀ j : Fin n, a j.succ < b j.succ)
+    (hab : a ≤ b)
     (hH : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 H x)
     (hf : ∀ x ∈ Icc a b, AnalyticAt ℂ f (H x))
     (hside : ∀ j : Fin n, ∀ c ∈ ({a j.succ, b j.succ} : Set ℝ), ∃ z : ℂ,
@@ -90,6 +90,14 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
       (Matrix.of fun j ↦ fderiv ℝ (fun y ↦ H (Fin.cons (a 0) y)) x (Pi.single j 1)).det := by
   by_cases htime : a 0 = b 0
   · simp [htime]
+  by_cases hspatial : ∀ j : Fin n, a j.succ < b j.succ
+  swap
+  · push Not at hspatial
+    obtain ⟨j, hj⟩ := hspatial
+    have hzero : volume (Icc (a ∘ Fin.succ) (b ∘ Fin.succ)) = 0 := by
+      rw [Real.volume_Icc_pi]
+      exact Finset.prod_eq_zero (Finset.mem_univ j) (ENNReal.ofReal_eq_zero.mpr (sub_nonpos.mpr hj))
+    simp only [setIntegral_measure_zero _ hzero]
   have hstrict (i : Fin (n + 1)) : a i < b i :=
     Fin.cases (lt_of_le_of_ne (hab 0) htime) hspatial i
   -- Pull the closed holomorphic top form back to the real homotopy box.
@@ -157,7 +165,7 @@ preserves the contour integral of a density holomorphic along the whole sweep. T
 displaced integral includes the full complex Jacobian determinant. -/
 theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
     {a b : Fin n → ℝ} {v : (Fin n → ℝ) → Fin n → ℝ} {f : (Fin n → ℂ) → ℂ} {t : ℝ}
-    (hab : ∀ j, a j < b j) (ht : 0 ≤ t)
+    (hab : a ≤ b) (ht : 0 ≤ t)
     (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
     (htangent : ∀ x ∈ Icc a b, ∀ j, x j = a j ∨ x j = b j → v x j = 0)
     (hf : ∀ s ∈ Icc 0 t, ∀ x ∈ Icc a b,
@@ -176,7 +184,7 @@ theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
     ⟨⟨hy.1 0, hy.2 0⟩, ⟨fun i ↦ hy.1 i.succ, fun i ↦ hy.2 i.succ⟩⟩
   have h := integral_mul_det_fderiv_eq_of_box_homotopy (H := H) (f := f)
     (a := Fin.cons 0 a) (b := Fin.cons t b)
-    (fun i ↦ Fin.cases ht (fun j ↦ (hab j).le) i) hab
+    (fun i ↦ Fin.cases ht hab i)
     (fun y hy ↦ contDiffAt_imaginaryDisplacement P (hv _ (hs y hy).2))
     (fun y hy ↦ hf _ (hs y hy).1 _ (hs y hy).2) ?_
   · have hcons (s : ℝ) : (fun x ↦ H (Fin.cons s x)) =
