@@ -500,6 +500,15 @@ theorem trueInvariants_Q2_eq_electronMethod_Q2_add {g : Bilin V} (hg : g.IsSymm)
   simp only [map_sub, LinearMap.sub_apply, hl, hg.eq e.photon]
   ring
 
+/-- The true Bjorken variable is `Q² / (2 (p·q_e - p·ℓ))`, for the lepton momentum transfer
+`q_e = k - k'`, whichever line radiates. -/
+theorem trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub (g : Bilin V)
+    (l : EmissionLine) :
+    (e.trueInvariants g l).x =
+      (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
+    map_sub (g e.p) (e.k - e.kPrime)]
+
 /-! ### Initial-state radiation -/
 
 section InitialState

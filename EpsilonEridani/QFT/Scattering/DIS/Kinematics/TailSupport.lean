@@ -451,17 +451,12 @@ theorem abs_x_sub_le_of_mem_tailSupport_electronMethod (hk : 0 ≤ g k k) (hω :
   have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
   obtain ⟨rfl, rfl, -, -, -, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
   -- The reconstructed and the true energy transfers `ν = p·q_e` and `ν - u`, with `u = p·ℓ`.
-  have hν : (electronMethod g e.k e.p e.kPrime).y * g e.p e.k = g e.p (e.k - e.kPrime) := by
-    rw [electronMethod_y, div_mul_cancel₀ _ hpk.ne']
+  have hν := electronMethod_y_mul_apply g e.k e.p e.kPrime hpk.ne'
   have hxr : (electronMethod g e.k e.p e.kPrime).x =
       (electronMethod g e.k e.p e.kPrime).Q2 / (2 * g e.p (e.k - e.kPrime)) := by
     rw [electronMethod_x, electronMethod_Q2]
-  have hxt : (e.trueInvariants g l).x =
-      (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
-    rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, e.pX_sub_p_eq_k_sub_kPrime_sub_photon,
-      map_sub (g e.p) (e.k - e.kPrime)]
   rw [hν] at hω ⊢
-  rw [hxt, hxr]
+  rw [e.trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, hxr]
   generalize g e.p (e.k - e.kPrime) = ν at *
   generalize g e.p e.photon = u at *
   generalize (e.trueInvariants g l).Q2 = Q at *
@@ -482,6 +477,26 @@ theorem abs_x_sub_le_of_mem_tailSupport_electronMethod (hk : 0 ≤ g k k) (hω :
     _ = (2 * g e.p e.k / g e.p e.p + |Qr / (2 * ν)|) * ω / (ν - ω) := by
         field_simp
         ring
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²` and a reconstructed inelasticity `y_r ≤ 0`, every point `t` of the electron-method tail
+support at `r` has `x = x_r`, whichever line radiates: the reconstructed and the true energy
+transfers both vanish, so that `x = x_r = 0`. -/
+theorem x_eq_of_mem_tailSupport_electronMethod_of_y_nonpos (hy : r.y ≤ 0)
+    (ht : t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω r) :
+    t.x = r.x := by
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -, -, -, hpl, -, -, -⟩ := mem_tailEvents_iff.1 he
+  have hνr := electronMethod_y_mul_apply g e.k e.p e.kPrime hpk.ne'
+  have hyk : (electronMethod g e.k e.p e.kPrime).y * g e.p e.k ≤ 0 :=
+    mul_nonpos_of_nonpos_of_nonneg hy hpk.le
+  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub] at hν
+  have h0 : g e.p (e.k - e.kPrime) = 0 := by linarith
+  have h0' : g e.p (e.k - e.kPrime) - g e.p e.photon = 0 := by linarith
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, h0', electronMethod_x, h0]
+  simp
 
 /-- **The electron-method tail support shrinks to the reconstruction point.** For a symmetric `g`
 that is negative semidefinite on the vectors orthogonal to a target with `0 < p²` and a beam
@@ -511,25 +526,12 @@ theorem eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt (hk : 0 ≤ 
       ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa using hpk.ne')
     simpa using h.tendsto
   rcases le_or_gt r.y 0 with hy | hy
-  · -- If `y_r ≤ 0`, the reconstructed and true energy transfers both vanish, so `x = x_r = 0`.
+  · -- If `y_r ≤ 0`, every point of the support has `x = x_r`.
     filter_upwards [hQ.eventually_lt_const hε, hy'.eventually_lt_const hε, eventually_lt_nhds hpk]
       with ω h2 h3 h5 t ht
     refine ⟨?_, (abs_Q2_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hk ht).trans_lt h2,
       (abs_y_sub_le_of_mem_tailSupport_electronMethod hg hp hneg h5 ht).trans_lt h3⟩
-    obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
-    have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
-    obtain ⟨rfl, rfl, -, -, -, hpl, -, -, -⟩ := mem_tailEvents_iff.1 he
-    have hνr : (electronMethod g e.k e.p e.kPrime).y * g e.p e.k = g e.p (e.k - e.kPrime) := by
-      rw [electronMethod_y, div_mul_cancel₀ _ hpk.ne']
-    have hyk : (electronMethod g e.k e.p e.kPrime).y * g e.p e.k ≤ 0 :=
-      mul_nonpos_of_nonpos_of_nonneg hy hpk.le
-    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub] at hν
-    have h0 : g e.p (e.k - e.kPrime) = 0 := by linarith
-    have h0' : g e.p (e.pX - e.p) = 0 := by
-      rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub]
-      linarith
-    rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, h0', electronMethod_x, h0]
-    simpa using hε
+    rwa [x_eq_of_mem_tailSupport_electronMethod_of_y_nonpos hg hp hneg hy ht, sub_self, abs_zero]
   · -- If `0 < y_r`, the bound on `x` is continuous in `ω` and vanishes at `ω = 0` as well.
     have hν : 0 < r.y * g p k := mul_pos hy hpk
     have hx : Tendsto (fun ω => (2 * g p k / g p p + |r.x|) * ω / (r.y * g p k - ω)) (𝓝 0)
@@ -565,8 +567,8 @@ theorem toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero
     rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hl, hg.eq (e.k - e.kPrime), hrad,
       mul_zero, add_zero]
   have hx : (e.trueInvariants g l).x = (electronMethod g e.k e.p e.kPrime).x := by
-    rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, e.pX_sub_p_eq_k_sub_kPrime_sub_photon,
-      map_sub (g e.p) (e.k - e.kPrime), hu, sub_zero, hQ, electronMethod_x, electronMethod_Q2]
+    rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, hu, sub_zero, hQ,
+      electronMethod_x, electronMethod_Q2]
   ext
   · rw [TrueInvariants.toReconstructedInvariants_x, hx]
   · rw [TrueInvariants.toReconstructedInvariants_Q2, hQ]
