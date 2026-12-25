@@ -60,7 +60,10 @@ itself is affine in the tensor polarization of `ρ`
   `(λ_θ, λ_φ, λ_θφ)` of density matrices are exactly the points of `polarizationRegion`:
   `λ_θ ≤ 1`, `|λ_φ| ≤ (1 + λ_θ) / 2` and `4 λ_θφ² ≤ (1 - λ_θ) (1 + λ_θ - 2 λ_φ)`. The three
   conditions are the non-negativity of `ρ_xx`, `ρ_yy`, `ρ_zz` and of the `xz` minor of
-  `reInFrame F ρ`. In particular `λ_θ ∈ [-1, 1]` (`lambdaTheta_mem_Icc`), and the region is
+  `reInFrame F ρ`: over the normaliser `N = tr ρ + ρ_zz`, `1 - λ_θ = 4 ρ_zz / N` and
+  `1 + λ_θ ∓ 2 λ_φ = 4 ρ_xx / N`, `4 ρ_yy / N` (`one_sub_lambdaTheta`,
+  `one_add_lambdaTheta_sub_two_mul_lambdaPhi`, `one_add_lambdaTheta_add_two_mul_lambdaPhi`).
+  In particular `λ_θ ∈ [-1, 1]` (`lambdaTheta_mem_Icc`), and the region is
   convex and closed (`convex_polarizationRegion`, `isClosed_polarizationRegion`).
 * **The invariant** (`lambdaTilde_eq_lambdaTilde_of_apply_one_eq`). The combination
   `lambdaTilde = (λ_θ + 3 λ_φ) / (1 - λ_φ)` equals `(3 ρ_yy - tr ρ) / (tr ρ - ρ_yy)`
@@ -265,6 +268,37 @@ theorem lambdaThetaPhiPerp_def : lambdaThetaPhiPerp F ρ =
     -(reInFrame F ρ 1 2 + reInFrame F ρ 2 1) / (ρ.trace.re + reInFrame F ρ 2 2) :=
   (rfl)
 
+/-- For a non-vanishing normaliser `N = tr ρ + ρ_zz`, `1 - λ_θ = 4 ρ_zz / N`. -/
+theorem one_sub_lambdaTheta (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
+    1 - lambdaTheta F ρ = 4 * reInFrame F ρ 2 2 / (ρ.trace.re + reInFrame F ρ 2 2) := by
+  rw [lambdaTheta_def, one_sub_div h]
+  congr 1
+  ring
+
+/-- For a non-vanishing normaliser `N = tr ρ + ρ_zz`, `1 + λ_θ - 2 λ_φ = 4 ρ_xx / N`. -/
+theorem one_add_lambdaTheta_sub_two_mul_lambdaPhi (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
+    1 + lambdaTheta F ρ - 2 * lambdaPhi F ρ =
+      4 * reInFrame F ρ 0 0 / (ρ.trace.re + reInFrame F ρ 2 2) := by
+  rw [lambdaTheta_def, lambdaPhi_def, eq_div_iff h]
+  field_simp
+  linarith [re_trace_eq_reInFrame F ρ]
+
+/-- For a non-vanishing normaliser `N = tr ρ + ρ_zz`, `1 + λ_θ + 2 λ_φ = 4 ρ_yy / N`. -/
+theorem one_add_lambdaTheta_add_two_mul_lambdaPhi (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
+    1 + lambdaTheta F ρ + 2 * lambdaPhi F ρ =
+      4 * reInFrame F ρ 1 1 / (ρ.trace.re + reInFrame F ρ 2 2) := by
+  rw [lambdaTheta_def, lambdaPhi_def, eq_div_iff h]
+  field_simp
+  linarith [re_trace_eq_reInFrame F ρ]
+
+/-- For a non-vanishing normaliser `N = tr ρ + ρ_zz`, `1 - λ_φ = 2 (tr ρ - ρ_yy) / N`. -/
+theorem one_sub_lambdaPhi (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
+    1 - lambdaPhi F ρ =
+      2 * (ρ.trace.re - reInFrame F ρ 1 1) / (ρ.trace.re + reInFrame F ρ 2 2) := by
+  rw [lambdaPhi_def, eq_div_iff h]
+  field_simp
+  linarith [re_trace_eq_reInFrame F ρ]
+
 /-- The real part of the tensor polarization of the components `R = reInFrame F ρ`, regarded as a
 density matrix: `Re Pᵢⱼ = δᵢⱼ tr ρ - (3/2) (Rᵢⱼ + Rⱼᵢ)`. -/
 theorem re_tensorPolarization_spinOneMatrix_reInFrame (i j : Fin 3) :
@@ -434,26 +468,26 @@ lie in the physical region. -/
 theorem lambda_mem_polarizationRegion {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemidef) :
     (lambdaTheta F ρ, lambdaPhi F ρ, lambdaThetaPhi F ρ) ∈ polarizationRegion := by
   have hR := posSemidef_reInFrame F hρ
-  rw [lambdaTheta_def, lambdaPhi_def, lambdaThetaPhi_def]
   rcases (re_trace_add_reInFrame_apply_two_two_nonneg F hρ).eq_or_lt with hD | hD
   · -- a vanishing normaliser makes the triple `(0, 0, 0)`, which lies in the region
-    rw [← hD, div_zero, div_zero, div_zero]
+    rw [lambdaTheta_def, lambdaPhi_def, lambdaThetaPhi_def, ← hD, div_zero, div_zero, div_zero]
     norm_num
-  rw [re_trace_eq_reInFrame F ρ] at hD ⊢
-  set R := reInFrame F ρ
-  have hx := hR.diag_nonneg (i := 0)
-  have hy := hR.diag_nonneg (i := 1)
-  have hz := hR.diag_nonneg (i := 2)
-  have hc := hR.sq_apply_le 0 2
-  have hsymm : R 2 0 = R 0 2 := by simpa using hR.isHermitian.apply 0 2
-  rw [hsymm]
-  refine ⟨?_, abs_le.mpr ⟨?_, ?_⟩, ?_⟩
-  · rw [div_le_one hD]; linarith
-  · rw [le_div_iff₀ hD]; field_simp; linarith
-  · rw [div_le_iff₀ hD]; field_simp; linarith
-  · rw [div_pow, ← sub_nonneg]
-    field_simp
-    nlinarith
+  -- `1 - λ_θ`, `1 + λ_θ ∓ 2 λ_φ` are the diagonal components `4 ρ_zz`, `4 ρ_xx`, `4 ρ_yy` over
+  -- the normaliser, so they are non-negative
+  have hz := div_nonneg (mul_nonneg zero_le_four (hR.diag_nonneg (i := 2))) hD.le
+  have hx := div_nonneg (mul_nonneg zero_le_four (hR.diag_nonneg (i := 0))) hD.le
+  have hy := div_nonneg (mul_nonneg zero_le_four (hR.diag_nonneg (i := 1))) hD.le
+  rw [← one_sub_lambdaTheta F ρ hD.ne'] at hz
+  rw [← one_add_lambdaTheta_sub_two_mul_lambdaPhi F ρ hD.ne'] at hx
+  rw [← one_add_lambdaTheta_add_two_mul_lambdaPhi F ρ hD.ne'] at hy
+  refine ⟨by linarith, abs_le.mpr ⟨by linarith, by linarith⟩, ?_⟩
+  -- the minor condition is the Cauchy-Schwarz bound `ρ_xz² ≤ ρ_xx ρ_zz`, over `N²`
+  have hsymm : reInFrame F ρ 2 0 = reInFrame F ρ 0 2 := by
+    simpa using hR.isHermitian.apply 0 2
+  rw [one_sub_lambdaTheta F ρ hD.ne', one_add_lambdaTheta_sub_two_mul_lambdaPhi F ρ hD.ne',
+    lambdaThetaPhi_def, hsymm, div_pow, mul_div_assoc', div_mul_div_comm, ← sq]
+  refine div_le_div_of_nonneg_right ?_ (sq_nonneg _)
+  nlinarith [hR.sq_apply_le 0 2]
 
 /-- Every point of the physical region is attained, in any frame, by a density matrix: a
 positive semidefinite matrix of unit trace. -/
@@ -561,8 +595,8 @@ theorem lambdaTilde_def :
 frame `F` carries the whole trace. -/
 theorem lambdaPhi_eq_one_iff (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
     lambdaPhi F ρ = 1 ↔ reInFrame F ρ 1 1 = ρ.trace.re := by
-  rw [lambdaPhi_def, div_eq_one_iff_eq h, re_trace_eq_reInFrame F ρ]
-  constructor <;> intro h' <;> linarith
+  rw [eq_comm, ← sub_eq_zero, one_sub_lambdaPhi F ρ h, div_eq_zero_iff, or_iff_left h,
+    mul_eq_zero, or_iff_right two_ne_zero, sub_eq_zero, eq_comm]
 
 /-- `lambdaTilde` in terms of the `yy` component of `ρ` in the frame `F` and the trace of `ρ`. -/
 theorem lambdaTilde_eq (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
@@ -572,17 +606,14 @@ theorem lambdaTilde_eq (h : ρ.trace.re + reInFrame F ρ 2 2 ≠ 0) :
   -- common normaliser `tr ρ + ρ_zz`
   have hnum : lambdaTheta F ρ + 3 * lambdaPhi F ρ = 2 * (3 * reInFrame F ρ 1 1 - ρ.trace.re) /
       (ρ.trace.re + reInFrame F ρ 2 2) := by
-    rw [lambdaTheta_def, lambdaPhi_def]
-    rw [re_trace_eq_reInFrame F ρ] at h ⊢
-    field_simp
+    have hsplit : lambdaTheta F ρ + 3 * lambdaPhi F ρ =
+        (1 + lambdaTheta F ρ + 2 * lambdaPhi F ρ) - (1 - lambdaPhi F ρ) := by ring
+    rw [hsplit, one_add_lambdaTheta_add_two_mul_lambdaPhi F ρ h, one_sub_lambdaPhi F ρ h,
+      ← sub_div]
+    congr 1
     ring
-  have hden : 1 - lambdaPhi F ρ = 2 * (ρ.trace.re - reInFrame F ρ 1 1) /
-      (ρ.trace.re + reInFrame F ρ 2 2) := by
-    rw [lambdaPhi_def]
-    rw [re_trace_eq_reInFrame F ρ] at h ⊢
-    field_simp
-    ring
-  rw [lambdaTilde_def, hnum, hden, div_div_div_cancel_right₀ h, mul_div_mul_left _ _ two_ne_zero]
+  rw [lambdaTilde_def, hnum, one_sub_lambdaPhi F ρ h, div_div_div_cancel_right₀ h,
+    mul_div_mul_left _ _ two_ne_zero]
 
 /-- For a positive semidefinite density matrix, `lambdaTilde` in terms of the `yy` component of
 `ρ` in the frame `F` and the trace of `ρ`. -/
