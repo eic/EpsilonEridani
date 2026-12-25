@@ -83,8 +83,8 @@ theorem diracSlash_mul_gamma5_mul_axialGpdSandwich {e : Vector 3}
 
 /-- At nonzero mass and strict transfer, every on-shell sandwich is a sum of vector and
 unscaled axial structures. -/
-theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
-    (A : Matrix (Fin 4) (Fin 4) ℂ) :
+theorem exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq (hm : M ≠ 0)
+    (ht : K.tMom < tZero M K.skewness) (A : Matrix (Fin 4) (Fin 4) ℂ) :
     ∃ c d : ℂ × ℂ,
       vectorGpdSandwich K c + unscaledAxialGpdSandwich K d = S₁ * A * S₂ := by
   obtain ⟨e, he, hp, hp', hn⟩ := K.exists_reflection_normal le_rfl
@@ -127,7 +127,7 @@ theorem mem_range_vectorGpdSandwich_iff_commute (hm : M ≠ 0) (ht : K.tMom < tZ
     exact commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c
   · intro h
     have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
-    obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht A
+    obtain ⟨c, d, hcd⟩ := exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq K hm ht A
     have hd := (eq_zero_and_eq_zero_of_reflection_parity hs
       ((commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).sub_right h)
       (diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d)
@@ -148,7 +148,7 @@ theorem mem_range_unscaledAxialGpdSandwich_iff_anticommute (hm : M ≠ 0)
     exact diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn c
   · intro h
     have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
-    obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht A
+    obtain ⟨c, d, hcd⟩ := exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq K hm ht A
     have hy : R[e] * (unscaledAxialGpdSandwich K d - S₁ * A * S₂) =
         -((unscaledAxialGpdSandwich K d - S₁ * A * S₂) * R[e]) := by
       rw [mul_sub, sub_mul, diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d, h,
