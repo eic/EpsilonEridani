@@ -150,6 +150,45 @@ def tailEvents (g : Bilin V) (k p : V) (ω : ℝ) : Set (RadiativeEvent V) :=
       0 < g p e.pX ∧ g p p ≤ g e.pX e.pX :=
   (Iff.rfl)
 
+/-- A null photon within the energy cutoff yields a tail event if the remaining target-frame
+transfer is nonnegative and the true virtuality meets the hadronic mass threshold. The event
+has the given scattered lepton and photon, with the displayed hadronic energy, invariant mass
+and true invariants. -/
+theorem exists_mem_tailEvents_of_photon {g : Bilin V} (hg : g.IsSymm) (l : EmissionLine)
+    {k p kPrime photon : V} {ω : ℝ} (hk' : g kPrime kPrime = g k k) (hpk' : 0 < g p kPrime)
+    (hp : 0 < g p p) (hll : g photon photon = 0) (hu : g p photon ∈ Set.Icc 0 ω)
+    (hua : g p photon ≤ g p (k - kPrime))
+    (hW : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon ≤
+      2 * (g p (k - kPrime) - g p photon)) :
+    let ν := g p (k - kPrime) - g p photon
+    let Q2 := (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon
+    ∃ e ∈ tailEvents g k p ω, e.kPrime = kPrime ∧ e.photon = photon ∧
+      g p e.pX = g p p + ν ∧ g e.pX e.pX = g p p + 2 * ν - Q2 ∧
+      e.trueInvariants g l = ⟨Q2 / (2 * ν), Q2,
+        ν / (g p k - if l = .initialState then g p photon else 0)⟩ := by
+  let e : RadiativeEvent V := ⟨k, p, kPrime, photon, p + (k - kPrime - photon), by abel⟩
+  have hQ2 : (e.trueInvariants g l).Q2 =
+      (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon :=
+    e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll
+  have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p photon := by
+    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub]
+  have henergy : g p e.pX = g p p + (g p (k - kPrime) - g p photon) := by
+    simp only [e, map_add, map_sub]
+  have hmass : g e.pX e.pX =
+      g p p + 2 * (g p (k - kPrime) - g p photon) -
+        ((electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon) := by
+    rw [e.apply_pX_self g hg l, htransfer, hQ2]
+  refine ⟨e, mem_tailEvents_iff.2 ⟨rfl, rfl, hk', hpk', hll, hu.1, hu.2, ?_, ?_⟩,
+    rfl, rfl, henergy, hmass, ?_⟩
+  · rw [henergy]
+    exact add_pos_of_pos_of_nonneg hp (sub_nonneg.mpr hua)
+  · rw [hmass]
+    linarith
+  · ext
+    · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer, hQ2]
+    · exact hQ2
+    · exact e.trueInvariants_y_eq_apply_k_sub_kPrime_sub_div g l
+
 /-- Raising the photon energy bound admits more events. -/
 theorem tailEvents_mono (g : Bilin V) (k p : V) : Monotone (tailEvents g k p) := by
   intro ω ω' hω e he

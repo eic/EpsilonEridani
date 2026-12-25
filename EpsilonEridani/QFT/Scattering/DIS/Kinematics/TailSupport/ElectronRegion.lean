@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TailSupport.Basic
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.HodgeIndexExtensions
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.IsotropicPairings
 
 /-!
 # The electron-method tail region
@@ -31,13 +31,61 @@ open RadiativeEvent
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
-private theorem trueInvariants_y_eq_of_electron_transfer {g : Bilin V} (e : RadiativeEvent V)
-    (l : EmissionLine) :
-    (e.trueInvariants g l).y =
-      (g e.p (e.k - e.kPrime) - g e.p e.photon) /
-        (g e.p e.k - if l = .initialState then g e.p e.photon else 0) := by
-  rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
-  cases l <;> simp [map_sub]
+private theorem apply_transfer_sq_div_sub_eq (g : Bilin V) (k p kPrime : V) :
+    g p (k - kPrime) ^ 2 / g p p - g (k - kPrime) (k - kPrime) =
+      g p (k - kPrime) ^ 2 / g p p + (electronMethod g k p kPrime).Q2 := by
+  rw [electronMethod_Q2, sub_eq_add_neg]
+
+/-- Every point of the electron-method tail has a photon contraction `u` within the energy
+cutoff and the measured target-frame transfer. Its true invariants satisfy the hadronic mass
+threshold and the angular bound for that contraction, for either emission line. -/
+theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
+    {g : Bilin V} (hg : g.IsSymm) {k p kPrime : V}
+    (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
+    {l : EmissionLine} {ω : ℝ} {t : TrueInvariants}
+    (ht : t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω
+      (electronMethod g k p kPrime)) :
+    let a := g p (k - kPrime)
+    let Qe := (electronMethod g k p kPrime).Q2
+    ∃ u ∈ Set.Icc 0 ω, u ≤ a ∧ t.Q2 ≤ 2 * (a - u) ∧
+        ((t.Q2 - Qe) / 2 - a * u / g p p) ^ 2 ≤ (a ^ 2 / g p p + Qe) * (u ^ 2 / g p p) ∧
+        t.x = t.Q2 / (2 * (a - u)) ∧
+        t.y = (a - u) / (g p k - if l = .initialState then u else 0) := by
+  dsimp only
+  obtain ⟨e, he, hr, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+  obtain ⟨hek, hep, -, -, hll, hu0, huω, -, hW⟩ := mem_tailEvents_iff.1 he
+  have ha : g p (e.k - e.kPrime) = g p (k - kPrime) := by
+    have hy := congrArg ReconstructedInvariants.y hr
+    have hpk_event : g e.p e.k ≠ 0 := by simpa only [hek, hep] using hpk.ne'
+    calc
+      _ = (electronMethod g e.k e.p e.kPrime).y * g p k := by
+        simpa only [hek, hep] using
+          (electronMethod_y_mul_apply g e.k e.p e.kPrime hpk_event).symm
+      _ = _ := by rw [hy, electronMethod_y_mul_apply g k p kPrime hpk.ne']
+  have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p e.photon := by
+    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p), hep, ha]
+  have hQe := congrArg ReconstructedInvariants.Q2 hr
+  have hdot : g (e.k - e.kPrime) e.photon =
+      ((e.trueInvariants g l).Q2 - (electronMethod g k p kPrime).Q2) / 2 := by
+    rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll, hQe]
+    ring
+  have hangle := sub_apply_mul_div_sq_le_of_isotropic hg hp hneg (q := e.k - e.kPrime) hll
+  refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [← hep, htransfer] at hν
+    exact sub_nonneg.mp hν
+  · rw [e.apply_pX_self g hg l, htransfer, hep] at hW
+    linarith
+  · have hD : g p (e.k - e.kPrime) ^ 2 / g p p - g (e.k - e.kPrime) (e.k - e.kPrime) =
+        g p (k - kPrime) ^ 2 / g p p + (electronMethod g k p kPrime).Q2 := by
+      have hQe' : (electronMethod g e.k p e.kPrime).Q2 =
+          (electronMethod g k p kPrime).Q2 := by simpa only [hep] using hQe
+      rw [apply_transfer_sq_div_sub_eq, ha, hQe']
+    rw [hD] at hangle
+    simpa only [ha, hdot] using hangle
+  · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
+  · rw [trueInvariants_y_eq_apply_k_sub_kPrime_sub_div, hep, ha, hek]
 
 /-- At the reconstruction of a measured on-shell lepton of positive target-frame energy and
 spacelike transfer, the electron-method tail support consists exactly of the points obtained by
@@ -61,76 +109,26 @@ theorem mem_tailSupport_electronMethod_iff [FiniteDimensional ℝ V]
         ((t.Q2 - Qe) / 2 - a * u / g p p) ^ 2 ≤ (a ^ 2 / g p p + Qe) * (u ^ 2 / g p p) ∧
         t.x = t.Q2 / (2 * (a - u)) ∧
         t.y = (a - u) / (g p k - if l = .initialState then u else 0) := by
-  dsimp only
-  constructor
-  · intro ht
-    obtain ⟨e, he, hr, rfl⟩ := mem_tailSupport_iff.1 ht
-    have hu := apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents hg hp hneg he
-    have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
-    obtain ⟨hek, hep, -, -, hll, hu0, huω, -, hW⟩ := mem_tailEvents_iff.1 he
-    -- The measured inelasticity fixes the transfer for any event in this bin.
-    have ha : g p (e.k - e.kPrime) = g p (k - kPrime) := by
-      have hy := congrArg ReconstructedInvariants.y hr
-      rw [electronMethod_y, electronMethod_y, hek, hep] at hy
-      rw [hek]
-      exact (div_left_inj₀ hpk.ne').mp hy
-    have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - g p e.photon := by
-      rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p), hep, ha]
-    have hQe := congrArg ReconstructedInvariants.Q2 hr
-    have hq : 0 < (g p (e.k - e.kPrime)) ^ 2 / g p p - g (e.k - e.kPrime) (e.k - e.kPrime) := by
-      rw [sub_eq_add_neg, ha, ← electronMethod_Q2 g e.k e.p e.kPrime, hQe]
-      exact add_pos_of_nonneg_of_pos (by positivity) hQ
-    have hdot : g (e.k - e.kPrime) e.photon =
-        ((e.trueInvariants g l).Q2 - (electronMethod g k p kPrime).Q2) / 2 := by
-      rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll, hQe]
-      ring
-    -- Apply the full null-photon angular bound to the measured transfer.
-    have hangle := (exists_nullVector_with_pairings_iff hg hnd hdim hp hneg hq).1
-      ⟨e.photon, hll, rfl, rfl⟩
-    rw [hdot, ha, sub_eq_add_neg _ (g (e.k - e.kPrime) (e.k - e.kPrime)),
-      ← electronMethod_Q2 g e.k e.p e.kPrime, hQe] at hangle
-    refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, hangle, ?_, ?_⟩
-    · rw [← hek, ← map_sub (g p), ha] at hu
-      exact hu
-    · rw [e.apply_pX_self g hg l, htransfer, hep] at hW
-      linarith
-    · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
-    · rw [trueInvariants_y_eq_of_electron_transfer, hep, ha, hek]
-  · rintro ⟨u, ⟨hu0, huω⟩, hua, hW, hangle, hx, hy⟩
-    have hqe : 0 < (g p (k - kPrime)) ^ 2 / g p p - g (k - kPrime) (k - kPrime) := by
-      rw [electronMethod_Q2] at hQ
-      rw [sub_eq_add_neg]
-      exact add_pos_of_nonneg_of_pos (by positivity) hQ
-    rw [electronMethod_Q2, ← sub_eq_add_neg] at hangle
-    obtain ⟨photon, hll, hpl, hql⟩ :=
-      (exists_nullVector_with_pairings_iff hg hnd hdim hp hneg hqe).2 hangle
-    -- Complete the event with the hadronic momentum fixed by conservation.
-    let e : RadiativeEvent V := ⟨k, p, kPrime, photon, p + (k - kPrime - photon), by abel⟩
-    have hQe : (e.trueInvariants g l).Q2 = t.Q2 := by
-      rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll]
-      -- Unpack the constructed event to use the chosen photon pairing.
-      dsimp only [e]
-      rw [hql, electronMethod_Q2]
-      ring
-    have htransfer : g e.p (e.pX - e.p) = g p (k - kPrime) - u := by
-      rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
-      simp only [e, hpl]
-    refine mem_tailSupport_iff.2 ⟨e, ?_, rfl, ?_⟩
-    · rw [mem_tailEvents_iff]
-      refine ⟨rfl, rfl, hk', hpk', hll, hpl.symm ▸ hu0, hpl.symm ▸ huω, ?_, ?_⟩
-      · have heX : g p e.pX = g p p + (g p (k - kPrime) - u) := by
-          simp only [e, map_add, map_sub, hpl]
-        rw [heX]
-        linarith
-      · rw [e.apply_pX_self g hg l, htransfer, hQe]
-        -- The event carries the original target momentum.
-        dsimp only [e]
-        linarith
-    · ext
-      · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer, hQe, hx]
-      · exact hQe
-      · rw [trueInvariants_y_eq_of_electron_transfer, hy]
-        simp only [e, hpl]
+  refine ⟨exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg, ?_⟩
+  rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
+  have hqe : 0 < g p (k - kPrime) ^ 2 / g p p - g (k - kPrime) (k - kPrime) := by
+    rw [apply_transfer_sq_div_sub_eq]
+    exact add_pos_of_nonneg_of_pos (by positivity) hQ
+  rw [← apply_transfer_sq_div_sub_eq] at hangle
+  obtain ⟨photon, hll, hpl, hql⟩ :=
+    (exists_isotropic_with_pairings_iff hg hnd hdim hp hneg hqe).2 hangle
+  have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
+    rw [hql]
+    ring
+  obtain ⟨e, he, hekp, -, -, -, ht⟩ := exists_mem_tailEvents_of_photon hg l hk' hpk' hp hll
+    (by simpa only [hpl] using hu) (by rwa [hpl]) (by rwa [hQ2, hpl])
+  obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
+  refine mem_tailSupport_iff.2 ⟨e, he, by rw [hek, hep, hekp], ht.trans ?_⟩
+  rw [hQ2, hpl]
+  ext
+  · exact hx.symm
+  · rfl
+  · exact hy.symm
 
 /-- For `x > 0` and `Q² > 0`, the electron-method tail reaches `(x, Q²)` exactly when
 `x ≤ 1` and the unique required photon energy and angular contraction are allowed.
@@ -154,7 +152,7 @@ theorem exists_mem_tailSupport_electronMethod_x_Q2_iff [FiniteDimensional ℝ V]
   constructor
   · rintro ⟨t, ht, rfl, rfl⟩
     obtain ⟨u, hu, -, hW, hangle, htx, -⟩ :=
-      (mem_tailSupport_electronMethod_iff hg hnd hdim hp hneg hk' hpk' hQe).1 ht
+      exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg ht
     have hν : 0 < 2 * (g p (k - kPrime) - u) := hQ.trans_le hW
     have hu_eq : g p (k - kPrime) - t.Q2 / (2 * t.x) = u := by
       have heq := (eq_div_iff hν.ne').1 htx

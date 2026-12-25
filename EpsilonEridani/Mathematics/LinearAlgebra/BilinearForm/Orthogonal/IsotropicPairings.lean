@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 witeg4. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: witeg4
+-/
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
+
+/-!
+# Pairings with an isotropic vector
+
+For a symmetric form `g` with `g p p > 0` that is negative semidefinite on `p^⊥`, the pairing
+`c = g q ℓ` of an isotropic vector `ℓ` with `q` is bounded in terms of `u = g p ℓ` by
+`(c - g p q * u / g p p)² ≤ ((g p q)² / g p p - g q q) * (u² / g p p)`.
+For a nondegenerate real form in finite dimension at least three, this describes the exact
+range of `c` at fixed `u` if the projection of `q` onto `p^⊥` has strictly negative square.
+-/
+
+public section
+
+namespace EpsilonEridani
+
+open LinearMap
+
+section OrderedField
+
+variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
+  [Module K V] {g : LinearMap.BilinForm K V} {p q : V}
+
+/-- For a symmetric form negative semidefinite on the orthogonal complement of a positive
+vector `p`, the squared pairing of the projections of `q` and an isotropic vector `ℓ` is bounded
+by the product of their projected squares. -/
+theorem sub_apply_mul_div_sq_le_of_isotropic (hg : g.IsSymm) (hp : 0 < g p p)
+    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {ℓ : V} (hℓ : g ℓ ℓ = 0) :
+    (g q ℓ - g p q * g p ℓ / g p p) ^ 2 ≤
+      ((g p q) ^ 2 / g p p - g q q) * (g p ℓ ^ 2 / g p p) := by
+  have h := g.apply_sq_le_of_apply_eq_zero hg hneg
+    (g.apply_orthogonalProjectionCompl_eq_zero hp.ne' q)
+    (g.apply_orthogonalProjectionCompl_eq_zero hp.ne' ℓ)
+  calc
+    _ ≤ (g q q - g p q * g p q / g p p) * (-(g p ℓ * g p ℓ / g p p)) := by
+      simpa only [g.orthogonalProjectionCompl_pairing, hg.eq q p, hg.eq ℓ p, hℓ,
+        zero_sub] using h
+    _ = _ := by ring
+
+/-- In dimension greater than two, a symmetric nondegenerate form negative semidefinite on
+`p^⊥` for a positive vector `p` has a negative direction orthogonal to both `p` and `q`. -/
+theorem exists_apply_self_neg_of_apply_eq_zero [FiniteDimensional K V]
+    (hg : g.IsSymm) (hnd : g.Nondegenerate) (hdim : 2 < Module.finrank K V)
+    (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
+    ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
+  let W := g.orthogonal (Submodule.span K ({p, q} : Set V))
+  have hW : 0 < Module.finrank K W := by
+    have hspan := finrank_span_le_ncard (R := K) ({p, q} : Set V)
+      ((Set.finite_singleton q).insert p)
+    have hcard : ({p, q} : Set V).ncard ≤ 2 := by
+      simpa using Set.ncard_insert_le p ({q} : Set V)
+    rw [g.finrank_orthogonal hnd]
+    omega
+  obtain ⟨w, hw⟩ := (Module.finrank_pos_iff_exists_ne_zero (R := K) (M := W)).mp hW
+  have hpw : g p (w : V) = 0 := g.mem_orthogonal_iff.mp w.property p
+    (Submodule.subset_span (by simp))
+  have hqw : g q (w : V) = 0 := g.mem_orthogonal_iff.mp w.property q
+    (Submodule.subset_span (by simp))
+  have hwp := (hg.eq _ _).trans hpw
+  refine ⟨w, hpw, hqw, lt_of_le_of_ne (hneg _ hwp) ?_⟩
+  intro hzero
+  exact hw (Subtype.ext (hnd.1 _ (g.apply_eq_zero_of_apply_self_eq_zero hg hp.ne' hneg hwp hzero)))
+
+end OrderedField
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
+  {g : LinearMap.BilinForm ℝ V} {p q : V}
+
+/-- Let `g` be symmetric and nondegenerate in finite dimension at least three, with `g p p > 0`
+and `g` negative semidefinite on `p^⊥`. Assume the projection of `q` onto `p^⊥` has strictly
+negative square. An isotropic vector with pairings `g p ℓ = u` and `g q ℓ = c` exists exactly
+when the squared projected pairing is at most the product of the squared projected lengths. -/
+theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerate)
+    (hdim : 2 < Module.finrank ℝ V) (hp : 0 < g p p)
+    (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
+    (hq : 0 < (g p q) ^ 2 / g p p - g q q) {u c : ℝ} :
+    (∃ ℓ, g ℓ ℓ = 0 ∧ g p ℓ = u ∧ g q ℓ = c) ↔
+      (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p) := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨ℓ, hℓ, rfl, rfl⟩
+    exact sub_apply_mul_div_sq_le_of_isotropic hg hp hneg hℓ
+  intro h
+  let z := g.orthogonalProjectionCompl p q
+  let D := (g p q) ^ 2 / g p p - g q q
+  have hD : 0 < D := hq
+  have hz : g z p = 0 := g.apply_orthogonalProjectionCompl_eq_zero hp.ne' q
+  have hzz : g z z = -D := by
+    rw [g.orthogonalProjectionCompl_pairing, hg.eq q p]
+    ring
+  obtain ⟨w, hpw, hqw, hww⟩ := exists_apply_self_neg_of_apply_eq_zero hg hnd hdim hp hneg
+    (q := q)
+  have hwp := (hg.eq _ _).trans hpw
+  let d := c - g p q * u / g p p
+  have hroom : 0 ≤ u ^ 2 / g p p - d ^ 2 / D :=
+    sub_nonneg.mpr ((div_le_iff₀ hD).2 (h.trans_eq (mul_comm D _)))
+  -- Its length fills the gap left by the prescribed component along the projection.
+  let scale := √((u ^ 2 / g p p - d ^ 2 / D) / (-g w w))
+  have hscale : scale ^ 2 * (-g w w) = u ^ 2 / g p p - d ^ 2 / D :=
+    (eq_div_iff (neg_pos.mpr hww).ne').1
+      (Real.sq_sqrt (div_nonneg hroom (neg_pos.mpr hww).le))
+  have hzp : g p z = 0 := (hg.eq _ _).trans hz
+  have hzw : g z w = 0 := by
+    dsimp only [z]
+    rw [g.orthogonalProjectionCompl_apply]
+    simp [hpw, hqw]
+  have hqz : g q z = -D := by
+    dsimp only [z]
+    rw [g.orthogonalProjectionCompl_apply, map_sub, map_smul, smul_eq_mul, hg.eq q p]
+    ring
+  refine ⟨(u / g p p) • p + (-d / D) • z + scale • w, ?_, ?_, ?_⟩
+  · simp only [BilinForm.add_left, BilinForm.add_right, BilinForm.smul_left, BilinForm.smul_right,
+      hzp, hz, hpw, hwp, hzw, hg.eq w z, hzz, mul_zero, add_zero, zero_add]
+    linear_combination (norm := (field_simp [hp.ne', hD.ne']; ring)) -hscale
+  · simp [map_add, map_smul, hzp, hpw, div_mul_cancel₀ _ hp.ne']
+  · simp only [map_add, map_smul, smul_eq_mul, hqz, hqw, mul_zero, add_zero, hg.eq q p]
+    dsimp only [d]
+    field_simp [hD.ne', hp.ne']
+    ring
+
+end EpsilonEridani
