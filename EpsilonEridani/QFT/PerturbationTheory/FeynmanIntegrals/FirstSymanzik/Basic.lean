@@ -39,12 +39,15 @@ spanning trees enter so that a disconnected graph does not get the polynomial `0
 
 ## Main results
 
+* `symanzikU_mul_symanzikU_eq_finsum`: splitting the forest sum along an edge set `A` gives
+  the product of the first Symanzik polynomials of graphs on the edges in `A` and outside `A`.
 * `symanzikU_eq_basisGeneratingPolynomial_dual`: `U_G` is the basis generating polynomial of
   the dual of the cycle matroid of `G`.
 * `coeff_symanzikU`: the coefficient of a monomial is `1` when its exponent is the indicator of
   the complement of a spanning forest and `0` otherwise.
 * `exists_isSpanningForest_of_mem_support_symanzikU` and `mem_support_symanzikU_iff`: the
   monomials of `U_G` are those of the complements of spanning forests.
+* `vars_symanzikU_subset_edgeSet`: `U_G` involves only the variables of edges of `G`.
 * `symanzikU_isHomogeneous`: `U_G` is homogeneous of degree `loopNumber G`.
 * `degreeOf_symanzikU_le_one`: `U_G` has degree at most one in each variable.
 * `symanzikU_ne_zero` and `symanzikU_eq_one_iff`: `U_G` is non-zero, and equal to `1` exactly when
@@ -92,6 +95,65 @@ theorem symanzikU_eq_sum_prod [Finite E(G)] :
   rw [symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest]
   exact Finset.sum_congr rfl fun F _ => finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite
 
+/-- **Splitting the forest sum along an edge set.** Let `G₁` and `G₂` be graphs whose edges are
+those of `G` in an edge set `A` and outside it. If `P` holds exactly for the sets `T` of edges of
+`G` meeting `A` in a spanning forest of `G₁` and its complement in one of `G₂`, then
+`U_{G₁} * U_{G₂}` is the sum of the monomials of the complements in `E(G)` of the sets
+satisfying `P`. -/
+theorem symanzikU_mul_symanzikU_eq_finsum [Finite E(G)] {α₁ α₂ : Type*} {G₁ : Graph α₁ β}
+    {G₂ : Graph α₂ β} {A : Set β} (h₁ : E(G₁) = E(G) ∩ A) (h₂ : E(G₂) = E(G) \ A)
+    {P : Set β → Prop}
+    (hP : ∀ T, P T ↔ T ⊆ E(G) ∧ G₁.IsSpanningForest (T ∩ A) ∧ G₂.IsSpanningForest (T \ A)) :
+    symanzikU R G₁ * symanzikU R G₂ = ∑ᶠ T ∈ {T | P T}, ∏ᶠ e ∈ E(G) \ T, X e := by
+  classical
+  have : Finite E(G₁) := h₁ ▸ inferInstance
+  have : Finite E(G₂) := h₂ ▸ inferInstance
+  have hfin : {T | P T}.Finite :=
+    (toFinite E(G)).finite_subsets.subset fun T hT => ((hP T).mp hT).1
+  -- A pair of forests determines its two pieces by intersecting with `A` and its complement.
+  have hparts (p : Set β × Set β) (hp : G₁.IsSpanningForest p.1 ∧ G₂.IsSpanningForest p.2) :
+      (p.1 ∪ p.2) ∩ A = p.1 ∧ (p.1 ∪ p.2) \ A = p.2 := by
+    have hp₁ : p.1 ⊆ E(G) ∩ A := h₁ ▸ hp.1.subset_edgeSet
+    have hp₂ : p.2 ⊆ E(G) \ A := h₂ ▸ hp.2.subset_edgeSet
+    have hA : Disjoint p.2 A := disjoint_of_subset_left hp₂ disjoint_sdiff_left
+    constructor
+    · rw [union_inter_distrib_right, inter_eq_left.mpr (hp₁.trans inter_subset_right), hA.inter_eq,
+        union_empty]
+    · rw [union_sdiff_distrib, sdiff_eq_empty.mpr (hp₁.trans inter_subset_right), hA.sdiff_eq_left,
+        empty_union]
+  rw [symanzikU_def, symanzikU_def, finsum_mem_eq_finite_toFinset_sum _ hfin,
+    finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest,
+    finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest, Finset.sum_mul_sum,
+    ← Finset.sum_product']
+  symm
+  refine Finset.sum_nbij' (fun T => (T ∩ A, T \ A)) (fun p => p.1 ∪ p.2) ?_ ?_ ?_ ?_ ?_
+  · intro T hT
+    simp only [Finite.mem_toFinset, mem_ofPred_eq, Finset.mem_product] at hT ⊢
+    exact ((hP T).mp hT).2
+  · intro p hp
+    simp only [Finset.mem_product, Finite.mem_toFinset, mem_ofPred_eq] at hp ⊢
+    have hE : p.1 ∪ p.2 ⊆ E(G) := union_subset
+      ((h₁ ▸ hp.1.subset_edgeSet).trans inter_subset_left)
+      ((h₂ ▸ hp.2.subset_edgeSet).trans sdiff_subset)
+    rw [hP, (hparts p hp).1, (hparts p hp).2]
+    exact ⟨hE, hp⟩
+  · intro T _
+    exact inter_union_sdiff T A
+  · intro p hp
+    simp only [Finset.mem_product, Finite.mem_toFinset, mem_ofPred_eq] at hp
+    exact Prod.ext (hparts p hp).1 (hparts p hp).2
+  · intro T _
+    -- The complement of `T` splits into its parts inside and outside `A`.
+    have hsplit : E(G) \ T = (E(G₁) \ (T ∩ A)) ∪ (E(G₂) \ (T \ A)) := by
+      rw [h₁, h₂]
+      ext e
+      simp only [mem_sdiff, mem_union, mem_inter_iff]
+      tauto
+    have hdisj : Disjoint (E(G₁) \ (T ∩ A)) (E(G₂) \ (T \ A)) := by
+      rw [h₁, h₂]
+      exact disjoint_left.mpr fun e he he' => he'.1.2 he.1.2
+    rw [hsplit, finprod_mem_union hdisj (toFinite _) (toFinite _)]
+
 variable (R) in
 /-- **The first Symanzik polynomial as a matroid polynomial.** The first Symanzik polynomial
 of `G` is the basis generating polynomial of the dual of its cycle matroid,
@@ -100,6 +162,14 @@ this is a formal identity between the `finsum`s defining both sides. -/
 theorem symanzikU_eq_basisGeneratingPolynomial_dual (G : Graph α β) :
     symanzikU R G = (cycleMatroid G)✶.basisGeneratingPolynomial R := by
   simp [symanzikU_def, basisGeneratingPolynomial_dual]
+
+/-- The product of variables on the omitted edges is homogeneous of degree the number
+of omitted edges. -/
+theorem isHomogeneous_prod_X_sdiff [Finite E(G)] (F : Set β) :
+    (∏ e ∈ (E(G) \ F).toFinite.toFinset, (X e : MvPolynomial β R)).IsHomogeneous
+      (E(G) \ F).ncard := by
+  rw [ncard_eq_toFinset_card _ (E(G) \ F).toFinite, Finset.card_eq_sum_ones]
+  exact IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X R e
 
 open Classical in
 /-- **The coefficients of the first Symanzik polynomial.** The coefficient of a monomial is `1`
@@ -146,9 +216,7 @@ theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
   rw [symanzikU_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   rw [Finite.mem_toFinset, mem_ofPred_eq] at hF
-  rw [← hF.ncard_sdiff_eq_loopNumber, ncard_eq_toFinset_card _ (E(G) \ F).toFinite,
-    Finset.card_eq_sum_ones]
-  exact IsHomogeneous.prod _ _ _ fun e _ => isHomogeneous_X R e
+  exact hF.ncard_sdiff_eq_loopNumber ▸ isHomogeneous_prod_X_sdiff F
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by
@@ -188,17 +256,29 @@ theorem symanzikU_eq_one_iff [Nontrivial R] [Finite E(G)] : symanzikU R G = 1 �
         hF.subset_edgeSet
     simp [symanzikU_def, hS]
 
+/-- The omitted-edge monomial is nonnegative when all edge coordinates are nonnegative. -/
+theorem eval_prod_X_sdiff_nonneg [Preorder R] [ZeroLEOneClass R] [PosMulMono R] [Finite E(G)]
+    (F : Set β) {x : β → R} (hx : ∀ e ∈ E(G), 0 ≤ x e) :
+    0 ≤ eval x (∏ e ∈ (E(G) \ F).toFinite.toFinset, X e) := by
+  rw [map_prod]
+  simp only [eval_X]
+  exact Finset.prod_nonneg fun e he => hx e ((Finite.mem_toFinset _).mp he).1
+
+/-- The omitted-edge monomial is positive when all edge coordinates are positive. -/
+theorem eval_prod_X_sdiff_pos [PartialOrder R] [ZeroLEOneClass R] [PosMulStrictMono R]
+    [Nontrivial R] [Finite E(G)] (F : Set β) {x : β → R} (hx : ∀ e ∈ E(G), 0 < x e) :
+    0 < eval x (∏ e ∈ (E(G) \ F).toFinite.toFinset, X e) := by
+  rw [map_prod]
+  simp only [eval_X]
+  exact Finset.prod_pos fun e he => hx e ((Finite.mem_toFinset _).mp he).1
+
 /-- **Positivity.** The first Symanzik polynomial is positive at every point whose coordinates on
 the edges are positive. -/
 theorem eval_symanzikU_pos [PartialOrder R] [IsStrictOrderedRing R] [Finite E(G)] {x : β → R}
     (hx : ∀ e ∈ E(G), 0 < x e) : 0 < eval x (symanzikU R G) := by
   rw [symanzikU_eq_sum_prod, map_sum]
   obtain ⟨F₀, hF₀⟩ := G.exists_isSpanningForest
-  refine Finset.sum_pos (fun F _ => ?_) ⟨F₀, by simpa using hF₀⟩
-  rw [map_prod]
-  exact Finset.prod_pos fun e he => by
-    rw [eval_X]
-    exact hx e ((Finite.mem_toFinset _).mp he).1
+  exact Finset.sum_pos (fun F _ => eval_prod_X_sdiff_pos F hx) ⟨F₀, by simpa using hF₀⟩
 
 /-- At nonzero values of the edge variables, the first Symanzik polynomial is the product of all
 the variables times the sum over spanning forests `F` of the products of the inverse variables of
@@ -231,6 +311,16 @@ theorem notMem_vars_symanzikU_of_isBridge [Finite E(G)] (he : G.IsBridge e) :
   rw [Finsupp.mem_support_iff, hn,
     indicator_of_notMem fun h : e ∈ E(G) \ F => h.2 (he.mem_of_isSpanningForest hF)] at hen
   exact hen rfl
+
+/-- The first Symanzik polynomial involves only the variables of the edges of the graph. -/
+theorem vars_symanzikU_subset_edgeSet [Finite E(G)] : ↑(vars (symanzikU R G)) ⊆ E(G) := by
+  intro e he
+  rw [Finset.mem_coe, mem_vars_iff_mem_support] at he
+  obtain ⟨n, hn, hen⟩ := he
+  obtain ⟨F, -, hn⟩ := exists_isSpanningForest_of_mem_support_symanzikU hn
+  rw [Finsupp.mem_support_iff, hn] at hen
+  by_contra heE
+  exact hen (indicator_of_notMem (fun h : e ∈ E(G) \ F => heE h.1) _)
 
 /-- **Deleting an edge.** Multiplying the first Symanzik polynomial of `G` with an edge `e`
 deleted by `X e` gives the sum, over the spanning forests `F` of `G \ e`, of the monomial of the

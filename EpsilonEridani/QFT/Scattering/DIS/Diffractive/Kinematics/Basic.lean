@@ -250,10 +250,8 @@ theorem MX2_eq_Q2_mul_inv_beta_sub_one_add_tMom (g : Bilin V) (hg : g.IsSymm)
 the measured mass of the diffractive system and the inclusive kinematics. -/
 theorem xi_eq_Q2_add_MX2_sub_tMom_div (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V) :
     xi g K = (K.Q2 g + MX2 g K - tMom g K) / (K.Q2 g + K.W2 g - g K.p K.p) := by
-  have hden : K.Q2 g + K.W2 g - g K.p K.p = 2 * g K.p K.q := by
-    rw [DisKinematics.W2_eq_with_Q2 g K hg]
-    ring
-  rw [← two_mul_apply_deltaLost_q_eq_Q2_add_MX2_sub_tMom g hg K, hden,
+  rw [← two_mul_apply_deltaLost_q_eq_Q2_add_MX2_sub_tMom g hg K,
+    DisKinematics.Q2_add_W2_sub_apply_p_p_eq_two_mul g K hg,
     mul_div_mul_left _ _ two_ne_zero, xi]
 
 /-! ### Independence of the lepton momenta

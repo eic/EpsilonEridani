@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.Matroid.Map
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.GroupWithZero.Indicator
 public import Mathlib.Algebra.MvPolynomial.Rename
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
 
 /-!
 # The basis generating polynomial of a matroid
@@ -106,18 +107,10 @@ otherwise: the bases are recorded as distinct squarefree monomials. -/
 theorem coeff_basisGeneratingPolynomial [M.Finite] (n : α →₀ ℕ) :
     (M.basisGeneratingPolynomial R).coeff n =
       if ∃ B, M.IsBase B ∧ ⇑n = B.indicator 1 then 1 else 0 := by
-  -- The monomial of a base `B` has coefficient `1` exactly at the indicator function of `B`.
-  have hcoeff : ∀ B, M.IsBase B →
-      (∏ᶠ e ∈ B, (X e : MvPolynomial α R)).coeff n = if ⇑n = B.indicator 1 then 1 else 0 := by
-    intro B hB
-    have hBf := hB.finite
-    have hcoeffB := coeff_prod_X_pow (R := R) n (fun _ => 1) hBf.toFinset
-    simp only [pow_one] at hcoeffB
-    rw [finprod_mem_eq_finite_toFinset_prod _ hBf, hcoeffB]
-    refine if_congr ?_ rfl rfl
-    simp [DFunLike.ext_iff, funext_iff, Finsupp.indicator_apply, Set.indicator_apply]
   rw [basisGeneratingPolynomial_eq_sum, coeff_sum, Finset.sum_congr rfl fun B hB =>
-    hcoeff B (finite_setOfPred_isBase.mem_toFinset.mp hB), Finset.sum_ite_zero]
+    EpsilonEridani.MvPolynomial.coeff_finprod_X B
+      (finite_setOfPred_isBase.mem_toFinset.mp hB).finite n,
+    Finset.sum_ite_zero]
   · simp
   · exact fun B _ B' _ hB hB' => Set.indicator_one_inj ℕ (hB.symm.trans hB')
 
