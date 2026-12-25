@@ -85,7 +85,8 @@ The spanning-forest deletion results use TauCeti's
   leaves at least `loopNumber (G.restrict F)` edges of `F` outside it, with equality exactly when
   `T ∩ F` is a spanning forest of `G.restrict F`.
 * `Graph.IsSpanningForest.ncard_sdiff_inter_compl_add_ncard_sdiff_inter`: the edges outside a
-  spanning forest number `loopNumber H + loopNumber (G / H)`, counted outside and inside `H`.
+  spanning forest, counted outside and inside `F`, number
+  `loopNumber (G.restrict F) + loopNumber (G / F)`.
 * `Graph.isSpanningForest_restrict_iff_cycleMatroid_isBasis'`: the spanning forests of
   `G.restrict F` are the bases of `F` in the cycle matroid.
 
@@ -612,13 +613,13 @@ theorem IsSpanningForest.ncard_sdiff_inter_eq_loopNumber_restrict_iff {T : Set �
     (hT.isForest_restrict_inter F) (hT.inter_subset_edgeSet_restrict F) (toFinite _) hU
     (h.trans hU.ncard_sdiff_eq_loopNumber.symm)
 
-/-- The edges outside a spanning forest `T` of `G`, counted outside and inside a subgraph `H`,
-number `loopNumber H + loopNumber (G / H)`. -/
-theorem IsSpanningForest.ncard_sdiff_inter_compl_add_ncard_sdiff_inter {H : Graph α β} {T : Set β}
-    (hT : G.IsSpanningForest T) (hle : H ≤ G) :
-    ((E(G) \ T) ∩ E(H)ᶜ).ncard + ((E(G) \ T) ∩ E(H)).ncard =
-      loopNumber H + loopNumber (G.contract E(H)) := by
-  rw [loopNumber_add_contract hle, ← hT.ncard_sdiff_eq_loopNumber, ← sdiff_eq, add_comm]
+/-- The edges outside a spanning forest `T` of `G`, counted outside and inside an edge set `F`,
+number `loopNumber (G.restrict F) + loopNumber (G / F)`. -/
+theorem IsSpanningForest.ncard_sdiff_inter_compl_add_ncard_sdiff_inter {T : Set β}
+    (hT : G.IsSpanningForest T) (F : Set β) :
+    ((E(G) \ T) ∩ Fᶜ).ncard + ((E(G) \ T) ∩ F).ncard =
+      loopNumber (G.restrict F) + loopNumber (G.contract F) := by
+  rw [loopNumber_restrict_add_contract G F, ← hT.ncard_sdiff_eq_loopNumber, ← sdiff_eq, add_comm]
   exact ncard_inter_add_ncard_sdiff_eq_ncard _ _ (toFinite _)
 
 /-- The rank of the dual of the cycle matroid is the loop number. -/

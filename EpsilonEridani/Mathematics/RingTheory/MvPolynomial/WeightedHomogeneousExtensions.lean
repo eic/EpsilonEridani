@@ -6,9 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import Mathlib.Data.Set.Card
 
 /-!
-# Weighted homogeneous components below a given weight
+# Indicator weights and weighted homogeneous components below a given weight
 
 This file extends `Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous`. Mathlib writes every
 polynomial as the finite sum of its weighted homogeneous components, as a `finsum` over all
@@ -17,8 +18,13 @@ weights (`MvPolynomial.sum_weightedHomogeneousComponent`). When the components v
 a rescaling of the variables, which multiplies the component of weight `k` by `c ^ k`
 (`MvPolynomial.IsWeightedHomogeneous.aeval_pow_mul` in TauCeti), becomes a polynomial in `c`.
 
+For the weight `S.indicator 1` counting the variables in a set `S`, a squarefree monomial
+`∏ i ∈ s, X i` has weight the number of its variables in `S`.
+
 ## Main results
 
+* `MvPolynomial.isWeightedHomogeneous_prod_X_indicator`: `∏ i ∈ s, X i` has weight `|s ∩ S|` for
+  the weight `S.indicator 1`.
 * `MvPolynomial.sum_range_weightedHomogeneousComponent`: a polynomial whose components vanish from
   weight `n` on is the sum of its components of weight below `n`.
 -/
@@ -28,6 +34,17 @@ public section
 namespace MvPolynomial
 
 variable {σ R : Type*} [CommSemiring R]
+
+/-- For the weight `S.indicator 1` counting the variables in `S`, the squarefree monomial
+`∏ i ∈ s, X i` is weighted homogeneous of weight the number of elements of `s` in `S`. -/
+theorem isWeightedHomogeneous_prod_X_indicator (s : Finset σ) (S : Set σ) :
+    IsWeightedHomogeneous (S.indicator 1) (∏ i ∈ s, (X i : MvPolynomial σ R))
+      ((s : Set σ) ∩ S).ncard := by
+  classical
+  convert IsWeightedHomogeneous.prod s _ _ fun i _ => isWeightedHomogeneous_X R _ i using 1
+  simp only [Set.indicator_apply, Pi.one_apply, Finset.sum_boole, Nat.cast_id]
+  rw [← Set.ncard_coe_finset, Finset.coe_filter]
+  rfl
 
 /-- A polynomial whose weighted homogeneous components vanish from weight `n` on is the sum of its
 components of weight below `n`. -/
