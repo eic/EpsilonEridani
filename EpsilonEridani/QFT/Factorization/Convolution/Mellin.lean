@@ -5,6 +5,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Particles.Fragmentation.Basic
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 /-!
 
@@ -59,7 +60,7 @@ functions `ℝ → ℝ`, and their convolution theorem is proved for coefficient
 
 - A. The transform and its convergence strip
 - B. Linearity
-- C. Real and natural indices and the bridge to `mellinMoment`
+- C. Real and natural indices and the bridges to `mellinMoment` and `zMoment`
 
 -/
 
@@ -229,7 +230,7 @@ lemma mellinDis_finsetSum {ι : Type*} (s : Finset ι) (g : ι → ℝ → ℝ) 
 
 /-!
 
-## C. Real and natural indices and the bridge to `mellinMoment`
+## C. Real and natural indices and the bridges to `mellinMoment` and `zMoment`
 
 -/
 
@@ -265,6 +266,18 @@ lemma mellinDis_eq_mellinMoment {Flavor : Type}
   rw [mellinDis_natCast_add_one_eq_ofReal]
   simp only [EpsilonEridani.Particles.Parton.PDF.mellinMoment]
   rw [MeasureTheory.integral_Icc_eq_integral_Ioc]
+
+/-- **Bridge to the `z`-moments of a fragmentation family.** `zMoment D n h i Q2` is
+`∫_{[0,1]} z ^ n * D h i z Q2 dz`, so it is the Mellin transform at index `n + 1` of
+`z ↦ D h i z Q2`. As for `mellinDis_eq_mellinMoment`, no assumption on the family is needed. -/
+lemma mellinDis_eq_zMoment {Hadron Flavor : Type}
+    (D : EpsilonEridani.Particles.Fragmentation.Frag Hadron Flavor) (n : ℕ) (h : Hadron)
+    (i : Flavor) (Q2 : ℝ) :
+    mellinDis (fun z => D h i z Q2) ((n : ℂ) + 1)
+      = ((EpsilonEridani.Particles.Fragmentation.zMoment D n h i Q2 : ℝ) : ℂ) := by
+  rw [mellinDis_natCast_add_one_eq_ofReal,
+    EpsilonEridani.Particles.Fragmentation.zMoment_eq_intervalIntegral,
+    intervalIntegral.integral_of_le zero_le_one]
 
 end Convolution
 end Factorization
