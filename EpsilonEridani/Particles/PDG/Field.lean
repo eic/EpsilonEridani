@@ -389,7 +389,9 @@ theorem parseBlankOr_signedScientificChars_append_replicate (d : Decimal) (b : �
         (List.cons_ne_nil _ _) b, parseSignedScientific_cons_minus,
       parseScientific_scientificChars, Option.map_some, Decimal.neg_mk_natAbs_of_neg hd,
       Option.map_some]
-  · rw [← List.singleton_append, ← List.replicate_one,
+  · -- Present the blank sign position as one leading blank of padding, the shape
+    -- `parseBlankOr_replicate_append_append_replicate` trims.
+    rw [← List.singleton_append, ← List.replicate_one,
       parseBlankOr_replicate_append_append_replicate _ (blank_notMem_scientificChars d)
         (scientificChars_ne_nil d) 1 b,
       parseSignedScientific_of_forall_ne_cons_minus (scientificChars_ne_cons_minus d),

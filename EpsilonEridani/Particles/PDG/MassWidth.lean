@@ -653,7 +653,8 @@ example : parseLine ("       2                          2.16E-03          +7.0E-
   decide +kernel
 
 -- A documentation line gives no row.
-example : parseLine "* MASSES, WIDTHS, AND MC ID NUMBERS FROM 2026 EDITION OF RPP".toList = none :=
-  parseLine_cons_star _
+example :
+    parseLine "* MASSES, WIDTHS, AND MC ID NUMBERS FROM 2026 EDITION OF RPP".toList = none := by
+  decide +kernel
 
 end EpsilonEridani.Particles.PDG.MassWidth

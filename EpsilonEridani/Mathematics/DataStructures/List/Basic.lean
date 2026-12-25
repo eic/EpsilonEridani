@@ -78,6 +78,8 @@ theorem splitOn_replicate_append {α : Type*} [BEq α] [LawfulBEq α] {a : α} {
   induction k with
   | zero => simpa using splitOn_eq_singleton hs
   | succ k ih =>
+    -- Present the leading `a` as `[] ++ a :: _`, the shape `splitOn_append_cons_self_of_not_mem`
+    -- splits, with an empty first piece.
     rw [replicate_succ, cons_append, ← nil_append (a :: _),
       splitOn_append_cons_self_of_not_mem not_mem_nil, ih, replicate_succ, cons_append]
 
