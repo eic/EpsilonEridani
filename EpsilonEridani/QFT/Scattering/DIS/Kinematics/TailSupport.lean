@@ -338,16 +338,28 @@ theorem apply_pX_sub_p_nonneg_of_mem_tailEvents (hg : g.IsSymm) (hp : 0 < g p p)
   nlinarith
 
 /-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, the photon of every event of `tailEvents g k p ω` has `p·ℓ ≤ p·k - p·k'`: the
+difference `p·k - p·k' = p·q + p·ℓ` is the energy transfer to the hadrons plus the photon energy,
+and the former is non-negative. -/
+theorem apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents (hg : g.IsSymm)
+    (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {e : RadiativeEvent V}
+    (he : e ∈ tailEvents g k p ω) :
+    g p e.photon ≤ g p k - g p e.kPrime := by
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -⟩ := mem_tailEvents_iff.1 he
+  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon] at hν
+  simp only [map_sub] at hν
+  linarith
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
 `0 < p²`, every event of `tailEvents g k p ω` has `p·k' ≤ p·k`: the difference
 `p·k - p·k' = p·q + p·ℓ` is the energy transfer to the hadrons plus the photon energy, both
 non-negative. -/
 theorem apply_kPrime_le_apply_k_of_mem_tailEvents (hg : g.IsSymm) (hp : 0 < g p p)
     (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {e : RadiativeEvent V} (he : e ∈ tailEvents g k p ω) :
     g p e.kPrime ≤ g p k := by
-  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
-  obtain ⟨rfl, rfl, -, -, -, hpl, -, -, -⟩ := mem_tailEvents_iff.1 he
-  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon] at hν
-  simp only [map_sub] at hν
+  have hν := apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents hg hp hneg he
+  obtain ⟨-, rfl, -, -, -, hpl, -, -, -⟩ := mem_tailEvents_iff.1 he
   linarith
 
 /-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
@@ -361,6 +373,25 @@ theorem apply_k_pos_of_mem_tailEvents (hg : g.IsSymm) (hp : 0 < g p p)
   exact hpk'.trans_le h
 
 /-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, the photon of every event of `tailEvents g k p ω` has a product with every `a` with
+`0 ≤ a²` and `0 ≤ p·a ≤ p·k` in `[0, 2 (p·k) ω / p²]`. For the Minkowski product and a
+future-directed causal `a` this bounds `a·ℓ` by twice the product of the energies of the beam lepton
+and the largest admitted photon in the target rest frame. -/
+theorem apply_photon_mem_Icc_of_mem_tailEvents (hg : g.IsSymm) (hp : 0 < g p p)
+    (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {e : RadiativeEvent V} (he : e ∈ tailEvents g k p ω)
+    {a : V} (ha : 0 ≤ g a a) (hpa : 0 ≤ g p a) (hpak : g p a ≤ g p k) :
+    g a e.photon ∈ Set.Icc 0 (2 * g p k * ω / g p p) := by
+  obtain ⟨-, rfl, -, -, hl, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
+  have hap : 0 ≤ g a e.p := by rwa [hg.eq]
+  have hlp : 0 ≤ g e.photon e.p := by rwa [hg.eq]
+  refine ⟨LinearMap.BilinForm.apply_nonneg_of_apply_self_nonneg hg hp hneg ha hl.ge hap hlp, ?_⟩
+  have h := LinearMap.BilinForm.apply_mul_apply_le_two_mul_apply_mul_apply hg hp hneg ha hl.ge
+    hap hlp
+  rw [hg.eq a e.p, hg.eq e.photon e.p] at h
+  rw [le_div_iff₀ hp, mul_comm]
+  nlinarith [mul_le_mul hpak hlω hpl (hpa.trans hpak)]
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
 `0 < p²` and a beam lepton with `0 ≤ k²`, the true virtuality of an event of
 `tailEvents g k p ω` differs from its electron-method virtuality by at most `4 (p·k) ω / p²`,
 whichever line radiates. In the target rest frame, of target mass `M`, the bound is `4 E E_γ` for
@@ -371,22 +402,13 @@ theorem abs_trueInvariants_Q2_sub_electronMethod_Q2_le (hg : g.IsSymm) (hp : 0 <
     |(e.trueInvariants g l).Q2 - (electronMethod g k p e.kPrime).Q2| ≤ 4 * g p k * ω / g p p := by
   have hkk' := apply_kPrime_le_apply_k_of_mem_tailEvents hg hp hneg he
   have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
-  obtain ⟨rfl, rfl, hk', hpk', hl, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
+  -- Both products with the photon lie in `[0, 2 (p·k) ω / p²]`.
+  obtain ⟨h1, h2⟩ := apply_photon_mem_Icc_of_mem_tailEvents hg hp hneg he hk hpk.le le_rfl
+  obtain ⟨rfl, rfl, hk', hpk', hl, -, -, -, -⟩ := mem_tailEvents_iff.1 he
+  obtain ⟨h3, h4⟩ := apply_photon_mem_Icc_of_mem_tailEvents hg hp hneg he (hk'.symm ▸ hk)
+    hpk'.le hkk'
   rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hl, add_sub_cancel_left, map_sub,
     LinearMap.sub_apply]
-  -- Both products with the photon lie in `[0, 2 (p·k) ω / p²]`.
-  have hbound : ∀ a, 0 ≤ g a a → 0 ≤ g e.p a → g e.p a ≤ g e.p e.k →
-      0 ≤ g a e.photon ∧ g a e.photon ≤ 2 * g e.p e.k * ω / g e.p e.p := fun a ha hpa hpak => by
-    have hap : 0 ≤ g a e.p := by rwa [hg.eq]
-    have hlp : 0 ≤ g e.photon e.p := by rwa [hg.eq]
-    refine ⟨LinearMap.BilinForm.apply_nonneg_of_apply_self_nonneg hg hp hneg ha hl.ge hap hlp, ?_⟩
-    have h := LinearMap.BilinForm.apply_mul_apply_le_two_mul_apply_mul_apply hg hp hneg ha hl.ge
-      hap hlp
-    rw [hg.eq a e.p, hg.eq e.photon e.p] at h
-    rw [le_div_iff₀ hp, mul_comm]
-    nlinarith [mul_le_mul hpak hlω hpl (hpa.trans hpak)]
-  obtain ⟨h1, h2⟩ := hbound e.k hk hpk.le le_rfl
-  obtain ⟨h3, h4⟩ := hbound e.kPrime (hk'.symm ▸ hk) hpk'.le hkk'
   rw [abs_le, show 4 * g e.p e.k * ω / g e.p e.p = 2 * (2 * g e.p e.k * ω / g e.p e.p) by ring]
   constructor <;> linarith
 
@@ -414,12 +436,11 @@ theorem abs_y_sub_le_of_mem_tailSupport_electronMethod (hω : ω < g p k)
     (ht : t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω r) :
     |t.y - r.y| ≤ ω / (g p k - ω) := by
   obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
-  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hν := apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents hg hp hneg he
   obtain ⟨rfl, rfl, -, hpk', -, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
-  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon] at hν
   rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, electronMethod_y]
   -- Write `a = p·k`, `b = p·k'` and `u = p·ℓ`, with `0 ≤ u ≤ ω < a` and `u ≤ a - b < a`.
-  cases l <;> simp only [leptonIn_initialState, leptonIn_finalState, map_sub] at hν ⊢ <;>
+  cases l <;> simp only [leptonIn_initialState, leptonIn_finalState, map_sub] <;>
     generalize g e.p e.k = a at * <;> generalize g e.p e.kPrime = b at * <;>
     generalize g e.p e.photon = u at * <;> have ha : 0 < a - ω := by linarith
   · -- After initial-state emission, `y - y_r = -u b / (a (a - u))`.
@@ -484,15 +505,15 @@ theorem x_eq_of_mem_tailSupport_electronMethod_of_y_nonpos (hy : r.y ≤ 0)
     (ht : t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p ω r) :
     t.x = r.x := by
   obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
-  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hν := apply_photon_le_apply_k_sub_apply_kPrime_of_mem_tailEvents hg hp hneg he
   have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
   obtain ⟨rfl, rfl, -, -, -, hpl, -, -, -⟩ := mem_tailEvents_iff.1 he
   have hνr := electronMethod_y_mul_apply g e.k e.p e.kPrime hpk.ne'
   have hyk : (electronMethod g e.k e.p e.kPrime).y * g e.p e.k ≤ 0 :=
     mul_nonpos_of_nonpos_of_nonneg hy hpk.le
-  rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub] at hν
-  have h0 : g e.p (e.k - e.kPrime) = 0 := by linarith
-  have h0' : g e.p (e.k - e.kPrime) - g e.p e.photon = 0 := by linarith
+  rw [map_sub] at hνr
+  have h0 : g e.p (e.k - e.kPrime) = 0 := by rw [map_sub]; linarith
+  have h0' : g e.p (e.k - e.kPrime) - g e.p e.photon = 0 := by rw [h0]; linarith
   rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, h0',
     electronMethod_x_eq_Q2_div_two_mul_apply, h0]
   simp

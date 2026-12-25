@@ -267,14 +267,16 @@ theorem electronMethod_x_eq_Q2_div (g : Bilin V) (k p kPrime : V) (hpk : g p k �
 /-- The electron-method Bjorken variable is `Q²_e / (2 p·(k - k'))`. -/
 theorem electronMethod_x_eq_Q2_div_two_mul_apply (g : Bilin V) (k p kPrime : V) :
     (electronMethod g k p kPrime).x =
-      (electronMethod g k p kPrime).Q2 / (2 * g p (k - kPrime)) :=
-  ReconstructedInvariants.ofTransfer_x_eq_Q2_div_two_mul_apply g k p _
+      (electronMethod g k p kPrime).Q2 / (2 * g p (k - kPrime)) := by
+  rw [electronMethod_eq_ofTransfer]
+  exact ReconstructedInvariants.ofTransfer_x_eq_Q2_div_two_mul_apply g k p _
 
 /-- The electron-method inelasticity times `p·k` is the energy transfer `p·(k - k')` of the
 lepton, wherever `p·k ≠ 0`. -/
 theorem electronMethod_y_mul_apply (g : Bilin V) (k p kPrime : V) (hpk : g p k ≠ 0) :
-    (electronMethod g k p kPrime).y * g p k = g p (k - kPrime) :=
-  ReconstructedInvariants.ofTransfer_y_mul_apply g k p _ hpk
+    (electronMethod g k p kPrime).y * g p k = g p (k - kPrime) := by
+  rw [electronMethod_eq_ofTransfer]
+  exact ReconstructedInvariants.ofTransfer_y_mul_apply g k p _ hpk
 
 /-- The hadronic-method Bjorken variable is `Q²_h / (2 (p·k) y_h)` wherever `p·k ≠ 0`. -/
 theorem hadronicMethod_x_eq_Q2_div (g : Bilin V) (k p pX : V) (hpk : g p k ≠ 0) :
