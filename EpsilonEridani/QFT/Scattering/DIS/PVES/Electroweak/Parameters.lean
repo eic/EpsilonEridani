@@ -20,7 +20,10 @@ vector/axial coupling pair. The pair `VectorAxialCouplings` describes a generic 
 `γ^μ (g_V - g_A γ⁵)`, used for both the neutral- and the charged-current couplings. With the
 beam-helicity sign `helicitySign`, the coupling of a massless fermion of definite helicity is
 `VectorAxialCouplings.helicityCoupling`, `g_V - λ g_A`, which is `2 g_R` for a
-right-handed and `2 g_L` for a left-handed fermion.
+right-handed and `2 g_L` for a left-handed fermion. The charge-conjugate pair
+`VectorAxialCouplings.chargeConj`, `(-g_V, g_A)`, is the vertex seen by the antiparticle, and the
+parity-conjugate pair `VectorAxialCouplings.parityConj`, `(g_V, -g_A)`, is the parity-reflected
+vertex, which couples helicity `λ` as the original couples `-λ`.
 
 It also defines the neutral-current couplings of an arbitrary fermion as functions of its quantum
 numbers: `chiralCoupling t3 q s2 = T³ - Q sin²θ_W` is the `Z` coupling of a chiral field, and
@@ -76,6 +79,10 @@ right-handed beam and `helicitySign false = -1` for a left-handed one. -/
   by_cases hh : h
   · simp [helicitySign, hh]
   · simp [helicitySign, hh]
+
+/-- Reversing the helicity label negates the helicity sign. -/
+@[simp] lemma helicitySign_not (h : Bool) : helicitySign (!h) = -helicitySign h := by
+  cases h <;> simp
 
 /-- A vector/axial coupling pair `(g_V, g_A)` of one fermion species, describing the vertex
 `γ^μ (g_V - g_A γ⁵)`. The pair is channel-neutral: it carries the effective neutral-current (`Z`)
@@ -202,6 +209,56 @@ theorem helicityCoupling_chargeConj_not (h : Bool) :
   · simp only [helicityCoupling_def, chargeConj_gV, chargeConj_gA, Bool.not_false, Bool.not_true,
       helicitySign_false, helicitySign_true]
     ring
+
+/-- The parity-conjugate coupling pair `(g_V, -g_A)`: the vertex `γ^μ (g_V - g_A γ⁵)` reflected
+by parity, which preserves the vector current and reverses the sign of the axial current. -/
+@[no_expose] def parityConj : VectorAxialCouplings := ⟨c.gV, -c.gA⟩
+
+/-- The parity-conjugate pair has the same vector coupling. -/
+@[simp]
+theorem parityConj_gV : c.parityConj.gV = c.gV :=
+  (rfl)
+
+/-- The parity-conjugate pair has the opposite axial coupling. -/
+@[simp]
+theorem parityConj_gA : c.parityConj.gA = -c.gA :=
+  (rfl)
+
+/-- The parity-conjugate pair exchanges the chiral couplings: its left-handed coupling is `g_R`. -/
+@[simp]
+theorem parityConj_gL : c.parityConj.gL = c.gR := by
+  rw [gL_def, gR_def, parityConj_gV, parityConj_gA]
+  ring
+
+/-- The parity-conjugate pair exchanges the chiral couplings: its right-handed coupling is
+`g_L`. -/
+@[simp]
+theorem parityConj_gR : c.parityConj.gR = c.gL := by
+  rw [gL_def, gR_def, parityConj_gV, parityConj_gA]
+  ring
+
+/-- Parity conjugation of coupling pairs is an involution. -/
+@[simp]
+theorem parityConj_parityConj : c.parityConj.parityConj = c := by
+  ext <;> simp
+
+/-- A coupling pair is parity-invariant exactly when its axial coupling vanishes. -/
+theorem parityConj_eq_self_iff : c.parityConj = c ↔ c.gA = 0 := by
+  obtain ⟨cV, cA⟩ := c
+  rw [parityConj, mk.injEq]
+  constructor
+  · rintro ⟨-, h⟩
+    linarith
+  · rintro (h : cA = 0)
+    simp [h]
+
+/-- The parity-conjugate vertex couples a fermion of helicity `λ` as the original vertex couples
+one of helicity `-λ`: `g_V + λ g_A`. -/
+@[simp]
+theorem helicityCoupling_parityConj (h : Bool) :
+    c.parityConj.helicityCoupling h = c.helicityCoupling (!h) := by
+  rw [helicityCoupling_def, helicityCoupling_def, parityConj_gV, parityConj_gA, helicitySign_not]
+  ring
 
 end VectorAxialCouplings
 

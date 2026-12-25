@@ -78,6 +78,10 @@ used in this file.
   coupling `a + λ b` affine in the helicity sign
   (`CrossSection.add_helicitySign_mul_mul_dSigmaDxDQ2` and its `true_sub_false` and
   `true_add_false` corollaries).
+* `CrossSection.neutralCurrent_not`: reversing the beam helicity is the same as the parity
+  reflection `VectorAxialCouplings.parityConj` of the couplings together with
+  `NeutralCurrentStructureFunctions.parityConj` of the hadronic input, which negates the
+  parity-odd structure functions.
 * `CrossSection.neutralCurrent_true_add_false_div_two`: for every charge `q` and couplings `ℓ`,
   the helicity average is the unpolarised cross section `Inclusive.dSigmaDxDQ2` at the fixed sign
   `-1` of the parity-odd term (the beam enters only through `q` and `ℓ`, charge-conjugated for an
@@ -164,6 +168,48 @@ structure NeutralCurrentStructureFunctions where
   zBosonF2 : ℝ
   /-- `F₃^Z`. -/
   zBosonF3 : ℝ
+
+namespace NeutralCurrentStructureFunctions
+
+variable (H : NeutralCurrentStructureFunctions)
+
+/-- The parity-conjugate hadronic input: the parity-odd structure functions `F₃^{γZ}` and `F₃^Z`
+change sign, the parity-even ones are unchanged. It is the hadronic input of the
+parity-reflected currents. -/
+def parityConj : NeutralCurrentStructureFunctions :=
+  { H with gammaZF3 := -H.gammaZF3, zBosonF3 := -H.zBosonF3 }
+
+@[simp] theorem parityConj_photonF1 : H.parityConj.photonF1 = H.photonF1 := (rfl)
+
+@[simp] theorem parityConj_photonF2 : H.parityConj.photonF2 = H.photonF2 := (rfl)
+
+@[simp] theorem parityConj_gammaZF1 : H.parityConj.gammaZF1 = H.gammaZF1 := (rfl)
+
+@[simp] theorem parityConj_gammaZF2 : H.parityConj.gammaZF2 = H.gammaZF2 := (rfl)
+
+@[simp] theorem parityConj_gammaZF3 : H.parityConj.gammaZF3 = -H.gammaZF3 := (rfl)
+
+@[simp] theorem parityConj_zBosonF1 : H.parityConj.zBosonF1 = H.zBosonF1 := (rfl)
+
+@[simp] theorem parityConj_zBosonF2 : H.parityConj.zBosonF2 = H.zBosonF2 := (rfl)
+
+@[simp] theorem parityConj_zBosonF3 : H.parityConj.zBosonF3 = -H.zBosonF3 := (rfl)
+
+/-- Parity conjugation of the hadronic input is an involution. -/
+@[simp]
+theorem parityConj_parityConj : H.parityConj.parityConj = H := by
+  ext <;> simp
+
+/-- The hadronic input is parity-invariant exactly when both parity-odd structure functions
+vanish. -/
+theorem parityConj_eq_self_iff : H.parityConj = H ↔ H.gammaZF3 = 0 ∧ H.zBosonF3 = 0 := by
+  rw [NeutralCurrentStructureFunctions.ext_iff]
+  simp only [parityConj_photonF1, parityConj_photonF2, parityConj_gammaZF1, parityConj_gammaZF2,
+    parityConj_gammaZF3, parityConj_zBosonF1, parityConj_zBosonF2, parityConj_zBosonF3,
+    true_and]
+  grind
+
+end NeutralCurrentStructureFunctions
 
 section
 
@@ -537,6 +583,24 @@ theorem gammaZTerm_electron_true_sub_false (s2 : ℝ) :
           + (smTreeLevelCouplings s2).electron.leptonWeakCharge * (Yminus y * (x * F3))) := by
   rw [gammaZTerm_true_sub_false, smTreeLevelCouplings_electron_leptonWeakCharge,
     smTreeLevelCouplings_electron]
+  ring
+
+/-- **Parity.** Reversing the beam helicity is the same as reflecting the couplings and the
+hadronic input by parity: the cross section at helicity `-λ` equals the cross section at
+helicity `λ` with the lepton's axial coupling and the parity-odd structure functions negated. -/
+theorem neutralCurrent_not :
+    neutralCurrent K M x Q2 y q η ℓ H (!h) =
+      neutralCurrent K M x Q2 y q η ℓ.parityConj H.parityConj h := by
+  simp only [neutralCurrent_def, dSigmaDxDQ2_def, crossSectionBracket_def,
+    VectorAxialCouplings.helicityCoupling_parityConj, helicitySign_not,
+    NeutralCurrentStructureFunctions.parityConj_photonF1,
+    NeutralCurrentStructureFunctions.parityConj_photonF2,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF1,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF2,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF3,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF1,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF2,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF3]
   ring
 
 end
