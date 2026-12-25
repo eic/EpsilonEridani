@@ -10,9 +10,10 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
 import Mathlib.Analysis.Real.Sqrt
-import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
+import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
 # Pairings with an isotropic vector
@@ -31,6 +32,8 @@ both prescribed pairings.
 * `TauCeti.LinearAlgebra.BilinearForm.HodgeIndex`, specifically
   `LinearMap.BilinForm.apply_sq_le_of_apply_eq_zero` and
   `LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero`.
+* `TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank` supplies the common
+  orthogonal direction before imposing strict negativity.
 -/
 
 public section
@@ -65,35 +68,17 @@ theorem exists_apply_self_neg_of_two_lt_finrank [FiniteDimensional K V]
     (hg : g.IsSymm) (hnd : g.Nondegenerate) (hdim : 2 < Module.finrank K V)
     (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
     ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
-  let W := g.orthogonal (Submodule.span K ({p, q} : Set V))
-  have hW : 0 < Module.finrank K W := by
-    have hspan := finrank_span_le_ncard (R := K) ({p, q} : Set V)
-      ((Set.finite_singleton q).insert p)
-    have hcard : ({p, q} : Set V).ncard ≤ 2 := by
-      simpa using Set.ncard_insert_le p ({q} : Set V)
-    rw [g.finrank_orthogonal hnd]
-    omega
-  obtain ⟨w, hw⟩ := (Module.finrank_pos_iff_exists_ne_zero (R := K) (M := W)).mp hW
-  have hpw : g p (w : V) = 0 := g.mem_orthogonal_iff.mp w.property p
-    (Submodule.subset_span (by simp))
-  have hqw : g q (w : V) = 0 := g.mem_orthogonal_iff.mp w.property q
-    (Submodule.subset_span (by simp))
+  obtain ⟨w, hw, hwzero⟩ :=
+    TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank ![g p, g q]
+      (by simpa using hdim)
+  have hpw : g p w = 0 := by simpa using hwzero 0
+  have hqw : g q w = 0 := by simpa using hwzero 1
   have hwp := (hg.eq _ _).trans hpw
   refine ⟨w, hpw, hqw, lt_of_le_of_ne (hneg _ hwp) ?_⟩
   intro hzero
-  exact hw (Subtype.ext (hnd.1 _ (g.apply_eq_zero_of_apply_self_eq_zero hg hp.ne' hneg hwp hzero)))
+  exact hw (hnd.1 _ (g.apply_eq_zero_of_apply_self_eq_zero hg hp.ne' hneg hwp hzero))
 
 end OrderedField
-
-private theorem projected_pairing_div_bounds {D d r : ℝ} (hD : 0 ≤ D) (hr : 0 ≤ r)
-    (h : d ^ 2 ≤ D * r) : d / D * D = d ∧ d ^ 2 / D ≤ r := by
-  have hd : D = 0 → d = 0 := by
-    intro hzero
-    exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using h)
-  refine ⟨div_mul_cancel_of_imp hd, ?_⟩
-  rcases hD.eq_or_lt with hzero | hpos
-  · simpa only [← hzero, div_zero] using hr
-  · exact (div_le_iff₀ hpos).2 (h.trans_eq (mul_comm D r))
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (g : LinearMap.BilinForm ℝ V) {p q : V}
 
@@ -113,14 +98,18 @@ private theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
   have hD : 0 ≤ D := neg_nonpos.mp (hzz ▸ hneg z hz)
   have hwp := (hg.eq _ _).trans hpw
   let d := c - g p q * u / g p p
-  have hcomponent : d / D * D = d ∧ d ^ 2 / D ≤ u ^ 2 / g p p :=
-    projected_pairing_div_bounds hD (by positivity) h
+  have hbound : d ^ 2 ≤ D * (u ^ 2 / g p p) := h
+  have hcancel : d / D * D = d := by
+    apply div_mul_cancel_of_imp
+    intro hzero
+    exact (sq_nonpos_iff d).mp (by simpa only [hzero, zero_mul] using hbound)
   have hcomponent_sq : (-(d / D)) ^ 2 * -D = -(d ^ 2 / D) := by
     calc
       _ = -((d / D) * (d / D * D)) := by ring
-      _ = _ := by rw [hcomponent.1]; ring
+      _ = _ := by rw [hcancel]; ring
   -- The transverse component fills the gap left by the prescribed projection.
-  have hroom : 0 ≤ u ^ 2 / g p p - d ^ 2 / D := sub_nonneg.mpr hcomponent.2
+  have hroom : 0 ≤ u ^ 2 / g p p - d ^ 2 / D :=
+    sub_nonneg.mpr (div_le_of_le_mul₀ hD (by positivity) (hbound.trans_eq (mul_comm _ _)))
   let scale := √((u ^ 2 / g p p - d ^ 2 / D) / (-g w w))
   have hscale : scale ^ 2 * (-g w w) = u ^ 2 / g p p - d ^ 2 / D :=
     (eq_div_iff (neg_pos.mpr hww).ne').1
@@ -140,7 +129,7 @@ private theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
     linear_combination (norm := (field_simp [hp.ne']; ring)) -hscale + hcomponent_sq
   · simp [map_add, map_smul, hzp, hpw, div_mul_cancel₀ _ hp.ne']
   · simp only [map_add, map_smul, smul_eq_mul, hqz, hqw, mul_zero, add_zero, hg.eq q p]
-    rw [neg_mul_neg, hcomponent.1]
+    rw [neg_mul_neg, hcancel]
     dsimp only [d]
     ring
 
