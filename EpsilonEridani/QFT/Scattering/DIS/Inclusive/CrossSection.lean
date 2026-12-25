@@ -265,13 +265,6 @@ lemma crossSectionBracket_const_mul (M s x Q2 y c F1 F2 F3 : ℝ) :
   simp only [crossSectionBracket_def]
   ring
 
-/-- The bracket is odd in the structure functions. -/
-lemma crossSectionBracket_neg (M s x Q2 y F1 F2 F3 : ℝ) :
-    crossSectionBracket M s x Q2 y (-F1) (-F2) (-F3) =
-      -crossSectionBracket M s x Q2 y F1 F2 F3 := by
-  simp only [crossSectionBracket_def]
-  ring
-
 /-- The bracket vanishes when all three structure functions vanish. -/
 @[simp] lemma crossSectionBracket_zero (M s x Q2 y : ℝ) :
     crossSectionBracket M s x Q2 y 0 0 0 = 0 := by
@@ -319,11 +312,6 @@ lemma dSigmaDxDQ2_const_mul (K M s x Q2 y c F1 F2 F3 : ℝ) :
     dSigmaDxDQ2 K M s x Q2 y (c * F1) (c * F2) (c * F3) =
       c * dSigmaDxDQ2 K M s x Q2 y F1 F2 F3 := by
   rw [dSigmaDxDQ2_def, dSigmaDxDQ2_def, crossSectionBracket_const_mul, mul_left_comm]
-
-/-- The inclusive cross section is odd in the structure functions. -/
-lemma dSigmaDxDQ2_neg (K M s x Q2 y F1 F2 F3 : ℝ) :
-    dSigmaDxDQ2 K M s x Q2 y (-F1) (-F2) (-F3) = -dSigmaDxDQ2 K M s x Q2 y F1 F2 F3 := by
-  rw [dSigmaDxDQ2_def, dSigmaDxDQ2_def, crossSectionBracket_neg, mul_neg]
 
 /-- The inclusive cross section vanishes when all three structure functions vanish. -/
 @[simp] lemma dSigmaDxDQ2_zero (K M s x Q2 y : ℝ) :

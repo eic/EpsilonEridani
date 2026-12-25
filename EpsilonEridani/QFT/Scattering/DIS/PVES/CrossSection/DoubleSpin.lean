@@ -29,10 +29,11 @@ and `F₃`. The spin-dependent difference is therefore twice the inclusive cross
 `Inclusive.dSigmaDxDQ2` at zero target mass with `F₁ → -g₅`, `F₂ → -g₄`, `F₃ → 2 g₁`
 (`CrossSection.neutralCurrentSpinDifference`). As in `CrossSection.neutralCurrent`, the
 effective structure functions are the coupling-weighted sums
-`g_i = q² g_i^γ + q (η c_Z) g_i^{γZ} + (η c_Z)² g_i^Z` with `c_Z = g_V - λ g_A`, and the beam
-helicity sits in the parity-odd slot, so it multiplies the antisymmetric structure `g₁`
-and not the symmetric `g₄`, `g₅`. The electromagnetic current conserves parity, so it has no
-`g₄^γ` or `g₅^γ`. In terms of `Y₊`, `Y₋` and `g_L = g₄ - 2 x g₅` this is the familiar form
+`g_i = q² g_i^γ + q (η c_Z) g_i^{γZ} + (η c_Z)² g_i^Z` with `c_Z = g_V - λ g_A`, and the
+explicit helicity sign sits in the parity-odd slot, so beyond the coupling `c_Z` it multiplies
+only the antisymmetric structure `g₁`, not the symmetric `g₄`, `g₅`. The electromagnetic current
+conserves parity, so it has no `g₄^γ` or `g₅^γ`. In terms of `Y₊`, `Y₋` and `g_L = g₄ - 2 x g₅`
+this is the familiar form
 `Δσ = 2 (K / (x Q²)) (-Y₊ g₄ - 2 λ Y₋ x g₁ + y² g_L)`
 (`CrossSection.neutralCurrentSpinDifference_eq_FL`). The structure functions `g₂` and `g₃` and the
 target-mass terms enter only at order `M² / Q²` for a longitudinally polarised target and are
