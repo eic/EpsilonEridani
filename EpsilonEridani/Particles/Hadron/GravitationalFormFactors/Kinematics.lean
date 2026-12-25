@@ -299,18 +299,6 @@ theorem exists_spectator (hd : 2 ≤ d) :
   exact ⟨e, hP, by simpa using h 1,
     K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
 
-/-- A vector orthogonal to the average momentum `P` and the transfer `Δ` is orthogonal to the
-incoming momentum `p = P - Δ / 2`. -/
-lemma minkowskiProduct_p_eq_zero_of_spectator {e : Vector d} (hPe : ⟪K.avgMomentum, e⟫ₘ = 0)
-    (hΔe : ⟪K.delta, e⟫ₘ = 0) : ⟪K.p, e⟫ₘ = 0 := by
-  simp [K.p_eq_avgMomentum_sub, hPe, hΔe]
-
-/-- A vector orthogonal to the average momentum `P` and the transfer `Δ` is orthogonal to the
-outgoing momentum `p' = P + Δ / 2`. -/
-lemma minkowskiProduct_pPrime_eq_zero_of_spectator {e : Vector d} (hPe : ⟪K.avgMomentum, e⟫ₘ = 0)
-    (hΔe : ⟪K.delta, e⟫ₘ = 0) : ⟪K.pPrime, e⟫ₘ = 0 := by
-  simp [K.pPrime_eq_avgMomentum_add, hPe, hΔe]
-
 /-- A forward transition `p = p'` has a spectator as soon as there is one spatial dimension: the
 transfer vanishes, so a space-like vector orthogonal to `P = p` suffices. -/
 theorem exists_spectator_of_p_eq_pPrime (hd : 1 ≤ d) (h : K.p = K.pPrime) :

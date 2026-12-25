@@ -27,7 +27,8 @@ They are the identities for two vectors of equal Minkowski square of
 stated with the arguments in the order `P`, `p`, `p'`, `Δ`; the other order follows from
 `Lorentz.Vector.minkowskiProduct_symm`, except for `P · Δ = 0`, which is stated in both orders.
 The squares and `P · Δ = 0` are `@[simp]`; the other pairings are rewrite lemmas, since `simp`
-cannot reorient a pairing.
+cannot reorient a pairing. A vector orthogonal to `P` and `Δ` is orthogonal to `p` and `p'`
+(`minkowskiProduct_p_eq_zero_of_spectator`, `minkowskiProduct_pPrime_eq_zero_of_spectator`).
 
 The spatial part of `P` is the average of those of `p` and `p'` (`spatialPart_avgMomentum_eq`),
 and under a Lorentz transformation `Λ` of the pair, `P`, `Δ` and `t` transform accordingly:
@@ -192,6 +193,18 @@ lemma minkowskiProduct_p_add_pPrime_eq (w : Vector d) :
     ⟪K.p + K.pPrime, w⟫ₘ = 2 * ⟪K.avgMomentum, w⟫ₘ := by
   simp [avgMomentum_def]
   ring
+
+/-- A vector orthogonal to the average momentum `P` and the transfer `Δ` is orthogonal to the
+incoming momentum `p = P - Δ / 2`. -/
+lemma minkowskiProduct_p_eq_zero_of_spectator {e : Vector d} (hPe : ⟪K.avgMomentum, e⟫ₘ = 0)
+    (hΔe : ⟪K.delta, e⟫ₘ = 0) : ⟪K.p, e⟫ₘ = 0 := by
+  simp [K.p_eq_avgMomentum_sub, hPe, hΔe]
+
+/-- A vector orthogonal to the average momentum `P` and the transfer `Δ` is orthogonal to the
+outgoing momentum `p' = P + Δ / 2`. -/
+lemma minkowskiProduct_pPrime_eq_zero_of_spectator {e : Vector d} (hPe : ⟪K.avgMomentum, e⟫ₘ = 0)
+    (hΔe : ⟪K.delta, e⟫ₘ = 0) : ⟪K.pPrime, e⟫ₘ = 0 := by
+  simp [K.pPrime_eq_avgMomentum_add, hPe, hΔe]
 
 /-- The spatial part of the average momentum is the average of the two spatial momenta. -/
 lemma spatialPart_avgMomentum_eq :

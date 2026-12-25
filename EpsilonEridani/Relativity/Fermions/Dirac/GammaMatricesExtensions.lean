@@ -32,7 +32,8 @@ Consequences of Physlib's Clifford relation `Fermion.Dirac.gammaMatrix_anticomm`
 
 The spin tensor `σ^{vw} = (i/2) [/v, /w]` is bundled as the real-bilinear map
 `EpsilonEridani.sigmaMatrix`, applied as `σ^{vw} = sigmaMatrix v w`; it is antisymmetric
-(`sigmaMatrix_swap`) and equals `i (/v /w - v · w)`
+(`sigmaMatrix_swap`), `i σ^{vw} = (/w /v - /v /w) / 2` (`I_smul_sigmaMatrix`), and it equals
+`i (/v /w - v · w)`
 (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub`), so for Minkowski-orthogonal `v, w` it is
 `i /v /w` (`sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero`), and it commutes
 with `γ⁵` (`EpsilonEridani.commute_gamma5_sigmaMatrix`). With `γ⁵` it
@@ -161,6 +162,14 @@ theorem sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero {v w :
     (h : ⟪v, w⟫ₘ = 0) :
     sigmaMatrix v w = Complex.I • (gammaMatrix v * gammaMatrix w) := by
   rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_sub, h, zero_smul, sub_zero]
+
+/-- The spin tensor times `i` is half the commutator of the Clifford products in reverse order,
+`i σ^{vw} = (/w /v - /v /w) / 2`. -/
+theorem I_smul_sigmaMatrix (v w : Lorentz.Vector) :
+    Complex.I • sigmaMatrix v w =
+      (2⁻¹ : ℂ) • (gammaMatrix w * gammaMatrix v - gammaMatrix v * gammaMatrix w) := by
+  rw [sigmaMatrix_def, smul_smul]
+  match_scalars <;> simp [div_eq_mul_inv, ← mul_assoc, Complex.I_mul_I]
 
 /-- The spin endomorphism `γ⁰ γ·v` used in the vector bilinear. -/
 noncomputable def vectorSpinInsertion : Lorentz.Vector →ₗ[ℝ] Module.End ℂ Dirac :=

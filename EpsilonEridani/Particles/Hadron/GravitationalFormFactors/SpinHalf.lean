@@ -45,21 +45,29 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   identity, `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
   (`SpinHalf.formFactorSandwich_eq_gordon`, for the sandwiched vertex
   `SpinHalf.formFactorSandwich`).
+* The sandwiched vertex is symmetric (`SpinHalf.formFactorSandwich_comm`) and additive
+  (`SpinHalf.formFactorSandwich_add`, `SpinHalf.formFactorSandwich_sub`,
+  `SpinHalf.formFactorSandwich_zero`) like the vertex.
 * Contracted with `Δ` on the mass shell only the `Cbar` term survives, `M Cbar Δ^ν ψbar' ψ`
-  (`SpinHalf.formFactorSandwich_delta_left`), and in the forward direction the vertex is
-  `(A p^μ p^ν / M + Cbar M g^{μν})` times the identity
-  (`SpinHalf.formFactorSandwich_of_p_eq_pPrime`), so for spinors normalised to
+  (`SpinHalf.formFactorSandwich_delta_left`, `SpinHalf.formFactorSandwich_delta_right`, and
+  between on-shell spinors `SpinHalf.diracBilinear_formFactorVertex_delta_left`), so off the
+  forward direction the vertex is conserved exactly when `Cbar = 0`
+  (`SpinHalf.forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff`). In the forward
+  direction the vertex is `(A p^μ p^ν / M + Cbar M g^{μν})` times the identity
+  (`SpinHalf.formFactorSandwich_of_p_eq_pPrime`,
+  `SpinHalf.diracBilinear_formFactorVertex_of_p_eq_pPrime`), so for spinors normalised to
   `ψbar ψ = 2M` its matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`.
 * Uniqueness: the on-shell matrix elements of the vertex determine `A` and `Cbar` at every
   transition and, off the forward direction, `B` and `C`
   (`SpinHalf.forall_diracBilinear_formFactorVertex_eq_iff`). The four structures are therefore
   linearly independent on the mass shell when `Q² ≠ 0`
-  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff`). Given a spectator `e`, a non-null
-  vector orthogonal to `P` and `Δ`
-  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff_of_spectator`), the trace of the
+  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff`), and given a spectator `e`, a non-null
+  vector orthogonal to `P` and `Δ`, already at that transition
+  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff_of_spectator`). The trace of the
   sandwiched vertex is a spin-zero decomposition `SpinZero.formFactorTensor`
   (`SpinHalf.trace_formFactorSandwich`), whose coefficients the spin-zero uniqueness
-  theorem reads off, and the trace against `/e` evaluated on `(P, e)` gives `A + B`.
+  theorem reads off. The trace against `/e` of the vertex evaluated on `(P, e)` is
+  `(A + B) P² t e²`, so it fixes `A + B` only when `Q² ≠ 0`.
 
 ## The form factors as functions of `Q²`
 
@@ -71,7 +79,12 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   the on-shell matrix elements `Θ a K v w ψ' ψ` of the part `a` at the elastic transition `K` are
   the Dirac bilinears of the decomposition with the values of `F` at `Q² = K.Q2`, and that `gffB`
   and `gffC` are continuous in `Q²`. The matrix elements of a set of parts then sum to the
-  Dirac bilinear with the summed form factors (`SpinHalf.HasFormFactors.sum_eq`). That the
+  Dirac bilinear with the summed form factors (`SpinHalf.HasFormFactors.sum_eq`). The sum is
+  conserved exactly when the non-conserved form factors cancel at every `Q² ≠ 0`
+  (`SpinHalf.HasFormFactors.forall_sum_apply_delta_left_eq_zero_iff`), and it has the forward
+  matrix element `2 p^μ p^ν` of the energy-momentum tensor exactly when the momentum form factors
+  sum to one at `Q² = 0` and the non-conserved ones to zero
+  (`SpinHalf.HasFormFactors.forall_sum_apply_eq_of_p_eq_pPrime_iff`). That the
   coefficients depend on the transition only through `Q²`, that the four structures exhaust
   what covariance, parity, time reversal and hermiticity allow, and the continuity, are assumed
   and not proved here.
@@ -204,6 +217,22 @@ def formFactorSandwich (A B C Cbar : ℝ) (v w : Vector 3) : Matrix (Fin 4) (Fin
 theorem formFactorSandwich_def (A B C Cbar : ℝ) (v w : Vector 3) :
     formFactorSandwich K A B C Cbar v w = N' * formFactorVertex K A B C Cbar v w * N := (rfl)
 
+/-- The sandwiched vertex is symmetric in its two vectors. -/
+theorem formFactorSandwich_comm (A B C Cbar : ℝ) (v w : Vector 3) :
+    formFactorSandwich K A B C Cbar v w = formFactorSandwich K A B C Cbar w v := by
+  rw [formFactorSandwich_def, formFactorSandwich_def, formFactorVertex_comm]
+
+/-- The sandwiched vertex with all coefficients zero vanishes. -/
+@[simp]
+theorem formFactorSandwich_zero (v w : Vector 3) : formFactorSandwich K 0 0 0 0 v w = 0 := by
+  rw [formFactorSandwich_def, formFactorVertex_zero, mul_zero, zero_mul]
+
+/-- The sandwiched vertex is additive in its coefficients. -/
+theorem formFactorSandwich_add (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3) :
+    formFactorSandwich K A B C Cbar v w + formFactorSandwich K A' B' C' Cbar' v w =
+      formFactorSandwich K (A + A') (B + B') (C + C') (Cbar + Cbar') v w := by
+  simp only [formFactorSandwich_def, ← formFactorVertex_add, mul_add, add_mul]
+
 /-- The difference of two sandwiched vertices is the sandwiched vertex of the differences of the
 coefficients. -/
 theorem formFactorSandwich_sub (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3) :
@@ -236,6 +265,7 @@ theorem formFactorSandwich_eq_gordon (A B C Cbar : ℝ) (v w : Vector 3) :
 vertex leaves only the non-conserved term: `Δ_μ ψbar' Γ^{μν} ψ = M Cbar Δ^ν ψbar' ψ`. The `A`
 and `B` structures drop out because `P · Δ = 0` and `ψbar' /Δ ψ = 0`, the `C` structure because it
 is transverse to `Δ`. -/
+@[simp]
 theorem formFactorSandwich_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
     formFactorSandwich K A B C Cbar K.delta w =
       ((Cbar * T.mass * ⟪K.delta, w⟫ₘ : ℝ) : ℂ) • (N' * N) := by
@@ -246,6 +276,56 @@ theorem formFactorSandwich_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
   rw [formFactorSandwich_eq_gordon, K.minkowskiProduct_avgMomentum_delta_eq_zero,
     K.minkowskiProduct_delta_self_eq, hΔ]
   simp
+
+/-- Contracted with the transfer `Δ` in the second slot on the mass shell, the vertex leaves only
+the non-conserved term: `ψbar' Γ^{μν} Δ_ν ψ = M Cbar Δ^μ ψbar' ψ`. -/
+@[simp]
+theorem formFactorSandwich_delta_right (A B C Cbar : ℝ) (v : Vector 3) :
+    formFactorSandwich K A B C Cbar v K.delta =
+      ((Cbar * T.mass * ⟪K.delta, v⟫ₘ : ℝ) : ℂ) • (N' * N) := by
+  rw [formFactorSandwich_comm, formFactorSandwich_delta_left]
+
+/-- **Conservation at one transition, between on-shell spinors.** For `/p' ψ' = M ψ'` and
+`/p ψ = M ψ`, `Δ_μ ψbar' Γ^{μν} ψ = M Cbar Δ^ν ψbar' ψ`. -/
+theorem diracBilinear_formFactorVertex_delta_left (A B C Cbar : ℝ) (w : Vector 3)
+    {ψ' ψ : Fin 4 → ℂ} (hψ' : slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ')
+    (hψ : slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ) :
+    diracBilinear ψ' (formFactorVertex K A B C Cbar K.delta w) ψ =
+      ((Cbar * T.mass * ⟪K.delta, w⟫ₘ : ℝ) : ℂ) * diracBilinear ψ' 1 ψ := by
+  rw [← diracBilinear_smul]
+  refine (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self T.mass_ne_zero).mp ?_ ψ' ψ hψ' hψ
+  rw [← formFactorSandwich_def, formFactorSandwich_delta_left, mul_smul_comm, mul_one,
+    smul_mul_assoc]
+
+/-- Off the forward direction the vertex is conserved between on-shell spinors,
+`Δ_μ ψbar' Γ^{μν} ψ = 0`, exactly when its non-conserved coefficient vanishes. -/
+theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p ≠ K.pPrime)
+    (A B C Cbar : ℝ) :
+    (∀ w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        diracBilinear ψ' (formFactorVertex K A B C Cbar K.delta w) ψ = 0) ↔ Cbar = 0 := by
+  refine ⟨fun h => ?_, fun h w ψ' ψ hψ' hψ => by
+    rw [diracBilinear_formFactorVertex_delta_left K A B C Cbar w hψ' hψ, h]
+    simp⟩
+  have ht : K.tMom ≠ 0 := fun ht => hK (K.tMom_eq_zero_iff.mp ht)
+  have hs : formFactorSandwich K A B C Cbar K.delta K.delta = 0 := by
+    have hz := (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self T.mass_ne_zero
+      (B := 0)).mpr fun ψ' ψ hψ' hψ => by rw [h K.delta ψ' ψ hψ' hψ, diracBilinear_zero]
+    rwa [mul_zero, zero_mul, ← formFactorSandwich_def] at hz
+  -- the trace of `M Cbar t (/p' + M)(/p + M)` is `M Cbar t (8 M² - 2t)`
+  have h1 := congrArg trace hs
+  rw [formFactorSandwich_delta_left, trace_smul,
+    trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, ← K.delta_def,
+    K.minkowskiProduct_delta_self_eq, trace_zero, smul_eq_mul] at h1
+  have h2 : Cbar * T.mass * K.tMom * (8 * T.mass ^ 2 - 2 * K.tMom) = 0 := by
+    exact_mod_cast h1
+  have hτ : 8 * T.mass ^ 2 - 2 * K.tMom ≠ 0 := by
+    nlinarith [sq_pos_of_ne_zero T.mass_ne_zero, K.tMom_nonpos]
+  exact (mul_eq_zero.mp ((mul_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right hτ)).resolve_right
+    ht)).resolve_right T.mass_ne_zero
 
 /-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is
 `A p^μ p^ν / M + Cbar M g^{μν}` times the identity; for spinors normalised to `ψbar ψ = 2M` its
@@ -269,6 +349,20 @@ theorem formFactorSandwich_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cbar : ℝ
   field_simp
   ring
 
+/-- **The forward vertex, between on-shell spinors.** In the forward direction `p = p'`, for
+`/p ψ' = M ψ'` and `/p ψ = M ψ`, `ψbar' Γ^{μν} ψ = (A p^μ p^ν / M + Cbar M g^{μν}) ψbar' ψ`. -/
+theorem diracBilinear_formFactorVertex_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cbar : ℝ)
+    (v w : Vector 3) {ψ' ψ : Fin 4 → ℂ} (hψ' : slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ')
+    (hψ : slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ) :
+    diracBilinear ψ' (formFactorVertex K A B C Cbar v w) ψ =
+      ((A / T.mass * (⟪K.p, v⟫ₘ * ⟪K.p, w⟫ₘ) + Cbar * T.mass * ⟪v, w⟫ₘ : ℝ) : ℂ) *
+        diracBilinear ψ' 1 ψ := by
+  rw [← diracBilinear_smul]
+  refine (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self T.mass_ne_zero).mp ?_ ψ' ψ hψ' hψ
+  rw [← formFactorSandwich_def, formFactorSandwich_of_p_eq_pPrime K h, mul_smul_comm, mul_one,
+    smul_mul_assoc]
+
 /-! ### Linear independence on the mass shell -/
 
 /-- **The trace of the sandwiched vertex is a spin-zero decomposition.** The trace of the
@@ -281,19 +375,13 @@ theorem trace_formFactorSandwich (A B C Cbar : ℝ) (v w : Vector 3) :
         (2 * (8 * T.mass ^ 2 - 2 * K.tMom) * C / T.mass)
         ((8 * T.mass ^ 2 - 2 * K.tMom) * Cbar / (2 * T.mass)) v w : ℂ) := by
   have hM : (T.mass : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr T.mass_ne_zero
-  -- `tr((/p' + M) /u (/p + M)) = 4M (p' + p)·u = 8M P·u`
-  have hS (u : Vector 3) : trace (N' * slash u * N) = 8 * (T.mass : ℂ) * ⟪K.avgMomentum, u⟫ₘ := by
-    have h : (⟪K.p + K.pPrime, u⟫ₘ : ℂ) = 2 * ⟪K.avgMomentum, u⟫ₘ := by
-      exact_mod_cast K.minkowskiProduct_p_add_pPrime_eq u
-    rw [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
-      minkowskiProduct_symm u K.p]
-    push_cast [map_add, _root_.add_apply] at h
-    linear_combination 4 * (T.mass : ℂ) * h
   rw [formFactorSandwich_eq_gordon, SpinZero.formFactorTensor_apply]
-  simp only [trace_add, trace_smul, hS,
+  simp only [trace_add, trace_smul,
+    trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
     trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
       K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, ← K.delta_def,
-    K.minkowskiProduct_delta_self_eq, smul_eq_mul]
+    K.minkowskiProduct_delta_self_eq, K.avgMomentum_def, map_smul, map_add,
+    _root_.smul_apply, _root_.add_apply, smul_eq_mul]
   push_cast
   field_simp
   ring
@@ -342,10 +430,7 @@ private lemma coeff_eq_zero_of_projections {M t A B C Cbar : ℝ} (hM : M ≠ 0)
 
 /-- **Linear independence on the mass shell, given a spectator.** If the transition has a
 non-null vector `e` orthogonal to `P` and `Δ`, the sandwiched vertex vanishes for all `v`, `w`
-exactly when `A` and `Cbar` vanish and, off the forward direction, `B` and `C` vanish. The trace
-of the sandwiched vertex is a spin-zero decomposition (`trace_formFactorSandwich`), whose
-coefficients the spin-zero uniqueness theorem reads off; the trace against `/e` on `(P, e)` gives
-`A + B`. -/
+exactly when `A` and `Cbar` vanish and, off the forward direction, `B` and `C` vanish. -/
 theorem forall_formFactorSandwich_eq_zero_iff_of_spectator {e : Vector 3}
     (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, e⟫ₘ = 0) (he : ⟪e, e⟫ₘ ≠ 0)
     {A B C Cbar : ℝ} :
@@ -537,9 +622,8 @@ theorem sum_eq (hF : HasFormFactors Θ F) (s : Finset ι) (K : ElasticKinematics
     (hψ : slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ) :
     ∑ a ∈ s, Θ a K v w ψ' ψ = diracBilinear ψ' (formFactorVertex K (∑ a ∈ s, F.gffA a K.Q2)
       (∑ a ∈ s, F.gffB a K.Q2) (∑ a ∈ s, F.gffC a K.Q2) (∑ a ∈ s, F.gffCbar a K.Q2) v w) ψ := by
-  rw [← sum_formFactorVertex]
-  exact (Finset.sum_congr rfl fun a _ => hF.apply_eq a K v w hψ' hψ).trans
-    (map_sum (AddMonoidHom.mk' (diracBilinear ψ' · ψ) (diracBilinear_add ψ' ψ)) _ s).symm
+  rw [← sum_formFactorVertex, diracBilinear_sum]
+  exact Finset.sum_congr rfl fun a _ => hF.apply_eq a K v w hψ' hψ
 
 /-- The form factor `B` of every part is continuous in `Q²`. -/
 theorem continuous_gffB (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffB a) :=
@@ -598,6 +682,69 @@ theorem unique (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F = F' 
     (funext fun a => (hF.continuous_gffC a).ext_on (dense_compl_singleton 0)
       (hF'.continuous_gffC a) fun _ hq => gffC_eq_of_ne_zero hF hF' a hq)
     (gffCbar_eq hF hF')
+
+/-- **Conservation of the energy-momentum tensor.** The sum of the matrix elements over a set of
+parts is conserved at every transition and between all on-shell spinors,
+`Δ_μ Σ_a ⟨p', ψ'| T_a^{μν} |p, ψ⟩ = 0`, exactly when the non-conserved form factors of those parts
+sum to zero at every `Q² ≠ 0`. At `Q² = 0` the contraction with `Δ` is vacuous, and
+`HasFormFactors` assumes no continuity of `gffCbar` that would carry the cancellation there. -/
+theorem forall_sum_apply_delta_left_eq_zero_iff (hF : HasFormFactors Θ F) (s : Finset ι) :
+    (∀ (K : ElasticKinematics T 3) w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ → ∑ a ∈ s, Θ a K K.delta w ψ' ψ = 0) ↔
+      ∀ q : ℝ≥0, q ≠ 0 → ∑ a ∈ s, F.gffCbar a q = 0 := by
+  refine ⟨fun h q hq => ?_, fun h K w ψ' ψ hψ' hψ => ?_⟩
+  · -- read off on a transition with that `Q²`, which is off the forward direction
+    obtain ⟨K, rfl⟩ := ElasticKinematics.Q2_surjective (T := T) (by norm_num : 1 ≤ 3) q
+    refine (forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff K
+      (fun hK => hq (K.Q2_eq_zero_iff.mpr hK)) (∑ a ∈ s, F.gffA a K.Q2)
+      (∑ a ∈ s, F.gffB a K.Q2) (∑ a ∈ s, F.gffC a K.Q2) _).mp fun w ψ' ψ hψ' hψ => ?_
+    rw [← hF.sum_eq s K _ _ hψ' hψ]
+    exact h K w ψ' ψ hψ' hψ
+  · rw [hF.sum_eq s K _ _ hψ' hψ, diracBilinear_formFactorVertex_delta_left K _ _ _ _ w hψ' hψ]
+    by_cases hK : K.p = K.pPrime
+    · simp [K.delta_eq_zero_iff.mpr hK]
+    · rw [h _ fun hq => hK (K.Q2_eq_zero_iff.mp hq)]
+      simp
+
+/-- **The momentum sum rule.** The sum of the matrix elements over a set of parts has, at every
+forward transition and between all on-shell spinors, the forward matrix element
+`Σ_a ⟨p, ψ'| T_a^{μν} |p, ψ⟩ = (p^μ p^ν / M) ψbar' ψ` of the energy-momentum tensor — for spinors
+normalised to `ψbar ψ = 2M` this is `2 p^μ p^ν` — exactly when the momentum form factors of those
+parts sum to one at `Q² = 0` and their non-conserved form factors to zero. -/
+theorem forall_sum_apply_eq_of_p_eq_pPrime_iff (hF : HasFormFactors Θ F) (s : Finset ι) :
+    (∀ K : ElasticKinematics T 3, K.p = K.pPrime → ∀ v w (ψ' ψ : Fin 4 → ℂ),
+        slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' → slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        ∑ a ∈ s, Θ a K v w ψ' ψ =
+          ((⟪K.p, v⟫ₘ * ⟪K.p, w⟫ₘ / T.mass : ℝ) : ℂ) * diracBilinear ψ' 1 ψ) ↔
+      ∑ a ∈ s, F.gffA a 0 = 1 ∧ ∑ a ∈ s, F.gffCbar a 0 = 0 := by
+  -- at a forward transition the right side is the bilinear of the vertex with `A = 1`
+  have key : ∀ K : ElasticKinematics T 3, K.p = K.pPrime →
+      ((∀ v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ → ∑ a ∈ s, Θ a K v w ψ' ψ =
+          ((⟪K.p, v⟫ₘ * ⟪K.p, w⟫ₘ / T.mass : ℝ) : ℂ) * diracBilinear ψ' 1 ψ) ↔
+        ∑ a ∈ s, F.gffA a 0 = 1 ∧ ∑ a ∈ s, F.gffCbar a 0 = 0) := by
+    intro K hK
+    have hQ : K.Q2 = 0 := K.Q2_eq_zero_iff.mpr hK
+    have hR : ∀ v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        ((⟪K.p, v⟫ₘ * ⟪K.p, w⟫ₘ / T.mass : ℝ) : ℂ) * diracBilinear ψ' 1 ψ =
+          diracBilinear ψ' (formFactorVertex K 1 0 0 0 v w) ψ := fun v w ψ' ψ hψ' hψ => by
+      rw [diracBilinear_formFactorVertex_of_p_eq_pPrime K hK 1 0 0 0 v w hψ' hψ]
+      congr 2
+      ring
+    have hu := forall_diracBilinear_formFactorVertex_eq_iff K (A := ∑ a ∈ s, F.gffA a K.Q2)
+      (B := ∑ a ∈ s, F.gffB a K.Q2) (C := ∑ a ∈ s, F.gffC a K.Q2)
+      (Cbar := ∑ a ∈ s, F.gffCbar a K.Q2) (A' := 1) (B' := 0) (C' := 0) (Cbar' := 0)
+    simp only [hQ, ne_eq, not_true_eq_false, IsEmpty.forall_iff, and_true] at hu
+    rw [← hu]
+    refine forall_congr' fun v => forall_congr' fun w => forall_congr' fun ψ' =>
+      forall_congr' fun ψ => forall_congr' fun hψ' => forall_congr' fun hψ => ?_
+    rw [hF.sum_eq s K v w hψ' hψ, hR v w ψ' ψ hψ' hψ, hQ]
+  refine ⟨fun h => ?_, fun h K hK => (key K hK).mpr h⟩
+  -- a forward transition exists: `Q² = 0` is attained, and there `p = p'`
+  obtain ⟨K, hK⟩ := ElasticKinematics.Q2_surjective (T := T) (by norm_num : 1 ≤ 3) 0
+  have hpp : K.p = K.pPrime := K.Q2_eq_zero_iff.mp hK
+  exact (key K hpp).mp (h K hpp)
 
 end HasFormFactors
 

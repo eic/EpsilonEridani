@@ -114,7 +114,8 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
 
 private theorem trace_vector : trace (S₁ * N * S₂) = 8 * (M : ℂ) := by
   rw [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
-    minkowskiProduct_symm K.pPrime, K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+    minkowskiProduct_symm K.pPrime, minkowskiProduct_symm K.p,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
     K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
   push_cast
   ring
@@ -272,8 +273,7 @@ structure is conjugated, and exchanging the hadrons reverses `Δ`. -/
 theorem diracBar_vectorGpdVertex (c : ℂ × ℂ) :
     diracBar (vectorGpdVertex K c) = vectorGpdVertex K.swap (star c) := by
   have hΔ : slash K.swap.delta = -slash K.delta := by
-    rw [K.toOnShellPair_swap, OnShellPair.delta_swap, ← slashLinear_apply, map_neg,
-      slashLinear_apply]
+    rw [K.toOnShellPair_swap, OnShellPair.delta_swap, diracSlash_neg]
   rw [vectorGpdVertex_eq_commutator, vectorGpdVertex_eq_commutator, hΔ,
     K.normalizedLightConeDirection_swap]
   simp only [diracBar_add, diracBar_smul, diracBar_sub, diracBar_mul, diracBar_diracSlash,

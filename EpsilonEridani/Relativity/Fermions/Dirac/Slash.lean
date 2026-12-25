@@ -172,15 +172,15 @@ theorem diracBar_diracSlash (v : Vector 3) :
 /-- The lowered-index slash of a negated vector is the negated slash. -/
 @[simp]
 theorem diracSlash_neg (v : Vector 3) :
-    Fermion.Dirac.Slash.slash (-v) = -Fermion.Dirac.Slash.slash v :=
-  map_neg Fermion.Dirac.Slash.slashLinear v
+    Fermion.Dirac.Slash.slash (-v) = -Fermion.Dirac.Slash.slash v := by
+  rw [← Fermion.Dirac.Slash.slashLinear_apply, map_neg, Fermion.Dirac.Slash.slashLinear_apply]
 
 /-- The lowered-index slash of a difference is the difference of the slashes. -/
 @[simp]
 theorem diracSlash_sub (v w : Vector 3) :
     Fermion.Dirac.Slash.slash (v - w) =
-      Fermion.Dirac.Slash.slash v - Fermion.Dirac.Slash.slash w :=
-  map_sub Fermion.Dirac.Slash.slashLinear v w
+      Fermion.Dirac.Slash.slash v - Fermion.Dirac.Slash.slash w := by
+  simp only [← Fermion.Dirac.Slash.slashLinear_apply, map_sub]
 
 /-- Chirality anticommutes with the lowered-index Dirac slash. -/
 theorem gamma5_mul_diracSlash (v : Vector 3) :
@@ -234,13 +234,13 @@ theorem trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash (u v w z :
     trace_diracSlashProd [u, v, w, z]
 
 /-- The spin tensor in the Dirac representation, times `i`, is half the commutator of the
-lowered-index slashes in reverse order, `i σ^{vw} = (/w /v - /v /w) / 2`. -/
+lowered-index slashes in reverse order, `i σ^{vw} = (/w /v - /v /w) / 2`: the image of
+`I_smul_sigmaMatrix` under `Fermion.Dirac.endEquivMatrix`. -/
 theorem I_smul_endEquivMatrix_sigmaMatrix (v w : Vector 3) :
     I • Fermion.Dirac.endEquivMatrix (sigmaMatrix v w) =
       (2⁻¹ : ℂ) • (Fermion.Dirac.Slash.slash w * Fermion.Dirac.Slash.slash v -
         Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash w) := by
-  simp only [sigmaMatrix_def, map_smul, map_sub, map_mul, Fermion.Dirac.Slash.slash, smul_smul]
-  rw [show I * (I / 2) = -(2⁻¹ : ℂ) by rw [mul_div_assoc', I_mul_I]; ring]
-  module
+  rw [← map_smul, I_smul_sigmaMatrix]
+  simp only [map_smul, map_sub, map_mul, Fermion.Dirac.Slash.slash]
 
 end EpsilonEridani

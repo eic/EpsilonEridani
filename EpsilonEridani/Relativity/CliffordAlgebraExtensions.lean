@@ -937,6 +937,13 @@ lemma diracBilinear_add (ψ χ : Fin 4 → ℂ) (Γ Γ' : Matrix (Fin 4) (Fin 4)
     diracBilinear ψ (Γ + Γ') χ = diracBilinear ψ Γ χ + diracBilinear ψ Γ' χ := by
   simp [diracBilinear_def, mul_add, add_mulVec, dotProduct_add]
 
+/-- A Dirac bilinear is additive over finite sums in its matrix. -/
+@[simp]
+lemma diracBilinear_sum {ι : Type*} (ψ χ : Fin 4 → ℂ) (s : Finset ι)
+    (Γ : ι → Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBilinear ψ (∑ i ∈ s, Γ i) χ = ∑ i ∈ s, diracBilinear ψ (Γ i) χ := by
+  simp [diracBilinear_def, Finset.mul_sum, Matrix.sum_mulVec, dotProduct_sum]
+
 /-- A Dirac bilinear is linear in its matrix. -/
 @[simp]
 lemma diracBilinear_smul (c : ℂ) (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
