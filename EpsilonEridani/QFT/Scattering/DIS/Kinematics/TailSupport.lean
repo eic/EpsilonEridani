@@ -487,8 +487,7 @@ theorem abs_x_sub_le_of_mem_tailSupport_electronMethod (hk : 0 ≤ g k k) (hω :
 that is negative semidefinite on the vectors orthogonal to a target with `0 < p²` and a beam
 lepton with `0 ≤ k²`, for every `ε > 0` there is a bound on the photon energy below which every
 point of the electron-method tail support at `r` lies within `ε` of `r` in each of `x`, `Q²` and
-`y`, whichever line radiates. The support is empty for every bound unless `0 < p·k` and
-`0 ≤ y_r`, and at `y_r = 0` all of its points have `x = x_r = 0`. When `r` is the electron-method
+`y`, whichever line radiates. When `r` is the electron-method
 reconstruction of a photonless event with `0 < p·q_e` and `x_r ≤ 1`,
 `exists_mem_tailSupport_electronMethod_toReconstructedInvariants_eq` puts a point with the
 invariants `r` in the support, which then degenerates to that point as the photon energy bound goes
@@ -546,20 +545,25 @@ theorem eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt (hk : 0 ≤ 
       (abs_y_sub_le_of_mem_tailSupport_electronMethod hg hp hneg h5 ht).trans_lt h3⟩
 
 /-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
-`0 < p²` and a beam lepton with `0 ≤ k²`, every point of the electron-method tail support at `r`
-for the photon energy bound `ω = 0` has the invariants `r`, whichever line radiates, so that this
-support is at most the single point `r`. -/
-theorem toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero (hk : 0 ≤ g k k)
+`0 < p²`, every point of the electron-method tail support at `r` for the photon energy bound
+`ω = 0` has the invariants `r`, whichever line radiates, so that this support is at most the single
+point `r`. -/
+theorem toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero
     (ht : t ∈ tailSupport g l (fun e => electronMethod g e.k e.p e.kPrime) k p 0 r) :
     t.toReconstructedInvariants = r := by
-  have hQ := abs_Q2_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hk ht
   obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
   have hy' := abs_y_sub_le_of_mem_tailSupport_electronMethod hg hp hneg
     (apply_k_pos_of_mem_tailEvents hg hp hneg he) ht
-  simp only [mul_zero, zero_div, abs_nonpos_iff, sub_eq_zero] at hQ hy'
-  -- With no photon energy, `p·ℓ = 0`, so the true and reconstructed energy transfers agree.
-  obtain ⟨rfl, rfl, -, -, -, hpl, hl0, -, -⟩ := mem_tailEvents_iff.1 he
+  simp only [zero_div, abs_nonpos_iff, sub_eq_zero] at hy'
+  -- With no photon energy, `p·ℓ = 0` and `ℓ² = 0` put `ℓ` in the radical of `g`, so the true and
+  -- reconstructed virtualities and energy transfers agree.
+  obtain ⟨rfl, rfl, -, -, hl, hpl, hl0, -, -⟩ := mem_tailEvents_iff.1 he
   have hu : g e.p e.photon = 0 := le_antisymm hl0 hpl
+  have hrad : ∀ m, g e.photon m = 0 := LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero hg
+    hp.ne' hneg ((hg.eq _ _).trans hu) hl
+  have hQ : (e.trueInvariants g l).Q2 = (electronMethod g e.k e.p e.kPrime).Q2 := by
+    rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hl, hg.eq (e.k - e.kPrime), hrad,
+      mul_zero, add_zero]
   have hx : (e.trueInvariants g l).x = (electronMethod g e.k e.p e.kPrime).x := by
     rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, e.pX_sub_p_eq_k_sub_kPrime_sub_photon,
       map_sub (g e.p) (e.k - e.kPrime), hu, sub_zero, hQ, electronMethod_x, electronMethod_Q2]
