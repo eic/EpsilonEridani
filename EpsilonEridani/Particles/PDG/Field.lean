@@ -5,6 +5,8 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Data.Nat.Digits.DefsExtensions
+public import EpsilonEridani.Mathematics.DataStructures.List.Basic
 public import EpsilonEridani.Particles.Catalogue.Decimal
 public import Mathlib.Data.List.DropRight
 
@@ -58,15 +60,6 @@ open Catalogue (Decimal)
 @[expose] def trimBlanks (l : List Char) : List Char :=
   (l.dropWhile (· == ' ')).rdropWhile (· == ' ')
 
-private theorem dropWhile_blank_replicate_append (a : ℕ) {s : List Char}
-    (hs : s.head? ≠ some ' ') : (List.replicate a ' ' ++ s).dropWhile (· == ' ') = s := by
-  induction a with
-  | zero =>
-    cases s with
-    | nil => rfl
-    | cons c s => exact List.dropWhile_cons_of_neg (by simpa using hs)
-  | succ a ih => simpa [List.replicate_succ] using ih
-
 /-- Trimming a field whose content contains no blank, padded with blanks on either side, returns
 the content. -/
 theorem trimBlanks_replicate_append_append_replicate {s : List Char} (hs : ' ' ∉ s) (a b : ℕ) :
@@ -76,9 +69,9 @@ theorem trimBlanks_replicate_append_append_replicate {s : List Char} (hs : ' ' �
   · have hc : c ≠ ' ' := fun h => hs (by simp [h])
     have hhead : (s ++ [c] ++ List.replicate b ' ').head? ≠ some ' ' := by
       cases s <;> simp_all [eq_comm]
-    rw [trimBlanks, List.append_assoc, dropWhile_blank_replicate_append a (by simpa using hhead),
+    rw [trimBlanks, List.append_assoc, List.dropWhile_replicate_append (by simpa using hhead) a,
       List.rdropWhile, List.reverse_append, List.reverse_replicate,
-      dropWhile_blank_replicate_append b (by simp [hc]), List.reverse_reverse]
+      List.dropWhile_replicate_append (by simp [hc]) b, List.reverse_reverse]
 
 /-- A field that may be left blank. A blank field (`trimBlanks` empty) is absent, `some none`;
 otherwise its content is parsed by `p`, and the field fails to parse when `p` fails. -/
@@ -169,31 +162,23 @@ theorem parseNat_replicate_zero_append (k : ℕ) {l : List Char} (hl : l ≠ [])
   | '-' :: l => (parseNat l).map fun n => -(n : ℤ)
   | l => (parseNat l).map fun n => (n : ℤ)
 
-/-- A character that is not a decimal digit does not occur in the decimal digits of a natural
-number. -/
-theorem notMem_toDigits {c : Char} (hc : c.isDigit = false) (n : ℕ) : c ∉ Nat.toDigits 10 n :=
-  fun h => absurd (Nat.isDigit_of_mem_toDigits (by decide) (le_refl _) h) (by simp [hc])
-
-private theorem toDigits_ne_cons_minus (n : ℕ) (l : List Char) : Nat.toDigits 10 n ≠ '-' :: l :=
-  fun h => notMem_toDigits (c := '-') (by decide) n (by simp [h])
-
 /-- Parsing the printed form of an integer returns the integer. -/
 @[simp]
 theorem parseInt_intChars (z : ℤ) : parseInt (intChars z) = some z := by
   unfold intChars
   split_ifs with hz
-  · simp [parseInt]
-    omega
-  · rw [parseInt.eq_2 _ (toDigits_ne_cons_minus _)]
-    simp
-    omega
+  · simp [parseInt, abs_of_neg hz]
+  · rw [parseInt.eq_2 _ fun l h => Nat.notMem_toDigits_of_isDigit_eq_false (b := 10)
+      (c := '-') (by decide) (by decide) (by decide) z.natAbs (by simp [h])]
+    simp [abs_of_nonneg (not_lt.mp hz)]
 
 /-- A character that is neither a digit nor `-` does not occur in the printed form of an
 integer. -/
 theorem notMem_intChars {c : Char} (hc : c.isDigit = false) (hc' : c ≠ '-') (z : ℤ) :
     c ∉ intChars z := by
   unfold intChars
-  split_ifs <;> simp [notMem_toDigits hc, hc']
+  split_ifs <;>
+    simp [Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (by decide) (by decide) hc, hc']
 
 /-- Every integer prints to a nonempty string. -/
 theorem intChars_ne_nil (z : ℤ) : intChars z ≠ [] := by
@@ -206,25 +191,27 @@ theorem intChars_ne_nil (z : ℤ) : intChars z ≠ [] := by
 @[expose] def exponentChars (e : ℤ) : List Char :=
   (if e < 0 then '-' else '+') :: (Nat.toDigits 10 e.natAbs).leftpad 2 '0'
 
-/-- A sign `+` or `-` followed by a string of digits, read as an integer. -/
-@[expose] def parseExponent : List Char → Option ℤ
+/-- A sign `+` or `-` followed by a string of digits, read as an integer: the exponent of a
+decimal in scientific notation, or the numerator of a charge in thirds. -/
+@[expose] def parseSignedNat : List Char → Option ℤ
   | '+' :: l => (parseNat l).map fun n => (n : ℤ)
   | '-' :: l => (parseNat l).map fun n => -(n : ℤ)
   | _ => none
 
 /-- Parsing the printed form of an exponent returns the exponent. -/
 @[simp]
-theorem parseExponent_exponentChars (e : ℤ) : parseExponent (exponentChars e) = some e := by
+theorem parseSignedNat_exponentChars (e : ℤ) : parseSignedNat (exponentChars e) = some e := by
   unfold exponentChars
   split_ifs with he <;>
-    simp [parseExponent, List.leftpad, parseNat_replicate_zero_append _ Nat.toDigits_ne_nil] <;>
-    omega
+    simp [parseSignedNat, List.leftpad, parseNat_replicate_zero_append _ Nat.toDigits_ne_nil,
+      abs_of_neg, abs_of_nonneg, le_of_not_gt, he]
 
 /-- The magnitude of a decimal in scientific notation, as `1.3957039E-01`: the first digit of the
 mantissa, a decimal point, its remaining digits, `E` and the exponent that gives the same value.
 The digits printed are exactly those of the mantissa, so trailing zeros are kept and the printed
-form determines the decimal; a zero mantissa is printed `0.`. The sign of the mantissa is not
-printed. -/
+form determines the magnitude of the decimal (the absolute value of its mantissa and its exponent);
+a zero mantissa is printed `0.`. The sign of the mantissa is not printed: `signedScientificChars`
+prints the full decimal. -/
 @[expose] def scientificChars (d : Decimal) : List Char :=
   (Nat.toDigits 10 d.mantissa.natAbs).take 1 ++ '.' :: (Nat.toDigits 10 d.mantissa.natAbs).drop 1 ++
     'E' :: exponentChars (d.exponent + ((Nat.toDigits 10 d.mantissa.natAbs).length - 1 : ℕ))
@@ -239,7 +226,7 @@ the point, so that `4.70E-03` is read as mantissa `470` and exponent `-5`. -/
     match splitOnChar '.' m with
     | [i, f] =>
       if i.isEmpty then none else
-        (parseNat (i ++ f)).bind fun n => (parseExponent e).map fun x => ⟨n, x - f.length⟩
+        (parseNat (i ++ f)).bind fun n => (parseSignedNat e).map fun x => ⟨n, x - f.length⟩
     | _ => none
   | _ => none
 
@@ -250,7 +237,7 @@ private theorem notMem_exponentChars {c : Char} (hc : c.isDigit = false) (h₁ :
   rcases h with h | h | h
   · split_ifs at h <;> simp_all
   · rw [List.eq_of_mem_replicate h] at hc; exact absurd hc (by decide)
-  · exact notMem_toDigits hc _ h
+  · exact Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (by decide) (by decide) hc _ h
 
 /-- Parsing the scientific notation of a decimal returns its magnitude, with the same digits and
 exponent. -/
@@ -259,19 +246,21 @@ theorem parseScientific_scientificChars (d : Decimal) :
     parseScientific (scientificChars d) = some ⟨d.mantissa.natAbs, d.exponent⟩ := by
   set ds := Nat.toDigits 10 d.mantissa.natAbs with hds
   have hne : ds ≠ [] := Nat.toDigits_ne_nil
+  have hds' {c : Char} (hc : c.isDigit = false) : c ∉ ds :=
+    Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (by decide) (by decide) hc _
   have hE : 'E' ∉ ds.take 1 ++ '.' :: ds.drop 1 := by
     simp only [List.mem_append, List.mem_cons, not_or]
-    exact ⟨fun h => notMem_toDigits (c := 'E') (by decide) _ (List.mem_of_mem_take h), by decide,
-      fun h => notMem_toDigits (c := 'E') (by decide) _ (List.mem_of_mem_drop h)⟩
+    exact ⟨fun h => hds' (by decide) (List.mem_of_mem_take h), by decide,
+      fun h => hds' (by decide) (List.mem_of_mem_drop h)⟩
   have hsplitE : splitOnChar 'E' (scientificChars d) =
       [ds.take 1 ++ '.' :: ds.drop 1, exponentChars (d.exponent + (ds.length - 1 : ℕ))] := by
     rw [splitOnChar_eq, scientificChars, ← hds, List.splitOn_append_cons_self_of_not_mem hE,
       List.splitOn_eq_singleton (notMem_exponentChars (by decide) (by decide) (by decide) _)]
   have hsplitDot : splitOnChar '.' (ds.take 1 ++ '.' :: ds.drop 1) = [ds.take 1, ds.drop 1] := by
     rw [splitOnChar_eq, List.splitOn_append_cons_self_of_not_mem
-        (fun h => notMem_toDigits (c := '.') (by decide) _ (List.mem_of_mem_take h)),
+        (fun h => hds' (c := '.') (by decide) (List.mem_of_mem_take h)),
       List.splitOn_eq_singleton
-        (fun h => notMem_toDigits (c := '.') (by decide) _ (List.mem_of_mem_drop h))]
+        (fun h => hds' (c := '.') (by decide) (List.mem_of_mem_drop h))]
   have htake : (ds.take 1).isEmpty = false := by
     cases h : ds with
     | nil => exact absurd h hne
@@ -280,7 +269,7 @@ theorem parseScientific_scientificChars (d : Decimal) :
   simp only [parseScientific, hsplitE, hsplitDot, htake, Bool.false_eq_true, ↓reduceIte,
     List.take_append_drop]
   rw [hds, parseNat_toDigits, ← hds]
-  simp only [Option.bind_some, parseExponent_exponentChars, Option.map_some, hlen]
+  simp only [Option.bind_some, parseSignedNat_exponentChars, Option.map_some, hlen]
   congr 2
   omega
 
@@ -291,16 +280,17 @@ and a blank, in the sign position, otherwise, followed by `scientificChars`. -/
 
 /-- A decimal in scientific notation with an optional leading `-`. -/
 @[expose] def parseSignedScientific : List Char → Option Decimal
-  | '-' :: l => (parseScientific l).map fun d => ⟨-d.mantissa, d.exponent⟩
+  | '-' :: l => (parseScientific l).map (- ·)
   | l => parseScientific l
 
 /-- A character other than a digit, `.`, `E`, `+` and `-` does not occur in the scientific
 notation of a decimal. -/
 theorem notMem_scientificChars {c : Char} (hc : c.isDigit = false) (h₁ : c ≠ '.') (h₂ : c ≠ 'E')
     (h₃ : c ≠ '+') (h₄ : c ≠ '-') (d : Decimal) : c ∉ scientificChars d := by
+  have hds :=
+    Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (by decide) (by decide) hc d.mantissa.natAbs
   simp only [scientificChars, List.mem_append, List.mem_cons, not_or]
-  exact ⟨⟨fun h => notMem_toDigits hc _ (List.mem_of_mem_take h), h₁,
-    fun h => notMem_toDigits hc _ (List.mem_of_mem_drop h)⟩, h₂,
+  exact ⟨⟨fun h => hds (List.mem_of_mem_take h), h₁, fun h => hds (List.mem_of_mem_drop h)⟩, h₂,
     notMem_exponentChars hc h₃ h₄ _⟩
 
 /-- The scientific notation of a decimal contains no blank. -/
@@ -331,16 +321,13 @@ theorem parseBlankOr_signedScientificChars_append_replicate (d : Decimal) (b : �
   · rw [← List.nil_append ('-' :: _), ← List.replicate_zero (a := ' '),
       parseBlankOr_replicate_append_append_replicate _
         (by simpa using blank_notMem_scientificChars d) (List.cons_ne_nil _ _) 0 b]
-    simp only [parseSignedScientific, parseScientific_scientificChars, Option.map_some]
-    exact congrArg _ (congrArg some (Decimal.ext (by dsimp only; omega) rfl))
+    rw [parseSignedScientific.eq_1, parseScientific_scientificChars, Option.map_some,
+      Decimal.neg_mk_natAbs_of_neg hd, Option.map_some]
   · rw [← List.singleton_append, ← List.replicate_one,
       parseBlankOr_replicate_append_append_replicate _ (blank_notMem_scientificChars d)
         (scientificChars_ne_nil d) 1 b,
       parseSignedScientific.eq_2 _ (scientificChars_ne_cons_minus d),
-      parseScientific_scientificChars]
-    have hd' : (⟨(d.mantissa.natAbs : ℤ), d.exponent⟩ : Decimal) = d :=
-      Decimal.ext (by dsimp only; omega) rfl
-    simp [hd']
+      parseScientific_scientificChars, Decimal.mk_natAbs_of_nonneg (not_lt.mp hd), Option.map_some]
 
 /-! ### Examples -/
 
@@ -360,6 +347,10 @@ example : parseBlankOr parseSignedScientific "                  ".toList = some 
   decide +kernel
 
 example : parseBlankOr parseSignedScientific " 0.E+00           ".toList = some (some ⟨0, 0⟩) := by
+  decide +kernel
+
+-- A negative value is read with its sign.
+example : parseBlankOr parseSignedScientific "-4.70E-03 ".toList = some (some ⟨-470, -5⟩) := by
   decide +kernel
 
 end EpsilonEridani.Particles.PDG

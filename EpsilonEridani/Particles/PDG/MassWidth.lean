@@ -31,8 +31,9 @@ numbers, separated by commas, as `-`, `0`, `+`, `++`, or `-1/3` and `+2/3` for q
 masses and widths are in GeV.
 
 This file specifies that format as an object of its own, separate from the content it carries.
-A `MassWidth.Row` holds the fields of one data line, with every number a `Catalogue.Decimal` that
-keeps the digits the file prints and every charge an integer number of thirds;
+A `MassWidth.Row` holds the fields of one data line, with every mass, width and error a
+`Catalogue.Decimal` that keeps the digits the file prints, every Monte Carlo number an integer,
+and every charge an integer number of thirds;
 `MassWidth.printLine` prints a row as a line and `MassWidth.parseLine` reads a line back. The
 parser reads each field from its stated columns and, like the `1X` edit descriptors of the
 format, does not inspect the blank separator columns. It is a composite of structural recursions
@@ -55,7 +56,7 @@ concrete lines of the published file.
   `MassWidth.take_drop_printLine_width` and `MassWidth.drop_printLine_name` place each field at
   its stated columns.
 * `MassWidth.parseLine_cons_star`: a line beginning with the comment character `*` parses to no
-  row.
+  row, and `MassWidth.parseLine_eq_some_iff` reads each field of a parsed row from its columns.
 * `MassWidth.mass_eq_none_of_parseLine`, `MassWidth.width_eq_none_of_parseLine`: a blank mass or
   width parses to an absent value, and never to zero.
 
@@ -128,17 +129,11 @@ of thirds and `/3`. -/
   else if (!l.isEmpty && l.all (· == '-')) = true then some (-(3 * l.length))
   else none
 
-/-- A sign `+` or `-` followed by a string of digits, the numerator of a charge in thirds. -/
-@[expose] def parseThirds : List Char → Option ℤ
-  | '+' :: l => (parseNat l).map fun n => (n : ℤ)
-  | '-' :: l => (parseNat l).map fun n => -(n : ℤ)
-  | _ => none
-
 /-- A charge as the name column prints it, read in thirds of the elementary charge. -/
 @[expose] def parseCharge (l : List Char) : Option ℤ :=
   match splitOnChar '/' l with
   | [w] => parseWholeCharge w
-  | [n, ['3']] => parseThirds n
+  | [n, ['3']] => parseSignedNat n
   | _ => none
 
 private theorem notMem_chargeChars {c : Char} (hc : c.isDigit = false) (h₁ : c ≠ '+')
@@ -155,7 +150,7 @@ private theorem notMem_chargeChars {c : Char} (hc : c.isDigit = false) (h₁ : c
     simp only [List.cons_append, List.mem_cons, List.mem_append, List.mem_nil_iff, or_false] at h
     rcases h with h | h | h | h
     · first | exact h₁ h | exact h₂ h
-    · exact notMem_toDigits hc _ h
+    · exact Nat.notMem_toDigits_of_isDigit_eq_false (by decide) (by decide) hc _ h
     · exact h₃ h
     · rw [h] at hc
       exact absurd hc (by decide)
@@ -168,7 +163,8 @@ private theorem parseWholeCharge_replicate (c : Char) (hc : c = '+' ∨ c = '-')
 private theorem splitOn_slash_thirds (c : Char) (hc : c ≠ '/') (n : ℕ) :
     splitOnChar '/' (c :: Nat.toDigits 10 n ++ ['/', '3']) = [c :: Nat.toDigits 10 n, ['3']] := by
   rw [splitOnChar_eq, List.splitOn_append_cons_self_of_not_mem
-      (by simp [hc.symm, notMem_toDigits (c := '/') (by decide)]),
+      (by simp [hc.symm, Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (c := '/') (by decide)
+        (by decide) (by decide)]),
     List.splitOn_eq_singleton (by decide)]
 
 /-- Parsing the printed form of a charge returns the charge. -/
@@ -178,23 +174,18 @@ theorem parseCharge_chargeChars (q : ℤ) : parseCharge (chargeChars q) = some q
   split_ifs with h0 h3 hq hq
   · rw [parseCharge, splitOnChar_eq, List.splitOn_eq_singleton (by decide)]
     simp [parseWholeCharge, h0]
-  · obtain ⟨k, hk⟩ : ∃ k, (q / 3).natAbs = k + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
+  -- the two whole charges, positive and negative
+  iterate 2
+    obtain ⟨k, hk⟩ : ∃ k, (q / 3).natAbs = k + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
     rw [parseCharge, splitOnChar_eq, List.splitOn_eq_singleton (by simp [List.mem_replicate])]
     dsimp only
-    rw [hk, parseWholeCharge_replicate _ (.inl rfl)]
-    simp only [↓reduceIte, Option.some.injEq]
-    omega
-  · obtain ⟨k, hk⟩ : ∃ k, (q / 3).natAbs = k + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
-    rw [parseCharge, splitOnChar_eq, List.splitOn_eq_singleton (by simp [List.mem_replicate])]
-    dsimp only
-    rw [hk, parseWholeCharge_replicate _ (.inr rfl)]
+    rw [hk, parseWholeCharge_replicate _ (by simp)]
     simp only [show ('-' : Char) ≠ '+' by decide, ↓reduceIte, Option.some.injEq]
     omega
-  · rw [parseCharge, splitOn_slash_thirds _ (by decide)]
-    simp [parseThirds]
-    omega
-  · rw [parseCharge, splitOn_slash_thirds _ (by decide)]
-    simp [parseThirds]
+  -- the two fractional charges, positive and negative
+  all_goals
+    rw [parseCharge, splitOn_slash_thirds _ (by decide)]
+    simp [parseSignedNat, -Nat.cast_natAbs]
     omega
 
 /-- Every charge prints to a nonempty string. -/
@@ -224,18 +215,9 @@ theorem parseCharges_chargesChars {qs : List ℤ} (hqs : qs ≠ []) :
     | nil => simp
     | cons q' qs => simp_all
 
-private theorem notMem_intercalate_comma {c : Char} (hc : c ≠ ',') :
-    ∀ {ls : List (List Char)}, (∀ l ∈ ls, c ∉ l) → c ∉ [','].intercalate ls
-  | [], _ => by simp
-  | [l], h => by simpa using h l (by simp)
-  | l :: l' :: ls, h => by
-    rw [List.intercalate_cons_cons]
-    simp only [List.mem_append, List.mem_singleton, not_or]
-    exact ⟨⟨h l (by simp), hc⟩, notMem_intercalate_comma hc fun x hx => h x (by simp [hx])⟩
-
 /-- A printed list of charges contains no blank, so it is one word of the name field. -/
 theorem blank_notMem_chargesChars (qs : List ℤ) : ' ' ∉ chargesChars qs :=
-  notMem_intercalate_comma (by decide) (by
+  List.notMem_intercalate (by decide) (by
     simpa using fun q _ => notMem_chargeChars (by decide) (by decide) (by decide) (by decide) q)
 
 /-! ### The name field -/
@@ -253,15 +235,6 @@ words separated by blanks. -/
   | [name, cs] => (parseCharges cs).map fun qs => (name, qs)
   | _ => none
 
-private theorem splitOn_blank_replicate_append {b : List Char} (hb : ' ' ∉ b) (k : ℕ) :
-    (List.replicate k ' ' ++ b).splitOn ' ' = List.replicate k [] ++ [b] := by
-  induction k with
-  | zero => simpa using List.splitOn_eq_singleton hb
-  | succ k ih =>
-    rw [List.replicate_succ, List.cons_append, ← List.nil_append (' ' :: _),
-      List.splitOn_append_cons_self_of_not_mem (List.not_mem_nil), ih]
-    rfl
-
 /-- Parsing the printed name field returns the name and the charges, when the name is a nonempty
 word and the two fit in 21 columns with a blank between them. -/
 theorem parseNameField_nameFieldChars {name : List Char} {qs : List ℤ} (hn : name ≠ [])
@@ -274,7 +247,7 @@ theorem parseNameField_nameFieldChars {name : List Char} {qs : List ℤ} (hn : n
     cases qs <;> simp [chargesChars, List.intercalate_cons_cons, chargeChars_ne_nil]
   rw [parseNameField, splitOnChar_eq, nameFieldChars, hk, List.replicate_succ, List.append_assoc,
     List.cons_append, List.splitOn_append_cons_self_of_not_mem hn',
-    splitOn_blank_replicate_append (blank_notMem_chargesChars qs)]
+    List.splitOn_replicate_append (blank_notMem_chargesChars qs)]
   simp [List.filter_append, hn, hcs, parseCharges_chargesChars hqs]
 
 /-! ### Quantities -/
@@ -315,15 +288,19 @@ theorem Quantity.fits_iff (q : Quantity) : q.Fits ↔ (signedScientificChars q.v
     0 ≤ q.errPlus.mantissa ∧ (scientificChars q.errPlus).length ≤ 7 ∧
     0 ≤ q.errMinus.mantissa ∧ (scientificChars q.errMinus).length ≤ 7 := Iff.rfl
 
+/-- Whether a quantity fits its columns is decided by its printed lengths and the signs of its
+errors. -/
+instance : DecidablePred Quantity.Fits := fun q =>
+  decidable_of_iff _ (Quantity.fits_iff q).symm
+
 private theorem parseBlankOr_parseError_rightpad (c : Char) (hc : c ≠ ' ') (d : Decimal)
     (hd : 0 ≤ d.mantissa) (n : ℕ) :
     parseBlankOr (parseError c) ((c :: scientificChars d).rightpad n ' ') = some (some d) := by
   rw [List.rightpad, ← List.nil_append (c :: _), ← List.replicate_zero (a := ' '),
     parseBlankOr_replicate_append_append_replicate _
       (by simp [Ne.symm hc, blank_notMem_scientificChars]) (List.cons_ne_nil _ _)]
-  have hd' : (⟨(d.mantissa.natAbs : ℤ), d.exponent⟩ : Decimal) = d :=
-    Decimal.ext (by dsimp only; omega) rfl
-  simp [parseError, hd']
+  simp only [parseError, ↓reduceIte, parseScientific_scientificChars,
+    Decimal.mk_natAbs_of_nonneg hd, Option.map_some]
 
 /-- A quantity that fits its columns, or an absent one, prints to 36 columns. -/
 theorem length_quantityChars {q : Option Quantity} (hq : ∀ x ∈ q, x.Fits) :
@@ -348,6 +325,13 @@ theorem parseQuantity_eq_some_none_iff {l : List Char} :
     split at h <;> simp_all
   · rintro ⟨h₁, h₂, h₃⟩
     simp [h₁, h₂, h₃]
+
+/-- Columns that are all blank read as an absent quantity. -/
+theorem parseQuantity_eq_some_none_of_forall {l : List Char} (hl : ∀ c ∈ l, c = ' ') :
+    parseQuantity l = some none :=
+  parseQuantity_eq_some_none_iff.mpr ⟨fun c hc => hl c (List.mem_of_mem_take hc),
+    fun c hc => hl c (List.mem_of_mem_drop (List.mem_of_mem_take hc)),
+    fun c hc => hl c (List.mem_of_mem_drop (List.mem_of_mem_take hc))⟩
 
 /-- Parsing the printed form of a quantity that fits its columns, or of an absent one, returns
 it. -/
@@ -404,7 +388,7 @@ private theorem parseIds_replicate (n : ℕ) : parseIds n (List.replicate (8 * n
     rw [parseIds, List.take_replicate, List.drop_replicate,
       parseBlankOr_eq_some_none_iff.mpr fun c hc => List.eq_of_mem_replicate hc,
       show 8 * (n + 1) - 8 = 8 * n by omega, ih]
-    rfl
+    simp
 
 private theorem length_idSlotChars {z : ℤ} (hz : (intChars z).length ≤ 8) :
     (idSlotChars z).length = 8 := by
@@ -430,7 +414,7 @@ private theorem parseIds_flatten_append_replicate {ids : List ℤ}
       Nat.add_sub_add_right] at hn ⊢
     rw [parseIds, List.take_left' hz, List.drop_left' hz, hslot,
       ih (fun x hx => hids x (by simp [hx])) (by omega)]
-    rfl
+    simp
 
 /-- Parsing the printed Monte Carlo numbers of a line returns them, when there are at most four
 and each fits in 8 columns. -/
@@ -483,6 +467,10 @@ theorem Row.fits_iff (r : Row) : r.Fits ↔ r.ids.length ≤ 4 ∧
     (∀ z ∈ r.ids, (intChars z).length ≤ 8) ∧ (∀ q ∈ r.mass, q.Fits) ∧
     (∀ q ∈ r.width, q.Fits) ∧ r.name ≠ [] ∧ ' ' ∉ r.name ∧ r.charges ≠ [] ∧
     r.name.length + (chargesChars r.charges).length < 21 := Iff.rfl
+
+/-- Whether a row fits the columns of the format is decided field by field. -/
+instance : DecidablePred Row.Fits := fun r =>
+  decidable_of_iff _ (Row.fits_iff r).symm
 
 /-- The printed form of a row: the Monte Carlo numbers, the mass, the width and the name field,
 separated by single blank columns. -/
@@ -557,37 +545,40 @@ end Columns
 
 /-! ### Blank fields -/
 
+/-- A line parses to a row exactly when it does not begin with `*` and each field, read from its
+columns, parses to the corresponding field of the row. -/
+theorem parseLine_eq_some_iff {l : List Char} {r : Row} :
+    parseLine l = some r ↔ l.head? ≠ some '*' ∧ parseIds 4 (l.take 32) = some r.ids ∧
+      parseQuantity ((l.drop 33).take 36) = some r.mass ∧
+      parseQuantity ((l.drop 70).take 36) = some r.width ∧
+      parseNameField (l.drop 107) = some (r.name, r.charges) := by
+  unfold parseLine
+  split_ifs with hl
+  · simp [hl]
+  · split
+    · rename_i ids m w name qs h₁ h₂ h₃ h₄
+      rw [h₁, h₂, h₃, h₄]
+      simp only [Option.some.injEq, Prod.mk.injEq, hl, ne_eq, not_false_eq_true, true_and]
+      constructor
+      · rintro rfl
+        exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+      · rintro ⟨rfl, rfl, rfl, rfl, rfl⟩
+        rfl
+    · rename_i hne
+      simp only [reduceCtorEq, false_iff, not_and]
+      exact fun _ h₁ h₂ h₃ h₄ => hne _ _ _ _ _ h₁ h₂ h₃ h₄
+
 /-- A mass left blank in columns 34–69 of a line is read as absent, never as zero. -/
 theorem mass_eq_none_of_parseLine {l : List Char} {r : Row} (h : parseLine l = some r)
-    (hl : ∀ c ∈ (l.drop 33).take 36, c = ' ') : r.mass = none := by
-  have hq : parseQuantity ((l.drop 33).take 36) = some none :=
-    parseQuantity_eq_some_none_iff.mpr ⟨fun c hc => hl c (List.mem_of_mem_take hc),
-      fun c hc => hl c (List.mem_of_mem_drop (List.mem_of_mem_take hc)),
-      fun c hc => hl c (List.mem_of_mem_drop (List.mem_of_mem_take hc))⟩
-  unfold parseLine at h
-  rw [hq] at h
-  split_ifs at h
-  split at h
-  · simp only [Option.some.injEq] at *
-    subst_vars
-    rfl
-  · simp at h
+    (hl : ∀ c ∈ (l.drop 33).take 36, c = ' ') : r.mass = none :=
+  Option.some.inj ((parseLine_eq_some_iff.mp h).2.2.1.symm.trans
+    (parseQuantity_eq_some_none_of_forall hl))
 
 /-- A width left blank in columns 71–106 of a line is read as absent, never as zero. -/
 theorem width_eq_none_of_parseLine {l : List Char} {r : Row} (h : parseLine l = some r)
-    (hl : ∀ c ∈ (l.drop 70).take 36, c = ' ') : r.width = none := by
-  have hq : parseQuantity ((l.drop 70).take 36) = some none :=
-    parseQuantity_eq_some_none_iff.mpr ⟨fun c hc => hl c (List.mem_of_mem_take hc),
-      fun c hc => hl c (List.mem_of_mem_drop (List.mem_of_mem_take hc)),
-      fun c hc => hl c (List.mem_of_mem_drop (List.mem_of_mem_take hc))⟩
-  unfold parseLine at h
-  rw [hq] at h
-  split_ifs at h
-  split at h
-  · simp only [Option.some.injEq] at *
-    subst_vars
-    rfl
-  · simp at h
+    (hl : ∀ c ∈ (l.drop 70).take 36, c = ' ') : r.width = none :=
+  Option.some.inj ((parseLine_eq_some_iff.mp h).2.2.2.1.symm.trans
+    (parseQuantity_eq_some_none_of_forall hl))
 
 /-! ### Examples
 

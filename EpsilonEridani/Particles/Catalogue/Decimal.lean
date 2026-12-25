@@ -223,6 +223,18 @@ theorem exponent_neg (d : Decimal) : (-d).exponent = d.exponent := rfl
 theorem toRat_neg (d : Decimal) : (-d).toRat = -d.toRat := by
   simp [toRat]
 
+/-- A decimal with a nonnegative mantissa is the decimal with the absolute value of its mantissa
+and the same exponent. -/
+theorem mk_natAbs_of_nonneg {d : Decimal} (h : 0 ≤ d.mantissa) :
+    (⟨d.mantissa.natAbs, d.exponent⟩ : Decimal) = d :=
+  Decimal.ext (Int.natAbs_of_nonneg h) rfl
+
+/-- A decimal with a negative mantissa is the negative of the decimal with the absolute value of
+its mantissa and the same exponent. -/
+theorem neg_mk_natAbs_of_neg {d : Decimal} (h : d.mantissa < 0) :
+    -(⟨d.mantissa.natAbs, d.exponent⟩ : Decimal) = d :=
+  Decimal.ext (by rw [mantissa_neg]; dsimp only; omega) rfl
+
 /-! ### Decimal literals -/
 
 /-- A decimal literal elaborates to the decimal that prints it: `1.50` is the mantissa `150`
