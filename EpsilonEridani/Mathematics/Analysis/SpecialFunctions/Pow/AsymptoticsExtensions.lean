@@ -26,8 +26,6 @@ parameter is weakened to a lower power or shown to be subleading.
 * `Asymptotics.IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le` and
   `Asymptotics.IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt`: the same comparisons
   with both powers multiplied by a constant `c`.
-* `EpsilonEridani.isTheta_sum_const_mul_rpow_of_strict_min`: a finite sum has the order of its
-  unique dominant term.
 * `Real.rpow_add_eventuallyEq_nhdsGT_zero`: `x ^ (a + b) = x ^ a * x ^ b` eventually as `x → 0⁺`,
   with no positivity hypothesis; `Real.rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` and
   `Real.const_mul_rpow_mul_const_mul_rpow_eventuallyEq_nhdsGT_zero` for products of power-law
@@ -211,22 +209,3 @@ theorem eventually_pow_mul_abs_log_pow_ne_zero_nhdsGT_zero (n m : ℕ) :
 end LogGauge
 
 end Asymptotics
-
-namespace EpsilonEridani
-
-open Asymptotics
-
-/-- If one summand has strictly smaller power than the others as `x → 0⁺`, its exact
-order is also the order of the finite sum. -/
-theorem isTheta_sum_const_mul_rpow_of_strict_min {ι E : Type*} [DecidableEq ι]
-    [NormedAddCommGroup E] {S : Finset ι} {f : ι → ℝ → E} {a : ι → ℝ} {c : ℝ} {i : ι} (hi : i ∈ S)
-    (hmin : ∀ j ∈ S.erase i, a i < a j) (hdom : f i =Θ[𝓝[>] 0] fun x => c * x ^ a i)
-    (hO : ∀ j ∈ S.erase i, f j =O[𝓝[>] 0] fun x => c * x ^ a j) :
-    (∑ j ∈ S, f j) =Θ[𝓝[>] 0] fun x => c * x ^ a i := by
-  have hr : (∑ j ∈ S.erase i, f j) =o[𝓝[>] 0] fun x => c * x ^ a i :=
-    IsLittleO.sum fun j hj => (hO j hj).trans_isLittleO
-      (IsLittleO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_lt c (hmin j hj))
-  rw [← Finset.add_sum_erase S f hi]
-  exact hdom.add_isLittleO hr
-
-end EpsilonEridani

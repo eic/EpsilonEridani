@@ -73,10 +73,8 @@ theorem RegionAssignment.isAdmissible_iff (σ : RegionAssignment G Leg)
         ((vertexLines a v).erase i).inf' h σ ≤ σ i := by
   rw [σ.isAdmissible_def a]
   refine forall_congr' fun v => forall_congr' fun i => imp_congr_right fun _ => ?_
-  simp only [Scaling.le_def, Finset.apply_inf'_eq_inf'_comp _ Scaling.plus Scaling.inf_plus,
-    Finset.apply_inf'_eq_inf'_comp _ Scaling.minus Scaling.inf_minus,
-    Finset.apply_inf'_eq_inf'_comp _ Scaling.transverse Scaling.inf_transverse,
-    Finset.inf'_le_iff, Function.comp_apply]
+  simp only [Scaling.le_def, Scaling.inf'_plus, Scaling.inf'_minus, Scaling.inf'_transverse,
+    Finset.inf'_le_iff]
   exact ⟨fun h => ⟨h.1.imp fun _ hj => hj.1, h⟩, fun ⟨_, h⟩ => h⟩
 
 /-- Finite vertex and line types make the admissibility test decidable, so

@@ -32,7 +32,8 @@ weighted by the Schwinger parameters is `loopMatrix`.
 ## Main definitions
 
 * `loopRouting`: the linear map from loop momenta to edge momenta.
-* `loopBasisSupport`: the independent momenta with nonzero coefficient at each internal edge.
+* `loopBasisCoefficient`: the signed coefficient of a loop or external momentum at an internal edge.
+* `loopBasisSupport`: the loop and external momenta with nonzero coefficient at each internal edge.
 * `treeRouting`: the linear map from external momenta to edge momenta supported on a set of edges.
   For a spanning forest it gives a routing whenever one exists.
 
@@ -40,6 +41,8 @@ weighted by the Schwinger parameters is `loopMatrix`.
 
 * `eq_loopRouting_add_treeRouting`: every routing is the sum of the routings of its loop momenta
   and of the external momenta.
+* `eq_sum_loopBasisSupport`: an edge momentum is the sum of the signed loop and external
+  momenta in its routing support.
 * `loopRouting_add_treeRouting_mem_momentumRoutings`: conversely, when a routing exists, every
   choice of loop momenta gives one.
 * `finrank_direction_momentumRoutings`: the dimension of the direction of the space of routings,
@@ -243,7 +246,7 @@ variable {α β L N : Type*} {G : Graph α β} {T : Set β}
 variable [DecidableEq V(G)] [Fintype E(G)]
 variable (o : G.Orientation) (hT : G.IsSpanningForest T) (a : L → V(G))
 
-/-- The coefficient of an independent momentum in an internal edge's momentum. External
+/-- The coefficient of a loop or external momentum in an internal edge's momentum. External
 momenta are outgoing, so their tree coefficients are minus one on the tail side of the cut. -/
 noncomputable def loopBasisCoefficient (e : E(G)) : (E(G) \ T : Set β) ⊕ L → ℤ := by
   classical
@@ -262,7 +265,7 @@ theorem loopBasisCoefficient_inr (e : E(G)) (l : L) :
 
 variable [Fintype (E(G) \ T : Set β)] [Fintype L]
 
-/-- The independent momenta that contribute to an internal edge. -/
+/-- The loop and external momenta that contribute to an internal edge. -/
 noncomputable def loopBasisSupport (e : E(G)) : Finset ((E(G) \ T : Set β) ⊕ L) := by
   classical
   exact univ.filter fun i => loopBasisCoefficient o hT a e i ≠ 0
@@ -288,7 +291,7 @@ theorem loopBasisSupport_chord (i : (E(G) \ T : Set β)) :
 
 variable {o hT a} [AddCommGroup N]
 
-/-- Express an internal momentum as a sum over the independent momenta with nonzero
+/-- Express an internal momentum as a sum over the loop and external momenta with nonzero
 coefficients in its routing. -/
 theorem eq_sum_loopBasisSupport {q : E(G) → N} {p₀ : L → N}
     (hq : q ∈ momentumRoutings ℤ o a p₀) (e : E(G)) :

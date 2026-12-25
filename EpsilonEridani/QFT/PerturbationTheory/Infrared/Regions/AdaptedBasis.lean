@@ -16,10 +16,27 @@ momenta on the edges outside the forest. Each internal momentum is a signed sum 
 coordinates and external momenta, via the fundamental cycles and cuts in
 `FeynmanIntegrals.eq_loopRouting_add_treeRouting`.
 
-For each edge and each light-cone component, a unique smallest exponent among the terms with
-nonzero coefficient makes the minimum sharp. The minimizing term can differ across components.
-Under this condition, the basis and external scalings extend uniquely to the exact scalings of
-the routed momenta, and the extension passes the vertex admissibility test.
+The adaptedness test uses the routing support for the chosen orientation. On a forest edge the
+external terms are the legs on the tail side of its cut, so reversing an edge can change the test.
+In each light-cone component a unique smallest exponent among the terms with nonzero coefficient
+makes the minimum sharp. The minimizing term can differ across components.
+
+For an eventually conserved routing whose loop and external momenta have exact scalings, these
+componentwise minima give exact scalings for every line when the bilinear form is symmetric
+and nonpositive on transverse vectors. At a nonzero reference scale this assignment is unique
+and satisfies the vertex admissibility test.
+
+## Main definitions
+
+* `RegionAssignment.IsLoopBasisAdapted`: the strict-minimum test on each oriented routing support.
+* `RegionAssignment.IsLoopBasisAdapted.extend`: the assignment obtained by componentwise minima.
+
+## Main results
+
+* `RegionAssignment.IsLoopBasisAdapted.hasScaling_extend`: the extension gives exact line scalings.
+* `RegionAssignment.IsLoopBasisAdapted.isAdmissible_extend`: the extension is admissible.
+* `RegionAssignment.IsLoopBasisAdapted.hasScaling_iff_eq_extend`: the extension characterizes
+  exact scaling assignments at a nonzero reference scale.
 -/
 
 public section
@@ -40,23 +57,22 @@ variable (o : G.Orientation) (hT : G.IsSpanningForest T) (a : Leg → V(G))
 
 variable [Fintype (E(G) \ T : Set β)] [Fintype Leg]
 
-/-- The forest basis is adapted to the independent scalings when each edge and each component
-has a unique smallest exponent among its nonzero terms. -/
-def IsLoopBasisAdapted (σ : (E(G) \ T : Set β) ⊕ Leg → Scaling) : Prop := by
-  classical
-  exact ∀ e, let S := loopBasisSupport o hT a e
-    (∃ i ∈ S, ∀ j ∈ S.erase i, (σ i).plus < (σ j).plus) ∧
-    (∃ i ∈ S, ∀ j ∈ S.erase i, (σ i).minus < (σ j).minus) ∧
-    (∃ i ∈ S, ∀ j ∈ S.erase i, (σ i).transverse < (σ j).transverse)
+/-- For the chosen orientation `o`, each edge and each component has a unique smallest
+exponent among the terms in its routing support. On a forest edge the support uses the external
+legs on the tail side of the cut, so adaptedness can depend on `o`. -/
+def IsLoopBasisAdapted (σ : (E(G) \ T : Set β) ⊕ Leg → Scaling) : Prop :=
+  ∀ e, let S := loopBasisSupport o hT a e
+    (∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).plus < (σ j).plus) ∧
+    (∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).minus < (σ j).minus) ∧
+    (∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).transverse < (σ j).transverse)
 
 /-- The adaptation test in terms of strict inequalities on each routing support. -/
 theorem isLoopBasisAdapted_def {σ : (E(G) \ T : Set β) ⊕ Leg → Scaling} :
     IsLoopBasisAdapted o hT a σ ↔
-      open Classical in
       ∀ e, let S := loopBasisSupport o hT a e
-        (∃ i ∈ S, ∀ j ∈ S.erase i, (σ i).plus < (σ j).plus) ∧
-        (∃ i ∈ S, ∀ j ∈ S.erase i, (σ i).minus < (σ j).minus) ∧
-        (∃ i ∈ S, ∀ j ∈ S.erase i, (σ i).transverse < (σ j).transverse) := (Iff.rfl)
+        (∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).plus < (σ j).plus) ∧
+        (∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).minus < (σ j).minus) ∧
+        (∃ i ∈ S, ∀ j ∈ S, j ≠ i → (σ i).transverse < (σ j).transverse) := Iff.rfl
 
 variable {o hT a} {σ : (E(G) \ T : Set β) ⊕ Leg → Scaling}
 
@@ -65,7 +81,8 @@ theorem IsLoopBasisAdapted.nonempty_support (h : IsLoopBasisAdapted o hT a σ) (
     (loopBasisSupport o hT a e).Nonempty :=
   (((isLoopBasisAdapted_def o hT a).mp h e).1).imp fun _ hi => hi.1
 
-/-- Extend the independent scalings by taking the componentwise minimum on each edge's support. -/
+/-- Extend the loop and external scalings by taking the componentwise minimum on each edge's
+support. -/
 noncomputable def IsLoopBasisAdapted.extend (h : IsLoopBasisAdapted o hT a σ) :
     RegionAssignment G Leg :=
   Sum.elim (fun e => (loopBasisSupport o hT a e).inf' (h.nonempty_support e) σ)
@@ -87,8 +104,8 @@ theorem IsLoopBasisAdapted.extend_chord (h : IsLoopBasisAdapted o hT a σ) (i : 
 variable {M : Type*} [AddCommGroup M] [Module ℝ M] {B : LinearMap.BilinForm ℝ M}
 variable {L : B.LightConeBasis} {Q : ℝ} {k : ℝ → E(G) → M} {p : ℝ → Leg → M}
 
-/-- An adapted basis with exact independent scalings gives the exact scaling of every line
-of an eventually conserved routing. -/
+/-- An adapted basis with exact scalings of the loop and external momenta gives the exact scaling
+of every line of an eventually conserved routing. -/
 theorem IsLoopBasisAdapted.hasScaling_extend (h : IsLoopBasisAdapted o hT a σ)
     (hB : B.IsSymm) (htr : ∀ w ∈ L.transverse, B w w ≤ 0)
     (hr : ∀ᶠ lam in 𝓝[>] 0, k lam ∈ momentumRoutings ℤ o a (p lam))
@@ -96,7 +113,6 @@ theorem IsLoopBasisAdapted.hasScaling_extend (h : IsLoopBasisAdapted o hT a σ)
       (fun lam => Sum.elim (k lam ∘ Set.inclusion Set.sdiff_subset) (p lam) i))
     (i : E(G) ⊕ Leg) :
     HasScaling L (h.extend i) Q (fun lam => Sum.elim (k lam) (p lam) i) := by
-  classical
   cases i with
   | inr l => simpa using hs (.inr l)
   | inl e =>
