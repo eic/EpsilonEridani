@@ -18,7 +18,8 @@ contents, the `E`-scheme recombination of the cone, points along `n` itself, tha
 zero with `n` (`Frame.IsStableCone`). Only the direction of the axis matters: the cone and its
 stability are unchanged when `n` is rescaled by a positive factor (`Frame.cone_smul_of_pos`,
 `Frame.isStableCone_smul_iff_of_pos`). A stable cone is never empty, and its axis and its total
-momentum have nonzero spatial norm (`Frame.IsStableCone.cone_ne_zero`).
+momentum have nonzero spatial norm (`Frame.IsStableCone.cone_ne_zero`,
+`Frame.IsStableCone.spatialNorm_ne_zero`, `Frame.IsStableCone.spatialNorm_sum_ne_zero`).
 
 ## The set of stable axes is collinear safe
 
@@ -47,17 +48,20 @@ axis `n` to the total momentum of the cone about `n`; the axes it visits are
 `Frame.IsSeededIterate`. It finds the stable cones among the visited axes, so a seed whose
 iteration never reaches a stable cone contributes nothing (`Frame.seededStableAxes`, a subset of
 `Frame.stableAxes`), and its jets are their contents (`Frame.seededJets`, a finite set of
-submultisets of the input by `Frame.finite_seededJets`).
+submultisets of the input by `Frame.finite_seededJets`). These are the jets before any split–merge
+step, the protojets; this module does not model split–merge, and the counterexample below, one
+stable cone against none, is unchanged by it.
 
 The seeds are not a collinear safe selection: a momentum just above the threshold is split into
 two fragments below it. With no seeds the algorithm finds nothing
 (`Frame.seededJets_eq_empty_of_seeds_eq_zero`). A single momentum `p` of nonzero spatial norm
 with `E₀ ≤ E(p)` is found as the one jet `{p}` for every `R ≥ 0` (`Frame.seededJets_singleton`),
 while after a splitting in which both fragments fall below `E₀` no jet is found
-(`Frame.seededJets_smul_cons_one_sub_smul_cons_eq_empty`). So for every `R ≥ 0` and `E₀ > 0`, in any
-frame with a momentum of nonzero spatial norm, the number of jets a seeded cone algorithm finds is
-not collinear safe (`Frame.not_isCollinearSafe_ncard_seededJets`), and neither is the set of jets
-(`Frame.not_isCollinearSafe_seededJets`), although the set of stable axes is.
+(`Frame.seededJets_smul_cons_one_sub_smul_cons_eq_empty`). So for every `R ≥ 0` and `E₀ > 0`, in
+any frame with a momentum of nonzero spatial norm, the number of protojets a seeded cone algorithm
+finds is
+not collinear safe (`Frame.not_isCollinearSafe_ncard_seededJets`), and neither is the set of
+protojets (`Frame.not_isCollinearSafe_seededJets`), although the set of stable axes is.
 
 ## References
 
@@ -115,11 +119,22 @@ theorem cone_cons_of_lt_angle (h : R < F.angle p n) (s : Multiset V) :
     F.cone R n (p ::ₘ s) = F.cone R n s :=
   Multiset.filter_cons_of_neg _ h.not_ge
 
+/-- A one-momentum final state within angle `R` of the axis is its own cone. -/
+@[simp]
+theorem cone_singleton_of_angle_le (h : F.angle p n ≤ R) : F.cone R n {p} = {p} := by
+  simp [cone_def, h]
+
+/-- A one-momentum final state farther than `R` from the axis has an empty cone. -/
+@[simp]
+theorem cone_singleton_of_lt_angle (h : R < F.angle p n) : F.cone R n {p} = 0 := by
+  simp [cone_def, h]
+
 @[simp]
 theorem cone_add (R : ℝ) (n : V) (s t : Multiset V) :
     F.cone R n (s + t) = F.cone R n s + F.cone R n t :=
   Multiset.filter_add _ _ _
 
+@[simp]
 theorem cone_le (R : ℝ) (n : V) (s : Multiset V) : F.cone R n s ≤ s :=
   Multiset.filter_le _ _
 
@@ -131,8 +146,8 @@ theorem cone_smul_of_pos {c : ℝ} (hc : 0 < c) (R : ℝ) (n : V) (s : Multiset 
 
 /-- A momentum of nonzero spatial norm is alone in the cone of radius `R ≥ 0` about its own
 direction in the final state `{p}`. -/
-theorem cone_singleton_self (hR : 0 ≤ R) (hp : F.spatialNorm p ≠ 0) : F.cone R p {p} = {p} := by
-  rw [← Multiset.cons_zero, F.cone_cons_of_angle_le (by rwa [F.angle_self hp]), cone_zero]
+theorem cone_singleton_self (hR : 0 ≤ R) (hp : F.spatialNorm p ≠ 0) : F.cone R p {p} = {p} :=
+  F.cone_singleton_of_angle_le (by rwa [F.angle_self hp])
 
 /-- Membership of a cone is unchanged by positive rescaling of the momentum. -/
 theorem isPosScaleClosed_angle_le (R : ℝ) (n : V) : IsPosScaleClosed (F.angle · n ≤ R) :=
@@ -279,25 +294,37 @@ theorem seeds_zero (E₀ : ℝ) : F.seeds E₀ 0 = 0 :=
 
 /-- A momentum with energy at least the threshold is a seed. -/
 @[simp]
-theorem seeds_cons_of_le (h : E₀ ≤ F.energy p) (s : Multiset V) :
+theorem seeds_cons_of_le_energy (h : E₀ ≤ F.energy p) (s : Multiset V) :
     F.seeds E₀ (p ::ₘ s) = p ::ₘ F.seeds E₀ s :=
   Multiset.filter_cons_of_pos _ h
 
 /-- A momentum with energy below the threshold is not a seed. -/
 @[simp]
-theorem seeds_cons_of_lt (h : F.energy p < E₀) (s : Multiset V) :
+theorem seeds_cons_of_energy_lt (h : F.energy p < E₀) (s : Multiset V) :
     F.seeds E₀ (p ::ₘ s) = F.seeds E₀ s :=
   Multiset.filter_cons_of_neg _ h.not_ge
+
+/-- A one-momentum final state with energy at least the threshold is its own set of seeds. -/
+@[simp]
+theorem seeds_singleton_of_le_energy (h : E₀ ≤ F.energy p) : F.seeds E₀ {p} = {p} := by
+  simp [seeds_def, h]
+
+/-- A one-momentum final state with energy below the threshold has no seeds. -/
+@[simp]
+theorem seeds_singleton_of_energy_lt (h : F.energy p < E₀) : F.seeds E₀ {p} = 0 := by
+  simp [seeds_def, h]
 
 @[simp]
 theorem seeds_add (E₀ : ℝ) (s t : Multiset V) :
     F.seeds E₀ (s + t) = F.seeds E₀ s + F.seeds E₀ t :=
   Multiset.filter_add _ _ _
 
+@[simp]
 theorem seeds_le (E₀ : ℝ) (s : Multiset V) : F.seeds E₀ s ≤ s :=
   Multiset.filter_le _ _
 
 /-- A final state has no seeds exactly when every momentum has energy below the threshold. -/
+@[simp]
 theorem seeds_eq_zero_iff : F.seeds E₀ s = 0 ↔ ∀ p ∈ s, F.energy p < E₀ := by
   simp only [seeds_def, Multiset.filter_eq_nil, not_le]
 
@@ -334,7 +361,8 @@ theorem seededStableAxes_subset_stableAxes : F.seededStableAxes R E₀ s ⊆ F.s
 
 variable (R E₀ s) in
 /-- The **jets of a seeded cone search** at threshold `E₀`: the contents of the stable cones of
-radius `R` it finds. -/
+radius `R` it finds. These are protojets, taken before any split–merge step, so two of them may
+overlap. -/
 def seededJets : Set (Multiset V) :=
   (F.cone R · s) '' F.seededStableAxes R E₀ s
 
@@ -347,7 +375,7 @@ theorem mem_seededJets {t : Multiset V} :
 /-- A seeded cone search finds finitely many jets: each is a submultiset of the input. -/
 theorem finite_seededJets : (F.seededJets R E₀ s).Finite :=
   (Multiset.finite_toSet s.powerset).subset fun _ ⟨n, _, hn⟩ => by
-    simpa [← hn] using F.cone_le R n s
+    simp [← hn]
 
 /-- A seeded cone search finds no jet in a final state without seeds. -/
 theorem seededJets_eq_empty_of_seeds_eq_zero (h : F.seeds E₀ s = 0) :
@@ -372,13 +400,12 @@ the final state `{z • p, (1 - z) • p}` with no jet found by a seeded cone se
 theorem seededJets_smul_cons_one_sub_smul_cons_eq_empty {z : ℝ} (hz : z * F.energy p < E₀)
     (hz' : (1 - z) * F.energy p < E₀) :
     F.seededJets R E₀ (z • p ::ₘ (1 - z) • p ::ₘ 0) = ∅ :=
-  F.seededJets_eq_empty_of_seeds_eq_zero <| by
-    rw [F.seeds_cons_of_lt (by simpa using hz), F.seeds_cons_of_lt (by simpa using hz'), seeds_zero]
+  F.seededJets_eq_empty_of_seeds_eq_zero <| by simp [hz, hz']
 
-/-- **The number of jets of a seeded cone algorithm is not collinear safe.** For a positive seed
-threshold `E₀` and a radius `R ≥ 0`, in a frame with a momentum `v` of nonzero spatial norm, a
-momentum with the spatial part of `v` and energy `E₀` is found as one jet, and its two halves, both
-below the threshold, give none. -/
+/-- **The number of protojets of a seeded cone algorithm is not collinear safe.** For a positive
+seed threshold `E₀` and a radius `R ≥ 0`, in a frame with a momentum `v` of nonzero spatial norm,
+a momentum with the spatial part of `v` and energy `E₀` is found as one jet, and its two halves,
+both below the threshold, give none. -/
 theorem not_isCollinearSafe_ncard_seededJets (hR : 0 ≤ R) (hE₀ : 0 < E₀) {v : V}
     (hv : F.spatialNorm v ≠ 0) : ¬IsCollinearSafe fun s => (F.seededJets R E₀ s).ncard := by
   intro h
@@ -391,7 +418,7 @@ theorem not_isCollinearSafe_ncard_seededJets (hR : 0 ≤ R) (hE₀ : 0 < E₀) {
     Set.ncard_empty, Set.ncard_singleton] at hsplit
   exact zero_ne_one hsplit
 
-/-- **The jets of a seeded cone algorithm are not collinear safe**, in contrast to the set of
+/-- **The protojets of a seeded cone algorithm are not collinear safe**, in contrast to the set of
 stable axes (`Frame.isCollinearSafe_stableAxes`): the seed threshold changes which stable cones
 are found. -/
 theorem not_isCollinearSafe_seededJets (hR : 0 ≤ R) (hE₀ : 0 < E₀) {v : V}
