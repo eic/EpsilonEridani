@@ -196,7 +196,7 @@ theorem neutralCurrentSpinDifference_eq_FL :
 
 /-- If both weak channels obey the Dicus relation, their longitudinal contribution to the
 spin-dependent difference vanishes. -/
-theorem neutralCurrentSpinDifference_of_dicus
+theorem neutralCurrentSpinDifference_of_isCallanGross
     (hγZ : Tensors.Longitudinal.IsCallanGross x G.gammaZG5 G.gammaZG4)
     (hZ : Tensors.Longitudinal.IsCallanGross x G.zBosonG5 G.zBosonG4) :
     neutralCurrentSpinDifference K x Q2 y q η ℓ G h =

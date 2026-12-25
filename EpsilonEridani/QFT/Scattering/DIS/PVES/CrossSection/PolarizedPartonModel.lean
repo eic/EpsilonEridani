@@ -203,7 +203,7 @@ theorem neutralCurrentSpinDifference_polarizedNeutralCurrentStructureFunctionsLO
           - Yplus y * (∑ i, 2 * (q * e i + κ * (c i).gV) * (κ * (c i).gA) *
             quarkSubAntiquark Δ i x Q2)) := by
   dsimp only
-  rw [neutralCurrentSpinDifference_of_dicus K x Q2 y q η ℓ _ h
+  rw [neutralCurrentSpinDifference_of_isCallanGross K x Q2 y q η ℓ _ h
     (isCallanGross_polarizedNeutralCurrentStructureFunctionsLO_gammaZ e c Δ x Q2)
     (isCallanGross_polarizedNeutralCurrentStructureFunctionsLO_zBoson e c Δ x Q2)]
   simp only [polarizedNeutralCurrentStructureFunctionsLO_photonG1,
