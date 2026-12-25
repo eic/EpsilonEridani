@@ -389,11 +389,11 @@ theorem parseQuantity_quantityChars {q : Option Quantity} (hq : ∀ x ∈ q, x.F
       rw [List.length_rightpad, List.length_cons]; omega
     have l₃ : (('-' :: scientificChars q.errMinus).rightpad 8 ' ').length = 8 := by
       rw [List.length_rightpad, List.length_cons]; omega
-    have p₁ := parseBlankOr_signedScientificChars_append_replicate q.value
-      (18 - (signedScientificChars q.value).length)
+    have p₁ : parseBlankOr parseSignedScientific
+        ((signedScientificChars q.value).rightpad 18 ' ') = some (some q.value) := by
+      simp [List.rightpad]
     have p₂ := parseBlankOr_parseErrorField_rightpad '+' (by decide) q.errPlus q.errPlus_nonneg 8
     have p₃ := parseBlankOr_parseErrorField_rightpad '-' (by decide) q.errMinus q.errMinus_nonneg 8
-    rw [← List.rightpad] at p₁
     simp only [quantityChars]
     generalize (signedScientificChars q.value).rightpad 18 ' ' = A at l₁ p₁
     generalize ('+' :: scientificChars q.errPlus).rightpad 8 ' ' = B at l₂ p₂

@@ -81,6 +81,20 @@ theorem trimBlanks_replicate_append_append_replicate {s : List Char} (hs : ' ' �
     rw [trimBlanks, List.append_assoc, List.dropWhile_replicate_append h₁ a,
       List.rdropWhile_append_replicate h₂ b]
 
+/-- A field trims to nothing exactly when it consists of blanks. -/
+@[simp]
+theorem trimBlanks_eq_nil_iff {l : List Char} : trimBlanks l = [] ↔ ∀ c ∈ l, c = ' ' := by
+  rw [trimBlanks, List.rdropWhile_eq_nil_iff]
+  constructor
+  · intro h
+    have h₂ : l.dropWhile (· == ' ') = [] := by
+      by_contra hne
+      have := List.head_dropWhile_not (· == ' ') hne
+      simp [h _ (List.head_mem hne)] at this
+    simpa using List.dropWhile_eq_nil_iff.mp h₂
+  · intro hl c hc
+    simpa using hl c (List.dropWhile_subset _ hc)
+
 /-- A field that may be left blank. A blank field (`trimBlanks` empty) is absent, `some none`;
 otherwise its content is parsed by `p`, and the field fails to parse when `p` fails. -/
 @[expose] def parseBlankOr {α : Type*} (p : List Char → Option α) (l : List Char) :
@@ -91,22 +105,8 @@ otherwise its content is parsed by `p`, and the field fails to parse when `p` fa
 value. -/
 theorem parseBlankOr_eq_some_none_iff {α : Type*} {p : List Char → Option α} {l : List Char} :
     parseBlankOr p l = some none ↔ ∀ c ∈ l, c = ' ' := by
-  constructor
-  · intro h
-    unfold parseBlankOr at h
-    split_ifs at h with he
-    · have h₁ : ∀ x ∈ l.dropWhile (· == ' '), x = ' ' := by
-        simpa [trimBlanks, List.rdropWhile_eq_nil_iff, List.isEmpty_iff] using he
-      have h₂ : l.dropWhile (· == ' ') = [] := by
-        by_contra hne
-        have := List.head_dropWhile_not (· == ' ') hne
-        simp [h₁ _ (List.head_mem hne)] at this
-      simpa using List.dropWhile_eq_nil_iff.mp h₂
-    · simp at h
-  · intro hl
-    have h : l.dropWhile (· == ' ') = [] := List.dropWhile_eq_nil_iff.mpr fun c hc => by
-      simp [hl c hc]
-    simp [parseBlankOr, trimBlanks, h]
+  rw [← trimBlanks_eq_nil_iff, parseBlankOr]
+  split_ifs with he <;> simpa [List.isEmpty_iff] using he
 
 /-- A field whose content contains no blank and is nonempty parses as its content. -/
 theorem parseBlankOr_replicate_append_append_replicate {α : Type*} (p : List Char → Option α)
@@ -352,7 +352,8 @@ private theorem scientificChars_ne_cons_minus (d : Decimal) (l : List Char) :
   · rw [scientificChars, hds] at h
     simp only [List.take_succ_cons, List.take_zero, List.cons_append, List.nil_append,
       List.cons.injEq] at h
-    have hm : '-' ∈ Nat.toDigits 10 d.mantissa.natAbs := hds ▸ h.1 ▸ List.mem_cons_self
+    have hm : '-' ∈ Nat.toDigits 10 d.mantissa.natAbs := by
+      rw [hds, ← h.1]; exact List.mem_cons_self
     exact Nat.notMem_toDigits_ten_of_isDigit_eq_false (by decide) _ hm
 
 /-- A value field holding a signed decimal, padded with blanks, parses to that decimal. -/
