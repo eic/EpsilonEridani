@@ -61,6 +61,17 @@ universe u w
 
 variable {α : Type u} {β : Type*} {G : Graph α β} [DecidableEq V(G)]
 
+/-- An edge is at `v` without being a self-loop exactly when one of its oriented ends is `v` and the
+other is not. -/
+theorem Orientation.isNonloopAt_iff {G : Graph α β} (o : G.Orientation) (e : E(G)) (v : V(G)) :
+    G.IsNonloopAt e v ↔ o.tail e = v ∧ o.head e ≠ v ∨ o.tail e ≠ v ∧ o.head e = v := by
+  simp only [IsNonloopAt, (o.isLink e).isLink_iff, ne_eq, Subtype.ext_iff]
+  constructor
+  · rintro ⟨y, hy, ⟨ht, rfl⟩ | ⟨rfl, hh⟩⟩
+    exacts [.inl ⟨ht, hy⟩, .inr ⟨hy, hh⟩]
+  · rintro (⟨ht, hh⟩ | ⟨ht, hh⟩)
+    exacts [⟨_, hh, .inl ⟨ht, rfl⟩⟩, ⟨_, ht, .inr ⟨rfl, hh⟩⟩]
+
 section Entries
 
 variable (R : Type*) [AddGroupWithOne R] (o : G.Orientation)
@@ -103,6 +114,21 @@ theorem sum_signedIncMatrix_apply (R : Type*) [AddCommGroupWithOne R] [Fintype V
     (tail head : E(G) → V(G)) (e : E(G)) :
     ∑ v, signedIncMatrix R tail head e v = 0 := by
   simp [signedIncMatrix_apply, sum_sub_distrib]
+
+/-- A submatrix of the signed incidence matrix on distinct vertices `c i` sends `f` to the
+differences, along the selected edges, of the extension of `f` by zero to all vertices. -/
+theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] [Finite V(G)] {ι κ : Type*}
+    [Fintype ι] (tail head : E(G) → V(G)) (g : κ → E(G)) {c : ι → V(G)}
+    (hc : Function.Injective c) (f : ι → R) :
+    (signedIncMatrix R tail head).submatrix g c *ᵥ f =
+      edgeDifferential tail head (Function.extend c f 0) ∘ g := by
+  let := Fintype.ofFinite V(G)
+  funext j
+  have hrow : ((signedIncMatrix R tail head).submatrix g c *ᵥ f) j =
+      ((signedIncMatrix R tail head).row (g j) ∘ c) ⬝ᵥ f := by
+    simp only [mulVec, dotProduct, submatrix_apply, row_apply, Function.comp_apply]
+  rw [hrow, ← dotProduct_extend_zero hc, signedIncMatrix_row, sub_dotProduct,
+    single_one_dotProduct, single_one_dotProduct, Function.comp_apply, edgeDifferential_apply]
 
 /-- The signed incidence matrix is totally unimodular over any commutative ring, including
 when some of its edge rows are zero. -/
@@ -401,6 +427,36 @@ theorem cycleChordCoordinates_injective_of_isForest {F : Set β} (hF : (G.restri
   intro e he
   simpa only [cycleChordCoordinates_apply, Pi.zero_apply] using
     congrFun hc ⟨e.val, e.property, he⟩
+
+/-- Restriction to the edges outside a set is injective on cycles exactly when the set
+contains no cycle. -/
+theorem _root_.EpsilonEridani.cycleChordCoordinates_injective_iff [Nontrivial R] (S : Set β) :
+    Function.Injective (cycleChordCoordinates R o S) ↔ (G.restrict S).IsForest := by
+  classical
+  refine ⟨fun hinj => isForest_iff_forall_isBridge.mpr fun e he => ?_,
+    cycleChordCoordinates_injective_of_isForest R o⟩
+  have he' : e ∈ E(G) ∩ S := by simpa only [edgeSet_restrict] using he
+  let d : E(G) := ⟨e, he'.1⟩
+  have hl : (G.restrict S).IsLink e (o.tail d).val (o.head d).val :=
+    (restrict_isLink ..).mpr ⟨he'.2, o.isLink d⟩
+  by_contra hb
+  have hr := not_not.mp (hl.isBridge_iff_not_reachable_deleteEdges.not.mp hb)
+  rw [restrict_deleteEdges] at hr
+  obtain ⟨c, hc, hboundary⟩ := exists_supported_chain_of_reachable R o hr
+  let z : E(G) → R := Pi.single d 1 - c
+  have hz : z ∈ cycleSpace R o := by
+    simp only [z, cycleSpace_def, LinearMap.mem_ker, map_sub,
+      transpose_signedIncMatrix_mulVecLin_single, hboundary, sub_self]
+  have hres : cycleChordCoordinates R o S ⟨z, hz⟩ = 0 := by
+    ext f
+    have hne : d ≠ (⟨f.val, f.property.1⟩ : E(G)) := fun h =>
+      f.property.2 (congrArg Subtype.val h ▸ he'.2)
+    have hc' := hc (⟨f.val, f.property.1⟩ : E(G)) (fun hf => f.property.2 hf.1)
+    simp [z, Pi.single_eq_of_ne hne.symm, hc']
+  have heq : (⟨z, hz⟩ : cycleSpace R o) = 0 := hinj (by simpa only [map_zero] using hres)
+  have hc' : c d = 0 := hc d (fun hd => hd.2 (Set.mem_singleton _))
+  have hd := congrArg (fun x : cycleSpace R o => x.val d) heq
+  simp [z, hc'] at hd
 
 /-- Every assignment of coefficients outside an edge set preserving reachability extends to a
 cycle. -/

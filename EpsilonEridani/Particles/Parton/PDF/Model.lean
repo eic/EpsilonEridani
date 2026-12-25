@@ -100,6 +100,7 @@ variable {Flavor : Type}
 def betaShape (a b : ℕ) (x : ℝ) : ℝ := x ^ a * (1 - x) ^ b
 
 /-- The shape is continuous, being a polynomial. -/
+@[fun_prop]
 lemma continuous_betaShape (a b : ℕ) : Continuous (betaShape a b) :=
   (continuous_pow a).mul ((continuous_const.sub continuous_id).pow b)
 

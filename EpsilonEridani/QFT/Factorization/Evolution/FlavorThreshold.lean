@@ -171,6 +171,7 @@ theorem thresholdBeta0Integral_of_isEmpty [IsEmpty ι] :
     thresholdBeta0Integral c tm t = beta0 c * t := by
   simp [thresholdBeta0Integral_def]
 
+@[fun_prop]
 theorem continuous_thresholdBeta0Integral : Continuous (thresholdBeta0Integral c tm) := by
   unfold thresholdBeta0Integral
   fun_prop
