@@ -18,7 +18,8 @@ For an angular momentum `J` on `V` and two real three-vectors `a`, `b`, the quad
 
 (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.quadrupole`) is the traceless symmetric part of
 the products of two components of `J`: it is symmetric and real-bilinear in `a` and `b`, and its
-trace over a basis vanishes, `Σᵢ Q(eᵢ, eᵢ) = 0`. It is the rank-two companion of the vector `J`.
+trace over the standard basis `eₓ, e_y, e_z` vanishes, `Σᵢ Q(eᵢ, eᵢ) = 0`
+(`sum_quadrupole_single_self`). It is the rank-two companion of the vector `J`.
 
 For two angular momenta `L` on `V` and `S` on `W`, the full contraction of their quadrupole
 tensors
@@ -39,7 +40,8 @@ proves:
   (`quadrupoleDot_eq`), from the commutation relations alone. Only the term `(L · S) / 2`
   remembers that the components do not commute.
 * **The eigenvalues.** Hence on `V(m) ⊗ V(n)` (orbital angular momentum `l = m/2`, spin
-  `s = n/2`) every state of total angular momentum `J` is an eigenvector, with eigenvalue
+  `s = n/2`) every vector of the `k`-th lowering string, a state of total angular momentum
+  `J = (m + n)/2 - k`, is an eigenvector, with eigenvalue
   `X² + X / 2 - l(l + 1) s(s + 1) / 3`, where `X = (J(J + 1) - l(l + 1) - s(s + 1)) / 2` is the
   eigenvalue of `L · S` (`quadrupoleDotValue`, `quadrupoleDot_coupled_stringVec`).
 * **The centre-of-gravity sum rule.** These eigenvalues, weighted by the multiplicities `2J + 1`,
@@ -321,15 +323,15 @@ theorem quadrupoleDotValue_def (m n k : ℕ) :
       (m : ℂ) / 2 * ((m : ℂ) / 2 + 1) * ((n : ℂ) / 2 * ((n : ℂ) / 2 + 1)) / 3 :=
   (rfl)
 
-/-- **The eigenvalues of the quadrupole coupling.** Every vector of the `k`-th lowering string of
-`V(m) ⊗ V(n)`, a state of total angular momentum `J = (m + n)/2 - k`, is an eigenvector of
-`Q(L) : Q(S)` with eigenvalue `X² + X / 2 - l(l + 1) s(s + 1) / 3`, where `l = m/2`, `s = n/2` and
-`X = (J(J + 1) - l(l + 1) - s(s + 1)) / 2`. -/
+/-- **The eigenvalues of the quadrupole coupling.** The `i`-th vector `stringVec m n k i` of the
+`k`-th lowering string of `V(m) ⊗ V(n)`, a state of total angular momentum `J = (m + n)/2 - k`, is
+an eigenvector of `Q(L) : Q(S)` with eigenvalue `X² + X / 2 - l(l + 1) s(s + 1) / 3`, where
+`l = m/2`, `s = n/2` and `X = (J(J + 1) - l(l + 1) - s(s + 1)) / 2`. -/
 theorem quadrupoleDot_coupled_stringVec {k : ℕ} (hmn : 0 < m + n) (hkm : k ≤ m) (hkn : k ≤ n)
-    (l : ℕ) :
-    quadrupoleDot (standard m) (standard n) (stringVec m n k l) =
-      quadrupoleDotValue m n k • stringVec m n k l := by
-  have hX := dot_coupled_stringVec hmn hkm hkn l
+    (i : ℕ) :
+    quadrupoleDot (standard m) (standard n) (stringVec m n k i) =
+      quadrupoleDotValue m n k • stringVec m n k i := by
+  have hX := dot_coupled_stringVec hmn hkm hkn i
   rw [quadrupoleDot_eq, Jsq_standard, Jsq_standard, quadrupoleDotValue_def]
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, mul_apply_eq_comp,
     hX, map_smul, TensorProduct.map_smul_left, TensorProduct.map_smul_right, Module.End.one_eq_id,
