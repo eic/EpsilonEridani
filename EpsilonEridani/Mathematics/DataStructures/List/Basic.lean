@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Data.List.Basic
+public import Mathlib.Data.List.DropRight
 
 /-!
 # Folds and counts over lists
@@ -20,9 +21,10 @@ by index and about the parsing of fixed-column text.
 * `List.Nodup.countP_ne_and_ne`: in a list without duplicates, the entries other than two
   distinct members number two fewer than the list. For `List.range n` this is the length of an
   array after removing two entries.
-* `List.dropWhile_replicate_append`, `List.splitOn_replicate_append`, `List.notMem_intercalate`:
-  leading copies of a separator are dropped or split off as empty pieces, and an element absent
-  from a separator and from the pieces is absent from their join.
+* `List.dropWhile_replicate_append`, `List.rdropWhile_append_replicate`,
+  `List.splitOn_replicate_append`, `List.notMem_intercalate`: leading or trailing copies of a
+  separator are dropped, leading copies are split off as empty pieces, and an element absent from
+  a separator and from the pieces is absent from their join.
 -/
 
 public section
@@ -64,12 +66,16 @@ theorem Nodup.countP_ne_and_ne {α : Type*} [DecidableEq α] {l : List α} {i j 
 `a` leaves that list. -/
 theorem dropWhile_replicate_append {α : Type*} [BEq α] [LawfulBEq α] {a : α} {s : List α}
     (hs : s.head? ≠ some a) (k : ℕ) : (replicate k a ++ s).dropWhile (· == a) = s := by
-  induction k with
-  | zero =>
-    cases s with
-    | nil => rfl
-    | cons c s => exact dropWhile_cons_of_neg (by simpa using fun h => hs (by simp [h]))
-  | succ k ih => simpa [replicate_succ] using ih
+  rw [dropWhile_append_of_pos fun x hx => by simp [eq_of_mem_replicate hx]]
+  cases s with
+  | nil => rfl
+  | cons c s => exact dropWhile_cons_of_neg (by simpa using fun h => hs (by simp [h]))
+
+/-- Dropping the trailing copies of `a` from a list not ending with `a` followed by copies of `a`
+leaves that list. -/
+theorem rdropWhile_append_replicate {α : Type*} [BEq α] [LawfulBEq α] {a : α} {s : List α}
+    (hs : s.getLast? ≠ some a) (k : ℕ) : (s ++ replicate k a).rdropWhile (· == a) = s := by
+  simp [rdropWhile, dropWhile_replicate_append (s := s.reverse) (by rwa [head?_reverse]) k]
 
 /-- Splitting copies of `a` followed by a list without `a` at `a` gives one empty piece per
 copy, then that list. -/

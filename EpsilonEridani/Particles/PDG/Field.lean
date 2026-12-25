@@ -67,17 +67,14 @@ open Catalogue (Decimal)
 the content. -/
 theorem trimBlanks_replicate_append_append_replicate {s : List Char} (hs : ' ' ∉ s) (a b : ℕ) :
     trimBlanks (List.replicate a ' ' ++ s ++ List.replicate b ' ') = s := by
-  rcases List.eq_nil_or_concat s with rfl | ⟨s, c, rfl⟩
+  rcases eq_or_ne s [] with rfl | hne
   · simp [trimBlanks, List.rdropWhile]
-  · have hc : c ≠ ' ' := fun h => hs (by simp [h])
-    have hhead : (s ++ [c] ++ List.replicate b ' ').head? ≠ some ' ' := by
-      cases s with
-      | nil => simpa using hc
-      | cons x _ => simpa using fun h : x = ' ' => hs (h ▸ List.mem_cons_self ..)
-    simp [trimBlanks, List.rdropWhile,
-      List.dropWhile_replicate_append (s := s ++ c :: List.replicate b ' ')
-        (by simpa using hhead) a,
-      List.dropWhile_replicate_append (s := c :: s.reverse) (by simpa using hc) b]
+  · have h₁ : (s ++ List.replicate b ' ').head? ≠ some ' ' := by
+      rw [List.head?_append_of_ne_nil _ hne]
+      exact fun h => hs (List.mem_of_mem_head? h)
+    have h₂ : s.getLast? ≠ some ' ' := fun h => hs (List.mem_of_getLast? h)
+    rw [trimBlanks, List.append_assoc, List.dropWhile_replicate_append h₁ a,
+      List.rdropWhile_append_replicate h₂ b]
 
 /-- A field that may be left blank. A blank field (`trimBlanks` empty) is absent, `some none`;
 otherwise its content is parsed by `p`, and the field fails to parse when `p` fails. -/
@@ -143,13 +140,6 @@ theorem splitOnChar_eq_splitOn (c : Char) (l : List Char) : splitOnChar c l = l.
 
 /-! ### Natural numbers and integers -/
 
-/-- A character that is not a decimal digit does not occur in the decimal digits of a natural
-number: the base-ten case of `Nat.notMem_toDigits_of_isDigit_eq_false`, the form used for the
-printed numbers of a line. -/
-theorem notMem_toDigits_ten {c : Char} (hc : c.isDigit = false) (n : ℕ) :
-    c ∉ Nat.toDigits 10 n :=
-  Nat.notMem_toDigits_of_isDigit_eq_false (by decide) (by decide) hc n
-
 /-- A nonempty string of decimal digits, read as a natural number. Leading zeros are allowed.
 The value is the fold of `Nat.ofDigitChars` (`parseNat_eq_ofDigitChars`), written out so that the
 kernel can evaluate it in an importing module, to which the body of `Nat.ofDigitChars` is not
@@ -194,28 +184,16 @@ theorem parseInt_of_forall_ne_cons_minus {l : List Char} (h : ∀ t, l ≠ '-' :
   · exact absurd rfl (h _)
   · rfl
 
-private theorem toList_repr_eq_ite (z : ℤ) : z.repr.toList =
-    if 0 ≤ z then Nat.toDigits 10 z.toNat else '-' :: Nat.toDigits 10 (-z).toNat := by
-  rw [Int.repr_eq_ite]
-  split_ifs <;> simp [Nat.toList_repr]
-
 /-- Parsing core's printed form of an integer, `Int.repr`, returns the integer. -/
 @[simp]
 theorem parseInt_toList_repr (z : ℤ) : parseInt z.repr.toList = some z := by
-  rw [toList_repr_eq_ite]
+  rw [Int.toList_repr_eq_ite]
   split_ifs with hz
   · rw [parseInt_of_forall_ne_cons_minus fun l h =>
-      notMem_toDigits_ten (c := '-') (by decide) z.toNat (by simp [h])]
+      Nat.notMem_toDigits_ten_of_isDigit_eq_false (c := '-') (by decide) z.toNat (by simp [h])]
     simp [hz]
   · simp [parseInt]
     omega
-
-/-- A character that is neither a digit nor `-` does not occur in core's printed form of an
-integer, `Int.repr`. -/
-theorem notMem_toList_repr {c : Char} (hc : c.isDigit = false) (hc' : c ≠ '-') (z : ℤ) :
-    c ∉ z.repr.toList := by
-  rw [toList_repr_eq_ite]
-  split_ifs <;> simp [notMem_toDigits_ten hc, hc']
 
 /-! ### Decimals in scientific notation -/
 
@@ -283,7 +261,7 @@ private theorem notMem_exponentChars {c : Char} (hc : c.isDigit = false) (h₁ :
   rcases h with h | h | h
   · split_ifs at h <;> simp_all
   · rw [List.eq_of_mem_replicate h] at hc; exact absurd hc (by decide)
-  · exact notMem_toDigits_ten hc _ h
+  · exact Nat.notMem_toDigits_ten_of_isDigit_eq_false hc _ h
 
 /-- Parsing the scientific notation of a decimal returns its magnitude, with the same digits and
 exponent. -/
@@ -292,7 +270,8 @@ theorem parseScientific_scientificChars (d : Decimal) :
     parseScientific (scientificChars d) = some ⟨d.mantissa.natAbs, d.exponent⟩ := by
   set ds := Nat.toDigits 10 d.mantissa.natAbs with hds
   have hne : ds ≠ [] := Nat.toDigits_ne_nil
-  have hds' {c : Char} (hc : c.isDigit = false) : c ∉ ds := notMem_toDigits_ten hc _
+  have hds' {c : Char} (hc : c.isDigit = false) : c ∉ ds :=
+    Nat.notMem_toDigits_ten_of_isDigit_eq_false hc _
   have hE : 'E' ∉ ds.take 1 ++ '.' :: ds.drop 1 := by
     simp only [List.mem_append, List.mem_cons, not_or]
     exact ⟨fun h => hds' (by decide) (List.mem_of_mem_take h), by decide,
@@ -351,7 +330,7 @@ theorem parseSignedScientific_of_forall_ne_cons_minus {l : List Char} (h : ∀ t
 notation of a decimal. -/
 theorem notMem_scientificChars {c : Char} (hc : c.isDigit = false) (h₁ : c ≠ '.') (h₂ : c ≠ 'E')
     (h₃ : c ≠ '+') (h₄ : c ≠ '-') (d : Decimal) : c ∉ scientificChars d := by
-  have hds := notMem_toDigits_ten hc d.mantissa.natAbs
+  have hds := Nat.notMem_toDigits_ten_of_isDigit_eq_false hc d.mantissa.natAbs
   simp only [scientificChars, List.mem_append, List.mem_cons, not_or]
   exact ⟨⟨fun h => hds (List.mem_of_mem_take h), h₁, fun h => hds (List.mem_of_mem_drop h)⟩, h₂,
     notMem_exponentChars hc h₃ h₄ _⟩
@@ -373,7 +352,7 @@ private theorem scientificChars_ne_cons_minus (d : Decimal) (l : List Char) :
     simp only [List.take_succ_cons, List.take_zero, List.cons_append, List.nil_append,
       List.cons.injEq] at h
     have hm : '-' ∈ Nat.toDigits 10 d.mantissa.natAbs := hds ▸ h.1 ▸ List.mem_cons_self
-    exact notMem_toDigits_ten (by decide) _ hm
+    exact Nat.notMem_toDigits_ten_of_isDigit_eq_false (by decide) _ hm
 
 /-- A value field holding a signed decimal, padded with blanks, parses to that decimal. -/
 theorem parseBlankOr_signedScientificChars_append_replicate (d : Decimal) (b : ℕ) :

@@ -162,7 +162,7 @@ private theorem notMem_chargeChars {c : Char} (hc : c.isDigit = false) (h₁ : c
     simp only [List.cons_append, List.mem_cons, List.mem_append, List.mem_nil_iff, or_false] at h
     rcases h with h | h | h | h
     · first | exact h₁ h | exact h₂ h
-    · exact notMem_toDigits_ten hc _ h
+    · exact Nat.notMem_toDigits_ten_of_isDigit_eq_false hc _ h
     · exact h₃ h
     · rw [h] at hc
       exact absurd hc (by decide)
@@ -175,7 +175,7 @@ private theorem parseWholeCharge_replicate (c : Char) (hc : c = '+' ∨ c = '-')
 private theorem splitOn_slash_thirds (c : Char) (hc : c ≠ '/') (n : ℕ) :
     splitOnChar '/' (c :: Nat.toDigits 10 n ++ ['/', '3']) = [c :: Nat.toDigits 10 n, ['3']] := by
   rw [splitOnChar_eq_splitOn, List.splitOn_append_cons_self_of_not_mem
-      (by simp [hc.symm, notMem_toDigits_ten (c := '/') (by decide)]),
+      (by simp [hc.symm, Nat.notMem_toDigits_ten_of_isDigit_eq_false (c := '/') (by decide)]),
     List.splitOn_eq_singleton (by decide)]
 
 /-- Parsing the printed form of a charge returns the charge. -/
@@ -447,11 +447,8 @@ private theorem parseIds_flatten_append_replicate {ids : List ℤ}
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at hn; omega⟩
     have hz := length_idSlotChars (hids z (by simp))
     have hslot : parseBlankOr parseInt (idSlotChars z) = some (some z) := by
-      have hne : z.repr.toList ≠ [] := by
-        rw [Int.repr_eq_ite]
-        split_ifs <;> simp [Nat.toList_repr, Nat.toDigits_ne_nil]
       rw [idSlotChars, List.leftpad, parseBlankOr_replicate_append _
-        (notMem_toList_repr (by decide) (by decide) z) hne]
+        (Int.notMem_toList_repr (by decide) (by decide) z) (Int.toList_repr_ne_nil z)]
       simp
     simp only [List.map_cons, List.flatten_cons, List.append_assoc, List.length_cons,
       Nat.add_sub_add_right] at hn ⊢
@@ -492,7 +489,7 @@ theorem star_notMem_idsChars (ids : List ℤ) : '*' ∉ idsChars ids := by
     rw [idSlotChars, List.leftpad] at hc
     rcases List.mem_append.mp hc with hc | hc
     · exact absurd (List.eq_of_mem_replicate hc) (by decide)
-    · exact notMem_toList_repr (by decide) (by decide) z hc
+    · exact Int.notMem_toList_repr (by decide) (by decide) z hc
   · exact absurd (List.eq_of_mem_replicate h) (by decide)
 
 /-! ### Lines -/
