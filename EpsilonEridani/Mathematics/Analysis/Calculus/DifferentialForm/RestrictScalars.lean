@@ -29,8 +29,9 @@ namespace EpsilonEridani
 
 section RestrictScalars
 
-variable {𝕜 𝕜' D E F ι : Type*}
-  [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+variable {𝕜' D E F ι : Type*}
+  [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
   [NormedAddCommGroup D] [NormedSpace 𝕜 D] [NormedSpace 𝕜' D] [IsScalarTower 𝕜 𝕜' D]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E] [IsScalarTower 𝕜 𝕜' E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
@@ -57,15 +58,15 @@ end RestrictScalars
 
 /-- At a point of differentiability over `𝕜'`, exterior differentiation commutes
 with restriction of scalars to `𝕜`. -/
-theorem extDeriv_restrictScalars {𝕜 𝕜' E F : Type*}
-    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+theorem extDeriv_restrictScalars (𝕜 : Type*) [NontriviallyNormedField 𝕜] {𝕜' E F : Type*}
+    [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E] [IsScalarTower 𝕜 𝕜' E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
     {n : ℕ} {ω : E → E [⋀^Fin n]→L[𝕜'] F} {x : E} (hω : DifferentiableAt 𝕜' ω x) :
     extDeriv (fun y ↦ (ω y).restrictScalars 𝕜) x = (extDeriv ω x).restrictScalars 𝕜 := by
   ext v
-  rw [coe_restrictScalars, extDeriv_apply (differentiableAt_continuousAlternatingMap_restrictScalars
-    (𝕜 := 𝕜) hω), extDeriv_apply hω]
+  rw [coe_restrictScalars, extDeriv_apply
+    (differentiableAt_continuousAlternatingMap_restrictScalars 𝕜 hω), extDeriv_apply hω]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [coe_restrictScalars, ContinuousLinearMap.coe_restrictScalars',
     (hω.continuousAlternatingMap_apply_const (i.removeNth v)).fderiv_restrictScalars 𝕜]
@@ -82,7 +83,7 @@ theorem extDeriv_restrictScalars_eq_zero_of_finrank_le {𝕜 𝕜' E F : Type*}
     extDeriv (fun y ↦ (η y).restrictScalars 𝕜) x = 0 := by
   have hzero : extDeriv η x = 0 :=
     eq_zero_of_finrank_lt _ (by simpa using Nat.lt_succ_of_le hdim)
-  rw [extDeriv_restrictScalars hη, hzero]
+  rw [extDeriv_restrictScalars 𝕜 hη, hzero]
   ext v
   simp
 

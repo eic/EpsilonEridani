@@ -101,7 +101,7 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
   have hη z (hz : AnalyticAt ℂ f z) : ContDiffAt ℂ 1 η z :=
     hz.contDiffAt.smul contDiffAt_const
   have hω : ContDiffOn ℝ 1 ω U := fun z hz ↦
-    (contDiffAt_continuousAlternatingMap_restrictScalars (hη z hz)).contDiffWithinAt
+    (contDiffAt_continuousAlternatingMap_restrictScalars ℝ (hη z hz)).contDiffWithinAt
   have hclosed z (hz : z ∈ U) : extDeriv ω z = 0 :=
     extDeriv_restrictScalars_eq_zero_of_finrank_le (by simp)
       ((hη z hz).differentiableAt one_ne_zero)
