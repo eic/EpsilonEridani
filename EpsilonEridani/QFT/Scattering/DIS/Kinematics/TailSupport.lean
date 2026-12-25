@@ -18,9 +18,9 @@ at true invariants that in general differ from `r`. The observed cross section a
 an integral of the Born cross section over the set of those true invariants, the *tail support*
 of the method at `r`. This module defines that set, shows that the hadronic method's support lies
 at the measured `(x, Q²)`, and shows that the electron method's support contains the collinear
-initial-state tail and reaches the elastic line. It also shows that the electron method's support
-shrinks to `r` as the bound on the photon energy goes to zero, with explicit bounds on its width
-that are linear in the bound for small bounds.
+initial-state tail and reaches the elastic line. It also shows that the supports of the electron,
+mixed and Sigma methods shrink to `r` as the bound on the photon energy goes to zero, with explicit
+bounds on their widths that are linear in the bound for small bounds.
 
 The width bounds need the signature of the Minkowski product, which a general bilinear form `g`
 does not have. They take it as the hypothesis that `g` is negative semidefinite on the vectors
@@ -79,6 +79,20 @@ future-directed, and `0 < p·k'`, `0 < p·p_X` say the same for the scattered le
   into every neighbourhood of `r` as `ω → 0`.
 * `toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero`: at `ω = 0` the
   electron-method tail support at `r` contains no point other than `r`.
+* `abs_x_sub_le_of_mem_tailSupport_mixedMethod`, `abs_y_sub_le_of_mem_tailSupport_mixedMethod`:
+  the mixed method takes `Q²` from the scattered lepton and `y` from the hadrons, so every point of
+  its tail support at `r` obeys the same bound on `|Q² - Q²_r|` as the electron method, has
+  `|y - y_r| ≤ ω / (p·k)`, and for `0 < y_r` has `|x - x_r| ≤ 2 ω / (p² y_r)`.
+* `abs_x_sub_le_of_mem_tailSupport_sigmaMethod`, `abs_y_sub_le_of_mem_tailSupport_sigmaMethod`:
+  every point of the Sigma-method tail support at `r` obeys the same bound on `|Q² - Q²_r|`, has
+  `|y - y_r| ≤ ω / (p·k)`, and for `0 < y_r` and `ω < p·k` has
+  `|x - x_r| ≤ (2 (p·k) / (p² y_r) + |x_r|) ω / (p·k - ω)`.
+* `eventually_forall_mem_tailSupport_mixedMethod_abs_sub_lt`,
+  `eventually_forall_mem_tailSupport_sigmaMethod_abs_sub_lt`: the mixed-method and Sigma-method
+  tail supports at `r` shrink into every neighbourhood of `r` as `ω → 0`, and at `ω = 0` they
+  contain no point other than `r`
+  (`toReconstructedInvariants_eq_of_mem_tailSupport_mixedMethod_zero`,
+  `toReconstructedInvariants_eq_of_mem_tailSupport_sigmaMethod_zero`).
 
 ## References
 
@@ -412,6 +426,20 @@ theorem abs_trueInvariants_Q2_sub_electronMethod_Q2_le (hg : g.IsSymm) (hp : 0 <
   rw [abs_le, show 4 * g e.p e.k * ω / g e.p e.p = 2 * (2 * g e.p e.k * ω / g e.p e.p) by ring]
   constructor <;> linarith
 
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, the true virtuality of every event of `tailEvents g k p 0` equals its electron-method
+virtuality, whichever line radiates: a photon with `p·ℓ = 0` and `ℓ² = 0` lies in the radical of
+`g`. -/
+theorem trueInvariants_Q2_eq_electronMethod_Q2_of_mem_tailEvents_zero (hg : g.IsSymm)
+    (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) (l : EmissionLine)
+    {e : RadiativeEvent V} (he : e ∈ tailEvents g k p 0) :
+    (e.trueInvariants g l).Q2 = (electronMethod g k p e.kPrime).Q2 := by
+  obtain ⟨rfl, rfl, -, -, hl, hpl, hl0, -, -⟩ := mem_tailEvents_iff.1 he
+  have hrad : ∀ m, g e.photon m = 0 := LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero hg
+    hp.ne' hneg ((hg.eq _ _).trans (le_antisymm hl0 hpl)) hl
+  rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hl, hg.eq (e.k - e.kPrime), hrad,
+    mul_zero, add_zero]
+
 section Support
 
 variable (hg : g.IsSymm) (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
@@ -577,21 +605,339 @@ theorem toReconstructedInvariants_eq_of_mem_tailSupport_electronMethod_zero
   have hy' := abs_y_sub_le_of_mem_tailSupport_electronMethod hg hp hneg
     (apply_k_pos_of_mem_tailEvents hg hp hneg he) ht
   simp only [zero_div, abs_nonpos_iff, sub_eq_zero] at hy'
-  -- With no photon energy, `p·ℓ = 0` and `ℓ² = 0` put `ℓ` in the radical of `g`, so the true and
-  -- reconstructed virtualities and energy transfers agree.
-  obtain ⟨rfl, rfl, -, -, hl, hpl, hl0, -, -⟩ := mem_tailEvents_iff.1 he
+  -- With no photon energy the true and reconstructed virtualities and energy transfers agree.
+  have hQ := trueInvariants_Q2_eq_electronMethod_Q2_of_mem_tailEvents_zero hg hp hneg l he
+  obtain ⟨rfl, rfl, -, -, -, hpl, hl0, -, -⟩ := mem_tailEvents_iff.1 he
   have hu : g e.p e.photon = 0 := le_antisymm hl0 hpl
-  have hrad : ∀ m, g e.photon m = 0 := LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero hg
-    hp.ne' hneg ((hg.eq _ _).trans hu) hl
-  have hQ : (e.trueInvariants g l).Q2 = (electronMethod g e.k e.p e.kPrime).Q2 := by
-    rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hl, hg.eq (e.k - e.kPrime), hrad,
-      mul_zero, add_zero]
   have hx : (e.trueInvariants g l).x = (electronMethod g e.k e.p e.kPrime).x := by
     rw [trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub, hu, sub_zero, hQ,
       electronMethod_x_eq_Q2_div_two_mul_apply]
   ext
   · rw [TrueInvariants.toReconstructedInvariants_x, hx]
   · rw [TrueInvariants.toReconstructedInvariants_Q2, hQ]
+  · rw [TrueInvariants.toReconstructedInvariants_y, hy']
+
+/-! ### The mixed method -/
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²` and a beam lepton with `0 ≤ k²`, every point `t` of the mixed-method tail support at `r`
+has `|Q² - Q²_r| ≤ 4 (p·k) ω / p²`, whichever line radiates, since the mixed method takes its
+virtuality from the scattered lepton. -/
+theorem abs_Q2_sub_le_of_mem_tailSupport_mixedMethod (hk : 0 ≤ g k k)
+    (ht : t ∈ tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    |t.Q2 - r.Q2| ≤ 4 * g p k * ω / g p p := by
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have h := abs_trueInvariants_Q2_sub_electronMethod_Q2_le hg hp hneg hk l he
+  obtain ⟨rfl, rfl, -⟩ := mem_tailEvents_iff.1 he
+  rwa [mixedMethod_Q2]
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, every point `t` of the mixed-method tail support at `r` has `|y - y_r| ≤ ω / (p·k)`,
+whichever line radiates. The mixed method takes `y` from the hadrons, which is exact after
+final-state emission; after initial-state emission it underestimates `y` by the factor
+`1 - p·ℓ / p·k`. -/
+theorem abs_y_sub_le_of_mem_tailSupport_mixedMethod
+    (ht : t ∈ tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    |t.y - r.y| ≤ ω / g p k := by
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -, hpk', -, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
+  have hcons : g e.p e.k = g e.p (e.pX - e.p) + g e.p e.kPrime + g e.p e.photon := by
+    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon]
+    simp only [map_sub]
+    ring
+  rw [trueInvariants_y_eq_div_leptonIn, mixedMethod_y, hadronicMethod_y]
+  cases l
+  · -- After initial-state emission, `y - y_r = ν u / (a (a - u))` with `ν = p·q`, `u = p·ℓ`,
+    -- `a = p·k`, and `ν ≤ a - u`.
+    rw [leptonIn_initialState]
+    generalize g e.p (e.pX - e.p) = ν at *
+    rw [map_sub, hcons]
+    generalize g e.p e.kPrime = b at *
+    generalize g e.p e.photon = u at *
+    have hd : 0 < ν + b := by linarith
+    have ha : 0 < ν + b + u := by linarith
+    rw [add_sub_cancel_right, show ν / (ν + b) - ν / (ν + b + u) =
+      ν * u / ((ν + b + u) * (ν + b)) by field_simp; ring, abs_of_nonneg (by positivity),
+      div_le_div_iff₀ (by positivity) ha]
+    have h1 : ν * u ≤ (ν + b) * ω := by nlinarith
+    nlinarith
+  · rw [leptonIn_finalState, sub_self, abs_zero]
+    exact div_nonneg (hpl.trans hlω) hpk.le
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, a beam lepton with `0 ≤ k²` and a reconstructed inelasticity `0 < y_r`, every point `t`
+of the mixed-method tail support at `r` has `|x - x_r| ≤ 2 ω / (p² y_r)`, whichever line
+radiates: the mixed method divides its virtuality by the true energy transfer `p·q = y_r (p·k)`.
+-/
+theorem abs_x_sub_le_of_mem_tailSupport_mixedMethod (hk : 0 ≤ g k k) (hy : 0 < r.y)
+    (ht : t ∈ tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    |t.x - r.x| ≤ 2 * ω / (g p p * r.y) := by
+  have hQ := abs_Q2_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg hk ht
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -⟩ := mem_tailEvents_iff.1 he
+  rw [mixedMethod_Q2] at hQ
+  rw [mixedMethod_y, hadronicMethod_y] at hy ⊢
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, mixedMethod_x, ← sub_div, abs_div]
+  generalize g e.p (e.pX - e.p) = ν at *
+  generalize g e.p e.k = a at *
+  have hν : 0 < ν := (div_pos_iff_of_pos_right hpk).1 hy
+  rw [abs_of_pos (by positivity : (0 : ℝ) < 2 * ν)]
+  calc |(e.trueInvariants g l).Q2 - (electronMethod g e.k e.p e.kPrime).Q2| / (2 * ν)
+      ≤ 4 * a * ω / g e.p e.p / (2 * ν) := by gcongr
+    _ = 2 * ω / (g e.p e.p * (ν / a)) := by
+        field_simp
+        ring
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²` and a reconstructed inelasticity `y_r ≤ 0`, every point `t` of the mixed-method tail
+support at `r` has `x = x_r`, whichever line radiates: the true energy transfer vanishes, so that
+`x = x_r = 0`. -/
+theorem x_eq_of_mem_tailSupport_mixedMethod_of_y_nonpos (hy : r.y ≤ 0)
+    (ht : t ∈ tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    t.x = r.x := by
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -⟩ := mem_tailEvents_iff.1 he
+  rw [mixedMethod_y, hadronicMethod_y, div_nonpos_iff] at hy
+  have h0 : g e.p (e.pX - e.p) = 0 := by
+    rcases hy with ⟨-, h⟩ | ⟨h, -⟩
+    · exact absurd h (not_le.2 hpk)
+    · exact le_antisymm h hν
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, mixedMethod_x, h0, mul_zero, div_zero,
+    div_zero]
+
+/-- **The mixed-method tail support shrinks to the reconstruction point.** For a symmetric `g`
+that is negative semidefinite on the vectors orthogonal to a target with `0 < p²` and a beam
+lepton with `0 ≤ k²`, for every `ε > 0` there is a bound on the photon energy below which every
+point of the mixed-method tail support at `r` lies within `ε` of `r` in each of `x`, `Q²` and
+`y`, whichever line radiates. -/
+theorem eventually_forall_mem_tailSupport_mixedMethod_abs_sub_lt (hk : 0 ≤ g k k) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p ω r,
+      |t.x - r.x| < ε ∧ |t.Q2 - r.Q2| < ε ∧ |t.y - r.y| < ε := by
+  -- The bounds on `Q²` and `y` are continuous in `ω` and vanish at `ω = 0`.
+  have hQ : Tendsto (fun ω => 4 * g p k * ω / g p p) (𝓝 0) (𝓝 0) := by
+    have h : Continuous fun ω => 4 * g p k * ω / g p p := by fun_prop
+    simpa using h.tendsto 0
+  have hy' : Tendsto (fun ω => ω / g p k) (𝓝 0) (𝓝 0) := by
+    have h : Continuous fun ω => ω / g p k := by fun_prop
+    simpa using h.tendsto 0
+  rcases le_or_gt r.y 0 with hy | hy
+  · -- If `y_r ≤ 0`, every point of the support has `x = x_r`.
+    filter_upwards [hQ.eventually_lt_const hε, hy'.eventually_lt_const hε] with ω h2 h3 t ht
+    refine ⟨?_, (abs_Q2_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg hk ht).trans_lt h2,
+      (abs_y_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg ht).trans_lt h3⟩
+    rwa [x_eq_of_mem_tailSupport_mixedMethod_of_y_nonpos hg hp hneg hy ht, sub_self, abs_zero]
+  · -- If `0 < y_r`, the bound on `x` is linear in `ω`.
+    have hx : Tendsto (fun ω => 2 * ω / (g p p * r.y)) (𝓝 0) (𝓝 0) := by
+      have h : Continuous fun ω => 2 * ω / (g p p * r.y) := by fun_prop
+      simpa using h.tendsto 0
+    filter_upwards [hx.eventually_lt_const hε, hQ.eventually_lt_const hε,
+      hy'.eventually_lt_const hε] with ω h1 h2 h3 t ht
+    exact ⟨(abs_x_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg hk hy ht).trans_lt h1,
+      (abs_Q2_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg hk ht).trans_lt h2,
+      (abs_y_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg ht).trans_lt h3⟩
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, every point of the mixed-method tail support at `r` for the photon energy bound `ω = 0`
+has the invariants `r`, whichever line radiates, so that this support is at most the single point
+`r`. -/
+theorem toReconstructedInvariants_eq_of_mem_tailSupport_mixedMethod_zero
+    (ht : t ∈ tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p 0 r) :
+    t.toReconstructedInvariants = r := by
+  have hy' := abs_y_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg ht
+  simp only [zero_div, abs_nonpos_iff, sub_eq_zero] at hy'
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hQ := trueInvariants_Q2_eq_electronMethod_Q2_of_mem_tailEvents_zero hg hp hneg l he
+  obtain ⟨rfl, rfl, -⟩ := mem_tailEvents_iff.1 he
+  ext
+  · rw [TrueInvariants.toReconstructedInvariants_x,
+      trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, hQ, mixedMethod_x]
+  · rw [TrueInvariants.toReconstructedInvariants_Q2, hQ, mixedMethod_Q2]
+  · rw [TrueInvariants.toReconstructedInvariants_y, hy']
+
+/-! ### The Sigma method -/
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²` and a beam lepton with `0 ≤ k²`, every point `t` of the Sigma-method tail support at `r`
+has `|Q² - Q²_r| ≤ 4 (p·k) ω / p²`, whichever line radiates, since the Sigma method takes its
+virtuality from the scattered lepton. -/
+theorem abs_Q2_sub_le_of_mem_tailSupport_sigmaMethod (hk : 0 ≤ g k k)
+    (ht : t ∈ tailSupport g l (fun e => sigmaMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    |t.Q2 - r.Q2| ≤ 4 * g p k * ω / g p p := by
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have h := abs_trueInvariants_Q2_sub_electronMethod_Q2_le hg hp hneg hk l he
+  obtain ⟨rfl, rfl, -⟩ := mem_tailEvents_iff.1 he
+  rwa [sigmaMethod_Q2]
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, every point `t` of the Sigma-method tail support at `r` has `|y - y_r| ≤ ω / (p·k)`,
+whichever line radiates. The Sigma method is exact in `y` after initial-state emission
+(`RadiativeEvent.sigmaMethod_y_eq_trueInvariants_y_initialState`); after final-state emission it
+overestimates `y` by the factor `p·k / (p·k - p·ℓ)`. -/
+theorem abs_y_sub_le_of_mem_tailSupport_sigmaMethod
+    (ht : t ∈ tailSupport g l (fun e => sigmaMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    |t.y - r.y| ≤ ω / g p k := by
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -, hpk', -, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
+  cases l
+  · rw [← sigmaMethod_y_eq_trueInvariants_y_initialState, sub_self, abs_zero]
+    exact div_nonneg (hpl.trans hlω) hpk.le
+  · -- After final-state emission, `y_r - y = ν u / ((ν + b) a)` with `ν = p·q`, `b = p·k'`,
+    -- `u = p·ℓ` and `a = p·k = ν + b + u`.
+    have hcons : g e.p e.k = g e.p (e.pX - e.p) + g e.p e.kPrime + g e.p e.photon := by
+      rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon]
+      simp only [map_sub]
+      ring
+    rw [trueInvariants_y_eq_div_leptonIn, leptonIn_finalState, sigmaMethod_y, hcons]
+    generalize g e.p (e.pX - e.p) = ν at *
+    generalize g e.p e.kPrime = b at *
+    generalize g e.p e.photon = u at *
+    have hd : 0 < ν + b := by linarith
+    have ha : 0 < ν + b + u := by linarith
+    rw [show ν / (ν + b + u) - ν / (ν + b) = -(ν * u / ((ν + b + u) * (ν + b))) by
+      field_simp; ring, abs_neg, abs_of_nonneg (by positivity),
+      div_le_div_iff₀ (by positivity) ha]
+    have h1 : ν * u ≤ (ν + b) * ω := by nlinarith
+    nlinarith
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, a beam lepton with `0 ≤ k²`, a reconstructed inelasticity `0 < y_r` and a bound
+`ω < p·k`, every point `t` of the Sigma-method tail support at `r` has
+`|x - x_r| ≤ (2 (p·k) / (p² y_r) + |x_r|) ω / (p·k - ω)`, whichever line radiates. -/
+theorem abs_x_sub_le_of_mem_tailSupport_sigmaMethod (hk : 0 ≤ g k k) (hy : 0 < r.y)
+    (hω : ω < g p k)
+    (ht : t ∈ tailSupport g l (fun e => sigmaMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    |t.x - r.x| ≤ (2 * g p k / (g p p * r.y) + |r.x|) * ω / (g p k - ω) := by
+  have hQ := abs_Q2_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg hk ht
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -, hpk', -, hpl, hlω, -, -⟩ := mem_tailEvents_iff.1 he
+  have hcons : g e.p e.k = g e.p (e.pX - e.p) + g e.p e.kPrime + g e.p e.photon := by
+    rw [e.pX_sub_p_eq_k_sub_kPrime_sub_photon]
+    simp only [map_sub]
+    ring
+  have hX := sigmaMethod_x_eq_Q2_div g e.k e.p e.kPrime e.pX
+  rw [sigmaMethod_Q2] at hQ hX
+  rw [sigmaMethod_y] at hX hy ⊢
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p]
+  generalize (sigmaMethod g e.k e.p e.kPrime e.pX).x = X at *
+  generalize (e.trueInvariants g l).Q2 = Q at *
+  generalize (electronMethod g e.k e.p e.kPrime).Q2 = Qe at *
+  rw [hcons] at hX hQ hω ⊢
+  generalize g e.p (e.pX - e.p) = ν at *
+  generalize g e.p e.kPrime = b at *
+  generalize g e.p e.photon = u at *
+  generalize g e.p e.p = M at *
+  have hd : 0 < ν + b := by linarith
+  have hν0 : 0 < ν := (div_pos_iff_of_pos_right hd).1 hy
+  have hdω : 0 < ν + b + u - ω := by linarith
+  -- With `y_r = ν / (ν + b)` and `ν + b = p·k - p·ℓ`,
+  -- `x - x_r = ((Q² - Q²_r) / (2 y_r) + x_r u) / (ν + b)`.
+  rw [show Q / (2 * ν) - X = ((Q - Qe) / (2 * (ν / (ν + b))) + X * u) / (ν + b) by
+    rw [hX]; field_simp; ring, abs_div, abs_of_pos hd]
+  have h1 : |(Q - Qe) / (2 * (ν / (ν + b))) + X * u| ≤
+      4 * (ν + b + u) * ω / M / (2 * (ν / (ν + b))) + |X| * ω := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * (ν / (ν + b))), abs_mul,
+      abs_of_nonneg hpl]
+    gcongr
+  calc |(Q - Qe) / (2 * (ν / (ν + b))) + X * u| / (ν + b)
+      ≤ (4 * (ν + b + u) * ω / M / (2 * (ν / (ν + b))) + |X| * ω) / (ν + b + u - ω) := by
+        refine div_le_div₀ ?_ h1 hdω (by linarith)
+        have hω0 : 0 ≤ ω := hpl.trans hlω
+        positivity
+    _ = (2 * (ν + b + u) / (M * (ν / (ν + b))) + |X|) * ω / (ν + b + u - ω) := by
+        field_simp
+        ring
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²` and a reconstructed inelasticity `y_r ≤ 0`, every point `t` of the Sigma-method tail
+support at `r` has `x = x_r`, whichever line radiates: the true energy transfer vanishes, so that
+`x = x_r = 0`. -/
+theorem x_eq_of_mem_tailSupport_sigmaMethod_of_y_nonpos (hy : r.y ≤ 0)
+    (ht : t ∈ tailSupport g l (fun e => sigmaMethod g e.k e.p e.kPrime e.pX) k p ω r) :
+    t.x = r.x := by
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -, hpk', -⟩ := mem_tailEvents_iff.1 he
+  rw [sigmaMethod_y, div_nonpos_iff] at hy
+  have h0 : g e.p (e.pX - e.p) = 0 := by
+    rcases hy with ⟨-, h⟩ | ⟨h, -⟩
+    · exact absurd h (not_le.2 (by linarith))
+    · exact le_antisymm h hν
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, sigmaMethod_x, h0, zero_div, mul_zero,
+    mul_zero, div_zero, div_zero]
+
+/-- **The Sigma-method tail support shrinks to the reconstruction point.** For a symmetric `g`
+that is negative semidefinite on the vectors orthogonal to a target with `0 < p²` and a beam
+lepton with `0 ≤ k²`, for every `ε > 0` there is a bound on the photon energy below which every
+point of the Sigma-method tail support at `r` lies within `ε` of `r` in each of `x`, `Q²` and
+`y`, whichever line radiates. -/
+theorem eventually_forall_mem_tailSupport_sigmaMethod_abs_sub_lt (hk : 0 ≤ g k k) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l (fun e => sigmaMethod g e.k e.p e.kPrime e.pX) k p ω r,
+      |t.x - r.x| < ε ∧ |t.Q2 - r.Q2| < ε ∧ |t.y - r.y| < ε := by
+  -- If `p·k ≤ 0` there are no events, so the support is empty for every bound.
+  by_cases hpk : 0 < g p k
+  swap
+  · refine Eventually.of_forall fun ω t ht => ?_
+    obtain ⟨e, he, -, -⟩ := mem_tailSupport_iff.1 ht
+    exact absurd (apply_k_pos_of_mem_tailEvents hg hp hneg he) hpk
+  -- The bounds on `Q²` and `y` are continuous in `ω` and vanish at `ω = 0`.
+  have hQ : Tendsto (fun ω => 4 * g p k * ω / g p p) (𝓝 0) (𝓝 0) := by
+    have h : Continuous fun ω => 4 * g p k * ω / g p p := by fun_prop
+    simpa using h.tendsto 0
+  have hy' : Tendsto (fun ω => ω / g p k) (𝓝 0) (𝓝 0) := by
+    have h : Continuous fun ω => ω / g p k := by fun_prop
+    simpa using h.tendsto 0
+  rcases le_or_gt r.y 0 with hy | hy
+  · -- If `y_r ≤ 0`, every point of the support has `x = x_r`.
+    filter_upwards [hQ.eventually_lt_const hε, hy'.eventually_lt_const hε] with ω h2 h3 t ht
+    refine ⟨?_, (abs_Q2_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg hk ht).trans_lt h2,
+      (abs_y_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg ht).trans_lt h3⟩
+    rwa [x_eq_of_mem_tailSupport_sigmaMethod_of_y_nonpos hg hp hneg hy ht, sub_self, abs_zero]
+  · -- If `0 < y_r`, the bound on `x` is continuous in `ω` near `0` and vanishes there as well.
+    have hx : Tendsto (fun ω => (2 * g p k / (g p p * r.y) + |r.x|) * ω / (g p k - ω)) (𝓝 0)
+        (𝓝 0) := by
+      have h : ContinuousAt (fun ω => (2 * g p k / (g p p * r.y) + |r.x|) * ω / (g p k - ω)) 0 :=
+        ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa using hpk.ne')
+      simpa using h.tendsto
+    filter_upwards [hx.eventually_lt_const hε, hQ.eventually_lt_const hε,
+      hy'.eventually_lt_const hε, eventually_lt_nhds hpk] with ω h1 h2 h3 h4 t ht
+    exact ⟨(abs_x_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg hk hy h4 ht).trans_lt h1,
+      (abs_Q2_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg hk ht).trans_lt h2,
+      (abs_y_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg ht).trans_lt h3⟩
+
+/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
+`0 < p²`, every point of the Sigma-method tail support at `r` for the photon energy bound `ω = 0`
+has the invariants `r`, whichever line radiates, so that this support is at most the single point
+`r`. -/
+theorem toReconstructedInvariants_eq_of_mem_tailSupport_sigmaMethod_zero
+    (ht : t ∈ tailSupport g l (fun e => sigmaMethod g e.k e.p e.kPrime e.pX) k p 0 r) :
+    t.toReconstructedInvariants = r := by
+  have hy' := abs_y_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg ht
+  simp only [zero_div, abs_nonpos_iff, sub_eq_zero] at hy'
+  obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
+  have hQ := trueInvariants_Q2_eq_electronMethod_Q2_of_mem_tailEvents_zero hg hp hneg l he
+  have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
+  obtain ⟨rfl, rfl, -, -, -, hpl, hl0, -, -⟩ := mem_tailEvents_iff.1 he
+  -- Without photon energy the hard lepton line enters with `p·k`, so that
+  -- `x_Σ = Q²_e / (2 (p·k) y_Σ)` divides by the true energy transfer `p·q = (p·k) y`.
+  have hlep : g e.p (e.leptonIn l) = g e.p e.k := by
+    cases l <;> simp [map_sub, le_antisymm hl0 hpl]
+  ext
+  · rw [TrueInvariants.toReconstructedInvariants_x,
+      trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, hQ, sigmaMethod_x_eq_Q2_div,
+      sigmaMethod_Q2, ← hy', trueInvariants_y_eq_div_leptonIn, hlep, mul_assoc,
+      mul_div_cancel₀ _ hpk.ne']
+  · rw [TrueInvariants.toReconstructedInvariants_Q2, hQ, sigmaMethod_Q2]
   · rw [TrueInvariants.toReconstructedInvariants_y, hy']
 
 end Support
