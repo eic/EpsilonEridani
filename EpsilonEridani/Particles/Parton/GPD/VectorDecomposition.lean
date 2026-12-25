@@ -108,12 +108,9 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
       K.minkowskiProduct_avgMomentum_normalizedLightConeDirection]
     norm_num
   rw [← K.delta_def, hn, mul_smul_comm, smul_mul_assoc] at hG
-  have hσ : S₁ * endEquivMatrix (sigmaMatrix K.normalizedLightConeDirection K.delta) * S₂ =
-      (-I) • ((2 * (M : ℂ)) • (S₁ * N * S₂) - (2 : ℂ) • (S₁ * S₂)) := by
-    rw [← hG, smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
-  simp only [vectorGpdSandwich_apply, vectorGpdVertex_apply, mul_add, add_mul, mul_smul_comm,
-    smul_mul_assoc, hσ]
-  match_scalars <;> field_simp <;> ring_nf <;> simp only [I_sq] <;> ring
+  simp only [vectorGpdSandwich_apply, vectorGpdVertex_apply, div_eq_inv_mul I, ← smul_smul,
+    mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hG]
+  match_scalars <;> field_simp
 
 private theorem trace_vector : trace (S₁ * N * S₂) = 8 * (M : ℂ) := by
   rw [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
