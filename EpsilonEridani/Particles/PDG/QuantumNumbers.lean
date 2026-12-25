@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import Mathlib.Data.Int.Notation
+public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Data.Nat.Notation
 meta import Mathlib.Tactic.SetNotationForOrder  -- registers subsetDotNotationLinter for scoped lint
 
@@ -16,7 +16,8 @@ The PDG SQLite table `pdgparticle` supplies spin, isospin, three parity signs, a
 charge. `QuantumNumbers.parse` decodes these fields independently of the Monte Carlo number.
 The result preserves reported uncertainty about discrete quantum numbers, including a lower
 bound on spin and a pair of listed isospin labels. A blank field denotes an absent value. An
-unrecognized field causes the row to fail parsing.
+unrecognized field causes the row to fail parsing. The charge decoder is supplied by the
+edition so it can account for the source's decimal spellings.
 
 ## References
 
@@ -38,8 +39,6 @@ inductive Spin where
   | exact (twoJ : ℕ)
   /-- An inclusive lower bound on the spin. -/
   | atLeast (twoJ : ℕ)
-  /-- The source marks the spin with a question mark. -/
-  | unknown
   deriving DecidableEq
 
 /-- An isospin assignment in doubled units. -/
@@ -50,13 +49,11 @@ inductive Isospin where
   | pair (first second : ℕ)
   deriving DecidableEq
 
-/-- A parity assignment reported by the database. -/
-inductive Parity where
-  /-- Positive parity. -/
-  | pos
-  /-- Negative parity. -/
-  | neg
-  /-- The source marks the parity with a question mark. -/
+/-- The contents of a PDG field that can explicitly report an unknown value. -/
+inductive Reported (α : Type*) where
+  /-- The source reports a value. -/
+  | value (a : α)
+  /-- The source prints a question mark. -/
   | unknown
   deriving DecidableEq
 
@@ -75,18 +72,19 @@ structure RawFields where
   /-- Electric charge, using the text returned by SQLite's `CAST(charge AS TEXT)`. -/
   charge : String
 
-/-- Quantum-number columns decoded independently of any particle-number assignment. -/
+/-- Quantum-number columns decoded independently of any particle-number assignment.
+A blank column is `none`. An explicit question mark is `some .unknown`. -/
 structure Fields where
   /-- Spin, when reported. -/
-  spin : Option Spin
+  spin : Option (Reported Spin)
   /-- Isospin, when reported. -/
   isospin : Option Isospin
   /-- Intrinsic parity, when reported. -/
-  parity : Option Parity
+  parity : Option (Reported ℤˣ)
   /-- Charge conjugation, when reported. -/
-  cParity : Option Parity
+  cParity : Option (Reported ℤˣ)
   /-- G-parity, when reported. -/
-  gParity : Option Parity
+  gParity : Option (Reported ℤˣ)
   /-- Three times electric charge in units of the positron charge, when reported. -/
   charge3 : Option ℤ
   deriving DecidableEq
@@ -94,16 +92,15 @@ structure Fields where
 /-- Read the six columns of a PDG particle-table record. The outer `none` denotes a syntax
 error. Empty columns are retained as `none` inside a successful result. Angular momenta
 are written as nonnegative integers or fractions with denominator two. A spin lower bound
-starts with `>=`, and paired isospin labels are separated by a comma. Whole charges use
-SQLite's decimal form with suffix `.0`. The two rounded decimal spellings used for quark
-charges in `pdg-2026.0.sqlite` decode to the exact charges in thirds. -/
-def parse (raw : RawFields) : Option Fields := do
+starts with `>=`, and paired isospin labels are separated by a comma. Nonempty charge
+columns are decoded by `decodeCharge3` into integer thirds of the positron charge. -/
+def parse (decodeCharge3 : List Char → Option ℤ) (raw : RawFields) : Option Fields := do
   let spin ← parseOptional parseSpin raw.spin.toList
   let isospin ← parseOptional parseIsospin raw.isospin.toList
   let parity ← parseOptional parseParity raw.parity.toList
   let cParity ← parseOptional parseParity raw.cParity.toList
   let gParity ← parseOptional parseParity raw.gParity.toList
-  let charge3 ← parseOptional parseCharge3 raw.charge.toList
+  let charge3 ← parseOptional decodeCharge3 raw.charge.toList
   return ⟨spin, isospin, parity, cParity, gParity, charge3⟩
 where
   /-- Read a nonempty prefix of ASCII digits, returning its value and the remaining characters. -/
@@ -127,11 +124,11 @@ where
     let (n, []) ← doubledPrefix cs | none
     return n
   /-- Decode an exact spin, a lower bound, or an explicit unknown. -/
-  parseSpin (cs : List Char) : Option Spin :=
+  parseSpin (cs : List Char) : Option (Reported Spin) :=
     match cs with
     | ['?'] => some .unknown
-    | '>' :: '=' :: rest => (parseDoubled rest).map Spin.atLeast
-    | _ => (parseDoubled cs).map Spin.exact
+    | '>' :: '=' :: rest => (parseDoubled rest).map fun n => .value (.atLeast n)
+    | _ => (parseDoubled cs).map fun n => .value (.exact n)
   /-- Decode one isospin label or two comma-separated labels. -/
   parseIsospin (cs : List Char) : Option Isospin := do
     let (i, rest) ← doubledPrefix cs
@@ -140,24 +137,11 @@ where
     | ',' :: tail => (parseDoubled tail).map (Isospin.pair i)
     | _ => none
   /-- Decode a parity sign or an explicit unknown. -/
-  parseParity : List Char → Option Parity
-    | ['+'] => some .pos
-    | ['-'] => some .neg
+  parseParity : List Char → Option (Reported ℤˣ)
+    | ['+'] => some (.value 1)
+    | ['-'] => some (.value (-1))
     | ['?'] => some .unknown
     | _ => none
-  /-- Decode an unsigned whole charge with the SQLite suffix `.0` into thirds. -/
-  parseWholeCharge3 (cs : List Char) : Option ℤ := do
-    let (n, ['.', '0']) ← natPrefix cs | none
-    return 3 * (n : ℤ)
-  /-- Decode a signed whole charge or one of SQLite's two rounded quark-charge spellings
-  into exact integer thirds. -/
-  parseCharge3 (cs : List Char) : Option ℤ :=
-    if cs = "-0.33333333333333332".toList then some (-1)
-    else if cs = "0.66666666666666663".toList then some 2
-    else
-      match cs with
-      | '-' :: rest => (parseWholeCharge3 rest).map Neg.neg
-      | _ => parseWholeCharge3 cs
   /-- Treat an empty field as absent and propagate decoding failure for a nonempty field. -/
   parseOptional {α : Type} (decode : List Char → Option α) :
       List Char → Option (Option α)
@@ -166,12 +150,36 @@ where
 
 end
 
+private theorem parseOptional_eq_none_iff {α : Type} {decode : List Char → Option α}
+    {s : String} {a : Option α} (h : parse.parseOptional decode s.toList = some a) :
+    a = none ↔ s = "" := by
+  rw [← String.toList_eq_nil_iff]
+  cases hs : s.toList with
+  | nil => simpa [parse.parseOptional, hs] using h.symm
+  | cons c cs =>
+    obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp (by simpa [parse.parseOptional, hs] using h)
+    simp
+
+/-- In a successful parse, each decoded field is absent exactly when its source column is blank. -/
+theorem parse_fields_eq_none_iff {decodeCharge3 : List Char → Option ℤ} {raw : RawFields}
+    {f : Fields} (h : parse decodeCharge3 raw = some f) :
+    (f.spin = none ↔ raw.spin = "") ∧
+    (f.isospin = none ↔ raw.isospin = "") ∧
+    (f.parity = none ↔ raw.parity = "") ∧
+    (f.cParity = none ↔ raw.cParity = "") ∧
+    (f.gParity = none ↔ raw.gParity = "") ∧
+    (f.charge3 = none ↔ raw.charge = "") := by
+  simp only [parse, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+  obtain ⟨_, hs, _, hi, _, hp, _, hc, _, hg, _, hq, rfl⟩ := h
+  exact ⟨parseOptional_eq_none_iff hs, parseOptional_eq_none_iff hi, parseOptional_eq_none_iff hp,
+    parseOptional_eq_none_iff hc, parseOptional_eq_none_iff hg, parseOptional_eq_none_iff hq⟩
+
 /-- An empty set of source columns parses with all six quantum numbers absent. -/
-@[simp] theorem parse_empty :
-    parse ⟨"", "", "", "", "", ""⟩ = some ⟨none, none, none, none, none, none⟩ := (rfl)
+@[simp] theorem parse_empty (decodeCharge3 : List Char → Option ℤ) :
+    parse decodeCharge3 ⟨"", "", "", "", "", ""⟩ =
+      some ⟨none, none, none, none, none, none⟩ := (rfl)
 
 -- A nonempty malformed field causes a parse failure even when all other fields are empty.
-example : parse ⟨"1/3", "", "", "", "", ""⟩ = none := by decide +kernel
-example : parse ⟨"", "", "", "", "", "0.33333333333333332"⟩ = none := by decide +kernel
+example : parse (fun _ => none) ⟨"1/3", "", "", "", "", ""⟩ = none := by decide +kernel
 
 end EpsilonEridani.Particles.PDG.QuantumNumbers
