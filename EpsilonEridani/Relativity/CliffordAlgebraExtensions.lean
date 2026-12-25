@@ -37,8 +37,6 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
 
 ## Main results
 
-- `EpsilonEridani.linearIndependent_γProd_complex`: the ordered gamma products are linearly
-  independent over `ℂ`.
 - `spaceTime.isHermitian_γ0_mul_γ`: each `γ⁰ γ^μ` is Hermitian.
 - `spaceTime.isHermitian_γ0_mul_γDown`: each `γ⁰ γ_μ` is Hermitian.
 - `spaceTime.γ.gamma_anticomm`: the Clifford anticommutator `{γ^μ, γ^ν} = 2 η^{μν}`.
@@ -77,28 +75,6 @@ alone, which have Gaussian-integer entries; those are checked exactly over
 `GaussianInt` by kernel evaluation (`decide +kernel`, no additional axioms) and
 transported to `ℂ` through `GaussianInt.toComplex`.
 -/
-
-public section
-
-namespace EpsilonEridani
-
-open spaceTime.γ
-
--- Adapted from Physlib's `spaceTime.γ.linearIndependent_γProd`. In Physlib the real version
--- could follow from this by restriction of scalars.
-/-- The ordered gamma products are linearly independent over `ℂ`. -/
-theorem linearIndependent_γProd_complex : LinearIndependent ℂ γProd := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc t
-  have h := congrArg (fun M => (star (γProd t) * M).trace) hc
-  simp only [Finset.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
-    trace_star_γProd_mul_γProd, smul_ite, smul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-    ↓reduceIte, Matrix.mul_zero, Matrix.trace_zero] at h
-  simpa using h
-
-end EpsilonEridani
-
-end
 
 @[expose] public section
 

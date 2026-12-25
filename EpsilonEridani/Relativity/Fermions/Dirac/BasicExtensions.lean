@@ -47,9 +47,9 @@ instance : Nontrivial Dirac :=
 @[simp] theorem decomposeLinEquiv_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
     decomposeLinEquiv ⟨l, r⟩ = (l, r) := rfl
 
-/-- Negation of a Dirac spinor acts componentwise in its Weyl decomposition. -/
-@[simp] theorem dirac_neg_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) :
-    -(⟨l, r⟩ : Dirac) = ⟨-l, -r⟩ := rfl
+/-- The inverse Weyl decomposition assembles the two components into a Dirac spinor. -/
+@[simp] theorem decomposeLinEquiv_symm_apply (p : LeftHandedWeyl × DualRightHandedWeyl) :
+    decomposeLinEquiv.symm p = ⟨p.1, p.2⟩ := rfl
 
 /-- The chiral coordinate of a Dirac endomorphism is the corresponding row of its matrix. -/
 theorem _root_.Module.End.chiralBasis_coord_comp (A : Module.End ℂ Dirac) (i : Fin 4) :

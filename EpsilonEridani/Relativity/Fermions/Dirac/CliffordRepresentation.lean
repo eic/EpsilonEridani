@@ -9,9 +9,9 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
-import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Maps
+import Physlib.Relativity.CliffordAlgebra
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 
 /-!
@@ -27,6 +27,10 @@ The complexified representation `EpsilonEridani.diracCliffordRepresentationCompl
 is an algebra equivalence. Through it a Minkowski isometry induces
 `EpsilonEridani.diracLorentzTransport`, which acts on each vector argument of
 Clifford multiplication and of the spin tensor.
+
+The construction adapts `spaceTime.γ.ofCliffordAlgebra` and
+`spaceTime.γ.ofCliffordAlgebraEquiv` from `Physlib.Relativity.CliffordAlgebra`.
+It uses Physlib's `spaceTime.γ.diracAlgebra` and the spanning family `spaceTime.γ.γProd`.
 -/
 
 public section
@@ -34,6 +38,18 @@ public section
 namespace EpsilonEridani
 
 open Fermion Fermion.Dirac
+
+open spaceTime.γ in
+-- Adapted from Physlib's `spaceTime.γ.linearIndependent_γProd`.
+/-- The ordered gamma products are linearly independent over `ℂ`. -/
+private theorem linearIndependent_γProd_complex : LinearIndependent ℂ γProd := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc t
+  have h := congrArg (fun M => (star (γProd t) * M).trace) hc
+  simp only [Finset.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
+    trace_star_γProd_mul_γProd, smul_ite, smul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ↓reduceIte, Matrix.mul_zero, Matrix.trace_zero] at h
+  simpa using h
 
 open spaceTime γ in
 /-- The slashed real Lorentz vectors generate the complex algebra of Dirac endomorphisms. -/
@@ -148,7 +164,7 @@ noncomputable def diracLorentzTransport
   apply algEquiv_ext_gammaMatrix
   intro v
   simp only [diracLorentzTransport_gammaMatrix, AlgEquiv.coe_refl, id_eq]
-  rfl
+  exact congrArg gammaMatrix (LinearEquiv.refl_apply (R := ℝ) v)
 
 /-- Successive Minkowski isometries act by successive transports on Dirac endomorphisms. -/
 @[simp] theorem diracLorentzTransport_trans
@@ -159,7 +175,8 @@ noncomputable def diracLorentzTransport
   apply algEquiv_ext_gammaMatrix
   intro v
   simp only [diracLorentzTransport_gammaMatrix, AlgEquiv.trans_apply]
-  rfl
+  exact congrArg gammaMatrix
+    (LinearEquiv.trans_apply (e₁₂ := L.toLinearEquiv) (e₂₃ := M.toLinearEquiv) v)
 
 /-- The inverse Minkowski isometry reverses transport on Dirac endomorphisms. -/
 @[simp] theorem diracLorentzTransport_symm

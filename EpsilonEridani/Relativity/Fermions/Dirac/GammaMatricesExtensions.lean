@@ -135,8 +135,8 @@ open scoped Lorentz.Vector
       (LinearMap.id : Module.End ℂ DualRightHandedWeyl)) ∘ₗ decomposeLinEquiv.toLinearMap
   have f_apply_mk (l : LeftHandedWeyl) (r : DualRightHandedWeyl) : f ⟨l, r⟩ = ⟨-l, r⟩ := by
     simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      decomposeLinEquiv_apply_mk, LinearMap.prodMap_apply, LinearMap.neg_apply, LinearMap.id_apply]
-    rw [← decomposeLinEquiv_apply_mk, LinearEquiv.symm_apply_apply]
+      decomposeLinEquiv_apply_mk, LinearMap.prodMap_apply, LinearMap.neg_apply, LinearMap.id_apply,
+      decomposeLinEquiv_symm_apply]
   have hf : gamma5 = f := by
     apply (LinearMap.toMatrix chiralBasis chiralBasis).injective
     rw [gamma5_toMatrix]
@@ -146,6 +146,7 @@ open scoped Lorentz.Vector
       have hk : (![(-1 : ℂ), -1, 1, 1] : Fin 4 → ℂ) (Fin.castAdd 2 k) = -1 := by
         fin_cases k <;> rfl
       rw [hk, chiralBasis_cast_add]
+      apply decomposeLinEquiv.injective
       simp [f_apply_mk]
     · intro k
       have hk : (![(-1 : ℂ), -1, 1, 1] : Fin 4 → ℂ) (Fin.natAdd 2 k) = 1 := by
