@@ -55,17 +55,19 @@ its singularities and their cancellation.
 
 - `SmallX.dipoleKernel_nonneg`, `SmallX.dipoleKernel_comm`: the kernel is non-negative and
   symmetric in the parent endpoints.
-- `SmallX.dipoleKernel_le_div`, `SmallX.div_le_dipoleKernel`: away from the antiquark, the
-  kernel is comparable to `‖x - z‖⁻²`.
+- `SmallX.dipoleKernel_le_div`, `SmallX.div_le_dipoleKernel`: for `δ ≤ ‖z - y‖ ≤ D`, the
+  kernel is bounded above and below by multiples of `‖x - z‖⁻²`;
+  `SmallX.div_le_dipoleKernel_of_norm_sub_le_half` gives the lower bound `4 / (9 ‖x - z‖²)`
+  within half the dipole size of the quark.
 - `SmallX.abs_bfklBracket_le_left`, `SmallX.abs_bfklBracket_le_right`: the bracket of a
   colour-transparent `α`-Hölder amplitude is `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
 - `SmallX.integrableOn_dipoleKernel_mul_ball`: the kernel times a function vanishing at the quark
   at a Hölder rate is integrable near the quark.
-- `SmallX.integrableOn_dipoleKernel_compl_ball`: the kernel is integrable away from its two
+- `SmallX.integrableOn_dipoleKernel_compl_union_ball`: the kernel is integrable away from its two
   singular points.
 - `SmallX.integrable_dipoleKernel_mul_bfklBracket`: **the real-virtual cancellation**. For a
-  bounded, colour-transparent amplitude that is Hölder of positive exponent, the BFKL integrand
-  is integrable over the whole transverse plane.
+  bounded amplitude that is Hölder of positive exponent and colour-transparent at both endpoints,
+  the BFKL integrand is integrable over the whole transverse plane.
 - `SmallX.not_integrable_dipoleKernel_mul_const` and
   `SmallX.not_integrable_dipoleKernel_mul_add`: the virtual term and the real terms are
   separately not integrable whenever the parent dipole scatters, `N x y ≠ 0`.
@@ -115,6 +117,16 @@ theorem dipoleKernel_comm (x y z : EuclideanSpace ℝ (Fin 2)) :
 theorem dipoleKernel_self (x z : EuclideanSpace ℝ (Fin 2)) : dipoleKernel x x z = 0 := by
   simp [dipoleKernel_def]
 
+/-- The dipole kernel vanishes, by the division-by-zero convention, at the quark. -/
+@[simp]
+theorem dipoleKernel_self_left (x y : EuclideanSpace ℝ (Fin 2)) : dipoleKernel x y x = 0 := by
+  simp [dipoleKernel_def]
+
+/-- The dipole kernel vanishes, by the division-by-zero convention, at the antiquark. -/
+@[simp]
+theorem dipoleKernel_self_right (x y : EuclideanSpace ℝ (Fin 2)) : dipoleKernel x y y = 0 := by
+  simp [dipoleKernel_def]
+
 /-- The dipole kernel is measurable in the emission point. -/
 @[fun_prop]
 theorem measurable_dipoleKernel (x y : EuclideanSpace ℝ (Fin 2)) :
@@ -127,20 +139,38 @@ quark: if `δ ≤ ‖z - y‖` with `δ > 0`, then `K x y z ≤ ‖x - y‖² / 
 theorem dipoleKernel_le_div {x y z : EuclideanSpace ℝ (Fin 2)} {δ : ℝ} (hδ : 0 < δ)
     (h : δ ≤ ‖z - y‖) : dipoleKernel x y z ≤ ‖x - y‖ ^ 2 / (δ ^ 2 * ‖x - z‖ ^ 2) := by
   rcases eq_or_ne x z with rfl | hxz
-  · simp [dipoleKernel_def]
+  · simp
   have hxz' : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hxz)
   rw [dipoleKernel_def, mul_comm (δ ^ 2)]
   gcongr
 
-/-- Near the antiquark, the dipole kernel is bounded below by the inverse square distance to the
-quark: if `0 < ‖z - y‖ ≤ D`, then `‖x - y‖² / (D² ‖x - z‖²) ≤ K x y z`. -/
+/-- Within distance `D` of the antiquark (but not at it), the dipole kernel is bounded below by
+the inverse square distance to the quark: if `0 < ‖z - y‖ ≤ D`, then
+`‖x - y‖² / (D² ‖x - z‖²) ≤ K x y z`. -/
 theorem div_le_dipoleKernel {x y z : EuclideanSpace ℝ (Fin 2)} {D : ℝ} (hzy : 0 < ‖z - y‖)
     (h : ‖z - y‖ ≤ D) : ‖x - y‖ ^ 2 / (D ^ 2 * ‖x - z‖ ^ 2) ≤ dipoleKernel x y z := by
   rcases eq_or_ne x z with rfl | hxz
-  · simp [dipoleKernel_def]
+  · simp
   have hxz' : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hxz)
   rw [dipoleKernel_def, mul_comm (D ^ 2)]
   gcongr
+
+/-- Near the quark, the dipole kernel is bounded below by the inverse square distance to the
+quark: if `‖x - z‖ ≤ ‖x - y‖ / 2`, then `4 / (9 ‖x - z‖²) ≤ K x y z`. -/
+theorem div_le_dipoleKernel_of_norm_sub_le_half {x y z : EuclideanSpace ℝ (Fin 2)}
+    (h : ‖x - z‖ ≤ ‖x - y‖ / 2) : 4 / (9 * ‖x - z‖ ^ 2) ≤ dipoleKernel x y z := by
+  rcases eq_or_ne x z with rfl | hxz
+  · simp
+  have ht : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hxz)
+  have h₁ := dist_triangle_left z y x
+  have h₂ := dist_triangle x z y
+  simp only [dist_eq_norm] at h₁ h₂
+  -- `0 < ‖x - y‖ / 2 ≤ ‖z - y‖ ≤ 3 ‖x - y‖ / 2`.
+  have hker := div_le_dipoleKernel (x := x) (D := 3 * ‖x - y‖ / 2) (by linarith) (by linarith)
+  convert hker using 1
+  have : ‖x - y‖ ≠ 0 := by linarith
+  field_simp
+  ring
 
 /-! ### The BFKL bracket -/
 
@@ -155,6 +185,12 @@ variable {N M : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → �
 
 lemma bfklBracket_def (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
     (x y z : EuclideanSpace ℝ (Fin 2)) : bfklBracket N x y z = N x z + N z y - N x y := (rfl)
+
+/-- The bracket of the zero amplitude vanishes. -/
+@[simp]
+theorem bfklBracket_zero (x y z : EuclideanSpace ℝ (Fin 2)) :
+    bfklBracket (0 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ) x y z = 0 := by
+  simp [bfklBracket_def]
 
 @[simp]
 theorem bfklBracket_add (N M : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
@@ -175,39 +211,31 @@ theorem bfklBracket_comm (hN : ∀ x y, N x y = N y x) (x y z : EuclideanSpace �
   rw [bfklBracket_def, bfklBracket_def, hN y z, hN z x, hN y x]
   ring
 
-/-- **The real-virtual cancellation at the quark.** For a colour-transparent amplitude that is
-Hölder continuous of exponent `α` with constant `C`, the bracket vanishes at `z = x` at the rate
-`|N x z + N z y - N x y| ≤ 2 C ‖x - z‖ ^ α`. -/
+/-- **The real-virtual cancellation at the quark.** For an amplitude that is Hölder continuous
+of exponent `α` with constant `C` and colour-transparent at the quark, `N x x = 0`, the bracket
+vanishes at `z = x` at the rate `|N x z + N z y - N x y| ≤ 2 C ‖x - z‖ ^ α`. -/
 theorem abs_bfklBracket_le_left {C α : ℝ≥0} (hN : HolderWith C α (Function.uncurry N))
-    (hdiag : ∀ x, N x x = 0) (x y z : EuclideanSpace ℝ (Fin 2)) :
+    (x y : EuclideanSpace ℝ (Fin 2)) (hdiag : N x x = 0) (z : EuclideanSpace ℝ (Fin 2)) :
     |bfklBracket N x y z| ≤ 2 * C * ‖x - z‖ ^ (α : ℝ) := by
-  have h₁ := hN.dist_le (x, z) (x, x)
-  have h₂ := hN.dist_le (z, y) (x, y)
-  rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, hdiag, Real.dist_eq, sub_zero,
-    Prod.dist_eq, dist_self, max_eq_right dist_nonneg, dist_eq_norm, norm_sub_rev] at h₁
-  rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, Real.dist_eq, Prod.dist_eq,
-    dist_self, max_eq_left dist_nonneg, dist_eq_norm, norm_sub_rev] at h₂
-  rw [bfklBracket_def]
-  calc |N x z + N z y - N x y| ≤ |N x z| + |N z y - N x y| := by
-        rw [add_sub_assoc]; exact abs_add_le _ _
-    _ ≤ 2 * C * ‖x - z‖ ^ (α : ℝ) := by linarith
+  have h₁ : |N x z| ≤ C * ‖x - z‖ ^ (α : ℝ) := by
+    simpa [Prod.dist_eq, dist_eq_norm, Real.dist_eq, hdiag] using hN.dist_le (x, x) (x, z)
+  have h₂ : |N z y - N x y| ≤ C * ‖x - z‖ ^ (α : ℝ) := by
+    simpa [Prod.dist_eq, dist_eq_norm, Real.dist_eq, abs_sub_comm] using hN.dist_le (x, y) (z, y)
+  rw [bfklBracket_def, add_sub_assoc]
+  linarith [abs_add_le (N x z) (N z y - N x y)]
 
-/-- **The real-virtual cancellation at the antiquark.** For a colour-transparent amplitude that is
-Hölder continuous of exponent `α` with constant `C`, the bracket vanishes at `z = y` at the rate
+/-- **The real-virtual cancellation at the antiquark.** For an amplitude that is Hölder
+continuous of exponent `α` with constant `C` and colour-transparent at the antiquark,
+`N y y = 0`, the bracket vanishes at `z = y` at the rate
 `|N x z + N z y - N x y| ≤ 2 C ‖y - z‖ ^ α`. -/
 theorem abs_bfklBracket_le_right {C α : ℝ≥0} (hN : HolderWith C α (Function.uncurry N))
-    (hdiag : ∀ x, N x x = 0) (x y z : EuclideanSpace ℝ (Fin 2)) :
+    (x y : EuclideanSpace ℝ (Fin 2)) (hdiag : N y y = 0) (z : EuclideanSpace ℝ (Fin 2)) :
     |bfklBracket N x y z| ≤ 2 * C * ‖y - z‖ ^ (α : ℝ) := by
-  have h₁ := hN.dist_le (z, y) (y, y)
-  have h₂ := hN.dist_le (x, z) (x, y)
-  rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, hdiag, Real.dist_eq, sub_zero,
-    Prod.dist_eq, dist_self, max_eq_left dist_nonneg, dist_eq_norm, norm_sub_rev] at h₁
-  rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, Real.dist_eq, Prod.dist_eq,
-    dist_self, max_eq_right dist_nonneg, dist_eq_norm, norm_sub_rev] at h₂
-  rw [bfklBracket_def]
-  calc |N x z + N z y - N x y| ≤ |N z y| + |N x z - N x y| := by
-        rw [add_comm (N x z), add_sub_assoc]; exact abs_add_le _ _
-    _ ≤ 2 * C * ‖y - z‖ ^ (α : ℝ) := by linarith
+  -- Exchanging the roles of the quark and the antiquark swaps the arguments of `N`.
+  have hN' : HolderWith C α (Function.uncurry fun a b ↦ N b a) := fun ⟨a, b⟩ ⟨c, d⟩ ↦ by
+    simpa [Prod.edist_eq, max_comm] using hN (b, a) (d, c)
+  rw [bfklBracket_def, add_comm (N x z)]
+  exact abs_bfklBracket_le_left hN' y x hdiag z
 
 /-! ### Integrability of the BFKL integrand -/
 
@@ -216,30 +244,30 @@ at the Hölder rate `|g z| ≤ K ‖x - z‖ ^ α`, `α > 0`, is integrable on e
 that stays away from the antiquark: there the product is
 `O(‖x - z‖ ^ (α - 2))`, which is integrable in two dimensions. -/
 theorem integrableOn_dipoleKernel_mul_ball {x y : EuclideanSpace ℝ (Fin 2)} {δ : ℝ}
-    (hδ : δ < ‖x - y‖) {g : EuclideanSpace ℝ (Fin 2) → ℝ} (hg : AEStronglyMeasurable g)
-    {K α : ℝ} (hK : 0 ≤ K) (hα : 0 < α) (hb : ∀ z, |g z| ≤ K * ‖x - z‖ ^ α) :
+    (hδ : δ < ‖x - y‖) {g : EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hg : AEStronglyMeasurable g (volume.restrict (ball x δ))) {K α : ℝ} (hK : 0 ≤ K)
+    (hα : 0 < α) (hb : ∀ z ∈ ball x δ, |g z| ≤ K * ‖x - z‖ ^ α) :
     IntegrableOn (fun z ↦ dipoleKernel x y z * g z) (ball x δ) := by
   set c := ‖x - y‖ ^ 2 / (‖x - y‖ - δ) ^ 2
   have hint : IntegrableOn (fun z ↦ c * K * ‖x - z‖ ^ (α - 2)) (ball x δ) :=
     (TauCeti.integrableOn_norm_sub_rpow_ball (by simp; linarith) x).const_mul _
-  refine hint.mono' ((measurable_dipoleKernel x y).aestronglyMeasurable.mul hg).restrict ?_
+  refine hint.mono' ((measurable_dipoleKernel x y).aestronglyMeasurable.restrict.mul hg) ?_
   filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
   rcases eq_or_ne x z with rfl | hxz
-  · simp only [dipoleKernel_def, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, zero_mul, div_zero]
+  · rw [dipoleKernel_self_left, zero_mul, norm_zero]
     positivity
   have ht : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hxz)
-  rw [mem_ball, dist_eq_norm] at hz
   -- Away from the antiquark: `‖z - y‖ ≥ ‖x - y‖ - ‖z - x‖ ≥ ‖x - y‖ - δ > 0`.
   have hzy : ‖x - y‖ - δ ≤ ‖z - y‖ := by
-    have := norm_sub_le_norm_sub_add_norm_sub x z y
-    rw [norm_sub_rev x z] at this
+    have := dist_triangle_left x y z
+    rw [mem_ball] at hz
+    simp only [dist_eq_norm] at this hz
     linarith
   have hker := dipoleKernel_le_div (x := x) (sub_pos.2 hδ) hzy
   rw [div_mul_eq_div_div] at hker
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (dipoleKernel_nonneg x y z)]
   calc dipoleKernel x y z * |g z| ≤ c / ‖x - z‖ ^ 2 * (K * ‖x - z‖ ^ α) :=
-        mul_le_mul hker (hb z) (abs_nonneg _) (by positivity)
+        mul_le_mul hker (hb z hz) (abs_nonneg _) (by positivity)
     _ = c * K * ‖x - z‖ ^ (α - 2) := by
         rw [Real.rpow_sub ht, Real.rpow_two]
         ring
@@ -247,7 +275,7 @@ theorem integrableOn_dipoleKernel_mul_ball {x y : EuclideanSpace ℝ (Fin 2)} {�
 /-- **Integrability away from the singular points.** Outside balls of any positive radius about
 the quark and the antiquark, the dipole kernel is integrable: it decays like `‖z‖⁻⁴` at large
 `z`. -/
-theorem integrableOn_dipoleKernel_compl_ball (x y : EuclideanSpace ℝ (Fin 2)) {δ : ℝ}
+theorem integrableOn_dipoleKernel_compl_union_ball (x y : EuclideanSpace ℝ (Fin 2)) {δ : ℝ}
     (hδ : 0 < δ) : IntegrableOn (dipoleKernel x y) (ball x δ ∪ ball y δ)ᶜ := by
   set c := ‖x - y‖ / δ + 1
   have hc : 0 < c := by positivity
@@ -273,8 +301,8 @@ theorem integrableOn_dipoleKernel_compl_ball (x y : EuclideanSpace ℝ (Fin 2)) 
   -- `‖x - z‖ ≤ ‖x - y‖ + ‖z - y‖ ≤ (‖x - y‖ / δ + 1) ‖z - y‖`, since `δ ≤ ‖z - y‖`.
   have h3 : ‖x - z‖ / c ≤ ‖z - y‖ := by
     rw [div_le_iff₀ hc]
-    have h₁ := norm_sub_le_norm_sub_add_norm_sub x y z
-    rw [norm_sub_rev y z] at h₁
+    have h₁ := dist_triangle_right x z y
+    simp only [dist_eq_norm] at h₁
     have h₂ : ‖x - y‖ / δ * δ ≤ ‖x - y‖ / δ * ‖z - y‖ := by gcongr
     rw [div_mul_cancel₀ _ hδ.ne'] at h₂
     linarith
@@ -286,14 +314,15 @@ theorem integrableOn_dipoleKernel_compl_ball (x y : EuclideanSpace ℝ (Fin 2)) 
   rw [hker'] at hker
   rwa [Real.norm_of_nonneg (dipoleKernel_nonneg x y z)]
 
-/-- **The real-virtual cancellation.** For a bounded, colour-transparent amplitude that is Hölder
-continuous of positive exponent, the leading-order BFKL integrand
+/-- **The real-virtual cancellation.** For a bounded amplitude that is Hölder continuous of
+positive exponent and colour-transparent at both endpoints, `N x x = N y y = 0`, the
+leading-order BFKL integrand
 `‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y)` is integrable over the transverse plane.
 The singularities of the kernel at `z = x` and `z = y` are cancelled by the vanishing of the
 bracket there, and the `‖z‖⁻⁴` decay of the kernel controls large `z`. -/
 theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα : 0 < α)
-    (hN : HolderWith C α (Function.uncurry N)) (hdiag : ∀ x, N x x = 0)
-    (hB : ∀ x y, |N x y| ≤ B) (x y : EuclideanSpace ℝ (Fin 2)) :
+    (hN : HolderWith C α (Function.uncurry N)) (hB : ∀ x y, |N x y| ≤ B)
+    (x y : EuclideanSpace ℝ (Fin 2)) (hx : N x x = 0) (hy : N y y = 0) :
     Integrable (fun z ↦ dipoleKernel x y z * bfklBracket N x y z) := by
   rcases eq_or_ne x y with rfl | hxy
   · simp
@@ -306,20 +335,24 @@ theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα 
     exact (h₁.add h₂).sub continuous_const
   have hbr3 (z : EuclideanSpace ℝ (Fin 2)) : ‖bfklBracket N x y z‖ ≤ 3 * B := by
     rw [Real.norm_eq_abs, bfklBracket_def]
-    have := hB x z; have := hB z y; have := hB x y
-    rw [abs_le] at *
+    have h₁ := abs_le.1 (hB x z)
+    have h₂ := abs_le.1 (hB z y)
+    have h₃ := abs_le.1 (hB x y)
+    rw [abs_le]
     constructor <;> linarith
   -- Split the plane into the balls of radius `δ` about the two endpoints and their complement.
   rw [← integrableOn_univ, ← union_compl_self (ball x δ ∪ ball y δ)]
   refine (IntegrableOn.union ?_ ?_).union ?_
   · exact integrableOn_dipoleKernel_mul_ball (half_lt_self hr) hbr.aestronglyMeasurable
-      (by positivity) (NNReal.coe_pos.2 hα) (abs_bfklBracket_le_left hN hdiag x y)
+      (by positivity) (NNReal.coe_pos.2 hα)
+      (fun z _ ↦ abs_bfklBracket_le_left hN x y hx z)
   · -- Near the antiquark, by the symmetry of the kernel.
     have h := integrableOn_dipoleKernel_mul_ball (x := y) (y := x) (δ := δ)
       (by rw [norm_sub_rev]; exact half_lt_self hr) hbr.aestronglyMeasurable
-      (by positivity) (NNReal.coe_pos.2 hα) (abs_bfklBracket_le_right hN hdiag x y)
+      (by positivity) (NNReal.coe_pos.2 hα)
+      (fun z _ ↦ abs_bfklBracket_le_right hN x y hy z)
     exact h.congr_fun (fun z _ ↦ by rw [dipoleKernel_comm]) measurableSet_ball
-  · exact (integrableOn_dipoleKernel_compl_ball x y (half_pos hr)).mul_bdd
+  · exact (integrableOn_dipoleKernel_compl_union_ball x y (half_pos hr)).mul_bdd
       hbr.aestronglyMeasurable.restrict (ae_of_all _ hbr3)
 
 /-! ### The separate divergences -/
@@ -348,27 +381,18 @@ theorem not_integrable_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace �
       positivity
     have ht : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hxz)
     rw [mem_ball] at hz
-    have hzx : ‖x - z‖ < ‖x - y‖ / 2 := by
-      rw [← dist_eq_norm, dist_comm]; exact hz.trans_le (min_le_right _ _)
+    have hzx : ‖x - z‖ ≤ ‖x - y‖ / 2 := by
+      rw [← dist_eq_norm, dist_comm]; exact hz.le.trans (min_le_right _ _)
     have hgz : |g x| / 2 ≤ |g z| := by
       have := hεg (hz.trans_le (min_le_left _ _))
       rw [Real.dist_eq] at this
       have := abs_sub_abs_le_abs_sub (g x) (g z)
       rw [abs_sub_comm] at this
       linarith
-    -- Near the quark, `0 < ‖z - y‖ ≤ 3 ‖x - y‖ / 2`.
-    have hzy : ‖z - y‖ ≤ 3 * ‖x - y‖ / 2 := by
-      have := norm_sub_le_norm_sub_add_norm_sub z x y
-      rw [norm_sub_rev z x] at this
-      linarith
-    have hzy' : 0 < ‖z - y‖ := by
-      have := norm_sub_le_norm_sub_add_norm_sub x z y
-      linarith
-    have hker := div_le_dipoleKernel (x := x) hzy' hzy
+    have hker := div_le_dipoleKernel_of_norm_sub_le_half hzx
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (dipoleKernel_nonneg x y z),
       Real.rpow_neg ht.le, Real.rpow_two]
-    calc (‖x - z‖ ^ 2)⁻¹ = 9 / (2 * |g x|) *
-          (‖x - y‖ ^ 2 / ((3 * ‖x - y‖ / 2) ^ 2 * ‖x - z‖ ^ 2) * (|g x| / 2)) := by
+    calc (‖x - z‖ ^ 2)⁻¹ = 9 / (2 * |g x|) * (4 / (9 * ‖x - z‖ ^ 2) * (|g x| / 2)) := by
           field_simp
           ring
       _ ≤ 9 / (2 * |g x|) * (dipoleKernel x y z * |g z|) := by
@@ -376,7 +400,8 @@ theorem not_integrable_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace �
           exact dipoleKernel_nonneg x y z
   have := (TauCeti.integrableOn_norm_rpow_ball_iff hρ).1
     ((TauCeti.integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball x).1 hpow)
-  simp at this
+  rw [finrank_euclideanSpace_fin, Nat.cast_ofNat] at this
+  exact lt_irrefl _ this
 
 /-- **The virtual term diverges.** If the parent dipole scatters, `N x y ≠ 0`, then the virtual
 term `‖x - y‖² / (‖x - z‖² ‖z - y‖²) N x y` is not integrable over the transverse plane. -/
@@ -415,6 +440,12 @@ theorem bfklOperator_add (αbar : ℝ) {x y : EuclideanSpace ℝ (Fin 2)}
     (hM : Integrable fun z ↦ dipoleKernel x y z * bfklBracket M x y z) :
     bfklOperator αbar (N + M) x y = bfklOperator αbar N x y + bfklOperator αbar M x y := by
   simp only [bfklOperator_def, bfklBracket_add, mul_add, integral_add hN hM]
+
+/-- The BFKL operator annihilates the zero amplitude. -/
+@[simp]
+theorem bfklOperator_zero (αbar : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+    bfklOperator αbar (0 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ) x y = 0 := by
+  simp [bfklOperator_def]
 
 /-- The BFKL operator is homogeneous. -/
 @[simp]
