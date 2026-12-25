@@ -98,28 +98,42 @@ noncomputable def diracCliffordRepresentation :
 
 open scoped TensorProduct
 
+private theorem diracCliffordRepresentation_liftEquiv_surjective :
+    Function.Surjective (AlgHom.liftEquiv ℝ ℂ _ _ diracCliffordRepresentation) := by
+  rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_gammaMatrix_eq_top]
+  exact Algebra.adjoin_le fun _ ⟨v, hv⟩ =>
+    (AlgHom.mem_range _).mpr ⟨1 ⊗ₜ[ℝ] CliffordAlgebra.ι minkowskiQuadraticForm v, by
+      simpa only [AlgHom.liftEquiv_tmul, one_smul, diracCliffordRepresentation_ι] using hv⟩
+
+private theorem diracCliffordRepresentationComplex_finrank_eq :
+    Module.finrank ℂ (ℂ ⊗[ℝ] CliffordAlgebra (minkowskiQuadraticForm (d := 3))) =
+      Module.finrank ℂ (Module.End ℂ Dirac) := by
+  rw [Module.finrank_baseChange, CliffordAlgebra.finrank_eq_two_pow,
+    Module.finrank_eq_card_basis Lorentz.Vector.basis, endEquivMatrix.toLinearEquiv.finrank_eq]
+  norm_num [Module.finrank_matrix, Fintype.card_sum]
+
 /-- The Dirac representation identifies the complexified Minkowski Clifford algebra with
 the algebra of complex endomorphisms of Dirac spinors. -/
 noncomputable def diracCliffordRepresentationComplex :
-    (ℂ ⊗[ℝ] CliffordAlgebra (minkowskiQuadraticForm (d := 3))) ≃ₐ[ℂ] Module.End ℂ Dirac := by
-  let f := AlgHom.liftEquiv ℝ ℂ _ (Module.End ℂ Dirac) diracCliffordRepresentation
-  have hf : Function.Surjective f := by
-    rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_gammaMatrix_eq_top]
-    exact Algebra.adjoin_le fun _ ⟨v, hv⟩ =>
-      ⟨1 ⊗ₜ[ℝ] CliffordAlgebra.ι minkowskiQuadraticForm v, by simp [f, hv]⟩
-  have hdim : Module.finrank ℂ (ℂ ⊗[ℝ] CliffordAlgebra (minkowskiQuadraticForm (d := 3))) =
-      Module.finrank ℂ (Module.End ℂ Dirac) := by
-    rw [Module.finrank_baseChange, CliffordAlgebra.finrank_eq_two_pow,
-      Module.finrank_eq_card_basis Lorentz.Vector.basis, endEquivMatrix.toLinearEquiv.finrank_eq]
-    norm_num [Module.finrank_matrix, Fintype.card_sum]
-  exact AlgEquiv.ofBijective f
-    ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mpr hf, hf⟩
+    (ℂ ⊗[ℝ] CliffordAlgebra (minkowskiQuadraticForm (d := 3))) ≃ₐ[ℂ] Module.End ℂ Dirac :=
+  AlgEquiv.ofBijective (AlgHom.liftEquiv ℝ ℂ _ _ diracCliffordRepresentation)
+    ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+        diracCliffordRepresentationComplex_finrank_eq).mpr
+        diracCliffordRepresentation_liftEquiv_surjective,
+      diracCliffordRepresentation_liftEquiv_surjective⟩
+
+private theorem diracCliffordRepresentationComplex_apply
+    (x : ℂ ⊗[ℝ] CliffordAlgebra (minkowskiQuadraticForm (d := 3))) :
+    diracCliffordRepresentationComplex x =
+      AlgHom.liftEquiv ℝ ℂ _ _ diracCliffordRepresentation x := by
+  unfold diracCliffordRepresentationComplex
+  exact AlgEquiv.ofBijective_apply _ _ x
 
 /-- On a pure tensor, the complexified representation scales the real Clifford action. -/
 @[simp] theorem diracCliffordRepresentationComplex_tmul (z : ℂ)
     (a : CliffordAlgebra (minkowskiQuadraticForm (d := 3))) :
-    diracCliffordRepresentationComplex (z ⊗ₜ[ℝ] a) = z • diracCliffordRepresentation a :=
-  AlgHom.liftEquiv_tmul diracCliffordRepresentation z a
+    diracCliffordRepresentationComplex (z ⊗ₜ[ℝ] a) = z • diracCliffordRepresentation a := by
+  rw [diracCliffordRepresentationComplex_apply, AlgHom.liftEquiv_tmul]
 
 /-- The vector generators in the complexified Clifford algebra act by slashed vectors. -/
 theorem diracCliffordRepresentationComplex_one_tmul_ι (v : Lorentz.Vector) :
