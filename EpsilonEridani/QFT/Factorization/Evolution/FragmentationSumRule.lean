@@ -51,7 +51,9 @@ below are squared scales, and the log scale of the moment-space system is `τ = 
 
 ## Scope
 
-This file does not derive the moment-space system from a `z`-space timelike evolution equation.
+This file does not derive the moment-space system from a `z`-space timelike evolution equation;
+that reduction, for the leading-order timelike equation in `z`, is
+`sum_zMoment_one_eq_one_of_isTimelikeDGLAPLogScaleEquation` in `Evolution/Timelike.lean`.
 That the first moments of the fragmentation functions solve a moment-space system is the
 hypothesis `hD`. That its anomalous-dimension matrix is the leading-order timelike one is the
 hypothesis `hS`, which encodes the leading-order coincidence of the timelike and spacelike kernels.

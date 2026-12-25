@@ -20,11 +20,13 @@ where the timelike kernel `P^T_ij` describes a parton `i` that produces a parton
 the fraction `z` of its momentum, `j` then fragmenting into `h`. The equation is linear in the
 family at fixed `h`, and the hadron is a spectator.
 
-At leading order each timelike splitting kernel is the spacelike kernel of the same splitting:
-the kernel for `i` to produce `j` is the kernel `P_ji` for finding `j` inside `i`. The
-timelike equation sums over the produced parton `j` at fixed parent `i`, whereas the spacelike
-one sums over the parent at fixed produced parton, so the timelike kernel matrix is the
-*transpose* of the spacelike `loKernelMatrix` (`loTimelikeKernelMatrix_eq_transpose`). On the
+At leading order each timelike splitting kernel is the spacelike kernel of the same splitting
+(Gribov–Lipatov): the kernel for `i` to produce `j` is the kernel `P_ji` for finding `j` inside
+`i`. The timelike equation sums over the produced parton `j` at fixed parent `i`, whereas the
+spacelike one sums over the parent at fixed produced parton, so the timelike kernel matrix is
+the *transpose* of the spacelike `loKernelMatrix`. This file does not derive that coincidence:
+it imposes it by defining `loTimelikeKernelMatrix` as that transpose, and
+`loTimelikeKernelMatrix_eq_transpose` is the unfolding lemma. On the
 parton species its flavour-blind channels are exchanged: a quark fragments through a gluon by
 `P_gq`, and the gluon fragments through each quark and antiquark by `P_qg`. The difference
 between the two directions lives entirely in the kernel. So the timelike equation is the
@@ -61,9 +63,8 @@ at `z ≤ 0` its value is not that of a convolution.
 
 ## Main statements
 
-* `loTimelikeKernelMatrix_eq_transpose`: the leading-order timelike kernels are the spacelike
-  ones, with the kernel matrix transposed; `loTimelikeKernelMatrix_eq_flavorBlindMatrix` gives
-  its channels.
+* `loTimelikeKernelMatrix_eq_flavorBlindMatrix`: the channels of the leading-order timelike
+  kernel matrix.
 * `mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast`: at a natural index `n ≥ 2` the Mellin
   transform of the timelike generator is `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` applied
   to the transforms of the family.
@@ -101,19 +102,18 @@ variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
 
 /-- The leading-order timelike splitting-kernel matrix on the parton species. The entry in row
 `i` and column `j` is the kernel for the parton `i` to produce the parton `j`, which at leading
-order is the spacelike kernel for finding `j` inside `i`; so the matrix is the transpose of
-`loKernelMatrix`. Its flavour-blind channels are `P_qq` between a quark (or antiquark) and
-itself, `P_gq` from each quark and antiquark to the gluon, the per-flavour `P_qg` from the gluon
-to each quark and antiquark, `P_gg` from the gluon to itself, and zero between different quark
-species (`loTimelikeKernelMatrix_eq_flavorBlindMatrix`). -/
+order is the spacelike kernel for finding `j` inside `i`. The matrix is defined as the transpose
+of `loKernelMatrix`, which imposes that leading-order coincidence rather than deriving it. Its
+flavour-blind channels are `P_qq` between a quark (or antiquark) and itself, `P_gq` from each
+quark and antiquark to the gluon, the per-flavour `P_qg` from the gluon to each quark and
+antiquark, `P_gg` from the gluon to itself, and zero between different quark species
+(`loTimelikeKernelMatrix_eq_flavorBlindMatrix`). -/
 noncomputable def loTimelikeKernelMatrix :
     Matrix (Species Flavor) (Species Flavor) CoefficientFunctional :=
   (loKernelMatrix c)ᵀ
 
-/-- **The leading-order timelike kernels are the spacelike ones.** The timelike kernel for a
-parton `i` to produce a parton `j` is the spacelike kernel for finding `j` inside `i`, so the
-timelike kernel matrix is the transpose of the spacelike one. This is the unfolding lemma for
-`loTimelikeKernelMatrix`, whose body is not exposed. -/
+/-- The unfolding lemma for `loTimelikeKernelMatrix`, whose body is not exposed: by definition,
+the leading-order timelike kernel matrix is the transpose of the spacelike one. -/
 theorem loTimelikeKernelMatrix_eq_transpose :
     loTimelikeKernelMatrix (Flavor := Flavor) c = (loKernelMatrix c)ᵀ :=
   (rfl)
