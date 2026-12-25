@@ -488,9 +488,9 @@ end BornLimit
 
 /-! ### The true virtuality from the electron method -/
 
-/-- For a symmetric `g` and a real photon, `ℓ² = 0`, the true virtuality exceeds the
-electron-method virtuality by `2 q_e·ℓ`, for the lepton momentum transfer `q_e = k - k'`, whichever
-line radiates. -/
+/-- For a symmetric `g` and a real photon, `ℓ² = 0`, the true virtuality equals the
+electron-method virtuality plus `2 q_e·ℓ`, for the lepton momentum transfer `q_e = k - k'`,
+whichever line radiates. -/
 theorem trueInvariants_Q2_eq_electronMethod_Q2_add {g : Bilin V} (hg : g.IsSymm)
     (l : EmissionLine) (hl : g e.photon e.photon = 0) :
     (e.trueInvariants g l).Q2 =
