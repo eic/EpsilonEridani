@@ -237,17 +237,15 @@ theorem pairwise_subgraphFamilyEquiv_iff (f : Iso G H)
 theorem biUnion_edgeSet_subgraphFamilyEquiv (f : Iso G H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G}) :
     (⋃ δ ∈ (subgraphFamilyEquiv f M).val, E(δ)) = f.mapEdgeSet (⋃ γ ∈ M.val, E(γ)) := by
-  ext e
-  simp only [mem_iUnion, coe_subgraphFamilyEquiv_apply, mem_image, mem_preimage,
-    mem_mapEdgeSet_iff_exists]
-  constructor
-  · rintro ⟨_, ⟨S, hS, rfl⟩, he⟩
-    rw [edgeSet_mapSubgraph, mem_mapEdgeSet_iff_exists] at he
-    obtain ⟨e', he', heq⟩ := he
-    exact ⟨e', ⟨S.val, hS, he'⟩, heq⟩
-  · rintro ⟨e', ⟨γ, hγ, heγ⟩, heq⟩
-    refine ⟨f.mapSubgraph ⟨γ, M.property hγ⟩, ⟨⟨γ, M.property hγ⟩, hγ, rfl⟩, ?_⟩
-    rw [edgeSet_mapSubgraph, mem_mapEdgeSet_iff_exists]
-    exact ⟨e', heγ, heq⟩
+  have hmap (S : Set β) :
+      f.mapEdgeSet S = (fun e : E(G) => (f.edgeEquiv e : β')) '' (Subtype.val ⁻¹' S) := by
+    ext e
+    simp only [mem_mapEdgeSet_iff_exists, mem_image, mem_preimage]
+  have hfamily : Subtype.val '' ((Subtype.val : Iic G → Graph α β) ⁻¹' M.val) = M.val := by
+    apply image_preimage_eq_of_subset
+    simpa only [Subtype.range_coe] using M.property
+  rw [coe_subgraphFamilyEquiv_apply, biUnion_image]
+  simp_rw [edgeSet_mapSubgraph, hmap]
+  rw [← image_iUnion₂, ← preimage_iUnion₂, ← biUnion_image, hfamily]
 
 end EpsilonEridani.GraphIso
