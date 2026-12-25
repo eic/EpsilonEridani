@@ -213,20 +213,21 @@ theorem coe_subgraphFamilyMemberEquiv_symm_apply (f : Iso G H)
   simp [subgraphFamilyMemberEquiv, Subtype.ext_iff]
 
 /-- Transporting a family preserves pairwise relations that are equivalent on corresponding
-subgraphs. -/
+distinct subgraphs. -/
 theorem pairwise_subgraphFamilyEquiv_iff (f : Iso G H)
     (M : {M : Set (Graph α β) // M ⊆ Iic G})
     {r : Graph α β → Graph α β → Prop} {r' : Graph α' β' → Graph α' β' → Prop}
-    (hr : ∀ S T : M.val,
-      r' (f.mapSubgraph ⟨S, M.property S.property⟩) (f.mapSubgraph ⟨T, M.property T.property⟩) ↔
-        r S.val T.val) :
+    (hr : ∀ S T : M.val, S ≠ T →
+      (r' (f.mapSubgraph ⟨S, M.property S.property⟩) (f.mapSubgraph ⟨T, M.property T.property⟩) ↔
+        r S.val T.val)) :
     (subgraphFamilyEquiv f M).val.Pairwise r' ↔ M.val.Pairwise r := by
   rw [← pairwise_subtype_iff_pairwise_set, ← pairwise_subtype_iff_pairwise_set]
   unfold Pairwise
   let e := subgraphFamilyMemberEquiv f M
   refine (e.forall₂_congr e ?_).symm
   intro S T
-  simp only [Ne, e, Equiv.apply_eq_iff_eq, coe_subgraphFamilyMemberEquiv_apply, hr]
+  simp only [Ne, e, Equiv.apply_eq_iff_eq, coe_subgraphFamilyMemberEquiv_apply]
+  exact forall_congr' fun hne => (hr S T hne).symm
 
 -- Rewrite the entire union before `coe_subgraphFamilyEquiv_apply` expands the family.
 /-- Transport commutes with taking the union of the edge sets of a family. -/

@@ -13,8 +13,9 @@ public import EpsilonEridani.Mathematics.Graph.Contract
 
 The subgraph coproduct of Connes and Kreimer sums over sets of pairwise disjoint proper
 renormalisation parts. An isomorphism of the underlying multigraphs that preserves the
-nonnegative-degree test on subgraphs gives a bijection of these index sets. The individual
-parts are isomorphic by restriction, and the graph contracted along the union of their edges
+nonnegative-degree test on subgraphs gives a bijection of these index sets, which restricts to
+the nonempty indices of the reduced coproduct. The individual parts are isomorphic by
+restriction, and the graph contracted along the union of their edges
 is isomorphic to the corresponding contracted graph on the target side. These are the
 combinatorial ingredients of invariance of the sum under relabelling.
 
@@ -42,7 +43,7 @@ theorem isZimmermannForest_subgraphFamilyEquiv_iff (f : G.Iso H)
     (hω : ∀ S : Iic G, S.val ∈ M.val → (0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)) :
     IsZimmermannForest ω' H (subgraphFamilyEquiv f M).val ↔ IsZimmermannForest ω G M.val := by
   rw [isZimmermannForest_iff, isZimmermannForest_iff]
-  refine and_congr ?_ (pairwise_subgraphFamilyEquiv_iff f M fun S T => ?_)
+  refine and_congr ?_ (pairwise_subgraphFamilyEquiv_iff f M fun S T _ => ?_)
   · simpa only [SetCoe.forall] using ((subgraphFamilyMemberEquiv f M).forall_congr
       (p := fun S => IsRenormalizationPart ω G S.val)
       (q := fun T => IsRenormalizationPart ω' H T.val) fun S => by
@@ -76,7 +77,7 @@ def disjointPartsEquiv (f : G.Iso H)
       refine (and_congr (isNormalForest_subgraphFamilyEquiv_iff f M fun S _ => hω S) ?_).symm
       unfold Set.PairwiseDisjoint
       exact pairwise_subgraphFamilyEquiv_iff f M
-        (r := Function.onFun Disjoint id) (r' := Function.onFun Disjoint id) fun S T =>
+        (r := Function.onFun Disjoint id) (r' := Function.onFun Disjoint id) fun S T _ =>
           disjoint_mapSubgraph_iff f ⟨S, M.property S.property⟩
             ⟨T, M.property T.property⟩)).trans
       (Equiv.subtypeSubtypeEquivSubtype (fun {_} h => h.1.isZimmermannForest.subset_Iic)))
@@ -140,6 +141,32 @@ theorem disjointPartsEquiv_nonempty_iff (f : G.Iso H)
     (disjointPartsEquiv f hω M).val.Nonempty ↔ M.val.Nonempty := by
   rw [← Set.nonempty_coe_sort, ← Set.nonempty_coe_sort]
   exact (disjointPartsMemberEquiv f hω M).symm.nonempty_congr
+
+/-- Restrict the family bijection to the nonempty indices of the reduced coproduct. -/
+def disjointPartsNonemptyEquiv (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val) :
+    {M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id} // M.val.Nonempty} ≃
+    {M : {M : Set (Graph α' β') // IsNormalForest ω' H M ∧ M.PairwiseDisjoint id} //
+      M.val.Nonempty} :=
+  (disjointPartsEquiv f hω).subtypeEquiv fun M => (disjointPartsEquiv_nonempty_iff f hω M).symm
+
+/-- The underlying family of a transported nonempty index is given by `disjointPartsEquiv`. -/
+@[simp]
+theorem coe_disjointPartsNonemptyEquiv_apply (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id} //
+      M.val.Nonempty}) :
+    (disjointPartsNonemptyEquiv f hω M).val = disjointPartsEquiv f hω M.val := by
+  simp only [disjointPartsNonemptyEquiv, Equiv.subtypeEquiv_apply]
+
+/-- The inverse on nonempty indices acts by the inverse of `disjointPartsEquiv`. -/
+@[simp]
+theorem coe_disjointPartsNonemptyEquiv_symm_apply (f : G.Iso H)
+    (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
+    (M : {M : {M : Set (Graph α' β') // IsNormalForest ω' H M ∧ M.PairwiseDisjoint id} //
+      M.val.Nonempty}) :
+    ((disjointPartsNonemptyEquiv f hω).symm M).val = (disjointPartsEquiv f hω).symm M.val := by
+  simp only [disjointPartsNonemptyEquiv, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply]
 
 -- Rewrite the entire union before `coe_disjointPartsEquiv_apply` expands the family.
 /-- Transporting a coproduct index maps the union of its parts' edge sets. -/
