@@ -10,6 +10,7 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProdu
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Physlib.Relativity.CliffordAlgebra
+import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
@@ -41,18 +42,6 @@ public section
 namespace EpsilonEridani
 
 open Fermion Fermion.Dirac
-
-open spaceTime.γ in
--- Adapted from Physlib's `spaceTime.γ.linearIndependent_γProd`.
-/-- The ordered gamma products are linearly independent over `ℂ`. -/
-theorem linearIndependent_γProd_complex : LinearIndependent ℂ γProd := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc t
-  have h := congrArg (fun M => (star (γProd t) * M).trace) hc
-  simp only [Finset.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
-    trace_star_γProd_mul_γProd, smul_ite, smul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-    ↓reduceIte, Matrix.mul_zero, Matrix.trace_zero] at h
-  simpa using h
 
 open spaceTime γ in
 /-- The slashed real Lorentz vectors generate the complex algebra of Dirac endomorphisms. -/
