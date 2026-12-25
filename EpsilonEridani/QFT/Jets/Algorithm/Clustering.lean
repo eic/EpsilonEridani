@@ -160,6 +160,28 @@ variable {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop �
 
 namespace ClusterStep
 
+/-- When a step completes `a` as a jet, each active pair has distance at least the beam
+distance of `a` or at least the cut. -/
+theorem beamDist_le_pairDist_or_cut_le_of_beam {a c d : V} {rest jets rest' : Multiset V}
+    (h : ClusterStep m R yCut ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩)
+    (hp : c ::ₘ d ::ₘ rest' = a ::ₘ rest) :
+    m.beamDist a ≤ m.pairDist c d ∨ yCut ≤ (m.pairDist c d : WithTop ℝ) := by
+  generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s at h
+  generalize ht : (⟨rest, a ::ₘ jets⟩ : ClusterState V) = t at h
+  cases h with
+  | merge _ _ _ _ _ _ _ =>
+    have hj := (congrArg ClusterState.jets hs).trans (congrArg ClusterState.jets ht).symm
+    have hcard := congrArg Multiset.card hj
+    simp at hcard
+  | beam b r J _ hpair =>
+    have hj := congrArg ClusterState.jets hs
+    change jets = J at hj
+    subst J
+    have ha := congrArg ClusterState.jets ht
+    change a ::ₘ jets = b ::ₘ jets at ha
+    obtain rfl := (Multiset.cons_inj_left _).1 ha
+    exact hpair c d rest' (hp.trans (congrArg ClusterState.pseudojets hs))
+
 /-- Every step removes exactly one pseudojet. -/
 theorem card_pseudojets_add_one (h : ClusterStep m R yCut s t) :
     t.pseudojets.card + 1 = s.pseudojets.card := by

@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Data.List.Basic
 
-/-!
-# Folds and counts over lists
+import Mathlib.Data.List.TakeWhile
 
-Two structure-free facts about lists, used to reason about executable algorithms that scan an
-array by index.
+/-!
+# Folds, counts and prefixes over lists
+
+Basic facts about lists, used to reason about algorithms that scan or truncate their inputs.
 
 * `List.foldl_of_mem`: a property kept by every step of a left fold holds of the result once the
   step at some member of the list establishes it, whatever the value it starts from. This is the
@@ -20,6 +21,7 @@ array by index.
 * `List.Nodup.countP_ne_and_ne`: in a list without duplicates, the entries other than two
   distinct members number two fewer than the list. For `List.range n` this is the length of an
   array after removing two entries.
+* `EpsilonEridani.length_le_length_takeWhile_iff` tests whether a prefix fits within `takeWhile`.
 -/
 
 public section
@@ -58,3 +60,19 @@ theorem Nodup.countP_ne_and_ne {α : Type*} [DecidableEq α] {l : List α} {i j 
   omega
 
 end List
+
+namespace EpsilonEridani
+
+/-- A prefix fits within `takeWhile p` exactly when all its entries satisfy `p`. -/
+theorem length_le_length_takeWhile_iff {α : Type*} {l₁ l₂ : List α} {p : α → Bool}
+    (h : l₁ <+: l₂) : l₁.length ≤ (l₂.takeWhile p).length ↔ ∀ x ∈ l₁, p x := by
+  calc
+    _ ↔ l₁ <+: l₂.takeWhile p := by
+      conv_rhs => rw [List.prefix_iff_eq_take.1 (List.takeWhile_prefix p)]
+      simp [List.prefix_take_iff, h]
+    _ ↔ _ := by
+      rw [List.prefix_iff_eq_take, List.take_takeWhile, ← List.prefix_iff_eq_take.1 h]
+      simpa only [List.takeWhile_eq_self_iff] using
+        (eq_comm : l₁ = l₁.takeWhile p ↔ l₁.takeWhile p = l₁)
+
+end EpsilonEridani

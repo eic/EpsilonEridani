@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
 
+import EpsilonEridani.Mathematics.DataStructures.List.Basic
 import EpsilonEridani.QFT.Jets.Frame.Recombination
 
 /-!
@@ -97,16 +98,8 @@ private theorem durhamFullCut_beam {s : Multiset V} {a : V} {r J : Multiset V}
         obtain ⟨p, _, rfl⟩ := Multiset.mem_map.1 hx
         exact abs_nonneg _) _ (Multiset.mem_map_of_mem _ (Multiset.mem_cons_self _ _))
     have hlt := F.durhamDist_lt_fullCut_of_le hg hs Q2 hQ2 (a := a) (b := b) (ha.trans hc)
-    generalize hu : (⟨a ::ₘ b ::ₘ r', J⟩ : ClusterState V) = u at hstep
-    generalize hv : (⟨b ::ₘ r', a ::ₘ J⟩ : ClusterState V) = v at hstep
-    cases hstep with
-    | merge _ _ _ _ _ _ _ =>
-      have hJ := (congrArg ClusterState.jets hu).trans (congrArg ClusterState.jets hv).symm
-      have hcard := congrArg Multiset.card hJ
-      simp at hcard
-    | beam c r'' J' _ hpair =>
-      have hP := congrArg ClusterState.pseudojets hu
-      exact (not_le_of_gt hlt) (by simpa using hpair a b r' hP)
+    exact (not_le_of_gt hlt) (by
+      simpa using hstep.beamDist_le_pairDist_or_cut_le_of_beam (c := a) (d := b) (rest' := r') rfl)
   refine ⟨hr, ?_⟩
   simp only [hr, Multiset.map_zero, Multiset.sum_zero, Multiset.map_cons, Multiset.sum_cons,
     add_zero] at hc ⊢
@@ -351,23 +344,14 @@ theorem jetMultiplicity_durhamMeasure_le_iff {s : Multiset V} {k : ℕ} {b : ℝ
   obtain ⟨t', h', ht'⟩ := F.exists_durham_history_at_cut hg hs Q2 hQ2 b (by simp) h ht
   have hcount : (l.takeWhile p).length + t'.jets.card = s.card := h'.length_add_card_jets ht'
   rw [jetMultiplicity_def, jets_eq_of_isPairTieFree hsep h'.reflTransGen ht']
-  have hprefix : l.take (s.card - k) <+: l.takeWhile p ↔
+  have hprefix : (l.take (s.card - k)).length ≤ (l.takeWhile p).length ↔
       ∀ y ∈ l.take (s.card - k), y < b := by
-    constructor
-    · intro hpre y hy
-      simpa [p] using List.mem_takeWhile_imp (hpre.subset hy)
-    · intro hall
-      have heq : (l.take (s.card - k)).takeWhile p = l.take (s.card - k) :=
-        List.takeWhile_eq_self_iff.2 (by simpa [p] using hall)
-      rw [← List.take_takeWhile] at heq
-      rw [← heq]
-      exact List.take_prefix _ _
-  have hpre := List.takeWhile_prefix (l := l) p
+    simpa only [p, decide_eq_true_eq] using
+      length_le_length_takeWhile_iff (p := p) (List.take_prefix (s.card - k) l)
   have hlen : l.length = s.card - 1 := F.length_durhamMergeScales hg hs Q2 hQ2 s
-  have hle := hpre.length_le
-  have heq := List.prefix_iff_eq_take.1 hpre
-  rw [F.durhamResolution_lt_iff hg hs Q2 hQ2 hb, ← hprefix, heq, List.prefix_take_iff,
-    and_iff_right (List.take_prefix _ _), List.length_take]
+  have hle := (List.takeWhile_prefix (l := l) p).length_le
+  rw [F.durhamResolution_lt_iff hg hs Q2 hQ2 hb, ← hprefix]
+  simp only [List.length_take]
   omega
 
 /-- At a positive cut without pair ties below it, a Durham run returns at most two jets
