@@ -39,7 +39,7 @@ leading-order anomalous-dimension matrix
 against `z ^ n` therefore turns the `n`-th `z`-moments of the family into a solution of the
 moment-space system of `MomentSpace`, at index `n`, with the matrix
 `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the Mellin index `n + 1`
-(`isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation`), the instance of the
+(`isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation`), the instance of the
 direction-free `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment` at the timelike
 kernels. Its step under the integral sign is
 `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`, so the hypotheses are a
@@ -48,7 +48,7 @@ the integrability of the moment integrands, and the absolute convergence of the 
 of the plus distribution. At the momentum index this discharges the moment-space hypothesis of
 `sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two`: a family solving the leading-order
 timelike equation in `z` satisfies the momentum sum rule at every positive scale once it does at
-one (`sum_zMoment_one_eq_one_of_isTimelikeDGLAPLogScaleEquation`).
+one (`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation`).
 
 The equation is imposed for `0 < z ≤ 1`, the interval on which the moments integrate and on
 which `CoefficientFunctional.convolve` is the collinear convolution `∫_z^1 (dy / y) P(y) D(z / y)`;
@@ -57,7 +57,7 @@ at `z ≤ 0` its value is not that of a convolution.
 ## Main definitions
 
 * `loTimelikeKernelMatrix c`: the leading-order timelike kernel matrix on the parton species.
-* `IsTimelikeDGLAPLogScaleEquation c αs D`: for every hadron `h`, the fragmentation functions
+* `IsLOTimelikeDGLAPLogScaleEquation c αs D`: for every hadron `h`, the fragmentation functions
   `D h` solve the generator equation with the kernel matrix `loTimelikeKernelMatrix c` on
   `0 < z ≤ 1`.
 
@@ -68,10 +68,10 @@ at `z ≤ 0` its value is not that of a convolution.
 * `mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast`: at a natural index `n ≥ 2` the Mellin
   transform of the timelike generator is `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` applied
   to the transforms of the family.
-* `isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation`: the `n`-th `z`-moments, `n ≥ 1`,
+* `isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation`: the `n`-th `z`-moments, `n ≥ 1`,
   of a solution of the leading-order timelike equation solve the transposed leading-order
   moment-space system.
-* `sum_zMoment_one_eq_one_of_isTimelikeDGLAPLogScaleEquation`: the momentum sum rule is conserved
+* `sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation`: the momentum sum rule is conserved
   by the leading-order timelike evolution in `z`.
 
 ## References
@@ -193,14 +193,14 @@ That is, for `0 < z ≤ 1`,
 the kernel `P^T_ij` being that for the parton `i` to produce the parton `j`. The hadron is a
 spectator, and the equation is that of the spacelike evolution with the kernel matrix
 transposed. -/
-def IsTimelikeDGLAPLogScaleEquation (αs : RunningCoupling) (D : Frag Hadron (Species Flavor)) :
+def IsLOTimelikeDGLAPLogScaleEquation (αs : RunningCoupling) (D : Frag Hadron (Species Flavor)) :
     Prop :=
   ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h)
 
-/-- Characterisation of `IsTimelikeDGLAPLogScaleEquation`, whose body is not exposed. -/
-theorem isTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling}
+/-- Characterisation of `IsLOTimelikeDGLAPLogScaleEquation`, whose body is not exposed. -/
+theorem isLOTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling}
     {D : Frag Hadron (Species Flavor)} :
-    IsTimelikeDGLAPLogScaleEquation c αs D ↔
+    IsLOTimelikeDGLAPLogScaleEquation c αs D ↔
       ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
   Iff.rfl
 
@@ -213,9 +213,9 @@ integrable on `(0, 1]`, the Mellin integrands of `[1 / (1 - z)]₊ ⊗ D_h^j` co
 at `n + 1`, and the moment integrand of the right-hand side is dominated, at almost every
 `z ∈ (0, 1]`, by an integrable bound locally uniformly in the scale. Then the `n`-th
 `z`-moments `τ ↦ (zMoment D n h j (e^τ))_j` solve `S` at index `n`. -/
-theorem isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation {αs : RunningCoupling}
+theorem isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation {αs : RunningCoupling}
     {D : Frag Hadron (Species Flavor)}
-    (hD : IsTimelikeDGLAPLogScaleEquation c αs D) {n : ℕ} (hn : 1 ≤ n)
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D) {n : ℕ} (hn : 1 ≤ n)
     {S : DglapMomentSystem (Species Flavor)}
     (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
     (hS : S.gamma n = flavorBlindMatrix (gammaQQ c (n + 1)) (gammaGQ c (n + 1))
@@ -232,7 +232,7 @@ theorem isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation {αs : Runni
       zMoment D n h j Q2 = PDF.mellinMoment (D h) n j Q2 := by
     rw [zMoment_eq_intervalIntegral, PDF.mellinMoment_eq_intervalIntegral]
   simp only [hzmoment]
-  refine ((isTimelikeDGLAPLogScaleEquation_iff c).mp hD h).isMomentSolution_mellinMoment hα
+  refine ((isLOTimelikeDGLAPLogScaleEquation_iff c).mp hD h).isMomentSolution_mellinMoment hα
     hint hbound fun τ => ?_
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
   have hfconv (t : Species Flavor) :
@@ -256,10 +256,10 @@ right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable b
 uniformly in the scale. Then the momentum sum rule
 `∑_h ∫₀¹ z D_h^i(z, Q²) dz = 1` at one positive squared scale `Q2₀` gives it at every positive
 squared scale `Q2`. -/
-theorem sum_zMoment_one_eq_one_of_isTimelikeDGLAPLogScaleEquation [Fintype Hadron]
+theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Hadron]
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) {αs : RunningCoupling}
     (hα : Continuous fun τ => αs (Real.exp τ)) {D : Frag Hadron (Species Flavor)}
-    (hD : IsTimelikeDGLAPLogScaleEquation c αs D)
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D)
     (hint : ∀ h j τ, IntegrableOn (fun z => z * D h j z (Real.exp τ)) (Ioc 0 1))
     (hplus : ∀ h j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
       (fun z => (1 - z)⁻¹) (fun z => D h j z (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
@@ -275,7 +275,7 @@ theorem sum_zMoment_one_eq_one_of_isTimelikeDGLAPLogScaleEquation [Fintype Hadro
   have h2 : ((1 : ℕ) : ℂ) + 1 = 2 := by norm_num
   refine sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two c hnf (S := S) rfl
     (fun h => ?_) hQ2₀ hQ2 h₀ i
-  have key := isMomentSolution_zMoment_of_isTimelikeDGLAPLogScaleEquation c hD le_rfl (S := S)
+  have key := isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation c hD le_rfl (S := S)
     rfl (by rw [h2]) h (by simpa only [pow_one] using hint h) (by rw [h2]; exact hplus h)
     (by simpa only [pow_one] using hbound h)
   rwa [Nat.cast_one, ← momentumMomentIndex_eq_one] at key
