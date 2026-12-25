@@ -451,8 +451,7 @@ theorem plusOneMinus_one_sub_rpow {t : ℝ} (ht : 0 < t) :
     _ = ∫ z in (0 : ℝ)..1, (1 - z) ^ (t - 1) := by
       refine intervalIntegral.integral_congr_ae ?_
       filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
-      rw [sub_self, Real.zero_rpow ht.ne', sub_zero,
-        Real.rpow_sub_one (sub_ne_zero.mpr hz.symm), div_eq_inv_mul]
+      simp [Real.zero_rpow ht.ne', Real.rpow_sub_one (sub_ne_zero.mpr hz.symm), div_eq_inv_mul]
     _ = _ := by
       rw [integral_comp_sub_left (fun s : ℝ => s ^ (t - 1)) 1,
         integral_rpow (Or.inl (by linarith))]

@@ -17,10 +17,12 @@ A coefficient functional `C`, a functional on test functions of the momentum fra
 it is linear and nonnegative on those nonnegative on `[0, 1]`. Such a functional is of order
 zero, bounded by `C 1` times the supremum of `|φ|` on `[0, 1]`, and by the
 Riesz–Markov–Kakutani theorem it is integration against a finite measure carried by `[0, 1]`,
-unique among such measures. This is the sense in which the coefficient functionals without plus
-distributions are measures in the momentum fraction: `c δ(1 - z)` with `c ≥ 0` is the Dirac
-measure at `1` scaled by `c`, and the functional `ofRegular K` of a nonnegative integrable kernel
-is the measure with density `K` on `[0, 1]`.
+unique among such measures. This is the sense in which the nonnegative coefficient functionals
+without plus distributions (`c ≥ 0`, `K ≥ 0`) are measures in the momentum fraction:
+`c δ(1 - z)` with `c ≥ 0` is the Dirac measure at `1` scaled by `c`, and the functional
+`ofRegular K` of a nonnegative integrable kernel is the measure with density `K` on `[0, 1]`.
+The positive functionals form a convex cone, so the Born term plus a nonnegative regular kernel
+is again a measure.
 
 The plus distribution `[1 / (1 - z)]₊` is not a measure. It is not integration against any
 measure on `ℝ`, finite or not, as its value `-1` at the test function `max z 0`, which is
@@ -35,9 +37,11 @@ measure, the difference of the integrals against two finite measures carried by 
 
 ## Main results
 
-* `CoefficientFunctional.IsPositive.mono`, `CoefficientFunctional.IsPositive.congr`: a positive
-  functional is monotone, and depends only on the values of a continuous test function on
-  `[0, 1]`.
+* `CoefficientFunctional.IsPositive.mono`,
+  `CoefficientFunctional.IsPositive.apply_congr_of_eqOn`: a positive functional is monotone, and
+  depends only on the values of a continuous test function on `[0, 1]`.
+* `CoefficientFunctional.isPositive_zero`, `CoefficientFunctional.IsPositive.add`,
+  `CoefficientFunctional.IsPositive.smul`: the positive functionals form a convex cone.
 * `CoefficientFunctional.IsPositive.abs_apply_le`: a positive functional has order zero,
   `|C φ| ≤ B * C 1` when `|φ| ≤ B` on `[0, 1]`.
 * `CoefficientFunctional.isPositive_integral`: integration against a finite measure carried by
@@ -121,7 +125,7 @@ theorem mono (hC : IsPositive C) (hφ : ContinuousOn φ (Icc 0 1))
 
 /-- A positive functional depends only on the values of a continuous test function on
 `[0, 1]`. -/
-theorem congr (hC : IsPositive C) (hφ : ContinuousOn φ (Icc 0 1))
+theorem apply_congr_of_eqOn (hC : IsPositive C) (hφ : ContinuousOn φ (Icc 0 1))
     (hψ : ContinuousOn ψ (Icc 0 1)) (h : EqOn φ ψ (Icc 0 1)) : C φ = C ψ :=
   le_antisymm (hC.mono hφ hψ fun _ hz => (h hz).le) (hC.mono hψ hφ fun _ hz => (h hz).ge)
 
@@ -139,7 +143,32 @@ theorem abs_apply_le (hC : IsPositive C) (hφ : ContinuousOn φ (Icc 0 1)) {B : 
   · have := hC.mono hφ continuousOn_const fun z hz => (abs_le.mp (h z hz)).2
     rwa [hconst] at this
 
+/-- The sum of two positive functionals is positive. -/
+theorem add {D : CoefficientFunctional} (hC : IsPositive C) (hD : IsPositive D) :
+    IsPositive (C + D) where
+  map_add hφ hψ := by
+    simp only [Pi.add_apply, hC.map_add hφ hψ, hD.map_add hφ hψ]
+    ring
+  map_smul c _ hφ := by
+    simp only [Pi.add_apply, hC.map_smul c hφ, hD.map_smul c hφ, mul_add]
+  nonneg hφ h := add_nonneg (hC.nonneg hφ h) (hD.nonneg hφ h)
+
+/-- A nonnegative multiple of a positive functional is positive. -/
+theorem smul {a : ℝ} (ha : 0 ≤ a) (hC : IsPositive C) : IsPositive (a • C) where
+  map_add hφ hψ := by
+    simp only [Pi.smul_apply, smul_eq_mul, hC.map_add hφ hψ, mul_add]
+  map_smul c _ hφ := by
+    simp only [Pi.smul_apply, smul_eq_mul, hC.map_smul c hφ]
+    ring
+  nonneg hφ h := mul_nonneg ha (hC.nonneg hφ h)
+
 end IsPositive
+
+/-- The zero functional is positive. -/
+theorem isPositive_zero : IsPositive 0 where
+  map_add _ _ := (add_zero 0).symm
+  map_smul c _ _ := (mul_zero c).symm
+  nonneg _ _ := le_rfl
 
 /-- **Integration against a finite measure carried by `[0, 1]` is positive.** -/
 theorem isPositive_integral (μ : Measure ℝ) [IsFiniteMeasure μ] (hμ : μ (Icc 0 1)ᶜ = 0) :
@@ -164,7 +193,7 @@ theorem IsPositive.existsUnique_measure (hC : IsPositive C) :
     -- The functional induced on `C([0, 1], ℝ)` by extending functions constantly outside
     -- `[0, 1]` is represented by a measure on `[0, 1]`, which is then pushed forward to `ℝ`.
     have hext (h : C(Icc (0 : ℝ) 1, ℝ)) : ContinuousOn (IccExtend zero_le_one h) (Icc 0 1) :=
-      (h.continuous.comp continuous_projIcc).continuousOn
+      h.continuous.Icc_extend'.continuousOn
     let L : C(Icc (0 : ℝ) 1, ℝ) →ₗ[ℝ] ℝ :=
       { toFun h := C (IccExtend zero_le_one h)
         map_add' h₁ h₂ := hC.map_add (hext h₁) (hext h₂)
@@ -176,7 +205,7 @@ theorem IsPositive.existsUnique_measure (hC : IsPositive C) :
       simp
     · rw [(MeasurableEmbedding.subtypeVal measurableSet_Icc).integral_map]
       let h : C(Icc (0 : ℝ) 1, ℝ) := ⟨(Icc 0 1).domRestrict φ, hφ.domRestrict⟩
-      refine (hC.congr hφ (hext h) fun z hz => ?_).trans (hμ₀ h).symm
+      refine (hC.apply_congr_of_eqOn hφ (hext h) fun z hz => ?_).trans (hμ₀ h).symm
       simp [h, IccExtend_of_mem zero_le_one _ hz, Set.domRestrict_apply]
   refine ⟨μ, ⟨hμfin, hμ, hCμ⟩, fun ν ⟨hνfin, _, hν⟩ => ?_⟩
   exact ext_of_forall_integral_eq_of_IsFiniteMeasure fun f => by
@@ -206,8 +235,7 @@ theorem isPositive_iff_exists_measure :
 function. -/
 theorem deltaAtOne_apply_eq_integral_smul_dirac {c : ℝ} (hc : 0 ≤ c) (φ : ℝ → ℝ) :
     deltaAtOne c φ = ∫ z, φ z ∂(ENNReal.ofReal c • Measure.dirac (1 : ℝ)) := by
-  rw [integral_smul_measure, integral_dirac, ENNReal.toReal_ofReal hc, smul_eq_mul,
-    deltaAtOne_apply]
+  simp [integral_smul_measure, hc, deltaAtOne_apply]
 
 /-- For `c ≥ 0`, the Born term `c δ(1 - z)` is a positive coefficient functional. -/
 theorem isPositive_deltaAtOne {c : ℝ} (hc : 0 ≤ c) : IsPositive (deltaAtOne c) :=
