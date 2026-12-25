@@ -21,7 +21,7 @@ that it already requires near `θ`.
 
 ## Main statements
 
-* `TauCeti.aestronglyMeasurable_of_hasDerivAt`: if the members `f s` are almost everywhere
+* `EpsilonEridani.aestronglyMeasurable_of_hasDerivAt`: if the members `f s` are almost everywhere
   strongly measurable for `s` near `θ`, and almost every `s ↦ f s x` has derivative `g x` at
   `θ`, then `g` is almost everywhere strongly measurable.
 -/
@@ -31,17 +31,17 @@ public section
 open MeasureTheory Filter Set
 open scoped Topology
 
-namespace TauCeti
+namespace EpsilonEridani
 
 /-- A derivative `g` in the parameter at `θ` of a family of functions `f s` is almost everywhere
-strongly measurable if the members `f s` are for `s` near `θ`. The members away from `θ` are
-replaced by `f θ`, which leaves every `s ↦ f s x` unchanged near `θ`. -/
+strongly measurable if the members `f s` are for `s` near `θ`. -/
 theorem aestronglyMeasurable_of_hasDerivAt {𝕜 α F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace α] {μ : Measure α}
     {f : 𝕜 → α → F} {g : α → F} {θ : 𝕜} (hm : ∀ᶠ s in 𝓝 θ, AEStronglyMeasurable (f s) μ)
     (hd : ∀ᵐ x ∂μ, HasDerivAt (fun s ↦ f s x) (g x) θ) :
     AEStronglyMeasurable g μ := by
   classical
+  -- Replace the members away from `θ` by `f θ`; this leaves every `s ↦ f s x` unchanged near `θ`.
   obtain ⟨t, ht, htm⟩ := eventually_iff_exists_mem.1 hm
   let G : 𝕜 → α → F := t.piecewise f fun _ ↦ f θ
   have hG (s : 𝕜) : AEStronglyMeasurable (G s) μ := by
@@ -53,8 +53,8 @@ theorem aestronglyMeasurable_of_hasDerivAt {𝕜 α F : Type*} [NontriviallyNorm
     refine hx.congr_of_eventuallyEq ?_
     filter_upwards [ht] with s hs
     simp only [G, piecewise_eq_of_mem _ _ _ hs]
-  refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := G) hG
+  refine (TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt (f := G) hG
     (hD.mono fun _ h ↦ h.differentiableAt)).congr ?_
   exact hD.mono fun _ h ↦ h.deriv
 
-end TauCeti
+end EpsilonEridani

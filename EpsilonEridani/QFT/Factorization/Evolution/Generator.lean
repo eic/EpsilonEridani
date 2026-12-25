@@ -477,10 +477,11 @@ theorem dglapGeneratorRhsLogScale_def (C : Matrix ι ι CoefficientFunctional)
 of coefficient functionals: for every index `i` and momentum fraction `0 < x ≤ 1`, the function
 `s ↦ f i x (exp s)` has derivative `dglapGeneratorRhsLogScale C αs f i x τ` at every `τ`.
 
-The equation does not depend on the direction of the evolution: that is carried by `C`. The
-matrix of spacelike kernels evolves densities, and its transpose evolves the fragmentation
-functions of the partons into one hadron. The equation is imposed for `0 < x ≤ 1`, the interval
-on which `CoefficientFunctional.convolve` is the collinear convolution. -/
+The equation does not depend on the direction of the evolution: that is carried by `C`. At
+leading order, for example, the matrix of spacelike kernels evolves densities and its
+transpose evolves the fragmentation functions of the partons into one hadron. The equation is
+imposed for `0 < x ≤ 1`, the interval on which `CoefficientFunctional.convolve` is the
+collinear convolution. -/
 def IsDGLAPGeneratorLogScaleEquation (C : Matrix ι ι CoefficientFunctional)
     (αs : RunningCoupling) (f : ι → ℝ → ℝ → ℝ) : Prop :=
   ∀ i, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
@@ -538,7 +539,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment
     (F := fun s x => x ^ n * f i x (Real.exp s))
     (F' := fun s x => x ^ n * dglapGeneratorRhsLogScale C αs f i x s)
     (Metric.ball_mem_nhds τ hε) hmeas hint
-    (TauCeti.aestronglyMeasurable_of_hasDerivAt hmeas
+    (aestronglyMeasurable_of_hasDerivAt hmeas
       (hdiff'.mono fun x hx => hx τ (Metric.mem_ball_self hε)))
     (hbound.mono fun x hx s hs => by
       rw [Real.norm_eq_abs]
