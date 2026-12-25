@@ -29,8 +29,8 @@ carrying the incoming and outgoing momenta and the normalized light-cone directi
 their counterparts. -/
 theorem exists_isometryEquiv_of_skewness_eq_of_tMom_eq {d : ℕ} {M : ℝ}
     {K K' : OffForwardKinematics d M} (hξ : K.skewness = K'.skewness) (ht : K.tMom = K'.tMom) :
-    ∃ e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-        (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap,
+    ∃ e : (minkowskiQuadraticForm (d := d)).IsometryEquiv
+        (minkowskiQuadraticForm (d := d)),
       e K.p = K'.p ∧ e K.pPrime = K'.pPrime ∧
         e K.normalizedLightConeDirection = K'.normalizedLightConeDirection := by
   let v (L : OffForwardKinematics d M) : Fin 3 → Vector d :=

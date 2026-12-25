@@ -34,7 +34,7 @@ declaration order, the file contains:
   `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
 * the preservation of the Minkowski bilinear form by isometries of its quadratic form
-  (`EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
+  (`EpsilonEridani.minkowskiQuadraticForm`, `EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
 * the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
   statements about isometries of abstract bilinear forms apply to a change of Lorentz frame;
 * the product of a sum with a difference, `⟪u + v, v - u⟫ₘ = ⟪v, v⟫ₘ - ⟪u, u⟫ₘ`
@@ -139,10 +139,23 @@ theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
   ⟨minkowskiProduct_symm⟩
 
+/-- The quadratic form obtained by evaluating the Minkowski product on the diagonal. -/
+def _root_.EpsilonEridani.minkowskiQuadraticForm {d : ℕ} : QuadraticForm ℝ (Vector d) :=
+  (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap
+
+/-- The Minkowski quadratic form is the quadratic map of the Minkowski bilinear form. -/
+theorem _root_.EpsilonEridani.minkowskiQuadraticForm_def {d : ℕ} :
+    EpsilonEridani.minkowskiQuadraticForm (d := d) =
+      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap := (rfl)
+
+@[simp]
+theorem _root_.EpsilonEridani.minkowskiQuadraticForm_apply {d : ℕ} (v : Vector d) :
+    EpsilonEridani.minkowskiQuadraticForm v = ⟪v, v⟫ₘ := (rfl)
+
 /-- An isometry of the Minkowski quadratic form preserves the Minkowski bilinear form. -/
 theorem _root_.EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv {d : ℕ}
-    (e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-      (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap) :
+    (e : (EpsilonEridani.minkowskiQuadraticForm (d := d)).IsometryEquiv
+      (EpsilonEridani.minkowskiQuadraticForm (d := d))) :
     minkowskiProduct.toBilinForm.IsOrthogonal e.toLinearEquiv.toLinearMap :=
   LinearMap.BilinForm.isOrthogonal_of_isometry
     (IsRegular.of_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0)).left
