@@ -8,6 +8,8 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
 # The quark-gluon-quark correlator
@@ -496,6 +498,19 @@ theorem lightConeFourier_eq_conj_of_eq_conj_swap {φ ψ : ℝ × ℝ → ℂ}
   simp only [h, map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I, Prod.fst_swap,
     Prod.snd_swap, Prod.swap_swap]
   congr 2
+  push_cast
+  ring
+
+/-- Conjugating a profile and reflecting its two arguments through the origin conjugates its
+light-cone Fourier transform, at the same frequencies. -/
+theorem lightConeFourier_eq_conj_of_eq_conj_neg {φ φ' : ℝ × ℝ → ℂ}
+    (h : ∀ l, φ' l = conj (φ (-l))) (k₁ k₂ : ℝ) :
+    lightConeFourier k₁ k₂ φ' = conj (lightConeFourier k₁ k₂ φ) := by
+  simp only [lightConeFourier_eq_integral, h]
+  refine integral_mul_conj_neg fun l => ?_
+  simp only [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, Prod.fst_neg,
+    Prod.snd_neg]
+  congr 1
   push_cast
   ring
 
