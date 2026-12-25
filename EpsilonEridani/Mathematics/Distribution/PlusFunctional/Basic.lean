@@ -291,6 +291,13 @@ theorem plusOneMinus_const_mul (c : ℝ) (φ : ℝ → ℝ) :
     plusOneMinus (fun z => c * φ z) = c * plusOneMinus φ :=
   plusFunctional_const_mul_right _ c φ
 
+/-- `[1 / (1 - z)]₊` is homogeneous on arbitrary test functions, in the scalar-multiplication
+form of `plusOneMinus_const_mul`. -/
+theorem plusOneMinus_apply_smul (c : ℝ) (φ : ℝ → ℝ) :
+    plusOneMinus (c • φ) = c * plusOneMinus φ := by
+  have hφ : c • φ = fun z => c * φ z := funext fun z => by rw [Pi.smul_apply, smul_eq_mul]
+  rw [hφ, plusOneMinus_const_mul]
+
 /-- A plus functional is additive in the kernel. The integrability hypotheses are needed
 because the interval integral is additive only on integrable functions: if one integrand
 diverges, its integral takes the junk value `0` while the integral of the sum need not. -/

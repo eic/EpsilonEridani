@@ -12,7 +12,7 @@ public import EpsilonEridani.Mathematics.Topology.Algebra.Support
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
-import EpsilonEridani.Mathematics.Logic.Function.DependsOn
+import TauCeti.Logic.Function.DependsOn
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.Distribution
 
@@ -195,19 +195,16 @@ theorem pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne (P : KernelForm) :
 /-- A kernel in normal form depends only on the values of the test function on `(0, 1]`. -/
 theorem dependsOn_pairing (P : KernelForm) : DependsOn P.pairing (Ioc 0 1) := by
   rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
-  exact ((CoefficientFunctional.dependsOn_ofRegular _).add
-    (dependsOn_plusOneMinus.const_smul _)).add
-    ((CoefficientFunctional.dependsOn_deltaAtOne _).mono
-      (singleton_subset_iff.mpr ⟨one_pos, le_rfl⟩))
+  exact (((CoefficientFunctional.dependsOn_ofRegular _).add (dependsOn_plusOneMinus.smul _)).add
+    (CoefficientFunctional.dependsOn_deltaAtOne _)).mono
+    (union_subset (union_subset subset_rfl subset_rfl) (singleton_subset_iff.mpr ⟨one_pos, le_rfl⟩))
 
 /-- A kernel in normal form is homogeneous on arbitrary test functions. -/
 theorem pairing_apply_smul (P : KernelForm) (c : ℝ) (φ : ℝ → ℝ) :
     P.pairing (c • φ) = c * P.pairing φ := by
-  have hφ : c • φ = fun z => c * φ z := funext fun z => Pi.smul_apply c φ z
-  rw [hφ, pairing_def, pairing_def, plusOneMinus_def, plusOneMinus_def,
-    plusFunctional_const_mul_right]
-  simp_rw [mul_left_comm (P.regular _) c]
-  rw [intervalIntegral.integral_const_mul]
+  rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, CoefficientFunctional.ofRegular_apply_smul,
+    plusOneMinus_apply_smul, CoefficientFunctional.deltaAtOne_apply_smul]
   ring
 
 /-- The Mellin moment `M[P](N) = ⟨P, z ^ (N - 1)⟩` of a kernel, at a real index `N`. Quark

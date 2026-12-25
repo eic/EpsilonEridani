@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 import EpsilonEridani.Mathematics.Logic.Function.DependsOn
+import TauCeti.Logic.Function.DependsOn
 
 /-!
 # Partonic collinear factorisation and the uniqueness of coefficient functionals
@@ -58,8 +59,9 @@ possible.
   partonic observables and the scheme.
 * `partonicOrderConvolution_partonicCoefficient`: existence, when the observables and the
   densities of positive order vanish on the zero test function.
-* `dependsOn_partonicCoefficient`: the coefficient functionals inherit the locality of the
-  observables in the test function.
+* `partonicCoefficient_induction`: an induction principle for the coefficient functionals, from
+  which `partonicCoefficient_apply_zero` and `dependsOn_partonicCoefficient` (the coefficient
+  functionals inherit the locality of the observables in the test function) follow.
 
 ## Implementation notes
 
@@ -251,20 +253,34 @@ theorem partonicCoefficient_one_order (F : ℕ → Flavor → CoefficientFunctio
     partonicCoefficient F D 1 j = F 1 j - ∑ i, conv (F 0 i) (D 1 i j) := by
   simp [partonicCoefficient_def F D 1 j]
 
+/-- **Induction principle for `partonicCoefficient`.** A property of coefficient functionals
+that holds for the partonic observables, holds for `0`, is closed under addition and subtraction,
+and passes from `C` to its product `conv C (D (l + 1) i j)` with every density of positive order,
+holds for every coefficient functional `partonicCoefficient F D n j`. -/
+theorem partonicCoefficient_induction (p : CoefficientFunctional → Prop) (hF : ∀ n j, p (F n j))
+    (hzero : p 0) (hadd : ∀ C C', p C → p C' → p (C + C'))
+    (hsub : ∀ C C', p C → p C' → p (C - C'))
+    (hconv : ∀ C l i j, p C → p (conv C (D (l + 1) i j))) (n : ℕ) (j : Flavor) :
+    p (partonicCoefficient F D n j) := by
+  induction n using Nat.strong_induction_on generalizing j with
+  | _ n ih =>
+    rw [partonicCoefficient_def]
+    refine hsub _ _ (hF n j) (sum_induction _ p hadd hzero fun k hk =>
+      sum_induction _ p hadd hzero fun i _ => ?_)
+    have hkn := mem_range.mp hk
+    obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
+    rw [hl]
+    exact hconv _ l i j (ih k hkn i)
+
 /-- If the partonic observables and the partonic densities of positive order vanish on the zero
 test function, so do the coefficient functionals they determine. -/
 theorem partonicCoefficient_apply_zero (hF : ∀ n j, F n j 0 = 0)
     (hD : ∀ l i j, D (l + 1) i j 0 = 0) (n : ℕ) (j : Flavor) :
-    partonicCoefficient F D n j 0 = 0 := by
-  induction n using Nat.strong_induction_on generalizing j with
-  | _ n ih =>
-    rw [partonicCoefficient_def, Pi.sub_apply, hF, zero_sub, neg_eq_zero]
-    simp only [Finset.sum_apply]
-    refine sum_eq_zero fun k hk => sum_eq_zero fun i _ => ?_
-    have hkn := mem_range.mp hk
-    obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
-    rw [hl]
-    exact conv_apply_zero_of_apply_zero (ih k hkn i) (hD _ _ _)
+    partonicCoefficient F D n j 0 = 0 :=
+  partonicCoefficient_induction (fun C => C 0 = 0) hF rfl
+    (fun _ _ hC hC' => by rw [Pi.add_apply, hC, hC', add_zero])
+    (fun _ _ hC hC' => by rw [Pi.sub_apply, hC, hC', sub_zero])
+    (fun _ l i j hC => conv_apply_zero_of_apply_zero hC (hD l i j)) n j
 
 /-- If the partonic observables depend only on the values of the test function on `s`, and the
 partonic densities of positive order only on its values on `t`, where `z * w ∈ s` for `z ∈ s` and
@@ -273,15 +289,11 @@ instance `s = (0, ∞)` and `t = (0, 1]`, the support of `ofRegular K`, `deltaAt
 distributions. -/
 theorem dependsOn_partonicCoefficient {s t : Set ℝ} (hF : ∀ n j, DependsOn (F n j) s)
     (hD : ∀ l i j, DependsOn (D (l + 1) i j) t) (hst : ∀ z ∈ s, ∀ w ∈ t, z * w ∈ s) (n : ℕ)
-    (j : Flavor) : DependsOn (partonicCoefficient F D n j) s := by
-  induction n using Nat.strong_induction_on generalizing j with
-  | _ n ih =>
-    rw [partonicCoefficient_def]
-    refine (hF n j).sub (DependsOn.finset_sum _ fun k hk => DependsOn.finset_sum _ fun i _ => ?_)
-    have hkn := mem_range.mp hk
-    obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
-    rw [hl]
-    exact dependsOn_conv (ih k hkn i) (hD l i j) hst
+    (j : Flavor) : DependsOn (partonicCoefficient F D n j) s :=
+  partonicCoefficient_induction (fun C => DependsOn C s) hF (fun _ _ _ => rfl)
+    (fun _ _ hC hC' => (hC.add hC').mono (Set.union_self s).le)
+    (fun _ _ hC hC' => (hC.sub hC').mono (Set.union_self s).le)
+    (fun _ l i j hC => dependsOn_conv hC (hD l i j) hst) n j
 
 /-- **The partonic observables determine the coefficient functionals.** Let the order-zero
 density of parton `i` in parton `j` be `δᵢⱼ δ(1 - z)`, and let the coefficient functionals of
