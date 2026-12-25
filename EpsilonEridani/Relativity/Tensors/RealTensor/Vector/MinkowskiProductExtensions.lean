@@ -395,14 +395,10 @@ is nonzero, in either time cone. -/
 theorem _root_.EpsilonEridani.minkowskiProduct_ofTimeAndSpatial_one_ne_zero
     {d : ℕ} {p : Vector d} (hp : ‖p.spatialPart‖ < |p.timeComponent|)
     {u : EuclideanSpace ℝ (Fin d)} (hu : ‖u‖ ≤ 1) : ⟪p, ofTimeAndSpatial 1 u⟫ₘ ≠ 0 := by
-  rcases le_or_gt 0 p.timeComponent with h | h
-  · rw [abs_of_nonneg h] at hp
-    exact (minkowskiProduct_ofTimeAndSpatial_one_pos hp hu).ne'
-  · rw [abs_of_neg h] at hp
-    have hp' : ‖(-p).spatialPart‖ < (-p).timeComponent := by
-      simpa only [spatialPart_neg, norm_neg, timeComponent_neg] using hp
-    simpa only [map_neg, _root_.neg_apply, neg_ne_zero] using
-      (minkowskiProduct_ofTimeAndSpatial_one_pos hp' hu).ne'
+  rcases EpsilonEridani.norm_spatialPart_lt_timeComponent_or_neg hp with hp | hp
+  · exact (minkowskiProduct_ofTimeAndSpatial_one_pos hp hu).ne'
+  · simpa only [map_neg, _root_.neg_apply, neg_ne_zero] using
+      (minkowskiProduct_ofTimeAndSpatial_one_pos hp hu).ne'
 
 /-- A vector Minkowski-orthogonal to a non-zero causal vector is space-like or light-like:
 if `0 ≤ ⟪n, n⟫ₘ`, `n ≠ 0` and `⟪n, w⟫ₘ = 0`, then `⟪w, w⟫ₘ ≤ 0`. -/

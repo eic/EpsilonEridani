@@ -159,6 +159,21 @@ lemma spatialPart_neg {d : ℕ} (v : Vector d) : (-v).spatialPart = -v.spatialPa
   ext i
   simp
 
+/-- Negating a past timelike vector makes it future timelike. -/
+theorem _root_.EpsilonEridani.norm_spatialPart_neg_lt_timeComponent
+    {d : ℕ} {p : Vector d} (hp : ‖p.spatialPart‖ < -p.timeComponent) :
+    ‖(-p).spatialPart‖ < (-p).timeComponent := by
+  simpa only [spatialPart_neg, norm_neg, timeComponent_neg] using hp
+
+/-- A timelike vector or its negation lies in the future time cone. -/
+theorem _root_.EpsilonEridani.norm_spatialPart_lt_timeComponent_or_neg
+    {d : ℕ} {p : Vector d} (hp : ‖p.spatialPart‖ < |p.timeComponent|) :
+    ‖p.spatialPart‖ < p.timeComponent ∨ ‖(-p).spatialPart‖ < (-p).timeComponent := by
+  rcases le_or_gt 0 p.timeComponent with h | h
+  · exact Or.inl (by simpa only [abs_of_nonneg h] using hp)
+  · exact Or.inr (EpsilonEridani.norm_spatialPart_neg_lt_timeComponent
+      (by simpa only [abs_of_neg h] using hp))
+
 /-- The spatial part of a sum of four-vectors whose spatial parts lie along `n` lies along `n`
 too: if `u.spatialPart = a • n` and `v.spatialPart = b • n`, then
 `(u + v).spatialPart = (a + b) • n`. -/

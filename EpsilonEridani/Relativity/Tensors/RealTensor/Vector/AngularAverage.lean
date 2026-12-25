@@ -33,7 +33,7 @@ local notation "σ" => Measure.toSphere (volume : Measure (EuclideanSpace ℝ (F
 
 /-- The angular mean of the inverse squared photon denominator at unit photon energy
 is the inverse mass squared of the future timelike momentum. -/
-private theorem average_inv_sq_of_future {p : Lorentz.Vector 3}
+private theorem average_inv_sq_of_norm_lt_timeComponent {p : Lorentz.Vector 3}
     (hp : ‖p.spatialPart‖ < p.timeComponent) :
     (⨍ n : ↥S², (⟪p, ofTimeAndSpatial 1 n.val⟫ₘ ^ 2)⁻¹ ∂σ) =
       ⟪p, p⟫ₘ⁻¹ := by
@@ -55,6 +55,7 @@ private theorem average_inv_sq_of_future {p : Lorentz.Vector 3}
     refine ContinuousOn.inv₀ (by fun_prop) fun s hs => ?_
     exact pow_ne_zero _ (sub_pos.mpr (hs.2.trans_lt har)).ne'
   rw [average_inner_toSphere_three hf hz, smul_eq_mul]
+  -- Express the radius from the sphere-average formula using the local abbreviation.
   change (2 * r)⁻¹ * (∫ s in (-r)..r, ((a - s) ^ 2)⁻¹) = (a ^ 2 - r ^ 2)⁻¹
   rw [integral_inv_sq_sub (by simpa only [uIcc_of_le (neg_le_self hr.le)] using hpole)]
   have hfactor : a ^ 2 - r ^ 2 = (a + r) * (a - r) := by ring
@@ -68,12 +69,10 @@ theorem average_inv_sq_minkowskiProduct_ofTimeAndSpatial_one {p : Lorentz.Vector
     (hp : ‖p.spatialPart‖ < |p.timeComponent|) :
     (⨍ n : ↥S², (⟪p, ofTimeAndSpatial 1 n.val⟫ₘ ^ 2)⁻¹ ∂σ) =
       ⟪p, p⟫ₘ⁻¹ := by
-  rcases le_or_gt 0 p.timeComponent with h | h
-  · rw [abs_of_nonneg h] at hp
-    exact average_inv_sq_of_future hp
-  · rw [abs_of_neg h] at hp
-    simpa only [map_neg, _root_.neg_apply, neg_sq, neg_neg] using
-      average_inv_sq_of_future (norm_spatialPart_neg_lt_timeComponent hp)
+  rcases norm_spatialPart_lt_timeComponent_or_neg hp with hp | hp
+  · exact average_inv_sq_of_norm_lt_timeComponent hp
+  · simpa only [map_neg, _root_.neg_apply, neg_sq, neg_neg] using
+      average_inv_sq_of_norm_lt_timeComponent hp
 
 /-- The averaged pair of null photon denominators is the integral of the inverse Minkowski
 square of the Feynman-interpolated momentum. Positive mutual Minkowski product puts the

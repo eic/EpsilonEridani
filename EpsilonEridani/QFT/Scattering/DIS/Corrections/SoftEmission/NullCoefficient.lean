@@ -9,15 +9,19 @@ public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Interfe
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.AngularAverage
 
 /-!
-# Invariant coefficient of the soft-real infrared logarithm
+# Null-endpoint soft-emission angular average
 
 At the null endpoint the mixed soft-real angular average is a sum over pairs of charged
 legs. Combining two photon denominators by a Feynman parameter reduces the angular integral
 to that of one squared denominator. PhyslibAlpha's directional sphere integral evaluates it
-as the inverse Minkowski square of the interpolated momentum. Thus the logarithmic
-coefficient for timelike pairs in the same time cone is invariant under any simultaneous
-Lorentz transformation, including time reversal. The energy cutoff and the finite soft
-remainder refer to a particular frame.
+as the inverse Minkowski square of the interpolated momentum. The null-endpoint angular
+average for timelike pairs in the same time cone is invariant under the full Lorentz group,
+including time reversal. For future timelike legs, it gives the coefficient in the soft-real
+infrared asymptotic, with the factor `α / π`. This interpretation applies in both frames
+under orthochronous Lorentz transformations. The energy cutoff and the finite soft remainder
+refer to a particular frame. For future timelike legs,
+`EpsilonEridani.minkowskiProducts_pos_of_norm_lt_timeComponent` supplies the three product
+inequalities used below.
 
 The soft-photon pair integral follows Yennie, Frautschi and Suura, Ann. Phys. 13 (1961),
 379–452.
@@ -38,8 +42,8 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- The solid-angle average at the null endpoint `v = 1` is a signed sum of invariant
 Feynman-parameter integrals, one for each pair of legs. The two momenta in each pair are timelike
-and lie in the same time cone. This average multiplies `log (ω₀ / λ)` in
-`tendsto_eikonalSoftRealContraction_sub_log`, with the overall factor `α / π`. -/
+and lie in the same time cone. For future timelike legs, this average multiplies
+`log (ω₀ / λ)` in `tendsto_eikonalSoftRealContraction_sub_log`, with the factor `α / π`. -/
 theorem eikonalAngularAverage_one_eq_neg_sum (L : ι → ChargedLeg (Lorentz.Vector 3))
     (M : κ → ChargedLeg (Lorentz.Vector 3))
     (hLM : ∀ i j, 0 < ⟪(L i).momentum, (L i).momentum⟫ₘ ∧
@@ -82,8 +86,9 @@ theorem eikonalAngularAverage_one_eq_neg_sum (L : ι → ChargedLeg (Lorentz.Vec
       simp only [f, average_const_mul, hpair, c]
 
 /-- The solid-angle average at the null endpoint `v = 1` for timelike pairs in the same time
-cone is invariant under the full Lorentz group, including time reversal. This average multiplies
-`log (ω₀ / λ)` in `tendsto_eikonalSoftRealContraction_sub_log`, with the overall factor `α / π`. -/
+cone is invariant under the full Lorentz group, including time reversal. For future timelike legs
+and orthochronous transformations, both averages give the logarithmic coefficient of
+`tendsto_eikonalSoftRealContraction_sub_log`, with the factor `α / π`. -/
 theorem eikonalAngularAverage_one_invariant
     (L : ι → ChargedLeg (Lorentz.Vector 3)) (M : κ → ChargedLeg (Lorentz.Vector 3))
     (Λ : LorentzGroup 3)
@@ -101,42 +106,5 @@ theorem eikonalAngularAverage_one_invariant
   rw [h']
   simp only [L', M', ChargedLeg.signedCharge_mapMomentum, ChargedLeg.mapMomentum_momentum,
     minkowskiProduct_invariant]
-
-private theorem minkowskiProducts_pos_of_future {p q : Lorentz.Vector 3}
-    (hp : ‖p.spatialPart‖ < p.timeComponent) (hq : ‖q.spatialPart‖ < q.timeComponent) :
-    0 < ⟪p, p⟫ₘ ∧ 0 < ⟪q, q⟫ₘ ∧ 0 < ⟪p, q⟫ₘ := by
-  have hp' := (minkowskiProduct_self_pos_iff p).mpr (hp.trans_le (le_abs_self _))
-  have hq' := (minkowskiProduct_self_pos_iff q).mpr (hq.trans_le (le_abs_self _))
-  exact ⟨hp', hq', (minkowskiProduct_pos_iff_of_timeLike
-    ((timeLike_iff_norm_sq_pos p).mpr hp') ((timeLike_iff_norm_sq_pos q).mpr hq')).mpr
-    (Or.inl ⟨(norm_nonneg _).trans_lt hp, (norm_nonneg _).trans_lt hq⟩)⟩
-
-/-- The signed sum for the logarithmic coefficient in
-`tendsto_eikonalSoftRealContraction_sub_log` under that theorem's future-timelike hypotheses. -/
-theorem eikonalAngularAverage_one_eq_neg_sum_of_future
-    (L : ι → ChargedLeg (Lorentz.Vector 3)) (M : κ → ChargedLeg (Lorentz.Vector 3))
-    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
-    (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent) :
-    eikonalAngularAverage L M 1 =
-      -(∑ i, ∑ j, (L i).signedCharge * (M j).signedCharge *
-        ⟪(L i).momentum, (M j).momentum⟫ₘ *
-          ∫ t in (0 : ℝ)..1,
-            ((1 - t) ^ 2 * ⟪(L i).momentum, (L i).momentum⟫ₘ +
-              2 * t * (1 - t) * ⟪(L i).momentum, (M j).momentum⟫ₘ +
-              t ^ 2 * ⟪(M j).momentum, (M j).momentum⟫ₘ)⁻¹) :=
-  eikonalAngularAverage_one_eq_neg_sum L M fun i j => minkowskiProducts_pos_of_future (hL i) (hM j)
-
-/-- Lorentz invariance of the logarithmic coefficient under the future-timelike hypotheses of
-`tendsto_eikonalSoftRealContraction_sub_log`. The Lorentz transformation may reverse the time
-cone. -/
-theorem eikonalAngularAverage_one_invariant_of_future
-    (L : ι → ChargedLeg (Lorentz.Vector 3)) (M : κ → ChargedLeg (Lorentz.Vector 3))
-    (Λ : LorentzGroup 3)
-    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
-    (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent) :
-    eikonalAngularAverage (fun i => (L i).mapMomentum (Λ • ·))
-      (fun j => (M j).mapMomentum (Λ • ·)) 1 =
-        eikonalAngularAverage L M 1 :=
-  eikonalAngularAverage_one_invariant L M Λ fun i j => minkowskiProducts_pos_of_future (hL i) (hM j)
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections

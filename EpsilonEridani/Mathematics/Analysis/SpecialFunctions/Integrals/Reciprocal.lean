@@ -14,9 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 # Interval integrals of reciprocal affine functions
 
 The two-denominator Feynman identity expresses the reciprocal of a product as an integral
-of the squared reciprocal along the segment between the two denominators. The proof uses
-TauCeti's `Real.integral_one_div_add_sq` to evaluate the rescaled integral and the integral
-of the squared reciprocal of `c - s` away from its pole.
+of the squared reciprocal along the segment between the two denominators. Both formulas
+use TauCeti's `Real.integral_one_div_add_sq` for the evaluation away from the pole.
 -/
 
 public section
@@ -53,17 +52,16 @@ theorem integral_inv_sq_lineMap {a b : ℝ} (h : (0 : ℝ) ∉ [[a, b]]) :
   have ha : a ≠ 0 := fun ha => h (ha ▸ left_mem_uIcc)
   have hb : b ≠ 0 := fun hb => h (hb ▸ right_mem_uIcc)
   have hsub : b - a ≠ 0 := sub_ne_zero.mpr (Ne.symm hab)
-  have hend : a + (b - a) = b := by ring
-  have hchange := intervalIntegral.mul_integral_comp_mul_left
-    (f := fun x : ℝ => 1 / (a + x) ^ 2) (a := 0) (b := 1) (b - a)
   have hline (t : ℝ) : a + (b - a) * t = AffineMap.lineMap a b t := by
     rw [AffineMap.lineMap_apply_ring', add_comm, mul_comm]
-  simp only [mul_zero, mul_one, hline, one_div] at hchange
-  have hendpoint := Real.integral_one_div_add_sq (a := a) (b := b - a) (by rwa [hend])
-  rw [hend] at hendpoint
+  have hchange := intervalIntegral.mul_integral_comp_add_mul
+    (f := fun x : ℝ => (x ^ 2)⁻¹) (a := 0) (b := 1) (b - a) a
+  simp only [hline, mul_zero, add_zero, mul_one, add_sub_cancel] at hchange
+  have hendpoint : (∫ s in a..b, (s ^ 2)⁻¹) = a⁻¹ - b⁻¹ := by
+    simpa [neg_sq, sub_eq_add_neg, add_comm] using integral_inv_sq_sub (c := 0) h
   apply mul_left_cancel₀ hsub
   calc
-    _ = a⁻¹ - b⁻¹ := hchange.trans (by simpa only [one_div] using hendpoint)
+    _ = a⁻¹ - b⁻¹ := hchange.trans hendpoint
     _ = _ := by field_simp
 
 end EpsilonEridani
