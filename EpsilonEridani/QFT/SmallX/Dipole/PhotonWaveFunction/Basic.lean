@@ -341,10 +341,10 @@ theorem photonWaveFunctionSqL_le_mul_one_div_sq (hα : 0 ≤ αem) (hQ : 0 ≤ Q
   rw [photonWaveFunctionSqL_def]
   exact photonWaveFunctionSqLRadial_le_mul_one_div_sq hα hQ hz
 
-/-- The longitudinal wave function in terms of `K_{1/2}`: since `K₀(y) ≤ √(π / 2y) exp (-y)`,
-`|Ψ_L|² ≤ 4 N_c α_em e_f² Q² z² (1-z)² exp (-2 ε r) / (ε r)`. Unlike
-`photonWaveFunctionSqL_le_mul_add_inv_sq_mul_exp_neg` this is integrable against `d²r` at the
-origin. -/
+/-- The longitudinal wave function in terms of `K_{1/2}`: for `α_em ≥ 0` and `Q² ≥ 0`, since
+`K₀(y) ≤ √(π / 2y) exp (-y)`, `|Ψ_L|² ≤ 4 N_c α_em e_f² Q² z² (1-z)² exp (-2 ε r) / (ε r)`.
+Unlike `photonWaveFunctionSqL_le_mul_add_inv_sq_mul_exp_neg` this is integrable against `d²r`
+at the origin. -/
 theorem photonWaveFunctionSqL_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) :
     photonWaveFunctionSqL Nc αem e m Q2 z r ≤ 4 * Nc * αem * e ^ 2 *
       (Q2 * z ^ 2 * (1 - z) ^ 2) * exp (-(2 * (photonEpsilon m Q2 z * ‖r‖))) /
@@ -374,13 +374,13 @@ protected theorem _root_.Measurable.photonWaveFunctionSqL {X : Type*} [Measurabl
   simp only [photonWaveFunctionSqL_def]
   exact Measurable.photonWaveFunctionSqLRadial hm hQ hz hr.norm
 
-/-- At fixed separation, `|Ψ_T|²` is integrable in the momentum fraction. -/
+/-- For `Q² ≥ 0`, at fixed separation, `|Ψ_T|²` is integrable in the momentum fraction. -/
 theorem integrableOn_Icc_photonWaveFunctionSqT (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqT Nc αem e m Q2 z r) (Icc 0 1) := by
   simp only [photonWaveFunctionSqT_def]
   exact integrableOn_Icc_photonWaveFunctionSqTRadial hQ
 
-/-- At fixed separation, `|Ψ_L|²` is integrable in the momentum fraction. -/
+/-- For `Q² ≥ 0`, at fixed separation, `|Ψ_L|²` is integrable in the momentum fraction. -/
 theorem integrableOn_Icc_photonWaveFunctionSqL (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqL Nc αem e m Q2 z r) (Icc 0 1) := by
   simp only [photonWaveFunctionSqL_def]
@@ -414,7 +414,7 @@ theorem integrable_photonWaveFunctionSqL :
         rw [show -(2 * ε) * ρ = -(2 * (ε * ρ)) by ring]
         field_simp
 
-/-- The `1 / r²` behaviour of `|Ψ_T|²` at small `r` is sharp: once `ε > 0`,
+/-- The `1 / r²` behaviour of `|Ψ_T|²` at small `r` is sharp: for `α_em ≥ 0`, once `ε > 0`,
 `(N_c α_em e_f² / π) exp (-2 ε r) / r² ≤ |Ψ_T|²`, from `exp (-y) / y < K₁(y)`. -/
 theorem mul_exp_neg_div_sq_le_photonWaveFunctionSqT (hα : 0 ≤ αem)
     (hε : 0 < photonEpsilon m Q2 z) :

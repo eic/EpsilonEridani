@@ -399,10 +399,11 @@ theorem photonWaveFunctionSqLRadial_le_mul_one_div_sq (hα : 0 ≤ αem) (hQ : 0
   gcongr
   exact add_inv_sq_mul_exp_neg_le_one_div_sq (photonEpsilon_nonneg m Q2 z) hρ
 
-/-- The radial profile of the longitudinal wave function in terms of `K_{1/2}`: since
-`K₀(y) ≤ √(π / 2y) exp (-y)`, it is at most `4 N_c α_em e_f² Q² z² (1-z)² exp (-2 ε ρ) / (ε ρ)` for
-`ρ ≥ 0`. Unlike `photonWaveFunctionSqLRadial_le_mul_add_inv_sq_mul_exp_neg` this is integrable
-against `ρ dρ` at the origin. -/
+/-- The radial profile of the longitudinal wave function in terms of `K_{1/2}`: for
+`α_em ≥ 0` and `Q² ≥ 0`, since `K₀(y) ≤ √(π / 2y) exp (-y)`, it is at most
+`4 N_c α_em e_f² Q² z² (1-z)² exp (-2 ε ρ) / (ε ρ)` for `ρ ≥ 0`. Unlike
+`photonWaveFunctionSqLRadial_le_mul_add_inv_sq_mul_exp_neg` this is integrable against
+`ρ dρ` at the origin. -/
 theorem photonWaveFunctionSqLRadial_le_mul_exp_neg_div (hα : 0 ≤ αem) (hQ : 0 ≤ Q2) (hρ : 0 ≤ ρ) :
     photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ ≤ 4 * Nc * αem * e ^ 2 *
       (Q2 * z ^ 2 * (1 - z) ^ 2) * exp (-(2 * (photonEpsilon m Q2 z * ρ))) /
@@ -445,8 +446,8 @@ protected theorem _root_.Measurable.photonWaveFunctionSqLRadial {X : Type*} [Mea
   simp only [photonWaveFunctionSqLRadial_def]
   fun_prop
 
-/-- At fixed dipole size, the radial profile of `|Ψ_T|²` is integrable in the momentum
-fraction. -/
+/-- For `Q² ≥ 0`, at fixed dipole size, the radial profile of `|Ψ_T|²` is integrable in the
+momentum fraction. -/
 theorem integrableOn_Icc_photonWaveFunctionSqTRadial (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqTRadial Nc αem e m Q2 z ρ) (Icc 0 1) := by
   -- Reduce to unit couplings, where `α_em = 1 ≥ 0` makes the non-negativity and `1 / ρ²` bounds
@@ -460,8 +461,8 @@ theorem integrableOn_Icc_photonWaveFunctionSqTRadial (hQ : 0 ≤ Q2) :
       photonWaveFunctionSqTRadial_le_mul_one_div_sq (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz
   exact h1.const_mul _
 
-/-- At fixed dipole size, the radial profile of `|Ψ_L|²` is integrable in the momentum
-fraction. -/
+/-- For `Q² ≥ 0`, at fixed dipole size, the radial profile of `|Ψ_L|²` is integrable in the
+momentum fraction. -/
 theorem integrableOn_Icc_photonWaveFunctionSqLRadial (hQ : 0 ≤ Q2) :
     IntegrableOn (fun z ↦ photonWaveFunctionSqLRadial Nc αem e m Q2 z ρ) (Icc 0 1) := by
   -- Reduce to unit couplings, where `α_em = 1 ≥ 0` makes the non-negativity and `1 / ρ²` bounds
@@ -475,8 +476,9 @@ theorem integrableOn_Icc_photonWaveFunctionSqLRadial (hQ : 0 ≤ Q2) :
       photonWaveFunctionSqLRadial_le_mul_one_div_sq (Nc := 1) (e := 1) (m := m) zero_le_one hQ hz
   exact h1.const_mul _
 
-/-- The `1 / ρ²` behaviour of the radial profile of `|Ψ_T|²` at small `ρ` is sharp: once `ε > 0`,
-it is at least `(N_c α_em e_f² / π) exp (-2 ε ρ) / ρ²` for `ρ ≥ 0`, from `exp (-y) / y < K₁(y)`. -/
+/-- The `1 / ρ²` behaviour of the radial profile of `|Ψ_T|²` at small `ρ` is sharp: for
+`α_em ≥ 0`, once `ε > 0`, it is at least `(N_c α_em e_f² / π) exp (-2 ε ρ) / ρ²` for `ρ ≥ 0`,
+from `exp (-y) / y < K₁(y)`. -/
 theorem mul_exp_neg_div_sq_le_photonWaveFunctionSqTRadial (hα : 0 ≤ αem)
     (hε : 0 < photonEpsilon m Q2 z) (hρ₀ : 0 ≤ ρ) :
     Nc * αem * e ^ 2 / π * (exp (-(2 * (photonEpsilon m Q2 z * ρ))) / ρ ^ 2) ≤
