@@ -72,7 +72,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
     rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll, hQe]
     ring
   have hangle :=
-    IsotropicPairings.sub_apply_mul_div_sq_le (q := e.k - e.kPrime) (ℓ := e.photon) hg hp hneg
+    IsotropicPairings.sub_apply_mul_div_sq_le g (q := e.k - e.kPrime) (ℓ := e.photon) hg hp hneg
   rw [hll, sub_zero] at hangle
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rw [← hep, htransfer] at hν
@@ -114,7 +114,7 @@ theorem mem_tailSupport_electronMethod_iff [FiniteDimensional ℝ V]
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
   rw [← apply_transfer_sq_div_sub_eq] at hangle
   obtain ⟨photon, hll, hpl, hql⟩ :=
-    (IsotropicPairings.exists_isotropic_with_pairings_iff hg hnd hdim hp hneg).2 hangle
+    (IsotropicPairings.exists_isotropic_with_pairings_iff g hg hnd hdim hp hneg).2 hangle
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
     rw [hql]
     ring
