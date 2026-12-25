@@ -328,6 +328,13 @@ theorem spatialNorm_eq_zero_of_spatialPart_eq_zero {p : V} (h : F.spatialPart p 
     F.spatialNorm p = 0 := by
   rw [← spatialNorm_spatialPart, h, spatialNorm_zero]
 
+/-- Every momentum of a final state of zero total spatial norm has spatial norm zero. -/
+theorem spatialNorm_eq_zero_of_sum_eq_zero {s : Multiset V} (h : (s.map F.spatialNorm).sum = 0)
+    {a : V} (ha : a ∈ s) : F.spatialNorm a = 0 :=
+  Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
+    (Multiset.forall_mem_map_iff.2 fun c _ => F.spatialNorm_nonneg c) h _
+    (Multiset.mem_map_of_mem _ ha)
+
 /-- A massless momentum of nonnegative energy has spatial norm equal to its energy. -/
 theorem spatialNorm_eq_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0)
     (hE : 0 ≤ F.energy p) : F.spatialNorm p = F.energy p := by

@@ -25,13 +25,17 @@ In three spatial dimensions this is the usual definition through the linearised 
 `tr Θ² = ∑_{a, b} (a · b)² / (|a| |b|) / (∑_a |a|)²`. The pair form needs no basis and no
 eigenvalues, so it is the definition over the abstract momentum space used here.
 
-For a symmetric form nonpositive on spatial momenta, as a Minkowski form is, the `C` parameter
-vanishes exactly on the two-jet configurations, those in which every pair of momenta of nonzero
-spatial norm is parallel or antiparallel, and it is infrared and collinear safe. The pair weight
-`|a| |b| sin² θ_ab` is positively homogeneous of degree one in each momentum, which makes the
-numerator a collinear safe pair sum (`isCollinearSafe_sum_map_sum_map`), and it is squeezed
-between `0` and `|a| |b|`, so it vanishes as either momentum goes soft, which makes the numerator
-infrared safe (`isInfraredSafe_sum_map_sum_map`). On a final state of zero total spatial norm,
+For a symmetric form nonpositive on spatial momenta, the `C` parameter vanishes exactly when
+every two momenta of nonzero spatial norm have `|cos θ_ab| = 1`. For a form negative definite on
+spatial momenta, as a Minkowski form is, these are the two-jet configurations, in which every
+such pair is parallel or antiparallel.
+
+The `C` parameter is collinear safe, and, for a symmetric form nonpositive on spatial momenta on
+a finite-dimensional momentum space, infrared safe. The pair weight `|a| |b| sin² θ_ab` is
+positively homogeneous of degree one in each momentum, which makes the numerator a collinear safe
+pair sum (`isCollinearSafe_multisetSum_map_multisetSum_map`), and it is squeezed between `0` and
+`|a| |b|`, so it vanishes as either momentum goes soft, which makes the numerator infrared safe
+(`isInfraredSafe_multisetSum_map_multisetSum_map`). On a final state of zero total spatial norm,
 where the quotient is `0 / 0 = 0`, an added momentum is the only one with a direction, so the `C`
 parameter stays `0`.
 
@@ -48,11 +52,14 @@ dimensions. The sharper bound `C ≤ 1` needs three spatial dimensions and is no
 * `Frame.cParameter_nonneg`, `Frame.cParameter_le_three_halves`: `0 ≤ C ≤ 3 / 2`, the lower bound
   for a symmetric form nonpositive on spatial momenta.
 * `Frame.cParameter_eq_zero_iff`: `C = 0` exactly when every two momenta of nonzero spatial norm
-  have `|cos θ_ab| = 1`, the two-jet endpoint.
+  have `|cos θ_ab| = 1`, the two-jet endpoint for a form negative definite on spatial momenta.
 * `Frame.cParameter_pair`: the `C` parameter of a two-particle final state,
   `3 |a| |b| sin² θ_ab / (|a| + |b|)²`.
-* `Frame.isIRCSafe_cParameter`: the `C` parameter is infrared and collinear safe, for a symmetric
-  form nonpositive on spatial momenta on a finite-dimensional momentum space.
+* `Frame.cParameter_map_smul`: the `C` parameter is unchanged when every momentum is rescaled by
+  the same nonzero factor.
+* `Frame.isCollinearSafe_cParameter`, `Frame.isIRCSafe_cParameter`: the `C` parameter is collinear
+  safe, and infrared and collinear safe for a symmetric form nonpositive on spatial momenta on a
+  finite-dimensional momentum space.
 * `Frame.cParameter_eq_of_n_eq_smul`: the `C` parameter is unchanged when the frame vector is
   rescaled.
 
@@ -125,26 +132,63 @@ theorem cParameterWeight_comm (hg : g.IsSymm) (a b : V) :
     F.cParameterWeight a b = F.cParameterWeight b a := by
   rw [cParameterWeight_def, cParameterWeight_def, F.cosAngle_comm hg, mul_comm (F.spatialNorm a)]
 
-/-- The pair weight is positively homogeneous of degree one in its first momentum. -/
-theorem cParameterWeight_smul_left {c : ℝ} (hc : 0 ≤ c) (a b : V) :
-    F.cParameterWeight (c • a) b = c * F.cParameterWeight a b := by
-  rcases hc.eq_or_lt with rfl | hc
-  · simp
-  · rw [cParameterWeight_def, cParameterWeight_def, spatialNorm_smul, abs_of_pos hc,
+/-- Reversing the first momentum does not change the pair weight. -/
+@[simp]
+theorem cParameterWeight_neg_left (a b : V) :
+    F.cParameterWeight (-a) b = F.cParameterWeight a b := by
+  simp only [cParameterWeight_def, spatialNorm_neg, cosAngle_neg_left, neg_sq]
+
+/-- Reversing the second momentum does not change the pair weight. -/
+@[simp]
+theorem cParameterWeight_neg_right (a b : V) :
+    F.cParameterWeight a (-b) = F.cParameterWeight a b := by
+  simp only [cParameterWeight_def, spatialNorm_neg, cosAngle_neg_right, neg_sq]
+
+/-- The pair weight only sees the spatial part of its first momentum. -/
+@[simp]
+theorem cParameterWeight_spatialPart_left (a b : V) :
+    F.cParameterWeight (F.spatialPart a) b = F.cParameterWeight a b := by
+  simp only [cParameterWeight_def, spatialNorm_spatialPart, cosAngle_spatialPart_left]
+
+/-- The pair weight only sees the spatial part of its second momentum. -/
+@[simp]
+theorem cParameterWeight_spatialPart_right (a b : V) :
+    F.cParameterWeight a (F.spatialPart b) = F.cParameterWeight a b := by
+  simp only [cParameterWeight_def, spatialNorm_spatialPart, cosAngle_spatialPart_right]
+
+/-- The pair weight is homogeneous of degree one in the size of its first momentum,
+`w (c a) b = |c| w a b`. -/
+@[simp]
+theorem cParameterWeight_smul_left (c : ℝ) (a b : V) :
+    F.cParameterWeight (c • a) b = |c| * F.cParameterWeight a b := by
+  have hpos {c : ℝ} (hc : 0 < c) : F.cParameterWeight (c • a) b = c * F.cParameterWeight a b := by
+    rw [cParameterWeight_def, cParameterWeight_def, spatialNorm_smul, abs_of_pos hc,
       F.cosAngle_smul_left_of_pos hc]
     ring
-
-/-- The pair weight is positively homogeneous of degree one in its second momentum. -/
-theorem cParameterWeight_smul_right {c : ℝ} (hc : 0 ≤ c) (a b : V) :
-    F.cParameterWeight a (c • b) = c * F.cParameterWeight a b := by
-  rcases hc.eq_or_lt with rfl | hc
+  rcases lt_trichotomy c 0 with hc | rfl | hc
+  · rw [← neg_neg c, neg_smul, cParameterWeight_neg_left, hpos (neg_pos.2 hc), abs_neg,
+      abs_of_pos (neg_pos.2 hc)]
   · simp
-  · rw [cParameterWeight_def, cParameterWeight_def, spatialNorm_smul, abs_of_pos hc,
+  · rw [hpos hc, abs_of_pos hc]
+
+/-- The pair weight is homogeneous of degree one in the size of its second momentum,
+`w a (c b) = |c| w a b`. -/
+@[simp]
+theorem cParameterWeight_smul_right (c : ℝ) (a b : V) :
+    F.cParameterWeight a (c • b) = |c| * F.cParameterWeight a b := by
+  have hpos {c : ℝ} (hc : 0 < c) : F.cParameterWeight a (c • b) = c * F.cParameterWeight a b := by
+    rw [cParameterWeight_def, cParameterWeight_def, spatialNorm_smul, abs_of_pos hc,
       F.cosAngle_smul_right_of_pos hc]
     ring
+  rcases lt_trichotomy c 0 with hc | rfl | hc
+  · rw [← neg_neg c, neg_smul, cParameterWeight_neg_right, hpos (neg_pos.2 hc), abs_neg,
+      abs_of_pos (neg_pos.2 hc)]
+  · simp
+  · rw [hpos hc, abs_of_pos hc]
 
-/-- The pair weight vanishes exactly when one of the momenta has zero spatial norm or the two are
-parallel or antiparallel. -/
+/-- The pair weight vanishes exactly when one of the momenta has zero spatial norm or the two have
+`|cos θ_ab| = 1`. For a form negative definite on spatial momenta, the latter means that they
+are parallel or antiparallel. -/
 theorem cParameterWeight_eq_zero_iff (a b : V) :
     F.cParameterWeight a b = 0 ↔
       (F.spatialNorm a ≠ 0 → F.spatialNorm b ≠ 0 → |F.cosAngle a b| = 1) := by
@@ -197,6 +241,30 @@ theorem cParameter_pair (hg : g.IsSymm) (a b : V) :
     F.cParameterWeight_comm hg b a]
   ring
 
+/-- Adding a momentum to a final state of zero total spatial norm gives `C = 0`: the added
+momentum is the only one with a direction. -/
+theorem cParameter_cons_eq_zero_of_sum_eq_zero {s : Multiset V}
+    (h : (s.map F.spatialNorm).sum = 0) (p : V) : F.cParameter (p ::ₘ s) = 0 := by
+  rw [cParameter_def]
+  refine div_eq_zero_iff.2 (Or.inl (mul_eq_zero_of_right _ (Multiset.sum_eq_zero
+    (Multiset.forall_mem_map_iff.2 fun a ha => Multiset.sum_eq_zero
+      (Multiset.forall_mem_map_iff.2 fun b hb => ?_)))))
+  rcases Multiset.mem_cons.1 ha with rfl | ha
+  · rcases Multiset.mem_cons.1 hb with rfl | hb
+    · exact F.cParameterWeight_self _
+    · simp [cParameterWeight_def, F.spatialNorm_eq_zero_of_sum_eq_zero h hb]
+  · simp [cParameterWeight_def, F.spatialNorm_eq_zero_of_sum_eq_zero h ha]
+
+/-- The `C` parameter is unchanged when every momentum is rescaled by the same nonzero factor: the
+numerator and the squared scalar momentum sum both scale by `c²`. -/
+@[simp]
+theorem cParameter_map_smul {c : ℝ} (hc : c ≠ 0) (s : Multiset V) :
+    F.cParameter (s.map (c • ·)) = F.cParameter s := by
+  simp only [cParameter_def, Multiset.map_map, Function.comp_def, cParameterWeight_smul_left,
+    cParameterWeight_smul_right, spatialNorm_smul, Multiset.sum_map_mul_left, mul_pow]
+  rw [← mul_assoc |c|, ← sq, mul_left_comm,
+    mul_div_mul_left _ _ (pow_ne_zero 2 (abs_ne_zero.2 hc))]
+
 variable {F}
 
 /-- For a symmetric form nonpositive on spatial momenta, as a Minkowski form is, `0 ≤ C`. -/
@@ -223,8 +291,9 @@ theorem cParameter_le_three_halves (s : Multiset V) : F.cParameter s ≤ 3 / 2 :
     linarith
 
 /-- The **two-jet endpoint** of the `C` parameter: for a symmetric form nonpositive on spatial
-momenta, `C = 0` exactly when every two momenta of nonzero spatial norm are parallel or
-antiparallel, `|cos θ_ab| = 1`. -/
+momenta, `C = 0` exactly when every two momenta of nonzero spatial norm have `|cos θ_ab| = 1`.
+For a form negative definite on spatial momenta, these are the configurations in which every such
+pair is parallel or antiparallel. -/
 theorem cParameter_eq_zero_iff (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {s : Multiset V} :
     F.cParameter s = 0 ↔ ∀ a ∈ s, ∀ b ∈ s, F.spatialNorm a ≠ 0 → F.spatialNorm b ≠ 0 →
@@ -239,9 +308,7 @@ theorem cParameter_eq_zero_iff (hg : g.IsSymm)
       exact (F.cParameterWeight_eq_zero_iff a b).1 (Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
         (Multiset.forall_mem_map_iff.2 fun d _ => cParameterWeight_nonneg hg hs a d) hrow _
         (Multiset.mem_map_of_mem _ hb)) hna hnb
-    · exact (hna (Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
-        (Multiset.forall_mem_map_iff.2 fun c _ => F.spatialNorm_nonneg c) hD _
-        (Multiset.mem_map_of_mem _ ha))).elim
+    · exact (hna (F.spatialNorm_eq_zero_of_sum_eq_zero hD ha)).elim
   · refine fun h => Or.inl (Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 fun a ha => ?_))
     exact Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 fun b hb =>
       (F.cParameterWeight_eq_zero_iff a b).2 (h a ha b hb))
@@ -252,16 +319,13 @@ variable (F)
 
 /-- The `C` parameter is collinear safe: its numerator and the scalar momentum sum in its
 denominator are sums of positively homogeneous functions of the momenta. -/
-theorem isCollinearSafe_cParameter : IsCollinearSafe F.cParameter := by
-  have hN := isCollinearSafe_sum_map_sum_map (fun c hc a b => F.cParameterWeight_smul_left hc a b)
-    (fun c hc a b => F.cParameterWeight_smul_right hc a b)
-  rw [isCollinearSafe_def]
-  intro s p z hz
-  have hD : ((z • p ::ₘ (1 - z) • p ::ₘ s).map F.spatialNorm).sum =
-      ((p ::ₘ s).map F.spatialNorm).sum := by
-    simp only [Multiset.map_cons, Multiset.sum_cons, spatialNorm_smul, abs_of_nonneg hz.1,
-      abs_of_nonneg (sub_nonneg.2 hz.2), ← add_assoc, ← add_mul, add_sub_cancel, one_mul]
-  rw [cParameter_def, cParameter_def, hD, isCollinearSafe_def.1 hN s p z hz]
+theorem isCollinearSafe_cParameter : IsCollinearSafe F.cParameter :=
+  (isCollinearSafe_multisetSum_map_multisetSum_map
+    (fun c hc a b => by rw [cParameterWeight_smul_left, abs_of_nonneg hc, smul_eq_mul])
+    (fun c hc a b => by rw [cParameterWeight_smul_right, abs_of_nonneg hc, smul_eq_mul])).map₂
+    (fun x y => 3 / 2 * x / y ^ 2)
+    (isCollinearSafe_multisetSum_map_of_smul fun c hc a => by
+      rw [spatialNorm_smul, abs_of_nonneg hc, smul_eq_mul])
 
 variable {F}
 
@@ -274,7 +338,7 @@ theorem isInfraredSafe_cParameter [TopologicalSpace V] [IsModuleTopology ℝ V] 
     simpa using F.continuous_spatialNorm.tendsto 0
   have hsoft (b : V) : Tendsto (fun p => F.spatialNorm p * F.spatialNorm b) (𝓝 0) (𝓝 0) := by
     simpa using hnorm.mul_const (F.spatialNorm b)
-  have hN := isInfraredSafe_sum_map_sum_map (w := F.cParameterWeight)
+  have hN := isInfraredSafe_multisetSum_map_multisetSum_map (w := F.cParameterWeight)
     (by simp only [cParameterWeight_self]; exact tendsto_const_nhds)
     (fun b => squeeze_zero (fun p => cParameterWeight_nonneg hg hs p b)
       (fun p => F.cParameterWeight_le p b) (hsoft b))
@@ -283,25 +347,11 @@ theorem isInfraredSafe_cParameter [TopologicalSpace V] [IsModuleTopology ℝ V] 
   rw [isInfraredSafe_def]
   intro s
   by_cases hD : (s.map F.spatialNorm).sum = 0
-  · -- Every momentum of `s` has zero spatial norm, so an added momentum is the only one with a
-    -- direction and `C` vanishes with and without it.
-    have h0 (b : V) (hb : b ∈ s) : F.spatialNorm b = 0 :=
-      Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
-        (Multiset.forall_mem_map_iff.2 fun c _ => F.spatialNorm_nonneg c) hD _
-        (Multiset.mem_map_of_mem _ hb)
-    have hcons (p : V) : F.cParameter (p ::ₘ s) = 0 := by
-      refine (cParameter_eq_zero_iff hg hs).2 fun a ha b hb hna hnb => ?_
-      rcases Multiset.mem_cons.1 ha with rfl | ha
-      · rcases Multiset.mem_cons.1 hb with rfl | hb
-        · rw [F.cosAngle_self hna, abs_one]
-        · exact absurd (h0 b hb) hnb
-      · exact absurd (h0 a ha) hna
-    simp only [hcons, (cParameter_eq_zero_iff hg hs).2 fun a ha _ _ hna _ => absurd (h0 a ha) hna]
+  · -- An added momentum is the only one with a direction, so `C` vanishes with and without it.
+    simp only [F.cParameter_cons_eq_zero_of_sum_eq_zero hD]
+    rw [show F.cParameter s = 0 by simp [cParameter_def, hD]]
     exact tendsto_const_nhds
-  · have hDt : Tendsto (fun p => ((p ::ₘ s).map F.spatialNorm).sum) (𝓝 0)
-        (𝓝 (s.map F.spatialNorm).sum) := by
-      simp only [Multiset.map_cons, Multiset.sum_cons]
-      simpa using hnorm.add_const (s.map F.spatialNorm).sum
+  · have hDt := isInfraredSafe_def.1 (isInfraredSafe_multisetSum_map_of_tendsto hnorm) s
     simp only [cParameter_def]
     exact ((isInfraredSafe_def.1 hN s).const_mul (3 / 2)).div (hDt.pow 2) (pow_ne_zero 2 hD)
 
