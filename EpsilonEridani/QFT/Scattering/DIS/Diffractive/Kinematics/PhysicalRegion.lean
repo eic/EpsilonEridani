@@ -1,9 +1,8 @@
 /-
 Copyright (c) 2026 Wouter Deconinck. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Wouter Deconinck
+Authors: wdconinc, witeg4
 -/
-/- The ξ upper bounds and elastic witness are copyright (c) 2026 witeg4. All rights reserved. -/
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Projection
@@ -12,7 +11,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Boundary
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 /-!
 
-# The physical region of diffractive DIS: `β ≤ 1`, the exclusive edge and an inhabitant
+# The physical region of diffractive DIS: `β ≤ 1`, the exclusive edge, `ξ` cuts and witnesses
 
 In a diffractive event `e(k) + p(P) → e(k') + X + Y(P')` with photon virtuality `Q² > 0`, the
 diffractive system `X` has non-negative invariant mass squared `M_X² ≥ 0` and, on the physical
@@ -49,11 +48,11 @@ the part of the region where `β < 1` (`mem_physicalRegionProper_iff_beta_lt_one
 
 For `P·q > 0`, `ξ ≤ 1` is equivalent to `P'·q ≥ 0`, or to the invariant mass cut
 `M_X² - t ≤ W² - P²` (`xi_le_one_iff_apply_pPrime_q_nonneg`, `xi_le_one_iff_MX2_sub_tMom_le`).
-The strict bound corresponds to `P'·q > 0` (`xi_lt_one_iff_apply_pPrime_q_pos`). For an event in
-the physical region with a massive target, recoil orthogonal to or pointing against the photon
-in the target rest frame ensures `ξ < 1`. Even membership in the diffractive region proper
-does not imply `ξ ≤ 1`. The elastic witness `exists_elastic_mem_physicalRegionProper_xi_eq`
-has `ξ = 41/40`.
+The strict bound corresponds to `P'·q > 0` or `M_X² - t < W² - P²`
+(`xi_lt_one_iff_apply_pPrime_q_pos`, `xi_lt_one_iff_MX2_sub_tMom_lt`). For an event in the
+physical region with a massive target, recoil orthogonal to or pointing against the photon
+in the target rest frame ensures `ξ < 1`. The elastic witness
+`exists_elastic_mem_physicalRegionProper_and_xi_eq` attains `ξ = 41/40` in the region proper.
 
 The region is inhabited: `exists_mem_physicalRegion_and_Q2_eq_and_xi_eq_and_tMom_eq_and_MX2_eq`
 exhibits, on `ℝ⁴` with the Minkowski form `Kinematics.Witness.gFour`, for every target mass `M`
@@ -170,6 +169,16 @@ theorem xi_le_one_iff_MX2_sub_tMom_le {K : DisKinematics V} (hg : g.IsSymm)
     rw [DisKinematics.W2_eq_with_Q2 g K hg]
     linarith
   rw [xi_eq_Q2_add_MX2_sub_tMom_div g hg K, div_le_one hden]
+  constructor <;> intro h <;> linarith
+
+/-- For a symmetric form and `P · q > 0`, the cut `ξ < 1` is the invariant mass cut
+`M_X² - t < W² - P²`. -/
+theorem xi_lt_one_iff_MX2_sub_tMom_lt {K : DisKinematics V} (hg : g.IsSymm)
+    (hpq : 0 < g K.p K.q) : xi g K < 1 ↔ MX2 g K - tMom g K < K.W2 g - g K.p K.p := by
+  have hden : 0 < K.Q2 g + K.W2 g - g K.p K.p := by
+    rw [DisKinematics.W2_eq_with_Q2 g K hg]
+    linarith
+  rw [xi_eq_Q2_add_MX2_sub_tMom_div g hg K, div_lt_one hden]
   constructor <;> intro h <;> linarith
 
 /-- For a symmetric form, if `P²`, `P · q` and `P' · P` are positive, then `ξ < 1` whenever
@@ -365,23 +374,25 @@ theorem xi_pos_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion 
   xi_pos hg K (Q2_pos_of_mem_physicalRegion hK) (apply_p_q_pos_of_mem_physicalRegion hK)
     (tMom_le_MX2_of_mem_physicalRegion hg hK)
 
-/-- For a symmetric form, a massive target in the physical region has `P' · P > 0`. -/
+/-- For a symmetric form, a massive target-side system in the physical region gives `P' · P > 0`. -/
 theorem apply_pPrime_p_pos_of_mem_physicalRegion (hg : g.IsSymm)
-    (hK : K ∈ physicalRegion g M MY) (hM : 0 < g K.p K.p) : 0 < g K.pPrime K.p := by
+    (hK : K ∈ physicalRegion g M MY) (hMY : 0 < MY ^ 2) : 0 < g K.pPrime K.p := by
   rw [hg.eq K.pPrime K.p]
   have ht := tMom_nonpos_of_mem_physicalRegion hg hK
-  rw [tMom_eq_p_sq_sub_two_mul_apply_p_pPrime_add_MY2 g hg K, MY2_of_mem_physicalRegion hK] at ht
-  linarith [sq_nonneg MY]
+  rw [tMom_eq_p_sq_sub_two_mul_apply_p_pPrime_add_MY2 g hg K, apply_p_p_of_mem_physicalRegion hK,
+    MY2_of_mem_physicalRegion hK] at ht
+  linarith [sq_nonneg M]
 
 /-- For an event in the physical region with a massive target, `ξ < 1` if the recoil momentum
 is orthogonal to or points against the photon in the target rest frame. The projection
 condition is the covariant form of this spatial condition. -/
 theorem xi_lt_one_of_mem_physicalRegion_of_apply_pPrime_orthogonalProjectionCompl_nonneg
-    (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) (hM : 0 < g K.p K.p)
-    (hproj : 0 ≤ g K.pPrime (g.orthogonalProjectionCompl K.p K.q)) : xi g K < 1 :=
-  xi_lt_one_of_apply_pPrime_orthogonalProjectionCompl_nonneg hg
-    (apply_p_q_pos_of_mem_physicalRegion hK) hM (apply_pPrime_p_pos_of_mem_physicalRegion hg hK hM)
-    hproj
+    (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) (hM : 0 < M ^ 2)
+    (hproj : 0 ≤ g K.pPrime (g.orthogonalProjectionCompl K.p K.q)) : xi g K < 1 := by
+  have hMY := hM.trans_le (sq_le_sq_of_mem_physicalRegion hK)
+  exact xi_lt_one_of_apply_pPrime_orthogonalProjectionCompl_nonneg hg
+    (apply_p_q_pos_of_mem_physicalRegion hK) (by rwa [apply_p_p_of_mem_physicalRegion hK])
+    (apply_pPrime_p_pos_of_mem_physicalRegion hg hK hMY) hproj
 
 /-- `x ≤ ξ` on the physical region. -/
 theorem xBj_le_xi_of_mem_physicalRegion (hg : g.IsSymm) (hK : K ∈ physicalRegion g M MY) :
@@ -642,7 +653,7 @@ theorem exists_mem_physicalRegionProper_and_Q2_eq_and_xi_eq {M MY Q2 ξ : ℝ}
 /-- The diffractive region proper (`physicalRegionProper`) admits a target-elastic event with
 positive-energy massless leptons and `ξ = 41/40 > 1`. Here `P = (16, 0, 0, 0)`,
 `P' = (20, 0, 0, 12)` and `q = (10, 0, 0, 17)`, giving `p_X = (6, 0, 0, 5)`. -/
-theorem exists_elastic_mem_physicalRegionProper_xi_eq :
+theorem exists_elastic_mem_physicalRegionProper_and_xi_eq :
     ∃ K : DisKinematics (Fin 4 → ℝ), K ∈ physicalRegionProper gFour 16 16 ∧
       gFour K.k K.k = 0 ∧ gFour K.kPrime K.kPrime = 0 ∧ 0 < K.k 0 ∧ 0 < K.kPrime 0 ∧
       xi gFour K = 41 / 40 := by
@@ -656,14 +667,24 @@ theorem exists_elastic_mem_physicalRegionProper_xi_eq :
   have hX : pX K = ![6, 0, 0, 5] := by
     ext i
     fin_cases i <;> norm_num [pX_def, deltaLost_def, K]
+  have hMX2 : MX2 gFour K = 11 := by
+    rw [MX2_def, hX]
+    norm_num
   refine ⟨K, mem_physicalRegionProper_iff.mpr ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · refine mem_physicalRegion_iff.mpr ⟨?_, ?_, ?_, ?_, le_rfl, ?_, lightConeBasisFour,
       fun _ => gFour_self_nonpos_of_mem_transverse_lightConeBasisFour, ?_, ?_, ?_, ?_⟩
-    all_goals
-      try rw [MX2_def]
-      try rw [hX]
-      norm_num [DisKinematics.Q2_def, MY2_def, K]
-  · rw [tMom_def, MX2_def, hX]
+    · norm_num [DisKinematics.Q2_def, K]
+    · norm_num [K]
+    · norm_num [K]
+    · norm_num [MY2_def, K]
+    · norm_num [hMX2]
+    · norm_num [K]
+    · norm_num [K]
+    · rw [hX]
+      norm_num
+    · rw [hX]
+      norm_num
+  · rw [tMom_def, hMX2]
     norm_num [deltaLost_def, K]
   all_goals norm_num [xi_def, apply_deltaLost_left, K]
 
