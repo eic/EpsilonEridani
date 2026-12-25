@@ -8,7 +8,8 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.Asymmetry.PartonModel
 public import EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection.ChargedCurrent
 public import EpsilonEridani.Mathematics.Data.Matrix.Mul
-public import Mathlib.LinearAlgebra.Matrix.Rank
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.NonsingularInverse
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
 
 /-!
 # The flavour combinations selected by the electroweak observables, and their rank
@@ -42,16 +43,20 @@ of the charged-current beam-helicity asymmetries.
 
 **The rank.** Restricted to the up and down quarks and antiquarks `u, d, ū, dbar`
 (`lightSpecies`), the proton and deuteron asymmetry weights for beam couplings `ℓ` and the
-electron and positron charged-current weights form a `4 × 4` matrix. With `C₁ᵢ = ℓ.c1 (c i)` and
-`C₂ᵢ = ℓ.c2 (c i)` its determinant is
+electron and positron charged-current weights form a `4 × 4` matrix, which maps densities
+supported on the light species to the four functionals (`lightFlavorMatrix_mulVec`). If the `W⁻`
+weight vanishes on `d` and `ū`, its determinant depends on that weight only through its values
+on `u` and `dbar` (`det_lightFlavorMatrix_of_chargedCurrentMinusWeight_eq_zero`). For injective
+flavour maps with disjoint images, and with `C₁ᵢ = ℓ.c1 (c i)` and `C₂ᵢ = ℓ.c2 (c i)`, the
+determinant is
 `P Y₋ ((w² R² + w'² R'²) e_u e_d (C_{2u} C_{1d} - C_{1u} C_{2d})
   - 2 w w' R R' (e_u² C_{1u} C_{2u} - e_d² C_{1d} C_{2d}))`,
 with the row and column sums `R = Σⱼ ‖V_{u j}‖²` and `R' = Σᵢ ‖V_{i d}‖²` of the mixing matrix,
 both `1` for a unitary one (`det_lightFlavorMatrix`, and
 `det_lightFlavorMatrix_neutralCurrentCouplings` in the low-energy couplings of a bundle). The four
 functionals are linearly independent on the light-quark densities, and the matrix has rank four,
-exactly when the determinant is nonzero (`linearIndependent_row_lightFlavorMatrix_iff_det_ne_zero`,
-`rank_lightFlavorMatrix_eq_four_iff_det_ne_zero`), that is, when this closed form is nonzero
+exactly when the determinant is nonzero (`Matrix.linearIndependent_row_iff_det_ne_zero`,
+`Matrix.rank_eq_card_iff_det_ne_zero`), that is, when this closed form is nonzero
 (`linearIndependent_row_lightFlavorMatrix_iff`, `rank_lightFlavorMatrix_eq_four_iff`). With the
 tree-level Standard Model couplings at `sin² θ_W = s` the determinant is
 `P Y₋ (4s - 1) / 54 · ((9 - 28 s) w w' R R' - 4 s (w² R² + w'² R'²))`
@@ -78,9 +83,9 @@ their denominators, which themselves depend on the light-quark densities.
   the proton and deuteron asymmetries through their weights.
 * `chargedCurrentMinusLO_eq_mul_dotProduct`, `chargedCurrentPlusLO_eq_mul_dotProduct`: the
   charged-current cross sections through their weights.
-* `linearIndependent_row_lightFlavorMatrix_iff_det_ne_zero`,
-  `rank_lightFlavorMatrix_eq_four_iff_det_ne_zero`: independence and rank through the determinant.
-* `det_lightFlavorMatrix`, `det_lightFlavorMatrix_neutralCurrentCouplings`,
+* `lightFlavorMatrix_mulVec`: the matrix computes the four functionals on light-quark densities.
+* `det_lightFlavorMatrix_of_chargedCurrentMinusWeight_eq_zero`, `det_lightFlavorMatrix`,
+  `det_lightFlavorMatrix_neutralCurrentCouplings`,
   `linearIndependent_row_lightFlavorMatrix_iff`, `rank_lightFlavorMatrix_eq_four_iff`: the
   determinant and rank of the light-quark matrix.
 * `det_lightFlavorMatrix_smTreeLevelCouplings`,
@@ -396,19 +401,67 @@ theorem lightFlavorMatrix_apply (k l : Fin 4) :
 
 variable {P Ym w w' ℓ e c V up down u d}
 
-/-- The rows of the light-quark flavour matrix are linearly independent exactly when its
-determinant is nonzero. -/
-theorem linearIndependent_row_lightFlavorMatrix_iff_det_ne_zero :
-    LinearIndependent ℝ (lightFlavorMatrix P Ym w w' ℓ e c V up down u d).row ↔
-      (lightFlavorMatrix P Ym w w' ℓ e c V up down u d).det ≠ 0 := by
-  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, linearIndependent_row_iff_isUnit]
+omit [DecidableEq Flavor] in
+/-- The **light species are distinct** when the flavours `u` and `d` are. -/
+theorem lightSpecies_injective (hud : u ≠ d) : Function.Injective (lightSpecies u d) := by
+  intro k l h
+  fin_cases k <;> fin_cases l <;> simp_all [lightSpecies, hud.symm]
 
-/-- The light-quark flavour matrix has rank four exactly when its determinant is nonzero. -/
-theorem rank_lightFlavorMatrix_eq_four_iff_det_ne_zero :
-    (lightFlavorMatrix P Ym w w' ℓ e c V up down u d).rank = 4 ↔
-      (lightFlavorMatrix P Ym w w' ℓ e c V up down u d).det ≠ 0 := by
-  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_surjective_iff_isUnit,
-    mulVec_surjective_iff_rank_eq_card, Fintype.card_fin]
+/-- **The light-quark matrix computes the four functionals.** For distinct `u` and `d` and
+densities `ρ` that vanish off the light species, the light-quark flavour matrix applied to the
+light-quark densities gives the four functionals `W ⬝ᵥ ρ` of the proton and deuteron asymmetry
+weights and the two charged-current weights. -/
+theorem lightFlavorMatrix_mulVec [Fintype Flavor] (hud : u ≠ d) {ρ : Species Flavor → ℝ}
+    (hρ : ∀ s ∉ Set.range (lightSpecies u d), ρ s = 0) :
+    lightFlavorMatrix P Ym w w' ℓ e c V up down u d *ᵥ (ρ ∘ lightSpecies u d) =
+      fun k => ![asymmetryPVWeight P Ym ℓ e c,
+        isoscalarAverage (asymmetryPVWeight P Ym ℓ e c)
+          (asymmetryPVWeight P Ym ℓ e c ∘ Species.map (Equiv.swap u d)),
+        chargedCurrentMinusWeight w w' V up down,
+        chargedCurrentMinusWeight w w' V up down ∘ Species.conj] k ⬝ᵥ ρ := by
+  funext k
+  simp only [mulVec, dotProduct, lightFlavorMatrix_apply, Function.comp_apply]
+  exact Fintype.sum_of_injective _ (lightSpecies_injective hud) _ _
+    (fun s hs => by rw [hρ s hs, mul_zero]) fun _ => rfl
+
+/-- **The determinant from the charged-current entries.** If the `W⁻` weight vanishes on the
+quark `d` and on the antiquark `ū`, then, with `a` and `b` its values on the quark `u` and the
+antiquark `dbar`, and `C₁ᵢ = ℓ.c1 (c i)`, `C₂ᵢ = ℓ.c2 (c i)`, the determinant of the light-quark
+flavour matrix is
+`P Y₋ ((a² + b²) e_u e_d (C_{2u} C_{1d} - C_{1u} C_{2d})
+  - 2 a b (e_u² C_{1u} C_{2u} - e_d² C_{1d} C_{2d}))`. -/
+theorem det_lightFlavorMatrix_of_chargedCurrentMinusWeight_eq_zero
+    (hd : chargedCurrentMinusWeight w w' V up down (quark d) = 0)
+    (hu : chargedCurrentMinusWeight w w' V up down (antiquark u) = 0) :
+    (lightFlavorMatrix P Ym w w' ℓ e c V up down u d).det =
+      P * Ym * ((chargedCurrentMinusWeight w w' V up down (quark u) ^ 2 +
+            chargedCurrentMinusWeight w w' V up down (antiquark d) ^ 2) *
+          e u * e d * (ℓ.c2 (c u) * ℓ.c1 (c d) - ℓ.c1 (c u) * ℓ.c2 (c d)) -
+        2 * chargedCurrentMinusWeight w w' V up down (quark u) *
+          chargedCurrentMinusWeight w w' V up down (antiquark d) *
+          (e u ^ 2 * ℓ.c1 (c u) * ℓ.c2 (c u) - e d ^ 2 * ℓ.c1 (c d) * ℓ.c2 (c d))) := by
+  set a := chargedCurrentMinusWeight w w' V up down (quark u)
+  set b := chargedCurrentMinusWeight w w' V up down (antiquark d)
+  -- The sixteen entries of the matrix.
+  have hM : lightFlavorMatrix P Ym w w' ℓ e c V up down u d =
+      !![asymmetryPVWeight P Ym ℓ e c (quark u), asymmetryPVWeight P Ym ℓ e c (quark d),
+        asymmetryPVWeight P Ym ℓ e c (antiquark u), asymmetryPVWeight P Ym ℓ e c (antiquark d);
+      (asymmetryPVWeight P Ym ℓ e c (quark u) + asymmetryPVWeight P Ym ℓ e c (quark d)) / 2,
+      (asymmetryPVWeight P Ym ℓ e c (quark d) + asymmetryPVWeight P Ym ℓ e c (quark u)) / 2,
+      (asymmetryPVWeight P Ym ℓ e c (antiquark u) +
+        asymmetryPVWeight P Ym ℓ e c (antiquark d)) / 2,
+      (asymmetryPVWeight P Ym ℓ e c (antiquark d) +
+        asymmetryPVWeight P Ym ℓ e c (antiquark u)) / 2;
+      a, 0, 0, b;
+      0, b, a, 0] := by
+    ext k l
+    fin_cases k <;> fin_cases l <;>
+      simp [lightFlavorMatrix_apply, lightSpecies, isoscalarAverage_eq_div, a, b, hd, hu]
+  -- Expand along the first row, then each `3 × 3` minor by `det_fin_three`.
+  rw [hM, det_succ_row_zero, Fin.sum_univ_four]
+  simp [det_fin_three, Fin.succAbove_of_castSucc_lt, Fin.succAbove_of_le_castSucc, Fin.lt_def,
+    Fin.le_def]
+  ring
 
 /-- **The determinant of the light-quark flavour matrix.** Let the up-type and down-type flavours
 be injective with disjoint images, and let `u = up i₀` and `d = down j₀`. Then, with
@@ -424,35 +477,11 @@ theorem det_lightFlavorMatrix (hup : Function.Injective up) (hdown : Function.In
         2 * w * w' * (∑ j, ‖V i₀ j‖ ^ 2) * (∑ i, ‖V i j₀‖ ^ 2) *
           (e u ^ 2 * ℓ.c1 (c u) * ℓ.c2 (c u) - e d ^ 2 * ℓ.c1 (c d) * ℓ.c2 (c d))) := by
   subst hu hd
-  -- The sixteen entries of the matrix.
-  have h0 := chargedCurrentMinusWeight_quark_up w w' V up down hup i₀
-  have h1 : chargedCurrentMinusWeight w w' V up down (quark (down j₀)) = 0 :=
-    chargedCurrentMinusWeight_quark_eq_zero w w' V up down fun i => hdisj i j₀
-  have h2 : chargedCurrentMinusWeight w w' V up down (antiquark (up i₀)) = 0 :=
-    chargedCurrentMinusWeight_antiquark_eq_zero w w' V up down fun j => (hdisj i₀ j).symm
-  have h3 := chargedCurrentMinusWeight_antiquark_down w w' V up down hdown j₀
-  have hM : lightFlavorMatrix P Ym w w' ℓ e c V up down (up i₀) (down j₀) =
-      !![asymmetryPVWeight P Ym ℓ e c (quark (up i₀)),
-        asymmetryPVWeight P Ym ℓ e c (quark (down j₀)),
-        asymmetryPVWeight P Ym ℓ e c (antiquark (up i₀)),
-        asymmetryPVWeight P Ym ℓ e c (antiquark (down j₀));
-      (asymmetryPVWeight P Ym ℓ e c (quark (up i₀)) +
-        asymmetryPVWeight P Ym ℓ e c (quark (down j₀))) / 2,
-      (asymmetryPVWeight P Ym ℓ e c (quark (down j₀)) +
-        asymmetryPVWeight P Ym ℓ e c (quark (up i₀))) / 2,
-      (asymmetryPVWeight P Ym ℓ e c (antiquark (up i₀)) +
-        asymmetryPVWeight P Ym ℓ e c (antiquark (down j₀))) / 2,
-      (asymmetryPVWeight P Ym ℓ e c (antiquark (down j₀)) +
-        asymmetryPVWeight P Ym ℓ e c (antiquark (up i₀))) / 2;
-      w * ∑ j, ‖V i₀ j‖ ^ 2, 0, 0, w' * ∑ i, ‖V i j₀‖ ^ 2;
-      0, w' * ∑ i, ‖V i j₀‖ ^ 2, w * ∑ j, ‖V i₀ j‖ ^ 2, 0] := by
-    ext k l
-    fin_cases k <;> fin_cases l <;>
-      simp [lightFlavorMatrix_apply, lightSpecies, isoscalarAverage_eq_div, h0, h1, h2, h3]
-  -- Expand along the first row, then each `3 × 3` minor by `det_fin_three`.
-  rw [hM, det_succ_row_zero, Fin.sum_univ_four]
-  simp [det_fin_three, Fin.succAbove_of_castSucc_lt, Fin.succAbove_of_le_castSucc, Fin.lt_def,
-    Fin.le_def]
+  rw [det_lightFlavorMatrix_of_chargedCurrentMinusWeight_eq_zero
+      (chargedCurrentMinusWeight_quark_eq_zero w w' V up down fun i => hdisj i j₀)
+      (chargedCurrentMinusWeight_antiquark_eq_zero w w' V up down fun j => (hdisj i₀ j).symm),
+    chargedCurrentMinusWeight_quark_up w w' V up down hup i₀,
+    chargedCurrentMinusWeight_antiquark_down w w' V up down hdown j₀]
   ring
 
 /-- **The determinant for a coupling bundle.** Under the hypotheses of `det_lightFlavorMatrix`,
@@ -485,8 +514,7 @@ theorem linearIndependent_row_lightFlavorMatrix_iff (hup : Function.Injective up
           e u * e d * (ℓ.c2 (c u) * ℓ.c1 (c d) - ℓ.c1 (c u) * ℓ.c2 (c d)) -
         2 * w * w' * (∑ j, ‖V i₀ j‖ ^ 2) * (∑ i, ‖V i j₀‖ ^ 2) *
           (e u ^ 2 * ℓ.c1 (c u) * ℓ.c2 (c u) - e d ^ 2 * ℓ.c1 (c d) * ℓ.c2 (c d))) ≠ 0 := by
-  rw [linearIndependent_row_lightFlavorMatrix_iff_det_ne_zero,
-    det_lightFlavorMatrix hup hdown hdisj hu hd]
+  rw [linearIndependent_row_iff_det_ne_zero, det_lightFlavorMatrix hup hdown hdisj hu hd]
 
 /-- **The rank on the light quarks.** Under the hypotheses of `det_lightFlavorMatrix`, the
 light-quark flavour matrix has rank four exactly when the closed form of its determinant is
@@ -499,7 +527,8 @@ theorem rank_lightFlavorMatrix_eq_four_iff (hup : Function.Injective up)
           e u * e d * (ℓ.c2 (c u) * ℓ.c1 (c d) - ℓ.c1 (c u) * ℓ.c2 (c d)) -
         2 * w * w' * (∑ j, ‖V i₀ j‖ ^ 2) * (∑ i, ‖V i j₀‖ ^ 2) *
           (e u ^ 2 * ℓ.c1 (c u) * ℓ.c2 (c u) - e d ^ 2 * ℓ.c1 (c d) * ℓ.c2 (c d))) ≠ 0 := by
-  rw [rank_lightFlavorMatrix_eq_four_iff_det_ne_zero, det_lightFlavorMatrix hup hdown hdisj hu hd]
+  refine rank_eq_card_iff_det_ne_zero.trans ?_
+  rw [det_lightFlavorMatrix hup hdown hdisj hu hd]
 
 /-- **The determinant at tree level.** With the Standard Model couplings at `sin² θ_W = s`, the
 electron of that bundle as the beam, and the quark charges `e_u = 2/3`, `e_d = -1/3`, under the
@@ -534,8 +563,8 @@ theorem rank_lightFlavorMatrix_smTreeLevelCouplings_eq_four_iff (s : ℝ)
       P ≠ 0 ∧ Ym ≠ 0 ∧ s ≠ 1 / 4 ∧
         (9 - 28 * s) * w * w' * (∑ j, ‖V i₀ j‖ ^ 2) * (∑ i, ‖V i j₀‖ ^ 2) ≠
           4 * s * (w ^ 2 * (∑ j, ‖V i₀ j‖ ^ 2) ^ 2 + w' ^ 2 * (∑ i, ‖V i j₀‖ ^ 2) ^ 2) := by
-  rw [rank_lightFlavorMatrix_eq_four_iff_det_ne_zero,
-    det_lightFlavorMatrix_smTreeLevelCouplings s hup hdown hdisj hu hd heu hed hcu hcd]
+  refine rank_eq_card_iff_det_ne_zero.trans ?_
+  rw [det_lightFlavorMatrix_smTreeLevelCouplings s hup hdown hdisj hu hd heu hed hcu hcd]
   -- Only the sign pattern of a product remains; the mixing-matrix sums are opaque reals here.
   generalize ∑ j, ‖V i₀ j‖ ^ 2 = R
   generalize ∑ i, ‖V i j₀‖ ^ 2 = R'

@@ -18,6 +18,9 @@ determinants rather than `Invertible` instances:
   holds.
 * `Matrix.one_add_mul_nonsing_inv_one_sub`: for `1 - M` invertible,
   `1 + M (1 - M)⁻¹ = (1 - M)⁻¹`, the matrix form of `1 + m / (1 - m) = 1 / (1 - m)`.
+
+Over a field, the rows of a square matrix are linearly independent exactly when its determinant
+is nonzero (`Matrix.linearIndependent_row_iff_det_ne_zero`).
 -/
 
 public section
@@ -45,5 +48,11 @@ theorem one_add_mul_nonsing_inv_one_sub {M : Matrix n n α} (h : IsUnit (1 - M).
   calc 1 + M * (1 - M)⁻¹ = (1 - M + M) * (1 - M)⁻¹ := by
         rw [Matrix.add_mul, mul_nonsing_inv _ h]
     _ = (1 - M)⁻¹ := by rw [sub_add_cancel, Matrix.one_mul]
+
+/-- Over a field, the rows of a square matrix are linearly independent exactly when its
+determinant is nonzero. -/
+theorem linearIndependent_row_iff_det_ne_zero {K : Type*} [Field K] {A : Matrix n n K} :
+    LinearIndependent K A.row ↔ A.det ≠ 0 := by
+  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, linearIndependent_row_iff_isUnit]
 
 end Matrix
