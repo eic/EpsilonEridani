@@ -108,7 +108,8 @@ theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
     have hc : c = 0 := by simpa [d, hu, sq_nonpos_iff] using hbound
     exact ⟨0, by simp [hu, hc]⟩
   -- Write `ℓ = (u / g p p) • p + (-(d / D)) • z + scale • w`.
-  -- The first two coefficients prescribe the pairings, and `scale` cancels the remaining square.
+  -- The first coefficient fixes `g p ℓ = u`, and the second supplies the residual `d` in `g q ℓ`.
+  -- Take `scale` to be the square root of the remaining square divided by `-g w w`.
   let z := g.orthogonalProjectionCompl p q
   have hz : g z p = 0 := g.apply_orthogonalProjectionCompl_eq_zero hp.ne' q
   have hzz : g z z = -D := by
