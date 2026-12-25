@@ -593,7 +593,10 @@ theorem cycleSpace_eq_bot_iff_isForest [Nontrivial R] : cycleSpace R o = ⊥ ↔
     · intro e he
       exact (he e.property).elim
 
-private theorem exists_component_chains :
+/-- Each connected component has a representative vertex `r C` such that every vertex `v` is joined
+to the representative of its component by a chain `a v`, whose boundary is the difference of the two
+vertex indicators. -/
+theorem exists_component_chains :
     ∃ (r : G.toSimpleGraph.ConnectedComponent → V(G)) (a : V(G) → E(G) → R),
       ∀ v, (signedIncMatrix R o.tail o.head)ᵀ.mulVecLin (a v) =
         Pi.single v 1 - Pi.single (r (G.toSimpleGraph.connectedComponentMk v)) 1 := by

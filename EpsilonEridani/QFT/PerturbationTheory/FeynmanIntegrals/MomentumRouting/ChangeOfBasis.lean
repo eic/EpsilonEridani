@@ -1,0 +1,204 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.LoopMomentum
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import EpsilonEridani.Mathematics.LinearAlgebra.DeterminantExtensions
+import TauCeti.MeasureTheory.Constructions.Pi
+
+/-!
+# Change of loop momenta
+
+Two spanning forests `T` and `T'` of a Feynman graph give two sets of loop momenta for the same
+momentum routings. The change of variables from one to the other is an affine map. Its linear part
+`loopMomentumChange` is given by a square submatrix of the integral matrix of fundamental cycles,
+which is unimodular, so its determinant is `1` or `-1` and it preserves Lebesgue measure. The
+integral over the loop momenta of any function of the edge momenta is therefore independent of the
+spanning forest, which is what makes the momentum-space Feynman integral a function of the graph
+and the external momenta alone.
+
+## Main definitions
+
+* `loopMomentumChange`: the linear change of variables between two choices of loop momenta.
+
+## Main results
+
+* `det_loopMomentumChange_eq_one_or_eq_neg_one`: its determinant is `1` or `-1`, for every matching
+  of the two sets of loop momenta.
+* `measurePreserving_loopMomentumChange`: it preserves every product of Haar measures.
+* `lintegral_loopRouting_add_treeRouting_eq`: integrals over the loop momenta do not depend on the
+  spanning forest.
+
+## References
+
+* N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach (1971), ch. 1.
+* C. Itzykson and J.-B. Zuber, *Quantum Field Theory*, McGraw-Hill (1980), §6-2.
+-/
+
+public section
+
+open Finset Graph MeasureTheory
+open scoped ENNReal
+
+namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
+
+variable {α β L R M : Type*} {G : Graph α β} {T T' : Set β} [DecidableEq V(G)] [Fintype E(G)]
+  [Fintype (E(G) \ T : Set β)] [Fintype (E(G) \ T' : Set β)] [AddCommGroup M]
+
+/-- Rerouting: the loop momenta of a routing without external momenta, read off outside a second
+spanning forest, give the same routing. -/
+private theorem loopRouting_funLeft_loopRouting [Ring R] [Module R M] (o : G.Orientation)
+    (hT : G.IsSpanningForest T) (hT' : G.IsSpanningForest T') (ℓ : (E(G) \ T : Set β) → M) :
+    loopRouting R M o hT' (LinearMap.funLeft R M (Set.inclusion Set.sdiff_subset)
+      (loopRouting R M o hT ℓ)) = loopRouting R M o hT ℓ := by
+  have h := eq_loopRouting_add_treeRouting hT'
+    (loopRouting_mem_momentumRoutings_zero (R := R) (o := o) (a := Empty.elim) hT ℓ)
+  rw [treeRouting_zero, add_zero] at h
+  exact (congrArg _ (funext fun i => LinearMap.funLeft_apply ..)).trans h.symm
+
+section Algebra
+
+variable [Ring R] [Module R M]
+
+variable (R M) in
+/-- The change of variables from the loop momenta outside the spanning forest `T` to those outside
+the spanning forest `T'`, at vanishing external momenta. -/
+noncomputable def loopMomentumChange (o : G.Orientation) (hT : G.IsSpanningForest T)
+    (hT' : G.IsSpanningForest T') :
+    ((E(G) \ T : Set β) → M) ≃ₗ[R] ((E(G) \ T' : Set β) → M) :=
+  LinearEquiv.ofLinearMap
+    (LinearMap.funLeft R M (Set.inclusion Set.sdiff_subset) ∘ₗ loopRouting R M o hT)
+    (LinearMap.funLeft R M (Set.inclusion Set.sdiff_subset) ∘ₗ loopRouting R M o hT')
+    (LinearMap.ext fun ℓ => loopRouting_injective (R := R) o hT' <| by
+      simp only [LinearMap.comp_apply, loopRouting_funLeft_loopRouting, LinearMap.id_apply])
+    (LinearMap.ext fun ℓ => loopRouting_injective (R := R) o hT <| by
+      simp only [LinearMap.comp_apply, loopRouting_funLeft_loopRouting, LinearMap.id_apply])
+
+variable (o : G.Orientation) (hT : G.IsSpanningForest T) (hT' : G.IsSpanningForest T')
+
+/-- The new loop momenta are the momenta of the edges outside the second forest. -/
+theorem loopMomentumChange_apply (ℓ : (E(G) \ T : Set β) → M) (i : (E(G) \ T' : Set β)) :
+    loopMomentumChange R M o hT hT' ℓ i = loopRouting R M o hT ℓ ⟨i.val, i.property.1⟩ :=
+  (rfl)
+
+/-- Exchanging the two forests inverts the change of loop momenta. -/
+@[simp]
+theorem loopMomentumChange_symm :
+    (loopMomentumChange R M o hT hT').symm = loopMomentumChange R M o hT' hT :=
+  (rfl)
+
+/-- The change of loop momenta does not change the momenta of the edges. -/
+@[simp]
+theorem loopRouting_loopMomentumChange (ℓ : (E(G) \ T : Set β) → M) :
+    loopRouting R M o hT' (loopMomentumChange R M o hT hT' ℓ) = loopRouting R M o hT ℓ :=
+  loopRouting_funLeft_loopRouting o hT hT' ℓ
+
+/-- With external momenta present, the change of loop momenta is affine: the loop momenta of a
+routing outside `T'` are obtained from those outside `T` by the linear change of variables and a
+translation by the momenta that the external momenta send through `T`. -/
+theorem comp_inclusion_eq_loopMomentumChange_add [Fintype L] {a : L → V(G)} {p : L → M}
+    {k : E(G) → M} (hk : k ∈ momentumRoutings R o a p) :
+    k ∘ Set.inclusion (Set.sdiff_subset (t := T')) =
+      loopMomentumChange R M o hT hT' (k ∘ Set.inclusion Set.sdiff_subset) +
+        treeRouting T o a p ∘ Set.inclusion Set.sdiff_subset := by
+  ext i
+  exact congrFun (eq_loopRouting_add_treeRouting hT hk) ⟨i.val, i.property.1⟩
+
+end Algebra
+
+/-- **The change of loop momenta is unimodular.** After any matching `r` of the loop momenta outside
+two spanning forests, the determinant of the change of variables is `1` or `-1`. -/
+theorem det_loopMomentumChange_eq_one_or_eq_neg_one [CommRing R] [Module R M] [Module.Free R M]
+    [Module.Finite R M] (o : G.Orientation) (hT : G.IsSpanningForest T)
+    (hT' : G.IsSpanningForest T') (r : (E(G) \ T : Set β) ≃ (E(G) \ T' : Set β)) :
+    LinearMap.det ((LinearEquiv.funCongrLeft R M r).toLinearMap ∘ₗ
+      (loopMomentumChange R M o hT hT').toLinearMap) = 1 ∨
+    LinearMap.det ((LinearEquiv.funCongrLeft R M r).toLinearMap ∘ₗ
+      (loopMomentumChange R M o hT hT').toLinearMap) = -1 := by
+  classical
+  let f : (E(G) \ T : Set β) ↪ E(G) :=
+    r.toEmbedding.trans ⟨Set.inclusion Set.sdiff_subset, Set.inclusion_injective _⟩
+  let A := ((fundamentalCycleMatrix o hT).submatrix (Equiv.refl _) f).transpose
+  have hA : (LinearEquiv.funCongrLeft R M r).toLinearMap ∘ₗ
+      (loopMomentumChange R M o hT hT').toLinearMap =
+      LinearMap.pi fun i => ∑ j, A.map (Int.castRingHom R) i j • LinearMap.proj j := by
+    ext m j i
+    simp [A, f, loopMomentumChange_apply, loopRouting_apply, LinearEquiv.funCongrLeft_apply,
+      Set.inclusion, Int.cast_smul_eq_zsmul]
+  have hrange : E(G) \ Set.range (Subtype.val ∘ f) = T' := by
+    have : Set.range (Subtype.val ∘ f) = E(G) \ T' := by
+      ext e
+      constructor
+      · rintro ⟨i, rfl⟩
+        exact (r i).property
+      · intro he
+        exact ⟨r.symm ⟨e, he⟩, by simp [f]⟩
+    rw [this, Set.sdiff_sdiff_cancel_left hT'.subset_edgeSet]
+  have hunit : IsUnit A.det := by
+    rw [Matrix.det_transpose, isUnit_det_submatrix_fundamentalCycleMatrix_iff, hrange]
+    exact hT'
+  rw [hA, LinearMap.det_pi_sum_smul_proj, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+  rcases Int.isUnit_iff.mp hunit with h | h
+  · simp [h]
+  · simpa [h] using neg_one_pow_eq_or R _
+
+section Measure
+
+variable {M : Type*} [NormedAddCommGroup M] [NormedSpace ℝ M] [FiniteDimensional ℝ M]
+  [MeasurableSpace M] [BorelSpace M] (μ : Measure M) [μ.IsAddHaarMeasure]
+  (o : G.Orientation) (hT : G.IsSpanningForest T) (hT' : G.IsSpanningForest T')
+
+/-- **The change of loop momenta preserves Lebesgue measure**, or any other product of copies of one
+Haar measure on the space of momenta. -/
+theorem measurePreserving_loopMomentumChange :
+    MeasurePreserving (loopMomentumChange ℝ M o hT hT') (Measure.pi fun _ => μ)
+      (Measure.pi fun _ => μ) := by
+  have hcard : Fintype.card (E(G) \ T : Set β) = Fintype.card (E(G) \ T' : Set β) := by
+    simpa using (loopMomentumChange ℝ ℝ o hT hT').finrank_eq
+  let r := Fintype.equivOfCardEq hcard
+  let f := (LinearEquiv.funCongrLeft ℝ M r).toLinearMap ∘ₗ
+    (loopMomentumChange ℝ M o hT hT').toLinearMap
+  have hdet : |(LinearMap.det f)⁻¹| = 1 := by
+    obtain h | h : LinearMap.det f = 1 ∨ LinearMap.det f = -1 :=
+      det_loopMomentumChange_eq_one_or_eq_neg_one o hT hT' r
+    all_goals simp [h]
+  have hf : MeasurePreserving f (Measure.pi fun _ => μ) (Measure.pi fun _ => μ) := by
+    refine ⟨f.continuous_of_finiteDimensional.measurable, ?_⟩
+    rw [Measure.map_linearMap_addHaar_eq_smul_addHaar _ (by intro h; simp [h] at hdet), hdet,
+      ENNReal.ofReal_one, one_smul]
+  convert (TauCeti.measurePreserving_pi_comp_equiv (fun _ => μ) r.symm).comp hf using 1
+  ext ℓ i
+  simp [f, LinearEquiv.funCongrLeft_apply]
+
+/-- **Integrals over the loop momenta do not depend on the spanning forest.** When a routing of the
+external momenta exists, a function of the edge momenta has the same integral over the loop momenta
+of any two spanning forests. -/
+theorem lintegral_loopRouting_add_treeRouting_eq [Fintype L] {a : L → V(G)} {p : L → M}
+    (h : (momentumRoutings ℝ o a p : Set (E(G) → M)).Nonempty) (F : (E(G) → M) → ℝ≥0∞) :
+    ∫⁻ ℓ, F (loopRouting ℝ M o hT ℓ + treeRouting T o a p) ∂Measure.pi (fun _ => μ) =
+      ∫⁻ ℓ, F (loopRouting ℝ M o hT' ℓ + treeRouting T' o a p) ∂Measure.pi (fun _ => μ) := by
+  let c : (E(G) \ T' : Set β) → M := treeRouting T o a p ∘ Set.inclusion Set.sdiff_subset
+  have hc : MeasurePreserving (fun ℓ => loopMomentumChange ℝ M o hT hT' ℓ + c)
+      (Measure.pi fun _ => μ) (Measure.pi fun _ => μ) :=
+    (measurePreserving_add_right _ c).comp (measurePreserving_loopMomentumChange μ o hT hT')
+  have hemb : MeasurableEmbedding fun ℓ => loopMomentumChange ℝ M o hT hT' ℓ + c :=
+    (measurableEmbedding_addRight c).comp
+      (loopMomentumChange ℝ M o hT hT').toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
+  rw [← hc.lintegral_comp_emb hemb]
+  refine lintegral_congr fun ℓ => congrArg F ?_
+  -- Both sides are the same routing, written in the loop momenta of `T` and of `T'`.
+  have hk := loopRouting_add_treeRouting_mem hT h ℓ
+  have hℓ : (loopRouting ℝ M o hT ℓ + treeRouting T o a p) ∘ Set.inclusion Set.sdiff_subset =
+      ℓ := by
+    ext i
+    simp [Set.inclusion, i.property.2]
+  have h' := eq_loopRouting_add_treeRouting hT' hk
+  rwa [comp_inclusion_eq_loopMomentumChange_add o hT hT' hk, hℓ] at h'
+
+end Measure
+
+end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
