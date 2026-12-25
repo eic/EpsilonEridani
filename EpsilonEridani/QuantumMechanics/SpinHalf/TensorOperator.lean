@@ -59,7 +59,8 @@ The results are the spin-space properties of the tensor operator:
 * it annihilates the spin singlet and preserves the spin triplet: its products with the
   antisymmetrizer of `ℂ² ⊗ ℂ²` vanish (`tensorForceOperatorAt_mul_antisymmetrizer`,
   `antisymmetrizer_mul_tensorForceOperatorAt`), and it is unchanged by the symmetrizer
-  (`tensorForceOperatorAt_mul_symmetrizer`, `symmetrizer_mul_tensorForceOperatorAt`). So the
+  (`tensorForceOperatorAt_mul_symmetrizer`, `symmetrizer_mul_tensorForceOperatorAt`), so `S₁₂ χ`
+  lies in the triplet for every `χ` (`tensorForceOperatorAt_apply_mem_symmetricTensors`). So the
   tensor force acts only between particles of total spin one;
 * in terms of the total spin `S` of the pair, the angular momentum of
   `tensor pauliSpinHalf pauliSpinHalf`, and its component `S · a` along `a`
@@ -265,6 +266,12 @@ theorem symmetrizer_mul_tensorForceOperatorAt (a : Fin 3 → ℝ) :
     symmetrizer ℂ ℂ² * tensorForceOperatorAt a = tensorForceOperatorAt a := by
   rw [symmetrizer_eq_one_sub_antisymmetrizer, sub_mul, antisymmetrizer_mul_tensorForceOperatorAt,
     one_mul, sub_zero]
+
+/-- The tensor operator takes values in the spin triplet: `S₁₂(a) χ` is a symmetric tensor for
+every spin state `χ`. -/
+theorem tensorForceOperatorAt_apply_mem_symmetricTensors (a : Fin 3 → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tensorForceOperatorAt a χ ∈ TauCeti.symmetricTensors ℂ ℂ² := by
+  rw [← symmetrizer_apply_eq_self_iff, ← mul_apply_eq_comp, symmetrizer_mul_tensorForceOperatorAt]
 
 /-- The square of the tensor operator: `S₁₂² = -2 (a · a) S₁₂ + 8 (a · a)² Π₁`, where `Π₁` is
 the symmetrizer of `ℂ² ⊗ ℂ²`, the projector onto the spin triplet. For a unit vector `a` this is

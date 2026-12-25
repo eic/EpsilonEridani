@@ -38,9 +38,12 @@ The two terms carry the quantum numbers of their channels:
   Each spin component of the `³D₁` term is a radial function times a harmonic homogeneous
   polynomial of degree two in `r` (`exists_mem_harmonicSubmodule_inner_tripletD1Wave`), of orbital
   angular momentum two;
-* the `³D₁` term lies in the spin triplet, since the range of `S₁₂` does
-  (`symmetrizer_mul_tensorForceOperatorAt`), and it vanishes for `χ` in the spin singlet
-  (`tripletD1Wave_eq_zero_of_mem_antisymmetricTensors`).
+* both have total spin one for `χ` in the spin triplet: their values lie in the triplet
+  (`tripletS1Wave_apply_mem_symmetricTensors`, `tripletD1Wave_apply_mem_symmetricTensors`), and
+  so do those of the deuteron wave function
+  (`DeuteronWave.orbitalSpinWave_apply_mem_symmetricTensors`). The `³D₁` term takes values in the
+  triplet for every `χ`, since the range of `S₁₂` lies there, and it vanishes for `χ` in the spin
+  singlet (`tripletD1Wave_eq_zero_of_mem_antisymmetricTensors`).
 
 For `χ` in the spin triplet, the tensor operator acts on the pair of radial amplitudes `(u, w)` by
 the matrix `[[0, √8], [√8, -2]]` (`tensorForceOperator_tripletS1Wave`,
@@ -233,6 +236,21 @@ theorem tripletS1Wave_smul_right (u : ℝ → ℝ) (c : ℂ) (χ : ℂ² ⊗[ℂ
 theorem tripletD1Wave_smul_right (w : ℝ → ℝ) (c : ℂ) (χ : ℂ² ⊗[ℂ] ℂ²) :
     tripletD1Wave w (c • χ) = c • tripletD1Wave w χ := by
   simp only [tripletD1Wave_def, tripletS1Wave_smul_right, map_smul]
+
+/-- The `³S₁` wave function of a spin state `χ` in the spin triplet takes values in the triplet:
+it has total spin one. -/
+theorem tripletS1Wave_apply_mem_symmetricTensors (u : ℝ → ℝ) {χ : ℂ² ⊗[ℂ] ℂ²}
+    (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) (x : ℝ³) :
+    tripletS1Wave u χ x ∈ TauCeti.symmetricTensors ℂ ℂ² := by
+  rw [tripletS1Wave_apply]
+  exact Submodule.smul_mem _ _ hχ
+
+/-- The `³D₁` wave function takes values in the spin triplet: it has total spin one. This holds
+for every spin state `χ`, since the range of the tensor operator lies in the triplet. -/
+theorem tripletD1Wave_apply_mem_symmetricTensors (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (x : ℝ³) :
+    tripletD1Wave w χ x ∈ TauCeti.symmetricTensors ℂ ℂ² := by
+  rw [tripletD1Wave_apply]
+  exact Submodule.smul_mem _ _ (tensorForceOperatorAt_apply_mem_symmetricTensors _ χ)
 
 /-- There is no spin-singlet `³D₁` wave function: `tripletD1Wave w χ = 0` for `χ` in the spin
 singlet, which the tensor operator annihilates. -/
@@ -429,6 +447,15 @@ theorem differentiableAt_orbitalSpinWave (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ
 theorem orbitalSpinWave_apply_zero (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ²) :
     ψ.orbitalSpinWave χ 0 = 0 := by
   simp [orbitalSpinWave_def]
+
+/-- The deuteron wave function with polarisation `χ` in the spin triplet takes values in the
+triplet: the deuteron has total spin one. -/
+theorem orbitalSpinWave_apply_mem_symmetricTensors (ψ : DeuteronWave) {χ : ℂ² ⊗[ℂ] ℂ²}
+    (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) (x : ℝ³) :
+    ψ.orbitalSpinWave χ x ∈ TauCeti.symmetricTensors ℂ ℂ² := by
+  rw [orbitalSpinWave_def, Pi.add_apply]
+  exact Submodule.add_mem _ (tripletS1Wave_apply_mem_symmetricTensors _ hχ x)
+    (tripletD1Wave_apply_mem_symmetricTensors _ χ x)
 
 /-- At a nonzero point `x` at which both radial amplitudes are differentiable at `‖x‖`, `J · b`
 acts on the deuteron wave function as the total spin `S · b` acts on its polarisation `χ`. So if
