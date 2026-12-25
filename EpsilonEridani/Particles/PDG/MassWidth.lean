@@ -162,7 +162,7 @@ private theorem parseWholeCharge_replicate (c : Char) (hc : c = '+' ∨ c = '-')
 
 private theorem splitOn_slash_thirds (c : Char) (hc : c ≠ '/') (n : ℕ) :
     splitOnChar '/' (c :: Nat.toDigits 10 n ++ ['/', '3']) = [c :: Nat.toDigits 10 n, ['3']] := by
-  rw [splitOnChar_eq, List.splitOn_append_cons_self_of_not_mem
+  rw [splitOnChar_eq_splitOn, List.splitOn_append_cons_self_of_not_mem
       (by simp [hc.symm, Nat.notMem_toDigits_of_isDigit_eq_false (b := 10) (c := '/') (by decide)
         (by decide) (by decide)]),
     List.splitOn_eq_singleton (by decide)]
@@ -172,12 +172,13 @@ private theorem splitOn_slash_thirds (c : Char) (hc : c ≠ '/') (n : ℕ) :
 theorem parseCharge_chargeChars (q : ℤ) : parseCharge (chargeChars q) = some q := by
   unfold chargeChars
   split_ifs with h0 h3 hq hq
-  · rw [parseCharge, splitOnChar_eq, List.splitOn_eq_singleton (by decide)]
+  · rw [parseCharge, splitOnChar_eq_splitOn, List.splitOn_eq_singleton (by decide)]
     simp [parseWholeCharge, h0]
   -- the two whole charges, positive and negative
   iterate 2
     obtain ⟨k, hk⟩ : ∃ k, (q / 3).natAbs = k + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
-    rw [parseCharge, splitOnChar_eq, List.splitOn_eq_singleton (by simp [List.mem_replicate])]
+    rw [parseCharge, splitOnChar_eq_splitOn,
+      List.splitOn_eq_singleton (by simp [List.mem_replicate])]
     dsimp only
     rw [hk, parseWholeCharge_replicate _ (by simp)]
     simp only [show ('-' : Char) ≠ '+' by decide, ↓reduceIte, Option.some.injEq]
@@ -204,16 +205,11 @@ theorem chargeChars_ne_nil (q : ℤ) : chargeChars q ≠ [] := by
 /-- Parsing the printed form of a nonempty list of charges returns the list. -/
 theorem parseCharges_chargesChars {qs : List ℤ} (hqs : qs ≠ []) :
     parseCharges (chargesChars qs) = some qs := by
-  rw [parseCharges, chargesChars, splitOnChar_eq, List.splitOn_intercalate _ (by
+  rw [parseCharges, chargesChars, splitOnChar_eq_splitOn, List.splitOn_intercalate _ (by
       simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
       exact fun q _ => notMem_chargeChars (by decide) (by decide) (by decide) (by decide) q)
     (by simpa using hqs)]
-  induction qs with
-  | nil => rfl
-  | cons q qs ih =>
-    cases qs with
-    | nil => simp
-    | cons q' qs => simp_all
+  simpa [Function.comp_def] using List.mapM_pure (m := Option) (l := qs) (f := id)
 
 /-- A printed list of charges contains no blank, so it is one word of the name field. -/
 theorem blank_notMem_chargesChars (qs : List ℤ) : ' ' ∉ chargesChars qs :=
@@ -245,8 +241,8 @@ theorem parseNameField_nameFieldChars {name : List Char} {qs : List ℤ} (hn : n
   have hcs : chargesChars qs ≠ [] := by
     obtain ⟨q, qs, rfl⟩ := List.exists_cons_of_ne_nil hqs
     cases qs <;> simp [chargesChars, List.intercalate_cons_cons, chargeChars_ne_nil]
-  rw [parseNameField, splitOnChar_eq, nameFieldChars, hk, List.replicate_succ, List.append_assoc,
-    List.cons_append, List.splitOn_append_cons_self_of_not_mem hn',
+  rw [parseNameField, splitOnChar_eq_splitOn, nameFieldChars, hk, List.replicate_succ,
+    List.append_assoc, List.cons_append, List.splitOn_append_cons_self_of_not_mem hn',
     List.splitOn_replicate_append (blank_notMem_chargesChars qs)]
   simp [List.filter_append, hn, hcs, parseCharges_chargesChars hqs]
 
@@ -552,12 +548,14 @@ theorem parseLine_eq_some_iff {l : List Char} {r : Row} :
       parseQuantity ((l.drop 33).take 36) = some r.mass ∧
       parseQuantity ((l.drop 70).take 36) = some r.width ∧
       parseNameField (l.drop 107) = some (r.name, r.charges) := by
-  rcases h₁ : parseIds 4 (l.take 32) with _ | ids <;>
-    rcases h₂ : parseQuantity ((l.drop 33).take 36) with _ | m <;>
-    rcases h₃ : parseQuantity ((l.drop 70).take 36) with _ | w <;>
-    rcases h₄ : parseNameField (l.drop 107) with _ | ⟨name, qs⟩ <;>
-    by_cases hl : l.head? = some '*' <;>
-    simp [parseLine, hl, h₁, h₂, h₃, h₄, Row.ext_iff, eq_comm]
+  unfold parseLine
+  split_ifs with hl
+  · simp [hl]
+  · rcases h₁ : parseIds 4 (l.take 32) with _ | ids <;>
+      rcases h₂ : parseQuantity ((l.drop 33).take 36) with _ | m <;>
+      rcases h₃ : parseQuantity ((l.drop 70).take 36) with _ | w <;>
+      rcases h₄ : parseNameField (l.drop 107) with _ | ⟨name, qs⟩ <;>
+      simp [hl, Row.ext_iff, eq_comm]
 
 /-- A mass left blank in columns 34–69 of a line is read as absent, never as zero. -/
 theorem mass_eq_none_of_parseLine {l : List Char} {r : Row} (h : parseLine l = some r)

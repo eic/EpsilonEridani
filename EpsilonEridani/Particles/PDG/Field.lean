@@ -123,16 +123,16 @@ theorem parseBlankOr_replicate_append {α : Type*} (p : List Char → Option α)
     parseBlankOr p (List.replicate a ' ' ++ s) = (p s).map some := by
   simpa using parseBlankOr_replicate_append_append_replicate p hs hne a 0
 
-/-- `List.splitOn c`: the pieces of a list between the occurrences of `c` (`splitOnChar_eq`).
-It is restated by structural recursion so that the kernel can evaluate it in an importing
-module, to which the body of `List.splitOn` is not exposed. -/
+/-- `List.splitOn c`: the pieces of a list between the occurrences of `c`
+(`splitOnChar_eq_splitOn`). It is restated by structural recursion so that the kernel can evaluate
+it in an importing module, to which the body of `List.splitOn` is not exposed. -/
 @[expose] def splitOnChar (c : Char) : List Char → List (List Char)
   | [] => [[]]
   | x :: l => if x = c then [] :: splitOnChar c l else (splitOnChar c l).modifyHead (x :: ·)
 
 /-- `splitOnChar c` is `List.splitOn c`. -/
 @[simp]
-theorem splitOnChar_eq (c : Char) (l : List Char) : splitOnChar c l = l.splitOn c := by
+theorem splitOnChar_eq_splitOn (c : Char) (l : List Char) : splitOnChar c l = l.splitOn c := by
   induction l with
   | nil => rw [List.splitOn_nil]; rfl
   | cons x l ih => rw [splitOnChar, List.splitOn_cons_eq_ite_modifyHead, ih]; simp
@@ -280,10 +280,11 @@ theorem parseScientific_scientificChars (d : Decimal) :
       fun h => hds' (by decide) (List.mem_of_mem_drop h)⟩
   have hsplitE : splitOnChar 'E' (scientificChars d) =
       [ds.take 1 ++ '.' :: ds.drop 1, exponentChars (d.exponent + (ds.length - 1 : ℕ))] := by
-    rw [splitOnChar_eq, scientificChars, ← hds, List.splitOn_append_cons_self_of_not_mem hE,
+    rw [splitOnChar_eq_splitOn, scientificChars, ← hds,
+      List.splitOn_append_cons_self_of_not_mem hE,
       List.splitOn_eq_singleton (notMem_exponentChars (by decide) (by decide) (by decide) _)]
   have hsplitDot : splitOnChar '.' (ds.take 1 ++ '.' :: ds.drop 1) = [ds.take 1, ds.drop 1] := by
-    rw [splitOnChar_eq, List.splitOn_append_cons_self_of_not_mem
+    rw [splitOnChar_eq_splitOn, List.splitOn_append_cons_self_of_not_mem
         (fun h => hds' (c := '.') (by decide) (List.mem_of_mem_take h)),
       List.splitOn_eq_singleton
         (fun h => hds' (c := '.') (by decide) (List.mem_of_mem_drop h))]
