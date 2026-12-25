@@ -77,10 +77,8 @@ self-conjugate species; the flavour assignment at the unused negative code is th
 * `MonteCarloNumber.isSome_flavor_iff`, `MonteCarloNumber.isSome_twoJ_iff`: the domains, and
   `MonteCarloNumber.flavor_eq_some_iff`, `MonteCarloNumber.twoJ_eq_some_iff` the values.
 * `MonteCarloNumber.odd_twoJ_iff_of_flavor_eq_some`: the spin and fermion-number condition on the
-  common domain; `MonteCarloNumber.isWellFormed_iff_of_flavor_eq_some_of_twoJ_eq_some` the
-  well-formedness of any record carrying the decoded values, and
-  `MonteCarloNumber.isWellFormed_of_flavor_eq_some_of_twoJ_eq_some` the well-formed record they
-  give;
+  common domain, and `MonteCarloNumber.isWellFormed_of_flavor_eq_some_of_twoJ_eq_some` the
+  well-formed record the decoded values give; and
   `MonteCarloNumber.odd_baryon3_add_lepton_of_quark_or_lepton_of_flavor_eq_some` for the quark and
   lepton codes.
 
@@ -381,26 +379,14 @@ theorem odd_twoJ_iff_of_flavor_eq_some {k : ℤ} {a : AdditiveQuantumNumbers} {j
   · rw [AdditiveQuantumNumbers.odd_baryon3_add_lepton_neg]
     exact odd_nJ_sub_one_iff_of_particleFlavor_eq_some hb hcode
 
-/-- A record carrying the additive numbers and the doubled spin a code determines satisfies the
-spin and fermion-number condition, so it is well formed exactly when its charge-conjugation,
-G-parity and isospin entries satisfy the remaining conditions of `QuantumRecord.IsWellFormed`. -/
-theorem isWellFormed_iff_of_flavor_eq_some_of_twoJ_eq_some {k : ℤ} {q : QuantumRecord}
-    (ha : flavor k = some q.toAdditiveQuantumNumbers) (hj : twoJ k = some q.twoJ) :
-    q.IsWellFormed ↔
-      (q.cParity.isSome → q.toAdditiveQuantumNumbers.IsAllZero) ∧
-        (q.gParity.isSome → q.twoI.isSome ∧ q.baryon3 = 0 ∧ q.lepton = 0 ∧
-          q.strangeness = 0 ∧ q.charm = 0 ∧ q.bottomness = 0 ∧ q.topness = 0) ∧
-        (∀ c ∈ q.cParity, ∀ g ∈ q.gParity, ∀ i ∈ q.twoI, Even i ∧ g = c * (-1) ^ (i / 2)) := by
-  simp only [QuantumRecord.isWellFormed_iff, odd_twoJ_iff_of_flavor_eq_some ha hj, iff_self,
-    and_true]
-
 /-- The record with the additive numbers and the doubled spin a code determines, and no parity,
 charge-conjugation, G-parity or isospin recorded, is well formed. -/
 theorem isWellFormed_of_flavor_eq_some_of_twoJ_eq_some {k : ℤ} {a : AdditiveQuantumNumbers}
     {j : ℕ} (ha : flavor k = some a) (hj : twoJ k = some j) :
     ({ a with twoJ := j, parity := none, cParity := none, gParity := none, twoI := none } :
       QuantumRecord).IsWellFormed :=
-  (isWellFormed_iff_of_flavor_eq_some_of_twoJ_eq_some ha hj).mpr (by simp)
+  (QuantumRecord.isWellFormed_iff _).mpr
+    ⟨by simp, by simp, by simp, odd_twoJ_iff_of_flavor_eq_some ha hj⟩
 
 /-- At a quark or lepton code, which has spin one half, three times the baryon number plus the
 lepton number is odd. -/
