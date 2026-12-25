@@ -217,7 +217,9 @@ theorem smul_apply (Ω : V → G) (W : GaugeLink V G) (x y : V) :
     (Ω • W) x y = Ω x * W x y * (Ω y)⁻¹ := (rfl)
 
 /-- Transport by a transformed link cancels the gauge transformation at its source,
-leaving the gauge transformation at its destination. -/
+leaving the gauge transformation at its destination. This simp rule fires before
+`smul_apply` expands the transformed link. -/
+@[simp↓]
 theorem map_smul_apply_map_apply {C F : Type*} [FunLike F C C] [Monoid F]
     [IsMulApplyEqComp F] (W : GaugeLink V G) (ρ : G →* F) (Ω : V → G) (x y : V) (z : C) :
     ρ ((Ω • W) x y) (ρ (Ω y) z) = ρ (Ω x) (ρ (W x y) z) := by

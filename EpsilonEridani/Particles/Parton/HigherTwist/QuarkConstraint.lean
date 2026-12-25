@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
-public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Derivative
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -160,8 +160,8 @@ def badComponentSource (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) : C :=
   (2 * Complex.I)⁻¹ •
     (Complex.I • (∑ μ : Fin 1 ⊕ Fin 3,
       let v := L.transverseProj (minkowskiMatrix μ μ • basis μ)
-      W.covariantDerivAlong ρ x v (fun s => ψ (x + s • v)
-        (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus))) 0) +
+      deriv (fun s : ℝ => ρ (W x (x + s • v)) (ψ (x + s • v)
+        (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus)))) 0) +
       (m : ℂ) • ψ x (ℓ ∘ₗ gammaMatrix L.nMinus))
 
 theorem badComponentSource_apply (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
@@ -169,8 +169,8 @@ theorem badComponentSource_apply (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dir
       (2 * Complex.I)⁻¹ •
         (Complex.I • (∑ μ : Fin 1 ⊕ Fin 3,
           let v := L.transverseProj (minkowskiMatrix μ μ • basis μ)
-          W.covariantDerivAlong ρ x v (fun s => ψ (x + s • v)
-            (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus))) 0) +
+          deriv (fun s : ℝ => ρ (W x (x + s • v)) (ψ (x + s • v)
+            (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus)))) 0) +
           (m : ℂ) • ψ x (ℓ ∘ₗ gammaMatrix L.nMinus)) := (rfl)
 
 /-- The source factors through the good projection, including in its derivative term. -/
@@ -187,8 +187,7 @@ theorem badComponentSource_goodComponent :
 theorem badComponentSource_badComponent :
     badComponentSource L W ρ m (fun y => badComponent L (ψ y)) = 0 := by
   funext x ℓ
-  simp [badComponentSource_apply,
-    LinearMap.comp_assoc, ← Module.End.mul_eq_comp, mul_assoc,
+  simp [badComponentSource_apply, LinearMap.comp_assoc, ← Module.End.mul_eq_comp, mul_assoc,
     L.gammaMatrix_nMinus_mul_badProjector_eq_zero]
 
 /-- Projecting the output onto the bad subspace leaves the source unchanged. -/
@@ -206,8 +205,7 @@ theorem badComponentSource_comp_badProjector (x : Lorentz.Vector) (ℓ : Module.
 @[simp]
 theorem badComponentSource_comp_goodProjector (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
     badComponentSource L W ρ m ψ x (ℓ ∘ₗ L.goodProjector) = 0 := by
-  simp -implicitDefEqProofs [badComponentSource_apply,
-    LinearMap.comp_assoc,
+  simp -implicitDefEqProofs [badComponentSource_apply, LinearMap.comp_assoc,
     ← Module.End.mul_eq_comp,
     (L.commute_goodProjector_gammaMatrix_of_mem_transverse
       (L.isProj_transverseProj.map_mem _)).left_comm,
@@ -225,13 +223,13 @@ theorem badComponentSource_congr {χ : Lorentz.Vector → QuarkSpinor C} {x : Lo
     badComponentSource L W ρ m ψ x = badComponentSource L W ρ m χ x := by
   funext ℓ
   have hd (v : Lorentz.Vector) (k : Module.Dual ℂ Dirac) :
-      W.covariantDerivAlong ρ x v (fun s => ψ (x + s • v) k) 0 =
-        W.covariantDerivAlong ρ x v (fun s => χ (x + s • v) k) 0 := by
+      deriv (fun s : ℝ => ρ (W x (x + s • v)) (ψ (x + s • v) k)) 0 =
+        deriv (fun s : ℝ => ρ (W x (x + s • v)) (χ (x + s • v) k)) 0 := by
     have ht : Filter.Tendsto (fun s : ℝ => x + s • v) (𝓝 0) (𝓝 x) := by
       simpa using (show Continuous (fun s : ℝ => x + s • v) by fun_prop).tendsto 0
-    apply W.covariantDerivAlong_congr
+    apply Filter.EventuallyEq.deriv_eq
     filter_upwards [h.comp_tendsto ht] with s hs
-    exact congrArg (fun z : QuarkSpinor C => z k) hs
+    exact congrArg (fun z : QuarkSpinor C => ρ (W x (x + s • v)) (z k)) hs
   simp only [badComponentSource_apply, hd, h.eq_of_nhds]
 
 variable (L) in
@@ -253,8 +251,7 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vecto
   suffices hs : badComponentSource L W ρ m ψ x ℓ = D L.nMinus (ℓ ∘ₗ L.badProjector) by
     simp only [hs, badComponent_apply]
     exact hD _ _
-  simp only [badComponentSource_apply, W.covariantDerivAlong_zero_eq_of_hasDerivAt ρ _ _
-    (hD _ _), ← he]
+  simp only [badComponentSource_apply, (hD _ _).deriv, ← he]
   rw [inv_smul_eq_iff₀ (mul_ne_zero two_ne_zero Complex.I_ne_zero)]
   module
 

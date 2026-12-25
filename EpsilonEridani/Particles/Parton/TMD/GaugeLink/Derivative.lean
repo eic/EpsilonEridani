@@ -27,7 +27,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.TMD.GaugeLink
 
 variable {V G C : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
-  [NormedAddCommGroup C] [NormedSpace ℂ C]
+  [NormedAddCommGroup C]
   (W : GaugeLink V G)
 
 open scoped Topology
@@ -36,8 +36,12 @@ section Representation
 
 variable {F : Type*} [Monoid F] [FunLike F C C] (ρ : G →* F) (x v : V)
 
-/-- The covariant derivative of a colour field `φ` along the affine line `x + t • v`,
-transporting the nearby value `φ s` to `x + t • v` with the link
+section Real
+
+variable [NormedSpace ℝ C]
+
+/-- The covariant derivative of a colour field `φ` along the affine line `x + t • v` is the
+ordinary derivative at `t` after transporting the nearby value `φ s` to `x + t • v` with the link
 `W (x + t • v) (x + s • v)`. -/
 def covariantDerivAlong (φ : ℝ → C) (t : ℝ) : C :=
   deriv (fun s => ρ (W (x + t • v) (x + s • v)) (φ s)) t
@@ -97,10 +101,7 @@ theorem IsAxialGauge.iterate_covariantDerivAlong_eq_iteratedDeriv {W : GaugeLink
 
 end AxialGauge
 
-section Linearity
-
-variable [LinearMapClass F ℂ C C]
-
+variable [AddMonoidHomClass F C C] in
 /-- The covariant derivative is additive on fields whose local transports are differentiable. -/
 theorem covariantDerivAlong_add (φ ψ : ℝ → C) (t : ℝ)
     (hφ : DifferentiableAt ℝ (fun s => ρ (W (x + t • v) (x + s • v)) (φ s)) t)
@@ -108,6 +109,14 @@ theorem covariantDerivAlong_add (φ ψ : ℝ → C) (t : ℝ)
     W.covariantDerivAlong ρ x v (fun s => φ s + ψ s) t =
       W.covariantDerivAlong ρ x v φ t + W.covariantDerivAlong ρ x v ψ t := by
   simp only [covariantDerivAlong_def, map_add, deriv_fun_add hφ hψ]
+
+end Real
+
+variable [NormedSpace ℂ C]
+
+section Linearity
+
+variable [LinearMapClass F ℂ C C]
 
 /-- The covariant derivative commutes with constant complex rescaling of the field. -/
 @[simp]
@@ -136,8 +145,8 @@ transport is an invertible continuous linear map. -/
 theorem deriv_map_apply_add_smul_eq_map_covariantDerivAlong (φ : ℝ → C) (t : ℝ) :
     deriv (fun s => ρ (W x (x + s • v)) (φ s)) t =
       ρ (W x (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  have h := deriv_units_apply (𝕜 := ℝ) (R := ℂ) (ρ.toHomUnits (W x (x + t • v)))
-  simp only [MonoidHom.coe_toHomUnits] at h
+  have h := Units.comp_deriv (𝕜 := ℝ) (R := ℂ) (ρ.toHomUnits (W x (x + t • v)))
+  simp only [MonoidHom.coe_toHomUnits, Function.comp_def] at h
   rw [covariantDerivAlong_def, ← h]
   congr 1
   funext s
@@ -168,8 +177,8 @@ its values at the nearby points before differentiation. -/
 theorem covariantDerivAlong_smul (Ω : V → G) (φ : ℝ → C) (t : ℝ) :
     (Ω • W).covariantDerivAlong ρ x v (fun s => ρ (Ω (x + s • v)) (φ s)) t =
       ρ (Ω (x + t • v)) (W.covariantDerivAlong ρ x v φ t) := by
-  have h := deriv_units_apply (𝕜 := ℝ) (R := ℂ) (ρ.toHomUnits (Ω (x + t • v)))
-  simp only [MonoidHom.coe_toHomUnits] at h
+  have h := Units.comp_deriv (𝕜 := ℝ) (R := ℂ) (ρ.toHomUnits (Ω (x + t • v)))
+  simp only [MonoidHom.coe_toHomUnits, Function.comp_def] at h
   rw [covariantDerivAlong_def, covariantDerivAlong_def, ← h]
   congr 1
   funext s

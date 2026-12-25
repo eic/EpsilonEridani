@@ -11,25 +11,31 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 /-!
 # Continuous linear equivalences from units
 
-A unit in a monoid of continuous linear operators acts by a continuous linear equivalence.
-The inverse equivalence acts by the inverse unit.
+A monoid of continuous linear operators acts by a monoid homomorphism into continuous linear
+endomorphisms. A unit acts by a continuous linear equivalence whose inverse acts by the
+inverse unit.
 -/
 
 public section
 
 namespace EpsilonEridani
 
+/-- Bundling an operator from a continuous linear map class as a linear map preserves continuity. -/
+theorem continuous_linearMap_ofClass {R F E E' : Type*} [Semiring R]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+    [AddCommMonoid E'] [Module R E'] [TopologicalSpace E']
+    [FunLike F E E'] [ContinuousLinearMapClass F R E E'] (φ : F) :
+    Continuous ⇑(LinearMap.ofClass φ : E →ₗ[R] E') := by
+  simpa only [LinearMap.coe_ofClass] using map_continuous φ
+
 variable {R F E : Type*} [Semiring R]
   [AddCommMonoid E] [Module R E] [TopologicalSpace E]
   [FunLike F E E] [ContinuousLinearMapClass F R E E]
+  [Monoid F] [IsOneApplyEqSelf F] [IsMulApplyEqComp F]
 
-private theorem continuous_ofClass (φ : F) : Continuous ⇑(LinearMap.ofClass φ : E →ₗ[R] E) := by
-  simpa only [LinearMap.coe_ofClass] using map_continuous φ
-
-variable [Monoid F] [IsOneApplyEqSelf F] [IsMulApplyEqComp F]
-
-private def continuousLinearMapOfClassMonoidHom : F →* (E →L[R] E) where
-  toFun φ := ⟨LinearMap.ofClass φ, continuous_ofClass φ⟩
+/-- Bundle a monoid of continuous linear operators as continuous linear endomorphisms. -/
+def continuousLinearMapOfClassMonoidHom : F →* (E →L[R] E) where
+  toFun φ := ⟨LinearMap.ofClass φ, continuous_linearMap_ofClass φ⟩
   map_one' := by
     ext z : 1
     simp [ContinuousLinearMap.coe_mk', one_apply_eq_self]
@@ -37,18 +43,23 @@ private def continuousLinearMapOfClassMonoidHom : F →* (E →L[R] E) where
     ext z : 1
     simp [ContinuousLinearMap.coe_mk', mul_apply_eq_comp]
 
+/-- The bundled continuous linear endomorphism acts by the original operator. -/
+@[simp]
+theorem continuousLinearMapOfClassMonoidHom_apply (φ : F) (z : E) :
+    continuousLinearMapOfClassMonoidHom (R := R) φ z = φ z := (rfl)
+
 /-- A unit in a monoid of continuous linear operators acts by a continuous linear equivalence. -/
-def continuousLinearEquivOfUnit (u : Fˣ) : E ≃L[R] E :=
+def Units.continuousLinearEquivOfClass (u : Fˣ) : E ≃L[R] E :=
   ContinuousLinearEquiv.ofUnit (Units.map continuousLinearMapOfClassMonoidHom u)
 
 /-- The continuous linear equivalence applies the underlying operator of the unit. -/
 @[simp]
-theorem continuousLinearEquivOfUnit_apply (u : Fˣ) (z : E) :
-    continuousLinearEquivOfUnit (R := R) u z = (u : F) z := (rfl)
+theorem Units.continuousLinearEquivOfClass_apply (u : Fˣ) (z : E) :
+    Units.continuousLinearEquivOfClass (R := R) u z = (u : F) z := (rfl)
 
 /-- The inverse equivalence applies the underlying operator of the inverse unit. -/
 @[simp]
-theorem continuousLinearEquivOfUnit_symm_apply (u : Fˣ) (z : E) :
-    (continuousLinearEquivOfUnit (R := R) u).symm z = (↑u⁻¹ : F) z := (rfl)
+theorem Units.continuousLinearEquivOfClass_symm_apply (u : Fˣ) (z : E) :
+    (Units.continuousLinearEquivOfClass (R := R) u).symm z = (↑u⁻¹ : F) z := (rfl)
 
 end EpsilonEridani
