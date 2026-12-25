@@ -379,12 +379,7 @@ theorem durhamMergeScale_eq_durhamResolution_of_card_eq_add_one {s : Multiset V}
     (h : s.card = k + 1) :
     F.durhamMergeScale hg hs Q2 hQ2 k s = F.durhamResolution hg hs Q2 hQ2 k s := by
   by_cases hk : 0 < k
-  · rw [F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk (by omega)]
-    have hlen : 0 < (F.durhamMergeScales hg hs Q2 hQ2 s).length := by
-      rw [F.length_durhamMergeScales hg hs Q2 hQ2, h]
-      omega
-    simp [durhamResolution_def, h, List.take_one, List.head?_eq_getElem?,
-      List.getElem?_eq_getElem hlen]
+  · exact (F.durhamMergeScale_eq_durhamResolution_iff hg hs Q2 hQ2 hk (by omega)).2 (by simp [h])
   · have hl : F.durhamMergeScales hg hs Q2 hQ2 s = [] := by
       apply List.eq_nil_iff_length_eq_zero.2
       rw [F.length_durhamMergeScales hg hs Q2 hQ2]
