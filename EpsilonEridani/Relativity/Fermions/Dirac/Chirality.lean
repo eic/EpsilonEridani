@@ -57,6 +57,10 @@ The Dirac representation intertwines the Clifford grade involution with conjugat
 * `EpsilonEridani.range_chiralEvenPart`, `EpsilonEridani.range_chiralOddPart`: the projection
   ranges are the `+1` and `-1` eigenspaces.
 * `EpsilonEridani.disjoint_range_chiralEvenPart_chiralOddPart`: the two ranges are disjoint.
+* `EpsilonEridani.diracLorentzTransport_gamma5Conjugation`,
+  `EpsilonEridani.diracLorentzTransport_chiralEvenPart`,
+  `EpsilonEridani.diracLorentzTransport_chiralOddPart`: Minkowski isometry transport commutes
+  with chirality conjugation and both projections.
 * `EpsilonEridani.diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff`: every Minkowski
   isometry preserves the eigenspaces of `gamma5Conjugation`.
 * `EpsilonEridani.rep_mul_mul_rep_inv_mem_eigenspace_gamma5Conjugation_iff`: the spin action
@@ -238,6 +242,20 @@ theorem map_gamma5Conjugation_of_mapsTo_range_gammaMatrix
     obtain ⟨w, hw⟩ := he (Set.mem_range_self v)
     rw [← hw, gamma5Conjugation_gammaMatrix]) A
 
+-- Commute transport with conjugation before expanding `gamma5Conjugation_apply`.
+/-- Transport by a Minkowski isometry commutes with conjugation by `γ⁵`. -/
+@[simp↓] theorem diracLorentzTransport_gamma5Conjugation
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3)))
+    (A : Module.End ℂ Dirac) :
+    diracLorentzTransport L (gamma5Conjugation A) =
+      gamma5Conjugation (diracLorentzTransport L A) := by
+  have hmaps : Set.MapsTo (diracLorentzTransport L).toAlgHom
+      (Set.range gammaMatrix) (Set.range gammaMatrix) := by
+    rintro _ ⟨v, rfl⟩
+    exact ⟨L v, (diracLorentzTransport_gammaMatrix L v).symm⟩
+  exact map_gamma5Conjugation_of_mapsTo_range_gammaMatrix _ hmaps A
+
 /-- Transport by a Minkowski isometry preserves and reflects membership in every
 eigenspace of `gamma5Conjugation`. -/
 @[simp↓] theorem diracLorentzTransport_mem_eigenspace_gamma5Conjugation_iff
@@ -246,14 +264,10 @@ eigenspace of `gamma5Conjugation`. -/
     (z : ℂ) (A : Module.End ℂ Dirac) :
     diracLorentzTransport L A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z ↔
       A ∈ Module.End.eigenspace gamma5Conjugation.toLinearMap z := by
-  have hmaps : Set.MapsTo (diracLorentzTransport L).toAlgHom
-      (Set.range gammaMatrix) (Set.range gammaMatrix) := by
-    rintro _ ⟨v, rfl⟩
-    exact ⟨L v, (diracLorentzTransport_gammaMatrix L v).symm⟩
   have hcomap := TauCeti.eigenspace_eq_comap_of_intertwine
     (e := (diracLorentzTransport L).toLinearEquiv)
     (f := gamma5Conjugation.toLinearMap) (g := gamma5Conjugation.toLinearMap)
-    (map_gamma5Conjugation_of_mapsTo_range_gammaMatrix _ hmaps) z
+    (diracLorentzTransport_gamma5Conjugation L) z
   exact (SetLike.ext_iff.mp hcomap A).symm
 
 /-- In the Dirac representation, Clifford grade involution acts by conjugation by `γ⁵`. -/
@@ -331,6 +345,26 @@ theorem chiralEvenPart_def :
 /-- The chiral-odd part is the idempotent `TauCeti.halfOneAdd` of minus conjugation by `γ⁵`. -/
 theorem chiralOddPart_def :
     chiralOddPart = TauCeti.halfOneAdd ℂ (-gamma5Conjugation.toLinearMap) := (rfl)
+
+/-- Taking the chiral-even part commutes with transport by a Minkowski isometry. -/
+@[simp] theorem diracLorentzTransport_chiralEvenPart
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3)))
+    (A : Module.End ℂ Dirac) :
+    chiralEvenPart (diracLorentzTransport L A) = diracLorentzTransport L (chiralEvenPart A) := by
+  simp only [chiralEvenPart_def, TauCeti.halfOneAdd_def, LinearMap.smul_apply, LinearMap.add_apply,
+    one_apply_eq_self, AlgEquiv.toLinearMap_apply, map_smul, map_add,
+    diracLorentzTransport_gamma5Conjugation]
+
+/-- Taking the chiral-odd part commutes with transport by a Minkowski isometry. -/
+@[simp] theorem diracLorentzTransport_chiralOddPart
+    (L : (minkowskiQuadraticForm (d := 3)).IsometryEquiv
+      (minkowskiQuadraticForm (d := 3)))
+    (A : Module.End ℂ Dirac) :
+    chiralOddPart (diracLorentzTransport L A) = diracLorentzTransport L (chiralOddPart A) := by
+  simp only [chiralOddPart_def, TauCeti.halfOneAdd_def, LinearMap.smul_apply, LinearMap.add_apply,
+    one_apply_eq_self, LinearMap.neg_apply, AlgEquiv.toLinearMap_apply, map_smul, map_add, map_neg,
+    diracLorentzTransport_gamma5Conjugation]
 
 /-- The chiral-even part is `(A + γ⁵ A γ⁵)/2`. -/
 theorem chiralEvenPart_eq_smul (A : Module.End ℂ Dirac) :
