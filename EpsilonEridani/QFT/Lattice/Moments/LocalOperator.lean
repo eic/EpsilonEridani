@@ -13,11 +13,11 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 # Light-cone moments as local covariant-derivative bilinears
 
 At fixed renormalization parameters, assume the forward bilocal with endpoints `a` and
-`a + s • n` represents the collinear density, with the normalization and phase of
+`a + s • n` represents the collinear density for `s` near zero, with the normalization and phase of
 `GPD.quarkCorrelator_apply` (the inverse Fourier phase in the momentum-fraction correlator).
-The profile identification with a density supported on `[0, 1]` excludes any negative-`x`
-(antiquark) contribution to the bilocal's Fourier density. In this restricted case the local
-matrix element with `k` factors of `i D_n` divided by two is the Mellin moment of order `k`.
+The comparison density is supported on `[0, 1]` and has no negative-`x` (antiquark) contribution.
+Under these hypotheses the local matrix element with `k` factors of `i D_n` divided by two is the
+Mellin moment of order `k`.
 The analytic condition for differentiating the density transform is integrability on its support.
 Smoothness of the transported colour components allows differentiation of the bilocal; no
 equations of motion are required.
@@ -36,6 +36,7 @@ namespace EpsilonEridani.QFT.Lattice.Moments
 
 open Particles.Parton Particles.Parton.PDF Particles.Parton.GPD Fermion Fermion.Dirac MeasureTheory
 open Factorization.Convolution
+open scoped Topology
 
 variable {H C G : Type*} [AddCommGroup H] [Module ℂ H]
   [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
@@ -45,7 +46,7 @@ variable {Flavor : Type} (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] Quark
 
 /-- At Mellin index `k + 1`, a density supported almost everywhere on `[0, 1]` has
 Mellin transform equal to `i^k / 2` times `localCovariantBilinear` with `vectorSpinInsertion n`.
-The profile hypothesis uses the Fourier sign of
+The profile hypothesis requires equality near zero and uses the Fourier sign of
 `GPD.quarkCorrelator_apply`. The direction `n` is arbitrary. For the physical collinear
 interpretation, the caller supplies the profile for a lightlike `n` with `P · n = 1`. -/
 theorem mellinDis_eq_localCovariantBilinear
@@ -54,14 +55,14 @@ theorem mellinDis_eq_localCovariantBilinear
     (hs : ∀ᵐ x ∂volume, x ∉ Set.Icc (0 : ℝ) 1 → q x = 0)
     (h : ∀ j, ContDiffAt ℝ k (fun t : ℝ => ρ (W a (a + t • n))
       (QuarkSpinor.endLift (vectorSpinInsertion n) (ψ f (a + t • n) u) (chiralBasis.coord j))) 0)
-    (hProfile : ∀ t : ℝ,
-      GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f a (a + t • n) u u =
-      2 * Ioffe.lightConeIoffeTimeDistribution q (-t)) :
+    (hProfile : (fun t : ℝ =>
+      GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f a (a + t • n) u u) =ᶠ[𝓝 0]
+      fun t => 2 * Ioffe.lightConeIoffeTimeDistribution q (-t)) :
     mellinDis q ((k : ℂ) + 1) = Complex.I ^ k / 2 *
       localCovariantBilinear W ρ ψ (vectorSpinInsertion n) f a n u u k := by
   have hD := iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
     W ρ ψ (vectorSpinInsertion n) f a n u u k h
-  rw [← hD, funext hProfile, iteratedDeriv_const_mul_field, iteratedDeriv_comp_neg,
+  rw [← hD, hProfile.iteratedDeriv_eq k, iteratedDeriv_const_mul_field, iteratedDeriv_comp_neg,
     neg_zero, Ioffe.iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinDis k hq hs]
   simp only [Complex.real_smul, Complex.ofReal_pow, Complex.ofReal_neg, Complex.ofReal_one]
   symm
@@ -73,7 +74,8 @@ theorem mellinDis_eq_localCovariantBilinear
 
 /-- The Mellin moment at the selected scale equals `i^k / 2` times `localCovariantBilinear`
 with `vectorSpinInsertion n`, for a density supported almost everywhere on `[0, 1]`.
-The profile hypothesis `hProfile` uses the Fourier sign of `GPD.quarkCorrelator_apply`.
+The profile hypothesis `hProfile` requires equality near zero and uses the Fourier sign of
+`GPD.quarkCorrelator_apply`.
 The direction `n` is arbitrary in the statement; for the physical collinear interpretation,
 the caller supplies `hProfile` for a lightlike direction normalized by `P · n = 1`. -/
 theorem mellinMoment_eq_localCovariantBilinear
@@ -82,9 +84,9 @@ theorem mellinMoment_eq_localCovariantBilinear
     (hs : ∀ᵐ x ∂volume, x ∉ Set.Icc (0 : ℝ) 1 → pdf f x Q2 = 0)
     (h : ∀ j, ContDiffAt ℝ k (fun t : ℝ => ρ (W a (a + t • n))
       (QuarkSpinor.endLift (vectorSpinInsertion n) (ψ f (a + t • n) u) (chiralBasis.coord j))) 0)
-    (hProfile : ∀ t : ℝ,
-      GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f a (a + t • n) u u =
-      2 * Ioffe.lightConeIoffeTimeDistribution (fun x => pdf f x Q2) (-t)) :
+    (hProfile : (fun t : ℝ =>
+      GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f a (a + t • n) u u) =ᶠ[𝓝 0]
+      fun t => 2 * Ioffe.lightConeIoffeTimeDistribution (fun x => pdf f x Q2) (-t)) :
     (mellinMoment pdf k f Q2 : ℂ) = Complex.I ^ k / 2 *
       localCovariantBilinear W ρ ψ (vectorSpinInsertion n) f a n u u k := by
   rw [← mellinDis_eq_mellinMoment pdf k f Q2]
