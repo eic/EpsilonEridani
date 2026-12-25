@@ -43,7 +43,8 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
   Its Minkowski product is `minkowskiProduct_ofTimeAndSpatial_eq` in
   `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions`. It gives
   explicit configurations, such as light-cone frames, in any spacetime with at least two spatial
-  dimensions. The constructor is jointly continuous (`EpsilonEridani.continuous_ofTimeAndSpatial`).
+  dimensions. The constructor is jointly continuous
+  (`EpsilonEridani.continuous_uncurry_ofTimeAndSpatial`).
 
 * The standard basis of four-dimensional Minkowski space indexed by `Fin 4`,
   `Lorentz.Vector.basisFin4 = basis.reindex finSumFinEquiv`, with `e₀` the time direction, and its
@@ -196,12 +197,10 @@ def ofTimeAndSpatial {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) : Vect
 lemma ofTimeAndSpatial_def {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) :
     ofTimeAndSpatial x s = ofTemporalComponent x + ofSpatialComponent s := (rfl)
 
-/-- Assembling a Lorentz vector from continuous time and spatial components is continuous. -/
+/-- The Lorentz vector constructor is jointly continuous in its time and spatial components. -/
 @[fun_prop]
-theorem _root_.EpsilonEridani.continuous_ofTimeAndSpatial {X : Type*} [TopologicalSpace X]
-    {d : ℕ} {a : X → ℝ} {u : X → EuclideanSpace ℝ (Fin d)}
-    (ha : Continuous a) (hu : Continuous u) :
-    Continuous (fun x => ofTimeAndSpatial (a x) (u x)) := by
+theorem _root_.EpsilonEridani.continuous_uncurry_ofTimeAndSpatial {d : ℕ} :
+    Continuous (fun p : ℝ × EuclideanSpace ℝ (Fin d) => ofTimeAndSpatial p.1 p.2) := by
   simp only [ofTimeAndSpatial_def]
   fun_prop
 

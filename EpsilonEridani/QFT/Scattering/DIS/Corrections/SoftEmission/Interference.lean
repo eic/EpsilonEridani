@@ -168,6 +168,21 @@ lemma eikonalAngularAverage_def (L : ι → ChargedLeg (Lorentz.Vector 3))
       ⨍ n : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
         eikonalAngularWeight L M (v • (n : EuclideanSpace ℝ (Fin 3))) ∂volume.toSphere := (rfl)
 
+/-- Independently rescaling the momenta in either family by nonzero factors preserves the
+angular average at every speed `v` when the signed charges are fixed. -/
+theorem eikonalAngularAverage_eq_of_momentum_eq_smul
+    (L L' : ι → ChargedLeg (Lorentz.Vector 3)) (M M' : κ → ChargedLeg (Lorentz.Vector 3))
+    (v : ℝ) (c : ι → ℝ) (d : κ → ℝ)
+    (hQL : ∀ i, (L' i).signedCharge = (L i).signedCharge)
+    (hQM : ∀ j, (M' j).signedCharge = (M j).signedCharge)
+    (hpL : ∀ i, (L' i).momentum = c i • (L i).momentum)
+    (hpM : ∀ j, (M' j).momentum = d j • (M j).momentum)
+    (hc : ∀ i, c i ≠ 0) (hd : ∀ j, d j ≠ 0) :
+    eikonalAngularAverage L' M' v = eikonalAngularAverage L M v := by
+  simp only [eikonalAngularAverage_def, eikonalAngularWeight_def,
+    eikonalCurrent_eq_of_momentum_eq_smul _ L L' _ c hQL hpL hc,
+    eikonalCurrent_eq_of_momentum_eq_smul _ M M' _ d hQM hpM hd]
+
 /-- The angular average is symmetric in the two families. -/
 theorem eikonalAngularAverage_comm (L : ι → ChargedLeg (Lorentz.Vector 3))
     (M : κ → ChargedLeg (Lorentz.Vector 3)) (v : ℝ) :

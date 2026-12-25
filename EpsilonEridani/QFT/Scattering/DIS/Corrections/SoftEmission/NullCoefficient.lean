@@ -124,42 +124,33 @@ theorem eikonalAngularAverage_one_invariant
     split <;> simp
   have hfuture (p : Lorentz.Vector 3) (hp : 0 < ⟪p, p⟫ₘ) :
       ‖(future p).spatialPart‖ < (future p).timeComponent := by
-    have h := (minkowskiProduct_self_pos_iff p).mp hp
-    by_cases ht : 0 ≤ p.timeComponent
-    · simpa only [future, futureSign, ite_eq_left ht, one_smul, abs_of_nonneg ht] using h
-    · rw [abs_of_neg (lt_of_not_ge ht)] at h
-      simpa only [future, futureSign, ite_eq_right ht, neg_one_smul] using
-        norm_spatialPart_neg_lt_timeComponent h
+    rcases norm_spatialPart_lt_timeComponent_or_neg ((minkowskiProduct_self_pos_iff p).mp hp)
+      with h | h
+    · have ht := (norm_nonneg _).trans h.le
+      simpa only [future, futureSign, ite_eq_left ht, one_smul] using h
+    · have ht : p.timeComponent < 0 := by
+        simpa only [timeComponent_neg, neg_pos] using (norm_nonneg _).trans_lt h
+      simpa only [future, futureSign, ite_eq_right ht.not_ge, neg_one_smul] using h
   have hsignΛ (p : Lorentz.Vector 3) :
       Λ • future p = futureSign p • (Λ • p) := by
     simpa only [future, actionCLM_apply] using (actionCLM Λ).map_smul (futureSign p) p
   let L' (i : ι) := (L i).mapMomentum future
   let M' (j : κ) := (M j).mapMomentum future
-  let g := (minkowskiProduct (d := 3)).toBilinForm
-  have hJL (k : Lorentz.Vector 3) : eikonalCurrent g L' k = eikonalCurrent g L k :=
-    eikonalCurrent_eq_of_momentum_eq_smul g L L' k (fun i => futureSign (L i).momentum)
-      (fun _ => rfl) (fun _ => rfl) (fun i => hsign _)
-  have hJM (k : Lorentz.Vector 3) : eikonalCurrent g M' k = eikonalCurrent g M k :=
-    eikonalCurrent_eq_of_momentum_eq_smul g M M' k (fun j => futureSign (M j).momentum)
-      (fun _ => rfl) (fun _ => rfl) (fun j => hsign _)
-  have hJLΛ (k : Lorentz.Vector 3) :
-      eikonalCurrent g (fun i => (L' i).mapMomentum (Λ • ·)) k =
-        eikonalCurrent g (fun i => (L i).mapMomentum (Λ • ·)) k :=
-    eikonalCurrent_eq_of_momentum_eq_smul g _ _ k (fun i => futureSign (L i).momentum)
-      (fun _ => rfl) (fun i => hsignΛ _) (fun i => hsign _)
-  have hJMΛ (k : Lorentz.Vector 3) :
-      eikonalCurrent g (fun j => (M' j).mapMomentum (Λ • ·)) k =
-        eikonalCurrent g (fun j => (M j).mapMomentum (Λ • ·)) k :=
-    eikonalCurrent_eq_of_momentum_eq_smul g _ _ k (fun j => futureSign (M j).momentum)
-      (fun _ => rfl) (fun j => hsignΛ _) (fun j => hsign _)
   calc
     _ = eikonalAngularAverage (fun i => (L' i).mapMomentum (Λ • ·))
         (fun j => (M' j).mapMomentum (Λ • ·)) 1 := by
-      simp only [eikonalAngularAverage_def, eikonalAngularWeight_def, ← hJLΛ, ← hJMΛ, g]
+      symm
+      exact eikonalAngularAverage_eq_of_momentum_eq_smul _ _ _ _ 1
+        (fun i => futureSign (L i).momentum) (fun j => futureSign (M j).momentum)
+        (fun _ => rfl) (fun _ => rfl) (fun i => hsignΛ _) (fun j => hsignΛ _)
+        (fun i => hsign _) (fun j => hsign _)
     _ = eikonalAngularAverage L' M' 1 :=
       eikonalAngularAverage_one_invariant_of_minkowskiProducts_pos L' M' Λ fun i j =>
         minkowskiProducts_pos_of_norm_lt_timeComponent (hfuture _ (hL i)) (hfuture _ (hM j))
-    _ = _ := by
-      simp only [eikonalAngularAverage_def, eikonalAngularWeight_def, hJL, hJM, g]
+    _ = _ :=
+      eikonalAngularAverage_eq_of_momentum_eq_smul L L' M M' 1
+        (fun i => futureSign (L i).momentum) (fun j => futureSign (M j).momentum)
+        (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+        (fun i => hsign _) (fun j => hsign _)
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections
