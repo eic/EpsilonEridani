@@ -415,7 +415,7 @@ theorem edgeDifferential_tailSide_self [AddCommGroup R] [One R]
   simp [edgeDifferential_apply, Orientation.tailSide_apply, hn]
 
 /-- The indicator function of the tail side of `e` is constant along every other edge of `F`. -/
-theorem edgeDifferential_tailSide_of_mem [AddCommGroup R] [One R] {d : E(G)} (hd : d.val ∈ F)
+theorem edgeDifferential_tailSide_of_mem_of_ne [AddCommGroup R] [One R] {d : E(G)} (hd : d.val ∈ F)
     (hde : d ≠ e) : edgeDifferential o.tail o.head (o.tailSide R F e) d = 0 := by
   have hl : (G.restrict (F \ {e.val})).IsLink d.val (o.tail d).val (o.head d).val :=
     (restrict_isLink ..).mpr ⟨⟨hd, fun h => hde (Subtype.ext h)⟩, o.isLink d⟩
@@ -424,6 +424,44 @@ theorem edgeDifferential_tailSide_of_mem [AddCommGroup R] [One R] {d : E(G)} (hd
     ⟨fun h => h.trans hl.reachable, fun h => h.trans hl.reachable.symm⟩
   rw [edgeDifferential_apply, Orientation.tailSide_apply, Orientation.tailSide_apply, sub_eq_zero]
   classical exact if_congr h rfl rfl
+
+variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M] [Fintype E(G)]
+  [Fintype (E(G) \ F : Set β)]
+
+/-- Summing module-valued edge coefficients against the differential of the tail side of a bridge
+`e` of the subgraph with edge set `F` leaves only the coefficient of `e` and the terms of the edges
+outside `F`. -/
+theorem sum_edgeDifferential_tailSide_smul (hb : (G.restrict F).IsBridge e.val) (c : E(G) → M) :
+    ∑ d, edgeDifferential o.tail o.head (o.tailSide R F e) d • c d =
+      c e + ∑ i : (E(G) \ F : Set β), edgeDifferential o.tail o.head (o.tailSide R F e)
+        (Set.inclusion Set.sdiff_subset i) • c (Set.inclusion Set.sdiff_subset i) := by
+  classical
+  have he : e.val ∈ F := by simpa using hb.mem_edgeSet
+  rw [← sum_filter_add_sum_filter_not univ (fun d : E(G) => d.val ∈ F)]
+  congr 1
+  · rw [sum_eq_single_of_mem e (by simpa using he) fun d hd hde => by
+      rw [edgeDifferential_tailSide_of_mem_of_ne o R (mem_filter.mp hd).2 hde, zero_smul],
+      edgeDifferential_tailSide_self o R hb, one_smul]
+  · exact (sum_bij (fun i _ => Set.inclusion Set.sdiff_subset i)
+      (fun i _ => by simpa using i.property.2) (fun _ _ _ _ h => Set.inclusion_injective _ h)
+      (fun d hd => ⟨⟨d.val, d.property, (mem_filter.mp hd).2⟩, mem_univ _, rfl⟩)
+      fun _ _ => rfl).symm
+
+open Classical in
+/-- **Conservation across a cut.** Let the boundary of module-valued edge coefficients be the source
+with the elements `x i` at the vertices `g i`, and let `e` be a bridge of the subgraph with edge set
+`F`. The coefficient of `e` and the signed coefficients of the edges outside `F` that cross the cut
+between the two sides of `e` add up to the sum of the `x i` attached on the side of the tail. -/
+theorem apply_add_sum_edgeDifferential_tailSide_smul_eq_sum {ι : Type*} [Fintype ι]
+    [DecidableEq V(G)] {c : E(G) → M} {g : ι → V(G)} {x : ι → M}
+    (hb : (G.restrict F).IsBridge e.val)
+    (hc : boundaryLinear R o.tail o.head c = fun v => ∑ i with g i = v, x i) :
+    c e + ∑ i : (E(G) \ F : Set β), edgeDifferential o.tail o.head (o.tailSide R F e)
+        (Set.inclusion Set.sdiff_subset i) • c (Set.inclusion Set.sdiff_subset i) =
+      ∑ i with (G.restrict (F \ {e.val})).Reachable (o.tail e) (g i), x i := by
+  rw [← sum_edgeDifferential_tailSide_smul o R hb,
+    sum_edgeDifferential_smul_eq_sum_smul_of_boundaryLinear_eq R hc]
+  simp [Orientation.tailSide_apply, ite_smul, sum_filter]
 
 end TailSide
 
@@ -491,13 +529,11 @@ private theorem edgeDifferential_dotProduct_eq_zero (f : V(G) → R) {z : E(G) �
 theorem apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict
     {F : Set β} {e : E(G)} (hb : (G.restrict F).IsBridge e.val) {c : E(G) → R}
     (hc : c ∈ cycleSpace R o) (hs : ∀ e : E(G), e.val ∉ F → c e = 0) : c e = 0 := by
+  have : Fintype (E(G) \ F : Set β) := Fintype.ofFinite _
   have hz := edgeDifferential_dotProduct_eq_zero R o (o.tailSide R F e) hc
-  rwa [dotProduct, sum_eq_single_of_mem e (mem_univ e), edgeDifferential_tailSide_self o R hb,
-    one_mul] at hz
-  intro d _ hde
-  by_cases hd : d.val ∈ F
-  · rw [edgeDifferential_tailSide_of_mem o R hd hde, zero_mul]
-  · rw [hs d hd, mul_zero]
+  simp only [dotProduct, ← smul_eq_mul] at hz
+  rwa [sum_edgeDifferential_tailSide_smul o R hb, sum_eq_zero, add_zero] at hz
+  exact fun i _ => by rw [hs _ i.property.2, smul_zero]
 
 /-- A cycle supported on the edges of a forest is identically zero. -/
 theorem eq_zero_of_mem_cycleSpace_of_isForest_restrict
@@ -789,14 +825,10 @@ theorem mem_range_boundaryLinear_iff {ι S M : Type*} [Fintype ι] [Ring S] [Add
       simp [Pi.single_apply, sub_smul, ite_smul, eq_comm]
     have hroot : ∑ i, (if r (G.toSimpleGraph.connectedComponentMk (g i)) = v then x i else 0) =
         0 := by
-      rw [← sum_fiberwise_of_maps_to (g := fun i => G.toSimpleGraph.connectedComponentMk (g i))
-        (t := univ.image fun i => G.toSimpleGraph.connectedComponentMk (g i))
-        (fun i hi => mem_image_of_mem _ hi)]
-      refine sum_eq_zero fun C _ => ?_
-      trans ∑ i with G.toSimpleGraph.connectedComponentMk (g i) = C, if r C = v then x i else 0
-      · exact sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).2]
-      · split_ifs
-        exacts [h C, sum_const_zero]
+      have hsum := sum_smul_sum_fiberwise_of_maps_to (s := univ)
+        (fun i hi => mem_image_of_mem (fun i => G.toSimpleGraph.connectedComponentMk (g i)) hi)
+        (fun C => if r C = v then (1 : ℤ) else 0) x
+      simpa only [h, smul_zero, sum_const_zero, ite_smul, one_smul, zero_smul] using hsum.symm
     rw [map_sum, Finset.sum_apply]
     simp only [hi, sum_sub_distrib, hroot, sub_zero, sum_filter]
 

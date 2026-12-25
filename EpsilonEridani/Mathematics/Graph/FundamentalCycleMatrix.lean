@@ -13,9 +13,11 @@ import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 # Fundamental cycle matrices
 
 A spanning forest gives an integral basis of the cycles by reading off the coefficients of
-its complementary edges. A maximal minor of this basis matrix has determinant of absolute
-value one when the unselected edges form a spanning forest, and zero otherwise. This is the
-minor criterion for the dual matrix-tree theorem.
+its complementary edges. On an edge of the forest, the coefficients of the basis cycles are
+given by the cut that separates the two ends of that edge in the forest. A maximal minor of
+this basis matrix has determinant of absolute value one when the unselected edges form a
+spanning forest, and zero otherwise. This is the minor criterion for the dual matrix-tree
+theorem.
 
 ## References
 
@@ -57,6 +59,30 @@ noncomputable def fundamentalCycleMatrix : Matrix (E(G) \ T : Set β) E(G) ℤ :
 @[simp]
 theorem fundamentalCycleMatrix_apply (i : (E(G) \ T : Set β)) (e : E(G)) :
     fundamentalCycleMatrix o hT i e = (hT.cycleBasis ℤ o i).val e := (rfl)
+
+/-- **Fundamental cycles and fundamental cuts.** For an edge `e` of the forest and an edge `i`
+outside it, the coefficient of `e` in the fundamental cycle of `i` is minus the sign with which `i`
+crosses the cut that separates the two ends of `e` in the forest. -/
+theorem fundamentalCycleMatrix_apply_of_mem {e : E(G)} (he : e.val ∈ T)
+    (i : (E(G) \ T : Set β)) :
+    fundamentalCycleMatrix o hT i e = -edgeDifferential o.tail o.head (o.tailSide ℤ T e)
+      (Set.inclusion sdiff_subset i) := by
+  classical
+  have : Fintype (E(G) \ T : Set β) := Fintype.ofFinite _
+  have hb : (G.restrict T).IsBridge e.val := hT.isForest.isBridge (by simp [he])
+  have h := (mem_cycleSpace_iff_forall_mem_exactCochains_dotProduct_eq_zero ℤ o _).mp
+    (hT.cycleBasis ℤ o i).property _
+    ((mem_exactCochains_iff ℤ o.tail o.head _).mpr ⟨o.tailSide ℤ T e, rfl⟩)
+  simp only [dotProduct, ← smul_eq_mul] at h
+  have hi (j : (E(G) \ T : Set β)) : (hT.cycleBasis ℤ o i).val (Set.inclusion sdiff_subset j) =
+      (Pi.single i 1 : (E(G) \ T : Set β) → ℤ) j := by
+    rw [← hT.cycleChordCoordinates_cycleBasis ℤ o i]
+    exact (cycleChordCoordinates_apply ..).symm
+  rw [sum_edgeDifferential_tailSide_smul o ℤ hb] at h
+  simp only [hi, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true] at h
+  rw [fundamentalCycleMatrix_apply]
+  exact eq_neg_of_add_eq_zero_left h
 
 private noncomputable def fromChords {ι : Type*} (r : ι ≃ (E(G) \ T : Set β)) :
     (ι → ℤ) ≃ₗ[ℤ] cycleSpace ℤ o :=

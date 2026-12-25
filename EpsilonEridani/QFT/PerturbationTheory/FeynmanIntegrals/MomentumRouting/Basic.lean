@@ -21,8 +21,8 @@ the external momenta flow out of the graph.
 
 The routings form an affine subspace `momentumRoutings R o a p` of `E(G) → M`. The momentum-space
 Feynman integral is an integral over this space. It is nonempty exactly when the external momenta
-attached to each connected component sum to zero, and its direction consists of the routings
-without external momenta, the `M`-valued cycles.
+attached to each connected component sum to zero. When a routing exists, the direction of the space
+consists of the routings without external momenta, the `M`-valued cycles.
 
 ## Main definitions
 
@@ -36,7 +36,7 @@ without external momenta, the `M`-valued cycles.
 * `nonempty_momentumRoutings_iff`: a routing exists if and only if the external momenta attached
   to each connected component sum to zero.
 * `direction_momentumRoutings_eq_ker` and `mem_direction_momentumRoutings_iff`: the direction of the
-  space of routings.
+  space of routings, when a routing exists.
 * `mem_momentumRoutings_reverseOn_iff`: reversing an edge negates its momentum.
 
 ## References
@@ -70,6 +70,14 @@ theorem mem_momentumRoutings_iff_boundaryLinear_eq :
     k ∈ momentumRoutings R o a p ↔
       boundaryLinear R o.tail o.head k = -fun v => ∑ l with a l = v, p l := by
   simp [momentumRoutings, AffineSubspace.mem_mk', add_eq_zero_iff_eq_neg]
+
+/-- The boundary of a momentum routing is the source with the elements `-p l` at the vertices
+`a l`. -/
+theorem boundaryLinear_eq_of_mem_momentumRoutings (hk : k ∈ momentumRoutings R o a p) :
+    boundaryLinear R o.tail o.head k = fun v => ∑ l with a l = v, -p l := by
+  rw [mem_momentumRoutings_iff_boundaryLinear_eq.mp hk]
+  ext v
+  simp
 
 /-- An assignment of edge momenta is a routing exactly when, at every vertex, the outgoing minus
 the incoming edge momenta plus the external momenta vanish. -/
@@ -105,11 +113,8 @@ conservation of momentum across that cut. -/
 theorem sum_edgeDifferential_smul_add_sum_smul_eq_zero (hk : k ∈ momentumRoutings R o a p)
     (f : V(G) → R) :
     ∑ e, edgeDifferential o.tail o.head f e • k e + ∑ l, f (a l) • p l = 0 := by
-  have hb : boundaryLinear R o.tail o.head k = fun v => ∑ l with a l = v, (-p) l := by
-    rw [mem_momentumRoutings_iff_boundaryLinear_eq.mp hk]
-    ext v
-    simp
-  rw [sum_edgeDifferential_smul_eq_sum_smul_of_boundaryLinear_eq R hb f]
+  rw [sum_edgeDifferential_smul_eq_sum_smul_of_boundaryLinear_eq R
+    (boundaryLinear_eq_of_mem_momentumRoutings hk) f]
   simp
 
 open Classical in

@@ -12,8 +12,9 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRou
 # Loop momenta
 
 Fix a spanning forest `T` of a Feynman graph. The momenta of the edges outside `T` are the *loop
-momenta*: they can be chosen freely, and together with the external momenta they determine the
-momentum of every other edge. Explicitly, a momentum routing `k` with loop momenta `ℓ` is
+momenta*: when a routing exists they can be chosen freely, and together with the external momenta
+they determine the momentum of every other edge. Explicitly, a momentum routing `k` with loop
+momenta `ℓ` is
 
 `k e = ∑ i, C i e • ℓ i + q e`.
 
@@ -21,8 +22,9 @@ Here `C` is the integral matrix `fundamentalCycleMatrix` of the fundamental cycl
 entries are the signs with which the loop momenta run through the edge `e`. The second term is the
 routing `q` of the external momenta through the forest: it vanishes outside `T`, and on an edge `e`
 of `T` it is minus the sum of the external momenta attached to the part of the forest that
-contains the tail of `e` once `e` is removed. It follows that the space of routings has dimension
-`G.loopNumber * finrank R M`, and that the momentum of a bridge is fixed by the external momenta.
+contains the tail of `e` once `e` is removed. It follows that, when a routing exists, the direction
+of the space of routings has dimension `G.loopNumber * finrank R M` for a finite free module `M`,
+and that the momentum of a bridge is fixed by the external momenta.
 
 This split is the starting point for integrating out the loop momenta: the Gram matrix of `C`
 weighted by the Schwinger parameters is `loopMatrix`.
@@ -30,15 +32,17 @@ weighted by the Schwinger parameters is `loopMatrix`.
 ## Main definitions
 
 * `loopRouting`: the linear map from loop momenta to edge momenta.
-* `treeRouting`: the linear map from external momenta to their routing through a set of edges.
+* `treeRouting`: the linear map from external momenta to edge momenta supported on a set of edges.
+  For a spanning forest it gives a routing whenever one exists.
 
 ## Main results
 
 * `eq_loopRouting_add_treeRouting`: every routing is the sum of the routings of its loop momenta
   and of the external momenta.
-* `loopRouting_add_treeRouting_mem_momentumRoutings`: conversely every choice of loop momenta gives
-  a routing.
-* `finrank_direction_momentumRoutings`: the dimension of the space of routings.
+* `loopRouting_add_treeRouting_mem_momentumRoutings`: conversely, when a routing exists, every
+  choice of loop momenta gives one.
+* `finrank_direction_momentumRoutings`: the dimension of the direction of the space of routings,
+  when a routing exists.
 * `apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings`: the momentum of a bridge.
 
 ## References
@@ -55,44 +59,15 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
 variable {α β L R M : Type*} {G : Graph α β} {T : Set β}
 
-section Cut
-
-variable (o : G.Orientation) {F : Set β} {e : E(G)} [DecidableEq V(G)] [Fintype E(G)] [Fintype L]
-  [AddCommGroup M] {a : L → V(G)} {p : L → M} {k : E(G) → M}
-
-open Classical in
-/-- Conservation of momentum across the cut that separates the two ends of a bridge `e` of the
-subgraph with edge set `F`. The edges across the cut are `e` and edges outside `F`. -/
-private theorem apply_add_sum_add_sum_eq_zero [Fintype (E(G) \ F : Set β)]
-    (hb : (G.restrict F).IsBridge e.val) (hk : k ∈ momentumRoutings ℤ o a p) :
-    k e + ∑ i : (E(G) \ F : Set β), edgeDifferential o.tail o.head (o.tailSide ℤ F e)
-        (Set.inclusion Set.sdiff_subset i) • k (Set.inclusion Set.sdiff_subset i) +
-      ∑ l with (G.restrict (F \ {e.val})).Reachable (o.tail e) (a l), p l = 0 := by
-  have he : e.val ∈ F := by simpa using hb.mem_edgeSet
-  have h := sum_edgeDifferential_smul_add_sum_smul_eq_zero hk (o.tailSide ℤ F e)
-  have hin : ∑ d with d.val ∈ F, edgeDifferential o.tail o.head (o.tailSide ℤ F e) d • k d =
-      k e := by
-    rw [sum_eq_single_of_mem e (by simpa using he) fun d hd hde => by
-      rw [edgeDifferential_tailSide_of_mem o ℤ (mem_filter.mp hd).2 hde, zero_smul],
-      edgeDifferential_tailSide_self o ℤ hb, one_smul]
-  have hout : ∑ d with d.val ∉ F, edgeDifferential o.tail o.head (o.tailSide ℤ F e) d • k d =
-      ∑ i : (E(G) \ F : Set β), edgeDifferential o.tail o.head (o.tailSide ℤ F e)
-        (Set.inclusion Set.sdiff_subset i) • k (Set.inclusion Set.sdiff_subset i) :=
-    (sum_bij (fun i _ => Set.inclusion Set.sdiff_subset i) (fun i _ => by simpa using i.property.2)
-      (fun _ _ _ _ h => Set.inclusion_injective _ h)
-      (fun d hd => ⟨⟨d.val, d.property, (mem_filter.mp hd).2⟩, mem_univ _, rfl⟩)
-      fun _ _ => rfl).symm
-  rw [← sum_filter_add_sum_filter_not univ (fun d : E(G) => d.val ∈ F), hin, hout] at h
-  simpa [Orientation.tailSide_apply, ite_smul, sum_filter] using h
-
-end Cut
-
 variable (R M) in
 open Classical in
-/-- The routing of external momenta `p`, attached at the vertices `a`, through a forest `T`, as a
-linear map in `p`. It vanishes on the edges outside `T`. On an edge `e` of `T` it is minus the sum
-of the external momenta attached to the vertices that remain joined to the tail of `e` when `e` is
-removed from `T`. -/
+/-- The linear map from external momenta `p`, attached at the vertices `a`, to edge momenta
+supported on a set of edges `T`. It vanishes on the edges outside `T`. On an edge `e` of `T` it is
+minus the sum of the external momenta attached to the vertices that remain joined to the tail of `e`
+by the edges of `T` other than `e`. The definition makes sense for every `T`. When `T` is a spanning
+forest and the external momenta attached to each connected component sum to zero, the result lies in
+`momentumRoutings`: it is the routing of the external momenta through the forest, with vanishing
+loop momenta. -/
 noncomputable def treeRouting [Fintype L] [Semiring R] [AddCommGroup M] [Module R M] (T : Set β)
     (o : G.Orientation) (a : L → V(G)) : (L → M) →ₗ[R] (E(G) → M) :=
   LinearMap.pi fun e =>
@@ -106,23 +81,23 @@ variable [Fintype L] [Semiring R] [AddCommGroup M] [Module R M] {o : G.Orientati
   {p : L → M} {e : E(G)}
 
 open Classical in
-/-- On an edge of the forest, the tree routing is minus the sum of the external momenta attached on
+/-- On an edge of `T`, the tree routing is minus the sum of the external momenta attached on
 the side of the tail. -/
 @[simp]
-theorem treeRouting_of_mem (he : e.val ∈ T) : treeRouting R M T o a p e =
+theorem treeRouting_apply_of_mem (he : e.val ∈ T) : treeRouting R M T o a p e =
     -∑ l with (G.restrict (T \ {e.val})).Reachable (o.tail e) (a l), p l := by
   simp [treeRouting, he]
 
-/-- The tree routing vanishes outside the forest. -/
+/-- The tree routing vanishes outside `T`. -/
 @[simp]
-theorem treeRouting_of_notMem (he : e.val ∉ T) : treeRouting R M T o a p e = 0 := by
+theorem treeRouting_apply_of_notMem (he : e.val ∉ T) : treeRouting R M T o a p e = 0 := by
   simp [treeRouting, he]
 
 /-- The external momenta contribute nothing to the loop momenta. -/
 @[simp]
 theorem treeRouting_comp_inclusion :
     treeRouting R M T o a p ∘ Set.inclusion (Set.sdiff_subset (s := E(G)) (t := T)) = 0 :=
-  funext fun i => treeRouting_of_notMem i.property.2
+  funext fun i => treeRouting_apply_of_notMem i.property.2
 
 end TreeRouting
 
@@ -165,26 +140,6 @@ theorem loopRouting_injective : Function.Injective (loopRouting R M o hT) :=
   Function.LeftInverse.injective (g := (· ∘ Set.inclusion Set.sdiff_subset))
     (loopRouting_comp_inclusion o hT)
 
-omit [Fintype (E(G) \ T : Set β)] in
-/-- The cut that separates the two ends of an edge `e` of the forest, applied to a fundamental
-cycle, computes the coefficient of its loop momentum on `e`. -/
-private theorem edgeDifferential_tailSide_chord {e : E(G)} (he : e.val ∈ T)
-    (i : (E(G) \ T : Set β)) : edgeDifferential o.tail o.head (o.tailSide ℤ T e)
-      (Set.inclusion Set.sdiff_subset i) = -fundamentalCycleMatrix o hT i e := by
-  classical
-  have : Fintype (E(G) \ T : Set β) := Fintype.ofFinite _
-  have hb : (G.restrict T).IsBridge e.val := hT.isForest.isBridge (by simp [he])
-  have h := apply_add_sum_add_sum_eq_zero (a := Empty.elim) (p := 0) o hb
-    (mem_momentumRoutings_zero_iff_mem_cycleSpace.mpr (hT.cycleBasis ℤ o i).property)
-  have hi (j : (E(G) \ T : Set β)) : (hT.cycleBasis ℤ o i).val (Set.inclusion Set.sdiff_subset j) =
-      (Pi.single i 1 : (E(G) \ T : Set β) → ℤ) j := by
-    rw [← hT.cycleChordCoordinates_cycleBasis ℤ o i]
-    exact (cycleChordCoordinates_apply ..).symm
-  rw [fundamentalCycleMatrix_apply]
-  simp only [hi, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ,
-    ite_true, Pi.zero_apply, sum_const_zero, add_zero] at h
-  exact eq_neg_of_add_eq_zero_right h
-
 variable {o} [Fintype L] {a : L → V(G)} {p : L → M} {k : E(G) → M}
 
 /-- The loop momenta alone give a routing without external momenta. -/
@@ -210,13 +165,14 @@ theorem eq_loopRouting_add_treeRouting (hk : k ∈ momentumRoutings R o a p) :
   ext e
   by_cases he : e.val ∈ T
   · have hb : (G.restrict T).IsBridge e.val := hT.isForest.isBridge (by simp [he])
-    have h := apply_add_sum_add_sum_eq_zero o hb (mem_momentumRoutings_iff_int.mp hk)
-    simp only [edgeDifferential_tailSide_chord o hT he, neg_smul, sum_neg_distrib] at h
-    rw [Pi.add_apply, loopRouting_apply, treeRouting_of_mem he]
-    simp only [Function.comp_apply]
-    rw [← sub_eq_zero, ← h]
+    have h := apply_add_sum_edgeDifferential_tailSide_smul_eq_sum o ℤ hb
+      (boundaryLinear_eq_of_mem_momentumRoutings (mem_momentumRoutings_iff_int.mp hk))
+    rw [Pi.add_apply, loopRouting_apply, treeRouting_apply_of_mem he, ← sum_neg_distrib, ← h]
+    simp only [fundamentalCycleMatrix_apply_of_mem o hT he, neg_smul, sum_neg_distrib,
+      Function.comp_apply]
     abel
-  · rw [Pi.add_apply, loopRouting_apply_of_notMem o hT _ he, treeRouting_of_notMem he, add_zero]
+  · rw [Pi.add_apply, loopRouting_apply_of_notMem o hT _ he, treeRouting_apply_of_notMem he,
+      add_zero]
     rfl
 
 /-- When a routing of the external momenta exists, every choice of loop momenta gives one. -/
@@ -246,8 +202,8 @@ theorem direction_momentumRoutings_eq_range_loopRouting
     exact loopRouting_mem_momentumRoutings_zero hT ℓ
 
 omit [Fintype (E(G) \ T : Set β)] in
-/-- **The dimension of the space of momentum routings** is the number of loops times the dimension
-of the space of momenta. -/
+/-- **The dimension of the space of momentum routings.** When a routing exists, the direction of the
+space of routings has dimension the number of loops times the dimension of the space of momenta. -/
 theorem finrank_direction_momentumRoutings [Finite V(G)] [StrongRankCondition R] [Module.Free R M]
     [Module.Finite R M] (h : (momentumRoutings R o a p : Set (E(G) → M)).Nonempty) :
     Module.finrank R (momentumRoutings R o a p).direction =
@@ -267,15 +223,18 @@ theorem apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings {e : E(G)} (he : G.
     (hk : k ∈ momentumRoutings R o a p) :
     k e = -∑ l with (G.deleteEdges {e.val}).Reachable (o.tail e) (a l), p l := by
   have : IsEmpty (E(G) \ E(G) : Set β) := by simp
-  have h := apply_add_sum_add_sum_eq_zero (F := E(G)) o (e := e) (by simpa using he)
-    (mem_momentumRoutings_iff_int.mp hk)
-  rw [univ_eq_empty, sum_empty, add_zero, restrict_edgeSet_sdiff_eq_deleteEdges] at h
-  exact eq_neg_of_add_eq_zero_left h
+  have h := apply_add_sum_edgeDifferential_tailSide_smul_eq_sum (F := E(G)) o R (e := e)
+    (by simpa using he) (boundaryLinear_eq_of_mem_momentumRoutings hk)
+  rwa [univ_eq_empty, sum_empty, add_zero, restrict_edgeSet_sdiff_eq_deleteEdges,
+    sum_neg_distrib] at h
 
 /-- No loop momentum runs through a bridge. -/
 theorem loopRouting_apply_of_isBridge (ℓ : (E(G) \ T : Set β) → M) {e : E(G)}
     (he : G.IsBridge e.val) : loopRouting R M o hT ℓ e = 0 := by
-  simpa using apply_eq_neg_sum_of_isBridge_of_mem_momentumRoutings he
-    (loopRouting_mem_momentumRoutings_zero (a := Empty.elim) hT ℓ)
+  rw [loopRouting_apply]
+  refine sum_eq_zero fun i _ => ?_
+  rw [fundamentalCycleMatrix_apply, apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict ℤ o
+    (F := E(G)) (by simpa using he) (hT.cycleBasis ℤ o i).property
+    fun d hd => (hd d.property).elim, zero_smul]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

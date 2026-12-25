@@ -17,7 +17,8 @@ import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
 Two spanning forests `T` and `T'` of a Feynman graph give two sets of loop momenta for the same
 momentum routings. The change of variables from one to the other is an affine map. Its linear part
 `loopMomentumChange` is given by a square submatrix of the integral matrix of fundamental cycles,
-which is unimodular, so its determinant is `1` or `-1` and it preserves Lebesgue measure. The
+which is unimodular, so its determinant is `1` or `-1` and it preserves Lebesgue measure. When the
+external momenta admit a routing, that is, when they sum to zero on each connected component, the
 lower Lebesgue integral over the loop momenta of every nonnegative extended-real function of the
 edge momenta is therefore independent of the spanning forest.
 
@@ -31,9 +32,9 @@ edge momenta is therefore independent of the spanning forest.
   of the two sets of loop momenta.
 * `measurePreserving_loopMomentumChange`: it preserves the product of copies of any one additive
   Haar measure on the space of momenta.
-* `lintegral_loopRouting_add_treeRouting_eq`: the lower Lebesgue integral over the loop momenta of
-  every nonnegative extended-real function of the edge momenta does not depend on the spanning
-  forest.
+* `lintegral_loopRouting_add_treeRouting_eq`: when a routing of the external momenta exists, the
+  lower Lebesgue integral over the loop momenta of every nonnegative extended-real function of the
+  edge momenta does not depend on the spanning forest.
 
 ## References
 
@@ -97,17 +98,19 @@ theorem toLinearMap_loopMomentumChange :
   rw [LinearEquiv.coe_toLinearMap, loopMomentumChange_apply, loopRouting_apply]
   simp
 
-/-- Exchanging the two forests inverts the change of loop momenta. -/
-@[simp]
-theorem loopMomentumChange_symm :
-    (loopMomentumChange R M o hT hT').symm = loopMomentumChange R M o hT' hT :=
-  (rfl)
-
 /-- The change of loop momenta does not change the momenta of the edges. -/
 @[simp]
 theorem loopRouting_loopMomentumChange (ℓ : (E(G) \ T : Set β) → M) :
     loopRouting R M o hT' (loopMomentumChange R M o hT hT' ℓ) = loopRouting R M o hT ℓ :=
   loopRouting_funLeft_loopRouting o hT hT' ℓ
+
+/-- Exchanging the two forests inverts the change of loop momenta. -/
+@[simp]
+theorem loopMomentumChange_symm :
+    (loopMomentumChange R M o hT hT').symm = loopMomentumChange R M o hT' hT :=
+  LinearEquiv.ext fun ℓ => loopRouting_injective (R := R) o hT <| by
+    rw [← loopRouting_loopMomentumChange o hT hT', LinearEquiv.apply_symm_apply,
+      loopRouting_loopMomentumChange]
 
 /-- The change of loop momenta from a forest to itself is the identity. -/
 @[simp]
