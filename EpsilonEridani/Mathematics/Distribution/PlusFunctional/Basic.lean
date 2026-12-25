@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
@@ -48,7 +49,8 @@ object.
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
   `⟨[K]₊, φ⟩` depends only on the a.e. class of `K` on `(0, 1]`, and on the a.e. class of `φ`
-  there together with the value `φ 1`.
+  there together with the value `φ 1`. `EpsilonEridani.dependsOn_plusFunctional`: in particular
+  it depends only on the values of `φ` on `(0, 1]`.
 * `EpsilonEridani.plusFunctional_const_right`: a plus functional annihilates constants.
 * `EpsilonEridani.plusFunctional_const_mul_left`, `EpsilonEridani.plusFunctional_const_mul_right`,
   `EpsilonEridani.plusFunctional_add_left`, `EpsilonEridani.plusFunctional_add_right`: the plus
@@ -235,6 +237,11 @@ theorem plusFunctional_congr_ae_right (K : ℝ → ℝ) {φ ψ : ℝ → ℝ}
   refine integral_congr_ae_restrict ?_
   rw [uIoc_of_le zero_le_one]
   exact h.mono fun z hz => by simp [hz, h1]
+
+/-- A plus functional depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_plusFunctional (K : ℝ → ℝ) : DependsOn (plusFunctional K) (Ioc 0 1) :=
+  fun _ _ h => plusFunctional_congr_ae_right K
+    ((ae_restrict_mem measurableSet_Ioc).mono fun z hz => h z hz) (h 1 ⟨one_pos, le_rfl⟩)
 
 /-- The plus distribution `[1 / (1 - z)]₊` depends only on the almost-everywhere class of the
 test function on `(0, 1]` together with its value at `1`. -/
