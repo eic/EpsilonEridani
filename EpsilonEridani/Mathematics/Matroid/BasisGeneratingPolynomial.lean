@@ -148,12 +148,13 @@ theorem basisGeneratingPolynomial_dual (M : Matroid α) :
 
 /-- The image of the basis generating polynomial under a ring homomorphism `φ` is
 `∑_B ∏_{e ∈ B} φ (X e)`, the sum over the bases. -/
-theorem ringHom_apply_basisGeneratingPolynomial {S : Type*} [CommSemiring S] [M.Finite]
-    (φ : MvPolynomial α R →+* S) :
+theorem ringHom_apply_basisGeneratingPolynomial {S F : Type*} [CommSemiring S] [M.Finite]
+    [FunLike F (MvPolynomial α R) S] [RingHomClass F (MvPolynomial α R) S] (φ : F) :
     φ (M.basisGeneratingPolynomial R) = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ B, φ (X e) := by
-  rw [basisGeneratingPolynomial_def]
-  exact (φ.toAddMonoidHom.map_finsum_mem _ finite_setOfPred_isBase).trans
-    (finsum_mem_congr rfl fun B hB => φ.toMonoidHom.map_finprod_mem _ hB.finite)
+  rw [basisGeneratingPolynomial_def, ← RingHom.coe_coe φ]
+  exact ((φ : MvPolynomial α R →+* S).toAddMonoidHom.map_finsum_mem _ finite_setOfPred_isBase).trans
+    (finsum_mem_congr rfl fun B hB => (φ : MvPolynomial α R →+* S).toMonoidHom.map_finprod_mem _
+      hB.finite)
 
 /-- **Values of the basis generating polynomial.** At a point `x`, the basis generating
 polynomial takes the value `∑_B ∏_{e ∈ B} x e`, the sum over the bases. -/
@@ -184,8 +185,7 @@ the variables of its basis generating polynomial along `f`. -/
 @[simp]
 theorem basisGeneratingPolynomial_map [M.Finite] (f : α → β) (hf : InjOn f M.E) :
     (M.map f hf).basisGeneratingPolynomial R = rename f (M.basisGeneratingPolynomial R) := by
-  rw [basisGeneratingPolynomial_def, ← AlgHom.coe_toRingHom (rename f),
-    ringHom_apply_basisGeneratingPolynomial]
+  rw [basisGeneratingPolynomial_def, ringHom_apply_basisGeneratingPolynomial]
   have himage : {B | (M.map f hf).IsBase B} = (f '' ·) '' {B | M.IsBase B} := by
     ext B
     simp [eq_comm]
