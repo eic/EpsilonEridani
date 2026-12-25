@@ -380,6 +380,7 @@ theorem reducedCrossSection_eq_F2_iff (M s x Q2 y F1 F2 F3 : ℝ) :
   rw [reducedCrossSection_eq_F2_iff]
   simp
 
+@[fun_prop]
 theorem continuous_reducedCrossSection (M s x Q2 F1 F2 F3 : ℝ) :
     Continuous fun y => reducedCrossSection M s x Q2 y F1 F2 F3 := by
   have h : Continuous fun y => crossSectionBracket M s x Q2 y F1 F2 F3 := by
