@@ -86,6 +86,9 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
+* `Frame.spatialNorm_ne_zero_left_of_angle_eq_zero`,
+  `Frame.spatialNorm_ne_zero_right_of_angle_eq_zero`: two momenta at angle zero both have nonzero
+  spatial norm.
 * `Frame.tendsto_energy_smul_nhdsGT_zero`: a momentum of nonzero energy softened along its own
   direction has energy tending to zero through nonzero values.
 
@@ -520,6 +523,22 @@ theorem angle_eq_zero_iff_cosAngle_eq_one (hg : g.IsSymm)
 /-- A momentum of nonzero spatial norm makes angle zero with itself. -/
 theorem angle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.angle p p = 0 := by
   rw [angle_def, F.cosAngle_self hp, Real.arccos_one]
+
+/-- A momentum at angle zero to another has nonzero spatial norm: `cos θ_ab` is `0` when
+`|a_s| = 0`. -/
+theorem spatialNorm_ne_zero_left_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
+    F.spatialNorm a ≠ 0 := by
+  intro ha
+  rw [angle_eq_zero_iff, cosAngle_def, ha, zero_mul, div_zero] at h
+  exact absurd h (by norm_num)
+
+/-- A momentum to which another is at angle zero has nonzero spatial norm: `cos θ_ab` is `0`
+when `|b_s| = 0`. -/
+theorem spatialNorm_ne_zero_right_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
+    F.spatialNorm b ≠ 0 := by
+  intro hb
+  rw [angle_eq_zero_iff, cosAngle_def, hb, mul_zero, div_zero] at h
+  exact absurd h (by norm_num)
 
 /-- Rescaling a momentum by a positive factor does not change the opening angle. -/
 theorem angle_smul_left_of_pos {c : ℝ} (hc : 0 < c) (a b : V) :
