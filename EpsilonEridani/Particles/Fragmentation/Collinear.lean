@@ -137,6 +137,18 @@ private theorem collinearDensity_smul_eq {F : Type*} [MulAction ℝ F]
         (z ^ 3 • c) := by
   rw [K.collinearDensity_of_mem μ r A hz, ← mul_smul, mul_comm]
 
+/-- The `z ^ 3`-weighted squared norm of a square-integrable amplitude is integrable over the final
+states, since the momentum fraction of every physical final state lies in `(0, 1]`. -/
+theorem integrable_norm_sq_mul_fraction_pow_three (hr : Measurable fun x => K.frequency (r x))
+    (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) (hA : MemLp (A K 0) 2 μ) :
+    Integrable (fun x => ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3) μ := by
+  refine hA.norm.integrable_sq.mul_bdd (c := 1)
+    ((K.measurable_fraction_comp hr).pow_const 3).aestronglyMeasurable ?_
+  filter_upwards [hX] with x hx
+  have hz := K.fraction_mem_Ioc hx
+  rw [norm_pow, Real.norm_of_nonneg hz.1.le]
+  exact pow_le_one₀ hz.1.le hz.2
+
 section Integration
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

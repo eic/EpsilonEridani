@@ -80,6 +80,7 @@ def helicityFractionMatrix (t : Set ℝ) : Matrix ι ι ℂ :=
     (K.fraction (r x) : ℂ) ^ 3 * ⟪A a K 0 x, A b K 0 x⟫_ℂ ∂μ
 
 /-- The entries of the helicity matrix as final-state sums. -/
+@[simp]
 theorem helicityFractionMatrix_apply (t : Set ℝ) (a b : ι) :
     K.helicityFractionMatrix μ r A t a b = ∫ x in (fun x => K.fraction (r x)) ⁻¹' t,
       (K.fraction (r x) : ℂ) ^ 3 * ⟪A a K 0 x, A b K 0 x⟫_ℂ ∂μ := (rfl)
@@ -114,19 +115,6 @@ theorem integrable_fraction_pow_three_mul_inner (hr : Measurable fun x => K.freq
   filter_upwards [hX] with x hx
   have hz := K.fraction_mem_Ioc hx
   rw [norm_pow, Complex.norm_real, Real.norm_of_nonneg hz.1.le]
-  exact pow_le_one₀ hz.1.le hz.2
-
-omit [InnerProductSpace ℂ E] in
-/-- The `z ^ 3`-weighted squared norm of a square-integrable amplitude is integrable over the final
-states, since the momentum fraction of every physical final state lies in `(0, 1]`. -/
-theorem integrable_norm_sq_mul_fraction_pow_three (hr : Measurable fun x => K.frequency (r x))
-    (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a : ι} (ha : MemLp (A a K 0) 2 μ) :
-    Integrable (fun x => ‖A a K 0 x‖ ^ 2 * K.fraction (r x) ^ 3) μ := by
-  refine ha.norm.integrable_sq.mul_bdd (c := 1)
-    ((K.measurable_fraction_comp hr).pow_const 3).aestronglyMeasurable ?_
-  filter_upwards [hX] with x hx
-  have hz := K.fraction_mem_Ioc hx
-  rw [norm_pow, Real.norm_of_nonneg hz.1.le]
   exact pow_le_one₀ hz.1.le hz.2
 
 /-- **The final-state sum makes the helicity matrix positive semidefinite.** For square-integrable
@@ -185,7 +173,7 @@ theorem ae_eq_collinearDensity_of_setIntegral_eq (hr : Measurable fun x => K.fre
   have hD : IntegrableOn (K.collinearDensity μ r (A a)) (Ioc 0 1) := by
     simpa using (K.integrableOn_collinearDensity_smul_iff μ r (A a) hr hw hac
       (f := fun _ => (1 : ℝ)) aestronglyMeasurable_const).2
-      (by simpa using K.integrable_norm_sq_mul_fraction_pow_three μ r A hr hX ha)
+      (by simpa using K.integrable_norm_sq_mul_fraction_pow_three μ r (A a) hr hX ha)
   refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hρ hD.ofReal fun t ht _ => ?_
   rw [Measure.restrict_restrict ht, hdens t ht, helicityFractionMatrix_apply_self,
     integral_complex_ofReal, K.setIntegral_inter_collinearDensity μ r (A a) hr hw hac ht]
