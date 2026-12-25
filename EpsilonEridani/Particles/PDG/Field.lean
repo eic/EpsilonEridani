@@ -6,9 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Data.Nat.Digits.DefsExtensions
-public import EpsilonEridani.Mathematics.DataStructures.List.Basic
+public import EpsilonEridani.Mathematics.Data.List.DropRightExtensions
 public import EpsilonEridani.Particles.Catalogue.Decimal
-public import Mathlib.Data.List.DropRight
 
 /-!
 # Fields of a fixed-column text file

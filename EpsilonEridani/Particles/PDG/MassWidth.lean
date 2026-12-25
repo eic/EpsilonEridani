@@ -94,9 +94,11 @@ structure Quantity where
   /-- The negative error is a magnitude. -/
   errMinus_nonneg : 0 ≤ errMinus.mantissa := by decide
 
-/-- One data line of the mass-and-width file: up to four Monte Carlo numbers, the mass and the
-width if they are quoted, the name, and the charges in thirds of the elementary charge, listed
-in the order of the Monte Carlo numbers. -/
+/-- One data line of the mass-and-width file: the Monte Carlo numbers, the mass and the width if
+they are quoted, the name, and the charges in thirds of the elementary charge. In the file a line
+carries at most four Monte Carlo numbers and lists the charges in their order; these are
+conventions of the file, not enforced by `Row`. The bound of four is part of `Row.Fits`, and the
+correspondence between charges and Monte Carlo numbers is not checked. -/
 @[ext]
 structure Row where
   /-- The Monte Carlo particle numbers of the charge states on the line. -/
@@ -261,7 +263,8 @@ words separated by blanks. -/
   | _ => none
 
 /-- Parsing the printed name field returns the name and the charges, when the name is a nonempty
-word and the two fit in 21 columns with a blank between them. -/
+word, the list of charges is nonempty, and the two fit in 21 columns with a blank between
+them. -/
 @[simp]
 theorem parseNameField_nameFieldChars {name : List Char} {qs : List ℤ} (hn : name ≠ [])
     (hn' : ' ' ∉ name) (hqs : qs ≠ []) (hlen : name.length + (chargesChars qs).length < 21) :
@@ -323,6 +326,8 @@ def Quantity.Fits (q : Quantity) : Prop :=
   (signedScientificChars q.value).length ≤ 18 ∧ (scientificChars q.errPlus).length ≤ 7 ∧
     (scientificChars q.errMinus).length ≤ 7
 
+/-- The fitting condition of a quantity spelled out, for unfolding it in an importing module, to
+which `Quantity.Fits` is not exposed. -/
 theorem Quantity.fits_iff (q : Quantity) : q.Fits ↔ (signedScientificChars q.value).length ≤ 18 ∧
     (scientificChars q.errPlus).length ≤ 7 ∧ (scientificChars q.errMinus).length ≤ 7 := Iff.rfl
 
@@ -508,6 +513,8 @@ def Row.Fits (r : Row) : Prop :=
     (∀ q ∈ r.width, q.Fits) ∧ r.name ≠ [] ∧ ' ' ∉ r.name ∧ r.charges ≠ [] ∧
     r.name.length + (chargesChars r.charges).length < 21
 
+/-- The fitting condition of a row spelled out, for unfolding it in an importing module, to which
+`Row.Fits` is not exposed. -/
 theorem Row.fits_iff (r : Row) : r.Fits ↔ r.ids.length ≤ 4 ∧
     (∀ z ∈ r.ids, z.repr.toList.length ≤ 8) ∧ (∀ q ∈ r.mass, q.Fits) ∧
     (∀ q ∈ r.width, q.Fits) ∧ r.name ≠ [] ∧ ' ' ∉ r.name ∧ r.charges ≠ [] ∧
