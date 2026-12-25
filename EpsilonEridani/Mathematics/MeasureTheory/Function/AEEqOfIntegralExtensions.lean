@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.MeasureTheory.Integral.PosSemidef
-import TauCeti.MeasureTheory.Function.L1Space.Star
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.MeasureTheory.Integral.Bochner.ConvexDetection
 
 /-!
 # Positive-semidefinite densities from their set integrals
@@ -17,7 +17,9 @@ Mathlib's `MeasureTheory.ae_nonneg_of_forall_setIntegral_nonneg` recovers the po
 integrable real function from the signs of its integrals over sets of finite measure. This file
 proves the matrix version: a family of square matrices over an `RCLike` field with integrable
 entries, whose entrywise integral over every set of finite measure is positive semidefinite, is
-itself positive semidefinite almost everywhere.
+itself positive semidefinite almost everywhere. It is the instance, for the closed convex cone of
+positive-semidefinite matrices, of TauCeti's `TauCeti.ae_mem_of_set_averages_of_zero_mem`, which
+detects a closed convex set containing zero from set averages.
 
 It is a converse to `TauCeti.posSemidef_integral`, which integrates an almost everywhere
 positive-semidefinite family, and is the form in which positivity passes from a matrix-valued
@@ -39,38 +41,32 @@ variable {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} [Finite ι]
 everywhere.** If every entry of `ρ` is integrable and the entrywise integral of `ρ` over every
 measurable set of finite measure is positive semidefinite, then `ρ x` is positive semidefinite for
 almost every `x`. This is the matrix analogue of `ae_nonneg_of_forall_setIntegral_nonneg`, and a
-converse to `TauCeti.posSemidef_integral`. -/
+converse to `TauCeti.posSemidef_integral`; it is `TauCeti.ae_mem_of_set_averages_of_zero_mem` for
+the cone of positive-semidefinite matrices. -/
 theorem ae_posSemidef_of_forall_setIntegral_posSemidef
     (hint : ∀ i j, Integrable (fun x => ρ x i j) μ)
     (hρ : ∀ s, MeasurableSet s → μ s < ⊤ →
       (Matrix.of fun i j => ∫ x in s, ρ x i j ∂μ).PosSemidef) :
     ∀ᵐ x ∂μ, (ρ x).PosSemidef := by
   have := Fintype.ofFinite ι
-  -- The density is hermitian almost everywhere, entry by entry.
-  have hherm : ∀ᵐ x ∂μ, ∀ i j, star (ρ x j i) = ρ x i j := by
-    refine ae_all_iff.2 fun i => ae_all_iff.2 fun j => ?_
-    have hstar : Integrable (fun x => star (ρ x j i)) μ := integrable_star_iff.2 (hint j i)
-    refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hstar (hint i j) fun s hs hμs => ?_
-    simpa [RCLike.star_def, integral_conj] using (hρ s hs hμs).isHermitian.apply i j
-  -- Each quadratic form has a non-negative real part almost everywhere.
-  have hquad (v : ι → 𝕜) : ∀ᵐ x ∂μ, 0 ≤ RCLike.re (star v ⬝ᵥ (ρ x *ᵥ v)) := by
-    have hv := TauCeti.integrable_dotProduct_mulVec hint (star v) v
-    refine ae_nonneg_of_forall_setIntegral_nonneg hv.re fun s hs hμs => ?_
-    rw [integral_re hv.integrableOn, ← TauCeti.dotProduct_mulVec_integral
-      fun i j => (hint i j).integrableOn]
-    exact (hρ s hs hμs).re_dotProduct_nonneg v
-  -- Only countably many vectors can be treated at once: take a countable dense set.
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense (ι → 𝕜)
-  have : Countable D := hDc.to_subtype
-  filter_upwards [hherm, ae_all_iff.2 fun v : D => hquad v] with x hx hxD
-  have hH : (ρ x).IsHermitian := Matrix.IsHermitian.ext hx
-  refine PosSemidef.of_dotProduct_mulVec_nonneg hH fun v => ?_
-  -- The real part of the quadratic form of the fixed matrix `ρ x` is continuous in the vector.
-  have hclosed : IsClosed {v : ι → 𝕜 | 0 ≤ RCLike.re (star v ⬝ᵥ (ρ x *ᵥ v))} :=
-    isClosed_le continuous_const (RCLike.continuous_re.comp
-      ((continuous_id.star).dotProduct (continuous_const.matrix_mulVec continuous_id)))
-  have hv : 0 ≤ RCLike.re (star v ⬝ᵥ (ρ x *ᵥ v)) :=
-    hclosed.closure_subset_iff.2 (fun w hw => hxD ⟨w, hw⟩) (hDd.closure_eq ▸ Set.mem_univ v)
-  exact RCLike.nonneg_iff.2 ⟨hv, hH.im_star_dotProduct_mulVec_self v⟩
+  -- Work in the normed space `ι → ι → 𝕜` underlying the matrices, with the closed convex cone
+  -- of positive-semidefinite matrices.
+  let f : α → ι → ι → 𝕜 := ρ
+  have hrow (s : Set α) (i : ι) : Integrable (fun x => f x i) (μ.restrict s) :=
+    integrable_pi_iff.2 fun j => (hint i j).restrict
+  have hconv : Convex ℝ {M : ι → ι → 𝕜 | (Matrix.of M).PosSemidef} :=
+    fun M hM N hN a b ha hb _ => (hM.smul ha).add (hN.smul hb)
+  refine TauCeti.ae_mem_of_set_averages_of_zero_mem (C := {M | (Matrix.of M).PosSemidef})
+    (f := f) (integrable_pi_iff.2 fun i => integrable_pi_iff.2 (hint i)) hconv
+    isClosed_setOfPred_posSemidef PosSemidef.zero fun s hs _ hμs => ?_
+  -- Each set average is a non-negative multiple of the entrywise set integral.
+  have havg : (⨍ x in s, f x ∂μ) =
+      (μ s).toReal⁻¹ • Matrix.of fun i j => ∫ x in s, ρ x i j ∂μ := by
+    ext i j
+    rw [average_eq, Measure.real_def, Measure.restrict_apply_univ, Pi.smul_apply, Pi.smul_apply,
+      eval_integral (hrow s) i, eval_integral (fun j => (hint i j).restrict) j]
+    rfl
+  rw [Set.mem_ofPred_eq, havg]
+  exact (hρ s hs hμs).smul (inv_nonneg.2 ENNReal.toReal_nonneg)
 
 end MeasureTheory

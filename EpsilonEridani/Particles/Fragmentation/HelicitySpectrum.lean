@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.MeasureTheory.Function.AEEqOfIntegralEx
 public import EpsilonEridani.Particles.Fragmentation.Collinear
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # Positivity of the fragmentation helicity matrix from the final-state sum
@@ -83,14 +84,23 @@ theorem helicityFractionMatrix_apply (t : Set ℝ) (a b : ι) :
     K.helicityFractionMatrix μ r A t a b = ∫ x in (fun x => K.fraction (r x)) ⁻¹' t,
       (K.fraction (r x) : ℂ) ^ 3 * ⟪A a K 0 x, A b K 0 x⟫_ℂ ∂μ := (rfl)
 
+omit [MeasurableSpace X] in
+/-- The diagonal integrand of the helicity matrix is real: the squared amplitude weighted by
+`z ^ 3`. -/
+private theorem fraction_pow_three_mul_inner_self (a : ι) (x : X) :
+    (K.fraction (r x) : ℂ) ^ 3 * ⟪A a K 0 x, A a K 0 x⟫_ℂ =
+      ((‖A a K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 : ℝ) : ℂ) := by
+  rw [inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal]
+  push_cast
+  ring
+
 /-- The diagonal entries of the helicity matrix are the `z ^ 3`-weighted final-state sums of the
 squared single-helicity amplitudes, the weights of `collinearDensity`. -/
 theorem helicityFractionMatrix_apply_self (t : Set ℝ) (a : ι) :
     K.helicityFractionMatrix μ r A t a a = ((∫ x in (fun x => K.fraction (r x)) ⁻¹' t,
-      K.fraction (r x) ^ 3 * ‖A a K 0 x‖ ^ 2 ∂μ : ℝ) : ℂ) := by
+      ‖A a K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ : ℝ) : ℂ) := by
   rw [helicityFractionMatrix_apply, ← integral_complex_ofReal]
-  refine integral_congr_ae (ae_of_all _ fun x => ?_)
-  simp [inner_self_eq_norm_sq_to_K]
+  exact integral_congr_ae (ae_of_all _ (K.fraction_pow_three_mul_inner_self r A a))
 
 /-- The `z ^ 3`-weighted pairing of two square-integrable amplitudes is integrable over the final
 states, since the momentum fraction of every physical final state lies in `(0, 1]`. -/
@@ -162,15 +172,15 @@ theorem ae_eq_collinearDensity_of_setIntegral_eq (hr : Measurable fun x => K.fre
   -- The `z ^ 3`-weighted squared amplitude is integrable over the final states.
   have hint : Integrable (fun x => ‖A a K 0 x‖ ^ 2 * K.fraction (r x) ^ 3) μ :=
     (K.integrable_fraction_pow_three_mul_inner μ r A hr hX ha ha).re.congr
-      (ae_of_all _ fun x => by simp [inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow, mul_comm])
+      (ae_of_all _ fun x => by
+        dsimp only; rw [K.fraction_pow_three_mul_inner_self r A a x, RCLike.re_to_complex,
+          Complex.ofReal_re])
   have hD : IntegrableOn (K.collinearDensity μ r (A a)) (Ioc 0 1) := by
     simpa using (K.integrableOn_collinearDensity_smul_iff μ r (A a) hr hw hac
       (f := fun _ => (1 : ℝ)) aestronglyMeasurable_const).2 (by simpa using hint)
   refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hρ hD.ofReal fun t ht _ => ?_
   rw [Measure.restrict_restrict ht, hdens t ht, helicityFractionMatrix_apply_self,
-    integral_complex_ofReal]
-  rw [K.setIntegral_inter_collinearDensity μ r (A a) hr hw hac ht]
-  simp_rw [mul_comm]
+    integral_complex_ofReal, K.setIntegral_inter_collinearDensity μ r (A a) hr hw hac ht]
 
 end FragCorrelator
 end EpsilonEridani.Particles.Fragmentation
