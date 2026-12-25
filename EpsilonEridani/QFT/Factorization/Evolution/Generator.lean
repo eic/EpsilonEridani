@@ -371,7 +371,8 @@ theorem mellinDis_dglapGenerator_loKernelMatrix {f : Species Flavor → ℝ → 
     (mellinDisConvergent_pgq_regular c hN) (mellinDisConvergent_pgg_regular c hN) hf hint
 
 /-- When `n_f` matches the number of quark flavours, the quark singlet and gluon moments of
-`A f` are the action of `γ^S(N)` on those of `f`, at every convergent index with `1 < Re N`. -/
+`A f` are the action of `γ^S(N)` on those of `f`, for `1 < Re N` under the density convergence
+and plus-part integrability hypotheses of `mellinDis_dglapGenerator_loKernelMatrix`. -/
 theorem singletGluon_mellinDis_dglapGenerator_loKernelMatrix
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) {f : Species Flavor → ℝ → ℝ} {N : ℂ} (hN : 1 < N.re)
     (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
@@ -385,8 +386,9 @@ theorem singletGluon_mellinDis_dglapGenerator_loKernelMatrix
   rw [mellinDis_dglapGenerator_loKernelMatrix c hN hf hint,
     singletGluon_flavorBlindMatrix_mulVec_eq_gammaS_mulVec c hnf]
 
-/-- At every convergent index with `1 < Re N`, non-singlet combinations of the leading-order
-generator moments are the corresponding combinations of the density moments times `γ_qq(N)`. -/
+/-- For `1 < Re N` under the density convergence and plus-part integrability hypotheses of
+`mellinDis_dglapGenerator_loKernelMatrix`, non-singlet combinations of the leading-order generator
+moments are the corresponding combinations of the density moments times `γ_qq(N)`. -/
 theorem dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector
     {w : Species Flavor → ℂ} (hw : w ∈ nonSingletSector) {f : Species Flavor → ℝ → ℝ} {N : ℂ}
     (hN : 1 < N.re) (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)

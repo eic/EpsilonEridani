@@ -193,9 +193,8 @@ theorem gammaQG_eq_complexMoment {N : ℂ} (hN : 0 < N.re) :
   have h0 := ne_zero_of_re_pos hN
   have h1 : N + 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
   have h2 : N + 2 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
-  rw [KernelForm.complexMoment_eq_sub_complexHarmonic_add _ hN, mellinDis_pqg_regular c hN,
-    gammaQG_apply, pqg_plusCoeff, pqg_deltaCoeff]
-  simp only [ofReal_zero, zero_mul, sub_zero, add_zero]
+  rw [KernelForm.complexMoment_eq_mellinDis_regular (pqg_plusCoeff c) (pqg_deltaCoeff c),
+    mellinDis_pqg_regular c hN, gammaQG_apply]
   field_simp
   ring
 
@@ -212,9 +211,8 @@ theorem gammaGQ_eq_complexMoment {N : ℂ} (hN : 1 < N.re) :
   have hm : N - 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
   have h0 := ne_zero_of_re_pos hN0
   have h1 : N + 1 ≠ 0 := ne_zero_of_re_pos (by simp; linarith)
-  rw [KernelForm.complexMoment_eq_sub_complexHarmonic_add _ hN0, mellinDis_pgq_regular c hN,
-    gammaGQ_apply, pgq_plusCoeff, pgq_deltaCoeff]
-  simp only [ofReal_zero, zero_mul, sub_zero, add_zero]
+  rw [KernelForm.complexMoment_eq_mellinDis_regular (pgq_plusCoeff c) (pgq_deltaCoeff c),
+    mellinDis_pgq_regular c hN, gammaGQ_apply]
   field_simp
   ring
 
