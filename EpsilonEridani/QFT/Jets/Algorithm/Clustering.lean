@@ -174,11 +174,9 @@ theorem beamDist_le_pairDist_or_cut_le_of_beam {a c d : V} {rest jets rest' : Mu
     have hcard := congrArg Multiset.card hj
     simp at hcard
   | beam b r J _ hpair =>
-    have hj := congrArg ClusterState.jets hs
-    change jets = J at hj
+    have hj : jets = J := congrArg ClusterState.jets hs
     subst J
-    have ha := congrArg ClusterState.jets ht
-    change a ::ₘ jets = b ::ₘ jets at ha
+    have ha : a ::ₘ jets = b ::ₘ jets := congrArg ClusterState.jets ht
     obtain rfl := (Multiset.cons_inj_left _).1 ha
     exact hpair c d rest' (hp.trans (congrArg ClusterState.pseudojets hs))
 
