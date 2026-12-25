@@ -591,10 +591,16 @@ helicity `λ` with the lepton's axial coupling and the parity-odd structure func
 theorem neutralCurrent_not :
     neutralCurrent K M x Q2 y q η ℓ H (!h) =
       neutralCurrent K M x Q2 y q η ℓ.parityConj H.parityConj h := by
-  rw [neutralCurrent_def, neutralCurrent_def, VectorAxialCouplings.helicityCoupling_parityConj,
-    helicitySign_not, dSigmaDxDQ2_neg_sign]
+  simp only [neutralCurrent_def, VectorAxialCouplings.helicityCoupling_parityConj,
+    helicitySign_not, dSigmaDxDQ2_neg_sign, NeutralCurrentStructureFunctions.parityConj_photonF1,
+    NeutralCurrentStructureFunctions.parityConj_photonF2,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF1,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF2,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF3,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF1,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF2,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF3]
   congr 1
-  simp
   ring
 
 end

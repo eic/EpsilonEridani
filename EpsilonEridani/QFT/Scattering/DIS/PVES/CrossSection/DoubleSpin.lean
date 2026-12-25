@@ -34,7 +34,7 @@ helicity sits in the parity-odd slot, so it multiplies the antisymmetric structu
 and not the symmetric `g₄`, `g₅`. The electromagnetic current conserves parity, so it has no
 `g₄^γ` or `g₅^γ`. In terms of `Y₊`, `Y₋` and `g_L = g₄ - 2 x g₅` this is the familiar form
 `Δσ = 2 (K / (x Q²)) (-Y₊ g₄ - 2 λ Y₋ x g₁ + y² g_L)`
-(`CrossSection.neutralCurrentSpinDifference_eq`). The structure functions `g₂` and `g₃` and the
+(`CrossSection.neutralCurrentSpinDifference_eq_FL`). The structure functions `g₂` and `g₃` and the
 target-mass terms enter only at order `M² / Q²` for a longitudinally polarised target and are
 not included; consistently, the target-spin-averaged part is `neutralCurrent` at zero target
 mass. The hadronic structure functions are inputs at a fixed kinematic point, bundled as
@@ -49,6 +49,8 @@ here.
 * `CrossSection.doublePolarizedNeutralCurrent_not_not`: **parity.** The cross section with both
   helicities reversed equals the cross section with the lepton's axial coupling and the
   parity-odd structure functions `F₃`, `g₄`, `g₅` negated.
+* `CrossSection.doublePolarizedNeutralCurrent_parityConj`: the same statement as an equality of
+  functions of the two helicities, the form used to evaluate helicity combinations.
 * `CrossSection.neutralCurrentSpinDifference_true_sub_false` and
   `CrossSection.neutralCurrentSpinDifference_true_add_false`: the beam-helicity difference and
   sum of `Δσ` in structure functions. The difference carries `g₁` with the vector-type couplings
@@ -174,7 +176,7 @@ theorem neutralCurrentSpinDifference_def :
 /-- The spin-dependent difference in the form `2 (K / (x Q²)) (-Y₊ g₄ - 2 λ Y₋ x g₁ + y² g_L)`
 with `g_L = g₄ - 2 x g₅ = FL x g₅ g₄`, on the coupling-weighted structure functions. It is
 `Inclusive.dSigmaDxDQ2_eq_FL` at zero target mass. -/
-theorem neutralCurrentSpinDifference_eq :
+theorem neutralCurrentSpinDifference_eq_FL :
     neutralCurrentSpinDifference K x Q2 y q η ℓ G h =
       2 * (K / (x * Q2)) *
         (-Yplus y * (q * (η * ℓ.helicityCoupling h) * G.gammaZG4
@@ -232,10 +234,16 @@ spin-dependent difference is minus that of the parity-reflected couplings and ha
 theorem neutralCurrentSpinDifference_not :
     neutralCurrentSpinDifference K x Q2 y q η ℓ G (!h) =
       -neutralCurrentSpinDifference K x Q2 y q η ℓ.parityConj G.parityConj h := by
-  rw [neutralCurrentSpinDifference_def, neutralCurrentSpinDifference_def,
-    VectorAxialCouplings.helicityCoupling_parityConj, helicitySign_not, ← mul_neg,
-    ← dSigmaDxDQ2_neg, dSigmaDxDQ2_neg_sign]
-  congr 2 <;> simp <;> ring
+  simp only [neutralCurrentSpinDifference_def, dSigmaDxDQ2_def, crossSectionBracket_def,
+    VectorAxialCouplings.helicityCoupling_parityConj, helicitySign_not,
+    PolarizedNeutralCurrentStructureFunctions.parityConj_photonG1,
+    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG1,
+    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG4,
+    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG5,
+    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG1,
+    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG4,
+    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG5]
+  ring
 
 /-- **Parity.** Reversing both the beam and the target helicity is the same as reflecting the
 couplings and the hadronic input by parity: the lepton's axial coupling and the parity-odd
@@ -246,6 +254,14 @@ theorem doublePolarizedNeutralCurrent_not_not :
   rw [doublePolarizedNeutralCurrent_def, doublePolarizedNeutralCurrent_def, neutralCurrent_not,
     neutralCurrentSpinDifference_not, helicitySign_not]
   ring
+
+/-- **Parity, as functions of the helicities.** The double-polarised cross section of the
+parity-reflected couplings and hadronic input is the original with both helicities reversed. -/
+theorem doublePolarizedNeutralCurrent_parityConj :
+    doublePolarizedNeutralCurrent K x Q2 y q η ℓ.parityConj H.parityConj G.parityConj =
+      fun h hN => doublePolarizedNeutralCurrent K x Q2 y q η ℓ H G (!h) (!hN) := by
+  funext h hN
+  rw [doublePolarizedNeutralCurrent_not_not]
 
 /-- **The three terms of the spin-dependent difference.** By linearity, the spin-dependent
 difference is twice a pure-photon contraction with `F₃ = 2 g₁^γ`, minus the interference and
