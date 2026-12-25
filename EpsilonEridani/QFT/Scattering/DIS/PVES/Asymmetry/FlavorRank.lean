@@ -40,7 +40,7 @@ section (`CrossSection.chargedCurrentMinusLO_lepton_true`,
 `CrossSection.chargedCurrentPlusLO_antilepton_false`), these are also, up to sign, the numerators
 of the charged-current beam-helicity asymmetries.
 
-**The rank.** Restricted to the up and down quarks and antiquarks `u, d, ū, d̄`
+**The rank.** Restricted to the up and down quarks and antiquarks `u, d, ū, dbar`
 (`lightSpecies`), the proton and deuteron asymmetry weights and the electron and positron
 charged-current weights form a `4 × 4` matrix. Its determinant is
 `P Y₋ ((w² R² + w'² R'²) e_u e_d (C_{2u} C_{1d} - C_{1u} C_{2d})
@@ -53,7 +53,7 @@ exactly when this is nonzero (`linearIndependent_row_lightFlavorMatrix_iff`,
 `sin² θ_W = s` the determinant is
 `P Y₋ (4s - 1) / 54 · ((9 - 28 s) w w' R R' - 4 s (w² R² + w'² R'²))`
 (`det_lightFlavorMatrix_smTreeLevelCouplings`). The rank therefore drops at `y = 0`, where
-`Y₋ = 0`; at `s = 1/4`, where `C_{2q} = 0` and the neutral current sees only `q + q̄`; and on the
+`Y₋ = 0`; at `s = 1/4`, where `C_{2q} = 0` and the neutral current sees only `q + qbar`; and on the
 curve in the charged-current weights where the last factor vanishes. Away from these, the four
 observables determine the up and down quark and antiquark densities at the kinematic point once
 the contributions of the other flavours are known.
@@ -63,7 +63,7 @@ the contributions of the other flavours are known.
 * `asymmetryPVWeight P Ym ℓ e c`: the flavour weight of the numerator of the parity-violating
   asymmetry.
 * `chargedCurrentWeight w w' V up down`: the flavour weight of the `W⁻` cross section.
-* `lightSpecies u d`: the light quarks and antiquarks `u, d, ū, d̄`.
+* `lightSpecies u d`: the light quarks and antiquarks `u, d, ū, dbar`.
 
 ## Main statements
 
@@ -342,7 +342,7 @@ end chargedCurrent
 
 section rank
 
-/-- The **light quarks and antiquarks** `u, d, ū, d̄` of the flavours `u` and `d`, the
+/-- The **light quarks and antiquarks** `u, d, ū, dbar` of the flavours `u` and `d`, the
 coordinates of the four-dimensional space of light-quark densities. -/
 def lightSpecies (u d : Flavor) : Fin 4 → Species Flavor :=
   ![quark u, quark d, antiquark u, antiquark d]
@@ -367,7 +367,7 @@ variable [DecidableEq Flavor] {ι κ : Type} [Fintype ι] [Fintype κ]
 /-- The **light-quark flavour matrix**: the rows are the weights of the proton asymmetry, the
 deuteron asymmetry (the proton weight averaged with its `u ↔ d` image), the `W⁻` cross section and
 the `W⁺` cross section of the charge-conjugate weight, and the columns are the light species
-`u, d, ū, d̄`. Its rows are the restrictions of the four functionals to the light-quark
+`u, d, ū, dbar`. Its rows are the restrictions of the four functionals to the light-quark
 densities. -/
 def lightFlavorMatrix : Matrix (Fin 4) (Fin 4) ℝ :=
   (Matrix.of ![asymmetryPVWeight P Ym C.electron e c,
