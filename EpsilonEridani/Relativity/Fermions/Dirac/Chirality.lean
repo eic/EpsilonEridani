@@ -332,8 +332,8 @@ eigenspace of `gamma5Conjugation`. -/
   simpa only [← map_inv rep.asGroupHom, Representation.asGroupHom_apply] using
     units_mul_mul_inv_mem_eigenspace_gamma5Conjugation_iff
       (rep.asGroupHom g) (Or.inl (by
-        rw [Representation.asGroupHom_apply, (commute_rep_gamma5 g).eq]
-        exact Units.mul_inv_cancel_right gamma5 (rep.asGroupHom g))) z A
+        simpa only [Representation.asGroupHom_apply, (commute_rep_gamma5 g).eq] using
+          Units.mul_inv_cancel_right gamma5 (rep.asGroupHom g))) z A
 
 /-! ### The chiral-even and chiral-odd parts -/
 
