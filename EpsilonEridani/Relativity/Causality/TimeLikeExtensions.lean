@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import Physlib.Relativity.Causality.TimeLike
-public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Spanning
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
@@ -111,10 +111,10 @@ if one family contains a timelike vector. -/
 theorem exists_minkowskiIsometryEquiv_of_pullback_eq {d : ℕ} {E : Type*}
     [AddCommGroup E] [Module ℝ E] (F F' : E →ₗ[ℝ] Vector d)
     (hGram : ∀ x y, ⟪F x, F y⟫ₘ = ⟪F' x, F' y⟫ₘ) (a : E) (ha : 0 < ⟪F a, F a⟫ₘ) :
-    ∃ e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-        (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap,
+    ∃ e : (minkowskiQuadraticForm (d := d)).IsometryEquiv
+        (minkowskiQuadraticForm (d := d)),
       ∀ x, e (F x) = F' x := by
-  let Q := (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap
+  let Q := minkowskiQuadraticForm (d := d)
   have hker : F.ker = F'.ker := by
     ext x
     simp only [LinearMap.mem_ker]
@@ -137,15 +137,17 @@ theorem exists_minkowskiIsometryEquiv_of_pullback_eq {d : ℕ} {E : Type*}
     { toLinearEquiv := e
       map_app' := by
         rintro ⟨_, x, rfl⟩
-        exact (congrArg (fun z : Vector d => Q z) (he x)).trans (hGram x x).symm }
+        refine (congrArg (fun z : Vector d => Q z) (he x)).trans ?_
+        simpa only [QuadraticMap.restrict_apply, Q, minkowskiQuadraticForm_apply] using
+          (hGram x x).symm }
   have hnd : (Q.restrict F.range).Nondegenerate := by
     rw [nondegenerate_iff_radical_eq_bot, radical_eq_ker_polarBilin, Submodule.eq_bot_iff]
     intro x hx
     have hz (y : F.range) : ⟪(x : Vector d), (y : Vector d)⟫ₘ = 0 := by
       have h := LinearMap.congr_fun (LinearMap.mem_ker.mp hx) y
       simp only [LinearMap.zero_apply, polarBilin_restrict, LinearMap.domRestrict₁₂_apply, Q,
-        LinearMap.BilinMap.polarBilin_toQuadraticMap, LinearMap.add_apply,
-        LinearMap.flip_apply] at h
+        minkowskiQuadraticForm_def, LinearMap.BilinMap.polarBilin_toQuadraticMap,
+        LinearMap.add_apply, LinearMap.flip_apply] at h
       have hsum : ⟪(x : Vector d), (y : Vector d)⟫ₘ +
           ⟪(y : Vector d), (x : Vector d)⟫ₘ = 0 := h
       rw [minkowskiProduct_symm (y : Vector d) (x : Vector d)] at hsum
@@ -162,8 +164,8 @@ theorem exists_minkowskiIsometryEquiv_of_gram_eq {d : ℕ} {ι : Type*}
     (v v' : ι → Vector d) (hGram : ∀ i j, ⟪v i, v j⟫ₘ = ⟪v' i, v' j⟫ₘ)
     (a : ι →₀ ℝ)
     (ha : 0 < ⟪Finsupp.linearCombination ℝ v a, Finsupp.linearCombination ℝ v a⟫ₘ) :
-    ∃ e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-        (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap,
+    ∃ e : (minkowskiQuadraticForm (d := d)).IsometryEquiv
+        (minkowskiQuadraticForm (d := d)),
       ∀ j, e (v j) = v' j := by
   let F := Finsupp.linearCombination ℝ v
   let F' := Finsupp.linearCombination ℝ v'

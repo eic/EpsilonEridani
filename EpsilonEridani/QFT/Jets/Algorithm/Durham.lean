@@ -98,8 +98,8 @@ private theorem durhamFullCut_beam {s : Multiset V} {a : V} {r J : Multiset V}
         obtain ⟨p, _, rfl⟩ := Multiset.mem_map.1 hx
         exact abs_nonneg _) _ (Multiset.mem_map_of_mem _ (Multiset.mem_cons_self _ _))
     have hlt := F.durhamDist_lt_fullCut_of_le hg hs Q2 hQ2 (a := a) (b := b) (ha.trans hc)
-    exact (not_le_of_gt hlt) (by
-      simpa using hstep.beamDist_le_pairDist_or_cut_le_of_beam (c := a) (d := b) (rest' := r') rfl)
+    exact (not_le_of_gt hlt) (WithTop.coe_le_coe.1
+      (hstep.le_pairDist_of_beam (by simp) le_rfl (c := a) (d := b) (r := r') rfl))
   refine ⟨hr, ?_⟩
   simp only [hr, Multiset.map_zero, Multiset.sum_zero, Multiset.map_cons, Multiset.sum_cons,
     add_zero] at hc ⊢
@@ -155,20 +155,6 @@ theorem nonneg_of_mem_durhamMergeScales {s : Multiset V} {y : ℝ}
   obtain ⟨t, h, _⟩ := F.exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 s
   exact h.nonneg_of_mem hy
 
-/-- If all active pair distances are at least the cut, every remaining pseudojet can be
-completed by a beam step. -/
-private theorem exists_durham_beam_history (b : ℝ) (P J : Multiset V)
-    (hp : ∀ a c r, a ::ₘ c ::ₘ r = P → b ≤ F.durhamDist Q2 a c) :
-    ∃ t, ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b) ⟨P, J⟩ [] t ∧
-      t.IsTerminal := by
-  induction P using Multiset.induction_on generalizing J with
-  | empty => exact ⟨_, .refl _, ClusterState.isTerminal_def.2 rfl⟩
-  | cons a r ih =>
-    obtain ⟨t, h, ht⟩ := ih (a ::ₘ J) fun c d r' hr => hp c d (a ::ₘ r') (by
-      rw [← hr, Multiset.cons_swap a c, Multiset.cons_swap a d])
-    exact ⟨t, .beam a r J (.beam a r J (fun _ _ => le_rfl) fun c d r' hr =>
-      Or.inl (hp c d r' hr)) h, ht⟩
-
 private theorem exists_durham_history_at_cut (b : ℝ) {u t : ClusterState V} {l : List ℝ}
     {s : Multiset V}
     (hc : (u.pseudojets.map fun a => |F.energy a|).sum ≤ (s.map fun a => |F.energy a|).sum)
@@ -185,8 +171,8 @@ private theorem exists_durham_history_at_cut (b : ℝ) {u t : ClusterState V} {l
       simp only [durhamMeasure_pairDist, List.takeWhile_cons, hlt, decide_true, ite_true]
       exact .merge a c r J hpair (fun _ _ => hlt.le) (WithTop.coe_lt_coe.2 hlt) h'
     · rw [durhamMeasure_pairDist, List.takeWhile_cons_of_neg (by simpa using hlt)]
-      exact F.exists_durham_beam_history hg hs Q2 hQ2 b _ _
-        (fun d e r' hr => (le_of_not_gt hlt).trans (hpair d e r' hr))
+      exact exists_clusterHistory_nil_isTerminal_of_le_pairDist _ _ fun d e r' hr =>
+        WithTop.coe_le_coe.2 ((le_of_not_gt hlt).trans (hpair d e r' hr))
   | beam a r J hstep _ ih =>
     obtain ⟨rfl, hr⟩ := F.durhamFullCut_beam hg hs Q2 hQ2 hc hstep
     obtain ⟨t', h', ht'⟩ := ih hr ht

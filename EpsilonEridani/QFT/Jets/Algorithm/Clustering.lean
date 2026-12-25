@@ -53,6 +53,8 @@ never paired with itself.
   pseudojet remains, so the states on which no step applies are the terminal ones.
 * `exists_reflTransGen_clusterStep_isTerminal`: from every state a history of steps reaches a
   terminal state.
+* `ClusterStep.le_pairDist_of_beam`: for `y` at most the cut and at most the beam distance of a
+  pseudojet, a step completing it as a jet applies only once every pair distance is at least `y`.
 * `ClusterStep.eq_or_join_of_isPairTieFree`, `join_reflTransGen_clusterStep_of_isPairTieFree` and
   `eq_of_reflTransGen_clusterStep_of_isPairTieFree`: when no pair distance below the cut is tied
   with another pair distance or with a beam distance (`IsPairTieFree`) at every state a history
@@ -159,26 +161,6 @@ variable {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop �
   {s t t₁ t₂ : ClusterState V}
 
 namespace ClusterStep
-
-/-- When a step completes `a` as a jet, each active pair has distance at least the beam
-distance of `a` or at least the cut. -/
-theorem beamDist_le_pairDist_or_cut_le_of_beam {a c d : V} {rest jets rest' : Multiset V}
-    (h : ClusterStep m R yCut ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩)
-    (hp : c ::ₘ d ::ₘ rest' = a ::ₘ rest) :
-    m.beamDist a ≤ m.pairDist c d ∨ yCut ≤ (m.pairDist c d : WithTop ℝ) := by
-  generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s at h
-  generalize ht : (⟨rest, a ::ₘ jets⟩ : ClusterState V) = t at h
-  cases h with
-  | merge _ _ _ _ _ _ _ =>
-    have hj := (congrArg ClusterState.jets hs).trans (congrArg ClusterState.jets ht).symm
-    have hcard := congrArg Multiset.card hj
-    simp at hcard
-  | beam b r J _ hpair =>
-    have hj : jets = J := congrArg ClusterState.jets hs
-    subst J
-    have ha : a ::ₘ jets = b ::ₘ jets := congrArg ClusterState.jets ht
-    obtain rfl := (Multiset.cons_inj_left _).1 ha
-    exact hpair c d rest' (hp.trans (congrArg ClusterState.pseudojets hs))
 
 /-- Every step removes exactly one pseudojet. -/
 theorem card_pseudojets_add_one (h : ClusterStep m R yCut s t) :
@@ -360,9 +342,33 @@ theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Mu
     (hac : m.beamDist a = m.beamDist c) :
     ClusterStep m R yCut ⟨c ::ₘ rest, jets⟩ ⟨rest, c ::ₘ jets⟩ := by
   rw [hac] at hbeam hpair
-  refine .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
-    fun e f r he => hpair e f (a ::ₘ r) ?_
-  rw [← he, Multiset.cons_swap a e, Multiset.cons_swap a f]
+  exact .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
+    (Multiset.forall_cons_cons_eq_of_le (Multiset.le_cons_self _ _) hpair)
+
+/-- For `y` at most the cut and at most the beam distance of `a`, a step completing the jet `a`
+applies only once every pair distance of the pseudojets is at least `y`: a pair below `y` is below
+both the cut and the beam distance of `a`, and is merged first. -/
+theorem ClusterStep.le_pairDist_of_beam {a : V} {y : WithTop ℝ}
+    (hb : y ≤ (m.beamDist a : WithTop ℝ)) (hy : y ≤ yCut)
+    {rest jets : Multiset V} (h : ClusterStep m R yCut ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩)
+    {c d : V} {r : Multiset V} (hr : c ::ₘ d ::ₘ r = a ::ₘ rest) :
+    y ≤ (m.pairDist c d : WithTop ℝ) := by
+  generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s at h
+  generalize ht : (⟨rest, a ::ₘ jets⟩ : ClusterState V) = t at h
+  cases h with
+  | merge a' b' rest' jets' =>
+    -- a merge keeps the completed jets, which a step completing `a` does not
+    simp only [ClusterState.mk.injEq] at hs ht
+    obtain ⟨-, rfl⟩ := hs
+    exact absurd (congrArg Multiset.card ht.2) (by simp)
+  | beam a' rest' jets' _ hpair =>
+    simp only [ClusterState.mk.injEq] at hs ht
+    obtain ⟨hs, rfl⟩ := hs
+    obtain ⟨rfl, hj⟩ := ht
+    obtain rfl := (Multiset.cons_inj_left jets).1 hj
+    rcases hpair c d r (hr.trans hs) with h | h
+    · exact hb.trans (WithTop.coe_le_coe.2 h)
+    · exact hy.trans h
 
 /-- A single remaining pseudojet `a` is declared a completed jet: there is no other pseudojet to
 compare its beam distance with and no pair to merge. -/
