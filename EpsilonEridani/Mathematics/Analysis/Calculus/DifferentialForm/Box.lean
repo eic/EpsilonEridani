@@ -131,7 +131,7 @@ theorem tendsto_boxBoundarySum_of_tendstoUniformlyOn
 on a coordinate box when the form is closed on an open neighborhood of the image. -/
 theorem boxBoundarySum_pullback_eq_zero
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
     {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
     {H : (Fin (n + 1) → ℝ) → E} (hH : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 H x)
     {U : Set E} (hU : IsOpen U) (hHU : MapsTo H (Icc a b) U)
