@@ -98,6 +98,8 @@ without `Invariant.apply_eq_apply`.
   `Fragmentation.zMoment_favored_sub_zMoment_unfavored`: the difference of the two combinations is
   the pairing of `favoredSubUnfavoredVector` with the species, and so is the difference of their
   moments when the moment integrands of the two species of the flavour are integrable.
+* `Fragmentation.zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor`: at a net valence
+  flavour the moment identity holds with no integrability assumption.
 * `Fragmentation.favoredSubUnfavoredVector_mem_nonSingletSector_iff`: over a ring with `2 ≠ 0`,
   that vector is non-singlet exactly at a net valence flavour.
 * `Fragmentation.favored_eq_of_invariant` and `Fragmentation.unfavored_eq_of_invariant`: a family
@@ -486,6 +488,20 @@ theorem zMoment_favored_sub_zMoment_unfavored [Fintype Flavor] {n : ℕ} {Q2 : �
   rw [zMoment_favored fun s hs => hint s (Finset.mem_inter.1 hs).1,
     zMoment_unfavored fun s hs => hint s (Finset.mem_sdiff.1 hs).1,
     favoredSubUnfavoredVector_dotProduct]
+
+/-- At a net valence flavour, the difference of the `z`-moments of the favoured and the unfavoured
+combination is the pairing of `favoredSubUnfavoredVector` with the moments of the species, with no
+integrability assumption: each combination is then a single species. -/
+theorem zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor [Fintype Flavor] {n : ℕ}
+    {Q2 : ℝ} (hi : IsNetValenceFlavor valence h i) :
+    zMoment (favored valence D) n h i Q2 - zMoment (unfavored valence D) n h i Q2 =
+      favoredSubUnfavoredVector valence h i ⬝ᵥ fun s => zMoment D n h s Q2 := by
+  rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩
+  · simp only [zMoment, favored_eq_of_quark_mem hq hq', unfavored_eq_of_quark_mem hq hq',
+      favoredSubUnfavoredVector_eq_of_quark_mem hq hq', sub_dotProduct, single_dotProduct, one_mul]
+  · simp only [zMoment, favored_eq_of_antiquark_mem hq' hq, unfavored_eq_of_antiquark_mem hq' hq,
+      favoredSubUnfavoredVector_eq_of_antiquark_mem hq' hq, sub_dotProduct, single_dotProduct,
+      one_mul]
 
 /-! ### Reindexing the combinations by conjugation -/
 

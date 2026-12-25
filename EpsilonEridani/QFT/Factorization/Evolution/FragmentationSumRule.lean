@@ -192,13 +192,12 @@ theorem IsMomentSolution.hasDerivAt_zMoment_favored_sub_zMoment_unfavored {Hadro
       zMoment (unfavored valence D) n h i (Real.exp τ) : ℝ) : ℂ) =
         favoredSubUnfavoredVector valence h i ⬝ᵥ
           fun s => ((zMoment D n h s (Real.exp τ) : ℝ) : ℂ) := fun τ => by
-    rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩
-    · simp only [zMoment, favored_eq_of_quark_mem hq hq', unfavored_eq_of_quark_mem hq hq',
-        favoredSubUnfavoredVector_eq_of_quark_mem hq hq', sub_dotProduct, single_dotProduct,
-        one_mul, Complex.ofReal_sub]
-    · simp only [zMoment, favored_eq_of_antiquark_mem hq' hq, unfavored_eq_of_antiquark_mem hq' hq,
-        favoredSubUnfavoredVector_eq_of_antiquark_mem hq' hq, sub_dotProduct, single_dotProduct,
-        one_mul, Complex.ofReal_sub]
+    rw [zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor hi, ← Complex.ofRealHom_eq_coe,
+      RingHom.map_dotProduct]
+    congr 1
+    ext s
+    simp only [Function.comp_apply, favoredSubUnfavoredVector_apply]
+    split_ifs <;> simp
   simp only [key]
   exact hD.hasDerivAt_dotProduct_of_mem_nonSingletSector hS
     (favoredSubUnfavoredVector_mem_nonSingletSector hi) τ
