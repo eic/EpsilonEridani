@@ -7,13 +7,15 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
+import EpsilonEridani.QFT.Factorization.Evolution.Kernel.Consistency
 
 /-!
 # The one-loop gluon coefficient for electromagnetic DIS
 
 The massless gluon coefficient of `F₂ / x` in the modified minimal subtraction scheme is an
 ordinary kernel with integrable logarithms at both endpoints. We give its pairing with test
-functions, the dependence on the factorization scale, and its first Mellin moment.
+functions and its scale dependence, including the shift of its Mellin moments for real `N ≥ 1`.
+We also compute its first moment.
 
 We use the normalization of Lappi, Mäntysaari, Paukkunen and Tevio,
 [*Next-to-leading order evolution of structure functions without PDFs*][lappi],
@@ -41,7 +43,7 @@ noncomputable def msbarF2Gluon (t : ℝ) : KernelForm :=
 
 /-- The regular part consists of a logarithmic term proportional to the leading-order
 quark-in-gluon kernel and a quadratic polynomial. -/
-theorem msbarF2Gluon_regular (t z : ℝ) :
+@[simp] theorem msbarF2Gluon_regular (t z : ℝ) :
     (msbarF2Gluon c t).regular z =
       (pqg c).regular z * (log (1 - z) - log z - t) + c.tF * (8 * z * (1 - z) - 1) :=
   (rfl)
@@ -59,22 +61,20 @@ theorem pairing_msbarF2Gluon (t : ℝ) (φ : ℝ → ℝ) :
       ∫ z in (0 : ℝ)..1, (msbarF2Gluon c t).regular z * φ z := by
   simp [KernelForm.pairing_def]
 
+private theorem intervalIntegrable_log_one_sub :
+    IntervalIntegrable (fun z : ℝ => log (1 - z)) volume 0 1 := by
+  simpa using intervalIntegrable_one_sub_pow_mul_log_one_sub_pow 0 1
+
 private theorem intervalIntegrable_pqg_regular_mul_log_sub_log :
-    IntervalIntegrable (fun z => (pqg c).regular z * (log (1 - z) - log z)) volume 0 1 := by
-  have href : IntervalIntegrable (fun z : ℝ => log (1 - z)) volume 0 1 := by
-    simpa using intervalIntegrable_one_sub_pow_mul_log_one_sub_pow 0 1
-  have hP : Continuous (pqg c).regular := by
-    rw [pqg_regular]
-    fun_prop
-  simpa only [mul_comm] using
-    (href.sub intervalIntegrable_log').mul_continuousOn hP.continuousOn
+    IntervalIntegrable (fun z => (pqg c).regular z * (log (1 - z) - log z)) volume 0 1 :=
+  (intervalIntegrable_log_one_sub.sub intervalIntegrable_log').continuousOn_mul
+    (continuous_pqg_regular c).continuousOn
 
 /-- The two logarithmic endpoint singularities are integrable, at every factorization scale. -/
 theorem intervalIntegrable_msbarF2Gluon_regular (t : ℝ) :
     IntervalIntegrable (msbarF2Gluon c t).regular volume 0 1 := by
-  have hP : Continuous (fun z => (pqg c).regular z * t) := by
-    simp only [pqg_regular]
-    fun_prop
+  have hP : Continuous (fun z => (pqg c).regular z * t) :=
+    (continuous_pqg_regular c).mul continuous_const
   have hpoly : Continuous (fun z : ℝ => c.tF * (8 * z * (1 - z) - 1)) := by fun_prop
   refine (((intervalIntegrable_pqg_regular_mul_log_sub_log c).sub
     (hP.intervalIntegrable 0 1)).add (hpoly.intervalIntegrable 0 1)).congr ?_
@@ -111,17 +111,29 @@ theorem hasDerivAt_pairing_msbarF2Gluon (t : ℝ) (φ : ℝ → ℝ)
   exact (hasDerivAt_mul_const (x := t) ((pqg c).pairing φ)).const_sub
     ((msbarF2Gluon c 0).pairing φ)
 
+/-- For real `N ≥ 1`, the Mellin moment shifts from its hard-scale value by
+`-t` times the leading-order quark-in-gluon moment. -/
+theorem moment_msbarF2Gluon (t : ℝ) {N : ℝ} (hN : 1 ≤ N) :
+    (msbarF2Gluon c t).moment N = (msbarF2Gluon c 0).moment N -
+      t * (c.tF * (N ^ 2 + N + 2) / (N * (N + 1) * (N + 2))) := by
+  have hpow : Continuous (fun z : ℝ => z ^ (N - 1)) :=
+    Real.continuous_rpow_const (sub_nonneg.mpr hN)
+  calc
+    _ = (msbarF2Gluon c 0).moment N - t * (pqg c).moment N := by
+      simp only [KernelForm.moment_def]
+      exact pairing_msbarF2Gluon_eq_sub c t _
+        ((intervalIntegrable_msbarF2Gluon_regular c 0).mul_continuousOn hpow.continuousOn)
+        (((continuous_pqg_regular c).mul hpow).intervalIntegrable 0 1)
+    _ = _ := by rw [moment_pqg c (zero_lt_one.trans_le hN)]
+
 private theorem integral_pqg_regular_mul_log_sub_log :
     ∫ z in (0 : ℝ)..1, (pqg c).regular z * (log (1 - z) - log z) = 0 := by
-  -- Reflection preserves the splitting kernel and reverses the logarithmic difference.
-  let f := fun z : ℝ => (pqg c).regular z * (log (1 - z) - log z)
-  have href : ∀ z, f (1 - z) = -f z := by
-    intro z
-    simp only [f, pqg_regular, sub_sub_cancel]
-    ring
-  have h := integral_comp_sub_left f (a := (0 : ℝ)) (b := 1) 1
-  simp only [href, sub_self, sub_zero, intervalIntegral.integral_neg] at h
-  exact neg_eq_self.mp h
+  have hP := (continuous_pqg_regular c).continuousOn (s := uIcc (0 : ℝ) 1)
+  simp only [mul_sub]
+  rw [integral_sub (intervalIntegrable_log_one_sub.continuousOn_mul hP)
+    (intervalIntegrable_log'.continuousOn_mul hP), sub_eq_zero]
+  simpa only [KernelForm.pairing_def, pqg_plusCoeff, pqg_deltaCoeff, zero_mul, add_zero] using
+    pairing_pqg_comp_one_sub (c := c) log
 
 private theorem moment_msbarF2Gluon_zero_scale_one :
     (msbarF2Gluon c 0).moment 1 = c.tF / 3 := by
@@ -146,17 +158,7 @@ private theorem moment_msbarF2Gluon_zero_scale_one :
 `-(2 T_F / 3) log (μ_F² / Q²)` at a general factorization scale. -/
 theorem moment_msbarF2Gluon_one (t : ℝ) :
     (msbarF2Gluon c t).moment 1 = c.tF / 3 - t * (2 * c.tF / 3) := by
-  have hP : (pqg c).moment 1 = 2 * c.tF / 3 := by
-    rw [moment_pqg c (by norm_num : (0 : ℝ) < 1)]
-    ring
-  have hintP : IntervalIntegrable (pqg c).regular volume 0 1 := by
-    rw [pqg_regular]
-    exact Continuous.intervalIntegrable (by fun_prop) 0 1
-  simp only [KernelForm.moment_def, sub_self, Real.rpow_zero] at hP ⊢
-  rw [pairing_msbarF2Gluon_eq_sub c t _
-    (by simpa using intervalIntegrable_msbarF2Gluon_regular c 0)
-    (by simpa using hintP), hP]
-  simpa only [KernelForm.moment_def, sub_self, Real.rpow_zero] using
-    congrArg (fun y : ℝ => y - t * (2 * c.tF / 3)) (moment_msbarF2Gluon_zero_scale_one c)
+  rw [moment_msbarF2Gluon c t le_rfl, moment_msbarF2Gluon_zero_scale_one]
+  ring
 
 end EpsilonEridani.QFT.Factorization.DIS
