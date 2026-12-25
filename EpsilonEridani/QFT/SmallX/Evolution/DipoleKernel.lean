@@ -73,10 +73,10 @@ its singularities and their cancellation.
   measurable, bounded, and Hölder of positive exponent near the endpoints, the BFKL integrand is
   integrable over the whole transverse plane.
 - `SmallX.not_integrableOn_dipoleKernel_mul_const` and
-  `SmallX.not_integrableOn_dipoleKernel_mul_add`: whenever the parent dipole scatters,
-  `N x y ≠ 0`, the virtual term is not integrable on any neighbourhood of the quark, and neither
-  are the real terms for an amplitude that is colour-transparent at the quark, `N x x = 0`, and
-  continuous there in each endpoint.
+  `SmallX.not_integrableOn_dipoleKernel_mul_add`: whenever a non-degenerate parent dipole,
+  `x ≠ y`, scatters, `N x y ≠ 0`, the virtual term is not integrable on any neighbourhood of
+  the quark, and neither are the real terms for an amplitude that is colour-transparent at the
+  quark, `N x x = 0`, and continuous there in each endpoint.
 - `SmallX.bfklOperator_add`, `SmallX.bfklOperator_sub`, `SmallX.bfklOperator_neg`,
   `SmallX.bfklOperator_smul`: linearity of the operator.
 - `SmallX.bfklOperator_self`, `SmallX.bfklOperator_comm`: the operator vanishes on the diagonal
@@ -393,8 +393,9 @@ theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα 
 
 /-! ### The separate divergences -/
 
-/-- The singularity of the dipole kernel at the quark is not integrable, on any neighbourhood of
-the quark, against any function that is continuous and non-zero there. -/
+/-- For a non-degenerate dipole, `x ≠ y`, the singularity of the dipole kernel at the quark is
+not integrable, on any neighbourhood of the quark, against any function that is continuous and
+non-zero there. -/
 theorem not_integrableOn_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace ℝ (Fin 2)}
     (hxy : x ≠ y) {g : EuclideanSpace ℝ (Fin 2) → ℝ} (hg : ContinuousAt g x) (hgx : g x ≠ 0)
     {s : Set (EuclideanSpace ℝ (Fin 2))} (hs : s ∈ 𝓝 x) :
@@ -444,18 +445,18 @@ theorem not_integrableOn_dipoleKernel_mul_of_continuousAt {x y : EuclideanSpace 
   rw [finrank_euclideanSpace_fin, Nat.cast_ofNat] at this
   exact lt_irrefl _ this
 
-/-- **The virtual term diverges.** If the parent dipole scatters, `N x y ≠ 0`, then the virtual
-term `‖x - y‖² / (‖x - z‖² ‖z - y‖²) N x y` is not integrable on any neighbourhood of the
-quark. -/
+/-- **The virtual term diverges.** If a non-degenerate parent dipole, `x ≠ y`, scatters,
+`N x y ≠ 0`, then the virtual term `‖x - y‖² / (‖x - z‖² ‖z - y‖²) N x y` is not integrable on
+any neighbourhood of the quark. -/
 theorem not_integrableOn_dipoleKernel_mul_const {x y : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y)
     (hN : N x y ≠ 0) {s : Set (EuclideanSpace ℝ (Fin 2))} (hs : s ∈ 𝓝 x) :
     ¬IntegrableOn (fun z ↦ dipoleKernel x y z * N x y) s :=
   not_integrableOn_dipoleKernel_mul_of_continuousAt hxy continuousAt_const hN hs
 
 /-- **The real terms diverge.** For a colour-transparent amplitude continuous in each endpoint
-at the quark, if the parent dipole scatters, `N x y ≠ 0`, then the real-emission term
-`‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y)` is not integrable on any neighbourhood of the
-quark: as `z → x` the daughter amplitudes tend to `N x x + N x y = N x y`. -/
+at the quark, if a non-degenerate parent dipole, `x ≠ y`, scatters, `N x y ≠ 0`, then the
+real-emission term `‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y)` is not integrable on any
+neighbourhood of the quark: as `z → x` the daughter amplitudes tend to `N x x + N x y = N x y`. -/
 theorem not_integrableOn_dipoleKernel_mul_add {x y : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y)
     (h₁ : ContinuousAt (N x) x) (h₂ : ContinuousAt (fun z ↦ N z y) x) (hdiag : N x x = 0)
     (hN : N x y ≠ 0) {s : Set (EuclideanSpace ℝ (Fin 2))} (hs : s ∈ 𝓝 x) :
