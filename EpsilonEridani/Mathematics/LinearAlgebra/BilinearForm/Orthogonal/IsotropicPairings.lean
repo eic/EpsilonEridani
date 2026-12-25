@@ -23,11 +23,12 @@ For a symmetric form `g` with `g p p > 0` that is negative semidefinite on `p^‚ä
 For a nondegenerate real form in finite dimension at least three, this describes the exact
 range of `c` at fixed `u`, including when the projection of `q` onto `p^‚ä•` vanishes.
 
-The bound applies TauCeti's Hodge inequality `LinearMap.BilinForm.apply_sq_le_of_apply_eq_zero`
-from `TauCeti.LinearAlgebra.BilinearForm.HodgeIndex` to the projections
-`LinearMap.BilinForm.orthogonalProjectionCompl g p`. The construction also uses TauCeti's
-`LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero` to obtain a strictly negative
-direction in the complement.
+`sub_apply_mul_div_sq_le` applies TauCeti's Hodge inequality
+`LinearMap.BilinForm.apply_sq_le_of_apply_eq_zero` to the projections
+`LinearMap.BilinForm.orthogonalProjectionCompl g p`. To obtain a strictly negative direction in
+the complement, `exists_apply_self_neg_of_two_lt_finrank` uses
+`LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero`. Both lemmas used by these proofs
+come from `TauCeti.LinearAlgebra.BilinearForm.HodgeIndex`.
 -/
 
 public section
