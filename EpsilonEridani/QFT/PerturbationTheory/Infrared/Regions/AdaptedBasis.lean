@@ -80,7 +80,6 @@ theorem IsLoopBasisAdapted.extend_inr (h : IsLoopBasisAdapted o hT a σ) (l : Le
     h.extend (.inr l) = σ (.inr l) := (rfl)
 
 /-- The full assignment recovers the original scaling on each edge outside the forest. -/
-@[simp]
 theorem IsLoopBasisAdapted.extend_chord (h : IsLoopBasisAdapted o hT a σ) (i : (E(G) \ T : Set β)) :
     h.extend (.inl (Set.inclusion Set.sdiff_subset i)) = σ (.inl i) := by
   simp
