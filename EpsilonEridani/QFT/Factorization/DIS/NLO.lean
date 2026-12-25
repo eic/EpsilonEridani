@@ -14,7 +14,7 @@ import EpsilonEridani.QFT.Factorization.Evolution.Kernel.Consistency
 
 The massless gluon coefficient of `F₂ / x` in the modified minimal subtraction scheme is an
 ordinary kernel with integrable logarithms at both endpoints. We give its pairing with test
-functions and its scale dependence, including the shift of its Mellin moments for real `N ≥ 1`.
+functions and its scale dependence, including the shift of its Mellin moments for real `N > 0`.
 We also compute its first moment.
 
 We use the normalization of Lappi, Mäntysaari, Paukkunen and Tevio,
@@ -60,10 +60,6 @@ theorem pairing_msbarF2Gluon (t : ℝ) (φ : ℝ → ℝ) :
     (msbarF2Gluon c t).pairing φ =
       ∫ z in (0 : ℝ)..1, (msbarF2Gluon c t).regular z * φ z := by
   simp [KernelForm.pairing_def]
-
-private theorem intervalIntegrable_log_one_sub :
-    IntervalIntegrable (fun z : ℝ => log (1 - z)) volume 0 1 := by
-  simpa using intervalIntegrable_one_sub_pow_mul_log_one_sub_pow 0 1
 
 private theorem intervalIntegrable_pqg_regular_mul_log_sub_log :
     IntervalIntegrable (fun z => (pqg c).regular z * (log (1 - z) - log z)) volume 0 1 :=
@@ -111,54 +107,65 @@ theorem hasDerivAt_pairing_msbarF2Gluon (t : ℝ) (φ : ℝ → ℝ)
   exact (hasDerivAt_mul_const (x := t) ((pqg c).pairing φ)).const_sub
     ((msbarF2Gluon c 0).pairing φ)
 
-/-- For real `N ≥ 1`, the Mellin moment shifts from its hard-scale value by
+/-- For real `N > 0`, the Mellin moment shifts from its hard-scale value by
 `-t` times the leading-order quark-in-gluon moment. -/
-theorem moment_msbarF2Gluon (t : ℝ) {N : ℝ} (hN : 1 ≤ N) :
+theorem moment_msbarF2Gluon_eq_sub (t : ℝ) {N : ℝ} (hN : 0 < N) :
     (msbarF2Gluon c t).moment N = (msbarF2Gluon c 0).moment N -
       t * (c.tF * (N ^ 2 + N + 2) / (N * (N + 1) * (N + 2))) := by
-  have hpow : Continuous (fun z : ℝ => z ^ (N - 1)) :=
-    Real.continuous_rpow_const (sub_nonneg.mpr hN)
+  have hNp : -1 < N - 1 := by linarith
+  have hpow : IntervalIntegrable (fun z : ℝ => z ^ (N - 1)) volume 0 1 :=
+    intervalIntegrable_rpow' hNp
+  have hlog : IntervalIntegrable (fun z : ℝ => z ^ (N - 1) * log z) volume 0 1 := by
+    simpa only [pow_one] using TauCeti.intervalIntegrable_rpow_mul_log_pow hNp 1
+  have hpoly : Continuous (fun z : ℝ => c.tF * (8 * z * (1 - z) - 1)) := by fun_prop
+  have h₀ : IntervalIntegrable (fun z => (msbarF2Gluon c 0).regular z * z ^ (N - 1))
+      volume 0 1 := by
+    refine ((((intervalIntegrable_rpow_mul_log_one_sub hNp).sub hlog).continuousOn_mul
+      (continuous_pqg_regular c).continuousOn).add
+      (hpow.continuousOn_mul hpoly.continuousOn)).congr ?_
+    intro z _
+    simp only [msbarF2Gluon_regular, sub_zero]
+    ring
   calc
     _ = (msbarF2Gluon c 0).moment N - t * (pqg c).moment N := by
       simp only [KernelForm.moment_def]
-      exact pairing_msbarF2Gluon_eq_sub c t _
-        ((intervalIntegrable_msbarF2Gluon_regular c 0).mul_continuousOn hpow.continuousOn)
-        (((continuous_pqg_regular c).mul hpow).intervalIntegrable 0 1)
-    _ = _ := by rw [moment_pqg c (zero_lt_one.trans_le hN)]
-
-private theorem integral_pqg_regular_mul_log_sub_log :
-    ∫ z in (0 : ℝ)..1, (pqg c).regular z * (log (1 - z) - log z) = 0 := by
-  have hP := (continuous_pqg_regular c).continuousOn (s := uIcc (0 : ℝ) 1)
-  simp only [mul_sub]
-  rw [integral_sub (intervalIntegrable_log_one_sub.continuousOn_mul hP)
-    (intervalIntegrable_log'.continuousOn_mul hP), sub_eq_zero]
-  simpa only [KernelForm.pairing_def, pqg_plusCoeff, pqg_deltaCoeff, zero_mul, add_zero] using
-    pairing_pqg_comp_one_sub (c := c) log
+      exact pairing_msbarF2Gluon_eq_sub c t _ h₀
+        (hpow.continuousOn_mul (continuous_pqg_regular c).continuousOn)
+    _ = _ := by rw [moment_pqg c hN]
 
 private theorem moment_msbarF2Gluon_zero_scale_one :
     (msbarF2Gluon c 0).moment 1 = c.tF / 3 := by
   let p := fun z : ℝ => c.tF * (8 * z * (1 - z) - 1)
   have hint : ∫ z in (0 : ℝ)..1, p z = c.tF / 3 := by
     calc
-      _ = ∫ z in (0 : ℝ)..1, -c.tF + (8 * c.tF) * z + (-8 * c.tF) * z ^ 2 +
-            0 * z ^ 3 := integral_congr fun z _ => by
+      _ = ∫ z in (0 : ℝ)..1, c.tF * (8 * (z - z ^ 2) - 1) := integral_congr fun z _ => by
         dsimp [p]
         ring
       _ = c.tF / 3 := by
-        simpa only [Real.rpow_zero, mul_one] using
-          (integral_cubic_mul_rpow (-c.tF) (8 * c.tF) (-8 * c.tF) 0
-            (by norm_num : (-1 : ℝ) < 0)).trans (by ring)
+        rw [intervalIntegral.integral_const_mul, integral_sub
+          ((by fun_prop : Continuous (fun z : ℝ => 8 * (z - z ^ 2))).intervalIntegrable 0 1)
+          (intervalIntegrable_const (c := (1 : ℝ))), intervalIntegral.integral_const_mul,
+          integral_sub (f := fun z : ℝ => z) (g := fun z : ℝ => z ^ 2)
+            (continuous_id.intervalIntegrable 0 1) ((continuous_id.pow 2).intervalIntegrable 0 1),
+          integral_id, integral_pow, intervalIntegral.integral_const]
+        norm_num
+        ring
   simp only [KernelForm.moment_def, sub_self, Real.rpow_zero, pairing_msbarF2Gluon, mul_one,
     msbarF2Gluon_regular, sub_zero]
   rw [integral_add (intervalIntegrable_pqg_regular_mul_log_sub_log c)
-    ((by fun_prop : Continuous p).intervalIntegrable 0 1),
-    integral_pqg_regular_mul_log_sub_log, zero_add, hint]
+    ((by fun_prop : Continuous p).intervalIntegrable 0 1), hint]
+  have hP := (continuous_pqg_regular c).continuousOn (s := uIcc (0 : ℝ) 1)
+  simp only [mul_sub]
+  -- The quark-in-gluon kernel is invariant under reflection `z ↦ 1 - z`.
+  rw [integral_sub (intervalIntegrable_log_one_sub.continuousOn_mul hP)
+    (intervalIntegrable_log'.continuousOn_mul hP),
+    integral_pqg_regular_mul_comp_one_sub (c := c) log, sub_self, zero_add]
 
 /-- The Mellin moment at `N = 1` is `T_F / 3` at the hard scale, with a shift
 `-(2 T_F / 3) log (μ_F² / Q²)` at a general factorization scale. -/
-theorem moment_msbarF2Gluon_one (t : ℝ) :
+@[simp] theorem moment_msbarF2Gluon_one (t : ℝ) :
     (msbarF2Gluon c t).moment 1 = c.tF / 3 - t * (2 * c.tF / 3) := by
-  rw [moment_msbarF2Gluon c t le_rfl, moment_msbarF2Gluon_zero_scale_one]
+  rw [moment_msbarF2Gluon_eq_sub c t zero_lt_one, moment_msbarF2Gluon_zero_scale_one]
   ring
 
 end EpsilonEridani.QFT.Factorization.DIS
