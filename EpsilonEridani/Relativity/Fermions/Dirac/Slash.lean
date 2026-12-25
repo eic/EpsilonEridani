@@ -22,13 +22,13 @@ Minkowski volume form, using the existing four-slash trace identity and PhyslibA
 `spaceTime.γ.Slash.slash` and the volume form normalized by ε₀₁₂₃ = −1,
 the coefficient is `4 i`.
 
-The spin tensor times `i` is half the commutator of two slashes in reverse order
-(`I_smul_endEquivMatrix_sigmaMatrix`). The lowered-index slash is linear, so it takes negations
-and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`).
-
 These identities are used in massless chiral-current spin traces. We also relate the
 upper-component slash in `spaceTime.γ.Slash` to Physlib’s lowered-component slash by
 similarity, so the trace identities apply in the latter convention as well.
+
+The spin tensor times `i` is half the commutator of two slashes in reverse order
+(`I_smul_endEquivMatrix_sigmaMatrix`). The lowered-index slash is linear, so it takes negations
+and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`).
 
 See Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §5.1.
 -/

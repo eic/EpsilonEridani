@@ -13,7 +13,9 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.Slash
 For an on-shell momentum `p` the numerator `/p + m` maps every spinor to a solution of
 `/p u = m u` and acts by `2m` on that solution space. Consequently, at nonzero mass,
 bilinears restricted to the two solution spaces are determined exactly by their matrices
-sandwiched between the outgoing and incoming numerators.
+sandwiched between the outgoing and incoming numerators; in particular a matrix whose sandwich is
+`c` times that of the identity has `c` times its bilinears
+(`diracBilinear_eq_mul_of_diracMassShellNumerator_mul_eq_smul`).
 
 Between the numerators the transfer slash `/p' - /p` vanishes, and the Gordon identity
 (`diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator`) trades the spin
@@ -335,5 +337,18 @@ theorem diracBilinear_eq_zero_of_diracMassShellNumerator_mul_eq_zero {p p' : Vec
       0 = diracMassShellNumerator p' m * (0 : Matrix (Fin 4) (Fin 4) ℂ) *
         diracMassShellNumerator p m)) v u hv hu
   simpa only [diracBilinear_zero] using he
+
+/-- At nonzero mass, a matrix whose mass-shell sandwich is `c` times that of the identity has
+`c` times the bilinear of the identity on every pair of physical spinors. -/
+theorem diracBilinear_eq_mul_of_diracMassShellNumerator_mul_eq_smul {p p' : Vector 3} {m : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) (hm : m ≠ 0)
+    {A : Matrix (Fin 4) (Fin 4) ℂ} {c : ℂ}
+    (h : diracMassShellNumerator p' m * A * diracMassShellNumerator p m =
+      c • (diracMassShellNumerator p' m * diracMassShellNumerator p m))
+    {v u : Fin 4 → ℂ} (hv : slash p' *ᵥ v = (m : ℂ) • v)
+    (hu : slash p *ᵥ u = (m : ℂ) • u) : diracBilinear v A u = c * diracBilinear v 1 u := by
+  rw [← diracBilinear_smul]
+  refine (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq hp hp' hm).mp ?_ v u hv hu
+  rw [h, mul_smul_comm, mul_one, smul_mul_assoc]
 
 end EpsilonEridani
