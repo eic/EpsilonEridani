@@ -20,6 +20,7 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -612,6 +613,17 @@ theorem continuous_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²) :
   simpa using differentiable_toContinuousLinearMap_tensorForceOperatorAt.continuous.clm_apply
     (continuous_const (y := χ))
 
+/-- At a real point `a`, the traceless quadratic `3 Xᵢ Xⱼ - δᵢⱼ r²` evaluates to the coefficient
+`3 aᵢ aⱼ - δᵢⱼ a ⬝ a` of `σᵢ ⊗ σⱼ` in `S₁₂(a)` (`tensorForceOperatorAt_eq_sum`). -/
+private theorem eval_ofReal_card_nsmul_X_mul_X_sub_ite_normSq {R : Type*} [CommRing R]
+    (f : ℝ →+* R) (a : Fin 3 → ℝ) (i j : Fin 3) :
+    MvPolynomial.eval (fun k ↦ f (a k))
+      (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
+        (if i = j then MvPolynomial.normSq (Fin 3) R else 0)) =
+      f (3 * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
+  rw [MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq]
+  split_ifs <;> simp [dotProduct, Fin.sum_univ_three, sq, map_ofNat]
+
 /-- **The orbital character of the tensor operator.** Every matrix element `⟪χ', S₁₂(r) χ⟫` of
 the quadratic tensor operator `S₁₂(r) = |r|² S₁₂(r̂)` is a harmonic homogeneous polynomial of
 degree two in the relative position `r`. On the unit sphere the matrix elements of `S₁₂(r̂)` are
@@ -627,23 +639,12 @@ theorem exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply
       (if i = j then MvPolynomial.normSq (Fin 3) ℂ else 0)),
     Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _
       (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j), fun a ↦ ?_⟩
-  have h (i j : Fin 3) : MvPolynomial.eval (fun k ↦ (a k : ℂ))
-      (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
-        (if i = j then MvPolynomial.normSq (Fin 3) ℂ else 0)) =
-      ((3 * a i * a j - if i = j then a ⬝ᵥ a else 0 : ℝ) : ℂ) := by
-    rw [MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq]
-    split_ifs <;> simp [dotProduct, Fin.sum_univ_three, sq]
+  have h := eval_ofReal_card_nsmul_X_mul_X_sub_ite_normSq Complex.ofRealHom a
+  simp only [Complex.ofRealHom_eq_coe] at h
   simp only [map_sum, MvPolynomial.smul_eval, h, tensorForceOperatorAt_eq_sum, LinearMap.sum_apply,
     LinearMap.smul_apply, inner_sum, inner_smul_right, mul_comm]
 
 variable (μ : Measure ℝ³) [μ.IsAddHaarMeasure]
-
-/-- The spin vector `S₁₂(n) χ` is integrable over the unit sphere. -/
-private theorem integrable_toSphere_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²) :
-    Integrable (fun x : sphere (0 : ℝ³) 1 ↦
-      tensorForceOperatorAt (x : ℝ³).ofLp χ) μ.toSphere :=
-  ((continuous_tensorForceOperatorAt_apply χ).comp
-    continuous_subtypeVal).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 /-- **The angular average of the tensor operator vanishes**: `∫_{S²} S₁₂(n) χ dσ(n) = 0`, since
 each coefficient `3 nᵢ nⱼ - δᵢⱼ` of `S₁₂(n)` is a spherical harmonic of degree two. Here `σ` is
@@ -659,13 +660,13 @@ theorem integral_toSphere_tensorForceOperatorAt_apply_eq_zero (χ : ℂ² ⊗[�
     refine (integral_congr_ae (ae_of_all _ fun x ↦ ?_)).trans
       (MvPolynomial.integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ
         (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j) two_ne_zero)
-    rw [MvPolynomial.sphereEval_apply, MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq]
-    split_ifs <;> simp [dotProduct, Fin.sum_univ_three, sq]
+    rw [MvPolynomial.sphereEval_apply]
+    exact (eval_ofReal_card_nsmul_X_mul_X_sub_ite_normSq (RingHom.id ℝ) _ i j).symm
   have hi (i j : Fin 3) : Integrable (fun x : sphere (0 : ℝ³) 1 ↦
       ((3 * (x : ℝ³) i * (x : ℝ³) j -
         if i = j then (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp
         else 0 : ℝ) : ℂ)) μ.toSphere := by
-    refine Continuous.integrable_of_hasCompactSupport ?_ (HasCompactSupport.of_compactSpace _)
+    refine Continuous.integrable_of_compactSpace ?_
     split_ifs <;> simp only [dotProduct, Fin.sum_univ_three] <;> fun_prop
   simp only [tensorForceOperatorAt_eq_sum, LinearMap.sum_apply, LinearMap.smul_apply]
   refine (integral_finsetSum _ fun i _ ↦ ?_).trans (Finset.sum_eq_zero fun i _ ↦ ?_)
@@ -679,7 +680,8 @@ theorem integral_toSphere_tensorForceOperatorAt_apply_eq_zero (χ : ℂ² ⊗[�
 theorem integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
     ∫ x : sphere (0 : ℝ³) 1,
       inner ℂ χ' (tensorForceOperatorAt (x : ℝ³).ofLp χ) ∂μ.toSphere = 0 := by
-  rw [integral_inner (integrable_toSphere_tensorForceOperatorAt_apply μ χ),
+  rw [integral_inner ((continuous_tensorForceOperatorAt_apply χ).comp'
+      continuous_subtypeVal).integrable_of_compactSpace,
     integral_toSphere_tensorForceOperatorAt_apply_eq_zero, inner_zero_right]
 
 /-- The angular average of `⟪S₁₂(n) χ', S₁₂(n) χ⟫` for `χ` in the spin triplet:
@@ -701,9 +703,10 @@ theorem integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorA
   simp_rw [h]
   rw [integral_sub (integrable_const _), integral_const_mul, integral_const_mul,
     integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero, integral_const]
-  · simp [Measure.real]
+  · simp only [Complex.real_smul, mul_zero, sub_zero]
     ring
-  · exact ((integrable_toSphere_tensorForceOperatorAt_apply μ χ).const_inner χ').const_mul 2
+  · exact ((((continuous_tensorForceOperatorAt_apply χ).comp'
+      continuous_subtypeVal).integrable_of_compactSpace).const_inner χ').const_mul 2
 
 end AngularAverage
 

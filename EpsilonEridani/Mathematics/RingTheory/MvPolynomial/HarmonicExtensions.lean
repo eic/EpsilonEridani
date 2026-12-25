@@ -161,6 +161,7 @@ theorem finrank_harmonicSubmodule_of_card_eq_three {K : Type*} [Field K] [CharZe
     omega
 
 /-- The Laplacian of a product of two variables: `Δ (Xᵢ Xⱼ) = 2 δᵢⱼ`. -/
+@[simp]
 theorem laplacian_X_mul_X [DecidableEq σ] (i j : σ) :
     laplacian (X i * X j : MvPolynomial σ R) = if i = j then 2 else 0 := by
   rw [laplacian_mul, laplacian_X, laplacian_X, zero_mul, mul_zero, add_zero, zero_add]
