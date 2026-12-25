@@ -237,10 +237,8 @@ theorem isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation {αs : Run
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
   have hfconv (t : Species Flavor) :
       Convolution.MellinDisConvergent (fun w => D h t w (Real.exp τ)) ((n + 1 : ℕ) : ℂ) := by
-    have hre : ((n + 1 : ℕ) : ℂ).re - 1 = n := by
-      rw [Complex.natCast_re, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
-    rw [Convolution.mellinDisConvergent_iff_integrableOn_rpow_mul, hre]
-    simpa only [Real.rpow_natCast] using hint t τ
+    rw [hcast]
+    exact Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ)
   have hmellin := mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast c (n := n + 1)
     (by omega) hfconv fun t => by rw [hcast]; exact hplus t τ
   rw [hcast] at hmellin
@@ -278,7 +276,8 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
   have key := isMomentSolution_zMoment_of_isLOTimelikeDGLAPLogScaleEquation c hD le_rfl (S := S)
     rfl (by rw [h2]) h (by simpa only [pow_one] using hint h) (by rw [h2]; exact hplus h)
     (by simpa only [pow_one] using hbound h)
-  rwa [Nat.cast_one, ← momentumMomentIndex_eq_one] at key
+  rw [momentumMomentIndex_eq_one]
+  simpa only [Nat.cast_one] using key
 
 end LeadingOrder
 

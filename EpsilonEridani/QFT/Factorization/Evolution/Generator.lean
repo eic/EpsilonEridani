@@ -383,21 +383,6 @@ theorem mellinDis_dglapGenerator_loKernelMatrix {f : Species Flavor → ℝ → 
     (mellinDisConvergent_pgq_regular c hσ1) (mellinDisConvergent_pgg_regular c hσ1) hf
     fun _ t => Or.inr (hint t)
 
-omit [Fintype Flavor] in
-/-- At a natural index `n ≥ 2` the flavour-blind matrix of the leading-order kernel moments
-`M[P_qq](n)`, `M[P_qg](n)`, `M[P_gq](n)`, `M[P_gg](n)` is that of the anomalous dimensions
-`γ_qq(n)`, `γ_qg(n)`, `γ_gq(n)`, `γ_gg(n)`. -/
-theorem flavorBlindMatrix_moment_natCast_eq_gamma {n : ℕ} (hn : 2 ≤ n) :
-    flavorBlindMatrix (Flavor := Flavor) ((pqq c).moment n : ℂ) ((pqg c).moment n)
-        ((pgq c).moment n) ((pgg c).moment n) =
-      flavorBlindMatrix (gammaQQ c n) (gammaQG c n) (gammaGQ c n) (gammaGG c n) := by
-  have hn0ℕ : 0 < n := by omega
-  have hn1ℕ : 1 < n := by omega
-  have hqg := gammaQG_ofReal_eq_moment c (Nat.cast_pos.mpr hn0ℕ : (0 : ℝ) < n)
-  have hgq := gammaGQ_ofReal_eq_moment c (Nat.one_lt_cast.mpr hn1ℕ : (1 : ℝ) < n)
-  simp only [Complex.ofReal_natCast] at hqg hgq
-  rw [← gammaQQ_natCast_eq_moment c hn0ℕ.ne', ← hqg, ← hgq, ← gammaGG_natCast_eq_moment c hn]
-
 /-- **The moment transform intertwines the leading-order generator with the anomalous-dimension
 matrix.** At a natural index `n ≥ 2`, under the hypotheses of
 `mellinDis_dglapGenerator_loKernelMatrix`, `M[A f](n) = γ(n) M[f](n)`, with `γ(n)` the
@@ -553,7 +538,8 @@ system with log-scale coupling `τ ↦ αs(e^τ)`. Suppose that at every log sca
 integrands `x ^ n f_j(x)` are integrable on `(0, 1]`, the moment integrand of the right-hand side
 is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the
 scale, and the Mellin transform at `n + 1` intertwines the generator of `C` with `S.gamma n`.
-Then the `n`-th moments `τ ↦ (mellinMoment f n j (e^τ))_j` solve `S` at index `n`. -/
+Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S`
+at index `n`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {S : DglapMomentSystem ι}
@@ -565,14 +551,15 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_mellinMoment
     (hC : ∀ τ, (fun i => Convolution.mellinDis
         (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
       S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
-    IsMomentSolution S n fun τ j => ((PDF.mellinMoment f n j (Real.exp τ) : ℝ) : ℂ) := by
+    IsMomentSolution S n (momentVector f n) := by
   intro i τ
   obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
   have hA := hf.hasDerivAt_mellinMoment
     (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
   -- The moment of the right-hand side is the coupling times the Mellin transform of the generator.
   have hvalue : ((∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ : ℝ) : ℂ) =
-      momentRhs S n τ (fun j => ((PDF.mellinMoment f n j (Real.exp τ) : ℝ) : ℂ)) i := by
+      momentRhs S n τ (momentVector f n τ) i := by
+    unfold momentVector
     simp_rw [dglapGeneratorRhsLogScale_def, mul_left_comm _ (αs (Real.exp τ) / (2 * Real.pi)),
       integral_const_mul]
     rw [momentRhs_eq_smul_mulVec, Pi.smul_apply, smul_eq_mul, hα, Complex.ofReal_mul,

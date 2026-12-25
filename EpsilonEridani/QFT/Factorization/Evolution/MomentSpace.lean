@@ -472,7 +472,7 @@ theorem sumRule_conserved {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N
 same sum rule sits at `N = 2`. -/
 def momentumMomentIndex : ℂ := 1
 
-/-- The value of `momentumMomentIndex`, whose body is not exposed. -/
+/-- The value of `momentumMomentIndex`, for rewriting without unfolding the definition. -/
 theorem momentumMomentIndex_eq_one : momentumMomentIndex = 1 :=
   (rfl)
 
@@ -603,8 +603,9 @@ def momentVector (f : EpsilonEridani.Particles.Parton.PDF.Pdf Flavor) (n : ℕ) 
 index `n`, with real anomalous dimensions `γ`.
 
 Neither field is an opaque proposition: `derivMoment` is the interchange of the
-`τ`-derivative with the moment integral (differentiation under the integral sign, which
-needs dominated-convergence hypotheses not available in this development), and
+`τ`-derivative with the moment integral (differentiation under the integral sign; for the
+generator form of the equation it is derived under a domination hypothesis in
+`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`), and
 `mellinFactorization` is the Mellin convolution theorem for the collinear kernel, which is
 the target of task `task/e1-mellin-convolution`. Once that task lands, both become
 derivable from integrability assumptions on `f` and `P` rather than assumed. -/
