@@ -105,13 +105,8 @@ theorem coeff_symanzikU [Finite E(G)] (n : β →₀ ℕ) :
     (symanzikU R G).coeff n =
       if ∃ F, G.IsSpanningForest F ∧ ⇑n = (E(G) \ F).indicator 1 then 1 else 0 := by
   rw [symanzikU_eq_basisGeneratingPolynomial_dual, coeff_basisGeneratingPolynomial]
-  -- The bases of the dual cycle matroid are the complements `E(G) \ F` of spanning forests.
-  have hdual (B : Set β) :
-      (cycleMatroid G)✶.IsBase B ↔ ∃ F, G.IsSpanningForest F ∧ E(G) \ F = B := by
-    simpa [cycleMatroid_isBase_iff] using
-      Set.ext_iff.mp (setOfPred_dual_isBase_eq (M := cycleMatroid G)) B
   refine if_congr ?_ rfl rfl
-  simp only [hdual]
+  simp only [dual_cycleMatroid_isBase_iff]
   grind
 
 /-- Every coefficient of the first Symanzik polynomial is `0` or `1`. -/

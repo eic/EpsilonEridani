@@ -32,7 +32,7 @@ Kirchhoff polynomial of Bogner–Weinzierl, and the duality is their relation `U
 
 Sums over bases are taken as finite sums (`finsum`), so the definition needs no finiteness
 assumption. The reindexing of sums over the bases of the dual
-(`Matroid.finsum_mem_setOfPred_isBase_dual`) and `Matroid.basisGeneratingPolynomial_dual` hold for
+(`Matroid.finsum_mem_setOfPred_dual_isBase`) and `Matroid.basisGeneratingPolynomial_dual` hold for
 every matroid; the `Finset`-sum form, the coefficients, the evaluation, duality and relabelling
 results assume `M.Finite`.
 
@@ -47,6 +47,8 @@ results assume `M.Finite`.
   exponent is the indicator function of a base and `0` otherwise.
 * `Matroid.basisGeneratingPolynomial_dual`: the polynomial of `M✶` as the sum over the bases `B` of
   `M` of the products of the variables outside `B`.
+* `Matroid.map_basisGeneratingPolynomial`: the image under a ring homomorphism is the sum over the
+  bases of the products of the images of the variables.
 * `Matroid.eval_basisGeneratingPolynomial`: the value at a point is the sum over the bases of the
   products of the coordinates.
 * `Matroid.eval_basisGeneratingPolynomial_dual`: the duality `P_{M✶}(x) = (∏ x) * P_M(x⁻¹)` at a
@@ -102,7 +104,7 @@ theorem coeff_basisGeneratingPolynomial [M.Finite] (n : α →₀ ℕ) :
   have hcoeff : ∀ B, M.IsBase B →
       (∏ᶠ e ∈ B, (X e : MvPolynomial α R)).coeff n = if ⇑n = B.indicator 1 then 1 else 0 := by
     intro B hB
-    have hBf := M.ground_finite.subset hB.subset_ground
+    have hBf := hB.finite
     have hprod := prod_X_pow (R := R) (fun _ => 1) hBf.toFinset
     simp only [pow_one] at hprod
     rw [finprod_mem_eq_finite_toFinset_prod _ hBf, hprod, coeff_monomial]
@@ -123,7 +125,7 @@ theorem mem_support_basisGeneratingPolynomial_iff [Nontrivial R] [M.Finite] {n :
 
 /-- A sum over the bases of the dual matroid is the sum over the bases `B` of `M` of the summand
 at their complements `M.E \ B`. -/
-theorem finsum_mem_setOfPred_isBase_dual {S : Type*} [AddCommMonoid S] (g : Set α → S) :
+theorem finsum_mem_setOfPred_dual_isBase {S : Type*} [AddCommMonoid S] (g : Set α → S) :
     ∑ᶠ B ∈ {B | M✶.IsBase B}, g B = ∑ᶠ B ∈ {B | M.IsBase B}, g (M.E \ B) := by
   have hinj : InjOn (M.E \ ·) {B | M.IsBase B} := fun B hB B' hB' h => by
     simpa only [sdiff_sdiff_cancel_left hB.subset_ground,
@@ -136,18 +138,22 @@ variable (R) in
 outside `B`. -/
 theorem basisGeneratingPolynomial_dual (M : Matroid α) :
     M✶.basisGeneratingPolynomial R = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ M.E \ B, X e := by
-  rw [basisGeneratingPolynomial_def, finsum_mem_setOfPred_isBase_dual]
+  rw [basisGeneratingPolynomial_def, finsum_mem_setOfPred_dual_isBase]
+
+/-- The image of the basis generating polynomial under a ring homomorphism `φ` is
+`∑_B ∏_{e ∈ B} φ (X e)`, the sum over the bases. -/
+theorem map_basisGeneratingPolynomial {S : Type*} [CommSemiring S] [M.Finite]
+    (φ : MvPolynomial α R →+* S) :
+    φ (M.basisGeneratingPolynomial R) = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ B, φ (X e) := by
+  rw [basisGeneratingPolynomial_def]
+  exact (φ.toAddMonoidHom.map_finsum_mem _ finite_setOfPred_isBase).trans
+    (finsum_mem_congr rfl fun B hB => φ.toMonoidHom.map_finprod_mem _ hB.finite)
 
 /-- **Values of the basis generating polynomial.** At a point `x`, the basis generating
 polynomial takes the value `∑_B ∏_{e ∈ B} x e`, the sum over the bases. -/
 theorem eval_basisGeneratingPolynomial [M.Finite] (x : α → R) :
     eval x (M.basisGeneratingPolynomial R) = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ B, x e := by
-  rw [basisGeneratingPolynomial_def]
-  refine ((eval x).toAddMonoidHom.map_finsum_mem _ finite_setOfPred_isBase).trans
-    (finsum_mem_congr rfl fun B hB => ?_)
-  refine ((eval x).toMonoidHom.map_finprod_mem _
-    (M.ground_finite.subset hB.subset_ground)).trans ?_
-  simp
+  simp [map_basisGeneratingPolynomial]
 
 /-- **Duality.** At a point `x` of a semifield whose coordinates on the ground set are non-zero,
 the basis generating polynomial of the dual matroid is
@@ -156,7 +162,7 @@ theorem eval_basisGeneratingPolynomial_dual {K : Type*} [Semifield K] [M.Finite]
     (hx : ∀ e ∈ M.E, x e ≠ 0) :
     eval x (M✶.basisGeneratingPolynomial K) =
       (∏ᶠ e ∈ M.E, x e) * eval x⁻¹ (M.basisGeneratingPolynomial K) := by
-  rw [eval_basisGeneratingPolynomial, finsum_mem_setOfPred_isBase_dual,
+  rw [eval_basisGeneratingPolynomial, finsum_mem_setOfPred_dual_isBase,
     eval_basisGeneratingPolynomial, mul_finsum_mem' _ _ finite_setOfPred_isBase]
   refine finsum_mem_congr rfl fun B hB => ?_
   -- On a base `B`, the product over `M.E` splits into the products over `B` and `M.E \ B`.
@@ -164,16 +170,15 @@ theorem eval_basisGeneratingPolynomial_dual {K : Type*} [Semifield K] [M.Finite]
   have hone : ∏ᶠ e ∈ B, x e * x⁻¹ e = 1 := finprod_mem_eq_one_of_forall_eq_one fun e he => by
     rw [Pi.inv_apply, mul_inv_cancel₀ (hx e (hB.subset_ground he))]
   rw [← finprod_mem_mul_sdiff hB.subset_ground hE, mul_right_comm,
-    ← finprod_mem_mul_distrib (hE.subset hB.subset_ground), hone, one_mul]
+    ← finprod_mem_mul_distrib hB.finite, hone, one_mul]
 
 /-- **Relabelling.** Mapping a matroid along a function `f` injective on its ground set renames
 the variables of its basis generating polynomial along `f`. -/
 @[simp]
 theorem basisGeneratingPolynomial_map [M.Finite] (f : α → β) (hf : InjOn f M.E) :
     (M.map f hf).basisGeneratingPolynomial R = rename f (M.basisGeneratingPolynomial R) := by
-  rw [basisGeneratingPolynomial_def, basisGeneratingPolynomial_def]
-  refine Eq.symm (((rename (R := R) f).toRingHom.toAddMonoidHom.map_finsum_mem _
-    finite_setOfPred_isBase).trans ?_)
+  rw [basisGeneratingPolynomial_def, ← AlgHom.coe_toRingHom (rename f),
+    map_basisGeneratingPolynomial]
   have himage : {B | (M.map f hf).IsBase B} = (f '' ·) '' {B | M.IsBase B} := by
     ext B
     simp [eq_comm]
@@ -181,8 +186,6 @@ theorem basisGeneratingPolynomial_map [M.Finite] (f : α → β) (hf : InjOn f M
   rw [himage, finsum_mem_image hinj]
   refine finsum_mem_congr rfl fun B hB => ?_
   rw [finprod_mem_image (hf.mono hB.subset_ground)]
-  refine ((rename (R := R) f).toRingHom.toMonoidHom.map_finprod_mem _
-    (M.ground_finite.subset hB.subset_ground)).trans ?_
   simp
 
 end Matroid
