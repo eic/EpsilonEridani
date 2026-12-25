@@ -41,16 +41,16 @@ their `b`-average is the second moment of `w_a` under the law of the mixture for
 whose mixture vanishes only where `f` does, `2 M(a) ≤ M(b) + ∑ i, b i W_i(a)`
 (`two_mul_weightSecondMoment_mixture_le`). Hence:
 
-* `weightSecondMoment_mixture_le_of_channelMoment_le`: channel weights `a` at which no channel
-  moment exceeds the finite second moment `M(a)` minimise that second moment among channel weights
-  in the simplex whose mixture vanishes only where `f` does.
-* `weightSecondMoment_mixture_le_of_channelMoment_eq`: in particular, channel weights `a` in the
-  simplex at which all channel moments take a common finite value minimise it among channel
-  weights in the simplex whose mixture vanishes only where `f` does, and that common value is the
-  second moment
-  (`weightSecondMoment_mixture_eq_of_channelMoment_eq`).
+* `weightSecondMoment_mixture_le_of_channelMoment_le`: if no channel moment at `a` exceeds the
+  finite second moment `M(a)`, then `M(a) ≤ M(b)` for every `b` in the simplex whose mixture
+  vanishes only where `f` does. When `a` itself lies in the simplex and its mixture vanishes only
+  where `f` does, `a` therefore minimises the second moment over that class.
+* `weightSecondMoment_mixture_le_of_channelMoment_eq`: in particular, if `a` lies in the simplex
+  and all channel moments at `a` take a common finite value, then `M(a) ≤ M(b)` for every such `b`,
+  and that common value is `M(a)` (`weightSecondMoment_mixture_eq_of_channelMoment_eq`).
 * `variance_weight_mixture_le_of_channelMoment_le` and
-  `variance_weight_mixture_le_of_channelMoment_eq`: the same minimality for the variance.
+  `variance_weight_mixture_le_of_channelMoment_eq`: the same comparison for the variance, where
+  both mixtures are required to vanish only where `f` does, so `a` is a minimiser.
 * `channelMoment_of_ae_eq_mul_mixture`: for a target proportional to the mixture,
   `f = c · ∑ i, a i g i`, with finite channel weights in the simplex, all non-zero, and normalised,
   almost everywhere finite channels, every channel moment is `c²`, so the condition is met.
@@ -178,9 +178,8 @@ theorem variance_weight_mixture (ha1 : ∑ i, a i = 1) (hg : ∀ i, AEMeasurable
     (hg1 : ∀ i, ∫⁻ x, g i x ∂μ = 1) (hfa : ∀ᵐ x ∂μ, mixture a g x = 0 → f x = 0)
     (hw : MemLp (weight f (mixture a g)) 2 (μ.withDensity (mixture a g))) :
     variance (weight f (mixture a g)) (μ.withDensity (mixture a g)) =
-      ∫ x, f x ^ 2 / (∑ i, a i * g i x).toReal ∂μ - (∫ x, f x ∂μ) ^ 2 := by
-  simp_rw [← mixture_apply]
-  exact variance_weight (aemeasurable_mixture hg) (lintegral_mixture_eq_one ha1 hg hg1) hfa hw
+      ∫ x, f x ^ 2 / (mixture a g x).toReal ∂μ - (∫ x, f x ∂μ) ^ 2 :=
+  variance_weight (aemeasurable_mixture hg) (lintegral_mixture_eq_one ha1 hg hg1) hfa hw
 
 /-- The *channel moment* `W_i(a)` of Kleiss and Pittau: the extended second moment of the
 multi-channel weight `weight f (mixture a g)` under the law `μ.withDensity (g i)` of channel `i`.
@@ -201,8 +200,7 @@ second moment of the weight under its own law. -/
 theorem sum_mul_channelMoment (hg : ∀ i, AEMeasurable (g i) μ) :
     ∑ i, b i * channelMoment f μ a g i =
       weightSecondMoment f (mixture a g) (μ.withDensity (mixture b g)) := by
-  simp_rw [channelMoment_def, weightSecondMoment_def]
-  exact (lintegral_withDensity_mixture hg _).symm
+  simp [withDensity_mixture hg, channelMoment_def]
 
 /-- **Comparison of channel weights.** For any channel weights `a` and `b`, with the mixture for
 `b` vanishing only where `f` does, twice the extended second moment of the weight for `a` is at
@@ -216,9 +214,10 @@ theorem two_mul_weightSecondMoment_mixture_le (hf : AEMeasurable f μ)
   exact two_mul_weightSecondMoment_le hf (aemeasurable_mixture hg) (aemeasurable_mixture hg) hfb
 
 /-- **The Kleiss–Pittau condition, sufficient half.** If no channel moment at the channel weights
-`a` exceeds the (finite) extended second moment of the weight for `a`, then `a` minimises that
-second moment among all channel weights `b` in the simplex whose mixture vanishes only where `f`
-does. -/
+`a` exceeds the (finite) extended second moment of the weight for `a`, then that second moment is
+at most the one for any channel weights `b` in the simplex whose mixture vanishes only where `f`
+does. When `a` itself lies in the simplex and its mixture vanishes only where `f` does, `a`
+therefore minimises the second moment over that class. -/
 theorem weightSecondMoment_mixture_le_of_channelMoment_le (hb1 : ∑ i, b i = 1)
     (hf : AEMeasurable f μ) (hg : ∀ i, AEMeasurable (g i) μ)
     (hfb : ∀ᵐ x ∂μ, mixture b g x = 0 → f x = 0)
@@ -263,9 +262,11 @@ theorem channelMoment_of_ae_eq_mul_mixture (i : ι) (ha : a i ≠ 0) (ha_top : �
     rw [Pi.mul_apply, weight_apply, hfx,
       mul_div_cancel_right₀ _ (ENNReal.toReal_ne_zero.2 ⟨hm0, hmx.ne⟩), mul_comm]
 
-/-- **Equal channel moments are optimal.** Channel weights `a` in the simplex at which all channel
-moments take a common finite value minimise the extended second moment of the weight among all
-channel weights `b` in the simplex whose mixture vanishes only where `f` does. -/
+/-- **Equal channel moments are optimal.** If all channel moments at channel weights `a` in the
+simplex take a common finite value, then the extended second moment of the weight for `a` is at
+most the one for any channel weights `b` in the simplex whose mixture vanishes only where `f` does.
+When the mixture for `a` also vanishes only where `f` does, `a` therefore minimises the second
+moment over that class. -/
 theorem weightSecondMoment_mixture_le_of_channelMoment_eq (ha1 : ∑ i, a i = 1)
     (hb1 : ∑ i, b i = 1) (hf : AEMeasurable f μ) (hg : ∀ i, AEMeasurable (g i) μ)
     (hfb : ∀ᵐ x ∂μ, mixture b g x = 0 → f x = 0)

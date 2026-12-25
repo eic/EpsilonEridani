@@ -159,14 +159,17 @@ theorem toReal_mul_weight_sq (f : α → ℝ) (g : α → ℝ≥0∞) (x : α) :
   · rw [weight_apply]
     field_simp
 
-/-- **Comparison of two proposals, pointwise.** For proposal densities `g` and `h` finite at `x`,
-with `h` vanishing at `x` only if `f` does, `2 g w_g² ≤ h (w_h² + w_g²)`, where `w_g` and `w_h`
-are the two importance weights at `x`. Both sides are multiples of `h`'s density and the gap is
-`h (w_h - w_g)²`. -/
-theorem two_mul_toReal_mul_weight_sq_le {h : α → ℝ≥0∞} {x : α} (hg : g x ≠ ∞) (hh : h x ≠ ∞)
+/-- **Comparison of two proposals, pointwise.** For proposal densities `g` and `h`, with `h`
+finite at `x` and vanishing there only if `f` does, `2 g w_g² ≤ h (w_h² + w_g²)`, where `w_g` and
+`w_h` are the two importance weights at `x` and densities are read in `ℝ` through `toReal`. Where
+`g x` is finite the gap is `h (w_h - w_g)²`; where it is infinite the left-hand side is `0`. -/
+theorem two_mul_toReal_mul_weight_sq_le {h : α → ℝ≥0∞} {x : α} (hh : h x ≠ ∞)
     (hfh : h x = 0 → f x = 0) :
     2 * ((g x).toReal * weight f g x ^ 2) ≤
       (h x).toReal * (weight f h x ^ 2 + weight f g x ^ 2) := by
+  rcases eq_or_ne (g x) ∞ with hg | hg
+  · rw [hg, ENNReal.toReal_top, zero_mul, mul_zero]
+    positivity
   -- `g w_g² = f w_g = h w_h w_g`, which is at most `h (w_h² + w_g²) / 2`.
   have hgw : (g x).toReal * weight f g x ^ 2 = (h x).toReal * weight f h x * weight f g x := by
     rw [toReal_mul_weight hh hfh]
@@ -194,7 +197,7 @@ theorem two_mul_mul_ofReal_weight_sq_le {h : α → ℝ≥0∞} {x : α} (hfh : 
       = ENNReal.ofReal (2 * ((g x).toReal * weight f g x ^ 2)) := by
         simp [ENNReal.ofReal_mul, hg]
     _ ≤ ENNReal.ofReal ((h x).toReal * (weight f h x ^ 2 + weight f g x ^ 2)) :=
-        ENNReal.ofReal_le_ofReal (two_mul_toReal_mul_weight_sq_le hg hh hfh)
+        ENNReal.ofReal_le_ofReal (two_mul_toReal_mul_weight_sq_le hh hfh)
     _ = _ := by
         rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hh,
           ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _), mul_add]
@@ -297,6 +300,18 @@ module. -/
 theorem weightSecondMoment_def (f : α → ℝ) (g : α → ℝ≥0∞) (ν : Measure α) :
     weightSecondMoment f g ν = ∫⁻ x, ENNReal.ofReal (weight f g x ^ 2) ∂ν :=
   (rfl)
+
+/-- The extended second moment is additive in the measure over finite sums. -/
+@[simp]
+theorem weightSecondMoment_finsetSum_measure {ι : Type*} (s : Finset ι) (ν : ι → Measure α) :
+    weightSecondMoment f g (∑ i ∈ s, ν i) = ∑ i ∈ s, weightSecondMoment f g (ν i) := by
+  simp [weightSecondMoment_def]
+
+/-- The extended second moment is homogeneous in the measure. -/
+@[simp]
+theorem weightSecondMoment_smul_measure (c : ℝ≥0∞) (ν : Measure α) :
+    weightSecondMoment f g (c • ν) = c * weightSecondMoment f g ν := by
+  simp [weightSecondMoment_def]
 
 /-- The weight is square-integrable under the proposal law exactly when its extended second moment
 `weightSecondMoment f g (μ.withDensity g)` is finite. -/
