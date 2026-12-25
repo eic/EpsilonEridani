@@ -50,39 +50,17 @@ private theorem average_inv_sq_of_future {p : Lorentz.Vector 3}
   · have : NeZero σ := ⟨Measure.toSphere_ne_zero _⟩
     simp [hz, r, average_const]
   have hr : 0 < r := norm_pos_iff.mpr hz
-  -- The sphere formula needs global continuity. Clamping at `r < a` avoids the pole
-  -- at `a` and preserves the values on the entire directional range `[-r, r]`.
-  let f (s : ℝ) := ((a - min s r) ^ 2)⁻¹
-  have hf : Continuous f := by
-    apply Continuous.inv₀ (by fun_prop)
-    intro s
-    exact pow_ne_zero _ (sub_pos.mpr ((min_le_right s r).trans_lt har)).ne'
-  have hmean :
-      (⨍ n : ↥S², ((a - ⟪z, n.val⟫_ℝ) ^ 2)⁻¹ ∂σ) =
-        ⨍ n : ↥S², f ⟪z, n.val⟫_ℝ ∂σ := by
-    congr 1 with n
-    have hn : ‖n.val‖ = 1 := norm_eq_of_mem_sphere n
-    have h : ⟪z, n.val⟫_ℝ ≤ r := by
-      simpa only [hn, mul_one] using real_inner_le_norm z n.val
-    simp only [f, min_eq_left h]
-  have hint : (∫ s in (-r)..r, f s) = (2 * r) * ((a + r) * (a - r))⁻¹ := by
-    have h := intervalIntegral.mul_integral_comp_mul_add (f := f) (a := 0) (b := 1) (2 * r) (-r)
-    have hright : 2 * r * 1 + -r = r := by ring
-    simp only [mul_zero, zero_add, hright] at h
-    rw [← h, ← integral_inv_sq_lineMap (a := a + r) (b := a - r)
-      (notMem_uIcc_of_lt (by linarith) (sub_pos.mpr har))]
-    congr 1
-    apply intervalIntegral.integral_congr
-    intro t ht
-    rw [uIcc_of_le zero_le_one] at ht
-    have ht' : 2 * r * t + -r ≤ r := by nlinarith [mul_nonneg hr.le (sub_nonneg.mpr ht.2)]
-    simp only [f, min_eq_left ht', AffineMap.lineMap_apply_ring]
-    ring_nf
-  have hnorm : ‖z‖ = r := rfl
-  rw [hmean, average_inner_toSphere_three hf hz, hnorm, hint, smul_eq_mul]
-  have hfactor : (a + r) * (a - r) = a ^ 2 - r ^ 2 := by ring
-  rw [hfactor]
-  field_simp [hr.ne']
+  have hpole : a ∉ Icc (-r) r := fun hs => har.not_ge hs.2
+  have hf : ContinuousOn (fun s : ℝ => ((a - s) ^ 2)⁻¹) (Icc (-r) r) := by
+    refine ContinuousOn.inv₀ (by fun_prop) fun s hs => ?_
+    exact pow_ne_zero _ (sub_pos.mpr (hs.2.trans_lt har)).ne'
+  rw [average_inner_toSphere_three hf hz, smul_eq_mul]
+  change (2 * r)⁻¹ * (∫ s in (-r)..r, ((a - s) ^ 2)⁻¹) = (a ^ 2 - r ^ 2)⁻¹
+  rw [integral_inv_sq_sub (by simpa only [uIcc_of_le (neg_le_self hr.le)] using hpole)]
+  have hfactor : a ^ 2 - r ^ 2 = (a + r) * (a - r) := by ring
+  rw [hfactor, sub_neg_eq_add]
+  field_simp [hr.ne', (sub_pos.mpr har).ne', (by linarith : 0 < a + r).ne']
+  ring
 
 /-- The angular mean of the inverse squared photon denominator at unit photon energy
 is the inverse mass squared for a timelike momentum in either time cone. -/

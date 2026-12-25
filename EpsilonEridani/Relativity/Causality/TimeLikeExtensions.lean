@@ -23,8 +23,6 @@ to the ambient space.
 
 The segment between two timelike vectors in a common time cone stays timelike
 (`norm_spatialPart_lineMap_lt_timeComponent`, `norm_spatialPart_lineMap_lt_abs_timeComponent`).
-The Minkowski product of a timelike vector with a causal vector of unit time component
-is nonzero (`minkowskiProduct_ofTimeAndSpatial_one_ne_zero`).
 -/
 
 public section
@@ -79,17 +77,6 @@ theorem norm_spatialPart_lineMap_lt_abs_timeComponent {d : ℕ} {p q : Vector d}
       exact congrArg₂ (· + ·) (smul_neg (1 - t) p) (smul_neg t q)
     rw [hflip, spatialPart_neg, norm_neg, timeComponent_neg] at h
     exact h.trans_le (neg_le_abs _)
-
-/-- The product of a timelike vector with a causal vector of unit time component
-is nonzero, in either time cone. -/
-theorem minkowskiProduct_ofTimeAndSpatial_one_ne_zero {d : ℕ} {p : Vector d}
-    (hp : ‖p.spatialPart‖ < |p.timeComponent|) {u : EuclideanSpace ℝ (Fin d)}
-    (hu : ‖u‖ ≤ 1) : ⟪p, ofTimeAndSpatial 1 u⟫ₘ ≠ 0 := by
-  simp only [minkowskiProduct_eq_timeComponent_spatialPart, timeComponent_ofTimeAndSpatial_eq,
-    spatialPart_ofTimeAndSpatial_eq, mul_one, sub_ne_zero]
-  have hinner := (abs_real_inner_le_norm p.spatialPart u).trans
-    (mul_le_of_le_one_right (norm_nonneg _) hu)
-  exact fun h => (hinner.trans_lt hp).ne (congrArg abs h.symm)
 
 /-- A null vector orthogonal to a timelike vector must vanish. -/
 theorem eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal {d : ℕ}

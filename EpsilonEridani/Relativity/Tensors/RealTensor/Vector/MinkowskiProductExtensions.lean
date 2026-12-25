@@ -87,7 +87,8 @@ declaration order, the file contains:
   `⟪ofTimeAndSpatial x s, ofTimeAndSpatial x' s'⟫ₘ = x x' - ⟪s, s'⟫`
   (`minkowskiProduct_ofTimeAndSpatial_eq`);
 * positivity of the product of a future timelike vector with a causal vector of unit time component
-  (`minkowskiProduct_ofTimeAndSpatial_one_pos`);
+  (`minkowskiProduct_ofTimeAndSpatial_one_pos`) and nonvanishing for timelike vectors in either
+  time cone (`EpsilonEridani.minkowskiProduct_ofTimeAndSpatial_one_ne_zero`);
 * the causal-orthogonality bound: the Minkowski orthogonal complement of a non-zero causal
   (time-like or light-like) vector `n` contains no time-like vector, i.e. every `w` with
   `⟪n, w⟫ₘ = 0` has `⟪w, w⟫ₘ ≤ 0` (`minkowskiProduct_self_nonpos_of_causal_of_orthogonal`). For
@@ -98,8 +99,6 @@ declaration order, the file contains:
   kinematics;
 * the Minkowski product and square of an affine interpolant
   (`minkowskiProduct_lineMap_left`, `minkowskiProduct_lineMap_self`);
-* continuity of the product with a vector given by its time and spatial components
-  (`continuous_minkowskiProduct_ofTimeAndSpatial`);
 * the existence of a non-zero vector Minkowski-orthogonal to each of a finite family of fewer
   than `d + 1` given vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski
   instance of the dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
@@ -391,6 +390,20 @@ lemma minkowskiProduct_ofTimeAndSpatial_one_pos {d : ℕ} {p : Vector d}
   exact sub_pos.mpr (((real_inner_le_norm _ _).trans
     (mul_le_of_le_one_right (norm_nonneg _) hu)).trans_lt hp)
 
+/-- The product of a timelike vector with a causal vector of unit time component
+is nonzero, in either time cone. -/
+theorem _root_.EpsilonEridani.minkowskiProduct_ofTimeAndSpatial_one_ne_zero
+    {d : ℕ} {p : Vector d} (hp : ‖p.spatialPart‖ < |p.timeComponent|)
+    {u : EuclideanSpace ℝ (Fin d)} (hu : ‖u‖ ≤ 1) : ⟪p, ofTimeAndSpatial 1 u⟫ₘ ≠ 0 := by
+  rcases le_or_gt 0 p.timeComponent with h | h
+  · rw [abs_of_nonneg h] at hp
+    exact (minkowskiProduct_ofTimeAndSpatial_one_pos hp hu).ne'
+  · rw [abs_of_neg h] at hp
+    have hp' : ‖(-p).spatialPart‖ < (-p).timeComponent := by
+      simpa only [spatialPart_neg, norm_neg, timeComponent_neg] using hp
+    simpa only [map_neg, _root_.neg_apply, neg_ne_zero] using
+      (minkowskiProduct_ofTimeAndSpatial_one_pos hp' hu).ne'
+
 /-- A vector Minkowski-orthogonal to a non-zero causal vector is space-like or light-like:
 if `0 ≤ ⟪n, n⟫ₘ`, `n ≠ 0` and `⟪n, w⟫ₘ = 0`, then `⟪w, w⟫ₘ ≤ 0`. -/
 lemma minkowskiProduct_self_nonpos_of_causal_of_orthogonal {d : ℕ} (w : Vector d) {n : Vector d}
@@ -436,16 +449,6 @@ theorem minkowskiProduct_lineMap_self {d : ℕ} (p q : Lorentz.Vector d) (t : �
   simp only [AffineMap.lineMap_apply_module, minkowskiProduct_add_self,
     map_smul, _root_.smul_apply, smul_eq_mul]
   ring
-
-/-- Pairing continuous Lorentz vectors with vectors specified by continuous time
-and spatial components gives a continuous Minkowski product. -/
-@[fun_prop]
-theorem continuous_minkowskiProduct_ofTimeAndSpatial {X : Type*} [TopologicalSpace X]
-    {d : ℕ} {p : X → Lorentz.Vector d} {a : X → ℝ} {u : X → EuclideanSpace ℝ (Fin d)}
-    (hp : Continuous p) (ha : Continuous a) (hu : Continuous u) :
-    Continuous (fun x => ⟪p x, ofTimeAndSpatial (a x) (u x)⟫ₘ) := by
-  simp only [ofTimeAndSpatial_def]
-  fun_prop
 
 /-- Contracting a Minkowski product against the inverse metric evaluates the first
 slot of a bilinear map at the paired vector. -/
