@@ -35,8 +35,9 @@ point from `μ.withDensity (g i)`. The point is weighted against the mixture
   does. When every channel weight is non-zero this holds as soon
   as the channels *jointly* cover the support of `f`: no single channel needs to
   (`ae_mixture_eq_zero_imp`).
-* `variance_weight_mixture`: the variance of the weight, as a function of the channel weights, is
-  `∫ f² / ∑ i, a i g i dμ - (∫ f dμ)²`.
+* `variance_weight_mixture`: for channel weights in the simplex, normalised channels, a mixture
+  vanishing only where `f` does and a square-integrable weight, the variance of the weight, as a
+  function of the channel weights, is `∫ f² / ∑ i, a i g i dμ - (∫ f dμ)²`.
 
 Choosing the channel weights to minimise that variance is the adaptive step of multi-channel
 sampling. Kleiss and Pittau characterise the optimum through the *channel moments*
