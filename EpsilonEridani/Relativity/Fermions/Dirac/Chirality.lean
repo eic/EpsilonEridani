@@ -148,7 +148,7 @@ noncomputable def gamma5Conjugation : Module.End ℂ Dirac ≃ₐ[ℂ] Module.En
       (Module.End ℂ Dirac)ˣ))
 
 /-- Conjugation by chirality multiplies by `γ⁵` on each side. -/
-theorem gamma5Conjugation_apply (A : Module.End ℂ Dirac) :
+@[simp low] theorem gamma5Conjugation_apply (A : Module.End ℂ Dirac) :
     gamma5Conjugation A = gamma5 * A * gamma5 := by
   simp only [gamma5Conjugation, MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct, Units.val_mk, Units.inv_mk]
@@ -179,7 +179,7 @@ private theorem gamma5Conjugation_toLinearMap_smul (A : Module.End ℂ Dirac) :
   rw [Module.End.smul_def, AlgEquiv.toLinearMap_apply, gamma5Conjugation_apply]
 
 /-- Conjugation by chirality is an involution. -/
-@[simp] theorem gamma5Conjugation_gamma5Conjugation (A : Module.End ℂ Dirac) :
+@[simp↓] theorem gamma5Conjugation_gamma5Conjugation (A : Module.End ℂ Dirac) :
     gamma5Conjugation (gamma5Conjugation A) = A := by
   simp only [gamma5Conjugation_apply, ← mul_assoc, gamma5_mul_self, one_mul]
   rw [mul_assoc, gamma5_mul_self, mul_one]
@@ -202,12 +202,12 @@ private theorem gamma5Conjugation_toLinearMap_mul_self :
   rw [gamma5Conjugation_apply]
   exact gamma5_mul_mul_gamma5_eq_self_iff.mpr (commute_rep_gamma5 g).symm
 
-/-- Vector current insertions are odd under conjugation by chirality. -/
+/-- Bare vector current structures are odd under conjugation by chirality. -/
 @[simp] theorem gamma5Conjugation_gammaMatrix (v : Lorentz.Vector) :
     gamma5Conjugation (gammaMatrix v) = -gammaMatrix v := by
   rw [gamma5Conjugation_apply, gamma5_mul_gammaMatrix, neg_mul, mul_assoc, gamma5_mul_self, mul_one]
 
-/-- Tensor current insertions are even under conjugation by chirality. -/
+/-- Bare tensor current structures are even under conjugation by chirality. -/
 @[simp] theorem gamma5Conjugation_sigmaMatrix (v w : Lorentz.Vector) :
     gamma5Conjugation (sigmaMatrix v w) = sigmaMatrix v w := by
   rw [gamma5Conjugation_apply]
@@ -474,7 +474,8 @@ theorem range_chiralOddPart :
     LinearMap.range chiralOddPart = Module.End.eigenspace gamma5Conjugation.toLinearMap (-1) := by
   have h : Function.Involutive (-gamma5Conjugation.toLinearMap) := by
     intro A
-    simp
+    simp only [LinearMap.neg_apply, AlgEquiv.toLinearMap_apply, map_neg, neg_neg,
+      gamma5Conjugation_gamma5Conjugation]
   rw [chiralOddPart_def, Module.End.range_halfOneAdd_of_involutive h, Module.End.eigenspace_neg]
 
 /-- The bare vector structure is odd under conjugation by `γ⁵`, giving a

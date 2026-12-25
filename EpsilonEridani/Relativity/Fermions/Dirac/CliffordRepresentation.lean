@@ -9,9 +9,9 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import Physlib.Relativity.CliffordAlgebra
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Maps
-import Physlib.Relativity.CliffordAlgebra
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
@@ -29,9 +29,11 @@ is an algebra equivalence. Through it a Minkowski isometry induces
 `EpsilonEridani.diracLorentzTransport`, which acts on each vector argument of
 Clifford multiplication and of the spin tensor.
 
-The construction adapts `spaceTime.γ.ofCliffordAlgebra` and
-`spaceTime.γ.ofCliffordAlgebraEquiv` from `Physlib.Relativity.CliffordAlgebra`.
-It uses Physlib's `spaceTime.γ.diracAlgebra` and the spanning family `spaceTime.γ.γProd`.
+## References
+
+* Physlib, `Physlib.Relativity.CliffordAlgebra`: the Clifford representations
+  `spaceTime.γ.ofCliffordAlgebra` and `spaceTime.γ.ofCliffordAlgebraEquiv`, and the ordered gamma
+  products `spaceTime.γ.γProd` spanning `spaceTime.γ.diracAlgebra` over `ℝ`.
 -/
 
 public section
@@ -43,7 +45,7 @@ open Fermion Fermion.Dirac
 open spaceTime.γ in
 -- Adapted from Physlib's `spaceTime.γ.linearIndependent_γProd`.
 /-- The ordered gamma products are linearly independent over `ℂ`. -/
-private theorem linearIndependent_γProd_complex : LinearIndependent ℂ γProd := by
+theorem linearIndependent_γProd_complex : LinearIndependent ℂ γProd := by
   rw [Fintype.linearIndependent_iff]
   intro c hc t
   have h := congrArg (fun M => (star (γProd t) * M).trace) hc
