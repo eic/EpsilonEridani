@@ -105,6 +105,24 @@ theorem axialGpdSandwich_eq_axialBasisSandwich (c : ℂ × ℂ) :
       axialBasisSandwich K (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ))) := by
   simp [add_mul, smul_smul]
 
+private def axialGpdCoefficientRescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
+    (ℂ × ℂ) ≃ₗ[ℂ] (ℂ × ℂ) :=
+  let k := Units.mk0 (-(K.skewness : ℂ) / (M : ℂ))
+    (div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm))
+  (LinearEquiv.refl ℂ ℂ).prodCongr (k.mulRightLinearEquiv ℂ)
+
+private theorem axialGpdSandwich_eq_comp_rescale (hm : M ≠ 0) (hξ : K.skewness ≠ 0) :
+    axialGpdSandwich K =
+      (axialBasisSandwich K).comp (axialGpdCoefficientRescale K hm hξ).toLinearMap :=
+  LinearMap.ext (axialGpdSandwich_eq_axialBasisSandwich K)
+
+/-- At nonzero mass and skewness, the scaled and unscaled axial sandwiches have the same range. -/
+theorem range_axialGpdSandwich_eq_range_axialBasisSandwich (hm : M ≠ 0)
+    (hξ : K.skewness ≠ 0) :
+    LinearMap.range (axialGpdSandwich K) = LinearMap.range (axialBasisSandwich K) := by
+  rw [axialGpdSandwich_eq_comp_rescale K hm hξ,
+    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
+
 /-- At the exchanged kinematics the axial vertex is sandwiched between the numerators of the
 original momenta, with the roles of `p` and `p'` exchanged. -/
 theorem axialGpdSandwich_swap :
@@ -166,15 +184,8 @@ structures are independent on shell. -/
 theorem axialGpdSandwich_injective (hm : M ≠ 0) (hξ : K.skewness ≠ 0)
     (ht : K.tMom < tZero M K.skewness) :
     Function.Injective (axialGpdSandwich K) := by
-  have hs : -(K.skewness : ℂ) / (M : ℂ) ≠ 0 :=
-    div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm)
-  have hc : Function.Injective (fun c : ℂ × ℂ => (c.1, c.2 * (-(K.skewness : ℂ) / (M : ℂ)))) := by
-    intro c d h
-    have h₁ := congrArg Prod.fst h
-    have h₂ := congrArg Prod.snd h
-    exact Prod.ext h₁ (mul_right_cancel₀ hs h₂)
-  simpa only [Function.comp_def, ← axialGpdSandwich_eq_axialBasisSandwich] using
-    (axialBasisSandwich_injective K ht).comp hc
+  rw [axialGpdSandwich_eq_comp_rescale K hm hξ]
+  exact (axialBasisSandwich_injective K ht).comp (axialGpdCoefficientRescale K hm hξ).injective
 
 /-- Equality of the axial matrix elements for all pairs of on-shell spinors
 determines both coefficients in the nondegenerate region. -/

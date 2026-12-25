@@ -167,11 +167,7 @@ theorem mem_range_axialGpdSandwich_iff_anticommute (hm : M ≠ 0) (hξ : K.skewn
     have hc := (eq_zero_and_eq_zero_of_reflection_parity hs
       (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c) hy
       (by rw [← add_sub_assoc, hcd, sub_self])).1
-    let k := -(K.skewness : ℂ) / (M : ℂ)
-    have hk : k ≠ 0 := div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm)
-    refine ⟨(d.1, d.2 / k), ?_⟩
-    rw [axialGpdSandwich_eq_axialBasisSandwich]
-    have hk' : (d.2 / k) * (-(K.skewness : ℂ) / (M : ℂ)) = d.2 := div_mul_cancel₀ _ hk
-    simpa only [Prod.fst, Prod.snd, hk', Prod.mk.eta, hc, zero_add] using hcd
+    rw [range_axialGpdSandwich_eq_range_axialBasisSandwich K hm hξ]
+    exact ⟨d, by simpa only [hc, zero_add] using hcd⟩
 
 end EpsilonEridani.Particles.Parton.GPD
