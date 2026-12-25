@@ -12,7 +12,8 @@ import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 # Scalar restriction of the exterior derivative
 
 Complex differential forms can be integrated on real contours by restricting
-scalars. Exterior differentiation commutes with this restriction.
+scalars. At a point where the form is differentiable over the larger field, exterior
+differentiation commutes with restriction to the smaller field.
 -/
 
 public section
@@ -21,7 +22,8 @@ open ContinuousAlternatingMap
 
 namespace EpsilonEridani
 
-/-- The exterior derivative of a differentiable form commutes with scalar restriction. -/
+/-- At a point of differentiability over `𝕜'`, exterior differentiation commutes
+with restriction of scalars to `𝕜`. -/
 theorem extDeriv_restrictScalars {𝕜 𝕜' E F : Type*}
     [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E] [IsScalarTower 𝕜 𝕜' E]
@@ -34,8 +36,7 @@ theorem extDeriv_restrictScalars {𝕜 𝕜' E F : Type*}
   ext v
   rw [coe_restrictScalars, extDeriv_apply hL, extDeriv_apply hω]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [coe_restrictScalars,
+  simp only [coe_restrictScalars, ContinuousLinearMap.coe_restrictScalars',
     (hω.continuousAlternatingMap_apply_const (i.removeNth v)).fderiv_restrictScalars 𝕜]
-  rfl
 
 end EpsilonEridani
