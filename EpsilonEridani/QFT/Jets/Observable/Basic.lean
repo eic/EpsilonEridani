@@ -61,7 +61,10 @@ over the particles of an additive function `E` of the momenta, such as the total
 collinear safe (`isCollinearSafe_multisetSum_map`) and, for a continuous `E`, infrared and
 collinear safe (`isIRCSafe_multisetSum_map`), and the invariant mass squared
 `invariantMassSq g s = g P P` of the total momentum `P` of the whole final state, for a
-continuous bilinear form `g` (`isIRCSafe_invariantMassSq`).
+continuous bilinear form `g` (`isIRCSafe_invariantMassSq`). A sum `∑ f p` is also collinear safe
+when `f` is positively homogeneous of degree one rather than additive
+(`isCollinearSafe_multisetSum_map_of_map_smul`), and infrared safe when `f p` tends to `0` with `p`
+(`isInfraredSafe_multisetSum_map_of_tendsto`), as for a sum of momentum magnitudes.
 
 ## References
 
@@ -489,6 +492,15 @@ theorem isInfraredSafe_multisetSum [AddCommMonoid V] [TopologicalSpace V] [Conti
   simp only [Multiset.sum_cons]
   simpa using (tendsto_id : Tendsto id (𝓝 (0 : V)) (𝓝 0)).add_const s.sum
 
+/-- The sum `∑ f p` over the particles of a final state of a function `f` of the momenta that
+tends to `0` at `p = 0`, such as a continuous norm, is infrared safe. -/
+theorem isInfraredSafe_multisetSum_map_of_tendsto [Zero V] [TopologicalSpace V] [AddCommMonoid X]
+    [TopologicalSpace X] [ContinuousAdd X] {f : V → X} (hf : Tendsto f (𝓝 0) (𝓝 0)) :
+    IsInfraredSafe fun s : Multiset V => (s.map f).sum := by
+  intro s
+  simp only [Multiset.map_cons, Multiset.sum_cons]
+  simpa using hf.add_const (s.map f).sum
+
 /-- The sum `∑ E p` over the particles of a final state of a continuous additive function `E` of
 the momenta, such as a continuous linear energy functional, is infrared safe: it is `E` of the
 total momentum. -/
@@ -536,6 +548,15 @@ theorem isCollinearSafe_multisetSum_map {F : Type*} [AddCommMonoid X] [FunLike F
     [AddMonoidHomClass F V X] (E : F) : IsCollinearSafe fun s : Multiset V => (s.map E).sum := by
   simp_rw [← map_multiset_sum]
   exact isCollinearSafe_multisetSum.map E
+
+/-- The sum `∑ f p` over the particles of a final state of a positively homogeneous function `f`
+of degree one, `f (c • p) = c • f p` for `0 ≤ c`, such as a spatial momentum magnitude, is
+collinear safe: the two fragments of a split momentum contribute `z • f p + (1 - z) • f p`. -/
+theorem isCollinearSafe_multisetSum_map_of_map_smul [AddCommMonoid X] [Module ℝ X] {f : V → X}
+    (hf : ∀ c : ℝ, 0 ≤ c → ∀ p, f (c • p) = c • f p) :
+    IsCollinearSafe fun s : Multiset V => (s.map f).sum := fun _ p z hz => by
+  simp only [Multiset.map_cons, Multiset.sum_cons, hf z hz.1, hf (1 - z) (sub_nonneg.2 hz.2),
+    ← add_assoc, smul_add_one_sub_smul]
 
 /-- The sum `∑ E p` over the particles of a final state of a continuous additive function `E` of
 the momenta, such as a continuous linear energy functional, is infrared and collinear safe: it is
