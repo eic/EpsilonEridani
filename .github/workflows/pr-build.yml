@@ -383,6 +383,7 @@ jobs:
             echo "::notice::PR moves the Lake pins, so the added/removed line caps do not apply"
           elif [ "$adds" -gt 2000 ] || [ "$dels" -gt 2000 ] || [ "$files" -gt 2000 ]; then
             echo "TOO_LARGE=1" >> "$GITHUB_ENV"
+            echo "SIZE_DESC=diff-size: +$adds/-$dels lines across $files files exceeds the 2000 cap; split into smaller PRs" >> "$GITHUB_ENV"
             echo "::error::This PR is too large to review: +$adds / -$dels lines across $files files (cap: 2000 added lines, 2000 removed lines, 2000 files). We cap diff size to keep review manageable — reviewers, AI and human alike, do far better work on small, focused PRs. Please split this into smaller PRs, one topic each. We are open to raising the cap once there is evidence that review is working well at the current size."
             exit 1
           fi
@@ -404,7 +405,49 @@ jobs:
             echo "NEWFILE_TOO_LONG=1" >> "$GITHUB_ENV"
             echo "::error::New .lean files must be at most 1000 lines; these exceed it. Split them, or grow an existing file (allowed up to 1500):"
             echo "$long"
+            # Name the first offender in the `size` status, so the author (human or agent) can act
+            # on the status alone. The name is PR-controlled text on its way into $GITHUB_ENV and a
+            # status description: only a plain module path is ever copied, anything else is
+            # described generically.
+            first=$(head -n 1 <<<"$long"); more=$(( $(grep -c . <<<"$long") - 1 ))
+            if ! [[ "$first" =~ ^[A-Za-z0-9_./-]+\.lean\ \([0-9]+\ lines\)$ ]]; then first="a new .lean file"; fi
+            if [ "$more" -gt 0 ]; then first="$first (+$more more)"; fi
+            echo "SIZE_DESC=new-file-length: $first exceeds 1000 lines; split it into modules" >> "$GITHUB_ENV"
           fi
+          echo "SIZE_CHECKED=1" >> "$GITHUB_ENV"
+
+      # size: the author-fixable half of the merge policy, posted as its OWN status as soon as it is
+      # known, before anything is built. `scope` (posted at the end of the job) stays red for an
+      # oversized PR, so the automatic merge gate is unchanged, but `scope` also covers changes that
+      # only a human may land, and nothing can tell from a red `scope` whether an author can fix
+      # it. A red `size` always can: its description starts with `new-file-length:` or `diff-size:`
+      # (a contract the worker and scripts/pr_status/readiness.py read) and says what to split.
+      # Posting it here rather than with the other statuses lets authors and reviewers see it
+      # before a build and a review round are spent on a head that cannot merge. No status is
+      # posted when the guards did not run or could not read the PR: absent means unknown.
+      - name: Post the size status
+        if: ${{ always() && github.event_name != 'merge_group' && steps.pr.outputs.status_sha != '' }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "${TOO_LARGE:-}" = "1" ] || [ "${NEWFILE_TOO_LONG:-}" = "1" ]; then
+            state=failure; desc="${SIZE_DESC:-diff or new-file size limit exceeded; see the run}"
+          elif [ "${SIZE_CHECKED:-}" = "1" ] && [ "${DIFF_UNKNOWN:-}" != "1" ]; then
+            state=success; desc="diff and new-file sizes are within limits"
+          else
+            echo "size guards did not complete; posting no size status"; exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh api -X POST "repos/${{ github.repository }}/statuses/${{ steps.pr.outputs.status_sha }}" \
+                 -f state="$state" -f context=size -f description="${desc:0:140}" \
+                 -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; then
+              echo "posted size=$state ($desc)"; exit 0
+            fi
+            echo "::warning::posting the size status failed (attempt $attempt/3)"
+            if [ "$attempt" != 3 ]; then sleep $(( attempt * 5 )); fi
+          done
+          # Advisory status: `scope` remains the fail-closed merge input, so a lost post is loud
+          # but does not fail the build job.
+          echo "::error::could not post the size status after 3 attempts"
 
       # The current target tip is trusted policy input for forward-bump validation only. It is
       # never used as the source or configuration tree of an ordinary PR build.
