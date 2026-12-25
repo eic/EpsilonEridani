@@ -182,6 +182,15 @@ theorem diracSlash_anticomm (v w : Vector 3) :
   simpa only [Fermion.Dirac.Slash.slash, map_add, map_mul, map_one, map_smul,
     ← Complex.coe_smul, Complex.ofReal_mul, Complex.ofReal_ofNat] using h
 
+/-- The lowered-index slashes of Minkowski-orthogonal vectors anticommute. -/
+theorem diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
+    {v w : Vector 3} (h : ⟪v, w⟫ₘ = 0) :
+    Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash w =
+      -(Fermion.Dirac.Slash.slash w * Fermion.Dirac.Slash.slash v) := by
+  have h' := congrArg Fermion.Dirac.endEquivMatrix
+    (Fermion.Dirac.gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h)
+  simpa only [Fermion.Dirac.Slash.slash, map_mul, map_neg] using h'
+
 /-- The square of the lowered-index slash is the Minkowski square. -/
 theorem diracSlash_mul_self (v : Vector 3) :
     Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash v =
@@ -200,18 +209,8 @@ theorem isUnit_diracSlash_mul_gamma5 {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) :
 /-- The spin reflection normal to `e` commutes with the slash of a vector orthogonal to `e`. -/
 theorem commute_diracSlash_mul_gamma5_diracSlash {e v : Vector 3} (h : ⟪e, v⟫ₘ = 0) :
     Commute (Fermion.Dirac.Slash.slash e * γ5) (Fermion.Dirac.Slash.slash v) := by
-  have hc : Fermion.Dirac.Slash.slash e * Fermion.Dirac.Slash.slash v =
-      -(Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash e) := by
-    have hz := diracSlash_anticomm e v
-    rw [h, ofReal_zero, mul_zero, zero_smul] at hz
-    exact eq_neg_of_add_eq_zero_left hz
-  rw [Commute, SemiconjBy, mul_assoc, gamma5_mul_diracSlash, mul_neg, ← mul_assoc, hc,
-    neg_mul, neg_neg, mul_assoc]
-
-/-- Chirality changes sign under the spin reflection normal to `e`. -/
-theorem diracSlash_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul (e : Vector 3) :
-    (Fermion.Dirac.Slash.slash e * γ5) * γ5 = -(γ5 * (Fermion.Dirac.Slash.slash e * γ5)) := by
-  simp only [← mul_assoc, gamma5_mul_diracSlash, neg_mul, neg_neg]
+  rw [Commute, SemiconjBy, mul_assoc, gamma5_mul_diracSlash, mul_neg, ← mul_assoc,
+    diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero h, neg_mul, neg_neg, mul_assoc]
 
 /-- The trace of one lowered-index slash vanishes. -/
 @[simp]

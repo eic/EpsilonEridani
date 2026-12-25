@@ -7,16 +7,18 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.AxialDecomposition
 public import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
-import Physlib.Relativity.Causality.TimeLike
+import EpsilonEridani.Mathematics.Algebra.Ring.Regular
 
 /-!
-# Existence of the chiral-even off-forward decomposition
+# Reflection-parity criteria for the chiral-even GPD ranges
 
 The reflection normal to a spacelike vector orthogonal to the two hadron momenta and
 the light-cone direction fixes the kinematics. Its spin representative is proportional
-to `/e γ⁵`. The vector projection is even under this reflection and the axial projection
-is odd. On the mass shell these parity conditions characterize the ranges of the
-standard structures at nondegenerate kinematics.
+to `/e γ⁵`. The sandwiched vector structures are even and the sandwiched axial structures
+are odd. At nonzero mass and strict transfer, the parity conditions characterize membership
+in the corresponding ranges, with nonzero skewness required for the axial criterion.
+A correlator admits the corresponding decomposition once its sandwiched matrix is shown
+to have that parity under these hypotheses.
 
 The proof fills the four-dimensional space of sandwiched matrices with two independent
 structures of each parity. For the dimension argument the pseudoscalar structure is
@@ -45,27 +47,10 @@ local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
 local notation "R[" e "]" => slash e * γ5
 
-/-- A nonzero normal to the hadron momenta and light-cone direction exists. -/
-theorem exists_reflection_normal :
-    ∃ e : Vector 3, e ≠ 0 ∧ ⟪e, K.p⟫ₘ = 0 ∧ ⟪e, K.pPrime⟫ₘ = 0 ∧
-      ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := by
-  obtain ⟨e, he, h⟩ := exists_ne_zero_forall_minkowskiProduct_eq_zero
-    (d := 3) (ι := Fin 3) (by decide) ![K.p, K.pPrime, K.normalizedLightConeDirection]
-  exact ⟨e, he, by simpa [minkowskiProduct_symm] using h 0,
-    by simpa [minkowskiProduct_symm] using h 1, by simpa [minkowskiProduct_symm] using h 2⟩
-
--- The two parity conditions can hold simultaneously only for the zero matrix.
-private theorem eq_zero_of_reflection_commute_of_anticommute {e : Vector 3}
-    (he : ⟪e, e⟫ₘ ≠ 0) {B : Matrix (Fin 4) (Fin 4) ℂ}
-    (hc : Commute R[e] B) (ha : R[e] * B = -(B * R[e])) : B = 0 := by
-  have hz : (2 : ℂ) • (R[e] * B) = 0 := by
-    rw [two_smul]
-    exact add_eq_zero_iff_eq_neg.mpr (ha.trans (congrArg Neg.neg hc.eq.symm))
-  exact (isUnit_diracSlash_mul_gamma5 he).mul_right_inj.mp (by
-    simpa only [mul_zero] using (smul_eq_zero.mp hz).resolve_left two_ne_zero)
+local instance : HasUniqueDiv (Matrix (Fin 4) (Fin 4) ℂ) := .of_isTorsionFree ℂ _
 
 /-- The on-shell vector structures commute with the spin reflection fixing the kinematics. -/
-theorem commute_vectorGpdSandwich {e : Vector 3}
+theorem commute_diracSlash_mul_gamma5_vectorGpdSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
     Commute R[e] (vectorGpdSandwich K c) := by
@@ -98,7 +83,7 @@ private theorem axialBasisSandwich_injective (ht : K.tMom < tZero M K.skewness) 
   obtain ⟨h₁, h₂⟩ := (K.diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff ht c.1 c.2).mp h
   exact Prod.ext h₁ h₂
 
-private theorem reflection_mul_axialBasisSandwich {e : Vector 3}
+private theorem diracSlash_mul_gamma5_mul_axialBasisSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
     R[e] * axialBasisSandwich K c = -(axialBasisSandwich K c * R[e]) := by
@@ -106,7 +91,7 @@ private theorem reflection_mul_axialBasisSandwich {e : Vector 3}
     ((Commute.one_right R[e]).smul_right c.2)
   have hg : SemiconjBy R[e] γ5 (-γ5) := by
     rw [SemiconjBy, neg_mul]
-    exact diracSlash_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul e
+    simp only [← mul_assoc, gamma5_mul_diracSlash, neg_mul, neg_neg]
   have h₁ : SemiconjBy R[e] S₁ S₁ := commute_diracSlash_mul_gamma5_diracMassShellNumerator hp' M
   have h₂ : SemiconjBy R[e] S₂ S₂ := commute_diracSlash_mul_gamma5_diracMassShellNumerator hp M
   have h := (h₁.mul_right (SemiconjBy.mul_right hmiddle hg)).mul_right h₂
@@ -119,12 +104,12 @@ private theorem axialGpdSandwich_eq_axialBasisSandwich (c : ℂ × ℂ) :
   simp [axialBasisSandwich_apply, add_mul, smul_smul]
 
 /-- The on-shell axial structures anticommute with the spin reflection fixing the kinematics. -/
-theorem reflection_mul_axialGpdSandwich {e : Vector 3}
+theorem diracSlash_mul_gamma5_mul_axialGpdSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
     R[e] * axialGpdSandwich K c = -(axialGpdSandwich K c * R[e]) := by
   rw [axialGpdSandwich_eq_axialBasisSandwich]
-  exact reflection_mul_axialBasisSandwich K hp hp' hn _
+  exact diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn _
 
 private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
     {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
@@ -133,7 +118,7 @@ private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.
   let f := (vectorGpdSandwich K).coprod (axialBasisSandwich K)
   let g := LinearMap.mulLeftRight ℂ (S₁, S₂)
   have heval (c d : ℂ × ℂ) : f (c, d) = vectorGpdSandwich K c + axialBasisSandwich K d :=
-    (rfl)
+    LinearMap.coprod_apply _ _ _
   have hle : range f ≤ range g := by
     rintro B ⟨⟨c, d⟩, rfl⟩
     refine ⟨vectorGpdVertex K c +
@@ -143,12 +128,13 @@ private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.
     apply (injective_iff_map_eq_zero f).2
     rintro ⟨c, d⟩ h
     rw [heval] at h
-    have hd := eq_zero_of_reflection_commute_of_anticommute he
-      (by
-        rw [eq_neg_of_add_eq_zero_right h]
-        exact (commute_vectorGpdSandwich K hp hp' hn c).neg_right)
-      (reflection_mul_axialBasisSandwich K hp hp' hn d)
-    have hc : vectorGpdSandwich K c = 0 := by simpa [hd] using h
+    have hy := (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).symm
+    have hx : axialBasisSandwich K d * R[e] = -(R[e] * axialBasisSandwich K d) := by
+      rw [diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, neg_neg]
+    have hsplit := (isUnit_diracSlash_mul_gamma5 he).isRegular.left
+      |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hy hx
+    obtain ⟨hc, hd⟩ := hsplit.mp (by simpa only [one_mul] using h)
+    simp only [one_mul] at hc hd
     exact Prod.ext ((injective_iff_map_eq_zero _).1 (vectorGpdSandwich_injective K hm ht) _ hc)
       ((injective_iff_map_eq_zero _).1 (axialBasisSandwich_injective K ht) _ hd)
   have hrange : range f = range g := by
@@ -159,12 +145,6 @@ private theorem exists_vector_add_axial (hm : M ≠ 0) (ht : K.tMom < tZero M K.
   obtain ⟨⟨c, d⟩, h⟩ : g A ∈ range f := hrange ▸ mem_range_self g A
   exact ⟨c, d, h⟩
 
-private theorem reflection_normal_sq_ne_zero (hm : M ≠ 0) {e : Vector 3}
-    (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) : ⟪e, e⟫ₘ ≠ 0 :=
-  (minkowskiProduct_self_neg_of_timeLike_orthogonal
-    ((timeLike_iff_norm_sq_pos _).2 (by rw [K.minkowskiProduct_p_self]; positivity)) he
-    (by simpa [minkowskiProduct_symm] using hp)).ne
-
 /-- At strict transfer a massive on-shell vertex has a vector GPD decomposition exactly
 when its sandwiched matrix is even under a spin reflection fixing the kinematics. -/
 theorem mem_range_vectorGpdSandwich_iff_commute (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
@@ -174,15 +154,18 @@ theorem mem_range_vectorGpdSandwich_iff_commute (hm : M ≠ 0) (ht : K.tMom < tZ
   refine ⟨?_, ?_⟩
   · rintro ⟨c, hc⟩
     rw [← hc]
-    exact commute_vectorGpdSandwich K hp hp' hn c
+    exact commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c
   · intro h
-    have hs := reflection_normal_sq_ne_zero K hm he hp
+    have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
     obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht hs hp hp' hn A
-    have hd := eq_zero_of_reflection_commute_of_anticommute hs
-      (by
-        rw [eq_sub_of_add_eq' hcd]
-        exact h.sub_right (commute_vectorGpdSandwich K hp hp' hn c))
-      (reflection_mul_axialBasisSandwich K hp hp' hn d)
+    have hy := ((commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).sub_right h).symm
+    have hx : axialBasisSandwich K d * R[e] = -(R[e] * axialBasisSandwich K d) := by
+      rw [diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, neg_neg]
+    have hsplit := (isUnit_diracSlash_mul_gamma5 hs).isRegular.left
+      |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hy hx
+    have hd := (hsplit.mp (by
+      rw [one_mul, sub_add_eq_add_sub, hcd, sub_self])).2
+    rw [one_mul] at hd
     exact ⟨c, by simpa [hd] using hcd⟩
 
 /-- At strict transfer and nonzero skewness a massive on-shell vertex has an axial
@@ -197,17 +180,19 @@ theorem mem_range_axialGpdSandwich_iff_anticommute (hm : M ≠ 0) (hξ : K.skewn
   refine ⟨?_, ?_⟩
   · rintro ⟨c, hc⟩
     rw [← hc]
-    exact reflection_mul_axialGpdSandwich K hp hp' hn c
+    exact diracSlash_mul_gamma5_mul_axialGpdSandwich K hp hp' hn c
   · intro h
-    have hs := reflection_normal_sq_ne_zero K hm he hp
+    have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
     obtain ⟨c, d, hcd⟩ := exists_vector_add_axial K hm ht hs hp hp' hn A
-    rw [← hcd] at h
-    simp only [mul_add, add_mul, (commute_vectorGpdSandwich K hp hp' hn c).eq,
-      reflection_mul_axialBasisSandwich K hp hp' hn d, neg_add] at h
-    have hc := eq_zero_of_reflection_commute_of_anticommute hs
-      (commute_vectorGpdSandwich K hp hp' hn c) (by
-        rw [(commute_vectorGpdSandwich K hp hp' hn c).eq]
-        exact add_right_cancel h)
+    have hy := (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).symm
+    have hx : (axialBasisSandwich K d - S₁ * A * S₂) * R[e] =
+        -(R[e] * (axialBasisSandwich K d - S₁ * A * S₂)) := by
+      rw [sub_mul, mul_sub, diracSlash_mul_gamma5_mul_axialBasisSandwich K hp hp' hn d, h,
+        neg_sub_neg, neg_sub]
+    have hsplit := (isUnit_diracSlash_mul_gamma5 hs).isRegular.left
+      |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hy hx
+    have hc := (hsplit.mp (by rw [one_mul, ← add_sub_assoc, hcd, sub_self])).1
+    rw [one_mul] at hc
     let k := -(K.skewness : ℂ) / (M : ℂ)
     have hk : k ≠ 0 := div_ne_zero (neg_ne_zero.mpr (ofReal_ne_zero.mpr hξ)) (ofReal_ne_zero.mpr hm)
     refine ⟨(d.1, d.2 / k), ?_⟩

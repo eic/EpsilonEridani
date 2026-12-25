@@ -169,7 +169,9 @@ theorem rank_diracMassShellNumerator {p : Vector 3} {m : ℝ}
           rw [mulVecLin_mul, Module.End.mul_eq_comp]
         _ = (2 * (m : ℂ)) • S.mulVecLin := by
           rw [hsq]
-          exact map_smul (Matrix.mulVecBilin ℂ ℂ) _ _)
+          apply LinearMap.ext
+          intro v
+          simp only [Matrix.mulVecLin_apply, LinearMap.smul_apply, Matrix.smul_mulVec])
   rw [trace_mulVecLin_eq, finrank_range_mulVecLin] at h
   have htrace : S.trace = 2 * (m : ℂ) * (2 : ℂ) := by
     simp [S, diracMassShellNumerator_def, trace_smul]
@@ -188,7 +190,11 @@ theorem finrank_range_mulLeftRight_diracMassShellNumerator {p p' : Vector 3} {m 
   let f := LinearMap.mulLeftRight ℂ (diracMassShellNumerator p' m', diracMassShellNumerator p m)
   let g := LinearMap.mulLeftRight ℂ
     ((diracMassShellNumerator p' m').mulVecLin, (diracMassShellNumerator p m).mulVecLin)
-  have he (A : Matrix (Fin 4) (Fin 4) ℂ) : e A = A.mulVecLin := (rfl)
+  have he (A : Matrix (Fin 4) (Fin 4) ℂ) : e A = A.mulVecLin := by
+    apply LinearMap.ext
+    intro v
+    simpa only [e, AlgEquiv.coe_toLinearEquiv, Matrix.mulVecLin_apply] using
+      Matrix.toLinAlgEquiv'_apply A v
   have h : g.comp e.toLinearMap = e.toLinearMap.comp f := by
     ext1 A
     simp [f, g, he, LinearMap.mulLeftRight_apply, mulVecLin_mul, Module.End.mul_eq_comp]

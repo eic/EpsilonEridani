@@ -239,6 +239,23 @@ def normalizedLightConeDirection : Vector d :=
 lemma normalizedLightConeDirection_def :
     K.normalizedLightConeDirection = ⟪K.n, K.avgMomentum⟫ₘ⁻¹ • K.n := (rfl)
 
+/-- In four spacetime dimensions, a nonzero normal to both hadron momenta and the
+normalized light-cone direction exists. -/
+theorem exists_reflection_normal (K : OffForwardKinematics 3 M) :
+    ∃ e : Vector 3, e ≠ 0 ∧ ⟪e, K.p⟫ₘ = 0 ∧ ⟪e, K.pPrime⟫ₘ = 0 ∧
+      ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := by
+  obtain ⟨e, he, h⟩ := exists_ne_zero_forall_minkowskiProduct_eq_zero
+    (d := 3) (ι := Fin 3) (by decide) ![K.p, K.pPrime, K.normalizedLightConeDirection]
+  exact ⟨e, he, by simpa [minkowskiProduct_symm] using h 0,
+    by simpa [minkowskiProduct_symm] using h 1, by simpa [minkowskiProduct_symm] using h 2⟩
+
+/-- Every nonzero vector orthogonal to the incoming momentum of a massive hadron is spacelike. -/
+theorem minkowskiProduct_self_neg_of_orthogonal_p (hm : M ≠ 0) {e : Vector d}
+    (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) : ⟪e, e⟫ₘ < 0 :=
+  minkowskiProduct_self_neg_of_timeLike_orthogonal
+    ((timeLike_iff_norm_sq_pos _).2 (by rw [K.minkowskiProduct_p_self]; positivity)) he
+    (by simpa [minkowskiProduct_symm] using hp)
+
 @[simp]
 lemma minkowskiProduct_normalizedLightConeDirection_self :
     ⟪K.normalizedLightConeDirection, K.normalizedLightConeDirection⟫ₘ = 0 := by
