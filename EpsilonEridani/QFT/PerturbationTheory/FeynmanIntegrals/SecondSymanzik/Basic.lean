@@ -69,81 +69,110 @@ theorem sum_componentMomentum [AddCommMonoid M] (a : L → V(G)) (p : L → M)
           (mem_vertexSet_connectedComponentOf_self _) hl,
         fun hl => hl ▸ mem_vertexSet_connectedComponentOf_self _⟩) fun _ _ => rfl
 
+open Classical in
+private theorem univ_eq_pair_of_isSpanningTwoForest [Fintype (G.restrict F).ConnectedComponent]
+    (hG : G.Connected) (hF : G.IsSpanningKForest 2 F)
+    {E D : (G.restrict F).ConnectedComponent} (hED : E ≠ D) : Finset.univ = {E, D} := by
+  symm
+  apply Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
+  rw [Finset.card_pair hED, Finset.card_univ, ← Nat.card_eq_fintype_card, ← componentCount_def,
+    hF.componentCount_restrict_of_connected hG]
+
+/-- In a spanning two-forest of a connected graph, the two component momenta are opposite
+when the total external momentum vanishes. -/
+theorem componentMomentum_eq_neg [AddCommGroup M] (a : L → V(G)) (p : L → M)
+    (hG : G.Connected) (hF : G.IsSpanningKForest 2 F) (hp : ∑ l, p l = 0)
+    {E D : (G.restrict F).ConnectedComponent} (hED : E ≠ D) :
+    componentMomentum a p E = -componentMomentum a p D := by
+  classical
+  have hc : Nat.card (G.restrict F).ConnectedComponent = 2 := by
+    rw [← componentCount_def, hF.componentCount_restrict_of_connected hG]
+  have : Finite (G.restrict F).ConnectedComponent := Nat.finite_of_card_ne_zero (by simp [hc])
+  have := Fintype.ofFinite (G.restrict F).ConnectedComponent
+  have hsum := sum_componentMomentum (F := F) a p
+  rw [univ_eq_pair_of_isSpanningTwoForest hG hF hED, Finset.sum_pair hED, hp] at hsum
+  exact eq_neg_of_add_eq_zero_left hsum
+
 variable [AddCommGroup M] [Module ℝ M]
 
 /-- The momentum weight of a spanning two-forest is half the sum of the quadratic evaluations
 of its component momenta. For a connected graph with conserved external momenta this gives
 the same value as taking the quadratic form of the momentum through either side. -/
-noncomputable def twoForestWeight (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+noncomputable def twoForestWeight (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (F : Set β) : ℝ :=
   (∑ᶠ D : (G.restrict F).ConnectedComponent, Q (componentMomentum a p D)) / 2
+
+/-- The momentum weight is half the sum of the quadratic evaluations of the component momenta. -/
+theorem twoForestWeight_def (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (F : Set β) :
+    twoForestWeight G Q a p F =
+      (∑ᶠ D : (G.restrict F).ConnectedComponent, Q (componentMomentum a p D)) / 2 :=
+  (rfl)
 
 /-- Either component of a spanning two-forest gives its momentum weight when the total
 external momentum vanishes. -/
 theorem twoForestWeight_eq (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (hG : G.Connected) (hF : G.IsSpanningKForest 2 F) (hp : ∑ l, p l = 0)
     (D : (G.restrict F).ConnectedComponent) :
-    twoForestWeight Q a p F = Q (componentMomentum a p D) := by
+    twoForestWeight G Q a p F = Q (componentMomentum a p D) := by
   classical
   have hc : Nat.card (G.restrict F).ConnectedComponent = 2 := by
-    rw [← componentCount_def]
-    exact hF.componentCount_restrict_of_connected hG
-  let : Finite (G.restrict F).ConnectedComponent := Nat.finite_of_card_ne_zero (by simp [hc])
-  let := Fintype.ofFinite (G.restrict F).ConnectedComponent
-  obtain ⟨E, hED, hE⟩ := (Nat.card_eq_two_iff' D).mp hc
-  have huniv : (Finset.univ : Finset (G.restrict F).ConnectedComponent) = {E, D} := by
-    ext C
-    simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-    by_cases hCD : C = D
-    · exact Or.inr hCD
-    · exact Or.inl (hE C hCD)
-  have hsum := sum_componentMomentum (F := F) a p
-  rw [huniv, Finset.sum_insert (by simpa using hED), Finset.sum_singleton, hp] at hsum
-  have hneg : componentMomentum a p E = -componentMomentum a p D := eq_neg_of_add_eq_zero_left hsum
-  rw [twoForestWeight, finsum_eq_sum_of_fintype, huniv, Finset.sum_insert (by simpa using hED),
-    Finset.sum_singleton, hneg, Q.map_neg, add_self_div_two]
+    rw [← componentCount_def, hF.componentCount_restrict_of_connected hG]
+  have : Finite (G.restrict F).ConnectedComponent := Nat.finite_of_card_ne_zero (by simp [hc])
+  have := Fintype.ofFinite (G.restrict F).ConnectedComponent
+  obtain ⟨E, hED, _⟩ := (Nat.card_eq_two_iff' D).mp hc
+  rw [twoForestWeight_def, finsum_eq_sum_of_fintype, univ_eq_pair_of_isSpanningTwoForest hG hF hED,
+    Finset.sum_pair hED, componentMomentum_eq_neg a p hG hF hp hED, Q.map_neg, add_self_div_two]
 
 /-- The momentum part of the second Symanzik polynomial, summed over spanning two-forests.
 The edge variables use the ambient edge label type, as in `symanzikU`. -/
-noncomputable def symanzikF₀ (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
+noncomputable def symanzikF₀ (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
     MvPolynomial β ℝ :=
   ∑ᶠ F ∈ {F | G.IsSpanningKForest 2 F},
-    C (twoForestWeight Q a p F) * ∏ᶠ e ∈ E(G) \ F, X e
+    C (twoForestWeight G Q a p F) * ∏ᶠ e ∈ E(G) \ F, X e
+
+/-- The momentum polynomial is the weighted sum of omitted-edge monomials over spanning
+two-forests. -/
+theorem symanzikF₀_def (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
+    symanzikF₀ G Q a p = ∑ᶠ F ∈ {F | G.IsSpanningKForest 2 F},
+      C (twoForestWeight G Q a p F) * ∏ᶠ e ∈ E(G) \ F, X e :=
+  (rfl)
 
 /-- The spanning two-forest expansion as a finite sum of monomials. -/
 theorem symanzikF₀_eq_sum_prod (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     [Finite E(G)] :
-    symanzikF₀ Q a p = ∑ F ∈ (finite_setOf_isSpanningKForest (G := G) (k := 2)).toFinset,
-      C (twoForestWeight Q a p F) * ∏ e ∈ (E(G) \ F).toFinite.toFinset, X e := by
-  rw [symanzikF₀, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningKForest]
+    symanzikF₀ G Q a p = ∑ F ∈ (finite_setOf_isSpanningKForest (G := G) (k := 2)).toFinset,
+      C (twoForestWeight G Q a p F) * ∏ e ∈ (E(G) \ F).toFinite.toFinset, X e := by
+  rw [symanzikF₀_def, finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningKForest]
   refine Finset.sum_congr rfl fun F _ => ?_
   rw [finprod_mem_eq_finite_toFinset_prod _ (E(G) \ F).toFinite]
 
 /-- The second Symanzik polynomial, including the mass term
 `U · ∑ₑ mₑ² Xₑ`. -/
-noncomputable def symanzikF (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+noncomputable def symanzikF (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (m : β → ℝ) : MvPolynomial β ℝ :=
-  symanzikF₀ Q a p + symanzikU ℝ G * ∑ᶠ e ∈ E(G), C (m e ^ 2) * X e
+  symanzikF₀ G Q a p + symanzikU ℝ G * ∑ᶠ e ∈ E(G), C (m e ^ 2) * X e
 
 /-- The second Symanzik polynomial is the sum of its momentum and mass terms. -/
-theorem symanzikF_def (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) (m : β → ℝ) :
-    symanzikF Q a p m = symanzikF₀ Q a p + symanzikU ℝ G * ∑ᶠ e ∈ E(G), C (m e ^ 2) * X e :=
+theorem symanzikF_def (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (m : β → ℝ) :
+    symanzikF G Q a p m = symanzikF₀ G Q a p + symanzikU ℝ G * ∑ᶠ e ∈ E(G), C (m e ^ 2) * X e :=
   (rfl)
 
 /-- At zero masses the second Symanzik polynomial is its momentum part. -/
 @[simp] theorem symanzikF_zero_mass (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
-    symanzikF Q a p 0 = symanzikF₀ Q a p := by
+    symanzikF G Q a p 0 = symanzikF₀ G Q a p := by
   simp [symanzikF_def]
 
 /-- At zero external momenta the momentum part of the second Symanzik polynomial vanishes. -/
 @[simp] theorem symanzikF₀_zero_momentum (Q : QuadraticForm ℝ M) (a : L → V(G)) :
-    symanzikF₀ Q a 0 = 0 := by
-  simp [symanzikF₀, twoForestWeight, componentMomentum_def]
+    symanzikF₀ G Q a 0 = 0 := by
+  simp [symanzikF₀_def, twoForestWeight_def, componentMomentum_def]
 
 /-- A nonnegative quadratic form gives nonnegative component weights. -/
 theorem twoForestWeight_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
-    (hQ : ∀ x, 0 ≤ Q x) : 0 ≤ twoForestWeight Q a p F := by
-  rw [twoForestWeight]
+    (hQ : ∀ x, 0 ≤ Q x) : 0 ≤ twoForestWeight G Q a p F := by
+  rw [twoForestWeight_def]
   exact div_nonneg (finsum_nonneg fun _ => hQ _) (by norm_num)
 
 variable [Finite E(G)]
@@ -154,12 +183,12 @@ theorem symanzikF₀_eq_of_polarBilin_eq {N : Type*} [AddCommGroup N] [Module �
     (Q : QuadraticForm ℝ M) (Q' : QuadraticForm ℝ N) (a : L → V(G))
     (p : L → M) (p' : L → N)
     (h : ∀ i j, Q.polarBilin (p i) (p j) = Q'.polarBilin (p' i) (p' j)) :
-    symanzikF₀ Q a p = symanzikF₀ Q' a p' := by
+    symanzikF₀ G Q a p = symanzikF₀ G Q' a p' := by
   classical
   simp only [symanzikF₀_eq_sum_prod]
   refine Finset.sum_congr rfl fun F _ => ?_
-  suffices hWeight : twoForestWeight Q a p F = twoForestWeight Q' a p' F by rw [hWeight]
-  rw [twoForestWeight, twoForestWeight]
+  suffices hWeight : twoForestWeight G Q a p F = twoForestWeight G Q' a p' F by rw [hWeight]
+  simp only [twoForestWeight_def]
   apply congrArg (· / 2)
   congr with D
   have hGram : Q.polarBilin (componentMomentum a p D) (componentMomentum a p D) =
@@ -172,7 +201,7 @@ theorem symanzikF₀_eq_of_polarBilin_eq {N : Type*} [AddCommGroup N] [Module �
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the cycle rank. -/
 theorem symanzikF₀_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
-    (p : L → M) : (symanzikF₀ Q a p).IsHomogeneous (G.loopNumber + 1) := by
+    (p : L → M) : (symanzikF₀ G Q a p).IsHomogeneous (G.loopNumber + 1) := by
   rw [symanzikF₀_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   have hforest : G.IsSpanningKForest 2 F := by simpa using hF
@@ -184,7 +213,7 @@ theorem symanzikF₀_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : 
 /-- The second Symanzik polynomial is homogeneous of degree one more than the cycle rank. -/
 theorem symanzikF_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
     (p : L → M) (m : β → ℝ) :
-    (symanzikF Q a p m).IsHomogeneous (G.loopNumber + 1) := by
+    (symanzikF G Q a p m).IsHomogeneous (G.loopNumber + 1) := by
   rw [symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
   exact (symanzikF₀_isHomogeneous Q a p).add
     (symanzikU_isHomogeneous.mul (IsHomogeneous.sum _ _ _ fun e _ => isHomogeneous_C_mul_X _ _))
@@ -192,35 +221,30 @@ theorem symanzikF_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L �
 /-- A nonnegative quadratic form gives nonnegative coefficients in the momentum polynomial. -/
 theorem coeff_symanzikF₀_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (hQ : ∀ x, 0 ≤ Q x) (n : β →₀ ℕ) :
-    0 ≤ (symanzikF₀ Q a p).coeff n := by
+    0 ≤ (symanzikF₀ G Q a p).coeff n := by
   classical
   rw [symanzikF₀_eq_sum_prod, coeff_sum]
   refine Finset.sum_nonneg fun F _ => ?_
   rw [coeff_C_mul]
   refine mul_nonneg (twoForestWeight_nonneg Q a p hQ) ?_
-  have hCoeff := coeff_prod_X_pow (R := ℝ) n (fun _ => 1) (E(G) \ F).toFinite.toFinset
-  simp only [pow_one] at hCoeff
-  rw [hCoeff]
+  rw [coeff_prod_X_sdiff]
   split_ifs <;> norm_num
 
 /-- The momentum polynomial is nonnegative on the nonnegative orthant when the quadratic
 form is nonnegative. -/
 theorem eval_symanzikF₀_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
     (hQ : ∀ x, 0 ≤ Q x) {x : β → ℝ}
-    (hx : ∀ e ∈ E(G), 0 ≤ x e) : 0 ≤ eval x (symanzikF₀ Q a p) := by
+    (hx : ∀ e ∈ E(G), 0 ≤ x e) : 0 ≤ eval x (symanzikF₀ G Q a p) := by
   rw [symanzikF₀_eq_sum_prod, map_sum]
   refine Finset.sum_nonneg fun F _ => ?_
-  rw [map_mul, eval_C, map_prod]
-  refine mul_nonneg (twoForestWeight_nonneg Q a p hQ)
-    (Finset.prod_nonneg fun e he => ?_)
-  rw [eval_X]
-  exact hx e ((Finite.mem_toFinset _).mp he).1
+  rw [map_mul, eval_C]
+  exact mul_nonneg (twoForestWeight_nonneg Q a p hQ) (eval_prod_X_sdiff_nonneg F hx)
 
 /-- For a nonnegative quadratic form, the second Symanzik polynomial is strictly positive
 on the positive orthant if at least one internal edge has nonzero mass. -/
 theorem eval_symanzikF_pos (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) (m : β → ℝ)
     (hQ : ∀ x, 0 ≤ Q x) {x : β → ℝ}
-    (hx : ∀ e ∈ E(G), 0 < x e) (hm : ∃ e ∈ E(G), m e ≠ 0) : 0 < eval x (symanzikF Q a p m) := by
+    (hx : ∀ e ∈ E(G), 0 < x e) (hm : ∃ e ∈ E(G), m e ≠ 0) : 0 < eval x (symanzikF G Q a p m) := by
   rw [symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G)), map_add, map_mul, map_sum]
   refine add_pos_of_nonneg_of_pos (eval_symanzikF₀_nonneg Q a p hQ fun e he => (hx e he).le)
     (mul_pos (eval_symanzikU_pos hx) ?_)
