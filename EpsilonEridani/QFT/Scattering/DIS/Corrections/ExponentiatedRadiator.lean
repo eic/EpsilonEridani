@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Beta
 public import Mathlib.Probability.Distributions.Beta
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Probability.Distributions.Beta.Basic
 
 /-!
 # The exponentiated radiator and its Mellin moments
@@ -118,10 +119,9 @@ theorem exponentiatedRadiator_of_notMem_Ioo {z : ℝ} (hz : z ∉ Ioo 0 1) :
 
 /-- The exponentiated radiator is nonnegative for a nonnegative exponent. -/
 theorem exponentiatedRadiator_nonneg (hβ : 0 ≤ β) (z : ℝ) : 0 ≤ exponentiatedRadiator β z := by
-  by_cases hz : z ∈ Ioo 0 1
-  · rw [exponentiatedRadiator_of_mem_Ioo hβ hz]
-    exact mul_nonneg hβ (Real.rpow_nonneg (by linarith [hz.2]) _)
-  · rw [exponentiatedRadiator_of_notMem_Ioo hz]
+  rcases hβ.eq_or_lt with rfl | hβ
+  · simp [exponentiatedRadiator_def, TauCeti.Probability.betaPDFReal_zero_right]
+  · exact TauCeti.Probability.betaPDFReal_nonneg one_pos hβ z
 
 /-- Almost everywhere on `(0, 1]` the exponentiated radiator is `β (1 - z) ^ (β - 1)`: the two
 differ only at `z = 1`. -/
