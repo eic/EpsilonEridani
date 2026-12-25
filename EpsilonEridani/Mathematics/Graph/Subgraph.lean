@@ -27,7 +27,9 @@ if its edge set does; so when neither edge set contains the other they overlap
 The subgraph order isomorphism of TauCeti transports arbitrary families of subgraphs,
 including their disjointness and the union of their edge sets. Restricting to a specified
 set of edges also gives an isomorphism of the two spanning restrictions.
-These transports are in the `EpsilonEridani.GraphIso` namespace.
+Pass the graph isomorphism as the first argument to these transports, for example
+`EpsilonEridani.GraphIso.subgraphFamilyEquiv f` for families of subgraphs and
+`EpsilonEridani.GraphIso.restrictIso f F rfl` for spanning restrictions along `F` and its image.
 -/
 
 public section
