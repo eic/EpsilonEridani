@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Notation
 public import Mathlib.Data.Nat.Notation
+meta import Mathlib.Tactic.SetNotationForOrder  -- registers subsetDotNotationLinter for scoped lint
 
 /-!
 # Quantum-number fields from the PDG particle table
@@ -105,44 +106,51 @@ def parse (raw : RawFields) : Option Fields := do
   let charge3 ← parseOptional parseCharge3 raw.charge.toList
   return ⟨spin, isospin, parity, cParity, gParity, charge3⟩
 where
-  -- Consume a nonempty prefix of ASCII digits and return its value together with the suffix.
+  /-- Read a nonempty prefix of ASCII digits, returning its value and the remaining characters. -/
   natPrefix (cs : List Char) : Option (ℕ × List Char) :=
     match cs with
     | [] => none
     | c :: rest => if c.isDigit then some (scanDigits (c.toNat - '0'.toNat) rest) else none
+  /-- Accumulate further ASCII digits into `n` until the first nondigit. -/
   scanDigits (n : ℕ) : List Char → ℕ × List Char
     | [] => (n, [])
     | c :: cs =>
       if c.isDigit then scanDigits (10 * n + (c.toNat - '0'.toNat)) cs else (n, c :: cs)
+  /-- Read an integer or half-integer as twice its value, retaining the suffix. -/
   doubledPrefix (cs : List Char) : Option (ℕ × List Char) := do
     let (n, rest) ← natPrefix cs
     match rest with
     | '/' :: '2' :: tail => some (n, tail)
     | _ => some (2 * n, rest)
+  /-- Decode a complete angular-momentum label in doubled units. -/
   parseDoubled (cs : List Char) : Option ℕ := do
     let (n, []) ← doubledPrefix cs | none
     return n
+  /-- Decode an exact spin, a lower bound, or an explicit unknown. -/
   parseSpin (cs : List Char) : Option Spin :=
     match cs with
     | ['?'] => some .unknown
     | '>' :: '=' :: rest => (parseDoubled rest).map Spin.atLeast
     | _ => (parseDoubled cs).map Spin.exact
+  /-- Decode one isospin label or two comma-separated labels. -/
   parseIsospin (cs : List Char) : Option Isospin := do
     let (i, rest) ← doubledPrefix cs
     match rest with
     | [] => some (.exact i)
     | ',' :: tail => (parseDoubled tail).map (Isospin.pair i)
     | _ => none
+  /-- Decode a parity sign or an explicit unknown. -/
   parseParity : List Char → Option Parity
     | ['+'] => some .pos
     | ['-'] => some .neg
     | ['?'] => some .unknown
     | _ => none
+  /-- Decode an unsigned whole charge with the SQLite suffix `.0` into thirds. -/
   parseWholeCharge3 (cs : List Char) : Option ℤ := do
     let (n, ['.', '0']) ← natPrefix cs | none
     return 3 * (n : ℤ)
-  -- SQLite renders these two quark charges as rounded decimals. Match the source spellings
-  -- explicitly, without rounding arbitrary input or consulting the Monte Carlo number.
+  /-- Decode a signed whole charge or one of SQLite's two rounded quark-charge spellings
+  into exact integer thirds. -/
   parseCharge3 (cs : List Char) : Option ℤ :=
     if cs = "-0.33333333333333332".toList then some (-1)
     else if cs = "0.66666666666666663".toList then some 2
@@ -150,6 +158,7 @@ where
       match cs with
       | '-' :: rest => (parseWholeCharge3 rest).map Neg.neg
       | _ => parseWholeCharge3 cs
+  /-- Treat an empty field as absent and propagate decoding failure for a nonempty field. -/
   parseOptional {α : Type} (decode : List Char → Option α) :
       List Char → Option (Option α)
     | [] => some none
