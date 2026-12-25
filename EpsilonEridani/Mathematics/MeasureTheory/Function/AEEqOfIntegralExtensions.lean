@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.MeasureTheory.Integral.PosSemidef
+import TauCeti.MeasureTheory.Function.L1Space.Star
 
 /-!
 # Positive-semidefinite densities from their set integrals
@@ -48,8 +49,7 @@ theorem ae_posSemidef_of_forall_setIntegral_posSemidef
   -- The density is hermitian almost everywhere, entry by entry.
   have hherm : ∀ᵐ x ∂μ, ∀ i j, star (ρ x j i) = ρ x i j := by
     refine ae_all_iff.2 fun i => ae_all_iff.2 fun j => ?_
-    have hstar : Integrable (fun x => star (ρ x j i)) μ :=
-      memLp_one_iff_integrable.1 (memLp_one_iff_integrable.2 (hint j i)).star
+    have hstar : Integrable (fun x => star (ρ x j i)) μ := integrable_star_iff.2 (hint j i)
     refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hstar (hint i j) fun s hs hμs => ?_
     simpa [RCLike.star_def, integral_conj] using (hρ s hs hμs).isHermitian.apply i j
   -- Each quadratic form has a non-negative real part almost everywhere.

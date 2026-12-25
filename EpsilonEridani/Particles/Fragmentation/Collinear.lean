@@ -181,6 +181,26 @@ theorem setIntegral_collinearDensity_smul :
     _ = _ := K.integral_fractionMeasure μ r A hr hA
       ((measurable_id.pow_const 3).aestronglyMeasurable.smul hf)
 
+include hr hA hac in
+/-- The collinear density integrated over the fractions in a measurable set `t` is the final-state
+sum over the states with fraction in `t`, weighted by the cube of the observed fraction. -/
+theorem setIntegral_inter_collinearDensity {t : Set ℝ} (ht : MeasurableSet t) :
+    ∫ z in t ∩ Ioc (0 : ℝ) 1, K.collinearDensity μ r A z =
+      ∫ x in (fun x => K.fraction (r x)) ⁻¹' t, ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ := by
+  calc ∫ z in t ∩ Ioc 0 1, K.collinearDensity μ r A z
+      = ∫ z in Ioc 0 1, K.collinearDensity μ r A z • t.indicator (fun _ => (1 : ℝ)) z := by
+        rw [inter_comm, ← setIntegral_indicator ht]
+        congr with z
+        by_cases hz : z ∈ t <;> simp [hz]
+    _ = ∫ x, ‖A K 0 x‖ ^ 2 • K.fraction (r x) ^ 3 •
+          t.indicator (fun _ => (1 : ℝ)) (K.fraction (r x)) ∂μ :=
+        K.setIntegral_collinearDensity_smul μ r A hr hA hac
+          (measurable_const.indicator ht).aestronglyMeasurable
+    _ = _ := by
+        rw [← integral_indicator (K.measurable_fraction_comp hr ht)]
+        congr with x
+        by_cases hx : K.fraction (r x) ∈ t <;> simp [hx]
+
 end Integration
 
 /-- The `n`-th moment of a collinear fragmentation family is the final-state sum weighted

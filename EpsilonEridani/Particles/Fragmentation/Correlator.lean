@@ -180,6 +180,14 @@ theorem measurable_stateWeight [MeasurableSpace E] [OpensMeasurableSpace E]
   rw [funext (K.stateWeight_def A)]
   exact hA.nnNorm.pow_const 2
 
+/-- An almost everywhere strongly measurable origin amplitude gives almost everywhere measurable
+final-state weights. -/
+@[fun_prop]
+theorem aemeasurable_stateWeight (hA : AEStronglyMeasurable (A K 0) μ) :
+    AEMeasurable (K.stateWeight A) μ := by
+  rw [funext (K.stateWeight_def A)]
+  exact hA.nnNorm.aemeasurable.pow_const 2
+
 /-- The spectral weight grouped by light-cone Fourier frequency. -/
 def spectralMeasure : Measure ℝ :=
   (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.frequency (r x))
