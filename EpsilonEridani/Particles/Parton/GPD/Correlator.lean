@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Orbit
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
-public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
