@@ -47,7 +47,8 @@ of the harmonic homogeneous polynomials of degree `l` in three variables.
 * `MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule`: in `n` variables the
   traceless quadratics `n Xᵢ Xⱼ - δᵢⱼ r²` are harmonic, from `Δ (Xᵢ Xⱼ) = 2 δᵢⱼ`
   (`MvPolynomial.laplacian_X_mul_X`); `MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq`
-  evaluates them.
+  evaluates them, and `MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq` evaluates them
+  at the image of a point under a ring hom.
 
 ## References
 
@@ -164,11 +165,7 @@ theorem finrank_harmonicSubmodule_of_card_eq_three {K : Type*} [Field K] [CharZe
 @[simp]
 theorem laplacian_X_mul_X [DecidableEq σ] (i j : σ) :
     laplacian (X i * X j : MvPolynomial σ R) = if i = j then 2 else 0 := by
-  rw [laplacian_mul, laplacian_X, laplacian_X, zero_mul, mul_zero, add_zero, zero_add]
-  simp only [pderiv_X, Pi.single_apply, mul_ite, mul_one, mul_zero]
-  split_ifs with h
-  · simp [h]
-  · simp [h]
+  split_ifs with h <;> simp [laplacian_mul, Pi.single_apply, h]
 
 /-- The traceless quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n` variables is a harmonic homogeneous
 polynomial of degree two. -/
@@ -193,5 +190,15 @@ theorem eval_card_nsmul_X_mul_X_sub_ite_normSq {R : Type*} [CommRing R] [Decidab
     eval f (Fintype.card σ • (X i * X j) - (if i = j then normSq σ R else 0)) =
       Fintype.card σ * f i * f j - if i = j then ∑ k, f k ^ 2 else 0 := by
   split_ifs <;> simp [eval_normSq, nsmul_eq_mul, mul_assoc]
+
+/-- At the image `f ∘ a` of a point `a : Fin n → S` under a ring hom `f : S →+* R`, the traceless
+quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` evaluates to `f (n aᵢ aⱼ - δᵢⱼ a ⬝ a)`. -/
+theorem eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq {S R : Type*} [CommRing S] [CommRing R]
+    (f : S →+* R) {n : ℕ} (a : Fin n → S) (i j : Fin n) :
+    eval (fun k ↦ f (a k))
+      (Fintype.card (Fin n) • (X i * X j) - (if i = j then normSq (Fin n) R else 0)) =
+      f (n * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
+  rw [eval_card_nsmul_X_mul_X_sub_ite_normSq]
+  split_ifs <;> simp [dotProduct, sq]
 
 end MvPolynomial

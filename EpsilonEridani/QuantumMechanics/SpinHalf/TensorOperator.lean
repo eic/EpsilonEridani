@@ -21,6 +21,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.CalculusExtensions
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -302,7 +303,7 @@ theorem tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one
 
 /-- The tensor operator is symmetric with respect to the inner product of `ℂ² ⊗ ℂ²`:
 `⟪S₁₂ χ', χ⟫ = ⟪χ', S₁₂ χ⟫`. -/
-theorem inner_tensorForceOperatorAt_apply_left (a : Fin 3 → ℝ) (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
+theorem inner_tensorForceOperatorAt_left_eq_right (a : Fin 3 → ℝ) (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
     inner ℂ (tensorForceOperatorAt a χ') χ = inner ℂ χ' (tensorForceOperatorAt a χ) :=
   ((LinearMap.isSymmetric_iff_isSelfAdjoint _).2 (isSelfAdjoint_tensorForceOperatorAt a)) χ' χ
 
@@ -466,8 +467,8 @@ theorem differentiableAt_tensorForceOperator
     (hψ : DifferentiableAt ℝ ψ x) :
     DifferentiableAt ℝ (tensorForceOperator ψ) x := by
   rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ)]
-  exact (Complex.ofRealCLM.differentiableAt.comp x
-      ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx))).smul
+  exact (((differentiableAt_id.pow 2).inv (by simpa using hx) :
+      DifferentiableAt ℝ (fun s : ℝ ↦ (s ^ 2)⁻¹) ‖x‖).ofReal_comp_norm hx).smul
     (differentiableAt_tensorForceOperatorAt_apply hψ)
 
 /-- The orbital angular momentum of the quadratic tensor operator field `r ↦ S₁₂(r)` is
@@ -535,8 +536,8 @@ theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
         (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ) x := by
   rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ),
     totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ (((s ^ 2)⁻¹ : ℝ) : ℂ)) b _
-      (Complex.ofRealCLM.differentiableAt.comp x
-        ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx)))
+      (((differentiableAt_id.pow 2).inv (by simpa using hx) :
+        DifferentiableAt ℝ (fun s : ℝ ↦ (s ^ 2)⁻¹) ‖x‖).ofReal_comp_norm hx)
       (differentiableAt_tensorForceOperatorAt_apply hψ),
     totalAngularMomentumAlong_tensorForceOperatorAt_apply b hψ,
     tensorForceOperator_apply_eq_inv_norm_sq_smul]
@@ -613,17 +614,6 @@ theorem continuous_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²) :
   simpa using differentiable_toContinuousLinearMap_tensorForceOperatorAt.continuous.clm_apply
     (continuous_const (y := χ))
 
-/-- At a real point `a`, the traceless quadratic `3 Xᵢ Xⱼ - δᵢⱼ r²` evaluates to the coefficient
-`3 aᵢ aⱼ - δᵢⱼ a ⬝ a` of `σᵢ ⊗ σⱼ` in `S₁₂(a)` (`tensorForceOperatorAt_eq_sum`). -/
-private theorem eval_ofReal_card_nsmul_X_mul_X_sub_ite_normSq {R : Type*} [CommRing R]
-    (f : ℝ →+* R) (a : Fin 3 → ℝ) (i j : Fin 3) :
-    MvPolynomial.eval (fun k ↦ f (a k))
-      (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
-        (if i = j then MvPolynomial.normSq (Fin 3) R else 0)) =
-      f (3 * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
-  rw [MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq]
-  split_ifs <;> simp [dotProduct, Fin.sum_univ_three, sq, map_ofNat]
-
 /-- **The orbital character of the tensor operator.** Every matrix element `⟪χ', S₁₂(r) χ⟫` of
 the quadratic tensor operator `S₁₂(r) = |r|² S₁₂(r̂)` is a harmonic homogeneous polynomial of
 degree two in the relative position `r`. On the unit sphere the matrix elements of `S₁₂(r̂)` are
@@ -639,10 +629,11 @@ theorem exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply
       (if i = j then MvPolynomial.normSq (Fin 3) ℂ else 0)),
     Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _
       (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j), fun a ↦ ?_⟩
-  have h := eval_ofReal_card_nsmul_X_mul_X_sub_ite_normSq Complex.ofRealHom a
-  simp only [Complex.ofRealHom_eq_coe] at h
+  have h := MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq Complex.ofRealHom a
+  simp only [Complex.ofRealHom_eq_coe, Nat.cast_ofNat] at h
   simp only [map_sum, MvPolynomial.smul_eval, h, tensorForceOperatorAt_eq_sum, LinearMap.sum_apply,
-    LinearMap.smul_apply, inner_sum, inner_smul_right, mul_comm]
+    LinearMap.smul_apply, inner_sum, inner_smul_right]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 variable (μ : Measure ℝ³) [μ.IsAddHaarMeasure]
 
@@ -661,7 +652,7 @@ theorem integral_toSphere_tensorForceOperatorAt_apply_eq_zero (χ : ℂ² ⊗[�
       (MvPolynomial.integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ
         (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j) two_ne_zero)
     rw [MvPolynomial.sphereEval_apply]
-    exact (eval_ofReal_card_nsmul_X_mul_X_sub_ite_normSq (RingHom.id ℝ) _ i j).symm
+    exact (MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq (RingHom.id ℝ) _ i j).symm
   have hi (i j : Fin 3) : Integrable (fun x : sphere (0 : ℝ³) 1 ↦
       ((3 * (x : ℝ³) i * (x : ℝ³) j -
         if i = j then (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp
@@ -697,7 +688,7 @@ theorem integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorA
       inner ℂ (tensorForceOperatorAt (x : ℝ³).ofLp χ')
         (tensorForceOperatorAt (x : ℝ³).ofLp χ) =
       8 * inner ℂ χ' χ - 2 * inner ℂ χ' (tensorForceOperatorAt (x : ℝ³).ofLp χ) := by
-    rw [inner_tensorForceOperatorAt_apply_left,
+    rw [inner_tensorForceOperatorAt_left_eq_right,
       tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one (by simp) hχ,
       inner_sub_right, inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²), inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²)]
   simp_rw [h]
