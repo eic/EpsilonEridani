@@ -405,6 +405,30 @@ theorem durhamDist_nonneg (hg : g.IsSymm) (hs : ∀ v, g (F.spatialPart v) (F.sp
   have := sub_nonneg.2 (F.cosAngle_le_one hg hs a b)
   positivity
 
+/-- The Durham pair distance with constant beam distance `b`. When the cut is at most `b`,
+all merges below the cut take place before any jet is completed. -/
+def durhamMeasure (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (Q2 : ℝ) (hQ2 : 0 ≤ Q2) (b : ℝ) : ClusteringMeasure V where
+  pairDist := F.durhamDist Q2
+  beamDist _ := b
+  pairDist_comm := F.durhamDist_comm hg Q2
+  pairDist_nonneg := F.durhamDist_nonneg hg hs hQ2
+
+@[simp]
+theorem durhamMeasure_pairDist (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (Q2 : ℝ) (hQ2 : 0 ≤ Q2) (b : ℝ) :
+    (F.durhamMeasure hg hs Q2 hQ2 b).pairDist = F.durhamDist Q2 :=
+  (rfl)
+
+@[simp]
+theorem durhamMeasure_beamDist (hg : g.IsSymm)
+    (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0)
+    (Q2 : ℝ) (hQ2 : 0 ≤ Q2) (b : ℝ) (a : V) :
+    (F.durhamMeasure hg hs Q2 hQ2 b).beamDist a = b :=
+  (rfl)
+
 /-- The Durham distance vanishes when the first momentum carries no energy. -/
 theorem durhamDist_eq_zero_of_energy_eq_zero_left (Q2 : ℝ) {a : V} (ha : F.energy a = 0) (b : V) :
     F.durhamDist Q2 a b = 0 := by

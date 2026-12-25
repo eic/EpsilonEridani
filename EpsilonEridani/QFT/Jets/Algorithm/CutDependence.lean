@@ -42,6 +42,8 @@ function of the input, that is where no pair distance below the cut is tied alon
 * `ClusterHistory.exists_clusterHistory_takeWhile`: for `yCut ≤ yCut'` and every beam distance at
   least `yCut`, a terminal history at the cut `yCut'` with merge scales `l` gives a terminal
   history at the cut `yCut` with merge scales `l.takeWhile (· < yCut)`.
+* `ClusterHistory.scales_eq_of_isPairTieFree`: at an exclusive cut, terminal histories have
+  the same merge scales if no pair distance below the cut is tied along the way.
 * `jetMultiplicity_eq_card_sub_length_takeWhile`: the jet multiplicity at the smaller cut is the
   number of particles minus the length of that initial segment, where no pair distance below the
   smaller cut is tied.
@@ -102,6 +104,40 @@ theorem exists_clusterHistory_takeWhile (hb : ∀ v, yCut ≤ (m.beamDist v : Wi
       hstep.le_pairDist_of_beam (hb a) hle hr
     rw [(ClusterHistory.beam a rest jets hstep h).takeWhile_eq_nil_of_le_pairDist hpair]
     exact exists_clusterHistory_nil_isTerminal_of_le_pairDist m R hpair
+
+/-- At a cut at most every beam distance, terminal histories from the same state record
+the same merge scales if no pair distance below the cut is tied at any reachable state. -/
+theorem scales_eq_of_isPairTieFree {l' : List ℝ} {t' : ClusterState V}
+    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
+    (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → IsPairTieFree m yCut u.pseudojets)
+    (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal)
+    (h' : ClusterHistory m R yCut s l' t') (ht' : t'.IsTerminal) : l = l' := by
+  induction h generalizing l' t' with
+  | refl s =>
+    exact (h'.eq_nil_of_le_pairDist fun a b r hr => by
+      simp [ClusterState.isTerminal_def.1 ht] at hr).symm
+  | beam a rest jets hstep h _ =>
+    have hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ rest →
+        yCut ≤ (m.pairDist c d : WithTop ℝ) :=
+      fun _ _ _ hr => hstep.le_pairDist_of_beam (hb a) le_rfl hr
+    exact ((ClusterHistory.beam a rest jets hstep h).eq_nil_of_le_pairDist hpair).trans
+      (h'.eq_nil_of_le_pairDist hpair).symm
+  | merge a b rest jets hpair hbeam hcut h ih =>
+    have hstep := ClusterStep.merge (R := R) a b rest jets hpair hbeam hcut
+    generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = u at h'
+    cases h' with
+    | refl => exact (hstep.not_isTerminal (hs ▸ ht')).elim
+    | beam c r J hbeam' _ =>
+      have hp := congrArg ClusterState.pseudojets hs
+      exact (not_lt_of_ge (hbeam'.le_pairDist_of_beam (hb c) le_rfl hp) hcut).elim
+    | merge c d r J hpair' _ _ h' =>
+      simp only [ClusterState.mk.injEq] at hs
+      obtain ⟨hp, rfl⟩ := hs
+      have heq := le_antisymm (hpair c d r hp.symm) (hpair' a b rest hp)
+      have hsame := (hsep _ .refl).eq_of_pairDist_eq a b c d rest r rfl hp.symm hcut heq
+      have hmerge := R.merge_cons_eq_merge_cons_of_sym2_eq hp hsame
+      rw [← hmerge] at h'
+      rw [heq, ih (fun u hu => hsep u (.head hstep hu)) ht h' ht']
 
 end ClusterHistory
 
