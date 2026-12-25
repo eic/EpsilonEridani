@@ -199,6 +199,7 @@ def IsLOTimelikeDGLAPLogScaleEquation (αs : RunningCoupling) (D : Frag Hadron (
     Prop :=
   ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h)
 
+variable {c} in
 /-- Characterisation of `IsLOTimelikeDGLAPLogScaleEquation`, whose body is not exposed. -/
 theorem isLOTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling}
     {D : Frag Hadron (Species Flavor)} :
@@ -206,14 +207,16 @@ theorem isLOTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling}
       ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
   Iff.rfl
 
+variable {c} in
 /-- For each hadron `h`, a solution of the leading-order timelike equation solves the generator
 equation of `loTimelikeKernelMatrix c` in its parton index. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.isDGLAPGeneratorLogScaleEquation
     {αs : RunningCoupling} {D : Frag Hadron (Species Flavor)}
     (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D) (h : Hadron) :
     IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
-  (isLOTimelikeDGLAPLogScaleEquation_iff c).mp hD h
+  isLOTimelikeDGLAPLogScaleEquation_iff.mp hD h
 
+variable {c} in
 /-- **The moments of a solution of the leading-order timelike generator equation solve the
 transposed moment-space system.** Let `f` solve the generator equation of
 `loTimelikeKernelMatrix c` with running coupling `αs`, for instance the fragmentation functions
@@ -251,6 +254,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelik
   rw [hS]
   exact hmellin
 
+variable {c} in
 /-- **The momentum sum rule is conserved by the leading-order timelike evolution in `z`.** Let
 `D` solve the leading-order timelike equation with a running coupling `αs` continuous in the log
 scale, with `n_f` the number of quark flavours. Suppose that for every hadron `h`, at every log
@@ -283,8 +287,8 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
   have h2 : ((1 : ℕ) : ℂ) + 1 = 2 := by norm_num
   refine sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two c hnf (S := S) (hSγ _)
     (fun h => ?_) hQ2₀ hQ2 h₀ i
-  have key := (hD.isDGLAPGeneratorLogScaleEquation c h
-    ).isMomentSolution_momentVector_loTimelikeKernelMatrix c le_rfl (S := S) hSα
+  have key := (hD.isDGLAPGeneratorLogScaleEquation h
+    ).isMomentSolution_momentVector_loTimelikeKernelMatrix le_rfl (S := S) hSα
     ((hSγ _).trans (by rw [h2])) (by simpa only [pow_one] using hint h)
     (by rw [h2]; exact hplus h) (by simpa only [pow_one] using hbound h)
   -- The moment vector of `D h` is its family of `z`-moments.
