@@ -238,6 +238,12 @@ lemma crossSectionBracket_eq_sign_zero_sub (M s x Q2 y F1 F2 F3 : ℝ) :
   simp only [crossSectionBracket_def]
   ring
 
+/-- Reversing the sign `s` of the parity-odd term is the same as negating `F₃`. -/
+lemma crossSectionBracket_neg_sign (M s x Q2 y F1 F2 F3 : ℝ) :
+    crossSectionBracket M (-s) x Q2 y F1 F2 F3 = crossSectionBracket M s x Q2 y F1 F2 (-F3) := by
+  simp only [crossSectionBracket_def]
+  ring
+
 /-- Without a parity-odd structure function the bracket does not depend on the sign `s`: it is
 the parity-even bracket at `s = 0`. -/
 lemma crossSectionBracket_F3_zero (M s x Q2 y F1 F2 : ℝ) :
@@ -306,6 +312,17 @@ lemma dSigmaDxDQ2_const_mul (K M s x Q2 y c F1 F2 F3 : ℝ) :
     dSigmaDxDQ2 K M s x Q2 y (c * F1) (c * F2) (c * F3) =
       c * dSigmaDxDQ2 K M s x Q2 y F1 F2 F3 := by
   rw [dSigmaDxDQ2_def, dSigmaDxDQ2_def, crossSectionBracket_const_mul, mul_left_comm]
+
+/-- The inclusive cross section is odd in the structure functions. -/
+lemma dSigmaDxDQ2_neg (K M s x Q2 y F1 F2 F3 : ℝ) :
+    dSigmaDxDQ2 K M s x Q2 y (-F1) (-F2) (-F3) = -dSigmaDxDQ2 K M s x Q2 y F1 F2 F3 := by
+  simpa only [neg_one_mul] using dSigmaDxDQ2_const_mul K M s x Q2 y (-1) F1 F2 F3
+
+/-- Reversing the sign `s` of the parity-odd term of the inclusive cross section is the same as
+negating `F₃`. -/
+lemma dSigmaDxDQ2_neg_sign (K M s x Q2 y F1 F2 F3 : ℝ) :
+    dSigmaDxDQ2 K M (-s) x Q2 y F1 F2 F3 = dSigmaDxDQ2 K M s x Q2 y F1 F2 (-F3) := by
+  rw [dSigmaDxDQ2_def, dSigmaDxDQ2_def, crossSectionBracket_neg_sign]
 
 /-- Without a parity-odd structure function the inclusive cross section does not depend on the
 sign `s`: it is the cross section at `s = 0`. -/

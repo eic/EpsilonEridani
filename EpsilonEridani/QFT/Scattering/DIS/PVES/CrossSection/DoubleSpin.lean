@@ -232,16 +232,10 @@ spin-dependent difference is minus that of the parity-reflected couplings and ha
 theorem neutralCurrentSpinDifference_not :
     neutralCurrentSpinDifference K x Q2 y q η ℓ G (!h) =
       -neutralCurrentSpinDifference K x Q2 y q η ℓ.parityConj G.parityConj h := by
-  simp only [neutralCurrentSpinDifference_def, dSigmaDxDQ2_def, crossSectionBracket_def,
-    VectorAxialCouplings.helicityCoupling_parityConj, helicitySign_not,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_photonG1,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG1,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG4,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_gammaZG5,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG1,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG4,
-    PolarizedNeutralCurrentStructureFunctions.parityConj_zBosonG5]
-  ring
+  rw [neutralCurrentSpinDifference_def, neutralCurrentSpinDifference_def,
+    VectorAxialCouplings.helicityCoupling_parityConj, helicitySign_not, ← mul_neg,
+    ← dSigmaDxDQ2_neg, dSigmaDxDQ2_neg_sign]
+  congr 2 <;> simp <;> ring
 
 /-- **Parity.** Reversing both the beam and the target helicity is the same as reflecting the
 couplings and the hadronic input by parity: the lepton's axial coupling and the parity-odd
