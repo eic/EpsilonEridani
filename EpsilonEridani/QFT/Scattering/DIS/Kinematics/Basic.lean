@@ -91,6 +91,27 @@ noncomputable def xBj (g : Bilin V) (K : DisKinematics V) : ℝ :=
 
 lemma xBj_def (g : Bilin V) (K : DisKinematics V) : K.xBj g = K.Q2 g / (2 * g K.p K.q) := (rfl)
 
+/-- The Bjorken variable cleared of its denominator: `2 x (p·q) = Q²`. -/
+lemma two_xBj_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0) :
+    2 * K.xBj g * g K.p K.q = K.Q2 g := by
+  rw [xBj_def]
+  field_simp
+
+/-- Elastic kinematics for a massless collinear parton. The struck parton with incoming
+momentum `z • p` has null outgoing momentum precisely at the Bjorken fraction. -/
+theorem outgoingParton_sq_eq_zero_iff (g : Bilin V) (K : DisKinematics V) (hg : g.IsSymm)
+    (hp : g K.p K.p = 0) (hpq : g K.p K.q ≠ 0) (z : ℝ) :
+    g (z • K.p + K.q) (z • K.p + K.q) = 0 ↔ z = K.xBj g := by
+  have hBj := K.two_xBj_mul_pq g hpq
+  rw [K.Q2_def] at hBj
+  have hsq : g (z • K.p + K.q) (z • K.p + K.q) =
+      2 * g K.p K.q * (z - K.xBj g) := by
+    rw [Bilin.apply_add_self g hg]
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, hp, mul_zero, zero_add]
+    linear_combination hBj
+  rw [hsq]
+  simp [hpq, sub_eq_zero]
+
 /-- The inelasticity variable `y := (p·q)/(p·k)`. -/
 noncomputable def yInel (g : Bilin V) (K : DisKinematics V) : ℝ :=
   g K.p K.q / g K.p K.k
@@ -123,6 +144,12 @@ lemma W2_eq_with_Q2 (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm) :
     K.W2 g = g K.p K.p + 2 * g K.p K.q - K.Q2 g := by
   rw [W2_expand g K hSymm]
   unfold Q2
+  ring
+
+/-- The virtuality and hadronic invariant mass give `Q² + W² - P² = 2 P·q`. -/
+lemma Q2_add_W2_sub_apply_p_p_eq_two_mul (g : Bilin V) (K : DisKinematics V)
+    (hSymm : g.IsSymm) : K.Q2 g + K.W2 g - g K.p K.p = 2 * g K.p K.q := by
+  rw [W2_eq_with_Q2 g K hSymm]
   ring
 
 /-- A non-zero Bjorken variable forces `p·q ≠ 0`, since `x = Q² / (2 p·q)`. -/

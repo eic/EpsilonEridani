@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GPD.Kinematics
+public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Boundary
 /-!
 

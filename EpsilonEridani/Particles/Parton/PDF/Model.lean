@@ -100,6 +100,7 @@ variable {Flavor : Type}
 def betaShape (a b : ℕ) (x : ℝ) : ℝ := x ^ a * (1 - x) ^ b
 
 /-- The shape is continuous, being a polynomial. -/
+@[fun_prop]
 lemma continuous_betaShape (a b : ℕ) : Continuous (betaShape a b) :=
   (continuous_pow a).mul ((continuous_const.sub continuous_id).pow b)
 
@@ -122,6 +123,11 @@ lemma modelPdf_apply (Flavor : Type) (a b : ℕ) (i : Flavor) (x Q2 : ℝ) :
 lemma modelPdf_apply_of_mem_Icc (Flavor : Type) (a b : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1)
     (i : Flavor) (Q2 : ℝ) : modelPdf Flavor a b i x Q2 = x ^ a * (1 - x) ^ b := by
   rw [modelPdf_apply, Set.indicator_of_mem hx, betaShape]
+
+/-- The flat model `a = b = 0` is `1` on the unit interval. -/
+lemma modelPdf_zero_zero_apply_of_mem_Icc (Flavor : Type) {x : ℝ}
+    (hx : x ∈ Set.Icc (0 : ℝ) 1) (i : Flavor) (Q2 : ℝ) : modelPdf Flavor 0 0 i x Q2 = 1 := by
+  rw [modelPdf_apply_of_mem_Icc Flavor 0 0 hx, pow_zero, pow_zero, mul_one]
 
 /-- The model does not depend on the parton index, so reindexing it gives the model over the new
 index type. -/
@@ -184,14 +190,6 @@ lemma regularity_modelPdf (Flavor : Type) (a b : ℕ) : Regularity (modelPdf Fla
 /-- **`PDF.Assumptions` is satisfiable, by an explicit model.** -/
 lemma assumptions_modelPdf (Flavor : Type) (a b : ℕ) : Assumptions (modelPdf Flavor a b) :=
   assumptions_iff.mpr ⟨isPartonDensity_modelPdf Flavor a b, regularity_modelPdf Flavor a b⟩
-
-/-- Every Mellin moment of the model is nonnegative. -/
-lemma mellinMoment_modelPdf_nonneg (Flavor : Type) (a b n : ℕ) (i : Flavor) (Q2 : ℝ) :
-    0 ≤ mellinMoment (modelPdf Flavor a b) n i Q2 := by
-  refine MeasureTheory.setIntegral_nonneg measurableSet_Icc ?_
-  intro x hx
-  exact mul_nonneg (pow_nonneg hx.1 n)
-    ((isPartonDensity_modelPdf Flavor a b).nonneg i x Q2 hx.1 hx.2)
 
 /-! ### D. Moments in closed form -/
 

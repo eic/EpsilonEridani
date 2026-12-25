@@ -19,7 +19,11 @@ with observables that fail them. This file records the standard ones.
 * The particle multiplicity `particleMultiplicity s = (Multiset.card s : ℝ)` is neither collinear
   safe (`not_isCollinearSafe_particleMultiplicity`) nor infrared safe
   (`not_isInfraredSafe_particleMultiplicity`): a collinear splitting and a soft addition each add
-  exactly one particle.
+  exactly one particle. Counting only the particles selected by a predicate `P` does not help
+  collinear safety: the count is collinear safe only when `P` selects nothing
+  (`isCollinearSafe_particleMultiplicity_filter_iff`). It helps infrared safety only when `P`
+  selects no momentum near zero, exactly the case in which the count is infrared safe
+  (`isInfraredSafe_particleMultiplicity_filter_iff`).
 * The leading-particle energy `leadingEnergy E`, the least upper bound of `0` and the values of an
   energy function `E` on the particles of a final state, is infrared safe whenever `E p → 0` as
   `p → 0` (`isInfraredSafe_leadingEnergy`), but for a nonzero linear energy functional it is not
@@ -31,8 +35,9 @@ with observables that fail them. This file records the standard ones.
   negative (`leadingEnergy_eq_of_mem_leadingParticles_one`).
 * The number `thresholdCount E E₀ s` of particles whose energy exceeds a threshold `E₀` is, for a
   nonzero linear energy functional `E`, not collinear safe for any threshold
-  (`not_isCollinearSafe_thresholdCount`): a particle of energy `2 (|E₀| + 1)` splits into two
-  halves that are both above the threshold. For a nonzero linear energy functional continuous at
+  (`not_isCollinearSafe_thresholdCount`): it counts the particles selected by `E₀ < E p`
+  (`thresholdCount_eq_particleMultiplicity_filter`), a condition that selects some momentum.
+  For a nonzero linear energy functional continuous at
   `0` it is infrared safe exactly when the threshold is positive
   (`isInfraredSafe_thresholdCount_iff`):
   at a threshold `E₀ ≤ 0` arbitrarily soft particles of positive energy are counted
@@ -93,21 +98,55 @@ theorem particleMultiplicity_add (s t : Multiset V) :
     particleMultiplicity (s + t) = particleMultiplicity s + particleMultiplicity t := by
   simp [particleMultiplicity_def]
 
+/-- The number of particles selected by a predicate is collinear safe exactly when the predicate
+selects no momentum: splitting a selected momentum `p` in halves gives two equal fragments, both
+selected or both dropped, so the count changes from `1` to `2` or `0`. -/
+theorem isCollinearSafe_particleMultiplicity_filter_iff [AddCommGroup V] [Module ℝ V]
+    {P : V → Prop} [DecidablePred P] :
+    IsCollinearSafe (fun s => particleMultiplicity (s.filter P)) ↔ ∀ p, ¬ P p := by
+  refine ⟨fun h p hp => ?_, fun h => ?_⟩
+  · have e := isCollinearSafe_def.1 h 0 p (1 / 2) ⟨by norm_num, by norm_num⟩
+    rw [show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, Multiset.filter_cons_of_pos _ hp] at e
+    by_cases hhalf : P ((1 / 2 : ℝ) • p)
+    · -- Both halves are selected: two particles against one.
+      simp only [Multiset.filter_cons_of_pos _ hhalf, particleMultiplicity_cons] at e
+      linarith
+    · -- Neither half is selected: no particle against one.
+      simp only [Multiset.filter_cons_of_neg _ hhalf, Multiset.filter_zero,
+        particleMultiplicity_cons, particleMultiplicity_zero] at e
+      linarith
+  · have hO : (fun s : Multiset V => particleMultiplicity (s.filter P)) = fun _ => 0 := by
+      ext s
+      rw [Multiset.filter_eq_nil.2 fun p _ => h p, particleMultiplicity_zero]
+    rw [hO]
+    exact isCollinearSafe_const 0
+
+/-- The number of particles selected by a predicate is infrared safe exactly when the predicate
+selects no momentum in some neighbourhood of zero. -/
+theorem isInfraredSafe_particleMultiplicity_filter_iff [Zero V] [TopologicalSpace V]
+    {P : V → Prop} [DecidablePred P] :
+    IsInfraredSafe (fun s => particleMultiplicity (s.filter P)) ↔ ∀ᶠ p in 𝓝 (0 : V), ¬ P p := by
+  refine ⟨fun h => ?_, fun h => isInfraredSafe_def.2 fun s => ?_⟩
+  · have hev : ∀ᶠ p in 𝓝 (0 : V), particleMultiplicity ((p ::ₘ 0).filter P) < 1 / 2 :=
+      (isInfraredSafe_def.1 h 0).eventually (gt_mem_nhds (by norm_num))
+    filter_upwards [hev] with p hp hPp
+    norm_num [Multiset.filter_singleton, hPp, particleMultiplicity_def] at hp
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [h] with p hp
+    rw [Multiset.filter_cons_of_neg _ hp]
+
 /-- The particle multiplicity is not collinear safe: splitting a particle adds one. -/
 theorem not_isCollinearSafe_particleMultiplicity [AddCommGroup V] [Module ℝ V] :
-    ¬ IsCollinearSafe (particleMultiplicity : Observable V) := by
-  intro h
-  have := isCollinearSafe_def.1 h 0 0 (1 / 2) ⟨by norm_num, by norm_num⟩
-  simp at this
+    ¬ IsCollinearSafe (particleMultiplicity : Observable V) := fun h =>
+  (isCollinearSafe_particleMultiplicity_filter_iff (V := V) (P := fun _ => True)).1
+    (by simpa using h) 0 trivial
 
 /-- The particle multiplicity is not infrared safe: adding a momentum, however soft, adds one
 particle. -/
 theorem not_isInfraredSafe_particleMultiplicity [Zero V] [TopologicalSpace V] :
-    ¬ IsInfraredSafe (particleMultiplicity : Observable V) := by
-  intro h
-  have := isInfraredSafe_def.1 h 0
-  simp only [particleMultiplicity_cons, particleMultiplicity_zero, zero_add] at this
-  exact one_ne_zero (tendsto_const_nhds_iff.1 this)
+    ¬ IsInfraredSafe (particleMultiplicity : Observable V) := fun h =>
+  (isInfraredSafe_particleMultiplicity_filter_iff (V := V) (P := fun _ => True).1
+    (by simpa using h)).self_of_nhds trivial
 
 /-! ### The leading-particle energy -/
 
@@ -238,34 +277,36 @@ theorem thresholdCount_add (E : V → ℝ) (E₀ : ℝ) (s t : Multiset V) :
     thresholdCount E E₀ (s + t) = thresholdCount E E₀ s + thresholdCount E E₀ t := by
   simp [thresholdCount_def]
 
+/-- The number of particles above a threshold is the multiplicity of the particles selected by
+the threshold condition. -/
+theorem thresholdCount_eq_particleMultiplicity_filter (E : V → ℝ) (E₀ : ℝ) :
+    thresholdCount E E₀ = fun s => particleMultiplicity (s.filter (E₀ < E ·)) :=
+  funext fun s => by
+    rw [thresholdCount_def, particleMultiplicity_def, Multiset.countP_eq_card_filter]
+
 /-- Above a positive threshold, the number of particles above it is infrared safe for an energy
 function that vanishes in the limit of vanishing momentum: a soft enough added particle stays
 below the threshold. -/
 theorem isInfraredSafe_thresholdCount [Zero V] [TopologicalSpace V] {E : V → ℝ}
     (hE : Tendsto E (𝓝 0) (𝓝 0)) {E₀ : ℝ} (hE₀ : 0 < E₀) :
     IsInfraredSafe (thresholdCount E E₀) := by
-  refine isInfraredSafe_def.2 fun s => tendsto_const_nhds.congr' ?_
-  filter_upwards [hE.eventually (eventually_lt_nhds hE₀)] with p hp
-  simp [not_lt.2 hp.le]
+  rw [thresholdCount_eq_particleMultiplicity_filter]
+  exact isInfraredSafe_particleMultiplicity_filter_iff.2
+    ((hE.eventually (eventually_lt_nhds hE₀)).mono fun _ h => not_lt.2 h.le)
 
 section Linear
 
 variable [AddCommGroup V] [Module ℝ V]
 
 /-- The number of particles above an energy threshold is not collinear safe, whatever the
-threshold, for a nonzero linear energy functional: a single particle of energy `2 (|E₀| + 1)`
-splits into two halves of energy `|E₀| + 1`, both above the threshold. -/
+threshold, for a nonzero linear energy functional: the threshold condition selects a momentum of
+energy `E₀ + 1`, and a count selecting any momentum is not collinear safe. -/
 theorem not_isCollinearSafe_thresholdCount {E : V →ₗ[ℝ] ℝ} (hE : E ≠ 0) (E₀ : ℝ) :
     ¬ IsCollinearSafe (thresholdCount E E₀) := by
-  intro h
-  obtain ⟨p, hp⟩ := LinearMap.surjective hE (2 * (|E₀| + 1))
-  have := isCollinearSafe_def.1 h 0 p (1 / 2) ⟨by norm_num, by norm_num⟩
-  have h₁ : E₀ < 1 / 2 * (2 * (|E₀| + 1)) := by linarith [le_abs_self E₀]
-  have h₂ : E₀ < (1 - 1 / 2) * (2 * (|E₀| + 1)) := by linarith [le_abs_self E₀]
-  have h₃ : E₀ < 2 * (|E₀| + 1) := by linarith [le_abs_self E₀, abs_nonneg E₀]
-  simp only [thresholdCount_cons, thresholdCount_zero, map_smul, smul_eq_mul, hp, h₁, h₂, h₃,
-    ↓reduceIte] at this
-  norm_num at this
+  rw [thresholdCount_eq_particleMultiplicity_filter,
+    isCollinearSafe_particleMultiplicity_filter_iff]
+  obtain ⟨p, hp⟩ := LinearMap.surjective hE (E₀ + 1)
+  exact fun h => h p (by simp [hp])
 
 /-- At a threshold `E₀ ≤ 0`, the number of particles above it is not infrared safe for a nonzero
 linear energy functional: the particles `t • p` with `E p = 1` and `t > 0` are arbitrarily soft and
@@ -273,17 +314,12 @@ are all counted. -/
 theorem not_isInfraredSafe_thresholdCount [TopologicalSpace V] [ContinuousSMul ℝ V]
     {E : V →ₗ[ℝ] ℝ} (hE : E ≠ 0) {E₀ : ℝ} (hE₀ : E₀ ≤ 0) :
     ¬ IsInfraredSafe (thresholdCount E E₀) := by
-  intro h
+  rw [thresholdCount_eq_particleMultiplicity_filter,
+    isInfraredSafe_particleMultiplicity_filter_iff, not_eventually]
+  simp only [not_not]
   obtain ⟨p, hp⟩ := LinearMap.surjective hE 1
-  have hsoft : Tendsto (fun t : ℝ => t • p) (𝓝[>] 0) (𝓝 0) := by
-    have hcont : Continuous fun t : ℝ => t • p := continuous_id.smul continuous_const
-    simpa using (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-  have hcount : Tendsto (fun t : ℝ => thresholdCount E E₀ (t • p ::ₘ 0)) (𝓝[>] 0) (𝓝 1) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    simp [hp, hE₀.trans_lt ht]
-  have := tendsto_nhds_unique ((isInfraredSafe_def.1 h 0).comp hsoft) hcount
-  simp at this
+  exact ((isPosScaleClosed_apply_pos E).frequently_nhds_zero (p := p) (by simp [hp])).mono
+    fun q hq => hE₀.trans_lt hq
 
 /-- For a nonzero linear energy functional that is continuous at `0`, the number of particles above
 a threshold `E₀` is infrared safe if and only if the threshold is positive. -/

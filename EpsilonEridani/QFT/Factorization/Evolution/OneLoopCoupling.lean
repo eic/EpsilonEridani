@@ -6,14 +6,18 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import EpsilonEridani.QFT.QCD.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Topology.Algebra.Order.Field
 import EpsilonEridani.Mathematics.Analysis.ODE.Basic.Extensions
 import EpsilonEridani.Mathematics.Analysis.ODE.ExistUnique.Extensions
+import EpsilonEridani.Mathematics.Topology.Instances.Sign.Extensions
 
 /-!
 # The one-loop running coupling
@@ -52,7 +56,22 @@ variable: it is a derived quantity, not an independent one. Re-referencing the c
 `Λ² = μ₀² exp (landauLogScale β₀ a₀)` itself does not depend on which scale is taken as the
 reference (`landauScaleSq_oneLoopA4LogScale`). Eliminating `a₀` in favour of it turns the
 solution into the familiar
-`a(Q²) = 1 / (β₀ log (Q² / Λ²))` (`oneLoopA4LogScale_log_eq_inv`).
+`a(Q²) = 1 / (β₀ log (Q² / Λ²))` (`oneLoopA4LogScale_log_eq_inv`). Two one-loop couplings with
+coefficients `β₀` and `β₀'` that agree at the scale `m²` have Landau scales related by
+`Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)` (`landauScaleSq_eq_mul_div_rpow`), and chaining two such
+matchings through the coupling at the lower matching scale expresses the ratio of the two upper
+Landau scales in the two matching scales and the lowest Landau scale
+(`landauScaleSq_div_landauScaleSq_oneLoopA4LogScale`).
+
+The Landau scale also depends on the renormalisation scheme. A change of scheme
+`a' = a + c₁ a² + ⋯` leaves `β₀` unchanged, so at one loop the couplings of two schemes run with
+the same `β₀` and differ in their reference values. Their Landau log-scales differ by
+`(a₀⁻¹ - a₀'⁻¹) / β₀` (`landauLogScale_sub_landauLogScale`), and the two couplings are related
+exactly by the redefinition `a ↦ a / (1 - C a)` with `C = a₀⁻¹ - a₀'⁻¹`
+(`oneLoopA4LogScale_eq_div_one_sub_mul`). At large scales they satisfy `a' = a + c₁ a² + o(a²)`,
+or equivalently `a' = a + c₁ a² + O(a³)`, exactly when the Landau log-scales differ by `c₁ / β₀`
+(`isLittleO_oneLoopA4LogScale_sub_sub_iff`, `isBigO_oneLoopA4LogScale_sub_sub_iff`). For the
+scales this reads `Λ'² = Λ² exp (c₁ / β₀)` (`landauScaleSq_eq_mul_exp_iff_isLittleO`).
 
 The coupling here is `a₄` as a function of the evolution variable `t`, not `α_s` as a function of
 `Q²`; it is a different object from `EpsilonEridani.QFT.QCD.oneLoopAlphaS`, which is a regularised
@@ -70,6 +89,9 @@ function of `Q²`. Supplying `oneLoopA4LogScale β₀ a₀` to `dglapRhsLogScale
 * H. D. Politzer, *Reliable perturbative results for strong interactions?*, Phys. Rev. Lett. 30
   (1973) 1346.
 * J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011), ch. 3.
+* W. Celmaster and R. J. Gonsalves, *Renormalization-prescription dependence of the
+  quantum-chromodynamic coupling constant*, Phys. Rev. D 20 (1979) 1420, for the relation between
+  the `Λ` parameters of two schemes.
 -/
 
 public section
@@ -118,6 +140,21 @@ theorem inv_oneLoopA4LogScale (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
   rw [oneLoopA4LogScale_def, inv_div]
   field_simp
 
+/-- The one-loop coupling relative to its reference value is the reciprocal of the denominator
+`1 + β₀ a₀ t`. For `β₀ ≠ 0`, at the Landau log-scale both sides are `0`. -/
+theorem oneLoopA4LogScale_div_eq_inv (β₀ : ℝ) (ha : a₀ ≠ 0) (t : ℝ) :
+    oneLoopA4LogScale β₀ a₀ t / a₀ = (1 + β₀ * a₀ * t)⁻¹ := by
+  rw [oneLoopA4LogScale_def]
+  field_simp
+
+/-- **Smooth dependence on the reference value.** At a fixed log-scale `t`, the one-loop coupling
+is a smooth function of its reference value `a₀`, near any `a₀` whose denominator
+`1 + β₀ a₀ t` does not vanish. -/
+theorem contDiffAt_oneLoopA4LogScale {n : WithTop ℕ∞} (h : 1 + β₀ * a₀ * t ≠ 0) :
+    ContDiffAt ℝ n (fun a => oneLoopA4LogScale β₀ a t) a₀ := by
+  simp only [oneLoopA4LogScale_def]
+  exact contDiffAt_id.div (by fun_prop) h
+
 /-- The Landau log-scale of the one-loop coupling: for `β₀ a₀ ≠ 0`, the value `-(β₀ a₀)⁻¹` of
 the evolution variable at which the denominator of `oneLoopA4LogScale β₀ a₀` vanishes
 (`one_add_mul_eq_zero_iff_eq_landauLogScale`); for `β₀ a₀ = 0` the denominator never vanishes and
@@ -128,6 +165,13 @@ def landauLogScale (β₀ a₀ : ℝ) : ℝ := -(β₀ * a₀)⁻¹
 
 theorem landauLogScale_def (β₀ a₀ : ℝ) : landauLogScale β₀ a₀ = -(β₀ * a₀)⁻¹ :=
   (rfl)
+
+/-- `β₀` times the Landau log-scale is `-a₀⁻¹`: the reference log-scale `0` is displaced from the
+Landau log-scale by the signed amount `1 / (β₀ a₀)`, so it lies above it exactly when
+`0 < β₀ a₀`. For `a₀ = 0` both sides are `0`. -/
+@[simp]
+theorem mul_landauLogScale (hβ : β₀ ≠ 0) : β₀ * landauLogScale β₀ a₀ = -a₀⁻¹ := by
+  rw [landauLogScale_def, mul_inv, mul_neg, mul_inv_cancel_left₀ hβ]
 
 /-- The denominator of the one-loop coupling vanishes at the Landau log-scale. -/
 @[simp]
@@ -262,6 +306,40 @@ theorem IsOneLoopRGSolution.eqOn_oneLoopA4LogScale {t₀ : ℝ}
   · exact inv_injective
       ((hf.inv_eqOn hs ht₀ h₀ ht).trans (inv_oneLoopA4LogScale β₀ h₀ _).symm)
 
+/-- Along a solution of the one-loop renormalisation-group equation on a preconnected set, the
+denominator `1 + β₀ f(t₀) (t - t₀)` of the solution re-referenced at a point `t₀` of the set does
+not vanish anywhere on the set: the set contains no Landau log-scale of the solution, so the
+formula of `IsOneLoopRGSolution.eqOn_oneLoopA4LogScale` never takes its junk value there. -/
+theorem IsOneLoopRGSolution.one_add_mul_sub_ne_zero {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
+    1 + β₀ * f t₀ * (t - t₀) ≠ 0 := by
+  rcases eq_or_ne (f t₀) 0 with h₀ | h₀
+  · simp [h₀]
+  · have hne := hf.ne_zero hs ht₀ h₀ t ht
+    have h : (f t)⁻¹ = (f t₀)⁻¹ + β₀ * (t - t₀) := hf.inv_eqOn hs ht₀ h₀ ht
+    have key : f t₀ * (f t)⁻¹ = 1 + β₀ * f t₀ * (t - t₀) := by
+      rw [h]
+      field_simp
+    exact key ▸ mul_ne_zero h₀ (inv_ne_zero hne)
+
+/-- A solution of the one-loop renormalisation-group equation on a preconnected set, nonzero at a
+point `t₀` of the set, has the same sign everywhere on the set: the ratio `f t / f t₀` is
+positive. This is what makes a real power of the ratio of the coupling at two scales
+well defined. -/
+theorem IsOneLoopRGSolution.div_pos {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) (h₀ : f t₀ ≠ 0) :
+    0 < f t / f t₀ :=
+  hs.div_pos_of_continuousOn (isOneLoopRGSolution_iff.1 hf).continuousOn (hf.ne_zero hs ht₀ h₀)
+    ht ht₀
+
+/-- **The one-loop coupling ratio.** A solution of the one-loop renormalisation-group equation on
+a preconnected set, nonzero at a point `t₀` of the set, satisfies
+`f t / f t₀ = (1 + β₀ f(t₀) (t - t₀))⁻¹` at every point `t` of the set. -/
+theorem IsOneLoopRGSolution.div_eq_inv {t₀ t : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
+    (hs : IsPreconnected s) (ht₀ : t₀ ∈ s) (ht : t ∈ s) (h₀ : f t₀ ≠ 0) :
+    f t / f t₀ = (1 + β₀ * f t₀ * (t - t₀))⁻¹ := by
+  rw [hf.eqOn_oneLoopA4LogScale hs ht₀ ht, oneLoopA4LogScale_div_eq_inv β₀ h₀]
+
 /-- **The one-loop solution does not extend past its Landau log-scale.** For `β₀ ≠ 0`, a
 solution of `da/dt = -β₀ a²` on a preconnected set, nonzero at a point `t₀` of the set, does
 not have the Landau log-scale of its value at `t₀` in that set: a solution's domain stops short
@@ -270,18 +348,10 @@ of its own Landau log-scale, so the divergence of
 solution differently. -/
 theorem IsOneLoopRGSolution.add_landauLogScale_notMem {t₀ : ℝ} (hf : IsOneLoopRGSolution β₀ s f)
     (hs : IsPreconnected s) (hβ : β₀ ≠ 0) (ht₀ : t₀ ∈ s) (h₀ : f t₀ ≠ 0) :
-    t₀ + landauLogScale β₀ (f t₀) ∉ s := by
-  intro hmem
-  have hne := hf.ne_zero hs ht₀ h₀ _ hmem
-  have h : (f (t₀ + landauLogScale β₀ (f t₀)))⁻¹
-      = (f t₀)⁻¹ + β₀ * (t₀ + landauLogScale β₀ (f t₀) - t₀) :=
-    hf.inv_eqOn hs ht₀ h₀ hmem
-  have hzero : 1 + β₀ * f t₀ * landauLogScale β₀ (f t₀) = 0 :=
-    one_add_mul_landauLogScale_eq_zero (mul_ne_zero hβ h₀)
-  refine hne (inv_eq_zero.1 ?_)
-  rw [h]
-  field_simp
-  linear_combination hzero
+    t₀ + landauLogScale β₀ (f t₀) ∉ s := fun hmem =>
+  hf.one_add_mul_sub_ne_zero hs ht₀ hmem (by
+    rw [add_sub_cancel_left]
+    exact one_add_mul_landauLogScale_eq_zero (mul_ne_zero hβ h₀))
 
 /-- **The one-loop solution does not extend below its Landau log-scale.** A solution of
 `da/dt = -β₀ a²` on a preconnected set, with `β₀ f(t₀) > 0` at a point `t₀` of the set (for
@@ -378,6 +448,17 @@ theorem tendsto_oneLoopA4LogScale_atTop_zero (hβ : β₀ ≠ 0) :
     simpa using (tendsto_inv_atTop_zero.const_mul β₀⁻¹).congr fun t => (mul_inv β₀ t).symm
   simpa using hrem.add hlead
 
+/-- For a nonzero reference value, the one-loop coupling is eventually nonzero at large scales: for
+`β₀ ≠ 0` it vanishes only at the Landau log-scale, where it takes the junk value `0`, and for
+`β₀ = 0` it is the constant `a₀`. -/
+theorem eventually_oneLoopA4LogScale_ne_zero (ha : a₀ ≠ 0) :
+    ∀ᶠ t in atTop, oneLoopA4LogScale β₀ a₀ t ≠ 0 := by
+  rcases eq_or_ne β₀ 0 with rfl | hβ
+  · simp [oneLoopA4LogScale_def, ha]
+  filter_upwards [eventually_ne_atTop (landauLogScale β₀ a₀)] with t ht
+  rw [oneLoopA4LogScale_def]
+  exact div_ne_zero ha (mt (one_add_mul_eq_zero_iff_eq_landauLogScale (mul_ne_zero hβ ha)).1 ht)
+
 /-- **The Landau pole of the one-loop coupling.** For `β₀ > 0` and a nonzero reference value the
 one-loop coupling diverges to `+∞` as the Landau log-scale is approached from above. For a positive
 reference value this is the Landau pole of the solution through `a(0) = a₀`, whose domain
@@ -399,18 +480,22 @@ theorem tendsto_oneLoopA4LogScale_nhdsGT_landauLogScale (hβ : 0 < β₀) (ha : 
 
 /-! ### Changing the reference scale -/
 
+/-- The denominator of the one-loop flow after re-referencing is the ratio of the original
+one-loop denominators at the destination and new reference scales. -/
+theorem one_add_mul_oneLoopA4LogScale_sub (h : 1 + β₀ * a₀ * u ≠ 0) :
+    1 + β₀ * oneLoopA4LogScale β₀ a₀ u * (t - u) =
+      (1 + β₀ * a₀ * t) / (1 + β₀ * a₀ * u) := by
+  rw [oneLoopA4LogScale_def]
+  field_simp
+  ring
+
 /-- **Changing the reference scale.** Re-referencing the one-loop coupling at `t = u`, with the
 value it takes there, gives the same function of the evolution variable. -/
 @[simp]
 theorem oneLoopA4LogScale_oneLoopA4LogScale_sub (h : 1 + β₀ * a₀ * u ≠ 0) :
     oneLoopA4LogScale β₀ (oneLoopA4LogScale β₀ a₀ u) (t - u)
       = oneLoopA4LogScale β₀ a₀ t := by
-  have key : (1 : ℝ) + β₀ * oneLoopA4LogScale β₀ a₀ u * (t - u)
-      = (1 + β₀ * a₀ * t) / (1 + β₀ * a₀ * u) := by
-    rw [oneLoopA4LogScale_def]
-    field_simp
-    ring
-  rw [oneLoopA4LogScale_def, key, oneLoopA4LogScale_def β₀ a₀ u,
+  rw [oneLoopA4LogScale_def, one_add_mul_oneLoopA4LogScale_sub h, oneLoopA4LogScale_def β₀ a₀ u,
     oneLoopA4LogScale_def β₀ a₀ t]
   rcases eq_or_ne (1 + β₀ * a₀ * t) 0 with ht | ht
   · simp [ht]
@@ -477,6 +562,212 @@ theorem landauScaleSq_oneLoopA4LogScale (hβ : β₀ ≠ 0) (ha : a₀ ≠ 0) (h
   rw [landauScaleSq_def, landauScaleSq_def, hL, Real.exp_sub,
     Real.exp_log (div_pos hμ₁ hμ₀)]
   field_simp
+
+/-- **The `Λ` parameters on the two sides of a threshold.** Two one-loop couplings with nonzero
+coefficients `β₀` and `β₀'` that take the same value `a` at the matching scale `m²` — the
+leading-order matching condition at a threshold — have Landau scales related by
+`Λ² = Λ'² (m² / Λ'²) ^ (1 - β₀' / β₀)`. In the physical case `a ≠ 0` and `0 < m²`, where both
+Landau scales are genuine and positive, this is the statement
+`β₀ log (m² / Λ²) = β₀' log (m² / Λ'²)` that both sides equal `1 / a`. The identity needs neither
+hypothesis and extends algebraically to the degenerate cases: for `m² = 0` both sides are `0`,
+and for `a = 0` it relates the junk values `Λ² = Λ'² = m²` of `landauScaleSq`. -/
+theorem landauScaleSq_eq_mul_div_rpow {β₀ β₀' a msq : ℝ} (hβ : β₀ ≠ 0) (hβ' : β₀' ≠ 0) :
+    landauScaleSq β₀ a msq =
+      landauScaleSq β₀' a msq * (msq / landauScaleSq β₀' a msq) ^ (1 - β₀' / β₀) := by
+  have hL : landauLogScale β₀ a = landauLogScale β₀' a * (β₀' / β₀) := by
+    have h₁ := mul_landauLogScale (a₀ := a) hβ
+    have h₂ := mul_landauLogScale (a₀ := a) hβ'
+    field_simp
+    linarith
+  rcases eq_or_ne msq 0 with rfl | hm
+  · simp [landauScaleSq_def]
+  have hpow : (msq / landauScaleSq β₀' a msq) ^ (1 - β₀' / β₀) =
+      Real.exp (-landauLogScale β₀' a * (1 - β₀' / β₀)) := by
+    rw [Real.exp_mul, Real.exp_neg, landauScaleSq_def, div_mul_cancel_left₀ hm]
+  rw [hpow, landauScaleSq_def, landauScaleSq_def, mul_assoc, ← Real.exp_add, hL]
+  congr 2
+  ring
+
+/-- **Two thresholds chained through common reference data.** Take one-loop couplings with
+coefficients `β₀`, `β₀'` and `β₀''`. The first two take the same value `a` at the lower matching
+scale `m_c²`; the one with `β₀'` is run to the upper matching scale `m_b²` and matched there to
+the one with `β₀''`. Then the Landau scales `Λ'²` (referenced at `m_c²`) and `Λ''²` (referenced
+at `m_b²`) satisfy
+`Λ'² / Λ''² = (m_b² / m_c²) ^ (β₀' / β₀'' - 1) (m_c² / Λ²) ^ (β₀ / β₀'' - β₀ / β₀')`,
+a closed form in the two matching scales and the Landau scale `Λ²` of the lowest coupling,
+referenced at `m_c²`. Only `β₀ ≠ 0` is needed: for `β₀' = 0` or `β₀'' = 0` the identity also
+holds for the junk values of `landauScaleSq`. -/
+theorem landauScaleSq_div_landauScaleSq_oneLoopA4LogScale {β₀ β₀' β₀'' a mcsq mbsq : ℝ}
+    (hβ : β₀ ≠ 0) (ha : a ≠ 0) (hmc : 0 < mcsq) (hmb : 0 < mbsq) :
+    landauScaleSq β₀' a mcsq /
+        landauScaleSq β₀'' (oneLoopA4LogScale β₀' a (Real.log (mbsq / mcsq))) mbsq =
+      (mbsq / mcsq) ^ (β₀' / β₀'' - 1) *
+        (mcsq / landauScaleSq β₀ a mcsq) ^ (β₀ / β₀'' - β₀ / β₀') := by
+  set u := Real.log (mbsq / mcsq)
+  have hu : mbsq / mcsq = Real.exp u := (Real.exp_log (div_pos hmb hmc)).symm
+  have hΛ : mcsq / landauScaleSq β₀ a mcsq = Real.exp (β₀⁻¹ * a⁻¹) := by
+    rw [landauScaleSq_def, div_mul_cancel_left₀ hmc.ne', ← Real.exp_neg, landauLogScale_def,
+      neg_neg, mul_inv]
+  have hΛ' : landauScaleSq β₀' a mcsq / landauScaleSq β₀'' (oneLoopA4LogScale β₀' a u) mbsq =
+      Real.exp (-(β₀'⁻¹ * a⁻¹) - u + β₀''⁻¹ * (a⁻¹ + β₀' * u)) := by
+    rw [landauScaleSq_def, landauScaleSq_def, mul_div_mul_comm, ← inv_div, hu, ← Real.exp_neg,
+      ← Real.exp_sub, ← Real.exp_add]
+    congr 1
+    simp only [landauLogScale_def, mul_inv, inv_oneLoopA4LogScale _ ha]
+    ring
+  rw [hΛ', hu, hΛ, ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add]
+  congr 1
+  field_simp
+  ring
+
+/-! ### The scheme dependence of the Landau scale
+
+Two renormalisation schemes give two couplings `a` and `a'` of the same theory. A change of scheme
+leaves `β₀` unchanged, so at one loop both run with the same `β₀`, and they differ only in their
+reference values `a₀` and `a₀'` at the common reference scale. The Landau log-scales then differ by
+`(a₀⁻¹ - a₀'⁻¹) / β₀`. At large scales `a' = a + c₁ a² + o(a²)` holds exactly when that difference
+is `c₁ / β₀`, which gives `Λ'² = Λ² exp (c₁ / β₀)`. -/
+
+section SchemeChange
+
+variable {a₀' c₁ : ℝ}
+
+/-- **The Landau log-scale depends on the scheme only through the reference value.** Two one-loop
+couplings with the same `β₀` and reference values `a₀` and `a₀'` at the same reference scale have
+Landau log-scales differing by `(a₀⁻¹ - a₀'⁻¹) / β₀`. The identity also holds for the junk values
+of `landauLogScale` when `β₀`, `a₀` or `a₀'` vanishes. -/
+theorem landauLogScale_sub_landauLogScale (β₀ a₀ a₀' : ℝ) :
+    landauLogScale β₀ a₀' - landauLogScale β₀ a₀ = (a₀⁻¹ - a₀'⁻¹) / β₀ := by
+  simp only [landauLogScale_def, mul_inv]
+  ring
+
+/-- **One-loop couplings with the same `β₀` differ by an exact change of scheme.** For a nonzero
+reference value `a₀'`, the one-loop coupling through `a₀'` is the image of the one through `a₀`
+under the redefinition `a ↦ a / (1 - C a) = a + C a² + C² a³ + ⋯` of the coupling, with
+`C = a₀⁻¹ - a₀'⁻¹`. This holds at every `t` where the coupling through `a₀` is nonzero, that is,
+for `β₀ ≠ 0` and `a₀ ≠ 0` everywhere except its Landau log-scale, and for `β₀ = 0` and `a₀ ≠ 0`
+everywhere. -/
+theorem oneLoopA4LogScale_eq_div_one_sub_mul (ha' : a₀' ≠ 0)
+    (hne : oneLoopA4LogScale β₀ a₀ t ≠ 0) :
+    oneLoopA4LogScale β₀ a₀' t =
+      oneLoopA4LogScale β₀ a₀ t / (1 - (a₀⁻¹ - a₀'⁻¹) * oneLoopA4LogScale β₀ a₀ t) := by
+  have ha : a₀ ≠ 0 := by
+    rintro rfl
+    exact hne (oneLoopA4LogScale_zero_reference β₀ t)
+  -- The reciprocals satisfy `1 / a' = 1 / a - C`.
+  have hrec : (oneLoopA4LogScale β₀ a₀' t)⁻¹ = (oneLoopA4LogScale β₀ a₀ t)⁻¹ - (a₀⁻¹ - a₀'⁻¹) := by
+    rw [inv_oneLoopA4LogScale β₀ ha', inv_oneLoopA4LogScale β₀ ha]
+    ring
+  rw [← inv_inv (oneLoopA4LogScale β₀ a₀' t), hrec, ← inv_div]
+  -- It remains to see `1 / a - C = (1 - C a) / a`, which is `(1 / a - C) a = 1 - C a`.
+  congr 1
+  rw [eq_div_iff hne, sub_mul, inv_mul_cancel₀ hne]
+
+/-- **The Landau log-scales of two schemes differ by `c₁ / β₀`** exactly when the reciprocals of
+the reference values differ by `c₁`, by `landauLogScale_sub_landauLogScale`. -/
+theorem landauLogScale_eq_add_div_iff (hβ : β₀ ≠ 0) :
+    landauLogScale β₀ a₀' = landauLogScale β₀ a₀ + c₁ / β₀ ↔ a₀⁻¹ - a₀'⁻¹ = c₁ := by
+  rw [← sub_eq_iff_eq_add', landauLogScale_sub_landauLogScale, div_left_inj₀ hβ]
+
+/-- For `β₀ ≠ 0` and any `C`, the denominator `1 - C a(t)` of the scheme change of
+`oneLoopA4LogScale_eq_div_one_sub_mul` tends to `1` at large scales, since the coupling tends to
+zero. -/
+private theorem tendsto_one_sub_mul_oneLoopA4LogScale (a₀ : ℝ) (hβ : β₀ ≠ 0) (C : ℝ) :
+    Tendsto (fun t => 1 - C * oneLoopA4LogScale β₀ a₀ t) atTop (𝓝 1) := by
+  simpa using ((tendsto_oneLoopA4LogScale_atTop_zero hβ).const_mul C).const_sub 1
+
+/-- At large scales the remainder `a' - a - c₁ a²` is `a²` times `C / (1 - C a) - c₁`, with
+`C = a₀⁻¹ - a₀'⁻¹`. -/
+private theorem eventually_sub_sub_eq_sq_mul (hβ : β₀ ≠ 0) (ha : a₀ ≠ 0) (ha' : a₀' ≠ 0)
+    (c₁ : ℝ) :
+    ∀ᶠ t in atTop, oneLoopA4LogScale β₀ a₀' t - oneLoopA4LogScale β₀ a₀ t -
+        c₁ * oneLoopA4LogScale β₀ a₀ t ^ 2 =
+      oneLoopA4LogScale β₀ a₀ t ^ 2 *
+        ((a₀⁻¹ - a₀'⁻¹) / (1 - (a₀⁻¹ - a₀'⁻¹) * oneLoopA4LogScale β₀ a₀ t) - c₁) := by
+  filter_upwards [eventually_oneLoopA4LogScale_ne_zero ha,
+    (tendsto_one_sub_mul_oneLoopA4LogScale a₀ hβ (a₀⁻¹ - a₀'⁻¹)).eventually_ne one_ne_zero]
+    with t h₁ h₂
+  rw [oneLoopA4LogScale_eq_div_one_sub_mul ha' h₁]
+  generalize a₀⁻¹ - a₀'⁻¹ = C at h₂ ⊢
+  generalize oneLoopA4LogScale β₀ a₀ t = x at h₂ ⊢
+  -- `field_simp` would need `h₂` in its internal form `1 - x * C`. Write `y = (1 - C x)⁻¹`
+  -- instead: the two sides differ by `x ((1 - C x) y - 1)`, which vanishes.
+  rw [div_eq_mul_inv, div_eq_mul_inv]
+  linear_combination x * mul_inv_cancel₀ h₂
+
+/-- **The `Λ` parameters of two schemes at one loop.** Take two one-loop couplings with the same
+`β₀ ≠ 0` and nonzero reference values `a₀` and `a₀'` at the same reference scale. At large scales
+they are related by `a' = a + c₁ a² + o(a²)` exactly when their Landau log-scales differ by
+`c₁ / β₀`. The relation `a' = a + c₁ a² + ⋯` is a change of scheme with unit leading coefficient,
+which leaves `β₀` unchanged (`betaCoeff_zero_transformBeta_of_coeff_one_eq_one`). So `Λ` depends
+on the scheme, and the shift of its log-scale is fixed by the second-order coefficient `c₁` and
+`β₀` alone. `landauScaleSq_eq_mul_exp_iff_isLittleO` is the same statement for the scales. -/
+theorem isLittleO_oneLoopA4LogScale_sub_sub_iff (hβ : β₀ ≠ 0) (ha : a₀ ≠ 0) (ha' : a₀' ≠ 0) :
+    (fun t => oneLoopA4LogScale β₀ a₀' t - oneLoopA4LogScale β₀ a₀ t -
+        c₁ * oneLoopA4LogScale β₀ a₀ t ^ 2) =o[atTop]
+      (fun t => oneLoopA4LogScale β₀ a₀ t ^ 2) ↔
+      landauLogScale β₀ a₀' = landauLogScale β₀ a₀ + c₁ / β₀ := by
+  set C := a₀⁻¹ - a₀'⁻¹ with hCdef
+  -- The cofactor `C / (1 - C a) - c₁` of `a²` in the remainder tends to `C - c₁`.
+  have hg : Tendsto (fun t => C / (1 - C * oneLoopA4LogScale β₀ a₀ t) - c₁) atTop
+      (𝓝 (C - c₁)) := by
+    simpa using (tendsto_const_nhds.div (tendsto_one_sub_mul_oneLoopA4LogScale a₀ hβ C)
+      one_ne_zero).sub_const c₁
+  rw [isLittleO_congr (eventually_sub_sub_eq_sq_mul hβ ha ha' c₁) EventuallyEq.rfl,
+    landauLogScale_eq_add_div_iff hβ, ← hCdef,
+    isLittleO_iff_tendsto fun t h => by simp [h]]
+  rw [tendsto_congr' (f₂ := fun t => C / (1 - C * oneLoopA4LogScale β₀ a₀ t) - c₁) <| by
+    filter_upwards [eventually_oneLoopA4LogScale_ne_zero ha] with t ht
+    exact mul_div_cancel_left₀ _ (pow_ne_zero 2 ht)]
+  exact ⟨fun h => sub_eq_zero.1 (tendsto_nhds_unique hg h),
+    fun hC => by rwa [sub_eq_zero.2 hC] at hg⟩
+
+/-- **The `Λ` parameters of two schemes, with the third-order remainder.** For two one-loop
+couplings with the same `β₀ ≠ 0` and nonzero reference values, the scheme relation holds with an
+`O(a³)` remainder, `a' = a + c₁ a² + O(a³)`, exactly when the Landau log-scales differ by `c₁ / β₀`.
+With `isLittleO_oneLoopA4LogScale_sub_sub_iff`, the `o(a²)` and `O(a³)` forms of the relation are
+equivalent for one-loop couplings. -/
+theorem isBigO_oneLoopA4LogScale_sub_sub_iff (hβ : β₀ ≠ 0) (ha : a₀ ≠ 0) (ha' : a₀' ≠ 0) :
+    (fun t => oneLoopA4LogScale β₀ a₀' t - oneLoopA4LogScale β₀ a₀ t -
+        c₁ * oneLoopA4LogScale β₀ a₀ t ^ 2) =O[atTop]
+      (fun t => oneLoopA4LogScale β₀ a₀ t ^ 3) ↔
+      landauLogScale β₀ a₀' = landauLogScale β₀ a₀ + c₁ / β₀ := by
+  have hlim : Tendsto (oneLoopA4LogScale β₀ a₀) atTop (𝓝 0) :=
+    tendsto_oneLoopA4LogScale_atTop_zero hβ
+  refine ⟨fun h => (isLittleO_oneLoopA4LogScale_sub_sub_iff hβ ha ha').1
+    (h.trans_isLittleO ?_), fun h => ?_⟩
+  · -- `a³ = o(a²)`, because the coupling tends to zero.
+    exact (isLittleO_pow_pow (by norm_num : 2 < 3)).comp_tendsto hlim
+  · have hC : a₀⁻¹ - a₀'⁻¹ = c₁ := (landauLogScale_eq_add_div_iff hβ).1 h
+    -- The remainder is `a³` times `c₁² / (1 - c₁ a)`, which tends to `c₁²`.
+    have h1 := tendsto_one_sub_mul_oneLoopA4LogScale a₀ hβ c₁
+    have hk : Tendsto (fun t => c₁ ^ 2 / (1 - c₁ * oneLoopA4LogScale β₀ a₀ t)) atTop
+        (𝓝 (c₁ ^ 2)) := by
+      simpa [div_eq_mul_inv] using (h1.inv₀ one_ne_zero).const_mul (c₁ ^ 2)
+    refine ((isBigO_refl (fun t => oneLoopA4LogScale β₀ a₀ t ^ 3) atTop).mul
+      (hk.isBigO_one ℝ)).congr' ?_ (Eventually.of_forall fun _ => mul_one _)
+    filter_upwards [eventually_sub_sub_eq_sq_mul hβ ha ha' c₁,
+      h1.eventually_ne one_ne_zero] with t ht h₂
+    rw [ht, hC]
+    generalize oneLoopA4LogScale β₀ a₀ t = x at h₂ ⊢
+    -- With `y = (1 - c₁ x)⁻¹` the two sides differ by `-x² c₁ ((1 - c₁ x) y - 1)`, which vanishes.
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    linear_combination -(x ^ 2 * c₁) * mul_inv_cancel₀ h₂
+
+/-- **The explicit relation between the `Λ` parameters of two schemes.** For two one-loop
+couplings with the same `β₀ ≠ 0` and nonzero reference values at the same reference scale
+`μ₀² ≠ 0`, the Landau scales satisfy `Λ'² = Λ² exp (c₁ / β₀)` exactly when the couplings are
+related at large scales by the change of scheme `a' = a + c₁ a² + o(a²)`. -/
+theorem landauScaleSq_eq_mul_exp_iff_isLittleO (hβ : β₀ ≠ 0) (ha : a₀ ≠ 0) (ha' : a₀' ≠ 0)
+    (hμ : μ₀sq ≠ 0) :
+    landauScaleSq β₀ a₀' μ₀sq = landauScaleSq β₀ a₀ μ₀sq * Real.exp (c₁ / β₀) ↔
+      (fun t => oneLoopA4LogScale β₀ a₀' t - oneLoopA4LogScale β₀ a₀ t -
+          c₁ * oneLoopA4LogScale β₀ a₀ t ^ 2) =o[atTop]
+        (fun t => oneLoopA4LogScale β₀ a₀ t ^ 2) := by
+  rw [isLittleO_oneLoopA4LogScale_sub_sub_iff hβ ha ha', landauScaleSq_def, landauScaleSq_def,
+    mul_assoc, ← Real.exp_add, mul_right_inj' hμ, Real.exp_eq_exp]
+
+end SchemeChange
 
 /-! ### The QCD coupling -/
 

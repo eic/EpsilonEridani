@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.AdditionExtensions
 public import EpsilonEridani.Mathematics.RepresentationTheory.Sl2.TensorHighestWeightExtensions
 public import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.Symmetrizer.EuclideanSpace
@@ -17,7 +17,7 @@ The heavy quark and the heavy antiquark each carry spin `1/2`, with spin space `
 spin operators are `pauliSpinGen i = pauliMatrix (Sum.inr i) / 2` (so `pauliSpinGen 0 = σ1 / 2`),
 forming the angular momentum representation `pauliSpinHalf`. These two definitions and the
 spin-`1/2` results on them are in the namespace `PhyslibAlpha.Sl2.AngularMomentumRepresentation`
-(module `EpsilonEridani.QuantumMechanics.AngularMomentum.SpinHalfExtensions`). The spin space of
+(module `EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions`). The spin space of
 the pair is `ℂ² ⊗ ℂ²`, on which the total spin, with components
 `pauliSpinGen i ⊗ 1 + 1 ⊗ pauliSpinGen i`, is the coupled representation
 `tensor pauliSpinHalf pauliSpinHalf`.

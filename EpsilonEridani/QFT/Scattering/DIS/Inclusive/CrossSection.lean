@@ -37,6 +37,8 @@ and depend on the sign `s` only through the parity-odd term
   `F_L = F₂ - 2 x F₁`, `Y₊ F₂ ∓ Y₋ x F₃ - y² F_L - (2 M² x² y² / Q²) F₂`, exactly; at `M = 0`
   the last term vanishes and this is the familiar `Y₊ F₂ ∓ Y₋ x F₃ - y² F_L`. The target
   mass enters only through the last term.
+* `crossSectionBracket_of_isCallanGross`: on a Callan-Gross pair the longitudinal term drops out
+  and the bracket is `(Y₊ - 2 M² x² y² / Q²) F₂ - s Y₋ x F₃`.
 * `Yplus_eq_two_mul_yFactor` and `dSigmaDxDQ2_eq_loNCdSigma`: for photon exchange, no parity-odd
   term, zero target mass and the Callan-Gross relation, `dSigmaDxDQ2` is the leading-order
   cross section `loNCdSigma`.
@@ -135,6 +137,12 @@ lemma Yplus_sub_Yminus (y : ℝ) : Yplus y - Yminus y = 2 * (1 - y) ^ 2 := by
   rw [Yplus_def, Yminus_def]
   ring
 
+/-- `Y₊ - y² = 2 (1 - y)`: the longitudinal weight `y² / Y₊` is below one exactly when `y < 1`
+and reaches one at `y = 1`. -/
+lemma Yplus_sub_sq (y : ℝ) : Yplus y - y ^ 2 = 2 * (1 - y) := by
+  rw [Yplus_def]
+  ring
+
 lemma one_le_Yplus (y : ℝ) : 1 ≤ Yplus y := by
   have := yFactor_ge_half y
   rw [Yplus_eq_two_mul_yFactor]
@@ -143,6 +151,11 @@ lemma one_le_Yplus (y : ℝ) : 1 ≤ Yplus y := by
 lemma Yplus_pos (y : ℝ) : 0 < Yplus y := lt_of_lt_of_le one_pos (one_le_Yplus y)
 
 lemma Yplus_ne_zero (y : ℝ) : Yplus y ≠ 0 := (Yplus_pos y).ne'
+
+/-- The weight `y² / Y₊` of the longitudinal structure function in the reduced cross section is
+non-negative. -/
+lemma sq_div_Yplus_nonneg (y : ℝ) : 0 ≤ y ^ 2 / Yplus y :=
+  div_nonneg (sq_nonneg y) (Yplus_pos y).le
 
 @[fun_prop] lemma continuous_Yplus : Continuous Yplus := by
   simp only [funext Yplus_def]
@@ -225,6 +238,12 @@ lemma crossSectionBracket_eq_sign_zero_sub (M s x Q2 y F1 F2 F3 : ℝ) :
   simp only [crossSectionBracket_def]
   ring
 
+/-- Reversing the sign `s` of the parity-odd term is the same as negating `F₃`. -/
+lemma crossSectionBracket_neg_sign (M s x Q2 y F1 F2 F3 : ℝ) :
+    crossSectionBracket M (-s) x Q2 y F1 F2 F3 = crossSectionBracket M s x Q2 y F1 F2 (-F3) := by
+  simp only [crossSectionBracket_def]
+  ring
+
 /-- Without a parity-odd structure function the bracket does not depend on the sign `s`: it is
 the parity-even bracket at `s = 0`. -/
 lemma crossSectionBracket_F3_zero (M s x Q2 y F1 F2 : ℝ) :
@@ -246,6 +265,11 @@ lemma crossSectionBracket_const_mul (M s x Q2 y c F1 F2 F3 : ℝ) :
   simp only [crossSectionBracket_def]
   ring
 
+/-- The bracket vanishes when all three structure functions vanish. -/
+@[simp] lemma crossSectionBracket_zero (M s x Q2 y : ℝ) :
+    crossSectionBracket M s x Q2 y 0 0 0 = 0 := by
+  simp [crossSectionBracket_def]
+
 /-- **The bracket in terms of `F_L`.** Trading `F₁` for the longitudinal structure function
 `F_L = F₂ - 2 x F₁` gives the familiar `Y₊ F₂ ∓ Y₋ x F₃ - y² F_L` plus the target-mass term
 `-(2 M² x² y² / Q²) F₂`, exactly. -/
@@ -255,6 +279,16 @@ theorem crossSectionBracket_eq_FL (M s x Q2 y F1 F2 F3 : ℝ) :
         - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2 * F2 := by
   rw [crossSectionBracket_def, Yplus_def]
   unfold FL
+  ring
+
+/-- **The bracket of a Callan-Gross pair.** When `F₂ = 2 x F₁`, the bracket is
+`(Y₊ - 2 M² x² y² / Q²) F₂ - s Y₋ x F₃`, for every sign `s`: the longitudinal term of
+`crossSectionBracket_eq_FL` drops out. -/
+theorem crossSectionBracket_of_isCallanGross {M s x Q2 y F1 F2 F3 : ℝ}
+    (h : IsCallanGross x F1 F2) :
+    crossSectionBracket M s x Q2 y F1 F2 F3 =
+      (Yplus y - 2 * M ^ 2 * x ^ 2 * y ^ 2 / Q2) * F2 - s * Yminus y * (x * F3) := by
+  rw [crossSectionBracket_def, Yplus_def, (Tensors.Longitudinal.isCallanGross_iff x F1 F2).1 h]
   ring
 
 /-- The inclusive cross section `d²σ/dx dQ² = (K / (x Q²)) · bracket` for an exchange with flux
@@ -278,6 +312,17 @@ lemma dSigmaDxDQ2_const_mul (K M s x Q2 y c F1 F2 F3 : ℝ) :
     dSigmaDxDQ2 K M s x Q2 y (c * F1) (c * F2) (c * F3) =
       c * dSigmaDxDQ2 K M s x Q2 y F1 F2 F3 := by
   rw [dSigmaDxDQ2_def, dSigmaDxDQ2_def, crossSectionBracket_const_mul, mul_left_comm]
+
+/-- The inclusive cross section vanishes when all three structure functions vanish. -/
+@[simp] lemma dSigmaDxDQ2_zero (K M s x Q2 y : ℝ) :
+    dSigmaDxDQ2 K M s x Q2 y 0 0 0 = 0 := by
+  rw [dSigmaDxDQ2_def, crossSectionBracket_zero, mul_zero]
+
+/-- Reversing the sign `s` of the parity-odd term of the inclusive cross section is the same as
+negating `F₃`. -/
+lemma dSigmaDxDQ2_neg_sign (K M s x Q2 y F1 F2 F3 : ℝ) :
+    dSigmaDxDQ2 K M (-s) x Q2 y F1 F2 F3 = dSigmaDxDQ2 K M s x Q2 y F1 F2 (-F3) := by
+  rw [dSigmaDxDQ2_def, dSigmaDxDQ2_def, crossSectionBracket_neg_sign]
 
 /-- Without a parity-odd structure function the inclusive cross section does not depend on the
 sign `s`: it is the cross section at `s = 0`. -/
@@ -357,6 +402,7 @@ theorem reducedCrossSection_eq_F2_iff (M s x Q2 y F1 F2 F3 : ℝ) :
   rw [reducedCrossSection_eq_F2_iff]
   simp
 
+@[fun_prop]
 theorem continuous_reducedCrossSection (M s x Q2 F1 F2 F3 : ℝ) :
     Continuous fun y => reducedCrossSection M s x Q2 y F1 F2 F3 := by
   have h : Continuous fun y => crossSectionBracket M s x Q2 y F1 F2 F3 := by

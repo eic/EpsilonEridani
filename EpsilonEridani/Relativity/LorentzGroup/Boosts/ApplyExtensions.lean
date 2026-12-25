@@ -7,6 +7,7 @@ module
 
 public import Physlib.Relativity.LorentzGroup.Boosts.Apply
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
 # The sign of a boosted component and the light cone along the boost axis
@@ -34,6 +35,11 @@ the axis well defined after such a boost.
   the light cone along that axis, `|pⁱ| < |p⁰|`.
 * `Lorentz.Vector.boost_time_ne_zero_of_abs_lt_abs`: in particular the boosted time component of
   such a vector does not vanish.
+* `LorentzGroup.exists_boost_mul_toVector_spatialPart_apply_eq_zero`: a coordinate boost
+  can cancel one spatial component of the first column of a Lorentz transformation,
+  preserving the other spatial components.
+* `EpsilonEridani.inv_boost_timeAxis_apply`: the inverse boost sends the rest time
+  basis vector to the four-velocity with signed speed `β` along the boost axis.
 -/
 
 public section
@@ -77,9 +83,8 @@ lemma boost_time_sq_sub_boost_inr_self_sq (i : Fin d) {β : ℝ} (hβ : |β| < 1
     (boost i β hβ • p) (Sum.inl 0) ^ 2 - (boost i β hβ • p) (Sum.inr i) ^ 2 =
       p (Sum.inl 0) ^ 2 - p (Sum.inr i) ^ 2 := by
   rw [boost_time_eq, boost_inr_self_eq]
-  have hγ : γ β ^ 2 * (1 - β ^ 2) = 1 := by
-    rw [γ_sq β hβ, one_div, inv_mul_cancel₀ (γ_det_not_zero β hβ)]
-  linear_combination (p (Sum.inl 0) ^ 2 - p (Sum.inr i) ^ 2) * hγ
+  linear_combination
+    (p (Sum.inl 0) ^ 2 - p (Sum.inr i) ^ 2) * EpsilonEridani.γ_sq_mul_one_sub_sq hβ
 
 /-- **A boost along an axis preserves the light cone along that axis.** The boost with speed `β`,
 `|β| < 1`, along the axis `i` sends `p` inside the light cone along that axis,
@@ -98,3 +103,59 @@ lemma boost_time_ne_zero_of_abs_lt_abs (i : Fin d) {β : ℝ} (hβ : |β| < 1) {
   abs_pos.1 ((abs_nonneg _).trans_lt ((abs_boost_inr_self_lt_abs_boost_time_iff i hβ p).2 hp))
 
 end Lorentz.Vector
+
+namespace LorentzGroup
+
+open Lorentz.Vector
+
+/-- Given a Lorentz transformation, a coordinate boost can cancel the `i`-th
+spatial component of its first column, leaving all other spatial components unchanged. -/
+theorem exists_boost_mul_toVector_spatialPart_apply_eq_zero {d : ℕ} (Λ : LorentzGroup d)
+    (i : Fin d) :
+    ∃ (β : ℝ) (hβ : |β| < 1), (toVector (boost i β hβ * Λ)).spatialPart i = 0 ∧
+      ∀ j ≠ i, (toVector (boost i β hβ * Λ)).spatialPart j = (toVector Λ).spatialPart j := by
+  have hnorm : ‖(toVector Λ).spatialPart‖ < |(toVector Λ).timeComponent| := by
+    rw [← minkowskiProduct_self_pos_iff, toVector_minkowskiProduct_self]
+    exact zero_lt_one
+  have hE : 0 < |(toVector Λ).timeComponent| := (norm_nonneg _).trans_lt hnorm
+  let β := (toVector Λ).spatialPart i / (toVector Λ).timeComponent
+  have hβ : |β| < 1 := by
+    dsimp only [β]
+    rw [abs_div, div_lt_one hE]
+    have hpi : |(toVector Λ).spatialPart i| ≤ ‖(toVector Λ).spatialPart‖ := by
+      simpa using PiLp.norm_apply_le (toVector Λ).spatialPart i
+    exact hpi.trans_lt hnorm
+  refine ⟨β, hβ, ?_, ?_⟩
+  · rw [toVector_mul, spatialPart_apply_eq_toCoord, boost_inr_self_eq]
+    dsimp only [β]
+    rw [div_mul_cancel₀ _ (abs_pos.mp hE), sub_self, mul_zero]
+  · intro j hji
+    rw [toVector_mul, spatialPart_apply_eq_toCoord, boost_inr_other_eq _ _ hji,
+      spatialPart_apply_eq_toCoord]
+
+end LorentzGroup
+
+namespace EpsilonEridani
+
+open _root_.Lorentz.Vector _root_.LorentzGroup
+
+/-- The inverse boost of the rest time basis vector has time component `γ β` and spatial
+component `γ β * β` along axis `i`, with all other components zero. -/
+theorem inv_boost_timeAxis_apply {d : ℕ} (i : Fin d) {β : ℝ} (hβ : |β| < 1)
+    (μ : Fin 1 ⊕ Fin d) :
+    ((boost i β hβ)⁻¹ • basis (Sum.inl 0)) μ =
+      μ.elim (fun _ ↦ γ β) (fun j ↦ if j = i then γ β * β else 0) := by
+  rw [boost_inverse]
+  cases μ with
+  | inl j =>
+    rw [Fin.eq_zero j, boost_time_eq]
+    simp [γ_neg]
+  | inr j =>
+    by_cases hj : j = i
+    · subst j
+      rw [boost_inr_self_eq]
+      simp [γ_neg]
+    · rw [boost_inr_other_eq i j hj]
+      simp [hj]
+
+end EpsilonEridani

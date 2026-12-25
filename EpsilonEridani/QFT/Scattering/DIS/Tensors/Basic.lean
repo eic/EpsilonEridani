@@ -31,6 +31,9 @@ This module introduces tensor objects for inclusive DIS:
   pair stabilizer `LinearMap.BilinForm.IsPairStabilizer`, and `Hadronic.SpectatorAssumptions`,
   which extends the spanning condition `LinearMap.BilinForm.IsSpanningWithOrthogonalCompl`: every
   vector is a combination of `p_T` and `q` plus a spectator `g`-orthogonal to both.
+- The transverse hadron momentum `Hadronic.pTransverse`, the multiples of which are the vectors
+  of the `p`-`q` plane orthogonal to `q` (`Hadronic.exists_eq_smul_pTransverse_of_mem_span_pair`),
+  and its `g`-norm `((p·q)² / Q²) (1 + 4 M² x² / Q²)` (`Hadronic.pTransverse_self_eq`).
 - An abstract hadronic tensor with explicit Lorentz-covariance, symmetry and
   current-conservation assumptions.
 - The *transverse* basis `{-g + q ⊗ q / q², p_T ⊗ p_T}` and the decomposition interface in
@@ -38,7 +41,6 @@ This module introduces tensor objects for inclusive DIS:
 - A uniqueness theorem for decomposition coefficients under linear independence of the two
   transverse structures, with probe vectors built from one non-null spectator
   (`uniquenessAssumptionsOfSpectator`).
-- Pointwise contraction lemmas used by later cross-section derivations.
 
 ## Conventions
 
@@ -179,6 +181,19 @@ def lMuNuOdd (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKinematics V
 lemma lMuNuOdd_apply (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKinematics V) (v w : V) :
     lMuNuOdd ε K v w = ε ![v, w, K.k, K.kPrime] :=
   ε.bilinMap_apply _ v w
+
+/-- Expressing the outgoing momentum as `k - q`, alternation gives the odd leptonic
+tensor with the transfer and incoming momentum as the fixed arguments. -/
+lemma lMuNuOdd_eq_bilinMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKinematics V) :
+    lMuNuOdd ε K = ε.bilinMap ![K.q, K.k] := by
+  rw [lMuNuOdd, K.kPrime_eq, AlternatingMap.bilinMap_pair_sub_snd,
+    AlternatingMap.bilinMap_pair_self]
+  have h : ![K.q, K.k] = ![K.k, K.q] ∘ Equiv.swap 0 1 := by
+    ext i
+    fin_cases i <;> simp
+  rw [h, AlternatingMap.bilinMap_comp_swap _ _ (by decide : (0 : Fin 2) ≠ 1)]
+  ext v w
+  simp
 
 /-- The parity-odd leptonic structure is alternating. -/
 lemma isAlt_lMuNuOdd (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKinematics V) :
@@ -439,6 +454,66 @@ lemma apply_p_eq_apply_pTransverse {g : Bilin V} {K : DisKinematics V} {W : Bili
   rw [hp, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hleft, smul_zero,
     add_zero]
 
+/-- The transverse hadron momentum lies in the plane of `p` and `q`. -/
+lemma pTransverse_mem_span_pair (g : Bilin V) (K : DisKinematics V) :
+    pTransverse g K ∈ Submodule.span ℝ {K.p, K.q} :=
+  g.orthogonalProjectionCompl_mem_span_pair K.q K.p
+
+/-- Within the plane of `p` and `q`, the vectors orthogonal to `q` are the multiples of `p_T`.
+This is the converse of `pTransverse_mem_span_pair` together with `pTransverse_orthogonal_q`. -/
+lemma exists_eq_smul_pTransverse_of_mem_span_pair {g : Bilin V} {K : DisKinematics V}
+    (hQ2 : g K.q K.q ≠ 0) {v : V} (hv : g v K.q = 0)
+    (hspan : v ∈ Submodule.span ℝ {K.p, K.q}) : ∃ a : ℝ, v = a • pTransverse g K :=
+  g.exists_eq_smul_orthogonalProjectionCompl_of_mem_span_pair hQ2 hv hspan
+
+/-- The `g`-norm of the transverse hadron momentum, in division-free form:
+`q² (p_T · p_T) = q² M² - (p·q)²`. -/
+lemma q_sq_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
+    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
+    g K.q K.q * g (pTransverse g K) (pTransverse g K)
+      = g K.q K.q * g K.p K.p - g K.p K.q ^ 2 := by
+  rw [pTransverse_def, g.orthogonalProjectionCompl_pairing K.q K.p K.p,
+    hSymm.eq K.q K.p]
+  field_simp
+
+/-- The same statement written with the hard scale: `Q² (p_T · p_T) = Q² M² + (p·q)²`. For a
+spacelike probe its sign is that of `p_T · p_T` (`pTransverse_self_pos_iff`). -/
+lemma Q2_mul_pTransverse_self (g : Bilin V) (K : DisKinematics V)
+    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
+    K.Q2 g * g (pTransverse g K) (pTransverse g K)
+      = K.Q2 g * g K.p K.p + g K.p K.q ^ 2 := by
+  have h := q_sq_mul_pTransverse_self g K hSymm hQ2
+  rw [q_sq_eq_neg_Q2 g K] at h
+  linear_combination -h
+
+/-- **The `g`-norm of the transverse hadron momentum.** The `g`-norm of `p_T` is its massless
+value `(p·q)² / Q²` times the target-mass factor `1 + 4 M² x² / Q²`, with `M² = g p p`. The same
+factor is the one by which `Longitudinal.FLExact` weights `F₂` relative to `Longitudinal.FL`. -/
+theorem pTransverse_self_eq (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0) :
+    g (pTransverse g K) (pTransverse g K)
+      = g K.p K.q ^ 2 / K.Q2 g * (1 + 4 * g K.p K.p * K.xBj g ^ 2 / K.Q2 g) := by
+  have hQne : K.Q2 g ≠ 0 := (q_sq_ne_zero_iff g K).mp hQ2
+  have h1 := Q2_mul_pTransverse_self g K hSymm hQ2
+  have h2 := K.two_xBj_mul_pq g hpq
+  field_simp
+  linear_combination K.Q2 g * h1 - g K.p K.p * (2 * K.xBj g * g K.p K.q + K.Q2 g) * h2
+
+/-- For a spacelike probe the transverse hadron momentum `p_T` is timelike exactly when
+`0 < Q² M² + (p·q)²`, with `M² = g p p`. -/
+lemma pTransverse_self_pos_iff (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : 0 < K.Q2 g) :
+    0 < g (pTransverse g K) (pTransverse g K) ↔ 0 < K.Q2 g * g K.p K.p + g K.p K.q ^ 2 := by
+  rw [← Q2_mul_pTransverse_self g K hSymm ((q_sq_ne_zero_iff g K).mpr hQ2.ne'),
+    mul_pos_iff_of_pos_left hQ2]
+
+/-- For a spacelike probe that is not orthogonal to the target momentum (`p·q ≠ 0`) and a
+target of non-negative mass squared the transverse hadron momentum `p_T` has positive `g`-norm. -/
+lemma pTransverse_self_pos (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm)
+    (hQ2 : 0 < K.Q2 g) (hpq : g K.p K.q ≠ 0) (hM : 0 ≤ g K.p K.p) :
+    0 < g (pTransverse g K) (pTransverse g K) :=
+  (pTransverse_self_pos_iff g K hSymm hQ2).mpr (by positivity)
+
 /-!
 
 ## Lorentz covariance
@@ -612,6 +687,30 @@ def IsF1F2Decomposition
   ∀ v w : V, W v w = F1 * transverseMetric g K v w
     + F2 * (g (pTransverse g K) v * g (pTransverse g K) w)
 
+open LinearMap (applyₗ)
+
+/-- Transverse absorption along a spectator `e`, divided by its squared spatial length. -/
+@[no_expose] noncomputable def projectedF1 (g : Bilin V) (e : V) : Bilin V →ₗ[ℝ] ℝ :=
+  (-g e e)⁻¹ • (applyₗ e ∘ₗ applyₗ e)
+
+@[simp] lemma projectedF1_apply (g : Bilin V) (e : V) (W : Bilin V) :
+    projectedF1 g e W = W e e / (-g e e) := by
+  simp [projectedF1, div_eq_inv_mul]
+
+/-- The coefficient of `p_T ⊗ p_T` obtained from the longitudinal measurement and `F₁`.
+Multiplication by `p·q` gives the physical `F₂`. The coefficient itself requires no
+division by `p·q`. -/
+@[no_expose] noncomputable def projectedF2Coeff (g : Bilin V) (K : DisKinematics V) (e : V) :
+    Bilin V →ₗ[ℝ] ℝ :=
+  let t := pTransverse g K
+  (g t t)⁻¹ • ((g t t)⁻¹ • (applyₗ t ∘ₗ applyₗ t) + projectedF1 g e)
+
+@[simp] lemma projectedF2Coeff_apply (g : Bilin V) (K : DisKinematics V) (e : V) (W : Bilin V) :
+    projectedF2Coeff g K e W =
+      (W (pTransverse g K) (pTransverse g K) / g (pTransverse g K) (pTransverse g K) +
+        projectedF1 g e W) / g (pTransverse g K) (pTransverse g K) := by
+  simp [projectedF2Coeff, div_eq_inv_mul, mul_add]
+
 /-- One concrete representative built from `F1` and `F2` coefficients in the transverse
 basis. `F2` carries the literature's `1/(p·q)` normalization. -/
 noncomputable def fromF1F2
@@ -667,6 +766,12 @@ lemma fromF1F2_isSymm (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm) (F1
   intro v w
   have hg : ∀ x y : V, g x y = g y x := hSymm.eq
   simp [fromF1F2_apply, transverseMetric_apply, hg, mul_comm]
+
+/-- A tensor admitting an `F1`/`F2` decomposition is symmetric when the metric is. -/
+lemma IsF1F2Decomposition.isSymm {g : Bilin V} {K : DisKinematics V} {W : Bilin V}
+    {F1 F2 : ℝ} (hW : IsF1F2Decomposition g K W F1 F2) (hg : g.IsSymm) : W.IsSymm := by
+  rw [hW.eq]
+  exact fromF1F2_isSymm g K hg F1 F2
 
 /-- The transverse-basis representative is Lorentz covariant. -/
 lemma fromF1F2_isLorentzCovariant (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) :
@@ -730,8 +835,8 @@ splits as `v = a p_T + b q + u` with `u` `g`-orthogonal to `p_T` and to `q`, whi
 lemma isSpanningWithOrthogonalCompl_pTransverse_q (g : Bilin V) (K : DisKinematics V)
     (hqq : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
     g.IsSpanningWithOrthogonalCompl (pTransverse g K) K.q := by
-  refine g.isSpanningWithOrthogonalCompl_of_gramDet_ne_zero ?_
-  rw [pTransverse_orthogonal_q g K hqq, zero_mul, sub_zero]
+  refine g.isSpanningWithOrthogonalCompl_of_pairGramDet_ne_zero ?_
+  rw [LinearMap.BilinForm.pairGramDet_def, pTransverse_orthogonal_q g K hqq, zero_mul, sub_zero]
   exact mul_ne_zero hTT hqq
 
 /-- **Orthogonal splitting of a decomposed tensor.** Write `v = a p_T + b q + u` with `u`
@@ -756,6 +861,27 @@ lemma exists_apply_self_eq_of_isF1F2Decomposition (g : Bilin V) (K : DisKinemati
     hqT, hTq, huq, huT, hSymm.eq u K.q, hSymm.eq u (pTransverse g K)]
   field_simp
   ring
+
+/-- When the spectator subspace is negative semidefinite and contains a spacelike direction,
+the tensor is nonnegative on every vector exactly when `F₁` and its longitudinal diagonal
+entry are nonnegative. -/
+theorem IsF1F2Decomposition.forall_apply_self_nonneg_iff_F1_nonneg_and_apply_pTransverse_nonneg
+    {g W : Bilin V} {K : DisKinematics V} {e : V} {F1 F2c : ℝ}
+    (hW : IsF1F2Decomposition g K W F1 F2c)
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+    (hspec : ∀ u : V, g K.q u = 0 → g (pTransverse g K) u = 0 → g u u ≤ 0)
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) (hee : g e e < 0) :
+    (∀ v, 0 ≤ W v v) ↔ 0 ≤ F1 ∧ 0 ≤ W (pTransverse g K) (pTransverse g K) := by
+  refine ⟨fun h => ⟨?_, h _⟩, fun ⟨hF1, hL⟩ v => ?_⟩
+  · have hWe := h e
+    rw [apply_self_of_isF1F2Decomposition_of_spectator g K hW hqe hTe] at hWe
+    nlinarith
+  obtain ⟨u, hqu, hTu, hWv⟩ :=
+    exists_apply_self_eq_of_isF1F2Decomposition g K hSymm hqq hTT hW v
+  rw [hWv]
+  exact add_nonneg (mul_nonneg (neg_nonneg.mpr (hspec u hqu hTu)) hF1)
+    (mul_nonneg (sq_nonneg _) hL)
 
 /-- Assumptions that separate `F1` and `F2` coefficients via probe vectors, stated against
 the transverse basis: one pair of vectors sees the projector but not `p_T ⊗ p_T`, and one
@@ -885,9 +1011,9 @@ lemma SpectatorAssumptions.isAnisotropicOrthogonalCompl {g : Bilin V} {K : DisKi
   ⟨fun u huT huq hu => (hS.definite u huT huq hu).ne⟩
 
 /-- On the spectator subspace a covariant tensor has the same diagonal ratio to `g` in every
-direction. -/
-private lemma covariant_spectator_apply_self (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
-    (hS : SpectatorAssumptions g K) (hW : IsLorentzCovariant g K W) {e u : V}
+direction: for a non-zero spectator `e` and any spectator `u`, `W u u * g e e = W e e * g u u`. -/
+lemma IsLorentzCovariant.apply_self_mul_eq_of_spectator {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hW : IsLorentzCovariant g K W) (hS : SpectatorAssumptions g K) {e u : V}
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (he : e ≠ 0)
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0) :
     W u u * g e e = W e e * g u u := by
@@ -909,17 +1035,19 @@ private lemma covariant_spectator_apply_self (g : Bilin V) (K : DisKinematics V)
   ring
 
 /-- On the spectator subspace a symmetric covariant tensor is proportional to `g`, with the
-ratio read off from any non-zero spectator `e`. -/
-private lemma covariant_spectator_apply (g : Bilin V) (K : DisKinematics V) (W : Bilin V)
-    (hSymm : g.IsSymm) (hWSymm : W.IsSymm) (hS : SpectatorAssumptions g K)
-    (hW : IsLorentzCovariant g K W) {e u u' : V}
+ratio read off from any non-zero spectator `e`: for spectators `u`, `u'`,
+`W u u' * g e e = W e e * g u u'`. The diagonal case `u = u'` is
+`IsLorentzCovariant.apply_self_mul_eq_of_spectator`, which needs neither symmetry hypothesis. -/
+lemma IsLorentzCovariant.apply_mul_eq_of_spectator {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hW : IsLorentzCovariant g K W) (hSymm : g.IsSymm) (hWSymm : W.IsSymm)
+    (hS : SpectatorAssumptions g K) {e u u' : V}
     (heq : g K.q e = 0) (heT : g (pTransverse g K) e = 0) (he : e ≠ 0)
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0)
     (hu'q : g K.q u' = 0) (hu'T : g (pTransverse g K) u' = 0) :
     W u u' * g e e = W e e * g u u' := by
-  have hp := covariant_spectator_apply_self g K W hS hW heq heT he (u := u + u')
+  have hp := hW.apply_self_mul_eq_of_spectator hS heq heT he (u := u + u')
     (by rw [map_add, huq, hu'q, add_zero]) (by rw [map_add, huT, hu'T, add_zero])
-  have hm := covariant_spectator_apply_self g K W hS hW heq heT he (u := u - u')
+  have hm := hW.apply_self_mul_eq_of_spectator hS heq heT he (u := u - u')
     (by rw [map_sub, huq, hu'q, sub_zero]) (by rw [map_sub, huT, hu'T, sub_zero])
   simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply,
     hWSymm.eq u' u, hSymm.eq u' u] at hp hm
@@ -943,30 +1071,31 @@ theorem exists_isF1F2Decomposition (g : Bilin V) (K : DisKinematics V) (W : Bili
     covariant_spectator_offDiagonal_zero g K W hSymm hA.covariant
       (hS.isAnisotropicOrthogonalCompl.apply_self_ne_zero u huT huq) huq huT (by rw [hSymm.eq, huT])
   -- By `transitive` and polarization, `W = F1 • (-g)` on the spectator subspace.
-  obtain ⟨F1, hF1⟩ : ∃ F1 : ℝ, ∀ u u' : V, g K.q u = 0 → g t u = 0 → g K.q u' = 0 →
-      g t u' = 0 → W u u' = F1 * -g u u' := by
+  obtain ⟨e, hF1⟩ : ∃ e : V, ∀ u u' : V, g K.q u = 0 → g t u = 0 → g K.q u' = 0 →
+      g t u' = 0 → W u u' = projectedF1 g e W * -g u u' := by
     by_cases hne : ∃ e, g K.q e = 0 ∧ g t e = 0 ∧ e ≠ 0
     · obtain ⟨e, heq, heT, he⟩ := hne
       have hee := (hS.definite e heT heq he).ne
-      refine ⟨-(W e e / g e e), fun u u' huq huT hu'q hu'T => ?_⟩
-      have h := covariant_spectator_apply g K W hSymm hA.symm hS hA.covariant heq heT he
+      refine ⟨e, fun u u' huq huT hu'q hu'T => ?_⟩
+      rw [projectedF1_apply, div_neg_eq_neg_div]
+      have h := hA.covariant.apply_mul_eq_of_spectator hSymm hA.symm hS heq heT he
         huq huT hu'q hu'T
       field_simp
       linear_combination h
     · push Not at hne
       exact ⟨0, fun u u' huq huT _ _ => by simp [hne u huq huT]⟩
   -- The `p_T ⊗ p_T` component. If `p_T` is null it is a spectator, hence zero by `definite`.
-  set F2 := (W t t + F1 * g t t) / g t t ^ 2
-  have hWtt : W t t = F1 * -g t t + F2 * (g t t * g t t) := by
+  have hWtt : W t t = projectedF1 g e W * -g t t +
+      projectedF2Coeff g K e W * (g t t * g t t) := by
     by_cases htt : g t t = 0
     · have ht0 : t = 0 := by
         by_contra ht0
         exact (hS.definite t htt hqt ht0).ne htt
       simp [ht0]
-    · simp only [F2]
+    · rw [projectedF2Coeff_apply, ← ht]
       field_simp
       ring
-  refine ⟨F1, F2, fun v w => ?_⟩
+  refine ⟨projectedF1 g e W, projectedF2Coeff g K e W, fun v w => ?_⟩
   obtain ⟨a, b, u, huT, huq, rfl⟩ := hS.span v
   obtain ⟨a', b', u', hu'T, hu'q, rfl⟩ := hS.span w
   rw [← ht] at huT hu'T ⊢
@@ -1190,29 +1319,6 @@ lemma isLorentzCovariant_line (W : Bilin ℝ) : IsLorentzCovariant gLine kLine W
 end Witness
 
 end Hadronic
-
-namespace Contraction
-
-variable {V}
-
-open Kinematics
-open Hadronic
-
-/-- Pointwise scalar contraction proxy used to state contraction identities. -/
-def contractAt (L W : Bilin V) (v w : V) : ℝ := L v w * W v w
-
-/-- The leptonic-hadronic contraction of a decomposed hadronic tensor, in the transverse
-basis. -/
-lemma contractAt_withF1F2
-    (g : Bilin V) (K : Kinematics.DisKinematics V) (L W : Bilin V)
-    (F1 F2 : ℝ) (hW : IsF1F2Decomposition g K W F1 F2)
-    (v w : V) :
-    contractAt L W v w
-      = L v w * (F1 * transverseMetric g K v w
-        + F2 * (g (pTransverse g K) v * g (pTransverse g K) w)) := by
-  simp [contractAt, hW v w]
-
-end Contraction
 
 end Tensors
 end DIS

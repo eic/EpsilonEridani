@@ -34,10 +34,11 @@ recorded as a multiset of field components and nothing else. A Dirac structure s
 projections appear: the scalar `ψbar ψ = ψbar_+ ψ_- + ψbar_- ψ_+` is a sum of two twist-three
 monomials, while `ψbar γ^+ ψ` only involves `ψbar_+ γ^+ ψ_+` and has twist two.
 
-Covariant-derivative insertions are not modelled. They do enter the grading: a derivative has
-mass dimension `1`, so `D^+`, `D^i` and `D^-` would carry twist zero, one and two. The
+Covariant-derivative insertions are not modelled here. They do enter the grading: a derivative
+has mass dimension `1`, so `D^+`, `D^i` and `D^-` carry twist zero, one and two. The
 classifications below are therefore classifications of derivative-free operator monomials only;
-for instance the twist-three operator `ψbar_+ γ^+ D^i ψ_+` is not among them.
+for instance the twist-three operator `ψbar_+ γ^+ D^i ψ_+` is not among them. Operators with
+covariant derivatives are graded in `EpsilonEridani.Particles.Parton.HigherTwist.OperatorContent`.
 
 Twist is the grading by which forward nucleon matrix elements of light-cone operators are
 organised: the twist-two operators give the leading-power parton densities, the twist-three
@@ -66,6 +67,8 @@ to the inclusive structure functions.
   has twist two exactly when it is a single twist-two field or a bilinear in twist-one fields, and
   twist three exactly when it is a single twist-three field, a bilinear in a twist-one and a
   twist-two field, or a trilinear in twist-one fields.
+* `FieldContent.twist_eq_one_iff_of_quarkNumber_eq_zero`: a derivative-free quark-number-neutral
+  operator of twist one is a single `F^{+i}`.
 * `FieldContent.twist_eq_two_iff_of_quarkNumber_eq_zero`: a derivative-free quark-number-neutral
   operator of twist two is a bilinear in good quark fields or in two `F^{+i}`, or a single `F^{+-}`
   or `F^{ij}`.
@@ -442,6 +445,14 @@ theorem twist_eq_three_iff {O : FieldContent} :
   · have hgood := twist_eq_card_iff.1 (h.trans h3.symm)
     obtain ⟨a, b, c, rfl⟩ := Multiset.card_eq_three.1 h3
     exact .inr <| .inr ⟨a, b, c, hgood a (by simp), hgood b (by simp), hgood c (by simp), rfl⟩
+
+/-- A derivative-free quark-number-neutral operator of twist one is a single `F^{+i}`. -/
+theorem twist_eq_one_iff_of_quarkNumber_eq_zero {O : FieldContent} (hO : quarkNumber O = 0) :
+    twist O = 1 ↔ O = {fieldStrength .plusTransverse} := by
+  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
+  obtain ⟨a, ha, rfl⟩ := twist_eq_one_iff.1 h
+  simp only [LightConeField.twist_eq_one_iff] at ha
+  obtain ha | ha | ha := ha <;> subst ha <;> simp_all
 
 /-- A derivative-free quark-number-neutral operator of twist two is a bilinear in good quark
 fields (such as `ψbar_+ γ^+ ψ_+`) or in two `F^{+i}` (such as `F^{+i} F^{+j}`), or a single

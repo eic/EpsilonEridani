@@ -190,12 +190,8 @@ theorem invariants_mem_kinematicDomain_iff' (g : Bilin V) (K : DisKinematics V)
   simp only [mem_kinematicDomain]
   constructor
   · rintro ⟨hx, hx1, -, hy⟩
-    -- `0 < xBj = Q² / (2 P·q)` together with `Q² > 0` forces `2 P·q > 0`.
-    rw [xBj] at hx hx1
-    rcases div_pos_iff.1 hx with ⟨-, h2pq⟩ | ⟨hqs, -⟩
-    · have hpq : 0 < g K.p K.q := by linarith
-      exact ⟨(div_le_one h2pq).1 hx1, (Q2_le_xBj_mul_two_p_dot_k_iff g K hQ hpq).1 hy⟩
-    · exact absurd hqs.le hQ.not_ge
+    have hpq := (xBj_pos_iff g K hQ).1 hx
+    exact ⟨(xBj_le_one_iff g K hpq).1 hx1, (Q2_le_xBj_mul_two_p_dot_k_iff g K hQ hpq).1 hy⟩
   · rintro ⟨h1, h2⟩
     -- `Q² ≤ 2 P·q` together with `Q² > 0` forces `2 P·q > 0`.
     have h2pq : 0 < 2 * g K.p K.q := hQ.trans_le h1
@@ -210,9 +206,7 @@ theorem invariants_mem_kinematicDomain_iff (g : Bilin V) (hg : g.IsSymm) (K : Di
     (hQ : 0 < K.Q2 g) (hpk : 0 < g K.p K.k) :
     (K.xBj g, K.Q2 g) ∈ kinematicDomain (2 * g K.p K.k) ↔ K.M2 g ≤ K.W2 g ∧ K.yInel g ≤ 1 := by
   rw [invariants_mem_kinematicDomain_iff' g K hQ]
-  refine and_congr ?_ ?_
-  · rw [W2_eq_with_Q2 g K hg, M2_def]
-    constructor <;> intro h <;> linarith
+  refine and_congr (M2_le_W2_iff_Q2_le_two_mul_pq g hg K).symm ?_
   · refine ⟨yInel_le_one g K hpk, fun h => ?_⟩
     rw [yInel] at h
     exact (div_le_one hpk).1 h
@@ -224,17 +218,14 @@ theorem invariants_mem_elasticLine_iff (g : Bilin V) (hg : g.IsSymm) (K : DisKin
     (hQ : 0 < K.Q2 g) (hpk : 0 < g K.p K.k) :
     (K.xBj g, K.Q2 g) ∈ elasticLine (2 * g K.p K.k) ↔ K.W2 g = K.M2 g ∧ K.yInel g ≤ 1 := by
   rw [← kinematicDomain_inter_fst_eq_one_eq_elasticLine, mem_inter_iff,
-    invariants_mem_kinematicDomain_iff g hg K hQ hpk, mem_ofPred_eq, W2_eq_with_Q2 g K hg, M2_def]
+    invariants_mem_kinematicDomain_iff g hg K hQ hpk, mem_ofPred_eq]
   constructor
-  · rintro ⟨⟨-, hy⟩, hx⟩
-    -- `xBj = Q² / (2 P·q) = 1` forces `2 P·q ≠ 0`, and then `Q² = 2 P·q`.
-    have h2pq : 2 * g K.p K.q ≠ 0 := fun h0 => by simp [xBj, h0] at hx
-    rw [xBj, div_eq_one_iff_eq h2pq] at hx
-    exact ⟨by linarith, hy⟩
+  · rintro ⟨⟨-, hy⟩, hx : K.xBj g = 1⟩
+    have hpq : g K.p K.q ≠ 0 := K.pq_ne_zero_of_xBj_ne_zero g (by rw [hx]; exact one_ne_zero)
+    exact ⟨(W2_eq_M2_iff_xBj_eq_one g hg K hpq).2 hx, hy⟩
   · rintro ⟨hW, hy⟩
-    have h2pq : 2 * g K.p K.q = K.Q2 g := by linarith
-    refine ⟨⟨hW.ge, hy⟩, ?_⟩
-    rw [xBj, h2pq, div_self hQ.ne']
+    have hpq := pq_pos_of_M2_le_W2 g hg K hQ hW.ge
+    exact ⟨⟨hW.ge, hy⟩, (W2_eq_M2_iff_xBj_eq_one g hg K hpq.ne').1 hW⟩
 
 /-- Every configuration satisfying the bounds of `DisKinematics.BasicAssumptions` has its
 invariants `(x, Q²)` in the kinematic domain at `S = 2 P·k`. -/

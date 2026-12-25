@@ -21,6 +21,7 @@ it also bounds the spherical Bessel functions by one.
 ## Main statements
 
 * `abs_eval_legendre_le_one`: `|Pₙ (x)| ≤ 1` for `x ∈ [-1, 1]`;
+* `abs_eval_legendre_two_mul_sub_one_le_one`: `|Pₙ (2x - 1)| ≤ 1` for `x ∈ [0, 1]`;
 * `abs_eval_legendre_lt_one`: `|Pₙ (x)| < 1` for `n ≠ 0` and `x ∈ (-1, 1)`;
 * `abs_eval_legendre_eq_one_iff`: on `[-1, 1]`, `|Pₙ (x)| = 1` exactly when `n = 0` or `|x| = 1`.
 
@@ -114,6 +115,12 @@ theorem abs_eval_legendre_le_one (n : ℕ) {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 
   · rw [← neg_neg x, abs_eval_legendre_neg]
     exact (sq_le_one_iff_abs_le_one _).1
       (sq_eval_legendre_le_one_of_nonneg n ⟨by linarith, by linarith [hx.1]⟩)
+
+/-- **The shifted Legendre polynomials are bounded by one** on `[0, 1]`: `|Pₙ (2x - 1)| ≤ 1`, the
+map `x ↦ 2x - 1` sending `[0, 1]` onto `[-1, 1]`. -/
+theorem abs_eval_legendre_two_mul_sub_one_le_one (n : ℕ) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
+    |(legendre n).eval (2 * x - 1)| ≤ 1 :=
+  abs_eval_legendre_le_one n ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
 /-- On `[0, 1)`, `Pₙ (x)² < 1` unless `n = 0`. -/
 private theorem sq_eval_legendre_lt_one_of_nonneg {n : ℕ} (hn : n ≠ 0) {x : ℝ}

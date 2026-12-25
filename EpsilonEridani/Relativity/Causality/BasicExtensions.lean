@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Physlib.Relativity.Causality.Basic
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
 # Extensions of the causal character of Lorentz vectors
@@ -14,10 +15,14 @@ public import Physlib.Relativity.Causality.Basic
 Facts about `Physlib`'s causal character `Lorentz.Vector.causalCharacter` that go beyond
 `Physlib`'s own API: the spatial part of a spacelike vector does not vanish
 (`spatialPart_ne_zero_of_spaceLike`), a nonzero vector with vanishing time component is
-spacelike (`causalCharacter_eq_spaceLike_of_timeComponent_eq_zero`), and the equal-time
+spacelike (`causalCharacter_eq_spaceLike_of_timeComponent_eq_zero`), so a nonzero vector that is
+not spacelike has nonzero time component (`timeComponent_ne_zero_of_ne_spaceLike`), and the
+equal-time
 projection `v - ofTemporalComponent v.timeComponent` of a vector with nonzero spatial part is
 spacelike
 (`causalCharacter_sub_ofTemporalComponent_timeComponent_eq_spaceLike_of_spatialPart_ne_zero`).
+Every spacelike vector also has a future-timelike Minkowski-orthogonal vector
+(`exists_future_timeLike_orthogonal_of_spaceLike`).
 -/
 
 public section
@@ -46,6 +51,12 @@ lemma causalCharacter_eq_spaceLike_of_timeComponent_eq_zero {d : ℕ} {v : Vecto
   rw [minkowskiProduct_self_eq_sq_sub, h0, zero_pow two_ne_zero, zero_sub, neg_lt_zero]
   exact pow_pos (norm_pos_iff.mpr hsp) 2
 
+/-- A nonzero Lorentz vector that is not spacelike has nonzero time component. -/
+lemma timeComponent_ne_zero_of_ne_spaceLike {d : ℕ} {v : Vector d}
+    (hv : causalCharacter v ≠ CausalCharacter.spaceLike) (hne : v ≠ 0) :
+    v.timeComponent ≠ 0 :=
+  fun h0 => hv (causalCharacter_eq_spaceLike_of_timeComponent_eq_zero h0 hne)
+
 /-- The equal-time projection `v - v⁰ e₀` of a vector with nonzero spatial part is spacelike. -/
 lemma causalCharacter_sub_ofTemporalComponent_timeComponent_eq_spaceLike_of_spatialPart_ne_zero
     {d : ℕ} (v : Vector d) (hv : spatialPart v ≠ 0) :
@@ -53,6 +64,29 @@ lemma causalCharacter_sub_ofTemporalComponent_timeComponent_eq_spaceLike_of_spat
   causalCharacter_eq_spaceLike_of_timeComponent_eq_zero
     (timeComponent_sub_ofTemporalComponent_timeComponent v)
     (fun h => hv (by rw [← spatialPart_sub_ofTemporalComponent v v.timeComponent, h]; ext i; simp))
+
+/-- Every spacelike vector is Minkowski-orthogonal to a future-timelike vector. -/
+lemma exists_future_timeLike_orthogonal_of_spaceLike {d : ℕ} (v : Vector d)
+    (hv : causalCharacter v = .spaceLike) :
+    ∃ u : Vector d, 0 < ⟪u, u⟫ₘ ∧ 0 < u.timeComponent ∧ ⟪u, v⟫ₘ = 0 := by
+  let u := ofTimeAndSpatial (‖v.spatialPart‖ ^ 2) (v.timeComponent • v.spatialPart)
+  have hvs : v.timeComponent ^ 2 < ‖v.spatialPart‖ ^ 2 := by
+    have h := (spaceLike_iff_norm_sq_neg v).1 hv
+    rw [minkowskiProduct_self_eq_sq_sub] at h
+    linarith
+  have hsp : 0 < ‖v.spatialPart‖ ^ 2 := (sq_nonneg v.timeComponent).trans_lt hvs
+  have hu0 : 0 < u.timeComponent := by
+    simpa only [u, timeComponent_ofTimeAndSpatial_eq] using hsp
+  have hu : 0 < ⟪u, u⟫ₘ := by
+    simp only [u, minkowskiProduct_ofTimeAndSpatial_eq, real_inner_self_eq_norm_sq,
+      norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+    nlinarith [mul_pos hsp (sub_pos.mpr hvs)]
+  have huv : ⟪u, v⟫ₘ = 0 := by
+    rw [← ofTimeAndSpatial_timeComponent_spatialPart_eq v]
+    simp only [u, minkowskiProduct_ofTimeAndSpatial_eq, real_inner_smul_left,
+      real_inner_self_eq_norm_sq]
+    ring
+  exact ⟨u, hu, hu0, huv⟩
 
 end Vector
 end Lorentz

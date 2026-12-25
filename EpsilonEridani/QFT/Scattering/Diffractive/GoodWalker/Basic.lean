@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Probability.Moments.Variance
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Moments.Variance
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 
 /-!
 # The Good–Walker decomposition of diffraction off a fluctuating target
@@ -56,10 +57,17 @@ for `0 < p < 1` exactly when the two amplitudes agree.
 
 * `incoherentCrossSection_eq_integral_norm_sub_integral_sq`: the Good–Walker identity.
 * `coherentCrossSection_add_incoherentCrossSection`: coherent plus incoherent is total.
-* `incoherentCrossSection_nonneg`, `coherentCrossSection_le_totalDiffractiveCrossSection`.
+* `incoherentCrossSection_nonneg`, `coherentCrossSection_le_totalDiffractiveCrossSection`,
+  `totalDiffractiveCrossSection_le_sq_of_norm_le`.
 * `incoherentCrossSection_eq_zero_iff`: incoherent diffraction vanishes if and only if the
   amplitude is almost everywhere constant.
+* `incoherentCrossSection_smul`, `incoherentCrossSection_const_sub`: the incoherent cross section
+  scales quadratically with the amplitude and is unchanged by `A ↦ c - A`; the coherent one
+  becomes `‖c - ∫ A dμ‖²` (`coherentCrossSection_const_sub`).
 * `incoherentCrossSection_bernoulliMeasure`: the two-configuration target in closed form.
+* `coherentCrossSection_map`, `totalDiffractiveCrossSection_map`, `incoherentCrossSection_map`:
+  an amplitude that depends on the configuration only through a map `π` may be averaged against
+  the image measure `μ.map π` instead.
 
 ## References
 
@@ -119,6 +127,58 @@ theorem coherentCrossSection_add_incoherentCrossSection (μ : Measure Ω) (A : �
     coherentCrossSection μ A + incoherentCrossSection μ A = totalDiffractiveCrossSection μ A := by
   rw [incoherentCrossSection_def, add_sub_cancel]
 
+/-- The coherent cross section depends only on the almost-everywhere class of the amplitude. -/
+theorem coherentCrossSection_congr_ae {A B : Ω → E} (h : A =ᵐ[μ] B) :
+    coherentCrossSection μ A = coherentCrossSection μ B := by
+  rw [coherentCrossSection_def, coherentCrossSection_def, integral_congr_ae h]
+
+omit [NormedSpace ℝ E] in
+/-- The total diffractive cross section depends only on the almost-everywhere class of the
+amplitude. -/
+theorem totalDiffractiveCrossSection_congr_ae {A B : Ω → E} (h : A =ᵐ[μ] B) :
+    totalDiffractiveCrossSection μ A = totalDiffractiveCrossSection μ B := by
+  rw [totalDiffractiveCrossSection_def, totalDiffractiveCrossSection_def]
+  exact integral_congr_ae (h.fun_comp fun a ↦ ‖a‖ ^ 2)
+
+/-- The incoherent cross section depends only on the almost-everywhere class of the amplitude. -/
+theorem incoherentCrossSection_congr_ae {A B : Ω → E} (h : A =ᵐ[μ] B) :
+    incoherentCrossSection μ A = incoherentCrossSection μ B := by
+  rw [incoherentCrossSection_def, incoherentCrossSection_def, coherentCrossSection_congr_ae h,
+    totalDiffractiveCrossSection_congr_ae h]
+
+section Map
+
+variable {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {π : Ω → Ω'} {A : Ω' → E}
+
+/-- **Change of configuration variables.** If the amplitude depends on the configuration only
+through `π`, the coherent cross section against the image measure `μ.map π` is that of the
+amplitude `A ∘ π` against `μ`. -/
+theorem coherentCrossSection_map (hπ : AEMeasurable π μ) (hA : AEStronglyMeasurable A (μ.map π)) :
+    coherentCrossSection (μ.map π) A = coherentCrossSection μ (fun ω ↦ A (π ω)) := by
+  rw [coherentCrossSection_def, coherentCrossSection_def, integral_map hπ hA]
+
+omit [NormedSpace ℝ E] in
+/-- **Change of configuration variables.** If the amplitude depends on the configuration only
+through `π`, the total diffractive cross section against the image measure `μ.map π` is that of
+the amplitude `A ∘ π` against `μ`. -/
+theorem totalDiffractiveCrossSection_map (hπ : AEMeasurable π μ)
+    (hA : AEStronglyMeasurable A (μ.map π)) :
+    totalDiffractiveCrossSection (μ.map π) A =
+      totalDiffractiveCrossSection μ (fun ω ↦ A (π ω)) := by
+  rw [totalDiffractiveCrossSection_def, totalDiffractiveCrossSection_def,
+    integral_map hπ (f := fun ω ↦ ‖A ω‖ ^ 2) (hA.norm.pow 2)]
+
+/-- **Change of configuration variables.** If the amplitude depends on the configuration only
+through `π`, the incoherent cross section against the image measure `μ.map π` is that of the
+amplitude `A ∘ π` against `μ`. -/
+theorem incoherentCrossSection_map (hπ : AEMeasurable π μ)
+    (hA : AEStronglyMeasurable A (μ.map π)) :
+    incoherentCrossSection (μ.map π) A = incoherentCrossSection μ (fun ω ↦ A (π ω)) := by
+  rw [incoherentCrossSection_def, incoherentCrossSection_def, coherentCrossSection_map hπ hA,
+    totalDiffractiveCrossSection_map hπ hA]
+
+end Map
+
 /-- The coherent cross section is non-negative. -/
 theorem coherentCrossSection_nonneg (μ : Measure Ω) (A : Ω → E) :
     0 ≤ coherentCrossSection μ A := by
@@ -145,11 +205,55 @@ theorem totalDiffractiveCrossSection_const [IsProbabilityMeasure μ] (c : E) :
     totalDiffractiveCrossSection μ (fun _ ↦ c) = ‖c‖ ^ 2 := by
   simp [totalDiffractiveCrossSection_def]
 
+omit [NormedSpace ℝ E] in
+/-- An amplitude whose norm is almost everywhere at most `c` has total diffractive cross section
+at most `c²`. -/
+theorem totalDiffractiveCrossSection_le_sq_of_norm_le [IsProbabilityMeasure μ] {A : Ω → E}
+    {c : ℝ} (hA : ∀ᵐ ω ∂μ, ‖A ω‖ ≤ c) : totalDiffractiveCrossSection μ A ≤ c ^ 2 :=
+  calc totalDiffractiveCrossSection μ A = ∫ ω, ‖A ω‖ ^ 2 ∂μ := totalDiffractiveCrossSection_def _ _
+    _ ≤ ∫ _ω, c ^ 2 ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ by positivity) (integrable_const _)
+          (hA.mono fun _ h ↦ pow_le_pow_left₀ (norm_nonneg _) h 2)
+    _ = c ^ 2 := by simp
+
+/-- Replacing the amplitude `A` by `c - A` gives the coherent cross section `‖c - ∫ A dμ‖²`. -/
+theorem coherentCrossSection_const_sub [CompleteSpace E] [IsProbabilityMeasure μ] {A : Ω → E}
+    (hA : Integrable A μ) (c : E) :
+    coherentCrossSection μ (fun ω ↦ c - A ω) = ‖c - ∫ ω, A ω ∂μ‖ ^ 2 := by
+  rw [coherentCrossSection_def, integral_const_sub_of_isProbabilityMeasure c hA]
+
 /-- A configuration-independent amplitude produces no incoherent diffraction. -/
 @[simp]
 theorem incoherentCrossSection_const [CompleteSpace E] [IsProbabilityMeasure μ] (c : E) :
     incoherentCrossSection μ (fun _ ↦ c) = 0 := by
   simp [incoherentCrossSection_def]
+
+/-- Rescaling the amplitude by a scalar `c`, such as a complex phase, rescales the coherent cross
+section by `‖c‖²`. -/
+@[simp]
+theorem coherentCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (μ : Measure Ω) (A : Ω → E) (c : 𝕜) :
+    coherentCrossSection μ (fun ω ↦ c • A ω) = ‖c‖ ^ 2 * coherentCrossSection μ A := by
+  rw [coherentCrossSection_def, coherentCrossSection_def, integral_smul, norm_smul, mul_pow]
+
+omit [NormedSpace ℝ E] in
+/-- Rescaling the amplitude by a scalar `c`, such as a complex phase, rescales the total
+diffractive cross section by `‖c‖²`. -/
+@[simp]
+theorem totalDiffractiveCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    (μ : Measure Ω) (A : Ω → E) (c : 𝕜) :
+    totalDiffractiveCrossSection μ (fun ω ↦ c • A ω) =
+      ‖c‖ ^ 2 * totalDiffractiveCrossSection μ A := by
+  simp_rw [totalDiffractiveCrossSection_def, norm_smul, mul_pow, integral_const_mul]
+
+/-- Rescaling the amplitude by a scalar `c`, such as a complex phase, rescales the incoherent
+cross section by `‖c‖²`. -/
+@[simp]
+theorem incoherentCrossSection_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (μ : Measure Ω) (A : Ω → E) (c : 𝕜) :
+    incoherentCrossSection μ (fun ω ↦ c • A ω) = ‖c‖ ^ 2 * incoherentCrossSection μ A := by
+  rw [incoherentCrossSection_def, incoherentCrossSection_def, totalDiffractiveCrossSection_smul,
+    coherentCrossSection_smul, mul_sub]
 
 /-- The coherent cross section of a square-integrable amplitude is at most the total diffractive
 cross section. -/
@@ -170,6 +274,7 @@ section GoodWalker
 
 variable [InnerProductSpace ℝ E] [CompleteSpace E] [IsProbabilityMeasure μ] {A : Ω → E}
 
+omit [CompleteSpace E] in
 /-- **The Good–Walker identity.** For a square-integrable amplitude, the incoherent cross section
 is the variance `∫ ‖A - ∫ A dμ‖² dμ` of the amplitude over target configurations. -/
 theorem incoherentCrossSection_eq_integral_norm_sub_integral_sq (hA : MemLp A 2 μ) :
@@ -193,6 +298,17 @@ theorem incoherentCrossSection_eq_zero_iff (hA : MemLp A 2 μ) :
     hA.integral_norm_sub_integral_sq_eq_zero_iff]
   refine ⟨fun h ↦ ⟨_, h⟩, fun ⟨c, hc⟩ ↦ ?_⟩
   rwa [integral_congr_ae hc, integral_const, probReal_univ, one_smul]
+
+/-- The incoherent cross section is unchanged when the amplitude `A` is replaced by `c - A`: a
+configuration-independent shift and a reflection leave its fluctuations unchanged. -/
+theorem incoherentCrossSection_const_sub (hA : MemLp A 2 μ) (c : E) :
+    incoherentCrossSection μ (fun ω ↦ c - A ω) = incoherentCrossSection μ A := by
+  have hcA : MemLp (fun ω ↦ c - A ω) 2 μ := (memLp_const c).sub hA
+  rw [incoherentCrossSection_eq_integral_norm_sub_integral_sq hcA,
+    incoherentCrossSection_eq_integral_norm_sub_integral_sq hA]
+  rw [integral_const_sub_of_isProbabilityMeasure c (hA.integrable one_le_two)]
+  congr 1 with ω
+  rw [sub_sub_sub_cancel_left, norm_sub_rev]
 
 end GoodWalker
 

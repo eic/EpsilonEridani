@@ -60,6 +60,8 @@ results; the physical case is three-dimensional space with
 * `pathParameters_smul`, `geometricPathLength_smul`: dilating the support and the production point
   by `r > 0` dilates the set of path parameters by `r`, and multiplies the geometric path length
   by `r`.
+* `pathParameters_preimage`, `geometricPathLength_preimage`: pulling the support back along a
+  linear map `T` is the same as moving the production point and the direction forward along `T`.
 * `integrableOn_Ici_comp_add_smul`: a measurable bounded density supported in a set whose set of
   path parameters has finite measure is integrable along the ray, so the density-weighted path
   length is an honest integral.
@@ -237,6 +239,26 @@ theorem geometricPathLength_smul {r : ℝ} (hr : 0 < r) :
   rw [geometricPathLength_def, geometricPathLength_def, pathParameters_smul hr, measureReal_def,
     measureReal_def, Measure.addHaar_smul_of_nonneg _ hr.le, Module.finrank_self, pow_one,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal hr.le]
+
+/-- Pulling the support back along a linear map `T`: the ray from `x` in direction `v` lies in
+`T ⁻¹' S` at exactly the path parameters at which the ray from `T x` in direction `T v` lies in
+`S`. -/
+@[simp]
+theorem pathParameters_preimage {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    (T : E →ₗ[ℝ] E') (S : Set E') (x v : E) :
+    pathParameters (T ⁻¹' S) x v = pathParameters S (T x) (T v) := by
+  ext s
+  simp [mem_pathParameters]
+
+/-- The geometric path length is natural under linear maps: through `T ⁻¹' S` from `x` in
+direction `v` it equals the path length through `S` from `T x` in direction `T v`. For a linear
+isometry preserving the support, such as a rotation or reflection of a sphere about its centre,
+this is the invariance of the path length under that symmetry. -/
+@[simp]
+theorem geometricPathLength_preimage {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    (T : E →ₗ[ℝ] E') (S : Set E') (x v : E) :
+    geometricPathLength (T ⁻¹' S) x v = geometricPathLength S (T x) (T v) := by
+  rw [geometricPathLength_def, geometricPathLength_def, pathParameters_preimage]
 
 section Measurable
 

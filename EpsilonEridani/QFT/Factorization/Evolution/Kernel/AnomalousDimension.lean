@@ -5,9 +5,13 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Meromorphic.SimplePole
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
+import EpsilonEridani.Mathematics.Analysis.Complex.RightHalfPlane
+import TauCeti.Algebra.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The leading-order anomalous dimensions as meromorphic functions of `N`
@@ -23,7 +27,9 @@ closed forms
 * `γ_qg(N) = T_F (N² + N + 2) / (N (N+1) (N+2))` per flavour,
 * `γ_gg(N) = 2 C_A [-S₁(N) + 1/(N-1) - 1/N + 1/(N+1) - 1/(N+2)] + (11/6) C_A - (2/3) n_f T_F`
 
-are meromorphic functions on the whole complex `N`-plane. They are normalised to `α_s / (2π)`, as
+are meromorphic functions on the whole complex `N`-plane. Each agrees with the kernel moment on
+the real half-line where that moment converges: `N > 0` for `P_qq` and `P_qg`, and `N > 1` for
+`P_gq` and `P_gg`. They are normalised to `α_s / (2π)`, as
 the kernels are, and the inverse Mellin transform that reconstructs the densities integrates them
 along a contour in the complex plane, to the right of their rightmost singularity.
 
@@ -53,14 +59,17 @@ the real index `N` decreases to `1`.
 
 ## Main statements
 
-* `gammaQQ_natCast_eq_moment`, `gammaGG_natCast_eq_moment`: the continuations agree with the
-  kernel moments at the natural indices `N ≥ 1` and `N ≥ 2`.
+* `gammaQQ_ofReal_eq_moment`, `gammaGG_ofReal_eq_moment`: the continuations agree with the kernel
+  moments on the real half-lines `N > 0` and `N > 1`, and `gammaQQ_natCast_eq_moment`,
+  `gammaGG_natCast_eq_moment` at the natural indices `N ≥ 1` and `N ≥ 2`.
 * `gammaGQ_ofReal_eq_moment`, `gammaQG_ofReal_eq_moment`, `gammaQGSinglet_ofReal_eq_moment`: the
   continuations agree with the kernel moments on the real half-lines `N > 1` and `N > 0`.
 * `gammaS_zero_zero`, `gammaS_zero_one`, `gammaS_one_zero`, `gammaS_one_one`: the entries of
-  `γ^S(N)`.
+  `γ^S(N)`, and `trace_gammaS`, `det_gammaS` its trace and determinant.
 * `gammaS_natCast_eq_moment`: `γ^S(N)` is the matrix of the kernel moments at natural `N ≥ 2`.
 * `gammaQQ_one`: quark-number conservation, `γ_qq(1) = 0`.
+* `norm_gammaQQ_sub_le`, `lipschitzOnWith_gammaQQ`: on the closed half-plane `a ≤ Re N`, `a > 0`,
+  `γ_qq` is Lipschitz with constant `|C_F| (2/a + 1/a² + 1/(a+1)²)`.
 * `meromorphic_gammaQQ`, `meromorphic_gammaGQ`, `meromorphic_gammaQG`, `meromorphic_gammaGG`,
   `meromorphic_gammaQGSinglet`: the four anomalous dimensions and the singlet-normalised
   `2 n_f γ_qg` are meromorphic on `ℂ`.
@@ -77,8 +86,13 @@ the real index `N` decreases to `1`.
 * `singletGluon_flavorBlindMatrix_mulVec_eq_gammaS_mulVec`: when `n_f` is the number of quark
   flavours, `γ^S` is the matrix by which the flavour-blind matrix of the four anomalous dimensions
   acts on `(Σ, g)`.
+* `gammaQQ_two_add_gammaGQ_two_eq_zero`, `gammaQGSinglet_two_add_gammaGG_two_eq_zero`: the
+  columns of the anomalous-dimension matrix sum to zero at `N = 2`, the momentum sum rule.
 * `one_vecMul_gammaS_two_eq_zero`: `(1, 1)` is a left null vector of `γ^S(2)`, the momentum sum
   rule.
+* `one_vecMul_flavorBlindMatrix_two_eq_zero`: the same on the parton species, every column of
+  the flavour-blind matrix of the four anomalous dimensions at `N = 2` sums to zero.
+* `gammaS_two`: the explicit matrix `γ^S(2)`.
 
 ## References
 
@@ -156,11 +170,22 @@ theorem gammaQGSinglet_apply (N : ℂ) : gammaQGSinglet c N = 2 * c.nF * gammaQG
 
 /-! ### Agreement with the kernel moments -/
 
+/-- `γ_qq` continues the moments of `P_qq` from the real half-line `N > 0`, on which the moment
+`M[P_qq](N) = -C_F (1/N + 1/(N + 1)) - 2 C_F S₁(N - 1) + (3/2) C_F` converges. -/
+theorem gammaQQ_ofReal_eq_moment {N : ℝ} (hN : 0 < N) : gammaQQ c N = (pqq c).moment N := by
+  have h0 : (N : ℂ) ≠ 0 := ofReal_ne_zero.2 hN.ne'
+  have h1 : (N : ℂ) + 1 ≠ 0 := by exact_mod_cast (by linarith : 0 < N + 1).ne'
+  rw [KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add _ hN,
+    integral_pqq_regular_mul_rpow c hN,
+    complexHarmonic_sub_one (ne_neg_natCast_of_re_pos (by simpa using hN)), gammaQQ_apply,
+    pqq_plusCoeff, pqq_deltaCoeff]
+  push_cast
+  field_simp
+  ring
+
 /-- `γ_qq` continues the moments of `P_qq` from the natural indices `N ≥ 1`. -/
 theorem gammaQQ_natCast_eq_moment {n : ℕ} (hn : n ≠ 0) : gammaQQ c n = (pqq c).moment n := by
-  rw [moment_pqq c hn, gammaQQ_apply, complexHarmonic_natCast]
-  push_cast
-  ring
+  simpa using gammaQQ_ofReal_eq_moment c (N := n) (by positivity)
 
 /-- `γ_gq` continues the moments of `P_gq` from the real half-line `N > 1`. -/
 theorem gammaGQ_ofReal_eq_moment {N : ℝ} (hN : 1 < N) : gammaGQ c N = (pgq c).moment N := by
@@ -183,16 +208,83 @@ theorem gammaQGSinglet_ofReal_eq_moment {N : ℝ} (hN : 0 < N) :
   push_cast
   ring
 
+/-- `γ_gg` continues the moments of `P_gg` from the real half-line `N > 1`. Below it the `1 / z`
+singularity of the regular part makes the moment diverge. -/
+theorem gammaGG_ofReal_eq_moment {N : ℝ} (hN : 1 < N) : gammaGG c N = (pgg c).moment N := by
+  have h0 : (N : ℂ) ≠ 0 := by exact_mod_cast (by linarith : 0 < N).ne'
+  have h1 : (N : ℂ) - 1 ≠ 0 := by exact_mod_cast (sub_pos.2 hN).ne'
+  have h2 : (N : ℂ) + 1 ≠ 0 := by exact_mod_cast (by linarith : 0 < N + 1).ne'
+  have h3 : (N : ℂ) + 2 ≠ 0 := by exact_mod_cast (by linarith : 0 < N + 2).ne'
+  rw [KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add _ (by linarith),
+    integral_pgg_regular_mul_rpow c hN,
+    complexHarmonic_sub_one (ne_neg_natCast_of_re_pos (by simp; linarith)), gammaGG_apply,
+    pgg_plusCoeff, pgg_deltaCoeff]
+  push_cast
+  field_simp
+  ring
+
 /-- `γ_gg` continues the moments of `P_gg` from the natural indices `N ≥ 2`. -/
 theorem gammaGG_natCast_eq_moment {n : ℕ} (hn : 2 ≤ n) : gammaGG c n = (pgg c).moment n := by
-  rw [moment_pgg c hn, gammaGG_apply, complexHarmonic_natCast]
-  push_cast
-  ring
+  simpa using gammaGG_ofReal_eq_moment c (N := n) (by exact_mod_cast hn)
 
 /-- **Quark-number conservation** in moment space: `γ_qq(1) = 0`. -/
 @[simp]
 theorem gammaQQ_one : gammaQQ c 1 = 0 := by
   simpa using gammaQQ_natCast_eq_moment c one_ne_zero
+
+/-- The momentum moment of the quark-to-quark anomalous dimension: `γ_qq(2) = -(4/3) C_F`. -/
+@[simp]
+theorem gammaQQ_two : gammaQQ c 2 = -(4 / 3 * c.cF) := by
+  have h := gammaQQ_natCast_eq_moment c two_ne_zero
+  push_cast at h
+  rw [h, moment_pqq_two]
+  push_cast
+  ring
+
+/-! ### A Lipschitz bound on a right half-plane -/
+
+/-- On the closed half-plane `a ≤ Re N`, `a > 0`, the quark-to-quark anomalous dimension is
+Lipschitz in `N`: `‖γ_qq(N) - γ_qq(M)‖ ≤ |C_F| (2/a + 1/a² + 1/(a+1)²) ‖N - M‖`. -/
+theorem norm_gammaQQ_sub_le {a : ℝ} (ha : 0 < a) {N M : ℂ} (hN : a ≤ N.re) (hM : a ≤ M.re) :
+    ‖gammaQQ c N - gammaQQ c M‖ ≤
+      |c.cF| * (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2) * ‖N - M‖ := by
+  have hne {z : ℂ} (hz : a ≤ z.re) : z ≠ 0 := fun h => by simp [h] at hz; linarith
+  have hre {z : ℂ} (hz : a ≤ z.re) : a + 1 ≤ (z + 1).re := by simp; linarith
+  have hsplit {z : ℂ} (hz : a ≤ z.re) : 1 / (z * (z + 1)) = z⁻¹ - (z + 1)⁻¹ := by
+    have h1 : z + 1 ≠ 0 := hne (by linarith [hre hz])
+    rw [one_div]
+    exact TauCeti.inv_mul_add_one_eq_inv_sub_inv (hne hz) h1
+  have heq : gammaQQ c N - gammaQQ c M = c.cF * (-2 * (complexHarmonic N - complexHarmonic M) +
+      (N⁻¹ - M⁻¹) - ((N + 1)⁻¹ - (M + 1)⁻¹)) := by
+    rw [gammaQQ_apply, gammaQQ_apply, hsplit hN, hsplit hM]
+    ring
+  have hS : ‖complexHarmonic N - complexHarmonic M‖ ≤ ‖N - M‖ / a := by
+    refine (norm_complexHarmonic_sub_le (by linarith) hN hM).trans ?_
+    rw [div_eq_mul_one_div ‖N - M‖ a, mul_comm ‖N - M‖ (1 / a)]
+    gcongr
+    rw [div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) ha]
+    nlinarith
+  have hI := norm_inv_sub_inv_le_of_le_re ha hN hM
+  have hI₁ := norm_inv_sub_inv_le_of_le_re (by linarith) (hre hN) (hre hM)
+  rw [show N + 1 - (M + 1) = N - M by ring] at hI₁
+  rw [heq, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_assoc]
+  gcongr
+  calc ‖-2 * (complexHarmonic N - complexHarmonic M) + (N⁻¹ - M⁻¹) - ((N + 1)⁻¹ - (M + 1)⁻¹)‖
+      ≤ ‖-2 * (complexHarmonic N - complexHarmonic M)‖ + ‖N⁻¹ - M⁻¹‖ +
+          ‖(N + 1)⁻¹ - (M + 1)⁻¹‖ := norm_sub_le_of_le (norm_add_le _ _) le_rfl
+    _ ≤ 2 * (‖N - M‖ / a) + ‖N - M‖ / a ^ 2 + ‖N - M‖ / (a + 1) ^ 2 := by
+      rw [norm_mul, norm_neg, Complex.norm_ofNat]
+      gcongr
+    _ = (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2) * ‖N - M‖ := by ring
+
+/-- The quark-to-quark anomalous dimension is Lipschitz with constant
+`|C_F| (2/a + 1/a² + 1/(a+1)²)` on the closed half-plane `a ≤ Re N`, for `a > 0`. -/
+theorem lipschitzOnWith_gammaQQ {a : ℝ} (ha : 0 < a) :
+    LipschitzOnWith (Real.toNNReal (|c.cF| * (2 / a + 1 / a ^ 2 + 1 / (a + 1) ^ 2))) (gammaQQ c)
+      {N | a ≤ N.re} :=
+  LipschitzOnWith.of_dist_le' fun N hN M hM => by
+    rw [dist_eq_norm, dist_eq_norm]
+    exact norm_gammaQQ_sub_le c ha hN hM
 
 /-! ### Meromorphy and the regions of analyticity -/
 
@@ -434,6 +526,17 @@ theorem gammaS_one_zero (N : ℂ) : gammaS c N 1 0 = gammaGQ c N := by
 theorem gammaS_one_one (N : ℂ) : gammaS c N 1 1 = gammaGG c N := by
   rw [gammaS_apply, Particles.Parton.Species.singletGluonMatrix_one_one]
 
+/-- The trace of `γ^S(N)` is `γ_qq(N) + γ_gg(N)`. -/
+@[simp]
+theorem trace_gammaS (N : ℂ) : (gammaS c N).trace = gammaQQ c N + gammaGG c N := by
+  simp [trace_fin_two]
+
+/-- The determinant of `γ^S(N)` is `γ_qq(N) γ_gg(N) - 2 n_f γ_qg(N) γ_gq(N)`. -/
+@[simp]
+theorem det_gammaS (N : ℂ) :
+    (gammaS c N).det = gammaQQ c N * gammaGG c N - gammaQGSinglet c N * gammaGQ c N := by
+  simp [det_fin_two]
+
 open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the
 flavour-blind matrix of the four anomalous dimensions acts on the pair `(Σ, g)`. -/
@@ -462,17 +565,56 @@ theorem gammaS_natCast_eq_moment {n : ℕ} (hn : 2 ≤ n) :
   fin_cases i <;> fin_cases j <;>
     simp [gammaQQ_natCast_eq_moment c (n := n) (by omega), hqg, hgq, gammaGG_natCast_eq_moment c hn]
 
+/-- **Momentum conservation in the quark column.** `γ_qq(2) + γ_gq(2) = 0`: the momentum a quark
+loses to radiation is carried by the gluon it radiates. -/
+theorem gammaQQ_two_add_gammaGQ_two_eq_zero : gammaQQ c 2 + gammaGQ c 2 = 0 := by
+  have hq := gammaQQ_natCast_eq_moment c two_ne_zero
+  have hg := gammaGQ_ofReal_eq_moment c (N := 2) one_lt_two
+  push_cast at hq hg
+  rw [hq, hg]
+  exact_mod_cast moment_pqq_two_add_moment_pgq_two_eq_zero c
+
+/-- **Momentum conservation in the gluon column.** `2 n_f γ_qg(2) + γ_gg(2) = 0`: the momentum a
+gluon loses to radiation is carried by the quarks and antiquarks it radiates. -/
+theorem gammaQGSinglet_two_add_gammaGG_two_eq_zero : gammaQGSinglet c 2 + gammaGG c 2 = 0 := by
+  have hq := gammaQGSinglet_ofReal_eq_moment c (N := 2) two_pos
+  have hg := gammaGG_natCast_eq_moment c (le_refl 2)
+  push_cast at hq hg
+  rw [hq, hg]
+  exact_mod_cast (add_comm _ _).trans (moment_pgg_two_add_moment_pqgSinglet_two_eq_zero c)
+
 /-- **The momentum sum rule in moment space.** `(1, 1)` is a left null vector of `γ^S(2)`: both
 columns of the singlet matrix sum to zero at the momentum index `N = 2`. -/
 theorem one_vecMul_gammaS_two_eq_zero : 1 ᵥ* gammaS c 2 = 0 := by
+  ext j
+  fin_cases j
+  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using gammaQQ_two_add_gammaGQ_two_eq_zero c
+  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using
+      gammaQGSinglet_two_add_gammaGG_two_eq_zero c
+
+open Particles.Parton.Species in
+/-- **The momentum sum rule on the parton species.** When `n_f` is the number of quark flavours,
+every column of the flavour-blind matrix of the four leading-order anomalous dimensions sums to
+zero at the momentum index `N = 2`: the momentum a quark or a gluon loses to radiation is carried
+by the partons it radiates. -/
+theorem one_vecMul_flavorBlindMatrix_two_eq_zero {Flavor : Type} [Fintype Flavor]
+    [DecidableEq Flavor] (h : (Fintype.card Flavor : ℂ) = c.nF) :
+    (1 : Particles.Parton.Species Flavor → ℂ) ᵥ*
+      flavorBlindMatrix (gammaQQ c 2) (gammaQG c 2) (gammaGQ c 2) (gammaGG c 2) = 0 := by
+  rw [one_vecMul_flavorBlindMatrix, h, ← gammaQGSinglet_apply, gammaQQ_two_add_gammaGQ_two_eq_zero,
+    gammaQGSinglet_two_add_gammaGG_two_eq_zero]
+  simp
+
+/-- The singlet matrix at the momentum index,
+`γ^S(2) = !![-(4/3) C_F, (2/3) n_f T_F; (4/3) C_F, -(2/3) n_f T_F]`. -/
+theorem gammaS_two :
+    gammaS c 2 =
+      !![-(4 / 3) * (c.cF : ℂ), 2 / 3 * c.nF * c.tF; 4 / 3 * c.cF, -(2 / 3) * c.nF * c.tF] := by
   have h := gammaS_natCast_eq_moment c (le_refl 2)
   push_cast at h
-  rw [h]
-  refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
-    simp only [vecMul, dotProduct, Fin.sum_univ_two, Pi.one_apply, one_mul, Pi.zero_apply,
-      map_apply, of_apply, cons_val_zero, cons_val_one]
-  · exact_mod_cast moment_pqq_two_add_moment_pgq_two_eq_zero c
-  · exact_mod_cast (add_comm _ _).trans (moment_pgg_two_add_moment_pqgSinglet_two_eq_zero c)
+  rw [h, moment_pqq_two, moment_pqgSinglet_two, moment_pgq_two, moment_pgg_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 end Evolution
 end Factorization

@@ -9,6 +9,7 @@ public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
+import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
 /-!
 # The spatial Pauli matrices: the sum of their squares and the Pauli vector `a · σ`
@@ -30,6 +31,8 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 
 ## Main results
 
+* `PauliMatrix.transpose_mul_σ2_mul`: congruence by a complex two-by-two matrix scales `σ2`
+  by its determinant.
 * `PauliMatrix.sum_pauliMatrix_inr_mul_self`: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`.
 * `PauliMatrix.vectorMatrix_add`, `PauliMatrix.vectorMatrix_smul`: `a · σ` is real-linear in `a`.
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
@@ -53,6 +56,24 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 @[expose] public section
 
 namespace PauliMatrix
+
+/-- Entrywise complex conjugation negates the second Pauli matrix. -/
+@[simp]
+lemma map_starRingEnd_σ2 : (σ2).map (starRingEnd ℂ) = -σ2 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pauliMatrix]
+
+open scoped Matrix in
+/-- Congruence of the second Pauli matrix by a complex two-by-two matrix scales it by the
+matrix determinant. -/
+lemma transpose_mul_σ2_mul (M : Matrix (Fin 2) (Fin 2) ℂ) : Mᵀ * σ2 * M = M.det • σ2 := by
+  have hσ2T : σ2ᵀ = -σ2 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [pauliMatrix]
+  have hσ2d (i : Fin 2) : σ2 i i = 0 := by
+    fin_cases i <;> simp [pauliMatrix]
+  simpa only [Matrix.transpose_transpose, Matrix.det_transpose] using
+    Matrix.mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero Mᵀ hσ2T hσ2d
 
 /-- The sum of the squares of the three spatial Pauli matrices: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`. -/
 theorem sum_pauliMatrix_inr_mul_self :

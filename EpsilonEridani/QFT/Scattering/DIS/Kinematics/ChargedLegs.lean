@@ -20,6 +20,9 @@ is the net outgoing charge `∑ᵢ ηᵢ Qᵢ`, which vanishes for a process tha
 * `LegDirection`, `LegDirection.sign`: incoming or outgoing, with the sign `η = ∓1`.
 * `ChargedLeg`: the momentum, charge and direction of an external charged leg, and
   `ChargedLeg.signedCharge`, the product `η Q`.
+* `ChargedLeg.mapMomentum f L`: the leg with momentum `f L.momentum` and the same charge and
+  direction, hence the same signed charge. It lets us apply a Lorentz transformation to the
+  momenta in a family of legs.
 * `netCharge L`: the net outgoing charge `∑ᵢ ηᵢ Qᵢ` of a family of legs.
 * `chargedLine p p' Q`: a charged particle entering the hard scattering with momentum `p` and
   leaving it with momentum `p'`.
@@ -83,11 +86,35 @@ units of the positron charge, and whether it is incoming or outgoing. -/
 
 namespace ChargedLeg
 
+/-- Apply a function to the momentum of a charged leg, preserving its charge and direction. -/
+def mapMomentum {W : Type} (f : V → W) (L : ChargedLeg V) : ChargedLeg W :=
+  ⟨f L.momentum, L.charge, L.direction⟩
+
+@[simp] theorem mapMomentum_mk {W : Type} (f : V → W) (p : V) (Q : ℝ) (d : LegDirection) :
+    (ChargedLeg.mk p Q d).mapMomentum f = ChargedLeg.mk (f p) Q d := (rfl)
+
+@[simp] theorem mapMomentum_id (L : ChargedLeg V) : L.mapMomentum id = L := (rfl)
+
+@[simp] theorem mapMomentum_comp {W U : Type} (f : V → W) (g : W → U) (L : ChargedLeg V) :
+    (L.mapMomentum f).mapMomentum g = L.mapMomentum (g ∘ f) := (rfl)
+
+@[simp] theorem mapMomentum_momentum {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).momentum = f L.momentum := (rfl)
+
+@[simp] theorem mapMomentum_charge {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).charge = L.charge := (rfl)
+
+@[simp] theorem mapMomentum_direction {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).direction = L.direction := (rfl)
+
 /-- The signed charge `η Q` of a leg: the charge it carries out of the process. -/
 noncomputable def signedCharge (L : ChargedLeg V) : ℝ := L.direction.sign * L.charge
 
 @[simp] theorem signedCharge_mk (p : V) (Q : ℝ) (d : LegDirection) :
     (ChargedLeg.mk p Q d).signedCharge = d.sign * Q := (rfl)
+
+@[simp] theorem signedCharge_mapMomentum {W : Type} (f : V → W) (L : ChargedLeg V) :
+    (L.mapMomentum f).signedCharge = L.signedCharge := (rfl)
 
 end ChargedLeg
 
@@ -96,6 +123,11 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 /-- The net charge `∑ᵢ ηᵢ Qᵢ` flowing out of a process with charged legs `L`: the outgoing charge
 minus the incoming charge. Charge conservation is the statement that it vanishes. -/
 noncomputable def netCharge (L : ι → ChargedLeg V) : ℝ := ∑ i, (L i).signedCharge
+
+/-- Mapping the momenta of a family of legs preserves its net charge. -/
+@[simp] theorem netCharge_mapMomentum {W : Type} (f : V → W) (L : ι → ChargedLeg V) :
+    netCharge (fun i => (L i).mapMomentum f) = netCharge L := by
+  simp [netCharge]
 
 /-- The net charge of a union of two families of legs is the sum of their net charges. -/
 @[simp] theorem netCharge_sumElim (L₁ : ι → ChargedLeg V) (L₂ : κ → ChargedLeg V) :

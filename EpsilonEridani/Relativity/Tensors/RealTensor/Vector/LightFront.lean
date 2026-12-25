@@ -8,7 +8,9 @@ module
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
+public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Light-front components and transverse boosts
@@ -63,6 +65,8 @@ momentum in a frame where it has no transverse part.
   `v`, as a linear equivalence.
 * `EpsilonEridani.LightFront.transverseIsometry R`: an isometry `R` of the transverse plane acting
   on four-vectors, as a linear equivalence.
+* `EpsilonEridani.LightFront.transverseIsometryMatrix R`: the Cartesian matrix of `R`, with real
+  entries viewed over `ℂ`. It is orthogonal and its determinant equals that of `R`.
 * `Lorentz.Vector.relativeTransverse k P`: the transverse momentum of `k` relative to `P`.
 
 ## Main statements
@@ -83,6 +87,8 @@ momentum in a frame where it has no transverse part.
   additive group of the transverse plane.
 * `EpsilonEridani.LightFront.transversePart_transverseBoost_eq_zero_iff`: the unique boost to the
   frame with vanishing transverse momentum.
+* `EpsilonEridani.LightFront.relativeTransverse_eq_neg_smul_relativeTransverse`: exchanging the
+  two momenta reverses and rescales their relative transverse momentum.
 * `EpsilonEridani.LightFront.relativeTransverse_transverseBoost`: relative transverse momenta are
   boost invariant.
 * `EpsilonEridani.LightFront.areaForm_relativeTransverse_transverseBoost`: the oriented area
@@ -282,6 +288,18 @@ lemma ofLightFront_inr_one (a b : ℝ) (kT : E²) : ofLightFront a b kT (Sum.inr
 lemma ofLightFront_inr_two (a b : ℝ) (kT : E²) :
     ofLightFront a b kT (Sum.inr 2) = (a - b) / √2 := (rfl)
 
+/-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `t`. -/
+@[simp high]
+lemma ofLightFront_add_sub_inl (t z : ℝ) (kT : E²) (i : Fin 1) :
+    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inl i) = t := by
+  rw [ofLightFront_inl, add_div_sqrt_two_add_sub_div_sqrt_two]
+
+/-- Light-front coordinates formed from time `t` and longitudinal component `z` recover `z`. -/
+@[simp high]
+lemma ofLightFront_add_sub_inr_two (t z : ℝ) (kT : E²) :
+    ofLightFront ((t + z) / √2) ((t - z) / √2) kT (Sum.inr 2) = z := by
+  rw [ofLightFront_inr_two, add_div_sqrt_two_sub_sub_div_sqrt_two]
+
 /-! ### Light-front components as coordinates -/
 
 @[simp]
@@ -300,6 +318,31 @@ lemma transversePart_ofLightFront (a b : ℝ) (kT : E²) :
     transversePart (ofLightFront a b kT) = kT := by
   ext i
   fin_cases i <;> simp
+
+/-- The Minkowski product split into time, longitudinal and transverse contributions. -/
+lemma minkowskiProduct_eq_timeComponent_inr_two_transversePart (p q : Lorentz.Vector 3) :
+    ⟪p, q⟫ₘ = p.timeComponent * q.timeComponent - p (Sum.inr 2) * q (Sum.inr 2) -
+      inner ℝ p.transversePart q.transversePart := by
+  simp only [minkowskiProduct_eq_timeComponent_spatialPart, EuclideanSpace.real_inner_eq_sum,
+    Fin.sum_univ_three, Fin.sum_univ_two, transversePart_apply_zero, transversePart_apply_one]
+  ring
+
+/-- The Minkowski square is the time component squared minus the squared longitudinal and
+transverse momenta. -/
+lemma minkowskiProduct_self_eq_timeComponent_inr_two_transversePart (p : Lorentz.Vector 3) :
+    ⟪p, p⟫ₘ = p.timeComponent ^ 2 - p (Sum.inr 2) ^ 2 - ‖p.transversePart‖ ^ 2 := by
+  rw [minkowskiProduct_eq_timeComponent_inr_two_transversePart, real_inner_self_eq_norm_sq,
+    pow_two p.timeComponent, pow_two (p (Sum.inr 2))]
+
+/-- For a vector with zero transverse part and nonnegative longitudinal component, the
+longitudinal component is determined by the time component and Minkowski square. -/
+lemma inr_two_eq_sqrt_of_transversePart_eq_zero {p : Lorentz.Vector 3}
+    (hT : p.transversePart = 0) (hz : 0 ≤ p (Sum.inr 2)) :
+    p (Sum.inr 2) = √(p.timeComponent ^ 2 - ⟪p, p⟫ₘ) := by
+  have hradicand : p.timeComponent ^ 2 - ⟪p, p⟫ₘ = p (Sum.inr 2) ^ 2 := by
+    rw [minkowskiProduct_self_eq_timeComponent_inr_two_transversePart, hT, norm_zero]
+    ring
+  rw [hradicand, Real.sqrt_sq hz]
 
 end LightFront
 end EpsilonEridani
@@ -462,6 +505,17 @@ namespace LightFront
 
 open Lorentz.Vector
 
+/-- Exchanging the momentum and its reference reverses the relative transverse momentum
+and rescales it by the ratio of their plus components. -/
+lemma relativeTransverse_eq_neg_smul_relativeTransverse {P k : Lorentz.Vector 3}
+    (hP : P.plusComponent ≠ 0) (hk : k.plusComponent ≠ 0) :
+    relativeTransverse P k = -(P.plusComponent / k.plusComponent) • relativeTransverse k P := by
+  rw [_root_.neg_smul, relativeTransverse_def, relativeTransverse_def, _root_.smul_sub, smul_smul]
+  have h : P.plusComponent / k.plusComponent * (k.plusComponent / P.plusComponent) = 1 := by
+    field_simp
+  rw [h, one_smul]
+  abel
+
 /-- The transverse plane. -/
 local notation "E²" => EuclideanSpace ℝ (Fin 2)
 
@@ -491,6 +545,24 @@ lemma ofLightFront_smul (c a b : ℝ) (kT : E²) :
 @[simp]
 lemma ofLightFront_zero : ofLightFront 0 0 (0 : E²) = 0 :=
   map_zero lightFrontEquiv.symm
+
+@[simp]
+lemma ofLightFront_neg (a b : ℝ) (kT : E²) :
+    ofLightFront (-a) (-b) (-kT) = -ofLightFront a b kT :=
+  map_neg lightFrontEquiv.symm (a, b, kT)
+
+/-- With zero plus component, as for every separation on the light-front hyperplane `z⁺ = 0`,
+negating the minus and transverse components negates the four-vector. -/
+@[simp]
+lemma ofLightFront_zero_left_neg (b : ℝ) (kT : E²) :
+    ofLightFront 0 (-b) (-kT) = -ofLightFront 0 b kT := by
+  rw [← ofLightFront_neg, neg_zero]
+
+/-- The four-vector with light-front components `(0, b, 0)` is `b` times the light-like direction
+`ofLightFront 0 1 0`. -/
+lemma ofLightFront_zero_left_zero_right_eq_smul (b : ℝ) :
+    ofLightFront 0 b (0 : E²) = b • ofLightFront 0 1 0 := by
+  simpa using ofLightFront_smul b 0 1 0
 
 /-- The Minkowski product with the four-vector of light-front components `(a, b, kT)`:
 `⟪ofLightFront a b kT, q⟫ₘ = a q⁻ + b q⁺ - kT · q_T`. In particular the light-like vector
@@ -704,6 +776,73 @@ lemma areaForm_transversePart_relativeTransverse_transverseBoost (o : Orientatio
 
 /-! ### Isometries of the transverse plane -/
 
+/-- The Cartesian matrix of a transverse isometry, with real entries viewed as complex scalars. -/
+@[no_expose]
+def transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) : Matrix (Fin 2) (Fin 2) ℂ :=
+  let e := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
+  (LinearMap.toMatrix e e R.toLinearMap).map ((↑) : ℝ → ℂ)
+
+/-- The entries of the complex Cartesian matrix are the images of the transverse basis vectors. -/
+@[simp]
+theorem transverseIsometryMatrix_apply (R : E² ≃ₗᵢ[ℝ] E²) (i j : Fin 2) :
+    transverseIsometryMatrix R i j = ((R (EuclideanSpace.single j 1) i : ℝ) : ℂ) := by
+  simp [transverseIsometryMatrix, LinearMap.toMatrix_apply]
+
+/-- Matrix multiplication gives the transverse isometry on real vectors viewed over `ℂ`. -/
+theorem transverseIsometryMatrix_mulVec (R : E² ≃ₗᵢ[ℝ] E²) (v : E²) (i : Fin 2) :
+    (transverseIsometryMatrix R).mulVec (fun j => (v j : ℂ)) i = (R v i : ℂ) := by
+  let e := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
+  rw [transverseIsometryMatrix, Matrix.map_ofReal_mulVec]
+  exact congrArg (fun w : Fin 2 → ℝ => (w i : ℂ))
+    (LinearMap.toMatrix_mulVec_repr e e R.toLinearMap v)
+
+/-- The Cartesian matrix of the identity isometry is the identity matrix. -/
+@[simp]
+theorem transverseIsometryMatrix_refl :
+    transverseIsometryMatrix (LinearIsometryEquiv.refl ℝ E²) = 1 := by
+  ext i j
+  simp [Matrix.one_apply, apply_ite Complex.ofReal]
+
+/-- Composition of transverse isometries corresponds to multiplication of their matrices. -/
+theorem transverseIsometryMatrix_trans (R S : E² ≃ₗᵢ[ℝ] E²) :
+    transverseIsometryMatrix (R.trans S) =
+      transverseIsometryMatrix S * transverseIsometryMatrix R := by
+  simp only [transverseIsometryMatrix]
+  rw [LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.coe_trans,
+    LinearMap.toMatrix_comp _ (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis _,
+    Matrix.map_ofReal_mul]
+
+open scoped Matrix in
+/-- A transverse isometry's Cartesian matrix has its transpose as a right inverse. -/
+@[simp]
+theorem transverseIsometryMatrix_mul_transpose_self (R : E² ≃ₗᵢ[ℝ] E²) :
+    transverseIsometryMatrix R * (transverseIsometryMatrix R)ᵀ = 1 := by
+  let e := EuclideanSpace.basisFun (Fin 2) ℝ
+  unfold transverseIsometryMatrix
+  exact Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one (R.toMatrix_mem_unitaryGroup e e)
+
+open scoped Matrix in
+/-- The complex Cartesian matrix of a transverse isometry is orthogonal. -/
+@[simp]
+theorem transverseIsometryMatrix_transpose_mul_self (R : E² ≃ₗᵢ[ℝ] E²) :
+    (transverseIsometryMatrix R)ᵀ * transverseIsometryMatrix R = 1 :=
+  mul_eq_one_comm.mp (transverseIsometryMatrix_mul_transpose_self R)
+
+open scoped Matrix in
+/-- The Cartesian matrix of the inverse isometry is the transpose of the original matrix. -/
+@[simp]
+theorem transverseIsometryMatrix_symm (R : E² ≃ₗᵢ[ℝ] E²) :
+    transverseIsometryMatrix R.symm = (transverseIsometryMatrix R)ᵀ := by
+  apply left_inv_eq_right_inv _ (transverseIsometryMatrix_mul_transpose_self R)
+  rw [← transverseIsometryMatrix_trans, LinearIsometryEquiv.self_trans_symm,
+    transverseIsometryMatrix_refl]
+
+/-- The determinant of the complex Cartesian matrix is the real isometry determinant. -/
+@[simp]
+theorem det_transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) :
+    (transverseIsometryMatrix R).det = (↑(LinearMap.det R.toLinearMap) : ℂ) := by
+  rw [transverseIsometryMatrix, Matrix.det_map_ofReal, LinearMap.det_toMatrix]
+
 /-- An isometry `R` of the transverse plane acting on four-vectors: it fixes `p⁺` and `p⁻` and
 maps the transverse part by `R`. For `R` a rotation this is a rotation about the longitudinal
 axis. -/
@@ -759,6 +898,19 @@ lemma transverseIsometry_symm (R : E² ≃ₗᵢ[ℝ] E²) :
 lemma minkowskiProduct_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (p q : Lorentz.Vector 3) :
     ⟪transverseIsometry R p, transverseIsometry R q⟫ₘ = ⟪p, q⟫ₘ := by
   simp [minkowskiProduct_eq_lightFront]
+
+/-- Reflection in the transverse line normal to a unit vector, expressed in four-vector
+coordinates. -/
+theorem transverseIsometry_reflection {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1)
+    (p : Lorentz.Vector) :
+    transverseIsometry ((ℝ ∙ n)ᗮ.reflection) p =
+      p + (2 * ⟪ofLightFront 0 0 n, p⟫ₘ) • ofLightFront 0 0 n := by
+  apply ext_lightFront
+  · simp
+  · simp
+  · simp [Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply, hn,
+      minkowskiProduct_ofLightFront_left]
+    module
 
 /-- Conjugating a transverse boost by a transverse isometry `R` maps its parameter by `R`. -/
 lemma transverseBoost_trans_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (v : E²) :

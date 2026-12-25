@@ -21,12 +21,15 @@ is opposite to the exclusive layer's `ExclKinematics.delta = P' - P`), this file
 * `β = Q² / (2 Δ·q)`, the fraction of the exchange momentum carried by the struck parton
   (`beta`);
 * `M_X² = (q + Δ)²` and `M_Y² = P'²`, the invariant masses squared of the diffractive system
-  and of the target-side system (`MX2`, `MY2`),
+  and of the target-side system (`MX2`, `MY2`);
+* `M_Y = √(M_Y²)`, the invariant mass of the target-side system (`targetSideMass`),
 
 and proves, with no mass or high-energy approximation,
 
 * `x = ξ β` whenever `Δ·q ≠ 0` (`xBj_eq_xi_mul_beta`), which is why `β` is a momentum fraction
   of the exchange;
+* `Δ·q ≠ 0` and `P·q ≠ 0` whenever `ξ ≠ 0` (`apply_deltaLost_q_ne_zero_of_xi_ne_zero`,
+  `pq_ne_zero_of_xi_ne_zero`);
 * `β = Q² / (Q² + M_X² - t)` (`beta_eq_Q2_div`), equivalently, for `Q² ≠ 0`,
   `M_X² = Q² (1/β - 1) + t` (`MX2_eq_Q2_mul_inv_beta_sub_one_add_tMom`);
 * `ξ = (Q² + M_X² - t) / (Q² + W² - M²)` with `M² = P²` (`xi_eq_Q2_add_MX2_sub_tMom_div`), so
@@ -102,6 +105,18 @@ noncomputable def xi (g : Bilin V) (K : DisKinematics V) : ℝ :=
 lemma xi_def (g : Bilin V) (K : DisKinematics V) :
     xi g K = g (deltaLost K) K.q / g K.p K.q := (rfl)
 
+/-- A non-zero `ξ` forces `Δ·q ≠ 0`, since `ξ = Δ·q / P·q`. -/
+lemma apply_deltaLost_q_ne_zero_of_xi_ne_zero (g : Bilin V) (K : DisKinematics V)
+    (h : xi g K ≠ 0) : g (deltaLost K) K.q ≠ 0 := by
+  rw [xi_def] at h
+  exact (div_ne_zero_iff.mp h).1
+
+/-- A non-zero `ξ` forces `p·q ≠ 0`, since `ξ = Δ·q / P·q`. -/
+lemma pq_ne_zero_of_xi_ne_zero (g : Bilin V) (K : DisKinematics V) (h : xi g K ≠ 0) :
+    g K.p K.q ≠ 0 := by
+  rw [xi_def] at h
+  exact (div_ne_zero_iff.mp h).2
+
 /-- The fraction of the exchange momentum carried by the struck parton, `β = Q² / (2 Δ·q)`. -/
 noncomputable def beta (g : Bilin V) (K : DisKinematics V) : ℝ :=
   K.Q2 g / (2 * g (deltaLost K) K.q)
@@ -120,6 +135,21 @@ def MY2 (g : Bilin V) (K : DisKinematics V) : ℝ :=
   g K.pPrime K.pPrime
 
 lemma MY2_def (g : Bilin V) (K : DisKinematics V) : MY2 g K = g K.pPrime K.pPrime := (rfl)
+
+/-- The invariant mass of the target-side system, `M_Y = √(P'²)`. -/
+noncomputable def targetSideMass (g : Bilin V) (K : DisKinematics V) : ℝ :=
+  √(MY2 g K)
+
+lemma targetSideMass_def (g : Bilin V) (K : DisKinematics V) :
+    targetSideMass g K = √(MY2 g K) := (rfl)
+
+lemma targetSideMass_nonneg (g : Bilin V) (K : DisKinematics V) : 0 ≤ targetSideMass g K :=
+  Real.sqrt_nonneg _
+
+/-- The target-side mass squares to `M_Y² = P'²` whenever `P'` is not space-like. -/
+lemma sq_targetSideMass {g : Bilin V} {K : DisKinematics V} (h : 0 ≤ MY2 g K) :
+    targetSideMass g K ^ 2 = MY2 g K :=
+  Real.sq_sqrt h
 
 /-- Products with `Δ` in the first slot, in terms of the momenta: `Δ·v = P·v - P'·v`. -/
 lemma apply_deltaLost_left (g : Bilin V) (K : DisKinematics V) (v : V) :
@@ -220,10 +250,8 @@ theorem MX2_eq_Q2_mul_inv_beta_sub_one_add_tMom (g : Bilin V) (hg : g.IsSymm)
 the measured mass of the diffractive system and the inclusive kinematics. -/
 theorem xi_eq_Q2_add_MX2_sub_tMom_div (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V) :
     xi g K = (K.Q2 g + MX2 g K - tMom g K) / (K.Q2 g + K.W2 g - g K.p K.p) := by
-  have hden : K.Q2 g + K.W2 g - g K.p K.p = 2 * g K.p K.q := by
-    rw [DisKinematics.W2_eq_with_Q2 g K hg]
-    ring
-  rw [← two_mul_apply_deltaLost_q_eq_Q2_add_MX2_sub_tMom g hg K, hden,
+  rw [← two_mul_apply_deltaLost_q_eq_Q2_add_MX2_sub_tMom g hg K,
+    DisKinematics.Q2_add_W2_sub_apply_p_p_eq_two_mul g K hg,
     mul_div_mul_left _ _ two_ne_zero, xi]
 
 /-! ### Independence of the lepton momenta

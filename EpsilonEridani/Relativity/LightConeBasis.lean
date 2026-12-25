@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Rapidity
@@ -17,10 +17,10 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 
 The light-cone basis `n± = (e₀ ± eᵢ)/√2` of `d + 1`-dimensional Minkowski space along a spatial
 axis `i` is `LightConeBasis.minkowskiAxis i`, a light-cone basis in the sense of
-`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis`. Its light-cone components
-are the combinations `v⁺ = (v⁰ + vⁱ)/√2` and `v⁻ = (v⁰ - vⁱ)/√2` of the time and `i`-th spatial
-components of a vector (`minkowskiAxis_plus_apply`, `minkowskiAxis_minus_apply`), and a vector is
-transverse exactly when those two components vanish (`mem_transverse_minkowskiAxis_iff`).
+`EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`. Its light-cone
+components are the combinations `v⁺ = (v⁰ + vⁱ)/√2` and `v⁻ = (v⁰ - vⁱ)/√2` of the time and `i`-th
+spatial components of a vector (`minkowskiAxis_plus_apply`, `minkowskiAxis_minus_apply`), and a
+vector is transverse exactly when those two components vanish (`mem_transverse_minkowskiAxis_iff`).
 
 The Minkowski product is symmetric
 (`EpsilonEridani.isSymm_toBilinForm_minkowskiProduct` in
@@ -87,6 +87,8 @@ transverse-momentum-dependent distributions are written.
   `LightConeBasis.minkowskiProduct_nMinus_eq_plus`,
   `LightConeBasis.minkowskiProduct_eq_plus_mul_minus_add`: for any light-cone basis of Minkowski
   space, `n₊ · v = v⁻`, `n₋ · v = v⁺` and `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`.
+* `EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj`
+  splits a bilinear contraction with the inverse metric into longitudinal and transverse terms.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_add_one_eq`: in `d + 1`-dimensional
   Minkowski space the transverse projector of any light-cone basis has rank `d - 1`.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_eq_two`: in four-dimensional Minkowski
@@ -116,6 +118,11 @@ transverse-momentum-dependent distributions are written.
   `(k⁺, k⁻, k_T) ↦ (e^{ψ} k⁺, e^{-ψ} k⁻, k_T)`.
 * `Lorentz.Vector.rapidity_single_eq_half_log_minkowskiAxis`: the rapidity along the axis is
   `½ log (k⁺ / k⁻)`.
+* `Lorentz.Vector.log_div_le_rapidity_sub_rapidity_single_minkowskiAxis`: two vectors with
+  transverse masses at least `m_u`, `m_v` are separated in rapidity by at least
+  `log (m_u m_v / (2 u⁺ v⁻))`.
+* `Lorentz.Vector.rapidity_sub_rapidity_single_minkowskiAxis_le_log_div`: and by at most
+  `log (2 v⁺ u⁻ / (m_u m_v))`.
 * `LightConeBasis.transverseEpsRaise_minkowskiProduct_apply`: the components
   `(ε_T u)^μ = η^{μμ} ε(u, e_μ, n₊, n₋)` of the raised transverse antisymmetric tensor.
 * `LightConeBasis.minkowskiProduct_transverseEpsRaise`: its characteristic property
@@ -215,6 +222,16 @@ theorem minkowskiAxis_minus_apply (i : Fin d) (v : Vector d) :
   rw [minus_apply, ContinuousLinearMap.toBilinForm_apply, minkowskiAxis_nPlus_eq,
     minkowskiProduct_axisVector_left, one_mul]
 
+/-- The plus component of a time-longitudinal vector along its spatial axis. -/
+theorem minkowskiAxis_plus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :
+    (minkowskiAxis i).plus (ofTimeAndSpatial E (EuclideanSpace.single i z)) = (E + z) / √2 := by
+  simp [minkowskiAxis_plus_apply]
+
+/-- The minus component of a time-longitudinal vector along its spatial axis. -/
+theorem minkowskiAxis_minus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :
+    (minkowskiAxis i).minus (ofTimeAndSpatial E (EuclideanSpace.single i z)) = (E - z) / √2 := by
+  simp [minkowskiAxis_minus_apply]
+
 /-- A vector is transverse to the standard light-cone basis along axis `i` iff its time and
 `i`-th spatial components vanish. -/
 @[simp high]
@@ -267,7 +284,7 @@ theorem finrank_transverse_minkowskiProduct_add_one_eq
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) :
     finrank ℝ L.transverse + 1 = d := by
   have h := L.finrank_transverse_add_two_eq
-  rw [finrank_eq_card_basis basis, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin] at h
+  rw [Lorentz.Vector.finrank_eq] at h
   omega
 
 /-- In four-dimensional Minkowski space the transverse projector of any light-cone basis has
@@ -570,6 +587,41 @@ end Minkowski
 
 end LinearMap.BilinForm
 
+namespace EpsilonEridani
+
+open LinearMap.BilinForm
+open Lorentz.Vector (minkowskiProduct basis)
+
+variable {d : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
+  (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm)
+  (B : LinearMap.BilinMap ℝ (Lorentz.Vector d) E)
+
+/-- Projecting the second slot of a bilinear map removes both longitudinal terms
+from its contraction with the inverse Minkowski metric. -/
+theorem sum_minkowskiMatrix_smul_transverseProj_right :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (L.transverseProj (basis μ)) =
+      (∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (basis μ)) -
+        B L.nMinus L.nPlus - B L.nPlus L.nMinus := by
+  simp only [L.transverseProj_apply, map_sub, map_smul, smul_sub, Finset.sum_sub_distrib,
+    ← L.minkowskiProduct_nMinus_eq_plus, ← L.minkowskiProduct_nPlus_eq_minus,
+    sum_minkowskiMatrix_smul_minkowskiProduct_smul]
+
+/-- The inverse Minkowski metric splits into its two null pairings and the contraction
+of the transverse projections in both slots. -/
+theorem sum_minkowskiMatrix_smul_eq_add_transverseProj :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (basis μ) =
+      B L.nMinus L.nPlus + B L.nPlus L.nMinus +
+        ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ •
+          B (L.transverseProj (basis μ)) (L.transverseProj (basis μ)) := by
+  have h := sum_minkowskiMatrix_smul_transverseProj_right L (B.flip.comp L.transverseProj)
+  simp only [LinearMap.comp_apply, LinearMap.flip_apply, L.transverseProj_nMinus_eq_zero,
+    L.transverseProj_nPlus_eq_zero, map_zero, LinearMap.zero_apply, sub_zero,
+    sum_minkowskiMatrix_smul_transverseProj_right L B] at h
+  rw [h]
+  abel
+
+end EpsilonEridani
+
 /-! ### The rapidity in light-cone components -/
 
 namespace Lorentz.Vector
@@ -599,5 +651,59 @@ theorem rapidity_single_eq_half_log_minkowskiAxis {d : ℕ} (i : Fin d) {v : Vec
   simp only [PiLp.norm_single, norm_one, one_mul, EuclideanSpace.inner_single_right,
     conj_trivial]
   rw [div_div_div_cancel_right₀ hs0]
+
+/-- **A lower bound on a rapidity difference from transverse masses.** Along the axis `i`, let
+`u` and `v` have transverse masses at least `m_u > 0` and `m_v > 0`, in the form
+`m_u² ≤ 2 u⁺ u⁻ = (u⁰)² - (uⁱ)²` and `m_v² ≤ 2 v⁺ v⁻`, with `u⁺ > 0` and `v⁻ > 0`. Then `v` lies
+at least `log (m_u m_v / (2 u⁺ v⁻))` higher in rapidity than `u`. Since
+`y = ½ log (k⁺ / k⁻)`, this is the statement that a small plus momentum of `u` and a small minus
+momentum of `v` separate them in rapidity. By
+`LinearMap.BilinForm.LightConeBasis.minkowskiProduct_self_le_two_mul_plus_mul_minus`, invariant
+masses `m_u² ≤ ⟪u, u⟫ₘ` and `m_v² ≤ ⟪v, v⟫ₘ` suffice. -/
+theorem log_div_le_rapidity_sub_rapidity_single_minkowskiAxis {d : ℕ} (i : Fin d) {u v : Vector d}
+    {mu mv : ℝ} (hmu : 0 < mu) (hmv : 0 < mv) (hup : 0 < (minkowskiAxis i).plus u)
+    (hvm : 0 < (minkowskiAxis i).minus v)
+    (hu : mu ^ 2 ≤ 2 * (minkowskiAxis i).plus u * (minkowskiAxis i).minus u)
+    (hv : mv ^ 2 ≤ 2 * (minkowskiAxis i).plus v * (minkowskiAxis i).minus v) :
+    Real.log (mu * mv / (2 * (minkowskiAxis i).plus u * (minkowskiAxis i).minus v)) ≤
+      v.rapidity (EuclideanSpace.single i 1) - u.rapidity (EuclideanSpace.single i 1) := by
+  have hum := ((minkowskiAxis i).plus_pos_iff_minus_pos_of_sq_le hmu.ne' hu).1 hup
+  have hvp := ((minkowskiAxis i).plus_pos_iff_minus_pos_of_sq_le hmv.ne' hv).2 hvm
+  set up := (minkowskiAxis i).plus u
+  set um := (minkowskiAxis i).minus u
+  set vp := (minkowskiAxis i).plus v
+  set vm := (minkowskiAxis i).minus v
+  have hu' : 0 < up * um := mul_pos hup hum
+  have hv' : 0 < vp * vm := mul_pos hvp hvm
+  rw [rapidity_single_eq_half_log_minkowskiAxis i hv',
+    rapidity_single_eq_half_log_minkowskiAxis i hu', ← mul_sub,
+    ← Real.log_div (by positivity) (by positivity)]
+  -- the square of the bound is at most the ratio `(v⁺ / v⁻) / (u⁺ / u⁻)`
+  have hsq : (mu * mv / (2 * up * vm)) ^ 2 ≤ vp / vm / (up / um) := by
+    rw [div_pow, div_div_div_eq, div_le_div_iff₀ (by positivity) (by positivity)]
+    have := mul_le_mul hu hv (by positivity) (by positivity)
+    nlinarith [mul_pos hup hvm]
+  have := Real.log_le_log (by positivity) hsq
+  rw [Real.log_pow] at this
+  push_cast at this
+  linarith
+
+/-- **An upper bound on a rapidity difference from transverse masses.** Along the axis `i`, let
+`u` and `v` have transverse masses at least `m_u > 0` and `m_v > 0`, in the form
+`m_u² ≤ 2 u⁺ u⁻` and `m_v² ≤ 2 v⁺ v⁻`, with `u⁻ > 0` and `v⁺ > 0`. Then `v` lies at most
+`log (2 v⁺ u⁻ / (m_u m_v))` higher in rapidity than `u`. Since `y = ½ log (k⁺ / k⁻)`, this is the
+statement that the rapidity of `v` is bounded above by its plus momentum and that of `u` below by
+its minus momentum. It is `Lorentz.Vector.log_div_le_rapidity_sub_rapidity_single_minkowskiAxis`
+with `u` and `v` exchanged. -/
+theorem rapidity_sub_rapidity_single_minkowskiAxis_le_log_div {d : ℕ} (i : Fin d) {u v : Vector d}
+    {mu mv : ℝ} (hmu : 0 < mu) (hmv : 0 < mv) (hum : 0 < (minkowskiAxis i).minus u)
+    (hvp : 0 < (minkowskiAxis i).plus v)
+    (hu : mu ^ 2 ≤ 2 * (minkowskiAxis i).plus u * (minkowskiAxis i).minus u)
+    (hv : mv ^ 2 ≤ 2 * (minkowskiAxis i).plus v * (minkowskiAxis i).minus v) :
+    v.rapidity (EuclideanSpace.single i 1) - u.rapidity (EuclideanSpace.single i 1) ≤
+      Real.log (2 * (minkowskiAxis i).plus v * (minkowskiAxis i).minus u / (mu * mv)) := by
+  have h := log_div_le_rapidity_sub_rapidity_single_minkowskiAxis i hmv hmu hvp hum hv hu
+  rw [← inv_div, Real.log_inv, mul_comm mu mv]
+  linarith
 
 end Lorentz.Vector

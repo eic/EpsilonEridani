@@ -40,10 +40,11 @@ without moving representatives. `TauCeti.gaussianHermiteHilbertBasis` makes the 
 The resulting unitary `L²(gegenbauerThreeHalvesMeasure) ≃ₗᵢ ℓ²(ℕ)` is what makes the Gegenbauer
 coefficients of a function a complete invariant: two functions with the same coefficients agree
 almost everywhere, and a square-summable sequence of coefficients comes from a function. After the
-change of variable `x = 2u - 1`, under which the weight `1 - x²` becomes `4 u (1 - u)` (a step not
-formalized here), this is the setting in which the expansion of a leading-twist light-cone
-distribution amplitude `6 u (1 - u) ∑ₙ aₙ C_n^{(3/2)}(2u - 1)` converges, and in which the
-evolution of the amplitude decouples into the independent evolution of its coefficients.
+change of variable `x = 2u - 1`, under which the weight `1 - x²` becomes `4 u (1 - u)`
+(`EpsilonEridani.Mathematics.SpecialFunctions.Gegenbauer.UnitInterval`), this is the setting in
+which the expansion of a leading-twist light-cone distribution amplitude
+`6 u (1 - u) ∑ₙ aₙ C_n^{(3/2)}(2u - 1)` converges, and in which the evolution of the amplitude
+decouples into the independent evolution of its coefficients.
 
 ## Main definitions
 

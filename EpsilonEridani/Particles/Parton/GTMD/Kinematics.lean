@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
-public import EpsilonEridani.Particles.Parton.GPD.Kinematics
+public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 
@@ -35,7 +35,8 @@ which is the definition of `Kinematics.tMom`. That this is `Δ²` is a theorem a
 `Kinematics.tMom_ofMomenta_eq_minkowskiProduct_sub_self`: for on-shell hadron momenta with positive
 plus components, the kinematics `Kinematics.ofMomenta p p' k` read off from the momenta has
 `tMom M = ⟪p' - p, p' - p⟫ₘ`. Such momenta form off-forward kinematics in the sense of
-`EpsilonEridani.Particles.Parton.GPD.Kinematics`, `GPD.OffForwardKinematics.ofLightFrontMomenta`,
+`EpsilonEridani.Particles.Parton.GPD.Kinematics.Basic`,
+`GPD.OffForwardKinematics.ofLightFrontMomenta`,
 with the light-like direction `ofLightFront 0 1 0` that defines the light-front plus component.
 For any `OffForwardKinematics` whose light-like direction is a non-zero multiple of that one,
 `⟪n, q⟫ₘ = c q⁺`, the skewness,
@@ -263,6 +264,11 @@ def ofMomenta (p p' k : Lorentz.Vector 3) : Kinematics where
 
 variable (p p' k : Lorentz.Vector 3)
 
+/-- The momentum fraction is the ratio of the parton plus momentum to the average hadron
+plus momentum, including the total-division value at zero. -/
+lemma x_ofMomenta_eq_div :
+    (ofMomenta p p' k).x = plusComponent k / plusComponent ((2⁻¹ : ℝ) • (p + p')) := (rfl)
+
 @[simp]
 lemma x_ofMomenta :
     (ofMomenta p p' k).x = 2 * plusComponent k / (plusComponent p + plusComponent p') := by
@@ -305,6 +311,20 @@ theorem ofMomenta_transverseBoost (v : Transverse) (hP : plusComponent p + plusC
     exact relativeTransverse_transverseBoost v k hP'
   · simp only [deltaT_ofMomenta, ← map_add, ← map_smul, ← map_sub]
     exact relativeTransverse_transverseBoost v (p' - p) hP'
+
+/-- A transverse isometry fixes the momentum fractions and acts on both relative transverse
+momenta by the same isometry. -/
+theorem ofMomenta_transverseIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse) :
+    ofMomenta (transverseIsometry R p) (transverseIsometry R p')
+      (transverseIsometry R k) =
+      ⟨(ofMomenta p p' k).x, (ofMomenta p p' k).skewness,
+        R (ofMomenta p p' k).kT, R (ofMomenta p p' k).deltaT⟩ := by
+  apply Kinematics.ext
+  · simp
+  · simp
+  · simp only [kT_ofMomenta, ← map_add, ← map_smul, relativeTransverse_transverseIsometry]
+  · simp only [deltaT_ofMomenta, ← map_add, ← map_smul, ← map_sub,
+      relativeTransverse_transverseIsometry]
 
 /-- If the plus components of both hadrons are positive, the skewness lies in `(-1, 1)`. -/
 lemma abs_skewness_ofMomenta_lt_one {p p' : Lorentz.Vector 3} (hp : 0 < plusComponent p)

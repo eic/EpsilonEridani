@@ -33,6 +33,8 @@ Sigma-method shift is stated there in `(x, y)`.
   `ReconstructedInvariants.ofTransfer` of the lepton and of the hadronic momentum transfer. In
   the target rest frame `electronMethod` reduces to `ElectronMethodData`
   (`electronMethod_eq_xBjElectron_q2Electron_yElectron`).
+  Each is unchanged when its measured momenta are carried along an isometry of the bilinear form,
+  such as a Lorentz transformation (`electronMethod_map` and its analogues).
 - **True invariants and shifts**: `TrueInvariants` carries the invariants of the hard scattering,
   kept apart from `ReconstructedInvariants`; `ReconstructedInvariants.shiftXQ2` and
   `ReconstructedInvariants.shiftXY` are the shift of reconstructed from true invariants.
@@ -167,6 +169,17 @@ theorem ofTransfer_x_eq_Q2_div (g : Bilin V) (k p q : V) (hpk : g p k ≠ 0) :
     (ofTransfer g k p q).x = (ofTransfer g k p q).Q2 / (2 * g p k * (ofTransfer g k p q).y) := by
   rw [ofTransfer_x, ofTransfer_Q2, ofTransfer_y, mul_assoc, mul_div_cancel₀ _ hpk]
 
+/-- The Bjorken variable of a momentum transfer is `Q² / (2 p·q)`. -/
+theorem ofTransfer_x_eq_Q2_div_two_mul_apply (g : Bilin V) (k p q : V) :
+    (ofTransfer g k p q).x = (ofTransfer g k p q).Q2 / (2 * g p q) := by
+  rw [ofTransfer_x, ofTransfer_Q2]
+
+/-- The inelasticity of a momentum transfer times `p·k` is the energy transfer `p·q`, wherever
+`p·k ≠ 0`. -/
+theorem ofTransfer_y_mul_apply (g : Bilin V) (k p q : V) (hpk : g p k ≠ 0) :
+    (ofTransfer g k p q).y * g p k = g p q := by
+  rw [ofTransfer_y, div_mul_cancel₀ _ hpk]
+
 end ReconstructedInvariants
 
 /-- The electron method, from the incoming lepton `k`, the target `p` and the scattered lepton
@@ -251,6 +264,20 @@ theorem electronMethod_x_eq_Q2_div (g : Bilin V) (k p kPrime : V) (hpk : g p k �
   rw [electronMethod_eq_ofTransfer]
   exact ReconstructedInvariants.ofTransfer_x_eq_Q2_div g k p _ hpk
 
+/-- The electron-method Bjorken variable is `Q²_e / (2 p·(k - k'))`. -/
+theorem electronMethod_x_eq_Q2_div_two_mul_apply (g : Bilin V) (k p kPrime : V) :
+    (electronMethod g k p kPrime).x =
+      (electronMethod g k p kPrime).Q2 / (2 * g p (k - kPrime)) := by
+  rw [electronMethod_eq_ofTransfer]
+  exact ReconstructedInvariants.ofTransfer_x_eq_Q2_div_two_mul_apply g k p _
+
+/-- The electron-method inelasticity times `p·k` is the energy transfer `p·(k - k')` of the
+lepton, wherever `p·k ≠ 0`. -/
+theorem electronMethod_y_mul_apply (g : Bilin V) (k p kPrime : V) (hpk : g p k ≠ 0) :
+    (electronMethod g k p kPrime).y * g p k = g p (k - kPrime) := by
+  rw [electronMethod_eq_ofTransfer]
+  exact ReconstructedInvariants.ofTransfer_y_mul_apply g k p _ hpk
+
 /-- The hadronic-method Bjorken variable is `Q²_h / (2 (p·k) y_h)` wherever `p·k ≠ 0`. -/
 theorem hadronicMethod_x_eq_Q2_div (g : Bilin V) (k p pX : V) (hpk : g p k ≠ 0) :
     (hadronicMethod g k p pX).x =
@@ -270,6 +297,48 @@ theorem mixedMethod_x_eq_Q2_div (g : Bilin V) (k p kPrime pX : V) (hpk : g p k �
       (mixedMethod g k p kPrime pX).Q2 / (2 * g p k * (mixedMethod g k p kPrime pX).y) := by
   rw [mixedMethod_x, mixedMethod_Q2, mixedMethod_y, hadronicMethod_y, mul_assoc,
     mul_div_cancel₀ _ hpk]
+
+section Isometry
+
+/-! ### Frame independence
+
+Each covariant method is built from scalar products of the momenta it measures, so it returns
+the same invariants when all of those momenta are carried along an isometry `f : g →bᵢ h` of the
+bilinear forms, such as a Lorentz transformation of the Minkowski product. -/
+
+variable {W : Type} [AddCommGroup W] [Module ℝ W] {g : Bilin V} {h : Bilin W}
+
+/-- The invariants of a momentum transfer are unchanged when the lepton, the target and the
+transfer are carried along an isometry. -/
+@[simp] theorem ReconstructedInvariants.ofTransfer_map (f : g →bᵢ h) (k p q : V) :
+    ReconstructedInvariants.ofTransfer h (f k) (f p) (f q) = .ofTransfer g k p q := by
+  ext <;> simp
+
+/-- The electron method is unchanged when its measured momenta are carried along an isometry. -/
+@[simp] theorem electronMethod_map (f : g →bᵢ h) (k p kPrime : V) :
+    electronMethod h (f k) (f p) (f kPrime) = electronMethod g k p kPrime := by
+  rw [electronMethod_eq_ofTransfer, electronMethod_eq_ofTransfer, ← map_sub,
+    ReconstructedInvariants.ofTransfer_map]
+
+/-- The hadronic method is unchanged when its measured momenta are carried along an isometry. -/
+@[simp] theorem hadronicMethod_map (f : g →bᵢ h) (k p pX : V) :
+    hadronicMethod h (f k) (f p) (f pX) = hadronicMethod g k p pX := by
+  rw [hadronicMethod_eq_ofTransfer, hadronicMethod_eq_ofTransfer, ← map_sub,
+    ReconstructedInvariants.ofTransfer_map]
+
+/-- The Sigma method is unchanged when its measured momenta are carried along an isometry. -/
+@[simp] theorem sigmaMethod_map (f : g →bᵢ h) (k p kPrime pX : V) :
+    sigmaMethod h (f k) (f p) (f kPrime) (f pX) = sigmaMethod g k p kPrime pX := by
+  ext <;> simp only [sigmaMethod_x, sigmaMethod_Q2, sigmaMethod_y, electronMethod_map, ← map_sub,
+    f.map_app]
+
+/-- The mixed method is unchanged when its measured momenta are carried along an isometry. -/
+@[simp] theorem mixedMethod_map (f : g →bᵢ h) (k p kPrime pX : V) :
+    mixedMethod h (f k) (f p) (f kPrime) (f pX) = mixedMethod g k p kPrime pX := by
+  ext <;> simp only [mixedMethod_x, mixedMethod_Q2, mixedMethod_y, electronMethod_map,
+    hadronicMethod_map, ← map_sub, f.map_app]
+
+end Isometry
 
 /-- The electron method applied to the lepton momenta of a DIS kinematic record returns its
 canonical invariants. -/

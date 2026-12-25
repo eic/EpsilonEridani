@@ -10,7 +10,8 @@ public import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidExtensions
 public import EpsilonEridani.Particles.Nuclei.Basic
 public import Physlib.SpaceAndTime.Space.Module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Physlib.SpaceAndTime.Space.Integrals.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
+import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -68,6 +69,13 @@ All declarations live in the namespace `EpsilonEridani.Particles.Nuclei`.
 * `existsUnique_integral_woodsSaxonDensity_norm_eq`: for `0 < a`, exactly one value of `ρ₀`
   normalises the Woods–Saxon profile to a given value, and `woodsSaxonCentralDensity_pos` shows
   it is positive when the value is.
+* `Nucleus.DensityProfile.hardSphere_density_le_of_norm_le`, `gaussian_density_le_of_norm_le`
+  and `woodsSaxon_density_le_of_norm_le`: the three profiles do not increase with the distance
+  from the centre (from `antitone_hardSphereDensity`, `Gaussian.isotropicDensity_le_of_norm_le`
+  and `antitone_woodsSaxonDensity`).
+* `Nucleus.DensityProfile.density_mul_le_massNumber`: a profile that does not increase with the
+  distance from the origin is at most `3A / (4π r³)` at distance `r`; hence
+  `density_le_mul_one_add_norm_rpow`: it is at most `(4ρ(0) + 3A/π) (1 + r)^{-3}`.
 
 ## References
 
@@ -118,6 +126,44 @@ lemma integrable : Integrable ρ.density := by
 -- density to the mass number.
 attribute [simp] integral_density
 
+variable {ρ} in
+/-- A density profile that does not increase with the distance from the origin is at most
+`3A / (4π r³)` at distance `r`: it is at least `ρ(y)` on the ball of radius `‖y‖`, whose volume is
+`(4/3) π ‖y‖³`, and its integral over that ball is at most the mass number. -/
+theorem density_mul_le_massNumber
+    (hρ : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρ.density y ≤ ρ.density x) (y : Space) :
+    ρ.density y * (4 / 3 * π * ‖y‖ ^ 3) ≤ nuc.massNumber := by
+  have h := mul_measureReal_le_integral_of_le_on (.of_forall ρ.density_nonneg) ρ.integrable
+    (s := closedBall 0 ‖y‖) fun x hx => hρ (mem_closedBall_zero_iff.1 hx)
+  rwa [Space.volume_real_closedBall_three _ (norm_nonneg y), ρ.integral_density] at h
+
+variable {ρ} in
+/-- A density profile that does not increase with the distance from the origin decays like the
+inverse cube of the distance: `ρ(y) ≤ (4 ρ(0) + 3A / π) (1 + ‖y‖)^{-3}`. It is at most its central
+value `ρ(0)`, and at most `3A / (4π ‖y‖³)` by `density_mul_le_massNumber`. -/
+theorem density_le_mul_one_add_norm_rpow
+    (hρ : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρ.density y ≤ ρ.density x) (y : Space) :
+    ρ.density y ≤ (4 * ρ.density 0 + 3 * nuc.massNumber / π) * (1 + ‖y‖) ^ (-3 : ℝ) := by
+  have hd := ρ.density_nonneg y
+  have h0 : ρ.density y ≤ ρ.density 0 := hρ (by simp)
+  have hA := density_mul_le_massNumber hρ y
+  have hmass : 4 * (ρ.density y * ‖y‖ ^ 3) ≤ 3 * nuc.massNumber / π := by
+    rw [le_div_iff₀ pi_pos]
+    nlinarith
+  -- `(1 + r)³ ≤ 4 (1 + r³)` for `r ≥ 0`, so `ρ(y) (1 + ‖y‖)³ ≤ 4 ρ(0) + 4 ρ(y) ‖y‖³`.
+  have hcube : ρ.density y * (1 + ‖y‖) ^ 3 ≤ 4 * ρ.density 0 + 3 * nuc.massNumber / π :=
+    calc ρ.density y * (1 + ‖y‖) ^ 3 ≤ ρ.density y * (4 * (1 + ‖y‖ ^ 3)) := by
+          gcongr
+          nlinarith [norm_nonneg y, sq_nonneg (‖y‖ - 1)]
+      _ = 4 * ρ.density y + 4 * (ρ.density y * ‖y‖ ^ 3) := by ring
+      _ ≤ 4 * ρ.density 0 + 3 * nuc.massNumber / π := by linarith
+  have hpos : 0 < (1 + ‖y‖) ^ 3 := by positivity
+  calc ρ.density y = ρ.density y * (1 + ‖y‖) ^ 3 * ((1 + ‖y‖) ^ 3)⁻¹ := by field_simp
+    _ ≤ (4 * ρ.density 0 + 3 * nuc.massNumber / π) * ((1 + ‖y‖) ^ 3)⁻¹ := by gcongr
+    _ = (4 * ρ.density 0 + 3 * nuc.massNumber / π) * (1 + ‖y‖) ^ (-3 : ℝ) := by
+      rw [rpow_neg (by positivity)]
+      norm_cast
+
 end DensityProfile
 
 end Nucleus
@@ -152,6 +198,15 @@ lemma hardSphereDensity_nonneg {m R : ℝ} (hm : 0 ≤ m) (hR : 0 ≤ R) (r : �
   rw [hardSphereDensity_def]
   exact indicator_nonneg (fun _ _ => by positivity) r
 
+/-- For non-negative `m` and `R` the hard-sphere profile does not increase with the radius. -/
+lemma antitone_hardSphereDensity {m R : ℝ} (hm : 0 ≤ m) (hR : 0 ≤ R) :
+    Antitone (hardSphereDensity m R) := by
+  intro r s hrs
+  rcases le_or_gt s R with hs | hs
+  · rw [hardSphereDensity_of_le hs, hardSphereDensity_of_le (hrs.trans hs)]
+  · rw [hardSphereDensity_of_gt hs]
+    exact hardSphereDensity_nonneg hm hR r
+
 /-- The hard-sphere profile is measurable in the radius. -/
 @[fun_prop]
 lemma measurable_hardSphereDensity (m R : ℝ) : Measurable (hardSphereDensity m R) :=
@@ -179,14 +234,8 @@ theorem integrable_hardSphereDensity_norm (m R : ℝ) :
 @[simp]
 theorem integral_hardSphereDensity_norm (m : ℝ) {R : ℝ} (hR : 0 < R) :
     ∫ x : Space, hardSphereDensity m R ‖x‖ = m := by
-  have hV : volume.real (closedBall (0 : Space) R) = R ^ 3 * (4 / 3 * π) := by
-    -- `Measure.addHaar_real_closedBall` leaves the unit-ball factor `volume.real (ball 0 1)`,
-    -- which `Space.volume_metricBall_three_real` evaluates to `4 / 3 * π`; it is named here to
-    -- make the file's use of `Physlib.SpaceAndTime.Space.Integrals.Basic` explicit.
-    simp [Measure.addHaar_real_closedBall _ _ hR.le, Space.finrank_eq_dim,
-      Space.volume_metricBall_three_real]
-  rw [hardSphereDensity_norm_eq_indicator, integral_indicator_const _ measurableSet_closedBall, hV,
-    smul_eq_mul]
+  rw [hardSphereDensity_norm_eq_indicator, integral_indicator_const _ measurableSet_closedBall,
+    Space.volume_real_closedBall_three _ hR.le, smul_eq_mul]
   field_simp
 
 /-! ### The Woods–Saxon profile -/
@@ -228,6 +277,14 @@ lemma woodsSaxonDensity_le_centralDensity {ρ₀ : ℝ} (hρ₀ : 0 ≤ ρ₀) (
     woodsSaxonDensity ρ₀ R a r ≤ ρ₀ := by
   rw [woodsSaxonDensity_def]
   exact mul_le_of_le_one_right hρ₀ (Real.sigmoid_le_one _)
+
+/-- For non-negative `ρ₀` and surface diffuseness the Woods–Saxon profile does not increase with
+the radius. -/
+lemma antitone_woodsSaxonDensity {ρ₀ : ℝ} (hρ₀ : 0 ≤ ρ₀) (R : ℝ) {a : ℝ} (ha : 0 ≤ a) :
+    Antitone (woodsSaxonDensity ρ₀ R a) := by
+  intro r s hrs
+  simp only [woodsSaxonDensity_def]
+  gcongr
 
 lemma woodsSaxonDensity_pos {ρ₀ : ℝ} (hρ₀ : 0 < ρ₀) (R a r : ℝ) :
     0 < woodsSaxonDensity ρ₀ R a r := by
@@ -369,6 +426,25 @@ lemma gaussian_density_apply (R : ℝ) (hR : R ≠ 0) (x : Space) :
 lemma woodsSaxon_density_apply (R a : ℝ) (ha : 0 < a) (x : Space) :
     (woodsSaxon nuc R a ha).density x =
       woodsSaxonDensity (woodsSaxonCentralDensity nuc.massNumber R a) R a ‖x‖ := (rfl)
+
+/-- The hard-sphere profile does not increase with the distance from the centre. -/
+theorem hardSphere_density_le_of_norm_le (R : ℝ) (hR : 0 < R) ⦃x y : Space⦄ (h : ‖x‖ ≤ ‖y‖) :
+    (hardSphere nuc R hR).density y ≤ (hardSphere nuc R hR).density x := by
+  rw [hardSphere_density_apply, hardSphere_density_apply]
+  exact antitone_hardSphereDensity (Nat.cast_nonneg _) hR.le h
+
+/-- The Gaussian profile does not increase with the distance from the centre. -/
+theorem gaussian_density_le_of_norm_le (R : ℝ) (hR : R ≠ 0) ⦃x y : Space⦄ (h : ‖x‖ ≤ ‖y‖) :
+    (gaussian nuc R hR).density y ≤ (gaussian nuc R hR).density x := by
+  rw [gaussian_density_apply, gaussian_density_apply]
+  exact Gaussian.isotropicDensity_le_of_norm_le (Nat.cast_nonneg _) R h
+
+/-- The Woods–Saxon profile does not increase with the distance from the centre. -/
+theorem woodsSaxon_density_le_of_norm_le (R a : ℝ) (ha : 0 < a) ⦃x y : Space⦄
+    (h : ‖x‖ ≤ ‖y‖) : (woodsSaxon nuc R a ha).density y ≤ (woodsSaxon nuc R a ha).density x := by
+  rw [woodsSaxon_density_apply, woodsSaxon_density_apply]
+  exact antitone_woodsSaxonDensity (woodsSaxonCentralDensity_pos nuc.cast_massNumber_pos R ha).le
+    R ha.le h
 
 end Nucleus.DensityProfile
 

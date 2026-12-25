@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Jets.Frame.Breit
 public import EpsilonEridani.QFT.Jets.Frame.Recombination
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 
@@ -17,8 +18,21 @@ back-to-back photons have opening angle `π`. Their sum `(2, 0, 0)` has no spati
 `p` scheme merges them into the zero momentum and the `E₀` scheme into a massive pseudojet at rest.
 In this frame neither scheme is additive.
 
+The same rest frame is the Breit frame of a leading-order configuration with the third coordinate
+as the `z` axis: a massless target `p = (1, 0, 1)` moving along `+z`, struck by the momentum
+transfer `q = (0, 0, -2)` of a lepton backscattered from `k = (1, 0, -1)` to `k' = (1, 0, 1)`.
+There `Q² = 4` and `x = 1`, and the struck quark `x p + q = (1, 0, -1)` moves along `-z` with
+energy `Q / 2 = 1`.
+
+The `+---` Minkowski form `gFour` on `ℝ⁴` carries the rest frame `n = (1, 0, 0, 0)`, with three
+spatial directions, in which the energy, the spatial norm and `cos θ` are the Euclidean
+expressions in the components.
+
 ## Main statements
 
+* `Frame.Witness.apply_spatialPart_self_restFrameWit_nonpos`: the Minkowski form is nonpositive on
+  the spatial parts of its rest frame, so the bounds `|cos θ| ≤ 1` and the Durham-distance bounds
+  apply to it.
 * `Frame.Witness.cosAngle_backToBack_restFrameWit_eq_neg_one`: in the rest frame of the `+--`
   Minkowski form, two back-to-back photons have `cos θ = -1`.
 * `Frame.Witness.pScheme_merge_backToBack_restFrameWit`: the `p` scheme merges the back-to-back
@@ -28,6 +42,12 @@ In this frame neither scheme is additive.
 * `Frame.Witness.not_isAdditive_pScheme_restFrameWit`,
   `Frame.Witness.not_isAdditive_e0Scheme_restFrameWit`: in the rest frame neither the `p` nor the
   `E₀` scheme is additive.
+* `Frame.Witness.isBreit_restFrameWit`: the rest frame is the Breit frame of `disKinWit`.
+* `Frame.Witness.energy_xBj_smul_p_add_q_restFrameWit`,
+  `Frame.Witness.spatialPart_xBj_smul_p_add_q_restFrameWit`: the struck quark has energy `1 = Q / 2`
+  and spatial part `(0, 0, -1)`.
+* `Frame.Witness.cosAngle_restFrameFour_apply`: in the rest frame of `gFour`, `cos θ` is the
+  Euclidean cosine of the angle between the spatial components.
 -/
 
 public section
@@ -40,7 +60,9 @@ namespace Jets
 namespace Frame
 namespace Witness
 
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gWit gWit_isSymm)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (DisKinematics)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gFour gFour_apply gWit gWit_apply
+  gWit_isSymm)
 
 /-- The rest frame `n = (1, 0, 0)` of the Minkowski form `gWit`. -/
 def restFrameWit : Frame gWit where
@@ -56,6 +78,14 @@ theorem restFrameWit_n : restFrameWit.n = ((1, 0, 0) : ℝ × ℝ × ℝ) :=
 @[simp]
 theorem energy_restFrameWit_apply (p : ℝ × ℝ × ℝ) : restFrameWit.energy p = p.1 := by
   simp [energy_apply, restFrameWit_n]
+
+/-- The Minkowski form is nonpositive on the spatial parts of the rest frame: the hypothesis under
+which `cos θ` lies in `[-1, 1]` (`Frame.abs_cosAngle_le_one`) holds for `gWit`. -/
+theorem apply_spatialPart_self_restFrameWit_nonpos (v : ℝ × ℝ × ℝ) :
+    gWit (restFrameWit.spatialPart v) (restFrameWit.spatialPart v) ≤ 0 := by
+  simp only [spatialPart_apply, restFrameWit_n, gWit_apply]
+  norm_num
+  nlinarith [sq_nonneg v.2.1, sq_nonneg v.2.2]
 
 /-- Two back-to-back photons, `(1, 1, 0)` and `(1, -1, 0)`, have `cos θ = -1` in the rest
 frame. -/
@@ -112,6 +142,111 @@ private theorem spatialNorm_restFrameWit_pos :
 spatial norm (`Frame.isAdditive_e0Scheme_iff`). -/
 theorem not_isAdditive_e0Scheme_restFrameWit : ¬ restFrameWit.e0Scheme.IsAdditive := fun h =>
   spatialNorm_restFrameWit_pos.ne' (restFrameWit.isAdditive_e0Scheme_iff.1 h _)
+
+/-- A leading-order deep-inelastic configuration over `ℝ × ℝ × ℝ`: a massless target
+`p = (1, 0, 1)` along `+z`, and a lepton backscattered from `k = (1, 0, -1)` to `k' = (1, 0, 1)`,
+so that `q = (0, 0, -2)`. The outgoing hadron momentum is not used and is set to `p`. -/
+def disKinWit : DisKinematics (ℝ × ℝ × ℝ) where
+  p := (1, 0, 1)
+  pPrime := (1, 0, 1)
+  k := (1, 0, -1)
+  kPrime := (1, 0, 1)
+  q := (0, 0, -2)
+  hq := by norm_num
+
+/-- The target of `disKinWit` is `p = (1, 0, 1)`. -/
+@[simp]
+theorem disKinWit_p : disKinWit.p = ((1, 0, 1) : ℝ × ℝ × ℝ) :=
+  (rfl)
+
+/-- The momentum transfer of `disKinWit` is `q = (0, 0, -2)`. -/
+@[simp]
+theorem disKinWit_q : disKinWit.q = ((0, 0, -2) : ℝ × ℝ × ℝ) :=
+  (rfl)
+
+@[simp]
+theorem Q2_disKinWit : disKinWit.Q2 gWit = 4 := by
+  norm_num [DisKinematics.Q2_def]
+
+@[simp]
+theorem xBj_disKinWit : disKinWit.xBj gWit = 1 := by
+  rw [DisKinematics.xBj_def, Q2_disKinWit]
+  norm_num
+
+/-- The rest frame of `gWit` is a Breit frame of `disKinWit`: `q` has no time component and the
+frame vector `(1, 0, 0) = p + q / 2` lies in the plane of `p` and `q`. -/
+theorem isBreit_restFrameWit : restFrameWit.IsBreit disKinWit where
+  apply_q_n_eq_zero := by norm_num
+  n_mem_span_pair := Submodule.mem_span_pair.mpr ⟨1, 1 / 2, by norm_num⟩
+  apply_p_n_pos := by norm_num
+
+/-- The struck quark `x p + q = (1, 0, -1)` has energy `Q / 2 = 1` in the Breit frame. -/
+theorem energy_xBj_smul_p_add_q_restFrameWit :
+    restFrameWit.energy (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = 1 := by
+  rw [isBreit_restFrameWit.energy_add_q,
+    isBreit_restFrameWit.energy_xBj_smul_p_of_massless gWit_isSymm (by simp)
+      (by norm_num) (by norm_num [DisKinematics.M2_def]),
+    Q2_disKinWit]
+  norm_num
+
+/-- The struck quark recoils along `-z` in the Breit frame: its spatial part is `(0, 0, -1)`. -/
+theorem spatialPart_xBj_smul_p_add_q_restFrameWit :
+    restFrameWit.spatialPart (disKinWit.xBj gWit • disKinWit.p + disKinWit.q) = (0, 0, -1) := by
+  rw [isBreit_restFrameWit.spatialPart_xBj_smul_p_add_q gWit_isSymm (by simp)
+    (by norm_num), breitAxis_def, Q2_disKinWit]
+  norm_num
+
+/-! ### The rest frame of the `+---` Minkowski form -/
+
+/-- The rest frame `n = (1, 0, 0, 0)` of the `+---` Minkowski form `gFour` on `ℝ⁴`, which has three
+spatial directions. -/
+def restFrameFour : Frame gFour where
+  n := ![1, 0, 0, 0]
+  timelike := by simp
+
+/-- The rest frame vector of `gFour` is the time direction `(1, 0, 0, 0)`. -/
+@[simp]
+theorem restFrameFour_n : restFrameFour.n = ![1, 0, 0, 0] :=
+  (rfl)
+
+/-- In the rest frame of `gFour` the energy of a momentum is its time component. -/
+@[simp]
+theorem energy_restFrameFour_apply (p : Fin 4 → ℝ) : restFrameFour.energy p = p 0 := by
+  simp [energy_apply]
+
+/-- In the rest frame of `gFour` the spatial part of a momentum is its last three components. -/
+@[simp]
+theorem spatialPart_restFrameFour_apply (p : Fin 4 → ℝ) :
+    restFrameFour.spatialPart p = ![0, p 1, p 2, p 3] := by
+  ext i
+  fin_cases i <;> simp [spatialPart_apply]
+
+/-- In the rest frame of `gFour` the spatial norm of a momentum is the Euclidean norm of its last
+three components. -/
+theorem spatialNorm_restFrameFour_apply (p : Fin 4 → ℝ) :
+    restFrameFour.spatialNorm p = Real.sqrt (p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2) := by
+  rw [spatialNorm_def, spatialPart_restFrameFour_apply, gFour_apply]
+  congr 1
+  simp only [Matrix.cons_val]
+  ring
+
+/-- In the rest frame of `gFour`, `cos θ` is the Euclidean cosine of the angle between the last
+three components. -/
+theorem cosAngle_restFrameFour_apply (a b : Fin 4 → ℝ) :
+    restFrameFour.cosAngle a b = (a 1 * b 1 + a 2 * b 2 + a 3 * b 3) /
+      (Real.sqrt (a 1 ^ 2 + a 2 ^ 2 + a 3 ^ 2) * Real.sqrt (b 1 ^ 2 + b 2 ^ 2 + b 3 ^ 2)) := by
+  rw [cosAngle_def, spatialNorm_restFrameFour_apply, spatialNorm_restFrameFour_apply,
+    spatialPart_restFrameFour_apply, spatialPart_restFrameFour_apply, gFour_apply]
+  congr 1
+  simp only [Matrix.cons_val]
+  ring
+
+/-- The Minkowski form `gFour` is nonpositive on the spatial parts of its rest frame, so the
+bounds `|cos θ| ≤ 1` and the Durham-distance bounds apply to it. -/
+theorem apply_spatialPart_self_restFrameFour_nonpos (v : Fin 4 → ℝ) :
+    gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 := by
+  simp only [spatialPart_restFrameFour_apply, gFour_apply, Matrix.cons_val]
+  nlinarith [sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
 
 end Witness
 end Frame

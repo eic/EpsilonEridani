@@ -6,7 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.Basic
-public import EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder
+public import EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder.Basic
 /-!
 
 # Kinematic Power Corrections to TMD Factorization
@@ -32,7 +32,7 @@ and has no notion of a soft function.
 What is here is the *shape* of the resulting statement — an approximation carrying an
 explicit remainder bound — together with the TMD interface built on the results that make
 a power correction a determination rather than a convention; those results are generic and
-live in `EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder`:
+live in `EpsilonEridani.Mathematics.Analysis.Asymptotics.ApproximatesToOrder.Basic`:
 
 * `EpsilonEridani.ApproximatesToOrder.coeff_unique`: the coefficient of the order-`n`
   correction is fixed by the structure function and the leading-power term. It is not a

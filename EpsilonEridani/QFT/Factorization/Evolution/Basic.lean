@@ -62,8 +62,9 @@ a coupled system of integro-differential equations, one per flavor channel.
   Every statement in this module is therefore about integrable kernels. The distributional
   kernels live in `EpsilonEridani.QFT.Factorization.Evolution.KernelForm`
   (`Evolution/Kernel/NormalForm.lean`), which pairs a kernel in normal form with test
-  functions; what remains open is a bridge from `KernelForm` to `SplittingKernel` and
-  `Convolution.convolveAt`, without which the operator of this module cannot act on them.
+  functions. They act on densities through `dglapGenerator` (`Evolution/Generator.lean`), the
+  generator of a matrix of coefficient functionals, which agrees with `dglapOperator` on
+  integrable kernels (`dglapGenerator_ofRegular_eq_dglapOperator`).
 
 ## iv. Table of contents
 

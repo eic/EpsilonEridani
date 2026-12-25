@@ -122,15 +122,22 @@ theorem totalDegree_le_totalDegree_compositeDeg {o : FreeMonoid B} {b : B} (hb :
   rw [totalDegree_compositeDeg]
   exact List.le_sum_of_mem (List.mem_map_of_mem hb)
 
+/-- If each bilinear has total degree at least `k`, a composite operator has total degree at
+least `k` times its number of factors. -/
+theorem mul_length_le_totalDegree_compositeDeg {k : ℕ} (h : ∀ b, k ≤ totalDegree (deg b))
+    (o : FreeMonoid B) : k * o.toList.length ≤ totalDegree (compositeDeg deg o) := by
+  rw [totalDegree_compositeDeg, Nat.mul_comm k]
+  simpa only [Nat.nsmul_eq_mul, List.length_map] using List.length_nsmul_le_sum
+    (o.toList.map fun b => totalDegree (deg b)) k (fun _ hi => by
+      obtain ⟨b, -, rfl⟩ := List.mem_map.1 hi
+      exact h b)
+
 /-- If every bilinear is suppressed, the number of factors of a composite operator is at most its
 total degree. -/
 theorem length_le_totalDegree_compositeDeg (hpos : ∀ b, 0 < totalDegree (deg b))
     (o : FreeMonoid B) : o.toList.length ≤ totalDegree (compositeDeg deg o) := by
-  rw [totalDegree_compositeDeg,
-    ← List.length_map (f := fun b => totalDegree (deg b))]
-  refine List.length_le_sum_of_one_le _ fun _ hi => ?_
-  obtain ⟨b, -, rfl⟩ := List.mem_map.1 hi
-  exact hpos b
+  simpa using mul_length_le_totalDegree_compositeDeg (k := 1) deg
+    (fun b => Nat.one_le_iff_ne_zero.2 (hpos b).ne') o
 
 /-! ### Finiteness of the truncations -/
 

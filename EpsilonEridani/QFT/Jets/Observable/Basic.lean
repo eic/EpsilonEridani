@@ -33,6 +33,13 @@ and the safety conditions themselves:
 that it needs no decidable equality on `V`; `isCollinearSafe_iff_splitCollinear` restates it with
 `splitCollinear`.
 
+A predicate on momenta is closed under positive rescaling (`IsPosScaleClosed P`) if it selects
+`c • p` for every `c > 0` whenever it selects `p`, as the sign condition of a linear functional
+does (`isPosScaleClosed_apply_neg`, `isPosScaleClosed_apply_pos`, and their non-strict
+versions), and the conjunction of two such predicates is one (`IsPosScaleClosed.and`). Such a
+predicate keeps or drops the two fragments of a collinear splitting with `0 < z < 1` together with
+the split momentum.
+
 Infrared safety is a limit condition, not continuity of `O` in the final state: `IsInfraredSafe`
 constrains only the limit of adding a momentum at each fixed `s`, so a safe observable need not be
 continuous as a function of the momenta. The limit is taken over the full neighbourhood filter
@@ -193,6 +200,15 @@ theorem IsCollinearSafe.map {O : Multiset V → X} (f : X → Y) (hO : IsColline
     IsCollinearSafe (f ∘ O) :=
   fun s p z hz => congrArg f (hO s p z hz)
 
+/-- Pulling a collinear-safe observable back along a linear map on momenta preserves
+collinear safety. -/
+theorem IsCollinearSafe.comp_multisetMap {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {O : Multiset W → X} (hO : IsCollinearSafe O)
+    (f : V →ₗ[ℝ] W) : IsCollinearSafe (fun s => O (s.map f)) :=
+  isCollinearSafe_def.mpr fun s p z hz => by
+    simpa only [Multiset.map_cons, map_smul] using
+      isCollinearSafe_def.mp hO (s.map f) (f p) z hz
+
 theorem IsCollinearSafe.prodMk {O₁ : Multiset V → X} {O₂ : Multiset V → Y}
     (h₁ : IsCollinearSafe O₁) (h₂ : IsCollinearSafe O₂) :
     IsCollinearSafe (fun s => (O₁ s, O₂ s)) :=
@@ -226,6 +242,72 @@ theorem IsCollinearSafe.mul [Mul X] {O₁ O₂ : Multiset V → X} (h₁ : IsCol
 
 end Collinear
 
+/-! ### Selections closed under positive rescaling -/
+
+section PosScaleClosed
+
+variable [AddCommGroup V] [Module ℝ V]
+
+/-- A predicate on momenta is *closed under positive rescaling* if it selects every positive
+multiple `c • p` of a momentum `p` it selects. Selecting particles by such a predicate keeps or
+drops both fragments of a collinear splitting with `0 < z < 1` together with the split momentum. -/
+def IsPosScaleClosed (P : V → Prop) : Prop :=
+  ∀ c : ℝ, 0 < c → ∀ p, P p → P (c • p)
+
+theorem isPosScaleClosed_def {P : V → Prop} :
+    IsPosScaleClosed P ↔ ∀ c : ℝ, 0 < c → ∀ p, P p → P (c • p) :=
+  Iff.rfl
+
+theorem IsPosScaleClosed.smul {P : V → Prop} (hP : IsPosScaleClosed P) {c : ℝ} (hc : 0 < c)
+    {p : V} (hp : P p) : P (c • p) :=
+  hP c hc p hp
+
+/-- A positive multiple of a momentum is selected by a predicate closed under positive rescaling
+exactly when the momentum is. -/
+theorem IsPosScaleClosed.smul_iff {P : V → Prop} (hP : IsPosScaleClosed P) {c : ℝ} (hc : 0 < c)
+    {p : V} : P (c • p) ↔ P p :=
+  ⟨fun h => by simpa [smul_smul, inv_mul_cancel₀ hc.ne'] using hP.smul (inv_pos.2 hc) h,
+    hP.smul hc⟩
+
+/-- The predicate selecting every momentum is closed under positive rescaling. -/
+theorem isPosScaleClosed_true : IsPosScaleClosed fun _ : V => True :=
+  isPosScaleClosed_def.2 fun _ _ _ _ => trivial
+
+/-- The momenta selected by both of two predicates closed under positive rescaling are closed under
+positive rescaling. -/
+theorem IsPosScaleClosed.and {P Q : V → Prop} (hP : IsPosScaleClosed P)
+    (hQ : IsPosScaleClosed Q) : IsPosScaleClosed fun p => P p ∧ Q p :=
+  isPosScaleClosed_def.2 fun _ hc _ hp => ⟨hP.smul hc hp.1, hQ.smul hc hp.2⟩
+
+/-- The momenta on which a linear functional is negative are closed under positive rescaling. -/
+theorem isPosScaleClosed_apply_neg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => f p < 0 :=
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_neg_of_pos_of_neg hc hp
+
+/-- The momenta on which a linear functional is nonnegative are closed under positive
+rescaling. -/
+theorem isPosScaleClosed_apply_nonneg (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => 0 ≤ f p :=
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_nonneg hc.le hp
+
+/-- The momenta on which a linear functional is positive are closed under positive rescaling. -/
+theorem isPosScaleClosed_apply_pos (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => 0 < f p :=
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_pos hc hp
+
+/-- The momenta on which a linear functional is nonpositive are closed under positive
+rescaling. -/
+theorem isPosScaleClosed_apply_nonpos (f : V →ₗ[ℝ] ℝ) : IsPosScaleClosed fun p => f p ≤ 0 :=
+  isPosScaleClosed_def.2 fun c hc p hp => by simpa using mul_nonpos_of_nonneg_of_nonpos hc.le hp
+
+/-- A predicate closed under positive rescaling that selects some momentum `p` selects momenta
+arbitrarily close to zero: it selects the multiples `t • p` with `t > 0`, which tend to zero. -/
+theorem IsPosScaleClosed.frequently_nhds_zero [TopologicalSpace V] [ContinuousSMul ℝ V]
+    {P : V → Prop} (hP : IsPosScaleClosed P) {p : V} (hp : P p) : ∃ᶠ q in 𝓝 (0 : V), P q := by
+  have hsoft : Tendsto (fun t : ℝ => t • p) (𝓝[>] 0) (𝓝 0) := by
+    simpa using (tendsto_nhdsWithin_of_tendsto_nhds (tendsto_id (x := 𝓝 (0 : ℝ)))).smul_const p
+  exact hsoft.frequently
+    (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) => hP.smul ht hp).frequently
+
+end PosScaleClosed
+
 section Infrared
 
 variable [Zero V] [TopologicalSpace V] [TopologicalSpace X] [TopologicalSpace Y]
@@ -248,12 +330,29 @@ theorem IsInfraredSafe.apply_zero_cons [T1Space X] {O : Multiset V → X} (hO : 
     (s : Multiset V) : O (0 ::ₘ s) = O s :=
   pure_le_nhds_iff.1 ((hO s).mono_left (pure_le_nhds 0))
 
+/-- In a T1 codomain an infrared safe observable takes the same value on the final state `{0}` as
+on the empty one. -/
+theorem IsInfraredSafe.apply_singleton_zero [T1Space X] {O : Multiset V → X}
+    (hO : IsInfraredSafe O) : O {0} = O 0 := by
+  simpa using hO.apply_zero_cons 0
+
 theorem isInfraredSafe_const (x : X) : IsInfraredSafe (fun _ : Multiset V => x) :=
   fun _ => tendsto_const_nhds
 
 theorem IsInfraredSafe.map {O : Multiset V → X} {f : X → Y} (hf : Continuous f)
     (hO : IsInfraredSafe O) : IsInfraredSafe (f ∘ O) :=
   fun s => (hf.tendsto _).comp (hO s)
+
+/-- Pulling an infrared-safe observable back along a momentum map that tends to zero
+at zero preserves infrared safety. -/
+theorem IsInfraredSafe.comp_multisetMap {W : Type*} [Zero W] [TopologicalSpace W]
+    {O : Multiset W → X} (hO : IsInfraredSafe O)
+    {f : V → W} (hf : Tendsto f (𝓝 0) (𝓝 0)) :
+    IsInfraredSafe (fun s => O (s.map f)) :=
+  isInfraredSafe_def.mpr fun s => by
+    convert (isInfraredSafe_def.mp hO (s.map f)).comp hf using 1
+    funext p
+    rw [Multiset.map_cons, Function.comp_apply]
 
 theorem IsInfraredSafe.prodMk {O₁ : Multiset V → X} {O₂ : Multiset V → Y}
     (h₁ : IsInfraredSafe O₁) (h₂ : IsInfraredSafe O₂) :
@@ -308,6 +407,14 @@ theorem isIRCSafe_const (x : X) : IsIRCSafe (fun _ : Multiset V => x) :=
 theorem IsIRCSafe.map {O : Multiset V → X} {f : X → Y} (hf : Continuous f) (hO : IsIRCSafe O) :
     IsIRCSafe (f ∘ O) :=
   ⟨hO.collinear.map f, hO.infrared.map hf⟩
+
+/-- Pulling an IRC-safe observable back along a linear map on momenta that tends to zero
+at zero preserves IRC safety. -/
+theorem IsIRCSafe.comp_multisetMap {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    {O : Multiset W → X} (hO : IsIRCSafe O)
+    (f : V →ₗ[ℝ] W) (hf : Tendsto f (𝓝 0) (𝓝 0)) :
+    IsIRCSafe (fun s => O (s.map f)) :=
+  ⟨hO.collinear.comp_multisetMap f, hO.infrared.comp_multisetMap hf⟩
 
 theorem IsIRCSafe.prodMk {O₁ : Multiset V → X} {O₂ : Multiset V → Y} (h₁ : IsIRCSafe O₁)
     (h₂ : IsIRCSafe O₂) : IsIRCSafe (fun s => (O₁ s, O₂ s)) :=

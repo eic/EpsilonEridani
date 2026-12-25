@@ -13,6 +13,10 @@ public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.LeviCivita
+public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.StructureFunctions
+public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Contraction
+public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Elastic
 public import EpsilonEridani.Particles.Parton.Basic
 public import EpsilonEridani.QFT.Factorization.DIS.LO
 public import EpsilonEridani.QFT.Factorization.DIS.DiagrammaticHardKernel
@@ -32,7 +36,11 @@ public import EpsilonEridani.QFT.QCD.OneLoopBetaFromScalars
 public import EpsilonEridani.QFT.QCD.OneLoopNumeratorContractions
 public import EpsilonEridani.QFT.QCD.OneLoopDiagrammaticBridge
 public import EpsilonEridani.QFT.Scattering.DIS.Examples.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Examples.Elastic
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
+public import EpsilonEridani.QFT.Scattering.DIS.Polarized.PhotonAbsorption
+public import EpsilonEridani.QFT.Scattering.DIS.Polarized.CrossSection
+public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Positivity
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.SIDIS.Basic

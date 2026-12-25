@@ -46,7 +46,7 @@ def metricDiagSignInt (i : Fin 4) : ℤ :=
       ((finSumFinEquiv (m := 1) (n := 3)).symm i) = (1 : ℝ) then 1 else -1
 
 lemma metricDiagSignInt_eq_if_zero (i : Fin 4) :
-    metricDiagSignInt i = if i.1 = 0 then 1 else -1 := by
+    metricDiagSignInt i = if i.val = 0 then 1 else -1 := by
   fin_cases i <;> simp [metricDiagSignInt, finSumFinEquiv_symm_fin_one_fin_three_eq_cons] <;>
     norm_num
 
@@ -66,8 +66,8 @@ lemma metricDiagSignInt_mul_leviCivita4Int (μ ν ρ σ : Fin 4) :
       = -leviCivita4Int μ ν ρ σ := by
   have h :
       ∀ μ ν ρ σ : Fin 4,
-        ((if μ.1 = 0 then 1 else -1) * (if ν.1 = 0 then 1 else -1)
-          * (if ρ.1 = 0 then 1 else -1) * (if σ.1 = 0 then 1 else -1))
+        ((if μ.val = 0 then 1 else -1) * (if ν.val = 0 then 1 else -1)
+          * (if ρ.val = 0 then 1 else -1) * (if σ.val = 0 then 1 else -1))
           * leviCivita4Int μ ν ρ σ
           = -leviCivita4Int μ ν ρ σ := by
     decide

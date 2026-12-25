@@ -52,6 +52,10 @@ transverse circle average `circleAverageTransverse` of
   `TMD.Regularity`.
 * `tmdAssumptions_azimuthalAverage`: the azimuthal average of a `VectorTmd.Assumptions` TMD
   satisfies `TMD.Assumptions`, so it can be used with every consumer that takes one.
+* `integrateTransverse_azimuthalAverage`: for a slice integrable on the disc `‖kT‖ ≤ ktMax`,
+  integrating the azimuthal average against the transverse measure `2 π k_T dk_T` up to `ktMax`
+  is the Lebesgue integral of the vector-argument TMD over that disc, so the Jacobian `2 π k_T`
+  of `TMD.integrateTransverse` is exactly the circle measure.
 
 ## References
 
@@ -174,6 +178,25 @@ theorem tmdAssumptions_azimuthalAverage {f : VectorTmd Flavor} (hf : VectorTmd.A
     TMD.Assumptions (azimuthalAverage f) :=
   let h := VectorTmd.assumptions_iff.mp hf
   TMD.assumptions_iff.mpr ⟨isTmdDensity_azimuthalAverage h.1, tmdRegularity_azimuthalAverage h.2⟩
+
+/-- **The transverse-momentum integral of the azimuthal average is the plane integral.**
+    Integrating the azimuthal average of a vector-argument TMD against the transverse measure
+    `2 π k_T dk_T` over `0 ≤ k_T ≤ ktMax`, as `TMD.integrateTransverse` does, gives the Lebesgue
+    integral of the vector-argument TMD over the disc `‖kT‖ ≤ ktMax` of the transverse plane.
+
+    The integrability of the slice on the disc cannot be dropped: for the slice
+    `w ↦ 1 + w₀ / ‖w‖³` the azimuthal average is `1`, so for `ktMax > 0` the left side is
+    `π ktMax²`, while the slice is not integrable near the origin and the right side is the junk
+    value `0`. -/
+theorem integrateTransverse_azimuthalAverage {f : VectorTmd Flavor} {i : Flavor}
+    {x Q2 ζ ktMax : ℝ}
+    (hf : MeasureTheory.IntegrableOn (f i x · Q2 ζ) (Metric.closedBall 0 ktMax)) :
+    TMD.integrateTransverse (azimuthalAverage f) i x Q2 ζ ktMax =
+      ∫ w in Metric.closedBall 0 ktMax, f i x w Q2 ζ := by
+  rw [setIntegral_closedBall_eq_integral_circleAverageTransverse hf,
+    TMD.integrateTransverse_eq_integral]
+  refine MeasureTheory.setIntegral_congr_fun measurableSet_Icc fun kT hkT => ?_
+  rw [azimuthalAverage_of_kT_nonneg f i hkT.1, smul_eq_mul]
 
 end GTMD
 end Parton

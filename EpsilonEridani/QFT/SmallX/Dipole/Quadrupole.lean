@@ -79,7 +79,7 @@ theorem quadrupoleS_eq_multipoleS (U : WilsonConfiguration Nc)
 /-- The quadrupole operator as an explicit normalised trace. -/
 lemma quadrupoleS_def (U : WilsonConfiguration Nc) (x y z w : EuclideanSpace ℝ (Fin 2)) :
     quadrupoleS U x y z w = (Nc : ℝ)⁻¹ * (trace ((U x : Matrix (Fin Nc) (Fin Nc) ℂ) *
-      star (U y).1 * (U z).1 * star (U w).1)).re := by
+      star (U y).val * (U z).val * star (U w).val)).re := by
   simp [quadrupoleS_eq_multipoleS, multipoleS_def, mul_assoc]
 
 /-- The four-point correlator is the quadrupole operator. -/

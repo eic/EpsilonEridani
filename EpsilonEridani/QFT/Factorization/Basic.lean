@@ -5,12 +5,13 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
 public import EpsilonEridani.QFT.Factorization.Convolution.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
-public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 public import EpsilonEridani.QFT.Factorization.Convolution.Properties
 public import EpsilonEridani.QFT.Factorization.DIS.HardKernel
 public import EpsilonEridani.QFT.Factorization.DIS.LO
+public import EpsilonEridani.QFT.Factorization.DIS.Coefficient
 public import EpsilonEridani.QFT.Factorization.DIS.DiagrammaticHardKernel
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams.YangMillsGaugeData
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams.OneLoopEvaluation

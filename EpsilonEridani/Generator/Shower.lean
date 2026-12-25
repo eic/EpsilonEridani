@@ -33,14 +33,11 @@ the veto chain gives exactly the Sudakov factor of the *true* kernel, the overes
 cancelling identically.  `vetoDensity_eq` restates it as the emission density being
 `K t · Δ_K t`, with the overestimate absent.
 
-`cascade` below is the algorithm that theorem is about.  The correspondence runs one way
-only: the theorem says *if* you draw the next scale from the overestimate's Sudakov and
-accept with the ratio, *then* the result is distributed by the true kernel.  It does not
-certify this code — the gap named in the plan's Phase 2, that the algorithm's output law
-equals the series, is the modelling of the sampler itself: no probability space connects this
-code's draws to that law.  The ordered-integral identity it relies on is
-`EpsilonEridani.OrderedSimplex.setIntegral_descendingRegion_eq_orderedProdIntegral`.  What it
-does buy is that the acceptance rule is pinned rather than tunable: getting it wrong is a bug.
+`cascade` below uses the same veto rule. In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` proves that the scale at
+first acceptance has the true Sudakov law for continuous rates `0 ≤ K ≤ G` with divergent
+integrated true intensity. The stopped Sudakov law for merely measurable rates and the
+connection from the executable `Float` draws to the real-valued law remain open.
 
 The line carrying the whole argument is the rejection branch, which continues **from the
 rejected scale**.  Restarting from the original scale would sample the overestimate's

@@ -43,7 +43,8 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
   Its Minkowski product is `minkowskiProduct_ofTimeAndSpatial_eq` in
   `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions`. It gives
   explicit configurations, such as light-cone frames, in any spacetime with at least two spatial
-  dimensions.
+  dimensions. The constructor is jointly continuous
+  (`EpsilonEridani.continuous_uncurry_ofTimeAndSpatial`).
 
 * The standard basis of four-dimensional Minkowski space indexed by `Fin 4`,
   `Lorentz.Vector.basisFin4 = basis.reindex finSumFinEquiv`, with `e₀` the time direction, and its
@@ -52,6 +53,9 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
   determinant in this basis. The definition and its `_apply_*` lemmas mirror, for real Lorentz
   vectors, Physlib's `Lorentz.ComplexVector.basisFin4` and its `_apply_*` lemmas in
   `Physlib.Relativity.Tensors.ComplexTensor.Vector.Basic`.
+
+* The dimension of the space of Lorentz vectors, `finrank ℝ (Vector d) = 1 + d`
+  (`finrank_eq`), the size of the index type of `Lorentz.Vector.basis`.
 -/
 
 public section
@@ -156,6 +160,21 @@ lemma spatialPart_neg {d : ℕ} (v : Vector d) : (-v).spatialPart = -v.spatialPa
   ext i
   simp
 
+/-- Negating a past timelike vector makes it future timelike. -/
+theorem _root_.EpsilonEridani.norm_spatialPart_neg_lt_timeComponent
+    {d : ℕ} {p : Vector d} (hp : ‖p.spatialPart‖ < -p.timeComponent) :
+    ‖(-p).spatialPart‖ < (-p).timeComponent := by
+  simpa only [spatialPart_neg, norm_neg, timeComponent_neg] using hp
+
+/-- A timelike vector or its negation lies in the future time cone. -/
+theorem _root_.EpsilonEridani.norm_spatialPart_lt_timeComponent_or_neg
+    {d : ℕ} {p : Vector d} (hp : ‖p.spatialPart‖ < |p.timeComponent|) :
+    ‖p.spatialPart‖ < p.timeComponent ∨ ‖(-p).spatialPart‖ < (-p).timeComponent := by
+  rcases le_or_gt 0 p.timeComponent with h | h
+  · exact Or.inl (by simpa only [abs_of_nonneg h] using hp)
+  · exact Or.inr (EpsilonEridani.norm_spatialPart_neg_lt_timeComponent
+      (by simpa only [abs_of_neg h] using hp))
+
 /-- The spatial part of a sum of four-vectors whose spatial parts lie along `n` lies along `n`
 too: if `u.spatialPart = a • n` and `v.spatialPart = b • n`, then
 `(u + v).spatialPart = (a + b) • n`. -/
@@ -178,6 +197,13 @@ def ofTimeAndSpatial {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) : Vect
 lemma ofTimeAndSpatial_def {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) :
     ofTimeAndSpatial x s = ofTemporalComponent x + ofSpatialComponent s := (rfl)
 
+/-- The Lorentz vector constructor is jointly continuous in its time and spatial components. -/
+@[fun_prop]
+theorem _root_.EpsilonEridani.continuous_uncurry_ofTimeAndSpatial {d : ℕ} :
+    Continuous (fun p : ℝ × EuclideanSpace ℝ (Fin d) => ofTimeAndSpatial p.1 p.2) := by
+  simp only [ofTimeAndSpatial_def]
+  fun_prop
+
 @[simp]
 lemma timeComponent_ofTimeAndSpatial_eq {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) :
     (ofTimeAndSpatial x s).timeComponent = x := by
@@ -188,6 +214,47 @@ lemma spatialPart_ofTimeAndSpatial_eq {d : ℕ} (x : ℝ) (s : EuclideanSpace �
     (ofTimeAndSpatial x s).spatialPart = s := by
   ext i
   simp [ofTimeAndSpatial_def, ofTemporalComponent, ofSpatialComponent, apply_sum, basis_apply]
+
+/-- The temporal coordinate of a vector assembled from its time and spatial components. -/
+@[simp low]
+lemma ofTimeAndSpatial_apply_inl {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) (i : Fin 1) :
+    ofTimeAndSpatial x s (Sum.inl i) = x := by
+  fin_cases i
+  exact timeComponent_ofTimeAndSpatial_eq x s
+
+/-- The spatial coordinates of a vector assembled from its time and spatial components. -/
+@[simp]
+lemma ofTimeAndSpatial_apply_inr {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
+    ofTimeAndSpatial x s (Sum.inr i) = s i := by
+  rw [← spatialPart_apply_eq_toCoord, spatialPart_ofTimeAndSpatial_eq]
+
+/-- Assembling time and spatial components commutes with addition. -/
+lemma ofTimeAndSpatial_add {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin d)) :
+    ofTimeAndSpatial (x + y) (s + t) = ofTimeAndSpatial x s + ofTimeAndSpatial y t := by
+  simp only [ofTimeAndSpatial_def, map_add]
+  abel
+
+/-- Assembling time and spatial components commutes with subtraction. -/
+lemma ofTimeAndSpatial_sub {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin d)) :
+    ofTimeAndSpatial (x - y) (s - t) = ofTimeAndSpatial x s - ofTimeAndSpatial y t := by
+  simp only [ofTimeAndSpatial_def, map_sub]
+  abel
+
+/-- Adding two vectors with spatial momentum along the same coordinate axis adds their time
+components and longitudinal momenta. -/
+lemma ofTimeAndSpatial_single_add {d : ℕ} (i : Fin d) (x y z w : ℝ) :
+    ofTimeAndSpatial (x + y) (EuclideanSpace.single i (z + w)) =
+      ofTimeAndSpatial x (EuclideanSpace.single i z) +
+        ofTimeAndSpatial y (EuclideanSpace.single i w) := by
+  rw [← ofTimeAndSpatial_add, ← PiLp.single_add]
+
+/-- Subtracting two vectors with spatial momentum along the same coordinate axis subtracts their
+time components and longitudinal momenta. -/
+lemma ofTimeAndSpatial_single_sub {d : ℕ} (i : Fin d) (x y z w : ℝ) :
+    ofTimeAndSpatial (x - y) (EuclideanSpace.single i (z - w)) =
+      ofTimeAndSpatial x (EuclideanSpace.single i z) -
+        ofTimeAndSpatial y (EuclideanSpace.single i w) := by
+  rw [← ofTimeAndSpatial_sub, ← PiLp.single_sub]
 
 /-- Every vector is assembled from its time component and its spatial part. -/
 @[simp]
@@ -254,6 +321,11 @@ theorem basisFin4_apply_succ (i : Fin 3) :
   have hsucc : i.succ = i.natAdd 1 :=
     Fin.ext (by simp only [Fin.val_succ, Fin.val_natAdd]; omega)
   rw [hsucc, finSumFinEquiv_symm_apply_natAdd]
+
+/-- Lorentz vectors in `d` spatial dimensions form a space of dimension `1 + d`, the size of the
+index type `Fin 1 ⊕ Fin d` of `Lorentz.Vector.basis`. -/
+theorem finrank_eq {d : ℕ} : Module.finrank ℝ (Vector d) = 1 + d := by
+  simp [Module.finrank_eq_card_basis basis]
 
 end Vector
 end Lorentz

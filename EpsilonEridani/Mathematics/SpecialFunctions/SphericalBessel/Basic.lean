@@ -6,12 +6,11 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import EpsilonEridani.Mathematics.Calculus.EvenFunction
-public import EpsilonEridani.Mathematics.SpecialFunctions.Trigonometric.Sinc
 public import EpsilonEridani.Mathematics.Topology.Algebra.GroupWithZero
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Spherical Bessel functions of the first kind

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Tactic.FieldSimp
@@ -45,12 +46,18 @@ zero. The real family is `gegenbauerThreeHalves ℝ`.
 ## Main definitions
 
 * `EpsilonEridani.gegenbauerThreeHalves R n`: the Gegenbauer polynomial `C_n^{(3/2)}` in `R[X]`.
+* `EpsilonEridani.gegenbauerThreeHalvesSequence R`: the family as a `Polynomial.Sequence`.
+* `EpsilonEridani.shiftedGegenbauerThreeHalvesSequence R`: the shifted family
+  `C_n^{(3/2)}(2X - 1)` of the unit interval, as a `Polynomial.Sequence`.
 
 ## Main statements
 
 * `EpsilonEridani.C_mul_gegenbauerThreeHalves_add_two`: the division-free three-term recurrence.
 * `EpsilonEridani.natDegree_gegenbauerThreeHalves`: `C_n^{(3/2)}` has degree `n`.
 * `EpsilonEridani.leadingCoeff_gegenbauerThreeHalves`: its leading coefficient is `(2n + 1)‼ / n!`.
+* `EpsilonEridani.span_range_gegenbauerThreeHalves`,
+  `EpsilonEridani.span_range_shiftedGegenbauerThreeHalvesSequence`: the family, and its shift
+  `C_n^{(3/2)}(2X - 1)` to the unit interval, span every polynomial.
 * `EpsilonEridani.gegenbauerThreeHalves_comp_neg_X`: the parity
   `C_n^{(3/2)}(-X) = (-1)ⁿ C_n^{(3/2)}(X)`.
 * `EpsilonEridani.coeff_gegenbauerThreeHalves_eq_zero_of_odd`: `C_n^{(3/2)}` has only monomials of
@@ -244,6 +251,51 @@ theorem degree_gegenbauerThreeHalves (n : ℕ) : (gegenbauerThreeHalves R n).deg
 theorem leadingCoeff_gegenbauerThreeHalves (n : ℕ) :
     (gegenbauerThreeHalves R n).leadingCoeff = ((2 * n + 1)‼ : ℕ) / (n ! : ℕ) := by
   rw [leadingCoeff, natDegree_gegenbauerThreeHalves, coeff_gegenbauerThreeHalves_self]
+
+/-- The Gegenbauer polynomials of index `3/2` as a `Polynomial.Sequence`, `C_n^{(3/2)}` having
+degree exactly `n`. -/
+noncomputable def gegenbauerThreeHalvesSequence : Polynomial.Sequence R :=
+  ⟨gegenbauerThreeHalves R, degree_gegenbauerThreeHalves R⟩
+
+@[simp]
+theorem gegenbauerThreeHalvesSequence_apply (n : ℕ) :
+    gegenbauerThreeHalvesSequence R n = gegenbauerThreeHalves R n :=
+  (rfl)
+
+/-- **The Gegenbauer polynomials of index `3/2` span all polynomials**, the family having exact
+degrees and invertible leading coefficients. -/
+theorem span_range_gegenbauerThreeHalves :
+    Submodule.span R (Set.range (gegenbauerThreeHalves R)) = ⊤ :=
+  (gegenbauerThreeHalvesSequence R).span fun i =>
+    (leadingCoeff_ne_zero.2 ((gegenbauerThreeHalvesSequence R).ne_zero i)).isUnit
+
+/-- The **shifted Gegenbauer polynomials** `C_n^{(3/2)}(2X - 1)` of index `3/2`, the family in the
+variable of the unit interval, as a `Polynomial.Sequence`: composing with the degree-one polynomial
+`2X - 1` keeps the degree of `C_n^{(3/2)}` exactly `n`. -/
+noncomputable def shiftedGegenbauerThreeHalvesSequence : Polynomial.Sequence R :=
+  ⟨fun n => (gegenbauerThreeHalves R n).comp (C 2 * X - 1), fun n => by
+    have h : (C 2 * X - 1 : R[X]).degree = 1 := by
+      rw [sub_eq_add_neg, ← C_1, ← C_neg, degree_linear two_ne_zero]
+    rw [degree_comp (by rw [h]; exact zero_lt_one), degree_gegenbauerThreeHalves, h, mul_one]⟩
+
+@[simp]
+theorem shiftedGegenbauerThreeHalvesSequence_apply (n : ℕ) :
+    shiftedGegenbauerThreeHalvesSequence R n = (gegenbauerThreeHalves R n).comp (C 2 * X - 1) :=
+  (rfl)
+
+/-- The shifted Gegenbauer polynomial `C_n^{(3/2)}(2X - 1)` evaluated at `x` is `C_n^{(3/2)}`
+evaluated at `2x - 1`. -/
+theorem eval_shiftedGegenbauerThreeHalvesSequence (n : ℕ) (x : R) :
+    (shiftedGegenbauerThreeHalvesSequence R n).eval x =
+      (gegenbauerThreeHalves R n).eval (2 * x - 1) := by
+  simp
+
+/-- **The shifted Gegenbauer polynomials of index `3/2` span all polynomials**, the family having
+exact degrees and invertible leading coefficients. -/
+theorem span_range_shiftedGegenbauerThreeHalvesSequence :
+    Submodule.span R (Set.range (shiftedGegenbauerThreeHalvesSequence R)) = ⊤ :=
+  (shiftedGegenbauerThreeHalvesSequence R).span fun i =>
+    (leadingCoeff_ne_zero.2 ((shiftedGegenbauerThreeHalvesSequence R).ne_zero i)).isUnit
 
 /-! ### Derivatives and the differential equation -/
 

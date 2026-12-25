@@ -5,9 +5,12 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Probability.Moments.Variance
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
 
 /-!
 # The variance of a function with values in a real inner product space
@@ -22,8 +25,10 @@ and it vanishes exactly when `f` is almost everywhere equal to its mean.
 
 For real-valued `f` the first identity is `ProbabilityTheory.variance_eq_sub` and the second is
 `ProbabilityTheory.ae_eq_integral_of_variance_eq_zero`. Mathlib's `ProbabilityTheory.variance`
-is real-valued only; the statements here cover `ℂ`-valued and, more generally,
-Hilbert-space-valued functions, as needed for quantum-mechanical amplitudes. Together with
+is real-valued only. For `ℂ`-valued and, more generally, Hilbert-space-valued functions, as needed
+for quantum-mechanical amplitudes, the identity is Tau Ceti's
+`MeasureTheory.MemLp.integral_norm_sub_integral_sq`; this file adds the characterisation of zero
+mean squared deviation and the bound `‖∫ f dμ‖² ≤ ∫ ‖f‖² dμ`. Together with
 `TauCeti.integral_norm_sub_sq_prod`, which expresses the same quantity as half the mean squared
 distance between two independent samples, they are the moment identities behind the
 coherent/incoherent decomposition of a configuration-averaged cross section.
@@ -43,7 +48,6 @@ probability space, the mean of a quadratic `a X² + b X + c` differs from its va
 
 ## Main results
 
-* `MeasureTheory.MemLp.integral_norm_sub_integral_sq`: `∫ ‖f - ∫ f‖² = ∫ ‖f‖² - ‖∫ f‖²`.
 * `MeasureTheory.MemLp.norm_integral_sq_le_integral_norm_sq`: `‖∫ f‖² ≤ ∫ ‖f‖²` in any real
   normed space; in an inner product space this is the non-negativity of the mean squared
   deviation.
@@ -59,6 +63,9 @@ probability space, the mean of a quadratic `a X² + b X + c` differs from its va
   `EpsilonEridani.ProbabilityTheory.one_le_moment_two_div_moment_one_sq`: for a square-integrable
   random variable of nonzero mean on a probability space, `⟨X²⟩ / ⟨X⟩² = 1 + Var[X] / ⟨X⟩²`,
   hence at least `1`.
+* `EpsilonEridani.ProbabilityTheory.variance_centerMass`: the weighted mean
+  `(∑ i ∈ s, w X) / ∑ i ∈ s, w` of pairwise independent square-integrable random variables `X i`
+  with fixed weights `w i` has variance `(∑ i ∈ s, w² Var[X]) / (∑ i ∈ s, w)²`.
 -/
 
 public section
@@ -71,27 +78,10 @@ namespace MeasureTheory.MemLp
 variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
   {f : α → E}
 
-/-- **The variance as second moment minus squared mean.** For a square-integrable function `f`
-with values in a real inner product space and a probability measure `μ`, the mean squared
-deviation of `f` from its mean is `∫ ‖f‖² dμ - ‖∫ f dμ‖²`. -/
-theorem integral_norm_sub_integral_sq [InnerProductSpace ℝ E] [CompleteSpace E]
-    [IsProbabilityMeasure μ] (hf : MemLp f 2 μ) :
-    ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ = ∫ x, ‖f x‖ ^ 2 ∂μ - ‖∫ x, f x ∂μ‖ ^ 2 := by
-  have hf₁ : Integrable f μ := hf.integrable one_le_two
-  have hsq : Integrable (fun x ↦ ‖f x‖ ^ 2) μ :=
-    (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf
-  have hin : Integrable (fun x ↦ 2 * ⟪∫ y, f y ∂μ, f x⟫) μ :=
-    (hf₁.const_inner _).const_mul 2
-  simp_rw [norm_sub_sq_real, real_inner_comm (∫ y, f y ∂μ)]
-  rw [integral_add (f := fun x ↦ ‖f x‖ ^ 2 - 2 * ⟪∫ y, f y ∂μ, f x⟫) (hsq.sub hin)
-    (integrable_const _), integral_sub hsq hin, integral_const_mul,
-    integral_inner hf₁, real_inner_self_eq_norm_sq, integral_const]
-  simp only [probReal_univ, one_smul]
-  ring
-
 /-- **The squared mean is at most the second moment.** For a square-integrable function `f` with
 values in a real normed space and a probability measure `μ`, `‖∫ f dμ‖² ≤ ∫ ‖f‖² dμ`. In an inner
-product space the difference is the mean squared deviation, see `integral_norm_sub_integral_sq`. -/
+product space the difference is the mean squared deviation, see TauCeti's
+`MeasureTheory.MemLp.integral_norm_sub_integral_sq`. -/
 theorem norm_integral_sq_le_integral_norm_sq [NormedSpace ℝ E] [IsProbabilityMeasure μ]
     (hf : MemLp f 2 μ) : ‖∫ x, f x ∂μ‖ ^ 2 ≤ ∫ x, ‖f x‖ ^ 2 ∂μ := by
   -- `‖∫ f‖ ≤ ∫ ‖f‖`, and `(∫ ‖f‖)² ≤ ∫ ‖f‖²` is the non-negativity of the variance of `‖f‖`.
@@ -108,18 +98,8 @@ normed space and a finite measure `μ`, the integral `∫ ‖f - ∫ f dμ‖² 
 the variance of `f` and `∫ f dμ` is its mean. -/
 theorem integral_norm_sub_integral_sq_eq_zero_iff [NormedSpace ℝ E] [IsFiniteMeasure μ]
     (hf : MemLp f 2 μ) :
-    ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ = 0 ↔ f =ᵐ[μ] fun _ ↦ ∫ y, f y ∂μ := by
-  have hint : Integrable (fun x ↦ ‖f x - ∫ y, f y ∂μ‖ ^ 2) μ :=
-    (memLp_two_iff_integrable_sq_norm (hf.sub (memLp_const _)).aestronglyMeasurable).1
-      (hf.sub (memLp_const _))
-  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
-  constructor
-  · intro h
-    filter_upwards [h] with x hx
-    simpa [sub_eq_zero] using hx
-  · intro h
-    filter_upwards [h] with x hx
-    simp [hx]
+    ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ = 0 ↔ f =ᵐ[μ] fun _ ↦ ∫ y, f y ∂μ :=
+  hf.integral_norm_sub_sq_eq_zero_iff (memLp_const _)
 
 end MeasureTheory.MemLp
 
@@ -181,6 +161,28 @@ theorem one_le_moment_two_div_moment_one_sq (hX : MemLp X 2 μ) (h1 : moment X 1
   exact div_nonneg (variance_nonneg _ _) (sq_nonneg _)
 
 end Probability
+
+section WeightedMean
+
+variable {ι : Type*}
+
+/-- **The variance of a weighted mean.** For random variables `X i`, `i ∈ s`, that are pairwise
+independent and square-integrable, and fixed weights `w i`, the weighted mean
+`s.centerMass w (X · ω) = (∑ i ∈ s, w i X i) / ∑ i ∈ s, w i` has variance
+`(∑ i ∈ s, w i² Var[X i]) / (∑ i ∈ s, w i)²`. When the weights sum to zero the weighted mean is
+`0` by the convention of `Finset.centerMass`, and both sides vanish. -/
+theorem variance_centerMass (s : Finset ι) (w : ι → ℝ) {X : ι → Ω → ℝ}
+    (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hindep : Set.Pairwise ↑s fun i j => X i ⟂ᵢ[μ] X j) :
+    Var[fun ω => s.centerMass w fun i => X i ω; μ] =
+      (∑ i ∈ s, w i ^ 2 * Var[X i; μ]) / (∑ i ∈ s, w i) ^ 2 := by
+  have hfun : (fun ω => s.centerMass w fun i => X i ω) =
+      fun ω => (∑ i ∈ s, w i)⁻¹ * ∑ i ∈ s, w i * X i ω := by
+    ext ω
+    simp [Finset.centerMass, smul_eq_mul]
+  rw [hfun, variance_const_mul, TauCeti.Probability.variance_weighted_coordinate_sum w hX hindep]
+  ring
+
+end WeightedMean
 
 end ProbabilityTheory
 end EpsilonEridani

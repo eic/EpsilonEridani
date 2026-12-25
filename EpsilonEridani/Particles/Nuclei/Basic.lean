@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Data.Nat.Cast.Order.Ring
 
 /-!
@@ -34,6 +35,7 @@ development.
 * `EpsilonEridani.Particles.Nuclei.Nucleus.protonNumber_add_neutronNumber`: `Z + N = A`.
 * `EpsilonEridani.Particles.Nuclei.Nucleus.cast_massNumber_pos`: `0 < A` after casting to an
   ordered semiring such as `ℝ`.
+* `EpsilonEridani.Particles.Nuclei.Nucleus.one_le_cast_massNumber`: `1 ≤ A` after the same cast.
 * `EpsilonEridani.Particles.Nuclei.Nucleus.isIsoscalar_iff_protonNumber_eq_neutronNumber`: a
   nucleus is isoscalar exactly when `Z = N`.
 
@@ -90,6 +92,12 @@ lemma cast_massNumber_pos {α : Type*} [Semiring α] [PartialOrder α] [IsOrdere
     [Nontrivial α] : (0 : α) < nuc.massNumber :=
   Nat.cast_pos.2 nuc.massNumber_pos
 
+/-- The mass number of a nucleus is at least one in any ordered additive monoid with one of
+characteristic zero, for instance as a real number. -/
+lemma one_le_cast_massNumber {α : Type*} [AddMonoidWithOne α] [PartialOrder α]
+    [AddLeftMono α] [ZeroLEOneClass α] [CharZero α] : (1 : α) ≤ nuc.massNumber :=
+  Nat.one_le_cast.2 nuc.massNumber_pos
+
 /-- The mass number of a nucleus is nonzero. As a simp lemma it also discharges `(A : α) ≠ 0`
 for a cast into a characteristic-zero type, which `simp` first reduces to `A ≠ 0`. -/
 @[simp]
@@ -130,6 +138,17 @@ theorem isIsoscalar_iff_cast_protonNumber_eq_cast_neutronNumber {α : Type*}
     [AddMonoidWithOne α] [CharZero α] :
     nuc.IsIsoscalar ↔ (nuc.protonNumber : α) = nuc.neutronNumber := by
   rw [isIsoscalar_iff_protonNumber_eq_neutronNumber, Nat.cast_inj]
+
+/-- A nucleus is isoscalar exactly when its proton fraction `Z / A`, cast into a
+characteristic-zero field, for instance the reals, is one half. -/
+theorem isIsoscalar_iff_cast_protonNumber_div_cast_massNumber_eq_inv_two {α : Type*} [Field α]
+    [CharZero α] : nuc.IsIsoscalar ↔ (nuc.protonNumber : α) / nuc.massNumber = 2⁻¹ := by
+  -- Clear the denominator `A ≠ 0`, then compare `2 Z = A` with `Z = 2⁻¹ A` in `α`.
+  rw [isIsoscalar_def, div_eq_iff (by simp), ← Nat.cast_inj (R := α)]
+  push_cast
+  constructor <;> intro h
+  · simp [← h]
+  · simp [h]
 
 /-- A nucleus that is not isoscalar has a nonzero proton excess `Z - N` in any
 characteristic-zero additive group, for instance as a real number. -/

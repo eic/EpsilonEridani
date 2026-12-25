@@ -8,6 +8,9 @@ module
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.CircleAverage
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 /-!
 
 # The circle average on the transverse plane
@@ -42,6 +45,10 @@ Mathlib's circle average, with no parton-physics content.
 * `stronglyMeasurable_circleAverageTransverse`: the average of a strongly
   measurable function is strongly measurable in the radius; the transport of
   `MeasureTheory.StronglyMeasurable.circleAverage`.
+* `setIntegral_closedBall_eq_integral_circleAverageTransverse`: the integral of a function
+  integrable on the disc `‖w‖ ≤ R` of the transverse plane, with Lebesgue measure, is
+  `∫_{0 ≤ r ≤ R} 2 π r · circleAverageTransverse g r`; the transport of
+  `MeasureTheory.IntegrableOn.setIntegral_closedBall_eq_integral_circleAverage`.
 -/
 
 @[expose] public section
@@ -125,6 +132,7 @@ lemma circleAverageTransverse_eq_zero_of_odd_on_circle {g : Transverse → E} {R
     the transverse transport of `MeasureTheory.StronglyMeasurable.circleAverage`, which is what
     carries measurability of the transverse-momentum slices of a `VectorTmd` to regularity of
     their azimuthal average. -/
+@[fun_prop]
 lemma stronglyMeasurable_circleAverageTransverse {g : Transverse → E}
     (hg : MeasureTheory.StronglyMeasurable g) :
     MeasureTheory.StronglyMeasurable (circleAverageTransverse g) := by
@@ -132,6 +140,26 @@ lemma stronglyMeasurable_circleAverageTransverse {g : Transverse → E}
   -- of the radius that the measurability statement is about.
   rw [funext (circleAverageTransverse_def g)]
   exact (hg.comp_measurable Complex.orthonormalBasisOneI.repr.continuous.measurable).circleAverage 0
+
+/-- **Polar integration over a transverse disc.** The integral, with Lebesgue measure, of a
+    function integrable on the disc `‖w‖ ≤ R` of the transverse plane is the integral over
+    `0 ≤ r ≤ R` of `2 π r` times its circle average at radius `r`: the transverse transport of
+    `MeasureTheory.IntegrableOn.setIntegral_closedBall_eq_integral_circleAverage` along the
+    measure-preserving coordinates `Complex.orthonormalBasisOneI.repr`. -/
+theorem setIntegral_closedBall_eq_integral_circleAverageTransverse {g : Transverse → E} {R : ℝ}
+    (hg : MeasureTheory.IntegrableOn g (Metric.closedBall 0 R)) :
+    ∫ w in Metric.closedBall 0 R, g w =
+      ∫ r in Set.Icc 0 R, (2 * Real.pi * r) • circleAverageTransverse g r := by
+  let e := Complex.orthonormalBasisOneI.repr
+  have he : MeasureTheory.MeasurePreserving e := e.measurePreserving
+  -- The coordinates carry the disc of `ℂ` onto the transverse disc.
+  have hball : e ⁻¹' Metric.closedBall 0 R = Metric.closedBall 0 R := by simp
+  have hg' : MeasureTheory.IntegrableOn (fun z => g (e z)) (Metric.closedBall 0 R) := by
+    rw [← hball]
+    exact (he.integrableOn_comp_preimage e.toMeasurableEquiv.measurableEmbedding).mpr hg
+  rw [← he.setIntegral_preimage_emb e.toMeasurableEquiv.measurableEmbedding, hball,
+    hg'.setIntegral_closedBall_eq_integral_circleAverage]
+  simp only [circleAverageTransverse_def, e]
 
 end GTMD
 end Parton

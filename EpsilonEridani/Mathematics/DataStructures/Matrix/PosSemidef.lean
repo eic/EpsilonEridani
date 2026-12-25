@@ -8,10 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Tactic.Linarith
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 
 
 /-!
-# Entrywise bounds and real/complex transfer for positive-semidefinite matrices
+# Entrywise bounds, real/complex transfer and block criteria for positive-semidefinite matrices
 
 This file proves entrywise bounds for positive-semidefinite matrices and transfers positive
 semidefiniteness from a matrix over `RCLike 𝕜` to its entrywise real part, and between a real
@@ -19,10 +20,16 @@ matrix and its image under `ℝ → 𝕜`. It also records that a diagonal entry
 positive-semidefinite matrix is at most its trace, and that a diagonal matrix unit `single i i r`
 is positive semidefinite exactly when `0 ≤ r`; `single i i 1` is the density matrix of a pure
 basis state.
+A `2 × 2` hermitian matrix with real diagonal `a`, `c` and off-diagonal entry `b` is positive
+semidefinite exactly when `0 ≤ a`, `0 ≤ c` and `‖b‖ ^ 2 ≤ a * c`; this tests a single `2 × 2`
+block. A matrix `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ` with `0 ≤ c`, whose compressions satisfy
+`Vᵢᴴ M Vᵢ = d • Nᵢ` with `0 < d`, is positive semidefinite exactly when every block `Nᵢ` is; this
+is how the positivity of a block-diagonal spin-density matrix is read off its blocks.
 
 A positive-semidefinite matrix `M` over `RCLike 𝕜` carries two entrywise bounds:
 
-* `Matrix.PosSemidef.re_apply_self_nonneg`: `0 ≤ re (M i i)`;
+* `Matrix.PosSemidef.re_apply_self_nonneg` (in `TauCeti.Analysis.Matrix.PosSemidef.Basic`):
+  `0 ≤ re (M i i)`;
 * `Matrix.PosSemidef.two_mul_norm_apply_le`: `2 * ‖M i j‖ ≤ re (M i i) + re (M j j)`.
 
 The second is the arithmetic-mean form of the Cauchy-Schwarz bound `Matrix.PosSemidef.normSq_le`
@@ -45,9 +52,9 @@ principal-submatrix form `Matrix.PosSemidef.of_submatrix_dotProduct_mulVec_nonne
 
 For a Hermitian `M` and a real vector `x`, `xᵀ (Re M) x = Re (xᴴ M x)`. This is how a real
 Gaussian kernel `(a, b) ↦ exp (-c ‖a - b‖²)` on a real inner-product space inherits positivity
-from its complex counterpart through `Matrix.PosSemidef.map_re`; that kernel lemma is recorded in
-`EpsilonEridani/Mathematics/DataStructures/Matrix/GaussianKernel.lean`, where it feeds the
-admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
+from its complex counterpart through `Matrix.PosSemidef.map_rclikeRe`; that kernel lemma is
+recorded in `EpsilonEridani/Mathematics/DataStructures/Matrix/GaussianKernel.lean`, where it feeds
+the admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 `EpsilonEridani/QFT/SmallX/Dipole/Amplitude.lean`.
 
 ## Main results
@@ -55,19 +62,25 @@ admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.PosSemidef.of_submatrix_dotProduct_mulVec_nonneg`: a hermitian matrix whose principal
   submatrices on finite families of indices have nonnegative quadratic forms is positive
   semidefinite.
-- `Matrix.PosSemidef.re_apply_self_nonneg`: nonnegativity of the real part of the diagonal.
 - `Matrix.PosSemidef.two_mul_norm_apply_le`: the entrywise arithmetic-mean bound over `RCLike`.
 - `Matrix.PosSemidef.sq_apply_le`: the entrywise geometric-mean bound over `ℝ`.
 - `Matrix.PosSemidef.two_mul_abs_apply_le`: the real specialisation of the arithmetic-mean bound.
 - `Matrix.re_star_ofReal_dotProduct_mulVec_ofReal`: the real part of the quadratic form of a
   matrix over `𝕜` on a real vector is the quadratic form of its entrywise real part.
-- `Matrix.PosSemidef.map_re`: the entrywise real part of a positive-semidefinite matrix is
+- `Matrix.PosSemidef.map_rclikeRe`: the entrywise real part of a positive-semidefinite matrix is
   positive semidefinite.
 - `Matrix.re_star_dotProduct_map_ofReal_mulVec`: the real part of the quadratic form of a real
   matrix on a vector over `𝕜`, split along the real and imaginary parts of the vector.
 - `Matrix.posSemidef_map_ofReal_iff`: positive semidefiniteness is unchanged by `ℝ → 𝕜`.
+- `Matrix.posSemidef_fin_two_iff`: a `2 × 2` hermitian matrix with real diagonal is positive
+  semidefinite exactly when its diagonal is nonnegative and `‖b‖ ^ 2 ≤ a * c`.
+- `Matrix.posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`: if `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ` with
+  `0 ≤ c` and `Vᵢᴴ M Vᵢ = d • Nᵢ` with `0 < d`, then `M` is positive semidefinite exactly when
+  every `Nᵢ` is.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
+- `Matrix.posSemidef_fin_three_xz_iff`: positive semidefiniteness of a `3 × 3` matrix with real
+  entries coupling only its first and last coordinates.
 
 ## Implementation notes
 
@@ -75,15 +88,20 @@ The arithmetic-mean bound is stated over `RCLike 𝕜` because a genuinely compl
 needs it: the off-diagonal entries of a spin density matrix carry the vector polarization in
 their imaginary parts.
 
-These lemmas are stated for a general index type rather than for `Fin n`, and are candidates
-for upstreaming: the `RCLike` lemmas (`re_apply_self_nonneg`, `two_mul_norm_apply_le`, the
-quadratic-form identities, `map_re`, `posSemidef_map_ofReal_iff`) and their real specialisations
-`sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`, and the
+These lemmas are stated for a general index type rather than for `Fin n`, with one exception:
+the `2 × 2` criterion `posSemidef_fin_two_iff` is specific to `Fin 2`. All of them are
+candidates for upstreaming: the `RCLike` lemmas (`two_mul_norm_apply_le`, the quadratic-form
+identities, `map_rclikeRe`, which generalises Tau Ceti's complex `Matrix.PosSemidef.map_re`,
+`posSemidef_map_ofReal_iff`, `posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`) and the real
+specialisations `sq_apply_le` and `two_mul_abs_apply_le` to `Mathlib/Analysis/Matrix/PosDef.lean`;
+`posSemidef_fin_two_iff` to `TauCeti/Analysis/Matrix/PosSemidef/FinTwo.lean`, beside the
+real-off-diagonal `Matrix.posSemidef_fin_two_ofReal_iff` it extends and the
+`IsHermitian.posSemidef_iff_trace_nonneg_and_det_nonneg` criterion its proof uses; and the
 ring-level lemmas (`of_submatrix_dotProduct_mulVec_nonneg`, `apply_self_le_trace`,
 `posSemidef_single_self_iff`) to `Mathlib/LinearAlgebra/Matrix/PosDef.lean`.
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -112,11 +130,6 @@ open scoped ComplexOrder
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The diagonal entries of a positive-semidefinite matrix have nonnegative real part. -/
-lemma PosSemidef.re_apply_self_nonneg {M : Matrix n n 𝕜} (hM : M.PosSemidef) (i : n) :
-    0 ≤ re (M i i) :=
-  (RCLike.nonneg_iff.mp hM.diag_nonneg).1
-
 /-- **Entrywise arithmetic-mean bound for a positive-semidefinite matrix.**
 Twice the norm of an entry is bounded by the sum of the (real) diagonal entries of its row and
 column. This is the arithmetic-mean form of the Cauchy-Schwarz bound
@@ -140,7 +153,7 @@ lemma re_star_ofReal_dotProduct_mulVec_ofReal [Fintype n] (M : Matrix n n 𝕜) 
   simp only [mul_re, ofReal_re, ofReal_im, zero_mul, mul_zero, sub_zero]
 
 /-- The entrywise real part of a positive-semidefinite matrix is positive semidefinite. -/
-lemma PosSemidef.map_re {M : Matrix n n 𝕜} (hM : M.PosSemidef) :
+lemma PosSemidef.map_rclikeRe {M : Matrix n n 𝕜} (hM : M.PosSemidef) :
     (M.map re).PosSemidef := by
   -- On a real vector, the quadratic form of `M.map re` is the real part of that of `M`
   -- (`Matrix.re_star_ofReal_dotProduct_mulVec_ofReal`).
@@ -165,7 +178,7 @@ lemma re_star_dotProduct_map_ofReal_mulVec [Fintype n] (M : Matrix n n ℝ) (x :
 `ℝ → 𝕜` is. -/
 lemma posSemidef_map_ofReal_iff {M : Matrix n n ℝ} :
     (M.map ((↑) : ℝ → 𝕜)).PosSemidef ↔ M.PosSemidef := by
-  refine ⟨fun h => by simpa [Matrix.map_map, Function.comp_def] using h.map_re, fun h => ?_⟩
+  refine ⟨fun h => by simpa [Matrix.map_map, Function.comp_def] using h.map_rclikeRe, fun h => ?_⟩
   refine PosSemidef.of_submatrix_dotProduct_mulVec_nonneg (h.1.map _ fun z => by simp)
     fun {ι : Type} _ v x => ?_
   have hM' := h.submatrix v
@@ -174,6 +187,45 @@ lemma posSemidef_map_ofReal_iff {M : Matrix n n ℝ} :
   rw [Matrix.submatrix_map, RCLike.nonneg_iff, re_star_dotProduct_map_ofReal_mulVec]
   exact ⟨add_nonneg (by simpa using hM'.dotProduct_mulVec_nonneg _)
     (by simpa using hM'.dotProduct_mulVec_nonneg _), hH.im_star_dotProduct_mulVec_self x⟩
+
+/-- **Positive semidefiniteness of a `2 × 2` hermitian matrix.** A `2 × 2` matrix with real
+diagonal entries `a`, `c` and off-diagonal entries `b`, `star b` is positive semidefinite exactly
+when both diagonal entries are nonnegative and `‖b‖ ^ 2 ≤ a * c`. This extends
+`Matrix.posSemidef_fin_two_ofReal_iff`, whose off-diagonal entry is real, to an off-diagonal entry
+in `𝕜`. -/
+lemma posSemidef_fin_two_iff (a c : ℝ) (b : 𝕜) :
+    (!![(a : 𝕜), b; star b, (c : 𝕜)]).PosSemidef ↔ 0 ≤ a ∧ 0 ≤ c ∧ ‖b‖ ^ 2 ≤ a * c := by
+  have hH : (!![(a : 𝕜), b; star b, (c : 𝕜)]).IsHermitian := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [conjTranspose_apply]
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hc, hb⟩ ↦ ?_⟩
+  · have ha := h.re_apply_self_nonneg 0
+    have hc := h.re_apply_self_nonneg 1
+    have hb := h.normSq_le 0 1
+    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, RCLike.ofReal_re]
+      at ha hc hb
+    exact ⟨ha, hc, by rwa [RCLike.normSq_eq_def'] at hb⟩
+  · rw [hH.posSemidef_iff_trace_nonneg_and_det_nonneg, trace_fin_two, det_fin_two]
+    simp only [of_apply, cons_val_zero, cons_val_one, cons_val_fin_one, RCLike.star_def,
+      RCLike.mul_conj]
+    norm_cast
+    constructor <;> nlinarith
+
+/-- **Positive semidefiniteness through a block decomposition.** If
+`M = c • ∑ i, V i * N i * (V i)ᴴ` and `(V i)ᴴ * M * V i = d • N i` for every `i`, with real
+`0 ≤ c` and `0 < d`, then `M` is positive semidefinite exactly when every block `N i` is. This is
+how positivity of a matrix is read off its diagonal blocks in a basis adapted to the
+decomposition, the columns of the `V i` spanning the block subspaces. -/
+lemma posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose [Fintype n] {m ι : Type*} [Fintype m]
+    [Fintype ι] {M : Matrix n n 𝕜} {V : ι → Matrix n m 𝕜} {N : ι → Matrix m m 𝕜} {c d : ℝ}
+    (hc : 0 ≤ c) (hd : 0 < d) (hM : M = c • ∑ i, V i * N i * (V i)ᴴ)
+    (hN : ∀ i, (V i)ᴴ * M * V i = d • N i) :
+    M.PosSemidef ↔ ∀ i, (N i).PosSemidef := by
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · have := (h.conjTranspose_mul_mul_same (V i)).smul (inv_nonneg.2 hd.le)
+    rwa [hN, smul_smul, inv_mul_cancel₀ hd.ne', one_smul] at this
+  · rw [hM]
+    exact (posSemidef_sum _ fun i _ ↦ (h i).mul_mul_conjTranspose_same (V i)).smul hc
 
 end RCLike
 
@@ -210,5 +262,27 @@ lemma posSemidef_single_self_iff {R : Type*} [Ring R] [PartialOrder R] [StarRing
     (single i i r).PosSemidef ↔ 0 ≤ r := by
   rw [← diagonal_single, posSemidef_diagonal_iff]
   exact Pi.single_nonneg
+
+/-- A symmetric `3 × 3` matrix with real entries, coupling only its first and last coordinates
+(its `xz` block, in coordinates `x, y, z`), is positive semidefinite exactly when its diagonal
+entries and the minor `p r - q²` of that block are non-negative. It is also valid when the matrix
+is regarded as a matrix over any `RCLike` field. -/
+lemma posSemidef_fin_three_xz_iff {𝕜 : Type*} [RCLike 𝕜] {p s r q : ℝ} :
+    (!![(p : 𝕜), 0, (q : 𝕜); 0, (s : 𝕜), 0; (q : 𝕜), 0, (r : 𝕜)]).PosSemidef ↔
+      0 ≤ p ∧ 0 ≤ s ∧ 0 ≤ r ∧ q ^ 2 ≤ p * r := by
+  -- reorder the coordinates as `(x, z) ⊕ y`, which makes the matrix block diagonal, and apply
+  -- the `2 × 2` criterion to the `xz` block
+  have h : (!![(p : 𝕜), 0, (q : 𝕜); 0, (s : 𝕜), 0; (q : 𝕜), 0, (r : 𝕜)]).submatrix
+      (finSumFinEquiv.trans (Equiv.swap 1 2)) (finSumFinEquiv.trans (Equiv.swap 1 2)) =
+      fromBlocks !![(p : 𝕜), (q : 𝕜); (q : 𝕜), (r : 𝕜)] 0 0 (diagonal ![(s : 𝕜)]) := by
+    -- evaluate both sides entrywise, computing the reindexing through `Equiv.swap_apply_def`
+    ext (i | i) (j | j) <;>
+      simp only [submatrix_apply, Equiv.trans_apply, finSumFinEquiv_apply_left,
+        finSumFinEquiv_apply_right] <;>
+      fin_cases i <;> fin_cases j <;> simp [Equiv.swap_apply_def]
+  rw [← posSemidef_submatrix_equiv, h, posSemidef_fromBlocks_zero₁₂_zero₂₁_iff,
+    posSemidef_diagonal_iff, Fin.forall_fin_one, posSemidef_fin_two_ofReal_iff,
+    Matrix.cons_val_zero, RCLike.ofReal_nonneg]
+  tauto
 
 end Matrix
