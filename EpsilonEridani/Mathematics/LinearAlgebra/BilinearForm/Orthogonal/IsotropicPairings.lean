@@ -32,7 +32,7 @@ direction in the complement.
 
 public section
 
-namespace EpsilonEridani
+namespace EpsilonEridani.IsotropicPairings
 
 open LinearMap
 
@@ -148,4 +148,4 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerat
     dsimp only [d]
     ring
 
-end EpsilonEridani
+end EpsilonEridani.IsotropicPairings
