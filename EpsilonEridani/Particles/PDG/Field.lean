@@ -169,12 +169,7 @@ theorem parseNat_toDigits (n : ℕ) : parseNat (Nat.toDigits 10 n) = some n := b
 /-- Leading zeros do not change the value of a string of digits. -/
 theorem parseNat_replicate_zero_append (k : ℕ) {l : List Char} (hl : l ≠ []) :
     parseNat (List.replicate k '0' ++ l) = parseNat l := by
-  have h0 : ∀ c ∈ List.replicate k '0', c.isDigit = true := by
-    intro c hc; rw [List.eq_of_mem_replicate hc]; rfl
-  simp only [parseNat_eq_ofDigitChars, List.isEmpty_append, List.all_append,
-    Nat.ofDigitChars_append, Nat.ofDigitChars_replicate_zero, Nat.mul_zero,
-    List.all_eq_true.mpr h0, Bool.true_and, List.isEmpty_eq_false_iff.mpr hl, Bool.and_false,
-    Bool.not_false]
+  simp [parseNat_eq_ofDigitChars, Nat.ofDigitChars_append, hl]
 
 /-- A string of digits with an optional leading `-`, read as an integer. -/
 @[expose] def parseInt : List Char → Option ℤ
