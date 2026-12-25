@@ -297,6 +297,19 @@ theorem tensorForceOperatorAt_tensorForceOperatorAt_apply (a : Fin 3 → ℝ) {�
     LinearMap.smul_apply, LinearMap.smul_apply, (symmetrizer_apply_eq_self_iff χ).2 hχ]
   module
 
+/-- On the spin triplet the tensor operator at a unit vector `n` satisfies
+`S₁₂(n)² χ = 8 χ - 2 S₁₂(n) χ`: the case `n · n = 1` of
+`tensorForceOperatorAt_tensorForceOperatorAt_apply`. -/
+theorem tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one
+    {n : EuclideanSpace ℝ (Fin 3)} (hn : ‖n‖ = 1) {χ : ℂ² ⊗[ℂ] ℂ²}
+    (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    tensorForceOperatorAt n.ofLp (tensorForceOperatorAt n.ofLp χ) =
+      (8 : ℂ) • χ - (2 : ℂ) • tensorForceOperatorAt n.ofLp χ := by
+  have h1 : n.ofLp ⬝ᵥ n.ofLp = 1 := by
+    simpa [hn] using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) n
+  rw [tensorForceOperatorAt_tensorForceOperatorAt_apply _ hχ, h1, Complex.ofReal_one, one_pow,
+    mul_one, mul_one]
+
 /-! ### The total spin -/
 
 /-- The tensor operator in terms of the total spin `S` of the pair, the angular momentum of
@@ -622,7 +635,8 @@ theorem exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply
   have h := MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq Complex.ofRealHom a
   simp only [Complex.ofRealHom_eq_coe, Fintype.card_fin, Nat.cast_ofNat] at h
   simp only [map_sum, MvPolynomial.smul_eval, Fintype.card_fin, h, tensorForceOperatorAt_eq_sum,
-    LinearMap.sum_apply, LinearMap.smul_apply, inner_sum, inner_smul_right, mul_comm]
+    LinearMap.sum_apply, LinearMap.smul_apply, inner_sum, inner_smul_right]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 variable (μ : Measure ℝ³) [μ.IsAddHaarMeasure]
 
@@ -672,11 +686,9 @@ theorem integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorA
       inner ℂ (tensorForceOperatorAt (x : ℝ³).ofLp χ')
         (tensorForceOperatorAt (x : ℝ³).ofLp χ) =
       8 * inner ℂ χ' χ - 2 * inner ℂ χ' (tensorForceOperatorAt (x : ℝ³).ofLp χ) := by
-    have h1 : (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp = 1 := by
-      simpa using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) (x : ℝ³)
     rw [(LinearMap.isSymmetric_iff_isSelfAdjoint _).2 (isSelfAdjoint_tensorForceOperatorAt _),
-      tensorForceOperatorAt_tensorForceOperatorAt_apply _ hχ, h1, Complex.ofReal_one, one_pow,
-      mul_one, mul_one, inner_sub_right, inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²),
+      tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one (by simp) hχ,
+      inner_sub_right, inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²),
       inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²)]
   simp_rw [h]
   rw [integral_sub (integrable_const _), integral_const_mul, integral_const_mul,

@@ -237,20 +237,24 @@ theorem tripletD1Wave_eq_zero_of_mem_antisymmetricTensors (w : ℝ → ℝ) {χ 
     tensorForceOperatorAt_mul_antisymmetrizer]
   simp
 
-/-- On the sphere of radius `r > 0`, the `³S₁` wave function is the constant
-`(u(r) / (√(4π) r)) χ`. -/
-theorem tripletS1Wave_apply_smul (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r)
-    (n : sphere (0 : ℝ³) 1) :
-    tripletS1Wave u χ (r • (n : ℝ³)) = ((u r / (√(4 * π) * r) : ℝ) : ℂ) • χ := by
-  simp [tripletS1Wave_apply, norm_smul, abs_of_pos hr]
+/-- On the sphere of radius `|r|`, the `³S₁` wave function is the constant
+`(u(|r|) / (√(4π) |r|)) χ`. -/
+theorem tripletS1Wave_apply_smul (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) (n : sphere (0 : ℝ³) 1) :
+    tripletS1Wave u χ (r • (n : ℝ³)) = ((u |r| / (√(4 * π) * |r|) : ℝ) : ℂ) • χ := by
+  simp [tripletS1Wave_apply, norm_smul]
 
-/-- On the sphere of radius `r > 0`, the `³D₁` wave function is `(w(r) / (√(4π) √8 r)) S₁₂(n) χ`
-at the direction `n`. -/
-theorem tripletD1Wave_apply_smul (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r)
-    (n : sphere (0 : ℝ³) 1) :
+/-- On the sphere of radius `|r|`, the `³D₁` wave function is
+`(w(|r|) / (√(4π) √8 |r|)) S₁₂(n) χ` at the direction `n`: the tensor operator is even in the
+direction. -/
+theorem tripletD1Wave_apply_smul (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) (n : sphere (0 : ℝ³) 1) :
     tripletD1Wave w χ (r • (n : ℝ³)) =
-      ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) • tensorForceOperatorAt (n : ℝ³).ofLp χ := by
-  simp [tripletD1Wave_apply, norm_smul, abs_of_pos hr, smul_smul, hr.ne']
+      ((w |r| / (√(4 * π) * (√8 * |r|)) : ℝ) : ℂ) • tensorForceOperatorAt (n : ℝ³).ofLp χ := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  have hsq : (((|r| : ℝ) : ℂ)⁻¹ * (r : ℂ)) ^ 2 = 1 := by
+    rw [mul_pow, inv_pow, ← Complex.ofReal_pow, ← Complex.ofReal_pow, sq_abs,
+      inv_mul_cancel₀ (by exact_mod_cast pow_ne_zero 2 hr)]
+  simp [tripletD1Wave_apply, norm_smul, smul_smul, tensorForceOperatorAt_smul, hsq]
 
 /-! ### The tensor operator between the two channels -/
 
@@ -291,11 +295,8 @@ theorem tensorForceOperator_tripletD1Wave (w : ℝ → ℝ) {χ : ℂ² ⊗[ℂ]
   rcases eq_or_ne x 0 with rfl | hx
   · rw [Pi.add_apply, tripletS1Wave_apply_zero, tripletD1Wave_apply_zero, add_zero]
     simp
-  have h1 : (‖x‖⁻¹ • x).ofLp ⬝ᵥ (‖x‖⁻¹ • x).ofLp = 1 := by
-    simpa [norm_smul, hx] using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) (‖x‖⁻¹ • x)
   rw [tensorForceOperator_apply, tripletD1Wave_apply, map_smul,
-    tensorForceOperatorAt_tensorForceOperatorAt_apply _ hχ, h1, Complex.ofReal_one, one_pow,
-    mul_one, mul_one]
+    tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one (by simp [norm_smul, hx]) hχ]
   simp only [Pi.add_apply, tripletS1Wave_apply, tripletD1Wave_apply, Pi.smul_apply, smul_eq_mul]
   match_scalars
   · have hx' : (‖x‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 hx
@@ -468,51 +469,52 @@ theorem integral_toSphere_inner_tripletS1Wave_tripletS1Wave (u' u : ℝ → ℝ)
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletS1Wave u' χ' (r • (n : ℝ³)))
         (tripletS1Wave u χ (r • (n : ℝ³))) ∂μ.toSphere =
       μ.toSphere.real univ / (4 * π) * (u' r * u r / r ^ 2) * inner ℂ χ' χ := by
-  simp only [tripletS1Wave_apply_smul _ _ hr, inner_smul_left (E := ℂ² ⊗[ℂ] ℂ²),
+  simp only [tripletS1Wave_apply_smul, abs_of_pos hr, inner_smul_left (E := ℂ² ⊗[ℂ] ℂ²),
     inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²), integral_const, Complex.real_smul, Complex.conj_ofReal]
   have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   push_cast
   rw [← ofReal_sqrt_four_mul_pi_sq]
   field_simp
 
-/-- On the sphere of radius `r > 0`, the inner product of the `³S₁` and `³D₁` wave functions at
-the direction `n` is `(u(r) / (√(4π) r)) (w(r) / (√(4π) √8 r)) ⟪χ', S₁₂(n) χ⟫`. -/
+/-- On the sphere of radius `|r|`, the inner product of the `³S₁` and `³D₁` wave functions at the
+direction `n` is `(u(|r|) / (√(4π) |r|)) (w(|r|) / (√(4π) √8 |r|)) ⟪χ', S₁₂(n) χ⟫`. -/
 theorem inner_tripletS1Wave_apply_smul_tripletD1Wave_apply_smul (u w : ℝ → ℝ)
-    (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) (n : sphere (0 : ℝ³) 1) :
+    (χ' χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) (n : sphere (0 : ℝ³) 1) :
     inner ℂ (tripletS1Wave u χ' (r • (n : ℝ³))) (tripletD1Wave w χ (r • (n : ℝ³))) =
-      ((u r / (√(4 * π) * r) : ℝ) : ℂ) * ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) *
+      ((u |r| / (√(4 * π) * |r|) : ℝ) : ℂ) * ((w |r| / (√(4 * π) * (√8 * |r|)) : ℝ) : ℂ) *
         inner ℂ χ' (tensorForceOperatorAt (n : ℝ³).ofLp χ) := by
-  rw [tripletS1Wave_apply_smul _ _ hr, tripletD1Wave_apply_smul _ _ hr,
+  rw [tripletS1Wave_apply_smul, tripletD1Wave_apply_smul,
     inner_smul_left (E := ℂ² ⊗[ℂ] ℂ²), inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²),
     Complex.conj_ofReal, mul_assoc]
 
-/-- On the sphere of radius `r > 0`, the inner product of two `³D₁` wave functions at the
-direction `n` is `(w'(r) / (√(4π) √8 r)) (w(r) / (√(4π) √8 r)) ⟪S₁₂(n) χ', S₁₂(n) χ⟫`. -/
+/-- On the sphere of radius `|r|`, the inner product of two `³D₁` wave functions at the direction
+`n` is `(w'(|r|) / (√(4π) √8 |r|)) (w(|r|) / (√(4π) √8 |r|)) ⟪S₁₂(n) χ', S₁₂(n) χ⟫`. -/
 theorem inner_tripletD1Wave_apply_smul_tripletD1Wave_apply_smul (w' w : ℝ → ℝ)
-    (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) (n : sphere (0 : ℝ³) 1) :
+    (χ' χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) (n : sphere (0 : ℝ³) 1) :
     inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³))) (tripletD1Wave w χ (r • (n : ℝ³))) =
-      ((w' r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) * ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ) *
+      ((w' |r| / (√(4 * π) * (√8 * |r|)) : ℝ) : ℂ) *
+        ((w |r| / (√(4 * π) * (√8 * |r|)) : ℝ) : ℂ) *
         inner ℂ (tensorForceOperatorAt (n : ℝ³).ofLp χ')
           (tensorForceOperatorAt (n : ℝ³).ofLp χ) := by
-  rw [tripletD1Wave_apply_smul _ _ hr, tripletD1Wave_apply_smul _ _ hr,
+  rw [tripletD1Wave_apply_smul, tripletD1Wave_apply_smul,
     inner_smul_left (E := ℂ² ⊗[ℂ] ℂ²), inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²),
     Complex.conj_ofReal, mul_assoc]
 
-/-- The `³S₁` and `³D₁` wave functions are orthogonal on every sphere of radius `r > 0`. -/
+/-- The `³S₁` and `³D₁` wave functions are orthogonal on every sphere centred at the origin. -/
 theorem integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero (u w : ℝ → ℝ)
-    (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) :
+    (χ' χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletS1Wave u χ' (r • (n : ℝ³)))
         (tripletD1Wave w χ (r • (n : ℝ³))) ∂μ.toSphere = 0 := by
-  simp_rw [inner_tripletS1Wave_apply_smul_tripletD1Wave_apply_smul _ _ _ _ hr]
+  simp_rw [inner_tripletS1Wave_apply_smul_tripletD1Wave_apply_smul]
   rw [integral_const_mul, integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero, mul_zero]
 
-/-- The `³D₁` and `³S₁` wave functions are orthogonal on every sphere of radius `r > 0`. -/
+/-- The `³D₁` and `³S₁` wave functions are orthogonal on every sphere centred at the origin. -/
 theorem integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero (w u : ℝ → ℝ)
-    (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) :
+    (χ' χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletD1Wave w χ' (r • (n : ℝ³)))
         (tripletS1Wave u χ (r • (n : ℝ³))) ∂μ.toSphere = 0 := by
   simp_rw [← inner_conj_symm (tripletD1Wave w χ' _)]
-  rw [integral_conj, integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ u w χ χ' hr,
+  rw [integral_conj, integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ u w χ χ' r,
     map_zero]
 
 /-- The angular integral of the inner product of two `³D₁` wave functions on the sphere of radius
@@ -524,7 +526,7 @@ theorem integral_toSphere_inner_tripletD1Wave_tripletD1Wave (w' w : ℝ → ℝ)
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³)))
         (tripletD1Wave w χ (r • (n : ℝ³))) ∂μ.toSphere =
       μ.toSphere.real univ / (4 * π) * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
-  simp_rw [inner_tripletD1Wave_apply_smul_tripletD1Wave_apply_smul _ _ _ _ hr]
+  simp_rw [inner_tripletD1Wave_apply_smul_tripletD1Wave_apply_smul, abs_of_pos hr]
   rw [integral_const_mul,
     integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorAt_apply μ χ' hχ]
   have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
@@ -532,20 +534,20 @@ theorem integral_toSphere_inner_tripletD1Wave_tripletD1Wave (w' w : ℝ → ℝ)
   rw [← ofReal_sqrt_eight_sq, ← ofReal_sqrt_four_mul_pi_sq]
   field_simp
 
-/-- On the sphere of radius `r > 0`, the `³S₁` wave function depends continuously on the
+/-- On the sphere of radius `|r|`, the `³S₁` wave function depends continuously on the
 direction. -/
-theorem continuous_tripletS1Wave_apply_smul (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ}
-    (hr : 0 < r) : Continuous fun n : sphere (0 : ℝ³) 1 ↦ tripletS1Wave u χ (r • (n : ℝ³)) := by
-  simp_rw [tripletS1Wave_apply_smul _ _ hr]
+theorem continuous_tripletS1Wave_apply_smul (u : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) :
+    Continuous fun n : sphere (0 : ℝ³) 1 ↦ tripletS1Wave u χ (r • (n : ℝ³)) := by
+  simp_rw [tripletS1Wave_apply_smul]
   exact continuous_const
 
-/-- On the sphere of radius `r > 0`, the `³D₁` wave function depends continuously on the
+/-- On the sphere of radius `|r|`, the `³D₁` wave function depends continuously on the
 direction. -/
-theorem continuous_tripletD1Wave_apply_smul (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ}
-    (hr : 0 < r) : Continuous fun n : sphere (0 : ℝ³) 1 ↦ tripletD1Wave w χ (r • (n : ℝ³)) := by
-  simp_rw [tripletD1Wave_apply_smul _ _ hr]
+theorem continuous_tripletD1Wave_apply_smul (w : ℝ → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) :
+    Continuous fun n : sphere (0 : ℝ³) 1 ↦ tripletD1Wave w χ (r • (n : ℝ³)) := by
+  simp_rw [tripletD1Wave_apply_smul]
   exact ((continuous_tensorForceOperatorAt_apply χ).comp continuous_subtypeVal).const_smul
-    ((w r / (√(4 * π) * (√8 * r)) : ℝ) : ℂ)
+    ((w |r| / (√(4 * π) * (√8 * |r|)) : ℝ) : ℂ)
 
 /-- The angular integral of the inner product of two sums of a `³S₁` and a `³D₁` wave function on
 the sphere of radius `r > 0`, for `χ` in the spin triplet: the channels are orthogonal, so
@@ -557,10 +559,10 @@ theorem integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave (u' w' u w : ℝ
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ ((tripletS1Wave u' χ' + tripletD1Wave w' χ') (r • (n : ℝ³)))
         ((tripletS1Wave u χ + tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
       μ.toSphere.real univ / (4 * π) * ((u' r * u r + w' r * w r) / r ^ 2) * inner ℂ χ' χ := by
-  have hS' := continuous_tripletS1Wave_apply_smul u' χ' hr
-  have hD' := continuous_tripletD1Wave_apply_smul w' χ' hr
-  have hS := continuous_tripletS1Wave_apply_smul u χ hr
-  have hD := continuous_tripletD1Wave_apply_smul w χ hr
+  have hS' := continuous_tripletS1Wave_apply_smul u' χ' r
+  have hD' := continuous_tripletD1Wave_apply_smul w' χ' r
+  have hS := continuous_tripletS1Wave_apply_smul u χ r
+  have hD := continuous_tripletD1Wave_apply_smul w χ r
   have hSS := (hS'.inner (𝕜 := ℂ) hS).integrable_of_compactSpace (μ := μ.toSphere)
   have hSD := (hS'.inner (𝕜 := ℂ) hD).integrable_of_compactSpace (μ := μ.toSphere)
   have hDS := (hD'.inner (𝕜 := ℂ) hS).integrable_of_compactSpace (μ := μ.toSphere)
@@ -568,19 +570,19 @@ theorem integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave (u' w' u w : ℝ
   simp_rw [Pi.add_apply, inner_add_left, inner_add_right]
   rw [integral_add (hSS.fun_add hSD) (hDS.fun_add hDD), integral_add hSS hSD, integral_add hDS hDD,
     integral_toSphere_inner_tripletS1Wave_tripletS1Wave μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ hr,
-    integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero μ _ _ _ _ hr,
+    integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ r,
+    integral_toSphere_inner_tripletD1Wave_tripletS1Wave_eq_zero μ _ _ _ _ r,
     integral_toSphere_inner_tripletD1Wave_tripletD1Wave μ _ _ _ hχ hr]
   ring
 
-/-- The `³S₁`-`³S₁` matrix element of the tensor operator on the sphere of radius `r > 0`
+/-- The `³S₁`-`³S₁` matrix element of the tensor operator on every sphere centred at the origin
 vanishes: `S₁₂` maps the `³S₁` channel into the `³D₁` channel. -/
 theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletS1Wave_eq_zero
-    (u' u : ℝ → ℝ) (χ' χ : ℂ² ⊗[ℂ] ℂ²) {r : ℝ} (hr : 0 < r) :
+    (u' u : ℝ → ℝ) (χ' χ : ℂ² ⊗[ℂ] ℂ²) (r : ℝ) :
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletS1Wave u' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletS1Wave u χ) (r • (n : ℝ³))) ∂μ.toSphere = 0 := by
   rw [tensorForceOperator_tripletS1Wave,
-    integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ hr]
+    integral_toSphere_inner_tripletS1Wave_tripletD1Wave_eq_zero μ _ _ _ _ r]
 
 /-- The `³D₁`-`³S₁` matrix element of the tensor operator on the sphere of radius `r > 0`:
 `∫_{S²} ⟪ψ_D(w', χ'), S₁₂ ψ_S(u, χ)⟫ = √8 (|S²| / 4π) (w'(r) u(r) / r²) ⟪χ', χ⟫`. -/
@@ -603,6 +605,8 @@ theorem integral_toSphere_inner_tripletS1Wave_tensorForceOperator_tripletD1Wave 
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletS1Wave u' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
       √8 * (μ.toSphere.real univ / (4 * π)) * (u' r * w r / r ^ 2) * inner ℂ χ' χ := by
+  -- Write the bra as the channel sum `ψ_S(u', χ') + ψ_D(0, χ')` and apply the channel-sum
+  -- integral.
   rw [tensorForceOperator_tripletD1Wave _ hχ, ← add_zero (tripletS1Wave u' χ'),
     ← tripletD1Wave_zero_left χ',
     integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr]
@@ -617,6 +621,8 @@ theorem integral_toSphere_inner_tripletD1Wave_tensorForceOperator_tripletD1Wave 
     ∫ n : sphere (0 : ℝ³) 1, inner ℂ (tripletD1Wave w' χ' (r • (n : ℝ³)))
         (tensorForceOperator (tripletD1Wave w χ) (r • (n : ℝ³))) ∂μ.toSphere =
       -2 * (μ.toSphere.real univ / (4 * π)) * (w' r * w r / r ^ 2) * inner ℂ χ' χ := by
+  -- Write the bra as the channel sum `ψ_S(0, χ') + ψ_D(w', χ')` and apply the channel-sum
+  -- integral.
   rw [tensorForceOperator_tripletD1Wave _ hχ, ← zero_add (tripletD1Wave w' χ'),
     ← tripletS1Wave_zero_left χ',
     integral_toSphere_inner_tripletS1Wave_add_tripletD1Wave μ _ _ _ _ χ' hχ hr]
