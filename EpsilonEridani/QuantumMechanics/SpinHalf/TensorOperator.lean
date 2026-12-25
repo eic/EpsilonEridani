@@ -75,8 +75,8 @@ degree two:
   (`exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply`), so on the unit
   sphere the matrix elements of `S₁₂(n)` are spherical harmonics of degree two;
 * hence `∫_{S²} S₁₂(n) χ dσ(n) = 0` for the sphere measure `σ = μ.toSphere` of an additive Haar
-  measure (`integral_toSphere_tensorForceOperatorAt_apply`), and, for `χ` in the spin triplet,
-  where `S₁₂(n)² = 8 - 2 S₁₂(n)` at a unit vector `n`
+  measure (`integral_toSphere_tensorForceOperatorAt_apply_eq_zero`), and, for `χ` in the spin
+  triplet, where `S₁₂(n)² = 8 - 2 S₁₂(n)` at a unit vector `n`
   (`tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one`),
   `∫_{S²} ⟪S₁₂(n) χ', S₁₂(n) χ⟫ dσ(n) = 8 |S²| ⟪χ', χ⟫`
   (`integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorAt_apply`).
@@ -285,7 +285,8 @@ theorem tensorForceOperatorAt_mul_self (a : Fin 3 → ℝ) :
   module
 
 /-- On the spin triplet the tensor operator at a unit vector `n` satisfies
-`S₁₂(n)² χ = 8 χ - 2 S₁₂(n) χ`, so its eigenvalues there are `2` and `-4`. -/
+`S₁₂(n)² χ = 8 χ - 2 S₁₂(n) χ`, so its eigenvalues there lie among the roots `2` and `-4` of
+`x² + 2 x - 8`. -/
 theorem tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one
     {n : EuclideanSpace ℝ (Fin 3)} (hn : ‖n‖ = 1) {χ : ℂ² ⊗[ℂ] ℂ²}
     (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
@@ -611,16 +612,6 @@ theorem continuous_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²) :
   simpa using differentiable_toContinuousLinearMap_tensorForceOperatorAt.continuous.clm_apply
     (continuous_const (y := χ))
 
-/-- The traceless quadratic `3 Xᵢ Xⱼ - δᵢⱼ r²` evaluates to the coefficient of `σᵢ ⊗ σⱼ` in
-`S₁₂(a)`. -/
-private theorem eval_tracelessQuadratic {R : Type*} [CommRing R] (f : ℝ →+* R)
-    (a : Fin 3 → ℝ) (i j : Fin 3) :
-    MvPolynomial.eval (fun k ↦ f (a k))
-      (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
-      (if i = j then MvPolynomial.normSq (Fin 3) R else 0)) =
-      f (3 * a i * a j - if i = j then a ⬝ᵥ a else 0) := by
-  split_ifs <;> simp [dotProduct, Fin.sum_univ_three, sq, mul_assoc, map_ofNat]
-
 /-- **The orbital character of the tensor operator.** Every matrix element `⟪χ', S₁₂(r) χ⟫` of
 the quadratic tensor operator `S₁₂(r) = |r|² S₁₂(r̂)` is a harmonic homogeneous polynomial of
 degree two in the relative position `r`. On the unit sphere the matrix elements of `S₁₂(r̂)` are
@@ -636,8 +627,12 @@ theorem exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply
       (if i = j then MvPolynomial.normSq (Fin 3) ℂ else 0)),
     Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _
       (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j), fun a ↦ ?_⟩
-  have h := eval_tracelessQuadratic Complex.ofRealHom a
-  simp only [Complex.ofRealHom_eq_coe] at h
+  have h (i j : Fin 3) : MvPolynomial.eval (fun k ↦ (a k : ℂ))
+      (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
+        (if i = j then MvPolynomial.normSq (Fin 3) ℂ else 0)) =
+      ((3 * a i * a j - if i = j then a ⬝ᵥ a else 0 : ℝ) : ℂ) := by
+    rw [MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq]
+    split_ifs <;> simp [dotProduct, Fin.sum_univ_three, sq]
   simp only [map_sum, MvPolynomial.smul_eval, h, tensorForceOperatorAt_eq_sum, LinearMap.sum_apply,
     LinearMap.smul_apply, inner_sum, inner_smul_right, mul_comm]
 
@@ -653,7 +648,7 @@ private theorem integrable_toSphere_tensorForceOperatorAt_apply (χ : ℂ² ⊗[
 /-- **The angular average of the tensor operator vanishes**: `∫_{S²} S₁₂(n) χ dσ(n) = 0`, since
 each coefficient `3 nᵢ nⱼ - δᵢⱼ` of `S₁₂(n)` is a spherical harmonic of degree two. Here `σ` is
 the sphere measure `μ.toSphere` of an additive Haar measure `μ` on `ℝ³`. -/
-theorem integral_toSphere_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²) :
+theorem integral_toSphere_tensorForceOperatorAt_apply_eq_zero (χ : ℂ² ⊗[ℂ] ℂ²) :
     ∫ x : sphere (0 : ℝ³) 1,
       tensorForceOperatorAt (x : ℝ³).ofLp χ ∂μ.toSphere = 0 := by
   -- The coefficient of `σᵢ ⊗ σⱼ` is a harmonic homogeneous quadratic, which integrates to zero.
@@ -664,8 +659,8 @@ theorem integral_toSphere_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²
     refine (integral_congr_ae (ae_of_all _ fun x ↦ ?_)).trans
       (MvPolynomial.integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ
         (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j) two_ne_zero)
-    rw [MvPolynomial.sphereEval_apply]
-    exact (eval_tracelessQuadratic (RingHom.id ℝ) _ i j).symm
+    rw [MvPolynomial.sphereEval_apply, MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq]
+    split_ifs <;> simp [dotProduct, Fin.sum_univ_three, sq]
   have hi (i j : Fin 3) : Integrable (fun x : sphere (0 : ℝ³) 1 ↦
       ((3 * (x : ℝ³) i * (x : ℝ³) j -
         if i = j then (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp
@@ -681,11 +676,11 @@ theorem integral_toSphere_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²
 
 /-- The angular average of every matrix element of the tensor operator vanishes:
 `∫_{S²} ⟪χ', S₁₂(n) χ⟫ dσ(n) = 0`. -/
-theorem integral_toSphere_inner_tensorForceOperatorAt_apply (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
+theorem integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
     ∫ x : sphere (0 : ℝ³) 1,
       inner ℂ χ' (tensorForceOperatorAt (x : ℝ³).ofLp χ) ∂μ.toSphere = 0 := by
   rw [integral_inner (integrable_toSphere_tensorForceOperatorAt_apply μ χ),
-    integral_toSphere_tensorForceOperatorAt_apply, inner_zero_right]
+    integral_toSphere_tensorForceOperatorAt_apply_eq_zero, inner_zero_right]
 
 /-- The angular average of `⟪S₁₂(n) χ', S₁₂(n) χ⟫` for `χ` in the spin triplet:
 `∫_{S²} ⟪S₁₂(n) χ', S₁₂(n) χ⟫ dσ(n) = 8 |S²| ⟪χ', χ⟫`, where `|S²|` is the total mass of the sphere
@@ -705,7 +700,7 @@ theorem integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorA
       inner_sub_right, inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²), inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²)]
   simp_rw [h]
   rw [integral_sub (integrable_const _), integral_const_mul, integral_const_mul,
-    integral_toSphere_inner_tensorForceOperatorAt_apply, integral_const]
+    integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero, integral_const]
   · simp [Measure.real]
     ring
   · exact ((integrable_toSphere_tensorForceOperatorAt_apply μ χ).const_inner χ').const_mul 2

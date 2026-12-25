@@ -46,7 +46,8 @@ of the harmonic homogeneous polynomials of degree `l` in three variables.
   homogeneous polynomials of degree `l` form a space of dimension `2 l + 1`.
 * `MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule`: in `n` variables the
   traceless quadratics `n Xᵢ Xⱼ - δᵢⱼ r²` are harmonic, from `Δ (Xᵢ Xⱼ) = 2 δᵢⱼ`
-  (`MvPolynomial.laplacian_X_mul_X`).
+  (`MvPolynomial.laplacian_X_mul_X`); `MvPolynomial.eval_card_nsmul_X_mul_X_sub_ite_normSq`
+  evaluates them.
 
 ## References
 
@@ -183,5 +184,13 @@ theorem card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule {R : Type*} [Com
     · exact Submodule.zero_mem _
   · rw [map_sub, map_nsmul, laplacian_X_mul_X]
     split_ifs <;> simp [laplacian_normSq, nsmul_eq_mul, mul_comm]
+
+/-- The traceless quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n` variables evaluates at `f` to
+`n fᵢ fⱼ - δᵢⱼ ∑ₖ fₖ²`. -/
+theorem eval_card_nsmul_X_mul_X_sub_ite_normSq {R : Type*} [CommRing R] [DecidableEq σ]
+    (f : σ → R) (i j : σ) :
+    eval f (Fintype.card σ • (X i * X j) - (if i = j then normSq σ R else 0)) =
+      Fintype.card σ * f i * f j - if i = j then ∑ k, f k ^ 2 else 0 := by
+  split_ifs <;> simp [eval_normSq, nsmul_eq_mul, mul_assoc]
 
 end MvPolynomial
