@@ -49,17 +49,17 @@ theorem continuousLinearMapOfClassMonoidHom_apply (φ : F) (z : E) :
     continuousLinearMapOfClassMonoidHom (R := R) φ z = φ z := (rfl)
 
 /-- A unit in a monoid of continuous linear operators acts by a continuous linear equivalence. -/
-def Units.continuousLinearEquivOfClass (u : Fˣ) : E ≃L[R] E :=
+def continuousLinearEquivOfUnit (u : Fˣ) : E ≃L[R] E :=
   ContinuousLinearEquiv.ofUnit (Units.map continuousLinearMapOfClassMonoidHom u)
 
 /-- The continuous linear equivalence applies the underlying operator of the unit. -/
 @[simp]
-theorem Units.continuousLinearEquivOfClass_apply (u : Fˣ) (z : E) :
-    Units.continuousLinearEquivOfClass (R := R) u z = (u : F) z := (rfl)
+theorem continuousLinearEquivOfUnit_apply (u : Fˣ) (z : E) :
+    continuousLinearEquivOfUnit (R := R) u z = (u : F) z := (rfl)
 
 /-- The inverse equivalence applies the underlying operator of the inverse unit. -/
 @[simp]
-theorem Units.continuousLinearEquivOfClass_symm_apply (u : Fˣ) (z : E) :
-    (Units.continuousLinearEquivOfClass (R := R) u).symm z = (↑u⁻¹ : F) z := (rfl)
+theorem continuousLinearEquivOfUnit_symm_apply (u : Fˣ) (z : E) :
+    (continuousLinearEquivOfUnit (R := R) u).symm z = (↑u⁻¹ : F) z := (rfl)
 
 end EpsilonEridani
