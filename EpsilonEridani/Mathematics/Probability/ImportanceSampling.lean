@@ -59,12 +59,15 @@ Without normalisation or integrability, the extended second moment
   does, twice the second moment of `g`'s weight is at most the second moment of `h`'s weight plus
   the second moment of `g`'s weight under `h`'s law. It drives the optimality of channel weights in
   `EpsilonEridani.Mathematics.Probability.MultiChannel`.
+* `weightSecondMoment_le_of_le`: hence, if the second moment of `g`'s weight is finite and not
+  exceeded by its second moment under `h`'s law, it is at most the second moment of `h`'s weight.
 * `memLp_weight_two_iff_weightSecondMoment_ne_top`: the weight is square-integrable exactly when
   its second moment under the proposal law is finite.
 
 For a normalised proposal vanishing only where `f` does and a square-integrable weight,
 `variance_weight_eq_toReal_weightSecondMoment_sub` gives the variance as that second moment minus
-`(∫ f dμ)²`.
+`(∫ f dμ)²`, so for two such proposals the smaller second moment has the smaller variance
+(`variance_weight_le_of_weightSecondMoment_le`).
 
 For an integrable target density `f` and the estimator built from draws `X i`:
 
@@ -324,7 +327,7 @@ theorem variance_weight_eq_toReal_weightSecondMoment_sub (hg : AEMeasurable g μ
 where `f` does, twice the extended second moment of `g`'s weight under its own law is at most the
 second moment of `h`'s weight under `h`'s law plus the second moment of `g`'s weight under `h`'s
 law. Hence `g`'s weight has the smaller second moment whenever its second moment under `h`'s law
-does not exceed the one under its own and is finite. -/
+does not exceed the one under its own and is finite (`weightSecondMoment_le_of_le`). -/
 theorem two_mul_weightSecondMoment_le {h : α → ℝ≥0∞} (hf : AEMeasurable f μ)
     (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) (hfh : ∀ᵐ x ∂μ, h x = 0 → f x = 0) :
     2 * weightSecondMoment f g (μ.withDensity g) ≤
@@ -341,6 +344,36 @@ theorem two_mul_weightSecondMoment_le {h : α → ℝ≥0∞} (hf : AEMeasurable
   rw [← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, ← lintegral_add_left' hmh]
   refine lintegral_mono_ae ?_
   filter_upwards [hfh] with x hfhx using two_mul_mul_ofReal_weight_sq_le hfhx
+
+/-- **Comparing second moments through a cross moment.** If the extended second moment of `g`'s
+weight is finite and its second moment under `h`'s law does not exceed it, then `g`'s weight has
+a second moment at most that of `h`'s weight, for any proposal `h` vanishing only where `f` does.
+-/
+theorem weightSecondMoment_le_of_le {h : α → ℝ≥0∞} (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) (hfh : ∀ᵐ x ∂μ, h x = 0 → f x = 0)
+    (hle : weightSecondMoment f g (μ.withDensity h) ≤ weightSecondMoment f g (μ.withDensity g))
+    (hM : weightSecondMoment f g (μ.withDensity g) ≠ ∞) :
+    weightSecondMoment f g (μ.withDensity g) ≤ weightSecondMoment f h (μ.withDensity h) := by
+  refine ENNReal.le_of_add_le_add_right hM ?_
+  calc _ = 2 * weightSecondMoment f g (μ.withDensity g) := (two_mul _).symm
+    _ ≤ _ := two_mul_weightSecondMoment_le hf hg hh hfh
+    _ ≤ _ := by gcongr
+
+/-- **Comparing variances through second moments.** For normalised proposal densities `g` and `h`
+that vanish only where `f` does, with `h`'s weight square-integrable, if the extended second moment
+of `g`'s weight is at most that of `h`'s weight, then so is its variance. -/
+theorem variance_weight_le_of_weightSecondMoment_le {h : α → ℝ≥0∞} (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) (hh : AEMeasurable h μ) (hg1 : ∫⁻ x, g x ∂μ = 1)
+    (hh1 : ∫⁻ x, h x ∂μ = 1) (hfg : ∀ᵐ x ∂μ, g x = 0 → f x = 0)
+    (hfh : ∀ᵐ x ∂μ, h x = 0 → f x = 0)
+    (hle : weightSecondMoment f g (μ.withDensity g) ≤ weightSecondMoment f h (μ.withDensity h))
+    (hwh : MemLp (weight f h) 2 (μ.withDensity h)) :
+    variance (weight f g) (μ.withDensity g) ≤ variance (weight f h) (μ.withDensity h) := by
+  have hMh := (memLp_weight_two_iff_weightSecondMoment_ne_top hf hh).1 hwh
+  have hwg := (memLp_weight_two_iff_weightSecondMoment_ne_top hf hg).2 (ne_top_of_le_ne_top hMh hle)
+  rw [variance_weight_eq_toReal_weightSecondMoment_sub hg hg1 hfg hwg,
+    variance_weight_eq_toReal_weightSecondMoment_sub hh hh1 hfh hwh]
+  exact sub_le_sub_right (ENNReal.toReal_mono hMh hle) _
 
 /-- **The variance of the importance weight.** For a normalised proposal density `g` that vanishes
 only where `f` does and whose weight is square-integrable, the variance of the weight is
