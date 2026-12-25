@@ -149,6 +149,14 @@ theorem posSemidef_reInFrame {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.PosSemi
   have := hρ.map_rclikeRe.mul_mul_conjTranspose_same (F : Matrix (Fin 3) (Fin 3) ℝ)
   rwa [h, conjTranspose_eq_transpose_of_trivial, ← reInFrame_def] at this
 
+/-- The components of a Hermitian matrix in any frame form a symmetric real matrix. -/
+theorem isSymm_reInFrame {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : ρ.IsHermitian) :
+    (reInFrame F ρ).IsSymm := by
+  have h := isHermitian_mul_mul_conjTranspose (F : Matrix (Fin 3) (Fin 3) ℝ)
+    (hρ.map Complex.re fun z ↦ by simp)
+  rw [conjTranspose_eq_transpose_of_trivial, ← reInFrame_def] at h
+  exact h.isSymm
+
 /-- A real matrix `R` of components in the frame `F`, carried back to the fixed basis as
 `Fᵀ R F`, has components `R` in the frame `F`. -/
 -- `simp↓`: the post-order simp lemma `Matrix.map_ofReal_mul` would first split the `map` over
@@ -494,10 +502,9 @@ theorem lambda_mem_polarizationRegion {ρ : Matrix (Fin 3) (Fin 3) ℂ} (hρ : �
   rw [← one_add_lambdaTheta_add_two_mul_lambdaPhi F ρ hD.ne'] at hy
   refine ⟨by linarith, abs_le.mpr ⟨by linarith, by linarith⟩, ?_⟩
   -- the minor condition is the Cauchy-Schwarz bound `ρ_xz² ≤ ρ_xx ρ_zz`, over `N²`
-  have hsymm : reInFrame F ρ 2 0 = reInFrame F ρ 0 2 := by
-    simpa using hR.isHermitian.apply 0 2
   rw [one_sub_lambdaTheta F ρ hD.ne', one_add_lambdaTheta_sub_two_mul_lambdaPhi F ρ hD.ne',
-    lambdaThetaPhi_def, hsymm, div_pow, mul_div_assoc', div_mul_div_comm, ← sq]
+    lambdaThetaPhi_def, (isSymm_reInFrame F hρ.isHermitian).apply 0 2, div_pow,
+    mul_div_assoc', div_mul_div_comm, ← sq]
   refine div_le_div_of_nonneg_right ?_ (sq_nonneg _)
   nlinarith [hR.sq_apply_le 0 2]
 
