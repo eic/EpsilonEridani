@@ -172,8 +172,9 @@ a moment-space system whose anomalous-dimension matrix at `N` is flavour blind. 
 flavour `i` of `h`, the difference of the moments of the favoured and the unfavoured combination
 is a non-singlet combination (`favoredSubUnfavoredVector_mem_nonSingletSector`), so it evolves
 alone: its derivative in the log scale is the coupling `α_s / (2π)` times the quark-quark entry
-`qq` times the difference itself. Where the quark and the antiquark of `i` are both valence
-constituents of `h`, or neither is, the combination is not non-singlet
+`qq` times the difference itself. No integrability of the moment integrands is needed, since at
+a net valence flavour each combination is a single species. Where the quark and the antiquark of
+`i` are both valence constituents of `h`, or neither is, the combination is not non-singlet
 (`favoredSubUnfavoredVector_mem_nonSingletSector_iff`). -/
 theorem IsMomentSolution.hasDerivAt_zMoment_favored_sub_zMoment_unfavored {Hadron Flavor : Type}
     [Fintype Flavor] [DecidableEq Flavor] {S : DglapMomentSystem (Species Flavor)} {N : ℂ}
@@ -181,10 +182,7 @@ theorem IsMomentSolution.hasDerivAt_zMoment_favored_sub_zMoment_unfavored {Hadro
     {D : Frag Hadron (Species Flavor)} {n : ℕ} {h : Hadron}
     (hD : IsMomentSolution S N fun τ s => ((zMoment D n h s (Real.exp τ) : ℝ) : ℂ))
     {valence : Hadron → Finset (Species Flavor)} {i : Flavor}
-    (hi : IsNetValenceFlavor valence h i)
-    (hint : ∀ τ, ∀ s ∈ flavorPair i,
-      MeasureTheory.IntegrableOn (fun z => z ^ n * D h s z (Real.exp τ)) (Set.Icc 0 1))
-    (τ : ℝ) :
+    (hi : IsNetValenceFlavor valence h i) (τ : ℝ) :
     HasDerivAt (fun τ => ((zMoment (favored valence D) n h i (Real.exp τ) -
         zMoment (unfavored valence D) n h i (Real.exp τ) : ℝ) : ℂ))
       (((S.alphaSLogScale τ / (2 * Real.pi) : ℝ) : ℂ) * qq *
@@ -194,9 +192,13 @@ theorem IsMomentSolution.hasDerivAt_zMoment_favored_sub_zMoment_unfavored {Hadro
       zMoment (unfavored valence D) n h i (Real.exp τ) : ℝ) : ℂ) =
         favoredSubUnfavoredVector valence h i ⬝ᵥ
           fun s => ((zMoment D n h s (Real.exp τ) : ℝ) : ℂ) := fun τ => by
-    rw [zMoment_favored_sub_zMoment_unfavored (hint τ), favoredSubUnfavoredVector_dotProduct,
-      favoredSubUnfavoredVector_dotProduct]
-    simp only [Complex.ofReal_sub, Complex.ofReal_sum]
+    rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩
+    · simp only [zMoment, favored_eq_of_quark_mem hq hq', unfavored_eq_of_quark_mem hq hq',
+        favoredSubUnfavoredVector_eq_of_quark_mem hq hq', sub_dotProduct, single_dotProduct,
+        one_mul, Complex.ofReal_sub]
+    · simp only [zMoment, favored_eq_of_antiquark_mem hq' hq, unfavored_eq_of_antiquark_mem hq' hq,
+        favoredSubUnfavoredVector_eq_of_antiquark_mem hq' hq, sub_dotProduct, single_dotProduct,
+        one_mul, Complex.ofReal_sub]
   simp only [key]
   exact hD.hasDerivAt_dotProduct_of_mem_nonSingletSector hS
     (favoredSubUnfavoredVector_mem_nonSingletSector hi) τ
