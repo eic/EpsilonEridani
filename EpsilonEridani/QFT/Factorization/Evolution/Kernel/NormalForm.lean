@@ -12,6 +12,7 @@ public import EpsilonEridani.Mathematics.Topology.Algebra.Support
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Mathlib.Analysis.Distribution.TestFunction
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
+import TauCeti.Logic.Function.DependsOn
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.Distribution
 
@@ -95,6 +96,9 @@ converges.
 * `KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne`: the pairing is the
   coefficient functional `ofRegular r + p • plusOneMinus + deltaAtOne d` of
   `EpsilonEridani.QFT.Factorization.Convolution.Functional`.
+* `KernelForm.dependsOn_pairing`, `KernelForm.pairing_apply_smul`: the pairing depends only on
+  the values of the test function on `(0, 1]` and is homogeneous in it, as the scheme-change
+  theorems of `EpsilonEridani.QFT.Factorization.Theorems.Framework.SchemeChange` require.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
 * `KernelForm.pairing_eq_integral_of_apply_one_eq_zero`: on a test function vanishing at `z = 1`
@@ -188,6 +192,22 @@ theorem pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne (P : KernelForm) :
   simp only [pairing_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     CoefficientFunctional.ofRegular_apply, CoefficientFunctional.deltaAtOne_apply,
     intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
+
+/-- A kernel in normal form depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_pairing (P : KernelForm) : DependsOn P.pairing (Ioc 0 1) := by
+  rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
+  exact (((CoefficientFunctional.dependsOn_ofRegular _).add (dependsOn_plusOneMinus.smul _)).add
+    (CoefficientFunctional.dependsOn_deltaAtOne _)).mono
+    (union_subset (union_subset subset_rfl subset_rfl) (singleton_subset_iff.mpr ⟨one_pos, le_rfl⟩))
+
+/-- A kernel in normal form is homogeneous on arbitrary test functions. -/
+@[simp]
+theorem pairing_apply_smul (P : KernelForm) (c : ℝ) (φ : ℝ → ℝ) :
+    P.pairing (c • φ) = c * P.pairing φ := by
+  rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, CoefficientFunctional.ofRegular_apply_smul,
+    plusOneMinus_apply_smul, CoefficientFunctional.deltaAtOne_apply_smul]
+  ring
 
 /-- The Mellin moment `M[P](N) = ⟨P, z ^ (N - 1)⟩` of a kernel, at a real index `N`. Quark
 number is the moment at `N = 1` and the momentum fraction the moment at `N = 2`: this is the

@@ -170,6 +170,11 @@ theorem pgq_deltaCoeff : (pgq c).deltaCoeff = 0 :=
 theorem pqg_regular : (pqg c).regular = fun z => c.tF * (z ^ 2 + (1 - z) ^ 2) :=
   (rfl)
 
+/-- The regular part of the quark-in-gluon kernel is continuous, including at the endpoints. -/
+theorem continuous_pqg_regular : Continuous (pqg c).regular := by
+  rw [pqg_regular]
+  fun_prop
+
 @[simp]
 theorem pqg_plusCoeff : (pqg c).plusCoeff = 0 :=
   (rfl)
