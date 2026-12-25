@@ -22,6 +22,9 @@ Minkowski volume form, using the existing four-slash trace identity and PhyslibA
 `spaceTime.γ.Slash.slash` and the volume form normalized by ε₀₁₂₃ = −1,
 the coefficient is `4 i`.
 
+The spin tensor times `i` is half the commutator of two slashes in reverse order
+(`I_smul_endEquivMatrix_sigmaMatrix`).
+
 These identities are used in massless chiral-current spin traces. We also relate the
 upper-component slash in `spaceTime.γ.Slash` to Physlib’s lowered-component slash by
 similarity, so the trace identities apply in the latter convention as well.
@@ -215,5 +218,15 @@ theorem trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash (u v w z :
         (⟪u, z⟫ₘ : ℂ) * ⟪v, w⟫ₘ) := by
   simpa [← mul_assoc, spaceTime.γ.Trace.slash_mul_slash_mul_slash_mul_slash_trace] using
     trace_diracSlashProd [u, v, w, z]
+
+/-- The spin tensor in the Dirac representation, times `i`, is half the commutator of the
+lowered-index slashes in reverse order, `i σ^{vw} = (/w /v - /v /w) / 2`. -/
+theorem I_smul_endEquivMatrix_sigmaMatrix (v w : Vector 3) :
+    I • Fermion.Dirac.endEquivMatrix (sigmaMatrix v w) =
+      (2⁻¹ : ℂ) • (Fermion.Dirac.Slash.slash w * Fermion.Dirac.Slash.slash v -
+        Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash w) := by
+  simp only [sigmaMatrix_def, map_smul, map_sub, map_mul, Fermion.Dirac.Slash.slash, smul_smul]
+  rw [show I * (I / 2) = -(2⁻¹ : ℂ) by rw [mul_div_assoc', I_mul_I]; ring]
+  module
 
 end EpsilonEridani

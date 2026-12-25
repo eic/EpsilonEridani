@@ -1,0 +1,551 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Kinematics
+public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
+
+/-!
+# The gravitational form factors of a spin-half target
+
+The matrix element of the part `a` (quark or gluon) of the symmetric energy-momentum tensor
+between states of a spin-half target of mass `M` is written with four gravitational form factors,
+
+  `⟨p', s'| T_a^{μν} |p, s⟩ = ū(p', s') [ A_a(Q²) γ^{(μ} P^{ν)}
+                                         + B_a(Q²) P^{(μ} i σ^{ν)α} Δ_α / (2M)
+                                         + C_a(Q²) (Δ^μ Δ^ν - g^{μν} Δ²) / M
+                                         + Cbar_a(Q²) M g^{μν} ] u(p, s)`,
+
+with `P = (p + p') / 2`, `Δ = p' - p`, `Δ² = t = -Q²`, and the symmetrisation
+`a^{(μ} b^{ν)} = (a^μ b^ν + a^ν b^μ) / 2`.
+This file states the decomposition, reduces it on the mass shell with the Gordon identity, and
+shows that the on-shell matrix elements determine the form factors.
+
+As in `EpsilonEridani.Particles.Hadron.GravitationalFormFactors.SpinZero`, a rank-two tensor is
+contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is the slash `/v` and
+`σ^{μν} v_μ w_ν` is `sigmaMatrix v w`. The Dirac spinors of the states are the solutions `ψ` of
+`/p ψ = M ψ` and `ψ'` of `/p' ψ' = M ψ'`, and the matrix element is the Dirac bilinear `ψ̄' Γ ψ`
+(`diracBilinear ψ' Γ ψ`).
+
+## One transition
+
+* `SpinHalf.formFactorVertex K A B C Cbar v w` is the matrix in brackets at the elastic transition
+  `K`, contracted with `v` and `w`. It is symmetric in `v` and `w`
+  (`SpinHalf.formFactorVertex_comm`) and additive in the coefficients
+  (`SpinHalf.formFactorVertex_sub`). In the forward direction `Δ = 0` the `B` and `C` structures
+  vanish (`SpinHalf.formFactorVertex_eq_of_Q2_eq_zero`).
+* Between the mass-shell numerators `/p' + M` and `/p + M`, the Gordon identity
+  (`diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator`) removes the
+  `σ` structure: the sandwiched vertex is `(A + B) γ^{(μ} P^{ν)}` plus a scalar multiple of the
+  identity, `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
+  (`SpinHalf.sandwich_formFactorVertex`).
+* Contracted with `Δ` on the mass shell only the `Cbar` term survives, `M Cbar Δ^ν ψ̄' ψ`
+  (`SpinHalf.sandwich_formFactorVertex_delta_left`), and in the forward direction the vertex is
+  `(A p^μ p^ν / M + Cbar M g^{μν})` times the identity
+  (`SpinHalf.sandwich_formFactorVertex_of_p_eq_pPrime`), so for spinors normalised to
+  `ψ̄ ψ = 2M` its matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`.
+* Uniqueness: the on-shell matrix elements of the vertex determine `A` and `Cbar` at every
+  transition and, off the forward direction, `B` and `C`
+  (`SpinHalf.forall_diracBilinear_formFactorVertex_eq_iff`). The four structures are therefore
+  linearly independent on the mass shell when `Q² ≠ 0`
+  (`SpinHalf.forall_sandwich_formFactorVertex_eq_zero_iff`). The projectors are four traces:
+  the plain trace evaluated on a spectator `e` (orthogonal to `P` and `Δ`), on `Δ` and on `P`,
+  and the trace against `/e` evaluated on `(P, e)`.
+
+## The form factors as functions of `Q²`
+
+* `SpinHalf.FormFactors ι` records `gffA`, `gffB`, `gffC`, `gffCbar`, each a function of a part
+  label `a : ι` and of `Q² ≥ 0`, together with the derived combinations: the angular-momentum
+  form factor `gffJ = (gffA + gffB) / 2`, the `D`-term function `dTermFF = 4 gffC` and the
+  `D`-term `dTerm = dTermFF 0 = 4 gffC 0`.
+* `SpinHalf.HasFormFactors Θ F` says that the target has spin one half, `T.twiceSpin = 1`, that
+  the on-shell matrix elements `Θ a K v w ψ' ψ` of the part `a` at the elastic transition `K` are
+  the Dirac bilinears of the decomposition with the values of `F` at `Q² = K.Q2`, and that `gffB`
+  and `gffC` are continuous in `Q²`. That the coefficients depend on the transition only through
+  `Q²`, that the four structures exhaust what covariance, parity, time reversal and hermiticity
+  allow, and the continuity, are assumed and not proved here.
+* Uniqueness: `gffA` and `gffCbar` are determined at every `Q²`, `gffB` and `gffC` at every
+  `Q² ≠ 0`, and by continuity everywhere (`SpinHalf.HasFormFactors.unique`). The values
+  `gffB a 0` and `gffC a 0` — the part's anomalous gravitomagnetic moment and its `D`-term —
+  are seen by no forward matrix element, which is why `gffJ a 0` and `dTerm a` are not fixed by
+  the forward matrix element alone.
+
+The spin-zero `gffC` of `SpinZero.FormFactors` multiplies `(Δ^μ Δ^ν - g^{μν} Δ²) / 2` instead of
+`(Δ^μ Δ^ν - g^{μν} Δ²) / M`, so for the same `D`-term it is four times the spin-half `gffC`.
+
+## References
+
+* X. Ji, *Gauge-invariant decomposition of nucleon spin*, Phys. Rev. Lett. **78** (1997) 610
+  (arXiv:hep-ph/9603249).
+* M. V. Polyakov and P. Schweitzer, *Forces inside hadrons: pressure, surface tension, mechanical
+  radius, and all that*, Int. J. Mod. Phys. A **33** (2018) 1830025 (arXiv:1805.06596), §2.
+* C. Lorcé, H. Moutarde and A. P. Trawiński, *Revisiting the mechanical properties of the
+  nucleon*, Eur. Phys. J. C **79** (2019) 89 (arXiv:1810.09837), for the non-conserved term
+  `Cbar` of a part.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani
+namespace Particles
+namespace Hadron
+namespace GravitationalFormFactors
+
+open Lorentz Lorentz.Vector Matrix Complex spaceTime Fermion.Dirac Fermion.Dirac.Slash
+open scoped NNReal
+
+variable {T : Target}
+
+namespace SpinHalf
+
+open ElasticKinematics Particles.OnShellPair
+
+/-! ### The decomposition at one transition -/
+
+section Transition
+
+variable (K : ElasticKinematics T 3)
+
+/-- The bracket of the spin-half decomposition at the elastic transition `K`, contracted with
+the vectors `v` and `w`:
+
+  `A γ^{(μ} P^{ν)} + B P^{(μ} i σ^{ν)α} Δ_α / (2M) + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`,
+
+with `γ^μ v_μ = /v` and `σ^{μν} v_μ w_ν = sigmaMatrix v w`. -/
+def formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) : Matrix (Fin 4) (Fin 4) ℂ :=
+  ((A / 2 : ℝ) : ℂ) •
+      ((⟪K.avgMomentum, v⟫ₘ : ℂ) • slash w + (⟪K.avgMomentum, w⟫ₘ : ℂ) • slash v) +
+    ((B / (4 * T.mass) : ℝ) : ℂ) •
+      ((⟪K.avgMomentum, v⟫ₘ : ℂ) • (I • endEquivMatrix (sigmaMatrix w K.delta)) +
+        (⟪K.avgMomentum, w⟫ₘ : ℂ) • (I • endEquivMatrix (sigmaMatrix v K.delta))) +
+    ((C / T.mass * (⟪K.delta, v⟫ₘ * ⟪K.delta, w⟫ₘ - K.tMom * ⟪v, w⟫ₘ) +
+      Cbar * T.mass * ⟪v, w⟫ₘ : ℝ) : ℂ) • 1
+
+/-- The spin-half vertex is symmetric in its two vectors, as the tensor `T^{μν}` is. -/
+theorem formFactorVertex_comm (A B C Cbar : ℝ) (v w : Vector 3) :
+    formFactorVertex K A B C Cbar v w = formFactorVertex K A B C Cbar w v := by
+  simp only [formFactorVertex, minkowskiProduct_symm v w, mul_comm ⟪K.delta, v⟫ₘ, add_comm
+    ((⟪K.avgMomentum, v⟫ₘ : ℂ) • slash w),
+    add_comm ((⟪K.avgMomentum, v⟫ₘ : ℂ) • (I • endEquivMatrix (sigmaMatrix w K.delta)))]
+
+/-- The vertex with all coefficients zero vanishes. -/
+@[simp]
+theorem formFactorVertex_zero (v w : Vector 3) : formFactorVertex K 0 0 0 0 v w = 0 := by
+  simp [formFactorVertex]
+
+/-- The spin-half vertex is additive in its coefficients. -/
+theorem formFactorVertex_sub (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3) :
+    formFactorVertex K A B C Cbar v w - formFactorVertex K A' B' C' Cbar' v w =
+      formFactorVertex K (A - A') (B - B') (C - C') (Cbar - Cbar') v w := by
+  simp only [formFactorVertex]
+  push_cast
+  module
+
+/-- In the forward direction `Δ = 0` the `B` and `C` structures vanish, so the vertex does not
+depend on `B` or `C`. -/
+theorem formFactorVertex_eq_of_Q2_eq_zero (hK : K.Q2 = 0) (A B C Cbar B' C' : ℝ)
+    (v w : Vector 3) : formFactorVertex K A B C Cbar v w = formFactorVertex K A B' C' Cbar v w := by
+  have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hK)
+  simp [formFactorVertex, hΔ, hK]
+
+local notation "N'" => diracMassShellNumerator K.pPrime T.mass
+local notation "N" => diracMassShellNumerator K.p T.mass
+
+/-- **The Gordon reduction.** Between the mass-shell numerators the `σ` structure of the vertex
+is traded for `γ` and the identity: the sandwiched vertex is `(A + B) γ^{(μ} P^{ν)}` plus
+`- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}` times the identity. -/
+theorem sandwich_formFactorVertex (A B C Cbar : ℝ) (v w : Vector 3) :
+    N' * formFactorVertex K A B C Cbar v w * N =
+      (((A + B) / 2 : ℝ) : ℂ) • ((⟪K.avgMomentum, v⟫ₘ : ℂ) • (N' * slash w * N) +
+          (⟪K.avgMomentum, w⟫ₘ : ℂ) • (N' * slash v * N)) +
+        ((-(B / T.mass) * (⟪K.avgMomentum, v⟫ₘ * ⟪K.avgMomentum, w⟫ₘ) +
+          C / T.mass * (⟪K.delta, v⟫ₘ * ⟪K.delta, w⟫ₘ - K.tMom * ⟪v, w⟫ₘ) +
+          Cbar * T.mass * ⟪v, w⟫ₘ : ℝ) : ℂ) • (N' * N) := by
+  have hM : (T.mass : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr T.mass_ne_zero
+  have hG (u : Vector 3) :=
+    diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self u
+  simp only [← delta_def, K.minkowskiProduct_p_add_pPrime_eq, mul_smul_comm,
+    smul_mul_assoc] at hG
+  simp only [formFactorVertex, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one, hG]
+  push_cast
+  match_scalars <;> field_simp <;> ring
+
+/-- **Conservation at one transition.** Contracted with the transfer `Δ` on the mass shell, the
+vertex leaves only the non-conserved term: `Δ_μ ψ̄' Γ^{μν} ψ = M Cbar Δ^ν ψ̄' ψ`. The `A` and `B`
+structures drop out because `P · Δ = 0` and `ψ̄' /Δ ψ = 0`, the `C` structure because it is
+transverse to `Δ`. -/
+theorem sandwich_formFactorVertex_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
+    N' * formFactorVertex K A B C Cbar K.delta w * N =
+      ((Cbar * T.mass * ⟪K.delta, w⟫ₘ : ℝ) : ℂ) • (N' * N) := by
+  have hΔ : N' * slash K.delta * N = 0 := by
+    rw [delta_def]
+    exact diracMassShellNumerator_mul_slash_sub_mul_diracMassShellNumerator
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
+  rw [sandwich_formFactorVertex, K.minkowskiProduct_avgMomentum_delta_eq_zero,
+    K.minkowskiProduct_delta_self_eq, hΔ]
+  simp
+
+/-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is
+`A p^μ p^ν / M + Cbar M g^{μν}` times the identity; for spinors normalised to `ψ̄ ψ = 2M` its
+matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`, the spin-zero form of the forward matrix
+element. -/
+theorem sandwich_formFactorVertex_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cbar : ℝ)
+    (v w : Vector 3) :
+    N' * formFactorVertex K A B C Cbar v w * N =
+      ((A / T.mass * (⟪K.p, v⟫ₘ * ⟪K.p, w⟫ₘ) + Cbar * T.mass * ⟪v, w⟫ₘ : ℝ) : ℂ) •
+        (N' * N) := by
+  have hM : (T.mass : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr T.mass_ne_zero
+  have hP : K.avgMomentum = K.p := K.avgMomentum_eq_p_of_p_eq_pPrime h
+  have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr h
+  -- forward Gordon identity: `(/p + M) /u (/p + M) = (p·u / M) (/p + M)²`
+  have hG (u : Vector 3) : N' * slash u * N =
+      ((⟪K.p, u⟫ₘ / T.mass : ℝ) : ℂ) • (N' * N) := by
+    have h0 := diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self u
+    rw [K.minkowskiProduct_p_add_pPrime_eq, hP, ← h] at h0
+    rw [← h]
+    simp only [sub_self, map_zero, _root_.smul_zero, mul_zero, zero_mul] at h0
+    rw [eq_comm, sub_eq_zero] at h0
+    apply smul_right_injective _ (mul_ne_zero two_ne_zero hM)
+    dsimp only
+    rw [h0, smul_smul]
+    congr 1
+    push_cast
+    field_simp
+  rw [sandwich_formFactorVertex, hG, hG, hP, hΔ, K.tMom_def, hΔ]
+  simp only [map_zero, _root_.zero_apply, zero_mul, sub_zero, smul_smul, ← add_smul]
+  congr 1
+  push_cast
+  field_simp
+  ring
+
+/-! The trace projectors. -/
+
+private lemma minkowskiProduct_add_eq_two_mul (w : Vector 3) :
+    (⟪K.pPrime, w⟫ₘ : ℂ) + ⟪K.p, w⟫ₘ = 2 * ⟪K.avgMomentum, w⟫ₘ := by
+  rw [← Complex.ofReal_ofNat, ← Complex.ofReal_mul, ← K.minkowskiProduct_p_add_pPrime_eq,
+    map_add, _root_.add_apply]
+  push_cast
+  ring
+
+private lemma trace_sandwich_one : trace (N' * N) = 8 * (T.mass : ℂ) ^ 2 - 2 * (K.tMom : ℂ) := by
+  rw [trace_diracMassShellNumerator_mul_diracMassShellNumerator, minkowskiProduct_symm K.pPrime,
+    K.minkowskiProduct_p_pPrime_eq]
+  push_cast
+  ring
+
+private lemma trace_sandwich_slash (w : Vector 3) :
+    trace (N' * slash w * N) = 8 * (T.mass : ℂ) * ⟪K.avgMomentum, w⟫ₘ := by
+  rw [trace_diracMassShellNumerator_mul_slash_mul_diracMassShellNumerator,
+    minkowskiProduct_symm w K.p]
+  linear_combination 4 * (T.mass : ℂ) * minkowskiProduct_add_eq_two_mul K w
+
+private lemma trace_slash_mul_sandwich_one (u : Vector 3) :
+    trace (slash u * (N' * N)) = 8 * (T.mass : ℂ) * ⟪K.avgMomentum, u⟫ₘ := by
+  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
+    one_mul, mul_one, trace_add, trace_smul, ← mul_assoc,
+    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
+    trace_diracSlash, minkowskiProduct_symm u, smul_eq_mul]
+  linear_combination 4 * (T.mass : ℂ) * minkowskiProduct_add_eq_two_mul K u
+
+private lemma trace_slash_mul_sandwich_slash_of_spectator {e : Vector 3}
+    (hpe : ⟪K.p, e⟫ₘ = 0) (hp'e : ⟪K.pPrime, e⟫ₘ = 0) (w : Vector 3) :
+    trace (slash e * (N' * slash w * N)) = 2 * (K.tMom : ℂ) * ⟪e, w⟫ₘ := by
+  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
+    one_mul, mul_one, trace_add, trace_smul, ← mul_assoc,
+    trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
+    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
+    minkowskiProduct_symm e, hpe, hp'e, minkowskiProduct_symm K.pPrime K.p,
+    K.minkowskiProduct_p_pPrime_eq, smul_eq_mul]
+  push_cast
+  ring
+
+/-- The coefficients read off from the four projections: `Cbar M² + C Q² = 0`, `Cbar Q² = 0`,
+`M² A - B Q² / 4 + Cbar M² + C Q² = 0` and `(A + B) Q² = 0` force `A = Cbar = 0`, and `B = C = 0`
+when `Q² ≠ 0`. -/
+private lemma coeff_eq_zero_of_projections {M q A B C Cbar : ℝ} (hM : M ≠ 0) (hq : 0 ≤ q)
+    (k1 : Cbar * M ^ 2 + C * q = 0) (k2 : Cbar * q = 0)
+    (k3 : M ^ 2 * A - B * q / 4 + (Cbar * M ^ 2 + C * q) = 0) (k4 : (A + B) * q = 0) :
+    A = 0 ∧ Cbar = 0 ∧ (q ≠ 0 → B = 0 ∧ C = 0) := by
+  rw [k1, add_zero] at k3
+  by_cases hq0 : q = 0
+  · -- forward: `Cbar M² = 0` and `M² A = 0`
+    simp only [hq0, mul_zero, add_zero, sub_zero, zero_div] at k1 k3
+    exact ⟨(mul_eq_zero.mp k3).resolve_left (pow_ne_zero 2 hM),
+      (mul_eq_zero.mp k1).resolve_right (pow_ne_zero 2 hM), fun h => absurd hq0 h⟩
+  · have hCbar : Cbar = 0 := (mul_eq_zero.mp k2).resolve_right hq0
+    have hC : C = 0 := by simpa [hCbar, hq0] using k1
+    have hAB : A + B = 0 := (mul_eq_zero.mp k4).resolve_right hq0
+    -- with `B = -A` the third projection is `A (M² + Q² / 4) = 0`
+    have hA : A = 0 := by
+      have h : A * (M ^ 2 + q / 4) = 0 := by linear_combination k3 + q / 4 * hAB
+      exact (mul_eq_zero.mp h).resolve_right (by positivity)
+    exact ⟨hA, hCbar, fun _ => ⟨by linear_combination hAB - hA, hC⟩⟩
+
+/-- **Linear independence on the mass shell.** The sandwiched vertex vanishes for all `v`, `w`
+exactly when `A` and `Cbar` vanish and, off the forward direction, `B` and `C` vanish. Off the
+forward direction the four structures are therefore linearly independent between on-shell
+spinors; in the forward direction the `B` and `C` structures vanish. -/
+theorem forall_sandwich_formFactorVertex_eq_zero_iff {A B C Cbar : ℝ} :
+    (∀ v w, N' * formFactorVertex K A B C Cbar v w * N = 0) ↔
+      A = 0 ∧ Cbar = 0 ∧ (K.Q2 ≠ 0 → B = 0 ∧ C = 0) := by
+  constructor
+  · intro h
+    obtain ⟨e, hPe, hΔe, he⟩ := K.exists_spectator (by norm_num)
+    have hpe : ⟪K.p, e⟫ₘ = 0 := by
+      rw [K.p_eq_avgMomentum_sub, map_sub, map_smul, _root_.sub_apply, _root_.smul_apply, hPe,
+        hΔe, _root_.smul_zero, sub_zero]
+    have hp'e : ⟪K.pPrime, e⟫ₘ = 0 := by
+      rw [K.pPrime_eq_avgMomentum_add, map_add, map_smul, _root_.add_apply, _root_.smul_apply,
+        hPe, hΔe, _root_.smul_zero, add_zero]
+    -- the four projections: the trace on `(e, e)`, `(Δ, Δ)` and `(P, P)`, and the trace
+    -- against `/e` on `(P, e)`
+    have h1 := congrArg trace (h e e)
+    have h2 := congrArg trace (h K.delta K.delta)
+    have h3 := congrArg trace (h K.avgMomentum K.avgMomentum)
+    have h4 := congrArg (fun X => trace (slash e * X)) (h K.avgMomentum e)
+    simp only [sandwich_formFactorVertex, trace_add, trace_smul, trace_sandwich_one,
+      trace_sandwich_slash, mul_add, mul_smul_comm, trace_slash_mul_sandwich_one,
+      trace_slash_mul_sandwich_slash_of_spectator K hpe hp'e, trace_zero, mul_zero, smul_eq_mul,
+      hPe, hΔe, minkowskiProduct_symm e K.avgMomentum, K.minkowskiProduct_avgMomentum_delta_eq_zero,
+      K.minkowskiProduct_delta_avgMomentum_eq_zero, K.minkowskiProduct_delta_self_eq,
+      K.minkowskiProduct_avgMomentum_self_eq_add_Q2, K.tMom_eq_neg_Q2] at h1 h2 h3 h4
+    norm_cast at h1 h2 h3 h4
+    push_cast at h1 h2 h3 h4
+    -- the projections in the variables `M`, `Q²` and `e²`
+    set M := T.mass
+    set q := (K.Q2 : ℝ)
+    have hM : M ≠ 0 := T.mass_ne_zero
+    have hq : 0 ≤ q := K.Q2.coe_nonneg
+    have hτ : 8 * M ^ 2 + 2 * q ≠ 0 := by positivity
+    have hP : M ^ 2 + q / 4 ≠ 0 := by positivity
+    have k1 : (Cbar * M ^ 2 + C * q) * (⟪e, e⟫ₘ * (8 * M ^ 2 + 2 * q) / M) = 0 := by
+      linear_combination (norm := (field_simp; ring)) h1
+    have k2 : Cbar * q * (M * (8 * M ^ 2 + 2 * q)) = 0 := by
+      linear_combination (norm := (field_simp; ring)) -h2
+    have k3 : (M ^ 2 * A - B * q / 4 + (Cbar * M ^ 2 + C * q)) *
+        (8 * (M ^ 2 + q / 4) ^ 2 / M) = 0 := by
+      linear_combination (norm := (field_simp; ring)) h3
+    have k4 : (A + B) * q * ((M ^ 2 + q / 4) * ⟪e, e⟫ₘ) = 0 := by
+      linear_combination -h4
+    have hQ := coeff_eq_zero_of_projections hM hq
+      ((mul_eq_zero.mp k1).resolve_right (div_ne_zero (mul_ne_zero he.ne hτ) hM))
+      ((mul_eq_zero.mp k2).resolve_right (mul_ne_zero hM hτ))
+      ((mul_eq_zero.mp k3).resolve_right (by positivity))
+      ((mul_eq_zero.mp k4).resolve_right (mul_ne_zero hP he.ne))
+    exact ⟨hQ.1, hQ.2.1, fun h => hQ.2.2 (NNReal.coe_ne_zero.mpr h)⟩
+  · rintro ⟨rfl, rfl, hBC⟩ v w
+    by_cases hq : K.Q2 = 0
+    · rw [formFactorVertex_eq_of_Q2_eq_zero K hq 0 B C 0 0 0, formFactorVertex_zero, mul_zero,
+        zero_mul]
+    · obtain ⟨rfl, rfl⟩ := hBC hq
+      rw [formFactorVertex_zero, mul_zero, zero_mul]
+
+/-- **Uniqueness of the coefficients, sandwiched form.** Two vertices agree between the mass-shell
+numerators for all `v`, `w` exactly when their `A` and `Cbar` agree and, off the forward
+direction, their `B` and `C` agree. -/
+theorem forall_sandwich_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' : ℝ} :
+    (∀ v w, N' * formFactorVertex K A B C Cbar v w * N =
+        N' * formFactorVertex K A' B' C' Cbar' v w * N) ↔
+      A = A' ∧ Cbar = Cbar' ∧ (K.Q2 ≠ 0 → B = B' ∧ C = C') := by
+  have key := forall_sandwich_formFactorVertex_eq_zero_iff K (A := A - A') (B := B - B')
+    (C := C - C') (Cbar := Cbar - Cbar')
+  simp only [← formFactorVertex_sub, mul_sub, sub_mul, sub_eq_zero] at key
+  exact key
+
+/-- **Uniqueness of the coefficients.** Two spin-half decompositions have the same matrix
+elements `ψ̄' Γ^{μν} ψ` between all on-shell spinors, `/p' ψ' = M ψ'` and `/p ψ = M ψ`, exactly
+when their `A` and `Cbar` agree and, off the forward direction, their `B` and `C` agree. -/
+theorem forall_diracBilinear_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' : ℝ} :
+    (∀ v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        diracBilinear ψ' (formFactorVertex K A B C Cbar v w) ψ =
+          diracBilinear ψ' (formFactorVertex K A' B' C' Cbar' v w) ψ) ↔
+      A = A' ∧ Cbar = Cbar' ∧ (K.Q2 ≠ 0 → B = B' ∧ C = C') := by
+  simp only [← forall_sandwich_formFactorVertex_eq_iff K,
+    diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
+      K.minkowskiProduct_pPrime_self T.mass_ne_zero]
+
+end Transition
+
+/-! ### The form factors as functions of `Q²` -/
+
+/-- The gravitational form factors of a spin-half target, one quadruple for each part `a : ι` of
+the energy-momentum tensor, each a function of `Q² ≥ 0`: `gffA a`, `gffB a`, `gffC a` and the
+non-conserved term `gffCbar a`. -/
+@[ext]
+structure FormFactors (ι : Type*) where
+  /-- The momentum form factor `A_a(Q²)`. -/
+  gffA : ι → ℝ≥0 → ℝ
+  /-- The form factor `B_a(Q²)`; `B_a(0)` is the anomalous gravitomagnetic moment of the part. -/
+  gffB : ι → ℝ≥0 → ℝ
+  /-- The stress form factor `C_a(Q²)` of the structure `(Δ^μ Δ^ν - g^{μν} Δ²) / M`. -/
+  gffC : ι → ℝ≥0 → ℝ
+  /-- The non-conserved form factor `Cbar_a(Q²)` of the structure `M g^{μν}`. -/
+  gffCbar : ι → ℝ≥0 → ℝ
+
+namespace FormFactors
+
+variable {ι : Type*} (F : FormFactors ι)
+
+/-- The angular-momentum form factor `J_a(Q²) = (A_a(Q²) + B_a(Q²)) / 2`. -/
+def gffJ (a : ι) (q : ℝ≥0) : ℝ :=
+  (F.gffA a q + F.gffB a q) / 2
+
+theorem gffJ_def (a : ι) (q : ℝ≥0) : F.gffJ a q = (F.gffA a q + F.gffB a q) / 2 := (rfl)
+
+/-- The `D`-term function `D_a(Q²) = 4 C_a(Q²)`. -/
+def dTermFF (a : ι) (q : ℝ≥0) : ℝ :=
+  4 * F.gffC a q
+
+theorem dTermFF_def (a : ι) (q : ℝ≥0) : F.dTermFF a q = 4 * F.gffC a q := (rfl)
+
+/-- The `D`-term of the part `a`, the number `D_a = D_a(0) = 4 C_a(0)`. -/
+def dTerm (a : ι) : ℝ :=
+  F.dTermFF a 0
+
+theorem dTerm_def (a : ι) : F.dTerm a = F.dTermFF a 0 := (rfl)
+
+/-- The `D`-term is four times the stress form factor at `Q² = 0`. -/
+theorem dTerm_eq (a : ι) : F.dTerm a = 4 * F.gffC a 0 := (rfl)
+
+end FormFactors
+
+variable {ι : Type*}
+
+/-- A family `Θ a K v w ψ' ψ` of matrix elements `⟨p', ψ'| T_a^{μν} v_μ w_ν |p, ψ⟩` of the parts
+`a : ι` of the energy-momentum tensor, indexed by the elastic transitions `K` and by the Dirac
+spinors `ψ`, `ψ'` of the incoming and outgoing states, has the gravitational form factors `F` if
+the target has spin one half, `T.twiceSpin = 1`, at every transition and for all on-shell spinors
+(`/p ψ = M ψ`, `/p' ψ' = M ψ'`) the matrix element is the Dirac bilinear `ψ̄' Γ^{μν} ψ` of the
+spin-half decomposition with coefficients the values of `F` at `Q² = K.Q2`, and `gffB` and
+`gffC` of every part are continuous functions of `Q²`.
+
+That the coefficients depend on the transition only through `Q²`, that the four structures
+exhaust the symmetric tensors allowed by covariance, parity, time reversal and hermiticity, and
+the continuity, are part of this assumption and are not derived here. The matrix elements fix
+`gffA` and `gffCbar` at every `Q²` and `gffB`, `gffC` at every `Q² ≠ 0`; the continuity of
+`gffB` and `gffC` is what fixes their values at `Q² = 0`, which no matrix element sees. -/
+def HasFormFactors
+    (Θ : ι → ElasticKinematics T 3 → Vector 3 → Vector 3 → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ)
+    (F : FormFactors ι) : Prop :=
+  T.twiceSpin = 1 ∧
+    (∀ a K v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+      slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+      Θ a K v w ψ' ψ = diracBilinear ψ' (formFactorVertex K (F.gffA a K.Q2) (F.gffB a K.Q2)
+        (F.gffC a K.Q2) (F.gffCbar a K.Q2) v w) ψ) ∧
+    ∀ a, Continuous (F.gffB a) ∧ Continuous (F.gffC a)
+
+/-- `HasFormFactors Θ F` unfolds to the spin of the target being one half, the decomposition of
+every on-shell matrix element, and the continuity of `gffB` and `gffC`. -/
+theorem hasFormFactors_iff
+    (Θ : ι → ElasticKinematics T 3 → Vector 3 → Vector 3 → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ)
+    (F : FormFactors ι) :
+    HasFormFactors Θ F ↔ T.twiceSpin = 1 ∧
+      (∀ a K v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        Θ a K v w ψ' ψ = diracBilinear ψ' (formFactorVertex K (F.gffA a K.Q2) (F.gffB a K.Q2)
+          (F.gffC a K.Q2) (F.gffCbar a K.Q2) v w) ψ) ∧
+      ∀ a, Continuous (F.gffB a) ∧ Continuous (F.gffC a) :=
+  Iff.rfl
+
+/-- For a spin-half target, every quadruple of functions of `Q²` whose `B` and `C` form factors
+are continuous in each part is the set of form factors of the family of Dirac bilinears it
+defines. -/
+theorem hasFormFactors_formFactorVertex (hT : T.twiceSpin = 1) (F : FormFactors ι)
+    (h : ∀ a, Continuous (F.gffB a) ∧ Continuous (F.gffC a)) :
+    HasFormFactors (fun a (K : ElasticKinematics T 3) v w ψ' ψ =>
+      diracBilinear ψ' (formFactorVertex K (F.gffA a K.Q2) (F.gffB a K.Q2) (F.gffC a K.Q2)
+        (F.gffCbar a K.Q2) v w) ψ) F :=
+  ⟨hT, fun _ _ _ _ _ _ _ _ => rfl, h⟩
+
+namespace HasFormFactors
+
+variable {Θ : ι → ElasticKinematics T 3 → Vector 3 → Vector 3 → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ}
+  {F F' : FormFactors ι}
+
+/-- A target with spin-half gravitational form factors has spin one half. -/
+theorem twiceSpin_eq_one (hF : HasFormFactors Θ F) : T.twiceSpin = 1 :=
+  hF.1
+
+/-- The matrix element of a part between on-shell spinors is the Dirac bilinear of the
+decomposition with the values of the form factors at its `Q²`. -/
+theorem apply_eq (hF : HasFormFactors Θ F) (a : ι) (K : ElasticKinematics T 3) (v w : Vector 3)
+    {ψ' ψ : Fin 4 → ℂ} (hψ' : slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ')
+    (hψ : slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ) :
+    Θ a K v w ψ' ψ = diracBilinear ψ' (formFactorVertex K (F.gffA a K.Q2) (F.gffB a K.Q2)
+      (F.gffC a K.Q2) (F.gffCbar a K.Q2) v w) ψ :=
+  hF.2.1 a K v w ψ' ψ hψ' hψ
+
+/-- The form factor `B` of every part is continuous in `Q²`. -/
+theorem continuous_gffB (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffB a) :=
+  (hF.2.2 a).1
+
+/-- The stress form factor of every part is continuous in `Q²`. -/
+theorem continuous_gffC (hF : HasFormFactors Θ F) (a : ι) : Continuous (F.gffC a) :=
+  (hF.2.2 a).2
+
+/-- The coefficients at one transition, read off with the uniqueness theorem. -/
+private theorem eq_of_hasFormFactors (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F')
+    (a : ι) (K : ElasticKinematics T 3) :
+    F.gffA a K.Q2 = F'.gffA a K.Q2 ∧ F.gffCbar a K.Q2 = F'.gffCbar a K.Q2 ∧
+      (K.Q2 ≠ 0 → F.gffB a K.Q2 = F'.gffB a K.Q2 ∧ F.gffC a K.Q2 = F'.gffC a K.Q2) :=
+  (forall_diracBilinear_formFactorVertex_eq_iff K).mp fun v w _ _ hψ' hψ =>
+    (hF.apply_eq a K v w hψ' hψ).symm.trans (hF'.apply_eq a K v w hψ' hψ)
+
+/-- **Uniqueness of `gffA`.** The momentum form factors of a family are determined by its
+on-shell matrix elements at every `Q² ≥ 0`. -/
+theorem gffA_eq (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F.gffA = F'.gffA := by
+  funext a q
+  obtain ⟨K, rfl⟩ := ElasticKinematics.Q2_surjective (T := T) (by norm_num : 1 ≤ 3) q
+  exact (eq_of_hasFormFactors hF hF' a K).1
+
+/-- **Uniqueness of `gffCbar`.** The non-conserved form factors of a family are determined by
+its on-shell matrix elements at every `Q² ≥ 0`. -/
+theorem gffCbar_eq (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') :
+    F.gffCbar = F'.gffCbar := by
+  funext a q
+  obtain ⟨K, rfl⟩ := ElasticKinematics.Q2_surjective (T := T) (by norm_num : 1 ≤ 3) q
+  exact (eq_of_hasFormFactors hF hF' a K).2.1
+
+/-- **Uniqueness of `gffB` off the forward direction.** The form factors `B` of a family are
+determined by its on-shell matrix elements at every `Q² ≠ 0`. -/
+theorem gffB_eq_of_ne_zero (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') (a : ι)
+    {q : ℝ≥0} (hq : q ≠ 0) : F.gffB a q = F'.gffB a q := by
+  obtain ⟨K, rfl⟩ := ElasticKinematics.Q2_surjective (T := T) (by norm_num : 1 ≤ 3) q
+  exact ((eq_of_hasFormFactors hF hF' a K).2.2 hq).1
+
+/-- **Uniqueness of `gffC` off the forward direction.** The stress form factors of a family are
+determined by its on-shell matrix elements at every `Q² ≠ 0`. -/
+theorem gffC_eq_of_ne_zero (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') (a : ι)
+    {q : ℝ≥0} (hq : q ≠ 0) : F.gffC a q = F'.gffC a q := by
+  obtain ⟨K, rfl⟩ := ElasticKinematics.Q2_surjective (T := T) (by norm_num : 1 ≤ 3) q
+  exact ((eq_of_hasFormFactors hF hF' a K).2.2 hq).2
+
+/-- **Uniqueness of the form factors.** A family has at most one set of spin-half gravitational
+form factors: `gffA` and `gffCbar` are determined by the on-shell matrix elements at every `Q²`,
+and `gffB` and `gffC` at `Q² = 0` — the anomalous gravitomagnetic moment and the `D`-term of the
+part, which no forward matrix element sees (`formFactorVertex_eq_of_Q2_eq_zero`) — by the
+continuity that `HasFormFactors` assumes. -/
+theorem unique (hF : HasFormFactors Θ F) (hF' : HasFormFactors Θ F') : F = F' :=
+  FormFactors.ext (gffA_eq hF hF')
+    (funext fun a => (hF.continuous_gffB a).ext_on (dense_compl_singleton 0)
+      (hF'.continuous_gffB a) fun _ hq => gffB_eq_of_ne_zero hF hF' a hq)
+    (funext fun a => (hF.continuous_gffC a).ext_on (dense_compl_singleton 0)
+      (hF'.continuous_gffC a) fun _ hq => gffC_eq_of_ne_zero hF hF' a hq)
+    (gffCbar_eq hF hF')
+
+end HasFormFactors
+
+end SpinHalf
+
+end GravitationalFormFactors
+end Hadron
+end Particles
+end EpsilonEridani

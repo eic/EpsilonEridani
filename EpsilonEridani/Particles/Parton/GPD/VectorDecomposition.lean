@@ -68,11 +68,9 @@ theorem vectorGpdVertex_eq_commutator (c : ℂ × ℂ) :
       (c.2 / (4 * (M : ℂ))) •
         (slash K.delta * slash K.normalizedLightConeDirection -
           slash K.normalizedLightConeDirection * slash K.delta) := by
-  simp only [vectorGpdVertex_apply, sigmaMatrix_def, map_smul, map_sub, map_mul,
-    Fermion.Dirac.Slash.slash, smul_smul]
-  rw [← neg_sub, _root_.smul_neg, ← _root_.neg_smul]
+  rw [vectorGpdVertex_apply, div_eq_mul_inv I, mul_comm I, ← smul_smul,
+    I_smul_endEquivMatrix_sigmaMatrix, smul_smul, smul_smul]
   congr 2
-  rw [div_mul_div_comm, I_mul_I]
   ring
 
 /-- The vector vertex between the outgoing and incoming Dirac numerators, as a linear
@@ -103,51 +101,33 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
     vectorGpdSandwich K c = (c.1 + c.2) • (S₁ * N * S₂) -
       (c.2 / (M : ℂ)) • (S₁ * S₂) := by
   have hmC := Complex.ofReal_ne_zero.mpr hm
-  have hp := diracSlash_mul_diracMassShellNumerator K.minkowskiProduct_p_self
-  have hp' := diracMassShellNumerator_mul_diracSlash K.minkowskiProduct_pPrime_self
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  have hcomm := diracSlash_anticomm K.p K.normalizedLightConeDirection
-  have hcomm' := diracSlash_anticomm K.normalizedLightConeDirection K.pPrime
-  rw [minkowskiProduct_symm K.p, hnp] at hcomm
-  rw [hnp'] at hcomm'
-  have hΔ : slash K.delta = slash K.pPrime - slash K.p := by
-    rw [K.delta_def, ← slashLinear_apply, map_sub, slashLinear_apply, slashLinear_apply]
-  have hG : S₁ * (slash K.delta * N - N * slash K.delta) * S₂ =
-      (4 * (M : ℂ)) • (S₁ * N * S₂) - (4 : ℂ) • (S₁ * S₂) := by
-    rw [hΔ]
-    have he : (slash K.pPrime - slash K.p) * N - N * (slash K.pPrime - slash K.p) =
-        (slash K.pPrime * N + N * slash K.p) + (slash K.pPrime * N + N * slash K.p) -
-          (4 : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
-      rw [sub_mul, mul_sub, eq_sub_of_add_eq hcomm, eq_sub_of_add_eq hcomm']
-      push_cast
-      module
-    rw [he]
-    simp only [mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one,
-      ← mul_assoc, hp']
-    simp only [mul_assoc, hp, mul_smul_comm]
-    module
-  rw [vectorGpdSandwich_apply, vectorGpdVertex_eq_commutator]
-  have hmul : c.2 / (4 * (M : ℂ)) * (4 * (M : ℂ)) = c.2 :=
-    div_mul_cancel₀ _ (mul_ne_zero (by norm_num) hmC)
-  have hmul' : c.2 / (4 * (M : ℂ)) * 4 = c.2 / (M : ℂ) := by
-    field_simp
-  simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hG]
-  simp only [_root_.smul_sub, smul_smul, hmul, hmul', add_smul, add_sub_assoc]
+  have hG := diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self K.normalizedLightConeDirection
+  -- `(p + p') · n̂ = 2`, since `n̂ · P = 1`
+  have hn : (⟪K.p + K.pPrime, K.normalizedLightConeDirection⟫ₘ : ℂ) = 2 := by
+    rw [map_add, _root_.add_apply, minkowskiProduct_symm K.p, minkowskiProduct_symm K.pPrime,
+      K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+      K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
+    push_cast
+    ring
+  rw [← K.delta_def, hn, mul_smul_comm, smul_mul_assoc] at hG
+  have hσ : S₁ * endEquivMatrix (sigmaMatrix K.normalizedLightConeDirection K.delta) * S₂ =
+      (-I) • ((2 * (M : ℂ)) • (S₁ * N * S₂) - (2 : ℂ) • (S₁ * S₂)) := by
+    rw [← hG, smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
+  simp only [vectorGpdSandwich_apply, vectorGpdVertex_apply, mul_add, add_mul, mul_smul_comm,
+    smul_mul_assoc, hσ]
+  match_scalars <;> field_simp <;> ring_nf <;> simp only [I_sq] <;> ring
 
 private theorem trace_vector : trace (S₁ * N * S₂) = 8 * (M : ℂ) := by
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, trace_diracSlash_mul_diracSlash_mul_diracSlash,
-    trace_diracSlash_mul_diracSlash, trace_diracSlash, minkowskiProduct_symm K.pPrime, hnp, hnp']
+  rw [trace_diracMassShellNumerator_mul_slash_mul_diracMassShellNumerator,
+    minkowskiProduct_symm K.pPrime, K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
   push_cast
   ring
 
 private theorem trace_scalar : trace (S₁ * S₂) = 8 * (M : ℂ) ^ 2 - 2 * (K.tMom : ℂ) := by
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, trace_diracSlash_mul_diracSlash, trace_diracSlash,
-    trace_one, Fintype.card_fin, minkowskiProduct_symm K.pPrime, K.minkowskiProduct_p_pPrime_eq]
+  rw [trace_diracMassShellNumerator_mul_diracMassShellNumerator, minkowskiProduct_symm K.pPrime,
+    K.minkowskiProduct_p_pPrime_eq]
   push_cast
   ring
 
