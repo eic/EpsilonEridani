@@ -86,7 +86,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `Convolution.mellinTestFunction_mul`: dilation of the test function, for `0 < z`,
   `mellinTestFunction f x (z * w) = z⁻¹ * mellinTestFunction f (x / z) w`.
   `Convolution.mellinTestFunction_sum`: the test function is additive in the density, so
-  `CoefficientFunctional.convolve_finset_sum_right`: the convolution with an additive functional
+  `CoefficientFunctional.convolve_finsetSum_right`: the convolution with an additive functional
   is additive in the density.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
@@ -491,7 +491,7 @@ theorem convolve_sum {ι : Type*} (s : Finset ι) (C : ι → CoefficientFunctio
 
 /-- The convolution with an additive coefficient functional is additive in the density, for
 finite sums. -/
-theorem convolve_finset_sum_right {C : CoefficientFunctional}
+theorem convolve_finsetSum_right {C : CoefficientFunctional}
     (hC : ∀ φ ψ, C (φ + ψ) = C φ + C ψ) {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (x : ℝ) :
     convolve C (fun y => ∑ t ∈ s, f t y) x = ∑ t ∈ s, convolve C (f t) x := by
   -- `C` is the additive group homomorphism `AddMonoidHom.mk' C hC`, which commutes with sums.

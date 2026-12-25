@@ -254,14 +254,17 @@ theorem partonicCoefficient_one_order (F : ℕ → Flavor → CoefficientFunctio
   simp [partonicCoefficient_def F D 1 j]
 
 /-- **Induction principle for `partonicCoefficient`.** A property of coefficient functionals
-that holds for the partonic observables, holds for `0`, is closed under addition and subtraction,
-and passes from `C` to its product `conv C (D (l + 1) i j)` with every density of positive order,
-holds for every coefficient functional `partonicCoefficient F D n j`. -/
+that holds for the partonic observables, is closed under subtraction, and passes from `C` to its
+product `conv C (D (l + 1) i j)` with every density of positive order, holds for every coefficient
+functional `partonicCoefficient F D n j`. Such a property holds for `0 = F 0 j - F 0 j` and is
+closed under addition, `C + C' = C - (0 - C')`, so these need not be assumed. -/
 theorem partonicCoefficient_induction (p : CoefficientFunctional → Prop) (hF : ∀ n j, p (F n j))
-    (hzero : p 0) (hadd : ∀ C C', p C → p C' → p (C + C'))
     (hsub : ∀ C C', p C → p C' → p (C - C'))
     (hconv : ∀ C l i j, p C → p (conv C (D (l + 1) i j))) (n : ℕ) (j : Flavor) :
     p (partonicCoefficient F D n j) := by
+  have hzero : p 0 := by simpa only [sub_self] using hsub _ _ (hF 0 j) (hF 0 j)
+  have hadd : ∀ C C', p C → p C' → p (C + C') := fun C C' hC hC' => by
+    simpa only [zero_sub, sub_neg_eq_add] using hsub _ _ hC (hsub _ _ hzero hC')
   induction n using Nat.strong_induction_on generalizing j with
   | _ n ih =>
     rw [partonicCoefficient_def]
@@ -277,8 +280,7 @@ test function, so do the coefficient functionals they determine. -/
 theorem partonicCoefficient_apply_zero (hF : ∀ n j, F n j 0 = 0)
     (hD : ∀ l i j, D (l + 1) i j 0 = 0) (n : ℕ) (j : Flavor) :
     partonicCoefficient F D n j 0 = 0 :=
-  partonicCoefficient_induction (fun C => C 0 = 0) hF rfl
-    (fun _ _ hC hC' => by rw [Pi.add_apply, hC, hC', add_zero])
+  partonicCoefficient_induction (fun C => C 0 = 0) hF
     (fun _ _ hC hC' => by rw [Pi.sub_apply, hC, hC', sub_zero])
     (fun _ l i j hC => conv_apply_zero_of_apply_zero hC (hD l i j)) n j
 
@@ -290,8 +292,7 @@ distributions. -/
 theorem dependsOn_partonicCoefficient {s t : Set ℝ} (hF : ∀ n j, DependsOn (F n j) s)
     (hD : ∀ l i j, DependsOn (D (l + 1) i j) t) (hst : ∀ z ∈ s, ∀ w ∈ t, z * w ∈ s) (n : ℕ)
     (j : Flavor) : DependsOn (partonicCoefficient F D n j) s :=
-  partonicCoefficient_induction (fun C => DependsOn C s) hF (fun _ _ _ => rfl)
-    (fun _ _ hC hC' => (hC.add hC').mono (Set.union_self s).le)
+  partonicCoefficient_induction (fun C => DependsOn C s) hF
     (fun _ _ hC hC' => (hC.sub hC').mono (Set.union_self s).le)
     (fun _ l i j hC => dependsOn_conv hC (hD l i j) hst) n j
 

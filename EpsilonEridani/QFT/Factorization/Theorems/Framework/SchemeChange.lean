@@ -43,8 +43,6 @@ test function on `(0, ∞)` and the higher-order terms of `Z` only on `(0, 1]`, 
 
 ## Main results
 
-* `convolve_orderConvolution`: the convolution with an additive coefficient functional
-  distributes over the collinear sum.
 * `orderConvolution_orderConvolution`: the collinear sum of `C'` with the transformed
   densities is the collinear sum of `partonicOrderConvolution C' Z` with the original ones.
 * `factorizesToAllOrders_orderConvolution_iff`: invariance of `FactorizesToAllOrders`
@@ -89,18 +87,6 @@ namespace EpsilonEridani.QFT.Factorization
 open CoefficientFunctional
 
 variable {Flavor : Type*} [Fintype Flavor]
-
-/-- The convolution with an additive coefficient functional `C` distributes over the order-`n`
-collinear sum of coefficient functionals `D` with densities `f`. This supplies the distributivity
-hypothesis of `orderConvolution_orderConvolution` for additive `C`. -/
-theorem convolve_orderConvolution {C : CoefficientFunctional}
-    (hC : ∀ φ ψ, C (φ + ψ) = C φ + C ψ) (D : ℕ → Flavor → ℝ → CoefficientFunctional)
-    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (Q x : ℝ) :
-    convolve C (fun z => orderConvolution D f n z Q) x =
-      ∑ kl ∈ antidiagonal n, ∑ i, convolve C (convolve (D kl.1 i Q) fun y => f kl.2 i y Q) x := by
-  simp only [orderConvolution_def]
-  rw [convolve_finset_sum_right hC]
-  exact sum_congr rfl fun kl _ => convolve_finset_sum_right hC _ _ x
 
 variable {C : ℕ → Flavor → ℝ → CoefficientFunctional}
   {Z : ℕ → Flavor → Flavor → ℝ → CoefficientFunctional} {f : ℕ → Flavor → ℝ → ℝ → ℝ}

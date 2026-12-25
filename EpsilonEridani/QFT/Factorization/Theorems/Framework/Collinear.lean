@@ -111,6 +111,18 @@ theorem orderConvolution_sub_left (C D : ℕ → Flavor → ℝ → CoefficientF
       orderConvolution C f n x Q - orderConvolution D f n x Q := by
   simp [orderConvolution_def, Finset.sum_sub_distrib]
 
+/-- The convolution with an additive coefficient functional `C` distributes over the order-`n`
+collinear sum of coefficient functionals `D` with densities `f`. It supplies the distributivity
+hypothesis of `orderConvolution_orderConvolution` for additive `C`. -/
+theorem convolve_orderConvolution {C : CoefficientFunctional}
+    (hC : ∀ φ ψ, C (φ + ψ) = C φ + C ψ) (D : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (Q x : ℝ) :
+    convolve C (fun z => orderConvolution D f n z Q) x =
+      ∑ kl ∈ antidiagonal n, ∑ i, convolve C (convolve (D kl.1 i Q) fun y => f kl.2 i y Q) x := by
+  simp only [orderConvolution_def]
+  rw [convolve_finsetSum_right hC]
+  exact Finset.sum_congr rfl fun kl _ => convolve_finsetSum_right hC _ _ x
+
 /-- The order-`n` sum splits into the order-zero coefficient functionals, which meet the
 order-`n` densities, and the terms with densities of order `l < n`. -/
 theorem orderConvolution_eq_sum_add_sum_range (C : ℕ → Flavor → ℝ → CoefficientFunctional)
