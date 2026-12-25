@@ -8,11 +8,12 @@ module
 public import Mathlib.Data.List.TakeWhile
 
 /-!
-# Congruence for `List.takeWhile`
+# Prefix properties of `List.takeWhile`
 
 The longest initial segment of a list whose members satisfy a predicate depends only on the
 values of the predicate at the members of the list (`List.takeWhile_congr`), as
-`List.filter_congr` states for `List.filter`.
+`List.filter_congr` states for `List.filter`. A prefix lies within this segment exactly when all
+of its elements satisfy the predicate.
 -/
 
 public section
@@ -30,3 +31,20 @@ theorem takeWhile_congr {α : Type*} {p q : α → Bool} {l : List α} (h : ∀ 
       ih fun x hx => h x (mem_cons_of_mem a hx)]
 
 end List
+
+namespace EpsilonEridani
+
+/-- The first `n` elements of a list satisfy `p` exactly when they fit in its longest
+initial segment satisfying `p`. -/
+theorem length_take_le_length_takeWhile_iff {α : Type*} {l : List α} {p : α → Bool} {n : ℕ} :
+    (l.take n).length ≤ (l.takeWhile p).length ↔ ∀ x ∈ l.take n, p x := by
+  have htake := List.take_prefix n l
+  refine ⟨fun h x hx => List.mem_takeWhile_imp
+    ((List.prefix_of_prefix_length_le htake (List.takeWhile_prefix p) h).mem hx), ?_⟩
+  intro hp
+  obtain ⟨r, hr⟩ := htake
+  have hsplit := List.takeWhile_append_of_pos (l₂ := r) hp
+  rw [hr] at hsplit
+  exact List.IsPrefix.length_le ⟨r.takeWhile p, hsplit.symm⟩
+
+end EpsilonEridani
