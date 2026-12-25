@@ -340,9 +340,8 @@ theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Mu
     (hac : m.beamDist a = m.beamDist c) :
     ClusterStep m R yCut ⟨c ::ₘ rest, jets⟩ ⟨rest, c ::ₘ jets⟩ := by
   rw [hac] at hbeam hpair
-  refine .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
-    fun e f r he => hpair e f (a ::ₘ r) ?_
-  rw [← he, Multiset.cons_swap a e, Multiset.cons_swap a f]
+  exact .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
+    (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hpair)
 
 /-- A single remaining pseudojet `a` is declared a completed jet: there is no other pseudojet to
 compare its beam distance with and no pair to merge. -/

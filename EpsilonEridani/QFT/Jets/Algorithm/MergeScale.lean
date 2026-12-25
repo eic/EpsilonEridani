@@ -203,9 +203,7 @@ theorem isChain_cons_of_isMergeMonotone (hR : R.IsMergeMonotone m.pairDist)
   | merge a b rest jets hpair _ _ _ ih =>
     exact .cons_cons (hy a b rest rfl) (ih fun c d r hr => hR.le_pairDist_merge_cons hpair hr)
   | beam a rest jets _ _ ih =>
-    refine ih fun c d r hr => hy c d (a ::ₘ r) ?_
-    simp only at hr ⊢
-    rw [← hr, Multiset.cons_swap d a, Multiset.cons_swap c a]
+    exact ih (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hy)
 
 /-- Under a scheme merge-monotone for the pair distance, the merge scales of every history are
 non-decreasing. -/
