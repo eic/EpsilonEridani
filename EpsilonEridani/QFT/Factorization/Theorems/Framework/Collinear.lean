@@ -111,17 +111,24 @@ theorem orderConvolution_sub_left (C D : ℕ → Flavor → ℝ → CoefficientF
       orderConvolution C f n x Q - orderConvolution D f n x Q := by
   simp [orderConvolution_def, Finset.sum_sub_distrib]
 
-/-- The convolution with an additive coefficient functional `C` distributes over the order-`n`
-collinear sum of coefficient functionals `D` with densities `f`. It supplies the distributivity
-hypothesis of `orderConvolution_orderConvolution` for additive `C`. -/
-theorem convolve_orderConvolution {C : CoefficientFunctional}
-    (hC : ∀ φ ψ, C (φ + ψ) = C φ + C ψ) (D : ℕ → Flavor → ℝ → CoefficientFunctional)
-    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (Q x : ℝ) :
+/-- The convolution with a coefficient functional `C` distributes over the order-`n` collinear
+sum of coefficient functionals `D` with densities `f`, when `C` is additive on an additive
+submonoid `S` of test functions containing the test functions of the individual terms (see
+`CoefficientFunctional.convolve_finsetSum_right`). It supplies the distributivity hypothesis of
+`orderConvolution_orderConvolution`. -/
+theorem convolve_orderConvolution {C : CoefficientFunctional} {S : AddSubmonoid (ℝ → ℝ)}
+    (hC : ∀ φ ∈ S, ∀ ψ ∈ S, C (φ + ψ) = C φ + C ψ) (D : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (Q x : ℝ)
+    (hf : ∀ kl ∈ antidiagonal n, ∀ i,
+      Convolution.mellinTestFunction (convolve (D kl.1 i Q) fun y => f kl.2 i y Q) x ∈ S) :
     convolve C (fun z => orderConvolution D f n z Q) x =
       ∑ kl ∈ antidiagonal n, ∑ i, convolve C (convolve (D kl.1 i Q) fun y => f kl.2 i y Q) x := by
   simp only [orderConvolution_def]
-  rw [convolve_finsetSum_right hC]
-  exact Finset.sum_congr rfl fun kl _ => convolve_finsetSum_right hC _ _ x
+  rw [convolve_finsetSum_right hC _ _ _ fun kl hkl => ?_]
+  · exact Finset.sum_congr rfl fun kl hkl =>
+      convolve_finsetSum_right hC _ _ x fun i _ => hf kl hkl i
+  · rw [Convolution.mellinTestFunction_sum]
+    exact sum_mem fun i _ => hf kl hkl i
 
 /-- The order-`n` sum splits into the order-zero coefficient functionals, which meet the
 order-`n` densities, and the terms with densities of order `l < n`. -/

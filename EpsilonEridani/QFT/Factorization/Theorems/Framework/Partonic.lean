@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 import EpsilonEridani.Mathematics.Logic.Function.DependsOn
-import TauCeti.Logic.Function.DependsOn
 
 /-!
 # Partonic collinear factorisation and the uniqueness of coefficient functionals

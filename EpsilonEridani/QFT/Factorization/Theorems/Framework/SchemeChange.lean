@@ -64,10 +64,11 @@ and so do the splitting kernels in normal form (`Evolution.KernelForm.dependsOn_
 `Evolution.KernelForm.pairing_apply_smul`). Locality is preserved by sums, differences and scalar
 multiples (`DependsOn.add`, `DependsOn.sub`, `DependsOn.smul`) and by the product of functionals
 (`CoefficientFunctional.dependsOn_conv`). The remaining hypothesis is that the convolution with
-each `C'` distributes over the finite sum that defines the transformed density. It holds for
-every additive functional (`convolve_orderConvolution`), and for `ofRegular K` or a plus
-distribution when the integrals of the individual terms converge, so it is the linearity of the
-coefficient functional in the density on the densities at hand.
+each `C'` distributes over the finite sum that defines the transformed density. It holds
+whenever `C'` is additive on an additive submonoid of test functions containing those of the
+individual terms (`convolve_orderConvolution`): for every additive functional, and for
+`ofRegular K` or a plus distribution when the integrals of the individual terms converge, so it
+is the linearity of the coefficient functional in the density on the densities at hand.
 
 ## References
 
@@ -99,7 +100,8 @@ with the original densities, `∑ᵢ Cᵢ ⊗ (∑ⱼ Zᵢⱼ ⊗ fⱼ) = ∑ⱼ
 The `C k i Q` depend only on the values of the test function at positive momentum fractions, the
 `Z a i j Q` only on its values on `(-∞, 1]` and are positively homogeneous, and the convolution
 with each `C k i Q` distributes over the finite sum that defines the transformed density, as it
-does for additive `C k i Q` (`convolve_orderConvolution`). -/
+does when `C k i Q` is additive on the test functions of the individual terms
+(`convolve_orderConvolution`). -/
 theorem orderConvolution_orderConvolution {n : ℕ} {x Q : ℝ}
     (hC : ∀ k i, DependsOn (C k i Q) (Ioi 0)) (hZ : ∀ a i j, DependsOn (Z a i j Q) (Iic 1))
     (hZsmul : ∀ a i j, ∀ c : ℝ, 0 < c → ∀ φ, Z a i j Q (c • φ) = c * Z a i j Q φ)
@@ -145,8 +147,9 @@ order, physical momentum fraction and hard scale. When the order-zero term of `Z
 (as positively homogeneous functionals do, `CoefficientFunctional.apply_zero_of_smul`),
 `C' = partonicCoefficient C Z` satisfies `hCZ` (`partonicOrderConvolution_partonicCoefficient`).
 It satisfies `hC'` when the `C` depend only on `(0, ∞)` and the higher-order terms of `Z` only on
-`(0, 1]` (`dependsOn_partonicCoefficient`), and `hadd` when each `C' k i Q` is additive
-(`convolve_orderConvolution`); neither follows from `hCZ` alone. -/
+`(0, 1]` (`dependsOn_partonicCoefficient`), and `hadd` when each `C' k i Q` is additive on the
+test functions of the individual terms (`convolve_orderConvolution`); neither follows from `hCZ`
+alone. -/
 theorem factorizesToAllOrders_orderConvolution_iff
     {C' : ℕ → Flavor → ℝ → CoefficientFunctional} {F : ℕ → ℝ → ℝ → ℝ} {Λ p : ℝ}
     (hCZ : ∀ m j Q, partonicOrderConvolution (fun k i => C' k i Q) (fun a i j => Z a i j Q) m j =

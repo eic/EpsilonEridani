@@ -86,8 +86,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `Convolution.mellinTestFunction_mul`: dilation of the test function, for `0 < z`,
   `mellinTestFunction f x (z * w) = z⁻¹ * mellinTestFunction f (x / z) w`.
   `Convolution.mellinTestFunction_sum`: the test function is additive in the density, so
-  `CoefficientFunctional.convolve_finsetSum_right`: the convolution with an additive functional
-  is additive in the density.
+  `CoefficientFunctional.convolve_finsetSum_right`: the convolution with a functional additive on
+  an additive submonoid of test functions containing those of the summands is additive in the
+  density.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
@@ -489,15 +490,28 @@ theorem convolve_sum {ι : Type*} (s : Finset ι) (C : ι → CoefficientFunctio
     (x : ℝ) : convolve (∑ t ∈ s, C t) f x = ∑ t ∈ s, convolve (C t) f x := by
   simp only [convolve_def, Finset.sum_apply]
 
-/-- The convolution with an additive coefficient functional is additive in the density, for
-finite sums. -/
-theorem convolve_finsetSum_right {C : CoefficientFunctional}
-    (hC : ∀ φ ψ, C (φ + ψ) = C φ + C ψ) {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (x : ℝ) :
+/-- The convolution with a coefficient functional is additive in the density, for finite sums,
+when the functional is additive on an additive submonoid `S` of test functions containing the
+test functions of the summands. Additivity on every test function is the case `S = ⊤`, and
+`ofRegular K` is additive on the test functions `φ` with `K * φ` integrable on `[0, 1]`
+(`ofRegular_apply_add`). -/
+theorem convolve_finsetSum_right {C : CoefficientFunctional} {S : AddSubmonoid (ℝ → ℝ)}
+    (hC : ∀ φ ∈ S, ∀ ψ ∈ S, C (φ + ψ) = C φ + C ψ) {ι : Type*} (s : Finset ι)
+    (f : ι → ℝ → ℝ) (x : ℝ) (hf : ∀ t ∈ s, mellinTestFunction (f t) x ∈ S) :
     convolve C (fun y => ∑ t ∈ s, f t y) x = ∑ t ∈ s, convolve C (f t) x := by
-  -- `C` is the additive group homomorphism `AddMonoidHom.mk' C hC`, which commutes with sums.
   simp only [convolve_def, mellinTestFunction_sum]
-  simpa only [AddMonoidHom.mk'_apply] using
-    map_sum (AddMonoidHom.mk' C hC) (fun t => mellinTestFunction (f t) x) s
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    -- `C 0 = C (0 + 0) = C 0 + C 0`.
+    have h0 := hC 0 S.zero_mem 0 S.zero_mem
+    rw [add_zero] at h0
+    simpa using h0
+  | insert a s ha ih =>
+    have hs : ∀ t ∈ s, mellinTestFunction (f t) x ∈ S := fun t ht =>
+      hf t (Finset.mem_insert_of_mem ht)
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, hC _ (hf a (Finset.mem_insert_self a s)) _
+      (sum_mem hs), ih hs]
 
 /-- **The Born term convolves as multiplication.** Convolution with `c δ(1 - z)` multiplies the
 density by `c` at every `x ≤ 1`. -/
