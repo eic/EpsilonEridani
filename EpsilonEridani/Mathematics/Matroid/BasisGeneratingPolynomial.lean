@@ -52,8 +52,8 @@ results assume `M.Finite`.
   exponent is the indicator function of a base and `0` otherwise.
 * `Matroid.basisGeneratingPolynomial_dual`: the polynomial of `M✶` as the sum over the bases `B` of
   `M` of the products of the variables outside `B`.
-* `Matroid.map_basisGeneratingPolynomial`: the image under a ring homomorphism is the sum over the
-  bases of the products of the images of the variables.
+* `Matroid.ringHom_apply_basisGeneratingPolynomial`: the image under a ring homomorphism is the
+  sum over the bases of the products of the images of the variables.
 * `Matroid.eval_basisGeneratingPolynomial`: the value at a point is the sum over the bases of the
   products of the coordinates.
 * `Matroid.eval_basisGeneratingPolynomial_dual`: the duality `P_{M✶}(x) = (∏ x) * P_M(x⁻¹)` at a
@@ -148,7 +148,7 @@ theorem basisGeneratingPolynomial_dual (M : Matroid α) :
 
 /-- The image of the basis generating polynomial under a ring homomorphism `φ` is
 `∑_B ∏_{e ∈ B} φ (X e)`, the sum over the bases. -/
-theorem map_basisGeneratingPolynomial {S : Type*} [CommSemiring S] [M.Finite]
+theorem ringHom_apply_basisGeneratingPolynomial {S : Type*} [CommSemiring S] [M.Finite]
     (φ : MvPolynomial α R →+* S) :
     φ (M.basisGeneratingPolynomial R) = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ B, φ (X e) := by
   rw [basisGeneratingPolynomial_def]
@@ -159,7 +159,7 @@ theorem map_basisGeneratingPolynomial {S : Type*} [CommSemiring S] [M.Finite]
 polynomial takes the value `∑_B ∏_{e ∈ B} x e`, the sum over the bases. -/
 theorem eval_basisGeneratingPolynomial [M.Finite] (x : α → R) :
     eval x (M.basisGeneratingPolynomial R) = ∑ᶠ B ∈ {B | M.IsBase B}, ∏ᶠ e ∈ B, x e := by
-  simp [map_basisGeneratingPolynomial]
+  simp [ringHom_apply_basisGeneratingPolynomial]
 
 /-- **Duality.** At a point `x` of a semifield whose coordinates at the nonloops of `M` are
 non-zero, the basis generating polynomial of the dual matroid is
@@ -185,7 +185,7 @@ the variables of its basis generating polynomial along `f`. -/
 theorem basisGeneratingPolynomial_map [M.Finite] (f : α → β) (hf : InjOn f M.E) :
     (M.map f hf).basisGeneratingPolynomial R = rename f (M.basisGeneratingPolynomial R) := by
   rw [basisGeneratingPolynomial_def, ← AlgHom.coe_toRingHom (rename f),
-    map_basisGeneratingPolynomial]
+    ringHom_apply_basisGeneratingPolynomial]
   have himage : {B | (M.map f hf).IsBase B} = (f '' ·) '' {B | M.IsBase B} := by
     ext B
     simp [eq_comm]
