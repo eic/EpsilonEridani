@@ -137,18 +137,15 @@ private theorem moment_msbarF2Gluon_zero_scale_one :
     (msbarF2Gluon c 0).moment 1 = c.tF / 3 := by
   let p := fun z : ℝ => c.tF * (8 * z * (1 - z) - 1)
   have hint : ∫ z in (0 : ℝ)..1, p z = c.tF / 3 := by
+    have h := EpsilonEridani.integral_cubic_mul_rpow (-c.tF) (8 * c.tF) (-8 * c.tF) 0
+      (s := 0) (by norm_num)
     calc
-      _ = ∫ z in (0 : ℝ)..1, c.tF * (8 * (z - z ^ 2) - 1) := integral_congr fun z _ => by
-        dsimp [p]
+      _ = ∫ z in (0 : ℝ)..1, (-c.tF + 8 * c.tF * z + -8 * c.tF * z ^ 2 + 0 * z ^ 3) *
+          z ^ (0 : ℝ) := integral_congr fun z _ => by
+        simp only [p, Real.rpow_zero, mul_one]
         ring
       _ = c.tF / 3 := by
-        rw [intervalIntegral.integral_const_mul, integral_sub
-          ((by fun_prop : Continuous (fun z : ℝ => 8 * (z - z ^ 2))).intervalIntegrable 0 1)
-          (intervalIntegrable_const (c := (1 : ℝ))), intervalIntegral.integral_const_mul,
-          integral_sub (f := fun z : ℝ => z) (g := fun z : ℝ => z ^ 2)
-            (continuous_id.intervalIntegrable 0 1) ((continuous_id.pow 2).intervalIntegrable 0 1),
-          integral_id, integral_pow, intervalIntegral.integral_const]
-        norm_num
+        rw [h]
         ring
   simp only [KernelForm.moment_def, sub_self, Real.rpow_zero, pairing_msbarF2Gluon, mul_one,
     msbarF2Gluon_regular, sub_zero]
