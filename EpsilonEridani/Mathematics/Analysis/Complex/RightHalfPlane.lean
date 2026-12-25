@@ -70,7 +70,6 @@ theorem reRetraction_of_le_re {a : ℝ} {z : ℂ} (hz : a ≤ z.re) : reRetracti
   Complex.ext (by simpa using hz) (by simp)
 
 /-- Off the half-plane the retraction raises the real part to `a` and keeps the imaginary part. -/
-@[simp]
 theorem reRetraction_of_re_le {a : ℝ} {z : ℂ} (hz : z.re ≤ a) : reRetraction a z = ⟨a, z.im⟩ :=
   Complex.ext (by simpa using hz) (by simp)
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.MetricSpace.Contracting
+public import EpsilonEridani.Mathematics.Analysis.RCLike.Basic
 /-!
 
 # Reciprocity: spacelike and timelike anomalous dimensions
@@ -408,7 +409,7 @@ lemma affineTrajectory_timelikeAnomalousDim (twist a b : ℂ) (ha : ‖a‖₊ <
   refine ((affineTrajectory twist a b ha).eq_timelikeAnomalousDim_of_isTimelikeAnomalousDim
     ?_).symm
   rw [(affineTrajectory twist a b ha).isTimelikeAnomalousDim_iff]
-  change (a * N + b) / (1 + a) = a * (N - (a * N + b) / (1 + a)) + b
+  rw [affineTrajectory_spacelikeAnomalousDim]
   field_simp
   ring
 
@@ -420,7 +421,7 @@ lemma affineTrajectory_spacelike_sub_timelike (twist a b : ℂ) (ha : ‖a‖₊
       - (affineTrajectory twist a b ha).timelikeAnomalousDim N = a * (a * N + b) / (1 + a) := by
   have hne := affineTrajectory_one_add_ne_zero ha
   rw [affineTrajectory_timelikeAnomalousDim]
-  change a * N + b - (a * N + b) / (1 + a) = a * (a * N + b) / (1 + a)
+  rw [affineTrajectory_spacelikeAnomalousDim]
   field_simp
   ring
 
@@ -430,18 +431,14 @@ theorem affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff (twis
     (ha : ‖a‖₊ < 1) (N : ℂ) :
     (affineTrajectory twist a b ha).timelikeAnomalousDim N =
         (affineTrajectory twist a b ha).spacelikeAnomalousDim N ↔ a = 0 ∨ a * N + b = 0 := by
-  rw [eq_comm, ← sub_eq_zero, affineTrajectory_spacelike_sub_timelike, div_eq_zero_iff,
-    mul_eq_zero, or_iff_left (affineTrajectory_one_add_ne_zero ha)]
-
-/-- The slope `1 / 2` satisfies the contraction hypothesis `‖a‖₊ < 1` of `affineTrajectory`. -/
-lemma nnnorm_one_half_lt_one : ‖(1 / 2 : ℂ)‖₊ < 1 := by
-  rw [← NNReal.coe_lt_coe]
-  norm_num
+  rw [eq_comm, ← sub_eq_zero, affineTrajectory_spacelike_sub_timelike]
+  simp [affineTrajectory_one_add_ne_zero ha]
 
 /-- The timelike anomalous dimension of the affine trajectory `γ_S(J) = J / 2` at spin one is
 `1/3`, against the spacelike value `γ_S 1 = 1/2` (`affineTrajectory_spacelikeAnomalousDim`). -/
 theorem affineTrajectory_half_timelikeAnomalousDim_one (twist : ℂ) :
-    (affineTrajectory twist (1 / 2) 0 nnnorm_one_half_lt_one).timelikeAnomalousDim 1 = 1 / 3 := by
+    (affineTrajectory twist (1 / 2) 0 RCLike.nnnorm_one_half_lt_one).timelikeAnomalousDim 1 =
+      1 / 3 := by
   rw [affineTrajectory_timelikeAnomalousDim]
   norm_num
 
@@ -451,8 +448,8 @@ trajectory `γ_S(J) = J / 2`, with Lipschitz constant `lip = ‖1/2‖₊ = 1/2`
 `norm_timelike_sub_spacelike_le`. -/
 theorem affineTrajectory_half_timelikeAnomalousDim_one_ne_spacelikeAnomalousDim_one
     (twist : ℂ) :
-    (affineTrajectory twist (1 / 2) 0 nnnorm_one_half_lt_one).timelikeAnomalousDim 1 ≠
-      (affineTrajectory twist (1 / 2) 0 nnnorm_one_half_lt_one).spacelikeAnomalousDim 1 :=
+    (affineTrajectory twist (1 / 2) 0 RCLike.nnnorm_one_half_lt_one).timelikeAnomalousDim 1 ≠
+      (affineTrajectory twist (1 / 2) 0 RCLike.nnnorm_one_half_lt_one).spacelikeAnomalousDim 1 :=
   (affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff twist _ _ _ 1).not.2
     (by norm_num)
 
