@@ -148,15 +148,17 @@ theorem mellinDis_exponentiatedRadiator (hβ : 0 < β) {N : ℂ} (hN : 0 < N.re)
   rw [mellinDis_congr_ae (exponentiatedRadiator_ae_eq hβ.le), mellinDis_const_mul,
     mellinDis_one_sub_rpow (by linarith) hN,
     Complex.Gamma_add_one _ (Complex.ofReal_ne_zero.2 hβ.ne')]
-  push_cast
-  rw [sub_add_cancel, ← add_sub_assoc, sub_add_cancel]
+  have e₁ : ((β - 1 : ℝ) : ℂ) + 1 = β := by push_cast; ring
+  have e₂ : N + ((β - 1 : ℝ) : ℂ) + 1 = N + β := by push_cast; ring
+  rw [e₁, e₂]
   ring
 
 /-- **The zeroth moment of the exponentiated radiator is one**: `∫₀¹ D_β(z) dz = 1`. -/
 @[simp]
 theorem mellinDis_exponentiatedRadiator_one (hβ : 0 < β) :
     mellinDis (exponentiatedRadiator β) 1 = 1 := by
-  rw [mellinDis_exponentiatedRadiator hβ (by simp), Complex.Gamma_one, one_mul, add_comm]
+  rw [mellinDis_exponentiatedRadiator hβ (by simp), Complex.Gamma_one, one_mul,
+    add_comm (β : ℂ) 1]
   refine div_self (Complex.Gamma_ne_zero_of_re_pos ?_)
   simp only [Complex.add_re, Complex.one_re, Complex.ofReal_re]
   linarith
