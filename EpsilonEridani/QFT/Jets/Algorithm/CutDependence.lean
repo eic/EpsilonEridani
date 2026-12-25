@@ -36,10 +36,6 @@ function of the input, that is where no pair distance below the cut is tied alon
 
 ## Main statements
 
-* `ClusterStep.le_pairDist_of_beam`: when the beam distance of a pseudojet is at least the cut, a
-  step completing it as a jet applies only once every pair distance is at least the cut.
-* `ClusterHistory.eq_nil_of_le_pairDist`: from a state at which every pair distance is at least the
-  cut, a history performs no merge.
 * `ClusterHistory.exists_clusterHistory_takeWhile`: for `yCut ≤ yCut'` and every beam distance at
   least `yCut'`, a terminal history at the cut `yCut'` with merge scales `l` gives a terminal
   history at the cut `yCut` with merge scales `l.takeWhile (· < yCut)`.
@@ -66,58 +62,6 @@ open Relation
 
 variable {V : Type*} {m : ClusteringMeasure V} {R : RecombinationScheme V}
   {yCut yCut' : WithTop ℝ}
-
-/-- When the beam distance of `a` is at least the cut, a step completing the jet `a` applies only
-once every pair distance of the pseudojets is at least the cut: a pair below the cut is below the
-beam distance of `a`, and is merged first. -/
-theorem ClusterStep.le_pairDist_of_beam {a : V} (hb : yCut ≤ (m.beamDist a : WithTop ℝ))
-    {rest jets : Multiset V} (h : ClusterStep m R yCut ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩)
-    {c d : V} {r : Multiset V} (hr : c ::ₘ d ::ₘ r = a ::ₘ rest) :
-    yCut ≤ (m.pairDist c d : WithTop ℝ) := by
-  generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s at h
-  generalize ht : (⟨rest, a ::ₘ jets⟩ : ClusterState V) = t at h
-  cases h with
-  | merge a' b' rest' jets' =>
-    -- a merge keeps the completed jets, which a step completing `a` does not
-    simp only [ClusterState.mk.injEq] at hs ht
-    obtain ⟨-, rfl⟩ := hs
-    exact absurd (congrArg Multiset.card ht.2) (by simp)
-  | beam a' rest' jets' _ hpair =>
-    simp only [ClusterState.mk.injEq] at hs ht
-    obtain ⟨hs, rfl⟩ := hs
-    obtain ⟨rfl, hj⟩ := ht
-    obtain rfl := (Multiset.cons_inj_left jets).1 hj
-    rcases hpair c d r (hr.trans hs) with h | h
-    · exact hb.trans (WithTop.coe_le_coe.2 h)
-    · exact h
-
-namespace ClusterHistory
-
-variable {s t : ClusterState V} {l : List ℝ}
-
-/-- From a state at which every pair distance of the pseudojets is at least the cut, a history
-performs no merge: removing pseudojets keeps every pair distance at least the cut. -/
-theorem eq_nil_of_le_pairDist (h : ClusterHistory m R yCut s l t)
-    (hs : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = s.pseudojets →
-      yCut ≤ (m.pairDist c d : WithTop ℝ)) : l = [] := by
-  induction h with
-  | refl => rfl
-  | merge a b rest jets _ _ hcut _ _ => exact absurd (hs a b rest rfl) hcut.not_ge
-  | beam a rest jets _ _ ih =>
-    exact ih (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hs)
-
-end ClusterHistory
-
-/-- From a state at which every pair distance of the pseudojets is at least the cut, a history with
-no merge reaches a terminal state. -/
-theorem exists_clusterHistory_nil_isTerminal_of_le_pairDist (m : ClusteringMeasure V)
-    (R : RecombinationScheme V) {s : ClusterState V}
-    (hs : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = s.pseudojets →
-      yCut ≤ (m.pairDist c d : WithTop ℝ)) :
-    ∃ u, ClusterHistory m R yCut s [] u ∧ u.IsTerminal := by
-  obtain ⟨u, hsu, hu⟩ := exists_reflTransGen_clusterStep_isTerminal m R yCut s
-  obtain ⟨l, hl⟩ := exists_clusterHistory_of_reflTransGen hsu
-  exact ⟨u, hl.eq_nil_of_le_pairDist hs ▸ hl, hu⟩
 
 namespace ClusterHistory
 

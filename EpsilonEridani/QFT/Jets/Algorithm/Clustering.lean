@@ -53,6 +53,8 @@ never paired with itself.
   pseudojet remains, so the states on which no step applies are the terminal ones.
 * `exists_reflTransGen_clusterStep_isTerminal`: from every state a history of steps reaches a
   terminal state.
+* `ClusterStep.le_pairDist_of_beam`: when the beam distance of a pseudojet is at least the cut, a
+  step completing it as a jet applies only once every pair distance is at least the cut.
 * `ClusterStep.eq_or_join_of_isPairTieFree`, `join_reflTransGen_clusterStep_of_isPairTieFree` and
   `eq_of_reflTransGen_clusterStep_of_isPairTieFree`: when no pair distance below the cut is tied
   with another pair distance or with a beam distance (`IsPairTieFree`) at every state a history
@@ -342,6 +344,30 @@ theorem ClusterStep.beam_of_beamDist_eq {a c : V} {rest : Multiset V} (jets : Mu
   rw [hac] at hbeam hpair
   exact .beam c rest jets (fun e he => hbeam e (Multiset.mem_cons_of_mem he))
     (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hpair)
+
+/-- When the beam distance of `a` is at least the cut, a step completing the jet `a` applies only
+once every pair distance of the pseudojets is at least the cut: a pair below the cut is below the
+beam distance of `a`, and is merged first. -/
+theorem ClusterStep.le_pairDist_of_beam {a : V} (hb : yCut ≤ (m.beamDist a : WithTop ℝ))
+    {rest jets : Multiset V} (h : ClusterStep m R yCut ⟨a ::ₘ rest, jets⟩ ⟨rest, a ::ₘ jets⟩)
+    {c d : V} {r : Multiset V} (hr : c ::ₘ d ::ₘ r = a ::ₘ rest) :
+    yCut ≤ (m.pairDist c d : WithTop ℝ) := by
+  generalize hs : (⟨a ::ₘ rest, jets⟩ : ClusterState V) = s at h
+  generalize ht : (⟨rest, a ::ₘ jets⟩ : ClusterState V) = t at h
+  cases h with
+  | merge a' b' rest' jets' =>
+    -- a merge keeps the completed jets, which a step completing `a` does not
+    simp only [ClusterState.mk.injEq] at hs ht
+    obtain ⟨-, rfl⟩ := hs
+    exact absurd (congrArg Multiset.card ht.2) (by simp)
+  | beam a' rest' jets' _ hpair =>
+    simp only [ClusterState.mk.injEq] at hs ht
+    obtain ⟨hs, rfl⟩ := hs
+    obtain ⟨rfl, hj⟩ := ht
+    obtain rfl := (Multiset.cons_inj_left jets).1 hj
+    rcases hpair c d r (hr.trans hs) with h | h
+    · exact hb.trans (WithTop.coe_le_coe.2 h)
+    · exact h
 
 /-- A single remaining pseudojet `a` is declared a completed jet: there is no other pseudojet to
 compare its beam distance with and no pair to merge. -/

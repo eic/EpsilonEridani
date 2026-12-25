@@ -46,6 +46,9 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
   `ClusterState.init s` merges `s.card` minus the number of jets times.
 * `ClusterHistory.nonneg_of_mem`, `ClusterHistory.lt_of_mem`: every merge scale is nonnegative and
   below the cut.
+* `ClusterHistory.eq_nil_of_le_pairDist`: from a state at which every pair distance is at least the
+  cut, a history performs no merge, and `exists_clusterHistory_nil_isTerminal_of_le_pairDist`: such
+  a history reaches a terminal state.
 * `RecombinationScheme.not_isMergeMonotone_of_lt`: a strict decrease at a closest pair of three
   pseudojets refutes merge-monotonicity.
 * `RecombinationScheme.IsMergeMonotone.le_pairDist_merge_cons`: after a merge of the closest pair,
@@ -191,6 +194,17 @@ theorem lt_of_mem (h : ClusterHistory m R yCut s l t) {y : ℝ} (hy : y ∈ l) :
     exacts [hcut, ih hy]
   | beam _ _ _ _ _ ih => exact ih hy
 
+/-- From a state at which every pair distance of the pseudojets is at least the cut, a history
+performs no merge: removing pseudojets keeps every pair distance at least the cut. -/
+theorem eq_nil_of_le_pairDist (h : ClusterHistory m R yCut s l t)
+    (hs : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = s.pseudojets →
+      yCut ≤ (m.pairDist c d : WithTop ℝ)) : l = [] := by
+  induction h with
+  | refl => rfl
+  | merge a b rest jets _ _ hcut _ _ => exact absurd (hs a b rest rfl) hcut.not_ge
+  | beam a rest jets _ _ ih =>
+    exact ih (Multiset.forall_cons_cons_eq_of_forall_cons_cons_eq_cons hs)
+
 /-- Under a scheme merge-monotone for the pair distance, if every pair distance of the pseudojets
 of `s` is at least `y`, then `y` followed by the merge scales of a history from `s` is a
 non-decreasing list. -/
@@ -226,6 +240,17 @@ theorem exists_clusterHistory_of_reflTransGen {s t : ClusterState V}
     | merge a b rest jets hpair hbeam hcut => exact ⟨_, .merge a b rest jets hpair hbeam hcut hl⟩
     | beam a rest jets hbeam hpair =>
       exact ⟨l, .beam a rest jets (.beam a rest jets hbeam hpair) hl⟩
+
+/-- From a state at which every pair distance of the pseudojets is at least the cut, a history with
+no merge reaches a terminal state. -/
+theorem exists_clusterHistory_nil_isTerminal_of_le_pairDist (m : ClusteringMeasure V)
+    (R : RecombinationScheme V) {s : ClusterState V}
+    (hs : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = s.pseudojets →
+      yCut ≤ (m.pairDist c d : WithTop ℝ)) :
+    ∃ u, ClusterHistory m R yCut s [] u ∧ u.IsTerminal := by
+  obtain ⟨u, hsu, hu⟩ := exists_reflTransGen_clusterStep_isTerminal m R yCut s
+  obtain ⟨l, hl⟩ := exists_clusterHistory_of_reflTransGen hsu
+  exact ⟨u, hl.eq_nil_of_le_pairDist hs ▸ hl, hu⟩
 
 /-- The finite sequences of clustering steps are exactly the histories, each with the merge scales
 of its merge steps. -/
