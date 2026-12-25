@@ -79,11 +79,17 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith`
   is its case `[1 / (1 - z)]₊`, which holds whenever also `0 < Re N`.
 * `CoefficientFunctional.dependsOn_ofRegular`, `CoefficientFunctional.dependsOn_deltaAtOne`:
-  the generators depend only on the values of the test function on `(0, 1]`;
+  the generators depend only on the values of the test function on `(0, 1]` and at `1`
+  respectively;
   `CoefficientFunctional.ofRegular_apply_smul`, `CoefficientFunctional.deltaAtOne_apply_smul`:
   they are homogeneous on arbitrary test functions.
 * `Convolution.mellinTestFunction_mul`: dilation of the test function, for `0 < z`,
   `mellinTestFunction f x (z * w) = z⁻¹ * mellinTestFunction f (x / z) w`.
+  `Convolution.mellinTestFunction_sum`: the test function is additive in the density, so
+  `CoefficientFunctional.convolve_finset_sum_right`: the convolution with an additive functional
+  is additive in the density.
+* `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
+  zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
   kernel tend to zero.
 * `CoefficientFunctional.not_exists_forall_ofRegular_pow_eq_deltaAtOne`: for `c ≠ 0` no
@@ -103,6 +109,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   positive momentum fractions, `D` only on its values on `(-∞, 1]`, and `D` is positively
   homogeneous. `CoefficientFunctional.convolve_of_one_lt`: the convolution with a functional
   depending only on `(-∞, 1]` and vanishing on the zero test function is zero above `x = 1`.
+  `CoefficientFunctional.dependsOn_conv`: the product of functionals depending on `s` and on
+  `t` depends on any set containing the products `s * t`.
 
 ## Implementation notes
 
@@ -209,6 +217,16 @@ theorem mellinTestFunction_mul (f : ℝ → ℝ) (x : ℝ) {z : ℝ} (hz : 0 < z
   · rw [div_div x z w]
     ring
   · rw [mul_zero]
+
+/-- The test function of the collinear convolution is additive in the density, for finite
+sums. -/
+theorem mellinTestFunction_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (x : ℝ) :
+    mellinTestFunction (fun y => ∑ t ∈ s, f t y) x = ∑ t ∈ s, mellinTestFunction (f t) x := by
+  funext z
+  simp only [mellinTestFunction_eq_ite, Finset.sum_apply]
+  split_ifs
+  · exact Finset.sum_div s _ z
+  · exact Finset.sum_const_zero.symm
 
 /-- For a measurable density `f`, the test function of the collinear convolution is jointly
 measurable in the point `x` and the variable `z`. -/
@@ -322,9 +340,16 @@ theorem dependsOn_ofRegular (K : ℝ → ℝ) : DependsOn (ofRegular K) (Ioc 0 1
   simp only [ofRegular_apply, integral_Icc_eq_integral_Ioc]
   exact setIntegral_congr_fun measurableSet_Ioc fun z hz => by rw [h z hz]
 
-/-- `c δ(1 - z)` depends only on the values of the test function on `(0, 1]`. -/
-theorem dependsOn_deltaAtOne (c : ℝ) : DependsOn (deltaAtOne c) (Ioc 0 1) := fun φ ψ h => by
-  simp [h 1 ⟨one_pos, le_rfl⟩]
+/-- `c δ(1 - z)` depends only on the value of the test function at `1`. -/
+theorem dependsOn_deltaAtOne (c : ℝ) : DependsOn (deltaAtOne c) {1} := fun φ ψ h => by
+  simp [h 1 rfl]
+
+/-- A positively homogeneous functional vanishes on the zero test function. -/
+theorem apply_zero_of_smul {D : CoefficientFunctional}
+    (h : ∀ c : ℝ, 0 < c → ∀ φ, D (c • φ) = c * D φ) : D 0 = 0 := by
+  have h2 := h 2 two_pos 0
+  rw [smul_zero] at h2
+  linarith
 
 /-- The functional of a regular kernel is homogeneous on arbitrary test functions. -/
 theorem ofRegular_apply_smul (K : ℝ → ℝ) (c : ℝ) (φ : ℝ → ℝ) :
@@ -463,6 +488,14 @@ theorem convolve_sub (C D : CoefficientFunctional) (f : ℝ → ℝ) (x : ℝ) :
 theorem convolve_sum {ι : Type*} (s : Finset ι) (C : ι → CoefficientFunctional) (f : ℝ → ℝ)
     (x : ℝ) : convolve (∑ t ∈ s, C t) f x = ∑ t ∈ s, convolve (C t) f x := by
   simp only [convolve_def, Finset.sum_apply]
+
+/-- The convolution with an additive coefficient functional is additive in the density, for
+finite sums. -/
+theorem convolve_finset_sum_right {C : CoefficientFunctional}
+    (hC : ∀ φ ψ, C (φ + ψ) = C φ + C ψ) {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (x : ℝ) :
+    convolve C (fun y => ∑ t ∈ s, f t y) x = ∑ t ∈ s, convolve C (f t) x := by
+  rw [convolve_def, mellinTestFunction_sum]
+  exact map_sum (AddMonoidHom.mk' C hC) _ s
 
 /-- **The Born term convolves as multiplication.** Convolution with `c δ(1 - z)` multiplies the
 density by `c` at every `x ≤ 1`. -/
@@ -958,13 +991,16 @@ theorem convolve_conv {C D : CoefficientFunctional} (hC : DependsOn C (Ioi 0))
   rw [hdil, hDsmul _ (inv_pos.mpr hz)]
   rcases le_or_gt x z with hxz | hzx
   · rw [mellinTestFunction_of_le _ hxz, convolve_def, inv_mul_eq_div]
-  · -- `D 0 = 2 * D 0` by homogeneity, so the convolution vanishes above `1`.
-    have hD0 : D 0 = 0 := by
-      have h := hDsmul 2 two_pos 0
-      rw [smul_zero] at h
-      linarith
+  · -- `D 0 = 0` by homogeneity, so the convolution vanishes above `1`.
     rw [mellinTestFunction_of_lt _ hzx, ← convolve_def D f,
-      convolve_of_one_lt hD hD0 f ((one_lt_div hz).mpr hzx), mul_zero]
+      convolve_of_one_lt hD (apply_zero_of_smul hDsmul) f ((one_lt_div hz).mpr hzx), mul_zero]
+
+/-- The product of a functional depending only on the values of the test function on `s` with
+one depending only on its values on `t` depends only on its values on any set `u` containing the
+products `z * w` of `z ∈ s` and `w ∈ t`. -/
+theorem dependsOn_conv {C D : CoefficientFunctional} {s t u : Set ℝ} (hC : DependsOn C s)
+    (hD : DependsOn D t) (hu : ∀ z ∈ s, ∀ w ∈ t, z * w ∈ u) : DependsOn (conv C D) u :=
+  fun _ _ h => hC fun z hz => hD fun w hw => h _ (hu z hz w hw)
 
 end CoefficientFunctional
 

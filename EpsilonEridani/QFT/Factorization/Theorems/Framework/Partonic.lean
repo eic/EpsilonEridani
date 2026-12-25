@@ -57,6 +57,8 @@ possible.
   partonic observables and the scheme.
 * `partonicOrderConvolution_partonicCoefficient`: existence, when the observables and the
   densities of positive order vanish on the zero test function.
+* `dependsOn_partonicCoefficient`: the coefficient functionals inherit the locality of the
+  observables in the test function.
 
 ## Implementation notes
 
@@ -262,6 +264,26 @@ theorem partonicCoefficient_apply_zero (hF : ∀ n j, F n j 0 = 0)
     obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
     rw [hl]
     exact conv_apply_zero_of_apply_zero (ih k hkn i) (hD _ _ _)
+
+/-- If the partonic observables depend only on the values of the test function on `s`, and the
+partonic densities of positive order only on its values on `t`, where `z * w ∈ s` for `z ∈ s` and
+`w ∈ t`, then the coefficient functionals they determine depend only on its values on `s`. For
+instance `s = (0, ∞)` and `t = (0, 1]`, the support of `ofRegular K`, `deltaAtOne c` and the plus
+distributions. -/
+theorem dependsOn_partonicCoefficient {s t : Set ℝ} (hF : ∀ n j, DependsOn (F n j) s)
+    (hD : ∀ l i j, DependsOn (D (l + 1) i j) t) (hst : ∀ z ∈ s, ∀ w ∈ t, z * w ∈ s) (n : ℕ)
+    (j : Flavor) : DependsOn (partonicCoefficient F D n j) s := by
+  induction n using Nat.strong_induction_on generalizing j with
+  | _ n ih =>
+    intro φ ψ h
+    rw [partonicCoefficient_def]
+    simp only [Pi.sub_apply, Finset.sum_apply]
+    rw [hF n j h]
+    refine congrArg _ (sum_congr rfl fun k hk => sum_congr rfl fun i _ => ?_)
+    have hkn := mem_range.mp hk
+    obtain ⟨l, hl⟩ : ∃ l, n - k = l + 1 := ⟨n - k - 1, by omega⟩
+    rw [hl]
+    exact dependsOn_conv (ih k hkn i) (hD l i j) hst h
 
 /-- **The partonic observables determine the coefficient functionals.** Let the order-zero
 density of parton `i` in parton `j` be `δᵢⱼ δ(1 - z)`, and let the coefficient functionals of
