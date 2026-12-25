@@ -359,6 +359,18 @@ theorem favoredSubUnfavoredVector_apply [AddCommGroupWithOne R] (s : Species Fla
     Finset.sum_ite_eq, Finset.mem_inter, Finset.mem_sdiff]
   split_ifs <;> simp_all
 
+/-- A map preserving addition and `1`, such as a ring homomorphism, fixes
+`favoredSubUnfavoredVector`: its entries are `1`, `-1` and `0`. -/
+@[simp]
+theorem map_favoredSubUnfavoredVector {S F : Type*} [AddCommGroupWithOne R]
+    [AddCommGroupWithOne S] [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S]
+    (f : F) :
+    f ∘ (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
+      favoredSubUnfavoredVector valence h i := by
+  ext s
+  simp only [Function.comp_apply, favoredSubUnfavoredVector_apply]
+  split_ifs <;> simp
+
 /-- Pairing with `favoredSubUnfavoredVector` sums a vector over the valence species of the flavour
 and subtracts its sum over the other species of the flavour. -/
 @[simp]
@@ -445,12 +457,11 @@ theorem favoredSubUnfavoredVector_mem_nonSingletSector_iff [Fintype Flavor] [Com
     rw [isNetValenceFlavor_iff] at hi
     tauto
   rcases hboth with ⟨hq, hq'⟩ | ⟨hq, hq'⟩
-  · rw [favoredSubUnfavoredVector_eq_of_quark_mem_of_antiquark_mem hq hq', map_add,
-      Species.singlet_single_quark, Species.singlet_single_antiquark, one_add_one_eq_two] at hs
+  · rw [favoredSubUnfavoredVector_eq_of_quark_mem_of_antiquark_mem hq hq'] at hs
+    norm_num [Species.singlet_single_quark, Species.singlet_single_antiquark] at hs
     exact two_ne_zero hs
-  · rw [favoredSubUnfavoredVector_eq_of_quark_notMem_of_antiquark_notMem hq hq', map_neg,
-      map_add, Species.singlet_single_quark, Species.singlet_single_antiquark, neg_eq_zero,
-      one_add_one_eq_two] at hs
+  · rw [favoredSubUnfavoredVector_eq_of_quark_notMem_of_antiquark_notMem hq hq'] at hs
+    norm_num [Species.singlet_single_quark, Species.singlet_single_antiquark] at hs
     exact two_ne_zero hs
 
 end Vector
