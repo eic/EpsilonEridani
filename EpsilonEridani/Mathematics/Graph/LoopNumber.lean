@@ -252,15 +252,8 @@ theorem loopNumber_restrict_add_contract (G : Graph α β) [Finite E(G)] (F : Se
 of the ambient graph. -/
 theorem loopNumber_add_contract [Finite V(G)] [Finite E(G)] (hle : H ≤ G) :
     loopNumber H + loopNumber (G.contract E(H)) = loopNumber G := by
-  have hle' : H ≤ G.restrict E(H) := by
-    constructor
-    · simpa using hle.vertexSet_mono
-    · intro e x y h
-      rw [Graph.restrict_isLink]
-      exact ⟨h.edge_mem, h.mono hle⟩
-  have heq : E(H) = E(G.restrict E(H)) := by
-    simp [Set.inter_eq_right.mpr hle.edgeSet_mono]
-  rw [loopNumber_eq_of_le_of_edgeSet_eq hle' heq]
+  rw [loopNumber_eq_of_le_of_edgeSet_eq (le_restrict_edgeSet hle)
+    (edgeSet_restrict_of_subset hle.edgeSet_mono).symm]
   exact loopNumber_restrict_add_contract G E(H)
 
 /-- Edgeless graphs, including graphs with arbitrarily many isolated vertices, have no loops. -/
