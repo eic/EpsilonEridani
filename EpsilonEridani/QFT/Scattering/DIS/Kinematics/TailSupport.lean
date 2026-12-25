@@ -74,9 +74,9 @@ future-directed, and `0 < p·k'`, `0 < p·p_X` say the same for the scattered le
 * `abs_y_sub_le_of_mem_tailSupport_of_y_eq_hadronicMethod_y`: every point of the tail support at
   `r` of a method that takes `y` from the hadrons, such as the hadronic and mixed methods, has
   `|y - y_r| ≤ ω / (p·k)`, whichever line radiates.
-* `eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto`: the tail support of a method that
-  takes `Q²` from the scattered lepton shrinks into every neighbourhood of `r` as `ω → 0` once its
-  points obey bounds on `|x - x_r|` and `|y - y_r|` that tend to `0`.
+* `eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto`: the tail support of any method
+  shrinks into every neighbourhood of `r` as `ω → 0` once its points obey bounds on `|x - x_r|`,
+  `|Q² - Q²_r|` and `|y - y_r|` that tend to `0`.
 * `abs_Q2_sub_le_of_mem_tailSupport_electronMethod`,
   `abs_x_sub_le_of_mem_tailSupport_electronMethod`,
   `abs_y_sub_le_of_mem_tailSupport_electronMethod`: every point of the electron-method tail
@@ -477,6 +477,24 @@ theorem abs_sigmaMethod_y_sub_hadronicMethod_y_le_of_mem_tailEvents (hg : g.IsSy
   have h1 : ν * u ≤ (ν + b) * ω := by nlinarith
   nlinarith
 
+/-- If for all small enough `ω` every point of the tail support at `r` of a method `m` obeys
+`|x - x_r| ≤ fx ω`, `|Q² - Q²_r| ≤ fQ ω` and `|y - y_r| ≤ fy ω`, with bounds that tend to `0` as
+`ω → 0`, then for every `ε > 0` and all small enough `ω` every point of that support lies within
+`ε` of `r` in each of `x`, `Q²` and `y`. -/
+theorem eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto {l : EmissionLine}
+    {m : RadiativeEvent V → ReconstructedInvariants} {r : ReconstructedInvariants}
+    {fx fQ fy : ℝ → ℝ} (hfx : Tendsto fx (𝓝 0) (𝓝 0)) (hfQ : Tendsto fQ (𝓝 0) (𝓝 0))
+    (hfy : Tendsto fy (𝓝 0) (𝓝 0))
+    (hS : ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l m k p ω r,
+      |t.x - r.x| ≤ fx ω ∧ |t.Q2 - r.Q2| ≤ fQ ω ∧ |t.y - r.y| ≤ fy ω)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l m k p ω r,
+      |t.x - r.x| < ε ∧ |t.Q2 - r.Q2| < ε ∧ |t.y - r.y| < ε := by
+  filter_upwards [hS, hfx.eventually_lt_const hε, hfQ.eventually_lt_const hε,
+    hfy.eventually_lt_const hε] with ω h h1 h2 h3 t ht
+  obtain ⟨hx, hQ, hy⟩ := h t ht
+  exact ⟨hx.trans_lt h1, hQ.trans_lt h2, hy.trans_lt h3⟩
+
 section Support
 
 variable (hg : g.IsSymm) (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0)
@@ -594,29 +612,6 @@ theorem x_eq_of_mem_tailSupport_electronMethod_of_y_nonpos (hy : r.y ≤ 0)
     electronMethod_x_eq_Q2_div_two_mul_apply, h0]
   simp
 
-/-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
-`0 < p²` and a beam lepton with `0 ≤ k²`, let `m` be a method that takes its virtuality from the
-scattered lepton. If for all small enough `ω` every point of its tail support at `r` obeys
-`|x - x_r| ≤ fx ω` and `|y - y_r| ≤ fy ω`, with bounds `fx`, `fy` that tend to `0` as `ω → 0`, then
-for every `ε > 0` and all small enough `ω` every point of that support lies within `ε` of `r` in
-each of `x`, `Q²` and `y`, whichever line radiates. The bound on `Q²` is
-`abs_Q2_sub_le_of_mem_tailSupport_of_Q2_eq_electronMethod_Q2`. -/
-theorem eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto
-    {m : RadiativeEvent V → ReconstructedInvariants}
-    (hm : ∀ e, (m e).Q2 = (electronMethod g e.k e.p e.kPrime).Q2) (hk : 0 ≤ g k k)
-    {fx fy : ℝ → ℝ} (hfx : Tendsto fx (𝓝 0) (𝓝 0)) (hfy : Tendsto fy (𝓝 0) (𝓝 0))
-    (hS : ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l m k p ω r, |t.x - r.x| ≤ fx ω ∧ |t.y - r.y| ≤ fy ω)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l m k p ω r,
-      |t.x - r.x| < ε ∧ |t.Q2 - r.Q2| < ε ∧ |t.y - r.y| < ε := by
-  have hQ : Tendsto (fun ω => 4 * g p k * ω / g p p) (𝓝 0) (𝓝 0) :=
-    ((continuous_const.mul continuous_id).div_const _).tendsto' 0 0 (by simp)
-  filter_upwards [hS, hfx.eventually_lt_const hε, hQ.eventually_lt_const hε,
-    hfy.eventually_lt_const hε] with ω h h1 h2 h3 t ht
-  exact ⟨(h t ht).1.trans_lt h1,
-    (abs_Q2_sub_le_of_mem_tailSupport_of_Q2_eq_electronMethod_Q2 hg hp hneg hm hk ht).trans_lt h2,
-    (h t ht).2.trans_lt h3⟩
-
 /-- **The electron-method tail support shrinks to the reconstruction point.** For a symmetric `g`
 that is negative semidefinite on the vectors orthogonal to a target with `0 < p²` and a beam
 lepton with `0 ≤ k²`, for every `ε > 0` there is a bound on the photon energy below which every
@@ -636,17 +631,19 @@ theorem eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt (hk : 0 ≤ 
   · refine Eventually.of_forall fun ω t ht => ?_
     obtain ⟨e, he, -, -⟩ := mem_tailSupport_iff.1 ht
     exact absurd (apply_k_pos_of_mem_tailEvents hg hp hneg he) hpk
-  -- The bound on `y` is continuous in `ω` and vanishes at `ω = 0`.
+  -- The bounds on `Q²` and `y` are continuous in `ω` and vanish at `ω = 0`.
+  have hQ : Tendsto (fun ω => 4 * g p k * ω / g p p) (𝓝 0) (𝓝 0) :=
+    ((continuous_const.mul continuous_id).div_const _).tendsto' 0 0 (by simp)
   have hy' : Tendsto (fun ω => ω / (g p k - ω)) (𝓝 0) (𝓝 0) := by
     have h : ContinuousAt (fun ω => ω / (g p k - ω)) 0 :=
       ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa using hpk.ne')
     simpa using h.tendsto
   rcases le_or_gt r.y 0 with hy | hy
   · -- If `y_r ≤ 0`, every point of the support has `x = x_r`.
-    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hg hp hneg (fun _ => rfl) hk
-      tendsto_const_nhds hy' ?_ hε
+    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto tendsto_const_nhds hQ hy' ?_ hε
     filter_upwards [eventually_lt_nhds hpk] with ω hω t ht
-    refine ⟨?_, abs_y_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hω ht⟩
+    refine ⟨?_, abs_Q2_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hk ht,
+      abs_y_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hω ht⟩
     simp [x_eq_of_mem_tailSupport_electronMethod_of_y_nonpos hg hp hneg hy ht]
   · -- If `0 < y_r`, the bound on `x` is continuous in `ω` and vanishes at `ω = 0` as well.
     have hν : 0 < r.y * g p k := mul_pos hy hpk
@@ -655,10 +652,10 @@ theorem eventually_forall_mem_tailSupport_electronMethod_abs_sub_lt (hk : 0 ≤ 
       have h : ContinuousAt (fun ω => (2 * g p k / g p p + |r.x|) * ω / (r.y * g p k - ω)) 0 :=
         ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa using hν.ne')
       simpa using h.tendsto
-    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hg hp hneg (fun _ => rfl) hk
-      hx hy' ?_ hε
+    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hx hQ hy' ?_ hε
     filter_upwards [eventually_lt_nhds hν, eventually_lt_nhds hpk] with ω hω hω' t ht
     exact ⟨abs_x_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hk hω ht,
+      abs_Q2_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hk ht,
       abs_y_sub_le_of_mem_tailSupport_electronMethod hg hp hneg hω' ht⟩
 
 /-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
@@ -762,13 +759,10 @@ theorem x_eq_of_mem_tailSupport_mixedMethod_of_y_nonpos (hy : r.y ≤ 0)
   have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
   have hpk := apply_k_pos_of_mem_tailEvents hg hp hneg he
   obtain ⟨rfl, rfl, -⟩ := mem_tailEvents_iff.1 he
-  rw [mixedMethod_y, hadronicMethod_y, div_nonpos_iff] at hy
-  have h0 : g e.p (e.pX - e.p) = 0 := by
-    rcases hy with ⟨-, h⟩ | ⟨h, -⟩
-    · exact absurd h (not_le.2 hpk)
-    · exact le_antisymm h hν
-  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, mixedMethod_x, h0, mul_zero, div_zero,
-    div_zero]
+  rw [mixedMethod_y, hadronicMethod_y] at hy
+  have h0 : g e.p (e.pX - e.p) = 0 := le_antisymm (by simpa using (div_le_iff₀ hpk).1 hy) hν
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, mixedMethod_x]
+  simp [h0]
 
 /-- **The mixed-method tail support shrinks to the reconstruction point.** For a symmetric `g`
 that is negative semidefinite on the vectors orthogonal to a target with `0 < p²` and a beam
@@ -779,22 +773,25 @@ theorem eventually_forall_mem_tailSupport_mixedMethod_abs_sub_lt (hk : 0 ≤ g k
     (hε : 0 < ε) :
     ∀ᶠ ω in 𝓝 0, ∀ t ∈ tailSupport g l (fun e => mixedMethod g e.k e.p e.kPrime e.pX) k p ω r,
       |t.x - r.x| < ε ∧ |t.Q2 - r.Q2| < ε ∧ |t.y - r.y| < ε := by
-  -- The bound on `y` is linear in `ω`.
+  -- The bounds on `Q²` and `y` are linear in `ω`.
+  have hQ : Tendsto (fun ω => 4 * g p k * ω / g p p) (𝓝 0) (𝓝 0) :=
+    ((continuous_const.mul continuous_id).div_const _).tendsto' 0 0 (by simp)
   have hy' : Tendsto (fun ω => ω / g p k) (𝓝 0) (𝓝 0) :=
     (continuous_id.div_const _).tendsto' 0 0 (zero_div _)
-  have hm := fun e : RadiativeEvent V => mixedMethod_Q2 g e.k e.p e.kPrime e.pX
   rcases le_or_gt r.y 0 with hy | hy
   · -- If `y_r ≤ 0`, every point of the support has `x = x_r`.
-    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hg hp hneg hm hk
-      tendsto_const_nhds hy' (Eventually.of_forall fun ω t ht => ⟨?_,
+    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto tendsto_const_nhds hQ hy'
+      (Eventually.of_forall fun ω t ht => ⟨?_,
+        abs_Q2_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg hk ht,
         abs_y_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg ht⟩) hε
     simp [x_eq_of_mem_tailSupport_mixedMethod_of_y_nonpos hg hp hneg hy ht]
   · -- If `0 < y_r`, the bound on `x` is linear in `ω`.
     have hx : Tendsto (fun ω => 2 * ω / (g p p * r.y)) (𝓝 0) (𝓝 0) :=
       ((continuous_const.mul continuous_id).div_const _).tendsto' 0 0 (by simp)
-    exact eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hg hp hneg hm hk hx hy'
+    exact eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hx hQ hy'
       (Eventually.of_forall fun ω t ht =>
         ⟨abs_x_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg hk hy ht,
+          abs_Q2_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg hk ht,
           abs_y_sub_le_of_mem_tailSupport_mixedMethod hg hp hneg ht⟩) hε
 
 /-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
@@ -903,13 +900,11 @@ theorem x_eq_of_mem_tailSupport_sigmaMethod_of_y_nonpos (hy : r.y ≤ 0)
   obtain ⟨e, he, rfl, rfl⟩ := mem_tailSupport_iff.1 ht
   have hν := apply_pX_sub_p_nonneg_of_mem_tailEvents hg hp hneg he
   obtain ⟨rfl, rfl, -, hpk', -⟩ := mem_tailEvents_iff.1 he
-  rw [sigmaMethod_y, div_nonpos_iff] at hy
-  have h0 : g e.p (e.pX - e.p) = 0 := by
-    rcases hy with ⟨-, h⟩ | ⟨h, -⟩
-    · exact absurd h (not_le.2 (by linarith))
-    · exact le_antisymm h hν
-  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, sigmaMethod_x, h0, zero_div, mul_zero,
-    mul_zero, div_zero, div_zero]
+  rw [sigmaMethod_y] at hy
+  have hd : 0 < g e.p (e.pX - e.p) + g e.p e.kPrime := by linarith
+  have h0 : g e.p (e.pX - e.p) = 0 := le_antisymm (by simpa using (div_le_iff₀ hd).1 hy) hν
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, sigmaMethod_x]
+  simp [h0]
 
 /-- **The Sigma-method tail support shrinks to the reconstruction point.** For a symmetric `g`
 that is negative semidefinite on the vectors orthogonal to a target with `0 < p²` and a beam
@@ -926,14 +921,16 @@ theorem eventually_forall_mem_tailSupport_sigmaMethod_abs_sub_lt (hk : 0 ≤ g k
   · refine Eventually.of_forall fun ω t ht => ?_
     obtain ⟨e, he, -, -⟩ := mem_tailSupport_iff.1 ht
     exact absurd (apply_k_pos_of_mem_tailEvents hg hp hneg he) hpk
-  -- The bound on `y` is linear in `ω`.
+  -- The bounds on `Q²` and `y` are linear in `ω`.
+  have hQ : Tendsto (fun ω => 4 * g p k * ω / g p p) (𝓝 0) (𝓝 0) :=
+    ((continuous_const.mul continuous_id).div_const _).tendsto' 0 0 (by simp)
   have hy' : Tendsto (fun ω => ω / g p k) (𝓝 0) (𝓝 0) :=
     (continuous_id.div_const _).tendsto' 0 0 (zero_div _)
-  have hm := fun e : RadiativeEvent V => sigmaMethod_Q2 g e.k e.p e.kPrime e.pX
   rcases le_or_gt r.y 0 with hy | hy
   · -- If `y_r ≤ 0`, every point of the support has `x = x_r`.
-    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hg hp hneg hm hk
-      tendsto_const_nhds hy' (Eventually.of_forall fun ω t ht => ⟨?_,
+    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto tendsto_const_nhds hQ hy'
+      (Eventually.of_forall fun ω t ht => ⟨?_,
+        abs_Q2_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg hk ht,
         abs_y_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg ht⟩) hε
     simp [x_eq_of_mem_tailSupport_sigmaMethod_of_y_nonpos hg hp hneg hy ht]
   · -- If `0 < y_r`, the bound on `x` is continuous in `ω` near `0` and vanishes there as well.
@@ -942,9 +939,10 @@ theorem eventually_forall_mem_tailSupport_sigmaMethod_abs_sub_lt (hk : 0 ≤ g k
       have h : ContinuousAt (fun ω => (2 * g p k / (g p p * r.y) + |r.x|) * ω / (g p k - ω)) 0 :=
         ContinuousAt.div (by fun_prop) (by fun_prop) (by simpa using hpk.ne')
       simpa using h.tendsto
-    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hg hp hneg hm hk hx hy' ?_ hε
+    refine eventually_forall_mem_tailSupport_abs_sub_lt_of_tendsto hx hQ hy' ?_ hε
     filter_upwards [eventually_lt_nhds hpk] with ω hω t ht
     exact ⟨abs_x_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg hk hy hω ht,
+      abs_Q2_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg hk ht,
       abs_y_sub_le_of_mem_tailSupport_sigmaMethod hg hp hneg ht⟩
 
 /-- For a symmetric `g` that is negative semidefinite on the vectors orthogonal to a target with
