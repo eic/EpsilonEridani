@@ -281,42 +281,32 @@ theorem mk_mem_tailSupport_electronMethod_initialState (hg : g.IsSymm) (hk : g k
         (z * g p k - g p kPrime) / (z * g p k)⟩ : TrueInvariants) ∈
       tailSupport g .initialState (fun e => electronMethod g e.k e.p e.kPrime) k p ω
         (electronMethod g k p kPrime) := by
-  -- Write `a = p·k`, `b = p·k'` and `Q = Q²_e`; above the elastic threshold
-  -- `0 < z Q ≤ 2 (z a - b)`.
-  generalize ha : g p k = a at *
-  generalize hb : g p kPrime = b at *
-  generalize hQe : (electronMethod g k p kPrime).Q2 = Q at *
-  have hzQ : 0 < z * Q := mul_pos hz0 hQ
-  have ha0 : 0 < a := by nlinarith
-  -- The event in which the beam lepton radiates the fraction `1 - z` of its momentum.
-  obtain ⟨e, hek, hep, hekp, hel, hepX⟩ : ∃ e : RadiativeEvent V, e.k = k ∧ e.p = p ∧
-      e.kPrime = kPrime ∧ e.photon = (1 - z) • k ∧ e.pX = z • k + p - kPrime :=
-    ⟨⟨k, p, kPrime, (1 - z) • k, z • k + p - kPrime, by rw [sub_smul, one_smul]; abel⟩,
-      rfl, rfl, rfl, rfl, rfl⟩
-  have hcol : e.photon = (1 - z) • e.k := by rw [hel, hek]
-  have hm : electronMethod g e.k e.p e.kPrime = electronMethod g k p kPrime := by
-    rw [hek, hep, hekp]
-  have hpqt : g e.p (e.pX - e.p) = z * a - b := by
-    rw [e.apply_pX_sub_p_of_collinear_initialState g hcol, hek, hep, hekp, ha, hb]
-  have hQt : (e.trueInvariants g .initialState).Q2 = z * Q := by
-    rw [e.trueInvariants_Q2_of_collinear_initialState g hcol, hm, hQe, hek, hekp, hk, hk']
+  have hzQ := mul_pos hz0 hQ
+  have hthreshold : z * (electronMethod g k p kPrime).Q2 ≤ 2 * (z * g p k - g p kPrime) := by
+    linarith
+  have hpk : 0 < g p k := by
+    by_contra! h
+    linarith [mul_nonpos_of_nonneg_of_nonpos hz0.le h]
+  have hphoton : g p ((1 - z) • k) = (1 - z) * g p k := by simp
+  have htransfer : g p (k - kPrime) - g p ((1 - z) • k) = z * g p k - g p kPrime := by
+    rw [hphoton, map_sub]
     ring
-  -- The hadrons have the invariant mass `W² = p² + 2 p·q - Q²` of the hard scattering.
-  have hWt : g e.pX e.pX = g p p + 2 * (z * a - b) - z * Q := by
-    rw [e.apply_pX_self g hg .initialState, hQt, hpqt, hep]
-  refine mem_tailSupport_iff.2 ⟨e, ?_, hm, ?_⟩
-  · rw [mem_tailEvents_iff, hekp, hel]
-    refine ⟨hek, hep, by rw [hk', hk], by rwa [hb], by simp [hk], ?_, ?_, ?_, by linarith⟩
-    · rw [map_smul, smul_eq_mul, ha]
-      nlinarith
-    · rwa [map_smul, smul_eq_mul, ha]
-    · rw [hepX, map_sub, map_add, map_smul, smul_eq_mul, ha, hb]
-      nlinarith
-  · ext
-    · rw [e.trueInvariants_x_of_collinear_initialState g (by rwa [hek]) (by rwa [hekp]) hcol, hm,
-        hQe, hek, hep, hekp, ha, hb]
-    · exact hQt
-    · rw [e.trueInvariants_y_of_collinear_initialState g hcol, hek, hep, hekp, ha, hb]
+  have hbeam : g p k - g p ((1 - z) • k) = z * g p k := by
+    rw [hphoton]
+    ring
+  have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) ((1 - z) • k) =
+      z * (electronMethod g k p kPrime).Q2 := by
+    simp only [electronMethod_Q2, LinearMap.sub_apply, map_sub, map_smul, smul_eq_mul,
+      hk, hk', hg.eq k kPrime]
+    ring
+  obtain ⟨e, he, hekp, -, -, -, ht⟩ :=
+    exists_mem_tailEvents_of_photon hg .initialState (photon := (1 - z) • k)
+      (hk'.trans hk.symm) hpk' (by simp [hk])
+      (by rw [hphoton]; exact ⟨mul_nonneg (sub_nonneg.mpr hz1) hpk.le, hω⟩)
+      (by rw [htransfer]; linarith) (by rwa [hQ2, htransfer])
+  obtain ⟨hek, hep, -⟩ := mem_tailEvents_iff.1 he
+  refine mem_tailSupport_iff.2 ⟨e, he, by rw [hek, hep, hekp], ht.trans ?_⟩
+  rw [hQ2, htransfer, ite_eq_left rfl, hbeam]
 
 /-- For massless leptons and a symmetric `g`, the electron-method tail support for initial-state
 emission at the measured invariants `(x_e, Q²_e, y_e)` of `k`, `p`, `k'` meets the elastic line

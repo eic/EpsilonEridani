@@ -82,7 +82,10 @@ end OrderedField
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (g : LinearMap.BilinForm ℝ V) {p q : V}
 
-private theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
+/-- Given a negative direction `w` orthogonal to both `p` and `q`, the squared pairing
+bound suffices for an isotropic vector with pairings `g p ℓ = u` and `g q ℓ = c` for a
+symmetric form with `g p p > 0` that is negative semidefinite on `p^⊥`. -/
+theorem exists_isotropic_of_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
     (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {w : V} (hpw : g p w = 0) (hqw : g q w = 0)
     (hww : g w w < 0) {u c : ℝ}
     (h : (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p)) :
