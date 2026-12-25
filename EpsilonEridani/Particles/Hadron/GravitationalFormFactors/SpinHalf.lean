@@ -34,36 +34,40 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
 
 * `SpinHalf.formFactorVertex K A B C Cbar v w` is the matrix in brackets at the elastic transition
   `K`, contracted with `v` and `w`. It is symmetric in `v` and `w`
-  (`SpinHalf.formFactorVertex_comm`) and additive in the coefficients
+  (`SpinHalf.formFactorVertex_comm`), real-linear in each of them
+  (`SpinHalf.formFactorVertex_add_left`, `SpinHalf.formFactorVertex_smul_left` and their `_right`
+  forms), and additive in the coefficients
   (`SpinHalf.formFactorVertex_add`, `SpinHalf.formFactorVertex_sub`): a sum over parts is the
   vertex with the summed coefficients (`SpinHalf.sum_formFactorVertex`). In the forward
   direction `Δ = 0` the `B` and `C` structures vanish
   (`SpinHalf.formFactorVertex_eq_of_Q2_eq_zero`).
 * Between the mass-shell numerators `/p' + M` and `/p + M`, the Gordon identity
   (`diracMassShellNumerator_mul_I_smul_sigmaMatrix_mul_diracMassShellNumerator`) removes the
-  `σ` structure: the sandwiched vertex is `(A + B) γ^{(μ} P^{ν)}` plus a scalar multiple of the
-  identity, `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
+  `σ` structure: the sandwiched vertex is the sandwich of `(A + B) γ^{(μ} P^{ν)}` plus that of
+  the identity times `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
   (`SpinHalf.formFactorSandwich_eq_gordon`, for the sandwiched vertex
   `SpinHalf.formFactorSandwich`).
-* The sandwiched vertex is symmetric (`SpinHalf.formFactorSandwich_comm`) and additive
-  (`SpinHalf.formFactorSandwich_add`, `SpinHalf.formFactorSandwich_sub`,
-  `SpinHalf.formFactorSandwich_zero`) like the vertex.
+* The sandwiched vertex is symmetric (`SpinHalf.formFactorSandwich_comm`), linear in each vector
+  (`SpinHalf.formFactorSandwich_add_left`, `SpinHalf.formFactorSandwich_smul_left` and their
+  `_right` forms) and additive in the coefficients (`SpinHalf.formFactorSandwich_add`,
+  `SpinHalf.formFactorSandwich_sub`, `SpinHalf.formFactorSandwich_zero`) like the vertex.
 * Contracted with `Δ` on the mass shell only the `Cbar` term survives, `M Cbar Δ^ν ψbar' ψ`
   (`SpinHalf.formFactorSandwich_delta_left`, `SpinHalf.formFactorSandwich_delta_right`, and
   between on-shell spinors `SpinHalf.diracBilinear_formFactorVertex_delta_left`), so off the
   forward direction the vertex is conserved exactly when `Cbar = 0`
   (`SpinHalf.forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff`). In the forward
-  direction the vertex is `(A p^μ p^ν / M + Cbar M g^{μν})` times the identity
-  (`SpinHalf.formFactorSandwich_of_p_eq_pPrime`,
+  direction the sandwiched vertex is `(A p^μ p^ν / M + Cbar M g^{μν})` times
+  `(/p' + M)(/p + M)`, and between on-shell spinors the matrix element is that number times
+  `ψbar' ψ` (`SpinHalf.formFactorSandwich_of_p_eq_pPrime`,
   `SpinHalf.diracBilinear_formFactorVertex_of_p_eq_pPrime`), so for spinors normalised to
   `ψbar ψ = 2M` its matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`.
 * Uniqueness: the on-shell matrix elements of the vertex determine `A` and `Cbar` at every
   transition and, off the forward direction, `B` and `C`
   (`SpinHalf.forall_diracBilinear_formFactorVertex_eq_iff`). The four structures are therefore
   linearly independent on the mass shell when `Q² ≠ 0`
-  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff`), and given a spectator `e`, a non-null
-  vector orthogonal to `P` and `Δ`, already at that transition
-  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff_of_spectator`). The trace of the
+  (`SpinHalf.forall_formFactorSandwich_eq_zero_iff`);
+  `SpinHalf.forall_formFactorSandwich_eq_zero_iff_of_spectator` is the same statement with an
+  explicit spectator `e`, a non-null vector orthogonal to `P` and `Δ`, supplied. The trace of the
   sandwiched vertex is a spin-zero decomposition `SpinZero.formFactorTensor`
   (`SpinHalf.trace_formFactorSandwich`), whose coefficients the spin-zero uniqueness
   theorem reads off. The trace against `/e` of the vertex evaluated on `(P, e)` is
@@ -198,6 +202,34 @@ theorem sum_formFactorVertex {ι : Type*} (s : Finset ι) (A B C Cbar : ι → �
   | insert a s ha ih =>
     simp only [Finset.sum_insert ha, ih, formFactorVertex_add]
 
+/-- The spin-half vertex is additive in its first vector. -/
+theorem formFactorVertex_add_left (A B C Cbar : ℝ) (v v' w : Vector 3) :
+    formFactorVertex K A B C Cbar (v + v') w =
+      formFactorVertex K A B C Cbar v w + formFactorVertex K A B C Cbar v' w := by
+  simp only [formFactorVertex_def, map_add, _root_.add_apply, LinearMap.add_apply, slash_add]
+  push_cast
+  module
+
+/-- The spin-half vertex is additive in its second vector. -/
+theorem formFactorVertex_add_right (A B C Cbar : ℝ) (v w w' : Vector 3) :
+    formFactorVertex K A B C Cbar v (w + w') =
+      formFactorVertex K A B C Cbar v w + formFactorVertex K A B C Cbar v w' := by
+  rw [formFactorVertex_comm, formFactorVertex_add_left, formFactorVertex_comm K _ _ _ _ w,
+    formFactorVertex_comm K _ _ _ _ w']
+
+/-- The spin-half vertex is homogeneous in its first vector. -/
+theorem formFactorVertex_smul_left (A B C Cbar c : ℝ) (v w : Vector 3) :
+    formFactorVertex K A B C Cbar (c • v) w = (c : ℂ) • formFactorVertex K A B C Cbar v w := by
+  simp only [formFactorVertex_def, map_smul, _root_.smul_apply, LinearMap.smul_apply,
+    smul_eq_mul, slash_smul, ← Complex.coe_smul]
+  push_cast
+  module
+
+/-- The spin-half vertex is homogeneous in its second vector. -/
+theorem formFactorVertex_smul_right (A B C Cbar c : ℝ) (v w : Vector 3) :
+    formFactorVertex K A B C Cbar v (c • w) = (c : ℂ) • formFactorVertex K A B C Cbar v w := by
+  rw [formFactorVertex_comm, formFactorVertex_smul_left, formFactorVertex_comm]
+
 /-- In the forward direction `Δ = 0` the `B` and `C` structures vanish, so the vertex does not
 depend on `B` or `C`. -/
 theorem formFactorVertex_eq_of_Q2_eq_zero (hK : K.Q2 = 0) (A B C Cbar B' C' : ℝ)
@@ -210,7 +242,7 @@ local notation "N" => diracMassShellNumerator K.p T.mass
 
 /-- The spin-half vertex sandwiched between the mass-shell numerators,
 `(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`. Between on-shell spinors it carries exactly the Dirac
-bilinears of the vertex (`forall_diracBilinear_formFactorVertex_eq_iff`). -/
+bilinears of the vertex (`diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq`). -/
 def formFactorSandwich (A B C Cbar : ℝ) (v w : Vector 3) : Matrix (Fin 4) (Fin 4) ℂ :=
   N' * formFactorVertex K A B C Cbar v w * N
 
@@ -233,6 +265,28 @@ theorem formFactorSandwich_add (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3
       formFactorSandwich K (A + A') (B + B') (C + C') (Cbar + Cbar') v w := by
   simp only [formFactorSandwich_def, ← formFactorVertex_add, mul_add, add_mul]
 
+/-- The sandwiched vertex is additive in its first vector. -/
+theorem formFactorSandwich_add_left (A B C Cbar : ℝ) (v v' w : Vector 3) :
+    formFactorSandwich K A B C Cbar (v + v') w =
+      formFactorSandwich K A B C Cbar v w + formFactorSandwich K A B C Cbar v' w := by
+  simp only [formFactorSandwich_def, formFactorVertex_add_left, mul_add, add_mul]
+
+/-- The sandwiched vertex is additive in its second vector. -/
+theorem formFactorSandwich_add_right (A B C Cbar : ℝ) (v w w' : Vector 3) :
+    formFactorSandwich K A B C Cbar v (w + w') =
+      formFactorSandwich K A B C Cbar v w + formFactorSandwich K A B C Cbar v w' := by
+  simp only [formFactorSandwich_def, formFactorVertex_add_right, mul_add, add_mul]
+
+/-- The sandwiched vertex is homogeneous in its first vector. -/
+theorem formFactorSandwich_smul_left (A B C Cbar c : ℝ) (v w : Vector 3) :
+    formFactorSandwich K A B C Cbar (c • v) w = (c : ℂ) • formFactorSandwich K A B C Cbar v w := by
+  simp only [formFactorSandwich_def, formFactorVertex_smul_left, mul_smul_comm, smul_mul_assoc]
+
+/-- The sandwiched vertex is homogeneous in its second vector. -/
+theorem formFactorSandwich_smul_right (A B C Cbar c : ℝ) (v w : Vector 3) :
+    formFactorSandwich K A B C Cbar v (c • w) = (c : ℂ) • formFactorSandwich K A B C Cbar v w := by
+  simp only [formFactorSandwich_def, formFactorVertex_smul_right, mul_smul_comm, smul_mul_assoc]
+
 /-- The difference of two sandwiched vertices is the sandwiched vertex of the differences of the
 coefficients. -/
 theorem formFactorSandwich_sub (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3) :
@@ -241,8 +295,9 @@ theorem formFactorSandwich_sub (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3
   simp only [formFactorSandwich_def, ← formFactorVertex_sub, mul_sub, sub_mul]
 
 /-- **The Gordon reduction.** Between the mass-shell numerators the `σ` structure of the vertex
-is traded for `γ` and the identity: the sandwiched vertex is `(A + B) γ^{(μ} P^{ν)}` plus
-`- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}` times the identity. -/
+is traded for `γ` and the identity: the sandwiched vertex is the sandwich of
+`(A + B) γ^{(μ} P^{ν)}` plus `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}` times
+the sandwich `(/p' + M)(/p + M)` of the identity. -/
 theorem formFactorSandwich_eq_gordon (A B C Cbar : ℝ) (v w : Vector 3) :
     formFactorSandwich K A B C Cbar v w =
       (((A + B) / 2 : ℝ) : ℂ) • ((⟪K.avgMomentum, v⟫ₘ : ℂ) • (N' * slash w * N) +
@@ -328,9 +383,9 @@ theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p �
     ht)).resolve_right T.mass_ne_zero
 
 /-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is
-`A p^μ p^ν / M + Cbar M g^{μν}` times the identity; for spinors normalised to `ψbar ψ = 2M` its
-matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`, the spin-zero form of the forward matrix
-element. -/
+`A p^μ p^ν / M + Cbar M g^{μν}` times `(/p' + M)(/p + M)`; for spinors normalised to
+`ψbar ψ = 2M` its matrix element is `2 A p^μ p^ν + 2 M² Cbar g^{μν}`, the spin-zero form of the
+forward matrix element. -/
 theorem formFactorSandwich_of_p_eq_pPrime (h : K.p = K.pPrime) (A B C Cbar : ℝ)
     (v w : Vector 3) :
     formFactorSandwich K A B C Cbar v w =
