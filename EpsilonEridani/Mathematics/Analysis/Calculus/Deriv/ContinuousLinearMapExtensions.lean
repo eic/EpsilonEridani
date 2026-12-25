@@ -33,4 +33,14 @@ theorem deriv_unit_comp {𝕜 R F E : Type*} [NontriviallyNormedField 𝕜] [Sem
     continuousLinearEquivOfUnit_apply] using
     ((continuousLinearEquivOfUnit (R := R) u).restrictScalars 𝕜).comp_deriv f t
 
+/-- Differentiation commutes with the action of a fixed group element represented by
+continuous linear operators. -/
+theorem deriv_monoidHom_apply_comp {𝕜 R G F E : Type*} [NontriviallyNormedField 𝕜]
+    [Semiring R] [Group G] [Monoid F] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Module R E]
+    [LinearMap.CompatibleSMul E E 𝕜 R] [FunLike F E E] [ContinuousLinearMapClass F R E E]
+    [IsOneApplyEqSelf F] [IsMulApplyEqComp F] (ρ : G →* F) (g : G) (f : 𝕜 → E) (t : 𝕜) :
+    deriv (fun s => ρ g (f s)) t = ρ g (deriv f t) := by
+  simpa only [MonoidHom.coe_toHomUnits, Function.comp_def] using
+    deriv_unit_comp (𝕜 := 𝕜) (R := R) (ρ.toHomUnits g) f t
+
 end EpsilonEridani
