@@ -12,10 +12,11 @@ import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.TangentCone.Real
 
 /-!
-# Jacobian determinants on real boxes
+# Complex Jacobian determinants of maps on real tuples
 
 A constant complex coordinate on a real box forces the corresponding Jacobian determinant
-to vanish, including at the boundary when the box has nonempty interior.
+to vanish, including at the boundary when the box has nonempty interior. The inclusion
+of real tuples into complex tuples has Jacobian determinant one.
 -/
 
 public section
@@ -49,5 +50,25 @@ theorem det_fderiv_eq_zero_of_eqOn_const {F : (Fin n → ℝ) → Fin n → ℂ}
   have hj := congrArg (fun L : (Fin n → ℝ) →L[ℝ] ℂ ↦ L (Pi.single j 1))
     ((fderiv_apply hF k).symm.trans hd)
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, zero_apply] using hj
+
+/-- The complex Jacobian determinant of the coordinatewise inclusion of real tuples
+is one. -/
+theorem det_fderiv_ofReal {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → ℝ) :
+    (Matrix.of fun j ↦ fderiv ℝ (fun y : ι → ℝ ↦ fun i ↦ (y i : ℂ)) x
+      (Pi.single j 1)).det = 1 := by
+  have hd : HasFDerivAt (fun y : ι → ℝ ↦ fun i ↦ (y i : ℂ))
+      (ContinuousLinearMap.pi fun i ↦ Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)) x :=
+    hasFDerivAt_pi.mpr fun i ↦ Complex.ofRealCLM.hasFDerivAt.comp x
+      (hasFDerivAt_apply (𝕜 := ℝ) i x)
+  rw [hd.fderiv]
+  have hm : (Matrix.of fun j ↦ (ContinuousLinearMap.pi
+      (fun i ↦ Complex.ofRealCLM.comp (ContinuousLinearMap.proj i))) (Pi.single j 1)) =
+      (1 : Matrix ι ι ℂ) := by
+    ext i j
+    by_cases hij : i = j
+    · subst j
+      simp
+    · simp [Pi.single_apply, hij, Ne.symm hij]
+  rw [hm, Matrix.det_one]
 
 end EpsilonEridani

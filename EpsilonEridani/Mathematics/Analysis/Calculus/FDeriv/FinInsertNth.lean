@@ -48,4 +48,16 @@ theorem fderiv_insertNth_apply_single (i : Fin (n + 1)) (c : ℝ)
   · simp
   · simp [Pi.single_apply, i.succAbove_right_injective.eq_iff]
 
+/-- After inserting a fixed coordinate, the derivative in the `j`-th basis direction
+is the original derivative in the `i.succAbove j`-th basis direction. -/
+theorem fderiv_comp_insertNth_apply_single {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {H : (Fin (n + 1) → ℝ) → E}
+    {i : Fin (n + 1)} {c : ℝ} {x : Fin n → ℝ}
+    (hH : DifferentiableAt ℝ H (i.insertNth c x)) (j : Fin n) :
+    fderiv ℝ (fun y ↦ H (i.insertNth (α := fun _ ↦ ℝ) c y)) x (Pi.single j 1) =
+      fderiv ℝ H (i.insertNth c x) (Pi.single (i.succAbove j) 1) := by
+  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, fderiv_insertNth_apply_single]
+    using congrArg (fun L : (Fin n → ℝ) →L[ℝ] E ↦ L (Pi.single j 1))
+      (fderiv_comp x hH (hasFDerivAt_insertNth i c x).differentiableAt)
+
 end EpsilonEridani

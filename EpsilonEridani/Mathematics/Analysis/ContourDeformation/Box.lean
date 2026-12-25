@@ -43,15 +43,6 @@ namespace EpsilonEridani.ContourDeformation
 
 variable {n : ℕ}
 
-private theorem faceJacobian_apply {H : (Fin (n + 1) → ℝ) → Fin n → ℂ}
-    {i : Fin (n + 1)} {c : ℝ} {x : Fin n → ℝ}
-    (hH : DifferentiableAt ℝ H (i.insertNth c x)) (j : Fin n) :
-    fderiv ℝ (fun y ↦ H (i.insertNth (α := fun _ ↦ ℝ) c y)) x (Pi.single j 1) =
-      fderiv ℝ H (i.insertNth c x) (Pi.single (i.succAbove j) 1) := by
-  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, fderiv_insertNth_apply_single]
-    using congrArg (fun L : (Fin n → ℝ) →L[ℝ] (Fin n → ℂ) ↦ L (Pi.single j 1))
-      (fderiv_comp x hH (hasFDerivAt_insertNth i c x).differentiableAt)
-
 private theorem insertNth_endpoint_mem_Icc {a b : Fin (n + 1) → ℝ}
     (hab : ∀ i, a i ≤ b i) (i : Fin (n + 1)) (c : ℝ) (hc : c ∈ ({a i, b i} : Set ℝ))
     (x : Fin n → ℝ) (hx : x ∈ Icc (a ∘ i.succAbove) (b ∘ i.succAbove)) :
@@ -74,26 +65,7 @@ private theorem pullback_det_apply_face {H : (Fin (n + 1) → ℝ) → Fin n →
         fderiv ℝ (fun y ↦ H (i.insertNth (α := fun _ ↦ ℝ) c y)) x (Pi.single j 1)).det := by
   simp only [compContinuousLinearMap_apply, coe_restrictScalars, smul_apply, smul_eq_mul,
     Module.Basis.continuousDet_apply, Pi.basisFun_det_apply, Function.comp_def,
-    Fin.removeNth_apply, faceJacobian_apply hH]
-
-private theorem extDeriv_pullback_topForm_eq_zero
-    {H : (Fin (n + 1) → ℝ) → Fin n → ℂ} {x : Fin (n + 1) → ℝ}
-    {η : (Fin n → ℂ) → (Fin n → ℂ) [⋀^Fin n]→L[ℂ] ℂ}
-    (hη : DifferentiableAt ℂ η (H x)) (hH : ContDiffAt ℝ 2 H x) :
-    extDeriv (fun y ↦ ((η (H y)).restrictScalars ℝ).compContinuousLinearMap (fderiv ℝ H y)) x =
-      0 := by
-  let ω := fun z ↦ (η z).restrictScalars ℝ
-  let L :=
-    (restrictScalarsLI (𝕜 := ℂ) (E := Fin n → ℂ) (F := ℂ) (ι := Fin n) ℝ).toContinuousLinearMap
-  have hωdiff : DifferentiableAt ℝ ω (H x) :=
-    L.differentiableAt.comp (H x) (hη.restrictScalars ℝ)
-  have hω : extDeriv ω (H x) = 0 := by
-    rw [extDeriv_restrictScalars hη, eq_zero_of_finrank_lt (extDeriv η (H x)) (by simp)]
-    ext v
-    simp
-  rw [extDeriv_pullback hωdiff hH (by simp), hω]
-  ext v
-  simp
+    Fin.removeNth_apply, fderiv_comp_insertNth_apply_single hH]
 
 /-- Deforming a contour parametrised by a real coordinate box preserves its holomorphic
 integral when each lateral face stays in a complex coordinate hyperplane. The first
@@ -145,7 +117,8 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
       (fun _ ↦ (0 : ℂ)) :=
     (ae_restrict_iff' measurableSet_Icc).mpr (Filter.Eventually.of_forall fun x hx ↦ by
       have hclosed : extDeriv α x = 0 :=
-        extDeriv_pullback_topForm_eq_zero ((hη x hx).differentiableAt one_ne_zero) (hH x hx)
+        extDeriv_pullback_restrictScalars_eq_zero_of_finrank_le
+          (by simp) ((hη x hx).differentiableAt one_ne_zero) (hH x hx) (by simp)
       simp [hclosed])
   -- Stokes leaves the two end faces after the lateral contributions vanish.
   have hstokes := TauCeti.integral_extDeriv_Icc hab_le
@@ -180,24 +153,6 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
   simp only [faceIntegral, Fin.val_zero, pow_zero, one_smul, Fin.succAbove_zero,
     Fin.insertNth_zero', Fin.removeNth_zero] at heq
   exact (hface (b 0) (by simp)).symm.trans (heq.trans (hface (a 0) (by simp)))
-
-private theorem det_fderiv_ofReal (x : Fin n → ℝ) :
-    (Matrix.of fun j ↦ fderiv ℝ (fun y : Fin n → ℝ ↦ fun i ↦ (y i : ℂ)) x
-      (Pi.single j 1)).det = 1 := by
-  have hd : HasFDerivAt (fun y : Fin n → ℝ ↦ fun i ↦ (y i : ℂ))
-      (ContinuousLinearMap.pi fun i ↦ Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)) x :=
-    hasFDerivAt_pi.mpr fun i ↦ Complex.ofRealCLM.hasFDerivAt.comp x
-      (hasFDerivAt_apply (𝕜 := ℝ) i x)
-  rw [hd.fderiv]
-  have hm : (Matrix.of fun j ↦ (ContinuousLinearMap.pi
-      (fun i ↦ Complex.ofRealCLM.comp (ContinuousLinearMap.proj i))) (Pi.single j 1)) =
-      (1 : Matrix (Fin n) (Fin n) ℂ) := by
-    ext i j
-    by_cases hij : i = j
-    · subst j
-      simp
-    · simp [Pi.single_apply, hij, Ne.symm hij]
-  rw [hm, Matrix.det_one]
 
 private theorem contDiffAt_imaginaryDisplacement
     {v : (Fin n → ℝ) → Fin n → ℝ} {y : Fin (n + 1) → ℝ}
@@ -247,6 +202,7 @@ theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
       simpa using hcons 0
     let J (g : (Fin n → ℝ) → Fin n → ℂ) : ℂ :=
       ∫ x in Icc a b, f (g x) * (Matrix.of fun j ↦ fderiv ℝ g x (Pi.single j 1)).det
+    -- Refold both integrals as applications of J so we can rewrite the face maps.
     change J (fun x ↦ H (Fin.cons t x)) = J (fun x ↦ H (Fin.cons 0 x)) at h
     rw [congrArg J (hcons t), congrArg J hflat] at h
     have hreal : J (fun x i ↦ (x i : ℂ)) = ∫ x in Icc a b, f (fun i ↦ (x i : ℂ)) := by
