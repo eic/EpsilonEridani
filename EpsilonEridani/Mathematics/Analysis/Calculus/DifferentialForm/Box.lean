@@ -28,6 +28,11 @@ faces normal to the first coordinate. This gives invariance across the box
 when the first coordinate parametrizes a deformation. The boundary sum also
 vanishes for the pullback along a `C¹` map when the form is `C¹` and closed on
 an open neighborhood of the image.
+
+The boundary vanishing results use TauCeti's Stokes theorem on a coordinate box,
+`TauCeti.integral_extDeriv_Icc`. The `C¹` pullback result also uses TauCeti's smooth
+approximation theorem `ContDiffOn.exists_contDiff_norm_sub_lt_and_norm_fderiv_sub_lt`,
+which approximates the map and its first derivative uniformly on the box.
 -/
 
 public section
