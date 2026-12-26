@@ -440,6 +440,13 @@ lemma pTransverse_pairing (g : Bilin V) (K : DisKinematics V) (v : V) :
   simp only [pTransverse_eq_sub_smul, map_sub, map_smul,
     LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
 
+/-- A linear map that annihilates `p` takes on the transverse hadron momentum a multiple of its
+value on `q`. -/
+lemma map_pTransverse_of_map_p_eq_zero {W : Type*} [AddCommGroup W] [Module ℝ W] (g : Bilin V)
+    {K : DisKinematics V} {φ : V →ₗ[ℝ] W} (h : φ K.p = 0) :
+    φ (pTransverse g K) = -(g K.p K.q / g K.q K.q) • φ K.q := by
+  rw [pTransverse_eq_sub_smul, map_sub, map_smul, h, zero_sub, neg_smul]
+
 /-- The transverse hadron momentum is its own part orthogonal to `q`. -/
 @[simp]
 lemma orthogonalProjectionCompl_pTransverse (g : Bilin V) (K : DisKinematics V) :

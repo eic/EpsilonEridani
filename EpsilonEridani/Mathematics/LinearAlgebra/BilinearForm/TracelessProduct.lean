@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.TracelessSelfAdjoint
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Expansion
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
@@ -18,9 +19,9 @@ symmetric traceless product of two vectors `a` and `b` is the endomorphism
 
   `(a ⊗ b + b ⊗ a) / 2 - (g a b / (n - 1)) (1 - p ⊗ p / g p p)`,
 
-where `a ⊗ b` stands for `v ↦ g a v • b`. When `g` is symmetric and `a`, `b` are orthogonal to `p`
-it is self-adjoint, traceless and annihilates `p`, so it lies in TauCeti's
-`LinearMap.BilinForm.tracelessSelfAdjointSubmodule g p`.
+where `a ⊗ b` stands for `v ↦ g a v • b`. When `g` is symmetric, `2 ≠ 0` and `n ≠ 1` in the base
+field, and `a`, `b` are orthogonal to `p`, it is self-adjoint, traceless and annihilates `p`, so it
+lies in TauCeti's `LinearMap.BilinForm.tracelessSelfAdjointSubmodule g p`.
 
 For a spin-one particle of momentum `p` and mass `M` in four dimensions, with a real polarization
 vector `E` orthogonal to `p` and of norm `-M²`, the product of `E` with itself is the tensor
@@ -35,6 +36,9 @@ polarization `E ⊗ E + (M² - p ⊗ p) / 3` of the state.
 
 * `LinearMap.BilinForm.tracelessProduct_mem_tracelessSelfAdjointSubmodule`: for vectors orthogonal
   to `p` the product is self-adjoint, traceless and annihilates `p`.
+* `LinearMap.BilinForm.iIsOrtho.sum_erase_inv_smul_tracelessProduct_self`: the products of the
+  vectors of an orthogonal basis of the complement of `p` with themselves, weighted by their inverse
+  norms, add up to zero.
 * `LinearMap.IsOrthogonal.comp_tracelessProduct`: an isometry of `g` intertwines the product of two
   vectors with that of their images.
 -/
@@ -44,14 +48,14 @@ public section
 namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
-open Module (End finrank)
+open Module (Basis End finrank)
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- The symmetric traceless product
 `(a ⊗ b + b ⊗ a) / 2 - (g a b / (n - 1)) (1 - p ⊗ p / g p p)` of two vectors `a` and `b` of a space
 of dimension `n`, as an endomorphism, with `a ⊗ b` standing for `v ↦ g a v • b`. It is traceless
-for symmetric `g` and `a`, `b` orthogonal to `p`
+for symmetric `g` with `g p p ≠ 0`, `2 ≠ 0` and `n ≠ 1` in `K`, and `a`, `b` orthogonal to `p`
 (`tracelessProduct_mem_tracelessSelfAdjointSubmodule`). -/
 noncomputable def tracelessProduct (g : BilinForm K V) (p : V) : V →ₗ[K] V →ₗ[K] End K V :=
   LinearMap.mk₂ K (fun a b => (2⁻¹ : K) • ((g a).smulRight b + (g b).smulRight a)
@@ -101,6 +105,29 @@ theorem tracelessProduct_mem_tracelessSelfAdjointSubmodule [FiniteDimensional K 
     ring
   · rw [tracelessProduct_apply_apply, hSymm.eq a, hSymm.eq b, ha, hb, div_self hp]
     simp
+
+/-- Let `b` be an orthogonal basis of non-null vectors, one of which is `p = b i₀`. The symmetric
+traceless products of the other basis vectors with themselves, weighted by the inverse norms
+`(g (b i) (b i))⁻¹`, add up to zero: the sum is the traceless part of the metric. -/
+theorem iIsOrtho.sum_erase_inv_smul_tracelessProduct_self {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [NeZero (2 : K)] {g : BilinForm K V} {b : Basis ι K V} (hb : g.iIsOrtho b)
+    (hb₀ : ∀ i, g (b i) (b i) ≠ 0) (hn : (finrank K V : K) ≠ 1) (i₀ : ι) :
+    ∑ i ∈ Finset.univ.erase i₀, (g (b i) (b i))⁻¹ • g.tracelessProduct (b i₀) (b i) (b i) = 0 := by
+  have hn' : (finrank K V : K) - 1 ≠ 0 := sub_ne_zero.mpr hn
+  have h2 : (2 : K) ≠ 0 := two_ne_zero
+  ext v
+  have hterm (i : ι) : (g (b i) (b i))⁻¹ • g.tracelessProduct (b i₀) (b i) (b i) v =
+      (g (b i) v / g (b i) (b i)) • b i
+        - (finrank K V - 1 : K)⁻¹ • (v - (g (b i₀) v / g (b i₀) (b i₀)) • b i₀) := by
+    have hi := hb₀ i
+    rw [tracelessProduct_apply_apply]
+    match_scalars <;> field_simp
+    ring
+  rw [Finset.sum_erase_eq_sub (Finset.mem_univ i₀)]
+  simp only [LinearMap.sub_apply, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.zero_apply,
+    hterm, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, hb.sum_div_smul_basis hb₀,
+    ← Module.finrank_eq_card_basis b, ← Nat.cast_smul_eq_nsmul K]
+  match_scalars <;> field_simp <;> ring
 
 /-- An isometry of `g` intertwines the symmetric traceless product of two vectors with that of
 their images. -/

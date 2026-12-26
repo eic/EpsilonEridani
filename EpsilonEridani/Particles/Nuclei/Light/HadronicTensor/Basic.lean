@@ -5,12 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.TracelessProduct
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
+public import EpsilonEridani.Particles.Nuclei.Light.PolarizationTriad
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
-public import EpsilonEridani.Particles.Nuclei.Light.SpinDensityMatrix
 public import TauCeti.LinearAlgebra.BilinearForm.TracelessSelfAdjoint
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Expansion
 
 /-!
 # The tensor-polarized hadronic tensor of a spin-one target
@@ -31,9 +29,8 @@ The tensor itself is `T(v, w) = g (A v) w`. For a pure state with polarization v
 
   `T_{μν} = Re (E*_μ E_ν) + (M² g_{μν} - p_μ p_ν) / 3`.
 
-`PolarizationTriad.tensorPolarization` builds `A` from a spin-one density matrix, and depends on
-it only through the tensor polarization `Spin.tensorPolarization` of
-`EpsilonEridani.Particles.Nuclei.Light.SpinDensityMatrix`.
+`PolarizationTriad.tensorPolarization` of `EpsilonEridani.Particles.Nuclei.Light.PolarizationTriad`
+builds `A` from a spin-one density matrix.
 
 ## Conventions
 
@@ -57,7 +54,8 @@ throughout: no scaling limit is taken.
   `b₄`.
 * `tensorPolarizedFamilies`: the families of tensors linear in the tensor polarization that are
   covariant, conserved and symmetric.
-* `PolarizationTriad`: three orthogonal polarization vectors of a target, normalized to `-M²`.
+* `Witness.polarizationTriadFour`: the polarization vectors of a target in four-dimensional
+  Minkowski space, with quantization axis along the probe.
 
 ## Main results
 
@@ -65,9 +63,6 @@ throughout: no scaling limit is taken.
   conserved and symmetric.
 * `fromB1B2B3B4_apply_of_spectator`, `fromB1B2B3B4_apply_pTransverse_of_spectator`,
   `fromB1B2B3B4_apply_pTransverse_self`: the components on the spectator directions and on `p_T`.
-* `PolarizationTriad.tensorPolarization_single_same`: the tensor polarization of the pure state with
-  polarization vector `eₖ` is the symmetric traceless product of `eₖ` with itself, the tensor
-  `T_{μν}` above.
 * `fromB1B2B3B4_zero_projection_sub_average`: the difference between the transverse component of
   the hadronic tensor at zero spin projection along the probe and its average over the spin
   projections `±1` is `b₁`, up to explicit corrections in `M²`.
@@ -349,12 +344,6 @@ lemma fromB1B2B3B4_apply_of_spectator (b₁ b₂ b₃ b₄ : ℝ) (A : End ℝ V
     g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e' K.q).trans hqe')]
   ring
 
-/-- A tensor polarization `A` annihilates `p`, so its value on the transverse target momentum is a
-multiple of its value on the probe momentum. -/
-private lemma apply_pTransverse_eq {A : End ℝ V} (h : A K.p = 0) :
-    A (pTransverse g K) = -(g K.p K.q / g K.q K.q) • A K.q := by
-  rw [pTransverse_eq_sub_smul, map_sub, map_smul, h, zero_sub, neg_smul]
-
 /-- On `(p_T, e)`, for a spectator direction `e` orthogonal to `p` and `q`, only `t` and `u`
 contribute to the tensor-polarized part of the hadronic tensor. Of the properties of a tensor
 polarization only `A p = 0` is used. -/
@@ -369,8 +358,8 @@ lemma fromB1B2B3B4_apply_pTransverse_of_spectator (b₁ b₂ b₃ b₄ : ℝ) {A
   simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
     tensorStructureT_apply, tensorStructureU_apply, orthogonalProjectionCompl_pTransverse,
     g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e K.q).trans hqe), hTe,
-    transverseMetric_apply, hqe, apply_pTransverse_eq h0, map_smul, LinearMap.smul_apply,
-    smul_eq_mul, ← hν]
+    transverseMetric_apply, hqe, map_pTransverse_of_map_p_eq_zero g h0, map_smul,
+    LinearMap.smul_apply, smul_eq_mul, ← hν]
   ring
 
 /-- The component of the tensor-polarized part of the hadronic tensor on `(p_T, p_T)`, the
@@ -385,7 +374,8 @@ lemma fromB1B2B3B4_apply_pTransverse_self (b₁ b₂ b₃ b₄ : ℝ) {A : End �
           / (g K.p K.q * g K.q K.q))
         + (b₂ / 6 - b₃ / 2) * (2 * g K.p K.q / g K.q K.q ^ 2)) * g (A K.q) K.q := by
   have hq : g (A K.q) (pTransverse g K) = -(g K.p K.q / g K.q K.q) * g (A K.q) K.q := by
-    rw [hsa, hSymm.eq, apply_pTransverse_eq h0, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    rw [hsa, hSymm.eq, map_pTransverse_of_map_p_eq_zero g h0, map_smul, LinearMap.smul_apply,
+      smul_eq_mul]
   have hTT : transverseMetric g K (pTransverse g K) (pTransverse g K) =
       -g (pTransverse g K) (pTransverse g K) := by
     rcases eq_or_ne (g K.q K.q) 0 with hQ2 | hQ2
@@ -393,7 +383,7 @@ lemma fromB1B2B3B4_apply_pTransverse_self (b₁ b₂ b₃ b₄ : ℝ) {A : End �
     · exact transverseMetric_pTransverse_self g K hSymm hQ2
   simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
     tensorStructureT_apply, tensorStructureU_apply, orthogonalProjectionCompl_pTransverse, hTT, hq,
-    apply_pTransverse_eq h0, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    map_pTransverse_of_map_p_eq_zero g h0, map_smul, LinearMap.smul_apply, smul_eq_mul]
   rcases eq_or_ne (g K.p K.q) 0 with hpq | hpq
   · simp [hpq]
   · field_simp
@@ -420,120 +410,7 @@ theorem domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies (hSymm : g.IsSymm)
   exact add_mem (add_mem (add_mem (Submodule.smul_mem _ _ hR) (Submodule.smul_mem _ _ hS))
     (Submodule.smul_mem _ _ hT)) (Submodule.smul_mem _ _ hU)
 
-/-! ### The tensor polarization of a spin density matrix -/
-
-/-- Three mutually orthogonal polarization vectors of a target of momentum `p`: the Cartesian basis
-of its spin space, embedded in the space orthogonal to `p` and normalized to `-p² = -M²`. -/
-@[ext]
-structure PolarizationTriad (g : Bilin V) (p : V) where
-  /-- The polarization vectors. -/
-  e : Fin 3 → V
-  /-- The polarization vectors are orthogonal to the target momentum. -/
-  p_orthogonal (i : Fin 3) : g p (e i) = 0
-  /-- The polarization vectors are orthogonal to each other and have norm `-p²`. -/
-  pairing (i j : Fin 3) : g (e i) (e j) = if i = j then -g p p else 0
-
-namespace PolarizationTriad
-
-variable {p : V} (E : PolarizationTriad g p) (ρ : Matrix (Fin 3) (Fin 3) ℂ)
-
-/-- The tensor polarization of a target in the spin state `ρ`, a density matrix in the Cartesian
-basis: `-(1/3) ∑ᵢⱼ Pᵢⱼ eᵢ ⊗ eⱼ`, with `Pᵢⱼ` the components `Spin.tensorPolarization` of `ρ`. The
-trace of `ρ` and its vector polarization do not enter. It is real-linear in `ρ`, so that the tensor
-polarization of a mixture is the mixture of the tensor polarizations. -/
-def tensorPolarization : Matrix (Fin 3) (Fin 3) ℂ →ₗ[ℝ] End ℝ V where
-  toFun ρ := -(1 / 3 : ℝ) • ∑ i, ∑ j, (Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re •
-    (g (E.e i)).smulRight (E.e j)
-  map_add' ρ σ := by
-    simp only [Spin.tensorPolarization_def, Matrix.add_mul, Matrix.trace_add, Complex.add_re,
-      add_smul, Finset.sum_add_distrib, smul_add]
-  map_smul' c ρ := by
-    simp only [Spin.tensorPolarization_def, Matrix.smul_mul, Matrix.trace_smul, Complex.smul_re,
-      smul_assoc, ← Finset.smul_sum, RingHom.id_apply]
-    rw [smul_comm]
-
-/-- The tensor polarization of `ρ` as an endomorphism. -/
-lemma tensorPolarization_eq_sum :
-    E.tensorPolarization ρ = -(1 / 3 : ℝ) • ∑ i, ∑ j,
-      (Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re • (g (E.e i)).smulRight (E.e j) :=
-  (rfl)
-
-/-- The value of the tensor polarization of `ρ` on a vector. -/
-lemma tensorPolarization_apply (v : V) :
-    E.tensorPolarization ρ v = -(1 / 3 : ℝ) • ∑ i, ∑ j,
-      ((Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re * g (E.e i) v) • E.e j := by
-  simp [tensorPolarization_eq_sum, LinearMap.sum_apply, smul_smul]
-
-/-- The tensor polarization of `ρ` as a tensor: the real symmetric part `∑ᵢⱼ Re ρᵢⱼ eᵢ ⊗ eⱼ` of the
-density matrix with its trace part `(tr ρ / 3) ∑ᵢ eᵢ ⊗ eᵢ` removed. -/
-lemma apply_tensorPolarization_apply (v w : V) :
-    g (E.tensorPolarization ρ v) w =
-      (∑ i, ∑ j, (ρ i j).re * (g (E.e i) v * g (E.e j) w + g (E.e j) v * g (E.e i) w)) / 2
-        - ρ.trace.re / 3 * ∑ i, g (E.e i) v * g (E.e i) w := by
-  simp only [tensorPolarization_apply, Spin.tensorPolarization_spinOneMatrix, Fin.sum_univ_three,
-    Matrix.trace_fin_three]
-  simp
-  ring
-
-/-- The tensor polarization of the pure state with polarization vector `eₖ`, as a tensor. -/
-lemma apply_tensorPolarization_single_same_apply (k : Fin 3) (v w : V) :
-    g (E.tensorPolarization (Matrix.single k k 1) v) w =
-      g (E.e k) v * g (E.e k) w - (∑ i, g (E.e i) v * g (E.e i) w) / 3 := by
-  rw [apply_tensorPolarization_apply]
-  fin_cases k <;> simp [Fin.sum_univ_three, Matrix.single_apply] <;> ring
-
-/-- The tensor polarization of the pure state with polarization vector `eₖ`, on a vector. -/
-lemma tensorPolarization_single_same_apply (k : Fin 3) (v : V) :
-    E.tensorPolarization (Matrix.single k k 1) v =
-      g (E.e k) v • E.e k - (1 / 3 : ℝ) • ∑ i, g (E.e i) v • E.e i := by
-  simp only [tensorPolarization_apply, Spin.tensorPolarization_spinOneMatrix, Fin.sum_univ_three,
-    Matrix.trace_fin_three]
-  fin_cases k <;> simp <;> module
-
-/-- Completeness of the polarization vectors in four dimensions: `∑ᵢ eᵢ ⊗ eᵢ = p ⊗ p - p²`. -/
-lemma sum_apply_smul_e (hSymm : g.IsSymm) (hp : g p p ≠ 0) (hV : Module.finrank ℝ V = 4) (v : V) :
-    ∑ i, g (E.e i) v • E.e i = g p v • p - g p p • v := by
-  have hortho : g.iIsOrtho ![p, E.e 0, E.e 1, E.e 2] := by
-    refine LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_
-    fin_cases i <;> fin_cases j <;>
-      simp [E.p_orthogonal, E.pairing, hSymm.eq _ p] at hij ⊢
-  have h₀ (i : Fin 4) :
-      g (![p, E.e 0, E.e 1, E.e 2] i) (![p, E.e 0, E.e 1, E.e 2] i) ≠ 0 := by
-    fin_cases i <;> simp [E.pairing, hp]
-  obtain ⟨b, hb⟩ := hortho.exists_basis_coe_eq h₀ (by rw [hV, Fintype.card_fin])
-  have h := LinearMap.BilinForm.iIsOrtho.sum_div_smul_basis (b := b) (hb ▸ hortho) (hb ▸ h₀) v
-  simp only [hb, Fin.sum_univ_four, Matrix.cons_val, E.pairing, ite_true] at h
-  rw [Fin.sum_univ_three]
-  linear_combination (norm := (match_scalars <;> field_simp <;> ring)) (-g p p) • h
-
-/-- **The tensor polarization of a pure state.** In four dimensions it is the symmetric traceless
-product `E ⊗ E + (M² - p ⊗ p) / 3` of the polarization vector `E = eₖ` with itself. -/
-theorem tensorPolarization_single_same (hSymm : g.IsSymm) (hp : g p p ≠ 0)
-    (hV : Module.finrank ℝ V = 4) (k : Fin 3) :
-    E.tensorPolarization (Matrix.single k k 1) = g.tracelessProduct p (E.e k) (E.e k) := by
-  ext v
-  rw [tensorPolarization_single_same_apply, E.sum_apply_smul_e hSymm hp hV,
-    LinearMap.BilinForm.tracelessProduct_apply_apply, hV, E.pairing, ite_eq_left rfl]
-  match_scalars <;> field_simp <;> ring
-
-/-- The tensor polarization of `ρ` is self-adjoint, traceless and annihilates the target
-momentum. -/
-theorem tensorPolarization_mem_tracelessSelfAdjointSubmodule [FiniteDimensional ℝ V]
-    (hSymm : g.IsSymm) :
-    E.tensorPolarization ρ ∈ g.tracelessSelfAdjointSubmodule p := by
-  refine LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mpr ⟨fun v w => ?_, ?_, ?_⟩
-  · rw [← hSymm.eq (E.tensorPolarization ρ w), apply_tensorPolarization_apply,
-      apply_tensorPolarization_apply]
-    simp only [Fin.sum_univ_three]
-    ring
-  · have h := congrArg Complex.re (Spin.sum_tensorPolarization_self Spin.spinOneMatrix ρ)
-    simp only [Fin.sum_univ_three, Complex.add_re, Complex.zero_re] at h
-    simp only [tensorPolarization_eq_sum, map_smul, map_add, LinearMap.trace_smulRight, E.pairing,
-      Fin.sum_univ_three, smul_eq_mul, Fin.reduceEq, ite_true, ite_false]
-    linear_combination (g p p / 3) * h
-  · simp [tensorPolarization_apply, hSymm.eq _ p, E.p_orthogonal]
-
-end PolarizationTriad
+/-! ### Spin projections along the probe -/
 
 /-- **The combination of spin projections that measures `b₁`.** Take the third polarization vector
 along the probe, so that `single 2 2 1` is the state of zero spin projection along it, and the
@@ -587,5 +464,45 @@ theorem fromB1B2B3B4_zero_projection_sub_average (E : PolarizationTriad g K.p) (
       hii, hq2, Fin.reduceEq, ite_true, ite_false]
     field_simp
     ring
+
+/-! ### Witness -/
+
+namespace Witness
+
+open Kinematics.Witness (gFour gFour_isSymm)
+open Tensors.Hadronic.Witness (kFour)
+
+/-- A triad of polarization vectors for the witness target momentum `p = (1, 0, 0, -4/5)`, of mass
+`M = 3/5`, whose third vector lies in the plane of `p` and `q`. -/
+def polarizationTriadFour : PolarizationTriad gFour kFour.p where
+  e := ![![0, 3 / 5, 0, 0], ![0, 0, 3 / 5, 0], ![4 / 5, 0, 0, -1]]
+  p_orthogonal i := by fin_cases i <;> norm_num
+  pairing i j := by fin_cases i <;> fin_cases j <;> norm_num
+
+/-- The polarization vectors of `polarizationTriadFour`. -/
+@[simp]
+lemma polarizationTriadFour_e : polarizationTriadFour.e =
+    ![![0, 3 / 5, 0, 0], ![0, 0, 3 / 5, 0], ![4 / 5, 0, 0, -1]] := (rfl)
+
+/-- The third vector of `polarizationTriadFour` is a quantization axis along the probe. -/
+lemma q_mem_span_polarizationTriadFour :
+    kFour.q ∈ Submodule.span ℝ {kFour.p, polarizationTriadFour.e 2} :=
+  Submodule.mem_span_pair.mpr ⟨20 / 9, -(25 / 9), by
+    ext i
+    fin_cases i <;> norm_num [polarizationTriadFour_e]⟩
+
+-- The combination of spin projections that measures `b₁`, at `M² = 9/25`, `Q² = 1`, `p·q = 4/5`.
+example (b₁ b₂ b₃ b₄ : ℝ) :
+    let W (k : Fin 3) := fromB1B2B3B4 gFour kFour b₁ b₂ b₃ b₄
+      (polarizationTriadFour.tensorPolarization (Matrix.single k k 1))
+    let e := polarizationTriadFour.e 0
+    (W 2 e e - (W 0 e e + W 1 e e) / 2) / kFour.M2 gFour =
+      25 / 16 * b₁ - 9 / 20 * (b₂ / 6 - b₃ / 2) := by
+  intro W e
+  rw [fromB1B2B3B4_zero_projection_sub_average polarizationTriadFour gFour_isSymm (by norm_num)
+    (by norm_num) q_mem_span_polarizationTriadFour _ _ _ _ (by decide)]
+  norm_num [Kinematics.DisKinematics.M2_def, Kinematics.DisKinematics.Q2_def]
+
+end Witness
 
 end EpsilonEridani.Particles.Nuclei.SpinOne

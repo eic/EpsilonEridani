@@ -205,20 +205,6 @@ private lemma eq_sum : A = (g (A z) z / g z z ^ 2) • g.tracelessProduct K.p z 
     match_scalars <;> field_simp at htr ⊢ <;>
       first | linear_combination 2 * htr | ring1
 
-omit hA in
-/-- The symmetric traceless squares of an orthogonal basis of the space orthogonal to `p` add up to
-zero: they are the traceless part of the metric. -/
-private lemma sum_tracelessProduct_self : (g z z)⁻¹ • g.tracelessProduct K.p z z
-      + (g e₁ e₁)⁻¹ • g.tracelessProduct K.p e₁ e₁
-      + (g e₂ e₂)⁻¹ • g.tracelessProduct K.p e₂ e₂ = 0 := by
-  have hzz := F.zz
-  have h₁ := F.n₁
-  have h₂ := F.n₂
-  ext v
-  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.zero_apply,
-    LinearMap.BilinForm.tracelessProduct_apply_apply, F.finrank]
-  linear_combination (norm := (match_scalars <;> field_simp <;> ring)) -F.expand v
-
 end CovariantFrame
 
 /-! ### Components of a covariant family -/
@@ -444,8 +430,9 @@ private lemma apply_e₁_e₂ (hA : A ∈ g.tracelessSelfAdjointSubmodule K.p) :
     apply_eq_zero_of_sign hcov hf fz f₂ f₁ f₂ F.pz F.p₂ (by norm_num)]
   ring
 
-/-- The components with all four indices on the spectators, for a symmetric family: they are fixed
-by the mixed one, and the two exchanged ones agree. -/
+/-- The components with all four indices on the spectators, for a symmetric family: the two
+exchanged components agree, and the normalized difference between each diagonal component and the
+exchanged one is fixed by the mixed component. -/
 private lemma spectator_components_eq (hΦ : ∀ A, (Φ A).IsSymm) :
     Φ (g.tracelessProduct K.p e₂ e₂) e₁ e₁ = Φ (g.tracelessProduct K.p e₁ e₁) e₂ e₂ ∧
     Φ (g.tracelessProduct K.p e₁ e₁) e₁ e₁ / g e₁ e₁ ^ 2
@@ -472,8 +459,15 @@ private lemma spectator_components_eq (hΦ : ∀ A, (Φ A).IsSymm) :
       apply_eq_zero_of_sign hcov hf f₁ f₁ f₁ f₂ F.p₁ F.p₁ (by norm_num),
       apply_eq_zero_of_sign hcov hf f₂ f₂ f₁ f₂ F.p₂ F.p₂ (by norm_num)] at this
     linear_combination this
-  -- The three squares add up to zero, which relates the exchanged components.
-  have hsum (v : V) := LinearMap.congr_fun₂ (congrArg Φ F.sum_tracelessProduct_self) v v
+  -- Weighted by the inverse norms, the traceless squares of `z`, `e₁`, `e₂` add up to zero, which
+  -- relates the exchanged components.
+  have hsq : (g z z)⁻¹ • g.tracelessProduct K.p z z + (g e₁ e₁)⁻¹ • g.tracelessProduct K.p e₁ e₁
+      + (g e₂ e₂)⁻¹ • g.tracelessProduct K.p e₂ e₂ = 0 := by
+    obtain ⟨b, hb⟩ := F.exists_basis
+    have h := LinearMap.BilinForm.iIsOrtho.sum_erase_inv_smul_tracelessProduct_self (b := b)
+      (hb ▸ F.iIsOrtho) (hb ▸ F.apply_self_ne_zero) (by rw [F.finrank]; norm_num) 0
+    simpa [hb, Finset.sum_erase_eq_sub, Fin.sum_univ_four, add_assoc] using h
+  have hsum (v : V) := LinearMap.congr_fun₂ (congrArg Φ hsq) v v
   simp only [map_add, map_smul, map_zero, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
     LinearMap.zero_apply] at hsum
   have hz := apply_e₂_e₂_mul_eq F hcov
@@ -840,37 +834,6 @@ theorem finrank_tensorPolarizedFamilies_kFour :
     Module.finrank ℝ (tensorPolarizedFamilies gFour kFour) = 4 :=
   finrank_tensorPolarizedFamilies gFour_isSymm (by simp) (by norm_num) (by norm_num) (by simp)
     spectatorPlaneFour
-
-/-- A triad of polarization vectors for the witness target momentum `p = (1, 0, 0, -4/5)`, of mass
-`M = 3/5`, whose third vector lies in the plane of `p` and `q`. -/
-def polarizationTriadFour : PolarizationTriad gFour kFour.p where
-  e := ![![0, 3 / 5, 0, 0], ![0, 0, 3 / 5, 0], ![4 / 5, 0, 0, -1]]
-  p_orthogonal i := by fin_cases i <;> norm_num
-  pairing i j := by fin_cases i <;> fin_cases j <;> norm_num
-
-/-- The polarization vectors of `polarizationTriadFour`. -/
-@[simp]
-lemma polarizationTriadFour_e : polarizationTriadFour.e =
-    ![![0, 3 / 5, 0, 0], ![0, 0, 3 / 5, 0], ![4 / 5, 0, 0, -1]] := (rfl)
-
-/-- The third vector of `polarizationTriadFour` is a quantization axis along the probe. -/
-lemma q_mem_span_polarizationTriadFour :
-    kFour.q ∈ Submodule.span ℝ {kFour.p, polarizationTriadFour.e 2} :=
-  Submodule.mem_span_pair.mpr ⟨20 / 9, -(25 / 9), by
-    ext i
-    fin_cases i <;> norm_num [polarizationTriadFour_e]⟩
-
--- The combination of spin projections that measures `b₁`, at `M² = 9/25`, `Q² = 1`, `p·q = 4/5`.
-example (b₁ b₂ b₃ b₄ : ℝ) :
-    let W (k : Fin 3) := fromB1B2B3B4 gFour kFour b₁ b₂ b₃ b₄
-      (polarizationTriadFour.tensorPolarization (Matrix.single k k 1))
-    let e := polarizationTriadFour.e 0
-    (W 2 e e - (W 0 e e + W 1 e e) / 2) / kFour.M2 gFour =
-      25 / 16 * b₁ - 9 / 20 * (b₂ / 6 - b₃ / 2) := by
-  intro W e
-  rw [fromB1B2B3B4_zero_projection_sub_average polarizationTriadFour gFour_isSymm (by norm_num)
-    (by norm_num) q_mem_span_polarizationTriadFour _ _ _ _ (by decide)]
-  norm_num [Kinematics.DisKinematics.M2_def, Kinematics.DisKinematics.Q2_def]
 
 end Witness
 
