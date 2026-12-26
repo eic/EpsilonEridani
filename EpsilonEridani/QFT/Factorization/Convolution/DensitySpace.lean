@@ -1,0 +1,285 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.QFT.Factorization.Convolution.Weighted
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.MeasureTheory.Function.L1Space.AEEqFun
+import Mathlib.Analysis.Normed.Lp.SmoothApprox
+import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Analysis.Normed.Operator.Mul
+
+/-!
+# The Banach space of densities with a convergent Mellin transform
+
+The densities on the momentum-fraction interval whose Mellin transform converges absolutely at a
+real index `σ` are the functions integrable against `x ^ (σ - 1) dx` on `(0, 1]`. Their
+almost-everywhere classes form the Banach space `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`, on
+which collinear evolution is posed as a linear evolution equation: `σ = 1` is the space of
+densities with a finite number of partons, `σ = 2` that of densities with a finite momentum.
+
+The Mellin transform at an index `N` with `σ ≤ Re N` is a bounded functional on this space, and
+the transforms on the line `Re N = σ` determine the element. Convolution against a kernel `K` with
+a convergent transform at `σ` is a bounded operator, which these functionals diagonalise with
+eigenvalue `M[K](N)`.
+
+## Main definitions
+
+* `momentMeasure σ`: the measure `x ^ (σ - 1) dx` on `(0, 1]`.
+* `DensitySpace σ`: the real Banach space `L¹((0, 1], x ^ (σ - 1) dx)`.
+* `MellinDisConvergent.toDensitySpace`: the class of a density with a convergent transform at `σ`.
+* `mellinDisL hN`: the Mellin transform at `N`, `σ ≤ Re N`, as a bounded functional.
+* `mellinConvL hK`: the convolution `f ↦ K ⊗ f` as a bounded operator.
+
+## Main results
+
+* `integrable_momentMeasure_iff`: integrability against `momentMeasure σ` is convergence of the
+  Mellin transform at `σ`.
+* `DensitySpace.ext_mellinDisL`: an element is determined by its transforms on the line `Re N = σ`.
+* `MellinDisConvergent.toDensitySpace_eq_iff`: two densities have the same class exactly when they
+  agree almost everywhere on `(0, 1]`.
+* `norm_mellinDisL_le`: the Mellin transform at `N`, `σ ≤ Re N`, has norm at most `1`.
+* `mellinDisL_exp`: if the transform at `N` diagonalises a bounded operator with eigenvalue `κ`, it
+  diagonalises its exponential with eigenvalue `exp κ`.
+* `mellinDisL_mellinConvL`: `M[K ⊗ f](N) = M[K](N) M[f](N)`.
+* `norm_mellinConvL_le`: the norm of `f ↦ K ⊗ f` is at most `∫₀¹ x ^ (σ - 1) |K x| dx`.
+* `DensitySpace.dense_hasCompactSupport_contDiff`: for `0 < σ` the smooth functions of compact
+  support are dense.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set
+open scoped ContDiff ENNReal
+
+namespace EpsilonEridani.QFT.Factorization.Convolution
+
+variable {f g K : ℝ → ℝ} {σ : ℝ} {N : ℂ}
+
+/-! ### The weighted measure -/
+
+/-- The measure `x ^ (σ - 1) dx` on the momentum-fraction interval `(0, 1]`, whose integral is the
+Mellin transform at the real index `σ`. -/
+def momentMeasure (σ : ℝ) : Measure ℝ :=
+  (volume.restrict (Ioc 0 1)).withDensity fun x => ENNReal.ofReal (x ^ (σ - 1))
+
+/-- Defining equation of `momentMeasure`. -/
+theorem momentMeasure_def (σ : ℝ) :
+    momentMeasure σ =
+      (volume.restrict (Ioc 0 1)).withDensity fun x => ENNReal.ofReal (x ^ (σ - 1)) :=
+  (rfl)
+
+/-- A function is integrable against `x ^ (σ - 1) dx` on `(0, 1]` exactly when its Mellin transform
+converges at `σ`. -/
+theorem integrable_momentMeasure_iff :
+    Integrable f (momentMeasure σ) ↔ MellinDisConvergent f σ := by
+  rw [momentMeasure, integrable_withDensity_iff_integrable_smul' (by fun_prop) (by simp),
+    mellinDisConvergent_iff_integrableOn_rpow_mul, Complex.ofReal_re]
+  refine integrableOn_congr_fun (fun x hx => ?_) measurableSet_Ioc
+  rw [ENNReal.toReal_ofReal (Real.rpow_nonneg hx.1.le _), smul_eq_mul]
+
+/-- The integral against `momentMeasure σ` is the moment `∫₀¹ x ^ (σ - 1) f x dx`. -/
+theorem integral_momentMeasure (f : ℝ → ℝ) (σ : ℝ) :
+    ∫ x, f x ∂momentMeasure σ = ∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * f x := by
+  rw [momentMeasure, integral_withDensity_eq_integral_toReal_smul (by fun_prop) (by simp)]
+  refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
+  simp only [ENNReal.toReal_ofReal (Real.rpow_nonneg hx.1.le _), smul_eq_mul]
+
+/-- The null sets of `momentMeasure σ` are those of Lebesgue measure on `(0, 1]`. -/
+theorem ae_momentMeasure (σ : ℝ) : ae (momentMeasure σ) = ae (volume.restrict (Ioc 0 1)) := by
+  refine (withDensity_absolutelyContinuous _ _).ae_le.antisymm
+    (withDensity_absolutelyContinuous' (by fun_prop) ?_).ae_le
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+  simpa using Real.rpow_pos_of_pos hx.1 _
+
+/-- For `0 < σ` the measure `x ^ (σ - 1) dx` on `(0, 1]` is finite. -/
+theorem isFiniteMeasure_momentMeasure (hσ : 0 < σ) : IsFiniteMeasure (momentMeasure σ) := by
+  have h : Integrable (fun _ => (1 : ℝ)) (momentMeasure σ) :=
+    integrable_momentMeasure_iff.2 <| by
+      simpa using (mellinDisConvergent_rpow_iff (a := 0) (N := σ)).2 (by simpa using hσ)
+  exact (integrable_const_iff_isFiniteMeasure one_ne_zero).1 h
+
+/-! ### The space of densities -/
+
+/-- The Banach space `L¹((0, 1], x ^ (σ - 1) dx)` of almost-everywhere classes of densities whose
+Mellin transform converges absolutely at the real index `σ`. -/
+abbrev DensitySpace (σ : ℝ) : Type := Lp ℝ 1 (momentMeasure σ)
+
+/-- The Mellin transform of an element of `DensitySpace σ` converges at every index with
+`σ ≤ Re N`. -/
+theorem DensitySpace.mellinDisConvergent (f : DensitySpace σ) (hN : σ ≤ N.re) :
+    MellinDisConvergent f N :=
+  (integrable_momentMeasure_iff.1 (L1.integrable_coeFn f)).of_re_le_re (by simpa using hN)
+
+/-- The norm of `DensitySpace σ` is `∫₀¹ x ^ (σ - 1) |f x| dx`. -/
+theorem DensitySpace.norm_eq (f : DensitySpace σ) :
+    ‖f‖ = ∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |f x| := by
+  simp only [L1.norm_eq_integral_norm, ← integral_momentMeasure, Real.norm_eq_abs]
+
+/-- The class in `DensitySpace σ` of a density whose Mellin transform converges at `σ`. -/
+def MellinDisConvergent.toDensitySpace (hf : MellinDisConvergent f σ) : DensitySpace σ :=
+  (integrable_momentMeasure_iff.2 hf).toL1 f
+
+/-- The class of `f` is represented by `f`. -/
+theorem MellinDisConvergent.coeFn_toDensitySpace (hf : MellinDisConvergent f σ) :
+    hf.toDensitySpace =ᵐ[volume.restrict (Ioc 0 1)] f := by
+  rw [← ae_momentMeasure σ]
+  exact Integrable.coeFn_toL1 _
+
+/-- Two densities have the same class exactly when they agree almost everywhere on `(0, 1]`. -/
+theorem MellinDisConvergent.toDensitySpace_eq_iff (hf : MellinDisConvergent f σ)
+    (hg : MellinDisConvergent g σ) :
+    hf.toDensitySpace = hg.toDensitySpace ↔ f =ᵐ[volume.restrict (Ioc 0 1)] g := by
+  rw [← ae_momentMeasure σ]
+  exact Integrable.toL1_eq_toL1_iff f g _ _
+
+/-- The class of a representative of an element of `DensitySpace σ` is that element. -/
+@[simp]
+theorem DensitySpace.toDensitySpace_coeFn (f : DensitySpace σ) (hf : MellinDisConvergent f σ) :
+    hf.toDensitySpace = f :=
+  Integrable.toL1_coeFn f _
+
+/-- The class of a sum is the sum of the classes. -/
+theorem MellinDisConvergent.toDensitySpace_add (hf : MellinDisConvergent f σ)
+    (hg : MellinDisConvergent g σ) :
+    (hf.add hg).toDensitySpace = hf.toDensitySpace + hg.toDensitySpace :=
+  Integrable.toL1_add f g _ _
+
+/-- The class of a difference is the difference of the classes. -/
+theorem MellinDisConvergent.toDensitySpace_sub (hf : MellinDisConvergent f σ)
+    (hg : MellinDisConvergent g σ) :
+    (hf.sub hg).toDensitySpace = hf.toDensitySpace - hg.toDensitySpace :=
+  Integrable.toL1_sub f g _ _
+
+/-- The class of a scalar multiple is the scalar multiple of the class. -/
+theorem MellinDisConvergent.toDensitySpace_const_mul (hf : MellinDisConvergent f σ) (c : ℝ) :
+    (hf.const_mul c).toDensitySpace = c • hf.toDensitySpace :=
+  Integrable.toL1_smul f _ c
+
+/-- The norm of the class of `f` is `∫₀¹ x ^ (σ - 1) |f x| dx`. -/
+theorem MellinDisConvergent.norm_toDensitySpace (hf : MellinDisConvergent f σ) :
+    ‖hf.toDensitySpace‖ = ∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |f x| := by
+  rw [DensitySpace.norm_eq]
+  exact integral_congr_ae (hf.coeFn_toDensitySpace.mono fun x hx => by simp only [hx])
+
+/-- For `0 < σ` the classes of smooth functions of compact support are dense in
+`DensitySpace σ`. -/
+theorem DensitySpace.dense_hasCompactSupport_contDiff (hσ : 0 < σ) :
+    Dense {f : DensitySpace σ | ∃ g : ℝ → ℝ, f =ᵐ[volume.restrict (Ioc 0 1)] g ∧
+      HasCompactSupport g ∧ ContDiff ℝ ∞ g} := by
+  have := isFiniteMeasure_momentMeasure hσ
+  simpa only [ae_momentMeasure] using
+    Lp.dense_hasCompactSupport_contDiff (μ := momentMeasure σ) (F := ℝ) ENNReal.one_ne_top
+
+/-! ### The Mellin transform as a bounded functional -/
+
+/-- The Mellin transform `f ↦ M[f](N)` at an index with `σ ≤ Re N`, as a bounded real-linear
+functional on `DensitySpace σ`. -/
+def mellinDisL (hN : σ ≤ N.re) : DensitySpace σ →L[ℝ] ℂ :=
+  LinearMap.mkContinuous
+    { toFun := fun f => mellinDis f N
+      map_add' := fun f g => by
+        rw [← mellinDis_add _ _ N (f.mellinDisConvergent hN) (g.mellinDisConvergent hN)]
+        exact mellinDis_congr_ae (ae_momentMeasure σ ▸ Lp.coeFn_add f g) N
+      map_smul' := fun c f => by
+        rw [RingHom.id_apply, Complex.real_smul, ← mellinDis_const_mul]
+        exact mellinDis_congr_ae (ae_momentMeasure σ ▸ Lp.coeFn_smul c f) N }
+    1 fun f => by
+      rw [one_mul, f.norm_eq]
+      refine norm_integral_le_of_norm_le ((mellinDisConvergent_iff_integrableOn_rpow_mul.1
+        (f.mellinDisConvergent (N := σ) (by simp)).abs).congr_fun (fun x _ => by simp)
+        measurableSet_Ioc) ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+      rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx.1, Complex.norm_real, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_ge hx.1 hx.2 (by simpa))
+        (abs_nonneg _)
+
+/-- The functional `mellinDisL` is the Mellin transform of any representative. -/
+theorem mellinDisL_apply (hN : σ ≤ N.re) (f : DensitySpace σ) : mellinDisL hN f = mellinDis f N :=
+  (rfl)
+
+/-- The functional `mellinDisL` on the class of `f` is the Mellin transform of `f`. -/
+@[simp]
+theorem mellinDisL_toDensitySpace (hN : σ ≤ N.re) (hf : MellinDisConvergent f σ) :
+    mellinDisL hN hf.toDensitySpace = mellinDis f N :=
+  mellinDis_congr_ae hf.coeFn_toDensitySpace N
+
+/-- The functional `mellinDisL` has norm at most `1`. -/
+theorem norm_mellinDisL_le (hN : σ ≤ N.re) : ‖mellinDisL hN‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- If the Mellin transform at `N` diagonalises a bounded operator with eigenvalue `κ`, then it
+diagonalises its exponential with eigenvalue `exp κ`. -/
+theorem mellinDisL_exp {A : DensitySpace σ →L[ℝ] DensitySpace σ} {κ : ℂ} (hN : σ ≤ N.re)
+    (hA : ∀ f, mellinDisL hN (A f) = κ * mellinDisL hN f) (f : DensitySpace σ) :
+    mellinDisL hN (NormedSpace.exp A f) = Complex.exp κ * mellinDisL hN f := by
+  have h := DFunLike.congr_fun (ContinuousLinearMap.comp_exp_of_comp_eq (mellinDisL hN)
+    (B := ContinuousLinearMap.mul ℝ ℂ κ) (ContinuousLinearMap.ext hA)) f
+  simpa only [ContinuousLinearMap.comp_apply, TauCeti.exp_mulLeft_apply,
+    ← Complex.exp_eq_exp_ℂ] using h
+
+/-- An element of `DensitySpace σ` is determined by its Mellin transform on the line
+`Re N = σ`. -/
+theorem DensitySpace.ext_mellinDisL {f g : DensitySpace σ}
+    (h : ∀ (N : ℂ) (hN : N.re = σ), mellinDisL hN.ge f = mellinDisL hN.ge g) : f = g := by
+  refine Lp.ext (ae_momentMeasure σ ▸ ?_)
+  exact (f.mellinDisConvergent (N := σ) (by simp)).ae_eq_of_mellinDis_eq_on_verticalLine
+    (g.mellinDisConvergent (N := σ) (by simp)) fun N hN => h N hN
+
+/-! ### Convolution as a bounded operator -/
+
+/-- Convolution `f ↦ K ⊗ f` against a kernel whose Mellin transform converges at `σ`, as a bounded
+operator on `DensitySpace σ`. -/
+def mellinConvL (hK : MellinDisConvergent K σ) : DensitySpace σ →L[ℝ] DensitySpace σ :=
+  LinearMap.mkContinuous
+    { toFun := fun f =>
+        (hK.mellinConv (f.mellinDisConvergent (N := σ) (by simp))).toDensitySpace
+      map_add' := fun f g => DensitySpace.ext_mellinDisL fun N hN => by
+        have hK' : MellinDisConvergent K N := hK.of_re_le_re (by simp [hN])
+        have h (f : DensitySpace σ) := mellinDis_mellinConv hK' (f.mellinDisConvergent hN.ge)
+        simp only [map_add, mellinDisL_toDensitySpace, h, ← mellinDisL_apply hN.ge, mul_add]
+      map_smul' := fun c f => DensitySpace.ext_mellinDisL fun N hN => by
+        have hK' : MellinDisConvergent K N := hK.of_re_le_re (by simp [hN])
+        have h (f : DensitySpace σ) := mellinDis_mellinConv hK' (f.mellinDisConvergent hN.ge)
+        simp only [map_smul, mellinDisL_toDensitySpace, h, ← mellinDisL_apply hN.ge,
+          RingHom.id_apply, mul_smul_comm] }
+    (∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |K x|) fun f => by
+      rw [DensitySpace.norm_eq, DensitySpace.norm_eq]
+      refine le_of_eq_of_le (integral_congr_ae ?_) (integral_rpow_mul_abs_mellinConv_le hK
+        (f.mellinDisConvergent (by simp)))
+      filter_upwards [(hK.mellinConv
+        (f.mellinDisConvergent (N := σ) (by simp))).coeFn_toDensitySpace] with x hx
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, hx]
+
+/-- The operator `mellinConvL` is represented by the convolution of representatives. -/
+theorem coeFn_mellinConvL (hK : MellinDisConvergent K σ) (f : DensitySpace σ) :
+    mellinConvL hK f =ᵐ[volume.restrict (Ioc 0 1)] mellinConv K f :=
+  (hK.mellinConv (f.mellinDisConvergent (by simp))).coeFn_toDensitySpace
+
+/-- The operator `mellinConvL` sends the class of `f` to the class of `K ⊗ f`. -/
+@[simp]
+theorem mellinConvL_toDensitySpace (hK : MellinDisConvergent K σ) (hf : MellinDisConvergent f σ) :
+    mellinConvL hK hf.toDensitySpace = (hK.mellinConv hf).toDensitySpace := by
+  refine Lp.ext (ae_momentMeasure σ ▸ (coeFn_mellinConvL hK _).trans ?_)
+  rw [mellinConv_congr_ae .rfl hf.coeFn_toDensitySpace]
+  exact (hK.mellinConv hf).coeFn_toDensitySpace.symm
+
+/-- **The convolution theorem on `DensitySpace σ`**: `M[K ⊗ f](N) = M[K](N) M[f](N)`. -/
+@[simp]
+theorem mellinDisL_mellinConvL (hK : MellinDisConvergent K σ) (hN : σ ≤ N.re) (f : DensitySpace σ) :
+    mellinDisL hN (mellinConvL hK f) = mellinDis K N * mellinDisL hN f := by
+  rw [mellinDisL_apply, mellinDis_congr_ae (coeFn_mellinConvL hK f), mellinDisL_apply,
+    mellinDis_mellinConv (hK.of_re_le_re (by simpa using hN)) (f.mellinDisConvergent hN)]
+
+/-- The norm of the convolution operator is at most the weighted `L¹` norm of its kernel. -/
+theorem norm_mellinConvL_le (hK : MellinDisConvergent K σ) :
+    ‖mellinConvL hK‖ ≤ ∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |K x| :=
+  LinearMap.mkContinuous_norm_le _ (setIntegral_nonneg measurableSet_Ioc fun _ hx =>
+    mul_nonneg (Real.rpow_nonneg hx.1.le _) (abs_nonneg _)) _
+
+end EpsilonEridani.QFT.Factorization.Convolution

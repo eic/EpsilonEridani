@@ -39,6 +39,8 @@ object.
   `⟨[K]₊, φ⟩` converges when `K z * (1 - z)` is integrable on `(0, 1]`, `φ` is
   a.e.-strongly-measurable there, and `φ z - φ 1 = O(1 - z)` uniformly for almost every
   `z ∈ (0, 1]`.
+* `MeasureTheory.AEStronglyMeasurable.of_mul_one_sub`: `K` is a.e.-strongly-measurable wherever
+  `K z * (1 - z)` is.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
 * `EpsilonEridani.intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith`,
@@ -140,6 +142,16 @@ private theorem ae_norm_plusFunctional_integrand_le {K φ : ℝ → ℝ} {L : �
   simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg h1z]
   nlinarith [mul_le_mul_of_nonneg_left hφz (abs_nonneg (K z))]
 
+/-- If `K z * (1 - z)` is almost everywhere strongly measurable on a set, so is `K`: the weight
+vanishes only at `z = 1`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.of_mul_one_sub {K : ℝ → ℝ} {s : Set ℝ}
+    (hK : AEStronglyMeasurable (fun z => K z * (1 - z)) (volume.restrict s)) :
+    AEStronglyMeasurable K (volume.restrict s) := by
+  refine (aestronglyMeasurable_fun_smul_iff₀ (c := fun z : ℝ => 1 - z) (by fun_prop) ?_).1
+    (by simpa only [smul_eq_mul, mul_comm] using hK)
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
+  exact sub_ne_zero.2 hz.symm
+
 /-- **Convergence of the plus functional.** If `K z * (1 - z)` is integrable on `(0, 1]`,
 `φ` is a.e.-strongly-measurable there, and the test function satisfies `|φ z - φ 1| ≤ L * (1 - z)`
 for almost every `z` there, then the integrand `K z * (φ z - φ 1)` of `⟨[K]₊, φ⟩` is integrable
@@ -150,13 +162,7 @@ theorem intervalIntegrable_plusFunctional_integrand {K φ : ℝ → ℝ} {L : �
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => K z * (φ z - φ 1)) volume 0 1 := by
   have hIoc : Ι (0 : ℝ) 1 = Ioc 0 1 := uIoc_of_le zero_le_one
-  -- `K` is measurable on `(0, 1]`: it agrees with `(K z * (1 - z)) * (1 - z)⁻¹` off `z = 1`.
-  have hKm : AEStronglyMeasurable K (volume.restrict (Ioc 0 1)) := by
-    have hinv : Measurable fun z : ℝ => (1 - z)⁻¹ := (measurable_const.sub measurable_id).inv
-    refine (hK.aestronglyMeasurable.mul hinv.aestronglyMeasurable).congr ?_
-    filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-    have h1z : (1 : ℝ) - z ≠ 0 := sub_ne_zero.2 (Ne.symm hz)
-    simp [mul_assoc, mul_inv_cancel₀ h1z]
+  have hKm := hK.aestronglyMeasurable.of_mul_one_sub
   refine (hK.norm.const_mul L).mono_fun' ?_ ?_
   · rw [hIoc]
     exact hKm.mul (hφm.sub aestronglyMeasurable_const)
