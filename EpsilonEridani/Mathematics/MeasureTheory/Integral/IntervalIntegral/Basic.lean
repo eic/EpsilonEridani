@@ -5,8 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Basic.Complex.OfRealSub
 
 /-!
 # Interval integrability and divergence of interval integrals
@@ -33,6 +35,8 @@ non-negative on `(a, b]`, the form in which non-negativity enters these integral
 * `ContinuousOn.intervalIntegrable_of_Iic`: a function continuous on the half-line `Iic b` is
   interval integrable between any `a ≤ b` and `b`, the half-line form of
   `ContinuousOn.intervalIntegrable_of_Icc` used for kernels integrated up to a fixed upper limit.
+* `ContinuousOn.intervalIntegrable_div_ofReal_sub`: the Cauchy integrand `f x / (x - w)`
+  of a continuous function `f` is interval integrable for `w` off the real line.
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
@@ -83,6 +87,14 @@ theorem ContinuousOn.intervalIntegrable_of_Iic {E : Type*} [NormedAddCommGroup E
     [IsLocallyFiniteMeasure μ] {u : ℝ → E} {a b : ℝ} (h : a ≤ b)
     (hu : ContinuousOn u (Set.Iic b)) : IntervalIntegrable u μ a b :=
   (hu.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc h
+
+/-- For `f` continuous on an interval and `w` off the real line, the Cauchy integrand
+`f x / (x - w)` is interval integrable. -/
+theorem ContinuousOn.intervalIntegrable_div_ofReal_sub {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    {f : ℝ → ℂ} {a b : ℝ} {w : ℂ} (hf : ContinuousOn f (Set.uIcc a b)) (hw : w.im ≠ 0) :
+    IntervalIntegrable (fun x : ℝ ↦ f x / (x - w)) μ a b :=
+  (hf.div (by fun_prop) fun x _ ↦
+    Complex.ofReal_sub_ne_zero_of_im_ne_zero hw x).intervalIntegrable
 
 /-- For finitely many functions non-negative below `b` and interval integrable up to `b` with
 respect to a measure without atoms, the integral up to `b` of their sum diverges as the lower limit
