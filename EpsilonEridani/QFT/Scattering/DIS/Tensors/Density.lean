@@ -30,6 +30,8 @@ dissociation bound of diffractive scattering.
 
 * `HadronicTensorDensity.assumptions_tensorOn`: if almost every configuration in `s` contributes a
   covariant, conserved, symmetric tensor, then so does the tensor of `s`.
+* `HadronicTensorDensity.tensorOn_apply_self_nonneg`: if almost every configuration in `s`
+  contributes a tensor that is non-negative along `v`, then so does the tensor of `s`.
 * `HadronicTensorDensity.tensorOn_union`, `HadronicTensorDensity.tensorOn_union₀`: the tensor of a
   (almost) disjoint union is the sum of the tensors of the two sets.
 * `HadronicTensorDensity.tensorOn_congr_set`, `HadronicTensorDensity.tensorOn_congr_ae`: the
@@ -99,6 +101,13 @@ theorem assumptions_tensorOn {g : Bilin V} {K : DisKinematics V} {w : HadronicTe
   · rw [integral_congr_ae (h.mono fun ω hω => hω.conserved_left v), integral_zero]
   · rw [integral_congr_ae (h.mono fun ω hω => hω.conserved_right v), integral_zero]
   · exact integral_congr_ae (h.mono fun ω hω => hω.symm.eq v u)
+
+/-- **The tensor of a set of configurations is non-negative along `v`** when almost every
+configuration in `s` contributes a tensor that is non-negative along `v`. -/
+theorem tensorOn_apply_self_nonneg (w : HadronicTensorDensity V ν) {s : Set Ω} {v : V}
+    (h : ∀ᵐ ω ∂ν.restrict s, 0 ≤ w.tensor ω v v) : 0 ≤ w.tensorOn s v v := by
+  rw [tensorOn_apply]
+  exact integral_nonneg_of_ae h
 
 /-- The tensor of no configurations vanishes. -/
 @[simp]
