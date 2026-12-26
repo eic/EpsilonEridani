@@ -70,18 +70,23 @@ theorem integral_norm_pow_four_convolutionPower_of_integral_eq_zero (hμ : MemLp
   have hμ1 : Integrable id μ := hμ2.integrable one_le_two
   have hinner (y : E) (n : ℕ) :
       ∫ x, ⟪y, x⟫ ^ 2 ∂μ.convolutionPower n = n * ∫ x, ⟪y, x⟫ ^ 2 ∂μ := by
-    have hy0 : ∫ x, ⟪y, x⟫ ∂μ = 0 := by
-      simpa only [id_eq, hμ0, inner_zero_right] using integral_inner (𝕜 := ℝ) hμ1 y
-    have hy : MemLp (fun x ↦ ⟪y, x⟫) 2 μ := hμ2.const_inner y
     -- `x ↦ ⟪y, x⟫` is additive and centred, so its second moment is its variance, which adds.
     let f : E →+ ℝ := (innerSL ℝ y).toLinearMap.toAddMonoidHom
-    have hf : Measurable f := (innerSL ℝ y).measurable
-    have hn0 : ∫ x, f x ∂μ.convolutionPower n = 0 := by
-      rw [integral_addMonoidHom_convolutionPower f hf (hy.integrable one_le_two)]
-      exact mul_eq_zero_of_right _ hy0
-    have h := variance_addMonoidHom_convolutionPower f hf hy n
-    rwa [variance_of_integral_eq_zero hf.aemeasurable hn0,
-      variance_of_integral_eq_zero hf.aemeasurable hy0] at h
+    have hf_apply (x : E) : f x = ⟪y, x⟫ := innerSL_apply_apply ℝ y x
+    have hf : Measurable f := by
+      rw [funext hf_apply]
+      fun_prop
+    have hf2 : MemLp f 2 μ := by
+      rw [funext hf_apply]
+      exact hμ2.const_inner y
+    have hf0 : ∫ x, f x ∂μ = 0 := by
+      simpa only [hf_apply, id_eq, hμ0, inner_zero_right] using integral_inner (𝕜 := ℝ) hμ1 y
+    have hfn0 : ∫ x, f x ∂μ.convolutionPower n = 0 := by
+      rw [integral_addMonoidHom_convolutionPower f hf (hf2.integrable one_le_two), hf0, mul_zero]
+    have h := variance_addMonoidHom_convolutionPower f hf hf2 n
+    rw [variance_of_integral_eq_zero hf.aemeasurable hfn0,
+      variance_of_integral_eq_zero hf.aemeasurable hf0] at h
+    simpa only [hf_apply] using h
   induction n with
   | zero => simp
   | succ n ih =>
