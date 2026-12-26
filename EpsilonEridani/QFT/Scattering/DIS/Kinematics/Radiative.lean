@@ -496,7 +496,7 @@ theorem mixedMethod_eq_trueInvariants_of_photon_eq_zero (h : e.photon = 0) :
 
 end BornLimit
 
-/-! ### The true virtuality from the electron method -/
+/-! ### The true invariants in terms of the measured lepton transfer -/
 
 /-- For a symmetric `g` and a real photon, `ℓ² = 0`, the true virtuality equals the
 electron-method virtuality plus `2 q_e·ℓ`, for the lepton momentum transfer `q_e = k - k'`,
@@ -518,6 +518,16 @@ theorem trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub (g : Bilin V)
       (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
   rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
     map_sub (g e.p) (e.k - e.kPrime)]
+
+/-- The true inelasticity is the target contraction of the measured lepton transfer minus the
+photon contraction, divided by the target contraction of the incoming hard lepton. The latter
+excludes the photon only for initial-state emission. -/
+theorem trueInvariants_y_eq_apply_k_sub_kPrime_sub_div (g : Bilin V) (l : EmissionLine) :
+    (e.trueInvariants g l).y =
+      (g e.p (e.k - e.kPrime) - g e.p e.photon) /
+        (g e.p e.k - if l = .initialState then g e.p e.photon else 0) := by
+  rw [trueInvariants_y_eq_div_leptonIn, e.pX_sub_p_eq_k_sub_kPrime_sub_photon, map_sub (g e.p)]
+  cases l <;> simp [map_sub]
 
 /-! ### Initial-state radiation -/
 
