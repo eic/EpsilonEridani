@@ -42,7 +42,7 @@ arguments.
   continuation in `s`, and `IsFixedTAnalytic.eqOn_upperHalfPlaneSet` shows that any interval of
   physical energies determines it.
 * *Crossing*, `IsCrossingRelated`. The continuation `F` of the amplitude for `a b → a b` and the
-  continuation `Fbar` of the amplitude for `a b̄ → a b̄` are the same function, with `s` and `u`
+  continuation `Fbar` of the amplitude for `a bbar → a bbar` are the same function, with `s` and `u`
   exchanged.
 
 The definitions refer to a pair of branch points `sL` and `sR`, for the slice of the amplitude at
