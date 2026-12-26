@@ -70,7 +70,7 @@ field satisfies `ψ(z + c) T(c) = τ(c) ψ(z)` and the link satisfies
   B **375** (1992) 527: the distribution `e(x)` and its decomposition by the equations of motion.
 * P. J. Mulders and R. D. Tangerman, *The complete tree-level result up to order 1/Q for polarized
   deep-inelastic leptoproduction*, Nucl. Phys. B **461** (1996) 197: the relation
-  `x e = x ẽ + (m/M) f₁`.
+  `x e = x e_int + (m/M) f₁`, with `e_int` the interaction-dependent part of `e`.
 * K. Kanazawa, Y. Koike, A. Metz, D. Pitonyak and M. Schlegel, *Operator constraints for twist-3
   functions and Lorentz invariance properties of twist-3 observables*, Phys. Rev. D **93** (2016)
   054024: the equation-of-motion relations with three-parton correlators.
@@ -462,10 +462,10 @@ theorem hasDerivAt_quarkBilocal_gamma_inl_zero [CompleteSpace C] {m : ℝ}
   conv_lhs => rw [hΓ]
   rw [GPD.quarkBilocal_add_spin, GPD.quarkBilocal_smul_spin, GPD.quarkBilocal_smul_spin]
 
-/-- **The equation-of-motion relation for the scalar correlator**, `x M e(x) = m f₁(x) - ½ G̃(x)`,
+/-- **The equation-of-motion relation for the scalar correlator**, `x M e(x) = m f₁(x) - ½ 𝒢(x)`,
 as an identity of tempered distributions in the momentum fraction. In the forward limit the
 scalar correlator times `x` is the quark mass times the vector correlator, minus half the Fourier
-transform `G̃`, with measure `ds/(4π)`, of the three-parton term `scalarGluonProfile`. The
+transform `𝒢`, with measure `ds/(4π)`, of the three-parton term `scalarGluonProfile`. The
 scalar and vector profiles have representatives `DS` and `DV`, and the three-parton term is
 integrable against Schwartz functions. -/
 theorem smulLeftCLM_quarkCorrelator_gamma_inl_zero_apply [CompleteSpace C] {M m : ℝ}
