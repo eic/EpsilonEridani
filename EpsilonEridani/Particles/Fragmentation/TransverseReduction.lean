@@ -38,23 +38,37 @@ open scoped ENNReal InnerProductSpace
 namespace EpsilonEridani.Particles.Fragmentation
 namespace FragCorrelator
 
-open Parton.GTMD
+open Lorentz.Vector Parton.GTMD
+
+/-- Orthonormal transverse coordinates for the hadron momentum and light-cone direction.
+The negative Minkowski pairing on their common orthogonal complement is the Euclidean
+inner product used in the transverse Fourier phase. -/
+structure TransverseFrame {Hadron Flavor : Type*} (K : FragCorrelator Hadron Flavor) where
+  /-- The coordinate equivalence onto the full Minkowski transverse plane. -/
+  toLinearEquiv : Transverse ≃ₗ[ℝ] minkowskiProduct.toBilinForm.orthogonal
+    (Submodule.span ℝ {K.lightConeDirection, K.momentum})
+  /-- In these coordinates the Minkowski pairing is the negative Euclidean inner product. -/
+  minkowskiProduct_eq (b c : Transverse) :
+    ⟪(toLinearEquiv b : Lorentz.Vector), (toLinearEquiv c : Lorentz.Vector)⟫ₘ =
+      -⟪b, c⟫_ℝ
 
 variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   (K : FragCorrelator Hadron Flavor) (μ : Measure X)
-  (e : Transverse →ₗ[ℝ] Lorentz.Vector)
+  (e : K.TransverseFrame)
   (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
 
-/-- The projected final-state bilocal at light-front separation `s • n + e b`. The linear
-map `e` supplies the embedding of the transverse plane in the chosen frame. -/
+/-- The projected final-state bilocal at light-front separation
+`s • K.lightConeDirection + e.toLinearEquiv b`. -/
 def transverseProfile (p : ℝ × Transverse) : ℂ :=
-  ∫ x, ⟪ψ K 0 (u x), ψ K (p.1 • K.lightConeDirection + e p.2) (u x)⟫_ℂ ∂μ
+  ∫ x, ⟪ψ K 0 (u x),
+    ψ K (p.1 • K.lightConeDirection + e.toLinearEquiv p.2) (u x)⟫_ℂ ∂μ
 
 /-- The state integral defining the transverse bilocal. -/
 theorem transverseProfile_apply (s : ℝ) (b : Transverse) :
     K.transverseProfile μ e ψ u (s, b) =
-      ∫ x, ⟪ψ K 0 (u x), ψ K (s • K.lightConeDirection + e b) (u x)⟫_ℂ ∂μ := (rfl)
+      ∫ x, ⟪ψ K 0 (u x),
+        ψ K (s • K.lightConeDirection + e.toLinearEquiv b) (u x)⟫_ℂ ∂μ := (rfl)
 
 /-- At zero transverse separation the bilocal is the light-cone state integral of the same
 field and final states. -/
