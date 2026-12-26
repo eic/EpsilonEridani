@@ -66,6 +66,8 @@ in `CoefficientFunctional`.
 * `mellinDis_dglapGenerator_flavorBlindMatrix`: the flavour-blind matrix of four kernels in
   normal form acts in moment space by the flavour-blind matrix of their complex moments.
   `mellinDisConvergent_dglapGenerator_flavorBlindMatrix` gives convergence.
+  `dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector`
+  gives non-singlet intertwining using only the two channels in the quark and antiquark rows.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
   `dglapGenerator_sub`: linearity in the matrix.
 * `mellinDis_dglapGenerator_loKernelMatrix`: at a complex index with `1 < Re N`,
@@ -332,6 +334,70 @@ theorem mellinDis_dglapGenerator_flavorBlindMatrix {Pqq Pqg Pgq Pgg : KernelForm
     (fun t => mellinDisConvergent_convolve_flavorBlindMatrix hqq hqg hgq hgg hf s t (hint s t))
     (fun t => mellinDis_convolve_flavorBlindMatrix hqq hqg hgq hgg hf s t (hint s t))
 
+/-- The generator on a quark or antiquark row is intertwined by the complex kernel moments
+when the regular parts of the two channels in that row converge and the plus-part integrability
+condition holds on that row. -/
+private theorem mellinDis_dglapGenerator_flavorBlindMatrix_apply_of_ne_gluon
+    {Pqq Pqg Pgq Pgg : KernelForm} {f : Species Flavor → ℝ → ℝ} {N : ℂ}
+    (hqq : Convolution.MellinDisConvergent Pqq.regular N)
+    (hqg : Convolution.MellinDisConvergent Pqg.regular N)
+    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N) {s : Species Flavor} (hs : s ≠ gluon)
+    (hint : ∀ t, flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      IntegrableOn
+        (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
+        (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    Convolution.mellinDis
+        (dglapGenerator (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s) N =
+      (flavorBlindMatrix (Pqq.complexMoment N) (Pqg.complexMoment N)
+        (Pgq.complexMoment N) (Pgg.complexMoment N) *ᵥ
+        fun t => Convolution.mellinDis (f t) N) s := by
+  have hint' (t : Species Flavor) := hint t
+  simp only [flavorBlindMatrix_apply_of_ne_gluon _ _ Pgq.plusCoeff Pgg.plusCoeff
+    Pqq.plusCoeff Pqq.plusCoeff hs] at hint'
+  apply mellinDis_dglapGenerator s
+  · intro t
+    rw [flavorBlindMatrix_apply_of_ne_gluon _ _ _ _ Pqq.pairing Pqq.pairing hs t]
+    exact mellinDisConvergent_convolve_flavorBlindMatrix hqq hqg hqq hqq hf s t (hint' t)
+  · intro t
+    rw [flavorBlindMatrix_apply_of_ne_gluon _ _ _ _ Pqq.pairing Pqq.pairing hs t,
+      flavorBlindMatrix_apply_of_ne_gluon _ _ _ _ (Pqq.complexMoment N) (Pqq.complexMoment N) hs t]
+    exact mellinDis_convolve_flavorBlindMatrix hqq hqg hqq hqq hf s t (hint' t)
+
+/-- Non-singlet combinations of the generator moments for flavour-blind kernels are the
+corresponding density moments multiplied by the complex moment of `Pqq`. The regular parts of
+`Pqq` and `Pqg` and the density transforms must converge at `N`. The Mellin integrand of
+`[1 / (1 - z)]₊ ⊗ f_t` must converge absolutely for entries with a plus part in the quark and
+antiquark rows. -/
+theorem dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector
+    {Pqq Pqg Pgq Pgg : KernelForm} {w : Species Flavor → ℂ} (hw : w ∈ nonSingletSector)
+    {f : Species Flavor → ℝ → ℝ} {N : ℂ}
+    (hqq : Convolution.MellinDisConvergent Pqq.regular N)
+    (hqg : Convolution.MellinDisConvergent Pqg.regular N)
+    (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
+    (hint : ∀ s, s ≠ gluon → ∀ t,
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      IntegrableOn
+        (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
+        (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    (w ⬝ᵥ fun s => Convolution.mellinDis
+        (dglapGenerator (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) f s)
+        N) =
+      Pqq.complexMoment N * (w ⬝ᵥ fun t => Convolution.mellinDis (f t) N) := by
+  let m : Matrix (Species Flavor) (Species Flavor) ℂ :=
+    flavorBlindMatrix (Pqq.complexMoment N) (Pqg.complexMoment N)
+      (Pgq.complexMoment N) (Pgg.complexMoment N)
+  calc
+    _ = w ⬝ᵥ (m *ᵥ fun t => Convolution.mellinDis (f t) N) := by
+      unfold dotProduct
+      apply Finset.sum_congr rfl
+      intro s _
+      by_cases hs : s = gluon
+      · subst s
+        simp [(mem_nonSingletSector.1 hw).2]
+      · exact congrArg (w s * ·)
+          (mellinDis_dglapGenerator_flavorBlindMatrix_apply_of_ne_gluon hqq hqg hf hs (hint s hs))
+    _ = _ := dotProduct_flavorBlindMatrix_mulVec_of_mem_nonSingletSector _ _ _ _ hw _
+
 /-- At an index `N` with `1 < Re N`, at which the transforms of the densities converge and the
 Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_t` converge absolutely for entries with a plus part,
 every component of the leading-order generator `A f` has a convergent Mellin transform. -/
@@ -400,45 +466,9 @@ theorem dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSect
           (Ioc 0 1 ×ˢ Ioc 0 1)) :
     (w ⬝ᵥ fun s => Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) N) =
       gammaQQ c N * (w ⬝ᵥ fun t => Convolution.mellinDis (f t) N) := by
-  let m : Matrix (Species Flavor) (Species Flavor) ℂ :=
-    flavorBlindMatrix (gammaQQ c N) (gammaQG c N) (gammaGQ c N) (gammaGG c N)
-  have hrow (s : Species Flavor) (hs : s ≠ gluon) :
-      Convolution.mellinDis (dglapGenerator (loKernelMatrix c) f s) N =
-        (m *ᵥ fun t => Convolution.mellinDis (f t) N) s := by
-    have hentry (t : Species Flavor) :
-        Convolution.MellinDisConvergent ((loKernelMatrix c s t).convolve (f t)) N ∧
-          Convolution.mellinDis ((loKernelMatrix c s t).convolve (f t)) N =
-            m s t * Convolution.mellinDis (f t) N := by
-      have h := hint s hs t
-      have hqq := mellinDisConvergent_pqq_regular c hN
-      have hqg := mellinDisConvergent_pqg_regular c hN
-      rw [loKernelMatrix_def]
-      simp only [m, gammaQQ_eq_complexMoment c hN, gammaQG_eq_complexMoment c hN]
-      cases s <;> try exact (hs rfl).elim
-      all_goals
-        cases t <;> simp only [flavorBlindMatrix_quark_quark,
-          flavorBlindMatrix_antiquark_antiquark, flavorBlindMatrix_quark_antiquark,
-          flavorBlindMatrix_antiquark_quark, flavorBlindMatrix_quark_gluon,
-          flavorBlindMatrix_antiquark_gluon] at h ⊢
-        all_goals
-          (try split_ifs at h ⊢) <;> first
-            | exact ⟨(pqq c).mellinDisConvergent_convolve_pairing hqq (hf _) h,
-                (pqq c).mellinDis_convolve_pairing hqq (hf _) h⟩
-            | exact ⟨(pqg c).mellinDisConvergent_convolve_pairing hqg (hf _) h,
-                (pqg c).mellinDis_convolve_pairing hqg (hf _) h⟩
-            | exact ⟨CoefficientFunctional.mellinDisConvergent_convolve_zero _ _, by
-                rw [CoefficientFunctional.mellinDis_convolve_zero, zero_mul]⟩
-    exact mellinDis_dglapGenerator s (fun t => (hentry t).1) (fun t => (hentry t).2)
-  calc
-    _ = w ⬝ᵥ (m *ᵥ fun t => Convolution.mellinDis (f t) N) := by
-      unfold dotProduct
-      apply Finset.sum_congr rfl
-      intro s _
-      by_cases hs : s = gluon
-      · subst s
-        simp [(mem_nonSingletSector.1 hw).2]
-      · exact congrArg (w s * ·) (hrow s hs)
-    _ = _ := dotProduct_flavorBlindMatrix_mulVec_of_mem_nonSingletSector _ _ _ _ hw _
+  rw [loKernelMatrix_def, gammaQQ_eq_complexMoment c hN]
+  exact dotProduct_mellinDis_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector hw
+    (mellinDisConvergent_pqq_regular c hN) (mellinDisConvergent_pqg_regular c hN) hf hint
 
 end LeadingOrder
 
