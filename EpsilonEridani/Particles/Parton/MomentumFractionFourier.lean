@@ -148,22 +148,24 @@ theorem isRepresentedBy_temperedMomentumFractionFourier {D : 𝓢'(ℝ, ℂ)} {P
     exact ((hP.continuous_fourierInv).comp (continuous_id.div_const _)).const_mul _
   refine ⟨by simpa only [smul_eq_mul] using
     φ.integrable.mul_bdd hc.aestronglyMeasurable (.of_forall hb), ?_⟩
-  let L : ℝ →ₗ[ℝ] ℝ →ₗ[ℝ] ℝ := -(2 * Real.pi)⁻¹ • innerₗ ℝ
-  have hL (x s : ℝ) : L x s = -(2 * Real.pi)⁻¹ * (x * s) := by
-    simp [L, mul_comm x s]
-  have hphase (x s : ℝ) : 2 * Real.pi * (-L x s) = x * s := by
-    rw [hL]
-    field_simp [Real.pi_ne_zero]
-  have hLc : Continuous (fun p : ℝ × ℝ => L p.1 p.2) := by
-    simp_rw [hL]
-    fun_prop
-  have hflip := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := L)
-    Real.continuous_fourierChar hLc (φ.integrable (μ := volume)) hP
-  simp only [VectorFourier.fourierIntegral, Circle.smul_def, Real.fourierChar_apply,
-    hphase, LinearMap.flip_apply, smul_eq_mul] at hflip
-  rw [temperedMomentumFractionFourier_apply_of_isRepresentedBy h]
-  simpa only [momentumFractionFourier_eq_integral, smul_eq_mul, mul_left_comm,
-    integral_const_mul] using congrArg (fun z : ℂ => (4 * (Real.pi : ℂ))⁻¹ * z) hflip
+  -- The inverse Fourier transform is self-dual; then rescale the variable by `2π`.
+  let R := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+    (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity)) : ℝ ≃L[ℝ] ℝ) φ
+  have hR (x : ℝ) : R x = φ (2 * Real.pi * x) := by
+    simp only [R, SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+      ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0, smul_eq_mul]
+  have hself := (R.integrable (μ := volume)).integral_bilin_fourierInv_eq hP
+    (ContinuousLinearMap.mul ℂ ℂ)
+  have hscale := Measure.integral_comp_mul_left (fun x => φ x * 𝓕⁻ P (x / (2 * Real.pi)))
+    (2 * Real.pi)
+  simp only [mul_div_cancel_left₀ _ Real.two_pi_pos.ne', ← hR, abs_of_pos
+    (inv_pos.2 Real.two_pi_pos), Complex.real_smul] at hscale
+  simp only [ContinuousLinearMap.mul_apply', hscale, ← SchwartzMap.fourierInv_coe] at hself
+  rw [temperedMomentumFractionFourier_apply, h.apply_eq_integral]
+  simp only [smul_eq_mul, momentumFractionFourier_def, mul_left_comm (φ _), integral_const_mul]
+  rw [hself]
+  push_cast
+  ring
 
 /-- **The derivative along the light cone becomes the momentum fraction.** Multiplying the transform
 of a tempered distribution by `x` gives `i` times the transform of its distributional derivative. -/
