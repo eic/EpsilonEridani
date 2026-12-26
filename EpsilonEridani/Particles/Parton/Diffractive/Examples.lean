@@ -9,7 +9,9 @@ public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.MomentumTransferBound
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 import EpsilonEridani.Relativity.LightConeBasis
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import PhyslibAlpha.Relativity.Causality.LightCone
 
 /-!
 # A diffractive spectrum with a Lebesgue density
@@ -22,6 +24,11 @@ momentum eigenstates. The field takes the target to the constant function, so th
 state has the same amplitude. The final states are labelled by the values of `(β, ξ, t)` in a box,
 with the target recovered at its own mass, and the diffractive spectrum is the Lebesgue measure on
 the box.
+
+The model also shows the effect of a change of factorisation scheme with a convolution
+(`exists_val_ofFinalStates_eq_one_sub_log`). For two flavours with the same amplitude and the kernel
+`δᵢⱼ δ(1 - z) + Kᵢⱼ`, where only `K₀₁ = 1` is non-zero, the density `1` of the flavour `0` on the
+box becomes `1 - log β`.
 -/
 
 public section
@@ -31,6 +38,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.Diffractive
 
 open MeasureTheory Lorentz.Vector Set PDF
+open QFT.Factorization QFT.Factorization.Convolution
 open LinearMap.BilinForm.LightConeBasis (minkowskiAxis)
 open scoped ENNReal InnerProductSpace
 
@@ -113,21 +121,123 @@ private theorem exists_target_momentum {ξ t : ℝ} (hξ : ξ ∈ Ioo (0 : ℝ) 
   refine ⟨K.pPrime, ?_, hvars⟩
   simpa [QFT.Scattering.DIS.Diffractive.Kinematics.MY2_def] using hMY
 
-/-- A massive momentum with a positive light-cone component is future causal. -/
-private theorem causallyFollows_zero_of_pos {n p' : Lorentz.Vector} (hn : causallyFollows 0 n)
-    (hsq : ⟪p', p'⟫ₘ = 1) (hpos : 0 < ⟪p', n⟫ₘ) : causallyFollows 0 p' := by
-  refine causallyFollows_zero_iff.2 ⟨hsq ▸ zero_le_one, ?_⟩
-  by_contra! hneg
-  have h : causallyFollows 0 (-p') := causallyFollows_zero_iff.2
-    ⟨by simp [hsq], by simpa [timeComponent] using hneg.le⟩
-  have := minkowskiProduct_nonneg_of_causallyFollows h hn
-  rw [map_neg, _root_.neg_apply] at this
-  linarith
+/-- The target momentum of the model: unit mass, at rest. -/
+private def modelP : Lorentz.Vector := basis (Sum.inl 0)
+
+/-- The light-like direction of the model. -/
+private def modelN : Lorentz.Vector := (minkowskiAxis (d := 3) 2).nMinus
+
+private theorem modelP_sq : ⟪modelP, modelP⟫ₘ = 1 := by simp [modelP]
+
+private theorem modelP_modelN_pos : 0 < ⟪modelP, modelN⟫ₘ := by
+  simp [modelP, modelN, basis_apply]
+
+private theorem causallyFollows_modelN : causallyFollows 0 modelN :=
+  causallyFollows_zero_iff.2 ⟨by simp [modelN], by simp [modelN,
+    LinearMap.BilinForm.LightConeBasis.minkowskiAxis_nMinus_eq_smul_sub, basis_apply]⟩
+
+open scoped Classical in
+/-- The momentum of the recovered target at the point `q = (β, ξ, t)` of the box. -/
+private def modelRecovered (q : ℝ × ℝ × ℝ) : Lorentz.Vector :=
+  if h : q ∈ modelBox then (exists_target_momentum h.2.1 h.2.2).choose else 0
+
+private theorem modelRecovered_spec {q : ℝ × ℝ × ℝ} (hq : q ∈ modelBox) :
+    ⟪modelRecovered q, modelRecovered q⟫ₘ = 1 ∧
+      lightConeFractionLost modelP modelN (modelRecovered q) = q.2.1 ∧
+      ⟪modelP - modelRecovered q, modelP - modelRecovered q⟫ₘ = q.2.2 := by
+  rw [modelRecovered, dite_eq_left hq]
+  exact (exists_target_momentum hq.2.1 hq.2.2).choose_spec
+
+/-- The momentum of the final state at `q = (β, ξ, t)`. Besides the recovered target it contains a
+system with the fraction `ξ (1 - β)` of the target momentum. -/
+private def modelMomentum (q : ℝ × ℝ × ℝ) : Lorentz.Vector :=
+  modelRecovered q + (q.2.1 * (1 - q.1)) • modelP
+
+private theorem isTargetLike_model {q : ℝ × ℝ × ℝ} (hq : q ∈ modelBox) :
+    IsTargetLike modelP ⟪modelP, modelP⟫ₘ (modelRecovered q) (modelMomentum q) := by
+  obtain ⟨hsq, hfrac, -⟩ := modelRecovered_spec hq
+  have hPN := modelP_modelN_pos
+  refine ⟨modelP_sq ▸ one_pos, ?_, ?_, (modelP_sq.trans hsq.symm).le, (hsq.trans modelP_sq.symm).le⟩
+  · refine causallyFollows_zero_of_minkowskiProduct_pos causallyFollows_modelN
+      (hsq ▸ zero_le_one) ?_
+    rw [lightConeFractionLost_def, div_eq_iff hPN.ne', map_sub, sub_apply] at hfrac
+    nlinarith [hq.2.1.2]
+  · have hc : 0 ≤ q.2.1 * (1 - q.1) := mul_nonneg hq.2.1.1.le (sub_nonneg.2 hq.1.2.le)
+    have hP := causallyFollows_zero_of_minkowskiProduct_pos causallyFollows_modelN
+      (modelP_sq ▸ zero_le_one) hPN
+    refine (Minkowski.causallyFollows_iff_displacement _ _).2 ?_
+    rw [causallyFollows_zero_iff] at hP ⊢
+    simp only [modelMomentum, add_sub_cancel_left, map_smul, FunLike.coe_smul, Pi.smul_apply,
+      smul_eq_mul]
+    exact ⟨mul_nonneg hc (mul_nonneg hc hP.1), mul_nonneg hc hP.2⟩
+
+/-- The final states are labelled by their diffractive variables. -/
+private theorem diffractiveVariables_model {q : ℝ × ℝ × ℝ} (hq : q ∈ modelBox) :
+    diffractiveVariables modelP modelN (modelRecovered q) (modelMomentum q) = q := by
+  obtain ⟨-, hfrac, ht⟩ := modelRecovered_spec hq
+  have hx : lightConeFractionLost modelP modelN (modelMomentum q) = q.2.1 * q.1 := by
+    have h := hfrac
+    rw [lightConeFractionLost_def, div_eq_iff modelP_modelN_pos.ne'] at h ⊢
+    simp only [modelMomentum, map_sub, map_add, map_smul, sub_apply, add_apply, smul_apply,
+      smul_eq_mul] at h ⊢
+    linear_combination h
+  rw [diffractiveVariables_def, hx, hfrac, ht, mul_div_cancel_left₀ _ hq.2.1.1.ne']
+
+private theorem measurableSet_modelBox : MeasurableSet modelBox :=
+  measurableSet_Ioo.prod (measurableSet_Ioo.prod measurableSet_Ioo)
+
+/-- All final states are selected, with the recovered target. -/
+private def modelSelection : TargetSelection modelP ⟪modelP, modelP⟫ₘ
+    (volume.restrict modelBox) modelMomentum where
+  states := univ
+  momentum := modelRecovered
+  measurableSet_states := MeasurableSet.univ
+  momentum_of_notMem ω hω := (hω (mem_univ ω)).elim
+  isTargetLike := (ae_restrict_mem measurableSet_modelBox).mono fun _ hq _ => isTargetLike_model hq
+
+/-- The matrix elements of the model field between the target and the final states. -/
+private def modelAmplitude (q : ℝ × ℝ × ℝ) : EuclideanSpace ℂ Unit :=
+  quarkMatrixElement (modelField modelP) (modelFinalState (modelMomentum q)).val
+    (modelTarget modelP).val 0
+
+private theorem enorm_modelAmplitude (q : ℝ × ℝ × ℝ) : ‖modelAmplitude q‖ₑ = 1 := by
+  rw [← ofReal_norm, EuclideanSpace.norm_eq]
+  simp [modelAmplitude, modelFinalState, modelField_apply, modelTarget_apply_self]
+
+private theorem diffractiveVariables_model_ae_eq :
+    (fun q => diffractiveVariables modelP modelN (modelSelection.momentum q) (modelMomentum q))
+      =ᵐ[volume.restrict modelBox] id :=
+  (ae_restrict_mem measurableSet_modelBox).mono fun _ => diffractiveVariables_model
+
+/-- All final states have the amplitude `1`, so the spectrum is the Lebesgue measure on the box. -/
+private theorem diffractiveSpectrum_model :
+    diffractiveSpectrum modelN modelAmplitude modelSelection = volume.restrict modelBox := by
+  rw [diffractiveSpectrum_def, finalStateMeasure_def]
+  simp only [enorm_modelAmplitude, one_pow, show modelSelection.states = univ from rfl,
+    Measure.restrict_univ]
+  rw [← Pi.one_def, withDensity_one, Measure.map_congr diffractiveVariables_model_ae_eq,
+    Measure.map_id]
+
+private theorem modelBox_subset : modelBox ⊆ diffractiveRegion := fun _ hq =>
+  mem_diffractiveRegion_iff.2
+    ⟨Ioo_subset_Ioc_self hq.1, ⟨hq.2.1.1, by linarith [hq.2.1.2]⟩, by linarith [hq.2.2.2]⟩
+
+/-- The diffractive density of the model is `1` on the box and `0` outside. -/
+private theorem diffractiveDensity_model_ae_eq :
+    diffractiveDensity modelN modelAmplitude modelSelection =ᵐ[volume] modelBox.indicator 1 := by
+  rw [diffractiveDensity_def, diffractiveSpectrum_model, Measure.realDensityOn_def,
+    Measure.restrict_restrict measurableSet_diffractiveRegion, inter_eq_right.2 modelBox_subset]
+  filter_upwards [Measure.rnDeriv_restrict_self volume measurableSet_modelBox] with q hq
+  by_cases h : q ∈ modelBox
+  · rw [indicator_of_mem (modelBox_subset h), hq, indicator_of_mem h, indicator_of_mem h]
+    simp
+  · by_cases h' : q ∈ diffractiveRegion <;> simp [h, h', hq]
 
 /-- **The operator representation admits a non-zero diffractive density.** There are a field with
 the translation law, a target, and generalised final states of definite momentum, all selected with
-the target recovered at its own mass, whose diffractive spectrum has a Lebesgue density that does
-not vanish almost everywhere. -/
+the target recovered at its own mass, that satisfy the hypotheses of
+`restrictedQuarkBilocal_inter_preimage_eq_setIntegral` and whose diffractive spectrum has a Lebesgue
+density that does not vanish almost everywhere. -/
 theorem exists_operator_diffractiveDensity_ne_zero :
     ∃ (H : Type) (_ : AddCommGroup H) (_ : Module ℂ H)
       (U : Representation ℂ (Multiplicative Lorentz.Vector) H) (P n : Lorentz.Vector)
@@ -139,91 +249,112 @@ theorem exists_operator_diffractiveDensity_ne_zero :
       (∀ c b w, ψ c b (U (Multiplicative.ofAdd b) w) = U (Multiplicative.ofAdd b) (ψ c 0 w)) ∧
       T.states = univ ∧
       AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω)) μ ∧
+      AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) μ ∧
+      (∀ᵐ ω ∂μ, lightConeFractionLost P n (T.momentum ω) ≠ 0) ∧
       diffractiveSpectrum n (fun ω => quarkMatrixElement ψ (X ω).val u.val 0) T ≪ volume ∧
       ¬ diffractiveDensity n (fun ω => quarkMatrixElement ψ (X ω).val u.val 0) T =ᵐ[volume] 0 := by
-  set P : Lorentz.Vector := basis (Sum.inl 0) with hPdef
-  set n : Lorentz.Vector := (minkowskiAxis (d := 3) 2).nMinus with hndef
-  have hPP : ⟪P, P⟫ₘ = 1 := by simp [hPdef]
-  have hPn : 0 < ⟪P, n⟫ₘ := by simp [hPdef, hndef, basis_apply]
-  have hn : causallyFollows 0 n := causallyFollows_zero_iff.2
-    ⟨by simp [hndef], by simp [hndef,
-      LinearMap.BilinForm.LightConeBasis.minkowskiAxis_nMinus_eq_smul_sub, basis_apply]⟩
-  have hPcausal := causallyFollows_zero_of_pos hn hPP hPn
-  have hbox : MeasurableSet modelBox :=
-    measurableSet_Ioo.prod (measurableSet_Ioo.prod measurableSet_Ioo)
-  have hex : ∀ q ∈ modelBox, ∃ p' : Lorentz.Vector, ⟪p', p'⟫ₘ = 1 ∧
-      lightConeFractionLost P n p' = q.2.1 ∧ ⟪P - p', P - p'⟫ₘ = q.2.2 :=
-    fun q hq => exists_target_momentum hq.2.1 hq.2.2
-  choose! p' hsq hfrac ht using hex
-  -- The rest of the final state carries the fraction `ξ (1 - β)` of the target momentum.
-  let p : ℝ × ℝ × ℝ → Lorentz.Vector := fun q => p' q + (q.2.1 * (1 - q.1)) • P
-  have hc : ∀ q ∈ modelBox, 0 ≤ q.2.1 * (1 - q.1) := fun q hq =>
-    mul_nonneg hq.2.1.1.le (sub_nonneg.2 hq.1.2.le)
-  have htarget : ∀ q ∈ modelBox, IsTargetLike P ⟪P, P⟫ₘ (p' q) (p q) := fun q hq => by
-    refine ⟨hPP ▸ one_pos, ?_, ?_, (hPP.trans (hsq q hq).symm).le, ((hsq q hq).trans hPP.symm).le⟩
-    · refine causallyFollows_zero_of_pos hn (hsq q hq) ?_
-      have h := hfrac q hq
-      rw [lightConeFractionLost_def, div_eq_iff hPn.ne', map_sub, sub_apply] at h
-      nlinarith [hq.2.1.2]
-    · have hr : causallyFollows 0 (p q - p' q) := by
-        rw [causallyFollows_zero_iff] at hPcausal ⊢
-        simp only [p, add_sub_cancel_left, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-        exact ⟨mul_nonneg (hc q hq) (mul_nonneg (hc q hq) hPcausal.1),
-          mul_nonneg (hc q hq) hPcausal.2⟩
-      simpa only [causallyFollows, interiorFutureLightCone, futureLightConeBoundary,
-        Set.mem_ofPred_eq, sub_zero] using hr
-  have hvars : ∀ q ∈ modelBox, diffractiveVariables P n (p' q) (p q) = q := fun q hq => by
-    have hx : lightConeFractionLost P n (p q) = q.2.1 * q.1 := by
-      have h := hfrac q hq
-      rw [lightConeFractionLost_def, div_eq_iff hPn.ne'] at h ⊢
-      simp only [p, map_sub, map_add, map_smul, sub_apply, add_apply, smul_apply, smul_eq_mul]
-        at h ⊢
-      linear_combination h
-    rw [diffractiveVariables_def, hx, hfrac q hq, ht q hq, mul_div_cancel_left₀ _ hq.2.1.1.ne']
-  let T : TargetSelection P ⟪P, P⟫ₘ (volume.restrict modelBox) p :=
-    { states := univ
-      momentum := p'
-      measurableSet_states := MeasurableSet.univ
-      momentum_of_notMem := fun ω hω => (hω (mem_univ ω)).elim
-      isTargetLike := (ae_restrict_mem hbox).mono fun q hq _ => htarget q hq }
-  have hae : (fun q => diffractiveVariables P n (p' q) (p q)) =ᵐ[volume.restrict modelBox] id :=
-    (ae_restrict_mem hbox).mono hvars
-  have hmeas : AEMeasurable (fun q => diffractiveVariables P n (p' q) (p q))
-      (volume.restrict modelBox) := aemeasurable_id.congr hae.symm
-  -- All final states have the amplitude `1`, so the spectrum is the Lebesgue measure on the box.
-  have hspec : diffractiveSpectrum n (fun q => quarkMatrixElement (modelField P)
-      (modelFinalState (p q)).val (modelTarget P).val 0) T = volume.restrict modelBox := by
-    have hamp : ∀ q, ‖quarkMatrixElement (modelField P) (modelFinalState (p q)).val
-        (modelTarget P).val 0‖ₑ = 1 := fun q => by
-      rw [← ofReal_norm, EuclideanSpace.norm_eq]
-      simp [modelFinalState, modelField_apply, modelTarget_apply_self]
-    rw [diffractiveSpectrum_def, finalStateMeasure_def]
-    simp only [hamp, one_pow, T, Measure.restrict_univ]
-    rw [← Pi.one_def, withDensity_one, Measure.map_congr hae, Measure.map_id]
-  have hsub : modelBox ⊆ diffractiveRegion := fun q hq => mem_diffractiveRegion_iff.2
-    ⟨Ioo_subset_Ioc_self hq.1, ⟨hq.2.1.1, by linarith [hq.2.1.2]⟩, by linarith [hq.2.2.2]⟩
-  have hrestrict : (volume.restrict modelBox).restrict diffractiveRegion =
-      volume.restrict modelBox := by
-    rw [Measure.restrict_restrict measurableSet_diffractiveRegion, inter_eq_right.2 hsub]
-  refine ⟨_, inferInstance, inferInstance, modelTranslation, P, n, modelField P, modelTarget P,
-    volume.restrict modelBox, p, fun q => modelFinalState (p q), T, hn, hPn,
-    modelField_covariant P, rfl, hmeas,
-    hspec.le.absolutelyContinuous.trans Measure.restrict_le_self.absolutelyContinuous,
-    fun hzero => ?_⟩
-  have : SigmaFinite ((diffractiveSpectrum n (fun q => quarkMatrixElement (modelField P)
-      (modelFinalState (p q)).val (modelTarget P).val 0) T).restrict diffractiveRegion) := by
-    rw [hspec]
-    infer_instance
-  have hdens := withDensity_diffractiveDensity n (fun q => quarkMatrixElement (modelField P)
-    (modelFinalState (p q)).val (modelTarget P).val 0) T (by
-      rw [hspec]
-      exact Measure.absolutelyContinuous_of_le (Measure.restrict_le_self.trans
-        Measure.restrict_le_self))
-  rw [hspec, hrestrict, withDensity_congr_ae (g := 0) (by
-    filter_upwards [hzero] with q hq
-    rw [hq]
-    simp), withDensity_zero, eq_comm, Measure.restrict_eq_zero] at hdens
-  have hopen : IsOpen modelBox := isOpen_Ioo.prod (isOpen_Ioo.prod isOpen_Ioo)
-  exact (hopen.measure_pos volume ⟨(1 / 2, 1 / 4, -3 / 2), by norm_num [modelBox]⟩).ne' hdens
+  refine ⟨_, inferInstance, inferInstance, modelTranslation, modelP, modelN, modelField modelP,
+    modelTarget modelP, volume.restrict modelBox, modelMomentum,
+    fun q => modelFinalState (modelMomentum q), modelSelection, causallyFollows_modelN,
+    modelP_modelN_pos, modelField_covariant modelP, rfl,
+    aemeasurable_id.congr diffractiveVariables_model_ae_eq.symm,
+    aemeasurable_const.congr (.of_forall fun q => (enorm_modelAmplitude q).symm),
+    (ae_restrict_mem measurableSet_modelBox).mono fun q hq => ?_,
+    diffractiveSpectrum_model.le.absolutelyContinuous.trans
+      Measure.restrict_le_self.absolutelyContinuous, fun hzero => ?_⟩
+  · exact (modelRecovered_spec hq).2.1.trans_ne hq.2.1.1.ne'
+  · have hnull : volume modelBox = 0 := by
+      refine measure_mono_null (fun q hq => ?_)
+        (ae_iff.1 (diffractiveDensity_model_ae_eq.symm.trans hzero))
+      simp [hq]
+    have hopen : IsOpen modelBox := isOpen_Ioo.prod (isOpen_Ioo.prod isOpen_Ioo)
+    exact (hopen.measure_pos volume ⟨(1 / 2, 1 / 4, -3 / 2), by norm_num [modelBox]⟩).ne' hnull
+
+/-! ### A change of scheme -/
+
+/-- The version of the density of the model that is `1` on the box, for two flavours with the same
+amplitude. -/
+private def modelVersion : DiffractiveDensityVersion modelN modelSelection
+    fun (_ : Fin 2) (_ : ℝ) => modelAmplitude where
+  val _ _ := modelBox.indicator 1
+  ae_eq _ _ := diffractiveDensity_model_ae_eq.symm
+  support _ _ _ hq := indicator_of_notMem (fun h => hq (modelBox_subset h)) _
+
+private theorem modelVersion_slice_apply (ξ t : ℝ) (f : Fin 2) (β μ2 : ℝ) :
+    modelVersion.slice ξ t f β μ2 = modelBox.indicator (1 : ℝ × ℝ × ℝ → ℝ) (β, ξ, t) := by
+  rw [DiffractiveDensityVersion.slice_apply, modelVersion]
+
+private theorem modelVersion_slice_mem (ξ t : ℝ) :
+    modelVersion.slice ξ t ∈ RenormalizationKernel.boundedAwayFromZero (Fin 2) := by
+  simp only [RenormalizationKernel.mem_boundedAwayFromZero_iff, modelVersion_slice_apply]
+  refine fun f μ2 => ⟨?_, fun β hβ => ?_, fun _ _ => ⟨1, fun β _ => ?_⟩⟩
+  · exact (measurable_one.indicator measurableSet_modelBox).comp measurable_prodMk_right
+  · exact indicator_of_notMem
+      (fun h => hβ (mem_diffractiveRegion_iff.1 (modelBox_subset h)).1) _
+  · by_cases h : (β, ξ, t) ∈ modelBox <;> simp [h]
+
+/-- The convolution of the constant kernel `1` with the density of the model is
+`∫_β^1 dz / z = -log β`. -/
+private theorem convolve_one_modelVersion {β ξ t : ℝ} (hβ : β ∈ Ioo (0 : ℝ) 1)
+    (hξ : ξ ∈ Ioo (0 : ℝ) (1 / 2)) (ht : t ∈ Ioo (-2 : ℝ) (-1)) (f : Fin 2) (μ2 : ℝ) :
+    (CoefficientFunctional.ofRegular fun _ => 1).convolve
+      (fun y => modelVersion.slice ξ t f y μ2) β = -Real.log β := by
+  have h : EqOn (fun z => (1 : ℝ) * mellinTestFunction (fun y => modelVersion.slice ξ t f y μ2) β z)
+      ((Ioc β 1).indicator fun z => z⁻¹) (Icc 0 1) := fun z hz => by
+    simp only [one_mul, mellinTestFunction_eq_ite, modelVersion_slice_apply]
+    rcases lt_or_ge β z with hβz | hβz
+    · have hz0 := hβ.1.trans hβz
+      have hmem : (β / z, ξ, t) ∈ modelBox := ⟨⟨div_pos hβ.1 hz0, (div_lt_one hz0).2 hβz⟩, hξ, ht⟩
+      rw [ite_eq_left hβz.le, indicator_of_mem hmem,
+        indicator_of_mem (show z ∈ Ioc β 1 from ⟨hβz, hz.2⟩)]
+      simp
+    · rw [indicator_of_notMem fun h : z ∈ Ioc β 1 => hβz.not_gt h.1]
+      split_ifs with hle
+      · obtain rfl := le_antisymm hle hβz
+        have hmem : (β / β, ξ, t) ∉ modelBox := fun h => by
+          simpa [div_self hβ.1.ne'] using h.1.2
+        rw [indicator_of_notMem hmem, zero_div]
+      · rfl
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.ofRegular_apply,
+    setIntegral_congr_fun measurableSet_Icc h, setIntegral_indicator measurableSet_Ioc,
+    inter_eq_right.2 (Ioc_subset_Icc_self.trans (Icc_subset_Icc_left hβ.1.le)),
+    ← intervalIntegral.integral_of_le hβ.2.le, integral_inv_of_pos hβ.1 one_pos, one_div,
+    Real.log_inv]
+
+/-- **Diffractive distributions in a scheme with a convolution.** There are amplitudes of two
+flavours, with a version of their densities that is `1` on a box of values of `(β, ξ, t)`, for which
+the scheme with the kernel `δᵢⱼ δ(1 - z) + Kᵢⱼ`, where only `K₀₁ = 1` is non-zero, is defined. In
+that scheme the distribution of the flavour `0` on the box is `1 - log β`. -/
+theorem exists_val_ofFinalStates_eq_one_sub_log :
+    ∃ (P n : Lorentz.Vector) (μ : Measure (ℝ × ℝ × ℝ)) (p : ℝ × ℝ × ℝ → Lorentz.Vector)
+      (T : TargetSelection P ⟪P, P⟫ₘ μ p)
+      (A : Fin 2 → ℝ → ℝ × ℝ × ℝ → EuclideanSpace ℂ Unit) (D : DiffractiveDensityVersion n T A)
+      (hK : ∀ i j : Fin 2, ∀ _ : ℝ,
+        IntegrableOn (fun _ : ℝ => if i = 0 ∧ j = 1 then (1 : ℝ) else 0) (Icc 0 1))
+      (hK2 : ∀ i j k : Fin 2, ∀ _ : ℝ, (fun _ : ℝ => if i = 0 ∧ j = 1 then (1 : ℝ) else 0) = 0 ∨
+        (fun _ : ℝ => if j = 0 ∧ k = 1 then (1 : ℝ) else 0) = 0)
+      (hZ : ∀ ξ t, D.slice ξ t ∈ (FactorizationScheme.ofTriangularKernel
+        (fun i j _ _ => if i = 0 ∧ j = 1 then 1 else 0) hK hK2).domain),
+      ∀ β ∈ Ioo (0 : ℝ) 1, ∀ ξ ∈ Ioo (0 : ℝ) (1 / 2), ∀ t ∈ Ioo (-2 : ℝ) (-1), ∀ μ2,
+        D.val 0 μ2 (β, ξ, t) = 1 ∧
+        (DiffractivePartonDistributions.ofFinalStates D _ hZ).val 0 β μ2 ξ t = 1 - Real.log β := by
+  refine ⟨modelP, modelN, _, modelMomentum, modelSelection, _, modelVersion,
+    fun i j _ => integrableOn_const (by simp), fun i j k _ => ?_, fun ξ t => ?_,
+    fun β hβ ξ hξ t ht μ2 => ?_⟩
+  · rcases eq_or_ne j 0 with rfl | hj
+    · simp [funext_iff]
+    · simp [funext_iff, hj]
+  · rw [FactorizationScheme.domain_ofTriangularKernel]
+    exact modelVersion_slice_mem ξ t
+  · have hval : modelVersion.val 0 μ2 (β, ξ, t) = 1 :=
+      indicator_of_mem (show (β, ξ, t) ∈ modelBox from ⟨hβ, hξ, ht⟩) _
+    refine ⟨hval, ?_⟩
+    rw [DiffractivePartonDistributions.val_ofFinalStates,
+      FactorizationScheme.transform_ofTriangularKernel, Fin.sum_univ_two]
+    have h := convolve_one_modelVersion hβ hξ ht 1 μ2
+    simp only [zero_ne_one, and_false, ite_false, and_self, ite_true] at h ⊢
+    rw [h, DiffractiveDensityVersion.slice_apply, hval, show (fun _ : ℝ => (0 : ℝ)) = 0 from rfl,
+      CoefficientFunctional.ofRegular_zero, CoefficientFunctional.convolve_zero]
+    ring
 
 end EpsilonEridani.Particles.Parton.Diffractive

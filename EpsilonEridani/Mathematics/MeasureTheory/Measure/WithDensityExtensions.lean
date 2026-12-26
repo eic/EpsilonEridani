@@ -14,8 +14,8 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 * `MeasureTheory.restrict_withDensity₀`: Mathlib's `restrict_withDensity` for null-measurable sets.
 * `MeasureTheory.Measure.realDensityOn`: the real-valued density with respect to `μ` of the
-  absolutely continuous part of `ν` on a set `s`, extended by zero. When `ν` is absolutely
-  continuous on `s` it recovers the restriction of `ν` to `s`
+  absolutely continuous part of `ν` on a set `s`, extended by zero. When `μ` and the restriction of
+  `ν` to `s` are σ-finite and that restriction is absolutely continuous, it recovers the restriction
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`).
 -/
 
@@ -40,7 +40,7 @@ theorem restrict_withDensity₀ {s : Set α} (hs : NullMeasurableSet s μ) (f : 
 namespace Measure
 
 /-- The real-valued density with respect to `μ` of the absolutely continuous part of `ν` on the set
-`s`, extended by zero outside `s`. -/
+`s`, extended by zero outside `s`. Where the density is infinite its value is `0`. -/
 noncomputable def realDensityOn (ν μ : Measure α) (s : Set α) : α → ℝ :=
   s.indicator fun x => ((ν.restrict s).rnDeriv μ x).toReal
 

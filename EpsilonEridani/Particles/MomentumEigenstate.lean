@@ -137,31 +137,6 @@ variable {K : Type*} [SeminormedAddCommGroup K] [InnerProductSpace ℂ K]
   {U : Representation ℂ (Multiplicative Lorentz.Vector) K}
   {p p' : Lorentz.Vector}
 
-/-- The matrix element of a local operator between momentum eigenstates acquires the relative
-translation phase `exp(i (p' - p) · a)`. Translations preserve the inner product and the
-operator transforms by conjugation by the translation representation. -/
-theorem MomentumEigenstate.inner_map_add_eq_exp_mul (v : MomentumEigenstate U p')
-    (u : MomentumEigenstate U p) (O : Lorentz.Vector → Module.End ℂ K)
-    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
-      ⟪z, w⟫_ℂ) (x a : Lorentz.Vector)
-    (hO : ∀ w, O (x + a) (U (Multiplicative.ofAdd a) w) = U (Multiplicative.ofAdd a) (O x w)) :
-    ⟪v.val, O (x + a) u.val⟫_ℂ =
-      exp (↑⟪p' - p, a⟫ₘ * I) * ⟪v.val, O x u.val⟫_ℂ := by
-  have h := hU a v.val (O x u.val)
-  rw [← hO] at h
-  simp only [v.property, u.property, map_smul, inner_smul_left, inner_smul_right] at h
-  have hd : ⟪p' - p, a⟫ₘ = ⟪p', a⟫ₘ - ⟪p, a⟫ₘ := by
-    simp [map_sub]
-  have he : exp (↑⟪p, a⟫ₘ * I) * conj (exp (↑⟪p', a⟫ₘ * I)) =
-      exp (-(↑⟪p' - p, a⟫ₘ * I)) := by
-    rw [← exp_conj, ← exp_add, hd]
-    congr 1
-    simp only [map_mul, conj_ofReal, conj_I, ofReal_sub]
-    ring
-  rw [← mul_assoc, he] at h
-  rw [← h, ← mul_assoc, ← exp_add]
-  simp
-
 /-- A momentum eigenstate as a generalised one, `w ↦ ⟪v, w⟫`, when translations preserve the inner
 product. -/
 noncomputable def MomentumEigenstate.toFunctional (v : MomentumEigenstate U p)
@@ -177,6 +152,18 @@ noncomputable def MomentumEigenstate.toFunctional (v : MomentumEigenstate U p)
 theorem MomentumEigenstate.toFunctional_apply (v : MomentumEigenstate U p)
     (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
       ⟪z, w⟫_ℂ) (w : K) : (v.toFunctional hU).val w = ⟪v.val, w⟫_ℂ := (rfl)
+
+/-- The matrix element of a local operator between momentum eigenstates acquires the relative
+translation phase `exp(i (p' - p) · a)`. Translations preserve the inner product and the
+operator transforms by conjugation by the translation representation. -/
+theorem MomentumEigenstate.inner_map_add_eq_exp_mul (v : MomentumEigenstate U p')
+    (u : MomentumEigenstate U p) (O : Lorentz.Vector → Module.End ℂ K)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) (x a : Lorentz.Vector)
+    (hO : ∀ w, O (x + a) (U (Multiplicative.ofAdd a) w) = U (Multiplicative.ofAdd a) (O x w)) :
+    ⟪v.val, O (x + a) u.val⟫_ℂ =
+      exp (↑⟪p' - p, a⟫ₘ * I) * ⟪v.val, O x u.val⟫_ℂ := by
+  simpa only [toFunctional_apply] using (v.toFunctional hU).apply_map_add_eq_exp_mul u O x a hO
 
 /-- The ordinary directional derivative of a translation-covariant local matrix element is
 its value times `i (p' - p) · b`. In particular the matrix element is differentiable along

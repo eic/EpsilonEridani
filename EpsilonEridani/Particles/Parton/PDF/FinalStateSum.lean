@@ -12,7 +12,7 @@ public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Physlib.Relativity.Causality.CausallyFollows
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerPhase
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerSMul
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 
 /-!
@@ -139,8 +139,9 @@ theorem partonSpectrum_def : partonSpectrum P n μ p a =
     (finalStateMeasure μ a).map fun ω => lightConeFractionLost P n (p ω) := (rfl)
 
 /-- The inclusive quark density: the Lebesgue density of the absolutely continuous part of the
-inclusive spectrum on `(0, 1]`, extended by zero. It is the density of the whole spectrum on
-`(0, 1]` when that is absolutely continuous (`withDensity_quarkDensity`). -/
+inclusive spectrum on `(0, 1]`, extended by zero, with the value `0` where that density is infinite.
+It is the density of the whole spectrum on `(0, 1]` when that is σ-finite and absolutely continuous
+(`withDensity_quarkDensity`). -/
 def quarkDensity (x : ℝ) : ℝ := (partonSpectrum P n μ p a).realDensityOn volume (Ioc 0 1) x
 
 theorem quarkDensity_def : quarkDensity P n μ p a =
@@ -249,7 +250,7 @@ theorem restrictedQuarkBilocal_eq_setIntegral
       ∫ ω in S, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * lightConeFractionLost P n (p ω))) * Complex.I)
         ∂finalStateMeasure μ fun ω => quarkMatrixElement ψ (X ω).val u.val 0 := by
   rw [restrictedQuarkBilocal_def, restrict_finalStateMeasure hS, finalStateMeasure_def]
-  exact integral_inner_eq_integral_exp_withDensity (hA.pow_const 2)
+  exact integral_inner_eq_integral_withDensity (hA.pow_const 2)
     (.of_forall fun ω => quarkMatrixElement_smul_eq ψ hP (X ω) u hψ s)
 
 /-- **The inclusive spectrum is the spectrum of the light-cone correlator.** With all final states

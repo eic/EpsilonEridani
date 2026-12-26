@@ -11,7 +11,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerPhase
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerSMul
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
@@ -273,7 +273,7 @@ theorem integrable_lightConeProfile_integrand
   have hae : (fun x => ⟪A K 0 x, A K s x⟫_ℂ) =ᵐ[μ]
       fun x => ‖A K 0 x‖ ^ 2 • Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) := by
     filter_upwards [hphase] with x hx
-    rw [hx, inner_exp_mul_I_smul_self]
+    rw [hx, inner_smul_self_right]
   refine (hweight.mono' (hweight.aestronglyMeasurable.smul he) ?_).congr hae.symm
   filter_upwards with x
   simp only [Pi.smul_apply', norm_smul, Complex.norm_exp_ofReal_mul_I, mul_one,
@@ -293,7 +293,7 @@ theorem lightConeProfile_eq_charFun
     simpa only [stateWeight_def, ENNReal.coe_pow, eNorm_eq_nnNorm] using hA.coe_nnreal_ennreal
   rw [lightConeProfile_def, charFun_apply_real, spectralMeasure_def,
     integral_map (hr.aemeasurable) (by fun_prop), finalStateMeasure_def,
-    integral_inner_eq_integral_exp_withDensity hw hphase]
+    integral_inner_eq_integral_withDensity hw hphase]
   simp only [Complex.ofReal_mul]
 
 /-- The Fourier phase is a consequence of translation covariance for the matrix element of the

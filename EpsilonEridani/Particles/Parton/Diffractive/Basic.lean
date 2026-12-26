@@ -79,7 +79,7 @@ structure DiffractivePartonDistributions (Flavor : Type) [Fintype Flavor] where
   support : ∀ f β μ2 ξ t, (β, ξ, t) ∉ diffractiveRegion → val f β μ2 ξ t = 0
   /-- At fixed `(ξ, t)` the distributions are those in the given scheme of some physical densities
   in its domain. -/
-  exists_transform_eq : ∀ ξ t, ∃ g ∈ scheme.domain,
+  exists_transform_eq : ∀ ξ t, ∃ g : scheme.domain,
     scheme.transform g = fun f β μ2 => val f β μ2 ξ t
 
 namespace DiffractivePartonDistributions
@@ -104,10 +104,9 @@ theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
 /-- At fixed `(ξ, t)` there is exactly one family of physical densities in the domain of the scheme
 from which the diffractive parton distributions are obtained by the change of scheme. -/
 theorem existsUnique_transform_eq_slice (ξ t : ℝ) :
-    ∃! g, g ∈ D.scheme.domain ∧ D.scheme.transform g = D.slice ξ t := by
-  obtain ⟨g, hg, h⟩ := D.exists_transform_eq ξ t
-  exact ⟨g, ⟨hg, h⟩, fun g' hg' =>
-    D.scheme.isRenormalizationOn.injOn_transform hg'.1 hg (hg'.2.trans h.symm)⟩
+    ∃! g, D.scheme.transform g = D.slice ξ t := by
+  obtain ⟨g, h⟩ := D.exists_transform_eq ξ t
+  exact ⟨g, h, fun g' hg' => D.scheme.injective_transform (Eq.trans hg' h.symm)⟩
 
 /-- At fixed `(ξ, t)`, a non-negative family of diffractive parton distributions is a family of
 parton densities in `β`: the support condition is that of the diffractive distributions. -/

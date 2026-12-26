@@ -48,6 +48,9 @@ finite renormalisation in `β` that defines the scheme (`PDF.FactorizationScheme
 at every `(ξ, t)` and for every target selection. They have the same support, but non-negativity is
 only asserted in the physical scheme.
 
+The change of scheme acts at fixed `(ξ, t)`, which is a null set for the spectrum, so it acts on a
+chosen version of the density (`DiffractiveDensityVersion`).
+
 As for the inclusive density, the dressed field and the existence of a Lebesgue density are inputs,
 and the states with `x < 0` belong to the antiquark distribution. A model of these inputs with a
 non-zero density is in `EpsilonEridani.Particles.Parton.Diffractive.Examples`.
@@ -60,6 +63,8 @@ non-zero density is in `EpsilonEridani.Particles.Parton.Diffractive.Examples`.
   target-like momentum `p'`.
 * `diffractiveSpectrum`, `diffractiveDensity`: the diffractive measure in `(β, ξ, t)` and its
   density on the physical region.
+* `DiffractiveDensityVersion`: a version of the diffractive densities of a family of amplitudes,
+  which are determined by the spectra only almost everywhere.
 * `DiffractivePartonDistributions.ofFinalStates`: the family of diffractive parton distributions of
   a flavour- and scale-dependent family of amplitudes, in a given factorisation scheme.
 
@@ -235,7 +240,7 @@ theorem diffractiveVariables_snd_eq
     LinearMap.BilinForm.LightConeBasis.plus_apply]
 
 /-- **The identity `x = ξ β`**, for a target that loses a non-zero fraction. -/
-theorem diffractiveVariables_mul_eq {p' : Lorentz.Vector} (p : Lorentz.Vector)
+theorem diffractiveVariables_snd_fst_mul_fst {p' : Lorentz.Vector} (p : Lorentz.Vector)
     (h : lightConeFractionLost P n p' ≠ 0) :
     (diffractiveVariables P n p' p).2.1 * (diffractiveVariables P n p' p).1 =
       lightConeFractionLost P n p := by
@@ -279,9 +284,9 @@ theorem diffractiveSpectrum_def : diffractiveSpectrum n a T =
 
 /-- The diffractive quark density `D(β, ξ, t)`: the Lebesgue density of the absolutely continuous
 part of the diffractive spectrum on the physical region `0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`, extended
-by zero. It is the density of the whole spectrum on that region, and the diffractive parton
-distribution in the physical scheme, when the spectrum is absolutely continuous there
-(`withDensity_diffractiveDensity`). -/
+by zero, with the value `0` where that density is infinite. It is the density of the whole spectrum
+on that region, and the diffractive parton distribution in the physical scheme, when the spectrum is
+σ-finite and absolutely continuous there (`withDensity_diffractiveDensity`). -/
 def diffractiveDensity (q : ℝ × ℝ × ℝ) : ℝ :=
   (diffractiveSpectrum n a T).realDensityOn volume diffractiveRegion q
 
@@ -323,75 +328,129 @@ theorem withDensity_diffractiveDensity
       (diffractiveSpectrum n a T).restrict diffractiveRegion :=
   Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion hac
 
+/-! ### The distributions in a factorisation scheme -/
+
+section Scheme
+
+variable {Flavor : Type}
+
+/-- A version of the diffractive densities of a flavour- and scale-dependent family `A` of
+amplitudes. A density is determined by the spectrum only up to null sets of values of `(β, ξ, t)`,
+while a change of scheme acts on functions of `β` at fixed `(ξ, t)`, and a plus distribution also
+involves their values at single points. The version, such as a continuous one, is therefore part of
+the data. -/
+structure DiffractiveDensityVersion (A : Flavor → ℝ → Ω → E) where
+  /-- The density `D_f(β, ξ, t)` at the scale `μ²`, with arguments in the order `f μ² (β, ξ, t)`. -/
+  val : Flavor → ℝ → ℝ × ℝ × ℝ → ℝ
+  /-- It agrees almost everywhere with the density of the diffractive spectrum. -/
+  ae_eq : ∀ f μ2, val f μ2 =ᵐ[volume] diffractiveDensity n (A f μ2) T
+  /-- It vanishes outside the physical region. -/
+  support : ∀ f μ2, ∀ q ∉ diffractiveRegion, val f μ2 q = 0
+
+namespace DiffractiveDensityVersion
+
+variable (A : Flavor → ℝ → Ω → E)
+
+/-- The version `diffractiveDensity`, which is non-negative everywhere. -/
+def canonical : DiffractiveDensityVersion n T A where
+  val f μ2 := diffractiveDensity n (A f μ2) T
+  ae_eq _ _ := .rfl
+  support _ _ _ hq := diffractiveDensity_of_notMem _ _ _ hq
+
+@[simp]
+theorem val_canonical (f : Flavor) (μ2 : ℝ) :
+    (canonical n T A).val f μ2 = diffractiveDensity n (A f μ2) T := (rfl)
+
+variable {n T A} (D : DiffractiveDensityVersion n T A)
+
+/-- Every version is the density of the diffractive spectrum on the physical region. -/
+theorem withDensity_val (f : Flavor) (μ2 : ℝ)
+    [SigmaFinite ((diffractiveSpectrum n (A f μ2) T).restrict diffractiveRegion)]
+    (hac : (diffractiveSpectrum n (A f μ2) T).restrict diffractiveRegion ≪ volume) :
+    volume.withDensity (fun q => ENNReal.ofReal (D.val f μ2 q)) =
+      (diffractiveSpectrum n (A f μ2) T).restrict diffractiveRegion := by
+  rw [← withDensity_diffractiveDensity n (A f μ2) T hac]
+  exact withDensity_congr_ae ((D.ae_eq f μ2).fun_comp ENNReal.ofReal)
+
+/-- The densities at fixed `(ξ, t)`, as a family of functions of the flavour, the fraction `β` and
+the scale. -/
+def slice (ξ t : ℝ) : Pdf Flavor := fun f β μ2 => D.val f μ2 (β, ξ, t)
+
+@[simp]
+theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
+    D.slice ξ t f β μ2 = D.val f μ2 (β, ξ, t) := (rfl)
+
+/-- The physical scheme is defined for all diffractive densities. -/
+theorem slice_mem_domain_physical [Fintype Flavor] [DecidableEq Flavor] (ξ t : ℝ) :
+    D.slice ξ t ∈ (FactorizationScheme.physical Flavor).domain :=
+  FactorizationScheme.mem_domain_physical_iff.2 fun f _ μ2 hβ =>
+    D.support f μ2 _ fun hmem => hβ.not_ge (mem_diffractiveRegion_iff.1 hmem).1.2
+
+end DiffractiveDensityVersion
+
 namespace DiffractivePartonDistributions
 
-variable {Flavor : Type} [Fintype Flavor] (A : Flavor → ℝ → Ω → E)
-  (Z : FactorizationScheme Flavor)
-  (hZ : ∀ ξ t, (fun f β μ2 => diffractiveDensity n (A f μ2) T (β, ξ, t)) ∈ Z.domain)
+variable [Fintype Flavor] {n T} {A : Flavor → ℝ → Ω → E} (D : DiffractiveDensityVersion n T A)
+  (Z : FactorizationScheme Flavor) (hZ : ∀ ξ t, D.slice ξ t ∈ Z.domain)
 
 /-- **The diffractive parton distributions of a target** in the factorisation scheme `Z`. The
 amplitude `A f μ²` is the matrix element of the field of flavour `f` between the target and the
 final states, in the physical scheme at the scale `μ²`, and the sum over final states is restricted
-to those selected by `T`. The densities of the squared amplitudes are the distributions in the
+to those selected by `T`. The densities `D` of the squared amplitudes are the distributions in the
 physical scheme, and those in the scheme `Z` follow by its finite renormalisation in `β`, at fixed
-`(ξ, t)`. The hypothesis `hZ` states that the scheme is defined for these densities, so that the
-change of scheme is additive and invertible on them. As in `diffractiveDensity`, a part of the
-spectrum that is singular with respect to the Lebesgue measure is not included. -/
+`(ξ, t)`. The hypothesis `hZ` states that the scheme is defined for these densities. As in
+`diffractiveDensity`, a part of the spectrum that is singular with respect to the Lebesgue measure
+is not included. -/
 def ofFinalStates : DiffractivePartonDistributions Flavor where
   scheme := Z
-  val f β μ2 ξ t := Z.transform (fun g y ν2 => diffractiveDensity n (A g ν2) T (y, ξ, t)) f β μ2
+  val f β μ2 ξ t := Z.transform ⟨D.slice ξ t, hZ ξ t⟩ f β μ2
   support f β μ2 ξ t h := Z.transform_eq_zero (fun g z hz hβz =>
-    diffractiveDensity_of_notMem _ _ _ fun hmem => h <| by
+    D.support g μ2 _ fun hmem => h <| by
       -- If `β / z` is physical for some `β ≤ z ≤ 1`, then so is `β`.
       obtain ⟨hβ, hξt⟩ := mem_diffractiveRegion_iff.1 hmem
       exact mem_diffractiveRegion_iff.2
         ⟨⟨(div_pos_iff_of_pos_right hz.1).1 hβ.1, hβz.trans hz.2⟩, hξt⟩) f
-  exists_transform_eq ξ t := ⟨_, hZ ξ t, rfl⟩
+  exists_transform_eq ξ t := ⟨⟨D.slice ξ t, hZ ξ t⟩, rfl⟩
 
 @[simp]
-theorem scheme_ofFinalStates : (ofFinalStates n T A Z hZ).scheme = Z := (rfl)
+theorem scheme_ofFinalStates : (ofFinalStates D Z hZ).scheme = Z := (rfl)
 
 /-- The scheme acts on the parton fraction `β` at fixed `(ξ, t)`. -/
-theorem val_ofFinalStates (f : Flavor) (β μ2 ξ t : ℝ) : (ofFinalStates n T A Z hZ).val f β μ2 ξ t =
-    Z.transform (fun g y ν2 => diffractiveDensity n (A g ν2) T (y, ξ, t)) f β μ2 := (rfl)
+theorem val_ofFinalStates (f : Flavor) (β μ2 ξ t : ℝ) :
+    (ofFinalStates D Z hZ).val f β μ2 ξ t = Z.transform ⟨D.slice ξ t, hZ ξ t⟩ f β μ2 := (rfl)
 
 /-- At fixed `(ξ, t)` the scheme acts on the diffractive distributions as on the inclusive ones, and
 it does not depend on `(ξ, t)` or on the selection of final states. -/
-theorem slice_ofFinalStates (ξ t : ℝ) : (ofFinalStates n T A Z hZ).slice ξ t =
-    Z.transform fun f β μ2 => diffractiveDensity n (A f μ2) T (β, ξ, t) := by
+theorem slice_ofFinalStates (ξ t : ℝ) :
+    (ofFinalStates D Z hZ).slice ξ t = Z.transform ⟨D.slice ξ t, hZ ξ t⟩ := by
   ext f β μ2
   rw [slice_apply, val_ofFinalStates]
 
 variable [DecidableEq Flavor]
 
-/-- The diffractive densities are in the domain of the physical scheme. -/
-theorem diffractiveDensity_mem_domain_physical (ξ t : ℝ) :
-    (fun f β μ2 => diffractiveDensity n (A f μ2) T (β, ξ, t)) ∈
-      (FactorizationScheme.physical Flavor).domain :=
-  FactorizationScheme.mem_domain_physical_iff.2 fun _ _ _ hβ =>
-    diffractiveDensity_of_notMem _ _ _ fun hmem => hβ.not_ge (mem_diffractiveRegion_iff.1 hmem).1.2
-
-/-- In the physical scheme the diffractive parton distributions are the densities
-`diffractiveDensity` of the squared matrix elements. -/
+/-- In the physical scheme the diffractive parton distributions are the densities of the squared
+matrix elements. -/
 @[simp]
 theorem val_ofFinalStates_physical (f : Flavor) (β μ2 ξ t : ℝ) :
-    (ofFinalStates n T A (.physical Flavor) (diffractiveDensity_mem_domain_physical n T A)).val
-      f β μ2 ξ t = diffractiveDensity n (A f μ2) T (β, ξ, t) := by
-  rw [val_ofFinalStates, FactorizationScheme.toRenormalizationKernel_physical,
-    RenormalizationKernel.transform_id (FactorizationScheme.mem_domain_physical_iff.1
-      (diffractiveDensity_mem_domain_physical n T A ξ t))]
+    (ofFinalStates D (.physical Flavor) D.slice_mem_domain_physical).val f β μ2 ξ t =
+      D.val f μ2 (β, ξ, t) := by
+  rw [val_ofFinalStates, FactorizationScheme.transform_physical]
+  exact D.slice_apply ξ t f β μ2
 
+variable (n T A) in
 /-- **Positivity in the physical scheme.** At fixed `(ξ, t)` the diffractive distributions in the
 physical scheme are parton densities in `β`, in particular non-negative. No such statement is made
 in another scheme. -/
 theorem isPartonDensity_slice_ofFinalStates_physical (ξ t : ℝ) :
-    IsPartonDensity ((ofFinalStates n T A (.physical Flavor)
-      (diffractiveDensity_mem_domain_physical n T A)).slice ξ t) :=
+    IsPartonDensity ((ofFinalStates (.canonical n T A) (.physical Flavor)
+      (DiffractiveDensityVersion.slice_mem_domain_physical _)).slice ξ t) :=
   isPartonDensity_slice _ fun f β μ2 => by
     rw [val_ofFinalStates_physical]
     exact diffractiveDensity_nonneg _ _ _ _
 
 end DiffractivePartonDistributions
+
+end Scheme
 
 /-! ### Support -/
 
@@ -425,7 +484,7 @@ theorem ae_mem_diffractiveRegion_diffractiveSpectrum (hn : causallyFollows 0 n) 
   filter_upwards [ae_isTargetLike_restrict a T] with ω hω hpos
   have hξ : lightConeFractionLost P n (T.momentum ω) ≠ 0 := fun h0 => by
     simp [diffractiveVariables_def, h0] at hpos
-  rw [diffractiveVariables_mul_eq _ hξ] at hpos
+  rw [diffractiveVariables_snd_fst_mul_fst _ hξ] at hpos
   exact (diffractiveVariables_mem_diffractiveRegion_iff hn hP hω).2
     ⟨hpos, (lightConeFractionLost_le_of_causallyFollows hn hP hω.causallyFollows_total).trans
       (lightConeFractionLost_le_one hn hP hω.causallyFollows_zero)⟩
@@ -457,7 +516,7 @@ theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < �
   filter_upwards [ae_restrict_mem₀ (hv'.nullMeasurable measurableSet_diffractiveRegion)] with ω hω
   have hξ := (mem_diffractiveRegion_iff.1 hω).2.1.1
   rw [diffractiveVariables_snd_fst] at hξ
-  exact diffractiveVariables_mul_eq _ hξ.ne'
+  exact diffractiveVariables_snd_fst_mul_fst _ hξ.ne'
 
 /-- As a measure in `x = ξ β`, the diffractive spectrum in the physical region has the density
 `∫ dξ dt D(x / ξ, ξ, t) / ξ`, where `1 / ξ` converts the density in `β` into a density in `x`. -/
@@ -505,8 +564,9 @@ theorem sum_map_restrict_diffractiveSpectrum [Countable ι] (hn : causallyFollow
 
 /-- **Reduction to the inclusive parton density.** Let countably many target selections `T i`
 partition the final states up to null sets, each with its own identified target-like system.
-If the diffractive spectra have Lebesgue densities, then the inclusive quark density is the sum of
-the diffractive ones at `β = x / ξ`, integrated over `ξ` and `t`:
+If the inclusive spectrum is σ-finite on `(0, 1]` and the diffractive spectra are absolutely
+continuous in the physical region, then the inclusive quark density is the sum of the diffractive
+ones at `β = x / ξ`, integrated over `ξ` and `t`:
 `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every `x`. The factor `1 / ξ` converts the
 density in `β` into a density in `x`. Both sides are densities of squared matrix elements, that is
 parton densities in the physical scheme. -/
@@ -607,6 +667,6 @@ theorem restrictedQuarkBilocal_inter_preimage_eq_setIntegral {C H : Type*} [Fint
   rw [inter_comm] at hpre
   filter_upwards [ae_restrict_of_ae ((finalStateMeasure_absolutelyContinuous μ _).ae_le hξ),
     ae_restrict_mem₀ (hpre.mono_ac (finalStateMeasure_absolutelyContinuous μ _))] with ω hω hωS
-  rw [diffractiveVariables_mul_eq _ (hω hωS.2)]
+  rw [diffractiveVariables_snd_fst_mul_fst _ (hω hωS.2)]
 
 end EpsilonEridani.Particles.Parton.Diffractive
