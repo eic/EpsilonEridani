@@ -65,6 +65,31 @@ theorem fractionMeasure_absolutelyContinuous
   rw [K.fractionMeasure_def]
   exact map_inv_absolutelyContinuous_of_ae_one_le hac hω
 
+/-- The fraction spectrum of a square-integrable amplitude is absolutely continuous on `(0, 1]` as
+soon as the `z ^ 3`-weighted final-state sums vanish on every Lebesgue-null set of fractions. In
+particular this holds when these sums have a density on `(0, 1]`. -/
+theorem fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero
+    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    (hA : MemLp (A K 0) 2 μ)
+    (hnull : ∀ t, MeasurableSet t → volume (t ∩ Ioc (0 : ℝ) 1) = 0 →
+      ∫ x in (fun x => K.fraction (r x)) ⁻¹' t, ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ = 0) :
+    K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
+  refine Measure.AbsolutelyContinuous.mk fun t ht hvol => ?_
+  rw [Measure.restrict_apply ht] at hvol
+  have hint : Integrable (fun x => ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3) μ := by
+    simpa only [smul_eq_mul, mul_comm] using
+      K.integrable_fraction_pow_smul μ r hr hX hA.norm.integrable_sq 3
+  have hpos : ∀ᵐ x ∂μ.restrict ((fun x => K.fraction (r x)) ⁻¹' t), 0 < K.fraction (r x) :=
+    ae_restrict_of_ae (hX.mono fun x hx => (K.fraction_mem_Ioc hx).1)
+  have hzero := (setIntegral_eq_zero_iff_of_nonneg_ae
+    (hpos.mono fun x hx => by positivity) hint.integrableOn).1 (hnull t ht hvol)
+  -- The weight `z ^ 3` is positive, so the amplitude itself vanishes on these final states.
+  rw [K.fractionMeasure_apply μ r A hr ht]
+  refine lintegral_eq_zero_of_ae_eq_zero ?_
+  filter_upwards [hzero, hpos] with x hx hz
+  have hA0 : A K 0 x = 0 := by simpa [hz.ne'] using hx
+  simp [stateWeight_def, hA0]
+
 /-- The fraction spectrum's Radon–Nikodym derivative weighted by `z ^ 3` on `(0, 1]` and
 extended by zero. The quark interpretation uses projected and normalized collinear input. -/
 def collinearDensity (z : ℝ) : ℝ :=
@@ -136,18 +161,6 @@ private theorem collinearDensity_smul_eq {F : Type*} [MulAction ℝ F]
       ((K.fractionMeasure μ r A).rnDeriv (volume.restrict (Ioc (0 : ℝ) 1)) z).toReal •
         (z ^ 3 • c) := by
   rw [K.collinearDensity_of_mem μ r A hz, ← mul_smul, mul_comm]
-
-/-- The `z ^ 3`-weighted squared norm of a square-integrable amplitude is integrable over the final
-states, since the momentum fraction of every physical final state lies in `(0, 1]`. -/
-theorem integrable_norm_sq_mul_fraction_pow_three (hr : Measurable fun x => K.frequency (r x))
-    (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) (hA : MemLp (A K 0) 2 μ) :
-    Integrable (fun x => ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3) μ := by
-  refine hA.norm.integrable_sq.mul_bdd (c := 1)
-    ((K.measurable_fraction_comp hr).pow_const 3).aestronglyMeasurable ?_
-  filter_upwards [hX] with x hx
-  have hz := K.fraction_mem_Ioc hx
-  rw [norm_pow, Real.norm_of_nonneg hz.1.le]
-  exact pow_le_one₀ hz.1.le hz.2
 
 section Integration
 
