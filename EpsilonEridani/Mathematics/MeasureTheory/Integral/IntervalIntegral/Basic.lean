@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Interval integrability and divergence of interval integrals
@@ -18,8 +19,9 @@ integrable, and this spares them a separate integrability hypothesis on `f`. A f
 on a half-line `Iic b` is likewise interval integrable up to `b`. Finally, for finitely many
 functions non-negative below `b`, the integral up to `b` of their sum diverges as the lower limit
 falls as soon as that of one of them does, which is how the divergence of one kernel's integral
-passes to a sum of kernels. Divergence also passes to a larger integrand and is preserved
-by changing the upper limit across an interval on which the integrand is integrable.
+passes to a sum of kernels. Divergence also passes to a larger integrand, and it implies that the
+integrand is interval integrable up to `b`. A function non-negative on `(a, b)` is almost everywhere
+non-negative on `(a, b]`, the form in which non-negativity enters these integrals.
 
 ## Main results
 
@@ -34,9 +36,17 @@ by changing the upper limit across an interval on which the integrand is integra
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
+* `EpsilonEridani.ae_nonneg_restrict_Ioc`: non-negativity on `(a, b)` gives almost everywhere
+  non-negativity on `(a, b]`.
+* `EpsilonEridani.aestronglyMeasurable_restrict_Iic_of_intervalIntegrable`: a function interval
+  integrable between every `a ≤ b` and `b` is almost everywhere strongly measurable on `Iic b`.
 * `EpsilonEridani.tendsto_integral_atBot_atTop_mono`: divergence passes to a larger integrand.
-* `EpsilonEridani.tendsto_integral_atBot_atTop_of_intervalIntegrable`: changing the upper limit
-  preserves divergence if the integrand is integrable between the two upper limits.
+* `EpsilonEridani.tendsto_integral_atBot_atTop_of_tendsto`: whether `∫_t^b f` tends to `+∞` as
+  `t → -∞` does not depend on the endpoint `b`, provided `f` is interval integrable between the
+  two endpoints.
+* `EpsilonEridani.intervalIntegrable_of_tendsto_integral_atBot_atTop`: a function whose integral up
+  to `b` diverges as the lower limit falls is interval integrable between every `t ≤ b` and `b`.
+* `EpsilonEridani.tendsto_integral_const_atBot_atTop`: the integral of a positive constant diverges.
 -/
 
 public section
@@ -96,24 +106,64 @@ namespace EpsilonEridani
 
 open Filter
 
+/-- A function non-negative on the open interval `(a, b)` is almost everywhere non-negative on
+`(a, b]`, for a measure without atoms: its value at `b` is not constrained. -/
+theorem ae_nonneg_restrict_Ioc {E : Type*} [Zero E] [LE E] {f : ℝ → E} {μ : Measure ℝ}
+    [NullSingletonClass μ] {a b : ℝ} (hf : ∀ x ∈ Set.Ioo a b, 0 ≤ f x) :
+    0 ≤ᵐ[μ.restrict (Set.Ioc a b)] f := by
+  rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  exact ae_restrict_of_forall_mem measurableSet_Ioo hf
+
+/-- A function interval integrable between every `a ≤ b` and `b` is almost everywhere strongly
+measurable on the half-line `Iic b`. -/
+theorem aestronglyMeasurable_restrict_Iic_of_intervalIntegrable {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {μ : Measure ℝ} {b : ℝ} (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) :
+    AEStronglyMeasurable f (μ.restrict (Set.Iic b)) := by
+  refine (aecover_Ioi tendsto_id : AECover (μ.restrict (Set.Iic b)) atBot _).aestronglyMeasurable
+    fun a => ?_
+  rw [Measure.restrict_restrict measurableSet_Ioi, Set.Ioi_inter_Iic]
+  rcases le_total a b with ha | ha
+  · exact (hf a ha).1.aestronglyMeasurable
+  · simp [Set.Ioc_eq_empty_of_le ha]
+
+/-- **A divergent integral is locally integrable.** If the integral of `f` from `t` to `b` tends to
+`+∞` as `t` falls, `f` is interval integrable between every `t ≤ b` and `b`. -/
+theorem intervalIntegrable_of_tendsto_integral_atBot_atTop {f : ℝ → ℝ} {μ : Measure ℝ} {b t : ℝ}
+    (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) (ht : t ≤ b) :
+    IntervalIntegrable f μ t b := by
+  obtain ⟨a, hat, ha⟩ := ((eventually_le_atBot t).and (hdiv.eventually_ne_atTop 0)).exists
+  exact (intervalIntegral.intervalIntegrable_of_integral_ne_zero ha).mono_set
+    (Set.uIcc_subset_uIcc (Set.mem_uIcc_of_le hat ht) Set.right_mem_uIcc)
+
+/-- The integral of a positive constant diverges as the lower limit falls. -/
+theorem tendsto_integral_const_atBot_atTop {r : ℝ} (hr : 0 < r) (b : ℝ) :
+    Tendsto (fun a => ∫ _ in a..b, r) atBot atTop := by
+  simp only [intervalIntegral.integral_const, smul_eq_mul]
+  exact (tendsto_atTop_add_const_left _ b tendsto_neg_atBot_atTop).atTop_mul_const hr
+
 /-- Divergence of an integral as the lower limit tends to `-∞` passes to a larger integrand. -/
 theorem tendsto_integral_atBot_atTop_mono {f g : ℝ → ℝ} {μ : Measure ℝ} {b : ℝ}
-    (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) (hg : ∀ a ≤ b, IntervalIntegrable g μ a b)
+    (hg : ∀ a ≤ b, IntervalIntegrable g μ a b)
     (hfg : ∀ x ≤ b, f x ≤ g x)
     (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) :
     Tendsto (fun a => ∫ x in a..b, g x ∂μ) atBot atTop := by
   refine tendsto_atTop_mono' atBot ?_ hdiv
   filter_upwards [eventually_le_atBot b] with a ha
-  exact intervalIntegral.integral_mono_on ha (hf a ha) (hg a ha)
+  exact intervalIntegral.integral_mono_on ha
+    (intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ha) (hg a ha)
     (fun x hx => hfg x hx.2)
 
-/-- Changing the upper limit adds a fixed interval integral and preserves divergence. -/
-theorem tendsto_integral_atBot_atTop_of_intervalIntegrable {f : ℝ → ℝ} {μ : Measure ℝ} {b c : ℝ}
-    (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) (hbc : IntervalIntegrable f μ b c)
-    (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) :
-    Tendsto (fun a => ∫ x in a..c, f x ∂μ) atBot atTop := by
-  refine (tendsto_atTop_add_const_right _ (∫ x in b..c, f x ∂μ) hdiv).congr' ?_
-  filter_upwards [eventually_le_atBot b] with a ha
-  exact intervalIntegral.integral_add_adjacent_intervals (hf a ha) hbc
+/-- The integral `∫_t^b f` diverges as `t` falls whatever the endpoint `b`, once it does for one,
+provided `f` is interval integrable between the two endpoints: moving the endpoint from `b` to `u`
+shifts the integral by `∫_u^b f`. -/
+theorem tendsto_integral_atBot_atTop_of_tendsto {f : ℝ → ℝ} {μ : Measure ℝ} {b u : ℝ}
+    (hub : IntervalIntegrable f μ u b)
+    (hdiv : Tendsto (fun t => ∫ s in t..b, f s ∂μ) atBot atTop) :
+    Tendsto (fun t => ∫ s in t..u, f s ∂μ) atBot atTop := by
+  refine (tendsto_atTop_add_const_right _ (-∫ s in u..b, f s ∂μ) hdiv).congr' ?_
+  filter_upwards [eventually_le_atBot b] with t ht
+  have htb := intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht
+  rw [← intervalIntegral.integral_add_adjacent_intervals (htb.trans hub.symm) hub]
+  ring
 
 end EpsilonEridani

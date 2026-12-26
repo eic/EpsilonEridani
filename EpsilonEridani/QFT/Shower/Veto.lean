@@ -8,9 +8,10 @@ module
 public import Mathlib.Probability.Kernel.Composition.Comp
 public import Mathlib.Probability.Kernel.WithDensity
 public import EpsilonEridani.Mathematics.Probability.AcceptReject
-public import EpsilonEridani.QFT.Shower.EmissionScale
+public import EpsilonEridani.QFT.Shower.Emission.Scale
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
 public import TauCeti.Probability.Kernel.Composition.Power
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The law of the veto algorithm
@@ -78,6 +79,8 @@ intensity, `EpsilonEridani.QFT.Shower.ae_vetoAcceptanceTime_ne_top` in
 
 ## Main results
 
+* `EpsilonEridani.QFT.Shower.isMarkovKernel_thinnedKernel_self`: the proposal step is a Markov
+  kernel when the integral of its rate diverges.
 * `EpsilonEridani.QFT.Shower.thinnedKernel_apply_eq_fst_restrict_trialLaw_acceptSet` and
   `EpsilonEridani.QFT.Shower.thinnedKernel_sub_apply_eq_fst_restrict_trialLaw_acceptSet_compl`:
   the accepted and the rejected part of one trial.
@@ -163,6 +166,18 @@ law of the veto algorithm. -/
 theorem thinnedKernel_self (hGm : Measurable G) (hGi : ∀ a b, IntervalIntegrable G volume a b)
     (T : ℝ) : thinnedKernel G G T = emissionLaw G T := by
   rw [thinnedKernel_apply hGi hGm, emissionLaw_def]
+
+/-- The kernel thinned to the full rate is a Markov kernel, for a measurable, non-negative and
+locally integrable rate whose integral diverges as the scale falls. Divergence of the integral up
+to one scale `T` is enough. -/
+theorem isMarkovKernel_thinnedKernel_self (hGm : Measurable G)
+    (hGi : ∀ a b, IntervalIntegrable G volume a b) (hG0 : ∀ t, 0 ≤ G t) {T : ℝ}
+    (hdiv : Tendsto (fun t => ∫ s in t..T, G s) atBot atTop) :
+    IsMarkovKernel (thinnedKernel G G) := by
+  refine ⟨fun S => ?_⟩
+  rw [thinnedKernel_self hGm hGi]
+  exact isProbabilityMeasure_emissionLaw (fun t _ => hG0 t)
+    (tendsto_integral_atBot_atTop_of_tendsto (hGi S T) hdiv)
 
 /-- Thinning the Sudakov emission law of `K` by the excess `c K - K` of the overestimate `c K`
 scales it by `c - 1`. -/
@@ -481,7 +496,7 @@ theorem isProbabilityMeasure_vetoLaw {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsProbabilityMeasure (vetoLaw K G T) := by
   rw [vetoLaw_apply hK hG hK0 hKG]
-  exact isProbabilityMeasure_emissionLaw_of_continuousOn hK.continuousOn (fun t _ => hK0 t) hdiv
+  exact isProbabilityMeasure_emissionLaw (fun t _ => hK0 t) hdiv
 
 include hK hG hK0 hKG in
 /-- `vetoLaw K G T` has total mass at most one, whether or not the integrated kernel diverges as
@@ -489,8 +504,7 @@ the scale falls. -/
 theorem vetoLaw_apply_univ_le_one (T : ℝ) : vetoLaw K G T univ ≤ 1 := by
   rw [vetoLaw_apply hK hG hK0 hKG]
   exact emissionLaw_univ_le_one (fun t _ => hK0 t)
-    (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK.continuousOn ht)
-    (continuousOn_sudakov_of_continuousOn hK.continuousOn T self_mem_Iic)
+    fun t _ => hK.intervalIntegrable t T
 
 end Densities
 

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Shower.Veto
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -253,9 +254,7 @@ theorem tsum_mul_vetoBranchKernel_const_mul_apply_univ (hK : Continuous K) (hK0 
     {c T : ℝ} (hc : 1 ≤ c) (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     ∑' n : ℕ, (n : ℝ≥0∞) * vetoBranchKernel K (fun t => c * K t) n T univ =
       ENNReal.ofReal (c - 1) := by
-  have := isProbabilityMeasure_emissionLaw (fun t _ => hK0 t)
-    (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK.continuousOn ht)
-    (continuousOn_sudakov_of_continuousOn hK.continuousOn T self_mem_Iic) hdiv
+  have := isProbabilityMeasure_emissionLaw (fun t _ => hK0 t) hdiv
   rw [tsum_mul_vetoBranchKernel_apply_univ hK (by fun_prop) hK0
       (fun t => le_mul_of_one_le_left (hK0 t) hc) hdiv,
     thinnedKernel_const_mul_sub hK.measurable (fun a b => hK.intervalIntegrable a b) c T
@@ -265,12 +264,8 @@ theorem tsum_mul_vetoBranchKernel_const_mul_apply_univ (hK : Continuous K) (hK0 
 on average one proposal before it accepts one. -/
 theorem tsum_mul_vetoBranchKernel_const_two_mul_apply_univ {r : ℝ} (hr : 0 < r) (T : ℝ) :
     ∑' n : ℕ, (n : ℝ≥0∞) * vetoBranchKernel (fun _ => r) (fun _ => 2 * r) n T univ = 1 := by
-  have hdiv : Tendsto (fun t => ∫ _ in t..T, r) atBot atTop := by
-    simp only [intervalIntegral.integral_const, smul_eq_mul]
-    exact (tendsto_atTop_add_const_left _ T tendsto_neg_atBot_atTop).atTop_mul_const hr
-      |>.congr fun t => by ring
   rw [tsum_mul_vetoBranchKernel_const_mul_apply_univ continuous_const (fun _ => hr.le)
-    one_le_two hdiv]
+    one_le_two (tendsto_integral_const_atBot_atTop hr T)]
   norm_num
 
 end Shower
