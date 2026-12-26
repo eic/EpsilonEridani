@@ -42,8 +42,9 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   lemma). The boost with velocity `-β` undoes it (`massShellMap_boost_neg_boost`).
 * A Lorentz transformation `Λ` with time-time entry `1` — a rotation or a spatial reflection —
   acts on spatial momenta, independently of the mass, as the linear isometry equivalence
-  `LorentzGroup.spatialLinearIsometryEquiv hΛ` (`massShellMap_eq_spatialLinearIsometryEquiv`),
-  and leaves the energy unchanged (`onShellEnergy_massShellMap_of_timeComponent_eq_one`).
+  `LorentzGroup.spatialLinearIsometryEquiv hΛ` (`massShellMap_eq_spatialLinearIsometryEquiv`,
+  `smul_onShellMomentum_of_timeComponent_eq_one`), and leaves the energy unchanged
+  (`onShellEnergy_massShellMap_of_timeComponent_eq_one`).
 
 The invariant measure on the shell is in
 `EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.Basic`.
@@ -368,6 +369,14 @@ theorem massShellMap_eq_spatialLinearIsometryEquiv {Λ : LorentzGroup d}
     massShellMap Λ m = spatialLinearIsometryEquiv hΛ := by
   funext p
   rw [massShellMap_def, spatialPart_smul_of_timeComponent_eq_one hΛ, spatialPart_onShellMomentum]
+
+/-- A Lorentz transformation with time-time entry `1` — a rotation or a spatial reflection —
+takes the on-shell four-momentum of `p` to that of the rotated or reflected `p`. -/
+theorem smul_onShellMomentum_of_timeComponent_eq_one {Λ : LorentzGroup d}
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    Λ • onShellMomentum m p = onShellMomentum m (spatialLinearIsometryEquiv hΛ p) := by
+  rw [← onShellMomentum_massShellMap_of_isOrthochronous
+      ((isOrthochronous_iff_ge_one Λ).2 hΛ.ge), massShellMap_eq_spatialLinearIsometryEquiv hΛ]
 
 /-- A Lorentz transformation with time-time entry `1` — a rotation or a spatial reflection —
 preserves the size of the spatial momentum. -/
