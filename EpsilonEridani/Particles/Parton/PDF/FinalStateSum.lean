@@ -24,9 +24,9 @@ quark correlator of a target of momentum `P` gives
 where `ψ` is the good component of the gauge-dressed quark field and `n` the light-cone direction.
 By translation covariance the state `X` contributes the phase `exp(-i s x P·n)`, where `x` is the
 fraction of the light-cone momentum of the target that is missing from `X`
-(`lightConeFractionLost`). The quark density at
-`x` is therefore the sum of `|⟨X| ψ(0) |P⟩|²` over the states with that missing fraction. It is
-non-negative, and it vanishes for `x > 1` because the momentum of `X` is future causal.
+(`lightConeFractionLost`). The quark density at `x` is therefore the sum of `|⟨X| ψ(0) |P⟩|²` over
+the states with that missing fraction. It is non-negative, and it vanishes for `x > 1` because the
+momentum of `X` is future causal.
 
 The sum over final states is a measure space `(Ω, μ)`, which allows phase-space integrals and
 discrete sums. A final state of definite momentum in a continuum is not a normalisable vector, so

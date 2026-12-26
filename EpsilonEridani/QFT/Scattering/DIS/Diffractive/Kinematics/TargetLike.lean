@@ -50,11 +50,6 @@ structure IsTargetLike (P : Lorentz.Vector) (maxSqMass : ℝ) (p' p : Lorentz.Ve
   /-- The target-like system is at most as heavy as the selection allows. -/
   le_maxSqMass : ⟪p', p'⟫ₘ ≤ maxSqMass
 
-/-- When the maximal mass is that of the target, the target-like system has the target's mass. -/
-theorem IsTargetLike.minkowskiProduct_self_eq {p' p : Lorentz.Vector}
-    (h : IsTargetLike P ⟪P, P⟫ₘ p' p) : ⟪p', p'⟫ₘ = ⟪P, P⟫ₘ :=
-  h.le_maxSqMass.antisymm h.target_le
-
 /-- **The momentum transfer to a target-like system is non-positive**, `t = (P - p')² ≤ 0`, when the
 target does not gain light-cone momentum. -/
 theorem IsTargetLike.minkowskiProduct_sub_self_nonpos {maxSqMass : ℝ} {p' p : Lorentz.Vector}

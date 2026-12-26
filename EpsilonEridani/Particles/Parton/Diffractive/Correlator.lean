@@ -625,22 +625,6 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
     (.of_forall (inv_mul_diffractiveDensity_nonneg n a (T i) x))
     (Measurable.aestronglyMeasurable (by fun_prop))
 
-/-- The reduction to the inclusive parton density, `ae_hasSum_integral_diffractiveDensity`, for a
-finite partition of the final states. -/
-theorem quarkDensity_ae_eq_sum_integral [Fintype ι] (hn : causallyFollows 0 n)
-    (hP : 0 < ⟪P, n⟫ₘ)
-    (hdisj : Pairwise (AEDisjoint (finalStateMeasure μ a) on fun i => (T i).states))
-    (hcover : ∀ᵐ ω ∂finalStateMeasure μ a, ∃ i, ω ∈ (T i).states)
-    (hv : ∀ i, AEMeasurable (fun ω => diffractiveVariables P n ((T i).momentum ω) (p ω))
-      (μ.restrict (T i).states))
-    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
-    [SigmaFinite ((partonSpectrum P n μ p a).restrict (Ioc 0 1))]
-    (hac : ∀ i, (diffractiveSpectrum n a (T i)).restrict diffractiveRegion ≪ volume) :
-    ∀ᵐ x, quarkDensity P n μ p a x =
-      ∑ i, ∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a (T i) (x / q.1, q) := by
-  filter_upwards [ae_hasSum_integral_diffractiveDensity hn hP hdisj hcover hv hx hac] with x hx
-  exact hx.unique (hasSum_fintype _)
-
 /-! ### The operator matrix element -/
 
 /-- **The diffractive spectrum is the spectrum of a light-cone operator matrix element.** For every
