@@ -327,14 +327,16 @@ namespace DiffractivePartonDistributions
 
 variable {Flavor : Type} [Fintype Flavor] (A : Flavor → ℝ → Ω → E)
   (Z : FactorizationScheme Flavor)
+  (hZ : ∀ ξ t, (fun f β μ2 => diffractiveDensity n (A f μ2) T (β, ξ, t)) ∈ Z.domain)
 
 /-- **The diffractive parton distributions of a target** in the factorisation scheme `Z`. The
 amplitude `A f μ²` is the matrix element of the field of flavour `f` between the target and the
 final states, in the physical scheme at the scale `μ²`, and the sum over final states is restricted
 to those selected by `T`. The densities of the squared amplitudes are the distributions in the
 physical scheme, and those in the scheme `Z` follow by its finite renormalisation in `β`, at fixed
-`(ξ, t)`. As in `diffractiveDensity`, a part of the spectrum that is singular with respect to the
-Lebesgue measure is not included. -/
+`(ξ, t)`. The hypothesis `hZ` states that the scheme is defined for these densities, so that the
+change of scheme is additive and invertible on them. As in `diffractiveDensity`, a part of the
+spectrum that is singular with respect to the Lebesgue measure is not included. -/
 def ofFinalStates : DiffractivePartonDistributions Flavor where
   scheme := Z
   val f β μ2 ξ t := Z.transform (fun g y ν2 => diffractiveDensity n (A g ν2) T (y, ξ, t)) f β μ2
@@ -344,38 +346,47 @@ def ofFinalStates : DiffractivePartonDistributions Flavor where
       obtain ⟨hβ, hξt⟩ := mem_diffractiveRegion_iff.1 hmem
       exact mem_diffractiveRegion_iff.2
         ⟨⟨(div_pos_iff_of_pos_right hz.1).1 hβ.1, hβz.trans hz.2⟩, hξt⟩) f
+  exists_transform_eq ξ t := ⟨_, hZ ξ t, rfl⟩
 
 @[simp]
-theorem scheme_ofFinalStates : (ofFinalStates n T A Z).scheme = Z := (rfl)
+theorem scheme_ofFinalStates : (ofFinalStates n T A Z hZ).scheme = Z := (rfl)
 
 /-- The scheme acts on the parton fraction `β` at fixed `(ξ, t)`. -/
-theorem val_ofFinalStates (f : Flavor) (β μ2 ξ t : ℝ) : (ofFinalStates n T A Z).val f β μ2 ξ t =
+theorem val_ofFinalStates (f : Flavor) (β μ2 ξ t : ℝ) : (ofFinalStates n T A Z hZ).val f β μ2 ξ t =
     Z.transform (fun g y ν2 => diffractiveDensity n (A g ν2) T (y, ξ, t)) f β μ2 := (rfl)
 
 /-- At fixed `(ξ, t)` the scheme acts on the diffractive distributions as on the inclusive ones, and
 it does not depend on `(ξ, t)` or on the selection of final states. -/
-theorem slice_ofFinalStates (ξ t : ℝ) : (ofFinalStates n T A Z).slice ξ t =
+theorem slice_ofFinalStates (ξ t : ℝ) : (ofFinalStates n T A Z hZ).slice ξ t =
     Z.transform fun f β μ2 => diffractiveDensity n (A f μ2) T (β, ξ, t) := by
   ext f β μ2
   rw [slice_apply, val_ofFinalStates]
 
 variable [DecidableEq Flavor]
 
+/-- The diffractive densities are in the domain of the physical scheme. -/
+theorem diffractiveDensity_mem_domain_physical (ξ t : ℝ) :
+    (fun f β μ2 => diffractiveDensity n (A f μ2) T (β, ξ, t)) ∈
+      (FactorizationScheme.physical Flavor).domain :=
+  FactorizationScheme.mem_domain_physical_iff.2 fun _ _ _ hβ =>
+    diffractiveDensity_of_notMem _ _ _ fun hmem => hβ.not_ge (mem_diffractiveRegion_iff.1 hmem).1.2
+
 /-- In the physical scheme the diffractive parton distributions are the densities
 `diffractiveDensity` of the squared matrix elements. -/
 @[simp]
 theorem val_ofFinalStates_physical (f : Flavor) (β μ2 ξ t : ℝ) :
-    (ofFinalStates n T A (.physical Flavor)).val f β μ2 ξ t =
-      diffractiveDensity n (A f μ2) T (β, ξ, t) := by
-  rw [val_ofFinalStates, FactorizationScheme.transform_physical]
-  exact fun g x ν2 hx => diffractiveDensity_of_notMem _ _ _ fun hmem =>
-    hx.not_ge (mem_diffractiveRegion_iff.1 hmem).1.2
+    (ofFinalStates n T A (.physical Flavor) (diffractiveDensity_mem_domain_physical n T A)).val
+      f β μ2 ξ t = diffractiveDensity n (A f μ2) T (β, ξ, t) := by
+  rw [val_ofFinalStates, FactorizationScheme.toRenormalizationKernel_physical,
+    RenormalizationKernel.transform_id (FactorizationScheme.mem_domain_physical_iff.1
+      (diffractiveDensity_mem_domain_physical n T A ξ t))]
 
 /-- **Positivity in the physical scheme.** At fixed `(ξ, t)` the diffractive distributions in the
 physical scheme are parton densities in `β`, in particular non-negative. No such statement is made
 in another scheme. -/
 theorem isPartonDensity_slice_ofFinalStates_physical (ξ t : ℝ) :
-    IsPartonDensity ((ofFinalStates n T A (.physical Flavor)).slice ξ t) :=
+    IsPartonDensity ((ofFinalStates n T A (.physical Flavor)
+      (diffractiveDensity_mem_domain_physical n T A)).slice ξ t) :=
   isPartonDensity_slice _ fun f β μ2 => by
     rw [val_ofFinalStates_physical]
     exact diffractiveDensity_nonneg _ _ _ _

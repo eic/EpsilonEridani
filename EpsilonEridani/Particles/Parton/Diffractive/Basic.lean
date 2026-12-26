@@ -21,10 +21,10 @@ Since the parton cannot carry more momentum than the target loses, the distribut
 `0 < β ≤ 1` and `x ≤ ξ ≤ 1`, and since the target-like system is at least as heavy as the target it
 vanishes unless `t ≤ 0`. In terms of `(β, ξ, t)` this is the set `diffractiveRegion`. A family of
 diffractive parton distributions is explicit data with this support and the factorisation scheme in
-which it is defined, the structure `DiffractivePartonDistributions`. Non-negativity depends on the
-scheme and is not part of the structure. At fixed `(ξ, t)` such a family is a family of functions
-of `(β, μ²)` of the same type as the inclusive parton densities,
-`DiffractivePartonDistributions.slice`.
+which it is defined, the structure `DiffractivePartonDistributions`. At fixed `(ξ, t)` such a family
+is a family of functions of `(β, μ²)` of the same type as the inclusive parton densities,
+`DiffractivePartonDistributions.slice`, and it is obtained by the change of scheme from densities in
+the domain of the scheme. Non-negativity depends on the scheme and is not part of the structure.
 
 The construction of such a family from the final states of a target matrix element is in
 `EpsilonEridani.Particles.Parton.Diffractive.Correlator`.
@@ -66,20 +66,25 @@ theorem measurableSet_diffractiveRegion : MeasurableSet diffractiveRegion :=
 
 /-- A family of diffractive parton distributions: a function of the flavour, the parton's fraction
 `β` of the momentum lost by the target, the factorisation scale `μ²`, the fraction `ξ` lost by the
-target and the momentum transfer `t`, defined in a given factorisation scheme and supported in
-`0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`. -/
+target and the momentum transfer `t`, supported in `0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`. It is defined
+in a given factorisation scheme: at fixed `(ξ, t)` it is obtained from densities in the physical
+scheme by the finite renormalisation of that scheme. -/
 @[ext]
-structure DiffractivePartonDistributions (Flavor : Type) where
+structure DiffractivePartonDistributions (Flavor : Type) [Fintype Flavor] where
   /-- The factorisation scheme in which the distributions are defined. -/
   scheme : PDF.FactorizationScheme Flavor
   /-- The value `D_f(β, μ², ξ, t)`, with arguments in the order `f β μ² ξ t`. -/
   val : Flavor → ℝ → ℝ → ℝ → ℝ → ℝ
   /-- The distribution vanishes unless `0 < β ≤ 1`, `0 < ξ ≤ 1` and `t ≤ 0`. -/
   support : ∀ f β μ2 ξ t, (β, ξ, t) ∉ diffractiveRegion → val f β μ2 ξ t = 0
+  /-- At fixed `(ξ, t)` the distributions are those in the given scheme of some physical densities
+  in its domain. -/
+  exists_transform_eq : ∀ ξ t, ∃ g ∈ scheme.domain,
+    scheme.transform g = fun f β μ2 => val f β μ2 ξ t
 
 namespace DiffractivePartonDistributions
 
-variable {Flavor : Type} (D : DiffractivePartonDistributions Flavor)
+variable {Flavor : Type} [Fintype Flavor] (D : DiffractivePartonDistributions Flavor)
 
 /-- **The support in `(x, ξ)`.** At the parton's fraction `x` of the target's momentum, that is at
 `β = x / ξ`, a diffractive parton distribution vanishes unless `0 < x ≤ ξ ≤ 1` and `t ≤ 0`. -/
@@ -95,6 +100,14 @@ def slice (ξ t : ℝ) : PDF.Pdf Flavor := fun f β μ2 => D.val f β μ2 ξ t
 @[simp]
 theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
     D.slice ξ t f β μ2 = D.val f β μ2 ξ t := (rfl)
+
+/-- At fixed `(ξ, t)` there is exactly one family of physical densities in the domain of the scheme
+from which the diffractive parton distributions are obtained by the change of scheme. -/
+theorem existsUnique_transform_eq_slice (ξ t : ℝ) :
+    ∃! g, g ∈ D.scheme.domain ∧ D.scheme.transform g = D.slice ξ t := by
+  obtain ⟨g, hg, h⟩ := D.exists_transform_eq ξ t
+  exact ⟨g, ⟨hg, h⟩, fun g' hg' =>
+    D.scheme.isRenormalizationOn.injOn_transform hg'.1 hg (hg'.2.trans h.symm)⟩
 
 /-- At fixed `(ξ, t)`, a non-negative family of diffractive parton distributions is a family of
 parton densities in `β`: the support condition is that of the diffractive distributions. -/
