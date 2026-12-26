@@ -286,6 +286,17 @@ lemma golecBiernatWusthoffProfile_def (Qs s : ℝ) :
     golecBiernatWusthoffProfile 0 s = 0 := by
   simp [golecBiernatWusthoffProfile_def]
 
+/-- The profile's S-matrix is exponential in squared dipole size. -/
+@[simp] lemma one_sub_golecBiernatWusthoffProfile (Qs s : ℝ) :
+    1 - golecBiernatWusthoffProfile Qs s = Real.exp (-(Qs ^ 2 / 4 * s)) := by
+  rw [golecBiernatWusthoffProfile_def, sub_sub_cancel]
+
+/-- The Golec-Biernat-Wüsthoff profile is bounded above by one. -/
+lemma golecBiernatWusthoffProfile_le_one (Qs s : ℝ) :
+    golecBiernatWusthoffProfile Qs s ≤ 1 := by
+  rw [← sub_nonneg, one_sub_golecBiernatWusthoffProfile]
+  positivity
+
 /-- The Golec-Biernat-Wüsthoff profile is nonnegative at nonnegative squared sizes. -/
 lemma golecBiernatWusthoffProfile_nonneg (Qs : ℝ) {s : ℝ} (hs : 0 ≤ s) :
     0 ≤ golecBiernatWusthoffProfile Qs s := by
@@ -299,10 +310,15 @@ lemma golecBiernatWusthoffProfile_pos {Qs s : ℝ} (hQs : Qs ≠ 0) (hs : 0 < s)
   positivity
 
 /-- At fixed saturation scale the profile is differentiable in squared size. -/
-lemma differentiable_golecBiernatWusthoffProfile (Qs : ℝ) :
+@[fun_prop] lemma differentiable_golecBiernatWusthoffProfile (Qs : ℝ) :
     Differentiable ℝ (golecBiernatWusthoffProfile Qs) := by
   unfold golecBiernatWusthoffProfile
   fun_prop
+
+/-- At fixed saturation scale the profile is continuous in squared size. -/
+@[fun_prop] lemma continuous_golecBiernatWusthoffProfile (Qs : ℝ) :
+    Continuous (golecBiernatWusthoffProfile Qs) :=
+  (differentiable_golecBiernatWusthoffProfile Qs).continuous
 
 /-- The **Golec-Biernat-Wüsthoff amplitude** `N x y = 1 - exp (-Q_s² ‖x - y‖² / 4)` at
 saturation scale `Q_s`. It is colour transparent; for `Q_s ≠ 0` it saturates at one for a large
@@ -325,8 +341,7 @@ lemma golecBiernatWusthoff_def (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
 dipole size `‖x - y‖`. -/
 @[simp] lemma one_sub_golecBiernatWusthoff (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
     1 - golecBiernatWusthoff Qs x y = Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) := by
-  rw [golecBiernatWusthoff_def]
-  ring
+  rw [golecBiernatWusthoff_eq_profile, one_sub_golecBiernatWusthoffProfile]
 
 /-- The Golec-Biernat-Wüsthoff amplitude is colour transparent: a dipole of zero size does not
 scatter. -/
@@ -354,8 +369,8 @@ theorem isAdmissible_golecBiernatWusthoff (Qs : ℝ) :
     -- `Matrix.posSemidef_rexp_neg_mul_sq_norm` at `c = Q_s ^ 2 / 4`.
     rw [dipoleSMatrix_golecBiernatWusthoff]
     exact posSemidef_rexp_neg_mul_sq_norm (c := Qs ^ 2 / 4) (by positivity)
-  · rw [golecBiernatWusthoff_def]
-    linarith [Real.exp_pos (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2))]
+  · rw [golecBiernatWusthoff_eq_profile]
+    exact golecBiernatWusthoffProfile_le_one Qs _
 
 /-- At vanishing saturation scale the Golec-Biernat-Wüsthoff amplitude is the zero amplitude: the
 target is completely transparent. -/
