@@ -10,8 +10,9 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.Tensorial
 /-!
 # Continuity of the Lorentz action on Lorentz vectors
 
-Each Lorentz transformation acts continuously on `Lorentz.Vector d`: its action is Physlib's
-continuous linear map `Lorentz.Vector.actionCLM`.
+The Lorentz group acts continuously on `Lorentz.Vector d`, jointly in the Lorentz transformation
+and the vector: the action is the matrix-vector product on the components. Mathlib derives from
+this instance that each fixed Lorentz transformation acts continuously (`ContinuousConstSMul`).
 -/
 
 public section
@@ -19,11 +20,15 @@ public section
 namespace Lorentz
 namespace Vector
 
-/-- Each Lorentz transformation acts continuously on Lorentz vectors. -/
-instance {d : ℕ} : ContinuousConstSMul (LorentzGroup d) (Vector d) where
-  continuous_const_smul Λ := by
-    rw [← funext (actionCLM_apply Λ)]
-    exact (actionCLM Λ).continuous
+/-- The Lorentz group acts continuously on Lorentz vectors, jointly in the Lorentz transformation
+and the vector: the action is the matrix-vector product on the components. -/
+instance {d : ℕ} : ContinuousSMul (LorentzGroup d) (Vector d) where
+  continuous_smul := by
+    refine continuous_of_apply _ fun i => ?_
+    simp only [smul_eq_sum]
+    exact continuous_finsetSum _ fun j _ =>
+      ((continuous_subtypeVal.comp continuous_fst).matrix_elem i j).mul
+        ((coordCLM j).continuous.comp continuous_snd)
 
 end Vector
 end Lorentz
