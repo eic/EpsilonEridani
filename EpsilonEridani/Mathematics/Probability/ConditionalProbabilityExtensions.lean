@@ -27,8 +27,8 @@ variable {Ω : Type*} {m : MeasurableSpace Ω}
 /-- A function in `Lᵖ` of a measure is in `Lᵖ` of the measure conditioned on any set. The set need
 not be measurable, and its measure may be zero or infinite, in which case the conditioned measure
 is zero. -/
-theorem _root_.MeasureTheory.MemLp.cond {G : Type*} [NormedAddCommGroup G] {μ : Measure Ω}
-    {f : Ω → G} {p : ℝ≥0∞} (hf : MemLp f p μ) (s : Set Ω) :
+theorem _root_.MeasureTheory.MemLp.cond {ε : Type*} [TopologicalSpace ε] [ENorm ε] {μ : Measure Ω}
+    {f : Ω → ε} {p : ℝ≥0∞} (hf : MemLp f p μ) (s : Set Ω) :
     MemLp f p (ProbabilityTheory.cond μ s) := by
   rcases eq_or_ne (μ s) 0 with hs | hs
   · simp [cond_eq_zero_of_meas_eq_zero hs]
