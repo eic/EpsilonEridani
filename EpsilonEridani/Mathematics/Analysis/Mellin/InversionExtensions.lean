@@ -72,7 +72,8 @@ theorem _root_.MellinConvergent.mellinInv_mellin_ae_eq {σ : ℝ} {f : ℝ → E
 
 /-- If the Mellin transform converges absolutely on `Re s = σ`, its symmetrically truncated
 inverse tends to `f x` at each positive point `x` where `f` is differentiable. -/
-theorem tendsto_truncated_mellinInv_of_differentiableAt {f : ℝ → ℂ} {σ x : ℝ}
+theorem _root_.MellinConvergent.tendsto_truncated_mellinInv_of_differentiableAt
+    {f : ℝ → ℂ} {σ x : ℝ}
     (hf : MellinConvergent f σ) (hx : 0 < x) (hd : DifferentiableAt ℝ f x) :
     Tendsto (fun T : ℝ ↦ (1 / (2 * π) : ℂ) *
         ∫ y in -T..T, (x : ℂ) ^ (-((σ : ℂ) + y * I)) * mellin f ((σ : ℂ) + y * I))

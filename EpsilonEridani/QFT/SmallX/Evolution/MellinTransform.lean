@@ -7,8 +7,8 @@ module
 
 public import EpsilonEridani.QFT.SmallX.Dipole.Amplitude
 public import Mathlib.Analysis.MellinTransform
-import EpsilonEridani.Mathematics.Analysis.MellinInversionExtensions
-import EpsilonEridani.Mathematics.Analysis.MellinTransformExtensions
+import EpsilonEridani.Mathematics.Analysis.Mellin.InversionExtensions
+import EpsilonEridani.Mathematics.Analysis.Mellin.TransformExtensions
 import TauCeti.Analysis.MellinTransform.Dini
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 
@@ -153,7 +153,7 @@ theorem tendsto_truncatedBfklMellinInv_of_differentiableAt {c : ℝ}
     (hf : MellinConvergent f (-(c : ℂ))) (hs : 0 < s) (hd : DifferentiableAt ℝ f s) :
     Tendsto (truncatedBfklMellinInv (bfklMellin f) c s) atTop (𝓝 (f s)) := by
   have hf' : MellinConvergent f ((-c : ℝ) : ℂ) := by simpa only [ofReal_neg] using hf
-  exact (tendsto_truncated_mellinInv_of_differentiableAt hf' hs hd).congr
+  exact (hf'.tendsto_truncated_mellinInv_of_differentiableAt hs hd).congr
     fun T ↦ (truncatedBfklMellinInv_bfklMellin_eq f c s T).symm
 
 /-- The Golec-Biernat-Wüsthoff profile has an absolutely convergent BFKL transform for
@@ -185,7 +185,7 @@ theorem bfklMellin_golecBiernatWusthoffProfile_re_pos {Qs c : ℝ} (hQs : Qs ≠
   rw [bfklMellin_eq_mellin, ← ofReal_neg]
   have hu := mellinConvergent_golecBiernatWusthoffProfile Qs (γ := (c : ℂ))
     (by simpa only [ofReal_re] using hc)
-  exact mellin_re_pos_of_ae_pos (by simpa only [ofReal_neg] using hu)
+  exact MellinConvergent.mellin_re_pos_of_ae_pos (by simpa only [ofReal_neg] using hu)
     ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦ golecBiernatWusthoffProfile_pos hQs ht)
 
 /-- At distinct transverse endpoints, symmetric truncations of the inverse BFKL contour

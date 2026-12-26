@@ -23,7 +23,7 @@ namespace EpsilonEridani
 
 /-- At a real exponent, the convergent transform of a real profile that is positive almost
 everywhere on the positive half-line has strictly positive real part. -/
-theorem mellin_re_pos_of_ae_pos {u : ℝ → ℝ} {σ : ℝ}
+theorem _root_.MellinConvergent.mellin_re_pos_of_ae_pos {u : ℝ → ℝ} {σ : ℝ}
     (hu : MellinConvergent (fun t ↦ (u t : ℂ)) (σ : ℂ))
     (hpos : ∀ᵐ t ∂volume.restrict (Ioi 0), 0 < u t) :
     0 < (mellin (fun t ↦ (u t : ℂ)) (σ : ℂ)).re := by
