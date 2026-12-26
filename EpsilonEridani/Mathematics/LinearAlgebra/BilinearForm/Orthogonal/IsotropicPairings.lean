@@ -64,7 +64,7 @@ theorem sub_apply_mul_div_sq_le (hg : g.IsSymm) (hp : g p p ≠ 0)
 
 /-- In dimension greater than two, a symmetric nondegenerate form negative semidefinite on
 `p^⊥`, with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`. -/
-theorem exists_apply_self_neg_of_two_lt_finrank
+theorem exists_orthogonal_to_pair_apply_self_neg_of_two_lt_finrank
     (hg : g.IsSymm) (hnd : g.Nondegenerate) (hdim : 2 < Module.finrank K V)
     (hp : g p p ≠ 0) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
     ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
@@ -158,8 +158,8 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerat
   · rintro ⟨ℓ, hℓ, rfl, rfl⟩
     simpa only [hℓ, sub_zero] using sub_apply_mul_div_sq_le g (q := q) (ℓ := ℓ) hg hp.ne' hneg
   · intro h
-    obtain ⟨w, hpw, hqw, hww⟩ := exists_apply_self_neg_of_two_lt_finrank g hg hnd hdim hp.ne' hneg
-      (q := q)
+    obtain ⟨w, hpw, hqw, hww⟩ :=
+      exists_orthogonal_to_pair_apply_self_neg_of_two_lt_finrank g (q := q) hg hnd hdim hp.ne' hneg
     exact exists_isotropic_of_sq_le g hg hp hpw hqw hww h
 
 end EpsilonEridani.IsotropicPairings
