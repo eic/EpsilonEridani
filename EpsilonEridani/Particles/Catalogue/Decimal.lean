@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.PadicValNat
 public import Mathlib.Order.Setoid.Basic
+import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -96,6 +97,11 @@ theorem toRat_mk (m e : ℤ) : (⟨m, e⟩ : Decimal).toRat = m * (10 : ℚ) ^ e
 @[simp]
 theorem toRat_eq_zero_iff {d : Decimal} : d.toRat = 0 ↔ d.mantissa = 0 := by
   simp [toRat, zpow_ne_zero _ (by norm_num : (10 : ℚ) ≠ 0)]
+
+/-- A decimal has nonnegative value exactly when its mantissa is nonnegative. -/
+@[simp]
+theorem toRat_nonneg_iff {d : Decimal} : 0 ≤ d.toRat ↔ 0 ≤ d.mantissa := by
+  rw [toRat, mul_nonneg_iff_of_pos_right (zpow_pos (by norm_num) _), Int.cast_nonneg_iff]
 
 /-- Two decimals are equivalent when they have the same value: the equivalence relation on
 decimals is the kernel of `Decimal.toRat`. -/

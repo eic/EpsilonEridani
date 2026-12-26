@@ -436,6 +436,15 @@ theorem flavorBlindMatrix_gluon_antiquark (i : Flavor) :
 theorem flavorBlindMatrix_gluon_gluon :
     flavorBlindMatrix qq qg gq gg (gluon : Species Flavor) gluon = gg := (rfl)
 
+/-- The quark and antiquark rows of a flavour-blind matrix depend only on `qq` and `qg`. -/
+theorem flavorBlindMatrix_apply_of_ne_gluon (gq' gg' : R) {s : Species Flavor}
+    (hs : s ≠ gluon) (t : Species Flavor) :
+    flavorBlindMatrix qq qg gq gg s t = flavorBlindMatrix qq qg gq' gg' s t := by
+  cases s with
+  | quark i => cases t <;> rfl
+  | antiquark i => cases t <;> rfl
+  | gluon => exact (hs rfl).elim
+
 /-- A flavour-blind kernel is blind to charge conjugation in both indices: conjugating the row
 and the column species leaves every entry unchanged. -/
 @[simp]

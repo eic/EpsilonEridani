@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Dirac
 import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
+import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
 # Tensor structures of the quark GPD
@@ -114,13 +115,13 @@ theorem tensorGpdSandwich_apply (c : Fin 4 → ℂ) (a : {a : Vector 3 // ⟪n̂
 private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (c : Fin 4 → ℂ)
     (hc : tensorGpdSandwich K c = 0) : c 0 = 0 ∧ c 3 = (K.skewness : ℂ) * c 1 := by
-  obtain ⟨e, he, hep, hep', hen⟩ := K.exists_reflection_normal le_rfl
-  have hn : ⟪n̂, e⟫ₘ = 0 := by rwa [minkowskiProduct_symm]
-  have hp : ⟪K.p, e⟫ₘ = 0 := by rwa [minkowskiProduct_symm]
-  have hp' : ⟪K.pPrime, e⟫ₘ = 0 := by rwa [minkowskiProduct_symm]
+  obtain ⟨e, he, hp, horth⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by decide)
+      (by rw [K.minkowskiProduct_p_self]; positivity) ![n̂, K.pPrime]
+  have hn : ⟪n̂, e⟫ₘ = 0 := horth 0
+  have hp' : ⟪K.pPrime, e⟫ₘ = 0 := horth 1
   have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simp [K.avgMomentum_def, hp, hp']
   have hΔ : ⟪K.delta, e⟫ₘ = 0 := by simp [K.delta_def, hp, hp']
-  have hs := K.minkowskiProduct_self_neg_of_orthogonal_p hm he hep
   have hmC := Complex.ofReal_ne_zero.mpr hm
   have hσ : I • endEquivMatrix (sigmaMatrix n̂ e) = -(N * slash e) := by
     rw [sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero hn, map_smul,
@@ -131,7 +132,8 @@ private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
     rw [tensorGpdVertex_apply, hσ, K.minkowskiProduct_delta_normalizedLightConeDirection_eq, hP, hΔ]
     simp [add_mul, smul_smul]
     module
-  have hcomm := diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero hep
+  have hcomm := diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
+    ((minkowskiProduct_symm e K.p).trans hp)
   have hmove : slash e * S₂ = -diracMassShellNumerator K.p (-M) * slash e := by
     simp only [diracMassShellNumerator_def, mul_add, add_mul, mul_smul_comm, smul_mul_assoc,
       hcomm, mul_one, one_mul, Complex.ofReal_neg, neg_add, neg_mul, _root_.neg_smul]
@@ -142,7 +144,7 @@ private theorem tensorGpd_coeff_zero_of_orthogonal (hm : M ≠ 0)
   simp only [zero_mul, mul_assoc, diracSlash_mul_self, mul_smul_comm, mul_one, mul_neg] at hz'
   have hzero : S₁ * ((-c 0) • N + (((K.skewness : ℂ) * c 1 - c 3) / (M : ℂ)) • 1) *
       diracMassShellNumerator K.p (-M) = 0 := by
-    have hne := Complex.ofReal_ne_zero.mpr hs.ne
+    have hne := Complex.ofReal_ne_zero.mpr (he.trans_ne (neg_ne_zero.mpr one_ne_zero))
     simpa only [smul_eq_zero, hne, false_or, neg_eq_zero, ← mul_assoc] using hz'
   have hcoeff := (K.diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff ht _ _).1 hzero
   exact ⟨neg_eq_zero.mp hcoeff.1,

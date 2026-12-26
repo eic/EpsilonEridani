@@ -21,8 +21,9 @@ paired with its decoded values. Every stored row parses to its recorded decoded 
 
 On charged meson rows, a populated `quantum_c` column gives the neutral member's C-parity.
 The `quantum_g` column gives the multiplet's G-parity. The table retains both source columns.
-The catalogue join should omit C-parity for charged states. The theorem
-`quantumNumberEntries_charged_cColumn_keys` enumerates the affected Monte Carlo numbers.
+The catalogue join `MassWidth.ChargeState.record?` leaves the C-parity of charged states absent.
+The theorem `quantumNumberEntries_charged_cColumn_keys` enumerates the affected Monte Carlo
+numbers.
 
 The PDG data are licensed under CC BY 4.0.
 Data source: F. Takahashi et al. (Particle Data Group), *Review of Particle Physics*,
