@@ -34,8 +34,9 @@ polarization vector `E`, where `E·p = 0` and `E*·E = -M²`, it is
 
 * `PolarizationTriad.sum_apply_smul_e`: completeness of the polarization vectors.
 * `PolarizationTriad.tensorPolarization_eq_sum_tracelessProduct`: the tensor polarization of `ρ` is
-  the sum of the symmetric traceless products of `eᵢ` and `eⱼ` with coefficients `Re ρᵢⱼ`, which for
-  a pure state is the tensor `T_{μν}` above.
+  the sum of the symmetric traceless products of `eᵢ` and `eⱼ` with coefficients `Re ρᵢⱼ`.
+* `PolarizationTriad.tensorPolarization_vecMulVec_star`: for a pure state it is the tensor `T_{μν}`
+  above, written with the real and imaginary parts of the polarization vector.
 * `PolarizationTriad.tensorPolarization_mem_tracelessSelfAdjointSubmodule`: the tensor polarization
   is self-adjoint, traceless and annihilates `p`.
 
@@ -133,9 +134,7 @@ lemma sum_apply_smul_e (hSymm : g.IsSymm) (hp : g p p ≠ 0) (hV : Module.finran
 
 /-- **The tensor polarization in terms of symmetric traceless products.** In four dimensions it is
 the sum over `i` and `j` of the symmetric traceless products of `eᵢ` and `eⱼ` with coefficients
-`Re ρᵢⱼ`. For the pure state
-`ρᵢⱼ = cᵢ c̄ⱼ` of polarization vector `E = ∑ᵢ cᵢ eᵢ`, where the `cᵢ` are complex and `∑ᵢ |cᵢ|² = 1`,
-the sum is `Re (E* ⊗ E) + (M² - p ⊗ p) / 3`. -/
+`Re ρᵢⱼ`. -/
 theorem tensorPolarization_eq_sum_tracelessProduct (hSymm : g.IsSymm) (hp : g p p ≠ 0)
     (hV : Module.finrank ℝ V = 4) :
     E.tensorPolarization ρ = ∑ i, ∑ j, (ρ i j).re • g.tracelessProduct p (E.e i) (E.e j) := by
@@ -148,6 +147,21 @@ theorem tensorPolarization_eq_sum_tracelessProduct (hSymm : g.IsSymm) (hp : g p 
   simp
   linear_combination (norm := (match_scalars <;> field_simp <;> ring))
     (-((ρ 0 0).re + (ρ 1 1).re + (ρ 2 2).re) / 3) • h
+
+/-- **The tensor polarization of a pure state.** Let `c` be the complex amplitudes of the state and
+`E = ∑ᵢ cᵢ eᵢ` its polarization vector. In four dimensions the tensor polarization is the sum of the
+symmetric traceless products of the real part of `E` with itself and of the imaginary part of `E`
+with itself. For `∑ᵢ |cᵢ|² = 1` this is `Re (E* ⊗ E) + (M² - p ⊗ p) / 3`. -/
+theorem tensorPolarization_vecMulVec_star (hSymm : g.IsSymm) (hp : g p p ≠ 0)
+    (hV : Module.finrank ℝ V = 4) (c : Fin 3 → ℂ) :
+    E.tensorPolarization (Matrix.vecMulVec c (star c)) =
+      g.tracelessProduct p (∑ i, (c i).re • E.e i) (∑ i, (c i).re • E.e i)
+        + g.tracelessProduct p (∑ i, (c i).im • E.e i) (∑ i, (c i).im • E.e i) := by
+  rw [E.tensorPolarization_eq_sum_tracelessProduct _ hSymm hp hV]
+  simp only [Fin.sum_univ_three, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    Matrix.vecMulVec_apply, Pi.star_apply, Complex.star_def, Complex.mul_re, Complex.conj_re,
+    Complex.conj_im]
+  module
 
 /-- In four dimensions the tensor polarization of the pure state with polarization vector `eₖ` is
 the symmetric traceless product `eₖ ⊗ eₖ + (M² - p ⊗ p) / 3` of `eₖ` with itself. -/

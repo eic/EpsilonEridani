@@ -36,6 +36,9 @@ polarization `E ⊗ E + (M² - p ⊗ p) / 3` of the state.
 
 * `LinearMap.BilinForm.tracelessProduct_mem_tracelessSelfAdjointSubmodule`: for vectors orthogonal
   to `p` the product is self-adjoint, traceless and annihilates `p`.
+* `LinearMap.BilinForm.iIsOrtho.eq_sum_erase_smul_tracelessProduct`: conversely, a self-adjoint
+  traceless endomorphism that annihilates `p` is a combination of the products of the vectors of an
+  orthogonal basis of the complement of `p`.
 * `LinearMap.BilinForm.iIsOrtho.sum_erase_inv_smul_tracelessProduct_self`: the products of the
   vectors of an orthogonal basis of the complement of `p` with themselves, weighted by their inverse
   norms, add up to zero.
@@ -105,6 +108,63 @@ theorem tracelessProduct_mem_tracelessSelfAdjointSubmodule [FiniteDimensional K 
     ring
   · rw [tracelessProduct_apply_apply, hSymm.eq a, hSymm.eq b, ha, hb, div_self hp]
     simp
+
+/-- A multiple of the symmetric traceless product on a vector, with the multiple distributed over
+the two rank-one parts and the trace part. -/
+private lemma smul_tracelessProduct_apply_apply (g : BilinForm K V) (p a b v : V) (c : K) :
+    c • g.tracelessProduct p a b v = (2⁻¹ : K) • ((c * g a v) • b + (c * g b v) • a)
+      - (c * g a b) • ((finrank K V - 1 : K)⁻¹ • (v - (g p v / g p p) • p)) := by
+  rw [tracelessProduct_apply_apply]
+  module
+
+/-- Let `b` be an orthogonal basis of non-null vectors, one of which is `p = b i₀`. A self-adjoint
+traceless endomorphism that annihilates `p` is a combination of the symmetric traceless products of
+the other basis vectors, with its components in the basis as coefficients. -/
+theorem iIsOrtho.eq_sum_erase_smul_tracelessProduct {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [NeZero (2 : K)] {g : BilinForm K V} (hSymm : g.IsSymm) {b : Basis ι K V} (hb : g.iIsOrtho b)
+    (hb₀ : ∀ i, g (b i) (b i) ≠ 0) {i₀ : ι} {A : End K V}
+    (hA : A ∈ g.tracelessSelfAdjointSubmodule (b i₀)) :
+    A = ∑ i ∈ Finset.univ.erase i₀, ∑ j ∈ Finset.univ.erase i₀,
+      (g (A (b i)) (b j) / (g (b i) (b i) * g (b j) (b j))) •
+        g.tracelessProduct (b i₀) (b i) (b j) := by
+  obtain ⟨hsa, htr, h0⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp hA
+  have h2 : (2 : K) ≠ 0 := two_ne_zero
+  have hs (i j : ι) : g (A (b i)) (b j) = g (A (b j)) (b i) := by rw [hsa, hSymm.eq]
+  obtain ⟨c, hc⟩ : ∃ c : ι → ι → K, ∀ i j,
+      g (A (b i)) (b j) / (g (b i) (b i) * g (b j) (b j)) = c i j := ⟨_, fun _ _ => rfl⟩
+  have hcs (i j : ι) : c i j = c j i := by rw [← hc, ← hc, hs, mul_comm]
+  -- The components along `p` vanish, so the sums may run over the whole basis.
+  have hc₀ (j : ι) : c i₀ j = 0 := by simp [← hc, h0]
+  have hsum (i : ι) : ∑ j ∈ Finset.univ.erase i₀, c i j • g.tracelessProduct (b i₀) (b i) (b j) =
+      ∑ j, c i j • g.tracelessProduct (b i₀) (b i) (b j) :=
+    Finset.sum_erase _ (by rw [hcs, hc₀, zero_smul])
+  simp only [hc, hsum]
+  rw [Finset.sum_erase _ (by simp [hc₀])]
+  ext v
+  -- The two rank-one parts of the products each add up to `A v`.
+  have hi (i : ι) : ∑ j, (c i j * g (b i) v) • b j = (g (b i) v / g (b i) (b i)) • A (b i) := by
+    conv_rhs => rw [← hb.sum_div_smul_basis hb₀ (A (b i)), Finset.smul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← hc, hSymm.eq (b j) (A (b i)), smul_smul]
+    congr 1
+    ring
+  have h₁ : ∑ i, ∑ j, (c i j * g (b i) v) • b j = A v := by
+    simp only [hi, ← map_smul, ← map_sum, hb.sum_div_smul_basis hb₀]
+  have h₂ : ∑ i, ∑ j, (c i j * g (b j) v) • b i = A v := by
+    rw [Finset.sum_comm, ← h₁]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [hcs]
+  -- The trace parts add up to the trace of `A`, which vanishes.
+  have h₃ : ∑ i, ∑ j, c i j * g (b i) (b j) = 0 := by
+    rw [← htr, hb.trace_eq_sum_div hb₀]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_eq_single i (fun j _ hj => by rw [iIsOrtho_def.mp hb i j hj.symm, mul_zero])
+      (by simp), ← hc, hSymm.eq (b i) (A (b i))]
+    have := hb₀ i
+    field_simp
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_tracelessProduct_apply_apply,
+    Finset.sum_sub_distrib, ← Finset.smul_sum, Finset.sum_add_distrib, h₁, h₂]
+  simp only [← Finset.sum_smul, h₃, zero_smul, sub_zero]
+  rw [← two_smul K (A v), inv_smul_smul₀ h2]
 
 /-- Let `b` be an orthogonal basis of non-null vectors, one of which is `p = b i₀`. The symmetric
 traceless products of the other basis vectors with themselves, weighted by the inverse norms

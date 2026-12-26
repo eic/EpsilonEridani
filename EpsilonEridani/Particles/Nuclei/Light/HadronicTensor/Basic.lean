@@ -64,8 +64,8 @@ throughout: no scaling limit is taken.
 * `fromB1B2B3B4_apply_of_spectator`, `fromB1B2B3B4_apply_pTransverse_of_spectator`,
   `fromB1B2B3B4_apply_pTransverse_self`: the components on the spectator directions and on `p_T`.
 * `fromB1B2B3B4_zero_projection_sub_average`: the difference between the transverse component of
-  the hadronic tensor at zero spin projection along the probe and its average over the spin
-  projections `±1` is `b₁`, up to explicit corrections in `M²`.
+  the hadronic tensor, divided by `M²`, at zero spin projection along the probe and its average over
+  the spin projections `±1` is `b₁`, up to explicit corrections in `M²`.
 
 ## References
 

@@ -121,21 +121,6 @@ private lemma apply_self_ne_zero (i : Fin 4) :
 private lemma exists_basis : ∃ b : Module.Basis (Fin 4) ℝ V, ⇑b = ![K.p, z, e₁, e₂] :=
   F.iIsOrtho.exists_basis_coe_eq F.apply_self_ne_zero (by rw [F.finrank, Fintype.card_fin])
 
-private lemma expand (v : V) : v = (g K.p v / g K.p K.p) • K.p + (g z v / g z z) • z
-    + (g e₁ v / g e₁ e₁) • e₁ + (g e₂ v / g e₂ e₂) • e₂ := by
-  obtain ⟨b, hb⟩ := F.exists_basis
-  have h := LinearMap.BilinForm.iIsOrtho.sum_div_smul_basis (b := b) (hb ▸ F.iIsOrtho)
-    (hb ▸ F.apply_self_ne_zero) v
-  simpa [hb, Fin.sum_univ_four] using h.symm
-
-private lemma ext_of_apply {A A' : End ℝ V} (h₀ : A K.p = A' K.p) (hz : A z = A' z)
-    (h₁ : A e₁ = A' e₁) (h₂ : A e₂ = A' e₂) : A = A' := by
-  obtain ⟨b, hb⟩ := F.exists_basis
-  refine b.ext fun i => ?_
-  rw [hb]
-  fin_cases i
-  exacts [h₀, hz, h₁, h₂]
-
 private lemma trace_eq (A : End ℝ V) : LinearMap.trace ℝ V A = g K.p (A K.p) / g K.p K.p
     + g z (A z) / g z z + g e₁ (A e₁) / g e₁ e₁ + g e₂ (A e₂) / g e₂ e₂ := by
   obtain ⟨b, hb⟩ := F.exists_basis
@@ -181,29 +166,20 @@ private lemma eq_sum : A = (g (A z) z / g z z ^ 2) • g.tracelessProduct K.p z 
       + (2 * g (A z) e₁ / (g z z * g e₁ e₁)) • g.tracelessProduct K.p z e₁
       + (2 * g (A z) e₂ / (g z z * g e₂ e₂)) • g.tracelessProduct K.p z e₂
       + (2 * g (A e₁) e₂ / (g e₁ e₁ * g e₂ e₂)) • g.tracelessProduct K.p e₁ e₂ := by
-  have hpp := F.pp
-  have hzz := F.zz
-  have h₁ := F.n₁
-  have h₂ := F.n₂
-  have htr := F.trace_relation hA
-  obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
-  have hp (v : V) : g K.p (A v) = 0 := by rw [← hsa, h0]; simp
+  obtain ⟨hsa, -, -⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
   have h1z : g (A e₁) z = g (A z) e₁ := by rw [hsa, F.symm.eq]
   have h2z : g (A e₂) z = g (A z) e₂ := by rw [hsa, F.symm.eq]
   have h21 : g (A e₂) e₁ = g (A e₁) e₂ := by rw [hsa, F.symm.eq]
-  have hx (v : V) : A v = (g (A v) z / g z z) • z + (g (A v) e₁ / g e₁ e₁) • e₁
-      + (g (A v) e₂ / g e₂ e₂) • e₂ := by
-    simpa [hp, F.symm.eq z, F.symm.eq e₁, F.symm.eq e₂] using F.expand (A v)
-  refine F.ext_of_apply ?_ ?_ ?_ ?_
-  · simp [LinearMap.BilinForm.tracelessProduct_apply_apply, h0, hpp, F.symm.eq _ K.p, F.pz, F.p₁,
-      F.p₂]
-  all_goals
-    conv_lhs => rw [hx]
-    simp only [LinearMap.add_apply, LinearMap.smul_apply,
-      LinearMap.BilinForm.tracelessProduct_apply_apply, F.finrank, F.pz, F.p₁, F.p₂, F.z₁,
-      F.z₂, F.e₁₂, F.e₂₁, F.symm.eq e₁ z, F.symm.eq e₂ z, h1z, h2z, h21]
-    match_scalars <;> field_simp at htr ⊢ <;>
-      first | linear_combination 2 * htr | ring1
+  obtain ⟨b, hb⟩ := F.exists_basis
+  have h := LinearMap.BilinForm.iIsOrtho.eq_sum_erase_smul_tracelessProduct (b := b) (i₀ := 0)
+    F.symm (hb ▸ F.iIsOrtho) (hb ▸ F.apply_self_ne_zero) (by simpa [hb] using hA)
+  rw [show Finset.univ.erase (0 : Fin 4) = {1, 2, 3} by decide] at h
+  simp only [hb, Finset.sum_insert, Finset.sum_singleton, Finset.mem_insert, Finset.mem_singleton,
+    Fin.reduceEq, or_self, not_false_eq_true, Matrix.cons_val, h1z, h2z, h21,
+    LinearMap.BilinForm.tracelessProduct_comm F.symm _ e₁ z,
+    LinearMap.BilinForm.tracelessProduct_comm F.symm _ e₂ z,
+    LinearMap.BilinForm.tracelessProduct_comm F.symm _ e₂ e₁] at h
+  linear_combination (norm := (match_scalars <;> ring)) h
 
 end CovariantFrame
 
