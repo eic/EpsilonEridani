@@ -42,10 +42,14 @@ non-negative rate integrable between each scale below `T` and `T`:
 
 No continuity of the rate is assumed. An emission process below `T` restricts to one below any
 lower scale (`restrict_emissionIntensity_Iic`), so the statements apply to the first emission below
-each scale of a single process. As the hard scale varies the laws form the kernel
-`thinnedKernel K K` (`thinnedKernel_self_eq_map_poissonLaw`), the proposal step of the veto
-algorithm, which is a Markov kernel when the integrated rate diverges
-(`isMarkovKernel_thinnedKernel_self`).
+each scale of a single process.
+
+As the hard scale varies the laws form the kernel `thinnedKernel K K`, the proposal step of the veto
+algorithm. The kernel statements assume the rate measurable and integrable on every bounded
+interval. For a rate non-negative below `T` whose integral diverges as the scale falls, the value
+of the kernel at `T` is the law of the first emission (`thinnedKernel_self_eq_map_poissonLaw`). For
+a non-negative rate with that divergence it is a Markov kernel
+(`EpsilonEridani.QFT.Shower.isMarkovKernel_thinnedKernel_self`).
 
 ## Main definitions
 
@@ -117,13 +121,6 @@ theorem restrict_emissionIntensity_Iic {S : ℝ} (hS : S ≤ T) :
     Measure.restrict_restrict measurableSet_Iic, Iic_inter_Iic, inf_eq_left.2 hS,
     emissionIntensity_def]
 
-/-- A rate non-negative below the hard scale is almost everywhere non-negative between a scale and
-the hard scale, where its value at the hard scale is not constrained. -/
-private theorem ae_nonneg_restrict_Ioc (hK0 : ∀ t < T, 0 ≤ K t) (x : ℝ) :
-    0 ≤ᵐ[volume.restrict (Ioc x T)] K := by
-  rw [← restrict_congr_set Ioo_ae_eq_Ioc]
-  exact ae_restrict_of_forall_mem measurableSet_Ioo fun t ht => hK0 t ht.2
-
 /-- The mean number of emissions between a scale `x` and the hard scale is the integral of the
 rate, for a rate non-negative below the hard scale and integrable between the two. -/
 theorem emissionIntensity_Ioc (hK0 : ∀ t < T, 0 ≤ K t) (hK : IntervalIntegrable K volume x T)
@@ -131,7 +128,7 @@ theorem emissionIntensity_Ioc (hK0 : ∀ t < T, 0 ≤ K t) (hK : IntervalIntegra
   rw [emissionIntensity_apply measurableSet_Ioc, inter_eq_left.2 Ioc_subset_Iic_self,
     intervalIntegral.integral_of_le hx,
     ofReal_integral_eq_lintegral_ofReal ((intervalIntegrable_iff_integrableOn_Ioc_of_le hx).1 hK)
-      (ae_nonneg_restrict_Ioc hK0 x)]
+      (ae_nonneg_restrict_Ioc fun t ht => hK0 t ht.2)]
 
 /-- The exponential of minus the mean number of emissions above `x` is the Sudakov factor. -/
 private theorem expNeg_emissionIntensity_Ioc (hK0 : ∀ t < T, 0 ≤ K t)
@@ -140,7 +137,7 @@ private theorem expNeg_emissionIntensity_Ioc (hK0 : ∀ t < T, 0 ≤ K t)
       ENNReal.ofReal (sudakov K x T) := by
   have hnn : 0 ≤ ∫ t in x..T, K t := by
     rw [intervalIntegral.integral_of_le hx]
-    exact integral_nonneg_of_ae (ae_nonneg_restrict_Ioc hK0 x)
+    exact integral_nonneg_of_ae (ae_nonneg_restrict_Ioc fun t ht => hK0 t ht.2)
   rw [emissionIntensity_Ioc hK0 hK hx, ENNReal.coe_expNeg_ofReal hnn, sudakov]
 
 /-! ### The first emission -/
@@ -243,21 +240,10 @@ theorem hasLaw_toReal_lastOccurrence (hK0 : ∀ t < T, 0 ≤ K t)
 
 /-! ### The kernel of the first emission -/
 
-/-- `emissionLaw K T` is a probability measure for a rate non-negative below the hard scale and
-integrable between each scale below it and the hard scale, whose integral diverges as the scale
-falls. -/
-theorem isProbabilityMeasure_emissionLaw_of_intervalIntegrable (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
-    IsProbabilityMeasure (emissionLaw K T) :=
-  (hasLaw_toReal_lastOccurrence hK0 hK hdiv
-    (isPoissonRandomMeasure_poissonLaw (emissionIntensity K T))).isProbabilityMeasure_iff.1
-      inferInstance
-
-/-- **The kernel from the hard scale to the first emission scale.** For a locally integrable rate
-whose integral diverges as the scale falls, the value at `T` of `thinnedKernel K K` is the law of
-the first emission scale of the emission process below `T`, realised on Tau Ceti's sampling law of
-that process. -/
+/-- **The kernel from the hard scale to the first emission scale.** For a measurable,
+locally integrable rate, non-negative below `T`, whose integral diverges as the scale falls, the
+value at `T` of `thinnedKernel K K` is the law of the first emission scale of the emission process
+below `T`, realised on Tau Ceti's sampling law of that process. -/
 theorem thinnedKernel_self_eq_map_poissonLaw (hKm : Measurable K)
     (hKi : ∀ a b, IntervalIntegrable K volume a b) (hK0 : ∀ t < T, 0 ≤ K t)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
@@ -266,19 +252,6 @@ theorem thinnedKernel_self_eq_map_poissonLaw (hKm : Measurable K)
   rw [thinnedKernel_self hKm hKi]
   exact (hasLaw_toReal_lastOccurrence hK0 (fun t _ => hKi t T) hdiv
     (isPoissonRandomMeasure_poissonLaw (emissionIntensity K T))).map_eq.symm
-
-/-- The kernel from the hard scale to the first emission scale is a Markov kernel, for a
-non-negative locally integrable rate whose integral diverges as the scale falls. Divergence of the
-integral up to one scale `T` is enough. -/
-theorem isMarkovKernel_thinnedKernel_self (hKm : Measurable K)
-    (hKi : ∀ a b, IntervalIntegrable K volume a b) (hK0 : ∀ t, 0 ≤ K t)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
-    IsMarkovKernel (thinnedKernel K K) := by
-  refine ⟨fun S => ?_⟩
-  rw [thinnedKernel_self hKm hKi]
-  exact isProbabilityMeasure_emissionLaw_of_intervalIntegrable (fun t _ => hK0 t)
-    (fun t _ => hKi t S)
-    (tendsto_integral_atBot_atTop_of_intervalIntegrable (fun t _ => hKi t T) (hKi T S) hdiv)
 
 /-! ### The constant rate -/
 

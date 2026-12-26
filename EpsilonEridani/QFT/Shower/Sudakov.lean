@@ -74,7 +74,7 @@ the coordinates listed smallest first,
 the region is empty when `n ≥ 1`, while the iterated integral is signed.
 
 Everything in this file is an identity between real numbers: there is no probability space here.
-`EpsilonEridani.QFT.Shower.EmissionProcess` supplies one: for the Poisson process of emissions with
+`EpsilonEridani.QFT.Shower.Emission.Process` supplies one: for the Poisson process of emissions with
 intensity `K`, `EpsilonEridani.QFT.Shower.measure_apply_Ioc_eq_zero_eq_sudakov` proves that the
 Sudakov factor is the probability of no emission between the two scales.
 `EpsilonEridani.QFT.Shower.Veto` models the veto algorithm, for continuous kernels, as a
@@ -249,9 +249,8 @@ lemma continuousOn_sudakov_of_continuousOn {K : ℝ → ℝ} {T : ℝ}
 itself, at a point `t` where the kernel is continuous, for a kernel that is integrable between
 `t` and `T` and strongly measurable near `t`.
 
-This makes the Sudakov factor the primitive of `K t * sudakov K t T`; see
-`EpsilonEridani.QFT.Shower.integral_Iic_mul_sudakov` and
-`EpsilonEridani.QFT.Shower.emissionLaw_Iic` for its use as one. -/
+This makes the Sudakov factor a primitive of `K t * sudakov K t T`. The integrated form,
+`EpsilonEridani.QFT.Shower.integral_mul_sudakov`, needs no continuity of the kernel. -/
 lemma hasDerivAt_sudakov {K : ℝ → ℝ} {t T : ℝ}
     (hint : IntervalIntegrable K MeasureTheory.volume t T)
     (hmeas : StronglyMeasurableAtFilter K (nhds t)) (hcont : ContinuousAt K t) :

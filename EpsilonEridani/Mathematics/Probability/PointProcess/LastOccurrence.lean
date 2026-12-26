@@ -15,9 +15,12 @@ import TauCeti.Probability.PointProcess.Poisson.Laplace
 /-!
 # The last occurrence before a time
 
-For a counting measure `μ` on the real line, `μ.lastOccurrence T` is the largest occurrence at or
-before `T`, as an extended real: it is `⊥` when `μ` has no occurrence there. It is defined for
-every measure, as the supremum of the times `t` for which `(t, T]` has mass at least one.
+For a counting measure `μ` on the real line, `μ.lastOccurrence T` is the supremum of the occurrences
+at or before `T`, as an extended real: it is `⊥` when `μ` has no occurrence there. It is the largest
+occurrence when there is a largest, for example when `μ` is finite on some `(t, T]` that contains an
+occurrence; occurrences that accumulate from below have a supremum that need not be one of them. It
+is defined for every measure, as the supremum of the times `t` for which `(t, T]` has mass at least
+one.
 
 This is the quantity met first when the line is read *downward* from `T`, as an ordered cascade
 reads its evolution scale. `MeasureTheory.Measure.occurrenceTime` of Tau Ceti is the counterpart
@@ -35,6 +38,9 @@ For a Poisson random measure with σ-finite intensity `Λ`, the last occurrence 
 
 * `MeasureTheory.Measure.IsIntegerValued.lastOccurrence_le_iff`: for an integer-valued measure the
   last occurrence before `T` is at most `x` exactly when `(x, T]` is null.
+* `MeasureTheory.Measure.IsIntegerValued.one_le_apply_singleton_of_lastOccurrence_eq`: a real last
+  occurrence `s` is an occurrence, for an integer-valued measure finite on some `(t, T]` with
+  `t < s`.
 * `MeasureTheory.Measure.measurable_lastOccurrence`: the last occurrence depends measurably on the
   measure.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrence_le` and
@@ -87,6 +93,15 @@ theorem lastOccurrence_le (μ : Measure ℝ) (T : ℝ) : μ.lastOccurrence T ≤
 theorem lastOccurrence_ne_top (μ : Measure ℝ) (T : ℝ) : μ.lastOccurrence T ≠ ⊤ :=
   ((lastOccurrence_le μ T).trans_lt (EReal.coe_lt_top T)).ne
 
+/-- A larger measure has a later last occurrence before `T`. -/
+theorem lastOccurrence_mono {ν : Measure ℝ} (h : μ ≤ ν) (T : ℝ) :
+    μ.lastOccurrence T ≤ ν.lastOccurrence T :=
+  iSup₂_le fun _ ht => le_lastOccurrence (ht.trans (h _))
+
+/-- The last occurrence before `T` increases with `T`. -/
+theorem monotone_lastOccurrence (μ : Measure ℝ) : Monotone μ.lastOccurrence := fun _ _ hTS =>
+  iSup₂_le fun _ ht => le_lastOccurrence (ht.trans (measure_mono (Ioc_subset_Ioc_right hTS)))
+
 /-- Only the part of the measure at or before `T` enters the last occurrence before `T`. -/
 @[simp]
 theorem lastOccurrence_restrict_Iic (μ : Measure ℝ) (T : ℝ) :
@@ -130,6 +145,31 @@ theorem IsIntegerValued.lastOccurrence_le_iff (hμ : μ.IsIntegerValued) :
     exact mem_iUnion.2 ⟨n, hn, hs.2⟩
   · have h0 := measure_mono_null (Ioc_subset_Ioc_left (EReal.coe_lt_coe_iff.1 hxt).le) h
     simp [h0] at ht
+
+/-- **A real last occurrence is an occurrence.** If the last occurrence before `T` of an
+integer-valued measure is the time `s`, and the measure is finite on `(t, T]` for some `t < s`, then
+it has an atom at `s`. The finiteness excludes occurrences that accumulate at `s` from below. -/
+theorem IsIntegerValued.one_le_apply_singleton_of_lastOccurrence_eq (hμ : μ.IsIntegerValued)
+    {s t : ℝ} (hs : μ.lastOccurrence T = s) (hts : t < s) (ht : μ (Ioc t T) ≠ ∞) :
+    1 ≤ μ {s} := by
+  have hsT : s ≤ T := EReal.coe_le_coe_iff.1 (hs ▸ lastOccurrence_le μ T)
+  obtain ⟨u, hu, hus, hlim⟩ := exists_seq_strictMono_tendsto' hts
+  -- The sets `(u n, T]` have mass at least one and decrease to `[s, T]`, and `(s, T]` is null.
+  have hInter : ⋂ n, Ioc (u n) T = {s} ∪ Ioc s T := by
+    rw [singleton_union, insert_left_Ioc hsT]
+    ext y
+    simp only [mem_iInter, mem_Ioc, mem_Icc, forall_and, forall_const]
+    exact and_congr_left fun _ => ⟨fun h => le_of_tendsto' hlim fun n => (h n).le,
+      fun h n => (hus n).2.trans_le h⟩
+  have hmeas : Tendsto (fun n => μ (Ioc (u n) T)) atTop (𝓝 (μ (⋂ n, Ioc (u n) T))) :=
+    tendsto_measure_iInter_atTop (fun _ => measurableSet_Ioc.nullMeasurableSet)
+      (fun _ _ hmn => Ioc_subset_Ioc_left (hu.monotone hmn))
+      ⟨0, measure_ne_top_of_subset (Ioc_subset_Ioc_left (hus 0).1.le) ht⟩
+  calc 1 ≤ μ (⋂ n, Ioc (u n) T) := ge_of_tendsto' hmeas fun n => by
+        obtain ⟨v, hv, hv1⟩ := lt_lastOccurrence_iff.1 (hs ▸ EReal.coe_lt_coe_iff.2 (hus n).2)
+        exact hv1.trans (measure_mono (Ioc_subset_Ioc_left (EReal.coe_lt_coe_iff.1 hv).le))
+    _ ≤ μ {s} + μ (Ioc s T) := hInter ▸ measure_union_le _ _
+    _ = μ {s} := by rw [hμ.lastOccurrence_le_iff.1 hs.le, add_zero]
 
 /-- An integer-valued measure has no last occurrence before `T` exactly when it has no occurrence
 at or before `T`. -/

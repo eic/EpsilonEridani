@@ -253,9 +253,8 @@ theorem tsum_mul_vetoBranchKernel_const_mul_apply_univ (hK : Continuous K) (hK0 
     {c T : ℝ} (hc : 1 ≤ c) (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     ∑' n : ℕ, (n : ℝ≥0∞) * vetoBranchKernel K (fun t => c * K t) n T univ =
       ENNReal.ofReal (c - 1) := by
-  have := isProbabilityMeasure_emissionLaw (fun t _ => hK0 t)
-    (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK.continuousOn ht)
-    (continuousOn_sudakov_of_continuousOn hK.continuousOn T self_mem_Iic) hdiv
+  have := isProbabilityMeasure_emissionLaw_of_continuousOn hK.continuousOn
+    (fun t _ => hK0 t) hdiv
   rw [tsum_mul_vetoBranchKernel_apply_univ hK (by fun_prop) hK0
       (fun t => le_mul_of_one_le_left (hK0 t) hc) hdiv,
     thinnedKernel_const_mul_sub hK.measurable (fun a b => hK.intervalIntegrable a b) c T

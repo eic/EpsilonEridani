@@ -26,6 +26,8 @@ beyond continuity from the left.
   step shared by the statements below.
 * `EpsilonEridani.integral_eq_sub_of_hasDerivAt_of_nonneg`: the integral of a non-negative
   derivative is the increment of its primitive.
+* `EpsilonEridani.intervalIntegrable_of_hasDerivAt_of_nonneg`: a non-negative derivative below `b`
+  is interval integrable between every `t ≤ b` and `b`.
 * `EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto`: the integral
   `∫_t^b f` tends to `+∞` as `t → -∞`, for a non-negative `f` whose primitive `F` below `b`
   tends to `-∞`.
@@ -68,6 +70,17 @@ theorem integral_eq_sub_of_hasDerivAt_of_nonneg (ht : t ≤ b) (hcont : Continuo
   intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht hcont hF
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le ht).2
       (intervalIntegral.integrableOn_deriv_of_nonneg hcont hF hf0))
+
+/-- **A non-negative derivative is interval integrable up to `b`.** For `f` non-negative with
+primitive `F` below `b`, `F` continuous from the left at `b`, `f` is interval integrable between
+every `t ≤ b` and `b`. -/
+theorem intervalIntegrable_of_hasDerivAt_of_nonneg (hcont : ContinuousWithinAt F (Iic b) b)
+    (hF : ∀ t ∈ Iio b, HasDerivAt F (f t) t) (hf0 : ∀ t ∈ Iio b, 0 ≤ f t) (ht : t ≤ b) :
+    IntervalIntegrable f volume t b :=
+  (intervalIntegrable_iff_integrableOn_Ioc_of_le ht).2
+    (intervalIntegral.integrableOn_deriv_of_nonneg
+      ((continuousOn_Iic_of_continuousWithinAt hcont fun t ht => (hF t ht).continuousAt).mono
+        Icc_subset_Iic_self) (fun s hs => hF s hs.2) fun s hs => hf0 s hs.2)
 
 /-- **The integral diverges with its primitive.** For a function `f` non-negative with primitive
 `F` below `b`, `F` continuous from the left at `b` and tending to `-∞`, the integral `∫_t^b f`

@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Shower.EmissionScale
+public import EpsilonEridani.QFT.Shower.Emission.Scale
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 import EpsilonEridani.Mathematics.Probability.Race
 import TauCeti.Probability.Distributions.Relations

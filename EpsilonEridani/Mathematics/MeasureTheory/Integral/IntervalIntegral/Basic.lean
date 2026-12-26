@@ -19,7 +19,9 @@ on a half-line `Iic b` is likewise interval integrable up to `b`. Finally, for f
 functions non-negative below `b`, the integral up to `b` of their sum diverges as the lower limit
 falls as soon as that of one of them does, which is how the divergence of one kernel's integral
 passes to a sum of kernels. Divergence also passes to a larger integrand and is preserved
-by changing the upper limit across an interval on which the integrand is integrable.
+by changing the upper limit across an interval on which the integrand is integrable. A function
+non-negative on `(a, b)` is almost everywhere non-negative on `(a, b]`, the form in which
+non-negativity enters these integrals.
 
 ## Main results
 
@@ -34,6 +36,8 @@ by changing the upper limit across an interval on which the integrand is integra
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
+* `EpsilonEridani.ae_nonneg_restrict_Ioc`: non-negativity on `(a, b)` gives almost everywhere
+  non-negativity on `(a, b]`.
 * `EpsilonEridani.tendsto_integral_atBot_atTop_mono`: divergence passes to a larger integrand.
 * `EpsilonEridani.tendsto_integral_atBot_atTop_of_intervalIntegrable`: changing the upper limit
   preserves divergence if the integrand is integrable between the two upper limits.
@@ -95,6 +99,14 @@ theorem intervalIntegral.tendsto_integral_finsetSum_atBot_atTop {ι : Type*} {s 
 namespace EpsilonEridani
 
 open Filter
+
+/-- A function non-negative on the open interval `(a, b)` is almost everywhere non-negative on
+`(a, b]`, for a measure without atoms: its value at `b` is not constrained. -/
+theorem ae_nonneg_restrict_Ioc {E : Type*} [Zero E] [LE E] {f : ℝ → E} {μ : Measure ℝ}
+    [NullSingletonClass μ] {a b : ℝ} (hf : ∀ x ∈ Set.Ioo a b, 0 ≤ f x) :
+    0 ≤ᵐ[μ.restrict (Set.Ioc a b)] f := by
+  rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  exact ae_restrict_of_forall_mem measurableSet_Ioo hf
 
 /-- Divergence of an integral as the lower limit tends to `-∞` passes to a larger integrand. -/
 theorem tendsto_integral_atBot_atTop_mono {f g : ℝ → ℝ} {μ : Measure ℝ} {b : ℝ}
