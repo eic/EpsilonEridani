@@ -8,12 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.Contour.Cauchy.Rectangle
+import TauCeti.Analysis.Contour.Residue.Rectangle
 
 /-!
 # Functions on the upper half-plane with boundary values on part of the real line
@@ -22,6 +22,8 @@ Let `F` be holomorphic on the open upper half-plane, and suppose that `F z → A
 `x` from the upper half-plane, for the points `x` of some subset of the real line. No assumption is
 made at the other real points, nor on the growth of `F`.
 
+* The boundary values are continuous on any set of real points at which they are attained
+  (`continuousOn_of_tendsto_upperHalfPlaneSet`).
 * The boundary values on an arbitrarily short interval determine `F`: two such functions whose
   boundary values agree near one real point are equal (`eqOn_upperHalfPlaneSet_of_tendsto_sub`).
 * On a box `[a, b] × [0, h]` standing on the real line, Cauchy's formula expresses `F w` through
@@ -32,7 +34,7 @@ made at the other real points, nor on the growth of `F`.
   on `[a, b]`, together with the values of `F` on the three sides inside the half-plane, determines
   `F` in the box (`eq_integral_im_div_sub_of_tendsto` and `eq_integral_re_div_sub_of_tendsto`).
 
-The second statement is a dispersion relation on a finite contour. When `F` decays fast enough for
+The last statement is a dispersion relation on a finite contour. When `F` decays fast enough for
 the three sides to be sent to infinity, `upperBoxIntegral` tends to zero and what is left is the
 usual dispersion relation, in which the imaginary part on the real line determines `F`.
 
@@ -52,21 +54,23 @@ open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
 
 variable {F G : ℂ → ℂ} {A : ℝ → ℂ}
 
-/-! ### Uniqueness -/
+/-! ### The extension by boundary values -/
 
-private theorem mem_closure_upperHalfPlaneSet {z : ℂ} (hz : 0 ≤ z.im) :
-    z ∈ closure upperHalfPlaneSet := by
+/-- The points of the closed upper half-plane are limits of points of the open one. -/
+theorem mem_closure_upperHalfPlaneSet {z : ℂ} (hz : 0 ≤ z.im) : z ∈ closure upperHalfPlaneSet := by
   rw [upperHalfPlaneSet, closure_setOfPred_lt_im]
   exact hz
 
-/-- The extension of `F` by its limits agrees with `F` in the open upper half-plane. -/
-private theorem extendFrom_eq_self (hF : ContinuousOn F upperHalfPlaneSet) {z : ℂ}
-    (hz : 0 < z.im) : extendFrom upperHalfPlaneSet F z = F z :=
-  extendFrom_eq (subset_closure hz) (hF z hz)
+/-- The extension of `F` by its limits takes the boundary value at a real point where there is
+one. -/
+private theorem extendFrom_ofReal {x : ℝ} {c : ℂ}
+    (h : Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 c)) :
+    extendFrom upperHalfPlaneSet F x = c :=
+  extendFrom_eq (mem_closure_upperHalfPlaneSet (ofReal_im x).ge) h
 
-/-- The extension of `F` by its limits is continuous at every point of the closed upper half-plane
-at which `F` has a limit. -/
-private theorem continuousOn_extendFrom_upperHalfPlaneSet (hF : ContinuousOn F upperHalfPlaneSet)
+/-- The extension of `F` by its limits is continuous on every subset of the closed upper half-plane
+at whose real points `F` has a limit. -/
+theorem continuousOn_extendFrom_upperHalfPlaneSet (hF : ContinuousOn F upperHalfPlaneSet)
     {B : Set ℂ} (hB : ∀ z ∈ B, 0 ≤ z.im)
     (h : ∀ x : ℝ, (x : ℂ) ∈ B → Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x))) :
     ContinuousOn (extendFrom upperHalfPlaneSet F) B := by
@@ -75,6 +79,22 @@ private theorem continuousOn_extendFrom_upperHalfPlaneSet (hF : ContinuousOn F u
   · exact ⟨F z, hF z him⟩
   · have hre : (z.re : ℂ) = z := Complex.ext rfl (by simp [← him])
     exact ⟨A z.re, hre ▸ h z.re (hre.symm ▸ hz)⟩
+
+/-- **Boundary values are continuous.** If `F`, continuous on the upper half-plane, tends to `A x`
+at every point `x` of a set `S` of real numbers, then `A` is continuous on `S`. -/
+theorem continuousOn_of_tendsto_upperHalfPlaneSet (hF : ContinuousOn F upperHalfPlaneSet)
+    {S : Set ℝ} (hA : ∀ x ∈ S, Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x))) :
+    ContinuousOn A S := by
+  have hE := (continuousOn_extendFrom_upperHalfPlaneSet (B := (↑) '' S) (A := A) hF
+    (by rintro _ ⟨x, _, rfl⟩; simp) (by rintro x ⟨y, hy, hxy⟩; exact hA x (by simp_all))).comp
+    continuous_ofReal.continuousOn (mapsTo_image _ _)
+  exact hE.congr fun x hx ↦ (extendFrom_ofReal (hA x hx)).symm
+
+private theorem differentiableOn_extendFrom (hF : DifferentiableOn ℂ F upperHalfPlaneSet) :
+    DifferentiableOn ℂ (extendFrom upperHalfPlaneSet F) upperHalfPlaneSet :=
+  hF.congr (extendFrom_extends hF.continuousOn)
+
+/-! ### Uniqueness -/
 
 /-- **Boundary uniqueness.** A function holomorphic on the upper half-plane that tends to zero at
 every real point near `x₀` vanishes. -/
@@ -92,14 +112,12 @@ theorem eqOn_zero_upperHalfPlaneSet_of_tendsto (hF : DifferentiableOn ℂ F uppe
     (fun z hz ↦ by simpa [Ω] using hz) (Or.inr (by simpa using hx₀))
     (continuousOn_extendFrom_upperHalfPlaneSet (A := 0) hF.continuousOn
       (fun z (hz : z ∈ Ω ∩ {z | 0 ≤ z.im}) ↦ hz.2) fun x hx ↦ hball x (by simpa [Ω] using hx.1))
-    ((hF.mono fun z (hz : z ∈ Ω ∩ {z | 0 < z.im}) ↦ hz.2).congr
-      fun z hz ↦ extendFrom_eq_self hF.continuousOn hz.2)
+    ((differentiableOn_extendFrom hF).mono fun z (hz : z ∈ Ω ∩ {z | 0 < z.im}) ↦ hz.2)
     fun z hz him ↦ by
       have hre : (z.re : ℂ) = z := Complex.ext rfl (by simp [him])
-      exact extendFrom_eq (mem_closure_upperHalfPlaneSet him.ge)
-        (hre ▸ hball z.re (by simpa [Ω, him] using hz))
+      exact hre ▸ extendFrom_ofReal (hball z.re (by simpa [Ω, him] using hz))
   intro z hz
-  rw [← extendFrom_eq_self hF.continuousOn hz]
+  rw [← extendFrom_extends hF.continuousOn z hz]
   exact hzero ⟨Or.inl (ne_of_gt hz), le_of_lt (α := ℝ) hz⟩
 
 /-- Two functions holomorphic on the upper half-plane whose difference tends to zero at every real
@@ -126,7 +144,22 @@ theorem upperBoxIntegral_def (F : ℂ → ℂ) (a b h : ℝ) (w : ℂ) :
         (∫ x in a..b, F (x + h * I) / (x + h * I - w)) -
         I * ∫ y in 0..h, F (b + y * I) / (b + y * I - w) := (rfl)
 
+/-- The integral over the three sides is homogeneous in the function. -/
+theorem upperBoxIntegral_const_mul (c : ℂ) (F : ℂ → ℂ) (a b h : ℝ) (w : ℂ) :
+    upperBoxIntegral (fun z ↦ c * F z) a b h w = c * upperBoxIntegral F a b h w := by
+  simp only [upperBoxIntegral_def, mul_div_assoc, intervalIntegral.integral_const_mul]
+  ring
+
 variable {a b h : ℝ} {w : ℂ}
+
+private theorem continuousOn_extendFrom_box (hF : ContinuousOn F upperHalfPlaneSet)
+    (hA : ∀ x ∈ Icc a b, Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x))) :
+    ContinuousOn (extendFrom upperHalfPlaneSet F) (Icc a b ×ℂ Icc 0 h) :=
+  continuousOn_extendFrom_upperHalfPlaneSet hF (fun _ hz ↦ (mem_reProdIm.mp hz).2.1)
+    fun x hx ↦ hA x (by simpa using (mem_reProdIm.mp hx).1)
+
+private theorem openBox_subset_upperHalfPlaneSet :
+    Ioo a b ×ℂ Ioo 0 h ⊆ upperHalfPlaneSet := fun _ hz ↦ (mem_reProdIm.mp hz).2.1
 
 /-- The bottom side of the box minus the other three, for the extension of `F` by its boundary
 values. -/
@@ -135,16 +168,15 @@ private theorem boundary_extendFrom_eq (hF : ContinuousOn F upperHalfPlaneSet) (
     (hA : ∀ x ∈ Icc a b, Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x))) :
     let g : ℂ → ℂ := fun z ↦ extendFrom upperHalfPlaneSet F z / (z - w)
     (∫ x : ℝ in a..b, g (x + (0 : ℝ) * I)) - (∫ x : ℝ in a..b, g (x + h * I)) +
-        I • (∫ y : ℝ in (0 : ℝ)..h, g (b + y * I)) - I • (∫ y : ℝ in (0 : ℝ)..h, g (a + y * I)) =
+        I * (∫ y : ℝ in (0 : ℝ)..h, g (b + y * I)) - I * (∫ y : ℝ in (0 : ℝ)..h, g (a + y * I)) =
       (∫ x in a..b, A x / (x - w)) - upperBoxIntegral F a b h w := by
   intro g
   have hg {z : ℂ} (hz : 0 < z.im) : g z = F z / (z - w) := by
-    simp only [g, extendFrom_eq_self hF hz]
+    simp only [g, extendFrom_extends hF z hz]
   have hbottom : ∫ x : ℝ in a..b, g (x + (0 : ℝ) * I) = ∫ x in a..b, A x / (x - w) := by
     refine intervalIntegral.integral_congr fun x hx ↦ ?_
     rw [uIcc_of_le hab] at hx
-    simp only [g, ofReal_zero, zero_mul, add_zero,
-      extendFrom_eq (mem_closure_upperHalfPlaneSet (ofReal_im x).ge) (hA x hx)]
+    simp only [g, ofReal_zero, zero_mul, add_zero, extendFrom_ofReal (hA x hx)]
   have htop : ∫ x : ℝ in a..b, g (x + h * I) = ∫ x in a..b, F (x + h * I) / (x + h * I - w) :=
     intervalIntegral.integral_congr fun x _ ↦ hg (by simpa using hh)
   have hside (c : ℝ) : ∫ y : ℝ in (0 : ℝ)..h, g (c + y * I) =
@@ -152,7 +184,7 @@ private theorem boundary_extendFrom_eq (hF : ContinuousOn F upperHalfPlaneSet) (
     refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun y hy ↦ hg ?_)
     rw [uIoc_of_le hh.le] at hy
     simpa using hy.1
-  rw [hbottom, htop, hside, hside, upperBoxIntegral_def, smul_eq_mul, smul_eq_mul]
+  rw [hbottom, htop, hside, hside, upperBoxIntegral_def]
   ring
 
 /-- **Cauchy's formula with boundary values.** For `w` inside the box `[a, b] × [0, h]`, the
@@ -164,27 +196,21 @@ theorem integral_div_sub_eq_add_upperBoxIntegral (hF : DifferentiableOn ℂ F up
     ∫ x in a..b, A x / (x - w) = 2 * Real.pi * I * F w + upperBoxIntegral F a b h w := by
   have hab : a ≤ b := (hre.1.trans hre.2).le
   have hh : 0 < h := him.1.trans him.2
-  set E := extendFrom upperHalfPlaneSet F
-  have hEc : ContinuousOn E (Icc a b ×ℂ Icc 0 h) :=
-    continuousOn_extendFrom_upperHalfPlaneSet hF.continuousOn (fun z hz ↦ hz.2.1)
-      fun x hx ↦ hA x (by simpa using hx.1)
-  have hEd : DifferentiableOn ℂ E upperHalfPlaneSet :=
-    hF.congr fun z hz ↦ extendFrom_eq_self hF.continuousOn hz
-  -- a small disc about `w` inside the box
-  obtain ⟨r, hr, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.mp
-    ((isOpen_Ioo.reProdIm isOpen_Ioo).mem_nhds (show w ∈ Ioo a b ×ℂ Ioo 0 h from ⟨hre, him⟩))
-  have hupper : Ioo a b ×ℂ Ioo 0 h ⊆ upperHalfPlaneSet := fun z hz ↦ hz.2.1
-  have hrect := TauCeti.Contour.rectangle_boundary_integral_eq_sum_circleIntegral
-    (f := fun z ↦ E z / (z - w)) (P := {w}) hab hh.le hr (by simpa using hball) (by simp)
-    ((hEc.mono sdiff_subset).div (by fun_prop) fun z hz ↦ sub_ne_zero.mpr (by simpa using hz.2))
-    ((hEd.mono (sdiff_subset.trans hupper)).div (by fun_prop)
+  have hw : w ∈ Ioo a b ×ℂ Ioo 0 h := mem_reProdIm.mpr ⟨hre, him⟩
+  have hE := differentiableOn_extendFrom hF
+  have hres : TauCeti.Contour.residue (fun z ↦ extendFrom upperHalfPlaneSet F z / (z - w)) w =
+      F w := by
+    have := TauCeti.Contour.residue_div_sub_pow_of_analyticAt
+      (hE.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds him.1)) 0
+    simpa [extendFrom_extends hF.continuousOn w him.1] using this
+  have hrect := TauCeti.Contour.rectangle_boundary_integral_eq_residues
+    (f := fun z ↦ extendFrom upperHalfPlaneSet F z / (z - w)) (P := {w}) hab hh.le
+    (by simpa using hw)
+    (((continuousOn_extendFrom_box hF.continuousOn hA).mono sdiff_subset).div (by fun_prop)
       fun z hz ↦ sub_ne_zero.mpr (by simpa using hz.2))
-  have hcircle : ∮ z in C(w, r), E z / (z - w) = 2 * Real.pi * I * F w := by
-    have := (hEd.mono (hball.trans hupper)).circleIntegral_sub_inv_smul
-      (Metric.mem_ball_self hr)
-    simpa only [smul_eq_mul, div_eq_inv_mul, E, extendFrom_eq_self hF.continuousOn him.1]
-      using this
-  rw [boundary_extendFrom_eq hF.continuousOn hab hh hA, Finset.sum_singleton, hcircle] at hrect
+    ((hE.mono (sdiff_subset.trans openBox_subset_upperHalfPlaneSet)).div (by fun_prop)
+      fun z hz ↦ sub_ne_zero.mpr (by simpa using hz.2))
+  rw [boundary_extendFrom_eq hF.continuousOn hab hh hA, Finset.sum_singleton, hres] at hrect
   linear_combination hrect
 
 /-- For `w` in the open lower half-plane, which is outside the box `[a, b] × [0, h]`, the integral
@@ -199,18 +225,13 @@ theorem integral_div_sub_eq_upperBoxIntegral (hF : DifferentiableOn ℂ F upperH
     rintro h0
     rw [sub_eq_zero] at h0
     exact absurd (h0 ▸ hz) hw.not_ge
-  have hEc : ContinuousOn (extendFrom upperHalfPlaneSet F) (Icc a b ×ℂ Icc 0 h) :=
-    continuousOn_extendFrom_upperHalfPlaneSet hF.continuousOn (fun z hz ↦ hz.2.1)
-      fun x hx ↦ hA x (by simpa using hx.1)
-  have hEd : DifferentiableOn ℂ (extendFrom upperHalfPlaneSet F) upperHalfPlaneSet :=
-    hF.congr fun z hz ↦ extendFrom_eq_self hF.continuousOn hz
-  have hupper : Ioo a b ×ℂ Ioo 0 h ⊆ upperHalfPlaneSet := fun z hz ↦ hz.2.1
-  have hrect := TauCeti.Contour.rectangle_boundary_integral_eq_sum_circleIntegral
-    (f := fun z ↦ extendFrom upperHalfPlaneSet F z / (z - w)) (P := ∅) hab hh.le one_pos
-    (by simp) (by simp)
-    ((hEc.div (by fun_prop) fun z hz ↦ hne hz.2.1).mono sdiff_subset)
-    ((hEd.div (by fun_prop) fun z hz ↦ hne (LT.lt.le hz)).mono (sdiff_subset.trans hupper))
-  rw [boundary_extendFrom_eq hF.continuousOn hab hh hA, Finset.sum_empty] at hrect
+  have hrect := TauCeti.Contour.rectangle_boundary_integral_eq_residues
+    (f := fun z ↦ extendFrom upperHalfPlaneSet F z / (z - w)) (P := ∅) hab hh.le (by simp)
+    (((continuousOn_extendFrom_box hF.continuousOn hA).div (by fun_prop)
+      fun z hz ↦ hne (mem_reProdIm.mp hz).2.1).mono sdiff_subset)
+    (((differentiableOn_extendFrom hF).div (by fun_prop) fun z hz ↦ hne (LT.lt.le hz)).mono
+      (sdiff_subset.trans openBox_subset_upperHalfPlaneSet))
+  rw [boundary_extendFrom_eq hF.continuousOn hab hh hA, Finset.sum_empty, mul_zero] at hrect
   exact sub_eq_zero.mp hrect
 
 /-- The integral of the conjugate boundary value is the conjugate of the integral at the conjugate
@@ -222,16 +243,6 @@ private theorem integral_conj_div_sub_eq (hF : DifferentiableOn ℂ F upperHalfP
   rw [← integral_div_sub_eq_upperBoxIntegral hF (hre.1.trans hre.2).le (him.1.trans him.2) hA
     (by simpa using him.1), ← intervalIntegral.intervalIntegral_conj]
   simp
-
-/-- The boundary value is continuous wherever it is attained. -/
-private theorem continuousOn_boundaryValue (hF : ContinuousOn F upperHalfPlaneSet)
-    (hA : ∀ x ∈ Icc a b, Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x))) :
-    ContinuousOn A (Icc a b) := by
-  have hE := (continuousOn_extendFrom_upperHalfPlaneSet (B := (↑) '' Icc a b) (A := A) hF
-    (by rintro _ ⟨x, _, rfl⟩; simp) (by rintro x ⟨y, hy, hxy⟩; exact hA x (by simp_all))).comp
-    continuous_ofReal.continuousOn (mapsTo_image _ _)
-  exact hE.congr fun x hx ↦
-    (extendFrom_eq (mem_closure_upperHalfPlaneSet (ofReal_im x).ge) (hA x hx)).symm
 
 private theorem intervalIntegrable_div_sub (hA : ContinuousOn A (Icc a b)) (hab : a ≤ b)
     (hw : w.im ≠ 0) : IntervalIntegrable (fun x : ℝ ↦ A x / (x - w)) volume a b := by
@@ -248,7 +259,7 @@ theorem eq_integral_im_div_sub_of_tendsto (hF : DifferentiableOn ℂ F upperHalf
       (2 * Real.pi * I)⁻¹ *
         (upperBoxIntegral F a b h w - conj (upperBoxIntegral F a b h (conj w))) := by
   have hab := (hre.1.trans hre.2).le
-  have hAc := continuousOn_boundaryValue hF.continuousOn hA
+  have hAc := continuousOn_of_tendsto_upperHalfPlaneSet hF.continuousOn hA
   have hint := intervalIntegrable_div_sub hAc hab him.1.ne'
   have hconj := intervalIntegrable_div_sub (A := fun x ↦ conj (A x))
     (continuous_conj.comp_continuousOn hAc) hab him.1.ne'
@@ -275,13 +286,9 @@ theorem eq_integral_re_div_sub_of_tendsto (hF : DifferentiableOn ℂ F upperHalf
       (2 * Real.pi * I)⁻¹ *
         (upperBoxIntegral F a b h w + conj (upperBoxIntegral F a b h (conj w))) := by
   -- apply the previous statement to `I * F`, whose boundary value has imaginary part `re A`
-  have hbox (w : ℂ) : upperBoxIntegral (fun z ↦ I * F z) a b h w =
-      I * upperBoxIntegral F a b h w := by
-    simp only [upperBoxIntegral_def, mul_div_assoc, intervalIntegral.integral_const_mul]
-    ring
   have key := eq_integral_im_div_sub_of_tendsto (F := fun z ↦ I * F z) (A := fun x ↦ I * A x)
     (hF.const_mul I) (fun x hx ↦ (hA x hx).const_mul I) hre him
-  simp only [hbox, I_mul_im, map_mul, conj_I] at key
+  simp only [upperBoxIntegral_const_mul, I_mul_im, map_mul, conj_I] at key
   have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp at key ⊢
   linear_combination key
