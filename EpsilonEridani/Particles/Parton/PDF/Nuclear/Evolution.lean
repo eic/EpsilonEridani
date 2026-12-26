@@ -192,23 +192,34 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff {fN : Pdf 
 /-- **The difference theorem.** If the densities of a nucleus and of the free nucleon evolve with
 the same kernels `C` and coupling, then so does the nuclear modification `δf_i^A = f_i^A - f_i^N`,
 with `f_i^N` extended by zero above `x = 1`. The kernels depend only on the values of the test
-function on `(-∞, 1]`, are positively homogeneous, and are subtractive on a set `S` of test
-functions containing those of the two families. -/
+function on `(-∞, 1]`, are positively homogeneous, and are subtractive on the test functions of
+the two families at the momentum fractions `x = A x_A ≤ 1`, where the free nucleon has partons. -/
 theorem isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon {f : NuclearPdf nuc Flavor}
     {fN : Pdf Flavor} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
     (hC : ∀ i j, DependsOn (C i j) (Iic 1))
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hf : IsDGLAPGeneratorLogScaleEquation C αs f.perNucleus)
-    (hN : IsDGLAPGeneratorLogScaleEquation C αs fN) {S : Set (ℝ → ℝ)}
-    (hsub : ∀ i j, ∀ φ ∈ S, ∀ ψ ∈ S, C i j (φ - ψ) = C i j φ - C i j ψ)
-    (hfS : ∀ j, ∀ xA ∈ Ioc (0 : ℝ) 1, ∀ τ,
-      mellinTestFunction (fun w => f.perNucleus j w (Real.exp τ)) xA ∈ S)
-    (hNS : ∀ j, ∀ xA ∈ Ioc (0 : ℝ) 1, ∀ τ, mellinTestFunction
-      (fun w => (ofFreeNucleon nuc fN hfN).perNucleus j w (Real.exp τ)) xA ∈ S) :
+    (hN : IsDGLAPGeneratorLogScaleEquation C αs fN)
+    (hsub : ∀ i j, ∀ xA ∈ Ioc (0 : ℝ) 1, nuc.massNumber * xA ≤ 1 → ∀ τ,
+      C i j (mellinTestFunction (fun w => f.perNucleus j w (Real.exp τ)) xA - mellinTestFunction
+          (fun w => (ofFreeNucleon nuc fN hfN).perNucleus j w (Real.exp τ)) xA) =
+        C i j (mellinTestFunction (fun w => f.perNucleus j w (Real.exp τ)) xA) -
+          C i j (mellinTestFunction
+            (fun w => (ofFreeNucleon nuc fN hfN).perNucleus j w (Real.exp τ)) xA)) :
     IsDGLAPGeneratorLogScaleEquation C αs (f - ofFreeNucleon nuc fN hfN).perNucleus := by
-  rw [sub_perNucleus]
-  exact hf.sub ((isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff hfN hC hsmul).mpr hN)
-    hsub hfS hNS
+  rw [perNucleus_sub]
+  refine hf.sub ((isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff hfN hC hsmul).mpr
+    hN) fun i j xA hxA τ => ?_
+  rcases le_or_gt (nuc.massNumber * xA) 1 with h1 | h1
+  · exact hsub i j xA hxA h1 τ
+  · -- For `A x_A > 1` the test function of the free nucleon vanishes on `(-∞, 1]`.
+    have h0 : ∀ z ∈ Iic (1 : ℝ), mellinTestFunction
+        (fun w => (ofFreeNucleon nuc fN hfN).perNucleus j w (Real.exp τ)) xA z = 0 := fun z hz => by
+      simp only [perNucleus_apply, ofFreeNucleon_perNucleon, mellinTestFunction_const_mul_comp_mul
+        (fun y hy => hfN j y (Real.exp τ) fun h => hy.not_ge h.2) nuc.one_le_cast_massNumber _
+        hxA.1, Pi.smul_apply, mellinTestFunction_of_lt _ (lt_of_le_of_lt hz h1), smul_zero]
+    rw [(hC i j h0).trans (CoefficientFunctional.apply_zero_of_smul (hsmul i j)), sub_zero]
+    exact hC i j fun z hz => by rw [Pi.sub_apply, h0 z hz, sub_zero]
 
 end Equation
 
@@ -232,21 +243,17 @@ theorem isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNuc
       (mellinTestFunction (fun w => fN j w (Real.exp τ)) x z - fN j x (Real.exp τ))) volume 0 1) :
     IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs
       (f - ofFreeNucleon nuc fN hfN).perNucleus := by
-  rw [sub_perNucleus]
-  refine hf.sub_loKernelMatrix c ((isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff
-    hfN (fun i j => (dependsOn_loKernelMatrix c i j).mono Ioc_subset_Iic_self)
-    fun i j a _ => loKernelMatrix_apply_smul c i j a).mpr hN) hfi fun j xA hxA τ => ?_
+  refine isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon hfN
+    (fun i j => (dependsOn_loKernelMatrix c i j).mono Ioc_subset_Iic_self)
+    (fun i j a _ => loKernelMatrix_apply_smul c i j a) hf hN fun i j xA hxA h1 τ =>
+      loKernelMatrix_apply_mellinTestFunction_sub c i j hxA (hfi j xA hxA τ) ?_
   -- The test function of the rescaled free density at `x_A` is that of the free one at `A x_A`.
   simp only [perNucleus_apply, ofFreeNucleon_perNucleon, mellinTestFunction_const_mul_comp_mul
     (fun y hy => hfN j y (Real.exp τ) fun h => hy.not_ge h.2) nuc.one_le_cast_massNumber _ hxA.1,
     Pi.smul_apply, smul_eq_mul]
-  rcases le_or_gt (nuc.massNumber * xA) 1 with h1 | h1
-  · refine ((hNi j _ ⟨mul_pos nuc.cast_massNumber_pos hxA.1, h1⟩ τ).const_mul
-      ((nuc.massNumber : ℝ) ^ 2)).congr fun z _ => ?_
-    ring
-  · refine (intervalIntegrable_const (c := (0 : ℝ))).congr fun z hz => ?_
-    rw [uIoc_of_le zero_le_one] at hz
-    simp [hfN j _ _ fun h => h1.not_ge h.2, mellinTestFunction_of_lt _ (hz.2.trans_lt h1)]
+  refine ((hNi j _ ⟨mul_pos nuc.cast_massNumber_pos hxA.1, h1⟩ τ).const_mul
+    ((nuc.massNumber : ℝ) ^ 2)).congr fun z _ => ?_
+  ring
 
 /-! ### Evolution of the moments under a common moment-space system -/
 

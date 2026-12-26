@@ -96,7 +96,8 @@ converges absolutely as a double integral over the unit square. That holds for e
   subtractive where the defining integrals converge.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
-  linearity for the leading-order kernels, and
+  linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
+  for the test functions of two densities, and
   `IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix` the resulting statement for them, in which
   only the integrals of the plus distribution are required to converge.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`: under a domination of the
@@ -263,6 +264,7 @@ theorem dependsOn_flavorBlindMatrix_pairing (Pqq Pqg Pgq Pgg : KernelForm) (s t 
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form is homogeneous on
 arbitrary test functions. -/
+@[simp]
 theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor)
     (a : ℝ) (φ : ℝ → ℝ) :
     flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (a • φ) =
@@ -325,6 +327,27 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
     (intervalIntegrable_pqg_regular_mul c hψ.of_div_id)
     (intervalIntegrable_pgq_regular_mul c hφ) (intervalIntegrable_pgq_regular_mul c hψ)
     (intervalIntegrable_pgg_regular_mul c hφ) (intervalIntegrable_pgg_regular_mul c hψ) hφ' hψ'
+
+/-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
+`0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
+the convolution converges; the remaining integrals then converge as well. -/
+theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1)
+    (hf : IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1)
+    (hg : IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction g x z - g x)) volume 0 1) :
+    loKernelMatrix c s t
+        (Convolution.mellinTestFunction f x - Convolution.mellinTestFunction g x) =
+      loKernelMatrix c s t (Convolution.mellinTestFunction f x) -
+        loKernelMatrix c s t (Convolution.mellinTestFunction g x) := by
+  rw [← Convolution.mellinTestFunction_one f hx.2] at hf
+  rw [← Convolution.mellinTestFunction_one g hx.2] at hg
+  exact loKernelMatrix_apply_sub c s t
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hf))
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hg)) hf hg
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
 density into one with a convergent Mellin transform at an index `N` at which the regular parts and
@@ -585,25 +608,25 @@ theorem IsDGLAPGeneratorLogScaleEquation.deriv_eq {C : Matrix ι ι CoefficientF
 
 /-- **The difference of two solutions is a solution.** If `f` and `g` solve the generator equation
 of the same matrix `C` with the same coupling, then so does `f - g`, provided that every entry of
-`C` is subtractive on a set `S` of test functions containing those of `f` and `g` at every
-`0 < x ≤ 1` and every scale. Coefficient functionals are not linear on all test functions, because
-the integrals defining them need not converge; for the leading-order kernels a set `S` is given by
-`loKernelMatrix_apply_sub`. -/
+`C` is subtractive on the test functions of `f` and `g`, at every `0 < x ≤ 1` and every scale.
+Coefficient functionals are not linear on all test functions, because the integrals defining them
+need not converge; for the leading-order kernels the condition is supplied by
+`loKernelMatrix_apply_mellinTestFunction_sub`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.sub {C : Matrix ι ι CoefficientFunctional}
     {αs : RunningCoupling} {f g : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f)
-    (hg : IsDGLAPGeneratorLogScaleEquation C αs g) {S : Set (ℝ → ℝ)}
-    (hC : ∀ i j, ∀ φ ∈ S, ∀ ψ ∈ S, C i j (φ - ψ) = C i j φ - C i j ψ)
-    (hfS : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
-      Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x ∈ S)
-    (hgS : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
-      Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x ∈ S) :
+    (hg : IsDGLAPGeneratorLogScaleEquation C αs g)
+    (hC : ∀ i j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
+      C i j (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x -
+          Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x) =
+        C i j (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x) -
+          C i j (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x)) :
     IsDGLAPGeneratorLogScaleEquation C αs (f - g) := by
   intro i x hx τ
   convert (hf.hasDerivAt i hx τ).sub (hg.hasDerivAt i hx τ) using 1
   simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
     CoefficientFunctional.convolve_def, Pi.sub_apply, Convolution.mellinTestFunction_sub]
   rw [← mul_sub, ← Finset.sum_sub_distrib]
-  exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j _ (hfS j x hx τ) _ (hgS j x hx τ))
+  exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j x hx τ)
 
 /-- **The difference of two leading-order solutions is a solution.** If `f` and `g` solve the
 generator equation of the leading-order kernels with the same coupling, then so does `f - g`,
@@ -621,19 +644,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix {Flavor : Type} [Fin
     (hgi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x z - g j x (Real.exp τ)))
       volume 0 1) :
-    IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs (f - g) := by
-  -- The test functions on which the leading-order kernels are subtractive.
-  let S : Set (ℝ → ℝ) := {φ | IntervalIntegrable (fun z => φ z / z) volume 0 1 ∧
-    IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1}
-  have hS {h : ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hi : IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction h x z - h x)) volume 0 1) :
-      Convolution.mellinTestFunction h x ∈ S := by
-    rw [← Convolution.mellinTestFunction_one h hx.2] at hi
-    exact ⟨Convolution.intervalIntegrable_mellinTestFunction_div hx.1
-      (intervalIntegrable_of_plusOneMinus_integrand hi), hi⟩
-  exact hf.sub hg (S := S)
-    (fun i j φ hφ ψ hψ => loKernelMatrix_apply_sub c i j hφ.1 hψ.1 hφ.2 hψ.2)
-    (fun j x hx τ => hS hx (hfi j x hx τ)) fun j x hx τ => hS hx (hgi j x hx τ)
+    IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs (f - g) :=
+  hf.sub hg fun i j x hx τ =>
+    loKernelMatrix_apply_mellinTestFunction_sub c i j hx (hfi j x hx τ) (hgi j x hx τ)
 
 /-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
 equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly

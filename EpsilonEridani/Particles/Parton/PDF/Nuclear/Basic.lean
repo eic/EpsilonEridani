@@ -49,7 +49,7 @@ in `(0, 1]`, and the two round trips are the identity.
 * `NuclearPdf.ofFreeNucleon`: the free-nucleon densities, extended by zero to `(0, A]`, as
   per-nucleon densities of a nucleus.
 * `Sub (NuclearPdf nuc Flavor)`: the difference of two families of densities of the same nucleus,
-  with `NuclearPdf.sub_perNucleon` and `NuclearPdf.sub_perNucleus` for its two conventions.
+  with `NuclearPdf.sub_perNucleon` and `NuclearPdf.perNucleus_sub` for its two conventions.
 
 ## Main statements
 
@@ -210,7 +210,7 @@ lemma sub_perNucleon (f g : NuclearPdf nuc Flavor) :
   (rfl)
 
 @[simp]
-lemma sub_perNucleus (f g : NuclearPdf nuc Flavor) :
+lemma perNucleus_sub (f g : NuclearPdf nuc Flavor) :
     (f - g).perNucleus = f.perNucleus - g.perNucleus := by
   funext i xA Q2
   simp [mul_sub]
