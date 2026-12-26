@@ -37,8 +37,8 @@ at energy `√(P²)`, carried along by the boost from rest to the four-velocity 
 measure is invariant under rotations and spatial reflections, so any other orthochronous
 transformation taking `(√(P²), 0)` to `P` gives the same measure. Lorentz covariance follows:
 an orthochronous `Λ` carries the measure at `P` to the measure at `Λ P`. The measure depends
-measurably on `P`, so it can be integrated over the momentum of an intermediate state that decays
-to two bodies.
+measurably on `P` and on the two masses, so it can be integrated over the momentum of an
+intermediate state that decays to two bodies, and over the invariant mass of a decay product.
 
 ## Main results
 
@@ -58,7 +58,8 @@ to two bodies.
   Lorentz transformations.
 * `ae_add_eq_and_onShell_twoBodyMeasure` gives momentum conservation and both mass-shell
   conditions almost everywhere, and `twoBodyMeasure_apply_univ` the total mass.
-* `measurable_twoBodyMeasure` is measurability in the total momentum.
+* `lintegral_twoBodyMeasure` expresses integration against the measure as an angular integral.
+* `measurable_twoBodyMeasure` is joint measurability in the total momentum and the two masses.
 
 ## References
 
@@ -68,7 +69,7 @@ to two bodies.
 * TauCeti's `LinearIsometryEquiv.map_toSphere`, by which a linear isometry preserves the solid-angle
   measure, for the rotation invariance in the rest frame.
 * TauCeti's `TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry`, for measurability in the
-  total momentum.
+  total momentum and the masses.
 -/
 
 public section
@@ -80,9 +81,10 @@ open scoped ENNReal Lorentz.Vector
 
 namespace EpsilonEridani.QFT.Scattering.Kinematics
 
-/-- The momentum formula is measurable in the rest energy for fixed masses. -/
+/-- The momentum formula is jointly measurable in the rest energy and the two masses. -/
 @[fun_prop]
-theorem measurable_twoBodyMomentum (m₁ m₂ : ℝ) : Measurable (twoBodyMomentum · m₁ m₂) := by
+theorem measurable_twoBodyMomentum :
+    Measurable fun x : ℝ × ℝ × ℝ => twoBodyMomentum x.1 x.2.1 x.2.2 := by
   simp only [twoBodyMomentum_def, kallen_def]
   fun_prop
 
@@ -112,19 +114,20 @@ theorem twoBodyRestMomenta_def (M m₁ m₂ : ℝ) (u : sphere (0 : EuclideanSpa
       (onShellMomentum m₁ (twoBodyMomentum M m₁ m₂ • u.val),
         onShellMomentum m₂ (-(twoBodyMomentum M m₁ m₂ • u.val))) := (rfl)
 
-/-- The pair parametrization is jointly measurable in the rest energy and direction. -/
+/-- The pair parametrization is jointly measurable in the rest energy, the two masses and the
+direction. -/
 @[fun_prop]
-theorem measurable_twoBodyRestMomenta (m₁ m₂ : ℝ) :
-    Measurable (fun x : ℝ × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 =>
-      twoBodyRestMomenta x.1 m₁ m₂ x.2) := by
-  simp only [twoBodyRestMomenta_def]
+theorem measurable_twoBodyRestMomenta :
+    Measurable fun x : ℝ × ℝ × ℝ × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 =>
+      twoBodyRestMomenta x.1 x.2.1 x.2.2.1 x.2.2.2 := by
+  simp only [twoBodyRestMomenta_def, onShellMomentum_def, onShellEnergy_def]
   fun_prop
 
 /-- At fixed rest energy the pair parametrization is measurable in the direction. -/
 @[fun_prop]
 theorem measurable_twoBodyRestMomenta_left (M m₁ m₂ : ℝ) :
-    Measurable (twoBodyRestMomenta M m₁ m₂) :=
-  (measurable_twoBodyRestMomenta m₁ m₂).comp measurable_prodMk_left
+    Measurable (twoBodyRestMomenta M m₁ m₂) := by
+  fun_prop
 
 /-- At rest energy `M`, scale the solid-angle measure by `|p| / (16π² M)` and transport
 it to the pair of final four-momenta. The measure vanishes at and below threshold. -/
@@ -236,7 +239,7 @@ theorem setLIntegral_Ioi_lintegral_twoBodyRestMeasure {m₁ m₂ : ℝ} (h₁ : 
   have hG : Measurable (fun x : ℝ × Direction => G x.1 x.2) := by
     have hcoeff : Measurable (fun M => ENNReal.ofReal
         (twoBodyMomentum M m₁ m₂ / (16 * π ^ 2 * M))) := by fun_prop
-    exact (hcoeff.comp measurable_fst).mul (hF.comp (measurable_twoBodyRestMomenta m₁ m₂))
+    exact (hcoeff.comp measurable_fst).mul (hF.comp (by fun_prop))
   have hangular (M : ℝ) (hM : M ∈ Ioi (m₁ + m₂)) :
       ∫⁻ q, F q ∂twoBodyRestMeasure M m₁ m₂ = ∫⁻ u, G M u ∂(volume : Measure Spatial).toSphere := by
     rw [lintegral_twoBodyRestMeasure hM hF]
@@ -459,43 +462,57 @@ theorem twoBodyMeasure_apply_univ {P : Lorentz.Vector 3} (hPP : 0 < ⟪P, P⟫�
     Measure.map_apply (measurable_const_smul _) MeasurableSet.univ, preimage_univ,
     twoBodyRestMeasure_apply_univ hP]
 
-/-- The two-body measure depends measurably on the total momentum. -/
+/-- The integral of an observable against the two-body measure at a time-like total momentum above
+threshold is its angular integral over the boosted rest-frame pairs, times the phase-space
+coefficient. -/
+theorem lintegral_twoBodyMeasure {P : Lorentz.Vector 3} (hPP : 0 < ⟪P, P⟫ₘ)
+    (hP0 : 0 < P.timeComponent) {m₁ m₂ : ℝ} (hP : m₁ + m₂ < √⟪P, P⟫ₘ)
+    {F : Lorentz.Vector 3 × Lorentz.Vector 3 → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ q, F q ∂twoBodyMeasure P m₁ m₂ =
+      ENNReal.ofReal (twoBodyMomentum √⟪P, P⟫ₘ m₁ m₂ / (16 * π ^ 2 * √⟪P, P⟫ₘ)) *
+        ∫⁻ u, F (LorentzGroup.generalizedBoost 0 P.velocity •
+          twoBodyRestMomenta √⟪P, P⟫ₘ m₁ m₂ u) ∂(volume : Measure
+            (EuclideanSpace ℝ (Fin 3))).toSphere := by
+  rw [twoBodyMeasure_eq_map_generalizedBoost hPP hP0, lintegral_map hF (measurable_const_smul _)]
+  exact lintegral_twoBodyRestMeasure hP (hF.comp (measurable_const_smul _))
+
+/-- The two-body measure depends measurably on the total momentum and the two masses, jointly. -/
 @[fun_prop]
-theorem measurable_twoBodyMeasure (m₁ m₂ : ℝ) :
-    Measurable fun P : Lorentz.Vector 3 => twoBodyMeasure P m₁ m₂ := by
+theorem measurable_twoBodyMeasure :
+    Measurable fun x : Lorentz.Vector 3 × ℝ × ℝ => twoBodyMeasure x.1 x.2.1 x.2.2 := by
   refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-  have hsq : Measurable fun P : Lorentz.Vector 3 => ⟪P, P⟫ₘ := by fun_prop
-  let F (P : Lorentz.Vector 3) (u : Direction) : Lorentz.Vector 3 × Lorentz.Vector 3 :=
-    LorentzGroup.generalizedBoost 0 P.velocity • twoBodyRestMomenta √⟪P, P⟫ₘ m₁ m₂ u
+  have hsq : Measurable fun x : Lorentz.Vector 3 × ℝ × ℝ => ⟪x.1, x.1⟫ₘ := by fun_prop
+  have htime : Measurable fun x : Lorentz.Vector 3 × ℝ × ℝ => x.1.timeComponent := by fun_prop
+  have hmass : Measurable fun x : Lorentz.Vector 3 × ℝ × ℝ => x.2.1 + x.2.2 := by fun_prop
+  let F (x : Lorentz.Vector 3 × ℝ × ℝ) (u : Direction) : Lorentz.Vector 3 × Lorentz.Vector 3 :=
+    LorentzGroup.generalizedBoost 0 x.1.velocity • twoBodyRestMomenta √⟪x.1, x.1⟫ₘ x.2.1 x.2.2 u
   have hF : Measurable (Function.uncurry F) := by
-    have hq : Measurable fun x : Lorentz.Vector 3 × Direction =>
-        twoBodyRestMomenta √⟪x.1, x.1⟫ₘ m₁ m₂ x.2 :=
-      (measurable_twoBodyRestMomenta m₁ m₂).comp
-        (Measurable.prodMk (by fun_prop) measurable_snd)
-    have hv := Lorentz.Vector.measurable_velocity.comp
-      (measurable_fst : Measurable (Prod.fst : Lorentz.Vector 3 × Direction → _))
+    have hq : Measurable fun y : (Lorentz.Vector 3 × ℝ × ℝ) × Direction =>
+        twoBodyRestMomenta √⟪y.1.1, y.1.1⟫ₘ y.1.2.1 y.1.2.2 y.2 := by fun_prop
+    have hv : Measurable fun y : (Lorentz.Vector 3 × ℝ × ℝ) × Direction => y.1.1.velocity := by
+      fun_prop
     exact (measurable_const.generalizedBoost_smul hv hq.fst).prodMk
       (measurable_const.generalizedBoost_smul hv hq.snd)
-  have hvalue (P : Lorentz.Vector 3) : twoBodyMeasure P m₁ m₂ s =
-      if (0 < ⟪P, P⟫ₘ ∧ 0 < P.timeComponent) ∧ m₁ + m₂ < √⟪P, P⟫ₘ then
-        ENNReal.ofReal (twoBodyMomentum √⟪P, P⟫ₘ m₁ m₂ / (16 * π ^ 2 * √⟪P, P⟫ₘ)) *
-          (volume : Measure Spatial).toSphere.map (F P) s else 0 := by
+  have hvalue (x : Lorentz.Vector 3 × ℝ × ℝ) : twoBodyMeasure x.1 x.2.1 x.2.2 s =
+      if (0 < ⟪x.1, x.1⟫ₘ ∧ 0 < x.1.timeComponent) ∧ x.2.1 + x.2.2 < √⟪x.1, x.1⟫ₘ then
+        ENNReal.ofReal
+            (twoBodyMomentum √⟪x.1, x.1⟫ₘ x.2.1 x.2.2 / (16 * π ^ 2 * √⟪x.1, x.1⟫ₘ)) *
+          (volume : Measure Spatial).toSphere.map (F x) s else 0 := by
     split_ifs with h
-    · have hcomp : F P = (LorentzGroup.generalizedBoost 0 P.velocity • ·) ∘
-          twoBodyRestMomenta √⟪P, P⟫ₘ m₁ m₂ := rfl
+    · have hcomp : F x = (LorentzGroup.generalizedBoost 0 x.1.velocity • ·) ∘
+          twoBodyRestMomenta √⟪x.1, x.1⟫ₘ x.2.1 x.2.2 := rfl
       rw [twoBodyMeasure_eq_map_generalizedBoost h.1.1 h.1.2, twoBodyRestMeasure_eq_smul_map h.2,
         Measure.map_smul _ (measurable_const_smul _).aemeasurable, hcomp,
         Measure.map_map (measurable_const_smul _) (measurable_twoBodyRestMomenta_left ..),
         smul_apply, smul_eq_mul]
-    · by_cases hP : P ∈ Lorentz.Vector.interiorFutureLightCone 0
+    · by_cases hP : x.1 ∈ Lorentz.Vector.interiorFutureLightCone 0
       · rw [twoBodyMeasure_eq_zero_of_le (not_lt.1 fun hm =>
           h ⟨Lorentz.Vector.mem_interiorFutureLightCone_zero_iff.1 hP, hm⟩), zero_apply]
       · rw [twoBodyMeasure_eq_zero_of_notMem_interiorFutureLightCone hP, zero_apply]
   simp only [hvalue]
   refine Measurable.ite ?_ ?_ measurable_const
   · exact ((measurableSet_lt measurable_const hsq).inter
-      (measurableSet_lt measurable_const Lorentz.Vector.measurable_timeComponent)).inter
-        (measurableSet_lt measurable_const hsq.sqrt)
+      (measurableSet_lt measurable_const htime)).inter (measurableSet_lt hmass hsq.sqrt)
   · exact Measurable.mul (by fun_prop) ((Measure.measurable_coe hs).comp
       (TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry hF))
 
