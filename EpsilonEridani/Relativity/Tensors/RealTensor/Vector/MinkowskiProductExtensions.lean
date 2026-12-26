@@ -111,7 +111,7 @@ declaration order, the file contains:
   than `d + 1` given vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski
   instance of the dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
 * the vanishing of a symmetric bilinear map that vanishes on the pairs from `d + 1` orthogonal
-  non-null vectors, which form a basis (`bilinMap_eq_zero_of_orthogonal`);
+  non-null vectors, which form a basis (`bilinMap_eq_zero_of_minkowskiProduct_eq_zero`);
 * in at least two spatial dimensions, the existence of two vectors on the mass shell with
   prescribed energies above the mass and a prescribed angle between their spatial parts
   (`exists_massShell_pair_angle_eq`);
@@ -536,7 +536,8 @@ theorem exists_ne_zero_forall_minkowskiProduct_eq_zero {d : ℕ} {ι : Type*} [F
 
 /-- A symmetric bilinear map on Lorentz vectors that vanishes on the pairs from `d + 1` orthogonal
 non-null vectors is zero, since these vectors form a basis. -/
-theorem bilinMap_eq_zero_of_orthogonal {d : ℕ} {M : Type*} [AddCommMonoid M] [Module ℝ M]
+theorem bilinMap_eq_zero_of_minkowskiProduct_eq_zero {d : ℕ} {M : Type*}
+    [AddCommMonoid M] [Module ℝ M]
     {D : Lorentz.Vector d →ₗ[ℝ] Lorentz.Vector d →ₗ[ℝ] M} (hD : ∀ v w, D v w = D w v)
     (u : Fin (d + 1) → Lorentz.Vector d) (hu0 : ∀ i, ⟪u i, u i⟫ₘ ≠ 0)
     (hu : ∀ i j, i < j → ⟪u i, u j⟫ₘ = 0) (h : ∀ i j, i ≤ j → D (u i) (u j) = 0) : D = 0 := by

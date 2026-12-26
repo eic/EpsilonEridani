@@ -219,7 +219,7 @@ theorem endEquivMatrix_spaceTimeReflectionSpin_mul_self : S * S = 1 := by
   rw [← map_mul, spaceTimeReflectionSpin_mul_self, map_one]
 
 /-- The space-time reflection matrix is imaginary in the Dirac representation too. -/
-theorem map_conj_endEquivMatrix_spaceTimeReflectionSpin : (S).map (starRingEnd ℂ) = -S := by
+theorem map_starRingEnd_endEquivMatrix_spaceTimeReflectionSpin : (S).map (starRingEnd ℂ) = -S := by
   rw [← endEquivMatrix_chiralConj, chiralConj_spaceTimeReflectionSpin, map_neg]
 
 /-- The space-time reflection matrix is fixed by the Dirac bar. -/
@@ -243,7 +243,7 @@ theorem spaceTimeReflectionSpinor_apply (ψ : Fin 4 → ℂ) :
 theorem spaceTimeReflectionSpinor_spaceTimeReflectionSpinor (ψ : Fin 4 → ℂ) :
     spaceTimeReflectionSpinor (spaceTimeReflectionSpinor ψ) = -ψ := by
   rw [spaceTimeReflectionSpinor_apply, spaceTimeReflectionSpinor_apply,
-    star_mulVec_eq_map_mulVec, star_star, map_conj_endEquivMatrix_spaceTimeReflectionSpin,
+    star_mulVec_eq_map_mulVec, star_star, map_starRingEnd_endEquivMatrix_spaceTimeReflectionSpin,
     mulVec_mulVec, mul_neg,
     endEquivMatrix_spaceTimeReflectionSpin_mul_self, neg_mulVec, one_mulVec]
 
@@ -268,7 +268,7 @@ theorem spaceTimeReflectionConj_spaceTimeReflectionConj (Γ : Matrix (Fin 4) (Fi
     ext i j
     simp
   rw [spaceTimeReflectionConj_apply, spaceTimeReflectionConj_apply, Matrix.map_mul, Matrix.map_mul,
-    map_conj_endEquivMatrix_spaceTimeReflectionSpin, hΓ, mul_neg, neg_mul, neg_mul, neg_neg,
+    map_starRingEnd_endEquivMatrix_spaceTimeReflectionSpin, hΓ, mul_neg, neg_mul, neg_mul, neg_neg,
     mul_assoc S Γ, ← mul_assoc, hS, one_mul, mul_assoc, hS, mul_one]
 
 @[simp]
@@ -316,7 +316,7 @@ theorem star_diracBilinear_spaceTimeReflectionSpinor (ψ' ψ : Fin 4 → ℂ)
   rw [spaceTimeReflectionSpinor_apply, spaceTimeReflectionSpinor_apply, diracBilinear_mulVec_left,
     diracBilinear_mulVec_right, diracBar_endEquivMatrix_spaceTimeReflectionSpin,
     star_diracBilinear_star, Matrix.map_mul, Matrix.map_mul,
-    map_conj_endEquivMatrix_spaceTimeReflectionSpin, spaceTimeReflectionConj_apply]
+    map_starRingEnd_endEquivMatrix_spaceTimeReflectionSpin, spaceTimeReflectionConj_apply]
   congr 1
   noncomm_ring
 

@@ -454,7 +454,8 @@ private lemma eq_zero_of_Q2_ne_zero (hX : IsInvariantSandwich K X) (hQ : K.Q2 鈮
   have h螖f := hswap he.delta hf.delta h螖e
   have hff := hX.apply_self_eq_zero he hf hef hee
   have hef' := hX.apply_eq_zero_of_orthogonal he hf hef
-  refine bilinMap_eq_zero_of_orthogonal hX.symm ![K.avgMomentum, K.delta, e, f] ?_ ?_ ?_
+  refine bilinMap_eq_zero_of_minkowskiProduct_eq_zero hX.symm
+    ![K.avgMomentum, K.delta, e, f] ?_ ?_ ?_
   路 simpa [Fin.forall_fin_succ, he.self, hf.self] using
       And.intro K.minkowskiProduct_avgMomentum_self_pos.ne' ht.ne
   路 simp [Fin.forall_fin_succ, he.avgMomentum, hf.avgMomentum, he.delta, hf.delta, hef]
@@ -496,7 +497,7 @@ private lemma eq_zero_of_three_spectators (hX : IsInvariantSandwich K X) {h : Ve
   have hef' := hX.apply_eq_zero_of_orthogonal he hf hef
   have heh' := hX.apply_eq_zero_of_orthogonal he hh heh
   have hfh' := hX.apply_eq_zero_of_orthogonal hf hh hfh
-  refine bilinMap_eq_zero_of_orthogonal hX.symm ![K.avgMomentum, e, f, h] ?_ ?_ ?_
+  refine bilinMap_eq_zero_of_minkowskiProduct_eq_zero hX.symm ![K.avgMomentum, e, f, h] ?_ ?_ ?_
   路 simpa [Fin.forall_fin_succ, he.self, hf.self, hh.self] using
       K.minkowskiProduct_avgMomentum_self_pos.ne'
   路 simp [Fin.forall_fin_succ, he.avgMomentum, hf.avgMomentum, hh.avgMomentum, hef, heh, hfh]
