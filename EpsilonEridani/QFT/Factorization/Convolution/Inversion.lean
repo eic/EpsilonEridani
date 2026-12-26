@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Strip
-public import EpsilonEridani.Mathematics.Analysis.MellinInversionExtensions
+public import EpsilonEridani.Mathematics.Analysis.Mellin.InversionExtensions
 import TauCeti.Analysis.MellinTransform.Uniqueness
 
 /-!

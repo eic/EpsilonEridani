@@ -71,6 +71,7 @@ dipole amplitude and its unitarity bound.
 - `SmallX.IsAdmissible`: admissibility of a dipole amplitude at fixed rapidity.
 - `SmallX.blackDisc`: the black disc amplitude.
 - `SmallX.golecBiernatWusthoff`: the Golec-Biernat-Wüsthoff amplitude at a saturation scale.
+- `SmallX.golecBiernatWusthoffProfile`: the corresponding profile as a function of squared size.
 
 ## Main results
 
@@ -267,30 +268,86 @@ theorem isAdmissible_blackDisc : IsAdmissible blackDisc := by
     exact PosSemidef.one
   · by_cases h : x = y <;> simp [h]
 
+/-- The Golec-Biernat-Wüsthoff profile at saturation scale `Qs` and squared dipole size `s`. -/
+def golecBiernatWusthoffProfile (Qs s : ℝ) : ℝ :=
+  1 - Real.exp (-(Qs ^ 2 / 4 * s))
+
+/-- The exponential formula for the Golec-Biernat-Wüsthoff squared-size profile. -/
+lemma golecBiernatWusthoffProfile_def (Qs s : ℝ) :
+    golecBiernatWusthoffProfile Qs s = 1 - Real.exp (-(Qs ^ 2 / 4 * s)) := (rfl)
+
+/-- The Golec-Biernat-Wüsthoff profile vanishes at zero dipole size. -/
+@[simp] lemma golecBiernatWusthoffProfile_apply_zero (Qs : ℝ) :
+    golecBiernatWusthoffProfile Qs 0 = 0 := by
+  simp [golecBiernatWusthoffProfile_def]
+
+/-- The Golec-Biernat-Wüsthoff profile vanishes at zero saturation scale. -/
+@[simp] lemma golecBiernatWusthoffProfile_zero (s : ℝ) :
+    golecBiernatWusthoffProfile 0 s = 0 := by
+  simp [golecBiernatWusthoffProfile_def]
+
+/-- The profile's S-matrix is exponential in squared dipole size. -/
+@[simp] lemma one_sub_golecBiernatWusthoffProfile (Qs s : ℝ) :
+    1 - golecBiernatWusthoffProfile Qs s = Real.exp (-(Qs ^ 2 / 4 * s)) := by
+  rw [golecBiernatWusthoffProfile_def, sub_sub_cancel]
+
+/-- The Golec-Biernat-Wüsthoff profile is bounded above by one. -/
+lemma golecBiernatWusthoffProfile_le_one (Qs s : ℝ) :
+    golecBiernatWusthoffProfile Qs s ≤ 1 := by
+  rw [← sub_nonneg, one_sub_golecBiernatWusthoffProfile]
+  positivity
+
+/-- The Golec-Biernat-Wüsthoff profile is nonnegative at nonnegative squared sizes. -/
+lemma golecBiernatWusthoffProfile_nonneg (Qs : ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    0 ≤ golecBiernatWusthoffProfile Qs s := by
+  rw [golecBiernatWusthoffProfile_def, sub_nonneg, Real.exp_le_one_iff, neg_nonpos]
+  positivity
+
+/-- At nonzero saturation scale the profile is strictly positive at positive squared sizes. -/
+lemma golecBiernatWusthoffProfile_pos {Qs s : ℝ} (hQs : Qs ≠ 0) (hs : 0 < s) :
+    0 < golecBiernatWusthoffProfile Qs s := by
+  rw [golecBiernatWusthoffProfile_def, sub_pos, Real.exp_lt_one_iff, neg_lt_zero]
+  positivity
+
+/-- At fixed saturation scale the profile is differentiable in squared size. -/
+@[fun_prop] lemma differentiable_golecBiernatWusthoffProfile (Qs : ℝ) :
+    Differentiable ℝ (golecBiernatWusthoffProfile Qs) := by
+  unfold golecBiernatWusthoffProfile
+  fun_prop
+
+/-- At fixed saturation scale the profile is continuous in squared size. -/
+@[fun_prop] lemma continuous_golecBiernatWusthoffProfile (Qs : ℝ) :
+    Continuous (golecBiernatWusthoffProfile Qs) :=
+  (differentiable_golecBiernatWusthoffProfile Qs).continuous
+
 /-- The **Golec-Biernat-Wüsthoff amplitude** `N x y = 1 - exp (-Q_s² ‖x - y‖² / 4)` at
 saturation scale `Q_s`. It is colour transparent; for `Q_s ≠ 0` it saturates at one for a large
 dipole and is quadratic at small dipole size, while at `Q_s = 0` it degenerates to the zero
 amplitude. Its S-matrix is a Gaussian kernel in the dipole size `‖x - y‖`. -/
 def golecBiernatWusthoff (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
-  1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2))
+  golecBiernatWusthoffProfile Qs (‖x - y‖ ^ 2)
+
+/-- The Golec-Biernat-Wüsthoff amplitude is obtained by evaluating its profile at squared size. -/
+lemma golecBiernatWusthoff_eq_profile (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+    golecBiernatWusthoff Qs x y = golecBiernatWusthoffProfile Qs (‖x - y‖ ^ 2) := (rfl)
 
 /-- The Golec-Biernat-Wüsthoff amplitude as an explicit formula in the dipole size, so that
 consumers of the amplitude need not unfold the definition. -/
 lemma golecBiernatWusthoff_def (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
-    golecBiernatWusthoff Qs x y = 1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) := (rfl)
+    golecBiernatWusthoff Qs x y = 1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) := by
+  rw [golecBiernatWusthoff_eq_profile, golecBiernatWusthoffProfile_def]
 
 /-- The dipole S-matrix `1 - N` of the Golec-Biernat-Wüsthoff amplitude is a Gaussian in the
 dipole size `‖x - y‖`. -/
 @[simp] lemma one_sub_golecBiernatWusthoff (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
     1 - golecBiernatWusthoff Qs x y = Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) := by
-  rw [golecBiernatWusthoff_def]
-  ring
+  rw [golecBiernatWusthoff_eq_profile, one_sub_golecBiernatWusthoffProfile]
 
 /-- The Golec-Biernat-Wüsthoff amplitude is colour transparent: a dipole of zero size does not
 scatter. -/
 @[simp] lemma golecBiernatWusthoff_self (Qs : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
     golecBiernatWusthoff Qs x x = 0 := by
-  simp [golecBiernatWusthoff]
+  simp [golecBiernatWusthoff_eq_profile]
 
 /-- The dipole S-matrix `1 - N` of the Golec-Biernat-Wüsthoff amplitude is the Gaussian kernel
 `(x, y) ↦ exp (-Q_s² ‖x - y‖² / 4)` in the dipole size `‖x - y‖`; entrywise this is
@@ -312,14 +369,14 @@ theorem isAdmissible_golecBiernatWusthoff (Qs : ℝ) :
     -- `Matrix.posSemidef_rexp_neg_mul_sq_norm` at `c = Q_s ^ 2 / 4`.
     rw [dipoleSMatrix_golecBiernatWusthoff]
     exact posSemidef_rexp_neg_mul_sq_norm (c := Qs ^ 2 / 4) (by positivity)
-  · rw [golecBiernatWusthoff_def]
-    linarith [Real.exp_pos (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2))]
+  · rw [golecBiernatWusthoff_eq_profile]
+    exact golecBiernatWusthoffProfile_le_one Qs _
 
 /-- At vanishing saturation scale the Golec-Biernat-Wüsthoff amplitude is the zero amplitude: the
 target is completely transparent. -/
 @[simp] lemma golecBiernatWusthoff_zero : golecBiernatWusthoff 0 = 0 := by
   funext x y
-  simp [golecBiernatWusthoff_def]
+  simp [golecBiernatWusthoff_eq_profile]
 
 /-- The Golec-Biernat-Wüsthoff amplitude is uniformly continuous in the pair of endpoints. For a
 nonzero saturation scale its S-matrix `exp (-Q_s² ‖x - y‖² / 4)` is a continuous function of the
