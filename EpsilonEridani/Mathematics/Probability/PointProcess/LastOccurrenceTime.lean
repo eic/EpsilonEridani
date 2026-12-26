@@ -110,7 +110,7 @@ theorem lastOccurrenceTime_restrict_Iic (μ : Measure ℝ) (T : ℝ) :
 
 /-- The zero measure has no occurrence. -/
 @[simp]
-theorem lastOccurrenceTime_zero (T : ℝ) : (0 : Measure ℝ).lastOccurrenceTime T = ⊥ := by
+theorem lastOccurrenceTime_zero_measure (T : ℝ) : (0 : Measure ℝ).lastOccurrenceTime T = ⊥ := by
   simp [lastOccurrenceTime_def]
 
 /-- The last occurrence depends measurably on the measure. -/
