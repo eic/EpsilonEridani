@@ -21,8 +21,9 @@ import Physlib.Relativity.Causality.TimeLike
   vanishes (`Lorentz.Velocity.zero_spatialPart`). This is how an elastic transition is brought to
   its Breit frame.
 * Conversely `generalizedBoost 0 u` takes the rest vector `(√(P²), 0)` to `P`
-  (`LorentzGroup.generalizedBoost_zero_velocity_smul`), and its action is measurable jointly in `P`
-  and the vector acted on (`Measurable.generalizedBoost_zero_velocity_smul`).
+  (`LorentzGroup.generalizedBoost_zero_velocity_smul`).
+* The action of `generalizedBoost u v` is measurable jointly in the two velocities and the vector
+  acted on (`Measurable.generalizedBoost_smul`).
 * A spacelike vector can be brought to an equal-time frame by a restricted Lorentz
   transformation (`LorentzGroup.exists_mem_restricted_timeComponent_smul_eq_zero_iff`).
   The only other vector admitting such a frame is the zero vector.
@@ -46,19 +47,19 @@ lemma exists_mem_restricted_spatialPart_smul_eq_zero {d : ℕ} {P : Vector d}
 
 /-- The generalised boost from rest to the four-velocity of a time-like vector `P` of positive
 energy takes the rest vector `(√(P²), 0)` to `P`. -/
+@[simp]
 lemma generalizedBoost_zero_velocity_smul {d : ℕ} {P : Vector d}
     (hPP : 0 < ⟪P, P⟫ₘ) (hP0 : 0 < P.timeComponent) :
     generalizedBoost 0 P.velocity • ofTimeAndSpatial √⟪P, P⟫ₘ 0 = P := by
   rw [ofTimeAndSpatial_zero_right, ← Velocity.val_zero, smul_comm, generalizedBoost_apply_fst,
     sqrt_minkowskiProduct_self_smul_velocity hPP hP0]
 
-/-- The generalised boost from rest to the four-velocity of `f a`, acting on `g a`, is measurable in
-`a` for measurable `f` and `g`. -/
+/-- The generalised boost taking the velocity `u a` to `v a`, acting on `g a`, is measurable in `a`
+for measurable `u`, `v` and `g`. -/
 @[fun_prop]
-lemma _root_.Measurable.generalizedBoost_zero_velocity_smul {α : Type*} [MeasurableSpace α] {d : ℕ}
-    {f g : α → Vector d} (hf : Measurable f) (hg : Measurable g) :
-    Measurable fun a => generalizedBoost 0 (f a).velocity • g a := by
-  have hv : Measurable fun a => (f a).velocity.val := measurable_velocity.comp hf
+lemma _root_.Measurable.generalizedBoost_smul {α : Type*} [MeasurableSpace α] {d : ℕ}
+    {u v : α → Velocity d} {g : α → Vector d} (hu : Measurable u) (hv : Measurable v)
+    (hg : Measurable g) : Measurable fun a => generalizedBoost (u a) (v a) • g a := by
   simp only [generalizedBoost_apply_expand]
   fun_prop
 
