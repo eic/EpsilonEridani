@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ExtendFrom
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
@@ -63,7 +64,7 @@ theorem mem_closure_upperHalfPlaneSet {z : ℂ} (hz : 0 ≤ z.im) : z ∈ closur
 
 /-- The extension of `F` by its limits takes the boundary value at a real point where there is
 one. -/
-private theorem extendFrom_ofReal {x : ℝ} {c : ℂ}
+theorem extendFrom_upperHalfPlaneSet_ofReal {x : ℝ} {c : ℂ}
     (h : Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 c)) :
     extendFrom upperHalfPlaneSet F x = c :=
   extendFrom_eq (mem_closure_upperHalfPlaneSet (ofReal_im x).ge) h
@@ -88,9 +89,11 @@ theorem continuousOn_of_tendsto_upperHalfPlaneSet (hF : ContinuousOn F upperHalf
   have hE := (continuousOn_extendFrom_upperHalfPlaneSet (B := (↑) '' S) (A := A) hF
     (by rintro _ ⟨x, _, rfl⟩; simp) (by rintro x ⟨y, hy, hxy⟩; exact hA x (by simp_all))).comp
     continuous_ofReal.continuousOn (mapsTo_image _ _)
-  exact hE.congr fun x hx ↦ (extendFrom_ofReal (hA x hx)).symm
+  exact hE.congr fun x hx ↦ (extendFrom_upperHalfPlaneSet_ofReal (hA x hx)).symm
 
-private theorem differentiableOn_extendFrom (hF : DifferentiableOn ℂ F upperHalfPlaneSet) :
+/-- The extension of `F` by its limits is holomorphic on the upper half-plane if `F` is. -/
+theorem differentiableOn_extendFrom_upperHalfPlaneSet
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet) :
     DifferentiableOn ℂ (extendFrom upperHalfPlaneSet F) upperHalfPlaneSet :=
   hF.congr (extendFrom_extends hF.continuousOn)
 
@@ -112,10 +115,11 @@ theorem eqOn_zero_upperHalfPlaneSet_of_tendsto (hF : DifferentiableOn ℂ F uppe
     (fun z hz ↦ by simpa [Ω] using hz) (Or.inr (by simpa using hx₀))
     (continuousOn_extendFrom_upperHalfPlaneSet (A := 0) hF.continuousOn
       (fun z (hz : z ∈ Ω ∩ {z | 0 ≤ z.im}) ↦ hz.2) fun x hx ↦ hball x (by simpa [Ω] using hx.1))
-    ((differentiableOn_extendFrom hF).mono fun z (hz : z ∈ Ω ∩ {z | 0 < z.im}) ↦ hz.2)
+    ((differentiableOn_extendFrom_upperHalfPlaneSet hF).mono
+      fun z (hz : z ∈ Ω ∩ {z | 0 < z.im}) ↦ hz.2)
     fun z hz him ↦ by
       have hre : (z.re : ℂ) = z := Complex.ext rfl (by simp [him])
-      exact hre ▸ extendFrom_ofReal (hball z.re (by simpa [Ω, him] using hz))
+      exact hre ▸ extendFrom_upperHalfPlaneSet_ofReal (hball z.re (by simpa [Ω, him] using hz))
   intro z hz
   rw [← extendFrom_extends hF.continuousOn z hz]
   exact hzero ⟨Or.inl (ne_of_gt hz), le_of_lt (α := ℝ) hz⟩
@@ -152,6 +156,50 @@ theorem upperBoxIntegral_const_mul (c : ℂ) (F : ℂ → ℂ) (a b h : ℝ) (w 
 
 variable {a b h : ℝ} {w : ℂ}
 
+/-- The integral over the three sides depends only on the values in the upper half-plane. -/
+theorem upperBoxIntegral_congr (hFG : EqOn F G upperHalfPlaneSet) (hh : 0 < h) :
+    upperBoxIntegral F a b h w = upperBoxIntegral G a b h w := by
+  have hside (c : ℝ) : ∫ y in 0..h, F (c + y * I) / (c + y * I - w) =
+      ∫ y in 0..h, G (c + y * I) / (c + y * I - w) := by
+    refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun y hy ↦ ?_)
+    rw [uIoc_of_le hh.le] at hy
+    have hmem : (c + y * I : ℂ) ∈ upperHalfPlaneSet := by simpa using hy.1
+    rw [hFG hmem]
+  have htop : ∫ x in a..b, F (x + h * I) / (x + h * I - w) =
+      ∫ x in a..b, G (x + h * I) / (x + h * I - w) :=
+    intervalIntegral.integral_congr fun x _ ↦ by
+      have hmem : (x + h * I : ℂ) ∈ upperHalfPlaneSet := by simpa using hh
+      simp only [hFG hmem]
+  rw [upperBoxIntegral_def, upperBoxIntegral_def, hside, hside, htop]
+
+section Linearity
+
+variable
+  (hFa : IntervalIntegrable (fun y : ℝ ↦ F (a + y * I) / (a + y * I - w)) volume 0 h)
+  (hFh : IntervalIntegrable (fun x : ℝ ↦ F (x + h * I) / (x + h * I - w)) volume a b)
+  (hFb : IntervalIntegrable (fun y : ℝ ↦ F (b + y * I) / (b + y * I - w)) volume 0 h)
+  (hGa : IntervalIntegrable (fun y : ℝ ↦ G (a + y * I) / (a + y * I - w)) volume 0 h)
+  (hGh : IntervalIntegrable (fun x : ℝ ↦ G (x + h * I) / (x + h * I - w)) volume a b)
+  (hGb : IntervalIntegrable (fun y : ℝ ↦ G (b + y * I) / (b + y * I - w)) volume 0 h)
+
+include hFa hFh hFb hGa hGh hGb
+
+/-- The integral over the three sides is additive, for integrands integrable on each side. -/
+theorem upperBoxIntegral_add :
+    upperBoxIntegral (F + G) a b h w = upperBoxIntegral F a b h w + upperBoxIntegral G a b h w := by
+  simp only [upperBoxIntegral_def, Pi.add_apply, add_div, intervalIntegral.integral_add hFa hGa,
+    intervalIntegral.integral_add hFh hGh, intervalIntegral.integral_add hFb hGb]
+  ring
+
+/-- The integral over the three sides of a difference, for integrands integrable on each side. -/
+theorem upperBoxIntegral_sub :
+    upperBoxIntegral (F - G) a b h w = upperBoxIntegral F a b h w - upperBoxIntegral G a b h w := by
+  simp only [upperBoxIntegral_def, Pi.sub_apply, sub_div, intervalIntegral.integral_sub hFa hGa,
+    intervalIntegral.integral_sub hFh hGh, intervalIntegral.integral_sub hFb hGb]
+  ring
+
+end Linearity
+
 private theorem continuousOn_extendFrom_box (hF : ContinuousOn F upperHalfPlaneSet)
     (hA : ∀ x ∈ Icc a b, Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x))) :
     ContinuousOn (extendFrom upperHalfPlaneSet F) (Icc a b ×ℂ Icc 0 h) :=
@@ -171,20 +219,11 @@ private theorem boundary_extendFrom_eq (hF : ContinuousOn F upperHalfPlaneSet) (
         I * (∫ y : ℝ in (0 : ℝ)..h, g (b + y * I)) - I * (∫ y : ℝ in (0 : ℝ)..h, g (a + y * I)) =
       (∫ x in a..b, A x / (x - w)) - upperBoxIntegral F a b h w := by
   intro g
-  have hg {z : ℂ} (hz : 0 < z.im) : g z = F z / (z - w) := by
-    simp only [g, extendFrom_extends hF z hz]
   have hbottom : ∫ x : ℝ in a..b, g (x + (0 : ℝ) * I) = ∫ x in a..b, A x / (x - w) := by
     refine intervalIntegral.integral_congr fun x hx ↦ ?_
     rw [uIcc_of_le hab] at hx
-    simp only [g, ofReal_zero, zero_mul, add_zero, extendFrom_ofReal (hA x hx)]
-  have htop : ∫ x : ℝ in a..b, g (x + h * I) = ∫ x in a..b, F (x + h * I) / (x + h * I - w) :=
-    intervalIntegral.integral_congr fun x _ ↦ hg (by simpa using hh)
-  have hside (c : ℝ) : ∫ y : ℝ in (0 : ℝ)..h, g (c + y * I) =
-      ∫ y in 0..h, F (c + y * I) / (c + y * I - w) := by
-    refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun y hy ↦ hg ?_)
-    rw [uIoc_of_le hh.le] at hy
-    simpa using hy.1
-  rw [hbottom, htop, hside, hside, upperBoxIntegral_def]
+    simp only [g, ofReal_zero, zero_mul, add_zero, extendFrom_upperHalfPlaneSet_ofReal (hA x hx)]
+  rw [hbottom, ← upperBoxIntegral_congr (extendFrom_extends hF) hh, upperBoxIntegral_def]
   ring
 
 /-- **Cauchy's formula with boundary values.** For `w` inside the box `[a, b] × [0, h]`, the
@@ -197,7 +236,7 @@ theorem integral_div_sub_eq_add_upperBoxIntegral (hF : DifferentiableOn ℂ F up
   have hab : a ≤ b := (hre.1.trans hre.2).le
   have hh : 0 < h := him.1.trans him.2
   have hw : w ∈ Ioo a b ×ℂ Ioo 0 h := mem_reProdIm.mpr ⟨hre, him⟩
-  have hE := differentiableOn_extendFrom hF
+  have hE := differentiableOn_extendFrom_upperHalfPlaneSet hF
   have hres : TauCeti.Contour.residue (fun z ↦ extendFrom upperHalfPlaneSet F z / (z - w)) w =
       F w := by
     have := TauCeti.Contour.residue_div_sub_pow_of_analyticAt
@@ -229,8 +268,8 @@ theorem integral_div_sub_eq_upperBoxIntegral (hF : DifferentiableOn ℂ F upperH
     (f := fun z ↦ extendFrom upperHalfPlaneSet F z / (z - w)) (P := ∅) hab hh.le (by simp)
     (((continuousOn_extendFrom_box hF.continuousOn hA).div (by fun_prop)
       fun z hz ↦ hne (mem_reProdIm.mp hz).2.1).mono sdiff_subset)
-    (((differentiableOn_extendFrom hF).div (by fun_prop) fun z hz ↦ hne (LT.lt.le hz)).mono
-      (sdiff_subset.trans openBox_subset_upperHalfPlaneSet))
+    (((differentiableOn_extendFrom_upperHalfPlaneSet hF).div (by fun_prop)
+      fun z hz ↦ hne (LT.lt.le hz)).mono (sdiff_subset.trans openBox_subset_upperHalfPlaneSet))
   rw [boundary_extendFrom_eq hF.continuousOn hab hh hA, Finset.sum_empty, mul_zero] at hrect
   exact sub_eq_zero.mp hrect
 
@@ -244,11 +283,6 @@ private theorem integral_conj_div_sub_eq (hF : DifferentiableOn ℂ F upperHalfP
     (by simpa using him.1), ← intervalIntegral.intervalIntegral_conj]
   simp
 
-private theorem intervalIntegrable_div_sub (hA : ContinuousOn A (Icc a b)) (hab : a ≤ b)
-    (hw : w.im ≠ 0) : IntervalIntegrable (fun x : ℝ ↦ A x / (x - w)) volume a b := by
-  refine ContinuousOn.intervalIntegrable_of_Icc hab (hA.div (by fun_prop) fun x _ h0 ↦ hw ?_)
-  simpa using congrArg im h0
-
 /-- **Finite-contour dispersion relation.** Inside the box `[a, b] × [0, h]`, a function holomorphic
 on the upper half-plane is given by the imaginary part of its boundary value on `[a, b]` and its
 values on the three sides of the box in the half-plane. -/
@@ -258,11 +292,12 @@ theorem eq_integral_im_div_sub_of_tendsto (hF : DifferentiableOn ℂ F upperHalf
     F w = (Real.pi : ℂ)⁻¹ * (∫ x in a..b, ((A x).im : ℂ) / (x - w)) -
       (2 * Real.pi * I)⁻¹ *
         (upperBoxIntegral F a b h w - conj (upperBoxIntegral F a b h (conj w))) := by
-  have hab := (hre.1.trans hre.2).le
-  have hAc := continuousOn_of_tendsto_upperHalfPlaneSet hF.continuousOn hA
-  have hint := intervalIntegrable_div_sub hAc hab him.1.ne'
-  have hconj := intervalIntegrable_div_sub (A := fun x ↦ conj (A x))
-    (continuous_conj.comp_continuousOn hAc) hab him.1.ne'
+  have hAc : ContinuousOn A (uIcc a b) := by
+    rw [uIcc_of_le (hre.1.trans hre.2).le]
+    exact continuousOn_of_tendsto_upperHalfPlaneSet hF.continuousOn hA
+  have hint := hAc.intervalIntegrable_div_ofReal_sub (μ := volume) him.1.ne'
+  have hconj := ContinuousOn.intervalIntegrable_div_ofReal_sub (f := fun x ↦ conj (A x))
+    (μ := volume) (continuous_conj.comp_continuousOn hAc) him.1.ne'
   have hsub : 2 * I * (∫ x in a..b, ((A x).im : ℂ) / (x - w)) =
       (∫ x in a..b, A x / (x - w)) - ∫ x in a..b, conj (A x) / (x - w) := by
     rw [← intervalIntegral.integral_sub hint hconj, ← intervalIntegral.integral_const_mul]

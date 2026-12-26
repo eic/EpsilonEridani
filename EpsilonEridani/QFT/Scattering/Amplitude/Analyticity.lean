@@ -20,12 +20,14 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 The elastic amplitude `A(s, t)` of two spinless particles of masses `m₁` and `m₂` is taken as data,
 a function `A : ℝ → ℝ → ℂ` of the squared centre-of-mass energy `s` and the momentum transfer
-`t ≤ 0`. It is the Lorentz-invariant amplitude, defined by `S = 1 + i (2π)⁴ δ⁴(P_f - P_i) A`
-between states normalised to `2E` particles per unit volume, for which the optical theorem at high
-energy reads `Im A(s, 0) = s σ_tot`. Analyticity and crossing are preserved when the amplitude is
-multiplied by any constant. The statements that involve its imaginary part, its complex conjugate or
-its reality between the cuts are preserved only by real constants, and so do not hold as they stand
-for `i A`. A normalisation that differs by a factor depending on `s`, such as `A / (8π √s)`, has
+`t ≤ 0`. It is the Lorentz-invariant amplitude, defined by `S = 1 + i (2π)⁴ δ⁴(P_f - P_i) A` between
+states normalised to `2E` particles per unit volume, for which the optical theorem at high energy
+reads `Im A(s, 0) = s σ_tot`. Analyticity and crossing are preserved when the amplitude is
+multiplied by any constant, and `IsCutPlaneContinuation.tendsto_integral_im` holds for every complex
+multiple, although `Im A` gives the total cross section only in this normalisation.
+The statements that assume the continuation real between the cuts (`apply_conj`,
+`tendsto_discontinuity`, `tendsto_leftCut` and `tendsto_crossed`) apply to real multiples only, not
+to `i A`. A normalisation that differs by a factor depending on `s`, such as `A / (8π √s)`, has
 other analytic properties.
 
 ## The two hypotheses
@@ -36,40 +38,40 @@ arguments.
 
 * *Fixed-`t` analyticity*, `IsFixedTAnalytic`. For each `t ≤ 0` the amplitude is the boundary value,
   from the upper half-plane, of a function `F t` holomorphic in the `s`-plane outside two cuts. The
-  right-hand cut starts at the threshold `s = (m₁ + m₂)²`, and the left-hand cut at the threshold
-  `u = (m₁ + m₂)²` of the crossed channel, where `s + t + u = 2 m₁² + 2 m₂²`. The hypothesis thus
-  assumes that `(m₁ + m₂)²` is the lowest threshold in *both* channels. It fails when either channel
-  couples to a lighter multiparticle state, as in `p p` and `p pbar` scattering: `p pbar`
-  annihilates into pions, so its cut starts at a pion threshold far below `4 m_p²`, and this is the
-  right-hand cut for `p pbar` and the left-hand cut for `p p`. For such a process the results on
-  `IsCutPlaneContinuation`, whose branch points are arbitrary, apply with the actual thresholds. The
-  hypothesis also excludes poles from bound states or single-particle exchange; when the thresholds
-  are as assumed, an amplitude with such poles can satisfy it after they are subtracted.
-  For `t < 0` the energies just above threshold are not physical, as `t` is then below its kinematic
-  limit. The amplitude there is understood as its continuation in `s`, and
-  `IsFixedTAnalytic.eqOn_upperHalfPlaneSet` shows that any interval of physical energies determines
-  it.
+  right-hand cut starts at the lowest threshold `s = s₀` of the direct channel, and the left-hand
+  cut at the lowest threshold `u = u₀` of the crossed channel, where `s + t + u = 2 m₁² + 2 m₂²`.
+  When `a b` and `a bbar` are the lightest states to which the channels couple, both thresholds are
+  `(m₁ + m₂)²`. They are separate parameters because this fails for `p p` scattering: the crossed
+  channel `p pbar` annihilates into pions, and `u₀` is a pion threshold far below `s₀ = 4 m_p²`. The
+  hypothesis excludes poles from bound states or single-particle exchange; an amplitude with such
+  poles can satisfy it after they are subtracted. The energies between the threshold `s₀` and the
+  physical region, which for `t < 0` begins above `(m₁ + m₂)²`, are not physical. The amplitude
+  there is understood as its continuation in `s`, and `IsFixedTAnalytic.eqOn_upperHalfPlaneSet`
+  shows that any interval of physical energies determines it.
 * *Crossing*, `IsCrossingRelated`. The continuation `F` of the amplitude for `a b → a b` and the
   continuation `Fbar` of the amplitude for `a bbar → a bbar` are the same function, with `s` and `u`
-  exchanged. The relation has content only when the cuts do not meet, `sL < sR`, which for the
-  elastic amplitude is `-t < 4 m₁ m₂`. It ties the values of `Fbar` in the upper half-plane to those
-  of `F` in the lower one, and only the gap between the cuts connects these to the boundary value of
-  `F` from above. When the cuts touch or overlap, a continuation may be replaced by any other
-  holomorphic function in the lower half-plane, and any two amplitudes with continuations have
-  continuations related by crossing.
+  exchanged. The relation has content only when the cuts do not meet. It ties the values of `Fbar`
+  in the upper half-plane to those of `F` in the lower one, and only the gap between the cuts
+  connects these to the boundary value of `F` from above. When the cuts touch or overlap, a
+  continuation may be replaced by any other holomorphic function in the lower half-plane, and any
+  two amplitudes with continuations have continuations related by crossing.
 
 The definitions refer to a pair of branch points `sL` and `sR`, for the slice of the amplitude at
-one value of `t`. The point crossed from `s` is `sL + sR - s`.
+one value of `t`, and to the sum `σ = s + u`, which is `crossingSum m₁ m₂ t` for the elastic
+amplitude. The point crossed from `s` is `σ - s`, and the crossed-channel amplitude has the branch
+points `σ - sR` and `σ - sL`. These are again `sL` and `sR` when `σ = sL + sR`, that is, when both
+channels have the same threshold.
 
 ## Main definitions
 
 * `cutPlane sL sR`: the complex plane without the cuts `(-∞, sL]` and `[sR, ∞)`.
 * `IsCutPlaneContinuation sL sR F A`: `F` is holomorphic on the cut plane with boundary value `A`
   on the right-hand cut.
-* `IsCrossingRelated sL sR F Fbar`: `Fbar (sL + sR - s) = F s` on the cut plane. It constrains the
-  amplitudes only for `sL < sR`.
-* `leftBranchPoint m₁ m₂ t` and `rightBranchPoint m₁ m₂`: the branch points of the elastic
-  amplitude, and `IsFixedTAnalytic m₁ m₂ F A` the analyticity hypothesis for every `t ≤ 0`.
+* `IsCrossingRelated σ sL sR F Fbar`: `Fbar (σ - s) = F s` on the cut plane of `F`. It constrains
+  the amplitudes only for `sL < sR`.
+* `crossingSum m₁ m₂ t`: the value `2 m₁² + 2 m₂² - t` of `s + u`.
+* `IsFixedTAnalytic m₁ m₂ s₀ u₀ F A`: the analyticity hypothesis for every `t ≤ 0`, with thresholds
+  `s₀` and `u₀` of the direct and the crossed channel.
 * `twoCutPowerAmplitude sL sR α η`: the amplitude `(sR - s) ^ α + η (s - sL) ^ α`.
 
 ## Main results
@@ -88,10 +90,11 @@ one value of `t`. The point crossed from `s` is `sL + sR - s`.
   continuation is real between them, crossing makes the boundary value on the left-hand cut from
   above the conjugate of the crossed-channel amplitude. `IsFixedTAnalytic.tendsto_crossed`
   states this for the elastic amplitude in terms of `s`, `t` and `u`.
-* `IsCrossingRelated.forall_eq_mul_iff`: when the cuts do not meet, the crossed-channel amplitude is
-  `η` times the direct one exactly when `F` goes into `η F` under crossing. For `sL < sR`, signature
-  is this property with `η = ±1`. `IsCrossingRelated.add_crossed` and
-  `IsCrossingRelated.sub_crossed` split an amplitude into a part even and a part odd under crossing.
+* `IsCrossingRelated.forall_eq_mul_iff`: when both channels have the same threshold and the cuts do
+  not meet, the crossed-channel amplitude is `η` times the direct one exactly when `F` goes into
+  `η F` under crossing. Signature is this property with `η = ±1`. `IsCrossingRelated.add_crossed`
+  and `IsCrossingRelated.sub_crossed` split an amplitude into a part even and a part odd under
+  crossing.
 * `isFixedTAnalytic_twoCutPowerAmplitude` and `isCrossingRelated_twoCutPowerAmplitude`: the
   two-cut power amplitude satisfies both hypotheses, for `η = ±1` and an exponent `α t` that may
   depend on `t` and has positive real part at those `t` for which the cuts overlap. Its boundary
@@ -115,7 +118,7 @@ namespace EpsilonEridani.QFT.Scattering.Amplitude
 open Complex ComplexConjugate Filter Set Topology
 open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
 
-variable {sL sR : ℝ} {F G Fbar Gbar : ℂ → ℂ} {A B Abar : ℝ → ℂ} {s : ℂ}
+variable {σ sL sR : ℝ} {F G Fbar Gbar : ℂ → ℂ} {A B Abar : ℝ → ℂ} {s : ℂ}
 
 /-! ### The cut plane -/
 
@@ -146,15 +149,19 @@ theorem isPreconnected_cutPlane (h : sL < sR) : IsPreconnected (cutPlane sL sR) 
 theorem conj_mem_cutPlane : conj s ∈ cutPlane sL sR ↔ s ∈ cutPlane sL sR := by
   simp [mem_cutPlane]
 
-/-- Crossing `s ↦ sL + sR - s` exchanges the two cuts, and maps the cut plane to itself. -/
+/-- Crossing `s ↦ σ - s` takes the plane cut from `sL` and `sR` to the plane cut from `σ - sR` and
+`σ - sL`: it exchanges the two cuts. -/
 @[simp]
-theorem add_sub_mem_cutPlane : (sL + sR - s : ℂ) ∈ cutPlane sL sR ↔ s ∈ cutPlane sL sR := by
-  simp only [mem_cutPlane, sub_im, add_im, ofReal_im, sub_re, add_re, ofReal_re, mem_Ioo]
-  constructor <;> rintro (h | h)
-  · exact Or.inl fun h0 ↦ h (by simp [h0])
-  · exact Or.inr ⟨by linarith [h.2], by linarith [h.1]⟩
-  · exact Or.inl fun h0 ↦ h (by simpa using h0)
-  · exact Or.inr ⟨by linarith [h.2], by linarith [h.1]⟩
+theorem sub_mem_cutPlane :
+    (σ - s : ℂ) ∈ cutPlane (σ - sR) (σ - sL) ↔ s ∈ cutPlane sL sR := by
+  simp only [mem_cutPlane, sub_im, ofReal_im, zero_sub, neg_ne_zero, sub_re, ofReal_re, mem_Ioo,
+    sub_lt_sub_iff_left, and_comm]
+
+/-- Crossing about the midpoint of the branch points maps the cut plane to itself. -/
+theorem add_sub_mem_cutPlane :
+    ((sL + sR : ℝ) - s : ℂ) ∈ cutPlane sL sR ↔ s ∈ cutPlane sL sR := by
+  simpa only [add_sub_cancel_left, add_sub_cancel_right] using
+    sub_mem_cutPlane (σ := sL + sR) (sL := sL) (sR := sR) (s := s)
 
 /-! ### Continuation from the right-hand cut -/
 
@@ -169,6 +176,13 @@ structure IsCutPlaneContinuation (sL sR : ℝ) (F : ℂ → ℂ) (A : ℝ → �
   tendsto : ∀ s : ℝ, sR < s → Tendsto F (𝓝[upperHalfPlaneSet] (s : ℂ)) (𝓝 (A s))
 
 namespace IsCutPlaneContinuation
+
+/-- The continuation matters only on the cut plane, and the amplitude only above the branch point
+`sR`. -/
+theorem congr (hF : IsCutPlaneContinuation sL sR F A) (hFG : EqOn G F (cutPlane sL sR))
+    (hAB : EqOn B A (Ioi sR)) : IsCutPlaneContinuation sL sR G B :=
+  ⟨hF.differentiableOn.congr hFG, fun s hs ↦ hAB hs ▸ (hF.tendsto s hs).congr'
+    ((hFG.mono upperHalfPlaneSet_subset_cutPlane).symm.eventuallyEq_of_mem self_mem_nhdsWithin)⟩
 
 theorem add (hF : IsCutPlaneContinuation sL sR F A) (hG : IsCutPlaneContinuation sL sR G B) :
     IsCutPlaneContinuation sL sR (F + G) (A + B) :=
@@ -188,7 +202,7 @@ theorem differentiableOn_upperHalfPlaneSet (hF : IsCutPlaneContinuation sL sR F 
   hF.differentiableOn.mono upperHalfPlaneSet_subset_cutPlane
 
 /-- The amplitude is continuous on the right-hand cut. -/
-theorem continuousOn (hF : IsCutPlaneContinuation sL sR F A) : ContinuousOn A (Ioi sR) :=
+theorem continuousOn_amplitude (hF : IsCutPlaneContinuation sL sR F A) : ContinuousOn A (Ioi sR) :=
   continuousOn_of_tendsto_upperHalfPlaneSet hF.differentiableOn_upperHalfPlaneSet.continuousOn
     hF.tendsto
 
@@ -272,56 +286,72 @@ end IsCutPlaneContinuation
 
 /-! ### Crossing -/
 
-/-- The crossing relation at fixed momentum transfer: the continuation `Fbar` of the
-crossed-channel amplitude, at the energy `sL + sR - s` crossed from `s`, equals the continuation `F`
-of the direct one at `s`. This is an assumption of analytic S-matrix theory.
+/-- The crossing relation at fixed momentum transfer, where the energies of the two channels add up
+to `s + u = σ`: the continuation `Fbar` of the crossed-channel amplitude, at the energy `σ - s`
+crossed from `s`, equals the continuation `F` of the direct one at `s`. The plane of `F` is cut from
+`sL` and `sR`, and that of `Fbar` from `σ - sR` and `σ - sL`. This is an assumption of analytic
+S-matrix theory.
 
 The relation constrains the amplitudes only for `sL < sR`, when the cuts do not meet. For `sR ≤ sL`
 the values of a continuation in the lower half-plane are independent of the amplitude, and any two
 amplitudes that have continuations have continuations related in this way. -/
-def IsCrossingRelated (sL sR : ℝ) (F Fbar : ℂ → ℂ) : Prop :=
-  ∀ s ∈ cutPlane sL sR, Fbar (sL + sR - s) = F s
+def IsCrossingRelated (σ sL sR : ℝ) (F Fbar : ℂ → ℂ) : Prop :=
+  ∀ s ∈ cutPlane sL sR, Fbar (σ - s) = F s
 
 theorem isCrossingRelated_iff :
-    IsCrossingRelated sL sR F Fbar ↔ ∀ s ∈ cutPlane sL sR, Fbar (sL + sR - s) = F s := Iff.rfl
+    IsCrossingRelated σ sL sR F Fbar ↔ ∀ s ∈ cutPlane sL sR, Fbar (σ - s) = F s := Iff.rfl
 
 namespace IsCrossingRelated
 
 /-- Crossing twice returns to the direct channel. -/
-theorem symm (h : IsCrossingRelated sL sR F Fbar) : IsCrossingRelated sL sR Fbar F := fun s hs ↦ by
-  simpa using (h _ (add_sub_mem_cutPlane.mpr hs)).symm
+theorem symm (h : IsCrossingRelated σ sL sR F Fbar) :
+    IsCrossingRelated σ (σ - sR) (σ - sL) Fbar F := fun s hs ↦ by
+  have hs' : (σ - s : ℂ) ∈ cutPlane sL sR := by
+    rwa [← sub_mem_cutPlane (σ := σ), sub_sub_cancel]
+  simpa using (h _ hs').symm
 
-theorem add (h : IsCrossingRelated sL sR F Fbar) (h' : IsCrossingRelated sL sR G Gbar) :
-    IsCrossingRelated sL sR (F + G) (Fbar + Gbar) := fun s hs ↦
+/-- Only the values on the two cut planes matter. -/
+theorem congr (h : IsCrossingRelated σ sL sR F Fbar) (hF : EqOn G F (cutPlane sL sR))
+    (hFbar : EqOn Gbar Fbar (cutPlane (σ - sR) (σ - sL))) :
+    IsCrossingRelated σ sL sR G Gbar := fun s hs ↦ by
+  rw [hFbar (sub_mem_cutPlane.mpr hs), h s hs, hF hs]
+
+theorem add (h : IsCrossingRelated σ sL sR F Fbar) (h' : IsCrossingRelated σ sL sR G Gbar) :
+    IsCrossingRelated σ sL sR (F + G) (Fbar + Gbar) := fun s hs ↦
   congrArg₂ (· + ·) (h s hs) (h' s hs)
 
-theorem sub (h : IsCrossingRelated sL sR F Fbar) (h' : IsCrossingRelated sL sR G Gbar) :
-    IsCrossingRelated sL sR (F - G) (Fbar - Gbar) := fun s hs ↦
+theorem sub (h : IsCrossingRelated σ sL sR F Fbar) (h' : IsCrossingRelated σ sL sR G Gbar) :
+    IsCrossingRelated σ sL sR (F - G) (Fbar - Gbar) := fun s hs ↦
   congrArg₂ (· - ·) (h s hs) (h' s hs)
 
-theorem const_smul (h : IsCrossingRelated sL sR F Fbar) (c : ℂ) :
-    IsCrossingRelated sL sR (c • F) (c • Fbar) := fun s hs ↦
+theorem const_smul (h : IsCrossingRelated σ sL sR F Fbar) (c : ℂ) :
+    IsCrossingRelated σ sL sR (c • F) (c • Fbar) := fun s hs ↦
   congrArg (c • ·) (h s hs)
 
-/-- The sum of the continuations of an amplitude and its crossed-channel amplitude is even under
-crossing. -/
-theorem add_crossed (h : IsCrossingRelated sL sR F Fbar) :
-    IsCrossingRelated sL sR (F + Fbar) (F + Fbar) := by
-  simpa only [add_comm Fbar F] using h.add h.symm
+/-- When both channels have the same threshold, the sum of the continuations of an amplitude and its
+crossed-channel amplitude is even under crossing. -/
+theorem add_crossed (h : IsCrossingRelated (sL + sR) sL sR F Fbar) :
+    IsCrossingRelated (sL + sR) sL sR (F + Fbar) (F + Fbar) := by
+  have hsymm := h.symm
+  rw [add_sub_cancel_left, add_sub_cancel_right] at hsymm
+  simpa only [add_comm Fbar F] using h.add hsymm
 
-/-- The difference of the continuations of an amplitude and its crossed-channel amplitude is odd
-under crossing. -/
-theorem sub_crossed (h : IsCrossingRelated sL sR F Fbar) :
-    IsCrossingRelated sL sR (F - Fbar) (-(F - Fbar)) := by
-  simpa only [neg_sub] using h.sub h.symm
+/-- When both channels have the same threshold, the difference of the continuations of an amplitude
+and its crossed-channel amplitude is odd under crossing. -/
+theorem sub_crossed (h : IsCrossingRelated (sL + sR) sL sR F Fbar) :
+    IsCrossingRelated (sL + sR) sL sR (F - Fbar) (-(F - Fbar)) := by
+  have hsymm := h.symm
+  rw [add_sub_cancel_left, add_sub_cancel_right] at hsymm
+  simpa only [neg_sub] using h.sub hsymm
 
-/-- **Signature.** For amplitudes related by crossing, whose cuts do not meet, the crossed-channel
-amplitude is `η` times the direct one on the right-hand cut if and only if crossing takes the
-continuation `F` into `η F`. -/
-theorem forall_eq_mul_iff (h : IsCrossingRelated sL sR F Fbar) (hlt : sL < sR)
+/-- **Signature.** For amplitudes related by crossing, with the same threshold in both channels and
+cuts that do not meet, the crossed-channel amplitude is `η` times the direct one on the right-hand
+cut if and only if crossing takes the continuation `F` into `η F`. -/
+theorem forall_eq_mul_iff (h : IsCrossingRelated (sL + sR) sL sR F Fbar) (hlt : sL < sR)
     (hF : IsCutPlaneContinuation sL sR F A) (hFbar : IsCutPlaneContinuation sL sR Fbar Abar)
     (η : ℂ) :
-    (∀ x : ℝ, sR < x → Abar x = η * A x) ↔ IsCrossingRelated sL sR F (η • F) := by
+    (∀ x : ℝ, sR < x → Abar x = η * A x) ↔
+      IsCrossingRelated (sL + sR) sL sR F (η • F) := by
   constructor
   · intro hη s hs
     have hev : (η • A) =ᶠ[𝓝 (sR + 1)] Abar := by
@@ -336,117 +366,113 @@ theorem forall_eq_mul_iff (h : IsCrossingRelated sL sR F Fbar) (hlt : sL < sR)
 
 end IsCrossingRelated
 
-/-- **The left-hand cut.** Let the crossed-channel amplitude `Abar` have a continuation real between
-the cuts. Then on the left-hand cut `x < sL` the boundary value of `F` from above is the complex
-conjugate of `Abar` at the crossed energy `sL + sR - x > sR`. The conjugate appears because crossing
-maps the upper side of the left-hand cut to the lower side of the right-hand cut. -/
-theorem IsCutPlaneContinuation.tendsto_leftCut (hFbar : IsCutPlaneContinuation sL sR Fbar Abar)
-    (h : IsCrossingRelated sL sR F Fbar) (hlt : sL < sR)
-    (hreal : ∀ x ∈ Ioo sL sR, (Fbar x).im = 0) {x : ℝ} (hx : x < sL) :
-    Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (conj (Abar (sL + sR - x)))) := by
-  have hmap : Tendsto (fun z : ℂ ↦ conj (sL + sR - z)) (𝓝[upperHalfPlaneSet] (x : ℂ))
-      (𝓝[upperHalfPlaneSet] ((sL + sR - x : ℝ) : ℂ)) := by
+/-- **The left-hand cut.** Let `F` and `Fbar` be related by crossing (`IsCrossingRelated`), let the
+cuts not meet, and let `Fbar`, the continuation of the crossed-channel amplitude `Abar`, be real
+between its cuts. Then on the left-hand cut `x < sL` the boundary value of `F` from above is the
+complex conjugate of `Abar` at the crossed energy `σ - x > σ - sL`. The conjugate appears because
+crossing maps the upper side of the left-hand cut to the lower side of the right-hand cut. -/
+theorem IsCutPlaneContinuation.tendsto_leftCut
+    (hFbar : IsCutPlaneContinuation (σ - sR) (σ - sL) Fbar Abar)
+    (h : IsCrossingRelated σ sL sR F Fbar) (hlt : sL < sR)
+    (hreal : ∀ x ∈ Ioo (σ - sR) (σ - sL), (Fbar x).im = 0) {x : ℝ} (hx : x < sL) :
+    Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (conj (Abar (σ - x)))) := by
+  have hmap : Tendsto (fun z : ℂ ↦ conj (σ - z)) (𝓝[upperHalfPlaneSet] (x : ℂ))
+      (𝓝[upperHalfPlaneSet] ((σ - x : ℝ) : ℂ)) := by
     refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds ?_, ?_⟩
-    · have hc : Continuous fun z : ℂ ↦ conj (sL + sR - z) := by fun_prop
+    · have hc : Continuous fun z : ℂ ↦ conj (σ - z) := by fun_prop
       simpa using hc.tendsto (x : ℂ)
     · filter_upwards [self_mem_nhdsWithin] with z hz
       simpa using hz
   refine ((continuous_conj.tendsto _).comp
-    ((hFbar.tendsto (sL + sR - x) (by linarith)).comp hmap)).congr' ?_
+    ((hFbar.tendsto (σ - x) (sub_lt_sub_left hx σ)).comp hmap)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with z hz
   have hz' := upperHalfPlaneSet_subset_cutPlane (sL := sL) (sR := sR) hz
   simp only [Function.comp_apply]
-  rw [hFbar.apply_conj hlt hreal (add_sub_mem_cutPlane.mpr hz'), conj_conj, h z hz']
+  rw [hFbar.apply_conj (sub_lt_sub_left hlt σ) hreal (sub_mem_cutPlane.mpr hz'), conj_conj, h z hz']
 
-/-! ### The branch points of the elastic amplitude -/
+/-! ### The elastic amplitude -/
 
-/-- The threshold `s = (m₁ + m₂)²` of the direct channel. -/
-def rightBranchPoint (m₁ m₂ : ℝ) : ℝ := (m₁ + m₂) ^ 2
+/-- The sum `s + u = 2 m₁² + 2 m₂² - t` of the squared energies of the direct and the crossed
+channel at momentum transfer `t`, for the elastic scattering of particles of masses `m₁` and `m₂`.
+-/
+def crossingSum (m₁ m₂ t : ℝ) : ℝ := 2 * m₁ ^ 2 + 2 * m₂ ^ 2 - t
 
-theorem rightBranchPoint_def (m₁ m₂ : ℝ) : rightBranchPoint m₁ m₂ = (m₁ + m₂) ^ 2 := (rfl)
+theorem crossingSum_def (m₁ m₂ t : ℝ) : crossingSum m₁ m₂ t = 2 * m₁ ^ 2 + 2 * m₂ ^ 2 - t := (rfl)
 
-/-- The position `s = (m₁ - m₂)² - t` in the `s`-plane of the threshold `u = (m₁ + m₂)²` of the
-crossed channel. -/
-def leftBranchPoint (m₁ m₂ t : ℝ) : ℝ := (m₁ - m₂) ^ 2 - t
+variable {m₁ m₂ s₀ u₀ t : ℝ}
 
-theorem leftBranchPoint_def (m₁ m₂ t : ℝ) : leftBranchPoint m₁ m₂ t = (m₁ - m₂) ^ 2 - t := (rfl)
-
-variable {m₁ m₂ t : ℝ}
-
-/-- The energies `s` and `leftBranchPoint m₁ m₂ t + rightBranchPoint m₁ m₂ - s` related by crossing
-are the Mandelstam variables `s` and `u`, as `s + t + u = 2 m₁² + 2 m₂²`. -/
-theorem leftBranchPoint_add_rightBranchPoint (m₁ m₂ t : ℝ) :
-    leftBranchPoint m₁ m₂ t + rightBranchPoint m₁ m₂ = 2 * m₁ ^ 2 + 2 * m₂ ^ 2 - t := by
-  rw [leftBranchPoint_def, rightBranchPoint_def]
-  ring
-
-/-- The cuts of the elastic amplitude do not meet exactly for `-t < 4 m₁ m₂`. In particular they do
-not meet in the forward direction when both masses are positive. -/
-theorem leftBranchPoint_lt_rightBranchPoint_iff :
-    leftBranchPoint m₁ m₂ t < rightBranchPoint m₁ m₂ ↔ -t < 4 * m₁ * m₂ := by
-  rw [leftBranchPoint_def, rightBranchPoint_def]
+/-- When both channels have the threshold `(m₁ + m₂)²`, the cuts of the elastic amplitude do not
+meet exactly for `-t < 4 m₁ m₂`. In particular they do not meet in the forward direction when both
+masses are positive. -/
+theorem crossingSum_sub_lt_iff :
+    crossingSum m₁ m₂ t - (m₁ + m₂) ^ 2 < (m₁ + m₂) ^ 2 ↔ -t < 4 * m₁ * m₂ := by
+  rw [crossingSum_def]
   constructor <;> intro h <;> linarith
 
-/-- **Fixed-`t` analyticity** of the elastic amplitude `A s t` of particles of masses `m₁` and `m₂`:
-for every momentum transfer `t ≤ 0`, `F t` is an analytic continuation of the amplitude to the
-`s`-plane with cuts from the thresholds of the direct and the crossed channel. This is an assumption
-of analytic S-matrix theory.
+/-- **Fixed-`t` analyticity** of the elastic amplitude `A s t` of particles of masses `m₁` and `m₂`,
+with lowest thresholds `s₀` in the direct and `u₀` in the crossed channel: for every momentum
+transfer `t ≤ 0`, `F t` is an analytic continuation of the amplitude to the `s`-plane with cuts from
+the two thresholds. The threshold `u = u₀` lies at `s = crossingSum m₁ m₂ t - u₀`. This is an
+assumption of analytic S-matrix theory, and it excludes poles.
 
-It takes `(m₁ + m₂)²` to be the lowest threshold in both channels, and it excludes poles. It fails
-when either channel couples to a lighter multiparticle state, as in `p p` and `p pbar` scattering,
-where `p pbar` annihilates into pions. `IsCutPlaneContinuation` allows other branch points. -/
-def IsFixedTAnalytic (m₁ m₂ : ℝ) (F : ℝ → ℂ → ℂ) (A : ℝ → ℝ → ℂ) : Prop :=
-  ∀ t ≤ 0, IsCutPlaneContinuation (leftBranchPoint m₁ m₂ t) (rightBranchPoint m₁ m₂) (F t)
-    fun s ↦ A s t
+Both thresholds are `(m₁ + m₂)²` if no lighter state couples to either channel. The crossed-channel
+amplitude satisfies the hypothesis with `s₀` and `u₀` exchanged. -/
+def IsFixedTAnalytic (m₁ m₂ s₀ u₀ : ℝ) (F : ℝ → ℂ → ℂ) (A : ℝ → ℝ → ℂ) : Prop :=
+  ∀ t ≤ 0, IsCutPlaneContinuation (crossingSum m₁ m₂ t - u₀) s₀ (F t) fun s ↦ A s t
 
 theorem isFixedTAnalytic_iff {F : ℝ → ℂ → ℂ} {A : ℝ → ℝ → ℂ} :
-    IsFixedTAnalytic m₁ m₂ F A ↔ ∀ t ≤ 0, IsCutPlaneContinuation (leftBranchPoint m₁ m₂ t)
-      (rightBranchPoint m₁ m₂) (F t) fun s ↦ A s t := Iff.rfl
+    IsFixedTAnalytic m₁ m₂ s₀ u₀ F A ↔
+      ∀ t ≤ 0, IsCutPlaneContinuation (crossingSum m₁ m₂ t - u₀) s₀ (F t) fun s ↦ A s t := Iff.rfl
 
 namespace IsFixedTAnalytic
 
-variable {F G : ℝ → ℂ → ℂ} {A B : ℝ → ℝ → ℂ}
+variable {F G Fbar : ℝ → ℂ → ℂ} {A B Abar : ℝ → ℝ → ℂ}
 
-theorem add (hF : IsFixedTAnalytic m₁ m₂ F A) (hG : IsFixedTAnalytic m₁ m₂ G B) :
-    IsFixedTAnalytic m₁ m₂ (F + G) (A + B) := fun t ht ↦ (hF t ht).add (hG t ht)
+/-- The continuation matters only on the cut plane at each `t ≤ 0`, and the amplitude only above the
+threshold `s₀`. -/
+theorem congr (hF : IsFixedTAnalytic m₁ m₂ s₀ u₀ F A)
+    (hFG : ∀ t ≤ 0, EqOn (G t) (F t) (cutPlane (crossingSum m₁ m₂ t - u₀) s₀))
+    (hAB : ∀ t ≤ 0, ∀ s, s₀ < s → B s t = A s t) : IsFixedTAnalytic m₁ m₂ s₀ u₀ G B :=
+  fun t ht ↦ (hF t ht).congr (hFG t ht) (hAB t ht)
 
-theorem sub (hF : IsFixedTAnalytic m₁ m₂ F A) (hG : IsFixedTAnalytic m₁ m₂ G B) :
-    IsFixedTAnalytic m₁ m₂ (F - G) (A - B) := fun t ht ↦ (hF t ht).sub (hG t ht)
+theorem add (hF : IsFixedTAnalytic m₁ m₂ s₀ u₀ F A) (hG : IsFixedTAnalytic m₁ m₂ s₀ u₀ G B) :
+    IsFixedTAnalytic m₁ m₂ s₀ u₀ (F + G) (A + B) := fun t ht ↦ (hF t ht).add (hG t ht)
+
+theorem sub (hF : IsFixedTAnalytic m₁ m₂ s₀ u₀ F A) (hG : IsFixedTAnalytic m₁ m₂ s₀ u₀ G B) :
+    IsFixedTAnalytic m₁ m₂ s₀ u₀ (F - G) (A - B) := fun t ht ↦ (hF t ht).sub (hG t ht)
 
 /-- Fixed-`t` analyticity is preserved by a factor that depends on `t`, such as the residue of a
 Regge pole. -/
-theorem smul (hF : IsFixedTAnalytic m₁ m₂ F A) (β : ℝ → ℂ) :
-    IsFixedTAnalytic m₁ m₂ (fun t ↦ β t • F t) (fun s t ↦ β t * A s t) := fun t ht ↦
+theorem smul (hF : IsFixedTAnalytic m₁ m₂ s₀ u₀ F A) (β : ℝ → ℂ) :
+    IsFixedTAnalytic m₁ m₂ s₀ u₀ (fun t ↦ β t • F t) (fun s t ↦ β t * A s t) := fun t ht ↦
   (hF t ht).const_smul (β t)
-
-end IsFixedTAnalytic
 
 /-- At each `t ≤ 0`, the amplitude in any interval of energies above threshold determines its
 continuation to the upper half-plane. -/
-theorem IsFixedTAnalytic.eqOn_upperHalfPlaneSet {F G : ℝ → ℂ → ℂ} {A B : ℝ → ℝ → ℂ}
-    (hF : IsFixedTAnalytic m₁ m₂ F A) (hG : IsFixedTAnalytic m₁ m₂ G B) (ht : t ≤ 0) {a b : ℝ}
-    (ha : (m₁ + m₂) ^ 2 ≤ a) (hab : a < b) (hAB : ∀ s ∈ Ioo a b, A s t = B s t) :
-    EqOn (F t) (G t) upperHalfPlaneSet := by
-  obtain ⟨s₀, hs₀⟩ := nonempty_Ioo.mpr hab
-  exact (hF t ht).eqOn_upperHalfPlaneSet (hG t ht)
-    ((rightBranchPoint_def m₁ m₂).trans_le ha |>.trans_lt hs₀.1)
-    (eventually_of_mem (isOpen_Ioo.mem_nhds hs₀) hAB)
+theorem eqOn_upperHalfPlaneSet (hF : IsFixedTAnalytic m₁ m₂ s₀ u₀ F A)
+    (hG : IsFixedTAnalytic m₁ m₂ s₀ u₀ G B) (ht : t ≤ 0) {a b : ℝ} (ha : s₀ ≤ a) (hab : a < b)
+    (hAB : ∀ s ∈ Ioo a b, A s t = B s t) : EqOn (F t) (G t) upperHalfPlaneSet := by
+  obtain ⟨x, hx⟩ := nonempty_Ioo.mpr hab
+  exact (hF t ht).eqOn_upperHalfPlaneSet (hG t ht) (ha.trans_lt hx.1)
+    (eventually_of_mem (isOpen_Ioo.mem_nhds hx) hAB)
 
-/-- **Crossing of the elastic amplitude.** For `-t < 4 m₁ m₂`, let the crossed-channel amplitude
-`Abar` have a continuation real between the cuts. Then its value at a crossed-channel energy `u`
-above threshold is the complex conjugate of the limit of `F t` from the upper half-plane at
-`s = 2 m₁² + 2 m₂² - t - u`, on the left-hand cut. -/
-theorem IsFixedTAnalytic.tendsto_crossed {F Fbar : ℝ → ℂ → ℂ} {Abar : ℝ → ℝ → ℂ}
-    (hFbar : IsFixedTAnalytic m₁ m₂ Fbar Abar) (ht : t ≤ 0) (hmt : -t < 4 * m₁ * m₂)
-    (h : IsCrossingRelated (leftBranchPoint m₁ m₂ t) (rightBranchPoint m₁ m₂) (F t) (Fbar t))
-    (hreal : ∀ x ∈ Ioo (leftBranchPoint m₁ m₂ t) (rightBranchPoint m₁ m₂), (Fbar t x).im = 0)
-    {u : ℝ} (hu : (m₁ + m₂) ^ 2 < u) :
-    Tendsto (F t) (𝓝[upperHalfPlaneSet] ((2 * m₁ ^ 2 + 2 * m₂ ^ 2 - t - u : ℝ) : ℂ))
+/-- **Crossing of the elastic amplitude.** At a momentum transfer `t ≤ 0` where the cuts do not
+meet, let `F t` and `Fbar t` be related by crossing (`IsCrossingRelated`), and let `Fbar t`, the
+continuation of the crossed-channel amplitude `Abar`, be real between its cuts. Then the value of
+`Abar` at a crossed-channel energy `u` above its threshold `u₀` is the complex conjugate of the
+limit of `F t` from the upper half-plane at `s = 2 m₁² + 2 m₂² - t - u`, on the left-hand cut. -/
+theorem tendsto_crossed (hFbar : IsFixedTAnalytic m₁ m₂ u₀ s₀ Fbar Abar) (ht : t ≤ 0)
+    (hgap : crossingSum m₁ m₂ t - u₀ < s₀)
+    (h : IsCrossingRelated (crossingSum m₁ m₂ t) (crossingSum m₁ m₂ t - u₀) s₀ (F t) (Fbar t))
+    (hreal : ∀ x ∈ Ioo (crossingSum m₁ m₂ t - s₀) u₀, (Fbar t x).im = 0) {u : ℝ} (hu : u₀ < u) :
+    Tendsto (F t) (𝓝[upperHalfPlaneSet] ((crossingSum m₁ m₂ t - u : ℝ) : ℂ))
       (𝓝 (conj (Abar u t))) := by
-  rw [← rightBranchPoint_def] at hu
-  rw [← leftBranchPoint_add_rightBranchPoint]
-  simpa using (hFbar t ht).tendsto_leftCut h (leftBranchPoint_lt_rightBranchPoint_iff.mpr hmt)
-    hreal (x := leftBranchPoint m₁ m₂ t + rightBranchPoint m₁ m₂ - u) (by linarith)
+  have hcut := hFbar t ht
+  rw [← sub_sub_cancel (crossingSum m₁ m₂ t) u₀] at hcut hreal
+  simpa only [sub_sub_cancel] using
+    hcut.tendsto_leftCut h hgap hreal (sub_lt_sub_left hu (crossingSum m₁ m₂ t))
+
+end IsFixedTAnalytic
 
 /-! ### An amplitude with both properties -/
 
@@ -464,13 +490,15 @@ theorem im_twoCutPowerAmplitude_eq_zero (α η : ℝ) {x : ℝ} (hx : x ∈ Ioo 
     ← ofReal_cpow (sub_nonneg.mpr hx.2.le), ← ofReal_cpow (sub_nonneg.mpr hx.1.le), ← ofReal_mul,
     ← ofReal_add, ofReal_im]
 
-/-- For `η = ±1`, crossing takes the two-cut power amplitude into `η` times itself. -/
-theorem isCrossingRelated_twoCutPowerAmplitude (sL sR : ℝ) (α : ℂ) {η : ℂ} (hη : η * η = 1) :
-    IsCrossingRelated sL sR (twoCutPowerAmplitude sL sR α η)
-      (η • twoCutPowerAmplitude sL sR α η) := by
+/-- For `η = ±1`, crossing takes the two-cut power amplitude into `η` times the one with the branch
+points `σ - sR` and `σ - sL` of the crossed channel. For `σ = sL + sR` this is `η` times the same
+amplitude. -/
+theorem isCrossingRelated_twoCutPowerAmplitude (σ sL sR : ℝ) (α : ℂ) {η : ℂ} (hη : η * η = 1) :
+    IsCrossingRelated σ sL sR (twoCutPowerAmplitude sL sR α η)
+      (η • twoCutPowerAmplitude (σ - sR) (σ - sL) α η) := by
   intro s _
-  have h₁ : (sR - (sL + sR - s) : ℂ) = s - sL := by ring
-  have h₂ : (sL + sR - s - sL : ℂ) = sR - s := by ring
+  have h₁ : ((σ - sL : ℝ) - (σ - s) : ℂ) = s - sL := by push_cast; ring
+  have h₂ : (σ - s - (σ - sR : ℝ) : ℂ) = sR - s := by push_cast; ring
   rw [Pi.smul_apply, smul_eq_mul, twoCutPowerAmplitude_def, twoCutPowerAmplitude_def, h₁, h₂]
   linear_combination (sR - s : ℂ) ^ α * hη
 
@@ -493,7 +521,7 @@ theorem isCutPlaneContinuation_twoCutPowerAmplitude {α : ℂ} (h : sR < sL → 
     exact ((differentiableOn_id.const_sub _).cpow_const hR).add
       (((differentiableOn_id.sub_const _).cpow_const hL).const_mul η)
   · intro x hx
-    refine (tendsto_ofReal_sub_cpow_mul_exp (Or.inl hx.ne')).add
+    refine (tendsto_ofReal_sub_cpow (Or.inl hx.ne')).add
       ((tendsto_sub_ofReal_cpow ?_).const_mul η)
     exact or_iff_not_imp_left.mpr fun hne ↦ h (not_not.mp hne ▸ hx)
 
@@ -503,13 +531,11 @@ trajectory does. The exponent need only have positive real part where the cuts o
 `η * η = 1` this amplitude also has the crossing property, by
 `isCrossingRelated_twoCutPowerAmplitude`, so the two hypotheses are consistent. -/
 theorem isFixedTAnalytic_twoCutPowerAmplitude {α : ℝ → ℂ}
-    (hα : ∀ t, 4 * m₁ * m₂ < -t → 0 < (α t).re) (η : ℂ) :
-    IsFixedTAnalytic m₁ m₂
-      (fun t ↦ twoCutPowerAmplitude (leftBranchPoint m₁ m₂ t) (rightBranchPoint m₁ m₂) (α t) η)
-      fun s t ↦ (s - rightBranchPoint m₁ m₂ : ℂ) ^ α t * exp (-(Real.pi * I * α t)) +
-        η * (s - leftBranchPoint m₁ m₂ t : ℂ) ^ α t := fun t _ ↦
-  isCutPlaneContinuation_twoCutPowerAmplitude (fun h ↦ hα t (by
-    rw [leftBranchPoint_def, rightBranchPoint_def] at h
-    linarith)) η
+    (hα : ∀ t ≤ 0, s₀ < crossingSum m₁ m₂ t - u₀ → 0 < (α t).re) (η : ℂ) :
+    IsFixedTAnalytic m₁ m₂ s₀ u₀
+      (fun t ↦ twoCutPowerAmplitude (crossingSum m₁ m₂ t - u₀) s₀ (α t) η)
+      fun s t ↦ (s - s₀ : ℂ) ^ α t * exp (-(Real.pi * I * α t)) +
+        η * (s - (crossingSum m₁ m₂ t - u₀ : ℝ) : ℂ) ^ α t := fun t ht ↦
+  isCutPlaneContinuation_twoCutPowerAmplitude (hα t ht) η
 
 end EpsilonEridani.QFT.Scattering.Amplitude

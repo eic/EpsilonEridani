@@ -19,7 +19,7 @@ upper half-plane. This file gives their limits at a real point `x`, which is any
 
 * `(z - c) ^ α` tends to its value `(x - c) ^ α`, on both sides of `c`, since the principal argument
   is continuous up to the negative real axis from above (`tendsto_sub_ofReal_cpow`).
-* `(c - z) ^ α` tends to `(x - c) ^ α e^{-iπα}` (`tendsto_ofReal_sub_cpow_mul_exp`). For `x > c`
+* `(c - z) ^ α` tends to `(x - c) ^ α e^{-iπα}` (`tendsto_ofReal_sub_cpow`). For `x > c`
   this differs in general from its value at `x`: the point `c - z` approaches the negative real axis
   from below, across the cut of the principal power.
 -/
@@ -53,7 +53,7 @@ theorem tendsto_sub_ofReal_cpow (h : x ≠ c ∨ 0 < α.re) :
 /-- As `z` tends to a real point `x` from the upper half-plane, the principal power `(c - z) ^ α`
 tends to `(x - c) ^ α` times the phase `e^{-iπα}`. The point `x` may be the branch point `c` if `α`
 has positive real part. -/
-theorem tendsto_ofReal_sub_cpow_mul_exp (h : x ≠ c ∨ 0 < α.re) :
+theorem tendsto_ofReal_sub_cpow (h : x ≠ c ∨ 0 < α.re) :
     Tendsto (fun z : ℂ ↦ (c - z) ^ α) (𝓝[upperHalfPlaneSet] (x : ℂ))
       (𝓝 ((x - c : ℂ) ^ α * exp (-(Real.pi * I * α)))) := by
   refine ((tendsto_sub_ofReal_cpow h).mul_const _).congr' ?_
