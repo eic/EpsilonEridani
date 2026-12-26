@@ -89,6 +89,48 @@ theorem twoPhotonLuminosity_congr (hPQ : P =ᵐ[volume] Q) :
   simp only [Function.comp_apply] at hb
   rw [hb]
 
+/-- The luminosity of a sum of weights is the sum of their luminosities when both weighted
+integrands are integrable. -/
+theorem twoPhotonLuminosity_add
+    (hP : IntegrableOn (fun b : Space 2 × Space 2 ↦
+      s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * P (b.1 - b.2))
+      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}))
+    (hQ : IntegrableOn (fun b : Space 2 × Space 2 ↦
+      s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * Q (b.1 - b.2))
+      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖})) :
+    twoPhotonLuminosity s t α R₁ R₂ (P + Q) k₁ k₂ =
+      twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ + twoPhotonLuminosity s t α R₁ R₂ Q k₁ k₂ := by
+  simp only [twoPhotonLuminosity_def, Pi.add_apply, mul_add]
+  exact integral_add hP hQ
+
+/-- The luminosity of a difference of weights is the difference of their luminosities when both
+weighted integrands are integrable. -/
+theorem twoPhotonLuminosity_sub
+    (hP : IntegrableOn (fun b : Space 2 × Space 2 ↦
+      s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * P (b.1 - b.2))
+      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}))
+    (hQ : IntegrableOn (fun b : Space 2 × Space 2 ↦
+      s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * Q (b.1 - b.2))
+      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖})) :
+    twoPhotonLuminosity s t α R₁ R₂ (P - Q) k₁ k₂ =
+      twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ - twoPhotonLuminosity s t α R₁ R₂ Q k₁ k₂ := by
+  simp only [twoPhotonLuminosity_def, Pi.sub_apply, mul_sub]
+  exact integral_sub hP hQ
+
+/-- Multiplying the separation weight by a constant scales the luminosity by that constant. -/
+theorem twoPhotonLuminosity_const_mul (c : ℝ) :
+    twoPhotonLuminosity s t α R₁ R₂ (fun b ↦ c * P b) k₁ k₂ =
+      c * twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ := by
+  simpa only [twoPhotonLuminosity_def, mul_left_comm] using
+    integral_const_mul c (fun b : Space 2 × Space 2 ↦
+      s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * P (b.1 - b.2))
+
+/-- The luminosity with zero separation weight is zero. -/
+@[simp]
+theorem twoPhotonLuminosity_zero :
+    twoPhotonLuminosity s t α R₁ R₂ 0 k₁ k₂ = 0 := by
+  simp [twoPhotonLuminosity_def]
+
 /-- The luminosity is jointly measurable in the two photon energies. -/
 @[fun_prop]
 theorem measurable_twoPhotonLuminosity (hP : AEStronglyMeasurable P) :
@@ -181,8 +223,9 @@ theorem photonFlux_mul_sub_twoPhotonLuminosity (hs : 0 < s.gamma) (ht : 0 < t.ga
         twoPhotonLuminosity s t α R₁ R₂ P k₁ k₂ =
       twoPhotonLuminosity s t α R₁ R₂ (1 - P) k₁ k₂ := by
   rw [← twoPhotonLuminosity_one hs ht hR₁ hR₂ hk₁ hk₂]
-  simp only [twoPhotonLuminosity_def, Pi.one_apply, Pi.sub_apply, mul_one, mul_sub]
-  exact (integral_sub (integrableOn_fluxImpact_mul hs ht hR₁ hR₂ hk₁ hk₂) hP).symm
+  symm
+  apply twoPhotonLuminosity_sub _ hP
+  simpa only [Pi.one_apply, mul_one] using integrableOn_fluxImpact_mul hs ht hR₁ hR₂ hk₁ hk₂
 
 /-- The luminosity is monotone in an almost everywhere nonnegative separation weight
 when the integrand for the larger weight is integrable. -/

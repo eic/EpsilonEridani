@@ -24,7 +24,7 @@ open MeasureTheory Set
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction
 
-open EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics (ChargedSource)
+open EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics
 
 /-- The two-photon luminosity per unit invariant mass and rapidity, with the Jacobian included. -/
 def twoPhotonLuminosityMassRapidity (s t : ChargedSource) (α R₁ R₂ : ℝ) (P : Space 2 → ℝ)
@@ -74,8 +74,8 @@ theorem integrableOn_twoPhotonLuminosity_mul_iff (s t : ChargedSource) (α R₁ 
         twoPhotonLuminosityMassRapidity s t α R₁ R₂ P p * σ (photonPairEnergies p))
         (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)) := by
   simpa only [smul_eq_mul, twoPhotonLuminosityMassRapidity_def, mul_assoc] using
-    integrableOn_photonPairEnergies_iff
-      (fun k ↦ twoPhotonLuminosity s t α R₁ R₂ P k.1 k.2 * σ k)
+    (integrableOn_comp_photonPairEnergies_iff
+      (fun k ↦ twoPhotonLuminosity s t α R₁ R₂ P k.1 k.2 * σ k)).symm
 
 /-- Integrating the luminosity against a subprocess cross section gives the same result
 in energy coordinates and in mass–rapidity coordinates. The equality uses Mathlib's Bochner
