@@ -38,7 +38,9 @@ converges absolutely the cut-off generators converge as `ε → 0`, and
 * `mem_graph_generator_plusSemigroup_iff`: `h = A f` for the generator `A` exactly when
   `M[h](N) = κ(N) M[f](N)` on the line `Re N = σ`.
 * `toDensitySpace_mem_graph_generator_plusSemigroup`: `A f = [K]₊ ⊗ f` whenever the double integral
-  of `[K]₊ ⊗ f` converges absolutely.
+  of `[K]₊ ⊗ f` converges absolutely, in particular
+  (`toDensitySpace_mem_graph_generator_plusSemigroup_of_rpow_neg_mul_lipschitzOnWith`) for
+  `f = x ^ (-α) g x` with `g` Lipschitz and `α < σ`.
 
 ## References
 
@@ -82,7 +84,7 @@ private theorem mellinDisConvergent_cutoff
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (hσ : 1 ≤ σ) (n : ℕ) :
     MellinDisConvergent (cutoff K n) σ := by
   have hm : AEStronglyMeasurable (cutoff K n) (volume.restrict (Ioc 0 1)) :=
-    (aestronglyMeasurable_of_mul_one_sub hK.aestronglyMeasurable).indicator measurableSet_Iic
+    hK.aestronglyMeasurable.of_mul_one_sub.indicator measurableSet_Iic
   refine mellinDisConvergent_iff_integrableOn_rpow_mul.2 ?_
   refine (hK.norm.const_mul ((n : ℝ) + 1)).mono' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
@@ -161,18 +163,21 @@ private theorem mellinConv_cutoff_sub
     (h : IntegrableOn (fun z => K z * (mellinTestFunction g x z - g x)) (Ioc 0 1)) :
     mellinConv (cutoff K n) g x - (∫ z in Ioc (0 : ℝ) 1, cutoff K n z) * g x =
       ∫ z in Ioc (0 : ℝ) 1, cutoff K n z * (mellinTestFunction g x z - g x) := by
-  have hc := (integrableOn_cutoff hK n).mul_const (g x)
+  have hc := integrableOn_cutoff hK n
   have h1 : IntegrableOn (fun z => cutoff K n z * (mellinTestFunction g x z - g x)) (Ioc 0 1) := by
     refine (h.indicator (measurableSet_Iic (a := 1 - 1 / ((n : ℝ) + 1)))).congr_fun
       (fun z _ => ?_) measurableSet_Ioc
     exact indicator_mul_left _ K _
-  have h2 : ∫ z in Ioc (0 : ℝ) 1, cutoff K n z * mellinTestFunction g x z =
-      (∫ z in Ioc (0 : ℝ) 1, cutoff K n z * (mellinTestFunction g x z - g x)) +
-        ∫ z in Ioc (0 : ℝ) 1, cutoff K n z * g x := by
-    rw [← integral_add h1 hc]
-    exact integral_congr_ae (Eventually.of_forall fun z => by ring)
+  have h2 : IntegrableOn (fun z => cutoff K n z * mellinTestFunction g x z) (Ioc 0 1) :=
+    (h1.add (hc.mul_const (g x))).congr_fun (fun z _ => by simp only [Pi.add_apply]; ring)
+      measurableSet_Ioc
+  have h3 := plusFunctional_eq_sub_of_intervalIntegrable
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 h2)
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hc)
+  simp only [plusFunctional_def, mellinTestFunction_one g hx.2,
+    intervalIntegral.integral_of_le zero_le_one] at h3
   rw [← convolve_ofRegular_eq_mellinConv _ _ hx.1, convolve_def, ofRegular_apply,
-    integral_Icc_eq_integral_Ioc, h2, integral_mul_const, add_sub_cancel_right]
+    integral_Icc_eq_integral_Ioc, h3, mul_comm (g x)]
 
 /-- The part of the plus-convolution integrand beyond the cut-off, `1 - 1 / (n + 1) < z`. -/
 private def remainder (K g : ℝ → ℝ) (σ : ℝ) (n : ℕ) : ℝ × ℝ → ℂ :=
@@ -292,8 +297,8 @@ private theorem exists_tendsto_cutoffGenerator (f : DensitySpace σ)
   rw [← f.toDensitySpace_coeFn (f.mellinDisConvergent (by simp)),
     (f.mellinDisConvergent (by simp)).toDensitySpace_eq_iff hg |>.2 hfg]
   exact ⟨_, tendsto_cutoffGenerator hK hσ hg
-    (integrableOn_plusConvolveIntegrand_of_lipschitzOnWith hK hL.lipschitzOnWith
-      (by simpa using hσ))⟩
+    (integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith_of_one_le_re (α := 0) hK
+      hL.lipschitzOnWith (fun x _ => by simp) (by simp; linarith) (by simpa using hσ))⟩
 
 /-- The eigenvalues of the regularised generators converge to the moment of `[K]₊`. -/
 private theorem tendsto_mellinDis_cutoff_sub
@@ -309,8 +314,9 @@ private theorem tendsto_mellinDis_cutoff_sub
     rw [this]
     exact one_div_ne_zero (Complex.ne_zero_of_re_pos (by simp; linarith))
   have hint (M : ℂ) (hM : 1 ≤ M.re) :=
-    integrableOn_plusConvolveIntegrand_of_lipschitzOnWith (N := M) hK
-      (LipschitzWith.const (1 : ℝ)).lipschitzOnWith hM
+    integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith_of_one_le_re (N := M)
+      (f := fun _ => 1) (α := 0) hK (LipschitzWith.const (1 : ℝ)).lipschitzOnWith
+      (fun x _ => by simp) (by linarith) hM
   have h := ((mellinDisL (σ := 1) hN).continuous.tendsto _).comp
     (tendsto_cutoffGenerator hK le_rfl (h1 _ (by simp)) (hint _ (by simp)))
   simp only [Function.comp_def, mellinDisL_cutoffGenerator, mellinDisL_toDensitySpace,
@@ -387,7 +393,7 @@ theorem mem_graph_generator_plusSemigroup_iff {f h : DensitySpace σ} :
   have huf : u = f := DensitySpace.ext_mellinDisL fun N hN => by
     have h1 := mellinDisL_eq_of_mem_graph_generator_plusSemigroup hK0 hK hσ hmem hN.ge
     have h2 := hfh N hN
-    have h3 := re_integral_mul_cpow_sub_one_nonpos hK0 (hσ.trans hN.ge)
+    have h3 := re_integral_mul_cpow_sub_one_sub_one_nonpos hK0 (hσ.trans hN.ge)
     set κ := ∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)
     have hκ : 1 - κ ≠ 0 := fun h0 => by
       have := congrArg Complex.re (sub_eq_zero.1 h0)
@@ -399,13 +405,24 @@ theorem mem_graph_generator_plusSemigroup_iff {f h : DensitySpace σ} :
 
 /-- **The generator acts by convolution with the plus distribution.** If the plus-convolution
 integrand of a density `g` is absolutely integrable on the unit square at the index `σ`, then `g`
-lies in the domain of the generator, which maps it to `[K]₊ ⊗ g`. This covers the densities
-`x ^ (-α) g x` with `g` Lipschitz and `α < σ`
-(`CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`). -/
+lies in the domain of the generator, which maps it to `[K]₊ ⊗ g`. -/
 theorem toDensitySpace_mem_graph_generator_plusSemigroup (hg : MellinDisConvergent g σ)
     (hint : IntegrableOn (plusConvolveIntegrand K g σ) (Ioc 0 1 ×ˢ Ioc 0 1)) :
     (hg.toDensitySpace, (mellinDisConvergent_convolve_plusFunctional hint).toDensitySpace) ∈
       (plusSemigroup hK0 hK hσ).generator.graph :=
   mem_graph_generator_commutingLimitSemigroup _ _ _ _ (tendsto_cutoffGenerator hK hσ hg hint)
+
+/-- **The generator on densities with a power singularity.** A density `f x = x ^ (-α) g x` on
+`(0, 1]`, with `g` Lipschitz and `α < σ`, lies in the domain of the generator of the evolution
+semigroup of `[K]₊`, which maps it to `[K]₊ ⊗ f`. -/
+theorem toDensitySpace_mem_graph_generator_plusSemigroup_of_rpow_neg_mul_lipschitzOnWith
+    {f : ℝ → ℝ} {α : ℝ} {L : ℝ≥0} (hg : LipschitzOnWith L g (Ioc 0 1))
+    (hfg : EqOn f (fun x => x ^ (-α) * g x) (Ioc 0 1)) (hα : α < σ) :
+    ∃ (hf : MellinDisConvergent f σ) (hP : MellinDisConvergent (convolve (plusFunctional K) f) σ),
+      (hf.toDensitySpace, hP.toDensitySpace) ∈ (plusSemigroup hK0 hK hσ).generator.graph :=
+  ⟨mellinDisConvergent_of_rpow_neg_mul_lipschitzOnWith hg hfg (by simpa using hα), _,
+    toDensitySpace_mem_graph_generator_plusSemigroup hK0 hK hσ _
+      (integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith_of_one_le_re hK hg hfg
+        (by simpa using hα) (by simpa using hσ))⟩
 
 end EpsilonEridani.QFT.Factorization.Evolution

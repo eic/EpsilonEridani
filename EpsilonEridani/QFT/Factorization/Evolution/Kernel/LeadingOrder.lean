@@ -422,14 +422,6 @@ theorem pairing_pgg {φ : ℝ → ℝ}
 
 /-! ### Moments in closed form -/
 
-/-- The moments of the regular part `-C_F (1 + z)` of `P_qq` at every real `N > 0`:
-`∫₀¹ -C_F (1 + z) z ^ (N - 1) dz = -C_F / N - C_F / (N + 1)`. -/
-theorem integral_pqq_regular_mul_rpow {N : ℝ} (hN : 0 < N) :
-    ∫ z in (0 : ℝ)..1, (pqq c).regular z * z ^ (N - 1) = -c.cF / N - c.cF / (N + 1) := by
-  rw [(intervalIntegral.integral_congr fun z _ => by simp only [pqq_regular]; ring).trans
-    (integral_cubic_mul_rpow (-c.cF) (-c.cF) 0 0 (by linarith : (-1 : ℝ) < N - 1))]
-  ring
-
 /-- The Mellin transform of the regular part `-C_F (1 + z)` of `P_qq` at every complex index with
 `Re N > 0` is `-C_F (1 / N + 1 / (N + 1))`. -/
 theorem mellinDis_pqq_regular {N : ℂ} (hN : 0 < N.re) :
@@ -442,6 +434,19 @@ theorem mellinDis_pqq_regular {N : ℂ} (hN : 0 < N.re) :
     (Convolution.mellinDisConvergent_rpow_iff.2 (by simpa using hN))
     (Convolution.mellinDisConvergent_rpow_iff.2 (by linarith)), h0, h1]
   simp
+
+/-- The moments of the regular part `-C_F (1 + z)` of `P_qq` at every real `N > 0`:
+`∫₀¹ -C_F (1 + z) z ^ (N - 1) dz = -C_F / N - C_F / (N + 1)`, the real-index case of
+`mellinDis_pqq_regular`. -/
+theorem integral_pqq_regular_mul_rpow {N : ℝ} (hN : 0 < N) :
+    ∫ z in (0 : ℝ)..1, (pqq c).regular z * z ^ (N - 1) = -c.cF / N - c.cF / (N + 1) := by
+  have h := mellinDis_pqq_regular c (N := (N : ℂ)) (by simpa using hN)
+  rw [Convolution.mellinDis_ofReal_eq_ofReal, ← intervalIntegral.integral_of_le zero_le_one] at h
+  simp only [mul_comm ((pqq c).regular _)]
+  apply Complex.ofReal_injective
+  rw [h]
+  push_cast
+  ring
 
 /-- The natural moments of the regular part `-C_F (1 + z)` of `P_qq`:
 `∫₀¹ -C_F (1 + z) z ^ n dz = -C_F (1/(n + 1) + 1/(n + 2))`, the case `N = n + 1` of

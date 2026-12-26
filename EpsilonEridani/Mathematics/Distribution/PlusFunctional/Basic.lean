@@ -39,7 +39,7 @@ object.
   `⟨[K]₊, φ⟩` converges when `K z * (1 - z)` is integrable on `(0, 1]`, `φ` is
   a.e.-strongly-measurable there, and `φ z - φ 1 = O(1 - z)` uniformly for almost every
   `z ∈ (0, 1]`.
-* `EpsilonEridani.aestronglyMeasurable_of_mul_one_sub`: `K` is a.e.-strongly-measurable wherever
+* `MeasureTheory.AEStronglyMeasurable.of_mul_one_sub`: `K` is a.e.-strongly-measurable wherever
   `K z * (1 - z)` is.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
@@ -144,7 +144,7 @@ private theorem ae_norm_plusFunctional_integrand_le {K φ : ℝ → ℝ} {L : �
 
 /-- If `K z * (1 - z)` is almost everywhere strongly measurable on a set, so is `K`: the weight
 vanishes only at `z = 1`. -/
-theorem aestronglyMeasurable_of_mul_one_sub {K : ℝ → ℝ} {s : Set ℝ}
+theorem _root_.MeasureTheory.AEStronglyMeasurable.of_mul_one_sub {K : ℝ → ℝ} {s : Set ℝ}
     (hK : AEStronglyMeasurable (fun z => K z * (1 - z)) (volume.restrict s)) :
     AEStronglyMeasurable K (volume.restrict s) := by
   refine (aestronglyMeasurable_fun_smul_iff₀ (c := fun z : ℝ => 1 - z) (by fun_prop) ?_).1
@@ -162,7 +162,7 @@ theorem intervalIntegrable_plusFunctional_integrand {K φ : ℝ → ℝ} {L : �
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => K z * (φ z - φ 1)) volume 0 1 := by
   have hIoc : Ι (0 : ℝ) 1 = Ioc 0 1 := uIoc_of_le zero_le_one
-  have hKm := aestronglyMeasurable_of_mul_one_sub hK.aestronglyMeasurable
+  have hKm := hK.aestronglyMeasurable.of_mul_one_sub
   refine (hK.norm.const_mul L).mono_fun' ?_ ?_
   · rw [hIoc]
     exact hKm.mul (hφm.sub aestronglyMeasurable_const)

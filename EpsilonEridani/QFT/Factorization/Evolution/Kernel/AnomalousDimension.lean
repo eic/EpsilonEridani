@@ -59,9 +59,9 @@ the real index `N` decreases to `1`.
 
 ## Main statements
 
-* `mellinDis_pqq_regular_add_eq_gammaQQ`, `integral_pqq_mul_cpow_sub_one`: `γ_qq(N)` is the moment
-  of `P_qq` at every complex index with `Re N > 0`, for `P_qq` in normal form and as the plus
-  distribution `C_F [(1 + z²) / (1 - z)]₊`.
+* `mellinDis_pqq_regular_add_eq_gammaQQ`, `integral_pqq_mul_cpow_sub_one_sub_one`: `γ_qq(N)` is
+  the moment of `P_qq` at every complex index with `Re N > 0`, for `P_qq` in normal form and as the
+  plus distribution `C_F [(1 + z²) / (1 - z)]₊`.
 * `gammaQQ_ofReal_eq_moment`, `gammaGG_ofReal_eq_moment`: the continuations agree with the kernel
   moments on the real half-lines `N > 0` and `N > 1`, and `gammaQQ_natCast_eq_moment`,
   `gammaGG_natCast_eq_moment` at the natural indices `N ≥ 1` and `N ≥ 2`.
@@ -205,7 +205,7 @@ theorem gammaQQ_ofReal_eq_moment {N : ℝ} (hN : 0 < N) : gammaQQ c N = (pqq c).
 
 /-- For `Re N > 0` the moment `∫₀¹ C_F (1 + z²) / (1 - z) (z ^ (N - 1) - 1) dz` of `P_qq`, written
 as the plus distribution `C_F [(1 + z²) / (1 - z)]₊` (`pairing_pqq`), is `γ_qq(N)`. -/
-theorem integral_pqq_mul_cpow_sub_one {N : ℂ} (hN : 0 < N.re) :
+theorem integral_pqq_mul_cpow_sub_one_sub_one {N : ℂ} (hN : 0 < N.re) :
     ∫ z in (0 : ℝ)..1, ((c.cF * ((1 + z ^ 2) / (1 - z)) : ℝ) : ℂ) * ((z : ℂ) ^ (N - 1) - 1) =
       gammaQQ c N := by
   have hr : IntervalIntegrable (fun z : ℝ => (z : ℂ) ^ (N - 1) * ((pqq c).regular z : ℂ))
@@ -218,12 +218,15 @@ theorem integral_pqq_mul_cpow_sub_one {N : ℂ} (hN : 0 < N.re) :
   have hd : IntervalIntegrable (fun z : ℝ => (c.cF : ℂ) * (1 + z)) MeasureTheory.volume 0 1 :=
     (by fun_prop : Continuous fun z : ℝ => (c.cF : ℂ) * (1 + z)).intervalIntegrable 0 1
   have hd' : ∫ z in (0 : ℝ)..1, (c.cF : ℂ) * (1 + z) = (pqq c).deltaCoeff := by
-    have h : ∫ z in (0 : ℝ)..1, (1 + z) = 3 / 2 := by
-      rw [intervalIntegral.integral_add intervalIntegrable_const
-        intervalIntegral.intervalIntegrable_id]
+    -- The delta coefficient is minus the integral of the regular part `-C_F (1 + z)`.
+    have h : ∫ z in (0 : ℝ)..1, c.cF * (1 + z) = (pqq c).deltaCoeff := by
+      have h0 := integral_pqq_regular_mul_pow c 0
+      simp only [pqq_regular, pow_zero, mul_one, neg_mul, intervalIntegral.integral_neg,
+        neg_inj] at h0
+      rw [h0, pqq_deltaCoeff]
       norm_num
-    rw [intervalIntegral.integral_const_mul, pqq_deltaCoeff, mul_comm (3 / 2 : ℝ),
-      Complex.ofReal_mul, ← h, ← intervalIntegral.integral_ofReal]
+      ring
+    rw [← h, ← intervalIntegral.integral_ofReal]
     push_cast
     rfl
   rw [← mellinDis_pqq_regular_add_eq_gammaQQ c hN, Convolution.mellinDis_def,

@@ -94,7 +94,7 @@ theorem mellinDisL_nonSingletSemigroup (hN : σ ≤ N.re) (τ : ℝ≥0) (f : De
     mellinDisL hN (nonSingletSemigroup c hc hσ τ f) =
       Complex.exp (τ * gammaQQ c N) * mellinDisL hN f := by
   rw [nonSingletSemigroup, mellinDisL_plusSemigroup,
-    integral_pqq_mul_cpow_sub_one c (by linarith)]
+    integral_pqq_mul_cpow_sub_one_sub_one c (by linarith)]
 
 /-- **Conservation of quark number**: the first moment `∫₀¹ f x dx` of a non-singlet density does
 not change under leading-order evolution. -/
@@ -111,7 +111,7 @@ theorem mellinDisL_eq_of_mem_graph_generator_nonSingletSemigroup {f h : DensityS
     mellinDisL hN h = gammaQQ c N * mellinDisL hN f := by
   rw [nonSingletSemigroup] at hfh
   rw [mellinDisL_eq_of_mem_graph_generator_plusSemigroup _ _ hσ hfh hN,
-    integral_pqq_mul_cpow_sub_one c (by linarith)]
+    integral_pqq_mul_cpow_sub_one_sub_one c (by linarith)]
 
 /-- **The generator is multiplication by the anomalous dimension in moment space.** A pair `(f, h)`
 lies in the graph of the generator of the non-singlet evolution exactly when
@@ -123,7 +123,7 @@ theorem mem_graph_generator_nonSingletSemigroup_iff {f h : DensitySpace σ} :
       ∀ (N : ℂ) (hN : N.re = σ), mellinDisL hN.ge h = gammaQQ c N * mellinDisL hN.ge f := by
   rw [nonSingletSemigroup, mem_graph_generator_plusSemigroup_iff]
   refine forall₂_congr fun N hN => ?_
-  rw [integral_pqq_mul_cpow_sub_one c (by linarith)]
+  rw [integral_pqq_mul_cpow_sub_one_sub_one c (by linarith)]
 
 /-- **The generator is convolution with `P_qq`.** If the Mellin transform of a density `f` converges
 at `σ` and the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f` is absolutely integrable on the unit square
