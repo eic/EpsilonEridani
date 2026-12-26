@@ -131,13 +131,9 @@ theorem asymmetryPVSlope_neutralCurrentStructureFunctionsLO (hx : x ≠ 0) :
       2 * ℓ.gV * ∑ i, e i * (c i).gA * quarkSubAntiquark f i x Q2 := by
     simp only [Finset.mul_sum, VectorAxialCouplings.c2_def]
     exact Finset.sum_congr rfl fun i _ => by ring
-  have hB2 : xf3NCLO e (fun i => (c i).gA) f x Q2 =
-      x * (2 * ∑ i, e i * (c i).gA * quarkSubAntiquark f i x Q2) := by
-    simp only [xf3NCLO_def, Finset.mul_sum, quarkSubAntiquark_apply]
-    exact Finset.sum_congr rfl fun i _ => by ring
   rw [asymmetryPVSlope_def, crossSectionBracket_neutralCurrentStructureFunctionsLO_photon,
     crossSectionBracket_neutralCurrentStructureFunctionsLO_gammaZ,
-    x_mul_neutralCurrentStructureFunctionsLO_gammaZF3, hB2, hA, hB]
+    x_mul_neutralCurrentStructureFunctionsLO_gammaZF3, xf3NCLO_eq_two_mul_mul_sum, hA, hB]
   -- Every term carries a factor `x`, which cancels.
   refine Eq.trans ?_ (mul_div_mul_left _ _ hx)
   congr 1 <;> ring

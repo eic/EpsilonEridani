@@ -140,23 +140,15 @@ theorem isCallanGross_polarizedNeutralCurrentStructureFunctionsLO_zBoson :
 theorem polarizedNeutralCurrentStructureFunctionsLO_gammaZG4_eq_neg_xf3NCLO :
     (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).gammaZG4 =
       -xf3NCLO e (fun i => (c i).gA) Δ x Q2 := by
-  simp only [polarizedNeutralCurrentStructureFunctionsLO_gammaZG4,
-    polarizedNeutralCurrentStructureFunctionsLO_gammaZG5, xf3NCLO_def,
-    quarkSubAntiquark_apply, mul_neg, neg_inj, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
+  rw [polarizedNeutralCurrentStructureFunctionsLO_gammaZG4,
+    polarizedNeutralCurrentStructureFunctionsLO_gammaZG5, xf3NCLO_eq_two_mul_mul_sum, mul_neg]
 
 /-- The pure-Z `g₄` is minus the helicity-weighted `x F₃`, including at `x = 0`. -/
 theorem polarizedNeutralCurrentStructureFunctionsLO_zBosonG4_eq_neg_xf3NCLO :
     (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2).zBosonG4 =
       -xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) Δ x Q2 := by
-  simp only [polarizedNeutralCurrentStructureFunctionsLO_zBosonG4,
-    polarizedNeutralCurrentStructureFunctionsLO_zBosonG5, xf3NCLO_def,
-    quarkSubAntiquark_apply, mul_neg, neg_inj, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  ring
+  rw [polarizedNeutralCurrentStructureFunctionsLO_zBosonG4,
+    polarizedNeutralCurrentStructureFunctionsLO_zBosonG5, xf3NCLO_eq_two_mul_mul_sum, mul_neg]
 
 /-- At nonzero `x`, the interference `g₅` is minus half the interference `F₃`
 evaluated on the helicity PDFs. -/
