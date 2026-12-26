@@ -10,6 +10,9 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import EpsilonEridani.Mathematics.Calculus.Primitive
 public import EpsilonEridani.Mathematics.Probability.InverseTransform
 public import EpsilonEridani.QFT.Shower.Sudakov
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 
 /-!
 # The Sudakov emission law and its scale sampler
@@ -30,10 +33,11 @@ limit of the Sudakov factor, whose limit at `-∞` is `0`. Without that limit th
 gives `sudakov K x T - L` for the limit `L` (`emissionLaw_Iic_of_tendsto`), and the measure is
 defective, with total mass `1 - L`.
 
-That `emissionLaw K T` is the law of the first emission scale of a shower, i.e. that the Sudakov
-factor is the probability of no emission under an emission process with intensity `K`, is not
-proved here: no emission process is built in this file, and `emissionLaw` is defined directly by
-its density.
+Here `emissionLaw` is defined directly by its density. That it is the law of the first emission
+scale of the Poisson process with intensity `K`, and that the Sudakov factor is the probability of
+no emission under that process, is proved in `EpsilonEridani.QFT.Shower.EmissionProcess`
+(`EpsilonEridani.QFT.Shower.comap_map_lastOccurrence`,
+`EpsilonEridani.QFT.Shower.measure_apply_Ioc_eq_zero_eq_sudakov`).
 
 The hypotheses of the probabilistic statements are `K` non-negative on the scales below `T`, the
 Sudakov factor differentiable below `T` with the Sudakov density as its derivative and continuous
@@ -45,6 +49,8 @@ no continuity, for a non-negative kernel with a primitive `Γ` below `T`, where 
 `emissionLaw K T` a probability measure (`isProbabilityMeasure_emissionLaw`); without it the
 Sudakov factor stays above its positive limit, and `emissionCDF K T` has no quantile function at
 all.
+The increments of the distribution function need less: `emissionLaw_Ioc` assumes only that the
+kernel is non-negative and locally integrable.
 
 `hasLaw_emissionLaw_of_isQuantileFunction` is the sampling theorem, stated for an arbitrary
 inverse of the distribution function through `EpsilonEridani.IsQuantileFunction`: an
@@ -79,6 +85,9 @@ The identification with `emissionLaw` for merely measurable rates remains open.
 * `EpsilonEridani.QFT.Shower.emissionLaw_Iic_of_continuousOn` and
   `EpsilonEridani.QFT.Shower.emissionLaw_Iic_of_hasDerivAt`: the same distribution function, for
   a continuous kernel and for a non-negative kernel with a primitive.
+* `EpsilonEridani.QFT.Shower.integral_mul_sudakov` and
+  `EpsilonEridani.QFT.Shower.emissionLaw_Ioc`: the integral of the Sudakov density between two
+  scales, and the mass of an interval of scales, for a locally integrable kernel.
 * `EpsilonEridani.QFT.Shower.cdf_emissionLaw`: `emissionCDF` is the distribution function of the
   law, in the sense of `ProbabilityTheory.cdf`.
 * `EpsilonEridani.QFT.Shower.hasLaw_emissionLaw_of_isQuantileFunction`,
@@ -304,6 +313,57 @@ theorem emissionLaw_Iic_of_continuousOn (hK : ContinuousOn K (Iic T)) (hK0 : ∀
     emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) :=
   emissionLaw_Iic hK0 (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK ht)
     (continuousOn_sudakov_of_continuousOn hK T self_mem_Iic) hdiv x
+
+/-! ### The mass of an interval of scales
+
+For the increments of the distribution function, rather than its values, the local integrability of
+the kernel is enough: the Sudakov factor is then absolutely continuous in its lower scale, with the
+Sudakov density as its derivative almost everywhere. -/
+
+/-- **The Sudakov density integrates to the increment of the Sudakov factor**, for a kernel
+integrable between `x` and `T`. Neither the sign nor the continuity of the kernel is assumed. -/
+theorem integral_mul_sudakov (hK : IntervalIntegrable K volume x T) :
+    ∫ t in x..T, K t * sudakov K t T = 1 - sudakov K x T := by
+  have hexp : (fun t => sudakov K t T) = Real.exp ∘ fun t => ∫ s in T..t, K s := by
+    funext t
+    rw [sudakov, intervalIntegral.integral_symm, neg_neg, Function.comp_apply]
+  have hac : AbsolutelyContinuousOnInterval (fun t => sudakov K t T) x T := hexp ▸
+    (hK.absolutelyContinuousOnInterval_intervalIntegral right_mem_uIcc).comp_of_contDiffAt
+      fun _ _ => Real.contDiff_exp.contDiffAt
+  rw [← sudakov_self K T, ← hac.integral_deriv_eq_sub]
+  refine intervalIntegral.integral_congr_ae (hK.ae_hasDerivAt_integral.mono fun t ht hmem => ?_)
+  have hd := (ht (uIoc_subset_uIcc hmem) T right_mem_uIcc).exp
+  rw [hexp, Function.comp_def, hd.deriv, mul_comm]
+  exact congrArg (· * K t) (congrFun hexp t)
+
+/-- The mass `emissionLaw` gives to an interval of scales is the increment of `emissionCDF` across
+it, for a kernel non-negative below the hard scale and integrable between every scale below it and
+the hard scale. The integrated kernel need not diverge as the scale falls. -/
+theorem emissionLaw_Ioc (hK0 : ∀ t < T, 0 ≤ K t)
+    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) {a b : ℝ} (hab : a ≤ b) :
+    emissionLaw K T (Ioc a b) = ENNReal.ofReal (emissionCDF K T b - emissionCDF K T a) := by
+  have haT := min_le_right a T
+  have hbT := min_le_right b T
+  have hle : min a T ≤ min b T := min_le_min_right T hab
+  have hint : ∀ {t}, t ≤ T → IntervalIntegrable (fun t => K t * sudakov K t T) volume t T :=
+    fun ht => (hK _ ht).mul_continuousOn
+      ((continuousOn_sudakov hK).mono (by rw [uIcc_of_le ht]; exact Icc_subset_Iic_self))
+  have hint' := (hint haT).trans (hint hbT).symm
+  have hset : Ioc a b ∩ Iic T = Ioc (min a T) (min b T) := by
+    ext t
+    simp only [mem_inter_iff, mem_Ioc, mem_Iic, min_lt_iff, le_min_iff]
+    exact ⟨fun h => ⟨.inl h.1.1, h.1.2, h.2⟩,
+      fun h => ⟨⟨h.1.resolve_right h.2.2.not_gt, h.2.1⟩, h.2.2⟩⟩
+  have hnn : 0 ≤ᵐ[volume.restrict (Ioc (min a T) (min b T))] fun t => K t * sudakov K t T := by
+    rw [← restrict_congr_set Ioo_ae_eq_Ioc]
+    exact ae_restrict_of_forall_mem measurableSet_Ioo fun t ht =>
+      mul_sudakov_nonneg (hK0 t (ht.2.trans_le hbT)) T
+  rw [emissionLaw_apply measurableSet_Ioc, hset, ← ofReal_integral_eq_lintegral_ofReal
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hle).1 hint') hnn,
+    ← intervalIntegral.integral_of_le hle, emissionCDF_apply, emissionCDF_apply]
+  congr 1
+  linarith [intervalIntegral.integral_add_adjacent_intervals hint' (hint hbT),
+    integral_mul_sudakov (hK _ haT), integral_mul_sudakov (hK _ hbT)]
 
 /-- `emissionLaw` is a probability measure when the integrated kernel diverges as the scale
 falls. -/

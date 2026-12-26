@@ -74,6 +74,9 @@ the coordinates listed smallest first,
 the region is empty when `n ≥ 1`, while the iterated integral is signed.
 
 Everything in this file is an identity between real numbers: there is no probability space here.
+`EpsilonEridani.QFT.Shower.EmissionProcess` supplies one: for the Poisson process of emissions with
+intensity `K`, `EpsilonEridani.QFT.Shower.measure_apply_Ioc_eq_zero_eq_sudakov` proves that the
+Sudakov factor is the probability of no emission between the two scales.
 `EpsilonEridani.QFT.Shower.Veto` models the veto algorithm, for continuous kernels, as a
 composition of Markov kernels on the scales, one composite for each number of rejections, and
 `EpsilonEridani.QFT.Shower.vetoLaw_apply` identifies the sum of those composites with the Sudakov
