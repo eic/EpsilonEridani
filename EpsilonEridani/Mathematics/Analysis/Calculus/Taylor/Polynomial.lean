@@ -145,6 +145,11 @@ theorem taylorPolynomial_const (m : ℕ) (c : F) (y : E) :
     ext x
     simp [taylorPolynomial_succ, ih, iteratedFDeriv_const_of_ne (Nat.succ_ne_zero m)]
 
+/-- The Taylor polynomials of the zero function vanish. -/
+@[simp]
+theorem taylorPolynomial_zero_fun (m : ℕ) (y : E) : taylorPolynomial m (0 : E → F) y = 0 :=
+  taylorPolynomial_const m 0 y
+
 theorem taylorPolynomial_add (hu : ContDiffAt ℝ m u y) (hv : ContDiffAt ℝ m v y) :
     taylorPolynomial m (u + v) y = taylorPolynomial m u y + taylorPolynomial m v y := by
   ext x
@@ -159,7 +164,7 @@ theorem taylorPolynomial_sum {ι : Type*} {s : Finset ι} {f : ι → E → F}
     taylorPolynomial m (∑ i ∈ s, f i) y = ∑ i ∈ s, taylorPolynomial m (f i) y := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact taylorPolynomial_const m 0 y
+  | empty => simp
   | insert i s hi ih =>
     rw [Finset.forall_mem_insert] at hf
     rw [Finset.sum_insert hi, Finset.sum_insert hi, ← ih hf.2]
@@ -188,7 +193,7 @@ theorem _root_.ContinuousLinearMap.taylorPolynomial_comp_left (L : F →L[ℝ] G
     ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
 
 /-- The Taylor operator commutes with multiplication by a scalar independent of the variable. -/
-theorem taylorPolynomial_const_smul {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+theorem taylorPolynomial_const_smul {R : Type*} [DistribSMul R F] [SMulCommClass ℝ R F]
     [ContinuousConstSMul R F] (c : R) (hu : ContDiffAt ℝ m u y) :
     taylorPolynomial m (c • u) y = c • taylorPolynomial m u y :=
   (c • ContinuousLinearMap.id ℝ F).taylorPolynomial_comp_left hu
