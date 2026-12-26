@@ -449,8 +449,9 @@ theorem ae_add_eq_and_onShell_twoBodyMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m�
       · rw [Prod.smul_snd, Lorentz.Vector.minkowskiProduct_invariant, hq.2.2]
   · simp [twoBodyMeasure_eq_zero_of_not h]
 
-/-- The total mass of the two-body measure above threshold, `|p⃗| / (4π √(P²))`, depends on the
-total momentum only through its invariant mass. -/
+/-- The total mass of the two-body measure above threshold, `p / (4π √(P²))` with `p` the
+rest-frame momentum `twoBodyMomentum`, depends on the total momentum only through its invariant
+mass. -/
 theorem twoBodyMeasure_apply_univ {P : Lorentz.Vector 3} (hPP : 0 < ⟪P, P⟫ₘ)
     (hP0 : 0 < P.timeComponent) {m₁ m₂ : ℝ} (hP : m₁ + m₂ < √⟪P, P⟫ₘ) :
     twoBodyMeasure P m₁ m₂ univ =

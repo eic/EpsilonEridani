@@ -42,8 +42,8 @@ end Velocity
 
 namespace Vector
 
-/-- The four-velocity with spatial part `P⃗ / √(P²)`. For a time-like vector `P` of positive energy
-it is `P / √(P²)`, see `sqrt_minkowskiProduct_self_smul_velocity`. -/
+/-- The four-velocity with spatial part `P.spatialPart / √(P²)`. For a time-like vector `P` of
+positive energy it is `P / √(P²)`, see `sqrt_minkowskiProduct_self_smul_velocity`. -/
 noncomputable def velocity {d : ℕ} (P : Vector d) : Velocity d :=
   Velocity.ofSpatialPart ((√⟪P, P⟫ₘ)⁻¹ • P.spatialPart)
 
