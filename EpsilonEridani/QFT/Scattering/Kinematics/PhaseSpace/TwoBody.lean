@@ -304,24 +304,23 @@ theorem measurePreserving_smul_twoBodyRestMeasure_of_timeComponent_eq_one {Λ : 
     (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (M m₁ m₂ : ℝ) :
     MeasurePreserving (fun q : Lorentz.Vector 3 × Lorentz.Vector 3 => Λ • q)
       (twoBodyRestMeasure M m₁ m₂) (twoBodyRestMeasure M m₁ m₂) := by
-  refine ⟨measurable_const_smul Λ, ?_⟩
   by_cases hM : m₁ + m₂ < M
   swap
-  · simp [twoBodyRestMeasure_eq_zero_of_le (le_of_not_gt hM)]
+  · rw [twoBodyRestMeasure_eq_zero_of_le (le_of_not_gt hM)]
+    exact ⟨measurable_const_smul Λ, Measure.map_zero _⟩
   let L := LorentzGroup.spatialLinearIsometryEquiv hΛ
   let g : Direction → Direction := Subtype.map L fun x hx => by simpa using hx
   have hg : Measurable g := L.continuous.measurable.subtype_map _
-  have hcomp : (fun q : Lorentz.Vector 3 × Lorentz.Vector 3 => Λ • q) ∘
-      twoBodyRestMomenta M m₁ m₂ = twoBodyRestMomenta M m₁ m₂ ∘ g := by
-    funext u
-    simp only [Function.comp_apply, twoBodyRestMomenta_def, Prod.smul_mk,
+  have hsemi : Function.Semiconj (twoBodyRestMomenta M m₁ m₂) g (Λ • ·) := by
+    intro u
+    simp only [twoBodyRestMomenta_def, Prod.smul_mk,
       smul_onShellMomentum_of_timeComponent_eq_one hΛ, map_neg, map_smul, g, L, Subtype.map_coe]
   have hsphere : (volume : Measure Spatial).toSphere.map g =
       (volume : Measure Spatial).toSphere := by
     rw [L.map_toSphere, L.measurePreserving.map_eq]
-  rw [twoBodyRestMeasure_eq_smul_map hM, Measure.map_smul _ (measurable_const_smul Λ).aemeasurable,
-    Measure.map_map (measurable_const_smul Λ) (measurable_twoBodyRestMomenta_left M m₁ m₂), hcomp,
-    ← Measure.map_map (measurable_twoBodyRestMomenta_left M m₁ m₂) hg, hsphere]
+  rw [twoBodyRestMeasure_eq_smul_map hM]
+  exact (((measurable_twoBodyRestMomenta_left M m₁ m₂).measurePreserving _).of_semiconj
+    ⟨hg, hsphere⟩ hsemi (measurable_const_smul Λ)).smul_measure _
 
 /-! ### The two-body measure at a time-like total momentum -/
 
