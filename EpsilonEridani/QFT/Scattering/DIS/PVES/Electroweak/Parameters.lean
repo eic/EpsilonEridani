@@ -433,6 +433,15 @@ lemma sin2ThetaW_eq_one_sub_massSqRatio (P : Parameters)
   rw [hdiv]
   ring
 
+/-- Under the tree-level mass relation `M_W² = M_Z² cos²θ_W`, a non-zero `W` mass forces a
+non-zero `Z` mass. -/
+lemma mZ_ne_zero_of_weakMassRatioConsistency {P : Parameters}
+    (hmass : weakMassRatioConsistency P) (hW : P.mW ≠ 0) : P.mZ ≠ 0 := by
+  rintro hZ
+  have h : P.mW ^ 2 = P.mZ ^ 2 * (1 - P.sin2ThetaW) := hmass
+  rw [hZ] at h
+  exact hW (pow_eq_zero_iff two_ne_zero |>.mp (by simpa using h))
+
 /-!
 
 ## Tree-level couplings
