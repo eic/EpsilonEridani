@@ -712,4 +712,14 @@ theorem gamma5_mul_gamma_inl_zero_mul_sigmaMatrix (v w : Lorentz.Vector) :
       -(gamma (Sum.inl 0) * sigmaMatrix v w * gamma5) :=
   gamma5_mul_gamma_inl_zero_mul_eq_neg_iff.2 (commute_gamma5_sigmaMatrix v w)
 
+/-- The insertion `γ⁰ iσ^{vw} γ⁵` of the tensor bilinear is fixed by the chiral adjoint. -/
+theorem chiralAdjoint_I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gamma5 (v w : Lorentz.Vector) :
+    chiralAdjoint (Complex.I • (gamma (Sum.inl 0) * sigmaMatrix v w * gamma5)) =
+      Complex.I • (gamma (Sum.inl 0) * sigmaMatrix v w * gamma5) := by
+  have h := gamma5_mul_gamma_inl_zero_mul_sigmaMatrix v w
+  rw [chiralAdjoint_smul, Module.End.chiralAdjoint_mul, Module.End.chiralAdjoint_mul,
+    chiralAdjoint_gamma5, chiralAdjoint_gamma_inl_zero, chiralAdjoint_sigmaMatrix,
+    mul_assoc _ (gamma (Sum.inl 0)) (gamma (Sum.inl 0)), gamma_inl_zero_mul_self, mul_one, h]
+  simp
+
 end EpsilonEridani

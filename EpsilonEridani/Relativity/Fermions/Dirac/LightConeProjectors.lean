@@ -10,6 +10,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.BasicExtensions
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.LightConeBasis
 public import Mathlib.LinearAlgebra.Trace
+import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 
 /-!
 # Good and bad light-cone components of Dirac spinors
@@ -64,6 +65,8 @@ from eliminating the bad components through the constraint equation.
   Dirac conjugate `γ⁰ P₊† γ⁰` of the good projector is the bad projector, and vice versa.
 * `LightConeBasis.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero`: for
   `t⁺ = 0` the spin tensor is `i σ^{t+} = γ⁺ /t`.
+* `LightConeBasis.chiralAdjoint_gamma_inl_zero_mul_mul_badProjector`: a self-adjoint spin insertion
+  `A = γ⁰Γ` with `Γ` preserving the good and the bad spinors satisfies `(A P₋)† = A P₊`.
 * `LightConeBasis.ker_gammaMatrix_nPlus_eq_range_goodProjector`,
   `LightConeBasis.ker_gammaMatrix_nMinus_eq_range_badProjector`: the good spinors are the kernel
   of `γ⁻`, the bad spinors the kernel of `γ⁺`; pointwise,
@@ -110,7 +113,7 @@ noncomputable section
 namespace LinearMap.BilinForm.LightConeBasis
 
 open Fermion Fermion.Dirac Module LinearMap
-open EpsilonEridani (chiralAdjoint sigmaMatrix
+open EpsilonEridani (chiralAdjoint sigmaMatrix vectorSpinInsertion
   sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero)
 open Lorentz.Vector (minkowskiProduct)
 open scoped Lorentz.Vector
@@ -687,6 +690,81 @@ theorem leftChiralProjector_apply_mem_range_badProjector {χ : Dirac}
 theorem rightChiralProjector_apply_mem_range_badProjector {χ : Dirac}
     (hχ : χ ∈ range L.badProjector) : rightChiralProjector χ ∈ range L.badProjector :=
   L.apply_mem_range_badProjector_of_commute L.commute_badProjector_rightChiralProjector hχ
+
+/-! ### Spin insertions pairing a good with a bad spinor -/
+
+/-- For a self-adjoint spin insertion `A = γ⁰ Γ` whose Dirac structure `Γ` preserves the good and
+the bad spinors, the adjoint of `A P₋` is `A P₊`: the insertion pairs a good with a bad spinor. -/
+theorem chiralAdjoint_gamma_inl_zero_mul_mul_badProjector {Γ : Module.End ℂ Dirac}
+    (hΓ : Commute L.badProjector Γ)
+    (hA : chiralAdjoint (gamma (Sum.inl 0) * Γ) = gamma (Sum.inl 0) * Γ) :
+    chiralAdjoint (gamma (Sum.inl 0) * Γ * L.badProjector) =
+      gamma (Sum.inl 0) * Γ * L.goodProjector := by
+  rw [Module.End.chiralAdjoint_mul, hA, chiralAdjoint_badProjector, mul_assoc _ _ (_ * Γ),
+    ← mul_assoc (gamma (Sum.inl 0)) (gamma (Sum.inl 0)), gamma_inl_zero_mul_self, one_mul,
+    mul_assoc, (L.commute_badProjector_iff.1 hΓ).eq, mul_assoc]
+
+/-- The scalar insertion `γ⁰` pairs a good with a bad spinor: the adjoint of `γ⁰ P₋` is
+`γ⁰ P₊`. -/
+theorem chiralAdjoint_gamma_inl_zero_mul_badProjector :
+    chiralAdjoint (gamma (Sum.inl 0) * L.badProjector) = gamma (Sum.inl 0) * L.goodProjector := by
+  simpa using L.chiralAdjoint_gamma_inl_zero_mul_mul_badProjector (Commute.one_right _) (by simp)
+
+/-- The transverse axial insertion `γ⁰ /t γ⁵` pairs a good with a bad spinor. -/
+theorem chiralAdjoint_vectorSpinInsertion_mul_gamma5_mul_badProjector {t : Lorentz.Vector}
+    (ht : t ∈ L.transverse) :
+    chiralAdjoint (vectorSpinInsertion t * gamma5 * L.badProjector) =
+      vectorSpinInsertion t * gamma5 * L.goodProjector := by
+  have h := EpsilonEridani.chiralAdjoint_vectorSpinInsertion_mul_gamma5 t
+  have he : vectorSpinInsertion t * gamma5 = gamma (Sum.inl 0) * (gammaMatrix t * gamma5) := by
+    rw [EpsilonEridani.vectorSpinInsertion_apply, mul_assoc]
+  rw [he] at h ⊢
+  exact L.chiralAdjoint_gamma_inl_zero_mul_mul_badProjector
+    ((L.commute_badProjector_gammaMatrix_of_mem_transverse ht).mul_right
+      L.commute_badProjector_gamma5) h
+
+/-- The longitudinal spin tensor is the difference of the projectors, `i σ^{+-} = P₊ - P₋`. -/
+theorem I_smul_sigmaMatrix_nMinus_nPlus :
+    Complex.I • sigmaMatrix L.nMinus L.nPlus = L.goodProjector - L.badProjector := by
+  rw [EpsilonEridani.I_smul_sigmaMatrix, goodProjector_def, badProjector_def, smul_sub]
+
+/-- The longitudinal tensor insertion `γ⁰ iσ^{+-} γ⁵` pairs a good with a bad spinor. -/
+theorem chiralAdjoint_I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gamma5_mul_badProjector :
+    chiralAdjoint (Complex.I • (gamma (Sum.inl 0) * sigmaMatrix L.nMinus L.nPlus * gamma5) *
+        L.badProjector) =
+      Complex.I • (gamma (Sum.inl 0) * sigmaMatrix L.nMinus L.nPlus * gamma5) *
+        L.goodProjector := by
+  have h := EpsilonEridani.chiralAdjoint_I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gamma5
+    L.nMinus L.nPlus
+  rw [mul_assoc, ← mul_smul_comm, ← smul_mul_assoc, L.I_smul_sigmaMatrix_nMinus_nPlus] at h ⊢
+  have hP : Commute L.badProjector (L.goodProjector - L.badProjector) := by
+    rw [L.goodProjector_eq_one_sub]
+    exact ((Commute.one_right _).sub_right (.refl _)).sub_right (.refl _)
+  exact L.chiralAdjoint_gamma_inl_zero_mul_mul_badProjector
+    (hP.mul_right L.commute_badProjector_gamma5) h
+
+/-- For `t⁺ = 0`, in particular for transverse `t`, multiplying the axial structure by `γ⁺` gives
+the tensor structure, `γ⁰ /t γ⁵ γ⁺ = γ⁰ iσ^{t+} γ⁵`. -/
+theorem vectorSpinInsertion_mul_gamma5_mul_gammaMatrix_nMinus {t : Lorentz.Vector}
+    (ht : L.plus t = 0) :
+    vectorSpinInsertion t * gamma5 * gammaMatrix L.nMinus =
+      Complex.I • (gamma (Sum.inl 0) * sigmaMatrix t L.nMinus * gamma5) := by
+  rw [← smul_mul_assoc, ← mul_smul_comm,
+    L.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero ht,
+    L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero ht,
+    EpsilonEridani.vectorSpinInsertion_apply, mul_assoc _ gamma5, gamma5_mul_gammaMatrix]
+  simp only [mul_neg, neg_mul, mul_assoc]
+
+/-- Multiplying the longitudinal tensor structure by `γ⁺` gives the leading-twist axial structure,
+`γ⁰ iσ^{+-} γ⁵ γ⁺ = γ⁰ γ⁺ γ⁵`. -/
+theorem I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gamma5_mul_gammaMatrix_nMinus :
+    Complex.I • (gamma (Sum.inl 0) * sigmaMatrix L.nMinus L.nPlus * gamma5) *
+      gammaMatrix L.nMinus = vectorSpinInsertion L.nMinus * gamma5 := by
+  rw [mul_assoc (gamma _), ← mul_smul_comm, ← smul_mul_assoc, L.I_smul_sigmaMatrix_nMinus_nPlus,
+    mul_assoc, mul_assoc, gamma5_mul_gammaMatrix, EpsilonEridani.vectorSpinInsertion_apply,
+    mul_neg, ← mul_assoc (_ - _), sub_mul, L.goodProjector_mul_gammaMatrix_nMinus_eq_zero,
+    L.badProjector_mul_gammaMatrix_nMinus]
+  simp [mul_assoc]
 
 /-! ### Linear independence on the good spinors -/
 

@@ -12,9 +12,11 @@ public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Straight-link quark light-cone correlators
@@ -472,6 +474,23 @@ theorem quarkLightConeProfile_def (s : ℝ) :
       quarkBilocal W ρ ψ A f (-(s / 2) • K.normalizedLightConeDirection)
         ((s / 2) • K.normalizedLightConeDirection) v.val u.val := (rfl)
 
+/-- For a link and fields that are translation covariant along the light-cone direction, moving the
+left endpoint of the profile to the origin gives the phase `exp(i ξ s)`. -/
+theorem quarkLightConeProfile_eq_exp_mul_quarkBilocal
+    (hW : ∀ (t : ℝ) (a b : Lorentz.Vector), W (a + t • K.normalizedLightConeDirection)
+      (b + t • K.normalizedLightConeDirection) = W a b)
+    (hv : ∀ (t : ℝ) (z : Lorentz.Vector), ψ f (z + t • K.normalizedLightConeDirection)
+      (T (Multiplicative.ofAdd (t • K.normalizedLightConeDirection)) v.val) = ψ f z v.val)
+    (hu : ∀ (t : ℝ) (z : Lorentz.Vector), ψ f (z + t • K.normalizedLightConeDirection)
+      (T (Multiplicative.ofAdd (t • K.normalizedLightConeDirection)) u.val) = ψ f z u.val)
+    (s : ℝ) :
+    quarkLightConeProfile W ρ ψ A f K v u s = Complex.exp (↑(K.skewness * s) * Complex.I) *
+      quarkBilocal W ρ ψ A f 0 (s • K.normalizedLightConeDirection) v.val u.val := by
+  rw [quarkLightConeProfile_def, quarkBilocal_translate W ρ ψ A f v u _ _
+    ((s / 2) • K.normalizedLightConeDirection) (hW _ _ _) (hv _ _) (hu _ _),
+    K.conj_exp_pPrime_mul_exp_p, ← add_smul, ← add_smul, neg_add_cancel, add_halves, zero_smul,
+    mul_right_comm, mul_div_cancel₀ _ (two_ne_zero' ℝ), mul_comm s]
+
 /-- Taking the spin adjoint and exchanging the hadron momenta and states conjugates and
 reflects the profile. -/
 theorem quarkLightConeProfile_swap (s : ℝ) :
@@ -601,13 +620,8 @@ theorem regularQuarkCorrelator_eq_integral (x : ℝ) :
     regularQuarkCorrelator W ρ ψ A f K v u h x =
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s : ℝ, Complex.exp (↑(x * s) * Complex.I) *
         quarkLightConeProfile W ρ ψ A f K v u s := by
-  rw [regularQuarkCorrelator_def, Real.fourierInv_eq']
-  congr 1
-  refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
-  dsimp only
-  rw [smul_eq_mul, Real.inner_apply]
-  congr 3
-  field_simp [Real.pi_ne_zero]
+  rw [regularQuarkCorrelator_def, Real.fourierInv_div_two_pi]
+  simp only [smul_eq_mul, mul_comm x]
 
 /-- On an integrable profile the tempered correlator pairs with test functions by
 integrating the ordinary Fourier correlator. -/
@@ -640,6 +654,13 @@ theorem quarkLightConeProfile_smul_spin (c : ℂ) (s : ℝ) :
       c * quarkLightConeProfile W ρ ψ A f K v u s := by
   simp [quarkLightConeProfile_def]
 
+/-- The light-cone profile is additive in the spin insertion. -/
+@[simp]
+theorem quarkLightConeProfile_add_spin (A' : Module.End ℂ Dirac) (s : ℝ) :
+    quarkLightConeProfile W ρ ψ (A + A') f K v u s =
+      quarkLightConeProfile W ρ ψ A f K v u s + quarkLightConeProfile W ρ ψ A' f K v u s := by
+  simp [quarkLightConeProfile_def]
+
 /-- Simultaneous gauge transformation of the link and quark fields preserves the profile. -/
 @[simp]
 theorem quarkLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (s : ℝ) :
@@ -657,6 +678,21 @@ theorem quarkCorrelator_smul_spin (c : ℂ) {D Dc : 𝓢'(ℝ, ℂ)}
   ext φ
   simp only [smul_apply, smul_eq_mul, quarkCorrelator_apply, quarkLightConeProfile_smul_spin,
     mul_left_comm _ c, integral_const_mul]
+
+/-- The tempered correlator is additive in the spin insertion, for any representatives of the three
+profiles. -/
+theorem quarkCorrelator_add_spin {A' : Module.End ℂ Dirac} {D D' Ds : 𝓢'(ℝ, ℂ)}
+    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D)
+    (hD' : RepresentsQuarkLightConeProfile W ρ ψ A' f K v u D')
+    (hs : RepresentsQuarkLightConeProfile W ρ ψ (A + A') f K v u Ds) :
+    quarkCorrelator W ρ ψ (A + A') f K v u Ds hs =
+      quarkCorrelator W ρ ψ A f K v u D hD + quarkCorrelator W ρ ψ A' f K v u D' hD' := by
+  rw [representsQuarkLightConeProfile_iff] at hD hD' hs
+  have hadd (φ : 𝓢(ℝ, ℂ)) : Ds φ = D φ + D' φ := by
+    simp only [(hs φ).2, (hD φ).2, (hD' φ).2, quarkLightConeProfile_add_spin, mul_add,
+      integral_add (hD φ).1 (hD' φ).1]
+  ext φ
+  simp only [add_apply, quarkCorrelator_def, hadd, mul_add]
 
 /-- Simultaneous gauge transformation of the link and quark fields preserves the tempered
 correlator from any representatives of the two profiles. -/
@@ -708,6 +744,27 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) :
   simp only [regularQuarkCorrelator_eq_integral, quarkLightConeProfile_smul_spin,
     mul_left_comm _ c, integral_const_mul]
 
+/-- The profile of a sum of two spin insertions with integrable profiles is integrable. -/
+theorem integrable_quarkLightConeProfile_add_spin {A' : Module.End ℂ Dirac}
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
+    (h' : Integrable (quarkLightConeProfile W ρ ψ A' f K v u)) :
+    Integrable (quarkLightConeProfile W ρ ψ (A + A') f K v u) :=
+  (h.add h').congr (.of_forall fun s =>
+    (quarkLightConeProfile_add_spin W ρ ψ A f K v u A' s).symm)
+
+/-- The momentum-space correlator is additive in the spin insertion. -/
+@[simp]
+theorem regularQuarkCorrelator_add_spin {A' : Module.End ℂ Dirac}
+    (h' : Integrable (quarkLightConeProfile W ρ ψ A' f K v u)) (x : ℝ) :
+    regularQuarkCorrelator W ρ ψ (A + A') f K v u
+        (integrable_quarkLightConeProfile_add_spin W ρ ψ A f K v u h h') x =
+      regularQuarkCorrelator W ρ ψ A f K v u h x +
+        regularQuarkCorrelator W ρ ψ A' f K v u h' x := by
+  have hP : quarkLightConeProfile W ρ ψ (A + A') f K v u =
+      quarkLightConeProfile W ρ ψ A f K v u + quarkLightConeProfile W ρ ψ A' f K v u :=
+    funext (quarkLightConeProfile_add_spin W ρ ψ A f K v u A')
+  simp only [regularQuarkCorrelator_def, hP, h.fourierInv_add h', Pi.add_apply, mul_add]
+
 /-- A simultaneous gauge transformation preserves integrability of the profile. -/
 theorem integrable_quarkLightConeProfile_gaugeLink_smul
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) (Ω : Lorentz.Vector → G) :
@@ -747,6 +804,66 @@ theorem regularQuarkCorrelator_swap (x : ℝ) :
     intro s
     simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, ← Complex.exp_conj,
       Complex.ofReal_neg, neg_mul]
+
+section Forward
+
+variable (w : MomentumEigenstate T K.p) (hp : K.p = K.pPrime)
+
+/-- In a forward matrix element, taking the spin adjoint and exchanging the two states, which may
+differ in their spin, conjugates and reflects the profile. -/
+theorem quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime (s : ℝ) :
+    quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) w s =
+      conj (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u (-s)) := by
+  rw [← quarkLightConeProfile_swap]
+  simp only [quarkLightConeProfile_def, K.normalizedLightConeDirection_swap,
+    MomentumEigenstate.val_cast]
+
+/-- In a forward matrix element the profile with the adjoint spin insertion and exchanged states is
+integrable. -/
+theorem integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u)) :
+    Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) w) :=
+  (integrable_quarkLightConeProfile_swap W ρ ψ A f K (w.cast hp) u h).congr
+    (.of_forall fun s => by
+      rw [quarkLightConeProfile_swap, quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime])
+
+/-- In a forward matrix element, taking the spin adjoint and exchanging the two states conjugates
+the correlator. -/
+theorem regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u)) (x : ℝ) :
+    regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) w
+        (integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u w hp h) x =
+      conj (regularQuarkCorrelator W ρ ψ A f K (w.cast hp) u h x) := by
+  rw [← regularQuarkCorrelator_swap]
+  simp only [regularQuarkCorrelator_eq_integral, quarkLightConeProfile_swap,
+    quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime]
+
+/-- In a forward matrix element, taking the spin adjoint and exchanging the two states conjugates
+the tempered correlator paired with the conjugated test function. -/
+theorem quarkCorrelator_chiralAdjoint_of_p_eq_pPrime {D Ds : 𝓢'(ℝ, ℂ)}
+    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K (w.cast hp) u D)
+    (hDs : RepresentsQuarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) w Ds)
+    (φ : 𝓢(ℝ, ℂ)) :
+    quarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) w Ds hDs φ =
+      conj (quarkCorrelator W ρ ψ A f K (w.cast hp) u D hD
+        (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)) := by
+  have hDs' : RepresentsQuarkLightConeProfile W ρ ψ (chiralAdjoint A) f K.swap
+      (u.cast (by simp)) ((w.cast hp).cast (by simp)) Ds := by
+    simpa only [representsQuarkLightConeProfile_iff, quarkLightConeProfile_swap,
+      quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime] using hDs
+  rw [← quarkCorrelator_swap W ρ ψ A f K (w.cast hp) u hD hDs', quarkCorrelator_def,
+    quarkCorrelator_def]
+
+/-- In a forward matrix element between a state and itself, a self-adjoint spin insertion has a
+real correlator. -/
+theorem ofReal_re_regularQuarkCorrelator_of_p_eq_pPrime (hA : chiralAdjoint A = A)
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u)) (x : ℝ) :
+    ((regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u h x).re : ℂ) =
+      regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u h x := by
+  rw [← Complex.conj_eq_iff_re, ← regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime]
+  simp only [hA]
+
+end Forward
 
 /-- The light-cone profile is the link-free pairing of the fields in light-cone gauge. -/
 theorem quarkLightConeProfile_of_isAxialGauge (hW : W.IsAxialGauge K.n) (s : ℝ) :
