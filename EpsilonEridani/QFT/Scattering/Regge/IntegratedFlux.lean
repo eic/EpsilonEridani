@@ -28,10 +28,11 @@ with different exponents. This file computes the resulting dependence on `ξ`.
   (`effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt`): the intercept cannot be read off a
   `t`-integrated measurement without a correction for `α'`.
 * The integrated flux is not itself a power: for a positive flux and a continuous trajectory that is
-  not constant on the range, it is not a multiple of any single power of `ξ` on `0 < ξ < 1`
-  (`not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow`).
-* For the exponential residue `e^{-B_R |t|}` the integrated flux and its effective exponent are
-  computed in closed form (`tIntegrate_reggeFlux_expProfile`,
+  not constant on the range, it is not a multiple of a single power of `ξ` on any interval of
+  positive `ξ` (`not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow`).
+* For the exponential residue `e^{-B_R |t|}`, a linear trajectory and a range in `t ≤ 0`, the
+  integrated flux and its effective exponent are computed in closed form where the slope
+  `B_R + 2 α' log (1/ξ)` does not vanish (`tIntegrate_reggeFlux_expProfile`,
   `effectiveExponent_tIntegrate_reggeFlux_expProfile`).
 
 ## References
@@ -56,7 +57,8 @@ variable {N : ℝ} {R α : ℝ → ℝ} {ξ tLo tHi : ℝ}
 
 /-! ## The integrated flux and its derivative -/
 
-/-- The flux is integrable over the range of `t` when the residue is. -/
+/-- For `ξ > 0` and a trajectory continuous on the range of `t`, the flux is integrable there when
+the residue is. -/
 theorem integrableOn_reggeFlux (hR : IntegrableOn R (Icc tLo tHi))
     (hα : ContinuousOn α (Icc tLo tHi)) (hξ : 0 < ξ) :
     IntegrableOn (reggeFlux N R α ξ) (Icc tLo tHi) := by
@@ -194,58 +196,67 @@ theorem effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt {α₀ α' : 
   rw [linearTrajectory_apply_zero] at this
   linarith
 
-/-- For a positive flux (`N > 0`, and `R > 0` on the interior of the range) and a continuous
+/-- For a positive flux (`N > 0`, and `R > 0` on the interior of the range of `t`) and a continuous
 trajectory that is not constant on the range of `t`, the integrated flux is not a multiple of a
-single power of `ξ` on `0 < ξ < 1`. -/
-theorem not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow (hN : 0 < N)
+single power of `ξ` on any interval `a < ξ < b` with `0 ≤ a < b`. -/
+theorem not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow {a b : ℝ} (hN : 0 < N)
     (hR : IntegrableOn R (Icc tLo tHi)) (hR₀ : ∀ t ∈ Ioo tLo tHi, 0 < R t)
-    (hα : ContinuousOn α (Icc tLo tHi))
-    (hα' : ∃ s ∈ Icc tLo tHi, ∃ t ∈ Icc tLo tHi, α s ≠ α t) :
-    ¬∃ C p : ℝ, ∀ ξ ∈ Ioo (0 : ℝ) 1, tIntegrate tLo tHi (reggeFlux N R α ξ) = C * ξ ^ p := by
+    (hα : ContinuousOn α (Icc tLo tHi)) (hα' : ∃ s ∈ Icc tLo tHi, ∃ t ∈ Icc tLo tHi, α s ≠ α t)
+    (ha : 0 ≤ a) (hab : a < b) :
+    ¬∃ C p : ℝ, ∀ ξ ∈ Ioo a b, tIntegrate tLo tHi (reggeFlux N R α ξ) = C * ξ ^ p := by
   rintro ⟨C, p, hCp⟩
-  -- at `ξ = e⁻ⁿ` a pure power makes the moments of `g = e^{2 α - 1 + p}` against `N R` equal to `C`
-  have hmom : ∀ n : ℕ, 0 < n → ∫ t in Icc tLo tHi,
-      N * R t * Real.exp (2 * α t - 1 + p) ^ n = C := by
+  -- choose `ξ₀` and `r < 1` such that `ξ₀`, `ξ₀ r` and `ξ₀ r²` lie in the interval
+  obtain ⟨ξ₀, hξ₀⟩ := nonempty_Ioo.2 hab
+  have hξ₀' : 0 < ξ₀ := ha.trans_lt hξ₀.1
+  obtain ⟨c, hc, hc₁⟩ := exists_between ((div_lt_one hξ₀').2 hξ₀.1)
+  have hc₀ : 0 < c := (div_nonneg ha hξ₀'.le).trans_lt hc
+  obtain ⟨r, hr₀, hr₁, hr₂⟩ : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ a < ξ₀ * r ^ 2 := by
+    refine ⟨√c, Real.sqrt_pos.2 hc₀, (Real.sqrt_lt' one_pos).2 (by simpa using hc₁), ?_⟩
+    rwa [Real.sq_sqrt hc₀.le, ← div_lt_iff₀' hξ₀']
+  have hrange : ∀ n ≤ 2, ξ₀ * r ^ n ∈ Ioo a b := fun n hn =>
+    ⟨hr₂.trans_le (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr₀.le hr₁.le hn) hξ₀'.le),
+      (mul_le_of_le_one_right hξ₀'.le (pow_le_one₀ hr₀.le hr₁.le)).trans_lt hξ₀.2⟩
+  -- a pure power makes the first three moments of `g = r ^ (1 - 2 α - p)` against the flux at `ξ₀`
+  -- coincide
+  have hmom : ∀ n ≤ 2, ∫ t in Icc tLo tHi,
+      reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t - p)) ^ n = C * ξ₀ ^ p := by
     intro n hn
-    have hflux : (fun t => N * R t * Real.exp (2 * α t - 1 + p) ^ n) =
-        fun t => Real.exp (n * p) * reggeFlux N R α (Real.exp (-n)) t := by
+    have hrn : 0 < r ^ n := pow_pos hr₀ n
+    have hrp : (r ^ n) ^ p ≠ 0 := (Real.rpow_pos_of_pos hrn p).ne'
+    have hflux : (fun t => reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t - p)) ^ n) =
+        fun t => ((r ^ n) ^ p)⁻¹ * reggeFlux N R α (ξ₀ * r ^ n) t := by
       funext t
-      rw [reggeFlux_def, ← Real.exp_mul, ← Real.exp_natCast_mul, mul_left_comm, ← Real.exp_add]
-      congr 2
+      rw [reggeFlux_def, reggeFlux_def, Real.rpow_pow_comm hr₀.le, Real.rpow_sub hrn,
+        Real.mul_rpow hξ₀'.le hrn.le]
       ring
-    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-    rw [← tIntegrate_def, hflux, tIntegrate_const_mul,
-      hCp _ ⟨Real.exp_pos _, Real.exp_lt_one_iff.2 (by linarith)⟩, ← Real.exp_mul, mul_left_comm,
-      ← Real.exp_add]
-    simp
-  have hg : ContinuousOn (fun t => Real.exp (2 * α t - 1 + p)) (Icc tLo tHi) := by fun_prop
-  have hNR : IntegrableOn (fun t => N * R t) (Icc tLo tHi) := hR.const_mul N
-  have hint : ∀ n : ℕ, Integrable (fun t => N * R t * Real.exp (2 * α t - 1 + p) ^ n)
-      (volume.restrict (Icc tLo tHi)) := fun n => hNR.mul_continuousOn (hg.pow n) isCompact_Icc
+    rw [← tIntegrate_def, hflux, tIntegrate_const_mul, hCp _ (hrange n hn),
+      Real.mul_rpow hξ₀'.le hrn.le]
+    field_simp
+  have hg : ContinuousOn (fun t => r ^ (1 - 2 * α t - p)) (Icc tLo tHi) :=
+    continuousOn_const.rpow (by fun_prop) fun _ _ => Or.inl hr₀.ne'
+  have hφ := integrableOn_reggeFlux (N := N) hR hα hξ₀'
+  have hint : ∀ n : ℕ, Integrable (fun t => reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t - p)) ^ n)
+      (volume.restrict (Icc tLo tHi)) := fun n => hφ.mul_continuousOn (hg.pow n) isCompact_Icc
   have hmem : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), t ∈ Ioo tLo tHi := by
     rw [← restrict_Ioo_eq_restrict_Icc]
     exact ae_restrict_mem measurableSet_Ioo
-  -- the first three moments determine `g`, against the weight `N R g`
-  have hae : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), Real.exp (2 * α t - 1 + p) = 1 := by
-    have h₂ : ∀ t, N * R t * Real.exp (2 * α t - 1 + p) * Real.exp (2 * α t - 1 + p) =
-        N * R t * Real.exp (2 * α t - 1 + p) ^ 2 := fun t => by ring
-    have h₃ : ∀ t, N * R t * Real.exp (2 * α t - 1 + p) * Real.exp (2 * α t - 1 + p) ^ 2 =
-        N * R t * Real.exp (2 * α t - 1 + p) ^ 3 := fun t => by ring
-    have h₁ : ∫ t in Icc tLo tHi, N * R t * Real.exp (2 * α t - 1 + p) = C := by
-      simpa only [pow_one] using hmom 1 one_pos
-    refine ae_eq_one_of_integral_mul_eq (w := fun t => N * R t * Real.exp (2 * α t - 1 + p))
-      (hmem.mono fun t ht => mul_pos (mul_pos hN (hR₀ t ht)) (Real.exp_pos _))
-      (by simpa only [pow_one] using hint 1) ?_ ?_ ?_ ?_
-    · simpa only [h₂] using hint 2
-    · simpa only [h₃] using hint 3
-    · simpa only [h₂, h₁] using hmom 2 two_pos
-    · simpa only [h₃, h₁] using hmom 3 three_pos
+  have h₀ : ∫ t in Icc tLo tHi, reggeFlux N R α ξ₀ t = C * ξ₀ ^ p := by
+    simpa only [pow_zero, mul_one] using hmom 0 zero_le_two
+  have hae : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), r ^ (1 - 2 * α t - p) = 1 :=
+    ae_eq_one_of_integral_mul_eq (hmem.mono fun t ht => reggeFlux_pos hN (hR₀ t ht) hξ₀') hφ
+      (by simpa only [pow_one] using hint 1) (hint 2)
+      (by simpa only [pow_one, h₀] using hmom 1 one_le_two) (by rw [hmom 2 le_rfl, h₀])
   obtain ⟨s, hs, t, ht, hst⟩ := hα'
   have hne : tLo ≠ tHi := by
     rintro rfl
     exact hst (by rw [Icc_self] at hs ht; rw [hs, ht])
-  have hone := Measure.eqOn_Icc_of_ae_eq volume hne hae hg continuousOn_const
-  exact hst (by linarith [(Real.exp_eq_one_iff _).1 (hone hs), (Real.exp_eq_one_iff _).1 (hone ht)])
+  -- by continuity `g = 1` on the whole range, so the trajectory is constant there
+  have hexp : ∀ u ∈ Icc tLo tHi, 1 - 2 * α u - p = 0 := fun u hu => by
+    have hone := congrArg Real.log
+      (Measure.eqOn_Icc_of_ae_eq volume hne hae hg continuousOn_const hu)
+    simp only [Real.log_rpow hr₀, Real.log_one] at hone
+    exact (mul_eq_zero.1 hone).resolve_right (Real.log_neg hr₀ hr₁).ne
+  exact hst (by linarith [hexp s hs, hexp t ht])
 
 /-! ## The exponential residue -/
 
@@ -254,7 +265,7 @@ section Exponential
 variable {α₀ α' B : ℝ}
 
 /-- With the exponential residue `e^{-B |t|}` and a linear trajectory, the flux at fixed `ξ` is an
-exponential in `t ≤ 0` with the shrinking slope `B + 2 α' log (1/ξ)`. -/
+exponential in `t ≤ 0` with the `ξ`-dependent slope `B + 2 α' log (1/ξ)`. -/
 theorem reggeFlux_expProfile_linearTrajectory {t : ℝ} (ht : t ≤ 0) (hξ : 0 < ξ) :
     reggeFlux N (expProfile B) (linearTrajectory α₀ α') ξ t =
       N * ξ ^ (1 - 2 * α₀) * expProfile (B + 2 * α' * Real.log ξ⁻¹) t := by
@@ -264,7 +275,8 @@ theorem reggeFlux_expProfile_linearTrajectory {t : ℝ} (ht : t ≤ 0) (hξ : 0 
   congr 2
   ring
 
-/-- The integrated flux of the exponential residue in closed form. -/
+/-- The integrated flux of the exponential residue in closed form, for a linear trajectory and a
+range in `t ≤ 0`, where the slope `B + 2 α' log (1/ξ)` does not vanish. -/
 theorem tIntegrate_reggeFlux_expProfile (h : tLo ≤ tHi) (hHi : tHi ≤ 0) (hξ : 0 < ξ)
     (hB : B + 2 * α' * Real.log ξ⁻¹ ≠ 0) :
     tIntegrate tLo tHi (reggeFlux N (expProfile B) (linearTrajectory α₀ α') ξ) =
@@ -274,9 +286,10 @@ theorem tIntegrate_reggeFlux_expProfile (h : tLo ≤ tHi) (hHi : tHi ≤ 0) (hξ
   exact tIntegrate_eq_const_mul_of_eqOn fun t ht =>
     reggeFlux_expProfile_linearTrajectory (ht.2.trans hHi) hξ
 
-/-- The effective exponent of the integrated flux of the exponential residue, in closed form in
-terms of the shrinking slope `b = B + 2 α' log (1/ξ)`. The bracket is the mean momentum transfer of
-the profile `e^{b t}` over the range. -/
+/-- The effective exponent of the integrated flux of the exponential residue, for a linear
+trajectory and a range of positive length in `t ≤ 0`, in closed form in terms of the `ξ`-dependent
+slope `b = B + 2 α' log (1/ξ)`, where `b` does not vanish. The bracket is the mean momentum transfer
+of the profile `e^{b t}` over the range. -/
 theorem effectiveExponent_tIntegrate_reggeFlux_expProfile {b : ℝ} (hN : N ≠ 0) (h : tLo < tHi)
     (hHi : tHi ≤ 0) (hξ : 0 < ξ) (hb : b = B + 2 * α' * Real.log ξ⁻¹) (hb₀ : b ≠ 0) :
     effectiveExponent

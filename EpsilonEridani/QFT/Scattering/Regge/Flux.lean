@@ -129,6 +129,7 @@ theorem hasDerivAt_reggeFlux (hξ : 0 < ξ) :
 
 /-- The exponent of the energy dependence at fixed `t`: as a power of `1/ξ`, the flux has exponent
 `2 α(t) - 1`. -/
+@[simp]
 theorem effectiveExponent_reggeFlux (hN : N ≠ 0) (hR : R t ≠ 0) (hξ : 0 < ξ) :
     effectiveExponent (fun ξ => reggeFlux N R α ξ t) ξ = 2 * α t - 1 := by
   simp only [reggeFlux_def, effectiveExponent_const_mul (mul_ne_zero hN hR),

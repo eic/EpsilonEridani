@@ -53,6 +53,11 @@ theorem effectiveExponent_congr (h : f =ᶠ[𝓝 ξ] g) :
     effectiveExponent f ξ = effectiveExponent g ξ := by
   rw [effectiveExponent_def, effectiveExponent_def, (logDeriv_congr_nhds h).eq_of_nhds]
 
+/-- A constant has effective exponent zero. -/
+@[simp]
+theorem effectiveExponent_const (c ξ : ℝ) : effectiveExponent (fun _ => c) ξ = 0 := by
+  simp [effectiveExponent_def]
+
 @[simp]
 theorem effectiveExponent_const_mul {c : ℝ} (hc : c ≠ 0) (f : ℝ → ℝ) (ξ : ℝ) :
     effectiveExponent (fun ξ => c * f ξ) ξ = effectiveExponent f ξ := by
@@ -78,13 +83,19 @@ theorem effectiveExponent_rpow (hξ : 0 < ξ) (p : ℝ) :
   have := (Real.rpow_pos_of_pos hξ p).ne'
   field_simp
 
-/-- An exact power `C (1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`. -/
-theorem effectiveExponent_const_mul_inv_rpow {C : ℝ} (hC : C ≠ 0) (hξ : 0 < ξ) (p : ℝ) :
-    effectiveExponent (fun ξ => C * ξ⁻¹ ^ p) ξ = p := by
+/-- The power `(1/ξ) ^ p` has effective exponent `p`. -/
+@[simp]
+theorem effectiveExponent_inv_rpow (hξ : 0 < ξ) (p : ℝ) :
+    effectiveExponent (fun ξ => ξ⁻¹ ^ p) ξ = p := by
   have h : (fun ξ : ℝ => ξ⁻¹ ^ p) =ᶠ[𝓝 ξ] fun ξ => ξ ^ (-p) := by
     filter_upwards [lt_mem_nhds hξ] with x hx
     rw [Real.inv_rpow hx.le, Real.rpow_neg hx.le]
-  rw [effectiveExponent_const_mul hC, effectiveExponent_congr h, effectiveExponent_rpow hξ, neg_neg]
+  rw [effectiveExponent_congr h, effectiveExponent_rpow hξ, neg_neg]
+
+/-- An exact power `C (1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`. -/
+theorem effectiveExponent_const_mul_inv_rpow {C : ℝ} (hC : C ≠ 0) (hξ : 0 < ξ) (p : ℝ) :
+    effectiveExponent (fun ξ => C * ξ⁻¹ ^ p) ξ = p := by
+  rw [effectiveExponent_const_mul hC, effectiveExponent_inv_rpow hξ]
 
 /-- The effective exponent of `f` at `ξ > 0` is the derivative of `log f` with respect to
 `L = log (1/ξ)`. -/
