@@ -6,11 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Weighted
-public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.MeasureTheory.Function.L1Space.AEEqFun
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
-import TauCeti.Analysis.Normed.Operator.Exponential
-import TauCeti.Analysis.Normed.Operator.Mul
 
 /-!
 # The Banach space of densities with a convergent Mellin transform
@@ -42,8 +39,6 @@ eigenvalue `M[K](N)`.
 * `MellinDisConvergent.toDensitySpace_eq_iff`: two densities have the same class exactly when they
   agree almost everywhere on `(0, 1]`.
 * `norm_mellinDisL_le`: the Mellin transform at `N`, `σ ≤ Re N`, has norm at most `1`.
-* `mellinDisL_exp`: if the transform at `N` diagonalises a bounded operator with eigenvalue `κ`, it
-  diagonalises its exponential with eigenvalue `exp κ`.
 * `mellinDisL_mellinConvL`: `M[K ⊗ f](N) = M[K](N) M[f](N)`.
 * `norm_mellinConvL_le`: the norm of `f ↦ K ⊗ f` is at most `∫₀¹ x ^ (σ - 1) |K x| dx`.
 * `DensitySpace.dense_hasCompactSupport_contDiff`: for `0 < σ` the smooth functions of compact
@@ -229,16 +224,6 @@ theorem mellinDisL_toDensitySpace (hN : σ ≤ N.re) (hf : MellinDisConvergent f
 theorem norm_mellinDisL_le (hN : σ ≤ N.re) : ‖mellinDisL hN‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
-/-- If the Mellin transform at `N` diagonalises a bounded operator with eigenvalue `κ`, then it
-diagonalises its exponential with eigenvalue `exp κ`. -/
-theorem mellinDisL_exp {A : DensitySpace σ →L[ℝ] DensitySpace σ} {κ : ℂ} (hN : σ ≤ N.re)
-    (hA : ∀ f, mellinDisL hN (A f) = κ * mellinDisL hN f) (f : DensitySpace σ) :
-    mellinDisL hN (NormedSpace.exp A f) = Complex.exp κ * mellinDisL hN f := by
-  have h := DFunLike.congr_fun (ContinuousLinearMap.comp_exp_of_comp_eq (mellinDisL hN)
-    (B := ContinuousLinearMap.mul ℝ ℂ κ) (ContinuousLinearMap.ext hA)) f
-  simpa only [ContinuousLinearMap.comp_apply, TauCeti.exp_mulLeft_apply,
-    ← Complex.exp_eq_exp_ℂ] using h
-
 /-- An element of `DensitySpace σ` is determined by its Mellin transform on the line
 `Re N = σ`. -/
 theorem DensitySpace.ext_mellinDisL {f g : DensitySpace σ}
@@ -255,15 +240,16 @@ def mellinConvL (hK : MellinDisConvergent K σ) : DensitySpace σ →L[ℝ] Dens
   LinearMap.mkContinuous
     { toFun := fun f =>
         (hK.mellinConv (f.mellinDisConvergent (N := σ) (by simp))).toDensitySpace
-      map_add' := fun f g => DensitySpace.ext_mellinDisL fun N hN => by
-        have hK' : MellinDisConvergent K N := hK.of_re_le_re (by simp [hN])
-        have h (f : DensitySpace σ) := mellinDis_mellinConv hK' (f.mellinDisConvergent hN.ge)
-        simp only [map_add, mellinDisL_toDensitySpace, h, ← mellinDisL_apply hN.ge, mul_add]
-      map_smul' := fun c f => DensitySpace.ext_mellinDisL fun N hN => by
-        have hK' : MellinDisConvergent K N := hK.of_re_le_re (by simp [hN])
-        have h (f : DensitySpace σ) := mellinDis_mellinConv hK' (f.mellinDisConvergent hN.ge)
-        simp only [map_smul, mellinDisL_toDensitySpace, h, ← mellinDisL_apply hN.ge,
-          RingHom.id_apply, mul_smul_comm] }
+      map_add' := fun f g => by
+        rw [← MellinDisConvergent.toDensitySpace_add, MellinDisConvergent.toDensitySpace_eq_iff,
+          mellinConv_congr_ae .rfl (ae_momentMeasure σ ▸ Lp.coeFn_add f g)]
+        exact mellinConv_add_right_ae hK (f.mellinDisConvergent (by simp))
+          (g.mellinDisConvergent (by simp))
+      map_smul' := fun c f => by
+        rw [RingHom.id_apply, ← MellinDisConvergent.toDensitySpace_const_mul,
+          MellinDisConvergent.toDensitySpace_eq_iff,
+          mellinConv_congr_ae .rfl (ae_momentMeasure σ ▸ Lp.coeFn_smul c f), mellinConv_smul_right]
+        exact .rfl }
     (∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |K x|) fun f => by
       rw [DensitySpace.norm_eq, DensitySpace.norm_eq]
       refine le_of_eq_of_le (integral_congr_ae ?_) (integral_rpow_mul_abs_mellinConv_le hK

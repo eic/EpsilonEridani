@@ -17,11 +17,12 @@ import Mathlib.Topology.UniformSpace.UniformApproximation
 # Limits of commuting uniformly continuous semigroups
 
 Let `G i` be bounded operators on a real Banach space `X`, indexed along a filter `l`, which
-eventually commute pairwise, whose exponentials `exp (t G i)` are eventually bounded in norm by a
-constant `M` for all `t ≥ 0`, and which converge pointwise on a dense set. Then `exp (t G i) x`
-converges for every `x`, uniformly for `t` in compact intervals, and the limits form a strongly
-continuous semigroup bounded by `M`, a contraction semigroup if `M = 1`. Wherever `G i x`
-converges, its limit is the value of the generator at `x`.
+eventually commute pairwise, whose exponentials `exp (t G i)` are eventually bounded in norm,
+uniformly for `t` in each compact interval `[0, T]`, and which converge pointwise on a dense set.
+Then `exp (t G i) x` converges for every `x`, uniformly for `t` in compact intervals, and the limits
+form a strongly continuous semigroup. It inherits a common growth bound `M exp (ω t)` of the
+exponentials, and is a contraction semigroup if they are contractions. Wherever `G i x` converges,
+its limit is the value of the generator at `x`.
 
 From a regularisation of the generator this can construct a semigroup whose generator is
 unbounded: only the convergence of the regularised generators on a dense set is needed, and not a
@@ -40,8 +41,8 @@ the more direct regularisation in which the singularity is cut off.
 * `EpsilonEridani.tendsto_commutingLimitSemigroup`,
   `EpsilonEridani.tendstoUniformlyOn_commutingLimitSemigroup`: its orbits are the limits of the
   orbits `exp (t G i) x`, pointwise and uniformly for `t` in compact intervals.
-* `EpsilonEridani.hasGrowthBound_commutingLimitSemigroup`: the limit semigroup has growth bound
-  `(0, M)`.
+* `EpsilonEridani.hasGrowthBound_commutingLimitSemigroup`: a common growth bound `(ω, M)` of the
+  exponentials is a growth bound of the limit semigroup.
 * `EpsilonEridani.mem_graph_generator_commutingLimitSemigroup`: if `G i x` converges to `y`, then
   the generator maps `x` to `y`.
 
@@ -72,29 +73,32 @@ open scoped NNReal
 namespace EpsilonEridani
 
 variable {X ι : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-  {l : Filter ι} [l.NeBot] {G : ι → X →L[ℝ] X} {D : Set X} {M : ℝ}
+  {l : Filter ι} [l.NeBot] {G : ι → X →L[ℝ] X} {D : Set X}
 
 omit [l.NeBot] in
-/-- The orbits `t ↦ exp (t G i) x` of eventually commuting bounded semigroups whose
-generators converge on a dense set are uniformly Cauchy on `[0, T]`, for every `x`. -/
+/-- The orbits `t ↦ exp (t G i) x` of eventually commuting semigroups, bounded on compact time
+intervals, whose generators converge on a dense set are uniformly Cauchy on `[0, T]`, for every
+`x`. -/
 private theorem uniformCauchySeqOn_exp_smul_apply
     (hcomm : ∀ᶠ p in l ×ˢ l, Commute (G p.1) (G p.2))
-    (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
+    (hG : ∀ T : ℝ, ∃ M, ∀ᶠ i in l, ∀ t ∈ Icc 0 T, ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
     (hconv : ∀ x ∈ D, ∃ y, Tendsto (fun i => G i x) l (𝓝 y)) (T : ℝ) (x : X) :
     UniformCauchySeqOn (fun i (t : ℝ) => exp (t • G i) x) l (Icc 0 T) := by
+  obtain ⟨M, hM⟩ := hG T
   refine ContinuousLinearMap.uniformCauchySeqOn_apply_of_dense hD (C := M)
-    (f := fun i (t : ℝ) => exp (t • G i)) (s := Icc 0 T) (hG.mono fun i hi t ht => hi t ht.1) ?_ x
+    (f := fun i (t : ℝ) => exp (t • G i)) (s := Icc 0 T) hM ?_ x
   intro y hy
   obtain ⟨z, hz⟩ := hconv y hy
   exact TauCeti.Semigroups.uniformCauchySeqOn_exp_smul_apply_of_tendsto (𝕜 := ℝ)
     (S := Icc 0 T) (M := M) (R := T) hcomm hz
-    (hG.mono fun i hi t ht s hs => hi (s * t) (mul_nonneg hs.1 ht.1))
+    (hM.mono fun i hi t ht s hs => hi (s * t)
+      ⟨mul_nonneg hs.1 ht.1, (mul_le_of_le_one_left ht.1 hs.2).trans ht.2⟩)
     (fun t ht => (abs_of_nonneg ht.1).trans_le ht.2)
 
 /-- The orbits `t ↦ exp (t G i) x` converge locally uniformly in `t ≥ 0`. -/
 private theorem exists_tendstoUniformlyOn_exp_smul_apply
     (hcomm : ∀ᶠ p in l ×ˢ l, Commute (G p.1) (G p.2))
-    (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
+    (hG : ∀ T : ℝ, ∃ M, ∀ᶠ i in l, ∀ t ∈ Icc 0 T, ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
     (hconv : ∀ x ∈ D, ∃ y, Tendsto (fun i => G i x) l (𝓝 y)) (x : X) :
     ∃ u : ℝ → X, ∀ T, TendstoUniformlyOn (fun i (t : ℝ) => exp (t • G i) x) u l (Icc 0 T) := by
   obtain ⟨u, hu⟩ := TauCeti.exists_forall_tendstoUniformlyOn_of_uniformCauchySeqOn
@@ -102,21 +106,22 @@ private theorem exists_tendstoUniformlyOn_exp_smul_apply
       uniformCauchySeqOn_exp_smul_apply hcomm hG hD hconv T x)
   exact ⟨u, forall_mem_range.1 hu⟩
 
-/-- Eventually commuting and uniformly bounded uniformly continuous semigroups whose generators
-converge on a dense set converge to a strongly continuous semigroup, uniformly on compact time
-intervals. -/
+/-- Eventually commuting uniformly continuous semigroups, bounded on compact time intervals, whose
+generators converge on a dense set converge to a strongly continuous semigroup, uniformly on
+compact time intervals. -/
 private theorem exists_stronglyContinuousSemigroup_of_tendsto
     (hcomm : ∀ᶠ p in l ×ˢ l, Commute (G p.1) (G p.2))
-    (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
+    (hG : ∀ T : ℝ, ∃ M, ∀ᶠ i in l, ∀ t ∈ Icc 0 T, ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
     (hconv : ∀ x ∈ D, ∃ y, Tendsto (fun i => G i x) l (𝓝 y)) :
     ∃ S : TauCeti.Semigroups.StronglyContinuousSemigroup X, ∀ (T : ℝ) (x : X),
       TendstoUniformlyOn (fun i (t : ℝ) => exp (t • G i) x) (fun t => S.realOperator t x) l
         (Icc 0 T) := by
-  choose u hu using exists_tendstoUniformlyOn_exp_smul_apply hcomm hG hD hconv
+  choose B hB using hG
+  choose u hu using exists_tendstoUniformlyOn_exp_smul_apply hcomm (fun T => ⟨B T, hB T⟩) hD hconv
   have hlim (t : ℝ≥0) (x : X) : Tendsto (fun i => exp ((t : ℝ) • G i) x) l (𝓝 (u x t)) :=
     (hu x t).tendsto_at (right_mem_Icc.2 t.coe_nonneg)
-  choose S hS using fun t : ℝ≥0 => ContinuousLinearMap.exists_tendsto_apply_of_dense hD (C := M)
-    (hG.mono fun i hi => hi t t.coe_nonneg) fun y _ => ⟨u y t, hlim t y⟩
+  choose S hS using fun t : ℝ≥0 => ContinuousLinearMap.exists_tendsto_apply_of_dense hD (C := B t)
+    ((hB t).mono fun i hi => hi t (right_mem_Icc.2 t.coe_nonneg)) fun y _ => ⟨u y t, hlim t y⟩
   have hSu (t : ℝ≥0) (x : X) : S t x = u x t := tendsto_nhds_unique (hS t x) (hlim t x)
   refine ⟨{ toFun := S, map_zero' := ?_, map_add' := fun s t => ?_, continuousAt_zero' := ?_ },
     fun T x => (hu x T).congr_right fun t ht => ?_⟩
@@ -126,7 +131,7 @@ private theorem exists_stronglyContinuousSemigroup_of_tendsto
   · ext x
     refine tendsto_nhds_unique (hS (s + t) x) ?_
     have h := ContinuousLinearMap.tendsto_apply_of_eventually_norm_le
-      (hG.mono fun i hi => hi s s.coe_nonneg) (hS s (S t x)) (hS t x)
+      ((hB s).mono fun i hi => hi s (right_mem_Icc.2 s.coe_nonneg)) (hS s (S t x)) (hS t x)
     simpa only [NNReal.coe_add, ContinuousLinearMap.exp_add_smul_apply,
       ContinuousLinearMap.comp_apply] using h
   · intro x
@@ -139,19 +144,19 @@ private theorem exists_stronglyContinuousSemigroup_of_tendsto
   · rw [TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_def]
     exact (Real.coe_toNNReal t ht.1 ▸ hSu t.toNNReal x).symm
 
-/-- **The limit of eventually commuting bounded semigroups.** For bounded operators `G i` on a
-Banach space which eventually commute pairwise, whose exponentials `exp (t G i)`, `t ≥ 0`, are
-eventually bounded in norm by a common constant `M`, and which converge pointwise on a dense set,
-the strongly continuous semigroup `S t x = lim exp (t G i) x`
+/-- **The limit of eventually commuting semigroups.** For bounded operators `G i` on a
+Banach space which eventually commute pairwise, whose exponentials `exp (t G i)` are
+eventually bounded in norm uniformly for `t` in each compact interval `[0, T]`, and which converge
+pointwise on a dense set, the strongly continuous semigroup `S t x = lim exp (t G i) x`
 (`tendsto_commutingLimitSemigroup`). -/
 def commutingLimitSemigroup (hcomm : ∀ᶠ p in l ×ˢ l, Commute (G p.1) (G p.2))
-    (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
+    (hG : ∀ T : ℝ, ∃ M, ∀ᶠ i in l, ∀ t ∈ Icc 0 T, ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
     (hconv : ∀ x ∈ D, ∃ y, Tendsto (fun i => G i x) l (𝓝 y)) :
     TauCeti.Semigroups.StronglyContinuousSemigroup X :=
   (exists_stronglyContinuousSemigroup_of_tendsto hcomm hG hD hconv).choose
 
 variable (hcomm : ∀ᶠ p in l ×ˢ l, Commute (G p.1) (G p.2))
-  (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
+  (hG : ∀ T : ℝ, ∃ M, ∀ᶠ i in l, ∀ t ∈ Icc 0 T, ‖exp (t • G i)‖ ≤ M) (hD : Dense D)
   (hconv : ∀ x ∈ D, ∃ y, Tendsto (fun i => G i x) l (𝓝 y))
 
 /-- The orbits of `commutingLimitSemigroup` are the limits of the orbits `exp (t G i) x`, uniformly
@@ -169,15 +174,16 @@ theorem tendsto_commutingLimitSemigroup (t : ℝ≥0) (x : X) :
     (tendstoUniformlyOn_commutingLimitSemigroup hcomm hG hD hconv t x).tendsto_at
       (right_mem_Icc.2 t.coe_nonneg)
 
-/-- A common bound `M ≥ 1` on the exponentials `exp (t G i)`, `t ≥ 0`, is a growth bound `(0, M)`
-of the limit semigroup. -/
-theorem hasGrowthBound_commutingLimitSemigroup (hM : 1 ≤ M) :
-    (commutingLimitSemigroup hcomm hG hD hconv).HasGrowthBound 0 M := by
+/-- If the exponentials `exp (t G i)`, `t ≥ 0`, are eventually bounded in norm by `M exp (ω t)`
+with `1 ≤ M`, then the limit semigroup has growth bound `(ω, M)`. -/
+theorem hasGrowthBound_commutingLimitSemigroup {ω M : ℝ} (hM : 1 ≤ M)
+    (hb : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ M * Real.exp (ω * t)) :
+    (commutingLimitSemigroup hcomm hG hD hconv).HasGrowthBound ω M := by
   refine TauCeti.Semigroups.StronglyContinuousSemigroup.hasGrowthBound_of_bound hM fun t ht => ?_
-  rw [zero_mul, Real.exp_zero, mul_one]
-  refine ContinuousLinearMap.opNorm_le_bound _ (zero_le_one.trans hM) fun x => ?_
+  have hM0 : 0 ≤ M := zero_le_one.trans hM
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x => ?_
   exact le_of_tendsto ((tendstoUniformlyOn_commutingLimitSemigroup hcomm hG hD hconv t x).tendsto_at
-    (right_mem_Icc.2 ht)).norm (hG.mono fun i hi => (exp (t • G i)).le_of_opNorm_le (hi t ht) x)
+    (right_mem_Icc.2 ht)).norm (hb.mono fun i hi => (exp (t • G i)).le_of_opNorm_le (hi t ht) x)
 
 /-- **The generator of the limit semigroup is the limit of the generators.** If `G i x` converges
 to `y`, then `x` lies in the domain of the generator of `commutingLimitSemigroup`, which maps it to
@@ -188,6 +194,7 @@ theorem mem_graph_generator_commutingLimitSemigroup {x y : X}
   set S := commutingLimitSemigroup hcomm hG hD hconv
   refine S.mem_graph_generator_iff_tendsto.2 ((S.tendsto_average_orbit_zero y).congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  obtain ⟨M, hM⟩ := hG t
   -- The integrands of `exp (t G i) x - x = ∫₀ᵗ exp (u G i) (G i x) du` converge uniformly.
   have hu : TendstoUniformlyOn (fun i (u : ℝ) => exp (u • G i) (G i x))
       (fun u => S.realOperator u y) l (Icc 0 t) := by
@@ -196,11 +203,11 @@ theorem mem_graph_generator_commutingLimitSemigroup {x y : X}
       simpa using (tendsto_iff_dist_tendsto_zero.1 hxy).const_mul M
     rw [Metric.tendstoUniformlyOn_iff] at h ⊢
     intro ε hε
-    filter_upwards [h (ε / 2) (half_pos hε), h0.eventually_lt_const (half_pos hε), hG]
+    filter_upwards [h (ε / 2) (half_pos hε), h0.eventually_lt_const (half_pos hε), hM]
       with i hi hiy hGi u hu
     have hle : dist (exp (u • G i) y) (exp (u • G i) (G i x)) ≤ M * dist (G i x) y := by
       rw [dist_comm (G i x), dist_eq_norm, dist_eq_norm, ← map_sub]
-      exact (exp (u • G i)).le_of_opNorm_le (hGi u hu.1) (y - G i x)
+      exact (exp (u • G i)).le_of_opNorm_le (hGi u hu) (y - G i x)
     linarith [hi u hu, dist_triangle (S.realOperator u y) (exp (u • G i) y)
       (exp (u • G i) (G i x))]
   have hint := hu.tendsto_setIntegral_of_continuousOn (μ := MeasureTheory.volume) isCompact_Icc
@@ -215,14 +222,18 @@ theorem mem_graph_generator_commutingLimitSemigroup {x y : X}
 /-! ### Contraction semigroups -/
 
 /-- **The limit of eventually commuting contraction semigroups**: `commutingLimitSemigroup` for
-the bound `M = 1`, as a contraction semigroup. -/
+exponentials `exp (t G i)`, `t ≥ 0`, which are eventually contractions, as a contraction
+semigroup. -/
 def commutingLimitContractionSemigroup (hcomm : ∀ᶠ p in l ×ˢ l, Commute (G p.1) (G p.2))
     (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ 1) (hD : Dense D)
     (hconv : ∀ x ∈ D, ∃ y, Tendsto (fun i => G i x) l (𝓝 y)) :
     TauCeti.Semigroups.ContractionSemigroup X where
-  toStronglyContinuousSemigroup := commutingLimitSemigroup hcomm hG hD hconv
+  toStronglyContinuousSemigroup := commutingLimitSemigroup hcomm
+    (fun _ => ⟨1, hG.mono fun _ h t ht => h t ht.1⟩) hD hconv
   contracting t := by
-    have h := (hasGrowthBound_commutingLimitSemigroup hcomm hG hD hconv le_rfl).bound t t.coe_nonneg
+    have h := (hasGrowthBound_commutingLimitSemigroup hcomm
+      (fun _ => ⟨1, hG.mono fun _ h t ht => h t ht.1⟩) hD hconv (ω := 0) le_rfl
+      (by simpa using hG)).bound t t.coe_nonneg
     rwa [zero_mul, Real.exp_zero, mul_one,
       TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_coe] at h
 
@@ -232,16 +243,16 @@ def commutingLimitContractionSemigroup (hcomm : ∀ᶠ p in l ×ˢ l, Commute (G
 theorem commutingLimitContractionSemigroup_toStronglyContinuousSemigroup
     (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ 1) :
     (commutingLimitContractionSemigroup hcomm hG hD hconv).toStronglyContinuousSemigroup =
-      commutingLimitSemigroup hcomm hG hD hconv :=
+      commutingLimitSemigroup hcomm (fun _ => ⟨1, hG.mono fun _ h t ht => h t ht.1⟩) hD hconv :=
   (rfl)
 
-/-- The operators of `commutingLimitContractionSemigroup` are those of
-`commutingLimitSemigroup`. -/
-@[simp]
-theorem commutingLimitContractionSemigroup_apply
-    (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ 1) (t : ℝ≥0) :
-    commutingLimitContractionSemigroup hcomm hG hD hconv t =
-      commutingLimitSemigroup hcomm hG hD hconv t :=
-  (rfl)
+/-- The orbits of `commutingLimitContractionSemigroup` are the limits of the orbits
+`exp (t G i) x`. -/
+theorem tendsto_commutingLimitContractionSemigroup
+    (hG : ∀ᶠ i in l, ∀ t : ℝ, 0 ≤ t → ‖exp (t • G i)‖ ≤ 1) (t : ℝ≥0) (x : X) :
+    Tendsto (fun i => exp ((t : ℝ) • G i) x) l
+      (𝓝 (commutingLimitContractionSemigroup hcomm hG hD hconv t x)) :=
+  tendsto_commutingLimitSemigroup hcomm (fun _ => ⟨1, hG.mono fun _ h t ht => h t ht.1⟩) hD hconv
+    t x
 
 end EpsilonEridani

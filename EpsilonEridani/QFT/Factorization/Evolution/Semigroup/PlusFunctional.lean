@@ -8,8 +8,9 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Semigroups.CommutingLimit
 public import EpsilonEridani.QFT.Factorization.Convolution.DensitySpace
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+import EpsilonEridani.Mathematics.Analysis.Normed.Algebra.Exponential.Shift
+import EpsilonEridani.Mathematics.Analysis.Normed.Operator.ExponentialExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
-import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
 # The evolution semigroup of a plus distribution
@@ -135,27 +136,16 @@ private theorem commute_cutoffGenerator (m n : ℕ) :
 include hK0 in
 private theorem norm_exp_smul_cutoffGenerator_le (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     ‖exp (t • cutoffGenerator hK hσ n)‖ ≤ 1 := by
-  set B := mellinConvL (mellinDisConvergent_cutoff hK hσ n)
-  set κ := ∫ z in Ioc (0 : ℝ) 1, cutoff K n z with hκ
-  have hB : ‖B‖ ≤ κ := by
+  have hB : ‖mellinConvL (mellinDisConvergent_cutoff hK hσ n)‖ ≤
+      ∫ z in Ioc (0 : ℝ) 1, cutoff K n z := by
     refine (norm_mellinConvL_le _).trans (integral_mono_ae ?_ (integrableOn_cutoff hK n) ?_)
     · simpa using (mellinDisConvergent_iff_integrableOn_rpow_mul.1
         (mellinDisConvergent_cutoff hK hσ n).abs).integrable
     · filter_upwards [ae_cutoff_nonneg hK0 n, ae_restrict_mem measurableSet_Ioc] with z hKz hz
       rw [abs_of_nonneg hKz]
       exact mul_le_of_le_one_left hKz (Real.rpow_le_one hz.1.le hz.2 (sub_nonneg.2 hσ))
-  have h : t • cutoffGenerator hK hσ n = t • B + (-(t * κ)) • 1 := by
-    rw [cutoffGenerator]
-    module
-  rw [h, exp_add_real_smul_one, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  calc Real.exp (-(t * κ)) * ‖exp (t • B)‖
-      ≤ Real.exp (-(t * κ)) * Real.exp (t * κ) := by
-        gcongr
-        refine (TauCeti.norm_exp_smul_le ContinuousLinearMap.norm_id_le B t).trans
-          (Real.exp_le_exp.2 ?_)
-        rw [Real.norm_of_nonneg ht, mul_comm]
-        gcongr
-    _ = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  exact (norm_exp_smul_sub_smul_one_le ContinuousLinearMap.norm_id_le _ _ ht).trans
+    (Real.exp_le_one_iff.2 (mul_nonpos_of_nonneg_of_nonpos ht (sub_nonpos.2 hB)))
 
 /-- On a density whose plus-convolution integrand is integrable over `z`, the cut-off convolution
 is the plus-functional pairing with the cut-off kernel. -/
@@ -346,14 +336,13 @@ theorem mellinDisL_plusSemigroup (hN : σ ≤ N.re) (t : ℝ≥0) (f : DensitySp
     mellinDisL hN (plusSemigroup hK0 hK hσ t f) =
       Complex.exp (t * ∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) *
         mellinDisL hN f := by
-  rw [plusSemigroup, commutingLimitContractionSemigroup_apply]
   refine tendsto_nhds_unique (((mellinDisL hN).continuous.tendsto _).comp
-    (tendsto_commutingLimitSemigroup _ _ _ _ t f)) ?_
+    (tendsto_commutingLimitContractionSemigroup _ _ _ _ t f)) ?_
   refine (((Complex.continuous_exp.tendsto _).comp
     ((tendsto_mellinDis_cutoff_sub hK (hσ.trans hN)).const_mul (t : ℂ))).mul_const _).congr
       fun n => ?_
-  refine (mellinDisL_exp hN (κ := t * (mellinDis (cutoff K n) N -
-    ∫ z in Ioc (0 : ℝ) 1, cutoff K n z)) (fun g => ?_) f).symm
+  rw [Function.comp_apply, Function.comp_apply, Complex.exp_eq_exp_ℂ]
+  refine (ContinuousLinearMap.apply_exp_apply_of_apply_eq_mul (mellinDisL hN) (fun g => ?_) f).symm
   rw [smul_apply, map_smul, mellinDisL_cutoffGenerator, Complex.real_smul, mul_assoc]
 
 /-- **The Mellin transform intertwines the generator with its moment**: for `(f, h)` in the graph of
