@@ -189,6 +189,20 @@ where
 
 end
 
+@[simp] theorem Spin.twoJ?_exact (j : ℕ) : (Spin.exact j).twoJ? = some j := (rfl)
+
+@[simp] theorem Spin.twoJ?_atLeast (j : ℕ) : (Spin.atLeast j).twoJ? = none := (rfl)
+
+@[simp] theorem Isospin.twoI?_exact (i : ℕ) : (Isospin.exact i).twoI? = some i := (rfl)
+
+@[simp] theorem Isospin.twoI?_pair (i i' : ℕ) : (Isospin.pair i i').twoI? = none := (rfl)
+
+@[simp] theorem Reported.value?_value {α : Type*} (a : α) :
+    (Reported.value a).value? = some a := (rfl)
+
+@[simp] theorem Reported.value?_unknown {α : Type*} :
+    (Reported.unknown : Reported α).value? = none := (rfl)
+
 @[simp] theorem Spin.twoJ?_eq_some_iff {s : Spin} {j : ℕ} : s.twoJ? = some j ↔ s = .exact j := by
   cases s <;> simp [Spin.twoJ?]
 

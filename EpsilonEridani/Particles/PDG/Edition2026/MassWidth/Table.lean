@@ -34,7 +34,7 @@ The 43 documentation lines of the file, which begin with `*` and parse to no row
 carried. One data line, that of `nu(e)`, ends with six blanks after column 128; it is kept
 verbatim, and the parser reads the blanks as padding of the name field.
 
-The file also fixes the keys under which the catalogue will be assembled. Its 322 Monte Carlo
+The catalogue `Edition2026.catalogue` is keyed by the Monte Carlo numbers of the file. These 322
 numbers are pairwise distinct (`nodup_flatMap_ids_massWidthRows`), every line lists as many
 charges as Monte Carlo numbers (`length_ids_eq_length_charges_of_mem_massWidthRows`) and no
 charge twice (`nodup_charges_of_mem_massWidthRows`). These are the hypotheses under which
@@ -42,8 +42,9 @@ charge twice (`nodup_charges_of_mem_massWidthRows`). These are the hypotheses un
 `MassWidth.nodup_flatMap_id_of_mapM_chargeStates` and `MassWidth.nodup_map_charge3_of_chargeStates`
 give distinct keys across lines and distinct charges within a line. Finally, the Monte Carlo
 numbers of the file are exactly the keys of the quantum-number table `quantumNumberEntries`
-(`flatMap_ids_massWidthRows_perm_quantumNumberEntries_keys`), so the join of the two tables loses
-no entry of either.
+(`flatMap_ids_massWidthRows_perm_quantumNumberEntries_keys`), so every number in one table has a
+row in the other. Not every number has an entry in the catalogue, which also omits those without
+a flavour assignment or without a single reported spin.
 
 ## Main definitions
 

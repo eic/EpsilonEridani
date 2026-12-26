@@ -161,6 +161,12 @@ theorem ChargeState.species?_eq_some_iff {s : ChargeState} {r : Row} {e : Quantu
   · rintro ⟨hq, hm, hw, hn, hp⟩
     exact ⟨_, hq, by simp [Species.ext_iff, hm, hw, hn, hp]⟩
 
+/-- A charge state has a species exactly when the quantum-number table reports a single spin. -/
+@[simp]
+theorem ChargeState.isSome_species?_iff {s : ChargeState} {r : Row} {e : QuantumNumbers.Entry} :
+    (s.species? r e).isSome ↔ ∃ j, e.fields.spin = some (.value (.exact j)) := by
+  simp [species?]
+
 /-- The charge of the species of a charge state is the charge its row prints. -/
 theorem ChargeState.charge3_of_species? {s : ChargeState} {r : Row} {e : QuantumNumbers.Entry}
     {x : Species} (h : s.species? r e = some x) : x.record.charge3 = s.charge3 := by
@@ -314,8 +320,8 @@ theorem mem_fileCatalogue_iff {k : ℤ} :
     obtain ⟨q, hq⟩ : ∃ q, r.charges[i]? = some q := by
       simpa [List.getElem?_eq_some_iff, ← hlen r hr] using (List.getElem?_eq_some_iff.mp hi).1
     let s : ChargeState := ⟨k, q, hk⟩
-    obtain ⟨x, hx⟩ : ∃ x, s.species? r e = some x := by
-      simpa [← Option.isSome_iff_exists, ChargeState.species?] using hj
+    obtain ⟨x, hx⟩ : ∃ x, s.species? r e = some x :=
+      Option.isSome_iff_exists.mp (ChargeState.isSome_species?_iff.mpr hj)
     exact ⟨x, r, hr, s, rfl, ⟨i, hi, hq⟩, e, he, hx⟩
 
 end EpsilonEridani.Particles.PDG.MassWidth
