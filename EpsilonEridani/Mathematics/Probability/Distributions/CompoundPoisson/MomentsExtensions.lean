@@ -108,9 +108,7 @@ theorem memLp_id_compoundPoissonMeasure_cond {p : ℝ≥0∞} (hp : p ≠ ∞) (
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
-  refine memLp_id_compoundPoissonMeasure hp ?_ _
-  rw [cond_univ_eq_inv_smul]
-  exact hν.smul_measure (ENNReal.inv_ne_top.2 hmass)
+  exact memLp_id_compoundPoissonMeasure hp hν.cond_univ _
 
 /-- The integral of `x` under the compound Poisson law with finite jump intensity `ν` is `∫ x ∂ν`.
 If `ν` has a finite first moment, then so does the law
@@ -127,8 +125,7 @@ theorem integral_id_compoundPoissonMeasure_cond [NormedSpace ℝ E] :
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
-  rw [integral_id_compoundPoissonMeasure, cond_univ_eq_inv_smul, integral_smul_measure,
-    ENNReal.toReal_inv, ENNReal.coe_toNNReal_eq_toReal,
+  rw [integral_id_compoundPoissonMeasure, integral_cond_univ, ENNReal.coe_toNNReal_eq_toReal,
     smul_inv_smul₀ (ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩)]
 
 end Normed
@@ -147,11 +144,9 @@ theorem integral_norm_sq_compoundPoissonMeasure_cond (hν : MemLp id 2 ν) :
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have hreal : (ν univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩
   have := cond_isProbabilityMeasure hmass
-  rw [integral_norm_sq_compoundPoissonMeasure
-    (cond_univ_eq_inv_smul ν ▸ hν.smul_measure (ENNReal.inv_ne_top.2 hmass)),
-    cond_univ_eq_inv_smul]
-  simp only [integral_smul_measure, ENNReal.toReal_inv, ENNReal.coe_toNNReal_eq_toReal, norm_smul,
-    norm_inv, Real.norm_of_nonneg ENNReal.toReal_nonneg, smul_eq_mul]
+  rw [integral_norm_sq_compoundPoissonMeasure hν.cond_univ]
+  simp only [integral_cond_univ, ENNReal.coe_toNNReal_eq_toReal, norm_smul, norm_inv,
+    Real.norm_of_nonneg ENNReal.toReal_nonneg, smul_eq_mul]
   field_simp
 
 /-- The fourth moment of the norm under the compound Poisson law with centred finite jump
@@ -165,11 +160,9 @@ theorem integral_norm_pow_four_compoundPoissonMeasure_cond_of_integral_eq_zero
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hne
   have hreal : (ν univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩
   have := cond_isProbabilityMeasure hmass
-  rw [integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero
-    (cond_univ_eq_inv_smul ν ▸ hν.smul_measure (ENNReal.inv_ne_top.2 hmass))
-    (by rw [cond_univ_eq_inv_smul, integral_smul_measure, hν0, smul_zero]), cond_univ_eq_inv_smul]
-  simp only [integral_smul_measure, integral_const_mul, ENNReal.toReal_inv,
-    ENNReal.coe_toNNReal_eq_toReal, smul_eq_mul]
+  rw [integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero hν.cond_univ
+    (by rw [integral_cond_univ, hν0, smul_zero])]
+  simp only [integral_cond_univ, integral_const_mul, ENNReal.coe_toNNReal_eq_toReal, smul_eq_mul]
   field_simp
   ring
 

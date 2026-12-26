@@ -10,7 +10,7 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
 import EpsilonEridani.Mathematics.Probability.ConditionalProbabilityExtensions
 import EpsilonEridani.Mathematics.Probability.Distributions.CompoundPoisson.MomentsExtensions
-import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
 
 /-!
 # The compound Poisson broadening kernel and its fourth moment
@@ -197,23 +197,17 @@ theorem forall_charFun_compoundPoissonKernel [ν.IsNegInvariant] :
       charFun (compoundPoissonKernel ν t) =
         fun r => ((Real.exp (-t * ∫ q, (1 - Real.cos ⟪q, r⟫) ∂ν) : ℝ) : ℂ) := by
   refine fun t ht ↦ ⟨inferInstance, funext fun r ↦ ?_⟩
-  have hsin : ∫ q, Real.sin ⟪q, r⟫ ∂ν = 0 :=
-    integral_eq_zero_of_odd (.of_forall fun q ↦ by simp)
-  have hcos : Integrable (fun q ↦ 1 - Real.cos ⟪q, r⟫) ν :=
-    .of_bound (by fun_prop) 2 (.of_forall fun q ↦ by
-      rw [Real.norm_eq_abs, abs_le]
-      constructor <;> linarith [Real.neg_one_le_cos ⟪q, r⟫, Real.cos_le_one ⟪q, r⟫])
-  have hsin' : Integrable (fun q ↦ Real.sin ⟪q, r⟫) ν :=
-    .of_bound (by fun_prop) 1 (.of_forall fun q ↦ Real.abs_sin_le_one _)
-  have hexp (q : V) : Complex.exp (⟪q, r⟫ * Complex.I) - 1 =
-      -((1 - Real.cos ⟪q, r⟫ : ℝ) : ℂ) + (Real.sin ⟪q, r⟫ : ℝ) * Complex.I := by
-    rw [Complex.exp_mul_I]
-    push_cast
-    ring
-  rw [charFun_compoundPoissonKernel ht]
-  simp_rw [hexp]
-  rw [integral_add (by exact hcos.ofReal.neg) (hsin'.ofReal.mul_const _),
-    integral_neg, integral_mul_const, integral_complex_ofReal, integral_complex_ofReal, hsin]
+  have him : (charFun ν r).im = 0 := by
+    rw [← Complex.conj_eq_iff_im, ← charFun_neg_measure, Measure.IsNegInvariant.neg_eq_self]
+  have hre : charFun ν r = ((∫ q, Real.cos ⟪q, r⟫ ∂ν : ℝ) : ℂ) := by
+    rw [TauCeti.integral_cos_inner_eq_re_charFun]
+    exact Complex.ext rfl him
+  have hcos : Integrable (fun q ↦ Real.cos ⟪q, r⟫) ν :=
+    .of_bound (by fun_prop) 1 (.of_forall fun q ↦ Real.abs_cos_le_one _)
+  rw [charFun_compoundPoissonKernel ht,
+    integral_sub (TauCeti.integrable_exp_inner_mul_I r) (integrable_const _), ← charFun_apply, hre,
+    integral_sub (integrable_const _) hcos]
+  simp only [integral_const, smul_eq_mul, mul_one, Complex.real_smul]
   push_cast
   ring_nf
 

@@ -28,6 +28,8 @@ moment operator of `μ`, written without a choice of basis. The fourth moment fo
 
 * `MeasureTheory.Measure.integral_norm_sq_convolutionPower`: the second moment under a
   convolution power.
+* `MeasureTheory.Measure.integral_inner_sq_convolutionPower_of_integral_eq_zero`: the second moment
+  of a linear coordinate under a convolution power of a centred law.
 * `MeasureTheory.Measure.integral_norm_pow_four_convolutionPower_of_integral_eq_zero`: the fourth
   moment under a convolution power of a centred law.
 
@@ -59,6 +61,26 @@ theorem integral_norm_sq_convolutionPower (hμ : MemLp id 2 μ) (n : ℕ) :
     push_cast
     ring
 
+/-- The second moment of a linear coordinate under a convolution power of a centred law: the sum of
+`n` independent centred vectors with law `μ` has `E⟪y, S n⟫² = n E⟪y, X⟫²`. -/
+theorem integral_inner_sq_convolutionPower_of_integral_eq_zero (hμ : MemLp id 2 μ)
+    (hμ0 : ∫ x, x ∂μ = 0) (y : E) (n : ℕ) :
+    ∫ x, ⟪y, x⟫ ^ 2 ∂μ.convolutionPower n = n * ∫ x, ⟪y, x⟫ ^ 2 ∂μ := by
+  have hμ1 : Integrable id μ := hμ.integrable one_le_two
+  -- For a centred law, the second moment of the coordinate is its variance.
+  have hvar (ρ : Measure E) (hρ : Integrable id ρ) (h0 : ∫ x, x ∂ρ = 0) :
+      Var[innerSL ℝ y; ρ] = ∫ x, ⟪y, x⟫ ^ 2 ∂ρ := by
+    rw [variance_of_integral_eq_zero (by fun_prop)]
+    · simp only [innerSL_apply_apply]
+    · simpa only [innerSL_apply_apply, id_eq, h0, inner_zero_right] using
+        integral_inner (𝕜 := ℝ) hρ y
+  have h := variance_addMonoidHom_convolutionPower (μ := μ)
+    (innerSL ℝ y).toLinearMap.toAddMonoidHom (innerSL ℝ y).continuous.measurable
+    (hμ.continuousLinearMap_comp (innerSL ℝ y)) n
+  simp only [LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe] at h
+  rwa [hvar μ hμ1 hμ0, hvar _ (integrable_id_convolutionPower hμ1 n)
+    (by rw [integral_id_convolutionPower hμ1, hμ0, smul_zero])] at h
+
 /-- The fourth moment of the norm under a convolution power of a centred law: the sum of `n`
 independent centred vectors with law `μ` has
 `E‖S n‖⁴ = n E‖X‖⁴ + n (n - 1) ((E‖X‖²)² + 2 E⟪X, Y⟫²)`. -/
@@ -68,20 +90,6 @@ theorem integral_norm_pow_four_convolutionPower_of_integral_eq_zero (hμ : MemLp
       n * (n - 1) * ((∫ x, ‖x‖ ^ 2 ∂μ) ^ 2 + 2 * ∫ x, ∫ y, ⟪x, y⟫ ^ 2 ∂μ ∂μ) := by
   have hμ2 : MemLp id 2 μ := hμ.mono_exponent (by norm_num)
   have hμ1 : Integrable id μ := hμ2.integrable one_le_two
-  -- For fixed `y`, the centred real variable `⟪y, S n⟫` has second moment `n E⟪y, X⟫²`.
-  have hinner (y : E) (n : ℕ) :
-      ∫ x, ⟪y, x⟫ ^ 2 ∂μ.convolutionPower n = n * ∫ x, ⟪y, x⟫ ^ 2 ∂μ := by
-    have hvar (ρ : Measure E) (hρ : Integrable id ρ) (h0 : ∫ x, x ∂ρ = 0) :
-        Var[innerSL ℝ y; ρ] = ∫ x, ⟪y, x⟫ ^ 2 ∂ρ := by
-      rw [variance_of_integral_eq_zero (by fun_prop)]
-      · simp only [innerSL_apply_apply]
-      · simpa only [innerSL_apply_apply, id_eq, h0, inner_zero_right] using
-          integral_inner (𝕜 := ℝ) hρ y
-    have hL : MemLp (innerSL ℝ y) 2 μ := hμ2.continuousLinearMap_comp (innerSL ℝ y)
-    rw [← hvar μ hμ1 hμ0, ← hvar _ (integrable_id_convolutionPower hμ1 n)
-      (by rw [integral_id_convolutionPower hμ1, hμ0, smul_zero]),
-      ← covariance_self (by fun_prop), ← covariance_self (by fun_prop),
-      covariance_convolutionPower μ _ _ hL hL]
   induction n with
   | zero => simp
   | succ n ih =>
@@ -92,7 +100,7 @@ theorem integral_norm_pow_four_convolutionPower_of_integral_eq_zero (hμ : MemLp
         simpa [Function.uncurry_def] using
           (hn.mono_exponent (by norm_num)).integrable_norm_inner_sq_prod (𝕜 := ℝ) hμ2),
         ← integral_const_mul]
-      simp only [← hinner, real_inner_comm]
+      simp only [← integral_inner_sq_convolutionPower_of_integral_eq_zero hμ2 hμ0, real_inner_comm]
     rw [convolutionPower_succ, integral_norm_pow_four_conv_of_integral_eq_zero hn hμ
       (by rw [integral_id_convolutionPower hμ1, hμ0, smul_zero]) hμ0, ih,
       integral_norm_sq_convolutionPower hμ2, hμ0, hinner_comm]
