@@ -104,22 +104,11 @@ theorem existsUnique_eq_fromF1F2_add_smul_aOfAlt {g W : Bilin V}
     (hcov : IsProperLorentzCovariant g K W) (hleft : ∀ v, W K.q v = 0)
     (hright : ∀ v, W v K.q = 0) :
     ∃! F : ℝ × ℝ × ℝ, W = fromF1F2 g K F.1 F.2.1 + F.2.2 • aOfAlt ε K := by
-  -- The frame spans, while a nonzero four-form detects an independent four-tuple.
-  let frame := ![pTransverse g K, K.q, hP.e₁, hP.e₂]
-  have hspan : Submodule.span ℝ (Set.range frame) = ⊤ := by
-    refine Submodule.eq_top_iff'.mpr fun v => ?_
-    obtain ⟨a, b, c, d, hv⟩ := hP.span v
-    refine (Submodule.mem_span_range_iff_exists_fun ℝ).mpr ⟨![a, b, c, d], ?_⟩
-    simpa [frame, Fin.sum_univ_four, add_assoc] using hv.symm
-  have : Module.Finite ℝ V := .of_fg_top
-    (Submodule.fg_def.mpr ⟨_, Set.finite_range frame, hspan⟩)
-  obtain ⟨u, hu⟩ := DFunLike.ne_iff.mp hε
-  have hli : LinearIndependent ℝ u := by
-    by_contra h
-    exact hu (ε.map_linearDependent u h)
-  have hcard := le_antisymm hli.fintype_card_le_finrank (finrank_le_of_span_eq_top hspan)
-  let b := basisOfLinearIndependentOfCardEqFinrank hli hcard
-  have hdim : Module.finrank ℝ V = 4 := by simpa using hcard.symm
+  -- The adapted frame makes `V` four-dimensional; any basis indexed by `Fin 4` then
+  -- supports the parity-odd structure.
+  have hdim := hP.finrank_eq_four hSymm hQ2 hTT
+  have : Module.Finite ℝ V := Module.finite_of_finrank_eq_succ hdim
+  let b := Module.finBasisOfFinrankEq ℝ V hdim
   refine existsUnique_eq_fromF1F2_add_smul hSymm hQ2 hP hsign hTT
     (parityOddAssumptions_aOfAlt g ε b K) ?_ hcov hleft hright
   rw [Ne, aOfAlt_eq_zero_iff_pTransverse_eq_zero hdim hε hQ2]
