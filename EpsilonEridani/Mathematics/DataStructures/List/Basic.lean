@@ -8,10 +8,10 @@ module
 public import Mathlib.Data.List.Basic
 
 /-!
-# Folds and counts over lists
+# Folds, counts, splitting and trimming of lists
 
-Two structure-free facts about lists, used to reason about executable algorithms that scan an
-array by index.
+Structure-free facts about lists, used to reason about executable algorithms that scan an array
+by index and about the parsing of fixed-column text.
 
 * `List.foldl_of_mem`: a property kept by every step of a left fold holds of the result once the
   step at some member of the list establishes it, whatever the value it starts from. This is the
@@ -20,6 +20,9 @@ array by index.
 * `List.Nodup.countP_ne_and_ne`: in a list without duplicates, the entries other than two
   distinct members number two fewer than the list. For `List.range n` this is the length of an
   array after removing two entries.
+* `List.dropWhile_replicate_append`, `List.splitOn_replicate_append`, `List.notMem_intercalate`:
+  leading copies of a separator are dropped or split off as empty pieces, and an element absent
+  from a separator and from the pieces is absent from their join.
 -/
 
 public section
@@ -56,5 +59,37 @@ theorem Nodup.countP_ne_and_ne {α : Type*} [DecidableEq α] {l : List α} {i j 
       by_cases hai : a = i <;> by_cases haj : a = j <;> grind
   simp only [hi, hj, ite_true] at key
   omega
+
+/-- Dropping the leading copies of `a` from copies of `a` followed by a list not beginning with
+`a` leaves that list. -/
+theorem dropWhile_replicate_append {α : Type*} [BEq α] [LawfulBEq α] {a : α} {s : List α}
+    (hs : s.head? ≠ some a) (k : ℕ) : (replicate k a ++ s).dropWhile (· == a) = s := by
+  rw [dropWhile_append_of_pos fun x hx => by simp [eq_of_mem_replicate hx]]
+  cases s with
+  | nil => rfl
+  | cons c s => exact dropWhile_cons_of_neg (by simpa using fun h => hs (by simp [h]))
+
+/-- Splitting copies of `a` followed by a list without `a` at `a` gives one empty piece per
+copy, then that list. -/
+theorem splitOn_replicate_append {α : Type*} [BEq α] [LawfulBEq α] {a : α} {s : List α}
+    (hs : a ∉ s) (k : ℕ) : (replicate k a ++ s).splitOn a = replicate k [] ++ [s] := by
+  induction k with
+  | zero => simpa using splitOn_eq_singleton hs
+  | succ k ih =>
+    -- Present the leading `a` as `[] ++ a :: _`, the shape `splitOn_append_cons_self_of_not_mem`
+    -- splits, with an empty first piece.
+    rw [replicate_succ, cons_append, ← nil_append (a :: _),
+      splitOn_append_cons_self_of_not_mem not_mem_nil, ih, replicate_succ, cons_append]
+
+/-- An element that occurs neither in the separator nor in any of the pieces does not occur in
+the pieces joined by the separator. -/
+theorem notMem_intercalate {α : Type*} {a : α} {sep : List α} (hsep : a ∉ sep) :
+    ∀ {ls : List (List α)}, (∀ l ∈ ls, a ∉ l) → a ∉ sep.intercalate ls
+  | [], _ => by simp
+  | [l], h => by simpa using h l (by simp)
+  | l :: l' :: ls, h => by
+    rw [intercalate_cons_cons]
+    simp only [mem_append, not_or]
+    exact ⟨⟨h l (by simp), hsep⟩, notMem_intercalate hsep fun x hx => h x (by simp [hx])⟩
 
 end List

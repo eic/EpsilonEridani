@@ -71,6 +71,12 @@ def classify(pr, comments, statuses, paths, merge_base_sha, now=None):
         result.update(category="awaiting-dependency", reason="PR targets another branch, not main")
     elif pr.get("mergeable") is False:
         result.update(category="awaiting-author", reason="GitHub reports a merge conflict with the base")
+    elif statuses.get("size", "").lower() in {"failure", "error"}:
+        # pr-build posts `size` before it builds: an oversized diff or new file is the author's to
+        # split, whatever the build and the reviews go on to say. (`scope` is red too, so the gate
+        # above cannot have said merge.)
+        result.update(category="awaiting-author",
+                      reason="The size check failed; split the file or the PR as its status says")
     elif verdict["merge"]:
         result.update(category="ready-to-merge", eligible=True)
     elif statuses.get("build", "").lower() != "success":

@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
@@ -48,11 +49,15 @@ object.
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
   `⟨[K]₊, φ⟩` depends only on the a.e. class of `K` on `(0, 1]`, and on the a.e. class of `φ`
-  there together with the value `φ 1`.
+  there together with the value `φ 1`. `EpsilonEridani.dependsOn_plusFunctional`,
+  `EpsilonEridani.dependsOn_plusOneMinus`: in particular it depends only on the values of `φ` on
+  `(0, 1]`.
 * `EpsilonEridani.plusFunctional_const_right`: a plus functional annihilates constants.
 * `EpsilonEridani.plusFunctional_const_mul_left`, `EpsilonEridani.plusFunctional_const_mul_right`,
   `EpsilonEridani.plusFunctional_add_left`, `EpsilonEridani.plusFunctional_add_right`: the plus
   functional is linear in each slot, additivity holding when the integrands converge.
+  `EpsilonEridani.plusFunctional_apply_smul`, `EpsilonEridani.plusOneMinus_apply_smul` state the
+  homogeneity in the test function in the form `D (c • φ) = c * D φ`.
   `EpsilonEridani.plusFunctional_finsetSum_right` gives the corresponding finite-sum rule.
 * `EpsilonEridani.plusFunctional_mul_right`: the multiplication identity
   `⟨[K]₊, g φ⟩ = g 1 ⟨[K]₊, φ⟩ + ∫₀¹ K z (g z - g 1) φ z dz`, which for `K z = 1 / (1 - z)`
@@ -236,6 +241,16 @@ theorem plusFunctional_congr_ae_right (K : ℝ → ℝ) {φ ψ : ℝ → ℝ}
   rw [uIoc_of_le zero_le_one]
   exact h.mono fun z hz => by simp [hz, h1]
 
+/-- A plus functional depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_plusFunctional (K : ℝ → ℝ) : DependsOn (plusFunctional K) (Ioc 0 1) :=
+  fun _ _ h => plusFunctional_congr_ae_right K
+    ((ae_restrict_mem measurableSet_Ioc).mono fun z hz => h z hz) (h 1 ⟨one_pos, le_rfl⟩)
+
+/-- `[1 / (1 - z)]₊` depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_plusOneMinus : DependsOn plusOneMinus (Ioc 0 1) := fun _ _ h => by
+  rw [plusOneMinus_def, plusOneMinus_def]
+  exact dependsOn_plusFunctional _ h
+
 /-- The plus distribution `[1 / (1 - z)]₊` depends only on the almost-everywhere class of the
 test function on `(0, 1]` together with its value at `1`. -/
 theorem plusOneMinus_congr_ae {φ ψ : ℝ → ℝ}
@@ -272,11 +287,26 @@ theorem plusFunctional_const_mul_right (K : ℝ → ℝ) (c : ℝ) (φ : ℝ →
   congr 1 with z
   ring
 
+/-- A plus functional is homogeneous on arbitrary test functions, in the scalar-multiplication
+form of `plusFunctional_const_mul_right`. -/
+@[simp]
+theorem plusFunctional_apply_smul (K : ℝ → ℝ) (c : ℝ) (φ : ℝ → ℝ) :
+    plusFunctional K (c • φ) = c * plusFunctional K φ := by
+  have hφ : c • φ = fun z => c * φ z := funext fun z => by rw [Pi.smul_apply, smul_eq_mul]
+  rw [hφ, plusFunctional_const_mul_right]
+
 /-- Scaling the test function scales the pairing with `[1 / (1 - z)]₊`. -/
 @[simp]
 theorem plusOneMinus_const_mul (c : ℝ) (φ : ℝ → ℝ) :
     plusOneMinus (fun z => c * φ z) = c * plusOneMinus φ :=
   plusFunctional_const_mul_right _ c φ
+
+/-- `[1 / (1 - z)]₊` is homogeneous on arbitrary test functions, in the scalar-multiplication
+form of `plusOneMinus_const_mul`. -/
+@[simp]
+theorem plusOneMinus_apply_smul (c : ℝ) (φ : ℝ → ℝ) :
+    plusOneMinus (c • φ) = c * plusOneMinus φ :=
+  plusFunctional_apply_smul _ c φ
 
 /-- A plus functional is additive in the kernel. The integrability hypotheses are needed
 because the interval integral is additive only on integrable functions: if one integrand

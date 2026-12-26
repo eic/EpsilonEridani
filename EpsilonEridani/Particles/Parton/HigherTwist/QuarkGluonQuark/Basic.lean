@@ -8,6 +8,9 @@ module
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
+import TauCeti.Analysis.Fourier.FinsetSum
 
 /-!
 # The quark-gluon-quark correlator
@@ -60,6 +63,8 @@ only connects opposite chiralities, so both of those projected correlators vanis
 * `HigherTwist.lightConeFourier`: the Fourier transform in the two light-cone separations.
 * `HigherTwist.regularQuarkGluonQuarkCorrelator`: the correlator `F(x₁, x₂)` of an integrable
   light-cone profile.
+* `HigherTwist.regularQuarkGluonQuarkCorrelatorMatrix`: the correlator as a matrix in a family of
+  external states, such as the two helicity states of a nucleon.
 
 ## Main results
 
@@ -68,6 +73,7 @@ only connects opposite chiralities, so both of those projected correlators vanis
   insertion and the adjoint field-strength insertion conjugates the trilocal.
 * `HigherTwist.regularQuarkGluonQuarkCorrelator_swap`: hermiticity of the correlator,
   `F_{Γ, F}(x₁, x₂; v, u)‾ = F_{γ⁰Γ†γ⁰, F†}(x₂, x₁; u, v)`.
+* `HigherTwist.regularQuarkGluonQuarkCorrelatorMatrix_swap`: hermiticity of the helicity matrix.
 * `HigherTwist.regularQuarkGluonQuarkCorrelator_self_im`,
   `HigherTwist.regularQuarkGluonQuarkCorrelator_self_re`: on the diagonal `x₁ = x₂` and for
   equal states and a Hermitian field strength, the correlator is real for a self-adjoint spin
@@ -422,6 +428,17 @@ theorem quarkGluonQuarkLightConeProfile_swap {F' : Lorentz.Vector → Fin 2 → 
   simp only [quarkGluonQuarkLightConeProfile_def, Prod.fst_swap, Prod.snd_swap]
   exact quarkGluonQuarkTrilocal_swap W ρ ψ A F f .straight .straight hF _ 0 _ _ v.val u.val
 
+/-- Multiplying the two states by phases `ζ₁` and `ζ₂` with `conj ζ₁ * ζ₂ = 1` leaves the
+light-cone profile unchanged. -/
+theorem quarkGluonQuarkLightConeProfile_eq_of_val_eq_smul {v' u' : MomentumEigenstate T p}
+    {ζ₁ ζ₂ : ℂ} (hv : v'.val = ζ₁ • v.val) (hu : u'.val = ζ₂ • u.val) (hζ : conj ζ₁ * ζ₂ = 1)
+    (l : ℝ × ℝ) :
+    quarkGluonQuarkLightConeProfile W ρ ψ A F f i v' u' l =
+      quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l := by
+  simp only [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_def, hv, hu]
+  rw [GPD.quarkBilocalOfOperator_smul_bra, GPD.quarkBilocalOfOperator_smul_ket, ← mul_assoc, hζ,
+    one_mul]
+
 /-- Gauge invariance of the light-cone profile. -/
 @[simp]
 theorem quarkGluonQuarkLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (l : ℝ × ℝ) :
@@ -484,6 +501,16 @@ theorem lightConeFourier_add (k₁ k₂ : ℝ) {φ φ' : ℝ × ℝ → ℂ} (h 
   congrFun (VectorFourier.fourierIntegral_add Real.continuous_fourierChar
     (by simp only [lightConePairing_apply]; fun_prop) h h') _
 
+/-- The light-cone Fourier transform of a finite sum of integrable profiles is the sum of their
+light-cone Fourier transforms. -/
+theorem lightConeFourier_finsetSum {ι : Type*} (s : Finset ι) (k₁ k₂ : ℝ) {φ : ι → ℝ × ℝ → ℂ}
+    (h : ∀ j ∈ s, Integrable (φ j)) :
+    lightConeFourier k₁ k₂ (fun l => ∑ j ∈ s, φ j l) = ∑ j ∈ s, lightConeFourier k₁ k₂ (φ j) := by
+  have key := congrFun (VectorFourier.fourierIntegral_finsetSum (L := lightConePairing)
+    Real.continuous_fourierChar (by simp only [lightConePairing_apply]; fun_prop) s h)
+    ((2 * Real.pi)⁻¹ • (k₁, k₂))
+  simpa only [lightConeFourier_def, Finset.sum_fn, Finset.sum_apply] using key
+
 /-- Conjugating a profile and exchanging its two arguments conjugates its light-cone Fourier
 transform and exchanges the two frequencies. -/
 theorem lightConeFourier_eq_conj_of_eq_conj_swap {φ ψ : ℝ × ℝ → ℂ}
@@ -496,6 +523,19 @@ theorem lightConeFourier_eq_conj_of_eq_conj_swap {φ ψ : ℝ × ℝ → ℂ}
   simp only [h, map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I, Prod.fst_swap,
     Prod.snd_swap, Prod.swap_swap]
   congr 2
+  push_cast
+  ring
+
+/-- Conjugating a profile and reflecting its two arguments through the origin conjugates its
+light-cone Fourier transform, at the same frequencies. -/
+theorem lightConeFourier_eq_conj_of_eq_conj_neg {φ φ' : ℝ × ℝ → ℂ}
+    (h : ∀ l, φ' l = conj (φ (-l))) (k₁ k₂ : ℝ) :
+    lightConeFourier k₁ k₂ φ' = conj (lightConeFourier k₁ k₂ φ) := by
+  simp only [lightConeFourier_eq_integral, h]
+  refine integral_mul_conj_neg fun l => ?_
+  simp only [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, Prod.fst_neg,
+    Prod.snd_neg]
+  congr 1
   push_cast
   ring
 
@@ -524,6 +564,37 @@ theorem regularQuarkGluonQuarkCorrelator_eq_integral (x₁ x₂ : ℝ) :
         Complex.exp (↑(plusComponent p * (x₂ * l.2 - x₁ * l.1)) * Complex.I) *
           quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l := by
   simp only [regularQuarkGluonQuarkCorrelator_def, lightConeFourier_eq_integral, mul_sub, mul_assoc]
+
+/-- **Conjugate correlator of a reflected profile.** If a second light-cone profile, between
+states of the same momentum `p`, is at every separation `l` the complex conjugate of the profile of
+`v`, `u` at `-l`, then its correlator is the complex conjugate of the correlator of `v`, `u`, at the
+same momentum fractions. -/
+theorem regularQuarkGluonQuarkCorrelator_eq_conj_of_profile_eq_conj_neg
+    {W' : TMD.GaugeLink Lorentz.Vector G} {ρ' : G →* C ≃ₗᵢ[ℂ] C}
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {A' : Module.End ℂ Dirac}
+    {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C} {f' : Flavor} {i' : Fin 2}
+    {v' u' : MomentumEigenstate T p}
+    (h' : Integrable (quarkGluonQuarkLightConeProfile W' ρ' ψ' A' F' f' i' v' u'))
+    (hP : ∀ l, quarkGluonQuarkLightConeProfile W' ρ' ψ' A' F' f' i' v' u' l =
+      conj (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u (-l))) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W' ρ' ψ' A' F' f' i' v' u' h' x₁ x₂ =
+      conj (regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u h x₁ x₂) := by
+  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def, map_mul,
+    lightConeFourier_eq_conj_of_eq_conj_neg hP]
+  simp [map_ofNat, Complex.conj_ofReal]
+
+/-- Correlators with the same light-cone profile are equal, whatever the integrability proofs. -/
+theorem regularQuarkGluonQuarkCorrelator_eq_of_profile_eq
+    {W' : TMD.GaugeLink Lorentz.Vector G} {ρ' : G →* C ≃ₗᵢ[ℂ] C}
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {A' : Module.End ℂ Dirac}
+    {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C} {f' : Flavor} {i' : Fin 2}
+    {v' u' : MomentumEigenstate T p}
+    (h' : Integrable (quarkGluonQuarkLightConeProfile W' ρ' ψ' A' F' f' i' v' u'))
+    (hP : ∀ l, quarkGluonQuarkLightConeProfile W' ρ' ψ' A' F' f' i' v' u' l =
+      quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u l) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W' ρ' ψ' A' F' f' i' v' u' h' x₁ x₂ =
+      regularQuarkGluonQuarkCorrelator W ρ ψ A F f i v u h x₁ x₂ := by
+  rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def, funext hP]
 
 /-- Rescaling the spin insertion preserves integrability of the light-cone profile. -/
 theorem integrable_quarkGluonQuarkLightConeProfile_smul_spin
@@ -563,6 +634,37 @@ theorem regularQuarkGluonQuarkCorrelator_add_spin (A' : Module.End ℂ Dirac)
     regularQuarkGluonQuarkCorrelator_def,
     funext (quarkGluonQuarkLightConeProfile_add_spin W ρ ψ A F f i v u A'),
     lightConeFourier_add _ _ h h', mul_add]
+
+/-- The light-cone profile is linear in a finite combination of spin insertions. -/
+theorem quarkGluonQuarkLightConeProfile_sum_smul_spin {κ : Type*} (s : Finset κ) (z : κ → ℂ)
+    (Γ : κ → Module.End ℂ Dirac) (l : ℝ × ℝ) :
+    quarkGluonQuarkLightConeProfile W ρ ψ (∑ k ∈ s, z k • Γ k) F f i v u l =
+      ∑ k ∈ s, z k * quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i v u l := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons k s hk ih => simp [ih]
+
+/-- The light-cone profile of a finite combination of spin insertions with integrable profiles is
+integrable. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin {κ : Type*} (s : Finset κ)
+    (z : κ → ℂ) {Γ : κ → Module.End ℂ Dirac}
+    (h : ∀ k ∈ s, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i v u)) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (∑ k ∈ s, z k • Γ k) F f i v u) := by
+  rw [funext (quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i v u s z Γ)]
+  exact integrable_finsetSum _ fun k hk => (h k hk).const_mul _
+
+/-- The correlator is linear in a finite combination of spin insertions. -/
+theorem regularQuarkGluonQuarkCorrelator_sum_smul_spin {κ : Type*} (s : Finset κ) (z : κ → ℂ)
+    {Γ : κ → Module.End ℂ Dirac}
+    (h : ∀ k, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i v u)) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W ρ ψ (∑ k ∈ s, z k • Γ k) F f i v u
+        (integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i v u s z
+          fun k _ => h k) x₁ x₂ =
+      ∑ k ∈ s, z k * regularQuarkGluonQuarkCorrelator W ρ ψ (Γ k) F f i v u (h k) x₁ x₂ := by
+  simp only [regularQuarkGluonQuarkCorrelator_def,
+    funext (quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i v u s z Γ),
+    lightConeFourier_finsetSum s _ _ fun k _ => (h k).const_mul (z k), lightConeFourier_const_mul,
+    Finset.mul_sum, mul_left_comm]
 
 /-- The light-cone profile of the zero spin insertion is integrable, being zero. -/
 theorem integrable_quarkGluonQuarkLightConeProfile_zero_spin :
@@ -715,6 +817,157 @@ theorem regularQuarkGluonQuarkCorrelator_endLift (S : Module.End ℂ Dirac)
         x₁ x₂ := by
   rw [regularQuarkGluonQuarkCorrelator_def, regularQuarkGluonQuarkCorrelator_def,
     funext (quarkGluonQuarkLightConeProfile_endLift W ρ ψ A F f i v u S)]
+
+/-! ### The helicity matrix -/
+
+section Matrix
+
+variable {ι : Type*} (us : ι → MomentumEigenstate T p)
+
+/-- The forward quark-gluon-quark correlator as a matrix in a family of states of momentum `p`,
+the bra labelling the rows and the ket the columns. For the two helicity states of a nucleon this
+is its spin dependence. -/
+def regularQuarkGluonQuarkCorrelatorMatrix
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) : Matrix ι ι ℂ :=
+  Matrix.of fun a b => regularQuarkGluonQuarkCorrelator W ρ ψ A F f i (us a) (us b) (h a b) x₁ x₂
+
+@[simp]
+theorem regularQuarkGluonQuarkCorrelatorMatrix_apply
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) (a b : ι) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ a b =
+      regularQuarkGluonQuarkCorrelator W ρ ψ A F f i (us a) (us b) (h a b) x₁ x₂ := (rfl)
+
+/-- Replacing the spin insertion by an equal one, with the integrability hypothesis transported
+along the equality, does not change the helicity matrix. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_congr_spin {A' : Module.End ℂ Dirac} (hA : A = A')
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A' F f i us (fun a b => hA ▸ h a b) x₁ x₂ =
+      regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ := by
+  subst hA
+  rfl
+
+/-- The helicity matrix is additive in the spin insertion. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_add_spin (A' : Module.End ℂ Dirac)
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A' F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (A + A') F f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ A F f i (us a) (us b)
+          (h a b) A' (h' a b)) x₁ x₂ =
+      regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ +
+        regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A' F f i us h' x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_add_spin W ρ ψ A F f i (us a) (us b) (h a b) A' (h' a b)
+    x₁ x₂
+
+/-- The helicity matrix of the zero spin insertion vanishes. -/
+@[simp]
+theorem regularQuarkGluonQuarkCorrelatorMatrix_zero_spin (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ 0 F f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_zero_spin W ρ ψ F f i (us a) (us b))
+        x₁ x₂ = 0 := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_zero_spin W ρ ψ F f i (us a) (us b) x₁ x₂
+
+/-- Rescaling the spin insertion rescales the helicity matrix. -/
+@[simp]
+theorem regularQuarkGluonQuarkCorrelatorMatrix_smul_spin (z : ℂ)
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (z • A) F f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ A F f i (us a) (us b)
+          (h a b) z) x₁ x₂ =
+      z • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_smul_spin W ρ ψ A F f i (us a) (us b) (h a b) z x₁ x₂
+
+/-- The helicity matrix is linear in a finite combination of spin insertions. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_sum_smul_spin {κ : Type*} (s : Finset κ)
+    (z : κ → ℂ) {Γ : κ → Module.End ℂ Dirac}
+    (h : ∀ k a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (∑ k ∈ s, z k • Γ k) F f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i
+          (us a) (us b) s z fun k _ => h k a b) x₁ x₂ =
+      ∑ k ∈ s, z k • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (Γ k) F f i us (h k) x₁ x₂ := by
+  ext a b
+  simpa [Matrix.sum_apply] using regularQuarkGluonQuarkCorrelator_sum_smul_spin W ρ ψ F f i
+    (us a) (us b) s z (fun k => h k a b) x₁ x₂
+
+/-- Rescaling the field-strength insertion rescales the helicity matrix. -/
+@[simp]
+theorem regularQuarkGluonQuarkCorrelatorMatrix_smul_fieldStrength (z : ℂ)
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A (z • F) f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_smul_fieldStrength W ρ ψ A F f i
+          (us a) (us b) (h a b) z) x₁ x₂ =
+      z • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_smul_fieldStrength W ρ ψ A F f i (us a) (us b) (h a b) z
+    x₁ x₂
+
+/-- The helicity matrix is additive in the field-strength insertion. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_add_fieldStrength
+    (F' : Lorentz.Vector → Fin 2 → Module.End ℂ C)
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F' f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A (F + F') f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_add_fieldStrength W ρ ψ A F f i
+          (us a) (us b) (h a b) F' (h' a b)) x₁ x₂ =
+      regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ +
+        regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F' f i us h' x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_add_fieldStrength W ρ ψ A F f i (us a) (us b) (h a b) F'
+    (h' a b) x₁ x₂
+
+/-- **Hermiticity of the helicity matrix**: the adjoint spin insertion and the adjoint field
+strength, with the two momentum fractions exchanged, give the conjugate transpose. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_swap
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    {F' : Lorentz.Vector → Fin 2 → Module.End ℂ C} (hF : ∀ x y, ⟪F' 0 i x, y⟫_ℂ = ⟪x, F 0 i y⟫_ℂ)
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (chiralAdjoint A) F' f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_swap W ρ ψ A F f i (us b) (us a)
+          (h b a) hF) x₂ x₁ =
+      (regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂)ᴴ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_swap W ρ ψ A F f i (us b) (us a) (h b a) hF x₁ x₂
+
+/-- A simultaneous gauge transformation of the links, the quark fields and the field strength
+preserves the helicity matrix. -/
+@[simp]
+theorem regularQuarkGluonQuarkCorrelatorMatrix_gaugeLink_smul (Ω : Lorentz.Vector → G)
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z)) A
+      (fun z i => (ρ (Ω z)).toLinearEquiv.toLinearMap ∘ₗ F z i ∘ₗ
+        (ρ (Ω z)).toLinearEquiv.symm.toLinearMap) f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_gaugeLink_smul W ρ ψ A F f i
+          (us a) (us b) (h a b) Ω) x₁ x₂ =
+      regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_gaugeLink_smul W ρ ψ A F f i (us a) (us b) (h a b) Ω x₁ x₂
+
+/-- Acting by the same spin endomorphism `S` on both quark fields transforms the spin insertion of
+the helicity matrix by congruence, `A ↦ S† A S`. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_endLift (S : Module.End ℂ Dirac)
+    (hS : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ
+      (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A F f i (us a) (us b))) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ (fun f z => (QuarkSpinor.endLift S).comp (ψ f z)) A F
+        f i us hS x₁ x₂ =
+      regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (chiralAdjoint S * (A * S)) F f i us
+        (fun a b => (integrable_quarkGluonQuarkLightConeProfile_endLift_iff W ρ ψ A F f i
+          (us a) (us b) S).1 (hS a b)) x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_endLift W ρ ψ A F f i (us a) (us b) S (hS a b) x₁ x₂
+
+end Matrix
 
 /-! ### Chiral-even and chiral-odd correlators -/
 

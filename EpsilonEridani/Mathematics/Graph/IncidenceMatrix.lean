@@ -74,6 +74,16 @@ theorem Orientation.isNonloopAt_iff {G : Graph α β} (o : G.Orientation) (e : E
   · rintro (⟨ht, hh⟩ | ⟨ht, hh⟩)
     exacts [⟨_, hh, .inl ⟨ht, rfl⟩⟩, ⟨_, ht, .inr ⟨rfl, hh⟩⟩]
 
+/-- Any two orientations differ by a reversal: reversing the edges on which the tails of `o` and
+`o'` disagree turns `o` into `o'`. -/
+theorem Orientation.reverseOn_tail_ne_eq {G : Graph α β} (o o' : G.Orientation)
+    [DecidablePred fun e => o.tail e ≠ o'.tail e] :
+    o.reverseOn (fun e => o.tail e ≠ o'.tail e) = o' := by
+  ext e
+  rcases o.tail_eq_and_head_eq_or_tail_eq_and_head_eq o' e with h | h
+  · simp [h.1]
+  · by_cases ht : o.tail e = o'.tail e <;> simp [ht, h.2]
+
 section Entries
 
 variable (R : Type*) [AddGroupWithOne R] (o : G.Orientation)

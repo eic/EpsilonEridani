@@ -12,7 +12,7 @@ public import Physlib.Relativity.LorentzGroup.Restricted.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
-import Physlib.Relativity.Causality.TimeLike
+import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
 # Target data and elastic kinematics for gravitational form factors
@@ -41,7 +41,8 @@ the form factors are written.
   (`ElasticKinematics.coe_Q2`) is a rewrite lemma. The constraint `t ≤ 0`
   (`ElasticKinematics.tMom_nonpos`) is proved from the mass shell and positive
   energy, by the reverse Cauchy–Schwarz inequality `M² ≤ p · p'`, and `t = 0` exactly in the forward
-  direction `p = p'` (`ElasticKinematics.tMom_eq_zero_iff`). Every `Q² ≥ 0` is attained once there
+  direction `p = p'` (`ElasticKinematics.tMom_eq_zero_iff`), so off it `Δ` is space-like
+  (`ElasticKinematics.minkowskiProduct_delta_self_neg`). Every `Q² ≥ 0` is attained once there
   is a spatial dimension (`ElasticKinematics.Q2_surjective`). A non-zero vector orthogonal to `P` is
   space-like
   (`ElasticKinematics.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero`), and
@@ -49,6 +50,12 @@ the form factors are written.
   to both `P` and `Δ` (`ElasticKinematics.exists_spectator`); a forward transition has one with a
   single spatial dimension (`ElasticKinematics.exists_spectator_of_p_eq_pPrime`). Evaluating a
   tensor built from `P`, `Δ` and the metric on a spectator isolates its metric part.
+* `ElasticKinematics.swap` exchanges the two momenta, and `ElasticKinematics.reflect` reflects both
+  in the hyperplane orthogonal to a space-like vector; they extend `OnShellPair.swap` and
+  `OnShellPair.reflect` by the positive energies. A reflection orthogonal to `P` and `Δ` fixes
+  the transition (`ElasticKinematics.reflect_eq_self`) and the one in `Δ` exchanges its momenta
+  (`ElasticKinematics.reflect_delta`). Two transitions have the same `Q²` exactly when a sequence of
+  reflections carries one to the other (`ElasticKinematics.reflTransGen_reflect_iff_Q2_eq`).
 * `ElasticKinematics.IsBreitFrame` is the frame in which `P` has no spatial part. In it
   `Δ⁰ = 0`, `p = (E, -Δ/2)`, `p' = (E, Δ/2)` with `E = √(M² + Q²/4)`, and `Q² = |Δ|²` is the
   square of the three-momentum transfer
@@ -144,23 +151,19 @@ theorem sq_mass_le_minkowskiProduct_p_pPrime : T.mass ^ 2 ≤ ⟪K.p, K.pPrime�
 theorem tMom_nonpos : K.tMom ≤ 0 := by
   linarith [K.sq_mass_le_minkowskiProduct_p_pPrime, K.minkowskiProduct_p_pPrime_eq]
 
+/-- Off the forward direction the momentum transfer is space-like, `Δ² < 0`. -/
+theorem minkowskiProduct_delta_self_neg (h : K.p ≠ K.pPrime) : ⟪K.delta, K.delta⟫ₘ < 0 := by
+  rw [delta_def]
+  exact minkowskiProduct_sub_self_neg
+    (by rw [K.minkowskiProduct_pPrime_self]; positivity [T.mass_pos])
+    K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self.symm K.timeComponent_pPrime_pos
+    K.timeComponent_p_pos h.symm
+
 /-- The momentum transfer vanishes exactly in the forward direction: `t = 0 ↔ p = p'`. -/
 theorem tMom_eq_zero_iff : K.tMom = 0 ↔ K.p = K.pPrime := by
   refine ⟨fun ht => ?_, fun h => by simp [tMom_def, delta_def, h]⟩
-  have hM := T.mass_pos
-  have heq : ⟪K.p, K.pPrime⟫ₘ = √⟪K.p, K.p⟫ₘ * √⟪K.pPrime, K.pPrime⟫ₘ := by
-    rw [K.minkowskiProduct_p_pPrime_eq, ht, K.minkowskiProduct_p_self,
-      K.minkowskiProduct_pPrime_self, Real.sqrt_sq hM.le]
-    ring
-  -- equality in reverse Cauchy–Schwarz makes the momenta proportional, and the common mass
-  -- shell fixes the factor to one
-  have hp : ⟪K.p, K.p⟫ₘ ≠ 0 := by rw [K.minkowskiProduct_p_self]; positivity
-  have hp' : ⟪K.pPrime, K.pPrime⟫ₘ ≠ 0 := by rw [K.minkowskiProduct_pPrime_self]; positivity
-  have hpp := K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self
-  obtain ⟨μ, hμ, h | h⟩ := (minkowskiProduct_eq_iff_of_causallyFollows K.causallyFollows_zero_p
-    K.causallyFollows_zero_pPrime).mp heq
-  · exact (eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul hμ hp hpp.symm h).symm
-  · exact eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul hμ hp' hpp h
+  by_contra h
+  exact (K.minkowskiProduct_delta_self_neg h).ne (K.tMom_def ▸ ht)
 
 /-- The non-negative momentum-transfer variable `Q² = -t ≥ 0`, in which the gravitational form
 factors are written. -/
@@ -292,23 +295,19 @@ lemma minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero {e : Vec
 vector Minkowski-orthogonal to the average momentum `P` and to the transfer `Δ`. -/
 theorem exists_spectator (hd : 2 ≤ d) :
     ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
-  obtain ⟨e, he, h⟩ :=
-    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
-      ![K.avgMomentum, K.delta]
-  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h 0
-  exact ⟨e, hP, by simpa using h 1,
-    K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
+  obtain ⟨e, he, hP, h⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero
+      (by rw [Fintype.card_fin]; omega) K.minkowskiProduct_avgMomentum_self_pos ![K.delta]
+  exact ⟨e, hP, by simpa using h 0, he.trans_lt neg_one_lt_zero⟩
 
 /-- A forward transition `p = p'` has a spectator as soon as there is one spatial dimension: the
 transfer vanishes, so a space-like vector orthogonal to `P = p` suffices. -/
 theorem exists_spectator_of_p_eq_pPrime (hd : 1 ≤ d) (h : K.p = K.pPrime) :
     ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
-  obtain ⟨e, he, h'⟩ :=
-    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
-      ![K.avgMomentum]
-  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h' 0
-  exact ⟨e, hP, by simp [K.delta_eq_zero_iff.mpr h],
-    K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
+  obtain ⟨e, he, hP, -⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero
+      (by rw [Fintype.card_fin]; omega) K.minkowskiProduct_avgMomentum_self_pos ![]
+  exact ⟨e, hP, by simp [K.delta_eq_zero_iff.mpr h], he.trans_lt neg_one_lt_zero⟩
 
 /-! ### Lorentz invariance of the momentum transfer -/
 
@@ -316,6 +315,108 @@ theorem exists_spectator_of_p_eq_pPrime (hd : 1 ≤ d) (h : K.p = K.pPrime) :
 lemma Q2_eq_of_smul {K' : ElasticKinematics T d} {Λ : LorentzGroup d}
     (hp : K'.p = Λ • K.p) (hp' : K'.pPrime = Λ • K.pPrime) : K'.Q2 = K.Q2 :=
   NNReal.eq <| by rw [coe_Q2, coe_Q2, K.tMom_eq_of_smul (K' := K'.toOnShellPair) hp hp']
+
+/-! ### Exchange of the momenta -/
+
+/-- Exchange the incoming and outgoing momenta. -/
+def swap : ElasticKinematics T d where
+  toOnShellPair := K.toOnShellPair.swap
+  timeComponent_p_pos := by simpa using K.timeComponent_pPrime_pos
+  timeComponent_pPrime_pos := by simpa using K.timeComponent_p_pos
+
+@[simp] lemma toOnShellPair_swap : K.swap.toOnShellPair = K.toOnShellPair.swap := (rfl)
+
+@[simp] lemma swap_swap : K.swap.swap = K := by ext <;> simp
+
+@[simp]
+lemma Q2_swap : K.swap.Q2 = K.Q2 :=
+  NNReal.eq <| by rw [coe_Q2, coe_Q2, toOnShellPair_swap, OnShellPair.tMom_swap]
+
+/-! ### Reflections -/
+
+section Reflection
+
+/-- The reflection of an elastic transition in the hyperplane orthogonal to a space-like vector
+`e`: both momenta are reflected, and they keep positive energy because `e` is space-like. -/
+def reflect (e : Vector d) (he : ⟪e, e⟫ₘ < 0) : ElasticKinematics T d where
+  toOnShellPair := K.toOnShellPair.reflect e
+  timeComponent_p_pos := by
+    rw [p_reflect]
+    exact timeComponent_reflection_pos he.le
+      (by rw [K.minkowskiProduct_p_self]; positivity [T.mass_pos]) K.timeComponent_p_pos
+  timeComponent_pPrime_pos := by
+    rw [pPrime_reflect]
+    exact timeComponent_reflection_pos he.le
+      (by rw [K.minkowskiProduct_pPrime_self]; positivity [T.mass_pos]) K.timeComponent_pPrime_pos
+
+variable {e : Vector d} (he : ⟪e, e⟫ₘ < 0)
+
+@[simp]
+lemma toOnShellPair_reflect : (K.reflect e he).toOnShellPair = K.toOnShellPair.reflect e := (rfl)
+
+/-- Reflecting twice in the same vector gives back the transition. -/
+@[simp] lemma reflect_reflect : (K.reflect e he).reflect e he = K := by ext1 <;> simp
+
+/-- Reflecting a transition commutes with exchanging its momenta. -/
+@[simp] lemma swap_reflect : (K.reflect e he).swap = K.swap.reflect e he := by ext1 <;> simp
+
+/-- A reflection preserves the momentum transfer. -/
+@[simp]
+lemma Q2_reflect : (K.reflect e he).Q2 = K.Q2 :=
+  NNReal.eq <| by rw [coe_Q2, coe_Q2, toOnShellPair_reflect, OnShellPair.tMom_reflect]
+
+/-- A reflection orthogonal to the average momentum and to the transfer fixes the transition. -/
+lemma reflect_eq_self (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, e⟫ₘ = 0) :
+    K.reflect e he = K := by
+  have h := K.toOnShellPair.reflect_eq_self hPe hΔe
+  exact ElasticKinematics.ext (congrArg OnShellPair.p h) (congrArg OnShellPair.pPrime h)
+
+/-- Off the forward direction the reflection in the transfer `Δ` exchanges the two momenta. -/
+lemma reflect_delta (hΔ : ⟪K.delta, K.delta⟫ₘ < 0) : K.reflect K.delta hΔ = K.swap := by
+  have h := K.toOnShellPair.reflect_delta hΔ.ne
+  exact ElasticKinematics.ext (congrArg OnShellPair.p h) (congrArg OnShellPair.pPrime h)
+
+/-- **Transitivity on the transitions of given `Q²`.** Two elastic transitions of a target have the
+same `Q²` exactly when they are related by a sequence of reflections in space-like vectors. -/
+theorem reflTransGen_reflect_iff_Q2_eq {K K' : ElasticKinematics T d} :
+    Relation.ReflTransGen (fun K₁ K₂ : ElasticKinematics T d => ∃ e he, K₂ = K₁.reflect e he) K K' ↔
+      K.Q2 = K'.Q2 := by
+  constructor
+  · intro h
+    induction h with
+    | refl => rfl
+    | tail _ h ih =>
+      obtain ⟨e, he, rfl⟩ := h
+      rw [ih, Q2_reflect]
+  -- once the incoming momenta agree, a reflection orthogonal to them matches the outgoing ones
+  suffices H : ∀ K₁ : ElasticKinematics T d, K₁.p = K'.p → K₁.Q2 = K'.Q2 →
+      Relation.ReflTransGen (fun K₁ K₂ => ∃ e he, K₂ = K₁.reflect e he) K₁ K' by
+    intro hQ
+    by_cases hp : K.p = K'.p
+    · exact H K hp hQ
+    -- a first reflection matches the incoming momenta
+    have hpp := K.minkowskiProduct_p_self.trans K'.minkowskiProduct_p_self.symm
+    have he := minkowskiProduct_sub_self_neg
+      (by rw [K.minkowskiProduct_p_self]; positivity [T.mass_pos]) hpp K.timeComponent_p_pos
+      K'.timeComponent_p_pos hp
+    refine .head ⟨_, he, rfl⟩ (H _ ?_ (by rw [Q2_reflect, hQ]))
+    rw [toOnShellPair_reflect, p_reflect, reflection_sub_apply_left hpp he.ne]
+  intro K₁ hp hQ₁
+  by_cases hp' : K₁.pPrime = K'.pPrime
+  · rw [ElasticKinematics.ext hp hp']
+  have hpp := K₁.minkowskiProduct_pPrime_self.trans K'.minkowskiProduct_pPrime_self.symm
+  have he := minkowskiProduct_sub_self_neg
+    (by rw [K₁.minkowskiProduct_pPrime_self]; positivity [T.mass_pos]) hpp
+    K₁.timeComponent_pPrime_pos K'.timeComponent_pPrime_pos hp'
+  have horth : ⟪K₁.pPrime - K'.pPrime, K₁.p⟫ₘ = 0 := by
+    have h1 := K₁.minkowskiProduct_p_pPrime_eq_add_Q2
+    have h2 := K'.minkowskiProduct_p_pPrime_eq_add_Q2
+    rw [minkowskiProduct_symm, map_sub, h1, hp, h2, hQ₁, sub_self]
+  refine .single ⟨_, he, ElasticKinematics.ext ?_ ?_⟩
+  · rw [toOnShellPair_reflect, p_reflect, reflection_apply_of_orthogonal horth, hp]
+  · rw [toOnShellPair_reflect, pPrime_reflect, reflection_sub_apply_left hpp he.ne]
+
+end Reflection
 
 /-! ### The Breit frame -/
 

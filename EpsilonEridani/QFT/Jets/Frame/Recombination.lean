@@ -9,7 +9,7 @@ public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Recombination
 
 /-!
-# The `p` and `E₀` recombination schemes
+# The `E`, `p` and `E₀` recombination schemes
 
 The `E` scheme merges two pseudojets by adding their momenta, so the merged pseudojet of two
 massless momenta is massive. The `p` and `E₀` schemes instead aim at a massless pseudojet, and to
@@ -33,7 +33,10 @@ back-to-back photons merge into a massive pseudojet
 
 ## Main statements
 
-Both schemes are symmetric and positively homogeneous of degree one
+In the `E` scheme, each merge weakly decreases the sum of absolute energies of the pseudojets
+(`Frame.sum_abs_energy_eScheme_merge_cons_le`).
+
+The `p` and `E₀` schemes are symmetric and positively homogeneous of degree one
 (`Frame.isPosHomogeneous_pScheme`, `Frame.isPosHomogeneous_e0Scheme`), but neither is additive
 unless every momentum has spatial norm zero (for a Minkowski form: unless `V` has no spatial
 directions): `Frame.isAdditive_pScheme_iff` and `Frame.isAdditive_e0Scheme_iff` show that either
@@ -95,6 +98,15 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
 namespace Frame
 
 variable (F : Frame g)
+
+/-! ### The `E` scheme -/
+
+/-- Merging two pseudojets in the `E` scheme cannot increase the sum of absolute energies. -/
+theorem sum_abs_energy_eScheme_merge_cons_le (a b : V) (r : Multiset V) :
+    (((eScheme V).merge a b ::ₘ r).map fun p => |F.energy p|).sum ≤
+      ((a ::ₘ b ::ₘ r).map fun p => |F.energy p|).sum := by
+  simpa only [eScheme_merge, map_add, Multiset.map_cons, Multiset.sum_cons, add_assoc] using
+    add_le_add_left (abs_add_le (F.energy a) (F.energy b)) (r.map fun p => |F.energy p|).sum
 
 /-! ### The `p` scheme -/
 

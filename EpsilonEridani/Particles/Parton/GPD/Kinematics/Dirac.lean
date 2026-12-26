@@ -92,16 +92,18 @@ theorem diracMassShellNumerator_mul_slash_add_mul_neg_eq_zero_iff
       trace_add, trace_smul, smul_eq_mul, mul_zero, trace_zero] using he
   have h1 := htrace 1
   have h2 := htrace N
-  simp only [N, S, T, trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator] at h1 h2
+  simp only [N, S, T, one_mul, mul_one,
+    trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+    trace_diracMassShellNumerator_mul_diracMassShellNumerator,
+    trace_diracSlash_mul_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+    trace_diracSlash_mul_diracMassShellNumerator_mul_diracMassShellNumerator] at h1 h2
   have h1' : 8 * (M : ℂ) * (K.skewness : ℂ) * a - 2 * (K.tMom : ℂ) * b = 0 := by
     convert h1 using 1
-    simp [trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime,
-      K.minkowskiProduct_p_pPrime_eq]
+    simp [minkowskiProduct_symm K.pPrime, K.minkowskiProduct_p_pPrime_eq]
     ring
   have h2' : 8 * (1 - (K.skewness : ℂ) ^ 2) * a + 8 * (M : ℂ) * (K.skewness : ℂ) * b = 0 := by
     convert h2 using 1
-    simp [trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
-      trace_diracSlash_mul_diracSlash, minkowskiProduct_symm K.pPrime]
+    simp [minkowskiProduct_symm K.pPrime]
     ring
   have hd : (1 - (K.skewness : ℂ) ^ 2) * (K.tMom : ℂ) +
       4 * (K.skewness : ℂ) ^ 2 * (M : ℂ) ^ 2 ≠ 0 := by

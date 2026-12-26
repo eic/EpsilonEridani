@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Fragmentation.Basic
+public import EpsilonEridani.Particles.Parton.SingletDecomposition
 public import EpsilonEridani.Particles.Parton.ValenceContent
 
 /-!
@@ -50,6 +51,18 @@ occur, as in a flavour-neutral hadron, the favoured combination is the total fra
 flavour and the unfavoured one vanishes, so the two are not separated
 (`favored_eq_add_of_quark_mem_of_antiquark_mem`).
 
+The difference of the two combinations is the pairing of the vector `favoredSubUnfavoredVector`
+with the fragmentation functions of the parton species. At a net valence flavour this vector is
+`±(q_i - qbar_i)` and lies in the non-singlet sector `Parton.Species.nonSingletSector`, which a
+flavour-blind evolution kernel does not mix with the singlet or the gluon. This is why, when the
+moments of the species solve a flavour-blind moment-space system, the difference of the moments of
+the favoured and the unfavoured combination evolves alone
+(`IsMomentSolution.hasDerivAt_zMoment_favored_sub_zMoment_unfavored` in
+`EpsilonEridani.QFT.Factorization.Evolution.FragmentationSumRule`). That needs no integrability of
+the moment integrands: at a net valence flavour each combination is a single species. Where the
+quark and the antiquark of the flavour are both valence constituents, or neither is, the vector has
+quark singlet `2` or `-2`, so the combination is not non-singlet.
+
 The pion triplet is worked out as an instance in the module
 `EpsilonEridani.Particles.Fragmentation.Pion`, where the familiar `D_u^{π⁺} = D_{dbar}^{π⁺}` is
 derived from the two invariances rather than assumed. The kaon quartet is a second instance, in
@@ -67,6 +80,8 @@ without `Invariant.apply_eq_apply`.
 * `EpsilonEridani.Particles.Fragmentation.favored` and
   `EpsilonEridani.Particles.Fragmentation.unfavored`: the two combinations of a hadron and a
   flavour.
+* `EpsilonEridani.Particles.Fragmentation.favoredSubUnfavoredVector`: the coefficients of the
+  favoured-minus-unfavoured combination on the parton species.
 * `EpsilonEridani.Particles.Fragmentation.valenceStepFrag`: an explicit family satisfying the
   invariances and separating the two combinations.
 * `EpsilonEridani.Particles.Fragmentation.flavorStepFrag`: an explicit family separating the
@@ -79,6 +94,14 @@ without `Invariant.apply_eq_apply`.
 * `Fragmentation.favored_partonConj_eq_unfavored` and
   `Fragmentation.unfavored_partonConj_eq_favored`: on a net valence flavour, conjugating the parton
   index exchanges the two combinations.
+* `Fragmentation.favored_sub_unfavored_eq_favoredSubUnfavoredVector_dotProduct` and
+  `Fragmentation.zMoment_favored_sub_zMoment_unfavored`: the difference of the two combinations is
+  the pairing of `favoredSubUnfavoredVector` with the species, and so is the difference of their
+  moments when the moment integrands of the two species of the flavour are integrable.
+* `Fragmentation.zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor`: at a net valence
+  flavour the moment identity holds with no integrability assumption.
+* `Fragmentation.favoredSubUnfavoredVector_mem_nonSingletSector_iff`: over a ring with `2 ≠ 0`,
+  that vector is non-singlet exactly at a net valence flavour.
 * `Fragmentation.favored_eq_of_invariant` and `Fragmentation.unfavored_eq_of_invariant`: a family
   invariant under a symmetry compatible with the valence assignment has the same combinations at a
   flavour in a hadron as at the image flavour in the image hadron.
@@ -111,6 +134,7 @@ namespace Particles
 namespace Fragmentation
 
 open Parton
+open scoped Matrix
 
 variable {Hadron Flavor : Type}
 
@@ -301,6 +325,224 @@ theorem favored_sub_unfavored_eq_of_antiquark_mem (hq' : Species.antiquark i ∈
     favored valence D h i z Q2 - unfavored valence D h i z Q2
       = D h (Species.antiquark i) z Q2 - D h (Species.quark i) z Q2 := by
   rw [favored_eq_of_antiquark_mem hq' hq, unfavored_eq_of_antiquark_mem hq' hq]
+
+/-! ### The favoured-minus-unfavoured vector -/
+
+section Vector
+
+variable {R : Type*}
+
+variable (valence h i) in
+/-- The vector of coefficients of the favoured-minus-unfavoured combination of the hadron `h` and
+the flavour `i`: `1` on the species of flavour `i` that are valence constituents of `h`, `-1` on
+the other species of flavour `i`, and `0` on the gluon and on every other flavour. Its pairing
+with the fragmentation functions into `h` is `favored - unfavored`
+(`favored_sub_unfavored_eq_favoredSubUnfavoredVector_dotProduct`). -/
+def favoredSubUnfavoredVector [AddCommGroupWithOne R] : Species Flavor → R :=
+  ∑ s ∈ Species.flavorPair i ∩ valence h, Pi.single s 1 -
+    ∑ s ∈ Species.flavorPair i \ valence h, Pi.single s 1
+
+variable (valence h i) in
+theorem favoredSubUnfavoredVector_def [AddCommGroupWithOne R] :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
+      ∑ s ∈ Species.flavorPair i ∩ valence h, Pi.single s 1 -
+        ∑ s ∈ Species.flavorPair i \ valence h, Pi.single s 1 :=
+  (rfl)
+
+/-- The entries of `favoredSubUnfavoredVector`: `1` on a valence species of the flavour, `-1` on
+a non-valence species of the flavour, and `0` off the flavour. -/
+@[simp]
+theorem favoredSubUnfavoredVector_apply [AddCommGroupWithOne R] (s : Species Flavor) :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) s =
+      if s ∈ Species.flavorPair i then (if s ∈ valence h then 1 else -1) else 0 := by
+  simp only [favoredSubUnfavoredVector_def, Pi.sub_apply, Finset.sum_apply, Pi.single_apply,
+    Finset.sum_ite_eq, Finset.mem_inter, Finset.mem_sdiff]
+  split_ifs <;> simp_all
+
+/-- A map preserving addition and `1`, such as a ring homomorphism, fixes
+`favoredSubUnfavoredVector`: its entries are `1`, `-1` and `0`. -/
+@[simp]
+theorem map_comp_favoredSubUnfavoredVector {S F : Type*} [AddCommGroupWithOne R]
+    [AddCommGroupWithOne S] [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S]
+    (f : F) :
+    f ∘ (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
+      favoredSubUnfavoredVector valence h i := by
+  ext s
+  simp only [Function.comp_apply, favoredSubUnfavoredVector_apply]
+  split_ifs <;> simp
+
+/-- Pairing with `favoredSubUnfavoredVector` sums a vector over the valence species of the flavour
+and subtracts its sum over the other species of the flavour. -/
+@[simp]
+theorem favoredSubUnfavoredVector_dotProduct [Fintype Flavor] [NonAssocRing R]
+    (v : Species Flavor → R) :
+    favoredSubUnfavoredVector valence h i ⬝ᵥ v =
+      ∑ s ∈ Species.flavorPair i ∩ valence h, v s -
+        ∑ s ∈ Species.flavorPair i \ valence h, v s := by
+  simp [favoredSubUnfavoredVector_def, sub_dotProduct, sum_dotProduct]
+
+variable (valence D h i) in
+/-- **The favoured-minus-unfavoured combination is a linear combination of the species.** It is
+the pairing of `favoredSubUnfavoredVector` with the fragmentation functions of the parton species
+into `h`. -/
+theorem favored_sub_unfavored_eq_favoredSubUnfavoredVector_dotProduct [Fintype Flavor]
+    (z Q2 : ℝ) :
+    favored valence D h i z Q2 - unfavored valence D h i z Q2 =
+      favoredSubUnfavoredVector valence h i ⬝ᵥ fun s => D h s z Q2 := by
+  rw [favoredSubUnfavoredVector_dotProduct, favored_def, unfavored_def]
+
+/-- When the quark of a flavour is its hadron's valence constituent and the antiquark is not,
+`favoredSubUnfavoredVector` is the valence vector `q_i - qbar_i`. -/
+theorem favoredSubUnfavoredVector_eq_of_quark_mem [AddCommGroupWithOne R]
+    (hq : Species.quark i ∈ valence h) (hq' : Species.antiquark i ∉ valence h) :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
+      Pi.single (Species.quark i) 1 - Pi.single (Species.antiquark i) 1 := by
+  rw [favoredSubUnfavoredVector_def, Species.flavorPair_inter_of_quark_mem hq hq',
+    Species.flavorPair_sdiff_of_quark_mem hq hq', Finset.sum_singleton, Finset.sum_singleton]
+
+/-- When the antiquark of a flavour is its hadron's valence constituent and the quark is not,
+`favoredSubUnfavoredVector` is the opposite `qbar_i - q_i` of the valence vector. -/
+theorem favoredSubUnfavoredVector_eq_of_antiquark_mem [AddCommGroupWithOne R]
+    (hq' : Species.antiquark i ∈ valence h) (hq : Species.quark i ∉ valence h) :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
+      Pi.single (Species.antiquark i) 1 - Pi.single (Species.quark i) 1 := by
+  rw [favoredSubUnfavoredVector_def, Species.flavorPair_inter_of_antiquark_mem hq' hq,
+    Species.flavorPair_sdiff_of_antiquark_mem hq' hq, Finset.sum_singleton, Finset.sum_singleton]
+
+/-- When both the quark and the antiquark of a flavour are valence constituents, as in a
+flavour-neutral hadron, `favoredSubUnfavoredVector` is the total `q_i + qbar_i` of the flavour. -/
+theorem favoredSubUnfavoredVector_eq_of_quark_mem_of_antiquark_mem [AddCommGroupWithOne R]
+    (hq : Species.quark i ∈ valence h) (hq' : Species.antiquark i ∈ valence h) :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
+      Pi.single (Species.quark i) 1 + Pi.single (Species.antiquark i) 1 := by
+  have hsub := Species.flavorPair_subset_iff.2 ⟨hq, hq'⟩
+  rw [favoredSubUnfavoredVector_def, Finset.inter_eq_left.2 hsub,
+    Finset.sdiff_eq_empty_iff_subset.2 hsub, Finset.sum_empty, sub_zero, Species.sum_flavorPair]
+
+/-- When neither the quark nor the antiquark of a flavour is a valence constituent,
+`favoredSubUnfavoredVector` is the opposite `-(q_i + qbar_i)` of the total of the flavour. -/
+theorem favoredSubUnfavoredVector_eq_of_quark_notMem_of_antiquark_notMem [AddCommGroupWithOne R]
+    (hq : Species.quark i ∉ valence h) (hq' : Species.antiquark i ∉ valence h) :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) =
+      -(Pi.single (Species.quark i) 1 + Pi.single (Species.antiquark i) 1) := by
+  have hdisj := Species.disjoint_flavorPair_iff.2 ⟨hq, hq'⟩
+  rw [favoredSubUnfavoredVector_def, Finset.disjoint_iff_inter_eq_empty.1 hdisj,
+    Finset.sdiff_eq_self_of_disjoint hdisj, Finset.sum_empty, zero_sub, Species.sum_flavorPair]
+
+/-- **At a net valence flavour the favoured-minus-unfavoured combination is non-singlet**: its
+vector has vanishing quark singlet and gluon component, so under a flavour-blind evolution kernel
+it does not mix with the singlet or the gluon. -/
+theorem favoredSubUnfavoredVector_mem_nonSingletSector [Fintype Flavor]
+    [CommRing R] (hi : IsNetValenceFlavor valence h i) :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) ∈ Species.nonSingletSector := by
+  rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩
+  · rw [favoredSubUnfavoredVector_eq_of_quark_mem hq hq']
+    exact Species.single_quark_sub_single_antiquark_mem_nonSingletSector i
+  · rw [favoredSubUnfavoredVector_eq_of_antiquark_mem hq' hq, ← neg_sub]
+    exact neg_mem (Species.single_quark_sub_single_antiquark_mem_nonSingletSector i)
+
+/-- Over a ring in which `2 ≠ 0`, the favoured-minus-unfavoured combination of a flavour is
+non-singlet exactly at a net valence flavour. Where the quark and the antiquark are both valence
+constituents, or neither is, its quark singlet is `2` or `-2`, so it is not in the non-singlet
+sector. -/
+theorem favoredSubUnfavoredVector_mem_nonSingletSector_iff [Fintype Flavor] [CommRing R]
+    [NeZero (2 : R)] :
+    (favoredSubUnfavoredVector valence h i : Species Flavor → R) ∈ Species.nonSingletSector ↔
+      IsNetValenceFlavor valence h i := by
+  refine ⟨fun hmem => ?_, favoredSubUnfavoredVector_mem_nonSingletSector⟩
+  have hs := (Species.mem_nonSingletSector.1 hmem).1
+  by_contra hi
+  have hboth : (Species.quark i ∈ valence h ∧ Species.antiquark i ∈ valence h) ∨
+      (Species.quark i ∉ valence h ∧ Species.antiquark i ∉ valence h) := by
+    rw [isNetValenceFlavor_iff] at hi
+    tauto
+  rcases hboth with ⟨hq, hq'⟩ | ⟨hq, hq'⟩
+  · rw [favoredSubUnfavoredVector_eq_of_quark_mem_of_antiquark_mem hq hq'] at hs
+    norm_num [Species.singlet_single_quark, Species.singlet_single_antiquark] at hs
+    exact two_ne_zero hs
+  · rw [favoredSubUnfavoredVector_eq_of_quark_notMem_of_antiquark_notMem hq hq'] at hs
+    norm_num [Species.singlet_single_quark, Species.singlet_single_antiquark] at hs
+    exact two_ne_zero hs
+
+end Vector
+
+/-! ### Moments of the combinations -/
+
+/-- The `z`-moment of the favoured combination is the sum of the moments of its species, when
+their moment integrands are integrable. -/
+theorem zMoment_favored {n : ℕ} {Q2 : ℝ}
+    (hint : ∀ s ∈ Species.flavorPair i ∩ valence h,
+      MeasureTheory.IntegrableOn (fun z => z ^ n * D h s z Q2) (Set.Icc 0 1)) :
+    zMoment (favored valence D) n h i Q2 =
+      ∑ s ∈ Species.flavorPair i ∩ valence h, zMoment D n h s Q2 := by
+  simp only [zMoment, favored_def, Finset.mul_sum]
+  exact MeasureTheory.integral_finsetSum _ hint
+
+/-- The `z`-moment of the unfavoured combination is the sum of the moments of its species, when
+their moment integrands are integrable. -/
+theorem zMoment_unfavored {n : ℕ} {Q2 : ℝ}
+    (hint : ∀ s ∈ Species.flavorPair i \ valence h,
+      MeasureTheory.IntegrableOn (fun z => z ^ n * D h s z Q2) (Set.Icc 0 1)) :
+    zMoment (unfavored valence D) n h i Q2 =
+      ∑ s ∈ Species.flavorPair i \ valence h, zMoment D n h s Q2 := by
+  simp only [zMoment, unfavored_def, Finset.mul_sum]
+  exact MeasureTheory.integral_finsetSum _ hint
+
+/-- When the quark of a flavour is its hadron's valence constituent and the antiquark is not,
+the `z`-moment of the favoured combination is the quark's `z`-moment. -/
+theorem zMoment_favored_of_quark_mem (hq : Species.quark i ∈ valence h)
+    (hq' : Species.antiquark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (favored valence D) n h i Q2 = zMoment D n h (Species.quark i) Q2 := by
+  unfold zMoment
+  simp only [favored_eq_of_quark_mem hq hq']
+
+/-- When the antiquark of a flavour is its hadron's valence constituent and the quark is not,
+the `z`-moment of the favoured combination is the antiquark's `z`-moment. -/
+theorem zMoment_favored_of_antiquark_mem (hq' : Species.antiquark i ∈ valence h)
+    (hq : Species.quark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (favored valence D) n h i Q2 = zMoment D n h (Species.antiquark i) Q2 := by
+  unfold zMoment
+  simp only [favored_eq_of_antiquark_mem hq' hq]
+
+/-- When the quark of a flavour is its hadron's valence constituent and the antiquark is not,
+the `z`-moment of the unfavoured combination is the antiquark's `z`-moment. -/
+theorem zMoment_unfavored_of_quark_mem (hq : Species.quark i ∈ valence h)
+    (hq' : Species.antiquark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (unfavored valence D) n h i Q2 = zMoment D n h (Species.antiquark i) Q2 := by
+  unfold zMoment
+  simp only [unfavored_eq_of_quark_mem hq hq']
+
+/-- When the antiquark of a flavour is its hadron's valence constituent and the quark is not,
+the `z`-moment of the unfavoured combination is the quark's `z`-moment. -/
+theorem zMoment_unfavored_of_antiquark_mem (hq' : Species.antiquark i ∈ valence h)
+    (hq : Species.quark i ∉ valence h) (n : ℕ) (Q2 : ℝ) :
+    zMoment (unfavored valence D) n h i Q2 = zMoment D n h (Species.quark i) Q2 := by
+  unfold zMoment
+  simp only [unfavored_eq_of_antiquark_mem hq' hq]
+
+/-- The difference of the `z`-moments of the favoured and the unfavoured combination is the
+pairing of `favoredSubUnfavoredVector` with the moments of the species, when the moment integrands
+of the two species of the flavour are integrable. -/
+theorem zMoment_favored_sub_zMoment_unfavored [Fintype Flavor] {n : ℕ} {Q2 : ℝ}
+    (hint : ∀ s ∈ Species.flavorPair i,
+      MeasureTheory.IntegrableOn (fun z => z ^ n * D h s z Q2) (Set.Icc 0 1)) :
+    zMoment (favored valence D) n h i Q2 - zMoment (unfavored valence D) n h i Q2 =
+      favoredSubUnfavoredVector valence h i ⬝ᵥ fun s => zMoment D n h s Q2 := by
+  rw [zMoment_favored fun s hs => hint s (Finset.mem_inter.1 hs).1,
+    zMoment_unfavored fun s hs => hint s (Finset.mem_sdiff.1 hs).1,
+    favoredSubUnfavoredVector_dotProduct]
+
+/-- At a net valence flavour, the difference of the `z`-moments of the favoured and the unfavoured
+combination is the pairing of `favoredSubUnfavoredVector` with the moments of the species, with no
+integrability assumption: each combination is then a single species. -/
+theorem zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor [Fintype Flavor] {n : ℕ}
+    {Q2 : ℝ} (hi : IsNetValenceFlavor valence h i) :
+    zMoment (favored valence D) n h i Q2 - zMoment (unfavored valence D) n h i Q2 =
+      favoredSubUnfavoredVector valence h i ⬝ᵥ fun s => zMoment D n h s Q2 := by
+  rcases isNetValenceFlavor_iff.1 hi with ⟨hq, hq'⟩ | ⟨hq', hq⟩ <;>
+    simp [hq, hq', zMoment_favored_of_quark_mem, zMoment_unfavored_of_quark_mem,
+      zMoment_favored_of_antiquark_mem, zMoment_unfavored_of_antiquark_mem,
+      favoredSubUnfavoredVector_eq_of_quark_mem, favoredSubUnfavoredVector_eq_of_antiquark_mem]
 
 /-! ### Reindexing the combinations by conjugation -/
 

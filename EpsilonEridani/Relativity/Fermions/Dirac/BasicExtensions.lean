@@ -15,7 +15,8 @@ Physlib's chiral basis `Fermion.Dirac.chiralBasis`, and has dimension four (`fin
 Exposing this as an instance lets the
 `finrank` and `trace` API of Mathlib apply to Dirac spinors and their endomorphisms without
 re-deriving it. The chiral basis also gives the coordinate formula and two conjugate-linear
-equivalences on Dirac endomorphisms: the adjoint and the entrywise complex conjugation.
+equivalences on Dirac endomorphisms: the adjoint and the entrywise complex conjugation. The latter
+is the entrywise complex conjugation in the Dirac representation too (`endEquivMatrix_chiralConj`).
 -/
 
 public section
@@ -114,6 +115,18 @@ theorem _root_.Module.End.toMatrix_chiralConj (A : Module.End ℂ Dirac) :
       (LinearMap.toMatrix chiralBasis chiralBasis A).map (starRingEnd ℂ) := by
   ext i j
   simp [chiralConj]
+
+/-- The change from the chiral to the Dirac basis is real, so the complex conjugation of
+endomorphisms in the chiral basis is the entrywise conjugation in the Dirac representation. -/
+theorem endEquivMatrix_chiralConj (A : Module.End ℂ Dirac) :
+    endEquivMatrix (chiralConj A) = (endEquivMatrix A).map (starRingEnd ℂ) := by
+  rw [endEquivMatrix_apply, endEquivMatrix_apply, Module.End.toMatrix_chiralConj,
+    Matrix.map_mul, Matrix.map_mul]
+  congr 1
+  on_goal 1 => congr 1
+  all_goals
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Complex.ext_iff]
 
 /-- The chiral conjugation is involutive. -/
 @[simp]

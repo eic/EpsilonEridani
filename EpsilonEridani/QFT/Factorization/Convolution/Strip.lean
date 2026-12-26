@@ -37,6 +37,8 @@ transforms agree, and converge at the same indices. For a density supported in `
 * `mellinDisConvergent_iff_integrableOn_rpow_mul`: convergence at `N` is membership of `f` in the
   weighted space `L¹((0, 1], x ^ (Re N - 1) dx)`; `mellinDisConvergent_iff_re`: it depends only
   on `Re N`.
+* `mellinDisConvergent_natCast_add_one_iff`: at `N = n + 1`, `n : ℕ`, convergence is
+  integrability of the moment integrand `x ^ n * f x` on `(0, 1]`.
 * `MellinDisConvergent.of_re_le_re`, `isUpperSet_setOfPred_mellinDisConvergent`,
   `ordConnected_setOfPred_mellinDisConvergent`: convergence propagates to larger real parts, so the
   real points of convergence form an upper set, in particular an interval.
@@ -132,6 +134,13 @@ theorem mellinDisConvergent_one_iff_intervalIntegrable :
     MellinDisConvergent f 1 ↔ IntervalIntegrable f volume 0 1 := by
   simp only [mellinDisConvergent_iff_integrableOn_rpow_mul, Complex.one_re, sub_self,
     Real.rpow_zero, one_mul, ← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+
+/-- At the Mellin index `n + 1`, `n : ℕ`, absolute convergence is integrability of the `n`-th
+moment integrand `x ^ n * f x` on the unit interval. -/
+theorem mellinDisConvergent_natCast_add_one_iff {n : ℕ} :
+    MellinDisConvergent f ((n : ℂ) + 1) ↔ IntegrableOn (fun x => x ^ n * f x) (Ioc 0 1) := by
+  simp only [mellinDisConvergent_iff_integrableOn_rpow_mul, Complex.add_re, Complex.natCast_re,
+    Complex.one_re, add_sub_cancel_right, Real.rpow_natCast]
 
 /-- The absolute value of a density with a convergent Mellin transform also converges. -/
 theorem MellinDisConvergent.abs {N : ℂ} (hf : MellinDisConvergent f N) :

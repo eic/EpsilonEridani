@@ -197,13 +197,7 @@ like `/v` and `/w`. -/
 theorem spaceTimeReflectionSpin_mul_chiralConj_I_smul_sigmaMatrix_mul (v w : Lorentz.Vector) :
     spaceTimeReflectionSpin * chiralConj (I • sigmaMatrix v w) * spaceTimeReflectionSpin =
       I • sigmaMatrix v w := by
-  have h : I • sigmaMatrix v w = ((-1 / 2 : ℝ) : ℂ) •
-      (gammaMatrix v * gammaMatrix w - gammaMatrix w * gammaMatrix v) := by
-    rw [sigmaMatrix_def, smul_smul]
-    congr 1
-    field_simp
-    simp
-  rw [h]
+  rw [I_smul_sigmaMatrix]
   simp [Module.End.chiralConj_mul,
     mul_mul_mul_of_mul_self_eq_one spaceTimeReflectionSpin_mul_self, mul_sub, sub_mul]
 
