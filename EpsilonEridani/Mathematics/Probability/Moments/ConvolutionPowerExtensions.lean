@@ -28,8 +28,8 @@ moment operator of `μ`, written without a choice of basis. The fourth moment fo
 
 * `MeasureTheory.Measure.integral_norm_sq_convolutionPower`: the second moment under a
   convolution power.
-* `MeasureTheory.Measure.integral_sq_addMonoidHom_convolutionPower_of_integral_eq_zero`: the second
-  moment of a centred additive real observable under a convolution power.
+* `MeasureTheory.Measure.integral_sq_addMonoidHom_convolutionPower`: the second moment of an
+  additive real observable under a convolution power.
 * `MeasureTheory.Measure.integral_norm_pow_four_convolutionPower_of_integral_eq_zero`: the fourth
   moment under a convolution power of a centred law.
 
@@ -42,18 +42,6 @@ open MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
 
 namespace MeasureTheory.Measure
-
-/-- The second moment of a centred additive real observable under a convolution power is the number
-of summands times its second moment under `μ`. -/
-theorem integral_sq_addMonoidHom_convolutionPower_of_integral_eq_zero {α : Type*}
-    [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α] {μ : Measure α} [IsProbabilityMeasure μ]
-    {f : α →+ ℝ} (hf : Measurable f) (hμ : MemLp f 2 μ) (h0 : ∫ x, f x ∂μ = 0) (n : ℕ) :
-    ∫ x, f x ^ 2 ∂μ.convolutionPower n = n * ∫ x, f x ^ 2 ∂μ := by
-  have h0n : ∫ x, f x ∂μ.convolutionPower n = 0 := by
-    rw [integral_addMonoidHom_convolutionPower f hf (hμ.integrable one_le_two), h0, mul_zero]
-  rw [← variance_of_integral_eq_zero hf.aemeasurable h0n,
-    ← variance_of_integral_eq_zero hf.aemeasurable h0,
-    variance_addMonoidHom_convolutionPower f hf hμ]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
@@ -73,6 +61,20 @@ theorem integral_norm_sq_convolutionPower (hμ : MemLp id 2 μ) (n : ℕ) :
     push_cast
     ring
 
+/-- The second moment of an additive real observable `f` under a convolution power: the sum of `n`
+independent variables with law `μ` has `E (f (S n))² = n E (f X)² + n (n - 1) (E (f X))²`. Only the
+observed second moment needs to be finite. -/
+theorem integral_sq_addMonoidHom_convolutionPower {α : Type*} [MeasurableSpace α] [AddMonoid α]
+    [MeasurableAdd₂ α] {μ : Measure α} [IsProbabilityMeasure μ] {f : α →+ ℝ} (hf : Measurable f)
+    (hμ : MemLp f 2 μ) (n : ℕ) :
+    ∫ x, f x ^ 2 ∂μ.convolutionPower n =
+      n * ∫ x, f x ^ 2 ∂μ + n * (n - 1) * (∫ x, f x ∂μ) ^ 2 := by
+  have h := (μ.map f).integral_norm_sq_convolutionPower
+    ((memLp_map_measure_iff aestronglyMeasurable_id hf.aemeasurable).2 hμ) n
+  rw [← map_convolutionPower μ f hf, integral_map hf.aemeasurable (by fun_prop),
+    integral_map hf.aemeasurable (by fun_prop), integral_map hf.aemeasurable (by fun_prop)] at h
+  simpa only [Real.norm_eq_abs, sq_abs] using h
+
 /-- The fourth moment of the norm under a convolution power of a centred law: the sum of `n`
 independent centred vectors with law `μ` has
 `E‖S n‖⁴ = n E‖X‖⁴ + n (n - 1) ((E‖X‖²)² + 2 E⟪X, Y⟫²)`. -/
@@ -83,11 +85,15 @@ theorem integral_norm_pow_four_convolutionPower_of_integral_eq_zero (hμ : MemLp
   have hμ2 : MemLp id 2 μ := hμ.mono_exponent (by norm_num)
   have hμ1 : Integrable id μ := hμ2.integrable one_le_two
   have hinner (y : E) (n : ℕ) :
-      ∫ x, ⟪y, x⟫ ^ 2 ∂μ.convolutionPower n = n * ∫ x, ⟪y, x⟫ ^ 2 ∂μ :=
-    integral_sq_addMonoidHom_convolutionPower_of_integral_eq_zero
-      (f := (innerSL ℝ y).toLinearMap.toAddMonoidHom) (innerSL ℝ y).continuous.measurable
-      (hμ2.continuousLinearMap_comp (innerSL ℝ y))
-      (by simpa [hμ0] using integral_inner (𝕜 := ℝ) hμ1 y) n
+      ∫ x, ⟪y, x⟫ ^ 2 ∂μ.convolutionPower n = n * ∫ x, ⟪y, x⟫ ^ 2 ∂μ := by
+    have hy0 : ∫ x, ⟪y, x⟫ ∂μ = 0 := by
+      simpa only [id_eq, hμ0, inner_zero_right] using integral_inner (𝕜 := ℝ) hμ1 y
+    have hy : MemLp (fun x ↦ ⟪y, x⟫) 2 μ := hμ2.const_inner y
+    have h := integral_sq_addMonoidHom_convolutionPower (μ := μ)
+      (f := (innerSL ℝ y).toLinearMap.toAddMonoidHom)
+    simp only [LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe, coe_innerSL_apply] at h
+    simpa only [hy0, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
+      add_zero] using h (by fun_prop) hy n
   induction n with
   | zero => simp
   | succ n ih =>

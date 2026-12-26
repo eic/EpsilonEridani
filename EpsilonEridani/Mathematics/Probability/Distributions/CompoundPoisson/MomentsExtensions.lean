@@ -96,6 +96,14 @@ end Rate
 
 section Intensity
 
+/-- The total mass of a finite measure times an integral against its normalisation is the integral
+against the measure itself. -/
+private lemma toNNReal_smul_integral_cond_univ {α G : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (ν : Measure α) [IsFiniteMeasure ν] (f : α → G) :
+    ((ν univ).toNNReal : ℝ) • ∫ x, f x ∂cond ν univ = ∫ x, f x ∂ν := by
+  rw [← NNReal.smul_def, ν.toNNReal_smul_integral_cond_eq_setIntegral univ f (measure_ne_top _ _),
+    setIntegral_univ]
+
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -124,8 +132,7 @@ theorem integral_id_compoundPoissonMeasure_cond [NormedSpace ℝ E] [CompleteSpa
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
-  rw [integral_id_compoundPoissonMeasure, ← NNReal.smul_def,
-    ν.toNNReal_smul_integral_cond_eq_setIntegral univ _ (measure_ne_top _ _), setIntegral_univ]
+  rw [integral_id_compoundPoissonMeasure, toNNReal_smul_integral_cond_univ]
 
 end Normed
 
@@ -142,11 +149,9 @@ theorem integral_norm_sq_compoundPoissonMeasure_cond (hν : MemLp id 2 ν) :
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
-  have hsq := ν.toNNReal_smul_integral_cond_eq_setIntegral univ (‖·‖ ^ 2) (measure_ne_top _ _)
-  have hmean := ν.toNNReal_smul_integral_cond_eq_setIntegral univ (fun x ↦ x) (measure_ne_top _ _)
-  rw [setIntegral_univ, NNReal.smul_def] at hsq hmean
-  rw [integral_norm_sq_compoundPoissonMeasure (hν.cond univ), ← hsq, ← hmean, norm_smul,
-    Real.norm_of_nonneg NNReal.zero_le_coe, mul_pow, smul_eq_mul]
+  rw [integral_norm_sq_compoundPoissonMeasure (hν.cond univ),
+    ← toNNReal_smul_integral_cond_univ ν (‖·‖ ^ 2), ← toNNReal_smul_integral_cond_univ ν fun x ↦ x,
+    norm_smul, Real.norm_of_nonneg NNReal.zero_le_coe, mul_pow, smul_eq_mul]
 
 /-- The fourth moment of the norm under the compound Poisson law with centred finite jump
 intensity `ν` is `∫ ‖x‖⁴ ∂ν + (∫ ‖x‖² ∂ν)² + 2 ∫∫ ⟪x, y⟫² ∂ν ∂ν`. -/
@@ -158,12 +163,9 @@ theorem integral_norm_pow_four_compoundPoissonMeasure_cond_of_integral_eq_zero
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hne
   have := cond_isProbabilityMeasure hmass
-  have h (f : E → ℝ) : (ν univ).toNNReal * ∫ x, f x ∂cond ν univ = ∫ x, f x ∂ν := by
-    simpa [NNReal.smul_def] using
-      ν.toNNReal_smul_integral_cond_eq_setIntegral univ f (measure_ne_top _ _)
   rw [integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero (hν.cond univ)
     (by rw [integral_cond_eq_setAverage, setAverage_eq, setIntegral_univ, hν0, smul_zero])]
-  simp only [← h, integral_const_mul]
+  simp only [← toNNReal_smul_integral_cond_univ ν, smul_eq_mul, integral_const_mul]
   ring
 
 end Intensity
