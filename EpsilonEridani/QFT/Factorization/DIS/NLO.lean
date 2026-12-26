@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
+import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
 import EpsilonEridani.QFT.Factorization.Evolution.Kernel.Consistency
 

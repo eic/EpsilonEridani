@@ -15,11 +15,7 @@ computed monomial by monomial from Mathlib's `integral_rpow`:
 
   `∫₀¹ (∑ₖ aₖ z ^ k) z ^ s dz = ∑ₖ aₖ / (s + k + 1)`.
 
-This is the Mellin moment of a polynomial at index `N = s + 1`. The regular parts of the
-leading-order splitting kernels of collinear evolution are cubic polynomials, possibly divided by
-`z`, so their moments in closed form reduce to the cubic case
-(`EpsilonEridani.QFT.Factorization.Evolution.moment_pgq` and its siblings in
-`Evolution/Kernel/LeadingOrder.lean`).
+This is the Mellin moment of a polynomial at index `N = s + 1`.
 
 The file also holds the natural-power integral over `[a, b)` for any `a ≤ b`, in set-integral
 form, `∫_[a,b) xⁿ dx = (bⁿ⁺¹ − aⁿ⁺¹)/(n + 1)`, the `Set.Ico` form of Mathlib's `integral_pow`.
@@ -33,7 +29,6 @@ there in closed form.
 * `EpsilonEridani.integral_poly_mul_rpow`: the integral of a polynomial, given by its
   coefficients `a 0, …, a (n - 1)`, times `z ^ s` over `[0, 1]`, for `s > -1`.
 * `EpsilonEridani.integral_cubic_mul_rpow`: its cubic case.
-* `EpsilonEridani.integral_cubic_div_mul_rpow`: the cubic case divided by `z`, for `s > 0`.
 * `EpsilonEridani.setIntegral_Ico_pow`: the natural-exponent power integral
   `∫_[a,b) xⁿ dx = (bⁿ⁺¹ − aⁿ⁺¹)/(n + 1)` as a set integral, for `a ≤ b`.
 -/
@@ -79,19 +74,6 @@ theorem integral_cubic_mul_rpow (a₀ a₁ a₂ a₃ : ℝ) {s : ℝ} (hs : -1 <
     List.getD_cons_succ, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, pow_zero, pow_one, mul_one,
     add_zero] at h
   rw [h]
-  ring
-
-/-- The integral over `[0, 1]` of a cubic polynomial divided by `z`, times `z ^ s`, for a real
-exponent `s > 0`: `∫₀¹ (a₀ + a₁ z + a₂ z² + a₃ z³) / z · z ^ s dz = ∑ₖ aₖ / (s + k)`. The `1 / z`
-lowers the exponent by one, so this is `integral_cubic_mul_rpow` at `s - 1`. -/
-theorem integral_cubic_div_mul_rpow (a₀ a₁ a₂ a₃ : ℝ) {s : ℝ} (hs : 0 < s) :
-    ∫ z in (0 : ℝ)..1, (a₀ + a₁ * z + a₂ * z ^ 2 + a₃ * z ^ 3) / z * z ^ s =
-      a₀ / s + a₁ / (s + 1) + a₂ / (s + 2) + a₃ / (s + 3) := by
-  rw [(intervalIntegral.integral_congr_ae ?_).trans
-    (integral_cubic_mul_rpow a₀ a₁ a₂ a₃ (by linarith : (-1 : ℝ) < s - 1))]
-  · ring
-  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with z hz _
-  rw [Real.rpow_sub_one hz]
   ring
 
 /-- The power integral `∫_[a,b) dx xⁿ = (bⁿ⁺¹ − aⁿ⁺¹)/(n + 1)` as a set integral, for `a ≤ b`:
