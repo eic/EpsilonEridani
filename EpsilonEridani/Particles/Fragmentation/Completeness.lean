@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Fragmentation.Collinear
 public import EpsilonEridani.Particles.Fragmentation.MomentumSumRule
+-- The Borel σ-algebra on `Lorentz.Vector` in `IsHadronComplete` is an instance of this module.
 public import Physlib.SpaceAndTime.SpaceTime.Basic
 import EpsilonEridani.Mathematics.Basic.ENNReal.BigOperatorsExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.DiracExtensions
@@ -28,7 +29,8 @@ spectrum of each species is absolutely continuous with respect to Lebesgue measu
 
 * *completeness*: a final state of the correlator for the species `h`, the observed hadron together
   with an unobserved system, is a complete final state with one of its hadrons of species `h`
-  singled out, and each such choice occurs exactly once in the final-state sum;
+  singled out, and the weighted final-state sum becomes the sum over the complete final states and
+  over the hadrons of species `h` in each, an equality of measures;
 * *light-cone momentum conservation*: the hadrons of a complete final state together carry the
   light-cone momentum `k · n` of the parton;
 * *normalization*: the probabilities of the complete final states add up to one.
@@ -63,16 +65,18 @@ total weight of the final states.
 * `IsHadronComplete.numberMeasure_eq`: completeness and light-cone momentum conservation imply that
   the number density of the species `h` is the mean, over the complete final states, of the counting
   measure of the light-cone fractions of their hadrons of species `h`.
+* `IsHadronComplete.numberMeasure_univ`: completeness alone implies that the total mass of the
+  number density of the species `h` is the mean number of hadrons of species `h`.
 * `momentumSumRule_collinearDensity`: completeness, light-cone momentum conservation, normalization
   and absolute continuity of the fraction spectra imply `MomentumSumRule` for the collinear
   densities.
 * `IsHadronComplete.sum_setIntegral_mul_collinearDensity`: under completeness, light-cone momentum
   conservation and absolute continuity of the fraction spectra, the first moments at a fixed flavour
   and scale add up to the total weight of the complete final states, if that is finite.
-* `IsHadronComplete.setLIntegral_collinearDensity`: under completeness, light-cone momentum
-  conservation, finite total weight and absolute continuity of the fraction spectrum, the zeroth
-  moment of the collinear density of the species `h` is the mean number of hadrons of species `h`,
-  both possibly infinite.
+* `IsHadronComplete.setLIntegral_collinearDensity`: under completeness, σ-finiteness and absolute
+  continuity of the fraction spectrum, the zeroth moment of the collinear density of the species `h`
+  is the mean number of hadrons of species `h`, both possibly infinite. Momentum conservation is not
+  needed.
 * `exists_isHadronComplete_collinearDensity_ae_eq_twoSpeciesFrag`: complete final states of two
   collinear hadrons that realize the family `twoSpeciesFrag`.
 
@@ -196,13 +200,6 @@ theorem sum_sum_hadronFractions [Fintype Hadron] :
     rw [Finset.sum_congr rfl fun h _ => hcons h, Finset.sum_add_distrib, ih]
     simp [add_div]
 
-/-- The light-cone fraction of a hadron momentum, as a function on pairs, is Borel measurable. -/
-private theorem measurable_snd_minkowskiProduct_div {Y : Type*} [MeasurableSpace Y]
-    (k n : Lorentz.Vector) :
-    Measurable fun p : Y × Lorentz.Vector => ⟪p.2, n⟫ₘ / ⟪k, n⟫ₘ := by
-  have h : Continuous fun q : Lorentz.Vector => ⟪q, n⟫ₘ := by fun_prop
-  exact (h.measurable.comp measurable_snd).div_const _
-
 end FinalState
 
 /-! ### Completeness of the hadron sum -/
@@ -249,9 +246,12 @@ variable {Hadron Flavor X Y E : Type*} [DecidableEq Hadron] [MeasurableSpace X]
 complete final states `S y` of the parton are distributed according to `ν`. The hadron sum of the
 correlators `K h`, with observed species `h`, is complete when almost every final state of `K h`,
 with respect to `FragCorrelator.stateNumberMeasure`, is a complete final state with one of its
-hadrons of species `h` singled out, and conversely each such choice of a hadron in a complete final
-state occurs exactly once in the final-state sum of `K h`. States of zero weight are
-unconstrained. -/
+hadrons of species `h` singled out, and the pushforward of `FragCorrelator.stateNumberMeasure` to
+these choices is the counting measure of the hadrons of species `h` in `S y`, integrated over `ν`.
+This is an equality of measures: several final states of `K h` may share the weight of one choice,
+and states of zero weight are unconstrained. The labels of the correlators are part of the
+hypothesis, so that `K h` is the correlator for the species `h`, the flavour `i` and the scale
+`Q2`. -/
 structure IsHadronComplete (i : Flavor) (Q2 : ℝ) (K : Hadron → FragCorrelator Hadron Flavor)
     (μ : Hadron → Measure X) (r : Hadron → X → Lorentz.Vector)
     (A : FragCorrelator Hadron Flavor → ℝ → X → E)
@@ -294,16 +294,17 @@ private theorem map_sum_map_dirac_hadronMomenta (S : Y → Multiset (Hadron × L
         (fun p : Y × Lorentz.Vector => ⟪p.2, n⟫ₘ / ⟪k, n⟫ₘ) =
       ((hadronFractions k n (S y) h).map Measure.dirac).sum := by
   simpa only [hadronFractions_def, Multiset.map_map, Function.comp_def] using
-    Multiset.map_sum_map_dirac (measurable_snd_minkowskiProduct_div (Y := Y) k n)
-      ((hadronMomenta (S y) h).map fun q => (y, q))
+    ((hadronMomenta (S y) h).map fun q => (y, q)).map_sum_map_dirac
+      (g := fun p : Y × Lorentz.Vector => ⟪p.2, n⟫ₘ / ⟪k, n⟫ₘ) (by fun_prop)
 
 /-- The counting measure of the light-cone fractions of the hadrons of each species depends
 measurably on the complete final state. -/
 theorem aemeasurable_sum_map_dirac_hadronFractions (hK : IsHadronComplete i Q2 K μ r A ν S n)
     (k : Lorentz.Vector) (h : Hadron) :
     AEMeasurable (fun y => ((hadronFractions k n (S y) h).map Measure.dirac).sum) ν := by
+  have hg : Measurable fun p : Y × Lorentz.Vector => ⟪p.2, n⟫ₘ / ⟪k, n⟫ₘ := by fun_prop
   simpa only [Function.comp_def, map_sum_map_dirac_hadronMomenta] using
-    (Measure.measurable_map _ (measurable_snd_minkowskiProduct_div (Y := Y) k n)).comp_aemeasurable
+    (Measure.measurable_map _ hg).comp_aemeasurable
       (hK.aemeasurable_sum_map_dirac_hadronMomenta h)
 
 private theorem ae_fst_of_map_eq {h : Hadron} {ρ : Measure X} {σ : X → Y × Lorentz.Vector}
@@ -332,7 +333,7 @@ theorem numberMeasure_eq (hK : IsHadronComplete i Q2 K μ r A ν S n)
     (K h).numberMeasure (μ h) (r h) A =
       ν.bind fun y => ((hadronFractions k n (S y) h).map Measure.dirac).sum := by
   obtain ⟨σ, hσ, hsingle, hmap⟩ := hK.exists_singlesOut h
-  have hg := measurable_snd_minkowskiProduct_div (Y := Y) k n
+  have hg : Measurable fun p : Y × Lorentz.Vector => ⟪p.2, n⟫ₘ / ⟪k, n⟫ₘ := by fun_prop
   have hfrac : (fun x => (K h).fraction (r h x)) =ᵐ[(K h).stateNumberMeasure (μ h) (r h) A]
       (fun p : Y × Lorentz.Vector => ⟪p.2, n⟫ₘ / ⟪k, n⟫ₘ) ∘ σ := by
     filter_upwards [hsingle, ae_fst_of_map_eq hσ
@@ -355,6 +356,50 @@ theorem lintegral_numberMeasure (hK : IsHadronComplete i Q2 K μ r A ν S n)
   rw [hK.numberMeasure_eq hS h,
     Measure.lintegral_bind (hK.aemeasurable_sum_map_dirac_hadronFractions k h) hf.aemeasurable]
   simp only [Multiset.lintegral_sum_map_dirac]
+
+/-- **The total number of observed hadrons is the mean multiplicity.** If the hadron sum is
+complete, the total mass of the number density of the species `h` is the mean number of hadrons of
+species `h` in the complete final states. Both sides may be infinite. -/
+theorem numberMeasure_univ (hK : IsHadronComplete i Q2 K μ r A ν S n) (h : Hadron) :
+    (K h).numberMeasure (μ h) (r h) A univ =
+      ∫⁻ y, ((S y).countP fun p => p.1 = h : ℕ) ∂ν := by
+  obtain ⟨σ, hσ, -, hmap⟩ := hK.exists_singlesOut h
+  rw [(K h).numberMeasure_eq_map _ _ _ (hK.measurable_frequency h) (hK.aemeasurable_stateWeight h),
+    Measure.map_apply ((K h).measurable_fraction_comp (hK.measurable_frequency h)) .univ,
+    preimage_univ, ← preimage_univ (f := σ), ← Measure.map_apply hσ .univ, hmap,
+    Measure.bind_apply .univ (hK.aemeasurable_sum_map_dirac_hadronMomenta h)]
+  refine lintegral_congr fun y => ?_
+  simpa only [Multiset.map_map, Function.comp_def, Multiset.card_map, card_hadronMomenta] using
+    ((hadronMomenta (S y) h).map fun q => (y, q)).measure_univ_sum_map_dirac
+
+/-- If the hadron sum is complete, the hadrons of almost every complete final state together carry
+the light-cone momentum of the parton, and the fraction spectrum of the species `h` is σ-finite and
+absolutely continuous on `(0, 1]`, lower integration against its collinear density is the mean, over
+the complete final states, of the sum of the test function over the fractions of their hadrons of
+species `h`. -/
+theorem setLIntegral_collinearDensity_mul (hK : IsHadronComplete i Q2 K μ r A ν S n)
+    (hS : ∀ᵐ y ∂ν, ⟪((S y).map Prod.snd).sum, n⟫ₘ = ⟪k, n⟫ₘ) {h : Hadron}
+    [SigmaFinite ((K h).fractionMeasure (μ h) (r h) A)]
+    (hac : (K h).fractionMeasure (μ h) (r h) A ≪ volume.restrict (Ioc (0 : ℝ) 1))
+    {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ z in Ioc (0 : ℝ) 1, ENNReal.ofReal ((K h).collinearDensity (μ h) (r h) A z) * f z =
+      ∫⁻ y, ((hadronFractions k n (S y) h).map f).sum ∂ν := by
+  rw [(K h).setLIntegral_collinearDensity_mul (μ h) (r h) A hac hf.aemeasurable,
+    hK.lintegral_numberMeasure hS h hf]
+
+/-- **The zeroth moment is the mean multiplicity.** If the hadron sum is complete and the fraction
+spectrum of the species `h` is σ-finite and absolutely continuous on `(0, 1]`, the integral of its
+collinear density is the mean number of hadrons of species `h` in the complete final states. Both
+sides may be infinite. The theorem `sigmaFinite_fractionMeasure` gives σ-finiteness for finitely
+many species and momentum-conserving complete final states of finite total weight. -/
+theorem setLIntegral_collinearDensity (hK : IsHadronComplete i Q2 K μ r A ν S n) {h : Hadron}
+    [SigmaFinite ((K h).fractionMeasure (μ h) (r h) A)]
+    (hac : (K h).fractionMeasure (μ h) (r h) A ≪ volume.restrict (Ioc (0 : ℝ) 1)) :
+    ∫⁻ z in Ioc (0 : ℝ) 1, ENNReal.ofReal ((K h).collinearDensity (μ h) (r h) A z) =
+      ∫⁻ y, ((S y).countP fun p => p.1 = h : ℕ) ∂ν := by
+  rw [← hK.numberMeasure_univ h, ← lintegral_one,
+    ← (K h).setLIntegral_collinearDensity_mul (μ h) (r h) A hac aemeasurable_const]
+  simp only [mul_one]
 
 private theorem sum_lintegral_ofReal_numberMeasure_eq_lintegral [Fintype Hadron]
     (hK : IsHadronComplete i Q2 K μ r A ν S n)
@@ -428,37 +473,12 @@ variable {h : Hadron}
 
 include hac
 
-/-- For finitely many species, assume completeness, light-cone momentum conservation and finite
-total weight of the complete final states. If the fraction spectrum of the species `h` is absolutely
-continuous on `(0, 1]`, lower integration against its collinear density is the mean, over the
-complete final states, of the sum of the test function over the fractions of their hadrons of
-species `h`. -/
-theorem setLIntegral_collinearDensity_mul {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ z in Ioc (0 : ℝ) 1, ENNReal.ofReal ((K h).collinearDensity (μ h) (r h) A z) * f z =
-      ∫⁻ y, ((hadronFractions k n (S y) h).map f).sum ∂ν := by
-  have := hK.sigmaFinite_fractionMeasure hS
-    (hac.ae_le ((ae_restrict_mem measurableSet_Ioc).mono fun _ hz => hz.1))
-  rw [← hK.lintegral_numberMeasure hS h hf,
-    (K h).numberMeasure_eq_withDensity_collinearDensity (μ h) (r h) A hac,
-    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf]
-  simp only [Pi.mul_apply]
-
-/-- **The zeroth moment is the mean multiplicity.** For finitely many species, assume completeness,
-light-cone momentum conservation and finite total weight of the complete final states. If the
-fraction spectrum of the species `h` is absolutely continuous on `(0, 1]`, the integral of its
-collinear density is the mean number of hadrons of species `h` in the complete final states. Both
-sides may be infinite. -/
-theorem setLIntegral_collinearDensity :
-    ∫⁻ z in Ioc (0 : ℝ) 1, ENNReal.ofReal ((K h).collinearDensity (μ h) (r h) A z) =
-      ∫⁻ y, ((S y).countP fun p => p.1 = h : ℕ) ∂ν := by
-  simpa using
-    hK.setLIntegral_collinearDensity_mul hS hac (f := fun _ => 1) measurable_const
-
 private theorem setLIntegral_ofReal_mul_collinearDensity :
     ∫⁻ z in Ioc (0 : ℝ) 1, ENNReal.ofReal (z * (K h).collinearDensity (μ h) (r h) A z) =
       ∫⁻ z, ENNReal.ofReal z ∂(K h).numberMeasure (μ h) (r h) A := by
-  rw [hK.lintegral_numberMeasure hS h ENNReal.measurable_ofReal,
-    ← hK.setLIntegral_collinearDensity_mul hS hac ENNReal.measurable_ofReal]
+  have := hK.sigmaFinite_fractionMeasure hS
+    (hac.ae_le ((ae_restrict_mem measurableSet_Ioc).mono fun _ hz => hz.1))
+  rw [← (K h).setLIntegral_collinearDensity_mul (μ h) (r h) A hac (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioc fun z hz => ?_
   rw [ENNReal.ofReal_mul hz.1.le, mul_comm]
 
@@ -586,15 +606,9 @@ private theorem twoHadronMeasure_eq (h : Fin 2) :
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
   rw [twoSpeciesFrag_def, indicatorUnitInterval_of_mem _ (Ioc_subset_Icc_self hz)]
 
-private theorem measurable_vecCons_two {f g : ℝ → ℝ} (hf : Measurable f) (hg : Measurable g)
-    (h : Fin 2) : Measurable fun z => ![f z, g z] h :=
-  match h with
-  | 0 => by simpa using hf
-  | 1 => by simpa using hg
-
 private theorem measurable_twoHadronDensity (h : Fin 2) :
     Measurable fun z : ℝ => ![2 * z, 2 * (1 - z)] h :=
-  measurable_vecCons_two (by fun_prop) (by fun_prop) h
+  Continuous.measurable (by fun_prop)
 
 private theorem ae_mem_twoHadronMeasure (h : Fin 2) :
     ∀ᵐ z ∂twoHadronMeasure h, z ∈ Ioc (0 : ℝ) 1 :=
@@ -696,7 +710,7 @@ private theorem isHadronComplete_twoHadron (Q2 : ℝ) :
     IsHadronComplete () Q2 (twoHadronCorrelator Q2) twoHadronMeasure (fun _ => recoil)
       twoHadronAmplitude (twoHadronMeasure 0) twoHadronState nullDirection := by
   have hm : ∀ h : Fin 2, Measurable fun y : ℝ => ![y, 1 - y] h :=
-    measurable_vecCons_two (by fun_prop) (by fun_prop)
+    fun h => Continuous.measurable (by fun_prop)
   have hP : Measurable fun a : ℝ => a • collinearMomentum :=
     (continuous_id.smul continuous_const).measurable
   have hσ : ∀ h : Fin 2, Measurable fun z : ℝ => (![z, 1 - z] h, z • collinearMomentum) :=
@@ -725,10 +739,10 @@ private theorem isHadronComplete_twoHadron (Q2 : ℝ) :
     fin_cases h <;> simp
 
 /-- **Two-hadron final states realize the family `twoSpeciesFrag`.** There are correlators for two
-hadron species, with future-causal unobserved momenta and the light-cone phase of a
-translation-covariant field, and normalized momentum-conserving complete final states, for which the
-hadron sum is complete and the collinear densities are `2z` and `2(1 - z)` almost everywhere on
-`(0, 1]`. -/
+hadron species, with future-causal unobserved momenta and amplitudes that satisfy the light-cone
+phase relation `A s x = exp (-i s ω x) A 0 x`, where `ω` is the light-cone frequency, and there are
+normalized momentum-conserving complete final states, for which the hadron sum is complete and the
+collinear densities are `2z` and `2(1 - z)` almost everywhere on `(0, 1]`. -/
 theorem exists_isHadronComplete_collinearDensity_ae_eq_twoSpeciesFrag (Q2 : ℝ) :
     ∃ (K : Fin 2 → FragCorrelator (Fin 2) Unit) (μ : Fin 2 → Measure ℝ)
       (r : Fin 2 → ℝ → Lorentz.Vector) (A : FragCorrelator (Fin 2) Unit → ℝ → ℝ → ℂ)

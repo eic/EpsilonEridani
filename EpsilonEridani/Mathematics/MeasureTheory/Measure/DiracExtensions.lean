@@ -35,8 +35,9 @@ theorem lintegral_sum_map_dirac [MeasurableSingletonClass X] (s : Multiset X) (f
 
 /-- The pushforward of the counting measure of a multiset along a measurable map is the counting
 measure of the image multiset. -/
-theorem map_sum_map_dirac {Y : Type*} [MeasurableSpace Y] {g : X → Y} (hg : Measurable g)
-    (s : Multiset X) :
+@[simp]
+theorem map_sum_map_dirac {Y : Type*} [MeasurableSpace Y] (s : Multiset X) {g : X → Y}
+    (hg : Measurable g) :
     (s.map Measure.dirac).sum.map g = ((s.map g).map Measure.dirac).sum := by
   induction s using Multiset.induction_on with
   | empty => simp

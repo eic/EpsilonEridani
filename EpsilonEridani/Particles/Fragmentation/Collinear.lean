@@ -147,12 +147,6 @@ def numberMeasure : Measure ℝ :=
 theorem numberMeasure_def : K.numberMeasure μ r A =
     (K.fractionMeasure μ r A).withDensity fun z => ENNReal.ofReal (z ^ 3) := (rfl)
 
-/-- The number density is absolutely continuous with respect to the fraction spectrum. -/
-theorem numberMeasure_absolutelyContinuous :
-    K.numberMeasure μ r A ≪ K.fractionMeasure μ r A := by
-  rw [numberMeasure_def]
-  exact withDensity_absolutelyContinuous _ _
-
 /-- The number density is concentrated on positive fractions, because its weight `z ^ 3` removes the
 others. -/
 theorem ae_pos_numberMeasure : ∀ᵐ z ∂K.numberMeasure μ r A, 0 < z := by
@@ -170,11 +164,12 @@ theorem stateNumberMeasure_def : K.stateNumberMeasure μ r A =
     μ.withDensity fun x =>
       (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) := (rfl)
 
-/-- The number density on the final states is absolutely continuous with respect to the sum over
-them. -/
-theorem stateNumberMeasure_absolutelyContinuous : K.stateNumberMeasure μ r A ≪ μ := by
-  rw [stateNumberMeasure_def]
-  exact withDensity_absolutelyContinuous _ _
+/-- The number of observed hadrons in a measurable set of final states is the weighted sum over the
+final states in that set. -/
+theorem stateNumberMeasure_apply {t : Set X} (ht : MeasurableSet t) :
+    K.stateNumberMeasure μ r A t =
+      ∫⁻ x in t, (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) ∂μ := by
+  rw [stateNumberMeasure_def, withDensity_apply _ ht]
 
 private theorem aemeasurable_stateWeight_mul (hr : Measurable fun x => K.frequency (r x))
     (hA : AEMeasurable (K.stateWeight A) μ) :
@@ -224,8 +219,8 @@ theorem numberMeasure_apply (hr : Measurable fun x => K.frequency (r x))
       ∫⁻ x in (fun x => K.fraction (r x)) ⁻¹' t,
         (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) ∂μ := by
   have hf := K.measurable_fraction_comp hr
-  rw [K.numberMeasure_eq_map μ r A hr hA, Measure.map_apply hf ht, stateNumberMeasure_def,
-    withDensity_apply _ (hf ht)]
+  rw [K.numberMeasure_eq_map μ r A hr hA, Measure.map_apply hf ht,
+    K.stateNumberMeasure_apply μ r A (hf ht)]
 
 /-- For an absolutely continuous, σ-finite fraction spectrum, the collinear density is the Lebesgue
 density of the number density of the observed hadron on `(0, 1]`. -/
@@ -243,6 +238,19 @@ theorem numberMeasure_eq_withDensity_collinearDensity
     with z hz htop
   rw [Pi.mul_apply, K.collinearDensity_of_mem μ r A hz, ENNReal.ofReal_mul (pow_nonneg hz.1.le 3),
     ENNReal.ofReal_toReal htop.ne, mul_comm]
+
+/-- For an absolutely continuous, σ-finite fraction spectrum, lower integration against the
+collinear density on `(0, 1]` is lower integration against the number density of the observed
+hadron. -/
+theorem setLIntegral_collinearDensity_mul
+    [SigmaFinite (K.fractionMeasure μ r A)]
+    (hac : K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1))
+    {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f (volume.restrict (Ioc (0 : ℝ) 1))) :
+    ∫⁻ z in Ioc (0 : ℝ) 1, ENNReal.ofReal (K.collinearDensity μ r A z) * f z =
+      ∫⁻ z, f z ∂K.numberMeasure μ r A := by
+  rw [K.numberMeasure_eq_withDensity_collinearDensity μ r A hac,
+    lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) hf]
+  simp only [Pi.mul_apply]
 
 private theorem collinearDensity_smul_eq {F : Type*} [MulAction ℝ F]
     {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) (c : F) :
