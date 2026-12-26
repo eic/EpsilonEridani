@@ -27,8 +27,8 @@ which has no effect.
 
 The harmonic-oscillator approximation replaces this kernel by the Gaussian
 `harmonicOscillatorKernel qhat ℓ` with the same second moment, for which `qhat = ∫ ‖q‖² ∂ν`. It is
-wrong about the fourth moment. For a centred intensity, `∫ q ∂ν = 0` (as for every azimuthally
-symmetric medium), the compound Poisson kernel has
+wrong about the fourth moment. For an intensity with finite fourth moment that is centred,
+`∫ q ∂ν = 0` (as for every azimuthally symmetric medium), the compound Poisson kernel has
 
 `⟨p⊥⁴⟩ = ℓ ∫ ‖q‖⁴ ∂ν + ℓ² ((∫ ‖q‖² ∂ν)² + 2 ∫∫ ⟪q, q'⟫² ∂ν ∂ν)`,
 
@@ -52,9 +52,10 @@ Transverse sizes `r` are conjugate to transverse momenta through Mathlib's `Meas
 * `charFun_compoundPoissonKernel`, `forall_charFun_compoundPoissonKernel`: its dipole S-matrix is
   `exp (ℓ ∫ (exp (i ⟪q, r⟫) - 1) ∂ν)`, which for an intensity invariant under `q ↦ -q` is
   `exp (-ℓ σDip r)` with the dipole cross section `σDip r = ∫ (1 - cos ⟪q, r⟫) ∂ν`.
+* `memLp_id_compoundPoissonKernel`: its moments of order `p < ∞` are finite if those of `ν` are.
 * `integral_id_compoundPoissonKernel`, `integral_norm_sq_compoundPoissonKernel`,
   `integral_norm_pow_four_compoundPoissonKernel`: its mean, and for a centred intensity its second
-  and fourth moments.
+  and fourth moments, when the corresponding moments of `ν` are finite.
 * `two_mul_sq_integral_norm_sq_add_le_integral_norm_pow_four_compoundPoissonKernel`: on the
   transverse plane, `2 ⟨p⊥²⟩² + ℓ ∫ ‖q‖⁴ ∂ν ≤ ⟨p⊥⁴⟩`.
 * `integral_norm_pow_four_harmonicOscillatorKernel_lt_compoundPoissonKernel`: its fourth moment is
@@ -73,7 +74,7 @@ The compound Poisson laws are TauCeti's `TauCeti.Probability.compoundPoissonMeas
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped NNReal RealInnerProductSpace
+open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace EpsilonEridani.Nuclear.Medium
 
@@ -194,10 +195,21 @@ theorem forall_charFun_compoundPoissonKernel [ν.IsNegInvariant] :
   push_cast
   ring_nf
 
+omit [InnerProductSpace ℝ V] in
+/-- If the scattering intensity `ν` has a finite moment of order `p < ∞`, then so does the compound
+Poisson kernel, at every path length. -/
+theorem memLp_id_compoundPoissonKernel {p : ℝ≥0∞} (hp : p ≠ ∞) (hν : MemLp id p ν) (ℓ : ℝ) :
+    MemLp id p (compoundPoissonKernel ν ℓ) := by
+  rw [compoundPoissonKernel_eq_cond_smul]
+  exact memLp_id_compoundPoissonMeasure_cond hp hν.smul_measure_nnreal
+
 variable [CompleteSpace V]
 
-/-- The mean transverse momentum of the compound Poisson kernel is `ℓ ∫ q ∂ν`. It vanishes for a
-centred scattering intensity: there is then no transverse drag. -/
+/-- The integral of the transverse momentum under the compound Poisson kernel is `ℓ ∫ q ∂ν`. If `ν`
+has a finite first moment, then so does the kernel (`memLp_id_compoundPoissonKernel` with `p = 1`),
+and this is the mean transverse momentum; for a centred intensity it vanishes, and there is no
+transverse drag. No integrability is assumed: if `ν` has no finite first moment, both sides are `0`
+by the convention for non-integrable functions, which says nothing about drag. -/
 theorem integral_id_compoundPoissonKernel (hℓ : 0 ≤ ℓ) :
     ∫ p, p ∂compoundPoissonKernel ν ℓ = ℓ • ∫ q, q ∂ν := by
   rw [compoundPoissonKernel_eq_cond_smul, integral_id_compoundPoissonMeasure_cond,

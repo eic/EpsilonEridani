@@ -28,6 +28,8 @@ moments, so for a centred intensity `∫ ‖x‖⁴ ∂ν` is the excess over th
 * `TauCeti.Probability.integral_norm_sq_compoundPoissonMeasure`,
   `TauCeti.Probability.integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero`: the
   moments in terms of the rate and the jump law.
+* `TauCeti.Probability.memLp_id_compoundPoissonMeasure_cond`: the moments of order `p < ∞` are
+  finite if those of the finite jump intensity are.
 * `TauCeti.Probability.integral_norm_sq_compoundPoissonMeasure_cond`,
   `TauCeti.Probability.integral_norm_pow_four_compoundPoissonMeasure_cond_of_integral_eq_zero`:
   the moments in terms of the finite jump intensity.
@@ -36,7 +38,7 @@ moments, so for a centred intensity `∫ ‖x‖⁴ ∂ν` is the excess over th
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped NNReal RealInnerProductSpace
+open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -97,7 +99,24 @@ section Intensity
 
 variable {ν : Measure E} [IsFiniteMeasure ν]
 
-/-- The mean of the compound Poisson law with finite jump intensity `ν` is `∫ x ∂ν`. -/
+omit [InnerProductSpace ℝ E] [CompleteSpace E] in
+/-- If the finite jump intensity `ν` has a finite moment of order `p < ∞`, then so does its compound
+Poisson law. -/
+theorem memLp_id_compoundPoissonMeasure_cond {p : ℝ≥0∞} (hp : p ≠ ∞) (hν : MemLp id p ν) :
+    MemLp id p (compoundPoissonMeasure (ν univ).toNNReal (cond ν univ)) := by
+  rcases eq_or_ne ν 0 with rfl | hν0
+  · simp
+  have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
+  have := cond_isProbabilityMeasure hmass
+  refine memLp_id_compoundPoissonMeasure hp ?_ _
+  rw [ProbabilityTheory.cond, Measure.restrict_univ]
+  exact hν.smul_measure (ENNReal.inv_ne_top.2 hmass)
+
+/-- The integral of `x` under the compound Poisson law with finite jump intensity `ν` is `∫ x ∂ν`.
+If `ν` has a finite first moment, then so does the law
+(`memLp_id_compoundPoissonMeasure_cond` with `p = 1`), and this is its mean. No integrability is
+assumed: if `ν` has no finite first moment, both sides are `0` by the convention for non-integrable
+functions, and the law has no mean. -/
 theorem integral_id_compoundPoissonMeasure_cond :
     ∫ x, x ∂compoundPoissonMeasure (ν univ).toNNReal (cond ν univ) = ∫ x, x ∂ν := by
   rcases eq_or_ne ν 0 with rfl | hν0
