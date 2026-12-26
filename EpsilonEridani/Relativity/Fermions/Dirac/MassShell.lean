@@ -8,9 +8,6 @@ module
 public import EpsilonEridani.Relativity.Fermions.Dirac.Slash
 import EpsilonEridani.Mathematics.LinearAlgebra.FreeModule.Finite.MatrixExtensions
 import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
-import TauCeti.Algebra.Module.Equiv.Basic
-import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Dirac bilinears on the mass shell
@@ -349,11 +346,7 @@ theorem rank_diracMassShellNumerator {p : Vector 3} {m : ℝ}
   have hmat : diracMassShellNumerator p m = endEquivMatrix D := by
     simp only [D, diracMassShellNumerator_def, Fermion.Dirac.Slash.slash, map_add, map_smul,
       map_one]
-  -- The change from chiral to Dirac coordinates conjugates the endomorphism.
-  rw [hmat, endEquivMatrix, AlgEquiv.trans_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
-    LinearMap.rank_toMatrix]
-  rw [LinearEquiv.conjAlgEquiv_apply, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply,
-    LinearEquiv.range_conj, LinearEquiv.finrank_map_eq]
+  rw [hmat, rank_endEquivMatrix]
   omega
 
 /-- For nonzero incoming and outgoing on-shell momenta, the space of all sandwiched vertex matrices
