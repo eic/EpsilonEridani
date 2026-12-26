@@ -133,9 +133,9 @@ theorem isPathLengthSemigroup_compoundPoissonKernel [MeasurableAdd₂ V] (ν : M
   simp only [compoundPoissonKernel_def]
   rw [compoundPoissonMeasure_conv_compoundPoissonMeasure, Real.toNNReal_add hs ht, add_mul]
 
-/-- For a finite scattering intensity `ν`, the compound Poisson kernel at path length `ℓ` is the
-compound Poisson law with jump intensity `ℓ • ν`. -/
-private lemma compoundPoissonKernel_eq_cond_smul (ν : Measure V) [IsFiniteMeasure ν] (ℓ : ℝ) :
+/-- The compound Poisson kernel at path length `ℓ` is the compound Poisson law with jump
+intensity `ℓ • ν`. -/
+private lemma compoundPoissonKernel_eq_cond_smul (ν : Measure V) (ℓ : ℝ) :
     compoundPoissonKernel ν ℓ =
       compoundPoissonMeasure ((ℓ.toNNReal • ν) Set.univ).toNNReal
         (cond (ℓ.toNNReal • ν) Set.univ) := by

@@ -59,7 +59,7 @@ theorem MemLp.integral_norm_sub_sq_eq_zero_iff (hf : MemLp f 2 μ) (hg : MemLp g
 /-- For square-integrable functions `f` and `g` with values in a real inner product space, the
 squared inner product `⟪f x, g y⟫²` is integrable for the product measure. -/
 theorem MemLp.integrable_inner_sq_prod {α β E : Type*} {mα : MeasurableSpace α}
-    {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β} [SFinite ν] [NormedAddCommGroup E]
+    {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {f : α → E} {g : β → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 ν) :
     Integrable (fun p : α × β ↦ ⟪f p.1, g p.2⟫ ^ 2) (μ.prod ν) := by
   refine ((hf.integrable_norm_pow two_ne_zero).mul_prod (hg.integrable_norm_pow two_ne_zero)).mono'
