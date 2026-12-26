@@ -896,6 +896,7 @@ lemma star_diracBilinear (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) �
     dotProduct_mulVec]
 
 /-- `γ⁰` is real in the Dirac representation. -/
+@[simp]
 lemma map_starRingEnd_γ0 : γ0.map (starRingEnd ℂ) = γ0 := by
   rw [γ0_eq]
   ext i j

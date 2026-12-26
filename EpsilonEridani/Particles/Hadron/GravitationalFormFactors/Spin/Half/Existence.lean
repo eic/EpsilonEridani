@@ -134,10 +134,7 @@ private lemma HasEnergyMomentumSymmetries.diracReflection_mul_vertexSandwich
 private lemma HasEnergyMomentumSymmetries.isInvariantSandwich (hΓ : HasEnergyMomentumSymmetries Γ) :
     IsInvariantSandwich K (vertexSandwich K (Γ K)) where
   twiceSpin_eq_one := hΓ.twiceSpin_eq_one
-  symm v w := by
-    rw [vertexSandwich_apply, vertexSandwich_apply]
-    exact diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq K.minkowskiProduct_p_self
-      K.minkowskiProduct_pPrime_self fun ψ' ψ hψ' hψ => hΓ.symm K v w ψ' ψ hψ' hψ
+  symm v w := (vertexSandwich_apply_eq_iff_forall_diracBilinear_eq K).mpr (hΓ.symm K v w)
   left v w := by
     rw [vertexSandwich_apply, ← mul_assoc, ← mul_assoc,
       diracMassShellNumerator_mul_self K.minkowskiProduct_pPrime_self, smul_mul_assoc,
@@ -636,14 +633,10 @@ theorem HasEnergyMomentumSymmetries.exists_forall_diracBilinear_eq_formFactorVer
   obtain ⟨κ, hκ⟩ := (Q2_surjective (T := T) (d := 3) (by norm_num)).hasRightInverse
   choose A B C Cbar h using fun q =>
     (hΓ.isInvariantSandwich (K := κ q)).exists_eq_formFactorSandwich
-  refine ⟨A, B, C, Cbar, fun K v w => ?_⟩
-  have hK := hΓ.vertexSandwich_eq_of_Q2_eq 
+  refine ⟨A, B, C, Cbar, fun K => ?_⟩
+  exact (vertexSandwich_eq_iff_forall_diracBilinear_eq K).mp <| hΓ.vertexSandwich_eq_of_Q2_eq
     (hasEnergyMomentumSymmetries_formFactorVertex hΓ.twiceSpin_eq_one A B C Cbar) (hκ K.Q2)
     (by rw [h, hκ, formFactorSandwich_def])
-  have hvw := LinearMap.congr_fun₂ hK v w
-  rw [vertexSandwich_apply, vertexSandwich_apply] at hvw
-  exact (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
-    K.minkowskiProduct_pPrime_self T.mass_ne_zero).mp hvw
 
 /-- **The four structures exhaust the symmetric tensors allowed by covariance, parity, hermiticity
 and time reversal.** A vertex has the symmetries of the energy-momentum tensor exactly when its

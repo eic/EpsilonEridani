@@ -72,8 +72,9 @@ theorem reflectionSpin_mul_reflectionSpin_of_orthogonal {e f : Lorentz.Vector}
 
 /-- The spin matrix of the reflection in a non-null vector is invertible. -/
 theorem isUnit_reflectionSpin {e : Lorentz.Vector} (he : ⟪e, e⟫ₘ ≠ 0) :
-    IsUnit (reflectionSpin e) :=
-  (isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero he).mul isUnit_gamma5
+    IsUnit (reflectionSpin e) := by
+  rw [reflectionSpin_apply]
+  exact (isUnit_gammaMatrix_of_minkowskiProduct_self_ne_zero he).mul isUnit_gamma5
 
 /-- The spin matrix of a reflection intertwines Clifford multiplication by a vector with Clifford
 multiplication by its reflection. -/

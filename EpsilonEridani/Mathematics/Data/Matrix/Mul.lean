@@ -70,8 +70,12 @@ theorem mulVec_comp_of_injective {m n l o R : Type*} [Fintype n] [Fintype o]
 Mathlib's `Matrix.star_mulVec` writes the same vector with the conjugate transpose, as
 `star v ᵥ* Aᴴ`. -/
 theorem star_mulVec_eq_map_mulVec {m n R : Type*} [Fintype n] [CommSemiring R] [StarRing R]
-    (A : Matrix m n R) (v : n → R) : star (A *ᵥ v) = A.map (starRingEnd R) *ᵥ star v :=
-  funext fun i => (starRingEnd R).map_mulVec A v i
+    (A : Matrix m n R) (v : n → R) : star (A *ᵥ v) = A.map (starRingEnd R) *ᵥ star v := by
+  have hv : starRingEnd R ∘ v = star v := by
+    ext j
+    rw [Function.comp_apply, starRingEnd_apply, Pi.star_apply]
+  ext i
+  rw [Pi.star_apply, ← starRingEnd_apply, RingHom.map_mulVec, hv]
 
 end Matrix
 

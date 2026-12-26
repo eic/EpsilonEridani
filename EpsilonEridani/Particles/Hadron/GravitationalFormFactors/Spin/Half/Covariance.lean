@@ -24,6 +24,10 @@ them.
   act on transitions by `ElasticKinematics.reflect` and on spinors by `diracReflection`. Parity and
   time reversal together are the antiunitary space-time reflection
   `spaceTimeReflectionSpinor`, which fixes every momentum.
+* The constraints are real-linear: for a spin-half target the vertices that satisfy them are closed
+  under sums and real multiples (`SpinHalf.HasEnergyMomentumSymmetries.add`,
+  `SpinHalf.HasEnergyMomentumSymmetries.smul`), so the total of the parts satisfies them when each
+  part does (`SpinHalf.HasEnergyMomentumSymmetries.sum`).
 * `SpinHalf.formFactorVertex` is covariant under reflections
   (`SpinHalf.diracReflection_mul_formFactorVertex_mul_diracReflection`), its Dirac bar is the vertex
   of the exchanged transition (`SpinHalf.diracBar_formFactorVertex`), and it is fixed by the
@@ -130,6 +134,76 @@ theorem HasEnergyMomentumSymmetries.congr
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ]
     exact h K v w _ _ (diracSlash_mulVec_spaceTimeReflectionSpinor hψ')
       (diracSlash_mulVec_spaceTimeReflectionSpinor hψ)
+
+/-! ### The symmetries are linear conditions -/
+
+/-- For a spin-half target the zero vertex has the symmetries. -/
+theorem hasEnergyMomentumSymmetries_zero (hT : T.twiceSpin = 1) :
+    HasEnergyMomentumSymmetries
+      (0 : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) where
+  twiceSpin_eq_one := hT
+  symm K v w ψ' ψ _ _ := by simp
+  reflect K e he v w ψ' ψ _ _ := by simp
+  hermitian K v w ψ' ψ _ _ := by simp
+  spaceTimeReflection K v w ψ' ψ _ _ := by simp
+
+namespace HasEnergyMomentumSymmetries
+
+variable {Γ Γ' : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
+
+/-- The sum of two vertices with the symmetries has the symmetries. -/
+theorem add (hΓ : HasEnergyMomentumSymmetries Γ) (hΓ' : HasEnergyMomentumSymmetries Γ') :
+    HasEnergyMomentumSymmetries (Γ + Γ') where
+  twiceSpin_eq_one := hΓ.twiceSpin_eq_one
+  symm K v w ψ' ψ hψ' hψ := by
+    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add,
+      hΓ.symm K v w ψ' ψ hψ' hψ, hΓ'.symm K v w ψ' ψ hψ' hψ]
+  reflect K e he v w ψ' ψ hψ' hψ := by
+    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add, mul_add,
+      hΓ.reflect K e he v w ψ' ψ hψ' hψ, hΓ'.reflect K e he v w ψ' ψ hψ' hψ]
+  hermitian K v w ψ' ψ hψ' hψ := by
+    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add, star_add,
+      hΓ.hermitian K v w ψ' ψ hψ' hψ, hΓ'.hermitian K v w ψ' ψ hψ' hψ]
+  spaceTimeReflection K v w ψ' ψ hψ' hψ := by
+    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add, star_add,
+      hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ, hΓ'.spaceTimeReflection K v w ψ' ψ hψ' hψ]
+
+/-- A real multiple of a vertex with the symmetries has the symmetries. The factor has to be real:
+hermiticity and the space-time reflection are conjugate-linear conditions. -/
+theorem smul (hΓ : HasEnergyMomentumSymmetries Γ) (c : ℝ) :
+    HasEnergyMomentumSymmetries (c • Γ) where
+  twiceSpin_eq_one := hΓ.twiceSpin_eq_one
+  symm K v w ψ' ψ hψ' hψ := by
+    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
+      hΓ.symm K v w ψ' ψ hψ' hψ]
+  reflect K e he v w ψ' ψ hψ' hψ := by
+    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
+      hΓ.reflect K e he v w ψ' ψ hψ' hψ, mul_left_comm]
+  hermitian K v w ψ' ψ hψ' hψ := by
+    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
+      hΓ.hermitian K v w ψ' ψ hψ' hψ, star_mul', Complex.star_def, Complex.conj_ofReal]
+  spaceTimeReflection K v w ψ' ψ hψ' hψ := by
+    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
+      hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ, star_mul', Complex.star_def, Complex.conj_ofReal]
+
+/-- The negative of a vertex with the symmetries has the symmetries. -/
+theorem neg (hΓ : HasEnergyMomentumSymmetries Γ) : HasEnergyMomentumSymmetries (-Γ) :=
+  (hΓ.smul (-1)).congr fun K v w ψ' ψ _ _ => by simp
+
+/-- The difference of two vertices with the symmetries has the symmetries. -/
+theorem sub (hΓ : HasEnergyMomentumSymmetries Γ) (hΓ' : HasEnergyMomentumSymmetries Γ') :
+    HasEnergyMomentumSymmetries (Γ - Γ') :=
+  (hΓ.add hΓ'.neg).congr fun K v w ψ' ψ _ _ => by simp [sub_eq_add_neg]
+
+/-- For a spin-half target the sum over a finite set of parts has the symmetries when each part
+does. The spin is a separate hypothesis because the set may be empty. -/
+theorem sum {ι : Type*} (hT : T.twiceSpin = 1) {s : Finset ι}
+    {Γ : ι → ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
+    (hΓ : ∀ a ∈ s, HasEnergyMomentumSymmetries (Γ a)) :
+    HasEnergyMomentumSymmetries (∑ a ∈ s, Γ a) :=
+  Finset.sum_induction Γ _ (fun _ _ => add) (hasEnergyMomentumSymmetries_zero hT) hΓ
+
+end HasEnergyMomentumSymmetries
 
 section Transition
 

@@ -100,8 +100,9 @@ theorem diracReflection_mul_diracReflection_of_orthogonal {e f : Vector 3} (h : 
     reflectionSpin_mul_reflectionSpin_of_orthogonal h]
 
 /-- The spin matrix of the reflection in a non-null vector is invertible. -/
-theorem isUnit_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) : IsUnit (diracReflection e) :=
-  (isUnit_reflectionSpin he).map endEquivMatrix
+theorem isUnit_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) : IsUnit (diracReflection e) := by
+  rw [diracReflection_eq_endEquivMatrix]
+  exact (isUnit_reflectionSpin he).map endEquivMatrix
 
 /-- The spin matrix of the reflection in a non-null vector can be cancelled on the left. -/
 theorem diracReflection_mul_eq_zero_iff {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
@@ -144,8 +145,9 @@ theorem diracReflection_mul_diracMassShellNumerator {e : Vector 3} (he : ⟪e, e
 reflection fixes. -/
 theorem commute_diracMassShellNumerator_diracReflection {e p : Vector 3} (hep : ⟪e, p⟫ₘ = 0)
     (m : ℝ) : Commute (diracMassShellNumerator p m) (diracReflection e) := by
-  have h : Commute (slash p) (diracReflection e) :=
-    (commute_reflectionSpin_gammaMatrix hep).symm.map endEquivMatrix
+  have h : Commute (slash p) (diracReflection e) := by
+    rw [slash, diracReflection_eq_endEquivMatrix]
+    exact (commute_reflectionSpin_gammaMatrix hep).symm.map endEquivMatrix
   rw [diracMassShellNumerator_def]
   exact h.add_left ((Commute.one_left _).smul_left _)
 
@@ -215,14 +217,17 @@ section SpaceTimeReflection
 local notation "S" => endEquivMatrix spaceTimeReflectionSpin
 
 /-- The space-time reflection matrix is an involution in the Dirac representation too. -/
+@[simp]
 theorem endEquivMatrix_spaceTimeReflectionSpin_mul_self : S * S = 1 := by
   rw [← map_mul, spaceTimeReflectionSpin_mul_self, map_one]
 
 /-- The space-time reflection matrix is imaginary in the Dirac representation too. -/
+@[simp]
 theorem map_starRingEnd_endEquivMatrix_spaceTimeReflectionSpin : (S).map (starRingEnd ℂ) = -S := by
   rw [← endEquivMatrix_chiralConj, chiralConj_spaceTimeReflectionSpin, map_neg]
 
 /-- The space-time reflection matrix is fixed by the Dirac bar. -/
+@[simp]
 theorem diracBar_endEquivMatrix_spaceTimeReflectionSpin : diracBar S = S := by
   have hS : S = γ5 * γ2 := by
     rw [spaceTimeReflectionSpin_def, map_mul, ← γ5_eq_endEquivMatrix, ← spaceTime.γ2]

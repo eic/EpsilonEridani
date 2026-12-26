@@ -45,7 +45,9 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   removes the `σ` structure: the sandwiched vertex is the sandwich of `(A + B) γ^{(μ} P^{ν)}`
   plus that of the identity times `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
   (`SpinHalf.formFactorSandwich_eq_gordon`, for the sandwiched vertex
-  `SpinHalf.formFactorSandwich`, the case of `SpinHalf.vertexSandwich` for this vertex).
+  `SpinHalf.formFactorSandwich`, the case of `SpinHalf.vertexSandwich` for this vertex). Two
+  vertices have the same sandwich exactly when their on-shell matrix elements agree
+  (`SpinHalf.vertexSandwich_eq_iff_forall_diracBilinear_eq`).
 * The sandwiched vertex is again a bilinear map, symmetric (`SpinHalf.formFactorSandwich_comm`)
   and additive in the coefficients (`SpinHalf.add_formFactorSandwich`,
   `SpinHalf.sub_formFactorSandwich`, `SpinHalf.formFactorSandwich_zero`) like the vertex.
@@ -251,6 +253,29 @@ def vertexSandwich : (Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (
 theorem vertexSandwich_apply (Γ : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ)
     (v w : Vector 3) : vertexSandwich K Γ v w = N' * Γ v w * N := (rfl)
 
+/-- Two components of sandwiched vertices are equal exactly when the corresponding components of the
+vertices have the same Dirac bilinears between on-shell spinors. -/
+theorem vertexSandwich_apply_eq_iff_forall_diracBilinear_eq
+    {Γ Γ' : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ} {v w v' w' : Vector 3} :
+    vertexSandwich K Γ v w = vertexSandwich K Γ' v' w' ↔
+      ∀ ψ' ψ : Fin 4 → ℂ, slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        diracBilinear ψ' (Γ v w) ψ = diracBilinear ψ' (Γ' v' w') ψ := by
+  rw [vertexSandwich_apply, vertexSandwich_apply]
+  exact diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self T.mass_ne_zero
+
+/-- Two vertices have the same sandwich between the mass-shell numerators exactly when they have the
+same Dirac bilinears between on-shell spinors: the sandwich carries the on-shell matrix elements of
+a vertex and nothing else. -/
+theorem vertexSandwich_eq_iff_forall_diracBilinear_eq
+    {Γ Γ' : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ} :
+    vertexSandwich K Γ = vertexSandwich K Γ' ↔
+      ∀ v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        diracBilinear ψ' (Γ v w) ψ = diracBilinear ψ' (Γ' v w) ψ := by
+  simp only [LinearMap.ext_iff₂, vertexSandwich_apply_eq_iff_forall_diracBilinear_eq]
+
 /-- Between the mass-shell numerators the slash of the average momentum is the mass,
 `(/p' + M) /P (/p + M) = M (/p' + M)(/p + M)`. -/
 theorem diracMassShellNumerator_mul_diracSlash_avgMomentum_mul_diracMassShellNumerator :
@@ -270,7 +295,7 @@ theorem diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero : N
 /-- The spin-half vertex sandwiched between the mass-shell numerators,
 `(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`, as a real-bilinear map of `v` and `w`. Between on-shell
 spinors it carries exactly the Dirac bilinears of the vertex
-(`diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq`). -/
+(`SpinHalf.vertexSandwich_eq_iff_forall_diracBilinear_eq`). -/
 def formFactorSandwich (A B C Cbar : ℝ) :
     Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ :=
   vertexSandwich K (formFactorVertex K A B C Cbar)
@@ -556,9 +581,8 @@ theorem forall_diracBilinear_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' 
         diracBilinear ψ' (formFactorVertex K A B C Cbar v w) ψ =
           diracBilinear ψ' (formFactorVertex K A' B' C' Cbar' v w) ψ) ↔
       A = A' ∧ Cbar = Cbar' ∧ (K.Q2 ≠ 0 → B = B' ∧ C = C') := by
-  simp only [← forall_formFactorSandwich_eq_iff K, formFactorSandwich_apply,
-    diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
-      K.minkowskiProduct_pPrime_self T.mass_ne_zero]
+  simp only [← forall_formFactorSandwich_eq_iff K, formFactorSandwich_def,
+    vertexSandwich_apply_eq_iff_forall_diracBilinear_eq]
 
 end Transition
 
