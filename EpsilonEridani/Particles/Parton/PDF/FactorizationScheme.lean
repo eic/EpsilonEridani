@@ -191,7 +191,8 @@ is additive and invertible; membership in `domain` alone does not make a functio
 density (`IsPartonDensity`). -/
 structure FactorizationScheme (Flavor : Type) [Fintype Flavor] where
   /-- The functions for which the scheme is defined: representatives of the physical densities.
-  Membership alone does not imply the support or non-negativity of a physical density. -/
+  Membership implies the upper support bound `x ≤ 1` (`FactorizationScheme.eq_zero_of_one_lt`)
+  but not the lower support bound or the non-negativity of a physical density. -/
   domain : AddSubmonoid (Pdf Flavor)
   /-- The densities in the scheme that the change of scheme assigns to the functions in `domain`. -/
   transform : domain →+ Pdf Flavor
@@ -241,6 +242,15 @@ theorem transform_smul {c : ℝ} (hc : 0 < c) (f : Z.domain) (hf : c • f.val �
   obtain ⟨K, -, hK⟩ := Z.exists_kernel
   rw [hK, hK, K.transform_smul hc]
 
+/-- The functions in the domain of a scheme satisfy the upper support bound: they vanish above
+`x = 1`. -/
+theorem eq_zero_of_one_lt (f : Z.domain) (i : Flavor) {x : ℝ} (μ2 : ℝ) (hx : 1 < x) :
+    f.val i x μ2 = 0 := by
+  obtain ⟨K, h, -⟩ := Z.exists_kernel
+  exact h.eq_zero_of_one_lt f f.property i x μ2 hx
+
+/-- The functions in the domain of a scheme are stable under the dilations `f(x) ↦ f(x / r)` with
+`0 < r ≤ 1`. -/
 theorem comp_div_mem_domain (f : Z.domain) {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) :
     (fun i x μ2 => f.val i (x / r) μ2) ∈ Z.domain := by
   obtain ⟨K, h, -⟩ := Z.exists_kernel
@@ -250,8 +260,8 @@ theorem comp_div_mem_domain (f : Z.domain) {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1
 does. -/
 theorem transform_comp_div (f : Z.domain) {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) :
     Z.transform ⟨_, Z.comp_div_mem_domain f hr⟩ = fun i x μ2 => Z.transform f i (x / r) μ2 := by
-  obtain ⟨K, h, hK⟩ := Z.exists_kernel
-  rw [hK, hK, K.transform_comp_div (h.eq_zero_of_one_lt f f.property) hr]
+  obtain ⟨K, -, hK⟩ := Z.exists_kernel
+  rw [hK, hK, K.transform_comp_div (fun i x μ2 hx => Z.eq_zero_of_one_lt f i μ2 hx) hr]
 
 /-- The multiplication `f(x) ↦ x f(x)`, which is not a convolution, is not a change of scheme: it
 is one only on functions that vanish at every `x ≠ 0`. -/

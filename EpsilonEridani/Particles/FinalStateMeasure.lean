@@ -91,6 +91,18 @@ theorem integral_map_finalStateMeasure {F : Type*} [NormedAddCommGroup F] [Norme
       (.of_forall fun ω => ENNReal.pow_lt_top eNorm_lt_top)]
   simp
 
+/-- A function is integrable over the spectrum of `v` exactly when the weighted function is
+integrable over the final states. -/
+theorem integrable_map_finalStateMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hv : AEMeasurable v μ) (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : β → F}
+    (hf : AEStronglyMeasurable f ((finalStateMeasure μ a).map v)) :
+    Integrable f ((finalStateMeasure μ a).map v) ↔
+      Integrable (fun ω => ‖a ω‖ ^ 2 • f (v ω)) μ := by
+  rw [integrable_map_measure hf (hv.mono_ac (finalStateMeasure_absolutelyContinuous μ a)),
+    finalStateMeasure_def, integrable_withDensity_iff_integrable_smul₀' (ha.pow_const 2)
+      (.of_forall fun ω => ENNReal.pow_lt_top eNorm_lt_top)]
+  exact integrable_congr (.of_forall fun ω => by simp)
+
 end Map
 
 end EpsilonEridani.Particles
