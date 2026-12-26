@@ -21,7 +21,7 @@ routings. The dependence on the momenta in the inner integral is a quadratic exp
 the form needed for Gaussian integration.
 
 The parametrization follows Itzykson and Zuber, *Quantum Field Theory*, §6-2-3.
-The scalar identity is `EpsilonEridani.Real.lintegral_rpow_mul_exp_neg_mul_Ioi`, and the
+The scalar identity is `EpsilonEridani.lintegral_rpow_mul_exp_neg_mul_Ioi`, and the
 product formula is `TauCeti.lintegral_fintype_prod_eq_prod`.
 -/
 
@@ -70,7 +70,7 @@ theorem euclideanLIntegral_eq_lintegral_schwinger
       fun_prop
     rw [TauCeti.lintegral_fintype_prod_eq_prod _ hkernel,
       euclideanLIntegrand_def, ← prod_mul_distrib]
-    exact prod_congr rfl fun e _ => Real.lintegral_rpow_mul_exp_neg_mul_Ioi (hν e) (by positivity)
+    exact prod_congr rfl fun e _ => lintegral_rpow_mul_exp_neg_mul_Ioi (hν e) (by positivity)
   rw [euclideanLIntegral_def, ← lintegral_const_mul _ (measurable_euclideanLIntegrand m ν)]
   calc
     _ = ∫⁻ k, ∫⁻ t, f k t ∂Measure.pi (fun _ : E(G) => ρ) ∂μ :=

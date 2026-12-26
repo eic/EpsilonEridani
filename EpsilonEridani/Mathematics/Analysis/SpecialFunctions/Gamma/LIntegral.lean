@@ -21,7 +21,7 @@ public section
 
 open MeasureTheory Set
 
-namespace EpsilonEridani.Real
+namespace EpsilonEridani
 
 /-- The Schwinger parameter identity for the lower integral on `(0, ∞)`.
 For a vanishing rate `D`, both sides are infinite. -/
@@ -42,4 +42,4 @@ theorem lintegral_rpow_mul_exp_neg_mul_Ioi {ν D : ℝ} (hν : 0 < ν) (hD : 0 �
       Real.integral_rpow_mul_exp_neg_mul_Ioi hν hD, one_div, ← Real.rpow_neg_eq_inv_rpow,
       ENNReal.ofReal_mul (Real.rpow_nonneg hD.le _), ENNReal.ofReal_rpow_of_pos hD, mul_comm]
 
-end EpsilonEridani.Real
+end EpsilonEridani
