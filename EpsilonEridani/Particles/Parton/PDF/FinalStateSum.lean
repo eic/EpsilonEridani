@@ -5,14 +5,13 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
+public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Decomposition.RadonNikodymExtensions
 public import EpsilonEridani.Particles.FinalStateMeasure
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.PDF.Basic
+public import EpsilonEridani.Relativity.LightConeFraction
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Physlib.Relativity.Causality.CausallyFollows
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerSMul
-import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 
 /-!
 # The quark density as a sum over final states
@@ -24,7 +23,8 @@ quark correlator of a target of momentum `P` gives
 
 where `ψ` is the good component of the gauge-dressed quark field and `n` the light-cone direction.
 By translation covariance the state `X` contributes the phase `exp(-i s x P·n)`, where `x` is the
-fraction of the light-cone momentum of the target that is missing from `X`. The quark density at
+fraction of the light-cone momentum of the target that is missing from `X`
+(`lightConeFractionLost`). The quark density at
 `x` is therefore the sum of `|⟨X| ψ(0) |P⟩|²` over the states with that missing fraction. It is
 non-negative, and it vanishes for `x > 1` because the momentum of `X` is future causal.
 
@@ -48,7 +48,6 @@ matrix elements `⟨0| ψ |h X⟩`, is `EpsilonEridani.Particles.Fragmentation.C
 
 ## Main definitions
 
-* `lightConeFractionLost P n k`: the fraction of the light-cone momentum of `P` not carried by `k`.
 * `quarkMatrixElement`, `restrictedQuarkBilocal`: the matrix element `⟨X| ψ(y) |P⟩`, and the
   light-cone correlator with the final-state sum restricted to a set.
 * `partonSpectrum`, `quarkDensity`: the distribution of `x` and its Lebesgue density on `(0, 1]`.
@@ -78,73 +77,11 @@ namespace EpsilonEridani.Particles.Parton.PDF
 open MeasureTheory Lorentz.Vector Set
 open scoped ComplexConjugate ENNReal InnerProductSpace
 
-/-! ### The missing momentum fraction -/
-
-/-- The fraction of the light-cone momentum `P·n` of a target of momentum `P` that is not carried by
-a system of momentum `p`. For the complete final state it is the fraction `x` of the removed
-parton, and for the target-like system it is the fraction `ξ` lost by the target. -/
-def lightConeFractionLost (P n p : Lorentz.Vector) : ℝ := ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ
-
-theorem lightConeFractionLost_def (P n p : Lorentz.Vector) :
-    lightConeFractionLost P n p = ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ := (rfl)
-
-/-- The missing fraction is continuous in the momentum. -/
-@[fun_prop]
-theorem continuous_lightConeFractionLost (P n : Lorentz.Vector) :
-    Continuous (lightConeFractionLost P n) := by
-  have h : lightConeFractionLost P n = fun p => ⟪n, P - p⟫ₘ / ⟪P, n⟫ₘ := by
-    ext p
-    rw [lightConeFractionLost_def, minkowskiProduct_symm]
-  rw [h]
-  exact ((minkowskiProduct n).continuous.comp (continuous_const.sub continuous_id)).div_const _
-
-/-- The missing fraction is measurable in the momentum, for the Borel σ-algebra. -/
-@[fun_prop]
-theorem measurable_lightConeFractionLost (P n : Lorentz.Vector) :
-    @Measurable Lorentz.Vector ℝ (borel Lorentz.Vector) inferInstance (lightConeFractionLost P n) :=
-  (continuous_lightConeFractionLost P n).borel_measurable
-
-variable {P n : Lorentz.Vector}
-
-/-- A further system of momentum `r` in the final state lowers the fraction lost by its own
-fraction. -/
-theorem lightConeFractionLost_add (P n p r : Lorentz.Vector) :
-    lightConeFractionLost P n (p + r) = lightConeFractionLost P n p - ⟪r, n⟫ₘ / ⟪P, n⟫ₘ := by
-  rw [lightConeFractionLost_def, lightConeFractionLost_def, ← sub_div, ← sub_sub, map_sub _ (P - p),
-    sub_apply]
-
-/-- Without a final state the target loses its whole momentum. -/
-@[simp]
-theorem lightConeFractionLost_zero (h : ⟪P, n⟫ₘ ≠ 0) : lightConeFractionLost P n 0 = 1 := by
-  rw [lightConeFractionLost_def, sub_zero, div_self h]
-
-/-- A final state with the momentum of the target loses nothing. -/
-@[simp]
-theorem lightConeFractionLost_self (P n : Lorentz.Vector) : lightConeFractionLost P n P = 0 := by
-  simp [lightConeFractionLost_def]
-
-/-- A system with future causal momentum leaves at most the whole momentum of the target. -/
-theorem lightConeFractionLost_le_one (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    {p : Lorentz.Vector} (hp : causallyFollows 0 p) : lightConeFractionLost P n p ≤ 1 := by
-  rw [lightConeFractionLost_def, div_le_one hP]
-  simpa using minkowskiProduct_nonneg_of_causallyFollows hp hn
-
-/-- Adding a system with future causal momentum to `p'` lowers the fraction lost. For the complete
-final state `p` and the target-like system `p'` this is `x ≤ ξ`. -/
-theorem lightConeFractionLost_le_of_causallyFollows (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    {p p' : Lorentz.Vector} (h : causallyFollows p' p) :
-    lightConeFractionLost P n p ≤ lightConeFractionLost P n p' := by
-  rw [lightConeFractionLost_def, lightConeFractionLost_def]
-  refine div_le_div_of_nonneg_right ?_ hP.le
-  have := minkowskiProduct_nonneg_of_causallyFollows (causallyFollows_zero_sub h) hn
-  simp only [map_sub, sub_apply] at this ⊢
-  linarith
-
 /-! ### The spectrum of the final-state sum -/
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
 
-variable (P n) (μ : Measure Ω) (p : Ω → Lorentz.Vector) (a : Ω → E)
+variable (P n : Lorentz.Vector) (μ : Measure Ω) (p : Ω → Lorentz.Vector) (a : Ω → E)
 
 /-- The inclusive spectrum: the weight of the final states of momenta `p ω` in the fraction `x` of
 the target's light-cone momentum missing from them. -/
@@ -163,6 +100,14 @@ theorem partonSpectrum_apply (hx : AEMeasurable (fun ω => lightConeFractionLost
     {s : Set ℝ} (hs : MeasurableSet s) : partonSpectrum P n μ p a s =
       ∫⁻ ω in (fun ω => lightConeFractionLost P n (p ω)) ⁻¹' s, ‖a ω‖ₑ ^ 2 ∂μ := by
   rw [partonSpectrum_def, map_finalStateMeasure_apply hx hs]
+
+/-- The inclusive spectrum is finite exactly when the summed squared amplitude is. -/
+theorem isFiniteMeasure_partonSpectrum_iff
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ) :
+    IsFiniteMeasure (partonSpectrum P n μ p a) ↔ ∫⁻ ω, ‖a ω‖ₑ ^ 2 ∂μ < ∞ :=
+  (Measure.isFiniteMeasure_map_iff
+    (hx.mono_ac (finalStateMeasure_absolutelyContinuous μ a))).trans
+    (isFiniteMeasure_finalStateMeasure_iff μ a)
 
 /-- A lower integral over the inclusive spectrum as a weighted sum over the final states. -/
 theorem lintegral_partonSpectrum (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)

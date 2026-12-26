@@ -32,9 +32,10 @@ not part of the data, since different kernels can act in the same way on the dom
 The physical scheme itself is `FactorizationScheme.physical`, with `Zᵢⱼ = δᵢⱼ δ(1 - z)` and the
 densities that vanish above `x = 1` as its domain.
 
-The kernels act on the momentum fractions `0 < z ≤ 1`, so a change of scheme preserves the support
-of the densities (`FactorizationScheme.transform_eq_zero`). The perturbative expansion of such a
-change, and the inverse change of the coefficient functions, are in
+The kernels act on the momentum fractions `0 < z ≤ 1`, so a change of scheme preserves an upper
+bound on the support of the densities, such as `x ≤ 1` (`FactorizationScheme.transform_eq_zero`).
+The perturbative expansion of such a change, and the inverse change of the coefficient functions,
+are in
 `EpsilonEridani.QFT.Factorization.Theorems.Framework.SchemeChange`.
 
 ## References
@@ -90,8 +91,9 @@ theorem transform_apply (f : Pdf Flavor) (i : Flavor) (x μ2 : ℝ) :
     Z.transform f i x μ2 = ∑ j, convolve (Z.kernel i j μ2) (fun y => f j y μ2) x :=
   Evolution.dglapGenerator_apply _ _ _ _
 
-/-- **A renormalisation preserves the support.** The transformed density at `x` only involves the
-original densities at the fractions `x / z` with `0 < z ≤ 1` and `x ≤ z`. -/
+/-- **A renormalisation does not extend the support to larger `x`.** The transformed density
+vanishes at `x` if the original ones vanish at all fractions `x / z` with `0 < z ≤ 1` and
+`x ≤ z`. -/
 theorem transform_eq_zero {f : Pdf Flavor} {x μ2 : ℝ}
     (h : ∀ j, ∀ z ∈ Ioc (0 : ℝ) 1, x ≤ z → f j (x / z) μ2 = 0) (i : Flavor) :
     Z.transform f i x μ2 = 0 := by
@@ -233,13 +235,20 @@ theorem transform_injective : Function.Injective Z.transform := by
   rw [h, h] at hfg
   exact Subtype.ext (hK.injOn_transform f.property g.property hfg)
 
-/-- **A change of scheme preserves the support.** The transformed density at `x` only involves the
-original densities at the fractions `x / z` with `0 < z ≤ 1` and `x ≤ z`. -/
+/-- **A change of scheme does not extend the support to larger `x`.** The transformed density
+vanishes at `x` if the original ones vanish at all fractions `x / z` with `0 < z ≤ 1` and
+`x ≤ z`. -/
 theorem transform_eq_zero {f : Z.domain} {x μ2 : ℝ}
     (h : ∀ j, ∀ z ∈ Ioc (0 : ℝ) 1, x ≤ z → f.val j (x / z) μ2 = 0) (i : Flavor) :
     Z.transform f i x μ2 = 0 := by
   obtain ⟨K, -, hK⟩ := Z.exists_kernel
   rw [hK, K.transform_eq_zero h]
+
+/-- A change of scheme commutes with positive factors. -/
+theorem transform_smul {c : ℝ} (hc : 0 < c) (f : Z.domain) (hf : c • f.val ∈ Z.domain) :
+    Z.transform ⟨c • f.val, hf⟩ = c • Z.transform f := by
+  obtain ⟨K, -, hK⟩ := Z.exists_kernel
+  rw [hK, hK, K.transform_smul hc]
 
 end
 

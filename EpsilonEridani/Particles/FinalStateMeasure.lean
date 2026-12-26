@@ -49,6 +49,12 @@ theorem restrict_finalStateMeasure_absolutelyContinuous (μ : Measure Ω) (a : �
     (finalStateMeasure μ a).restrict S ≪ μ.restrict S :=
   (finalStateMeasure_absolutelyContinuous μ a).restrict S
 
+/-- The weighted final states have finite total weight exactly when the summed squared amplitude is
+finite. -/
+theorem isFiniteMeasure_finalStateMeasure_iff (μ : Measure Ω) (a : Ω → E) :
+    IsFiniteMeasure (finalStateMeasure μ a) ↔ ∫⁻ ω, ‖a ω‖ₑ ^ 2 ∂μ < ∞ := by
+  rw [finalStateMeasure_def, isFiniteMeasure_withDensity_iff, lt_top_iff_ne_top]
+
 /-- Restricting the weighted final states to a set is weighting the restricted final states. -/
 theorem restrict_finalStateMeasure {μ : Measure Ω} {S : Set Ω} (hS : NullMeasurableSet S μ)
     (a : Ω → E) : (finalStateMeasure μ a).restrict S = finalStateMeasure (μ.restrict S) a :=

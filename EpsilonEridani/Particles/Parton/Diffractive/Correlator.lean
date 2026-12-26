@@ -8,9 +8,8 @@ module
 public import EpsilonEridani.Particles.Parton.Diffractive.Basic
 public import EpsilonEridani.Particles.Parton.PDF.FinalStateSum
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.LightCone
+public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.TargetLike
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
-import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.MomentumTransferBound
-import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
 # Diffractive parton distributions as restricted final-state sums
@@ -36,7 +35,8 @@ Two properties follow from the final-state sum.
 * **Support.** The target-like system and the rest of the final state have future causal momenta.
   Hence the parton carries at most the momentum lost by the target, and the target loses at most all
   of its momentum: `x ≤ ξ ≤ 1`. The states with `x > 0` have `0 < β ≤ 1` and `0 < ξ ≤ 1`. For these
-  states the mass threshold of the target-like system gives `t ≤ 0`.
+  states the mass threshold of the target-like system gives `t ≤ 0`
+  (`IsTargetLike.minkowskiProduct_sub_self_nonpos`).
 * **Reduction.** If target selections partition the final states, the diffractive densities add up
   to the inclusive one at `x = ξ β`, `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ`. Each `Dᵢ` identifies
   its own target-like system.
@@ -45,8 +45,8 @@ The densities of squared matrix elements, `diffractiveDensity` and the inclusive
 those of the physical scheme, and they are non-negative. The reduction is a statement about them.
 The diffractive parton distributions in another scheme are obtained from `diffractiveDensity` by the
 finite renormalisation in `β` that defines the scheme (`PDF.FactorizationScheme`), which is the same
-at every `(ξ, t)` and for every target selection. They have the same support, but non-negativity is
-only asserted in the physical scheme.
+at every `(ξ, t)` and for every target selection. They also vanish outside the physical region
+`0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`, but non-negativity is only asserted in the physical scheme.
 
 The change of scheme acts at fixed `(ξ, t)`, which is a null set for the spectrum, so it acts on a
 chosen version of the density (`DiffractiveDensityVersion`).
@@ -56,8 +56,7 @@ and the states with `x < 0` belong to the antiquark distribution.
 
 ## Main definitions
 
-* `IsTargetLike`, `TargetSelection`: a target-like part of a final state, and the final states
-  selected by one.
+* `TargetSelection`: the final states selected by a target-like part of momentum `P'`.
 * `diffractiveVariables P n p' p`: the triple `(β, ξ, t)` of a final state of momentum `p` with
   target-like momentum `p'`.
 * `diffractiveSpectrum`, `diffractiveDensity`: the diffractive measure in `(β, ξ, t)` and its
@@ -69,12 +68,11 @@ and the states with `x < 0` belong to the antiquark distribution.
 
 ## Main results
 
-* `IsTargetLike.minkowskiProduct_sub_self_nonpos`: the momentum transfer satisfies `t ≤ 0`.
 * `ae_mem_diffractiveRegion_diffractiveSpectrum`: the support of the quark part of the spectrum.
 * `DiffractivePartonDistributions.isPartonDensity_slice_ofFinalStates_physical`: in the physical
   scheme the distributions at fixed `(ξ, t)` are parton densities in `β`.
-* `sum_map_restrict_diffractiveSpectrum`, `ae_hasSum_integral_quarkDensity`: the reduction to the
-  inclusive distribution, for the measures and for the densities.
+* `sum_map_restrict_diffractiveSpectrum`, `ae_hasSum_integral_diffractiveDensity`: the reduction
+  to the inclusive distribution, for the measures and for the densities.
 * `restrictedQuarkBilocal_inter_preimage_eq_setIntegral`: the restricted light-cone correlator is
   the Fourier transform of the diffractive spectrum, at every set of values of `(ξ, t)`.
 
@@ -95,65 +93,12 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.Diffractive
 
 open MeasureTheory Lorentz.Vector Set PDF
+open QFT.Scattering.DIS.Diffractive.Kinematics (IsTargetLike)
 open scoped ENNReal Function InnerProductSpace
 
-/-! ### Target-like systems -/
+/-! ### Selections of final states -/
 
 variable {P n : Lorentz.Vector}
-
-/-- The momentum `p'` is that of a target-like part of a final state of total momentum `p`, for a
-massive target of momentum `P`. It is future causal, as is the momentum `p - p'` of the rest of the
-final state, and its invariant mass squared lies between that of the target and `maxSqMass`. For
-`maxSqMass = P²` the system has the mass of the target, as when the target is found again as
-itself. -/
-structure IsTargetLike (P : Lorentz.Vector) (maxSqMass : ℝ) (p' p : Lorentz.Vector) : Prop where
-  /-- The target is massive. -/
-  target_pos : 0 < ⟪P, P⟫ₘ
-  /-- The target-like system has a future causal momentum. -/
-  causallyFollows_zero : causallyFollows 0 p'
-  /-- The target-like system is part of the final state: the rest has a future causal momentum. -/
-  causallyFollows_total : causallyFollows p' p
-  /-- The target-like system is at least as heavy as the target. -/
-  target_le : ⟪P, P⟫ₘ ≤ ⟪p', p'⟫ₘ
-  /-- The target-like system is at most as heavy as the selection allows. -/
-  le_maxSqMass : ⟪p', p'⟫ₘ ≤ maxSqMass
-
-/-- When the maximal mass is that of the target, the target-like system has the target's mass. -/
-theorem IsTargetLike.minkowskiProduct_self_eq {p' p : Lorentz.Vector}
-    (h : IsTargetLike P ⟪P, P⟫ₘ p' p) : ⟪p', p'⟫ₘ = ⟪P, P⟫ₘ :=
-  h.le_maxSqMass.antisymm h.target_le
-
-open QFT.Scattering.DIS.Kinematics (DisKinematics) in
-open QFT.Scattering.DIS.Diffractive.Kinematics in
-/-- **The momentum transfer to a target-like system is non-positive**, `t = (P - p')² ≤ 0`, when the
-target does not gain light-cone momentum. -/
-theorem IsTargetLike.minkowskiProduct_sub_self_nonpos {maxSqMass : ℝ} {p' p : Lorentz.Vector}
-    (h : IsTargetLike P maxSqMass p' p) (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    (hξ : 0 ≤ lightConeFractionLost P n p') : ⟪P - p', P - p'⟫ₘ ≤ 0 := by
-  set ξ := lightConeFractionLost P n p' with hξdef
-  have hn0 : n ≠ 0 := fun h0 => by simp [h0] at hP
-  have horth : ⟪n, P - p' - ξ • P⟫ₘ = 0 := by
-    rw [minkowskiProduct_symm, map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul, hξdef,
-      lightConeFractionLost_def, div_mul_cancel₀ _ hP.ne', sub_self]
-  -- `P - p' - ξ P` is orthogonal to the light-cone direction, so its square is non-positive.
-  have hw := minkowskiProduct_self_nonpos_of_causal_of_orthogonal _
-    (causallyFollows_zero_iff.1 hn).1 hn0 horth
-  -- At `ξ = 1` the vector `P - p' - ξ P` is `-p'`, whose square is positive.
-  have hξ1 : ξ < 1 := (lightConeFractionLost_le_one hn hP h.causallyFollows_zero).lt_of_ne
-    fun (h1 : ξ = 1) => by
-      have hneg : P - p' - ξ • P = -p' := by rw [h1]; module
-      rw [hneg] at hw
-      simp only [map_neg, _root_.neg_apply, neg_neg] at hw
-      exact (h.target_pos.trans_le h.target_le).not_ge hw
-  let K : DisKinematics Lorentz.Vector := ⟨P, p', 0, 0, 0, by simp⟩
-  have hM := h.target_pos.le
-  have hMY := hM.trans h.target_le
-  have ht := tMom_nonpos (g := (minkowskiProduct (d := 3)).toBilinForm) K (M := √⟪P, P⟫ₘ)
-    (MY := √⟪p', p'⟫ₘ) hξ1 (by simp [K, Real.sq_sqrt hM])
-    (by simp [K, MY2_def, Real.sq_sqrt hMY]) (by simpa [K, deltaLost_def] using hw) hξ (by
-      rw [Real.sq_sqrt hM, Real.sq_sqrt hMY]
-      exact (mul_le_of_le_one_left hM (sub_le_self 1 hξ)).trans h.target_le)
-  simpa [K, tMom_def, deltaLost_def] using ht
 
 /-- A selection of the final states that contain an identified target-like system. The final states
 are a measure space `(Ω, μ)` with total momenta `p`, the target has momentum `P`, and `maxSqMass` is
@@ -296,6 +241,17 @@ theorem diffractiveSpectrum_apply
   rw [diffractiveSpectrum_def, restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet,
     map_finalStateMeasure_apply hv hs]
 
+/-- The diffractive spectrum is finite exactly when the squared amplitude summed over the selected
+final states is. -/
+theorem isFiniteMeasure_diffractiveSpectrum_iff
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      (μ.restrict T.states)) :
+    IsFiniteMeasure (diffractiveSpectrum n a T) ↔ ∫⁻ ω in T.states, ‖a ω‖ₑ ^ 2 ∂μ < ∞ := by
+  rw [diffractiveSpectrum_def, Measure.isFiniteMeasure_map_iff
+      (hv.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ a T.states)),
+    restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet,
+    isFiniteMeasure_finalStateMeasure_iff]
+
 /-- A lower integral over the diffractive spectrum as a weighted sum over the selected final
 states. -/
 theorem lintegral_diffractiveSpectrum
@@ -346,7 +302,7 @@ theorem measurable_diffractiveDensity : Measurable (diffractiveDensity n a T) :=
 
 /-- In the product with the diffractive density, the absolute value of the Jacobian `1 / ξ` between
 `x` and `β` may be dropped, since the density vanishes unless `ξ > 0`. -/
-theorem abs_inv_mul_diffractiveDensity (x : ℝ) (q : ℝ × ℝ) :
+private theorem abs_inv_mul_diffractiveDensity (x : ℝ) (q : ℝ × ℝ) :
     |q.1⁻¹| * diffractiveDensity n a T (x / q.1, q) =
       q.1⁻¹ * diffractiveDensity n a T (x / q.1, q) := by
   by_cases hq : (x / q.1, q) ∈ diffractiveRegion
@@ -615,7 +571,7 @@ ones at `β = x / ξ`, integrated over `ξ` and `t`:
 `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every `x`. The factor `1 / ξ` converts the
 density in `β` into a density in `x`. Both sides are densities of squared matrix elements, that is
 parton densities in the physical scheme. -/
-theorem ae_hasSum_integral_quarkDensity [Countable ι] (hn : causallyFollows 0 n)
+theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollows 0 n)
     (hP : 0 < ⟪P, n⟫ₘ) (hdisj : Pairwise (AEDisjoint μ on fun i => (T i).states))
     (hcover : ∀ᵐ ω ∂μ, ∃ i, ω ∈ (T i).states)
     (hv : ∀ i, AEMeasurable (fun ω => diffractiveVariables P n ((T i).momentum ω) (p ω))
@@ -659,8 +615,8 @@ theorem ae_hasSum_integral_quarkDensity [Countable ι] (hn : causallyFollows 0 n
     (.of_forall (inv_mul_diffractiveDensity_nonneg n a (T i) x))
     (Measurable.aestronglyMeasurable (by fun_prop))
 
-/-- The reduction to the inclusive parton density, `ae_hasSum_integral_quarkDensity`, for a finite
-partition of the final states. -/
+/-- The reduction to the inclusive parton density, `ae_hasSum_integral_diffractiveDensity`, for a
+finite partition of the final states. -/
 theorem quarkDensity_ae_eq_sum_integral [Fintype ι] (hn : causallyFollows 0 n)
     (hP : 0 < ⟪P, n⟫ₘ) (hdisj : Pairwise (AEDisjoint μ on fun i => (T i).states))
     (hcover : ∀ᵐ ω ∂μ, ∃ i, ω ∈ (T i).states)
@@ -671,7 +627,7 @@ theorem quarkDensity_ae_eq_sum_integral [Fintype ι] (hn : causallyFollows 0 n)
     (hac : ∀ i, (diffractiveSpectrum n a (T i)).restrict diffractiveRegion ≪ volume) :
     ∀ᵐ x, quarkDensity P n μ p a x =
       ∑ i, ∫ q : ℝ × ℝ, q.1⁻¹ * diffractiveDensity n a (T i) (x / q.1, q) := by
-  filter_upwards [ae_hasSum_integral_quarkDensity hn hP hdisj hcover hv hx hac] with x hx
+  filter_upwards [ae_hasSum_integral_diffractiveDensity hn hP hdisj hcover hv hx hac] with x hx
   exact hx.unique (hasSum_fintype _)
 
 /-! ### The operator matrix element -/
