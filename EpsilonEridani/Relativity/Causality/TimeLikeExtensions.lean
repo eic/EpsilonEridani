@@ -25,8 +25,9 @@ to the ambient space.
 The open future time cone is convex (`convex_setOf_norm_spatialPart_lt_timeComponent`).
 The segment between two timelike vectors in a common time cone stays timelike
 (`norm_spatialPart_lineMap_lt_abs_timeComponent`).
-The reflection in a space-like vector keeps a timelike vector in its time cone
-(`timeComponent_reflection_pos`).
+The reflection in a space-like vector keeps a future-directed timelike vector future-directed
+(`timeComponent_reflection_pos`). The difference of two distinct vectors on the same forward mass
+shell is space-like (`minkowskiProduct_sub_self_neg`).
 -/
 
 public section
@@ -113,6 +114,20 @@ theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫
       ((minkowskiProduct_reflection_reflection e p p).symm ▸ hp))).mp hpR with h | h
   · exact h.2
   · exact absurd h.1 hp0.not_gt
+
+/-- The difference of two distinct future-directed timelike vectors of equal Minkowski square is
+space-like: it is orthogonal to their sum, which is timelike. -/
+theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hp0 : 0 < p.timeComponent) (hq0 : 0 < q.timeComponent)
+    (hne : p ≠ q) : ⟪p - q, p - q⟫ₘ < 0 := by
+  have hprod : 0 < ⟪p, q⟫ₘ := (minkowskiProduct_pos_iff_of_timeLike
+    ((timeLike_iff_norm_sq_pos _).mpr hp) ((timeLike_iff_norm_sq_pos _).mpr (hpq ▸ hp))).mpr
+      (Or.inl ⟨hp0, hq0⟩)
+  refine minkowskiProduct_self_neg_of_timeLike_orthogonal (u := p + q)
+    ((timeLike_iff_norm_sq_pos _).mpr ?_) (sub_ne_zero.mpr hne) ?_
+  · rw [minkowskiProduct_add_self]
+    linarith
+  · rw [add_comm, minkowskiProduct_add_sub_eq, hpq, sub_self]
 
 /-- A null vector orthogonal to a timelike vector must vanish. -/
 theorem eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal {d : ℕ}

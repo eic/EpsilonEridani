@@ -245,12 +245,8 @@ local notation "N" => diracMassShellNumerator K.p T.mass
 /-- A vertex sandwiched between the mass-shell numerators, `(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`, as a
 real-bilinear map of `v` and `w` that is linear in the vertex. -/
 def vertexSandwich : (Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) →ₗ[ℝ]
-    Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ where
-  toFun Γ := Γ.compr₂ (LinearMap.mulLeftRight ℝ (N', N))
-  map_add' Γ Γ' := LinearMap.ext₂ fun v w => by
-    simp only [LinearMap.compr₂_apply, LinearMap.add_apply, map_add]
-  map_smul' c Γ := LinearMap.ext₂ fun v w => by
-    simp only [LinearMap.compr₂_apply, LinearMap.smul_apply, map_smul, RingHom.id_apply]
+    Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ :=
+  LinearMap.compRight ℝ (LinearMap.compRight ℝ (LinearMap.mulLeftRight ℝ (N', N)))
 
 theorem vertexSandwich_apply (Γ : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ)
     (v w : Vector 3) : vertexSandwich K Γ v w = N' * Γ v w * N := (rfl)
@@ -617,8 +613,8 @@ spin-half decomposition with coefficients the values of `F` at `Q² = K.Q2`, and
 That the coefficients depend on the transition only through `Q²`, that the four structures
 exhaust the symmetric tensors allowed by covariance, parity, time reversal and hermiticity, and
 the continuity, are part of this definition. The first two follow from the symmetries of the
-matrix elements (`isCovariantVertex_iff`), the continuity does not. The matrix elements fix
-`gffA` and `gffCbar` at every `Q²` and `gffB`, `gffC` at every `Q² ≠ 0`; the continuity of
+matrix elements (`hasEnergyMomentumSymmetries_iff`), the continuity does not. The matrix elements
+fix `gffA` and `gffCbar` at every `Q²` and `gffB`, `gffC` at every `Q² ≠ 0`; the continuity of
 `gffB` and `gffC` is what fixes their values at `Q² = 0`, which no matrix element sees. -/
 def HasFormFactors
     (Θ : ι → ElasticKinematics T 3 → Vector 3 → Vector 3 → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ)

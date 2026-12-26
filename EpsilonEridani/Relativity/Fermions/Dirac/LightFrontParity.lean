@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Relativity.Fermions.Dirac.Reflection
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Mathematics.Algebra.Group.Basic
-import TauCeti.Algebra.Ring.Commute
 
 /-!
 # Spin action of light-front parity
@@ -109,9 +108,11 @@ theorem transverseReflectionSpin_mul_gamma5_mul {n : EuclideanSpace ℝ (Fin 2)}
 /-- The transverse spin representative commutes with `γ⁰` for every transverse normal. -/
 theorem transverseReflectionSpin_commute_gamma_inl_zero (n : EuclideanSpace ℝ (Fin 2)) :
     Commute (transverseReflectionSpin n) (gamma (Sum.inl 0)) := by
-  rw [transverseReflectionSpin_def, reflectionSpin_apply]
-  exact TauCeti.commute_mul_of_mul_eq_neg_mul (by
-    rw [gamma_inl_zero_mul_gammaMatrix_ofLightFront_zero_zero, neg_neg]) (gamma5_mul_gamma _)
+  have h : ⟪ofLightFront 0 0 n, Lorentz.Vector.basis (Sum.inl 0)⟫ₘ = 0 := by
+    rw [minkowskiProduct_symm]
+    simp [ofLightFront_inl]
+  simpa [transverseReflectionSpin_def, gammaMatrix_basis] using
+    commute_reflectionSpin_gammaMatrix h
 
 /-- The transverse spin reflection is invariant under conjugation by `γ⁰`. Together with
 `chiralAdjoint_transverseReflectionSpin`, this gives its invariance under the Dirac adjoint. -/

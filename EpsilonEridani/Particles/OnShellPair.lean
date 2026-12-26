@@ -286,20 +286,15 @@ lemma reflect_eq_self (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, 
   have hp := K.minkowskiProduct_p_eq_zero_of_spectator hPe hΔe
   have hp' := K.minkowskiProduct_pPrime_eq_zero_of_spectator hPe hΔe
   rw [minkowskiProduct_symm] at hp hp'
-  exact OnShellPair.ext (LinearMap.BilinForm.reflection_apply_of_orthogonal η e _ hp)
-    (LinearMap.BilinForm.reflection_apply_of_orthogonal η e _ hp')
+  exact OnShellPair.ext (reflection_eq_self_of_orthogonal hp) (reflection_eq_self_of_orthogonal hp')
 
 /-- When the transfer `Δ` is not null, the reflection in it exchanges the two momenta. -/
 lemma reflect_delta (hΔ : ⟪K.delta, K.delta⟫ₘ ≠ 0) : K.reflect K.delta = K.swap := by
   have h := K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self.symm
   rw [delta_def] at hΔ
   refine OnShellPair.ext ?_ ?_
-  · rw [p_reflect, delta_def, p_swap]
-    exact LinearMap.BilinForm.reflection_sub_apply_right η
-      isSymm_toBilinForm_minkowskiProduct h hΔ
-  · rw [pPrime_reflect, delta_def, pPrime_swap]
-    exact LinearMap.BilinForm.reflection_sub_apply_left η
-      isSymm_toBilinForm_minkowskiProduct h hΔ
+  · rw [p_reflect, delta_def, p_swap, reflection_sub_right h hΔ]
+  · rw [pPrime_reflect, delta_def, pPrime_swap, reflection_sub_left h hΔ]
 
 end Reflection
 

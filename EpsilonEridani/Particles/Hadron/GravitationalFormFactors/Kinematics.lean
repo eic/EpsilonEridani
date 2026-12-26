@@ -151,28 +151,19 @@ theorem sq_mass_le_minkowskiProduct_p_pPrime : T.mass ^ 2 ≤ ⟪K.p, K.pPrime�
 theorem tMom_nonpos : K.tMom ≤ 0 := by
   linarith [K.sq_mass_le_minkowskiProduct_p_pPrime, K.minkowskiProduct_p_pPrime_eq]
 
+/-- Off the forward direction the momentum transfer is space-like, `Δ² < 0`. -/
+theorem minkowskiProduct_delta_self_neg (h : K.p ≠ K.pPrime) : ⟪K.delta, K.delta⟫ₘ < 0 := by
+  rw [delta_def]
+  exact minkowskiProduct_sub_self_neg
+    (by rw [K.minkowskiProduct_pPrime_self]; positivity [T.mass_pos])
+    K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self.symm K.timeComponent_pPrime_pos
+    K.timeComponent_p_pos h.symm
+
 /-- The momentum transfer vanishes exactly in the forward direction: `t = 0 ↔ p = p'`. -/
 theorem tMom_eq_zero_iff : K.tMom = 0 ↔ K.p = K.pPrime := by
   refine ⟨fun ht => ?_, fun h => by simp [tMom_def, delta_def, h]⟩
-  have hM := T.mass_pos
-  have heq : ⟪K.p, K.pPrime⟫ₘ = √⟪K.p, K.p⟫ₘ * √⟪K.pPrime, K.pPrime⟫ₘ := by
-    rw [K.minkowskiProduct_p_pPrime_eq, ht, K.minkowskiProduct_p_self,
-      K.minkowskiProduct_pPrime_self, Real.sqrt_sq hM.le]
-    ring
-  -- equality in reverse Cauchy–Schwarz makes the momenta proportional, and the common mass
-  -- shell fixes the factor to one
-  have hp : ⟪K.p, K.p⟫ₘ ≠ 0 := by rw [K.minkowskiProduct_p_self]; positivity
-  have hp' : ⟪K.pPrime, K.pPrime⟫ₘ ≠ 0 := by rw [K.minkowskiProduct_pPrime_self]; positivity
-  have hpp := K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self
-  obtain ⟨μ, hμ, h | h⟩ := (minkowskiProduct_eq_iff_of_causallyFollows K.causallyFollows_zero_p
-    K.causallyFollows_zero_pPrime).mp heq
-  · exact (eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul hμ hp hpp.symm h).symm
-  · exact eq_of_nonneg_of_minkowskiProduct_self_eq_of_eq_smul hμ hp' hpp h
-
-/-- Off the forward direction the momentum transfer is space-like, `Δ² < 0`. -/
-theorem minkowskiProduct_delta_self_neg (h : K.p ≠ K.pPrime) : ⟪K.delta, K.delta⟫ₘ < 0 := by
-  rw [K.minkowskiProduct_delta_self_eq]
-  exact lt_of_le_of_ne K.tMom_nonpos fun ht => h (K.tMom_eq_zero_iff.mp ht)
+  by_contra h
+  exact (K.minkowskiProduct_delta_self_neg h).ne (K.tMom_def ▸ ht)
 
 /-- The non-negative momentum-transfer variable `Q² = -t ≥ 0`, in which the gravitational form
 factors are written. -/
@@ -349,8 +340,6 @@ lemma Q2_swap : K.swap.Q2 = K.Q2 :=
 
 section Reflection
 
-local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := d))
-
 /-- The reflection of an elastic transition in the hyperplane orthogonal to a space-like vector
 `e`: both momenta are reflected, and they keep positive energy because `e` is space-like. -/
 def reflect (e : Vector d) (he : ⟪e, e⟫ₘ < 0) : ElasticKinematics T d where
@@ -391,15 +380,6 @@ lemma reflect_delta (hΔ : ⟪K.delta, K.delta⟫ₘ < 0) : K.reflect K.delta h�
   have h := K.toOnShellPair.reflect_delta hΔ.ne
   exact ElasticKinematics.ext (congrArg OnShellPair.p h) (congrArg OnShellPair.pPrime h)
 
-/-- The difference of two distinct momenta on the forward mass shell is space-like, so the
-reflection in it is available to `reflect`. -/
-private lemma minkowskiProduct_sub_self_neg {p q : Vector d} (hp : ⟪p, p⟫ₘ = T.mass ^ 2)
-    (hq : ⟪q, q⟫ₘ = T.mass ^ 2) (hp0 : 0 < p.timeComponent) (hq0 : 0 < q.timeComponent)
-    (hpq : p ≠ q) : ⟪p - q, p - q⟫ₘ < 0 := by
-  let K₀ : ElasticKinematics T d := ⟨⟨q, p, hq, hp⟩, hq0, hp0⟩
-  have h := K₀.minkowskiProduct_delta_self_neg hpq.symm
-  rwa [delta_def] at h
-
 /-- **Transitivity on the transitions of given `Q²`.** Two elastic transitions of a target have the
 same `Q²` exactly when they are related by a sequence of reflections in space-like vectors. -/
 theorem reflTransGen_reflect_iff_Q2_eq {K K' : ElasticKinematics T d} :
@@ -413,35 +393,33 @@ theorem reflTransGen_reflect_iff_Q2_eq {K K' : ElasticKinematics T d} :
       obtain ⟨e, he, rfl⟩ := h
       rw [ih, Q2_reflect]
   intro hQ
-  have hη := isSymm_toBilinForm_minkowskiProduct (d := d)
   -- a first reflection matches the incoming momenta
   obtain ⟨K₁, h₁, hp, hQ₁⟩ : ∃ K₁ : ElasticKinematics T d,
       Relation.ReflTransGen (fun K₁ K₂ : ElasticKinematics T d => ∃ e he, K₂ = K₁.reflect e he)
         K K₁ ∧ K₁.p = K'.p ∧ K₁.Q2 = K'.Q2 := by
     by_cases hp : K.p = K'.p
     · exact ⟨K, .refl, hp, hQ⟩
-    have he := minkowskiProduct_sub_self_neg K.minkowskiProduct_p_self K'.minkowskiProduct_p_self
-      K.timeComponent_p_pos K'.timeComponent_p_pos hp
+    have hpp := K.minkowskiProduct_p_self.trans K'.minkowskiProduct_p_self.symm
+    have he := minkowskiProduct_sub_self_neg
+      (by rw [K.minkowskiProduct_p_self]; positivity [T.mass_pos]) hpp K.timeComponent_p_pos
+      K'.timeComponent_p_pos hp
     refine ⟨K.reflect _ he, .single ⟨_, he, rfl⟩, ?_, by rw [Q2_reflect, hQ]⟩
-    rw [toOnShellPair_reflect, p_reflect]
-    exact LinearMap.BilinForm.reflection_sub_apply_left η hη
-      (K.minkowskiProduct_p_self.trans K'.minkowskiProduct_p_self.symm) he.ne
+    rw [toOnShellPair_reflect, p_reflect, reflection_sub_left hpp he.ne]
   refine h₁.trans ?_
   by_cases hp' : K₁.pPrime = K'.pPrime
   · rw [ElasticKinematics.ext hp hp']
   -- a second one, orthogonal to the incoming momentum, matches the outgoing momenta
-  have he := minkowskiProduct_sub_self_neg K₁.minkowskiProduct_pPrime_self
-    K'.minkowskiProduct_pPrime_self K₁.timeComponent_pPrime_pos K'.timeComponent_pPrime_pos hp'
+  have hpp := K₁.minkowskiProduct_pPrime_self.trans K'.minkowskiProduct_pPrime_self.symm
+  have he := minkowskiProduct_sub_self_neg
+    (by rw [K₁.minkowskiProduct_pPrime_self]; positivity [T.mass_pos]) hpp
+    K₁.timeComponent_pPrime_pos K'.timeComponent_pPrime_pos hp'
   have horth : ⟪K₁.pPrime - K'.pPrime, K₁.p⟫ₘ = 0 := by
     have h1 := K₁.minkowskiProduct_p_pPrime_eq_add_Q2
     have h2 := K'.minkowskiProduct_p_pPrime_eq_add_Q2
     rw [minkowskiProduct_symm, map_sub, h1, hp, h2, hQ₁, sub_self]
   refine .single ⟨_, he, ElasticKinematics.ext ?_ ?_⟩
-  · rw [toOnShellPair_reflect, p_reflect]
-    exact hp.symm.trans (LinearMap.BilinForm.reflection_apply_of_orthogonal η _ _ horth).symm
-  · rw [toOnShellPair_reflect, pPrime_reflect]
-    exact (LinearMap.BilinForm.reflection_sub_apply_left η hη
-      (K₁.minkowskiProduct_pPrime_self.trans K'.minkowskiProduct_pPrime_self.symm) he.ne).symm
+  · rw [toOnShellPair_reflect, p_reflect, reflection_eq_self_of_orthogonal horth, hp]
+  · rw [toOnShellPair_reflect, pPrime_reflect, reflection_sub_left hpp he.ne]
 
 end Reflection
 

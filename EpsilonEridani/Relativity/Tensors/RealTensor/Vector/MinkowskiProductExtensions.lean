@@ -36,7 +36,10 @@ declaration order, the file contains:
   `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
 * the invariance `⟪R v, R w⟫ₘ = ⟪v, w⟫ₘ` of the Minkowski product under the reflection
-  `LinearMap.BilinForm.reflection` in a vector (`minkowskiProduct_reflection_reflection`);
+  `LinearMap.BilinForm.reflection` in a vector (`minkowskiProduct_reflection_reflection`), and the
+  values of the reflection on the vector itself, on a vector orthogonal to it, and, for the
+  reflection in the difference of two vectors of equal square, on these vectors (`reflection_self`,
+  `reflection_eq_self_of_orthogonal`, `reflection_sub_left`, `reflection_sub_right`);
 * the preservation of the Minkowski bilinear form by isometries of its quadratic form
   (`EpsilonEridani.minkowskiQuadraticForm`, `EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
 * the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
@@ -154,6 +157,35 @@ theorem minkowskiProduct_reflection_reflection {d : ℕ} (e v w : Vector d) :
   have h := LinearMap.BilinForm.isOrthogonal_reflection _
     EpsilonEridani.isSymm_toBilinForm_minkowskiProduct e v w
   rwa [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply] at h
+
+/-- The reflection in a non-null vector reverses it. -/
+theorem reflection_self {d : ℕ} {e : Vector d} (he : ⟪e, e⟫ₘ ≠ 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e e = -e :=
+  LinearMap.BilinForm.reflection_apply_self _ e (by rwa [ContinuousLinearMap.toBilinForm_apply])
+
+/-- The reflection in a vector fixes every vector orthogonal to it. -/
+theorem reflection_eq_self_of_orthogonal {d : ℕ} {e v : Vector d} (h : ⟪e, v⟫ₘ = 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e v = v :=
+  LinearMap.BilinForm.reflection_apply_of_orthogonal _ e v
+    (by rwa [ContinuousLinearMap.toBilinForm_apply])
+
+/-- For `u` and `u'` of equal Minkowski square with non-null difference, the reflection in `u - u'`
+sends `u` to `u'`. -/
+theorem reflection_sub_left {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
+    (hd : ⟪u - u', u - u'⟫ₘ ≠ 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm (u - u') u = u' := by
+  refine LinearMap.BilinForm.reflection_sub_apply_left _
+    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct ?_ ?_ <;>
+  simpa only [ContinuousLinearMap.toBilinForm_apply]
+
+/-- For `u` and `u'` of equal Minkowski square with non-null difference, the reflection in `u - u'`
+sends `u'` to `u`. -/
+theorem reflection_sub_right {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
+    (hd : ⟪u - u', u - u'⟫ₘ ≠ 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm (u - u') u' = u := by
+  refine LinearMap.BilinForm.reflection_sub_apply_right _
+    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct ?_ ?_ <;>
+  simpa only [ContinuousLinearMap.toBilinForm_apply]
 
 /-- The quadratic form obtained by evaluating the Minkowski product on the diagonal. -/
 def _root_.EpsilonEridani.minkowskiQuadraticForm {d : ℕ} : QuadraticForm ℝ (Vector d) :=
@@ -507,10 +539,15 @@ theorem bilinMap_eq_zero_of_orthogonal {d : ℕ} {M : Type*} [AddCommMonoid M] [
     {D : Lorentz.Vector d →ₗ[ℝ] Lorentz.Vector d →ₗ[ℝ] M} (hD : ∀ v w, D v w = D w v)
     (u : Fin (d + 1) → Lorentz.Vector d) (hu0 : ∀ i, ⟪u i, u i⟫ₘ ≠ 0)
     (hu : ∀ i j, i < j → ⟪u i, u j⟫ₘ = 0) (h : ∀ i j, i ≤ j → D (u i) (u j) = 0) : D = 0 := by
-  have hli : LinearIndependent ℝ u :=
-    LinearMap.BilinForm.linearIndependent_of_iIsOrtho (B := minkowskiProduct.toBilinForm)
-      (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => hij.lt_or_gt.elim (hu i j) fun hji =>
-        (minkowskiProduct_symm _ _).trans (hu j i hji)) hu0
+  have hli : LinearIndependent ℝ u := by
+    refine LinearMap.BilinForm.linearIndependent_of_iIsOrtho (B := minkowskiProduct.toBilinForm)
+      (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_) fun i => ?_
+    · rw [ContinuousLinearMap.toBilinForm_apply]
+      rcases hij.lt_or_gt with hij | hji
+      · exact hu i j hij
+      · rw [minkowskiProduct_symm, hu j i hji]
+    · rw [ContinuousLinearMap.toBilinForm_apply]
+      exact hu0 i
   let b := basisOfLinearIndependentOfCardEqFinrank hli
     (by rw [Lorentz.Vector.finrank_eq, Fintype.card_fin, add_comm])
   have hb (i : Fin (d + 1)) : b i = u i := by simp [b]
