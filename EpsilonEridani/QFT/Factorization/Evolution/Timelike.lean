@@ -221,35 +221,39 @@ variable {c} in
 transposed moment-space system.** Let `f` solve the generator equation of
 `loTimelikeKernelMatrix c` with running coupling `αs`, for instance the fragmentation functions
 `D h` into one hadron of a solution of `IsLOTimelikeDGLAPLogScaleEquation`, and let `S` be a
-moment-space system with log-scale coupling `τ ↦ αs(e^τ)` whose matrix at the index `n ≥ 1` is
-`flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the Mellin index `n + 1`. Suppose that at
-every log scale the moment integrands `z ^ n f_j(z)` are integrable on `(0, 1]`, the Mellin
-integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `n + 1`, and the moment integrand of
-the right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable bound locally
-uniformly in the scale. Then the `n`-th moment vector `momentVector f n`,
+moment-space system with log-scale coupling `τ ↦ αs(e^τ)` whose matrix at the index `n` is
+`flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the Mellin index `n + 1`. Suppose that at an
+order `1 ≤ k ≤ n` and every log scale the moment integrands `z ^ k f_j(z)` are integrable on
+`(0, 1]`, the Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `k + 1`, and
+`z ^ k` times the right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable
+bound locally uniformly in the scale. Then the `n`-th moment vector `momentVector f n`,
 `τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S` at index `n`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix
     {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs f) {n : ℕ}
-    (hn : 1 ≤ n) {S : DglapMomentSystem (Species Flavor)}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs f) {k n : ℕ}
+    (hk : 1 ≤ k) (hkn : k ≤ n) {S : DglapMomentSystem (Species Flavor)}
     (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
     (hS : S.gamma n = flavorBlindMatrix (gammaQQ c (n + 1)) (gammaGQ c (n + 1))
       (gammaQG c (n + 1)) (gammaGG c (n + 1)))
-    (hint : ∀ j τ, IntegrableOn (fun z => z ^ n * f j z (Real.exp τ)) (Ioc 0 1))
+    (hint : ∀ j τ, IntegrableOn (fun z => z ^ k * f j z (Real.exp τ)) (Ioc 0 1))
     (hplus : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
-      (fun z => (1 - z)⁻¹) (fun z => f j z (Real.exp τ)) (n + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
+      (fun z => (1 - z)⁻¹) (fun z => f j z (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
     (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs f i z s| ≤ bound z) :
+        |z ^ k * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs f i z s| ≤ bound z) :
     IsMomentSolution S n (momentVector f n) := by
-  refine hf.isMomentSolution_momentVector le_rfl hα hint hbound fun τ => ?_
+  refine hf.isMomentSolution_momentVector hkn hα hint hbound fun τ => ?_
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
   have hfconv (t : Species Flavor) :
       Convolution.MellinDisConvergent (fun w => f t w (Real.exp τ)) ((n + 1 : ℕ) : ℂ) := by
     rw [hcast]
-    exact Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ)
+    exact Convolution.mellinDisConvergent_natCast_add_one_iff.mpr
+      (Convolution.integrableOn_pow_mul_of_le hkn (hint t τ))
   have hmellin := mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast c (n := n + 1)
-    (by omega) hfconv fun t => by rw [hcast]; exact hplus t τ
+    (by omega) hfconv fun t => by
+      rw [hcast]
+      exact CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus t τ)
+        (by simpa using hkn)
   rw [hcast] at hmellin
   rw [hS]
   exact hmellin
@@ -288,7 +292,7 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
   refine sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two c hnf (S := S) (hSγ _)
     (fun h => ?_) hQ2₀ hQ2 h₀ i
   have key := (hD.isDGLAPGeneratorLogScaleEquation h
-    ).isMomentSolution_momentVector_loTimelikeKernelMatrix le_rfl (S := S) hSα
+    ).isMomentSolution_momentVector_loTimelikeKernelMatrix le_rfl le_rfl (S := S) hSα
     ((hSγ _).trans (by rw [h2])) (by simpa only [pow_one] using hint h)
     (by rw [h2]; exact hplus h) (by simpa only [pow_one] using hbound h)
   -- The moment vector of `D h` is its family of `z`-moments.

@@ -6,10 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Ratio
-public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+public import EpsilonEridani.QFT.Factorization.Evolution.Uniqueness
 import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.MulExtensions
-import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 
 /-!
 # The difference theorem for the evolution of nuclear parton densities
@@ -46,24 +45,24 @@ momentum fractions in `(0, 1]`. For a nucleus it is imposed in the per-nucleus v
   (`integral_pow_mul_perNucleon_eq_momentEvolution_loMomentSystem_mulVec`).
 * **No modification at one scale means none at any scale.** Let the densities of a nucleus and of
   the free nucleon solve the leading-order equation within the domain of its generator
-  (`IsLODGLAPSolution`). If they agree almost everywhere at one scale, then
+  (`IsDGLAPSolution`). If they agree almost everywhere at one scale, then
   `f_i^A(x, Q²) = f_i^N(x, Q²)` for every flavour, momentum fraction and scale
-  (`perNucleon_eq_freeNucleon_of_isLODGLAPSolution`), and the modification ratio is one wherever
-  the free-nucleon density does not vanish
-  (`modificationRatio_eq_one_of_ne_zero_of_isLODGLAPSolution`).
-  Two steps give this. The first is in moment space, where a density is seen only up to null sets:
-  densities of two nuclei that agree almost everywhere at one scale agree almost everywhere at
-  every scale at which their `k`-th moments converge, where `k` is the order from which on the
-  moments are assumed to evolve (`perNucleon_ae_eq_of_isMomentSolution`, with the free-nucleon and
-  ratio forms `perNucleon_ae_eq_freeNucleon_of_isMomentSolution` and
+  (`perNucleon_eq_freeNucleon_of_isDGLAPSolution_loKernelMatrix`), and the modification ratio is one
+  wherever the free-nucleon density does not vanish
+  (`modificationRatio_eq_one_of_ne_zero_of_isDGLAPSolution_loKernelMatrix`). Two steps give this.
+  The first is in moment space, where a density is seen only up to null sets: densities of two
+  nuclei that agree almost everywhere at one scale agree almost everywhere at every scale at which
+  their `k`-th moments converge, where `k` is the order from which on the moments are assumed to
+  evolve (`perNucleon_ae_eq_of_isMomentSolution`, with the free-nucleon and ratio forms
+  `perNucleon_ae_eq_freeNucleon_of_isMomentSolution` and
   `ae_modificationRatio_eq_one_of_ne_zero_of_isMomentSolution`). These are about densities whose
   moments solve a common moment-space system; for the leading-order kernels that system is derived
-  from the common equation in the momentum fraction
-  (`perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix`). The second step returns
-  to the momentum fraction: densities that agree almost everywhere agree wherever the integrals of
-  `[1 / (1 - z)]₊` with both converge (`perNucleon_eq_of_ae_eq`), and for densities in the domain
-  of the generator these converge at every momentum fraction. This gives the statement for two
-  nuclei (`perNucleon_eq_of_isLODGLAPSolution`), of which the free nucleon, with `A = 1`, is a case.
+  from the common equation in the momentum fraction. The second step returns to the momentum
+  fraction: densities that agree almost everywhere agree wherever the integrals of `[1 / (1 - z)]₊`
+  with both converge (`perNucleon_eq_of_ae_eq`), and for densities in the domain of the generator
+  these converge at every momentum fraction. This gives the statement for two nuclei
+  (`perNucleon_eq_of_isDGLAPSolution_loKernelMatrix`), of which the free nucleon, with `A = 1`, is a
+  case.
 
 ## Scope of the statements
 
@@ -81,18 +80,20 @@ system from some order `k` on. `IsDGLAPGeneratorLogScaleEquation.isMomentSolutio
 derives this from the equation in the momentum fraction under further hypotheses: at the order `k`
 the moment integrands are integrable and the right-hand side is dominated locally uniformly in the
 scale, and the Mellin transform intertwines the kernels with the anomalous-dimension matrix of the
-system. For the leading-order kernels the intertwining is a theorem, and the statements with the
-suffix `_loKernelMatrix` assume only that the coupling is continuous in the log scale, and
-convergence and domination at the single order `k ≥ 1`. The order `k` is left free because low
+system. For the leading-order kernels the intertwining is a theorem, and the statements about
+`IsDGLAPSolution (loKernelMatrix c) αs k` assume only that the coupling is continuous in the log
+scale and `k ≥ 1`; convergence and domination at the single order `k` are part of being a solution
+within the domain of the generator. The order `k` is left free because low
 moments of the gluon and sea densities diverge at small momentum fraction: the momentum moment is
 `k = 1`.
 
 The fixed point at every momentum fraction is a statement about solutions in the domain of the
-leading-order generator, `IsLODGLAPSolution`. The domain contains the convergence of the integral of
-`[1 / (1 - z)]₊` in the convolution at every momentum fraction, so that the right-hand side of the
-equation is the convolution with the kernels. The difference theorem assumes the same convergence at
-`x ≤ 1`. No continuity of the densities is assumed. At the end of the support, `x = A` or `x = 1`,
-the convergence amounts to the vanishing of the density there.
+leading-order generator, `IsDGLAPSolution`; the uniqueness of such solutions is not specific to
+nuclei and is proved in `Evolution/Uniqueness.lean`. The domain contains the convergence of the
+integral of `[1 / (1 - z)]₊` in the convolution at every momentum fraction, so that the right-hand
+side of the equation is the convolution with the kernels. The difference theorem assumes the same
+convergence at `x ≤ 1`. No continuity of the densities is assumed. At the end of the support,
+`x = A` or `x = 1`, the convergence amounts to the vanishing of the density there.
 
 ## References
 
@@ -283,33 +284,33 @@ theorem isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNuc
 /-! ### From almost every momentum fraction to every one -/
 
 /-- **Densities of two nuclei that agree almost everywhere agree wherever the plus convolution
-converges.** If the per-nucleon densities of the flavour `i` agree at the scale `Q` at almost every
-momentum fraction, then they agree at every `x` at which the convolution integrals of
+converges.** If the per-nucleon densities of the flavour `i` agree at the squared scale `Q2` at
+almost every momentum fraction, then they agree at every `x` at which the convolution integrals of
 `[1 / (1 - z)]₊` with both converge. The integrand is that of the evolution equation in the form of
 `isDGLAPGeneratorLogScaleEquation_perNucleus_iff`. -/
 theorem perNucleon_eq_of_ae_eq {nuc' : Nucleus} {f : NuclearPdf nuc Flavor}
-    {g : NuclearPdf nuc' Flavor} {i : Flavor} {Q : ℝ}
-    (h : (f.perNucleon i · Q) =ᵐ[volume] (g.perNucleon i · Q)) {x : ℝ}
+    {g : NuclearPdf nuc' Flavor} {i : Flavor} {Q2 : ℝ}
+    (h : (f.perNucleon i · Q2) =ᵐ[volume] (g.perNucleon i · Q2)) {x : ℝ}
     (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ *
-      (f.perNucleon i (x / z) Q / z - f.perNucleon i x Q)) volume 0 1)
+      (f.perNucleon i (x / z) Q2 / z - f.perNucleon i x Q2)) volume 0 1)
     (hg : IntervalIntegrable (fun z => (1 - z)⁻¹ *
-      (g.perNucleon i (x / z) Q / z - g.perNucleon i x Q)) volume 0 1) :
-    f.perNucleon i x Q = g.perNucleon i x Q := by
+      (g.perNucleon i (x / z) Q2 / z - g.perNucleon i x Q2)) volume 0 1) :
+    f.perNucleon i x Q2 = g.perNucleon i x Q2 := by
   rcases eq_or_ne x 0 with rfl | hx
-  · rw [f.perNucleon_eq_zero_of_notMem i 0 Q fun h0 => h0.1.false,
-      g.perNucleon_eq_zero_of_notMem i 0 Q fun h0 => h0.1.false]
+  · rw [f.perNucleon_eq_zero_of_notMem i 0 Q2 fun h0 => h0.1.false,
+      g.perNucleon_eq_zero_of_notMem i 0 Q2 fun h0 => h0.1.false]
   · exact eq_of_ae_eq_of_intervalIntegrable_plusOneMinus h hx hf hg
 
 /-- **Convergence of the plus convolution in the per-nucleon momentum fraction.** If the integral of
 `[1 / (1 - z)]₊` in the convolution with the per-nucleus density of the flavour `i` converges at
 every `x_A ∈ (0, 1]`, then the one with the per-nucleon density converges at every `x`. For
 `x ∉ (0, A]` its integrand vanishes. -/
-theorem intervalIntegrable_plusOneMinus_perNucleon (f : NuclearPdf nuc Flavor) {i : Flavor} {Q : ℝ}
+theorem intervalIntegrable_plusOneMinus_perNucleon (f : NuclearPdf nuc Flavor) {i : Flavor} {Q2 : ℝ}
     (h : ∀ xA ∈ Ioc (0 : ℝ) 1, IntervalIntegrable (fun z => (1 - z)⁻¹ *
-      (mellinTestFunction (fun w => f.perNucleus i w Q) xA z - f.perNucleus i xA Q)) volume 0 1)
+      (mellinTestFunction (fun w => f.perNucleus i w Q2) xA z - f.perNucleus i xA Q2)) volume 0 1)
     (x : ℝ) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ *
-      (f.perNucleon i (x / z) Q / z - f.perNucleon i x Q)) volume 0 1 := by
+      (f.perNucleon i (x / z) Q2 / z - f.perNucleon i x Q2)) volume 0 1 := by
   have hA : (0 : ℝ) < nuc.massNumber := nuc.cast_massNumber_pos
   by_cases hx : x ∈ Ioc (0 : ℝ) nuc.massNumber
   · have hxA : x / nuc.massNumber ∈ Ioc (0 : ℝ) 1 := ⟨div_pos hx.1 hA, (div_le_one hA).mpr hx.2⟩
@@ -321,7 +322,7 @@ theorem intervalIntegrable_plusOneMinus_perNucleon (f : NuclearPdf nuc Flavor) {
     · -- For `z < x / A` the parent momentum fraction `x / z` is outside the support `(0, A]`.
       have hz' : (nuc.massNumber : ℝ) * z < x := by
         rwa [not_le, lt_div_iff₀' hA] at hz
-      rw [f.perNucleon_eq_zero_of_notMem i _ Q (div_notMem_Ioc_of_mul_lt hx.1 hz'),
+      rw [f.perNucleon_eq_zero_of_notMem i _ Q2 (div_notMem_Ioc_of_mul_lt hx.1 hz'),
         zero_div, zero_sub, zero_sub]
       field_simp
   · refine (IntervalIntegrable.zero (μ := volume) (a := 0) (b := 1)).congr fun z hz => ?_
@@ -329,148 +330,146 @@ theorem intervalIntegrable_plusOneMinus_perNucleon (f : NuclearPdf nuc Flavor) {
     have hxz : x / z ∉ Ioc (0 : ℝ) nuc.massNumber := fun h' => by
       have hx0 : 0 < x := (div_pos_iff_of_pos_right hz.1).mp h'.1
       exact hx ⟨hx0, ((le_div_self hx0.le hz.1 hz.2).trans h'.2)⟩
-    simp [f.perNucleon_eq_zero_of_notMem i _ Q hx, f.perNucleon_eq_zero_of_notMem i _ Q hxz]
+    simp [f.perNucleon_eq_zero_of_notMem i _ Q2 hx, f.perNucleon_eq_zero_of_notMem i _ Q2 hxz]
 
 /-! ### Evolution of the moments under a common moment-space system -/
 
-/-- The moment integrals over `(0, A]` as integrals over any `[0, B]` containing the support. -/
-private lemma setIntegral_Icc_pow_mul_perNucleon (f : NuclearPdf nuc Flavor) {B : ℝ}
-    (hB : (nuc.massNumber : ℝ) ≤ B) (n : ℕ) (i : Flavor) (Q : ℝ) :
-    ∫ x in Icc 0 B, x ^ n * f.perNucleon i x Q =
-      ∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q := by
-  rw [intervalIntegral.integral_of_le nuc.cast_massNumber_pos.le]
-  refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Icc
-    (fun x hx => ⟨hx.1.le, hx.2.trans hB⟩) fun x hx => ?_
-  rw [f.perNucleon_eq_zero_of_notMem i x Q hx.2, mul_zero]
+/-- The moment integrals over `(0, A]` as integrals over any `(0, B]` containing the support. -/
+private lemma integral_pow_mul_perNucleon_eq_of_le (f : NuclearPdf nuc Flavor) {B : ℝ}
+    (hB : (nuc.massNumber : ℝ) ≤ B) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    ∫ x in (0 : ℝ)..B, x ^ n * f.perNucleon i x Q2 =
+      ∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2 := by
+  have hA : (0 : ℝ) ≤ nuc.massNumber := nuc.cast_massNumber_pos.le
+  rw [intervalIntegral.integral_of_le hA, intervalIntegral.integral_of_le (hA.trans hB)]
+  refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+    (Ioc_subset_Ioc_right hB) fun x hx => ?_
+  rw [f.perNucleon_eq_zero_of_notMem i x Q2 hx.2, mul_zero]
 
-/-- Integrability of a moment integrand over `(0, A]` gives it over any `[0, B]`. -/
-private lemma integrableOn_Icc_pow_mul_perNucleon (f : NuclearPdf nuc Flavor) {k : ℕ} {i : Flavor}
-    {Q : ℝ}
-    (h : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q) volume 0 nuc.massNumber)
-    (B : ℝ) : IntegrableOn (fun x => x ^ k * f.perNucleon i x Q) (Icc 0 B) := by
+/-- Integrability of a moment integrand over `(0, A]` gives it over any `(0, B]`. -/
+private lemma integrableOn_Ioc_pow_mul_perNucleon (f : NuclearPdf nuc Flavor) {k : ℕ} {i : Flavor}
+    {Q2 : ℝ}
+    (h : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q2) volume 0 nuc.massNumber)
+    (B : ℝ) : IntegrableOn (fun x => x ^ k * f.perNucleon i x Q2) (Ioc 0 B) := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le] at h
   refine (h.integrable_of_forall_notMem_eq_zero fun x hx => ?_).integrableOn
-  rw [f.perNucleon_eq_zero_of_notMem i x Q hx, mul_zero]
+  rw [f.perNucleon_eq_zero_of_notMem i x Q2 hx, mul_zero]
 
 /-- Integrability of a moment integrand of the per-nucleus densities on `(0, 1]` at every log scale
-gives that of the per-nucleon densities on `[0, A]` at every scale `Q > 0`. -/
+gives that of the per-nucleon densities on `[0, A]` at every squared scale `Q2 > 0`. -/
 private lemma intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus
-    (f : NuclearPdf nuc Flavor) {k : ℕ} {i : Flavor} {Q : ℝ} (hQ : 0 < Q)
+    (f : NuclearPdf nuc Flavor) {k : ℕ} {i : Flavor} {Q2 : ℝ} (hQ2 : 0 < Q2)
     (h : ∀ τ, IntegrableOn (fun x => x ^ k * f.perNucleus i x (Real.exp τ)) (Ioc 0 1)) :
-    IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q) volume 0 nuc.massNumber := by
-  simpa only [mul_zero, mul_one, Real.exp_log hQ] using
+    IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q2) volume 0 nuc.massNumber := by
+  simpa only [mul_zero, mul_one, Real.exp_log hQ2] using
     (f.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (h (Real.log Q)))
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (h (Real.log Q2)))
 
 section Moments
 
 variable [Fintype Flavor] {S : DglapMomentSystem Flavor}
 
+/-- If the `n`-th moments of the per-nucleus densities solve a moment-space system, then so do the
+per-nucleon moments `∫_0^A x ^ n f_i^A(x, Q²) dx`: the two differ by a factor that depends only on
+`A` and `n`. -/
+theorem isMomentSolution_integral_pow_mul_perNucleon (f : NuclearPdf nuc Flavor) {n : ℕ}
+    (hf : IsMomentSolution S n (momentVector f.perNucleus n)) :
+    IsMomentSolution S n fun τ i =>
+      ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x (Real.exp τ) : ℝ) : ℂ) := by
+  have hA : (nuc.massNumber : ℂ) ≠ 0 := by simp
+  convert hf.const_smul ((nuc.massNumber : ℂ)⁻¹ * (nuc.massNumber : ℂ) ^ n) using 1
+  funext τ i
+  have h := congrArg Complex.ofReal (f.pow_mul_mellinMoment_perNucleus n i (Real.exp τ))
+  simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_natCast] at h
+  rw [Pi.smul_apply, momentVector_apply, smul_eq_mul, mul_assoc, h, inv_mul_cancel_left₀ hA]
+
 /-- **Under a common moment-space system the moments evolve by an operator that does not mention
 the nucleus.** If the `n`-th moments of the per-nucleus densities solve the moment-space system
-`S`, the per-nucleon moments `∫_0^A x ^ n f_i^A(x, Q²) dx` at the scale `Q` are the evolution
-operator `momentEvolution S n` applied to those at `Q0`. The operator depends on the system, the
-order and the two scales, so two nuclei whose moments solve the same system share it. -/
+`S`, the per-nucleon moments `∫_0^A x ^ n f_i^A(x, Q²) dx` at the squared scale `Q2` are the
+evolution operator `momentEvolution S n` applied to those at `Q2₀`. The operator depends on the
+system, the order and the two scales, so two nuclei whose moments solve the same system share it. -/
 theorem integral_pow_mul_perNucleon_eq_momentEvolution_mulVec [DecidableEq Flavor]
     (f : NuclearPdf nuc Flavor) {n : ℕ} (hf : IsMomentSolution S n (momentVector f.perNucleus n))
-    {Q0 Q : ℝ} (hQ0 : 0 < Q0) (hQ : 0 < Q) :
-    (fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q : ℝ) : ℂ)) =
-      momentEvolution S n (Real.log Q0) (Real.log Q) *ᵥ
-        fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q0 : ℝ) : ℂ) := by
-  have hA : (nuc.massNumber : ℂ) ≠ 0 := by simp
-  -- The per-nucleon moments are the per-nucleus ones up to a factor depending only on `A`, `n`.
-  have hmom {Q' : ℝ} (hQ' : 0 < Q') :
-      (fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q' : ℝ) : ℂ)) =
-        ((nuc.massNumber : ℂ)⁻¹ * (nuc.massNumber : ℂ) ^ n) •
-          momentVector f.perNucleus n (Real.log Q') := by
-    funext i
-    have h := congrArg Complex.ofReal (f.pow_mul_mellinMoment_perNucleus n i Q')
-    simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_natCast] at h
-    rw [Pi.smul_apply, momentVector_apply, Real.exp_log hQ', smul_eq_mul, mul_assoc, h,
-      inv_mul_cancel_left₀ hA]
-  rw [hmom hQ, hmom hQ0, mulVec_smul, ← hf.eq_momentEvolution_mulVec]
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2) :
+    (fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2 : ℝ) : ℂ)) =
+      momentEvolution S n (Real.log Q2₀) (Real.log Q2) *ᵥ
+        fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2₀ : ℝ) : ℂ) := by
+  simpa only [Real.exp_log hQ2₀, Real.exp_log hQ2] using
+    (f.isMomentSolution_integral_pow_mul_perNucleon hf).eq_momentEvolution_mulVec (Real.log Q2₀)
+      (Real.log Q2)
 
 /-- **Densities whose moments solve one system and agree at one scale agree at every scale.** Let
 the moments of order `n ≥ k` of the densities of two nuclei solve the same moment-space system.
-If the per-nucleon densities agree almost everywhere at the scale `Q0`, for every flavour, then
-they agree almost everywhere at every scale `Q` at which their `k`-th moments converge. -/
+If the per-nucleon densities agree almost everywhere at the squared scale `Q2₀`, for every flavour,
+then they agree almost everywhere at every squared scale `Q2` at which their `k`-th moments
+converge. -/
 theorem perNucleon_ae_eq_of_isMomentSolution {nuc' : Nucleus} {f : NuclearPdf nuc Flavor}
     {g : NuclearPdf nuc' Flavor} {k : ℕ}
     (hf : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector f.perNucleus n))
     (hg : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector g.perNucleus n))
-    {Q0 Q : ℝ} (hQ0 : 0 < Q0) (hQ : 0 < Q)
-    (h0 : ∀ i, (f.perNucleon i · Q0) =ᵐ[volume] (g.perNucleon i · Q0)) {i : Flavor}
-    (hfi : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q) volume 0 nuc.massNumber)
-    (hgi : IntervalIntegrable (fun x => x ^ k * g.perNucleon i x Q) volume 0 nuc'.massNumber) :
-    (f.perNucleon i · Q) =ᵐ[volume] (g.perNucleon i · Q) := by
-  classical
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2)
+    (h0 : ∀ i, (f.perNucleon i · Q2₀) =ᵐ[volume] (g.perNucleon i · Q2₀)) {i : Flavor}
+    (hfi : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q2) volume 0 nuc.massNumber)
+    (hgi : IntervalIntegrable (fun x => x ^ k * g.perNucleon i x Q2) volume 0 nuc'.massNumber) :
+    (f.perNucleon i · Q2) =ᵐ[volume] (g.perNucleon i · Q2) := by
+  -- Both supports lie in `(0, B]`, where the uniqueness holds for the two families.
   set B : ℝ := max nuc.massNumber nuc'.massNumber with hB
   have hfB : (nuc.massNumber : ℝ) ≤ B := le_max_left _ _
   have hgB : (nuc'.massNumber : ℝ) ≤ B := le_max_right _ _
-  -- The moments agree at `Q0`, hence at `Q`, since one evolution operator carries both.
-  have hmom0 (n : ℕ) (j : Flavor) :
-      ∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon j x Q0 =
-        ∫ x in (0 : ℝ)..nuc'.massNumber, x ^ n * g.perNucleon j x Q0 := by
-    rw [← f.setIntegral_Icc_pow_mul_perNucleon hfB, ← g.setIntegral_Icc_pow_mul_perNucleon hgB]
-    exact integral_congr_ae (ae_restrict_of_ae ((h0 j).mono fun x hx => congrArg (x ^ n * ·) hx))
-  have hmom (n : ℕ) (hn : k ≤ n) :
-      ∫ x in Icc 0 B, x ^ n * f.perNucleon i x Q = ∫ x in Icc 0 B, x ^ n * g.perNucleon i x Q := by
-    rw [f.setIntegral_Icc_pow_mul_perNucleon hfB, g.setIntegral_Icc_pow_mul_perNucleon hgB]
-    have hF := f.integral_pow_mul_perNucleon_eq_momentEvolution_mulVec (hf n hn) hQ0 hQ
-    have hG := g.integral_pow_mul_perNucleon_eq_momentEvolution_mulVec (hg n hn) hQ0 hQ
-    simp only [hmom0] at hF
-    exact Complex.ofReal_injective (congrFun (hF.trans hG.symm) i)
-  -- A function on `[0, B]` is determined by its moments; apply this to `x ^ k f` and `x ^ k g`.
-  have hae := ae_eq_of_forall_setIntegral_Icc_pow_mul_eq
-    (f.integrableOn_Icc_pow_mul_perNucleon hfi B) (g.integrableOn_Icc_pow_mul_perNucleon hgi B)
-    fun n => by simpa only [← mul_assoc, ← pow_add] using hmom (n + k) (Nat.le_add_left k n)
-  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Icc] at hae
-  filter_upwards [hae, Measure.ae_ne volume (0 : ℝ)] with x hx hx0
-  by_cases hxB : x ∈ Icc 0 B
-  · exact mul_left_cancel₀ (pow_ne_zero k hx0) (hx hxB)
-  · rw [f.perNucleon_eq_zero_of_notMem i x Q fun h => hxB ⟨h.1.le, h.2.trans hfB⟩,
-      g.perNucleon_eq_zero_of_notMem i x Q fun h => hxB ⟨h.1.le, h.2.trans hgB⟩]
+  have hae := ae_eq_of_isMomentSolution (B := B)
+    (fun n hn => by
+      simpa only [f.integral_pow_mul_perNucleon_eq_of_le hfB] using
+        f.isMomentSolution_integral_pow_mul_perNucleon (hf n hn))
+    (fun n hn => by
+      simpa only [g.integral_pow_mul_perNucleon_eq_of_le hgB] using
+        g.isMomentSolution_integral_pow_mul_perNucleon (hg n hn))
+    hQ2₀ hQ2 (fun j => ae_restrict_of_ae (h0 j)) (f.integrableOn_Ioc_pow_mul_perNucleon hfi B)
+    (g.integrableOn_Ioc_pow_mul_perNucleon hgi B)
+  filter_upwards [(ae_restrict_iff' measurableSet_Ioc).mp hae] with x hx
+  by_cases hxB : x ∈ Ioc 0 B
+  · exact hx hxB
+  · rw [f.perNucleon_eq_zero_of_notMem i x Q2 fun h => hxB ⟨h.1, h.2.trans hfB⟩,
+      g.perNucleon_eq_zero_of_notMem i x Q2 fun h => hxB ⟨h.1, h.2.trans hgB⟩]
 
 /-- **Under a common moment-space system, the absence of a nuclear modification is
 scale-independent.** Let the moments of order `n ≥ k` of the nuclear and of the free-nucleon
 densities solve the same moment-space system. If the per-nucleon nuclear densities agree with the
-free-nucleon ones almost everywhere at the scale `Q0`, for every flavour, then they do at every
-scale `Q` at which their `k`-th moments converge.
-Equivalently, a modification observed at any such scale requires one at every scale. -/
+free-nucleon ones almost everywhere at the squared scale `Q2₀`, for every flavour, then they do at
+every squared scale `Q2` at which their `k`-th moments converge. Equivalently, a modification
+observed at any such scale requires one at every scale. -/
 theorem perNucleon_ae_eq_freeNucleon_of_isMomentSolution {f : NuclearPdf nuc Flavor}
     {fN : Pdf Flavor} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) {k : ℕ}
     (hf : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector f.perNucleus n))
     (hN : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector fN n))
-    {Q0 Q : ℝ} (hQ0 : 0 < Q0) (hQ : 0 < Q)
-    (h0 : ∀ i, (f.perNucleon i · Q0) =ᵐ[volume] (fN i · Q0)) {i : Flavor}
-    (hfi : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q) volume 0 nuc.massNumber)
-    (hNi : IntervalIntegrable (fun x => x ^ k * fN i x Q) volume 0 1) :
-    (f.perNucleon i · Q) =ᵐ[volume] (fN i · Q) := by
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2)
+    (h0 : ∀ i, (f.perNucleon i · Q2₀) =ᵐ[volume] (fN i · Q2₀)) {i : Flavor}
+    (hfi : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q2) volume 0 nuc.massNumber)
+    (hNi : IntervalIntegrable (fun x => x ^ k * fN i x Q2) volume 0 1) :
+    (f.perNucleon i · Q2) =ᵐ[volume] (fN i · Q2) := by
   -- The free nucleon is a nucleus with `A = 1`, for which the two conventions coincide.
   simpa only [ofFreeNucleon_perNucleon] using
     perNucleon_ae_eq_of_isMomentSolution (g := ofFreeNucleon Nucleus.proton fN hfN) hf
-      (by simpa only [perNucleus_ofFreeNucleon_proton] using hN) hQ0 hQ
+      (by simpa only [perNucleus_ofFreeNucleon_proton] using hN) hQ2₀ hQ2
       (by simpa only [ofFreeNucleon_perNucleon] using h0) hfi
       (by simpa only [Nucleus.proton_massNumber, Nat.cast_one, ofFreeNucleon_perNucleon] using hNi)
 
 /-- **Densities unmodified at one scale have modification ratio one almost everywhere on the support
 of the free-nucleon density.** Under the hypotheses of
 `perNucleon_ae_eq_freeNucleon_of_isMomentSolution`, nuclear densities that agree with the
-free-nucleon ones almost everywhere at one scale have modification ratio `R_i^A(x, Q²) = 1` at
-every scale at which their `k`-th moments converge, at almost every momentum fraction at which the
-free-nucleon density does not vanish. A ratio of one at the scale `Q0` wherever `f_i^N` does not
-vanish would not be enough: it leaves `f_i^A` unconstrained where `f_i^N` vanishes, in particular
-on `1 < x ≤ A`. -/
+free-nucleon ones almost everywhere at one scale have modification ratio `R_i^A(x, Q²) = 1` at every
+scale at which their `k`-th moments converge, at almost every momentum fraction at which the
+free-nucleon density does not vanish. A ratio of one at the squared scale `Q2₀` wherever `f_i^N`
+does not vanish would not be enough: it leaves `f_i^A` unconstrained where `f_i^N` vanishes, in
+particular on `1 < x ≤ A`. -/
 theorem ae_modificationRatio_eq_one_of_ne_zero_of_isMomentSolution {f : NuclearPdf nuc Flavor}
     {fN : Pdf Flavor} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) {k : ℕ}
     (hf : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector f.perNucleus n))
     (hN : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector fN n))
-    {Q0 Q : ℝ} (hQ0 : 0 < Q0) (hQ : 0 < Q)
-    (h0 : ∀ i, (f.perNucleon i · Q0) =ᵐ[volume] (fN i · Q0)) {i : Flavor}
-    (hfi : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q) volume 0 nuc.massNumber)
-    (hNi : IntervalIntegrable (fun x => x ^ k * fN i x Q) volume 0 1) :
-    ∀ᵐ x, fN i x Q ≠ 0 → f.modificationRatio fN i x Q = 1 := by
-  filter_upwards [perNucleon_ae_eq_freeNucleon_of_isMomentSolution hfN hf hN hQ0 hQ h0 hfi hNi]
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2)
+    (h0 : ∀ i, (f.perNucleon i · Q2₀) =ᵐ[volume] (fN i · Q2₀)) {i : Flavor}
+    (hfi : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q2) volume 0 nuc.massNumber)
+    (hNi : IntervalIntegrable (fun x => x ^ k * fN i x Q2) volume 0 1) :
+    ∀ᵐ x, fN i x Q2 ≠ 0 → f.modificationRatio fN i x Q2 = 1 := by
+  filter_upwards [perNucleon_ae_eq_freeNucleon_of_isMomentSolution hfN hf hN hQ2₀ hQ2 h0 hfi hNi]
     with x hx hx0
   rw [modificationRatio_eq_iff hx0, one_mul]
   exact hx
@@ -479,137 +478,97 @@ end Moments
 
 /-! ### Evolution of the densities that solve the leading-order equation
 
-The hypothesis here is the equation of `loKernelMatrix c` in the momentum fraction, for each target.
-The common moment-space system `loMomentSystem c αs hα` follows from it, by
-`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`. -/
+The hypothesis here is that each target solves the equation of `loKernelMatrix c` within the domain
+of its generator. The common moment-space system `loMomentSystem c αs hα` follows from it, by
+`IsDGLAPSolution.isMomentSolution_momentVector_loKernelMatrix`. -/
 
 section LeadingOrder
 
 variable [Fintype Flavor] [DecidableEq Flavor] {c : QFT.QCD.ColorFactors} {αs : RunningCoupling}
 
 /-- **The moments of a leading-order solution evolve by `loMomentSystem`.** If the per-nucleus
-densities solve the evolution equation of the leading-order kernels, the per-nucleon moments
-`∫_0^A x ^ n f_i^A(x, Q²) dx` of order `n ≥ k` at the scale `Q` are
-`momentEvolution (loMomentSystem c αs hα) n` applied to those at `Q0`. This operator is built from
-the anomalous dimensions and the coupling, so two nuclei whose densities solve this same equation
-share it. The coupling is continuous in the log scale, and the analytic hypotheses, at the order
-`k ≥ 1`, are those of
-`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`. -/
+densities solve the leading-order equation (`IsDGLAPSolution`), the per-nucleon moments
+`∫_0^A x ^ n f_i^A(x, Q²) dx` of order `n ≥ k ≥ 1` at the squared scale `Q2` are
+`momentEvolution (loMomentSystem c αs hα) n` applied to those at `Q2₀`. This operator is built from
+the anomalous dimensions and the coupling, continuous in the log scale, so two nuclei whose
+densities solve this same equation share it. -/
 theorem integral_pow_mul_perNucleon_eq_momentEvolution_loMomentSystem_mulVec
-    (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f.perNucleus) {k n : ℕ}
-    (hk : 1 ≤ k) (hkn : k ≤ n)
-    (hfi : ∀ j τ, IntegrableOn (fun x => x ^ k * f.perNucleus j x (Real.exp τ)) (Ioc 0 1))
-    (hfp : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
-      (fun x => f.perNucleus j x (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hfb : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |x ^ k * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f.perNucleus i x s| ≤ bound x)
-    {Q0 Q : ℝ} (hQ0 : 0 < Q0) (hQ : 0 < Q) :
-    (fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q : ℝ) : ℂ)) =
-      momentEvolution (loMomentSystem c αs hα) n (Real.log Q0) (Real.log Q) *ᵥ
-        fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q0 : ℝ) : ℂ) :=
+    (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)} {k n : ℕ}
+    (hf : IsDGLAPSolution (loKernelMatrix c) αs k f.perNucleus) (hk : 1 ≤ k) (hkn : k ≤ n)
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2) :
+    (fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2 : ℝ) : ℂ)) =
+      momentEvolution (loMomentSystem c αs hα) n (Real.log Q2₀) (Real.log Q2) *ᵥ
+        fun i => ((∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2₀ : ℝ) : ℂ) :=
   f.integral_pow_mul_perNucleon_eq_momentEvolution_mulVec
-    (hf.isMomentSolution_momentVector_loKernelMatrix hα hk hkn hfi hfp hfb) hQ0 hQ
-
-/-- **Leading-order solutions that agree at one scale agree at every scale.** Suppose that the
-densities of two nuclei solve the evolution equation of the leading-order kernels with the same
-coupling. If their per-nucleon densities agree almost everywhere at the scale `Q0`, for every
-flavour, then they agree almost everywhere at every scale. The coupling is continuous in the log
-scale; for both nuclei and at an order `k ≥ 1`, the moment integrands and the
-double integrals of `[1 / (1 - z)]₊` converge, and the moment integrand of the right-hand side is
-dominated locally uniformly in the scale. -/
-theorem perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix {nuc' : Nucleus}
-    (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
-    {g : NuclearPdf nuc' (Species Flavor)}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f.perNucleus)
-    (hg : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs g.perNucleus) {k : ℕ}
-    (hk : 1 ≤ k)
-    (hfi : ∀ j τ, IntegrableOn (fun x => x ^ k * f.perNucleus j x (Real.exp τ)) (Ioc 0 1))
-    (hgi : ∀ j τ, IntegrableOn (fun x => x ^ k * g.perNucleus j x (Real.exp τ)) (Ioc 0 1))
-    (hfp : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
-      (fun x => f.perNucleus j x (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hgp : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
-      (fun x => g.perNucleus j x (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hfb : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |x ^ k * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f.perNucleus i x s| ≤ bound x)
-    (hgb : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |x ^ k * dglapGeneratorRhsLogScale (loKernelMatrix c) αs g.perNucleus i x s| ≤ bound x)
-    {Q0 Q : ℝ} (hQ0 : 0 < Q0) (hQ : 0 < Q)
-    (h0 : ∀ i, (f.perNucleon i · Q0) =ᵐ[volume] (g.perNucleon i · Q0)) (i : Species Flavor) :
-    (f.perNucleon i · Q) =ᵐ[volume] (g.perNucleon i · Q) :=
-  perNucleon_ae_eq_of_isMomentSolution
-    (fun _ hn => hf.isMomentSolution_momentVector_loKernelMatrix hα hk hn hfi hfp hfb)
-    (fun _ hn => hg.isMomentSolution_momentVector_loKernelMatrix hα hk hn hgi hgp hgb) hQ0 hQ h0
-    (f.intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus hQ (hfi i))
-    (g.intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus hQ (hgi i))
+    (hf.isMomentSolution_momentVector_loKernelMatrix hα hk hkn) hQ2₀ hQ2
 
 /-- **Leading-order solutions that agree at one scale agree at every scale and every momentum
 fraction.** Suppose that the densities of two nuclei solve the leading-order evolution equation
-within the domain of its generator (`IsLODGLAPSolution`), with the same coupling, continuous in the
-log scale. If their per-nucleon densities agree almost everywhere at the scale `Q0`, for every
-flavour, then they are equal for every flavour, at every momentum fraction, not only at almost
+within the domain of its generator (`IsDGLAPSolution`), with the same coupling, continuous in the
+log scale. If their per-nucleon densities agree almost everywhere at the squared scale `Q2₀`, for
+every flavour, then they are equal for every flavour, at every momentum fraction, not only at almost
 every one, and at every scale. -/
-theorem perNucleon_eq_of_isLODGLAPSolution {nuc' : Nucleus}
+theorem perNucleon_eq_of_isDGLAPSolution_loKernelMatrix {nuc' : Nucleus}
     (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
     {g : NuclearPdf nuc' (Species Flavor)} {k : ℕ} (hk : 1 ≤ k)
-    (hf : IsLODGLAPSolution c αs k f.perNucleus) (hg : IsLODGLAPSolution c αs k g.perNucleus)
-    {Q0 : ℝ} (hQ0 : 0 < Q0)
-    (h0 : ∀ i, (f.perNucleon i · Q0) =ᵐ[volume] (g.perNucleon i · Q0))
-    (i : Species Flavor) (x : ℝ) {Q : ℝ} (hQ : 0 < Q) :
-    f.perNucleon i x Q = g.perNucleon i x Q := by
-  have hfd := hf.memLODGLAPDomain
-  have hgd := hg.memLODGLAPDomain
-  have hfx := (hfd i (Real.log Q)).intervalIntegrable_plusOneMinus
-  have hgx := (hgd i (Real.log Q)).intervalIntegrable_plusOneMinus
-  simp only [Real.exp_log hQ] at hfx hgx
+    (hf : IsDGLAPSolution (loKernelMatrix c) αs k f.perNucleus)
+    (hg : IsDGLAPSolution (loKernelMatrix c) αs k g.perNucleus)
+    {Q2₀ : ℝ} (hQ2₀ : 0 < Q2₀)
+    (h0 : ∀ i, (f.perNucleon i · Q2₀) =ᵐ[volume] (g.perNucleon i · Q2₀))
+    (i : Species Flavor) (x : ℝ) {Q2 : ℝ} (hQ2 : 0 < Q2) :
+    f.perNucleon i x Q2 = g.perNucleon i x Q2 := by
+  have hfx := (hf.memDGLAPDomain i (Real.log Q2)).intervalIntegrable_plusOneMinus
+  have hgx := (hg.memDGLAPDomain i (Real.log Q2)).intervalIntegrable_plusOneMinus
+  simp only [Real.exp_log hQ2] at hfx hgx
   exact perNucleon_eq_of_ae_eq
-    (perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix hα
-      hf.isDGLAPGeneratorLogScaleEquation hg.isDGLAPGeneratorLogScaleEquation hk
-      (fun j τ => (hfd j τ).integrableOn_pow_mul) (fun j τ => (hgd j τ).integrableOn_pow_mul)
-      (fun j τ => (hfd j τ).integrableOn_plusConvolveIntegrand)
-      (fun j τ => (hgd j τ).integrableOn_plusConvolveIntegrand)
-      hf.exists_bound hg.exists_bound hQ0 hQ h0 i)
+    (perNucleon_ae_eq_of_isMomentSolution
+      (fun _ hn => hf.isMomentSolution_momentVector_loKernelMatrix hα hk hn)
+      (fun _ hn => hg.isMomentSolution_momentVector_loKernelMatrix hα hk hn) hQ2₀ hQ2 h0
+      (f.intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus hQ2
+        fun τ => (hf.memDGLAPDomain i τ).integrableOn_pow_mul)
+      (g.intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus hQ2
+        fun τ => (hg.memDGLAPDomain i τ).integrableOn_pow_mul))
     (f.intervalIntegrable_plusOneMinus_perNucleon hfx x)
     (g.intervalIntegrable_plusOneMinus_perNucleon hgx x)
 
 /-- **For leading-order solutions, the absence of a nuclear modification is scale-independent.** Let
 the densities of a nucleus and of the free nucleon solve the leading-order evolution equation
-within the domain of its generator (`IsLODGLAPSolution`), with the same coupling, continuous in the
+within the domain of its generator (`IsDGLAPSolution`), with the same coupling, continuous in the
 log scale. If the per-nucleon nuclear densities agree with the free-nucleon ones almost everywhere
 at one scale, for every flavour, then `δf_i^A(x, Q²) = f_i^A(x, Q²) - f_i^N(x, Q²)` is zero for
 every flavour, momentum fraction and scale. -/
-theorem perNucleon_eq_freeNucleon_of_isLODGLAPSolution
+theorem perNucleon_eq_freeNucleon_of_isDGLAPSolution_loKernelMatrix
     (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
     {fN : Pdf (Species Flavor)} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) {k : ℕ}
-    (hk : 1 ≤ k) (hf : IsLODGLAPSolution c αs k f.perNucleus) (hN : IsLODGLAPSolution c αs k fN)
-    {Q0 : ℝ} (hQ0 : 0 < Q0) (h0 : ∀ i, (f.perNucleon i · Q0) =ᵐ[volume] (fN i · Q0))
-    (i : Species Flavor) (x : ℝ) {Q : ℝ} (hQ : 0 < Q) :
-    f.perNucleon i x Q = fN i x Q := by
+    (hk : 1 ≤ k) (hf : IsDGLAPSolution (loKernelMatrix c) αs k f.perNucleus)
+    (hN : IsDGLAPSolution (loKernelMatrix c) αs k fN)
+    {Q2₀ : ℝ} (hQ2₀ : 0 < Q2₀) (h0 : ∀ i, (f.perNucleon i · Q2₀) =ᵐ[volume] (fN i · Q2₀))
+    (i : Species Flavor) (x : ℝ) {Q2 : ℝ} (hQ2 : 0 < Q2) :
+    f.perNucleon i x Q2 = fN i x Q2 := by
   -- The free nucleon is a nucleus with `A = 1`, for which the two conventions coincide.
   simpa only [ofFreeNucleon_perNucleon] using
-    perNucleon_eq_of_isLODGLAPSolution (g := ofFreeNucleon Nucleus.proton fN hfN) hα hk hf
-      (by rwa [perNucleus_ofFreeNucleon_proton]) hQ0
-      (by simpa only [ofFreeNucleon_perNucleon] using h0) i x hQ
+    perNucleon_eq_of_isDGLAPSolution_loKernelMatrix (g := ofFreeNucleon Nucleus.proton fN hfN) hα
+      hk hf
+      (by rwa [perNucleus_ofFreeNucleon_proton]) hQ2₀
+      (by simpa only [ofFreeNucleon_perNucleon] using h0) i x hQ2
 
 /-- **At leading order, densities unmodified at one scale have modification ratio one wherever the
 free-nucleon density does not vanish.** Under the hypotheses of
-`perNucleon_eq_freeNucleon_of_isLODGLAPSolution`, nuclear densities that agree with the free-nucleon
-ones almost everywhere at one scale have modification ratio `R_i^A(x, Q²) = 1` at every scale and
-every momentum fraction at which the free-nucleon density does not vanish. As in
-`ae_modificationRatio_eq_one_of_ne_zero_of_isMomentSolution`, a ratio of one at the scale `Q0`
-would not be enough. -/
-theorem modificationRatio_eq_one_of_ne_zero_of_isLODGLAPSolution
+`perNucleon_eq_freeNucleon_of_isDGLAPSolution_loKernelMatrix`, nuclear densities that agree with the
+free-nucleon ones almost everywhere at one scale have modification ratio `R_i^A(x, Q²) = 1` at every
+scale and every momentum fraction at which the free-nucleon density does not vanish. As in
+`ae_modificationRatio_eq_one_of_ne_zero_of_isMomentSolution`, a ratio of one at the squared scale
+`Q2₀` would not be enough. -/
+theorem modificationRatio_eq_one_of_ne_zero_of_isDGLAPSolution_loKernelMatrix
     (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
     {fN : Pdf (Species Flavor)} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) {k : ℕ}
-    (hk : 1 ≤ k) (hf : IsLODGLAPSolution c αs k f.perNucleus) (hN : IsLODGLAPSolution c αs k fN)
-    {Q0 : ℝ} (hQ0 : 0 < Q0) (h0 : ∀ i, (f.perNucleon i · Q0) =ᵐ[volume] (fN i · Q0))
-    {i : Species Flavor} {x Q : ℝ} (hQ : 0 < Q) (hx : fN i x Q ≠ 0) :
-    f.modificationRatio fN i x Q = 1 := by
+    (hk : 1 ≤ k) (hf : IsDGLAPSolution (loKernelMatrix c) αs k f.perNucleus)
+    (hN : IsDGLAPSolution (loKernelMatrix c) αs k fN)
+    {Q2₀ : ℝ} (hQ2₀ : 0 < Q2₀) (h0 : ∀ i, (f.perNucleon i · Q2₀) =ᵐ[volume] (fN i · Q2₀))
+    {i : Species Flavor} {x Q2 : ℝ} (hQ2 : 0 < Q2) (hx : fN i x Q2 ≠ 0) :
+    f.modificationRatio fN i x Q2 = 1 := by
   rw [modificationRatio_eq_iff hx, one_mul]
-  exact perNucleon_eq_freeNucleon_of_isLODGLAPSolution hα hfN hk hf hN hQ0 h0 i x hQ
+  exact perNucleon_eq_freeNucleon_of_isDGLAPSolution_loKernelMatrix hα hfN hk hf hN hQ2₀ h0 i x hQ2
 
 end LeadingOrder
 

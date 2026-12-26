@@ -60,6 +60,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
 * `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re`: if the Mellin integrand
   of `[K]₊ ⊗ f` is integrable on the unit square at `N`, then so it is at every `M` with
   `Re N ≤ Re M`.
+* `CoefficientFunctional.plusConvolveIntegrand_sub`: that Mellin integrand is subtractive in `f`.
 * `CoefficientFunctional.cpow_mul_convolve_plusFunctional`: for `x ∈ (0, 1]`, the Mellin
   integrand `x ^ (N - 1) ([K]₊ ⊗ f) (x)` is the integral over `z ∈ (0, 1]` of
   `plusConvolveIntegrand K f N (x, z)`.
@@ -100,7 +101,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `0 < x` is integrable on `[0, 1]`, then so is the test function divided by `z`.
 * `Convolution.eq_of_ae_eq_of_intervalIntegrable_plusOneMinus`: two densities that agree almost
   everywhere agree at every `x ≠ 0` at which the convolution integrals of `[1 / (1 - z)]₊` with
-  both converge.
+  both converge; `Convolution.eq_of_ae_eq_of_intervalIntegrable_mellinTestFunction` is its form for
+  densities on `(0, 1]`.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
@@ -293,8 +295,8 @@ theorem intervalIntegrable_mellinTestFunction_div {f : ℝ → ℝ} {x : ℝ} (h
 /-- **Densities that agree almost everywhere agree wherever the plus convolution converges.** Let
 `f` and `g` agree almost everywhere. At every `x ≠ 0` at which the integrals of `[1 / (1 - z)]₊`
 against `z ↦ f (x / z) / z` and `z ↦ g (x / z) / z` converge, `f x = g x`. No continuity is
-assumed: the subtraction of the value at `z = 1`, which is the density at `x`, converges only if
-that value is the one approached by the density nearby. -/
+assumed: the two integrands differ almost everywhere by `(f x - g x) / (1 - z)`, which is not
+integrable unless `f x = g x`. -/
 theorem eq_of_ae_eq_of_intervalIntegrable_plusOneMinus {f g : ℝ → ℝ} (hfg : f =ᵐ[volume] g)
     {x : ℝ} (hx : x ≠ 0)
     (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (f (x / z) / z - f x)) volume 0 1)
@@ -305,6 +307,31 @@ theorem eq_of_ae_eq_of_intervalIntegrable_plusOneMinus {f g : ℝ → ℝ} (hfg 
     (φ := fun z => f (x / z) / z) (ψ := fun z => g (x / z) / z)
     (by simpa only [div_one] using hf) (by simpa only [div_one] using hg)
     (ae_restrict_of_ae (h.mono fun z hz => congrArg (· / z) hz))
+
+/-- **Densities that agree almost everywhere on `(0, 1]` agree wherever the plus convolution
+converges.** The form of `eq_of_ae_eq_of_intervalIntegrable_plusOneMinus` for densities on `(0, 1]`,
+with the test functions of the collinear convolution. -/
+theorem eq_of_ae_eq_of_intervalIntegrable_mellinTestFunction {f g : ℝ → ℝ}
+    (hfg : f =ᵐ[volume.restrict (Ioc 0 1)] g) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
+    (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - f x)) volume 0 1)
+    (hg : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction g x z - g x)) volume 0 1) :
+    f x = g x := by
+  -- On `(0, 1]` the test function at `x` is that of the density extended by zero.
+  have key {h : ℝ → ℝ}
+      (hh : IntervalIntegrable (fun z => (1 - z)⁻¹ * (mellinTestFunction h x z - h x)) volume 0 1) :
+      IntervalIntegrable (fun z => (1 - z)⁻¹ *
+        ((Ioc 0 1).indicator h (x / z) / z - (Ioc 0 1).indicator h x)) volume 0 1 := by
+    refine hh.congr fun z hz => ?_
+    rw [uIoc_of_le zero_le_one] at hz
+    rw [indicator_of_mem hx, mellinTestFunction_eq_ite]
+    split_ifs with hxz
+    · have h' : x / z ∈ Ioc (0 : ℝ) 1 := ⟨div_pos hx.1 hz.1, (div_le_one hz.1).mpr hxz⟩
+      rw [indicator_of_mem h']
+    · have h' : x / z ∉ Ioc (0 : ℝ) 1 := fun h' => hxz ((div_le_one hz.1).mp h'.2)
+      rw [indicator_of_notMem h', zero_div]
+  have h := eq_of_ae_eq_of_intervalIntegrable_plusOneMinus
+    ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).mp hfg) hx.1.ne' (key hf) (key hg)
+  simpa only [indicator_of_mem hx] using h
 
 /-- On the unit interval, the test function of the collinear convolution at a point `z` of
 `(0, 1]`, as a function of `x`, is the dilation `x ↦ z⁻¹ f (x / z)` of the density truncated to
@@ -650,6 +677,15 @@ theorem measurable_plusConvolveIntegrand {K f : ℝ → ℝ} (hK : Measurable K)
   have := measurable_mellinTestFunction hf
   simp only [funext (plusConvolveIntegrand_apply K f N)]
   fun_prop
+
+/-- The Mellin integrand of `[K]₊ ⊗ f` is subtractive in the density. -/
+theorem plusConvolveIntegrand_sub (K f g : ℝ → ℝ) (N : ℂ) :
+    plusConvolveIntegrand K (f - g) N =
+      plusConvolveIntegrand K f N - plusConvolveIntegrand K g N := by
+  funext p
+  simp only [plusConvolveIntegrand_apply, Pi.sub_def, mellinTestFunction_sub]
+  push_cast
+  ring
 
 /-- If the Mellin integrand of `[K]₊ ⊗ f` is integrable on the unit square at `N`, then so it is
 at every `M` with `Re N ≤ Re M`, since `x ^ (M - N)` is bounded on `(0, 1]`. -/

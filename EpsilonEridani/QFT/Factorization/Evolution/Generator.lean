@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
+import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 
 /-!
 # The DGLAP generator and its moment-space form
@@ -65,10 +66,6 @@ converges absolutely as a double integral over the unit square. That holds for e
   timelike evolution differ only in the kernel matrix `C`.
 * `loMomentSystem c αs hα`: the moment-space system of the leading-order kernels, with the
   flavour-blind matrix of the four anomalous dimensions and the coupling `τ ↦ αs(e^τ)`.
-* `MemLODGLAPDomain k f`: the density `f` is in the domain of the leading-order generator, for the
-  weight `x ^ k`: its moment integrand and the integrals of `[1 / (1 - z)]₊ ⊗ f` converge.
-* `IsLODGLAPSolution c αs k f`: the family `f` solves the leading-order equation within that domain,
-  with moments that can be differentiated in the scale.
 
 ## Main results
 
@@ -714,17 +711,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
   intro i τ
   obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
   have hintn (s : ℝ) : IntegrableOn (fun x => x ^ n * f i x (Real.exp s)) (Ioc 0 1) :=
-    Convolution.mellinDisConvergent_natCast_add_one_iff.mp <|
-      (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint i s)).of_re_le_re <| by
-        simpa only [Complex.add_re, Complex.natCast_re, Complex.one_re, add_le_add_iff_right,
-          Nat.cast_le] using hkn
+    Convolution.integrableOn_pow_mul_of_le hkn (hint i s)
   have hbdn : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
       |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x := by
     filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
-    refine le_trans ?_ (hx s hs)
-    rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n),
-      abs_of_nonneg (pow_nonneg hx01.1.le k)]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hx01.1.le hx01.2 hkn) (abs_nonneg _)
+    exact abs_pow_mul_le_of_abs_pow_mul_le hx01 hkn (hx s hs)
   have hA := hf.hasDerivAt_mellinMoment
     (Filter.Eventually.of_forall fun s => (hintn s).aestronglyMeasurable) (hintn τ) hε hb hbdn
   -- The moment of the right-hand side is the coupling times the moment of the generator.
@@ -812,41 +803,6 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelM
       rw [hcast]
       exact CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus t τ) hre
   simpa only [hcast, loMomentSystem_gamma] using h
-
-/-- The domain of the leading-order generator for the weight `x ^ k`: the densities `f` on `(0, 1]`
-for which the integrals that define `P ⊗ f` and its `k`-th moment converge. In the formalization a
-divergent integral has the value zero, so outside this domain `loKernelMatrix c` still returns a
-number, but not the convolution with the kernels. -/
-structure MemLODGLAPDomain (k : ℕ) (f : ℝ → ℝ) : Prop where
-  /-- The integrand of the `k`-th moment is integrable. -/
-  integrableOn_pow_mul : IntegrableOn (fun x => x ^ k * f x) (Ioc 0 1)
-  /-- The `k`-th moment of `[1 / (1 - z)]₊ ⊗ f` converges absolutely as a double integral. -/
-  integrableOn_plusConvolveIntegrand : IntegrableOn
-    (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) f (k + 1))
-    (Ioc 0 1 ×ˢ Ioc 0 1)
-  /-- The integral that defines `[1 / (1 - z)]₊ ⊗ f` converges at every momentum fraction. -/
-  intervalIntegrable_plusOneMinus : ∀ x ∈ Ioc (0 : ℝ) 1, IntervalIntegrable
-    (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1
-
-/-- The family `f i x Q²` solves the leading-order DGLAP equation within the domain of its
-generator: it satisfies the equation at every `0 < x ≤ 1` and every scale, it is in the domain
-`MemLODGLAPDomain k` at every scale, and the `k`-th moment integrand of the right-hand side is
-dominated locally uniformly in the scale, so that the moments can be differentiated under the
-integral.
-
-The equation `IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f` alone does not include the
-convergence of the integrals in it. -/
-structure IsLODGLAPSolution [Fintype Flavor] (αs : RunningCoupling) (k : ℕ)
-    (f : Species Flavor → ℝ → ℝ → ℝ) : Prop where
-  /-- The evolution equation of the leading-order kernels. -/
-  isDGLAPGeneratorLogScaleEquation : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f
-  /-- At every scale the densities are in the domain of the generator. -/
-  memLODGLAPDomain : ∀ j τ, MemLODGLAPDomain k fun x => f j x (Real.exp τ)
-  /-- The `k`-th moment integrand of the right-hand side is dominated locally uniformly in the
-  scale. -/
-  exists_bound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-    ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-      |x ^ k * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x
 
 end LeadingOrder
 

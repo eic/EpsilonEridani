@@ -19,6 +19,9 @@ two positive elements to their sum is less than one in absolute value
 For `0 < x` and `b * z < x` the quotient `x / z` lies outside `(0, b]`
 (`div_notMem_Ioc_of_mul_lt`): in a collinear convolution, a parent momentum fraction beyond the end
 of the support.
+
+For `x ∈ (0, 1]` a bound on `|x ^ k * a|` bounds `|x ^ n * a|` for every `n ≥ k`
+(`abs_pow_mul_le_of_abs_pow_mul_le`): the domination of a moment integrand passes to higher moments.
 -/
 
 public section
@@ -46,3 +49,10 @@ theorem div_notMem_Ioc_of_mul_lt {b x z : α} (hx : 0 < x) (h : b * z < x) :
   rintro ⟨h0, hb⟩
   have hz : 0 < z := (div_pos_iff_of_pos_left hx).mp h0
   exact h.not_ge ((div_le_iff₀ hz).mp hb)
+
+/-- For `x ∈ (0, 1]`, a bound on `|x ^ k * a|` is a bound on `|x ^ n * a|` for every `n ≥ k`. -/
+theorem abs_pow_mul_le_of_abs_pow_mul_le {x a b : α} (hx : x ∈ Set.Ioc 0 1) {k n : ℕ}
+    (hkn : k ≤ n) (h : |x ^ k * a| ≤ b) : |x ^ n * a| ≤ b := by
+  refine le_trans ?_ h
+  rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx.1.le n), abs_of_nonneg (pow_nonneg hx.1.le k)]
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hx.1.le hx.2 hkn) (abs_nonneg a)
