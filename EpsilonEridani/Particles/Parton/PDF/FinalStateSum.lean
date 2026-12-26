@@ -1,0 +1,265 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.Particles.MomentumEigenstate
+public import EpsilonEridani.Particles.Parton.PDF.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Physlib.Relativity.Causality.CausallyFollows
+import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
+
+/-!
+# The quark density as a sum over final states
+
+Inserting a complete set of hadronic final states `X` between the two fields of the light-cone
+quark correlator of a target of momentum `P` gives
+
+`⟨P| ψ†(0) ψ(s n) |P⟩ = ∑_X ⟨P| ψ†(0) |X⟩ ⟨X| ψ(s n) |P⟩`,
+
+where `ψ` is the good component of the gauge-dressed quark field and `n` the light-cone direction.
+By translation covariance the state `X` contributes the phase `exp(-i s x P·n)`, where `x` is the
+fraction of the light-cone momentum of the target that is missing from `X`. The quark density at
+`x` is therefore the sum of `|⟨X| ψ(0) |P⟩|²` over the states with that missing fraction. It is
+non-negative, and it vanishes for `x > 1` because the momentum of `X` is future causal.
+
+The sum over final states is a measure space `(Ω, μ)`, which allows phase-space integrals and
+discrete sums, and it can be restricted to a set of final states (`restrictedQuarkBilocal`).
+Restricting it to the states that contain an identified target-like system gives the diffractive
+parton distributions of `EpsilonEridani.Particles.Parton.Diffractive.Correlator`.
+
+The states with `x < 0` belong to the antiquark distribution and do not enter the quark density.
+The squared matrix elements are taken in the normalisation in which they are a number density of
+quarks, that is, constant spin and colour factors are absorbed into the field. The dressed,
+renormalised field and the existence of a Lebesgue density are inputs. The fragmentation
+counterpart, with the matrix elements `⟨0| ψ |h X⟩`, is
+`EpsilonEridani.Particles.Fragmentation.Correlator`.
+
+## Main definitions
+
+* `lightConeFractionLost P n k`: the fraction of the light-cone momentum of `P` not carried by `k`.
+* `quarkMatrixElement`, `restrictedQuarkBilocal`: the matrix element `⟨X| ψ(y) |P⟩`, and the
+  light-cone correlator with the final-state sum restricted to a set.
+* `finalStateMeasure`: the final states weighted by the squared matrix element.
+* `partonSpectrum`, `quarkDensity`: the distribution of `x` and its Lebesgue density on `(0, 1]`.
+
+## Main results
+
+* `ae_le_one_partonSpectrum`: the support `x ≤ 1`, from the spectrum condition.
+* `withDensity_quarkDensity`, `isPartonDensity_quarkDensity`: the quark density is the density of
+  the spectrum on `(0, 1]`, and it is a parton density.
+* `restrictedQuarkBilocal_univ_eq_integral`: the light-cone correlator is the Fourier transform of
+  the spectrum.
+
+## References
+
+* R. L. Jaffe, *Parton distribution functions for twist four*, Nucl. Phys. B **229** (1983) 205.
+* J. C. Collins, *Foundations of Perturbative QCD*, Cambridge University Press (2011), ch. 6.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani.Particles.Parton.PDF
+
+open MeasureTheory Lorentz.Vector Set
+open scoped ENNReal InnerProductSpace
+
+/-! ### The missing momentum fraction -/
+
+/-- The fraction of the light-cone momentum `P·n` of a target of momentum `P` that is not carried by
+a system of momentum `p`. For the complete final state it is the fraction `x` of the removed
+parton, and for the target-like system it is the fraction `ξ` lost by the target. -/
+def lightConeFractionLost (P n p : Lorentz.Vector) : ℝ := ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ
+
+theorem lightConeFractionLost_def (P n p : Lorentz.Vector) :
+    lightConeFractionLost P n p = ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ := (rfl)
+
+variable {P n : Lorentz.Vector}
+
+/-- A system with future causal momentum leaves at most the whole momentum of the target. -/
+theorem lightConeFractionLost_le_one (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
+    {p : Lorentz.Vector} (hp : causallyFollows 0 p) : lightConeFractionLost P n p ≤ 1 := by
+  rw [lightConeFractionLost_def, div_le_one hP]
+  simpa using minkowskiProduct_nonneg_of_causallyFollows hp hn
+
+/-- Adding a system with future causal momentum to `p'` lowers the fraction lost. For the complete
+final state `p` and the target-like system `p'` this is `x ≤ ξ`. -/
+theorem lightConeFractionLost_le_of_causallyFollows (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
+    {p p' : Lorentz.Vector} (h : causallyFollows p' p) :
+    lightConeFractionLost P n p ≤ lightConeFractionLost P n p' := by
+  rw [lightConeFractionLost_def, lightConeFractionLost_def]
+  refine div_le_div_of_nonneg_right ?_ hP.le
+  have := minkowskiProduct_nonneg_of_causallyFollows (causallyFollows_zero_sub h) hn
+  simp only [map_sub, sub_apply] at this ⊢
+  linarith
+
+/-! ### The spectrum of the final-state sum -/
+
+variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+
+/-- The final states weighted by the squared amplitude, summed over spin and colour. -/
+def finalStateMeasure (μ : Measure Ω) (a : Ω → E) : Measure Ω := μ.withDensity fun ω => ‖a ω‖ₑ ^ 2
+
+theorem finalStateMeasure_def (μ : Measure Ω) (a : Ω → E) :
+    finalStateMeasure μ a = μ.withDensity fun ω => ‖a ω‖ₑ ^ 2 := (rfl)
+
+theorem finalStateMeasure_absolutelyContinuous (μ : Measure Ω) (a : Ω → E) :
+    finalStateMeasure μ a ≪ μ :=
+  withDensity_absolutelyContinuous _ _
+
+variable (P n) (μ : Measure Ω) (p : Ω → Lorentz.Vector) (a : Ω → E)
+
+/-- The inclusive spectrum: the weight of the final states of momenta `p ω` in the fraction `x` of
+the target's light-cone momentum missing from them. -/
+def partonSpectrum : Measure ℝ :=
+  (finalStateMeasure μ a).map fun ω => lightConeFractionLost P n (p ω)
+
+theorem partonSpectrum_def : partonSpectrum P n μ p a =
+    (finalStateMeasure μ a).map fun ω => lightConeFractionLost P n (p ω) := (rfl)
+
+/-- The inclusive quark density: the Lebesgue density of the inclusive spectrum on `(0, 1]`,
+extended by zero. -/
+def quarkDensity (x : ℝ) : ℝ :=
+  (Ioc (0 : ℝ) 1).indicator
+    (fun y => (((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume y).toReal) x
+
+theorem quarkDensity_def : quarkDensity P n μ p a = (Ioc (0 : ℝ) 1).indicator
+    fun y => (((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume y).toReal := (rfl)
+
+@[simp]
+theorem quarkDensity_of_notMem {x : ℝ} (hx : x ∉ Ioc (0 : ℝ) 1) :
+    quarkDensity P n μ p a x = 0 := by
+  rw [quarkDensity_def, indicator_of_notMem hx]
+
+/-- The inclusive quark density is non-negative, as a density of squared amplitudes. -/
+theorem quarkDensity_nonneg (x : ℝ) : 0 ≤ quarkDensity P n μ p a x := by
+  rw [quarkDensity_def]
+  exact indicator_nonneg (fun _ _ => ENNReal.toReal_nonneg) x
+
+@[fun_prop]
+theorem measurable_quarkDensity : Measurable (quarkDensity P n μ p a) := by
+  rw [quarkDensity_def]
+  exact (Measure.measurable_rnDeriv _ _).ennreal_toReal.indicator measurableSet_Ioc
+
+/-- The inclusive quark density is the density of the inclusive spectrum on `(0, 1]`. -/
+theorem withDensity_quarkDensity [SigmaFinite ((partonSpectrum P n μ p a).restrict (Ioc 0 1))]
+    (hac : (partonSpectrum P n μ p a).restrict (Ioc 0 1) ≪ volume) :
+    volume.withDensity (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) =
+      (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
+  rw [quarkDensity_def]
+  exact withDensity_ofReal_indicator_toReal_rnDeriv measurableSet_Ioc hac
+
+/-- The inclusive quark densities of a family of amplitudes, depending on the flavour and the scale,
+are parton densities. -/
+theorem isPartonDensity_quarkDensity {Flavor : Type} (A : Flavor → ℝ → Ω → E) :
+    PDF.IsPartonDensity fun f x μ2 => quarkDensity P n μ p (A f μ2) x where
+  support f x μ2 hx := quarkDensity_of_notMem _ _ _ _ _ (by grind)
+  nonneg f x μ2 _ _ := quarkDensity_nonneg _ _ _ _ _ x
+
+variable {P n μ p a} in
+/-- **Support of the inclusive spectrum.** Final states of future causal momentum leave at most the
+whole momentum of the target to the parton. -/
+theorem ae_le_one_partonSpectrum (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
+    (hx : Measurable fun ω => lightConeFractionLost P n (p ω))
+    (hp : ∀ᵐ ω ∂μ, causallyFollows 0 (p ω)) : ∀ᵐ x ∂partonSpectrum P n μ p a, x ≤ 1 := by
+  rw [partonSpectrum_def, ae_map_iff hx.aemeasurable measurableSet_Iic]
+  filter_upwards [(finalStateMeasure_absolutelyContinuous μ a).ae_le hp] with ω hω
+  exact lightConeFractionLost_le_one hn hP hω
+
+/-! ### The operator matrix element -/
+
+section Operator
+
+variable {P n μ p} {C H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℂ H]
+  (ψ : C → Lorentz.Vector → Module.End ℂ H)
+
+/-- The matrix element `⟨X| ψ(y) |P⟩` of the dressed quark field between a final state `X` and the
+target state `u`, as a vector in the space of the good spin and colour components `C`. -/
+def quarkMatrixElement (X u : H) (y : Lorentz.Vector) : EuclideanSpace ℂ C :=
+  WithLp.toLp 2 fun c => ⟪X, ψ c y u⟫_ℂ
+
+@[simp]
+theorem quarkMatrixElement_apply (X u : H) (y : Lorentz.Vector) (c : C) :
+    quarkMatrixElement ψ X u y c = ⟪X, ψ c y u⟫_ℂ := (rfl)
+
+/-- Translation covariance fixes the dependence of the matrix element on the position of the field
+along the light cone: the phase is `exp(-i s x P·n)`, with `x` the fraction of the momentum of the
+target missing from the final state. -/
+theorem quarkMatrixElement_smul_eq {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
+    {k : Lorentz.Vector} (hP : ⟪P, n⟫ₘ ≠ 0) (X : MomentumEigenstate T k)
+    (u : MomentumEigenstate T P)
+    (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
+    (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
+    (s : ℝ) :
+    quarkMatrixElement ψ X.val u.val (s • n) =
+      Complex.exp (↑(-(s * ⟪P, n⟫ₘ * lightConeFractionLost P n k)) * Complex.I) •
+        quarkMatrixElement ψ X.val u.val 0 := by
+  ext c
+  have h := X.inner_map_add_eq_exp_mul u (ψ c) hT 0 (s • n)
+    fun w => by rw [zero_add]; exact hψ c _ w
+  have he : ⟪k - P, s • n⟫ₘ = -(s * ⟪P, n⟫ₘ * lightConeFractionLost P n k) := by
+    rw [lightConeFractionLost_def, mul_assoc, mul_div_cancel₀ _ hP]
+    simp only [map_sub, map_smul, sub_apply, smul_eq_mul]
+    ring
+  rw [zero_add, he] at h
+  simpa using h
+
+variable [Fintype C]
+
+/-- The light-cone correlator `∑_{X ∈ S} ⟨P| ψ†(0) |X⟩ ⟨X| ψ(s n) |P⟩` of the target state `u`, with
+the sum over the final states `X` restricted to the set `S` and the good spin and colour components
+of the fields contracted. -/
+def restrictedQuarkBilocal (n : Lorentz.Vector) (μ : Measure Ω) (X : Ω → H) (u : H) (S : Set Ω)
+    (s : ℝ) : ℂ :=
+  ∫ ω in S, ⟪quarkMatrixElement ψ (X ω) u 0, quarkMatrixElement ψ (X ω) u (s • n)⟫_ℂ ∂μ
+
+theorem restrictedQuarkBilocal_def (n : Lorentz.Vector) (μ : Measure Ω) (X : Ω → H) (u : H)
+    (S : Set Ω) (s : ℝ) : restrictedQuarkBilocal ψ n μ X u S s =
+      ∫ ω in S, ⟪quarkMatrixElement ψ (X ω) u 0, quarkMatrixElement ψ (X ω) u (s • n)⟫_ℂ ∂μ :=
+  (rfl)
+
+/-- The light-cone correlator with the final-state sum restricted to `S` is the sum of the phases
+`exp(-i s x P·n)` over the states in `S`, weighted by the squared matrix elements. -/
+theorem restrictedQuarkBilocal_eq_setIntegral
+    {T : Representation ℂ (Multiplicative Lorentz.Vector) H} (hP : ⟪P, n⟫ₘ ≠ 0)
+    (X : (ω : Ω) → MomentumEigenstate T (p ω)) (u : MomentumEigenstate T P)
+    (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
+    (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
+    (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) μ)
+    {S : Set Ω} (hS : MeasurableSet S) (s : ℝ) :
+    restrictedQuarkBilocal ψ n μ (fun ω => (X ω).val) u.val S s =
+      ∫ ω in S, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * lightConeFractionLost P n (p ω))) * Complex.I)
+        ∂finalStateMeasure μ fun ω => quarkMatrixElement ψ (X ω).val u.val 0 := by
+  rw [restrictedQuarkBilocal_def, finalStateMeasure_def, restrict_withDensity hS,
+    integral_withDensity_eq_integral_toReal_smul₀ (hA.restrict.pow_const 2)
+      (.of_forall fun ω => ENNReal.pow_lt_top eNorm_lt_top)]
+  congr 1 with ω
+  rw [quarkMatrixElement_smul_eq ψ hP (X ω) u hT hψ s, inner_smul_right,
+    inner_self_eq_norm_sq_to_K]
+  simp [mul_comm]
+
+/-- **The inclusive spectrum is the spectrum of the light-cone correlator.** With all final states
+included, the correlator is the Fourier transform of the distribution of the momentum fraction
+`x`. -/
+theorem restrictedQuarkBilocal_univ_eq_integral
+    {T : Representation ℂ (Multiplicative Lorentz.Vector) H} (hP : ⟪P, n⟫ₘ ≠ 0)
+    (X : (ω : Ω) → MomentumEigenstate T (p ω)) (u : MomentumEigenstate T P)
+    (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
+    (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
+    (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) μ)
+    (hx : Measurable fun ω => lightConeFractionLost P n (p ω)) (s : ℝ) :
+    restrictedQuarkBilocal ψ n μ (fun ω => (X ω).val) u.val univ s =
+      ∫ x, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * x)) * Complex.I)
+        ∂partonSpectrum P n μ p fun ω => quarkMatrixElement ψ (X ω).val u.val 0 := by
+  rw [restrictedQuarkBilocal_eq_setIntegral ψ hP X u hT hψ hA MeasurableSet.univ,
+    Measure.restrict_univ, partonSpectrum_def, integral_map hx.aemeasurable (by fun_prop)]
+
+end Operator
+
+end EpsilonEridani.Particles.Parton.PDF

@@ -30,6 +30,13 @@ for polynomial bases on bounded real intervals with constant weight `1`.
 The reciprocal pushforward of an absolutely continuous, σ-finite real measure has a density
 given by the reciprocal change of variables, using TauCeti's `map_withDensity_abs_deriv_mul`.
 For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
+
+The pushforward of a density `d (y, a)` on `ℝ × α` under a fibrewise rescaling `(y, a) ↦ c a * y`
+is again given by a density, `map_mul_withDensity_prod`. This is the multiplicative convolution that
+relates a density in a momentum fraction to a density in a fraction of that fraction.
+
+`withDensity_ofReal_indicator_toReal_rnDeriv` recovers a measure restricted to a set from the
+real-valued representative of its Radon–Nikodym derivative that vanishes outside the set.
 -/
 
 public section
@@ -79,6 +86,59 @@ theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinit
     ν.map (fun ω : ℝ => ω⁻¹) ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [map_inv_eq_withDensity_of_ae_one_le hac hν]
   exact withDensity_absolutelyContinuous _ _
+
+/-- The pushforward of a measure with density `d` on `ℝ × α` under the fibrewise rescaling
+`(y, a) ↦ c a * y`, with `c a ≠ 0` almost everywhere, has the density
+`x ↦ ∫⁻ a, |(c a)⁻¹| d (x / c a, a)`. -/
+theorem map_mul_withDensity_prod [SFinite μ] {c : α → ℝ} (hc : Measurable c)
+    (hc0 : ∀ᵐ a ∂μ, c a ≠ 0) {d : ℝ × α → ℝ≥0∞} (hd : Measurable d) :
+    ((volume.prod μ).withDensity d).map (fun p => c p.2 * p.1) =
+      volume.withDensity (fun x => ∫⁻ a, ENNReal.ofReal |(c a)⁻¹| * d (x / c a, a) ∂μ) := by
+  have hm : Measurable fun p : ℝ × α => c p.2 * p.1 := by fun_prop
+  ext B hB
+  let F : ℝ → α → ℝ≥0∞ := fun x a => B.indicator (fun _ => ENNReal.ofReal |(c a)⁻¹| *
+    d (x / c a, a)) x
+  have hF : Measurable (Function.uncurry F) :=
+    Measurable.indicator (f := fun p : ℝ × α => ENNReal.ofReal |(c p.2)⁻¹| * d (p.1 / c p.2, p.2))
+      (s := Prod.fst ⁻¹' B) (by fun_prop) (measurable_fst hB)
+  -- On each fibre, substitute `x = c a * y`.
+  have hfibre : ∀ᵐ a ∂μ, ∫⁻ y, ((fun p : ℝ × α => c p.2 * p.1) ⁻¹' B).indicator d (y, a) =
+      ∫⁻ x, F x a := by
+    filter_upwards [hc0] with a ha
+    have hG : Measurable (B.indicator fun x => d (x / c a, a)) :=
+      Measurable.indicator (by fun_prop) hB
+    calc
+      _ = ∫⁻ y, B.indicator (fun x => d (x / c a, a)) (c a * y) :=
+        lintegral_congr fun y => by
+          by_cases hy : c a * y ∈ B <;> simp [hy, mul_div_cancel_left₀ _ ha]
+      _ = ∫⁻ x, B.indicator (fun x => d (x / c a, a)) x ∂(volume.map (c a * ·)) :=
+        (lintegral_map hG (measurable_const_mul _)).symm
+      _ = ENNReal.ofReal |(c a)⁻¹| * ∫⁻ x, B.indicator (fun x => d (x / c a, a)) x := by
+        rw [Real.map_volume_mul_left ha, lintegral_smul_measure, smul_eq_mul]
+      _ = _ := by
+        rw [← lintegral_const_mul _ hG]
+        exact lintegral_congr fun x => by simp [F, indicator]
+  rw [Measure.map_apply hm hB, withDensity_apply _ (hm hB), withDensity_apply _ hB,
+    ← lintegral_indicator (hm hB), lintegral_prod_symm' _ (hd.indicator (hm hB)),
+    lintegral_congr_ae hfibre,
+    lintegral_lintegral_swap (f := fun a x => F x a) (hF.comp measurable_swap).aemeasurable,
+    ← lintegral_indicator hB]
+  refine lintegral_congr fun x => ?_
+  by_cases hx : x ∈ B <;> simp [F, hx]
+
+/-- A σ-finite measure restricted to a set `s`, absolutely continuous with respect to `μ`, has as
+density the real-valued Radon–Nikodym derivative extended by zero outside `s`. -/
+theorem withDensity_ofReal_indicator_toReal_rnDeriv {ν : Measure α} {s : Set α}
+    (hs : MeasurableSet s) [SigmaFinite μ] [SigmaFinite (ν.restrict s)] (hac : ν.restrict s ≪ μ) :
+    μ.withDensity (fun x => ENNReal.ofReal
+      (s.indicator (fun y => ((ν.restrict s).rnDeriv μ y).toReal) x)) = ν.restrict s := by
+  have h : (fun x => ENNReal.ofReal
+      (s.indicator (fun y => ((ν.restrict s).rnDeriv μ y).toReal) x)) =ᵐ[μ]
+        s.indicator ((ν.restrict s).rnDeriv μ) := by
+    filter_upwards [(ν.restrict s).rnDeriv_lt_top μ] with x hx
+    by_cases hxs : x ∈ s <;> simp [hxs, hx.ne]
+  rw [withDensity_congr_ae h, withDensity_indicator hs, ← restrict_withDensity hs,
+    Measure.withDensity_rnDeriv_eq _ _ hac, Measure.restrict_restrict hs, inter_self]
 
 /-- A density defines a probability measure exactly when its lower integral is `1`. -/
 theorem isProbabilityMeasure_withDensity_iff {g : α → ℝ≥0∞} :
