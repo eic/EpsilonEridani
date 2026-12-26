@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 
 /-!
 # Extensions to `TauCeti.MeasureTheory.Group.Convolution.Integrable`
@@ -59,19 +60,16 @@ theorem integral_norm_pow_four_conv_of_integral_eq_zero (hμ : MemLp id 4 μ) (h
     ring
   have hμ1 : Integrable (fun x ↦ x) μ := hμ.integrable (by norm_num)
   have hν1 : Integrable (fun y ↦ y) ν := hν.integrable (by norm_num)
-  have hbound : ∃ C, ∀ x y : E, ‖⟪x, y⟫‖ ≤ C * ‖x‖ * ‖y‖ :=
-    ⟨1, fun x y ↦ by simpa only [one_mul] using norm_inner_le_norm x y⟩
   have h5 : Integrable (fun p : E × E ↦ ‖p.1‖ ^ 2 * ⟪p.1, p.2⟫) (μ.prod ν) := by
-    simpa only [real_inner_smul_left] using (hcube hμ).op_fst_snd continuous_inner hbound hν1
+    simpa only [real_inner_smul_left] using (hcube hμ).inner_fst_snd (𝕜 := ℝ) hν1
   have h6 : Integrable (fun p : E × E ↦ ‖p.2‖ ^ 2 * ⟪p.1, p.2⟫) (μ.prod ν) := by
-    simpa only [real_inner_smul_right] using hμ1.op_fst_snd continuous_inner hbound (hcube hν)
+    simpa only [real_inner_smul_right] using hμ1.inner_fst_snd (𝕜 := ℝ) (hcube hν)
   have h5' : ∫ p, ‖p.1‖ ^ 2 * ⟪p.1, p.2⟫ ∂(μ.prod ν) = 0 := by
     simp only [← real_inner_smul_left]
-    exact (integral_prod_bilin (innerSL ℝ) (hcube hμ) hν1).trans (by rw [hν0, map_zero])
+    rw [← TauCeti.inner_integral_integral_eq_integral_prod (hcube hμ) hν1, hν0, inner_zero_right]
   have h6' : ∫ p, ‖p.2‖ ^ 2 * ⟪p.1, p.2⟫ ∂(μ.prod ν) = 0 := by
     simp only [← real_inner_smul_right]
-    exact (integral_prod_bilin (innerSL ℝ) hμ1 (hcube hν)).trans (by
-      rw [hμ0, map_zero, zero_apply])
+    rw [← TauCeti.inner_integral_integral_eq_integral_prod hμ1 (hcube hν), hμ0, inner_zero_left]
   -- The integrals of the other four terms.
   have h1' : ∫ p, ‖p.1‖ ^ 4 ∂(μ.prod ν) = ∫ x, ‖x‖ ^ 4 ∂μ := by
     simp [integral_fun_fst (fun x : E ↦ ‖x‖ ^ 4)]
