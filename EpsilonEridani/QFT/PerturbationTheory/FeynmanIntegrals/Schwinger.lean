@@ -7,9 +7,8 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.EuclideanIntegral
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.LIntegral
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # Schwinger parameters for the Euclidean Feynman integral
@@ -22,8 +21,8 @@ routings. The dependence on the momenta in the inner integral is a quadratic exp
 the form needed for Gaussian integration.
 
 The parametrization follows Itzykson and Zuber, *Quantum Field Theory*, §6-2-3.
-The scalar calculation uses Mathlib's `Real.integral_rpow_mul_exp_neg_mul_Ioi`, and the product
-formula is `TauCeti.lintegral_fintype_prod_eq_prod`.
+The scalar identity is `EpsilonEridani.Real.lintegral_rpow_mul_exp_neg_mul_Ioi`, and the
+product formula is `TauCeti.lintegral_fintype_prod_eq_prod`.
 -/
 
 public section
@@ -32,25 +31,6 @@ open Finset Graph MeasureTheory Set
 open scoped ENNReal
 
 namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
-
-/-- The lower integral of the Schwinger kernel for a nonnegative denominator `D`.
-At `D = 0` it agrees with the infinite value of the inverse power. -/
-theorem lintegral_schwinger_kernel {ν D : ℝ} (hν : 0 < ν) (hD : 0 ≤ D) :
-    ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (ν - 1) * Real.exp (-(D * t))) =
-      ENNReal.ofReal (Real.Gamma ν) * ENNReal.ofReal D ^ (-ν) := by
-  have hn : ∀ᵐ t : ℝ ∂volume.restrict (Ioi 0),
-      0 ≤ t ^ (ν - 1) * Real.exp (-(D * t)) :=
-    (ae_restrict_mem measurableSet_Ioi).mono fun _ ht =>
-      mul_nonneg (Real.rpow_nonneg ht.le _) (Real.exp_pos _).le
-  obtain rfl | hD := hD.eq_or_lt
-  · rw [ENNReal.ofReal_zero, ENNReal.zero_rpow_of_neg (neg_neg_of_pos hν),
-      ENNReal.mul_top (ENNReal.ofReal_pos.mpr (Real.Gamma_pos_of_pos hν)).ne', ← not_ne_iff]
-    rw [lintegral_ofReal_ne_top_iff_integrable (by fun_prop) hn]
-    simpa [IntegrableOn] using not_integrableOn_Ioi_rpow (ν - 1)
-  · rw [← ofReal_integral_eq_lintegral_ofReal
-      (TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi hν hD) hn,
-      Real.integral_rpow_mul_exp_neg_mul_Ioi hν hD, one_div, ← Real.rpow_neg_eq_inv_rpow,
-      ENNReal.ofReal_mul (Real.rpow_nonneg hD.le _), ENNReal.ofReal_rpow_of_pos hD, mul_comm]
 
 variable {α β L M : Type*} {G : Graph α β} [Fintype E(G)]
   [NormedAddCommGroup M] [InnerProductSpace ℝ M] [FiniteDimensional ℝ M]
@@ -90,7 +70,7 @@ theorem euclideanLIntegral_eq_lintegral_schwinger
       fun_prop
     rw [TauCeti.lintegral_fintype_prod_eq_prod _ hkernel,
       euclideanLIntegrand_def, ← prod_mul_distrib]
-    exact prod_congr rfl fun e _ => lintegral_schwinger_kernel (hν e) (by positivity)
+    exact prod_congr rfl fun e _ => Real.lintegral_rpow_mul_exp_neg_mul_Ioi (hν e) (by positivity)
   rw [euclideanLIntegral_def, ← lintegral_const_mul _ (measurable_euclideanLIntegrand m ν)]
   calc
     _ = ∫⁻ k, ∫⁻ t, f k t ∂Measure.pi (fun _ : E(G) => ρ) ∂μ :=
