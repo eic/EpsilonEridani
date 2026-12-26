@@ -5,7 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+public import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
+public import EpsilonEridani.Particles.FinalStateMeasure
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -29,7 +30,11 @@ fraction of the light-cone momentum of the target that is missing from `X`. The 
 non-negative, and it vanishes for `x > 1` because the momentum of `X` is future causal.
 
 The sum over final states is a measure space `(Ω, μ)`, which allows phase-space integrals and
-discrete sums, and it can be restricted to a set of final states (`restrictedQuarkBilocal`).
+discrete sums. A final state of definite momentum in a continuum is not a normalisable vector, so
+the final states are generalised momentum eigenstates, that is linear functionals `⟨X|` on the space
+of states with the translation law of their momentum (`MomentumEigenfunctional`). For normalisable
+ones and a unitary translation group only countably many momenta would contribute, and the density
+would vanish. The sum can be restricted to a set of final states (`restrictedQuarkBilocal`).
 Restricting it to the states that contain an identified target-like system gives the diffractive
 parton distributions of `EpsilonEridani.Particles.Parton.Diffractive.Correlator`.
 
@@ -47,7 +52,6 @@ matrix elements `⟨0| ψ |h X⟩`, is `EpsilonEridani.Particles.Fragmentation.C
 * `lightConeFractionLost P n k`: the fraction of the light-cone momentum of `P` not carried by `k`.
 * `quarkMatrixElement`, `restrictedQuarkBilocal`: the matrix element `⟨X| ψ(y) |P⟩`, and the
   light-cone correlator with the final-state sum restricted to a set.
-* `finalStateMeasure`: the final states weighted by the squared matrix element.
 * `partonSpectrum`, `quarkDensity`: the distribution of `x` and its Lebesgue density on `(0, 1]`.
 
 ## Main results
@@ -73,7 +77,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.PDF
 
 open MeasureTheory Lorentz.Vector Set
-open scoped ENNReal InnerProductSpace
+open scoped ComplexConjugate ENNReal InnerProductSpace
 
 /-! ### The missing momentum fraction -/
 
@@ -84,6 +88,22 @@ def lightConeFractionLost (P n p : Lorentz.Vector) : ℝ := ⟪P - p, n⟫ₘ / 
 
 theorem lightConeFractionLost_def (P n p : Lorentz.Vector) :
     lightConeFractionLost P n p = ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ := (rfl)
+
+/-- The missing fraction is continuous in the momentum. -/
+@[fun_prop]
+theorem continuous_lightConeFractionLost (P n : Lorentz.Vector) :
+    Continuous (lightConeFractionLost P n) := by
+  have h : lightConeFractionLost P n = fun p => ⟪n, P - p⟫ₘ / ⟪P, n⟫ₘ := by
+    ext p
+    rw [lightConeFractionLost_def, minkowskiProduct_symm]
+  rw [h]
+  exact ((minkowskiProduct n).continuous.comp (continuous_const.sub continuous_id)).div_const _
+
+/-- The missing fraction is measurable in the momentum, for the Borel σ-algebra. -/
+@[fun_prop]
+theorem measurable_lightConeFractionLost (P n : Lorentz.Vector) :
+    @Measurable Lorentz.Vector ℝ (borel Lorentz.Vector) inferInstance (lightConeFractionLost P n) :=
+  (continuous_lightConeFractionLost P n).borel_measurable
 
 variable {P n : Lorentz.Vector}
 
@@ -108,21 +128,6 @@ theorem lightConeFractionLost_le_of_causallyFollows (hn : causallyFollows 0 n) (
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
 
-/-- The final states weighted by the squared amplitude, summed over spin and colour. -/
-def finalStateMeasure (μ : Measure Ω) (a : Ω → E) : Measure Ω := μ.withDensity fun ω => ‖a ω‖ₑ ^ 2
-
-theorem finalStateMeasure_def (μ : Measure Ω) (a : Ω → E) :
-    finalStateMeasure μ a = μ.withDensity fun ω => ‖a ω‖ₑ ^ 2 := (rfl)
-
-theorem finalStateMeasure_absolutelyContinuous (μ : Measure Ω) (a : Ω → E) :
-    finalStateMeasure μ a ≪ μ :=
-  withDensity_absolutelyContinuous _ _
-
-/-- Restricting the weighted final states to a set is weighting the restricted final states. -/
-theorem finalStateMeasure_restrict {μ : Measure Ω} {S : Set Ω} (hS : NullMeasurableSet S μ)
-    (a : Ω → E) : (finalStateMeasure μ a).restrict S = finalStateMeasure (μ.restrict S) a :=
-  restrict_withDensity₀ hS _
-
 variable (P n) (μ : Measure Ω) (p : Ω → Lorentz.Vector) (a : Ω → E)
 
 /-- The inclusive spectrum: the weight of the final states of momenta `p ω` in the fraction `x` of
@@ -136,30 +141,30 @@ theorem partonSpectrum_def : partonSpectrum P n μ p a =
 /-- The inclusive quark density: the Lebesgue density of the absolutely continuous part of the
 inclusive spectrum on `(0, 1]`, extended by zero. It is the density of the whole spectrum on
 `(0, 1]` when that is absolutely continuous (`withDensity_quarkDensity`). -/
-def quarkDensity (x : ℝ) : ℝ := realDensityOn (partonSpectrum P n μ p a) volume (Ioc 0 1) x
+def quarkDensity (x : ℝ) : ℝ := (partonSpectrum P n μ p a).realDensityOn volume (Ioc 0 1) x
 
 theorem quarkDensity_def : quarkDensity P n μ p a =
-    realDensityOn (partonSpectrum P n μ p a) volume (Ioc 0 1) := (rfl)
+    (partonSpectrum P n μ p a).realDensityOn volume (Ioc 0 1) := (rfl)
 
 @[simp]
 theorem quarkDensity_of_notMem {x : ℝ} (hx : x ∉ Ioc (0 : ℝ) 1) :
     quarkDensity P n μ p a x = 0 :=
-  realDensityOn_of_notMem _ _ hx
+  Measure.realDensityOn_of_notMem _ _ hx
 
 /-- The inclusive quark density is non-negative, as a density of squared amplitudes. -/
 theorem quarkDensity_nonneg (x : ℝ) : 0 ≤ quarkDensity P n μ p a x :=
-  realDensityOn_nonneg _ _ _ x
+  Measure.realDensityOn_nonneg _ _ _ x
 
 @[fun_prop]
 theorem measurable_quarkDensity : Measurable (quarkDensity P n μ p a) :=
-  measurable_realDensityOn _ _ measurableSet_Ioc
+  Measure.measurable_realDensityOn _ _ measurableSet_Ioc
 
 /-- The inclusive quark density is the density of the inclusive spectrum on `(0, 1]`. -/
 theorem withDensity_quarkDensity [SigmaFinite ((partonSpectrum P n μ p a).restrict (Ioc 0 1))]
     (hac : (partonSpectrum P n μ p a).restrict (Ioc 0 1) ≪ volume) :
     volume.withDensity (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) =
       (partonSpectrum P n μ p a).restrict (Ioc 0 1) :=
-  withDensity_ofReal_realDensityOn measurableSet_Ioc hac
+  Measure.withDensity_ofReal_realDensityOn measurableSet_Ioc hac
 
 /-- The inclusive quark densities of a family of amplitudes in the physical scheme, depending on the
 flavour and the scale, are parton densities. -/
@@ -183,32 +188,32 @@ theorem ae_le_one_partonSpectrum (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫
 
 section Operator
 
-variable {P n μ p} {C H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℂ H]
+variable {P n μ p} {C H : Type*} [AddCommGroup H] [Module ℂ H]
   (ψ : C → Lorentz.Vector → Module.End ℂ H)
 
-/-- The matrix element `⟨X| ψ(y) |P⟩` of the dressed quark field between a final state `X` and the
-target state `u`, as a vector in the space of the good spin and colour components `C`. -/
-def quarkMatrixElement (X u : H) (y : Lorentz.Vector) : EuclideanSpace ℂ C :=
-  WithLp.toLp 2 fun c => ⟪X, ψ c y u⟫_ℂ
+/-- The matrix element `⟨X| ψ(y) |P⟩` of the dressed quark field between a final state `⟨X|`, a
+linear functional on the states, and the target state `u`, as a vector in the space of the good spin
+and colour components `C`. -/
+def quarkMatrixElement (X : H →ₗ[ℂ] ℂ) (u : H) (y : Lorentz.Vector) : EuclideanSpace ℂ C :=
+  WithLp.toLp 2 fun c => X (ψ c y u)
 
 @[simp]
-theorem quarkMatrixElement_apply (X u : H) (y : Lorentz.Vector) (c : C) :
-    quarkMatrixElement ψ X u y c = ⟪X, ψ c y u⟫_ℂ := (rfl)
+theorem quarkMatrixElement_apply (X : H →ₗ[ℂ] ℂ) (u : H) (y : Lorentz.Vector) (c : C) :
+    quarkMatrixElement ψ X u y c = X (ψ c y u) := (rfl)
 
 /-- Translation covariance fixes the dependence of the matrix element on the position of the field
 along the light cone: the phase is `exp(-i s x P·n)`, with `x` the fraction of the momentum of the
 target missing from the final state. -/
 theorem quarkMatrixElement_smul_eq {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
-    {k : Lorentz.Vector} (hP : ⟪P, n⟫ₘ ≠ 0) (X : MomentumEigenstate T k)
+    {k : Lorentz.Vector} (hP : ⟪P, n⟫ₘ ≠ 0) (X : MomentumEigenfunctional T k)
     (u : MomentumEigenstate T P)
-    (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
     (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
     (s : ℝ) :
     quarkMatrixElement ψ X.val u.val (s • n) =
       Complex.exp (↑(-(s * ⟪P, n⟫ₘ * lightConeFractionLost P n k)) * Complex.I) •
         quarkMatrixElement ψ X.val u.val 0 := by
   ext c
-  have h := X.inner_map_add_eq_exp_mul u (ψ c) hT 0 (s • n)
+  have h := X.apply_map_add_eq_exp_mul u (ψ c) 0 (s • n)
     fun w => by rw [zero_add]; exact hψ c _ w
   have he : ⟪k - P, s • n⟫ₘ = -(s * ⟪P, n⟫ₘ * lightConeFractionLost P n k) := by
     rw [lightConeFractionLost_def, mul_assoc, mul_div_cancel₀ _ hP]
@@ -222,12 +227,12 @@ variable [Fintype C]
 /-- The light-cone correlator `∑_{X ∈ S} ⟨P| ψ†(0) |X⟩ ⟨X| ψ(s n) |P⟩` of the target state `u`, with
 the sum over the final states `X` restricted to the set `S` and the good spin and colour components
 of the fields contracted. -/
-def restrictedQuarkBilocal (n : Lorentz.Vector) (μ : Measure Ω) (X : Ω → H) (u : H) (S : Set Ω)
-    (s : ℝ) : ℂ :=
+def restrictedQuarkBilocal (n : Lorentz.Vector) (μ : Measure Ω) (X : Ω → H →ₗ[ℂ] ℂ) (u : H)
+    (S : Set Ω) (s : ℝ) : ℂ :=
   ∫ ω in S, ⟪quarkMatrixElement ψ (X ω) u 0, quarkMatrixElement ψ (X ω) u (s • n)⟫_ℂ ∂μ
 
-theorem restrictedQuarkBilocal_def (n : Lorentz.Vector) (μ : Measure Ω) (X : Ω → H) (u : H)
-    (S : Set Ω) (s : ℝ) : restrictedQuarkBilocal ψ n μ X u S s =
+theorem restrictedQuarkBilocal_def (n : Lorentz.Vector) (μ : Measure Ω) (X : Ω → H →ₗ[ℂ] ℂ)
+    (u : H) (S : Set Ω) (s : ℝ) : restrictedQuarkBilocal ψ n μ X u S s =
       ∫ ω in S, ⟪quarkMatrixElement ψ (X ω) u 0, quarkMatrixElement ψ (X ω) u (s • n)⟫_ℂ ∂μ :=
   (rfl)
 
@@ -235,48 +240,49 @@ theorem restrictedQuarkBilocal_def (n : Lorentz.Vector) (μ : Measure Ω) (X : �
 `exp(-i s x P·n)` over the states in `S`, weighted by the squared matrix elements. -/
 theorem restrictedQuarkBilocal_eq_setIntegral
     {T : Representation ℂ (Multiplicative Lorentz.Vector) H} (hP : ⟪P, n⟫ₘ ≠ 0)
-    (X : (ω : Ω) → MomentumEigenstate T (p ω)) (u : MomentumEigenstate T P)
-    (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
+    (X : (ω : Ω) → MomentumEigenfunctional T (p ω)) (u : MomentumEigenstate T P)
     (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
-    (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) μ)
-    {S : Set Ω} (hS : NullMeasurableSet S μ) (s : ℝ) :
+    {S : Set Ω} (hS : NullMeasurableSet S μ)
+    (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) (μ.restrict S))
+    (s : ℝ) :
     restrictedQuarkBilocal ψ n μ (fun ω => (X ω).val) u.val S s =
       ∫ ω in S, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * lightConeFractionLost P n (p ω))) * Complex.I)
         ∂finalStateMeasure μ fun ω => quarkMatrixElement ψ (X ω).val u.val 0 := by
-  rw [restrictedQuarkBilocal_def, finalStateMeasure_restrict hS, finalStateMeasure_def]
-  exact integral_inner_eq_integral_exp_withDensity (hA.restrict.pow_const 2)
-    (.of_forall fun ω => quarkMatrixElement_smul_eq ψ hP (X ω) u hT hψ s)
-
-/-- **Completeness of the final states.** When the final states `X` resolve the inner products of
-the states `ψ(0) |P⟩` and `ψ(s n) |P⟩`, the sum over all of them is the operator matrix element
-`⟨P| ψ†(0) ψ(s n) |P⟩` of the inclusive quark density, with the spin and colour components
-contracted. -/
-theorem restrictedQuarkBilocal_univ_eq_sum_inner {X : Ω → H} {u : H} {s : ℝ}
-    (hint : ∀ c, Integrable (fun ω => ⟪ψ c 0 u, X ω⟫_ℂ * ⟪X ω, ψ c (s • n) u⟫_ℂ) μ)
-    (hcomplete : ∀ c, ∫ ω, ⟪ψ c 0 u, X ω⟫_ℂ * ⟪X ω, ψ c (s • n) u⟫_ℂ ∂μ =
-      ⟪ψ c 0 u, ψ c (s • n) u⟫_ℂ) :
-    restrictedQuarkBilocal ψ n μ X u univ s = ∑ c, ⟪ψ c 0 u, ψ c (s • n) u⟫_ℂ := by
-  rw [restrictedQuarkBilocal_def, Measure.restrict_univ, ← Finset.sum_congr rfl
-    fun c _ => hcomplete c, ← integral_finsetSum _ fun c _ => hint c]
-  refine integral_congr_ae (.of_forall fun ω => ?_)
-  simp [PiLp.inner_apply, mul_comm]
+  rw [restrictedQuarkBilocal_def, restrict_finalStateMeasure hS, finalStateMeasure_def]
+  exact integral_inner_eq_integral_exp_withDensity (hA.pow_const 2)
+    (.of_forall fun ω => quarkMatrixElement_smul_eq ψ hP (X ω) u hψ s)
 
 /-- **The inclusive spectrum is the spectrum of the light-cone correlator.** With all final states
 included, the correlator is the Fourier transform of the distribution of the momentum fraction
 `x`. -/
 theorem restrictedQuarkBilocal_univ_eq_integral
     {T : Representation ℂ (Multiplicative Lorentz.Vector) H} (hP : ⟪P, n⟫ₘ ≠ 0)
-    (X : (ω : Ω) → MomentumEigenstate T (p ω)) (u : MomentumEigenstate T P)
-    (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
+    (X : (ω : Ω) → MomentumEigenfunctional T (p ω)) (u : MomentumEigenstate T P)
     (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
     (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) μ)
     (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ) (s : ℝ) :
     restrictedQuarkBilocal ψ n μ (fun ω => (X ω).val) u.val univ s =
       ∫ x, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * x)) * Complex.I)
         ∂partonSpectrum P n μ p fun ω => quarkMatrixElement ψ (X ω).val u.val 0 := by
-  rw [restrictedQuarkBilocal_eq_setIntegral ψ hP X u hT hψ hA MeasurableSet.univ.nullMeasurableSet,
-    Measure.restrict_univ, partonSpectrum_def,
+  rw [restrictedQuarkBilocal_eq_setIntegral ψ hP X u hψ MeasurableSet.univ.nullMeasurableSet
+      hA.restrict, Measure.restrict_univ, partonSpectrum_def,
     integral_map (hx.mono_ac (finalStateMeasure_absolutelyContinuous μ _)) (by fun_prop)]
+
+/-- **Completeness of the final states.** When the final states `X` resolve the inner products of
+the states `ψ(0) |P⟩` and `ψ(s n) |P⟩`, the sum over all of them is the operator matrix element
+`⟨P| ψ†(0) ψ(s n) |P⟩` of the inclusive quark density, with the spin and colour components
+contracted. -/
+theorem restrictedQuarkBilocal_univ_eq_sum_inner {H : Type*} [SeminormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (ψ : C → Lorentz.Vector → Module.End ℂ H) {X : Ω → H →ₗ[ℂ] ℂ} {u : H}
+    {s : ℝ}
+    (hint : ∀ c, Integrable (fun ω => conj (X ω (ψ c 0 u)) * X ω (ψ c (s • n) u)) μ)
+    (hcomplete : ∀ c, ∫ ω, conj (X ω (ψ c 0 u)) * X ω (ψ c (s • n) u) ∂μ =
+      ⟪ψ c 0 u, ψ c (s • n) u⟫_ℂ) :
+    restrictedQuarkBilocal ψ n μ X u univ s = ∑ c, ⟪ψ c 0 u, ψ c (s • n) u⟫_ℂ := by
+  rw [restrictedQuarkBilocal_def, Measure.restrict_univ, ← Finset.sum_congr rfl
+    fun c _ => hcomplete c, ← integral_finsetSum _ fun c _ => hint c]
+  refine integral_congr_ae (.of_forall fun ω => ?_)
+  simp [PiLp.inner_apply, mul_comm]
 
 end Operator
 

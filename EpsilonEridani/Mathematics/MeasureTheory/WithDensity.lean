@@ -35,10 +35,6 @@ For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
 The pushforward of a density `d (y, a)` on `ℝ × α` under a fibrewise rescaling `(y, a) ↦ c a * y`
 is again given by a density, `map_mul_withDensity_prod`. This is the multiplicative convolution that
 relates a density in a momentum fraction to a density in a fraction of that fraction.
-
-`realDensityOn ν μ s` is the real-valued density with respect to `μ` of the absolutely continuous
-part of `ν` on the set `s`, extended by zero. When `ν` is absolutely continuous on `s` it recovers
-the restriction of `ν` to `s` (`withDensity_ofReal_realDensityOn`).
 -/
 
 public section
@@ -124,50 +120,6 @@ theorem map_mul_withDensity_prod [SFinite μ] {c : α → ℝ} (hc : Measurable 
     ← lintegral_indicator hB]
   refine lintegral_congr fun x => ?_
   by_cases hx : x ∈ B <;> simp [F, hx]
-
-/-- The restriction to a null-measurable set of a measure with a density is the restricted measure
-with the same density. Mathlib has this for measurable sets. -/
-theorem restrict_withDensity₀ {s : Set α} (hs : NullMeasurableSet s μ) (f : α → ℝ≥0∞) :
-    (μ.withDensity f).restrict s = (μ.restrict s).withDensity f := by
-  have h := hs.toMeasurable_ae_eq
-  rw [← Measure.restrict_congr_set h,
-    ← Measure.restrict_congr_set (withDensity_absolutelyContinuous μ f h),
-    restrict_withDensity (measurableSet_toMeasurable μ s)]
-
-/-- The real-valued density with respect to `μ` of the absolutely continuous part of `ν` on the set
-`s`, extended by zero outside `s`. -/
-noncomputable def realDensityOn (ν μ : Measure α) (s : Set α) : α → ℝ :=
-  s.indicator fun x => ((ν.restrict s).rnDeriv μ x).toReal
-
-theorem realDensityOn_def (ν μ : Measure α) (s : Set α) :
-    realDensityOn ν μ s = s.indicator fun x => ((ν.restrict s).rnDeriv μ x).toReal := (rfl)
-
-@[simp]
-theorem realDensityOn_of_notMem (ν μ : Measure α) {s : Set α} {x : α} (hx : x ∉ s) :
-    realDensityOn ν μ s x = 0 := by
-  rw [realDensityOn_def, indicator_of_notMem hx]
-
-theorem realDensityOn_nonneg (ν μ : Measure α) (s : Set α) (x : α) : 0 ≤ realDensityOn ν μ s x := by
-  rw [realDensityOn_def]
-  exact indicator_nonneg (fun _ _ => ENNReal.toReal_nonneg) x
-
-@[fun_prop]
-theorem measurable_realDensityOn (ν μ : Measure α) {s : Set α} (hs : MeasurableSet s) :
-    Measurable (realDensityOn ν μ s) := by
-  rw [realDensityOn_def]
-  exact (Measure.measurable_rnDeriv _ _).ennreal_toReal.indicator hs
-
-/-- A σ-finite measure restricted to a set `s`, absolutely continuous with respect to `μ`, has the
-density `realDensityOn ν μ s`. -/
-theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : MeasurableSet s)
-    [SigmaFinite μ] [SigmaFinite (ν.restrict s)] (hac : ν.restrict s ≪ μ) :
-    μ.withDensity (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) = ν.restrict s := by
-  have h : (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) =ᵐ[μ]
-      s.indicator ((ν.restrict s).rnDeriv μ) := by
-    filter_upwards [(ν.restrict s).rnDeriv_lt_top μ] with x hx
-    by_cases hxs : x ∈ s <;> simp [realDensityOn_def, hxs, hx.ne]
-  rw [withDensity_congr_ae h, withDensity_indicator hs, ← restrict_withDensity hs,
-    Measure.withDensity_rnDeriv_eq _ _ hac, Measure.restrict_restrict hs, inter_self]
 
 /-- A density defines a probability measure exactly when its lower integral is `1`. -/
 theorem isProbabilityMeasure_withDensity_iff {g : α → ℝ≥0∞} :

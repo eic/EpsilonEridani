@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.Basic
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 
 /-!
 # Factorisation schemes of parton densities
@@ -74,18 +74,21 @@ theorem kernel_physical [DecidableEq Flavor] (i j : Flavor) (μ2 : ℝ) :
 variable [Fintype Flavor] (Z : FactorizationScheme Flavor)
 
 /-- The densities in the scheme `Z` of a family with the densities `f` in the physical scheme,
-`∑ⱼ Zᵢⱼ(μ²) ⊗ fⱼ(·, μ²)`. -/
+`∑ⱼ Zᵢⱼ(μ²) ⊗ fⱼ(·, μ²)`. At each scale it is the action `Evolution.dglapGenerator` of the matrix of
+coefficient functionals `Z(μ²)`. -/
 def transform (f : Pdf Flavor) : Pdf Flavor := fun i x μ2 =>
-  ∑ j, convolve (Z.kernel i j μ2) (fun y => f j y μ2) x
+  Evolution.dglapGenerator (fun i j => Z.kernel i j μ2) (fun j y => f j y μ2) i x
 
 theorem transform_apply (f : Pdf Flavor) (i : Flavor) (x μ2 : ℝ) :
-    Z.transform f i x μ2 = ∑ j, convolve (Z.kernel i j μ2) (fun y => f j y μ2) x := (rfl)
+    Z.transform f i x μ2 = ∑ j, convolve (Z.kernel i j μ2) (fun y => f j y μ2) x :=
+  Evolution.dglapGenerator_apply _ _ _ _
 
 /-- **A change of scheme preserves the support.** The transformed density at `x` only involves the
 original densities at the fractions `x / z` with `0 < z ≤ 1` and `x ≤ z`. -/
 theorem transform_eq_zero {f : Pdf Flavor} {x μ2 : ℝ}
     (h : ∀ j, ∀ z ∈ Ioc (0 : ℝ) 1, x ≤ z → f j (x / z) μ2 = 0) (i : Flavor) :
     Z.transform f i x μ2 = 0 := by
+  rw [transform_apply]
   refine Finset.sum_eq_zero fun j _ => ?_
   rw [convolve_def, ← apply_zero_of_smul (Z.kernel_smul i j μ2)]
   refine Z.dependsOn_kernel i j μ2 fun z hz => ?_
@@ -93,6 +96,23 @@ theorem transform_eq_zero {f : Pdf Flavor} {x μ2 : ℝ}
   split_ifs with hxz
   · rw [h j z hz hxz, zero_div, Pi.zero_apply]
   · rfl
+
+/-- The densities in every scheme scale with a positive factor in the physical ones. -/
+theorem transform_smul {c : ℝ} (hc : 0 < c) (f : Pdf Flavor) :
+    Z.transform (c • f) = c • Z.transform f := by
+  ext i x μ2
+  simp only [transform_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [convolve_def, convolve_def, ← Z.kernel_smul i j μ2 c hc]
+  congr 1
+  ext z
+  simp only [mellinTestFunction_eq_ite, Pi.smul_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+@[simp]
+theorem transform_zero : Z.transform 0 = 0 := by
+  ext i x μ2
+  exact Z.transform_eq_zero (fun _ _ _ _ => rfl) i
 
 /-- The physical scheme leaves a family of densities unchanged that vanishes above `x = 1`. -/
 theorem transform_physical [DecidableEq Flavor] {f : Pdf Flavor}

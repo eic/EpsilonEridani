@@ -29,6 +29,13 @@ namespace EpsilonEridani
 open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
+/-- The inner product of a vector with itself times a phase is the phase times the squared norm. -/
+theorem inner_exp_mul_I_smul_self {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℂ E]
+    (x : E) (θ : ℝ) : ⟪x, Complex.exp (θ * Complex.I) • x⟫_ℂ =
+      ‖x‖ ^ 2 • Complex.exp (θ * Complex.I) := by
+  rw [inner_smul_right, inner_self_eq_norm_sq_to_K]
+  simp [mul_comm]
+
 /-- The integrated inner product of `A` with `B = exp(i φ) A` is the integral of the phase
 `exp(i φ)` against the measure weighted by `‖A‖²`. -/
 theorem integral_inner_eq_integral_exp_withDensity {α E : Type*} [MeasurableSpace α]
@@ -41,7 +48,7 @@ theorem integral_inner_eq_integral_exp_withDensity {α E : Type*} [MeasurableSpa
     (.of_forall fun ω => ENNReal.pow_lt_top eNorm_lt_top)]
   refine integral_congr_ae ?_
   filter_upwards [hB] with ω hω
-  rw [hω, inner_smul_right, inner_self_eq_norm_sq_to_K]
-  simp [mul_comm]
+  rw [hω, inner_exp_mul_I_smul_self]
+  simp
 
 end EpsilonEridani

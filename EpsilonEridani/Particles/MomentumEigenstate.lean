@@ -22,6 +22,10 @@ along linear maps intertwining translations with a Minkowski isometry
 (`MomentumEigenstate.mapAntilinear`), which keep the four-momentum. Translation covariance of a
 local operator determines the phase and the directional derivatives of its matrix elements.
 
+A state of definite momentum in a continuous spectrum is not a normalisable vector but a linear
+functional `⟨X|` with the same translation law, a `MomentumEigenfunctional`. A normalisable momentum
+eigenstate defines one by its inner product (`MomentumEigenstate.toFunctional`).
+
 For canonical and improved energy-momentum tensors related by a divergence, the Belinfante
 improvement gives an off-forward difference proportional to the momentum transfer. The
 forward matrix elements therefore agree, even between distinct states of equal momentum.
@@ -99,6 +103,31 @@ theorem MomentumEigenstate.val_mapAntilinear {p : Lorentz.Vector} (w : MomentumE
     (hΘ : ∀ a v, T (Multiplicative.ofAdd a) (Θ v) = Θ (T (Multiplicative.ofAdd (-a)) v)) :
     (w.mapAntilinear Θ hΘ).val = Θ w.val := (rfl)
 
+/-- Generalised momentum eigenstates `⟨X|` of four-momentum `p`: linear functionals on the states
+for which a translation by `a` acts with the phase `exp(i p · a)`. They need not be given by the
+inner product with a vector, as for a state of definite momentum in a continuous spectrum. -/
+abbrev MomentumEigenfunctional (T : Representation ℂ (Multiplicative Lorentz.Vector) H)
+    (p : Lorentz.Vector) :=
+  {X : H →ₗ[ℂ] ℂ // ∀ (a : Lorentz.Vector) (v : H),
+    X (T (Multiplicative.ofAdd a) v) = Complex.exp (↑⟪p, a⟫ₘ * Complex.I) * X v}
+
+/-- The matrix element of a translation-covariant local operator between a generalised and a
+normalisable momentum eigenstate acquires the relative translation phase `exp(i (p' - p) · a)`. -/
+theorem MomentumEigenfunctional.apply_map_add_eq_exp_mul {p p' : Lorentz.Vector}
+    (X : MomentumEigenfunctional T p') (u : MomentumEigenstate T p)
+    (O : Lorentz.Vector → Module.End ℂ H) (x a : Lorentz.Vector)
+    (hO : ∀ w, O (x + a) (T (Multiplicative.ofAdd a) w) = T (Multiplicative.ofAdd a) (O x w)) :
+    X.val (O (x + a) u.val) = Complex.exp (↑⟪p' - p, a⟫ₘ * Complex.I) * X.val (O x u.val) := by
+  have h := X.property a (O x u.val)
+  rw [← hO, u.property, map_smul, map_smul, smul_eq_mul] at h
+  have hexp : Complex.exp (↑⟪p' - p, a⟫ₘ * Complex.I) =
+      (Complex.exp (↑⟪p, a⟫ₘ * Complex.I))⁻¹ * Complex.exp (↑⟪p', a⟫ₘ * Complex.I) := by
+    rw [← Complex.exp_neg, ← Complex.exp_add, map_sub, sub_apply]
+    congr 1
+    push_cast
+    ring
+  rw [hexp, mul_assoc, ← h, inv_mul_cancel_left₀ (Complex.exp_ne_zero _)]
+
 section MatrixElements
 
 open Complex
@@ -132,6 +161,22 @@ theorem MomentumEigenstate.inner_map_add_eq_exp_mul (v : MomentumEigenstate U p'
   rw [← mul_assoc, he] at h
   rw [← h, ← mul_assoc, ← exp_add]
   simp
+
+/-- A momentum eigenstate as a generalised one, `w ↦ ⟪v, w⟫`, when translations preserve the inner
+product. -/
+noncomputable def MomentumEigenstate.toFunctional (v : MomentumEigenstate U p)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) : MomentumEigenfunctional U p :=
+  ⟨innerₛₗ ℂ v.val, fun a w => by
+    have h := hU a v.val w
+    rw [v.property, inner_smul_left, ← exp_conj] at h
+    rw [innerₛₗ_apply_apply, innerₛₗ_apply_apply, ← h, ← mul_assoc, ← exp_add]
+    simp⟩
+
+@[simp]
+theorem MomentumEigenstate.toFunctional_apply (v : MomentumEigenstate U p)
+    (hU : ∀ a (z w : K), ⟪U (Multiplicative.ofAdd a) z, U (Multiplicative.ofAdd a) w⟫_ℂ =
+      ⟪z, w⟫_ℂ) (w : K) : (v.toFunctional hU).val w = ⟪v.val, w⟫_ℂ := (rfl)
 
 /-- The ordinary directional derivative of a translation-covariant local matrix element is
 its value times `i (p' - p) · b`. In particular the matrix element is differentiable along
