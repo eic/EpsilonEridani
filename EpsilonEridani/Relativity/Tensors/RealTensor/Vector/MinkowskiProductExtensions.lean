@@ -38,8 +38,9 @@ declaration order, the file contains:
 * the invariance `⟪R v, R w⟫ₘ = ⟪v, w⟫ₘ` of the Minkowski product under the reflection
   `LinearMap.BilinForm.reflection` in a vector (`minkowskiProduct_reflection_reflection`), and the
   values of the reflection on the vector itself, on a vector orthogonal to it, and, for the
-  reflection in the difference of two vectors of equal square, on these vectors (`reflection_self`,
-  `reflection_eq_self_of_orthogonal`, `reflection_sub_left`, `reflection_sub_right`);
+  reflection in the difference of two vectors of equal square, on these vectors
+  (`reflection_apply_self`, `reflection_apply_of_orthogonal`, `reflection_sub_apply_left`,
+  `reflection_sub_apply_right`);
 * the preservation of the Minkowski bilinear form by isometries of its quadratic form
   (`EpsilonEridani.minkowskiQuadraticForm`, `EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
 * the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
@@ -159,19 +160,19 @@ theorem minkowskiProduct_reflection_reflection {d : ℕ} (e v w : Vector d) :
   rwa [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply] at h
 
 /-- The reflection in a non-null vector reverses it. -/
-theorem reflection_self {d : ℕ} {e : Vector d} (he : ⟪e, e⟫ₘ ≠ 0) :
+theorem reflection_apply_self {d : ℕ} {e : Vector d} (he : ⟪e, e⟫ₘ ≠ 0) :
     LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e e = -e :=
   LinearMap.BilinForm.reflection_apply_self _ e (by rwa [ContinuousLinearMap.toBilinForm_apply])
 
 /-- The reflection in a vector fixes every vector orthogonal to it. -/
-theorem reflection_eq_self_of_orthogonal {d : ℕ} {e v : Vector d} (h : ⟪e, v⟫ₘ = 0) :
+theorem reflection_apply_of_orthogonal {d : ℕ} {e v : Vector d} (h : ⟪e, v⟫ₘ = 0) :
     LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e v = v :=
   LinearMap.BilinForm.reflection_apply_of_orthogonal _ e v
     (by rwa [ContinuousLinearMap.toBilinForm_apply])
 
 /-- For `u` and `u'` of equal Minkowski square with non-null difference, the reflection in `u - u'`
 sends `u` to `u'`. -/
-theorem reflection_sub_left {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
+theorem reflection_sub_apply_left {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
     (hd : ⟪u - u', u - u'⟫ₘ ≠ 0) :
     LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm (u - u') u = u' := by
   refine LinearMap.BilinForm.reflection_sub_apply_left _
@@ -180,7 +181,7 @@ theorem reflection_sub_left {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪
 
 /-- For `u` and `u'` of equal Minkowski square with non-null difference, the reflection in `u - u'`
 sends `u'` to `u`. -/
-theorem reflection_sub_right {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
+theorem reflection_sub_apply_right {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
     (hd : ⟪u - u', u - u'⟫ₘ ≠ 0) :
     LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm (u - u') u' = u := by
   refine LinearMap.BilinForm.reflection_sub_apply_right _

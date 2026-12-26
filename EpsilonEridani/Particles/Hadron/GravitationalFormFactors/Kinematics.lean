@@ -295,23 +295,19 @@ lemma minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero {e : Vec
 vector Minkowski-orthogonal to the average momentum `P` and to the transfer `Δ`. -/
 theorem exists_spectator (hd : 2 ≤ d) :
     ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
-  obtain ⟨e, he, h⟩ :=
-    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
-      ![K.avgMomentum, K.delta]
-  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h 0
-  exact ⟨e, hP, by simpa using h 1,
-    K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
+  obtain ⟨e, he, hP, hΔ⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero
+      (by rw [Fintype.card_fin]; omega) K.minkowskiProduct_avgMomentum_self_pos ![K.delta]
+  exact ⟨e, hP, by simpa using hΔ 0, by rw [he]; exact neg_one_lt_zero⟩
 
 /-- A forward transition `p = p'` has a spectator as soon as there is one spatial dimension: the
 transfer vanishes, so a space-like vector orthogonal to `P = p` suffices. -/
 theorem exists_spectator_of_p_eq_pPrime (hd : 1 ≤ d) (h : K.p = K.pPrime) :
     ∃ e : Vector d, ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪K.delta, e⟫ₘ = 0 ∧ ⟪e, e⟫ₘ < 0 := by
-  obtain ⟨e, he, h'⟩ :=
-    exists_ne_zero_forall_minkowskiProduct_eq_zero (by rw [Fintype.card_fin]; omega)
-      ![K.avgMomentum]
-  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := by simpa using h' 0
-  exact ⟨e, hP, by simp [K.delta_eq_zero_iff.mpr h],
-    K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP⟩
+  obtain ⟨e, he, hP, -⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero
+      (by rw [Fintype.card_fin]; omega) K.minkowskiProduct_avgMomentum_self_pos ![]
+  exact ⟨e, hP, by simp [K.delta_eq_zero_iff.mpr h], by rw [he]; exact neg_one_lt_zero⟩
 
 /-! ### Lorentz invariance of the momentum transfer -/
 
@@ -404,7 +400,7 @@ theorem reflTransGen_reflect_iff_Q2_eq {K K' : ElasticKinematics T d} :
       (by rw [K.minkowskiProduct_p_self]; positivity [T.mass_pos]) hpp K.timeComponent_p_pos
       K'.timeComponent_p_pos hp
     refine ⟨K.reflect _ he, .single ⟨_, he, rfl⟩, ?_, by rw [Q2_reflect, hQ]⟩
-    rw [toOnShellPair_reflect, p_reflect, reflection_sub_left hpp he.ne]
+    rw [toOnShellPair_reflect, p_reflect, reflection_sub_apply_left hpp he.ne]
   refine h₁.trans ?_
   by_cases hp' : K₁.pPrime = K'.pPrime
   · rw [ElasticKinematics.ext hp hp']
@@ -418,8 +414,8 @@ theorem reflTransGen_reflect_iff_Q2_eq {K K' : ElasticKinematics T d} :
     have h2 := K'.minkowskiProduct_p_pPrime_eq_add_Q2
     rw [minkowskiProduct_symm, map_sub, h1, hp, h2, hQ₁, sub_self]
   refine .single ⟨_, he, ElasticKinematics.ext ?_ ?_⟩
-  · rw [toOnShellPair_reflect, p_reflect, reflection_eq_self_of_orthogonal horth, hp]
-  · rw [toOnShellPair_reflect, pPrime_reflect, reflection_sub_left hpp he.ne]
+  · rw [toOnShellPair_reflect, p_reflect, reflection_apply_of_orthogonal horth, hp]
+  · rw [toOnShellPair_reflect, pPrime_reflect, reflection_sub_apply_left hpp he.ne]
 
 end Reflection
 

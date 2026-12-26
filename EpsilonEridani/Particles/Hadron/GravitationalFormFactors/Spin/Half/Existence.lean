@@ -312,7 +312,7 @@ private lemma exists_eq_smul (hX : IsInvariantSandwich K X) (he : IsUnitSpectato
       (hX.commute_diracReflection he h1) (hX.commute_diracReflection hf h2)
 
 private lemma reflection_of_orthogonal {v : Vector 3} (h : ⟪v, e⟫ₘ = 0) : ρ e v = v :=
-  reflection_eq_self_of_orthogonal (by rw [minkowskiProduct_symm, h])
+  reflection_apply_of_orthogonal (by rw [minkowskiProduct_symm, h])
 
 /-- The mixed component with one index along `e`, times the spin matrix of the reflection in the
 other transverse direction, is a multiple of the sandwiched identity. -/
@@ -323,7 +323,7 @@ private lemma exists_mul_diracReflection_eq_smul (hX : IsInvariantSandwich K X)
   have hN : diracReflection f * N = N * diracReflection f :=
     (commute_diracMassShellNumerator_diracReflection hf.p _).eq.symm
   have h1 := hX.mul_reflection e he.self_neg he.avgMomentum he.delta v e
-  rw [reflection_self he.self_neg.ne, reflection_of_orthogonal hve, map_neg, mul_neg] at h1
+  rw [reflection_apply_self he.self_neg.ne, reflection_of_orthogonal hve, map_neg, mul_neg] at h1
   have h2 := hX.commute_diracReflection hf (v := v) (w := e)
     (by rw [reflection_of_orthogonal hvf, reflection_of_orthogonal hef])
   refine he.exists_eq_smul_of_commute hf hef ?_ ?_ ?_ ?_
@@ -378,8 +378,8 @@ private lemma sub_self_neg (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f)
 private lemma reflection_sub (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f)
     (hef : ⟪e, f⟫ₘ = 0) : ρ (e - f) e = f ∧ ρ (e - f) f = e :=
   have h := he.self.trans hf.self.symm
-  ⟨reflection_sub_left h (sub_self_neg he hf hef).ne,
-    reflection_sub_right h (sub_self_neg he hf hef).ne⟩
+  ⟨reflection_sub_apply_left h (sub_self_neg he hf hef).ne,
+    reflection_sub_apply_right h (sub_self_neg he hf hef).ne⟩
 
 /-- Vanishing is preserved by the exchange of two orthogonal unit spectators. -/
 private lemma map_reflection_sub_eq_zero (hX : IsInvariantSandwich K X) (he : IsUnitSpectator K e)
@@ -400,9 +400,10 @@ private lemma apply_eq_zero_of_orthogonal (hX : IsInvariantSandwich K X)
   have h2 := hX.mul_reflection f hf.self_neg hf.avgMomentum hf.delta e f
   have h3 := hX.mul_reflection (e - f) (sub_self_neg he hf hef) (he.avgMomentum_sub hf)
     (he.delta_sub hf) e f
-  rw [reflection_self he.self_neg.ne, reflection_of_orthogonal (by rw [minkowskiProduct_symm, hef]),
-    map_neg, LinearMap.neg_apply, mul_neg] at h1
-  rw [reflection_self hf.self_neg.ne, reflection_of_orthogonal hef, map_neg, mul_neg] at h2
+  rw [reflection_apply_self he.self_neg.ne,
+    reflection_of_orthogonal (by rw [minkowskiProduct_symm, hef]), map_neg, LinearMap.neg_apply,
+    mul_neg] at h1
+  rw [reflection_apply_self hf.self_neg.ne, reflection_of_orthogonal hef, map_neg, mul_neg] at h2
   -- the reflection in `e - f` exchanges `e` and `f`, and the tensor is symmetric
   rw [(reflection_sub he hf hef).1, (reflection_sub he hf hef).2, hX.symm f e] at h3
   refine (diracReflection_mul_eq_zero_iff (sub_self_neg he hf hef).ne).mp
@@ -420,7 +421,7 @@ private lemma eq_zero_of_Q2_ne_zero (hX : IsInvariantSandwich K X) (hQ : K.Q2 �
   have ht := K.minkowskiProduct_delta_self_neg (mt K.Q2_eq_zero_iff.mpr hQ)
   have hRP : ρ K.delta K.avgMomentum = K.avgMomentum :=
     reflection_of_orthogonal (by simp)
-  have hRΔ : ρ K.delta K.delta = -K.delta := reflection_self ht.ne
+  have hRΔ : ρ K.delta K.delta = -K.delta := reflection_apply_self ht.ne
   have hRe : ρ K.delta e = e :=
     reflection_of_orthogonal (by rw [minkowskiProduct_symm, he.delta])
   -- hermiticity with the reflection in `Δ` removes the components odd in `Δ`
@@ -585,7 +586,7 @@ private lemma exists_eq_formFactorSandwich (hX : IsInvariantSandwich K X) :
   obtain ⟨a, ha⟩ := hX.exists_eq_smul he hf hef (v := K.avgMomentum) (w := K.avgMomentum)
     (by rw [reflection_of_orthogonal heP]) (by rw [reflection_of_orthogonal hfP])
   obtain ⟨d, hd⟩ := hX.exists_eq_smul he hf hef (v := e) (w := e)
-    (by rw [reflection_self he.self_neg.ne, map_neg, map_neg, LinearMap.neg_apply, neg_neg])
+    (by rw [reflection_apply_self he.self_neg.ne, map_neg, map_neg, LinearMap.neg_apply, neg_neg])
     (by rw [reflection_of_orthogonal hef])
   by_cases hQ : K.Q2 = 0
   · exact hX.exists_eq_formFactorSandwich_of_Q2_eq_zero hQ he hf hef ha hd

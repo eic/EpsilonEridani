@@ -11,11 +11,12 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.Slash
 # Dirac bilinears on the mass shell
 
 For an on-shell momentum `p` the numerator `/p + m` maps every spinor to a solution of
-`/p u = m u` and acts by `2m` on that solution space, so at nonzero mass `(2m)⁻¹ (/p + m)` projects
-on it (`isIdempotentElem_smul_diracMassShellNumerator`). Consequently, at nonzero mass,
-bilinears restricted to the two solution spaces are determined exactly by their matrices
-sandwiched between the outgoing and incoming numerators; in particular a matrix whose sandwich is
-`c` times that of the identity has `c` times its bilinears
+`/p u = m u` (`diracSlash_mulVec_diracMassShellNumerator`) and acts by `2m` on that solution space
+(`diracMassShellNumerator_mulVec_of_diracSlash_mulVec_eq`), so at nonzero mass `(2m)⁻¹ (/p + m)`,
+which is idempotent (`isIdempotentElem_smul_diracMassShellNumerator`), projects on it. Consequently,
+at nonzero mass, bilinears restricted to the two solution spaces are determined exactly by their
+matrices sandwiched between the outgoing and incoming numerators; in particular a matrix whose
+sandwich is `c` times that of the identity has `c` times its bilinears
 (`diracBilinear_eq_mul_of_diracMassShellNumerator_mul_eq_smul`).
 
 Between the numerators of masses `m` and `m'` the transfer slash `/p' - /p` acts as `m' - m`, so
@@ -84,7 +85,9 @@ theorem diracMassShellNumerator_mul_self {p : Vector 3} {m : ℝ} (hp : ⟪p, p�
     one_mul, mul_one, diracSlash_mul_self, hp, Complex.ofReal_pow]
   module
 
-/-- At nonzero mass `(2m)⁻¹ (/p + m)` is the projector on the solutions of the Dirac equation. -/
+/-- On shell and at nonzero mass `(2m)⁻¹ (/p + m)` is idempotent. Its image is the solution space of
+`/p u = m u`, by `diracSlash_mulVec_diracMassShellNumerator` and
+`diracMassShellNumerator_mulVec_of_diracSlash_mulVec_eq`. -/
 theorem isIdempotentElem_smul_diracMassShellNumerator {p : Vector 3} {m : ℝ}
     (hp : ⟪p, p⟫ₘ = m ^ 2) (hm : m ≠ 0) :
     IsIdempotentElem ((2 * (m : ℂ))⁻¹ • diracMassShellNumerator p m) := by

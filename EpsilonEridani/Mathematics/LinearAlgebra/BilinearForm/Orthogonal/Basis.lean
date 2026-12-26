@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Bilinear maps on an orthogonal basis
@@ -29,10 +30,10 @@ theorem bilinMap_eq_zero_of_iIsOrtho {K V M ι : Type*} [Field K] [AddCommGroup 
     (hcard : Fintype.card ι = Module.finrank K V) (hu : g.iIsOrtho u)
     (hu0 : ∀ i, g (u i) (u i) ≠ 0) (h : ∀ i j, i ≤ j → D (u i) (u j) = 0) : D = 0 := by
   have hli : LinearIndependent K u := linearIndependent_of_iIsOrtho hu hu0
-  let b := Module.Basis.mk hli (hli.span_eq_top_of_card_eq_finrank' hcard).ge
-  have hb (i : ι) : b i = u i := Module.Basis.mk_apply ..
+  let b := basisOfLinearIndependentOfCardEqFinrank' u hli hcard
+  have hb : ⇑b = u := coe_basisOfLinearIndependentOfCardEqFinrank' u hli hcard
   refine b.ext fun i => b.ext fun j => ?_
-  rw [hb, hb, LinearMap.zero_apply, LinearMap.zero_apply]
+  rw [hb, LinearMap.zero_apply, LinearMap.zero_apply]
   exact (le_total i j).elim (h i j) fun hji => (hD _ _).trans (h j i hji)
 
 end LinearMap.BilinForm
