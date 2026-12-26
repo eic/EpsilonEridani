@@ -7,6 +7,8 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.AxialDecomposition
 public import EpsilonEridani.Particles.Parton.GPD.VectorDecomposition
+public import EpsilonEridani.Relativity.Fermions.Dirac.DiscreteSymmetry
+import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
 # Reflection-parity criteria for the chiral-even GPD ranges
@@ -40,46 +42,48 @@ variable {M : ℝ} (K : OffForwardKinematics 3 M)
 local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
-local notation "R[" e "]" => slash e * γ5
 
 /-- The on-shell vector structures commute with the spin reflection fixing the kinematics. -/
-theorem commute_diracSlash_mul_gamma5_vectorGpdSandwich {e : Vector 3}
+theorem commute_diracReflection_vectorGpdSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
-    Commute R[e] (vectorGpdSandwich K c) := by
+    Commute (diracReflection e) (vectorGpdSandwich K c) := by
   have hΔ : ⟪e, K.delta⟫ₘ = 0 := by simp [K.delta_def, hp, hp']
-  have hN := commute_diracSlash_mul_gamma5_diracSlash hn
-  have hd := commute_diracSlash_mul_gamma5_diracSlash hΔ
+  have hN := commute_diracReflection_diracSlash hn
+  have hd := commute_diracReflection_diracSlash hΔ
   have hv := (hN.smul_right c.1).add_right
     (((hd.mul_right hN).sub_right (hN.mul_right hd)).smul_right (c.2 / (4 * (M : ℂ))))
   rw [vectorGpdSandwich_apply, vectorGpdVertex_eq_commutator]
-  exact ((commute_diracSlash_mul_gamma5_diracMassShellNumerator hp' M).mul_right hv).mul_right
-    (commute_diracSlash_mul_gamma5_diracMassShellNumerator hp M)
+  exact ((commute_diracMassShellNumerator_diracReflection hp' M).symm.mul_right hv).mul_right
+    (commute_diracMassShellNumerator_diracReflection hp M).symm
 
 /-- The unscaled axial structures anticommute with the spin reflection fixing the kinematics,
 including at zero skewness. -/
-theorem diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich {e : Vector 3}
+theorem diracReflection_mul_unscaledAxialGpdSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
-    R[e] * unscaledAxialGpdSandwich K c = -(unscaledAxialGpdSandwich K c * R[e]) := by
-  have hmiddle := ((commute_diracSlash_mul_gamma5_diracSlash hn).smul_right c.1).add_right
-    ((Commute.one_right R[e]).smul_right c.2)
-  have hg : SemiconjBy R[e] γ5 (-γ5) := by
+    diracReflection e * unscaledAxialGpdSandwich K c =
+      -(unscaledAxialGpdSandwich K c * diracReflection e) := by
+  have hmiddle := ((commute_diracReflection_diracSlash hn).smul_right c.1).add_right
+    ((Commute.one_right (diracReflection e)).smul_right c.2)
+  have hg : SemiconjBy (diracReflection e) γ5 (-γ5) := by
     rw [SemiconjBy, neg_mul]
-    simp only [← mul_assoc, gamma5_mul_diracSlash, neg_mul, neg_neg]
-  have h₁ : SemiconjBy R[e] S₁ S₁ := commute_diracSlash_mul_gamma5_diracMassShellNumerator hp' M
-  have h₂ : SemiconjBy R[e] S₂ S₂ := commute_diracSlash_mul_gamma5_diracMassShellNumerator hp M
+    exact diracReflection_mul_γ5 e
+  have h₁ : SemiconjBy (diracReflection e) S₁ S₁ :=
+    (commute_diracMassShellNumerator_diracReflection hp' M).symm
+  have h₂ : SemiconjBy (diracReflection e) S₂ S₂ :=
+    (commute_diracMassShellNumerator_diracReflection hp M).symm
   have h := (h₁.mul_right (SemiconjBy.mul_right hmiddle hg)).mul_right h₂
   rw [unscaledAxialGpdSandwich_apply]
   simpa only [mul_neg, neg_mul] using h.eq
 
 /-- The on-shell axial structures anticommute with the spin reflection fixing the kinematics. -/
-theorem diracSlash_mul_gamma5_mul_axialGpdSandwich {e : Vector 3}
+theorem diracReflection_mul_axialGpdSandwich {e : Vector 3}
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (c : ℂ × ℂ) :
-    R[e] * axialGpdSandwich K c = -(axialGpdSandwich K c * R[e]) := by
+    diracReflection e * axialGpdSandwich K c = -(axialGpdSandwich K c * diracReflection e) := by
   rw [axialGpdSandwich_eq_unscaledAxialGpdSandwich]
-  exact diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn _
+  exact diracReflection_mul_unscaledAxialGpdSandwich K hp hp' hn _
 
 /-- At nonzero mass and strict transfer, every on-shell sandwich is a sum of vector and
 unscaled axial structures. -/
@@ -87,8 +91,13 @@ theorem exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (A : Matrix (Fin 4) (Fin 4) ℂ) :
     ∃ c d : ℂ × ℂ,
       vectorGpdSandwich K c + unscaledAxialGpdSandwich K d = S₁ * A * S₂ := by
-  obtain ⟨e, he, hp, hp', hn⟩ := K.exists_reflection_normal le_rfl
-  have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
+  obtain ⟨e, he, hpe, horth⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by decide)
+      (by rw [K.minkowskiProduct_p_self]; positivity) ![K.normalizedLightConeDirection, K.pPrime]
+  have hp : ⟪e, K.p⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans hpe
+  have hp' : ⟪e, K.pPrime⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans (horth 1)
+  have hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0 := (minkowskiProduct_symm _ _).trans (horth 0)
+  have hs : ⟪e, e⟫ₘ ≠ 0 := by simp [he]
   let f := (vectorGpdSandwich K).coprod (unscaledAxialGpdSandwich K)
   let g := LinearMap.mulLeftRight ℂ (S₁, S₂)
   have heval (c d : ℂ × ℂ) : f (c, d) = vectorGpdSandwich K c + unscaledAxialGpdSandwich K d :=
@@ -103,8 +112,8 @@ theorem exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq (hm : M ≠ 0)
     rintro ⟨c, d⟩ h
     rw [heval] at h
     obtain ⟨hc, hd⟩ := eq_zero_and_eq_zero_of_reflection_parity hs
-      (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c)
-      (diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d) h
+      (commute_diracReflection_vectorGpdSandwich K hp hp' hn c)
+      (diracReflection_mul_unscaledAxialGpdSandwich K hp hp' hn d) h
     exact Prod.ext ((injective_iff_map_eq_zero _).1 (vectorGpdSandwich_injective K hm ht) _ hc)
       ((injective_iff_map_eq_zero _).1 (unscaledAxialGpdSandwich_injective K ht) _ hd)
   have hrange : range f = range g := by
@@ -120,17 +129,17 @@ when its sandwiched matrix is even under a spin reflection fixing the kinematics
 theorem mem_range_vectorGpdSandwich_iff_commute (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
     {e : Vector 3} (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (A : Matrix (Fin 4) (Fin 4) ℂ) :
-    S₁ * A * S₂ ∈ range (vectorGpdSandwich K) ↔ Commute R[e] (S₁ * A * S₂) := by
+    S₁ * A * S₂ ∈ range (vectorGpdSandwich K) ↔ Commute (diracReflection e) (S₁ * A * S₂) := by
   refine ⟨?_, ?_⟩
   · rintro ⟨c, hc⟩
     rw [← hc]
-    exact commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c
+    exact commute_diracReflection_vectorGpdSandwich K hp hp' hn c
   · intro h
     have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
     obtain ⟨c, d, hcd⟩ := exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq K hm ht A
     have hd := (eq_zero_and_eq_zero_of_reflection_parity hs
-      ((commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c).sub_right h)
-      (diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d)
+      ((commute_diracReflection_vectorGpdSandwich K hp hp' hn c).sub_right h)
+      (diracReflection_mul_unscaledAxialGpdSandwich K hp hp' hn d)
       (by rw [sub_add_eq_add_sub, hcd, sub_self])).2
     exact ⟨c, by simpa [hd] using hcd⟩
 
@@ -141,20 +150,20 @@ theorem mem_range_unscaledAxialGpdSandwich_iff_anticommute (hm : M ≠ 0)
     {e : Vector 3} (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (A : Matrix (Fin 4) (Fin 4) ℂ) :
     S₁ * A * S₂ ∈ range (unscaledAxialGpdSandwich K) ↔
-      R[e] * (S₁ * A * S₂) = -((S₁ * A * S₂) * R[e]) := by
+      diracReflection e * (S₁ * A * S₂) = -((S₁ * A * S₂) * diracReflection e) := by
   refine ⟨?_, ?_⟩
   · rintro ⟨c, hc⟩
     rw [← hc]
-    exact diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn c
+    exact diracReflection_mul_unscaledAxialGpdSandwich K hp hp' hn c
   · intro h
     have hs := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
     obtain ⟨c, d, hcd⟩ := exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq K hm ht A
-    have hy : R[e] * (unscaledAxialGpdSandwich K d - S₁ * A * S₂) =
-        -((unscaledAxialGpdSandwich K d - S₁ * A * S₂) * R[e]) := by
-      rw [mul_sub, sub_mul, diracSlash_mul_gamma5_mul_unscaledAxialGpdSandwich K hp hp' hn d, h,
+    have hy : diracReflection e * (unscaledAxialGpdSandwich K d - S₁ * A * S₂) =
+        -((unscaledAxialGpdSandwich K d - S₁ * A * S₂) * diracReflection e) := by
+      rw [mul_sub, sub_mul, diracReflection_mul_unscaledAxialGpdSandwich K hp hp' hn d, h,
         neg_sub_neg, neg_sub]
     have hc := (eq_zero_and_eq_zero_of_reflection_parity hs
-      (commute_diracSlash_mul_gamma5_vectorGpdSandwich K hp hp' hn c) hy
+      (commute_diracReflection_vectorGpdSandwich K hp hp' hn c) hy
       (by rw [← add_sub_assoc, hcd, sub_self])).1
     exact ⟨d, by simpa only [hc, zero_add] using hcd⟩
 
@@ -166,7 +175,7 @@ theorem mem_range_axialGpdSandwich_iff_anticommute (hm : M ≠ 0) (hξ : K.skewn
     {e : Vector 3} (he : e ≠ 0) (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
     (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (A : Matrix (Fin 4) (Fin 4) ℂ) :
     S₁ * A * S₂ ∈ range (axialGpdSandwich K) ↔
-      R[e] * (S₁ * A * S₂) = -((S₁ * A * S₂) * R[e]) := by
+      diracReflection e * (S₁ * A * S₂) = -((S₁ * A * S₂) * diracReflection e) := by
   rw [range_axialGpdSandwich_eq_range_unscaledAxialGpdSandwich K hm hξ]
   exact mem_range_unscaledAxialGpdSandwich_iff_anticommute K hm ht he hp hp' hn A
 

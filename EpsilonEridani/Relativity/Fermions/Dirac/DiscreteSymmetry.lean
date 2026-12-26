@@ -9,6 +9,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 public import EpsilonEridani.Relativity.Fermions.Dirac.Reflection
 public import EpsilonEridani.Relativity.Fermions.Dirac.SpaceTimeReflection
 import EpsilonEridani.Mathematics.Algebra.Group.Basic
+import EpsilonEridani.Mathematics.Algebra.Ring.Regular
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.IdempotentCommutant
 
@@ -109,6 +110,21 @@ theorem isUnit_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) : IsUni
   rw [diracReflection_eq_endEquivMatrix]
   exact (isUnit_reflectionSpin he).map endEquivMatrix
 
+local instance : HasUniqueDiv (Matrix (Fin 4) (Fin 4) ℂ) := .of_isTorsionFree ℂ _
+
+/-- If an even matrix and an odd matrix under a spin reflection with non-null normal
+sum to zero, both matrices vanish. -/
+theorem eq_zero_and_eq_zero_of_reflection_parity {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    {x y : Matrix (Fin 4) (Fin 4) ℂ} (hx : Commute (diracReflection e) x)
+    (hy : diracReflection e * y = -(y * diracReflection e))
+    (h : x + y = 0) : x = 0 ∧ y = 0 := by
+  have hy' : y * diracReflection e =
+      -(diracReflection e * y) := by rw [hy, neg_neg]
+  have hsplit := (isUnit_diracReflection he).isRegular.left
+    |>.mul_add_eq_zero_iff_of_commute_of_anticommute (Commute.one_left _) hx.symm hy'
+  simp only [one_mul] at hsplit
+  exact hsplit.mp h
+
 /-- The spin matrix of a reflection intertwines the slash of a vector with the slash of its
 reflection. -/
 theorem diracReflection_mul_diracSlash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (v : Vector 3) :
@@ -134,15 +150,19 @@ theorem diracReflection_mul_diracMassShellNumerator {e : Vector 3} (he : ⟪e, e
   simp only [diracMassShellNumerator_def, mul_add, add_mul, diracReflection_mul_diracSlash he,
     mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
 
+/-- The spin matrix of a reflection commutes with the slash of a vector orthogonal to its normal. -/
+theorem commute_diracReflection_diracSlash {e v : Vector 3} (h : ⟪e, v⟫ₘ = 0) :
+    Commute (diracReflection e) (slash v) := by
+  rw [diracReflection_eq_endEquivMatrix, slash]
+  exact (commute_reflectionSpin_gammaMatrix h).map endEquivMatrix
+
 /-- The spin matrix of a reflection commutes with the mass-shell numerator of a momentum that the
 reflection fixes. -/
 theorem commute_diracMassShellNumerator_diracReflection {e p : Vector 3} (hep : ⟪e, p⟫ₘ = 0)
     (m : ℝ) : Commute (diracMassShellNumerator p m) (diracReflection e) := by
-  have h : Commute (slash p) (diracReflection e) := by
-    rw [slash, diracReflection_eq_endEquivMatrix]
-    exact (commute_reflectionSpin_gammaMatrix hep).symm.map endEquivMatrix
   rw [diracMassShellNumerator_def]
-  exact h.add_left ((Commute.one_left _).smul_left _)
+  exact (commute_diracReflection_diracSlash hep).symm.add_left
+    ((Commute.one_left _).smul_left _)
 
 /-- The spin matrix of a reflection maps solutions of the Dirac equation at the momentum `p` to
 solutions at the reflected momentum. -/
