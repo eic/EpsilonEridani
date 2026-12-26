@@ -129,24 +129,28 @@ theorem weightedPhotonFlux_blackDiskSurvival (hγ : 0 < s.gamma) (hR : 0 < R) (h
     setIntegral_indicator (measurableSet_lt measurable_const measurable_norm), hinter]
 
 /-- The weighted flux is nonnegative for a nonnegative weight. -/
-theorem weightedPhotonFlux_nonneg (hα : 0 ≤ α) (hk : 0 ≤ k) (hP : ∀ b, 0 ≤ P b) :
+theorem weightedPhotonFlux_nonneg (hα : 0 ≤ α) (hk : 0 ≤ k) (hP : ∀ᵐ b, 0 ≤ P b) :
     0 ≤ s.weightedPhotonFlux α bMin P k := by
   rw [weightedPhotonFlux_def]
-  exact integral_nonneg fun b ↦ mul_nonneg (photonFluxImpact_nonneg hα hk) (hP b)
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [ae_restrict_of_ae hP] with b hb
+  exact mul_nonneg (photonFluxImpact_nonneg hα hk) hb
 
 /-- The weighted flux is monotone in a nonnegative weight. -/
-theorem weightedPhotonFlux_mono (hα : 0 ≤ α) (hk : 0 ≤ k) (hP : ∀ b, 0 ≤ P b)
-    (hPQ : ∀ b, P b ≤ Q b)
+theorem weightedPhotonFlux_mono (hα : 0 ≤ α) (hk : 0 ≤ k) (hP : ∀ᵐ b, 0 ≤ P b)
+    (hPQ : ∀ᵐ b, P b ≤ Q b)
     (hQ : IntegrableOn (fun b ↦ s.photonFluxImpact α ‖b‖ k * Q b) {b | bMin < ‖b‖}) :
     s.weightedPhotonFlux α bMin P k ≤ s.weightedPhotonFlux α bMin Q k := by
   rw [weightedPhotonFlux_def, weightedPhotonFlux_def]
-  exact integral_mono_of_nonneg
-    (.of_forall fun b ↦ mul_nonneg (photonFluxImpact_nonneg hα hk) (hP b)) hQ
-    (.of_forall fun b ↦ mul_le_mul_of_nonneg_left (hPQ b) (photonFluxImpact_nonneg hα hk))
+  refine integral_mono_of_nonneg ?_ hQ ?_
+  · filter_upwards [ae_restrict_of_ae hP] with b hb
+    exact mul_nonneg (photonFluxImpact_nonneg hα hk) hb
+  · filter_upwards [ae_restrict_of_ae hPQ] with b hb
+    exact mul_le_mul_of_nonneg_left hb (photonFluxImpact_nonneg hα hk)
 
 /-- Weighting by a probability does not increase the flux. -/
 theorem weightedPhotonFlux_le_photonFlux (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bMin)
-    (hk : 0 < k) (hP : ∀ b, 0 ≤ P b) (hP₁ : ∀ b, P b ≤ 1) :
+    (hk : 0 < k) (hP : ∀ᵐ b, 0 ≤ P b) (hP₁ : ∀ᵐ b, P b ≤ 1) :
     s.weightedPhotonFlux α bMin P k ≤ s.photonFlux α bMin k := by
   rw [← weightedPhotonFlux_one hγ hb hk]
   exact weightedPhotonFlux_mono hα hk.le hP hP₁
@@ -275,26 +279,26 @@ theorem ultraPeripheralCrossSection_one (hγ : 0 < s.gamma) (hb : 0 < bMin)
 /-- The ultra-peripheral cross section is nonnegative for a nonnegative weight and a nonnegative
 real-photon cross section. -/
 theorem ultraPeripheralCrossSection_nonneg (hα : 0 ≤ α) (hμ : ∀ᵐ k ∂μ, 0 ≤ k)
-    (hP : ∀ b, 0 ≤ P b) (hσT : ∀ k, 0 ≤ σT ⟨k, 0⟩) :
+    (hP : ∀ᵐ b, 0 ≤ P b) (hσT : ∀ᵐ k ∂μ, 0 ≤ σT ⟨k, 0⟩) :
     0 ≤ s.ultraPeripheralCrossSection α bMin P σT μ := by
   rw [ultraPeripheralCrossSection_def]
   refine integral_nonneg_of_ae ?_
-  filter_upwards [hμ] with k hk
-  exact mul_nonneg (weightedPhotonFlux_nonneg hα hk hP) (hσT k)
+  filter_upwards [hμ, hσT] with k hk hσ
+  exact mul_nonneg (weightedPhotonFlux_nonneg hα hk hP) hσ
 
 /-- Weighting by a probability does not increase the cross section: the ultra-peripheral cross
 section is at most the equivalent-photon cross section with the same minimum separation. -/
 theorem ultraPeripheralCrossSection_le_equivalentPhotonCrossSection (hα : 0 ≤ α)
-    (hγ : 0 < s.gamma) (hb : 0 < bMin) (hμ : ∀ᵐ k ∂μ, 0 < k) (hP : ∀ b, 0 ≤ P b)
-    (hP₁ : ∀ b, P b ≤ 1) (hσT : ∀ k, 0 ≤ σT ⟨k, 0⟩)
+    (hγ : 0 < s.gamma) (hb : 0 < bMin) (hμ : ∀ᵐ k ∂μ, 0 < k) (hP : ∀ᵐ b, 0 ≤ P b)
+    (hP₁ : ∀ᵐ b, P b ≤ 1) (hσT : ∀ᵐ k ∂μ, 0 ≤ σT ⟨k, 0⟩)
     (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ) :
     s.ultraPeripheralCrossSection α bMin P σT μ ≤ s.equivalentPhotonCrossSection α bMin σT μ := by
   rw [ultraPeripheralCrossSection_def, equivalentPhotonCrossSection_def]
   refine integral_mono_of_nonneg ?_ hint ?_
-  · filter_upwards [hμ] with k hk
-    exact mul_nonneg (weightedPhotonFlux_nonneg hα hk.le hP) (hσT k)
-  · filter_upwards [hμ] with k hk
-    exact mul_le_mul_of_nonneg_right (weightedPhotonFlux_le_photonFlux hα hγ hb hk hP hP₁) (hσT k)
+  · filter_upwards [hμ, hσT] with k hk hσ
+    exact mul_nonneg (weightedPhotonFlux_nonneg hα hk.le hP) hσ
+  · filter_upwards [hμ, hσT] with k hk hσ
+    exact mul_le_mul_of_nonneg_right (weightedPhotonFlux_le_photonFlux hα hγ hb hk hP hP₁) hσ
 
 /-- The ultra-peripheral cross section in the black-disk approximation of radius `R ≥ b_min` is the
 equivalent-photon cross section with minimum separation `R`. -/
