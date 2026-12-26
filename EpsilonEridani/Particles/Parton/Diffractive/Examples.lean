@@ -133,8 +133,7 @@ private theorem modelP_modelN_pos : 0 < ⟪modelP, modelN⟫ₘ := by
   simp [modelP, modelN, basis_apply]
 
 private theorem causallyFollows_modelN : causallyFollows 0 modelN :=
-  causallyFollows_zero_iff.2 ⟨by simp [modelN], by simp [modelN,
-    LinearMap.BilinForm.LightConeBasis.minkowskiAxis_nMinus_eq_smul_sub, basis_apply]⟩
+  LinearMap.BilinForm.LightConeBasis.causallyFollows_zero_minkowskiAxis_nMinus 2
 
 open scoped Classical in
 /-- The momentum of the recovered target at the point `q = (β, ξ, t)` of the box. -/
@@ -176,11 +175,9 @@ private theorem diffractiveVariables_model {q : ℝ × ℝ × ℝ} (hq : q ∈ m
     diffractiveVariables modelP modelN (modelRecovered q) (modelMomentum q) = q := by
   obtain ⟨-, hfrac, ht⟩ := modelRecovered_spec hq
   have hx : lightConeFractionLost modelP modelN (modelMomentum q) = q.2.1 * q.1 := by
-    have h := hfrac
-    rw [lightConeFractionLost_def, div_eq_iff modelP_modelN_pos.ne'] at h ⊢
-    simp only [modelMomentum, map_sub, map_add, map_smul, sub_apply, add_apply, smul_apply,
-      smul_eq_mul] at h ⊢
-    linear_combination h
+    rw [modelMomentum, lightConeFractionLost_add, hfrac, map_smul, smul_apply, smul_eq_mul,
+      mul_div_cancel_right₀ _ modelP_modelN_pos.ne']
+    ring
   rw [diffractiveVariables_def, hx, hfrac, ht, mul_div_cancel_left₀ _ hq.2.1.1.ne']
 
 private theorem measurableSet_modelBox : MeasurableSet modelBox :=
@@ -194,6 +191,8 @@ private def modelSelection : TargetSelection modelP ⟪modelP, modelP⟫ₘ
   measurableSet_states := MeasurableSet.univ
   momentum_of_notMem ω hω := (hω (mem_univ ω)).elim
   isTargetLike := (ae_restrict_mem measurableSet_modelBox).mono fun _ hq _ => isTargetLike_model hq
+
+private theorem modelSelection_states : modelSelection.states = univ := rfl
 
 /-- The matrix elements of the model field between the target and the final states. -/
 private def modelAmplitude (q : ℝ × ℝ × ℝ) : EuclideanSpace ℂ Unit :=
@@ -213,8 +212,7 @@ private theorem diffractiveVariables_model_ae_eq :
 private theorem diffractiveSpectrum_model :
     diffractiveSpectrum modelN modelAmplitude modelSelection = volume.restrict modelBox := by
   rw [diffractiveSpectrum_def, finalStateMeasure_def]
-  simp only [enorm_modelAmplitude, one_pow, show modelSelection.states = univ from rfl,
-    Measure.restrict_univ]
+  simp only [enorm_modelAmplitude, one_pow, modelSelection_states, Measure.restrict_univ]
   rw [← Pi.one_def, withDensity_one, Measure.map_congr diffractiveVariables_model_ae_eq,
     Measure.map_id]
 
@@ -225,13 +223,20 @@ private theorem modelBox_subset : modelBox ⊆ diffractiveRegion := fun _ hq =>
 /-- The diffractive density of the model is `1` on the box and `0` outside. -/
 private theorem diffractiveDensity_model_ae_eq :
     diffractiveDensity modelN modelAmplitude modelSelection =ᵐ[volume] modelBox.indicator 1 := by
-  rw [diffractiveDensity_def, diffractiveSpectrum_model, Measure.realDensityOn_def,
-    Measure.restrict_restrict measurableSet_diffractiveRegion, inter_eq_right.2 modelBox_subset]
-  filter_upwards [Measure.rnDeriv_restrict_self volume measurableSet_modelBox] with q hq
-  by_cases h : q ∈ modelBox
-  · rw [indicator_of_mem (modelBox_subset h), hq, indicator_of_mem h, indicator_of_mem h]
-    simp
-  · by_cases h' : q ∈ diffractiveRegion <;> simp [h, h', hq]
+  have hind : diffractiveRegion.indicator (modelBox.indicator (1 : ℝ × ℝ × ℝ → ℝ)) =
+      modelBox.indicator 1 := by
+    rw [indicator_indicator, inter_eq_right.2 modelBox_subset]
+  rw [← hind]
+  refine diffractiveDensity_ae_eq_indicator
+    (measurable_one.indicator measurableSet_modelBox).aemeasurable
+    (.of_forall fun q _ => indicator_nonneg (fun _ _ => zero_le_one) q) ?_
+  have hofReal : (fun q => ENNReal.ofReal (modelBox.indicator (1 : ℝ × ℝ × ℝ → ℝ) q)) =
+      modelBox.indicator 1 := by
+    ext q
+    by_cases h : q ∈ modelBox <;> simp [h]
+  rw [diffractiveSpectrum_model, hofReal, withDensity_indicator_one measurableSet_modelBox,
+    Measure.restrict_restrict measurableSet_diffractiveRegion,
+    Measure.restrict_restrict measurableSet_modelBox, inter_comm]
 
 /-- **The operator representation admits a non-zero diffractive density.** There are a field with
 the translation law, a target, and generalised final states of definite momentum, all selected with
@@ -285,8 +290,8 @@ private theorem modelVersion_slice_apply (ξ t : ℝ) (f : Fin 2) (β μ2 : ℝ)
   rw [DiffractiveDensityVersion.slice_apply, modelVersion]
 
 private theorem modelVersion_slice_mem (ξ t : ℝ) :
-    modelVersion.slice ξ t ∈ RenormalizationKernel.boundedAwayFromZero (Fin 2) := by
-  simp only [RenormalizationKernel.mem_boundedAwayFromZero_iff, modelVersion_slice_apply]
+    modelVersion.slice ξ t ∈ RenormalizationKernel.locallyBoundedOnIoc (Fin 2) := by
+  simp only [RenormalizationKernel.mem_locallyBoundedOnIoc_iff, modelVersion_slice_apply]
   refine fun f μ2 => ⟨?_, fun β hβ => ?_, fun _ _ => ⟨1, fun β _ => ?_⟩⟩
   · exact (measurable_one.indicator measurableSet_modelBox).comp measurable_prodMk_right
   · exact indicator_of_notMem
@@ -333,10 +338,10 @@ theorem exists_val_ofFinalStates_eq_one_sub_log :
         IntegrableOn (fun _ : ℝ => if i = 0 ∧ j = 1 then (1 : ℝ) else 0) (Icc 0 1))
       (hK2 : ∀ i j k : Fin 2, ∀ _ : ℝ, (fun _ : ℝ => if i = 0 ∧ j = 1 then (1 : ℝ) else 0) = 0 ∨
         (fun _ : ℝ => if j = 0 ∧ k = 1 then (1 : ℝ) else 0) = 0)
-      (hZ : ∀ ξ t, D.slice ξ t ∈ (FactorizationScheme.ofTriangularKernel
+      (hZ : ∀ ξ t, D.slice ξ t ∈ (FactorizationScheme.ofSqZeroKernel
         (fun i j _ _ => if i = 0 ∧ j = 1 then 1 else 0) hK hK2).domain),
       ∀ β ∈ Ioo (0 : ℝ) 1, ∀ ξ ∈ Ioo (0 : ℝ) (1 / 2), ∀ t ∈ Ioo (-2 : ℝ) (-1), ∀ μ2,
-        D.val 0 μ2 (β, ξ, t) = 1 ∧
+        (∀ f, D.val f μ2 (β, ξ, t) = 1) ∧
         (DiffractivePartonDistributions.ofFinalStates D _ hZ).val 0 β μ2 ξ t = 1 - Real.log β := by
   refine ⟨modelP, modelN, _, modelMomentum, modelSelection, _, modelVersion,
     fun i j _ => integrableOn_const (by simp), fun i j k _ => ?_, fun ξ t => ?_,
@@ -344,16 +349,18 @@ theorem exists_val_ofFinalStates_eq_one_sub_log :
   · rcases eq_or_ne j 0 with rfl | hj
     · simp [funext_iff]
     · simp [funext_iff, hj]
-  · rw [FactorizationScheme.domain_ofTriangularKernel]
+  · rw [FactorizationScheme.domain_ofSqZeroKernel]
     exact modelVersion_slice_mem ξ t
-  · have hval : modelVersion.val 0 μ2 (β, ξ, t) = 1 :=
-      indicator_of_mem (show (β, ξ, t) ∈ modelBox from ⟨hβ, hξ, ht⟩) _
+  · have hmem : (β, ξ, t) ∈ modelBox := ⟨hβ, hξ, ht⟩
+    have hval : ∀ f, modelVersion.val f μ2 (β, ξ, t) = 1 := fun f => by
+      rw [← DiffractiveDensityVersion.slice_apply, modelVersion_slice_apply, indicator_of_mem hmem,
+        Pi.one_apply]
     refine ⟨hval, ?_⟩
     rw [DiffractivePartonDistributions.val_ofFinalStates,
-      FactorizationScheme.transform_ofTriangularKernel, Fin.sum_univ_two]
+      FactorizationScheme.transform_ofSqZeroKernel, Fin.sum_univ_two]
     have h := convolve_one_modelVersion hβ hξ ht 1 μ2
     simp only [zero_ne_one, and_false, ite_false, and_self, ite_true] at h ⊢
-    rw [h, DiffractiveDensityVersion.slice_apply, hval, show (fun _ : ℝ => (0 : ℝ)) = 0 from rfl,
+    rw [h, DiffractiveDensityVersion.slice_apply, hval, ← Pi.zero_def,
       CoefficientFunctional.ofRegular_zero, CoefficientFunctional.convolve_zero]
     ring
 

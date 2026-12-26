@@ -282,6 +282,45 @@ theorem diffractiveSpectrum_def : diffractiveSpectrum n a T =
       fun ω => diffractiveVariables P n (T.momentum ω) (p ω) :=
   (rfl)
 
+section Integration
+
+variable {n a T}
+
+/-- The diffractive spectrum of a set is the weight of the selected final states with `(β, ξ, t)` in
+the set. -/
+theorem diffractiveSpectrum_apply
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      (μ.restrict T.states)) {s : Set (ℝ × ℝ × ℝ)} (hs : MeasurableSet s) :
+    diffractiveSpectrum n a T s =
+      ∫⁻ ω in (fun ω => diffractiveVariables P n (T.momentum ω) (p ω)) ⁻¹' s, ‖a ω‖ₑ ^ 2
+        ∂μ.restrict T.states := by
+  rw [diffractiveSpectrum_def, restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet,
+    map_finalStateMeasure_apply hv hs]
+
+/-- A lower integral over the diffractive spectrum as a weighted sum over the selected final
+states. -/
+theorem lintegral_diffractiveSpectrum
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      (μ.restrict T.states)) (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) (μ.restrict T.states))
+    {f : ℝ × ℝ × ℝ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ q, f q ∂diffractiveSpectrum n a T =
+      ∫⁻ ω in T.states, ‖a ω‖ₑ ^ 2 * f (diffractiveVariables P n (T.momentum ω) (p ω)) ∂μ := by
+  rw [diffractiveSpectrum_def, restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet,
+    lintegral_map_finalStateMeasure hv ha hf]
+
+/-- An integral over the diffractive spectrum as a weighted sum over the selected final states. -/
+theorem integral_diffractiveSpectrum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
+      (μ.restrict T.states)) (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) (μ.restrict T.states))
+    {f : ℝ × ℝ × ℝ → F} (hf : AEStronglyMeasurable f (diffractiveSpectrum n a T)) :
+    ∫ q, f q ∂diffractiveSpectrum n a T =
+      ∫ ω in T.states, ‖a ω‖ ^ 2 • f (diffractiveVariables P n (T.momentum ω) (p ω)) ∂μ := by
+  rw [diffractiveSpectrum_def,
+    restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet] at hf ⊢
+  exact integral_map_finalStateMeasure hv ha hf
+
+end Integration
+
 /-- The diffractive quark density `D(β, ξ, t)`: the Lebesgue density of the absolutely continuous
 part of the diffractive spectrum on the physical region `0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`, extended
 by zero, with the value `0` where that density is infinite. It is the density of the whole spectrum
@@ -306,8 +345,8 @@ theorem diffractiveDensity_nonneg (q : ℝ × ℝ × ℝ) : 0 ≤ diffractiveDen
 theorem measurable_diffractiveDensity : Measurable (diffractiveDensity n a T) :=
   Measure.measurable_realDensityOn _ _ measurableSet_diffractiveRegion
 
-/-- The factor `1 / ξ` that converts the density in `β` into a density in `x` is positive on the
-physical region. -/
+/-- In the product with the diffractive density, the absolute value of the Jacobian `1 / ξ` between
+`x` and `β` may be dropped, since the density vanishes unless `ξ > 0`. -/
 theorem abs_inv_mul_diffractiveDensity (x : ℝ) (q : ℝ × ℝ) :
     |q.1⁻¹| * diffractiveDensity n a T (x / q.1, q) =
       q.1⁻¹ * diffractiveDensity n a T (x / q.1, q) := by
@@ -328,6 +367,17 @@ theorem withDensity_diffractiveDensity
       (diffractiveSpectrum n a T).restrict diffractiveRegion :=
   Measure.withDensity_ofReal_realDensityOn measurableSet_diffractiveRegion hac
 
+variable {n a T} in
+/-- A non-negative density of the diffractive spectrum on the physical region agrees almost
+everywhere there with the diffractive density. -/
+theorem diffractiveDensity_ae_eq_indicator {g : ℝ × ℝ × ℝ → ℝ}
+    (hg : AEMeasurable g (volume.restrict diffractiveRegion))
+    (hg0 : ∀ᵐ q, q ∈ diffractiveRegion → 0 ≤ g q)
+    (h : (diffractiveSpectrum n a T).restrict diffractiveRegion =
+      (volume.restrict diffractiveRegion).withDensity fun q => ENNReal.ofReal (g q)) :
+    diffractiveDensity n a T =ᵐ[volume] diffractiveRegion.indicator g :=
+  Measure.realDensityOn_ae_eq_indicator measurableSet_diffractiveRegion hg hg0 h
+
 /-! ### The distributions in a factorisation scheme -/
 
 section Scheme
@@ -339,6 +389,7 @@ amplitudes. A density is determined by the spectrum only up to null sets of valu
 while a change of scheme acts on functions of `β` at fixed `(ξ, t)`, and a plus distribution also
 involves their values at single points. The version, such as a continuous one, is therefore part of
 the data. -/
+@[ext]
 structure DiffractiveDensityVersion (A : Flavor → ℝ → Ω → E) where
   /-- The density `D_f(β, ξ, t)` at the scale `μ²`, with arguments in the order `f μ² (β, ξ, t)`. -/
   val : Flavor → ℝ → ℝ × ℝ × ℝ → ℝ

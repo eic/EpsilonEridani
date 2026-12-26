@@ -11,6 +11,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.BasicExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerSMul
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym

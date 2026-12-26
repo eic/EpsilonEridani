@@ -16,7 +16,9 @@ import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 * `MeasureTheory.Measure.realDensityOn`: the real-valued density with respect to `μ` of the
   absolutely continuous part of `ν` on a set `s`, extended by zero. When `μ` and the restriction of
   `ν` to `s` are σ-finite and that restriction is absolutely continuous, it recovers the restriction
-  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`).
+  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`), and every non-negative density of that
+  restriction agrees with it almost everywhere
+  (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
 -/
 
 public section
@@ -73,6 +75,21 @@ theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : Me
     by_cases hxs : x ∈ s <;> simp [realDensityOn_def, hxs, hx.ne]
   rw [withDensity_congr_ae h, withDensity_indicator hs, ← restrict_withDensity hs,
     withDensity_rnDeriv_eq _ _ hac, restrict_restrict hs, inter_self]
+
+/-- A non-negative density of the restriction of `ν` to `s` agrees almost everywhere on `s` with
+`realDensityOn ν μ s`. -/
+theorem realDensityOn_ae_eq_indicator {ν : Measure α} {s : Set α} (hs : MeasurableSet s)
+    [SigmaFinite μ] {g : α → ℝ} (hg : AEMeasurable g (μ.restrict s))
+    (hg0 : ∀ᵐ x ∂μ, x ∈ s → 0 ≤ g x)
+    (h : ν.restrict s = (μ.restrict s).withDensity fun x => ENNReal.ofReal (g x)) :
+    realDensityOn ν μ s =ᵐ[μ] s.indicator g := by
+  have hd := rnDeriv_withDensity₀ μ ((aemeasurable_indicator_iff hs).2 hg.ennreal_ofReal)
+  rw [withDensity_indicator hs, ← h] at hd
+  filter_upwards [hd, hg0] with x hx hx0
+  by_cases hxs : x ∈ s
+  · rw [realDensityOn_def, indicator_of_mem hxs, hx, indicator_of_mem hxs, indicator_of_mem hxs,
+      ENNReal.toReal_ofReal (hx0 hxs)]
+  · rw [realDensityOn_of_notMem _ _ hxs, indicator_of_notMem hxs]
 
 end Measure
 

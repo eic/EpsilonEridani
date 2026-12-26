@@ -21,16 +21,19 @@ densities.
 A `CoefficientFunctional` is an arbitrary function on test functions, and integrals and plus
 distributions are additive only on test functions for which they converge. Additivity and
 invertibility of the action of `Z` are therefore stated on a given class of densities, as the
-predicate `RenormalizationKernel.IsRenormalizationOn`. A kernel alone does not imply them. A
-`FactorizationScheme` is a class of physical densities, its `domain`, with an additive map on it
-that is the action of a finite renormalisation. The kernel is not part of the data, since different
-kernels can act in the same way on the domain.
+predicate `RenormalizationKernel.IsRenormalizationOn`. A kernel alone does not imply them. The
+additivity is that of the functionals `Zᵢⱼ(μ²)`, on one space of test functions for all momentum
+fractions `x` (`RenormalizationKernel.IsAdditiveOn`). Additivity at each `x` separately would admit
+operators that are not convolutions, since a functional that is not additive can read off `x` from
+the support of the test function. A `FactorizationScheme` is a class of physical densities, its
+`domain`, with an additive map on it that is the action of a finite renormalisation. The kernel is
+not part of the data, since different kernels can act in the same way on the domain.
 
 The physical scheme itself is `FactorizationScheme.physical`, with `Zᵢⱼ = δᵢⱼ δ(1 - z)` and the
-densities that vanish above `x = 1` as its domain. `FactorizationScheme.ofTriangularKernel` is the
+densities that vanish above `x = 1` as its domain. `FactorizationScheme.ofSqZeroKernel` is the
 scheme `Zᵢⱼ = δᵢⱼ δ(1 - z) + Kᵢⱼ(z, μ²)` for integrable `K` with `Kᵢⱼ Kⱼₖ = 0`, such as a gluon
-contribution to the quark densities. It is defined for the densities that are bounded away from
-`x = 0`.
+contribution to the quark densities. It is defined for the measurable densities on `0 < x ≤ 1` that
+are bounded on every interval `[a, 1]` with `a > 0`. They may grow without bound as `x → 0`.
 
 The kernels act on the momentum fractions `0 < z ≤ 1`, so a change of scheme preserves the support
 of the densities (`FactorizationScheme.transform_eq_zero`). The perturbative expansion of such a
@@ -110,11 +113,8 @@ theorem transform_smul {c : ℝ} (hc : 0 < c) (f : Pdf Flavor) :
   ext i x μ2
   simp only [transform_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  rw [convolve_def, convolve_def, ← Z.kernel_smul i j μ2 c hc]
-  congr 1
-  ext z
-  simp only [mellinTestFunction_eq_ite, Pi.smul_apply, smul_eq_mul]
-  split_ifs <;> ring
+  rw [convolve_def, convolve_def, ← Z.kernel_smul i j μ2 c hc, ← mellinTestFunction_smul]
+  rfl
 
 @[simp]
 theorem transform_zero : Z.transform 0 = 0 := by
@@ -131,31 +131,69 @@ theorem transform_id [DecidableEq Flavor] {f : Pdf Flavor}
   · simp [hx]
   · simp [hx, hf i x μ2 hx]
 
-/-- The kernel `Z` is a finite renormalisation of the class `S` of densities: it is
-additive on `S`, and the action of another kernel undoes it. -/
+/-- The kernel `Z` is additive on the densities in `S`: each functional `Zᵢⱼ(μ²)` is additive on a
+space of test functions that contains those of the densities in `S` at all momentum fractions `x`.
+The space does not depend on `x`, so that the action of `Z` is the convolution with one additive
+functional. -/
+def IsAdditiveOn (S : Set (Pdf Flavor)) : Prop :=
+  ∀ i j μ2, ∃ V : AddSubmonoid (ℝ → ℝ),
+    (∀ φ ∈ V, ∀ ψ ∈ V, Z.kernel i j μ2 (φ + ψ) = Z.kernel i j μ2 φ + Z.kernel i j μ2 ψ) ∧
+      ∀ f ∈ S, ∀ x, mellinTestFunction (fun y => f j y μ2) x ∈ V
+
+omit [Fintype Flavor] in
+theorem isAdditiveOn_iff {S : Set (Pdf Flavor)} : Z.IsAdditiveOn S ↔
+    ∀ i j μ2, ∃ V : AddSubmonoid (ℝ → ℝ),
+      (∀ φ ∈ V, ∀ ψ ∈ V, Z.kernel i j μ2 (φ + ψ) = Z.kernel i j μ2 φ + Z.kernel i j μ2 ψ) ∧
+        ∀ f ∈ S, ∀ x, mellinTestFunction (fun y => f j y μ2) x ∈ V := Iff.rfl
+
+variable {Z} in
+omit [Fintype Flavor] in
+theorem IsAdditiveOn.mono {S S' : Set (Pdf Flavor)} (h : Z.IsAdditiveOn S') (hS : S ⊆ S') :
+    Z.IsAdditiveOn S := fun i j μ2 =>
+  (h i j μ2).imp fun _ hV => ⟨hV.1, fun f hf => hV.2 f (hS hf)⟩
+
+variable {Z} in
+/-- The action of a kernel that is additive on `S` is additive on `S`. -/
+theorem IsAdditiveOn.transform_add {S : Set (Pdf Flavor)} (h : Z.IsAdditiveOn S) {f g : Pdf Flavor}
+    (hf : f ∈ S) (hg : g ∈ S) : Z.transform (f + g) = Z.transform f + Z.transform g := by
+  ext i x μ2
+  simp only [Pi.add_apply, transform_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  obtain ⟨V, hV, hmem⟩ := h i j μ2
+  simp only [convolve_def]
+  rw [← hV _ (hmem f hf x) _ (hmem g hg x), ← mellinTestFunction_add]
+  rfl
+
+/-- The kernel `Z` is a finite renormalisation of the class `S` of densities: it is additive on
+`S`, and the action of another kernel, additive on the renormalised densities, undoes it. -/
 structure IsRenormalizationOn (S : AddSubmonoid (Pdf Flavor)) : Prop where
-  /-- The action is additive on `S`. -/
-  transform_add : ∀ f ∈ S, ∀ g ∈ S, Z.transform (f + g) = Z.transform f + Z.transform g
+  /-- The kernel is additive on `S`. -/
+  isAdditiveOn : Z.IsAdditiveOn S
   /-- The action on `S` is undone by that of another kernel. -/
   exists_transform_transform : ∃ Z' : RenormalizationKernel Flavor,
-    ∀ f ∈ S, Z'.transform (Z.transform f) = f
+    Z'.IsAdditiveOn (Z.transform '' S) ∧ ∀ f ∈ S, Z'.transform (Z.transform f) = f
 
 variable {Z} in
 /-- The renormalised densities determine the original ones. -/
 theorem IsRenormalizationOn.injOn_transform {S : AddSubmonoid (Pdf Flavor)}
     (h : Z.IsRenormalizationOn S) : InjOn Z.transform S := by
-  obtain ⟨Z', hZ'⟩ := h.exists_transform_transform
+  obtain ⟨Z', -, hZ'⟩ := h.exists_transform_transform
   exact LeftInvOn.injOn (f₁' := Z'.transform) hZ'
+
+omit [Fintype Flavor] in
+/-- The trivial renormalisation is additive on all densities. -/
+theorem isAdditiveOn_id [DecidableEq Flavor] (S : Set (Pdf Flavor)) :
+    (RenormalizationKernel.id Flavor).IsAdditiveOn S := fun i j μ2 =>
+  ⟨⊤, fun φ _ ψ _ => by simp [mul_add], fun _ _ _ => AddSubmonoid.mem_top _⟩
 
 /-- The trivial renormalisation is a finite renormalisation of the densities that vanish above
 `x = 1`. -/
 theorem isRenormalizationOn_id [DecidableEq Flavor] {S : AddSubmonoid (Pdf Flavor)}
     (hS : ∀ f ∈ S, ∀ i x μ2, 1 < x → f i x μ2 = 0) :
     (RenormalizationKernel.id Flavor).IsRenormalizationOn S where
-  transform_add f hf g hg := by
-    rw [transform_id (hS _ (add_mem hf hg)), transform_id (hS f hf), transform_id (hS g hg)]
+  isAdditiveOn := isAdditiveOn_id _
   exists_transform_transform :=
-    ⟨.id Flavor, fun f hf => by simp only [transform_id (hS f hf)]⟩
+    ⟨.id Flavor, isAdditiveOn_id _, fun f hf => by simp only [transform_id (hS f hf)]⟩
 
 /-! ### Regular kernels -/
 
@@ -185,12 +223,54 @@ theorem transform_idAddRegular [DecidableEq Flavor] (K : Flavor → Flavor → �
   simp only [transform_apply, kernel_idAddRegular, convolve_add, Finset.sum_add_distrib]
   exact congrArg (· + _) h
 
+/-- A regular part that does not act on the density `i` leaves it unchanged. -/
+theorem transform_idAddRegular_eq_self [DecidableEq Flavor] {K : Flavor → Flavor → ℝ → ℝ → ℝ}
+    {f : Pdf Flavor} (hf : ∀ i x μ2, 1 < x → f i x μ2 = 0) {i : Flavor} {μ2 : ℝ}
+    (hK : ∀ j, K i j μ2 = 0) (x : ℝ) : (idAddRegular K).transform f i x μ2 = f i x μ2 := by
+  simp [transform_idAddRegular K hf, hK]
+
+omit [Fintype Flavor] in
+/-- The kernel `1 + K` is additive on densities with which the convolution of `K` converges
+absolutely. -/
+theorem isAdditiveOn_idAddRegular [DecidableEq Flavor] {K : Flavor → Flavor → ℝ → ℝ → ℝ}
+    {S : Set (Pdf Flavor)} (h : ∀ f ∈ S, ∀ i j x μ2,
+      IntegrableOn (K i j μ2 * mellinTestFunction (fun y => f j y μ2) x) (Icc 0 1)) :
+    (idAddRegular K).IsAdditiveOn S := fun i j μ2 =>
+  ⟨{ carrier := {φ | IntegrableOn (K i j μ2 * φ) (Icc 0 1)}
+     zero_mem' := by rw [mem_ofPred_eq, mul_zero]; exact integrableOn_zero
+     add_mem' := fun hφ hψ => by simpa only [mem_ofPred_eq, mul_add] using hφ.add hψ },
+    fun φ hφ ψ hψ => by
+      simp only [kernel_idAddRegular, Pi.add_apply, ofRegular_apply_add hφ hψ, deltaAtOne_apply]
+      ring,
+    fun f hf x => h f hf i j x μ2⟩
+
+/-- **The inverse of a kernel that does not act twice.** If `Kᵢⱼ Kⱼₖ = 0`, then the action of
+`1 - K` undoes that of `1 + K`. -/
+theorem transform_idAddRegular_neg_transform [DecidableEq Flavor]
+    {K : Flavor → Flavor → ℝ → ℝ → ℝ} (hK2 : ∀ i j k μ2, K i j μ2 = 0 ∨ K j k μ2 = 0)
+    {f : Pdf Flavor} (hf : ∀ i x μ2, 1 < x → f i x μ2 = 0) :
+    (idAddRegular (-K)).transform ((idAddRegular K).transform f) = f := by
+  ext i x μ2
+  have hTf : ∀ i x μ2, 1 < x → (idAddRegular K).transform f i x μ2 = 0 := fun i x μ2 hx =>
+    transform_eq_zero _ (fun j z hz _ =>
+      hf j _ μ2 ((one_lt_div hz.1).2 (hz.2.trans_lt hx))) i
+  rw [transform_idAddRegular _ hTf, transform_idAddRegular K hf, add_assoc,
+    ← Finset.sum_add_distrib, Finset.sum_eq_zero, add_zero]
+  intro j _
+  have hneg : ofRegular ((-K) i j μ2) = -ofRegular (K i j μ2) := by
+    simpa using ofRegular_smul (-1) (K i j μ2)
+  rw [hneg, convolve_neg]
+  by_cases h : K i j μ2 = 0
+  · simp [h]
+  · -- The densities `j` on which `K` acts are not changed by it.
+    simp [transform_idAddRegular_eq_self hf fun k => (hK2 i j k μ2).resolve_left h]
+
 variable (Flavor) in
 /-- The families of measurable densities on `0 < x ≤ 1`, extended by zero, that are bounded on every
 interval `[a, 1]` with `a > 0`. They may grow without bound as `x → 0`. -/
-def boundedAwayFromZero : AddSubmonoid (Pdf Flavor) where
+def locallyBoundedOnIoc : AddSubmonoid (Pdf Flavor) where
   carrier := {f | ∀ i μ2, Measurable (fun x => f i x μ2) ∧ (∀ x ∉ Ioc (0 : ℝ) 1, f i x μ2 = 0) ∧
-    ∀ a > 0, ∃ C, ∀ x ≥ a, |f i x μ2| ≤ C}
+    ∀ a > 0, ∃ C, ∀ x ∈ Icc a 1, |f i x μ2| ≤ C}
   zero_mem' _ _ := ⟨measurable_const, fun _ _ => rfl, fun _ _ => ⟨0, fun _ _ => by simp⟩⟩
   add_mem' {f g} hf hg i μ2 := by
     obtain ⟨hfm, hf0, hfb⟩ := hf i μ2
@@ -202,73 +282,49 @@ def boundedAwayFromZero : AddSubmonoid (Pdf Flavor) where
 
 omit [Fintype Flavor] in
 @[simp]
-theorem mem_boundedAwayFromZero_iff {f : Pdf Flavor} : f ∈ boundedAwayFromZero Flavor ↔
+theorem mem_locallyBoundedOnIoc_iff {f : Pdf Flavor} : f ∈ locallyBoundedOnIoc Flavor ↔
     ∀ i μ2, Measurable (fun x => f i x μ2) ∧ (∀ x ∉ Ioc (0 : ℝ) 1, f i x μ2 = 0) ∧
-      ∀ a > 0, ∃ C, ∀ x ≥ a, |f i x μ2| ≤ C := Iff.rfl
+      ∀ a > 0, ∃ C, ∀ x ∈ Icc a 1, |f i x μ2| ≤ C := Iff.rfl
 
 omit [Fintype Flavor] in
-/-- The convolution of an integrable kernel with a density that is bounded away from `x = 0`
-converges absolutely. -/
-theorem integrableOn_mul_mellinTestFunction {K : ℝ → ℝ} (hK : IntegrableOn K (Icc 0 1))
-    {f : Pdf Flavor} (hf : f ∈ boundedAwayFromZero Flavor) (i : Flavor) (x μ2 : ℝ) :
+theorem eq_zero_of_mem_locallyBoundedOnIoc {f : Pdf Flavor} (hf : f ∈ locallyBoundedOnIoc Flavor)
+    (i : Flavor) (x μ2 : ℝ) (hx : 1 < x) : f i x μ2 = 0 :=
+  (mem_locallyBoundedOnIoc_iff.1 hf i μ2).2.1 x fun h => hx.not_ge h.2
+
+omit [Fintype Flavor] in
+/-- The convolution of an integrable kernel with a density in `locallyBoundedOnIoc` converges
+absolutely at every `x`. -/
+theorem integrableOn_mul_mellinTestFunction_of_mem_locallyBoundedOnIoc {K : ℝ → ℝ}
+    (hK : IntegrableOn K (Icc 0 1)) {f : Pdf Flavor} (hf : f ∈ locallyBoundedOnIoc Flavor)
+    (i : Flavor) (x μ2 : ℝ) :
     IntegrableOn (K * mellinTestFunction (fun y => f i y μ2) x) (Icc 0 1) := by
-  obtain ⟨hm, h0, hb⟩ := mem_boundedAwayFromZero_iff.1 hf i μ2
+  obtain ⟨hm, h0, hb⟩ := mem_locallyBoundedOnIoc_iff.1 hf i μ2
   rcases le_or_gt x 0 with hx | hx
   · refine integrableOn_zero.congr_fun (fun z hz => ?_) measurableSet_Icc
     have : f i (x / z) μ2 = 0 := h0 _ fun h => h.1.not_ge (div_nonpos_of_nonpos_of_nonneg hx hz.1)
     simp [mellinTestFunction_eq_ite, this]
   · obtain ⟨C, hC⟩ := hb x hx
-    have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC x le_rfl)
-    refine Integrable.mul_bdd (c := C / x) hK
-      ((measurable_mellinTestFunction hm).comp measurable_prodMk_left).aestronglyMeasurable
-      ((ae_restrict_mem measurableSet_Icc).mono fun z hz => ?_)
-    rw [mellinTestFunction_eq_ite, Real.norm_eq_abs]
-    split_ifs with hxz
-    · have hz0 := hx.trans_le hxz
-      rw [abs_div, abs_of_pos hz0]
-      exact div_le_div₀ hC0 (hC _ (le_div_self hx.le hz0 hz.2)) hx hxz
-    · simpa using div_nonneg hC0 hx.le
+    exact integrableOn_mul_mellinTestFunction hK hm hx hC
 
-/-- **Triangular kernels are finite renormalisations.** If the regular part `K` is integrable and
-does not act twice, `Kᵢⱼ Kⱼₖ = 0`, then `1 + K` is additive on the densities that are bounded away
-from `x = 0`, and `1 - K` is its inverse. -/
+/-- **Regular kernels that do not act twice are finite renormalisations.** If the regular part `K`
+is integrable and `Kᵢⱼ Kⱼₖ = 0`, then `1 + K` is a finite renormalisation of the densities that are
+bounded on every interval `[a, 1]` with `a > 0`. -/
 theorem isRenormalizationOn_idAddRegular [DecidableEq Flavor] {K : Flavor → Flavor → ℝ → ℝ → ℝ}
     (hK : ∀ i j μ2, IntegrableOn (K i j μ2) (Icc 0 1))
     (hK2 : ∀ i j k μ2, K i j μ2 = 0 ∨ K j k μ2 = 0) :
-    (idAddRegular K).IsRenormalizationOn (boundedAwayFromZero Flavor) := by
-  have h1 : ∀ f ∈ boundedAwayFromZero Flavor, ∀ i x μ2, 1 < x → f i x μ2 = 0 :=
-    fun f hf i x μ2 hx => (hf i μ2).2.1 x fun h => hx.not_ge h.2
-  refine ⟨fun f hf g hg => ?_, idAddRegular (-K), fun f hf => ?_⟩
-  · ext i x μ2
-    simp only [Pi.add_apply, transform_idAddRegular K (h1 _ hf), transform_idAddRegular K (h1 _ hg),
-      transform_idAddRegular K (h1 _ (add_mem hf hg))]
-    rw [add_add_add_comm, ← Finset.sum_add_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun j _ => ?_
-    simp only [convolve_def]
-    rw [← ofRegular_apply_add (integrableOn_mul_mellinTestFunction (hK i j μ2) hf j x μ2)
-      (integrableOn_mul_mellinTestFunction (hK i j μ2) hg j x μ2)]
-    congr 1
-    ext z
-    simp only [mellinTestFunction_eq_ite, Pi.add_apply]
-    split_ifs <;> ring
-  · ext i x μ2
-    have hTf : ∀ i x μ2, 1 < x → (idAddRegular K).transform f i x μ2 = 0 := fun i x μ2 hx =>
-      transform_eq_zero _ (fun j z hz _ =>
-        h1 f hf j _ μ2 ((one_lt_div hz.1).2 (hz.2.trans_lt hx))) i
-    rw [transform_idAddRegular _ hTf, transform_idAddRegular K (h1 f hf), add_assoc,
-      ← Finset.sum_add_distrib, Finset.sum_eq_zero, add_zero]
-    intro j _
-    have hneg : ofRegular ((-K) i j μ2) = -ofRegular (K i j μ2) := by
-      simpa using ofRegular_smul (-1) (K i j μ2)
-    rw [hneg, convolve_neg]
+    (idAddRegular K).IsRenormalizationOn (locallyBoundedOnIoc Flavor) where
+  isAdditiveOn := isAdditiveOn_idAddRegular fun _ hf i j x μ2 =>
+    integrableOn_mul_mellinTestFunction_of_mem_locallyBoundedOnIoc (hK i j μ2) hf j x μ2
+  exists_transform_transform := by
+    refine ⟨idAddRegular (-K), isAdditiveOn_idAddRegular ?_, fun f hf =>
+      transform_idAddRegular_neg_transform hK2 (eq_zero_of_mem_locallyBoundedOnIoc hf)⟩
+    rintro _ ⟨f, hf, rfl⟩ i j x μ2
     by_cases h : K i j μ2 = 0
-    · simp [h]
-    · -- The densities `j` on which `K` acts are not changed by it.
-      have hj : ∀ y, (idAddRegular K).transform f j y μ2 = f j y μ2 := fun y => by
-        rw [transform_idAddRegular K (h1 f hf), Finset.sum_eq_zero fun k _ => ?_, add_zero]
-        simp [(hK2 i j k μ2).resolve_left h]
-      simp [hj]
+    · rw [Pi.neg_apply, Pi.neg_apply, Pi.neg_apply, h, neg_zero, zero_mul]
+      exact integrableOn_zero
+    · simp only [transform_idAddRegular_eq_self (eq_zero_of_mem_locallyBoundedOnIoc hf)
+        fun k => (hK2 i j k μ2).resolve_left h]
+      exact integrableOn_mul_mellinTestFunction_of_mem_locallyBoundedOnIoc (hK i j μ2).neg hf j x μ2
 
 end RenormalizationKernel
 
@@ -305,7 +361,7 @@ section
 variable (Z : FactorizationScheme Flavor)
 
 /-- **The densities in any scheme determine the physical ones.** -/
-theorem injective_transform : Function.Injective Z.transform := by
+theorem transform_injective : Function.Injective Z.transform := by
   obtain ⟨K, hK, h⟩ := Z.exists_kernel
   intro f g hfg
   rw [h, h] at hfg
@@ -328,7 +384,7 @@ def ofKernel (K : RenormalizationKernel Flavor) (S : AddSubmonoid (Pdf Flavor))
   transform :=
     { toFun f := K.transform f
       map_zero' := K.transform_zero
-      map_add' f g := h.transform_add f f.property g g.property }
+      map_add' f g := h.isAdditiveOn.transform_add f.property g.property }
   exists_kernel := ⟨K, h, fun _ => rfl⟩
 
 @[simp]
@@ -358,14 +414,15 @@ theorem mem_domain_physical_iff {f : Pdf Flavor} :
 /-- The physical scheme leaves the physical densities unchanged. -/
 @[simp]
 theorem transform_physical (f : (physical Flavor).domain) : (physical Flavor).transform f = f :=
-  RenormalizationKernel.transform_id f.property
+  RenormalizationKernel.transform_id (mem_domain_physical_iff.1 f.property)
 
 /-- The scheme `Zᵢⱼ = δᵢⱼ δ(1 - z) + Kᵢⱼ(z, μ²)` of an integrable regular kernel `K` that does not
-act twice, `Kᵢⱼ Kⱼₖ = 0`, for the densities that are bounded away from `x = 0`. -/
-def ofTriangularKernel (K : Flavor → Flavor → ℝ → ℝ → ℝ)
+act twice, `Kᵢⱼ Kⱼₖ = 0`, for the densities that are bounded on every interval `[a, 1]` with
+`a > 0`. -/
+def ofSqZeroKernel (K : Flavor → Flavor → ℝ → ℝ → ℝ)
     (hK : ∀ i j μ2, IntegrableOn (K i j μ2) (Icc 0 1))
     (hK2 : ∀ i j k μ2, K i j μ2 = 0 ∨ K j k μ2 = 0) : FactorizationScheme Flavor :=
-  ofKernel (.idAddRegular K) (RenormalizationKernel.boundedAwayFromZero Flavor)
+  ofKernel (.idAddRegular K) (RenormalizationKernel.locallyBoundedOnIoc Flavor)
     (RenormalizationKernel.isRenormalizationOn_idAddRegular hK hK2)
 
 section
@@ -374,16 +431,17 @@ variable {K : Flavor → Flavor → ℝ → ℝ → ℝ} (hK : ∀ i j μ2, Inte
   (hK2 : ∀ i j k μ2, K i j μ2 = 0 ∨ K j k μ2 = 0)
 
 @[simp]
-theorem domain_ofTriangularKernel : (ofTriangularKernel K hK hK2).domain =
-    RenormalizationKernel.boundedAwayFromZero Flavor := (rfl)
+theorem domain_ofSqZeroKernel : (ofSqZeroKernel K hK hK2).domain =
+    RenormalizationKernel.locallyBoundedOnIoc Flavor := (rfl)
 
-/-- In the scheme of a triangular kernel, the densities receive the convolution with the regular
-part of the kernel. -/
-theorem transform_ofTriangularKernel (f : (ofTriangularKernel K hK hK2).domain) (i : Flavor)
-    (x μ2 : ℝ) : (ofTriangularKernel K hK hK2).transform f i x μ2 =
+/-- In the scheme of a regular kernel that does not act twice, the densities receive the convolution
+with the regular part of the kernel. -/
+theorem transform_ofSqZeroKernel (f : (ofSqZeroKernel K hK hK2).domain) (i : Flavor)
+    (x μ2 : ℝ) : (ofSqZeroKernel K hK hK2).transform f i x μ2 =
       f.val i x μ2 + ∑ j, convolve (ofRegular (K i j μ2)) (fun y => f.val j y μ2) x :=
   RenormalizationKernel.transform_idAddRegular K
-    (fun i x μ2 hx => (f.property i μ2).2.1 x fun h => hx.not_ge h.2) i x μ2
+    (RenormalizationKernel.eq_zero_of_mem_locallyBoundedOnIoc
+      ((domain_ofSqZeroKernel hK hK2).le f.property)) i x μ2
 
 end
 

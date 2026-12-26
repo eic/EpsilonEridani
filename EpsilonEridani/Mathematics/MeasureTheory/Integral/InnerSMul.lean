@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.Analysis.InnerProductSpace.Basic
+import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.BasicExtensions
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
@@ -29,12 +29,6 @@ open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- The inner product of a vector with a multiple of itself is the factor times the squared
-norm. -/
-theorem inner_smul_self_right (x : E) (c : 𝕜) : ⟪x, c • x⟫_𝕜 = ‖x‖ ^ 2 • c := by
-  rw [inner_smul_right, inner_self_eq_norm_sq_to_K, RCLike.real_smul_eq_coe_mul, mul_comm]
-  simp
 
 /-- The integrated inner product of `A` with `B = f • A` is the integral of `f` against the measure
 weighted by `‖A‖²`. -/

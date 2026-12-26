@@ -107,6 +107,23 @@ theorem measurable_lightConeFractionLost (P n : Lorentz.Vector) :
 
 variable {P n : Lorentz.Vector}
 
+/-- A further system of momentum `r` in the final state lowers the fraction lost by its own
+fraction. -/
+theorem lightConeFractionLost_add (P n p r : Lorentz.Vector) :
+    lightConeFractionLost P n (p + r) = lightConeFractionLost P n p - ⟪r, n⟫ₘ / ⟪P, n⟫ₘ := by
+  rw [lightConeFractionLost_def, lightConeFractionLost_def, ← sub_div, ← sub_sub, map_sub _ (P - p),
+    sub_apply]
+
+/-- Without a final state the target loses its whole momentum. -/
+@[simp]
+theorem lightConeFractionLost_zero (h : ⟪P, n⟫ₘ ≠ 0) : lightConeFractionLost P n 0 = 1 := by
+  rw [lightConeFractionLost_def, sub_zero, div_self h]
+
+/-- A final state with the momentum of the target loses nothing. -/
+@[simp]
+theorem lightConeFractionLost_self (P n : Lorentz.Vector) : lightConeFractionLost P n P = 0 := by
+  simp [lightConeFractionLost_def]
+
 /-- A system with future causal momentum leaves at most the whole momentum of the target. -/
 theorem lightConeFractionLost_le_one (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
     {p : Lorentz.Vector} (hp : causallyFollows 0 p) : lightConeFractionLost P n p ≤ 1 := by
@@ -138,6 +155,35 @@ def partonSpectrum : Measure ℝ :=
 theorem partonSpectrum_def : partonSpectrum P n μ p a =
     (finalStateMeasure μ a).map fun ω => lightConeFractionLost P n (p ω) := (rfl)
 
+section Integration
+
+variable {P n μ p a}
+
+/-- The inclusive spectrum of a set is the weight of the final states with `x` in the set. -/
+theorem partonSpectrum_apply (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
+    {s : Set ℝ} (hs : MeasurableSet s) : partonSpectrum P n μ p a s =
+      ∫⁻ ω in (fun ω => lightConeFractionLost P n (p ω)) ⁻¹' s, ‖a ω‖ₑ ^ 2 ∂μ := by
+  rw [partonSpectrum_def, map_finalStateMeasure_apply hx hs]
+
+/-- A lower integral over the inclusive spectrum as a weighted sum over the final states. -/
+theorem lintegral_partonSpectrum (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
+    (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x, f x ∂partonSpectrum P n μ p a =
+      ∫⁻ ω, ‖a ω‖ₑ ^ 2 * f (lightConeFractionLost P n (p ω)) ∂μ := by
+  rw [partonSpectrum_def, lintegral_map_finalStateMeasure hx ha hf]
+
+/-- An integral over the inclusive spectrum as a weighted sum over the final states. -/
+theorem integral_partonSpectrum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
+    (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : ℝ → F}
+    (hf : AEStronglyMeasurable f (partonSpectrum P n μ p a)) :
+    ∫ x, f x ∂partonSpectrum P n μ p a =
+      ∫ ω, ‖a ω‖ ^ 2 • f (lightConeFractionLost P n (p ω)) ∂μ := by
+  rw [partonSpectrum_def] at hf ⊢
+  exact integral_map_finalStateMeasure hx ha hf
+
+end Integration
+
 /-- The inclusive quark density: the Lebesgue density of the absolutely continuous part of the
 inclusive spectrum on `(0, 1]`, extended by zero, with the value `0` where that density is infinite.
 It is the density of the whole spectrum on `(0, 1]` when that is σ-finite and absolutely continuous
@@ -166,6 +212,16 @@ theorem withDensity_quarkDensity [SigmaFinite ((partonSpectrum P n μ p a).restr
     volume.withDensity (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) =
       (partonSpectrum P n μ p a).restrict (Ioc 0 1) :=
   Measure.withDensity_ofReal_realDensityOn measurableSet_Ioc hac
+
+variable {P n μ p a} in
+/-- A non-negative density of the inclusive spectrum on `(0, 1]` agrees almost everywhere there with
+the inclusive quark density. -/
+theorem quarkDensity_ae_eq_indicator {g : ℝ → ℝ} (hg : AEMeasurable g (volume.restrict (Ioc 0 1)))
+    (hg0 : ∀ᵐ x, x ∈ Ioc (0 : ℝ) 1 → 0 ≤ g x)
+    (h : (partonSpectrum P n μ p a).restrict (Ioc 0 1) =
+      (volume.restrict (Ioc 0 1)).withDensity fun x => ENNReal.ofReal (g x)) :
+    quarkDensity P n μ p a =ᵐ[volume] (Ioc 0 1).indicator g :=
+  Measure.realDensityOn_ae_eq_indicator measurableSet_Ioc hg hg0 h
 
 /-- The inclusive quark densities of a family of amplitudes in the physical scheme, depending on the
 flavour and the scale, are parton densities. -/

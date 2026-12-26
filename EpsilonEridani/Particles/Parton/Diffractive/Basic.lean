@@ -106,7 +106,7 @@ from which the diffractive parton distributions are obtained by the change of sc
 theorem existsUnique_transform_eq_slice (ξ t : ℝ) :
     ∃! g, D.scheme.transform g = D.slice ξ t := by
   obtain ⟨g, h⟩ := D.exists_transform_eq ξ t
-  exact ⟨g, h, fun g' hg' => D.scheme.injective_transform (Eq.trans hg' h.symm)⟩
+  exact ⟨g, h, fun g' hg' => D.scheme.transform_injective (Eq.trans hg' h.symm)⟩
 
 /-- At fixed `(ξ, t)`, a non-negative family of diffractive parton distributions is a family of
 parton densities in `β`: the support condition is that of the diffractive distributions. -/
