@@ -497,6 +497,20 @@ theorem lightConeFourier_add (k₁ k₂ : ℝ) {φ φ' : ℝ × ℝ → ℂ} (h 
   congrFun (VectorFourier.fourierIntegral_add Real.continuous_fourierChar
     (by simp only [lightConePairing_apply]; fun_prop) h h') _
 
+/-- The light-cone Fourier transform of a finite sum of integrable profiles is the sum of their
+light-cone Fourier transforms. -/
+theorem lightConeFourier_finsetSum {ι : Type*} (s : Finset ι) (k₁ k₂ : ℝ) {φ : ι → ℝ × ℝ → ℂ}
+    (h : ∀ j ∈ s, Integrable (φ j)) :
+    lightConeFourier k₁ k₂ (fun l => ∑ j ∈ s, φ j l) = ∑ j ∈ s, lightConeFourier k₁ k₂ (φ j) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [lightConeFourier_eq_integral]
+  | insert j s hj ih =>
+    simp only [Finset.sum_insert hj]
+    rw [lightConeFourier_add k₁ k₂ (h j (Finset.mem_insert_self j s))
+        (integrable_finsetSum _ fun m hm => h m (Finset.mem_insert_of_mem hm)),
+      ih fun m hm => h m (Finset.mem_insert_of_mem hm)]
+
 /-- Conjugating a profile and exchanging its two arguments conjugates its light-cone Fourier
 transform and exchanges the two frequencies. -/
 theorem lightConeFourier_eq_conj_of_eq_conj_swap {φ ψ : ℝ × ℝ → ℂ}

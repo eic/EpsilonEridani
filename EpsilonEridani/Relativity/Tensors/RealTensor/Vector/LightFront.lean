@@ -899,6 +899,17 @@ lemma minkowskiProduct_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (p q : Lo
     ⟪transverseIsometry R p, transverseIsometry R q⟫ₘ = ⟪p, q⟫ₘ := by
   simp [minkowskiProduct_eq_lightFront]
 
+/-- The Cartesian matrix of the reflection in the transverse line normal to a unit vector `n` is
+`δ_{ij} - 2 n_i n_j`. -/
+theorem transverseIsometryMatrix_reflection_apply {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1)
+    (i j : Fin 2) :
+    transverseIsometryMatrix ((ℝ ∙ n)ᗮ.reflection) i j =
+      (if i = j then 1 else 0) - 2 * (n i : ℂ) * n j := by
+  rw [transverseIsometryMatrix_apply, Submodule.reflection_orthogonal_apply,
+    Submodule.reflection_singleton_apply]
+  simp only [hn, EuclideanSpace.inner_single_right]
+  split_ifs with h <;> simp [h] <;> ring
+
 /-- Reflection in the transverse line normal to a unit vector, expressed in four-vector
 coordinates. -/
 theorem transverseIsometry_reflection {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1)

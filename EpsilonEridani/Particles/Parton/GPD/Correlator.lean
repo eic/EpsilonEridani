@@ -27,10 +27,9 @@ identity, as in light-cone gauge along the link direction, the formula reduces t
 link-free quark matrix element used in QCD. The bilocal is built from
 `quarkBilocalOfOperator`, which takes the colour operator between the two fields as an argument,
 through its case `quarkBilocalOfLink`, which takes the link element; their expansion, rescaling,
-conjugation, spin-congruence, chirality-split, antiunitary-transformation, identity-link and gauge
-lemmas serve
-every choice of link, such as the link along a staple path, and every colour insertion between
-links.
+conjugation, spin-congruence, chirality-split, unitary- and antiunitary-transformation,
+identity-link and gauge lemmas serve every choice of link, such as the link along a staple path,
+and every colour insertion between links.
 
 The light-cone separation is `z = s n̂`, with `P · n̂ = 1`. The two fields are evaluated at
 `-z/2` and `z/2` and Fourier transformed with phase `exp(i x s)` and measure `ds/(4π)`.
@@ -227,6 +226,19 @@ theorem quarkBilocalOfOperator_eq_conj_chiralConj
   simp only [quarkBilocalOfOperator_eq_sum, hv, hu, hM, hκ, map_sum, map_mul,
     Module.End.toMatrix_chiralConj, Matrix.map_apply, RCLike.conj_conj, inner_conj_symm]
 
+/-- **Unitary transformation of the bilocal with a colour operator.** Suppose the chiral components
+of the two fields `ψ'` (at `a'`, `b'`, on the states `v'`, `u'`) are the images under an
+inner-product-preserving colour map `κ` of those of `ψ` (at `a`, `b`, on `v`, `u`), and the colour
+operator `M'` acts on `κ`-images as `M` acts before `κ`. Then the two bilocals are equal. -/
+theorem quarkBilocalOfOperator_eq_of_inner_map_map
+    {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} (κ : C → C)
+    (hκ : ∀ c d, ⟪κ c, κ d⟫_ℂ = ⟪c, d⟫_ℂ) {M M' : Module.End ℂ C} (hM : ∀ c, M' (κ c) = κ (M c))
+    {a b a' b' : Lorentz.Vector} {v u v' u' : H}
+    (hv : ∀ i, ψ' f a' v' (chiralBasis.coord i) = κ (ψ f a v (chiralBasis.coord i)))
+    (hu : ∀ i, ψ' f b' u' (chiralBasis.coord i) = κ (ψ f b u (chiralBasis.coord i))) :
+    quarkBilocalOfOperator ψ' A f M' a' b' v' u' = quarkBilocalOfOperator ψ A f M a b v u := by
+  simp only [quarkBilocalOfOperator_eq_sum, hv, hu, hM, hκ]
+
 /-- The bilocal with a colour operator depends on the fields only through the chiral components
 of the bra field at `a` on `v` and of the ket field at `b` on `u`: fields `ψ'` (at `a'`, `b'`, on
 `v'`, `u'`) with the same components give the same bilocal. -/
@@ -254,6 +266,21 @@ theorem quarkBilocalOfOperator_smul_ket (c : ℂ) (M : Module.End ℂ C) (a b : 
     quarkBilocalOfOperator ψ A f M a b v (c • u) = c * quarkBilocalOfOperator ψ A f M a b v u := by
   simp only [quarkBilocalOfOperator_eq_sum, map_smul, LinearMap.smul_apply, inner_smul_right,
     Finset.mul_sum, mul_left_comm]
+
+/-- The bilocal with a colour operator between two linear combinations of states is the
+corresponding sesquilinear combination of the bilocals between the states. -/
+theorem quarkBilocalOfOperator_sum_smul_sum_smul {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (M : Module.End ℂ C) (a b : Lorentz.Vector) (c : ι → ℂ) (d : κ → ℂ) (v : ι → H) (u : κ → H) :
+    quarkBilocalOfOperator ψ A f M a b (∑ i, c i • v i) (∑ j, d j • u j) =
+      ∑ i, ∑ j, conj (c i) * d j * quarkBilocalOfOperator ψ A f M a b (v i) (u j) := by
+  simp only [quarkBilocalOfOperator_def, map_sum, map_smul, LinearMap.sum_apply,
+    LinearMap.smul_apply, sum_inner, inner_sum, inner_smul_left, inner_smul_right, Finset.mul_sum,
+    mul_assoc]
+  -- Move the sum over the spin components inside the sums over the states.
+  refine (Finset.sum_congr rfl fun j _ => Finset.sum_comm).trans (Finset.sum_comm.trans ?_)
+  refine Fintype.sum_congr _ _ fun i => Finset.sum_comm.trans ?_
+  exact Fintype.sum_congr _ _ fun j => Fintype.sum_congr _ _ fun _ =>
+    mul_left_comm (d j) (conj (c i)) _
 
 /-- The flavour-`f` quark bilocal between bra `v` and ket `u` with a given colour link element `U`
 transporting from the field point `b` to the field point `a`. The spin endomorphism `A` represents
