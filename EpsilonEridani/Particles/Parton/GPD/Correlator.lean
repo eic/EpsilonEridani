@@ -439,6 +439,27 @@ theorem quarkBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G) (a b : Lorentz.V
 
 variable {M : ℝ} {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
 
+/-- Translation covariance of a bilocal with a colour operator. A translation by `c` acts on the
+colour components of the fields at both endpoints by a linear isometry `τ`. If `τ` intertwines the
+colour operators `M` and `M'`, shifting both endpoints replaces `M` by `M'` and gives the relative
+translation phase of the outgoing and incoming states. -/
+theorem quarkBilocalOfOperator_translate {p p' : Lorentz.Vector} (v : MomentumEigenstate T p')
+    (u : MomentumEigenstate T p) {M M' : Module.End ℂ C} (τ : C →ₗᵢ[ℂ] C) (a b c : Lorentz.Vector)
+    (hM : ∀ x, M' (τ x) = τ (M x))
+    (hbra : ∀ ℓ, ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ (ψ f a v.val ℓ))
+    (hket : ∀ ℓ, ψ f (b + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ (ψ f b u.val ℓ)) :
+    quarkBilocalOfOperator ψ A f M a b v.val u.val =
+      (conj (Complex.exp (↑⟪p', c⟫ₘ * Complex.I)) *
+        Complex.exp (↑⟪p, c⟫ₘ * Complex.I)) *
+        quarkBilocalOfOperator ψ A f M' (a + c) (b + c) v.val u.val := by
+  have heq : quarkBilocalOfOperator ψ A f M' (a + c) (b + c)
+      (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
+      quarkBilocalOfOperator ψ A f M a b v.val u.val := by
+    simp only [quarkBilocalOfOperator_def, QuarkSpinor.endLift_apply, hbra, hket, hM,
+      LinearIsometry.inner_map_map]
+  rw [v.property c, u.property c] at heq
+  rw [← heq, quarkBilocalOfOperator_smul_bra, quarkBilocalOfOperator_smul_ket, mul_assoc]
+
 /-- When the link and the fields at both endpoints obey translation covariance, shifting both
 endpoints gives the relative translation phase of the outgoing and incoming states. -/
 theorem quarkBilocal_translate {p p' : Lorentz.Vector}
@@ -450,13 +471,10 @@ theorem quarkBilocal_translate {p p' : Lorentz.Vector}
       (conj (Complex.exp (↑⟪p', c⟫ₘ * Complex.I)) *
         Complex.exp (↑⟪p, c⟫ₘ * Complex.I)) *
         quarkBilocal W ρ ψ A f (a + c) (b + c) v.val u.val := by
-  have heq : quarkBilocal W ρ ψ A f (a + c) (b + c)
-      (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
-      quarkBilocal W ρ ψ A f a b v.val u.val := by
-    rw [quarkBilocal_def, quarkBilocal_def, hlink]
-    exact quarkBilocalOfLink_congr_fields ρ ψ A f _ (fun i => by rw [hbra]) (fun i => by rw [hket])
-  rw [v.property c, u.property c] at heq
-  rw [← heq, quarkBilocal_smul_bra, quarkBilocal_smul_ket, mul_assoc]
+  simpa [quarkBilocal_def, quarkBilocalOfLink_def, hlink] using
+    quarkBilocalOfOperator_translate ψ A f v u LinearIsometry.id a b c
+      (M := (ρ (W a b)).toLinearEquiv.toLinearMap) (M' := (ρ (W a b)).toLinearEquiv.toLinearMap)
+      (fun _ => rfl) (fun ℓ => by rw [hbra]; rfl) (fun ℓ => by rw [hket]; rfl)
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
