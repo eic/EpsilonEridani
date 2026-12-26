@@ -38,16 +38,14 @@ no emission under that process, is proved in `EpsilonEridani.QFT.Shower.Emission
 (`EpsilonEridani.QFT.Shower.comap_map_lastOccurrence`,
 `EpsilonEridani.QFT.Shower.measure_apply_Ioc_eq_zero_eq_sudakov`).
 
-The hypotheses of the probabilistic statements are `K` non-negative on the scales below `T`,
-integrable between each of those scales and `T`, and with an integral that diverges as the scale
-falls. The kernel above `T` never enters, so a kernel cut off or stepped at the hard scale is
-covered. The integrability holds for a kernel continuous below `T`
-(`emissionLaw_Iic_of_continuousOn`) and, with no continuity, for a non-negative kernel with a
-primitive `Γ` below `T`, where the Sudakov factor is `exp (Γ t - Γ T)`
-(`emissionLaw_Iic_of_hasDerivAt`). The divergence is what makes `emissionLaw K T` a probability
-measure (`isProbabilityMeasure_emissionLaw`); without it the Sudakov factor stays above its positive
-limit, and `emissionCDF K T` has no quantile function at all. The increments of the distribution
-function do not need it (`emissionLaw_Ioc`).
+The hypotheses of the probabilistic statements are `K` non-negative on the scales below `T`, with an
+integral that diverges as the scale falls. The kernel above `T` never enters, so a kernel cut off or
+stepped at the hard scale is covered, and neither continuity nor a primitive is assumed. The
+divergence is what makes `emissionLaw K T` a probability measure
+(`isProbabilityMeasure_emissionLaw`); without it the Sudakov factor stays above its positive limit,
+and `emissionCDF K T` has no quantile function at all. It also makes the kernel integrable between
+each scale below `T` and `T`. The statements that do not assume it, such as the increments of the
+distribution function (`emissionLaw_Ioc`), take that integrability as a hypothesis.
 
 `hasLaw_emissionLaw_of_isQuantileFunction` is the sampling theorem, stated for an arbitrary
 inverse of the distribution function through `EpsilonEridani.IsQuantileFunction`: an
@@ -79,9 +77,6 @@ The identification with `emissionLaw` for merely measurable rates remains open.
 * `EpsilonEridani.QFT.Shower.emissionLaw_Iic` and
   `EpsilonEridani.QFT.Shower.isProbabilityMeasure_emissionLaw`: the distribution function of
   `emissionLaw` is `emissionCDF`, and its total mass is one.
-* `EpsilonEridani.QFT.Shower.emissionLaw_Iic_of_continuousOn` and
-  `EpsilonEridani.QFT.Shower.emissionLaw_Iic_of_hasDerivAt`: the same distribution function, for
-  a continuous kernel and for a non-negative kernel with a primitive.
 * `EpsilonEridani.QFT.Shower.integral_mul_sudakov` and
   `EpsilonEridani.QFT.Shower.emissionLaw_Ioc`: the integral of the Sudakov density up to the hard
   scale, and the mass of an interval of scales, whether or not the integrated kernel diverges.
@@ -153,11 +148,10 @@ instance (K : ℝ → ℝ) (T : ℝ) : SigmaFinite (emissionLaw K T) := by
   infer_instance
 
 /-- The Sudakov factor below the hard scale `T`, and `1` above it. This is the distribution
-function of `emissionLaw K T` when the kernel is non-negative below `T`, integrable between each
-scale below `T` and `T`, and its integral diverges as the scale falls (`emissionLaw_Iic`,
-`cdf_emissionLaw`). If the integrated kernel instead converges, so that the Sudakov factor tends to
-a limit `L` at `-∞`, the law is defective, with total mass `1 - L` (`emissionLaw_Iic_of_tendsto`).
-The kernel above `T` does not enter. -/
+function of `emissionLaw K T` when the kernel is non-negative below `T` and its integral diverges as
+the scale falls (`emissionLaw_Iic`, `cdf_emissionLaw`). If the integrated kernel instead converges,
+so that the Sudakov factor tends to a limit `L` at `-∞`, the law is defective, with total mass
+`1 - L` (`emissionLaw_Iic_of_tendsto`). The kernel above `T` does not enter. -/
 noncomputable def emissionCDF (K : ℝ → ℝ) (T : ℝ) (x : ℝ) : ℝ := sudakov K (min x T) T
 
 /-- The value of `emissionCDF` at every scale: the Sudakov factor from the scale, capped at the
@@ -185,8 +179,9 @@ theorem emissionCDF_nonneg (K : ℝ → ℝ) (T x : ℝ) : 0 ≤ emissionCDF K T
 
 The kernel is assumed integrable between each scale below `T` and `T`. The Sudakov factor is then
 absolutely continuous in its lower scale, with the Sudakov density as its derivative almost
-everywhere. A kernel continuous below `T` (`ContinuousOn.intervalIntegrable_of_Iic`) and a
-non-negative kernel with a primitive below `T` are locally integrable in this sense. -/
+everywhere. A kernel continuous below `T` is locally integrable in this sense
+(`ContinuousOn.intervalIntegrable_of_Iic`), and so is one whose integral diverges as the scale falls
+(`EpsilonEridani.intervalIntegrable_of_tendsto_integral_atBot_atTop`). -/
 
 /-- The Sudakov density is integrable between each scale below the hard scale and the hard scale
 when the kernel is. -/
@@ -310,23 +305,17 @@ theorem emissionLaw_univ_le_one (hK0 : ∀ t < T, 0 ≤ K t)
   linarith
 
 /-- **The distribution function of `emissionLaw` is `emissionCDF`**, at every scale: below the
-hard scale it is the Sudakov factor, and above it the mass is exhausted. -/
+hard scale it is the Sudakov factor, and above it the mass is exhausted. The kernel is only assumed
+non-negative below the hard scale, with an integral that diverges as the scale falls. -/
 theorem emissionLaw_Iic (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) (x : ℝ) :
     emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) := by
+  have hK := fun t (ht : t ≤ T) => intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht
   have hL := tendsto_sudakov_atBot hdiv
   rcases le_or_gt x T with hx | hx
   · rw [emissionLaw_Iic_of_tendsto hK0 hK hL hx, sub_zero, emissionCDF_of_le hx]
   · rw [emissionLaw_Iic_of_ge hx.le, emissionLaw_Iic_of_tendsto hK0 hK hL le_rfl, sub_zero,
       sudakov_self, emissionCDF_of_ge hx.le]
-
-/-- The distribution function of `emissionLaw` is `emissionCDF`, for a kernel continuous and
-non-negative below the hard scale whose integral diverges as the scale falls. -/
-theorem emissionLaw_Iic_of_continuousOn (hK : ContinuousOn K (Iic T)) (hK0 : ∀ t < T, 0 ≤ K t)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) (x : ℝ) :
-    emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) :=
-  emissionLaw_Iic hK0 (fun _ ht => hK.intervalIntegrable_of_Iic ht) hdiv x
 
 /-- The mass `emissionLaw` gives to an interval of scales is the increment of `emissionCDF` across
 it, for a kernel non-negative below the hard scale and integrable between every scale below it and
@@ -348,41 +337,24 @@ theorem emissionLaw_Ioc (hK0 : ∀ t < T, 0 ≤ K t)
     ← intervalIntegral.integral_of_le hle, integral_mul_sudakov_eq_sub hK haT hbT,
     emissionCDF_apply, emissionCDF_apply]
 
-/-- `emissionLaw` is a probability measure for a kernel non-negative below the hard scale and
-integrable between each scale below it and the hard scale, whose integral diverges as the scale
-falls. -/
+/-- `emissionLaw` is a probability measure for a kernel non-negative below the hard scale whose
+integral diverges as the scale falls. -/
 theorem isProbabilityMeasure_emissionLaw (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsProbabilityMeasure (emissionLaw K T) := by
   refine ⟨?_⟩
-  rw [emissionLaw_inter_Iic MeasurableSet.univ, univ_inter, emissionLaw_Iic hK0 hK hdiv T,
+  rw [emissionLaw_inter_Iic MeasurableSet.univ, univ_inter, emissionLaw_Iic hK0 hdiv T,
     emissionCDF_of_ge le_rfl, ENNReal.ofReal_one]
-
-/-- `emissionLaw` is a probability measure for a kernel continuous and non-negative below the hard
-scale whose integral diverges as the scale falls. -/
-theorem isProbabilityMeasure_emissionLaw_of_continuousOn (hK : ContinuousOn K (Iic T))
-    (hK0 : ∀ t < T, 0 ≤ K t) (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
-    IsProbabilityMeasure (emissionLaw K T) :=
-  isProbabilityMeasure_emissionLaw hK0 (fun _ ht => hK.intervalIntegrable_of_Iic ht) hdiv
 
 /-- The distribution function of `emissionLaw` is `emissionCDF`, in the sense of
 `ProbabilityTheory.cdf`. -/
 theorem cdf_emissionLaw (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     cdf (emissionLaw K T) = emissionCDF K T := by
-  have := isProbabilityMeasure_emissionLaw hK0 hK hdiv
+  have := isProbabilityMeasure_emissionLaw hK0 hdiv
   funext x
-  rw [cdf_eq_real, measureReal_def, emissionLaw_Iic hK0 hK hdiv x,
+  rw [cdf_eq_real, measureReal_def, emissionLaw_Iic hK0 hdiv x,
     ENNReal.toReal_ofReal (emissionCDF_nonneg K T x)]
-
-/-- The distribution function of `emissionLaw` is `emissionCDF`, for a kernel continuous and
-non-negative below the hard scale whose integral diverges as the scale falls. -/
-theorem cdf_emissionLaw_of_continuousOn (hK : ContinuousOn K (Iic T)) (hK0 : ∀ t < T, 0 ≤ K t)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
-    cdf (emissionLaw K T) = emissionCDF K T :=
-  cdf_emissionLaw hK0 (fun _ ht => hK.intervalIntegrable_of_Iic ht) hdiv
 
 /-- **The scale sampler draws from the Sudakov emission law.** Any inverse of the Sudakov
 distribution function, applied to one uniform variate on `[0, 1]`, has law `emissionLaw K T`.
@@ -391,12 +363,11 @@ This is the specification of the scale-sampling step of a parton shower: the cha
 `IsQuantileFunction` asks only that `q u` be the least scale whose Sudakov factor reaches `u`, so
 an implementation may invert its own kernel in whatever closed form it has. -/
 theorem hasLaw_emissionLaw_of_isQuantileFunction (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop)
     {q : ℝ → ℝ} (h : IsQuantileFunction (emissionCDF K T) q) :
     HasLaw q (emissionLaw K T) (volume.restrict (Icc (0 : ℝ) 1)) :=
-  have := isProbabilityMeasure_emissionLaw hK0 hK hdiv
-  h.hasLaw (emissionLaw_Iic hK0 hK hdiv)
+  have := isProbabilityMeasure_emissionLaw hK0 hdiv
+  h.hasLaw (emissionLaw_Iic hK0 hdiv)
 
 /-! ### A kernel with an invertible primitive
 
@@ -416,17 +387,6 @@ private theorem strictMonoOn_Iic_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
   strictMonoOn_of_hasDerivWithinAt_pos (convex_Iic T) hc
     (fun t ht => (hΓ t (by rwa [interior_Iic] at ht)).hasDerivWithinAt)
     (fun t ht => hK0 t (by rwa [interior_Iic] at ht))
-
-/-- **The distribution function of `emissionLaw` for a kernel with a primitive.** For a kernel
-`K` non-negative with primitive `Γ` below the hard scale, `Γ` continuous from the left at `T`, and
-the integrated kernel diverging as the scale falls, the distribution function of `emissionLaw K T`
-is `emissionCDF K T`. Neither the continuity nor the integrability of `K` is assumed: a
-non-negative derivative is locally integrable. -/
-theorem emissionLaw_Iic_of_hasDerivAt (hK0 : ∀ t < T, 0 ≤ K t)
-    (hΓc : ContinuousWithinAt Γ (Iic T) T) (hΓ : ∀ t < T, HasDerivAt Γ (K t) t)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) (x : ℝ) :
-    emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) :=
-  emissionLaw_Iic hK0 (fun _ ht => intervalIntegrable_of_hasDerivAt_of_nonneg hΓc hΓ hK0 ht) hdiv x
 
 /-- **The scale sampler `Γ⁻¹(Γ T + log u)` inverts the Sudakov distribution function.** For a
 kernel `K` positive with primitive `Γ` below the hard scale, `Γ` continuous from the left at `T`,
@@ -453,9 +413,8 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
 with primitive `Γ` below the hard scale, `Γ` continuous from the left at `T`, and `g` a right
 inverse of `Γ` below `Γ T` with values below `T`, the sampler `u ↦ g (Γ T + log u)` on `[0, 1]`
 with Lebesgue measure has law `emissionLaw K T`. Neither the continuity of `K` nor the divergence
-of the integrated kernel is assumed: the kernel is locally integrable because it is the
-non-negative derivative of `Γ` (`EpsilonEridani.intervalIntegrable_of_hasDerivAt_of_nonneg`), and
-`Γ` takes every value below `Γ T`, so it tends to `-∞` and the integrated kernel diverges with it
+of the integrated kernel is assumed: `Γ` takes every value below `Γ T`, so it tends to `-∞` and the
+integrated kernel diverges with it
 (`EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto`). -/
 theorem hasLaw_emissionLaw_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
     (hΓc : ContinuousWithinAt Γ (Iic T) T) (hΓ : ∀ t < T, HasDerivAt Γ (K t) t)
@@ -472,7 +431,6 @@ theorem hasLaw_emissionLaw_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
       _ ≤ M := min_le_left _ _
   have hK0' : ∀ t < T, 0 ≤ K t := fun t ht => (hK0 t ht).le
   exact hasLaw_emissionLaw_of_isQuantileFunction hK0'
-    (fun _ ht => intervalIntegrable_of_hasDerivAt_of_nonneg hΓc hΓ hK0' ht)
     (tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto hΓc hΓ hK0' hbot)
     (isQuantileFunction_emissionCDF_of_hasDerivAt hK0 hΓc hΓ hgT hg)
 

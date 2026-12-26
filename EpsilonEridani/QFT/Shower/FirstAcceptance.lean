@@ -63,27 +63,16 @@ theorem vetoTrialKernel_apply (hGm : Measurable G)
   rw [vetoTrialKernel_def, Kernel.prodMkRight_apply, Kernel.prod_apply, Kernel.const_apply,
     thinnedKernel_self hGm hGi, AcceptReject.trialLaw_one]
 
-/-- Probability-valued emission laws give a Markov transition kernel for the veto trials. -/
-theorem isMarkovKernel_vetoTrialKernel (hGm : Measurable G)
-    (hGi : ∀ a b, IntervalIntegrable G volume a b)
-    (hprob : ∀ t, IsProbabilityMeasure (emissionLaw G t)) :
-    IsMarkovKernel (vetoTrialKernel G) := by
-  constructor
-  intro p
-  have := hprob p.1
-  rw [vetoTrialKernel_apply hGm hGi]
-  infer_instance
-
 /-- A continuous non-negative proposal intensity gives probability-valued proposals
 when its integral diverges as the scale falls. -/
 theorem isMarkovKernel_vetoTrialKernel_of_tendsto (hG : Continuous G)
     (hG0 : ∀ t, 0 ≤ G t) {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, G s) atBot atTop) :
-    IsMarkovKernel (vetoTrialKernel G) :=
-  isMarkovKernel_vetoTrialKernel hG.measurable hG.intervalIntegrable fun U =>
-    isProbabilityMeasure_emissionLaw_of_continuousOn hG.continuousOn (fun t _ => hG0 t)
-      (tendsto_integral_atBot_atTop_of_intervalIntegrable
-        (fun t _ => hG.intervalIntegrable t T) (hG.intervalIntegrable T U) hdiv)
+    IsMarkovKernel (vetoTrialKernel G) := by
+  have := isMarkovKernel_thinnedKernel_self hG.measurable (fun a b => hG.intervalIntegrable a b)
+    hG0 hdiv
+  rw [vetoTrialKernel_def]
+  infer_instance
 
 /-- A continuous proposal intensity dominating a continuous non-negative true intensity
 gives probability-valued proposals when the integral of the true intensity diverges. -/

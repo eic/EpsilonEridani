@@ -299,15 +299,6 @@ lemma hasDerivAt_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ} (hK0 : �
   rw [heq.eq_of_nhds, mul_comm]
   exact ((hΓ t ht).sub_const (Γ T)).exp.congr_of_eventuallyEq heq
 
-/-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
-kernel non-negative with a primitive `Γ` below `T`, `Γ` continuous from the left at `T`. The
-kernel at and above `T` does not enter. -/
-lemma continuousOn_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {T : ℝ} (hK0 : ∀ s < T, 0 ≤ K s)
-    (hΓc : ContinuousWithinAt Γ (Set.Iic T) T) (hΓ : ∀ s < T, HasDerivAt Γ (K s) s) :
-    ContinuousOn (fun t => sudakov K t T) (Set.Iic T) := by
-  have hc := continuousOn_Iic_of_continuousWithinAt hΓc fun s hs => (hΓ s hs).continuousAt
-  exact (hc.sub continuousOn_const).rexp.congr (eqOn_sudakov_of_hasDerivAt hK0 hΓc hΓ)
-
 /-- The veto identity in the shower's own vocabulary: the veto chain built from the
 overestimate `G` sums to the Sudakov factor of the true kernel `K`. -/
 theorem sudakov_veto_eq (K G : ℝ → ℝ) (t T : ℝ) :

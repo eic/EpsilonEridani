@@ -121,7 +121,7 @@ theorem isProbabilityMeasure_emissionLaw_sum (hK : ∀ j, ContinuousOn (K j) (Ii
     (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
     IsProbabilityMeasure (emissionLaw (∑ j, K j) T) :=
-  isProbabilityMeasure_emissionLaw_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
+  isProbabilityMeasure_emissionLaw (sum_nonneg_of_nonneg hK0)
     (tendsto_integral_sum_atTop hK hK0 hdiv)
 
 /-- The distribution function of the emission law of the summed kernel `∑ j, K j` is
@@ -131,7 +131,7 @@ theorem cdf_emissionLaw_sum (hK : ∀ j, ContinuousOn (K j) (Iic T))
     (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
     cdf (emissionLaw (∑ j, K j) T) = emissionCDF (∑ j, K j) T :=
-  cdf_emissionLaw_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
+  cdf_emissionLaw (sum_nonneg_of_nonneg hK0)
     (tendsto_integral_sum_atTop hK hK0 hdiv)
 
 /-! ### The largest proposal -/
@@ -145,7 +145,7 @@ theorem map_iSup_pi_emissionLaw [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (I
     (Measure.pi fun j => emissionLaw (K j) T).map (fun x => ⨆ j, x j) =
       emissionLaw (∑ j, K j) T := by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have _ (j : ι) := isProbabilityMeasure_emissionLaw_of_continuousOn (hK j) (hK0 j) (hdiv j)
+  have _ (j : ι) := isProbabilityMeasure_emissionLaw (hK0 j) (hdiv j)
   have := isProbabilityMeasure_emissionLaw_sum hK hK0 (hdiv i)
   have hmax : (fun x : ι → ℝ => ⨆ j, x j) =
       fun x => Finset.univ.sup' Finset.univ_nonempty fun j => x j :=
@@ -153,7 +153,7 @@ theorem map_iSup_pi_emissionLaw [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (I
   refine Measure.eq_of_cdf _ _ (StieltjesFunction.ext fun x => ?_)
   rw [hmax, TauCeti.Probability.cdf_map_max_pi,
     cdf_emissionLaw_sum hK hK0 (hdiv i)]
-  simp only [cdf_emissionLaw_of_continuousOn (hK _) (hK0 _) (hdiv _), emissionCDF_apply]
+  simp only [cdf_emissionLaw (hK0 _) (hdiv _), emissionCDF_apply]
   exact (sudakov_sum fun j _ => (hK j).intervalIntegrable_of_Iic (min_le_right x T)).symm
 
 /-- **Competing channels sample the summed kernel**, for random scales: if the scales `τ j` of the
@@ -191,8 +191,8 @@ theorem map_restrict_pi_emissionLaw (i : ι) (hK : ∀ j, ContinuousOn (K j) (Ii
       g t = ENNReal.ofReal (∏ j : {j // j ≠ i}, sudakov (K j) t T) := by
     rw [ENNReal.ofReal_prod_of_nonneg fun j _ => (sudakov_pos _ _ _).le]
     refine Finset.prod_congr rfl fun j _ => ?_
-    rw [measure_congr Iio_ae_eq_Iic, emissionLaw_Iic_of_continuousOn (hK j) (hK0 j j.property)
-      (hdiv j j.property) t, emissionCDF_of_le ht]
+    rw [measure_congr Iio_ae_eq_Iic, emissionLaw_Iic (hK0 j j.property) (hdiv j j.property) t,
+      emissionCDF_of_le ht]
   rw [map_restrict_pi_setOfPred_forall_lt, emissionLaw_def (K i),
     ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov ((hK i).aemeasurable measurableSet_Iic)
       fun _ ht => (hK i).intervalIntegrable_of_Iic ht) hg.aemeasurable]

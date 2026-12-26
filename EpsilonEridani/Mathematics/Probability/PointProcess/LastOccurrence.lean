@@ -90,6 +90,7 @@ theorem lastOccurrence_le (μ : Measure ℝ) (T : ℝ) : μ.lastOccurrence T ≤
   simp [Ioc_eq_empty_of_le hTt] at ht
 
 /-- The last occurrence before `T` is never `⊤`. -/
+@[simp]
 theorem lastOccurrence_ne_top (μ : Measure ℝ) (T : ℝ) : μ.lastOccurrence T ≠ ⊤ :=
   ((lastOccurrence_le μ T).trans_lt (EReal.coe_lt_top T)).ne
 

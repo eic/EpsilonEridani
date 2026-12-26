@@ -106,6 +106,12 @@ instance (K : ℝ → ℝ) (T : ℝ) : SigmaFinite (emissionIntensity K T) := by
   rw [emissionIntensity_def]
   infer_instance
 
+/-- The emission intensity gives no mass to a single scale, since it has a density against Lebesgue
+measure. -/
+instance (K : ℝ → ℝ) (T : ℝ) : NullSingletonClass (emissionIntensity K T) := by
+  rw [emissionIntensity_def]
+  infer_instance
+
 /-- The mean number of emissions in a measurable set of scales is the integral of the rate over
 the part of the set below the hard scale. -/
 theorem emissionIntensity_apply {s : Set ℝ} (hs : MeasurableSet s) :
@@ -207,10 +213,10 @@ theorem comap_map_lastOccurrence (hK0 : ∀ t < T, 0 ≤ K t)
 
 /-- There is almost surely an emission when the integrated rate diverges as the scale falls. -/
 theorem ae_lastOccurrence_ne_bot (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
     ∀ᵐ ω ∂P, (N ω).lastOccurrence T ≠ ⊥ := by
+  have hK := fun t (ht : t ≤ T) => intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht
   have hlim : Tendsto (fun t => ENNReal.ofReal (sudakov K t T)) atBot (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal (tendsto_sudakov_atBot hdiv)
   simp only [ae_iff, not_not]
@@ -223,10 +229,10 @@ the scale falls, the first emission of the emission process with rate `K` below 
 is a real scale almost surely, with density `K t * sudakov K t T` below `T`. The value `0` that
 `EReal.toReal` gives to `⊥` is taken with probability zero. -/
 theorem hasLaw_toReal_lastOccurrence (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
     HasLaw (fun ω => ((N ω).lastOccurrence T).toReal) (emissionLaw K T) P := by
+  have hK := fun t (ht : t ≤ T) => intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht
   have hm : Measurable fun ω => (N ω).lastOccurrence T :=
     (measurable_lastOccurrence T).comp h.measurable
   refine ⟨hm.ereal_toReal.aemeasurable, ?_⟩
@@ -234,7 +240,7 @@ theorem hasLaw_toReal_lastOccurrence (hK0 : ∀ t < T, 0 ≤ K t)
   rw [← comap_map_lastOccurrence hK0 hK h, EReal.measurableEmbedding_coe.comap_apply,
     Measure.map_apply hm.ereal_toReal hs,
     Measure.map_apply hm (EReal.measurableEmbedding_coe.measurableSet_image.2 hs)]
-  refine measure_congr ((ae_lastOccurrence_ne_bot hK0 hK hdiv h).mono fun ω hω => ?_)
+  refine measure_congr ((ae_lastOccurrence_ne_bot hK0 hdiv h).mono fun ω hω => ?_)
   have hcoe := EReal.coe_toReal (lastOccurrence_ne_top (N ω) T) hω
   exact ⟨fun hs => ⟨_, hs, hcoe⟩, fun ⟨t, ht, hts⟩ => by simpa [← hts] using ht⟩
 
@@ -250,7 +256,7 @@ theorem thinnedKernel_self_eq_map_poissonLaw (hKm : Measurable K)
     thinnedKernel K K T =
       (emissionIntensity K T).poissonLaw.map fun μ => (μ.lastOccurrence T).toReal := by
   rw [thinnedKernel_self hKm hKi]
-  exact (hasLaw_toReal_lastOccurrence hK0 (fun t _ => hKi t T) hdiv
+  exact (hasLaw_toReal_lastOccurrence hK0 hdiv
     (isPoissonRandomMeasure_poissonLaw (emissionIntensity K T))).map_eq.symm
 
 /-! ### The constant rate -/
@@ -261,11 +267,8 @@ emission scale has the exponential law of rate `r`. -/
 theorem hasLaw_sub_toReal_lastOccurrence_const {r : ℝ} (hr : 0 < r)
     (h : IsPoissonRandomMeasure P N (emissionIntensity (fun _ => r) T)) :
     HasLaw (fun ω => T - ((N ω).lastOccurrence T).toReal) (expMeasure r) P := by
-  have hdiv : Tendsto (fun t => ∫ _ in t..T, r) atBot atTop := by
-    simp only [intervalIntegral.integral_const, smul_eq_mul]
-    exact (tendsto_atTop_add_const_left _ T tendsto_neg_atBot_atTop).atTop_mul_const hr
   have hlaw := hasLaw_toReal_lastOccurrence (fun _ _ => hr.le)
-    (fun _ _ => intervalIntegrable_const) hdiv h
+    (tendsto_integral_const_atBot_atTop hr T) h
   refine ⟨hlaw.aemeasurable.const_sub T, ?_⟩
   have hsub : Measurable fun t : ℝ => T - t := by fun_prop
   rw [← Function.comp_def (fun t => T - t), ← hsub.aemeasurable.map_map_of_aemeasurable

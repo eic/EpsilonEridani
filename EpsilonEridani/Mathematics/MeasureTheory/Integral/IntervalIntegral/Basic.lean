@@ -18,10 +18,9 @@ integrable, and this spares them a separate integrability hypothesis on `f`. A f
 on a half-line `Iic b` is likewise interval integrable up to `b`. Finally, for finitely many
 functions non-negative below `b`, the integral up to `b` of their sum diverges as the lower limit
 falls as soon as that of one of them does, which is how the divergence of one kernel's integral
-passes to a sum of kernels. Divergence also passes to a larger integrand and is preserved
-by changing the upper limit across an interval on which the integrand is integrable. A function
-non-negative on `(a, b)` is almost everywhere non-negative on `(a, b]`, the form in which
-non-negativity enters these integrals.
+passes to a sum of kernels. Divergence also passes to a larger integrand, and it implies that the
+integrand is interval integrable up to `b`. A function non-negative on `(a, b)` is almost everywhere
+non-negative on `(a, b]`, the form in which non-negativity enters these integrals.
 
 ## Main results
 
@@ -39,8 +38,9 @@ non-negativity enters these integrals.
 * `EpsilonEridani.ae_nonneg_restrict_Ioc`: non-negativity on `(a, b)` gives almost everywhere
   non-negativity on `(a, b]`.
 * `EpsilonEridani.tendsto_integral_atBot_atTop_mono`: divergence passes to a larger integrand.
-* `EpsilonEridani.tendsto_integral_atBot_atTop_of_intervalIntegrable`: changing the upper limit
-  preserves divergence if the integrand is integrable between the two upper limits.
+* `EpsilonEridani.intervalIntegrable_of_tendsto_integral_atBot_atTop`: a function whose integral up
+  to `b` diverges as the lower limit falls is interval integrable between every `t ≤ b` and `b`.
+* `EpsilonEridani.tendsto_integral_const_atBot_atTop`: the integral of a positive constant diverges.
 -/
 
 public section
@@ -108,6 +108,22 @@ theorem ae_nonneg_restrict_Ioc {E : Type*} [Zero E] [LE E] {f : ℝ → E} {μ :
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
   exact ae_restrict_of_forall_mem measurableSet_Ioo hf
 
+/-- **A divergent integral is locally integrable.** If the integral of `f` from `t` to `b` tends to
+`+∞` as `t` falls, `f` is interval integrable between every `t ≤ b` and `b`: the integral of a
+function that is not integrable is `0`, so `f` is integrable from arbitrarily low limits. -/
+theorem intervalIntegrable_of_tendsto_integral_atBot_atTop {f : ℝ → ℝ} {μ : Measure ℝ} {b t : ℝ}
+    (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) (ht : t ≤ b) :
+    IntervalIntegrable f μ t b := by
+  obtain ⟨a, hat, ha⟩ := ((eventually_le_atBot t).and (hdiv.eventually_ne_atTop 0)).exists
+  exact (not_imp_comm.1 intervalIntegral.integral_undef ha).mono_set
+    (Set.uIcc_subset_uIcc (Set.mem_uIcc_of_le hat ht) Set.right_mem_uIcc)
+
+/-- The integral of a positive constant diverges as the lower limit falls. -/
+theorem tendsto_integral_const_atBot_atTop {r : ℝ} (hr : 0 < r) (b : ℝ) :
+    Tendsto (fun a => ∫ _ in a..b, r) atBot atTop := by
+  simp only [intervalIntegral.integral_const, smul_eq_mul]
+  exact (tendsto_atTop_add_const_left _ b tendsto_neg_atBot_atTop).atTop_mul_const hr
+
 /-- Divergence of an integral as the lower limit tends to `-∞` passes to a larger integrand. -/
 theorem tendsto_integral_atBot_atTop_mono {f g : ℝ → ℝ} {μ : Measure ℝ} {b : ℝ}
     (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) (hg : ∀ a ≤ b, IntervalIntegrable g μ a b)
@@ -118,14 +134,5 @@ theorem tendsto_integral_atBot_atTop_mono {f g : ℝ → ℝ} {μ : Measure ℝ}
   filter_upwards [eventually_le_atBot b] with a ha
   exact intervalIntegral.integral_mono_on ha (hf a ha) (hg a ha)
     (fun x hx => hfg x hx.2)
-
-/-- Changing the upper limit adds a fixed interval integral and preserves divergence. -/
-theorem tendsto_integral_atBot_atTop_of_intervalIntegrable {f : ℝ → ℝ} {μ : Measure ℝ} {b c : ℝ}
-    (hf : ∀ a ≤ b, IntervalIntegrable f μ a b) (hbc : IntervalIntegrable f μ b c)
-    (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) :
-    Tendsto (fun a => ∫ x in a..c, f x ∂μ) atBot atTop := by
-  refine (tendsto_atTop_add_const_right _ (∫ x in b..c, f x ∂μ) hdiv).congr' ?_
-  filter_upwards [eventually_le_atBot b] with a ha
-  exact intervalIntegral.integral_add_adjacent_intervals (hf a ha) hbc
 
 end EpsilonEridani

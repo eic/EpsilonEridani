@@ -11,7 +11,6 @@ public import EpsilonEridani.Mathematics.Probability.AcceptReject
 public import EpsilonEridani.QFT.Shower.Emission.Scale
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
 public import TauCeti.Probability.Kernel.Composition.Power
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The law of the veto algorithm
@@ -176,8 +175,8 @@ theorem isMarkovKernel_thinnedKernel_self (hGm : Measurable G)
     IsMarkovKernel (thinnedKernel G G) := by
   refine ⟨fun S => ?_⟩
   rw [thinnedKernel_self hGm hGi]
-  exact isProbabilityMeasure_emissionLaw (fun t _ => hG0 t) (fun t _ => hGi t S)
-    (tendsto_integral_atBot_atTop_of_intervalIntegrable (fun t _ => hGi t T) (hGi T S) hdiv)
+  exact isProbabilityMeasure_emissionLaw (fun t _ => hG0 t)
+    (tendsto_integral_atBot_atTop_of_tendsto (hGi S T) hdiv)
 
 /-- Thinning the Sudakov emission law of `K` by the excess `c K - K` of the overestimate `c K`
 scales it by `c - 1`. -/
@@ -496,7 +495,7 @@ theorem isProbabilityMeasure_vetoLaw {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsProbabilityMeasure (vetoLaw K G T) := by
   rw [vetoLaw_apply hK hG hK0 hKG]
-  exact isProbabilityMeasure_emissionLaw_of_continuousOn hK.continuousOn (fun t _ => hK0 t) hdiv
+  exact isProbabilityMeasure_emissionLaw (fun t _ => hK0 t) hdiv
 
 include hK hG hK0 hKG in
 /-- `vetoLaw K G T` has total mass at most one, whether or not the integrated kernel diverges as
