@@ -30,15 +30,15 @@ with `ψ = Γ'/Γ` the digamma function. In the forward, azimuthally symmetric s
 the *fundamental strip* `0 < γ < 1`, `αbar χ(γ)` is the eigenvalue of the leading-order BFKL
 operator (`SmallX.bfklOperator`) on the power `(‖x - y‖²) ^ γ` of the dipole size. For real `γ`
 outside the strip and `x ≠ y`, the integral defining the operator on this power does not converge.
-This file studies the function `χ` itself and does not prove the eigenvalue equation.
+This file studies the function `χ` itself; the eigenvalue equation is
+`SmallX.bfklOperator_powerAmplitude`, in `EpsilonEridani.QFT.SmallX.Evolution.Eigenfunction`.
 
 On the fundamental strip, `χ` is strictly convex and symmetric about `γ = 1/2`, where it has its
 unique minimum `χ(1/2) = 4 log 2`. Times `αbar` this is the hard Pomeron intercept. The curvature
 `χ''(1/2) = 28 ζ(3)` at the minimum is the coefficient that sets the rate of diffusion in the
 logarithm of the dipole size. At the ends of the strip `χ` diverges like `1 / γ` and `1 / (1 - γ)`,
-the collinear poles that BFKL evolution shares with double-logarithmic DGLAP evolution. Granted the
-eigenvalue equation, which is not proved here, the eigenvalues `αbar χ(γ)` with `αbar > 0` are
-therefore unbounded above on the strip.
+the collinear poles that BFKL evolution shares with double-logarithmic DGLAP evolution. The
+eigenvalues `αbar χ(γ)` with `αbar > 0` are therefore unbounded above on the strip.
 
 ## Main definitions
 
