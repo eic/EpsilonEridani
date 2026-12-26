@@ -70,17 +70,19 @@ needs a non-commuting background, such as a constant non-abelian potential.
 
 ## Main definitions
 
-* `HigherTwist.quarkGluonQuarkLinkIntegral`: the three-parton term `G(s)`.
+* `HigherTwist.quarkGluonQuarkLinkIntegral`: the three-parton term for arbitrary spin insertions
+  `X i`. The term `G(s)` above has `X i = /n /e_i`.
 
 ## Main results
 
-* `HigherTwist.quarkGluonQuarkLinkIntegral_smul_ofLightFront_eq_sum_integral_lightConeProfile`: the
-  three-parton term in terms of the light-cone profile that defines `F(x₁, x₂)`.
+* `HigherTwist.mul_quarkGluonQuarkLinkIntegral_smul_ofLightFront_eq_sum_integral_lightConeProfile`:
+  the three-parton term in terms of the light-cone profile that defines `F(x₁, x₂)`.
 * `HigherTwist.hasDerivAt_quarkBilocal_gamma_inl_zero`: the relation in position space, and
   `HigherTwist.hasDerivAt_quarkLightConeProfile_gamma_inl_zero` for the light-cone profiles.
 * `HigherTwist.quarkBilocalCovariantDeriv_add_conj_eq_I_mul_integral`: for any spin insertion, the
-  covariant derivatives of the two fields along one direction add up to the field-strength insertion
-  integrated along the link.
+  covariant derivatives of the two fields along a direction `e` add up to the field-strength
+  insertion integrated along the link, when the fields and the link are covariant, up to `τ`, under
+  the translations in the span of `n` and `e`.
 * `HigherTwist.smulLeftCLM_quarkCorrelator_gamma_inl_zero`: **the equation-of-motion relation** for
   the scalar correlator, as an equality of tempered distributions. Its form tested against a
   Schwartz function is `HigherTwist.smulLeftCLM_quarkCorrelator_gamma_inl_zero_apply`.
@@ -243,37 +245,68 @@ private theorem exists_deriv_of_dirac {e : Fin 2 → Lorentz.Vector} (he : ∀ i
     inner_sum, Finset.sum_add_distrib, Finset.mul_sum]
   rw [Finset.sum_comm]
 
-/-- The three-parton term of the equation of motion for the scalar bilocal,
-`∑ i, ∫₀ˢ dt ⟨v| ψ‾(-t n) /n /e_i 𝒲 g F^{+i}(0) 𝒲 ψ((s - t) n) |u⟩`: the field strength inserted at
-every point of the link of length `s` along `n`, contracted with the frame `e`. Each term is
-translated so that the field strength sits at the origin. -/
+/-- The three-parton term of an equation of motion, for a spin insertion `X i` accompanying each
+component `i` of the field strength:
+`∑ i, ∫₀ˢ dt ⟨v| ψ‾(-t n) X_i 𝒲 F_i(0) 𝒲 ψ((s - t) n) |u⟩`. The field strength is inserted at every
+point of the link of length `s` along `n`, and each term is translated so that the field strength
+sits at the origin. The scalar bilocal has `X i = /n /e_i` for a transverse frame `e`. -/
 def quarkGluonQuarkLinkIntegral (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (n : Lorentz.Vector)
-    (e : Fin 2 → Lorentz.Vector) (v u : H) (s : ℝ) : ℂ :=
-  ∑ i, ∫ t in (0 : ℝ)..s, quarkGluonQuarkTrilocal W ρ ψ
-    (vectorSpinInsertion n * gammaMatrix (e i)) F f .straight .straight n 0
-      (-t • n) 0 ((s - t) • n) i v u
+    (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) : ℂ :=
+  ∑ i, ∫ t in (0 : ℝ)..s, quarkGluonQuarkTrilocal W ρ ψ (X i) F f .straight .straight n 0
+    (-t • n) 0 ((s - t) • n) i v u
 
 theorem quarkGluonQuarkLinkIntegral_def (F : Lorentz.Vector → Fin 2 → Module.End ℂ C)
-    (n : Lorentz.Vector) (e : Fin 2 → Lorentz.Vector) (v u : H) (s : ℝ) :
-    quarkGluonQuarkLinkIntegral W ρ ψ f F n e v u s =
-      ∑ i, ∫ t in (0 : ℝ)..s, quarkGluonQuarkTrilocal W ρ ψ
-        (vectorSpinInsertion n * gammaMatrix (e i)) F f .straight .straight n 0
-          (-t • n) 0 ((s - t) • n) i v u := (rfl)
+    (n : Lorentz.Vector) (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s =
+      ∑ i, ∫ t in (0 : ℝ)..s, quarkGluonQuarkTrilocal W ρ ψ (X i) F f .straight .straight n 0
+        (-t • n) 0 ((s - t) • n) i v u := (rfl)
 
 /-- The three-parton term vanishes for a link of length zero. -/
 @[simp]
 theorem quarkGluonQuarkLinkIntegral_zero (F : Lorentz.Vector → Fin 2 → Module.End ℂ C)
-    (n : Lorentz.Vector) (e : Fin 2 → Lorentz.Vector) (v u : H) :
-    quarkGluonQuarkLinkIntegral W ρ ψ f F n e v u 0 = 0 := by
+    (n : Lorentz.Vector) (X : Fin 2 → Module.End ℂ Dirac) (v u : H) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u 0 = 0 := by
   simp [quarkGluonQuarkLinkIntegral_def]
+
+/-- The three-parton term vanishes for the zero spin insertion. -/
+@[simp]
+theorem quarkGluonQuarkLinkIntegral_zero_spin (F : Lorentz.Vector → Fin 2 → Module.End ℂ C)
+    (n : Lorentz.Vector) (v u : H) (s : ℝ) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f F n 0 v u s = 0 := by
+  simp [quarkGluonQuarkLinkIntegral_def]
+
+/-- Rescaling the spin insertions rescales the three-parton term. -/
+@[simp]
+theorem quarkGluonQuarkLinkIntegral_smul_spin (z : ℂ)
+    (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (n : Lorentz.Vector)
+    (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f F n (z • X) v u s =
+      z * quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s := by
+  simp only [quarkGluonQuarkLinkIntegral_def, Pi.smul_apply, quarkGluonQuarkTrilocal_smul_spin,
+    intervalIntegral.integral_const_mul, Finset.mul_sum]
+
+/-- The three-parton term is additive in the spin insertions when both integrands are integrable
+along the link. -/
+theorem quarkGluonQuarkLinkIntegral_add_spin
+    {F : Lorentz.Vector → Fin 2 → Module.End ℂ C} {n : Lorentz.Vector}
+    {X X' : Fin 2 → Module.End ℂ Dirac} {v u : H} {s : ℝ}
+    (hX : ∀ i, IntervalIntegrable (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ (X i) F f
+      .straight .straight n 0 (-t • n) 0 ((s - t) • n) i v u) volume 0 s)
+    (hX' : ∀ i, IntervalIntegrable (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ (X' i) F f
+      .straight .straight n 0 (-t • n) 0 ((s - t) • n) i v u) volume 0 s) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f F n (X + X') v u s =
+      quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s +
+        quarkGluonQuarkLinkIntegral W ρ ψ f F n X' v u s := by
+  simp only [quarkGluonQuarkLinkIntegral_def, Pi.add_apply, quarkGluonQuarkTrilocal_add_spin,
+    intervalIntegral.integral_add (hX _) (hX' _), Finset.sum_add_distrib]
 
 /-- Rescaling the field strength rescales the three-parton term. -/
 @[simp]
 theorem quarkGluonQuarkLinkIntegral_smul_fieldStrength (z : ℂ)
     (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (n : Lorentz.Vector)
-    (e : Fin 2 → Lorentz.Vector) (v u : H) (s : ℝ) :
-    quarkGluonQuarkLinkIntegral W ρ ψ f (z • F) n e v u s =
-      z * quarkGluonQuarkLinkIntegral W ρ ψ f F n e v u s := by
+    (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f (z • F) n X v u s =
+      z * quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s := by
   simp only [quarkGluonQuarkLinkIntegral_def, quarkGluonQuarkTrilocal_smul_fieldStrength,
     intervalIntegral.integral_const_mul, Finset.mul_sum]
 
@@ -281,83 +314,78 @@ theorem quarkGluonQuarkLinkIntegral_smul_fieldStrength (z : ℂ)
 along the link. -/
 theorem quarkGluonQuarkLinkIntegral_add_fieldStrength
     {F F' : Lorentz.Vector → Fin 2 → Module.End ℂ C} {n : Lorentz.Vector}
-    {e : Fin 2 → Lorentz.Vector} {v u : H} {s : ℝ}
-    (hF : ∀ i, IntervalIntegrable (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ
-      (vectorSpinInsertion n * gammaMatrix (e i)) F f .straight .straight n 0
-        (-t • n) 0 ((s - t) • n) i v u) volume 0 s)
-    (hF' : ∀ i, IntervalIntegrable (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ
-      (vectorSpinInsertion n * gammaMatrix (e i)) F' f .straight .straight n 0
-        (-t • n) 0 ((s - t) • n) i v u) volume 0 s) :
-    quarkGluonQuarkLinkIntegral W ρ ψ f (F + F') n e v u s =
-      quarkGluonQuarkLinkIntegral W ρ ψ f F n e v u s +
-        quarkGluonQuarkLinkIntegral W ρ ψ f F' n e v u s := by
+    {X : Fin 2 → Module.End ℂ Dirac} {v u : H} {s : ℝ}
+    (hF : ∀ i, IntervalIntegrable (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ (X i) F f
+      .straight .straight n 0 (-t • n) 0 ((s - t) • n) i v u) volume 0 s)
+    (hF' : ∀ i, IntervalIntegrable (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ (X i) F' f
+      .straight .straight n 0 (-t • n) 0 ((s - t) • n) i v u) volume 0 s) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f (F + F') n X v u s =
+      quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s +
+        quarkGluonQuarkLinkIntegral W ρ ψ f F' n X v u s := by
   simp only [quarkGluonQuarkLinkIntegral_def, quarkGluonQuarkTrilocal_add_fieldStrength,
     intervalIntegral.integral_add (hF _) (hF' _), Finset.sum_add_distrib]
 
-/-- **Hermiticity of the three-parton term.** For a frame orthogonal to `n`, complex conjugation
-exchanges the states, reverses the link and replaces the field strength at the origin by its
-adjoint. -/
+/-- **Hermiticity of the three-parton term.** Complex conjugation exchanges the states, reverses the
+link, and replaces the spin insertions and the field strength at the origin by their adjoints. The
+overall sign comes from the reversed orientation of the integral along the link. For the insertions
+`/n /e_i` of the scalar bilocal, with `e_i` orthogonal to `n`, the spin adjoint is `-(/n /e_i)`,
+which compensates this sign. -/
 theorem quarkGluonQuarkLinkIntegral_swap {F F' : Lorentz.Vector → Fin 2 → Module.End ℂ C}
-    (hF : ∀ i x y, ⟪F' 0 i x, y⟫_ℂ = ⟪x, F 0 i y⟫_ℂ) {n : Lorentz.Vector}
-    {e : Fin 2 → Lorentz.Vector} (hne : ∀ i, ⟪e i, n⟫ₘ = 0) (v u : H) (s : ℝ) :
-    quarkGluonQuarkLinkIntegral W ρ ψ f F' n e u v (-s) =
-      conj (quarkGluonQuarkLinkIntegral W ρ ψ f F n e v u s) := by
-  simp only [quarkGluonQuarkLinkIntegral_def, map_sum]
+    (hF : ∀ i x y, ⟪F' 0 i x, y⟫_ℂ = ⟪x, F 0 i y⟫_ℂ) (n : Lorentz.Vector)
+    (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f F' n (fun i => chiralAdjoint (X i)) u v (-s) =
+      -conj (quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s) := by
+  simp only [quarkGluonQuarkLinkIntegral_def, map_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
-  have hswap (t : ℝ) : conj (quarkGluonQuarkTrilocal W ρ ψ (vectorSpinInsertion n *
-      gammaMatrix (e i)) F f .straight .straight n 0 (-t • n) 0 ((s - t) • n) i v u) =
-      -quarkGluonQuarkTrilocal W ρ ψ (vectorSpinInsertion n * gammaMatrix (e i)) F' f
-        .straight .straight n 0 (-(t - s) • n) 0 ((-s - (t - s)) • n) i u v := by
-    rw [← quarkGluonQuarkTrilocal_swap W ρ ψ _ F f .straight .straight (hF i),
-      chiralAdjoint_vectorSpinInsertion_mul_gammaMatrix,
-      vectorSpinInsertion_mul_gammaMatrix_eq_neg_of_minkowskiProduct_eq_zero (hne i),
-      ← neg_one_smul ℂ, quarkGluonQuarkTrilocal_smul_spin, neg_one_mul]
-    congr 3 <;> module
+  have hswap (t : ℝ) : conj (quarkGluonQuarkTrilocal W ρ ψ (X i) F f .straight .straight n 0
+      (-t • n) 0 ((s - t) • n) i v u) =
+      quarkGluonQuarkTrilocal W ρ ψ (chiralAdjoint (X i)) F' f .straight .straight n 0
+        (-(t - s) • n) 0 ((-s - (t - s)) • n) i u v := by
+    rw [← quarkGluonQuarkTrilocal_swap W ρ ψ _ F f .straight .straight (hF i)]
+    congr 2 <;> module
   rw [← intervalIntegral.intervalIntegral_conj]
   simp only [hswap]
-  rw [intervalIntegral.integral_neg, ← intervalIntegral.integral_symm,
+  rw [← intervalIntegral.integral_symm,
     intervalIntegral.integral_comp_sub_right (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ
-      (vectorSpinInsertion n * gammaMatrix (e i)) F' f .straight .straight n 0 (-t • n) 0
-        ((-s - t) • n) i u v), sub_self, zero_sub]
+      (chiralAdjoint (X i)) F' f .straight .straight n 0 (-t • n) 0 ((-s - t) • n) i u v),
+    sub_self, zero_sub]
 
 /-- Gauge invariance of the three-parton term. -/
 @[simp]
 theorem quarkGluonQuarkLinkIntegral_gaugeLink_smul (Ω : Lorentz.Vector → G)
     (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (n : Lorentz.Vector)
-    (e : Fin 2 → Lorentz.Vector) (v u : H) (s : ℝ) :
+    (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) :
     quarkGluonQuarkLinkIntegral (Ω • W) ρ
       (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z)) f
       (fun z i => (ρ (Ω z)).toLinearEquiv.toLinearMap ∘ₗ F z i ∘ₗ
-        (ρ (Ω z)).toLinearEquiv.symm.toLinearMap) n e v u s =
-      quarkGluonQuarkLinkIntegral W ρ ψ f F n e v u s := by
+        (ρ (Ω z)).toLinearEquiv.symm.toLinearMap) n X v u s =
+      quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s := by
   simp only [quarkGluonQuarkLinkIntegral_def, quarkGluonQuarkTrilocal_gaugeLink_smul]
 
 variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p : Lorentz.Vector}
   (v u : MomentumEigenstate T p) {τ : Lorentz.Vector → C ≃ₗᵢ[ℂ] C} {W ρ ψ f}
 
-/-- Along any rescaling `c n₀` of the light-front direction `n₀ = ofLightFront 0 1 0`, the
+/-- Along any rescaling `c n₀` of the light-front direction `n₀ = ofLightFront 0 1 0`, `c` times the
 three-parton term integrates the light-cone profile whose Fourier transform is the
-quark-gluon-quark correlator `F(x₁, x₂)`. The normalized direction `n̂` with `P · n̂ = 1` is such a
-rescaling when it is proportional to `n₀`. -/
-theorem quarkGluonQuarkLinkIntegral_smul_ofLightFront_eq_sum_integral_lightConeProfile
-    (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (e : Fin 2 → Lorentz.Vector) (c s : ℝ) :
-    quarkGluonQuarkLinkIntegral W ρ ψ f F (c • ofLightFront 0 1 0) e v.val u.val s =
-      ∑ i, ∫ t in (0 : ℝ)..c * s, quarkGluonQuarkLightConeProfile W ρ ψ
-        (vectorSpinInsertion (ofLightFront 0 1 0) * gammaMatrix (e i)) F f i v u
-          (-t, c * s - t) := by
-  rw [quarkGluonQuarkLinkIntegral_def]
+quark-gluon-quark correlator `F(x₁, x₂)`. The factor `c` is the Jacobian of the position along the
+link. The normalized direction `n̂` with `P · n̂ = 1` is such a rescaling when it is proportional to
+`n₀`. -/
+theorem mul_quarkGluonQuarkLinkIntegral_smul_ofLightFront_eq_sum_integral_lightConeProfile
+    (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (X : Fin 2 → Module.End ℂ Dirac) (c s : ℝ) :
+    c * quarkGluonQuarkLinkIntegral W ρ ψ f F (c • ofLightFront 0 1 0) X v.val u.val s =
+      ∑ i, ∫ t in (0 : ℝ)..c * s, quarkGluonQuarkLightConeProfile W ρ ψ (X i) F f i v u
+        (-t, c * s - t) := by
+  rw [quarkGluonQuarkLinkIntegral_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := s)
-    (fun t => quarkGluonQuarkLightConeProfile W ρ ψ
-      (vectorSpinInsertion (ofLightFront 0 1 0) * gammaMatrix (e i)) F f i v u (-t, c * s - t)) c
+    (fun t => quarkGluonQuarkLightConeProfile W ρ ψ (X i) F f i v u (-t, c * s - t)) c
   rw [mul_zero] at h
-  rw [← h, ← intervalIntegral.integral_smul]
+  rw [← h, Complex.real_smul]
+  congr 1
   refine intervalIntegral.integral_congr fun t _ => ?_
   have e₁ : -t • c • ofLightFront 0 1 0 = -(c * t) • ofLightFront 0 1 0 := by module
   have e₂ : (s - t) • c • ofLightFront 0 1 0 = (c * s - c * t) • ofLightFront 0 1 0 := by module
-  simp only [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_straight, e₁, e₂,
-    vectorSpinInsertion_smul, smul_mul_assoc, GPD.quarkBilocalOfOperator_smul_spin,
-    Complex.real_smul]
+  simp only [quarkGluonQuarkLightConeProfile_def, quarkGluonQuarkTrilocal_straight, e₁, e₂]
 
 /-- For a translation-covariant link, moving a field strength `A` inserted at the origin of the link
 from `-t n` to `(s - t) n` by `t n` inserts the rotated field strength at `t n` in the link from `0`
@@ -383,7 +411,8 @@ private theorem insertion_apply_of_covariant {n : Lorentz.Vector}
   have h₂' := LinearIsometryEquiv.congr_fun h₂ x
   simp only [LinearIsometryEquiv.coe_mul, Function.comp_apply] at h₂'
   rw [h₂']
-  exact LinearIsometryEquiv.congr_fun h₁ _
+  simpa only [LinearIsometryEquiv.coe_mul, Function.comp_apply] using
+    LinearIsometryEquiv.congr_fun h₁ _
 
 /-- The variation of the link between two states of equal momentum is the quark-gluon-quark
 trilocal integrated over the position of the field strength. -/
@@ -410,7 +439,9 @@ private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
   have hW' (t : ℝ) (a b : Lorentz.Vector) :
       ρ (W (a + t • n) (b + t • n)) = τ (t • n) * ρ (W a b) * (τ (t • n))⁻¹ := by
     rw [eq_mul_inv_iff_mul_eq]
-    exact LinearIsometryEquiv.ext (hW _ (S.smul_mem t hn) a b)
+    ext x
+    simpa only [LinearIsometryEquiv.coe_mul, Function.comp_apply] using
+      hW _ (S.smul_mem t hn) a b x
   let E (t : ℝ) : C →L[ℂ] C := J (τ (t • n)) * -F 0 i * J (τ (t • n))⁻¹
   have hE (t : ℝ) : W.HasFieldStrengthAt (J.comp ρ) n e (E t) (0 + t • n) := by
     simpa only [← map_inv, J.coe_toHomUnits] using hF.translate (J.toHomUnits (τ (t • n)))
@@ -449,6 +480,21 @@ private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
   simp only [quarkGluonQuarkTrilocal_straight, ← ht, ← hΛ]
   simp [pairing_eq_sum, GPD.quarkBilocalOfOperator_def]
 
+/-- The derivative of the bilocal between two points of a line along the direction of the line,
+taken on the ket field. -/
+private theorem hasDerivAt_quarkBilocal_of_ket {n : Lorentz.Vector} {D : QuarkSpinor C}
+    (X : Module.End ℂ Dirac) (a b : ℝ) (v u : H)
+    (hD : ∀ ℓ, HasDerivAt (fun r : ℝ => ρ (W (b • n) (b • n + r • n)) (ψ f (b • n + r • n) u ℓ))
+      (D ℓ) 0) :
+    HasDerivAt (fun r : ℝ => GPD.quarkBilocal W ρ ψ X f (a • n) (b • n + r • n) v u)
+      (pairing X (ρ (W (a • n) (b • n))).toLinearEquiv.toLinearMap (ψ f (a • n) v) D) 0 := by
+  simp only [quarkBilocal_eq_pairing]
+  refine hasDerivAt_pairing_ket W ρ (φ := fun z => ψ f z u) (fun r => ?_) hD X (ψ f (a • n) v)
+  have h (c d : ℝ) := W.apply_add_smul_add_smul 0 n c d
+  simp only [zero_add] at h
+  rw [← add_smul, h a b, h b (b + r), h a (b + r)]
+  group
+
 /-- The derivative of the bilocal along the link direction, taken on the bra field after a
 translation. -/
 private theorem hasDerivAt_quarkBilocal_of_bra {n : Lorentz.Vector} {D : QuarkSpinor C}
@@ -465,12 +511,8 @@ private theorem hasDerivAt_quarkBilocal_of_bra {n : Lorentz.Vector} {D : QuarkSp
   have h : HasDerivAt (fun r : ℝ => GPD.quarkBilocal W ρ ψ (chiralAdjoint X) f (s • n) (0 + r • n)
       u.val v.val) (pairing (chiralAdjoint X) (ρ (W (s • n) 0)).toLinearEquiv.toLinearMap
         (ψ f (s • n) u.val) D) 0 := by
-    simp only [quarkBilocal_eq_pairing]
-    refine hasDerivAt_pairing_ket W ρ (φ := fun z => ψ f z v.val) (fun r => ?_) hD
-      (chiralAdjoint X) (ψ f (s • n) u.val)
-    have h := W.apply_add_smul_add_smul 0 n s r
-    simp only [zero_add] at h ⊢
-    rw [h, W.apply_swap_eq_inv 0 (s • n)]
+    simpa only [zero_smul] using hasDerivAt_quarkBilocal_of_ket (chiralAdjoint X) s 0 u.val v.val
+      (by simpa only [zero_smul] using hD)
   have h' := Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
     (HasDerivAt.scomp (0 : ℝ) (by simpa only [neg_zero] using h) (hasDerivAt_neg (0 : ℝ)))
   refine (h'.congr_deriv (by simp)).congr_of_eventuallyEq (.of_forall fun r => ?_)
@@ -527,9 +569,13 @@ private theorem quarkBilocalCovariantDeriv_one_eq_pairing {a b w : Lorentz.Vecto
 insertion.** Between states of equal momentum, the covariant derivative along `e` of the ket field
 at `s n`, plus that of the bra field at the origin, is `i` times the integral of the
 quark-gluon-quark trilocal over the position of the field strength on the link. The derivative of
-the bra field is the conjugate of a ket derivative in the bilocal with the two states exchanged. The
-spin insertion `X` is arbitrary. `Dv` and `Du` are the derivatives of the transported fields, and
-`F 0 i` is the field strength `g F^{+i}` of the link at the origin. -/
+the bra field is the conjugate of a ket derivative in the bilocal with the two states exchanged.
+
+The field on the two states and the link are covariant under the translations in the span of `n` and
+`e`, up to a unitary colour rotation `τ`. The spin insertion `X` and the vectors `n` and `e` are
+arbitrary. `Dv` and `Du` are the derivatives of the transported fields, and `F 0 i` is `-g F(n, e)`
+for the field strength of the link at the origin, which is `g F^{+i}` when `n = L.nMinus` and `e` is
+the transverse frame vector `e_i`. -/
 theorem quarkBilocalCovariantDeriv_add_conj_eq_I_mul_integral [CompleteSpace C]
     {F : Lorentz.Vector → Fin 2 → C →L[ℂ] C} {n e : Lorentz.Vector} {i : Fin 2} {s : ℝ}
     {Dv Du : QuarkSpinor C} (X : Module.End ℂ Dirac)
@@ -579,46 +625,45 @@ theorem hasDerivAt_quarkBilocal_gamma_inl_zero [CompleteSpace C] {m : ℝ}
       (-(Complex.I * m) * GPD.quarkBilocal W ρ ψ (vectorSpinInsertion L.nMinus) f 0
           (s • L.nMinus) v.val u.val +
         Complex.I / 2 * quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap)
-          L.nMinus e v.val u.val s) s := by
+          L.nMinus (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i))
+            v.val u.val s) s := by
   set n := L.nMinus with hn
   -- The translations along the null hyperplane that contains `n` and the transverse frame.
   let S : Submodule ℝ Lorentz.Vector := LinearMap.ker (minkowskiProduct n).toLinearMap
-  have hnS : n ∈ S := by simp [S, hn]
-  have heS (i : Fin 2) : e i ∈ S := by simp [S, hn, (L.mem_transverse_iff.1 (he i)).1]
+  have hS {c : Lorentz.Vector} : c ∈ S ↔ ⟪n, c⟫ₘ = 0 := by
+    simp only [S, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  have hbraS := fun c (hc : c ∈ S) => hbra c (hS.1 hc)
+  have hketS := fun c (hc : c ∈ S) => hket c (hS.1 hc)
+  have hWS := fun c (hc : c ∈ S) => hW c (hS.1 hc)
+  have hnS : n ∈ S := hS.2 (by simp [hn])
+  have heS (i : Fin 2) : e i ∈ S := hS.2 (by simp [hn, (L.mem_transverse_iff.1 (he i)).1])
   have hs0 := S.smul_mem s hnS
-  have hus := hu.add_of_momentumEigenstate (c := s • n)
+  have hus := hu.translate_of_momentumEigenstate (c := s • n)
     (continuousLinearMapOfClassMonoidHom (R := ℂ) (τ (s • n)))
-    (by simpa using hket _ hs0) (by simpa using hW _ hs0)
+    (by simpa using hketS _ hs0) (by simpa using hWS _ hs0)
   rw [zero_add] at hus
   obtain ⟨Du, hDu, hEu⟩ := exists_deriv_of_dirac W ρ L he hee hus
   obtain ⟨Dv, hDv, hEv⟩ := exists_deriv_of_dirac W ρ L he hee hv
-  -- The derivative on the ket field, for `Γ = γ⁺γ⁻`.
-  have h₁ : HasDerivAt (fun r : ℝ => GPD.quarkBilocal W ρ ψ
-      (vectorSpinInsertion n * gammaMatrix L.nPlus) f 0 (s • n + r • n) v.val u.val)
-      (pairing (vectorSpinInsertion n * gammaMatrix L.nPlus)
-        (ρ (W 0 (s • n))).toLinearEquiv.toLinearMap (ψ f 0 v.val) (Du n)) 0 := by
-    simp only [quarkBilocal_eq_pairing]
-    refine hasDerivAt_pairing_ket W ρ (φ := fun z => ψ f z u.val) (fun r => ?_) (hDu n)
-      (vectorSpinInsertion n * gammaMatrix L.nPlus) (ψ f 0 v.val)
-    have h := W.apply_add_smul_add_smul 0 n s (s + r)
-    simp only [zero_add, add_smul] at h
-    rw [h, mul_inv_cancel_left]
-  -- The derivative on the bra field, for `Γ = γ⁻γ⁺`.
-  have h₂ := hasDerivAt_quarkBilocal_of_bra v u (S := S)
-    (vectorSpinInsertion L.nPlus * gammaMatrix n) hnS hbra hket hW (hDv n) s
+  -- The derivative on the ket field, for `Γ = γ⁺γ⁻`, and on the bra field, for `Γ = γ⁻γ⁺`.
+  have h₁ := hasDerivAt_quarkBilocal_of_ket (vectorSpinInsertion n * gammaMatrix L.nPlus) 0 s
+    v.val u.val (hDu n)
+  rw [zero_smul] at h₁
+  have h₂ := hasDerivAt_quarkBilocal_of_bra v u (vectorSpinInsertion L.nPlus * gammaMatrix n)
+    hnS hbraS hketS hWS (hDv n) s
   rw [chiralAdjoint_vectorSpinInsertion_mul_gammaMatrix] at h₂
   have hanti (i : Fin 2) : vectorSpinInsertion (e i) * gammaMatrix n =
       -(vectorSpinInsertion n * gammaMatrix (e i)) :=
     vectorSpinInsertion_mul_gammaMatrix_eq_neg_of_minkowskiProduct_eq_zero (by
       rw [Lorentz.Vector.minkowskiProduct_symm, hn]
       simp [(L.mem_transverse_iff.1 (he i)).1])
-  have hT (i : Fin 2) := pairing_add_pairing_eq_I_mul_integral v u (S := S)
-    (vectorSpinInsertion n * gammaMatrix (e i)) hnS (heS i) hbra hket hW (hF i) (hDv (e i))
+  have hT (i : Fin 2) := pairing_add_pairing_eq_I_mul_integral v u
+    (vectorSpinInsertion n * gammaMatrix (e i)) hnS (heS i) hbraS hketS hWS (hF i) (hDv (e i))
     (hDu (e i))
   have hd := (((h₁.fun_add h₂).const_mul (2 : ℂ)⁻¹).congr_deriv
     (g' := -(Complex.I * m) * GPD.quarkBilocal W ρ ψ (vectorSpinInsertion n) f 0 (s • n)
         v.val u.val + Complex.I / 2 * quarkGluonQuarkLinkIntegral W ρ ψ f
-          (fun z i => (F z i).toLinearMap) n e v.val u.val s) (by
+          (fun z i => (F z i).toLinearMap) n (fun i => vectorSpinInsertion n * gammaMatrix (e i))
+            v.val u.val s) (by
       rw [hEu, hEv, map_add, map_mul, map_sum]
       simp only [conj_pairing, chiralAdjoint_vectorSpinInsertion_mul_gammaMatrix,
         chiralAdjoint_vectorSpinInsertion, ← W.apply_swap_eq_inv (s • n) 0, hanti,
@@ -652,13 +697,16 @@ variable [CompleteSpace C] {M m : ℝ} (K : GPD.OffForwardKinematics 3 M) (hK : 
 include hK hL he hee hbra hket hW hF hv hu
 
 /-- The equation of motion of the scalar bilocal, `hasDerivAt_quarkBilocal_gamma_inl_zero`, for the
-light-cone profiles of a forward matrix element. -/
+light-cone profiles of a forward matrix element. The light-cone basis `L` is chosen with `L.nMinus`
+equal to the normalized direction `n̂`, `P · n̂ = 1`, of the kinematics `K`. The other hypotheses
+are those of the position-space theorem. -/
 theorem hasDerivAt_quarkLightConeProfile_gamma_inl_zero (s : ℝ) :
     HasDerivAt (GPD.quarkLightConeProfile W ρ ψ (gamma (Sum.inl 0)) f K v u)
       (-(Complex.I * m) * GPD.quarkLightConeProfile W ρ ψ
         (vectorSpinInsertion K.normalizedLightConeDirection) f K v u s +
           Complex.I / 2 * quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap)
-            L.nMinus e v.val u.val s) s := by
+            L.nMinus (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i))
+              v.val u.val s) s := by
   have hprof (X : Module.End ℂ Dirac) (s : ℝ) : GPD.quarkLightConeProfile W ρ ψ X f K v u s =
       GPD.quarkBilocal W ρ ψ X f 0 (s • L.nMinus) v.val u.val := by
     have hc (t : ℝ) : ⟪L.nMinus, t • K.normalizedLightConeDirection⟫ₘ = 0 := by simp [← hL]
@@ -676,18 +724,22 @@ theorem hasDerivAt_quarkLightConeProfile_gamma_inl_zero (s : ℝ) :
 /-- **The equation-of-motion relation for the scalar correlator**, `x M e(x) = m f₁(x) - ½ 𝒢(x)`,
 as an equality of tempered distributions in the momentum fraction. In the forward limit the
 scalar correlator times `x` is the quark mass times the vector correlator, minus half the transform
-`𝒢`, with measure `ds/(4π)`, of the three-parton term `quarkGluonQuarkLinkIntegral`. The field and
-the link are covariant under the translations `c` with `n · c = 0`, where `n = L.nMinus`, up to a
-unitary colour rotation `τ`, the field satisfies the Dirac equation at the origin on both states,
-`F 0 i` is the field strength `g F^{+i}` of the link at the origin, and `e` is an orthonormal frame
-of the transverse plane. The scalar profile, the vector profile and the three-parton term have
-tempered representatives `DS`, `DV` and `DG`. -/
+`𝒢`, with measure `ds/(4π)`, of the three-parton term `quarkGluonQuarkLinkIntegral` with spin
+insertions `/n /e_i`.
+
+The light-cone basis `L` is chosen with `n = L.nMinus` equal to the normalized direction `n̂`,
+`P · n̂ = 1`, of the kinematics `K`. The field and the link are covariant under the translations `c`
+with `n · c = 0`, up to a unitary colour rotation `τ`, the field satisfies the Dirac equation at the
+origin on both states, `F 0 i` is the field strength `g F^{+i}` of the link at the origin, and `e`
+is an orthonormal frame of the transverse plane. The scalar profile, the vector profile and the
+three-parton term have tempered representatives `DS`, `DV` and `DG`. -/
 theorem smulLeftCLM_quarkCorrelator_gamma_inl_zero {DS DV DG : 𝓢'(ℝ, ℂ)}
     (hS : GPD.RepresentsQuarkLightConeProfile W ρ ψ (gamma (Sum.inl 0)) f K v u DS)
     (hV : GPD.RepresentsQuarkLightConeProfile W ρ ψ
       (vectorSpinInsertion K.normalizedLightConeDirection) f K v u DV)
     (hG : TemperedDistribution.IsRepresentedBy DG (quarkGluonQuarkLinkIntegral W ρ ψ f
-      (fun z i => (F z i).toLinearMap) L.nMinus e v.val u.val)) :
+      (fun z i => (F z i).toLinearMap) L.nMinus
+        (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i)) v.val u.val)) :
     TemperedDistribution.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ))
         (GPD.quarkCorrelator W ρ ψ (gamma (Sum.inl 0)) f K v u DS hS) =
       (m : ℂ) • GPD.quarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection)
@@ -712,14 +764,15 @@ theorem smulLeftCLM_quarkCorrelator_gamma_inl_zero_apply {DS DV : 𝓢'(ℝ, ℂ
     (hV : GPD.RepresentsQuarkLightConeProfile W ρ ψ
       (vectorSpinInsertion K.normalizedLightConeDirection) f K v u DV)
     (hG : ∀ φ : 𝓢(ℝ, ℂ), Integrable fun s => φ s * quarkGluonQuarkLinkIntegral W ρ ψ f
-      (fun z i => (F z i).toLinearMap) L.nMinus e v.val u.val s) (φ : 𝓢(ℝ, ℂ)) :
+      (fun z i => (F z i).toLinearMap) L.nMinus
+        (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i)) v.val u.val s) (φ : 𝓢(ℝ, ℂ)) :
     TemperedDistribution.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ))
         (GPD.quarkCorrelator W ρ ψ (gamma (Sum.inl 0)) f K v u DS hS) φ =
       m * GPD.quarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection) f K v u
           DV hV φ -
         (8 * (Real.pi : ℂ))⁻¹ * ∫ s, (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) *
-          quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap) L.nMinus e
-            v.val u.val s := by
+          quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap) L.nMinus
+            (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i)) v.val u.val s := by
   have hS' := (GPD.representsQuarkLightConeProfile_iff_isRepresentedBy W ρ ψ _ f K v u).1 hS
   have hV' := (GPD.representsQuarkLightConeProfile_iff_isRepresentedBy W ρ ψ _ f K v u).1 hV
   have hD := hS'.derivCLM
@@ -730,13 +783,14 @@ theorem smulLeftCLM_quarkCorrelator_gamma_inl_zero_apply {DS DV : 𝓢'(ℝ, ℂ
         ring)
   have hDG : TemperedDistribution.IsRepresentedBy
       (-(2 * Complex.I) • (TemperedDistribution.derivCLM ℂ DS + (Complex.I * m) • DV))
-      (quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap) L.nMinus e
-        v.val u.val) := by
+      (quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap) L.nMinus
+        (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i)) v.val u.val) := by
     convert (hD.add (hV'.const_smul (Complex.I * m))).const_smul (-(2 * Complex.I)) using 1
     funext s
     simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
     linear_combination quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap)
-      L.nMinus e v.val u.val s * Complex.I_mul_I
+      L.nMinus (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i)) v.val u.val s *
+        Complex.I_mul_I
   rw [smulLeftCLM_quarkCorrelator_gamma_inl_zero K hK hL v u he hee hbra hket hW hF hv hu hS hV hDG,
     sub_apply, smul_apply, smul_apply, temperedMomentumFractionFourier_apply_of_isRepresentedBy hDG,
     smul_eq_mul, smul_eq_mul, ← mul_assoc, ← mul_inv]

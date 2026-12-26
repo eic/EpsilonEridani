@@ -182,11 +182,11 @@ theorem SatisfiesDiracEquationAt.translate {χ : Lorentz.Vector → QuarkSpinor 
     simpa only [hχ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
       LinearMap.llcomp_apply, ContinuousLinearMap.coe_coe] using hE'
 
-variable [ContinuousLinearMapClass F ℂ C C] {W ρ m} in
+variable [LinearMapClass F ℂ C C] {W ρ m} in
 /-- **Translation of the Dirac equation on a momentum eigenstate.** If a translation by `c` acts on
 the field and the links through a colour operator `B`, the Dirac equation for the field on a
 momentum eigenstate passes from `x` to `x + c`. -/
-theorem SatisfiesDiracEquationAt.add_of_momentumEigenstate {H : Type*} [AddCommGroup H]
+theorem SatisfiesDiracEquationAt.translate_of_momentumEigenstate {H : Type*} [AddCommGroup H]
     [Module ℂ H] {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p : Lorentz.Vector}
     {ψ : Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {u : MomentumEigenstate T p}
     {x c : Lorentz.Vector} (h : SatisfiesDiracEquationAt W ρ m (fun z => ψ z u.val) x)

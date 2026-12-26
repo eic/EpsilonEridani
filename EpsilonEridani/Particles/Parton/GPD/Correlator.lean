@@ -751,12 +751,13 @@ theorem quarkCorrelator_add_spin {A' : Module.End ℂ Dirac} {D D' Ds : 𝓢'(�
     (hs : RepresentsQuarkLightConeProfile W ρ ψ (A + A') f K v u Ds) :
     quarkCorrelator W ρ ψ (A + A') f K v u Ds hs =
       quarkCorrelator W ρ ψ A f K v u D hD + quarkCorrelator W ρ ψ A' f K v u D' hD' := by
-  rw [representsQuarkLightConeProfile_iff] at hD hD' hs
-  have hadd (φ : 𝓢(ℝ, ℂ)) : Ds φ = D φ + D' φ := by
-    simp only [(hs φ).2, (hD φ).2, (hD' φ).2, quarkLightConeProfile_add_spin, mul_add,
-      integral_add (hD φ).1 (hD' φ).1]
-  ext φ
-  simp only [add_apply, quarkCorrelator_def, temperedMomentumFractionFourier_apply, hadd, mul_add]
+  have hP : quarkLightConeProfile W ρ ψ (A + A') f K v u =
+      quarkLightConeProfile W ρ ψ A f K v u + quarkLightConeProfile W ρ ψ A' f K v u :=
+    funext (quarkLightConeProfile_add_spin W ρ ψ A f K v u A')
+  have hadd : Ds = D + D' := by
+    rw [representsQuarkLightConeProfile_iff_isRepresentedBy] at hD hD' hs
+    exact hs.unique (hP ▸ hD.add hD')
+  simp only [quarkCorrelator_def, hadd, map_add]
 
 /-- Simultaneous gauge transformation of the link and quark fields preserves the tempered
 correlator from any representatives of the two profiles. -/

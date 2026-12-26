@@ -662,11 +662,10 @@ theorem _root_.LinearMap.BilinForm.LightConeBasis.transverseProj_eq_neg_sum_mink
     obtain ⟨hp, hm⟩ := L.mem_transverse_iff.1 (he i)
     rw [L.minkowskiProduct_eq_plus_mul_minus_add, hp, hm, L.isProj_transverseProj.map_id _ (he i)]
     simp
-  have hli : LinearIndependent ℝ fun i => (⟨e i, he i⟩ : L.transverse) := by
-    rw [Fintype.linearIndependent_iff]
-    intro g hg j
-    have h := congrArg (fun w : L.transverse => minkowskiProduct (e j) (w : Lorentz.Vector d)) hg
-    simpa [map_sum, hee] using h
+  have hli : LinearIndependent ℝ fun i => (⟨e i, he i⟩ : L.transverse) :=
+    .of_comp L.transverse.subtype <| linearIndependent_of_iIsOrtho
+      (B := (minkowskiProduct (d := d)).toBilinForm)
+      (iIsOrtho_def.2 fun i j hij => by simp [hee, hij]) fun i => by simp [hee]
   have hspan := hli.span_eq_top_of_card_eq_finrank' (by
     have := L.finrank_transverse_minkowskiProduct_add_one_eq
     omega)
