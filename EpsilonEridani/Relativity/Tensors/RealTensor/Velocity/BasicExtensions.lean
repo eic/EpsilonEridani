@@ -19,8 +19,9 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
 * `Vector.velocity P` is the four-velocity `P / √(P²)` of a time-like vector `P` of positive energy
   (`Vector.sqrt_minkowskiProduct_self_smul_velocity`), defined for every `P` through Physlib's chart
   `Velocity.ofSpatialPart` of the four-velocities, and measurable in `P`
-  (`Vector.measurable_velocity`). A positive multiple of a four-velocity `u` has four-velocity `u`
-  (`Vector.velocity_smul_val`).
+  (`Vector.measurable_velocity`). It does not change when `P` is multiplied by a positive number
+  (`Vector.velocity_smul`), and the four-velocity of a four-velocity is itself
+  (`Vector.velocity_val`).
 -/
 
 public section
@@ -65,18 +66,19 @@ lemma sqrt_minkowskiProduct_self_smul_velocity {d : ℕ} {P : Vector d}
   rw [spatialPart_smul, ← velocity_def] at h
   rw [h, smul_smul, mul_inv_cancel₀ hm.ne', one_smul]
 
-/-- The four-velocity of a positive multiple of a four-velocity `u` is `u`. -/
+/-- A positive multiple of a vector has the same four-velocity. -/
 @[simp]
-lemma velocity_smul_val {d : ℕ} {r : ℝ} (hr : 0 < r) (u : Velocity d) :
-    (r • u.val).velocity = u := by
-  rw [velocity_def, minkowskiProduct_smul_self, Velocity.minkowskiProduct_self_eq_one, mul_one,
-    Real.sqrt_sq hr.le, spatialPart_smul, smul_smul, inv_mul_cancel₀ hr.ne', one_smul,
-    Velocity.ofSpatialPart_spatialPart]
+lemma velocity_smul {d : ℕ} {r : ℝ} (hr : 0 < r) (P : Vector d) :
+    (r • P).velocity = P.velocity := by
+  rw [velocity_def, velocity_def, minkowskiProduct_smul_self, Real.sqrt_mul (sq_nonneg r),
+    Real.sqrt_sq hr.le, spatialPart_smul, smul_smul, mul_inv, mul_right_comm,
+    inv_mul_cancel₀ hr.ne', one_mul]
 
 /-- The four-velocity of a four-velocity is itself. -/
 @[simp]
 lemma velocity_val {d : ℕ} (u : Velocity d) : u.val.velocity = u := by
-  simpa using velocity_smul_val one_pos u
+  rw [velocity_def, Velocity.minkowskiProduct_self_eq_one, Real.sqrt_one, inv_one, one_smul,
+    Velocity.ofSpatialPart_spatialPart]
 
 /-- The four-velocity of a vector depends measurably on the vector. -/
 @[fun_prop]

@@ -8,14 +8,17 @@ module
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Physlib.SpaceAndTime.SpaceTime.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Measurability of the operations on Lorentz vectors
 
 The Borel σ-algebra on `Lorentz.Vector d` is the one Physlib puts on `SpaceTime d`. For it the time
-component, the spatial part, the Minkowski product and the action of a fixed Lorentz transformation
-are measurable. Measures on spaces of four-momenta, such as phase space, are built from these maps.
+component, the spatial part and the Minkowski product are measurable. So is the action of a fixed
+Lorentz transformation, which is continuous
+(`EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction`). Measures on spaces of
+four-momenta, such as phase space, are built from these maps.
 -/
 
 public section
@@ -45,12 +48,6 @@ lemma _root_.Measurable.minkowskiProduct {α : Type*} [MeasurableSpace α] {f g 
   simp only [minkowskiProduct_eq_timeComponent_spatialPart]
   exact ((measurable_timeComponent.comp hf).mul (measurable_timeComponent.comp hg)).sub
     ((measurable_spatialPart.comp hf).inner (measurable_spatialPart.comp hg))
-
-/-- Each Lorentz transformation acts measurably on Lorentz vectors. -/
-instance : MeasurableConstSMul (LorentzGroup d) (Vector d) where
-  measurable_const_smul Λ := by
-    rw [← funext (actionCLM_apply Λ)]
-    exact (actionCLM Λ).continuous.measurable
 
 end Vector
 end Lorentz
