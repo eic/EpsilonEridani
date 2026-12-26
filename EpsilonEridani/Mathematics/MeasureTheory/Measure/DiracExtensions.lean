@@ -8,10 +8,11 @@ module
 public import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
-# Lower integrals against the counting measure of a multiset
+# Lower integrals and pushforwards of the counting measure of a multiset
 
 The counting measure `∑_{x ∈ s} δₓ` of a multiset `s` is `(s.map Measure.dirac).sum`, as in
-`TauCeti.MeasureTheory.Measure.Dirac`. Lower integration against it is summation over `s`.
+`TauCeti.MeasureTheory.Measure.Dirac`. Lower integration against it is summation over `s`, and its
+pushforward along a measurable map is the counting measure of the image multiset.
 -/
 
 public section
@@ -31,5 +32,14 @@ theorem lintegral_sum_map_dirac [MeasurableSingletonClass X] (s : Multiset X) (f
   induction s using Multiset.induction_on with
   | empty => simp
   | cons a s ih => simp [lintegral_add_measure, ih]
+
+/-- The pushforward of the counting measure of a multiset along a measurable map is the counting
+measure of the image multiset. -/
+theorem map_sum_map_dirac {Y : Type*} [MeasurableSpace Y] {g : X → Y} (hg : Measurable g)
+    (s : Multiset X) :
+    (s.map Measure.dirac).sum.map g = ((s.map g).map Measure.dirac).sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih => simp [Measure.map_add _ _ hg, Measure.map_dirac' hg, ih]
 
 end Multiset

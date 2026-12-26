@@ -21,6 +21,10 @@ A density `g` against `μ` defines a probability measure `μ.withDensity g` exac
 integral is `1` (`isProbabilityMeasure_withDensity_iff`). Mathlib has the finite-measure version
 (`MeasureTheory.isFiniteMeasure_withDensity`) but not the normalised one.
 
+A measure is σ-finite when it becomes σ-finite after weighting by a density that is nonzero and
+finite almost everywhere (`sigmaFinite_of_sigmaFinite_withDensity`). This is a converse of Mathlib's
+`MeasureTheory.SigmaFinite.withDensity_of_ne_top`.
+
 The signed measure `μ.withDensityᵥ f` of a non-integrable `f` is `0`
 (`withDensityᵥ_eq_zero_of_not_integrable`); Mathlib states this only through the definition.
 
@@ -84,6 +88,15 @@ theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinit
 theorem isProbabilityMeasure_withDensity_iff {g : α → ℝ≥0∞} :
     IsProbabilityMeasure (μ.withDensity g) ↔ ∫⁻ x, g x ∂μ = 1 := by
   rw [isProbabilityMeasure_iff, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+
+/-- A measure is σ-finite if weighting it by a density that is nonzero and finite almost everywhere
+gives a σ-finite measure. -/
+theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : Measurable w)
+    (hw0 : ∀ᵐ x ∂μ, w x ≠ 0) (hwtop : ∀ᵐ x ∂μ, w x ≠ ∞) [SigmaFinite (μ.withDensity w)] :
+    SigmaFinite μ := by
+  rw [← withDensity_inv_same hw hw0 hwtop]
+  exact SigmaFinite.withDensity_of_ne_top
+    ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
 
 /-- The signed measure with a non-integrable density is `0`. -/
 theorem withDensityᵥ_eq_zero_of_not_integrable {E : Type*} [NormedAddCommGroup E]
