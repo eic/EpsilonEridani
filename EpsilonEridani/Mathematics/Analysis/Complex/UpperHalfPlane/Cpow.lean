@@ -58,8 +58,8 @@ theorem tendsto_ofReal_sub_cpow (h : x ≠ c ∨ 0 < α.re) :
       (𝓝 ((x - c : ℂ) ^ α * exp (-(Real.pi * I * α)))) := by
   refine ((tendsto_sub_ofReal_cpow h).mul_const _).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with z hz
-  rw [TauCeti.sub_cpow_eq_exp_mul_sub_cpow_of_im_pos hz, mul_right_comm, ← exp_add]
-  ring_nf
-  simp
+  have hphase : (Real.pi * α * I + -(Real.pi * I * α) : ℂ) = 0 := by ring
+  rw [TauCeti.sub_cpow_eq_exp_mul_sub_cpow_of_im_pos hz, mul_right_comm, ← exp_add, hphase,
+    exp_zero, one_mul]
 
 end EpsilonEridani

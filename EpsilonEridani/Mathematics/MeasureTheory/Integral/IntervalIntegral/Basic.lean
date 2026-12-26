@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Basic.Complex.OfRealSub
 
 /-!
 # Interval integrability and divergence of interval integrals
@@ -81,9 +82,9 @@ theorem ContinuousOn.intervalIntegrable_of_Iic {E : Type*} [NormedAddCommGroup E
 `f x / (x - w)` is interval integrable. -/
 theorem ContinuousOn.intervalIntegrable_div_ofReal_sub {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
     {f : ℝ → ℂ} {a b : ℝ} {w : ℂ} (hf : ContinuousOn f (Set.uIcc a b)) (hw : w.im ≠ 0) :
-    IntervalIntegrable (fun x : ℝ ↦ f x / (x - w)) μ a b := by
-  refine (hf.div (by fun_prop) fun x _ h0 ↦ hw ?_).intervalIntegrable
-  simpa using congrArg Complex.im h0
+    IntervalIntegrable (fun x : ℝ ↦ f x / (x - w)) μ a b :=
+  (hf.div (by fun_prop) fun x _ ↦
+    Complex.ofReal_sub_ne_zero_of_im_ne_zero hw x).intervalIntegrable
 
 /-- For finitely many functions non-negative below `b` and interval integrable up to `b` with
 respect to a measure without atoms, the integral up to `b` of their sum diverges as the lower limit

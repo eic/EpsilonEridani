@@ -27,13 +27,14 @@ made at the other real points, nor on the growth of `F`.
   (`continuousOn_of_tendsto_upperHalfPlaneSet`).
 * The boundary values on an arbitrarily short interval determine `F`: two such functions whose
   boundary values agree near one real point are equal (`eqOn_upperHalfPlaneSet_of_tendsto_sub`).
-* On a box `[a, b] × [0, h]` standing on the real line, Cauchy's formula expresses `F w` through
-  the boundary value `A` on `[a, b]` and the integral of `F z / (z - w)` over the three other sides,
+* On a box `[a, b] × [0, h]` standing on the real line, Cauchy's formula expresses `F w` through the
+  boundary value `A` on `[a, b]` and the integral of `F z / (z - w)` over the three other sides,
   `upperBoxIntegral F a b h w`. The same integral at the conjugate point, which lies outside the
   box, vanishes. The difference of the first formula and the conjugate of the second contains only
   the imaginary part of `A`, and their sum only the real part. So either part of the boundary value
   on `[a, b]`, together with the values of `F` on the three sides inside the half-plane, determines
-  `F` in the box (`eq_integral_im_div_sub_of_tendsto` and `eq_integral_re_div_sub_of_tendsto`).
+  `F` in the box (`eq_integral_im_div_sub_sub_upperBoxIntegral` and
+  `eq_integral_re_div_sub_sub_upperBoxIntegral`).
 
 The last statement is a dispersion relation on a finite contour. When `F` decays fast enough for
 the three sides to be sent to infinity, `upperBoxIntegral` tends to zero and what is left is the
@@ -172,6 +173,39 @@ theorem upperBoxIntegral_congr (hFG : EqOn F G upperHalfPlaneSet) (hh : 0 < h) :
       simp only [hFG hmem]
   rw [upperBoxIntegral_def, upperBoxIntegral_def, hside, hside, htop]
 
+/-- The integrand of `upperBoxIntegral` on a vertical side standing on the real point `c` is
+integrable if `F` has a limit at `c` and `w` does not lie on the side. -/
+theorem intervalIntegrable_div_sub_vertical (hF : ContinuousOn F upperHalfPlaneSet) {c : ℝ} {l : ℂ}
+    (hc : Tendsto F (𝓝[upperHalfPlaneSet] (c : ℂ)) (𝓝 l)) (hh : 0 ≤ h)
+    (hw : w.re ≠ c ∨ w.im ∉ Icc 0 h) :
+    IntervalIntegrable (fun y : ℝ ↦ F (c + y * I) / (c + y * I - w)) volume 0 h := by
+  have hE : ContinuousOn (extendFrom upperHalfPlaneSet F) ({c} ×ℂ Icc 0 h) :=
+    continuousOn_extendFrom_upperHalfPlaneSet (A := fun _ ↦ l) hF
+      (fun _ hz ↦ (mem_reProdIm.mp hz).2.1) fun x hx ↦ by
+        obtain rfl : x = c := by simpa using (mem_reProdIm.mp hx).1
+        exact hc
+  have hcomp : ContinuousOn (fun y : ℝ ↦ extendFrom upperHalfPlaneSet F (c + y * I)) (Icc 0 h) :=
+    hE.comp (f := fun y : ℝ ↦ (c + y * I : ℂ)) (by fun_prop)
+      fun y hy ↦ mem_reProdIm.mpr (by simpa using hy)
+  refine ((hcomp.div (g := fun y : ℝ ↦ (c + y * I - w : ℂ)) (by fun_prop)
+    fun y hy h0 ↦ ?_).intervalIntegrable_of_Icc hh).congr fun y hy ↦ ?_
+  · obtain rfl := sub_eq_zero.mp h0
+    simp_all
+  · rw [uIoc_of_le hh] at hy
+    have hmem : (c + y * I : ℂ) ∈ upperHalfPlaneSet := by simpa using hy.1
+    simp only [Pi.div_apply, extendFrom_extends hF _ hmem]
+
+/-- The integrand of `upperBoxIntegral` on the horizontal side at height `h > 0` is integrable if
+`w` does not lie on the side. -/
+theorem intervalIntegrable_div_sub_horizontal (hF : ContinuousOn F upperHalfPlaneSet) (hh : 0 < h)
+    (hw : w.im ≠ h ∨ w.re ∉ uIcc a b) :
+    IntervalIntegrable (fun x : ℝ ↦ F (x + h * I) / (x + h * I - w)) volume a b := by
+  have hcomp : ContinuousOn (fun x : ℝ ↦ F (x + h * I)) (uIcc a b) :=
+    hF.comp (f := fun x : ℝ ↦ (x + h * I : ℂ)) (by fun_prop) fun x _ ↦ by simpa using hh
+  refine (hcomp.div (by fun_prop) fun x hx h0 ↦ ?_).intervalIntegrable
+  obtain rfl := sub_eq_zero.mp h0
+  simp_all
+
 section Linearity
 
 variable
@@ -184,7 +218,8 @@ variable
 
 include hFa hFh hFb hGa hGh hGb
 
-/-- The integral over the three sides is additive, for integrands integrable on each side. -/
+/-- The integral over the three sides is additive, for integrands integrable on each side, as given
+by `intervalIntegrable_div_sub_vertical` and `intervalIntegrable_div_sub_horizontal`. -/
 theorem upperBoxIntegral_add :
     upperBoxIntegral (F + G) a b h w = upperBoxIntegral F a b h w + upperBoxIntegral G a b h w := by
   simp only [upperBoxIntegral_def, Pi.add_apply, add_div, intervalIntegral.integral_add hFa hGa,
@@ -286,7 +321,7 @@ private theorem integral_conj_div_sub_eq (hF : DifferentiableOn ℂ F upperHalfP
 /-- **Finite-contour dispersion relation.** Inside the box `[a, b] × [0, h]`, a function holomorphic
 on the upper half-plane is given by the imaginary part of its boundary value on `[a, b]` and its
 values on the three sides of the box in the half-plane. -/
-theorem eq_integral_im_div_sub_of_tendsto (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
+theorem eq_integral_im_div_sub_sub_upperBoxIntegral (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
     (hA : ∀ x ∈ Icc a b, Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x)))
     (hre : w.re ∈ Ioo a b) (him : w.im ∈ Ioo 0 h) :
     F w = (Real.pi : ℂ)⁻¹ * (∫ x in a..b, ((A x).im : ℂ) / (x - w)) -
@@ -314,15 +349,15 @@ theorem eq_integral_im_div_sub_of_tendsto (hF : DifferentiableOn ℂ F upperHalf
 /-- **Finite-contour dispersion relation**, for the real part: inside the box `[a, b] × [0, h]`, a
 function holomorphic on the upper half-plane is given by the real part of its boundary value on
 `[a, b]` and its values on the three sides of the box in the half-plane. -/
-theorem eq_integral_re_div_sub_of_tendsto (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
+theorem eq_integral_re_div_sub_sub_upperBoxIntegral (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
     (hA : ∀ x ∈ Icc a b, Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (A x)))
     (hre : w.re ∈ Ioo a b) (him : w.im ∈ Ioo 0 h) :
     F w = (Real.pi * I : ℂ)⁻¹ * (∫ x in a..b, ((A x).re : ℂ) / (x - w)) -
       (2 * Real.pi * I)⁻¹ *
         (upperBoxIntegral F a b h w + conj (upperBoxIntegral F a b h (conj w))) := by
   -- apply the previous statement to `I * F`, whose boundary value has imaginary part `re A`
-  have key := eq_integral_im_div_sub_of_tendsto (F := fun z ↦ I * F z) (A := fun x ↦ I * A x)
-    (hF.const_mul I) (fun x hx ↦ (hA x hx).const_mul I) hre him
+  have key := eq_integral_im_div_sub_sub_upperBoxIntegral (F := fun z ↦ I * F z)
+    (A := fun x ↦ I * A x) (hF.const_mul I) (fun x hx ↦ (hA x hx).const_mul I) hre him
   simp only [upperBoxIntegral_const_mul, I_mul_im, map_mul, conj_I] at key
   have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   field_simp at key ⊢

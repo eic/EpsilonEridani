@@ -23,9 +23,9 @@ a function `A : ℝ → ℝ → ℂ` of the squared centre-of-mass energy `s` an
 `t ≤ 0`. It is the Lorentz-invariant amplitude, defined by `S = 1 + i (2π)⁴ δ⁴(P_f - P_i) A` between
 states normalised to `2E` particles per unit volume, for which the optical theorem at high energy
 reads `Im A(s, 0) = s σ_tot`. Analyticity and crossing are preserved when the amplitude is
-multiplied by any constant, and `IsCutPlaneContinuation.tendsto_integral_im` holds for every complex
-multiple, although `Im A` gives the total cross section only in this normalisation.
-The statements that assume the continuation real between the cuts (`apply_conj`,
+multiplied by any constant, and `IsCutPlaneContinuation.tendsto_integral_im_sub_upperBoxIntegral`
+holds for every complex multiple, although `Im A` gives the total cross section only in this
+normalisation. The statements that assume the continuation real between the cuts (`apply_conj`,
 `tendsto_discontinuity`, `tendsto_leftCut` and `tendsto_crossed`) apply to real multiples only, not
 to `i A`. A normalisation that differs by a factor depending on `s`, such as `A / (8π √s)`, has
 other analytic properties.
@@ -80,9 +80,9 @@ channels have the same threshold.
   the energies near one point of the right-hand cut have the same continuation.
   `IsCutPlaneContinuation.eqOn_upperHalfPlaneSet` is the version on the upper half-plane, valid also
   when the cuts meet.
-* `IsCutPlaneContinuation.tendsto_integral_im`: on a segment of the right-hand cut the imaginary
-  part of the amplitude determines the real part, up to the integral of the continuation over the
-  other sides of a box standing on the segment.
+* `IsCutPlaneContinuation.tendsto_integral_im_sub_upperBoxIntegral`: on a segment of the right-hand
+  cut the imaginary part of the amplitude determines the real part, up to the integral of the
+  continuation over the other sides of a box standing on the segment.
 * `IsCutPlaneContinuation.apply_conj`: a continuation real between the cuts is hermitian analytic,
   `F (conj s) = conj (F s)`. Its discontinuity across the right-hand cut is then `2 i Im A`
   (`IsCutPlaneContinuation.tendsto_discontinuity`).
@@ -163,6 +163,18 @@ theorem add_sub_mem_cutPlane :
   simpa only [add_sub_cancel_left, add_sub_cancel_right] using
     sub_mem_cutPlane (σ := sL + sR) (sL := sL) (sR := sR) (s := s)
 
+/-- On the cut plane `sR - s` avoids the cut of the principal logarithm. -/
+theorem ofReal_sub_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (sR - s : ℂ) ∈ slitPlane := by
+  rcases hs with hs | hs
+  · exact Or.inr (by simpa using hs)
+  · exact Or.inl (by simpa using hs.2)
+
+/-- On the cut plane `s - sL` avoids the cut of the principal logarithm. -/
+theorem sub_ofReal_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (s - sL : ℂ) ∈ slitPlane := by
+  rcases hs with hs | hs
+  · exact Or.inr (by simpa using hs)
+  · exact Or.inl (by simpa using hs.1)
+
 /-! ### Continuation from the right-hand cut -/
 
 /-- `F` is an analytic continuation of the amplitude `A` to the plane cut along `(-∞, sL]` and
@@ -242,10 +254,10 @@ right-hand cut, the amplitude at an interior point is the limit, from the upper 
 Cauchy integral `π⁻¹ ∫ Im A y / (y - w) dy` of the *imaginary part* of the amplitude over `[a, b]`,
 minus `(2πi)⁻¹` times the difference of `upperBoxIntegral F a b h w` and the conjugate of
 `upperBoxIntegral F a b h (conj w)`. These are integrals of the continuation over the three other
-sides of the box `[a, b] × [0, h]`. The real part of this
-statement is a dispersion relation on a finite contour. -/
-theorem tendsto_integral_im (hF : IsCutPlaneContinuation sL sR F A) {a b h x : ℝ} (ha : sR < a)
-    (hx : x ∈ Ioo a b) (hh : 0 < h) :
+sides of the box `[a, b] × [0, h]`. The real part of this statement is a dispersion relation on a
+finite contour. -/
+theorem tendsto_integral_im_sub_upperBoxIntegral (hF : IsCutPlaneContinuation sL sR F A)
+    {a b h x : ℝ} (ha : sR < a) (hx : x ∈ Ioo a b) (hh : 0 < h) :
     Tendsto (fun w : ℂ ↦ (Real.pi : ℂ)⁻¹ * (∫ y in a..b, ((A y).im : ℂ) / (y - w)) -
       (2 * Real.pi * I)⁻¹ *
         (upperBoxIntegral F a b h w - conj (upperBoxIntegral F a b h (conj w))))
@@ -255,7 +267,7 @@ theorem tendsto_integral_im (hF : IsCutPlaneContinuation sL sR F A) {a b h x : �
     ((isOpen_Ioo.preimage continuous_re).inter (isOpen_Iio.preimage continuous_im)).mem_nhds
       ⟨by simpa using hx, by simpa using hh⟩
   filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hnhds] with w hw hwx
-  exact eq_integral_im_div_sub_of_tendsto hF.differentiableOn_upperHalfPlaneSet
+  exact eq_integral_im_div_sub_sub_upperBoxIntegral hF.differentiableOn_upperHalfPlaneSet
     (fun y hy ↦ hF.tendsto y (ha.trans_le hy.1)) hwx.1 ⟨hw, hwx.2⟩
 
 /-- **Hermitian analyticity.** When the cuts do not meet and the continuation is real between them,
@@ -310,6 +322,11 @@ theorem symm (h : IsCrossingRelated σ sL sR F Fbar) :
     rwa [← sub_mem_cutPlane (σ := σ), sub_sub_cancel]
   simpa using (h _ hs').symm
 
+/-- When both channels have the same threshold, crossing is a symmetric relation. -/
+theorem symm_of_add (h : IsCrossingRelated (sL + sR) sL sR F Fbar) :
+    IsCrossingRelated (sL + sR) sL sR Fbar F := by
+  simpa only [add_sub_cancel_left, add_sub_cancel_right] using h.symm
+
 /-- Only the values on the two cut planes matter. -/
 theorem congr (h : IsCrossingRelated σ sL sR F Fbar) (hF : EqOn G F (cutPlane sL sR))
     (hFbar : EqOn Gbar Fbar (cutPlane (σ - sR) (σ - sL))) :
@@ -332,17 +349,13 @@ theorem const_smul (h : IsCrossingRelated σ sL sR F Fbar) (c : ℂ) :
 crossed-channel amplitude is even under crossing. -/
 theorem add_crossed (h : IsCrossingRelated (sL + sR) sL sR F Fbar) :
     IsCrossingRelated (sL + sR) sL sR (F + Fbar) (F + Fbar) := by
-  have hsymm := h.symm
-  rw [add_sub_cancel_left, add_sub_cancel_right] at hsymm
-  simpa only [add_comm Fbar F] using h.add hsymm
+  simpa only [add_comm Fbar F] using h.add h.symm_of_add
 
 /-- When both channels have the same threshold, the difference of the continuations of an amplitude
 and its crossed-channel amplitude is odd under crossing. -/
 theorem sub_crossed (h : IsCrossingRelated (sL + sR) sL sR F Fbar) :
     IsCrossingRelated (sL + sR) sL sR (F - Fbar) (-(F - Fbar)) := by
-  have hsymm := h.symm
-  rw [add_sub_cancel_left, add_sub_cancel_right] at hsymm
-  simpa only [neg_sub] using h.sub hsymm
+  simpa only [neg_sub] using h.sub h.symm_of_add
 
 /-- **Signature.** For amplitudes related by crossing, with the same threshold in both channels and
 cuts that do not meet, the crossed-channel amplitude is `η` times the direct one on the right-hand
@@ -393,8 +406,8 @@ theorem IsCutPlaneContinuation.tendsto_leftCut
 /-! ### The elastic amplitude -/
 
 /-- The sum `s + u = 2 m₁² + 2 m₂² - t` of the squared energies of the direct and the crossed
-channel at momentum transfer `t`, for the elastic scattering of particles of masses `m₁` and `m₂`.
--/
+channel at momentum transfer `t`, for the elastic scattering of particles of masses `m₁` and
+`m₂`. -/
 def crossingSum (m₁ m₂ t : ℝ) : ℝ := 2 * m₁ ^ 2 + 2 * m₂ ^ 2 - t
 
 theorem crossingSum_def (m₁ m₂ t : ℝ) : crossingSum m₁ m₂ t = 2 * m₁ ^ 2 + 2 * m₂ ^ 2 - t := (rfl)
@@ -510,16 +523,8 @@ theorem isCutPlaneContinuation_twoCutPowerAmplitude {α : ℂ} (h : sR < sL → 
     IsCutPlaneContinuation sL sR (twoCutPowerAmplitude sL sR α η)
       fun s ↦ (s - sR : ℂ) ^ α * exp (-(Real.pi * I * α)) + η * (s - sL : ℂ) ^ α := by
   constructor
-  · have hR : ∀ s ∈ cutPlane sL sR, (sR - s : ℂ) ∈ slitPlane := fun s hs ↦ by
-      rcases hs with hs | hs
-      · exact Or.inr (by simpa using hs)
-      · exact Or.inl (by simpa using hs.2)
-    have hL : ∀ s ∈ cutPlane sL sR, (s - sL : ℂ) ∈ slitPlane := fun s hs ↦ by
-      rcases hs with hs | hs
-      · exact Or.inr (by simpa using hs)
-      · exact Or.inl (by simpa using hs.1)
-    exact ((differentiableOn_id.const_sub _).cpow_const hR).add
-      (((differentiableOn_id.sub_const _).cpow_const hL).const_mul η)
+  · exact ((differentiableOn_id.const_sub _).cpow_const fun _ ↦ ofReal_sub_mem_slitPlane).add
+      (((differentiableOn_id.sub_const _).cpow_const fun _ ↦ sub_ofReal_mem_slitPlane).const_mul η)
   · intro x hx
     refine (tendsto_ofReal_sub_cpow (Or.inl hx.ne')).add
       ((tendsto_sub_ofReal_cpow ?_).const_mul η)
