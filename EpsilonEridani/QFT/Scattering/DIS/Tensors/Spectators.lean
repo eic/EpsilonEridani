@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
 # Spectator frames and turns of the spectator plane
@@ -43,6 +44,10 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
   `W(e₁, e₁)` and `W(e₁, e₂)`.
 - `IsProperLorentzCovariant.eq_of_apply_eq`: on a `SpectatorPlane` whose two norms have the same
   sign, a conserved, properly covariant tensor is determined by those three components.
+- `SpectatorPlane.finrank_eq_four`: a space with a `SpectatorPlane` has dimension four, for `p_T`
+  and `q` non-null.
+- `SpectatorPlane.eq_of_isSymm_of_apply_eq`: a conserved symmetric tensor is determined by its six
+  components on `p_T` and the two spectators.
 -/
 
 public section
@@ -232,6 +237,28 @@ lemma SpectatorPlane.isSpanningWithOrthogonalCompl {g : Bilin V} {K : DisKinemat
     exact ⟨a, b, c₁ • hP.e₁ + c₂ • hP.e₂, hP.pT_orthogonal_smul_add_smul c₁ c₂,
       hP.q_orthogonal_smul_add_smul c₁ c₂, add_assoc _ _ _⟩
 
+/-- A space with a `SpectatorPlane` has dimension four: for `p_T` and `q` non-null, the frame `p_T`,
+`q`, `e₁`, `e₂` is a basis. The form `g` need not be symmetric. -/
+theorem SpectatorPlane.finrank_eq_four {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) : Module.finrank ℝ V = 4 := by
+  -- Each frame vector is orthogonal to the later ones, so the Gram matrix is lower triangular.
+  have hli : LinearIndependent ℝ ![pTransverse g K, K.q, hP.e₁, hP.e₂] := by
+    refine g.linearIndependent_of_det_ne_zero ?_
+    rw [Matrix.det_of_isLowerTriangular]
+    · simp [Fin.prod_univ_four, hTT, hQ2, hP.e₁_self_ne_zero, hP.e₂_self_ne_zero]
+    · intro i j hij
+      rw [OrderDual.toDual_lt_toDual] at hij
+      fin_cases i <;> fin_cases j <;>
+        simp [pTransverse_orthogonal_q g K hQ2, hP.q_orthogonal_e₁, hP.q_orthogonal_e₂,
+          hP.pT_orthogonal_e₁, hP.pT_orthogonal_e₂, hP.e₁_orthogonal_e₂] at hij ⊢
+  have hspan : ⊤ ≤ Submodule.span ℝ (Set.range ![pTransverse g K, K.q, hP.e₁, hP.e₂]) := by
+    intro v _
+    obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+    exact Submodule.mem_span_range_iff_exists_fun ℝ |>.mpr
+      ⟨![a, b, c₁, c₂], by simp [Fin.sum_univ_four]⟩
+  rw [Module.finrank_eq_card_basis (Module.Basis.mk hli hspan), Fintype.card_fin]
+
 /-- The quarter-turn of a `SpectatorPair` whose directions have equal norm: a kinematic
 stabilizer element of determinant one with `e₁ ↦ e₂ ↦ -e₁` (`exists_quarter_turn` applied to
 `e₁`, `e₂`). -/
@@ -363,6 +390,27 @@ lemma IsProperLorentzCovariant.eq_of_apply_eq {W W' : Bilin V} (hSymm : g.IsSymm
     SpectatorPair.equalizeNorms_e₁, h₁₁]
 
 end threeComponents
+
+/-!
+## Symmetric conserved tensors on a spectator plane
+-/
+
+/-- Two symmetric conserved tensors that agree on the six components of `p_T` and the two spectator
+directions of a `SpectatorPlane` are equal. No covariance is assumed. -/
+lemma SpectatorPlane.eq_of_isSymm_of_apply_eq {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) {W W' : Bilin V} (hW : W.IsSymm) (hW' : W'.IsSymm)
+    (hq : ∀ v, W K.q v = 0) (hq' : ∀ v, W' K.q v = 0)
+    (hTT : W (pTransverse g K) (pTransverse g K) = W' (pTransverse g K) (pTransverse g K))
+    (hT₁ : W (pTransverse g K) hP.e₁ = W' (pTransverse g K) hP.e₁)
+    (hT₂ : W (pTransverse g K) hP.e₂ = W' (pTransverse g K) hP.e₂)
+    (h₁₁ : W hP.e₁ hP.e₁ = W' hP.e₁ hP.e₁) (h₂₂ : W hP.e₂ hP.e₂ = W' hP.e₂ hP.e₂)
+    (h₁₂ : W hP.e₁ hP.e₂ = W' hP.e₁ hP.e₂) : W = W' := by
+  refine LinearMap.ext₂ fun v w => ?_
+  obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+  obtain ⟨a', b', d₁, d₂, rfl⟩ := hP.span w
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hq, hq',
+    hW.eq _ K.q, hW'.eq _ K.q, hW.eq _ (pTransverse g K), hW'.eq _ (pTransverse g K),
+    hW.eq hP.e₂ hP.e₁, hW'.eq hP.e₂ hP.e₁, hTT, hT₁, hT₂, h₁₁, h₂₂, h₁₂]
 
 end Hadronic
 

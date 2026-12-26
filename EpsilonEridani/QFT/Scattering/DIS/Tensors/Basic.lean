@@ -440,6 +440,19 @@ lemma pTransverse_pairing (g : Bilin V) (K : DisKinematics V) (v : V) :
   simp only [pTransverse_eq_sub_smul, map_sub, map_smul,
     LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
 
+/-- A linear map that annihilates `p` takes on the transverse hadron momentum a multiple of its
+value on `q`. -/
+lemma map_pTransverse_of_map_p_eq_zero {W : Type*} [AddCommGroup W] [Module ℝ W] (g : Bilin V)
+    {K : DisKinematics V} {φ : V →ₗ[ℝ] W} (h : φ K.p = 0) :
+    φ (pTransverse g K) = -(g K.p K.q / g K.q K.q) • φ K.q := by
+  rw [pTransverse_eq_sub_smul, map_sub, map_smul, h, zero_sub, neg_smul]
+
+/-- The transverse hadron momentum is its own part orthogonal to `q`. -/
+@[simp]
+lemma orthogonalProjectionCompl_pTransverse (g : Bilin V) (K : DisKinematics V) :
+    g.orthogonalProjectionCompl K.q (pTransverse g K) = pTransverse g K := by
+  rw [pTransverse_def, g.orthogonalProjectionCompl_orthogonalProjectionCompl]
+
 /-- The transverse hadron momentum is `g`-orthogonal to `q`. -/
 lemma pTransverse_orthogonal_q (g : Bilin V) (K : DisKinematics V) (hQ2 : g K.q K.q ≠ 0) :
     g (pTransverse g K) K.q = 0 := by
@@ -597,11 +610,25 @@ lemma pairing_invariant_of_fixed (g : Bilin V) (K : DisKinematics V) {f : V →�
   calc g a (f v) = g (f a) (f v) := by rw [ha]
     _ = g a v := hf.isOrthogonal a v
 
+/-- A stabilizer element that intertwines two endomorphisms, `f ∘ A = A' ∘ f`, carries the
+`q`-component of `A` at any vector to the `q`-component of `A'` at the transformed vector. -/
+lemma IsKinematicStabilizer.apply_q_apply_of_comp_eq {g : Bilin V} {K : DisKinematics V}
+    {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f) {A A' : Module.End ℝ V}
+    (h : f ∘ₗ A = A' ∘ₗ f) (w : V) : g (A' K.q) (f w) = g (A K.q) w := by
+  simpa only [hf.fixes_right] using hf.isOrthogonal.apply_apply_of_comp_eq h K.q w
+
+/-- A stabilizer element that intertwines two endomorphisms, `f ∘ A = A' ∘ f`, leaves their
+`q`-components against `q` itself unchanged. -/
+lemma IsKinematicStabilizer.apply_q_q_of_comp_eq {g : Bilin V} {K : DisKinematics V}
+    {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f) {A A' : Module.End ℝ V}
+    (h : f ∘ₗ A = A' ∘ₗ f) : g (A' K.q) K.q = g (A K.q) K.q := by
+  simpa only [hf.fixes_right] using hf.apply_q_apply_of_comp_eq h K.q
+
 /-- A stabilizer element fixes the transverse hadron momentum. -/
 lemma stabilizer_fixes_pTransverse (g : Bilin V) (K : DisKinematics V) {f : V →ₗ[ℝ] V}
     (hf : IsKinematicStabilizer g K f) :
     f (pTransverse g K) = pTransverse g K := by
-  simp only [pTransverse_eq_sub_smul, map_sub, map_smul, hf.fixes_left,
+  rw [pTransverse_def, hf.isOrthogonal.map_orthogonalProjectionCompl, hf.fixes_left,
     hf.fixes_right]
 
 /-- A properly covariant tensor annihilates `p_T` against any vector that a determinant-one
