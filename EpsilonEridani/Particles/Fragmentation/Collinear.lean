@@ -28,7 +28,8 @@ uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_
 The operator-level transverse reduction and renormalization are inputs to the quark application.
 
 The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
-`z ^ 3`, whether or not it is absolutely continuous. The collinear density is its Lebesgue density.
+`z ^ 3`, whether or not it is absolutely continuous. The collinear density is its Lebesgue density,
+and `stateNumberMeasure` is the same number density before the final states are grouped by fraction.
 
 See Metz and Vossen, *Parton fragmentation functions*, Prog. Part. Nucl. Phys. 91 (2016)
 136–202, arXiv:1607.02521, equations (8), (11), (13), (16) and (41).
@@ -148,6 +149,16 @@ theorem numberMeasure_absolutelyContinuous :
   rw [numberMeasure_def]
   exact withDensity_absolutelyContinuous _ _
 
+/-- The number density of the observed hadron as a measure on the final states: each state counts
+with its weight times the collinear quark weight `z ^ 3` at its fraction. Its pushforward to the
+fraction is `numberMeasure` (`numberMeasure_eq_map`). -/
+def stateNumberMeasure : Measure X :=
+  μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3)
+
+theorem stateNumberMeasure_def : K.stateNumberMeasure μ r A =
+    μ.withDensity fun x =>
+      (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) := (rfl)
+
 /-- Lower integration against the number density is a lower integral over the final states. -/
 theorem lintegral_numberMeasure (hr : Measurable fun x => K.frequency (r x))
     (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
@@ -170,6 +181,17 @@ theorem numberMeasure_apply (hr : Measurable fun x => K.frequency (r x))
     (measurable_one.indicator ht), ← lintegral_indicator (hf ht)]
   refine lintegral_congr fun x => ?_
   by_cases hx : K.fraction (r x) ∈ t <;> simp [hx]
+
+/-- The number density in the fraction is the pushforward of the number density on the final
+states. -/
+theorem numberMeasure_eq_map (hr : Measurable fun x => K.frequency (r x))
+    (hA : AEMeasurable (K.stateWeight A) μ) :
+    K.numberMeasure μ r A =
+      (K.stateNumberMeasure μ r A).map fun x => K.fraction (r x) := by
+  have hf := K.measurable_fraction_comp hr
+  ext t ht
+  rw [K.numberMeasure_apply μ r A hr hA ht, Measure.map_apply hf ht, stateNumberMeasure_def,
+    withDensity_apply _ (hf ht)]
 
 /-- For an absolutely continuous, σ-finite fraction spectrum, the collinear density is the Lebesgue
 density of the number density of the observed hadron on `(0, 1]`. -/
