@@ -106,11 +106,15 @@ theorem IsRepresentedBy.derivCLM {D : 𝓢'(ℝ, F)} {q q' : ℝ → F} (h : IsR
     (hq : ∀ x, HasDerivAt q (q' x) x) (hq' : ∀ φ : 𝓢(ℝ, ℂ), Integrable fun x => φ x • q' x) :
     IsRepresentedBy (derivCLM F D) q' := fun φ => by
   refine ⟨hq' φ, ?_⟩
-  have hd := h.integrable_smul (SchwartzMap.derivCLM ℂ ℂ φ)
+  have hd : Integrable fun x => deriv φ x • q x := by
+    simpa only [SchwartzMap.derivCLM_apply] using h.integrable_smul (SchwartzMap.derivCLM ℂ ℂ φ)
   have hp := integral_bilinear_hasDerivAt_right_eq_neg_left_of_integrable
-    (L := ContinuousLinearMap.lsmul ℝ ℂ) (fun x _ => φ.hasDerivAt x) (fun x _ => hq x) (hq' φ) hd
-    (h.integrable_smul φ)
-  rw [derivCLM_apply_apply, map_neg, h.apply_eq_integral]
-  exact hp.symm
+    (L := ContinuousLinearMap.lsmul ℝ ℂ) (fun x _ => φ.hasDerivAt x) (fun x _ => hq x)
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using hq' φ)
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using hd)
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using h.integrable_smul φ)
+  simp only [ContinuousLinearMap.lsmul_apply] at hp
+  rw [derivCLM_apply_apply, map_neg, h.apply_eq_integral, hp]
+  simp only [SchwartzMap.derivCLM_apply]
 
 end TemperedDistribution

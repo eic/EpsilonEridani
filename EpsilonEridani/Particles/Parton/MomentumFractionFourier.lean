@@ -27,9 +27,10 @@ and its behaviour under conjugation. The correlators of the individual operators
 normalisation and one set of laws.
 
 `temperedMomentumFractionFourier` is the same transform on tempered distributions, for profiles that
-are not integrable. It turns the derivative in the light-cone separation into the momentum fraction,
-`x F = i · (transform of P')`, for the distributional derivative of any tempered profile
-(`smulLeftCLM_temperedMomentumFractionFourier`).
+need not be integrable. On an integrable profile it is the function `momentumFractionFourier`
+(`isRepresentedBy_temperedMomentumFractionFourier`). It turns the derivative in the light-cone
+separation into the momentum fraction, `x F = i · (transform of P')`, for the distributional
+derivative of any tempered profile (`smulLeftCLM_temperedMomentumFractionFourier`).
 -/
 
 public section
@@ -130,6 +131,39 @@ theorem temperedMomentumFractionFourier_apply_of_isRepresentedBy {D : 𝓢'(ℝ,
   simp only [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply, smul_eq_mul,
     mul_assoc, integral_const_mul]
   ring
+
+/-- On an integrable profile `P` the transform is the ordinary function `momentumFractionFourier P`
+of the momentum fraction. -/
+theorem isRepresentedBy_temperedMomentumFractionFourier {D : 𝓢'(ℝ, ℂ)} {P : ℝ → ℂ}
+    (h : TemperedDistribution.IsRepresentedBy D P) (hP : Integrable P) :
+    TemperedDistribution.IsRepresentedBy (temperedMomentumFractionFourier D)
+      (momentumFractionFourier P) := by
+  refine TemperedDistribution.isRepresentedBy_iff.2 fun φ => ?_
+  have hb (x : ℝ) : ‖momentumFractionFourier P x‖ ≤ ‖(4 * (Real.pi : ℂ))⁻¹‖ * ∫ s, ‖P s‖ := by
+    rw [momentumFractionFourier_eq_integral, norm_mul]
+    refine mul_le_mul_of_nonneg_left (norm_integral_le_of_norm_le hP.norm ?_) (norm_nonneg _)
+    exact .of_forall fun s => by rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
+  have hc : Continuous (momentumFractionFourier P) := by
+    simp only [funext (momentumFractionFourier_def P)]
+    exact ((hP.continuous_fourierInv).comp (continuous_id.div_const _)).const_mul _
+  refine ⟨by simpa only [smul_eq_mul] using
+    φ.integrable.mul_bdd hc.aestronglyMeasurable (.of_forall hb), ?_⟩
+  let L : ℝ →ₗ[ℝ] ℝ →ₗ[ℝ] ℝ := -(2 * Real.pi)⁻¹ • innerₗ ℝ
+  have hL (x s : ℝ) : L x s = -(2 * Real.pi)⁻¹ * (x * s) := by
+    simp [L, mul_comm x s]
+  have hphase (x s : ℝ) : 2 * Real.pi * (-L x s) = x * s := by
+    rw [hL]
+    field_simp [Real.pi_ne_zero]
+  have hLc : Continuous (fun p : ℝ × ℝ => L p.1 p.2) := by
+    simp_rw [hL]
+    fun_prop
+  have hflip := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := L)
+    Real.continuous_fourierChar hLc (φ.integrable (μ := volume)) hP
+  simp only [VectorFourier.fourierIntegral, Circle.smul_def, Real.fourierChar_apply,
+    hphase, LinearMap.flip_apply, smul_eq_mul] at hflip
+  rw [temperedMomentumFractionFourier_apply_of_isRepresentedBy h]
+  simpa only [momentumFractionFourier_eq_integral, smul_eq_mul, mul_left_comm,
+    integral_const_mul] using congrArg (fun z : ℂ => (4 * (Real.pi : ℂ))⁻¹ * z) hflip
 
 /-- **The derivative along the light cone becomes the momentum fraction.** Multiplying the transform
 of a tempered distribution by `x` gives `i` times the transform of its distributional derivative. -/
