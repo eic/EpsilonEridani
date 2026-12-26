@@ -191,8 +191,9 @@ theorem logDeriv_reggeFlux (hN : N ≠ 0) (hR₀ : R t ≠ 0) (hR : Differentiab
 /-- Where the trajectory has positive slope, the logarithmic `t`-slope of the flux strictly
 increases as `ξ` decreases. -/
 theorem strictAntiOn_logDeriv_reggeFlux (hN : N ≠ 0) (hR₀ : R t ≠ 0)
-    (hR : DifferentiableAt ℝ R t) (hα : DifferentiableAt ℝ α t) (hα' : 0 < deriv α t) :
+    (hR : DifferentiableAt ℝ R t) (hα' : 0 < deriv α t) :
     StrictAntiOn (fun ξ => logDeriv (reggeFlux N R α ξ) t) (Ioi 0) := by
+  have hα := differentiableAt_of_deriv_ne_zero hα'.ne'
   intro a (ha : 0 < a) b (hb : 0 < b) hab
   simp only [logDeriv_reggeFlux hN hR₀ hR hα ha, logDeriv_reggeFlux hN hR₀ hR hα hb]
   gcongr
@@ -211,6 +212,6 @@ as `ξ` decreases. -/
 theorem strictAntiOn_logDeriv_reggeFlux_linearTrajectory {α₀ α' : ℝ} (hN : N ≠ 0) (hR₀ : R t ≠ 0)
     (hR : DifferentiableAt ℝ R t) (hα' : 0 < α') :
     StrictAntiOn (fun ξ => logDeriv (reggeFlux N R (linearTrajectory α₀ α') ξ) t) (Ioi 0) :=
-  strictAntiOn_logDeriv_reggeFlux hN hR₀ hR (by fun_prop) (by rwa [deriv_linearTrajectory])
+  strictAntiOn_logDeriv_reggeFlux hN hR₀ hR (by rwa [deriv_linearTrajectory])
 
 end EpsilonEridani.QFT.Scattering.Regge
