@@ -153,7 +153,7 @@ theorem intervalIntegrable_plusFunctional_integrand {K φ : ℝ → ℝ} {L : �
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => K z * (φ z - φ 1)) volume 0 1 := by
   have hIoc : Ι (0 : ℝ) 1 = Ioc 0 1 := uIoc_of_le zero_le_one
-  have hKm := hK.aestronglyMeasurable.of_mul_one_sub
+  have hKm := hK.aestronglyMeasurable.of_mul_const_sub
   refine (hK.norm.const_mul L).mono_fun' ?_ ?_
   · rw [hIoc]
     exact hKm.mul (hφm.sub aestronglyMeasurable_const)

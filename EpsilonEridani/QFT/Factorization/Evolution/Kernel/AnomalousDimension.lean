@@ -200,29 +200,18 @@ theorem integral_pqq_mul_cpow_sub_one_sub_one {N : ℂ} (hN : 0 < N.re) :
       (((z : ℂ) ^ (N - 1) - 1) / (1 - z))) MeasureTheory.volume 0 1 :=
     ((intervalIntegrable_one_sub_cpow_div_one_sub (s := N - 1) (by simpa using hN)).neg.congr
       fun z _ => by simp only [Pi.neg_apply]; ring).const_mul _
-  have hd : IntervalIntegrable (fun z : ℝ => (c.cF : ℂ) * (1 + z)) MeasureTheory.volume 0 1 :=
-    (by fun_prop : Continuous fun z : ℝ => (c.cF : ℂ) * (1 + z)).intervalIntegrable 0 1
-  have hd' : ∫ z in (0 : ℝ)..1, (c.cF : ℂ) * (1 + z) = (pqq c).deltaCoeff := by
-    -- The delta coefficient is minus the integral of the regular part `-C_F (1 + z)`.
-    have h : ∫ z in (0 : ℝ)..1, c.cF * (1 + z) = (pqq c).deltaCoeff := by
-      have h0 := integral_pqq_regular_mul_pow c 0
-      simp only [pqq_regular, pow_zero, mul_one, neg_mul, intervalIntegral.integral_neg,
-        neg_inj] at h0
-      rw [h0, pqq_deltaCoeff]
-      norm_num
-      ring
-    rw [← h, ← intervalIntegral.integral_ofReal]
-    push_cast
-    rfl
+  have hd : IntervalIntegrable (fun z : ℝ => -((pqq c).regular z : ℂ)) MeasureTheory.volume 0 1 :=
+    Continuous.intervalIntegrable (by simp only [pqq_regular]; fun_prop) 0 1
+  have hd' : ∫ z in (0 : ℝ)..1, -((pqq c).regular z : ℂ) = (pqq c).deltaCoeff := by
+    rw [intervalIntegral.integral_neg, intervalIntegral.integral_ofReal, integral_pqq_regular,
+      ofReal_neg, neg_neg]
   rw [gammaQQ_eq_complexMoment c hN, KernelForm.complexMoment_def, Convolution.mellinDis_def,
     ← intervalIntegral.integral_of_le zero_le_one, ← intervalIntegral.integral_const_mul, ← hd',
     ← intervalIntegral.integral_add hr hp, ← intervalIntegral.integral_add (hr.add hp) hd]
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (1 : ℝ)] with z hz _
-  have h1z : (1 : ℂ) - z ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hz.symm)
-  simp only [pqq_regular, pqq_plusCoeff]
+  rw [← pqq_plusCoeff_mul_inv_add_regular c hz]
   push_cast
-  field_simp
   ring
 
 /-- The quark-in-gluon anomalous dimension per flavour is the moment of `P_qg` on

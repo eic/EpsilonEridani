@@ -26,7 +26,7 @@ endpoint, `[K]₊ ⊗ f` is the gain `K_ε ⊗ f` from emissions minus the loss 
 `z ^ (σ - 1) ≤ 1`, the gain operator has norm at most `∫ K_ε`, the loss rate, so the cut-off
 evolution is a contraction for every `ε`. On densities for which the double integral of `[K]₊ ⊗ f`
 converges absolutely the cut-off generators converge as `ε → 0`, and
-`EpsilonEridani.commutingLimitSemigroup` gives the limit of the evolutions.
+`EpsilonEridani.commutingLimitContractionSemigroup` gives the limit of the evolutions.
 
 ## Main definitions
 
@@ -85,7 +85,7 @@ private theorem mellinDisConvergent_cutoff
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (hσ : 1 ≤ σ) (n : ℕ) :
     MellinDisConvergent (cutoff K n) σ := by
   have hm : AEStronglyMeasurable (cutoff K n) (volume.restrict (Ioc 0 1)) :=
-    hK.aestronglyMeasurable.of_mul_one_sub.indicator measurableSet_Iic
+    hK.aestronglyMeasurable.of_mul_const_sub.indicator measurableSet_Iic
   refine mellinDisConvergent_iff_integrableOn_rpow_mul.2 ?_
   refine (hK.norm.const_mul ((n : ℝ) + 1)).mono' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
@@ -332,7 +332,7 @@ everywhere on `(0, 1]` with `K z (1 - z)` integrable, and `1 ≤ σ`, the contra
 `∂_t f = [K]₊ ⊗ f`. Its generator is identified in `mem_graph_generator_plusSemigroup_iff` and
 `toDensitySpace_mem_graph_generator_plusSemigroup`. -/
 def plusSemigroup : ContractionSemigroup (DensitySpace σ) :=
-  commutingLimitSemigroup
+  commutingLimitContractionSemigroup
     (Eventually.of_forall fun p => commute_cutoffGenerator hK hσ p.1 p.2)
     (Eventually.of_forall fun n _ => norm_exp_smul_cutoffGenerator_le hK0 hK hσ n)
     (DensitySpace.dense_hasCompactSupport_contDiff (zero_lt_one.trans_le hσ))
@@ -346,6 +346,7 @@ theorem mellinDisL_plusSemigroup (hN : σ ≤ N.re) (t : ℝ≥0) (f : DensitySp
     mellinDisL hN (plusSemigroup hK0 hK hσ t f) =
       Complex.exp (t * ∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) *
         mellinDisL hN f := by
+  rw [plusSemigroup, commutingLimitContractionSemigroup_apply]
   refine tendsto_nhds_unique (((mellinDisL hN).continuous.tendsto _).comp
     (tendsto_commutingLimitSemigroup _ _ _ _ t f)) ?_
   refine (((Complex.continuous_exp.tendsto _).comp
@@ -410,8 +411,9 @@ lies in the domain of the generator, which maps it to `[K]₊ ⊗ g`. -/
 theorem toDensitySpace_mem_graph_generator_plusSemigroup (hg : MellinDisConvergent g σ)
     (hint : IntegrableOn (plusConvolveIntegrand K g σ) (Ioc 0 1 ×ˢ Ioc 0 1)) :
     (hg.toDensitySpace, (mellinDisConvergent_convolve_plusFunctional hint).toDensitySpace) ∈
-      (plusSemigroup hK0 hK hσ).generator.graph :=
-  mem_graph_generator_commutingLimitSemigroup _ _ _ _ (tendsto_cutoffGenerator hK hσ hg hint)
+      (plusSemigroup hK0 hK hσ).generator.graph := by
+  rw [plusSemigroup, commutingLimitContractionSemigroup_toStronglyContinuousSemigroup]
+  exact mem_graph_generator_commutingLimitSemigroup _ _ _ _ (tendsto_cutoffGenerator hK hσ hg hint)
 
 /-- **The generator on densities with a power singularity.** A density `f x = x ^ (-α) g x` on
 `(0, 1]`, with `g` Lipschitz and `α < σ`, lies in the domain of the generator of the evolution

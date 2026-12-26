@@ -833,7 +833,7 @@ theorem integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith {K f 
   -- `hK` makes `K` a.e. measurable on `(0, 1]`, so `K` may be replaced by a measurable function.
   wlog hKm : Measurable K generalizing K
   · have hKae : AEStronglyMeasurable K (volume.restrict (Ioc 0 1)) := by
-      refine AEStronglyMeasurable.of_mul_one_sub ((aestronglyMeasurable_fun_smul_iff₀
+      refine AEStronglyMeasurable.of_mul_const_sub ((aestronglyMeasurable_fun_smul_iff₀
         (c := fun z : ℝ => 1 + z ^ (N.re - 1)) (by fun_prop) ?_).1 hK.aestronglyMeasurable)
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
       exact (add_pos_of_pos_of_nonneg one_pos (Real.rpow_nonneg hz.1.le _)).ne'
