@@ -9,7 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
-import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
+import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
 
 /-!
 # The DGLAP generator and its moment-space form
@@ -64,6 +64,8 @@ converges absolutely as a double integral over the unit square. That holds for e
 * `IsDGLAPGeneratorLogScaleEquation C αs f`: the family `f` solves the evolution equation of the
   generator of `C` in the log scale on `0 < x ≤ 1`. It is direction-free: the spacelike and the
   timelike evolution differ only in the kernel matrix `C`.
+* `IsMomentSystemOf S C αs k`: from the order `k` on, `S` is the moment-space system that the Mellin
+  transform makes of the generator of `C`.
 * `loMomentSystem c αs hα`: the moment-space system of the leading-order kernels, with the
   flavour-blind matrix of the four anomalous dimensions and the coupling `τ ↦ αs(e^τ)`.
 
@@ -108,10 +110,11 @@ converges absolutely as a double integral over the unit square. That holds for e
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   solve that system.
-* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`: the moments of
-  order `n ≥ k ≥ 1` of a solution for the leading-order kernels solve `loMomentSystem`, for a
-  coupling continuous in the log scale and under integrability and domination hypotheses at the
-  order `k` alone.
+* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_of_isMomentSystemOf`: the
+  moments of order `n ≥ k` of a solution solve the moment-space system of its kernels, under
+  integrability and domination hypotheses at the order `k` alone.
+* `isMomentSystemOf_loMomentSystem`: `loMomentSystem` is the moment-space system of the
+  leading-order kernels from every order `k ≥ 1` on.
 
 ## References
 
@@ -738,6 +741,54 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
   simp only [momentVector_apply]
   exact hA.ofReal_comp
 
+/-- `S` is the moment-space system of the kernel matrix `C` with running coupling `αs`, from the
+order `k` on: its coupling is `τ ↦ αs(e^τ)`, and for every `n ≥ k` the Mellin transform at `n + 1`
+intertwines the generator of `C` with `S.gamma n`, on all families of densities for which the
+transforms and the double integrals of `[1 / (1 - z)]₊` converge at `n + 1`. -/
+structure IsMomentSystemOf (S : DglapMomentSystem ι) (C : Matrix ι ι CoefficientFunctional)
+    (αs : RunningCoupling) (k : ℕ) : Prop where
+  /-- The coupling of `S` is `αs` in the log scale. -/
+  alphaSLogScale_eq : S.alphaSLogScale = fun τ => αs (Real.exp τ)
+  /-- The Mellin transform intertwines the generator of `C` with the matrix of `S`. -/
+  mellinDis_dglapGenerator : ∀ n : ℕ, k ≤ n → ∀ g : ι → ℝ → ℝ,
+    (∀ j, Convolution.MellinDisConvergent (g j) ((n : ℂ) + 1)) →
+    (∀ j, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (g j)
+      ((n : ℂ) + 1)) (Ioc 0 1 ×ˢ Ioc 0 1)) →
+    (fun i => Convolution.mellinDis (dglapGenerator C g i) ((n : ℂ) + 1)) =
+      S.gamma n *ᵥ fun j => Convolution.mellinDis (g j) ((n : ℂ) + 1)
+
+/-- The moment-space system from the order `k` on is one from every larger order on. -/
+theorem IsMomentSystemOf.mono {S : DglapMomentSystem ι} {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {k n : ℕ} (hkn : k ≤ n) (hS : IsMomentSystemOf S C αs k) :
+    IsMomentSystemOf S C αs n where
+  alphaSLogScale_eq := hS.alphaSLogScale_eq
+  mellinDis_dglapGenerator m hm := hS.mellinDis_dglapGenerator m (hkn.trans hm)
+
+/-- **The moments of a solution solve the moment-space system of its kernels.** Let `f` solve the
+generator equation of `C` with running coupling `αs`, and let `S` be the moment-space system of `C`
+from the order `k` on. Suppose that at every log scale the moment integrands `x ^ k f_j(x)` are
+integrable on `(0, 1]`, the Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at
+`k + 1`, and `x ^ k` times the right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an
+integrable bound locally uniformly in the scale. Then for every `n ≥ k` the `n`-th moment vector of
+`f` solves `S` at index `n`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_of_isMomentSystemOf
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {S : DglapMomentSystem ι} {k n : ℕ}
+    (hS : IsMomentSystemOf S C αs k) (hkn : k ≤ n)
+    (hint : ∀ j τ, IntegrableOn (fun x => x ^ k * f j x (Real.exp τ)) (Ioc 0 1))
+    (hplus : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+      (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x ^ k * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
+    IsMomentSolution S n (momentVector f n) :=
+  hf.isMomentSolution_momentVector hkn hS.alphaSLogScale_eq hint hbound fun τ =>
+    hS.mellinDis_dglapGenerator n hkn _
+      (fun j => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr
+        (Convolution.integrableOn_pow_mul_of_le hkn (hint j τ)))
+      fun j => CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus j τ)
+        (by simpa using hkn)
+
 section LeadingOrder
 
 variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
@@ -770,39 +821,18 @@ theorem loMomentSystem_alphaSLogScale {αs : RunningCoupling}
   (rfl)
 
 variable {c} in
-/-- **The moments of a solution of the leading-order equation solve the leading-order moment-space
-system.** Let `f` solve the generator equation of `loKernelMatrix c` with a running coupling `αs`
-such that `τ ↦ αs(e^τ)` is continuous, and let `k ≥ 1`. Suppose that at every log scale the moment
-integrands `x ^ k f_j(x)` are integrable on `(0, 1]`, the Mellin integrands of
-`[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `k + 1`, and `x ^ k` times the right-hand side is
-dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale.
-Then for every `n ≥ k` the `n`-th moment vector of `f` solves `loMomentSystem c αs hα` at index
-`n`. The hypotheses at `k` give those at `n`, because `x ^ n ≤ x ^ k` on `(0, 1]`. -/
-theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix
-    [Fintype Flavor] {αs : RunningCoupling} (hα : Continuous fun τ => αs (Real.exp τ))
-    {f : Species Flavor → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f) {k n : ℕ} (hk : 1 ≤ k)
-    (hkn : k ≤ n) (hint : ∀ j τ, IntegrableOn (fun x => x ^ k * f j x (Real.exp τ)) (Ioc 0 1))
-    (hplus : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
-      (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
-      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |x ^ k * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x) :
-    IsMomentSolution (loMomentSystem c αs hα) n (momentVector f n) := by
-  have hre : ((k : ℂ) + 1).re ≤ ((n : ℂ) + 1).re := by
-    simpa only [Complex.add_re, Complex.natCast_re, Complex.one_re, add_le_add_iff_right,
-      Nat.cast_le] using hkn
-  have hconv (j : Species Flavor) (τ : ℝ) :
-      Convolution.MellinDisConvergent (fun x => f j x (Real.exp τ)) ((n : ℂ) + 1) :=
-    (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint j τ)).of_re_le_re hre
-  refine hf.isMomentSolution_momentVector hkn (loMomentSystem_alphaSLogScale c hα) hint hbound
-    fun τ => ?_
-  have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
-  have h := mellinDis_dglapGenerator_loKernelMatrix_natCast c (n := n + 1)
-    (Nat.succ_le_succ (hk.trans hkn)) (fun t => by rw [hcast]; exact hconv t τ) fun t => by
-      rw [hcast]
-      exact CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus t τ) hre
-  simpa only [hcast, loMomentSystem_gamma] using h
+/-- **`loMomentSystem` is the moment-space system of the leading-order kernels**, from every order
+`k ≥ 1` on. -/
+theorem isMomentSystemOf_loMomentSystem [Fintype Flavor] {αs : RunningCoupling}
+    (hα : Continuous fun τ => αs (Real.exp τ)) {k : ℕ} (hk : 1 ≤ k) :
+    IsMomentSystemOf (loMomentSystem c αs hα) (loKernelMatrix (Flavor := Flavor) c) αs k where
+  alphaSLogScale_eq := loMomentSystem_alphaSLogScale c hα
+  mellinDis_dglapGenerator n hn g hg hplus := by
+    have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
+    simpa only [hcast, loMomentSystem_gamma] using
+      mellinDis_dglapGenerator_loKernelMatrix_natCast c (n := n + 1)
+        (Nat.succ_le_succ (hk.trans hn)) (by simpa only [hcast] using hg)
+        (by simpa only [hcast] using hplus)
 
 end LeadingOrder
 

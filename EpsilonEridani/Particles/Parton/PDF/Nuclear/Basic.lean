@@ -60,6 +60,9 @@ in `(0, 1]`, and the two round trips are the identity.
 * `NuclearPdf.intervalIntegrable_comp_mul_mul_perNucleus_iff`: the same rescaling for
   integrability, with `NuclearPdf.intervalIntegrable_perNucleus_iff` for the densities themselves
   and `NuclearPdf.intervalIntegrable_pow_mul_perNucleus_iff` for the moment integrands.
+* `NuclearPdf.integral_pow_mul_perNucleon_eq_of_le`,
+  `NuclearPdf.integrableOn_Ioc_pow_mul_perNucleon`: the moment integrals over `(0, A]` as integrals
+  over any larger `(0, B]`, for values and for integrability.
 * `NuclearPdf.pow_mul_mellinMoment_perNucleus`: the Mellin moments of the per-nucleus densities
   in terms of the per-nucleon moment integrals over `(0, A]`.
 * `NuclearPdf.mellinMoment_zero_perNucleus`, `NuclearPdf.mellinMoment_one_perNucleus`: the
@@ -291,6 +294,27 @@ theorem intervalIntegrable_pow_mul_perNucleus_iff (n : ℕ) (i : Flavor) (Q2 a b
   rw [← f.intervalIntegrable_comp_mul_mul_perNucleus_iff (· ^ n)]
   simp only [mul_pow, mul_assoc, intervalIntegrable_iff, MeasureTheory.IntegrableOn,
     MeasureTheory.integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (pow_ne_zero n hA))]
+
+/-- The moment integrals over `(0, A]` as integrals over any `(0, B]` containing the support. -/
+theorem integral_pow_mul_perNucleon_eq_of_le {B : ℝ}
+    (hB : (nuc.massNumber : ℝ) ≤ B) (n : ℕ) (i : Flavor) (Q2 : ℝ) :
+    ∫ x in (0 : ℝ)..B, x ^ n * f.perNucleon i x Q2 =
+      ∫ x in (0 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2 := by
+  have hA : (0 : ℝ) ≤ nuc.massNumber := nuc.cast_massNumber_pos.le
+  rw [intervalIntegral.integral_of_le hA, intervalIntegral.integral_of_le (hA.trans hB)]
+  refine MeasureTheory.setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+    (Ioc_subset_Ioc_right hB) fun x hx => ?_
+  rw [f.perNucleon_eq_zero_of_notMem i x Q2 hx.2, mul_zero]
+
+/-- Integrability of a moment integrand over `(0, A]` gives it over any `(0, B]`. -/
+theorem integrableOn_Ioc_pow_mul_perNucleon {k : ℕ} {i : Flavor}
+    {Q2 : ℝ}
+    (h : IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q2) MeasureTheory.volume 0
+      nuc.massNumber)
+    (B : ℝ) : MeasureTheory.IntegrableOn (fun x => x ^ k * f.perNucleon i x Q2) (Ioc 0 B) := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le] at h
+  refine (h.integrable_of_forall_notMem_eq_zero fun x hx => ?_).integrableOn
+  rw [f.perNucleon_eq_zero_of_notMem i x Q2 hx, mul_zero]
 
 /-- The Mellin moments of the per-nucleus densities, in terms of the per-nucleon moment
 integrals over `(0, A]`: `Aⁿ ∫_0^1 x_Aⁿ F_i^A(x_A, Q²) dx_A = A ∫_0^A xⁿ f_i^A(x, Q²) dx`. -/
