@@ -105,6 +105,17 @@ variable {Flavor : Type} {nuc : Nucleus}
 
 /-! ### The evolution equation in the per-nucleon momentum fraction -/
 
+/-- The collinear test function of the free-nucleon densities in the variables of the nucleus `nuc`,
+at `x_A`, is `A ^ 2` times that of the free-nucleon densities themselves at `x = A x_A`. -/
+theorem mellinTestFunction_perNucleus_ofFreeNucleon {fN : Pdf Flavor}
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) (i : Flavor) (Q2 : ℝ) {xA : ℝ}
+    (hxA : 0 < xA) :
+    mellinTestFunction (fun w => (ofFreeNucleon nuc fN hfN).perNucleus i w Q2) xA =
+      (nuc.massNumber : ℝ) ^ 2 • mellinTestFunction (fun w => fN i w Q2) (nuc.massNumber * xA) := by
+  simp only [perNucleus_apply, ofFreeNucleon_perNucleon]
+  exact mellinTestFunction_const_mul_comp_mul (fun y hy => hfN i y Q2 fun h => hy.not_ge h.2)
+    nuc.one_le_cast_massNumber _ hxA
+
 section Equation
 
 variable [Fintype Flavor] {C : Matrix Flavor Flavor CoefficientFunctional} {αs : RunningCoupling}
@@ -215,9 +226,8 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon {f : Nucle
   · -- For `A x_A > 1` the test function of the free nucleon vanishes on `(-∞, 1]`.
     have h0 : ∀ z ∈ Iic (1 : ℝ), mellinTestFunction
         (fun w => (ofFreeNucleon nuc fN hfN).perNucleus j w (Real.exp τ)) xA z = 0 := fun z hz => by
-      simp only [perNucleus_apply, ofFreeNucleon_perNucleon, mellinTestFunction_const_mul_comp_mul
-        (fun y hy => hfN j y (Real.exp τ) fun h => hy.not_ge h.2) nuc.one_le_cast_massNumber _
-        hxA.1, Pi.smul_apply, mellinTestFunction_of_lt _ (lt_of_le_of_lt hz h1), smul_zero]
+      rw [mellinTestFunction_perNucleus_ofFreeNucleon hfN j _ hxA.1, Pi.smul_apply,
+        mellinTestFunction_of_lt _ (lt_of_le_of_lt hz h1), smul_zero]
     rw [(hC i j h0).trans (CoefficientFunctional.apply_zero_of_smul (hsmul i j)), sub_zero]
     exact hC i j fun z hz => by rw [Pi.sub_apply, h0 z hz, sub_zero]
 
@@ -228,17 +238,19 @@ end Equation
 /-- **The difference theorem at leading order.** If the densities of a nucleus and of the free
 nucleon evolve with the leading-order kernels and the same coupling, then so does the nuclear
 modification `δf_i^A = f_i^A - f_i^N`. The hypotheses are that the integral of the plus distribution
-`[1 / (1 - z)]₊` in the convolution converges for both families, at every momentum fraction in
-`(0, 1]` and every scale; the remaining integrals then converge as well. -/
+`[1 / (1 - z)]₊` in the convolution converges for both families, at every per-nucleon momentum
+fraction `0 < x ≤ 1`, that is `A x_A ≤ 1` for the nucleus, and every scale; the remaining integrals
+then converge as well. Nothing is required of the nuclear densities on the tail `1 < x ≤ A`. -/
 theorem isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNucleon
     [Fintype Flavor] [DecidableEq Flavor] (c : QFT.QCD.ColorFactors) {αs : RunningCoupling}
     {f : NuclearPdf nuc (Species Flavor)} {fN : Pdf (Species Flavor)}
     (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f.perNucleus)
     (hN : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs fN)
-    (hfi : ∀ j, ∀ xA ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
-      (mellinTestFunction (fun w => f.perNucleus j w (Real.exp τ)) xA z -
-        f.perNucleus j xA (Real.exp τ))) volume 0 1)
+    (hfi : ∀ j, ∀ xA ∈ Ioc (0 : ℝ) 1, nuc.massNumber * xA ≤ 1 → ∀ τ,
+      IntervalIntegrable (fun z => (1 - z)⁻¹ *
+        (mellinTestFunction (fun w => f.perNucleus j w (Real.exp τ)) xA z -
+          f.perNucleus j xA (Real.exp τ))) volume 0 1)
     (hNi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun w => fN j w (Real.exp τ)) x z - fN j x (Real.exp τ))) volume 0 1) :
     IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs
@@ -246,11 +258,10 @@ theorem isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNuc
   refine isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon hfN
     (fun i j => (dependsOn_loKernelMatrix c i j).mono Ioc_subset_Iic_self)
     (fun i j a _ => loKernelMatrix_apply_smul c i j a) hf hN fun i j xA hxA h1 τ =>
-      loKernelMatrix_apply_mellinTestFunction_sub c i j hxA (hfi j xA hxA τ) ?_
-  -- The test function of the rescaled free density at `x_A` is that of the free one at `A x_A`.
-  simp only [perNucleus_apply, ofFreeNucleon_perNucleon, mellinTestFunction_const_mul_comp_mul
-    (fun y hy => hfN j y (Real.exp τ) fun h => hy.not_ge h.2) nuc.one_le_cast_massNumber _ hxA.1,
-    Pi.smul_apply, smul_eq_mul]
+      loKernelMatrix_apply_mellinTestFunction_sub c i j hxA (hfi j xA hxA h1 τ) ?_
+  rw [mellinTestFunction_perNucleus_ofFreeNucleon hfN j _ hxA.1, perNucleus_apply,
+    ofFreeNucleon_perNucleon]
+  simp only [Pi.smul_apply, smul_eq_mul]
   refine ((hNi j _ ⟨mul_pos nuc.cast_massNumber_pos hxA.1, h1⟩ τ).const_mul
     ((nuc.massNumber : ℝ) ^ 2)).congr fun z _ => ?_
   ring
@@ -275,6 +286,16 @@ private lemma integrableOn_Icc_pow_mul_perNucleon (f : NuclearPdf nuc Flavor) {k
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le nuc.cast_massNumber_pos.le] at h
   refine (h.integrable_of_forall_notMem_eq_zero fun x hx => ?_).integrableOn
   rw [f.perNucleon_eq_zero_of_notMem i x Q hx, mul_zero]
+
+/-- Integrability of a moment integrand of the per-nucleus densities on `(0, 1]` at every log scale
+gives that of the per-nucleon densities on `[0, A]` at every scale `Q > 0`. -/
+private lemma intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus
+    (f : NuclearPdf nuc Flavor) {k : ℕ} {i : Flavor} {Q : ℝ} (hQ : 0 < Q)
+    (h : ∀ τ, IntegrableOn (fun x => x ^ k * f.perNucleus i x (Real.exp τ)) (Ioc 0 1)) :
+    IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q) volume 0 nuc.massNumber := by
+  simpa only [mul_zero, mul_one, Real.exp_log hQ] using
+    (f.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (h (Real.log Q)))
 
 section Moments
 
@@ -458,14 +479,8 @@ theorem perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix {nuc
   perNucleon_ae_eq_of_isMomentSolution
     (fun _ hn => hf.isMomentSolution_momentVector_loKernelMatrix hα hk hn hfi hfp hfb)
     (fun _ hn => hg.isMomentSolution_momentVector_loKernelMatrix hα hk hn hgi hgp hgb) hQ0 hQ h0
-    (by
-      simpa only [mul_zero, mul_one, Real.exp_log hQ] using
-        (f.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
-          ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (hfi i (Real.log Q))))
-    (by
-      simpa only [mul_zero, mul_one, Real.exp_log hQ] using
-        (g.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
-          ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (hgi i (Real.log Q))))
+    (f.intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus hQ (hfi i))
+    (g.intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus hQ (hgi i))
 
 /-- **For leading-order solutions, the absence of a nuclear modification is scale-independent.** Let
 the densities of a nucleus and of the free nucleon solve the evolution equation of the leading-order
@@ -496,10 +511,7 @@ theorem perNucleon_ae_eq_freeNucleon_of_isDGLAPGeneratorLogScaleEquation_loKerne
   perNucleon_ae_eq_freeNucleon_of_isMomentSolution hfN
     (fun _ hn => hf.isMomentSolution_momentVector_loKernelMatrix hα hk hn hfi hfp hfb)
     (fun _ hn => hN.isMomentSolution_momentVector_loKernelMatrix hα hk hn hNi hNp hNb) hQ0 hQ h0
-    (by
-      simpa only [mul_zero, mul_one, Real.exp_log hQ] using
-        (f.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
-          ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (hfi i (Real.log Q))))
+    (f.intervalIntegrable_pow_mul_perNucleon_of_integrableOn_perNucleus hQ (hfi i))
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr
       (by simpa only [Real.exp_log hQ] using hNi i (Real.log Q)))
 
