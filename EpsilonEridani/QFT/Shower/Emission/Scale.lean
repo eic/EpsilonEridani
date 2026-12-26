@@ -218,8 +218,10 @@ theorem integral_mul_sudakov_eq_sub {a b : ℝ} (ha : IntervalIntegrable K volum
 a kernel non-negative below the hard scale. -/
 theorem monotoneOn_sudakov_Iic (hK0 : ∀ t < T, 0 ≤ K t)
     (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) :
-    MonotoneOn (fun s => sudakov K s T) (Iic T) := fun s hs _ hs' hss' =>
-  Real.exp_le_exp.2 (neg_le_neg (intervalIntegral.integral_mono_interval hss' hs' le_rfl
+    MonotoneOn (fun s => sudakov K s T) (Iic T) := by
+  intro s hs s' hs' hss'
+  simp only [sudakov]
+  exact Real.exp_le_exp.2 (neg_le_neg (intervalIntegral.integral_mono_interval hss' hs' le_rfl
     (ae_nonneg_restrict_Ioc fun t ht => hK0 t ht.2) (hK s hs)))
 
 /-- The Sudakov density is integrable on every left-infinite interval of scales below the hard

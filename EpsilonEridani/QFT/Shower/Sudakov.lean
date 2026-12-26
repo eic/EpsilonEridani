@@ -223,8 +223,9 @@ lemma sudakov_sum {ι : Type*} {s : Finset ι} {K : ι → ℝ → ℝ} {t T : �
 is integrable there. -/
 lemma continuousOn_uIcc_sudakov {K : ℝ → ℝ} {t T : ℝ}
     (hK : IntervalIntegrable K MeasureTheory.volume t T) :
-    ContinuousOn (fun s => sudakov K s T) (Set.uIcc t T) :=
-  (intervalIntegral.continuousOn_primitive_interval_left
+    ContinuousOn (fun s => sudakov K s T) (Set.uIcc t T) := by
+  simp only [sudakov]
+  exact (intervalIntegral.continuousOn_primitive_interval_left
     ((intervalIntegrable_iff' (by finiteness)).1 hK)).neg.rexp
 
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a

@@ -205,8 +205,7 @@ theorem comap_map_lastOccurrenceTime (hK0 : ∀ t < T, 0 ≤ K t)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
     (P.map fun ω => (N ω).lastOccurrenceTime T).comap ((↑) : ℝ → EReal) = emissionLaw K T := by
   have := h.isProbabilityMeasure
-  have hm : Measurable fun ω => (N ω).lastOccurrenceTime T :=
-    (measurable_lastOccurrenceTime T).comp h.measurable
+  have hm := h.measurable_lastOccurrenceTime T
   have hle (x : ℝ) := measure_lastOccurrenceTime_le (x := x)
     (ae_nonneg_restrict_Ioc fun t ht => hK0 t ht.2) (hK _ (min_le_right x T)) h
   refine ext_of_Ioc _ _ fun a b hab => ?_
@@ -229,8 +228,7 @@ theorem measure_lastOccurrenceTime_eq_bot (hK0 : ∀ t < T, 0 ≤ K t)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
     P {ω | (N ω).lastOccurrenceTime T = ⊥} = 1 - emissionLaw K T univ := by
   have := h.isProbabilityMeasure
-  have hm : Measurable fun ω => (N ω).lastOccurrenceTime T :=
-    (measurable_lastOccurrenceTime T).comp h.measurable
+  have hm := h.measurable_lastOccurrenceTime T
   have hset : {ω | (N ω).lastOccurrenceTime T = ⊥} =
       ((fun ω => (N ω).lastOccurrenceTime T) ⁻¹' range ((↑) : ℝ → EReal))ᶜ := by
     ext ω
@@ -255,8 +253,7 @@ theorem hasLaw_toReal_lastOccurrenceTime (hK0 : ∀ t < T, 0 ≤ K t)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
     HasLaw (fun ω => ((N ω).lastOccurrenceTime T).toReal) (emissionLaw K T) P := by
   have hK := fun t (ht : t ≤ T) => intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht
-  have hm : Measurable fun ω => (N ω).lastOccurrenceTime T :=
-    (measurable_lastOccurrenceTime T).comp h.measurable
+  have hm := h.measurable_lastOccurrenceTime T
   refine ⟨hm.ereal_toReal.aemeasurable, ?_⟩
   ext s hs
   rw [← comap_map_lastOccurrenceTime hK0 hK h, EReal.measurableEmbedding_coe.comap_apply,

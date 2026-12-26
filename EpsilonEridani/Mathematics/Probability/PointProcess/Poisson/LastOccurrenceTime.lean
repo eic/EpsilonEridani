@@ -20,6 +20,8 @@ It is before `x` exactly when `[x, T]` is empty, provided `Λ` is finite just be
 
 ## Main results
 
+* `TauCeti.Probability.IsPoissonRandomMeasure.measurable_lastOccurrenceTime`: the last occurrence
+  time is a random variable.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_le`: the distribution
   function of the last occurrence time.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_lt`: the probability that
@@ -44,6 +46,12 @@ open scoped ENNReal
 namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure ℝ} {Λ : Measure ℝ}
+
+/-- The last occurrence before `T` of a Poisson random measure is a random variable. -/
+@[fun_prop]
+theorem IsPoissonRandomMeasure.measurable_lastOccurrenceTime (h : IsPoissonRandomMeasure P N Λ)
+    (T : ℝ) : Measurable fun ω => (N ω).lastOccurrenceTime T :=
+  (Measure.measurable_lastOccurrenceTime T).comp h.measurable
 
 /-- The last occurrence before `T` of a Poisson random measure of σ-finite intensity `Λ` is at most
 `x` with probability `exp (-Λ (x, T])`, the probability that `(x, T]` is empty. -/
