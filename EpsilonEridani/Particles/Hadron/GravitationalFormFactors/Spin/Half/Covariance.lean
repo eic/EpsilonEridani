@@ -24,9 +24,6 @@ them.
   act on transitions by `ElasticKinematics.reflect` and on spinors by `diracReflection`. Parity and
   time reversal together are the antiunitary space-time reflection
   `spaceTimeReflectionSpinor`, which fixes every momentum.
-* The vertices with these symmetries are closed under addition, finite sums and real multiples
-  (`SpinHalf.HasEnergyMomentumSymmetries.add`, `SpinHalf.HasEnergyMomentumSymmetries.sum`,
-  `SpinHalf.HasEnergyMomentumSymmetries.smul`).
 * `SpinHalf.formFactorVertex` is covariant under reflections
   (`SpinHalf.diracReflection_mul_formFactorVertex_mul_diracReflection`), its Dirac bar is the vertex
   of the exchanged transition (`SpinHalf.diracBar_formFactorVertex`), and it is fixed by the
@@ -133,67 +130,6 @@ theorem HasEnergyMomentumSymmetries.congr
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ]
     exact h K v w _ _ (diracSlash_mulVec_spaceTimeReflectionSpinor hψ')
       (diracSlash_mulVec_spaceTimeReflectionSpinor hψ)
-
-/-! ### Linear combinations -/
-
-section Linear
-
-variable {Γ Γ' : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
-
-/-- The zero vertex of a spin-half target has the symmetries. -/
-theorem HasEnergyMomentumSymmetries.zero (hT : T.twiceSpin = 1) :
-    HasEnergyMomentumSymmetries (0 : ElasticKinematics T 3 →
-      Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) where
-  twiceSpin_eq_one := hT
-  symm := by simp
-  reflect := by simp
-  hermitian := by simp
-  spaceTimeReflection := by simp
-
-/-- The sum of two vertices with the symmetries has them. -/
-theorem HasEnergyMomentumSymmetries.add (hΓ : HasEnergyMomentumSymmetries Γ)
-    (hΓ' : HasEnergyMomentumSymmetries Γ') : HasEnergyMomentumSymmetries (Γ + Γ') where
-  twiceSpin_eq_one := hΓ.twiceSpin_eq_one
-  symm K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add,
-      hΓ.symm K v w ψ' ψ hψ' hψ, hΓ'.symm K v w ψ' ψ hψ' hψ]
-  reflect K e he v w ψ' ψ hψ' hψ := by
-    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add,
-      hΓ.reflect K e he v w ψ' ψ hψ' hψ, hΓ'.reflect K e he v w ψ' ψ hψ' hψ, mul_add]
-  hermitian K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add,
-      hΓ.hermitian K v w ψ' ψ hψ' hψ, hΓ'.hermitian K v w ψ' ψ hψ' hψ, star_add]
-  spaceTimeReflection K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add,
-      hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ, hΓ'.spaceTimeReflection K v w ψ' ψ hψ' hψ,
-      star_add]
-
-/-- A real multiple of a vertex with the symmetries has them. -/
-theorem HasEnergyMomentumSymmetries.smul (hΓ : HasEnergyMomentumSymmetries Γ) (c : ℝ) :
-    HasEnergyMomentumSymmetries (c • Γ) where
-  twiceSpin_eq_one := hΓ.twiceSpin_eq_one
-  symm K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.symm K v w ψ' ψ hψ' hψ]
-  reflect K e he v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.reflect K e he v w ψ' ψ hψ' hψ]
-    ring
-  hermitian K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.hermitian K v w ψ' ψ hψ' hψ, star_mul', Complex.star_def, Complex.conj_ofReal]
-  spaceTimeReflection K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ, star_mul', Complex.star_def, Complex.conj_ofReal]
-
-/-- The sum over parts of vertices with the symmetries has them. -/
-theorem HasEnergyMomentumSymmetries.sum {ι : Type*} (hT : T.twiceSpin = 1) {s : Finset ι}
-    {Γ : ι → ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
-    (hΓ : ∀ a ∈ s, HasEnergyMomentumSymmetries (Γ a)) :
-    HasEnergyMomentumSymmetries (∑ a ∈ s, Γ a) :=
-  Finset.sum_induction _ _ (fun _ _ h h' => h.add h') (.zero hT) hΓ
-
-end Linear
 
 section Transition
 
