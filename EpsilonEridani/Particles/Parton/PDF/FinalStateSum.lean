@@ -10,7 +10,6 @@ public import EpsilonEridani.Particles.FinalStateMeasure
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Physlib.Relativity.Causality.CausallyFollows
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerSMul
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
@@ -143,7 +142,7 @@ theorem lightConeFractionLost_le_of_causallyFollows (hn : causallyFollows 0 n) (
 
 /-! ### The spectrum of the final-state sum -/
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
 
 variable (P n) (μ : Measure Ω) (p : Ω → Lorentz.Vector) (a : Ω → E)
 

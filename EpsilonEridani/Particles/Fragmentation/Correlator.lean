@@ -5,15 +5,11 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.FinalStateMeasure
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.BasicExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerSMul
-import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -133,8 +129,10 @@ theorem frequency_eq_one_add (r : Lorentz.Vector) :
 /-- The physical spectrum condition on the unobserved system bounds the reciprocal fraction. -/
 theorem one_le_frequency {r : Lorentz.Vector} (hr : causallyFollows 0 r) :
     1 ≤ K.frequency r := by
+  have h := sqrt_mul_sqrt_le_minkowskiProduct_of_causallyFollows hr K.lightConeDirection_future
+  rw [K.lightConeDirection_null, Real.sqrt_zero, mul_zero] at h
   rw [frequency_eq_one_add]
-  linarith [minkowskiProduct_nonneg_of_causallyFollows hr K.lightConeDirection_future]
+  linarith
 
 /-- The momentum fraction of the observed hadron in the final state. -/
 def fraction (r : Lorentz.Vector) : ℝ := (K.frequency r)⁻¹
@@ -175,11 +173,6 @@ omit [MeasurableSpace X] in
 theorem coe_stateWeight (x : X) : (K.stateWeight A x : ℝ) = ‖A K 0 x‖ ^ 2 := by
   rw [stateWeight_def, NNReal.coe_pow, coe_nnNorm]
 
-/-- The final states weighted by the squared origin amplitude have the density `stateWeight`. -/
-theorem finalStateMeasure_eq_withDensity_stateWeight :
-    finalStateMeasure μ (A K 0) = μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞) := by
-  simp only [finalStateMeasure_def, stateWeight_def, ENNReal.coe_pow, eNorm_eq_nnNorm]
-
 /-- A measurable origin amplitude gives measurable final-state weights. -/
 @[fun_prop]
 theorem measurable_stateWeight [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -189,15 +182,10 @@ theorem measurable_stateWeight [MeasurableSpace E] [OpensMeasurableSpace E]
 
 /-- The spectral weight grouped by light-cone Fourier frequency. -/
 def spectralMeasure : Measure ℝ :=
-  (finalStateMeasure μ (A K 0)).map (fun x => K.frequency (r x))
+  (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.frequency (r x))
 
 theorem spectralMeasure_def : K.spectralMeasure μ r A =
-    (finalStateMeasure μ (A K 0)).map (fun x => K.frequency (r x)) := (rfl)
-
-/-- The spectral measure in terms of the density `stateWeight`. -/
-theorem spectralMeasure_eq_map_withDensity : K.spectralMeasure μ r A =
-    (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.frequency (r x)) := by
-  rw [spectralMeasure_def, finalStateMeasure_eq_withDensity_stateWeight]
+    (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.frequency (r x)) := (rfl)
 
 /-- The weight of a measurable set of frequencies is the final-state sum restricted to that
 set of frequencies. -/
@@ -205,15 +193,14 @@ theorem spectralMeasure_apply (hr : Measurable fun x => K.frequency (r x))
     {t : Set ℝ} (ht : MeasurableSet t) :
     K.spectralMeasure μ r A t =
       ∫⁻ x in (fun x => K.frequency (r x)) ⁻¹' t, (K.stateWeight A x : ℝ≥0∞) ∂μ := by
-  rw [spectralMeasure_eq_map_withDensity, Measure.map_apply hr ht, withDensity_apply _ (hr ht)]
+  rw [spectralMeasure_def, Measure.map_apply hr ht, withDensity_apply _ (hr ht)]
 
 /-- The spectrum is finite precisely when the lower integral of the squared matrix element
 is finite. -/
 theorem isFiniteMeasure_spectralMeasure_iff (hr : Measurable fun x => K.frequency (r x)) :
     IsFiniteMeasure (K.spectralMeasure μ r A) ↔
-      (∫⁻ x, (K.stateWeight A x : ℝ≥0∞) ∂μ) < ∞ := by
-  rw [spectralMeasure_eq_map_withDensity]
-  exact (Measure.isFiniteMeasure_map_iff hr.aemeasurable).trans
+      (∫⁻ x, (K.stateWeight A x : ℝ≥0∞) ∂μ) < ∞ :=
+  (Measure.isFiniteMeasure_map_iff hr.aemeasurable).trans
     (isFiniteMeasure_withDensity_iff.trans lt_top_iff_ne_top.symm)
 
 /-- Lower integration against the spectrum is the weighted lower integral over final states. -/
@@ -221,7 +208,7 @@ theorem lintegral_spectralMeasure (hr : Measurable fun x => K.frequency (r x))
     (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, f ω ∂K.spectralMeasure μ r A =
       ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) * f (K.frequency (r x)) ∂μ := by
-  rw [spectralMeasure_eq_map_withDensity, lintegral_map hf hr]
+  rw [spectralMeasure_def, lintegral_map hf hr]
   simpa only [Pi.mul_apply, Function.comp_def] using
     lintegral_withDensity_eq_lintegral_mul₀ hA.coe_nnreal_ennreal (hf.comp hr).aemeasurable
 
@@ -233,7 +220,7 @@ theorem integrable_spectralMeasure_iff {F : Type*} [NormedAddCommGroup F] [Norme
     (hf : AEStronglyMeasurable f (K.spectralMeasure μ r A)) :
     Integrable f (K.spectralMeasure μ r A) ↔
       Integrable (fun x => ‖A K 0 x‖ ^ 2 • f (K.frequency (r x))) μ := by
-  rw [spectralMeasure_eq_map_withDensity] at hf ⊢
+  rw [spectralMeasure_def] at hf ⊢
   rw [integrable_map_measure hf hr.aemeasurable, integrable_withDensity_iff_integrable_coe_smul₀ hA]
   simp only [Function.comp_def, coe_stateWeight]
 
@@ -244,7 +231,7 @@ theorem integral_spectralMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace
     (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → F}
     (hf : AEStronglyMeasurable f (K.spectralMeasure μ r A)) :
     ∫ ω, f ω ∂K.spectralMeasure μ r A = ∫ x, ‖A K 0 x‖ ^ 2 • f (K.frequency (r x)) ∂μ := by
-  rw [spectralMeasure_eq_map_withDensity] at hf ⊢
+  rw [spectralMeasure_def] at hf ⊢
   rw [integral_map hr.aemeasurable hf, integral_withDensity_eq_integral_smul₀ hA]
   simp [NNReal.smul_def]
 
@@ -259,6 +246,14 @@ def lightConeProfile (s : ℝ) : ℂ := ∫ x, ⟪A K 0 x, A K s x⟫_ℂ ∂μ
 theorem lightConeProfile_def (s : ℝ) :
     K.lightConeProfile μ A s = ∫ x, ⟪A K 0 x, A K s x⟫_ℂ ∂μ := (rfl)
 
+private theorem inner_ae_eq_of_phase (s : ℝ) (hphase : ∀ᵐ x ∂μ, A K s x =
+    Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • A K 0 x) :
+    (fun x => ⟪A K 0 x, A K s x⟫_ℂ) =ᵐ[μ]
+      fun x => ‖A K 0 x‖ ^ 2 • Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) := by
+  filter_upwards [hphase] with x hx
+  rw [hx, inner_smul_right, inner_self_eq_norm_sq_to_K]
+  simp [Algebra.smul_def, mul_comm]
+
 /-- The state sum in the bilocal converges absolutely under the light-cone phase relation and
 integrability of the squared origin amplitude. -/
 theorem integrable_lightConeProfile_integrand
@@ -271,11 +266,8 @@ theorem integrable_lightConeProfile_integrand
   have he : AEStronglyMeasurable
       (fun x => Complex.exp (↑(-s * K.frequency (r x)) * Complex.I)) μ := by
     simpa only [Function.comp_def] using (hExp.comp hr).aestronglyMeasurable (μ := μ)
-  have hae : (fun x => ⟪A K 0 x, A K s x⟫_ℂ) =ᵐ[μ]
-      fun x => ‖A K 0 x‖ ^ 2 • Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) := by
-    filter_upwards [hphase] with x hx
-    rw [hx, inner_smul_self_right]
-  refine (hweight.mono' (hweight.aestronglyMeasurable.smul he) ?_).congr hae.symm
+  refine (hweight.mono' (hweight.aestronglyMeasurable.smul he) ?_).congr
+    (K.inner_ae_eq_of_phase μ r A s hphase).symm
   filter_upwards with x
   simp only [Pi.smul_apply', norm_smul, Complex.norm_exp_ofReal_mul_I, mul_one,
     Real.norm_of_nonneg (sq_nonneg _), le_refl]
@@ -290,12 +282,10 @@ theorem lightConeProfile_eq_charFun
     (s : ℝ) (hphase : ∀ᵐ x ∂μ, A K s x =
       Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • A K 0 x) :
     K.lightConeProfile μ A s = charFun (K.spectralMeasure μ r A) (-s) := by
-  have hw : AEMeasurable (fun x => ‖A K 0 x‖ₑ ^ 2) μ := by
-    simpa only [stateWeight_def, ENNReal.coe_pow, eNorm_eq_nnNorm] using hA.coe_nnreal_ennreal
-  rw [lightConeProfile_def, charFun_apply_real, spectralMeasure_def,
-    integral_map (hr.aemeasurable) (by fun_prop), finalStateMeasure_def,
-    integral_inner_eq_integral_withDensity hw hphase]
-  simp only [Complex.ofReal_mul]
+  rw [lightConeProfile_def, charFun_apply_real,
+    K.integral_spectralMeasure μ r A hr hA (by fun_prop)]
+  apply integral_congr_ae
+  simpa only [Complex.ofReal_mul] using K.inner_ae_eq_of_phase μ r A s hphase
 
 /-- The Fourier phase is a consequence of translation covariance for the matrix element of the
 field on momentum eigenstates of the full observed-plus-unobserved system. -/
@@ -349,7 +339,7 @@ theorem ae_one_le_spectralMeasure
     (hr : Measurable fun x => K.frequency (r x))
     (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) :
     ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω := by
-  rw [spectralMeasure_eq_map_withDensity, ae_map_iff hr.aemeasurable measurableSet_Ici]
+  rw [spectralMeasure_def, ae_map_iff hr.aemeasurable measurableSet_Ici]
   exact (withDensity_absolutelyContinuous _ _).ae_le <|
     hX.mono fun x hx => K.one_le_frequency hx
 
@@ -365,8 +355,8 @@ pushforwards via the Fourier frequency and its reciprocal. -/
 theorem fractionMeasure_eq_map (hr : Measurable fun x => K.frequency (r x)) :
     K.fractionMeasure μ r A =
       (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.fraction (r x)) := by
-  simp only [fractionMeasure_def, spectralMeasure_eq_map_withDensity,
-    Measure.map_map measurable_inv hr, Function.comp_def, fraction_def]
+  simp only [fractionMeasure_def, spectralMeasure_def, Measure.map_map measurable_inv hr,
+    Function.comp_def, fraction_def]
 
 /-- The weight of a measurable set of fractions is the sum over final states with fraction in
 that set. -/

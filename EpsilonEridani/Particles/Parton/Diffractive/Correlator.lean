@@ -266,7 +266,7 @@ theorem diffractiveVariables_mem_diffractiveRegion_iff (hn : causallyFollows 0 n
 
 /-! ### The spectra of the final-state sum -/
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
   {maxSqMass : ℝ} {μ : Measure Ω} {p : Ω → Lorentz.Vector} (n) (a : Ω → E)
   (T : TargetSelection P maxSqMass μ p)
 
@@ -494,7 +494,7 @@ in another scheme. -/
 theorem isPartonDensity_slice_ofFinalStates_physical (ξ t : ℝ) :
     IsPartonDensity ((ofFinalStates (.canonical n T A) (.physical Flavor)
       (DiffractiveDensityVersion.slice_mem_domain_physical _)).slice ξ t) :=
-  isPartonDensity_slice _ fun f β μ2 => by
+  isPartonDensity_slice _ fun f β μ2 _ _ => by
     rw [val_ofFinalStates_physical]
     exact diffractiveDensity_nonneg _ _ _ _
 
@@ -505,11 +505,6 @@ end Scheme
 /-! ### Support -/
 
 variable {n a T}
-
-private theorem finalStateMeasure_restrict_absolutelyContinuous (a : Ω → E)
-    (T : TargetSelection P maxSqMass μ p) :
-    (finalStateMeasure μ a).restrict T.states ≪ μ.restrict T.states :=
-  (finalStateMeasure_absolutelyContinuous μ a).restrict _
 
 /-- Almost every selected final state, weighted by the squared amplitude, contains the identified
 target-like system. -/
@@ -527,7 +522,7 @@ theorem ae_mem_diffractiveRegion_diffractiveSpectrum (hn : causallyFollows 0 n) 
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
       (μ.restrict T.states)) :
     ∀ᵐ q ∂diffractiveSpectrum n a T, 0 < q.2.1 * q.1 → q ∈ diffractiveRegion := by
-  have hv' := hv.mono_ac (finalStateMeasure_restrict_absolutelyContinuous a T)
+  have hv' := hv.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ a T.states)
   rw [diffractiveSpectrum_def, ae_map_iff hv' (by
     simp only [imp_iff_not_or, not_lt]
     exact (measurableSet_le (by fun_prop) (by fun_prop)).union measurableSet_diffractiveRegion)]
@@ -556,8 +551,8 @@ theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < �
         (fun ω => lightConeFractionLost P n (p ω)) ⁻¹' Ioc 0 1 := by
     filter_upwards [ae_isTargetLike_restrict a T] with ω hω
     exact diffractiveVariables_mem_diffractiveRegion_iff hn hP hω
-  have hv' := hv.mono_ac (finalStateMeasure_restrict_absolutelyContinuous a T)
-  have hx' := hx.mono_ac (finalStateMeasure_restrict_absolutelyContinuous a T)
+  have hv' := hv.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ a T.states)
+  have hx' := hx.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ a T.states)
   rw [diffractiveSpectrum_def, Measure.restrict_map_of_aemeasurable hv'
       measurableSet_diffractiveRegion, AEMeasurable.map_map_of_aemeasurable (by fun_prop)
       hv'.restrict, Measure.restrict_map_of_aemeasurable hx' measurableSet_Ioc,
@@ -703,8 +698,8 @@ theorem restrictedQuarkBilocal_inter_preimage_eq_setIntegral {C H : Type*} [Fint
       ∫ q in Prod.snd ⁻¹' B, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * (q.2.1 * q.1))) * Complex.I)
         ∂diffractiveSpectrum n (fun ω => quarkMatrixElement ψ (X ω).val u.val 0) T := by
   have hB' : MeasurableSet (Prod.snd ⁻¹' B : Set (ℝ × ℝ × ℝ)) := measurable_snd hB
-  have hv' := hv.mono_ac (finalStateMeasure_restrict_absolutelyContinuous
-    (fun ω => quarkMatrixElement ψ (X ω).val u.val 0) T)
+  have hv' := hv.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ
+    (fun ω => quarkMatrixElement ψ (X ω).val u.val 0) T.states)
   have hS := T.measurableSet_states.nullMeasurableSet (μ := μ)
   have hpre : NullMeasurableSet
       (T.states ∩ (fun ω => (diffractiveVariables P n (T.momentum ω) (p ω)).2) ⁻¹' B) μ :=

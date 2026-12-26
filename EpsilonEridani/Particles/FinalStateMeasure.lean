@@ -17,9 +17,9 @@ import EpsilonEridani.Mathematics.MeasureTheory.Measure.WithDensityExtensions
 A sum over hadronic final states is an integral over a measure space `(Ω, μ)`, which allows
 phase-space integrals and discrete sums. For an amplitude `a : Ω → E`, with `E` the space of the
 spin and colour components, `finalStateMeasure μ a` weights the final states by `‖a‖²`. Its images
-under kinematic variables are the spectra of the parton densities
-(`EpsilonEridani.Particles.Parton.PDF.FinalStateSum`) and of the fragmentation functions
-(`EpsilonEridani.Particles.Fragmentation.Correlator`).
+under kinematic variables are the spectra of the inclusive and diffractive parton densities
+(`EpsilonEridani.Particles.Parton.PDF.FinalStateSum`,
+`EpsilonEridani.Particles.Parton.Diffractive.Correlator`).
 -/
 
 public section
@@ -31,7 +31,7 @@ namespace EpsilonEridani.Particles
 open MeasureTheory
 open scoped ENNReal
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
 
 /-- The final states weighted by the squared amplitude, summed over spin and colour. -/
 def finalStateMeasure (μ : Measure Ω) (a : Ω → E) : Measure Ω := μ.withDensity fun ω => ‖a ω‖ₑ ^ 2
@@ -42,6 +42,12 @@ theorem finalStateMeasure_def (μ : Measure Ω) (a : Ω → E) :
 theorem finalStateMeasure_absolutelyContinuous (μ : Measure Ω) (a : Ω → E) :
     finalStateMeasure μ a ≪ μ :=
   withDensity_absolutelyContinuous _ _
+
+/-- On any set of final states, the weighted final states are absolutely continuous with respect to
+the unweighted ones. -/
+theorem restrict_finalStateMeasure_absolutelyContinuous (μ : Measure Ω) (a : Ω → E) (S : Set Ω) :
+    (finalStateMeasure μ a).restrict S ≪ μ.restrict S :=
+  (finalStateMeasure_absolutelyContinuous μ a).restrict S
 
 /-- Restricting the weighted final states to a set is weighting the restricted final states. -/
 theorem restrict_finalStateMeasure {μ : Measure Ω} {S : Set Ω} (hS : NullMeasurableSet S μ)

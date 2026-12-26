@@ -108,16 +108,18 @@ theorem existsUnique_transform_eq_slice (ξ t : ℝ) :
   obtain ⟨g, h⟩ := D.exists_transform_eq ξ t
   exact ⟨g, h, fun g' hg' => D.scheme.transform_injective (Eq.trans hg' h.symm)⟩
 
-/-- At fixed `(ξ, t)`, a non-negative family of diffractive parton distributions is a family of
-parton densities in `β`: the support condition is that of the diffractive distributions. -/
-theorem isPartonDensity_slice {ξ t : ℝ} (h : ∀ f β μ2, 0 ≤ D.val f β μ2 ξ t) :
+/-- At fixed `(ξ, t)`, a family of diffractive parton distributions that is non-negative for
+`0 ≤ β ≤ 1` is a family of parton densities in `β`: the support condition is that of the
+diffractive distributions. -/
+theorem isPartonDensity_slice {ξ t : ℝ}
+    (h : ∀ f β μ2, 0 ≤ β → β ≤ 1 → 0 ≤ D.val f β μ2 ξ t) :
     PDF.IsPartonDensity (D.slice ξ t) where
   support f β μ2 hβ := D.support f β μ2 ξ t fun hmem => by
     have := (mem_diffractiveRegion_iff.1 hmem).1
     rcases hβ with hβ | hβ
     · exact hβ.not_gt this.1
     · exact hβ.not_ge this.2
-  nonneg f β μ2 _ _ := h f β μ2
+  nonneg := h
 
 end DiffractivePartonDistributions
 
