@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Ratio
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.MulExtensions
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 
@@ -68,8 +69,9 @@ moment-space system from some order `k` on.
 in the momentum fraction under further hypotheses: the moment integrands are integrable, the
 right-hand side is dominated locally uniformly in the scale, and the Mellin transform intertwines
 the kernels with the anomalous-dimension matrix of the system. For the leading-order kernels the
-intertwining is a theorem, and the statements with the suffix `_loKernelMatrix` assume only
-convergence and domination, at the single order `k ≥ 1`. The order `k` is left free because low
+intertwining is a theorem, and the statements with the suffix `_loKernelMatrix` assume only that
+the coupling is continuous in the log scale, and convergence and domination at the single order
+`k ≥ 1`. The order `k` is left free because low
 moments of the gluon and sea densities diverge at small momentum fraction: the momentum moment is
 `k = 1`.
 
@@ -106,12 +108,6 @@ private lemma forall_mem_Ioc_mul_massNumber_iff (nuc : Nucleus) {p : ℝ → Pro
   simpa only [image_mul_left_Ioc (nuc.cast_massNumber_pos (α := ℝ)), mul_zero, mul_one] using
     (forall_mem_image (f := ((nuc.massNumber : ℝ) * ·)) (s := Ioc 0 1) (p := p)).symm
 
-/-- For `0 < x` and `b z < x` the momentum fraction `x / z` lies outside `(0, b]`. -/
-private lemma div_notMem_Ioc {b x z : ℝ} (hx : 0 < x) (h : b * z < x) : x / z ∉ Ioc 0 b := by
-  rintro ⟨h0, hb⟩
-  have hz : 0 < z := (div_pos_iff_of_pos_left hx).mp h0
-  exact h.not_ge ((div_le_iff₀ hz).mp hb)
-
 /-- **The nucleus does not enter the evolution equation.** For positively homogeneous kernels, as
 all kernels in normal form are, the per-nucleus densities solve the evolution equation on
 `x_A ∈ (0, 1]` exactly when the per-nucleon densities satisfy, at every `x ∈ (0, A]`,
@@ -142,8 +138,8 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flav
     · -- For `z < x_A` the parent momentum fraction `A x_A / z` is outside the support `(0, A]`.
       have hz : (nuc.massNumber : ℝ) * z < nuc.massNumber * xA :=
         mul_lt_mul_of_pos_left (not_le.mp h) hA
-      rw [f.perNucleon_eq_zero_of_notMem j _ Q2 (div_notMem_Ioc (mul_pos hA hxA) hz), zero_div,
-        mul_zero]
+      rw [f.perNucleon_eq_zero_of_notMem j _ Q2 (div_notMem_Ioc_of_mul_lt (mul_pos hA hxA) hz),
+        zero_div, mul_zero]
   have hrhs (i : Flavor) {xA : ℝ} (hxA : 0 < xA) (τ : ℝ) :
       dglapGeneratorRhsLogScale C αs f.perNucleus i xA τ =
         (nuc.massNumber : ℝ) ^ 2 * (αs (Real.exp τ) / (2 * Real.pi) *
@@ -182,7 +178,7 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff {fN : Pdf 
     have h0 (j : Flavor) : C i j (fun z => fN j (x / z) (Real.exp τ) / z) = 0 := by
       refine (hC i j fun z hz => ?_).trans (CoefficientFunctional.apply_zero_of_smul (hsmul i j))
       have hzx : 1 * z < x := (one_mul z).trans_lt (lt_of_le_of_lt hz h1)
-      rw [hfN j _ _ (div_notMem_Ioc hx.1 hzx), zero_div, Pi.zero_apply]
+      rw [hfN j _ _ (div_notMem_Ioc_of_mul_lt hx.1 hzx), zero_div, Pi.zero_apply]
     simp only [h0, Finset.sum_const_zero, mul_zero, hfN i x _ fun h => h1.not_ge h.2]
     exact hasDerivAt_const τ 0
 
@@ -386,21 +382,6 @@ end Moments
 The moment-space system is no longer a hypothesis here: it is `loMomentSystem c αs hα` for every
 nucleus and for the free nucleon, because all of them solve the equation of `loKernelMatrix c`. -/
 
-/-- Integrability of a moment integrand of the per-nucleus densities over `(0, 1]` gives that of the
-per-nucleon densities over `(0, A]`. -/
-private lemma intervalIntegrable_pow_mul_perNucleon (f : NuclearPdf nuc Flavor) {k : ℕ} {i : Flavor}
-    {Q : ℝ} (h : IntegrableOn (fun xA => xA ^ k * f.perNucleus i xA Q) (Ioc 0 1)) :
-    IntervalIntegrable (fun x => x ^ k * f.perNucleon i x Q) volume 0 nuc.massNumber := by
-  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
-  rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one] at h
-  have hcomp := IntervalIntegrable.comp_mul_left_iff
-    (f := fun x => x ^ k * f.perNucleon i x Q) (a := 0) (b := nuc.massNumber) hA
-  rw [zero_div, div_self hA] at hcomp
-  refine hcomp.mp ((h.const_mul ((nuc.massNumber : ℝ) ^ k / (nuc.massNumber : ℝ) ^ 2)).congr
-    fun x _ => ?_)
-  simp only [perNucleus_apply, mul_pow]
-  field_simp
-
 section LeadingOrder
 
 variable [Fintype Flavor] [DecidableEq Flavor] {c : QFT.QCD.ColorFactors} {αs : RunningCoupling}
@@ -409,8 +390,8 @@ variable [Fintype Flavor] [DecidableEq Flavor] {c : QFT.QCD.ColorFactors} {αs :
 solve the evolution equation of the leading-order kernels, the per-nucleon moments
 `∫_0^A x ^ n f_i^A(x, Q²) dx` of order `n ≥ k` at the scale `Q` are
 `momentEvolution (loMomentSystem c αs hα) n` applied to those at `Q0`. This operator is built from
-the anomalous dimensions and the coupling, so it is the same for every nucleus. The analytic
-hypotheses, at the order `k ≥ 1`, are those of
+the anomalous dimensions and the coupling, so it is the same for every nucleus. The coupling is
+continuous in the log scale, and the analytic hypotheses, at the order `k ≥ 1`, are those of
 `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`. -/
 theorem integral_pow_mul_perNucleon_eq_momentEvolution_loMomentSystem_mulVec
     (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
@@ -432,9 +413,10 @@ theorem integral_pow_mul_perNucleon_eq_momentEvolution_loMomentSystem_mulVec
 /-- **At leading order the nucleus enters only through the initial condition.** Let the densities
 of two nuclei solve the evolution equation of the leading-order kernels with the same coupling. If
 their per-nucleon densities agree almost everywhere at the scale `Q0`, for every flavour, then they
-agree almost everywhere at every scale. For both nuclei and at an order `k ≥ 1`, the moment
-integrands and the double integrals of `[1 / (1 - z)]₊` converge, and the moment integrand of the
-right-hand side is dominated locally uniformly in the scale. -/
+agree almost everywhere at every scale. The coupling is continuous in the log scale; for both
+nuclei and at an order `k ≥ 1`, the moment integrands and the double integrals of
+`[1 / (1 - z)]₊` converge, and the moment integrand of the right-hand side is dominated locally
+uniformly in the scale. -/
 theorem perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix {nuc' : Nucleus}
     (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
     {g : NuclearPdf nuc' (Species Flavor)}
@@ -459,10 +441,14 @@ theorem perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix {nuc
   perNucleon_ae_eq_of_isMomentSolution
     (fun _ hn => hf.isMomentSolution_momentVector_loKernelMatrix hα hk hn hfi hfp hfb)
     (fun _ hn => hg.isMomentSolution_momentVector_loKernelMatrix hα hk hn hgi hgp hgb) hQ0 hQ h0
-    (f.intervalIntegrable_pow_mul_perNucleon
-      (by simpa only [Real.exp_log hQ] using hfi i (Real.log Q)))
-    (g.intervalIntegrable_pow_mul_perNucleon
-      (by simpa only [Real.exp_log hQ] using hgi i (Real.log Q)))
+    (by
+      simpa only [mul_zero, mul_one, Real.exp_log hQ] using
+        (f.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
+          ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (hfi i (Real.log Q))))
+    (by
+      simpa only [mul_zero, mul_one, Real.exp_log hQ] using
+        (g.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
+          ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (hgi i (Real.log Q))))
 
 /-- **At leading order the absence of a nuclear modification is scale-independent.** Let the
 densities of a nucleus and of the free nucleon solve the evolution equation of the leading-order
@@ -493,16 +479,21 @@ theorem perNucleon_ae_eq_freeNucleon_of_isDGLAPGeneratorLogScaleEquation_loKerne
   perNucleon_ae_eq_freeNucleon_of_isMomentSolution hfN
     (fun _ hn => hf.isMomentSolution_momentVector_loKernelMatrix hα hk hn hfi hfp hfb)
     (fun _ hn => hN.isMomentSolution_momentVector_loKernelMatrix hα hk hn hNi hNp hNb) hQ0 hQ h0
-    (f.intervalIntegrable_pow_mul_perNucleon
-      (by simpa only [Real.exp_log hQ] using hfi i (Real.log Q)))
+    (by
+      simpa only [mul_zero, mul_one, Real.exp_log hQ] using
+        (f.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
+          ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (hfi i (Real.log Q))))
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr
       (by simpa only [Real.exp_log hQ] using hNi i (Real.log Q)))
 
-/-- **At leading order a modification ratio of one is scale-stable.** Under the hypotheses of
+/-- **At leading order, densities unmodified at one scale have modification ratio one almost
+everywhere on the support of the free-nucleon density.** Under the hypotheses of
 `perNucleon_ae_eq_freeNucleon_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix`, nuclear
 densities that agree with the free-nucleon ones almost everywhere at one scale have modification
 ratio `R_i^A(x, Q²) = 1` at every scale, at almost every momentum fraction at which the
-free-nucleon density does not vanish. -/
+free-nucleon density does not vanish. As in
+`ae_modificationRatio_eq_one_of_ne_zero_of_isMomentSolution`, a ratio of one at the scale `Q0`
+would not be enough. -/
 theorem ae_modificationRatio_eq_one_of_ne_zero_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix
     (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
     {fN : Pdf (Species Flavor)} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)

@@ -107,8 +107,9 @@ converges absolutely as a double integral over the unit square. That holds for e
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   solve that system.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`: the moments of
-  order `n ≥ k ≥ 1` of a solution for the leading-order kernels solve `loMomentSystem`, under
-  integrability and domination hypotheses at the order `k` alone.
+  order `n ≥ k ≥ 1` of a solution for the leading-order kernels solve `loMomentSystem`, for a
+  coupling continuous in the log scale and under integrability and domination hypotheses at the
+  order `k` alone.
 
 ## References
 
@@ -749,13 +750,13 @@ theorem loMomentSystem_alphaSLogScale {αs : RunningCoupling}
 
 variable {c} in
 /-- **The moments of a solution of the leading-order equation solve the leading-order moment-space
-system.** Let `f` solve the generator equation of `loKernelMatrix c`, and let `k ≥ 1`. Suppose that
-at every log scale the moment integrands `x ^ k f_j(x)` are integrable on `(0, 1]`, the Mellin
-integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `k + 1`, and `x ^ k` times the
-right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally
-uniformly in the scale. Then for every `n ≥ k` the `n`-th moment vector of `f` solves
-`loMomentSystem c αs hα` at index `n`. The hypotheses at `k` give those at `n`, because
-`x ^ n ≤ x ^ k` on `(0, 1]`. -/
+system.** Let `f` solve the generator equation of `loKernelMatrix c` with a running coupling `αs`
+such that `τ ↦ αs(e^τ)` is continuous, and let `k ≥ 1`. Suppose that at every log scale the moment
+integrands `x ^ k f_j(x)` are integrable on `(0, 1]`, the Mellin integrands of
+`[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `k + 1`, and `x ^ k` times the right-hand side is
+dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale.
+Then for every `n ≥ k` the `n`-th moment vector of `f` solves `loMomentSystem c αs hα` at index
+`n`. The hypotheses at `k` give those at `n`, because `x ^ n ≤ x ^ k` on `(0, 1]`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix
     [Fintype Flavor] {αs : RunningCoupling} (hα : Continuous fun τ => αs (Real.exp τ))
     {f : Species Flavor → ℝ → ℝ → ℝ}

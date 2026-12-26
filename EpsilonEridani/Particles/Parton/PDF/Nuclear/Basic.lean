@@ -57,6 +57,9 @@ in `(0, 1]`, and the two round trips are the identity.
 * `NuclearPdf.perNucleus_ofPerNucleus`, `NuclearPdf.ofPerNucleus_perNucleus`,
   `NuclearPdf.perNucleus_injective`: the two conventions determine each other.
 * `NuclearPdf.integral_comp_mul_mul_perNucleus`: the rescaling lemma for an arbitrary weight.
+* `NuclearPdf.intervalIntegrable_comp_mul_mul_perNucleus_iff`: the same rescaling for
+  integrability, with `NuclearPdf.intervalIntegrable_perNucleus_iff` for the densities themselves
+  and `NuclearPdf.intervalIntegrable_pow_mul_perNucleus_iff` for the moment integrands.
 * `NuclearPdf.pow_mul_mellinMoment_perNucleus`: the Mellin moments of the per-nucleus densities
   in terms of the per-nucleon moment integrals over `(0, A]`.
 * `NuclearPdf.mellinMoment_zero_perNucleus`, `NuclearPdf.mellinMoment_one_perNucleus`: the
@@ -234,20 +237,42 @@ theorem integral_comp_mul_mul_perNucleus (w : ℝ → ℝ) (i : Flavor) (Q2 a b 
     intervalIntegral.integral_const_mul, hcomp]
   field_simp
 
+/-- **The rescaling lemma for integrability.** For every weight `w`, integrability of
+`w(A x_A) F_i^A(x_A, Q²)` on an interval of nuclear momentum fractions corresponds to integrability
+of `w(x) f_i^A(x, Q²)` on the rescaled interval of per-nucleon momentum fractions. -/
+theorem intervalIntegrable_comp_mul_mul_perNucleus_iff (w : ℝ → ℝ) (i : Flavor) (Q2 a b : ℝ) :
+    IntervalIntegrable (fun xA => w (nuc.massNumber * xA) * f.perNucleus i xA Q2)
+        MeasureTheory.volume a b ↔
+      IntervalIntegrable (fun x => w x * f.perNucleon i x Q2) MeasureTheory.volume
+        (nuc.massNumber * a) (nuc.massNumber * b) := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
+  have hcomp := IntervalIntegrable.comp_mul_left_iff
+    (f := fun x => w x * f.perNucleon i x Q2)
+    (a := nuc.massNumber * a) (b := nuc.massNumber * b) hA
+  simp only [mul_div_cancel_left₀ _ hA] at hcomp
+  rw [← hcomp]
+  simp only [perNucleus_apply, mul_left_comm _ ((nuc.massNumber : ℝ) ^ 2), intervalIntegrable_iff,
+    MeasureTheory.IntegrableOn,
+    MeasureTheory.integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (pow_ne_zero 2 hA))]
+
 /-- Integrability of a flavour density on an interval of nuclear momentum fractions corresponds
 to integrability on the rescaled interval of per-nucleon momentum fractions. -/
 theorem intervalIntegrable_perNucleus_iff (i : Flavor) (Q2 a b : ℝ) :
     IntervalIntegrable (fun xA => f.perNucleus i xA Q2) MeasureTheory.volume a b ↔
       IntervalIntegrable (fun x => f.perNucleon i x Q2) MeasureTheory.volume
         (nuc.massNumber * a) (nuc.massNumber * b) := by
+  simpa only [one_mul] using f.intervalIntegrable_comp_mul_mul_perNucleus_iff (fun _ => 1) i Q2 a b
+
+/-- Integrability of a moment integrand of the per-nucleus densities on an interval of nuclear
+momentum fractions corresponds to that of the per-nucleon densities on the rescaled interval. -/
+theorem intervalIntegrable_pow_mul_perNucleus_iff (n : ℕ) (i : Flavor) (Q2 a b : ℝ) :
+    IntervalIntegrable (fun xA => xA ^ n * f.perNucleus i xA Q2) MeasureTheory.volume a b ↔
+      IntervalIntegrable (fun x => x ^ n * f.perNucleon i x Q2) MeasureTheory.volume
+        (nuc.massNumber * a) (nuc.massNumber * b) := by
   have hA : (nuc.massNumber : ℝ) ≠ 0 := by simp
-  have hcomp := IntervalIntegrable.comp_mul_left_iff
-    (f := fun x => f.perNucleon i x Q2)
-    (a := nuc.massNumber * a) (b := nuc.massNumber * b) hA
-  simp only [mul_div_cancel_left₀ _ hA] at hcomp
-  rw [← hcomp]
-  simp only [perNucleus_apply, intervalIntegrable_iff, MeasureTheory.IntegrableOn,
-    MeasureTheory.integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (pow_ne_zero 2 hA))]
+  rw [← f.intervalIntegrable_comp_mul_mul_perNucleus_iff (· ^ n)]
+  simp only [mul_pow, mul_assoc, intervalIntegrable_iff, MeasureTheory.IntegrableOn,
+    MeasureTheory.integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (pow_ne_zero n hA))]
 
 /-- The Mellin moments of the per-nucleus densities, in terms of the per-nucleon moment
 integrals over `(0, A]`: `Aⁿ ∫_0^1 x_Aⁿ F_i^A(x_A, Q²) dx_A = A ∫_0^A xⁿ f_i^A(x, Q²) dx`. -/
