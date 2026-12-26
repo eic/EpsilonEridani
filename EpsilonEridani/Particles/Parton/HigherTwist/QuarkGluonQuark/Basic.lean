@@ -635,6 +635,37 @@ theorem regularQuarkGluonQuarkCorrelator_add_spin (A' : Module.End ℂ Dirac)
     funext (quarkGluonQuarkLightConeProfile_add_spin W ρ ψ A F f i v u A'),
     lightConeFourier_add _ _ h h', mul_add]
 
+/-- The light-cone profile is linear in a finite combination of spin insertions. -/
+theorem quarkGluonQuarkLightConeProfile_sum_smul_spin {κ : Type*} (s : Finset κ) (z : κ → ℂ)
+    (Γ : κ → Module.End ℂ Dirac) (l : ℝ × ℝ) :
+    quarkGluonQuarkLightConeProfile W ρ ψ (∑ k ∈ s, z k • Γ k) F f i v u l =
+      ∑ k ∈ s, z k * quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i v u l := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons k s hk ih => simp [ih]
+
+/-- The light-cone profile of a finite combination of spin insertions with integrable profiles is
+integrable. -/
+theorem integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin {κ : Type*} (s : Finset κ)
+    (z : κ → ℂ) {Γ : κ → Module.End ℂ Dirac}
+    (h : ∀ k ∈ s, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i v u)) :
+    Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (∑ k ∈ s, z k • Γ k) F f i v u) := by
+  rw [funext (quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i v u s z Γ)]
+  exact integrable_finsetSum _ fun k hk => (h k hk).const_mul _
+
+/-- The correlator is linear in a finite combination of spin insertions. -/
+theorem regularQuarkGluonQuarkCorrelator_sum_smul_spin {κ : Type*} (s : Finset κ) (z : κ → ℂ)
+    {Γ : κ → Module.End ℂ Dirac}
+    (h : ∀ k, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i v u)) (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelator W ρ ψ (∑ k ∈ s, z k • Γ k) F f i v u
+        (integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i v u s z
+          fun k _ => h k) x₁ x₂ =
+      ∑ k ∈ s, z k * regularQuarkGluonQuarkCorrelator W ρ ψ (Γ k) F f i v u (h k) x₁ x₂ := by
+  simp only [regularQuarkGluonQuarkCorrelator_def,
+    funext (quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i v u s z Γ),
+    lightConeFourier_finsetSum s _ _ fun k _ => (h k).const_mul (z k), lightConeFourier_const_mul,
+    Finset.mul_sum, mul_left_comm]
+
 /-- The light-cone profile of the zero spin insertion is integrable, being zero. -/
 theorem integrable_quarkGluonQuarkLightConeProfile_zero_spin :
     Integrable (quarkGluonQuarkLightConeProfile W ρ ψ 0 F f i v u) := by
@@ -852,6 +883,19 @@ theorem regularQuarkGluonQuarkCorrelatorMatrix_smul_spin (z : ℂ)
       z • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ := by
   ext a b
   exact regularQuarkGluonQuarkCorrelator_smul_spin W ρ ψ A F f i (us a) (us b) (h a b) z x₁ x₂
+
+/-- The helicity matrix is linear in a finite combination of spin insertions. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_sum_smul_spin {κ : Type*} (s : Finset κ)
+    (z : κ → ℂ) {Γ : κ → Module.End ℂ Dirac}
+    (h : ∀ k a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (Γ k) F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (∑ k ∈ s, z k • Γ k) F f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i
+          (us a) (us b) s z fun k _ => h k a b) x₁ x₂ =
+      ∑ k ∈ s, z k • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (Γ k) F f i us (h k) x₁ x₂ := by
+  ext a b
+  simpa [Matrix.sum_apply] using regularQuarkGluonQuarkCorrelator_sum_smul_spin W ρ ψ F f i
+    (us a) (us b) s z (fun k => h k a b) x₁ x₂
 
 /-- Rescaling the field-strength insertion rescales the helicity matrix. -/
 @[simp]

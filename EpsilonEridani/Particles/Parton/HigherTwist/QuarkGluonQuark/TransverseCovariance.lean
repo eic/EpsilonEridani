@@ -25,10 +25,11 @@ the combination `∑ⱼ R_{ij}` of the original trilocals with insertion `S† A
 index `j` (`quarkGluonQuarkTrilocal_transverseIsometry`).
 
 For a finite family of states of momentum `p`, such as the two helicity states of a nucleon, the
-correlators form a matrix (`regularQuarkGluonQuarkCorrelatorMatrix`). When the isometry maps the
-family to itself through a matrix `s`, the helicity matrix obeys
+correlators form a matrix (`regularQuarkGluonQuarkCorrelatorMatrix`). The isometry carries it to a
+family of momentum `p'` with the same plus component, combined through a matrix `s`, and the
+helicity matrices `Φ` and `Φ'` of the two families obey
 
-`s† Φⁱ[A] s = ∑ⱼ R_{ij} Φʲ[S† A S]`
+`s† Φ'ⁱ[A] s = ∑ⱼ R_{ij} Φʲ[S† A S]`
 
 at the same momentum fractions
 (`conjTranspose_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul`).
@@ -106,8 +107,9 @@ theorem quarkGluonQuarkTrilocal_transverseIsometry (L₁ L₂ : TMD.LinkPath) (n
   -- Keep the matrix entries of `R` complex, so that the linear maps commute with them.
   simp [-transverseIsometryMatrix_apply, hL, hF, Fin.sum_univ_two]
 
-variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p : Lorentz.Vector}
-  {ι : Type*} [Fintype ι] {i : Fin 2} {us us' : ι → MomentumEigenstate T p} {s : Matrix ι ι ℂ}
+variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p p' : Lorentz.Vector}
+  {ι : Type*} [Fintype ι] {i : Fin 2} {us : ι → MomentumEigenstate T p}
+  {us' : ι → MomentumEigenstate T p'} {s : Matrix ι ι ℂ}
   (hF : ∀ x, F' 0 i (κ x) = κ (∑ j, transverseIsometryMatrix R i j • F 0 j x))
   (hU : ∀ a, U (us a).val = ∑ m, s m a • (us' m).val)
 
@@ -135,8 +137,11 @@ theorem sum_conj_mul_mul_quarkGluonQuarkLightConeProfile (a b : ι) (l : ℝ × 
 /-- **Transverse covariance of the helicity matrix.** Let an isometry `R` of the transverse plane
 act on the states through a matrix `s`. The helicity matrix `Φ'` of the correlator in the
 transformed background and that of the original one, `Φ`, satisfy
-`s† Φ'ⁱ[A] s = ∑ⱼ R_{ij} Φʲ[S† A S]` at the same momentum fractions `x₁` and `x₂`. -/
+`s† Φ'ⁱ[A] s = ∑ⱼ R_{ij} Φʲ[S† A S]` at the same momentum fractions `x₁` and `x₂`. The momenta
+`p'` and `p` of the two families, related by `R` in applications, need only have equal plus
+components. -/
 theorem conjTranspose_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul
+    (hp : plusComponent p' = plusComponent p)
     (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W' ρ ψ' A F' f i (us' a) (us' b)))
     (h : ∀ j a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint S * (A * S)) F f
       j (us a) (us b))) (x₁ x₂ : ℝ) :
@@ -153,7 +158,7 @@ theorem conjTranspose_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul
   simp only [lightConeFourier_finsetSum _ _ _ fun k _ => (h' _ k).const_mul _,
     lightConeFourier_const_mul] at key
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.sum_apply, Matrix.smul_apply,
-    regularQuarkGluonQuarkCorrelatorMatrix_apply, regularQuarkGluonQuarkCorrelator_def,
+    regularQuarkGluonQuarkCorrelatorMatrix_apply, regularQuarkGluonQuarkCorrelator_def, hp,
     Complex.star_def, smul_eq_mul, Finset.sum_mul]
   rw [Finset.sum_comm]
   calc _ = (4 * (Real.pi : ℂ) ^ 2)⁻¹ * ∑ m, ∑ k, conj (s m a) * s k b *

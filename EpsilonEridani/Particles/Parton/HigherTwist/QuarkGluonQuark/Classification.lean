@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 public import EpsilonEridani.Particles.Parton.HigherTwist.QuarkGluonQuark.TransverseCovariance
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightFrontParity
 public import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
+import EpsilonEridani.Relativity.PauliMatrices.VectorMatrixOp
 
 /-!
 # The quark-gluon-quark correlators of a nucleon at twist three
@@ -122,7 +123,8 @@ private theorem vectorMatrix_mul_mul_vectorMatrix (n : Transverse) (M : Matrix (
         ((n 0 : ℂ) + n 1 * Complex.I) ^ 2 * M 0 1,
         ((n 0 : ℂ) - n 1 * Complex.I) * (n 0 + n 1 * Complex.I) * M 0 0] := by
   have h : s[n] = !![0, (n 0 : ℂ) - n 1 * Complex.I; (n 0 : ℂ) + n 1 * Complex.I, 0] := by
-    simp [vectorMatrix_eq_matrix]
+    rw [← vectorMatrixOp_ofReal, vectorMatrixOp_eq_matrix]
+    simp [mul_comm]
   rw [h, Matrix.eta_fin_two M, Matrix.mul_fin_two, Matrix.mul_fin_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> ring
@@ -414,30 +416,85 @@ end Parametrizes
 
 end QuarkGluonQuarkFunctions
 
+section Reflection
+
+/-! ### The reflection laws of the helicity matrices -/
+
+variable {us : Fin 2 → MomentumEigenstate T p} {n : Transverse} {U : H →ₗ[ℂ] H} {κ : C ≃ₗᵢ[ℂ] C}
+  {θ : G →* G} {i : Fin 2} (hρ : ∀ g c, ρ (θ g) (κ c) = κ (ρ g c))
+  (hW : ∀ a b, W (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) a)
+    (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) b) = θ (W a b))
+  (hψ : ∀ a w ℓ, ψ f (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) a) (U w) ℓ =
+    κ (QuarkSpinor.endLift (transverseReflectionSpin n) (ψ f a w) ℓ))
+  (hF : ∀ x, F 0 i (κ x) = κ (∑ j, B[n] i j • F 0 j x))
+  (hU : ∀ a, U (us a).val = ∑ m, s[n] m a • (us m).val)
+
+include hρ hW hψ hF hU
+
 /-- **Light-front parity of the nucleon helicity matrix.** In a theory invariant under the
 reflection of the transverse plane in the line normal to `n`, which acts on the helicity states by
-`n · σ`, conjugation of the helicity matrix by `n · σ` reflects the transverse index and transforms
-the spin insertion by congruence with the spin matrix of the reflection. -/
-theorem vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul
-    {us : Fin 2 → MomentumEigenstate T p} {n : Transverse} {U : H →ₗ[ℂ] H} {κ : C ≃ₗᵢ[ℂ] C}
-    {θ : G →* G} {i : Fin 2} (hρ : ∀ g c, ρ (θ g) (κ c) = κ (ρ g c))
-    (hW : ∀ a b, W (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) a)
-      (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) b) = θ (W a b))
-    (hψ : ∀ a w ℓ, ψ f (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) a) (U w) ℓ =
-      κ (QuarkSpinor.endLift (transverseReflectionSpin n) (ψ f a w) ℓ))
-    (hF : ∀ x, F 0 i (κ x) = κ (∑ j, B[n] i j • F 0 j x))
-    (hU : ∀ a, U (us a).val = ∑ m, s[n] m a • (us m).val) (A : Module.End ℂ Dirac)
-    (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
-    (h : ∀ j a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ
-      (chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n)) F f j
-      (us a) (us b))) (x₁ x₂ : ℝ) :
-    s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h' x₁ x₂ * s[n] =
-      ∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ
-        (chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n)) F f j us
-        (h j) x₁ x₂ := by
+`n · σ`, conjugation of the helicity matrix by `n · σ` reflects the transverse index and replaces
+the spin insertion `A` by its congruence `A'` with the spin matrix of the reflection. -/
+theorem vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul {A A' : Module.End ℂ Dirac}
+    (hA : chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n) = A')
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (h' : ∀ j a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A' F f j (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ * s[n] =
+      ∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A' F f j us (h' j) x₁ x₂ := by
+  subst hA
   have key := conjTranspose_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul ρ A f _ U
-    (transverseReflectionSpin n) κ θ hρ hW hψ hF hU h' h x₁ x₂
+    (transverseReflectionSpin n) κ θ hρ hW hψ hF hU rfl h h' x₁ x₂
   rwa [conjTranspose_vectorMatrix] at key
+
+/-- The reflection law of the helicity matrices with the Dirac structure `γ⁺`: they form a
+transverse vector. -/
+theorem vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_vector_mul (hn : ‖n‖ = 1)
+    (hV : ∀ i a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ Γᵥ F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γᵥ F f i us (hV i) x₁ x₂ * s[n] =
+      ∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γᵥ F f j us (hV j) x₁ x₂ :=
+  vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul hρ hW hψ hF hU (by
+    rw [← vectorSpinInsertion_apply, transverseReflectionSpin_congr_vectorSpinInsertion hn,
+      transverseIsometry_ofLightFront, map_zero]) (hV i) hV x₁ x₂
+
+/-- The reflection law of the helicity matrices with the Dirac structure `γ⁺γ⁵`: they form a
+transverse axial vector. -/
+theorem vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_axial_mul (hn : ‖n‖ = 1)
+    (hA : ∀ i a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ Γₐ F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₐ F f i us (hA i) x₁ x₂ * s[n] =
+      -∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₐ F f j us (hA j) x₁ x₂ := by
+  rw [vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul hρ hW hψ hF hU
+    (A' := (-1 : ℂ) • Γₐ) (by
+      rw [← mul_assoc (gamma _) (gammaMatrix _), ← vectorSpinInsertion_apply,
+        transverseReflectionSpin_congr_axialSpinInsertion hn, transverseIsometry_ofLightFront,
+        map_zero, neg_one_smul]) (hA i) fun j a b =>
+          integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f j _ _ (hA j a b) _]
+  simp only [regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f _ us _ (hA _),
+    neg_one_smul, _root_.smul_neg, Finset.sum_neg_distrib]
+
+/-- The reflection law of the helicity matrices with the Dirac structures `iσ^{t+}γ⁵`: they form a
+transverse two-tensor, up to a sign. -/
+theorem vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_tensor_mul (hn : ‖n‖ = 1)
+    (hT : ∀ t i a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ Γₜ[t] F f i (us a) (us b)))
+    (t : Fin 2) (x₁ x₂ : ℝ) :
+    s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₜ[t] F f i us (hT t i) x₁ x₂ * s[n] =
+      -∑ j, ∑ k, (B[n] i j * B[n] t k) •
+        regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₜ[k] F f j us (hT k j) x₁ x₂ := by
+  rw [vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul hρ hW hψ hF hU
+    (A' := ∑ k, -B[n] t k • Γₜ[k]) (by
+      rw [transverseReflectionSpin_congr_sigmaMatrix_single_mul_gamma5 hn,
+        transverseIsometry_ofLightFront, map_zero]) (hT t i) fun j a b =>
+          integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f j _ _ _ _
+            fun k _ => hT k j a b]
+  simp only [regularQuarkGluonQuarkCorrelatorMatrix_sum_smul_spin W ρ ψ F f _ us _ _
+    fun k => hT k _, Fin.sum_univ_two]
+  module
+
+end Reflection
+
+/-! ### The classification -/
 
 section Classification
 
@@ -466,47 +523,16 @@ theorem existsUnique_quarkGluonQuarkFunctions
     (hT : ∀ t i a b,
       Integrable (quarkGluonQuarkLightConeProfile W ρ ψ Γₜ[t] F f i (us a) (us b))) :
     ∃! D : QuarkGluonQuarkFunctions, D.Parametrizes us hV hA hT := by
-  -- The law of parity for an insertion `A` with known congruent insertion `A'`.
-  have law {n : Transverse} (hn : ‖n‖ = 1) {A A' : Module.End ℂ Dirac}
-      (e : chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n) = A')
-      (i : Fin 2)
-      (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
-      (h' : ∀ j a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A' F f j (us a) (us b)))
-      (x₁ x₂ : ℝ) :
-      s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ * s[n] =
-        ∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A' F f j us (h' j) x₁ x₂ := by
-    subst e
-    exact vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul (hρ n hn) (hW n hn) (hψ n hn)
-      (hF n hn i) (hU n hn) A h h' x₁ x₂
-  have hv (x₁ x₂ : ℝ) := (spinHalf_vector_reflection_covariant_iff fun i =>
-    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γᵥ F f i us (hV i) x₁ x₂).1 fun n hn i =>
-      law hn (by
-        rw [← vectorSpinInsertion_apply, transverseReflectionSpin_congr_vectorSpinInsertion hn,
-          transverseIsometry_ofLightFront, map_zero]) i (hV i) hV x₁ x₂
-  have ha (x₁ x₂ : ℝ) := (spinHalf_axial_reflection_covariant_iff fun i =>
-    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₐ F f i us (hA i) x₁ x₂).1 fun n hn i => by
-      rw [law hn (A' := (-1 : ℂ) • Γₐ) (by
-        rw [← mul_assoc (gamma _) (gammaMatrix _), ← vectorSpinInsertion_apply,
-          transverseReflectionSpin_congr_axialSpinInsertion hn, transverseIsometry_ofLightFront,
-          map_zero, neg_one_smul]) i (hA i) fun j a b =>
-            integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f j _ _ (hA j a b) _]
-      simp only [regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f _ us _ (hA _),
-        Fin.sum_univ_two]
-      module
+  have hv (x₁ x₂ : ℝ) := (spinHalf_vector_reflection_covariant_iff _).1 fun n hn i =>
+    vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_vector_mul (hρ n hn) (hW n hn)
+      (hψ n hn) (hF n hn i) (hU n hn) hn hV x₁ x₂
+  have ha (x₁ x₂ : ℝ) := (spinHalf_axial_reflection_covariant_iff _).1 fun n hn i =>
+    vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_axial_mul (hρ n hn) (hW n hn)
+      (hψ n hn) (hF n hn i) (hU n hn) hn hA x₁ x₂
   have ht (x₁ x₂ : ℝ) := (spinHalf_tensor_reflection_covariant_iff fun i t =>
-    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₜ[t] F f i us (hT t i) x₁ x₂).1
-      fun n hn i t => by
-      have hsmul (k j a b : Fin 2) := integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F
-        f j _ _ (hT k j a b) (-B[n] t k)
-      rw [law hn (A' := -B[n] t 0 • Γₜ[0] + -B[n] t 1 • Γₜ[1]) (by
-        rw [transverseReflectionSpin_congr_sigmaMatrix_single_mul_gamma5 hn,
-          transverseIsometry_ofLightFront, map_zero, Fin.sum_univ_two]) i (hT t i) fun j a b =>
-            integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ _ F f j _ _ (hsmul 0 j a b) _
-              (hsmul 1 j a b)]
-      simp only [regularQuarkGluonQuarkCorrelatorMatrix_add_spin W ρ ψ _ F f _ us _ (hsmul 0 _)
-        (hsmul 1 _), regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f _ us _ (hT _ _),
-        Fin.sum_univ_two]
-      module
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₜ[t] F f i us (hT t i) x₁ x₂).1 fun n hn i t =>
+      vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_tensor_mul (hρ n hn) (hW n hn)
+        (hψ n hn) (hF n hn i) (hU n hn) hn hT t x₁ x₂
   choose FFT hFFT using hv
   choose GFT hGFT using ha
   choose HFU HFL hHF using ht
@@ -531,15 +557,12 @@ theorem integrable_quarkGluonQuarkLightConeProfile_leadingTwistPart {i : Fin 2}
     Integrable (quarkGluonQuarkLightConeProfile W ρ ψ (gamma (Sum.inl 0) *
       leadingTwistPart (LinearMap.BilinForm.LightConeBasis.minkowskiAxis 2) Γ) F f i v u) := by
   obtain ⟨v', a, τ, hΓ⟩ := GTMD.exists_leadingTwistPart_minkowskiAxis_two_eq Γ
-  simp only [hΓ, Fin.sum_univ_two, mul_add, mul_smul_comm]
-  have hs {A : Module.End ℂ Dirac}
-      (h : Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u)) (z : ℂ) :=
-    integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ A F f i v u h z
-  have ha {A A' : Module.End ℂ Dirac}
-      (h : Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i v u))
-      (h' : Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A' F f i v u)) :=
-    integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ A F f i v u h A' h'
-  exact ha (ha (hs hV _) (hs hA _)) (ha (hs (hT 0) _) (hs (hT 1) _))
+  simp only [hΓ, mul_add, Finset.mul_sum, mul_smul_comm]
+  exact integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ _ F f i v u
+    (integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ _ F f i v u
+      (integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i v u hV _) _
+      (integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i v u hA _)) _
+    (integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i v u _ _ fun t _ => hT t)
 
 /-- **Completeness.** The quark-gluon-quark correlator `\bar{ψ}₊ Γ F^{+i} ψ₊` of two good quark
 fields, whose spin insertion is `γ⁰ P₋ Γ P₊`
@@ -567,28 +590,25 @@ theorem regularQuarkGluonQuarkCorrelatorMatrix_leadingTwistPart_eq {ι : Type*}
       v • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γᵥ F f i us hV x₁ x₂ +
         a • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₐ F f i us hA x₁ x₂ +
         ∑ t, τ t • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γₜ[t] F f i us (hT t) x₁ x₂ := by
-  have hsV (a b : ι) := integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i _ _
-    (hV a b) v
+  have hsV (m k : ι) := integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i _ _
+    (hV m k) v
   have hsA (m k : ι) := integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F f i _ _
     (hA m k) a
-  have hsT (t : Fin 2) (a b : ι) := integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ _ F
-    f i _ _ (hT t a b) (τ t)
   have e : gamma (Sum.inl 0) *
       leadingTwistPart (LinearMap.BilinForm.LightConeBasis.minkowskiAxis 2) Γ =
-        v • Γᵥ + a • Γₐ + (τ 0 • Γₜ[0] + τ 1 • Γₜ[1]) := by
-    simp only [hΓ, Fin.sum_univ_two, mul_add, mul_smul_comm]
-  rw [← regularQuarkGluonQuarkCorrelatorMatrix_congr_spin W ρ ψ _ F f i us e, Fin.sum_univ_two,
+        v • Γᵥ + a • Γₐ + ∑ t, τ t • Γₜ[t] := by
+    simp only [hΓ, mul_add, Finset.mul_sum, mul_smul_comm]
+  -- Exchange the insertion for its expansion, then use linearity term by term.
+  rw [← regularQuarkGluonQuarkCorrelatorMatrix_congr_spin W ρ ψ _ F f i us e,
     regularQuarkGluonQuarkCorrelatorMatrix_add_spin W ρ ψ _ F f i us _
-      (fun a b => integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ _ F f i _ _ (hsV a b) _
-        (hsA a b))
-      (fun a b => integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ _ F f i _ _ (hsT 0 a b)
-        _ (hsT 1 a b)),
+      (fun m k => integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ _ F f i _ _ (hsV m k) _
+        (hsA m k))
+      (fun m k => integrable_quarkGluonQuarkLightConeProfile_sum_smul_spin W ρ ψ F f i _ _ _ _
+        fun t _ => hT t m k),
     regularQuarkGluonQuarkCorrelatorMatrix_add_spin W ρ ψ _ F f i us _ hsV hsA,
-    regularQuarkGluonQuarkCorrelatorMatrix_add_spin W ρ ψ _ F f i us _ (hsT 0) (hsT 1),
-    regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f i us _ hV,
-    regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f i us _ hA,
-    regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f i us _ (hT 0),
-    regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f i us _ (hT 1)]
+    regularQuarkGluonQuarkCorrelatorMatrix_sum_smul_spin W ρ ψ F f i us _ _ hT]
+  simp only [regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f i us _ hV,
+    regularQuarkGluonQuarkCorrelatorMatrix_smul_spin W ρ ψ _ F f i us _ hA]
 
 end Completeness
 

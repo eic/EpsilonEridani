@@ -866,6 +866,15 @@ lemma transverseIsometry_apply (R : E² ≃ₗᵢ[ℝ] E²) (p : Lorentz.Vector 
     transverseIsometry R p =
       ofLightFront (plusComponent p) (minusComponent p) (R (transversePart p)) := (rfl)
 
+/-- A purely transverse four-vector, expanded in the two transverse axes. -/
+theorem ofLightFront_zero_zero_eq_sum (v : E²) :
+    ofLightFront 0 0 v = ∑ k, v k • ofLightFront 0 0 (EuclideanSpace.single k 1) := by
+  apply ext_lightFront
+  · simp [Fin.sum_univ_two]
+  · simp [Fin.sum_univ_two]
+  · ext k
+    fin_cases k <;> simp [Fin.sum_univ_two]
+
 /-- In light-front components a transverse isometry acts on the transverse part alone. -/
 @[simp]
 lemma transverseIsometry_ofLightFront (R : E² ≃ₗᵢ[ℝ] E²) (a b : ℝ) (kT : E²) :

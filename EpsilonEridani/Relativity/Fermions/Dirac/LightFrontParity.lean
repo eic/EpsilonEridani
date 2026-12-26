@@ -206,20 +206,12 @@ theorem transverseReflectionSpin_congr_sigmaMatrix_single_mul_gamma5
       ∑ k, -transverseIsometryMatrix ((ℝ ∙ n)ᗮ.reflection) t k • (gamma (Sum.inl 0) *
         (c • sigmaMatrix (ofLightFront 0 0 (EuclideanSpace.single k 1))
           (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) w) * gamma5)) := by
-  -- The reflected axis, expanded in the two axes.
-  have he : ofLightFront 0 0 ((ℝ ∙ n)ᗮ.reflection (EuclideanSpace.single t 1)) =
-      ∑ k, (ℝ ∙ n)ᗮ.reflection (EuclideanSpace.single t 1) k •
-        ofLightFront 0 0 (EuclideanSpace.single k 1) := by
-    apply ext_lightFront
-    · simp [Fin.sum_univ_two]
-    · simp [Fin.sum_univ_two]
-    · ext k
-      fin_cases k <;> simp [Fin.sum_univ_two]
   have hB (k : Fin 2) : transverseIsometryMatrix ((ℝ ∙ n)ᗮ.reflection) t k =
       ((ℝ ∙ n)ᗮ.reflection (EuclideanSpace.single t 1) k : ℝ) := by
     rw [← transverseIsometryMatrix_apply]
     exact congrFun₂ (transpose_transverseIsometryMatrix_reflection _) k t
-  rw [transverseReflectionSpin_congr_sigmaMatrix_mul_gamma5 hn, transverseIsometry_ofLightFront, he]
+  rw [transverseReflectionSpin_congr_sigmaMatrix_mul_gamma5 hn, transverseIsometry_ofLightFront,
+    ofLightFront_zero_zero_eq_sum ((ℝ ∙ n)ᗮ.reflection _)]
   simp only [Fin.sum_univ_two, hB, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
     ← Complex.coe_smul, _root_.smul_add, add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
   module

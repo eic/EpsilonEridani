@@ -37,7 +37,6 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.sum_pauliMatrix_inr_mul_self`: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`.
 * `PauliMatrix.vectorMatrix_add`, `PauliMatrix.vectorMatrix_smul`: `a · σ` is real-linear in `a`.
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
-* `PauliMatrix.vectorMatrix_eq_matrix`: the entries of `a · σ`.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
 * `PauliMatrix.trace_half_smul_one_add_vectorMatrix`,
@@ -126,13 +125,6 @@ theorem vectorMatrix_sub (a b : Fin 3 → ℝ) :
     vectorMatrix (a - b) = vectorMatrix a - vectorMatrix b := by
   rw [sub_eq_add_neg, vectorMatrix_add, vectorMatrix_neg, ← sub_eq_add_neg]
 
-/-- The Pauli vector `a · σ` as an explicit matrix. -/
-theorem vectorMatrix_eq_matrix (a : Fin 3 → ℝ) :
-    vectorMatrix a = !![(a 2 : ℂ), a 0 - a 1 * Complex.I; a 0 + a 1 * Complex.I, -a 2] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [vectorMatrix, Fin.sum_univ_three, pauliMatrix, sub_eq_add_neg]
-
 /-- The Pauli vector `a · σ` is Hermitian. -/
 @[simp]
 theorem conjTranspose_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a)ᴴ = vectorMatrix a := by
@@ -144,7 +136,7 @@ theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) =
   simp [vectorMatrix, Fin.sum_univ_three]
 
 /-- The matrix `(1 + a · σ) / 2`, the density matrix of a spin-half state of spin vector `a` when
-`‖a‖ ≤ 1`, has trace one. -/
+`a · a ≤ 1`, has trace one. -/
 theorem trace_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ) :
     trace ((1 / 2 : ℂ) • (1 + vectorMatrix a)) = 1 := by
   simp
