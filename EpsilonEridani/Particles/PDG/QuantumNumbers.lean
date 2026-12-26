@@ -57,6 +57,21 @@ inductive Reported (α : Type*) where
   | unknown
   deriving DecidableEq
 
+/-- The single doubled spin a spin field reports. A lower bound reports none. -/
+def Spin.twoJ? : Spin → Option ℕ
+  | .exact twoJ => some twoJ
+  | .atLeast _ => none
+
+/-- The single doubled isospin an isospin field reports. A pair of labels reports none. -/
+def Isospin.twoI? : Isospin → Option ℕ
+  | .exact twoI => some twoI
+  | .pair _ _ => none
+
+/-- The value a field reports. A question mark reports none. -/
+def Reported.value? {α : Type*} : Reported α → Option α
+  | .value a => some a
+  | .unknown => none
+
 /-- Text of the six quantum-number columns. SQLite NULL is represented by the empty string. -/
 structure RawFields where
   /-- Spin (`quantum_j`). -/
@@ -173,6 +188,17 @@ where
     | c :: cs => (decode (c :: cs)).map some
 
 end
+
+@[simp] theorem Spin.twoJ?_eq_some_iff {s : Spin} {j : ℕ} : s.twoJ? = some j ↔ s = .exact j := by
+  cases s <;> simp [Spin.twoJ?]
+
+@[simp] theorem Isospin.twoI?_eq_some_iff {t : Isospin} {i : ℕ} :
+    t.twoI? = some i ↔ t = .exact i := by
+  cases t <;> simp [Isospin.twoI?]
+
+@[simp] theorem Reported.value?_eq_some_iff {α : Type*} {r : Reported α} {a : α} :
+    r.value? = some a ↔ r = .value a := by
+  cases r <;> simp [Reported.value?]
 
 private theorem parseOptional_eq_none_iff {α : Type} {decode : List Char → Option α}
     {s : String} {a : Option α} (h : parse.parseOptional decode s.toList = some a) :
