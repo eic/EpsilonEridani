@@ -63,6 +63,8 @@ converges absolutely as a double integral over the unit square. That holds for e
 * `IsDGLAPGeneratorLogScaleEquation C αs f`: the family `f` solves the evolution equation of the
   generator of `C` in the log scale on `0 < x ≤ 1`. It is direction-free: the spacelike and the
   timelike evolution differ only in the kernel matrix `C`.
+* `loMomentSystem c αs hα`: the moment-space system of the leading-order kernels, with the
+  flavour-blind matrix of the four anomalous dimensions and the coupling `τ ↦ αs(e^τ)`.
 
 ## Main results
 
@@ -104,6 +106,9 @@ converges absolutely as a double integral over the unit square. That holds for e
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   solve that system.
+* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`: the moments of
+  order `n ≥ k ≥ 1` of a solution for the leading-order kernels solve `loMomentSystem`, under
+  integrability and domination hypotheses at the order `k` alone.
 
 ## References
 
@@ -710,6 +715,82 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
   rw [← hvalue]
   simp only [momentVector_apply]
   exact hA.ofReal_comp
+
+section LeadingOrder
+
+variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
+
+/-- The leading-order moment-space system on the parton species for the running coupling `αs`,
+continuous in the log scale. Its matrix at the index `N` of the moments `∫₀¹ x ^ N f(x) dx` is the
+flavour-blind matrix of the anomalous dimensions `γ_qq`, `γ_qg`, `γ_gq` and `γ_gg` at the Mellin
+index `N + 1`. It depends only on the colour factors and the coupling. -/
+noncomputable def loMomentSystem (αs : RunningCoupling)
+    (hα : Continuous fun τ => αs (Real.exp τ)) : DglapMomentSystem (Species Flavor) where
+  gamma N := flavorBlindMatrix (gammaQQ c (N + 1)) (gammaQG c (N + 1)) (gammaGQ c (N + 1))
+    (gammaGG c (N + 1))
+  alphaSLogScale τ := αs (Real.exp τ)
+  alphaSLogScale_continuous := hα
+
+/-- The anomalous-dimension matrix of `loMomentSystem`. -/
+@[simp]
+theorem loMomentSystem_gamma {αs : RunningCoupling} (hα : Continuous fun τ => αs (Real.exp τ))
+    (N : ℂ) :
+    (loMomentSystem (Flavor := Flavor) c αs hα).gamma N =
+      flavorBlindMatrix (gammaQQ c (N + 1)) (gammaQG c (N + 1)) (gammaGQ c (N + 1))
+        (gammaGG c (N + 1)) :=
+  (rfl)
+
+/-- The log-scale coupling of `loMomentSystem`. -/
+@[simp]
+theorem loMomentSystem_alphaSLogScale {αs : RunningCoupling}
+    (hα : Continuous fun τ => αs (Real.exp τ)) :
+    (loMomentSystem (Flavor := Flavor) c αs hα).alphaSLogScale = fun τ => αs (Real.exp τ) :=
+  (rfl)
+
+variable {c} in
+/-- **The moments of a solution of the leading-order equation solve the leading-order moment-space
+system.** Let `f` solve the generator equation of `loKernelMatrix c`, and let `k ≥ 1`. Suppose that
+at every log scale the moment integrands `x ^ k f_j(x)` are integrable on `(0, 1]`, the Mellin
+integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `k + 1`, and `x ^ k` times the
+right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally
+uniformly in the scale. Then for every `n ≥ k` the `n`-th moment vector of `f` solves
+`loMomentSystem c αs hα` at index `n`. The hypotheses at `k` give those at `n`, because
+`x ^ n ≤ x ^ k` on `(0, 1]`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix
+    [Fintype Flavor] {αs : RunningCoupling} (hα : Continuous fun τ => αs (Real.exp τ))
+    {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f) {k n : ℕ} (hk : 1 ≤ k)
+    (hkn : k ≤ n) (hint : ∀ j τ, IntegrableOn (fun x => x ^ k * f j x (Real.exp τ)) (Ioc 0 1))
+    (hplus : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+      (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x ^ k * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x) :
+    IsMomentSolution (loMomentSystem c αs hα) n (momentVector f n) := by
+  have hre : ((k : ℂ) + 1).re ≤ ((n : ℂ) + 1).re := by
+    simpa only [Complex.add_re, Complex.natCast_re, Complex.one_re, add_le_add_iff_right,
+      Nat.cast_le] using hkn
+  have hconv (j : Species Flavor) (τ : ℝ) :
+      Convolution.MellinDisConvergent (fun x => f j x (Real.exp τ)) ((n : ℂ) + 1) :=
+    (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint j τ)).of_re_le_re hre
+  refine hf.isMomentSolution_momentVector (loMomentSystem_alphaSLogScale c hα)
+    (fun j τ => Convolution.mellinDisConvergent_natCast_add_one_iff.mp (hconv j τ))
+    (fun i τ => ?_) fun τ => ?_
+  · obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
+    refine ⟨ε, hε, bound, hb, ?_⟩
+    filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
+    refine le_trans ?_ (hx s hs)
+    rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n),
+      abs_of_nonneg (pow_nonneg hx01.1.le k)]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hx01.1.le hx01.2 hkn) (abs_nonneg _)
+  · have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
+    have h := mellinDis_dglapGenerator_loKernelMatrix_natCast c (n := n + 1)
+      (Nat.succ_le_succ (hk.trans hkn)) (fun t => by rw [hcast]; exact hconv t τ) fun t => by
+        rw [hcast]
+        exact CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus t τ) hre
+    simpa only [hcast, loMomentSystem_gamma] using h
+
+end LeadingOrder
 
 end Equation
 

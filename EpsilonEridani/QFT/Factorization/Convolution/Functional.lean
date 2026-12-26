@@ -56,6 +56,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.measurable_plusConvolveIntegrand`: for measurable `f` (and `K`),
   `mellinTestFunction f x z` and the Mellin integrand of `[K]₊ ⊗ f` are jointly measurable in
   `(x, z)`.
+* `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re`: if the Mellin integrand
+  of `[K]₊ ⊗ f` is integrable on the unit square at `N`, then so it is at every `M` with
+  `Re N ≤ Re M`.
 * `CoefficientFunctional.cpow_mul_convolve_plusFunctional`: for `x ∈ (0, 1]`, the Mellin
   integrand `x ^ (N - 1) ([K]₊ ⊗ f) (x)` is the integral over `z ∈ (0, 1]` of
   `plusConvolveIntegrand K f N (x, z)`.
@@ -627,6 +630,25 @@ theorem measurable_plusConvolveIntegrand {K f : ℝ → ℝ} (hK : Measurable K)
   have := measurable_mellinTestFunction hf
   simp only [funext (plusConvolveIntegrand_apply K f N)]
   fun_prop
+
+/-- If the Mellin integrand of `[K]₊ ⊗ f` is integrable on the unit square at `N`, then so it is
+at every `M` with `Re N ≤ Re M`, since `x ^ (M - N)` is bounded on `(0, 1]`. -/
+theorem integrableOn_plusConvolveIntegrand_of_re_le_re {K f : ℝ → ℝ} {N M : ℂ}
+    (h : IntegrableOn (plusConvolveIntegrand K f N) (Ioc 0 1 ×ˢ Ioc 0 1)) (hNM : N.re ≤ M.re) :
+    IntegrableOn (plusConvolveIntegrand K f M) (Ioc 0 1 ×ˢ Ioc 0 1) := by
+  have hs : MeasurableSet (Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1) :=
+    measurableSet_Ioc.prod measurableSet_Ioc
+  have hm : Measurable fun p : ℝ × ℝ => (p.1 : ℂ) ^ (M - N) := by fun_prop
+  refine (integrableOn_congr_fun (fun p hp => ?_) hs).mp
+    (Integrable.bdd_mul (c := 1) h hm.aestronglyMeasurable
+      (ae_restrict_of_forall_mem hs fun p hp => ?_))
+  · have hp0 : (p.1 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hp.1.1.ne'
+    simp only [plusConvolveIntegrand_apply]
+    rw [← mul_assoc, ← Complex.cpow_add _ _ hp0]
+    congr 2
+    ring
+  · rw [Complex.norm_cpow_eq_rpow_re_of_pos hp.1.1]
+    exact Real.rpow_le_one hp.1.1.le hp.1.2 (by rw [Complex.sub_re]; exact sub_nonneg.mpr hNM)
 
 /-- The Mellin integrand `x ^ (N - 1) ([K]₊ ⊗ f) (x)` of the plus-distribution convolution at a
 point `x` of `(0, 1]` is the integral over `z ∈ (0, 1]` of the joint integrand
