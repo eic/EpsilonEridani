@@ -74,6 +74,8 @@ object.
   index is the complex integral `∫₀¹ K z (z ^ (σ - 1) - 1) dz` at `N = σ`;
   `EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one` is its case `∫₀¹ (z ^ (σ - 1) - 1) / (1 - z) dz`
   for `[1 / (1 - z)]₊`.
+* `EpsilonEridani.re_integral_mul_cpow_sub_one_sub_one_nonpos`: for `K ≥ 0` almost everywhere and
+  `1 ≤ Re N`, the moment `∫₀¹ K z (z ^ (N - 1) - 1) dz` of `[K]₊` has non-positive real part.
 * `EpsilonEridani.ofReal_plusOneMinus_rpow_sub_one_eq_neg_complexHarmonic`: at every real index
   `σ > 0` the moment of `[1 / (1 - z)]₊` is the continued harmonic sum,
   `⟨[1 / (1 - z)]₊, z ^ (σ - 1)⟩ = -S₁(σ - 1)`, extending `plusOneMinus_pow` off the integers.
@@ -446,6 +448,22 @@ theorem ofReal_plusFunctional_rpow_sub_one (K : ℝ → ℝ) (σ : ℝ) :
   rw [uIcc_of_le zero_le_one] at hz
   simp only [Real.one_rpow, Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_one,
     Complex.ofReal_cpow hz.1]
+
+/-- For a kernel `K` non-negative almost everywhere on `(0, 1]` and `1 ≤ Re N`, the moment
+`∫₀¹ K z (z ^ (N - 1) - 1) dz` of `[K]₊` has non-positive real part. -/
+theorem re_integral_mul_cpow_sub_one_sub_one_nonpos {K : ℝ → ℝ} {N : ℂ}
+    (hK : ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ K z) (hN : 1 ≤ N.re) :
+    (∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)).re ≤ 0 := by
+  rw [intervalIntegral.integral_of_le zero_le_one]
+  by_cases hint : IntegrableOn (fun z : ℝ => (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) (Ioc 0 1)
+  · rw [← RCLike.re_eq_complex_re, ← integral_re hint]
+    refine integral_nonpos_of_ae ?_
+    filter_upwards [hK, ae_restrict_mem measurableSet_Ioc] with z hKz hz
+    have h1 : ((z : ℂ) ^ (N - 1)).re ≤ 1 := (Complex.re_le_norm _).trans <| by
+      rw [Complex.norm_cpow_eq_rpow_re_of_pos hz.1]
+      exact Real.rpow_le_one hz.1.le hz.2 (by simpa using hN)
+    simpa using mul_nonpos_of_nonneg_of_nonpos hKz (sub_nonpos.2 h1)
+  · rw [integral_undef hint, Complex.zero_re]
 
 /-- **The moments of `[1 / (1 - z)]₊` at a real index.** The pairing with `z ^ (σ - 1)` is the
 complex integral `∫₀¹ (z ^ (σ - 1) - 1) / (1 - z) dz` at the real point `N = σ`: the case

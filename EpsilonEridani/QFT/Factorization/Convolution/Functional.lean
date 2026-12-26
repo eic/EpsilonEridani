@@ -73,8 +73,6 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.mellinDis_convolve_plusOneMinus` and
   `CoefficientFunctional.mellinDisConvergent_convolve_plusOneMinus` are the case
   `[1 / (1 - z)]₊`, with moment `∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz`.
-* `Convolution.re_integral_mul_cpow_sub_one_sub_one_nonpos`: for `K ≥ 0` almost everywhere and
-  `1 ≤ Re N`, the moment `∫₀¹ K z (z ^ (N - 1) - 1) dz` of `[K]₊` has non-positive real part.
 * `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`:
   the integrability hypothesis holds for every density `x ^ (-α) g x` with `g` Lipschitz on
   `(0, 1]` and `α < Re N`, for a kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)`
@@ -311,22 +309,6 @@ theorem mellinDis_mellinTestFunction (f : ℝ → ℝ) {z : ℝ} (hz : z ∈ Ioc
   congr 1
   simp [Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hz.1.ne'), Complex.cpow_neg,
     Complex.inv_cpow, Complex.arg_ofReal_of_nonneg hz.1.le, Real.pi_ne_zero.symm, div_eq_inv_mul]
-
-/-- For a kernel `K` non-negative almost everywhere on `(0, 1]` and `1 ≤ Re N`, the moment
-`∫₀¹ K z (z ^ (N - 1) - 1) dz` of `[K]₊` has non-positive real part. -/
-theorem re_integral_mul_cpow_sub_one_sub_one_nonpos {K : ℝ → ℝ} {N : ℂ}
-    (hK : ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ K z) (hN : 1 ≤ N.re) :
-    (∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)).re ≤ 0 := by
-  rw [intervalIntegral.integral_of_le zero_le_one]
-  by_cases hint : IntegrableOn (fun z : ℝ => (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) (Ioc 0 1)
-  · rw [← RCLike.re_eq_complex_re, ← integral_re hint]
-    refine integral_nonpos_of_ae ?_
-    filter_upwards [hK, ae_restrict_mem measurableSet_Ioc] with z hKz hz
-    have h1 : ((z : ℂ) ^ (N - 1)).re ≤ 1 := (Complex.re_le_norm _).trans <| by
-      rw [Complex.norm_cpow_eq_rpow_re_of_pos hz.1]
-      exact Real.rpow_le_one hz.1.le hz.2 (by simpa using hN)
-    simpa using mul_nonpos_of_nonneg_of_nonpos hKz (sub_nonpos.2 h1)
-  · rw [integral_undef hint, Complex.zero_re]
 
 end Convolution
 
