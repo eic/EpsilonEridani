@@ -88,6 +88,10 @@ converges absolutely as a double integral over the unit square. That holds for e
   quark flavours `card Flavor`, the singlet sector evolves by `γ^S(n)`.
 * `dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector`: every non-singlet
   combination evolves by `γ_qq(n)`, with no gluon mixing.
+* `dependsOn_flavorBlindMatrix_pairing`, `flavorBlindMatrix_pairing_apply_smul`,
+  `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
+  kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
+  subtractive where the defining integrals converge.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
   linearity for the leading-order kernels, and
@@ -242,25 +246,62 @@ theorem loKernelMatrix_def :
       flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing :=
   (rfl)
 
+/-- Every entry of the flavour-blind matrix of four kernels in normal form depends only on the
+values of the test function on `(0, 1]`. -/
+theorem dependsOn_flavorBlindMatrix_pairing (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
+    DependsOn (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
+      (Ioc 0 1) :=
+  flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
+    (p := fun (C : CoefficientFunctional) (_ : ℝ) => DependsOn C (Ioc 0 1)) (fun _ _ _ => rfl)
+    Pqq.dependsOn_pairing Pqg.dependsOn_pairing Pgq.dependsOn_pairing Pgg.dependsOn_pairing s t
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form is homogeneous on
+arbitrary test functions. -/
+theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor)
+    (a : ℝ) (φ : ℝ → ℝ) :
+    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (a • φ) =
+      a * flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ :=
+  flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
+    (p := fun (C : CoefficientFunctional) (_ : ℝ) => C (a • φ) = a * C φ) (mul_zero a).symm
+    (Pqq.pairing_apply_smul a φ) (Pqg.pairing_apply_smul a φ)
+    (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
+functions against which the regular parts are integrable and whose integrands against
+`[1 / (1 - z)]₊` converge. -/
+theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t : Species Flavor)
+    {φ ψ : ℝ → ℝ}
+    (hqqφ : IntervalIntegrable (fun z => Pqq.regular z * φ z) volume 0 1)
+    (hqqψ : IntervalIntegrable (fun z => Pqq.regular z * ψ z) volume 0 1)
+    (hqgφ : IntervalIntegrable (fun z => Pqg.regular z * φ z) volume 0 1)
+    (hqgψ : IntervalIntegrable (fun z => Pqg.regular z * ψ z) volume 0 1)
+    (hgqφ : IntervalIntegrable (fun z => Pgq.regular z * φ z) volume 0 1)
+    (hgqψ : IntervalIntegrable (fun z => Pgq.regular z * ψ z) volume 0 1)
+    (hggφ : IntervalIntegrable (fun z => Pgg.regular z * φ z) volume 0 1)
+    (hggψ : IntervalIntegrable (fun z => Pgg.regular z * ψ z) volume 0 1)
+    (hφ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
+      flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
+        flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
+  flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
+    (p := fun (C : CoefficientFunctional) (_ : ℝ) => C (φ - ψ) = C φ - C ψ) (sub_zero 0).symm
+    (Pqq.pairing_apply_sub hqqφ hqqψ hφ hψ) (Pqg.pairing_apply_sub hqgφ hqgψ hφ hψ)
+    (Pgq.pairing_apply_sub hgqφ hgqψ hφ hψ) (Pgg.pairing_apply_sub hggφ hggψ hφ hψ) s t
+
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/
 theorem dependsOn_loKernelMatrix (s t : Species Flavor) :
     DependsOn (loKernelMatrix c s t) (Ioc 0 1) := by
   rw [loKernelMatrix_def]
-  exact flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
-    (p := fun (C : CoefficientFunctional) (_ : ℝ) => DependsOn C (Ioc 0 1)) (fun _ _ _ => rfl)
-    (pqq c).dependsOn_pairing (pqg c).dependsOn_pairing (pgq c).dependsOn_pairing
-    (pgg c).dependsOn_pairing s t
+  exact dependsOn_flavorBlindMatrix_pairing _ _ _ _ s t
 
 /-- Every entry of the leading-order kernel matrix is homogeneous on arbitrary test functions. -/
 @[simp]
 theorem loKernelMatrix_apply_smul (s t : Species Flavor) (a : ℝ) (φ : ℝ → ℝ) :
     loKernelMatrix c s t (a • φ) = a * loKernelMatrix c s t φ := by
   rw [loKernelMatrix_def]
-  exact flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
-    (p := fun (C : CoefficientFunctional) (_ : ℝ) => C (a • φ) = a * C φ) (mul_zero a).symm
-    ((pqq c).pairing_apply_smul a φ) ((pqg c).pairing_apply_smul a φ)
-    ((pgq c).pairing_apply_smul a φ) ((pgg c).pairing_apply_smul a φ) s t
+  exact flavorBlindMatrix_pairing_apply_smul _ _ _ _ s t a φ
 
 /-- Every entry of the leading-order kernel matrix is subtractive on test functions `φ` for which
 `φ z / z` is integrable on `[0, 1]` and the integrand against `[1 / (1 - z)]₊` converges. -/
@@ -271,16 +312,13 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
     (hψ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
   rw [loKernelMatrix_def]
-  exact flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
-    (p := fun (C : CoefficientFunctional) (_ : ℝ) => C (φ - ψ) = C φ - C ψ) (sub_zero 0).symm
-    ((pqq c).pairing_apply_sub (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
-      (intervalIntegrable_pqq_regular_mul c hψ.of_div_id) hφ' hψ')
-    ((pqg c).pairing_apply_sub (intervalIntegrable_pqg_regular_mul c hφ.of_div_id)
-      (intervalIntegrable_pqg_regular_mul c hψ.of_div_id) hφ' hψ')
-    ((pgq c).pairing_apply_sub (intervalIntegrable_pgq_regular_mul c hφ)
-      (intervalIntegrable_pgq_regular_mul c hψ) hφ' hψ')
-    ((pgg c).pairing_apply_sub (intervalIntegrable_pgg_regular_mul c hφ)
-      (intervalIntegrable_pgg_regular_mul c hψ) hφ' hψ') s t
+  exact flavorBlindMatrix_pairing_apply_sub s t
+    (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
+    (intervalIntegrable_pqq_regular_mul c hψ.of_div_id)
+    (intervalIntegrable_pqg_regular_mul c hφ.of_div_id)
+    (intervalIntegrable_pqg_regular_mul c hψ.of_div_id)
+    (intervalIntegrable_pgq_regular_mul c hφ) (intervalIntegrable_pgq_regular_mul c hψ)
+    (intervalIntegrable_pgg_regular_mul c hφ) (intervalIntegrable_pgg_regular_mul c hψ) hφ' hψ'
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
 density into one with a convergent Mellin transform at an index `N` at which the regular parts and

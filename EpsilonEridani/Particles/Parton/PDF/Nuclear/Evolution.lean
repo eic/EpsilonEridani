@@ -43,7 +43,7 @@ satisfies it in its per-nucleus variable `x_A = x / A`, through `NuclearPdf.perN
   the free-nucleon ones almost everywhere at one scale, they do so at every such scale
   (`perNucleon_ae_eq_freeNucleon_of_isMomentSolution`), and every modification ratio is one at
   almost every momentum fraction where the free-nucleon density does not vanish
-  (`modificationRatio_ae_eq_one_of_isMomentSolution`).
+  (`ae_modificationRatio_eq_one_of_ne_zero_of_isMomentSolution`).
 
 ## Scope of the statements
 
@@ -94,17 +94,15 @@ private lemma forall_mem_Ioc_mul_massNumber_iff (nuc : Nucleus) {p : ℝ → Pro
   simpa only [image_mul_left_Ioc (nuc.cast_massNumber_pos (α := ℝ)), mul_zero, mul_one] using
     (forall_mem_image (f := ((nuc.massNumber : ℝ) * ·)) (s := Ioc 0 1) (p := p)).symm
 
-/-- **The nucleus does not enter the evolution equation.** For kernels that depend only on the
-values of the test function on `(-∞, 1]` and are positively homogeneous, as all kernels in normal
-form are, the per-nucleus densities solve the evolution equation on `x_A ∈ (0, 1]` exactly when
-the per-nucleon densities satisfy, at every `x ∈ (0, A]`,
+/-- **The nucleus does not enter the evolution equation.** For positively homogeneous kernels, as
+all kernels in normal form are, the per-nucleus densities solve the evolution equation on
+`x_A ∈ (0, 1]` exactly when the per-nucleon densities satisfy, at every `x ∈ (0, A]`,
 
 `∂f_i^A(x, Q²) / ∂ log Q² = (αs(Q²) / 2π) ∑_j ⟨C_ij, z ↦ f_j^A(x / z, Q²) / z⟩`.
 
 The right-hand side does not mention the nucleus: the mass number is only the end of the support
 of `f^A`. -/
 theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flavor)
-    (hC : ∀ i j, DependsOn (C i j) (Iic 1))
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ) :
     IsDGLAPGeneratorLogScaleEquation C αs f.perNucleus ↔
       ∀ i, ∀ x ∈ Ioc (0 : ℝ) nuc.massNumber, ∀ τ,
@@ -119,7 +117,7 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flav
         (nuc.massNumber : ℝ) ^ 2 *
           C i j fun z => f.perNucleon j (nuc.massNumber * xA / z) Q2 / z := by
     rw [CoefficientFunctional.convolve_def, ← hsmul i j _ hA2]
-    refine hC i j fun z _ => ?_
+    refine congrArg (C i j) (funext fun z => ?_)
     simp only [mellinTestFunction_eq_ite, perNucleus_apply, Pi.smul_apply, smul_eq_mul]
     split_ifs with h
     · rw [mul_div_assoc, mul_div_assoc]
@@ -149,36 +147,27 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff {fN : Pdf 
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ) :
     IsDGLAPGeneratorLogScaleEquation C αs (ofFreeNucleon nuc fN hfN).perNucleus ↔
       IsDGLAPGeneratorLogScaleEquation C αs fN := by
-  have hA2 : (0 : ℝ) < (nuc.massNumber : ℝ) ^ 2 := by
-    have := nuc.cast_massNumber_pos (α := ℝ)
-    positivity
-  have hrhs (i : Flavor) {xA : ℝ} (hxA : xA ∈ Ioc (0 : ℝ) 1) (τ : ℝ) :
-      dglapGeneratorRhsLogScale C αs (ofFreeNucleon nuc fN hfN).perNucleus i xA τ =
-        (nuc.massNumber : ℝ) ^ 2 *
-          dglapGeneratorRhsLogScale C αs fN i (nuc.massNumber * xA) τ := by
-    have hconv (j : Flavor) := CoefficientFunctional.convolve_const_mul_comp_mul (hsmul i j)
-      (fun y hy => hfN j y (Real.exp τ) fun h => hy.not_ge h.2) nuc.one_le_cast_massNumber hA2
-      hxA.1
-    simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply, perNucleus_apply,
-      ofFreeNucleon_perNucleon, hconv, ← Finset.mul_sum]
-    ring
-  simp only [isDGLAPGeneratorLogScaleEquation_iff]
-  refine forall_congr' fun i => Iff.trans (forall₃_congr fun xA hxA τ => ?_)
-    ((forall_mem_Ioc_mul_massNumber_iff nuc (p := fun x => ∀ τ, HasDerivAt
-      (fun s => fN i x (Real.exp s)) (dglapGeneratorRhsLogScale C αs fN i x τ) τ)).trans
-      ⟨fun h x hx => h x ⟨hx.1, hx.2.trans nuc.one_le_cast_massNumber⟩, fun h x hx τ => ?_⟩)
-  · simp only [hrhs i hxA, perNucleus_apply, ofFreeNucleon_perNucleon,
-      hasDerivAt_const_mul_const_mul_iff hA2.ne']
-  · rcases le_or_gt x 1 with h1 | h1
-    · exact h x ⟨hx.1, h1⟩ τ
-    · -- Beyond `x = 1` both sides of the equation vanish.
-      have h0 : dglapGeneratorRhsLogScale C αs fN i x τ = 0 := by
-        simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
-          CoefficientFunctional.convolve_of_one_lt (hC i _)
-            (CoefficientFunctional.apply_zero_of_smul (hsmul i _)) _ h1,
-          Finset.sum_const_zero, mul_zero]
-      simp only [h0, hfN i x _ fun h => h1.not_ge h.2]
-      exact hasDerivAt_const τ 0
+  -- The free nucleon is a nucleus with `A = 1`, so both sides are the per-nucleon equation of
+  -- `fN`, on `(0, A]` and on `(0, 1]`.
+  have hp := isDGLAPGeneratorLogScaleEquation_perNucleus_iff (αs := αs)
+    (ofFreeNucleon Nucleus.proton fN hfN) hsmul
+  simp only [perNucleus_eq_perNucleon_of_massNumber_eq_one _ Nucleus.proton_massNumber,
+    ofFreeNucleon_perNucleon, Nucleus.proton_massNumber, Nat.cast_one] at hp
+  rw [isDGLAPGeneratorLogScaleEquation_perNucleus_iff _ hsmul, hp]
+  simp only [ofFreeNucleon_perNucleon]
+  refine forall_congr' fun i => ⟨fun h x hx => h x ⟨hx.1, hx.2.trans nuc.one_le_cast_massNumber⟩,
+    fun h x hx τ => ?_⟩
+  rcases le_or_gt x 1 with h1 | h1
+  · exact h x ⟨hx.1, h1⟩ τ
+  · -- Beyond `x = 1` both sides of the equation vanish: for `z ≤ 1` the parent momentum fraction
+    -- `x / z` is outside the support `(0, 1]`.
+    have h0 (j : Flavor) : C i j (fun z => fN j (x / z) (Real.exp τ) / z) = 0 := by
+      refine (hC i j fun z hz => ?_).trans (CoefficientFunctional.apply_zero_of_smul (hsmul i j))
+      have hxz : x / z ∉ Ioc (0 : ℝ) 1 := fun h' => h1.not_ge <|
+        ((div_le_one ((div_pos_iff_of_pos_left hx.1).mp h'.1)).mp h'.2).trans hz
+      rw [hfN j _ _ hxz, zero_div, Pi.zero_apply]
+    simp only [h0, Finset.sum_const_zero, mul_zero, hfN i x _ fun h => h1.not_ge h.2]
+    exact hasDerivAt_const τ 0
 
 /-- **The difference theorem.** If the densities of a nucleus and of the free nucleon evolve with
 the same kernels `C` and coupling, then so does the nuclear modification `δf_i^A = f_i^A - f_i^N`,
@@ -351,11 +340,15 @@ theorem perNucleon_ae_eq_freeNucleon_of_isMomentSolution {f : NuclearPdf nuc Fla
       (by simpa only [ofFreeNucleon_perNucleon] using h0) hfi
       (by simpa only [Nucleus.proton_massNumber, Nat.cast_one, ofFreeNucleon_perNucleon] using hNi)
 
-/-- **A modification ratio of one is scale-independent.** Under the hypotheses of
+/-- **Densities unmodified at one scale have modification ratio one almost everywhere on the support
+of the free-nucleon density.** Under the hypotheses of
 `perNucleon_ae_eq_freeNucleon_of_isMomentSolution`, nuclear densities that agree with the
-free-nucleon ones at one scale have modification ratio `R_i^A(x, Q²) = 1` at every other scale, at
-almost every momentum fraction at which the free-nucleon density does not vanish. -/
-theorem modificationRatio_ae_eq_one_of_isMomentSolution {f : NuclearPdf nuc Flavor}
+free-nucleon ones almost everywhere at one scale have modification ratio `R_i^A(x, Q²) = 1` at
+every scale at which their `k`-th moments converge, at almost every momentum fraction at which the
+free-nucleon density does not vanish. A ratio of one at the scale `Q0` wherever `f_i^N` does not
+vanish would not be enough: it leaves `f_i^A` unconstrained where `f_i^N` vanishes, in particular
+on `1 < x ≤ A`. -/
+theorem ae_modificationRatio_eq_one_of_ne_zero_of_isMomentSolution {f : NuclearPdf nuc Flavor}
     {fN : Pdf Flavor} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) {k : ℕ}
     (hf : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector f.perNucleus n))
     (hN : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector fN n))

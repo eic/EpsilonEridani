@@ -85,9 +85,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   they are homogeneous on arbitrary test functions.
 * `Convolution.mellinTestFunction_mul`: dilation of the test function, for `0 < z`,
   `mellinTestFunction f x (z * w) = z⁻¹ * mellinTestFunction f (x / z) w`.
-  `Convolution.mellinTestFunction_const_mul_comp_mul`,
-  `CoefficientFunctional.convolve_const_mul_comp_mul`: for a density vanishing above `1`,
-  rescaling the momentum fraction by `a ≥ 1` in the density rescales it in the convolution.
+  `Convolution.mellinTestFunction_const_mul_comp_mul`: for a density vanishing above `1`,
+  rescaling the momentum fraction by `a ≥ 1` in the density rescales it in the test function.
   `Convolution.mellinTestFunction_sub`: the test function is subtractive in the density.
   `Convolution.mellinTestFunction_sum`: the test function is additive in the density, so
   `CoefficientFunctional.convolve_finsetSum_right`: the convolution with a functional additive on
@@ -1040,16 +1039,6 @@ theorem convolve_of_one_lt {D : CoefficientFunctional} (hD : DependsOn D (Iic 1)
     (hD0 : D 0 = 0) (f : ℝ → ℝ) {x : ℝ} (hx : 1 < x) : convolve D f x = 0 := by
   rw [convolve_def]
   exact (hD fun w hw => mellinTestFunction_of_lt f (lt_of_le_of_lt hw hx)).trans hD0
-
-/-- **Dilation covariance of the convolution.** If `f` vanishes above `1`, then for `1 ≤ a` the
-convolution at `0 < x` of a positively homogeneous coefficient functional with the rescaled
-density `y ↦ b * f (a * y)`, `0 < b`, is `b` times the convolution with `f` at `a * x`. The
-functional only sees ratios of momentum fractions, so it does not see the rescaling. -/
-theorem convolve_const_mul_comp_mul {C : CoefficientFunctional}
-    (hC : ∀ c : ℝ, 0 < c → ∀ φ, C (c • φ) = c * C φ) {f : ℝ → ℝ} (hf : ∀ y, 1 < y → f y = 0)
-    {a b x : ℝ} (ha : 1 ≤ a) (hb : 0 < b) (hx : 0 < x) :
-    convolve C (fun y => b * f (a * y)) x = b * convolve C f (a * x) := by
-  rw [convolve_def, mellinTestFunction_const_mul_comp_mul hf ha b hx, hC b hb, convolve_def]
 
 /-- **The product of coefficient functionals convolves as an iterated convolution**,
 `(C ⋆ D) ⊗ f = C ⊗ (D ⊗ f)`. The left factor `C` only has to depend on the values of the test
