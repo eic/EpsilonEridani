@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Physlib.Relativity.Tensors.RealTensor.Velocity.Basic
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
 /-!
 # Extensions of the basic API of four-velocities
@@ -15,6 +17,10 @@ public import Physlib.Relativity.Tensors.RealTensor.Velocity.Basic
   `Velocity.zero_timeComponent`. It is why the generalised boost taking a velocity `u` to rest
   (`EpsilonEridani.Relativity.LorentzGroup.Boosts.GeneralizedExtensions`) maps `u` to a vector
   with no spatial part.
+* `Vector.velocity P` is the four-velocity `P / √(P²)` of a time-like vector `P` of positive energy
+  (`Vector.sqrt_minkowskiProduct_self_smul_velocity`), defined for every `P` through Physlib's chart
+  `Velocity.ofSpatialPart` of the four-velocities, and measurable in `P`
+  (`Vector.measurable_velocity`).
 -/
 
 public section
@@ -33,4 +39,38 @@ lemma zero_spatialPart {d : ℕ} : (0 : Velocity d).val.spatialPart = 0 := by
   exact Vector.spatialPart_basis_sum_inl i
 
 end Velocity
+
+namespace Vector
+
+/-- The four-velocity with spatial part `P⃗ / √(P²)`. For a time-like vector `P` of positive energy
+it is `P / √(P²)`, see `sqrt_minkowskiProduct_self_smul_velocity`. -/
+noncomputable def velocity {d : ℕ} (P : Vector d) : Velocity d :=
+  Velocity.ofSpatialPart ((√⟪P, P⟫ₘ)⁻¹ • P.spatialPart)
+
+/-- Defining expression for `velocity`. -/
+lemma velocity_def {d : ℕ} (P : Vector d) :
+    P.velocity = Velocity.ofSpatialPart ((√⟪P, P⟫ₘ)⁻¹ • P.spatialPart) := (rfl)
+
+/-- A time-like vector `P` of positive energy is `√(P²)` times its four-velocity. -/
+lemma sqrt_minkowskiProduct_self_smul_velocity {d : ℕ} {P : Vector d}
+    (hPP : 0 < ⟪P, P⟫ₘ) (hP0 : 0 < P.timeComponent) : √⟪P, P⟫ₘ • P.velocity.val = P := by
+  have hm : 0 < √⟪P, P⟫ₘ := Real.sqrt_pos.2 hPP
+  have hu : (√⟪P, P⟫ₘ)⁻¹ • P ∈ Velocity d := by
+    refine Velocity.mem_iff.mpr ⟨?_, ?_⟩
+    · rw [minkowskiProduct_smul_self, inv_pow, Real.sq_sqrt hPP.le, inv_mul_cancel₀ hPP.ne']
+    · simp only [apply_smul]
+      exact mul_pos (inv_pos.mpr hm) hP0
+  have h := Velocity.ofSpatialPart_spatialPart ⟨_, hu⟩
+  rw [spatialPart_smul, ← velocity_def] at h
+  rw [h, smul_smul, mul_inv_cancel₀ hm.ne', one_smul]
+
+/-- The four-velocity of a vector depends measurably on the vector. -/
+@[fun_prop]
+lemma measurable_velocity {d : ℕ} : Measurable fun P : Vector d => P.velocity.val := by
+  have hchart : Continuous fun p : EuclideanSpace ℝ (Fin d) => (Velocity.ofSpatialPart p).val :=
+    continuous_subtypeVal.comp Velocity.continuous_ofSpatialPart
+  simp only [velocity_def]
+  exact hchart.measurable.comp (by fun_prop)
+
+end Vector
 end Lorentz
