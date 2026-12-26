@@ -30,8 +30,6 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
   spectators is a stabilizer element, for non-null spectators of determinant one by
   `LinearMap.BilinForm.det_reflection_comp_reflection`.
 - `exists_half_turn`: two orthogonal spectators are both reversed by such an element.
-- `exists_reflection_swap`: two orthogonal spectators of equal norm are exchanged by a reflection
-  in the kinematic stabilizer.
 - `exists_quarter_turn`: two orthogonal spectators of equal norm are turned into each other,
   `u ↦ u' ↦ -u`, by such an element.
 - `apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal`: reflection in a non-null
@@ -45,6 +43,8 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
   `W(e₁, e₁)` and `W(e₁, e₂)`.
 - `IsProperLorentzCovariant.eq_of_apply_eq`: on a `SpectatorPlane` whose two norms have the same
   sign, a conserved, properly covariant tensor is determined by those three components.
+- `SpectatorPlane.finrank_eq_four`: a space with a `SpectatorPlane` has dimension four, for `p_T`
+  and `q` non-null.
 - `SpectatorPlane.eq_of_isSymm_of_apply_eq`: a conserved symmetric tensor is determined by its six
   components on `p_T` and the two spectators.
 -/
@@ -100,27 +100,9 @@ lemma exists_half_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm)
   · rw [LinearMap.comp_apply, g.reflection_apply_self _ hu', map_neg,
       g.reflection_apply_of_orthogonal _ _ huu']
 
-/-- Two orthogonal spectators `u` and `u'` of equal non-zero norm are exchanged by the reflection in
-a non-null direction, `u - u'`, and this reflection is a kinematic stabilizer element. -/
-lemma exists_reflection_swap {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm) {u u' : V}
-    (hpu : g K.p u = 0) (hqu : g K.q u = 0) (hu : g u u ≠ 0) (hpu' : g K.p u' = 0)
-    (hqu' : g K.q u' = 0) (huu' : g u u' = 0) (hnorm : g u u = g u' u') :
-    ∃ d : V, g d d ≠ 0 ∧ IsKinematicStabilizer g K (g.reflection d) ∧
-      g.reflection d u = u' ∧ g.reflection d u' = u := by
-  have hd : g (u - u') (u - u') ≠ 0 := by
-    have h : g (u - u') (u - u') = 2 * g u u := by
-      rw [Bilin.apply_sub_self g hSymm, huu', ← hnorm]
-      ring
-    rw [h]
-    exact mul_ne_zero two_ne_zero hu
-  exact ⟨u - u', hd, g.isPairStabilizer_reflection hSymm _
-      (by rw [hSymm.eq, map_sub, hpu, hpu', sub_zero])
-      (by rw [hSymm.eq, map_sub, hqu, hqu', sub_zero]),
-    g.reflection_sub_apply_left hSymm hnorm hd, g.reflection_sub_apply_right hSymm hnorm hd⟩
-
 /-- Two orthogonal spectators `u` and `u'` of equal non-zero norm give a kinematic stabilizer
-element of determinant one with `u ↦ u' ↦ -u`: the reflection of `exists_reflection_swap` exchanges
-`u` and `u'`, and the reflection in `u` then reverses `u`. -/
+element of determinant one with `u ↦ u' ↦ -u`: the reflection in `u - u'` exchanges `u` and
+`u'`, and the reflection in `u` then reverses `u`. -/
 lemma exists_quarter_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm) {u u' : V}
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0) (hu : g u u ≠ 0)
     (hu'q : g K.q u' = 0) (hu'T : g (pTransverse g K) u' = 0) (huu' : g u u' = 0)
@@ -129,12 +111,16 @@ lemma exists_quarter_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm)
       f u = u' ∧ f u' = -u := by
   have hup : g u K.p = 0 := apply_p_eq_zero_of_spectator g K hSymm huq huT
   have hu'p : g u' K.p = 0 := apply_p_eq_zero_of_spectator g K hSymm hu'q hu'T
-  obtain ⟨d, hd, hdK, hdu, hdu'⟩ := exists_reflection_swap hSymm (by rw [hSymm.eq, hup]) huq hu
-    (by rw [hSymm.eq, hu'p]) hu'q huu' hnorm
-  refine ⟨_, (g.isPairStabilizer_reflection hSymm u hup (by rw [hSymm.eq, huq])).comp hdK,
+  have hqu : g u K.q = 0 := by rw [hSymm.eq, huq]
+  have hqu' : g u' K.q = 0 := by rw [hSymm.eq, hu'q]
+  have hd := g.apply_sub_self_ne_zero_of_orthogonal hSymm hu huu' hnorm
+  refine ⟨_, (g.isPairStabilizer_reflection hSymm u hup hqu).comp
+      (g.isPairStabilizer_reflection_sub hSymm hup hqu hu'p hqu'),
     g.det_reflection_comp_reflection hu hd, ?_, ?_⟩
-  · rw [LinearMap.comp_apply, hdu, g.reflection_apply_of_orthogonal _ _ huu']
-  · rw [LinearMap.comp_apply, hdu', g.reflection_apply_self _ hu]
+  · rw [LinearMap.comp_apply, g.reflection_sub_apply_left hSymm hnorm hd,
+      g.reflection_apply_of_orthogonal _ _ huu']
+  · rw [LinearMap.comp_apply, g.reflection_sub_apply_right hSymm hnorm hd,
+      g.reflection_apply_self _ hu]
 
 /-- At spin `s`, axial covariance forces the `(p,s)` entry to vanish if there is a
 non-null vector orthogonal to the target momentum, probe momentum and spin. -/
@@ -247,6 +233,28 @@ lemma SpectatorPlane.isSpanningWithOrthogonalCompl {g : Bilin V} {K : DisKinemat
     obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
     exact ⟨a, b, c₁ • hP.e₁ + c₂ • hP.e₂, hP.pT_orthogonal_smul_add_smul c₁ c₂,
       hP.q_orthogonal_smul_add_smul c₁ c₂, add_assoc _ _ _⟩
+
+/-- A space with a `SpectatorPlane` has dimension four: for `p_T` and `q` non-null, the frame `p_T`,
+`q`, `e₁`, `e₂` is an orthogonal basis. -/
+theorem SpectatorPlane.finrank_eq_four {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) : Module.finrank ℝ V = 4 := by
+  have hortho : g.iIsOrtho ![pTransverse g K, K.q, hP.e₁, hP.e₂] := by
+    refine LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_
+    have hTq := pTransverse_orthogonal_q g K hQ2
+    fin_cases i <;> fin_cases j <;>
+      simp [hTq, hP.q_orthogonal_e₁, hP.q_orthogonal_e₂, hP.pT_orthogonal_e₁, hP.pT_orthogonal_e₂,
+        hP.e₁_orthogonal_e₂, hSymm.eq _ (pTransverse g K), hSymm.eq _ K.q,
+        hSymm.eq hP.e₂ hP.e₁] at hij ⊢
+  have hli := LinearMap.BilinForm.linearIndependent_of_iIsOrtho hortho fun i => by
+    fin_cases i
+    exacts [hTT, hQ2, hP.e₁_self_ne_zero, hP.e₂_self_ne_zero]
+  have hspan : ⊤ ≤ Submodule.span ℝ (Set.range ![pTransverse g K, K.q, hP.e₁, hP.e₂]) := by
+    intro v _
+    obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+    exact Submodule.mem_span_range_iff_exists_fun ℝ |>.mpr
+      ⟨![a, b, c₁, c₂], by simp [Fin.sum_univ_four]⟩
+  rw [Module.finrank_eq_card_basis (Module.Basis.mk hli hspan), Fintype.card_fin]
 
 /-- The quarter-turn of a `SpectatorPair` whose directions have equal norm: a kinematic
 stabilizer element of determinant one with `e₁ ↦ e₂ ↦ -e₁` (`exists_quarter_turn` applied to

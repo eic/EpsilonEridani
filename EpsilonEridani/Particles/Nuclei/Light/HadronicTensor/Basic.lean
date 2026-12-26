@@ -312,6 +312,25 @@ lemma fromB1B2B3B4_apply (g : Bilin V) (K : DisKinematics V) (b₁ b₂ b₃ b�
   simp only [fromB1B2B3B4, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
   ring
 
+/-- The tensor-polarized part of the hadronic tensor vanishes when the four structure functions
+do. -/
+@[simp]
+lemma fromB1B2B3B4_zero (g : Bilin V) (K : DisKinematics V) : fromB1B2B3B4 g K 0 0 0 0 = 0 := by
+  simp [fromB1B2B3B4_def]
+
+/-- The tensor-polarized part of the hadronic tensor is additive in the structure functions. -/
+lemma fromB1B2B3B4_add (g : Bilin V) (K : DisKinematics V) (b₁ b₂ b₃ b₄ b₁' b₂' b₃' b₄' : ℝ) :
+    fromB1B2B3B4 g K (b₁ + b₁') (b₂ + b₂') (b₃ + b₃') (b₄ + b₄') =
+      fromB1B2B3B4 g K b₁ b₂ b₃ b₄ + fromB1B2B3B4 g K b₁' b₂' b₃' b₄' := by
+  simp only [fromB1B2B3B4_def]
+  module
+
+/-- The tensor-polarized part of the hadronic tensor scales with the structure functions. -/
+lemma fromB1B2B3B4_smul (g : Bilin V) (K : DisKinematics V) (c b₁ b₂ b₃ b₄ : ℝ) :
+    fromB1B2B3B4 g K (c * b₁) (c * b₂) (c * b₃) (c * b₄) = c • fromB1B2B3B4 g K b₁ b₂ b₃ b₄ := by
+  simp only [fromB1B2B3B4_def]
+  module
+
 /-- Between two spectator directions, orthogonal to `p` and `q`, only `r` and `u` contribute to the
 tensor-polarized part of the hadronic tensor. -/
 lemma fromB1B2B3B4_apply_of_spectator (b₁ b₂ b₃ b₄ : ℝ) (A : End ℝ V) {e e' : V}
@@ -332,14 +351,14 @@ private lemma apply_pTransverse_eq {A : End ℝ V} (h : A K.p = 0) :
   rw [pTransverse_eq_sub_smul, map_sub, map_smul, h, zero_sub, neg_smul]
 
 /-- On `(p_T, e)`, for a spectator direction `e` orthogonal to `p` and `q`, only `t` and `u`
-contribute to the tensor-polarized part of the hadronic tensor. -/
+contribute to the tensor-polarized part of the hadronic tensor. Of the properties of a tensor
+polarization only `A p = 0` is used. -/
 lemma fromB1B2B3B4_apply_pTransverse_of_spectator (b₁ b₂ b₃ b₄ : ℝ) {A : End ℝ V}
-    (hA : A ∈ g.tracelessSelfAdjointSubmodule K.p) (hSymm : g.IsSymm) (hpq : g K.p K.q ≠ 0) {e : V}
-    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) :
+    (h0 : A K.p = 0) (hSymm : g.IsSymm) (hpq : g K.p K.q ≠ 0) {e : V} (hqe : g K.q e = 0)
+    (hTe : g (pTransverse g K) e = 0) :
     fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A (pTransverse g K) e =
       ((b₂ / 6 - b₄ / 2) * (g (pTransverse g K) (pTransverse g K) / g K.p K.q ^ 2)
         - (b₂ / 6 - b₃ / 2) * (2 / g K.q K.q)) * g (A K.q) e := by
-  obtain ⟨-, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
   have hν : 2 / g K.p K.q * (g K.p K.q / g K.q K.q) = 2 / g K.q K.q := by
     rw [div_mul_div_cancel₀ hpq]
   simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
@@ -352,7 +371,7 @@ lemma fromB1B2B3B4_apply_pTransverse_of_spectator (b₁ b₂ b₃ b₄ : ℝ) {A
 /-- The component of the tensor-polarized part of the hadronic tensor on `(p_T, p_T)`, the
 longitudinal polarization direction of the virtual photon. All four structures contribute. -/
 lemma fromB1B2B3B4_apply_pTransverse_self (b₁ b₂ b₃ b₄ : ℝ) {A : End ℝ V}
-    (hA : A ∈ g.tracelessSelfAdjointSubmodule K.p) (hSymm : g.IsSymm) :
+    (hsa : g.IsSelfAdjoint A) (h0 : A K.p = 0) (hSymm : g.IsSymm) :
     fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A (pTransverse g K) (pTransverse g K) =
       (-b₁ * g (pTransverse g K) (pTransverse g K) / g K.p K.q ^ 2
         + (b₂ / 6 + b₃ / 2 + b₄ / 2) * (2 * g (pTransverse g K) (pTransverse g K) ^ 2
@@ -360,7 +379,6 @@ lemma fromB1B2B3B4_apply_pTransverse_self (b₁ b₂ b₃ b₄ : ℝ) {A : End �
         - (b₂ / 6 - b₄ / 2) * (2 * g (pTransverse g K) (pTransverse g K)
           / (g K.p K.q * g K.q K.q))
         + (b₂ / 6 - b₃ / 2) * (2 * g K.p K.q / g K.q K.q ^ 2)) * g (A K.q) K.q := by
-  obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
   have hq : g (A K.q) (pTransverse g K) = -(g K.p K.q / g K.q K.q) * g (A K.q) K.q := by
     rw [hsa, hSymm.eq, apply_pTransverse_eq h0, map_smul, LinearMap.smul_apply, smul_eq_mul]
   have hTT : transverseMetric g K (pTransverse g K) (pTransverse g K) =

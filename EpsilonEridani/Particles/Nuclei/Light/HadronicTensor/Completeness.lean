@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Particles.Nuclei.Light.HadronicTensor.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Expansion
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.TracelessProduct
 
 /-!
@@ -33,6 +34,7 @@ elements needed are the reflections in `e₁`, `e₂`, `e₁ - e₂` and `2 e₁
 * `domRestrict_fromB1B2B3B4_inj`: the family determines the four structure functions.
 * `existsUnique_eq_domRestrict_fromB1B2B3B4`: every covariant, conserved, symmetric family has
   unique structure functions `b₁`, `b₂`, `b₃`, `b₄`.
+* `structureFunctionsEquiv`: the structure functions are linear coordinates on these families.
 * `finrank_tensorPolarizedFamilies`: these families form a space of dimension four.
 * `Witness.finrank_tensorPolarizedFamilies_kFour`: the hypotheses hold on explicit kinematics in
   four-dimensional Minkowski space.
@@ -60,7 +62,7 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} {K : DisKinema
 
 /-! ### Frames adapted to the target and probe momenta -/
 
-/-- An orthogonal frame `p, z, e₁, e₂` of non-null vectors, with `p` the target momentum. -/
+/-- An orthogonal basis `p, z, e₁, e₂` of non-null vectors, with `p` the target momentum. -/
 private structure AdaptedFrame (g : Bilin V) (K : DisKinematics V) (z e₁ e₂ : V) : Prop where
   symm : g.IsSymm
   pz : g K.p z = 0
@@ -73,7 +75,7 @@ private structure AdaptedFrame (g : Bilin V) (K : DisKinematics V) (z e₁ e₂ 
   zz : g z z ≠ 0
   n₁ : g e₁ e₁ ≠ 0
   n₂ : g e₂ e₂ ≠ 0
-  span : ∀ v, ∃ a b c d : ℝ, v = a • K.p + b • z + c • e₁ + d • e₂
+  finrank : Module.finrank ℝ V = 4
 
 /-- An adapted frame in which `e₁`, `e₂` are spectators of equal norm, together with a further
 vector `t`, such that the kinematic stabilizer fixes `z` and `t`. -/
@@ -105,59 +107,52 @@ private lemma swap : AdaptedFrame g K z e₂ e₁ where
   zz := F.zz
   n₁ := F.n₂
   n₂ := F.n₁
-  span v := by
-    obtain ⟨a, b, c, d, rfl⟩ := F.span v
-    exact ⟨a, b, d, c, by abel⟩
+  finrank := F.finrank
+
+private lemma iIsOrtho : g.iIsOrtho ![K.p, z, e₁, e₂] := by
+  refine LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_
+  fin_cases i <;> fin_cases j <;>
+    simp [F.pz, F.p₁, F.p₂, F.z₁, F.z₂, F.e₁₂, F.e₂₁, F.symm.eq _ K.p, F.symm.eq _ z] at hij ⊢
+
+private lemma apply_self_ne_zero (i : Fin 4) :
+    g (![K.p, z, e₁, e₂] i) (![K.p, z, e₁, e₂] i) ≠ 0 := by
+  fin_cases i
+  exacts [F.pp, F.zz, F.n₁, F.n₂]
+
+private lemma exists_basis : ∃ b : Module.Basis (Fin 4) ℝ V, ⇑b = ![K.p, z, e₁, e₂] :=
+  ⟨_, coe_basisOfLinearIndependentOfCardEqFinrank
+    (LinearMap.BilinForm.linearIndependent_of_iIsOrtho F.iIsOrtho F.apply_self_ne_zero)
+    (by rw [F.finrank, Fintype.card_fin])⟩
 
 private lemma expand (v : V) : v = (g K.p v / g K.p K.p) • K.p + (g z v / g z z) • z
     + (g e₁ v / g e₁ e₁) • e₁ + (g e₂ v / g e₂ e₂) • e₂ := by
-  have := F.pp
-  have := F.zz
-  have := F.n₁
-  have := F.n₂
-  obtain ⟨a, b, c, d, rfl⟩ := F.span v
-  simp [F.pz, F.p₁, F.p₂, F.z₁, F.z₂, F.e₁₂, F.e₂₁, F.symm.eq z K.p, F.symm.eq e₁ K.p,
-    F.symm.eq e₂ K.p, F.symm.eq e₁ z, F.symm.eq e₂ z, *]
+  obtain ⟨b, hb⟩ := F.exists_basis
+  have h := LinearMap.BilinForm.iIsOrtho.sum_div_smul_basis (b := b) (hb ▸ F.iIsOrtho)
+    (hb ▸ F.apply_self_ne_zero) v
+  simpa [hb, Fin.sum_univ_four] using h.symm
 
 private lemma ext_of_apply {A A' : End ℝ V} (h₀ : A K.p = A' K.p) (hz : A z = A' z)
     (h₁ : A e₁ = A' e₁) (h₂ : A e₂ = A' e₂) : A = A' := by
-  ext v
-  obtain ⟨a, b, c, d, rfl⟩ := F.span v
-  simp [h₀, hz, h₁, h₂]
-
-private lemma finiteDimensional : FiniteDimensional ℝ V := by
-  refine Module.Finite.of_surjective (M := Fin 4 → ℝ)
-    (Fintype.linearCombination ℝ ![K.p, z, e₁, e₂]) fun v => ?_
-  obtain ⟨a, b, c, d, rfl⟩ := F.span v
-  exact ⟨![a, b, c, d], by simp [Fintype.linearCombination_apply, Fin.sum_univ_four]⟩
+  obtain ⟨b, hb⟩ := F.exists_basis
+  refine b.ext fun i => ?_
+  rw [hb]
+  fin_cases i
+  exacts [h₀, hz, h₁, h₂]
 
 private lemma trace_eq (A : End ℝ V) : LinearMap.trace ℝ V A = g K.p (A K.p) / g K.p K.p
     + g z (A z) / g z z + g e₁ (A e₁) / g e₁ e₁ + g e₂ (A e₂) / g e₂ e₂ := by
-  have := F.finiteDimensional
-  have h : A = (g K.p K.p)⁻¹ • (g K.p ∘ₗ A).smulRight K.p + (g z z)⁻¹ • (g z ∘ₗ A).smulRight z
-      + (g e₁ e₁)⁻¹ • (g e₁ ∘ₗ A).smulRight e₁ + (g e₂ e₂)⁻¹ • (g e₂ ∘ₗ A).smulRight e₂ := by
-    ext v
-    conv_lhs => rw [F.expand (A v)]
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smulRight_apply,
-      LinearMap.comp_apply]
-    module
-  conv_lhs => rw [h]
-  simp only [map_add, map_smul, LinearMap.trace_smulRight, LinearMap.comp_apply, smul_eq_mul]
-  ring
-
-private lemma finrank_sub_one : (Module.finrank ℝ V : ℝ) - 1 = 3 := by
-  have := F.finiteDimensional
-  rw [← LinearMap.trace_one ℝ V, F.trace_eq]
-  simp only [one_apply_eq_self, div_self F.pp, div_self F.zz, div_self F.n₁, div_self F.n₂]
-  norm_num
+  obtain ⟨b, hb⟩ := F.exists_basis
+  have h := LinearMap.BilinForm.iIsOrtho.trace_eq_sum_div (b := b) (hb ▸ F.iIsOrtho)
+    (hb ▸ F.apply_self_ne_zero) A
+  simpa [hb, Fin.sum_univ_four] using h
 
 /-- The symmetric traceless product of two vectors orthogonal to the target momentum is a tensor
 polarization. -/
 private lemma tracelessProduct_mem_tracelessSelfAdjointSubmodule {a b : V} (ha : g K.p a = 0)
     (hb : g K.p b = 0) : g.tracelessProduct K.p a b ∈ g.tracelessSelfAdjointSubmodule K.p := by
-  have := F.finiteDimensional
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by rw [F.finrank]; norm_num)
   exact LinearMap.BilinForm.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.symm F.pp
-    (by linarith [F.finrank_sub_one]) ha hb
+    (by rw [F.finrank]; norm_num) ha hb
 
 end AdaptedFrame
 
@@ -208,7 +203,7 @@ private lemma eq_sum : A = (g (A z) z / g z z ^ 2) • g.tracelessProduct K.p z 
   all_goals
     conv_lhs => rw [hx]
     simp only [LinearMap.add_apply, LinearMap.smul_apply,
-      LinearMap.BilinForm.tracelessProduct_apply_apply, F.finrank_sub_one, F.pz, F.p₁, F.p₂, F.z₁,
+      LinearMap.BilinForm.tracelessProduct_apply_apply, F.finrank, F.pz, F.p₁, F.p₂, F.z₁,
       F.z₂, F.e₁₂, F.e₂₁, F.norm, F.symm.eq e₁ z, F.symm.eq e₂ z, h1z, h2z, h21]
     match_scalars <;> field_simp at htr ⊢ <;>
       first | linear_combination (2 * g e₁ e₁) * htr | ring1
@@ -256,9 +251,12 @@ private lemma exists_sign : ∃ f, IsKinematicStabilizer g K f ∧ f z = (1 : �
 /-- The reflection exchanging the two spectators. -/
 private lemma exists_swap : ∃ f, IsKinematicStabilizer g K f ∧ f z = z ∧ f t = t ∧
     f e₁ = e₂ ∧ f e₂ = e₁ := by
-  obtain ⟨d, -, hf, h₁, h₂⟩ :=
-    exists_reflection_swap F.symm F.p₁ F.q₁ F.n₁ F.p₂ F.q₂ F.e₁₂ F.norm.symm
-  exact ⟨_, hf, F.fix_z _ hf, F.fix_t _ hf, h₁, h₂⟩
+  have hd := g.apply_sub_self_ne_zero_of_orthogonal F.symm F.n₁ F.e₁₂ F.norm.symm
+  have hf : IsKinematicStabilizer g K (g.reflection (e₁ - e₂)) :=
+    g.isPairStabilizer_reflection_sub F.symm (by rw [F.symm.eq, F.p₁]) (by rw [F.symm.eq, F.q₁])
+      (by rw [F.symm.eq, F.p₂]) (by rw [F.symm.eq, F.q₂])
+  exact ⟨_, hf, F.fix_z _ hf, F.fix_t _ hf, g.reflection_sub_apply_left F.symm F.norm.symm hd,
+    g.reflection_sub_apply_right F.symm F.norm.symm hd⟩
 
 /-- The reflection in `2 e₁ - e₂`, which mixes the two spectators. -/
 private lemma exists_mix : ∃ f, IsKinematicStabilizer g K f ∧
@@ -436,7 +434,7 @@ private lemma adaptedFrame (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g
   refine
     { symm := hSymm, p₁ := hp₁, p₂ := hp₂, e₁₂ := hP.e₁_orthogonal_e₂, pp := hM
       n₁ := hP.e₁_self_ne_zero, n₂ := hP.e₂_self_ne_zero
-      pz := ?_, z₁ := ?_, z₂ := ?_, zz := ?_, span := fun v => ?_ }
+      finrank := hP.finrank_eq_four hSymm hQ2 hTT, pz := ?_, z₁ := ?_, z₂ := ?_, zz := ?_ }
   · rw [hSymm.eq, g.apply_orthogonalProjectionCompl_eq_zero hM]
   · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₁, hp₁]
   · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₂, hp₂]
@@ -445,11 +443,6 @@ private lemma adaptedFrame (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g
     intro h0
     field_simp at h0
     exact mul_ne_zero hQ2 hTT (by linear_combination h + h0)
-  · obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
-    refine ⟨a + (b - a * (g K.p K.q / g K.q K.q)) * (g K.q K.p / g K.p K.p),
-      b - a * (g K.p K.q / g K.q K.q), c₁, c₂, ?_⟩
-    rw [pTransverse_eq_sub_smul, g.orthogonalProjectionCompl_apply]
-    module
 
 /-- A spectator plane with directions of equal norm gives a frame for the covariance argument. -/
 private lemma covariantFrame (hP : SpectatorPlane g K) (hnorm : g hP.e₁ hP.e₁ = g hP.e₂ hP.e₂)
@@ -492,7 +485,8 @@ private lemma AdaptedFrame.apply_tracelessProduct_self {e₁ e₂ : V}
       g (g.orthogonalProjectionCompl K.p K.q) (g.orthogonalProjectionCompl K.p K.q) ^ 2 := by
   have hA := F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.pz
   rw [← (apply_orthogonalProjectionCompl_eq hA).2, ← (apply_orthogonalProjectionCompl_eq hA).1,
-    LinearMap.BilinForm.apply_tracelessProduct_apply_apply, F.finrank_sub_one, F.pz]
+    LinearMap.BilinForm.apply_tracelessProduct_apply_apply, F.finrank, F.pz]
+  norm_num
   ring
 
 /-! ### The coefficients of the four structures -/
@@ -562,15 +556,17 @@ private lemma exists_eq_fromB1B2B3B4 (hnorm : g hP.e₁ hP.e₁ = g hP.e₂ hP.e
   obtain ⟨-, hcons, hsymm⟩ := mem_tensorPolarizedFamilies_iff.mp hΦ
   obtain ⟨-, hcons', hsymm'⟩ := mem_tensorPolarizedFamilies_iff.mp
     (domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2 b₁ b₂ b₃ b₄)
+  obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
   obtain ⟨htt, ht₁, ht₂, h₁₁, h₂₂, h₁₂⟩ := h A hA
   simp only [(apply_orthogonalProjectionCompl_eq hA).1,
     (apply_orthogonalProjectionCompl_eq hA).2] at htt ht₁ ht₂ h₁₁ h₂₂
   -- Compare the six components that determine a symmetric conserved tensor.
   refine hP.eq_of_isSymm_of_apply_eq (hsymm _) (hsymm' _) (hcons _) (hcons' _) ?_ ?_ ?_ ?_ ?_ ?_
-  · rw [htt, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hA hSymm, hα]
-  · rw [ht₁, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ hA
+  · rw [htt, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hsa h0
+      hSymm, hα]
+  · rw [ht₁, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0
       hSymm hpq hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hβ]
-  · rw [ht₂, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ hA
+  · rw [ht₂, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0
       hSymm hpq hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂, hβ]
   · rw [h₁₁, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm
       hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hδ, ← hγ]
@@ -603,9 +599,10 @@ private lemma coefficients_eq_of_fromB1B2B3B4_eq {b₁ b₂ b₃ b₄ b₁' b₂
   -- The component on `(p_T, e₁)` then determines the coefficient of `t`.
   have hT : b₂ / 6 - b₄ / 2 = b₂' / 6 - b₄' / 2 := by
     have hA := F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.p₁
+    have h0 := (LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA).2.2
     have hT₁ := LinearMap.congr_fun₂ (h _ hA) (pTransverse g K) hP.e₁
-    rw [fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ hA hSymm hpq hP.q_orthogonal_e₁
-        hP.pT_orthogonal_e₁, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ hA hSymm hpq
+    rw [fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0 hSymm hpq hP.q_orthogonal_e₁
+        hP.pT_orthogonal_e₁, fromB1B2B3B4_apply_pTransverse_of_spectator _ _ _ _ h0 hSymm hpq
         hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hU] at hT₁
     exact mul_right_cancel₀ (div_ne_zero hTT (pow_ne_zero 2 hpq))
       (sub_left_injective (mul_right_cancel₀ (by
@@ -623,22 +620,23 @@ private lemma eq_of_fromB1B2B3B4_eq {b₁ b₂ b₃ b₄ b₁' b₂' b₃' b₄'
   obtain ⟨hT, hU⟩ := coefficients_eq_of_fromB1B2B3B4_eq hSymm hQ2 hpq hM hTT hP h
   -- The polarization along `z` determines the coefficients of `r` and `s`.
   have hA := F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.pz
-  have h0 := mul_ne_zero (by norm_num : (2 / 3 : ℝ) ≠ 0) (pow_ne_zero 2 F.zz)
-  rw [← F.apply_tracelessProduct_self] at h0
+  obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
+  have hqq := mul_ne_zero (by norm_num : (2 / 3 : ℝ) ≠ 0) (pow_ne_zero 2 F.zz)
+  rw [← F.apply_tracelessProduct_self] at hqq
   have hR : b₁ = b₁' := by
     have h₁₁ := LinearMap.congr_fun₂ (h _ hA) hP.e₁ hP.e₁
     rw [fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁
         hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm
         hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁ hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁, hU] at h₁₁
-    refine mul_right_cancel₀ (mul_ne_zero (div_ne_zero h0 (pow_ne_zero 2 hpq)) F.n₁) ?_
+    refine mul_right_cancel₀ (mul_ne_zero (div_ne_zero hqq (pow_ne_zero 2 hpq)) F.n₁) ?_
     linear_combination -h₁₁
   have hS : b₂ / 6 + b₃ / 2 + b₄ / 2 = b₂' / 6 + b₃' / 2 + b₄' / 2 := by
     have hTT' := LinearMap.congr_fun₂ (h _ hA) (pTransverse g K) (pTransverse g K)
-    rw [fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hA hSymm,
-      fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hA hSymm, hR, hT, hU] at hTT'
+    rw [fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hsa h0 hSymm,
+      fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hsa h0 hSymm, hR, hT, hU] at hTT'
     refine mul_right_cancel₀ (div_ne_zero (mul_ne_zero two_ne_zero (pow_ne_zero 2 hTT))
       (pow_ne_zero 3 hpq)) ?_
-    linear_combination mul_right_cancel₀ h0 hTT'
+    linear_combination mul_right_cancel₀ hqq hTT'
   exact ⟨hR, eq_of_coefficients_eq hS hT hU⟩
 
 end main
@@ -676,26 +674,36 @@ theorem existsUnique_eq_domRestrict_fromB1B2B3B4
     (hb.symm.trans h)
   exact Prod.ext h₁ (Prod.ext h₂ (Prod.ext h₃ h₄))
 
+/-- **The structure functions as coordinates.** Sending `(b₁, b₂, b₃, b₄)` to `fromB1B2B3B4` is a
+linear equivalence onto the covariant, conserved and symmetric tensors linear in the tensor
+polarization. -/
+def structureFunctionsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolarizedFamilies g K :=
+  LinearEquiv.ofBijective
+    { toFun b := ⟨_, domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2
+        b.1 b.2.1 b.2.2.1 b.2.2.2⟩
+      map_add' b b' := Subtype.ext <| LinearMap.ext fun A => by
+        simp only [Prod.fst_add, Prod.snd_add, fromB1B2B3B4_add, Submodule.coe_add,
+          LinearMap.domRestrict_apply, LinearMap.add_apply]
+      map_smul' c b := Subtype.ext <| LinearMap.ext fun A => by
+        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, fromB1B2B3B4_smul, Submodule.coe_smul,
+          RingHom.id_apply, LinearMap.domRestrict_apply, LinearMap.smul_apply] } <|
+    (Function.bijective_iff_existsUnique _).mpr fun Φ => by
+      obtain ⟨b, hb, huniq⟩ :=
+        existsUnique_eq_domRestrict_fromB1B2B3B4 hSymm hQ2 hpq hM hTT hP hsign Φ.property
+      exact ⟨b, Subtype.ext hb.symm, fun b' hb' => huniq b' (congrArg Subtype.val hb').symm⟩
+
+/-- The family with given structure functions. -/
+@[simp]
+lemma coe_structureFunctionsEquiv_apply (b : ℝ × ℝ × ℝ × ℝ) :
+    (structureFunctionsEquiv hSymm hQ2 hpq hM hTT hP hsign b :
+      g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
+        (fromB1B2B3B4 g K b.1 b.2.1 b.2.2.1 b.2.2.2).domRestrict _ := (rfl)
+
 /-- **A spin-one target has four tensor structure functions**: the covariant, conserved and
 symmetric tensors linear in the tensor polarization form a space of dimension four. -/
 theorem finrank_tensorPolarizedFamilies :
     Module.finrank ℝ (tensorPolarizedFamilies g K) = 4 := by
-  let L : (ℝ × ℝ × ℝ × ℝ) →ₗ[ℝ] tensorPolarizedFamilies g K :=
-    { toFun b := ⟨_, domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2
-        b.1 b.2.1 b.2.2.1 b.2.2.2⟩
-      map_add' b b' := by
-        ext A v w
-        simp [fromB1B2B3B4_apply]
-        ring
-      map_smul' c b := by
-        ext A v w
-        simp [fromB1B2B3B4_apply]
-        ring }
-  have hL : Function.Bijective L := (Function.bijective_iff_existsUnique L).mpr fun Φ => by
-    obtain ⟨b, hb, huniq⟩ :=
-      existsUnique_eq_domRestrict_fromB1B2B3B4 hSymm hQ2 hpq hM hTT hP hsign Φ.property
-    exact ⟨b, Subtype.ext hb.symm, fun b' hb' => huniq b' (congrArg Subtype.val hb').symm⟩
-  rw [← (LinearEquiv.ofBijective L hL).finrank_eq]
+  rw [← (structureFunctionsEquiv hSymm hQ2 hpq hM hTT hP hsign).finrank_eq]
   simp
 
 end
