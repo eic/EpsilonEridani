@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import EpsilonEridani.Mathematics.Calculus.Primitive
 public import EpsilonEridani.Mathematics.Probability.InverseTransform
 public import EpsilonEridani.QFT.Shower.Sudakov
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # The Sudakov emission law and its scale sampler
@@ -25,26 +27,25 @@ below the hard scale `T` (it has no mass above `T`). Its distribution function i
 
 `emissionLaw K T (Iic x) = ENNReal.ofReal (sudakov K x T)` for `x ≤ T`.
 
-This is an improper fundamental theorem of calculus: the density is the derivative in the lower
-limit of the Sudakov factor, whose limit at `-∞` is `0`. Without that limit the same computation
-gives `sudakov K x T - L` for the limit `L` (`emissionLaw_Iic_of_tendsto`), and the measure is
-defective, with total mass `1 - L`.
+This is an improper fundamental theorem of calculus: the density is almost everywhere the
+derivative in the lower limit of the Sudakov factor, whose limit at `-∞` is `0`. Without that limit
+the same computation gives `sudakov K x T - L` for the limit `L` (`emissionLaw_Iic_of_tendsto`), and
+the measure is defective, with total mass `1 - L`.
 
-That `emissionLaw K T` is the law of the first emission scale of a shower, i.e. that the Sudakov
-factor is the probability of no emission under an emission process with intensity `K`, is not
-proved here: no emission process is built in this file, and `emissionLaw` is defined directly by
-its density.
+Here `emissionLaw` is defined directly by its density. That it is the law of the first emission
+scale of the Poisson process with intensity `K`, and that the Sudakov factor is the probability of
+no emission under that process, is proved in `EpsilonEridani.QFT.Shower.Emission.Process`
+(`EpsilonEridani.QFT.Shower.comap_map_lastOccurrenceTime`,
+`EpsilonEridani.QFT.Shower.measure_apply_Ioc_eq_zero_eq_sudakov`).
 
-The hypotheses of the probabilistic statements are `K` non-negative on the scales below `T`, the
-Sudakov factor differentiable below `T` with the Sudakov density as its derivative and continuous
-from the left at `T`, and the integrated kernel diverging as the scale falls. The kernel above `T`
-never enters, so a kernel cut off or stepped at the hard scale is covered. The two facts about the
-Sudakov factor hold for a kernel continuous below `T` (`emissionLaw_Iic_of_continuousOn`) and, with
-no continuity, for a non-negative kernel with a primitive `Γ` below `T`, where the Sudakov factor is
-`exp (Γ t - Γ T)` (`emissionLaw_Iic_of_hasDerivAt`). The divergence is what makes
-`emissionLaw K T` a probability measure (`isProbabilityMeasure_emissionLaw`); without it the
-Sudakov factor stays above its positive limit, and `emissionCDF K T` has no quantile function at
-all.
+The hypotheses of the probabilistic statements are `K` non-negative on the scales below `T`, with an
+integral that diverges as the scale falls. The kernel above `T` never enters, so a kernel cut off or
+stepped at the hard scale is covered, and neither continuity nor a primitive is assumed. The
+divergence is what makes `emissionLaw K T` a probability measure
+(`isProbabilityMeasure_emissionLaw`); without it the Sudakov factor stays above its positive limit,
+and `emissionCDF K T` has no quantile function at all. It also makes the kernel integrable between
+each scale below `T` and `T`. The statements that do not assume it, such as the increments of the
+distribution function (`emissionLaw_Ioc`), take the integrability they need as a hypothesis.
 
 `hasLaw_emissionLaw_of_isQuantileFunction` is the sampling theorem, stated for an arbitrary
 inverse of the distribution function through `EpsilonEridani.IsQuantileFunction`: an
@@ -76,9 +77,9 @@ The identification with `emissionLaw` for merely measurable rates remains open.
 * `EpsilonEridani.QFT.Shower.emissionLaw_Iic` and
   `EpsilonEridani.QFT.Shower.isProbabilityMeasure_emissionLaw`: the distribution function of
   `emissionLaw` is `emissionCDF`, and its total mass is one.
-* `EpsilonEridani.QFT.Shower.emissionLaw_Iic_of_continuousOn` and
-  `EpsilonEridani.QFT.Shower.emissionLaw_Iic_of_hasDerivAt`: the same distribution function, for
-  a continuous kernel and for a non-negative kernel with a primitive.
+* `EpsilonEridani.QFT.Shower.integral_mul_sudakov` and
+  `EpsilonEridani.QFT.Shower.emissionLaw_Ioc`: the integral of the Sudakov density up to the hard
+  scale, and the mass of an interval of scales, whether or not the integrated kernel diverges.
 * `EpsilonEridani.QFT.Shower.cdf_emissionLaw`: `emissionCDF` is the distribution function of the
   law, in the sense of `ProbabilityTheory.cdf`.
 * `EpsilonEridani.QFT.Shower.hasLaw_emissionLaw_of_isQuantileFunction`,
@@ -95,6 +96,10 @@ The identification with `emissionLaw` for merely measurable rates remains open.
   veto algorithm and the Sudakov density it samples.
 * S. Plätzer and M. Sjödahl, *The Sudakov veto algorithm reloaded*, Eur. Phys. J. Plus 127 (2012)
   26.
+* TauCeti, `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` in
+  `TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun`, the chain rule for an
+  interval integral with variable lower limit, of which `integral_mul_sudakov` is the exponential
+  case.
 -/
 
 public section
@@ -147,12 +152,10 @@ instance (K : ℝ → ℝ) (T : ℝ) : SigmaFinite (emissionLaw K T) := by
   infer_instance
 
 /-- The Sudakov factor below the hard scale `T`, and `1` above it. This is the distribution
-function of `emissionLaw K T` when the kernel is non-negative and either continuous or with a
-primitive below `T`, and its integral diverges as the scale falls (`emissionLaw_Iic`,
-`cdf_emissionLaw`, `emissionLaw_Iic_of_continuousOn`, `emissionLaw_Iic_of_hasDerivAt`). If the
-integrated kernel instead converges, so that the Sudakov factor tends to a limit `L` at `-∞`, the
-law is defective, with total mass `1 - L` (`emissionLaw_Iic_of_tendsto`). The kernel above `T`
-does not enter. -/
+function of `emissionLaw K T` when the kernel is non-negative below `T` and its integral diverges as
+the scale falls (`emissionLaw_Iic`, `cdf_emissionLaw`). If the integrated kernel instead converges,
+so that the Sudakov factor tends to a limit `L` at `-∞`, the law is defective, with total mass
+`1 - L` (`emissionLaw_Iic_of_tendsto`). The kernel above `T` does not enter. -/
 noncomputable def emissionCDF (K : ℝ → ℝ) (T : ℝ) (x : ℝ) : ℝ := sudakov K (min x T) T
 
 /-- The value of `emissionCDF` at every scale: the Sudakov factor from the scale, capped at the
@@ -176,62 +179,84 @@ theorem mul_sudakov_nonneg {t : ℝ} (hKt : 0 ≤ K t) (T : ℝ) : 0 ≤ K t * s
 theorem emissionCDF_nonneg (K : ℝ → ℝ) (T x : ℝ) : 0 ≤ emissionCDF K T x :=
   (sudakov_pos K _ T).le
 
-/-! ### The distribution function
+/-! ### The integral of the Sudakov density
 
-The computation of `emissionLaw K T (Iic x)` needs of the kernel only that it be non-negative
-below `T`, and that the Sudakov factor be differentiable below `T`, with the Sudakov density as its
-derivative, and continuous from the left at `T`. Those two facts about the Sudakov factor hold for
-a kernel continuous below `T` (`hasDerivAt_sudakov_of_continuousOn`,
-`continuousOn_sudakov_of_continuousOn`) and for a non-negative kernel with a primitive below `T`
-(`hasDerivAt_sudakov_of_hasDerivAt`, `continuousOn_sudakov_of_hasDerivAt`); the statements below
-take them as hypotheses, and `emissionLaw_Iic_of_continuousOn` and `emissionLaw_Iic_of_hasDerivAt`
-are the two cases. -/
+A statement on a bounded interval of scales assumes the kernel integrable from the interval up to
+`T`; one on a half-line assumes it integrable between each scale below `T` and `T`. The Sudakov
+factor is then absolutely continuous in its lower scale, with the Sudakov density as its derivative
+almost everywhere. A kernel continuous below `T` is locally integrable in this sense
+(`ContinuousOn.intervalIntegrable_of_Iic`), and so is one whose integral diverges as the scale falls
+(`EpsilonEridani.intervalIntegrable_of_tendsto_integral_atBot_atTop`). -/
 
-/-- The Sudakov factor is continuous from the left at every scale below the hard scale. -/
-private theorem continuousWithinAt_sudakov_Iic
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) (hx : x ≤ T) :
-    ContinuousWithinAt (fun s => sudakov K s T) (Iic x) x :=
-  ((continuousOn_Iic_of_continuousWithinAt hc fun t ht => (hD t ht).continuousAt) x hx).mono
-    (Iic_subset_Iic.2 hx)
+/-- The Sudakov density is integrable between a scale and the hard scale when the kernel is. -/
+theorem intervalIntegrable_mul_sudakov (hK : IntervalIntegrable K volume x T) :
+    IntervalIntegrable (fun t => K t * sudakov K t T) volume x T :=
+  hK.mul_continuousOn (continuousOn_uIcc_sudakov hK)
+
+/-- **The Sudakov density integrates to the increment of the Sudakov factor**, for a kernel
+integrable between `x` and `T`. Neither the sign nor the continuity of the kernel is assumed. -/
+theorem integral_mul_sudakov (hK : IntervalIntegrable K volume x T) :
+    ∫ t in x..T, K t * sudakov K t T = 1 - sudakov K x T := by
+  have h := hK.comp_intervalIntegral_left_eq_add_integral right_mem_uIcc
+    (φ := fun y => Real.exp (-y)) (φ' := fun y => -Real.exp (-y)) (by fun_prop)
+    (fun y => by simpa using (hasDerivAt_neg y).exp) left_mem_uIcc
+  simp only [mul_neg, intervalIntegral.integral_neg, neg_zero, Real.exp_zero] at h
+  simp only [sudakov]
+  linarith
+
+/-- The integral of the Sudakov density between two scales is the difference of the Sudakov factors
+from them, for a kernel integrable between each of the two and the hard scale. -/
+theorem integral_mul_sudakov_eq_sub {a b : ℝ} (ha : IntervalIntegrable K volume a T)
+    (hb : IntervalIntegrable K volume b T) :
+    ∫ t in a..b, K t * sudakov K t T = sudakov K b T - sudakov K a T := by
+  have haT := intervalIntegrable_mul_sudakov ha
+  have hbT := intervalIntegrable_mul_sudakov hb
+  linarith [intervalIntegral.integral_add_adjacent_intervals (haT.trans hbT.symm) hbT,
+    integral_mul_sudakov ha, integral_mul_sudakov hb]
 
 /-- The Sudakov factor `sudakov K s T` increases with the lower scale `s` up to the hard scale, for
-a non-negative kernel: its derivative there is the Sudakov density. -/
+a kernel non-negative below the hard scale. -/
 theorem monotoneOn_sudakov_Iic (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) :
-    MonotoneOn (fun s => sudakov K s T) (Iic T) := by
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t => K t * sudakov K t T)
-    (convex_Iic T) (continuousOn_Iic_of_continuousWithinAt hc fun t ht => (hD t ht).continuousAt)
-    (fun t ht => ?_) fun t ht => ?_
-  · rw [interior_Iic] at ht
-    exact (hD t ht).hasDerivWithinAt
-  · rw [interior_Iic] at ht
-    exact mul_sudakov_nonneg (hK0 t ht) T
+    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) :
+    MonotoneOn (fun s => sudakov K s T) (Iic T) := fun s hs _ hs' hss' =>
+  Real.exp_le_exp.2 (neg_le_neg (intervalIntegral.integral_mono_interval hss' hs' le_rfl
+    (ae_nonneg_restrict_Ioc fun t ht => hK0 t ht.2) (hK s hs)))
 
 /-- The Sudakov density is integrable on every left-infinite interval of scales below the hard
-scale, when the Sudakov factor, with the Sudakov density as its derivative below `T`, has a limit
-at `-∞`. -/
+scale, whether or not the integrated kernel diverges as the scale falls. -/
 theorem integrableOn_Iic_mul_sudakov (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) {L : ℝ}
-    (hL : Tendsto (fun t => sudakov K t T) atBot (𝓝 L)) (hx : x ≤ T) :
-    IntegrableOn (fun t => K t * sudakov K t T) (Iic x) :=
-  integrableOn_Iic_deriv_of_nonneg (continuousWithinAt_sudakov_Iic hD hc hx)
-    (fun t ht => hD t (lt_of_lt_of_le ht hx))
-    (fun t ht => mul_sudakov_nonneg (hK0 t (lt_of_lt_of_le ht hx)) T) hL
+    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) (hx : x ≤ T) :
+    IntegrableOn (fun t => K t * sudakov K t T) (Iic x) := by
+  refine IntegrableOn.mono_set ?_ (Iic_subset_Iic.2 hx)
+  have hint : ∀ a, IntegrableOn (fun t => K t * sudakov K t T) (Ioc a T) := fun a => by
+    rcases le_total a T with ha | ha
+    · exact (intervalIntegrable_iff_integrableOn_Ioc_of_le ha).1
+        (intervalIntegrable_mul_sudakov (hK a ha))
+    · simp [Ioc_eq_empty_of_le ha]
+  refine integrableOn_Iic_of_intervalIntegral_norm_bounded 1 T hint tendsto_id
+    ((eventually_le_atBot T).mono fun a (ha : a ≤ T) => ?_)
+  -- The density is non-negative, so the integral of its norm is `1 - sudakov K a T`.
+  have hnorm : ∫ t in a..T, ‖K t * sudakov K t T‖ = ∫ t in a..T, K t * sudakov K t T := by
+    refine intervalIntegral.integral_congr_ae_restrict ?_
+    rw [uIoc_of_le ha]
+    exact (ae_nonneg_restrict_Ioc fun t ht => mul_sudakov_nonneg (hK0 t ht.2) T).mono
+      fun t ht => Real.norm_of_nonneg ht
+  rw [hnorm, integral_mul_sudakov (hK a ha)]
+  linarith [sudakov_pos K a T]
 
 /-- **The Sudakov density integrates to the Sudakov factor.** On the scales below `x ≤ T`, the
 integral of the Sudakov density is `sudakov K x T` less the limit `L` of the Sudakov factor at
-`-∞`, by the fundamental theorem of calculus on the left-infinite interval of scales. -/
+`-∞`. -/
 theorem integral_Iic_mul_sudakov (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) {L : ℝ}
+    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) {L : ℝ}
     (hL : Tendsto (fun t => sudakov K t T) atBot (𝓝 L)) (hx : x ≤ T) :
-    ∫ t in Iic x, K t * sudakov K t T = sudakov K x T - L :=
-  integral_Iic_of_hasDerivAt_of_nonneg (continuousWithinAt_sudakov_Iic hD hc hx)
-    (fun t ht => hD t (lt_of_lt_of_le ht hx))
-    (fun t ht => mul_sudakov_nonneg (hK0 t (lt_of_lt_of_le ht hx)) T) hL
+    ∫ t in Iic x, K t * sudakov K t T = sudakov K x T - L := by
+  refine tendsto_nhds_unique (intervalIntegral_tendsto_integral_Iic x
+    (integrableOn_Iic_mul_sudakov hK0 hK hx) tendsto_id) ((hL.const_sub _).congr' ?_)
+  filter_upwards [eventually_le_atBot T] with a ha
+  exact (integral_mul_sudakov_eq_sub (hK a ha) (hK x hx)).symm
+
+/-! ### The distribution function -/
 
 /-- The mass `emissionLaw` gives to a measurable set, as a `lintegral` of the Sudakov density over
 the part of that set below the hard scale. -/
@@ -248,17 +273,16 @@ theorem emissionLaw_inter_Iic {s : Set ℝ} (hs : MeasurableSet s) :
 /-- Below the hard scale, `emissionLaw` gives a left-infinite interval the Sudakov factor at its
 end, less the limit `L` of the Sudakov factor at `-∞`. -/
 theorem emissionLaw_Iic_of_tendsto (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) {L : ℝ}
+    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) {L : ℝ}
     (hL : Tendsto (fun t => sudakov K t T) atBot (𝓝 L)) (hx : x ≤ T) :
     emissionLaw K T (Iic x) = ENNReal.ofReal (sudakov K x T - L) := by
   rw [emissionLaw_apply measurableSet_Iic, Iic_inter_Iic, inf_eq_left.2 hx,
-    ← ofReal_integral_eq_lintegral_ofReal (integrableOn_Iic_mul_sudakov hK0 hD hc hL hx)
+    ← ofReal_integral_eq_lintegral_ofReal (integrableOn_Iic_mul_sudakov hK0 hK hx)
       (by
         rw [← restrict_congr_set Iio_ae_eq_Iic]
         exact (ae_restrict_mem measurableSet_Iio).mono fun t ht =>
           mul_sudakov_nonneg (hK0 t (lt_of_lt_of_le ht hx)) T),
-    integral_Iic_mul_sudakov hK0 hD hc hL hx]
+    integral_Iic_mul_sudakov hK0 hK hL hx]
 
 /-- `emissionLaw` gives no mass above the hard scale. -/
 theorem emissionLaw_Iic_of_ge (hx : T ≤ x) :
@@ -269,80 +293,74 @@ theorem emissionLaw_Iic_of_ge (hx : T ≤ x) :
 scale falls: the Sudakov factor increases to `1` at the hard scale from a limit `L ≥ 0` at `-∞`,
 and the total mass is `1 - L` (`emissionLaw_Iic_of_tendsto`). -/
 theorem emissionLaw_univ_le_one (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T) :
+    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) :
     emissionLaw K T univ ≤ 1 := by
   have hg : Monotone fun s => sudakov K (min s T) T := fun s s' hss' =>
-    monotoneOn_sudakov_Iic hK0 hD hc (min_le_right s T) (min_le_right s' T)
+    monotoneOn_sudakov_Iic hK0 hK (min_le_right s T) (min_le_right s' T)
       (min_le_min_right T hss')
   have hL := tendsto_atBot_ciInf hg ⟨0, by
     rintro _ ⟨t, rfl⟩
     exact (sudakov_pos K _ T).le⟩
   have hL0 : 0 ≤ ⨅ s, sudakov K (min s T) T := le_ciInf fun s => (sudakov_pos K _ T).le
   rw [emissionLaw_inter_Iic MeasurableSet.univ, univ_inter,
-    emissionLaw_Iic_of_tendsto hK0 hD hc (hL.congr' ((eventually_le_atBot T).mono fun t ht => by
+    emissionLaw_Iic_of_tendsto hK0 hK (hL.congr' ((eventually_le_atBot T).mono fun t ht => by
       simp only [min_eq_left ht])) le_rfl, sudakov_self, ENNReal.ofReal_le_one]
   linarith
 
 /-- **The distribution function of `emissionLaw` is `emissionCDF`**, at every scale: below the
-hard scale it is the Sudakov factor, and above it the mass is exhausted. -/
+hard scale it is the Sudakov factor, and above it the mass is exhausted. The kernel is only assumed
+non-negative below the hard scale, with an integral that diverges as the scale falls. -/
 theorem emissionLaw_Iic (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) (x : ℝ) :
     emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) := by
+  have hK := fun t (ht : t ≤ T) => intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht
   have hL := tendsto_sudakov_atBot hdiv
   rcases le_or_gt x T with hx | hx
-  · rw [emissionLaw_Iic_of_tendsto hK0 hD hc hL hx, sub_zero, emissionCDF_of_le hx]
-  · rw [emissionLaw_Iic_of_ge hx.le, emissionLaw_Iic_of_tendsto hK0 hD hc hL le_rfl, sub_zero,
+  · rw [emissionLaw_Iic_of_tendsto hK0 hK hL hx, sub_zero, emissionCDF_of_le hx]
+  · rw [emissionLaw_Iic_of_ge hx.le, emissionLaw_Iic_of_tendsto hK0 hK hL le_rfl, sub_zero,
       sudakov_self, emissionCDF_of_ge hx.le]
 
-/-- The distribution function of `emissionLaw` is `emissionCDF`, for a kernel continuous and
-non-negative below the hard scale whose integral diverges as the scale falls. -/
-theorem emissionLaw_Iic_of_continuousOn (hK : ContinuousOn K (Iic T)) (hK0 : ∀ t < T, 0 ≤ K t)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) (x : ℝ) :
-    emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) :=
-  emissionLaw_Iic hK0 (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK ht)
-    (continuousOn_sudakov_of_continuousOn hK T self_mem_Iic) hdiv x
+/-- The mass `emissionLaw` gives to an interval of scales `(a, b]` is the increment of `emissionCDF`
+across it, for a kernel almost everywhere non-negative on the part of the interval below the hard
+scale, and integrable between `a` and the hard scale when `a` is below it. The kernel below `a` does
+not enter. -/
+theorem emissionLaw_Ioc {a b : ℝ} (hab : a ≤ b)
+    (hK0 : 0 ≤ᵐ[volume.restrict (Ioc a (min b T))] K)
+    (hK : IntervalIntegrable K volume (min a T) T) :
+    emissionLaw K T (Ioc a b) = ENNReal.ofReal (emissionCDF K T b - emissionCDF K T a) := by
+  have hle := min_le_min_right T hab
+  have hKb : IntervalIntegrable K volume (min b T) T :=
+    hK.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hle (min_le_right b T)) right_mem_uIcc)
+  have hint := (intervalIntegrable_mul_sudakov hK).trans (intervalIntegrable_mul_sudakov hKb).symm
+  have hset : Ioc a (min b T) = Ioc (min a T) (min b T) := by
+    ext t
+    grind
+  rw [hset] at hK0
+  rw [emissionLaw_apply measurableSet_Ioc, Ioc_inter_Iic, hset,
+    ← ofReal_integral_eq_lintegral_ofReal
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hle).1 hint)
+      (hK0.mono fun t ht => mul_sudakov_nonneg ht T),
+    ← intervalIntegral.integral_of_le hle, integral_mul_sudakov_eq_sub hK hKb,
+    emissionCDF_apply, emissionCDF_apply]
 
-/-- `emissionLaw` is a probability measure when the integrated kernel diverges as the scale
-falls. -/
+/-- `emissionLaw` is a probability measure for a kernel non-negative below the hard scale whose
+integral diverges as the scale falls. -/
 theorem isProbabilityMeasure_emissionLaw (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsProbabilityMeasure (emissionLaw K T) := by
   refine ⟨?_⟩
-  rw [emissionLaw_inter_Iic MeasurableSet.univ, univ_inter, emissionLaw_Iic hK0 hD hc hdiv T,
+  rw [emissionLaw_inter_Iic MeasurableSet.univ, univ_inter, emissionLaw_Iic hK0 hdiv T,
     emissionCDF_of_ge le_rfl, ENNReal.ofReal_one]
-
-/-- `emissionLaw` is a probability measure for a kernel continuous and non-negative below the hard
-scale whose integral diverges as the scale falls. -/
-theorem isProbabilityMeasure_emissionLaw_of_continuousOn (hK : ContinuousOn K (Iic T))
-    (hK0 : ∀ t < T, 0 ≤ K t) (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
-    IsProbabilityMeasure (emissionLaw K T) :=
-  isProbabilityMeasure_emissionLaw hK0 (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK ht)
-    (continuousOn_sudakov_of_continuousOn hK T self_mem_Iic) hdiv
 
 /-- The distribution function of `emissionLaw` is `emissionCDF`, in the sense of
 `ProbabilityTheory.cdf`. -/
 theorem cdf_emissionLaw (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     cdf (emissionLaw K T) = emissionCDF K T := by
-  have := isProbabilityMeasure_emissionLaw hK0 hD hc hdiv
+  have := isProbabilityMeasure_emissionLaw hK0 hdiv
   funext x
-  rw [cdf_eq_real, measureReal_def, emissionLaw_Iic hK0 hD hc hdiv x,
+  rw [cdf_eq_real, measureReal_def, emissionLaw_Iic hK0 hdiv x,
     ENNReal.toReal_ofReal (emissionCDF_nonneg K T x)]
-
-/-- The distribution function of `emissionLaw` is `emissionCDF`, for a kernel continuous and
-non-negative below the hard scale whose integral diverges as the scale falls. -/
-theorem cdf_emissionLaw_of_continuousOn (hK : ContinuousOn K (Iic T)) (hK0 : ∀ t < T, 0 ≤ K t)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
-    cdf (emissionLaw K T) = emissionCDF K T :=
-  cdf_emissionLaw hK0 (fun _ ht => hasDerivAt_sudakov_of_continuousOn hK ht)
-    (continuousOn_sudakov_of_continuousOn hK T self_mem_Iic) hdiv
 
 /-- **The scale sampler draws from the Sudakov emission law.** Any inverse of the Sudakov
 distribution function, applied to one uniform variate on `[0, 1]`, has law `emissionLaw K T`.
@@ -351,13 +369,11 @@ This is the specification of the scale-sampling step of a parton shower: the cha
 `IsQuantileFunction` asks only that `q u` be the least scale whose Sudakov factor reaches `u`, so
 an implementation may invert its own kernel in whatever closed form it has. -/
 theorem hasLaw_emissionLaw_of_isQuantileFunction (hK0 : ∀ t < T, 0 ≤ K t)
-    (hD : ∀ t < T, HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t)
-    (hc : ContinuousWithinAt (fun s => sudakov K s T) (Iic T) T)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop)
     {q : ℝ → ℝ} (h : IsQuantileFunction (emissionCDF K T) q) :
     HasLaw q (emissionLaw K T) (volume.restrict (Icc (0 : ℝ) 1)) :=
-  have := isProbabilityMeasure_emissionLaw hK0 hD hc hdiv
-  h.hasLaw (emissionLaw_Iic hK0 hD hc hdiv)
+  have := isProbabilityMeasure_emissionLaw hK0 hdiv
+  h.hasLaw (emissionLaw_Iic hK0 hdiv)
 
 /-! ### A kernel with an invertible primitive
 
@@ -377,18 +393,6 @@ private theorem strictMonoOn_Iic_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
   strictMonoOn_of_hasDerivWithinAt_pos (convex_Iic T) hc
     (fun t ht => (hΓ t (by rwa [interior_Iic] at ht)).hasDerivWithinAt)
     (fun t ht => hK0 t (by rwa [interior_Iic] at ht))
-
-/-- **The distribution function of `emissionLaw` for a kernel with a primitive.** For a kernel
-`K` non-negative with primitive `Γ` below the hard scale, `Γ` continuous from the left at `T`, and
-the integrated kernel diverging as the scale falls, the distribution function of `emissionLaw K T`
-is `emissionCDF K T`. No continuity of `K` is assumed: below `T` the Sudakov factor is
-`exp (Γ t - Γ T)`, whose derivative is the Sudakov density. -/
-theorem emissionLaw_Iic_of_hasDerivAt (hK0 : ∀ t < T, 0 ≤ K t)
-    (hΓc : ContinuousWithinAt Γ (Iic T) T) (hΓ : ∀ t < T, HasDerivAt Γ (K t) t)
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) (x : ℝ) :
-    emissionLaw K T (Iic x) = ENNReal.ofReal (emissionCDF K T x) :=
-  emissionLaw_Iic hK0 (fun _ ht => hasDerivAt_sudakov_of_hasDerivAt hK0 hΓc hΓ ht)
-    (continuousOn_sudakov_of_hasDerivAt hK0 hΓc hΓ T self_mem_Iic) hdiv x
 
 /-- **The scale sampler `Γ⁻¹(Γ T + log u)` inverts the Sudakov distribution function.** For a
 kernel `K` positive with primitive `Γ` below the hard scale, `Γ` continuous from the left at `T`,
@@ -415,9 +419,8 @@ theorem isQuantileFunction_emissionCDF_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
 with primitive `Γ` below the hard scale, `Γ` continuous from the left at `T`, and `g` a right
 inverse of `Γ` below `Γ T` with values below `T`, the sampler `u ↦ g (Γ T + log u)` on `[0, 1]`
 with Lebesgue measure has law `emissionLaw K T`. Neither the continuity of `K` nor the divergence
-of the integrated kernel is assumed: the derivative and continuity of the Sudakov factor come from
-`Γ` (`hasDerivAt_sudakov_of_hasDerivAt`, `continuousOn_sudakov_of_hasDerivAt`), and `Γ` takes every
-value below `Γ T`, so it tends to `-∞` and the integrated kernel diverges with it
+of the integrated kernel is assumed: `Γ` takes every value below `Γ T`, so it tends to `-∞` and the
+integrated kernel diverges with it
 (`EpsilonEridani.tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto`). -/
 theorem hasLaw_emissionLaw_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
     (hΓc : ContinuousWithinAt Γ (Iic T) T) (hΓ : ∀ t < T, HasDerivAt Γ (K t) t)
@@ -434,8 +437,6 @@ theorem hasLaw_emissionLaw_of_hasDerivAt (hK0 : ∀ t < T, 0 < K t)
       _ ≤ M := min_le_left _ _
   have hK0' : ∀ t < T, 0 ≤ K t := fun t ht => (hK0 t ht).le
   exact hasLaw_emissionLaw_of_isQuantileFunction hK0'
-    (fun _ ht => hasDerivAt_sudakov_of_hasDerivAt hK0' hΓc hΓ ht)
-    (continuousOn_sudakov_of_hasDerivAt hK0' hΓc hΓ T self_mem_Iic)
     (tendsto_integral_atBot_atTop_of_hasDerivAt_of_tendsto hΓc hΓ hK0' hbot)
     (isQuantileFunction_emissionCDF_of_hasDerivAt hK0 hΓc hΓ hgT hg)
 

@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Shower.EmissionScale
+public import EpsilonEridani.QFT.Shower.Emission.Scale
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 import EpsilonEridani.Mathematics.Probability.Race
 import TauCeti.Probability.Distributions.Relations
@@ -39,12 +39,13 @@ defined: this is `EpsilonEridani.ae_exists_forall_lt_pi` applied to the emission
 for any kernels, since each `emissionLaw (K j) T` is σ-finite and has a density, so gives no mass
 to a single scale.
 
-The kernels are taken continuous and non-negative below `T`, with divergent integrals as the scale
-falls, which is what makes each `emissionLaw (K j) T` a probability measure. The winning-channel
-results need the divergence, and the non-negativity outside
-`map_restrict_pi_emissionLaw_eq_withDensity_div`, only for the channels other than the winner
-`i`. The winner's kernel need be neither non-negative nor divergent, so its emission law need not
-be a probability measure; it is a sub-probability measure when `K i` is non-negative below `T`.
+The kernels are taken non-negative below `T`, with divergent integrals as the scale falls, which is
+what makes each `emissionLaw (K j) T` a probability measure. The winning-channel results need the
+divergence, and the non-negativity outside `map_restrict_pi_emissionLaw_eq_withDensity_div`, only
+for the channels other than the winner `i`. The winner's kernel is only assumed integrable between
+each scale below `T` and `T`. It need be neither non-negative nor divergent, so its emission law
+need not be a probability measure; it is a sub-probability measure when `K i` is non-negative below
+`T`.
 
 For a kernel `K j` continuous and non-negative at all scales, with a continuous overestimate
 `G j ≥ K j`, the kernel-composition model of the veto algorithm has the same law
@@ -94,11 +95,6 @@ variable {ι : Type*} [Fintype ι] {K : ι → ℝ → ℝ} {T : ℝ}
 
 /-! ### The summed kernel -/
 
-private theorem continuousOn_sum (hK : ∀ j, ContinuousOn (K j) (Iic T)) :
-    ContinuousOn (∑ j, K j) (Iic T) := by
-  rw [Finset.sum_fn]
-  exact continuousOn_finsetSum _ fun j _ => hK j
-
 private theorem sum_nonneg_of_nonneg (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) :
     ∀ t < T, 0 ≤ (∑ j, K j) t := fun t ht => by
   rw [Finset.sum_apply]
@@ -106,32 +102,36 @@ private theorem sum_nonneg_of_nonneg (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) :
 
 /-- The integral of the summed kernel diverges as the scale falls, as soon as that of one channel
 does. -/
-private theorem tendsto_integral_sum_atTop (hK : ∀ j, ContinuousOn (K j) (Iic T))
+private theorem tendsto_integral_sum_atTop
+    (hK : ∀ j, ∀ t ≤ T, IntervalIntegrable (K j) volume t T)
     (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
     Tendsto (fun t => ∫ s in t..T, (∑ j, K j) s) atBot atTop := by
   simpa only [Finset.sum_apply] using intervalIntegral.tendsto_integral_finsetSum_atBot_atTop
-    (Finset.mem_univ i) (fun j _ _ ha => (hK j).intervalIntegrable_of_Iic ha)
+    (Finset.mem_univ i) (fun j _ => hK j)
     (fun j _ => hK0 j) hdiv
 
 /-- The emission law of the summed kernel `∑ j, K j` is a probability measure when every channel's
-kernel is continuous and non-negative below the hard scale and the integral of one of them
-diverges as the scale falls. -/
-theorem isProbabilityMeasure_emissionLaw_sum (hK : ∀ j, ContinuousOn (K j) (Iic T))
+kernel is non-negative below the hard scale and integrable between each scale below it and the hard
+scale, and the integral of one of them diverges as the scale falls. -/
+theorem isProbabilityMeasure_emissionLaw_sum
+    (hK : ∀ j, ∀ t ≤ T, IntervalIntegrable (K j) volume t T)
     (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
     IsProbabilityMeasure (emissionLaw (∑ j, K j) T) :=
-  isProbabilityMeasure_emissionLaw_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
+  isProbabilityMeasure_emissionLaw (sum_nonneg_of_nonneg hK0)
     (tendsto_integral_sum_atTop hK hK0 hdiv)
 
 /-- The distribution function of the emission law of the summed kernel `∑ j, K j` is
-`emissionCDF (∑ j, K j) T` when every channel's kernel is continuous and non-negative below the
-hard scale and the integral of one of them diverges as the scale falls. -/
-theorem cdf_emissionLaw_sum (hK : ∀ j, ContinuousOn (K j) (Iic T))
+`emissionCDF (∑ j, K j) T` when every channel's kernel is non-negative below the hard scale and
+integrable between each scale below it and the hard scale, and the integral of one of them diverges
+as the scale falls. -/
+theorem cdf_emissionLaw_sum
+    (hK : ∀ j, ∀ t ≤ T, IntervalIntegrable (K j) volume t T)
     (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) {i : ι}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K i s) atBot atTop) :
     cdf (emissionLaw (∑ j, K j) T) = emissionCDF (∑ j, K j) T :=
-  cdf_emissionLaw_of_continuousOn (continuousOn_sum hK) (sum_nonneg_of_nonneg hK0)
+  cdf_emissionLaw (sum_nonneg_of_nonneg hK0)
     (tendsto_integral_sum_atTop hK hK0 hdiv)
 
 /-! ### The largest proposal -/
@@ -139,13 +139,14 @@ theorem cdf_emissionLaw_sum (hK : ∀ j, ContinuousOn (K j) (Iic T))
 /-- **Competing channels sample the summed kernel.** If the scales of the channels `j : ι` are
 drawn independently from their emission laws `emissionLaw (K j) T`, the largest of them has the
 emission law of the summed kernel `∑ j, K j`. -/
-theorem map_iSup_pi_emissionLaw [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (Iic T))
-    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
+theorem map_iSup_pi_emissionLaw [Nonempty ι] (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
     (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     (Measure.pi fun j => emissionLaw (K j) T).map (fun x => ⨆ j, x j) =
       emissionLaw (∑ j, K j) T := by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have _ (j : ι) := isProbabilityMeasure_emissionLaw_of_continuousOn (hK j) (hK0 j) (hdiv j)
+  have hK (j : ι) (t : ℝ) (ht : t ≤ T) :=
+    intervalIntegrable_of_tendsto_integral_atBot_atTop (hdiv j) ht
+  have _ (j : ι) := isProbabilityMeasure_emissionLaw (hK0 j) (hdiv j)
   have := isProbabilityMeasure_emissionLaw_sum hK hK0 (hdiv i)
   have hmax : (fun x : ι → ℝ => ⨆ j, x j) =
       fun x => Finset.univ.sup' Finset.univ_nonempty fun j => x j :=
@@ -153,27 +154,39 @@ theorem map_iSup_pi_emissionLaw [Nonempty ι] (hK : ∀ j, ContinuousOn (K j) (I
   refine Measure.eq_of_cdf _ _ (StieltjesFunction.ext fun x => ?_)
   rw [hmax, TauCeti.Probability.cdf_map_max_pi,
     cdf_emissionLaw_sum hK hK0 (hdiv i)]
-  simp only [cdf_emissionLaw_of_continuousOn (hK _) (hK0 _) (hdiv _), emissionCDF_apply]
-  exact (sudakov_sum fun j _ => (hK j).intervalIntegrable_of_Iic (min_le_right x T)).symm
+  simp only [cdf_emissionLaw (hK0 _) (hdiv _), emissionCDF_apply]
+  exact (sudakov_sum fun j _ => hK j _ (min_le_right x T)).symm
 
 /-- **Competing channels sample the summed kernel**, for random scales: if the scales `τ j` of the
 channels are independent, with laws `emissionLaw (K j) T`, the largest of them has law
 `emissionLaw (∑ j, K j) T`. -/
 theorem hasLaw_iSup_emissionLaw [Nonempty ι] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {τ : ι → Ω → ℝ} (hτ : ∀ j, HasLaw (τ j) (emissionLaw (K j) T) P) (hind : iIndepFun τ P)
-    (hK : ∀ j, ContinuousOn (K j) (Iic T)) (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
+    (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
     (hdiv : ∀ j, Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     HasLaw (fun ω => ⨆ j, τ j ω) (emissionLaw (∑ j, K j) T) P :=
   HasLaw.comp (Y := fun x : ι → ℝ => ⨆ j, x j) ⟨(Measurable.iSup measurable_pi_apply).aemeasurable,
-    map_iSup_pi_emissionLaw hK hK0 hdiv⟩ (hind.hasLaw_pi hτ)
+    map_iSup_pi_emissionLaw hK0 hdiv⟩ (hind.hasLaw_pi hτ)
 
 /-! ### The winning channel -/
+
+omit [Fintype ι] in
+/-- Every channel's kernel is integrable up to the hard scale: the winner's by assumption, the
+others' because their integrals diverge. -/
+private theorem intervalIntegrable_of_tendsto_of_ne {i : ι}
+    (hKi : ∀ t ≤ T, IntervalIntegrable (K i) volume t T)
+    (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) (j : ι) :
+    ∀ t ≤ T, IntervalIntegrable (K j) volume t T := fun t ht => by
+  rcases eq_or_ne j i with rfl | hj
+  · exact hKi t ht
+  · exact intervalIntegrable_of_tendsto_integral_atBot_atTop (hdiv j hj) ht
 
 /-- **The law of the winning scale.** On the event that channel `i` proposes strictly above every
 other channel, its scale has density `K i t * sudakov (∑ j, K j) t T` on the scales below `T`:
 the rate of channel `i` times the Sudakov factor of the summed kernel, which is, for a
 non-negative `K i`, the probability that no channel at all emits above `t`. -/
-theorem map_restrict_pi_emissionLaw (i : ι) (hK : ∀ j, ContinuousOn (K j) (Iic T))
+theorem map_restrict_pi_emissionLaw (i : ι)
+    (hKi : ∀ t ≤ T, IntervalIntegrable (K i) volume t T)
     (hK0 : ∀ j, j ≠ i → ∀ t < T, 0 ≤ K j t)
     (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     ((Measure.pi fun j => emissionLaw (K j) T).restrict {x | ∀ j, j ≠ i → x j < x i}).map
@@ -181,6 +194,7 @@ theorem map_restrict_pi_emissionLaw (i : ι) (hK : ∀ j, ContinuousOn (K j) (Ii
       (volume.restrict (Iic T)).withDensity fun t =>
         ENNReal.ofReal (K i t * sudakov (∑ j, K j) t T) := by
   classical
+  have hK := intervalIntegrable_of_tendsto_of_ne hKi hdiv
   -- The probability that every channel other than `i` proposes below `t`.
   set g : ℝ → ℝ≥0∞ := fun t => ∏ j : {j // j ≠ i}, emissionLaw (K j) T (Iio t)
   have hg : Measurable g := Finset.measurable_prod _ fun j _ =>
@@ -191,16 +205,17 @@ theorem map_restrict_pi_emissionLaw (i : ι) (hK : ∀ j, ContinuousOn (K j) (Ii
       g t = ENNReal.ofReal (∏ j : {j // j ≠ i}, sudakov (K j) t T) := by
     rw [ENNReal.ofReal_prod_of_nonneg fun j _ => (sudakov_pos _ _ _).le]
     refine Finset.prod_congr rfl fun j _ => ?_
-    rw [measure_congr Iio_ae_eq_Iic, emissionLaw_Iic_of_continuousOn (hK j) (hK0 j j.property)
-      (hdiv j j.property) t, emissionCDF_of_le ht]
+    rw [measure_congr Iio_ae_eq_Iic, emissionLaw_Iic (hK0 j j.property) (hdiv j j.property) t,
+      emissionCDF_of_le ht]
   rw [map_restrict_pi_setOfPred_forall_lt, emissionLaw_def (K i),
-    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov ((hK i).aemeasurable measurableSet_Iic)
-      fun _ ht => (hK i).intervalIntegrable_of_Iic ht) hg.aemeasurable]
+    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov
+        (aestronglyMeasurable_restrict_Iic_of_intervalIntegrable hKi).aemeasurable hKi)
+      hg.aemeasurable]
   refine withDensity_congr_ae ((ae_restrict_mem measurableSet_Iic).mono fun t ht => ?_)
   dsimp only
   rw [Pi.mul_apply, hgT t ht, ← ENNReal.ofReal_mul' (Finset.prod_nonneg fun j _ =>
       (sudakov_pos _ _ _).le),
-    sudakov_sum fun j _ => (hK j).intervalIntegrable_of_Iic ht,
+    sudakov_sum fun j _ => hK j t ht,
     Fintype.prod_eq_mul_prod_subtype_ne _ i, mul_assoc]
 
 /-- **The winning channel, given the scale.** On the event that channel `i` proposes strictly above
@@ -208,22 +223,24 @@ every other channel, its scale has law `emissionLaw (∑ j, K j) T` with density
 `K i t / ∑ j, K j t`: the first emission is drawn from the summed kernel, and given that it happens
 at the scale `t`, it is in channel `i` with probability `K i t / ∑ j, K j t`. -/
 theorem map_restrict_pi_emissionLaw_eq_withDensity_div (i : ι)
-    (hK : ∀ j, ContinuousOn (K j) (Iic T)) (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
+    (hKi : ∀ t ≤ T, IntervalIntegrable (K i) volume t T) (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t)
     (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     ((Measure.pi fun j => emissionLaw (K j) T).restrict {x | ∀ j, j ≠ i → x j < x i}).map
         (fun x => x i) =
       (emissionLaw (∑ j, K j) T).withDensity fun t =>
         ENNReal.ofReal (K i t / ∑ j, K j t) := by
-  have hKs := continuousOn_sum hK
+  have hKs (t : ℝ) (ht : t ≤ T) : IntervalIntegrable (∑ j, K j) volume t T :=
+    IntervalIntegrable.sum Finset.univ fun j _ =>
+      intervalIntegrable_of_tendsto_of_ne hKi hdiv j t ht
+  have hKim := (aestronglyMeasurable_restrict_Iic_of_intervalIntegrable hKi).aemeasurable
+  have hKsm := (aestronglyMeasurable_restrict_Iic_of_intervalIntegrable hKs).aemeasurable
   have hg : AEMeasurable (fun t => ENNReal.ofReal (K i t / ∑ j, K j t))
       (volume.restrict (Iic T)) := by
-    refine ENNReal.measurable_ofReal.comp_aemeasurable
-      (((hK i).aemeasurable measurableSet_Iic).div ?_)
+    refine ENNReal.measurable_ofReal.comp_aemeasurable (hKim.div ?_)
     rw [← Finset.sum_fn]
-    exact hKs.aemeasurable measurableSet_Iic
-  rw [map_restrict_pi_emissionLaw i hK (fun j _ => hK0 j) hdiv, emissionLaw_def,
-    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov (hKs.aemeasurable measurableSet_Iic)
-      fun _ ht => hKs.intervalIntegrable_of_Iic ht) hg]
+    exact hKsm
+  rw [map_restrict_pi_emissionLaw i hKi (fun j _ => hK0 j) hdiv, emissionLaw_def,
+    ← withDensity_mul₀ (aemeasurable_ofReal_mul_sudakov hKsm hKs) hg]
   refine withDensity_congr_ae ?_
   rw [← restrict_congr_set Iio_ae_eq_Iic]
   refine (ae_restrict_mem measurableSet_Iio).mono fun t (ht : t < T) => ?_
@@ -242,12 +259,13 @@ theorem map_restrict_pi_emissionLaw_eq_withDensity_div (i : ι)
 every other channel has mass `∫ K i t * sudakov (∑ j, K j) t T` over the scales `t` below `T`. This
 is its probability when `K i` is also non-negative below `T` with a divergent integral, so that
 every emission law is a probability measure. -/
-theorem pi_emissionLaw_setOfPred_forall_lt (i : ι) (hK : ∀ j, ContinuousOn (K j) (Iic T))
+theorem pi_emissionLaw_setOfPred_forall_lt (i : ι)
+    (hKi : ∀ t ≤ T, IntervalIntegrable (K i) volume t T)
     (hK0 : ∀ j, j ≠ i → ∀ t < T, 0 ≤ K j t)
     (hdiv : ∀ j, j ≠ i → Tendsto (fun t => ∫ s in t..T, K j s) atBot atTop) :
     Measure.pi (fun j => emissionLaw (K j) T) {x | ∀ j, j ≠ i → x j < x i} =
       ∫⁻ t in Iic T, ENNReal.ofReal (K i t * sudakov (∑ j, K j) t T) := by
-  have h := congrArg (· univ) (map_restrict_pi_emissionLaw i hK hK0 hdiv)
+  have h := congrArg (· univ) (map_restrict_pi_emissionLaw i hKi hK0 hdiv)
   simpa only [Measure.map_apply (measurable_pi_apply i) MeasurableSet.univ, preimage_univ,
     Measure.restrict_apply_univ, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] using h
