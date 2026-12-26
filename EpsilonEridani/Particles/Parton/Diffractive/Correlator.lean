@@ -52,8 +52,7 @@ The change of scheme acts at fixed `(ξ, t)`, which is a null set for the spectr
 chosen version of the density (`DiffractiveDensityVersion`).
 
 As for the inclusive density, the dressed field and the existence of a Lebesgue density are inputs,
-and the states with `x < 0` belong to the antiquark distribution. A model of these inputs with a
-non-zero density is in `EpsilonEridani.Particles.Parton.Diffractive.Examples`.
+and the states with `x < 0` belong to the antiquark distribution.
 
 ## Main definitions
 

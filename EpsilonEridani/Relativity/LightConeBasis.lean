@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBas
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Rapidity
-public import Physlib.Relativity.Causality.CausallyFollows
 public import Physlib.Relativity.Causality.TimeLike
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 
@@ -270,18 +269,6 @@ theorem minkowskiProduct_nMinus_right_eq_plus
     ⟪v, L.nMinus⟫ₘ = L.plus v := by
   simpa only [ContinuousLinearMap.toBilinForm_apply] using
     L.bilinForm_nMinus_right_eq_plus EpsilonEridani.isSymm_toBilinForm_minkowskiProduct.isRefl v
-
-/-- The light-cone direction `n₊` along a coordinate axis is future causal. -/
-theorem causallyFollows_zero_minkowskiAxis_nPlus (i : Fin d) :
-    causallyFollows 0 (minkowskiAxis i).nPlus :=
-  causallyFollows_zero_iff.2
-    ⟨by simp, by simp [minkowskiAxis_nPlus_eq_smul_add, basis_apply]⟩
-
-/-- The light-cone direction `n₋` along a coordinate axis is future causal. -/
-theorem causallyFollows_zero_minkowskiAxis_nMinus (i : Fin d) :
-    causallyFollows 0 (minkowskiAxis i).nMinus :=
-  causallyFollows_zero_iff.2
-    ⟨by simp, by simp [minkowskiAxis_nMinus_eq_smul_sub, basis_apply]⟩
 
 /-- The Minkowski product in light-cone components, `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`. -/
 theorem minkowskiProduct_eq_plus_mul_minus_add

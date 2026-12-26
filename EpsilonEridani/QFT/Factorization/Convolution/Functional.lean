@@ -252,23 +252,6 @@ theorem measurable_mellinTestFunction {f : ℝ → ℝ} (hf : Measurable f) :
   exact Measurable.ite (measurableSet_le measurable_fst measurable_snd)
     ((hf.comp (measurable_fst.div measurable_snd)).div measurable_snd) measurable_const
 
-/-- **Convergence of the collinear convolution.** At `0 < x`, the convolution of a kernel that is
-integrable on `[0, 1]` with a measurable density that is bounded on `[x, 1]` converges
-absolutely. -/
-theorem integrableOn_mul_mellinTestFunction {K f : ℝ → ℝ} (hK : IntegrableOn K (Icc 0 1))
-    (hf : Measurable f) {x C : ℝ} (hx : 0 < x) (hC : ∀ y ∈ Icc x 1, |f y| ≤ C) :
-    IntegrableOn (K * mellinTestFunction f x) (Icc 0 1) := by
-  refine Integrable.mul_bdd (c := |C| / x) hK
-    ((measurable_mellinTestFunction hf).comp measurable_prodMk_left).aestronglyMeasurable
-    ((ae_restrict_mem measurableSet_Icc).mono fun z hz => ?_)
-  rw [mellinTestFunction_eq_ite, Real.norm_eq_abs]
-  split_ifs with hxz
-  · have hz0 := hx.trans_le hxz
-    rw [abs_div, abs_of_pos hz0]
-    exact div_le_div₀ (abs_nonneg C)
-      ((hC _ ⟨le_div_self hx.le hz0 hz.2, (div_le_one hz0).2 hxz⟩).trans (le_abs_self C)) hx hxz
-  · simpa using div_nonneg (abs_nonneg C) hx.le
-
 /-- On the unit interval, the test function of the collinear convolution at a point `z` of
 `(0, 1]`, as a function of `x`, is the dilation `x ↦ z⁻¹ f (x / z)` of the density truncated to
 `(0, 1]`. -/
@@ -543,15 +526,6 @@ theorem convolve_finsetSum_right {C : CoefficientFunctional} {S : AddSubmonoid (
       hf t (Finset.mem_insert_of_mem ht)
     rw [Finset.sum_insert ha, Finset.sum_insert ha, hC _ (hf a (Finset.mem_insert_self a s)) _
       (sum_mem hs), ih hs]
-
-/-- The convolution with a regular kernel is additive in the density, for densities with which it
-converges absolutely. -/
-theorem convolve_ofRegular_add_right {K f g : ℝ → ℝ} {x : ℝ}
-    (hf : IntegrableOn (K * mellinTestFunction f x) (Icc 0 1))
-    (hg : IntegrableOn (K * mellinTestFunction g x) (Icc 0 1)) :
-    convolve (ofRegular K) (f + g) x = convolve (ofRegular K) f x + convolve (ofRegular K) g x := by
-  simp only [convolve_def, mellinTestFunction_add]
-  exact ofRegular_apply_add hf hg
 
 /-- **The Born term convolves as multiplication.** Convolution with `c δ(1 - z)` multiplies the
 density by `c` at every `x ≤ 1`. -/
