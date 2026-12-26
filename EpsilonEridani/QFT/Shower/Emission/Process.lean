@@ -34,7 +34,7 @@ non-negative rate integrable between each scale below `T` and `T`:
   is below `x` (`measure_lastOccurrenceTime_lt`);
 * on the scales, the law of the first emission is `emissionLaw K T`, whose density is
   `K t * sudakov K t T` (`comap_map_lastOccurrenceTime`). The mass that `emissionLaw K T` may lack
-  is the probability that there is no emission;
+  is the probability that there is no emission (`measure_lastOccurrenceTime_eq_bot`);
 * if the integrated rate diverges as the scale falls, there is almost surely an emission, and the
   first emission scale is a real random variable with law `emissionLaw K T`
   (`hasLaw_toReal_lastOccurrenceTime`).
@@ -57,6 +57,8 @@ is proved in `EpsilonEridani.QFT.Shower.Emission.Kernel`.
 * `EpsilonEridani.QFT.Shower.comap_map_lastOccurrenceTime` and
   `EpsilonEridani.QFT.Shower.hasLaw_toReal_lastOccurrenceTime`: the Sudakov emission law is the law
   of the first emission scale.
+* `EpsilonEridani.QFT.Shower.measure_lastOccurrenceTime_eq_bot`: the mass missing from the Sudakov
+  emission law is the probability of no emission.
 * `EpsilonEridani.QFT.Shower.hasLaw_const_sub_toReal_lastOccurrenceTime_const`: at a constant rate
   the decrement to the first emission is exponential.
 
@@ -197,7 +199,7 @@ theorem measure_lastOccurrenceTime_lt {a : ℝ} (hax : a < x) (hx : x ≤ T)
 /-- **The Sudakov emission law is the law of the first emission scale**, on the scales. The
 integrated rate need not diverge as the scale falls: when it converges there is a positive
 probability of no emission, which the law of `lastOccurrenceTime` carries at `⊥`, and
-`emissionLaw K T` is defective by that amount. -/
+`emissionLaw K T` is defective by that amount (`measure_lastOccurrenceTime_eq_bot`). -/
 theorem comap_map_lastOccurrenceTime (hK0 : ∀ t < T, 0 ≤ K t)
     (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
@@ -219,6 +221,23 @@ theorem comap_map_lastOccurrenceTime (hK0 : ∀ t < T, 0 ≤ K t)
     hle, hle, emissionLaw_Ioc hab.le
       (ae_nonneg_restrict_Ioc fun t ht => hK0 t (ht.2.trans_le (min_le_right b T)))
       (hK _ (min_le_right a T)), ENNReal.ofReal_sub _ (emissionCDF_nonneg K T a)]
+
+/-- **The mass missing from the Sudakov emission law is the probability of no emission.** This is
+zero when the integrated rate diverges as the scale falls (`ae_lastOccurrenceTime_ne_bot`). -/
+theorem measure_lastOccurrenceTime_eq_bot (hK0 : ∀ t < T, 0 ≤ K t)
+    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
+    (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
+    P {ω | (N ω).lastOccurrenceTime T = ⊥} = 1 - emissionLaw K T univ := by
+  have := h.isProbabilityMeasure
+  have hm : Measurable fun ω => (N ω).lastOccurrenceTime T :=
+    (measurable_lastOccurrenceTime T).comp h.measurable
+  have hset : {ω | (N ω).lastOccurrenceTime T = ⊥} =
+      ((fun ω => (N ω).lastOccurrenceTime T) ⁻¹' range ((↑) : ℝ → EReal))ᶜ := by
+    ext ω
+    simp [EReal.range_coe]
+  rw [hset, prob_compl_eq_one_sub (hm EReal.measurableEmbedding_coe.measurableSet_range),
+    ← comap_map_lastOccurrenceTime hK0 hK h, EReal.measurableEmbedding_coe.comap_apply, image_univ,
+    Measure.map_apply hm EReal.measurableEmbedding_coe.measurableSet_range]
 
 /-- There is almost surely an emission when the integrated rate diverges as the scale falls. -/
 theorem ae_lastOccurrenceTime_ne_bot (hK0 : ∀ t < T, 0 ≤ K t)

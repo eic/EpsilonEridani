@@ -32,6 +32,8 @@ Its law for a Poisson random measure is in
 
 ## Main results
 
+* `MeasureTheory.Measure.lastOccurrenceTime_eq_of_one_le_apply_singleton`: an occurrence at
+  `s ≤ T` with none in `(s, T]` is the last occurrence before `T`.
 * `MeasureTheory.Measure.IsIntegerValued.lastOccurrenceTime_le_iff`: for an integer-valued measure
   the last occurrence before `T` is at most `x` exactly when `(x, T]` is null.
 * `MeasureTheory.Measure.IsIntegerValued.lastOccurrenceTime_lt_iff`: it is before `x` exactly when
@@ -61,7 +63,7 @@ variable {μ : Measure ℝ} {T x : ℝ}
 
 /-- The last occurrence of `μ` at or before `T`: the supremum of the times `t` for which `(t, T]`
 has mass at least one, and `⊥` if there are none. For a counting measure this is the largest atom
-in `(-∞, T]`, when there is one. -/
+in `(-∞, T]`, when there is one (`lastOccurrenceTime_eq_of_one_le_apply_singleton`). -/
 noncomputable def lastOccurrenceTime (μ : Measure ℝ) (T : ℝ) : EReal :=
   ⨆ (t : ℝ) (_ : 1 ≤ μ (Ioc t T)), (t : EReal)
 
@@ -80,6 +82,28 @@ theorem lt_lastOccurrenceTime_iff {b : EReal} :
 theorem le_lastOccurrenceTime {t : ℝ} (h : 1 ≤ μ (Ioc t T)) :
     (t : EReal) ≤ μ.lastOccurrenceTime T :=
   le_iSup₂_of_le t h le_rfl
+
+/-- An occurrence at `s ≤ T`, or anywhere in `[s, T]`, puts the last occurrence before `T` at or
+after `s`: this holds as soon as `[s, T]` has mass at least one. The converse is
+`one_le_apply_Icc_of_le_lastOccurrenceTime`, for a measure finite just below `s`. -/
+theorem le_lastOccurrenceTime_of_one_le_apply_Icc {s : ℝ} (h : 1 ≤ μ (Icc s T)) :
+    (s : EReal) ≤ μ.lastOccurrenceTime T :=
+  EReal.ge_of_forall_gt_iff_ge.1 fun _ ht => le_lastOccurrenceTime
+    (h.trans (measure_mono (Icc_subset_Ioc (EReal.coe_lt_coe_iff.1 ht) le_rfl)))
+
+/-- If `(x, T]` is null, the last occurrence before `T` is not after `x`. -/
+theorem lastOccurrenceTime_le_of_apply_Ioc_eq_zero (h : μ (Ioc x T) = 0) :
+    μ.lastOccurrenceTime T ≤ x := by
+  refine iSup₂_le fun t ht => EReal.coe_le_coe_iff.2 (le_of_not_gt fun hxt => ?_)
+  simp [measure_mono_null (Ioc_subset_Ioc_left hxt.le) h] at ht
+
+/-- **The largest occurrence is the last one.** If `μ` has an atom of mass at least one at `s ≤ T`
+and `(s, T]` is null, the last occurrence before `T` is `s`. -/
+theorem lastOccurrenceTime_eq_of_one_le_apply_singleton {s : ℝ} (hsT : s ≤ T) (hs : 1 ≤ μ {s})
+    (h : μ (Ioc s T) = 0) : μ.lastOccurrenceTime T = s :=
+  (lastOccurrenceTime_le_of_apply_Ioc_eq_zero h).antisymm
+    (le_lastOccurrenceTime_of_one_le_apply_Icc
+      (hs.trans (measure_mono (singleton_subset_iff.2 (left_mem_Icc.2 hsT)))))
 
 /-- The last occurrence before `T` is not after `T`. -/
 theorem lastOccurrenceTime_le (μ : Measure ℝ) (T : ℝ) : μ.lastOccurrenceTime T ≤ T := by
@@ -136,15 +160,13 @@ there is no occurrence in `(x, T]`. -/
 @[simp]
 theorem IsIntegerValued.lastOccurrenceTime_le_iff (hμ : μ.IsIntegerValued) :
     μ.lastOccurrenceTime T ≤ x ↔ μ (Ioc x T) = 0 := by
-  rw [← not_lt, lt_lastOccurrenceTime_iff]
-  refine ⟨fun h => ?_, fun h ⟨t, hxt, ht⟩ => ?_⟩
-  · obtain ⟨u, -, hxu, hu⟩ := exists_seq_strictAnti_tendsto x
-    refine measure_mono_null (fun s hs => ?_) (measure_iUnion_null fun n => of_not_not fun hn =>
-      h ⟨u n, EReal.coe_lt_coe_iff.2 (hxu n), hμ.one_le_apply hn⟩)
-    obtain ⟨n, hn⟩ := (hu.eventually_lt_const hs.1).exists
-    exact mem_iUnion.2 ⟨n, hn, hs.2⟩
-  · have h0 := measure_mono_null (Ioc_subset_Ioc_left (EReal.coe_lt_coe_iff.1 hxt).le) h
-    simp [h0] at ht
+  refine ⟨fun h => ?_, lastOccurrenceTime_le_of_apply_Ioc_eq_zero⟩
+  rw [← not_lt, lt_lastOccurrenceTime_iff] at h
+  obtain ⟨u, -, hxu, hu⟩ := exists_seq_strictAnti_tendsto x
+  refine measure_mono_null (fun s hs => ?_) (measure_iUnion_null fun n => of_not_not fun hn =>
+    h ⟨u n, EReal.coe_lt_coe_iff.2 (hxu n), hμ.one_le_apply hn⟩)
+  obtain ⟨n, hn⟩ := (hu.eventually_lt_const hs.1).exists
+  exact mem_iUnion.2 ⟨n, hn, hs.2⟩
 
 /-- If the last occurrence before `T` is not before `s`, then `[s, T]` has mass at least one, for a
 measure finite on `(t, T]` for some `t < s`. The finiteness excludes occurrences that accumulate at
@@ -208,10 +230,8 @@ none otherwise. -/
 @[simp]
 theorem lastOccurrenceTime_dirac (s T : ℝ) :
     (dirac s).lastOccurrenceTime T = if s ≤ T then (s : EReal) else ⊥ := by
-  have h := isIntegerValued_dirac s
   split_ifs with hs
-  · refine le_antisymm (h.lastOccurrenceTime_le_iff.2 (by simp)) (EReal.ge_of_forall_gt_iff_ge.1 ?_)
-    exact fun t ht => le_lastOccurrenceTime (by simp [EReal.coe_lt_coe_iff.1 ht, hs])
-  · exact h.lastOccurrenceTime_eq_bot_iff.2 (by simp [hs])
+  · exact lastOccurrenceTime_eq_of_one_le_apply_singleton hs (by simp) (by simp)
+  · exact (isIntegerValued_dirac s).lastOccurrenceTime_eq_bot_iff.2 (by simp [hs])
 
 end MeasureTheory.Measure
