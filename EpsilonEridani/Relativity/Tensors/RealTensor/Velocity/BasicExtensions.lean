@@ -20,7 +20,7 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
   (`Vector.sqrt_minkowskiProduct_self_smul_velocity`), defined for every `P` through Physlib's chart
   `Velocity.ofSpatialPart` of the four-velocities, and measurable in `P`
   (`Vector.measurable_velocity`). It does not change when `P` is multiplied by a positive number
-  (`Vector.velocity_smul`), and the four-velocity of a four-velocity is itself
+  (`Vector.velocity_smul_of_pos`), and the four-velocity of a four-velocity is itself
   (`Vector.velocity_val`).
 -/
 
@@ -68,7 +68,7 @@ lemma sqrt_minkowskiProduct_self_smul_velocity {d : ℕ} {P : Vector d}
 
 /-- A positive multiple of a vector has the same four-velocity. -/
 @[simp]
-lemma velocity_smul {d : ℕ} {r : ℝ} (hr : 0 < r) (P : Vector d) :
+lemma velocity_smul_of_pos {d : ℕ} {r : ℝ} (hr : 0 < r) (P : Vector d) :
     (r • P).velocity = P.velocity := by
   rw [velocity_def, velocity_def, minkowskiProduct_smul_self, Real.sqrt_mul (sq_nonneg r),
     Real.sqrt_sq hr.le, spatialPart_smul, smul_smul, mul_inv, mul_right_comm,

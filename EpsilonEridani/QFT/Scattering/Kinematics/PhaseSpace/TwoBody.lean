@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Measurability
 import EpsilonEridani.Relativity.Poincare.CausalityExtensions
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
 
 /-!
 # Two-body phase space

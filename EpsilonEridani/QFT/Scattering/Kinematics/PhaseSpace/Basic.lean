@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.MeasureTheory.Measure.WithDensity
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
 
 /-!
