@@ -208,6 +208,7 @@ theorem forall_charFun_compoundPoissonKernel [ν.IsNegInvariant] :
       charFun (compoundPoissonKernel ν t) =
         fun r => ((Real.exp (-t * ∫ q, (1 - Real.cos ⟪q, r⟫) ∂ν) : ℝ) : ℂ) := by
   refine fun t ht ↦ ⟨inferInstance, funext fun r ↦ ?_⟩
+  -- `isNegInvariant_iff_forall_charFun_im_eq_zero` would need `[CompleteSpace V]`.
   have him : (charFun ν r).im = 0 := by
     rw [← Complex.conj_eq_iff_im, ← charFun_neg_measure, Measure.IsNegInvariant.neg_eq_self]
   have hre : charFun ν r = ((∫ q, Real.cos ⟪q, r⟫ ∂ν : ℝ) : ℂ) := by

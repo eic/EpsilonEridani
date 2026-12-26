@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.MeasureTheory.Function.Lp.Product
 
 /-!
 # Extensions to `Mathlib.MeasureTheory.Function.L2Space`
@@ -61,12 +62,10 @@ norm `‖⟪f x, g y⟫‖²` of the inner product is integrable for the product
 theorem MemLp.integrable_norm_inner_sq_prod {𝕜 α β E : Type*} [RCLike 𝕜] {mα : MeasurableSpace α}
     {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β} [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] {f : α → E} {g : β → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 ν) :
-    Integrable (fun p : α × β ↦ ‖⟪f p.1, g p.2⟫_𝕜‖ ^ 2) (μ.prod ν) := by
-  refine ((hf.integrable_norm_pow two_ne_zero).mul_prod (hg.integrable_norm_pow two_ne_zero)).mono'
-    ((hf.aestronglyMeasurable.comp_fst.inner hg.aestronglyMeasurable.comp_snd).norm.pow 2)
-    (.of_forall fun p ↦ ?_)
-  rw [norm_pow, norm_norm, ← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm _ _) 2
+    Integrable (fun p : α × β ↦ ‖⟪f p.1, g p.2⟫_𝕜‖ ^ 2) (μ.prod ν) :=
+  (hf.op_fst_snd continuous_inner
+    ⟨1, fun a b ↦ by simpa only [one_mul] using norm_inner_le_norm a b⟩ hg).integrable_norm_pow
+      two_ne_zero
 
 /-- **The Welch bound for integrals.** A square-integrable function `f` with values in an inner
 product space of dimension `d` over `𝕜` satisfies
