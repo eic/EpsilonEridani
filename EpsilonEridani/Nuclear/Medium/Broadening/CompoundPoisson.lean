@@ -166,9 +166,10 @@ theorem memLp_id_compoundPoissonKernel {p : ℝ≥0∞} (hp : p ≠ ∞) (hν : 
 /-- The integral of the transverse momentum under the compound Poisson kernel is `ℓ ∫ q ∂ν`. If `ν`
 has a finite first moment, then so does the kernel (`memLp_id_compoundPoissonKernel` with `p = 1`),
 and this is the mean transverse momentum; for a centred intensity it vanishes, and there is no
-transverse drag. No integrability is assumed: if `ν` has no finite first moment, both sides are `0`
-by the convention for non-integrable functions, which says nothing about drag. -/
-theorem integral_id_compoundPoissonKernel [NormedSpace ℝ V] (hℓ : 0 ≤ ℓ) :
+transverse drag. The space `V` is assumed complete because every Bochner integral in an incomplete
+space is `0` by convention. No integrability is assumed: if `ν` has no finite first moment, both
+sides are `0` by the convention for non-integrable functions, which says nothing about drag. -/
+theorem integral_id_compoundPoissonKernel [NormedSpace ℝ V] [CompleteSpace V] (hℓ : 0 ≤ ℓ) :
     ∫ p, p ∂compoundPoissonKernel ν ℓ = ℓ • ∫ q, q ∂ν := by
   rw [compoundPoissonKernel_eq_compoundPoissonMeasure_cond, integral_id_compoundPoissonMeasure_cond,
     integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal ℓ hℓ]

@@ -112,15 +112,13 @@ theorem memLp_id_compoundPoissonMeasure_cond {p : ℝ≥0∞} (hp : p ≠ ∞) (
 
 /-- The integral of `x` under the compound Poisson law with finite jump intensity `ν` is `∫ x ∂ν`.
 If `ν` has a finite first moment, then so does the law
-(`memLp_id_compoundPoissonMeasure_cond` with `p = 1`), and this is its mean. No integrability is
-assumed: if `ν` has no finite first moment, both sides are `0` by the convention for non-integrable
-functions, and the law has no mean. -/
+(`memLp_id_compoundPoissonMeasure_cond` with `p = 1`), and this is its mean. The space `E` is
+assumed complete because every Bochner integral in an incomplete space is `0` by convention, and
+would not be the mean. No integrability is assumed: if `ν` has no finite first moment, both sides
+are `0` by the convention for non-integrable functions, and the law has no mean. -/
 @[simp]
-theorem integral_id_compoundPoissonMeasure_cond [NormedSpace ℝ E] :
+theorem integral_id_compoundPoissonMeasure_cond [NormedSpace ℝ E] [CompleteSpace E] :
     ∫ x, x ∂compoundPoissonMeasure (ν univ).toNNReal (cond ν univ) = ∫ x, x ∂ν := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp only [integral_of_not_completeSpace hE]
   rcases eq_or_ne ν 0 with rfl | hν0
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
