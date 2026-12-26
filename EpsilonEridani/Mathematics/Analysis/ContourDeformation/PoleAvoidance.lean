@@ -150,6 +150,23 @@ theorem eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane [CompactSpac
   refine ⟨ha x, ?_⟩
   exact neg_I_mul_mem_slitPlane_iff.mpr (ht x (mem_univ x) htpos).symm
 
+/-- The regulated rational density is holomorphic where its numerator and active denominators
+are holomorphic and every regulated denominator of nonzero exponent is nonzero. -/
+theorem analyticAt_regulated_density {ι : Type*} [Fintype ι] {p : E} {ε : ℝ}
+    {N : E → ℂ} {D : ι → E → ℂ} {a : ι → ℕ}
+    (hN : AnalyticAt ℂ N p)
+    (hD : ∀ j, a j ≠ 0 → AnalyticAt ℂ (D j) p)
+    (hne : ∀ j, a j ≠ 0 → D j p + (ε : ℂ) * I ≠ 0) :
+    AnalyticAt ℂ (fun q ↦ N q / ∏ j, (D j q + (ε : ℂ) * I) ^ a j) p := by
+  refine hN.div (Finset.analyticAt_fun_prod _ fun j _ ↦ ?_)
+    (Finset.prod_ne_zero_iff.mpr fun j _ ↦ ?_)
+  · by_cases hj : a j = 0
+    · simpa only [hj, pow_zero] using analyticAt_const (v := (1 : ℂ)) (x := p) (𝕜 := ℂ)
+    · exact ((hD j hj).add analyticAt_const).pow (a j)
+  · by_cases hj : a j = 0
+    · simp [hj]
+    · exact pow_ne_zero _ (hne j hj)
+
 section Parameters
 
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [Finite ι] [CompactSpace X]
@@ -301,15 +318,9 @@ theorem eventually_analyticAt_displaced_integral [Fintype ι] [FiniteDimensional
     (K := range φ) (φ := φ) (g := weight t) (isCompact_range hφ) hφ
     (fun x => mem_range_self x) ?_ hwt
   rintro y ⟨x, rfl⟩
-  have hprod : AnalyticAt ℂ (fun p => ∏ j, (denom j p + (ε : ℂ) * I) ^ a j) (z₀, φ x) :=
-    Finset.analyticAt_fun_prod _ fun j _ => by
-      by_cases hj : a j = 0
-      · simpa [hj] using (analyticAt_const (v := (1 : ℂ)) (x := (z₀, φ x)) (𝕜 := ℂ))
-      · exact (((mem_of_mem_nhds hd) ⟨j, hj⟩ x).1.add analyticAt_const).pow (a j)
-  refine (ht x).div hprod (Finset.prod_ne_zero_iff.mpr fun j _ => ?_)
-  by_cases hj : a j = 0
-  · simp [hj]
-  · exact pow_ne_zero _ ((mem_of_mem_nhds hne) ⟨j, hj⟩ x ε hε)
+  exact analyticAt_regulated_density (ht x)
+    (fun j hj ↦ ((mem_of_mem_nhds hd) ⟨j, hj⟩ x).1)
+    (fun j hj ↦ (mem_of_mem_nhds hne) ⟨j, hj⟩ x ε hε)
 
 end Parameters
 
