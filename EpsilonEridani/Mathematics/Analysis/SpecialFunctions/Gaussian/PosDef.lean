@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
+import Mathlib.LinearAlgebra.Matrix.Module
 import TauCeti.Probability.Distributions.MatrixNormal.PDF
 
 /-!
@@ -81,14 +83,12 @@ private theorem measurePreserving_coordinates :
 omit [MeasurableSpace V] [BorelSpace V] [DecidableEq ι] in
 private theorem trace_coordinates (A : Matrix ι ι ℝ) (k : ι → V) :
     ((coordinates k)ᵀ * A * coordinates k).trace = ∑ i, ∑ j, A i j * ⟪k i, k j⟫ := by
-  have hinner (i j : ι) : ⟪k i, k j⟫ = ∑ a, coordinates k i a * coordinates k j a := by
-    rw [← (stdOrthonormalBasis ℝ V).repr.inner_map_map, PiLp.inner_apply]
-    simp [coordinates, mul_comm]
-  rw [Matrix.mul_assoc, Matrix.trace_mul_comm, Matrix.trace]
-  simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply, hinner,
-    Finset.mul_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_comm.trans ?_
-  exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun a _ => by ring
+  have hgram : coordinates k * (coordinates k)ᵀ = gram ℝ k := by
+    rw [gram_eq_conjTranspose_mul (stdOrthonormalBasis ℝ V)]
+    ext
+    simp [coordinates, Matrix.mul_apply]
+  rw [trace_mul_cycle, hgram, trace_mul_comm]
+  simp only [trace, diag_apply, Matrix.mul_apply, gram_apply, real_inner_comm]
 
 /-- The normalising constant of the matrix normal density with row covariance `(2 A)⁻¹` and `d`
 independent columns. -/
@@ -123,6 +123,7 @@ private theorem matrixNormalPDFReal_coordinates (hA : A.PosDef) (c k : ι → V)
   congr 2
   ring
 
+open scoped Matrix.Module in
 omit [MeasurableSpace V] [BorelSpace V] in
 /-- The exponent of the Gaussian with linear term `b`, after completing the square. -/
 private theorem exp_neg_sum_mul_inner_add_eq (hA : A.PosDef) (b k : ι → V) :
@@ -133,10 +134,9 @@ private theorem exp_neg_sum_mul_inner_add_eq (hA : A.PosDef) (b k : ι → V) :
             ((2 : ℝ) • A)⁻¹ 1 (coordinates k) := by
   have hdet := hA.det_pos
   have hsolve (i : ι) : ∑ j, A i j • ∑ l, A⁻¹ j l • b l = b i := by
-    simp only [Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    simp only [← Finset.sum_smul, ← Matrix.mul_apply, mul_nonsing_inv _ hdet.ne'.isUnit]
-    simp [Matrix.one_apply]
+    have h : A • A⁻¹ • b = b := by
+      rw [smul_smul, mul_nonsing_inv _ hdet.ne'.isUnit, one_smul]
+    simpa only [Matrix.Module.smul_apply] using congrFun h i
   have hsymm : A.IsSymm := by simpa using hA.isHermitian
   have hconst : (π ^ Fintype.card ι / A.det) ^ (finrank ℝ V / 2 : ℝ) ≠ 0 := by positivity
   rw [matrixNormalPDFReal_coordinates hA, hsymm.sum_mul_inner_sub hsolve, mul_right_comm,

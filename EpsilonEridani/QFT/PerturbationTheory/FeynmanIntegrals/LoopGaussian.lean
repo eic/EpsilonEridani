@@ -32,10 +32,11 @@ and `det A` is the first Symanzik polynomial at `x`.
 ## Main results
 
 * `sum_mul_norm_sq_loopRouting_add`: the quadratic form in the loop momenta.
-* `lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure`: the Gaussian integral of a positive
-  definite matrix over loop momenta.
-* `lintegral_exp_neg_routingMeasure` and `lintegral_exp_neg_routingMeasure_eq_symanzikU`:
-  the Gaussian integral over momentum routings.
+* `Matrix.PosDef.lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure`: the Gaussian integral of a
+  positive definite matrix over loop momenta.
+* `lintegral_exp_neg_routingMeasure` and
+  `lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp`: the Gaussian integral over
+  momentum routings, in terms of the loop matrix and of the first Symanzik polynomial.
 
 ## References
 
@@ -93,8 +94,8 @@ variable {M : Type*} [NormedAddCommGroup M] [InnerProductSpace ℝ M] [FiniteDim
 /-- **The Gaussian integral over loop momenta.** With the measure `d ^ d k / π ^ (d / 2)` for each
 loop momentum, the Gaussian of a positive definite matrix `A` has integral `(det A) ^ (-d / 2)`
 times the exponential from completing the square. -/
-theorem lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.PosDef) (b : ι → M) :
+theorem _root_.Matrix.PosDef.lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.PosDef) (b : ι → M) :
     ∫⁻ ℓ, ENNReal.ofReal (rexp (-∑ i, ∑ j, A i j * ⟪ℓ i, ℓ j⟫ + 2 * ∑ i, ⟪b i, ℓ i⟫))
         ∂Measure.pi (fun _ => loopMeasure M) =
       ENNReal.ofReal (A.det ^ (-(finrank ℝ M : ℝ) / 2) *
@@ -145,14 +146,14 @@ theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
     ring
   rw [lintegral_routingMeasure_eq hT ⟨q, hq⟩, ← lintegral_add_right_eq_self _ ℓ₀]
   simp only [hshift, hexp]
-  rw [lintegral_const_mul _ (by fun_prop), lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure
-    (posDef_loopMatrix_fundamentalCycleMatrix o hT hx), ← ENNReal.ofReal_mul (exp_pos _).le,
-    mul_left_comm, ← exp_add]
+  have hA := posDef_loopMatrix_fundamentalCycleMatrix o hT hx
+  rw [lintegral_const_mul _ (by fun_prop), hA.lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure,
+    ← ENNReal.ofReal_mul (exp_pos _).le, mul_left_comm, ← exp_add]
   simp only [Pi.neg_apply, inner_neg_neg, neg_add_eq_sub, Q]
 
 /-- **The Gaussian integral over momentum routings**, with the first Symanzik polynomial as its
 determinant. -/
-theorem lintegral_exp_neg_routingMeasure_eq_symanzikU (hT : G.IsSpanningForest T)
+theorem lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp (hT : G.IsSpanningForest T)
     (hq : q ∈ momentumRoutings ℝ o a p) (m : β → ℝ) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
     ∫⁻ k, ENNReal.ofReal (rexp (-∑ e : E(G), x e * (‖k e‖ ^ 2 + m e ^ 2)))
         ∂routingMeasure (loopMeasure M) o a p =

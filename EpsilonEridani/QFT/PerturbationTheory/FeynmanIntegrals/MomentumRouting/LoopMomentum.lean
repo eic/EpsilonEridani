@@ -128,10 +128,10 @@ theorem loopRouting_apply_of_notMem (ℓ : (E(G) \ T : Set β) → M) {e : E(G)}
     loopRouting R M o hT ℓ e = ℓ ⟨e.val, e.property, he⟩ := by
   classical
   rw [loopRouting_apply, Fintype.sum_eq_single ⟨e.val, e.property, he⟩]
-  · simp [he]
+  · simp [-fundamentalCycleMatrix_apply, fundamentalCycleMatrix_apply_of_notMem o hT he]
   · intro i hi
-    have : (⟨i.val, i.property.1⟩ : E(G)) ≠ e := fun h => hi (by simpa [Subtype.ext_iff] using h)
-    simp [he, Pi.single_eq_of_ne this.symm]
+    rw [fundamentalCycleMatrix_apply_of_notMem o hT he, ite_eq_right fun h => hi (Subtype.ext h),
+      zero_smul]
 
 /-- Reading off the momenta of the edges outside the forest gives back the loop momenta. -/
 @[simp]
@@ -284,9 +284,8 @@ theorem loopBasisSupport_chord (i : (E(G) \ T : Set β)) :
   rw [mem_loopBasisSupport, Finset.mem_singleton]
   cases j with
   | inl j =>
-    rw [loopBasisCoefficient_inl, fundamentalCycleMatrix_apply,
-      Graph.IsSpanningForest.cycleBasis_apply_chord hT ℤ o _ _ i.property.2]
-    simp [Pi.single_apply, Subtype.ext_iff, eq_comm]
+    rw [loopBasisCoefficient_inl, fundamentalCycleMatrix_apply_of_notMem o hT i.property.2]
+    simp [Subtype.ext_iff]
   | inr l => simp [i.property.2]
 
 variable {o hT a} [AddCommGroup N]

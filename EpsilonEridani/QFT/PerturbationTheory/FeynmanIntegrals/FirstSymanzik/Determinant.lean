@@ -102,16 +102,9 @@ variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningF
 /-- At positive edge weights, the loop matrix of the fundamental cycles of a spanning forest is
 positive definite. -/
 theorem posDef_loopMatrix_fundamentalCycleMatrix {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
-    (loopMatrix (fundamentalCycleMatrix o hT) x).PosDef := by
-  classical
-  have := Fintype.ofFinite (E(G) \ T : Set β)
-  refine posDef_loopMatrix (vecMul_injective_iff.mp fun v w h => funext fun i => ?_) hx
-  -- On the edges outside the forest, the fundamental cycle matrix is the identity.
-  have hchord (j : (E(G) \ T : Set β)) :
-      (hT.cycleBasis ℤ o j).val (Set.inclusion Set.sdiff_subset i) = if i = j then 1 else 0 := by
-    rw [hT.cycleBasis_apply_chord ℤ o j (Set.inclusion Set.sdiff_subset i) i.property.2]
-    simp [Pi.single_apply, Subtype.ext_iff]
-  simpa [vecMul, dotProduct, hchord] using congrFun h (Set.inclusion Set.sdiff_subset i)
+    (loopMatrix (fundamentalCycleMatrix o hT) x).PosDef :=
+  have := Finite.of_injective _ (Set.inclusion_injective (Set.sdiff_subset (s := E(G)) (t := T)))
+  posDef_loopMatrix (linearIndependent_row_map_fundamentalCycleMatrix o hT) hx
 
 open Classical in
 private theorem loopMatrix_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
