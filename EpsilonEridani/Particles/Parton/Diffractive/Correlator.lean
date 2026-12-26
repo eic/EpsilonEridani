@@ -544,12 +544,14 @@ theorem map_restrict_diffractiveSpectrum_eq_withDensity
 variable {ι : Type*} {M : ι → ℝ} {T : (i : ι) → TargetSelection P (M i) μ p}
 
 /-- **Reduction to the inclusive spectrum.** Let the target selections `T i` partition the final
-states up to null sets, each with its own identified target-like system. Then the diffractive
+states, each with its own identified target-like system. The partition may fail on states of zero
+total weight in `finalStateMeasure μ a`, such as states with zero amplitude. Then the diffractive
 spectra in the physical region, as measures in `x = ξ β`, add up to the inclusive spectrum on
 `(0, 1]`. -/
 theorem sum_map_restrict_diffractiveSpectrum [Countable ι] (hn : causallyFollows 0 n)
-    (hP : 0 < ⟪P, n⟫ₘ) (hdisj : Pairwise (AEDisjoint μ on fun i => (T i).states))
-    (hcover : ∀ᵐ ω ∂μ, ∃ i, ω ∈ (T i).states)
+    (hP : 0 < ⟪P, n⟫ₘ)
+    (hdisj : Pairwise (AEDisjoint (finalStateMeasure μ a) on fun i => (T i).states))
+    (hcover : ∀ᵐ ω ∂finalStateMeasure μ a, ∃ i, ω ∈ (T i).states)
     (hv : ∀ i, AEMeasurable (fun ω => diffractiveVariables P n ((T i).momentum ω) (p ω))
       (μ.restrict (T i).states))
     (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ) :
@@ -559,25 +561,27 @@ theorem sum_map_restrict_diffractiveSpectrum [Countable ι] (hn : causallyFollow
   have hac := finalStateMeasure_absolutelyContinuous μ a
   have hsum : Measure.sum (fun i => (finalStateMeasure μ a).restrict (T i).states) =
       finalStateMeasure μ a := by
-    rw [← Measure.restrict_iUnion_ae (fun i j hij => hac (hdisj hij))
+    rw [← Measure.restrict_iUnion_ae hdisj
       fun i => (T i).measurableSet_states.nullMeasurableSet]
     refine Measure.restrict_eq_self_of_ae_mem ?_
-    filter_upwards [hac.ae_le hcover] with ω hω using mem_iUnion.2 hω
+    filter_upwards [hcover] with ω hω using mem_iUnion.2 hω
   simp_rw [fun i => map_restrict_diffractiveSpectrum (a := a) hn hP (hv i) hx.restrict]
   rw [← Measure.restrict_sum _ measurableSet_Ioc,
     ← Measure.map_sum (hx.mono_ac (hsum.le.absolutelyContinuous.trans hac)), hsum,
     partonSpectrum_def]
 
 /-- **Reduction to the inclusive parton density.** Let countably many target selections `T i`
-partition the final states up to null sets, each with its own identified target-like system. If the
-inclusive spectrum is σ-finite on `(0, 1]` and the diffractive spectra are absolutely continuous in
-the physical region, then the inclusive quark density is the sum of the diffractive ones at
-`β = x / ξ`, integrated over `ξ` and `t`: `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every
-`x`. The factor `1 / ξ` converts the density in `β` into a density in `x`. Both sides are densities
-of squared matrix elements, that is parton densities in the physical scheme. -/
+partition the final states up to states of zero total weight in `finalStateMeasure μ a`, each with
+its own identified target-like system. If the inclusive spectrum is σ-finite on `(0, 1]` and the
+diffractive spectra are absolutely continuous in the physical region, then the inclusive quark
+density is the sum of the diffractive ones at `β = x / ξ`, integrated over `ξ` and `t`:
+`f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every `x`. The factor `1 / ξ` converts the
+density in `β` into a density in `x`. Both sides are densities of squared matrix elements, that is
+parton densities in the physical scheme. -/
 theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollows 0 n)
-    (hP : 0 < ⟪P, n⟫ₘ) (hdisj : Pairwise (AEDisjoint μ on fun i => (T i).states))
-    (hcover : ∀ᵐ ω ∂μ, ∃ i, ω ∈ (T i).states)
+    (hP : 0 < ⟪P, n⟫ₘ)
+    (hdisj : Pairwise (AEDisjoint (finalStateMeasure μ a) on fun i => (T i).states))
+    (hcover : ∀ᵐ ω ∂finalStateMeasure μ a, ∃ i, ω ∈ (T i).states)
     (hv : ∀ i, AEMeasurable (fun ω => diffractiveVariables P n ((T i).momentum ω) (p ω))
       (μ.restrict (T i).states))
     (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
@@ -624,8 +628,9 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
 /-- The reduction to the inclusive parton density, `ae_hasSum_integral_diffractiveDensity`, for a
 finite partition of the final states. -/
 theorem quarkDensity_ae_eq_sum_integral [Fintype ι] (hn : causallyFollows 0 n)
-    (hP : 0 < ⟪P, n⟫ₘ) (hdisj : Pairwise (AEDisjoint μ on fun i => (T i).states))
-    (hcover : ∀ᵐ ω ∂μ, ∃ i, ω ∈ (T i).states)
+    (hP : 0 < ⟪P, n⟫ₘ)
+    (hdisj : Pairwise (AEDisjoint (finalStateMeasure μ a) on fun i => (T i).states))
+    (hcover : ∀ᵐ ω ∂finalStateMeasure μ a, ∃ i, ω ∈ (T i).states)
     (hv : ∀ i, AEMeasurable (fun ω => diffractiveVariables P n ((T i).momentum ω) (p ω))
       (μ.restrict (T i).states))
     (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
@@ -642,7 +647,7 @@ theorem quarkDensity_ae_eq_sum_integral [Fintype ι] (hn : causallyFollows 0 n)
 measurable set `B` of values of `(ξ, t)`, the light-cone correlator restricted to the final states
 selected by `T` with `(ξ, t) ∈ B` is the Fourier transform of the diffractive spectrum over `B`,
 with the phase `exp(-i s P·n ξ β)`. The target is assumed to lose a non-zero momentum fraction in
-the selected states, since `β` is not defined otherwise. -/
+the selected states of non-zero amplitude, since `β` is not defined otherwise. -/
 theorem restrictedQuarkBilocal_inter_preimage_eq_setIntegral {C H : Type*} [Fintype C]
     [AddCommGroup H] [Module ℂ H] (ψ : C → Lorentz.Vector → Module.End ℂ H)
     {U : Representation ℂ (Multiplicative Lorentz.Vector) H} (hP : ⟪P, n⟫ₘ ≠ 0)
@@ -653,7 +658,8 @@ theorem restrictedQuarkBilocal_inter_preimage_eq_setIntegral {C H : Type*} [Fint
       (μ.restrict T.states))
     (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ)
       (μ.restrict T.states))
-    (hξ : ∀ᵐ ω ∂μ, ω ∈ T.states → lightConeFractionLost P n (T.momentum ω) ≠ 0)
+    (hξ : ∀ᵐ ω ∂finalStateMeasure μ (fun ω => quarkMatrixElement ψ (X ω).val u.val 0),
+      ω ∈ T.states → lightConeFractionLost P n (T.momentum ω) ≠ 0)
     {B : Set (ℝ × ℝ)} (hB : MeasurableSet B) (s : ℝ) :
     restrictedQuarkBilocal ψ n μ (fun ω => (X ω).val) u.val
         (T.states ∩ (fun ω => (diffractiveVariables P n (T.momentum ω) (p ω)).2) ⁻¹' B) s =
@@ -672,7 +678,7 @@ theorem restrictedQuarkBilocal_inter_preimage_eq_setIntegral {C H : Type*} [Fint
     inter_comm T.states]
   refine integral_congr_ae ?_
   rw [inter_comm] at hpre
-  filter_upwards [ae_restrict_of_ae ((finalStateMeasure_absolutelyContinuous μ _).ae_le hξ),
+  filter_upwards [ae_restrict_of_ae hξ,
     ae_restrict_mem₀ (hpre.mono_ac (finalStateMeasure_absolutelyContinuous μ _))] with ω hω hωS
   rw [diffractiveVariables_snd_fst_mul_fst _ (hω hωS.2)]
 

@@ -180,10 +180,11 @@ variable {P n μ p a} in
 whole momentum of the target to the parton. -/
 theorem ae_le_one_partonSpectrum (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
     (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
-    (hp : ∀ᵐ ω ∂μ, causallyFollows 0 (p ω)) : ∀ᵐ x ∂partonSpectrum P n μ p a, x ≤ 1 := by
+    (hp : ∀ᵐ ω ∂finalStateMeasure μ a, causallyFollows 0 (p ω)) :
+    ∀ᵐ x ∂partonSpectrum P n μ p a, x ≤ 1 := by
   rw [partonSpectrum_def, ae_map_iff
     (hx.mono_ac (finalStateMeasure_absolutelyContinuous μ a)) measurableSet_Iic]
-  filter_upwards [(finalStateMeasure_absolutelyContinuous μ a).ae_le hp] with ω hω
+  filter_upwards [hp] with ω hω
   exact lightConeFractionLost_le_one hn hP hω
 
 /-! ### The operator matrix element -/
