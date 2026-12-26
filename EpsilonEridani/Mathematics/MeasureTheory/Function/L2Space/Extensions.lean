@@ -17,11 +17,11 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
   mean squared norm exactly when it vanishes almost everywhere.
 * `MeasureTheory.MemLp.integral_norm_sub_sq_eq_zero_iff`: two square-integrable functions have
   vanishing mean squared distance exactly when they agree almost everywhere.
-* `MeasureTheory.MemLp.integrable_inner_sq_prod`: the squared inner product `⟪f x, g y⟫²` of two
-  square-integrable functions of independent variables is integrable.
-* `MeasureTheory.MemLp.sq_integral_norm_sq_le_finrank_mul_integral_integral_inner_sq`: for a
-  square-integrable function with values in a real inner product space of dimension `d`,
-  `(∫ ‖f‖²)² ≤ d ∫∫ ⟪f x, f y⟫²`. This is the Welch bound with integrals in place of finite sums;
+* `MeasureTheory.MemLp.integrable_norm_inner_sq_prod`: the squared norm `‖⟪f x, g y⟫‖²` of the
+  inner product of two square-integrable functions of independent variables is integrable.
+* `MeasureTheory.MemLp.sq_integral_norm_sq_le_finrank_mul_integral_integral_norm_inner_sq`: for a
+  square-integrable function with values in an inner product space of dimension `d`,
+  `(∫ ‖f‖²)² ≤ d ∫∫ ‖⟪f x, f y⟫‖²`. This is the Welch bound with integrals in place of finite sums;
   the finite version is TauCeti's
   `TauCeti.sq_sum_norm_sq_le_finrank_mul_sum_sum_norm_inner_sq`.
 
@@ -34,7 +34,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 public section
 
 open Module
-open scoped RealInnerProductSpace
+open scoped InnerProductSpace
 
 namespace MeasureTheory
 
@@ -56,60 +56,74 @@ theorem MemLp.integral_norm_sub_sq_eq_zero_iff (hf : MemLp f 2 μ) (hg : MemLp g
   rw [← sub_ae_eq_zero]
   exact (hf.sub hg).integral_norm_sq_eq_zero_iff
 
-/-- For square-integrable functions `f` and `g` with values in a real inner product space, the
-squared inner product `⟪f x, g y⟫²` is integrable for the product measure. -/
-theorem MemLp.integrable_inner_sq_prod {α β E : Type*} {mα : MeasurableSpace α}
+/-- For square-integrable functions `f` and `g` with values in an inner product space, the squared
+norm `‖⟪f x, g y⟫‖²` of the inner product is integrable for the product measure. -/
+theorem MemLp.integrable_norm_inner_sq_prod {𝕜 α β E : Type*} [RCLike 𝕜] {mα : MeasurableSpace α}
     {mβ : MeasurableSpace β} {μ : Measure α} {ν : Measure β} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {f : α → E} {g : β → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 ν) :
-    Integrable (fun p : α × β ↦ ⟪f p.1, g p.2⟫ ^ 2) (μ.prod ν) := by
+    [InnerProductSpace 𝕜 E] {f : α → E} {g : β → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 ν) :
+    Integrable (fun p : α × β ↦ ‖⟪f p.1, g p.2⟫_𝕜‖ ^ 2) (μ.prod ν) := by
   refine ((hf.integrable_norm_pow two_ne_zero).mul_prod (hg.integrable_norm_pow two_ne_zero)).mono'
-    ((hf.aestronglyMeasurable.comp_fst.inner hg.aestronglyMeasurable.comp_snd).pow 2)
+    ((hf.aestronglyMeasurable.comp_fst.inner hg.aestronglyMeasurable.comp_snd).norm.pow 2)
     (.of_forall fun p ↦ ?_)
-  rw [Real.norm_eq_abs, abs_pow, ← mul_pow]
-  exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm _ _) 2
+  rw [norm_pow, norm_norm, ← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm _ _) 2
 
-/-- **The Welch bound for integrals.** A square-integrable function `f` with values in a real inner
-product space of dimension `d` satisfies `(∫ ‖f x‖² ∂μ)² ≤ d ∫∫ ⟪f x, f y⟫² ∂μ ∂μ`. The left side is
-the squared trace, and the double integral the squared Hilbert–Schmidt norm, of the second moment
-operator `u ↦ ∫ ⟪u, f x⟫ • f x ∂μ`. -/
-theorem MemLp.sq_integral_norm_sq_le_finrank_mul_integral_integral_inner_sq {α E : Type*}
-    {m : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] {f : α → E} (hf : MemLp f 2 μ) :
-    (∫ x, ‖f x‖ ^ 2 ∂μ) ^ 2 ≤ finrank ℝ E * ∫ x, ∫ y, ⟪f x, f y⟫ ^ 2 ∂μ ∂μ := by
-  set b := stdOrthonormalBasis ℝ E
-  have hcoord (u : E) : MemLp (fun x ↦ ⟪u, f x⟫) 2 μ := hf.const_inner u
-  -- `v i` is the image of `b i` under the second moment operator of `f`.
-  have hvi (i) : Integrable (fun x ↦ ⟪b i, f x⟫ • f x) μ :=
-    memLp_one_iff_integrable.1 ((hcoord (b i)).smul hf)
-  let v (i) : E := ∫ x, ⟪b i, f x⟫ • f x ∂μ
-  have hv (i) (u : E) : ⟪u, v i⟫ = ∫ x, ⟪b i, f x⟫ * ⟪u, f x⟫ ∂μ := by
-    rw [← integral_inner (hvi i)]
-    simp only [real_inner_smul_right]
+/-- **The Welch bound for integrals.** A square-integrable function `f` with values in an inner
+product space of dimension `d` over `𝕜` satisfies
+`(∫ ‖f x‖² ∂μ)² ≤ d ∫∫ ‖⟪f x, f y⟫‖² ∂μ ∂μ`. The left side is the squared trace, and the double
+integral the squared Hilbert–Schmidt norm, of the second moment operator
+`u ↦ ∫ ⟪f x, u⟫ • f x ∂μ`. -/
+theorem MemLp.sq_integral_norm_sq_le_finrank_mul_integral_integral_norm_inner_sq {𝕜 α E : Type*}
+    [RCLike 𝕜] {m : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] {f : α → E} (hf : MemLp f 2 μ) :
+    (∫ x, ‖f x‖ ^ 2 ∂μ) ^ 2 ≤ finrank 𝕜 E * ∫ x, ∫ y, ‖⟪f x, f y⟫_𝕜‖ ^ 2 ∂μ ∂μ := by
+  set b := stdOrthonormalBasis 𝕜 E
+  have hint (i j) : Integrable (fun x ↦ ⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) μ :=
+    (hf.const_inner (b i)).integrable_mul (hf.inner_const (b j))
+  -- `T i j` are the matrix entries of the second moment operator of `f`.
+  let T (i j) : 𝕜 := ∫ x, ⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜 ∂μ
+  have hT (i j) : T i j * T j i = ((‖T i j‖ ^ 2 : ℝ) : 𝕜) := by
+    have hconj : T j i = starRingEnd 𝕜 (T i j) := by
+      simp only [T, ← integral_conj, map_mul, inner_conj_symm, mul_comm]
+    rw [hconj, RCLike.mul_conj, RCLike.ofReal_pow]
   -- The second moment is the trace of the operator.
-  have htrace : ∫ x, ‖f x‖ ^ 2 ∂μ = ∑ i, ⟪b i, v i⟫ := by
-    simp only [hv]
-    rw [← integral_finsetSum _ fun i _ ↦ by
-      exact (hcoord (b i)).integrable_mul (hcoord (b i))]
-    exact integral_congr_ae (.of_forall fun x ↦ by
-      simpa only [Real.norm_eq_abs, sq_abs, ← sq] using (b.sum_sq_norm_inner_right (f x)).symm)
-  -- The iterated integral is its squared Hilbert–Schmidt norm.
-  have hhs : ∫ x, ∫ y, ⟪f x, f y⟫ ^ 2 ∂μ ∂μ = ∑ i, ‖v i‖ ^ 2 := by
-    simp only [← real_inner_self_eq_norm_sq, hv]
-    rw [← integral_finsetSum _ fun i _ ↦ by
-      exact (hcoord (b i)).integrable_mul (hcoord (v i))]
+  have htrace : ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) = ∑ i, T i i := by
+    rw [← integral_ofReal, ← integral_finsetSum _ fun i _ ↦ hint i i]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    simp only [real_inner_comm (f x) (v _), hv, ← integral_const_mul]
-    rw [← integral_finsetSum _ fun i _ ↦ by
-      exact ((hcoord (b i)).integrable_mul (hcoord (f x))).const_mul _]
-    refine integral_congr_ae (.of_forall fun y ↦ ?_)
-    simp only [← mul_assoc, ← Finset.sum_mul]
-    rw [← b.sum_inner_mul_inner (f x) (f y)]
-    simp only [real_inner_comm (f x), sq]
-  rw [htrace, hhs]
-  calc (∑ i, ⟪b i, v i⟫) ^ 2 ≤ finrank ℝ E * ∑ i, ⟪b i, v i⟫ ^ 2 := by
-        simpa using sq_sum_le_card_mul_sum_sq (s := .univ) (f := fun i ↦ ⟪b i, v i⟫)
-    _ ≤ finrank ℝ E * ∑ i, ‖v i‖ ^ 2 := by
-        refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ ?_) (Nat.cast_nonneg _)
-        simpa using pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm (b i) (v i)) 2
+    simp only [mul_comm ⟪b _, f x⟫_𝕜, b.sum_inner_mul_inner, inner_self_eq_norm_sq_to_K,
+      RCLike.ofReal_pow]
+  -- The iterated integral is its squared Hilbert–Schmidt norm.
+  have hhs : ∫ x, ∫ y, ‖⟪f x, f y⟫_𝕜‖ ^ 2 ∂μ ∂μ = ∑ i, ∑ j, ‖T i j‖ ^ 2 := by
+    have hexp (x y : α) : ((‖⟪f x, f y⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) =
+        ∑ i, ∑ j, (⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) * (⟪b j, f y⟫_𝕜 * ⟪f y, b i⟫_𝕜) := by
+      rw [RCLike.ofReal_pow, ← RCLike.mul_conj, inner_conj_symm, ← b.sum_inner_mul_inner (f x),
+        ← b.sum_inner_mul_inner (f y), mul_comm, Finset.sum_mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    apply RCLike.ofReal_injective (K := 𝕜)
+    simp only [← integral_ofReal, hexp, RCLike.ofReal_sum, ← hT]
+    have hinner (x : α) : ∫ y, ∑ i, ∑ j, (⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) *
+        (⟪b j, f y⟫_𝕜 * ⟪f y, b i⟫_𝕜) ∂μ =
+          ∑ i, ∑ j, (⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) * T j i := by
+      rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hint j i).const_mul _]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [integral_finsetSum _ fun j _ ↦ (hint j i).const_mul _]
+      simp only [integral_const_mul, T]
+    simp only [hinner]
+    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hint i j).mul_const _]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [integral_finsetSum _ fun j _ ↦ (hint i j).mul_const _]
+    simp only [integral_mul_const, T]
+  have hnorm : ∫ x, ‖f x‖ ^ 2 ∂μ ≤ ∑ i, ‖T i i‖ := by
+    rw [← RCLike.norm_of_nonneg (K := 𝕜) (integral_nonneg fun x ↦ by positivity), htrace]
+    exact norm_sum_le _ _
+  calc (∫ x, ‖f x‖ ^ 2 ∂μ) ^ 2 ≤ (∑ i, ‖T i i‖) ^ 2 :=
+        pow_le_pow_left₀ (integral_nonneg fun x ↦ by positivity) hnorm 2
+    _ ≤ finrank 𝕜 E * ∑ i, ‖T i i‖ ^ 2 := by
+        simpa using sq_sum_le_card_mul_sum_sq (s := .univ) (f := fun i ↦ ‖T i i‖)
+    _ ≤ finrank 𝕜 E * ∫ x, ∫ y, ‖⟪f x, f y⟫_𝕜‖ ^ 2 ∂μ ∂μ := by
+        rw [hhs]
+        gcongr with i
+        exact Finset.single_le_sum (f := fun j ↦ ‖T i j‖ ^ 2) (fun j _ ↦ by positivity)
+          (Finset.mem_univ i)
 
 end MeasureTheory

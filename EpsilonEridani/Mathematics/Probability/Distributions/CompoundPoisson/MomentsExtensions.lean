@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Probability.Distributions.CompoundPoisson.Moments
+import EpsilonEridani.Mathematics.Probability.ConditionalProbabilityExtensions
 import EpsilonEridani.Mathematics.Probability.Moments.ConvolutionPowerExtensions
 import TauCeti.MeasureTheory.Integral.Bind
 
@@ -28,8 +29,9 @@ moments, so for a centred intensity `∫ ‖x‖⁴ ∂ν` is the excess over th
 * `TauCeti.Probability.integral_norm_sq_compoundPoissonMeasure`,
   `TauCeti.Probability.integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero`: the
   moments in terms of the rate and the jump law.
-* `TauCeti.Probability.memLp_id_compoundPoissonMeasure_cond`: the moments of order `p < ∞` are
-  finite if those of the finite jump intensity are.
+* `TauCeti.Probability.memLp_id_compoundPoissonMeasure_cond`,
+  `TauCeti.Probability.integral_id_compoundPoissonMeasure_cond`: the moments of order `p < ∞` are
+  finite if those of the finite jump intensity are, and the mean is that of the intensity.
 * `TauCeti.Probability.integral_norm_sq_compoundPoissonMeasure_cond`,
   `TauCeti.Probability.integral_norm_pow_four_compoundPoissonMeasure_cond_of_integral_eq_zero`:
   the moments in terms of the finite jump intensity.
@@ -42,10 +44,10 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
 
+section Rate
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-
-section Rate
 
 variable {μ : Measure E} [IsProbabilityMeasure μ]
 
@@ -62,12 +64,8 @@ private lemma integral_norm_pow_compoundPoissonMeasure_of_forall_convolutionPowe
     simpa using integrable_natCast_rpow_poissonMeasure r 1
   have h2 : Integrable (fun n : ℕ ↦ (n : ℝ) ^ 2) (poissonMeasure r) := by
     simpa using integrable_natCast_rpow_poissonMeasure r 2
-  have hsq : ∫ n : ℕ, (n : ℝ) ^ 2 ∂poissonMeasure r = r + r ^ 2 := by
-    have hvar := variance_natCast_poissonMeasure r
-    rw [variance_eq_sub ((memLp_two_iff_integrable_sq (by fun_prop)).2 h2),
-      integral_natCast_poissonMeasure] at hvar
-    simp only [Pi.pow_apply] at hvar
-    linarith
+  have hsq := integral_sq_map_cast_poissonMeasure r
+  rw [integral_map (by fun_prop) (by fun_prop)] at hsq
   rw [compoundPoissonMeasure_def] at hint ⊢
   rw [Measure.integral_bind Measurable.of_discrete.aemeasurable (by simpa only [id_eq] using hint)]
   have hpoly (n : ℕ) : (n : ℝ) * a + n * (n - 1) * b = n * (a - b) + n ^ 2 * b := by ring
@@ -97,9 +95,11 @@ end Rate
 
 section Intensity
 
-variable {ν : Measure E} [IsFiniteMeasure ν]
+section Normed
 
-omit [InnerProductSpace ℝ E] [CompleteSpace E] in
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  [MeasurableAdd₂ E] {ν : Measure E} [IsFiniteMeasure ν]
+
 /-- If the finite jump intensity `ν` has a finite moment of order `p < ∞`, then so does its compound
 Poisson law. -/
 theorem memLp_id_compoundPoissonMeasure_cond {p : ℝ≥0∞} (hp : p ≠ ∞) (hν : MemLp id p ν) :
@@ -109,7 +109,7 @@ theorem memLp_id_compoundPoissonMeasure_cond {p : ℝ≥0∞} (hp : p ≠ ∞) (
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
   refine memLp_id_compoundPoissonMeasure hp ?_ _
-  rw [ProbabilityTheory.cond, Measure.restrict_univ]
+  rw [cond_univ_eq_inv_smul]
   exact hν.smul_measure (ENNReal.inv_ne_top.2 hmass)
 
 /-- The integral of `x` under the compound Poisson law with finite jump intensity `ν` is `∫ x ∂ν`.
@@ -117,15 +117,25 @@ If `ν` has a finite first moment, then so does the law
 (`memLp_id_compoundPoissonMeasure_cond` with `p = 1`), and this is its mean. No integrability is
 assumed: if `ν` has no finite first moment, both sides are `0` by the convention for non-integrable
 functions, and the law has no mean. -/
-theorem integral_id_compoundPoissonMeasure_cond :
+@[simp]
+theorem integral_id_compoundPoissonMeasure_cond [NormedSpace ℝ E] :
     ∫ x, x ∂compoundPoissonMeasure (ν univ).toNNReal (cond ν univ) = ∫ x, x ∂ν := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [integral_of_not_completeSpace hE]
   rcases eq_or_ne ν 0 with rfl | hν0
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
-  rw [integral_id_compoundPoissonMeasure, ProbabilityTheory.cond, Measure.restrict_univ,
-    integral_smul_measure, ENNReal.toReal_inv, ENNReal.coe_toNNReal_eq_toReal,
+  rw [integral_id_compoundPoissonMeasure, cond_univ_eq_inv_smul, integral_smul_measure,
+    ENNReal.toReal_inv, ENNReal.coe_toNNReal_eq_toReal,
     smul_inv_smul₀ (ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩)]
+
+end Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+  {ν : Measure E} [IsFiniteMeasure ν]
 
 /-- The second moment of the norm under the compound Poisson law with finite jump intensity `ν` is
 `∫ ‖x‖² ∂ν + ‖∫ x ∂ν‖²`. -/
@@ -137,10 +147,9 @@ theorem integral_norm_sq_compoundPoissonMeasure_cond (hν : MemLp id 2 ν) :
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have hreal : (ν univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩
   have := cond_isProbabilityMeasure hmass
-  have hcond : cond ν univ = (ν univ)⁻¹ • ν := by
-    rw [ProbabilityTheory.cond, Measure.restrict_univ]
   rw [integral_norm_sq_compoundPoissonMeasure
-    (hcond ▸ hν.smul_measure (ENNReal.inv_ne_top.2 hmass)), hcond]
+    (cond_univ_eq_inv_smul ν ▸ hν.smul_measure (ENNReal.inv_ne_top.2 hmass)),
+    cond_univ_eq_inv_smul]
   simp only [integral_smul_measure, ENNReal.toReal_inv, ENNReal.coe_toNNReal_eq_toReal, norm_smul,
     norm_inv, Real.norm_of_nonneg ENNReal.toReal_nonneg, smul_eq_mul]
   field_simp
@@ -156,11 +165,9 @@ theorem integral_norm_pow_four_compoundPoissonMeasure_cond_of_integral_eq_zero
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hne
   have hreal : (ν univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩
   have := cond_isProbabilityMeasure hmass
-  have hcond : cond ν univ = (ν univ)⁻¹ • ν := by
-    rw [ProbabilityTheory.cond, Measure.restrict_univ]
   rw [integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero
-    (hcond ▸ hν.smul_measure (ENNReal.inv_ne_top.2 hmass))
-    (by rw [hcond, integral_smul_measure, hν0, smul_zero]), hcond]
+    (cond_univ_eq_inv_smul ν ▸ hν.smul_measure (ENNReal.inv_ne_top.2 hmass))
+    (by rw [cond_univ_eq_inv_smul, integral_smul_measure, hν0, smul_zero]), cond_univ_eq_inv_smul]
   simp only [integral_smul_measure, integral_const_mul, ENNReal.toReal_inv,
     ENNReal.coe_toNNReal_eq_toReal, smul_eq_mul]
   field_simp
