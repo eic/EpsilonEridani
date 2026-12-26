@@ -94,6 +94,12 @@ private lemma forall_mem_Ioc_mul_massNumber_iff (nuc : Nucleus) {p : ℝ → Pro
   simpa only [image_mul_left_Ioc (nuc.cast_massNumber_pos (α := ℝ)), mul_zero, mul_one] using
     (forall_mem_image (f := ((nuc.massNumber : ℝ) * ·)) (s := Ioc 0 1) (p := p)).symm
 
+/-- For `0 < x` and `b z < x` the momentum fraction `x / z` lies outside `(0, b]`. -/
+private lemma div_notMem_Ioc {b x z : ℝ} (hx : 0 < x) (h : b * z < x) : x / z ∉ Ioc 0 b := by
+  rintro ⟨h0, hb⟩
+  have hz : 0 < z := (div_pos_iff_of_pos_left hx).mp h0
+  exact h.not_ge ((div_le_iff₀ hz).mp hb)
+
 /-- **The nucleus does not enter the evolution equation.** For positively homogeneous kernels, as
 all kernels in normal form are, the per-nucleus densities solve the evolution equation on
 `x_A ∈ (0, 1]` exactly when the per-nucleon densities satisfy, at every `x ∈ (0, A]`,
@@ -122,10 +128,10 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flav
     split_ifs with h
     · rw [mul_div_assoc, mul_div_assoc]
     · -- For `z < x_A` the parent momentum fraction `A x_A / z` is outside the support `(0, A]`.
-      have hz : (nuc.massNumber * xA / z : ℝ) ∉ Ioc (0 : ℝ) nuc.massNumber := fun h' =>
-        h <| le_of_mul_le_mul_left ((div_le_iff₀
-          ((div_pos_iff_of_pos_left (mul_pos hA hxA)).mp h'.1)).mp h'.2) hA
-      rw [f.perNucleon_eq_zero_of_notMem j _ Q2 hz, zero_div, mul_zero]
+      have hz : (nuc.massNumber : ℝ) * z < nuc.massNumber * xA :=
+        mul_lt_mul_of_pos_left (not_le.mp h) hA
+      rw [f.perNucleon_eq_zero_of_notMem j _ Q2 (div_notMem_Ioc (mul_pos hA hxA) hz), zero_div,
+        mul_zero]
   have hrhs (i : Flavor) {xA : ℝ} (hxA : 0 < xA) (τ : ℝ) :
       dglapGeneratorRhsLogScale C αs f.perNucleus i xA τ =
         (nuc.massNumber : ℝ) ^ 2 * (αs (Real.exp τ) / (2 * Real.pi) *
@@ -163,9 +169,8 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff {fN : Pdf 
     -- `x / z` is outside the support `(0, 1]`.
     have h0 (j : Flavor) : C i j (fun z => fN j (x / z) (Real.exp τ) / z) = 0 := by
       refine (hC i j fun z hz => ?_).trans (CoefficientFunctional.apply_zero_of_smul (hsmul i j))
-      have hxz : x / z ∉ Ioc (0 : ℝ) 1 := fun h' => h1.not_ge <|
-        ((div_le_one ((div_pos_iff_of_pos_left hx.1).mp h'.1)).mp h'.2).trans hz
-      rw [hfN j _ _ hxz, zero_div, Pi.zero_apply]
+      have hzx : 1 * z < x := (one_mul z).trans_lt (lt_of_le_of_lt hz h1)
+      rw [hfN j _ _ (div_notMem_Ioc hx.1 hzx), zero_div, Pi.zero_apply]
     simp only [h0, Finset.sum_const_zero, mul_zero, hfN i x _ fun h => h1.not_ge h.2]
     exact hasDerivAt_const τ 0
 

@@ -251,8 +251,8 @@ values of the test function on `(0, 1]`. -/
 theorem dependsOn_flavorBlindMatrix_pairing (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
     DependsOn (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
       (Ioc 0 1) :=
-  flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
-    (p := fun (C : CoefficientFunctional) (_ : ℝ) => DependsOn C (Ioc 0 1)) (fun _ _ _ => rfl)
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => DependsOn C (Ioc 0 1))
+    (fun _ _ _ => rfl)
     Pqq.dependsOn_pairing Pqg.dependsOn_pairing Pgq.dependsOn_pairing Pgg.dependsOn_pairing s t
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form is homogeneous on
@@ -261,8 +261,8 @@ theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t
     (a : ℝ) (φ : ℝ → ℝ) :
     flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (a • φ) =
       a * flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ :=
-  flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
-    (p := fun (C : CoefficientFunctional) (_ : ℝ) => C (a • φ) = a * C φ) (mul_zero a).symm
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (a • φ) = a * C φ)
+    (mul_zero a).symm
     (Pqq.pairing_apply_smul a φ) (Pqg.pairing_apply_smul a φ)
     (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
 
@@ -284,8 +284,8 @@ theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t 
     flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
       flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
         flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
-  flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
-    (p := fun (C : CoefficientFunctional) (_ : ℝ) => C (φ - ψ) = C φ - C ψ) (sub_zero 0).symm
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (φ - ψ) = C φ - C ψ)
+    (sub_zero 0).symm
     (Pqq.pairing_apply_sub hqqφ hqqψ hφ hψ) (Pqg.pairing_apply_sub hqgφ hqgψ hφ hψ)
     (Pgq.pairing_apply_sub hgqφ hgqψ hφ hψ) (Pgg.pairing_apply_sub hggφ hggψ hφ hψ) s t
 
@@ -623,7 +623,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix {Flavor : Type} [Fin
       (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction h x z - h x)) volume 0 1) :
       Convolution.mellinTestFunction h x ∈ S := by
     rw [← Convolution.mellinTestFunction_one h hx.2] at hi
-    exact ⟨Convolution.intervalIntegrable_mellinTestFunction_div hx.1 hi, hi⟩
+    exact ⟨Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hi), hi⟩
   exact hf.sub hg (S := S)
     (fun i j φ hφ ψ hψ => loKernelMatrix_apply_sub c i j hφ.1 hψ.1 hφ.2 hψ.2)
     (fun j x hx τ => hS hx (hfi j x hx τ)) fun j x hx τ => hS hx (hgi j x hx τ)

@@ -92,9 +92,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.convolve_finsetSum_right`: the convolution with a functional additive on
   an additive submonoid of test functions containing those of the summands is additive in the
   density.
-* `Convolution.intervalIntegrable_mellinTestFunction_div`: if the integrand of `[1 / (1 - z)]₊`
-  against the test function of a density converges, the test function divided by `z` is integrable
-  on `[0, 1]`.
+* `Convolution.intervalIntegrable_mellinTestFunction_div`: if the test function of a density at
+  `0 < x` is integrable on `[0, 1]`, then so is the test function divided by `z`.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
@@ -271,13 +270,11 @@ theorem measurable_mellinTestFunction {f : ℝ → ℝ} (hf : Measurable f) :
   exact Measurable.ite (measurableSet_le measurable_fst measurable_snd)
     ((hf.comp (measurable_fst.div measurable_snd)).div measurable_snd) measurable_const
 
-/-- If the integrand of `[1 / (1 - z)]₊` against the test function of a density at `0 < x`
-converges, then the test function divided by `z` is integrable: it vanishes below `x`. -/
+/-- If the test function of a density at `0 < x` is integrable on `[0, 1]`, then so is the test
+function divided by `z`: it vanishes below `x`, away from the singularity of `1 / z`. -/
 theorem intervalIntegrable_mellinTestFunction_div {f : ℝ → ℝ} {x : ℝ} (hx : 0 < x)
-    (h : IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (mellinTestFunction f x z - mellinTestFunction f x 1)) volume 0 1) :
+    (hφ : IntervalIntegrable (mellinTestFunction f x) volume 0 1) :
     IntervalIntegrable (fun z => mellinTestFunction f x z / z) volume 0 1 := by
-  have hφ := intervalIntegrable_of_plusOneMinus_integrand h
   -- On the support `x ≤ z` of the test function, `1 / z` is the continuous `1 / max x z`.
   have hc : ContinuousOn (fun z : ℝ => (max x z)⁻¹) (uIcc 0 1) :=
     (Continuous.inv₀ (by fun_prop) fun z => (lt_max_of_lt_left hx).ne').continuousOn
