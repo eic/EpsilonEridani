@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.SmallX.Dipole.Amplitude
 public import Mathlib.Analysis.MellinTransform
 import TauCeti.Analysis.Calculus.Deriv.Integrable
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.Dini
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -25,9 +26,9 @@ the line `γ = c + iν` uses the measure `dν / (2π)`, with `c = 1/2` for the c
 
 When the forward transform converges absolutely on that line, symmetric truncations of the
 inverse recover the profile at positive squared sizes satisfying Dini's condition, by TauCeti's
-`tendsto_truncated_mellinInv_of_dini`. For an a.e. strongly measurable profile, TauCeti's
-`DifferentiableAt.exists_intervalIntegrable_inv_smul_sub` supplies the local integrability at a
-differentiability point.
+`tendsto_truncated_mellinInv_of_dini`. At a differentiability point, TauCeti's
+`DifferentiableAt.exists_intervalIntegrable_inv_smul_sub` supplies the local integrability for
+the profile extended by zero from the positive half-line.
 TauCeti's compensated exponential integrability theorem
 gives absolute convergence for the Golec-Biernat-Wüsthoff profile throughout `0 < Re γ < 1`.
 At nonzero saturation scale its coefficient has positive real part for real exponents in
@@ -115,14 +116,28 @@ theorem tendsto_truncatedBfklMellinInv_of_dini {c : ℝ}
     _ = ∫ ν in -T..T, k ν := by rw [intervalIntegral.integral_comp_neg, neg_neg]
 
 /-- If the forward transform converges absolutely on `Re γ = c`, its symmetrically truncated
-inverse tends to `f s` at each positive squared size `s` where the a.e. strongly measurable
-profile `f` is differentiable. -/
+inverse tends to `f s` at each positive squared size `s` where `f` is differentiable. -/
 theorem tendsto_truncatedBfklMellinInv_of_differentiableAt {c : ℝ}
-    (hf : MellinConvergent f (-(c : ℂ))) (hs : 0 < s) (hm : AEStronglyMeasurable f volume)
-    (hd : DifferentiableAt ℝ f s) :
+    (hf : MellinConvergent f (-(c : ℂ))) (hs : 0 < s) (hd : DifferentiableAt ℝ f s) :
     Tendsto (truncatedBfklMellinInv (bfklMellin f) c s) atTop (𝓝 (f s)) := by
-  obtain ⟨δ, hδ, h⟩ := hd.exists_intervalIntegrable_inv_smul_sub hm
-  refine tendsto_truncatedBfklMellinInv_of_dini hf hs hδ.ne' ?_
+  let f₀ := (Ioi (0 : ℝ)).indicator f
+  -- The Mellin weight is nonzero on the half-line, so convergence gives measurability there.
+  have hm : AEStronglyMeasurable f₀ volume := by
+    apply (aestronglyMeasurable_indicator_iff measurableSet_Ioi).2
+    have hw : Measurable (fun t : ℝ ↦ (t : ℂ) ^ (-(c : ℂ) - 1)) := by fun_prop
+    refine (aestronglyMeasurable_fun_smul_iff₀ hw.aestronglyMeasurable ?_).1 hf.aestronglyMeasurable
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    exact cpow_ne_zero_iff.mpr (Or.inl (ofReal_ne_zero.mpr (mem_Ioi.mp ht).ne'))
+  have heq : f₀ =ᶠ[𝓝 s] f := eqOn_indicator.eventuallyEq_of_mem (Ioi_mem_nhds hs)
+  have htransform : bfklMellin f₀ = bfklMellin f := by
+    funext γ
+    rw [bfklMellin_eq_mellin f₀, bfklMellin_eq_integral f]
+    simpa only [f₀, smul_eq_mul] using TauCeti.mellin_indicator_Ioi f le_rfl (-γ)
+  have hf₀ : MellinConvergent f₀ (-(c : ℂ)) :=
+    (TauCeti.mellinConvergent_indicator_Ioi_iff le_rfl).2 hf
+  obtain ⟨δ, hδ, h⟩ := (heq.differentiableAt_iff.mpr hd).exists_intervalIntegrable_inv_smul_sub hm
+  rw [← htransform, ← heq.eq_of_nhds]
+  refine tendsto_truncatedBfklMellinInv_of_dini hf₀ hs hδ.ne' ?_
   -- The reflection `v = s - t` reverses the endpoints and negates the quotient.
   have h' := (h.comp_sub_left s).symm.neg
   rw [sub_neg_eq_add] at h'
@@ -198,6 +213,6 @@ theorem tendsto_truncatedBfklMellinInv_golecBiernatWusthoff
   rw [golecBiernatWusthoff_eq_profile]
   exact tendsto_truncatedBfklMellinInv_of_differentiableAt
     (mellinConvergent_golecBiernatWusthoffProfile Qs (by simpa only [ofReal_re] using hc))
-    (sq_pos_of_pos (norm_sub_pos_iff.mpr hxy)) hd.continuous.aestronglyMeasurable (hd _)
+    (sq_pos_of_pos (norm_sub_pos_iff.mpr hxy)) (hd _)
 
 end EpsilonEridani.QFT.SmallX
