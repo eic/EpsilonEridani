@@ -151,8 +151,9 @@ theorem partialTraceRight_comptonMatrix_mul_one_kronecker (W : Bilin V) (A : V �
         I * A (∑ k : Fin 3, s k • B.basis k.succ) (B.polarization a) (B.polarization b) := by
   simp only [comptonMatrix_def, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul,
     partialTraceRight_add, partialTraceRight_smul, partialTraceRight_sum, ← mul_kronecker_mul,
-    Matrix.mul_one, Matrix.one_mul, partialTraceRight_kronecker, trace_one_add_vectorMatrix,
-    trace_pauliMatrix_mul_one_add_vectorMatrix, one_smul]
+    Matrix.mul_one, Matrix.one_mul, partialTraceRight_kronecker,
+    trace_half_smul_one_add_vectorMatrix,
+    trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix, one_smul]
   ext a b
   simp [Matrix.sum_apply, map_sum, Finset.mul_sum]
 

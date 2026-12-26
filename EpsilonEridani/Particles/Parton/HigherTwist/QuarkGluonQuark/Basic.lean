@@ -853,6 +853,34 @@ theorem regularQuarkGluonQuarkCorrelatorMatrix_smul_spin (z : ℂ)
   ext a b
   exact regularQuarkGluonQuarkCorrelator_smul_spin W ρ ψ A F f i (us a) (us b) (h a b) z x₁ x₂
 
+/-- Rescaling the field-strength insertion rescales the helicity matrix. -/
+@[simp]
+theorem regularQuarkGluonQuarkCorrelatorMatrix_smul_fieldStrength (z : ℂ)
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A (z • F) f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_smul_fieldStrength W ρ ψ A F f i
+          (us a) (us b) (h a b) z) x₁ x₂ =
+      z • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_smul_fieldStrength W ρ ψ A F f i (us a) (us b) (h a b) z
+    x₁ x₂
+
+/-- The helicity matrix is additive in the field-strength insertion. -/
+theorem regularQuarkGluonQuarkCorrelatorMatrix_add_fieldStrength
+    (F' : Lorentz.Vector → Fin 2 → Module.End ℂ C)
+    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F' f i (us a) (us b)))
+    (x₁ x₂ : ℝ) :
+    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A (F + F') f i us
+        (fun a b => integrable_quarkGluonQuarkLightConeProfile_add_fieldStrength W ρ ψ A F f i
+          (us a) (us b) (h a b) F' (h' a b)) x₁ x₂ =
+      regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ +
+        regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F' f i us h' x₁ x₂ := by
+  ext a b
+  exact regularQuarkGluonQuarkCorrelator_add_fieldStrength W ρ ψ A F f i (us a) (us b) (h a b) F'
+    (h' a b) x₁ x₂
+
 /-- **Hermiticity of the helicity matrix**: the adjoint spin insertion and the adjoint field
 strength, with the two momentum fractions exchanged, give the conjugate transpose. -/
 theorem regularQuarkGluonQuarkCorrelatorMatrix_swap

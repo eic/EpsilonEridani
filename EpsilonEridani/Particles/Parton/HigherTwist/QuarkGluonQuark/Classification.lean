@@ -27,8 +27,9 @@ parity leaves exactly four independent functions of the two momentum fractions,
 with `σ` the Pauli matrices of the nucleon spin and `ε_T^{12} = 1`. In a nucleon of spin vector
 `S = (S_T, S_L)`, with spin-density matrix `ρ = ½ (1 + S · σ)`, the traces `tr (ρ Φⁱ)` are
 `F_FT ε_T^{ij} S_T^j`, `G_FT S_T^i` and `H_FU ε_T^{ij} + H_FL S_L δ^{ij}`
-(`trace_one_add_vectorMatrix_mul_vector`, `trace_one_add_vectorMatrix_mul_axial`,
-`trace_one_add_vectorMatrix_mul_tensor`). So an unpolarised nucleon has the one chiral-odd
+(`trace_half_smul_one_add_vectorMatrix_mul_vector`,
+`trace_half_smul_one_add_vectorMatrix_mul_axial`,
+`trace_half_smul_one_add_vectorMatrix_mul_tensor`). So an unpolarised nucleon has the one chiral-odd
 correlator `H_FU`, longitudinal polarisation adds the chiral-odd `H_FL`, and transverse polarisation
 adds the chiral-even `F_FT` and `G_FT`. The function `F_FT` is the Efremov-Teryaev-Qiu-Sterman
 correlator, up to normalisation.
@@ -79,10 +80,10 @@ is the overall minus sign in the tensor statements, as in
 * `HigherTwist.regularQuarkGluonQuarkCorrelatorMatrix_leadingTwistPart_eq`:
   **completeness** — the correlator of two good quark fields with any Dirac structure is a
   combination of the correlators with the three structures above.
-* `HigherTwist.trace_one_add_vectorMatrix_mul_vector`,
-  `HigherTwist.trace_one_add_vectorMatrix_mul_axial`,
-  `HigherTwist.trace_one_add_vectorMatrix_mul_tensor`: the correlators in a given polarisation
-  state.
+* `HigherTwist.trace_half_smul_one_add_vectorMatrix_mul_vector`,
+  `HigherTwist.trace_half_smul_one_add_vectorMatrix_mul_axial`,
+  `HigherTwist.trace_half_smul_one_add_vectorMatrix_mul_tensor`: the correlators in a given
+  polarisation state.
 
 ## References
 
@@ -121,9 +122,7 @@ private theorem vectorMatrix_mul_mul_vectorMatrix (n : Transverse) (M : Matrix (
         ((n 0 : ℂ) + n 1 * Complex.I) ^ 2 * M 0 1,
         ((n 0 : ℂ) - n 1 * Complex.I) * (n 0 + n 1 * Complex.I) * M 0 0] := by
   have h : s[n] = !![0, (n 0 : ℂ) - n 1 * Complex.I; (n 0 : ℂ) + n 1 * Complex.I, 0] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [vectorMatrix, Fin.sum_univ_three, pauliMatrix, sub_eq_add_neg]
+    simp [vectorMatrix_eq_matrix]
   rw [h, Matrix.eta_fin_two M, Matrix.mul_fin_two, Matrix.mul_fin_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> ring
@@ -271,36 +270,35 @@ variable (S : Fin 3 → ℝ) (c d : ℂ) (i t : Fin 2)
 
 /-- In a nucleon of spin vector `S` the vector structure is `ε_T^{ij} S^j`: only transverse
 polarisation contributes. -/
-theorem trace_one_add_vectorMatrix_mul_vector :
+theorem trace_half_smul_one_add_vectorMatrix_mul_vector :
     trace (((1 / 2 : ℂ) • (1 + vectorMatrix S)) * (c • ![σ2, -σ1] i)) =
       c * ![(S 1 : ℂ), -S 0] i := by
-  rw [trace_mul_comm, smul_mul_assoc, trace_smul, smul_eq_mul]
-  congr 1
-  fin_cases i
-  · exact trace_pauliMatrix_mul_one_add_vectorMatrix S 1
-  · change trace (-σ1 * _) = -(S 0 : ℂ)
-    rw [neg_mul, trace_neg, trace_pauliMatrix_mul_one_add_vectorMatrix]
+  have h₀ := trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix S 0
+  have h₁ := trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix S 1
+  rw [trace_mul_comm]
+  generalize (1 / 2 : ℂ) • (1 + vectorMatrix S) = X at h₀ h₁ ⊢
+  fin_cases i <;> simp [h₀, h₁]
 
 /-- In a nucleon of spin vector `S` the axial structure is `S^i`: only transverse polarisation
 contributes. -/
-theorem trace_one_add_vectorMatrix_mul_axial :
+theorem trace_half_smul_one_add_vectorMatrix_mul_axial :
     trace (((1 / 2 : ℂ) • (1 + vectorMatrix S)) * (c • ![σ1, σ2] i)) =
       c * ![(S 0 : ℂ), S 1] i := by
-  rw [trace_mul_comm, smul_mul_assoc, trace_smul, smul_eq_mul]
-  congr 1
-  fin_cases i
-  exacts [trace_pauliMatrix_mul_one_add_vectorMatrix S 0,
-    trace_pauliMatrix_mul_one_add_vectorMatrix S 1]
+  have h₀ := trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix S 0
+  have h₁ := trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix S 1
+  rw [trace_mul_comm]
+  generalize (1 / 2 : ℂ) • (1 + vectorMatrix S) = X at h₀ h₁ ⊢
+  fin_cases i <;> simp [h₀, h₁]
 
 /-- In a nucleon of spin vector `S` the tensor structure is `c ε_T^{it} + d S³ δ^{it}`, up to the
 overall sign: the first term is present without polarisation, the second is proportional to the
 longitudinal polarisation, and transverse polarisation does not contribute. -/
-theorem trace_one_add_vectorMatrix_mul_tensor :
+theorem trace_half_smul_one_add_vectorMatrix_mul_tensor :
     trace (((1 / 2 : ℂ) • (1 + vectorMatrix S)) *
         -(c • !![0, 1; -1, 0] i t • 1 + d • (1 : Matrix (Fin 2) (Fin 2) ℂ) i t • σ3)) =
       -(c * !![0, 1; -1, 0] i t + d * S 2 * (1 : Matrix (Fin 2) (Fin 2) ℂ) i t) := by
-  have h₁ := trace_one_add_vectorMatrix S
-  have h₃ := trace_pauliMatrix_mul_one_add_vectorMatrix S 2
+  have h₁ := trace_half_smul_one_add_vectorMatrix S
+  have h₃ := trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix S 2
   rw [trace_mul_comm]
   generalize (1 / 2 : ℂ) • (1 + vectorMatrix S) = X at h₁ h₃ ⊢
   simp only [neg_mul, add_mul, smul_mul_assoc, one_mul, trace_neg, trace_add, trace_smul, h₁, h₃]
@@ -416,6 +414,31 @@ end Parametrizes
 
 end QuarkGluonQuarkFunctions
 
+/-- **Light-front parity of the nucleon helicity matrix.** In a theory invariant under the
+reflection of the transverse plane in the line normal to `n`, which acts on the helicity states by
+`n · σ`, conjugation of the helicity matrix by `n · σ` reflects the transverse index and transforms
+the spin insertion by congruence with the spin matrix of the reflection. -/
+theorem vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul
+    {us : Fin 2 → MomentumEigenstate T p} {n : Transverse} {U : H →ₗ[ℂ] H} {κ : C ≃ₗᵢ[ℂ] C}
+    {θ : G →* G} {i : Fin 2} (hρ : ∀ g c, ρ (θ g) (κ c) = κ (ρ g c))
+    (hW : ∀ a b, W (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) a)
+      (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) b) = θ (W a b))
+    (hψ : ∀ a w ℓ, ψ f (transverseIsometry (Submodule.reflection ((ℝ ∙ n)ᗮ)) a) (U w) ℓ =
+      κ (QuarkSpinor.endLift (transverseReflectionSpin n) (ψ f a w) ℓ))
+    (hF : ∀ x, F 0 i (κ x) = κ (∑ j, B[n] i j • F 0 j x))
+    (hU : ∀ a, U (us a).val = ∑ m, s[n] m a • (us m).val) (A : Module.End ℂ Dirac)
+    (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
+    (h : ∀ j a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ
+      (chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n)) F f j
+      (us a) (us b))) (x₁ x₂ : ℝ) :
+    s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h' x₁ x₂ * s[n] =
+      ∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ
+        (chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n)) F f j us
+        (h j) x₁ x₂ := by
+  have key := conjTranspose_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul ρ A f _ U
+    (transverseReflectionSpin n) κ θ hρ hW hψ hF hU h' h x₁ x₂
+  rwa [conjTranspose_vectorMatrix] at key
+
 section Classification
 
 variable {us : Fin 2 → MomentumEigenstate T p}
@@ -430,25 +453,6 @@ variable {us : Fin 2 → MomentumEigenstate T p}
   (hU : ∀ n, ‖n‖ = 1 → ∀ a, U n (us a).val = ∑ m, s[n] m a • (us m).val)
 
 include hρ hW hψ hF hU
-
-/-- **Light-front parity of the nucleon helicity matrix.** In a theory invariant under the
-reflection of the transverse plane with unit normal `n`, which acts on the helicity states by
-`n · σ`, conjugation of the helicity matrix by `n · σ` reflects the transverse index and transforms
-the spin insertion by congruence with the spin matrix of the reflection. -/
-theorem vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul {n : Transverse}
-    (hn : ‖n‖ = 1) (A : Module.End ℂ Dirac) (i : Fin 2)
-    (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
-    (h : ∀ j a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ
-      (chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n)) F f j
-      (us a) (us b))) (x₁ x₂ : ℝ) :
-    s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h' x₁ x₂ * s[n] =
-      ∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ
-        (chiralAdjoint (transverseReflectionSpin n) * (A * transverseReflectionSpin n)) F f j us
-        (h j) x₁ x₂ := by
-  have key := conjTranspose_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul ρ A f _ (U n)
-    (transverseReflectionSpin n) (κ n) (θ n) (hρ n hn) (hW n hn) (hψ n hn) (hF n hn i) (hU n hn)
-    h' h x₁ x₂
-  rwa [conjTranspose_vectorMatrix] at key
 
 /-- **Classification of the twist-three quark-gluon-quark correlators of a nucleon.** In a theory
 invariant under light-front parity, let `us` be the two helicity states of a nucleon, on which the
@@ -472,8 +476,8 @@ theorem existsUnique_quarkGluonQuarkFunctions
       s[n] * regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ * s[n] =
         ∑ j, B[n] i j • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A' F f j us (h' j) x₁ x₂ := by
     subst e
-    exact vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul hρ hW hψ hF hU hn A i h h'
-      x₁ x₂
+    exact vectorMatrix_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul (hρ n hn) (hW n hn) (hψ n hn)
+      (hF n hn i) (hU n hn) A h h' x₁ x₂
   have hv (x₁ x₂ : ℝ) := (spinHalf_vector_reflection_covariant_iff fun i =>
     regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ Γᵥ F f i us (hV i) x₁ x₂).1 fun n hn i =>
       law hn (by
@@ -543,8 +547,9 @@ fields, whose spin insertion is `γ⁰ P₋ Γ P₊`
 of the correlators with the structures `γ⁺`, `γ⁺γ⁵` and `iσ^{t+}γ⁵` that has the coefficients `v`,
 `a` and `τ` of the expansion of `P₋ Γ P₊` in these structures. The coefficients exist for every
 Dirac structure `Γ` and involve neither the fields nor the states
-(`GTMD.exists_leadingTwistPart_minkowskiAxis_two_eq`). So the functions of
-`existsUnique_quarkGluonQuarkFunctions` give all the correlators of twist three. -/
+(`GTMD.exists_leadingTwistPart_minkowskiAxis_two_eq`). So for a nucleon in a theory
+invariant under light-front parity the four functions of `existsUnique_quarkGluonQuarkFunctions`
+give the quark-gluon-quark correlators of two good quark fields with every Dirac structure. -/
 theorem regularQuarkGluonQuarkCorrelatorMatrix_leadingTwistPart_eq {ι : Type*}
     {us : ι → MomentumEigenstate T p} {i : Fin 2}
     (hV : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ Γᵥ F f i (us a) (us b)))

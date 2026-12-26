@@ -194,8 +194,9 @@ theorem transverseReflectionSpin_congr_sigmaMatrix_mul_gamma5 {n : EuclideanSpac
   simp only [mul_neg]
 
 /-- The insertion `γ⁰ (c σ^{vw} γ⁵)` with `v` along a transverse axis `e_t`: congruence by the spin
-representative gives minus the combination of the insertions along the two transverse axes with the
-coefficients of the row `t` of the reflection matrix. -/
+representative gives minus the combination, with the coefficients of row `t` of the reflection
+matrix, of the insertions with `v` along the transverse axes `e_k` and `w` replaced by its
+reflection. -/
 theorem transverseReflectionSpin_congr_sigmaMatrix_single_mul_gamma5
     {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1) (c : ℂ) (t : Fin 2) (w : Lorentz.Vector) :
     chiralAdjoint (transverseReflectionSpin n) *
