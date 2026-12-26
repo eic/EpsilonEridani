@@ -53,6 +53,9 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
   `spaceTime.leftChiralProjector_mul_rightChiralProjector_mul`, ...: idempotence and orthogonality
   of the chiral projectors in the associated forms `A P P'` and `P (P' A)` that simp meets.
 - `spaceTime.star_diracBilinear`: `(\bar{ψ} Γ χ)* = \bar{χ} \bar{Γ} ψ`.
+- `spaceTime.star_diracBilinear_star`: the conjugate of the bilinear of `ψ*` and `χ*` with `Γ` is
+  the bilinear of `ψ` and `χ` with the entrywise conjugate of `Γ`, since `γ⁰` is real
+  (`spaceTime.map_starRingEnd_γ0`).
 - `spaceTime.diracBilinear_mulVec_left`, `spaceTime.diracBilinear_mulVec_right`: a matrix
   acting on either spinor moves into the bilinear, through its Dirac bar on the left.
 - `spaceTime.diracBar_γ`, `spaceTime.diracBar_leftChiralProjector`,
@@ -891,6 +894,21 @@ lemma star_diracBilinear (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) �
     simp only [← mul_assoc, γ0_mul_γ0, one_mul]
   rw [diracBilinear_def, diracBilinear_def, hM, ← star_dotProduct_star, star_mulVec, star_star,
     dotProduct_mulVec]
+
+/-- `γ⁰` is real in the Dirac representation. -/
+@[simp]
+lemma map_starRingEnd_γ0 : γ0.map (starRingEnd ℂ) = γ0 := by
+  rw [γ0_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The complex conjugate of the bilinear of two conjugated spinors is the bilinear of the original
+spinors with the entrywise conjugate matrix. -/
+lemma star_diracBilinear_star (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    star (diracBilinear (star ψ) Γ (star χ)) = diracBilinear ψ (Γ.map (starRingEnd ℂ)) χ := by
+  rw [diracBilinear_def, diracBilinear_def, ← map_starRingEnd_γ0, ← Matrix.map_mul,
+    map_starRingEnd_γ0]
+  simp [dotProduct, mulVec]
 
 /-- A matrix acting on the right spinor moves into the bilinear:
 `\bar{ψ} Γ (M χ) = \bar{ψ} (Γ M) χ`. -/

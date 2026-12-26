@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Data.Matrix.Mul
 
 /-!
@@ -19,7 +20,8 @@ expresses weighted sums of dot products by summing first over the dot-product in
 columns in the range of an injection when the selected rows vanish elsewhere. It is the vector
 analogue of TauCeti's `Matrix.submatrix_mul_of_injective`. An involution of the index type moves
 across a dot product (`Function.Involutive.comp_dotProduct`), the involutive case of Mathlib's
-`Matrix.comp_equiv_symm_dotProduct`.
+`Matrix.comp_equiv_symm_dotProduct`. Over a commutative star ring the conjugate of a matrix-vector
+product is the product of the conjugates (`Matrix.star_mulVec_eq_map_mulVec`).
 -/
 
 public section
@@ -63,6 +65,12 @@ theorem mulVec_comp_of_injective {m n l o R : Type*} [Fintype n] [Fintype o]
   simp only [Function.comp_apply, mulVec_apply_eq_sum, submatrix_apply]
   exact (Fintype.sum_of_injective e he _ _ (fun j hj => by rw [hA i j hj, zero_mul])
     (fun _ => rfl)).symm
+
+/-- Conjugating a matrix-vector product conjugates both factors: `RingHom.map_mulVec` for
+`starRingEnd R`. `Matrix.star_mulVec` writes the same vector as `star v ᵥ* Aᴴ`. -/
+theorem star_mulVec_eq_map_mulVec {m n R : Type*} [Fintype n] [CommSemiring R] [StarRing R]
+    (A : Matrix m n R) (v : n → R) : star (A *ᵥ v) = A.map (starRingEnd R) *ᵥ star v :=
+  funext (RingHom.map_mulVec (starRingEnd R) A v)
 
 end Matrix
 
