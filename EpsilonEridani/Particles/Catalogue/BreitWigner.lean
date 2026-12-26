@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Complex.Sqrt
 
@@ -125,8 +126,8 @@ theorem re_relativisticPole (hM : 0 ≤ M) (Γ : ℝ) :
     congr 1
     simp [pow_two]
     ring
-  rw [relativisticPole_def, Complex.sqrt_eq_real_add_ite, hnorm]
-  split_ifs <;> simp [pow_two]
+  rw [relativisticPole_def, Complex.sqrt, Complex.cpow_inv_two_re, hnorm]
+  simp [pow_two]
 
 /-- For `M ≠ 0`, the real part of the relativistic pole is positive. -/
 theorem re_relativisticPole_pos (hM : M ≠ 0) (Γ : ℝ) : 0 < (relativisticPole M Γ).re := by
@@ -138,15 +139,10 @@ theorem re_relativisticPole_pos (hM : M ≠ 0) (Γ : ℝ) : 0 < (relativisticPol
 `√s`, with positive real part. -/
 theorem eq_relativisticPole_iff (hM : M ≠ 0) {z : ℂ} :
     z = relativisticPole M Γ ↔ z ^ 2 = M ^ 2 - M * Γ * I ∧ 0 < z.re := by
-  have hpos := re_relativisticPole_pos hM Γ
   refine ⟨?_, fun ⟨hz, hre⟩ => ?_⟩
   · rintro rfl
-    exact ⟨relativisticPole_sq M Γ, hpos⟩
-  · rw [← relativisticPole_sq, sq_eq_sq_iff_eq_or_eq_neg] at hz
-    refine hz.resolve_right ?_
-    rintro rfl
-    rw [neg_re] at hre
-    linarith
+    exact ⟨relativisticPole_sq M Γ, re_relativisticPole_pos hM Γ⟩
+  · rw [relativisticPole_def, ← hz, Complex.sqrt, Complex.sq_cpow_two_inv hre]
 
 /-! ### The convention shift -/
 
