@@ -22,7 +22,9 @@ module records its restriction to the points whose norm lies in a measurable set
 the integrability criterion `MeasureTheory.integrable_fun_norm_addHaar`
 (`MeasureTheory.integrableOn_preimage_norm_fun_norm_addHaar`). The tail case `s = Ioi R`, over the
 separations beyond a radius `R ≥ 0`, is `MeasureTheory.setIntegral_lt_norm_fun_norm_addHaar` and
-`MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`.
+`MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`. Two such tails differ by the integral over
+the shell between their radii, for any integrable function
+(`MeasureTheory.setIntegral_lt_norm_sub_setIntegral_lt_norm`).
 
 The radial projection and the map reconstructing a vector from polar coordinates are
 quasi-measure-preserving.
@@ -55,6 +57,19 @@ theorem Measure.quasiMeasurePreserving_smul_toSphere_prod_volumeIoiPow {E : Type
   intro s hs hnull
   rw [Measure.map_apply (by fun_prop) hs, measure_eq_zero_iff_ae_notMem]
   exact μ.ae_toSphere_prod_volumeIoiPow_of_ae (measure_eq_zero_iff_ae_notMem.mp hnull)
+
+/-- For `r ≤ R`, the integral over the points with `r < ‖x‖` exceeds the integral over those with
+`R < ‖x‖` by the integral over the shell `r < ‖x‖ ≤ R`. -/
+theorem setIntegral_lt_norm_sub_setIntegral_lt_norm {E F : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure E} {f : E → F} {r R : ℝ} (hrR : r ≤ R) (hf : IntegrableOn f {x | r < ‖x‖} μ) :
+    (∫ x in {x | r < ‖x‖}, f x ∂μ) - ∫ x in {x | R < ‖x‖}, f x ∂μ =
+      ∫ x in {x | r < ‖x‖ ∧ ‖x‖ ≤ R}, f x ∂μ := by
+  rw [← setIntegral_sdiff (measurableSet_lt measurable_const measurable_norm) hf
+    fun _ hx ↦ hrR.trans_lt hx]
+  congr 2
+  ext x
+  simp
 
 /-- Restricting a radial function to the points whose norm lies in `s` is restricting its profile
 to `s`. -/

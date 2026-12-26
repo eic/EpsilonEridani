@@ -7,10 +7,11 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Spectrum
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
+public import Physlib.SpaceAndTime.Space.Integrals.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
+import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 
 /-!
 # The equivalent-photon flux differential in impact parameter
@@ -47,11 +48,19 @@ tail-integral form `Flux.photonFluxProfile_eq_integral` of the integrated profil
 substitution `t = k b / γ`, which also carries the integrability of `t K₁(t)²`
 (`Flux.integrableOn_mul_besselK_one_sq_Ioi`) over to the integrand
 (`ChargedSource.integrableOn_mul_photonFluxImpact_Ioi`). As an integral over the transverse
-plane `ℝ²` with its Lebesgue measure, the factor `2π` is no longer part of the statement
+plane `Space 2` with its Lebesgue measure, the factor `2π` is no longer part of the statement
 (`ChargedSource.photonFlux_eq_integral_photonFluxImpact_norm`): it is the circumference of the
 unit circle, produced by the polar-coordinate formula for radial functions
-(`EuclideanSpace.setIntegral_lt_norm_fun_norm_fin_two`), and the flux is integrable over the plane
+(`MeasureTheory.setIntegral_lt_norm_fun_norm_addHaar`), and the flux is integrable over the plane
 outside the disc of radius `b_min` (`ChargedSource.integrableOn_photonFluxImpact_norm`).
+
+The fluxes with two minimum separations `b_min ≤ R` therefore differ by the integral of the
+impact-parameter flux over the annulus between them
+(`ChargedSource.photonFlux_sub_photonFlux_eq_setIntegral`), which is at least the area of the
+annulus times the impact-parameter flux at its outer edge
+(`ChargedSource.mul_photonFluxImpact_le_photonFlux_sub_photonFlux`). Hence a photon-energy
+integral that converges with the integrated flux at `b_min` also converges with the
+impact-parameter flux at any `R > b_min` (`ChargedSource.integrable_photonFluxImpact_mul`).
 
 The exact field spectrum at finite speed is `photonFluxImpact` multiplied by
 `photonFluxImpactSpeedFactor ξ |β|`. At fixed positive `ξ`, this dimensionless correction tends
@@ -100,7 +109,7 @@ theorem photonFluxImpact_def (s : ChargedSource) (α bSep k : ℝ) :
       s.charge ^ 2 * α / π ^ 2 / (k * bSep ^ 2) * (k * bSep / s.gamma) ^ 2 *
         besselK 1 (k * bSep / s.gamma) ^ 2 := (rfl)
 
-variable {s : ChargedSource} {α bSep bMin k : ℝ}
+variable {s : ChargedSource} {α bSep bMin R k : ℝ}
 
 /-- The factor `ξ² / bSep²` is `k² / γ²`, so the impact-parameter flux is the single Bessel
 square `(Z² α k / (π² γ²)) K₁(k bSep / γ)²`. -/
@@ -249,24 +258,94 @@ theorem photonFlux_eq_two_pi_mul_integral_photonFluxImpact (hγ : 0 < s.gamma) (
 
 /-- **Consistency of the two forms of the flux**, over the transverse plane. For positive photon
 energy, Lorentz factor and minimum separation, the integrated flux is the integral, with respect to
-Lebesgue measure on `ℝ²`, of the impact-parameter flux over the separations `b` with
+Lebesgue measure on `Space 2`, of the impact-parameter flux over the separations `b` with
 `b_min < ‖b‖`. -/
 theorem photonFlux_eq_integral_photonFluxImpact_norm (hγ : 0 < s.gamma) (hb : 0 < bMin)
     (hk : 0 < k) (α : ℝ) :
     s.photonFlux α bMin k =
-      ∫ b in {b : EuclideanSpace ℝ (Fin 2) | bMin < ‖b‖}, s.photonFluxImpact α ‖b‖ k := by
+      ∫ b in {b : Space 2 | bMin < ‖b‖}, s.photonFluxImpact α ‖b‖ k := by
   rw [photonFlux_eq_two_pi_mul_integral_photonFluxImpact hγ hb hk α,
-    EuclideanSpace.setIntegral_lt_norm_fun_norm_fin_two (fun r ↦ s.photonFluxImpact α r k) hb.le]
-  simp only [smul_eq_mul]
+    setIntegral_lt_norm_fun_norm_addHaar volume (fun r ↦ s.photonFluxImpact α r k) hb.le]
+  simp [Space.finrank_eq_dim, Space.volume_metricBall_two_real, mul_assoc]
 
-/-- The impact-parameter flux is integrable, with respect to Lebesgue measure on `ℝ²`, over the
+/-- The impact-parameter flux is integrable, with respect to Lebesgue measure on `Space 2`, over the
 separations `b` with `b_min < ‖b‖`, at positive Lorentz factor, minimum separation and photon
 energy. -/
 theorem integrableOn_photonFluxImpact_norm (hγ : 0 < s.gamma) (hb : 0 < bMin) (hk : 0 < k) :
-    IntegrableOn (fun b : EuclideanSpace ℝ (Fin 2) ↦ s.photonFluxImpact α ‖b‖ k)
-      {b | bMin < ‖b‖} :=
-  (EuclideanSpace.integrableOn_lt_norm_fun_norm_fin_two hb.le).2
-    (integrableOn_mul_photonFluxImpact_Ioi hγ hb hk)
+    IntegrableOn (fun b : Space 2 ↦ s.photonFluxImpact α ‖b‖ k) {b | bMin < ‖b‖} :=
+  (integrableOn_lt_norm_fun_norm_addHaar volume (f := fun r ↦ s.photonFluxImpact α r k) hb.le).2
+    (by simpa [Space.finrank_eq_dim] using
+      integrableOn_mul_photonFluxImpact_Ioi (α := α) hγ hb hk)
+
+/-- The flux carried by the separations between `b_min` and `R`. -/
+theorem photonFlux_sub_photonFlux_eq_setIntegral (hγ : 0 < s.gamma) (hb : 0 < bMin)
+    (hbR : bMin ≤ R) (hk : 0 < k) (α : ℝ) :
+    s.photonFlux α bMin k - s.photonFlux α R k =
+      ∫ b in {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R}, s.photonFluxImpact α ‖b‖ k := by
+  rw [photonFlux_eq_integral_photonFluxImpact_norm hγ hb hk,
+    photonFlux_eq_integral_photonFluxImpact_norm hγ (hb.trans_le hbR) hk,
+    setIntegral_lt_norm_sub_setIntegral_lt_norm hbR (integrableOn_photonFluxImpact_norm hγ hb hk)]
+
+/-- The flux carried by the separations between `b_min` and `R` is at least the area of that annulus
+times the impact-parameter flux at its outer edge. -/
+theorem mul_photonFluxImpact_le_photonFlux_sub_photonFlux (hα : 0 ≤ α) (hγ : 0 < s.gamma)
+    (hb : 0 < bMin) (hbR : bMin ≤ R) (hk : 0 < k) :
+    π * (R ^ 2 - bMin ^ 2) * s.photonFluxImpact α R k ≤
+      s.photonFlux α bMin k - s.photonFlux α R k := by
+  have hR := hb.trans_le hbR
+  have hset : {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R} = closedBall 0 R \ closedBall 0 bMin := by
+    ext b
+    simp [and_comm]
+  have hvol : volume.real {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R} = π * (R ^ 2 - bMin ^ 2) := by
+    rw [hset, measureReal_sdiff (closedBall_subset_closedBall hbR) measurableSet_closedBall
+      measure_closedBall_lt_top.ne, Space.volume_real_closedBall_two _ hR.le,
+      Space.volume_real_closedBall_two _ hb.le]
+    ring
+  rw [photonFlux_sub_photonFlux_eq_setIntegral hγ hb hbR hk, ← hvol, mul_comm]
+  refine setIntegral_ge_of_const_le_real ?_ ?_ (fun b h ↦ ?_)
+    ((integrableOn_photonFluxImpact_norm hγ hb hk).mono_set fun _ h ↦ h.1)
+  · exact hset ▸ measurableSet_closedBall.diff measurableSet_closedBall
+  · exact hset ▸ (measure_mono sdiff_subset).trans_lt measure_closedBall_lt_top |>.ne
+  · exact antitoneOn_photonFluxImpact hα hγ hk (hb.trans h.1) hR h.2
+
+/-- A spectrum `n` bounded by the integrated point-source flux has an integrable product with a
+function `σγ` of the photon energy, such as a real-photon cross section, whenever the point-source
+flux does. -/
+theorem integrable_mul_of_abs_le_photonFlux {n σγ : ℝ → ℝ} {μ : Measure ℝ}
+    (hn : AEStronglyMeasurable n μ) (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σγ k) μ)
+    (hle : ∀ᵐ k ∂μ, |n k| ≤ s.photonFlux α bMin k) :
+    Integrable (fun k ↦ n k * σγ k) μ := by
+  have hflux : AEStronglyMeasurable (s.photonFlux α bMin) μ :=
+    (measurable_photonFlux.comp measurable_prodMk_left).aestronglyMeasurable
+  -- The product is the integrable one times the ratio `n / photonFlux`, which is at most one.
+  refine (hint.bdd_mul (c := 1) (hn.div₀ hflux) ?_).congr ?_
+  · filter_upwards [hle] with k hk
+    rw [Pi.div_apply, norm_div]
+    exact div_le_one_of_le₀ (hk.trans (le_abs_self _)) (norm_nonneg _)
+  · filter_upwards [hle] with k hk
+    rw [Pi.div_apply, ← mul_assoc, div_mul_cancel_of_imp fun h ↦ abs_nonpos_iff.1 (h ▸ hk)]
+
+/-- The impact-parameter flux at a separation `R > b_min` has an integrable product with a function
+`σγ` of the photon energy, such as a real-photon cross section, whenever the integrated flux with
+minimum separation `b_min` does. -/
+theorem integrable_photonFluxImpact_mul {σγ : ℝ → ℝ} {μ : Measure ℝ} (hα : 0 ≤ α)
+    (hγ : 0 < s.gamma) (hb : 0 < bMin) (hbR : bMin < R) (hμ : ∀ᵐ k ∂μ, 0 < k)
+    (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σγ k) μ) :
+    Integrable (fun k ↦ s.photonFluxImpact α R k * σγ k) μ := by
+  have hA : 0 < π * (R ^ 2 - bMin ^ 2) := mul_pos pi_pos (by nlinarith)
+  have hN : AEStronglyMeasurable (fun k ↦ s.photonFluxImpact α R k) μ :=
+    (measurable_photonFluxImpact.comp measurable_prodMk_left).aestronglyMeasurable
+  -- The annulus between `b_min` and `R` has positive area `A`, and `A N(R, k) ≤ n(b_min, k)`.
+  have hle : ∀ᵐ k ∂μ, |π * (R ^ 2 - bMin ^ 2) * s.photonFluxImpact α R k| ≤
+      s.photonFlux α bMin k := by
+    filter_upwards [hμ] with k hk
+    rw [abs_of_nonneg (mul_nonneg hA.le (photonFluxImpact_nonneg hα hk.le))]
+    linarith [mul_photonFluxImpact_le_photonFlux_sub_photonFlux hα hγ hb hbR.le hk,
+      photonFlux_nonneg (s := s) (bMin := R) hα hk.le]
+  refine ((integrable_mul_of_abs_le_photonFlux (hN.const_mul _) hint hle).const_mul
+    (π * (R ^ 2 - bMin ^ 2))⁻¹).congr (.of_forall fun k ↦ ?_)
+  simp only [mul_assoc]
+  rw [← mul_assoc π, inv_mul_cancel_left₀ hA.ne']
 
 end Kinematics.ChargedSource
 

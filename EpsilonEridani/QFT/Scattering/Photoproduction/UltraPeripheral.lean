@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Factorization
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.ImpactParameter
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Survival
 import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
-import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 
 /-!
 # The ultra-peripheral cross section and its black-disk approximation
@@ -33,6 +32,12 @@ it:
   the integrated flux `ChargedSource.photonFlux` with minimum separation `R`, and the cross section
   is `ChargedSource.equivalentPhotonCrossSection`. The common practice of cutting the point-source
   flux off at the sum of the two nuclear radii is thus the black-disk approximation.
+
+With unit weight both reduce to the point-source flux and the equivalent-photon cross section at
+`b_min` (`ChargedSource.weightedPhotonFlux_one`, `ChargedSource.ultraPeripheralCrossSection_one`),
+and a weight with values in `[0, 1]` can only lower them
+(`ChargedSource.weightedPhotonFlux_le_photonFlux`,
+`ChargedSource.ultraPeripheralCrossSection_le_equivalentPhotonCrossSection`).
 
 The minimum separation `b_min` belongs to the point-source flux, not to the hadronic interaction.
 At small separation `N(b, k)` grows as `1 / b²`, which is not integrable over the plane at `b = 0`,
@@ -64,7 +69,7 @@ public section
 
 noncomputable section
 
-open Real MeasureTheory Set Metric
+open Real MeasureTheory Set
 open EpsilonEridani.Particles.Nuclei EpsilonEridani.Particles.Nuclei.Nucleus
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction
@@ -83,33 +88,30 @@ theorem weightedPhotonFlux_def (s : ChargedSource) (α bMin : ℝ) (P : Space 2 
     s.weightedPhotonFlux α bMin P k =
       ∫ b in {b : Space 2 | bMin < ‖b‖}, s.photonFluxImpact α ‖b‖ k * P b := (rfl)
 
-variable {s : ChargedSource} {α bMin R k : ℝ} {P : Space 2 → ℝ}
-
-private theorem measurableSet_lt_norm (R : ℝ) : MeasurableSet {b : Space 2 | R < ‖b‖} :=
-  measurableSet_lt measurable_const measurable_norm
-
-private theorem integrableOn_photonFluxImpact_norm_space (hγ : 0 < s.gamma) (hb : 0 < bMin)
-    (hk : 0 < k) :
-    IntegrableOn (fun b : Space 2 ↦ s.photonFluxImpact α ‖b‖ k) {b | bMin < ‖b‖} :=
-  (integrableOn_lt_norm_fun_norm_addHaar volume (f := fun r ↦ s.photonFluxImpact α r k) hb.le).2
-    (by simpa [Space.finrank_eq_dim] using
-      integrableOn_mul_photonFluxImpact_Ioi (α := α) hγ hb hk)
+variable {s : ChargedSource} {α bMin R k : ℝ} {P Q : Space 2 → ℝ}
 
 /-- The impact-parameter flux with an essentially bounded weight is integrable over the
 separations beyond a positive minimum separation. -/
 theorem integrableOn_photonFluxImpact_norm_mul (hγ : 0 < s.gamma) (hb : 0 < bMin) (hk : 0 < k)
     (hP : AEStronglyMeasurable P) {C : ℝ} (hC : ∀ᵐ b, |P b| ≤ C) :
     IntegrableOn (fun b : Space 2 ↦ s.photonFluxImpact α ‖b‖ k * P b) {b | bMin < ‖b‖} :=
-  (integrableOn_photonFluxImpact_norm_space hγ hb hk).mul_bdd hP.restrict
+  (integrableOn_photonFluxImpact_norm hγ hb hk).mul_bdd hP.restrict
     (ae_restrict_of_ae hC)
 
 /-- With unit weight the weighted flux is the integrated point-source flux. -/
 theorem weightedPhotonFlux_one (hγ : 0 < s.gamma) (hb : 0 < bMin) (hk : 0 < k) (α : ℝ) :
     s.weightedPhotonFlux α bMin 1 k = s.photonFlux α bMin k := by
   simp only [weightedPhotonFlux_def, Pi.one_apply, mul_one]
-  rw [setIntegral_lt_norm_fun_norm_addHaar volume (fun r ↦ s.photonFluxImpact α r k) hb.le,
-    photonFlux_eq_two_pi_mul_integral_photonFluxImpact hγ hb hk]
-  simp [Space.finrank_eq_dim, Space.volume_metricBall_two_real, mul_assoc]
+  exact (photonFlux_eq_integral_photonFluxImpact_norm hγ hb hk α).symm
+
+/-- The weighted flux is additive in the weight. -/
+theorem weightedPhotonFlux_add
+    (hP : IntegrableOn (fun b ↦ s.photonFluxImpact α ‖b‖ k * P b) {b | bMin < ‖b‖})
+    (hQ : IntegrableOn (fun b ↦ s.photonFluxImpact α ‖b‖ k * Q b) {b | bMin < ‖b‖}) :
+    s.weightedPhotonFlux α bMin (P + Q) k =
+      s.weightedPhotonFlux α bMin P k + s.weightedPhotonFlux α bMin Q k := by
+  simp only [weightedPhotonFlux_def, Pi.add_apply, mul_add]
+  exact integral_add hP hQ
 
 /-- **The black disk is a cut on the separation.** Weighted by the black-disk approximation of
 radius `R ≥ b_min`, the flux is the integrated point-source flux with minimum separation `R`. -/
@@ -122,9 +124,8 @@ theorem weightedPhotonFlux_blackDiskSurvival (hγ : 0 < s.gamma) (hR : 0 < R) (h
     simp [blackDiskSurvival_def, indicator_apply]
   have hinter : {b : Space 2 | bMin < ‖b‖} ∩ {b | R < ‖b‖} = {b | R < ‖b‖} :=
     inter_eq_right.2 fun _ hb ↦ hbR.trans_lt hb
-  rw [← weightedPhotonFlux_one hγ hR hk, weightedPhotonFlux_def, weightedPhotonFlux_def, hind,
-    setIntegral_indicator (measurableSet_lt_norm R), hinter]
-  simp
+  rw [photonFlux_eq_integral_photonFluxImpact_norm hγ hR hk, weightedPhotonFlux_def, hind,
+    setIntegral_indicator (measurableSet_lt measurable_const measurable_norm), hinter]
 
 /-- The weighted flux is nonnegative for a nonnegative weight. -/
 theorem weightedPhotonFlux_nonneg (hα : 0 ≤ α) (hk : 0 ≤ k) (hP : ∀ b, 0 ≤ P b) :
@@ -132,38 +133,23 @@ theorem weightedPhotonFlux_nonneg (hα : 0 ≤ α) (hk : 0 ≤ k) (hP : ∀ b, 0
   rw [weightedPhotonFlux_def]
   exact integral_nonneg fun b ↦ mul_nonneg (photonFluxImpact_nonneg hα hk) (hP b)
 
+/-- The weighted flux is monotone in a nonnegative weight. -/
+theorem weightedPhotonFlux_mono (hα : 0 ≤ α) (hk : 0 ≤ k) (hP : ∀ b, 0 ≤ P b)
+    (hPQ : ∀ b, P b ≤ Q b)
+    (hQ : IntegrableOn (fun b ↦ s.photonFluxImpact α ‖b‖ k * Q b) {b | bMin < ‖b‖}) :
+    s.weightedPhotonFlux α bMin P k ≤ s.weightedPhotonFlux α bMin Q k := by
+  rw [weightedPhotonFlux_def, weightedPhotonFlux_def]
+  exact integral_mono_of_nonneg
+    (.of_forall fun b ↦ mul_nonneg (photonFluxImpact_nonneg hα hk) (hP b)) hQ
+    (.of_forall fun b ↦ mul_le_mul_of_nonneg_left (hPQ b) (photonFluxImpact_nonneg hα hk))
+
 /-- Weighting by a probability does not increase the flux. -/
 theorem weightedPhotonFlux_le_photonFlux (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bMin)
     (hk : 0 < k) (hP : ∀ b, 0 ≤ P b) (hP₁ : ∀ b, P b ≤ 1) :
     s.weightedPhotonFlux α bMin P k ≤ s.photonFlux α bMin k := by
-  rw [← weightedPhotonFlux_one hγ hb hk, weightedPhotonFlux_def, weightedPhotonFlux_def]
-  simp only [Pi.one_apply, mul_one]
-  exact integral_mono_of_nonneg
-    (.of_forall fun b ↦ mul_nonneg (photonFluxImpact_nonneg hα hk.le) (hP b))
-    (integrableOn_photonFluxImpact_norm_space hγ hb hk)
-    (.of_forall fun b ↦ mul_le_of_le_one_right (photonFluxImpact_nonneg hα hk.le) (hP₁ b))
-
-/-- The separations beyond `b_min` split into those up to `R` and those beyond `R`. -/
-private theorem setIntegral_lt_norm_eq_add {f : Space 2 → ℝ} (hbR : bMin ≤ R)
-    (hf : IntegrableOn f {b | bMin < ‖b‖}) :
-    ∫ b in {b | bMin < ‖b‖}, f b =
-      (∫ b in {b | bMin < ‖b‖ ∧ ‖b‖ ≤ R}, f b) + ∫ b in {b | R < ‖b‖}, f b := by
-  have hset : {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R} = {b | bMin < ‖b‖} \ {b | R < ‖b‖} := by
-    ext b
-    simp
-  rw [hset, setIntegral_sdiff (measurableSet_lt_norm R) hf fun _ hb ↦ hbR.trans_lt hb]
-  ring
-
-/-- The flux carried by the separations between `b_min` and `R`. -/
-theorem photonFlux_sub_photonFlux_eq_setIntegral (hγ : 0 < s.gamma) (hb : 0 < bMin)
-    (hbR : bMin ≤ R) (hk : 0 < k) (α : ℝ) :
-    s.photonFlux α bMin k - s.photonFlux α R k =
-      ∫ b in {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R}, s.photonFluxImpact α ‖b‖ k := by
-  rw [← weightedPhotonFlux_one hγ hb hk, ← weightedPhotonFlux_one hγ (hb.trans_le hbR) hk,
-    weightedPhotonFlux_def, weightedPhotonFlux_def]
-  simp only [Pi.one_apply, mul_one]
-  rw [setIntegral_lt_norm_eq_add hbR (integrableOn_photonFluxImpact_norm_space hγ hb hk),
-    add_sub_cancel_right]
+  rw [← weightedPhotonFlux_one hγ hb hk]
+  exact weightedPhotonFlux_mono hα hk.le hP hP₁
+    (by simpa using integrableOn_photonFluxImpact_norm hγ hb hk)
 
 /-- **The two errors of a sharp cut.** The flux with a bounded weight `P` exceeds the flux cut off
 at separation `R` by the weighted flux between `b_min` and `R`, which the cut discards, less the
@@ -176,44 +162,15 @@ theorem weightedPhotonFlux_sub_photonFlux (hγ : 0 < s.gamma) (hb : 0 < bMin) (h
   have hR := hb.trans_le hbR
   have hint := integrableOn_photonFluxImpact_norm_mul (α := α) hγ hR hk hP hC
   simp only [mul_sub, mul_one]
-  rw [weightedPhotonFlux_def,
-    setIntegral_lt_norm_eq_add hbR (integrableOn_photonFluxImpact_norm_mul hγ hb hk hP hC),
-    integral_sub (integrableOn_photonFluxImpact_norm_space hγ hR hk) hint,
-    ← weightedPhotonFlux_one hγ hR hk, weightedPhotonFlux_def]
-  simp only [Pi.one_apply, mul_one]
+  rw [integral_sub (integrableOn_photonFluxImpact_norm hγ hR hk) hint,
+    ← setIntegral_lt_norm_sub_setIntegral_lt_norm hbR
+      (integrableOn_photonFluxImpact_norm_mul hγ hb hk hP hC),
+    photonFlux_eq_integral_photonFluxImpact_norm hγ hR hk, weightedPhotonFlux_def]
   ring
-
-/-- The flux carried by the separations between `b_min` and `R` is at least the area of that annulus
-times the impact-parameter flux at its outer edge. -/
-theorem mul_photonFluxImpact_le_photonFlux_sub_photonFlux (hα : 0 ≤ α) (hγ : 0 < s.gamma)
-    (hb : 0 < bMin) (hbR : bMin ≤ R) (hk : 0 < k) :
-    π * (R ^ 2 - bMin ^ 2) * s.photonFluxImpact α R k ≤
-      s.photonFlux α bMin k - s.photonFlux α R k := by
-  have hR := hb.trans_le hbR
-  have hset : {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R} = closedBall 0 R \ closedBall 0 bMin := by
-    ext b
-    simp [and_comm]
-  have hvol : volume.real {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R} = π * (R ^ 2 - bMin ^ 2) := by
-    rw [hset, measureReal_sdiff (closedBall_subset_closedBall hbR) measurableSet_closedBall
-      measure_closedBall_lt_top.ne, Space.volume_real_closedBall_two _ hR.le,
-      Space.volume_real_closedBall_two _ hb.le]
-    ring
-  rw [photonFlux_sub_photonFlux_eq_setIntegral hγ hb hbR hk, ← hvol, mul_comm]
-  refine setIntegral_ge_of_const_le_real ?_ ?_ (fun b h ↦ ?_)
-    ((integrableOn_photonFluxImpact_norm_space hγ hb hk).mono_set fun _ h ↦ h.1)
-  · exact hset ▸ measurableSet_closedBall.diff measurableSet_closedBall
-  · exact hset ▸ (measure_mono sdiff_subset).trans_lt measure_closedBall_lt_top |>.ne
-  · exact antitoneOn_photonFluxImpact hα hγ hk (hb.trans h.1) hR h.2
 
 section Survival
 
 variable {nucA nucB : Nucleus} {σNN τ : ℝ} (ρA : DensityProfile nucA) (ρB : DensityProfile nucB)
-
-/-- The survival factor is bounded by one in absolute value. -/
-private theorem abs_survivalFactor_le_one (hσ : 0 ≤ σNN) (b : Space 2) :
-    |survivalFactor σNN ρA ρB b| ≤ 1 := by
-  rw [abs_of_pos (survivalFactor_pos ρA ρB b)]
-  exact survivalFactor_le_one ρA ρB hσ b
 
 /-- **The black-disk error of the flux.** At photon energy `k`, the flux weighted by the survival
 factor differs from the flux cut off at the black-disk radius `R` by at most
@@ -232,7 +189,8 @@ theorem abs_weightedPhotonFlux_survivalFactor_sub_photonFlux_le (hα : 0 ≤ α)
   have hN (b : Space 2) : 0 ≤ s.photonFluxImpact α ‖b‖ k := photonFluxImpact_nonneg hα hk.le
   have hsub : {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R} ⊆ {b | bMin < ‖b‖} := fun _ h ↦ h.1
   have hmeas : MeasurableSet {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R} :=
-    (measurableSet_lt_norm bMin).inter (measurableSet_le measurable_norm measurable_const)
+    (measurableSet_lt measurable_const measurable_norm).inter
+      (measurableSet_le measurable_norm measurable_const)
   -- Within the disk, the discarded survivals.
   have hin₀ : 0 ≤ ∫ b in {b : Space 2 | bMin < ‖b‖ ∧ ‖b‖ ≤ R},
       s.photonFluxImpact α ‖b‖ k * survivalFactor σNN ρA ρB b :=
@@ -244,7 +202,7 @@ theorem abs_weightedPhotonFlux_survivalFactor_sub_photonFlux_le (hα : 0 ≤ α)
     refine setIntegral_mono_on ((integrableOn_photonFluxImpact_norm_mul hγ hb hk
       (aestronglyMeasurable_survivalFactor ρA ρB)
       (.of_forall (abs_survivalFactor_le_one ρA ρB hσ))).mono_set hsub)
-      (((integrableOn_photonFluxImpact_norm_space hγ hb hk).mono_set hsub).mul_const _) hmeas
+      (((integrableOn_photonFluxImpact_norm hγ hb hk).mono_set hsub).mul_const _) hmeas
       fun b hb' ↦ ?_
     exact mul_le_mul_of_nonneg_left (survivalFactor_le_exp_neg ρA ρB hσ (hτ b hb'.2)) (hN b)
   -- Beyond the disk, the retained hadronic interactions.
@@ -258,7 +216,7 @@ theorem abs_weightedPhotonFlux_survivalFactor_sub_photonFlux_le (hα : 0 ≤ α)
     refine integral_mono_of_nonneg
       (.of_forall fun b ↦ mul_nonneg (hN b) (sub_nonneg.2 (survivalFactor_le_one ρA ρB hσ b)))
       ((ρA.integrable_overlap ρB).integrableOn.const_mul _) ?_
-    filter_upwards [ae_restrict_mem (measurableSet_lt_norm R)] with b hb'
+    filter_upwards [ae_restrict_mem (measurableSet_lt measurable_const measurable_norm)] with b hb'
     calc s.photonFluxImpact α ‖b‖ k * (1 - survivalFactor σNN ρA ρB b)
         ≤ s.photonFluxImpact α R k * (σNN * ρA.overlap ρB b) :=
           mul_le_mul (antitoneOn_photonFluxImpact hα hγ hk hR (hR.trans hb') (le_of_lt hb'))
@@ -291,6 +249,40 @@ theorem ultraPeripheralCrossSection_def (s : ChargedSource) (α bMin : ℝ) (P :
 
 variable {σT : PhotonKinematics → ℝ} {μ : Measure ℝ}
 
+/-- With unit weight the ultra-peripheral cross section is the equivalent-photon cross section with
+the same minimum separation. -/
+theorem ultraPeripheralCrossSection_one (hγ : 0 < s.gamma) (hb : 0 < bMin)
+    (hμ : ∀ᵐ k ∂μ, 0 < k) (α : ℝ) (σT : PhotonKinematics → ℝ) :
+    s.ultraPeripheralCrossSection α bMin 1 σT μ = s.equivalentPhotonCrossSection α bMin σT μ := by
+  rw [ultraPeripheralCrossSection_def, equivalentPhotonCrossSection_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hμ] with k hk
+  rw [weightedPhotonFlux_one hγ hb hk]
+
+/-- The ultra-peripheral cross section is nonnegative for a nonnegative weight and a nonnegative
+real-photon cross section. -/
+theorem ultraPeripheralCrossSection_nonneg (hα : 0 ≤ α) (hμ : ∀ᵐ k ∂μ, 0 ≤ k)
+    (hP : ∀ b, 0 ≤ P b) (hσT : ∀ k, 0 ≤ σT ⟨k, 0⟩) :
+    0 ≤ s.ultraPeripheralCrossSection α bMin P σT μ := by
+  rw [ultraPeripheralCrossSection_def]
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [hμ] with k hk
+  exact mul_nonneg (weightedPhotonFlux_nonneg hα hk hP) (hσT k)
+
+/-- Weighting by a probability does not increase the cross section: the ultra-peripheral cross
+section is at most the equivalent-photon cross section with the same minimum separation. -/
+theorem ultraPeripheralCrossSection_le_equivalentPhotonCrossSection (hα : 0 ≤ α)
+    (hγ : 0 < s.gamma) (hb : 0 < bMin) (hμ : ∀ᵐ k ∂μ, 0 < k) (hP : ∀ b, 0 ≤ P b)
+    (hP₁ : ∀ b, P b ≤ 1) (hσT : ∀ k, 0 ≤ σT ⟨k, 0⟩)
+    (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ) :
+    s.ultraPeripheralCrossSection α bMin P σT μ ≤ s.equivalentPhotonCrossSection α bMin σT μ := by
+  rw [ultraPeripheralCrossSection_def, equivalentPhotonCrossSection_def]
+  refine integral_mono_of_nonneg ?_ hint ?_
+  · filter_upwards [hμ] with k hk
+    exact mul_nonneg (weightedPhotonFlux_nonneg hα hk.le hP) (hσT k)
+  · filter_upwards [hμ] with k hk
+    exact mul_le_mul_of_nonneg_right (weightedPhotonFlux_le_photonFlux hα hγ hb hk hP hP₁) (hσT k)
+
 /-- The ultra-peripheral cross section in the black-disk approximation of radius `R ≥ b_min` is the
 equivalent-photon cross section with minimum separation `R`. -/
 theorem ultraPeripheralCrossSection_blackDiskSurvival (hγ : 0 < s.gamma) (hR : 0 < R)
@@ -310,54 +302,17 @@ theorem aestronglyMeasurable_weightedPhotonFlux (hP : AEStronglyMeasurable P) :
   rw [show s.weightedPhotonFlux α bMin P = _ from funext (s.weightedPhotonFlux_def α bMin P)]
   exact (hN.aestronglyMeasurable.mul hP.restrict.comp_snd).integral_prod_right'
 
-/-- A flux bounded by the integrated point-source flux has an integrable product with the
-real-photon cross section whenever the point-source flux does. -/
-private theorem integrable_mul_of_abs_le_photonFlux {n : ℝ → ℝ} (hσT :
-    AEStronglyMeasurable (fun k ↦ σT ⟨k, 0⟩) μ) (hn : AEStronglyMeasurable n μ)
-    (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ)
-    (hle : ∀ᵐ k ∂μ, |n k| ≤ s.photonFlux α bMin k) :
-    Integrable (fun k ↦ n k * σT ⟨k, 0⟩) μ := by
-  refine hint.mono (hn.mul hσT) ?_
-  filter_upwards [hle] with k hk
-  rw [norm_mul, norm_mul, norm_eq_abs (n k)]
-  gcongr
-  exact hk.trans (le_abs_self _)
-
 /-- The integrand of the ultra-peripheral cross section for a probability `P` is integrable as soon
 as that of the equivalent-photon cross section with the same minimum separation is. -/
 theorem integrable_weightedPhotonFlux_mul (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bMin)
     (hμ : ∀ᵐ k ∂μ, 0 < k) (hP : AEStronglyMeasurable P) (hP₀ : ∀ b, 0 ≤ P b)
-    (hP₁ : ∀ b, P b ≤ 1) (hσT : AEStronglyMeasurable (fun k ↦ σT ⟨k, 0⟩) μ)
+    (hP₁ : ∀ b, P b ≤ 1)
     (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ) :
     Integrable (fun k ↦ s.weightedPhotonFlux α bMin P k * σT ⟨k, 0⟩) μ := by
-  refine integrable_mul_of_abs_le_photonFlux hσT (aestronglyMeasurable_weightedPhotonFlux hP)
-    hint ?_
+  refine integrable_mul_of_abs_le_photonFlux (aestronglyMeasurable_weightedPhotonFlux hP) hint ?_
   filter_upwards [hμ] with k hk
   rw [abs_of_nonneg (weightedPhotonFlux_nonneg hα hk.le hP₀)]
   exact weightedPhotonFlux_le_photonFlux hα hγ hb hk hP₀ hP₁
-
-/-- The impact-parameter flux at a separation `R > b_min` has an integrable product with the
-real-photon cross section whenever the integrated flux with minimum separation `b_min` does. -/
-theorem integrable_photonFluxImpact_mul (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bMin)
-    (hbR : bMin < R) (hμ : ∀ᵐ k ∂μ, 0 < k) (hσT : AEStronglyMeasurable (fun k ↦ σT ⟨k, 0⟩) μ)
-    (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ) :
-    Integrable (fun k ↦ s.photonFluxImpact α R k * σT ⟨k, 0⟩) μ := by
-  have hA : 0 < π * (R ^ 2 - bMin ^ 2) := mul_pos pi_pos (by nlinarith)
-  have hN : AEStronglyMeasurable (fun k ↦ s.photonFluxImpact α R k) μ :=
-    (measurable_photonFluxImpact.comp measurable_prodMk_left).aestronglyMeasurable
-  -- The annulus between `b_min` and `R` has positive area `A`, and `A N(R, k) ≤ n(b_min, k)`.
-  have hle : ∀ᵐ k ∂μ, |π * (R ^ 2 - bMin ^ 2) * s.photonFluxImpact α R k| ≤
-      s.photonFlux α bMin k := by
-    filter_upwards [hμ] with k hk
-    rw [abs_of_nonneg (mul_nonneg hA.le (photonFluxImpact_nonneg hα hk.le))]
-    have hn : 0 ≤ s.photonFlux α R k := by
-      rw [← weightedPhotonFlux_one hγ (hb.trans hbR) hk]
-      exact weightedPhotonFlux_nonneg hα hk.le fun _ ↦ zero_le_one
-    linarith [mul_photonFluxImpact_le_photonFlux_sub_photonFlux hα hγ hb hbR.le hk]
-  refine ((integrable_mul_of_abs_le_photonFlux hσT (hN.const_mul _) hint hle).const_mul
-    (π * (R ^ 2 - bMin ^ 2))⁻¹).congr (.of_forall fun k ↦ ?_)
-  simp only [mul_assoc]
-  rw [← mul_assoc π, inv_mul_cancel_left₀ hA.ne']
 
 /-- **The black-disk error of the ultra-peripheral cross section.** The cross section with the
 survival factor differs from the equivalent-photon cross section with minimum separation `R`, its
@@ -372,7 +327,6 @@ theorem abs_ultraPeripheralCrossSection_sub_equivalentPhotonCrossSection_le {nuc
     {σNN τ : ℝ} (ρA : DensityProfile nucA) (ρB : DensityProfile nucB) (hα : 0 ≤ α)
     (hγ : 0 < s.gamma) (hb : 0 < bMin) (hbR : bMin < R) (hμ : ∀ᵐ k ∂μ, 0 < k) (hσ : 0 ≤ σNN)
     (hτ : ∀ b : Space 2, ‖b‖ ≤ R → τ ≤ ρA.overlap ρB b)
-    (hσT : AEStronglyMeasurable (fun k ↦ σT ⟨k, 0⟩) μ)
     (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ) :
     |s.ultraPeripheralCrossSection α bMin (survivalFactor σNN ρA ρB) σT μ -
         s.equivalentPhotonCrossSection α R σT μ| ≤
@@ -383,23 +337,21 @@ theorem abs_ultraPeripheralCrossSection_sub_equivalentPhotonCrossSection_le {nuc
   have hR := hb.trans hbR
   have hsurv := integrable_weightedPhotonFlux_mul hα hγ hb hμ
     (aestronglyMeasurable_survivalFactor (σNN := σNN) ρA ρB)
-    (fun b ↦ (survivalFactor_pos ρA ρB b).le) (survivalFactor_le_one ρA ρB hσ) hσT hint
+    (fun b ↦ (survivalFactor_pos ρA ρB b).le) (survivalFactor_le_one ρA ρB hσ) hint
   -- The cut flux is the black-disk weighted flux, so it is integrable against `σT` as well.
   have hcut : Integrable (fun k ↦ s.photonFlux α R k * σT ⟨k, 0⟩) μ := by
     refine (integrable_weightedPhotonFlux_mul hα hγ hb hμ
       (measurable_blackDiskSurvival R).aestronglyMeasurable (fun _ ↦ blackDiskSurvival_nonneg)
-      (fun _ ↦ blackDiskSurvival_le_one) hσT hint).congr ?_
+      (fun _ ↦ blackDiskSurvival_le_one) hint).congr ?_
     filter_upwards [hμ] with k hk
     rw [weightedPhotonFlux_blackDiskSurvival hγ hR hbR.le hk]
   have hedge : Integrable (fun k ↦ s.photonFluxImpact α R k * σT ⟨k, 0⟩) μ :=
-    integrable_photonFluxImpact_mul hα hγ hb hbR hμ hσT hint
+    integrable_photonFluxImpact_mul hα hγ hb hbR hμ hint
   have h₁ : Integrable (fun k ↦ (s.photonFlux α bMin k - s.photonFlux α R k) * |σT ⟨k, 0⟩|) μ := by
     refine (hint.sub hcut).norm.congr ?_
     filter_upwards [hμ] with k hk
-    have hπ : 0 ≤ π * (R ^ 2 - bMin ^ 2) * s.photonFluxImpact α R k :=
-      mul_nonneg (mul_nonneg pi_pos.le (by nlinarith)) (photonFluxImpact_nonneg hα hk.le)
-    rw [Pi.sub_apply, ← sub_mul, norm_mul, norm_eq_abs, norm_eq_abs, abs_of_nonneg
-      (hπ.trans (mul_photonFluxImpact_le_photonFlux_sub_photonFlux hα hγ hb hbR.le hk))]
+    rw [Pi.sub_apply, ← sub_mul, norm_mul, norm_eq_abs, norm_eq_abs,
+      abs_of_nonneg (sub_nonneg.2 (antitoneOn_photonFlux hα hγ hk hb hR hbR.le))]
   have h₂ : Integrable (fun k ↦ s.photonFluxImpact α R k * |σT ⟨k, 0⟩|) μ := by
     refine hedge.norm.congr ?_
     filter_upwards [hμ] with k hk

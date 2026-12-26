@@ -57,7 +57,9 @@ surviving fraction `P_surv(bSep)`.
   definitions differ by at most `σ_NN T_AB(bSep)`.
 * `integral_abs_survivalFactor_sub_blackDiskSurvival_le`: integrated over the transverse plane, the
   two definitions differ by at most the overlap integral beyond the black-disk radius, times
-  `σ_NN`, plus the area of the disc times the largest survival probability on it;
+  `σ_NN`, plus the area of the disc times the largest survival probability on it. For radially
+  decreasing densities that is the survival probability at the edge
+  (`integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le`), and
   `woodsSaxon_integral_abs_survivalFactor_sub_blackDiskSurvival_le` is the case of two
   Woods–Saxon profiles of any positive diffuseness.
 * `hardSphere_survivalFactor_sub_blackDiskSurvival`: for two hard spheres the difference is
@@ -109,6 +111,12 @@ theorem survivalFactor_pos (bSep : Space 2) : 0 < survivalFactor σNN ρA ρB bS
 theorem survivalFactor_le_one (hσ : 0 ≤ σNN) (bSep : Space 2) :
     survivalFactor σNN ρA ρB bSep ≤ 1 :=
   exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hσ (ρA.overlap_nonneg ρB bSep)))
+
+/-- The survival factor is at most one in absolute value, for a non-negative cross section. -/
+theorem abs_survivalFactor_le_one (hσ : 0 ≤ σNN) (bSep : Space 2) :
+    |survivalFactor σNN ρA ρB bSep| ≤ 1 := by
+  rw [abs_of_pos (survivalFactor_pos ρA ρB bSep)]
+  exact survivalFactor_le_one ρA ρB hσ bSep
 
 /-- The survival factor is almost everywhere strongly measurable in the separation. -/
 @[fun_prop]
@@ -247,9 +255,23 @@ theorem integral_abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0 ≤ σNN) 
   rw [integral_add h₁ h₂, integral_indicator measurableSet_closedBall, integral_indicator hout,
     setIntegral_const, Space.volume_real_closedBall_two _ hR, smul_eq_mul, integral_const_mul]
 
+/-- **The error of the black-disk approximation for radially decreasing densities.** The black-disk
+radius is the length of the separation `b₀`. The least overlap on the disc is then its value
+`T_AB(b₀)` at the edge, so the survivals ignored inside the disc contribute at most its area times
+the survival factor at `b₀`. -/
+theorem integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le (hσ : 0 ≤ σNN)
+    (hA : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρA.density y ≤ ρA.density x)
+    (hB : ∀ ⦃x y : Space⦄, ‖x‖ ≤ ‖y‖ → ρB.density y ≤ ρB.density x) (b₀ : Space 2) :
+    ∫ b, |survivalFactor σNN ρA ρB b - blackDiskSurvival ‖b₀‖ b| ≤
+      π * ‖b₀‖ ^ 2 * survivalFactor σNN ρA ρB b₀ +
+        σNN * ∫ b in {b | ‖b₀‖ < ‖b‖}, ρA.overlap ρB b := by
+  rw [survivalFactor_def _ _ _ b₀]
+  exact integral_abs_survivalFactor_sub_blackDiskSurvival_le ρA ρB hσ (norm_nonneg b₀)
+    fun _ => ρA.overlap_le_of_norm_le ρB hA hB
+
 /-- **The error of the black-disk approximation for Woods–Saxon nuclei**, at any positive
-diffuseness of the two surfaces. The black-disk radius is the length of the separation `b₀`, and the
-least overlap on the disc is its value `T_AB(b₀)` at the edge. -/
+diffuseness of the two surfaces: the case of two Woods–Saxon profiles of
+`integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le`. -/
 theorem woodsSaxon_integral_abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0 ≤ σNN)
     (RA RB : ℝ) {aA aB : ℝ} (haA : 0 < aA) (haB : 0 < aB) (b₀ : Space 2) :
     ∫ b, |survivalFactor σNN (DensityProfile.woodsSaxon nucA RA aA haA)
@@ -257,12 +279,10 @@ theorem woodsSaxon_integral_abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0
       π * ‖b₀‖ ^ 2 * survivalFactor σNN (DensityProfile.woodsSaxon nucA RA aA haA)
           (DensityProfile.woodsSaxon nucB RB aB haB) b₀ +
         σNN * ∫ b in {b | ‖b₀‖ < ‖b‖}, (DensityProfile.woodsSaxon nucA RA aA haA).overlap
-          (DensityProfile.woodsSaxon nucB RB aB haB) b := by
-  rw [survivalFactor_def _ _ _ b₀]
-  exact integral_abs_survivalFactor_sub_blackDiskSurvival_le _ _ hσ (norm_nonneg b₀)
-    fun _ => DensityProfile.overlap_le_of_norm_le _ _
-      (DensityProfile.woodsSaxon_density_le_of_norm_le _ RA aA haA)
-      (DensityProfile.woodsSaxon_density_le_of_norm_le _ RB aB haB)
+          (DensityProfile.woodsSaxon nucB RB aB haB) b :=
+  integral_abs_survivalFactor_sub_blackDiskSurvival_norm_le _ _ hσ
+    (DensityProfile.woodsSaxon_density_le_of_norm_le _ RA aA haA)
+    (DensityProfile.woodsSaxon_density_le_of_norm_le _ RB aB haB) b₀
 
 /-- For two hard spheres of radii `R_A` and `R_B`, the survival factor and the black-disk
 approximation of radius `R_A + R_B` agree outside the disc `‖bSep‖ ≤ R_A + R_B`; on the disc,
