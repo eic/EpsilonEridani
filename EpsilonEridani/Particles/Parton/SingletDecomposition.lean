@@ -45,9 +45,10 @@ QCD kernels have this shape. For such a matrix `P`:
 The transpose of `flavorBlindMatrix qq qg gq gg` is `flavorBlindMatrix qq gq qg gg`
 (`transpose_flavorBlindMatrix`). The evolution of the fragmentation functions into a fixed hadron
 is governed by the transposed (timelike) kernel matrix, which therefore has the same shape, so
-every statement here applies to it as well. Entrywise statements relating several flavour-blind
-matrices with the same shape, such as a kernel matrix and its matrix of moments, reduce to the
-zero entry and the four channels (`flavorBlindMatrix_induction₂`, `flavorBlindMatrix_induction₃`).
+every statement here applies to it as well. Entrywise statements about a flavour-blind matrix, or
+relating several with the same shape, such as a kernel matrix and its matrix of moments, reduce to
+the zero entry and the four channels (`flavorBlindMatrix_induction`,
+`flavorBlindMatrix_induction₂`, `flavorBlindMatrix_induction₃`).
 
 ## Main definitions
 
@@ -436,6 +437,15 @@ theorem flavorBlindMatrix_gluon_antiquark (i : Flavor) :
 theorem flavorBlindMatrix_gluon_gluon :
     flavorBlindMatrix qq qg gq gg (gluon : Species Flavor) gluon = gg := (rfl)
 
+/-- The quark and antiquark rows of a flavour-blind matrix depend only on `qq` and `qg`. -/
+theorem flavorBlindMatrix_apply_of_ne_gluon (gq' gg' : R) {s : Species Flavor}
+    (hs : s ≠ gluon) (t : Species Flavor) :
+    flavorBlindMatrix qq qg gq gg s t = flavorBlindMatrix qq qg gq' gg' s t := by
+  cases s with
+  | quark i => cases t <;> rfl
+  | antiquark i => cases t <;> rfl
+  | gluon => exact (hs rfl).elim
+
 /-- A flavour-blind kernel is blind to charge conjugation in both indices: conjugating the row
 and the column species leaves every entry unchanged. -/
 @[simp]
@@ -472,6 +482,14 @@ theorem flavorBlindMatrix_induction₂ {p : R → S → Prop} (h0 : p 0 0) (hqq 
     p (flavorBlindMatrix qq qg gq gg s t) (flavorBlindMatrix qq' qg' gq' gg' s t) :=
   flavorBlindMatrix_induction₃ (p := fun a b (_ : S) => p a b) (qq'' := qq') (qg'' := qg')
     (gq'' := gq') (gg'' := gg') h0 hqq hqg hgq hgg s t
+
+/-- **Entrywise properties of a flavour-blind matrix.** A property `p` holds of every entry of a
+flavour-blind matrix if it holds of its zero entry and of its entries in each of the four channels
+`qq`, `qg`, `gq` and `gg`. -/
+theorem flavorBlindMatrix_induction {p : R → Prop} (h0 : p 0) (hqq : p qq) (hqg : p qg)
+    (hgq : p gq) (hgg : p gg) (s t : Species Flavor) : p (flavorBlindMatrix qq qg gq gg s t) :=
+  flavorBlindMatrix_induction₂ (p := fun a (_ : R) => p a) (qq' := qq) (qg' := qg) (gq' := gq)
+    (gg' := gg) h0 hqq hqg hgq hgg s t
 
 end Induction
 

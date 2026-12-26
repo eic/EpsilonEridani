@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -175,6 +176,18 @@ variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
   (μ : Measure X) (r : X → Lorentz.Vector)
   (A : FragCorrelator Hadron Flavor → ℝ → X → E)
 
+/-- Weighting an integrable function on the final states by a power of the momentum fraction
+preserves integrability, since the fraction of every physical final state lies in `(0, 1]`. -/
+theorem integrable_fraction_pow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    {g : X → F} (hg : Integrable g μ) (n : ℕ) :
+    Integrable (fun x => K.fraction (r x) ^ n • g x) μ := by
+  refine hg.bdd_smul 1 ((K.measurable_fraction_comp hr).pow_const n).aestronglyMeasurable ?_
+  filter_upwards [hX] with x hx
+  have hz := K.fraction_mem_Ioc hx
+  rw [norm_pow, Real.norm_of_nonneg hz.1.le]
+  exact pow_le_one₀ hz.1.le hz.2
+
 /-- The nonnegative spin- and colour-summed weight of a final state. -/
 def stateWeight (x : X) : ℝ≥0 := ‖A K 0 x‖₊ ^ 2
 
@@ -192,6 +205,14 @@ theorem measurable_stateWeight [MeasurableSpace E] [OpensMeasurableSpace E]
     (hA : Measurable (A K 0)) : Measurable (K.stateWeight A) := by
   rw [funext (K.stateWeight_def A)]
   exact hA.nnNorm.pow_const 2
+
+/-- An almost everywhere strongly measurable origin amplitude gives almost everywhere measurable
+final-state weights. -/
+@[fun_prop]
+theorem aemeasurable_stateWeight (hA : AEStronglyMeasurable (A K 0) μ) :
+    AEMeasurable (K.stateWeight A) μ := by
+  rw [funext (K.stateWeight_def A)]
+  exact hA.nnNorm.aemeasurable.pow_const 2
 
 /-- The spectral weight grouped by light-cone Fourier frequency. -/
 def spectralMeasure : Measure ℝ :=
@@ -385,6 +406,13 @@ theorem fractionMeasure_apply (hr : Measurable fun x => K.frequency (r x))
 theorem isFiniteMeasure_fractionMeasure_iff :
     IsFiniteMeasure (K.fractionMeasure μ r A) ↔ IsFiniteMeasure (K.spectralMeasure μ r A) := by
   rw [fractionMeasure_def, Measure.isFiniteMeasure_map_iff measurable_inv.aemeasurable]
+
+/-- A square-integrable origin amplitude has a finite fraction spectrum. -/
+theorem isFiniteMeasure_fractionMeasure_of_memLp (hr : Measurable fun x => K.frequency (r x))
+    (hA : MemLp (A K 0) 2 μ) : IsFiniteMeasure (K.fractionMeasure μ r A) := by
+  rw [isFiniteMeasure_fractionMeasure_iff, K.isFiniteMeasure_spectralMeasure_iff μ r A hr]
+  simpa only [← coe_stateWeight, ENNReal.ofReal_coe_nnreal] using
+    hA.norm.integrable_sq.lintegral_lt_top
 
 /-- The fraction spectrum inherits σ-finiteness from the frequency spectrum. -/
 instance instSigmaFiniteFractionMeasure [SigmaFinite (K.spectralMeasure μ r A)] :
