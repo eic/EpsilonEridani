@@ -66,7 +66,7 @@ normal to the `j`-th spatial coordinate. The two constants may differ. -/
 theorem integral_mul_det_fderiv_eq_of_box_homotopy
     {a b : Fin (n + 1) → ℝ} {H : (Fin (n + 1) → ℝ) → Fin n → ℂ}
     {f : (Fin n → ℂ) → ℂ}
-    (hab : a ≤ b)
+    (h0 : a 0 ≤ b 0)
     (hH : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 H x)
     (hf : ∀ x ∈ Icc a b, AnalyticAt ℂ f (H x))
     (hside : ∀ j : Fin n, ∀ c ∈ ({a j.succ, b j.succ} : Set ℝ), ∃ z : ℂ,
@@ -87,9 +87,9 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
       exact Finset.prod_eq_zero (Finset.mem_univ j) (ENNReal.ofReal_eq_zero.mpr (sub_nonpos.mpr hj))
     simp only [setIntegral_measure_zero _ hzero]
   have hstrict (i : Fin (n + 1)) : a i < b i :=
-    Fin.cases (lt_of_le_of_ne (hab 0) htime) hspatial i
+    Fin.cases (lt_of_le_of_ne h0 htime) hspatial i
   have hend (i : Fin (n + 1)) : ({a i, b i} : Set ℝ) ⊆ Icc (a i) (b i) :=
-    pair_subset (left_mem_Icc.mpr (hab i)) (right_mem_Icc.mpr (hab i))
+    pair_subset (left_mem_Icc.mpr (hstrict i).le) (right_mem_Icc.mpr (hstrict i).le)
   -- Pull the closed holomorphic top form back to the real homotopy box.
   let e := Pi.basisFun ℂ (Fin n)
   let eR : Fin (n + 1) → Fin (n + 1) → ℝ := fun i ↦ Pi.single i 1
@@ -124,7 +124,7 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
     simp only [α, ω, η, e, eR]
     simpa only [hd, mul_zero] using pullback_det_apply_face (f := f) j.succ c x hh
   have heq := integral_endFace_eq_of_boxBoundarySum_eq_zero_of_lateral
-    (boxBoundarySum_pullback_eq_zero hab hH hU hf hω hclosed) hvan
+    (boxBoundarySum_pullback_eq_zero (fun i ↦ (hstrict i).le) hH hU hf hω hclosed) hvan
   have hface c (hc : c ∈ ({a 0, b 0} : Set ℝ)) :
       (∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ), α (Fin.cons c x) (Fin.tail eR)) =
       ∫ x in Icc (a ∘ Fin.succ) (b ∘ Fin.succ), f (H (Fin.cons c x)) *
@@ -156,7 +156,7 @@ preserves the contour integral of a density holomorphic along the whole sweep. T
 displaced integral includes the full complex Jacobian determinant. -/
 theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
     {a b : Fin n → ℝ} {v : (Fin n → ℝ) → Fin n → ℝ} {f : (Fin n → ℂ) → ℂ} {t : ℝ}
-    (hab : a ≤ b) (ht : 0 ≤ t)
+    (ht : 0 ≤ t)
     (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
     (htangent : ∀ x ∈ Icc a b, ∀ j, x j = a j ∨ x j = b j → v x j = 0)
     (hf : ∀ s ∈ Icc 0 t, ∀ x ∈ Icc a b,
@@ -174,8 +174,7 @@ theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
       y 0 ∈ Icc 0 t ∧ P y ∈ Icc a b :=
     ⟨⟨hy.1 0, hy.2 0⟩, ⟨fun i ↦ hy.1 i.succ, fun i ↦ hy.2 i.succ⟩⟩
   have h := integral_mul_det_fderiv_eq_of_box_homotopy (H := H) (f := f)
-    (a := Fin.cons 0 a) (b := Fin.cons t b)
-    (fun i ↦ Fin.cases ht hab i)
+    (a := Fin.cons 0 a) (b := Fin.cons t b) ht
     (fun y hy ↦ contDiffAt_imaginaryDisplacement P (hv _ (hs y hy).2))
     (fun y hy ↦ hf _ (hs y hy).1 _ (hs y hy).2) ?_
   · have hcons (s : ℝ) : (fun x ↦ H (Fin.cons s x)) =
