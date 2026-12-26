@@ -25,8 +25,8 @@ with different exponents. This file computes the resulting dependence on `ξ`.
   `2 α(t) - 1` at the ends of the range (`effectiveExponent_tIntegrate_reggeFlux_mem_Ioo`). In
   particular a positive flux of a linear trajectory with `α' > 0`, integrated over a range in
   `t ≤ 0`, has an effective exponent strictly below `2 α₀ - 1`
-  (`effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt`): the intercept cannot be read off a
-  `t`-integrated measurement without a correction for `α'`.
+  (`effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt`): the intercept cannot be read off
+  the exponent of the integrated flux without a correction for `α'`.
 * The integrated flux is not itself a power: for a positive flux and a continuous trajectory that is
   not constant on the range, it is not a multiple of a single power of `ξ` on any interval of
   positive `ξ` (`not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow`).
@@ -34,6 +34,10 @@ with different exponents. This file computes the resulting dependence on `ξ`.
   integrated flux and its effective exponent are computed in closed form where the slope
   `B_R + 2 α' log (1/ξ)` does not vanish (`tIntegrate_reggeFlux_expProfile`,
   `effectiveExponent_tIntegrate_reggeFlux_expProfile`).
+
+These are statements about the flux alone. That a `t`-integrated diffractive structure function has
+the `ξ`-dependence of the integrated flux requires collinear factorisation and the Regge
+factorisation of the diffractive parton distributions, and is not claimed here.
 
 ## References
 
@@ -180,7 +184,7 @@ theorem effectiveExponent_tIntegrate_reggeFlux_mem_Ioo (hN : 0 < N)
     have := hα' (Ioo_subset_Icc_self ht) (right_mem_Icc.2 h.le) ht.2
     exact mul_lt_mul_of_pos_right (by linarith) (hψ₀ t ht)
 
-/-- **The effective exponent of a `t`-integrated quantity is not `2 α₀ - 1`.** For a linear
+/-- **The effective exponent of the `t`-integrated flux is not `2 α₀ - 1`.** For a linear
 trajectory with `α' > 0` and a positive flux, integrated over a range in `t ≤ 0`, it is strictly
 smaller, at every `ξ`. -/
 theorem effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt {α₀ α' : ℝ} (hN : 0 < N)
