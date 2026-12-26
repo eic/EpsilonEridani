@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Spin.Half.Covariance
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.IdempotentCommutant
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Existence of the gravitational form factors of a spin-half target
@@ -85,12 +84,13 @@ variable (K : ElasticKinematics T 3)
 local notation "N'" => diracMassShellNumerator K.pPrime T.mass
 local notation "N" => diracMassShellNumerator K.p T.mass
 
-/-- The symmetries at one transition of the sandwich `X = N' Γ N` of a covariant vertex: `left` and
-`right` express that it is a sandwich, `mul_reflection` is covariance under the reflections that fix
-both momenta, `swap` combines hermiticity with the reflection in `Δ`, which exchanges them, and
-`conj` is the space-time reflection. -/
+/-- The symmetries at one transition of the sandwich `X = N' Γ N` of a covariant vertex of a
+spin-half target: `left` and `right` express that it is a sandwich, `mul_reflection` is covariance
+under the reflections that fix both momenta, `swap` combines hermiticity with the reflection in `Δ`,
+which exchanges them, and `conj` is the space-time reflection. -/
 private structure IsInvariantSandwich
     (X : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) : Prop where
+  twiceSpin_eq_one : T.twiceSpin = 1
   symm : ∀ v w, X v w = X w v
   left : ∀ v w, N' * X v w = (2 * (T.mass : ℂ)) • X v w
   right : ∀ v w, X v w * N = (2 * (T.mass : ℂ)) • X v w
@@ -101,22 +101,14 @@ private structure IsInvariantSandwich
       (-(⟪K.delta, K.delta⟫ₘ : ℂ)) • X v w
   conj : ∀ v w, spaceTimeReflectionConj (X v w) = X v w
 
-/-- The sandwich of a vertex between the mass-shell numerators. -/
-private def sandwich (Γ : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) :
-    Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ :=
-  Γ.compr₂ (LinearMap.mulLeftRight ℝ (N', N))
-
-private lemma sandwich_apply (Γ : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ)
-    (v w : Vector 3) : sandwich K Γ v w = N' * Γ v w * N := rfl
-
 variable {K}
 variable {Γ : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
 
 /-- Reflection covariance of the sandwiched vertex. -/
-private lemma IsCovariantVertex.diracReflection_mul_sandwich (hΓ : IsCovariantVertex Γ)
+private lemma IsCovariantVertex.diracReflection_mul_vertexSandwich (hΓ : IsCovariantVertex Γ)
     {e : Vector 3} (he : ⟪e, e⟫ₘ < 0) (v w : Vector 3) :
-    diracReflection e * sandwich (K.reflect e he) (Γ (K.reflect e he)) (ρ e v) (ρ e w) *
-      diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • sandwich K (Γ K) v w := by
+    diracReflection e * vertexSandwich (K.reflect e he) (Γ (K.reflect e he)) (ρ e v) (ρ e w) *
+      diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • vertexSandwich K (Γ K) v w := by
   have h := (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
     K.minkowskiProduct_pPrime_self T.mass_ne_zero
     (A := diracReflection e * Γ (K.reflect e he) (ρ e v) (ρ e w) * diracReflection e)
@@ -128,37 +120,42 @@ private lemma IsCovariantVertex.diracReflection_mul_sandwich (hΓ : IsCovariantV
     rw [diracReflection_mul_diracMassShellNumerator he.ne,
       LinearMap.BilinForm.reflection_reflection_apply]
   rw [mul_smul_comm, smul_mul_assoc] at h
-  rw [sandwich_apply, sandwich_apply, ← h, p_reflect, pPrime_reflect]
+  rw [vertexSandwich_apply, vertexSandwich_apply, ← h, toOnShellPair_reflect, p_reflect,
+    pPrime_reflect]
   simp only [← mul_assoc, hN]
   simp only [mul_assoc, diracReflection_mul_diracMassShellNumerator he.ne]
 
 private lemma IsCovariantVertex.isInvariantSandwich (hΓ : IsCovariantVertex Γ) :
-    IsInvariantSandwich K (sandwich K (Γ K)) where
-  symm v w := diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq K.minkowskiProduct_p_self
-    K.minkowskiProduct_pPrime_self fun ψ' ψ hψ' hψ => hΓ.symm K v w ψ' ψ hψ' hψ
+    IsInvariantSandwich K (vertexSandwich K (Γ K)) where
+  twiceSpin_eq_one := hΓ.twiceSpin_eq_one
+  symm v w := by
+    rw [vertexSandwich_apply, vertexSandwich_apply]
+    exact diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq K.minkowskiProduct_p_self
+      K.minkowskiProduct_pPrime_self fun ψ' ψ hψ' hψ => hΓ.symm K v w ψ' ψ hψ' hψ
   left v w := by
-    rw [sandwich_apply, ← mul_assoc, ← mul_assoc,
+    rw [vertexSandwich_apply, ← mul_assoc, ← mul_assoc,
       diracMassShellNumerator_mul_self K.minkowskiProduct_pPrime_self, smul_mul_assoc,
       smul_mul_assoc]
   right v w := by
-    rw [sandwich_apply, mul_assoc, diracMassShellNumerator_mul_self K.minkowskiProduct_p_self,
+    rw [vertexSandwich_apply, mul_assoc, diracMassShellNumerator_mul_self K.minkowskiProduct_p_self,
       mul_smul_comm]
   mul_reflection e he hP hΔ v w := by
-    have h := congrArg (· * diracReflection e) (hΓ.diracReflection_mul_sandwich (K := K) he v w)
+    have h := congrArg (· * diracReflection e)
+      (hΓ.diracReflection_mul_vertexSandwich (K := K) he v w)
     simp only [K.reflect_eq_self _ hP hΔ, mul_assoc _ (diracReflection e) (diracReflection e),
       diracReflection_mul_self, mul_smul_comm, mul_one, smul_mul_assoc] at h
     exact (smul_right_injective _ (by simpa using he.ne) h).symm
   swap hΔ v w := by
-    rw [← hΓ.diracReflection_mul_sandwich (K := K) hΔ v w, K.reflect_delta hΔ]
+    rw [← hΓ.diracReflection_mul_vertexSandwich (K := K) hΔ v w, K.reflect_delta hΔ]
     congr 2
-    rw [sandwich_apply, sandwich_apply, diracBar_mul, diracBar_mul,
+    rw [vertexSandwich_apply, vertexSandwich_apply, diracBar_mul, diracBar_mul,
       diracBar_diracMassShellNumerator, diracBar_diracMassShellNumerator, toOnShellPair_swap,
       p_swap, pPrime_swap, ← mul_assoc]
     refine diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq K.minkowskiProduct_pPrime_self
       K.minkowskiProduct_p_self fun ψ ψ' hψ hψ' => ?_
     rw [hΓ.hermitian K _ _ ψ' ψ hψ' hψ, star_diracBilinear]
   conj v w := by
-    rw [sandwich_apply, spaceTimeReflectionConj_mul, spaceTimeReflectionConj_mul,
+    rw [vertexSandwich_apply, spaceTimeReflectionConj_mul, spaceTimeReflectionConj_mul,
       spaceTimeReflectionConj_diracMassShellNumerator,
       spaceTimeReflectionConj_diracMassShellNumerator]
     refine diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq K.minkowskiProduct_p_self
@@ -170,6 +167,7 @@ private lemma IsInvariantSandwich.sub
     {X Y : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
     (hX : IsInvariantSandwich K X) (hY : IsInvariantSandwich K Y) :
     IsInvariantSandwich K (X - Y) where
+  twiceSpin_eq_one := hX.twiceSpin_eq_one
   symm v w := by simp only [LinearMap.sub_apply, hX.symm v w, hY.symm v w]
   left v w := by simp only [LinearMap.sub_apply, mul_sub, hX.left, hY.left, _root_.smul_sub]
   right v w := by simp only [LinearMap.sub_apply, sub_mul, hX.right, hY.right, _root_.smul_sub]
@@ -215,21 +213,16 @@ private lemma exists_eq_smul_of_commute {e f : Vector 3} (he : ⟪e, e⟫ₘ = -
         mul_smul_comm, smul_mul_assoc])
     ((hcomm he hpe).mul_left hXe) ((hcomm hf hpf).mul_left hXf)
   rw [mul_smul_comm, mul_assoc, hr, mul_smul_comm, smul_smul, inv_mul_cancel₀ hM, one_smul] at hc
-  -- `N' N N' = (2 p·p' + 2 M²) N'`, a positive multiple
-  have hκ : N' * N * N' = ((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass ^ 2 : ℝ) : ℂ) • N' := by
-    have h1 := diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self
-      K.minkowskiProduct_pPrime_self K.p
-    rw [diracMassShellNumerator_def K.p, mul_add, add_mul, h1, mul_smul_comm, mul_one,
-      smul_mul_assoc, diracMassShellNumerator_mul_self K.minkowskiProduct_pPrime_self]
-    push_cast
-    module
-  have hκ0 : ((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass ^ 2 : ℝ) : ℂ) ≠ 0 := by
+  -- `N' N N' = κ N'` with `κ = 2 p'·p + 2 M² > 0`
+  have hκ := diracMassShellNumerator_mul_diracMassShellNumerator_mul_self
+    K.minkowskiProduct_pPrime_self K.p T.mass
+  have hκ0 : ((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass * T.mass : ℝ) : ℂ) ≠ 0 := by
     have h := K.sq_mass_le_minkowskiProduct_p_pPrime
     rw [minkowskiProduct_symm] at h
-    have := T.mass_pos
-    exact Complex.ofReal_ne_zero.mpr (by nlinarith [pow_pos this 2])
-  refine ⟨((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass ^ 2 : ℝ) : ℂ)⁻¹ * (c * (2 * (T.mass : ℂ))⁻¹), ?_⟩
-  have h2 : N' * (N * X) = ((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass ^ 2 : ℝ) : ℂ) • X := by
+    exact Complex.ofReal_ne_zero.mpr (by nlinarith [pow_pos T.mass_pos 2])
+  generalize ((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass * T.mass : ℝ) : ℂ) = κ at hκ hκ0
+  refine ⟨κ⁻¹ * (c * (2 * (T.mass : ℂ))⁻¹), ?_⟩
+  have h2 : N' * (N * X) = κ • X := by
     have h3 := congrArg (· * X) hκ
     simp only [mul_assoc, hl, smul_mul_assoc, mul_smul_comm] at h3
     rw [smul_comm] at h3
@@ -253,6 +246,14 @@ private lemma IsUnitSpectator.pPrime {e : Vector 3} (he : IsUnitSpectator K e) :
   rw [minkowskiProduct_symm]
   exact K.minkowskiProduct_pPrime_eq_zero_of_spectator he.avgMomentum he.delta
 
+private lemma IsUnitSpectator.avgMomentum_sub {e f : Vector 3} (he : IsUnitSpectator K e)
+    (hf : IsUnitSpectator K f) : ⟪K.avgMomentum, e - f⟫ₘ = 0 := by
+  rw [map_sub, he.avgMomentum, hf.avgMomentum, sub_zero]
+
+private lemma IsUnitSpectator.delta_sub {e f : Vector 3} (he : IsUnitSpectator K e)
+    (hf : IsUnitSpectator K f) : ⟪K.delta, e - f⟫ₘ = 0 := by
+  rw [map_sub, he.delta, hf.delta, sub_zero]
+
 /-- Orthogonally to `P` and two further vectors there is a unit space-like vector. -/
 private lemma exists_unit_orthogonal (K : ElasticKinematics T 3) (a b : Vector 3) :
     ∃ e : Vector 3, ⟪e, e⟫ₘ = -1 ∧ ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪a, e⟫ₘ = 0 ∧ ⟪b, e⟫ₘ = 0 := by
@@ -266,48 +267,20 @@ private lemma exists_unit_orthogonal (K : ElasticKinematics T 3) (a b : Vector 3
   rw [minkowskiProduct_smul_self, inv_pow, Real.sq_sqrt (neg_nonneg.mpr hneg.le)]
   field_simp [hneg.ne]
 
-/-- A symmetric bilinear map that vanishes on four orthogonal non-null vectors vanishes. -/
-private lemma eq_zero_of_orthogonal {D : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
-    (hD : ∀ v w, D v w = D w v) (u : Fin 4 → Vector 3) (hu0 : ∀ i, ⟪u i, u i⟫ₘ ≠ 0)
-    (hu : ∀ i j, i < j → ⟪u i, u j⟫ₘ = 0) (h : ∀ i j, i ≤ j → D (u i) (u j) = 0) : D = 0 := by
-  have hli : LinearIndependent ℝ u :=
-    LinearMap.BilinForm.linearIndependent_of_iIsOrtho (B := η)
-      (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => hij.lt_or_gt.elim (hu i j) fun hji =>
-        (minkowskiProduct_symm _ _).trans (hu j i hji)) hu0
-  let b := basisOfLinearIndependentOfCardEqFinrank hli (by simp [Vector.finrank_eq])
-  have hb (i : Fin 4) : b i = u i := by simp [b]
-  refine b.ext fun i => b.ext fun j => ?_
-  rw [hb, hb, LinearMap.zero_apply, LinearMap.zero_apply]
-  exact (le_total i j).elim (h i j) fun hji => (hD _ _).trans (h j i hji)
-
-private lemma eq_zero_of_diracReflection_mul_eq_zero {a : Vector 3} (ha : ⟪a, a⟫ₘ ≠ 0)
-    {Y : Matrix (Fin 4) (Fin 4) ℂ} (h : diracReflection a * Y = 0) : Y = 0 := by
-  have h' := congrArg (diracReflection a * ·) h
-  simp only [← mul_assoc, diracReflection_mul_self, smul_mul_assoc, one_mul, mul_zero] at h'
-  exact (smul_eq_zero.mp h').resolve_left (by simpa using ha)
-
-/-- A PT-invariant multiple of a non-zero PT-invariant matrix is a real multiple. -/
-private lemma exists_real_smul {Y Z : Matrix (Fin 4) (Fin 4) ℂ} (hZ0 : Z ≠ 0)
-    (hZ : spaceTimeReflectionConj Z = Z) (hY : spaceTimeReflectionConj Y = Y)
-    (h : ∃ c : ℂ, Y = c • Z) : ∃ r : ℝ, Y = (r : ℂ) • Z := by
-  obtain ⟨c, rfl⟩ := h
-  rw [map_smulₛₗ, hZ] at hY
-  obtain ⟨r, rfl⟩ := Complex.conj_eq_iff_real.mp (smul_left_injective ℂ hZ0 hY)
-  exact ⟨r, rfl⟩
+/-- A Dirac matrix equal to its negative vanishes. -/
+private lemma eq_zero_of_eq_neg {Y : Matrix (Fin 4) (Fin 4) ℂ} (h : Y = -Y) : Y = 0 :=
+  Matrix.ext fun i j => self_eq_neg.mp (congrFun₂ h i j)
 
 /-! ### Components of the decomposition -/
 
-private lemma sandwich_formFactorVertex_apply (A B C Cbar : ℝ) (v w : Vector 3) :
-    sandwich K (formFactorVertex K A B C Cbar) v w = formFactorSandwich K A B C Cbar v w := by
-  rw [sandwich_apply, formFactorSandwich_apply]
-
-private lemma isInvariantSandwich_formFactorVertex (A B C Cbar : ℝ) :
-    IsInvariantSandwich K (sandwich K (formFactorVertex K A B C Cbar)) :=
-  (isCovariantVertex_formFactorVertex (T := T) (fun _ => A) (fun _ => B) (fun _ => C)
+private lemma isInvariantSandwich_formFactorSandwich (hT : T.twiceSpin = 1) (A B C Cbar : ℝ) :
+    IsInvariantSandwich K (formFactorSandwich K A B C Cbar) := by
+  rw [formFactorSandwich_def]
+  exact (isCovariantVertex_formFactorVertex hT (fun _ => A) (fun _ => B) (fun _ => C)
     fun _ => Cbar).isInvariantSandwich
 
-private lemma sandwich_formFactorVertex_avgMomentum_self (A B C Cbar : ℝ) :
-    sandwich K (formFactorVertex K A B C Cbar) K.avgMomentum K.avgMomentum =
+private lemma formFactorSandwich_avgMomentum_self (A B C Cbar : ℝ) :
+    formFactorSandwich K A B C Cbar K.avgMomentum K.avgMomentum =
       (((A + B) * T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ
         - B / T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ ^ 2
         - C / T.mass * ⟪K.delta, K.delta⟫ₘ * ⟪K.avgMomentum, K.avgMomentum⟫ₘ
@@ -319,41 +292,36 @@ private lemma sandwich_formFactorVertex_avgMomentum_self (A B C Cbar : ℝ) :
       diracSlash_mul_diracMassShellNumerator K.minkowskiProduct_p_self,
       diracMassShellNumerator_mul_diracSlash K.minkowskiProduct_pPrime_self, mul_smul_comm,
       smul_mul_assoc, ← two_smul ℝ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-  rw [sandwich_formFactorVertex_apply, formFactorSandwich_eq_gordon, hP,
+  rw [formFactorSandwich_eq_gordon, hP,
     minkowskiProduct_symm K.delta, K.minkowskiProduct_avgMomentum_delta_eq_zero,
     K.minkowskiProduct_delta_self_eq]
   push_cast
   module
 
-private lemma sandwich_formFactorVertex_delta_self (A B C Cbar : ℝ) :
-    sandwich K (formFactorVertex K A B C Cbar) K.delta K.delta =
-      ((Cbar * T.mass * ⟪K.delta, K.delta⟫ₘ : ℝ) : ℂ) • (N' * N) := by
-  rw [sandwich_formFactorVertex_apply, formFactorSandwich_apply_delta_left]
-
-private lemma sandwich_formFactorVertex_apply_self {e : Vector 3} (he : IsUnitSpectator K e)
+private lemma formFactorSandwich_spectator_self {e : Vector 3} (he : IsUnitSpectator K e)
     (A B C Cbar : ℝ) :
-    sandwich K (formFactorVertex K A B C Cbar) e e =
+    formFactorSandwich K A B C Cbar e e =
       ((C / T.mass * ⟪K.delta, K.delta⟫ₘ - Cbar * T.mass : ℝ) : ℂ) • (N' * N) := by
-  rw [sandwich_formFactorVertex_apply, formFactorSandwich_eq_gordon, he.avgMomentum, he.delta,
+  rw [formFactorSandwich_eq_gordon, he.avgMomentum, he.delta,
     he.self, K.minkowskiProduct_delta_self_eq]
   push_cast
   module
 
-private lemma sandwich_formFactorVertex_avgMomentum {e : Vector 3} (he : IsUnitSpectator K e)
+private lemma formFactorSandwich_avgMomentum_spectator {e : Vector 3} (he : IsUnitSpectator K e)
     (A B C Cbar : ℝ) :
-    sandwich K (formFactorVertex K A B C Cbar) K.avgMomentum e =
-      ((A + B : ℝ) : ℂ) • sandwich K (formFactorVertex K 1 0 0 0) K.avgMomentum e := by
-  simp only [sandwich_formFactorVertex_apply, formFactorSandwich_eq_gordon, he.avgMomentum,
+    formFactorSandwich K A B C Cbar K.avgMomentum e =
+      ((A + B : ℝ) : ℂ) • formFactorSandwich K 1 0 0 0 K.avgMomentum e := by
+  simp only [formFactorSandwich_eq_gordon, he.avgMomentum,
     he.delta, minkowskiProduct_symm K.delta, K.minkowskiProduct_avgMomentum_delta_eq_zero]
   push_cast
   module
 
-private lemma sandwich_formFactorVertex_avgMomentum_ne_zero {e : Vector 3}
+private lemma formFactorSandwich_avgMomentum_spectator_ne_zero {e : Vector 3}
     (he : IsUnitSpectator K e) (ht : ⟪K.delta, K.delta⟫ₘ < 0) :
-    sandwich K (formFactorVertex K 1 0 0 0) K.avgMomentum e ≠ 0 := by
+    formFactorSandwich K 1 0 0 0 K.avgMomentum e ≠ 0 := by
   intro h
   have h' := trace_slash_mul_formFactorSandwich_of_spectator K he.avgMomentum he.delta 1 0 0 0
-  rw [← sandwich_formFactorVertex_apply, h, mul_zero, trace_zero, he.self,
+  rw [h, mul_zero, trace_zero, he.self,
     ← K.minkowskiProduct_delta_self_eq] at h'
   have h2 := Complex.ofReal_eq_zero.mp h'.symm
   have hP := K.minkowskiProduct_avgMomentum_self_pos.ne'
@@ -368,7 +336,7 @@ variable {X Y : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4)
 private lemma map_reflection_eq_zero (hX : IsInvariantSandwich K X) {a : Vector 3}
     (ha : ⟪a, a⟫ₘ < 0) (hP : ⟪K.avgMomentum, a⟫ₘ = 0) (hΔ : ⟪K.delta, a⟫ₘ = 0) {v w : Vector 3}
     (h : X v w = 0) : X (ρ a v) (ρ a w) = 0 :=
-  eq_zero_of_diracReflection_mul_eq_zero ha.ne <| by
+  (diracReflection_mul_eq_zero_iff ha.ne).mp <| by
     rw [← hX.mul_reflection a ha hP hΔ v w, h, zero_mul]
 
 private lemma commute_diracReflection (hX : IsInvariantSandwich K X) (he : IsUnitSpectator K e)
@@ -376,18 +344,14 @@ private lemma commute_diracReflection (hX : IsInvariantSandwich K X) (he : IsUni
   have h' := hX.mul_reflection e (by rw [he.self]; norm_num) he.avgMomentum he.delta v w
   rwa [h] at h'
 
-private lemma sandwich_one_ne_zero : N' * N ≠ 0 :=
-  diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero
-    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self (by
-      rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]
-      exact (K.tMom_nonpos.trans_lt (pow_pos (add_pos T.mass_pos T.mass_pos) 2)).ne)
-
 /-- Components fixed by two reflections are real multiples of the sandwiched identity. -/
 private lemma exists_eq_smul (hX : IsInvariantSandwich K X) (he : IsUnitSpectator K e)
     (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) {v w : Vector 3}
     (h1 : X (ρ e v) (ρ e w) = X v w) (h2 : X (ρ f v) (ρ f w) = X v w) :
     ∃ r : ℝ, X v w = (r : ℂ) • (N' * N) :=
-  exists_real_smul sandwich_one_ne_zero (by simp) (hX.conj v w) <|
+  exists_eq_ofReal_smul_of_spaceTimeReflectionConj_eq
+    (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K) (by simp)
+    (hX.conj v w) <|
     exists_eq_smul_of_commute he.self hf.self hef he.p hf.p (hX.left v w)
       (hX.right v w) (hX.commute_diracReflection he h1) (hX.commute_diracReflection hf h2)
 
@@ -435,7 +399,8 @@ private lemma exists_eq_smul_apply_spectator (hX : IsInvariantSandwich K X)
     rintro rfl
     apply hY0
     rw [← hcancel (Y w e), hc', zero_smul, zero_mul]
-  refine exists_real_smul hY0 (hY.conj w e) (hX.conj v e) ⟨c / c', ?_⟩
+  refine exists_eq_ofReal_smul_of_spaceTimeReflectionConj_eq hY0 (hY.conj w e) (hX.conj v e)
+    ⟨c / c', ?_⟩
   rw [← hcancel (X v e), ← hcancel (Y w e), hc, hc', smul_mul_assoc, smul_mul_assoc, smul_smul,
     div_mul_cancel₀ _ hc0]
 
@@ -475,9 +440,7 @@ private lemma reflection_sub (he : IsUnitSpectator K e) (hf : IsUnitSpectator K 
 private lemma map_reflection_sub_eq_zero (hX : IsInvariantSandwich K X) (he : IsUnitSpectator K e)
     (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) {v w : Vector 3} (h : X v w = 0) :
     X (ρ (e - f) v) (ρ (e - f) w) = 0 :=
-  hX.map_reflection_eq_zero (sub_self_neg he hf hef)
-    (by rw [map_sub, he.avgMomentum, hf.avgMomentum, sub_zero])
-    (by rw [map_sub, he.delta, hf.delta, sub_zero]) h
+  hX.map_reflection_eq_zero (sub_self_neg he hf hef) (he.avgMomentum_sub hf) (he.delta_sub hf) h
 
 /-- If one diagonal transverse component vanishes, so does every other. -/
 private lemma apply_self_eq_zero (hX : IsInvariantSandwich K X)
@@ -490,23 +453,17 @@ private lemma apply_eq_zero_of_orthogonal (hX : IsInvariantSandwich K X)
     (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) : X e f = 0 := by
   have h1 := hX.mul_reflection e (by rw [he.self]; norm_num) he.avgMomentum he.delta e f
   have h2 := hX.mul_reflection f (by rw [hf.self]; norm_num) hf.avgMomentum hf.delta e f
-  have h3 := hX.mul_reflection (e - f) (sub_self_neg he hf hef)
-    (by rw [map_sub, he.avgMomentum, hf.avgMomentum, sub_zero])
-    (by rw [map_sub, he.delta, hf.delta, sub_zero]) e f
+  have h3 := hX.mul_reflection (e - f) (sub_self_neg he hf hef) (he.avgMomentum_sub hf)
+    (he.delta_sub hf) e f
   rw [reflection_self he, reflection_of_orthogonal (by rw [minkowskiProduct_symm, hef]),
     map_neg, LinearMap.neg_apply, mul_neg] at h1
   rw [reflection_self hf, reflection_of_orthogonal hef, map_neg, mul_neg] at h2
   -- the reflection in `e - f` exchanges `e` and `f`, and the tensor is symmetric
-  rw [(reflection_sub he hf hef).1, (reflection_sub he hf hef).2, hX.symm f e,
-    diracReflection_sub, mul_sub, h1, h2] at h3
-  refine eq_zero_of_diracReflection_mul_eq_zero (a := e - f) (sub_self_neg he hf hef).ne ?_
-  rw [diracReflection_sub]
-  have h4 : (2 : ℂ) • ((diracReflection e - diracReflection f) * X e f) = 0 := by
-    rw [two_smul]
-    nth_rw 1 [← h3]
-    rw [sub_mul]
-    abel
-  exact (smul_eq_zero.mp h4).resolve_left two_ne_zero
+  rw [(reflection_sub he hf hef).1, (reflection_sub he hf hef).2, hX.symm f e] at h3
+  refine (diracReflection_mul_eq_zero_iff (sub_self_neg he hf hef).ne).mp (eq_zero_of_eq_neg ?_)
+  conv_lhs => rw [← h3, map_sub, mul_sub, h1, h2]
+  rw [map_sub, sub_mul]
+  abel
 
 /-- **Off the forward direction** an invariant sandwiched vertex with vanishing `(P, P)`, `(Δ, Δ)`,
 `(e, e)` and `(P, e)` components vanishes. -/
@@ -514,9 +471,7 @@ private lemma eq_zero_of_Q2_ne_zero (hX : IsInvariantSandwich K X) (hQ : K.Q2 �
     (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0)
     (hPP : X K.avgMomentum K.avgMomentum = 0) (hΔΔ : X K.delta K.delta = 0) (hee : X e e = 0)
     (hPe : X K.avgMomentum e = 0) : X = 0 := by
-  have ht : ⟪K.delta, K.delta⟫ₘ < 0 := by
-    rw [K.minkowskiProduct_delta_self_eq]
-    exact lt_of_le_of_ne K.tMom_nonpos fun h => hQ (K.Q2_eq_zero_iff.mpr (K.tMom_eq_zero_iff.mp h))
+  have ht := K.minkowskiProduct_delta_self_neg (mt K.Q2_eq_zero_iff.mpr hQ)
   have hRP : ρ K.delta K.avgMomentum = K.avgMomentum :=
     reflection_of_orthogonal (by simp)
   have hRΔ : ρ K.delta K.delta = -K.delta :=
@@ -524,8 +479,8 @@ private lemma eq_zero_of_Q2_ne_zero (hX : IsInvariantSandwich K X) (hQ : K.Q2 �
   have hRe : ρ K.delta e = e :=
     reflection_of_orthogonal (by rw [minkowskiProduct_symm, he.delta])
   -- hermiticity with the reflection in `Δ` removes the components odd in `Δ`
-  have hI := isInvariantSandwich_formFactorVertex (K := K) 0 0 0 1
-  have hIe := sandwich_formFactorVertex_apply_self he 0 0 0 1
+  have hI := isInvariantSandwich_formFactorSandwich (K := K) hX.twiceSpin_eq_one 0 0 0 1
+  have hIe := formFactorSandwich_spectator_self he 0 0 0 1
   have hPΔ : X K.avgMomentum K.delta = 0 := by
     obtain ⟨r, hr⟩ := hX.exists_eq_smul he hf hef (v := K.avgMomentum) (w := K.delta)
       (by rw [reflection_of_orthogonal he.avgMomentum, reflection_of_orthogonal he.delta])
@@ -539,9 +494,9 @@ private lemma eq_zero_of_Q2_ne_zero (hX : IsInvariantSandwich K X) (hQ : K.Q2 �
     field_simp
     ring
   have hΔe : X K.delta e = 0 := by
-    have hA := isInvariantSandwich_formFactorVertex (K := K) 1 0 0 0
+    have hA := isInvariantSandwich_formFactorSandwich (K := K) hX.twiceSpin_eq_one 1 0 0 0
     obtain ⟨r, hr⟩ := hX.exists_eq_smul_apply_spectator hA he hf hef he.delta hf.delta
-      he.avgMomentum hf.avgMomentum (sandwich_formFactorVertex_avgMomentum_ne_zero he ht)
+      he.avgMomentum hf.avgMomentum (formFactorSandwich_avgMomentum_spectator_ne_zero he ht)
     exact hX.apply_eq_zero_of_odd hA ht hr
       (by rw [hRe, hRΔ, map_neg, LinearMap.neg_apply]) (by rw [hRP, hRe])
   have hswap {v : Vector 3} (hve : ⟪v, e⟫ₘ = 0) (hvf : ⟪v, f⟫ₘ = 0) (h : X v e = 0) :
@@ -553,7 +508,7 @@ private lemma eq_zero_of_Q2_ne_zero (hX : IsInvariantSandwich K X) (hQ : K.Q2 �
   have hΔf := hswap he.delta hf.delta hΔe
   have hff := hX.apply_self_eq_zero he hf hef hee
   have hef' := hX.apply_eq_zero_of_orthogonal he hf hef
-  refine eq_zero_of_orthogonal hX.symm ![K.avgMomentum, K.delta, e, f] ?_ ?_ ?_
+  refine bilinMap_eq_zero_of_orthogonal hX.symm ![K.avgMomentum, K.delta, e, f] ?_ ?_ ?_
   · simpa [Fin.forall_fin_succ, he.self, hf.self] using
       And.intro K.minkowskiProduct_avgMomentum_self_pos.ne' ht.ne
   · simp [Fin.forall_fin_succ, he.avgMomentum, hf.avgMomentum, he.delta, hf.delta, hef]
@@ -581,14 +536,9 @@ private lemma eq_zero_of_three_spectators (hX : IsInvariantSandwich K X) {h : Ve
         -(diracReflection c * (X K.avgMomentum a * diracReflection b)) := by
       rw [mul_assoc, diracReflection_mul_diracReflection_of_orthogonal hbc, mul_neg, ← mul_assoc,
         hXc.eq, mul_assoc]
-    rw [hz, smul_mul_assoc, mul_smul_comm, hIc.eq, ← mul_smul_comm] at h1
-    have h2 : diracReflection c * (z • (N' * N)) = 0 := by
-      have h4 : (2 : ℂ) • (diracReflection c * (z • (N' * N))) = 0 := by
-        rw [two_smul]
-        nth_rw 1 [h1]
-        rw [mul_smul_comm, neg_add_cancel]
-      exact (smul_eq_zero.mp h4).resolve_left two_ne_zero
-    have h3 := eq_zero_of_diracReflection_mul_eq_zero (by rw [hc.self]; norm_num) h2
+    rw [hz] at h1
+    have h3 := (diracReflection_mul_eq_zero_iff (by rw [hc.self]; norm_num)).mp
+      (eq_zero_of_eq_neg ((hIc.smul_left z).eq.symm.trans h1))
     rw [← hz] at h3
     have h5 := congrArg (· * diracReflection b) h3
     simpa [mul_assoc, hb.self] using h5
@@ -601,17 +551,80 @@ private lemma eq_zero_of_three_spectators (hX : IsInvariantSandwich K X) {h : Ve
   have hef' := hX.apply_eq_zero_of_orthogonal he hf hef
   have heh' := hX.apply_eq_zero_of_orthogonal he hh heh
   have hfh' := hX.apply_eq_zero_of_orthogonal hf hh hfh
-  refine eq_zero_of_orthogonal hX.symm ![K.avgMomentum, e, f, h] ?_ ?_ ?_
+  refine bilinMap_eq_zero_of_orthogonal hX.symm ![K.avgMomentum, e, f, h] ?_ ?_ ?_
   · simpa [Fin.forall_fin_succ, he.self, hf.self, hh.self] using
       K.minkowskiProduct_avgMomentum_self_pos.ne'
   · simp [Fin.forall_fin_succ, he.avgMomentum, hf.avgMomentum, hh.avgMomentum, hef, heh, hfh]
   · simp [Fin.forall_fin_succ, hPP, hPe, hPf, hPh, hee, hff, hhh, hef', heh', hfh']
 
-/-- An invariant sandwiched vertex is the sandwich of a decomposition with real coefficients. -/
-private lemma exists_eq_formFactorVertex (hX : IsInvariantSandwich K X) :
-    ∃ A B C Cbar : ℝ, X = sandwich K (formFactorVertex K A B C Cbar) := by
+/-- In the forward direction the `(P, P)` and `(e, e)` components fix `A` and `Cbar`. -/
+private lemma exists_eq_formFactorSandwich_of_Q2_eq_zero (hX : IsInvariantSandwich K X)
+    (hQ : K.Q2 = 0) (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0)
+    {a d : ℝ} (ha : X K.avgMomentum K.avgMomentum = (a : ℂ) • (N' * N))
+    (hd : X e e = (d : ℂ) • (N' * N)) :
+    ∃ A B C Cbar : ℝ, X = formFactorSandwich K A B C Cbar := by
   have hM := T.mass_ne_zero
   have hP0 := K.minkowskiProduct_avgMomentum_self_pos.ne'
+  have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hQ)
+  -- `Δ = 0` leaves room for a third transverse direction
+  obtain ⟨h, hh1, hhP, heh, hfh⟩ := exists_unit_orthogonal K e f
+  have hh : IsUnitSpectator K h := ⟨hh1, hhP, by simp [hΔ]⟩
+  have hI := isInvariantSandwich_formFactorSandwich (K := K) hX.twiceSpin_eq_one
+    (a / (T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ) + d / T.mass) 0 0 (-d / T.mass)
+  refine ⟨_, _, _, _, sub_eq_zero.mp
+    ((hX.sub hI).eq_zero_of_three_spectators he hf hh hef heh hfh ?_ ?_)⟩
+  · rw [LinearMap.sub_apply, LinearMap.sub_apply, formFactorSandwich_avgMomentum_self, ha,
+      sub_eq_zero]
+    congr 2
+    field_simp
+    ring
+  · rw [LinearMap.sub_apply, LinearMap.sub_apply, formFactorSandwich_spectator_self he, hd,
+      sub_eq_zero]
+    congr 2
+    field_simp
+    ring
+
+/-- The linear system that fixes `B`, `C` and `Cbar` off the forward direction from the `(P, P)`,
+`(Δ, Δ)` and `(e, e)` components `a`, `b`, `d` and from `r = A + B`; `q` and `t` stand for `P²` and
+`Δ²`. -/
+private lemma exists_coeff_eq {M q t : ℝ} (hM : M ≠ 0) (hq : q ≠ 0) (ht : t ≠ 0) (a b d r : ℝ) :
+    ∃ B C Cbar : ℝ, r * M * q - B / M * q ^ 2 - C / M * t * q + Cbar * M * q = a ∧
+      Cbar * M * t = b ∧ C / M * t - Cbar * M = d := by
+  refine ⟨(r * M * q - d * q - a) * M / q ^ 2, M * (d + b / t) / t, b / (M * t), ?_, ?_, ?_⟩ <;>
+    field_simp <;> ring
+
+/-- Off the forward direction the `(P, P)`, `(Δ, Δ)`, `(e, e)` and `(P, e)` components fix the four
+coefficients. -/
+private lemma exists_eq_formFactorSandwich_of_Q2_ne_zero (hX : IsInvariantSandwich K X)
+    (hQ : K.Q2 ≠ 0) (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0)
+    {a d : ℝ} (ha : X K.avgMomentum K.avgMomentum = (a : ℂ) • (N' * N))
+    (hd : X e e = (d : ℂ) • (N' * N)) :
+    ∃ A B C Cbar : ℝ, X = formFactorSandwich K A B C Cbar := by
+  have ht := K.minkowskiProduct_delta_self_neg (mt K.Q2_eq_zero_iff.mpr hQ)
+  obtain ⟨b, hb⟩ := hX.exists_eq_smul he hf hef (v := K.delta) (w := K.delta)
+    (by rw [reflection_of_orthogonal he.delta]) (by rw [reflection_of_orthogonal hf.delta])
+  -- the `(P, e)` component is `r = A + B` times that of the vertex with `A = 1`
+  obtain ⟨r, hr⟩ := hX.exists_eq_smul_apply_spectator
+    (isInvariantSandwich_formFactorSandwich hX.twiceSpin_eq_one 1 0 0 0) he hf hef he.avgMomentum
+    hf.avgMomentum he.avgMomentum hf.avgMomentum
+    (formFactorSandwich_avgMomentum_spectator_ne_zero he ht)
+  obtain ⟨B, C, Cbar, hB, hCbar, hC⟩ := exists_coeff_eq T.mass_ne_zero
+    K.minkowskiProduct_avgMomentum_self_pos.ne' ht.ne a b d r
+  have hI := isInvariantSandwich_formFactorSandwich (K := K) hX.twiceSpin_eq_one (r - B) B C Cbar
+  refine ⟨r - B, B, C, Cbar, sub_eq_zero.mp
+    ((hX.sub hI).eq_zero_of_Q2_ne_zero hQ he hf hef ?_ ?_ ?_ ?_)⟩
+  · rw [LinearMap.sub_apply, LinearMap.sub_apply, formFactorSandwich_avgMomentum_self, ha,
+      sub_add_cancel, hB, sub_self]
+  · rw [LinearMap.sub_apply, LinearMap.sub_apply, formFactorSandwich_apply_delta_left, hb, hCbar,
+      sub_self]
+  · rw [LinearMap.sub_apply, LinearMap.sub_apply, formFactorSandwich_spectator_self he, hd, hC,
+      sub_self]
+  · rw [LinearMap.sub_apply, LinearMap.sub_apply, formFactorSandwich_avgMomentum_spectator he, hr,
+      sub_add_cancel, sub_self]
+
+/-- An invariant sandwiched vertex is the sandwich of a decomposition with real coefficients. -/
+private lemma exists_eq_formFactorSandwich (hX : IsInvariantSandwich K X) :
+    ∃ A B C Cbar : ℝ, X = formFactorSandwich K A B C Cbar := by
   obtain ⟨e, he1, heP, heΔ, -⟩ := exists_unit_orthogonal K K.delta K.delta
   have he : IsUnitSpectator K e := ⟨he1, heP, heΔ⟩
   obtain ⟨f, hf1, hfP, hfΔ, hef⟩ := exists_unit_orthogonal K K.delta e
@@ -622,61 +635,8 @@ private lemma exists_eq_formFactorVertex (hX : IsInvariantSandwich K X) :
     (by rw [reflection_self he, map_neg, map_neg, LinearMap.neg_apply, neg_neg])
     (by rw [reflection_of_orthogonal hef])
   by_cases hQ : K.Q2 = 0
-  · have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hQ)
-    obtain ⟨h, hh1, hhP, heh, hfh⟩ := exists_unit_orthogonal K e f
-    have hh : IsUnitSpectator K h := ⟨hh1, hhP, by simp [hΔ]⟩
-    refine ⟨a / (T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ) + d / T.mass, 0, 0, -d / T.mass,
-      sub_eq_zero.mp
-        ((hX.sub (isInvariantSandwich_formFactorVertex _ _ _ _)).eq_zero_of_three_spectators
-          he hf hh hef heh hfh ?_ ?_)⟩
-    · rw [LinearMap.sub_apply, LinearMap.sub_apply, sandwich_formFactorVertex_avgMomentum_self, ha,
-        ← sub_smul, ← Complex.ofReal_sub]
-      convert zero_smul ℂ (N' * N)
-      rw [Complex.ofReal_eq_zero]
-      field_simp
-      ring
-    · rw [LinearMap.sub_apply, LinearMap.sub_apply, sandwich_formFactorVertex_apply_self he, hd,
-        ← sub_smul, ← Complex.ofReal_sub]
-      convert zero_smul ℂ (N' * N)
-      rw [Complex.ofReal_eq_zero]
-      field_simp
-      ring
-  · have ht : ⟪K.delta, K.delta⟫ₘ < 0 := by
-      rw [K.minkowskiProduct_delta_self_eq]
-      exact lt_of_le_of_ne K.tMom_nonpos
-        fun h => hQ (K.Q2_eq_zero_iff.mpr (K.tMom_eq_zero_iff.mp h))
-    have ht0 := ht.ne
-    obtain ⟨b, hb⟩ := hX.exists_eq_smul he hf hef (v := K.delta) (w := K.delta)
-      (by rw [reflection_of_orthogonal heΔ]) (by rw [reflection_of_orthogonal hfΔ])
-    obtain ⟨r, hr⟩ := hX.exists_eq_smul_apply_spectator
-      (isInvariantSandwich_formFactorVertex 1 0 0 0) he hf hef heP hfP heP hfP
-      (sandwich_formFactorVertex_avgMomentum_ne_zero he ht)
-    obtain ⟨Cbar, hCbar⟩ : ∃ Cbar, Cbar * T.mass * ⟪K.delta, K.delta⟫ₘ = b :=
-      ⟨b / (T.mass * ⟪K.delta, K.delta⟫ₘ), by field_simp⟩
-    obtain ⟨C, hC⟩ : ∃ C, C / T.mass * ⟪K.delta, K.delta⟫ₘ - Cbar * T.mass = d :=
-      ⟨T.mass * (d + Cbar * T.mass) / ⟪K.delta, K.delta⟫ₘ, by field_simp; ring⟩
-    obtain ⟨B, hB⟩ : ∃ B, r * T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ
-        - B / T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ ^ 2
-        - C / T.mass * ⟪K.delta, K.delta⟫ₘ * ⟪K.avgMomentum, K.avgMomentum⟫ₘ
-        + Cbar * T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ = a :=
-      ⟨(r * T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ
-        - C / T.mass * ⟪K.delta, K.delta⟫ₘ * ⟪K.avgMomentum, K.avgMomentum⟫ₘ
-        + Cbar * T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ - a) * T.mass /
-          ⟪K.avgMomentum, K.avgMomentum⟫ₘ ^ 2, by
-        rw [div_div, div_mul_eq_mul_div, mul_comm (⟪K.avgMomentum, K.avgMomentum⟫ₘ ^ 2),
-          mul_div_mul_right _ _ (pow_ne_zero 2 hP0), mul_div_cancel_right₀ _ hM]
-        ring⟩
-    refine ⟨r - B, B, C, Cbar, sub_eq_zero.mp
-      ((hX.sub (isInvariantSandwich_formFactorVertex _ _ _ _)).eq_zero_of_Q2_ne_zero
-        hQ he hf hef ?_ ?_ ?_ ?_)⟩
-    · rw [LinearMap.sub_apply, LinearMap.sub_apply, sandwich_formFactorVertex_avgMomentum_self, ha,
-        sub_add_cancel, hB, sub_self]
-    · rw [LinearMap.sub_apply, LinearMap.sub_apply, sandwich_formFactorVertex_delta_self, hb, hCbar,
-        sub_self]
-    · rw [LinearMap.sub_apply, LinearMap.sub_apply, sandwich_formFactorVertex_apply_self he, hd, hC,
-        sub_self]
-    · rw [LinearMap.sub_apply, LinearMap.sub_apply, sandwich_formFactorVertex_avgMomentum he, hr,
-        sub_add_cancel, sub_self]
+  · exact hX.exists_eq_formFactorSandwich_of_Q2_eq_zero hQ he hf hef ha hd
+  · exact hX.exists_eq_formFactorSandwich_of_Q2_ne_zero hQ he hf hef ha hd
 
 end IsInvariantSandwich
 
@@ -684,20 +644,20 @@ end IsInvariantSandwich
 
 /-- Two covariant vertices with the same sandwich at one transition have the same sandwich at every
 transition of the same `Q²`. -/
-private lemma IsCovariantVertex.sandwich_eq_of_Q2_eq
+private lemma IsCovariantVertex.vertexSandwich_eq_of_Q2_eq
     {Γ' : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
     (hΓ : IsCovariantVertex Γ) (hΓ' : IsCovariantVertex Γ') {K K' : ElasticKinematics T 3}
-    (hQ : K.Q2 = K'.Q2) (h : sandwich K (Γ K) = sandwich K (Γ' K)) :
-    sandwich K' (Γ K') = sandwich K' (Γ' K') := by
+    (hQ : K.Q2 = K'.Q2) (h : vertexSandwich K (Γ K) = vertexSandwich K (Γ' K)) :
+    vertexSandwich K' (Γ K') = vertexSandwich K' (Γ' K') := by
   induction reflTransGen_reflect_iff_Q2_eq.mpr hQ with
   | refl => exact h
   | @tail K₁ K₂ h₁ h₂ ih =>
     obtain ⟨e, he, rfl⟩ := h₂
     have ih := ih (reflTransGen_reflect_iff_Q2_eq.mp h₁)
     refine LinearMap.ext₂ fun v w => ?_
-    have h3 := (hΓ.diracReflection_mul_sandwich he (ρ e v) (ρ e w)).trans
+    have h3 := (hΓ.diracReflection_mul_vertexSandwich he (ρ e v) (ρ e w)).trans
       ((congrArg (fun Z => (-(⟪e, e⟫ₘ : ℂ)) • Z (ρ e v) (ρ e w)) ih).trans
-        (hΓ'.diracReflection_mul_sandwich he (ρ e v) (ρ e w)).symm)
+        (hΓ'.diracReflection_mul_vertexSandwich he (ρ e v) (ρ e w)).symm)
     simp only [LinearMap.BilinForm.reflection_reflection_apply] at h3
     have h4 := congrArg (diracReflection e * · * diracReflection e) h3
     simp only [← mul_assoc, diracReflection_mul_self, smul_mul_assoc, one_mul] at h4
@@ -722,29 +682,33 @@ theorem IsCovariantVertex.exists_eq_formFactorVertex (hΓ : IsCovariantVertex Γ
   -- choose one transition for each momentum transfer, and read the coefficients off there
   obtain ⟨κ, hκ⟩ := (Q2_surjective (T := T) (d := 3) (by norm_num)).hasRightInverse
   choose A B C Cbar h using fun q =>
-    (hΓ.isInvariantSandwich (K := κ q)).exists_eq_formFactorVertex
+    (hΓ.isInvariantSandwich (K := κ q)).exists_eq_formFactorSandwich
   refine ⟨A, B, C, Cbar, fun K v w => ?_⟩
-  have hK := hΓ.sandwich_eq_of_Q2_eq (isCovariantVertex_formFactorVertex A B C Cbar) (hκ K.Q2)
-    (by rw [h, hκ])
+  have hK := hΓ.vertexSandwich_eq_of_Q2_eq 
+    (isCovariantVertex_formFactorVertex hΓ.twiceSpin_eq_one A B C Cbar) (hκ K.Q2)
+    (by rw [h, hκ, formFactorSandwich_def])
+  have hvw := LinearMap.congr_fun₂ hK v w
+  rw [vertexSandwich_apply, vertexSandwich_apply] at hvw
   exact (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
-    K.minkowskiProduct_pPrime_self T.mass_ne_zero).mp (LinearMap.congr_fun₂ hK v w)
+    K.minkowskiProduct_pPrime_self T.mass_ne_zero).mp hvw
 
 /-- **The four structures exhaust the symmetric tensors allowed by covariance, parity, hermiticity
 and time reversal.** A vertex has the symmetries of the energy-momentum tensor exactly when its
-on-shell matrix elements are those of the spin-half decomposition with real functions of `Q²` as
-coefficients. -/
+target has spin one half and its on-shell matrix elements are those of the spin-half decomposition
+with real functions of `Q²` as coefficients. -/
 theorem isCovariantVertex_iff :
-    IsCovariantVertex Γ ↔ ∃ A B C Cbar : ℝ≥0 → ℝ, ∀ K v w (ψ' ψ : Fin 4 → ℂ),
+    IsCovariantVertex Γ ↔ T.twiceSpin = 1 ∧ ∃ A B C Cbar : ℝ≥0 → ℝ, ∀ K v w (ψ' ψ : Fin 4 → ℂ),
       slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' → slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
         diracBilinear ψ' (Γ K v w) ψ = diracBilinear ψ'
           (formFactorVertex K (A K.Q2) (B K.Q2) (C K.Q2) (Cbar K.Q2) v w) ψ :=
-  ⟨fun hΓ => hΓ.exists_eq_formFactorVertex, fun ⟨A, B, C, Cbar, h⟩ =>
-    (isCovariantVertex_formFactorVertex A B C Cbar).congr h⟩
+  ⟨fun hΓ => ⟨hΓ.twiceSpin_eq_one, hΓ.exists_eq_formFactorVertex⟩, fun ⟨hT, A, B, C, Cbar, h⟩ =>
+    (isCovariantVertex_formFactorVertex hT A B C Cbar).congr h⟩
 
 /-- A family of covariant vertices, one for each part of the energy-momentum tensor, has form
-factors `F`. They are the form factors of the family in the sense of `HasFormFactors` as soon as
-`gffB` and `gffC` are continuous, which concerns their values at `Q² = 0` as well and does not
-follow from the symmetries. -/
+factors `F`. For a target of spin one half, as `IsCovariantVertex` requires of each part, they are
+the form factors of the family in the sense of `HasFormFactors` as soon as `gffB` and `gffC` are
+continuous, which concerns their values at `Q² = 0` as well and does not follow from the
+symmetries. -/
 theorem exists_formFactors {ι : Type*}
     {Γ : ι → ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ}
     (hΓ : ∀ a, IsCovariantVertex (Γ a)) :
@@ -761,7 +725,7 @@ theorem HasFormFactors.isCovariantVertex {ι : Type*}
     {F : FormFactors ι}
     (hF : HasFormFactors (fun a K v w ψ' ψ => diracBilinear ψ' (Γ a K v w) ψ) F) (a : ι) :
     IsCovariantVertex (Γ a) :=
-  isCovariantVertex_iff.mpr ⟨F.gffA a, F.gffB a, F.gffC a, F.gffCbar a,
+  isCovariantVertex_iff.mpr ⟨hF.twiceSpin_eq_one, F.gffA a, F.gffB a, F.gffC a, F.gffCbar a,
     fun K v w _ _ hψ' hψ => hF.apply_eq a K v w hψ' hψ⟩
 
 end SpinHalf

@@ -17,8 +17,9 @@ hermiticity. This file states these constraints for a family of vertices `Γ K`,
 transition `K : p → p'`, and shows that the decomposition into gravitational form factors satisfies
 them.
 
-* `SpinHalf.IsCovariantVertex Γ` is the conjunction of the constraints, imposed only on matrix
-  elements between on-shell spinors, and it depends only on those
+* `SpinHalf.IsCovariantVertex Γ` says that the target has spin one half and is the conjunction of
+  the constraints, imposed only on matrix elements between on-shell spinors. For a given target it
+  depends only on those
   (`SpinHalf.IsCovariantVertex.congr`). Lorentz covariance and parity together are covariance under
   the reflections in space-like vectors, which act on transitions by `ElasticKinematics.reflect`
   and on spinors by `diracReflection`. Parity and time reversal together are the antiunitary
@@ -27,7 +28,7 @@ them.
   (`SpinHalf.diracReflection_mul_formFactorVertex_mul_diracReflection`), its Dirac bar is the vertex
   of the exchanged transition (`SpinHalf.diracBar_formFactorVertex`), and it is fixed by the
   space-time reflection (`SpinHalf.spaceTimeReflectionConj_formFactorVertex`). With real functions
-  of `Q²` as coefficients it is therefore a covariant vertex
+  of `Q²` as coefficients it is therefore a covariant vertex of a spin-half target
   (`SpinHalf.isCovariantVertex_formFactorVertex`).
 
 That conversely every covariant vertex has this form on the mass shell is shown in
@@ -65,9 +66,9 @@ local notation "ρ" => LinearMap.BilinForm.reflection η
 /-- A family `Γ K` of tensor vertices, one for each elastic transition `K : p → p'` of the target
 and contracted with two Lorentz vectors as `Γ^{μν} v_μ w_ν`, has the symmetries of the matrix
 elements `ψbar' Γ^{μν} ψ` of the symmetric energy-momentum tensor between states of a spin-half
-particle. Every condition is imposed only between on-shell spinors, `/p ψ = M ψ` and
-`/p' ψ' = M ψ'`, where the matrix elements are defined; off the mass shell `Γ K` is
-unconstrained.
+particle. The target has spin one half, `T.twiceSpin = 1`, and every other condition is imposed only
+between on-shell spinors, `/p ψ = M ψ` and `/p' ψ' = M ψ'`, where the matrix elements are defined;
+off the mass shell `Γ K` is unconstrained.
 
 Lorentz covariance and parity are the single condition `reflect`, covariance under the reflections
 in space-like vectors: parity is the product of the reflections in the three spatial axes, and a
@@ -76,6 +77,8 @@ conditions is assumed. -/
 structure IsCovariantVertex
     (Γ : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) :
     Prop where
+  /-- The target has spin one half. -/
+  twiceSpin_eq_one : T.twiceSpin = 1
   /-- The tensor is symmetric, `ψbar' Γ^{μν} ψ = ψbar' Γ^{νμ} ψ`. -/
   symm : ∀ K v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
     slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
@@ -106,15 +109,16 @@ theorem IsCovariantVertex.congr
       slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
       diracBilinear ψ' (Γ' K v w) ψ = diracBilinear ψ' (Γ K v w) ψ) :
     IsCovariantVertex Γ' where
+  twiceSpin_eq_one := hΓ.twiceSpin_eq_one
   symm K v w ψ' ψ hψ' hψ := by
     rw [h K v w ψ' ψ hψ' hψ, h K w v ψ' ψ hψ' hψ, hΓ.symm K v w ψ' ψ hψ' hψ]
   reflect K e he v w ψ' ψ hψ' hψ := by
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.reflect K e he v w ψ' ψ hψ' hψ]
     refine h (K.reflect e he) _ _ _ _ ?_ ?_
-    · rw [pPrime_reflect]
-      exact slash_reflection_mulVec_diracReflection_mulVec he.ne hψ'
-    · rw [p_reflect]
-      exact slash_reflection_mulVec_diracReflection_mulVec he.ne hψ
+    · rw [toOnShellPair_reflect, pPrime_reflect]
+      exact diracSlash_reflection_mulVec_diracReflection_mulVec he.ne hψ'
+    · rw [toOnShellPair_reflect, p_reflect]
+      exact diracSlash_reflection_mulVec_diracReflection_mulVec he.ne hψ
   hermitian K v w ψ' ψ hψ' hψ := by
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.hermitian K v w ψ' ψ hψ' hψ]
     refine h K.swap v w ψ ψ' ?_ ?_
@@ -124,8 +128,8 @@ theorem IsCovariantVertex.congr
       exact hψ'
   spaceTimeReflection K v w ψ' ψ hψ' hψ := by
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ]
-    exact h K v w _ _ (slash_mulVec_spaceTimeReflectionSpinor hψ')
-      (slash_mulVec_spaceTimeReflectionSpinor hψ)
+    exact h K v w _ _ (diracSlash_mulVec_spaceTimeReflectionSpinor hψ')
+      (diracSlash_mulVec_spaceTimeReflectionSpinor hψ)
 
 section Transition
 
@@ -141,10 +145,8 @@ theorem diracReflection_mul_formFactorVertex_mul_diracReflection {e : Vector 3}
     (he : ⟪e, e⟫ₘ < 0) (A B C Cbar : ℝ) (v w : Vector 3) :
     diracReflection e * formFactorVertex (K.reflect e he) A B C Cbar (ρ e v) (ρ e w) *
         diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • formFactorVertex K A B C Cbar v w := by
-  have hη (a b : Vector 3) : ⟪ρ e a, ρ e b⟫ₘ = ⟪a, b⟫ₘ :=
-    LinearMap.BilinForm.isOrthogonal_reflection η isSymm_toBilinForm_minkowskiProduct e a b
   have hU (a : Vector 3) : diracReflection e * slash (ρ e a) = slash a * diracReflection e := by
-    rw [diracReflection_mul_slash he.ne, LinearMap.BilinForm.reflection_reflection_apply]
+    rw [diracReflection_mul_diracSlash he.ne, LinearMap.BilinForm.reflection_reflection_apply]
   have hs (a : Vector 3) : diracReflection e * slash (ρ e a) * diracReflection e =
       (-(⟪e, e⟫ₘ : ℂ)) • slash a := by
     rw [hU, mul_assoc, diracReflection_mul_self, mul_smul_comm, mul_one]
@@ -152,9 +154,10 @@ theorem diracReflection_mul_formFactorVertex_mul_diracReflection {e : Vector 3}
       diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • (slash a * slash b) := by
     rw [← mul_assoc, hU, mul_assoc (slash a), hU, ← mul_assoc, mul_assoc _ (diracReflection e),
       diracReflection_mul_self, mul_smul_comm, mul_one]
-  simp only [formFactorVertex_apply, avgMomentum_reflect, delta_reflect, hη, tMom_def,
-    I_smul_endEquivMatrix_sigmaMatrix, mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm,
-    smul_mul_assoc, hs, hss, mul_one, diracReflection_mul_self]
+  simp only [formFactorVertex_apply, toOnShellPair_reflect, avgMomentum_reflect, delta_reflect,
+    tMom_reflect, minkowskiProduct_reflection_reflection, I_smul_endEquivMatrix_sigmaMatrix,
+    mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, hs, hss, mul_one,
+    diracReflection_mul_self]
   module
 
 /-- The Dirac bar of the decomposition is the decomposition of the exchanged transition. -/
@@ -172,16 +175,17 @@ theorem spaceTimeReflectionConj_formFactorVertex (A B C Cbar : ℝ) (v w : Vecto
     spaceTimeReflectionConj (formFactorVertex K A B C Cbar v w) =
       formFactorVertex K A B C Cbar v w := by
   simp only [formFactorVertex_apply, I_smul_endEquivMatrix_sigmaMatrix, map_add, map_sub,
-    map_smulₛₗ, spaceTimeReflectionConj_mul, spaceTimeReflectionConj_slash,
+    map_smulₛₗ, spaceTimeReflectionConj_mul, spaceTimeReflectionConj_diracSlash,
     spaceTimeReflectionConj_one, Complex.conj_ofReal, map_inv₀, map_ofNat]
 
 end Transition
 
-/-- The spin-half decomposition, with real coefficients that are any functions of `Q²`, has the
-symmetries of the matrix elements of the energy-momentum tensor. -/
-theorem isCovariantVertex_formFactorVertex (A B C Cbar : ℝ≥0 → ℝ) :
+/-- For a spin-half target the decomposition, with real coefficients that are any functions of
+`Q²`, has the symmetries of the matrix elements of the energy-momentum tensor. -/
+theorem isCovariantVertex_formFactorVertex (hT : T.twiceSpin = 1) (A B C Cbar : ℝ≥0 → ℝ) :
     IsCovariantVertex fun K : ElasticKinematics T 3 =>
       formFactorVertex K (A K.Q2) (B K.Q2) (C K.Q2) (Cbar K.Q2) where
+  twiceSpin_eq_one := hT
   symm K v w _ _ _ _ := by rw [formFactorVertex_comm]
   reflect K e he v w ψ' ψ _ _ := by
     rw [diracBilinear_mulVec_left, diracBilinear_mulVec_right, diracBar_diracReflection,

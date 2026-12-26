@@ -6,8 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
+public import EpsilonEridani.Relativity.Fermions.Dirac.Reflection
 public import EpsilonEridani.Relativity.Fermions.Dirac.SpaceTimeReflection
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
+import EpsilonEridani.Mathematics.Algebra.Group.Basic
 
 /-!
 # Reflections and the space-time reflection on Dirac spinors
@@ -17,18 +18,20 @@ symmetries of the theory. This file gives the action on spinors, slashes and Dir
 
 * the reflection `v ↦ v - 2 (e·v / e²) e` in the hyperplane orthogonal to a non-null vector `e`
   (`LinearMap.BilinForm.reflection` for the Minkowski product). It acts on spinors by
-  `diracReflection e = /e γ⁵`, which intertwines the slash of a vector with the slash of its
-  reflection (`diracReflection_mul_slash`), so it maps solutions of `/p ψ = m ψ` to solutions for
-  the reflected momentum (`slash_reflection_mulVec_diracReflection_mulVec`). It is fixed by the
+  `diracReflection e = /e γ⁵`, the matrix of `reflectionSpin e`, which is linear in `e` and
+  intertwines the slash of a vector with the slash of its reflection
+  (`diracReflection_mul_diracSlash`), so it maps solutions of `/p ψ = m ψ` to solutions for
+  the reflected momentum (`diracSlash_reflection_mulVec_diracReflection_mulVec`). It is fixed by the
   Dirac bar and squares to `-e²`, so for space-like `e` it is a positive multiple of a spin matrix
   that preserves Dirac bilinears. For `e = (0, n)` with `n` a unit vector it is parity combined
   with the rotation by `π` about `n`;
 * the space-time reflection `x ↦ -x`, which is antiunitary, fixes momenta and acts on spinors by
-  `ψ ↦ S ψ*` (`spaceTimeReflectionSpinor`), with `S = γ⁵ γ²` the matrix of
-  `spaceTimeReflectionSpin`. The complex conjugate of a Dirac bilinear of two reflected spinors is
-  the bilinear of the original spinors with the matrix `S Γ* S` (`spaceTimeReflectionConj`,
-  `star_diracBilinear_spaceTimeReflectionSpinor`), a conjugate-linear multiplicative operation
-  that fixes every slash.
+  the conjugate-linear map `ψ ↦ S ψ*` (`spaceTimeReflectionSpinor`), with `S = γ⁵ γ²` the matrix of
+  `spaceTimeReflectionSpin`. Applied twice it is `-1` on spinors
+  (`spaceTimeReflectionSpinor_spaceTimeReflectionSpinor`). The complex conjugate of a Dirac
+  bilinear of two reflected spinors is the bilinear of the original spinors with the matrix
+  `S Γ* S` (`spaceTimeReflectionConj`, `star_diracBilinear_spaceTimeReflectionSpinor`), a
+  conjugate-linear multiplicative involution that fixes every slash.
 
 ## References
 
@@ -50,60 +53,54 @@ section Reflection
 
 local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
 
-/-- The spin matrix `/e γ⁵` of the reflection in the hyperplane orthogonal to `e`. -/
-def diracReflection (e : Vector 3) : Matrix (Fin 4) (Fin 4) ℂ :=
-  slash e * γ5
+/-- The spin matrix `/e γ⁵` of the reflection in the hyperplane orthogonal to `e`, in the Dirac
+representation and as a linear map of `e`: the matrix of `reflectionSpin e`. -/
+def diracReflection : Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ :=
+  (endEquivMatrix.toLinearEquiv.restrictScalars ℝ).toLinearMap ∘ₗ reflectionSpin
 
-theorem diracReflection_def (e : Vector 3) : diracReflection e = slash e * γ5 := (rfl)
+theorem diracReflection_eq_endEquivMatrix (e : Vector 3) :
+    diracReflection e = endEquivMatrix (reflectionSpin e) := (rfl)
 
-theorem diracReflection_sub (e f : Vector 3) :
-    diracReflection (e - f) = diracReflection e - diracReflection f := by
-  rw [diracReflection_def, diracSlash_sub, sub_mul, ← diracReflection_def, ← diracReflection_def]
+theorem diracReflection_apply (e : Vector 3) : diracReflection e = slash e * γ5 := by
+  rw [diracReflection_eq_endEquivMatrix, reflectionSpin_apply, map_mul, ← γ5_eq_endEquivMatrix,
+    slash]
 
 /-- The spin matrix of a reflection squares to `-e²`. -/
 @[simp]
 theorem diracReflection_mul_self (e : Vector 3) :
     diracReflection e * diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • 1 := by
-  have h := gamma5_mul_diracSlash e
-  calc slash e * γ5 * (slash e * γ5) = slash e * (γ5 * slash e) * γ5 := by noncomm_ring
-    _ = -((slash e * slash e) * (γ5 * γ5)) := by rw [h]; noncomm_ring
-    _ = _ := by rw [γ5_mul_self, diracSlash_mul_self, mul_one, _root_.neg_smul]
+  rw [diracReflection_eq_endEquivMatrix, ← map_mul, reflectionSpin_mul_self, ← Complex.coe_smul,
+    map_smul, map_one, Complex.ofReal_neg]
 
 /-- The spin matrix of a reflection is fixed by the Dirac bar. -/
 @[simp]
 theorem diracBar_diracReflection (e : Vector 3) :
     diracBar (diracReflection e) = diracReflection e := by
-  rw [diracReflection_def, diracBar_mul, diracBar_γ5, diracBar_diracSlash, neg_mul,
+  rw [diracReflection_apply, diracBar_mul, diracBar_γ5, diracBar_diracSlash, neg_mul,
     gamma5_mul_diracSlash, neg_neg]
 
 /-- The spin matrices of reflections in orthogonal directions anticommute. -/
 theorem diracReflection_mul_diracReflection_of_orthogonal {e f : Vector 3} (h : ⟪e, f⟫ₘ = 0) :
     diracReflection e * diracReflection f = -(diracReflection f * diracReflection e) := by
-  have hef := diracSlash_anticomm e f
-  rw [h, Complex.ofReal_zero, mul_zero, zero_smul] at hef
-  have key (a b : Vector 3) : slash a * γ5 * (slash b * γ5) = -(slash a * slash b) := by
-    calc slash a * γ5 * (slash b * γ5) = slash a * (γ5 * slash b) * γ5 := by noncomm_ring
-      _ = -(slash a * slash b * (γ5 * γ5)) := by rw [gamma5_mul_diracSlash]; noncomm_ring
-      _ = _ := by rw [γ5_mul_self, mul_one]
-  rw [diracReflection_def, diracReflection_def, key, key, eq_neg_of_add_eq_zero_left hef]
+  simp only [diracReflection_eq_endEquivMatrix, ← map_mul, ← map_neg,
+    reflectionSpin_mul_reflectionSpin_of_orthogonal h]
+
+/-- The spin matrix of the reflection in a non-null vector is invertible. -/
+theorem isUnit_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) : IsUnit (diracReflection e) :=
+  (isUnit_reflectionSpin he).map endEquivMatrix
+
+/-- The spin matrix of the reflection in a non-null vector can be cancelled on the left. -/
+theorem diracReflection_mul_eq_zero_iff {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    {Y : Matrix (Fin 4) (Fin 4) ℂ} : diracReflection e * Y = 0 ↔ Y = 0 :=
+  (isUnit_diracReflection he).mul_right_eq_zero
 
 /-- The spin matrix of a reflection intertwines the slash of a vector with the slash of its
 reflection. -/
-theorem diracReflection_mul_slash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (v : Vector 3) :
+theorem diracReflection_mul_diracSlash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (v : Vector 3) :
     diracReflection e * slash v =
       slash (LinearMap.BilinForm.reflection η e v) * diracReflection e := by
-  have hc : (⟪e, e⟫ₘ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr he
-  -- both sides are `∓ (/e /v) γ⁵`, compared with `/e /v + /v /e = 2 e·v` and `/e² = e²`
-  have h1 : slash e * slash v = (2 * (⟪e, v⟫ₘ : ℂ)) • 1 - slash v * slash e :=
-    eq_sub_of_add_eq (diracSlash_anticomm e v)
-  have hR : slash (LinearMap.BilinForm.reflection η e v) * slash e = -(slash e * slash v) := by
-    rw [LinearMap.BilinForm.reflection_apply, diracSlash_sub, slash_smul, ← Complex.coe_smul,
-      sub_mul, smul_mul_assoc, diracSlash_mul_self, h1]
-    simp only [ContinuousLinearMap.toBilinForm_apply]
-    push_cast
-    match_scalars <;> field_simp
-  rw [diracReflection_def, mul_assoc, gamma5_mul_diracSlash, ← mul_assoc, hR]
-  noncomm_ring
+  rw [diracReflection_eq_endEquivMatrix, slash, slash, ← map_mul, ← map_mul,
+    reflectionSpin_mul_gammaMatrix he]
 
 /-- The spin matrix of a reflection intertwines the mass-shell numerators of a momentum and of its
 reflection. -/
@@ -111,7 +108,7 @@ theorem diracReflection_mul_diracMassShellNumerator {e : Vector 3} (he : ⟪e, e
     (p : Vector 3) (m : ℝ) :
     diracReflection e * diracMassShellNumerator p m =
       diracMassShellNumerator (LinearMap.BilinForm.reflection η e p) m * diracReflection e := by
-  simp only [diracMassShellNumerator_def, mul_add, add_mul, diracReflection_mul_slash he,
+  simp only [diracMassShellNumerator_def, mul_add, add_mul, diracReflection_mul_diracSlash he,
     mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
 
 /-- The spin matrix of a reflection commutes with the mass-shell numerator of a momentum that the
@@ -124,11 +121,11 @@ theorem commute_diracMassShellNumerator_diracReflection {e p : Vector 3} (he : �
 
 /-- The spin matrix of a reflection maps solutions of the Dirac equation at the momentum `p` to
 solutions at the reflected momentum. -/
-theorem slash_reflection_mulVec_diracReflection_mulVec {e p : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+theorem diracSlash_reflection_mulVec_diracReflection_mulVec {e p : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
     {m : ℝ} {ψ : Fin 4 → ℂ} (hψ : slash p *ᵥ ψ = (m : ℂ) • ψ) :
     slash (LinearMap.BilinForm.reflection η e p) *ᵥ (diracReflection e *ᵥ ψ) =
       (m : ℂ) • (diracReflection e *ᵥ ψ) := by
-  rw [mulVec_mulVec, ← diracReflection_mul_slash he, ← mulVec_mulVec, hψ, mulVec_smul]
+  rw [mulVec_mulVec, ← diracReflection_mul_diracSlash he, ← mulVec_mulVec, hψ, mulVec_smul]
 
 end Reflection
 
@@ -138,61 +135,85 @@ section SpaceTimeReflection
 
 local notation "S" => endEquivMatrix spaceTimeReflectionSpin
 
-/-- The action `ψ ↦ S ψ*` of the space-time reflection `x ↦ -x` on spinors in the Dirac
-representation. -/
-def spaceTimeReflectionSpinor (ψ : Fin 4 → ℂ) : Fin 4 → ℂ :=
-  S *ᵥ star ψ
+private lemma endEquivMatrix_spaceTimeReflectionSpin_mul_self : S * S = 1 := by
+  rw [← map_mul, spaceTimeReflectionSpin_mul_self, map_one]
 
-theorem spaceTimeReflectionSpinor_def (ψ : Fin 4 → ℂ) :
+/-- The space-time reflection matrix is imaginary in the Dirac representation too. -/
+private lemma map_conj_endEquivMatrix_spaceTimeReflectionSpin : (S).map (starRingEnd ℂ) = -S := by
+  rw [← endEquivMatrix_chiralConj, chiralConj_spaceTimeReflectionSpin, map_neg]
+
+/-- Complex conjugation of a matrix acting on a spinor. -/
+private lemma star_mulVec_eq (A : Matrix (Fin 4) (Fin 4) ℂ) (ψ : Fin 4 → ℂ) :
+    star (A *ᵥ ψ) = A.map (starRingEnd ℂ) *ᵥ star ψ := by
+  ext i
+  simp [mulVec, dotProduct]
+
+/-- The action `ψ ↦ S ψ*` of the space-time reflection `x ↦ -x` on spinors in the Dirac
+representation, a conjugate-linear map. -/
+def spaceTimeReflectionSpinor : (Fin 4 → ℂ) →ₗ⋆[ℂ] (Fin 4 → ℂ) where
+  toFun ψ := S *ᵥ star ψ
+  map_add' ψ φ := by rw [star_add, mulVec_add]
+  map_smul' c ψ := by rw [star_smul, mulVec_smul, Complex.star_def]
+
+theorem spaceTimeReflectionSpinor_apply (ψ : Fin 4 → ℂ) :
     spaceTimeReflectionSpinor ψ = S *ᵥ star ψ := (rfl)
+
+/-- The space-time reflection squares to `-1` on spinors. -/
+@[simp]
+theorem spaceTimeReflectionSpinor_spaceTimeReflectionSpinor (ψ : Fin 4 → ℂ) :
+    spaceTimeReflectionSpinor (spaceTimeReflectionSpinor ψ) = -ψ := by
+  rw [spaceTimeReflectionSpinor_apply, spaceTimeReflectionSpinor_apply, star_mulVec_eq, star_star,
+    map_conj_endEquivMatrix_spaceTimeReflectionSpin, mulVec_mulVec, mul_neg,
+    endEquivMatrix_spaceTimeReflectionSpin_mul_self, neg_mulVec, one_mulVec]
 
 /-- The action `Γ ↦ S Γ* S` of the space-time reflection on Dirac matrices, a conjugate-linear map
 (`star_diracBilinear_spaceTimeReflectionSpinor`). -/
 def spaceTimeReflectionConj : Matrix (Fin 4) (Fin 4) ℂ →ₗ⋆[ℂ] Matrix (Fin 4) (Fin 4) ℂ where
-  toFun Γ := S * Γ.map star * S
+  toFun Γ := S * Γ.map (starRingEnd ℂ) * S
   map_add' A B := by
-    rw [Matrix.map_add star star_add, mul_add, add_mul]
+    rw [Matrix.map_add _ (map_add _), mul_add, add_mul]
   map_smul' c A := by
-    rw [Matrix.map_smul' star c A star_mul', mul_smul_comm, smul_mul_assoc]
-    rfl
+    rw [Matrix.map_smul' _ c A (map_mul _), mul_smul_comm, smul_mul_assoc]
 
 theorem spaceTimeReflectionConj_apply (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
-    spaceTimeReflectionConj Γ = S * Γ.map star * S := (rfl)
+    spaceTimeReflectionConj Γ = S * Γ.map (starRingEnd ℂ) * S := (rfl)
 
-/-- The change from the chiral to the Dirac basis is real, so the complex conjugation of
-endomorphisms in the chiral basis is the entrywise conjugation in the Dirac representation. -/
-theorem endEquivMatrix_chiralConj (A : Module.End ℂ Fermion.Dirac) :
-    endEquivMatrix (chiralConj A) = (endEquivMatrix A).map star := by
-  have hmap (A B : Matrix (Fin 4) (Fin 4) ℂ) : (A * B).map star = A.map star * B.map star :=
-    Matrix.map_mul (f := starRingEnd ℂ)
-  rw [endEquivMatrix_apply, endEquivMatrix_apply, Module.End.toMatrix_chiralConj, hmap, hmap]
-  congr 1
-  · congr 1
+/-- The action of the space-time reflection on Dirac matrices is an involution. -/
+@[simp]
+theorem spaceTimeReflectionConj_spaceTimeReflectionConj (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    spaceTimeReflectionConj (spaceTimeReflectionConj Γ) = Γ := by
+  have hS := endEquivMatrix_spaceTimeReflectionSpin_mul_self
+  have hΓ : (Γ.map (starRingEnd ℂ)).map (starRingEnd ℂ) = Γ := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Complex.ext_iff]
-
-private lemma endEquivMatrix_spaceTimeReflectionSpin_mul_self : S * S = 1 := by
-  rw [← map_mul, spaceTimeReflectionSpin_mul_self, map_one]
+    simp
+  rw [spaceTimeReflectionConj_apply, spaceTimeReflectionConj_apply, Matrix.map_mul, Matrix.map_mul,
+    map_conj_endEquivMatrix_spaceTimeReflectionSpin, hΓ, mul_neg, neg_mul, neg_mul, neg_neg,
+    mul_assoc S Γ, ← mul_assoc, hS, one_mul, mul_assoc, hS, mul_one]
 
 @[simp]
 theorem spaceTimeReflectionConj_one : spaceTimeReflectionConj 1 = 1 := by
-  rw [spaceTimeReflectionConj_apply, Matrix.map_one star (star_zero ℂ) (star_one ℂ), mul_one,
+  rw [spaceTimeReflectionConj_apply, Matrix.map_one _ (map_zero _) (map_one _), mul_one,
     endEquivMatrix_spaceTimeReflectionSpin_mul_self]
 
 @[simp]
 theorem spaceTimeReflectionConj_mul (A B : Matrix (Fin 4) (Fin 4) ℂ) :
     spaceTimeReflectionConj (A * B) = spaceTimeReflectionConj A * spaceTimeReflectionConj B := by
-  have hmap : (A * B).map star = A.map star * B.map star := Matrix.map_mul (f := starRingEnd ℂ)
-  have hS := endEquivMatrix_spaceTimeReflectionSpin_mul_self
-  simp only [spaceTimeReflectionConj_apply, hmap]
-  calc S * (A.map star * B.map star) * S = S * A.map star * 1 * B.map star * S := by noncomm_ring
-    _ = _ := by rw [← hS]; noncomm_ring
+  simp only [spaceTimeReflectionConj_apply, Matrix.map_mul]
+  exact mul_mul_mul_of_mul_self_eq_one endEquivMatrix_spaceTimeReflectionSpin_mul_self _ _
+
+/-- A complex multiple of a non-zero matrix `Z` is a real multiple when the space-time reflection
+fixes both matrices. -/
+theorem exists_eq_ofReal_smul_of_spaceTimeReflectionConj_eq {Y Z : Matrix (Fin 4) (Fin 4) ℂ}
+    (hZ0 : Z ≠ 0) (hZ : spaceTimeReflectionConj Z = Z) (hY : spaceTimeReflectionConj Y = Y)
+    (h : ∃ c : ℂ, Y = c • Z) : ∃ r : ℝ, Y = (r : ℂ) • Z := by
+  obtain ⟨c, rfl⟩ := h
+  rw [map_smulₛₗ, hZ] at hY
+  obtain ⟨r, rfl⟩ := Complex.conj_eq_iff_real.mp (smul_left_injective ℂ hZ0 hY)
+  exact ⟨r, rfl⟩
 
 /-- The space-time reflection fixes the slash of every real Lorentz vector. -/
 @[simp]
-theorem spaceTimeReflectionConj_slash (v : Vector 3) :
+theorem spaceTimeReflectionConj_diracSlash (v : Vector 3) :
     spaceTimeReflectionConj (slash v) = slash v := by
   rw [spaceTimeReflectionConj_apply, slash, ← endEquivMatrix_chiralConj, ← map_mul, ← map_mul,
     spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul]
@@ -201,23 +222,19 @@ theorem spaceTimeReflectionConj_slash (v : Vector 3) :
 @[simp]
 theorem spaceTimeReflectionConj_diracMassShellNumerator (p : Vector 3) (m : ℝ) :
     spaceTimeReflectionConj (diracMassShellNumerator p m) = diracMassShellNumerator p m := by
-  simp only [diracMassShellNumerator_def, map_add, map_smulₛₗ, spaceTimeReflectionConj_slash,
+  simp only [diracMassShellNumerator_def, map_add, map_smulₛₗ, spaceTimeReflectionConj_diracSlash,
     spaceTimeReflectionConj_one, Complex.conj_ofReal]
 
 /-- The space-time reflection preserves the solutions of the Dirac equation at each momentum. -/
-theorem slash_mulVec_spaceTimeReflectionSpinor {p : Vector 3} {m : ℝ} {ψ : Fin 4 → ℂ}
+theorem diracSlash_mulVec_spaceTimeReflectionSpinor {p : Vector 3} {m : ℝ} {ψ : Fin 4 → ℂ}
     (hψ : slash p *ᵥ ψ = (m : ℂ) • ψ) :
     slash p *ᵥ spaceTimeReflectionSpinor ψ = (m : ℂ) • spaceTimeReflectionSpinor ψ := by
-  have hconj : (slash p).map star *ᵥ star ψ = (m : ℂ) • star ψ := by
-    have h := congrArg star hψ
-    rw [star_smul, Complex.star_def, Complex.conj_ofReal] at h
-    rw [← h]
-    ext i
-    simp [mulVec, dotProduct]
-  have hS : slash p * S = S * (slash p).map star := by
-    conv_lhs => rw [← spaceTimeReflectionConj_slash p, spaceTimeReflectionConj_apply, mul_assoc,
-      endEquivMatrix_spaceTimeReflectionSpin_mul_self, mul_one]
-  rw [spaceTimeReflectionSpinor_def, mulVec_mulVec, hS, ← mulVec_mulVec, hconj, mulVec_smul]
+  have hconj : (slash p).map (starRingEnd ℂ) *ᵥ star ψ = (m : ℂ) • star ψ := by
+    rw [← star_mulVec_eq, hψ, star_smul, Complex.star_def, Complex.conj_ofReal]
+  have hS : slash p * S = S * (slash p).map (starRingEnd ℂ) := by
+    conv_lhs => rw [← spaceTimeReflectionConj_diracSlash p, spaceTimeReflectionConj_apply,
+      mul_assoc, endEquivMatrix_spaceTimeReflectionSpin_mul_self, mul_one]
+  rw [spaceTimeReflectionSpinor_apply, mulVec_mulVec, hS, ← mulVec_mulVec, hconj, mulVec_smul]
 
 /-- The complex conjugate of a Dirac bilinear of two space-time-reflected spinors is the bilinear
 of the original spinors with the reflected matrix. -/
@@ -229,20 +246,18 @@ theorem star_diracBilinear_spaceTimeReflectionSpinor (ψ' ψ : Fin 4 → ℂ)
     rw [spaceTimeReflectionSpin_def, map_mul, ← γ5_eq_endEquivMatrix, ← spaceTime.γ2]
   have hbar : diracBar S = S := by
     rw [hS, diracBar_mul, diracBar_γ5, ← γ_two, diracBar_γ, mul_neg, γ5_mul_γ]
-  have hSconj : (S).map star = -S := by
-    rw [← endEquivMatrix_chiralConj, chiralConj_spaceTimeReflectionSpin, map_neg]
-  have hγ0 : γ0.map star = γ0 := by
+  have hγ0 : γ0.map (starRingEnd ℂ) = γ0 := by
     rw [γ0_eq_matrix]
     ext i j
     fin_cases i <;> fin_cases j <;> simp
-  have hmap (A B : Matrix (Fin 4) (Fin 4) ℂ) : (A * B).map star = A.map star * B.map star :=
-    Matrix.map_mul (f := starRingEnd ℂ)
   have hstar (M : Matrix (Fin 4) (Fin 4) ℂ) :
-      star (diracBilinear (star ψ') M (star ψ)) = diracBilinear ψ' (M.map star) ψ := by
-    rw [diracBilinear_def, diracBilinear_def, ← hγ0, ← hmap, hγ0]
+      star (diracBilinear (star ψ') M (star ψ)) =
+        diracBilinear ψ' (M.map (starRingEnd ℂ)) ψ := by
+    rw [diracBilinear_def, diracBilinear_def, ← hγ0, ← Matrix.map_mul, hγ0]
     simp [dotProduct, mulVec]
-  rw [spaceTimeReflectionSpinor_def, spaceTimeReflectionSpinor_def, diracBilinear_mulVec_left,
-    diracBilinear_mulVec_right, hbar, hstar, hmap, hmap, hSconj, spaceTimeReflectionConj_apply]
+  rw [spaceTimeReflectionSpinor_apply, spaceTimeReflectionSpinor_apply, diracBilinear_mulVec_left,
+    diracBilinear_mulVec_right, hbar, hstar, Matrix.map_mul, Matrix.map_mul,
+    map_conj_endEquivMatrix_spaceTimeReflectionSpin, spaceTimeReflectionConj_apply]
   congr 1
   noncomm_ring
 

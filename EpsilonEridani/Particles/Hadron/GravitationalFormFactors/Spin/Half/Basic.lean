@@ -45,7 +45,7 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   removes the `σ` structure: the sandwiched vertex is the sandwich of `(A + B) γ^{(μ} P^{ν)}`
   plus that of the identity times `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
   (`SpinHalf.formFactorSandwich_eq_gordon`, for the sandwiched vertex
-  `SpinHalf.formFactorSandwich`).
+  `SpinHalf.formFactorSandwich`, the case of `SpinHalf.vertexSandwich` for this vertex).
 * The sandwiched vertex is again a bilinear map, symmetric (`SpinHalf.formFactorSandwich_comm`)
   and additive in the coefficients (`SpinHalf.add_formFactorSandwich`,
   `SpinHalf.sub_formFactorSandwich`, `SpinHalf.formFactorSandwich_zero`) like the vertex.
@@ -242,13 +242,36 @@ theorem formFactorVertex_eq_of_Q2_eq_zero (hK : K.Q2 = 0) (A B C Cbar B' C' : �
 local notation "N'" => diracMassShellNumerator K.pPrime T.mass
 local notation "N" => diracMassShellNumerator K.p T.mass
 
+/-- A vertex sandwiched between the mass-shell numerators, `(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`, as a
+real-bilinear map of `v` and `w` that is linear in the vertex. -/
+def vertexSandwich : (Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) →ₗ[ℝ]
+    Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ where
+  toFun Γ := Γ.compr₂ (LinearMap.mulLeftRight ℝ (N', N))
+  map_add' Γ Γ' := LinearMap.ext₂ fun v w => by
+    simp only [LinearMap.compr₂_apply, LinearMap.add_apply, map_add]
+  map_smul' c Γ := LinearMap.ext₂ fun v w => by
+    simp only [LinearMap.compr₂_apply, LinearMap.smul_apply, map_smul, RingHom.id_apply]
+
+theorem vertexSandwich_apply (Γ : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ)
+    (v w : Vector 3) : vertexSandwich K Γ v w = N' * Γ v w * N := (rfl)
+
+/-- The sandwich `(/p' + M)(/p + M)` of the identity at an elastic transition is non-zero. -/
+theorem diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero : N' * N ≠ 0 :=
+  diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self (by
+      rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]
+      exact (K.tMom_nonpos.trans_lt (pow_pos (add_pos T.mass_pos T.mass_pos) 2)).ne)
+
 /-- The spin-half vertex sandwiched between the mass-shell numerators,
 `(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`, as a real-bilinear map of `v` and `w`. Between on-shell
 spinors it carries exactly the Dirac bilinears of the vertex
 (`diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq`). -/
 def formFactorSandwich (A B C Cbar : ℝ) :
     Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ :=
-  (formFactorVertex K A B C Cbar).compr₂ (LinearMap.mulLeftRight ℝ (N', N))
+  vertexSandwich K (formFactorVertex K A B C Cbar)
+
+theorem formFactorSandwich_def (A B C Cbar : ℝ) :
+    formFactorSandwich K A B C Cbar = vertexSandwich K (formFactorVertex K A B C Cbar) := (rfl)
 
 theorem formFactorSandwich_apply (A B C Cbar : ℝ) (v w : Vector 3) :
     formFactorSandwich K A B C Cbar v w = N' * formFactorVertex K A B C Cbar v w * N := (rfl)
@@ -351,12 +374,9 @@ theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p �
       (B := 0)).mpr fun ψ' ψ hψ' hψ => by rw [h K.delta ψ' ψ hψ' hψ, diracBilinear_zero]
     rwa [mul_zero, zero_mul, ← formFactorSandwich_apply] at hz
   rw [formFactorSandwich_apply_delta_left, K.minkowskiProduct_delta_self_eq] at hs
-  have hN : N' * N ≠ 0 := diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero
-    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self (by
-      rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]
-      exact (K.tMom_nonpos.trans_lt (pow_pos (add_pos T.mass_pos T.mass_pos) 2)).ne)
   have h2 : Cbar * T.mass * K.tMom = 0 := by
-    exact_mod_cast (smul_eq_zero.mp hs).resolve_right hN
+    exact_mod_cast (smul_eq_zero.mp hs).resolve_right
+      (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K)
   exact (mul_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right ht)).resolve_right T.mass_ne_zero
 
 /-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is

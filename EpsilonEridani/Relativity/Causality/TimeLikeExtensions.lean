@@ -25,6 +25,8 @@ to the ambient space.
 The open future time cone is convex (`convex_setOf_norm_spatialPart_lt_timeComponent`).
 The segment between two timelike vectors in a common time cone stays timelike
 (`norm_spatialPart_lineMap_lt_abs_timeComponent`).
+The reflection in a space-like vector keeps a timelike vector in its time cone
+(`timeComponent_reflection_pos`).
 -/
 
 public section
@@ -91,6 +93,26 @@ theorem norm_spatialPart_lineMap_lt_abs_timeComponent {d : ℕ} {p q : Vector d}
       exact congrArg₂ (· + ·) (smul_neg (1 - t) p) (smul_neg t q)
     simp only [Set.mem_ofPred_eq, hflip, spatialPart_neg, norm_neg, timeComponent_neg] at h
     exact h.trans_le (neg_le_abs _)
+
+/-- The reflection in a space-like vector `e` keeps a future timelike vector future-directed. The
+hypothesis `⟪e, e⟫ₘ ≤ 0` allows a null `e` as well, for which the reflection is the identity. -/
+theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫ₘ ≤ 0)
+    (hp : 0 < ⟪p, p⟫ₘ) (hp0 : 0 < p.timeComponent) :
+    0 < (LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e p).timeComponent := by
+  -- `p · R p = p² - 2 (e·p)² / e² > 0`, so `p` and `R p` lie in the same light cone
+  have hpR : 0 < ⟪p, LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e p⟫ₘ := by
+    rw [LinearMap.BilinForm.reflection_apply, map_sub, map_smul, minkowskiProduct_symm p e]
+    simp only [ContinuousLinearMap.toBilinForm_apply, smul_eq_mul]
+    have h : 2 * ⟪e, e⟫ₘ⁻¹ * ⟪e, p⟫ₘ * ⟪e, p⟫ₘ ≤ 0 := by
+      rw [mul_assoc]
+      exact mul_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonneg_of_nonpos two_pos.le (inv_nonpos.mpr he)) (mul_self_nonneg _)
+    linarith
+  rcases (minkowskiProduct_pos_iff_of_timeLike ((timeLike_iff_norm_sq_pos _).mpr hp)
+    ((timeLike_iff_norm_sq_pos _).mpr
+      ((minkowskiProduct_reflection_reflection e p p).symm ▸ hp))).mp hpR with h | h
+  · exact h.2
+  · exact absurd h.1 hp0.not_gt
 
 /-- A null vector orthogonal to a timelike vector must vanish. -/
 theorem eq_zero_of_minkowskiProduct_self_eq_zero_of_orthogonal {d : ℕ}

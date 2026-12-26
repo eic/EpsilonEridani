@@ -22,7 +22,9 @@ it vanishes at equal masses, and the Gordon identity
 (`diracMassShellNumerator_mul_I_smul_endEquivMatrix_sigmaMatrix_mul_diracMassShellNumerator`)
 trades the spin tensor `i σ^{wΔ}` for `m' + m` times the slash `/w` and the identity; at equal
 momenta a sandwiched slash is the pairing with the momentum
-(`diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self`). The traces of the
+(`diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self`), and a sandwiched
+numerator is again a multiple of the outer one
+(`diracMassShellNumerator_mul_diracMassShellNumerator_mul_self`). The traces of the
 sandwiched identity and slash, alone and against a further slash, are computed in closed form
 for independent incoming and outgoing masses, the first also on the mass shell in terms of the
 transfer; unless `(p' - p)² = (m' + m)²` that trace is nonzero, so the sandwiched identity does
@@ -204,6 +206,18 @@ theorem diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self 
     abel
   rw [mul_assoc, hu]
   simp only [mul_sub, sub_mul, mul_smul_comm, mul_one, ← mul_assoc, hN]
+  module
+
+/-- A Dirac numerator between two numerators of an on-shell momentum is a multiple of the latter,
+`(/p + m)(/q + m')(/p + m) = (2 p·q + 2 m m') (/p + m)`. -/
+theorem diracMassShellNumerator_mul_diracMassShellNumerator_mul_self {p : Vector 3} {m : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (q : Vector 3) (m' : ℝ) :
+    diracMassShellNumerator p m * diracMassShellNumerator q m' * diracMassShellNumerator p m =
+      ((2 * ⟪p, q⟫ₘ + 2 * m * m' : ℝ) : ℂ) • diracMassShellNumerator p m := by
+  rw [diracMassShellNumerator_def q, mul_add, add_mul,
+    diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator_self hp, mul_smul_comm,
+    mul_one, smul_mul_assoc, diracMassShellNumerator_mul_self hp]
+  push_cast
   module
 
 /-- A linear family of vertices between the outgoing and incoming Dirac numerators. -/

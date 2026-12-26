@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.CharZero.Defs
 import TauCeti.LinearAlgebra.Trace.Idempotent
@@ -14,13 +15,12 @@ import Mathlib.Tactic.NoncommRing
 /-!
 # Matrices commuting with an anticommuting pair of involutions
 
-Over a field of characteristic zero an idempotent matrix `e` of trace one has a one-dimensional
-image, so `e A e` is a multiple of `e` for every matrix `A`
-(`Matrix.IsIdempotentElem.exists_mul_mul_eq_smul_of_trace_eq_one`).
+A matrix `e` of rank at most one over a field compresses every matrix `A` to a multiple of itself,
+`e A e = c e` (`Matrix.exists_mul_mul_eq_smul_of_rank_le_one`).
 
-An idempotent `e` of trace two has a two-dimensional image. Two anticommuting involutions `a` and
-`b` that commute with `e` act on that image irreducibly, like two Pauli matrices, so a matrix that
-commutes with `e`, `a` and `b` is a multiple of `e` on it
+Over a field of characteristic zero an idempotent `e` of trace two has a two-dimensional image. Two
+anticommuting involutions `a` and `b` that commute with `e` act on that image irreducibly, like two
+Pauli matrices, so a matrix that commutes with `e`, `a` and `b` is a multiple of `e` on it
 (`Matrix.IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two`). For the projector on the spin states
 of a massive spin-half particle, with `a` and `b` the spin matrices of two reflections, this says
 that an operator invariant under both reflections does not depend on the spin.
@@ -30,15 +30,13 @@ public section
 
 namespace Matrix
 
-variable {n K : Type*} [Fintype n] [Field K] [CharZero K] {e : Matrix n n K}
+variable {n K : Type*} [Fintype n] [Field K] {e : Matrix n n K}
 
-/-- An idempotent matrix `e` of trace one compresses every matrix to a multiple of itself. -/
-theorem IsIdempotentElem.exists_mul_mul_eq_smul_of_trace_eq_one (he : IsIdempotentElem e)
-    (ht : e.trace = 1) (A : Matrix n n K) : ∃ c : K, e * A * e = c • e := by
-  have hrank : Module.finrank K (LinearMap.range e.mulVecLin) = 1 := by
-    rw [finrank_range_mulVecLin]
-    exact IsIdempotentElem.rank_eq_of_trace_eq he (by simpa using ht)
-  obtain ⟨⟨v, hv⟩, -, hspan⟩ := finrank_eq_one_iff'.mp hrank
+/-- A matrix `e` of rank at most one compresses every matrix to a multiple of itself. -/
+theorem exists_mul_mul_eq_smul_of_rank_le_one (h : e.rank ≤ 1) (A : Matrix n n K) :
+    ∃ c : K, e * A * e = c • e := by
+  rw [← finrank_range_mulVecLin] at h
+  obtain ⟨⟨v, hv⟩, hspan⟩ := finrank_le_one_iff.mp h
   -- `v` spans the image of `e`, and `e A v = c v`
   have hmem (x : n → K) : ∃ l : K, l • v = e *ᵥ x := by
     obtain ⟨l, hl⟩ := hspan ⟨e *ᵥ x, x, by simp⟩
@@ -53,7 +51,7 @@ theorem IsIdempotentElem.exists_mul_mul_eq_smul_of_trace_eq_one (he : IsIdempote
 be an idempotent matrix of trace two commuting with the involutions `a` and `b`, and let `a` and `b`
 anticommute. A matrix that commutes with `e`, `a` and `b` is a multiple of `e` on the image
 of `e`. -/
-theorem IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two [DecidableEq n]
+theorem IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two [CharZero K] [DecidableEq n]
     (he : IsIdempotentElem e) (ht : e.trace = 2) {a b A : Matrix n n K} (ha : a * a = 1)
     (hb : b * b = 1) (hab : a * b = -(b * a)) (hea : Commute e a) (heb : Commute e b)
     (hAe : Commute A e) (hAa : Commute A a) (hAb : Commute A b) : ∃ c : K, A * e = c • e := by
@@ -78,7 +76,8 @@ theorem IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two [DecidableEq n]
       inv_mul_cancel₀ two_ne_zero]
   have hAf : Commute A ((2⁻¹ : K) • (e * (1 + a))) :=
     (hAe.mul_right ((Commute.one_right A).add_right hAa)).smul_right _
-  obtain ⟨c, hc⟩ := IsIdempotentElem.exists_mul_mul_eq_smul_of_trace_eq_one hf hft A
+  obtain ⟨c, hc⟩ := exists_mul_mul_eq_smul_of_rank_le_one
+    (IsIdempotentElem.rank_eq_of_trace_eq hf (k := 1) (by rw [hft, Nat.cast_one])).le A
   rw [mul_assoc, hAf.eq, ← mul_assoc, hf.eq, ← hAf.eq] at hc
   -- conjugation by `b` carries `f` to the projector on the vectors with `a = -1`
   have hsum : (2⁻¹ : K) • (e * (1 + a)) + b * ((2⁻¹ : K) • (e * (1 + a))) * b = e := by
