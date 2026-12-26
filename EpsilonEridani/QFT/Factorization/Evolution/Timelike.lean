@@ -35,7 +35,7 @@ the fragmentation functions of each hadron with the kernel matrix `loTimelikeKer
 
 The Mellin transform intertwines the leading-order timelike generator with the transpose of the
 leading-order anomalous-dimension matrix
-(`mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast`). Integrating the generator equation
+(`mellinDis_dglapGenerator_loTimelikeKernelMatrix`). Integrating the generator equation
 of `loTimelikeKernelMatrix` against `z ^ n` therefore turns the `n`-th moments of a solution, such
 as the fragmentation functions into one hadron, into a solution of the moment-space system of
 `MomentSpace`, at index `n`, with the matrix `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the
@@ -66,9 +66,9 @@ at `z ≤ 0` its value is not that of a convolution.
 
 * `loTimelikeKernelMatrix_eq_flavorBlindMatrix`: the channels of the leading-order timelike
   kernel matrix.
-* `mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast`: at a natural index `n ≥ 2` the Mellin
-  transform of the timelike generator is `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` applied
-  to the transforms of the family.
+* `mellinDis_dglapGenerator_loTimelikeKernelMatrix`: at a complex index with `1 < Re N` and
+  the required convergence, the Mellin transform of the timelike generator is
+  `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` applied to the transforms of the family.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix`: the
   `n`-th moments, `n ≥ 1`, of a solution of the generator equation of `loTimelikeKernelMatrix`
   solve the transposed leading-order moment-space system.
@@ -134,48 +134,26 @@ theorem loTimelikeKernelMatrix_apply (i j : Species Flavor) :
 
 variable [Fintype Flavor]
 
-/-- **The leading-order timelike generator in moment space, at a real index.** For `σ > 1`, if
-the transforms of the family `f` converge at `σ` and the Mellin integrands of
-`[1 / (1 - z)]₊ ⊗ f_t` converge absolutely, then the transform at `σ` of
-`dglapGenerator (loTimelikeKernelMatrix c) f` is the flavour-blind matrix of the kernel moments
-`M[P_qq](σ)`, `M[P_gq](σ)`, `M[P_qg](σ)`, `M[P_gg](σ)` applied to `M[f](σ)`. -/
-theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix {f : Species Flavor → ℝ → ℝ} {σ : ℝ}
-    (hσ : 1 < σ) (hf : ∀ t, Convolution.MellinDisConvergent (f t) σ)
-    (hint : ∀ t, IntegrableOn
-      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) σ)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    (fun s => Convolution.mellinDis (dglapGenerator (loTimelikeKernelMatrix c) f s) σ) =
-      flavorBlindMatrix ((pqq c).moment σ : ℂ) ((pgq c).moment σ) ((pqg c).moment σ)
-          ((pgg c).moment σ) *ᵥ
-        fun t => Convolution.mellinDis (f t) σ := by
-  have hσ0 : (0 : ℝ) < (σ : ℂ).re := by rw [Complex.ofReal_re]; linarith
-  have hσ1 : (1 : ℝ) < (σ : ℂ).re := by rw [Complex.ofReal_re]; exact hσ
-  rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix]
+/-- The moment transform intertwines the leading-order timelike generator with the transposed
+anomalous-dimension matrix at every index with `1 < Re N` where the density transforms converge
+and, for each entry with a nonzero plus coefficient, the Mellin integrand of
+`[1 / (1 - z)]₊ ⊗ f_t` is absolutely integrable on the unit square. -/
+theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix {f : Species Flavor → ℝ → ℝ} {N : ℂ}
+    (hN : 1 < N.re) (hf : ∀ t, Convolution.MellinDisConvergent (f t) N)
+    (hint : ∀ s t,
+      flavorBlindMatrix (pqq c).plusCoeff (pgq c).plusCoeff (pqg c).plusCoeff (pgg c).plusCoeff
+        s t = 0 ∨ IntegrableOn
+          (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) N)
+          (Ioc 0 1 ×ˢ Ioc 0 1)) :
+    (fun s => Convolution.mellinDis (dglapGenerator (loTimelikeKernelMatrix c) f s) N) =
+      flavorBlindMatrix (gammaQQ c N) (gammaGQ c N) (gammaQG c N) (gammaGG c N) *ᵥ
+        fun t => Convolution.mellinDis (f t) N := by
+  have hN0 : 0 < N.re := by linarith
+  rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix, gammaQQ_eq_complexMoment c hN0,
+    gammaGQ_eq_complexMoment c hN, gammaQG_eq_complexMoment c hN0, gammaGG_eq_complexMoment c hN]
   exact mellinDis_dglapGenerator_flavorBlindMatrix
-    (mellinDisConvergent_pqq_regular c hσ0) (mellinDisConvergent_pgq_regular c hσ1)
-    (mellinDisConvergent_pqg_regular c hσ0) (mellinDisConvergent_pgg_regular c hσ1) hf
-    fun _ t => Or.inr (hint t)
-
-/-- **The moment transform intertwines the leading-order timelike generator with the transposed
-anomalous-dimension matrix.** At a natural index `n ≥ 2`, under the hypotheses of
-`mellinDis_dglapGenerator_loTimelikeKernelMatrix`, the transform at `n` of
-`dglapGenerator (loTimelikeKernelMatrix c) f` is `γ(n)ᵀ M[f](n)`, where `γ(n)ᵀ` is the
-flavour-blind matrix of `γ_qq(n)`, `γ_gq(n)`, `γ_qg(n)` and `γ_gg(n)`. -/
-theorem mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast {f : Species Flavor → ℝ → ℝ}
-    {n : ℕ} (hn : 2 ≤ n) (hf : ∀ t, Convolution.MellinDisConvergent (f t) n)
-    (hint : ∀ t, IntegrableOn
-      (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (f t) n)
-      (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    (fun s => Convolution.mellinDis (dglapGenerator (loTimelikeKernelMatrix c) f s) n) =
-      flavorBlindMatrix (gammaQQ c n) (gammaGQ c n) (gammaQG c n) (gammaGG c n) *ᵥ
-        fun t => Convolution.mellinDis (f t) n := by
-  have hn1ℕ : 1 < n := by omega
-  have h := mellinDis_dglapGenerator_loTimelikeKernelMatrix c (σ := n) (Nat.one_lt_cast.mpr hn1ℕ)
-    (by simpa only [Complex.ofReal_natCast] using hf)
-    (by simpa only [Complex.ofReal_natCast] using hint)
-  simp only [Complex.ofReal_natCast] at h
-  rw [h, ← transpose_flavorBlindMatrix ((pqq c).moment n : ℂ),
-    flavorBlindMatrix_moment_natCast_eq_gamma c hn, transpose_flavorBlindMatrix]
+    (mellinDisConvergent_pqq_regular c hN0) (mellinDisConvergent_pgq_regular c hN)
+    (mellinDisConvergent_pqg_regular c hN0) (mellinDisConvergent_pgg_regular c hN) hf hint
 
 end KernelMatrix
 
@@ -243,16 +221,14 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelik
         |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs f i z s| ≤ bound z) :
     IsMomentSolution S n (momentVector f n) := by
   refine hf.isMomentSolution_momentVector hα hint hbound fun τ => ?_
-  have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
-  have hfconv (t : Species Flavor) :
-      Convolution.MellinDisConvergent (fun w => f t w (Real.exp τ)) ((n + 1 : ℕ) : ℂ) := by
-    rw [hcast]
-    exact Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ)
-  have hmellin := mellinDis_dglapGenerator_loTimelikeKernelMatrix_natCast c (n := n + 1)
-    (by omega) hfconv fun t => by rw [hcast]; exact hplus t τ
-  rw [hcast] at hmellin
+  have hnPos : 0 < n := hn
+  have hnReal : 0 < (n : ℝ) := Nat.cast_pos.mpr hnPos
+  have hN : 1 < ((n : ℂ) + 1).re := by
+    simpa using hnReal
   rw [hS]
-  exact hmellin
+  exact mellinDis_dglapGenerator_loTimelikeKernelMatrix c hN
+    (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint t τ))
+    (fun _ t => Or.inr (hplus t τ))
 
 variable {c} in
 /-- **The momentum sum rule is conserved by the leading-order timelike evolution in `z`.** Let
