@@ -32,7 +32,8 @@ and `det A` is the first Symanzik polynomial at `x`.
 
 ## Main results
 
-* `sum_mul_norm_sq_loopRouting_add`: the quadratic form in the loop momenta.
+* `sum_mul_norm_sq_sum_smul_add` and `sum_mul_norm_sq_loopRouting_add`: the quadratic form in the
+  loop momenta, for any integral cycle matrix and for the fundamental cycles of a spanning forest.
 * `Matrix.PosDef.lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure`: the Gaussian integral of a
   positive definite matrix over loop momenta.
 * `lintegral_exp_neg_routingMeasure` and
@@ -55,37 +56,46 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 
 section QuadraticForm
 
-variable {α β M : Type*} {G : Graph α β} [DecidableEq V(G)] [Fintype E(G)]
-  [SeminormedAddCommGroup M] [InnerProductSpace ℝ M] {T : Set β} [Fintype (E(G) \ T : Set β)]
+variable {α β M : Type*} {G : Graph α β} [Fintype E(G)] [SeminormedAddCommGroup M]
+  [InnerProductSpace ℝ M]
 
-/-- **The quadratic form in the loop momenta.** The weighted sum of the squared edge momenta has the
-loop matrix as its quadratic part, and its linear part pairs each loop momentum with the weighted
-sum of `q` around its fundamental cycle. -/
-theorem sum_mul_norm_sq_loopRouting_add (o : G.Orientation) (hT : G.IsSpanningForest T)
-    (x : E(G) → ℝ) (ℓ : (E(G) \ T : Set β) → M) (q : E(G) → M) :
-    ∑ e, x e * ‖loopRouting ℝ M o hT ℓ e + q e‖ ^ 2 =
-      ∑ i, ∑ j, loopMatrix (fundamentalCycleMatrix o hT) x i j * ⟪ℓ i, ℓ j⟫ +
-        2 * ∑ i, ⟪∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e, ℓ i⟫ +
-          ∑ e, x e * ‖q e‖ ^ 2 := by
-  have hquad : ∑ e, x e * ‖loopRouting ℝ M o hT ℓ e‖ ^ 2 =
-      ∑ i, ∑ j, loopMatrix (fundamentalCycleMatrix o hT) x i j * ⟪ℓ i, ℓ j⟫ := by
+/-- The weighted sum of the squared edge momenta `∑ i, C i e • ℓ i + q e`, for any integral cycle
+matrix `C`, is a quadratic polynomial in the loop momenta `ℓ`. Its quadratic part is the loop matrix
+of `C`. -/
+theorem sum_mul_norm_sq_sum_smul_add {ι : Type*} [Fintype ι] (C : Matrix ι E(G) ℤ) (x : E(G) → ℝ)
+    (ℓ : ι → M) (q : E(G) → M) :
+    ∑ e, x e * ‖∑ i, C i e • ℓ i + q e‖ ^ 2 =
+      ∑ i, ∑ j, loopMatrix C x i j * ⟪ℓ i, ℓ j⟫ +
+        2 * ∑ i, ⟪∑ e, (C i e * x e) • q e, ℓ i⟫ + ∑ e, x e * ‖q e‖ ^ 2 := by
+  have hquad : ∑ e, x e * ‖∑ i, C i e • ℓ i‖ ^ 2 =
+      ∑ i, ∑ j, loopMatrix C x i j * ⟪ℓ i, ℓ j⟫ := by
     simp only [loopMatrix_apply, sum_mul]
     rw [sum_congr rfl fun i _ => sum_comm, sum_comm]
     refine sum_congr rfl fun e _ => ?_
-    simp only [loopRouting_apply, ← real_inner_self_eq_norm_sq, sum_inner, inner_sum, mul_sum,
+    simp only [← real_inner_self_eq_norm_sq, sum_inner, inner_sum, mul_sum,
       ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_left, real_inner_smul_right]
     exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by
       rw [real_inner_comm]
       ring
-  have hlin : ∑ e, x e * ⟪loopRouting ℝ M o hT ℓ e, q e⟫ =
-      ∑ i, ⟪∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e, ℓ i⟫ := by
-    simp only [loopRouting_apply, sum_inner, mul_sum, ← Int.cast_smul_eq_zsmul ℝ,
-      real_inner_smul_left]
+  have hlin : ∑ e, x e * ⟪∑ i, C i e • ℓ i, q e⟫ = ∑ i, ⟪∑ e, (C i e * x e) • q e, ℓ i⟫ := by
+    simp only [sum_inner, mul_sum, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_left]
     rw [sum_comm]
     exact sum_congr rfl fun i _ => sum_congr rfl fun e _ => by rw [real_inner_comm]; ring
   simp only [norm_add_sq_real, mul_add, sum_add_distrib, hquad, ← hlin, mul_sum]
   congr 2
   exact sum_congr rfl fun e _ => by ring
+
+/-- **The quadratic form in the loop momenta.** The weighted sum of the squared edge momenta has the
+loop matrix as its quadratic part, and its linear part pairs each loop momentum with the weighted
+sum of `q` around its fundamental cycle. -/
+theorem sum_mul_norm_sq_loopRouting_add [DecidableEq V(G)] {T : Set β}
+    [Fintype (E(G) \ T : Set β)] (o : G.Orientation) (hT : G.IsSpanningForest T)
+    (x : E(G) → ℝ) (ℓ : (E(G) \ T : Set β) → M) (q : E(G) → M) :
+    ∑ e, x e * ‖loopRouting ℝ M o hT ℓ e + q e‖ ^ 2 =
+      ∑ i, ∑ j, loopMatrix (fundamentalCycleMatrix o hT) x i j * ⟪ℓ i, ℓ j⟫ +
+        2 * ∑ i, ⟪∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e, ℓ i⟫ +
+          ∑ e, x e * ‖q e‖ ^ 2 := by
+  simp only [loopRouting_apply, sum_mul_norm_sq_sum_smul_add]
 
 end QuadraticForm
 
@@ -133,11 +143,6 @@ theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
               ∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e⟫ -
           ∑ e, x e * (‖q e‖ ^ 2 + m e ^ 2))) := by
   let Q (i : (E(G) \ T : Set β)) : M := ∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e
-  let ℓ₀ : (E(G) \ T : Set β) → M := q ∘ Set.inclusion Set.sdiff_subset
-  -- Translating the loop momenta by those of `q` replaces the tree routing by `q`.
-  have hshift (ℓ : (E(G) \ T : Set β) → M) :
-      loopRouting ℝ M o hT (ℓ + ℓ₀) + treeRouting ℝ M T o a p = loopRouting ℝ M o hT ℓ + q := by
-    rw [map_add, add_assoc, ← eq_loopRouting_add_treeRouting hT hq]
   have hexp (ℓ : (E(G) \ T : Set β) → M) :
       ENNReal.ofReal (rexp (-∑ e, x e * (‖(loopRouting ℝ M o hT ℓ + q) e‖ ^ 2 + m e ^ 2))) =
         ENNReal.ofReal (rexp (-∑ e, x e * (‖q e‖ ^ 2 + m e ^ 2))) *
@@ -148,8 +153,8 @@ theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
       sum_neg_distrib, sum_mul_norm_sq_loopRouting_add, Q]
     congr 2
     ring
-  rw [lintegral_routingMeasure_eq hT ⟨q, hq⟩, ← lintegral_add_right_eq_self _ ℓ₀]
-  simp only [hshift, hexp]
+  rw [lintegral_routingMeasure_eq_of_mem hT hq]
+  simp only [hexp]
   have hA := posDef_loopMatrix_fundamentalCycleMatrix o hT hx
   rw [lintegral_const_mul _ (by fun_prop), hA.lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure,
     ← ENNReal.ofReal_mul (exp_pos _).le, mul_left_comm, ← exp_add]

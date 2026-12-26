@@ -89,10 +89,11 @@ theorem det_loopMatrix_mul_of_isUnit [Fintype ι] [DecidableEq ι] (U : Matrix �
 
 /-- At positive edge weights, the loop matrix of linearly independent cycles is positive
 definite. -/
-theorem posDef_loopMatrix [Finite ι] {C : Matrix ι E(G) ℤ}
+theorem posDef_loopMatrix {C : Matrix ι E(G) ℤ}
     (hC : LinearIndependent ℝ (C.map (Int.castRingHom ℝ)).row) {x : E(G) → ℝ}
     (hx : ∀ e, 0 < x e) : (loopMatrix C x).PosDef := by
   classical
+  have := hC.finite
   have := Fintype.ofFinite ι
   rw [loopMatrix_def, ← conjTranspose_eq_transpose_of_trivial]
   exact (PosDef.diagonal hx).mul_mul_conjTranspose_same (vecMul_injective_iff.mpr hC)
@@ -103,7 +104,6 @@ variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningF
 positive definite. -/
 theorem posDef_loopMatrix_fundamentalCycleMatrix {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
     (loopMatrix (fundamentalCycleMatrix o hT) x).PosDef :=
-  have := Finite.of_injective _ (Set.inclusion_injective (Set.sdiff_subset (s := E(G)) (t := T)))
   posDef_loopMatrix (linearIndependent_row_map_fundamentalCycleMatrix o hT) hx
 
 open Classical in

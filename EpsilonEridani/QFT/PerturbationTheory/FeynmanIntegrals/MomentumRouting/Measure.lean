@@ -31,6 +31,8 @@ function of each connected component has been removed.
 ## Main results
 
 * `routingMeasure_eq_map`: its expression in the loop momenta of any spanning forest.
+* `routingMeasure_eq_map_of_mem` and `lintegral_routingMeasure_eq_of_mem`: the same with any given
+  routing of the external momenta as the base point.
 * `lintegral_routingMeasure_eq`, `integrable_routingMeasure_iff` and `integral_routingMeasure_eq`:
   lower Lebesgue integrals, integrability and Bochner integrals against it, in the loop momenta of
   any spanning forest.
@@ -133,6 +135,31 @@ theorem lintegral_routingMeasure_eq (hT : G.IsSpanningForest T)
     ∫⁻ k, F k ∂routingMeasure μ o a p =
       ∫⁻ ℓ, F (loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) ∂Measure.pi (fun _ => μ) := by
   rw [routingMeasure_eq_map hT h, (measurableEmbedding_loopRouting_add o hT _).lintegral_map]
+
+/-- **Any routing can serve as the base point.** For every spanning forest and every routing `q` of
+the external momenta, the measure on routings is the image of the product measure on the loop
+momenta under `ℓ ↦ loopRouting ℓ + q`. -/
+theorem routingMeasure_eq_map_of_mem (hT : G.IsSpanningForest T) {q : E(G) → M}
+    (hq : q ∈ momentumRoutings ℝ o a p) :
+    routingMeasure μ o a p = (Measure.pi fun _ => μ).map fun ℓ => loopRouting ℝ M o hT ℓ + q := by
+  -- Translating the loop momenta by those of `q` replaces the tree routing by `q`.
+  let ℓ₀ : (E(G) \ T : Set β) → M := q ∘ Set.inclusion Set.sdiff_subset
+  have hshift : (fun ℓ => loopRouting ℝ M o hT ℓ + q) =
+      (fun ℓ => loopRouting ℝ M o hT ℓ + treeRouting ℝ M T o a p) ∘ (· + ℓ₀) := by
+    ext1 ℓ
+    rw [Function.comp_apply, map_add, add_assoc, ← eq_loopRouting_add_treeRouting hT hq]
+  rw [routingMeasure_eq_map hT ⟨q, hq⟩, hshift, ← Measure.map_map
+    (measurableEmbedding_loopRouting_add o hT _).measurable (measurable_add_const ℓ₀),
+    (measurePreserving_add_right _ ℓ₀).map_eq]
+
+/-- The lower Lebesgue integral against the measure on routings is an integral over the loop momenta
+of any spanning forest, with any routing `q` of the external momenta as the base point. -/
+theorem lintegral_routingMeasure_eq_of_mem (hT : G.IsSpanningForest T) {q : E(G) → M}
+    (hq : q ∈ momentumRoutings ℝ o a p) (F : (E(G) → M) → ℝ≥0∞) :
+    ∫⁻ k, F k ∂routingMeasure μ o a p =
+      ∫⁻ ℓ, F (loopRouting ℝ M o hT ℓ + q) ∂Measure.pi (fun _ => μ) := by
+  rw [routingMeasure_eq_map_of_mem hT hq,
+    (measurableEmbedding_loopRouting_add o hT q).lintegral_map]
 
 variable {E : Type*} [NormedAddCommGroup E]
 
