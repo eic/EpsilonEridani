@@ -242,7 +242,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelik
       ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |z ^ n * dglapGeneratorRhsLogScale (loTimelikeKernelMatrix c) αs f i z s| ≤ bound z) :
     IsMomentSolution S n (momentVector f n) := by
-  refine hf.isMomentSolution_momentVector hα hint hbound fun τ => ?_
+  refine hf.isMomentSolution_momentVector le_rfl hα hint hbound fun τ => ?_
   have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
   have hfconv (t : Species Flavor) :
       Convolution.MellinDisConvergent (fun w => f t w (Real.exp τ)) ((n + 1 : ℕ) : ℂ) := by

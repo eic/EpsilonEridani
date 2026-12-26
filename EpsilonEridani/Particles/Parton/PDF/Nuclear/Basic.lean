@@ -64,6 +64,9 @@ in `(0, 1]`, and the two round trips are the identity.
   in terms of the per-nucleon moment integrals over `(0, A]`.
 * `NuclearPdf.mellinMoment_zero_perNucleus`, `NuclearPdf.mellinMoment_one_perNucleus`: the
   number and momentum moments in the two conventions.
+* `NuclearPdf.perNucleus_ofFreeNucleon_of_massNumber_eq_one`,
+  `NuclearPdf.perNucleus_ofFreeNucleon_proton`: for `A = 1` the per-nucleus densities of
+  `ofFreeNucleon` are the free-nucleon densities.
 * `NuclearPdf.perNucleus_eq_perNucleon_of_massNumber_eq_one`: for a free nucleon the two
   conventions coincide.
 
@@ -195,6 +198,21 @@ lemma ofFreeNucleon_perNucleon (fN : Pdf Flavor)
     (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
     (ofFreeNucleon nuc fN hfN).perNucleon = fN :=
   (rfl)
+
+/-- For a nucleus with `A = 1` the free-nucleon densities are also the per-nucleus ones. A
+free nucleon is thereby an instance of every statement about nuclei. -/
+theorem perNucleus_ofFreeNucleon_of_massNumber_eq_one (h : nuc.massNumber = 1) (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon nuc fN hfN).perNucleus = fN := by
+  rw [perNucleus_eq_perNucleon_of_massNumber_eq_one _ h, ofFreeNucleon_perNucleon]
+
+/-- The per-nucleus densities of the proton, taken as the free nucleon, are the free-nucleon
+ones. -/
+@[simp]
+theorem perNucleus_ofFreeNucleon_proton (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon Nucleus.proton fN hfN).perNucleus = fN :=
+  perNucleus_ofFreeNucleon_of_massNumber_eq_one Nucleus.proton_massNumber fN hfN
 
 /-- The difference of two families of densities of the same nucleus. With the free nucleon as
 subtrahend, `f - ofFreeNucleon nuc fN hfN` is the nuclear modification `δf_i^A = f_i^A - f_i^N`. -/

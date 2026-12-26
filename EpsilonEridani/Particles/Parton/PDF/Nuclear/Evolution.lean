@@ -77,15 +77,14 @@ neglected by the assumption, and the equation does not describe them.
 
 The difference theorem needs the kernels to act linearly on the densities, which for kernels with
 plus distributions holds where the defining integrals converge; this is an explicit hypothesis.
-The statements with the suffix `_of_isMomentSolution` assume that the moments solve the
-moment-space system from some order `k` on.
-`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector` derives this from the equation
-in the momentum fraction under further hypotheses: the moment integrands are integrable, the
-right-hand side is dominated locally uniformly in the scale, and the Mellin transform intertwines
-the kernels with the anomalous-dimension matrix of the system. For the leading-order kernels the
-intertwining is a theorem, and the statements with the suffix `_loKernelMatrix` assume only that
-the coupling is continuous in the log scale, and convergence and domination at the single order
-`k ≥ 1`. The order `k` is left free because low
+The statements with the suffix `_of_isMomentSolution` assume that the moments solve the moment-space
+system from some order `k` on. `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`
+derives this from the equation in the momentum fraction under further hypotheses: at the order `k`
+the moment integrands are integrable and the right-hand side is dominated locally uniformly in the
+scale, and the Mellin transform intertwines the kernels with the anomalous-dimension matrix of the
+system. For the leading-order kernels the intertwining is a theorem, and the statements with the
+suffix `_loKernelMatrix` assume only that the coupling is continuous in the log scale, and
+convergence and domination at the single order `k ≥ 1`. The order `k` is left free because low
 moments of the gluon and sea densities diverge at small momentum fraction: the momentum moment is
 `k = 1`.
 
@@ -196,8 +195,8 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff {fN : Pdf 
   -- `fN`, on `(0, A]` and on `(0, 1]`.
   have hp := isDGLAPGeneratorLogScaleEquation_perNucleus_iff (αs := αs)
     (ofFreeNucleon Nucleus.proton fN hfN) hsmul
-  simp only [perNucleus_eq_perNucleon_of_massNumber_eq_one _ Nucleus.proton_massNumber,
-    ofFreeNucleon_perNucleon, Nucleus.proton_massNumber, Nat.cast_one] at hp
+  simp only [perNucleus_ofFreeNucleon_proton, ofFreeNucleon_perNucleon, Nucleus.proton_massNumber,
+    Nat.cast_one] at hp
   rw [isDGLAPGeneratorLogScaleEquation_perNucleus_iff _ hsmul, hp]
   simp only [ofFreeNucleon_perNucleon]
   refine forall_congr' fun i => ⟨fun h x hx => h x ⟨hx.1, hx.2.trans nuc.one_le_cast_massNumber⟩,
@@ -253,7 +252,9 @@ nucleon evolve with the leading-order kernels and the same coupling, then so doe
 modification `δf_i^A = f_i^A - f_i^N`. The hypotheses are that the integral of the plus distribution
 `[1 / (1 - z)]₊` in the convolution converges for both families, at every per-nucleon momentum
 fraction `0 < x ≤ 1`, that is `A x_A ≤ 1` for the nucleus, and every scale; the remaining integrals
-then converge as well. Nothing is required of the nuclear densities on the tail `1 < x ≤ A`. -/
+then converge as well. Convergence is not required at the momentum fractions `1 < x ≤ A`. The
+integrals at `x ≤ 1` still involve the nuclear densities there, and `hf` contains the evolution
+equation there. -/
 theorem isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNucleon
     [Fintype Flavor] [DecidableEq Flavor] (c : QFT.QCD.ColorFactors) {αs : RunningCoupling}
     {f : NuclearPdf nuc (Species Flavor)} {fN : Pdf (Species Flavor)}
@@ -417,8 +418,7 @@ theorem perNucleon_ae_eq_freeNucleon_of_isMomentSolution {f : NuclearPdf nuc Fla
   -- The free nucleon is a nucleus with `A = 1`, for which the two conventions coincide.
   simpa only [ofFreeNucleon_perNucleon] using
     perNucleon_ae_eq_of_isMomentSolution (g := ofFreeNucleon Nucleus.proton fN hfN) hf
-      (by simpa only [perNucleus_eq_perNucleon_of_massNumber_eq_one _ Nucleus.proton_massNumber,
-        ofFreeNucleon_perNucleon] using hN) hQ0 hQ
+      (by simpa only [perNucleus_ofFreeNucleon_proton] using hN) hQ0 hQ
       (by simpa only [ofFreeNucleon_perNucleon] using h0) hfi
       (by simpa only [Nucleus.proton_massNumber, Nat.cast_one, ofFreeNucleon_perNucleon] using hNi)
 
@@ -582,9 +582,7 @@ theorem perNucleon_eq_freeNucleon_of_isDGLAPGeneratorLogScaleEquation_loKernelMa
     (hNx : IntervalIntegrable (fun z => (1 - z)⁻¹ * (fN i (x / z) Q / z - fN i x Q)) volume 0 1) :
     f.perNucleon i x Q = fN i x Q := by
   -- The free nucleon is a nucleus with `A = 1`, for which the two conventions coincide.
-  have hg : (ofFreeNucleon Nucleus.proton fN hfN).perNucleus = fN := by
-    rw [perNucleus_eq_perNucleon_of_massNumber_eq_one _ Nucleus.proton_massNumber,
-      ofFreeNucleon_perNucleon]
+  have hg := perNucleus_ofFreeNucleon_proton fN hfN
   simpa only [ofFreeNucleon_perNucleon] using
     perNucleon_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix
       (g := ofFreeNucleon Nucleus.proton fN hfN) hα hf (by rwa [hg]) hk hfi (by rwa [hg]) hfp

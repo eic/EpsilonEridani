@@ -688,28 +688,41 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment
 
 /-- **The moments of a solution of the generator equation solve the moment-space system.** Let
 `f` solve the generator equation of `C` with running coupling `αs`, and let `S` be a moment-space
-system with log-scale coupling `τ ↦ αs(e^τ)`. Suppose that at every log scale the moment
-integrands `x ^ n f_j(x)` are integrable on `(0, 1]`, the moment integrand of the right-hand side
-is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the
-scale, and the Mellin transform at `n + 1` intertwines the generator of `C` with `S.gamma n`.
-Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S`
-at index `n`. -/
+system with log-scale coupling `τ ↦ αs(e^τ)`. Suppose that at every log scale and at an order
+`k ≤ n` the moment integrands `x ^ k f_j(x)` are integrable on `(0, 1]` and `x ^ k` times the
+right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly
+in the scale, and that the Mellin transform at `n + 1` intertwines the generator of `C` with
+`S.gamma n`. Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`,
+solves `S` at index `n`. The hypotheses at `k` give those at `n`, because `x ^ n ≤ x ^ k` on
+`(0, 1]`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {S : DglapMomentSystem ι}
-    (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
-    (hint : ∀ j τ, IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1))
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {k n : ℕ} (hkn : k ≤ n)
+    {S : DglapMomentSystem ι} (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
+    (hint : ∀ j τ, IntegrableOn (fun x => x ^ k * f j x (Real.exp τ)) (Ioc 0 1))
     (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+        |x ^ k * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
     (hC : ∀ τ, (fun i => Convolution.mellinDis
         (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
       S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
     IsMomentSolution S n (momentVector f n) := by
   intro i τ
   obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
+  have hintn (s : ℝ) : IntegrableOn (fun x => x ^ n * f i x (Real.exp s)) (Ioc 0 1) :=
+    Convolution.mellinDisConvergent_natCast_add_one_iff.mp <|
+      (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint i s)).of_re_le_re <| by
+        simpa only [Complex.add_re, Complex.natCast_re, Complex.one_re, add_le_add_iff_right,
+          Nat.cast_le] using hkn
+  have hbdn : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
+      |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x := by
+    filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
+    refine le_trans ?_ (hx s hs)
+    rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n),
+      abs_of_nonneg (pow_nonneg hx01.1.le k)]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hx01.1.le hx01.2 hkn) (abs_nonneg _)
   have hA := hf.hasDerivAt_mellinMoment
-    (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
+    (Filter.Eventually.of_forall fun s => (hintn s).aestronglyMeasurable) (hintn τ) hε hb hbdn
   -- The moment of the right-hand side is the coupling times the moment of the generator.
   have hpull : ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ =
       αs (Real.exp τ) / (2 * Real.pi) *
@@ -787,22 +800,14 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelM
   have hconv (j : Species Flavor) (τ : ℝ) :
       Convolution.MellinDisConvergent (fun x => f j x (Real.exp τ)) ((n : ℂ) + 1) :=
     (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint j τ)).of_re_le_re hre
-  refine hf.isMomentSolution_momentVector (loMomentSystem_alphaSLogScale c hα)
-    (fun j τ => Convolution.mellinDisConvergent_natCast_add_one_iff.mp (hconv j τ))
-    (fun i τ => ?_) fun τ => ?_
-  · obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
-    refine ⟨ε, hε, bound, hb, ?_⟩
-    filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
-    refine le_trans ?_ (hx s hs)
-    rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx01.1.le n),
-      abs_of_nonneg (pow_nonneg hx01.1.le k)]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hx01.1.le hx01.2 hkn) (abs_nonneg _)
-  · have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
-    have h := mellinDis_dglapGenerator_loKernelMatrix_natCast c (n := n + 1)
-      (Nat.succ_le_succ (hk.trans hkn)) (fun t => by rw [hcast]; exact hconv t τ) fun t => by
-        rw [hcast]
-        exact CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus t τ) hre
-    simpa only [hcast, loMomentSystem_gamma] using h
+  refine hf.isMomentSolution_momentVector hkn (loMomentSystem_alphaSLogScale c hα) hint hbound
+    fun τ => ?_
+  have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
+  have h := mellinDis_dglapGenerator_loKernelMatrix_natCast c (n := n + 1)
+    (Nat.succ_le_succ (hk.trans hkn)) (fun t => by rw [hcast]; exact hconv t τ) fun t => by
+      rw [hcast]
+      exact CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus t τ) hre
+  simpa only [hcast, loMomentSystem_gamma] using h
 
 end LeadingOrder
 
