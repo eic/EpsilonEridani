@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.CharZero.Defs
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.RingTheory.Idempotents.SquareRootOne
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -44,32 +45,24 @@ theorem IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two [CharZero K] [Decida
       _ = (e * (b * a) * b).trace := by rw [← heb.eq, mul_assoc e b a]
       _ = (-(e * a * (b * b))).trace := by rw [hba]; noncomm_ring
       _ = -(e * a).trace := by rw [hb, mul_one, trace_neg]
+  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   -- `f = e (1 + a) / 2` projects on the vectors of the image of `e` with `a = 1`
-  have hf : IsIdempotentElem ((2⁻¹ : K) • (e * (1 + a))) := by
-    have h : e * (1 + a) * (e * (1 + a)) = (2 : K) • (e * (1 + a)) := by
-      calc e * (1 + a) * (e * (1 + a))
-          = e * e * (1 + a + a + a * a) - e * (e * a - a * e) * (1 + a) := by noncomm_ring
-        _ = _ := by rw [he.eq, ha, hea.eq, sub_self, two_smul]; noncomm_ring
-    rw [IsIdempotentElem, smul_mul_smul_comm, h, smul_smul]
-    norm_num
-  have hft : ((2⁻¹ : K) • (e * (1 + a))).trace = 1 := by
-    rw [trace_smul, mul_add, mul_one, trace_add, ht, htr, add_zero, smul_eq_mul,
-      inv_mul_cancel₀ two_ne_zero]
-  have hAf : Commute A ((2⁻¹ : K) • (e * (1 + a))) :=
-    (hAe.mul_right ((Commute.one_right A).add_right hAa)).smul_right _
+  have hep : Commute e (TauCeti.halfOneAdd K a) := (TauCeti.commute_halfOneAdd K hea.symm).symm
+  have hf : IsIdempotentElem (e * TauCeti.halfOneAdd K a) :=
+    he.mul_of_commute hep (TauCeti.isIdempotentElem_halfOneAdd K ha)
+  have hft : (e * TauCeti.halfOneAdd K a).trace = 1 := by
+    rw [TauCeti.halfOneAdd_def, mul_smul_comm, trace_smul, mul_add, mul_one, trace_add, ht, htr,
+      add_zero, smul_eq_mul, invOf_mul_self]
+  have hAf : Commute A (e * TauCeti.halfOneAdd K a) :=
+    hAe.mul_right (TauCeti.commute_halfOneAdd K hAa.symm).symm
   obtain ⟨c, hc⟩ := exists_mul_mul_eq_smul_of_rank_le_one
     (IsIdempotentElem.rank_eq_of_trace_eq hf (k := 1) (by rw [hft, Nat.cast_one])).le A
   rw [mul_assoc, hAf.eq, ← mul_assoc, hf.eq, ← hAf.eq] at hc
   -- conjugation by `b` carries `f` to the projector on the vectors with `a = -1`
-  have hsum : (2⁻¹ : K) • (e * (1 + a)) + b * ((2⁻¹ : K) • (e * (1 + a))) * b = e := by
-    have h : b * (e * (1 + a)) * b = e * (1 - a) := by
-      calc b * (e * (1 + a)) * b = b * e * b + b * e * a * b := by noncomm_ring
-        _ = e * (b * b) + e * (b * a) * b := by rw [← heb.eq]; noncomm_ring
-        _ = e * (b * b) - e * a * (b * b) := by rw [hba]; noncomm_ring
-        _ = _ := by rw [hb]; noncomm_ring
-    rw [mul_smul_comm, smul_mul_assoc, h, ← smul_add, ← mul_add,
-      show (1 + a + (1 - a) : Matrix n n K) = (2 : K) • 1 by rw [two_smul]; abel, mul_smul_comm,
-      mul_one, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  have hsum : e * TauCeti.halfOneAdd K a + b * (e * TauCeti.halfOneAdd K a) * b = e := by
+    rw [← mul_assoc b, ← heb.eq, mul_assoc e b, TauCeti.mul_halfOneAdd_eq_halfOneAdd_neg_mul K hab,
+      mul_assoc e, mul_assoc _ b b, hb, mul_one, ← mul_add, TauCeti.halfOneAdd_add_halfOneAdd_neg,
+      mul_one]
   refine ⟨c, ?_⟩
   conv_lhs => rw [← hsum]
   conv_rhs => rw [← hsum]

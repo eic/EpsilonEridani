@@ -5,8 +5,9 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.Defs
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Algebra.Module.LinearMap.Star
+public import Mathlib.Basic.Complex.Basic
+import Mathlib.Algebra.Module.Torsion.Field
 
 /-!
 # Fixed vectors of a conjugate-linear map

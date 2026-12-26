@@ -29,7 +29,7 @@ The reflection in a space-like vector keeps a future-directed timelike vector fu
 (`timeComponent_reflection_pos`). The difference of two distinct vectors on the same forward mass
 shell is space-like (`minkowskiProduct_sub_self_neg`). Orthogonally to a timelike vector and fewer
 further vectors than there are spatial dimensions there is a unit space-like vector
-(`exists_minkowskiProduct_self_eq_neg_one_of_orthogonal`).
+(`exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero`).
 -/
 
 public section
@@ -133,8 +133,9 @@ theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p,
 
 /-- Orthogonally to a timelike vector `u` and to a family of fewer than `d` further vectors there is
 a unit space-like vector. -/
-theorem exists_minkowskiProduct_self_eq_neg_one_of_orthogonal {d : ℕ} {ι : Type*} [Fintype ι]
-    (hn : Fintype.card ι < d) {u : Vector d} (hu : 0 < ⟪u, u⟫ₘ) (a : ι → Vector d) :
+theorem exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero {d : ℕ}
+    {ι : Type*} [Fintype ι] (hn : Fintype.card ι < d) {u : Vector d} (hu : 0 < ⟪u, u⟫ₘ)
+    (a : ι → Vector d) :
     ∃ e : Vector d, ⟪e, e⟫ₘ = -1 ∧ ⟪u, e⟫ₘ = 0 ∧ ∀ i, ⟪a i, e⟫ₘ = 0 := by
   obtain ⟨e, he, h⟩ := exists_ne_zero_forall_minkowskiProduct_eq_zero
     (by rw [Fintype.card_option]; omega) fun i : Option ι => i.elim u a

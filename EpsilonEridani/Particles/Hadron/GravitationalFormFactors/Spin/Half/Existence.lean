@@ -511,8 +511,9 @@ private lemma exists_eq_formFactorSandwich_of_Q2_eq_zero (hX : IsInvariantSandwi
   have hP0 := K.minkowskiProduct_avgMomentum_self_pos.ne'
   have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hQ)
   -- `Δ = 0` leaves room for a third transverse direction
-  obtain ⟨h, hh1, hhP, hef'⟩ := exists_minkowskiProduct_self_eq_neg_one_of_orthogonal
-    (by simp) K.minkowskiProduct_avgMomentum_self_pos ![e, f]
+  obtain ⟨h, hh1, hhP, hef'⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by simp)
+      K.minkowskiProduct_avgMomentum_self_pos ![e, f]
   have heh : ⟪e, h⟫ₘ = 0 := hef' 0
   have hfh : ⟪f, h⟫ₘ = 0 := hef' 1
   have hh : IsUnitSpectator K h := ⟨hh1, hhP, by simp [hΔ]⟩
@@ -572,11 +573,13 @@ private lemma exists_eq_formFactorSandwich_of_Q2_ne_zero (hX : IsInvariantSandwi
 /-- An invariant sandwiched vertex is the sandwich of a decomposition with real coefficients. -/
 private lemma exists_eq_formFactorSandwich (hX : IsInvariantSandwich K X) :
     ∃ A B C Cbar : ℝ, X = formFactorSandwich K A B C Cbar := by
-  obtain ⟨e, he1, heP, heΔ⟩ := exists_minkowskiProduct_self_eq_neg_one_of_orthogonal
-    (by simp) K.minkowskiProduct_avgMomentum_self_pos ![K.delta]
+  obtain ⟨e, he1, heP, heΔ⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by simp)
+      K.minkowskiProduct_avgMomentum_self_pos ![K.delta]
   have he : IsUnitSpectator K e := ⟨he1, heP, heΔ 0⟩
-  obtain ⟨f, hf1, hfP, hfΔe⟩ := exists_minkowskiProduct_self_eq_neg_one_of_orthogonal
-    (by simp) K.minkowskiProduct_avgMomentum_self_pos ![K.delta, e]
+  obtain ⟨f, hf1, hfP, hfΔe⟩ :=
+    exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero (by simp)
+      K.minkowskiProduct_avgMomentum_self_pos ![K.delta, e]
   have hf : IsUnitSpectator K f := ⟨hf1, hfP, hfΔe 0⟩
   have hef : ⟪e, f⟫ₘ = 0 := hfΔe 1
   obtain ⟨a, ha⟩ := hX.exists_eq_smul he hf hef (v := K.avgMomentum) (w := K.avgMomentum)

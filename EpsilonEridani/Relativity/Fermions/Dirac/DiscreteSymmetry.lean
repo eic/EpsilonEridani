@@ -157,11 +157,12 @@ theorem diracSlash_reflection_mulVec_diracReflection_mulVec {e p : Vector 3} (he
       (m : ℂ) • (diracReflection e *ᵥ ψ) := by
   rw [mulVec_mulVec, ← diracReflection_mul_diracSlash he, ← mulVec_mulVec, hψ, mulVec_smul]
 
-/-- **Schur's lemma for the spin states of a transition.** The matrices from the solutions of
-`/p ψ = m ψ` to those of `/p' ψ' = m ψ'` that commute with the reflections in two orthogonal unit
-vectors orthogonal to `p` are the multiples of `(/p' + m) (/p + m)`: the two reflections
-anticommute, so they act irreducibly on the two spin states. The condition `p'·p + m² ≠ 0`
-holds when both momenta are future-directed. -/
+/-- **Schur's lemma for the spin states of a transition.** A matrix from the solutions of
+`/p ψ = m ψ` to those of `/p' ψ' = m ψ'` that commutes with the reflections in two orthogonal unit
+vectors orthogonal to `p` is a multiple of `(/p' + m) (/p + m)`: the two reflections anticommute, so
+they act irreducibly on the two spin states. The converse is not claimed; it needs the two vectors
+to be orthogonal to `p'` as well. The condition `p'·p + m² ≠ 0` holds when both momenta are
+future-directed. -/
 theorem exists_eq_smul_diracMassShellNumerator_mul_of_commute_diracReflection
     {p p' e f : Vector 3} {m : ℝ} (hm : m ≠ 0) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
     (hpp' : ⟪p', p⟫ₘ + m ^ 2 ≠ 0) (he : ⟪e, e⟫ₘ = -1) (hf : ⟪f, f⟫ₘ = -1) (hef : ⟪e, f⟫ₘ = 0)
