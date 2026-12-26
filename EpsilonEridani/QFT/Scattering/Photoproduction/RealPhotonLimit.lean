@@ -45,6 +45,8 @@ identity `σ_L = -8π²α / (W² - M²) · F₁`, in which no factor `Q²` appea
 
 ## Main statements
 
+* `longitudinalPhotonCrossSection_eq_of_isF1F2Decomposition`: `σ_L` in terms of the structure
+  functions of a decomposed tensor.
 * `abs_longitudinalPhotonCrossSection_le`: for a conserved tensor, `Q² > 0` and a target with
   `M² ≥ 0`, above threshold, `|σ_L| ≤ 32π²|α| |W(p, p)| / (W² - M²)³ · Q²`. The coefficient of
   `Q²` depends on the kinematics only through `W² - M²` and on the tensor only through `W(p, p)`.
@@ -225,15 +227,25 @@ theorem abs_longitudinalPhotonCrossSection_le (hSymm : g.IsSymm) (hQ : 0 < K.Q2 
         field_simp
         ring
 
+/-- The longitudinal cross section of a tensor with structure functions `F₁` and `F₂ = (p·q) F₂c`:
+`σ_L = 8π²α / (W² - M²) · (F₂c (p_T · p_T) - F₁)` at every kinematic point with `Q² ≠ 0` and
+`p_T · p_T ≠ 0`. -/
+theorem longitudinalPhotonCrossSection_eq_of_isF1F2Decomposition {F1 F2c : ℝ}
+    (hW : IsF1F2Decomposition g K W F1 F2c) (hSymm : g.IsSymm) (hQ : K.Q2 g ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (α : ℝ) :
+    longitudinalPhotonCrossSection g K α W =
+      handFactor g K α * (F2c * g (pTransverse g K) (pTransverse g K) - F1) := by
+  rw [longitudinalPhotonCrossSection_apply, apply_pTransverse_self g K _ hSymm
+    ((q_sq_ne_zero_iff g K).2 hQ) F1 F2c hW]
+  field_simp
+
 /-- The conserved tensor with `F₂ = 0` has longitudinal cross section `-8π²α / (W² - M²) · F₁` at
 every kinematic point with `Q² ≠ 0` and `p_T · p_T ≠ 0`. -/
 theorem longitudinalPhotonCrossSection_fromF1F2_zero (hSymm : g.IsSymm) (hQ : K.Q2 g ≠ 0)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (α F1 : ℝ) :
     longitudinalPhotonCrossSection g K α (fromF1F2 g K F1 0) = -(handFactor g K α * F1) := by
-  rw [longitudinalPhotonCrossSection_apply, apply_pTransverse_self g K _ hSymm
-    ((q_sq_ne_zero_iff g K).2 hQ) F1 0 (fromF1F2_isDecomposition g K F1 0)]
-  field_simp
-  ring
+  simp only [longitudinalPhotonCrossSection_eq_of_isF1F2Decomposition
+    (fromF1F2_isDecomposition g K F1 0) hSymm hQ hTT, zero_mul, zero_sub, mul_neg]
 
 /-- **`F₂` in terms of the photoabsorption cross sections.** For `Q² ≠ 0`,
 
