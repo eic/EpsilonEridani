@@ -7,9 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-# Radial integrals in the plane
+# Radial integrals in the plane, and the area of the unit sphere in space
 
 The specialisation to the Euclidean plane of the polar-coordinate formulas over a set of radii
 `MeasureTheory.setIntegral_preimage_norm_fun_norm_addHaar` and
@@ -20,6 +21,10 @@ circle (`EuclideanSpace.setIntegral_preimage_norm_fun_norm_fin_two`), and the ra
 `EuclideanSpace.setIntegral_lt_norm_fun_norm_fin_two` and
 `EuclideanSpace.integrableOn_lt_norm_fun_norm_fin_two`, and the integral over a disc centred at
 the origin is `EuclideanSpace.setIntegral_ball_fun_norm_fin_two`.
+
+In three dimensions, the volume `4π / 3` of the unit ball
+(`EuclideanSpace.volume_real_ball_fin_three`) gives the total mass `4π` of the sphere measure
+`volume.toSphere` on the unit sphere (`EuclideanSpace.volume_toSphere_real_univ_fin_three`).
 -/
 
 public section
@@ -75,5 +80,12 @@ theorem integrableOn_lt_norm_fun_norm_fin_two {f : ℝ → F} {R : ℝ} (hR : 0 
       IntegrableOn (fun r ↦ r • f r) (Ioi R) := by
   have h := integrableOn_preimage_norm_fun_norm_fin_two (f := f) (measurableSet_Ioi (a := R))
   rwa [Ioi_inter_Ioi, max_eq_right hR] at h
+
+/-- The sphere measure `volume.toSphere` of the unit sphere in `ℝ³` has total mass `4π`. -/
+theorem volume_toSphere_real_univ_fin_three :
+    (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere.real univ = 4 * π := by
+  rw [Measure.toSphere_real_apply_univ, EuclideanSpace.volume_real_ball_fin_three _ zero_le_one]
+  simp only [finrank_euclideanSpace, Fintype.card_fin, Nat.cast_ofNat, one_pow, one_mul]
+  ring
 
 end EuclideanSpace
