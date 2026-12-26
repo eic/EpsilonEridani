@@ -215,7 +215,8 @@ private lemma ofReal_Gamma_mul_Gamma_mul_lintegral {a b h : ℝ} (hh : h = finra
           ENNReal.ofReal ((π / (t + s)) ^ h * exp (-(t * s / (t + s) * ‖w‖ ^ 2))) := by
         refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
         refine setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-        have hG := Gaussian.lintegral_exp_neg_mul_sq_norm_sub_mul (0 : E) w ht hs
+        have hG := Gaussian.lintegral_exp_neg_mul_sq_norm_sub_mul (0 : E) w
+          (add_pos (mem_Ioi.1 ht) (mem_Ioi.1 hs))
         simp only [sub_zero, zero_sub, norm_neg, neg_mul, mul_comm t (‖_‖ ^ 2),
           mul_comm s (‖_‖ ^ 2), ← hh] at hG
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hG]

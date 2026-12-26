@@ -63,6 +63,9 @@ its singularities and their cancellation.
 - `SmallX.abs_bfklBracket_le_left`, `SmallX.abs_bfklBracket_le_right`: the bracket of a
   colour-transparent amplitude, `α`-Hölder near the endpoint on the slices through the parent
   endpoints, is `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
+- `SmallX.abs_bfklBracket_le_one_add_rpow`: the bracket of an amplitude that grows at most like a
+  power `β ≥ 0` of the dipole size on those slices grows at most like the power `β` of the distance
+  to the quark.
 - `SmallX.abs_bfklBracket_le`, `SmallX.continuous_bfklBracket`: the bracket of an amplitude
   bounded, resp. continuous, on those slices is bounded, resp. continuous, in the emission point;
   `SmallX.measurable_bfklBracket` is the measurable version.
@@ -264,31 +267,9 @@ theorem abs_bfklBracket_le_right {C α : ℝ≥0} {x y z : EuclideanSpace ℝ (F
   rwa [show bfklBracket (fun a b ↦ N b a) y x z = bfklBracket N x y z by
     simp only [bfklBracket_def]; ring] at h
 
-/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
-endpoints are bounded by `B` is bounded by `3 B`. -/
-theorem abs_bfklBracket_le {B : ℝ} {x y : EuclideanSpace ℝ (Fin 2)} (hx : ∀ z, |N x z| ≤ B)
-    (hy : ∀ z, |N z y| ≤ B) (z : EuclideanSpace ℝ (Fin 2)) : |bfklBracket N x y z| ≤ 3 * B := by
-  have h₁ := abs_le.1 (hx z)
-  have h₂ := abs_le.1 (hy z)
-  have h₃ := abs_le.1 (hx y)
-  rw [bfklBracket_def, abs_le]
-  constructor <;> linarith
-
-/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
-endpoints are continuous is continuous in the emission point. -/
-theorem continuous_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Continuous (N x))
-    (hy : Continuous fun w ↦ N w y) : Continuous (bfklBracket N x y) :=
-  (hx.add hy).sub continuous_const
-
-/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
-endpoints are measurable is measurable in the emission point. -/
-theorem measurable_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Measurable (N x))
-    (hy : Measurable fun w ↦ N w y) : Measurable (bfklBracket N x y) :=
-  (hx.add hy).sub measurable_const
-
 /-- The bracket of an amplitude whose slices through the parent endpoints grow at most like the
 power `β ≥ 0` of the dipole size grows at most like the power `β` of the distance to the quark. -/
-private lemma abs_bfklBracket_le_one_add_rpow {B β : ℝ} (hβ : 0 ≤ β)
+theorem abs_bfklBracket_le_one_add_rpow {B β : ℝ} (hβ : 0 ≤ β)
     {x y : EuclideanSpace ℝ (Fin 2)} (hx : ∀ z, |N x z| ≤ B * (1 + ‖x - z‖) ^ β)
     (hy : ∀ z, |N z y| ≤ B * (1 + ‖z - y‖) ^ β) (z : EuclideanSpace ℝ (Fin 2)) :
     |bfklBracket N x y z| ≤ 3 * (B * (1 + ‖x - y‖) ^ β) * (1 + ‖x - z‖) ^ β := by
@@ -306,6 +287,24 @@ private lemma abs_bfklBracket_le_one_add_rpow {B β : ℝ} (hβ : 0 ≤ β)
   have h₃ := abs_le.1 ((hx y).trans (hsize (norm_nonneg _) (by linarith [norm_nonneg (x - z)])))
   rw [bfklBracket_def, abs_le]
   constructor <;> linarith
+
+/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
+endpoints are bounded by `B` is bounded by `3 B`. -/
+theorem abs_bfklBracket_le {B : ℝ} {x y : EuclideanSpace ℝ (Fin 2)} (hx : ∀ z, |N x z| ≤ B)
+    (hy : ∀ z, |N z y| ≤ B) (z : EuclideanSpace ℝ (Fin 2)) : |bfklBracket N x y z| ≤ 3 * B := by
+  simpa using abs_bfklBracket_le_one_add_rpow le_rfl (by simpa using hx) (by simpa using hy) z
+
+/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
+endpoints are continuous is continuous in the emission point. -/
+theorem continuous_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Continuous (N x))
+    (hy : Continuous fun w ↦ N w y) : Continuous (bfklBracket N x y) :=
+  (hx.add hy).sub continuous_const
+
+/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
+endpoints are measurable is measurable in the emission point. -/
+theorem measurable_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Measurable (N x))
+    (hy : Measurable fun w ↦ N w y) : Measurable (bfklBracket N x y) :=
+  (hx.add hy).sub measurable_const
 
 /-! ### Integrability of the BFKL integrand -/
 

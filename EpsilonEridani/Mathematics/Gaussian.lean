@@ -31,7 +31,7 @@ Gaussian integral `∫ exp (-b ‖y‖²) = π / b` on the plane, from which
 `integral_gaussianProfile_mul_gaussianProfile` computes the overlap of two profiles.
 
 In any finite dimension, `lintegral_exp_neg_mul_sq_norm_sub_mul` integrates the product of two
-Gaussians with arbitrary centres and rates, as a lower integral.
+Gaussians with arbitrary centres and rates of positive sum, as a lower integral.
 
 Gaussians of this shape are the standard model of a smooth localised profile: in parton physics
 they model transverse profiles, from the transverse separation of two partons in a hadron to the
@@ -125,12 +125,11 @@ theorem integrable_isotropicDensity (m R : ℝ) : Integrable (isotropicDensity (
 
 /-- The integral of a product of two Gaussians with centres `x` and `y` and rates `t` and `s`:
 `∫ exp (-t ‖z - x‖²) exp (-s ‖z - y‖²) dz = (π / (t + s)) ^ (n / 2) exp (-(t s / (t + s)) ‖x - y‖²)`
-with `n = finrank ℝ V`, as a lower integral. -/
-theorem lintegral_exp_neg_mul_sq_norm_sub_mul (x y : V) {t s : ℝ} (ht : 0 < t) (hs : 0 < s) :
+with `n = finrank ℝ V`, as a lower integral. Only the sum of the rates has to be positive. -/
+theorem lintegral_exp_neg_mul_sq_norm_sub_mul (x y : V) {t s : ℝ} (hts : 0 < t + s) :
     ∫⁻ z : V, ENNReal.ofReal (exp (-t * ‖z - x‖ ^ 2) * exp (-s * ‖z - y‖ ^ 2)) =
       ENNReal.ofReal ((π / (t + s)) ^ (Module.finrank ℝ V / 2 : ℝ) *
         exp (-(t * s / (t + s)) * ‖x - y‖ ^ 2)) := by
-  have hts : 0 < t + s := add_pos ht hs
   -- Complete the square about the weighted midpoint `x + (s / (t + s)) (y - x)`.
   have hsq (z : V) : exp (-t * ‖z - x‖ ^ 2) * exp (-s * ‖z - y‖ ^ 2) =
       exp (-(t + s) * ‖z - (x + (s / (t + s)) • (y - x))‖ ^ 2) *
