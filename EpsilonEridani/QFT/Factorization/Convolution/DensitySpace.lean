@@ -132,6 +132,7 @@ theorem MellinDisConvergent.coeFn_toDensitySpace (hf : MellinDisConvergent f σ)
   exact Integrable.coeFn_toL1 _
 
 /-- Two densities have the same class exactly when they agree almost everywhere on `(0, 1]`. -/
+@[simp]
 theorem MellinDisConvergent.toDensitySpace_eq_iff (hf : MellinDisConvergent f σ)
     (hg : MellinDisConvergent g σ) :
     hf.toDensitySpace = hg.toDensitySpace ↔ f =ᵐ[volume.restrict (Ioc 0 1)] g := by
@@ -144,19 +145,34 @@ theorem DensitySpace.toDensitySpace_coeFn (f : DensitySpace σ) (hf : MellinDisC
     hf.toDensitySpace = f :=
   Integrable.toL1_coeFn f _
 
+/-- The class of the zero density is zero. -/
+@[simp]
+theorem MellinDisConvergent.toDensitySpace_zero (h : MellinDisConvergent (fun _ => (0 : ℝ)) σ) :
+    h.toDensitySpace = 0 :=
+  (integrable_momentMeasure_iff.2 h).toL1_zero
+
 /-- The class of a sum is the sum of the classes. -/
+@[simp]
 theorem MellinDisConvergent.toDensitySpace_add (hf : MellinDisConvergent f σ)
     (hg : MellinDisConvergent g σ) :
     (hf.add hg).toDensitySpace = hf.toDensitySpace + hg.toDensitySpace :=
   Integrable.toL1_add f g _ _
 
+/-- The class of a negation is the negation of the class. -/
+@[simp]
+theorem MellinDisConvergent.toDensitySpace_neg (hf : MellinDisConvergent f σ) :
+    hf.neg.toDensitySpace = -hf.toDensitySpace :=
+  Integrable.toL1_neg f _
+
 /-- The class of a difference is the difference of the classes. -/
+@[simp]
 theorem MellinDisConvergent.toDensitySpace_sub (hf : MellinDisConvergent f σ)
     (hg : MellinDisConvergent g σ) :
     (hf.sub hg).toDensitySpace = hf.toDensitySpace - hg.toDensitySpace :=
   Integrable.toL1_sub f g _ _
 
 /-- The class of a scalar multiple is the scalar multiple of the class. -/
+@[simp]
 theorem MellinDisConvergent.toDensitySpace_const_mul (hf : MellinDisConvergent f σ) (c : ℝ) :
     (hf.const_mul c).toDensitySpace = c • hf.toDensitySpace :=
   Integrable.toL1_smul f _ c
