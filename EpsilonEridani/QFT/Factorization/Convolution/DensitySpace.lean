@@ -38,7 +38,8 @@ eigenvalue `M[K](N)`.
 * `DensitySpace.ext_mellinL`: an element is determined by its transforms on the line `Re N = σ`.
 * `mellinL_mellinConvL`: `M[K ⊗ f](N) = M[K](N) M[f](N)`.
 * `norm_mellinConvL_le`: the norm of `f ↦ K ⊗ f` is at most `∫₀¹ x ^ (σ - 1) |K x| dx`.
-* `DensitySpace.dense_contDiff`: for `0 < σ` the smooth functions of compact support are dense.
+* `DensitySpace.dense_hasCompactSupport_contDiff`: for `0 < σ` the smooth functions of compact
+  support are dense.
 -/
 
 public section
@@ -58,6 +59,12 @@ variable {f g K : ℝ → ℝ} {σ : ℝ} {N : ℂ}
 Mellin transform at the real index `σ`. -/
 def momentMeasure (σ : ℝ) : Measure ℝ :=
   (volume.restrict (Ioc 0 1)).withDensity fun x => ENNReal.ofReal (x ^ (σ - 1))
+
+/-- Defining equation of `momentMeasure`. -/
+theorem momentMeasure_def (σ : ℝ) :
+    momentMeasure σ =
+      (volume.restrict (Ioc 0 1)).withDensity fun x => ENNReal.ofReal (x ^ (σ - 1)) :=
+  (rfl)
 
 /-- A function is integrable against `x ^ (σ - 1) dx` on `(0, 1]` exactly when its Mellin transform
 converges at `σ`. -/
@@ -135,7 +142,7 @@ theorem MellinDisConvergent.norm_toDensitySpace (hf : MellinDisConvergent f σ) 
 
 /-- For `0 < σ` the classes of smooth functions of compact support are dense in
 `DensitySpace σ`. -/
-theorem DensitySpace.dense_contDiff (hσ : 0 < σ) :
+theorem DensitySpace.dense_hasCompactSupport_contDiff (hσ : 0 < σ) :
     Dense {f : DensitySpace σ | ∃ g : ℝ → ℝ, f =ᵐ[volume.restrict (Ioc 0 1)] g ∧
       HasCompactSupport g ∧ ContDiff ℝ ∞ g} := by
   have := isFiniteMeasure_momentMeasure hσ
@@ -214,6 +221,7 @@ theorem coeFn_mellinConvL (hK : MellinDisConvergent K σ) (f : DensitySpace σ) 
   (hK.mellinConv (f.mellinDisConvergent (by simp))).coeFn_toDensitySpace
 
 /-- The operator `mellinConvL` sends the class of `f` to the class of `K ⊗ f`. -/
+@[simp]
 theorem mellinConvL_toDensitySpace (hK : MellinDisConvergent K σ) (hf : MellinDisConvergent f σ) :
     mellinConvL hK hf.toDensitySpace = (hK.mellinConv hf).toDensitySpace := by
   refine Lp.ext (ae_momentMeasure σ ▸ (coeFn_mellinConvL hK _).trans ?_)

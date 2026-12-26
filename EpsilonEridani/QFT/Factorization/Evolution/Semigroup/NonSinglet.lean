@@ -64,12 +64,10 @@ variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 (`pairing_pqq`). -/
 private def pqqReal (z : ℝ) : ℝ := c.cF * ((1 + z ^ 2) / (1 - z))
 
-private theorem measurable_pqqReal : Measurable (pqqReal c) := by
-  unfold pqqReal
-  fun_prop
-
-private theorem pqqReal_nonneg (hc : 0 ≤ c.cF) : ∀ z ∈ Ioc (0 : ℝ) 1, 0 ≤ pqqReal c z :=
-  fun z hz => mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
+private theorem ae_pqqReal_nonneg (hc : 0 ≤ c.cF) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ pqqReal c z :=
+  (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
+    mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
 
 private theorem integrableOn_pqqReal_mul :
     IntegrableOn (fun z => pqqReal c z * (1 - z)) (Ioc 0 1) := by
@@ -144,7 +142,7 @@ private theorem integral_pqqReal_mul_cpow_sub_one (hN : 0 < N.re) :
 contraction semigroup `S τ = exp (τ P_qq ⊗)` on `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`,
 which solves the evolution equation `∂_τ f = P_qq ⊗ f` in the integrated coupling `τ`. -/
 def nonSingletSemigroup (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ) : ContractionSemigroup (DensitySpace σ) :=
-  plusSemigroup (measurable_pqqReal c) (pqqReal_nonneg c hc) (integrableOn_pqqReal_mul c) hσ
+  plusSemigroup (ae_pqqReal_nonneg c hc) (integrableOn_pqqReal_mul c) hσ
 
 variable (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ)
 

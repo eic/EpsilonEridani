@@ -16,19 +16,19 @@ import TauCeti.Analysis.Normed.Operator.Mul
 /-!
 # The evolution semigroup of a plus distribution
 
-Let `K` be a non-negative kernel on `(0, 1]` with `K z (1 - z)` integrable, singular at `z = 1`
-like the unregularised splitting kernel `(1 + z²) / (1 - z)`. Convolution with the plus distribution
-`[K]₊` is an unbounded operator on the space `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`. This
-file shows that for `1 ≤ σ` it generates a strongly continuous contraction semigroup, so that the
-evolution equation `∂_t f = [K]₊ ⊗ f` is solved on densities, and that the Mellin transform
-diagonalises the semigroup and its generator.
+Let `K` be an almost everywhere non-negative kernel on `(0, 1]` with `K z (1 - z)` integrable. The
+kernel may be singular at `z = 1`, like the unregularised splitting kernel `(1 + z²) / (1 - z)`, and
+convolution with the plus distribution `[K]₊` is then potentially an unbounded operator on the space
+`DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`. This file shows that for `1 ≤ σ` it generates a
+strongly continuous contraction semigroup, so that the evolution equation `∂_t f = [K]₊ ⊗ f` is
+solved on densities, and that the Mellin transform diagonalises the semigroup and its generator.
 
 The physical reason is the probabilistic form of the evolution. Cut off at a distance `ε` from the
 endpoint, `[K]₊ ⊗ f` is the gain `K_ε ⊗ f` from emissions minus the loss `(∫ K_ε) f`. As
 `z ^ (σ - 1) ≤ 1`, the gain operator has norm at most `∫ K_ε`, the loss rate, so the cut-off
 evolution is a contraction for every `ε`. On densities for which the double integral of `[K]₊ ⊗ f`
 converges absolutely the cut-off generators converge as `ε → 0`, and
-`TauCeti.Semigroups.commutingLimitSemigroup` gives the limit of the evolutions.
+`EpsilonEridani.commutingLimitSemigroup` gives the limit of the evolutions.
 
 ## Main definitions
 
@@ -69,14 +69,32 @@ variable {K g : ℝ → ℝ} {σ : ℝ} {N : ℂ}
 /-- The kernel `K` cut off at the distance `1 / (n + 1)` from the endpoint `z = 1`. -/
 private def cutoff (K : ℝ → ℝ) (n : ℕ) : ℝ → ℝ := (Iic (1 - 1 / ((n : ℝ) + 1))).indicator K
 
-private theorem cutoff_nonneg (hK0 : ∀ z ∈ Ioc (0 : ℝ) 1, 0 ≤ K z) (n : ℕ) {z : ℝ}
-    (hz : z ∈ Ioc (0 : ℝ) 1) : 0 ≤ cutoff K n z :=
-  indicator_apply_nonneg fun _ => hK0 z hz
+private theorem cutoff_of_le (K : ℝ → ℝ) {n : ℕ} {z : ℝ} (hz : z ≤ 1 - 1 / ((n : ℝ) + 1)) :
+    cutoff K n z = K z :=
+  indicator_of_mem (mem_Iic.2 hz) K
 
-private theorem mellinDisConvergent_cutoff (hKm : Measurable K)
+private theorem cutoff_of_lt (K : ℝ → ℝ) {n : ℕ} {z : ℝ} (hz : 1 - 1 / ((n : ℝ) + 1) < z) :
+    cutoff K n z = 0 :=
+  indicator_of_notMem (notMem_Iic.2 hz) K
+
+private theorem ae_cutoff_nonneg (hK0 : ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ K z) (n : ℕ) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ cutoff K n z :=
+  hK0.mono fun _ hz => indicator_apply_nonneg fun _ => hz
+
+/-- Integrability of `K z (1 - z)` on `(0, 1]` makes `K` almost everywhere measurable there. -/
+private theorem aestronglyMeasurable_of_integrableOn_mul_one_sub
+    (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) :
+    AEStronglyMeasurable K (volume.restrict (Ioc 0 1)) := by
+  refine (aestronglyMeasurable_fun_smul_iff₀ (c := fun z : ℝ => 1 - z) (by fun_prop) ?_).1
+    (by simpa only [smul_eq_mul, mul_comm] using hK.aestronglyMeasurable)
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
+  exact sub_ne_zero.2 hz.symm
+
+private theorem mellinDisConvergent_cutoff
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (hσ : 1 ≤ σ) (n : ℕ) :
     MellinDisConvergent (cutoff K n) σ := by
-  have hm : Measurable (cutoff K n) := hKm.indicator measurableSet_Iic
+  have hm : AEStronglyMeasurable (cutoff K n) (volume.restrict (Ioc 0 1)) :=
+    (aestronglyMeasurable_of_integrableOn_mul_one_sub hK).indicator measurableSet_Iic
   refine mellinDisConvergent_iff_integrableOn_rpow_mul.2 ?_
   refine (hK.norm.const_mul ((n : ℝ) + 1)).mono' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
@@ -85,27 +103,27 @@ private theorem mellinDisConvergent_cutoff (hKm : Measurable K)
     Real.norm_of_nonneg (sub_nonneg.2 hz.2)]
   refine (mul_le_of_le_one_left (norm_nonneg _)
     (Real.rpow_le_one hz.1.le hz.2 (sub_nonneg.2 hσ))).trans ?_
-  by_cases hzn : z ≤ 1 - 1 / ((n : ℝ) + 1)
+  rcases le_or_gt z (1 - 1 / ((n : ℝ) + 1)) with hzn | hzn
   · have h1 : 1 ≤ ((n : ℝ) + 1) * (1 - z) := by
       have : 1 / ((n : ℝ) + 1) ≤ 1 - z := by linarith
       rwa [div_le_iff₀' hn] at this
-    rw [cutoff, indicator_of_mem (mem_Iic.2 hzn)]
+    rw [cutoff_of_le K hzn]
     nlinarith [norm_nonneg (K z)]
-  · rw [cutoff, indicator_of_notMem (by simpa using hzn), norm_zero]
+  · rw [cutoff_of_lt K hzn, norm_zero]
     exact mul_nonneg hn.le (mul_nonneg (norm_nonneg _) (sub_nonneg.2 hz.2))
 
-private theorem integrableOn_cutoff (hKm : Measurable K)
+private theorem integrableOn_cutoff
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (n : ℕ) :
     IntegrableOn (cutoff K n) (Ioc 0 1) := by
   simpa using mellinDisConvergent_iff_integrableOn_rpow_mul.1
-    (mellinDisConvergent_cutoff hKm hK le_rfl n)
+    (mellinDisConvergent_cutoff hK le_rfl n)
 
 /-- The regularised generator `f ↦ K_n ⊗ f - (∫₀¹ K_n) f`, which is convolution with the plus
 functional of the kernel `K_n` cut off at `z = 1`. -/
-private def cutoffGenerator (hKm : Measurable K)
+private def cutoffGenerator
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (hσ : 1 ≤ σ) (n : ℕ) :
     DensitySpace σ →L[ℝ] DensitySpace σ :=
-  mellinConvL (mellinDisConvergent_cutoff hKm hK hσ n) -
+  mellinConvL (mellinDisConvergent_cutoff hK hσ n) -
     (∫ z in Ioc (0 : ℝ) 1, cutoff K n z) • 1
 
 /-- If the Mellin transform at `N` diagonalises a bounded operator with eigenvalue `κ`, then it
@@ -118,16 +136,16 @@ private theorem mellinL_exp {A : DensitySpace σ →L[ℝ] DensitySpace σ} {κ 
   simpa only [ContinuousLinearMap.comp_apply, TauCeti.exp_mulLeft_apply,
     ← Complex.exp_eq_exp_ℂ] using h
 
-variable (hKm : Measurable K) (hK0 : ∀ z ∈ Ioc (0 : ℝ) 1, 0 ≤ K z)
+variable (hK0 : ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ K z)
   (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (hσ : 1 ≤ σ)
 
 private theorem mellinL_cutoffGenerator (n : ℕ) (hN : σ ≤ N.re) (f : DensitySpace σ) :
-    mellinL hN (cutoffGenerator hKm hK hσ n f) =
+    mellinL hN (cutoffGenerator hK hσ n f) =
       (mellinDis (cutoff K n) N - ∫ z in Ioc (0 : ℝ) 1, cutoff K n z) * mellinL hN f := by
   simp [cutoffGenerator, sub_mul]
 
 private theorem commute_cutoffGenerator (m n : ℕ) :
-    Commute (cutoffGenerator hKm hK hσ m) (cutoffGenerator hKm hK hσ n) := by
+    Commute (cutoffGenerator hK hσ m) (cutoffGenerator hK hσ n) := by
   ext1 f
   refine DensitySpace.ext_mellinL fun N hN => ?_
   simp only [mul_apply_eq_comp, mellinL_cutoffGenerator]
@@ -135,19 +153,18 @@ private theorem commute_cutoffGenerator (m n : ℕ) :
 
 include hK0 in
 private theorem norm_exp_smul_cutoffGenerator_le (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
-    ‖exp (t • cutoffGenerator hKm hK hσ n)‖ ≤ 1 := by
+    ‖exp (t • cutoffGenerator hK hσ n)‖ ≤ 1 := by
   let : NormedAlgebra ℚ (DensitySpace σ →L[ℝ] DensitySpace σ) := .restrictScalars ℚ ℝ _
-  set B := mellinConvL (mellinDisConvergent_cutoff hKm hK hσ n)
+  set B := mellinConvL (mellinDisConvergent_cutoff hK hσ n)
   set κ := ∫ z in Ioc (0 : ℝ) 1, cutoff K n z with hκ
   have hB : ‖B‖ ≤ κ := by
-    refine (norm_mellinConvL_le _).trans (setIntegral_mono_on ?_ (integrableOn_cutoff hKm hK n)
-      measurableSet_Ioc fun z hz => ?_)
-    · simpa using mellinDisConvergent_iff_integrableOn_rpow_mul.1
-        (mellinDisConvergent_cutoff hKm hK hσ n).abs
-    · rw [abs_of_nonneg (cutoff_nonneg hK0 n hz)]
-      exact mul_le_of_le_one_left (cutoff_nonneg hK0 n hz)
-        (Real.rpow_le_one hz.1.le hz.2 (sub_nonneg.2 hσ))
-  have h : t • cutoffGenerator hKm hK hσ n = t • B + (-(t * κ)) • 1 := by
+    refine (norm_mellinConvL_le _).trans (integral_mono_ae ?_ (integrableOn_cutoff hK n) ?_)
+    · simpa using (mellinDisConvergent_iff_integrableOn_rpow_mul.1
+        (mellinDisConvergent_cutoff hK hσ n).abs).integrable
+    · filter_upwards [ae_cutoff_nonneg hK0 n, ae_restrict_mem measurableSet_Ioc] with z hKz hz
+      rw [abs_of_nonneg hKz]
+      exact mul_le_of_le_one_left hKz (Real.rpow_le_one hz.1.le hz.2 (sub_nonneg.2 hσ))
+  have h : t • cutoffGenerator hK hσ n = t • B + (-(t * κ)) • 1 := by
     rw [cutoffGenerator]
     module
   rw [h, exp_add_real_smul_one, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
@@ -162,12 +179,12 @@ private theorem norm_exp_smul_cutoffGenerator_le (n : ℕ) {t : ℝ} (ht : 0 ≤
 
 /-- On a density whose plus-convolution integrand is integrable over `z`, the cut-off convolution
 is the plus-functional pairing with the cut-off kernel. -/
-private theorem mellinConv_cutoff_sub (hKm : Measurable K)
+private theorem mellinConv_cutoff_sub
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (n : ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
     (h : IntegrableOn (fun z => K z * (mellinTestFunction g x z - g x)) (Ioc 0 1)) :
     mellinConv (cutoff K n) g x - (∫ z in Ioc (0 : ℝ) 1, cutoff K n z) * g x =
       ∫ z in Ioc (0 : ℝ) 1, cutoff K n z * (mellinTestFunction g x z - g x) := by
-  have hc := (integrableOn_cutoff hKm hK n).mul_const (g x)
+  have hc := (integrableOn_cutoff hK n).mul_const (g x)
   have h1 : IntegrableOn (fun z => cutoff K n z * (mellinTestFunction g x z - g x)) (Ioc 0 1) := by
     refine (h.indicator (measurableSet_Iic (a := 1 - 1 / ((n : ℝ) + 1)))).congr_fun
       (fun z _ => ?_) measurableSet_Ioc
@@ -184,24 +201,24 @@ private theorem mellinConv_cutoff_sub (hKm : Measurable K)
 whose plus-convolution integrand is absolutely integrable on the unit square. -/
 private theorem tendsto_cutoffGenerator (hg : MellinDisConvergent g σ)
     (hint : IntegrableOn (plusConvolveIntegrand K g σ) (Ioc 0 1 ×ˢ Ioc 0 1)) :
-    Tendsto (fun n => cutoffGenerator hKm hK hσ n hg.toDensitySpace) atTop
+    Tendsto (fun n => cutoffGenerator hK hσ n hg.toDensitySpace) atTop
       (𝓝 (mellinDisConvergent_convolve_plusFunctional hint).toDensitySpace) := by
   -- The remainder is the part of the double integral beyond the cut-off.
   let R (n : ℕ) : ℝ × ℝ → ℂ :=
     {p | 1 - 1 / ((n : ℝ) + 1) < p.2}.indicator (plusConvolveIntegrand K g σ)
   have hR (n : ℕ) : IntegrableOn (R n) (Ioc 0 1 ×ˢ Ioc 0 1) :=
     hint.indicator (measurableSet_lt measurable_const measurable_snd)
-  have hle (n : ℕ) : ‖cutoffGenerator hKm hK hσ n hg.toDensitySpace -
+  have hle (n : ℕ) : ‖cutoffGenerator hK hσ n hg.toDensitySpace -
       (mellinDisConvergent_convolve_plusFunctional hint).toDensitySpace‖ ≤
         ∫ p in Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1, ‖R n p‖ := by
-    have hKn := mellinDisConvergent_cutoff hKm hK hσ n
+    have hKn := mellinDisConvergent_cutoff hK hσ n
     have hA := (hKn.mellinConv hg).sub (hg.const_mul (∫ z in Ioc (0 : ℝ) 1, cutoff K n z))
     have hD := hA.sub (mellinDisConvergent_convolve_plusFunctional hint)
     have hRn := (hR n).norm
     rw [Measure.volume_eq_prod, ← Measure.prod_restrict] at hRn
     have hF := hint
     rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at hF
-    have heq : cutoffGenerator hKm hK hσ n hg.toDensitySpace -
+    have heq : cutoffGenerator hK hσ n hg.toDensitySpace -
         (mellinDisConvergent_convolve_plusFunctional hint).toDensitySpace = hD.toDensitySpace := by
       rw [hA.toDensitySpace_sub (mellinDisConvergent_convolve_plusFunctional hint),
         (hKn.mellinConv hg).toDensitySpace_sub (hg.const_mul _),
@@ -220,7 +237,7 @@ private theorem tendsto_cutoffGenerator (hg : MellinDisConvergent g σ)
         (hsec.const_mul ((x : ℂ) ^ ((σ : ℂ) - 1))⁻¹).re
     have hnorm : x ^ (σ - 1) = ‖(x : ℂ) ^ ((σ : ℂ) - 1)‖ := by
       simp [Complex.norm_cpow_eq_rpow_re_of_pos hx.1]
-    rw [mellinConv_cutoff_sub hKm hK n hx hsec', hnorm, ← Real.norm_eq_abs, ← Complex.norm_real,
+    rw [mellinConv_cutoff_sub hK n hx hsec', hnorm, ← Real.norm_eq_abs, ← Complex.norm_real,
       ← norm_mul, Complex.ofReal_sub, mul_sub, cpow_mul_convolve_plusFunctional K hx]
     have hRx : IntegrableOn (fun z => R n (x, z)) (Ioc 0 1) :=
       hsec.indicator (measurableSet_lt measurable_const measurable_id)
@@ -231,13 +248,11 @@ private theorem tendsto_cutoffGenerator (hg : MellinDisConvergent g σ)
       rw [← integral_sub hsec hRx, ← integral_complex_ofReal, ← integral_const_mul]
       refine integral_congr_ae (Eventually.of_forall fun z => ?_)
       dsimp only
-      by_cases hz : 1 - 1 / ((n : ℝ) + 1) < z
-      · rw [show R n (x, z) = _ from indicator_of_mem (by exact hz) _,
-          show cutoff K n z = 0 from indicator_of_notMem (by simpa using hz) _]
-        simp
-      · rw [show R n (x, z) = 0 from indicator_of_notMem (by exact hz) _,
-          show cutoff K n z = K z from indicator_of_mem (not_lt.1 hz) _,
+      rcases le_or_gt z (1 - 1 / ((n : ℝ) + 1)) with hz | hz
+      · simp only [R, indicator_apply, mem_ofPred_eq, hz.not_gt, ↓reduceIte, cutoff_of_le K hz,
           plusConvolveIntegrand_apply, sub_zero]
+      · simp only [R, indicator_apply, mem_ofPred_eq, hz, ↓reduceIte, cutoff_of_lt K hz, zero_mul,
+          Complex.ofReal_zero, mul_zero, sub_self]
     rw [hcut, sub_sub_cancel_left, norm_neg]
     exact norm_integral_le_integral_norm _
   have hlim : Tendsto (fun n => ∫ p in Ioc (0 : ℝ) 1 ×ˢ Ioc (0 : ℝ) 1, ‖R n p‖) atTop (𝓝 0) := by
@@ -252,10 +267,8 @@ private theorem tendsto_cutoffGenerator (hg : MellinDisConvergent g σ)
     rcases hp.2.2.lt_or_eq with h1 | h1
     · filter_upwards [(tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const
         (sub_pos.2 h1)] with n hn
-      have hnp : p ∉ {p : ℝ × ℝ | 1 - 1 / ((n : ℝ) + 1) < p.2} := by
-        simp only [mem_ofPred_eq, not_lt]
-        linarith
-      rw [show R n p = 0 from indicator_of_notMem hnp _, norm_zero]
+      have hnp : ¬ 1 - 1 / ((n : ℝ) + 1) < p.2 := by linarith
+      simp only [R, indicator_apply, mem_ofPred_eq, hnp, ↓reduceIte, norm_zero]
     · refine Eventually.of_forall fun n => ?_
       -- At `z = 1` the integrand vanishes.
       have : plusConvolveIntegrand K g σ p = 0 := by
@@ -266,11 +279,12 @@ private theorem tendsto_cutoffGenerator (hg : MellinDisConvergent g σ)
 
 /-- Lipschitz densities satisfy the hypothesis of `tendsto_cutoffGenerator`. -/
 private theorem integrableOn_plusConvolveIntegrand_of_lipschitzWith {L : ℝ≥0}
-    (hKm : Measurable K) (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1))
+    (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1))
     (hg : LipschitzWith L g) (hN : 1 ≤ N.re) :
     IntegrableOn (plusConvolveIntegrand K g N) (Ioc 0 1 ×ˢ Ioc 0 1) := by
-  refine integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith (α := 0) hKm
+  refine integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith (α := 0)
     hg.lipschitzOnWith (fun x _ => by simp) (by linarith) ?_
+  have hKm := aestronglyMeasurable_of_integrableOn_mul_one_sub hK
   refine (hK.norm.const_mul 2).mono' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
   have h0 := Real.rpow_nonneg hz.1.le (N.re - 1)
@@ -283,18 +297,18 @@ private theorem integrableOn_plusConvolveIntegrand_of_lipschitzWith {L : ℝ≥0
 private theorem exists_tendsto_cutoffGenerator (f : DensitySpace σ)
     (hf : f ∈ {f : DensitySpace σ | ∃ g : ℝ → ℝ, f =ᵐ[volume.restrict (Ioc 0 1)] g ∧
       HasCompactSupport g ∧ ContDiff ℝ ∞ g}) :
-    ∃ h, Tendsto (fun n => cutoffGenerator hKm hK hσ n f) atTop (𝓝 h) := by
+    ∃ h, Tendsto (fun n => cutoffGenerator hK hσ n f) atTop (𝓝 h) := by
   obtain ⟨g, hfg, hgc, hgs⟩ := hf
   obtain ⟨L, hL⟩ := hgs.lipschitzWith_of_hasCompactSupport hgc (by simp)
   have hg : MellinDisConvergent g σ :=
     (mellinDisConvergent_congr_ae hfg).1 (f.mellinDisConvergent (by simp))
   have hfg' : f = hg.toDensitySpace :=
     Lp.ext (ae_momentMeasure σ ▸ hfg.trans hg.coeFn_toDensitySpace.symm)
-  exact hfg' ▸ ⟨_, tendsto_cutoffGenerator hKm hK hσ hg
-    (integrableOn_plusConvolveIntegrand_of_lipschitzWith hKm hK hL (by simpa using hσ))⟩
+  exact hfg' ▸ ⟨_, tendsto_cutoffGenerator hK hσ hg
+    (integrableOn_plusConvolveIntegrand_of_lipschitzWith hK hL (by simpa using hσ))⟩
 
 /-- The eigenvalues of the regularised generators converge to the moment of `[K]₊`. -/
-private theorem tendsto_mellinDis_cutoff_sub (hKm : Measurable K)
+private theorem tendsto_mellinDis_cutoff_sub
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1)) (hN : 1 ≤ N.re) :
     Tendsto (fun n => mellinDis (cutoff K n) N - ∫ z in Ioc (0 : ℝ) 1, cutoff K n z) atTop
       (𝓝 (∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1))) := by
@@ -310,38 +324,39 @@ private theorem tendsto_mellinDis_cutoff_sub (hKm : Measurable K)
     simp at this
     linarith
   have hint (M : ℂ) (hM : 1 ≤ M.re) :=
-    integrableOn_plusConvolveIntegrand_of_lipschitzWith (N := M) hKm hK
+    integrableOn_plusConvolveIntegrand_of_lipschitzWith (N := M) hK
       (LipschitzWith.const (1 : ℝ)) hM
   have h := ((mellinL (σ := 1) hN).continuous.tendsto _).comp
-    (tendsto_cutoffGenerator hKm hK le_rfl (h1 _ (by simp)) (hint _ (by simp)))
+    (tendsto_cutoffGenerator hK le_rfl (h1 _ (by simp)) (hint _ (by simp)))
   simp only [Function.comp_def, mellinL_cutoffGenerator, mellinL_toDensitySpace,
     mellinDis_convolve_plusFunctional (h1 N hN) (hint N hN)] at h
   simpa [mul_div_cancel_right₀ _ hM1] using h.div_const (mellinDis (fun _ => 1) N)
 
 /-! ### The semigroup generated by a plus distribution -/
 
-/-- **The evolution semigroup of a plus distribution.** For a non-negative measurable kernel `K` on
-`(0, 1]` with `K z (1 - z)` integrable, and `1 ≤ σ`, the contraction semigroup
+/-- **The evolution semigroup of a plus distribution.** For a kernel `K` non-negative almost
+everywhere on `(0, 1]` with `K z (1 - z)` integrable, and `1 ≤ σ`, the contraction semigroup
 `S t = exp (t [K]₊ ⊗)` on `DensitySpace σ`, which solves the evolution equation
 `∂_t f = [K]₊ ⊗ f`. Its generator is identified in `mem_graph_generator_plusSemigroup_iff` and
 `toDensitySpace_mem_graph_generator_plusSemigroup`. -/
 def plusSemigroup : ContractionSemigroup (DensitySpace σ) :=
-  commutingLimitSemigroup (fun m n => commute_cutoffGenerator hKm hK hσ m n)
-    (fun n _ => norm_exp_smul_cutoffGenerator_le hKm hK0 hK hσ n)
-    (DensitySpace.dense_contDiff (zero_lt_one.trans_le hσ))
-    (exists_tendsto_cutoffGenerator hKm hK hσ)
+  commutingLimitSemigroup
+    (Eventually.of_forall fun p => commute_cutoffGenerator hK hσ p.1 p.2)
+    (Eventually.of_forall fun n _ => norm_exp_smul_cutoffGenerator_le hK0 hK hσ n)
+    (DensitySpace.dense_hasCompactSupport_contDiff (zero_lt_one.trans_le hσ))
+    (exists_tendsto_cutoffGenerator hK hσ)
 
 /-- **The moment-space solution.** The Mellin transform of the evolved density is
 `M[S t f](N) = exp (t κ(N)) M[f](N)`, with `κ(N) = ∫₀¹ K z (z ^ (N - 1) - 1) dz` the moment of
 `[K]₊`, at every index with `σ ≤ Re N`. -/
 @[simp]
 theorem mellinL_plusSemigroup (hN : σ ≤ N.re) (t : ℝ≥0) (f : DensitySpace σ) :
-    mellinL hN (plusSemigroup hKm hK0 hK hσ t f) =
+    mellinL hN (plusSemigroup hK0 hK hσ t f) =
       Complex.exp (t * ∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) * mellinL hN f := by
   refine tendsto_nhds_unique (((mellinL hN).continuous.tendsto _).comp
     (tendsto_commutingLimitSemigroup _ _ _ _ t f)) ?_
   refine (((Complex.continuous_exp.tendsto _).comp
-    ((tendsto_mellinDis_cutoff_sub hKm hK (hσ.trans hN)).const_mul (t : ℂ))).mul_const _).congr
+    ((tendsto_mellinDis_cutoff_sub hK (hσ.trans hN)).const_mul (t : ℂ))).mul_const _).congr
       fun n => ?_
   refine (mellinL_exp hN (κ := t * (mellinDis (cutoff K n) N -
     ∫ z in Ioc (0 : ℝ) 1, cutoff K n z)) (fun g => ?_) f).symm
@@ -351,7 +366,7 @@ theorem mellinL_plusSemigroup (hN : σ ≤ N.re) (t : ℝ≥0) (f : DensitySpace
 the generator `A` of the evolution semigroup of `[K]₊`, that is `h = A f`,
 `M[h](N) = κ(N) M[f](N)` at every index with `σ ≤ Re N`. -/
 theorem mellinL_eq_of_mem_graph_generator_plusSemigroup {f h : DensitySpace σ}
-    (hfh : (f, h) ∈ (plusSemigroup hKm hK0 hK hσ).generator.graph) (hN : σ ≤ N.re) :
+    (hfh : (f, h) ∈ (plusSemigroup hK0 hK hσ).generator.graph) (hN : σ ≤ N.re) :
     mellinL hN h =
       (∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) * mellinL hN f := by
   have h1 := ((mellinL hN).continuous.tendsto _).comp
@@ -365,41 +380,27 @@ theorem mellinL_eq_of_mem_graph_generator_plusSemigroup {f h : DensitySpace σ}
   simp [ContractionSemigroup.toStronglyContinuousSemigroup_realOperator_apply,
     mellinL_plusSemigroup, max_eq_left (le_of_lt ht), ← hκ]
 
-/-- The moment `κ(N)` of `[K]₊` has non-positive real part for `1 ≤ Re N`. -/
-private theorem re_integral_mul_cpow_sub_one_nonpos (hK0 : ∀ z ∈ Ioc (0 : ℝ) 1, 0 ≤ K z)
-    (hN : 1 ≤ N.re) :
-    (∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)).re ≤ 0 := by
-  rw [intervalIntegral.integral_of_le zero_le_one]
-  by_cases hint : IntegrableOn (fun z : ℝ => (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) (Ioc 0 1)
-  · rw [← RCLike.re_eq_complex_re, ← integral_re hint]
-    refine setIntegral_nonpos measurableSet_Ioc fun z hz => ?_
-    have h1 : ((z : ℂ) ^ (N - 1)).re ≤ 1 := (Complex.re_le_norm _).trans <| by
-      rw [Complex.norm_cpow_eq_rpow_re_of_pos hz.1]
-      exact Real.rpow_le_one hz.1.le hz.2 (by simpa using hN)
-    simpa using mul_nonpos_of_nonneg_of_nonpos (hK0 z hz) (sub_nonpos.2 h1)
-  · rw [integral_undef hint, Complex.zero_re]
-
 /-- **The generator is the Mellin multiplier `κ(N)`.** A pair `(f, h)` lies in the graph of the
 generator of the evolution semigroup of `[K]₊` exactly when `M[h](N) = κ(N) M[f](N)` on the line
 `Re N = σ`, with `κ(N) = ∫₀¹ K z (z ^ (N - 1) - 1) dz`. In particular its domain consists of all
 the densities `f` for which `κ(N) M[f](N)` is again the transform of an element of
 `DensitySpace σ`. -/
 theorem mem_graph_generator_plusSemigroup_iff {f h : DensitySpace σ} :
-    (f, h) ∈ (plusSemigroup hKm hK0 hK hσ).generator.graph ↔
+    (f, h) ∈ (plusSemigroup hK0 hK hσ).generator.graph ↔
       ∀ (N : ℂ) (hN : N.re = σ), mellinL hN.ge h =
         (∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)) * mellinL hN.ge f := by
-  refine ⟨fun hfh N hN => mellinL_eq_of_mem_graph_generator_plusSemigroup hKm hK0 hK hσ hfh hN.ge,
+  refine ⟨fun hfh N hN => mellinL_eq_of_mem_graph_generator_plusSemigroup hK0 hK hσ hfh hN.ge,
     fun hfh => ?_⟩
   -- `u = (1 - A)⁻¹ (f - h)` satisfies `(1 - κ(N)) M[u](N) = (1 - κ(N)) M[f](N)`, so `u = f`.
-  have hb := (plusSemigroup hKm hK0 hK hσ).hasGrowthBound
-  set S := (plusSemigroup hKm hK0 hK hσ).toStronglyContinuousSemigroup
+  have hb := (plusSemigroup hK0 hK hσ).hasGrowthBound
+  set S := (plusSemigroup hK0 hK hσ).toStronglyContinuousSemigroup
   set u := S.resolvent hb 1 one_pos (f - h) with hu
   have hmem : (u, u - (f - h)) ∈ S.generator.graph := by
     rw [S.mem_generator_graph_iff_resolvent_eq hb 1 one_pos, one_smul, sub_sub_cancel]
   have huf : u = f := DensitySpace.ext_mellinL fun N hN => by
-    have h1 := mellinL_eq_of_mem_graph_generator_plusSemigroup hKm hK0 hK hσ hmem hN.ge
+    have h1 := mellinL_eq_of_mem_graph_generator_plusSemigroup hK0 hK hσ hmem hN.ge
     have h2 := hfh N hN
-    have h3 := re_integral_mul_cpow_sub_one_nonpos (K := K) hK0 (hσ.trans hN.ge)
+    have h3 := re_integral_mul_cpow_sub_one_nonpos hK0 (hσ.trans hN.ge)
     set κ := ∫ z in (0 : ℝ)..1, (K z : ℂ) * ((z : ℂ) ^ (N - 1) - 1)
     have hκ : 1 - κ ≠ 0 := fun h0 => by
       have := congrArg Complex.re (sub_eq_zero.1 h0)
@@ -417,11 +418,11 @@ lies in the domain of the generator, which maps it to `[K]₊ ⊗ g`. This cover
 theorem toDensitySpace_mem_graph_generator_plusSemigroup (hg : MellinDisConvergent g σ)
     (hint : IntegrableOn (plusConvolveIntegrand K g σ) (Ioc 0 1 ×ˢ Ioc 0 1)) :
     (hg.toDensitySpace, (mellinDisConvergent_convolve_plusFunctional hint).toDensitySpace) ∈
-      (plusSemigroup hKm hK0 hK hσ).generator.graph := by
-  refine (mem_graph_generator_plusSemigroup_iff hKm hK0 hK hσ).2 fun N hN => ?_
+      (plusSemigroup hK0 hK hσ).generator.graph := by
+  refine (mem_graph_generator_plusSemigroup_iff hK0 hK hσ).2 fun N hN => ?_
   refine tendsto_nhds_unique (((mellinL hN.ge).continuous.tendsto _).comp
-    (tendsto_cutoffGenerator hKm hK hσ hg hint)) ?_
+    (tendsto_cutoffGenerator hK hσ hg hint)) ?_
   simpa only [Function.comp_def, mellinL_cutoffGenerator] using
-    (tendsto_mellinDis_cutoff_sub hKm hK (hσ.trans hN.ge)).mul_const _
+    (tendsto_mellinDis_cutoff_sub hK (hσ.trans hN.ge)).mul_const _
 
 end EpsilonEridani.QFT.Factorization.Evolution
