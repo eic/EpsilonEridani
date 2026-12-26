@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # Spin action of a reflection
@@ -22,11 +23,15 @@ reflections in orthogonal directions anticommute
 The spin matrix commutes with Clifford multiplication by a vector orthogonal to `e`
 (`commute_reflectionSpin_gammaMatrix`).
 
-The factor `γ⁵` makes the spin matrix fixed by the Dirac bar, so that for space-like `e` it is a
-positive multiple of a matrix that preserves the scalar bilinear `ψbar' ψ` and carries the bilinear
-of `/v` to that of the reflected vector. For `e = (0, n)` with `n` a unit vector it is parity
-combined with the rotation by `π` about `n`. The case of a transverse `n` is light-front
-parity, `EpsilonEridani.LightFront.transverseReflectionSpin`.
+Both `/e` and `/e γ⁵` are fixed by the Dirac bar, but `/e` squares to `e²` and intertwines with a
+sign, `/e /v = -(/(R v)) /e`. The factor `γ⁵` turns the square into `-e²`, which is positive for
+space-like `e`, and removes the sign. For space-like `e` the spin matrix is therefore a positive
+multiple of a matrix that preserves the scalar bilinear `ψbar' ψ`, carries the bilinear of `/v` to
+that of the reflected vector, and maps solutions of `/p ψ = m ψ` to solutions at `R p`.
+
+For `e = (0, n)` with `n` a unit vector it is parity combined with the rotation by `π` about `n`.
+The case of a transverse `n` is light-front parity,
+`EpsilonEridani.LightFront.transverseReflectionSpin`.
 
 ## References
 
@@ -94,9 +99,10 @@ theorem reflectionSpin_mul_gammaMatrix {e : Lorentz.Vector} (he : ⟪e, e⟫ₘ 
 `e`, which the reflection fixes. -/
 theorem commute_reflectionSpin_gammaMatrix {e v : Lorentz.Vector} (h : ⟪e, v⟫ₘ = 0) :
     Commute (reflectionSpin e) (gammaMatrix v) := by
-  rw [commute_iff_eq, reflectionSpin_apply, mul_assoc, gamma5_mul_gammaMatrix, mul_neg,
-    ← mul_assoc, gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h, neg_mul,
-    neg_neg, mul_assoc]
+  rw [reflectionSpin_apply]
+  exact TauCeti.commute_mul_of_mul_eq_neg_mul
+    (gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h)
+    (gamma5_mul_gammaMatrix v)
 
 /-- Conjugation by the spin matrix of a reflection reflects Clifford multiplication, up to the
 factor `-e²`, the square of the spin matrix. -/

@@ -251,6 +251,15 @@ def vertexSandwich : (Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (
 theorem vertexSandwich_apply (Γ : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ)
     (v w : Vector 3) : vertexSandwich K Γ v w = N' * Γ v w * N := (rfl)
 
+/-- Between the mass-shell numerators the slash of the average momentum is the mass,
+`(/p' + M) /P (/p + M) = M (/p' + M)(/p + M)`. -/
+theorem diracMassShellNumerator_mul_diracSlash_avgMomentum_mul_diracMassShellNumerator :
+    N' * slash K.avgMomentum * N = (T.mass : ℂ) • (N' * N) := by
+  have h := diracMassShellNumerator_mul_diracSlash_add_mul_diracMassShellNumerator
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
+  rw [avgMomentum_def, Fermion.Dirac.Slash.slash_smul, mul_smul_comm, smul_mul_assoc, h]
+  module
+
 /-- The sandwich `(/p' + M)(/p + M)` of the identity at an elastic transition is non-zero. -/
 theorem diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero : N' * N ≠ 0 :=
   diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero

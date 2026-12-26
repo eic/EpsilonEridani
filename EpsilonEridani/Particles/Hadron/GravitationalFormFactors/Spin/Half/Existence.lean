@@ -6,8 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Spin.Half.Covariance
-import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.IdempotentCommutant
+import EpsilonEridani.Mathematics.LinearAlgebra.Complex.ConjugateLinear
+import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 import TauCeti.Algebra.CharP.Invertible
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # Existence of the gravitational form factors of a spin-half target
@@ -35,8 +37,9 @@ Between the mass-shell numerators the vertex at one transition becomes a matrix-
 * A reflection in a unit vector `e` orthogonal to `P` and `Δ` fixes the transition. Two such
   reflections in orthogonal directions have anticommuting spin matrices, which act irreducibly on
   the two spin states, so by Schur's lemma
-  (`Matrix.IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two`) every component of `X` that both
-  fix is a multiple of `(/p' + M)(/p + M)`. The space-time reflection makes the multiple real.
+  (`exists_eq_smul_diracMassShellNumerator_mul_of_commute_diracReflection`) every component of `X`
+  that both fix is a multiple of `(/p' + M)(/p + M)`. The space-time reflection makes the
+  multiple real.
 * The components of `X` along `P`, `Δ` and two transverse directions `e`, `f` reduce in this way to
   `(P, P)`, `(Δ, Δ)`, `(e, e)` and `(P, e)`, four real numbers. The components `(P, Δ)` and
   `(Δ, e)`, odd in `Δ`, are excluded by hermiticity combined with the reflection in `Δ`, which
@@ -182,58 +185,6 @@ private lemma IsInvariantSandwich.sub
       hY.swap hΔ v w, _root_.smul_sub]
   conj v w := by simp only [LinearMap.sub_apply, map_sub, hX.conj, hY.conj]
 
-/-- **Schur's lemma for the spin states of one transition.** The matrices from the solutions of
-`/p ψ = M ψ` to those of `/p' ψ' = M ψ'` that commute with the reflections in two orthogonal unit
-vectors orthogonal to `p` are the multiples of `(/p' + M) (/p + M)`: the two reflections
-anticommute, so they act irreducibly on the two spin states. -/
-private lemma exists_eq_smul_of_commute {e f : Vector 3} (he : ⟪e, e⟫ₘ = -1)
-    (hf : ⟪f, f⟫ₘ = -1) (hef : ⟪e, f⟫ₘ = 0) (hpe : ⟪e, K.p⟫ₘ = 0) (hpf : ⟪f, K.p⟫ₘ = 0)
-    {X : Matrix (Fin 4) (Fin 4) ℂ} (hl : N' * X = (2 * (T.mass : ℂ)) • X)
-    (hr : X * N = (2 * (T.mass : ℂ)) • X) (hXe : Commute X (diracReflection e))
-    (hXf : Commute X (diracReflection f)) : ∃ c : ℂ, X = c • (N' * N) := by
-  have hM : (2 * (T.mass : ℂ)) ≠ 0 :=
-    mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr T.mass_ne_zero)
-  have hN : N * N = (2 * (T.mass : ℂ)) • N :=
-    diracMassShellNumerator_mul_self K.minkowskiProduct_p_self
-  have hcomm {a : Vector 3} (hap : ⟪a, K.p⟫ₘ = 0) :
-      Commute N (diracReflection a) :=
-    commute_diracMassShellNumerator_diracReflection hap _
-  have hidem : IsIdempotentElem ((2 * (T.mass : ℂ))⁻¹ • N) := by
-    rw [IsIdempotentElem, smul_mul_smul_comm, hN, smul_smul, mul_assoc, inv_mul_cancel₀ hM, mul_one]
-  have htr : ((2 * (T.mass : ℂ))⁻¹ • N).trace = 2 := by
-    rw [trace_smul, diracMassShellNumerator_def, trace_add, trace_diracSlash, trace_smul,
-      trace_one, Fintype.card_fin, zero_add, smul_eq_mul, smul_eq_mul]
-    push_cast
-    field_simp
-    norm_num
-  have hsq {a : Vector 3} (ha : ⟪a, a⟫ₘ = -1) : diracReflection a * diracReflection a = 1 := by
-    simp [ha]
-  obtain ⟨c, hc⟩ := IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two hidem htr (hsq he) (hsq hf)
-    (diracReflection_mul_diracReflection_of_orthogonal hef)
-    ((hcomm hpe).smul_left _) ((hcomm hpf).smul_left _) (A := N * X)
-    (by
-      rw [Commute, SemiconjBy, mul_smul_comm, mul_assoc, hr, smul_mul_assoc, ← mul_assoc, hN,
-        mul_smul_comm, smul_mul_assoc])
-    ((hcomm hpe).mul_left hXe) ((hcomm hpf).mul_left hXf)
-  rw [mul_smul_comm, mul_assoc, hr, mul_smul_comm, smul_smul, inv_mul_cancel₀ hM, one_smul] at hc
-  -- `N' N N' = κ N'` with `κ = 2 p'·p + 2 M² > 0`
-  have hκ := diracMassShellNumerator_mul_diracMassShellNumerator_mul_self
-    K.minkowskiProduct_pPrime_self K.p T.mass
-  have hκ0 : ((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass * T.mass : ℝ) : ℂ) ≠ 0 := by
-    have h := K.sq_mass_le_minkowskiProduct_p_pPrime
-    rw [minkowskiProduct_symm] at h
-    exact Complex.ofReal_ne_zero.mpr (by nlinarith [pow_pos T.mass_pos 2])
-  generalize ((2 * ⟪K.pPrime, K.p⟫ₘ + 2 * T.mass * T.mass : ℝ) : ℂ) = κ at hκ hκ0
-  refine ⟨κ⁻¹ * (c * (2 * (T.mass : ℂ))⁻¹), ?_⟩
-  have h2 : N' * (N * X) = κ • X := by
-    have h3 := congrArg (· * X) hκ
-    simp only [mul_assoc, hl, smul_mul_assoc, mul_smul_comm] at h3
-    rw [smul_comm] at h3
-    exact smul_right_injective _ hM h3
-  rw [hc] at h2
-  rw [mul_smul, mul_smul, eq_inv_smul_iff₀ hκ0, ← h2]
-  simp only [mul_smul_comm]
-
 /-- A unit space-like vector orthogonal to `P` and `Δ`, whose reflection fixes the transition. -/
 private structure IsUnitSpectator (K : ElasticKinematics T 3) (e : Vector 3) : Prop where
   self : ⟪e, e⟫ₘ = -1
@@ -260,6 +211,20 @@ private lemma IsUnitSpectator.pPrime {e : Vector 3} (he : IsUnitSpectator K e) :
   rw [minkowskiProduct_symm]
   exact K.minkowskiProduct_pPrime_eq_zero_of_spectator he.avgMomentum he.delta
 
+/-- **Schur's lemma at one transition**: a sandwich that commutes with the reflections in two
+orthogonal unit spectators is a multiple of the sandwiched identity. -/
+private lemma IsUnitSpectator.exists_eq_smul_of_commute {e f : Vector 3}
+    (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0)
+    {X : Matrix (Fin 4) (Fin 4) ℂ} (hl : N' * X = (2 * (T.mass : ℂ)) • X)
+    (hr : X * N = (2 * (T.mass : ℂ)) • X) (hXe : Commute X (diracReflection e))
+    (hXf : Commute X (diracReflection f)) : ∃ c : ℂ, X = c • (N' * N) := by
+  have h := K.sq_mass_le_minkowskiProduct_p_pPrime
+  rw [minkowskiProduct_symm] at h
+  exact exists_eq_smul_diracMassShellNumerator_mul_of_commute_diracReflection T.mass_ne_zero
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
+    (by linarith [pow_pos T.mass_pos 2] : 0 < ⟪K.pPrime, K.p⟫ₘ + T.mass ^ 2).ne' he.self hf.self hef
+    he.p hf.p hl hr hXe hXf
+
 private lemma IsUnitSpectator.avgMomentum_sub {e f : Vector 3} (he : IsUnitSpectator K e)
     (hf : IsUnitSpectator K f) : ⟪K.avgMomentum, e - f⟫ₘ = 0 := by
   rw [map_sub, he.avgMomentum, hf.avgMomentum, sub_zero]
@@ -267,19 +232,6 @@ private lemma IsUnitSpectator.avgMomentum_sub {e f : Vector 3} (he : IsUnitSpect
 private lemma IsUnitSpectator.delta_sub {e f : Vector 3} (he : IsUnitSpectator K e)
     (hf : IsUnitSpectator K f) : ⟪K.delta, e - f⟫ₘ = 0 := by
   rw [map_sub, he.delta, hf.delta, sub_zero]
-
-/-- Orthogonally to `P` and two further vectors there is a unit space-like vector. -/
-private lemma exists_unit_orthogonal (K : ElasticKinematics T 3) (a b : Vector 3) :
-    ∃ e : Vector 3, ⟪e, e⟫ₘ = -1 ∧ ⟪K.avgMomentum, e⟫ₘ = 0 ∧ ⟪a, e⟫ₘ = 0 ∧ ⟪b, e⟫ₘ = 0 := by
-  obtain ⟨e, he, h⟩ := exists_ne_zero_forall_minkowskiProduct_eq_zero
-    (d := 3) (ι := Fin 3) (by decide) ![K.avgMomentum, a, b]
-  have hP : ⟪K.avgMomentum, e⟫ₘ = 0 := h 0
-  have ha : ⟪a, e⟫ₘ = 0 := h 1
-  have hb : ⟪b, e⟫ₘ = 0 := h 2
-  have hneg := K.minkowskiProduct_self_neg_of_minkowskiProduct_avgMomentum_eq_zero he hP
-  refine ⟨(√(-⟪e, e⟫ₘ))⁻¹ • e, ?_, by simp [hP], by simp [ha], by simp [hb]⟩
-  rw [minkowskiProduct_smul_self, inv_pow, Real.sq_sqrt (neg_nonneg.mpr hneg.le)]
-  field_simp [hneg.ne]
 
 /-! ### Components of the decomposition -/
 
@@ -295,14 +247,8 @@ private lemma formFactorSandwich_avgMomentum_self (A B C Cbar : ℝ) :
         - B / T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ ^ 2
         - C / T.mass * ⟪K.delta, K.delta⟫ₘ * ⟪K.avgMomentum, K.avgMomentum⟫ₘ
         + Cbar * T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ : ℝ) : ℂ) • (N' * N) := by
-  have hP : N' * slash K.avgMomentum * N = (T.mass : ℂ) • (N' * N) := by
-    have h : slash K.avgMomentum = (2⁻¹ : ℝ) • (slash K.p + slash K.pPrime) := by
-      simp [avgMomentum_def]
-    rw [h, mul_smul_comm, smul_mul_assoc, mul_add, add_mul, mul_assoc _ (slash K.p),
-      diracSlash_mul_diracMassShellNumerator K.minkowskiProduct_p_self,
-      diracMassShellNumerator_mul_diracSlash K.minkowskiProduct_pPrime_self, mul_smul_comm,
-      smul_mul_assoc, ← two_smul ℝ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-  rw [formFactorSandwich_eq_gordon, hP,
+  rw [formFactorSandwich_eq_gordon,
+    diracMassShellNumerator_mul_diracSlash_avgMomentum_mul_diracMassShellNumerator,
     minkowskiProduct_symm K.delta, K.minkowskiProduct_avgMomentum_delta_eq_zero,
     K.minkowskiProduct_delta_self_eq]
   push_cast
@@ -359,11 +305,11 @@ private lemma exists_eq_smul (hX : IsInvariantSandwich K X) (he : IsUnitSpectato
     (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) {v w : Vector 3}
     (h1 : X (ρ e v) (ρ e w) = X v w) (h2 : X (ρ f v) (ρ f w) = X v w) :
     ∃ r : ℝ, X v w = (r : ℂ) • (N' * N) :=
-  exists_eq_ofReal_smul_of_spaceTimeReflectionConj_eq
+  spaceTimeReflectionConj.exists_eq_ofReal_smul_of_apply_eq
     (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K) (by simp)
     (hX.conj v w) <|
-    exists_eq_smul_of_commute he.self hf.self hef he.p hf.p (hX.left v w)
-      (hX.right v w) (hX.commute_diracReflection he h1) (hX.commute_diracReflection hf h2)
+    he.exists_eq_smul_of_commute hf hef (hX.left v w) (hX.right v w)
+      (hX.commute_diracReflection he h1) (hX.commute_diracReflection hf h2)
 
 private lemma reflection_of_orthogonal {v : Vector 3} (h : ⟪v, e⟫ₘ = 0) : ρ e v = v :=
   reflection_eq_self_of_orthogonal (by rw [minkowskiProduct_symm, h])
@@ -380,11 +326,11 @@ private lemma exists_mul_diracReflection_eq_smul (hX : IsInvariantSandwich K X)
   rw [reflection_self he.self_neg.ne, reflection_of_orthogonal hve, map_neg, mul_neg] at h1
   have h2 := hX.commute_diracReflection hf (v := v) (w := e)
     (by rw [reflection_of_orthogonal hvf, reflection_of_orthogonal hef])
-  refine exists_eq_smul_of_commute he.self hf.self hef he.p hf.p ?_ ?_ ?_ ?_
+  refine he.exists_eq_smul_of_commute hf hef ?_ ?_ ?_ ?_
   · rw [← mul_assoc, hX.left, smul_mul_assoc]
   · rw [mul_assoc, hN, ← mul_assoc, hX.right, smul_mul_assoc]
-  · rw [Commute, SemiconjBy, mul_assoc, diracReflection_mul_diracReflection_of_orthogonal
-      (by rw [minkowskiProduct_symm, hef]), mul_neg, ← mul_assoc, h1, neg_mul, neg_neg, mul_assoc]
+  · exact TauCeti.commute_mul_of_mul_eq_neg_mul h1
+      (diracReflection_mul_diracReflection_of_orthogonal (by rw [minkowskiProduct_symm, hef]))
   · exact h2.mul_left (Commute.refl _)
 
 /-- The components `X v e` with `v` orthogonal to the spectators `e` and `f` are real multiples of
@@ -400,7 +346,7 @@ private lemma exists_eq_smul_apply_spectator (hX : IsInvariantSandwich K X)
     rintro rfl
     apply hY0
     rw [← hf.mul_diracReflection_cancel (Y w e), hc', zero_smul, zero_mul]
-  refine exists_eq_ofReal_smul_of_spaceTimeReflectionConj_eq hY0 (hY.conj w e) (hX.conj v e)
+  refine spaceTimeReflectionConj.exists_eq_ofReal_smul_of_apply_eq hY0 (hY.conj w e) (hX.conj v e)
     ⟨c / c', ?_⟩
   rw [← hf.mul_diracReflection_cancel (X v e), ← hf.mul_diracReflection_cancel (Y w e), hc, hc',
     smul_mul_assoc, smul_mul_assoc, smul_smul, div_mul_cancel₀ _ hc0]
@@ -414,15 +360,14 @@ private lemma apply_eq_zero_of_odd (hX : IsInvariantSandwich K X) (hY : IsInvari
   have h1 := hX.swap hΔ v w
   have h2 := hY.swap hΔ v' w'
   rw [heven] at h2
-  rw [hodd, h, ← neg_one_smul ℂ, diracBar_smul, diracBar_smul, Complex.star_def,
-    Complex.conj_ofReal, map_neg, map_one, mul_smul_comm, mul_smul_comm,
-    smul_mul_assoc, smul_mul_assoc, h2, smul_smul, smul_smul, smul_smul, ← sub_eq_zero,
-    ← sub_smul, smul_eq_zero] at h1
-  rcases h1 with h1 | h1
-  · have ht : (⟪K.delta, K.delta⟫ₘ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hΔ.ne
-    have hr : 2 * (⟪K.delta, K.delta⟫ₘ : ℂ) * r = 0 := by linear_combination h1
-    rw [h, (mul_eq_zero.mp hr).resolve_left (mul_ne_zero two_ne_zero ht), zero_smul]
-  · rw [h, h1, _root_.smul_zero]
+  simp only [hodd, h, diracBar_neg, diracBar_smul, Complex.star_def, Complex.conj_ofReal, mul_neg,
+    neg_mul, mul_smul_comm, smul_mul_assoc, h2] at h1
+  -- the two sides of `h1` are opposite multiples of `X v w = r Y v' w'`
+  have h3 : (2 * (⟪K.delta, K.delta⟫ₘ : ℂ)) • ((r : ℂ) • Y v' w') = 0 := by
+    linear_combination (norm := module) h1
+  rw [h]
+  exact (smul_eq_zero.mp h3).resolve_left
+    (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr hΔ.ne))
 
 private lemma sub_self_neg (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f)
     (hef : ⟪e, f⟫ₘ = 0) : ⟪e - f, e - f⟫ₘ < 0 := by
@@ -566,7 +511,10 @@ private lemma exists_eq_formFactorSandwich_of_Q2_eq_zero (hX : IsInvariantSandwi
   have hP0 := K.minkowskiProduct_avgMomentum_self_pos.ne'
   have hΔ : K.delta = 0 := K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hQ)
   -- `Δ = 0` leaves room for a third transverse direction
-  obtain ⟨h, hh1, hhP, heh, hfh⟩ := exists_unit_orthogonal K e f
+  obtain ⟨h, hh1, hhP, hef'⟩ := exists_minkowskiProduct_self_eq_neg_one_of_orthogonal
+    (by simp) K.minkowskiProduct_avgMomentum_self_pos ![e, f]
+  have heh : ⟪e, h⟫ₘ = 0 := hef' 0
+  have hfh : ⟪f, h⟫ₘ = 0 := hef' 1
   have hh : IsUnitSpectator K h := ⟨hh1, hhP, by simp [hΔ]⟩
   have hI := isInvariantSandwich_formFactorSandwich (K := K) hX.twiceSpin_eq_one
     (a / (T.mass * ⟪K.avgMomentum, K.avgMomentum⟫ₘ) + d / T.mass) 0 0 (-d / T.mass)
@@ -624,10 +572,13 @@ private lemma exists_eq_formFactorSandwich_of_Q2_ne_zero (hX : IsInvariantSandwi
 /-- An invariant sandwiched vertex is the sandwich of a decomposition with real coefficients. -/
 private lemma exists_eq_formFactorSandwich (hX : IsInvariantSandwich K X) :
     ∃ A B C Cbar : ℝ, X = formFactorSandwich K A B C Cbar := by
-  obtain ⟨e, he1, heP, heΔ, -⟩ := exists_unit_orthogonal K K.delta K.delta
-  have he : IsUnitSpectator K e := ⟨he1, heP, heΔ⟩
-  obtain ⟨f, hf1, hfP, hfΔ, hef⟩ := exists_unit_orthogonal K K.delta e
-  have hf : IsUnitSpectator K f := ⟨hf1, hfP, hfΔ⟩
+  obtain ⟨e, he1, heP, heΔ⟩ := exists_minkowskiProduct_self_eq_neg_one_of_orthogonal
+    (by simp) K.minkowskiProduct_avgMomentum_self_pos ![K.delta]
+  have he : IsUnitSpectator K e := ⟨he1, heP, heΔ 0⟩
+  obtain ⟨f, hf1, hfP, hfΔe⟩ := exists_minkowskiProduct_self_eq_neg_one_of_orthogonal
+    (by simp) K.minkowskiProduct_avgMomentum_self_pos ![K.delta, e]
+  have hf : IsUnitSpectator K f := ⟨hf1, hfP, hfΔe 0⟩
+  have hef : ⟪e, f⟫ₘ = 0 := hfΔe 1
   obtain ⟨a, ha⟩ := hX.exists_eq_smul he hf hef (v := K.avgMomentum) (w := K.avgMomentum)
     (by rw [reflection_of_orthogonal heP]) (by rw [reflection_of_orthogonal hfP])
   obtain ⟨d, hd⟩ := hX.exists_eq_smul he hf hef (v := e) (w := e)
@@ -659,11 +610,7 @@ private lemma HasEnergyMomentumSymmetries.vertexSandwich_eq_of_Q2_eq
       ((congrArg (fun Z => (-(⟪e, e⟫ₘ : ℂ)) • Z (ρ e v) (ρ e w)) ih).trans
         (hΓ'.diracReflection_mul_vertexSandwich he (ρ e v) (ρ e w)).symm)
     simp only [LinearMap.BilinForm.reflection_reflection_apply] at h3
-    have h4 := congrArg (diracReflection e * · * diracReflection e) h3
-    simp only [← mul_assoc, diracReflection_mul_self, smul_mul_assoc, one_mul] at h4
-    simp only [mul_assoc, diracReflection_mul_self, mul_smul_comm, mul_one] at h4
-    have hc : (-(⟪e, e⟫ₘ : ℂ)) ≠ 0 := by simpa using he.ne
-    exact smul_right_injective _ hc (smul_right_injective _ hc h4)
+    exact (diracReflection_mul_mul_diracReflection_inj he.ne).mp h3
 
 end Sandwich
 

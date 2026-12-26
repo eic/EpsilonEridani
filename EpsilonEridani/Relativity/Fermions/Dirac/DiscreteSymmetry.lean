@@ -10,6 +10,7 @@ public import EpsilonEridani.Relativity.Fermions.Dirac.Reflection
 public import EpsilonEridani.Relativity.Fermions.Dirac.SpaceTimeReflection
 import EpsilonEridani.Mathematics.Algebra.Group.Basic
 import EpsilonEridani.Mathematics.Data.Matrix.Mul
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.IdempotentCommutant
 
 /-!
 # Reflections and the space-time reflection on Dirac spinors
@@ -25,9 +26,11 @@ symmetries of the theory. This file gives the action on spinors, slashes and Dir
   the reflected momentum (`diracSlash_reflection_mulVec_diracReflection_mulVec`). It is fixed by the
   Dirac bar and squares to `-e²`, so for space-like `e` it is a positive multiple of a spin matrix
   that preserves the scalar bilinear `ψbar' ψ` and carries the bilinear of `/v` to that of the
-  reflected vector. In general it conjugates the matrix of a bilinear
-  (`diracBilinear_diracReflection_mulVec`). For `e = (0, n)` with `n` a unit vector it is parity
-  combined with the rotation by `π` about `n`;
+  reflected vector (`diracReflection_mul_diracSlash_mul_diracReflection`). In general it conjugates
+  the matrix of a bilinear (`diracBilinear_diracReflection_mulVec`). For `e = (0, n)` with `n` a
+  unit vector it is parity combined with the rotation by `π` about `n`. The spin matrices of two
+  orthogonal reflections that fix a momentum act irreducibly on its two spin states
+  (`exists_eq_smul_diracMassShellNumerator_mul_of_commute_diracReflection`);
 * the space-time reflection `x ↦ -x`, which is antiunitary, fixes momenta and acts on spinors by
   the conjugate-linear map `ψ ↦ S ψ*` (`spaceTimeReflectionSpinor`), with `S = γ⁵ γ²` the matrix of
   `spaceTimeReflectionSpin`. Applied twice it is `-1` on spinors
@@ -105,6 +108,13 @@ theorem diracReflection_mul_eq_zero_iff {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0
     {Y : Matrix (Fin 4) (Fin 4) ℂ} : diracReflection e * Y = 0 ↔ Y = 0 :=
   (isUnit_diracReflection he).mul_right_eq_zero
 
+/-- The spin matrix of the reflection in a non-null vector can be cancelled on both sides. -/
+theorem diracReflection_mul_mul_diracReflection_inj {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    {A B : Matrix (Fin 4) (Fin 4) ℂ} :
+    diracReflection e * A * diracReflection e = diracReflection e * B * diracReflection e ↔
+      A = B :=
+  (isUnit_diracReflection he).mul_left_inj.trans (isUnit_diracReflection he).mul_right_inj
+
 /-- The spin matrix of a reflection intertwines the slash of a vector with the slash of its
 reflection. -/
 theorem diracReflection_mul_diracSlash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (v : Vector 3) :
@@ -112,6 +122,14 @@ theorem diracReflection_mul_diracSlash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
       slash (LinearMap.BilinForm.reflection η e v) * diracReflection e := by
   rw [diracReflection_eq_endEquivMatrix, slash, slash, ← map_mul, ← map_mul,
     reflectionSpin_mul_gammaMatrix he]
+
+/-- Conjugation by the spin matrix of a reflection reflects a slash, up to the factor `-e²`, the
+square of the spin matrix. -/
+theorem diracReflection_mul_diracSlash_mul_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    (v : Vector 3) : diracReflection e * slash v * diracReflection e =
+      (-(⟪e, e⟫ₘ : ℂ)) • slash (LinearMap.BilinForm.reflection η e v) := by
+  rw [diracReflection_mul_diracSlash he, mul_assoc, diracReflection_mul_self, mul_smul_comm,
+    mul_one]
 
 /-- The spin matrix of a reflection intertwines the mass-shell numerators of a momentum and of its
 reflection. -/
@@ -138,6 +156,54 @@ theorem diracSlash_reflection_mulVec_diracReflection_mulVec {e p : Vector 3} (he
     slash (LinearMap.BilinForm.reflection η e p) *ᵥ (diracReflection e *ᵥ ψ) =
       (m : ℂ) • (diracReflection e *ᵥ ψ) := by
   rw [mulVec_mulVec, ← diracReflection_mul_diracSlash he, ← mulVec_mulVec, hψ, mulVec_smul]
+
+/-- **Schur's lemma for the spin states of a transition.** The matrices from the solutions of
+`/p ψ = m ψ` to those of `/p' ψ' = m ψ'` that commute with the reflections in two orthogonal unit
+vectors orthogonal to `p` are the multiples of `(/p' + m) (/p + m)`: the two reflections
+anticommute, so they act irreducibly on the two spin states. The condition `p'·p + m² ≠ 0`
+holds when both momenta are future-directed. -/
+theorem exists_eq_smul_diracMassShellNumerator_mul_of_commute_diracReflection
+    {p p' e f : Vector 3} {m : ℝ} (hm : m ≠ 0) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hpp' : ⟪p', p⟫ₘ + m ^ 2 ≠ 0) (he : ⟪e, e⟫ₘ = -1) (hf : ⟪f, f⟫ₘ = -1) (hef : ⟪e, f⟫ₘ = 0)
+    (hpe : ⟪e, p⟫ₘ = 0) (hpf : ⟪f, p⟫ₘ = 0) {X : Matrix (Fin 4) (Fin 4) ℂ}
+    (hl : diracMassShellNumerator p' m * X = (2 * (m : ℂ)) • X)
+    (hr : X * diracMassShellNumerator p m = (2 * (m : ℂ)) • X)
+    (hXe : Commute X (diracReflection e)) (hXf : Commute X (diracReflection f)) :
+    ∃ c : ℂ, X = c • (diracMassShellNumerator p' m * diracMassShellNumerator p m) := by
+  have hM : 2 * (m : ℂ) ≠ 0 := mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr hm)
+  have hκ := diracMassShellNumerator_mul_diracMassShellNumerator_mul_self hp' p m
+  have hN := diracMassShellNumerator_mul_self hp
+  have hcomm {a : Vector 3} (hap : ⟪a, p⟫ₘ = 0) :=
+    commute_diracMassShellNumerator_diracReflection hap m
+  have htr : ((2 * (m : ℂ))⁻¹ • diracMassShellNumerator p m).trace = 2 := by
+    rw [trace_smul, trace_diracMassShellNumerator, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ hM]
+    ring
+  have hsq {a : Vector 3} (ha : ⟪a, a⟫ₘ = -1) : diracReflection a * diracReflection a = 1 := by
+    simp [ha]
+  have hidem := isIdempotentElem_smul_diracMassShellNumerator hp hm
+  generalize diracMassShellNumerator p m = N at *
+  generalize diracMassShellNumerator p' m = N' at *
+  obtain ⟨c, hc⟩ := IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two hidem htr (hsq he) (hsq hf)
+    (diracReflection_mul_diracReflection_of_orthogonal hef)
+    ((hcomm hpe).smul_left _) ((hcomm hpf).smul_left _) (A := N * X)
+    (by
+      rw [Commute, SemiconjBy, mul_smul_comm, mul_assoc, hr, smul_mul_assoc, ← mul_assoc, hN,
+        mul_smul_comm, smul_mul_assoc])
+    ((hcomm hpe).mul_left hXe) ((hcomm hpf).mul_left hXf)
+  rw [mul_smul_comm, mul_assoc, hr, mul_smul_comm, smul_smul, inv_mul_cancel₀ hM, one_smul] at hc
+  -- `N' N N' = κ N'` with `κ = 2 (p'·p + m²) ≠ 0`
+  have hκ0 : ((2 * ⟪p', p⟫ₘ + 2 * m * m : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr fun h => hpp' (by linear_combination h / 2)
+  generalize ((2 * ⟪p', p⟫ₘ + 2 * m * m : ℝ) : ℂ) = κ at hκ hκ0
+  refine ⟨κ⁻¹ * (c * (2 * (m : ℂ))⁻¹), ?_⟩
+  have h2 : N' * (N * X) = κ • X := by
+    have h3 := congrArg (· * X) hκ
+    simp only [mul_assoc, hl, smul_mul_assoc, mul_smul_comm] at h3
+    rw [smul_comm] at h3
+    exact smul_right_injective _ hM h3
+  rw [hc] at h2
+  rw [mul_smul, mul_smul, eq_inv_smul_iff₀ hκ0, ← h2]
+  simp only [mul_smul_comm]
 
 end Reflection
 
@@ -214,16 +280,6 @@ theorem spaceTimeReflectionConj_mul (A B : Matrix (Fin 4) (Fin 4) ℂ) :
     spaceTimeReflectionConj (A * B) = spaceTimeReflectionConj A * spaceTimeReflectionConj B := by
   simp only [spaceTimeReflectionConj_apply, Matrix.map_mul]
   exact mul_mul_mul_of_mul_self_eq_one endEquivMatrix_spaceTimeReflectionSpin_mul_self _ _
-
-/-- A complex multiple of a non-zero matrix `Z` is a real multiple when the space-time reflection
-fixes both matrices. -/
-theorem exists_eq_ofReal_smul_of_spaceTimeReflectionConj_eq {Y Z : Matrix (Fin 4) (Fin 4) ℂ}
-    (hZ0 : Z ≠ 0) (hZ : spaceTimeReflectionConj Z = Z) (hY : spaceTimeReflectionConj Y = Y)
-    (h : ∃ c : ℂ, Y = c • Z) : ∃ r : ℝ, Y = (r : ℂ) • Z := by
-  obtain ⟨c, rfl⟩ := h
-  rw [map_smulₛₗ, hZ] at hY
-  obtain ⟨r, rfl⟩ := Complex.conj_eq_iff_real.mp (smul_left_injective ℂ hZ0 hY)
-  exact ⟨r, rfl⟩
 
 /-- The space-time reflection fixes the slash of every real Lorentz vector. -/
 @[simp]

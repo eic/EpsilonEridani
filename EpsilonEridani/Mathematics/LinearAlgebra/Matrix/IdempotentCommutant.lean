@@ -5,18 +5,14 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.CharZero.Defs
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 
 /-!
 # Matrices commuting with an anticommuting pair of involutions
-
-A matrix `e` of rank at most one over a field compresses every matrix `A` to a multiple of itself,
-`e A e = c e` (`Matrix.exists_mul_mul_eq_smul_of_rank_le_one`).
 
 Over a field of characteristic zero an idempotent `e` of trace two has a two-dimensional image. Two
 anticommuting involutions `a` and `b` that commute with `e` act on that image irreducibly, like two
@@ -31,21 +27,6 @@ public section
 namespace Matrix
 
 variable {n K : Type*} [Fintype n] [Field K] {e : Matrix n n K}
-
-/-- A matrix `e` of rank at most one compresses every matrix to a multiple of itself. -/
-theorem exists_mul_mul_eq_smul_of_rank_le_one (h : e.rank ≤ 1) (A : Matrix n n K) :
-    ∃ c : K, e * A * e = c • e := by
-  rw [← finrank_range_mulVecLin] at h
-  obtain ⟨⟨v, hv⟩, hspan⟩ := finrank_le_one_iff.mp h
-  -- `v` spans the image of `e`, and `e A v = c v`
-  have hmem (x : n → K) : ∃ l : K, l • v = e *ᵥ x := by
-    obtain ⟨l, hl⟩ := hspan ⟨e *ᵥ x, x, by simp⟩
-    exact ⟨l, congrArg Subtype.val hl⟩
-  obtain ⟨c, hc⟩ := hmem (A *ᵥ v)
-  refine ⟨c, ext_iff_mulVec.mpr fun x => ?_⟩
-  obtain ⟨l, hl⟩ := hmem x
-  rw [← mulVec_mulVec, ← mulVec_mulVec, smul_mulVec, ← hl, mulVec_smul, mulVec_smul, ← hc,
-    smul_comm]
 
 /-- **Schur's lemma for an anticommuting pair of involutions on a two-dimensional image.** Let `e`
 be an idempotent matrix of trace two commuting with the involutions `a` and `b`, and let `a` and `b`

@@ -213,7 +213,8 @@ theorem diracReflection_mul_formFactorVertex_mul_diracReflection {e : Vector 3}
     rw [diracReflection_mul_diracSlash he.ne, LinearMap.BilinForm.reflection_reflection_apply]
   have hs (a : Vector 3) : diracReflection e * slash (ρ e a) * diracReflection e =
       (-(⟪e, e⟫ₘ : ℂ)) • slash a := by
-    rw [hU, mul_assoc, diracReflection_mul_self, mul_smul_comm, mul_one]
+    rw [diracReflection_mul_diracSlash_mul_diracReflection he.ne,
+      LinearMap.BilinForm.reflection_reflection_apply]
   have hss (a b : Vector 3) : diracReflection e * (slash (ρ e a) * slash (ρ e b)) *
       diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • (slash a * slash b) := by
     rw [← mul_assoc, hU, mul_assoc (slash a), hU, ← mul_assoc, mul_assoc _ (diracReflection e),

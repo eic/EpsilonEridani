@@ -15,10 +15,10 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Basis
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryExtensions
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -539,21 +539,15 @@ theorem bilinMap_eq_zero_of_orthogonal {d : ℕ} {M : Type*} [AddCommMonoid M] [
     {D : Lorentz.Vector d →ₗ[ℝ] Lorentz.Vector d →ₗ[ℝ] M} (hD : ∀ v w, D v w = D w v)
     (u : Fin (d + 1) → Lorentz.Vector d) (hu0 : ∀ i, ⟪u i, u i⟫ₘ ≠ 0)
     (hu : ∀ i j, i < j → ⟪u i, u j⟫ₘ = 0) (h : ∀ i j, i ≤ j → D (u i) (u j) = 0) : D = 0 := by
-  have hli : LinearIndependent ℝ u := by
-    refine LinearMap.BilinForm.linearIndependent_of_iIsOrtho (B := minkowskiProduct.toBilinForm)
-      (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_) fun i => ?_
-    · rw [ContinuousLinearMap.toBilinForm_apply]
-      rcases hij.lt_or_gt with hij | hji
-      · exact hu i j hij
-      · rw [minkowskiProduct_symm, hu j i hji]
-    · rw [ContinuousLinearMap.toBilinForm_apply]
-      exact hu0 i
-  let b := basisOfLinearIndependentOfCardEqFinrank hli
+  refine LinearMap.BilinForm.bilinMap_eq_zero_of_iIsOrtho (g := minkowskiProduct.toBilinForm) hD
     (by rw [Lorentz.Vector.finrank_eq, Fintype.card_fin, add_comm])
-  have hb (i : Fin (d + 1)) : b i = u i := by simp [b]
-  refine b.ext fun i => b.ext fun j => ?_
-  rw [hb, hb, LinearMap.zero_apply, LinearMap.zero_apply]
-  exact (le_total i j).elim (h i j) fun hji => (hD _ _).trans (h j i hji)
+    (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_) (fun i => ?_) h
+  · rw [ContinuousLinearMap.toBilinForm_apply]
+    rcases hij.lt_or_gt with hij | hji
+    · exact hu i j hij
+    · rw [minkowskiProduct_symm, hu j i hji]
+  · rw [ContinuousLinearMap.toBilinForm_apply]
+    exact hu0 i
 
 /-- In at least two spatial dimensions, for energies `E`, `E'` above `|m|` and an angle
 `θ ∈ [0, π]`, there are two vectors on the mass shell `⟪p, p⟫ₘ = m²` with time components `E` and
