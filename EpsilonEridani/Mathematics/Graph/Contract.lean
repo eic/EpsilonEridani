@@ -216,9 +216,76 @@ theorem connected_contract_iff : (G.contract F).Connected ↔ G.Connected := by
     rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
     exact (h hx hy).contract F
 
+end Graph
+
+namespace EpsilonEridani.GraphContraction
+
+open scoped Graph
+
+/-- The vertex map of a contraction restricted to actual vertices. -/
+def vertexMap (G : Graph α β) (F : Set β) (x : V(G)) : V(G.contract F) :=
+  ⟨G.contractVertex F x, Graph.contractVertex_mem_vertexSet_iff.mpr x.property⟩
+
+@[simp]
+theorem coe_vertexMap (G : Graph α β) (F : Set β) (x : V(G)) :
+    (vertexMap G F x).val = G.contractVertex F x := (rfl)
+
+/-- Every actual vertex of the contraction comes from an actual vertex of the original graph. -/
+theorem vertexMap_surjective (G : Graph α β) (F : Set β) :
+    Function.Surjective (vertexMap G F) := by
+  rintro ⟨q, hq⟩
+  obtain ⟨x, hx, rfl⟩ := Graph.vertexSet_contract G F ▸ hq
+  exact ⟨⟨x, hx⟩, rfl⟩
+
+/-- Contracting a connected subgraph identifies precisely its vertices with one another
+and leaves every other vertex in a singleton fibre. -/
+theorem vertexMap_edgeSet_eq_iff {K : Graph α β} (hK : K ≤ G) (hc : K.Connected) (x y : V(G)) :
+    vertexMap G E(K) x = vertexMap G E(K) y ↔
+      x = y ∨ ((x : α) ∈ V(K) ∧ (y : α) ∈ V(K)) := by
+  classical
+  let f : α → Option α := fun v => if v ∈ V(K) then none else some v
+  have hf : ∀ ⦃e a b⦄, e ∈ E(K) → G.IsLink e a b → f a = f b := by
+    intro e a b he hab
+    have h := (hK.isLink_iff he).mpr hab
+    simp [f, h.left_mem, h.right_mem]
+  constructor
+  · intro h
+    have h' : f x = f y := by
+      simpa only [coe_vertexMap, Graph.contractLift_contractVertex] using
+        congrArg (G.contractLift E(K) f hf) (congrArg Subtype.val h)
+    by_cases hx : (x : α) ∈ V(K) <;> by_cases hy : (y : α) ∈ V(K) <;>
+      simp_all [f, Subtype.ext_iff]
+  · rintro (rfl | ⟨hx, hy⟩)
+    · rfl
+    · apply Subtype.ext
+      simpa only [coe_vertexMap] using (Graph.contractVertex_eq_iff_of_mem x.property).mpr
+        ((hc.reachable hx hy).mono (Graph.le_restrict_edgeSet hK))
+
+/-- The embedding of the surviving edges into the original edge set. -/
+def edgeEmbedding (G : Graph α β) (F : Set β) : E(G.contract F) ↪ E(G) where
+  toFun e := ⟨e.val, (show e.val ∈ E(G) \ F from Graph.edgeSet_contract G F ▸ e.property).1⟩
+  inj' _ _ h := Subtype.ext (congrArg (fun e : E(G) => e.val) h)
+
+@[simp]
+theorem coe_edgeEmbedding (G : Graph α β) (F : Set β) (e : E(G.contract F)) :
+    (edgeEmbedding G F e).val = e.val := (rfl)
+
+/-- A surviving edge is outside the contracted set. -/
+theorem edgeEmbedding_notMem (G : Graph α β) (F : Set β) (e : E(G.contract F)) :
+    (edgeEmbedding G F e).val ∉ F := by
+  rw [coe_edgeEmbedding]
+  have he : e.val ∈ E(G) \ F := by simpa only [← Graph.edgeSet_contract] using e.property
+  exact he.2
+
+end EpsilonEridani.GraphContraction
+
+namespace Graph
+
+open EpsilonEridani.GraphContraction
+
 private def contractVertexOn (G : Graph α β) (F : Set β) :
     V(G.restrict F) → V(G.contract F) := fun x =>
-  ⟨G.contractVertex F x, contractVertex_mem_vertexSet_iff.mpr (by simpa using x.property)⟩
+  vertexMap G F ⟨x, by simpa using x.property⟩
 
 private theorem contractVertexOn_eq_iff (G : Graph α β) (F : Set β)
     (x y : V(G.restrict F)) :
@@ -227,9 +294,9 @@ private theorem contractVertexOn_eq_iff (G : Graph α β) (F : Set β)
 
 private theorem contractVertexOn_surjective (G : Graph α β) (F : Set β) :
     Function.Surjective (contractVertexOn G F) := by
-  rintro ⟨q, hq⟩
-  obtain ⟨x, hx, rfl⟩ := vertexSet_contract G F ▸ hq
-  exact ⟨⟨x, by simpa using hx⟩, rfl⟩
+  intro q
+  obtain ⟨x, rfl⟩ := vertexMap_surjective G F q
+  exact ⟨⟨x, by simp⟩, rfl⟩
 
 /-- The vertices of a contraction are in bijection with the connected components of the
 spanning restriction to the contracted edges. -/
@@ -252,7 +319,7 @@ theorem contractVertexEquiv_connectedComponentOf (hx : x ∈ V(G.restrict F)) :
     ↑(G.contractVertexEquiv F ((G.restrict F).connectedComponentOf x hx)) =
       G.contractVertex F x := by
   rw [contractVertexEquiv, ConnectedComponent.equivOfSurjective_connectedComponentOf]
-  simp only [contractVertexOn]
+  simp only [contractVertexOn, coe_vertexMap]
 
 private noncomputable def contractComponentOn (G : Graph α β) (F : Set β) :
     V(G) → (G.contract F).ConnectedComponent := fun x =>
