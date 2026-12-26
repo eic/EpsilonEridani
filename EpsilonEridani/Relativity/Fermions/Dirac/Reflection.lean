@@ -18,16 +18,18 @@ The reflection `R v = v - 2 (e·v / e²) e` in the hyperplane orthogonal to a no
 (`reflectionSpin_mul_self`) and intertwines Clifford multiplication by a vector with that by its
 reflection, `(/e γ⁵) /v = /(R v) (/e γ⁵)` (`reflectionSpin_mul_gammaMatrix`). The spin matrices of
 reflections in orthogonal directions anticommute
-(`reflectionSpin_mul_reflectionSpin_of_orthogonal`).
+(`reflectionSpin_mul_reflectionSpin_of_orthogonal`), and each reverses chirality
+(`reflectionSpin_mul_gamma5`).
 
 The spin matrix commutes with Clifford multiplication by a vector orthogonal to `e`
 (`commute_reflectionSpin_gammaMatrix`).
 
-Both `/e` and `/e γ⁵` are fixed by the Dirac bar, but `/e` squares to `e²` and intertwines with a
-sign, `/e /v = -(/(R v)) /e`. The factor `γ⁵` turns the square into `-e²`, which is positive for
-space-like `e`, and removes the sign. For space-like `e` the spin matrix is therefore a positive
-multiple of a matrix that preserves the scalar bilinear `ψbar' ψ`, carries the bilinear of `/v` to
-that of the reflected vector, and maps solutions of `/p ψ = m ψ` to solutions at `R p`.
+Both `/e` and `/e γ⁵` are fixed by the Dirac bar (`chiralAdjoint_reflectionSpin`), but `/e` squares
+to `e²` and intertwines with a sign, `/e /v = -(/(R v)) /e`. The factor `γ⁵` turns the square into
+`-e²`, which is positive for space-like `e`, and removes the sign. For space-like `e` the spin
+matrix is therefore a positive multiple of a matrix that preserves the scalar bilinear `ψbar' ψ`,
+carries the bilinear of `/v` to that of the reflected vector, and maps solutions of `/p ψ = m ψ` to
+solutions at `R p`.
 
 For `e = (0, n)` with `n` a unit vector it is parity combined with the rotation by `π` about `n`.
 The case of a transverse `n` is light-front parity,
@@ -69,6 +71,23 @@ theorem reflectionSpin_mul_reflectionSpin_of_orthogonal {e f : Lorentz.Vector}
   simp only [reflectionSpin_apply]
   exact
     gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero h
+
+/-- The spin matrix of a reflection anticommutes with `γ⁵`: a reflection exchanges the two
+chiralities. -/
+theorem reflectionSpin_mul_gamma5 (e : Lorentz.Vector) :
+    reflectionSpin e * gamma5 = -(gamma5 * reflectionSpin e) := by
+  rw [reflectionSpin_apply]
+  exact gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul _
+
+/-- The spin matrix of a reflection is fixed by the Dirac bar: its adjoint is its conjugate by
+`γ⁰`. -/
+@[simp]
+theorem chiralAdjoint_reflectionSpin (e : Lorentz.Vector) :
+    chiralAdjoint (reflectionSpin e) =
+      gamma (Sum.inl 0) * reflectionSpin e * gamma (Sum.inl 0) := by
+  rw [reflectionSpin_apply, Module.End.chiralAdjoint_mul, chiralAdjoint_gamma5,
+    chiralAdjoint_gammaMatrix, ← mul_assoc, ← mul_assoc, gamma5_mul_gamma, neg_mul,
+    mul_assoc _ gamma5, gamma5_mul_gammaMatrix, mul_neg, neg_neg]
 
 /-- The spin matrix of the reflection in a non-null vector is invertible. -/
 theorem isUnit_reflectionSpin {e : Lorentz.Vector} (he : ⟪e, e⟫ₘ ≠ 0) :

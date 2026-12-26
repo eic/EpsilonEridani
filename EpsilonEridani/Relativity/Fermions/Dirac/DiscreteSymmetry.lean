@@ -37,7 +37,7 @@ symmetries of the theory. This file gives the action on spinors, slashes and Dir
   (`spaceTimeReflectionSpinor_spaceTimeReflectionSpinor`). The complex conjugate of a Dirac
   bilinear of two reflected spinors is the bilinear of the original spinors with the matrix
   `S Γ* S` (`spaceTimeReflectionConj`, `star_diracBilinear_spaceTimeReflectionSpinor`), a
-  conjugate-linear multiplicative involution that fixes every slash.
+  conjugate-linear multiplicative involution that fixes every slash and changes the sign of `γ⁵`.
 
 ## References
 
@@ -77,6 +77,12 @@ theorem diracReflection_mul_self (e : Vector 3) :
     diracReflection e * diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • 1 := by
   rw [diracReflection_eq_endEquivMatrix, ← map_mul, reflectionSpin_mul_self, ← Complex.coe_smul,
     map_smul, map_one, Complex.ofReal_neg]
+
+/-- The spin matrix of a reflection anticommutes with `γ⁵`. -/
+theorem diracReflection_mul_γ5 (e : Vector 3) :
+    diracReflection e * γ5 = -(γ5 * diracReflection e) := by
+  rw [diracReflection_eq_endEquivMatrix, γ5_eq_endEquivMatrix, ← map_mul,
+    reflectionSpin_mul_gamma5, map_neg, map_mul]
 
 /-- The spin matrix of a reflection is fixed by the Dirac bar. -/
 @[simp]
@@ -293,6 +299,12 @@ theorem spaceTimeReflectionConj_diracSlash (v : Vector 3) :
     spaceTimeReflectionConj (slash v) = slash v := by
   rw [spaceTimeReflectionConj_apply, slash, ← endEquivMatrix_chiralConj, ← map_mul, ← map_mul,
     spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul]
+
+/-- The space-time reflection changes the sign of `γ⁵`. -/
+@[simp]
+theorem spaceTimeReflectionConj_γ5 : spaceTimeReflectionConj γ5 = -γ5 := by
+  rw [spaceTimeReflectionConj_apply, γ5_eq_endEquivMatrix, ← endEquivMatrix_chiralConj, ← map_mul,
+    ← map_mul, chiralConj_gamma5, spaceTimeReflectionSpin_mul_gamma5_mul, map_neg]
 
 /-- The space-time reflection fixes the mass-shell numerator. -/
 @[simp]

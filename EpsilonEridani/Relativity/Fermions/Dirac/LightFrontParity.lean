@@ -68,38 +68,12 @@ theorem transverseReflectionSpin_mul_gammaMatrix_mul {n : EuclideanSpace ℝ (Fi
   congr 1
   module
 
-private theorem gamma_inl_zero_mul_gammaMatrix_ofLightFront_zero_zero
-    (n : EuclideanSpace ℝ (Fin 2)) :
-    gamma (Sum.inl 0) * gammaMatrix (ofLightFront 0 0 n) =
-      -(gammaMatrix (ofLightFront 0 0 n) * gamma (Sum.inl 0)) := by
-  have h₀ : ⟪basis (Sum.inl 0), ofLightFront 0 0 n⟫ₘ = 0 := by simp [ofLightFront_inl]
-  simpa [gammaMatrix_basis] using
-    gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h₀
-
-/-- The transverse reflection spin representative is self-adjoint. -/
-@[simp]
-theorem chiralAdjoint_transverseReflectionSpin (n : EuclideanSpace ℝ (Fin 2)) :
-    chiralAdjoint (transverseReflectionSpin n) = transverseReflectionSpin n := by
-  let t := ofLightFront 0 0 n
-  have h : gamma (Sum.inl 0) * gammaMatrix t = -(gammaMatrix t * gamma (Sum.inl 0)) :=
-    gamma_inl_zero_mul_gammaMatrix_ofLightFront_zero_zero n
-  have hAdj : chiralAdjoint (gammaMatrix t) = -gammaMatrix t := by
-    calc
-      chiralAdjoint (gammaMatrix t) =
-          gamma (Sum.inl 0) * gammaMatrix t * gamma (Sum.inl 0) := chiralAdjoint_gammaMatrix t
-      _ = -(gammaMatrix t * (gamma (Sum.inl 0) * gamma (Sum.inl 0))) := by
-        simp [h, mul_assoc]
-      _ = _ := by simp [gamma_inl_zero_mul_self]
-  rw [transverseReflectionSpin_def, reflectionSpin_apply, Module.End.chiralAdjoint_mul, hAdj]
-  simp [gamma5_mul_gammaMatrix, t]
-
 /-- Chirality changes sign under the transverse reflection. -/
 theorem transverseReflectionSpin_mul_gamma5_mul {n : EuclideanSpace ℝ (Fin 2)}
     (hn : ‖n‖ = 1) :
     transverseReflectionSpin n * gamma5 * transverseReflectionSpin n = -gamma5 := by
   have h : transverseReflectionSpin n * gamma5 = -(gamma5 * transverseReflectionSpin n) := by
-    rw [transverseReflectionSpin_def, reflectionSpin_apply]
-    exact gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul _
+    rw [transverseReflectionSpin_def, reflectionSpin_mul_gamma5]
   calc
     transverseReflectionSpin n * gamma5 * transverseReflectionSpin n =
         -(gamma5 * transverseReflectionSpin n * transverseReflectionSpin n) := by simp [h]
@@ -122,6 +96,13 @@ theorem gamma_inl_zero_mul_transverseReflectionSpin_mul (n : EuclideanSpace ℝ 
       transverseReflectionSpin n := by
   rw [(transverseReflectionSpin_commute_gamma_inl_zero n).symm.eq, mul_assoc,
     gamma_inl_zero_mul_self, mul_one]
+
+/-- The transverse reflection spin representative is self-adjoint. -/
+@[simp]
+theorem chiralAdjoint_transverseReflectionSpin (n : EuclideanSpace ℝ (Fin 2)) :
+    chiralAdjoint (transverseReflectionSpin n) = transverseReflectionSpin n := by
+  rw [transverseReflectionSpin_def, chiralAdjoint_reflectionSpin, ← transverseReflectionSpin_def,
+    gamma_inl_zero_mul_transverseReflectionSpin_mul]
 
 /-- The `γ⁰` factor of a Dirac insertion commutes with the transverse spin representative. -/
 theorem transverseReflectionSpin_congr_gamma_inl_zero_mul (n : EuclideanSpace ℝ (Fin 2))
