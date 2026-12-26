@@ -544,7 +544,7 @@ private lemma adaptedFrame (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g
   refine
     { symm := hSymm, p₁ := hp₁, p₂ := hp₂, e₁₂ := hP.e₁_orthogonal_e₂, pp := hM
       n₁ := hP.e₁_self_ne_zero, n₂ := hP.e₂_self_ne_zero
-      finrank := hP.finrank_eq_four hSymm hQ2 hTT, pz := ?_, z₁ := ?_, z₂ := ?_, zz := ?_ }
+      finrank := hP.finrank_eq_four hQ2 hTT, pz := ?_, z₁ := ?_, z₂ := ?_, zz := ?_ }
   · rw [hSymm.eq, g.apply_orthogonalProjectionCompl_eq_zero hM]
   · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₁, hp₁]
   · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₂, hp₂]

@@ -106,7 +106,7 @@ theorem existsUnique_eq_fromF1F2_add_smul_aOfAlt {g W : Bilin V}
     ∃! F : ℝ × ℝ × ℝ, W = fromF1F2 g K F.1 F.2.1 + F.2.2 • aOfAlt ε K := by
   -- The adapted frame makes `V` four-dimensional; any basis indexed by `Fin 4` then
   -- supports the parity-odd structure.
-  have hdim := hP.finrank_eq_four hSymm hQ2 hTT
+  have hdim := hP.finrank_eq_four hQ2 hTT
   have : Module.Finite ℝ V := Module.finite_of_finrank_eq_succ hdim
   let b := Module.finBasisOfFinrankEq ℝ V hdim
   refine existsUnique_eq_fromF1F2_add_smul hSymm hQ2 hP hsign hTT

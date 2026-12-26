@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 import EpsilonEridani.Mathematics.LinearAlgebra.SesquilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
 # Spectator frames and turns of the spectator plane
@@ -237,20 +238,20 @@ lemma SpectatorPlane.isSpanningWithOrthogonalCompl {g : Bilin V} {K : DisKinemat
       hP.q_orthogonal_smul_add_smul c₁ c₂, add_assoc _ _ _⟩
 
 /-- A space with a `SpectatorPlane` has dimension four: for `p_T` and `q` non-null, the frame `p_T`,
-`q`, `e₁`, `e₂` is an orthogonal basis. -/
+`q`, `e₁`, `e₂` is a basis. The form `g` need not be symmetric. -/
 theorem SpectatorPlane.finrank_eq_four {g : Bilin V} {K : DisKinematics V}
-    (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+    (hP : SpectatorPlane g K) (hQ2 : g K.q K.q ≠ 0)
     (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) : Module.finrank ℝ V = 4 := by
-  have hortho : g.iIsOrtho ![pTransverse g K, K.q, hP.e₁, hP.e₂] := by
-    refine LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_
-    have hTq := pTransverse_orthogonal_q g K hQ2
-    fin_cases i <;> fin_cases j <;>
-      simp [hTq, hP.q_orthogonal_e₁, hP.q_orthogonal_e₂, hP.pT_orthogonal_e₁, hP.pT_orthogonal_e₂,
-        hP.e₁_orthogonal_e₂, hSymm.eq _ (pTransverse g K), hSymm.eq _ K.q,
-        hSymm.eq hP.e₂ hP.e₁] at hij ⊢
-  have hli := LinearMap.BilinForm.linearIndependent_of_iIsOrtho hortho fun i => by
-    fin_cases i
-    exacts [hTT, hQ2, hP.e₁_self_ne_zero, hP.e₂_self_ne_zero]
+  -- Each frame vector is orthogonal to the later ones, so the Gram matrix is lower triangular.
+  have hli : LinearIndependent ℝ ![pTransverse g K, K.q, hP.e₁, hP.e₂] := by
+    refine g.linearIndependent_of_det_ne_zero ?_
+    rw [Matrix.det_of_isLowerTriangular]
+    · simp [Fin.prod_univ_four, hTT, hQ2, hP.e₁_self_ne_zero, hP.e₂_self_ne_zero]
+    · intro i j hij
+      rw [OrderDual.toDual_lt_toDual] at hij
+      fin_cases i <;> fin_cases j <;>
+        simp [pTransverse_orthogonal_q g K hQ2, hP.q_orthogonal_e₁, hP.q_orthogonal_e₂,
+          hP.pT_orthogonal_e₁, hP.pT_orthogonal_e₂, hP.e₁_orthogonal_e₂] at hij ⊢
   have hspan : ⊤ ≤ Submodule.span ℝ (Set.range ![pTransverse g K, K.q, hP.e₁, hP.e₂]) := by
     intro v _
     obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
