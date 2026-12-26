@@ -586,12 +586,6 @@ theorem representsQuarkLightConeProfile_iff {D : 𝓢'(ℝ, ℂ)} :
         D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s :=
   TemperedDistribution.isRepresentedBy_iff
 
-/-- A light-cone profile has at most one tempered representative. -/
-theorem eq_of_representsQuarkLightConeProfile {D D' : 𝓢'(ℝ, ℂ)}
-    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D)
-    (hD' : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D') : D = D' :=
-  TemperedDistribution.IsRepresentedBy.unique hD hD'
-
 /-- An integrable profile is represented by its Mathlib `L¹` tempered distribution. -/
 theorem representsQuarkLightConeProfile_of_integrable
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) :
@@ -608,18 +602,9 @@ def quarkCorrelator (D : 𝓢'(ℝ, ℂ)) (_hD : RepresentsQuarkLightConeProfile
 
 /-- The off-forward correlator is the transform to momentum fraction of the representative of its
 light-cone profile. -/
-theorem quarkCorrelator_eq_temperedMomentumFractionFourier (D : 𝓢'(ℝ, ℂ))
+theorem quarkCorrelator_def (D : 𝓢'(ℝ, ℂ))
     (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D) :
     quarkCorrelator W ρ ψ A f K v u D hD = temperedMomentumFractionFourier D := (rfl)
-
-/-- Pairing the inverse Fourier correlator with a test function rescales the test
-argument by `2π` and applies the inverse Fourier transform before evaluating the profile. -/
-theorem quarkCorrelator_def (D : 𝓢'(ℝ, ℂ))
-    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D) (φ : 𝓢(ℝ, ℂ)) :
-    quarkCorrelator W ρ ψ A f K v u D hD φ =
-      (2 : ℂ)⁻¹ * D (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-        (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))) φ)) :=
-  temperedMomentumFractionFourier_apply D φ
 
 /-- Pair the off-forward correlator with a Schwartz function of the momentum fraction.
 The test function is integrated against the phase `exp(i x s)` before pairing with the
@@ -631,6 +616,23 @@ theorem quarkCorrelator_apply (D : 𝓢'(ℝ, ℂ))
         (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) *
           quarkLightConeProfile W ρ ψ A f K v u s :=
   temperedMomentumFractionFourier_apply_of_isRepresentedBy hD φ
+
+/-- **From the derivative along the light cone to the momentum fraction.** If the distributional
+derivative of one profile is a combination of another profile and a tempered distribution `S`, then
+`x` times the correlator of the first is `i` times that combination of the correlator of the second
+and the transform of `S`. The profile need not be differentiable, and `S` need not be a function. -/
+theorem smulLeftCLM_quarkCorrelator_of_derivCLM_eq {B : Module.End ℂ Dirac} {D D' S : 𝓢'(ℝ, ℂ)}
+    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D)
+    (hD' : RepresentsQuarkLightConeProfile W ρ ψ B f K v u D') {a b : ℂ}
+    (h : TemperedDistribution.derivCLM ℂ D = a • D' + b • S) :
+    TemperedDistribution.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ))
+        (quarkCorrelator W ρ ψ A f K v u D hD) =
+      (Complex.I * a) • quarkCorrelator W ρ ψ B f K v u D' hD' +
+        (Complex.I * b) • temperedMomentumFractionFourier S := by
+  ext φ
+  simp only [quarkCorrelator_def, smulLeftCLM_temperedMomentumFractionFourier, h, map_add,
+    map_smul, add_apply, smul_apply, smul_eq_mul]
+  ring
 
 /-- Every plane-wave profile has a tempered representative, given by a Fourier-transformed
 delta scaled by the wave amplitude. -/
@@ -663,7 +665,8 @@ theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
       SchwartzMap.fourier_apply_div_two_pi, hw, ← integral_const_mul,
       mul_left_comm]
   ext φ
-  rw [quarkCorrelator_def, he, FourierTransform.fourier_fourierInv_eq]
+  rw [quarkCorrelator_def, temperedMomentumFractionFourier_apply, he,
+    FourierTransform.fourier_fourierInv_eq]
   simp only [smul_apply, TemperedDistribution.delta_apply,
     SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
     ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0,
@@ -760,7 +763,7 @@ theorem quarkCorrelator_add_spin {A' : Module.End ℂ Dirac} {D D' Ds : 𝓢'(�
     simp only [(hs φ).2, (hD φ).2, (hD' φ).2, quarkLightConeProfile_add_spin, mul_add,
       integral_add (hD φ).1 (hD' φ).1]
   ext φ
-  simp only [add_apply, quarkCorrelator_def, hadd, mul_add]
+  simp only [add_apply, quarkCorrelator_def, temperedMomentumFractionFourier_apply, hadd, mul_add]
 
 /-- Simultaneous gauge transformation of the link and quark fields preserves the tempered
 correlator from any representatives of the two profiles. -/

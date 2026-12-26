@@ -30,14 +30,16 @@ that its mixed second derivative at `x`, first in `ε` and then in `s`, is `i E`
 `g F(n, v)(x)` in the given representation. This is a condition on arbitrarily small parallelograms
 at `x` only.
 
-The main result integrates this along a segment of finite length. Displacing the segment from `x`
-to `x + s n` sideways by `ε v` changes the link by an insertion of the field strength at every point
-of the segment, transported back to `x`:
+The main result integrates this along a segment of finite length. The link around the parallelogram
+with sides `ε v` and `s n` compares the straight link displaced sideways by `ε v` with the original
+one, through the two short sides along `v`. Its derivative in the width `ε`, at zero width, inserts
+the field strength at every point of the segment, transported back to `x`:
 
 `∂_ε (holonomy) = i ∫₀ˢ dt 𝒲[x, x + t n] g F(n, v)(x + t n) 𝒲[x + t n, x]`.
 
-That the link of a finite segment can be differentiated in `ε` at all is part of the result: a long
-parallelogram is subdivided into short ones, for which the local condition applies.
+That the link around a parallelogram of finite length can be differentiated in `ε` at zero width is
+part of the result: a long parallelogram is subdivided into short ones, for which the local
+condition applies.
 This is the first-order form of the non-abelian Stokes theorem. It turns the transverse
 derivative of a bilocal light-cone operator into a quark-gluon-quark operator.
 
@@ -55,7 +57,8 @@ derivative of a bilocal light-cone operator into a quark-gluon-quark operator.
 * `GaugeLink.parallelogramLink_add_smul`: the link around a subdivided parallelogram.
 * `GaugeLink.differentiableAt_parallelogramLink`: differentiability in the width passes from short
   parallelograms to long ones.
-* `GaugeLink.hasDerivAt_parallelogramLink`: the variation of a straight link.
+* `GaugeLink.hasDerivAt_parallelogramLink`: the derivative in the width of the link around a
+  parallelogram of finite length.
 * `GaugeLink.hasFieldStrengthAt_ofBilin`: the linear abelian potential `A(z) · w = B z w` has the
   constant field strength `B n v - B v n`.
 
@@ -262,9 +265,9 @@ theorem differentiableAt_parallelogramLink [HasSummableGeomSeries 𝔸] {s : ℝ
     (fun _ _ _ _ _ _ => Iff.trans) (fun _ _ _ _ => Iff.symm) Set.left_mem_uIcc
     Set.right_mem_uIcc).1 h0
 
-/-- The first-order variation `k r` of the link of the segment from `x` to `x + r n` under a
-sideways displacement along `v` exists for all `r` between `0` and `s`, vanishes at `r = 0`, and
-grows with the length of the segment at the rate
+/-- The derivative `k r` in the width, at zero width, of the link around the parallelogram with
+sides `ε v` and `r n` at `x` exists for all `r` between `0` and `s`, vanishes at `r = 0`, and grows
+with the length `r` at the rate
 `i 𝒲[x, x + r n] g F(n, v)(x + r n) 𝒲[x + r n, x]`. -/
 theorem exists_hasDerivAt_parallelogramLink [HasSummableGeomSeries 𝔸] {E : ℝ → 𝔸} {s : ℝ}
     (h : ∀ t ∈ Set.uIcc 0 s, W.HasFieldStrengthAt ρ n v (E t) (x + t • n)) :
@@ -311,8 +314,10 @@ theorem intervalIntegrable_mul_mul_of_hasFieldStrengthAt [CompleteSpace 𝔸] {E
   rw [Pi.smul_apply, (hd t ht).deriv, smul_smul]
   simp
 
-/-- **Variation of a straight link.** Displacing the segment from `x` to `x + s n` by `ε v` changes
-the link, to first order in `ε`, by `i ∫₀ˢ dt 𝒲[x, x + t n] g F(n, v)(x + t n) 𝒲[x + t n, x]`.
+/-- **Variation of a straight link.** If the integrand is interval integrable, the link around the
+parallelogram with sides `ε v` and `s n` at `x` has the derivative
+`i ∫₀ˢ dt 𝒲[x, x + t n] g F(n, v)(x + t n) 𝒲[x + t n, x]` in `ε` at `0`. This is the variation of
+the straight link from `x` to `x + s n` once its displaced endpoints are transported back along `v`.
 Only the field strength on the segment enters, and both signs of `s` are allowed. -/
 theorem hasDerivAt_parallelogramLink [CompleteSpace 𝔸] {E : ℝ → 𝔸} {s : ℝ}
     (h : ∀ t ∈ Set.uIcc 0 s, W.HasFieldStrengthAt ρ n v (E t) (x + t • n))

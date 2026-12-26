@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
@@ -14,15 +16,16 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 `TemperedDistribution.IsRepresentedBy D q` says that the tempered distribution `D` is integration
 against the function `q`, with an absolutely convergent integral for every Schwartz function. The
-function needs neither be bounded nor lie in an `Lᵖ` space. The distributional derivative of a
-distribution represented by a differentiable function is represented by the classical derivative,
-as soon as the latter is integrable against Schwartz functions.
+function needs neither be bounded nor lie in an `Lᵖ` space. The function determines the
+distribution, and the distribution determines a locally integrable function almost everywhere. The
+distributional derivative of a distribution represented by a differentiable function is represented
+by the classical derivative, as soon as the latter is integrable against Schwartz functions.
 -/
 
 public section
 
 open MeasureTheory
-open scoped SchwartzMap
+open scoped ContDiff SchwartzMap
 
 namespace TemperedDistribution
 
@@ -53,6 +56,24 @@ theorem IsRepresentedBy.unique (h : IsRepresentedBy D q μ) (h' : IsRepresentedB
   ext φ
   rw [h.apply_eq_integral, h'.apply_eq_integral]
 
+/-- A represented distribution is also represented by any almost everywhere equal function. -/
+theorem IsRepresentedBy.congr_ae (h : IsRepresentedBy D q μ) (hq : q =ᵐ[μ] q') :
+    IsRepresentedBy D q' μ := fun φ => by
+  have hφ : (fun x => φ x • q x) =ᵐ[μ] fun x => φ x • q' x := hq.mono fun x hx => by simp only [hx]
+  exact ⟨(h.integrable_smul φ).congr hφ, (h.apply_eq_integral φ).trans (integral_congr_ae hφ)⟩
+
+/-- Two locally integrable functions that represent the same tempered distribution on a
+finite-dimensional space agree almost everywhere. -/
+theorem IsRepresentedBy.ae_eq [BorelSpace E] [FiniteDimensional ℝ E] [CompleteSpace F]
+    (h : IsRepresentedBy D q μ) (h' : IsRepresentedBy D q' μ) (hq : LocallyIntegrable q μ)
+    (hq' : LocallyIntegrable q' μ) : q =ᵐ[μ] q' := by
+  refine ae_eq_of_integral_contDiff_smul_eq hq hq' fun g hg hgc => ?_
+  -- A smooth compactly supported real function is a complex Schwartz function.
+  have hg₁ : HasCompactSupport (Complex.ofRealCLM ∘ g) := hgc.comp_left rfl
+  have hg₂ : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ g) := by fun_prop
+  simpa using (h.apply_eq_integral (hg₁.toSchwartzMap hg₂)).symm.trans
+    (h'.apply_eq_integral (hg₁.toSchwartzMap hg₂))
+
 /-- The zero function represents the zero distribution. -/
 @[simp]
 theorem isRepresentedBy_zero : IsRepresentedBy (0 : 𝓢'(E, F)) 0 μ := fun φ => by simp
@@ -71,7 +92,7 @@ theorem IsRepresentedBy.const_smul (h : IsRepresentedBy D q μ) (c : ℂ) :
   exact ⟨(h.integrable_smul φ).smul c, (integral_smul c _).symm⟩
 
 /-- The tempered distribution of an `Lᵖ` function is represented by that function. -/
-theorem isRepresentedBy_toTemperedDistribution_toLp [BorelSpace E] [SecondCountableTopology E]
+theorem isRepresentedBy_toTemperedDistribution_toLp [BorelSpace E]
     [CompleteSpace F] [μ.HasTemperateGrowth] {p : ENNReal} [Fact (1 ≤ p)] (hq : MemLp q p μ) :
     IsRepresentedBy (Lp.toTemperedDistribution (hq.toLp q)) q μ := fun φ => by
   have h : (fun x => φ x • hq.toLp q x) =ᵐ[μ] fun x => φ x • q x :=
