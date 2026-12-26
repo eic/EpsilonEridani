@@ -23,7 +23,8 @@ momenta. The other routings differ from `q` by loop momenta `ℓ`, and
   ∑ i, ∑ j, A i j * ⟪ℓ i, ℓ j⟫ + 2 * ∑ i, ⟪Q i, ℓ i⟫ + ∑ e, x e * ‖q e‖ ^ 2`,
 
 where `A` is the loop matrix and `Q i = ∑ e, (C i e * x e) • q e` is the weighted sum of `q` around
-the `i`-th cycle. In `d` dimensions the integral is therefore
+the `i`-th cycle. With the measure `d ^ d ℓ / π ^ (d / 2)` for each loop momentum (`loopMeasure`),
+the integral in `d` dimensions is therefore
 
 `(det A) ^ (-d / 2) * exp (∑ i, ∑ j, A⁻¹ i j * ⟪Q i, Q j⟫ - ∑ e, x e * (‖q e‖ ^ 2 + m e ^ 2))`,
 
@@ -55,7 +56,7 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 section QuadraticForm
 
 variable {α β M : Type*} {G : Graph α β} [DecidableEq V(G)] [Fintype E(G)]
-  [NormedAddCommGroup M] [InnerProductSpace ℝ M] {T : Set β} [Fintype (E(G) \ T : Set β)]
+  [SeminormedAddCommGroup M] [InnerProductSpace ℝ M] {T : Set β} [Fintype (E(G) \ T : Set β)]
 
 /-- **The quadratic form in the loop momenta.** The weighted sum of the squared edge momenta has the
 loop matrix as its quadratic part, and its linear part pairs each loop momentum with the weighted
@@ -104,9 +105,11 @@ theorem _root_.Matrix.PosDef.lintegral_exp_neg_sum_mul_inner_add_pi_loopMeasure 
   have hπ : π ^ (-(Fintype.card ι * finrank ℝ M : ℝ) / 2) *
       (π ^ Fintype.card ι / A.det) ^ (finrank ℝ M / 2 : ℝ) =
         A.det ^ (-(finrank ℝ M : ℝ) / 2) := by
-    rw [div_rpow (by positivity) hdet.le, ← rpow_natCast, ← rpow_mul pi_nonneg, ← mul_div_assoc,
-      ← rpow_add pi_pos, neg_div, neg_div, rpow_neg hdet.le, mul_div_assoc, neg_add_cancel,
-      rpow_zero, one_div]
+    have hexp : -(Fintype.card ι * finrank ℝ M : ℝ) / 2 =
+        Fintype.card ι * (-(finrank ℝ M / 2 : ℝ)) := by ring
+    rw [hexp, rpow_natCast_mul pi_nonneg, neg_div, rpow_neg (by positivity), rpow_neg hdet.le,
+      div_rpow (by positivity) hdet.le]
+    field_simp
   rw [pi_loopMeasure, lintegral_smul_measure, smul_eq_mul, ← ofReal_integral_eq_lintegral_ofReal
       (hA.integrable_exp_neg_sum_mul_inner_add b) (.of_forall fun _ => (exp_pos _).le),
     hA.integral_exp_neg_sum_mul_inner_add, ← ENNReal.ofReal_mul (by positivity), ← mul_assoc, hπ]
@@ -118,7 +121,8 @@ variable {α β L : Type*} {G : Graph α β} [DecidableEq V(G)] [Fintype E(G)] [
   {a : L → V(G)} {p : L → M} {q : E(G) → M}
 
 /-- **The Gaussian integral over momentum routings**, in terms of the loop matrix of any spanning
-forest and any routing `q` of the external momenta. -/
+forest and any routing `q` of the external momenta. The measure is `d ^ d ℓ / π ^ (d / 2)` for each
+loop momentum. -/
 theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
     (hq : q ∈ momentumRoutings ℝ o a p) (m : β → ℝ) {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
     ∫⁻ k, ENNReal.ofReal (rexp (-∑ e, x e * (‖k e‖ ^ 2 + m e ^ 2)))
@@ -152,7 +156,7 @@ theorem lintegral_exp_neg_routingMeasure (hT : G.IsSpanningForest T)
   simp only [Pi.neg_apply, inner_neg_neg, neg_add_eq_sub, Q]
 
 /-- **The Gaussian integral over momentum routings**, with the first Symanzik polynomial as its
-determinant. -/
+determinant. The measure is `d ^ d ℓ / π ^ (d / 2)` for each loop momentum. -/
 theorem lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp (hT : G.IsSpanningForest T)
     (hq : q ∈ momentumRoutings ℝ o a p) (m : β → ℝ) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
     ∫⁻ k, ENNReal.ofReal (rexp (-∑ e : E(G), x e * (‖k e‖ ^ 2 + m e ^ 2)))

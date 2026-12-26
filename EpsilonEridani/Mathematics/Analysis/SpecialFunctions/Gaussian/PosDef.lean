@@ -43,8 +43,11 @@ open scoped RealInnerProductSpace
 
 namespace Matrix
 
-variable {ι V : Type*} [Fintype ι] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-  {A : Matrix ι ι ℝ}
+variable {ι V : Type*} [Fintype ι] {A : Matrix ι ι ℝ}
+
+section CompletingSquare
+
+variable [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- **Completing the square** for a family of vectors: if `A c = b` for a symmetric matrix `A`, the
 quadratic form of `A` at `k - c` is its value at `k` minus twice the pairing of `b` with `k`, up to
@@ -62,7 +65,10 @@ theorem IsSymm.sum_mul_inner_sub (hA : A.IsSymm) {b c : ι → V} (h : ∀ i, �
   simp only [inner_sub_left, inner_sub_right, mul_sub, Finset.sum_sub_distrib, hb, hb']
   ring
 
-variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [DecidableEq ι]
+end CompletingSquare
+
+variable [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [DecidableEq ι]
 
 /-- The coordinates of a family of vectors in an orthonormal basis, as a matrix. -/
 private noncomputable def coordinates (k : ι → V) : Matrix ι (Fin (finrank ℝ V)) ℝ :=
@@ -96,7 +102,7 @@ private theorem matrixNormal_normalization {a : ℝ} (ha : 0 < a) (n d : ℕ) :
     (2 * π) ^ (-((n : ℝ) * d) / 2) * ((2 ^ n * a)⁻¹) ^ (-(d : ℝ) / 2) =
       ((π ^ n / a) ^ (d / 2 : ℝ))⁻¹ := by
   have hexp : -((n : ℝ) * d) / 2 = n * (-(d : ℝ) / 2) := by ring
-  rw [hexp, rpow_mul (by positivity), rpow_natCast, ← mul_rpow (by positivity) (by positivity),
+  rw [hexp, rpow_natCast_mul (by positivity), ← mul_rpow (by positivity) (by positivity),
     ← rpow_neg (by positivity), ← neg_div]
   congr 1
   rw [mul_pow]
