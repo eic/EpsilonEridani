@@ -51,15 +51,18 @@ exceeds `0.11` at every mass in the interval, while the shift itself does not.
 
 ## Main statements
 
+* `BreitWigner.eq_relativisticPole_iff`: for `M ≠ 0` the relativistic pole is the unique zero of
+  `M² - s - iMΓ` in `√s` with positive real part.
 * `BreitWigner.re_relativisticPole`: the real part in closed form, for `M ≥ 0`.
 * `BreitWigner.lt_re_relativisticPole`, `BreitWigner.im_relativisticPole_mem_Ioo`: for
   `M, Γ > 0` the relativistic pole has real part above `M` and imaginary part in `(-Γ/2, 0)`.
 * `BreitWigner.lt_conventionShift_iff`, `BreitWigner.conventionShift_lt_iff`,
   `BreitWigner.conventionShift_le_iff`: the exact polynomial comparison with `u ≥ 0`, for `M ≥ 0`.
-* `BreitWigner.strictMonoOn_conventionShift`, `BreitWigner.strictAntiOn_conventionShift`: the
-  shift strictly increases with the width `Γ ≥ 0` for fixed `M > 0`, and strictly decreases with
-  the mass on `|Γ| ≤ 2M` for fixed `Γ ≠ 0`.
-* `BreitWigner.conventionShift_lt`: for `M > 0` and `Γ ≠ 0` the shift is strictly below
+* `BreitWigner.strictMonoOn_conventionShift_right`,
+  `BreitWigner.strictAntiOn_conventionShift_left`: the shift strictly increases with the width
+  `Γ ≥ 0` for fixed `M > 0`, and strictly decreases with the mass on `|Γ| ≤ 2M` for fixed
+  `Γ ≠ 0`.
+* `BreitWigner.conventionShift_lt_sq_div`: for `M > 0` and `Γ ≠ 0` the shift is strictly below
   `Γ² / (8M)`.
 * `BreitWigner.norm_relativisticPole_sub_le`, `BreitWigner.norm_relativisticPole_sub_le_of_le`:
   `√(M² - iMΓ) = M - iΓ/2 + Γ²/(8M) + R` with `‖R‖ ≤ 9 |Γ|³ / (128 M²)` for `|Γ| ≤ M`.
@@ -124,6 +127,26 @@ theorem re_relativisticPole (hM : 0 ≤ M) (Γ : ℝ) :
     ring
   rw [relativisticPole_def, Complex.sqrt_eq_real_add_ite, hnorm]
   split_ifs <;> simp [pow_two]
+
+/-- For `M ≠ 0`, the real part of the relativistic pole is positive. -/
+theorem re_relativisticPole_pos (hM : M ≠ 0) (Γ : ℝ) : 0 < (relativisticPole M Γ).re := by
+  rw [relativisticPole_def, Complex.sqrt_re_pos_iff, mem_slitPlane_iff]
+  left
+  simpa [pow_two] using hM
+
+/-- For `M ≠ 0`, the relativistic pole is the unique zero of `M² - s - iMΓ`, as a function of
+`√s`, with positive real part. -/
+theorem eq_relativisticPole_iff (hM : M ≠ 0) {z : ℂ} :
+    z = relativisticPole M Γ ↔ z ^ 2 = M ^ 2 - M * Γ * I ∧ 0 < z.re := by
+  have hpos := re_relativisticPole_pos hM Γ
+  refine ⟨?_, fun ⟨hz, hre⟩ => ?_⟩
+  · rintro rfl
+    exact ⟨relativisticPole_sq M Γ, hpos⟩
+  · rw [← relativisticPole_sq, sq_eq_sq_iff_eq_or_eq_neg] at hz
+    refine hz.resolve_right ?_
+    rintro rfl
+    rw [neg_re] at hre
+    linarith
 
 /-! ### The convention shift -/
 
@@ -192,6 +215,7 @@ theorem conventionShift_pos (hM : 0 < M) (hΓ : Γ ≠ 0) : 0 < conventionShift 
   nlinarith [pow_pos hM 2, sq_pos_of_ne_zero hΓ]
 
 /-- For `M > 0` the convention shift vanishes exactly at zero width. -/
+@[simp]
 theorem conventionShift_eq_zero_iff (hM : 0 < M) : conventionShift M Γ = 0 ↔ Γ = 0 := by
   refine ⟨fun h => by_contra fun hΓ => (conventionShift_pos hM hΓ).ne' h, ?_⟩
   rintro rfl
@@ -209,18 +233,13 @@ theorem lt_re_relativisticPole (hM : 0 < M) (hΓ : Γ ≠ 0) : M < (relativistic
 /-- The imaginary part of the relativistic pole in terms of its real part. -/
 theorem im_relativisticPole (M Γ : ℝ) :
     (relativisticPole M Γ).im = -(M * Γ) / (2 * (relativisticPole M Γ).re) := by
+  rcases eq_or_ne M 0 with rfl | hM
+  · simp [relativisticPole_def]
   have h := congrArg Complex.im (relativisticPole_sq M Γ)
-  have h' := congrArg Complex.re (relativisticPole_sq M Γ)
-  simp only [pow_two, mul_im, sub_im, mul_re, sub_re, ofReal_re, ofReal_im, I_re, I_im] at h h'
-  rcases eq_or_ne (relativisticPole M Γ).re 0 with hre | hre
-  · -- A purely imaginary root of `M² - iMΓ` forces `M = 0`, and then the root is zero.
-    rw [hre] at h'
-    have hM : M = 0 := by nlinarith
-    have him : (relativisticPole M Γ).im = 0 := by nlinarith
-    rw [him, hM]
-    simp
-  · field_simp
-    linarith
+  simp only [pow_two, mul_im, sub_im, mul_re, ofReal_re, ofReal_im, I_re, I_im] at h
+  have hre := (re_relativisticPole_pos hM Γ).ne'
+  field_simp
+  linarith
 
 /-- For `M, Γ > 0` the imaginary part of the relativistic pole lies strictly between `-Γ/2` and
 zero. -/
@@ -237,7 +256,7 @@ theorem im_relativisticPole_mem_Ioo (hM : 0 < M) (hΓ : 0 < Γ) :
 /-! ### Monotonicity -/
 
 /-- At fixed positive mass, the convention shift is strictly increasing in the width `Γ ≥ 0`. -/
-theorem strictMonoOn_conventionShift (hM : 0 < M) :
+theorem strictMonoOn_conventionShift_right (hM : 0 < M) :
     StrictMonoOn (conventionShift M) (Ici 0) := by
   intro Γ₁ hΓ₁ Γ₂ _ h
   rw [conventionShift_eq_sqrt_sub hM.le, conventionShift_eq_sqrt_sub hM.le]
@@ -271,7 +290,7 @@ private theorem add_pow_three_lt_aux {S : ℝ} (hM : 0 < M) (hS : 0 ≤ S)
 
 /-- At fixed nonzero width, the convention shift is strictly decreasing in the mass on
 `|Γ| ≤ 2M`. In particular it is strictly decreasing on `|Γ| ≤ M`. -/
-theorem strictAntiOn_conventionShift (hΓ : Γ ≠ 0) :
+theorem strictAntiOn_conventionShift_left (hΓ : Γ ≠ 0) :
     StrictAntiOn (conventionShift · Γ) (Ici (|Γ| / 2)) := by
   have hΓ' : 0 < |Γ| := abs_pos.2 hΓ
   have hpos : ∀ M ∈ Ici (|Γ| / 2), 0 < M := fun M hM => lt_of_lt_of_le (by positivity) hM
@@ -299,7 +318,7 @@ theorem strictAntiOn_conventionShift (hΓ : Γ ≠ 0) :
 /-- For `M > 0` and `Γ ≠ 0`, the leading term `Γ² / (8M)` of the convention shift is a strict
 upper bound for it. An interval for the leading term lying above an uncertainty therefore
 certifies nothing about the shift. -/
-theorem conventionShift_lt (hM : 0 < M) (hΓ : Γ ≠ 0) :
+theorem conventionShift_lt_sq_div (hM : 0 < M) (hΓ : Γ ≠ 0) :
     conventionShift M Γ < Γ ^ 2 / (8 * M) := by
   rw [conventionShift_lt_iff hM.le (by positivity)]
   have hexp : 2 * (M + Γ ^ 2 / (8 * M)) ^ 2 - M ^ 2 =
