@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Moments
 import EpsilonEridani.Mathematics.Probability.ConditionalProbabilityExtensions
 import EpsilonEridani.Mathematics.Probability.Moments.ConvolutionPowerExtensions
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Second and fourth moments of the norm of a compound Poisson law
@@ -108,7 +109,7 @@ theorem memLp_id_compoundPoissonMeasure_cond {p : ℝ≥0∞} (hp : p ≠ ∞) (
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
-  exact memLp_id_compoundPoissonMeasure hp hν.cond_univ _
+  exact memLp_id_compoundPoissonMeasure hp (hν.cond univ) _
 
 /-- The integral of `x` under the compound Poisson law with finite jump intensity `ν` is `∫ x ∂ν`.
 If `ν` has a finite first moment, then so does the law
@@ -123,8 +124,8 @@ theorem integral_id_compoundPoissonMeasure_cond [NormedSpace ℝ E] [CompleteSpa
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
   have := cond_isProbabilityMeasure hmass
-  rw [integral_id_compoundPoissonMeasure, integral_cond_univ, ENNReal.coe_toNNReal_eq_toReal,
-    smul_inv_smul₀ (ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩)]
+  rw [integral_id_compoundPoissonMeasure, ← NNReal.smul_def,
+    ν.toNNReal_smul_integral_cond_eq_setIntegral univ _ (measure_ne_top _ _), setIntegral_univ]
 
 end Normed
 
@@ -140,12 +141,12 @@ theorem integral_norm_sq_compoundPoissonMeasure_cond (hν : MemLp id 2 ν) :
   rcases eq_or_ne ν 0 with rfl | hν0
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hν0
-  have hreal : (ν univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩
   have := cond_isProbabilityMeasure hmass
-  rw [integral_norm_sq_compoundPoissonMeasure hν.cond_univ]
-  simp only [integral_cond_univ, ENNReal.coe_toNNReal_eq_toReal, norm_smul, norm_inv,
-    Real.norm_of_nonneg ENNReal.toReal_nonneg, smul_eq_mul]
-  field_simp
+  have hsq := ν.toNNReal_smul_integral_cond_eq_setIntegral univ (‖·‖ ^ 2) (measure_ne_top _ _)
+  have hmean := ν.toNNReal_smul_integral_cond_eq_setIntegral univ (fun x ↦ x) (measure_ne_top _ _)
+  rw [setIntegral_univ, NNReal.smul_def] at hsq hmean
+  rw [integral_norm_sq_compoundPoissonMeasure (hν.cond univ), ← hsq, ← hmean, norm_smul,
+    Real.norm_of_nonneg NNReal.zero_le_coe, mul_pow, smul_eq_mul]
 
 /-- The fourth moment of the norm under the compound Poisson law with centred finite jump
 intensity `ν` is `∫ ‖x‖⁴ ∂ν + (∫ ‖x‖² ∂ν)² + 2 ∫∫ ⟪x, y⟫² ∂ν ∂ν`. -/
@@ -156,12 +157,13 @@ theorem integral_norm_pow_four_compoundPoissonMeasure_cond_of_integral_eq_zero
   rcases eq_or_ne ν 0 with rfl | hne
   · simp
   have hmass : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 hne
-  have hreal : (ν univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hmass, measure_ne_top _ _⟩
   have := cond_isProbabilityMeasure hmass
-  rw [integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero hν.cond_univ
-    (by rw [integral_cond_univ, hν0, smul_zero])]
-  simp only [integral_cond_univ, integral_const_mul, ENNReal.coe_toNNReal_eq_toReal, smul_eq_mul]
-  field_simp
+  have h (f : E → ℝ) : (ν univ).toNNReal * ∫ x, f x ∂cond ν univ = ∫ x, f x ∂ν := by
+    simpa [NNReal.smul_def] using
+      ν.toNNReal_smul_integral_cond_eq_setIntegral univ f (measure_ne_top _ _)
+  rw [integral_norm_pow_four_compoundPoissonMeasure_of_integral_eq_zero (hν.cond univ)
+    (by rw [integral_cond_eq_setAverage, setAverage_eq, setIntegral_univ, hν0, smul_zero])]
+  simp only [← h, integral_const_mul]
   ring
 
 end Intensity
