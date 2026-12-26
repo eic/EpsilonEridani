@@ -7,7 +7,9 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.FundamentalCycleMatrix
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.Order.Hom.PowersetCard
 
@@ -18,7 +20,8 @@ The loop matrix is the weighted Gram matrix of an integral cycle matrix. For the
 cycles of a spanning forest, its determinant evaluates the first Symanzik polynomial, independently
 of the orientation and the choice of spanning forest. The determinant is invariant under unimodular
 changes of cycle basis. This is the dual matrix-tree identity used when integrating over loop
-momenta in the Schwinger representation.
+momenta in the Schwinger representation. At positive edge weights the loop matrix is positive
+definite, so the Gaussian integral over the loop momenta converges.
 
 ## References
 
@@ -84,7 +87,31 @@ theorem det_loopMatrix_mul_of_isUnit [Fintype ι] [DecidableEq ι] (U : Matrix �
   simp only [loopMatrix_mul, det_mul, det_transpose, hcast]
   rcases Int.isUnit_iff.mp hU with h | h <;> simp [h]
 
+/-- At positive edge weights, the loop matrix of linearly independent cycles is positive
+definite. -/
+theorem posDef_loopMatrix [Finite ι] {C : Matrix ι E(G) ℤ}
+    (hC : LinearIndependent ℝ (C.map (Int.castRingHom ℝ)).row) {x : E(G) → ℝ}
+    (hx : ∀ e, 0 < x e) : (loopMatrix C x).PosDef := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [loopMatrix_def, ← conjTranspose_eq_transpose_of_trivial]
+  exact (PosDef.diagonal hx).mul_mul_conjTranspose_same (vecMul_injective_iff.mpr hC)
+
 variable [DecidableEq V(G)] {T : Set β} (o : G.Orientation) (hT : G.IsSpanningForest T)
+
+/-- At positive edge weights, the loop matrix of the fundamental cycles of a spanning forest is
+positive definite. -/
+theorem posDef_loopMatrix_fundamentalCycleMatrix {x : E(G) → ℝ} (hx : ∀ e, 0 < x e) :
+    (loopMatrix (fundamentalCycleMatrix o hT) x).PosDef := by
+  classical
+  have := Fintype.ofFinite (E(G) \ T : Set β)
+  refine posDef_loopMatrix (vecMul_injective_iff.mp fun v w h => funext fun i => ?_) hx
+  -- On the edges outside the forest, the fundamental cycle matrix is the identity.
+  have hchord (j : (E(G) \ T : Set β)) :
+      (hT.cycleBasis ℤ o j).val (Set.inclusion Set.sdiff_subset i) = if i = j then 1 else 0 := by
+    rw [hT.cycleBasis_apply_chord ℤ o j (Set.inclusion Set.sdiff_subset i) i.property.2]
+    simp [Pi.single_apply, Subtype.ext_iff]
+  simpa [vecMul, dotProduct, hchord] using congrFun h (Set.inclusion Set.sdiff_subset i)
 
 open Classical in
 private theorem loopMatrix_minor_term {ι : Type*} [Fintype ι] [DecidableEq ι]
