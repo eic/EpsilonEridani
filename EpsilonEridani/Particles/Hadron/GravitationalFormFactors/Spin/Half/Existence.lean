@@ -206,15 +206,11 @@ private lemma isInvariantSandwich_formFactorSandwich (hT : T.twiceSpin = 1) (A B
   exact (hasEnergyMomentumSymmetries_formFactorVertex hT (fun _ => A) (fun _ => B) (fun _ => C)
     fun _ => Cbar).isInvariantSandwich
 
-private lemma vertexSandwich_sub (Γ Γ' : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) :
-    vertexSandwich K (Γ - Γ') = vertexSandwich K Γ - vertexSandwich K Γ' :=
-  LinearMap.ext₂ fun v w => by simp [vertexSandwich_apply, mul_sub, sub_mul]
-
 /-- The difference from the decomposition with coefficients `A`, `B`, `C`, `Cbar`. -/
 private lemma HasEnergyMomentumSymmetries.isInvariantSandwich_sub
     (hΓ : HasEnergyMomentumSymmetries Γ) (A B C Cbar : ℝ) :
     IsInvariantSandwich K (vertexSandwich K (Γ K) - formFactorSandwich K A B C Cbar) := by
-  rw [formFactorSandwich_def, ← vertexSandwich_sub]
+  rw [formFactorSandwich_def, ← map_sub (vertexSandwich K)]
   exact (hΓ.sub (hasEnergyMomentumSymmetries_formFactorVertex hΓ.twiceSpin_eq_one (fun _ => A)
     (fun _ => B) (fun _ => C) fun _ => Cbar)).isInvariantSandwich
 
@@ -360,7 +356,7 @@ private lemma mul_reflection_sub (hX : IsInvariantSandwich K X) (he : IsUnitSpec
 private lemma map_reflection_sub_eq_zero (hX : IsInvariantSandwich K X) (he : IsUnitSpectator K e)
     (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) {v w : Vector 3} (h : X v w = 0) :
     X (ρ (e - f) v) (ρ (e - f) w) = 0 :=
-  (diracReflection_mul_eq_zero_iff (sub_self_neg he hf hef).ne).mp <| by
+  (isUnit_diracReflection (sub_self_neg he hf hef).ne).mul_right_eq_zero.mp <| by
     rw [← hX.mul_reflection_sub he hf hef, h, zero_mul]
 
 /-- If one diagonal transverse component vanishes, so does every other. -/
@@ -381,7 +377,7 @@ private lemma apply_eq_zero_of_orthogonal (hX : IsInvariantSandwich K X)
   rw [reflection_apply_self hf.self_neg.ne, reflection_of_orthogonal hef, map_neg, mul_neg] at h2
   -- the reflection in `e - f` exchanges `e` and `f`, and the tensor is symmetric
   rw [(reflection_sub he hf hef).1, (reflection_sub he hf hef).2, hX.symm f e] at h3
-  refine (diracReflection_mul_eq_zero_iff (sub_self_neg he hf hef).ne).mp
+  refine (isUnit_diracReflection (sub_self_neg he hf hef).ne).mul_right_eq_zero.mp
     (TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := ℂ) ?_)
   conv_lhs => rw [← h3, map_sub, mul_sub, h1, h2]
   rw [map_sub, sub_mul]
@@ -445,7 +441,7 @@ private lemma apply_avgMomentum_eq_zero (hX : IsInvariantSandwich K X) {a b c : 
   have h := hX.mul_reflection a ha.self_neg ha.avgMomentum ha.delta K.avgMomentum a
   rw [reflection_apply_self ha.self_neg.ne, reflection_of_orthogonal ha.avgMomentum, map_neg,
     mul_neg, hN.eq] at h
-  exact (diracReflection_mul_eq_zero_iff ha.self_neg.ne).mp
+  exact (isUnit_diracReflection ha.self_neg.ne).mul_right_eq_zero.mp
     (TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := ℂ) h)
 
 /-- **In the forward direction** an invariant sandwiched vertex with vanishing `(P, P)` and `(e, e)`
@@ -574,7 +570,7 @@ private lemma HasEnergyMomentumSymmetries.vertexSandwich_eq_zero_of_Q2_eq
     rw [ih (reflTransGen_reflect_iff_Q2_eq.mp h₁), LinearMap.zero_apply, LinearMap.zero_apply,
       _root_.smul_zero, LinearMap.BilinForm.reflection_reflection_apply,
       LinearMap.BilinForm.reflection_reflection_apply] at h3
-    exact (diracReflection_mul_eq_zero_iff he.ne).mp
+    exact (isUnit_diracReflection he.ne).mul_right_eq_zero.mp
       ((isUnit_diracReflection he.ne).mul_left_eq_zero.mp h3)
 
 end Sandwich
@@ -599,9 +595,9 @@ theorem HasEnergyMomentumSymmetries.exists_forall_diracBilinear_eq_formFactorVer
   have hsub := hΓ.sub
     (hasEnergyMomentumSymmetries_formFactorVertex hΓ.twiceSpin_eq_one A B C Cbar)
   refine ⟨A, B, C, Cbar, fun K => (vertexSandwich_eq_iff_forall_diracBilinear_eq K).mp <|
-    sub_eq_zero.mp <| (vertexSandwich_sub _ _).symm.trans <|
+    sub_eq_zero.mp <| (map_sub (vertexSandwich K) _ _).symm.trans <|
       hsub.vertexSandwich_eq_zero_of_Q2_eq (hκ K.Q2) ?_⟩
-  rw [Pi.sub_apply, vertexSandwich_sub]
+  rw [Pi.sub_apply, map_sub (vertexSandwich _)]
   exact (sub_eq_zero (a := vertexSandwich _ _)).mpr (by rw [h, hκ, formFactorSandwich_def])
 
 /-- **The four structures exhaust the symmetric tensors allowed by covariance, parity, hermiticity

@@ -109,11 +109,6 @@ theorem isUnit_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) : IsUni
   rw [diracReflection_eq_endEquivMatrix]
   exact (isUnit_reflectionSpin he).map endEquivMatrix
 
-/-- The spin matrix of the reflection in a non-null vector can be cancelled on the left. -/
-theorem diracReflection_mul_eq_zero_iff {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
-    {Y : Matrix (Fin 4) (Fin 4) ℂ} : diracReflection e * Y = 0 ↔ Y = 0 :=
-  (isUnit_diracReflection he).mul_right_eq_zero
-
 /-- The spin matrix of a reflection intertwines the slash of a vector with the slash of its
 reflection. -/
 theorem diracReflection_mul_diracSlash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0) (v : Vector 3) :
