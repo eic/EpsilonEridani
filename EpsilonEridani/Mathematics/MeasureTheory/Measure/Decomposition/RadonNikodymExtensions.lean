@@ -14,8 +14,8 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
   absolutely continuous part of `ν` on a set `s`, extended by zero. When the restriction of `ν` to
   `s` is σ-finite, has a Lebesgue decomposition with respect to `μ` (as it does when `μ` is
   σ-finite) and is absolutely continuous with respect to `μ`, it recovers the restriction
-  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`), and every non-negative density of that
-  restriction agrees with it almost everywhere
+  (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`). If `μ` is σ-finite, every almost
+  everywhere measurable non-negative density of the restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
 -/
 
@@ -65,8 +65,8 @@ theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : Me
   rw [withDensity_congr_ae h, withDensity_indicator hs, ← restrict_withDensity hs,
     withDensity_rnDeriv_eq _ _ hac, restrict_restrict hs, inter_self]
 
-/-- A non-negative density of the restriction of `ν` to `s` agrees almost everywhere on `s` with
-`realDensityOn ν μ s`. -/
+/-- For σ-finite `μ`, a non-negative density of the restriction of `ν` to `s` agrees almost
+everywhere on `s` with `realDensityOn ν μ s`. -/
 theorem realDensityOn_ae_eq_indicator {ν : Measure α} {s : Set α} (hs : MeasurableSet s)
     [SigmaFinite μ] {g : α → ℝ} (hg : AEMeasurable g (μ.restrict s))
     (hg0 : ∀ᵐ x ∂μ, x ∈ s → 0 ≤ g x)

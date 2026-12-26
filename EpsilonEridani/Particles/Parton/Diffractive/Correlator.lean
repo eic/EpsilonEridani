@@ -23,12 +23,12 @@ system of momentum `P'`.
 
 The restriction is explicit data, a `TargetSelection`: a measurable set `S` of final states and the
 momentum `P'` of the system identified in each of them. The system is part of the final state, and
-it is target-like (`IsTargetLike`): it is at least as heavy as the target, and no heavier than a
-stated maximal mass. The target is massive, `0 < P²`; massless targets are not covered. The intended
-reading is the target itself, or a system of low mass into which the target dissociated. The states
-in `S` are resolved in the fraction `ξ` lost by the target, in `t = (P - P')²` and in the fraction
-`β = x / ξ` of the lost momentum carried by the parton. Their squared matrix elements define a
-measure in `(β, ξ, t)`, `diffractiveSpectrum`, and its Lebesgue density is `diffractiveDensity`.
+it is target-like (`IsTargetLike`): its momentum is not zero, it is at least as heavy as the target,
+and it is no heavier than a stated maximal mass. The target has `0 ≤ P²`. The intended reading is
+the target itself, or a system of low mass into which the target dissociated. The states in `S` are
+resolved in the fraction `ξ` lost by the target, in `t = (P - P')²` and in the fraction `β = x / ξ`
+of the lost momentum carried by the parton. Their squared matrix elements define a measure in
+`(β, ξ, t)`, `diffractiveSpectrum`, and its Lebesgue density is `diffractiveDensity`.
 
 Two properties follow from the final-state sum.
 
@@ -104,8 +104,7 @@ variable {P n : Lorentz.Vector}
 
 /-- A selection of the final states that contain an identified target-like system. The final states
 are a measure space `(Ω, μ)` with total momenta `p`, the target has momentum `P`, and `maxSqMass` is
-the largest invariant mass squared of the target-like system. The target is massive: for `P² = 0`
-only null sets of final states can be selected. -/
+the largest invariant mass squared of the target-like system. -/
 structure TargetSelection {Ω : Type*} [MeasurableSpace Ω] (P : Lorentz.Vector) (maxSqMass : ℝ)
     (μ : Measure Ω) (p : Ω → Lorentz.Vector) where
   /-- The selected final states. -/
@@ -544,10 +543,10 @@ theorem map_restrict_diffractiveSpectrum_eq_withDensity
 
 variable {ι : Type*} {M : ι → ℝ} {T : (i : ι) → TargetSelection P (M i) μ p}
 
-/-- **Reduction to the inclusive spectrum.** Let the target selections `T i` of a massive target
-partition the final states up to null sets, each with its own identified target-like system. Then
-the diffractive spectra in the physical region, as measures in `x = ξ β`, add up to the inclusive
-spectrum on `(0, 1]`. -/
+/-- **Reduction to the inclusive spectrum.** Let the target selections `T i` partition the final
+states up to null sets, each with its own identified target-like system. Then the diffractive
+spectra in the physical region, as measures in `x = ξ β`, add up to the inclusive spectrum on
+`(0, 1]`. -/
 theorem sum_map_restrict_diffractiveSpectrum [Countable ι] (hn : causallyFollows 0 n)
     (hP : 0 < ⟪P, n⟫ₘ) (hdisj : Pairwise (AEDisjoint μ on fun i => (T i).states))
     (hcover : ∀ᵐ ω ∂μ, ∃ i, ω ∈ (T i).states)
@@ -569,13 +568,13 @@ theorem sum_map_restrict_diffractiveSpectrum [Countable ι] (hn : causallyFollow
     ← Measure.map_sum (hx.mono_ac (hsum.le.absolutelyContinuous.trans hac)), hsum,
     partonSpectrum_def]
 
-/-- **Reduction to the inclusive parton density.** Let countably many target selections `T i` of a
-massive target partition the final states up to null sets, each with its own identified target-like
-system. If the inclusive spectrum is σ-finite on `(0, 1]` and the diffractive spectra are absolutely
-continuous in the physical region, then the inclusive quark density is the sum of the diffractive
-ones at `β = x / ξ`, integrated over `ξ` and `t`: `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost
-every `x`. The factor `1 / ξ` converts the density in `β` into a density in `x`. Both sides are
-densities of squared matrix elements, that is parton densities in the physical scheme. -/
+/-- **Reduction to the inclusive parton density.** Let countably many target selections `T i`
+partition the final states up to null sets, each with its own identified target-like system. If the
+inclusive spectrum is σ-finite on `(0, 1]` and the diffractive spectra are absolutely continuous in
+the physical region, then the inclusive quark density is the sum of the diffractive ones at
+`β = x / ξ`, integrated over `ξ` and `t`: `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every
+`x`. The factor `1 / ξ` converts the density in `β` into a density in `x`. Both sides are densities
+of squared matrix elements, that is parton densities in the physical scheme. -/
 theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollows 0 n)
     (hP : 0 < ⟪P, n⟫ₘ) (hdisj : Pairwise (AEDisjoint μ on fun i => (T i).states))
     (hcover : ∀ᵐ ω ∂μ, ∃ i, ω ∈ (T i).states)
