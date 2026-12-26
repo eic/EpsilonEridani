@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.Mathematics.Probability.PointProcess.LastOccurrenceTime
+public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
+public import TauCeti.Probability.PointProcess.Poisson.Basic
+import TauCeti.Probability.PointProcess.Poisson.IntegerValued
+import TauCeti.Probability.PointProcess.Poisson.Laplace
+
+/-!
+# The last occurrence time of a Poisson random measure
+
+For a Poisson random measure with σ-finite intensity `Λ` on the real line, the last occurrence
+before `T` is at most `x` exactly when `(x, T]` is empty, which has probability `exp (-Λ (x, T])`.
+
+## Main results
+
+* `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_le`: the distribution
+  function of the last occurrence time.
+* `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_eq_bot`: the probability
+  that there is no occurrence.
+
+## References
+
+* G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
+  for Poisson processes and their void probabilities.
+-/
+
+public section
+
+open MeasureTheory Set
+
+namespace TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure ℝ} {Λ : Measure ℝ}
+
+/-- The last occurrence before `T` of a Poisson random measure of σ-finite intensity `Λ` is at most
+`x` with probability `exp (-Λ (x, T])`, the probability that `(x, T]` is empty. -/
+theorem IsPoissonRandomMeasure.measure_lastOccurrenceTime_le [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) (T x : ℝ) :
+    P {ω | (N ω).lastOccurrenceTime T ≤ x} = ENNReal.expNeg (Λ (Ioc x T)) := by
+  rw [← h.measure_apply_eq_zero_eq_expNeg measurableSet_Ioc]
+  exact measure_congr (h.ae_isIntegerValued.mono fun ω hω => hω.lastOccurrenceTime_le_iff)
+
+/-- A Poisson random measure of σ-finite intensity `Λ` has no occurrence at or before `T` with
+probability `exp (-Λ (-∞, T])`. -/
+theorem IsPoissonRandomMeasure.measure_lastOccurrenceTime_eq_bot [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) (T : ℝ) :
+    P {ω | (N ω).lastOccurrenceTime T = ⊥} = ENNReal.expNeg (Λ (Iic T)) := by
+  rw [← h.measure_apply_eq_zero_eq_expNeg measurableSet_Iic]
+  exact measure_congr (h.ae_isIntegerValued.mono fun ω hω => hω.lastOccurrenceTime_eq_bot_iff)
+
+end TauCeti.Probability

@@ -35,7 +35,7 @@ the measure is defective, with total mass `1 - L`.
 Here `emissionLaw` is defined directly by its density. That it is the law of the first emission
 scale of the Poisson process with intensity `K`, and that the Sudakov factor is the probability of
 no emission under that process, is proved in `EpsilonEridani.QFT.Shower.Emission.Process`
-(`EpsilonEridani.QFT.Shower.comap_map_lastOccurrence`,
+(`EpsilonEridani.QFT.Shower.comap_map_lastOccurrenceTime`,
 `EpsilonEridani.QFT.Shower.measure_apply_Ioc_eq_zero_eq_sudakov`).
 
 The hypotheses of the probabilistic statements are `K` non-negative on the scales below `T`, with an
@@ -45,7 +45,7 @@ divergence is what makes `emissionLaw K T` a probability measure
 (`isProbabilityMeasure_emissionLaw`); without it the Sudakov factor stays above its positive limit,
 and `emissionCDF K T` has no quantile function at all. It also makes the kernel integrable between
 each scale below `T` and `T`. The statements that do not assume it, such as the increments of the
-distribution function (`emissionLaw_Ioc`), take that integrability as a hypothesis.
+distribution function (`emissionLaw_Ioc`), take the integrability they need as a hypothesis.
 
 `hasLaw_emissionLaw_of_isQuantileFunction` is the sampling theorem, stated for an arbitrary
 inverse of the distribution function through `EpsilonEridani.IsQuantileFunction`: an
@@ -96,6 +96,10 @@ The identification with `emissionLaw` for merely measurable rates remains open.
   veto algorithm and the Sudakov density it samples.
 * S. Plätzer and M. Sjödahl, *The Sudakov veto algorithm reloaded*, Eur. Phys. J. Plus 127 (2012)
   26.
+* TauCeti, `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` in
+  `TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun`, the chain rule for an
+  interval integral with variable lower limit, of which `integral_mul_sudakov` is the exponential
+  case.
 -/
 
 public section
@@ -177,18 +181,17 @@ theorem emissionCDF_nonneg (K : ℝ → ℝ) (T x : ℝ) : 0 ≤ emissionCDF K T
 
 /-! ### The integral of the Sudakov density
 
-The kernel is assumed integrable between each scale below `T` and `T`. The Sudakov factor is then
-absolutely continuous in its lower scale, with the Sudakov density as its derivative almost
-everywhere. A kernel continuous below `T` is locally integrable in this sense
+A statement on a bounded interval of scales assumes the kernel integrable from the interval up to
+`T`; one on a half-line assumes it integrable between each scale below `T` and `T`. The Sudakov
+factor is then absolutely continuous in its lower scale, with the Sudakov density as its derivative
+almost everywhere. A kernel continuous below `T` is locally integrable in this sense
 (`ContinuousOn.intervalIntegrable_of_Iic`), and so is one whose integral diverges as the scale falls
 (`EpsilonEridani.intervalIntegrable_of_tendsto_integral_atBot_atTop`). -/
 
-/-- The Sudakov density is integrable between each scale below the hard scale and the hard scale
-when the kernel is. -/
-theorem intervalIntegrable_mul_sudakov (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
-    (hx : x ≤ T) : IntervalIntegrable (fun t => K t * sudakov K t T) volume x T :=
-  (hK x hx).mul_continuousOn ((continuousOn_sudakov hK).mono
-    (by rw [uIcc_of_le hx]; exact Icc_subset_Iic_self))
+/-- The Sudakov density is integrable between a scale and the hard scale when the kernel is. -/
+theorem intervalIntegrable_mul_sudakov (hK : IntervalIntegrable K volume x T) :
+    IntervalIntegrable (fun t => K t * sudakov K t T) volume x T :=
+  hK.mul_continuousOn (continuousOn_uIcc_sudakov hK)
 
 /-- **The Sudakov density integrates to the increment of the Sudakov factor**, for a kernel
 integrable between `x` and `T`. Neither the sign nor the continuity of the kernel is assumed. -/
@@ -201,15 +204,15 @@ theorem integral_mul_sudakov (hK : IntervalIntegrable K volume x T) :
   simp only [sudakov]
   linarith
 
-/-- The integral of the Sudakov density between two scales below the hard scale is the difference of
-the Sudakov factors from them. -/
-theorem integral_mul_sudakov_eq_sub (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) {a b : ℝ}
-    (ha : a ≤ T) (hb : b ≤ T) :
+/-- The integral of the Sudakov density between two scales is the difference of the Sudakov factors
+from them, for a kernel integrable between each of the two and the hard scale. -/
+theorem integral_mul_sudakov_eq_sub {a b : ℝ} (ha : IntervalIntegrable K volume a T)
+    (hb : IntervalIntegrable K volume b T) :
     ∫ t in a..b, K t * sudakov K t T = sudakov K b T - sudakov K a T := by
-  have haT := intervalIntegrable_mul_sudakov hK ha
-  have hbT := intervalIntegrable_mul_sudakov hK hb
+  have haT := intervalIntegrable_mul_sudakov ha
+  have hbT := intervalIntegrable_mul_sudakov hb
   linarith [intervalIntegral.integral_add_adjacent_intervals (haT.trans hbT.symm) hbT,
-    integral_mul_sudakov (hK a ha), integral_mul_sudakov (hK b hb)]
+    integral_mul_sudakov ha, integral_mul_sudakov hb]
 
 /-- The Sudakov factor `sudakov K s T` increases with the lower scale `s` up to the hard scale, for
 a kernel non-negative below the hard scale. -/
@@ -228,7 +231,7 @@ theorem integrableOn_Iic_mul_sudakov (hK0 : ∀ t < T, 0 ≤ K t)
   have hint : ∀ a, IntegrableOn (fun t => K t * sudakov K t T) (Ioc a T) := fun a => by
     rcases le_total a T with ha | ha
     · exact (intervalIntegrable_iff_integrableOn_Ioc_of_le ha).1
-        (intervalIntegrable_mul_sudakov hK ha)
+        (intervalIntegrable_mul_sudakov (hK a ha))
     · simp [Ioc_eq_empty_of_le ha]
   refine integrableOn_Iic_of_intervalIntegral_norm_bounded 1 T hint tendsto_id
     ((eventually_le_atBot T).mono fun a (ha : a ≤ T) => ?_)
@@ -251,7 +254,7 @@ theorem integral_Iic_mul_sudakov (hK0 : ∀ t < T, 0 ≤ K t)
   refine tendsto_nhds_unique (intervalIntegral_tendsto_integral_Iic x
     (integrableOn_Iic_mul_sudakov hK0 hK hx) tendsto_id) ((hL.const_sub _).congr' ?_)
   filter_upwards [eventually_le_atBot T] with a ha
-  exact (integral_mul_sudakov_eq_sub hK ha hx).symm
+  exact (integral_mul_sudakov_eq_sub (hK a ha) (hK x hx)).symm
 
 /-! ### The distribution function -/
 
@@ -317,24 +320,27 @@ theorem emissionLaw_Iic (hK0 : ∀ t < T, 0 ≤ K t)
   · rw [emissionLaw_Iic_of_ge hx.le, emissionLaw_Iic_of_tendsto hK0 hK hL le_rfl, sub_zero,
       sudakov_self, emissionCDF_of_ge hx.le]
 
-/-- The mass `emissionLaw` gives to an interval of scales is the increment of `emissionCDF` across
-it, for a kernel non-negative below the hard scale and integrable between every scale below it and
-the hard scale. The integrated kernel need not diverge as the scale falls. -/
-theorem emissionLaw_Ioc (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T) {a b : ℝ} (hab : a ≤ b) :
+/-- The mass `emissionLaw` gives to an interval of scales `(a, b]` is the increment of `emissionCDF`
+across it, for a kernel almost everywhere non-negative on the part of the interval below the hard
+scale, and integrable between `a` and the hard scale when `a` is below it. The kernel below `a` does
+not enter. -/
+theorem emissionLaw_Ioc {a b : ℝ} (hab : a ≤ b)
+    (hK0 : 0 ≤ᵐ[volume.restrict (Ioc a (min b T))] K)
+    (hK : IntervalIntegrable K volume (min a T) T) :
     emissionLaw K T (Ioc a b) = ENNReal.ofReal (emissionCDF K T b - emissionCDF K T a) := by
-  have haT := min_le_right a T
-  have hbT := min_le_right b T
   have hle := min_le_min_right T hab
-  have hint := (intervalIntegrable_mul_sudakov hK haT).trans
-    (intervalIntegrable_mul_sudakov hK hbT).symm
-  have hset : Ioc a b ∩ Iic T = Ioc (min a T) (min b T) := by
+  have hKb : IntervalIntegrable K volume (min b T) T :=
+    hK.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hle (min_le_right b T)) right_mem_uIcc)
+  have hint := (intervalIntegrable_mul_sudakov hK).trans (intervalIntegrable_mul_sudakov hKb).symm
+  have hset : Ioc a (min b T) = Ioc (min a T) (min b T) := by
     ext t
     grind
-  rw [emissionLaw_apply measurableSet_Ioc, hset, ← ofReal_integral_eq_lintegral_ofReal
+  rw [hset] at hK0
+  rw [emissionLaw_apply measurableSet_Ioc, Ioc_inter_Iic, hset,
+    ← ofReal_integral_eq_lintegral_ofReal
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le hle).1 hint)
-      (ae_nonneg_restrict_Ioc fun t ht => mul_sudakov_nonneg (hK0 t (ht.2.trans_le hbT)) T),
-    ← intervalIntegral.integral_of_le hle, integral_mul_sudakov_eq_sub hK haT hbT,
+      (hK0.mono fun t ht => mul_sudakov_nonneg ht T),
+    ← intervalIntegral.integral_of_le hle, integral_mul_sudakov_eq_sub hK hKb,
     emissionCDF_apply, emissionCDF_apply]
 
 /-- `emissionLaw` is a probability measure for a kernel non-negative below the hard scale whose

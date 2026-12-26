@@ -124,8 +124,7 @@ theorem aestronglyMeasurable_restrict_Iic_of_intervalIntegrable {E : Type*} [Nor
   · simp [Set.Ioc_eq_empty_of_le ha]
 
 /-- **A divergent integral is locally integrable.** If the integral of `f` from `t` to `b` tends to
-`+∞` as `t` falls, `f` is interval integrable between every `t ≤ b` and `b`: the integral of a
-function that is not integrable is `0`, so `f` is integrable from arbitrarily low limits. -/
+`+∞` as `t` falls, `f` is interval integrable between every `t ≤ b` and `b`. -/
 theorem intervalIntegrable_of_tendsto_integral_atBot_atTop {f : ℝ → ℝ} {μ : Measure ℝ} {b t : ℝ}
     (hdiv : Tendsto (fun a => ∫ x in a..b, f x ∂μ) atBot atTop) (ht : t ≤ b) :
     IntervalIntegrable f μ t b := by

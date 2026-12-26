@@ -219,6 +219,14 @@ lemma sudakov_sum {ι : Type*} {s : Finset ι} {K : ι → ℝ → ℝ} {t T : �
   simp only [sudakov, Finset.sum_apply, intervalIntegral.integral_finsetSum hK, ← Real.exp_sum,
     Finset.sum_neg_distrib]
 
+/-- The Sudakov form factor is continuous in the lower scale between `t` and `T`, for a kernel that
+is integrable there. -/
+lemma continuousOn_uIcc_sudakov {K : ℝ → ℝ} {t T : ℝ}
+    (hK : IntervalIntegrable K MeasureTheory.volume t T) :
+    ContinuousOn (fun s => sudakov K s T) (Set.uIcc t T) :=
+  (intervalIntegral.continuousOn_primitive_interval_left
+    ((intervalIntegrable_iff' (by finiteness)).1 hK)).neg.rexp
+
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
 kernel that is integrable between each of those scales and `T`. The kernel above `T` does not
 enter. -/
@@ -226,17 +234,12 @@ lemma continuousOn_sudakov {K : ℝ → ℝ} {T : ℝ}
     (hK : ∀ t ≤ T, IntervalIntegrable K MeasureTheory.volume t T) :
     ContinuousOn (fun t => sudakov K t T) (Set.Iic T) := by
   intro t ht
-  have hle : t - 1 ≤ T := by linarith [Set.mem_Iic.1 ht]
-  have hint : MeasureTheory.IntegrableOn K (Set.uIcc (t - 1) T) := by
-    rw [Set.uIcc_of_le hle]
-    exact (intervalIntegrable_iff_integrableOn_Icc_of_le hle).1 (hK (t - 1) hle)
-  have hprim := intervalIntegral.continuousOn_primitive_interval_left hint
-  rw [Set.uIcc_of_le hle] at hprim
-  have hmem : Set.Icc (t - 1) T ∈ nhdsWithin t (Set.Iic T) := by
-    rw [← Set.Ici_inter_Iic, Set.inter_comm]
-    exact inter_mem_nhdsWithin _ (Ici_mem_nhds (by linarith))
-  unfold sudakov
-  exact ((hprim t ⟨by linarith, ht⟩).mono_of_mem_nhdsWithin hmem).neg.rexp
+  have hle : t - 1 ≤ T := (sub_one_lt t).le.trans ht
+  have hmem : Set.uIcc (t - 1) T ∈ nhdsWithin t (Set.Iic T) := by
+    rw [Set.uIcc_of_le hle, ← Set.Ici_inter_Iic, Set.inter_comm]
+    exact inter_mem_nhdsWithin _ (Ici_mem_nhds (sub_one_lt t))
+  exact (continuousOn_uIcc_sudakov (hK _ hle) t
+    (Set.mem_uIcc_of_le (sub_one_lt t).le ht)).mono_of_mem_nhdsWithin hmem
 
 /-- **The derivative of the Sudakov form factor in its lower limit** is `K t` times the factor
 itself, at a point `t` where the kernel is continuous, for a kernel that is integrable between

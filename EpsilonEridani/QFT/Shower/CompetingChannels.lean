@@ -95,10 +95,6 @@ variable {ι : Type*} [Fintype ι] {K : ι → ℝ → ℝ} {T : ℝ}
 
 /-! ### The summed kernel -/
 
-private theorem intervalIntegrable_sum (hK : ∀ j, ∀ t ≤ T, IntervalIntegrable (K j) volume t T) :
-    ∀ t ≤ T, IntervalIntegrable (∑ j, K j) volume t T := fun t ht =>
-  IntervalIntegrable.sum _ fun j _ => hK j t ht
-
 private theorem sum_nonneg_of_nonneg (hK0 : ∀ j, ∀ t < T, 0 ≤ K j t) :
     ∀ t < T, 0 ≤ (∑ j, K j) t := fun t ht => by
   rw [Finset.sum_apply]
@@ -233,7 +229,9 @@ theorem map_restrict_pi_emissionLaw_eq_withDensity_div (i : ι)
         (fun x => x i) =
       (emissionLaw (∑ j, K j) T).withDensity fun t =>
         ENNReal.ofReal (K i t / ∑ j, K j t) := by
-  have hKs := intervalIntegrable_sum (intervalIntegrable_of_tendsto_of_ne hKi hdiv)
+  have hKs (t : ℝ) (ht : t ≤ T) : IntervalIntegrable (∑ j, K j) volume t T :=
+    IntervalIntegrable.sum Finset.univ fun j _ =>
+      intervalIntegrable_of_tendsto_of_ne hKi hdiv j t ht
   have hKim := (aestronglyMeasurable_restrict_Iic_of_intervalIntegrable hKi).aemeasurable
   have hKsm := (aestronglyMeasurable_restrict_Iic_of_intervalIntegrable hKs).aemeasurable
   have hg : AEMeasurable (fun t => ENNReal.ofReal (K i t / ∑ j, K j t))
