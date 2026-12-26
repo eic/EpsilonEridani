@@ -12,11 +12,11 @@ import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Expansio
 /-!
 # The covariant tensor polarization of a spin-one target
 
-The Cartesian basis of the spin space of a spin-one target of momentum `p` and mass `M` is realized
-in Minkowski space by three polarization vectors `e₀`, `e₁`, `e₂`, orthogonal to `p` and to each
-other and of norm `-M²`, in the `+---` convention. This file uses such a triad to turn the tensor
-polarization `Spin.tensorPolarization` of a spin-one density matrix into a symmetric traceless
-tensor orthogonal to `p`.
+The Cartesian basis of the spin space of a spin-one target of momentum `p` and mass `M ≠ 0` is
+realized in Minkowski space by three polarization vectors `e₀`, `e₁`, `e₂`, orthogonal to `p` and to
+each other and of norm `-M²`, in the `+---` convention. This file uses such a triad to turn the
+tensor polarization `Spin.tensorPolarization` of a spin-one density matrix into a symmetric
+traceless tensor orthogonal to `p`.
 
 The tensor `T` is represented by the endomorphism `A` with `T(v, w) = g (A v) w`, which lies in
 TauCeti's `LinearMap.BilinForm.tracelessSelfAdjointSubmodule g p`. For a pure state with
@@ -58,8 +58,10 @@ open Module (End)
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {g : LinearMap.BilinForm ℝ V}
 
-/-- Three mutually orthogonal polarization vectors of a target of momentum `p`: the Cartesian basis
-of its spin space, embedded in the space orthogonal to `p` and normalized to `-p² = -M²`. -/
+/-- A polarization triad of a target of momentum `p`: three vectors orthogonal to `p` and to each
+other, normalized to `-p² = -M²`. Only these pairings are required. For a symmetric metric, `p² ≠ 0`
+and a space of dimension four, the triad is a basis of the space orthogonal to `p`, with the
+completeness relation `PolarizationTriad.sum_apply_smul_e`. If `p² = 0` it can be degenerate. -/
 @[ext]
 structure PolarizationTriad (g : LinearMap.BilinForm ℝ V) (p : V) where
   /-- The polarization vectors. -/

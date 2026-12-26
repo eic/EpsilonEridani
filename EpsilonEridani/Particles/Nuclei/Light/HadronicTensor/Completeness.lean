@@ -19,14 +19,23 @@ the probe momentum `q`, conserved, and symmetric. This file shows that every suc
 `fromB1B2B3B4 g K b₁ b₂ b₃ b₄` for exactly one choice of the four Hoodbhoy-Jaffe-Manohar structure
 functions, so that the space of these families has dimension four.
 
-The counting behind the result is that of helicity. The tensor polarizations of a target of
-momentum `p` form the five-dimensional space of symmetric traceless tensors on the space
-orthogonal to `p`. Under rotations about the direction of `q` it contains the helicities `0`,
-`±1` and `±2` once each, while a symmetric conserved tensor contains the helicity `0` twice and
-the helicities `±1` and `±2` once each. A covariant and parity-conserving family is therefore
-fixed by `2 + 1 + 1` numbers. In the proof these numbers are the components of `W(A)` on the
-transverse target momentum `p_T` and two spectator directions `e₁`, `e₂`, and the only stabilizer
-elements needed are the reflections in `e₁`, `e₂` and in two directions `e₁ + c e₂` that mix them.
+Let `T(v, w) = g (A v) w` be the polarization as a tensor, `p_T` the transverse target momentum,
+`z` the part of `q` orthogonal to `p`, and `e₁`, `e₂` the two spectator directions. A covariant,
+conserved and symmetric family is given by four constants `α`, `β`, `γ`, `δ`:
+
+  `W(p_T, p_T) = α T(z, z)`,  `W(p_T, eᵢ) = β T(z, eᵢ)`,
+  `W(eᵢ, eⱼ) = γ g(eᵢ, eⱼ) T(z, z) + δ T(eᵢ, eⱼ)`,
+
+and the structure functions are linear combinations of these constants, with coefficients that
+depend on the invariants of `p` and `q`.
+
+For a physical target and probe the two spectator norms have the same sign, and the number four
+can be read off from the helicities under rotations of the spectator plane. The tensor
+polarizations contain the helicities `0`, `±1` and `±2` once each, while the symmetric conserved
+tensors contain the helicity `0` twice and the helicities `±1` and `±2` once each. A covariant and
+parity-conserving family is therefore fixed by `2 + 1 + 1` numbers. When the spectator norms have
+opposite signs, boosts take the place of these rotations and there is no helicity, but the
+description by `α`, `β`, `γ`, `δ` still holds.
 
 ## Main results
 
@@ -185,6 +194,9 @@ private lemma eq_sum : A = (g (A z) z / g z z ^ 2) • g.tracelessProduct K.p z 
 end CovariantFrame
 
 /-! ### Components of a covariant family -/
+
+/- The only stabilizer elements needed below are the reflections in the spectators `e₁`, `e₂`
+(`exists_sign`) and in two directions `e₁ + c e₂` that mix them (`exists_mix`). -/
 
 section Covariance
 

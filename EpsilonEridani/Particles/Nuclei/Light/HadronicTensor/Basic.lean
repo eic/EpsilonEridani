@@ -308,7 +308,8 @@ lemma fromB1B2B3B4_apply (g : Bilin V) (K : DisKinematics V) (b₁ b₂ b₃ b�
 /-- The tensor-polarized part of the hadronic tensor vanishes when the four structure functions
 do. -/
 @[simp]
-lemma fromB1B2B3B4_zero (g : Bilin V) (K : DisKinematics V) : fromB1B2B3B4 g K 0 0 0 0 = 0 := by
+lemma fromB1B2B3B4_zero_zero_zero_zero (g : Bilin V) (K : DisKinematics V) :
+    fromB1B2B3B4 g K 0 0 0 0 = 0 := by
   simp [fromB1B2B3B4_def]
 
 /-- The tensor-polarized part of the hadronic tensor is additive in the structure functions. -/
