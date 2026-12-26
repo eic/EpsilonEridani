@@ -745,16 +745,15 @@ theorem chiralAdjoint_I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gamma5_mul_badPr
   exact L.chiralAdjoint_gamma_inl_zero_mul_mul_badProjector
     (hP.mul_right L.commute_badProjector_gamma5) h
 
-/-- Multiplying the transverse axial structure by `γ⁺` gives the leading-twist tensor structure,
-`γ⁰ /t γ⁵ γ⁺ = γ⁰ iσ^{t+} γ⁵`. -/
+/-- For `t⁺ = 0`, in particular for transverse `t`, multiplying the axial structure by `γ⁺` gives
+the tensor structure, `γ⁰ /t γ⁵ γ⁺ = γ⁰ iσ^{t+} γ⁵`. -/
 theorem vectorSpinInsertion_mul_gamma5_mul_gammaMatrix_nMinus {t : Lorentz.Vector}
-    (ht : t ∈ L.transverse) :
+    (ht : L.plus t = 0) :
     vectorSpinInsertion t * gamma5 * gammaMatrix L.nMinus =
       Complex.I • (gamma (Sum.inl 0) * sigmaMatrix t L.nMinus * gamma5) := by
-  have hplus := (L.mem_transverse_iff.1 ht).1
   rw [← smul_mul_assoc, ← mul_smul_comm,
-    L.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero hplus,
-    L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero hplus,
+    L.I_smul_sigmaMatrix_eq_gammaMatrix_nMinus_mul_gammaMatrix_of_plus_eq_zero ht,
+    L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero ht,
     EpsilonEridani.vectorSpinInsertion_apply, mul_assoc _ gamma5, gamma5_mul_gammaMatrix]
   simp only [mul_neg, neg_mul, mul_assoc]
 

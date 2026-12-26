@@ -6,12 +6,14 @@ Authors: witeg4
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.FourierTransformDeriv
 
 /-!
 # Angular frequency for Schwartz Fourier transforms
 
 Mathlib's Fourier transform uses frequency in cycles per unit. These formulas express the
-transform and the inverse-transform pairing with the phase in radians.
+transform and the inverse-transform pairing with the phase in radians. In this normalisation the
+derivative of the inverse-transform pairing is `i` times the pairing of `x φ(x)`.
 -/
 
 public section
@@ -48,5 +50,29 @@ theorem _root_.SchwartzMap.fourier_apply_div_two_pi (φ : 𝓢(ℝ, ℂ)) (x₀ 
   have hfreq : -2 * Real.pi * (s * (x₀ / (2 * Real.pi))) = -(x₀ * s) := by
     field_simp [Real.pi_ne_zero]
   rw [hfreq, mul_comm]
+
+/-- Differentiating the Fourier integral of a Schwartz function with phase `exp(i x s)` multiplies
+the function by `i x`. -/
+theorem _root_.SchwartzMap.hasDerivAt_integral_exp_mul (φ : 𝓢(ℝ, ℂ)) (s : ℝ) :
+    HasDerivAt (fun s : ℝ => ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x)
+      (Complex.I * ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * ((x : ℂ) * φ x)) s := by
+  have hF (g : ℝ → ℂ) (s : ℝ) :
+      𝓕⁻ g (s / (2 * Real.pi)) = ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * g x := by
+    rw [Real.fourierInv_eq']
+    refine integral_congr_ae (.of_forall fun x => ?_)
+    have hfreq : 2 * Real.pi * (x * (s / (2 * Real.pi))) = x * s := by
+      field_simp [Real.pi_ne_zero]
+    simp only [Real.inner_apply, smul_eq_mul, hfreq]
+  have hxφ : Integrable fun x : ℝ => x • φ x :=
+    (φ.integrable_pow_mul volume 1).mono (by fun_prop) (.of_forall fun x => by simp)
+  have hd := (Real.hasDerivAt_fourierInv φ.integrable hxφ (s / (2 * Real.pi))).scomp s
+    ((hasDerivAt_id s).div_const (2 * Real.pi))
+  simp only [Function.comp_def, id, hF] at hd
+  refine hd.congr_deriv ?_
+  rw [Complex.real_smul, ← integral_const_mul, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  simp only [smul_eq_mul]
+  push_cast
+  field_simp [Real.pi_ne_zero]
 
 end EpsilonEridani

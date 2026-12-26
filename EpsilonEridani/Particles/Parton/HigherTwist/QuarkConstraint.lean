@@ -9,7 +9,6 @@ public import EpsilonEridani.Particles.Parton.QuarkSpinor
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Derivative
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import EpsilonEridani.Mathematics.Topology.Algebra.Module.Equiv.AutomorphismGroup
 import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
@@ -258,7 +257,7 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vecto
   rw [inv_smul_eq_iff₀ (mul_ne_zero two_ne_zero Complex.I_ne_zero)]
   module
 
-variable [ContinuousLinearMapClass F ℂ C C] [IsMulApplyEqComp F] [IsOneApplyEqSelf F]
+variable [ContinuousLinearMapClass F ℂ C C] [IsMulApplyEqComp F]
 
 variable (L) in
 /-- After parallel transport to a common base point, the covariant constraint is an
@@ -270,14 +269,18 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent {x : Lorentz.Vector} {t
       (ρ (W x (x + t • L.nMinus)) (badComponentSource L W ρ m ψ (x + t • L.nMinus) ℓ)) t := by
   -- Move the local derivative from zero to t, then compose the two collinear links.
   have hd := h.hasDerivAt_badComponent_zero L ℓ
-  have ht := ((continuousLinearMapOfClassMonoidHom (R := ℂ)
-      (ρ (W x (x + t • L.nMinus)))).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
+  let R : C →L[ℂ] C :=
+    ⟨LinearMap.ofClass (ρ (W x (x + t • L.nMinus))), map_continuous (ρ (W x (x + t • L.nMinus)))⟩
+  have hR (z : C) : R z = ρ (W x (x + t • L.nMinus)) z := rfl
+  have ht := (R.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     (HasDerivAt.comp_sub_const t t (by simpa only [sub_self] using hd))
   have he (s : ℝ) : x + t • L.nMinus + (s - t) • L.nMinus = x + s • L.nMinus := by
     module
-  simp only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars',
-    continuousLinearMapOfClassMonoidHom_apply, he, W.map_apply_map_apply_add_smul ρ] at ht
+  simp only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', hR, he,
+    W.map_apply_map_apply_add_smul ρ] at ht
   exact ht
+
+variable [IsOneApplyEqSelf F]
 
 /-- Equal sources on the null segment and equal initial bad components determine equal
 bad components at the endpoint. No integrability assumption is needed. -/

@@ -786,30 +786,37 @@ reflects the profile. -/
 theorem quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime (s : ℝ) :
     quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) u s =
       conj (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u (-s)) := by
-  simp only [quarkLightConeProfile_def, neg_div, neg_neg, MomentumEigenstate.val_cast,
-    quarkBilocal_swap]
+  rw [← quarkLightConeProfile_swap]
+  simp only [quarkLightConeProfile_def, K.normalizedLightConeDirection_swap,
+    MomentumEigenstate.val_cast]
 
 /-- In a forward matrix element the profile with the adjoint spin insertion is integrable. -/
 theorem integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u)) :
     Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) u) :=
-  h.of_eq_conj_neg (quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u hp)
+  (integrable_quarkLightConeProfile_swap W ρ ψ A f K (u.cast hp) u h).congr
+    (.of_forall fun s => by
+      rw [quarkLightConeProfile_swap, quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime])
 
 /-- In a forward matrix element between a state and itself, taking the spin adjoint conjugates the
-correlator. In particular a self-adjoint spin insertion has a real correlator. -/
+correlator. -/
 theorem regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u)) (x : ℝ) :
     regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) u
         (integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u hp h) x =
       conj (regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u h x) := by
-  simp only [regularQuarkCorrelator_eq_integral,
-    quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime, map_mul]
-  congr 1
-  · simp [map_ofNat]
-  · apply integral_mul_conj_neg
-    intro s
-    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, ← Complex.exp_conj,
-      Complex.ofReal_neg, neg_mul]
+  rw [← regularQuarkCorrelator_swap]
+  simp only [regularQuarkCorrelator_eq_integral, quarkLightConeProfile_swap,
+    quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime]
+
+/-- In a forward matrix element between a state and itself, a self-adjoint spin insertion has a
+real correlator. -/
+theorem ofReal_re_regularQuarkCorrelator_of_p_eq_pPrime (hA : chiralAdjoint A = A)
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u)) (x : ℝ) :
+    ((regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u h x).re : ℂ) =
+      regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u h x := by
+  rw [← Complex.conj_eq_iff_re, ← regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime]
+  simp only [hA]
 
 end Forward
 
