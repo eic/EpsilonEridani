@@ -11,8 +11,9 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 # Extensions of the Radon-Nikodym theorem
 
 * `MeasureTheory.Measure.realDensityOn`: the real-valued density with respect to `μ` of the
-  absolutely continuous part of `ν` on a set `s`, extended by zero. When `μ` and the restriction of
-  `ν` to `s` are σ-finite and that restriction is absolutely continuous, it recovers the restriction
+  absolutely continuous part of `ν` on a set `s`, extended by zero. When the restriction of `ν` to
+  `s` is σ-finite, has a Lebesgue decomposition with respect to `μ` (as it does when `μ` is
+  σ-finite) and is absolutely continuous with respect to `μ`, it recovers the restriction
   (`MeasureTheory.Measure.withDensity_ofReal_realDensityOn`), and every non-negative density of that
   restriction agrees with it almost everywhere
   (`MeasureTheory.Measure.realDensityOn_ae_eq_indicator`).
@@ -51,10 +52,11 @@ theorem measurable_realDensityOn (ν μ : Measure α) {s : Set α} (hs : Measura
   rw [realDensityOn_def]
   exact (measurable_rnDeriv _ _).ennreal_toReal.indicator hs
 
-/-- A σ-finite measure restricted to a set `s`, absolutely continuous with respect to `μ`, has the
-density `realDensityOn ν μ s`. -/
+/-- The restriction of `ν` to a set `s` has the density `realDensityOn ν μ s` if it is σ-finite,
+absolutely continuous with respect to `μ` and has a Lebesgue decomposition with respect to `μ`. -/
 theorem withDensity_ofReal_realDensityOn {ν : Measure α} {s : Set α} (hs : MeasurableSet s)
-    [SigmaFinite μ] [SigmaFinite (ν.restrict s)] (hac : ν.restrict s ≪ μ) :
+    [HaveLebesgueDecomposition (ν.restrict s) μ] [SigmaFinite (ν.restrict s)]
+    (hac : ν.restrict s ≪ μ) :
     μ.withDensity (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) = ν.restrict s := by
   have h : (fun x => ENNReal.ofReal (realDensityOn ν μ s x)) =ᵐ[μ]
       s.indicator ((ν.restrict s).rnDeriv μ) := by

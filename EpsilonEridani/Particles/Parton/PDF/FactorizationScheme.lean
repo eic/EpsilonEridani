@@ -25,12 +25,15 @@ predicate `RenormalizationKernel.IsRenormalizationOn`. A kernel alone does not i
 additivity is that of the functionals `Zᵢⱼ(μ²)`, on one space of test functions for all momentum
 fractions `x` (`RenormalizationKernel.IsAdditiveOn`). Additivity at each `x` separately would admit
 operators that are not convolutions, since a functional that is not additive can read off `x` from
-the support of the test function. A `FactorizationScheme` is a class of physical densities, its
-`domain`, with an additive map on it that is the action of a finite renormalisation. The kernel is
-not part of the data, since different kernels can act in the same way on the domain.
+the support of the test function. A `FactorizationScheme` is a class of functions, its `domain`,
+with an additive map on it that is the action of a finite renormalisation. Its elements represent
+the physical densities on which the scheme is defined, but membership in a `domain` does not by
+itself make a function a physical density (`IsPartonDensity`): the domain of the physical scheme,
+for one, imposes only the upper support bound `x ≤ 1`. The kernel is not part of the data, since
+different kernels can act in the same way on the domain.
 
-The physical scheme itself is `FactorizationScheme.physical`, with `Zᵢⱼ = δᵢⱼ δ(1 - z)` and the
-densities that vanish above `x = 1` as its domain.
+The physical scheme itself is `FactorizationScheme.physical`, with `Zᵢⱼ = δᵢⱼ δ(1 - z)` and as its
+domain the functions that vanish above `x = 1`.
 
 The kernels act on the momentum fractions `0 < z ≤ 1`, so a change of scheme preserves an upper
 bound on the support of the densities, such as `x ≤ 1` (`FactorizationScheme.transform_eq_zero`).
@@ -170,7 +173,7 @@ structure IsRenormalizationOn (S : AddSubmonoid (Pdf Flavor)) : Prop where
 
 variable {Z} in
 /-- The renormalised densities determine the original ones. -/
-theorem IsRenormalizationOn.injOn_transform {S : AddSubmonoid (Pdf Flavor)}
+theorem IsRenormalizationOn.transform_injOn {S : AddSubmonoid (Pdf Flavor)}
     (h : Z.IsRenormalizationOn S) : InjOn Z.transform S := by
   obtain ⟨Z', -, hZ'⟩ := h.exists_transform_transform
   exact LeftInvOn.injOn (f₁' := Z'.transform) hZ'
@@ -181,7 +184,7 @@ theorem isAdditiveOn_id [DecidableEq Flavor] (S : Set (Pdf Flavor)) :
     (RenormalizationKernel.id Flavor).IsAdditiveOn S := fun i j μ2 =>
   ⟨⊤, fun φ _ ψ _ => by simp [mul_add], fun _ _ _ => AddSubmonoid.mem_top _⟩
 
-/-- The trivial renormalisation is a finite renormalisation of the densities that vanish above
+/-- The trivial renormalisation is a finite renormalisation of the functions that vanish above
 `x = 1`. -/
 theorem isRenormalizationOn_id [DecidableEq Flavor] {S : AddSubmonoid (Pdf Flavor)}
     (hS : ∀ f ∈ S, ∀ i x μ2, 1 < x → f i x μ2 = 0) :
@@ -194,11 +197,14 @@ end RenormalizationKernel
 
 /-- A factorisation scheme: the finite renormalisation that leads to it from the physical scheme, in
 which parton densities are densities of squared matrix elements. The scheme is defined for the
-physical densities in `domain`, on which the change of scheme is additive and invertible. -/
+functions in `domain`, the representatives of the physical densities on which the change of scheme
+is additive and invertible; membership in `domain` alone does not make a function a physical
+density (`IsPartonDensity`). -/
 structure FactorizationScheme (Flavor : Type) [Fintype Flavor] where
-  /-- The physical densities for which the scheme is defined. -/
+  /-- The functions for which the scheme is defined: representatives of the physical densities.
+  Membership alone does not imply the support or non-negativity of a physical density. -/
   domain : AddSubmonoid (Pdf Flavor)
-  /-- The densities in the scheme that belong to given physical densities. -/
+  /-- The densities in the scheme that the change of scheme assigns to the functions in `domain`. -/
   transform : domain →+ Pdf Flavor
   /-- The change of scheme is the action of a finite renormalisation. -/
   exists_kernel : ∃ Z : RenormalizationKernel Flavor, Z.IsRenormalizationOn domain ∧
@@ -208,7 +214,7 @@ namespace FactorizationScheme
 
 variable {Flavor : Type} [Fintype Flavor]
 
-/-- Factorisation schemes are equal if they are defined for the same physical densities and agree on
+/-- Factorisation schemes are equal if they are defined for the same functions and agree on
 them. -/
 @[ext]
 theorem ext {Z Z' : FactorizationScheme Flavor} (hdomain : Z.domain = Z'.domain)
@@ -224,12 +230,12 @@ section
 
 variable (Z : FactorizationScheme Flavor)
 
-/-- **The densities in any scheme determine the physical ones.** -/
+/-- **The densities in any scheme determine the elements of `domain` they come from.** -/
 theorem transform_injective : Function.Injective Z.transform := by
   obtain ⟨K, hK, h⟩ := Z.exists_kernel
   intro f g hfg
   rw [h, h] at hfg
-  exact Subtype.ext (hK.injOn_transform f.property g.property hfg)
+  exact Subtype.ext (hK.transform_injOn f.property g.property hfg)
 
 /-- **A change of scheme does not extend the support to larger `x`.** The transformed density
 vanishes at `x` if the original ones vanish at all fractions `x / z` with `0 < z ≤ 1` and
@@ -270,7 +276,9 @@ theorem transform_ofKernel (K : RenormalizationKernel Flavor) (S : AddSubmonoid 
 variable [DecidableEq Flavor]
 
 variable (Flavor) in
-/-- The physical scheme: the trivial renormalisation of the densities that vanish above `x = 1`. -/
+/-- The physical scheme: the trivial renormalisation of the functions that vanish above `x = 1`.
+Its domain imposes only that upper support bound: in particular it does not require the
+non-negativity of a physical density. -/
 def physical : FactorizationScheme Flavor :=
   ofKernel (.id Flavor)
     { carrier := {f | ∀ i x μ2, 1 < x → f i x μ2 = 0}
@@ -282,7 +290,7 @@ def physical : FactorizationScheme Flavor :=
 theorem mem_domain_physical_iff {f : Pdf Flavor} :
     f ∈ (physical Flavor).domain ↔ ∀ i x μ2, 1 < x → f i x μ2 = 0 := Iff.rfl
 
-/-- The physical scheme leaves the physical densities unchanged. -/
+/-- The physical scheme leaves the functions in its domain unchanged. -/
 @[simp]
 theorem transform_physical (f : (physical Flavor).domain) : (physical Flavor).transform f = f :=
   RenormalizationKernel.transform_id (mem_domain_physical_iff.1 f.property)

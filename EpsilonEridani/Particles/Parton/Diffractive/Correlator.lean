@@ -68,7 +68,8 @@ and the states with `x < 0` belong to the antiquark distribution.
 
 ## Main results
 
-* `ae_mem_diffractiveRegion_diffractiveSpectrum`: the support of the quark part of the spectrum.
+* `ae_mul_pos_imp_mem_diffractiveRegion_diffractiveSpectrum`: the support of the quark part of the
+  spectrum.
 * `DiffractivePartonDistributions.isPartonDensity_slice_ofFinalStates_physical`: in the physical
   scheme the distributions at fixed `(ξ, t)` are parton densities in `β`, for a version of the
   densities that is non-negative there, such as the canonical one `diffractiveDensity`.
@@ -478,7 +479,8 @@ private theorem ae_isTargetLike_restrict (a : Ω → E) (T : TargetSelection P m
 /-- **Support of the diffractive spectrum.** The part of the spectrum with a positive parton
 fraction `x = ξ β` is concentrated on `0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`. The restriction to this
 region in `diffractiveDensity` therefore only removes the states with `x ≤ 0`. -/
-theorem ae_mem_diffractiveRegion_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
+theorem ae_mul_pos_imp_mem_diffractiveRegion_diffractiveSpectrum (hn : causallyFollows 0 n)
+    (hP : 0 < ⟪P, n⟫ₘ)
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
       (μ.restrict T.states)) :
     ∀ᵐ q ∂diffractiveSpectrum n a T, 0 < q.2.1 * q.1 → q ∈ diffractiveRegion := by
@@ -600,8 +602,10 @@ theorem ae_hasSum_integral_diffractiveDensity [Countable ι] (hn : causallyFollo
           diffractiveRegion).map fun q => q.2.1 * q.1) i)
     exact map_restrict_diffractiveSpectrum_eq_withDensity (hac i)
   simp_rw [hmap] at hsum
-  rw [← withDensity_tsum hg, show ∑' i, g i = fun x => ∑' i, g i x from
-    funext fun _ => ENNReal.tsum_apply] at hsum
+  -- `withDensity_tsum` turns the measure into one with a sum `∑' i, g i` in the function space;
+  -- rewrite that sum in its pointwise form, in which the densities are compared below.
+  have htsum : ∑' i, g i = fun x => ∑' i, g i x := funext fun _ => ENNReal.tsum_apply
+  rw [← withDensity_tsum hg, htsum] at hsum
   -- Compare the densities of the two sides.
   have hae := (withDensity_eq_iff_of_sigmaFinite
     (measurable_quarkDensity P n μ p a).ennreal_ofReal.aemeasurable
