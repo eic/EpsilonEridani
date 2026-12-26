@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerPhase
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -282,10 +283,13 @@ theorem lightConeProfile_eq_charFun
     (s : ℝ) (hphase : ∀ᵐ x ∂μ, A K s x =
       Complex.exp (↑(-s * K.frequency (r x)) * Complex.I) • A K 0 x) :
     K.lightConeProfile μ A s = charFun (K.spectralMeasure μ r A) (-s) := by
-  rw [lightConeProfile_def, charFun_apply_real,
-    K.integral_spectralMeasure μ r A hr hA (by fun_prop)]
-  apply integral_congr_ae
-  simpa only [Complex.ofReal_mul] using K.inner_ae_eq_of_phase μ r A s hphase
+  have hw : (fun x => (K.stateWeight A x : ℝ≥0∞)) = fun x => ‖A K 0 x‖ₑ ^ 2 := by
+    ext x
+    rw [stateWeight_def, ENNReal.coe_pow, eNorm_eq_nnNorm]
+  rw [lightConeProfile_def, charFun_apply_real, spectralMeasure_def,
+    integral_map hr.aemeasurable (by fun_prop), hw,
+    integral_inner_eq_integral_exp_withDensity (hw ▸ hA.coe_nnreal_ennreal) hphase]
+  simp only [Complex.ofReal_mul]
 
 /-- The Fourier phase is a consequence of translation covariance for the matrix element of the
 field on momentum eigenstates of the full observed-plus-unobserved system. -/

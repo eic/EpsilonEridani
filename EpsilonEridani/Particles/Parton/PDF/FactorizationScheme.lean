@@ -19,6 +19,11 @@ of coefficient functionals that leads from the physical scheme to the given one,
 `FactorizationScheme.transform` is its action on a family of densities. The physical scheme itself
 is `FactorizationScheme.physical`, with `Zᵢⱼ = δᵢⱼ δ(1 - z)`.
 
+A `CoefficientFunctional` is an arbitrary function on test functions, and integrals and plus
+distributions are additive only on test functions for which they converge. Additivity and
+invertibility of the change of scheme are therefore stated on a given class of densities, as the
+predicate `FactorizationScheme.IsRenormalizationOn`. The structure alone does not imply them.
+
 The kernels act on the momentum fractions `0 < z ≤ 1`, so a change of scheme preserves the support
 of the densities (`FactorizationScheme.transform_eq_zero`). The perturbative expansion of such a
 change, and the inverse change of the coefficient functions, are in
@@ -39,15 +44,17 @@ open Set
 open QFT.Factorization QFT.Factorization.CoefficientFunctional QFT.Factorization.Convolution
 
 /-- A factorisation scheme, given by the finite renormalisation that leads to it from the physical
-scheme, in which parton densities are densities of squared matrix elements. -/
+scheme, in which parton densities are densities of squared matrix elements. That the change of
+scheme is additive and invertible on the densities at hand is the separate predicate
+`FactorizationScheme.IsRenormalizationOn`. -/
 @[ext]
 structure FactorizationScheme (Flavor : Type) where
   /-- The kernel `Zᵢⱼ(μ²)` of the parton `i` in the parton `j`, in the order `i j μ²`. -/
   kernel : Flavor → Flavor → ℝ → CoefficientFunctional
   /-- The kernels only involve the momentum fractions `0 < z ≤ 1`. -/
   dependsOn_kernel : ∀ i j μ2, DependsOn (kernel i j μ2) (Ioc 0 1)
-  /-- The kernels vanish on the zero test function. -/
-  kernel_zero : ∀ i j μ2, kernel i j μ2 0 = 0
+  /-- The kernels are positively homogeneous. -/
+  kernel_smul : ∀ i j μ2 (c : ℝ), 0 < c → ∀ φ, kernel i j μ2 (c • φ) = c * kernel i j μ2 φ
 
 namespace FactorizationScheme
 
@@ -58,7 +65,7 @@ def physical (Flavor : Type) [DecidableEq Flavor] : FactorizationScheme Flavor w
   kernel i j _ := deltaAtOne (if i = j then 1 else 0)
   dependsOn_kernel _ _ _ _ _ h := dependsOn_deltaAtOne _ fun z hz =>
     h z (by rw [mem_singleton_iff.1 hz]; exact right_mem_Ioc.2 one_pos)
-  kernel_zero _ _ _ := by simp
+  kernel_smul _ _ _ c _ φ := deltaAtOne_apply_smul _ c φ
 
 @[simp]
 theorem kernel_physical [DecidableEq Flavor] (i j : Flavor) (μ2 : ℝ) :
@@ -80,7 +87,7 @@ theorem transform_eq_zero {f : Pdf Flavor} {x μ2 : ℝ}
     (h : ∀ j, ∀ z ∈ Ioc (0 : ℝ) 1, x ≤ z → f j (x / z) μ2 = 0) (i : Flavor) :
     Z.transform f i x μ2 = 0 := by
   refine Finset.sum_eq_zero fun j _ => ?_
-  rw [convolve_def, ← Z.kernel_zero i j μ2]
+  rw [convolve_def, ← apply_zero_of_smul (Z.kernel_smul i j μ2)]
   refine Z.dependsOn_kernel i j μ2 fun z hz => ?_
   rw [mellinTestFunction_eq_ite]
   split_ifs with hxz
@@ -95,6 +102,32 @@ theorem transform_physical [DecidableEq Flavor] {f : Pdf Flavor}
   rcases le_or_gt x 1 with hx | hx
   · simp [hx]
   · simp [hx, hf i x μ2 hx]
+
+/-- The change of scheme `Z` is a finite renormalisation of the class `S` of densities: it is
+additive on `S`, and another change of scheme undoes it. -/
+structure IsRenormalizationOn (S : AddSubmonoid (Pdf Flavor)) : Prop where
+  /-- The change of scheme is additive on `S`. -/
+  transform_add : ∀ f ∈ S, ∀ g ∈ S, Z.transform (f + g) = Z.transform f + Z.transform g
+  /-- The change of scheme is undone by another one. -/
+  exists_transform_transform : ∃ Z' : FactorizationScheme Flavor,
+    ∀ f ∈ S, Z'.transform (Z.transform f) = f
+
+variable {Z} in
+/-- Under a finite renormalisation the densities in the new scheme determine the physical ones. -/
+theorem IsRenormalizationOn.injOn_transform {S : AddSubmonoid (Pdf Flavor)}
+    (h : Z.IsRenormalizationOn S) : InjOn Z.transform S := by
+  obtain ⟨Z', hZ'⟩ := h.exists_transform_transform
+  exact LeftInvOn.injOn (f₁' := Z'.transform) hZ'
+
+/-- The physical scheme is a finite renormalisation of the densities that vanish above `x = 1`. -/
+theorem isRenormalizationOn_physical [DecidableEq Flavor] {S : AddSubmonoid (Pdf Flavor)}
+    (hS : ∀ f ∈ S, ∀ i x μ2, 1 < x → f i x μ2 = 0) :
+    (physical Flavor).IsRenormalizationOn S where
+  transform_add f hf g hg := by
+    rw [transform_physical (hS _ (add_mem hf hg)), transform_physical (hS f hf),
+      transform_physical (hS g hg)]
+  exists_transform_transform :=
+    ⟨physical Flavor, fun f hf => by simp only [transform_physical (hS f hf)]⟩
 
 end FactorizationScheme
 

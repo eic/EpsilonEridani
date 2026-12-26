@@ -5,12 +5,13 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Physlib.Relativity.Causality.CausallyFollows
-import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerPhase
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 
 /-!
@@ -34,12 +35,12 @@ parton distributions of `EpsilonEridani.Particles.Parton.Diffractive.Correlator`
 
 The states with `x < 0` belong to the antiquark distribution and do not enter the quark density.
 The squared matrix elements are taken in the normalisation in which they are a number density of
-quarks, that is, constant spin and colour factors are absorbed into the field. The dressed field and
-the existence of a Lebesgue density are inputs. As a density of squared matrix elements the quark
-density is that of the physical scheme. The densities in other schemes, which need not be
-non-negative, are obtained from it by `EpsilonEridani.Particles.Parton.PDF.FactorizationScheme`. The
-fragmentation counterpart, with the matrix elements `⟨0| ψ |h X⟩`, is
-`EpsilonEridani.Particles.Fragmentation.Correlator`.
+quarks, that is, constant spin and colour factors are absorbed into the field. The dressed field,
+the completeness of the final states and the existence of a Lebesgue density are inputs. As a
+density of squared matrix elements the quark density is that of the physical scheme. The densities
+in other schemes, which need not be non-negative, are obtained from it by
+`EpsilonEridani.Particles.Parton.PDF.FactorizationScheme`. The fragmentation counterpart, with the
+matrix elements `⟨0| ψ |h X⟩`, is `EpsilonEridani.Particles.Fragmentation.Correlator`.
 
 ## Main definitions
 
@@ -54,6 +55,8 @@ fragmentation counterpart, with the matrix elements `⟨0| ψ |h X⟩`, is
 * `ae_le_one_partonSpectrum`: the support `x ≤ 1`, from the spectrum condition.
 * `withDensity_quarkDensity`, `isPartonDensity_quarkDensity`: the quark density is the density of
   the spectrum on `(0, 1]`, and it is a parton density.
+* `restrictedQuarkBilocal_univ_eq_sum_inner`: for a complete set of final states, the sum over all
+  of them is the operator matrix element `⟨P| ψ†(0) ψ(s n) |P⟩`.
 * `restrictedQuarkBilocal_univ_eq_integral`: the light-cone correlator is the Fourier transform of
   the spectrum.
 
@@ -115,6 +118,11 @@ theorem finalStateMeasure_absolutelyContinuous (μ : Measure Ω) (a : Ω → E) 
     finalStateMeasure μ a ≪ μ :=
   withDensity_absolutelyContinuous _ _
 
+/-- Restricting the weighted final states to a set is weighting the restricted final states. -/
+theorem finalStateMeasure_restrict {μ : Measure Ω} {S : Set Ω} (hS : NullMeasurableSet S μ)
+    (a : Ω → E) : (finalStateMeasure μ a).restrict S = finalStateMeasure (μ.restrict S) a :=
+  restrict_withDensity₀ hS _
+
 variable (P n) (μ : Measure Ω) (p : Ω → Lorentz.Vector) (a : Ω → E)
 
 /-- The inclusive spectrum: the weight of the final states of momenta `p ω` in the fraction `x` of
@@ -125,37 +133,33 @@ def partonSpectrum : Measure ℝ :=
 theorem partonSpectrum_def : partonSpectrum P n μ p a =
     (finalStateMeasure μ a).map fun ω => lightConeFractionLost P n (p ω) := (rfl)
 
-/-- The inclusive quark density: the Lebesgue density of the inclusive spectrum on `(0, 1]`,
-extended by zero. -/
-def quarkDensity (x : ℝ) : ℝ :=
-  (Ioc (0 : ℝ) 1).indicator
-    (fun y => (((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume y).toReal) x
+/-- The inclusive quark density: the Lebesgue density of the absolutely continuous part of the
+inclusive spectrum on `(0, 1]`, extended by zero. It is the density of the whole spectrum on
+`(0, 1]` when that is absolutely continuous (`withDensity_quarkDensity`). -/
+def quarkDensity (x : ℝ) : ℝ := realDensityOn (partonSpectrum P n μ p a) volume (Ioc 0 1) x
 
-theorem quarkDensity_def : quarkDensity P n μ p a = (Ioc (0 : ℝ) 1).indicator
-    fun y => (((partonSpectrum P n μ p a).restrict (Ioc 0 1)).rnDeriv volume y).toReal := (rfl)
+theorem quarkDensity_def : quarkDensity P n μ p a =
+    realDensityOn (partonSpectrum P n μ p a) volume (Ioc 0 1) := (rfl)
 
 @[simp]
 theorem quarkDensity_of_notMem {x : ℝ} (hx : x ∉ Ioc (0 : ℝ) 1) :
-    quarkDensity P n μ p a x = 0 := by
-  rw [quarkDensity_def, indicator_of_notMem hx]
+    quarkDensity P n μ p a x = 0 :=
+  realDensityOn_of_notMem _ _ hx
 
 /-- The inclusive quark density is non-negative, as a density of squared amplitudes. -/
-theorem quarkDensity_nonneg (x : ℝ) : 0 ≤ quarkDensity P n μ p a x := by
-  rw [quarkDensity_def]
-  exact indicator_nonneg (fun _ _ => ENNReal.toReal_nonneg) x
+theorem quarkDensity_nonneg (x : ℝ) : 0 ≤ quarkDensity P n μ p a x :=
+  realDensityOn_nonneg _ _ _ x
 
 @[fun_prop]
-theorem measurable_quarkDensity : Measurable (quarkDensity P n μ p a) := by
-  rw [quarkDensity_def]
-  exact (Measure.measurable_rnDeriv _ _).ennreal_toReal.indicator measurableSet_Ioc
+theorem measurable_quarkDensity : Measurable (quarkDensity P n μ p a) :=
+  measurable_realDensityOn _ _ measurableSet_Ioc
 
 /-- The inclusive quark density is the density of the inclusive spectrum on `(0, 1]`. -/
 theorem withDensity_quarkDensity [SigmaFinite ((partonSpectrum P n μ p a).restrict (Ioc 0 1))]
     (hac : (partonSpectrum P n μ p a).restrict (Ioc 0 1) ≪ volume) :
     volume.withDensity (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) =
-      (partonSpectrum P n μ p a).restrict (Ioc 0 1) := by
-  rw [quarkDensity_def]
-  exact withDensity_ofReal_indicator_toReal_rnDeriv measurableSet_Ioc hac
+      (partonSpectrum P n μ p a).restrict (Ioc 0 1) :=
+  withDensity_ofReal_realDensityOn measurableSet_Ioc hac
 
 /-- The inclusive quark densities of a family of amplitudes in the physical scheme, depending on the
 flavour and the scale, are parton densities. -/
@@ -168,9 +172,10 @@ variable {P n μ p a} in
 /-- **Support of the inclusive spectrum.** Final states of future causal momentum leave at most the
 whole momentum of the target to the parton. -/
 theorem ae_le_one_partonSpectrum (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    (hx : Measurable fun ω => lightConeFractionLost P n (p ω))
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
     (hp : ∀ᵐ ω ∂μ, causallyFollows 0 (p ω)) : ∀ᵐ x ∂partonSpectrum P n μ p a, x ≤ 1 := by
-  rw [partonSpectrum_def, ae_map_iff hx.aemeasurable measurableSet_Iic]
+  rw [partonSpectrum_def, ae_map_iff
+    (hx.mono_ac (finalStateMeasure_absolutelyContinuous μ a)) measurableSet_Iic]
   filter_upwards [(finalStateMeasure_absolutelyContinuous μ a).ae_le hp] with ω hω
   exact lightConeFractionLost_le_one hn hP hω
 
@@ -234,17 +239,27 @@ theorem restrictedQuarkBilocal_eq_setIntegral
     (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
     (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
     (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) μ)
-    {S : Set Ω} (hS : MeasurableSet S) (s : ℝ) :
+    {S : Set Ω} (hS : NullMeasurableSet S μ) (s : ℝ) :
     restrictedQuarkBilocal ψ n μ (fun ω => (X ω).val) u.val S s =
       ∫ ω in S, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * lightConeFractionLost P n (p ω))) * Complex.I)
         ∂finalStateMeasure μ fun ω => quarkMatrixElement ψ (X ω).val u.val 0 := by
-  rw [restrictedQuarkBilocal_def, finalStateMeasure_def, restrict_withDensity hS,
-    integral_withDensity_eq_integral_toReal_smul₀ (hA.restrict.pow_const 2)
-      (.of_forall fun ω => ENNReal.pow_lt_top eNorm_lt_top)]
-  congr 1 with ω
-  rw [quarkMatrixElement_smul_eq ψ hP (X ω) u hT hψ s, inner_smul_right,
-    inner_self_eq_norm_sq_to_K]
-  simp [mul_comm]
+  rw [restrictedQuarkBilocal_def, finalStateMeasure_restrict hS, finalStateMeasure_def]
+  exact integral_inner_eq_integral_exp_withDensity (hA.restrict.pow_const 2)
+    (.of_forall fun ω => quarkMatrixElement_smul_eq ψ hP (X ω) u hT hψ s)
+
+/-- **Completeness of the final states.** When the final states `X` resolve the inner products of
+the states `ψ(0) |P⟩` and `ψ(s n) |P⟩`, the sum over all of them is the operator matrix element
+`⟨P| ψ†(0) ψ(s n) |P⟩` of the inclusive quark density, with the spin and colour components
+contracted. -/
+theorem restrictedQuarkBilocal_univ_eq_sum_inner {X : Ω → H} {u : H} {s : ℝ}
+    (hint : ∀ c, Integrable (fun ω => ⟪ψ c 0 u, X ω⟫_ℂ * ⟪X ω, ψ c (s • n) u⟫_ℂ) μ)
+    (hcomplete : ∀ c, ∫ ω, ⟪ψ c 0 u, X ω⟫_ℂ * ⟪X ω, ψ c (s • n) u⟫_ℂ ∂μ =
+      ⟪ψ c 0 u, ψ c (s • n) u⟫_ℂ) :
+    restrictedQuarkBilocal ψ n μ X u univ s = ∑ c, ⟪ψ c 0 u, ψ c (s • n) u⟫_ℂ := by
+  rw [restrictedQuarkBilocal_def, Measure.restrict_univ, ← Finset.sum_congr rfl
+    fun c _ => hcomplete c, ← integral_finsetSum _ fun c _ => hint c]
+  refine integral_congr_ae (.of_forall fun ω => ?_)
+  simp [PiLp.inner_apply, mul_comm]
 
 /-- **The inclusive spectrum is the spectrum of the light-cone correlator.** With all final states
 included, the correlator is the Fourier transform of the distribution of the momentum fraction
@@ -255,12 +270,13 @@ theorem restrictedQuarkBilocal_univ_eq_integral
     (hT : ∀ b (z w : H), ⟪T (Multiplicative.ofAdd b) z, T (Multiplicative.ofAdd b) w⟫_ℂ = ⟪z, w⟫_ℂ)
     (hψ : ∀ c b w, ψ c b (T (Multiplicative.ofAdd b) w) = T (Multiplicative.ofAdd b) (ψ c 0 w))
     (hA : AEMeasurable (fun ω => ‖quarkMatrixElement ψ (X ω).val u.val 0‖ₑ) μ)
-    (hx : Measurable fun ω => lightConeFractionLost P n (p ω)) (s : ℝ) :
+    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ) (s : ℝ) :
     restrictedQuarkBilocal ψ n μ (fun ω => (X ω).val) u.val univ s =
       ∫ x, Complex.exp (↑(-(s * ⟪P, n⟫ₘ * x)) * Complex.I)
         ∂partonSpectrum P n μ p fun ω => quarkMatrixElement ψ (X ω).val u.val 0 := by
-  rw [restrictedQuarkBilocal_eq_setIntegral ψ hP X u hT hψ hA MeasurableSet.univ,
-    Measure.restrict_univ, partonSpectrum_def, integral_map hx.aemeasurable (by fun_prop)]
+  rw [restrictedQuarkBilocal_eq_setIntegral ψ hP X u hT hψ hA MeasurableSet.univ.nullMeasurableSet,
+    Measure.restrict_univ, partonSpectrum_def,
+    integral_map (hx.mono_ac (finalStateMeasure_absolutelyContinuous μ _)) (by fun_prop)]
 
 end Operator
 
