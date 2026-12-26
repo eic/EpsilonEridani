@@ -5,13 +5,13 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Distribution.TemperedDistributionExtensions
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Orbit
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.MomentumFractionFourier
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
-public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
@@ -571,44 +571,46 @@ theorem quarkLightConeProfile_swap (s : ℝ) :
 /-- A tempered distribution represents the light-cone profile by integration against
 Schwartz test functions. -/
 def RepresentsQuarkLightConeProfile (D : 𝓢'(ℝ, ℂ)) : Prop :=
-  ∀ φ : 𝓢(ℝ, ℂ), Integrable (fun s => φ s * quarkLightConeProfile W ρ ψ A f K v u s) ∧
-    D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s
+  TemperedDistribution.IsRepresentedBy D (quarkLightConeProfile W ρ ψ A f K v u)
+
+/-- Representing the light-cone profile is the case of that function of
+`TemperedDistribution.IsRepresentedBy`. -/
+theorem representsQuarkLightConeProfile_iff_isRepresentedBy {D : 𝓢'(ℝ, ℂ)} :
+    RepresentsQuarkLightConeProfile W ρ ψ A f K v u D ↔
+      TemperedDistribution.IsRepresentedBy D (quarkLightConeProfile W ρ ψ A f K v u) := Iff.rfl
 
 /-- A representative pairs with every Schwartz test function by an integrable product. -/
 theorem representsQuarkLightConeProfile_iff {D : 𝓢'(ℝ, ℂ)} :
     RepresentsQuarkLightConeProfile W ρ ψ A f K v u D ↔
       ∀ φ : 𝓢(ℝ, ℂ), Integrable (fun s => φ s * quarkLightConeProfile W ρ ψ A f K v u s) ∧
-        D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s := Iff.rfl
+        D φ = ∫ s, φ s * quarkLightConeProfile W ρ ψ A f K v u s :=
+  TemperedDistribution.isRepresentedBy_iff
 
 /-- A light-cone profile has at most one tempered representative. -/
 theorem eq_of_representsQuarkLightConeProfile {D D' : 𝓢'(ℝ, ℂ)}
     (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D)
-    (hD' : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D') : D = D' := by
-  ext φ
-  exact ((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD φ).2.trans
-    ((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD' φ).2.symm
+    (hD' : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D') : D = D' :=
+  TemperedDistribution.IsRepresentedBy.unique hD hD'
 
 /-- An integrable profile is represented by its Mathlib `L¹` tempered distribution. -/
 theorem representsQuarkLightConeProfile_of_integrable
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) :
     RepresentsQuarkLightConeProfile W ρ ψ A f K v u
-      (Lp.toTemperedDistribution ((memLp_one_iff_integrable.mpr h).toLp _)) := by
-  apply (representsQuarkLightConeProfile_iff W ρ ψ A f K v u).2
-  intro φ
-  refine ⟨h.mul_of_top_right φ.memLp_top, Lp.toTemperedDistribution_apply _ _ |>.trans ?_⟩
-  apply integral_congr_ae
-  filter_upwards [(memLp_one_iff_integrable.mpr h).coeFn_toLp] with s hs
-  rw [hs, smul_eq_mul]
+      (Lp.toTemperedDistribution ((memLp_one_iff_integrable.mpr h).toLp _)) :=
+  TemperedDistribution.isRepresentedBy_toTemperedDistribution_toLp _
 
-/-- The off-forward correlator as a tempered distribution in the momentum fraction.
-The inverse Fourier transform is pulled back along `x ↦ x/(2π)`. In the pairing with a
-test function this rescales its argument by `2π` and supplies the Jacobian `2π`,
-leaving the prefactor `1/2` from the original measure `ds/(4π)`. -/
+/-- The off-forward correlator as a tempered distribution in the momentum fraction: the transform
+`temperedMomentumFractionFourier` of the representative of the light-cone profile, with the phase
+`exp(i x s)` and the measure `ds/(4π)`. -/
 def quarkCorrelator (D : 𝓢'(ℝ, ℂ)) (_hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D) :
     𝓢'(ℝ, ℂ) :=
-  (2 : ℂ)⁻¹ • PointwiseConvergenceCLM.precomp ℂ
-    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-      (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity)))) (𝓕⁻ D)
+  temperedMomentumFractionFourier D
+
+/-- The off-forward correlator is the transform to momentum fraction of the representative of its
+light-cone profile. -/
+theorem quarkCorrelator_eq_temperedMomentumFractionFourier (D : 𝓢'(ℝ, ℂ))
+    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D) :
+    quarkCorrelator W ρ ψ A f K v u D hD = temperedMomentumFractionFourier D := (rfl)
 
 /-- Pairing the inverse Fourier correlator with a test function rescales the test
 argument by `2π` and applies the inverse Fourier transform before evaluating the profile. -/
@@ -616,7 +618,8 @@ theorem quarkCorrelator_def (D : 𝓢'(ℝ, ℂ))
     (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K v u D) (φ : 𝓢(ℝ, ℂ)) :
     quarkCorrelator W ρ ψ A f K v u D hD φ =
       (2 : ℂ)⁻¹ * D (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-        (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))) φ)) := (rfl)
+        (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))) φ)) :=
+  temperedMomentumFractionFourier_apply D φ
 
 /-- Pair the off-forward correlator with a Schwartz function of the momentum fraction.
 The test function is integrated against the phase `exp(i x s)` before pairing with the
@@ -626,11 +629,8 @@ theorem quarkCorrelator_apply (D : 𝓢'(ℝ, ℂ))
     quarkCorrelator W ρ ψ A f K v u D hD φ =
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s,
         (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) *
-          quarkLightConeProfile W ρ ψ A f K v u s := by
-  rw [quarkCorrelator_def, ((representsQuarkLightConeProfile_iff W ρ ψ A f K v u).1 hD _).2]
-  simp only [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply, mul_assoc,
-    integral_const_mul]
-  ring
+          quarkLightConeProfile W ρ ψ A f K v u s :=
+  temperedMomentumFractionFourier_apply_of_isRepresentedBy hD φ
 
 /-- Every plane-wave profile has a tempered representative, given by a Fourier-transformed
 delta scaled by the wave amplitude. -/

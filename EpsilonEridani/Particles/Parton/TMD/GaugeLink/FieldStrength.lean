@@ -50,6 +50,8 @@ derivative of a bilocal light-cone operator into a quark-gluon-quark operator.
 
 * `GaugeLink.HasFieldStrengthAt.unique`, `GaugeLink.HasFieldStrengthAt.smul`,
   `GaugeLink.HasFieldStrengthAt.translate`: uniqueness, gauge covariance and translation covariance.
+* `GaugeLink.HasFieldStrengthAt.smul_left`, `GaugeLink.HasFieldStrengthAt.smul_right`: homogeneity
+  of `F(n, v)` in each of the two directions.
 * `GaugeLink.parallelogramLink_add_smul`: the link around a subdivided parallelogram.
 * `GaugeLink.differentiableAt_parallelogramLink`: differentiability in the width passes from short
   parallelograms to long ones.
@@ -145,6 +147,12 @@ def HasFieldStrengthAt (n v : V) (E : 𝔸) (x : V) : Prop :=
 
 variable {W ρ} {n v x : V} {E E' : 𝔸}
 
+/-- The field strength in terms of the first-order variation `h s` of the link around the
+parallelogram of length `s`. -/
+theorem hasFieldStrengthAt_iff : W.HasFieldStrengthAt ρ n v E x ↔ ∃ h : ℝ → 𝔸,
+    (∀ᶠ s : ℝ in 𝓝 0, HasDerivAt (fun ε : ℝ => ρ (W.parallelogramLink x (s • n) (ε • v))) (h s) 0) ∧
+      HasDerivAt h (Complex.I • E) 0 := Iff.rfl
+
 /-- The field strength of a gauge link at a point is unique. -/
 theorem HasFieldStrengthAt.unique (h : W.HasFieldStrengthAt ρ n v E x)
     (h' : W.HasFieldStrengthAt ρ n v E' x) : E = E' := by
@@ -153,6 +161,44 @@ theorem HasFieldStrengthAt.unique (h : W.HasFieldStrengthAt ρ n v E x)
   have hkk' : k =ᶠ[𝓝 0] k' := by
     filter_upwards [hk, hk'] with s hs hs' using hs.unique hs'
   exact smul_right_injective 𝔸 Complex.I_ne_zero (hE.unique (hE'.congr_of_eventuallyEq hkk'))
+
+/-- The field strength `F(n, v)` is homogeneous in the direction `n` of the link. -/
+theorem HasFieldStrengthAt.smul_left (h : W.HasFieldStrengthAt ρ n v E x) (c : ℝ) :
+    W.HasFieldStrengthAt ρ (c • n) v (c • E) x := by
+  obtain ⟨k, hk, hE⟩ := h
+  have hc : HasDerivAt (fun s : ℝ => s * c) c 0 := by simpa using hasDerivAt_mul_const (x := 0) c
+  have h0 : Filter.Tendsto (fun s : ℝ => s * c) (𝓝 0) (𝓝 0) := by
+    simpa using hc.continuousAt.tendsto
+  refine ⟨fun s => k (s * c), (h0.eventually hk).mono fun s hs => ?_, ?_⟩
+  · simpa only [mul_smul] using hs
+  · simpa only [smul_comm Complex.I, Function.comp_def] using
+      HasDerivAt.scomp (0 : ℝ) (by simpa only [zero_mul] using hE) hc
+
+/-- The field strength `F(n, v)` is homogeneous in the direction `v` of the displacement. -/
+theorem HasFieldStrengthAt.smul_right (h : W.HasFieldStrengthAt ρ n v E x) (c : ℝ) :
+    W.HasFieldStrengthAt ρ n (c • v) (c • E) x := by
+  obtain ⟨k, hk, hE⟩ := h
+  have hc : HasDerivAt (fun ε : ℝ => ε * c) c 0 := by simpa using hasDerivAt_mul_const (x := 0) c
+  refine ⟨fun s => c • k s, hk.mono fun s hs => ?_, ?_⟩
+  · simpa only [smul_smul, Function.comp_def] using
+      HasDerivAt.scomp (0 : ℝ) (by simpa only [zero_mul] using hs) hc
+  · simpa only [smul_comm Complex.I] using hE.fun_const_smul c
+
+/-- The only field strength `F(0, v)` is zero. -/
+@[simp]
+theorem hasFieldStrengthAt_zero_left_iff : W.HasFieldStrengthAt ρ 0 v E x ↔ E = 0 := by
+  have h : W.HasFieldStrengthAt ρ 0 v 0 x :=
+    ⟨fun _ => 0, .of_forall fun s => by simp [hasDerivAt_const],
+      by simpa only [smul_zero] using hasDerivAt_const (0 : ℝ) (0 : 𝔸)⟩
+  exact ⟨fun hE => hE.unique h, fun hE => hE ▸ h⟩
+
+/-- The only field strength `F(n, 0)` is zero. -/
+@[simp]
+theorem hasFieldStrengthAt_zero_right_iff : W.HasFieldStrengthAt ρ n 0 E x ↔ E = 0 := by
+  have h : W.HasFieldStrengthAt ρ n 0 0 x :=
+    ⟨fun _ => 0, .of_forall fun s => by simp [hasDerivAt_const],
+      by simpa only [smul_zero] using hasDerivAt_const (0 : ℝ) (0 : 𝔸)⟩
+  exact ⟨fun hE => hE.unique h, fun hE => hE ▸ h⟩
 
 /-- If the links around the parallelograms at `y` are those at `x` multiplied by `a` on the left and
 by `b` on the right, then so is the field strength. Conjugation is the case `b = a⁻¹`. -/

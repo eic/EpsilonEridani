@@ -5,8 +5,10 @@ Authors: witeg4, Claude Code
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Distribution.TemperedDistributionExtensions
 public import Mathlib.Analysis.Fourier.FourierTransform
 import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
+import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Continuous
@@ -23,6 +25,11 @@ This file defines this transform for an arbitrary profile `P : ℝ → ℂ`, and
 and its behaviour under conjugation. The correlators of the individual operators, such as
 `GPD.regularQuarkCorrelator`, are its values on their profiles, so that they share one
 normalisation and one set of laws.
+
+`temperedMomentumFractionFourier` is the same transform on tempered distributions, for profiles that
+are not integrable. It turns the derivative in the light-cone separation into the momentum fraction,
+`x F = i · (transform of P')`, for the distributional derivative of any tempered profile
+(`smulLeftCLM_temperedMomentumFractionFourier`).
 -/
 
 public section
@@ -32,7 +39,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton
 
 open MeasureTheory
-open scoped ComplexConjugate FourierTransform
+open scoped ComplexConjugate FourierTransform SchwartzMap
 
 /-- The Fourier transform of a light-cone profile `P` at the momentum fraction `x`, with the phase
 `exp(i x s)` and the measure `ds/(4π)` (`momentumFractionFourier_eq_integral`). It is `(4π)⁻¹` times
@@ -92,5 +99,63 @@ theorem momentumFractionFourier_eq_conj_of_eq_conj_neg {P Q : ℝ → ℂ}
     intro s
     simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, ← Complex.exp_conj,
       Complex.ofReal_neg, neg_mul]
+
+/-! ### Tempered profiles -/
+
+/-- The transform from light-cone separation to momentum fraction on tempered distributions, with
+the phase `exp(i x s)` and the measure `ds/(4π)`
+(`temperedMomentumFractionFourier_apply_of_isRepresentedBy`). The inverse Fourier transform is
+pulled back along `x ↦ x/(2π)`. In the pairing with a test function this rescales its argument by
+`2π` and supplies the Jacobian `2π`, leaving the prefactor `1/2` from the measure `ds/(4π)`. -/
+def temperedMomentumFractionFourier : 𝓢'(ℝ, ℂ) →L[ℂ] 𝓢'(ℝ, ℂ) :=
+  (2 : ℂ)⁻¹ • (PointwiseConvergenceCLM.precomp ℂ
+    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))))).comp
+        (FourierTransform.fourierInvCLM ℂ 𝓢'(ℝ, ℂ))
+
+/-- The transform of a tempered distribution is paired with a test function by rescaling its
+argument by `2π` and applying the inverse Fourier transform. -/
+theorem temperedMomentumFractionFourier_apply (D : 𝓢'(ℝ, ℂ)) (φ : 𝓢(ℝ, ℂ)) :
+    temperedMomentumFractionFourier D φ =
+      (2 : ℂ)⁻¹ * D (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+        (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity))) φ)) := (rfl)
+
+/-- For a profile `P` integrable against Schwartz functions, the transform is paired with a test
+function by integrating the latter against the phase `exp(i x s)` and the result against `P`. -/
+theorem temperedMomentumFractionFourier_apply_of_isRepresentedBy {D : 𝓢'(ℝ, ℂ)} {P : ℝ → ℂ}
+    (h : TemperedDistribution.IsRepresentedBy D P) (φ : 𝓢(ℝ, ℂ)) :
+    temperedMomentumFractionFourier D φ =
+      (4 * (Real.pi : ℂ))⁻¹ * ∫ s, (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) * P s := by
+  rw [temperedMomentumFractionFourier_apply, h.apply_eq_integral]
+  simp only [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply, smul_eq_mul,
+    mul_assoc, integral_const_mul]
+  ring
+
+/-- **The derivative along the light cone becomes the momentum fraction.** Multiplying the transform
+of a tempered distribution by `x` gives `i` times the transform of its distributional derivative. -/
+theorem smulLeftCLM_temperedMomentumFractionFourier (D : 𝓢'(ℝ, ℂ)) :
+    TemperedDistribution.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ)) (temperedMomentumFractionFourier D) =
+      Complex.I • temperedMomentumFractionFourier (TemperedDistribution.derivCLM ℂ D) := by
+  ext φ
+  have hx : (fun x : ℝ => (x : ℂ)).HasTemperateGrowth := by fun_prop
+  let R := SchwartzMap.compCLMOfContinuousLinearEquiv (F := ℂ) ℂ
+    (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 * Real.pi) (by positivity)) : ℝ ≃L[ℝ] ℝ)
+  have h : 𝓕⁻ (R (SchwartzMap.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ)) φ)) =
+      Complex.I • -SchwartzMap.derivCLM ℂ ℂ (𝓕⁻ (R φ)) := by
+    ext s
+    have hd : deriv (𝓕⁻ (R φ) : 𝓢(ℝ, ℂ)) s = (2 * (Real.pi : ℂ))⁻¹ * (Complex.I *
+        ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * ((x : ℂ) * φ x)) :=
+      (((φ.hasDerivAt_integral_cexp_mul_I_mul s).const_mul
+        (2 * (Real.pi : ℂ))⁻¹).congr_of_eventuallyEq
+        (.of_forall φ.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply)).deriv
+    rw [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply]
+    simp only [smul_apply, neg_apply, SchwartzMap.derivCLM_apply, hd,
+      SchwartzMap.smulLeftCLM_apply_apply hx, smul_eq_mul]
+    linear_combination ((2 * (Real.pi : ℂ))⁻¹ *
+      ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * ((x : ℂ) * φ x)) * Complex.I_mul_I
+  rw [TemperedDistribution.smulLeftCLM_apply_apply, smul_apply,
+    temperedMomentumFractionFourier_apply, temperedMomentumFractionFourier_apply,
+    TemperedDistribution.derivCLM_apply_apply, h, map_smul, smul_eq_mul, smul_eq_mul]
+  ring
 
 end EpsilonEridani.Particles.Parton

@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import Mathlib.Analysis.Distribution.TemperedDistribution
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+
+/-!
+# Tempered distributions given by integration against a function
+
+`TemperedDistribution.IsRepresentedBy D q` says that the tempered distribution `D` is integration
+against the function `q`, with an absolutely convergent integral for every Schwartz function. The
+function needs neither be bounded nor lie in an `Lᵖ` space. The distributional derivative of a
+distribution represented by a differentiable function is represented by the classical derivative,
+as soon as the latter is integrable against Schwartz functions.
+-/
+
+public section
+
+open MeasureTheory
+open scoped SchwartzMap
+
+namespace TemperedDistribution
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The tempered distribution `D` is integration against the function `q`: for every Schwartz
+function `φ` the product `φ • q` is integrable, with integral `D φ`. -/
+def IsRepresentedBy (D : 𝓢'(E, F)) (q : E → F) (μ : Measure E := by volume_tac) : Prop :=
+  ∀ φ : 𝓢(E, ℂ), Integrable (fun x => φ x • q x) μ ∧ D φ = ∫ x, φ x • q x ∂μ
+
+variable {D D' : 𝓢'(E, F)} {q q' : E → F} {μ : Measure E}
+
+theorem isRepresentedBy_iff : IsRepresentedBy D q μ ↔
+    ∀ φ : 𝓢(E, ℂ), Integrable (fun x => φ x • q x) μ ∧ D φ = ∫ x, φ x • q x ∂μ := Iff.rfl
+
+/-- A function that represents a tempered distribution is integrable against Schwartz functions. -/
+theorem IsRepresentedBy.integrable_smul (h : IsRepresentedBy D q μ) (φ : 𝓢(E, ℂ)) :
+    Integrable (fun x => φ x • q x) μ := (h φ).1
+
+/-- A represented tempered distribution is evaluated by integration. -/
+theorem IsRepresentedBy.apply_eq_integral (h : IsRepresentedBy D q μ) (φ : 𝓢(E, ℂ)) :
+    D φ = ∫ x, φ x • q x ∂μ := (h φ).2
+
+/-- A function represents at most one tempered distribution. -/
+theorem IsRepresentedBy.unique (h : IsRepresentedBy D q μ) (h' : IsRepresentedBy D' q μ) :
+    D = D' := by
+  ext φ
+  rw [h.apply_eq_integral, h'.apply_eq_integral]
+
+/-- The zero function represents the zero distribution. -/
+@[simp]
+theorem isRepresentedBy_zero : IsRepresentedBy (0 : 𝓢'(E, F)) 0 μ := fun φ => by simp
+
+/-- The sum of two represented distributions is represented by the sum of the functions. -/
+theorem IsRepresentedBy.add (h : IsRepresentedBy D q μ) (h' : IsRepresentedBy D' q' μ) :
+    IsRepresentedBy (D + D') (q + q') μ := fun φ => by
+  simp only [Pi.add_apply, smul_add, add_apply, h.apply_eq_integral, h'.apply_eq_integral]
+  exact ⟨(h.integrable_smul φ).add (h'.integrable_smul φ),
+    (integral_add (h.integrable_smul φ) (h'.integrable_smul φ)).symm⟩
+
+/-- A multiple of a represented distribution is represented by the multiple of the function. -/
+theorem IsRepresentedBy.const_smul (h : IsRepresentedBy D q μ) (c : ℂ) :
+    IsRepresentedBy (c • D) (c • q) μ := fun φ => by
+  simp only [Pi.smul_apply, smul_comm _ c, smul_apply, h.apply_eq_integral]
+  exact ⟨(h.integrable_smul φ).smul c, (integral_smul c _).symm⟩
+
+/-- The tempered distribution of an `Lᵖ` function is represented by that function. -/
+theorem isRepresentedBy_toTemperedDistribution_toLp [BorelSpace E] [SecondCountableTopology E]
+    [CompleteSpace F] [μ.HasTemperateGrowth] {p : ENNReal} [Fact (1 ≤ p)] (hq : MemLp q p μ) :
+    IsRepresentedBy (Lp.toTemperedDistribution (hq.toLp q)) q μ := fun φ => by
+  have h : (fun x => φ x • hq.toLp q x) =ᵐ[μ] fun x => φ x • q x :=
+    hq.coeFn_toLp.mono fun x hx => by simp only [hx]
+  exact ⟨(Lp.integrable_schwartzMap_smul φ (hq.toLp q)).congr h,
+    (Lp.toTemperedDistribution_apply _ φ).trans (integral_congr_ae h)⟩
+
+/-- If `D` is represented by a differentiable function whose derivative is integrable against
+Schwartz functions, the distributional derivative of `D` is represented by that derivative. -/
+theorem IsRepresentedBy.derivCLM {D : 𝓢'(ℝ, F)} {q q' : ℝ → F} (h : IsRepresentedBy D q)
+    (hq : ∀ x, HasDerivAt q (q' x) x) (hq' : ∀ φ : 𝓢(ℝ, ℂ), Integrable fun x => φ x • q' x) :
+    IsRepresentedBy (derivCLM F D) q' := fun φ => by
+  refine ⟨hq' φ, ?_⟩
+  have hd := h.integrable_smul (SchwartzMap.derivCLM ℂ ℂ φ)
+  have hp := integral_bilinear_hasDerivAt_right_eq_neg_left_of_integrable
+    (L := ContinuousLinearMap.lsmul ℝ ℂ) (fun x _ => φ.hasDerivAt x) (fun x _ => hq x) (hq' φ) hd
+    (h.integrable_smul φ)
+  rw [derivCLM_apply_apply, map_neg, h.apply_eq_integral]
+  exact hp.symm
+
+end TemperedDistribution
