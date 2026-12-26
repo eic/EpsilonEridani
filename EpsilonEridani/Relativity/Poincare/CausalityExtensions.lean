@@ -16,8 +16,9 @@ An orthochronous Lorentz transformation preserves the causal future of the origi
 square at positive energy:
 `timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos`.
 This is what carries an elastic transition of positive energies to one of positive energies.
-It therefore preserves the chronological future of the origin, the time-like vectors of positive
-energy (`smul_mem_interiorFutureLightCone_zero_iff`).
+It therefore preserves the chronological order of events (`smul_mem_interiorFutureLightCone_iff`),
+and in particular the chronological future of the origin, the time-like vectors of positive energy
+(`smul_mem_interiorFutureLightCone_zero_iff`).
 -/
 
 public section
@@ -39,19 +40,27 @@ lemma timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minko
     (PoincareGroup.causallyFollows_zero_smul hΛ hx)
     (by rw [minkowskiProduct_invariant]; exact hx2)
 
+/-- An orthochronous Lorentz transformation preserves the chronological order: `Λ y` is in the
+chronological future of `Λ x` exactly when `y` is in the chronological future of `x`. -/
+lemma smul_mem_interiorFutureLightCone_iff {d : ℕ} {Λ : LorentzGroup d}
+    (hΛ : LorentzGroup.IsOrthochronous Λ) {x y : Vector d} :
+    Λ • y ∈ interiorFutureLightCone (Λ • x) ↔ y ∈ interiorFutureLightCone x := by
+  have key {Λ : LorentzGroup d} (hΛ : LorentzGroup.IsOrthochronous Λ) {x y : Vector d}
+      (h : y ∈ interiorFutureLightCone x) : Λ • y ∈ interiorFutureLightCone (Λ • x) := by
+    rw [mem_interiorFutureLightCone_iff] at h
+    rw [mem_interiorFutureLightCone_iff, ← smul_sub]
+    refine ⟨by rw [minkowskiProduct_invariant]; exact h.1, ?_⟩
+    exact
+      timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos
+        hΛ (Or.inl (mem_interiorFutureLightCone_zero_iff.2 h)) h.1
+  exact ⟨fun h => by simpa using key (LorentzGroup.isOrthochronous_inv_iff.2 hΛ) h, key hΛ⟩
+
 /-- An orthochronous Lorentz transformation preserves the chronological future of the origin, the
 time-like vectors of positive time component. -/
 lemma smul_mem_interiorFutureLightCone_zero_iff {d : ℕ} {Λ : LorentzGroup d}
     (hΛ : LorentzGroup.IsOrthochronous Λ) {x : Vector d} :
     Λ • x ∈ interiorFutureLightCone 0 ↔ x ∈ interiorFutureLightCone 0 := by
-  have key {Λ : LorentzGroup d} (hΛ : LorentzGroup.IsOrthochronous Λ) {x : Vector d}
-      (hx : x ∈ interiorFutureLightCone 0) : Λ • x ∈ interiorFutureLightCone 0 := by
-    obtain ⟨hx2, hx0⟩ := mem_interiorFutureLightCone_zero_iff.1 hx
-    refine mem_interiorFutureLightCone_zero_iff.2 ⟨by rwa [minkowskiProduct_invariant], ?_⟩
-    exact
-      timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos
-        hΛ (Or.inl hx) hx2
-  exact ⟨fun h => by simpa using key (LorentzGroup.isOrthochronous_inv_iff.2 hΛ) h, key hΛ⟩
+  simpa only [smul_zero] using smul_mem_interiorFutureLightCone_iff hΛ (x := 0) (y := x)
 
 end Vector
 end Lorentz
