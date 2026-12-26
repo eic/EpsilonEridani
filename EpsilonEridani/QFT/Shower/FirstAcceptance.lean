@@ -63,27 +63,24 @@ theorem vetoTrialKernel_apply (hGm : Measurable G)
   rw [vetoTrialKernel_def, Kernel.prodMkRight_apply, Kernel.prod_apply, Kernel.const_apply,
     thinnedKernel_self hGm hGi, AcceptReject.trialLaw_one]
 
-/-- A continuous non-negative proposal intensity gives probability-valued proposals
-when its integral diverges as the scale falls. -/
-theorem isMarkovKernel_vetoTrialKernel_of_tendsto (hG : Continuous G)
-    (hG0 : ∀ t, 0 ≤ G t) {T : ℝ}
+/-- A measurable, locally integrable and non-negative proposal intensity gives probability-valued
+proposals when its integral diverges as the scale falls. -/
+theorem isMarkovKernel_vetoTrialKernel_of_tendsto (hGm : Measurable G)
+    (hGi : ∀ a b, IntervalIntegrable G volume a b) (hG0 : ∀ t, 0 ≤ G t) {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, G s) atBot atTop) :
     IsMarkovKernel (vetoTrialKernel G) := by
-  have := isMarkovKernel_thinnedKernel_self hG.measurable (fun a b => hG.intervalIntegrable a b)
-    hG0 hdiv
+  have := isMarkovKernel_thinnedKernel_self hGm hGi hG0 hdiv
   rw [vetoTrialKernel_def]
   infer_instance
 
-/-- A continuous proposal intensity dominating a continuous non-negative true intensity
+/-- A measurable, locally integrable proposal intensity dominating a non-negative true intensity
 gives probability-valued proposals when the integral of the true intensity diverges. -/
-theorem isMarkovKernel_vetoTrialKernel_of_le_of_tendsto (hK : Continuous K) (hG : Continuous G)
-    (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) {T : ℝ}
-    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
+theorem isMarkovKernel_vetoTrialKernel_of_le_of_tendsto (hGm : Measurable G)
+    (hGi : ∀ a b, IntervalIntegrable G volume a b) (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t)
+    {T : ℝ} (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     IsMarkovKernel (vetoTrialKernel G) :=
-  isMarkovKernel_vetoTrialKernel_of_tendsto hG (fun t => (hK0 t).trans (hKG t))
-    (tendsto_integral_atBot_atTop_mono
-      (fun t _ => hK.intervalIntegrable t T) (fun t _ => hG.intervalIntegrable t T)
-      (fun t _ => hKG t) hdiv)
+  isMarkovKernel_vetoTrialKernel_of_tendsto hGm hGi (fun t => (hK0 t).trans (hKG t))
+    (tendsto_integral_atBot_atTop_mono (fun t _ => hGi t T) (fun t _ => hKG t) hdiv)
 
 /-- A trial is accepted when its uniform variate is at most the true-to-proposal rate ratio
 at its proposed scale. -/
@@ -276,9 +273,11 @@ theorem ae_vetoAcceptanceTime_ne_top (hK : Continuous K) (hG : Continuous G)
     (hK0 : ∀ t, 0 ≤ K t) (hKG : ∀ t, K t ≤ G t) {T : ℝ}
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     ∀ᵐ ω ∂(@vetoTrajectory G
-      (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv) T),
+      (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hG.measurable
+        hG.intervalIntegrable hK0 hKG hdiv) T),
       vetoAcceptanceTime K G ω ≠ ⊤ := by
-  let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv
+  let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hG.measurable
+    hG.intervalIntegrable hK0 hKG hdiv
   let := isProbabilityMeasure_vetoLaw hK hG hK0 hKG hdiv
   exact ae_vetoAcceptanceTime_ne_top_of_isProbabilityMeasure hK.measurable hG.measurable
     hG.intervalIntegrable hK0 hKG
@@ -290,8 +289,10 @@ theorem hasLaw_stoppedValue_vetoAcceptanceTime (hK : Continuous K) (hG : Continu
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
     HasLaw (stoppedValue (fun n (ω : ℕ → ℝ × ℝ) => (ω n).1) (vetoAcceptanceTime K G))
       (emissionLaw K T) (@vetoTrajectory G
-        (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv) T) := by
-  let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hK hG hK0 hKG hdiv
+        (isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hG.measurable
+        hG.intervalIntegrable hK0 hKG hdiv) T) := by
+  let := isMarkovKernel_vetoTrialKernel_of_le_of_tendsto hG.measurable
+    hG.intervalIntegrable hK0 hKG hdiv
   let := isProbabilityMeasure_vetoLaw hK hG hK0 hKG hdiv
   exact hasLaw_stoppedValue_vetoAcceptanceTime_of_isProbabilityMeasure hK.measurable hG.measurable
     hG.intervalIntegrable hK0 hKG (vetoLaw_apply hK hG hK0 hKG T)

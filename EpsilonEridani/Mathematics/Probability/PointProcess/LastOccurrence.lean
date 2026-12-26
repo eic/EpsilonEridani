@@ -178,10 +178,8 @@ theorem IsIntegerValued.lastOccurrence_eq_bot_iff (hμ : μ.IsIntegerValued) :
     μ.lastOccurrence T = ⊥ ↔ μ (Iic T) = 0 := by
   rw [EReal.eq_bot_iff_forall_lt]
   refine ⟨fun h => ?_, fun h y => ?_⟩
-  · refine measure_mono_null (fun s hs => ?_) (measure_iUnion_null fun n : ℕ =>
-      hμ.lastOccurrence_le_iff.1 (h (-n)).le)
-    obtain ⟨n, hn⟩ := exists_nat_gt (-s)
-    exact mem_iUnion.2 ⟨n, neg_lt.1 hn, hs⟩
+  · have h0 : ∀ y : ℝ, μ (Ioc y T) = 0 := fun y => hμ.lastOccurrence_le_iff.1 (h y).le
+    exact tendsto_nhds_unique (tendsto_measure_Ioc_atBot μ T) (by simp [h0])
   · exact (hμ.lastOccurrence_le_iff.2 (measure_mono_null Ioc_subset_Iic_self h)).trans_lt
       (EReal.coe_lt_coe_iff.2 (sub_one_lt y))
 
