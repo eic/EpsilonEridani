@@ -45,9 +45,9 @@ identity `σ_L = -8π²α / (W² - M²) · F₁`, in which no factor `Q²` appea
 
 ## Main statements
 
-* `abs_longitudinalPhotonCrossSection_le`: above threshold,
-  `|σ_L| ≤ 32π²|α| |W(p, p)| / (W² - M²)³ · Q²`, with a coefficient depending on the kinematics
-  only through the invariant mass.
+* `abs_longitudinalPhotonCrossSection_le`: for a conserved tensor, `Q² > 0` and a target with
+  `M² ≥ 0`, above threshold, `|σ_L| ≤ 32π²|α| |W(p, p)| / (W² - M²)³ · Q²`. The coefficient of
+  `Q²` depends on the kinematics only through `W² - M²` and on the tensor only through `W(p, p)`.
 * `isBigO_longitudinalPhotonCrossSection`, `tendsto_longitudinalPhotonCrossSection_zero`: for
   conserved tensors with `W(p, p)` bounded, the longitudinal photon decouples, at least linearly
   in `Q²`. Correspondingly `F_L = O(Q⁴)` (`isBigO_projectedFL`).
@@ -132,15 +132,15 @@ section Kinematics
 
 variable {g W : Bilin V} {K : DisKinematics V} {α : ℝ}
 
-/-- The transverse cross section is non-negative when the tensor is non-negative on the spacelike
-polarisation `e`. -/
+/-- At non-negative coupling, at or above threshold, the transverse cross section is non-negative
+when `g(e, e) ≤ 0` and the tensor is non-negative on the polarisation `e`. -/
 theorem transversePhotonCrossSection_nonneg {e : V} (hα : 0 ≤ α) (hMW : K.M2 g ≤ K.W2 g)
     (hee : g e e ≤ 0) (hW : 0 ≤ W e e) : 0 ≤ transversePhotonCrossSection g K α e W := by
   rw [transversePhotonCrossSection_apply]
   exact mul_nonneg (handFactor_nonneg hα hMW) (projectedF1_nonneg hee hW)
 
-/-- The longitudinal cross section is non-negative when the tensor is non-negative on the
-timelike vector `p_T`. -/
+/-- At non-negative coupling, at or above threshold, the longitudinal cross section is non-negative
+when `p_T · p_T ≥ 0` and the tensor is non-negative on `p_T`. -/
 theorem longitudinalPhotonCrossSection_nonneg (hα : 0 ≤ α) (hMW : K.M2 g ≤ K.W2 g)
     (hTT : 0 ≤ g (pTransverse g K) (pTransverse g K))
     (hW : 0 ≤ W (pTransverse g K) (pTransverse g K)) :
@@ -155,6 +155,15 @@ theorem two_xBj_mul_longitudinalPhotonCrossSection (g W : Bilin V) (K : DisKinem
       handFactor g K α * projectedFL g K W := by
   rw [longitudinalPhotonCrossSection_apply, projectedFL_apply]
   ring
+
+/-- In a photon frame the average of the transverse cross sections over the two transverse axes is
+the absorption `PhotonFrame.sigmaT`, times `8π²α / (W² - M²)`. -/
+theorem transversePhotonCrossSection_add_div_two_eq_handFactor_mul_sigmaT
+    (B : DIS.Polarized.PhotonFrame g K) (W : Bilin V) :
+    (transversePhotonCrossSection g K α (B.basis 1) W +
+        transversePhotonCrossSection g K α (B.basis 2) W) / 2 =
+      handFactor g K α * B.sigmaT W := by
+  simp [B.gram, ← mul_add, mul_div_assoc]
 
 /-- In a photon frame the longitudinal cross section is the absorption `PhotonFrame.sigmaL` on the
 unit longitudinal polarisation, times `8π²α / (W² - M²)`. -/
