@@ -67,7 +67,7 @@ The representing measure of Bochner's theorem is written in the convention
   versions: linearity in `W`, for integrable profiles.
 * `ofReal_wigner`: **reality** — the Wigner transform of a conjugate-symmetric transfer profile
   is real. `IsHermitianCorrelator.ofReal_wigner_apply_self` applies this to a helicity-diagonal
-  entry. See `IsHermitianCorrelator` for the status of the operator-correlator hypotheses.
+  entry. See `IsHermitianCorrelator` for the operator-level conditions for support and exchange.
 * `fourierInv_wignerTransform_apply`: Fourier inversion — the inverse transform of the Wigner
   transform returns `W(x, 0, k_T, Δ_T)` at every `Δ_T` where the profile is continuous.
 * `integral_wignerTransform`: the transverse-position marginal of the Wigner transform is the
@@ -87,7 +87,9 @@ The representing measure of Bochner's theorem is written in the convention
   `continuous_and_posSemidef_zeroSkewnessProfile_iff` is the same in kernel form.
   `isPositiveDefiniteSub_zeroSkewnessProfile_iff` and `posSemidef_zeroSkewnessProfile_iff` only
   require continuity at zero transfer for an integrable profile.
-  `Regularity.continuousAt_zeroSkewnessProfile` supplies it for `|x| ≤ 1`.
+  `Regularity.continuousAt_zeroSkewnessProfile` supplies it for `|x| ≤ 1`, and
+  `Assumptions.continuousAt_zeroSkewnessProfile_apply` supplies it for each helicity entry
+  for all `x`.
 * `bochnerMeasure_zeroSkewnessProfile`: under the criterion, the Bochner measure
   `TauCeti.bochnerMeasure` of the profile has density `q ↦ ρ(x, k_T, -q)`.
 
@@ -138,6 +140,21 @@ theorem Regularity.continuousAt_zeroSkewnessProfile {W : Kinematics → ℂ} (h 
     {x : ℝ} (hx : |x| ≤ 1) (kT : Transverse) : ContinuousAt (zeroSkewnessProfile W x kT) 0 := by
   rw [funext (zeroSkewnessProfile_apply W x kT)]
   exact h.continuousAt_deltaT_zero x 0 kT hx (by simp)
+
+open scoped Matrix.Norms.Elementwise in
+/-- Each helicity entry of a regular Hermitian GTMD has a zero-skewness transfer profile
+continuous at the origin. Outside longitudinal support the profile vanishes identically. -/
+theorem Assumptions.continuousAt_zeroSkewnessProfile_apply {ι : Type*} [Fintype ι]
+    {W : Kinematics → Matrix ι ι ℂ} (h : Assumptions W) (i j : ι) (x : ℝ)
+    (kT : Transverse) : ContinuousAt (zeroSkewnessProfile (fun K => W K i j) x kT) 0 := by
+  by_cases hx : |x| ≤ 1
+  · exact (h.toRegularity.matrix_apply i j).continuousAt_zeroSkewnessProfile hx kT
+  · have hzero : zeroSkewnessProfile (fun K => W K i j) x kT = fun _ => 0 := by
+      funext ΔT
+      rw [zeroSkewnessProfile_apply, h.supportX ⟨x, 0, kT, ΔT⟩ (by simp) (lt_of_not_ge hx)]
+      simp
+    rw [hzero]
+    exact continuousAt_const
 
 /-- The profile depends on `W` only through its values at zero skewness. -/
 lemma zeroSkewnessProfile_congr {W W' : Kinematics → ℂ}
@@ -295,8 +312,8 @@ lemma wigner_def (W : Kinematics → ℂ) (x : ℝ) (kT bT : Transverse) :
 of the Wigner distribution. No integrability is needed. The hypothesis follows from the reversal
 symmetry `W K.reverse = conj (W K)` at zero skewness by `zeroSkewnessProfile_neg_eq_conj`.
 `IsHermitianCorrelator.ofReal_wigner_apply_self` supplies the helicity-diagonal case from the
-Hermitian-correlator assumptions. See `IsHermitianCorrelator` for the hypotheses that remain
-to be established for the operator correlator. -/
+Hermitian-correlator assumptions. See `IsHermitianCorrelator` for the operator-level conditions
+for support and exchange. -/
 theorem ofReal_wigner {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
     (hW : ∀ ΔT, zeroSkewnessProfile W x kT (-ΔT) = conj (zeroSkewnessProfile W x kT ΔT))
     (bT : Transverse) :
@@ -352,16 +369,9 @@ theorem Assumptions.ofReal_integral_wigner_apply_self {ι : Type*} [Fintype ι]
     {W : Kinematics → Matrix ι ι ℂ} (h : Assumptions W) (i : ι) {x : ℝ}
     {kT : Transverse} (hint : Integrable (zeroSkewnessProfile (fun K => W K i i) x kT))
     (hρint : Integrable (wignerTransform (fun K => W K i i) x kT)) :
-    (↑(∫ bT, wigner (fun K => W K i i) x kT bT) : ℂ) = W ⟨x, 0, kT, 0⟩ i i := by
-  apply h.toIsHermitianCorrelator.ofReal_integral_wigner_apply_self i hint hρint
-  by_cases hx : |x| ≤ 1
-  · exact (h.toRegularity.matrix_apply i i).continuousAt_zeroSkewnessProfile hx kT
-  · have hzero : zeroSkewnessProfile (fun K => W K i i) x kT = fun _ => 0 := by
-      funext ΔT
-      rw [zeroSkewnessProfile_apply, h.supportX ⟨x, 0, kT, ΔT⟩ (by simp) (lt_of_not_ge hx)]
-      simp
-    rw [hzero]
-    exact continuousAt_const
+    (↑(∫ bT, wigner (fun K => W K i i) x kT bT) : ℂ) = W ⟨x, 0, kT, 0⟩ i i :=
+  h.toIsHermitianCorrelator.ofReal_integral_wigner_apply_self i hint hρint
+    (h.continuousAt_zeroSkewnessProfile_apply i i x kT)
 
 /-- **Linearity.** The Wigner distribution of a sum of two GTMD functions with integrable
 zero-skewness profiles is the sum of their Wigner distributions. -/
