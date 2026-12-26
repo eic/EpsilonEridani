@@ -261,9 +261,24 @@ theorem vertexMap_edgeSet_eq_iff {K : Graph α β} (hK : K ≤ G) (hc : K.Connec
       simpa only [coe_vertexMap] using (Graph.contractVertex_eq_iff_of_mem x.property).mpr
         ((hc.reachable hx hy).mono (Graph.le_restrict_edgeSet hK))
 
+/-- The vertex replacing a connected subgraph in the contraction by its edge set. -/
+noncomputable def replacementVertex {K : Graph α β} (hK : K ≤ G) (hc : K.Connected) :
+    V(G.contract E(K)) :=
+  vertexMap G E(K) ⟨hc.nonempty.some, hK.vertexSet_mono hc.nonempty.some_mem⟩
+
+/-- The vertices mapping to the replacement vertex are precisely those in the subgraph. -/
+@[simp]
+theorem vertexMap_eq_replacementVertex_iff {K : Graph α β} (hK : K ≤ G) (hc : K.Connected)
+    (x : V(G)) : vertexMap G E(K) x = replacementVertex hK hc ↔ (x : α) ∈ V(K) := by
+  rw [replacementVertex, vertexMap_edgeSet_eq_iff hK hc]
+  exact ⟨fun h => h.elim (fun h => h ▸ hc.nonempty.some_mem) And.left,
+    fun hx => .inr ⟨hx, hc.nonempty.some_mem⟩⟩
+
 /-- The embedding of the surviving edges into the original edge set. -/
 def edgeEmbedding (G : Graph α β) (F : Set β) : E(G.contract F) ↪ E(G) where
-  toFun e := ⟨e.val, (show e.val ∈ E(G) \ F from Graph.edgeSet_contract G F ▸ e.property).1⟩
+  toFun e := by
+    have he : e.val ∈ E(G) \ F := by simpa only [← Graph.edgeSet_contract] using e.property
+    exact ⟨e.val, he.1⟩
   inj' _ _ h := Subtype.ext (congrArg (fun e : E(G) => e.val) h)
 
 @[simp]
@@ -276,6 +291,17 @@ theorem edgeEmbedding_notMem (G : Graph α β) (F : Set β) (e : E(G.contract F)
   rw [coe_edgeEmbedding]
   have he : e.val ∈ E(G) \ F := by simpa only [← Graph.edgeSet_contract] using e.property
   exact he.2
+
+/-- The surviving-edge embedding has as its range exactly the edges outside the contracted set. -/
+@[simp↓]
+theorem mem_range_edgeEmbedding (G : Graph α β) (F : Set β) (e : E(G)) :
+    e ∈ Set.range (edgeEmbedding G F) ↔ e.val ∉ F := by
+  constructor
+  · rintro ⟨e', rfl⟩
+    exact edgeEmbedding_notMem G F e'
+  · intro he
+    have he' : e.val ∈ E(G.contract F) := Graph.edgeSet_contract G F ▸ ⟨e.property, he⟩
+    exact ⟨⟨e.val, he'⟩, Subtype.ext (coe_edgeEmbedding G F _)⟩
 
 end EpsilonEridani.GraphContraction
 

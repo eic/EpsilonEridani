@@ -36,16 +36,6 @@ variable (g : GraphLabeling T G L) (attach : L → V(G))
 
 open EpsilonEridani.GraphContraction
 
-private noncomputable def replacementVertex (hK : K ≤ G) (hc : K.Connected) :
-    V(G.contract E(K)) :=
-  vertexMap G E(K) ⟨hc.nonempty.some, hK.vertexSet_mono hc.nonempty.some_mem⟩
-
-private theorem vertexMap_eq_replacementVertex_iff (hK : K ≤ G) (hc : K.Connected)
-    (x : V(G)) : vertexMap G E(K) x = replacementVertex hK hc ↔ (x : α) ∈ V(K) := by
-  rw [replacementVertex, vertexMap_edgeSet_eq_iff hK hc]
-  exact ⟨fun h => h.elim (fun h => h ▸ hc.nonempty.some_mem) And.left,
-    fun hx => .inr ⟨hx, hc.nonempty.some_mem⟩⟩
-
 /-- The external fields of an embedded subgraph, counted with their multiplicities.
 An internal line of the ambient graph contributes one occurrence per end on the subgraph
 if the line is absent from the subgraph. -/
@@ -63,6 +53,16 @@ theorem boundaryFields_def [Fintype E(G)] [Fintype L] (K : Graph α β) :
         ((g.endFields e).toMultiset.filter fun p => (p.1 : α) ∈ V(K)).map Prod.snd) +
       ((univ.filter fun l => (attach l : α) ∈ V(K)).val.map g.legField) := (rfl)
 
+/-- A boundary field labels a surviving internal-line end on the subgraph or an external leg
+attached to it. -/
+@[simp]
+theorem mem_boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) {f : F} :
+    f ∈ g.boundaryFields attach K ↔
+      (∃ e : E(G), (e : β) ∉ E(K) ∧ ∃ v : V(G), (v : α) ∈ V(K) ∧ (v, f) ∈ g.endFields e) ∨
+      (∃ l, (attach l : α) ∈ V(K) ∧ g.legField l = f) := by
+  classical
+  simp [boundaryFields_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
+
 /-- The attachment of an original external leg in the contracted graph. -/
 def contractAttach (K : Graph α β) : L → V(G.contract E(K)) :=
   vertexMap G E(K) ∘ attach
@@ -72,8 +72,9 @@ theorem coe_contractAttach (K : Graph α β) (l : L) :
     (contractAttach attach K l).val = G.contractVertex E(K) (attach l) := by
   simp only [contractAttach, Function.comp_apply, coe_vertexMap]
 
-variable [Fintype E(G)] [Fintype L] [DecidableEq F]
+variable [Fintype E(G)] [Fintype L]
 
+open scoped Classical in
 /-- The labelling of the contraction by a connected subgraph. The theory is extended by the
 replacement vertex, with the subgraph's boundary fields and the specified derivative count. -/
 noncomputable def contract (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ) :
@@ -106,10 +107,12 @@ noncomputable def contract (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
 theorem contract_legField (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ) (l : L) :
     (g.contract attach hK hc derivatives).legField l = g.legField l := (rfl)
 
+open scoped Classical in
 /-- At each original vertex, contraction takes the replacement type on the subgraph and
 the original type elsewhere. -/
+@[simp]
 theorem contract_vertexType_val (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
-    (x : V(G)) [Decidable ((x : α) ∈ V(K))] :
+    (x : V(G)) :
     ((g.contract attach hK hc derivatives).vertexType (vertexMap G E(K) x)).val =
       if (x : α) ∈ V(K) then ⟨g.boundaryFields attach K, derivatives⟩
       else (g.vertexType x).val := by
@@ -117,14 +120,14 @@ theorem contract_vertexType_val (hK : K ≤ G) (hc : K.Connected) (derivatives :
   let y := Function.surjInv (vertexMap_surjective G E(K)) (vertexMap G E(K) x)
   have hy : vertexMap G E(K) y = vertexMap G E(K) x :=
     Function.rightInverse_surjInv (vertexMap_surjective G E(K)) _
-  have hres := vertexMap_eq_replacementVertex_iff hK hc x
   by_cases hx : (x : α) ∈ V(K)
-  · simp [contract, hres.mpr hx, hx]
+  · simp [contract, hx]
   · have hyx : Function.surjInv (vertexMap_surjective G E(K)) (vertexMap G E(K) x) = x :=
       ((vertexMap_edgeSet_eq_iff hK hc y x).mp hy).resolve_right (fun h => hx h.2)
-    simp [contract, mt hres.mp hx, hx, hyx]
+    simp [contract, hx, hyx]
 
 /-- The contraction preserves the label at each end of a surviving line. -/
+@[simp]
 theorem contract_endFields (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (e : E(G.contract E(K))) :
     (g.contract attach hK hc derivatives).endFields e =
@@ -136,7 +139,9 @@ theorem externalFields_contract (hK : K ≤ G) (hc : K.Connected) (derivatives :
     (g.contract attach hK hc derivatives).externalFields = g.externalFields := by
   simp [externalFields_def, contract_legField]
 
-private theorem contract_endFields_toMultiset (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
+/-- Contraction maps the vertices in the multiset of line ends and preserves their field labels. -/
+@[simp↓]
+theorem contract_endFields_toMultiset (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (e : E(G.contract E(K))) :
     ((g.contract attach hK hc derivatives).endFields e).toMultiset =
       (g.endFields (edgeEmbedding G E(K) e)).toMultiset.map (Prod.map (vertexMap G E(K)) id) := by
@@ -169,10 +174,8 @@ private theorem contract_incidentFields (hK : K ≤ G) (hc : K.Connected)
   have he : univ.map (edgeEmbedding G E(K)) =
       univ.filter fun e : E(G) => (e : β) ∉ E(K) := by
     ext e
-    simp only [mem_map, mem_univ, true_and, mem_filter]
-    exact ⟨fun ⟨e', h⟩ => h ▸ edgeEmbedding_notMem G E(K) e', fun h =>
-      ⟨⟨e, by rw [Graph.edgeSet_contract, Set.mem_sdiff]; exact ⟨e.property, h⟩⟩,
-        Subtype.ext (coe_edgeEmbedding _ _ _)⟩⟩
+    simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
+      mem_range_edgeEmbedding G E(K) e
   rw [incidentFields_def, ← he, map_val, Multiset.bind_map]
   congr 1
   apply congrArg (univ.val.bind)
@@ -183,6 +186,7 @@ private theorem contract_incidentFields (hK : K ≤ G) (hc : K.Connected)
 
 /-- At the vertex replacing a connected subgraph, the incident fields are exactly the
 boundary fields of that subgraph. -/
+@[simp]
 theorem incidentFields_contract_of_mem (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (x : V(G)) (hx : (x : α) ∈ V(K)) [DecidableEq V(G.contract E(K))] :
     (g.contract attach hK hc derivatives).incidentFields (contractAttach attach K)
@@ -195,6 +199,7 @@ theorem incidentFields_contract_of_mem (hK : K ≤ G) (hc : K.Connected) (deriva
   simp [boundaryFields_def, hf]
 
 /-- At a vertex outside the subgraph, contraction preserves the full incident field multiset. -/
+@[simp]
 theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
     (derivatives : ℕ) (x : V(G)) (hx : (x : α) ∉ V(K))
     [DecidableEq V(G)] [DecidableEq V(G.contract E(K))] :
