@@ -17,8 +17,8 @@ a power of `1/ξ`. A function that is not an exact power still has a local expon
 derivative of its logarithm with respect to `log (1/ξ)`. This file defines it as
 `effectiveExponent f ξ = -(ξ f'(ξ) / f(ξ))`, and proves that
 
-* the exact power `C (1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`
-  (`effectiveExponent_const_mul_inv_rpow`);
+* the exact power `(1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`
+  (`effectiveExponent_inv_rpow`);
 * it is the derivative of `L ↦ log f(e^{-L})` at `L = log (1/ξ)`
   (`hasDerivAt_log_comp_exp_neg`);
 * a constant factor does not change it (`effectiveExponent_const_mul`,
@@ -91,11 +91,6 @@ theorem effectiveExponent_inv_rpow (hξ : 0 < ξ) (p : ℝ) :
     filter_upwards [lt_mem_nhds hξ] with x hx
     rw [Real.inv_rpow hx.le, Real.rpow_neg hx.le]
   rw [effectiveExponent_congr h, effectiveExponent_rpow hξ, neg_neg]
-
-/-- An exact power `C (1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`. -/
-theorem effectiveExponent_const_mul_inv_rpow {C : ℝ} (hC : C ≠ 0) (hξ : 0 < ξ) (p : ℝ) :
-    effectiveExponent (fun ξ => C * ξ⁻¹ ^ p) ξ = p := by
-  rw [effectiveExponent_const_mul hC, effectiveExponent_inv_rpow hξ]
 
 /-- The effective exponent of `f` at `ξ > 0` is the derivative of `log f` with respect to
 `L = log (1/ξ)`. -/

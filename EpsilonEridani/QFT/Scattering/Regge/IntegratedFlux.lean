@@ -200,6 +200,21 @@ theorem effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt {α₀ α' : 
   rw [linearTrajectory_apply_zero] at this
   linarith
 
+/-- A point `ξ` of an interval of positive numbers has a ratio `r < 1` for which `ξ`, `ξ r` and
+`ξ r²` all lie in the interval. -/
+private theorem exists_forall_mul_pow_mem_Ioo {a b : ℝ} (ha : 0 ≤ a) (hξ : ξ ∈ Ioo a b) :
+    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ n ≤ 2, ξ * r ^ n ∈ Ioo a b := by
+  have hξ₀ : 0 < ξ := ha.trans_lt hξ.1
+  obtain ⟨c, hc, hc₁⟩ := exists_between ((div_lt_one hξ₀).2 hξ.1)
+  have hc₀ : 0 < c := (div_nonneg ha hξ₀.le).trans_lt hc
+  have hr₁ : √c < 1 := (Real.sqrt_lt' one_pos).2 (by simpa using hc₁)
+  have hr₂ : a < ξ * √c ^ 2 := by rwa [Real.sq_sqrt hc₀.le, ← div_lt_iff₀' hξ₀]
+  refine ⟨√c, Real.sqrt_pos.2 hc₀, hr₁, fun n hn => ⟨hr₂.trans_le ?_, ?_⟩⟩
+  · gcongr ξ * ?_
+    exact pow_le_pow_of_le_one (Real.sqrt_nonneg c) hr₁.le hn
+  · exact (mul_le_of_le_one_right hξ₀.le
+      (pow_le_one₀ (Real.sqrt_nonneg c) hr₁.le)).trans_lt hξ.2
+
 /-- For a positive flux (`N > 0`, and `R > 0` on the interior of the range of `t`) and a continuous
 trajectory that is not constant on the range of `t`, the integrated flux is not a multiple of a
 single power of `ξ` on any interval `a < ξ < b` with `0 ≤ a < b`. -/
@@ -209,58 +224,42 @@ theorem not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow {a b : ℝ} (hN : 0 < 
     (ha : 0 ≤ a) (hab : a < b) :
     ¬∃ C p : ℝ, ∀ ξ ∈ Ioo a b, tIntegrate tLo tHi (reggeFlux N R α ξ) = C * ξ ^ p := by
   rintro ⟨C, p, hCp⟩
-  -- choose `ξ₀` and `r < 1` such that `ξ₀`, `ξ₀ r` and `ξ₀ r²` lie in the interval
   obtain ⟨ξ₀, hξ₀⟩ := nonempty_Ioo.2 hab
   have hξ₀' : 0 < ξ₀ := ha.trans_lt hξ₀.1
-  obtain ⟨c, hc, hc₁⟩ := exists_between ((div_lt_one hξ₀').2 hξ₀.1)
-  have hc₀ : 0 < c := (div_nonneg ha hξ₀'.le).trans_lt hc
-  obtain ⟨r, hr₀, hr₁, hr₂⟩ : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ a < ξ₀ * r ^ 2 := by
-    refine ⟨√c, Real.sqrt_pos.2 hc₀, (Real.sqrt_lt' one_pos).2 (by simpa using hc₁), ?_⟩
-    rwa [Real.sq_sqrt hc₀.le, ← div_lt_iff₀' hξ₀']
-  have hrange : ∀ n ≤ 2, ξ₀ * r ^ n ∈ Ioo a b := fun n hn =>
-    ⟨hr₂.trans_le (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr₀.le hr₁.le hn) hξ₀'.le),
-      (mul_le_of_le_one_right hξ₀'.le (pow_le_one₀ hr₀.le hr₁.le)).trans_lt hξ₀.2⟩
-  -- a pure power makes the first three moments of `g = r ^ (1 - 2 α - p)` against the flux at `ξ₀`
-  -- coincide
-  have hmom : ∀ n ≤ 2, ∫ t in Icc tLo tHi,
-      reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t - p)) ^ n = C * ξ₀ ^ p := by
-    intro n hn
-    have hrn : 0 < r ^ n := pow_pos hr₀ n
-    have hrp : (r ^ n) ^ p ≠ 0 := (Real.rpow_pos_of_pos hrn p).ne'
-    have hflux : (fun t => reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t - p)) ^ n) =
-        fun t => ((r ^ n) ^ p)⁻¹ * reggeFlux N R α (ξ₀ * r ^ n) t := by
-      funext t
-      rw [reggeFlux_def, reggeFlux_def, Real.rpow_pow_comm hr₀.le, Real.rpow_sub hrn,
-        Real.mul_rpow hξ₀'.le hrn.le]
-      ring
-    rw [← tIntegrate_def, hflux, tIntegrate_const_mul, hCp _ (hrange n hn),
-      Real.mul_rpow hξ₀'.le hrn.le]
-    field_simp
-  have hg : ContinuousOn (fun t => r ^ (1 - 2 * α t - p)) (Icc tLo tHi) :=
-    continuousOn_const.rpow (by fun_prop) fun _ _ => Or.inl hr₀.ne'
+  obtain ⟨r, hr₀, hr₁, hrange⟩ := exists_forall_mul_pow_mem_Ioo ha hξ₀
   have hφ := integrableOn_reggeFlux (N := N) hR hα hξ₀'
-  have hint : ∀ n : ℕ, Integrable (fun t => reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t - p)) ^ n)
-      (volume.restrict (Icc tLo tHi)) := fun n => hφ.mul_continuousOn (hg.pow n) isCompact_Icc
+  -- weighting the flux at `ξ₀` with the powers of `g = r ^ (1 - 2 α)` moves it to `ξ₀ r ^ n`, so
+  -- for a pure power the moments of `g` are those of the constant `r ^ p`
+  have hscale : ∀ (n : ℕ) (t : ℝ), reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t)) ^ n =
+      reggeFlux N R α (ξ₀ * r ^ n) t := fun n t => by
+    rw [reggeFlux_mul hξ₀'.le (pow_nonneg hr₀.le n), Real.rpow_pow_comm hr₀.le]
+  have hint : ∀ n : ℕ, Integrable (fun t => reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t)) ^ n)
+      (volume.restrict (Icc tLo tHi)) := fun n => by
+    simp only [hscale]
+    exact integrableOn_reggeFlux hR hα (mul_pos hξ₀' (pow_pos hr₀ n))
+  have hmom : ∀ n ≤ 2, ∫ t in Icc tLo tHi, reggeFlux N R α ξ₀ t * (r ^ (1 - 2 * α t)) ^ n =
+      (r ^ p) ^ n * ∫ t in Icc tLo tHi, reggeFlux N R α ξ₀ t := fun n hn => by
+    simp only [hscale, ← tIntegrate_def]
+    rw [hCp _ (hrange n hn), hCp _ hξ₀, Real.mul_rpow hξ₀'.le (pow_nonneg hr₀.le n),
+      Real.rpow_pow_comm hr₀.le]
+    ring
   have hmem : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), t ∈ Ioo tLo tHi := by
     rw [← restrict_Ioo_eq_restrict_Icc]
     exact ae_restrict_mem measurableSet_Ioo
-  have h₀ : ∫ t in Icc tLo tHi, reggeFlux N R α ξ₀ t = C * ξ₀ ^ p := by
-    simpa only [pow_zero, mul_one] using hmom 0 zero_le_two
-  have hae : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), r ^ (1 - 2 * α t - p) = 1 :=
-    ae_eq_one_of_integral_mul_eq (hmem.mono fun t ht => reggeFlux_pos hN (hR₀ t ht) hξ₀') hφ
+  have hae : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), r ^ (1 - 2 * α t) = r ^ p :=
+    ae_eq_const_of_integral_mul_eq (hmem.mono fun t ht => reggeFlux_pos hN (hR₀ t ht) hξ₀') hφ
       (by simpa only [pow_one] using hint 1) (hint 2)
-      (by simpa only [pow_one, h₀] using hmom 1 one_le_two) (by rw [hmom 2 le_rfl, h₀])
+      (by simpa only [pow_one] using hmom 1 one_le_two) (hmom 2 le_rfl)
   obtain ⟨s, hs, t, ht, hst⟩ := hα'
   have hne : tLo ≠ tHi := by
     rintro rfl
     exact hst (by rw [Icc_self] at hs ht; rw [hs, ht])
-  -- by continuity `g = 1` on the whole range, so the trajectory is constant there
-  have hexp : ∀ u ∈ Icc tLo tHi, 1 - 2 * α u - p = 0 := fun u hu => by
-    have hone := congrArg Real.log
-      (Measure.eqOn_Icc_of_ae_eq volume hne hae hg continuousOn_const hu)
-    simp only [Real.log_rpow hr₀, Real.log_one] at hone
-    exact (mul_eq_zero.1 hone).resolve_right (Real.log_neg hr₀ hr₁).ne
-  exact hst (by linarith [hexp s hs, hexp t ht])
+  -- by continuity `g` is constant on the whole range, and with it the trajectory
+  have hg : ContinuousOn (fun t => r ^ (1 - 2 * α t)) (Icc tLo tHi) :=
+    continuousOn_const.rpow (by fun_prop) fun _ _ => Or.inl hr₀.ne'
+  have hone := Measure.eqOn_Icc_of_ae_eq volume hne hae hg continuousOn_const
+  have hexp := (Real.rpow_right_inj hr₀ hr₁.ne).1 ((hone hs).trans (hone ht).symm)
+  exact hst (by linarith)
 
 /-! ## The exponential residue -/
 

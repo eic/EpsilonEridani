@@ -25,10 +25,10 @@ both are data, and no numerical value is attached to any parameter.
   when `2 α(t) > 1` (`strictAntiOn_reggeFlux_iff`).
 * At fixed `ξ` the logarithmic `t`-slope of the flux is that of the residue plus
   `2 α'(t) log (1/ξ)` (`logDeriv_reggeFlux`). For a linear trajectory this is the shrinkage of the
-  diffractive peak, `B(ξ) = B_R + 2 α' log (1/ξ)` (`logDeriv_reggeFlux_linearTrajectory`), and for
-  `α' > 0` the slope strictly increases as `ξ` decreases
-  (`strictAntiOn_logDeriv_reggeFlux_linearTrajectory`). The one-sided form
-  `hasDerivWithinAt_log_reggeFlux` applies at the edge `t = 0` of the physical region.
+  diffractive peak, `B(ξ) = B_R + 2 α' log (1/ξ)` (`logDeriv_reggeFlux_linearTrajectory`). Where
+  `α'(t) > 0` the slope strictly increases as `ξ` decreases (`strictAntiOn_logDeriv_reggeFlux`). The
+  one-sided form `hasDerivWithinAt_log_reggeFlux` applies at the edge `t = 0` of the physical
+  region.
 
 ## References
 
@@ -103,6 +103,11 @@ theorem reggeFlux_def (N : ℝ) (R α : ℝ → ℝ) (ξ t : ℝ) :
 @[simp]
 theorem reggeFlux_one (N : ℝ) (R α : ℝ → ℝ) (t : ℝ) : reggeFlux N R α 1 t = N * R t := by
   simp [reggeFlux_def]
+
+/-- At fixed `t` the flux is homogeneous in `ξ`, of degree `1 - 2 α(t)`. -/
+theorem reggeFlux_mul {r : ℝ} (hξ : 0 ≤ ξ) (hr : 0 ≤ r) :
+    reggeFlux N R α (ξ * r) t = reggeFlux N R α ξ t * r ^ (1 - 2 * α t) := by
+  rw [reggeFlux_def, reggeFlux_def, Real.mul_rpow hξ hr, mul_assoc _ (ξ ^ _)]
 
 /-- At fixed `t` the flux is a power of `1/ξ` with exponent `2 α(t) - 1`. -/
 theorem reggeFlux_eq_mul_inv_rpow (hξ : 0 ≤ ξ) :
@@ -183,6 +188,15 @@ theorem logDeriv_reggeFlux (hN : N ≠ 0) (hR₀ : R t ≠ 0) (hR : Differentiab
   exact (hasDerivWithinAt_univ.1 (hasDerivWithinAt_log_reggeFlux hN hR₀
     hR.hasDerivAt.hasDerivWithinAt hα.hasDerivAt.hasDerivWithinAt hξ)).deriv
 
+/-- Where the trajectory has positive slope, the logarithmic `t`-slope of the flux strictly
+increases as `ξ` decreases. -/
+theorem strictAntiOn_logDeriv_reggeFlux (hN : N ≠ 0) (hR₀ : R t ≠ 0)
+    (hR : DifferentiableAt ℝ R t) (hα : DifferentiableAt ℝ α t) (hα' : 0 < deriv α t) :
+    StrictAntiOn (fun ξ => logDeriv (reggeFlux N R α ξ) t) (Ioi 0) := by
+  intro a (ha : 0 < a) b (hb : 0 < b) hab
+  simp only [logDeriv_reggeFlux hN hR₀ hR hα ha, logDeriv_reggeFlux hN hR₀ hR hα hb]
+  gcongr
+
 /-- **Shrinkage of the diffractive peak.** For a linear trajectory of slope `α'`, the logarithmic
 `t`-slope of the flux at fixed `ξ` is `B(ξ) = B_R + 2 α' log (1/ξ)`, where `B_R` is the logarithmic
 `t`-slope of the residue. -/
@@ -196,10 +210,7 @@ theorem logDeriv_reggeFlux_linearTrajectory {α₀ α' : ℝ} (hN : N ≠ 0) (hR
 as `ξ` decreases. -/
 theorem strictAntiOn_logDeriv_reggeFlux_linearTrajectory {α₀ α' : ℝ} (hN : N ≠ 0) (hR₀ : R t ≠ 0)
     (hR : DifferentiableAt ℝ R t) (hα' : 0 < α') :
-    StrictAntiOn (fun ξ => logDeriv (reggeFlux N R (linearTrajectory α₀ α') ξ) t) (Ioi 0) := by
-  intro a (ha : 0 < a) b (hb : 0 < b) hab
-  simp only [logDeriv_reggeFlux_linearTrajectory hN hR₀ hR ha,
-    logDeriv_reggeFlux_linearTrajectory hN hR₀ hR hb]
-  gcongr
+    StrictAntiOn (fun ξ => logDeriv (reggeFlux N R (linearTrajectory α₀ α') ξ) t) (Ioi 0) :=
+  strictAntiOn_logDeriv_reggeFlux hN hR₀ hR (by fun_prop) (by rwa [deriv_linearTrajectory])
 
 end EpsilonEridani.QFT.Scattering.Regge
