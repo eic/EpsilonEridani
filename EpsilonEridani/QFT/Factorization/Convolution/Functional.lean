@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.EqHaarExtensions
 import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 
@@ -97,6 +98,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
   density.
 * `Convolution.intervalIntegrable_mellinTestFunction_div`: if the test function of a density at
   `0 < x` is integrable on `[0, 1]`, then so is the test function divided by `z`.
+* `Convolution.eq_of_ae_eq_of_intervalIntegrable_plusOneMinus`: two densities that agree almost
+  everywhere agree at every `x ≠ 0` at which the convolution integrals of `[1 / (1 - z)]₊` with
+  both converge.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
@@ -285,6 +289,22 @@ theorem intervalIntegrable_mellinTestFunction_div {f : ℝ → ℝ} {x : ℝ} (h
   rcases le_or_gt x z with hxz | hzx
   · simp only [max_eq_right hxz, div_eq_inv_mul]
   · simp only [mellinTestFunction_of_lt f hzx, mul_zero, zero_div]
+
+/-- **Densities that agree almost everywhere agree wherever the plus convolution converges.** Let
+`f` and `g` agree almost everywhere. At every `x ≠ 0` at which the integrals of `[1 / (1 - z)]₊`
+against `z ↦ f (x / z) / z` and `z ↦ g (x / z) / z` converge, `f x = g x`. No continuity is
+assumed: the subtraction of the value at `z = 1`, which is the density at `x`, converges only if
+that value is the one approached by the density nearby. -/
+theorem eq_of_ae_eq_of_intervalIntegrable_plusOneMinus {f g : ℝ → ℝ} (hfg : f =ᵐ[volume] g)
+    {x : ℝ} (hx : x ≠ 0)
+    (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ * (f (x / z) / z - f x)) volume 0 1)
+    (hg : IntervalIntegrable (fun z => (1 - z)⁻¹ * (g (x / z) / z - g x)) volume 0 1) :
+    f x = g x := by
+  have h := (Measure.quasiMeasurePreserving_const_div₀ volume hx).ae_eq_comp hfg
+  simpa only [div_one] using apply_one_eq_of_ae_eq_of_plusOneMinus_integrand
+    (φ := fun z => f (x / z) / z) (ψ := fun z => g (x / z) / z)
+    (by simpa only [div_one] using hf) (by simpa only [div_one] using hg)
+    (ae_restrict_of_ae (h.mono fun z hz => congrArg (· / z) hz))
 
 /-- On the unit interval, the test function of the collinear convolution at a point `z` of
 `(0, 1]`, as a function of `x`, is the dilation `x ↦ z⁻¹ f (x / z)` of the density truncated to
