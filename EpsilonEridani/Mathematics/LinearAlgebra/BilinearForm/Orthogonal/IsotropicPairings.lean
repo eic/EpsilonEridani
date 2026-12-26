@@ -18,11 +18,11 @@ import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 /-!
 # Pairings with an isotropic vector
 
-For a symmetric form `g` with `g p p > 0` that is negative semidefinite on `p^⊥`, the pairing
+For a symmetric form `g` with `g p p ≠ 0` that is negative semidefinite on `p^⊥`, the pairing
 `c = g q ℓ` of an isotropic vector `ℓ` with `q` is bounded in terms of `u = g p ℓ` by
 `(c - g p q * u / g p p)² ≤ ((g p q)² / g p p - g q q) * (u² / g p p)`.
-For a nondegenerate real form in finite dimension at least three, this describes the exact
-range of `c` at fixed `u`, including when the projection of `q` onto `p^⊥` vanishes.
+For a nondegenerate real form in finite dimension at least three with `g p p > 0`, this describes
+the exact range of `c` at fixed `u`, including when the projection of `q` onto `p^⊥` vanishes.
 
 The scalar inequality gives a basis-independent test for whether an isotropic vector realizes
 both prescribed pairings.
