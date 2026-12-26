@@ -143,13 +143,6 @@ def HasFieldStrengthAt (n v : V) (E : 𝔸) (x : V) : Prop :=
     (∀ᶠ s : ℝ in 𝓝 0, HasDerivAt (fun ε : ℝ => ρ (W.parallelogramLink x (s • n) (ε • v))) (h s) 0) ∧
     HasDerivAt h (Complex.I • E) 0
 
-theorem hasFieldStrengthAt_iff {n v : V} {E : 𝔸} {x : V} :
-    W.HasFieldStrengthAt ρ n v E x ↔
-      ∃ h : ℝ → 𝔸,
-        (∀ᶠ s : ℝ in 𝓝 0,
-          HasDerivAt (fun ε : ℝ => ρ (W.parallelogramLink x (s • n) (ε • v))) (h s) 0) ∧
-        HasDerivAt h (Complex.I • E) 0 := Iff.rfl
-
 variable {W ρ} {n v x : V} {E E' : 𝔸}
 
 /-- The field strength of a gauge link at a point is unique. -/
@@ -163,7 +156,7 @@ theorem HasFieldStrengthAt.unique (h : W.HasFieldStrengthAt ρ n v E x)
 
 /-- If the links around the parallelograms at `y` are those at `x` multiplied by `a` on the left and
 by `b` on the right, then so is the field strength. Conjugation is the case `b = a⁻¹`. -/
-theorem HasFieldStrengthAt.of_conj {W' : GaugeLink V G} {y : V} {a b : 𝔸}
+theorem HasFieldStrengthAt.of_parallelogramLink_eq_mul_mul {W' : GaugeLink V G} {y : V} {a b : 𝔸}
     (h : W.HasFieldStrengthAt ρ n v E x)
     (hW : ∀ s ε : ℝ, ρ (W'.parallelogramLink y (s • n) (ε • v)) =
       a * ρ (W.parallelogramLink x (s • n) (ε • v)) * b) :
@@ -176,14 +169,14 @@ theorem HasFieldStrengthAt.of_conj {W' : GaugeLink V G} {y : V} {a b : 𝔸}
 /-- **Gauge covariance**: the field strength transforms in the adjoint. -/
 theorem HasFieldStrengthAt.smul (h : W.HasFieldStrengthAt ρ n v E x) (Ω : V → G) :
     (Ω • W).HasFieldStrengthAt ρ n v (ρ (Ω x) * E * ρ (Ω x)⁻¹) x :=
-  h.of_conj fun s ε => by rw [parallelogramLink_smul, map_mul, map_mul]
+  h.of_parallelogramLink_eq_mul_mul fun s ε => by rw [parallelogramLink_smul, map_mul, map_mul]
 
 /-- **Translation covariance**: if translating the link by `c` conjugates it by an invertible `t` in
 the representation `ρ`, the field strength at `x + c` is the one at `x` conjugated by `t`. -/
 theorem HasFieldStrengthAt.translate (h : W.HasFieldStrengthAt ρ n v E x) {c : V} (t : 𝔸ˣ)
     (hW : ∀ a b : V, ρ (W (a + c) (b + c)) = t * ρ (W a b) * ↑t⁻¹) :
     W.HasFieldStrengthAt ρ n v (t * E * ↑t⁻¹) (x + c) := by
-  refine h.of_conj fun s ε => ?_
+  refine h.of_parallelogramLink_eq_mul_mul fun s ε => ?_
   rw [parallelogramLink_eq_mul, parallelogramLink_eq_mul, add_right_comm x c (ε • v),
     add_right_comm (x + ε • v) c (s • n), add_right_comm x c (s • n)]
   simp only [map_mul, hW, mul_assoc, Units.inv_mul_cancel_left]

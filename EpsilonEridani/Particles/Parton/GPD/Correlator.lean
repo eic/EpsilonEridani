@@ -511,17 +511,18 @@ theorem quarkLightConeProfile_def (s : ℝ) :
       quarkBilocal W ρ ψ A f (-(s / 2) • K.normalizedLightConeDirection)
         ((s / 2) • K.normalizedLightConeDirection) v.val u.val := (rfl)
 
-/-- In the forward limit the profile is the bilocal from the origin to `s n̂`, when the link and the
-fields obey translation covariance up to a colour rotation `τ c`. -/
+/-- In the forward limit the profile is the bilocal from the origin to `s n̂`, when the link and
+the fields on the two selected states obey translation covariance up to a colour rotation `τ c`. -/
 theorem quarkLightConeProfile_eq_quarkBilocal_of_pPrime_eq (hK : K.pPrime = K.p)
     (τ : Lorentz.Vector → C →ₗᵢ[ℂ] C)
-    (hψ : ∀ c z w ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) w) ℓ = τ c (ψ f z w ℓ))
+    (hbra : ∀ c z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ c (ψ f z v.val ℓ))
+    (hket : ∀ c z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ c (ψ f z u.val ℓ))
     (hW : ∀ c a b x, ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x)) (s : ℝ) :
     quarkLightConeProfile W ρ ψ A f K v u s =
       quarkBilocal W ρ ψ A f 0 (s • K.normalizedLightConeDirection) v.val u.val := by
   set n := K.normalizedLightConeDirection
   have h := quarkBilocal_add_add W ρ ψ A f (v.cast hK) u (τ ((s / 2) • n)) (-(s / 2) • n)
-    ((s / 2) • n) ((s / 2) • n) (hW _ _ _) (hψ _ _ _) (hψ _ _ _)
+    ((s / 2) • n) ((s / 2) • n) (hW _ _ _) (hbra _ _) (hket _ _)
   have e₁ : -(s / 2) • n + (s / 2) • n = 0 := by module
   have e₂ : (s / 2) • n + (s / 2) • n = s • n := by module
   rw [e₁, e₂, MomentumEigenstate.val_cast] at h
