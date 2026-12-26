@@ -12,16 +12,20 @@ import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.MulExtensions
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 
 /-!
-# Evolution of nuclear parton densities with target-independent kernels
+# The difference theorem for the evolution of nuclear parton densities
 
-The collinear evolution kernels are determined by the splitting of partons, not by the target in
-which the partons are found, so the densities of every nucleus and of the free nucleon solve the
-same evolution equation. This file proves what follows for the per-nucleon densities `f_i^A` of
-`NuclearPdf`. The kernels are a matrix `C` of coefficient functionals, and the equation is
-`IsDGLAPGeneratorLogScaleEquation C αs`, imposed on momentum fractions in `(0, 1]`. A nucleus
-satisfies it in its per-nucleus variable `x_A = x / A`, through `NuclearPdf.perNucleus`.
+If the densities of a nucleus and of the free nucleon evolve with the same collinear kernels and
+coupling, then the nuclear modification `δf_i^A = f_i^A - f_i^N` solves the same evolution
+equation, and a modification that is absent at one scale is absent at every scale. That the two
+targets share their kernels is a hypothesis throughout, not a result of this file (see *Scope of
+the statements*).
 
-* **The nucleus drops out of the equation.** In the per-nucleon momentum fraction `x ∈ (0, A]` it
+The per-nucleon densities `f_i^A` are those of `NuclearPdf`. The kernels are a matrix `C` of
+coefficient functionals, and the equation is `IsDGLAPGeneratorLogScaleEquation C αs`, imposed on
+momentum fractions in `(0, 1]`. For a nucleus it is imposed in the per-nucleus variable
+`x_A = x / A`, through `NuclearPdf.perNucleus`.
+
+* **The equation in the per-nucleon variable.** In the per-nucleon momentum fraction `x ∈ (0, A]` it
   reads `∂f_i^A(x, Q²) / ∂ log Q² = (αs / 2π) ∑_j ⟨C_ij, z ↦ f_j^A(x / z, Q²) / z⟩`
   (`isDGLAPGeneratorLogScaleEquation_perNucleus_iff`). The mass number enters only through the
   support of the density. The reason is that a kernel only sees the ratio `z` of momentum
@@ -34,7 +38,7 @@ satisfies it in its per-nucleus variable `x_A = x / A`, through `NuclearPdf.perN
   `isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNucleon`). This is the
   sense in which nuclear effects evolve: the kernels act on densities, and the ratio
   `f_i^A / f_i^N` is a quotient of solutions rather than a solution.
-* **One evolution operator serves every nucleus.** The per-nucleon moments
+* **Under the common equation the moments evolve by one operator.** The per-nucleon moments
   `∫_0^A x ^ n f_i^A(x, Q²) dx` at two scales are related by `momentEvolution S n`, in which the
   nucleus does not appear (`integral_pow_mul_perNucleon_eq_momentEvolution_mulVec`). For densities
   solving the leading-order equation in the momentum fraction, `S` is `loMomentSystem`, built from
@@ -57,9 +61,12 @@ satisfies it in its per-nucleus variable `x_A = x / A`, through `NuclearPdf.perN
 
 ## Scope of the statements
 
-That one matrix `C` and one coupling serve every target is the hypothesis of these theorems, not a
-conclusion: it is the content of leading-twist collinear factorisation. Corrections suppressed by
-powers of `1 / Q²` do depend on the target and are not described by this equation.
+That the nucleus and the free nucleon evolve with one matrix `C` and one coupling is assumed
+wherever two targets are compared. It is the content of leading-twist collinear factorisation, in
+which the kernels come from the splitting of partons without reference to the target. This file
+does not prove it, so it does not establish that the kernels are independent of the target.
+Corrections suppressed by powers of `1 / Q²` do depend on the target; they are the remainder
+neglected by the assumption, and the equation does not describe them.
 
 The difference theorem needs the kernels to act linearly on the densities, which for kernels with
 plus distributions holds where the defining integrals converge; this is an explicit hypothesis.
@@ -108,9 +115,9 @@ private lemma forall_mem_Ioc_mul_massNumber_iff (nuc : Nucleus) {p : ℝ → Pro
   simpa only [image_mul_left_Ioc (nuc.cast_massNumber_pos (α := ℝ)), mul_zero, mul_one] using
     (forall_mem_image (f := ((nuc.massNumber : ℝ) * ·)) (s := Ioc 0 1) (p := p)).symm
 
-/-- **The nucleus does not enter the evolution equation.** For positively homogeneous kernels, as
-all kernels in normal form are, the per-nucleus densities solve the evolution equation on
-`x_A ∈ (0, 1]` exactly when the per-nucleon densities satisfy, at every `x ∈ (0, A]`,
+/-- **The evolution equation in the per-nucleon momentum fraction.** For positively homogeneous
+kernels, as all kernels in normal form are, the per-nucleus densities solve the evolution equation
+on `x_A ∈ (0, 1]` exactly when the per-nucleon densities satisfy, at every `x ∈ (0, A]`,
 
 `∂f_i^A(x, Q²) / ∂ log Q² = (αs(Q²) / 2π) ∑_j ⟨C_ij, z ↦ f_j^A(x / z, Q²) / z⟩`.
 
@@ -241,7 +248,7 @@ theorem isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNuc
     rw [uIoc_of_le zero_le_one] at hz
     simp [hfN j _ _ fun h => h1.not_ge h.2, mellinTestFunction_of_lt _ (hz.2.trans_lt h1)]
 
-/-! ### One evolution operator for every nucleus -/
+/-! ### Evolution of the moments under a common moment-space system -/
 
 /-- The moment integrals over `(0, A]` as integrals over any `[0, B]` containing the support. -/
 private lemma setIntegral_Icc_pow_mul_perNucleon (f : NuclearPdf nuc Flavor) {B : ℝ}
@@ -266,11 +273,11 @@ section Moments
 
 variable [Fintype Flavor] {S : DglapMomentSystem Flavor}
 
-/-- **One evolution operator serves every nucleus.** If the `n`-th moments of the per-nucleus
-densities solve the moment-space system `S`, the per-nucleon moments `∫_0^A x ^ n f_i^A(x, Q²) dx`
-at the scale `Q` are the evolution operator `momentEvolution S n` applied to those at `Q0`. The
-operator depends on the kernels, the coupling and the two scales; the nucleus enters only through
-the moments at `Q0`. -/
+/-- **Under a common moment-space system the moments evolve by an operator that does not mention
+the nucleus.** If the `n`-th moments of the per-nucleus densities solve the moment-space system
+`S`, the per-nucleon moments `∫_0^A x ^ n f_i^A(x, Q²) dx` at the scale `Q` are the evolution
+operator `momentEvolution S n` applied to those at `Q0`. The operator depends on the system, the
+order and the two scales, so two nuclei whose moments solve the same system share it. -/
 theorem integral_pow_mul_perNucleon_eq_momentEvolution_mulVec [DecidableEq Flavor]
     (f : NuclearPdf nuc Flavor) {n : ℕ} (hf : IsMomentSolution S n (momentVector f.perNucleus n))
     {Q0 Q : ℝ} (hQ0 : 0 < Q0) (hQ : 0 < Q) :
@@ -290,10 +297,10 @@ theorem integral_pow_mul_perNucleon_eq_momentEvolution_mulVec [DecidableEq Flavo
       inv_mul_cancel_left₀ hA]
   rw [hmom hQ, hmom hQ0, mulVec_smul, ← hf.eq_momentEvolution_mulVec]
 
-/-- **The nucleus enters only through the initial condition.** Let the moments of order `n ≥ k` of
-the densities of two nuclei solve the same moment-space system. If the per-nucleon densities agree
-almost everywhere at the scale `Q0`, for every flavour, then they agree almost everywhere at every
-scale `Q` at which their `k`-th moments converge. -/
+/-- **Densities whose moments solve one system and agree at one scale agree at every scale.** Let
+the moments of order `n ≥ k` of the densities of two nuclei solve the same moment-space system.
+If the per-nucleon densities agree almost everywhere at the scale `Q0`, for every flavour, then
+they agree almost everywhere at every scale `Q` at which their `k`-th moments converge. -/
 theorem perNucleon_ae_eq_of_isMomentSolution {nuc' : Nucleus} {f : NuclearPdf nuc Flavor}
     {g : NuclearPdf nuc' Flavor} {k : ℕ}
     (hf : ∀ n : ℕ, k ≤ n → IsMomentSolution S n (momentVector f.perNucleus n))
@@ -331,10 +338,11 @@ theorem perNucleon_ae_eq_of_isMomentSolution {nuc' : Nucleus} {f : NuclearPdf nu
   · rw [f.perNucleon_eq_zero_of_notMem i x Q fun h => hxB ⟨h.1.le, h.2.trans hfB⟩,
       g.perNucleon_eq_zero_of_notMem i x Q fun h => hxB ⟨h.1.le, h.2.trans hgB⟩]
 
-/-- **The absence of a nuclear modification is scale-independent.** Let the moments of order
-`n ≥ k` of the nuclear and of the free-nucleon densities solve the same moment-space system. If
-the per-nucleon nuclear densities agree with the free-nucleon ones almost everywhere at the scale
-`Q0`, for every flavour, then they do at every scale `Q` at which their `k`-th moments converge.
+/-- **Under a common moment-space system, the absence of a nuclear modification is
+scale-independent.** Let the moments of order `n ≥ k` of the nuclear and of the free-nucleon
+densities solve the same moment-space system. If the per-nucleon nuclear densities agree with the
+free-nucleon ones almost everywhere at the scale `Q0`, for every flavour, then they do at every
+scale `Q` at which their `k`-th moments converge.
 Equivalently, a modification observed at any such scale requires one at every scale. -/
 theorem perNucleon_ae_eq_freeNucleon_of_isMomentSolution {f : NuclearPdf nuc Flavor}
     {fN : Pdf Flavor} (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) {k : ℕ}
@@ -379,19 +387,21 @@ end Moments
 
 /-! ### Evolution of the densities that solve the leading-order equation
 
-The moment-space system is no longer a hypothesis here: it is `loMomentSystem c αs hα` for every
-nucleus and for the free nucleon, because all of them solve the equation of `loKernelMatrix c`. -/
+The hypothesis here is the equation of `loKernelMatrix c` in the momentum fraction, for each target.
+The common moment-space system `loMomentSystem c αs hα` follows from it, by
+`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`. -/
 
 section LeadingOrder
 
 variable [Fintype Flavor] [DecidableEq Flavor] {c : QFT.QCD.ColorFactors} {αs : RunningCoupling}
 
-/-- **One leading-order evolution operator serves every nucleus.** If the per-nucleus densities
-solve the evolution equation of the leading-order kernels, the per-nucleon moments
+/-- **The moments of a leading-order solution evolve by `loMomentSystem`.** If the per-nucleus
+densities solve the evolution equation of the leading-order kernels, the per-nucleon moments
 `∫_0^A x ^ n f_i^A(x, Q²) dx` of order `n ≥ k` at the scale `Q` are
 `momentEvolution (loMomentSystem c αs hα) n` applied to those at `Q0`. This operator is built from
-the anomalous dimensions and the coupling, so it is the same for every nucleus. The coupling is
-continuous in the log scale, and the analytic hypotheses, at the order `k ≥ 1`, are those of
+the anomalous dimensions and the coupling, so two nuclei whose densities solve this same equation
+share it. The coupling is continuous in the log scale, and the analytic hypotheses, at the order
+`k ≥ 1`, are those of
 `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`. -/
 theorem integral_pow_mul_perNucleon_eq_momentEvolution_loMomentSystem_mulVec
     (hα : Continuous fun τ => αs (Real.exp τ)) {f : NuclearPdf nuc (Species Flavor)}
@@ -410,11 +420,11 @@ theorem integral_pow_mul_perNucleon_eq_momentEvolution_loMomentSystem_mulVec
   f.integral_pow_mul_perNucleon_eq_momentEvolution_mulVec
     (hf.isMomentSolution_momentVector_loKernelMatrix hα hk hkn hfi hfp hfb) hQ0 hQ
 
-/-- **At leading order the nucleus enters only through the initial condition.** Let the densities
-of two nuclei solve the evolution equation of the leading-order kernels with the same coupling. If
-their per-nucleon densities agree almost everywhere at the scale `Q0`, for every flavour, then they
-agree almost everywhere at every scale. The coupling is continuous in the log scale; for both
-nuclei and at an order `k ≥ 1`, the moment integrands and the double integrals of
+/-- **Leading-order solutions that agree at one scale agree at every scale.** Suppose that the
+densities of two nuclei solve the evolution equation of the leading-order kernels with the same
+coupling. If their per-nucleon densities agree almost everywhere at the scale `Q0`, for every
+flavour, then they agree almost everywhere at every scale. The coupling is continuous in the log
+scale; for both nuclei and at an order `k ≥ 1`, the moment integrands and the double integrals of
 `[1 / (1 - z)]₊` converge, and the moment integrand of the right-hand side is dominated locally
 uniformly in the scale. -/
 theorem perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix {nuc' : Nucleus}
@@ -450,8 +460,8 @@ theorem perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix {nuc
         (g.intervalIntegrable_pow_mul_perNucleus_iff k i _ 0 1).mp
           ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mpr (hgi i (Real.log Q))))
 
-/-- **At leading order the absence of a nuclear modification is scale-independent.** Let the
-densities of a nucleus and of the free nucleon solve the evolution equation of the leading-order
+/-- **For leading-order solutions, the absence of a nuclear modification is scale-independent.** Let
+the densities of a nucleus and of the free nucleon solve the evolution equation of the leading-order
 kernels with the same coupling, under the analytic hypotheses of
 `perNucleon_ae_eq_of_isDGLAPGeneratorLogScaleEquation_loKernelMatrix`. If the per-nucleon nuclear
 densities agree with the free-nucleon ones almost everywhere at one scale, for every flavour, then
