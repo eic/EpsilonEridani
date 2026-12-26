@@ -20,7 +20,8 @@ The loop matrix is the weighted Gram matrix of an integral cycle matrix. For the
 cycles of a spanning forest, its determinant evaluates the first Symanzik polynomial, independently
 of the orientation and the choice of spanning forest. The determinant is invariant under unimodular
 changes of cycle basis. This is the dual matrix-tree identity used when integrating over loop
-momenta in the Schwinger representation. At positive edge weights the loop matrix is positive
+momenta in the Schwinger representation. At positive edge weights the loop matrix of linearly
+independent cycles, in particular of the fundamental cycles of a spanning forest, is positive
 definite, so the Gaussian integral over the loop momenta converges.
 
 ## References
