@@ -7,27 +7,30 @@ module
 
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.Box
 public import Mathlib.Analysis.Analytic.Basic
+import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
+import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.Jacobian
 import EpsilonEridani.Mathematics.Analysis.ContourDeformation.PoleAvoidance
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Holomorphic extension of a regulated box integral
 
-The theorem `exists_analyticAt_eventually_tendsto_box_integral` gives a holomorphic
-extension of the right-hand regulator limit when the positive-regulator densities are
-holomorphic along a face-tangent deformation and converge continuously on the displaced
-box to a density jointly holomorphic in the external parameter and contour coordinate.
+The theorem `analyticAt_eventually_tendsto_box_integral` identifies the right-hand regulator
+limit with the holomorphic zero-regulator integral on a fixed, face-tangent deformation of
+the original box, including its complex Jacobian. The positive-regulator densities must be
+holomorphic along the sweep for sufficiently small regulators and continuous down to zero on
+the displaced box. The zero-regulator density must also be jointly holomorphic in the external
+parameter and contour coordinate along the displaced box at the base parameter.
 Holomorphy of the displaced integral uses `TauCeti.analyticAt_integral_smul`.
 
-The rational corollary `exists_analyticAt_eventually_tendsto_box_integral_of_tangent`
-applies when the active denominators are real on the original box for parameters in
-a slice `S` near `z₀`, and the displacement direction is positive at their zeros
-at `z₀`. For `z ∈ S` near `z₀`, the limit as `ε → 0⁺` agrees with a function
-holomorphic at `z₀`. This gives analyticity of regulated Feynman-type integrals
-away from pinches admitting such a deformation.
+The rational corollary `exists_analyticAt_eventually_tendsto_box_integral_div_prod_pow`
+assumes that the numerator and active denominators are jointly holomorphic along the original
+box at `z₀`, and that the active denominators are real there for parameters in a slice `S`
+near `z₀`. A face-tangent field with positive directional derivatives at their zeros at `z₀`
+gives a holomorphic extension of the `ε → 0⁺` boundary value at `z₀`, where the contour
+admits such a deformation and is unpinched in this sense.
 
 See Eden, Landshoff, Olive and Polkinghorne, *The Analytic S-Matrix*, Cambridge University
 Press (1966), §2.1.
@@ -63,219 +66,95 @@ private theorem displacement_eq (t : ℝ) (x : Fin n → ℝ) :
 private theorem continuous_realContour : Continuous (realContour (n := n)) :=
   continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i)
 
-omit [Fintype ι] in
-/-- Analyticity and strict positivity at the zeros persist on the original box for nearby
-parameters. Only the real part of each denominator enters this openness argument. -/
-private theorem eventually_analyticAt_and_pos_on_box [Finite ι]
-    (hv : ContinuousOn v (Icc a b))
-    (hD : ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b, AnalyticAt ℂ (D j) (z₀, realContour x))
-    (hpos : ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b, (D j (z₀, realContour x)).re = 0 →
-      0 < (fderiv ℂ (D j) (z₀, realContour x) (0, realContour (v x))).re) :
-    ∀ᶠ z in 𝓝 z₀, ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b,
-      AnalyticAt ℂ (D j) (z, realContour x) ∧ ((D j (z, realContour x)).re = 0 →
-        0 < (fderiv ℂ (D j) (z, realContour x) (0, realContour (v x))).re) := by
-  let K := Icc a b
-  let p : V × K → V × (Fin n → ℂ) := fun q ↦ (q.1, realContour q.2)
-  let w : V × K → V × (Fin n → ℂ) := fun q ↦ (0, realContour (v q.2))
-  have hp : Continuous p := continuous_fst.prodMk
-    (continuous_realContour.comp (continuous_subtypeVal.comp continuous_snd))
-  have hw : Continuous w := continuous_const.prodMk
-    (continuous_realContour.comp (hv.domRestrict.comp continuous_snd))
-  let : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
-  refine eventually_all.mpr fun j ↦ ?_
-  by_cases hj : m j = 0
-  · simp [hj]
-  refine (isCompact_univ.eventually_forall_of_forall_eventually (K := (univ : Set K))
-    (P := fun z x ↦ AnalyticAt ℂ (D j) (p (z, x)) ∧ ((D j (p (z, x))).re = 0 →
-      0 < (fderiv ℂ (D j) (p (z, x)) (w (z, x))).re)) ?_).mono ?_
-  · intro x _
-    have ha := hD j hj x x.prop
-    have hc : ContinuousAt (fun q ↦ (D j (p q)).re) (z₀, x) :=
-      continuous_re.continuousAt.comp (ha.continuousAt.comp_of_eq hp.continuousAt rfl)
-    have hd : ContinuousAt (fun q ↦ (fderiv ℂ (D j) (p q) (w q)).re) (z₀, x) :=
-      continuous_re.continuousAt.comp
-        ((ha.fderiv.continuousAt.comp_of_eq hp.continuousAt rfl).clm_apply hw.continuousAt)
-    have hpx : Tendsto p (𝓝 (z₀, x)) (𝓝 (z₀, realContour x)) := hp.continuousAt
-    have he := hpx.eventually ha.eventually_analyticAt
-    by_cases hz : (D j (z₀, realContour x)).re = 0
-    · filter_upwards [he, hd.eventually (eventually_gt_nhds (hpos j hj x x.prop hz))]
-        with q hqa hqp
-      exact ⟨hqa, fun _ ↦ hqp⟩
-    · filter_upwards [he, hc.eventually_ne hz] with q hqa hqn
-      exact ⟨hqa, fun h ↦ (hqn h).elim⟩
-  · intro z hz _ x hx
-    exact hz ⟨x, hx⟩ (mem_univ _)
-
 private theorem contDiffAt_displacement {t : ℝ} {x : Fin n → ℝ}
-    (hv : ContDiffAt ℝ 1 v x) : ContDiffAt ℝ 1 (displacement v t) x :=
-  contDiffAt_imaginaryDisplacement (p := id) (τ := fun _ ↦ t)
-    contDiffAt_id contDiffAt_const hv
+    (hv : ContDiffAt ℝ 1 v x) : ContDiffAt ℝ 1 (displacement v t) x := by
+  simpa only [displacement_def, id_eq] using
+    contDiffAt_imaginary_displacement (p := id) (τ := fun _ ↦ t)
+      contDiffAt_id hv contDiffAt_const
 
 private def displacementJacobian (v : (Fin n → ℝ) → Fin n → ℝ) (t : ℝ)
     (x : Fin n → ℝ) : ℂ :=
   (Matrix.of fun j ↦ fderiv ℝ (displacement v t) x (Pi.single j 1)).det
 
-private theorem continuousOn_displacementJacobian {t : ℝ}
-    (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x) :
-    ContinuousOn (displacementJacobian v t) (Icc a b) := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  refine (continuous_matrix fun i j ↦ continuous_iff_continuousAt.mpr
-    fun (x : Icc a b) ↦ ?_).matrix_det
-  exact (continuous_apply j).continuousAt.comp
-    ((((contDiffAt_displacement (t := t) (hv x x.prop)).continuousAt_fderiv (by simp)).comp
-      continuous_subtypeVal.continuousAt).clm_apply continuousAt_const)
-
-/-- Let a face-tangent imaginary displacement deform a real box to a fixed contour.
-If the positive-regulator densities are holomorphic along the sweep and jointly continuous
-with the zero-regulator density on the displaced box, their integrals have a boundary value.
-The limit as the regulator tends to zero from above agrees, for parameters in `S` near `z₀`,
-with the displaced zero-regulator integral, which is holomorphic at `z₀`. -/
-theorem exists_analyticAt_eventually_tendsto_box_integral [FiniteDimensional ℂ V]
+/-- A face-tangent imaginary displacement of a real box gives a holomorphic boundary value
+when the zero-regulator density is jointly analytic in the parameter and contour coordinate
+at `z₀` along the displaced box. For each parameter in `S` sufficiently near `z₀`,
+the densities at sufficiently small positive regulators must be holomorphic along the sweep
+and continuous down to regulator zero on the displaced box. Then the original integrals
+tend to the displaced zero-regulator integral with its complex Jacobian. -/
+theorem analyticAt_eventually_tendsto_box_integral [FiniteDimensional ℂ V]
     {S : Set V} {t : ℝ} {f : ℝ → V × (Fin n → ℂ) → ℂ}
     (ht : 0 ≤ t) (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
     (htangent : ∀ x ∈ Icc a b, ∀ j, x j = a j ∨ x j = b j → v x j = 0)
     (hzero : ∀ x ∈ Icc a b, AnalyticAt ℂ (f 0)
       (z₀, fun i ↦ (x i : ℂ) + (t : ℂ) * (I * (v x i : ℂ))))
-    (hsweep : ∀ᶠ z in 𝓝[S] z₀, ∀ ε > 0, ∀ s ∈ Icc 0 t, ∀ x ∈ Icc a b,
-      AnalyticAt ℂ (fun u ↦ f ε (z, u))
-        (fun i ↦ (x i : ℂ) + (s : ℂ) * (I * (v x i : ℂ))))
-    (hcont : ∀ᶠ z in 𝓝[S] z₀, ContinuousOn
-      (fun p : ℝ × (Fin n → ℝ) ↦ f p.1
-        (z, fun i ↦ (p.2 i : ℂ) + (t : ℂ) * (I * (v p.2 i : ℂ))))
-      (Ici 0 ×ˢ Icc a b)) :
-    ∃ F : V → ℂ, AnalyticAt ℂ F z₀ ∧ ∀ᶠ z in 𝓝[S] z₀,
+    (hlocal : ∀ᶠ z in 𝓝[S] z₀, ∃ ε₀ > 0,
+      (∀ ε ∈ Ioc 0 ε₀, ∀ s ∈ Icc 0 t, ∀ x ∈ Icc a b,
+        AnalyticAt ℂ (fun u ↦ f ε (z, u))
+          (fun i ↦ (x i : ℂ) + (s : ℂ) * (I * (v x i : ℂ)))) ∧
+      ContinuousOn
+        (fun p : ℝ × (Fin n → ℝ) ↦ f p.1
+          (z, fun i ↦ (p.2 i : ℂ) + (t : ℂ) * (I * (v p.2 i : ℂ))))
+        (Icc 0 ε₀ ×ˢ Icc a b)) :
+    let γ : (Fin n → ℝ) → Fin n → ℂ :=
+      fun x i ↦ (x i : ℂ) + (t : ℂ) * (I * (v x i : ℂ))
+    let F (z : V) := ∫ x in Icc a b, f 0 (z, γ x) *
+      (Matrix.of fun j ↦ fderiv ℝ γ x (Pi.single j 1)).det
+    AnalyticAt ℂ F z₀ ∧ ∀ᶠ z in 𝓝[S] z₀,
       Tendsto (fun ε : ℝ ↦ ∫ x in Icc a b, f ε (z, fun i ↦ (x i : ℂ)))
         (𝓝[>] 0) (𝓝 (F z)) := by
+  intro γ F
   let K := Icc a b
   let μ : Measure K := volume.comap Subtype.val
   let : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
   let φ : K → Fin n → ℂ := fun x ↦ displacement v t x
+  have hd x (hx : x ∈ K) := contDiffAt_displacement (t := t) (hv x hx)
   have hφ : Continuous φ := ContinuousOn.domRestrict fun x hx ↦
-    (contDiffAt_displacement (t := t) (hv x hx)).continuousAt.continuousWithinAt
-  have hJ := continuousOn_displacementJacobian (t := t) hv
+    (hd x hx).continuousAt.continuousWithinAt
+  have hJ : ContinuousOn (displacementJacobian v t) K := continuousOn_det_fderiv hd
   let g (z : V) (ε : ℝ) :=
     ∫ x : K, displacementJacobian v t x * f ε (z, φ x) ∂μ
-  refine ⟨fun z ↦ g z 0, ?_, ?_⟩
-  · have ha := TauCeti.analyticAt_integral_smul (μ := μ) (φ := φ) (g := fun x ↦
+  have hg_eq (z : V) (ε : ℝ) : g z ε =
+      ∫ x in K, f ε (z, displacement v t x) * displacementJacobian v t x := by
+    calc
+      g z ε = ∫ x in K, displacementJacobian v t x * f ε (z, displacement v t x) :=
+        integral_subtype_comap (μ := volume) (s := K) measurableSet_Icc
+          (fun x ↦ displacementJacobian v t x * f ε (z, displacement v t x))
+      _ = _ := setIntegral_congr_fun measurableSet_Icc fun x _ ↦ mul_comm _ _
+  have hF : (fun z ↦ g z 0) = F := by
+    funext z
+    simpa only [F, γ, displacementJacobian, displacement_def] using hg_eq z 0
+  rw [← hF]
+  constructor
+  · have hzero' x (hx : x ∈ K) : AnalyticAt ℂ (f 0) (z₀, displacement v t x) := by
+      simpa only [displacement_def] using hzero x hx
+    have ha := TauCeti.analyticAt_integral_smul (μ := μ) (φ := φ) (g := fun x ↦
       displacementJacobian v t x) (f := f 0) (p := z₀)
       (isCompact_range hφ) hφ (fun x ↦ mem_range_self x)
-      (fun y ⟨x, hxy⟩ ↦ hxy ▸ hzero x x.prop)
+      (fun y ⟨x, hxy⟩ ↦ hxy ▸ hzero' x x.prop)
       (hJ.domRestrict.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
     simpa only [smul_eq_mul] using ha
-  filter_upwards [hsweep, hcont] with z hzs hzc
-  let zero : Ici (0 : ℝ) := ⟨0, le_rfl⟩
-  let : LocallyCompactSpace (Ici (0 : ℝ)) := isClosed_Ici.locallyCompactSpace
-  have hg : Continuous (fun ε : Ici (0 : ℝ) ↦ g z ε) := by
-    have hjoint : Continuous (fun p : Ici (0 : ℝ) × K ↦
-        displacementJacobian v t p.2 * f p.1 (z, φ p.2)) :=
-      (hJ.domRestrict.comp continuous_snd).mul
-        (hzc.comp_continuous
-          ((continuous_subtypeVal.comp continuous_fst).prodMk
-            (continuous_subtypeVal.comp continuous_snd))
-          (fun p ↦ ⟨p.1.prop, p.2.prop⟩))
-    simpa only [g, Measure.restrict_univ] using
-      (continuous_parametric_integral_of_continuous (μ := μ) hjoint isCompact_univ)
-  have hlim := tendsto_map' (f := g z) (g := Subtype.val) (hg.continuousAt (x := zero)).tendsto
-  rw [map_nhds_subtypeVal] at hlim
-  refine (hlim.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-  have heq := integral_subtype_comap (μ := volume) (s := Icc a b) measurableSet_Icc
-    (fun x ↦ displacementJacobian v t x * f ε (z, displacement v t x))
-  dsimp only [g, μ, φ]
-  rw [heq]
-  calc
-    _ = ∫ x in K, f ε (z, displacement v t x) * displacementJacobian v t x :=
-      setIntegral_congr_fun measurableSet_Icc fun x _ ↦ mul_comm _ _
-    _ = _ := by
-      simp only [displacementJacobian, displacement_def]
-      exact (integral_eq_integral_mul_det_fderiv_imaginary_displacement
-        (f := fun u ↦ f ε (z, u)) ht hv htangent (hzs ε hε)).symm
-
-omit [Fintype ι] in
-/-- A compact neighbourhood within the slice on which the original contour data hold.
-Taking the closure of a smaller slice allows the base point to lie on its boundary. -/
-private theorem exists_compact_slice [FiniteDimensional ℂ V] {S : Set V}
-    (hz₀ : z₀ ∈ closure S)
-    (hN : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ Icc a b, AnalyticAt ℂ N (z, realContour x))
-    (hD : ∀ᶠ z in 𝓝 z₀, ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b,
-      AnalyticAt ℂ (D j) (z, realContour x) ∧ ((D j (z, realContour x)).re = 0 →
-        0 < (fderiv ℂ (D j) (z, realContour x) (0, realContour (v x))).re))
-    (hreal : ∀ᶠ z in 𝓝[S] z₀, ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b,
-      (D j (z, realContour x)).im = 0) :
-    ∃ Q : Set V, IsCompact Q ∧ z₀ ∈ Q ∧ Q ∈ 𝓝[S] z₀ ∧ ∀ z ∈ Q,
-      (∀ x ∈ Icc a b, AnalyticAt ℂ N (z, realContour x)) ∧
-      ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b, AnalyticAt ℂ (D j) (z, realContour x) ∧
-        (D j (z, realContour x)).im = 0 ∧ (D j (z, realContour x) = 0 →
-          0 < (fderiv ℂ (D j) (z, realContour x) (0, realContour (v x))).re) := by
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp
-    (hN.and (hD.and (eventually_nhdsWithin_iff.mp hreal)))
-  let P := ball z₀ (r / 2) ∩ S
-  let Q := closure P
-  have hP : P ∈ 𝓝[S] z₀ :=
-    inter_mem (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds _ (by positivity))) self_mem_nhdsWithin
-  have hQball : Q ⊆ closedBall z₀ (r / 2) :=
-    closure_minimal (fun _ hz ↦ ball_subset_closedBall hz.1) isClosed_closedBall
-  let : ProperSpace V := FiniteDimensional.proper ℂ V
-  have := mem_closure_iff_nhdsWithin_neBot.mp hz₀
-  have hzP : z₀ ∈ Q :=
-    mem_closure_of_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds) hP
-  refine ⟨Q, (isCompact_closedBall _ _).of_isClosed_subset isClosed_closure hQball,
-    hzP, mem_of_superset hP subset_closure, ?_⟩
-  have hQr : Q ⊆ ball z₀ r := hQball.trans (closedBall_subset_ball (by linarith))
-  intro z hz
-  obtain ⟨hNz, hDz, _⟩ := hball (hQr hz)
-  refine ⟨hNz, fun j hj x hx ↦ ⟨(hDz j hj x hx).1, ?_,
-    fun h ↦ (hDz j hj x hx).2 (congrArg Complex.re h)⟩⟩
-  have him : ContinuousAt (fun w ↦ (D j (w, realContour x)).im) z :=
-    continuous_im.continuousAt.comp
-      ((hDz j hj x hx).1.continuousAt.comp_of_eq
-        (continuous_id.prodMk continuous_const).continuousAt rfl)
-  exact him.continuousWithinAt.eq_const_of_mem_closure hz fun w hw ↦
-    (hball (hQr (subset_closure hw))).2.2 hw.2 j hj x hx
-
-omit [Fintype ι] in
-/-- A single positive displacement scale works for the entire compact parameter slice
-and box, with analyticity and slit-plane avoidance at every intermediate positive time. -/
-private theorem exists_pos_displaced_slice [Finite ι] {Q : Set V} (hQ : IsCompact Q)
-    (hv : ContinuousOn v (Icc a b))
-    (hN : ∀ z ∈ Q, ∀ x ∈ Icc a b, AnalyticAt ℂ N (z, realContour x))
-    (hD : ∀ z ∈ Q, ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b,
-      AnalyticAt ℂ (D j) (z, realContour x) ∧ (D j (z, realContour x)).im = 0 ∧
-        (D j (z, realContour x) = 0 →
-          0 < (fderiv ℂ (D j) (z, realContour x) (0, realContour (v x))).re)) :
-    ∃ δ > 0, ∀ s ∈ Ioc 0 δ, ∀ z ∈ Q, ∀ x ∈ Icc a b,
-      AnalyticAt ℂ N (z, displacement v s x) ∧ ∀ j, m j ≠ 0 →
-        AnalyticAt ℂ (D j) (z, displacement v s x) ∧
-          -I * D j (z, displacement v s x) ∈ slitPlane := by
-  let K := Icc a b
-  let : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
-  let : CompactSpace Q := isCompact_iff_compactSpace.mp hQ
-  let p : Q × K → V × (Fin n → ℂ) := fun q ↦ (q.1, realContour q.2)
-  let w : Q × K → V × (Fin n → ℂ) := fun q ↦ (0, realContour (v q.2))
-  have hp : Continuous p := (continuous_subtypeVal.comp continuous_fst).prodMk
-    (continuous_realContour.comp (continuous_subtypeVal.comp continuous_snd))
-  have hw : Continuous w := continuous_const.prodMk
-    (continuous_realContour.comp (hv.domRestrict.comp continuous_snd))
-  have hdata (q : Q × K) (j : ι) (hj : m j ≠ 0) := hD q.1 q.1.prop j hj q.2 q.2.prop
-  have hNdis := eventually_analyticAt_displaced hp hw (fun q ↦ hN q.1 q.1.prop q.2 q.2.prop)
-  have hDdis : ∀ᶠ s : ℝ in 𝓝[>] 0, ∀ j, m j ≠ 0 → ∀ q : Q × K,
-      AnalyticAt ℂ (D j) (p q + s • (I • w q)) ∧
-        -I * D j (p q + s • (I • w q)) ∈ slitPlane := by
-    refine eventually_all.mpr fun j ↦ ?_
-    by_cases hj : m j = 0
-    · simp [hj]
-    · simpa only [hj, ne_eq, not_false_eq_true, forall_const] using
-        (eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane hp hw
-          (fun q ↦ (hdata q j hj).2.1) (fun q ↦ (hdata q j hj).1)
-          (fun q ↦ (hdata q j hj).2.2))
-  obtain ⟨δ, hδ, hδsweep⟩ := mem_nhdsGT_iff_exists_Ioc_subset.mp
-    ((hNdis.filter_mono nhdsWithin_le_nhds).and hDdis)
-  refine ⟨δ, hδ, fun s hs z hz x hx ↦ ?_⟩
-  let q : Q × K := (⟨z, hz⟩, ⟨x, hx⟩)
-  have heq : p q + s • (I • w q) = (z, displacement v s x) := by
-    simp [q, p, w, displacement_eq]
-  rw [← heq]
-  exact ⟨(hδsweep hs).1 q, fun j hj ↦ (hδsweep hs).2 j hj q⟩
+  filter_upwards [hlocal] with z hz
+  obtain ⟨ε₀, hε₀, hsweep, hcont⟩ := hz
+  have hcont' : ContinuousOn (fun p : ℝ × (Fin n → ℝ) ↦ f p.1 (z, displacement v t p.2))
+      (Icc 0 ε₀ ×ˢ K) := by
+    simpa only [displacement_def] using hcont
+  have hg : ContinuousOn (g z) (Icc 0 ε₀) := by
+    have hjoint : ContinuousOn (fun p : ℝ × K ↦
+        displacementJacobian v t p.2 * f p.1 (z, φ p.2)) (Icc 0 ε₀ ×ˢ univ) :=
+      (hJ.domRestrict.comp continuous_snd).continuousOn.mul
+        (hcont'.comp (continuous_fst.prodMk
+          (continuous_subtypeVal.comp continuous_snd)).continuousOn fun p hp ↦ ⟨hp.1, p.2.prop⟩)
+    exact continuousOn_integral_of_compact_support (k := univ) isCompact_univ hjoint
+      (fun _ x _ hx ↦ (hx (mem_univ x)).elim)
+  have hlim := ((hg 0 ⟨le_rfl, hε₀.le⟩).mono (Ioc_subset_Icc_self (a := 0) (b := ε₀))).tendsto
+  rw [nhdsWithin_Ioc_eq_nhdsGT hε₀] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT hε₀] with ε hε
+  rw [hg_eq]
+  simp only [displacementJacobian, displacement_def]
+  exact (integral_eq_integral_mul_det_fderiv_imaginary_displacement
+    (f := fun u ↦ f ε (z, u)) ht hv htangent (hsweep ε hε)).symm
 
 /-- The regulator and contour coordinates can vary jointly as complex variables wherever
 the shifted active denominators are nonzero. -/
@@ -291,13 +170,42 @@ private theorem analyticAt_density_in_regulator {z : V} {u : Fin n → ℂ} {ε 
     (fun j hj ↦ ((hD j hj).comp_of_eq hp rfl).add (analyticAt_fst.mul analyticAt_const))
     hne
 
-/-- Suppose a `C¹` field tangent to all faces of a real box gives a strictly positive
-real part of the directional derivative at each active denominator zero at `z₀`.
-If the active denominators are real on the box for parameters in `S` near `z₀`,
+/-- At time zero reality excludes a pole for a positive regulator. At positive times
+the displaced denominators avoid the entire closed negative imaginary axis. -/
+private theorem analyticAt_density_along_sweep {z : V} {t ε : ℝ} {x : Fin n → ℝ}
+    (hε : 0 < ε)
+    (hN : AnalyticAt ℂ N (z, realContour x))
+    (hD : ∀ j, m j ≠ 0 → AnalyticAt ℂ (D j) (z, realContour x) ∧
+      (D j (z, realContour x)).im = 0)
+    (hdis : ∀ s ∈ Ioc 0 t, AnalyticAt ℂ N (z, displacement v s x) ∧
+      ∀ j, m j ≠ 0 → AnalyticAt ℂ (D j) (z, displacement v s x) ∧
+        -I * D j (z, displacement v s x) ∈ slitPlane)
+    {s : ℝ} (hs : s ∈ Icc 0 t) :
+    AnalyticAt ℂ (fun u ↦ N (z, u) / ∏ j, (D j (z, u) + (ε : ℂ) * I) ^ m j)
+      (displacement v s x) := by
+  have ha : AnalyticAt ℂ (fun p ↦ N p / ∏ j, (D j p + (ε : ℂ) * I) ^ m j)
+      (z, displacement v s x) := by
+    rcases hs.1.eq_or_lt with rfl | hspos
+    · rw [displacement_eq, zero_smul, add_zero]
+      refine analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I) hN
+        (fun j hj ↦ (hD j hj).1.add analyticAt_const) ?_
+      intro j hj he
+      have him := congrArg Complex.im he
+      simp [(hD j hj).2, hε.ne'] at him
+    · obtain ⟨hNs, hDs⟩ := hdis s ⟨hspos, hs.2⟩
+      exact analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I) hNs
+        (fun j hj ↦ (hDs j hj).1.add analyticAt_const)
+        (fun j hj ↦ add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane (hDs j hj).2 hε.le)
+  exact ha.comp_of_eq ((analyticAt_const (v := z)).prod analyticAt_id) rfl
+
+/-- Suppose the numerator and active denominators are jointly analytic in the parameter and
+contour coordinate at `z₀` along the real box, and the active denominators are real on the box
+for parameters in `S` near `z₀`. If a `C¹` field tangent to all faces gives a strictly positive
+real part of the directional derivative at each active denominator zero at `z₀`,
 there is a function `F` analytic at `z₀` such that, for all `z ∈ S` sufficiently near
 `z₀`, the regulated box integrals tend to `F z` as `ε → 0⁺`. Only denominators with
 positive exponents enter the hypotheses. -/
-theorem exists_analyticAt_eventually_tendsto_box_integral_of_tangent [FiniteDimensional ℂ V]
+theorem exists_analyticAt_eventually_tendsto_box_integral_div_prod_pow [FiniteDimensional ℂ V]
     {S : Set V}
     (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
     (htangent : ∀ x ∈ Icc a b, ∀ j, x j = a j ∨ x j = b j → v x j = 0)
@@ -316,62 +224,55 @@ theorem exists_analyticAt_eventually_tendsto_box_integral_of_tangent [FiniteDime
   swap
   · refine ⟨fun _ ↦ 0, analyticAt_const, ?_⟩
     simp [notMem_closure_iff_nhdsWithin_eq_bot.mp hz₀]
-  have := mem_closure_iff_nhdsWithin_neBot.mp hz₀
-  have hreal₀ (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
-      (D j (z₀, realContour x)).im = 0 := by
-    have hc : ContinuousAt (fun z ↦ (D j (z, realContour x)).im) z₀ :=
-      continuous_im.continuousAt.comp
-        ((hD j hj x hx).continuousAt.comp_of_eq
-          (continuous_id.prodMk continuous_const).continuousAt rfl)
-    exact tendsto_nhds_unique_of_eventuallyEq hc.continuousWithinAt tendsto_const_nhds
-      (hreal.mono fun z hz ↦ hz j hj x hx)
-  have hc : ContinuousOn v (Icc a b) := fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt
-  have hNnear : ∀ᶠ z in 𝓝 z₀, ∀ x ∈ Icc a b, AnalyticAt ℂ N (z, realContour x) :=
-    isCompact_Icc.eventually_forall_of_forall_eventually fun x hx ↦
-      (continuous_fst.prodMk (continuous_realContour.comp continuous_snd)).continuousAt.eventually
-        (hN x hx).eventually_analyticAt
-  have hDnear := eventually_analyticAt_and_pos_on_box hc hD fun j hj x hx hzero ↦
-    hpos j hj x hx (Complex.ext hzero (by simpa using hreal₀ j hj x hx))
-  obtain ⟨Q, hQ, hz₀Q, hQnear, hdata⟩ := exists_compact_slice hz₀ hNnear hDnear hreal
-  obtain ⟨t, ht, hdis⟩ := exists_pos_displaced_slice hQ hc
+  -- Close a smaller slice to obtain compact parameter and contour data.
+  let K := Icc a b
+  let : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
+  have hγ : Continuous (realContour ∘ (Subtype.val : K → Fin n → ℝ)) :=
+    continuous_realContour.comp continuous_subtypeVal
+  have hc : ContinuousOn v K := fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt
+  have hw : Continuous (fun x : K ↦ realContour (v x)) := continuous_realContour.comp hc.domRestrict
+  obtain ⟨Q, hQ, hz₀Q, hQnear, hdata⟩ := exists_compact_slice (m := m) hγ hw hz₀
+    (fun x ↦ hN x x.prop) (fun j hj x ↦ hD j hj x x.prop)
+    (hreal.mono fun z hz j hj x ↦ hz j hj x x.prop) (fun j hj x ↦ hpos j hj x x.prop)
+  -- A single positive displacement works for the entire compact slice.
+  obtain ⟨t, ht, hdis⟩ := exists_pos_displaced_slice hQ hγ hw
     (fun z hz ↦ (hdata z hz).1) (fun z hz ↦ (hdata z hz).2)
+  have hdis' (s : ℝ) (hs : s ∈ Ioc 0 t) (z : V) (hz : z ∈ Q) (x : K) :
+      AnalyticAt ℂ N (z, displacement v s x) ∧ ∀ j, m j ≠ 0 →
+        AnalyticAt ℂ (D j) (z, displacement v s x) ∧
+          -I * D j (z, displacement v s x) ∈ slitPlane := by
+    simpa only [displacement_eq, Function.comp_apply] using hdis s hs z hz x
   let f (ε : ℝ) (p : V × (Fin n → ℂ)) :=
     N p / ∏ j, (D j p + (ε : ℂ) * I) ^ m j
-  have hshift (s : ℝ) (hs : s ∈ Ioc 0 t) (z : V) (hz : z ∈ Q) (x : Fin n → ℝ)
-      (hx : x ∈ Icc a b) (ε : ℝ) (hε : 0 ≤ ε) (j : ι) (hj : m j ≠ 0) :
-      D j (z, displacement v s x) + (ε : ℂ) * I ≠ 0 :=
-    add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane ((hdis s hs z hz x hx).2 j hj).2 hε
   have ht' : t ∈ Ioc 0 t := ⟨ht, le_rfl⟩
-  refine exists_analyticAt_eventually_tendsto_box_integral (f := f) ht.le hv htangent ?_ ?_ ?_
-  · intro x hx
-    have ha := analyticAt_div_prod_pow (a := m) (hdis t ht' z₀ hz₀Q x hx).1
-      (fun j hj ↦ ((hdis t ht' z₀ hz₀Q x hx).2 j hj).1)
-      (fun j hj ↦ by simpa using hshift t ht' z₀ hz₀Q x hx 0 le_rfl j hj)
-    rw [displacement_def] at ha
-    simpa only [f, ofReal_zero, zero_mul, add_zero] using ha
+  refine ⟨_, analyticAt_eventually_tendsto_box_integral (f := f) ht.le hv htangent ?_ ?_⟩
+  · -- The zero-regulator density is jointly analytic on the displaced box.
+    intro x hx
+    obtain ⟨hNt, hDt⟩ := hdis' t ht' z₀ hz₀Q ⟨x, hx⟩
+    have ha := analyticAt_div_prod_pow (a := m) hNt (fun j hj ↦ (hDt j hj).1)
+      (fun j hj ↦ by
+        simpa using add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane (hDt j hj).2 le_rfl)
+    simpa only [f, displacement_def, ofReal_zero, zero_mul, add_zero] using ha
   · filter_upwards [hQnear] with z hz
-    intro ε hε s hs x hx
-    have ha : AnalyticAt ℂ (f ε) (z, displacement v s x) := by
-      rcases hs.1.eq_or_lt with rfl | hspos
-      · rw [displacement_eq, zero_smul, add_zero]
-        refine analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I)
-          ((hdata z hz).1 x hx) (fun j hj ↦ ((hdata z hz).2 j hj x hx).1.add analyticAt_const) ?_
-        intro j hj he
-        have him := congrArg Complex.im he
-        simp [((hdata z hz).2 j hj x hx).2.1, hε.ne'] at him
-      · have hd := hdis s ⟨hspos, hs.2⟩ z hz x hx
-        exact analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I) hd.1
-          (fun j hj ↦ (hd.2 j hj).1.add analyticAt_const)
-          (fun j hj ↦ hshift s ⟨hspos, hs.2⟩ z hz x hx ε hε.le j hj)
-    exact ha.comp_of_eq ((analyticAt_const (v := z)).prod analyticAt_id) rfl
-  · filter_upwards [hQnear] with z hz
-    intro p hp
-    have ha := analyticAt_density_in_regulator (hdis t ht' z hz p.2 hp.2).1
-      (fun j hj ↦ ((hdis t ht' z hz p.2 hp.2).2 j hj).1)
-      (hshift t ht' z hz p.2 hp.2 p.1 hp.1)
-    exact (ha.continuousAt.comp_of_eq
-      ((continuous_ofReal.comp continuous_fst).continuousAt.prodMk
-        ((contDiffAt_displacement (t := t) (hv p.2 hp.2)).continuousAt.comp
-          continuous_snd.continuousAt)) rfl).continuousWithinAt
+    refine ⟨1, zero_lt_one, ?_, ?_⟩
+    · -- For positive regulators the entire sweep is holomorphic.
+      intro ε hε s hs x hx
+      simpa only [f, displacement_def] using analyticAt_density_along_sweep hε.1
+        ((hdata z hz).1 ⟨x, hx⟩)
+        (fun j hj ↦ ⟨((hdata z hz).2 j hj ⟨x, hx⟩).1, ((hdata z hz).2 j hj ⟨x, hx⟩).2.1⟩)
+        (fun r hr ↦ hdis' r hr z hz ⟨x, hx⟩) hs
+    · -- On the final contour, analyticity in the regulator gives continuity down to zero.
+      intro p hp
+      obtain ⟨hNt, hDt⟩ := hdis' t ht' z hz ⟨p.2, hp.2⟩
+      have ha := analyticAt_density_in_regulator hNt (fun j hj ↦ (hDt j hj).1)
+        (fun j hj ↦ add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane (hDt j hj).2 hp.1.1)
+      have hcomp : ContinuousWithinAt
+          (fun q : ℝ × (Fin n → ℝ) ↦ f q.1 (z, displacement v t q.2))
+          (Icc 0 1 ×ˢ K) p :=
+        (ha.continuousAt.comp_of_eq
+          ((continuous_ofReal.comp continuous_fst).continuousAt.prodMk
+            ((contDiffAt_displacement (t := t) (hv p.2 hp.2)).continuousAt.comp
+              continuous_snd.continuousAt)) rfl).continuousWithinAt
+      simpa only [displacement_def] using hcomp
 
 end EpsilonEridani.ContourDeformation

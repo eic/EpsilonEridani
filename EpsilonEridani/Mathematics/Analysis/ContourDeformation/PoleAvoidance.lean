@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
+import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
 import EpsilonEridani.Mathematics.Analysis.Complex.RealDerivExtensions
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Topology.Compactness.Compact
@@ -42,7 +44,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Set Topology MeasureTheory
+open Complex Filter Metric Set Topology MeasureTheory
 
 namespace EpsilonEridani
 namespace ContourDeformation
@@ -150,32 +152,154 @@ theorem eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane [CompactSpac
   refine ⟨ha x, ?_⟩
   exact neg_I_mul_mem_slitPlane_iff.mpr (ht x (mem_univ x) htpos).symm
 
-/-- A quotient by a product of powers is holomorphic where its numerator and all
-denominators with nonzero exponent are holomorphic and those denominators are nonzero. -/
-theorem analyticAt_div_prod_pow {ι : Type*} [Fintype ι] {p : E}
-    {N : E → ℂ} {D : ι → E → ℂ} {a : ι → ℕ}
-    (hN : AnalyticAt ℂ N p)
-    (hD : ∀ j, a j ≠ 0 → AnalyticAt ℂ (D j) p)
-    (hne : ∀ j, a j ≠ 0 → D j p ≠ 0) :
-    AnalyticAt ℂ (fun q ↦ N q / ∏ j, D j q ^ a j) p := by
-  refine hN.div (Finset.analyticAt_fun_prod _ fun j _ ↦ ?_)
-    (Finset.prod_ne_zero_iff.mpr fun j _ ↦ ?_)
-  · by_cases hj : a j = 0
-    · simpa only [hj, pow_zero] using analyticAt_const (v := (1 : ℂ)) (x := p) (𝕜 := ℂ)
-    · exact (hD j hj).pow (a j)
-  · by_cases hj : a j = 0
-    · simp [hj]
-    · exact pow_ne_zero _ (hne j hj)
+section CompactSlice
 
-section Parameters
-
-variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [Finite ι] [CompactSpace X]
-  {z₀ : V} {denom : ι → V × E → ℂ}
+variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompactSpace X]
+  {z₀ : V} {N : V × E → ℂ} {D : ι → V × E → ℂ} {m : ι → ℕ}
 
 /-- Imaginary displacement in the contour coordinate leaves the external parameter fixed. -/
 private theorem prod_add_smul_I_zero (z : V) (w u : E) (t : ℝ) :
     (z, w) + t • (I • ((0 : V), u)) = (z, w + t • (I • u)) := by
   rw [Prod.smul_zero_mk, Prod.smul_zero_mk, Prod.mk_add_mk, add_zero]
+
+/-- At fixed contour coordinate the imaginary part of an analytic density is continuous
+in the external parameter. -/
+private theorem continuousAt_im_contour_parameter {F : V × E → ℂ} {u : E}
+    (hF : AnalyticAt ℂ F (z₀, u)) : ContinuousAt (fun z ↦ (F (z, u)).im) z₀ :=
+  continuous_im.continuousAt.comp
+    (hF.continuousAt.comp_of_eq (continuous_id.prodMk continuous_const).continuousAt rfl)
+
+/-- Analyticity and strict positivity at the zeros persist on the original contour for nearby
+parameters. Only the real part of each denominator enters this openness argument. -/
+theorem eventually_analyticAt_and_pos_on_contour [Finite ι]
+    (hγ : Continuous γ) (hv : Continuous v)
+    (hD : ∀ j, m j ≠ 0 → ∀ x, AnalyticAt ℂ (D j) (z₀, γ x))
+    (hpos : ∀ j, m j ≠ 0 → ∀ x, (D j (z₀, γ x)).re = 0 →
+      0 < (fderiv ℂ (D j) (z₀, γ x) (0, v x)).re) :
+    ∀ᶠ z in 𝓝 z₀, ∀ j, m j ≠ 0 → ∀ x,
+      AnalyticAt ℂ (D j) (z, γ x) ∧ ((D j (z, γ x)).re = 0 →
+        0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
+  let p : V × X → V × E := fun q ↦ (q.1, γ q.2)
+  let w : V × X → V × E := fun q ↦ (0, v q.2)
+  have hp : Continuous p := continuous_fst.prodMk (hγ.comp continuous_snd)
+  have hw : Continuous w := continuous_const.prodMk (hv.comp continuous_snd)
+  refine eventually_all.mpr fun j ↦ ?_
+  by_cases hj : m j = 0
+  · simp [hj]
+  refine (isCompact_univ.eventually_forall_of_forall_eventually (K := (univ : Set X))
+    (P := fun z x ↦ AnalyticAt ℂ (D j) (p (z, x)) ∧ ((D j (p (z, x))).re = 0 →
+      0 < (fderiv ℂ (D j) (p (z, x)) (w (z, x))).re)) ?_).mono ?_
+  · intro x _
+    have ha := hD j hj x
+    have hc : ContinuousAt (fun q ↦ (D j (p q)).re) (z₀, x) :=
+      continuous_re.continuousAt.comp (ha.continuousAt.comp_of_eq hp.continuousAt rfl)
+    have hd : ContinuousAt (fun q ↦ (fderiv ℂ (D j) (p q) (w q)).re) (z₀, x) :=
+      continuous_re.continuousAt.comp
+        ((ha.fderiv.continuousAt.comp_of_eq hp.continuousAt rfl).clm_apply hw.continuousAt)
+    have hpx : Tendsto p (𝓝 (z₀, x)) (𝓝 (z₀, γ x)) := hp.continuousAt
+    have he := hpx.eventually ha.eventually_analyticAt
+    by_cases hz : (D j (z₀, γ x)).re = 0
+    · filter_upwards [he, hd.eventually (eventually_gt_nhds (hpos j hj x hz))]
+        with q hqa hqp
+      exact ⟨hqa, fun _ ↦ hqp⟩
+    · filter_upwards [he, hc.eventually_ne hz] with q hqa hqn
+      exact ⟨hqa, fun h ↦ (hqn h).elim⟩
+  · intro z hz _ x
+    exact hz x (mem_univ _)
+
+/-- The original contour data persist on a compact set containing a relative neighbourhood of
+`z₀` in the slice. Taking the closure of a smaller slice includes `z₀` on its boundary. -/
+theorem exists_compact_slice [Finite ι] [FiniteDimensional ℂ V] {S : Set V}
+    (hγ : Continuous γ) (hv : Continuous v)
+    (hz₀ : z₀ ∈ closure S)
+    (hN : ∀ x, AnalyticAt ℂ N (z₀, γ x))
+    (hD : ∀ j, m j ≠ 0 → ∀ x, AnalyticAt ℂ (D j) (z₀, γ x))
+    (hreal : ∀ᶠ z in 𝓝[S] z₀, ∀ j, m j ≠ 0 → ∀ x, (D j (z, γ x)).im = 0)
+    (hpos : ∀ j, m j ≠ 0 → ∀ x, D j (z₀, γ x) = 0 →
+      0 < (fderiv ℂ (D j) (z₀, γ x) (0, v x)).re) :
+    ∃ Q : Set V, IsCompact Q ∧ z₀ ∈ Q ∧ Q ∈ 𝓝[S] z₀ ∧ ∀ z ∈ Q,
+      (∀ x, AnalyticAt ℂ N (z, γ x)) ∧
+      ∀ j, m j ≠ 0 → ∀ x, AnalyticAt ℂ (D j) (z, γ x) ∧
+        (D j (z, γ x)).im = 0 ∧ (D j (z, γ x) = 0 →
+          0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
+  have := mem_closure_iff_nhdsWithin_neBot.mp hz₀
+  have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 := by
+    have him := continuousAt_im_contour_parameter (hD j hj x)
+    exact tendsto_nhds_unique_of_eventuallyEq him.continuousWithinAt tendsto_const_nhds
+      (hreal.mono fun z hz ↦ hz j hj x)
+  have hDnear := eventually_analyticAt_and_pos_on_contour hγ hv hD fun j hj x hre ↦
+    hpos j hj x (Complex.ext hre (by simpa using hreal₀ j hj x))
+  have hNnear := eventually_forall_mem_of_continuousAt (F := fun z x ↦ (z, γ x))
+    (isOpen_analyticAt ℂ N) (fun _ ↦ (continuous_fst.prodMk (hγ.comp continuous_snd)).continuousAt)
+    hN
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp
+    (hNnear.and (hDnear.and (eventually_nhdsWithin_iff.mp hreal)))
+  let P := ball z₀ (r / 2) ∩ S
+  let Q := closure P
+  have hP : P ∈ 𝓝[S] z₀ :=
+    inter_mem (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds _ (by positivity))) self_mem_nhdsWithin
+  have hQball : Q ⊆ closedBall z₀ (r / 2) :=
+    closure_minimal (fun _ hz ↦ ball_subset_closedBall hz.1) isClosed_closedBall
+  let : ProperSpace V := FiniteDimensional.proper ℂ V
+  have hzP : z₀ ∈ Q :=
+    mem_closure_of_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds) hP
+  refine ⟨Q, (isCompact_closedBall _ _).of_isClosed_subset isClosed_closure hQball,
+    hzP, mem_of_superset hP subset_closure, ?_⟩
+  have hQr : Q ⊆ ball z₀ r := hQball.trans (closedBall_subset_ball (by linarith))
+  intro z hz
+  obtain ⟨hNz, hDz, _⟩ := hball (hQr hz)
+  refine ⟨hNz, fun j hj x ↦ ⟨(hDz j hj x).1, ?_,
+    fun h ↦ (hDz j hj x).2 (congrArg Complex.re h)⟩⟩
+  have him := continuousAt_im_contour_parameter (hDz j hj x).1
+  exact him.continuousWithinAt.eq_const_of_mem_closure hz fun w hw ↦
+    (hball (hQr (subset_closure hw))).2.2 hw.2 j hj x
+
+/-- A single positive displacement scale works for the entire compact parameter slice
+and contour, with analyticity and slit-plane avoidance at every intermediate positive time. -/
+theorem exists_pos_displaced_slice [Finite ι] {Q : Set V} (hQ : IsCompact Q)
+    (hγ : Continuous γ) (hv : Continuous v)
+    (hN : ∀ z ∈ Q, ∀ x, AnalyticAt ℂ N (z, γ x))
+    (hD : ∀ z ∈ Q, ∀ j, m j ≠ 0 → ∀ x,
+      AnalyticAt ℂ (D j) (z, γ x) ∧ (D j (z, γ x)).im = 0 ∧
+        (D j (z, γ x) = 0 →
+          0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re)) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ s ∈ Ioc 0 δ, ∀ z ∈ Q, ∀ x,
+      AnalyticAt ℂ N (z, γ x + s • (I • v x)) ∧ ∀ j, m j ≠ 0 →
+        AnalyticAt ℂ (D j) (z, γ x + s • (I • v x)) ∧
+          -I * D j (z, γ x + s • (I • v x)) ∈ slitPlane := by
+  let : CompactSpace Q := isCompact_iff_compactSpace.mp hQ
+  let p : Q × X → V × E := fun q ↦ (q.1, γ q.2)
+  let w : Q × X → V × E := fun q ↦ (0, v q.2)
+  have hp : Continuous p := (continuous_subtypeVal.comp continuous_fst).prodMk
+    (hγ.comp continuous_snd)
+  have hw : Continuous w := continuous_const.prodMk (hv.comp continuous_snd)
+  have hdata (q : Q × X) (j : ι) (hj : m j ≠ 0) := hD q.1 q.1.prop j hj q.2
+  have hNdis := eventually_analyticAt_displaced hp hw (fun q ↦ hN q.1 q.1.prop q.2)
+  have hDdis : ∀ᶠ s : ℝ in 𝓝[>] 0, ∀ j, m j ≠ 0 → ∀ q : Q × X,
+      AnalyticAt ℂ (D j) (p q + s • (I • w q)) ∧
+        -I * D j (p q + s • (I • w q)) ∈ slitPlane := by
+    refine eventually_all.mpr fun j ↦ ?_
+    by_cases hj : m j = 0
+    · simp [hj]
+    · simpa only [hj, ne_eq, not_false_eq_true, forall_const] using
+        (eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane hp hw
+          (fun q ↦ (hdata q j hj).2.1) (fun q ↦ (hdata q j hj).1)
+          (fun q ↦ (hdata q j hj).2.2))
+  obtain ⟨δ, hδ, hδsweep⟩ := mem_nhdsGT_iff_exists_Ioc_subset.mp
+    ((hNdis.filter_mono nhdsWithin_le_nhds).and hDdis)
+  refine ⟨δ, hδ, fun s hs z hz x ↦ ?_⟩
+  let q : Q × X := (⟨z, hz⟩, x)
+  have heq : p q + s • (I • w q) = (z, γ x + s • (I • v x)) := by
+    exact prod_add_smul_I_zero z (γ x) (v x) s
+  rw [← heq]
+  exact ⟨(hδsweep hs).1 q, fun j hj ↦ (hδsweep hs).2 j hj q⟩
+
+end CompactSlice
+
+section Parameters
+
+variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [Finite ι] [CompactSpace X]
+  {z₀ : V} {denom : ι → V × E → ℂ}
 
 omit [CompactSpace X] in
 /-- An analytic denominator composed with a continuous contour is jointly continuous in the
