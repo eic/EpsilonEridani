@@ -10,6 +10,7 @@ import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Expansio
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Symmetric traceless products of vectors orthogonal to a given vector
@@ -121,13 +122,14 @@ private lemma smul_tracelessProduct_apply_apply (g : BilinForm K V) (p a b v : V
 traceless endomorphism that annihilates `p` is a combination of the symmetric traceless products of
 the other basis vectors, with its components in the basis as coefficients. -/
 theorem iIsOrtho.eq_sum_erase_smul_tracelessProduct {ι : Type*} [Fintype ι] [DecidableEq ι]
-    [NeZero (2 : K)] {g : BilinForm K V} (hSymm : g.IsSymm) {b : Basis ι K V} (hb : g.iIsOrtho b)
+    [NeZero (2 : K)] {g : BilinForm K V} {b : Basis ι K V} (hb : g.iIsOrtho b)
     (hb₀ : ∀ i, g (b i) (b i) ≠ 0) {i₀ : ι} {A : End K V}
     (hA : A ∈ g.tracelessSelfAdjointSubmodule (b i₀)) :
     A = ∑ i ∈ Finset.univ.erase i₀, ∑ j ∈ Finset.univ.erase i₀,
       (g (A (b i)) (b j) / (g (b i) (b i) * g (b j) (b j))) •
         g.tracelessProduct (b i₀) (b i) (b j) := by
   obtain ⟨hsa, htr, h0⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp hA
+  have hSymm : g.IsSymm := hb.isSymm
   have h2 : (2 : K) ≠ 0 := two_ne_zero
   have hs (i j : ι) : g (A (b i)) (b j) = g (A (b j)) (b i) := by rw [hsa, hSymm.eq]
   obtain ⟨c, hc⟩ : ∃ c : ι → ι → K, ∀ i j,

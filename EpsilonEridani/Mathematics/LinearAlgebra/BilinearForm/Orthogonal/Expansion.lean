@@ -16,7 +16,8 @@ Let `b` be a basis of a vector space that is orthogonal for a bilinear form `g`,
 `g (b i) (b i) ≠ 0` for every `i`. The coordinates of a vector `v` are then
 `g (b i) v / g (b i) (b i)`, and the trace of an endomorphism `A` is
 `∑ i, g (b i) (A (b i)) / g (b i) (b i)`. For an inner product and an orthonormal basis these are
-the usual formulas; here the form need be neither symmetric nor definite.
+the usual formulas; here the form need not be definite. Symmetry is not a hypothesis because a form
+with an orthogonal basis is symmetric (`LinearMap.BilinForm.iIsOrtho.isSymm`).
 
 ## Main statements
 

@@ -6,7 +6,6 @@ Authors: Wouter Deconinck, Joseph Tooby-Smith
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.BasicExtensions
 import Mathlib.LinearAlgebra.Reflection
 import Mathlib.Tactic.FieldSimp
@@ -37,6 +36,9 @@ the projection, along a light-cone pair, is `LinearMap.BilinForm.LightConeBasis.
   of `v` and `u`, the vectors `g`-orthogonal to `u` are the multiples of `P v`.
 * `LinearMap.BilinForm.map_orthogonalProjectionCompl_of_map_eq_zero`: a linear map vanishing at `u`
   does not distinguish `P v` from `v`.
+* `LinearMap.BilinForm.apply_apply_orthogonalProjectionCompl_of_isSelfAdjoint`: the bilinear form
+  `g (A ·) ·` of a self-adjoint endomorphism `A` annihilating `u` does not distinguish two vectors
+  from their projections along `u`.
 * `LinearMap.IsOrthogonal.map_orthogonalProjectionCompl`: an isometry `f` of `g` carries the
   projection along `u` to the projection along `f u`.
 -/
@@ -82,15 +84,27 @@ lemma orthogonalProjectionCompl_eq_self_iff (g : BilinForm K V) {u : V} (hu : g 
 
 /-- The projection fixes every vector `v` with `g v u = 0`. For `g u u ≠ 0` these are the only ones
 (`orthogonalProjectionCompl_eq_self_iff`). -/
+@[simp]
 lemma orthogonalProjectionCompl_apply_of_orthogonal (g : BilinForm K V) {u v : V}
     (h : g v u = 0) : g.orthogonalProjectionCompl u v = v := by
   rw [orthogonalProjectionCompl_apply, h, zero_div, zero_smul, sub_zero]
 
 /-- A linear map vanishing at `u` takes the same value at a vector and at its projection. -/
+@[simp]
 lemma map_orthogonalProjectionCompl_of_map_eq_zero {W : Type*} [AddCommGroup W] [Module K W]
     (g : BilinForm K V) {φ : V →ₗ[K] W} {u : V} (h : φ u = 0) (v : V) :
     φ (g.orthogonalProjectionCompl u v) = φ v := by
   rw [orthogonalProjectionCompl_apply, map_sub, map_smul, h, smul_zero, sub_zero]
+
+/-- The bilinear form `g (A ·) ·` of a self-adjoint endomorphism `A` annihilating `u` takes the
+same value at two vectors and at their projections along `u`: the range of `A` is `g`-orthogonal
+to `u`. -/
+lemma apply_apply_orthogonalProjectionCompl_of_isSelfAdjoint (g : BilinForm K V)
+    {A : V →ₗ[K] V} (hsa : g.IsSelfAdjoint A) {u : V} (h : A u = 0) (v w : V) :
+    g (A (g.orthogonalProjectionCompl u v)) (g.orthogonalProjectionCompl u w) = g (A v) w := by
+  have h' : g (A v) u = 0 := by rw [hsa, h, map_zero]
+  rw [g.map_orthogonalProjectionCompl_of_map_eq_zero h v,
+    g.map_orthogonalProjectionCompl_of_map_eq_zero h' w]
 
 /-- The projection is idempotent. For `g u u = 0` it is the identity. -/
 @[simp]

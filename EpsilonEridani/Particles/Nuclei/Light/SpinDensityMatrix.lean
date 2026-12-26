@@ -423,6 +423,14 @@ open scoped ComplexOrder
 
 variable {ρ : Matrix (Fin 3) (Fin 3) ℂ}
 
+/-- The real part of the tensor polarization of a spin-one state:
+`re Pᵢⱼ = δᵢⱼ re (tr ρ) - (3/2) (re ρᵢⱼ + re ρⱼᵢ)`. -/
+lemma re_tensorPolarization_spinOneMatrix (ρ : Matrix (Fin 3) (Fin 3) ℂ) (i j : Fin 3) :
+    (tensorPolarization spinOneMatrix ρ i j).re =
+      (if i = j then ρ.trace.re else 0) - 3 / 2 * ((ρ i j).re + (ρ j i).re) := by
+  rw [tensorPolarization_spinOneMatrix]
+  split_ifs <;> simp
+
 /-- The real part of the diagonal tensor polarization of a spin-one state:
 `re Pᵢᵢ = re (tr ρ) - 3 re ρᵢᵢ`. -/
 lemma re_tensorPolarization_spinOneMatrix_self (ρ : Matrix (Fin 3) (Fin 3) ℂ) (i : Fin 3) :

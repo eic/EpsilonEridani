@@ -195,6 +195,7 @@ def tensorPolarizedFamilies (g : Bilin V) (K : DisKinematics V) :
 variable {g : Bilin V} {K : DisKinematics V}
 
 /-- Membership in `tensorPolarizedFamilies`: covariance, conservation and symmetry. -/
+@[simp]
 lemma mem_tensorPolarizedFamilies_iff
     {Φ : g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V} :
     Φ ∈ tensorPolarizedFamilies g K ↔
@@ -210,14 +211,6 @@ lemma apply_apply_q_eq_zero_of_mem_tensorPolarizedFamilies
   obtain ⟨-, hcons, hsymm⟩ := mem_tensorPolarizedFamilies_iff.mp hΦ
   rw [(hsymm A).eq, hcons]
 
-private lemma apply_q_apply_of_comp_eq {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f)
-    {A A' : End ℝ V} (h : f ∘ₗ A = A' ∘ₗ f) (w : V) : g (A' K.q) (f w) = g (A K.q) w := by
-  simpa only [hf.fixes_right] using hf.isOrthogonal.apply_apply_of_comp_eq h K.q w
-
-private lemma apply_q_q_of_comp_eq {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f)
-    {A A' : End ℝ V} (h : f ∘ₗ A = A' ∘ₗ f) : g (A' K.q) K.q = g (A K.q) K.q := by
-  simpa only [hf.fixes_right] using apply_q_apply_of_comp_eq hf h K.q
-
 variable (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
 include hSymm hQ2
 
@@ -226,7 +219,7 @@ theorem domRestrict_tensorStructureR_mem_tensorPolarizedFamilies :
     (tensorStructureR g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
   refine mem_tensorPolarizedFamilies_iff.mpr
     ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
-  · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply, apply_q_q_of_comp_eq hf h,
+  · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply, hf.apply_q_q_of_comp_eq h,
       transverseMetric_isLorentzCovariant g K f hf v w]
   · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply,
       transverseMetric_conserved_left g K hQ2, mul_zero]
@@ -239,7 +232,7 @@ theorem domRestrict_tensorStructureS_mem_tensorPolarizedFamilies :
     (tensorStructureS g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
   refine mem_tensorPolarizedFamilies_iff.mpr
     ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
-  · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply, apply_q_q_of_comp_eq hf h,
+  · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply, hf.apply_q_q_of_comp_eq h,
       pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf)]
   · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply,
       pTransverse_orthogonal_q g K hQ2, zero_mul, mul_zero]
@@ -254,7 +247,7 @@ theorem domRestrict_tensorStructureT_mem_tensorPolarizedFamilies :
     ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
   · simp only [LinearMap.domRestrict_apply, tensorStructureT_apply,
       ← hf.isOrthogonal.map_orthogonalProjectionCompl_of_map_eq_self hf.fixes_right,
-      apply_q_apply_of_comp_eq hf h,
+      hf.apply_q_apply_of_comp_eq h,
       pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf)]
   · simp only [LinearMap.domRestrict_apply, tensorStructureT_apply,
       pTransverse_orthogonal_q g K hQ2, g.orthogonalProjectionCompl_apply_self hQ2, map_zero,
@@ -432,21 +425,15 @@ theorem fromB1B2B3B4_zero_projection_sub_average (E : PolarizationTriad g K.p) (
       (1 + K.M2 g * K.Q2 g / g K.p K.q ^ 2) * b₁
         - K.M2 g / g K.p K.q * (b₂ / 6 - b₃ / 2) := by
   intro W
-  obtain ⟨a, c, hac⟩ := Submodule.mem_span_pair.mp hq
-  have hqi : g K.q (E.e i) = 0 := by
-    simp [← hac, E.p_orthogonal, E.pairing, hi.symm]
+  have hqi : g K.q (E.e i) = 0 := E.apply_e_eq_zero_of_mem_span hq hi
   have hTi : g (pTransverse g K) (E.e i) = 0 := by
     rw [pTransverse_pairing, E.p_orthogonal, hqi, mul_zero, sub_zero]
   have hq0 : g (E.e 0) K.q = 0 := by
-    rw [hSymm.eq]
-    simp [← hac, E.p_orthogonal, E.pairing]
+    rw [hSymm.eq, E.apply_e_eq_zero_of_mem_span hq (by decide)]
   have hq1 : g (E.e 1) K.q = 0 := by
-    rw [hSymm.eq]
-    simp [← hac, E.p_orthogonal, E.pairing]
+    rw [hSymm.eq, E.apply_e_eq_zero_of_mem_span hq (by decide)]
   have hq2 : g (E.e 2) K.q ^ 2 = g K.p K.q ^ 2 + K.M2 g * K.Q2 g := by
-    simp only [DisKinematics.M2_def, DisKinematics.Q2_def, ← hac, map_add, map_smul,
-      LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, E.pairing, E.p_orthogonal,
-      hSymm.eq _ K.p, ite_true]
+    rw [E.apply_e_sq_of_mem_span hSymm hq, DisKinematics.M2_def, DisKinematics.Q2_def]
     ring
   have hTqq (k : Fin 3) : g (E.tensorPolarization (Matrix.single k k 1) K.q) K.q =
       ((if k = 2 then 1 else 0) - 1 / 3) * g (E.e 2) K.q ^ 2 := by

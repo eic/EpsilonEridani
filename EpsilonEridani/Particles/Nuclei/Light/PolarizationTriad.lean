@@ -32,6 +32,8 @@ polarization vector `E`, where `E·p = 0` and `E*·E = -M²`, it is
 
 ## Main results
 
+* `PolarizationTriad.apply_e_sq_of_mem_span`: `(eₖ·v)² = (p·v)² - p² v²` for `v` in the plane of `p`
+  and `eₖ`.
 * `PolarizationTriad.sum_apply_smul_e`: completeness of the polarization vectors.
 * `PolarizationTriad.tensorPolarization_eq_sum_tracelessProduct`: the tensor polarization of `ρ` is
   the sum of the symmetric traceless products of `eᵢ` and `eⱼ` with coefficients `Re ρᵢⱼ`.
@@ -71,6 +73,22 @@ namespace PolarizationTriad
 
 variable {p : V} (E : PolarizationTriad g p) (ρ : Matrix (Fin 3) (Fin 3) ℂ)
 
+/-- A vector in the plane of `p` and `eₖ` is orthogonal to the other polarization vectors. -/
+lemma apply_e_eq_zero_of_mem_span {k : Fin 3} {v : V} (hv : v ∈ Submodule.span ℝ {p, E.e k})
+    {j : Fin 3} (hj : j ≠ k) : g v (E.e j) = 0 := by
+  obtain ⟨a, c, rfl⟩ := Submodule.mem_span_pair.mp hv
+  simp [E.p_orthogonal, E.pairing, hj.symm]
+
+/-- The component along `eₖ` of a vector `v` in the plane of `p` and `eₖ` is fixed up to a sign by
+the invariants of `p` and `v`: `(eₖ·v)² = (p·v)² - p² v²`. -/
+lemma apply_e_sq_of_mem_span (hSymm : g.IsSymm) {k : Fin 3} {v : V}
+    (hv : v ∈ Submodule.span ℝ {p, E.e k}) :
+    g (E.e k) v ^ 2 = g p v ^ 2 - g p p * g v v := by
+  obtain ⟨a, c, rfl⟩ := Submodule.mem_span_pair.mp hv
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, E.pairing,
+    E.p_orthogonal, hSymm.eq _ p, ite_true]
+  ring
+
 /-- The tensor polarization of a target in the spin state `ρ`, a density matrix in the Cartesian
 basis: `-(1/3) ∑ᵢⱼ Pᵢⱼ eᵢ ⊗ eⱼ`, with `Pᵢⱼ` the components `Spin.tensorPolarization` of `ρ`. The
 trace of `ρ` and its vector polarization do not enter. It is real-linear in `ρ`, so that the tensor
@@ -104,9 +122,9 @@ lemma apply_tensorPolarization_apply (v w : V) :
     g (E.tensorPolarization ρ v) w =
       (∑ i, ∑ j, (ρ i j).re * (g (E.e i) v * g (E.e j) w + g (E.e j) v * g (E.e i) w)) / 2
         - ρ.trace.re / 3 * ∑ i, g (E.e i) v * g (E.e i) w := by
-  simp only [tensorPolarization_apply, Spin.tensorPolarization_spinOneMatrix, Fin.sum_univ_three,
-    Matrix.trace_fin_three]
-  simp
+  simp only [tensorPolarization_apply, Spin.re_tensorPolarization_spinOneMatrix, map_smul,
+    map_add, LinearMap.smul_apply, LinearMap.add_apply, smul_eq_mul, Fin.sum_univ_three,
+    Fin.reduceEq, ite_true, ite_false]
   ring
 
 /-- The tensor polarization of the pure state with polarization vector `eₖ`, as a tensor. -/
@@ -141,10 +159,10 @@ theorem tensorPolarization_eq_sum_tracelessProduct (hSymm : g.IsSymm) (hp : g p 
   ext v
   have h := E.sum_apply_smul_e hSymm hp hV v
   simp only [Fin.sum_univ_three] at h
-  simp only [tensorPolarization_apply, Spin.tensorPolarization_spinOneMatrix, Fin.sum_univ_three,
-    Matrix.trace_fin_three, LinearMap.add_apply, LinearMap.smul_apply,
-    LinearMap.BilinForm.tracelessProduct_apply_apply, hV, E.pairing]
-  simp
+  simp only [tensorPolarization_apply, Spin.re_tensorPolarization_spinOneMatrix,
+    Fin.sum_univ_three, Matrix.trace_fin_three, Complex.add_re, LinearMap.add_apply,
+    LinearMap.smul_apply, LinearMap.BilinForm.tracelessProduct_apply_apply, hV, E.pairing,
+    Fin.reduceEq, ite_true, ite_false]
   linear_combination (norm := (match_scalars <;> field_simp <;> ring))
     (-((ρ 0 0).re + (ρ 1 1).re + (ρ 2 2).re) / 3) • h
 

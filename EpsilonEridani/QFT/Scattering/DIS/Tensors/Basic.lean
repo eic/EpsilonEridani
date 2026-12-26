@@ -604,6 +604,20 @@ lemma pairing_invariant_of_fixed (g : Bilin V) (K : DisKinematics V) {f : V →�
   calc g a (f v) = g (f a) (f v) := by rw [ha]
     _ = g a v := hf.isOrthogonal a v
 
+/-- A stabilizer element that intertwines two endomorphisms, `f ∘ A = A' ∘ f`, carries the
+`q`-component of `A` at any vector to the `q`-component of `A'` at the transformed vector. -/
+lemma IsKinematicStabilizer.apply_q_apply_of_comp_eq {g : Bilin V} {K : DisKinematics V}
+    {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f) {A A' : Module.End ℝ V}
+    (h : f ∘ₗ A = A' ∘ₗ f) (w : V) : g (A' K.q) (f w) = g (A K.q) w := by
+  simpa only [hf.fixes_right] using hf.isOrthogonal.apply_apply_of_comp_eq h K.q w
+
+/-- A stabilizer element that intertwines two endomorphisms, `f ∘ A = A' ∘ f`, leaves their
+`q`-components against `q` itself unchanged. -/
+lemma IsKinematicStabilizer.apply_q_q_of_comp_eq {g : Bilin V} {K : DisKinematics V}
+    {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f) {A A' : Module.End ℝ V}
+    (h : f ∘ₗ A = A' ∘ₗ f) : g (A' K.q) K.q = g (A K.q) K.q := by
+  simpa only [hf.fixes_right] using hf.apply_q_apply_of_comp_eq h K.q
+
 /-- A stabilizer element fixes the transverse hadron momentum. -/
 lemma stabilizer_fixes_pTransverse (g : Bilin V) (K : DisKinematics V) {f : V →ₗ[ℝ] V}
     (hf : IsKinematicStabilizer g K f) :

@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Nuclei.Light.HadronicTensor.Basic
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Expansion
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.TracelessProduct
@@ -172,8 +171,10 @@ private lemma eq_sum : A = (g (A z) z / g z z ^ 2) • g.tracelessProduct K.p z 
   have h21 : g (A e₂) e₁ = g (A e₁) e₂ := by rw [hsa, F.symm.eq]
   obtain ⟨b, hb⟩ := F.exists_basis
   have h := LinearMap.BilinForm.iIsOrtho.eq_sum_erase_smul_tracelessProduct (b := b) (i₀ := 0)
-    F.symm (hb ▸ F.iIsOrtho) (hb ▸ F.apply_self_ne_zero) (by simpa [hb] using hA)
-  rw [show Finset.univ.erase (0 : Fin 4) = {1, 2, 3} by decide] at h
+    (hb ▸ F.iIsOrtho) (hb ▸ F.apply_self_ne_zero) (by simpa [hb] using hA)
+  -- The erased index set of `Fin 4` at `0` is the three-element set `{1, 2, 3}`.
+  have hset : Finset.univ.erase (0 : Fin 4) = {1, 2, 3} := by decide
+  rw [hset] at h
   simp only [hb, Finset.sum_insert, Finset.sum_singleton, Finset.mem_insert, Finset.mem_singleton,
     Fin.reduceEq, or_self, not_false_eq_true, Matrix.cons_val, h1z, h2z, h21,
     LinearMap.BilinForm.tracelessProduct_comm F.symm _ e₁ z,
@@ -553,23 +554,15 @@ private lemma covariantFrame (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 :
     rw [hf.isOrthogonal.map_orthogonalProjectionCompl, hf.fixes_left, hf.fixes_right]
   fix_t _ hf := stabilizer_fixes_pTransverse g K hf
 
-/-- On a tensor polarization the component of `q` along `p` does not contribute. -/
-private lemma apply_orthogonalProjectionCompl_eq {A : End ℝ V}
-    (hA : A ∈ g.tracelessSelfAdjointSubmodule K.p) :
-    A (g.orthogonalProjectionCompl K.p K.q) = A K.q ∧
-      g (A K.q) (g.orthogonalProjectionCompl K.p K.q) = g (A K.q) K.q := by
-  obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
-  exact ⟨g.map_orthogonalProjectionCompl_of_map_eq_zero h0 K.q,
-    g.map_orthogonalProjectionCompl_of_map_eq_zero (by rw [hsa, h0, map_zero]) K.q⟩
-
 /-- The component on `(q, e₁)` of the tensor polarization built from `z` and `e₁`. -/
 private lemma AdaptedFrame.apply_tracelessProduct_spectator {e₁ e₂ : V}
     (F : AdaptedFrame g K (g.orthogonalProjectionCompl K.p K.q) e₁ e₂) :
     g (g.tracelessProduct K.p (g.orthogonalProjectionCompl K.p K.q) e₁ K.q) e₁ =
       g (g.orthogonalProjectionCompl K.p K.q) (g.orthogonalProjectionCompl K.p K.q) * g e₁ e₁
         / 2 := by
-  rw [← (apply_orthogonalProjectionCompl_eq
-    (F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.p₁)).1,
+  have hA := F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.p₁
+  obtain ⟨-, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
+  rw [← g.map_orthogonalProjectionCompl_of_map_eq_zero h0 K.q,
     LinearMap.BilinForm.apply_tracelessProduct_apply_apply, F.symm.eq e₁, F.z₁]
   ring
 
@@ -580,7 +573,8 @@ private lemma AdaptedFrame.apply_tracelessProduct_self {e₁ e₂ : V}
         (g.orthogonalProjectionCompl K.p K.q) K.q) K.q = 2 / 3 *
       g (g.orthogonalProjectionCompl K.p K.q) (g.orthogonalProjectionCompl K.p K.q) ^ 2 := by
   have hA := F.tracelessProduct_mem_tracelessSelfAdjointSubmodule F.pz F.pz
-  rw [← (apply_orthogonalProjectionCompl_eq hA).2, ← (apply_orthogonalProjectionCompl_eq hA).1,
+  obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
+  rw [← g.apply_apply_orthogonalProjectionCompl_of_isSelfAdjoint hsa h0 K.q K.q,
     LinearMap.BilinForm.apply_tracelessProduct_apply_apply, F.finrank, F.pz]
   norm_num
   ring
@@ -653,8 +647,8 @@ private lemma exists_eq_fromB1B2B3B4
     (domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2 b₁ b₂ b₃ b₄)
   obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
   obtain ⟨htt, ht₁, ht₂, h₁₁, h₂₂, h₁₂⟩ := h A hA
-  simp only [(apply_orthogonalProjectionCompl_eq hA).1,
-    (apply_orthogonalProjectionCompl_eq hA).2] at htt ht₁ ht₂ h₁₁ h₂₂
+  rw [g.apply_apply_orthogonalProjectionCompl_of_isSelfAdjoint hsa h0] at htt h₁₁ h₂₂
+  rw [g.map_orthogonalProjectionCompl_of_map_eq_zero h0] at ht₁ ht₂
   -- Compare the six components that determine a symmetric conserved tensor.
   refine hP.eq_of_isSymm_of_apply_eq (hsymm _) (hsymm' _) (hcons _) (hcons' _) ?_ ?_ ?_ ?_ ?_ ?_
   · rw [htt, LinearMap.domRestrict_apply, fromB1B2B3B4_apply_pTransverse_self _ _ _ _ hsa h0
