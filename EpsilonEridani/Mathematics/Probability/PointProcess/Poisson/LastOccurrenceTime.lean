@@ -16,11 +16,14 @@ import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 For a Poisson random measure with σ-finite intensity `Λ` on the real line, the last occurrence
 before `T` is at most `x` exactly when `(x, T]` is empty, which has probability `exp (-Λ (x, T])`.
+It is before `x` exactly when `[x, T]` is empty, provided `Λ` is finite just below `x`.
 
 ## Main results
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_le`: the distribution
   function of the last occurrence time.
+* `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_lt`: the probability that
+  the last occurrence is strictly before a given time.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_eq_bot`: the probability
   that there is no occurrence.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_lastOccurrenceTime_ne_bot_iff`: there is almost
@@ -49,6 +52,17 @@ theorem IsPoissonRandomMeasure.measure_lastOccurrenceTime_le [SigmaFinite Λ]
     P {ω | (N ω).lastOccurrenceTime T ≤ x} = ENNReal.expNeg (Λ (Ioc x T)) := by
   rw [← h.measure_apply_eq_zero_eq_expNeg measurableSet_Ioc]
   exact measure_congr (h.ae_isIntegerValued.mono fun ω hω => hω.lastOccurrenceTime_le_iff)
+
+/-- The last occurrence before `T` of a Poisson random measure of σ-finite intensity `Λ`, finite on
+`(a, T]` for some `a < x`, is before `x` with probability `exp (-Λ [x, T])`, the probability that
+`[x, T]` is empty. -/
+theorem IsPoissonRandomMeasure.measure_lastOccurrenceTime_lt [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) {T a x : ℝ} (hax : a < x) (ha : Λ (Ioc a T) ≠ ∞) :
+    P {ω | (N ω).lastOccurrenceTime T < x} = ENNReal.expNeg (Λ (Icc x T)) := by
+  rw [← h.measure_apply_eq_zero_eq_expNeg measurableSet_Icc]
+  refine measure_congr ?_
+  filter_upwards [h.ae_isIntegerValued, h.ae_lt_top measurableSet_Ioc ha.lt_top] with ω hω hfin
+  exact hω.lastOccurrenceTime_lt_iff hax hfin.ne
 
 /-- A Poisson random measure of σ-finite intensity `Λ` has no occurrence at or before `T` with
 probability `exp (-Λ (-∞, T])`. -/

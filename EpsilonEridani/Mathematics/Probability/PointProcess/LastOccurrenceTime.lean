@@ -34,11 +34,19 @@ Its law for a Poisson random measure is in
 
 * `MeasureTheory.Measure.IsIntegerValued.lastOccurrenceTime_le_iff`: for an integer-valued measure
   the last occurrence before `T` is at most `x` exactly when `(x, T]` is null.
+* `MeasureTheory.Measure.IsIntegerValued.lastOccurrenceTime_lt_iff`: it is before `x` exactly when
+  `[x, T]` is null, when the measure is finite on some `(t, T]` with `t < x`.
 * `MeasureTheory.Measure.IsIntegerValued.one_le_apply_singleton_of_lastOccurrenceTime_eq`: a real
   last occurrence `s` is an occurrence, for an integer-valued measure finite on some `(t, T]` with
   `t < s`.
 * `MeasureTheory.Measure.measurable_lastOccurrenceTime`: the last occurrence depends measurably on
   the measure.
+
+## References
+
+* TauCeti, `TauCeti.Probability.PointProcess.OccurrenceTime.Basic`: the definition of
+  `lastOccurrenceTime` as an extremum over a mass threshold, its basic API and the measurability
+  proof through rational times are modelled on `MeasureTheory.Measure.occurrenceTime`.
 -/
 
 public section
@@ -138,17 +146,14 @@ theorem IsIntegerValued.lastOccurrenceTime_le_iff (hμ : μ.IsIntegerValued) :
   · have h0 := measure_mono_null (Ioc_subset_Ioc_left (EReal.coe_lt_coe_iff.1 hxt).le) h
     simp [h0] at ht
 
-/-- **A real last occurrence is an occurrence.** If the last occurrence before `T` of an
-integer-valued measure is the time `s`, and the measure is finite on `(t, T]` for some `t < s`, then
-it has an atom at `s`. The finiteness excludes occurrences that accumulate at `s` from below. -/
-theorem IsIntegerValued.one_le_apply_singleton_of_lastOccurrenceTime_eq (hμ : μ.IsIntegerValued)
-    {s t : ℝ} (hs : μ.lastOccurrenceTime T = s) (hts : t < s) (ht : μ (Ioc t T) ≠ ∞) :
-    1 ≤ μ {s} := by
-  have hsT : s ≤ T := EReal.coe_le_coe_iff.1 (hs ▸ lastOccurrenceTime_le μ T)
+/-- If the last occurrence before `T` is not before `s`, then `[s, T]` has mass at least one, for a
+measure finite on `(t, T]` for some `t < s`. The finiteness excludes occurrences that accumulate at
+`s` from below. -/
+theorem one_le_apply_Icc_of_le_lastOccurrenceTime {s t : ℝ} (hs : s ≤ μ.lastOccurrenceTime T)
+    (hts : t < s) (ht : μ (Ioc t T) ≠ ∞) : 1 ≤ μ (Icc s T) := by
   obtain ⟨u, hu, hus, hlim⟩ := exists_seq_strictMono_tendsto' hts
-  -- The sets `(u n, T]` have mass at least one and decrease to `[s, T]`, and `(s, T]` is null.
-  have hInter : ⋂ n, Ioc (u n) T = {s} ∪ Ioc s T := by
-    rw [singleton_union, insert_left_Ioc hsT]
+  -- The sets `(u n, T]` have mass at least one and decrease to `[s, T]`.
+  have hInter : ⋂ n, Ioc (u n) T = Icc s T := by
     ext y
     simp only [mem_iInter, mem_Ioc, mem_Icc, forall_and, forall_const]
     exact and_congr_left fun _ => ⟨fun h => le_of_tendsto' hlim fun n => (h n).le,
@@ -157,10 +162,33 @@ theorem IsIntegerValued.one_le_apply_singleton_of_lastOccurrenceTime_eq (hμ : �
     tendsto_measure_iInter_atTop (fun _ => measurableSet_Ioc.nullMeasurableSet)
       (fun _ _ hmn => Ioc_subset_Ioc_left (hu.monotone hmn))
       ⟨0, measure_ne_top_of_subset (Ioc_subset_Ioc_left (hus 0).1.le) ht⟩
-  calc 1 ≤ μ (⋂ n, Ioc (u n) T) := ge_of_tendsto' hmeas fun n => by
-        obtain ⟨v, hv, hv1⟩ := lt_lastOccurrenceTime_iff.1 (hs ▸ EReal.coe_lt_coe_iff.2 (hus n).2)
-        exact hv1.trans (measure_mono (Ioc_subset_Ioc_left (EReal.coe_lt_coe_iff.1 hv).le))
-    _ ≤ μ {s} + μ (Ioc s T) := hInter ▸ measure_union_le _ _
+  rw [← hInter]
+  refine ge_of_tendsto' hmeas fun n => ?_
+  obtain ⟨v, hv, hv1⟩ := lt_lastOccurrenceTime_iff.1
+    ((EReal.coe_lt_coe_iff.2 (hus n).2).trans_le hs)
+  exact hv1.trans (measure_mono (Ioc_subset_Ioc_left (EReal.coe_lt_coe_iff.1 hv).le))
+
+/-- For an integer-valued measure finite on `(t, T]` for some `t < x`, the last occurrence before
+`T` is before `x` exactly when there is no occurrence in `[x, T]`. -/
+theorem IsIntegerValued.lastOccurrenceTime_lt_iff (hμ : μ.IsIntegerValued) {t : ℝ} (htx : t < x)
+    (ht : μ (Ioc t T) ≠ ∞) : μ.lastOccurrenceTime T < x ↔ μ (Icc x T) = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · obtain ⟨y, hy, hyx⟩ := EReal.lt_iff_exists_real_btwn.1 h
+    exact measure_mono_null (Icc_subset_Ioc (EReal.coe_lt_coe_iff.1 hyx) le_rfl)
+      (hμ.lastOccurrenceTime_le_iff.1 hy.le)
+  · by_contra! hx
+    simpa [h] using one_le_apply_Icc_of_le_lastOccurrenceTime hx htx ht
+
+/-- **A real last occurrence is an occurrence.** If the last occurrence before `T` of an
+integer-valued measure is the time `s`, and the measure is finite on `(t, T]` for some `t < s`, then
+it has an atom at `s`. The finiteness excludes occurrences that accumulate at `s` from below. -/
+theorem IsIntegerValued.one_le_apply_singleton_of_lastOccurrenceTime_eq (hμ : μ.IsIntegerValued)
+    {s t : ℝ} (hs : μ.lastOccurrenceTime T = s) (hts : t < s) (ht : μ (Ioc t T) ≠ ∞) :
+    1 ≤ μ {s} := by
+  have hsT : s ≤ T := EReal.coe_le_coe_iff.1 (hs ▸ lastOccurrenceTime_le μ T)
+  calc 1 ≤ μ (Icc s T) := one_le_apply_Icc_of_le_lastOccurrenceTime hs.ge hts ht
+    _ = μ ({s} ∪ Ioc s T) := by rw [singleton_union, insert_left_Ioc hsT]
+    _ ≤ μ {s} + μ (Ioc s T) := measure_union_le _ _
     _ = μ {s} := by rw [hμ.lastOccurrenceTime_le_iff.1 hs.le, add_zero]
 
 /-- An integer-valued measure has no last occurrence before `T` exactly when it has no occurrence

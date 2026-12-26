@@ -180,31 +180,19 @@ theorem measure_lastOccurrenceTime_le (hK0 : 0 ≤ᵐ[volume.restrict (Ioc x T)]
   · simp [Ioc_eq_empty_of_le hx, emissionCDF_of_ge hx]
 
 /-- **The first emission is below `x` with probability `sudakov K x T`.** The event includes that
-of no emission at all. Only the rate in `(a, T]`, for some scale `a` below `x`, enters. -/
+of no emission at all. Only the rate in `(a, T]`, for some scale `a` below `x`, enters, and its sign
+only in `(x, T]`. -/
 theorem measure_lastOccurrenceTime_lt {a : ℝ} (hax : a < x) (hx : x ≤ T)
-    (hK0 : 0 ≤ᵐ[volume.restrict (Ioc a T)] K) (hK : IntervalIntegrable K volume a T)
+    (hK0 : 0 ≤ᵐ[volume.restrict (Ioc x T)] K) (hK : IntervalIntegrable K volume a T)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
     P {ω | (N ω).lastOccurrenceTime T < x} = ENNReal.ofReal (sudakov K x T) := by
-  have hle : ∀ t, a < t → t ≤ T →
-      P {ω | (N ω).lastOccurrenceTime T ≤ t} = ENNReal.ofReal (sudakov K t T) := fun t hat ht => by
-    rw [measure_lastOccurrenceTime_le (ae_restrict_of_ae_restrict_of_subset
-      (Ioc_subset_Ioc_left hat.le) hK0) ?_ h, emissionCDF_of_le ht]
-    rw [min_eq_left ht]
-    exact hK.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hat.le ht) right_mem_uIcc)
-  refine le_antisymm ?_ ?_
-  · rw [← hle x hax hx]
-    exact measure_mono (ofPred_subset_ofPred.2 fun ω hω => hω.le)
-  · -- The Sudakov factor is continuous, and each scale `t` in `(a, x)` gives a lower bound.
-    have hc : Tendsto (fun t => ENNReal.ofReal (sudakov K t T)) (𝓝[Ioo a x] x)
-        (𝓝 (ENNReal.ofReal (sudakov K x T))) :=
-      (ENNReal.continuous_ofReal.tendsto _).comp
-        ((continuousOn_uIcc_sudakov hK x (mem_uIcc_of_le hax.le hx)).mono_left
-          (nhdsWithin_mono x fun t ht => mem_uIcc_of_le ht.1.le (ht.2.le.trans hx)))
-    have := right_nhdsWithin_Ioo_neBot hax
-    refine le_of_tendsto hc (eventually_mem_nhdsWithin.mono fun t ht => ?_)
-    rw [← hle t ht.1 (ht.2.le.trans hx)]
-    exact measure_mono (ofPred_subset_ofPred.2 fun ω hω =>
-      hω.trans_lt (EReal.coe_lt_coe_iff.2 ht.2))
+  have haT := hax.le.trans hx
+  have hfin : emissionIntensity K T (Ioc a T) ≠ ∞ := by
+    rw [emissionIntensity_apply measurableSet_Ioc, inter_eq_left.2 Ioc_subset_Iic_self]
+    exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le haT).1 hK).lintegral_lt_top.ne
+  rw [h.measure_lastOccurrenceTime_lt hax hfin, ← measure_congr Ioc_ae_eq_Icc]
+  exact expNeg_emissionIntensity_Ioc hK0
+    (hK.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hax.le hx) right_mem_uIcc)) hx
 
 /-- **The Sudakov emission law is the law of the first emission scale**, on the scales. The
 integrated rate need not diverge as the scale falls: when it converges there is a positive
