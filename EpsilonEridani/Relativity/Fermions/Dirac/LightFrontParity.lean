@@ -193,4 +193,27 @@ theorem transverseReflectionSpin_congr_sigmaMatrix_mul_gamma5 {n : EuclideanSpac
     hσ, transverseReflectionSpin_mul_gamma5_mul hn]
   simp only [mul_neg]
 
+/-- The insertion `γ⁰ (c σ^{vw} γ⁵)` with `v` along a transverse axis `e_t`: congruence by the spin
+representative gives minus the combination, with the coefficients of row `t` of the reflection
+matrix, of the insertions with `v` along the transverse axes `e_k` and `w` replaced by its
+reflection. -/
+theorem transverseReflectionSpin_congr_sigmaMatrix_single_mul_gamma5
+    {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1) (c : ℂ) (t : Fin 2) (w : Lorentz.Vector) :
+    chiralAdjoint (transverseReflectionSpin n) *
+        ((gamma (Sum.inl 0) * (c • sigmaMatrix
+          (ofLightFront 0 0 (EuclideanSpace.single t 1)) w * gamma5)) *
+            transverseReflectionSpin n) =
+      ∑ k, -transverseIsometryMatrix ((ℝ ∙ n)ᗮ.reflection) t k • (gamma (Sum.inl 0) *
+        (c • sigmaMatrix (ofLightFront 0 0 (EuclideanSpace.single k 1))
+          (transverseIsometry ((ℝ ∙ n)ᗮ.reflection) w) * gamma5)) := by
+  have hB (k : Fin 2) : transverseIsometryMatrix ((ℝ ∙ n)ᗮ.reflection) t k =
+      ((ℝ ∙ n)ᗮ.reflection (EuclideanSpace.single t 1) k : ℝ) := by
+    rw [← transverseIsometryMatrix_apply]
+    exact congrFun₂ (transpose_transverseIsometryMatrix_reflection _) k t
+  rw [transverseReflectionSpin_congr_sigmaMatrix_mul_gamma5 hn, transverseIsometry_ofLightFront,
+    ofLightFront_zero_zero_eq_sum ((ℝ ∙ n)ᗮ.reflection _)]
+  simp only [Fin.sum_univ_two, hB, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    ← Complex.coe_smul, _root_.smul_add, add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
+  module
+
 end EpsilonEridani.LightFront

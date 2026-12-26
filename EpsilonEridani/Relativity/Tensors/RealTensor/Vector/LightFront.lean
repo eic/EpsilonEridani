@@ -837,6 +837,14 @@ theorem transverseIsometryMatrix_symm (R : E² ≃ₗᵢ[ℝ] E²) :
   rw [← transverseIsometryMatrix_trans, LinearIsometryEquiv.self_trans_symm,
     transverseIsometryMatrix_refl]
 
+open scoped Matrix in
+/-- The Cartesian matrix of a reflection is symmetric. -/
+@[simp]
+theorem transpose_transverseIsometryMatrix_reflection (K : Submodule ℝ E²)
+    [K.HasOrthogonalProjection] :
+    (transverseIsometryMatrix K.reflection)ᵀ = transverseIsometryMatrix K.reflection := by
+  rw [← transverseIsometryMatrix_symm, Submodule.reflection_symm]
+
 /-- The determinant of the complex Cartesian matrix is the real isometry determinant. -/
 @[simp]
 theorem det_transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) :
@@ -857,6 +865,21 @@ def transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) : Lorentz.Vector 3 ≃ₗ[�
 lemma transverseIsometry_apply (R : E² ≃ₗᵢ[ℝ] E²) (p : Lorentz.Vector 3) :
     transverseIsometry R p =
       ofLightFront (plusComponent p) (minusComponent p) (R (transversePart p)) := (rfl)
+
+/-- A purely transverse four-vector, expanded in the two transverse axes. -/
+theorem ofLightFront_zero_zero_eq_sum (v : E²) :
+    ofLightFront 0 0 v = ∑ k, v k • ofLightFront 0 0 (EuclideanSpace.single k 1) := by
+  apply ext_lightFront
+  · simp [Fin.sum_univ_two]
+  · simp [Fin.sum_univ_two]
+  · ext k
+    fin_cases k <;> simp [Fin.sum_univ_two]
+
+/-- In light-front components a transverse isometry acts on the transverse part alone. -/
+@[simp]
+lemma transverseIsometry_ofLightFront (R : E² ≃ₗᵢ[ℝ] E²) (a b : ℝ) (kT : E²) :
+    transverseIsometry R (ofLightFront a b kT) = ofLightFront a b (R kT) := by
+  simp [transverseIsometry_apply]
 
 @[simp]
 lemma plusComponent_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (p : Lorentz.Vector 3) :
@@ -898,6 +921,17 @@ lemma transverseIsometry_symm (R : E² ≃ₗᵢ[ℝ] E²) :
 lemma minkowskiProduct_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (p q : Lorentz.Vector 3) :
     ⟪transverseIsometry R p, transverseIsometry R q⟫ₘ = ⟪p, q⟫ₘ := by
   simp [minkowskiProduct_eq_lightFront]
+
+/-- The Cartesian matrix of the reflection in the transverse line normal to a unit vector `n` is
+`δ_{ij} - 2 n_i n_j`. -/
+theorem transverseIsometryMatrix_reflection_apply {n : EuclideanSpace ℝ (Fin 2)} (hn : ‖n‖ = 1)
+    (i j : Fin 2) :
+    transverseIsometryMatrix ((ℝ ∙ n)ᗮ.reflection) i j =
+      (if i = j then 1 else 0) - 2 * (n i : ℂ) * n j := by
+  rw [transverseIsometryMatrix_apply, Submodule.reflection_orthogonal_apply,
+    Submodule.reflection_singleton_apply]
+  simp only [hn, EuclideanSpace.inner_single_right]
+  split_ifs with h <;> simp [h] <;> ring
 
 /-- Reflection in the transverse line normal to a unit vector, expressed in four-vector
 coordinates. -/

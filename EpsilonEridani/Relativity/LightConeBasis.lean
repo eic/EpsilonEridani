@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Rapidity
@@ -81,6 +82,9 @@ transverse-momentum-dependent distributions are written.
 
 * `LightConeBasis.minkowskiAxis_plus_apply`, `LightConeBasis.minkowskiAxis_minus_apply`:
   the light-cone components `v± = (v⁰ ± vⁱ)/√2`.
+* `LightConeBasis.minkowskiAxis_two_nPlus_eq_ofLightFront`,
+  `LightConeBasis.minkowskiAxis_two_nMinus_eq_ofLightFront`: the basis vectors along the `z`-axis
+  in light-front components.
 * `LightConeBasis.mem_transverse_minkowskiAxis_iff`: a vector is transverse to the standard
   light-cone basis along axis `i` iff its time and `i`-th spatial components vanish.
 * `LightConeBasis.minkowskiProduct_nPlus_eq_minus`,
@@ -207,6 +211,29 @@ theorem minkowskiAxis_nPlus_eq_smul_add (i : Fin d) :
 theorem minkowskiAxis_nMinus_eq_smul_sub (i : Fin d) :
     (minkowskiAxis i).nMinus = (√2)⁻¹ • (basis (Sum.inl 0) - basis (Sum.inr i)) := by
   rw [minkowskiAxis_nMinus_eq, axisVector, neg_one_smul, _root_.sub_eq_add_neg]
+
+/-- Along the `z`-axis, `n₊` is the four-vector with light-front components `(1, 0, 0)`. -/
+theorem minkowskiAxis_two_nPlus_eq_ofLightFront :
+    (minkowskiAxis (2 : Fin 3)).nPlus = EpsilonEridani.LightFront.ofLightFront 1 0 0 := by
+  rw [minkowskiAxis_nPlus_eq_smul_add]
+  apply Lorentz.Vector.ext_lightFront
+  · simp [plusComponent_def]
+  · simp [minusComponent_def]
+  · ext i
+    fin_cases i <;> simp
+
+/-- Along the `z`-axis, `n₋` is the four-vector with light-front components `(0, 1, 0)`. -/
+theorem minkowskiAxis_two_nMinus_eq_ofLightFront :
+    (minkowskiAxis (2 : Fin 3)).nMinus = EpsilonEridani.LightFront.ofLightFront 0 1 0 := by
+  rw [minkowskiAxis_nMinus_eq_smul_sub]
+  apply Lorentz.Vector.ext_lightFront
+  · simp [plusComponent_def]
+    ring
+  · simp [minusComponent_def]
+    field_simp
+    norm_num
+  · ext i
+    fin_cases i <;> simp
 
 /-- The plus component in the standard basis, `v⁺ = (v⁰ + vⁱ)/√2`. -/
 @[simp low]

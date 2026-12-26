@@ -9,6 +9,7 @@ public import Physlib.Relativity.PauliMatrices.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Matrix.Hermitian
+import Physlib.Relativity.PauliMatrices.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
 
 /-!
@@ -38,6 +39,9 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 * `PauliMatrix.vectorMatrix_single`: `eᵢ · σ = σᵢ` for the standard basis vector `eᵢ`.
 * `PauliMatrix.conjTranspose_vectorMatrix`, `PauliMatrix.trace_vectorMatrix`: `a · σ` is
   Hermitian and traceless.
+* `PauliMatrix.trace_half_smul_one_add_vectorMatrix`,
+  `PauliMatrix.trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix`: the matrix `(1 + a · σ) / 2`
+  has trace one, and its trace against `σᵢ` is `aᵢ`.
 * `PauliMatrix.det_vectorMatrix`: `det (a · σ) = -(a · a)`.
 * `PauliMatrix.isSelfAdjoint_toEuclideanLin_pauliMatrix`: each Pauli matrix acts on `ℂ²` as a
   self-adjoint operator.
@@ -130,6 +134,22 @@ theorem conjTranspose_vectorMatrix (a : Fin 3 → ℝ) : (vectorMatrix a)ᴴ = v
 @[simp]
 theorem trace_vectorMatrix (a : Fin 3 → ℝ) : Matrix.trace (vectorMatrix a) = 0 := by
   simp [vectorMatrix, Fin.sum_univ_three]
+
+/-- The matrix `(1 + a · σ) / 2`, the density matrix of a spin-half state of spin vector `a` when
+`a · a ≤ 1`, has trace one. -/
+theorem trace_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ) :
+    trace ((1 / 2 : ℂ) • (1 + vectorMatrix a)) = 1 := by
+  simp
+
+/-- The trace of `σᵢ` against the matrix `(1 + a · σ) / 2` is the component `aᵢ` of the spin
+vector. -/
+theorem trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ) (i : Fin 3) :
+    trace (pauliMatrix (Sum.inr i) * ((1 / 2 : ℂ) • (1 + vectorMatrix a))) = (a i : ℂ) := by
+  have h0 : trace (pauliMatrix (Sum.inr i)) = 0 := by
+    simpa [vectorMatrix_single] using trace_vectorMatrix (Pi.single i 1)
+  simp [Matrix.mul_add, vectorMatrix, Matrix.mul_sum, Matrix.trace_sum,
+    trace_pauliMatrix_mul_pauliMatrix, h0, KroneckerDelta.kroneckerDelta]
+  ring
 
 /-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
 @[simp]
