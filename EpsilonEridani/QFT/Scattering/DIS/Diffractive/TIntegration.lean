@@ -168,6 +168,14 @@ theorem tIntegrate_mono (hf : IntegrableOn f (Icc tLo tHi)) (hg : IntegrableOn g
     (h : ∀ t ∈ Icc tLo tHi, f t ≤ g t) : tIntegrate tLo tHi f ≤ tIntegrate tLo tHi g :=
   setIntegral_mono_on hf hg measurableSet_Icc h
 
+/-- Strict monotonicity in the profile, for profiles ordered strictly on the interior of a range of
+positive length. -/
+theorem tIntegrate_lt_tIntegrate (hf : IntegrableOn f (Icc tLo tHi))
+    (hg : IntegrableOn g (Icc tLo tHi)) (hfg : ∀ t ∈ Ioo tLo tHi, f t < g t) (h : tLo < tHi) :
+    tIntegrate tLo tHi f < tIntegrate tLo tHi g := by
+  rw [← sub_pos, ← tIntegrate_sub hg hf]
+  exact tIntegrate_pos (hg.sub hf) (fun t ht => sub_pos.2 (hfg t ht)) h
+
 /-- Monotonicity in the range, for a non-negative profile. -/
 @[gcongr]
 theorem tIntegrate_mono_set {tLo' tHi' : ℝ} (hf : IntegrableOn f (Icc tLo' tHi'))

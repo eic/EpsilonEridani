@@ -18,7 +18,7 @@ derivative of its logarithm with respect to `log (1/ξ)`. This file defines it a
 `effectiveExponent f ξ = -(ξ f'(ξ) / f(ξ))`, and proves that
 
 * the exact power `C (1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`
-  (`effectiveExponent_const_mul_rpow`);
+  (`effectiveExponent_const_mul_inv_rpow`);
 * it is the derivative of `L ↦ log f(e^{-L})` at `L = log (1/ξ)`
   (`hasDerivAt_log_comp_exp_neg`);
 * a constant factor does not change it (`effectiveExponent_const_mul`,
@@ -79,7 +79,7 @@ theorem effectiveExponent_rpow (hξ : 0 < ξ) (p : ℝ) :
   field_simp
 
 /-- An exact power `C (1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`. -/
-theorem effectiveExponent_const_mul_rpow {C : ℝ} (hC : C ≠ 0) (hξ : 0 < ξ) (p : ℝ) :
+theorem effectiveExponent_const_mul_inv_rpow {C : ℝ} (hC : C ≠ 0) (hξ : 0 < ξ) (p : ℝ) :
     effectiveExponent (fun ξ => C * ξ⁻¹ ^ p) ξ = p := by
   have h : (fun ξ : ℝ => ξ⁻¹ ^ p) =ᶠ[𝓝 ξ] fun ξ => ξ ^ (-p) := by
     filter_upwards [lt_mem_nhds hξ] with x hx

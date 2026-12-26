@@ -22,12 +22,12 @@ therefore a proposition that the results using it take as an argument.
 
 * `ReggeFactorizedForm` is the data of a flux and a family of distributions in `(β, μ²)`, and
   `IsReggeFactorized D F` says that the distributions `D` are the product given by `F`.
-* `IsReggeFactorized.div_eq_div`: ratios of the distributions at one `(ξ, t)` do not depend on
-  `(ξ, t)`. For two partons this is the ratio `D_a / D_b`, and for one parton at two values of `β`
-  it is the shape in `β`.
-* `IsReggeFactorized.sum_convolve_eq`: the collinear convolution with coefficient functions that do
-  not depend on `(ξ, t)`, summed over partons, is the flux times a function that does not depend on
-  `(ξ, t)`.
+* `IsReggeFactorized.div_eq_div`: where the flux does not vanish, ratios of the distributions at
+  one `(ξ, t)` do not depend on `(ξ, t)`. For two partons this is the ratio `D_a / D_b`, and for one
+  parton at two values of `β` it is the shape in `β`.
+* `IsReggeFactorized.sum_convolve_eq`: the collinear convolution with homogeneous coefficient
+  functionals that do not depend on `(ξ, t)`, summed over partons, is the flux times a function that
+  does not depend on `(ξ, t)`.
 
 ## References
 
@@ -94,9 +94,10 @@ theorem div_eq_div (h : IsReggeFactorized D F) (hβ : β ∈ Ioc 0 1) (hβ' : β
     D a β μ2 ξ t / D b β' μ2' ξ t = D a β μ2 ξ' t' / D b β' μ2' ξ' t' :=
   (h.div_eq hβ hβ' hμ hμ' hξ ht hF).trans (h.div_eq hβ hβ' hμ hμ' hξ' ht' hF').symm
 
-/-- **The collinear convolution of Regge-factorised distributions** with coefficient functions `C a`
-that do not depend on `(ξ, t)` is the flux times the same convolution of the distributions of the
-exchange. The homogeneity `hC` holds for regular kernels, plus distributions and `δ(1 - z)`. -/
+/-- **The collinear convolution of Regge-factorised distributions** with coefficient functionals
+`C a` that do not depend on `(ξ, t)` and are homogeneous (`hC`), as regular kernels, plus
+distributions and `δ(1 - z)` are, is the flux times the same convolution of the distributions of the
+exchange. -/
 theorem sum_convolve_eq [Fintype Flavor] (h : IsReggeFactorized D F)
     {C : Flavor → CoefficientFunctional} (hC : ∀ a (c : ℝ) φ, C a (c • φ) = c * C a φ) (hβ : 0 < β)
     (hμ : 0 < μ2) (hξ : ξ ∈ Ioc 0 1) (ht : t ≤ 0) :

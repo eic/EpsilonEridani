@@ -21,8 +21,8 @@ both are data, and no numerical value is attached to any parameter.
 * `reggeFlux N R α` is the flux, for an arbitrary residue and an arbitrary trajectory. It is
   positive when `N` and `R` are (`reggeFlux_pos`).
 * At fixed `t` the flux is the power `2 α(t) - 1` of `1/ξ` (`reggeFlux_eq_mul_inv_rpow`,
-  `effectiveExponent_reggeFlux`), so it grows as `ξ` decreases exactly when `2 α(t) > 1`
-  (`strictAntiOn_reggeFlux_iff`).
+  `effectiveExponent_reggeFlux`), so for `N > 0` and `R(t) > 0` it grows as `ξ` decreases exactly
+  when `2 α(t) > 1` (`strictAntiOn_reggeFlux_iff`).
 * At fixed `ξ` the logarithmic `t`-slope of the flux is that of the residue plus
   `2 α'(t) log (1/ξ)` (`logDeriv_reggeFlux`). For a linear trajectory this is the shrinkage of the
   diffractive peak, `B(ξ) = B_R + 2 α' log (1/ξ)` (`logDeriv_reggeFlux_linearTrajectory`), and for
@@ -113,6 +113,10 @@ theorem reggeFlux_pos (hN : 0 < N) (hR : 0 < R t) (hξ : 0 < ξ) : 0 < reggeFlux
   rw [reggeFlux_def]
   positivity
 
+theorem reggeFlux_ne_zero (hN : N ≠ 0) (hR : R t ≠ 0) (hξ : 0 < ξ) : reggeFlux N R α ξ t ≠ 0 := by
+  rw [reggeFlux_def]
+  exact mul_ne_zero (mul_ne_zero hN hR) (Real.rpow_pos_of_pos hξ _).ne'
+
 /-- The derivative of the flux in `ξ` at fixed `t`. -/
 theorem hasDerivAt_reggeFlux (hξ : 0 < ξ) :
     HasDerivAt (fun ξ => reggeFlux N R α ξ t)
@@ -130,8 +134,8 @@ theorem effectiveExponent_reggeFlux (hN : N ≠ 0) (hR : R t ≠ 0) (hξ : 0 < �
   simp only [reggeFlux_def, effectiveExponent_const_mul (mul_ne_zero hN hR),
     effectiveExponent_rpow hξ, neg_sub]
 
-/-- At fixed `t`, the flux at the smaller of two momentum losses is the larger exactly when
-`2 α(t) > 1`. -/
+/-- At fixed `t`, for `N > 0` and `R(t) > 0`, the flux at the smaller of two momentum losses is the
+larger exactly when `2 α(t) > 1`. -/
 theorem reggeFlux_lt_reggeFlux_iff {ξ₁ ξ₂ : ℝ} (hN : 0 < N) (hR : 0 < R t) (h₁ : 0 < ξ₁)
     (h₁₂ : ξ₁ < ξ₂) :
     reggeFlux N R α ξ₂ t < reggeFlux N R α ξ₁ t ↔ 1 < 2 * α t := by
@@ -140,8 +144,9 @@ theorem reggeFlux_lt_reggeFlux_iff {ξ₁ ξ₂ : ℝ} (hN : 0 < N) (hR : 0 < R 
   by_contra! hα
   exact h.not_ge (Real.rpow_le_rpow h₁.le h₁₂.le (by linarith))
 
-/-- At fixed `t`, on any set of at least two positive momentum losses, the flux strictly increases
-as `ξ` decreases, that is, as `1/ξ` increases, exactly when `2 α(t) > 1`. -/
+/-- At fixed `t`, for `N > 0` and `R(t) > 0`, the flux on any set of at least two positive momentum
+losses strictly increases as `ξ` decreases, that is, as `1/ξ` increases, exactly when
+`2 α(t) > 1`. -/
 theorem strictAntiOn_reggeFlux_iff {s : Set ℝ} (hN : 0 < N) (hR : 0 < R t) (hs : s ⊆ Ioi 0)
     (hs' : s.Nontrivial) :
     StrictAntiOn (fun ξ => reggeFlux N R α ξ t) s ↔ 1 < 2 * α t := by
@@ -159,8 +164,9 @@ theorem hasDerivWithinAt_log_reggeFlux {s : Set ℝ} {R' α' : ℝ} (hN : N ≠ 
       (R' / R t + 2 * α' * Real.log ξ⁻¹) s t := by
   have hpow := ((hα.const_mul 2).const_sub 1).const_rpow hξ
   have hne : ξ ^ (1 - 2 * α t) ≠ 0 := (Real.rpow_pos_of_pos hξ _).ne'
-  simp only [reggeFlux_def]
-  convert ((hR.const_mul N).fun_mul hpow).log (mul_ne_zero (mul_ne_zero hN hR₀) hne) using 1
+  have hflux := reggeFlux_ne_zero (α := α) hN hR₀ hξ
+  simp only [reggeFlux_def] at hflux ⊢
+  convert ((hR.const_mul N).fun_mul hpow).log hflux using 1
   rw [Real.log_inv]
   field_simp
 
@@ -172,9 +178,7 @@ theorem logDeriv_reggeFlux (hN : N ≠ 0) (hR₀ : R t ≠ 0) (hR : Differentiab
   have hpow := (((hα.hasDerivAt.const_mul 2).const_sub 1).const_rpow hξ).differentiableAt
   have hdiff : DifferentiableAt ℝ (reggeFlux N R α ξ) t :=
     ((hR.const_mul N).fun_mul hpow).congr_of_eventuallyEq (.of_forall (reggeFlux_def N R α ξ))
-  have hne : reggeFlux N R α ξ t ≠ 0 :=
-    mul_ne_zero (mul_ne_zero hN hR₀) (Real.rpow_pos_of_pos hξ _).ne'
-  rw [← Real.deriv_log_comp_eq_logDeriv hdiff hne]
+  rw [← Real.deriv_log_comp_eq_logDeriv hdiff (reggeFlux_ne_zero hN hR₀ hξ)]
   exact (hasDerivWithinAt_univ.1 (hasDerivWithinAt_log_reggeFlux hN hR₀
     hR.hasDerivAt.hasDerivWithinAt hα.hasDerivAt.hasDerivWithinAt hξ)).deriv
 
