@@ -77,6 +77,16 @@ in `CoefficientFunctional`.
   flavours, the singlet sector evolves by `γ^S(N)`.
 * `dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector`: each non-singlet
   combination evolves by `γ_qq(N)` on `0 < Re N`.
+* `dependsOn_flavorBlindMatrix_pairing`, `flavorBlindMatrix_pairing_apply_smul`,
+  `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
+  kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
+  subtractive where the defining integrals converge.
+* `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
+  and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
+  linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
+  for the test functions of two densities, and
+  `IsDGLAPGeneratorLogScaleEquation.sub_of_loKernelMatrix` the resulting statement for them, in
+  which only the integrals of the plus distribution are required to converge.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`: under a domination of the
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
   solution are differentiable in the log scale with derivative the moment of the right-hand
@@ -225,6 +235,112 @@ theorem loKernelMatrix_def :
     loKernelMatrix (Flavor := Flavor) c =
       flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing :=
   (rfl)
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form depends only on the
+values of the test function on `(0, 1]`. -/
+theorem dependsOn_flavorBlindMatrix_pairing (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
+    DependsOn (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
+      (Ioc 0 1) :=
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => DependsOn C (Ioc 0 1))
+    (fun _ _ _ => rfl)
+    Pqq.dependsOn_pairing Pqg.dependsOn_pairing Pgq.dependsOn_pairing Pgg.dependsOn_pairing s t
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form is homogeneous on
+arbitrary test functions. -/
+@[simp]
+theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor)
+    (a : ℝ) (φ : ℝ → ℝ) :
+    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (a • φ) =
+      a * flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ :=
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (a • φ) = a * C φ)
+    (mul_zero a).symm
+    (Pqq.pairing_apply_smul a φ) (Pqg.pairing_apply_smul a φ)
+    (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
+
+/-- An entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
+functions against which the regular part of that entry is integrable, provided that the entry has no
+plus part or the integrands of both test functions against `[1 / (1 - z)]₊` converge. Nothing is
+required of the kernels in the other channels. -/
+theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t : Species Flavor)
+    {φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z * φ z) volume 0 1)
+    (hψ : IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z * ψ z) volume 0 1)
+    (hplus : flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
+      flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
+        flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
+  flavorBlindMatrix_induction₃
+    (p := fun (C : CoefficientFunctional) (r : ℝ → ℝ) (a : ℝ) =>
+      IntervalIntegrable (fun z => r z * φ z) volume 0 1 →
+      IntervalIntegrable (fun z => r z * ψ z) volume 0 1 →
+      (a = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) →
+      C (φ - ψ) = C φ - C ψ)
+    (fun _ _ _ => (sub_zero 0).symm)
+    Pqq.pairing_apply_sub Pqg.pairing_apply_sub Pgq.pairing_apply_sub Pgg.pairing_apply_sub s t
+    hφ hψ hplus
+
+/-- Every entry of the leading-order kernel matrix depends only on the values of the test function
+on `(0, 1]`. -/
+theorem dependsOn_loKernelMatrix (s t : Species Flavor) :
+    DependsOn (loKernelMatrix c s t) (Ioc 0 1) := by
+  rw [loKernelMatrix_def]
+  exact dependsOn_flavorBlindMatrix_pairing _ _ _ _ s t
+
+/-- Every entry of the leading-order kernel matrix is homogeneous on arbitrary test functions. -/
+@[simp]
+theorem loKernelMatrix_apply_smul (s t : Species Flavor) (a : ℝ) (φ : ℝ → ℝ) :
+    loKernelMatrix c s t (a • φ) = a * loKernelMatrix c s t φ := by
+  rw [loKernelMatrix_def]
+  exact flavorBlindMatrix_pairing_apply_smul _ _ _ _ s t a φ
+
+/-- An entry of the leading-order kernel matrix is subtractive on test functions `φ` for which
+`φ z / z` is integrable on `[0, 1]`, provided that the entry has no plus part, as for `P_qg` and
+`P_gq`, or the integrands of both test functions against `[1 / (1 - z)]₊` converge. -/
+theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => ψ z / z) volume 0 1)
+    (hplus : flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
+        (pgg c).plusCoeff s t = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
+  -- The regular part of every channel is integrable against `χ` when `χ z / z` is integrable.
+  have hreg {χ : ℝ → ℝ} (hχ : IntervalIntegrable (fun z => χ z / z) volume 0 1) :
+      IntervalIntegrable (fun z => flavorBlindMatrix (pqq c).regular (pqg c).regular
+        (pgq c).regular (pgg c).regular s t z * χ z) volume 0 1 :=
+    flavorBlindMatrix_induction
+      (p := fun r : ℝ → ℝ => IntervalIntegrable (fun z => r z * χ z) volume 0 1)
+      (by simp) (intervalIntegrable_pqq_regular_mul c hχ.of_div_id)
+      (intervalIntegrable_pqg_regular_mul c hχ.of_div_id) (intervalIntegrable_pgq_regular_mul c hχ)
+      (intervalIntegrable_pgg_regular_mul c hχ) s t
+  rw [loKernelMatrix_def]
+  exact flavorBlindMatrix_pairing_apply_sub s t (hreg hφ) (hreg hψ) hplus
+
+/-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
+`0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
+the convolution converges; the remaining integrals then converge as well. -/
+theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1)
+    (hf : IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1)
+    (hg : IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction g x z - g x)) volume 0 1) :
+    loKernelMatrix c s t
+        (Convolution.mellinTestFunction f x - Convolution.mellinTestFunction g x) =
+      loKernelMatrix c s t (Convolution.mellinTestFunction f x) -
+        loKernelMatrix c s t (Convolution.mellinTestFunction g x) := by
+  rw [← Convolution.mellinTestFunction_one f hx.2] at hf
+  rw [← Convolution.mellinTestFunction_one g hx.2] at hg
+  exact loKernelMatrix_apply_sub c s t
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hf))
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
 density into one with a convergent Mellin transform at an index `N` at which the regular parts and
@@ -530,6 +646,48 @@ theorem IsDGLAPGeneratorLogScaleEquation.deriv_eq {C : Matrix ι ι CoefficientF
     (i : ι) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (τ : ℝ) :
     deriv (fun s => f i x (Real.exp s)) τ = dglapGeneratorRhsLogScale C αs f i x τ :=
   (hf.hasDerivAt i hx τ).deriv
+
+/-- **The difference of two solutions is a solution.** If `f` and `g` solve the generator equation
+of the same matrix `C` with the same coupling, then so does `f - g`, provided that every entry of
+`C` is subtractive on the test functions of `f` and `g`, at every `0 < x ≤ 1` and every scale.
+Coefficient functionals are not linear on all test functions, because the integrals defining them
+need not converge; for the leading-order kernels the condition is supplied by
+`loKernelMatrix_apply_mellinTestFunction_sub`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.sub {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {f g : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f)
+    (hg : IsDGLAPGeneratorLogScaleEquation C αs g)
+    (hC : ∀ i j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
+      C i j (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x -
+          Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x) =
+        C i j (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x) -
+          C i j (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x)) :
+    IsDGLAPGeneratorLogScaleEquation C αs (f - g) := by
+  intro i x hx τ
+  convert (hf.hasDerivAt i hx τ).sub (hg.hasDerivAt i hx τ) using 1
+  simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
+    CoefficientFunctional.convolve_def, Pi.sub_apply, Convolution.mellinTestFunction_sub]
+  rw [← mul_sub, ← Finset.sum_sub_distrib]
+  exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j x hx τ)
+
+/-- **The difference of two leading-order solutions is a solution.** If `f` and `g` solve the
+generator equation of the leading-order kernels with the same coupling, then so does `f - g`,
+provided that the integral of the plus distribution `[1 / (1 - z)]₊` in the convolution converges
+for both families, at every `0 < x ≤ 1` and every scale; the remaining integrals then converge as
+well. -/
+theorem IsDGLAPGeneratorLogScaleEquation.sub_of_loKernelMatrix {Flavor : Type} [Fintype Flavor]
+    [DecidableEq Flavor] (c : ColorFactors) {αs : RunningCoupling}
+    {f g : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
+    (hg : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs g)
+    (hfi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x z - f j x (Real.exp τ)))
+      volume 0 1)
+    (hgi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x z - g j x (Real.exp τ)))
+      volume 0 1) :
+    IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs (f - g) :=
+  hf.sub hg fun i j x hx τ =>
+    loKernelMatrix_apply_mellinTestFunction_sub c i j hx (hfi j x hx τ) (hgi j x hx τ)
 
 /-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
 equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly

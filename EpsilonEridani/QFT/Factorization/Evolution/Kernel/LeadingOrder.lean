@@ -52,9 +52,9 @@ what makes the second momentum identity hold.
   as `C_F [(1 + z²)/(1 - z)]₊` on test functions.
 * `pairing_pgg`: `P_gg` is `2 C_A [z [1/(1-z)]₊ + (1-z)/z + z (1-z)]` plus its delta term.
 * `intervalIntegrable_pqq_regular_mul`, `intervalIntegrable_pgq_regular_mul`,
-  `intervalIntegrable_pqgSinglet_regular_mul`, `intervalIntegrable_pgg_regular_mul`: the test
-  functions against which the regular parts of `P_qq`, `P_gq`, `2 n_f P_qg` and `P_gg` are
-  integrable.
+  `intervalIntegrable_pqg_regular_mul`, `intervalIntegrable_pqgSinglet_regular_mul`,
+  `intervalIntegrable_pgg_regular_mul`: the test functions against which the regular parts of
+  `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable.
 * `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
   `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
   integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
@@ -246,13 +246,19 @@ theorem intervalIntegrable_pgq_regular_mul {φ : ℝ → ℝ}
   (hφ.continuousOn_mul (g := fun z => c.cF * (1 + (1 - z) ^ 2)) (by fun_prop)).congr
     fun z _ => by simp only [pgq_regular]; ring
 
-/-- The regular part `2 n_f T_F (z² + (1 - z)²)` of `2 n_f P_qg` is continuous, hence bounded on
-`[0, 1]`, so it is integrable against every function integrable on `[0, 1]`. -/
+/-- The regular part `T_F (z² + (1 - z)²)` of `P_qg` is continuous, hence bounded on `[0, 1]`, so
+it is integrable against every function integrable on `[0, 1]`. -/
+theorem intervalIntegrable_pqg_regular_mul {φ : ℝ → ℝ} (hφ : IntervalIntegrable φ volume 0 1) :
+    IntervalIntegrable (fun z => (pqg c).regular z * φ z) volume 0 1 :=
+  hφ.continuousOn_mul (continuous_pqg_regular c).continuousOn
+
+/-- The regular part `2 n_f T_F (z² + (1 - z)²)` of `2 n_f P_qg` is, like that of `P_qg`,
+integrable against every function integrable on `[0, 1]`. -/
 theorem intervalIntegrable_pqgSinglet_regular_mul {φ : ℝ → ℝ}
     (hφ : IntervalIntegrable φ volume 0 1) :
     IntervalIntegrable (fun z => (pqgSinglet c).regular z * φ z) volume 0 1 := by
-  simpa only [pqgSinglet_regular] using
-    hφ.continuousOn_mul (g := fun z => 2 * c.nF * c.tF * (z ^ 2 + (1 - z) ^ 2)) (by fun_prop)
+  simpa only [pqgSinglet_def, KernelForm.smul_regular, mul_assoc] using
+    (intervalIntegrable_pqg_regular_mul c hφ).const_mul (2 * c.nF)
 
 /-- The regular part `2 C_A (-1 + (1 - z) / z + z (1 - z))` of `P_gg` is integrable against every
 `φ` for which `φ z / z` is integrable on `[0, 1]`. -/

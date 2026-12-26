@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
+import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
 import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
@@ -85,10 +86,15 @@ fraction, which holds both, and relates it to the function-valued kernels of
   they are homogeneous on arbitrary test functions.
 * `Convolution.mellinTestFunction_mul`: dilation of the test function, for `0 < z`,
   `mellinTestFunction f x (z * w) = z⁻¹ * mellinTestFunction f (x / z) w`.
+  `Convolution.mellinTestFunction_const_mul_comp_mul`: for a density `f` on `(0, a]`, the test
+  function of the rescaled density `y ↦ b * f (a * y)` in terms of `f`.
+  `Convolution.mellinTestFunction_sub`: the test function is subtractive in the density.
   `Convolution.mellinTestFunction_sum`: the test function is additive in the density, so
   `CoefficientFunctional.convolve_finsetSum_right`: the convolution with a functional additive on
   an additive submonoid of test functions containing those of the summands is additive in the
   density.
+* `Convolution.intervalIntegrable_mellinTestFunction_div`: if the test function of a density at
+  `0 < x` is integrable on `[0, 1]`, then so is the test function divided by `z`.
 * `CoefficientFunctional.apply_zero_of_smul`: a positively homogeneous functional vanishes on the
   zero test function.
 * `CoefficientFunctional.tendsto_ofRegular_pow`: the moments `∫₀¹ K z zⁿ dz` of an integrable
@@ -219,6 +225,32 @@ theorem mellinTestFunction_mul (f : ℝ → ℝ) (x : ℝ) {z : ℝ} (hz : 0 < z
     ring
   · rw [mul_zero]
 
+/-- **Dilation of the density.** If `f` vanishes outside `(0, a]`, the density `y ↦ b * f (a * y)`
+vanishes outside `(0, 1]`, and its test function at `0 < x` is `z ↦ b * (f (a * x / z) / z)`. The
+condition `x ≤ z` in the test function is then automatic. For `a = b = 1` this is the test function
+of a density on `(0, 1]` itself. -/
+theorem mellinTestFunction_const_mul_comp_mul {f : ℝ → ℝ} {a : ℝ} (ha : 0 < a)
+    (hf : ∀ y, y ∉ Ioc 0 a → f y = 0) (b : ℝ) {x : ℝ} (hx : 0 < x) :
+    mellinTestFunction (fun y => b * f (a * y)) x = b • fun z => f (a * x / z) / z := by
+  funext z
+  simp only [Pi.smul_apply, smul_eq_mul, mellinTestFunction_eq_ite]
+  split_ifs with h
+  · rw [mul_div_assoc a x z, mul_div_assoc]
+  · -- For `z < x` the argument `a * x / z` is outside the support `(0, a]`.
+    rw [hf _ (div_notMem_Ioc_of_mul_lt (mul_pos ha hx) (mul_lt_mul_of_pos_left (not_le.mp h) ha)),
+      zero_div, mul_zero]
+
+/-- The test function of the collinear convolution is subtractive in the density. -/
+@[simp]
+theorem mellinTestFunction_sub (f g : ℝ → ℝ) (x : ℝ) :
+    mellinTestFunction (fun y => f y - g y) x =
+      mellinTestFunction f x - mellinTestFunction g x := by
+  funext z
+  simp only [mellinTestFunction_eq_ite, Pi.sub_apply]
+  split_ifs
+  · exact sub_div _ _ z
+  · exact (sub_zero 0).symm
+
 /-- The test function of the collinear convolution is additive in the density, for finite
 sums. -/
 theorem mellinTestFunction_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ) (x : ℝ) :
@@ -237,6 +269,19 @@ theorem measurable_mellinTestFunction {f : ℝ → ℝ} (hf : Measurable f) :
   simp only [mellinTestFunction_eq_ite]
   exact Measurable.ite (measurableSet_le measurable_fst measurable_snd)
     ((hf.comp (measurable_fst.div measurable_snd)).div measurable_snd) measurable_const
+
+/-- If the test function of a density at `0 < x` is integrable on `[0, 1]`, then so is the test
+function divided by `z`: it vanishes below `x`, away from the singularity of `1 / z`. -/
+theorem intervalIntegrable_mellinTestFunction_div {f : ℝ → ℝ} {x : ℝ} (hx : 0 < x)
+    (hφ : IntervalIntegrable (mellinTestFunction f x) volume 0 1) :
+    IntervalIntegrable (fun z => mellinTestFunction f x z / z) volume 0 1 := by
+  -- On the support `x ≤ z` of the test function, `1 / z` is the continuous `1 / max x z`.
+  have hc : ContinuousOn (fun z : ℝ => (max x z)⁻¹) (uIcc 0 1) :=
+    (Continuous.inv₀ (by fun_prop) fun z => (lt_max_of_lt_left hx).ne').continuousOn
+  refine (hφ.continuousOn_mul hc).congr fun z _ => ?_
+  rcases le_or_gt x z with hxz | hzx
+  · simp only [max_eq_right hxz, div_eq_inv_mul]
+  · simp only [mellinTestFunction_of_lt f hzx, mul_zero, zero_div]
 
 /-- On the unit interval, the test function of the collinear convolution at a point `z` of
 `(0, 1]`, as a function of `x`, is the dilation `x ↦ z⁻¹ f (x / z)` of the density truncated to

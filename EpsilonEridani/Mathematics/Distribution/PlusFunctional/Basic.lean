@@ -330,6 +330,15 @@ theorem plusFunctional_add_right {K φ ψ : ℝ → ℝ}
   ext z
   ring
 
+/-- A plus functional is subtractive in the test function, provided both integrands converge. -/
+theorem plusFunctional_sub_right {K φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => K z * (φ z - φ 1)) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => K z * (ψ z - ψ 1)) volume 0 1) :
+    plusFunctional K (φ - ψ) = plusFunctional K φ - plusFunctional K ψ := by
+  simp only [plusFunctional, ← intervalIntegral.integral_sub hφ hψ, Pi.sub_apply]
+  congr 1 with z
+  ring
+
 /-- The plus functional commutes with finite sums of test functions whose subtracted
 integrands are integrable. -/
 theorem plusFunctional_finsetSum_right {ι : Type*} {s : Finset ι} {K : ℝ → ℝ}
@@ -358,6 +367,14 @@ theorem plusOneMinus_add {φ ψ : ℝ → ℝ}
     (hψ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     plusOneMinus (fun z => φ z + ψ z) = plusOneMinus φ + plusOneMinus ψ :=
   plusFunctional_add_right hφ hψ
+
+/-- The pairing with `[1 / (1 - z)]₊` is subtractive in the test function, provided both
+integrands converge. -/
+theorem plusOneMinus_sub {φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    plusOneMinus (φ - ψ) = plusOneMinus φ - plusOneMinus ψ :=
+  plusFunctional_sub_right hφ hψ
 
 /-- **The multiplication identity.** Multiplying the test function by `g` moves the plus
 prescription onto `g 1` and leaves an ordinary integral:

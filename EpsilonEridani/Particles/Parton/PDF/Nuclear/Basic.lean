@@ -46,6 +46,10 @@ in `(0, 1]`, and the two round trips are the identity.
 * `NuclearPdf.perNucleus`: the per-nucleus densities `A² f_i^A(A x_A, Q²)`.
 * `NuclearPdf.ofPerNucleus`: the per-nucleon densities determined by per-nucleus densities
   supported in `(0, 1]`.
+* `NuclearPdf.ofFreeNucleon`: the free-nucleon densities, extended by zero to `(0, A]`, as
+  per-nucleon densities of a nucleus.
+* `Sub (NuclearPdf nuc Flavor)`: the difference of two families of densities of the same nucleus,
+  with `NuclearPdf.perNucleon_sub` and `NuclearPdf.perNucleus_sub` for its two conventions.
 
 ## Main statements
 
@@ -57,6 +61,9 @@ in `(0, 1]`, and the two round trips are the identity.
   in terms of the per-nucleon moment integrals over `(0, A]`.
 * `NuclearPdf.mellinMoment_zero_perNucleus`, `NuclearPdf.mellinMoment_one_perNucleus`: the
   number and momentum moments in the two conventions.
+* `NuclearPdf.perNucleus_ofFreeNucleon_of_massNumber_eq_one`,
+  `NuclearPdf.perNucleus_ofFreeNucleon_proton`: for `A = 1` the per-nucleus densities of
+  `ofFreeNucleon` are the free-nucleon densities.
 * `NuclearPdf.perNucleus_eq_perNucleon_of_massNumber_eq_one`: for a free nucleon the two
   conventions coincide.
 
@@ -171,6 +178,57 @@ theorem perNucleus_injective :
 @[simp]
 theorem perNucleus_inj {g : NuclearPdf nuc Flavor} : f.perNucleus = g.perNucleus ↔ f = g :=
   perNucleus_injective.eq_iff
+
+/-! ### The free nucleon in the variables of a nucleus, and differences of densities -/
+
+/-- The free-nucleon densities `fN`, vanishing outside `(0, 1]`, read as per-nucleon densities of
+the nucleus `nuc`, zero for `1 < x ≤ A`. This is the reference against which the modification of
+the densities of `nuc` is measured. -/
+def ofFreeNucleon (nuc : Nucleus) (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) : NuclearPdf nuc Flavor where
+  perNucleon := fN
+  perNucleon_eq_zero_of_notMem i x Q2 hx :=
+    hfN i x Q2 fun h => hx ⟨h.1, h.2.trans nuc.one_le_cast_massNumber⟩
+
+@[simp]
+lemma ofFreeNucleon_perNucleon (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon nuc fN hfN).perNucleon = fN :=
+  (rfl)
+
+/-- For a nucleus with `A = 1` the free-nucleon densities are also the per-nucleus ones. A
+free nucleon is thereby an instance of every statement about nuclei. -/
+theorem perNucleus_ofFreeNucleon_of_massNumber_eq_one (h : nuc.massNumber = 1) (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon nuc fN hfN).perNucleus = fN := by
+  rw [perNucleus_eq_perNucleon_of_massNumber_eq_one _ h, ofFreeNucleon_perNucleon]
+
+/-- The per-nucleus densities of the proton, taken as the free nucleon, are the free-nucleon
+ones. -/
+@[simp]
+theorem perNucleus_ofFreeNucleon_proton (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon Nucleus.proton fN hfN).perNucleus = fN :=
+  perNucleus_ofFreeNucleon_of_massNumber_eq_one Nucleus.proton_massNumber fN hfN
+
+/-- The difference of two families of densities of the same nucleus. With the free nucleon as
+subtrahend, `f - ofFreeNucleon nuc fN hfN` is the nuclear modification `δf_i^A = f_i^A - f_i^N`. -/
+instance : Sub (NuclearPdf nuc Flavor) where
+  sub f g :=
+    { perNucleon := f.perNucleon - g.perNucleon
+      perNucleon_eq_zero_of_notMem := fun i x Q2 hx => by
+        simp [f.perNucleon_eq_zero_of_notMem i x Q2 hx, g.perNucleon_eq_zero_of_notMem i x Q2 hx] }
+
+@[simp]
+lemma perNucleon_sub (f g : NuclearPdf nuc Flavor) :
+    (f - g).perNucleon = f.perNucleon - g.perNucleon :=
+  (rfl)
+
+@[simp]
+lemma perNucleus_sub (f g : NuclearPdf nuc Flavor) :
+    (f - g).perNucleus = f.perNucleus - g.perNucleus := by
+  funext i xA Q2
+  simp [mul_sub]
 
 /-! ### The rescaling lemma -/
 

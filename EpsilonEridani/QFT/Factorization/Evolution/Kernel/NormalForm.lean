@@ -94,6 +94,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.dependsOn_pairing`, `KernelForm.pairing_apply_smul`: the pairing depends only on
   the values of the test function on `(0, 1]` and is homogeneous in it, as the scheme-change
   theorems of `EpsilonEridani.QFT.Factorization.Theorems.Framework.SchemeChange` require.
+* `KernelForm.pairing_apply_sub`: the pairing is subtractive in the test function where its
+  integrals converge.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
 * `KernelForm.pairing_eq_integral_of_apply_one_eq_zero`: on a test function vanishing at `z = 1`
@@ -202,6 +204,24 @@ theorem pairing_apply_smul (P : KernelForm) (c : ℝ) (φ : ℝ → ℝ) :
   rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, CoefficientFunctional.ofRegular_apply_smul,
     plusOneMinus_apply_smul, CoefficientFunctional.deltaAtOne_apply_smul]
+  ring
+
+/-- A kernel in normal form is subtractive on test functions against which its regular part is
+integrable, provided that it has no plus part or the integrands of both test functions against
+`[1 / (1 - z)]₊` converge. -/
+theorem pairing_apply_sub (P : KernelForm) {φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => P.regular z * ψ z) volume 0 1)
+    (hplus : P.plusCoeff = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    P.pairing (φ - ψ) = P.pairing φ - P.pairing ψ := by
+  have h : P.plusCoeff * plusOneMinus (φ - ψ) =
+      P.plusCoeff * plusOneMinus φ - P.plusCoeff * plusOneMinus ψ := by
+    rcases hplus with h0 | ⟨hφ', hψ'⟩
+    · simp only [h0, zero_mul, sub_zero]
+    · rw [plusOneMinus_sub hφ' hψ', mul_sub]
+  simp only [pairing_def, h, Pi.sub_apply, mul_sub, intervalIntegral.integral_sub hφ hψ]
   ring
 
 /-- The Mellin moment `M[P](N) = ⟨P, z ^ (N - 1)⟩` of a kernel, at a real index `N`. Quark
