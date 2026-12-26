@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 
 /-!
 # Regularity of GTMD correlators
@@ -92,22 +93,19 @@ theorem clm_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜
 
 /-- Every entry of a regular GTMD helicity matrix is regular. -/
 theorem matrix_apply {ι κ : Type*} [Fintype ι] [Fintype κ] {W : Kinematics → Matrix ι κ ℂ}
-    (h : Regularity W) (i : ι) (j : κ) : Regularity (fun K => W K i j) := by
-  let row : Matrix ι κ ℂ →L[ℂ] (κ → ℂ) := ContinuousLinearMap.proj i
-  let entry : (κ → ℂ) →L[ℂ] ℂ := ContinuousLinearMap.proj j
-  have hcomp : (entry.comp row) ∘ W = fun K => W K i j := by
-    funext K
-    rw [Function.comp_apply]
-    calc
-      _ = entry (row (W K)) := ContinuousLinearMap.comp_apply entry row (W K)
-      _ = entry (W K i) := congrArg entry (ContinuousLinearMap.proj_apply i (W K))
-      _ = W K i j := ContinuousLinearMap.proj_apply j (W K i)
-  rw [← hcomp]
-  exact h.clm_comp (entry.comp row)
+    (h : Regularity W) (i : ι) (j : κ) : Regularity (fun K => W K i j) :=
+  h.clm_comp (Matrix.entryContinuousLinearMap ℂ ℂ i j)
 
 end Regularity
 
-/-- The physical conditions on a GTMD helicity matrix for a self-adjoint spin insertion. -/
+/-- Longitudinal support and the exchange law are hypotheses on an abstract GTMD helicity-matrix
+family `W`. Both remain to be established for `GTMD.regularQuarkCorrelatorMatrix`.
+
+The operator-level counterpart of the exchange law is
+`GTMD.regularQuarkCorrelatorMatrix_swap_ofMomenta`. To obtain the family-level law from it requires
+the frame `transversePart (p + p') = 0`, a self-adjoint insertion `chiralAdjoint A = A`, and
+hadron states indexed by momentum so that exchanging the states evaluates the same family at
+the reversed kinematics. -/
 structure IsHermitianCorrelator {ι : Type*} (W : Kinematics → Matrix ι ι ℂ) : Prop where
   /-- At physical skewness, the correlator vanishes outside the quark and antiquark range. -/
   supportX : ∀ K, |K.skewness| < 1 → 1 < |K.x| → W K = 0
@@ -118,26 +116,33 @@ namespace IsHermitianCorrelator
 
 variable {ι : Type*} {W : Kinematics → Matrix ι ι ℂ}
 
-/-- At physical skewness, exchanging the hadrons conjugates a helicity-diagonal entry. -/
-theorem diagonal_reverse (h : IsHermitianCorrelator W) {K : Kinematics}
-    (hξ : |K.skewness| < 1) (i : ι) :
-    W K.reverse i i = conj (W K i i) := by
+/-- The exchange law extends to all longitudinal fractions at physical skewness by support. -/
+theorem reverse_eq_conjTranspose_of_abs_skewness_lt_one (h : IsHermitianCorrelator W)
+    {K : Kinematics} (hξ : |K.skewness| < 1) : W K.reverse = (W K)ᴴ := by
   by_cases hx : |K.x| ≤ 1
-  · rw [h.reverse_eq_conjTranspose K ⟨hx, hξ⟩, Matrix.conjTranspose_apply, starRingEnd_apply]
+  · exact h.reverse_eq_conjTranspose K ⟨hx, hξ⟩
   · have hx' : 1 < |K.x| := lt_of_not_ge hx
     rw [h.supportX K hξ hx', h.supportX K.reverse (by simpa using hξ) (by simpa using hx')]
     simp
 
+/-- At physical skewness, exchange conjugates the entry with the helicity indices interchanged. -/
+theorem reverse_apply_eq_conj (h : IsHermitianCorrelator W) {K : Kinematics}
+    (hξ : |K.skewness| < 1) (i j : ι) : W K.reverse i j = conj (W K j i) := by
+  rw [h.reverse_eq_conjTranspose_of_abs_skewness_lt_one hξ, Matrix.conjTranspose_apply,
+    starRingEnd_apply]
+
+/-- At physical skewness, exchanging the hadrons conjugates a helicity-diagonal entry. -/
+theorem reverse_apply_self_eq_conj (h : IsHermitianCorrelator W) {K : Kinematics}
+    (hξ : |K.skewness| < 1) (i : ι) : W K.reverse i i = conj (W K i i) :=
+  h.reverse_apply_eq_conj hξ i i
+
 /-- At zero skewness and zero transverse transfer the helicity matrix is Hermitian. -/
 theorem isHermitian_forward (h : IsHermitianCorrelator W) {x : ℝ} (kT : Transverse) :
     (W ⟨x, 0, kT, 0⟩).IsHermitian := by
-  by_cases hx : |x| ≤ 1
-  · have hK : (⟨x, 0, kT, 0⟩ : Kinematics).IsPhysical := ⟨hx, by simp⟩
-    have hr : (⟨x, 0, kT, 0⟩ : Kinematics).reverse = ⟨x, 0, kT, 0⟩ := by
-      ext <;> simp
-    rw [Matrix.IsHermitian, ← h.reverse_eq_conjTranspose _ hK, hr]
-  · rw [h.supportX ⟨x, 0, kT, 0⟩ (by simp) (lt_of_not_ge hx)]
-    exact Matrix.isHermitian_zero
+  have hr : (⟨x, 0, kT, 0⟩ : Kinematics).reverse = ⟨x, 0, kT, 0⟩ := by
+    ext <;> simp
+  rw [Matrix.IsHermitian,
+    ← h.reverse_eq_conjTranspose_of_abs_skewness_lt_one (K := ⟨x, 0, kT, 0⟩) (by simp), hr]
 
 end IsHermitianCorrelator
 

@@ -29,6 +29,9 @@ transform `q ↦ 𝓕 F (-q)`. The reflection arises because `TauCeti.fourierAto
   the `L¹` Bochner criterion with the inversion clause;
   `TauCeti.continuous_and_posSemidef_iff_fourier_nonneg_and_fourierInv_fourier_eq` is the same
   with positive definiteness stated through the subtraction kernel.
+* `EpsilonEridani.isPositiveDefiniteSub_iff_fourier_nonneg_and_fourierInv_fourier_eq` and
+  `EpsilonEridani.posSemidef_iff_fourier_nonneg_and_fourierInv_fourier_eq` take continuity only
+  at the origin as a hypothesis.
 * `TauCeti.bochnerMeasure_eq_withDensity_re_fourier_neg`: the density of the Bochner measure of an
   integrable, continuous, positive-definite function.
 
@@ -99,3 +102,32 @@ theorem bochnerMeasure_eq_withDensity_re_fourier_neg (hint : Integrable F)
   rw [hdens, integral_fourierAtom_withDensity_re_fourierInv _ hpd.posSemidef hint hcont]
 
 end TauCeti
+
+namespace EpsilonEridani
+
+open TauCeti
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] {F : V → ℂ}
+
+/-- For an integrable function continuous at the origin, positive definiteness is equivalent to
+a non-negative Fourier transform with inverse Fourier transform equal to the function. Positive
+definiteness promotes continuity at the origin to continuity everywhere by
+`TauCeti.IsPositiveDefiniteSub.continuous_of_continuousAt_zero`. -/
+theorem isPositiveDefiniteSub_iff_fourier_nonneg_and_fourierInv_fourier_eq
+    (hint : Integrable F) (h0 : ContinuousAt F 0) :
+    IsPositiveDefiniteSub F ↔ (∀ ξ, 0 ≤ 𝓕 F ξ) ∧ 𝓕⁻ (𝓕 F) = F := by
+  rw [← continuous_and_isPositiveDefiniteSub_iff_fourier_nonneg_and_fourierInv_fourier_eq hint]
+  exact ⟨fun hpd => ⟨hpd.continuous_of_continuousAt_zero h0, hpd⟩, And.right⟩
+
+/-- For an integrable function continuous at the origin, positive semidefiniteness of the
+subtraction kernel is equivalent to a non-negative Fourier transform with inverse Fourier
+transform equal to the function. -/
+theorem posSemidef_iff_fourier_nonneg_and_fourierInv_fourier_eq
+    (hint : Integrable F) (h0 : ContinuousAt F 0) :
+    (Matrix.PosSemidef fun a b : V => F (a - b)) ↔
+      (∀ ξ, 0 ≤ 𝓕 F ξ) ∧ 𝓕⁻ (𝓕 F) = F :=
+  isPositiveDefiniteSub_iff_posSemidef.symm.trans
+    (isPositiveDefiniteSub_iff_fourier_nonneg_and_fourierInv_fourier_eq hint h0)
+
+end EpsilonEridani
