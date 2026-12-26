@@ -123,8 +123,8 @@ theorem mem_tailSupport_electronMethod_iff
   · exact hy.symm
 
 /-- For `x > 0` and `Q² > 0`, the electron-method tail reaches `(x, Q²)` exactly when
-`x ≤ 1` and the unique required photon energy and angular contraction are allowed.
-The required photon contraction is `u = a - Q²/(2x)`. The test is independent of which
+`x ≤ 1` and the required photon contraction satisfies the cutoff and angular bounds.
+That contraction is `u = p·ℓ = a - Q²/(2x)`. The test is independent of which
 lepton line radiates. -/
 @[simp↓]
 theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
