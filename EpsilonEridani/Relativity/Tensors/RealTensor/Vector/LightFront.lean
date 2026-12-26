@@ -837,6 +837,14 @@ theorem transverseIsometryMatrix_symm (R : E² ≃ₗᵢ[ℝ] E²) :
   rw [← transverseIsometryMatrix_trans, LinearIsometryEquiv.self_trans_symm,
     transverseIsometryMatrix_refl]
 
+open scoped Matrix in
+/-- The Cartesian matrix of a reflection is symmetric. -/
+@[simp]
+theorem transpose_transverseIsometryMatrix_reflection (K : Submodule ℝ E²)
+    [K.HasOrthogonalProjection] :
+    (transverseIsometryMatrix K.reflection)ᵀ = transverseIsometryMatrix K.reflection := by
+  rw [← transverseIsometryMatrix_symm, Submodule.reflection_symm]
+
 /-- The determinant of the complex Cartesian matrix is the real isometry determinant. -/
 @[simp]
 theorem det_transverseIsometryMatrix (R : E² ≃ₗᵢ[ℝ] E²) :
@@ -857,6 +865,12 @@ def transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) : Lorentz.Vector 3 ≃ₗ[�
 lemma transverseIsometry_apply (R : E² ≃ₗᵢ[ℝ] E²) (p : Lorentz.Vector 3) :
     transverseIsometry R p =
       ofLightFront (plusComponent p) (minusComponent p) (R (transversePart p)) := (rfl)
+
+/-- In light-front components a transverse isometry acts on the transverse part alone. -/
+@[simp]
+lemma transverseIsometry_ofLightFront (R : E² ≃ₗᵢ[ℝ] E²) (a b : ℝ) (kT : E²) :
+    transverseIsometry R (ofLightFront a b kT) = ofLightFront a b (R kT) := by
+  simp [transverseIsometry_apply]
 
 @[simp]
 lemma plusComponent_transverseIsometry (R : E² ≃ₗᵢ[ℝ] E²) (p : Lorentz.Vector 3) :

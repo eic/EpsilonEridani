@@ -33,11 +33,6 @@ family to itself through a matrix `s`, the helicity matrix obeys
 at the same momentum fractions
 (`conjTranspose_mul_regularQuarkGluonQuarkCorrelatorMatrix_mul`).
 
-## Main definitions
-
-* `HigherTwist.regularQuarkGluonQuarkCorrelatorMatrix`: the correlator as a matrix in the external
-  states.
-
 ## Main results
 
 * `HigherTwist.quarkGluonQuarkTrilocal_transverseIsometry`: covariance of the trilocal along every
@@ -70,56 +65,6 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* C ≃ₗᵢ[ℂ] C)
   (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C)
   (A : Module.End ℂ Dirac) (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (f : Flavor)
-
-/-! ### The helicity matrix -/
-
-section Matrix
-
-variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p : Lorentz.Vector}
-  {ι : Type*} (i : Fin 2) (us : ι → MomentumEigenstate T p)
-
-/-- The forward quark-gluon-quark correlator as a matrix in a family of states of momentum `p`,
-the bra labelling the rows and the ket the columns. For the two helicity states of a nucleon this
-is its spin dependence. -/
-def regularQuarkGluonQuarkCorrelatorMatrix
-    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
-    (x₁ x₂ : ℝ) : Matrix ι ι ℂ :=
-  Matrix.of fun a b => regularQuarkGluonQuarkCorrelator W ρ ψ A F f i (us a) (us b) (h a b) x₁ x₂
-
-@[simp]
-theorem regularQuarkGluonQuarkCorrelatorMatrix_apply
-    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
-    (x₁ x₂ : ℝ) (a b : ι) :
-    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ a b =
-      regularQuarkGluonQuarkCorrelator W ρ ψ A F f i (us a) (us b) (h a b) x₁ x₂ := (rfl)
-
-/-- The helicity matrix is additive in the spin insertion. -/
-theorem regularQuarkGluonQuarkCorrelatorMatrix_add_spin (A' : Module.End ℂ Dirac)
-    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
-    (h' : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A' F f i (us a) (us b)))
-    (x₁ x₂ : ℝ) :
-    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (A + A') F f i us
-        (fun a b => integrable_quarkGluonQuarkLightConeProfile_add_spin W ρ ψ A F f i (us a) (us b)
-          (h a b) A' (h' a b)) x₁ x₂ =
-      regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ +
-        regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A' F f i us h' x₁ x₂ := by
-  ext a b
-  exact regularQuarkGluonQuarkCorrelator_add_spin W ρ ψ A F f i (us a) (us b) (h a b) A' (h' a b)
-    x₁ x₂
-
-/-- Rescaling the spin insertion rescales the helicity matrix. -/
-@[simp]
-theorem regularQuarkGluonQuarkCorrelatorMatrix_smul_spin (z : ℂ)
-    (h : ∀ a b, Integrable (quarkGluonQuarkLightConeProfile W ρ ψ A F f i (us a) (us b)))
-    (x₁ x₂ : ℝ) :
-    regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ (z • A) F f i us
-        (fun a b => integrable_quarkGluonQuarkLightConeProfile_smul_spin W ρ ψ A F f i (us a) (us b)
-          (h a b) z) x₁ x₂ =
-      z • regularQuarkGluonQuarkCorrelatorMatrix W ρ ψ A F f i us h x₁ x₂ := by
-  ext a b
-  exact regularQuarkGluonQuarkCorrelator_smul_spin W ρ ψ A F f i (us a) (us b) (h a b) z x₁ x₂
-
-end Matrix
 
 /-! ### Transverse isometries -/
 
@@ -177,12 +122,10 @@ theorem sum_conj_mul_mul_quarkGluonQuarkLightConeProfile (a b : ι) (l : ℝ × 
       ∑ j, transverseIsometryMatrix R i j *
         quarkGluonQuarkLightConeProfile W ρ ψ (chiralAdjoint S * (A * S)) F f j (us a) (us b)
           l := by
-  have hn : transverseIsometry R (ofLightFront 0 1 0) = ofLightFront 0 1 0 := by
-    simp [transverseIsometry_apply]
   have key := quarkGluonQuarkTrilocal_transverseIsometry ρ A f R U S κ θ hρ hW hψ .straight
     .straight (ofLightFront 0 1 0) 0 (l.1 • ofLightFront 0 1 0) (l.2 • ofLightFront 0 1 0)
     (b := 0) (i := i) (by simpa only [map_zero] using hF) (us a).val (us b).val
-  simp only [map_smul, map_zero, hn, hU] at key
+  simp only [map_smul, map_zero, transverseIsometry_ofLightFront, hU] at key
   simp only [quarkGluonQuarkLightConeProfile_def]
   rw [← key]
   simp only [quarkGluonQuarkTrilocal_def]

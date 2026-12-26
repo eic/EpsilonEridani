@@ -71,6 +71,8 @@ by a transverse vector, and `γ⁻` have no leading-twist part.
   the two directions of a transverse basis form a basis of the leading-twist structures. The
   independence rests on that of `1`, `γ⁵`, `/t₁ γ⁵` and `/t₂ γ⁵` on the good spinors
   (`LightConeBasis.linearIndependent_goodProjector_mul_one_gamma5_gammaMatrix_mul_gamma5_pair`).
+* `exists_leadingTwistPart_minkowskiAxis_two_eq`: the expansion of the leading-twist part of a Dirac
+  structure in these structures, in light-front components along the `z`-axis.
 * `spaceTimeReflectionSpin_mul_chiralConj_leadingTwistProjections_mul`: under the space-time
   reflection `Γ ↦ S Γ* S` (`EpsilonEridani.spaceTimeReflectionSpin`), `γ⁺` is fixed and `γ⁺γ⁵`,
   `iσ^{t₁+}γ⁵`, `iσ^{t₂+}γ⁵` change sign.
@@ -93,6 +95,7 @@ namespace EpsilonEridani.Particles.Parton.GTMD
 open Fermion Fermion.Dirac Module LinearMap LinearMap.BilinForm LinearMap.BilinForm.LightConeBasis
   Complex
 open Lorentz.Vector (minkowskiProduct)
+open EpsilonEridani.LightFront (ofLightFront ofLightFront_inl ofLightFront_inr_two)
 open scoped Lorentz.Vector
 
 variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
@@ -329,6 +332,32 @@ theorem span_leadingTwistProjections_eq_range_leadingTwistPart {t₁ t₂ : Lore
       leadingTwistPart_I_smul_sigmaMatrix_mul_gamma5 L (L.mem_transverse_iff.1 ht₂).1]
   · rw [finrank_span_eq_card (linearIndependent_leadingTwistProjections L ht₁ ht₂ ht),
       finrank_range_leadingTwistPart_eq_four, Fintype.card_fin]
+
+/-- **Exhaustion along the `z`-axis.** In light-front components, with `n̂ = (0, 1, 0)` and `e_t`
+the transverse axes, the leading-twist part of every Dirac structure is a combination of `γ⁺`,
+`γ⁺γ⁵` and `iσ^{t+}γ⁵`. -/
+theorem exists_leadingTwistPart_minkowskiAxis_two_eq (Γ : Module.End ℂ Dirac) :
+    ∃ (v a : ℂ) (τ : Fin 2 → ℂ), leadingTwistPart (minkowskiAxis 2) Γ =
+      v • gammaMatrix (ofLightFront 0 1 0) + a • (gammaMatrix (ofLightFront 0 1 0) * gamma5) +
+        ∑ t, τ t • (I • sigmaMatrix (ofLightFront 0 0 (EuclideanSpace.single t 1))
+          (ofLightFront 0 1 0) * gamma5) := by
+  let e (t : Fin 2) : Lorentz.Vector := ofLightFront 0 0 (EuclideanSpace.single t 1)
+  have he (t : Fin 2) : e t ∈ (minkowskiAxis (2 : Fin 3)).transverse := by
+    rw [mem_transverse_minkowskiAxis_iff]
+    simp [e, ofLightFront_inl, ofLightFront_inr_two]
+  have hli : LinearIndependent ℝ ![e 0, e 1] := by
+    refine LinearIndependent.pair_iff.2 fun x y hxy => ?_
+    have hT := congrArg Lorentz.Vector.transversePart hxy
+    exact ⟨by simpa [e] using congrArg (· 0) hT, by simpa [e] using congrArg (· 1) hT⟩
+  have hΓ : leadingTwistPart (minkowskiAxis 2) Γ ∈
+      Submodule.span ℂ (Set.range (leadingTwistProjections (minkowskiAxis 2) (e 0) (e 1))) := by
+    rw [span_leadingTwistProjections_eq_range_leadingTwistPart _ (he 0) (he 1) hli]
+    exact LinearMap.mem_range_self _ _
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 hΓ
+  refine ⟨c 0, c 1, ![c 2, c 3], ?_⟩
+  rw [← hc]
+  simp [Fin.sum_univ_four, Fin.sum_univ_two, minkowskiAxis_two_nMinus_eq_ofLightFront, e,
+    add_assoc]
 
 /-- The leading-twist projections for a linearly independent pair of transverse vectors, as a
 basis of the leading-twist structures: the leading-twist part of a Dirac structure has unique
