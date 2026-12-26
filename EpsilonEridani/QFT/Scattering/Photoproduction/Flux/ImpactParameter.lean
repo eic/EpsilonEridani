@@ -146,6 +146,19 @@ theorem strictAntiOn_photonFluxImpact (hZ : s.charge ≠ 0) (hα : 0 < α) (hγ 
   have hC : 0 < s.charge ^ 2 * α * k / (π ^ 2 * s.gamma ^ 2) := by positivity
   exact mul_lt_mul_of_pos_left (pow_lt_pow_left₀ hlt (besselK_nonneg 1 _) two_ne_zero) hC
 
+/-- At nonnegative coupling the impact-parameter flux is antitone in the separation on `(0, ∞)`. For
+a charged source at positive coupling it is strictly so, `strictAntiOn_photonFluxImpact`. -/
+theorem antitoneOn_photonFluxImpact (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hk : 0 < k) :
+    AntitoneOn (fun bSep ↦ s.photonFluxImpact α bSep k) (Ioi 0) := by
+  intro a (ha : 0 < a) b (hb : 0 < b) hab
+  beta_reduce
+  rw [photonFluxImpact_eq_mul_besselK_one_sq, photonFluxImpact_eq_mul_besselK_one_sq]
+  have hle : besselK 1 (k * b / s.gamma) ≤ besselK 1 (k * a / s.gamma) :=
+    (strictAntiOn_besselK 1).antitoneOn (show 0 < k * a / s.gamma by positivity)
+      (show 0 < k * b / s.gamma by positivity) (by gcongr)
+  have := besselK_nonneg 1 (k * b / s.gamma)
+  gcongr
+
 /-- The impact-parameter flux is continuous in the separation on `(0, ∞)`. -/
 theorem continuousOn_photonFluxImpact :
     ContinuousOn (fun bSep ↦ s.photonFluxImpact α bSep k) (Ioi 0) := by
@@ -156,6 +169,13 @@ theorem continuousOn_photonFluxImpact :
   · simp only [hc, zero_mul, continuousAt_const]
   · exact (continuousAt_besselK_of_ne_zero 1 (mul_ne_zero hc hb.ne')).comp
       (continuous_const.mul continuous_id).continuousAt
+
+/-- The impact-parameter flux is jointly measurable in the separation and the photon energy. -/
+theorem measurable_photonFluxImpact :
+    Measurable fun p : ℝ × ℝ ↦ s.photonFluxImpact α p.1 p.2 := by
+  simp only [photonFluxImpact_eq_mul_besselK_one_sq]
+  have := measurable_besselK 1
+  fun_prop
 
 /-- **The impact-parameter flux is exponentially suppressed at large separation.** It is bounded
 by `exp (-(2 k bSep / γ))`, up to the algebraic prefactor `(1 + γ / (k bSep))²`, at the rate set by
