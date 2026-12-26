@@ -90,10 +90,11 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   normalised to `ψbar ψ = 2M`) exactly when the momentum form factors sum to one at `Q² = 0` and
   the non-conserved ones to zero
   (`SpinHalf.HasFormFactors.forall_sum_apply_eq_of_p_eq_pPrime_iff`, and at one forward
-  transition `SpinHalf.HasFormFactors.forall_sum_apply_eq_iff_of_p_eq_pPrime`). That the
-  coefficients depend on the transition only through `Q²`, that the four structures exhaust
-  what covariance, parity, time reversal and hermiticity allow, and the continuity, are assumed
-  and not proved here.
+  transition `SpinHalf.HasFormFactors.forall_sum_apply_eq_iff_of_p_eq_pPrime`). The
+  decomposition and the continuity are hypotheses here. That covariance, parity, time reversal and
+  hermiticity imply the decomposition, with coefficients that depend on the transition only through
+  `Q²`, is `SpinHalf.exists_formFactors` in
+  `EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Spin.Half.Existence`.
 * Uniqueness: `gffA` and `gffCbar` are determined at every `Q²`, `gffB` and `gffC` at every
   `Q² ≠ 0`, and by continuity everywhere (`SpinHalf.HasFormFactors.unique`). The values
   `gffB a 0` and `gffC a 0` — the part's anomalous gravitomagnetic moment and a quarter of its
@@ -595,7 +596,8 @@ spin-half decomposition with coefficients the values of `F` at `Q² = K.Q2`, and
 
 That the coefficients depend on the transition only through `Q²`, that the four structures
 exhaust the symmetric tensors allowed by covariance, parity, time reversal and hermiticity, and
-the continuity, are part of this assumption and are not derived here. The matrix elements fix
+the continuity, are part of this definition. The first two follow from the symmetries of the
+matrix elements (`isCovariantVertex_iff`), the continuity does not. The matrix elements fix
 `gffA` and `gffCbar` at every `Q²` and `gffB`, `gffC` at every `Q² ≠ 0`; the continuity of
 `gffB` and `gffC` is what fixes their values at `Q² = 0`, which no matrix element sees. -/
 def HasFormFactors
