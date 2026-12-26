@@ -32,9 +32,9 @@ polarisation `p_T` may be replaced by `p` when `Q² ≠ 0`, and
 
 (`longitudinalPhotonCrossSection_eq`), so that away from threshold `σ_L = O(Q²)` as soon as the
 component `W(p, p)` stays bounded. This is a hypothesis on that one component only, not on the
-whole hadronic tensor. For comparison, the conserved tensor with `F₂ = 0` satisfies the pointwise
-identity `σ_L = -8π²α / (W² - M²) · F₁`, in which no factor `Q²` appears
-(`longitudinalPhotonCrossSection_fromF1F2_zero`).
+whole hadronic tensor. For comparison, the conserved tensor with `F₂ = 0` satisfies, wherever
+`Q² ≠ 0` and `p_T · p_T ≠ 0`, the pointwise identity `σ_L = -8π²α / (W² - M²) · F₁`, in which no
+factor `Q²` appears (`longitudinalPhotonCrossSection_fromF1F2_zero`).
 
 ## Main definitions
 
@@ -61,7 +61,9 @@ identity `σ_L = -8π²α / (W² - M²) · F₁`, in which no factor `Q²` appea
 
 The limits are taken along an arbitrary family of kinematics and tensors with `Q² → 0` and with
 invariant mass and target mass converging to values with `W² ≠ M²`. Fixed invariant mass is the
-special case of a constant `W²`.
+special case of a constant `W²`. The limits that involve `σ_L`, `F_L` or `F₂` also require
+`Q² ≠ 0` eventually along the family: points with `Q² = 0` are excluded because `σ_L` has only a
+formal value there.
 
 ## References
 
@@ -197,8 +199,8 @@ theorem longitudinalPhotonCrossSection_eq (hSymm : g.IsSymm) (hQ : K.Q2 g ≠ 0)
   rw [longitudinalPhotonCrossSection_apply, hW, K.M2_def, add_comm (g K.p K.q ^ 2), ← hTT,
     mul_div_mul_left _ _ hQ]
 
-/-- **Linear suppression of the longitudinal photon.** For a conserved tensor, a target of
-non-negative mass squared and an invariant mass above threshold,
+/-- **Linear suppression of the longitudinal photon.** For a conserved tensor, `Q² > 0`, a target
+of non-negative mass squared and an invariant mass above threshold,
 
   `|σ_L| ≤ 32π²|α| |W(p, p)| / (W² - M²)³ · Q²`.
 
@@ -279,8 +281,8 @@ theorem tendsto_handFactor (hW2 : Tendsto (fun i ↦ (K i).W2 g) l (𝓝 s))
   exact tendsto_const_nhds.div (hW2.sub hM2) (sub_ne_zero.2 hs)
 
 /-- **The longitudinal photon decouples at least linearly in the virtuality.** Along a family of
-conserved hadronic tensors whose component `W(p, p)` stays bounded as `Q² → 0`, away from
-threshold, `σ_L = O(Q²)`. -/
+conserved hadronic tensors whose component `W(p, p)` stays bounded as `Q² → 0` through nonzero
+values, away from threshold, `σ_L = O(Q²)`. -/
 theorem isBigO_longitudinalPhotonCrossSection (hSymm : g.IsSymm)
     (hQ : Tendsto (fun i ↦ (K i).Q2 g) l (𝓝 0)) (hQ₀ : ∀ᶠ i in l, (K i).Q2 g ≠ 0)
     (hW2 : Tendsto (fun i ↦ (K i).W2 g) l (𝓝 s)) (hM2 : Tendsto (fun i ↦ (K i).M2 g) l (𝓝 m))
@@ -324,7 +326,8 @@ theorem isBigO_projectedFL (hSymm : g.IsSymm)
   field_simp
 
 /-- **The longitudinal photon decouples.** The longitudinal cross section of a conserved hadronic
-tensor whose component `W(p, p)` stays bounded tends to zero as `Q² → 0`, away from threshold. -/
+tensor whose component `W(p, p)` stays bounded tends to zero as `Q² → 0` through nonzero values,
+away from threshold. -/
 theorem tendsto_longitudinalPhotonCrossSection_zero (hSymm : g.IsSymm)
     (hQ : Tendsto (fun i ↦ (K i).Q2 g) l (𝓝 0)) (hQ₀ : ∀ᶠ i in l, (K i).Q2 g ≠ 0)
     (hW2 : Tendsto (fun i ↦ (K i).W2 g) l (𝓝 s)) (hM2 : Tendsto (fun i ↦ (K i).M2 g) l (𝓝 m))
@@ -350,9 +353,9 @@ theorem tendsto_transversePhotonCrossSection {K₀ : DisKinematics V} {W₀ : Bi
   exact (tendsto_handFactor hW2 hM2 hs α).mul hF1
 
 /-- **The total virtual-photon cross section tends to the photoproduction cross section.** The
-kinematics `K₀` is that of a real photon. The transverse structure function is assumed continuous
-there, and the conserved tensors `W i` are assumed to have a bounded component `W(p, p)`; the
-longitudinal cross section then drops out of the limit. -/
+kinematics `K₀` is that of a real photon, approached through nonzero values of `Q²`. The transverse
+structure function is assumed continuous there, and the conserved tensors `W i` are assumed to have
+a bounded component `W(p, p)`; the longitudinal cross section then drops out of the limit. -/
 theorem tendsto_transversePhotonCrossSection_add_longitudinalPhotonCrossSection
     {K₀ : DisKinematics V} {W₀ : Bilin V} {e₀ : V} (hSymm : g.IsSymm) (hK₀ : K₀.Q2 g = 0)
     (hQ : Tendsto (fun i ↦ (K i).Q2 g) l (𝓝 (K₀.Q2 g))) (hQ₀ : ∀ᶠ i in l, (K i).Q2 g ≠ 0)
@@ -369,7 +372,7 @@ theorem tendsto_transversePhotonCrossSection_add_longitudinalPhotonCrossSection
     (tendsto_longitudinalPhotonCrossSection_zero hSymm hQ hQ₀ hW2 hM2 hs hleft hright hreg α)
 
 /-- At nonzero coupling, `F₂ / Q²` is `σ_T + σ_L` times a coefficient that tends to
-`1 / (4π²α)` at vanishing virtuality. -/
+`1 / (4π²α)` as `Q² → 0` through nonzero values, away from threshold. -/
 private theorem exists_projectedF2_eq (hSymm : g.IsSymm) (hα : α ≠ 0)
     (hQ : Tendsto (fun i ↦ (K i).Q2 g) l (𝓝 0)) (hQ₀ : ∀ᶠ i in l, (K i).Q2 g ≠ 0)
     (hW2 : Tendsto (fun i ↦ (K i).W2 g) l (𝓝 s)) (hM2 : Tendsto (fun i ↦ (K i).M2 g) l (𝓝 m))
@@ -394,8 +397,8 @@ private theorem exists_projectedF2_eq (hSymm : g.IsSymm) (hα : α ≠ 0)
     field_simp
 
 /-- **`F₂` vanishes linearly in `Q²` exactly when the total photoabsorption cross section stays
-bounded.** Away from threshold and at nonzero coupling, `F₂ = O(Q²)` as `Q² → 0` if and only if
-`σ_T + σ_L = O(1)`. Neither side assumes that the cross sections converge. -/
+bounded.** Away from threshold and at nonzero coupling, `F₂ = O(Q²)` as `Q² → 0` through nonzero
+values if and only if `σ_T + σ_L = O(1)`. Neither side assumes that the cross sections converge. -/
 theorem isBigO_projectedF2_iff (hSymm : g.IsSymm) (hα : α ≠ 0)
     (hQ : Tendsto (fun i ↦ (K i).Q2 g) l (𝓝 0)) (hQ₀ : ∀ᶠ i in l, (K i).Q2 g ≠ 0)
     (hW2 : Tendsto (fun i ↦ (K i).W2 g) l (𝓝 s)) (hM2 : Tendsto (fun i ↦ (K i).M2 g) l (𝓝 m))
@@ -413,8 +416,8 @@ theorem isBigO_projectedF2_iff (hSymm : g.IsSymm) (hα : α ≠ 0)
   exact (hc.isTheta_smul hc₀).isBigO_congr_left
 
 /-- **The limit of `F₂ / Q²` from that of the total photoabsorption cross section.** If
-`σ_T + σ_L` tends to `σ` as `Q² → 0`, away from threshold and at nonzero coupling, then
-`F₂ / Q²` tends to `σ / (4π²α)`. When
+`σ_T + σ_L` tends to `σ` as `Q² → 0` through nonzero values, away from threshold and at nonzero
+coupling, then `F₂ / Q²` tends to `σ / (4π²α)`. When
 `tendsto_transversePhotonCrossSection_add_longitudinalPhotonCrossSection` applies, `σ` is the
 photoproduction cross section. -/
 theorem tendsto_projectedF2_div_Q2 (hSymm : g.IsSymm) (hα : α ≠ 0)
