@@ -62,6 +62,16 @@ theorem quarkBilocalCovariantDeriv_def (w a b : Lorentz.Vector) (v u : H) (k : �
       ∑ i, ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (((W.covariantDerivAlong ρ b w)^[k]
         (fun s => QuarkSpinor.endLift A (ψ f (b + s • w) u) (chiralBasis.coord i))) 0)⟫_ℂ := (rfl)
 
+/-- The bilocal with one covariant derivative, for a field whose transport to `b` along `w` has
+derivative `D` at `b`. -/
+theorem quarkBilocalCovariantDeriv_one_eq_sum_inner {w b : Lorentz.Vector} (a : Lorentz.Vector)
+    (v : H) {u : H} {D : QuarkSpinor C}
+    (hD : ∀ ℓ, HasDerivAt (fun r : ℝ => ρ (W b (b + r • w)) (ψ f (b + r • w) u ℓ)) (D ℓ) 0) :
+    quarkBilocalCovariantDeriv W ρ ψ A f w a b v u 1 =
+      ∑ i, ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (D (chiralBasis.coord i ∘ₗ A))⟫_ℂ := by
+  simp only [quarkBilocalCovariantDeriv_def, Function.iterate_one, QuarkSpinor.endLift_apply,
+    W.covariantDerivAlong_zero_eq_of_hasDerivAt ρ _ _ (hD _)]
+
 /-- With no derivatives this is the quark bilocal. -/
 @[simp]
 theorem quarkBilocalCovariantDeriv_zero (w a b : Lorentz.Vector) (v u : H) :

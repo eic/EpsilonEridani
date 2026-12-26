@@ -16,9 +16,10 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 `TemperedDistribution.IsRepresentedBy D q` says that the tempered distribution `D` is integration
 against the function `q`, with an absolutely convergent integral for every Schwartz function. The
 function needs neither be bounded nor lie in an `Lᵖ` space. The function determines the
-distribution, and the distribution determines a locally integrable function almost everywhere. The
-distributional derivative of a distribution represented by a differentiable function is represented
-by the classical derivative, as soon as the latter is integrable against Schwartz functions.
+distribution. On a finite-dimensional space the function is locally integrable, and the distribution
+determines it almost everywhere. The distributional derivative of a distribution represented by a
+differentiable function is represented by the classical derivative, as soon as the latter is
+integrable against Schwartz functions.
 -/
 
 public section
@@ -61,12 +62,25 @@ theorem IsRepresentedBy.congr_ae (h : IsRepresentedBy D q μ) (hq : q =ᵐ[μ] q
   have hφ : (fun x => φ x • q x) =ᵐ[μ] fun x => φ x • q' x := hq.mono fun x hx => by simp only [hx]
   exact ⟨(h.integrable_smul φ).congr hφ, (h.apply_eq_integral φ).trans (integral_congr_ae hφ)⟩
 
-/-- Two locally integrable functions that represent the same tempered distribution on a
-finite-dimensional space agree almost everywhere. -/
+/-- On a finite-dimensional space, a function that represents a tempered distribution is locally
+integrable. -/
+theorem IsRepresentedBy.locallyIntegrable [BorelSpace E] [FiniteDimensional ℝ E]
+    (h : IsRepresentedBy D q μ) : LocallyIntegrable q μ := fun x => by
+  -- A smooth bump function that equals `1` near `x` is a Schwartz function.
+  let g : ContDiffBump x := ⟨1, 2, one_pos, one_lt_two⟩
+  have hg₁ : HasCompactSupport (Complex.ofRealCLM ∘ g) := g.hasCompactSupport.comp_left rfl
+  have hg₂ : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ g) := Complex.ofRealCLM.contDiff.comp g.contDiff
+  refine ⟨Metric.closedBall x g.rIn, Metric.closedBall_mem_nhds x g.rIn_pos,
+    ((h.integrable_smul (hg₁.toSchwartzMap hg₂)).integrableOn).congr_fun (fun y hy => ?_)
+      Metric.isClosed_closedBall.measurableSet⟩
+  simp [g.one_of_mem_closedBall hy]
+
+/-- Two functions that represent the same tempered distribution on a finite-dimensional space agree
+almost everywhere. -/
 theorem IsRepresentedBy.ae_eq [BorelSpace E] [FiniteDimensional ℝ E] [CompleteSpace F]
-    (h : IsRepresentedBy D q μ) (h' : IsRepresentedBy D q' μ) (hq : LocallyIntegrable q μ)
-    (hq' : LocallyIntegrable q' μ) : q =ᵐ[μ] q' := by
-  refine ae_eq_of_integral_contDiff_smul_eq hq hq' fun g hg hgc => ?_
+    (h : IsRepresentedBy D q μ) (h' : IsRepresentedBy D q' μ) : q =ᵐ[μ] q' := by
+  refine ae_eq_of_integral_contDiff_smul_eq h.locallyIntegrable h'.locallyIntegrable
+    fun g hg hgc => ?_
   -- A smooth compactly supported real function is a complex Schwartz function.
   have hg₁ : HasCompactSupport (Complex.ofRealCLM ∘ g) := hgc.comp_left rfl
   have hg₂ : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ g) := by fun_prop
