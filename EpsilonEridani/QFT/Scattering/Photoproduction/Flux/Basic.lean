@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
 import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -48,7 +49,9 @@ depend on the cutoff to leading order. The charge enters only through the overal
 sources with the same Lorentz factor have spectra in the ratio of their squared charges
 (`ChargedSource.charge_sq_mul_photonFlux_eq_charge_sq_mul`). At nonnegative coupling the spectrum is
 nonnegative (`ChargedSource.photonFlux_nonneg`) and decreases as `b_min` is raised
-(`ChargedSource.antitoneOn_photonFlux`).
+(`ChargedSource.antitoneOn_photonFlux`), so a photon-energy integral that converges with the
+spectrum at one `b_min` converges at every larger one
+(`ChargedSource.integrable_photonFlux_mul_of_le`).
 
 The charge radius carried by `ChargedSource` plays no role here: this is the point-source
 spectrum, and `b_min` is an external cutoff on the impact parameter rather than a property of the
@@ -363,6 +366,21 @@ theorem measurable_photonFlux : Measurable fun p : ℝ × ℝ ↦ s.photonFlux �
   have := measurable_besselK 0
   have := measurable_besselK 1
   fun_prop
+
+/-- If the flux with minimum separation `bMin` has an integrable product with a function `σγ` of
+the photon energy, such as a real-photon cross section, then so does the flux with any larger
+minimum separation `R`. -/
+theorem integrable_photonFlux_mul_of_le {R : ℝ} {σγ : ℝ → ℝ} {μ : Measure ℝ} (hα : 0 ≤ α)
+    (hγ : 0 < s.gamma) (hb : 0 < bMin) (hbR : bMin ≤ R) (hμ : ∀ᵐ k ∂μ, 0 < k)
+    (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σγ k) μ) :
+    Integrable (fun k ↦ s.photonFlux α R k * σγ k) μ := by
+  have hflux (b : ℝ) : AEStronglyMeasurable (s.photonFlux α b) μ :=
+    (measurable_photonFlux.comp measurable_prodMk_left).aestronglyMeasurable
+  refine hint.mul_of_norm_le_mul_norm (C := 1) (hflux R) (hflux bMin) ?_
+  filter_upwards [hμ] with k hk
+  rw [one_mul, norm_of_nonneg (photonFlux_nonneg hα hk.le),
+    norm_of_nonneg (photonFlux_nonneg hα hk.le)]
+  exact antitoneOn_photonFlux hα hγ hk hb (hb.trans_le hbR) hbR
 
 /-- The flux is continuous in the photon energy on `(0, ∞)`. -/
 theorem continuousOn_photonFlux (hγ : 0 < s.gamma) (hb : 0 < bMin) :

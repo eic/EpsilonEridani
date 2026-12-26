@@ -8,7 +8,8 @@ module
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Factorization
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.ImpactParameter
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Survival
-import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.SetExtensions
 
 /-!
 # The ultra-peripheral cross section and its black-disk approximation
@@ -150,6 +151,18 @@ theorem weightedPhotonFlux_le_photonFlux (hα : 0 ≤ α) (hγ : 0 < s.gamma) (h
   rw [← weightedPhotonFlux_one hγ hb hk]
   exact weightedPhotonFlux_mono hα hk.le hP hP₁
     (by simpa using integrableOn_photonFluxImpact_norm hγ hb hk)
+
+/-- A weight bounded by `C` almost everywhere gives a flux of magnitude at most `C` times the
+integrated point-source flux. -/
+theorem abs_weightedPhotonFlux_le (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bMin) (hk : 0 < k)
+    {C : ℝ} (hC : ∀ᵐ b, |P b| ≤ C) :
+    |s.weightedPhotonFlux α bMin P k| ≤ C * s.photonFlux α bMin k := by
+  rw [weightedPhotonFlux_def, photonFlux_eq_integral_photonFluxImpact_norm hγ hb hk,
+    ← integral_const_mul, ← norm_eq_abs]
+  refine norm_integral_le_of_norm_le ((integrableOn_photonFluxImpact_norm hγ hb hk).const_mul C) ?_
+  filter_upwards [ae_restrict_of_ae hC] with b hb'
+  rw [norm_mul, norm_of_nonneg (photonFluxImpact_nonneg hα hk.le), mul_comm, norm_eq_abs]
+  exact mul_le_mul_of_nonneg_right hb' (photonFluxImpact_nonneg hα hk.le)
 
 /-- **The two errors of a sharp cut.** The flux with a bounded weight `P` exceeds the flux cut off
 at separation `R` by the weighted flux between `b_min` and `R`, which the cut discards, less the
@@ -302,17 +315,18 @@ theorem aestronglyMeasurable_weightedPhotonFlux (hP : AEStronglyMeasurable P) :
   rw [show s.weightedPhotonFlux α bMin P = _ from funext (s.weightedPhotonFlux_def α bMin P)]
   exact (hN.aestronglyMeasurable.mul hP.restrict.comp_snd).integral_prod_right'
 
-/-- The integrand of the ultra-peripheral cross section for a probability `P` is integrable as soon
-as that of the equivalent-photon cross section with the same minimum separation is. -/
+/-- The integrand of the ultra-peripheral cross section for an essentially bounded weight `P`, such
+as a probability, is integrable as soon as that of the equivalent-photon cross section with the same
+minimum separation is. -/
 theorem integrable_weightedPhotonFlux_mul (hα : 0 ≤ α) (hγ : 0 < s.gamma) (hb : 0 < bMin)
-    (hμ : ∀ᵐ k ∂μ, 0 < k) (hP : AEStronglyMeasurable P) (hP₀ : ∀ b, 0 ≤ P b)
-    (hP₁ : ∀ b, P b ≤ 1)
+    (hμ : ∀ᵐ k ∂μ, 0 < k) (hP : AEStronglyMeasurable P) {C : ℝ} (hC : ∀ᵐ b, |P b| ≤ C)
     (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σT ⟨k, 0⟩) μ) :
     Integrable (fun k ↦ s.weightedPhotonFlux α bMin P k * σT ⟨k, 0⟩) μ := by
-  refine integrable_mul_of_abs_le_photonFlux (aestronglyMeasurable_weightedPhotonFlux hP) hint ?_
+  refine hint.mul_of_norm_le_mul_norm (C := C) (aestronglyMeasurable_weightedPhotonFlux hP)
+    (measurable_photonFlux.comp measurable_prodMk_left).aestronglyMeasurable ?_
   filter_upwards [hμ] with k hk
-  rw [abs_of_nonneg (weightedPhotonFlux_nonneg hα hk.le hP₀)]
-  exact weightedPhotonFlux_le_photonFlux hα hγ hb hk hP₀ hP₁
+  rw [norm_eq_abs, norm_of_nonneg (photonFlux_nonneg hα hk.le)]
+  exact abs_weightedPhotonFlux_le hα hγ hb hk hC
 
 /-- **The black-disk error of the ultra-peripheral cross section.** The cross section with the
 survival factor differs from the equivalent-photon cross section with minimum separation `R`, its
@@ -337,14 +351,9 @@ theorem abs_ultraPeripheralCrossSection_sub_equivalentPhotonCrossSection_le {nuc
   have hR := hb.trans hbR
   have hsurv := integrable_weightedPhotonFlux_mul hα hγ hb hμ
     (aestronglyMeasurable_survivalFactor (σNN := σNN) ρA ρB)
-    (fun b ↦ (survivalFactor_pos ρA ρB b).le) (survivalFactor_le_one ρA ρB hσ) hint
-  -- The cut flux is the black-disk weighted flux, so it is integrable against `σT` as well.
-  have hcut : Integrable (fun k ↦ s.photonFlux α R k * σT ⟨k, 0⟩) μ := by
-    refine (integrable_weightedPhotonFlux_mul hα hγ hb hμ
-      (measurable_blackDiskSurvival R).aestronglyMeasurable (fun _ ↦ blackDiskSurvival_nonneg)
-      (fun _ ↦ blackDiskSurvival_le_one) hint).congr ?_
-    filter_upwards [hμ] with k hk
-    rw [weightedPhotonFlux_blackDiskSurvival hγ hR hbR.le hk]
+    (.of_forall (abs_survivalFactor_le_one ρA ρB hσ)) hint
+  have hcut : Integrable (fun k ↦ s.photonFlux α R k * σT ⟨k, 0⟩) μ :=
+    integrable_photonFlux_mul_of_le hα hγ hb hbR.le hμ hint
   have hedge : Integrable (fun k ↦ s.photonFluxImpact α R k * σT ⟨k, 0⟩) μ :=
     integrable_photonFluxImpact_mul hα hγ hb hbR hμ hint
   have h₁ : Integrable (fun k ↦ (s.photonFlux α bMin k - s.photonFlux α R k) * |σT ⟨k, 0⟩|) μ := by

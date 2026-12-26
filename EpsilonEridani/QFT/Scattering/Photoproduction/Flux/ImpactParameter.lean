@@ -9,6 +9,8 @@ public import EpsilonEridani.QFT.Scattering.Photoproduction.Flux.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Field.Spectrum
 public import Physlib.SpaceAndTime.Space.Integrals.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.SetExtensions
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
@@ -308,23 +310,6 @@ theorem mul_photonFluxImpact_le_photonFlux_sub_photonFlux (hα : 0 ≤ α) (hγ 
   · exact hset ▸ (measure_mono sdiff_subset).trans_lt measure_closedBall_lt_top |>.ne
   · exact antitoneOn_photonFluxImpact hα hγ hk (hb.trans h.1) hR h.2
 
-/-- A spectrum `n` bounded by the integrated point-source flux has an integrable product with a
-function `σγ` of the photon energy, such as a real-photon cross section, whenever the point-source
-flux does. -/
-theorem integrable_mul_of_abs_le_photonFlux {n σγ : ℝ → ℝ} {μ : Measure ℝ}
-    (hn : AEStronglyMeasurable n μ) (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σγ k) μ)
-    (hle : ∀ᵐ k ∂μ, |n k| ≤ s.photonFlux α bMin k) :
-    Integrable (fun k ↦ n k * σγ k) μ := by
-  have hflux : AEStronglyMeasurable (s.photonFlux α bMin) μ :=
-    (measurable_photonFlux.comp measurable_prodMk_left).aestronglyMeasurable
-  -- The product is the integrable one times the ratio `n / photonFlux`, which is at most one.
-  refine (hint.bdd_mul (c := 1) (hn.div₀ hflux) ?_).congr ?_
-  · filter_upwards [hle] with k hk
-    rw [Pi.div_apply, norm_div]
-    exact div_le_one_of_le₀ (hk.trans (le_abs_self _)) (norm_nonneg _)
-  · filter_upwards [hle] with k hk
-    rw [Pi.div_apply, ← mul_assoc, div_mul_cancel_of_imp fun h ↦ abs_nonpos_iff.1 (h ▸ hk)]
-
 /-- The impact-parameter flux at a separation `R > b_min` has an integrable product with a function
 `σγ` of the photon energy, such as a real-photon cross section, whenever the integrated flux with
 minimum separation `b_min` does. -/
@@ -333,19 +318,15 @@ theorem integrable_photonFluxImpact_mul {σγ : ℝ → ℝ} {μ : Measure ℝ} 
     (hint : Integrable (fun k ↦ s.photonFlux α bMin k * σγ k) μ) :
     Integrable (fun k ↦ s.photonFluxImpact α R k * σγ k) μ := by
   have hA : 0 < π * (R ^ 2 - bMin ^ 2) := mul_pos pi_pos (by nlinarith)
-  have hN : AEStronglyMeasurable (fun k ↦ s.photonFluxImpact α R k) μ :=
-    (measurable_photonFluxImpact.comp measurable_prodMk_left).aestronglyMeasurable
   -- The annulus between `b_min` and `R` has positive area `A`, and `A N(R, k) ≤ n(b_min, k)`.
-  have hle : ∀ᵐ k ∂μ, |π * (R ^ 2 - bMin ^ 2) * s.photonFluxImpact α R k| ≤
-      s.photonFlux α bMin k := by
-    filter_upwards [hμ] with k hk
-    rw [abs_of_nonneg (mul_nonneg hA.le (photonFluxImpact_nonneg hα hk.le))]
-    linarith [mul_photonFluxImpact_le_photonFlux_sub_photonFlux hα hγ hb hbR.le hk,
-      photonFlux_nonneg (s := s) (bMin := R) hα hk.le]
-  refine ((integrable_mul_of_abs_le_photonFlux (hN.const_mul _) hint hle).const_mul
-    (π * (R ^ 2 - bMin ^ 2))⁻¹).congr (.of_forall fun k ↦ ?_)
-  simp only [mul_assoc]
-  rw [← mul_assoc π, inv_mul_cancel_left₀ hA.ne']
+  refine hint.mul_of_norm_le_mul_norm (C := (π * (R ^ 2 - bMin ^ 2))⁻¹)
+    (measurable_photonFluxImpact.comp measurable_prodMk_left).aestronglyMeasurable
+    (measurable_photonFlux.comp measurable_prodMk_left).aestronglyMeasurable ?_
+  filter_upwards [hμ] with k hk
+  rw [norm_of_nonneg (photonFluxImpact_nonneg hα hk.le),
+    norm_of_nonneg (photonFlux_nonneg hα hk.le), le_inv_mul_iff₀ hA]
+  linarith [mul_photonFluxImpact_le_photonFlux_sub_photonFlux hα hγ hb hbR.le hk,
+    photonFlux_nonneg (s := s) (bMin := R) hα hk.le]
 
 end Kinematics.ChargedSource
 
