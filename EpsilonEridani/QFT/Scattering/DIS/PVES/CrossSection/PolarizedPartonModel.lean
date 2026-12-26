@@ -242,17 +242,17 @@ theorem neutralCurrentSpinDifference_eq_sum_chiralTermLO
   -- Compare the two chiral squares at a single flavour for each beam helicity.
   cases h <;> simp [VectorAxialCouplings.helicityCoupling_def, Yplus_def, Yminus_def] <;> ring
 
-/-- If the opposite-chirality amplitude factors and the antiquark helicity densities vanish,
-the target-helicity difference is `-2 λ` times the spin-averaged cross section evaluated on the
-same signed densities. -/
+/-- If the opposite-chirality amplitude factors vanish, the target-helicity difference is
+`-2 λ` times the spin-averaged cross section evaluated on the helicity PDFs with the
+antiquark densities negated. -/
 theorem neutralCurrentSpinDifference_eq_mul_neutralCurrent_of_chiralAmplitudeFactor_eq_zero
     (K y q η : ℝ) (ℓ : VectorAxialCouplings) (h : Bool)
-    (hOpposite : ∀ i, chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h (!h) = 0)
-    (hAntiquark : ∀ i, Δ (antiquark i) x Q2 = 0) :
+    (hOpposite : ∀ i, chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h (!h) = 0) :
     neutralCurrentSpinDifference K x Q2 y q η ℓ
         (polarizedNeutralCurrentStructureFunctionsLO e c Δ x Q2) h =
       -2 * helicitySign h * neutralCurrent K 0 x Q2 y q η ℓ
-        (neutralCurrentStructureFunctionsLO e c Δ x Q2) h := by
+        (neutralCurrentStructureFunctionsLO e c
+          (weight (fun | antiquark _ => -1 | _ => 1) Δ) x Q2) h := by
   rw [neutralCurrentSpinDifference_eq_sum_chiralTermLO, neutralCurrent_eq_sum_chiralTermLO,
     Fintype.sum_bool, Fintype.sum_bool]
   cases h <;> simp_all [neutralCurrentChiralTermLO_def]
