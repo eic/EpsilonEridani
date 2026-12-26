@@ -149,7 +149,7 @@ theorem posSemidef_helicityFractionMatrix (hr : Measurable fun x => K.frequency 
 density on `(0, 1]` of the helicity matrices of the final-state sum, in the sense that its
 entrywise integral over `t ∩ (0, 1]` is `helicityFractionMatrix t` for every measurable `t`, then
 `ρ z` is positive semidefinite for almost every `z ∈ (0, 1]`. -/
-theorem ae_posSemidef_of_setIntegral_eq_helicityFractionMatrix [Finite ι]
+theorem ae_posSemidef_of_setIntegral_eq_helicityFractionMatrix [Countable ι]
     (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
     (hA : ∀ a, MemLp (A a K 0) 2 μ) {ρ : ℝ → Matrix ι ι ℂ}
     (hρ : ∀ a b, IntegrableOn (fun z => ρ z a b) (Ioc 0 1))
