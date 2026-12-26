@@ -94,7 +94,7 @@ theorem integral_norm_pow_four_convolutionPower_of_integral_eq_zero (hμ : MemLp
     have hinner_comm : ∫ x, ∫ y, ⟪x, y⟫ ^ 2 ∂μ ∂μ.convolutionPower n =
         n * ∫ x, ∫ y, ⟪x, y⟫ ^ 2 ∂μ ∂μ := by
       rw [integral_integral_swap (by
-        simpa [Function.uncurry_def] using
+        simpa only [Function.uncurry_def, id_eq, Real.norm_eq_abs, sq_abs] using
           (hn.mono_exponent (by norm_num)).integrable_norm_inner_sq_prod (𝕜 := ℝ) hμ2),
         ← integral_const_mul]
       simp only [← hinner, real_inner_comm]

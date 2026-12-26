@@ -12,27 +12,27 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 # Extensions to `Mathlib.Probability.ConditionalProbability`
 
 * `MeasureTheory.MemLp.cond`: functions in `Lᵖ` of a measure are in `Lᵖ` of its conditionings.
-* `ProbabilityTheory.cond_smul`: conditioning does not see a finite nonzero scalar factor.
+* `EpsilonEridani.cond_smul`: conditioning does not see a finite nonzero scalar factor.
 -/
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
-
-namespace ProbabilityTheory
 
 variable {Ω : Type*} {m : MeasurableSpace Ω}
 
 /-- A function in `Lᵖ` of a measure is in `Lᵖ` of the measure conditioned on any set. The set need
 not be measurable, and its measure may be zero or infinite, in which case the conditioned measure
 is zero. -/
-theorem _root_.MeasureTheory.MemLp.cond {ε : Type*} [TopologicalSpace ε] [ENorm ε] {μ : Measure Ω}
+theorem MeasureTheory.MemLp.cond {ε : Type*} [TopologicalSpace ε] [ENorm ε] {μ : Measure Ω}
     {f : Ω → ε} {p : ℝ≥0∞} (hf : MemLp f p μ) (s : Set Ω) :
     MemLp f p (ProbabilityTheory.cond μ s) := by
   rcases eq_or_ne (μ s) 0 with hs | hs
   · simp [cond_eq_zero_of_meas_eq_zero hs]
   · exact (hf.restrict s).smul_measure (ENNReal.inv_ne_top.2 hs)
+
+namespace EpsilonEridani
 
 /-- Conditioning a measure on a set is unchanged when the measure is multiplied by a finite nonzero
 constant. -/
@@ -42,6 +42,6 @@ theorem cond_smul {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) (μ : Measur
   have hcancel : (c * μ s)⁻¹ * c = (μ s)⁻¹ := by
     rw [ENNReal.mul_inv (.inl hc0) (.inl hc), mul_right_comm, ENNReal.inv_mul_cancel hc0 hc,
       one_mul]
-  simp [cond, smul_smul, hcancel]
+  simp [ProbabilityTheory.cond, smul_smul, hcancel]
 
-end ProbabilityTheory
+end EpsilonEridani
