@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import Mathlib.LinearAlgebra.Multilinear.Basic
-import Mathlib.Algebra.Group.Torsion
 import Mathlib.Algebra.Ring.Parity
 
 /-!
@@ -18,7 +17,9 @@ and doubling is injective on the target.
 
 public section
 
-namespace EpsilonEridani.MultilinearMap
+namespace EpsilonEridani
+
+open MultilinearMap
 
 /-- An odd-arity multilinear map invariant under simultaneous negation is zero
 if doubling is injective in its target. -/
@@ -35,4 +36,4 @@ theorem eq_zero_of_forall_map_neg_eq {ι R N : Type*} {M : ι → Type*}
     simpa only [two_nsmul, nsmul_zero, ← neg_eq_iff_add_eq_zero] using hn.symm
   simpa only [zero_apply] using hN hdouble
 
-end EpsilonEridani.MultilinearMap
+end EpsilonEridani
