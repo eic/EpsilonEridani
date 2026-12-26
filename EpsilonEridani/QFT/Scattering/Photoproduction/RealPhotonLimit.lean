@@ -61,9 +61,9 @@ factor `Q²` appears (`longitudinalPhotonCrossSection_fromF1F2_zero`).
 
 The limits are taken along an arbitrary family of kinematics and tensors with `Q² → 0` and with
 invariant mass and target mass converging to values with `W² ≠ M²`. Fixed invariant mass is the
-special case of a constant `W²`. The limits that involve `σ_L`, `F_L` or `F₂` also require
-`Q² ≠ 0` eventually along the family: points with `Q² = 0` are excluded because `σ_L` has only a
-formal value there.
+special case of a constant `W²`. The limits that involve `σ_L` or `F₂` also require `Q² ≠ 0`
+eventually along the family: points with `Q² = 0` are excluded because `σ_L` has only a formal
+value there. The estimate of `F_L` needs no such condition, since `F_L = 0` at `Q² = 0`.
 
 ## References
 
@@ -293,29 +293,34 @@ theorem isBigO_longitudinalPhotonCrossSection (hSymm : g.IsSymm)
   rw [longitudinalPhotonCrossSection_eq hSymm hi hl hr, Pi.div_apply]
   ring
 
-/-- **The longitudinal structure function vanishes quadratically in the virtuality.** Under the
-hypotheses of `isBigO_longitudinalPhotonCrossSection`, `F_L = O(Q⁴)`: one power of `Q²` is that of
-the longitudinal cross section, and the other is that of the Bjorken variable in
-`8π²α / (W² - M²) · F_L = 2 x σ_L`. -/
+/-- **The longitudinal structure function vanishes quadratically in the virtuality.** Along a
+family of conserved hadronic tensors whose component `W(p, p)` stays bounded as `Q² → 0`, away from
+threshold, `F_L = O(Q⁴)`: one power of `Q²` is that of the longitudinal cross section, and the other
+is that of the Bjorken variable in `8π²α / (W² - M²) · F_L = 2 x σ_L`. The family may contain points
+with `Q² = 0`, where `F_L = 0`. -/
 theorem isBigO_projectedFL (hSymm : g.IsSymm)
-    (hQ : Tendsto (fun i ↦ (K i).Q2 g) l (𝓝 0)) (hQ₀ : ∀ᶠ i in l, (K i).Q2 g ≠ 0)
+    (hQ : Tendsto (fun i ↦ (K i).Q2 g) l (𝓝 0))
     (hW2 : Tendsto (fun i ↦ (K i).W2 g) l (𝓝 s)) (hM2 : Tendsto (fun i ↦ (K i).M2 g) l (𝓝 m))
     (hs : s ≠ m) (hleft : ∀ᶠ i in l, ∀ v, W i (K i).q v = 0)
     (hright : ∀ᶠ i in l, ∀ v, W i v (K i).q = 0)
     (hreg : (fun i ↦ W i (K i).p (K i).p) =O[l] fun _ ↦ (1 : ℝ)) :
     (fun i ↦ projectedFL g (K i) (W i)) =O[l] fun i ↦ (K i).Q2 g ^ 2 := by
   have hsm : s - m ≠ 0 := sub_ne_zero.2 hs
-  have hh := tendsto_handFactor hW2 hM2 hs 1
   have hh₀ : 8 * π ^ 2 * 1 / (s - m) ≠ 0 := by positivity
-  have hcoef := ((DisKinematics.tendsto_pq g hSymm hQ hW2 hM2).mul hh).inv₀
-    (mul_ne_zero (by simpa using hsm) hh₀)
-  have h := (hcoef.isBigO_one ℝ).mul ((isBigO_refl (fun i ↦ (K i).Q2 g) l).mul
-    (isBigO_longitudinalPhotonCrossSection hSymm hQ hQ₀ hW2 hM2 hs hleft hright hreg 1))
-  refine h.congr' ?_ (.of_forall fun i ↦ by ring)
-  filter_upwards [hh.eventually_ne hh₀] with i hi
-  refine mul_left_cancel₀ hi ?_
-  rw [← two_xBj_mul_longitudinalPhotonCrossSection, DisKinematics.xBj_def]
-  field_simp
+  have hcoef := (((DisKinematics.tendsto_pq g hSymm hQ hW2 hM2).mul
+    (DisKinematics.tendsto_pq_sq_add_Q2_mul_M2 g hSymm hQ hW2 hM2)).inv₀
+      (by simpa using hsm)).isBigO_one ℝ
+  have h := (isBigO_refl (fun i ↦ (K i).Q2 g ^ 2) l).mul (hcoef.mul hreg)
+  simp only [mul_one] at h
+  refine h.congr' ?_ .rfl
+  filter_upwards [hleft, hright, (tendsto_handFactor hW2 hM2 hs 1).eventually_ne hh₀]
+    with i hl hr hi
+  by_cases hQi : (K i).Q2 g = 0
+  · simp [projectedFL_apply, DisKinematics.xBj_def, hQi]
+  · refine mul_left_cancel₀ hi ?_
+    rw [← two_xBj_mul_longitudinalPhotonCrossSection,
+      longitudinalPhotonCrossSection_eq hSymm hQi hl hr, DisKinematics.xBj_def]
+    field_simp
 
 /-- **The longitudinal photon decouples.** The longitudinal cross section of a conserved hadronic
 tensor whose component `W(p, p)` stays bounded tends to zero as `Q² → 0` through nonzero values,
