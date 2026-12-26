@@ -27,6 +27,9 @@ The Fourier formula `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of
 uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
 The operator-level transverse reduction and renormalization are inputs to the quark application.
 
+The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
+`z ^ 3`, whether or not it is absolutely continuous. The collinear density is its Lebesgue density.
+
 See Metz and Vossen, *Parton fragmentation functions*, Prog. Part. Nucl. Phys. 91 (2016)
 136–202, arXiv:1607.02521, equations (8), (11), (13), (16) and (41).
 -/
@@ -129,6 +132,61 @@ theorem collinearDensity_ae_eq_mul
   rw [K.collinearDensity_of_mem μ r A hmem, hz, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by positivity)]
   field_simp [hmem.1.ne']
+
+/-- The number density of the observed hadron as a measure in its momentum fraction: the fraction
+spectrum with the collinear quark weight `z ^ 3`. Its Lebesgue density on `(0, 1]` is
+`collinearDensity` (`numberMeasure_eq_withDensity_collinearDensity`). -/
+def numberMeasure : Measure ℝ :=
+  (K.fractionMeasure μ r A).withDensity fun z => ENNReal.ofReal (z ^ 3)
+
+theorem numberMeasure_def : K.numberMeasure μ r A =
+    (K.fractionMeasure μ r A).withDensity fun z => ENNReal.ofReal (z ^ 3) := (rfl)
+
+/-- The number density is absolutely continuous with respect to the fraction spectrum. -/
+theorem numberMeasure_absolutelyContinuous :
+    K.numberMeasure μ r A ≪ K.fractionMeasure μ r A := by
+  rw [numberMeasure_def]
+  exact withDensity_absolutelyContinuous _ _
+
+/-- Lower integration against the number density is a lower integral over the final states. -/
+theorem lintegral_numberMeasure (hr : Measurable fun x => K.frequency (r x))
+    (hA : AEMeasurable (K.stateWeight A) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ z, f z ∂K.numberMeasure μ r A =
+      ∫⁻ x, (K.stateWeight A x : ℝ≥0∞) *
+        (ENNReal.ofReal (K.fraction (r x) ^ 3) * f (K.fraction (r x))) ∂μ := by
+  rw [numberMeasure_def, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf]
+  simpa only [Pi.mul_apply] using K.lintegral_fractionMeasure μ r A hr hA
+    (f := fun z => ENNReal.ofReal (z ^ 3) * f z) (by fun_prop)
+
+/-- The number of observed hadrons with momentum fraction in a measurable set is the weighted sum
+over the final states whose fraction lies in that set. -/
+theorem numberMeasure_apply (hr : Measurable fun x => K.frequency (r x))
+    (hA : AEMeasurable (K.stateWeight A) μ) {t : Set ℝ} (ht : MeasurableSet t) :
+    K.numberMeasure μ r A t =
+      ∫⁻ x in (fun x => K.fraction (r x)) ⁻¹' t,
+        (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) ∂μ := by
+  have hf := K.measurable_fraction_comp hr
+  rw [← lintegral_indicator_one ht, K.lintegral_numberMeasure μ r A hr hA
+    (measurable_one.indicator ht), ← lintegral_indicator (hf ht)]
+  refine lintegral_congr fun x => ?_
+  by_cases hx : K.fraction (r x) ∈ t <;> simp [hx]
+
+/-- For an absolutely continuous, σ-finite fraction spectrum, the collinear density is the Lebesgue
+density of the number density of the observed hadron on `(0, 1]`. -/
+theorem numberMeasure_eq_withDensity_collinearDensity
+    [SigmaFinite (K.fractionMeasure μ r A)]
+    (hac : K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1)) :
+    K.numberMeasure μ r A = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
+      fun z => ENNReal.ofReal (K.collinearDensity μ r A z) := by
+  rw [numberMeasure_def]
+  nth_rw 1 [← Measure.withDensity_rnDeriv_eq _ _ hac]
+  rw [← withDensity_mul _ (Measure.measurable_rnDeriv _ _) (by fun_prop)]
+  refine withDensity_congr_ae ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc,
+    Measure.rnDeriv_lt_top (K.fractionMeasure μ r A) (volume.restrict (Ioc (0 : ℝ) 1))]
+    with z hz htop
+  rw [Pi.mul_apply, K.collinearDensity_of_mem μ r A hz, ENNReal.ofReal_mul (pow_nonneg hz.1.le 3),
+    ENNReal.ofReal_toReal htop.ne, mul_comm]
 
 private theorem collinearDensity_smul_eq {F : Type*} [MulAction ℝ F]
     {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) (c : F) :
