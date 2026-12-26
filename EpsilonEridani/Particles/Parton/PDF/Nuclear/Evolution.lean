@@ -143,7 +143,7 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flav
     ring
   simp only [isDGLAPGeneratorLogScaleEquation_iff, ← forall_mem_Ioc_mul_massNumber_iff nuc]
   refine forall_congr' fun i => forall₃_congr fun xA hxA τ => ?_
-  simp only [hrhs i hxA.1, perNucleus_apply, hasDerivAt_const_mul_const_mul_iff hA2.ne']
+  simp only [hrhs i hxA.1, perNucleus_apply, hasDerivAt_const_mul_const_mul_iff hA2.ne'.isUnit]
 
 /-- **The free nucleon evolves in the variables of a nucleus as it does in its own.** For kernels
 that depend only on the values of the test function on `(-∞, 1]` and are positively homogeneous,

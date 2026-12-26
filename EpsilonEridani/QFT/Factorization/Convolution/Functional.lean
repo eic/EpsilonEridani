@@ -241,6 +241,7 @@ theorem mellinTestFunction_const_mul_comp_mul {f : ℝ → ℝ} {a : ℝ} (ha : 
       zero_div, mul_zero]
 
 /-- The test function of the collinear convolution is subtractive in the density. -/
+@[simp]
 theorem mellinTestFunction_sub (f g : ℝ → ℝ) (x : ℝ) :
     mellinTestFunction (fun y => f y - g y) x =
       mellinTestFunction f x - mellinTestFunction g x := by

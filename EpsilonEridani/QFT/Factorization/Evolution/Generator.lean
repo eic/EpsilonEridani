@@ -268,32 +268,32 @@ theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t
     (Pqq.pairing_apply_smul a φ) (Pqg.pairing_apply_smul a φ)
     (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
 
-/-- Every entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
-functions against which the regular parts are integrable, provided that the entry has no plus part
-or the integrands of both test functions against `[1 / (1 - z)]₊` converge. -/
+/-- An entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
+functions against which the regular part of that entry is integrable, provided that the entry has no
+plus part or the integrands of both test functions against `[1 / (1 - z)]₊` converge. Nothing is
+required of the kernels in the other channels. -/
 theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t : Species Flavor)
     {φ ψ : ℝ → ℝ}
-    (hqqφ : IntervalIntegrable (fun z => Pqq.regular z * φ z) volume 0 1)
-    (hqqψ : IntervalIntegrable (fun z => Pqq.regular z * ψ z) volume 0 1)
-    (hqgφ : IntervalIntegrable (fun z => Pqg.regular z * φ z) volume 0 1)
-    (hqgψ : IntervalIntegrable (fun z => Pqg.regular z * ψ z) volume 0 1)
-    (hgqφ : IntervalIntegrable (fun z => Pgq.regular z * φ z) volume 0 1)
-    (hgqψ : IntervalIntegrable (fun z => Pgq.regular z * ψ z) volume 0 1)
-    (hggφ : IntervalIntegrable (fun z => Pgg.regular z * φ z) volume 0 1)
-    (hggψ : IntervalIntegrable (fun z => Pgg.regular z * ψ z) volume 0 1)
+    (hφ : IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z * φ z) volume 0 1)
+    (hψ : IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular s t z * ψ z) volume 0 1)
     (hplus : flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
       IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
         IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
       flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
         flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
-  flavorBlindMatrix_induction₂
-    (p := fun (C : CoefficientFunctional) (a : ℝ) => a = 0 ∨
-      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
-        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1 → C (φ - ψ) = C φ - C ψ)
-    (fun _ => (sub_zero 0).symm)
-    (Pqq.pairing_apply_sub hqqφ hqqψ) (Pqg.pairing_apply_sub hqgφ hqgψ)
-    (Pgq.pairing_apply_sub hgqφ hgqψ) (Pgg.pairing_apply_sub hggφ hggψ) s t hplus
+  flavorBlindMatrix_induction₃
+    (p := fun (C : CoefficientFunctional) (r : ℝ → ℝ) (a : ℝ) =>
+      IntervalIntegrable (fun z => r z * φ z) volume 0 1 →
+      IntervalIntegrable (fun z => r z * ψ z) volume 0 1 →
+      (a = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) →
+      C (φ - ψ) = C φ - C ψ)
+    (fun _ _ _ => (sub_zero 0).symm)
+    Pqq.pairing_apply_sub Pqg.pairing_apply_sub Pgq.pairing_apply_sub Pgg.pairing_apply_sub s t
+    hφ hψ hplus
 
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/
@@ -309,23 +309,28 @@ theorem loKernelMatrix_apply_smul (s t : Species Flavor) (a : ℝ) (φ : ℝ →
   rw [loKernelMatrix_def]
   exact flavorBlindMatrix_pairing_apply_smul _ _ _ _ s t a φ
 
-/-- Every entry of the leading-order kernel matrix is subtractive on test functions `φ` for which
-`φ z / z` is integrable on `[0, 1]` and the integrand against `[1 / (1 - z)]₊` converges. -/
+/-- An entry of the leading-order kernel matrix is subtractive on test functions `φ` for which
+`φ z / z` is integrable on `[0, 1]`, provided that the entry has no plus part, as for `P_qg` and
+`P_gq`, or the integrands of both test functions against `[1 / (1 - z)]₊` converge. -/
 theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
     (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1)
     (hψ : IntervalIntegrable (fun z => ψ z / z) volume 0 1)
-    (hφ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
-    (hψ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    (hplus : flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
+        (pgg c).plusCoeff s t = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
+  -- The regular part of every channel is integrable against `χ` when `χ z / z` is integrable.
+  have hreg {χ : ℝ → ℝ} (hχ : IntervalIntegrable (fun z => χ z / z) volume 0 1) :
+      IntervalIntegrable (fun z => flavorBlindMatrix (pqq c).regular (pqg c).regular
+        (pgq c).regular (pgg c).regular s t z * χ z) volume 0 1 :=
+    flavorBlindMatrix_induction
+      (p := fun r : ℝ → ℝ => IntervalIntegrable (fun z => r z * χ z) volume 0 1)
+      (by simp) (intervalIntegrable_pqq_regular_mul c hχ.of_div_id)
+      (intervalIntegrable_pqg_regular_mul c hχ.of_div_id) (intervalIntegrable_pgq_regular_mul c hχ)
+      (intervalIntegrable_pgg_regular_mul c hχ) s t
   rw [loKernelMatrix_def]
-  exact flavorBlindMatrix_pairing_apply_sub s t
-    (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
-    (intervalIntegrable_pqq_regular_mul c hψ.of_div_id)
-    (intervalIntegrable_pqg_regular_mul c hφ.of_div_id)
-    (intervalIntegrable_pqg_regular_mul c hψ.of_div_id)
-    (intervalIntegrable_pgq_regular_mul c hφ) (intervalIntegrable_pgq_regular_mul c hψ)
-    (intervalIntegrable_pgg_regular_mul c hφ) (intervalIntegrable_pgg_regular_mul c hψ)
-    (Or.inr ⟨hφ', hψ'⟩)
+  exact flavorBlindMatrix_pairing_apply_sub s t (hreg hφ) (hreg hψ) hplus
 
 /-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
 `0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
@@ -346,7 +351,7 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hf))
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
-      (intervalIntegrable_of_plusOneMinus_integrand hg)) hf hg
+      (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
 density into one with a convergent Mellin transform at an index `N` at which the regular parts and
