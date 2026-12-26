@@ -34,9 +34,11 @@ parton distributions of `EpsilonEridani.Particles.Parton.Diffractive.Correlator`
 
 The states with `x < 0` belong to the antiquark distribution and do not enter the quark density.
 The squared matrix elements are taken in the normalisation in which they are a number density of
-quarks, that is, constant spin and colour factors are absorbed into the field. The dressed,
-renormalised field and the existence of a Lebesgue density are inputs. The fragmentation
-counterpart, with the matrix elements `⟨0| ψ |h X⟩`, is
+quarks, that is, constant spin and colour factors are absorbed into the field. The dressed field and
+the existence of a Lebesgue density are inputs. As a density of squared matrix elements the quark
+density is that of the physical scheme. The densities in other schemes, which need not be
+non-negative, are obtained from it by `EpsilonEridani.Particles.Parton.PDF.FactorizationScheme`. The
+fragmentation counterpart, with the matrix elements `⟨0| ψ |h X⟩`, is
 `EpsilonEridani.Particles.Fragmentation.Correlator`.
 
 ## Main definitions
@@ -155,8 +157,8 @@ theorem withDensity_quarkDensity [SigmaFinite ((partonSpectrum P n μ p a).restr
   rw [quarkDensity_def]
   exact withDensity_ofReal_indicator_toReal_rnDeriv measurableSet_Ioc hac
 
-/-- The inclusive quark densities of a family of amplitudes, depending on the flavour and the scale,
-are parton densities. -/
+/-- The inclusive quark densities of a family of amplitudes in the physical scheme, depending on the
+flavour and the scale, are parton densities. -/
 theorem isPartonDensity_quarkDensity {Flavor : Type} (A : Flavor → ℝ → Ω → E) :
     PDF.IsPartonDensity fun f x μ2 => quarkDensity P n μ p (A f μ2) x where
   support f x μ2 hx := quarkDensity_of_notMem _ _ _ _ _ (by grind)
