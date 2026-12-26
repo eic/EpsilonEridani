@@ -33,9 +33,10 @@ therefore converges only through the *real-virtual cancellation*: for a colour-t
 amplitude, `N x x = 0`, that is Hölder continuous of exponent `α > 0` with constant `C`, the
 bracket is bounded by `2 C ‖x - z‖ ^ α` and by `2 C ‖y - z‖ ^ α`. It vanishes at both
 singular points and makes the integrand `O(‖x - z‖ ^ (α - 2))` there, which is integrable in two
-dimensions. At large `z` the kernel decays like `‖z‖⁻⁴`, which is integrable against a bounded
-amplitude. When the parent dipole scatters, `N x y ≠ 0`, neither the real nor the virtual
-terms are integrable on their own, so the cancellation is not an artefact of the estimate.
+dimensions. At large `z` the kernel decays like `‖z‖⁻⁴`, which is integrable against an amplitude
+that grows at most like a power `β < 2` of the dipole size. When the parent dipole scatters,
+`N x y ≠ 0`, neither the real nor the virtual terms are integrable on their own, so the
+cancellation is not an artefact of the estimate.
 
 The operator vanishes on the diagonal, preserves the endpoint symmetry `N x y = N y x`, and has
 the positive-minimum property: at a zero of a non-negative amplitude, `K N` is non-negative.
@@ -63,15 +64,17 @@ its singularities and their cancellation.
   colour-transparent amplitude, `α`-Hölder near the endpoint on the slices through the parent
   endpoints, is `O(‖x - z‖ ^ α)` and `O(‖y - z‖ ^ α)`.
 - `SmallX.abs_bfklBracket_le`, `SmallX.continuous_bfklBracket`: the bracket of an amplitude
-  bounded, resp. continuous, on those slices is bounded, resp. continuous, in the emission point.
+  bounded, resp. continuous, on those slices is bounded, resp. continuous, in the emission point;
+  `SmallX.measurable_bfklBracket` is the measurable version.
 - `SmallX.integrableOn_dipoleKernel_mul_ball`: the kernel times a function vanishing at the quark
   at a Hölder rate is integrable near the quark.
-- `SmallX.integrableOn_dipoleKernel_compl_union_ball`: the kernel is integrable away from its two
-  singular points.
+- `SmallX.integrableOn_dipoleKernel_mul_compl_union_ball`: the kernel times a function that grows
+  at most like a power `β < 2` of the distance to the quark is integrable away from the two singular
+  points; `SmallX.integrableOn_dipoleKernel_compl_union_ball` is the case of the kernel itself.
 - `SmallX.integrable_dipoleKernel_mul_bfklBracket`: **the real-virtual cancellation**. For an
   amplitude that is colour-transparent at both endpoints, and whose slices through them are
-  measurable, bounded, and Hölder of positive exponent near the endpoints, the BFKL integrand is
-  integrable over the whole transverse plane.
+  measurable, grow at most like a power `β < 2` of the dipole size, and are Hölder of positive
+  exponent near the endpoints, the BFKL integrand is integrable over the whole transverse plane.
 - `SmallX.not_integrableOn_dipoleKernel_mul_const` and
   `SmallX.not_integrableOn_dipoleKernel_mul_add`: whenever a non-degenerate parent dipole,
   `x ≠ y`, scatters, `N x y ≠ 0`, the virtual term is not integrable on any neighbourhood of
@@ -277,6 +280,33 @@ theorem continuous_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Continuo
     (hy : Continuous fun w ↦ N w y) : Continuous (bfklBracket N x y) :=
   (hx.add hy).sub continuous_const
 
+/-- The bracket of an amplitude whose slices `N x` and `fun w ↦ N w y` through the parent
+endpoints are measurable is measurable in the emission point. -/
+theorem measurable_bfklBracket {x y : EuclideanSpace ℝ (Fin 2)} (hx : Measurable (N x))
+    (hy : Measurable fun w ↦ N w y) : Measurable (bfklBracket N x y) :=
+  (hx.add hy).sub measurable_const
+
+/-- The bracket of an amplitude whose slices through the parent endpoints grow at most like the
+power `β ≥ 0` of the dipole size grows at most like the power `β` of the distance to the quark. -/
+private lemma abs_bfklBracket_le_one_add_rpow {B β : ℝ} (hβ : 0 ≤ β)
+    {x y : EuclideanSpace ℝ (Fin 2)} (hx : ∀ z, |N x z| ≤ B * (1 + ‖x - z‖) ^ β)
+    (hy : ∀ z, |N z y| ≤ B * (1 + ‖z - y‖) ^ β) (z : EuclideanSpace ℝ (Fin 2)) :
+    |bfklBracket N x y z| ≤ 3 * (B * (1 + ‖x - y‖) ^ β) * (1 + ‖x - z‖) ^ β := by
+  have hB : 0 ≤ B := by simpa using (abs_nonneg _).trans (hx x)
+  -- Each of the three dipole sizes `r` satisfies `1 + r ≤ (1 + ‖x - y‖) (1 + ‖x - z‖)`.
+  have hsize {r : ℝ} (hr : 0 ≤ r) (h : 1 + r ≤ (1 + ‖x - y‖) * (1 + ‖x - z‖)) :
+      B * (1 + r) ^ β ≤ B * (1 + ‖x - y‖) ^ β * (1 + ‖x - z‖) ^ β := by
+    rw [mul_assoc, ← Real.mul_rpow (by positivity) (by positivity)]
+    gcongr
+  have hzy : ‖z - y‖ ≤ ‖x - z‖ + ‖x - y‖ := by
+    simpa [dist_eq_norm] using dist_triangle_left z y x
+  have hprod : 0 ≤ ‖x - y‖ * ‖x - z‖ := by positivity
+  have h₁ := abs_le.1 ((hx z).trans (hsize (norm_nonneg _) (by linarith [norm_nonneg (x - y)])))
+  have h₂ := abs_le.1 ((hy z).trans (hsize (norm_nonneg _) (by linarith)))
+  have h₃ := abs_le.1 ((hx y).trans (hsize (norm_nonneg _) (by linarith [norm_nonneg (x - z)])))
+  rw [bfklBracket_def, abs_le]
+  constructor <;> linarith
+
 /-! ### Integrability of the BFKL integrand -/
 
 /-- **Integrability near the quark.** The dipole kernel times a function vanishing at the quark
@@ -313,21 +343,25 @@ theorem integrableOn_dipoleKernel_mul_ball {x y : EuclideanSpace ℝ (Fin 2)} {�
         ring
 
 /-- **Integrability away from the singular points.** Outside balls of any positive radius about
-the quark and the antiquark, the dipole kernel is integrable: it decays like `‖z‖⁻⁴` at large
-`z`. -/
-theorem integrableOn_dipoleKernel_compl_union_ball (x y : EuclideanSpace ℝ (Fin 2)) {δ : ℝ}
-    (hδ : 0 < δ) : IntegrableOn (dipoleKernel x y) (ball x δ ∪ ball y δ)ᶜ := by
+the quark and the antiquark, the dipole kernel times a function of growth `|g z| ≤ C ‖x - z‖ ^ β`,
+`β < 2`, is integrable: the kernel decays like `‖z‖⁻⁴` at large `z`. -/
+theorem integrableOn_dipoleKernel_mul_compl_union_ball {x y : EuclideanSpace ℝ (Fin 2)} {δ : ℝ}
+    (hδ : 0 < δ) {g : EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hg : AEStronglyMeasurable g (volume.restrict (ball x δ ∪ ball y δ)ᶜ)) {C β : ℝ} (hβ : β < 2)
+    (hb : ∀ z ∈ (ball x δ ∪ ball y δ)ᶜ, |g z| ≤ C * ‖x - z‖ ^ β) :
+    IntegrableOn (fun z ↦ dipoleKernel x y z * g z) (ball x δ ∪ ball y δ)ᶜ := by
   set c := ‖x - y‖ / δ + 1
   have hc : 0 < c := by positivity
-  have hpow : IntegrableOn (fun z ↦ ‖x - z‖ ^ (-4 : ℝ)) (closedBall x (δ / 2))ᶜ :=
+  have hpow : IntegrableOn (fun z ↦ ‖x - z‖ ^ (β - 4)) (closedBall x (δ / 2))ᶜ :=
     (TauCeti.integrableOn_norm_sub_rpow_compl_closedBall_iff (half_pos hδ) x).2
-      (by simp; norm_num)
+      (by simp; linarith)
   have hsub : (ball x δ ∪ ball y δ)ᶜ ⊆ (closedBall x (δ / 2))ᶜ :=
     compl_subset_compl.2 (subset_union_of_subset_left
       (closedBall_subset_ball (half_lt_self hδ)) _)
-  refine ((hpow.mono_set hsub).const_mul (‖x - y‖ ^ 2 * c ^ 2)).mono'
-    (measurable_dipoleKernel x y).aestronglyMeasurable.restrict ?_
+  refine ((hpow.mono_set hsub).const_mul (‖x - y‖ ^ 2 * c ^ 2 * C)).mono'
+    ((measurable_dipoleKernel x y).aestronglyMeasurable.restrict.mul hg) ?_
   filter_upwards [ae_restrict_mem (measurableSet_ball.union measurableSet_ball).compl] with z hz
+  have hgz := hb z hz
   simp only [compl_union, mem_inter_iff, mem_compl_iff, mem_ball, not_lt, dist_eq_norm] at hz
   obtain ⟨hzx, hzy⟩ := hz
   rw [norm_sub_rev] at hzx
@@ -341,26 +375,36 @@ theorem integrableOn_dipoleKernel_compl_union_ball (x y : EuclideanSpace ℝ (Fi
     rw [div_mul_cancel₀ _ hδ.ne'] at h₂
     linarith
   have hker := dipoleKernel_le_div (x := x) (by positivity) h3
-  have hker' : ‖x - y‖ ^ 2 / ((‖x - z‖ / c) ^ 2 * ‖x - z‖ ^ 2) =
-      ‖x - y‖ ^ 2 * c ^ 2 * ‖x - z‖ ^ (-4 : ℝ) := by
-    rw [Real.rpow_neg ht.le, Real.rpow_ofNat]
-    field_simp
-  rw [hker'] at hker
-  rwa [Real.norm_of_nonneg (dipoleKernel_nonneg x y z)]
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (dipoleKernel_nonneg x y z)]
+  calc dipoleKernel x y z * |g z|
+      ≤ ‖x - y‖ ^ 2 / ((‖x - z‖ / c) ^ 2 * ‖x - z‖ ^ 2) * (C * ‖x - z‖ ^ β) :=
+        mul_le_mul hker hgz (abs_nonneg _) (by positivity)
+    _ = ‖x - y‖ ^ 2 * c ^ 2 * C * ‖x - z‖ ^ (β - 4) := by
+        rw [Real.rpow_sub ht, Real.rpow_ofNat]
+        field_simp
+
+/-- Outside balls of any positive radius about the quark and the antiquark, the dipole kernel is
+integrable. -/
+theorem integrableOn_dipoleKernel_compl_union_ball (x y : EuclideanSpace ℝ (Fin 2)) {δ : ℝ}
+    (hδ : 0 < δ) : IntegrableOn (dipoleKernel x y) (ball x δ ∪ ball y δ)ᶜ := by
+  simpa using integrableOn_dipoleKernel_mul_compl_union_ball (x := x) (y := y) (g := fun _ ↦ 1)
+    (C := 1) (β := 0) hδ aestronglyMeasurable_const two_pos (by simp)
 
 /-- **The real-virtual cancellation.** For an amplitude whose slices `N x` and `fun w ↦ N w y`
-through the parent endpoints are measurable, bounded, and Hölder continuous of positive exponent
-on a neighbourhood `s` of both endpoints, and which is colour-transparent at both endpoints,
-`N x x = N y y = 0`, the leading-order BFKL integrand
+through the parent endpoints are measurable, grow at most like a power `β < 2` of the dipole size,
+and are Hölder continuous of positive exponent on a neighbourhood `s` of both endpoints, and which
+is colour-transparent at both endpoints, `N x x = N y y = 0`, the leading-order BFKL integrand
 `‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y)` is integrable over the transverse plane.
 The singularities of the kernel at `z = x` and `z = y` are cancelled by the vanishing of the
-bracket there, and the `‖z‖⁻⁴` decay of the kernel controls large `z`. -/
-theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα : 0 < α)
+bracket there, and the `‖z‖⁻⁴` decay of the kernel controls large `z`. Bounded amplitudes are the
+case `β = 0`. -/
+theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B β : ℝ} (hα : 0 < α)
     {x y : EuclideanSpace ℝ (Fin 2)} {s : Set (EuclideanSpace ℝ (Fin 2))}
     (hx : HolderOnWith C α (N x) s) (hy : HolderOnWith C α (fun w ↦ N w y) s)
     (hxs : s ∈ 𝓝 x) (hys : s ∈ 𝓝 y) (hmx : AEStronglyMeasurable (N x))
-    (hmy : AEStronglyMeasurable fun w ↦ N w y) (hBx : ∀ z, |N x z| ≤ B)
-    (hBy : ∀ z, |N z y| ≤ B) (hxx : N x x = 0) (hyy : N y y = 0) :
+    (hmy : AEStronglyMeasurable fun w ↦ N w y) (hβ : β < 2)
+    (hBx : ∀ z, |N x z| ≤ B * (1 + ‖x - z‖) ^ β) (hBy : ∀ z, |N z y| ≤ B * (1 + ‖z - y‖) ^ β)
+    (hxx : N x x = 0) (hyy : N y y = 0) :
     Integrable (fun z ↦ dipoleKernel x y z * bfklBracket N x y z) := by
   rcases eq_or_ne x y with rfl | hxy
   · simp
@@ -388,8 +432,29 @@ theorem integrable_dipoleKernel_mul_bfklBracket {C α : ℝ≥0} {B : ℝ} (hα 
       (by rwa [norm_sub_rev]) hbr.restrict (by positivity) (NNReal.coe_pos.2 hα)
       (fun z hz ↦ abs_bfklBracket_le_right hx hy hyy (hδy (mem_ball_self hδ)) (hδy hz))
     exact h.congr_fun (fun z _ ↦ by rw [dipoleKernel_comm]) measurableSet_ball
-  · exact (integrableOn_dipoleKernel_compl_union_ball x y hδ).mul_bdd hbr.restrict
-      (ae_of_all _ (abs_bfklBracket_le hBx hBy))
+  · -- Away from the endpoints, where `1 + ‖x - z‖` is at most a multiple of `‖x - z‖`. A negative
+    -- power `β` may be replaced by `0`.
+    have hB : 0 ≤ B := by simpa using (abs_nonneg _).trans (hBx x)
+    have hmono {t : ℝ} (ht : 0 ≤ t) : B * (1 + t) ^ β ≤ B * (1 + t) ^ max β 0 := by
+      gcongr
+      · linarith
+      · exact le_max_left β 0
+    refine integrableOn_dipoleKernel_mul_compl_union_ball hδ hbr.restrict (β := max β 0)
+      (C := 3 * (B * (1 + ‖x - y‖) ^ max β 0) * (1 / δ + 1) ^ max β 0)
+      (max_lt hβ two_pos) fun z hz ↦ ?_
+    have hzx : δ ≤ ‖x - z‖ := by
+      simp only [compl_union, mem_inter_iff, mem_compl_iff, mem_ball, not_lt] at hz
+      rw [← dist_eq_norm, dist_comm]
+      exact hz.1
+    have hle : 1 + ‖x - z‖ ≤ (1 / δ + 1) * ‖x - z‖ := by
+      rw [add_mul, one_mul, one_div_mul_eq_div]
+      gcongr
+      exact (one_le_div hδ).2 hzx
+    refine (abs_bfklBracket_le_one_add_rpow (le_max_right β 0)
+      (fun z ↦ (hBx z).trans (hmono (norm_nonneg _)))
+      (fun z ↦ (hBy z).trans (hmono (norm_nonneg _))) z).trans ?_
+    rw [mul_assoc _ ((1 / δ + 1) ^ max β 0), ← Real.mul_rpow (by positivity) (by positivity)]
+    gcongr
 
 /-! ### The separate divergences -/
 
@@ -469,11 +534,12 @@ theorem not_integrableOn_dipoleKernel_mul_add {x y : EuclideanSpace ℝ (Fin 2)}
 /-- The **leading-order BFKL operator** at fixed coupling `αbar = α_s N_c / π`:
 `(K N) x y = (αbar / (2 π)) ∫ d²z ‖x - y‖² / (‖x - z‖² ‖z - y‖²) (N x z + N z y - N x y)`.
 The integral is a Bochner integral, and is meaningful when the integrand is integrable, which
-`SmallX.integrable_dipoleKernel_mul_bfklBracket` guarantees for bounded, colour-transparent,
-Hölder continuous amplitudes. When the integrand is not integrable, the Bochner integral, and
-hence this definition, returns the junk value `0` rather than the divergent physical integral;
-lemmas such as `SmallX.bfklOperator_neg` and `SmallX.bfklOperator_smul` hold without
-integrability hypotheses only because of this convention. -/
+`SmallX.integrable_dipoleKernel_mul_bfklBracket` guarantees for colour-transparent, Hölder
+continuous amplitudes that grow at most like a power `β < 2` of the dipole size. When the integrand
+is not integrable, the Bochner integral, and hence this definition, returns the junk value `0`
+rather than the divergent physical integral; lemmas such as `SmallX.bfklOperator_neg` and
+`SmallX.bfklOperator_smul` hold without integrability hypotheses only because of this
+convention. -/
 def bfklOperator (αbar : ℝ) (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
     (x y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
   αbar / (2 * Real.pi) * ∫ z, dipoleKernel x y z * bfklBracket N x y z

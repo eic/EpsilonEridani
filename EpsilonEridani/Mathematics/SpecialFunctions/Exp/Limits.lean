@@ -15,7 +15,7 @@ as `t → 0`. The case `f t = a t`, `x = 0` is Tau Ceti's `Real.tendsto_exp_mul_
 
 ## Main statements
 
-* `EpsilonEridani.tendsto_exp_comp_sub_one_div`: the limit along the punctured neighbourhood of `0`.
+* `HasDerivAt.tendsto_exp_sub_one_div`: the limit along the punctured neighbourhood of `0`.
 -/
 
 public section
@@ -27,7 +27,7 @@ namespace EpsilonEridani
 
 /-- If `f x = 0` and `f` has derivative `f'` at `x`, then `(exp (f (x + t)) - 1) / t → f'` as
 `t → 0` with `t ≠ 0`. -/
-theorem tendsto_exp_comp_sub_one_div {f : ℝ → ℝ} {f' x : ℝ} (hf : HasDerivAt f f' x)
+theorem _root_.HasDerivAt.tendsto_exp_sub_one_div {f : ℝ → ℝ} {f' x : ℝ} (hf : HasDerivAt f f' x)
     (hx : f x = 0) : Tendsto (fun t ↦ (exp (f (x + t)) - 1) / t) (𝓝[≠] 0) (𝓝 f') := by
   simpa [hx, div_eq_inv_mul] using hf.exp.tendsto_slope_zero
 

@@ -6,7 +6,6 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
-public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 
 /-!
 # Extensions for the Gamma and digamma functions
@@ -23,7 +22,6 @@ negative integers in `ℂ` that the pole structure rests on:
 * `EpsilonEridani.analyticAt_digamma`: `ψ` is analytic away from the non-positive integers;
 * `EpsilonEridani.hasDerivAt_Gamma`: away from the non-positive integers the derivative of `Γ`
   is `Γ' = ψ Γ`;
-* `EpsilonEridani.hasDerivAt_log_Gamma_comp`: the chain rule for `log Γ(f(x))` at real argument;
 * `EpsilonEridani.eventually_forall_ne_neg_nat_succ`: near a negative integer `-(m + 1)`, every
   other point avoids all negative integers, the punctured neighbourhood on which `Γ` and `ψ`
   are analytic there;
@@ -65,13 +63,6 @@ theorem hasDerivAt_Gamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -m) :
     HasDerivAt Gamma (digamma s * Gamma s) s := by
   rw [digamma_def, logDeriv_apply, div_mul_cancel₀ _ (Gamma_ne_zero hs)]
   exact (differentiableAt_Gamma s hs).hasDerivAt
-
-/-- The chain rule for `log Γ` on the real line: if `f` has derivative `f'` at `x` and `f x` is not
-a pole `0, -1, -2, …`, then `log Γ(f)` has derivative `f' ψ(f x)` at `x`. -/
-theorem hasDerivAt_log_Gamma_comp {f : ℝ → ℝ} {f' x : ℝ} (hf : HasDerivAt f f' x)
-    (hx : ∀ m : ℕ, f x ≠ -(m : ℝ)) :
-    HasDerivAt (fun y ↦ Real.log (Real.Gamma (f y))) (f' * Real.digamma (f x)) x :=
-  ((Real.hasDerivAt_log_Gamma hx).comp x hf).congr_deriv (mul_comm _ _)
 
 /-- Near a negative integer `-(m + 1)`, every other point avoids the negative integers. -/
 theorem eventually_forall_ne_neg_nat_succ (m : ℕ) :

@@ -158,6 +158,69 @@ private lemma lintegral_lintegral_schwinger {a b h r : ℝ} (ha : 0 < a) (hb : 0
   congr 1
   ring
 
+/-- The Schwinger representation of the product of two Riesz kernels centred at `0` and `w`. -/
+private lemma ofReal_Gamma_mul_Gamma_mul_norm_rpow {F : Type*} [NormedAddCommGroup F] {a b h : ℝ}
+    (hα : 0 < h - a) (hβ : 0 < h - b) {z w : F} (hz : z ≠ 0) (hzw : z ≠ w) :
+    ENNReal.ofReal (Gamma (h - a) * Gamma (h - b)) *
+        ENNReal.ofReal (‖z‖ ^ (2 * a - 2 * h) * ‖z - w‖ ^ (2 * b - 2 * h)) =
+      ∫⁻ t in Ioi (0 : ℝ), ∫⁻ s in Ioi (0 : ℝ),
+        ENNReal.ofReal (t ^ (h - a - 1) * s ^ (h - b - 1)) *
+          ENNReal.ofReal (exp (-(‖z‖ ^ 2 * t)) * exp (-(‖z - w‖ ^ 2 * s))) := by
+  have hΓα := Gamma_pos_of_pos hα
+  have hΓβ := Gamma_pos_of_pos hβ
+  have hfac : ENNReal.ofReal (Gamma (h - a) * Gamma (h - b)) *
+      ENNReal.ofReal (‖z‖ ^ (2 * a - 2 * h) * ‖z - w‖ ^ (2 * b - 2 * h)) =
+      ENNReal.ofReal (Gamma (h - a) * ‖z‖ ^ (2 * a - 2 * h)) *
+        ENNReal.ofReal (Gamma (h - b) * ‖z - w‖ ^ (2 * b - 2 * h)) := by
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    ring
+  rw [hfac, ofReal_Gamma_mul_norm_rpow hα hz, ofReal_Gamma_mul_norm_rpow hβ (sub_ne_zero.2 hzw),
+    ← lintegral_mul_const _ (by fun_prop)]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
+  have ht0 : 0 < t := ht
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
+  have hs0 : 0 < s := hs
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
+
+/-- The convolution of two Riesz kernels times `Γ(h - a) Γ(h - b)`, with `h` half the dimension: the
+Gamma factors turn the kernels into integrals of Gaussians, whose convolution is explicit. -/
+private lemma ofReal_Gamma_mul_Gamma_mul_lintegral {a b h : ℝ} (hh : h = finrank ℝ E / 2)
+    (ha : 0 < a) (hb : 0 < b) (hab : a + b < h) {w : E} (hw : w ≠ 0) :
+    ENNReal.ofReal (Gamma (h - a) * Gamma (h - b)) *
+      ∫⁻ z : E, ENNReal.ofReal (‖z‖ ^ (2 * a - 2 * h) * ‖z - w‖ ^ (2 * b - 2 * h)) =
+      ENNReal.ofReal (π ^ h * Gamma (h - a - b) * beta a b * ‖w‖ ^ (2 * (a + b - h))) := by
+  have : Nontrivial E := ⟨w, 0, hw⟩
+  -- Insert the Schwinger representations of the two kernels.
+  calc _ = ∫⁻ z : E, ∫⁻ t in Ioi (0 : ℝ), ∫⁻ s in Ioi (0 : ℝ),
+        ENNReal.ofReal (t ^ (h - a - 1) * s ^ (h - b - 1)) *
+          ENNReal.ofReal (exp (-(‖z‖ ^ 2 * t)) * exp (-(‖z - w‖ ^ 2 * s))) := by
+        rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        refine lintegral_congr_ae ?_
+        filter_upwards [Measure.ae_ne volume 0, Measure.ae_ne volume w] with z hz hzw
+        exact ofReal_Gamma_mul_Gamma_mul_norm_rpow (by linarith) (by linarith) hz hzw
+    -- Integrate over `z` first, by Tonelli's theorem.
+    _ = ∫⁻ t in Ioi (0 : ℝ), ∫⁻ s in Ioi (0 : ℝ), ∫⁻ z : E,
+        ENNReal.ofReal (t ^ (h - a - 1) * s ^ (h - b - 1)) *
+          ENNReal.ofReal (exp (-(‖z‖ ^ 2 * t)) * exp (-(‖z - w‖ ^ 2 * s))) := by
+        rw [lintegral_lintegral_swap (Measurable.aemeasurable (by fun_prop))]
+        refine lintegral_congr fun t ↦ ?_
+        rw [lintegral_lintegral_swap (Measurable.aemeasurable (by fun_prop))]
+    -- The integral over `z` is that of a product of two Gaussians.
+    _ = ∫⁻ t in Ioi (0 : ℝ), ∫⁻ s in Ioi (0 : ℝ),
+        ENNReal.ofReal (t ^ (h - a - 1) * s ^ (h - b - 1)) *
+          ENNReal.ofReal ((π / (t + s)) ^ h * exp (-(t * s / (t + s) * ‖w‖ ^ 2))) := by
+        refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
+        refine setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
+        have hG := Gaussian.lintegral_exp_neg_mul_sq_norm_sub_mul (0 : E) w ht hs
+        simp only [sub_zero, zero_sub, norm_neg, neg_mul, mul_comm t (‖_‖ ^ 2),
+          mul_comm s (‖_‖ ^ 2), ← hh] at hG
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hG]
+    _ = _ := lintegral_lintegral_schwinger ha hb hab (norm_pos_iff.2 hw)
+
 /-- The convolution of two Riesz kernels, as a lower integral. -/
 private lemma lintegral_norm_rpow_mul_norm_sub_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hab : a + b < finrank ℝ E / 2) {w : E} (hw : w ≠ 0) :
@@ -166,61 +229,17 @@ private lemma lintegral_norm_rpow_mul_norm_sub_rpow {a b : ℝ} (ha : 0 < a) (hb
         (Gamma a * Gamma b * Gamma (finrank ℝ E / 2 - a - b) /
           (Gamma (finrank ℝ E / 2 - a) * Gamma (finrank ℝ E / 2 - b) * Gamma (a + b))) *
         ‖w‖ ^ (2 * (a + b) - finrank ℝ E)) := by
-  have : Nontrivial E := ⟨w, 0, hw⟩
   set h : ℝ := finrank ℝ E / 2 with hh
   have hd : (finrank ℝ E : ℝ) = 2 * h := by rw [hh]; ring
   have hα : 0 < h - a := by linarith
   have hβ : 0 < h - b := by linarith
   have hΓα := Gamma_pos_of_pos hα
   have hΓβ := Gamma_pos_of_pos hβ
-  have hw0 : 0 < ‖w‖ := norm_pos_iff.2 hw
-  have key : ENNReal.ofReal (Gamma (h - a) * Gamma (h - b)) *
-      ∫⁻ z : E, ENNReal.ofReal (‖z‖ ^ (2 * a - 2 * h) * ‖z - w‖ ^ (2 * b - 2 * h)) =
-      ENNReal.ofReal (π ^ h * Gamma (h - a - b) * beta a b * ‖w‖ ^ (2 * (a + b - h))) := by
-    calc _ = ∫⁻ z : E, ∫⁻ t in Ioi (0 : ℝ), ∫⁻ s in Ioi (0 : ℝ),
-          ENNReal.ofReal (t ^ (h - a - 1) * s ^ (h - b - 1)) *
-            ENNReal.ofReal (exp (-(‖z‖ ^ 2 * t)) * exp (-(‖z - w‖ ^ 2 * s))) := by
-          rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-          refine lintegral_congr_ae ?_
-          filter_upwards [Measure.ae_ne volume 0, Measure.ae_ne volume w] with z hz hzw
-          have hfac : ENNReal.ofReal (Gamma (h - a) * Gamma (h - b)) *
-              ENNReal.ofReal (‖z‖ ^ (2 * a - 2 * h) * ‖z - w‖ ^ (2 * b - 2 * h)) =
-              ENNReal.ofReal (Gamma (h - a) * ‖z‖ ^ (2 * a - 2 * h)) *
-                ENNReal.ofReal (Gamma (h - b) * ‖z - w‖ ^ (2 * b - 2 * h)) := by
-            rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-            congr 1
-            ring
-          rw [hfac, ofReal_Gamma_mul_norm_rpow hα hz,
-            ofReal_Gamma_mul_norm_rpow hβ (sub_ne_zero.2 hzw),
-            ← lintegral_mul_const _ (by fun_prop)]
-          refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-          have ht0 : 0 < t := ht
-          rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-          refine setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-          have hs0 : 0 < s := hs
-          rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-          congr 1
-          ring
-      _ = ∫⁻ t in Ioi (0 : ℝ), ∫⁻ s in Ioi (0 : ℝ), ∫⁻ z : E,
-          ENNReal.ofReal (t ^ (h - a - 1) * s ^ (h - b - 1)) *
-            ENNReal.ofReal (exp (-(‖z‖ ^ 2 * t)) * exp (-(‖z - w‖ ^ 2 * s))) := by
-          rw [lintegral_lintegral_swap (Measurable.aemeasurable (by fun_prop))]
-          refine lintegral_congr fun t ↦ ?_
-          rw [lintegral_lintegral_swap (Measurable.aemeasurable (by fun_prop))]
-      _ = ∫⁻ t in Ioi (0 : ℝ), ∫⁻ s in Ioi (0 : ℝ),
-          ENNReal.ofReal (t ^ (h - a - 1) * s ^ (h - b - 1)) *
-            ENNReal.ofReal ((π / (t + s)) ^ h * exp (-(t * s / (t + s) * ‖w‖ ^ 2))) := by
-          refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-          refine setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-          have hG := Gaussian.lintegral_exp_neg_mul_sq_norm_sub_mul (0 : E) w ht hs
-          simp only [sub_zero, zero_sub, norm_neg, neg_mul, mul_comm t (‖_‖ ^ 2),
-            mul_comm s (‖_‖ ^ 2)] at hG
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hG]
-      _ = _ := lintegral_lintegral_schwinger ha hb hab hw0
   have hne : ENNReal.ofReal (Gamma (h - a) * Gamma (h - b)) ≠ 0 := by
     rw [Ne, ENNReal.ofReal_eq_zero, not_le]
     positivity
-  rw [hd, ← ENNReal.mul_right_inj hne ENNReal.ofReal_ne_top, key,
+  rw [hd, ← ENNReal.mul_right_inj hne ENNReal.ofReal_ne_top,
+    ofReal_Gamma_mul_Gamma_mul_lintegral hh ha hb hab hw,
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   have hexp : 2 * (a + b - h) = 2 * (a + b) - 2 * h := by ring

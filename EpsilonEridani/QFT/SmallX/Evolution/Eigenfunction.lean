@@ -9,10 +9,10 @@ public import EpsilonEridani.QFT.SmallX.Evolution.CharacteristicFunction
 public import EpsilonEridani.QFT.SmallX.Evolution.DipoleKernel
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.RieszPotential.Composition
 import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Limits
-import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Digamma.Extensions
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Holder
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Powers of the dipole size are eigenfunctions of the BFKL operator
@@ -26,15 +26,16 @@ leading-order BFKL operator at fixed coupling,
 ```
 
 with `χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ)` the BFKL characteristic function (`SmallX.bfklChi`). These
-are the eigenfunctions of the forward, azimuthally symmetric sector: they do not depend on the
-impact parameter or on the orientation of the dipole. The amplitude `(‖x - y‖²) ^ γ` therefore
+eigenfunctions belong to the forward, azimuthally symmetric sector: they do not depend on the impact
+parameter or on the orientation of the dipole. Only real `γ` is treated here, not the complex `γ`
+with `Re γ = 1/2` of the spectral expansion. The amplitude `(‖x - y‖²) ^ γ` therefore
 evolves with rapidity by the factor `exp (αbar χ(γ) Y)`. For `αbar > 0` this is growth, slowest at
 `γ = 1/2`, where the rate is the hard Pomeron intercept `4 αbar log 2` (`SmallX.bfklChi_one_half`).
 
 The power amplitudes are unbounded in the dipole size, so they are not elements of the dipole space
 `SmallX.dipoleSpace` and the eigenvalue equation is an identity between functions of the two
-endpoints. For the same reason the convergence of the integral is proved here separately, rather
-than taken from `SmallX.integrable_dipoleKernel_mul_bfklBracket`, which is about bounded amplitudes.
+endpoints. The integral still converges, by `SmallX.integrable_dipoleKernel_mul_bfklBracket`: the
+amplitudes grow like the power `2 γ < 2` of the dipole size.
 
 The real and virtual terms of the integral diverge separately at `z = x` and `z = y`. They are
 evaluated with the kernel raised to the power `1 - ε`, by the composition formula for Riesz kernels
@@ -47,11 +48,14 @@ with a simple pole at `ε = 0`; the poles cancel, and the finite remainder is `�
 
 ## Main results
 
+- `SmallX.powerAmplitude_pos`, `SmallX.measurable_powerAmplitude`,
+  `SmallX.continuous_powerAmplitude`: the power amplitude is positive for distinct endpoints,
+  jointly measurable in them, and jointly continuous for `γ ≥ 0`.
 - `SmallX.integrable_dipoleKernel_mul_bfklBracket_powerAmplitude`: the BFKL integral of a power
   amplitude converges for `0 < γ < 1`.
 - `SmallX.bfklOperator_powerAmplitude`: the eigenvalue equation.
-- `SmallX.hasDerivAt_exp_smul_powerAmplitude`: the solution of the BFKL equation that starts from a
-  power amplitude.
+- `SmallX.hasDerivAt_exp_smul_powerAmplitude`: `exp (αbar χ(γ) Y) (‖x - y‖²) ^ γ` is a solution of
+  the BFKL equation, equal to the power amplitude at `Y = 0`.
 
 ## References
 
@@ -70,7 +74,7 @@ namespace QFT
 namespace SmallX
 
 open Filter MeasureTheory Metric Real Set
-open scoped Topology
+open scoped NNReal Topology
 
 /-! ### Power amplitudes -/
 
@@ -106,10 +110,27 @@ theorem powerAmplitude_nonneg (γ : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
   rw [powerAmplitude_def]
   positivity
 
-private lemma measurable_bfklBracket_powerAmplitude (γ : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
-    Measurable (bfklBracket (powerAmplitude γ) x y) := by
-  simp only [funext (bfklBracket_def _ x y), powerAmplitude_def]
+/-- The power amplitude of a dipole of non-zero size is positive. -/
+theorem powerAmplitude_pos (γ : ℝ) (hxy : x ≠ y) : 0 < powerAmplitude γ x y := by
+  have : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
+  rw [powerAmplitude_def]
+  positivity
+
+/-- The power amplitude is jointly measurable in the two endpoints. -/
+@[fun_prop]
+theorem measurable_powerAmplitude (γ : ℝ) :
+    Measurable fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
+      powerAmplitude γ p.1 p.2 := by
+  simp only [powerAmplitude_def]
   fun_prop
+
+/-- For `γ ≥ 0` the power amplitude is jointly continuous in the two endpoints. -/
+@[fun_prop]
+theorem continuous_powerAmplitude (hγ : 0 ≤ γ) :
+    Continuous fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
+      powerAmplitude γ p.1 p.2 := by
+  simp only [powerAmplitude_def]
+  exact Continuous.rpow_const (by fun_prop) fun _ ↦ .inr hγ
 
 /-! ### The regularised integral -/
 
@@ -134,15 +155,15 @@ private lemma integral_planar {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a + b
   simpa [planarFactor] using
     integral_norm_sub_rpow_mul_norm_sub_rpow ha hb (by simpa using hab) hxy
 
-/-- Off the endpoints, the BFKL integrand with the kernel raised to the power `1 - ε` is a
-combination of three products of Riesz kernels. -/
-private lemma regularised_eq {ε : ℝ} {z : EuclideanSpace ℝ (Fin 2)} (hxy : x ≠ y) (hzx : z ≠ x)
-    (hzy : z ≠ y) :
-    dipoleKernel x y z ^ (1 - ε) * bfklBracket (powerAmplitude γ) x y z =
+/-- Off the endpoints, hence almost everywhere, the BFKL integrand with the kernel raised to the
+power `1 - ε` is a combination of three products of Riesz kernels. -/
+private lemma regularised_ae_eq (γ ε : ℝ) (hxy : x ≠ y) :
+    (fun z ↦ dipoleKernel x y z ^ (1 - ε) * bfklBracket (powerAmplitude γ) x y z) =ᵐ[volume] fun z ↦
       ‖x - y‖ ^ (2 - 2 * ε) *
         (‖x - z‖ ^ (2 * (γ + ε) - 2) * ‖z - y‖ ^ (2 * ε - 2) +
           ‖x - z‖ ^ (2 * ε - 2) * ‖z - y‖ ^ (2 * (γ + ε) - 2) -
             ‖x - y‖ ^ (2 * γ) * (‖x - z‖ ^ (2 * ε - 2) * ‖z - y‖ ^ (2 * ε - 2))) := by
+  filter_upwards [Measure.ae_ne volume x, Measure.ae_ne volume y] with z hzx hzy
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
   have hp : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hzx.symm)
   have hq : 0 < ‖z - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hzy)
@@ -165,17 +186,21 @@ private lemma regularised_eq {ε : ℝ} {z : EuclideanSpace ℝ (Fin 2)} (hxy : 
     powerAmplitude_eq_norm_rpow, hadd hp, hadd hq]
   ring
 
+/-- The sum of the two regularised real-emission terms is integrable. -/
+private lemma integrable_planar_add {ε : ℝ} (hγ : 0 < γ) (hε : 0 < ε) (hγε : γ + 2 * ε < 1)
+    (hxy : x ≠ y) :
+    Integrable fun z ↦ ‖x - z‖ ^ (2 * (γ + ε) - 2) * ‖z - y‖ ^ (2 * ε - 2) +
+      ‖x - z‖ ^ (2 * ε - 2) * ‖z - y‖ ^ (2 * (γ + ε) - 2) :=
+  (integrable_planar (by linarith) hε (by linarith) hxy).add
+    (integrable_planar hε (by linarith) (by linarith) hxy)
+
 /-- The regularised BFKL integrand is integrable. -/
 private lemma integrable_regularised {ε : ℝ} (hγ : 0 < γ) (hε : 0 < ε) (hγε : γ + 2 * ε < 1)
     (hxy : x ≠ y) :
-    Integrable fun z ↦ dipoleKernel x y z ^ (1 - ε) * bfklBracket (powerAmplitude γ) x y z := by
-  refine Integrable.congr (((integrable_planar (a := γ + ε) (b := ε) (by linarith) hε
-    (by linarith) hxy).add (integrable_planar (a := ε) (b := γ + ε) hε (by linarith)
-    (by linarith) hxy)).sub ((integrable_planar hε hε (by linarith) hxy).const_mul
-      (‖x - y‖ ^ (2 * γ))) |>.const_mul (‖x - y‖ ^ (2 - 2 * ε))) ?_
-  filter_upwards [Measure.ae_ne volume x, Measure.ae_ne volume y] with z hzx hzy
-  rw [regularised_eq hxy hzx hzy]
-  rfl
+    Integrable fun z ↦ dipoleKernel x y z ^ (1 - ε) * bfklBracket (powerAmplitude γ) x y z :=
+  (((integrable_planar_add hγ hε hγε hxy).sub
+    ((integrable_planar hε hε (by linarith) hxy).const_mul _)).const_mul _).congr
+      (regularised_ae_eq γ ε hxy).symm
 
 /-- The regularised BFKL integral in terms of Gamma functions. -/
 private lemma integral_regularised {ε : ℝ} (hγ : 0 < γ) (hε : 0 < ε) (hγε : γ + 2 * ε < 1)
@@ -183,20 +208,11 @@ private lemma integral_regularised {ε : ℝ} (hγ : 0 < γ) (hε : 0 < ε) (hγ
     ∫ z, dipoleKernel x y z ^ (1 - ε) * bfklBracket (powerAmplitude γ) x y z =
       π * ‖x - y‖ ^ (2 * γ + 2 * ε) * (2 * planarFactor (γ + ε) ε - planarFactor ε ε) := by
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-  have h₁ := integrable_planar (a := γ + ε) (b := ε) (by linarith) hε (by linarith) hxy
-  have h₂ := integrable_planar (a := ε) (b := γ + ε) hε (by linarith) (by linarith) hxy
-  have h₃ := integrable_planar hε hε (by linarith) hxy
-  have hae : ∀ᵐ z, dipoleKernel x y z ^ (1 - ε) * bfklBracket (powerAmplitude γ) x y z =
-      ‖x - y‖ ^ (2 - 2 * ε) *
-        (‖x - z‖ ^ (2 * (γ + ε) - 2) * ‖z - y‖ ^ (2 * ε - 2) +
-          ‖x - z‖ ^ (2 * ε - 2) * ‖z - y‖ ^ (2 * (γ + ε) - 2) -
-            ‖x - y‖ ^ (2 * γ) * (‖x - z‖ ^ (2 * ε - 2) * ‖z - y‖ ^ (2 * ε - 2))) := by
-    filter_upwards [Measure.ae_ne volume x, Measure.ae_ne volume y] with z hzx hzy
-    exact regularised_eq hxy hzx hzy
-  have h₁₂ : Integrable fun z ↦ ‖x - z‖ ^ (2 * (γ + ε) - 2) * ‖z - y‖ ^ (2 * ε - 2) +
-      ‖x - z‖ ^ (2 * ε - 2) * ‖z - y‖ ^ (2 * (γ + ε) - 2) := h₁.add h₂
-  rw [integral_congr_ae hae, integral_const_mul,
-    integral_sub h₁₂ (h₃.const_mul _), integral_add h₁ h₂, integral_const_mul,
+  rw [integral_congr_ae (regularised_ae_eq γ ε hxy), integral_const_mul,
+    integral_sub (integrable_planar_add hγ hε hγε hxy)
+      ((integrable_planar hε hε (by linarith) hxy).const_mul _),
+    integral_add (integrable_planar (by linarith) hε (by linarith) hxy)
+      (integrable_planar hε (by linarith) (by linarith) hxy), integral_const_mul,
     integral_planar (by linarith) hε (by linarith) hxy,
     integral_planar hε (by linarith) (by linarith) hxy, integral_planar hε hε (by linarith) hxy,
     planarFactor_comm ε (γ + ε)]
@@ -221,7 +237,7 @@ private lemma hasDerivAt_log_Gamma_line {c : ℝ} (hc : 0 < c) (m : ℝ) :
     HasDerivAt (fun ε ↦ log (Gamma (c + m * ε))) (m * digamma c) 0 := by
   have hl : HasDerivAt (fun ε : ℝ ↦ c + m * ε) m 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).const_mul m).const_add c
-  simpa using hasDerivAt_log_Gamma_comp hl (by simpa using ne_neg_natCast_of_pos hc)
+  simpa using hl.log_Gamma (by simpa using ne_neg_natCast_of_pos hc)
 
 /-- The regularised eigenvalue without its poles in `ε`: `ε` times the real factor and `ε / 2` times
 the virtual factor are exponentials of combinations of `log Γ` that vanish at `ε = 0`. -/
@@ -280,8 +296,8 @@ private lemma tendsto_planarFactor (hγ : γ ∈ Ioo (0 : ℝ) 1) :
     (hasDerivAt_log_Gamma_line one_pos (-2))).fun_sub
     ((hasDerivAt_log_Gamma_line one_pos (-1)).const_mul 2) |>.fun_sub
     (hasDerivAt_log_Gamma_line one_pos 2)
-  have h := (((tendsto_exp_comp_sub_one_div hL (by simp)).const_mul 2).sub
-    ((tendsto_exp_comp_sub_one_div hM (by simp)).const_mul 2)).mono_left (nhdsGT_le_nhdsNE 0)
+  have h := (((hL.tendsto_exp_sub_one_div (by simp)).const_mul 2).sub
+    ((hM.tendsto_exp_sub_one_div (by simp)).const_mul 2)).mono_left (nhdsGT_le_nhdsNE 0)
   simp only [zero_add] at h
   have hlim : 2 * bfklChi γ = 2 * (1 * digamma 1 + 1 * digamma γ + -2 * digamma (1 - γ) -
       -1 * digamma 1 - -1 * digamma (1 - γ) - 2 * digamma γ) -
@@ -296,63 +312,23 @@ private lemma tendsto_planarFactor (hγ : γ ∈ Ioo (0 : ℝ) 1) :
 
 /-! ### Convergence of the BFKL integral -/
 
-/-- The bracket of a power amplitude vanishes at the quark like a power of the distance. -/
-private lemma abs_bfklBracket_powerAmplitude_le (hγ₀ : 0 < γ) (hγ₁ : γ ≤ 1)
-    {z : EuclideanSpace ℝ (Fin 2)} (hz : z ∈ ball x (‖x - y‖ / 2)) :
-    |bfklBracket (powerAmplitude γ) x y z| ≤
-      ((‖x - y‖ / 2) ^ γ + (5 / 2 * ‖x - y‖) ^ γ) * ‖x - z‖ ^ γ := by
-  rw [mem_ball, dist_comm, dist_eq_norm] at hz
-  have h₁ : |‖z - y‖ - ‖x - y‖| ≤ ‖x - z‖ := by
-    simpa [norm_sub_rev z x] using abs_norm_sub_norm_le (z - y) (x - y)
-  have h₂ : |‖z - y‖ ^ 2 - ‖x - y‖ ^ 2| ≤ 5 / 2 * ‖x - y‖ * ‖x - z‖ := by
+/-- On the ball of radius `R` about one endpoint, the power amplitude is Hölder continuous of
+exponent `γ` in the other. -/
+private lemma holderOnWith_powerAmplitude {γ R : ℝ≥0} (hγ : γ ≤ 1) (x : EuclideanSpace ℝ (Fin 2)) :
+    HolderOnWith ((2 * R) ^ (γ : ℝ)) γ (powerAmplitude γ x) (ball x R) := by
+  refine HolderOnWith.of_dist_le fun z hz w hw ↦ ?_
+  rw [mem_ball, dist_comm, dist_eq_norm] at hz hw
+  have h₁ : |‖x - z‖ - ‖x - w‖| ≤ dist z w := by
+    simpa [dist_eq_norm, norm_sub_rev w z] using abs_norm_sub_norm_le (x - z) (x - w)
+  have h₂ : |‖x - z‖ ^ 2 - ‖x - w‖ ^ 2| ≤ 2 * R * dist z w := by
     rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity)]
-    have := (abs_le.1 h₁).2
-    exact mul_le_mul (by linarith) h₁ (abs_nonneg _) (by positivity)
-  have h₃ : |(‖z - y‖ ^ 2) ^ γ - (‖x - y‖ ^ 2) ^ γ| ≤ (5 / 2 * ‖x - y‖) ^ γ * ‖x - z‖ ^ γ := by
-    rw [← mul_rpow (by positivity) (norm_nonneg _)]
-    exact (abs_rpow_sub_rpow_le (by positivity) (by positivity) hγ₀.le hγ₁).trans
-      (rpow_le_rpow (abs_nonneg _) h₂ hγ₀.le)
-  have h₄ : (‖x - z‖ ^ 2) ^ γ ≤ (‖x - y‖ / 2) ^ γ * ‖x - z‖ ^ γ := by
-    rw [← mul_rpow (by positivity) (norm_nonneg _), sq]
     gcongr
-  rw [bfklBracket_def, powerAmplitude_def, powerAmplitude_def, powerAmplitude_def, add_sub_assoc]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_of_nonneg (by positivity), add_mul]
-  exact add_le_add h₄ h₃
-
-/-- Away from the two endpoints the BFKL integrand of a power amplitude is integrable: there the
-kernel is bounded, so it is dominated by a multiple of its power `1 - ε` with `ε = (1 - γ) / 4`. -/
-private lemma integrableOn_compl_union_ball_powerAmplitude (hγ : γ ∈ Ioo (0 : ℝ) 1) (hxy : x ≠ y)
-    {δ : ℝ} (hδ : 0 < δ) :
-    IntegrableOn (fun z ↦ dipoleKernel x y z * bfklBracket (powerAmplitude γ) x y z)
-      (ball x δ ∪ ball y δ)ᶜ := by
-  have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-  set ε := (1 - γ) / 4 with hε
-  have hε₀ : 0 < ε := by linarith [hγ.2]
-  obtain ⟨B, hB⟩ : ∃ B, B = ‖x - y‖ ^ 2 / (δ ^ 2 * δ ^ 2) := ⟨_, rfl⟩
-  have hB₀ : 0 < B := by rw [hB]; positivity
-  refine ((integrable_regularised hγ.1 hε₀ (by linarith [hγ.2]) hxy).norm.const_mul
-    (B ^ ε)).integrableOn.mono' ((measurable_dipoleKernel x y).mul
-      (measurable_bfklBracket_powerAmplitude γ x y)).aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem (measurableSet_ball.union measurableSet_ball).compl] with z hz
-  simp only [compl_union, mem_inter_iff, mem_compl_iff, mem_ball, not_lt, dist_eq_norm] at hz
-  obtain ⟨hzx, hzy⟩ := hz
-  rw [norm_sub_rev] at hzx
-  have hk : 0 < dipoleKernel x y z := by
-    rw [dipoleKernel_def]
-    have := hδ.trans_le hzx
-    have := hδ.trans_le hzy
-    positivity
-  have hkB : dipoleKernel x y z ≤ B := by
-    rw [dipoleKernel_def, hB]
-    gcongr
-  have hsplit : dipoleKernel x y z ≤ B ^ ε * dipoleKernel x y z ^ (1 - ε) := by
-    calc dipoleKernel x y z = dipoleKernel x y z ^ ε * dipoleKernel x y z ^ (1 - ε) := by
-          rw [← rpow_add hk, add_sub_cancel, rpow_one]
-      _ ≤ _ := by gcongr
-  rw [norm_mul, norm_mul, norm_of_nonneg hk.le, norm_of_nonneg (rpow_nonneg hk.le (1 - ε)),
-    ← mul_assoc]
-  gcongr
+    linarith
+  rw [Real.dist_eq, powerAmplitude_def, powerAmplitude_def]
+  push_cast
+  rw [← mul_rpow (by positivity) dist_nonneg]
+  exact (abs_rpow_sub_rpow_le (by positivity) (by positivity) γ.coe_nonneg (mod_cast hγ)).trans
+    (rpow_le_rpow (abs_nonneg _) h₂ γ.coe_nonneg)
 
 /-- **Convergence of the BFKL integral on powers of the dipole size.** For `0 < γ < 1` the BFKL
 integrand of the unbounded amplitude `(‖x - y‖²) ^ γ` is integrable over the transverse plane. The
@@ -361,27 +337,35 @@ decay fast enough at large emission distance. -/
 theorem integrable_dipoleKernel_mul_bfklBracket_powerAmplitude (hγ : γ ∈ Ioo (0 : ℝ) 1)
     (x y : EuclideanSpace ℝ (Fin 2)) :
     Integrable fun z ↦ dipoleKernel x y z * bfklBracket (powerAmplitude γ) x y z := by
-  rcases eq_or_ne x y with rfl | hxy
-  · simp
-  -- Near an endpoint, stated so that it applies at the quark and, by symmetry, at the antiquark.
-  have hnear {u v : EuclideanSpace ℝ (Fin 2)} (huv : u ≠ v) :
-      IntegrableOn (fun z ↦ dipoleKernel u v z * bfklBracket (powerAmplitude γ) u v z)
-        (ball u (‖u - v‖ / 2)) :=
-    integrableOn_dipoleKernel_mul_ball (half_lt_self (norm_pos_iff.2 (sub_ne_zero.2 huv)))
-      (measurable_bfklBracket_powerAmplitude γ u v).aestronglyMeasurable (by positivity) hγ.1
-      fun z hz ↦ abs_bfklBracket_powerAmplitude_le hγ.1 hγ.2.le hz
-  have hy := hnear hxy.symm
-  simp only [dipoleKernel_comm y x, bfklBracket_comm (powerAmplitude_comm γ) y x,
-    norm_sub_rev y x] at hy
-  rw [← integrableOn_univ, ← union_compl_self (ball x (‖x - y‖ / 2) ∪ ball y (‖x - y‖ / 2))]
-  exact ((hnear hxy).union hy).union (integrableOn_compl_union_ball_powerAmplitude hγ hxy
-    (half_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy))))
+  lift γ to ℝ≥0 using hγ.1.le
+  have hγ₁ : γ ≤ 1 := mod_cast hγ.2.le
+  -- A ball about either endpoint of this radius contains the other endpoint.
+  set R : ℝ≥0 := ‖x - y‖₊ + 1 with hR
+  have hR₀ : 0 < (R : ℝ) := by positivity
+  have hxyR : ‖x - y‖ < R := by simp [hR]
+  have hgrowth (u v : EuclideanSpace ℝ (Fin 2)) :
+      |powerAmplitude γ u v| ≤ 1 * (1 + ‖u - v‖) ^ (2 * γ : ℝ) := by
+    rw [abs_of_nonneg (powerAmplitude_nonneg _ _ _), powerAmplitude_eq_norm_rpow, one_mul]
+    gcongr
+    linarith
+  have hswap : (fun w ↦ powerAmplitude γ w y) = powerAmplitude γ y :=
+    funext fun w ↦ powerAmplitude_comm _ w y
+  refine integrable_dipoleKernel_mul_bfklBracket (s := ball x R ∩ ball y R) (mod_cast hγ.1)
+    ((holderOnWith_powerAmplitude hγ₁ x).mono inter_subset_left)
+    (hswap ▸ (holderOnWith_powerAmplitude hγ₁ y).mono inter_subset_right)
+    (Filter.inter_mem (ball_mem_nhds x hR₀) (isOpen_ball.mem_nhds ?_))
+    (Filter.inter_mem (isOpen_ball.mem_nhds ?_) (ball_mem_nhds y hR₀))
+    (by fun_prop) (by fun_prop) (by linarith [hγ.2]) (hgrowth x) (hgrowth · y)
+    (powerAmplitude_self hγ.1.ne' x) (powerAmplitude_self hγ.1.ne' y)
+  · rwa [mem_ball, dist_eq_norm]
+  · rwa [mem_ball, dist_comm, dist_eq_norm]
 
 /-- The regularised BFKL integrals converge to the BFKL integral as the regulator is removed. -/
 private lemma tendsto_integral_regularised (hγ : γ ∈ Ioo (0 : ℝ) 1) (hxy : x ≠ y) :
     Tendsto (fun ε : ℝ ↦ ∫ z, dipoleKernel x y z ^ (1 - ε) * bfklBracket (powerAmplitude γ) x y z)
       (𝓝[>] 0) (𝓝 (∫ z, dipoleKernel x y z * bfklBracket (powerAmplitude γ) x y z)) := by
-  have hm := measurable_bfklBracket_powerAmplitude γ x y
+  have hm : Measurable (bfklBracket (powerAmplitude γ) x y) :=
+    measurable_bfklBracket (by fun_prop) (by fun_prop)
   set ε₀ := (1 - γ) / 4 with hε₀
   have hpos : 0 < ε₀ := by linarith [hγ.2]
   -- For `0 < ε ≤ ε₀`, `k ^ (1 - ε) ≤ k ^ (1 - ε₀) + k`.

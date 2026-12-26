@@ -135,13 +135,11 @@ theorem lintegral_exp_neg_mul_sq_norm_sub_mul (x y : V) {t s : ℝ} (ht : 0 < t)
   have hsq (z : V) : exp (-t * ‖z - x‖ ^ 2) * exp (-s * ‖z - y‖ ^ 2) =
       exp (-(t + s) * ‖z - (x + (s / (t + s)) • (y - x))‖ ^ 2) *
         exp (-(t * s / (t + s)) * ‖x - y‖ ^ 2) := by
-    have hy : z - y = (z - x) - (y - x) := by abel
-    have hm : z - (x + (s / (t + s)) • (y - x)) = (z - x) - (s / (t + s)) • (y - x) := by abel
-    rw [← exp_add, ← exp_add, hy, hm, norm_sub_rev x y, norm_sub_sq_real (z - x) (y - x),
-      norm_sub_sq_real (z - x), inner_smul_right, norm_smul, norm_of_nonneg (by positivity)]
+    have h := TauCeti.mul_norm_sq_add_mul_norm_sub_sq hts.ne' (y - x) (z - x)
+    rw [sub_sub_sub_cancel_right, norm_sub_rev y z, norm_sub_rev y x] at h
+    rw [← exp_add, ← exp_add, ← sub_sub]
     congr 1
-    field_simp
-    ring
+    linear_combination -h
   have hG := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := V) hts
   have hpos : 0 < (π / (t + s)) ^ (Module.finrank ℝ V / 2 : ℝ) := by positivity
   simp_rw [hsq]
