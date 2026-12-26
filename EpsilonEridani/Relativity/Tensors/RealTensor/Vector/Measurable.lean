@@ -27,8 +27,9 @@ variable {d : ℕ}
 
 /-- The time component is measurable. -/
 @[fun_prop]
-lemma measurable_timeComponent : Measurable (timeComponent : Vector d → ℝ) :=
-  (temporalCLM d).continuous.measurable
+lemma measurable_timeComponent : Measurable (timeComponent : Vector d → ℝ) := by
+  rw [← funext (@temporalCLM_apply_eq_timeComponent d)]
+  exact (temporalCLM d).continuous.measurable
 
 /-- The spatial part is measurable. -/
 @[fun_prop]
@@ -47,7 +48,9 @@ lemma _root_.Measurable.minkowskiProduct {α : Type*} [MeasurableSpace α] {f g 
 
 /-- Each Lorentz transformation acts measurably on Lorentz vectors. -/
 instance : MeasurableConstSMul (LorentzGroup d) (Vector d) where
-  measurable_const_smul Λ := (actionCLM Λ).continuous.measurable
+  measurable_const_smul Λ := by
+    rw [← funext (actionCLM_apply Λ)]
+    exact (actionCLM Λ).continuous.measurable
 
 end Vector
 end Lorentz
