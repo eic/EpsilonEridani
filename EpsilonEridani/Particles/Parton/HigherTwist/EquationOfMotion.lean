@@ -36,9 +36,11 @@ derived in three steps.
   `add_skewness_mul_regularQuarkCorrelator_mul_badProjector` pointwise, for integrable profiles.
   Both are cases of `integral_add_skewness_mul_quarkLightConeProfile_mul_badProjector`, the
   position-space equation integrated against a weight.
-* In a forward matrix element between a state and itself, an insertion pairing good with bad
-  components is `A P₋` plus its adjoint, so that `x Φ[A] = Re (Φ_D[A] + m Φ[A γ⁺])` pointwise, for
-  integrable profiles (`mul_regularQuarkCorrelator_eq_re_of_p_eq_pPrime`).
+* In a forward matrix element, an insertion pairing good with bad components is `A P₋` plus its
+  adjoint. With `E = Φ_D[A] + m Φ[A γ⁺]` this gives `x Φ_{vu}[A] = ½ (E_{vu} + conj E_{uv})` between
+  two states of equal momentum (`mul_regularQuarkCorrelator_eq_add_conj_of_p_eq_pPrime`), and
+  `x Φ[A] = Re E` between a state and itself (`mul_regularQuarkCorrelator_eq_re_of_p_eq_pPrime`).
+  Both are pointwise, for integrable profiles.
 
 The twist-three structures `1`, `γ_T γ⁵` and `iσ^{+-} γ⁵` give the relations for `e`, `g_T` and
 `h_L`. Their mass terms are the leading-twist structures `γ⁺`, `iσ^{T+} γ⁵` and `γ⁺γ⁵`, of `f₁`,
@@ -84,86 +86,7 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C)
   (A : Module.End ℂ Dirac) (f : Flavor)
 
-/-! ### Bilocals with a covariant derivative -/
-
-/-- The quark bilocal `ψ†(a) A 𝒲[a, b] D_w ψ(b)` with a covariant derivative along `w` acting on
-the quark field at `b`, between bra `v` and ket `u`. The spin endomorphism `A` represents
-`γ⁰Γ`. -/
-def quarkBilocalCovariantDeriv (w a b : Lorentz.Vector) (v u : H) : ℂ :=
-  ∑ i, ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (W.covariantDerivAlong ρ b w
-    (fun s => QuarkSpinor.endLift A (ψ f (b + s • w) u) (chiralBasis.coord i)) 0)⟫_ℂ
-
-theorem quarkBilocalCovariantDeriv_def (w a b : Lorentz.Vector) (v u : H) :
-    quarkBilocalCovariantDeriv W ρ ψ A f w a b v u =
-      ∑ i, ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (W.covariantDerivAlong ρ b w
-        (fun s => QuarkSpinor.endLift A (ψ f (b + s • w) u) (chiralBasis.coord i)) 0)⟫_ℂ := (rfl)
-
-/-- At coincident points the bilocal with a covariant derivative is the local quark bilinear with
-one covariant derivative. -/
-@[simp]
-theorem quarkBilocalCovariantDeriv_self (w a : Lorentz.Vector) (v u : H) :
-    quarkBilocalCovariantDeriv W ρ ψ A f w a a v u =
-      localCovariantBilinear W ρ ψ A f a w v u 1 := by
-  simp [quarkBilocalCovariantDeriv_def, localCovariantBilinear_def]
-
-/-- The bilocal with a covariant derivative is additive in the spin insertion, for a quark field
-whose transport to `b` is differentiable at `b` along `w`. -/
-theorem quarkBilocalCovariantDeriv_add_spin (A' : Module.End ℂ Dirac) (w a b : Lorentz.Vector)
-    (v u : H) (hd : ∀ ℓ : Module.Dual ℂ Dirac,
-      DifferentiableAt ℝ (fun s : ℝ => ρ (W b (b + s • w)) (ψ f (b + s • w) u ℓ)) 0) :
-    quarkBilocalCovariantDeriv W ρ ψ (A + A') f w a b v u =
-      quarkBilocalCovariantDeriv W ρ ψ A f w a b v u +
-        quarkBilocalCovariantDeriv W ρ ψ A' f w a b v u := by
-  have hadd (i) := W.covariantDerivAlong_add ρ b w
-    (fun s => QuarkSpinor.endLift A (ψ f (b + s • w) u) (chiralBasis.coord i))
-    (fun s => QuarkSpinor.endLift A' (ψ f (b + s • w) u) (chiralBasis.coord i)) 0
-    (by simpa only [QuarkSpinor.endLift_apply, zero_smul, add_zero] using hd _)
-    (by simpa only [QuarkSpinor.endLift_apply, zero_smul, add_zero] using hd _)
-  simp only [quarkBilocalCovariantDeriv_def, map_add, LinearMap.add_apply, hadd, inner_add_right,
-    Finset.sum_add_distrib]
-
-/-- The bilocal with a covariant derivative vanishes for the zero spin insertion. -/
-@[simp]
-theorem quarkBilocalCovariantDeriv_zero_spin (w a b : Lorentz.Vector) (v u : H) :
-    quarkBilocalCovariantDeriv W ρ ψ 0 f w a b v u = 0 := by
-  simp [quarkBilocalCovariantDeriv_def]
-
-/-- Rescaling the spin insertion rescales the bilocal with a covariant derivative. -/
-@[simp]
-theorem quarkBilocalCovariantDeriv_smul_spin (c : ℂ) (w a b : Lorentz.Vector) (v u : H) :
-    quarkBilocalCovariantDeriv W ρ ψ (c • A) f w a b v u =
-      c * quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
-  simp only [quarkBilocalCovariantDeriv_def, map_smul, LinearMap.smul_apply,
-    W.covariantDerivAlong_const_smul, inner_smul_right, Finset.mul_sum]
-
-/-- The bilocal with a covariant derivative is conjugate-linear in the bra. -/
-@[simp]
-theorem quarkBilocalCovariantDeriv_smul_bra (c : ℂ) (w a b : Lorentz.Vector) (v u : H) :
-    quarkBilocalCovariantDeriv W ρ ψ A f w a b (c • v) u =
-      conj c * quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
-  simp only [quarkBilocalCovariantDeriv_def, map_smul, LinearMap.smul_apply, inner_smul_left,
-    Finset.mul_sum]
-
-/-- The bilocal with a covariant derivative is linear in the ket. -/
-@[simp]
-theorem quarkBilocalCovariantDeriv_smul_ket (c : ℂ) (w a b : Lorentz.Vector) (v u : H) :
-    quarkBilocalCovariantDeriv W ρ ψ A f w a b v (c • u) =
-      c * quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
-  simp only [quarkBilocalCovariantDeriv_def, map_smul, LinearMap.smul_apply,
-    W.covariantDerivAlong_const_smul, inner_smul_right, Finset.mul_sum]
-
-/-- Simultaneous gauge transformation of the link and quark fields preserves the bilocal with a
-covariant derivative. -/
-@[simp]
-theorem quarkBilocalCovariantDeriv_gaugeLink_smul (Ω : Lorentz.Vector → G)
-    (w a b : Lorentz.Vector) (v u : H) :
-    quarkBilocalCovariantDeriv (Ω • W) ρ
-      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
-      A f w a b v u = quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
-  have hCov := W.covariantDerivAlong_smul ρ b w Ω
-  simp only [quarkBilocalCovariantDeriv_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
-    LinearMap.llcomp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
-    hCov, zero_smul, add_zero, W.map_smul_apply_map_apply, LinearIsometryEquiv.inner_map_map]
+/-! ### The transverse Dirac bilocal -/
 
 /-- The bilocal `ψ†(a) A 𝒲[a, b] i/D_T γ⁺ ψ(b)`, in which the transverse Dirac operator acts on
 the good component of the quark field at `b`. -/
@@ -266,29 +189,6 @@ theorem hasDerivAt_quarkBilocal_mul_badProjector {x : Lorentz.Vector} {t : ℝ} 
 /-! ### Light-cone profiles and correlators -/
 
 variable {M : ℝ} {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
-
-/-- When the link and the fields obey translation covariance, shifting both endpoints gives the
-relative translation phase of the outgoing and incoming states. -/
-theorem quarkBilocalCovariantDeriv_translate {p p' : Lorentz.Vector}
-    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p) (w a b c : Lorentz.Vector)
-    (hlink : ∀ x y, W (x + c) (y + c) = W x y)
-    (hbra : ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) = ψ f a v.val)
-    (hket : ∀ z, ψ f (z + c) (T (Multiplicative.ofAdd c) u.val) = ψ f z u.val) :
-    quarkBilocalCovariantDeriv W ρ ψ A f w a b v.val u.val =
-      (conj (Complex.exp (↑⟪p', c⟫ₘ * Complex.I)) *
-        Complex.exp (↑⟪p, c⟫ₘ * Complex.I)) *
-        quarkBilocalCovariantDeriv W ρ ψ A f w (a + c) (b + c) v.val u.val := by
-  have hcov (i) : W.covariantDerivAlong ρ (b + c) w (fun s => QuarkSpinor.endLift A
-      (ψ f (b + c + s • w) (T (Multiplicative.ofAdd c) u.val)) (chiralBasis.coord i)) 0 =
-      W.covariantDerivAlong ρ b w (fun s => QuarkSpinor.endLift A
-        (ψ f (b + s • w) u.val) (chiralBasis.coord i)) 0 := by
-    simp only [TMD.GaugeLink.covariantDerivAlong_def, add_right_comm b c, hket, hlink]
-  have heq : quarkBilocalCovariantDeriv W ρ ψ A f w (a + c) (b + c)
-      (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
-      quarkBilocalCovariantDeriv W ρ ψ A f w a b v.val u.val := by
-    simp only [quarkBilocalCovariantDeriv_def, hcov, hbra, hlink]
-  rw [v.property c, u.property c] at heq
-  rw [← heq, quarkBilocalCovariantDeriv_smul_bra, quarkBilocalCovariantDeriv_smul_ket, mul_assoc]
 
 /-- When the link and the fields obey translation covariance, shifting both endpoints of the
 transverse Dirac bilocal gives the relative translation phase of the two states. -/
@@ -502,8 +402,8 @@ theorem hasDerivAt_quarkLightConeProfile_mul_badProjector
   rw [← hn, ← zero_add (s • L.nMinus)] at h
   have hB := hasDerivAt_quarkBilocal_mul_badProjector L W ρ m ψ A f v.val h
   have hE : HasDerivAt (fun s : ℝ => Complex.exp (↑(K.skewness * s) * Complex.I))
-      (Complex.exp (↑(K.skewness * s) * Complex.I) * (K.skewness * Complex.I)) s := by
-    simpa using (((hasDerivAt_id s).const_mul K.skewness).ofReal_comp.mul_const Complex.I).cexp
+      (Complex.exp (↑(K.skewness * s) * Complex.I) * (K.skewness * Complex.I)) s :=
+    (Real.hasDerivAt_cexp_mul_I K.skewness s).congr_deriv (by ring)
   have hP := hE.mul hB
   simp only [zero_add, hn] at hP
   rw [funext (quarkLightConeProfile_eq_exp_mul_quarkBilocal W ρ ψ (A * L.badProjector) f K v u
@@ -567,16 +467,11 @@ theorem add_skewness_mul_regularQuarkCorrelator_mul_badProjector
         regularQuarkCorrelator W ρ ψ (A * L.badProjector) f K v u hbad x =
       2⁻¹ * (regularTransverseDiracCorrelator L W ρ ψ A f K v u hD x +
         m * regularQuarkCorrelator W ρ ψ (A * gammaMatrix L.nMinus) f K v u hm x) := by
-  have he (s : ℝ) : HasDerivAt (fun s : ℝ => Complex.exp (↑(x * s) * Complex.I))
-      (Complex.I * (x * Complex.exp (↑(x * s) * Complex.I))) s := by
-    refine (((hasDerivAt_id s).const_mul x).ofReal_comp.mul_const Complex.I).cexp.congr_deriv ?_
-    simp only [id, mul_one]
-    ring
   have hphase {φ : ℝ → ℂ} (hφ : Integrable φ) :
       Integrable (fun s : ℝ => Complex.exp (↑(x * s) * Complex.I) * φ s) :=
     by simpa only [smul_eq_mul, mul_comm x] using hφ.cexp_mul_I_smul x
   have hparts := integral_add_skewness_mul_quarkLightConeProfile_mul_badProjector
-    (A := A) hW hv hu hn h he (hphase hbad)
+    (A := A) hW hv hu hn h (Real.hasDerivAt_cexp_mul_I x) (hphase hbad)
     (by simpa only [mul_assoc] using (hphase hbad).const_mul (x : ℂ))
     (hphase hD) (hphase hm)
   simp only [← add_mul, mul_assoc, integral_const_mul] at hparts
@@ -617,7 +512,7 @@ theorem smulLeftCLM_quarkCorrelator_mul_badProjector_apply
   have hbad' := fun χ => ((representsQuarkLightConeProfile_iff W ρ ψ _ f K v u).1 hbad χ).1
   have hm' := fun χ => ((representsQuarkLightConeProfile_iff W ρ ψ _ f K v u).1 hm χ).1
   have hparts := integral_add_skewness_mul_quarkLightConeProfile_mul_badProjector
-    (A := A) hW hv hu hn h φ.hasDerivAt_integral_exp_mul (hF hbad' φ)
+    (A := A) hW hv hu hn h φ.hasDerivAt_integral_cexp_mul_I_mul (hF hbad' φ)
     (by simpa only [SchwartzMap.smulLeftCLM_apply_apply hx, smul_eq_mul] using
       hF hbad' (SchwartzMap.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ)) φ))
     (hF hD φ) (hF hm' φ)
@@ -642,23 +537,73 @@ end Translation
 
 section Forward
 
-variable {u : MomentumEigenstate T K.p} (hp : K.p = K.pPrime)
+variable {v u : MomentumEigenstate T K.p} (hp : K.p = K.pPrime)
 
-/-- If the adjoint of `A P₋` is `A P₊`, integrability of the profile of `A P₋` in a forward matrix
-element gives integrability of the profile of `A`. -/
+/-- If the adjoint of `A P₋` is `A P₊`, integrability of the profiles of `A P₋` in a forward matrix
+element and in the one with the two states exchanged gives integrability of the profile of `A`. -/
 theorem integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime
     (hA : chiralAdjoint (A * L.badProjector) = A * L.goodProjector)
-    (hbad : Integrable (quarkLightConeProfile W ρ ψ (A * L.badProjector) f K (u.cast hp) u)) :
-    Integrable (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u) := by
-  have h := integrable_quarkLightConeProfile_add_spin W ρ ψ _ f K (u.cast hp) u hbad
-    (integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ _ f K u hp hbad)
+    (hvu : Integrable (quarkLightConeProfile W ρ ψ (A * L.badProjector) f K (v.cast hp) u))
+    (huv : Integrable (quarkLightConeProfile W ρ ψ (A * L.badProjector) f K (u.cast hp) v)) :
+    Integrable (quarkLightConeProfile W ρ ψ A f K (v.cast hp) u) := by
+  have h := integrable_quarkLightConeProfile_add_spin W ρ ψ _ f K (v.cast hp) u hvu
+    (integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ _ f K v u hp huv)
   rwa [hA, ← mul_add, L.badProjector_add_goodProjector, mul_one] at h
 
+/-- **The forward equation-of-motion relation between two states of equal momentum**, for a
+correlator pairing good with bad quark components: with `E = Φ_D[A] + m Φ[A γ⁺]` and `Φ_D` the
+correlator of the transverse Dirac operator, `x Φ_{vu}[A](x) = ½ (E_{vu}(x) + conj E_{uv}(x))`. The
+two states may differ in their spin. The condition on `A` says that `A` is self-adjoint and has no
+matrix elements between two good or two bad spinors; it holds for the twist-three structures `1`,
+`γ_T γ⁵` and `iσ^{+-} γ⁵`. -/
+theorem mul_regularQuarkCorrelator_eq_add_conj_of_p_eq_pPrime
+    (hW : ∀ (t : ℝ) (a b : Lorentz.Vector), W (a + t • K.normalizedLightConeDirection)
+      (b + t • K.normalizedLightConeDirection) = W a b)
+    (hv : ∀ (t : ℝ) (z : Lorentz.Vector), ψ f (z + t • K.normalizedLightConeDirection)
+      (T (Multiplicative.ofAdd (t • K.normalizedLightConeDirection)) v.val) = ψ f z v.val)
+    (hu : ∀ (t : ℝ) (z : Lorentz.Vector), ψ f (z + t • K.normalizedLightConeDirection)
+      (T (Multiplicative.ofAdd (t • K.normalizedLightConeDirection)) u.val) = ψ f z u.val)
+    (hn : L.nMinus = K.normalizedLightConeDirection)
+    (hEv : ∀ s : ℝ, SatisfiesDiracEquationAt W ρ m (fun z => ψ f z v.val)
+      (s • K.normalizedLightConeDirection))
+    (hEu : ∀ s : ℝ, SatisfiesDiracEquationAt W ρ m (fun z => ψ f z u.val)
+      (s • K.normalizedLightConeDirection))
+    (hA : chiralAdjoint (A * L.badProjector) = A * L.goodProjector)
+    (hvu : Integrable (quarkLightConeProfile W ρ ψ (A * L.badProjector) f K (v.cast hp) u))
+    (huv : Integrable (quarkLightConeProfile W ρ ψ (A * L.badProjector) f K (u.cast hp) v))
+    (hDvu : Integrable (transverseDiracLightConeProfile L W ρ ψ A f K (v.cast hp) u))
+    (hDuv : Integrable (transverseDiracLightConeProfile L W ρ ψ A f K (u.cast hp) v))
+    (hmvu : Integrable
+      (quarkLightConeProfile W ρ ψ (A * gammaMatrix L.nMinus) f K (v.cast hp) u))
+    (hmuv : Integrable
+      (quarkLightConeProfile W ρ ψ (A * gammaMatrix L.nMinus) f K (u.cast hp) v)) (x : ℝ) :
+    x * regularQuarkCorrelator W ρ ψ A f K (v.cast hp) u
+        (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp hA hvu huv) x =
+      2⁻¹ * ((regularTransverseDiracCorrelator L W ρ ψ A f K (v.cast hp) u hDvu x +
+          m * regularQuarkCorrelator W ρ ψ (A * gammaMatrix L.nMinus) f K (v.cast hp) u hmvu x) +
+        conj (regularTransverseDiracCorrelator L W ρ ψ A f K (u.cast hp) v hDuv x +
+          m * regularQuarkCorrelator W ρ ψ (A * gammaMatrix L.nMinus) f K (u.cast hp) v
+            hmuv x)) := by
+  have hξ : K.skewness = 0 := by
+    rw [K.skewness_def, K.delta_eq_zero_iff.2 hp]
+    simp
+  have hvu' := add_skewness_mul_regularQuarkCorrelator_mul_badProjector hW
+    (by simpa only [MomentumEigenstate.val_cast] using hv) hu hn hEu hvu hDvu hmvu x
+  have huv' := congrArg conj (add_skewness_mul_regularQuarkCorrelator_mul_badProjector hW
+    (by simpa only [MomentumEigenstate.val_cast] using hu) hv hn hEv huv hDuv hmuv x)
+  have hsum : regularQuarkCorrelator W ρ ψ A f K (v.cast hp) u
+      (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp hA hvu huv) x =
+      regularQuarkCorrelator W ρ ψ (A * L.badProjector) f K (v.cast hp) u hvu x +
+        conj (regularQuarkCorrelator W ρ ψ (A * L.badProjector) f K (u.cast hp) v huv x) := by
+    rw [← regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime, ← regularQuarkCorrelator_add_spin]
+    simp only [hA, ← mul_add, L.badProjector_add_goodProjector, mul_one]
+  rw [hξ, Complex.ofReal_zero, add_zero] at hvu' huv'
+  rw [map_mul, map_mul, Complex.conj_ofReal, map_inv₀, map_ofNat] at huv'
+  rw [hsum, mul_add, hvu', huv', ← mul_add]
+
 /-- **The equation-of-motion relation for a correlator pairing good with bad quark components**, in
-a forward matrix element between a state and itself: `x Φ[A](x) = Re (Φ_D[A](x) + m Φ[A γ⁺](x))`,
-with `Φ_D` the correlator of the transverse Dirac operator. The condition on `A` says that `A` is
-self-adjoint and has no matrix elements between two good or two bad spinors; it holds for the
-twist-three structures `1`, `γ_T γ⁵` and `iσ^{+-} γ⁵`. -/
+a forward matrix element between a state and itself: `x Φ[A](x) = Re (Φ_D[A](x) + m Φ[A γ⁺](x))`.
+This is the case of equal states of `mul_regularQuarkCorrelator_eq_add_conj_of_p_eq_pPrime`. -/
 theorem mul_regularQuarkCorrelator_eq_re_of_p_eq_pPrime
     (hW : ∀ (t : ℝ) (a b : Lorentz.Vector), W (a + t • K.normalizedLightConeDirection)
       (b + t • K.normalizedLightConeDirection) = W a b)
@@ -673,25 +618,12 @@ theorem mul_regularQuarkCorrelator_eq_re_of_p_eq_pPrime
     (hm : Integrable (quarkLightConeProfile W ρ ψ (A * gammaMatrix L.nMinus) f K (u.cast hp) u))
     (x : ℝ) :
     x * regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u
-        (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp hA hbad) x =
+        (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp hA hbad hbad) x =
       ((regularTransverseDiracCorrelator L W ρ ψ A f K (u.cast hp) u hD x +
         m * regularQuarkCorrelator W ρ ψ (A * gammaMatrix L.nMinus) f K (u.cast hp) u hm x).re
           : ℂ) := by
-  have hξ : K.skewness = 0 := by
-    rw [K.skewness_def, K.delta_eq_zero_iff.2 hp]
-    simp
-  have hE := add_skewness_mul_regularQuarkCorrelator_mul_badProjector hW
-    (by simpa only [MomentumEigenstate.val_cast] using hu) hu hn h hbad hD hm x
-  have hsum : regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u
-      (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp hA hbad) x =
-      regularQuarkCorrelator W ρ ψ (A * L.badProjector) f K (u.cast hp) u hbad x +
-        conj (regularQuarkCorrelator W ρ ψ (A * L.badProjector) f K (u.cast hp) u hbad x) := by
-    rw [← regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime, ← regularQuarkCorrelator_add_spin]
-    simp only [hA, ← mul_add, L.badProjector_add_goodProjector, mul_one]
-  rw [hξ, Complex.ofReal_zero, add_zero] at hE
-  have hc := congrArg conj hE
-  simp only [map_mul, Complex.conj_ofReal, map_inv₀, map_ofNat] at hc
-  rw [hsum, mul_add, hE, hc, ← mul_add, Complex.add_conj]
+  rw [mul_regularQuarkCorrelator_eq_add_conj_of_p_eq_pPrime hp hW hu hu hn h h hA hbad hbad hD hD
+    hm hm, Complex.add_conj]
   push_cast
   ring
 
@@ -713,7 +645,7 @@ private theorem mul_regularQuarkCorrelator_eq_re_add {B : Module.End ℂ Dirac}
     (hD : Integrable (transverseDiracLightConeProfile L W ρ ψ A f K (u.cast hp) u))
     (hm : Integrable (quarkLightConeProfile W ρ ψ B f K (u.cast hp) u)) (x : ℝ) :
     x * regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u
-        (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp hA hbad) x =
+        (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp hA hbad hbad) x =
       (regularTransverseDiracCorrelator L W ρ ψ A f K (u.cast hp) u hD x).re +
         m * regularQuarkCorrelator W ρ ψ B f K (u.cast hp) u hm x := by
   subst hAB
@@ -734,7 +666,7 @@ theorem mul_regularQuarkCorrelator_gamma_inl_zero_of_p_eq_pPrime
       (u.cast hp) u)) (x : ℝ) :
     x * regularQuarkCorrelator W ρ ψ (gamma (Sum.inl 0)) f K (u.cast hp) u
         (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp
-          L.chiralAdjoint_gamma_inl_zero_mul_badProjector hbad) x =
+          L.chiralAdjoint_gamma_inl_zero_mul_badProjector hbad hbad) x =
       (regularTransverseDiracCorrelator L W ρ ψ (gamma (Sum.inl 0)) f K (u.cast hp) u hD x).re +
         m * regularQuarkCorrelator W ρ ψ (vectorSpinInsertion L.nMinus) f K (u.cast hp) u hm x :=
   mul_regularQuarkCorrelator_eq_re_add hp hW hu hn h
@@ -756,7 +688,7 @@ theorem mul_regularQuarkCorrelator_vectorSpinInsertion_mul_gamma5_of_p_eq_pPrime
       (u.cast hp) u)) (x : ℝ) :
     x * regularQuarkCorrelator W ρ ψ (vectorSpinInsertion t * gamma5) f K (u.cast hp) u
         (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp
-          (L.chiralAdjoint_vectorSpinInsertion_mul_gamma5_mul_badProjector ht) hbad) x =
+          (L.chiralAdjoint_vectorSpinInsertion_mul_gamma5_mul_badProjector ht) hbad hbad) x =
       (regularTransverseDiracCorrelator L W ρ ψ (vectorSpinInsertion t * gamma5) f K
           (u.cast hp) u hD x).re +
         m * regularQuarkCorrelator W ρ ψ
@@ -781,7 +713,7 @@ theorem mul_regularQuarkCorrelator_I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gam
         sigmaMatrix L.nMinus L.nPlus * gamma5)) f K (u.cast hp) u
         (integrable_quarkLightConeProfile_of_mul_badProjector_of_p_eq_pPrime hp
           L.chiralAdjoint_I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gamma5_mul_badProjector
-          hbad) x =
+          hbad hbad) x =
       (regularTransverseDiracCorrelator L W ρ ψ (Complex.I • (gamma (Sum.inl 0) *
           sigmaMatrix L.nMinus L.nPlus * gamma5)) f K (u.cast hp) u hD x).re +
         m * regularQuarkCorrelator W ρ ψ (vectorSpinInsertion L.nMinus * gamma5) f K

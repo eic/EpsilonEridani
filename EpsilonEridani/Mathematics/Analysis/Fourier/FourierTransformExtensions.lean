@@ -59,6 +59,14 @@ theorem _root_.Real.fourierInv_div_two_pi (g : ℝ → E) (s : ℝ) :
     field_simp [Real.pi_ne_zero]
   simp only [Real.fourierInv_eq', Real.inner_apply, hfreq]
 
+/-- The derivative of the phase `s ↦ exp(i c s)`. -/
+theorem _root_.Real.hasDerivAt_cexp_mul_I (c s : ℝ) :
+    HasDerivAt (fun s : ℝ => Complex.exp (↑(c * s) * Complex.I))
+      (Complex.I * (c * Complex.exp (↑(c * s) * Complex.I))) s := by
+  refine (((hasDerivAt_id s).const_mul c).ofReal_comp.mul_const Complex.I).cexp.congr_deriv ?_
+  simp only [id, mul_one]
+  ring
+
 /-- An integrable function stays integrable after multiplication by the phase `exp(i x s)`. -/
 theorem _root_.MeasureTheory.Integrable.cexp_mul_I_smul {μ : Measure ℝ} (hg : Integrable g μ)
     (s : ℝ) : Integrable (fun x : ℝ => Complex.exp (↑(x * s) * Complex.I) • g x) μ :=

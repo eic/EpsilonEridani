@@ -460,19 +460,6 @@ theorem quarkBilocal_translate {p p' : Lorentz.Vector}
   rw [v.property c, u.property c] at heq
   rw [← heq, quarkBilocal_smul_bra, quarkBilocal_smul_ket, mul_assoc]
 
-/-- The relative phase of the outgoing and incoming states under a translation by `c n̂` is
-`exp(2 i ξ c)`. -/
-theorem OffForwardKinematics.conj_exp_pPrime_mul_exp_p (K : OffForwardKinematics 3 M) (c : ℝ) :
-    conj (Complex.exp (↑⟪K.pPrime, c • K.normalizedLightConeDirection⟫ₘ * Complex.I)) *
-      Complex.exp (↑⟪K.p, c • K.normalizedLightConeDirection⟫ₘ * Complex.I) =
-      Complex.exp (↑(2 * K.skewness * c) * Complex.I) := by
-  rw [← Complex.exp_conj, ← Complex.exp_add]
-  simp only [map_smul, smul_eq_mul, K.minkowskiProduct_pPrime_normalizedLightConeDirection_eq,
-    K.minkowskiProduct_p_normalizedLightConeDirection_eq, map_mul, Complex.conj_ofReal,
-    Complex.conj_I]
-  push_cast
-  ring_nf
-
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
 
@@ -820,50 +807,51 @@ theorem regularQuarkCorrelator_swap (x : ℝ) :
 
 section Forward
 
-variable (hp : K.p = K.pPrime)
+variable (w : MomentumEigenstate T K.p) (hp : K.p = K.pPrime)
 
-/-- In a forward matrix element between a state and itself, taking the spin adjoint conjugates and
-reflects the profile. -/
+/-- In a forward matrix element, taking the spin adjoint and exchanging the two states, which may
+differ in their spin, conjugates and reflects the profile. -/
 theorem quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime (s : ℝ) :
-    quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) u s =
-      conj (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u (-s)) := by
+    quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) w s =
+      conj (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u (-s)) := by
   rw [← quarkLightConeProfile_swap]
   simp only [quarkLightConeProfile_def, K.normalizedLightConeDirection_swap,
     MomentumEigenstate.val_cast]
 
-/-- In a forward matrix element the profile with the adjoint spin insertion is integrable. -/
+/-- In a forward matrix element the profile with the adjoint spin insertion and exchanged states is
+integrable. -/
 theorem integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime
-    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u)) :
-    Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) u) :=
-  (integrable_quarkLightConeProfile_swap W ρ ψ A f K (u.cast hp) u h).congr
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u)) :
+    Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) w) :=
+  (integrable_quarkLightConeProfile_swap W ρ ψ A f K (w.cast hp) u h).congr
     (.of_forall fun s => by
       rw [quarkLightConeProfile_swap, quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime])
 
-/-- In a forward matrix element between a state and itself, taking the spin adjoint conjugates the
-correlator. -/
+/-- In a forward matrix element, taking the spin adjoint and exchanging the two states conjugates
+the correlator. -/
 theorem regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime
-    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (u.cast hp) u)) (x : ℝ) :
-    regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) u
-        (integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u hp h) x =
-      conj (regularQuarkCorrelator W ρ ψ A f K (u.cast hp) u h x) := by
+    (h : Integrable (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u)) (x : ℝ) :
+    regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) w
+        (integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u w hp h) x =
+      conj (regularQuarkCorrelator W ρ ψ A f K (w.cast hp) u h x) := by
   rw [← regularQuarkCorrelator_swap]
   simp only [regularQuarkCorrelator_eq_integral, quarkLightConeProfile_swap,
     quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime]
 
-/-- In a forward matrix element between a state and itself, taking the spin adjoint conjugates the
-tempered correlator paired with the conjugated test function. -/
+/-- In a forward matrix element, taking the spin adjoint and exchanging the two states conjugates
+the tempered correlator paired with the conjugated test function. -/
 theorem quarkCorrelator_chiralAdjoint_of_p_eq_pPrime {D Ds : 𝓢'(ℝ, ℂ)}
-    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K (u.cast hp) u D)
-    (hDs : RepresentsQuarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) u Ds)
+    (hD : RepresentsQuarkLightConeProfile W ρ ψ A f K (w.cast hp) u D)
+    (hDs : RepresentsQuarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) w Ds)
     (φ : 𝓢(ℝ, ℂ)) :
-    quarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) u Ds hDs φ =
-      conj (quarkCorrelator W ρ ψ A f K (u.cast hp) u D hD
+    quarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) w Ds hDs φ =
+      conj (quarkCorrelator W ρ ψ A f K (w.cast hp) u D hD
         (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)) := by
   have hDs' : RepresentsQuarkLightConeProfile W ρ ψ (chiralAdjoint A) f K.swap
-      (u.cast (by simp)) ((u.cast hp).cast (by simp)) Ds := by
+      (u.cast (by simp)) ((w.cast hp).cast (by simp)) Ds := by
     simpa only [representsQuarkLightConeProfile_iff, quarkLightConeProfile_swap,
       quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime] using hDs
-  rw [← quarkCorrelator_swap W ρ ψ A f K (u.cast hp) u hD hDs', quarkCorrelator_def,
+  rw [← quarkCorrelator_swap W ρ ψ A f K (w.cast hp) u hD hDs', quarkCorrelator_def,
     quarkCorrelator_def]
 
 /-- In a forward matrix element between a state and itself, a self-adjoint spin insertion has a

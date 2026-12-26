@@ -53,7 +53,7 @@ theorem _root_.SchwartzMap.fourier_apply_div_two_pi (φ : 𝓢(ℝ, ℂ)) (x₀ 
 
 /-- Differentiating the Fourier integral of a Schwartz function with phase `exp(i x s)` multiplies
 the function by `i x`. -/
-theorem _root_.SchwartzMap.hasDerivAt_integral_exp_mul (φ : 𝓢(ℝ, ℂ)) (s : ℝ) :
+theorem _root_.SchwartzMap.hasDerivAt_integral_cexp_mul_I_mul (φ : 𝓢(ℝ, ℂ)) (s : ℝ) :
     HasDerivAt (fun s : ℝ => ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x)
       (Complex.I * ∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * ((x : ℂ) * φ x)) s := by
   have hxφ : Integrable fun x : ℝ => x • φ x :=

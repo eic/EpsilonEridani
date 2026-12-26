@@ -726,9 +726,7 @@ theorem chiralAdjoint_vectorSpinInsertion_mul_gamma5_mul_badProjector {t : Loren
 /-- The longitudinal spin tensor is the difference of the projectors, `i σ^{+-} = P₊ - P₋`. -/
 theorem I_smul_sigmaMatrix_nMinus_nPlus :
     Complex.I • sigmaMatrix L.nMinus L.nPlus = L.goodProjector - L.badProjector := by
-  rw [EpsilonEridani.sigmaMatrix_def, goodProjector_def, badProjector_def, smul_smul,
-    mul_div_assoc', Complex.I_mul_I]
-  module
+  rw [EpsilonEridani.I_smul_sigmaMatrix, goodProjector_def, badProjector_def, smul_sub]
 
 /-- The longitudinal tensor insertion `γ⁰ iσ^{+-} γ⁵` pairs a good with a bad spinor. -/
 theorem chiralAdjoint_I_smul_gamma_inl_zero_mul_sigmaMatrix_mul_gamma5_mul_badProjector :

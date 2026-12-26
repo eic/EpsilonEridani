@@ -22,6 +22,10 @@ these give the directional expressions used for the all-`n` contractions of the
 spin-`k+1` operators. Such contractions are unaffected by symmetrization or terms
 proportional to the metric.
 
+At separated points, `quarkBilocalCovariantDeriv` is the straight-link bilocal with one covariant
+derivative, along any direction, on the quark field at the right end of the link. At coincident
+points it is the local bilinear with one derivative.
+
 ## References
 
 * M. Diehl, *Generalized parton distributions*, Phys. Rept. 388 (2003) 41, §3.2 and §3.4.
@@ -34,7 +38,7 @@ noncomputable section
 
 namespace EpsilonEridani.Particles.Parton.GPD
 
-open Fermion Fermion.Dirac
+open Lorentz.Vector Fermion Fermion.Dirac
 open scoped InnerProductSpace ComplexConjugate
 
 variable {H C G : Type*} [AddCommGroup H] [Module ℂ H]
@@ -123,5 +127,111 @@ theorem iteratedDeriv_quarkBilocal_zero_eq_localCovariantBilinear
   simp only [ContinuousLinearMap.coe_restrictScalars', coe_innerSL_apply, Function.comp_def]
     at hPairing
   rw [hPairing, hTransport]
+
+/-! ### Bilocals with a covariant derivative -/
+
+/-- The quark bilocal `ψ†(a) A 𝒲[a, b] D_w ψ(b)` with a covariant derivative along `w` acting on
+the quark field at `b`, between bra `v` and ket `u`. The spin endomorphism `A` represents
+`γ⁰Γ`. -/
+def quarkBilocalCovariantDeriv (w a b : Lorentz.Vector) (v u : H) : ℂ :=
+  ∑ i, ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (W.covariantDerivAlong ρ b w
+    (fun s => QuarkSpinor.endLift A (ψ f (b + s • w) u) (chiralBasis.coord i)) 0)⟫_ℂ
+
+theorem quarkBilocalCovariantDeriv_def (w a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalCovariantDeriv W ρ ψ A f w a b v u =
+      ∑ i, ⟪ψ f a v (chiralBasis.coord i), ρ (W a b) (W.covariantDerivAlong ρ b w
+        (fun s => QuarkSpinor.endLift A (ψ f (b + s • w) u) (chiralBasis.coord i)) 0)⟫_ℂ := (rfl)
+
+/-- At coincident points the bilocal with a covariant derivative is the local quark bilinear with
+one covariant derivative. -/
+@[simp]
+theorem quarkBilocalCovariantDeriv_self (w a : Lorentz.Vector) (v u : H) :
+    quarkBilocalCovariantDeriv W ρ ψ A f w a a v u =
+      localCovariantBilinear W ρ ψ A f a w v u 1 := by
+  simp [quarkBilocalCovariantDeriv_def, localCovariantBilinear_def]
+
+/-- The bilocal with a covariant derivative is additive in the spin insertion, for a quark field
+whose transport to `b` is differentiable at `b` along `w`. -/
+theorem quarkBilocalCovariantDeriv_add_spin (A' : Module.End ℂ Dirac) (w a b : Lorentz.Vector)
+    (v u : H) (hd : ∀ ℓ : Module.Dual ℂ Dirac,
+      DifferentiableAt ℝ (fun s : ℝ => ρ (W b (b + s • w)) (ψ f (b + s • w) u ℓ)) 0) :
+    quarkBilocalCovariantDeriv W ρ ψ (A + A') f w a b v u =
+      quarkBilocalCovariantDeriv W ρ ψ A f w a b v u +
+        quarkBilocalCovariantDeriv W ρ ψ A' f w a b v u := by
+  have hadd (i) := W.covariantDerivAlong_add ρ b w
+    (fun s => QuarkSpinor.endLift A (ψ f (b + s • w) u) (chiralBasis.coord i))
+    (fun s => QuarkSpinor.endLift A' (ψ f (b + s • w) u) (chiralBasis.coord i)) 0
+    (by simpa only [QuarkSpinor.endLift_apply, zero_smul, add_zero] using hd _)
+    (by simpa only [QuarkSpinor.endLift_apply, zero_smul, add_zero] using hd _)
+  simp only [quarkBilocalCovariantDeriv_def, map_add, LinearMap.add_apply, hadd, inner_add_right,
+    Finset.sum_add_distrib]
+
+/-- The bilocal with a covariant derivative vanishes for the zero spin insertion. -/
+@[simp]
+theorem quarkBilocalCovariantDeriv_zero_spin (w a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalCovariantDeriv W ρ ψ 0 f w a b v u = 0 := by
+  simp [quarkBilocalCovariantDeriv_def]
+
+/-- Rescaling the spin insertion rescales the bilocal with a covariant derivative. -/
+@[simp]
+theorem quarkBilocalCovariantDeriv_smul_spin (c : ℂ) (w a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalCovariantDeriv W ρ ψ (c • A) f w a b v u =
+      c * quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
+  simp only [quarkBilocalCovariantDeriv_def, map_smul, LinearMap.smul_apply,
+    W.covariantDerivAlong_const_smul, inner_smul_right, Finset.mul_sum]
+
+/-- The bilocal with a covariant derivative is conjugate-linear in the bra. -/
+@[simp]
+theorem quarkBilocalCovariantDeriv_smul_bra (c : ℂ) (w a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalCovariantDeriv W ρ ψ A f w a b (c • v) u =
+      conj c * quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
+  simp only [quarkBilocalCovariantDeriv_def, map_smul, LinearMap.smul_apply, inner_smul_left,
+    Finset.mul_sum]
+
+/-- The bilocal with a covariant derivative is linear in the ket. -/
+@[simp]
+theorem quarkBilocalCovariantDeriv_smul_ket (c : ℂ) (w a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalCovariantDeriv W ρ ψ A f w a b v (c • u) =
+      c * quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
+  simp only [quarkBilocalCovariantDeriv_def, map_smul, LinearMap.smul_apply,
+    W.covariantDerivAlong_const_smul, inner_smul_right, Finset.mul_sum]
+
+/-- Simultaneous gauge transformation of the link and quark fields preserves the bilocal with a
+covariant derivative. -/
+@[simp]
+theorem quarkBilocalCovariantDeriv_gaugeLink_smul (Ω : Lorentz.Vector → G)
+    (w a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalCovariantDeriv (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      A f w a b v u = quarkBilocalCovariantDeriv W ρ ψ A f w a b v u := by
+  have hCov := W.covariantDerivAlong_smul ρ b w Ω
+  simp only [quarkBilocalCovariantDeriv_def, QuarkSpinor.endLift_apply, LinearMap.comp_apply,
+    LinearMap.llcomp_apply, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+    hCov, zero_smul, add_zero, W.map_smul_apply_map_apply, LinearIsometryEquiv.inner_map_map]
+
+variable {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
+
+/-- When the link and the fields obey translation covariance, shifting both endpoints gives the
+relative translation phase of the outgoing and incoming states. -/
+theorem quarkBilocalCovariantDeriv_translate {p p' : Lorentz.Vector}
+    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p) (w a b c : Lorentz.Vector)
+    (hlink : ∀ x y, W (x + c) (y + c) = W x y)
+    (hbra : ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) = ψ f a v.val)
+    (hket : ∀ z, ψ f (z + c) (T (Multiplicative.ofAdd c) u.val) = ψ f z u.val) :
+    quarkBilocalCovariantDeriv W ρ ψ A f w a b v.val u.val =
+      (conj (Complex.exp (↑⟪p', c⟫ₘ * Complex.I)) *
+        Complex.exp (↑⟪p, c⟫ₘ * Complex.I)) *
+        quarkBilocalCovariantDeriv W ρ ψ A f w (a + c) (b + c) v.val u.val := by
+  have hcov (i) : W.covariantDerivAlong ρ (b + c) w (fun s => QuarkSpinor.endLift A
+      (ψ f (b + c + s • w) (T (Multiplicative.ofAdd c) u.val)) (chiralBasis.coord i)) 0 =
+      W.covariantDerivAlong ρ b w (fun s => QuarkSpinor.endLift A
+        (ψ f (b + s • w) u.val) (chiralBasis.coord i)) 0 := by
+    simp only [TMD.GaugeLink.covariantDerivAlong_def, add_right_comm b c, hket, hlink]
+  have heq : quarkBilocalCovariantDeriv W ρ ψ A f w (a + c) (b + c)
+      (T (Multiplicative.ofAdd c) v.val) (T (Multiplicative.ofAdd c) u.val) =
+      quarkBilocalCovariantDeriv W ρ ψ A f w a b v.val u.val := by
+    simp only [quarkBilocalCovariantDeriv_def, hcov, hbra, hlink]
+  rw [v.property c, u.property c] at heq
+  rw [← heq, quarkBilocalCovariantDeriv_smul_bra, quarkBilocalCovariantDeriv_smul_ket, mul_assoc]
 
 end EpsilonEridani.Particles.Parton.GPD
