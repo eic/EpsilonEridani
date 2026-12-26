@@ -122,6 +122,13 @@ theorem singletVector_conj (s : Species Flavor) :
     (singletVector s.conj : R) = singletVector s := by
   cases s <;> simp
 
+/-- `singletVector` gives a species and its image under a relabelling of the flavours the same
+weight. -/
+@[simp]
+theorem singletVector_map {Flavor' : Type} (σ : Flavor → Flavor') (s : Species Flavor) :
+    (singletVector (s.map σ) : R) = singletVector s := by
+  cases s <;> simp
+
 /-- The singlet sector: the span of `singletVector` and the gluon basis vector. -/
 def singletSector [DecidableEq Flavor] : Submodule R (Species Flavor → R) :=
   Submodule.span R {singletVector, Pi.single gluon 1}

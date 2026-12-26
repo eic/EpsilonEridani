@@ -40,6 +40,8 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.conj_involutive`: charge conjugation is an involution.
 * `Species.conj_map`: relabelling the flavours commutes with charge conjugation.
 * `Species.map_injective`: an injective flavour relabelling acts injectively on the species.
+* `Species.quark_mem_range_map_iff`, `Species.antiquark_mem_range_map_iff`: a quark or antiquark
+  is in the range of the species map exactly when its flavour is in the range of the flavour map.
 * `Species.image_conj_flavorPair`: charge conjugation permutes the two species of a flavour.
 * `Species.image_map_flavorPair`: a flavour relabelling carries the two species of a flavour to
   those of the relabelled flavour.
@@ -193,6 +195,28 @@ theorem map_injective {σ : Flavor → Flavor'} (hσ : Function.Injective σ) :
     Function.Injective (map σ) := by
   intro s t hst
   cases s <;> cases t <;> simp_all [hσ.eq_iff]
+
+/-- The quark of a flavour is in the range of the species map exactly when the flavour is in the
+range of the flavour map. -/
+theorem quark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
+    quark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ :=
+  ⟨fun ⟨t, ht⟩ => by
+    cases t with
+    | quark i => exact ⟨i, quark.inj ht⟩
+    | antiquark i => exact absurd ht (by simp)
+    | gluon => exact absurd ht (by simp),
+    fun ⟨i, hi⟩ => ⟨quark i, by rw [map_quark, hi]⟩⟩
+
+/-- The antiquark of a flavour is in the range of the species map exactly when the flavour is in
+the range of the flavour map. -/
+theorem antiquark_mem_range_map_iff {σ : Flavor → Flavor'} {h : Flavor'} :
+    antiquark h ∈ Set.range (map σ) ↔ h ∈ Set.range σ :=
+  ⟨fun ⟨t, ht⟩ => by
+    cases t with
+    | antiquark i => exact ⟨i, antiquark.inj ht⟩
+    | quark i => exact absurd ht (by simp)
+    | gluon => exact absurd ht (by simp),
+    fun ⟨i, hi⟩ => ⟨antiquark i, by rw [map_antiquark, hi]⟩⟩
 
 end Map
 
