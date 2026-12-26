@@ -37,7 +37,7 @@ symmetries of the theory. This file gives the action on spinors, slashes and Dir
   (`spaceTimeReflectionSpinor_spaceTimeReflectionSpinor`). The complex conjugate of a Dirac
   bilinear of two reflected spinors is the bilinear of the original spinors with the matrix
   `S Γ* S` (`spaceTimeReflectionConj`, `star_diracBilinear_spaceTimeReflectionSpinor`), a
-  conjugate-linear multiplicative involution that fixes every slash.
+  conjugate-linear multiplicative involution that fixes every slash and changes the sign of `γ⁵`.
 
 ## References
 
@@ -277,6 +277,11 @@ theorem spaceTimeReflectionConj_diracSlash (v : Vector 3) :
   rw [spaceTimeReflectionConj_apply, slash, ← endEquivMatrix_chiralConj, ← map_mul, ← map_mul,
     spaceTimeReflectionSpin_mul_chiralConj_gammaMatrix_mul]
 
+/-- The space-time reflection changes the sign of `γ⁵`. -/
+@[simp] theorem spaceTimeReflectionConj_γ5 : spaceTimeReflectionConj γ5 = -γ5 := by
+  rw [spaceTimeReflectionConj_apply, γ5_eq_endEquivMatrix, ← endEquivMatrix_chiralConj, ← map_mul,
+    ← map_mul, chiralConj_gamma5, spaceTimeReflectionSpin_mul_gamma5_mul, map_neg]
+
 /-- The space-time reflection fixes the mass-shell numerator. -/
 @[simp]
 theorem spaceTimeReflectionConj_diracMassShellNumerator (p : Vector 3) (m : ℝ) :
@@ -284,16 +289,19 @@ theorem spaceTimeReflectionConj_diracMassShellNumerator (p : Vector 3) (m : ℝ)
   simp only [diracMassShellNumerator_def, map_add, map_smulₛₗ, spaceTimeReflectionConj_diracSlash,
     spaceTimeReflectionConj_one, Complex.conj_ofReal]
 
+/-- The actions of the space-time reflection on matrices and on spinors are compatible. -/
+theorem spaceTimeReflectionSpinor_mulVec (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ψ : Fin 4 → ℂ) :
+    spaceTimeReflectionSpinor (Γ *ᵥ ψ) =
+      spaceTimeReflectionConj Γ *ᵥ spaceTimeReflectionSpinor ψ := by
+  simp only [spaceTimeReflectionSpinor_apply, spaceTimeReflectionConj_apply, mulVec_mulVec,
+    star_mulVec_eq_map_mulVec, mul_assoc, endEquivMatrix_spaceTimeReflectionSpin_mul_self, mul_one]
+
 /-- The space-time reflection preserves the solutions of the Dirac equation at each momentum. -/
 theorem diracSlash_mulVec_spaceTimeReflectionSpinor {p : Vector 3} {m : ℝ} {ψ : Fin 4 → ℂ}
     (hψ : slash p *ᵥ ψ = (m : ℂ) • ψ) :
     slash p *ᵥ spaceTimeReflectionSpinor ψ = (m : ℂ) • spaceTimeReflectionSpinor ψ := by
-  have hconj : (slash p).map (starRingEnd ℂ) *ᵥ star ψ = (m : ℂ) • star ψ := by
-    rw [← star_mulVec_eq_map_mulVec, hψ, star_smul, Complex.star_def, Complex.conj_ofReal]
-  have hS : slash p * S = S * (slash p).map (starRingEnd ℂ) := by
-    conv_lhs => rw [← spaceTimeReflectionConj_diracSlash p, spaceTimeReflectionConj_apply,
-      mul_assoc, endEquivMatrix_spaceTimeReflectionSpin_mul_self, mul_one]
-  rw [spaceTimeReflectionSpinor_apply, mulVec_mulVec, hS, ← mulVec_mulVec, hconj, mulVec_smul]
+  rw [← spaceTimeReflectionConj_diracSlash p, ← spaceTimeReflectionSpinor_mulVec, hψ, map_smulₛₗ,
+    Complex.conj_ofReal]
 
 /-- The complex conjugate of a Dirac bilinear of two space-time-reflected spinors is the bilinear
 of the original spinors with the reflected matrix. -/
