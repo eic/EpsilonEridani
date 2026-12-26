@@ -85,6 +85,9 @@ fraction, which holds both, and relates it to the function-valued kernels of
   they are homogeneous on arbitrary test functions.
 * `Convolution.mellinTestFunction_mul`: dilation of the test function, for `0 < z`,
   `mellinTestFunction f x (z * w) = z⁻¹ * mellinTestFunction f (x / z) w`.
+  `Convolution.mellinTestFunction_const_mul_comp_mul`,
+  `CoefficientFunctional.convolve_const_mul_comp_mul`: for a density vanishing above `1`,
+  rescaling the momentum fraction by `a ≥ 1` in the density rescales it in the convolution.
   `Convolution.mellinTestFunction_sum`: the test function is additive in the density, so
   `CoefficientFunctional.convolve_finsetSum_right`: the convolution with a functional additive on
   an additive submonoid of test functions containing those of the summands is additive in the
@@ -218,6 +221,33 @@ theorem mellinTestFunction_mul (f : ℝ → ℝ) (x : ℝ) {z : ℝ} (hz : 0 < z
   · rw [div_div x z w]
     ring
   · rw [mul_zero]
+
+/-- **Dilation of the density.** If `f` vanishes above `1`, then for `1 ≤ a` and `0 < x` the test
+function at `x` of the rescaled density `y ↦ b * f (a * y)`, which vanishes above `1 / a`, is `b`
+times the test function of `f` at `a * x`. -/
+theorem mellinTestFunction_const_mul_comp_mul {f : ℝ → ℝ} (hf : ∀ y, 1 < y → f y = 0) {a : ℝ}
+    (ha : 1 ≤ a) (b : ℝ) {x : ℝ} (hx : 0 < x) :
+    mellinTestFunction (fun y => b * f (a * y)) x = b • mellinTestFunction f (a * x) := by
+  have hxa : x ≤ a * x := le_mul_of_one_le_left hx.le ha
+  funext z
+  simp only [Pi.smul_apply, smul_eq_mul, mellinTestFunction_eq_ite]
+  split_ifs with h1 h2 h2
+  · rw [mul_div_assoc a x z, mul_div_assoc]
+  · -- Between `x` and `a * x` the rescaled density is evaluated above `1`.
+    rw [← mul_div_assoc, hf _ ((one_lt_div (hx.trans_le h1)).mpr (not_le.mp h2))]
+    simp
+  · exact absurd (hxa.trans h2) h1
+  · rw [mul_zero]
+
+/-- The test function of the collinear convolution is subtractive in the density. -/
+theorem mellinTestFunction_sub (f g : ℝ → ℝ) (x : ℝ) :
+    mellinTestFunction (fun y => f y - g y) x =
+      mellinTestFunction f x - mellinTestFunction g x := by
+  funext z
+  simp only [mellinTestFunction_eq_ite, Pi.sub_apply]
+  split_ifs
+  · exact sub_div _ _ z
+  · exact (sub_zero 0).symm
 
 /-- The test function of the collinear convolution is additive in the density, for finite
 sums. -/
@@ -991,6 +1021,16 @@ theorem convolve_of_one_lt {D : CoefficientFunctional} (hD : DependsOn D (Iic 1)
     (hD0 : D 0 = 0) (f : ℝ → ℝ) {x : ℝ} (hx : 1 < x) : convolve D f x = 0 := by
   rw [convolve_def]
   exact (hD fun w hw => mellinTestFunction_of_lt f (lt_of_le_of_lt hw hx)).trans hD0
+
+/-- **Dilation covariance of the convolution.** If `f` vanishes above `1`, then for `1 ≤ a` the
+convolution at `0 < x` of a positively homogeneous coefficient functional with the rescaled
+density `y ↦ b * f (a * y)`, `0 < b`, is `b` times the convolution with `f` at `a * x`. The
+functional only sees ratios of momentum fractions, so it does not see the rescaling. -/
+theorem convolve_const_mul_comp_mul {C : CoefficientFunctional}
+    (hC : ∀ c : ℝ, 0 < c → ∀ φ, C (c • φ) = c * C φ) {f : ℝ → ℝ} (hf : ∀ y, 1 < y → f y = 0)
+    {a b x : ℝ} (ha : 1 ≤ a) (hb : 0 < b) (hx : 0 < x) :
+    convolve C (fun y => b * f (a * y)) x = b * convolve C f (a * x) := by
+  rw [convolve_def, mellinTestFunction_const_mul_comp_mul hf ha b hx, hC b hb, convolve_def]
 
 /-- **The product of coefficient functionals convolves as an iterated convolution**,
 `(C ⋆ D) ⊗ f = C ⊗ (D ⊗ f)`. The left factor `C` only has to depend on the values of the test

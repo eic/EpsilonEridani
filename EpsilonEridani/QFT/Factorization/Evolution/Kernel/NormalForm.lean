@@ -208,6 +208,18 @@ theorem pairing_apply_smul (P : KernelForm) (c : ℝ) (φ : ℝ → ℝ) :
     plusOneMinus_apply_smul, CoefficientFunctional.deltaAtOne_apply_smul]
   ring
 
+/-- A kernel in normal form is subtractive on test functions against which its regular part is
+integrable and whose integrands against `[1 / (1 - z)]₊` converge. -/
+theorem pairing_sub (P : KernelForm) {φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => P.regular z * ψ z) volume 0 1)
+    (hφ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
+    (hψ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    P.pairing (φ - ψ) = P.pairing φ - P.pairing ψ := by
+  simp only [pairing_def, plusOneMinus_sub hφ' hψ', Pi.sub_apply, mul_sub,
+    intervalIntegral.integral_sub hφ hψ]
+  ring
+
 /-- The Mellin moment `M[P](N) = ⟨P, z ^ (N - 1)⟩` of a kernel, at a real index `N`. Quark
 number is the moment at `N = 1` and the momentum fraction the moment at `N = 2`: this is the
 literature's index convention, that of `Convolution.mellinDis`, the transform of functions it
