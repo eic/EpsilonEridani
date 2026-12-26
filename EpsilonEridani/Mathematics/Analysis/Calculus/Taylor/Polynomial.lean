@@ -5,11 +5,10 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Jet.Equivalence
+public import TauCeti.Analysis.Calculus.Jet.Realization
 public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
-import TauCeti.Analysis.Calculus.Jet.Realization
 import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
@@ -44,16 +43,19 @@ of the Rota–Baxter identity:
 
 ## Main statements
 
+* `TauCeti.taylorPolynomial_eq_finiteJetPolynomial`: `t^m u` is the finite jet polynomial of the
+  derivatives of `u` at the centre.
 * `TauCeti.sameJetAt_taylorPolynomial`: `t^m u` and `u` have the same `m`-jet at the centre.
-* `TauCeti.taylorPolynomial_taylorPolynomial`: the composition rule.
-* `TauCeti.taylorPolynomial_sub_taylorPolynomial_eq_zero`: `t^m` annihilates the remainder
-  `u - t^n u` for `m ≤ n`.
+* `TauCeti.taylorPolynomial_add`, `TauCeti.taylorPolynomial_sum`: additivity.
 * `ContinuousLinearMap.taylorPolynomial_comp_left`, `TauCeti.taylorPolynomial_const_mul`,
   `TauCeti.taylorPolynomial_mul_const`: the multiplication rules.
 * `ContinuousAffineMap.taylorPolynomial_comp_right`: the substitution rule.
+* `TauCeti.taylorPolynomial_eq_self_iff`: the functions fixed by `t^m`.
+* `TauCeti.taylorPolynomial_taylorPolynomial`: the composition rule, for an arbitrary function.
+* `TauCeti.taylorPolynomial_sub_taylorPolynomial_eq_zero`: `t^m` annihilates the remainder
+  `u - t^n u` for `m ≤ n`.
 * `TauCeti.fderiv_taylorPolynomial_succ`, `TauCeti.fderiv_taylorPolynomial_succ_apply`: the
   differentiation rule.
-* `TauCeti.taylorPolynomial_eq_self_iff`: the functions fixed by `t^m`.
 
 ## References
 
@@ -79,7 +81,7 @@ namespace TauCeti
 
 /-- The Taylor polynomial of `u` is the polynomial that TauCeti attaches to the tuple of
 derivatives of `u` at the centre. -/
-private theorem taylorPolynomial_eq_finiteJetPolynomial (m : ℕ) (u : E → F) (y : E) :
+theorem taylorPolynomial_eq_finiteJetPolynomial (m : ℕ) (u : E → F) (y : E) :
     taylorPolynomial m u y =
       finiteJetPolynomial m (fun i : Fin (m + 1) ↦ iteratedFDeriv ℝ i.val u y) y := by
   ext x
@@ -151,6 +153,18 @@ theorem taylorPolynomial_add (hu : ContDiffAt ℝ m u y) (hv : ContDiffAt ℝ m 
   have hk' : (k : WithTop ℕ∞) ≤ m := by exact_mod_cast Finset.mem_range_succ_iff.mp hk
   rw [iteratedFDeriv_add_apply (hu.of_le hk') (hv.of_le hk'), add_apply]
 
+/-- The Taylor operator commutes with finite sums of functions that are `C^m` at the centre. -/
+theorem taylorPolynomial_sum {ι : Type*} {s : Finset ι} {f : ι → E → F}
+    (hf : ∀ i ∈ s, ContDiffAt ℝ m (f i) y) :
+    taylorPolynomial m (∑ i ∈ s, f i) y = ∑ i ∈ s, taylorPolynomial m (f i) y := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact taylorPolynomial_const m 0 y
+  | insert i s hi ih =>
+    rw [Finset.forall_mem_insert] at hf
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, ← ih hf.2]
+    exact taylorPolynomial_add hf.1 (by simpa only [Finset.sum_fn] using ContDiffAt.sum hf.2)
+
 @[simp]
 theorem taylorPolynomial_neg (m : ℕ) (u : E → F) (y : E) :
     taylorPolynomial m (-u) y = -taylorPolynomial m u y := by
@@ -202,30 +216,6 @@ theorem _root_.ContinuousAffineMap.taylorPolynomial_comp_right (g : E' →ᴬ[�
   rw [g.iteratedFDeriv_comp_right hu (by exact_mod_cast Finset.mem_range_succ_iff.mp hk)]
   simp [← vsub_eq_sub]
 
-/-! ### Composition -/
-
-/-- **Composition of Taylor operators** at the same centre: `t^m ∘ t^n = t^(min m n)`. -/
-@[simp]
-theorem taylorPolynomial_taylorPolynomial (hu : ContDiffAt ℝ (min m n : ℕ) u y) :
-    taylorPolynomial m (taylorPolynomial n u y) y = taylorPolynomial (min m n) u y := by
-  ext x
-  simp only [taylorPolynomial_apply _ _ _ x]
-  refine (Finset.sum_subset_zero_on_sdiff (by gcongr; exact min_le_left m n) ?_ ?_).symm
-  · intro k hk
-    have hk' : n < k := by simp at hk; omega
-    simp [hk']
-  · intro k hk
-    have hk' : k ≤ min m n := Finset.mem_range_succ_iff.mp hk
-    rw [iteratedFDeriv_taylorPolynomial_self (hu.of_le (by exact_mod_cast hk'))
-      (hk'.trans (min_le_right m n))]
-
-/-- The Taylor operator of degree `m` annihilates the Taylor remainder of any degree `n ≥ m`. For
-`m = n` this is `t^m ∘ (1 - t^m) = 0`. -/
-theorem taylorPolynomial_sub_taylorPolynomial_eq_zero (hu : ContDiffAt ℝ m u y) (hmn : m ≤ n) :
-    taylorPolynomial m (u - taylorPolynomial n u y) y = 0 := by
-  rw [taylorPolynomial_sub hu (contDiff_taylorPolynomial n u y).contDiffAt,
-    taylorPolynomial_taylorPolynomial (by rwa [min_eq_left hmn]), min_eq_left hmn, sub_self]
-
 /-! ### The functions fixed by the Taylor operator -/
 
 /-- A function of class `C^(m + 1)` is its own Taylor polynomial of degree `m` if and only if its
@@ -241,6 +231,34 @@ theorem taylorPolynomial_eq_self_iff (hu : ContDiff ℝ (m + 1) u) (y : E) :
     rw [add_sub_cancel, ← taylorPolynomial_apply, zero_mul, zero_div, norm_le_zero_iff,
       sub_eq_zero] at hx
     exact hx.symm
+
+/-! ### Composition -/
+
+/-- **Composition of Taylor operators** at the same centre: `t^m ∘ t^n = t^(min m n)`. No
+differentiability of `u` is needed. -/
+@[simp]
+theorem taylorPolynomial_taylorPolynomial (m n : ℕ) (u : E → F) (y : E) :
+    taylorPolynomial m (taylorPolynomial n u y) y = taylorPolynomial (min m n) u y := by
+  -- A polynomial of degree at most `n ≤ m` is fixed by `t^m`.
+  have fixed {m n : ℕ} (hnm : n ≤ m) :
+      taylorPolynomial m (taylorPolynomial n u y) y = taylorPolynomial n u y :=
+    (taylorPolynomial_eq_self_iff (contDiff_taylorPolynomial n u y) y).mpr
+      (iteratedFDeriv_taylorPolynomial_eq_zero_of_lt u y (Nat.lt_succ_of_le hnm))
+  rcases le_total n m with hnm | hmn
+  · rw [min_eq_right hnm, fixed hnm]
+  · -- `t^n u` and `t^m u` have the same `m`-jet at the centre.
+    have hjet : SameJetAt ℝ m y (taylorPolynomial n u y) (taylorPolynomial m u y) := by
+      rw [taylorPolynomial_eq_finiteJetPolynomial, taylorPolynomial_eq_finiteJetPolynomial]
+      exact sameJetAt_finiteJetPolynomial_castLE hmn _ y
+    rw [min_eq_left hmn, hjet.taylorPolynomial_eq, fixed le_rfl]
+
+/-- The Taylor operator of degree `m` annihilates the Taylor remainder of any degree `n ≥ m`. For
+`m = n` this is `t^m ∘ (1 - t^m) = 0`. -/
+@[simp]
+theorem taylorPolynomial_sub_taylorPolynomial_eq_zero (hu : ContDiffAt ℝ m u y) (hmn : m ≤ n) :
+    taylorPolynomial m (u - taylorPolynomial n u y) y = 0 := by
+  rw [taylorPolynomial_sub hu (contDiff_taylorPolynomial n u y).contDiffAt,
+    taylorPolynomial_taylorPolynomial, min_eq_left hmn, sub_self]
 
 /-! ### Differentiation -/
 
