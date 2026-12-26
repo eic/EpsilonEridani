@@ -16,15 +16,18 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 # Mellin inversion for the forward BFKL sector
 
 An impact-parameter-independent, azimuthally symmetric dipole amplitude has a profile `f` in
-the squared size `s = ‖x - y‖²`. A mode in coordinate space has size dependence `s ^ γ`,
-so its spectral coefficient is computed with `s ^ (-γ) ds / s`. This is Mathlib's
-`mellin f (-γ)`. The truncated inverse `truncatedBfklMellinInv` on the line `γ = c + iν`
-uses the measure `dν / (2π)`, with `c = 1/2` for the central BFKL contour.
+the squared size `s = ‖x - y‖²`. Its modes have size dependence `s ^ γ`, as in
+`EpsilonEridani.QFT.SmallX.Evolution.CharacteristicFunction`. The rescaled profile
+`f(s) / s` has modes `s ^ (γ - 1)` with the same spectral coefficients: its analysis weight
+`s ^ (1 - γ) ds / s` gives the analysis weight `s ^ (-γ) ds / s` on `f`. The resulting
+coefficient is Mathlib's `mellin f (-γ)`. The truncated inverse `truncatedBfklMellinInv` on
+the line `γ = c + iν` uses the measure `dν / (2π)`, with `c = 1/2` for the central BFKL contour.
 
 When the forward transform converges absolutely on that line, symmetric truncations of the
 inverse recover the profile at positive squared sizes satisfying Dini's condition, by TauCeti's
-`tendsto_truncated_mellinInv_of_dini`. At a differentiability point,
-`DifferentiableAt.exists_intervalIntegrable_inv_smul_sub` supplies the local integrability.
+`tendsto_truncated_mellinInv_of_dini`. For an a.e. strongly measurable profile, TauCeti's
+`DifferentiableAt.exists_intervalIntegrable_inv_smul_sub` supplies the local integrability at a
+differentiability point.
 TauCeti's compensated exponential integrability theorem
 gives absolute convergence for the Golec-Biernat-Wüsthoff profile throughout `0 < Re γ < 1`.
 At nonzero saturation scale its coefficient has positive real part for real exponents in
@@ -58,13 +61,21 @@ variable {f g : ℝ → ℂ} {s : ℝ} {γ : ℂ}
 
 /-- The BFKL Mellin transform is additive at exponents where both transforms converge. -/
 theorem bfklMellin_add (hf : MellinConvergent f (-γ)) (hg : MellinConvergent g (-γ)) :
-    bfklMellin (fun t ↦ f t + g t) γ = bfklMellin f γ + bfklMellin g γ :=
-  (hasMellin_add hf hg).2
+    bfklMellin (fun t ↦ f t + g t) γ = bfklMellin f γ + bfklMellin g γ := by
+  simpa only [bfklMellin_eq_mellin] using (hasMellin_add hf hg).2
 
 /-- A constant complex multiplier factors out of the BFKL Mellin transform. -/
 theorem bfklMellin_const_mul (a : ℂ) :
     bfklMellin (fun t ↦ a * f t) γ = a * bfklMellin f γ := by
   simpa only [bfklMellin_eq_mellin, smul_eq_mul] using mellin_const_smul f (-γ) a
+
+/-- The zero profile has zero BFKL Mellin transform. -/
+@[simp] theorem bfklMellin_zero : bfklMellin (0 : ℝ → ℂ) γ = 0 := by
+  simp [bfklMellin_eq_integral]
+
+/-- Negating the profile negates its BFKL Mellin transform. -/
+@[simp] theorem bfklMellin_neg : bfklMellin (-f) γ = -bfklMellin f γ := by
+  simpa only [neg_one_mul, Pi.neg_def] using bfklMellin_const_mul (f := f) (γ := γ) (-1)
 
 /-- Rescaling squared size by a positive factor `a` multiplies the transform by `a ^ γ`. -/
 theorem bfklMellin_comp_mul_left {a : ℝ} (ha : 0 < a) :
@@ -102,6 +113,23 @@ theorem tendsto_truncatedBfklMellinInv_of_dini {c : ℝ}
         simp only [ofReal_neg, neg_mul, neg_add, neg_neg]
       simp only [h, neg_neg, k, bfklMellin_eq_mellin]
     _ = ∫ ν in -T..T, k ν := by rw [intervalIntegral.integral_comp_neg, neg_neg]
+
+/-- If the forward transform converges absolutely on `Re γ = c`, its symmetrically truncated
+inverse tends to `f s` at each positive squared size `s` where the a.e. strongly measurable
+profile `f` is differentiable. -/
+theorem tendsto_truncatedBfklMellinInv_of_differentiableAt {c : ℝ}
+    (hf : MellinConvergent f (-(c : ℂ))) (hs : 0 < s) (hm : AEStronglyMeasurable f volume)
+    (hd : DifferentiableAt ℝ f s) :
+    Tendsto (truncatedBfklMellinInv (bfklMellin f) c s) atTop (𝓝 (f s)) := by
+  obtain ⟨δ, hδ, h⟩ := hd.exists_intervalIntegrable_inv_smul_sub hm
+  refine tendsto_truncatedBfklMellinInv_of_dini hf hs hδ.ne' ?_
+  -- The reflection `v = s - t` reverses the endpoints and negates the quotient.
+  have h' := (h.comp_sub_left s).symm.neg
+  rw [sub_neg_eq_add] at h'
+  convert h' using 1
+  funext t
+  simp only [Pi.neg_apply, sub_sub_self, real_smul, ofReal_inv, div_eq_inv_mul, ← neg_mul]
+  rw [← neg_sub s t, ofReal_neg, inv_neg]
 
 /-- At a real exponent, the convergent transform of a real profile that is positive almost
 everywhere on the positive half-line has strictly positive real part. -/
@@ -167,18 +195,9 @@ theorem tendsto_truncatedBfklMellinInv_golecBiernatWusthoff
   let u (t : ℝ) := (golecBiernatWusthoffProfile Qs t : ℂ)
   have hd : Differentiable ℝ u :=
     differentiable_ofReal.comp (differentiable_golecBiernatWusthoffProfile Qs)
-  obtain ⟨δ, hδ, h⟩ := (hd (‖x - y‖ ^ 2)).exists_intervalIntegrable_inv_smul_sub
-    hd.continuous.aestronglyMeasurable
   rw [golecBiernatWusthoff_eq_profile]
-  refine tendsto_truncatedBfklMellinInv_of_dini
+  exact tendsto_truncatedBfklMellinInv_of_differentiableAt
     (mellinConvergent_golecBiernatWusthoffProfile Qs (by simpa only [ofReal_re] using hc))
-    (sq_pos_of_pos (norm_sub_pos_iff.mpr hxy)) hδ.ne' ?_
-  -- The reflection `v = s - t` reverses the endpoints and negates the quotient.
-  have h' := (h.comp_sub_left (‖x - y‖ ^ 2)).symm.neg
-  rw [sub_neg_eq_add] at h'
-  convert h' using 1
-  funext t
-  simp only [Pi.neg_apply, sub_sub_self, real_smul, ofReal_inv, div_eq_inv_mul, ← neg_mul]
-  rw [← neg_sub (‖x - y‖ ^ 2) t, ofReal_neg, inv_neg]
+    (sq_pos_of_pos (norm_sub_pos_iff.mpr hxy)) hd.continuous.aestronglyMeasurable (hd _)
 
 end EpsilonEridani.QFT.SmallX

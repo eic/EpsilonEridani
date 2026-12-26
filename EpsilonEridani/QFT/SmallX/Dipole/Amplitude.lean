@@ -318,8 +318,8 @@ lemma golecBiernatWusthoff_eq_profile (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 
 /-- The Golec-Biernat-Wüsthoff amplitude as an explicit formula in the dipole size, so that
 consumers of the amplitude need not unfold the definition. -/
 lemma golecBiernatWusthoff_def (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
-    golecBiernatWusthoff Qs x y = 1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) :=
-  golecBiernatWusthoffProfile_def _ _
+    golecBiernatWusthoff Qs x y = 1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) := by
+  rw [golecBiernatWusthoff_eq_profile, golecBiernatWusthoffProfile_def]
 
 /-- The dipole S-matrix `1 - N` of the Golec-Biernat-Wüsthoff amplitude is a Gaussian in the
 dipole size `‖x - y‖`. -/
