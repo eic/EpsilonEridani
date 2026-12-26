@@ -32,7 +32,7 @@ spectrum of each species is absolutely continuous with respect to Lebesgue measu
   singled out, and the weighted final-state sum becomes the sum over the complete final states and
   over the hadrons of species `h` in each, an equality of measures;
 * *light-cone momentum conservation*: the hadrons of a complete final state together carry the
-  light-cone momentum `k · n` of the parton;
+  light-cone momentum `k · n` of the parton, which is nonzero;
 * *normalization*: the probabilities of the complete final states add up to one.
 
 A complete final state is a multiset of hadron species with their momenta, and the complete final
@@ -67,12 +67,13 @@ total weight of the final states.
   measure of the light-cone fractions of their hadrons of species `h`.
 * `IsHadronComplete.numberMeasure_univ`: completeness alone implies that the total mass of the
   number density of the species `h` is the mean number of hadrons of species `h`.
-* `momentumSumRule_collinearDensity`: completeness, light-cone momentum conservation, normalization
-  and absolute continuity of the fraction spectra imply `MomentumSumRule` for the collinear
-  densities.
-* `IsHadronComplete.sum_setIntegral_mul_collinearDensity`: under completeness, light-cone momentum
-  conservation and absolute continuity of the fraction spectra, the first moments at a fixed flavour
-  and scale add up to the total weight of the complete final states, if that is finite.
+* `momentumSumRule_collinearDensity`: completeness, conservation of a nonzero light-cone momentum,
+  normalization and absolute continuity of the fraction spectra imply `MomentumSumRule` for the
+  collinear densities.
+* `IsHadronComplete.sum_setIntegral_mul_collinearDensity`: under completeness, conservation of a
+  nonzero light-cone momentum and absolute continuity of the fraction spectra, the first moments at
+  a fixed flavour and scale add up to the total weight of the complete final states, if that is
+  finite.
 * `IsHadronComplete.setLIntegral_collinearDensity`: under completeness, σ-finiteness and absolute
   continuity of the fraction spectrum, the zeroth moment of the collinear density of the species `h`
   is the mean number of hadrons of species `h`, both possibly infinite. Momentum conservation is not
@@ -212,7 +213,7 @@ variable {Hadron Flavor : Type*}
 `T` with its hadron of momentum `q` singled out. The hadron has the observed species, the unobserved
 system consists of the other hadrons `U` of `T`, and a Lorentz transformation `Λ` takes the frame of
 `T` to the frame of `K`: it maps `q` to the observed momentum, the momentum of `U` to `r`, and the
-light-cone direction `n` to a multiple of that of `K`. -/
+light-cone direction `n` to a nonzero multiple of that of `K`. -/
 def FragCorrelator.SinglesOut (K : FragCorrelator Hadron Flavor) (n : Lorentz.Vector)
     (T : Multiset (Hadron × Lorentz.Vector)) (q r : Lorentz.Vector) : Prop :=
   ∃ (U : Multiset (Hadron × Lorentz.Vector)) (Λ : LorentzGroup 3) (c : ℝ), c ≠ 0 ∧
@@ -425,9 +426,9 @@ private theorem sum_lintegral_ofReal_numberMeasure_eq_lintegral [Fintype Hadron]
         (hK.aemeasurable_sum_map_dirac_hadronFractions k h)
 
 /-- **The hadrons carry the momentum of the parton.** If the hadron sum is complete and the hadrons
-of almost every complete final state together carry the light-cone momentum of the parton, the
-momentum fractions carried by the hadrons of all species add up to the total weight of the complete
-final states. -/
+of almost every complete final state together carry the nonzero light-cone momentum of the parton,
+the momentum fractions carried by the hadrons of all species add up to the total weight of the
+complete final states. -/
 theorem sum_lintegral_ofReal_numberMeasure [Fintype Hadron]
     (hK : IsHadronComplete i Q2 K μ r A ν S n)
     (hk : ⟪k, n⟫ₘ ≠ 0) (hS : ∀ᵐ y ∂ν, ⟪((S y).map Prod.snd).sum, n⟫ₘ = ⟪k, n⟫ₘ) :
@@ -464,7 +465,6 @@ theorem sigmaFinite_fractionMeasure {h : Hadron}
     rw [withDensity_mul _ (by fun_prop) (by fun_prop), ← FragCorrelator.numberMeasure_def]
     exact isFiniteMeasure_withDensity (hK.lintegral_ofReal_numberMeasure_ne_top hS h)
   refine sigmaFinite_of_sigmaFinite_withDensity (w := w) (by fun_prop) ?_
-    (ae_of_all _ fun z => ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top)
   filter_upwards [hpos] with z hz
   exact mul_ne_zero (ENNReal.ofReal_pos.2 (pow_pos hz 3)).ne' (ENNReal.ofReal_pos.2 hz).ne'
 
@@ -522,7 +522,7 @@ end IsHadronComplete
 /-- **Completeness of the hadron sum implies the momentum sum rule.** Suppose that for every flavour
 `i` and squared scale `Q2` the hadron sum of the correlators `C h i Q2` is complete, that the
 complete final states are normalized to total probability one, and that their hadrons together carry
-the light-cone momentum `k · n` of the parton. Then the collinear densities, when they exist
+the nonzero light-cone momentum `k · n` of the parton. Then the collinear densities, when they exist
 (`hac`), satisfy the momentum sum rule. -/
 theorem momentumSumRule_collinearDensity {H F : Type} [Fintype H] [DecidableEq H]
     {C : H → F → ℝ → FragCorrelator H F} {m : H → F → ℝ → Measure X}

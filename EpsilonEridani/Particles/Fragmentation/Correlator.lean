@@ -160,8 +160,8 @@ theorem fraction_mem_Ioc {r : Lorentz.Vector} (hr : causallyFollows 0 r) :
 
 /-- The momentum fraction does not depend on the frame or on the normalization of the light-cone
 direction. If a Lorentz transformation `Λ` takes the momenta `p` of a hadron and `k` of the full
-final state to the observed momentum `P_h` and the total momentum `P_h + r`, and `n` to a multiple
-of the light-cone direction of the correlator, then the fraction is `(p · n) / (k · n)`. -/
+final state to the observed momentum `P_h` and the total momentum `P_h + r`, and `n` to a nonzero
+multiple of the light-cone direction of the correlator, then the fraction is `(p · n) / (k · n)`. -/
 theorem fraction_eq_div_of_lorentz {p k n r : Lorentz.Vector} (Λ : LorentzGroup 3) {c : ℝ}
     (hc : c ≠ 0) (hp : Λ • p = K.momentum) (hk : Λ • k = K.momentum + r)
     (hn : Λ • n = c • K.lightConeDirection) :
