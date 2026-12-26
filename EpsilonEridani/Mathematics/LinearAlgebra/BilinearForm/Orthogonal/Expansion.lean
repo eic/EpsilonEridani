@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 
 /-!
 # Expansion and trace in an orthogonal basis of non-null vectors
@@ -19,6 +20,8 @@ the usual formulas; here the form need be neither symmetric nor definite.
 
 ## Main statements
 
+* `LinearMap.BilinForm.iIsOrtho.exists_basis_coe_eq`: as many orthogonal non-null vectors as the
+  dimension form a basis.
 * `LinearMap.BilinForm.iIsOrtho.basis_repr_apply`: the coordinates of a vector.
 * `LinearMap.BilinForm.iIsOrtho.sum_div_smul_basis`: the expansion of a vector.
 * `LinearMap.BilinForm.iIsOrtho.trace_eq_sum_div`: the trace of an endomorphism.
@@ -33,17 +36,16 @@ open Module (Basis End)
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
   {g : LinearMap.BilinForm K V} {b : Basis ι K V}
 
+/-- As many pairwise orthogonal non-null vectors as the dimension of the space form a basis. -/
+lemma iIsOrtho.exists_basis_coe_eq [Fintype ι] [Nonempty ι] {u : ι → V} (hu : g.iIsOrtho u)
+    (hu₀ : ∀ i, g (u i) (u i) ≠ 0) (hcard : Fintype.card ι = Module.finrank K V) :
+    ∃ b : Basis ι K V, ⇑b = u :=
+  ⟨_, coe_basisOfLinearIndependentOfCardEqFinrank (linearIndependent_of_iIsOrtho hu hu₀) hcard⟩
+
 /-- The coordinates of a vector in an orthogonal basis of non-null vectors. -/
-lemma iIsOrtho.basis_repr_apply [Finite ι] (hb : g.iIsOrtho b) (hb₀ : ∀ i, g (b i) (b i) ≠ 0)
-    (v : V) (i : ι) : b.repr v i = g (b i) v / g (b i) (b i) := by
-  have := Fintype.ofFinite ι
-  have h : g (b i) v = b.repr v i * g (b i) (b i) := by
-    conv_lhs => rw [← b.sum_repr v]
-    rw [map_sum, Finset.sum_eq_single i, map_smul, smul_eq_mul]
-    · intro j _ hji
-      rw [map_smul, iIsOrtho_def.mp hb i j hji.symm, smul_zero]
-    · exact fun hi => absurd (Finset.mem_univ i) hi
-  rw [h, mul_div_cancel_right₀ _ (hb₀ i)]
+lemma iIsOrtho.basis_repr_apply (hb : g.iIsOrtho b) (hb₀ : ∀ i, g (b i) (b i) ≠ 0) (v : V)
+    (i : ι) : b.repr v i = g (b i) v / g (b i) (b i) := by
+  rw [hb.apply_basis_left i v, mul_div_cancel_right₀ _ (hb₀ i)]
 
 /-- The expansion of a vector in an orthogonal basis of non-null vectors. -/
 lemma iIsOrtho.sum_div_smul_basis [Fintype ι] (hb : g.iIsOrtho b)

@@ -5,10 +5,12 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.TracelessProduct
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 public import EpsilonEridani.Particles.Nuclei.Light.SpinDensityMatrix
 public import TauCeti.LinearAlgebra.BilinearForm.TracelessSelfAdjoint
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Expansion
 
 /-!
 # The tensor-polarized hadronic tensor of a spin-one target
@@ -63,6 +65,9 @@ throughout: no scaling limit is taken.
   conserved and symmetric.
 * `fromB1B2B3B4_apply_of_spectator`, `fromB1B2B3B4_apply_pTransverse_of_spectator`,
   `fromB1B2B3B4_apply_pTransverse_self`: the components on the spectator directions and on `p_T`.
+* `PolarizationTriad.tensorPolarization_single_same`: the tensor polarization of the pure state with
+  polarization vector `eₖ` is the symmetric traceless product of `eₖ` with itself, the tensor
+  `T_{μν}` above.
 * `fromB1B2B3B4_zero_projection_sub_average`: the difference between the transverse component of
   the hadronic tensor at zero spin projection along the probe and its average over the spin
   projections `±1` is `b₁`, up to explicit corrections in `M²`.
@@ -470,6 +475,47 @@ lemma apply_tensorPolarization_apply (v w : V) :
   simp
   ring
 
+/-- The tensor polarization of the pure state with polarization vector `eₖ`, as a tensor. -/
+lemma apply_tensorPolarization_single_same_apply (k : Fin 3) (v w : V) :
+    g (E.tensorPolarization (Matrix.single k k 1) v) w =
+      g (E.e k) v * g (E.e k) w - (∑ i, g (E.e i) v * g (E.e i) w) / 3 := by
+  rw [apply_tensorPolarization_apply]
+  fin_cases k <;> simp [Fin.sum_univ_three, Matrix.single_apply] <;> ring
+
+/-- The tensor polarization of the pure state with polarization vector `eₖ`, on a vector. -/
+lemma tensorPolarization_single_same_apply (k : Fin 3) (v : V) :
+    E.tensorPolarization (Matrix.single k k 1) v =
+      g (E.e k) v • E.e k - (1 / 3 : ℝ) • ∑ i, g (E.e i) v • E.e i := by
+  simp only [tensorPolarization_apply, Spin.tensorPolarization_spinOneMatrix, Fin.sum_univ_three,
+    Matrix.trace_fin_three]
+  fin_cases k <;> simp <;> module
+
+/-- Completeness of the polarization vectors in four dimensions: `∑ᵢ eᵢ ⊗ eᵢ = p ⊗ p - p²`. -/
+lemma sum_apply_smul_e (hSymm : g.IsSymm) (hp : g p p ≠ 0) (hV : Module.finrank ℝ V = 4) (v : V) :
+    ∑ i, g (E.e i) v • E.e i = g p v • p - g p p • v := by
+  have hortho : g.iIsOrtho ![p, E.e 0, E.e 1, E.e 2] := by
+    refine LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_
+    fin_cases i <;> fin_cases j <;>
+      simp [E.p_orthogonal, E.pairing, hSymm.eq _ p] at hij ⊢
+  have h₀ (i : Fin 4) :
+      g (![p, E.e 0, E.e 1, E.e 2] i) (![p, E.e 0, E.e 1, E.e 2] i) ≠ 0 := by
+    fin_cases i <;> simp [E.pairing, hp]
+  obtain ⟨b, hb⟩ := hortho.exists_basis_coe_eq h₀ (by rw [hV, Fintype.card_fin])
+  have h := LinearMap.BilinForm.iIsOrtho.sum_div_smul_basis (b := b) (hb ▸ hortho) (hb ▸ h₀) v
+  simp only [hb, Fin.sum_univ_four, Matrix.cons_val, E.pairing, ite_true] at h
+  rw [Fin.sum_univ_three]
+  linear_combination (norm := (match_scalars <;> field_simp <;> ring)) (-g p p) • h
+
+/-- **The tensor polarization of a pure state.** In four dimensions it is the symmetric traceless
+product `E ⊗ E + (M² - p ⊗ p) / 3` of the polarization vector `E = eₖ` with itself. -/
+theorem tensorPolarization_single_same (hSymm : g.IsSymm) (hp : g p p ≠ 0)
+    (hV : Module.finrank ℝ V = 4) (k : Fin 3) :
+    E.tensorPolarization (Matrix.single k k 1) = g.tracelessProduct p (E.e k) (E.e k) := by
+  ext v
+  rw [tensorPolarization_single_same_apply, E.sum_apply_smul_e hSymm hp hV,
+    LinearMap.BilinForm.tracelessProduct_apply_apply, hV, E.pairing, ite_eq_left rfl]
+  match_scalars <;> field_simp <;> ring
+
 /-- The tensor polarization of `ρ` is self-adjoint, traceless and annihilates the target
 momentum. -/
 theorem tensorPolarization_mem_tracelessSelfAdjointSubmodule [FiniteDimensional ℝ V]
@@ -527,13 +573,12 @@ theorem fromB1B2B3B4_zero_projection_sub_average (E : PolarizationTriad g K.p) (
     ring
   have hTqq (k : Fin 3) : g (E.tensorPolarization (Matrix.single k k 1) K.q) K.q =
       ((if k = 2 then 1 else 0) - 1 / 3) * g (E.e 2) K.q ^ 2 := by
-    rw [E.apply_tensorPolarization_apply]
-    fin_cases k <;> simp [Fin.sum_univ_three, hq0, hq1, Matrix.single_apply] <;> ring
+    rw [E.apply_tensorPolarization_single_same_apply]
+    fin_cases k <;> simp [Fin.sum_univ_three, hq0, hq1] <;> ring
   have hTii (k : Fin 3) : g (E.tensorPolarization (Matrix.single k k 1) (E.e i)) (E.e i) =
       ((if k = i then 1 else 0) - 1 / 3) * K.M2 g ^ 2 := by
-    rw [E.apply_tensorPolarization_apply, DisKinematics.M2_def]
-    fin_cases k <;> fin_cases i <;>
-      simp [Fin.sum_univ_three, E.pairing, Matrix.single_apply] <;> ring
+    rw [E.apply_tensorPolarization_single_same_apply, DisKinematics.M2_def]
+    fin_cases k <;> fin_cases i <;> simp [E.pairing] <;> ring
   have hM' : K.M2 g ≠ 0 := by rwa [DisKinematics.M2_def]
   have hii : g (E.e i) (E.e i) = -K.M2 g := by simp [E.pairing, DisKinematics.M2_def]
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega

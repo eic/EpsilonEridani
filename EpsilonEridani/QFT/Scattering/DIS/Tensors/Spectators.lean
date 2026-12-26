@@ -109,17 +109,19 @@ lemma exists_quarter_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm)
     (hnorm : g u u = g u' u') :
     ∃ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f ∧ LinearMap.det f = 1 ∧
       f u = u' ∧ f u' = -u := by
-  have hup : g u K.p = 0 := apply_p_eq_zero_of_spectator g K hSymm huq huT
-  have hu'p : g u' K.p = 0 := apply_p_eq_zero_of_spectator g K hSymm hu'q hu'T
-  have hqu : g u K.q = 0 := by rw [hSymm.eq, huq]
-  have hqu' : g u' K.q = 0 := by rw [hSymm.eq, hu'q]
-  have hd := g.apply_sub_self_ne_zero_of_orthogonal hSymm hu huu' hnorm
-  refine ⟨_, (g.isPairStabilizer_reflection hSymm u hup hqu).comp
-      (g.isPairStabilizer_reflection_sub hSymm hup hqu hu'p hqu'),
-    g.det_reflection_comp_reflection hu hd, ?_, ?_⟩
-  · rw [LinearMap.comp_apply, g.reflection_sub_apply_left hSymm hnorm hd,
+  have hdd : g (u - u') (u - u') = 2 * g u u := by
+    rw [Bilin.apply_sub_self g hSymm, huu', ← hnorm]
+    ring
+  have hdd0 : g (u - u') (u - u') ≠ 0 := by
+    rw [hdd]
+    exact mul_ne_zero two_ne_zero hu
+  have hdq : g K.q (u - u') = 0 := by rw [map_sub, huq, hu'q, sub_zero]
+  have hdT : g (pTransverse g K) (u - u') = 0 := by rw [map_sub, huT, hu'T, sub_zero]
+  refine ⟨_, reflection_comp_reflection_isKinematicStabilizer hSymm huq huT hdq hdT,
+    g.det_reflection_comp_reflection hu hdd0, ?_, ?_⟩
+  · rw [LinearMap.comp_apply, g.reflection_sub_apply_left hSymm hnorm hdd0,
       g.reflection_apply_of_orthogonal _ _ huu']
-  · rw [LinearMap.comp_apply, g.reflection_sub_apply_right hSymm hnorm hd,
+  · rw [LinearMap.comp_apply, g.reflection_sub_apply_right hSymm hnorm hdd0,
       g.reflection_apply_self _ hu]
 
 /-- At spin `s`, axial covariance forces the `(p,s)` entry to vanish if there is a
@@ -325,13 +327,6 @@ noncomputable def SpectatorPlane.equalizeNorms (hP : SpectatorPlane g K)
 @[simp] lemma SpectatorPlane.equalizeNorms_toSpectatorPair (hP : SpectatorPlane g K)
     (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂) :
     (hP.equalizeNorms hsign).toSpectatorPair = hP.toSpectatorPair.equalizeNorms hsign := (rfl)
-
-/-- The two spectator directions of `SpectatorPlane.equalizeNorms` have equal norms. -/
-lemma SpectatorPlane.equalizeNorms_self_eq (hP : SpectatorPlane g K)
-    (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂) :
-    g (hP.equalizeNorms hsign).e₁ (hP.equalizeNorms hsign).e₁ =
-      g (hP.equalizeNorms hsign).e₂ (hP.equalizeNorms hsign).e₂ := by
-  rw [equalizeNorms_toSpectatorPair, hP.toSpectatorPair.equalizeNorms_self_eq hsign]
 
 end equalizeNorms
 

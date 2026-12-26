@@ -40,9 +40,7 @@ vector `u` is reflective in the sense of `LinearMap.IsReflective`, and the refle
   reflections in non-null directions has determinant one.
 * `LinearMap.BilinForm.reflection_sub_apply_left`, `reflection_sub_apply_right`: for symmetric
   `g` and `u`, `u'` of equal norm with `u - u'` non-null, the reflection in `u - u'` exchanges
-  `u` and `u'`. By `LinearMap.BilinForm.apply_sub_self_ne_zero_of_orthogonal`, `u - u'` is non-null
-  when `u` and `u'` are orthogonal and non-null, and `isPairStabilizer_reflection_sub` gives the
-  pairs that the reflection stabilizes.
+  `u` and `u'`.
 -/
 
 public section
@@ -134,26 +132,6 @@ lemma isPairStabilizer_reflection (g : BilinForm K V) (hSymm : g.IsSymm) (u : V)
   isOrthogonal := g.isOrthogonal_reflection hSymm u
   fixes_left := g.reflection_apply_of_orthogonal u a hua
   fixes_right := g.reflection_apply_of_orthogonal u b hub
-
-/-- For `u` and `u'` both `g`-orthogonal to `a` and `b`, the reflection in `u - u'` is a stabilizer
-of the pair `(a, b)`. -/
-lemma isPairStabilizer_reflection_sub (g : BilinForm K V) (hSymm : g.IsSymm) {a b u u' : V}
-    (hua : g u a = 0) (hub : g u b = 0) (hu'a : g u' a = 0) (hu'b : g u' b = 0) :
-    g.IsPairStabilizer a b (g.reflection (u - u')) :=
-  g.isPairStabilizer_reflection hSymm (u - u')
-    (by rw [map_sub, LinearMap.sub_apply, hua, hu'a, sub_zero])
-    (by rw [map_sub, LinearMap.sub_apply, hub, hu'b, sub_zero])
-
-/-- The difference of two orthogonal vectors of equal non-zero norm is not null, in characteristic
-`≠ 2`. -/
-lemma apply_sub_self_ne_zero_of_orthogonal [NeZero (2 : K)] (g : BilinForm K V)
-    (hSymm : g.IsSymm) {u u' : V} (hu : g u u ≠ 0) (huu' : g u u' = 0)
-    (hnorm : g u u = g u' u') : g (u - u') (u - u') ≠ 0 := by
-  have h : g (u - u') (u - u') = 2 * g u u := by
-    simp only [map_sub, LinearMap.sub_apply, hSymm.eq u' u, huu', ← hnorm]
-    ring
-  rw [h]
-  exact mul_ne_zero two_ne_zero hu
 
 /-- For `g` symmetric and `u`, `u'` of equal norm with `u - u'` non-null, the reflection in
 `u - u'` sends `u` to `u'`. -/
