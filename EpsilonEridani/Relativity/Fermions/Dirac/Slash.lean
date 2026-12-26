@@ -30,6 +30,8 @@ The spin tensor times `i` is half the commutator of two slashes in reverse order
 (`I_smul_endEquivMatrix_sigmaMatrix`). The lowered-index slash is linear, so it takes negations
 and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`).
 
+Lowered-component slashes of orthogonal vectors anticommute.
+
 See Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §5.1.
 -/
 
@@ -198,6 +200,15 @@ theorem diracSlash_anticomm (v w : Vector 3) :
   have h := congrArg Fermion.Dirac.endEquivMatrix (Fermion.Dirac.gammaMatrix_anticomm v w)
   simpa only [Fermion.Dirac.Slash.slash, map_add, map_mul, map_one, map_smul,
     ← Complex.coe_smul, Complex.ofReal_mul, Complex.ofReal_ofNat] using h
+
+/-- The lowered-index slashes of Minkowski-orthogonal vectors anticommute. -/
+theorem diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
+    {v w : Vector 3} (h : ⟪v, w⟫ₘ = 0) :
+    Fermion.Dirac.Slash.slash v * Fermion.Dirac.Slash.slash w =
+      -(Fermion.Dirac.Slash.slash w * Fermion.Dirac.Slash.slash v) := by
+  have h' := congrArg Fermion.Dirac.endEquivMatrix
+    (Fermion.Dirac.gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h)
+  simpa only [Fermion.Dirac.Slash.slash, map_mul, map_neg] using h'
 
 /-- The square of the lowered-index slash is the Minkowski square. -/
 theorem diracSlash_mul_self (v : Vector 3) :
