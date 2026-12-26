@@ -32,6 +32,8 @@ structure function.
 * `DisKinematics.M2_le_W2_iff_Q2_le_two_mul_pq`: for a symmetric form, the inelastic threshold
   `W² ≥ M²` is `Q² ≤ 2 p·q`; with a spacelike probe it forces `p·q > 0`
   (`DisKinematics.pq_pos_of_M2_le_W2`).
+* `DisKinematics.W2_sub_M2_sq_div_four_le`: at or above threshold, for `Q² ≥ 0` and `M² ≥ 0`, the
+  lower bound `(W² - M²)² / 4 ≤ (p·q)² + Q² M²`.
 * `DisKinematics.tendsto_pq`, `DisKinematics.tendsto_pq_sq_add_Q2_mul_M2`: the limits of `p·q`
   and of `(p·q)² + Q² M²` from those of `Q²`, `W²` and `M²`.
 * `DisKinematics.M2_le_W2_iff_xBj_le_one`, `DisKinematics.W2_eq_M2_iff_xBj_eq_one`: for a
@@ -103,6 +105,19 @@ theorem pq_pos_of_M2_le_W2 (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
     (hQ : 0 < K.Q2 g) (hW : K.M2 g ≤ K.W2 g) : 0 < g K.p K.q := by
   have h := hQ.trans_le ((M2_le_W2_iff_Q2_le_two_mul_pq g hg K).1 hW)
   linarith
+
+/-- At or above the inelastic threshold, `(p·q)² + Q² M²` is bounded below in terms of the
+invariant mass alone: for a symmetric form, `Q² ≥ 0` and `M² ≥ 0`,
+`(W² - M²)² / 4 ≤ (p·q)² + Q² M²`. -/
+theorem W2_sub_M2_sq_div_four_le (g : Bilin V) (hg : g.IsSymm) (K : DisKinematics V)
+    (hQ : 0 ≤ K.Q2 g) (hM : 0 ≤ K.M2 g) (hW : K.M2 g ≤ K.W2 g) :
+    (K.W2 g - K.M2 g) ^ 2 / 4 ≤ g K.p K.q ^ 2 + K.Q2 g * K.M2 g := by
+  have hpq := K.Q2_add_W2_sub_apply_p_p_eq_two_mul g hg
+  rw [← K.M2_def] at hpq
+  have h : (K.W2 g - K.M2 g) / 2 ≤ g K.p K.q := by linarith
+  calc (K.W2 g - K.M2 g) ^ 2 / 4 = ((K.W2 g - K.M2 g) / 2) ^ 2 := by ring
+    _ ≤ g K.p K.q ^ 2 := pow_le_pow_left₀ (by linarith) h 2
+    _ ≤ g K.p K.q ^ 2 + K.Q2 g * K.M2 g := le_add_of_nonneg_right (mul_nonneg hQ hM)
 
 /-- Along a family of kinematics whose virtuality, invariant mass squared and target mass squared
 tend to `Q²`, `W²` and `M²`, the product `p·q` tends to `(Q² + W² - M²) / 2`. -/

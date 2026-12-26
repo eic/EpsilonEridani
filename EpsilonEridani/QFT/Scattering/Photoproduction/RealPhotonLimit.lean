@@ -174,12 +174,7 @@ unit longitudinal polarisation, times `8π²α / (W² - M²)`. -/
 theorem longitudinalPhotonCrossSection_eq_handFactor_mul_sigmaL
     (B : DIS.Polarized.PhotonFrame g K) (W : Bilin V) :
     longitudinalPhotonCrossSection g K α W = handFactor g K α * B.sigmaL W := by
-  have hpq : g K.p K.q ≠ 0 := by
-    rw [B.p_dot_q]
-    exact (mul_pos B.mass_pos B.energy_pos).ne'
-  have hx : 2 * K.xBj g ≠ 0 := fun h ↦ B.virtuality_pos.ne' <| by
-    rw [← K.two_xBj_mul_pq g hpq, h, zero_mul]
-  refine mul_left_cancel₀ hx ?_
+  refine mul_left_cancel₀ (mul_ne_zero two_ne_zero B.xBj_pos.ne') ?_
   rw [two_xBj_mul_longitudinalPhotonCrossSection, ← B.two_xBj_mul_sigmaL]
   ring
 
@@ -194,10 +189,9 @@ theorem longitudinalPhotonCrossSection_eq (hSymm : g.IsSymm) (hQ : K.Q2 g ≠ 0)
     longitudinalPhotonCrossSection g K α W =
       handFactor g K α * (K.Q2 g * W K.p K.p / (g K.p K.q ^ 2 + K.Q2 g * K.M2 g)) := by
   have hTT := Q2_mul_pTransverse_self g K hSymm ((q_sq_ne_zero_iff g K).2 hQ)
-  have hW : W (pTransverse g K) (pTransverse g K) = W K.p K.p := by
-    simp [pTransverse_eq_sub_smul, hleft, hright]
-  rw [longitudinalPhotonCrossSection_apply, hW, K.M2_def, add_comm (g K.p K.q ^ 2), ← hTT,
-    mul_div_mul_left _ _ hQ]
+  rw [longitudinalPhotonCrossSection_apply,
+    apply_pTransverse_pTransverse_eq_apply_p_p hleft hright, K.M2_def,
+    add_comm (g K.p K.q ^ 2), ← hTT, mul_div_mul_left _ _ hQ]
 
 /-- **Linear suppression of the longitudinal photon.** For a conserved tensor, `Q² > 0`, a target
 of non-negative mass squared and an invariant mass above threshold,
@@ -213,14 +207,12 @@ theorem abs_longitudinalPhotonCrossSection_le (hSymm : g.IsSymm) (hQ : 0 < K.Q2 
     |longitudinalPhotonCrossSection g K α W| ≤
       32 * π ^ 2 * |α| * |W K.p K.p| / (K.W2 g - K.M2 g) ^ 3 * K.Q2 g := by
   have hD : 0 < K.W2 g - K.M2 g := sub_pos.2 hMW
-  have hpq := K.Q2_add_W2_sub_apply_p_p_eq_two_mul g hSymm
-  rw [← K.M2_def] at hpq
-  have hden : (K.W2 g - K.M2 g) ^ 2 / 4 ≤ g K.p K.q ^ 2 + K.Q2 g * K.M2 g := by
-    nlinarith [mul_nonneg hQ.le hM, mul_pos hQ hD]
-  rw [longitudinalPhotonCrossSection_eq hSymm hQ.ne' hleft hright, handFactor_def, abs_mul,
-    abs_div, abs_div, abs_mul, abs_mul (K.Q2 g), abs_of_pos hD, abs_of_pos hQ,
-    abs_of_pos (by positivity : 0 < 8 * π ^ 2),
-    abs_of_pos ((by positivity : 0 < (K.W2 g - K.M2 g) ^ 2 / 4).trans_le hden)]
+  have hden := K.W2_sub_M2_sq_div_four_le g hSymm hQ.le hM hMW.le
+  have hdenPos : 0 < g K.p K.q ^ 2 + K.Q2 g * K.M2 g :=
+    (by positivity : 0 < (K.W2 g - K.M2 g) ^ 2 / 4).trans_le hden
+  rw [longitudinalPhotonCrossSection_eq hSymm hQ.ne' hleft hright, handFactor_def]
+  simp only [abs_mul, abs_div, abs_pow, Nat.abs_ofNat, abs_of_pos pi_pos, abs_of_pos hD,
+    abs_of_pos hQ, abs_of_pos hdenPos]
   calc 8 * π ^ 2 * |α| / (K.W2 g - K.M2 g) *
         (K.Q2 g * |W K.p K.p| / (g K.p K.q ^ 2 + K.Q2 g * K.M2 g))
       ≤ 8 * π ^ 2 * |α| / (K.W2 g - K.M2 g) *
