@@ -5,17 +5,19 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.Diffractive.ReggeFactorization
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.IntegratedStructureFunctions
+public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.Kinematics.Basic
 public import EpsilonEridani.QFT.Scattering.Regge.Flux
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # The energy dependence of `t`-integrated diffraction in the Regge form
 
-If the diffractive structure function has the Regge-factorised form
-`F₂^{D(4)}(β, Q², ξ, t) = f(ξ, t) F(β, Q²)` with the flux `f(ξ, t) = N R(t) ξ ^ (1 - 2 α(t))` of a
-trajectory `α`, then the `ξ`-dependence of `F₂^{D(3)}`, its integral over a range `[tLo, tHi]` of
-momentum transfer, is that of the integrated flux. This file computes it.
+If the diffractive parton distributions are Regge-factorised with the flux
+`f(ξ, t) = N R(t) ξ ^ (1 - 2 α(t))` of a trajectory `α`, then at fixed `β` and `Q²` the
+`ξ`-dependence of `F₂^{D(3)}`, the integral of `F₂^{D(4)}` over a range `[tLo, tHi]` of momentum
+transfer, is that of the integrated flux. This file proves this and computes the dependence.
 
 At fixed `t` the flux is the power `2 α(t) - 1` of `1/ξ`. The integral over `t` superposes powers
 with different exponents.
@@ -36,9 +38,12 @@ with different exponents.
   computed in closed form (`tIntegrate_reggeFlux_expProfile`,
   `effectiveExponent_tIntegrate_reggeFlux_expProfile`).
 
-`effectiveExponent_F2D3_eq` transfers these statements to `F₂^{D(3)}`. The factorised form is a
-hypothesis of that theorem. It is not derived here, and it is not a consequence of collinear
-factorisation.
+`effectiveExponent_F2D3_eq` transfers these statements to `F₂^{D(3)}` along a family of events with
+varying `ξ` at fixed `β` and `Q²`. It has two physical hypotheses, neither of which is proved here.
+One is the collinear factorisation formula for `F₂^{D(4)}`, with coefficient functions that do not
+depend on `ξ` and `t`. The other is the Regge factorisation of the diffractive parton distributions,
+`Particles.Parton.Diffractive.IsReggeFactorized`, which does not follow from the first. That
+`F₂^{D(4)}` is the flux times a function of `β` and `Q²` is a consequence of the two.
 
 ## References
 
@@ -277,26 +282,42 @@ section StructureFunction
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Tensors (HadronicTensorDensity)
 
-variable {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpace Ω]
-  {ν : ℝ → ℝ → Measure Ω}
+open EpsilonEridani.Particles.Parton (Diffractive.IsReggeFactorized PDF.Pdf)
+open EpsilonEridani.QFT.Factorization (CoefficientFunctional CoefficientFunctional.convolve)
 
-/-- **The energy dependence of `F₂^{D(3)}` under Regge factorisation.** Follow the four-fold
-structure function along a family of kinematics `K x` with fixed `β` and `Q²` and momentum loss `x`.
-If near `x = ξ` it is the flux times a factor `F ≠ 0` that depends on neither `x` nor `t`, then
-`F₂^{D(3)}` has the effective exponent of the flux integrated over the same range of `t`. The
-factorised form is the hypothesis `hF`. -/
+variable {V : Type} [AddCommGroup V] [Module ℝ V] {Ω : Type*} [MeasurableSpace Ω]
+  {ν : ℝ → ℝ → Measure Ω} {Flavor : Type} [Fintype Flavor]
+
+/-- **The energy dependence of `F₂^{D(3)}` under Regge factorisation.** The events `K x` have
+momentum loss `x` and fixed `β` and `Q²` (`hK`). Their four-fold structure function is given by the
+collinear factorisation formula at the scale `μ²`, with coefficient functions `C a β Q² μ²` that do
+not depend on `ξ` and `t` (`hfac`), and the diffractive distributions `D` are Regge-factorised with
+the flux of the trajectory `α` and distributions `d` in the exchange (`hD`). Then `F₂^{D(3)}` has
+the effective exponent of the flux integrated over the same range of `t`, provided that the
+convolution of `d` does not vanish (`h₀`). -/
 theorem effectiveExponent_F2D3_eq {g : Bilin V} {K : ℝ → DisKinematics V} {e : ℝ → V}
-    {w : ∀ x t, HadronicTensorDensity V (ν x t)} {mY : ℝ → ℝ → Ω → ℝ} {MYmax F : ℝ} (hF₀ : F ≠ 0)
-    (hF : ∀ᶠ x in 𝓝 ξ, ∀ t ∈ Icc tLo tHi,
-      F2D4 g (K x) (e x) (w x t) (mY x t) MYmax = reggeFlux N R α x t * F) :
+    {w : ∀ x t, HadronicTensorDensity V (ν x t)} {mY : ℝ → ℝ → Ω → ℝ} {MYmax β Q2 μ2 : ℝ}
+    {C : Flavor → ℝ → ℝ → ℝ → CoefficientFunctional} {D : Flavor → ℝ → ℝ → ℝ → ℝ → ℝ}
+    {d : PDF.Pdf Flavor}
+    (hK : ∀ᶠ x in 𝓝 ξ, Kinematics.xi g (K x) = x ∧ Kinematics.beta g (K x) = β ∧ (K x).Q2 g = Q2)
+    (hfac : ∀ᶠ x in 𝓝 ξ, ∀ t ∈ Icc tLo tHi, F2D4 g (K x) (e x) (w x t) (mY x t) MYmax =
+      ∑ a, (C a (Kinematics.beta g (K x)) ((K x).Q2 g) μ2).convolve
+        (fun z => D a z μ2 (Kinematics.xi g (K x)) t) (Kinematics.beta g (K x)))
+    (hC : ∀ a (c : ℝ) φ, C a β Q2 μ2 (c • φ) = c * C a β Q2 μ2 φ)
+    (hD : Diffractive.IsReggeFactorized D ⟨reggeFlux N R α, d⟩)
+    (hβ : 0 < β) (hμ : 0 < μ2) (hξ : ξ ∈ Ioo 0 1) (hHi : tHi ≤ 0)
+    (h₀ : ∑ a, (C a β Q2 μ2).convolve (fun z => d a z μ2) β ≠ 0) :
     effectiveExponent (fun x => F2D3 g (K x) (e x) (w x) (mY x) MYmax tLo tHi) ξ =
       effectiveExponent (fun x => tIntegrate tLo tHi (reggeFlux N R α x)) ξ := by
-  have hD3 : (fun x => F2D3 g (K x) (e x) (w x) (mY x) MYmax tLo tHi) =ᶠ[𝓝 ξ]
-      fun x => F * tIntegrate tLo tHi (reggeFlux N R α x) := by
-    filter_upwards [hF] with x hx
+  have hD3 : (fun x => F2D3 g (K x) (e x) (w x) (mY x) MYmax tLo tHi) =ᶠ[𝓝 ξ] fun x =>
+      (∑ a, (C a β Q2 μ2).convolve (fun z => d a z μ2) β) *
+        tIntegrate tLo tHi (reggeFlux N R α x) := by
+    filter_upwards [hK, hfac, Ioo_mem_nhds hξ.1 hξ.2] with x ⟨hxi, hbeta, hQ2⟩ hx hx₁
     rw [F2D3_def]
-    exact tIntegrate_eq_const_mul_of_eqOn fun t ht => (hx t ht).trans (mul_comm _ _)
-  rw [effectiveExponent_congr hD3, effectiveExponent_const_mul hF₀]
+    refine tIntegrate_eq_const_mul_of_eqOn fun t ht => (hx t ht).trans ?_
+    rw [hxi, hbeta, hQ2, hD.sum_convolve_eq hC hβ hμ (Ioo_subset_Ioc_self hx₁) (ht.2.trans hHi),
+      mul_comm]
+  rw [effectiveExponent_congr hD3, effectiveExponent_const_mul h₀]
 
 end StructureFunction
 
