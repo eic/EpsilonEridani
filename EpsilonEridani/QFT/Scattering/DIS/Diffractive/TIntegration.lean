@@ -276,6 +276,12 @@ theorem continuous_tNormalize {φ : ℝ → ℝ} (hφ : Continuous φ) :
   rw [tNormalize_def]
   exact hφ.div_const _
 
+/-- The normalised profile is integrable wherever the profile is. -/
+theorem integrableOn_tNormalize {φ : ℝ → ℝ} {s : Set ℝ} (hφ : IntegrableOn φ s) :
+    IntegrableOn (tNormalize tLo tHi φ) s := by
+  rw [tNormalize_def]
+  exact hφ.div_const _
+
 /-- The exponential profile with slope `B`, divided by its integral over `[tLo, tHi]`. On a range of
 positive length it integrates to one (`tIntegrate_normalizedExpProfile_eq_one`); on a degenerate
 range the divisor is zero and so is the profile. -/
