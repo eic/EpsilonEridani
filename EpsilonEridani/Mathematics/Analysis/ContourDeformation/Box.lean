@@ -138,17 +138,17 @@ theorem integral_mul_det_fderiv_eq_of_box_homotopy
       pullback_det_apply_face (f := f) 0 c x hh
   exact (hface (b 0) (by simp)).symm.trans (heq.trans (hface (a 0) (by simp)))
 
-private theorem contDiffAt_imaginaryDisplacement
-    {v : (Fin n → ℝ) → Fin n → ℝ} {y : Fin (n + 1) → ℝ}
-    (P : (Fin (n + 1) → ℝ) →L[ℝ] (Fin n → ℝ)) (hv : ContDiffAt ℝ 1 v (P y)) :
+/-- An imaginary displacement with a `C¹` scalar time and a `C¹` field is `C¹`
+when parametrized by a `C¹` map into the real coordinate space. -/
+theorem contDiffAt_imaginaryDisplacement {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {v : (Fin n → ℝ) → Fin n → ℝ} {p : X → Fin n → ℝ} {τ : X → ℝ} {y : X}
+    (hp : ContDiffAt ℝ 1 p y) (hτ : ContDiffAt ℝ 1 τ y) (hv : ContDiffAt ℝ 1 v (p y)) :
     ContDiffAt ℝ 1
-      (fun z i ↦ (P z i : ℂ) + (z 0 : ℂ) * (Complex.I * (v (P z) i : ℂ))) y := by
-  have hV := hv.comp y P.contDiff.contDiffAt
+      (fun z i ↦ (p z i : ℂ) + (τ z : ℂ) * (Complex.I * (v (p z) i : ℂ))) y := by
+  have hV := hv.comp y hp
   refine contDiffAt_pi.mpr fun i ↦ ?_
   have hcast : ContDiff ℝ 1 (fun r : ℝ ↦ (r : ℂ)) := Complex.ofRealCLM.contDiff
-  have hP : ContDiffAt ℝ 1 (fun z ↦ P z i) y := by fun_prop
-  have h0 : ContDiffAt ℝ 1 (fun z : Fin (n + 1) → ℝ ↦ z 0) y := by fun_prop
-  exact (hcast.contDiffAt.comp y hP).add ((hcast.contDiffAt.comp y h0).mul
+  exact (hcast.contDiffAt.comp y (contDiffAt_pi.mp hp i)).add ((hcast.contDiffAt.comp y hτ).mul
     (contDiffAt_const.mul (hcast.contDiffAt.comp y (contDiffAt_pi.mp hV i))))
 
 /-- An imaginary displacement of a real box along a field tangent to every face
@@ -175,7 +175,8 @@ theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
     ⟨⟨hy.1 0, hy.2 0⟩, ⟨fun i ↦ hy.1 i.succ, fun i ↦ hy.2 i.succ⟩⟩
   have h := integral_mul_det_fderiv_eq_of_box_homotopy (H := H) (f := f)
     (a := Fin.cons 0 a) (b := Fin.cons t b) ht
-    (fun y hy ↦ contDiffAt_imaginaryDisplacement P (hv _ (hs y hy).2))
+    (fun y hy ↦ contDiffAt_imaginaryDisplacement (p := P) (τ := fun z ↦ z 0)
+      P.contDiff.contDiffAt (by fun_prop) (hv _ (hs y hy).2))
     (fun y hy ↦ hf _ (hs y hy).1 _ (hs y hy).2) ?_
   · have hcons (s : ℝ) : (fun x ↦ H (Fin.cons s x)) =
         fun x i ↦ (x i : ℂ) + (s : ℂ) * (Complex.I * (v x i : ℂ)) := by

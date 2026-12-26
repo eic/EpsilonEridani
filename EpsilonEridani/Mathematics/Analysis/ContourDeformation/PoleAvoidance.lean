@@ -150,19 +150,19 @@ theorem eventually_analyticAt_displaced_and_neg_I_mul_mem_slitPlane [CompactSpac
   refine ⟨ha x, ?_⟩
   exact neg_I_mul_mem_slitPlane_iff.mpr (ht x (mem_univ x) htpos).symm
 
-/-- The regulated rational density is holomorphic where its numerator and active denominators
-are holomorphic and every regulated denominator of nonzero exponent is nonzero. -/
-theorem analyticAt_regulated_density {ι : Type*} [Fintype ι] {p : E} {ε : ℝ}
+/-- A quotient by a product of powers is holomorphic where its numerator and all
+denominators with nonzero exponent are holomorphic and those denominators are nonzero. -/
+theorem analyticAt_div_prod_pow {ι : Type*} [Fintype ι] {p : E}
     {N : E → ℂ} {D : ι → E → ℂ} {a : ι → ℕ}
     (hN : AnalyticAt ℂ N p)
     (hD : ∀ j, a j ≠ 0 → AnalyticAt ℂ (D j) p)
-    (hne : ∀ j, a j ≠ 0 → D j p + (ε : ℂ) * I ≠ 0) :
-    AnalyticAt ℂ (fun q ↦ N q / ∏ j, (D j q + (ε : ℂ) * I) ^ a j) p := by
+    (hne : ∀ j, a j ≠ 0 → D j p ≠ 0) :
+    AnalyticAt ℂ (fun q ↦ N q / ∏ j, D j q ^ a j) p := by
   refine hN.div (Finset.analyticAt_fun_prod _ fun j _ ↦ ?_)
     (Finset.prod_ne_zero_iff.mpr fun j _ ↦ ?_)
   · by_cases hj : a j = 0
     · simpa only [hj, pow_zero] using analyticAt_const (v := (1 : ℂ)) (x := p) (𝕜 := ℂ)
-    · exact ((hD j hj).add analyticAt_const).pow (a j)
+    · exact (hD j hj).pow (a j)
   · by_cases hj : a j = 0
     · simp [hj]
     · exact pow_ne_zero _ (hne j hj)
@@ -318,8 +318,8 @@ theorem eventually_analyticAt_displaced_integral [Fintype ι] [FiniteDimensional
     (K := range φ) (φ := φ) (g := weight t) (isCompact_range hφ) hφ
     (fun x => mem_range_self x) ?_ hwt
   rintro y ⟨x, rfl⟩
-  exact analyticAt_regulated_density (ht x)
-    (fun j hj ↦ ((mem_of_mem_nhds hd) ⟨j, hj⟩ x).1)
+  exact analyticAt_div_prod_pow (D := fun j q ↦ denom j q + (ε : ℂ) * I) (ht x)
+    (fun j hj ↦ ((mem_of_mem_nhds hd) ⟨j, hj⟩ x).1.add analyticAt_const)
     (fun j hj ↦ (mem_of_mem_nhds hne) ⟨j, hj⟩ x ε hε)
 
 end Parameters
