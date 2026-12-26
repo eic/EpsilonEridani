@@ -91,10 +91,10 @@ theorem isProbabilityMeasure_withDensity_iff {g : α → ℝ≥0∞} :
 
 /-- A measure is σ-finite if weighting it by a density that is nonzero and finite almost everywhere
 gives a σ-finite measure. -/
-theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : Measurable w)
+theorem sigmaFinite_of_sigmaFinite_withDensity {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
     (hw0 : ∀ᵐ x ∂μ, w x ≠ 0) (hwtop : ∀ᵐ x ∂μ, w x ≠ ∞) [SigmaFinite (μ.withDensity w)] :
     SigmaFinite μ := by
-  rw [← withDensity_inv_same hw hw0 hwtop]
+  rw [← withDensity_inv_same₀ hw hw0 hwtop]
   exact SigmaFinite.withDensity_of_ne_top
     ((withDensity_absolutelyContinuous _ _).ae_le (hw0.mono fun _ hx => ENNReal.inv_ne_top.2 hx))
 

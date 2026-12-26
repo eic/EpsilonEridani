@@ -201,9 +201,9 @@ theorem numberMeasure_eq_map (hr : Measurable fun x => K.frequency (r x))
       (K.stateNumberMeasure μ r A).map fun x => K.fraction (r x) := by
   have hf := K.measurable_fraction_comp hr
   rw [numberMeasure_def, K.fractionMeasure_eq_map μ r A hr,
-    ← Measure.map_withDensity_comp hf.aemeasurable (by fun_prop)]
-  exact congrArg _ (withDensity_mul₀ hA.coe_nnreal_ennreal
-    (hf.pow_const 3).ennreal_ofReal.aemeasurable).symm
+    ← Measure.map_withDensity_comp hf.aemeasurable (by fun_prop), Function.comp_def,
+    ← withDensity_mul₀ hA.coe_nnreal_ennreal (hf.pow_const 3).ennreal_ofReal.aemeasurable,
+    stateNumberMeasure_def, Pi.mul_def]
 
 /-- Lower integration against the number density is a lower integral over the final states. -/
 theorem lintegral_numberMeasure (hr : Measurable fun x => K.frequency (r x))
