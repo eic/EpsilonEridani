@@ -117,9 +117,13 @@ theorem exists_vectorGpdSandwich_add_unscaledAxialGpdSandwich_eq (hm : M ≠ 0)
     exact Prod.ext ((injective_iff_map_eq_zero _).1 (vectorGpdSandwich_injective K hm ht) _ hc)
       ((injective_iff_map_eq_zero _).1 (unscaledAxialGpdSandwich_injective K ht) _ hd)
   have hrange : range f = range g := by
+    have h0 {p : Vector 3} (hp : ⟪p, p⟫ₘ = M ^ 2) : p ≠ 0 := by
+      rintro rfl
+      exact hm (sq_eq_zero_iff.mp (by simpa using hp.symm))
     apply Submodule.eq_of_le_of_finrank_le hle
     rw [finrank_range_of_inj hinj, finrank_range_mulLeftRight_diracMassShellNumerator
-      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self hm hm]
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
+      (h0 K.minkowskiProduct_p_self) (h0 K.minkowskiProduct_pPrime_self)]
     simp [Module.finrank_prod]
   obtain ⟨⟨c, d⟩, h⟩ : g A ∈ range f := hrange ▸ mem_range_self g A
   exact ⟨c, d, by rw [← heval, h, LinearMap.mulLeftRight_apply]⟩

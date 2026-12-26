@@ -8,11 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Nonsingular
 public import TauCeti.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Trace
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
-# Matrix rank and trace
+# Matrices of full rank and of rank at most one
 
 Over a nontrivial commutative ring, a square matrix has full rank exactly when its determinant
 is a non-zero-divisor (`Matrix.rank_eq_card_iff_det_mem_nonZeroDivisors`); over an integral
@@ -24,9 +22,6 @@ has the forward directions as `Matrix.rank_of_det_mem_nonZeroDivisors` and
 
 At the other end, a matrix `e` of rank at most one over a field compresses every matrix `A` to a
 multiple of itself, `e A e = c e` (`Matrix.exists_mul_mul_eq_smul_of_rank_le_one`).
-
-Over an integral domain, if a matrix squares to a scalar multiple of itself, its trace
-is that scalar times its rank (`EpsilonEridani.trace_eq_mul_rank_of_mul_self_eq_smul`).
 -/
 
 public section
@@ -63,27 +58,3 @@ theorem exists_mul_mul_eq_smul_of_rank_le_one {m n K : Type*} [Fintype m] [Finty
     smul_comm]
 
 end Matrix
-
-namespace EpsilonEridani
-
-open Matrix
-
-/-- If a square matrix over a domain squares to a scalar multiple of itself, its trace is
-that scalar times its rank. -/
-theorem trace_eq_mul_rank_of_mul_self_eq_smul {R n : Type*} [CommRing R] [IsDomain R]
-    [Fintype n] {S : Matrix n n R} {a : R} (h : S * S = a • S) :
-    S.trace = a * (S.rank : R) := by
-  classical
-  have ht := TauCeti.LinearMap.trace_eq_mul_finrank_range
-    (f := S.mulVecLin) (by
-      calc
-        S.mulVecLin * S.mulVecLin = (S * S).mulVecLin := by
-          rw [mulVecLin_mul, Module.End.mul_eq_comp]
-        _ = a • S.mulVecLin := by
-          rw [h]
-          apply LinearMap.ext
-          intro v
-          simp only [Matrix.mulVecLin_apply, LinearMap.smul_apply, Matrix.smul_mulVec])
-  rwa [trace_mulVecLin_eq, finrank_range_mulVecLin] at ht
-
-end EpsilonEridani
