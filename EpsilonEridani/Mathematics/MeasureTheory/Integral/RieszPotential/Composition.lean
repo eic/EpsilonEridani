@@ -7,7 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import EpsilonEridani.Mathematics.Gaussian
+import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Integral
 import TauCeti.Analysis.SpecialFunctions.Beta.LIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
@@ -48,51 +49,16 @@ namespace EpsilonEridani
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Euler's integral `∫₀^∞ t ^ (α - 1) e ^ (- r t) dt = Γ(α) r ^ (-α)`, as a lower integral. -/
-private lemma lintegral_rpow_mul_exp_neg_mul {α r : ℝ} (hα : 0 < α) (hr : 0 < r) :
-    ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (α - 1) * exp (-(r * t))) =
-      ENNReal.ofReal (Gamma α * r ^ (-α)) := by
-  have h := integral_rpow_mul_exp_neg_mul_Ioi hα hr
-  have hpos : 0 < (1 / r) ^ α * Gamma α := by positivity
-  rw [← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (h ▸ hpos.ne')), h, one_div,
-    inv_rpow hr.le, rpow_neg hr.le, mul_comm]
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have : 0 < t := ht
-  positivity
-
 /-- The Schwinger representation of a Riesz kernel, as an integral of Gaussians. -/
 private lemma ofReal_Gamma_mul_norm_rpow {F : Type*} [NormedAddCommGroup F] {h c : ℝ}
     (hc : 0 < h - c) {v : F} (hv : v ≠ 0) :
     ENNReal.ofReal (Gamma (h - c) * ‖v‖ ^ (2 * c - 2 * h)) =
       ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (h - c - 1) * exp (-(‖v‖ ^ 2 * t))) := by
   have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
-  rw [lintegral_rpow_mul_exp_neg_mul hc (by positivity), ← rpow_natCast, ← rpow_mul hv0.le]
+  rw [lintegral_rpow_mul_exp_neg_mul_Ioi hc (by positivity), ← rpow_natCast, ← rpow_mul hv0.le]
   congr 3
   push_cast
   ring
-
-/-- The integral of a product of two Gaussians with centres `0` and `w`. -/
-private lemma lintegral_exp_neg_add_mul_sq (w : E) {t s : ℝ} (ht : 0 < t) (hs : 0 < s) :
-    ∫⁻ z : E, ENNReal.ofReal (exp (-(‖z‖ ^ 2 * t)) * exp (-(‖z - w‖ ^ 2 * s))) =
-      ENNReal.ofReal ((π / (t + s)) ^ (finrank ℝ E / 2 : ℝ) *
-        exp (-(t * s / (t + s) * ‖w‖ ^ 2))) := by
-  have hts : 0 < t + s := add_pos ht hs
-  -- Complete the square about the weighted midpoint `(s / (t + s)) w`.
-  have hsq (z : E) : exp (-(‖z‖ ^ 2 * t)) * exp (-(‖z - w‖ ^ 2 * s)) =
-      exp (-(t + s) * ‖z - (s / (t + s)) • w‖ ^ 2) * exp (-(t * s / (t + s) * ‖w‖ ^ 2)) := by
-    rw [← exp_add, ← exp_add, norm_sub_sq_real, norm_sub_sq_real, inner_smul_right, norm_smul,
-      norm_of_nonneg (by positivity)]
-    congr 1
-    field_simp
-    ring
-  have hG := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := E) hts
-  have hpos : 0 < (π / (t + s)) ^ (finrank ℝ E / 2 : ℝ) := by positivity
-  simp_rw [hsq]
-  rw [lintegral_sub_right_eq_self
-      (fun z : E ↦ ENNReal.ofReal (exp (-(t + s) * ‖z‖ ^ 2) * exp (-(t * s / (t + s) * ‖w‖ ^ 2)))),
-    ← ofReal_integral_eq_lintegral_ofReal
-      ((Integrable.of_integral_ne_zero (hG ▸ hpos.ne')).mul_const _)
-      (ae_of_all _ fun z ↦ by positivity), integral_mul_const, hG]
 
 /-- The substitution `s = t u` in the integral over the second Schwinger parameter: it separates the
 overall scale `t` from the ratio `u`. -/
@@ -130,7 +96,8 @@ private lemma lintegral_schwinger_comp_mul {a b h r t : ℝ} (ht0 : 0 < t) :
         have e1 : t * (t * u) / (t + t * u) * r ^ 2 = u / (1 + u) * r ^ 2 * t := by
           field_simp
         have e2 : (π / (t + t * u)) ^ h = π ^ h * t ^ (-h) * (1 + u) ^ (-h) := by
-          rw [show t + t * u = t * (1 + u) by ring, div_rpow pi_pos.le (by positivity),
+          have hfactor : t + t * u = t * (1 + u) := by ring
+          rw [hfactor, div_rpow pi_pos.le (by positivity),
             mul_rpow ht0.le hu1.le, rpow_neg ht0.le, rpow_neg hu1.le]
           field_simp
         have e3 : t ^ (h - a - b - 1) = t ^ (h - b) * t ^ (h - a - 1) * t ^ (-h) := by
@@ -160,7 +127,7 @@ private lemma lintegral_lintegral_schwinger {a b h r : ℝ} (ha : 0 < a) (hb : 0
     have hu1 : 0 < 1 + u := by positivity
     have hΓ : 0 < Gamma κ := Gamma_pos_of_pos hκ0
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-      lintegral_rpow_mul_exp_neg_mul hκ0 (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      lintegral_rpow_mul_exp_neg_mul_Ioi hκ0 (by positivity), ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     congr 1
     have e1 : (u / (1 + u) * r ^ 2) ^ (-κ) = u ^ (-κ) * (1 + u) ^ κ * r ^ (2 * (a + b - h)) := by
@@ -245,7 +212,10 @@ private lemma lintegral_norm_rpow_mul_norm_sub_rpow {a b : ℝ} (ha : 0 < a) (hb
             ENNReal.ofReal ((π / (t + s)) ^ h * exp (-(t * s / (t + s) * ‖w‖ ^ 2))) := by
           refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
           refine setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_exp_neg_add_mul_sq w ht hs]
+          have hG := Gaussian.lintegral_exp_neg_mul_sq_norm_sub_mul (0 : E) w ht hs
+          simp only [sub_zero, zero_sub, norm_neg, neg_mul, mul_comm t (‖_‖ ^ 2),
+            mul_comm s (‖_‖ ^ 2)] at hG
+          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hG]
       _ = _ := lintegral_lintegral_schwinger ha hb hab hw0
   have hne : ENNReal.ofReal (Gamma (h - a) * Gamma (h - b)) ≠ 0 := by
     rw [Ne, ENNReal.ofReal_eq_zero, not_le]
@@ -253,7 +223,8 @@ private lemma lintegral_norm_rpow_mul_norm_sub_rpow {a b : ℝ} (ha : 0 < a) (hb
   rw [hd, ← ENNReal.mul_right_inj hne ENNReal.ofReal_ne_top, key,
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1
-  rw [beta, show 2 * (a + b - h) = 2 * (a + b) - 2 * h by ring]
+  have hexp : 2 * (a + b - h) = 2 * (a + b) - 2 * h := by ring
+  rw [beta, hexp]
   field_simp
 
 /-- The convolution of two Riesz kernels centred at `x` and `y`, as a lower integral. -/
@@ -292,9 +263,9 @@ theorem integral_norm_sub_rpow_mul_norm_sub_rpow {a b : ℝ} (ha : 0 < a) (hb : 
         (Gamma a * Gamma b * Gamma (finrank ℝ E / 2 - a - b) /
           (Gamma (finrank ℝ E / 2 - a) * Gamma (finrank ℝ E / 2 - b) * Gamma (a + b))) *
         ‖x - y‖ ^ (2 * (a + b) - finrank ℝ E) := by
-  have h₁ := Gamma_pos_of_pos (show 0 < finrank ℝ E / 2 - a - b by linarith)
-  have h₂ := Gamma_pos_of_pos (show 0 < finrank ℝ E / 2 - a by linarith)
-  have h₃ := Gamma_pos_of_pos (show 0 < finrank ℝ E / 2 - b by linarith)
+  have h₁ : 0 < Gamma (finrank ℝ E / 2 - a - b) := Gamma_pos_of_pos (by linarith)
+  have h₂ : 0 < Gamma (finrank ℝ E / 2 - a) := Gamma_pos_of_pos (by linarith)
+  have h₃ : 0 < Gamma (finrank ℝ E / 2 - b) := Gamma_pos_of_pos (by linarith)
   rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun z ↦ by positivity) (by fun_prop),
     lintegral_norm_sub_rpow_mul_norm_sub_rpow ha hb hab hxy, ENNReal.toReal_ofReal (by positivity)]
 

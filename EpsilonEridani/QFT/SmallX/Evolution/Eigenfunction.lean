@@ -7,7 +7,9 @@ module
 
 public import EpsilonEridani.QFT.SmallX.Evolution.CharacteristicFunction
 public import EpsilonEridani.QFT.SmallX.Evolution.DipoleKernel
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.RieszKernel
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.RieszPotential.Composition
+import EpsilonEridani.Mathematics.SpecialFunctions.Exp.Limits
+import EpsilonEridani.Mathematics.SpecialFunctions.Gamma.Digamma.Extensions
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Holder
@@ -26,8 +28,8 @@ leading-order BFKL operator at fixed coupling,
 with `χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ)` the BFKL characteristic function (`SmallX.bfklChi`). These
 are the eigenfunctions of the forward, azimuthally symmetric sector: they do not depend on the
 impact parameter or on the orientation of the dipole. The amplitude `(‖x - y‖²) ^ γ` therefore
-grows with rapidity like `exp (αbar χ(γ) Y)`, most slowly at `γ = 1/2`, where the rate is the hard
-Pomeron intercept `4 αbar log 2` (`SmallX.bfklChi_one_half`).
+evolves with rapidity by the factor `exp (αbar χ(γ) Y)`. For `αbar > 0` this is growth, slowest at
+`γ = 1/2`, where the rate is the hard Pomeron intercept `4 αbar log 2` (`SmallX.bfklChi_one_half`).
 
 The power amplitudes are unbounded in the dipole size, so they are not elements of the dipole space
 `SmallX.dipoleSpace` and the eigenvalue equation is an identity between functions of the two
@@ -86,7 +88,8 @@ theorem powerAmplitude_eq_norm_rpow (γ : ℝ) (x y : EuclideanSpace ℝ (Fin 2)
     powerAmplitude γ x y = ‖x - y‖ ^ (2 * γ) := by
   rw [powerAmplitude_def, ← rpow_natCast, ← rpow_mul (norm_nonneg _), Nat.cast_ofNat]
 
-/-- For `γ ≠ 0` the power amplitude is colour transparent: it vanishes at zero dipole size. -/
+/-- For `γ ≠ 0` the value of the power amplitude at coincident endpoints is `0`. For `γ < 0` this is
+only the convention `0 ^ γ = 0`: the amplitude diverges as the dipole size tends to zero. -/
 @[simp]
 theorem powerAmplitude_self (hγ : γ ≠ 0) (x : EuclideanSpace ℝ (Fin 2)) :
     powerAmplitude γ x x = 0 := by
@@ -150,10 +153,10 @@ private lemma regularised_eq {ε : ℝ} {z : EuclideanSpace ℝ (Fin 2)} (hxy : 
       congr 1
       push_cast
       ring
+    have hneg : 2 * ε - 2 = -(2 - 2 * ε) := by ring
     rw [dipoleKernel_def, div_rpow (by positivity) (by positivity),
-      mul_rpow (by positivity) (by positivity), hsq hr, hsq hp, hsq hq,
-      show 2 * ε - 2 = -(2 - 2 * ε) by ring, rpow_neg hp.le, rpow_neg hq.le, div_eq_mul_inv,
-      mul_inv]
+      mul_rpow (by positivity) (by positivity), hsq hr, hsq hp, hsq hq, hneg, rpow_neg hp.le,
+      rpow_neg hq.le, div_eq_mul_inv, mul_inv]
   have hadd {t : ℝ} (ht : 0 < t) : t ^ (2 * (γ + ε) - 2) = t ^ (2 * γ) * t ^ (2 * ε - 2) := by
     rw [← rpow_add ht]
     congr 1
@@ -212,18 +215,13 @@ private lemma integral_regularised {ε : ℝ} (hγ : 0 < γ) (hε : 0 < ε) (hγ
 
 /-! ### Removing the regulator -/
 
-private lemma hasDerivAt_log_Gamma_add_mul {c : ℝ} (hc : 0 < c) (m : ℝ) :
+/-- The derivative at `ε = 0` of `log Γ` along a line, the form in which it enters the exponents of
+`two_mul_planarFactor_sub`. -/
+private lemma hasDerivAt_log_Gamma_line {c : ℝ} (hc : 0 < c) (m : ℝ) :
     HasDerivAt (fun ε ↦ log (Gamma (c + m * ε))) (m * digamma c) 0 := by
   have hl : HasDerivAt (fun ε : ℝ ↦ c + m * ε) m 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).const_mul m).const_add c
-  have h : HasDerivAt (log ∘ Gamma) (digamma c) (c + m * 0) := by
-    simpa using hasDerivAt_log_Gamma (ne_neg_natCast_of_pos hc)
-  exact (h.comp (0 : ℝ) hl).congr_deriv (mul_comm _ _)
-
-private lemma tendsto_exp_sub_one_div {L : ℝ → ℝ} {l : ℝ} (hL : HasDerivAt L l 0) (h₀ : L 0 = 0) :
-    Tendsto (fun ε ↦ (exp (L ε) - 1) / ε) (𝓝[>] 0) (𝓝 l) := by
-  have h := hL.exp.tendsto_slope_zero_right
-  simpa [h₀, div_eq_inv_mul] using h
+  simpa using hasDerivAt_log_Gamma_comp hl (by simpa using ne_neg_natCast_of_pos hc)
 
 /-- The regularised eigenvalue without its poles in `ε`: `ε` times the real factor and `ε / 2` times
 the virtual factor are exponentials of combinations of `log Γ` that vanish at `ε = 0`. -/
@@ -238,18 +236,22 @@ private lemma two_mul_planarFactor_sub {ε : ℝ} (hγ : 0 < γ) (hε : 0 < ε) 
     rw [one_mul, add_comm, Gamma_add_one hε.ne', mul_div_cancel_left₀ _ hε.ne']
   have g₂ : Gamma (ε + ε) = Gamma (1 + 2 * ε) / (2 * ε) := by
     rw [add_comm 1, Gamma_add_one (by positivity), mul_div_cancel_left₀ _ (by positivity), two_mul]
-  rw [planarFactor, planarFactor, g₁, g₂, show γ + ε + ε = γ + 2 * ε by ring,
-    show 1 - (γ + ε) - ε = 1 - γ + -2 * ε by ring, show 1 - (γ + ε) = 1 - γ + -1 * ε by ring,
-    show 1 - ε - ε = 1 + -2 * ε by ring, show 1 - ε = 1 + -1 * ε by ring,
-    show γ + ε = γ + 1 * ε by ring]
-  have p₁ := Gamma_pos_of_pos (show 0 < 1 + 1 * ε by linarith)
-  have p₂ := Gamma_pos_of_pos (show 0 < γ + 1 * ε by linarith)
-  have p₃ := Gamma_pos_of_pos (show 0 < 1 - γ + -2 * ε by linarith)
-  have p₄ := Gamma_pos_of_pos (show 0 < 1 + -1 * ε by linarith)
-  have p₅ := Gamma_pos_of_pos (show 0 < 1 - γ + -1 * ε by linarith)
-  have p₆ := Gamma_pos_of_pos (show 0 < γ + 2 * ε by linarith)
-  have p₇ := Gamma_pos_of_pos (show 0 < 1 + -2 * ε by linarith)
-  have p₈ := Gamma_pos_of_pos (show 0 < 1 + 2 * ε by linarith)
+  -- The other arguments of `Γ`, written as `c + m * ε`.
+  have a₁ : γ + ε + ε = γ + 2 * ε := by ring
+  have a₂ : 1 - (γ + ε) - ε = 1 - γ + -2 * ε := by ring
+  have a₃ : 1 - (γ + ε) = 1 - γ + -1 * ε := by ring
+  have a₄ : 1 - ε - ε = 1 + -2 * ε := by ring
+  have a₅ : 1 - ε = 1 + -1 * ε := by ring
+  have a₆ : γ + ε = γ + 1 * ε := by ring
+  rw [planarFactor, planarFactor, g₁, g₂, a₁, a₂, a₃, a₄, a₅, a₆]
+  have p₁ : 0 < Gamma (1 + 1 * ε) := Gamma_pos_of_pos (by linarith)
+  have p₂ : 0 < Gamma (γ + 1 * ε) := Gamma_pos_of_pos (by linarith)
+  have p₃ : 0 < Gamma (1 - γ + -2 * ε) := Gamma_pos_of_pos (by linarith)
+  have p₄ : 0 < Gamma (1 + -1 * ε) := Gamma_pos_of_pos (by linarith)
+  have p₅ : 0 < Gamma (1 - γ + -1 * ε) := Gamma_pos_of_pos (by linarith)
+  have p₆ : 0 < Gamma (γ + 2 * ε) := Gamma_pos_of_pos (by linarith)
+  have p₇ : 0 < Gamma (1 + -2 * ε) := Gamma_pos_of_pos (by linarith)
+  have p₈ : 0 < Gamma (1 + 2 * ε) := Gamma_pos_of_pos (by linarith)
   -- From here on only the positivity of the eight values of `Γ` matters.
   generalize Gamma (1 + 1 * ε) = G₁ at *
   generalize Gamma (γ + 1 * ε) = G₂ at *
@@ -270,16 +272,17 @@ private lemma tendsto_planarFactor (hγ : γ ∈ Ioo (0 : ℝ) 1) :
       (𝓝 (2 * bfklChi γ)) := by
   have hγ₁ : 0 < 1 - γ := sub_pos.2 hγ.2
   -- The derivatives at `ε = 0` of the two exponents in `two_mul_planarFactor_sub`.
-  have hL := ((((hasDerivAt_log_Gamma_add_mul one_pos 1).fun_add
-    (hasDerivAt_log_Gamma_add_mul hγ.1 1)).fun_add (hasDerivAt_log_Gamma_add_mul hγ₁ (-2))).fun_sub
-    (hasDerivAt_log_Gamma_add_mul one_pos (-1))).fun_sub
-    (hasDerivAt_log_Gamma_add_mul hγ₁ (-1)) |>.fun_sub (hasDerivAt_log_Gamma_add_mul hγ.1 2)
-  have hM := (((hasDerivAt_log_Gamma_add_mul one_pos 1).const_mul 2).fun_add
-    (hasDerivAt_log_Gamma_add_mul one_pos (-2))).fun_sub
-    ((hasDerivAt_log_Gamma_add_mul one_pos (-1)).const_mul 2) |>.fun_sub
-    (hasDerivAt_log_Gamma_add_mul one_pos 2)
-  have h := ((tendsto_exp_sub_one_div hL (by simp)).const_mul 2).sub
-    ((tendsto_exp_sub_one_div hM (by simp)).const_mul 2)
+  have hL := ((((hasDerivAt_log_Gamma_line one_pos 1).fun_add
+    (hasDerivAt_log_Gamma_line hγ.1 1)).fun_add (hasDerivAt_log_Gamma_line hγ₁ (-2))).fun_sub
+    (hasDerivAt_log_Gamma_line one_pos (-1))).fun_sub
+    (hasDerivAt_log_Gamma_line hγ₁ (-1)) |>.fun_sub (hasDerivAt_log_Gamma_line hγ.1 2)
+  have hM := (((hasDerivAt_log_Gamma_line one_pos 1).const_mul 2).fun_add
+    (hasDerivAt_log_Gamma_line one_pos (-2))).fun_sub
+    ((hasDerivAt_log_Gamma_line one_pos (-1)).const_mul 2) |>.fun_sub
+    (hasDerivAt_log_Gamma_line one_pos 2)
+  have h := (((tendsto_exp_comp_sub_one_div hL (by simp)).const_mul 2).sub
+    ((tendsto_exp_comp_sub_one_div hM (by simp)).const_mul 2)).mono_left (nhdsGT_le_nhdsNE 0)
+  simp only [zero_add] at h
   have hlim : 2 * bfklChi γ = 2 * (1 * digamma 1 + 1 * digamma γ + -2 * digamma (1 - γ) -
       -1 * digamma 1 - -1 * digamma (1 - γ) - 2 * digamma γ) -
       2 * (2 * (1 * digamma 1) + -2 * digamma 1 - 2 * (-1 * digamma 1) - 2 * digamma 1) := by
@@ -287,7 +290,8 @@ private lemma tendsto_planarFactor (hγ : γ ∈ Ioo (0 : ℝ) 1) :
     ring
   rw [hlim]
   refine h.congr' ?_
-  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < (1 - γ) / 2 by linarith)] with ε hε
+  have hhalf : 0 < (1 - γ) / 2 := half_pos hγ₁
+  filter_upwards [Ioo_mem_nhdsGT hhalf] with ε hε
   exact (two_mul_planarFactor_sub hγ.1 hε.1 (by linarith [hε.2])).symm
 
 /-! ### Convergence of the BFKL integral -/
@@ -395,8 +399,9 @@ private lemma tendsto_integral_regularised (hγ : γ ∈ Ioo (0 : ℝ) 1) (hxy :
       norm_of_nonneg (rpow_nonneg hk (1 - ε)), norm_of_nonneg (rpow_nonneg hk (1 - ε₀))]
     gcongr
     rcases hk.eq_or_lt with h | h
-    · simp [← h, zero_rpow (show 1 - ε ≠ 0 by linarith [hε.2]),
-        zero_rpow (show 1 - ε₀ ≠ 0 by linarith)]
+    · have hne : 1 - ε ≠ 0 := by linarith [hε.2]
+      have hne₀ : 1 - ε₀ ≠ 0 := by linarith
+      simp [← h, zero_rpow hne, zero_rpow hne₀]
     · simpa using rpow_le_rpow_add_rpow_of_mem_Icc h (p := 1 - ε) (p₁ := 1 - ε₀) (p₂ := 1)
         ⟨by linarith [hε.2], by linarith [hε.1]⟩
   · refine Tendsto.mul_const _ (tendsto_nhdsWithin_of_tendsto_nhds ?_)
@@ -424,7 +429,8 @@ theorem bfklOperator_powerAmplitude (αbar : ℝ) (hγ : γ ∈ Ioo (0 : ℝ) 1)
       π * ‖x - y‖ ^ (2 * γ) * (2 * bfklChi γ) := by
     refine tendsto_nhds_unique (tendsto_integral_regularised hγ hxy)
       (((hrpow.const_mul π).mul (tendsto_planarFactor hγ)).congr' ?_)
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < (1 - γ) / 2 by linarith [hγ.2])] with ε hε
+    have hhalf : 0 < (1 - γ) / 2 := half_pos (sub_pos.2 hγ.2)
+    filter_upwards [Ioo_mem_nhdsGT hhalf] with ε hε
     exact (integral_regularised hγ.1 hε.1 (by linarith [hε.2]) hxy).symm
   rw [bfklOperator_def, hint, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
     powerAmplitude_eq_norm_rpow]
