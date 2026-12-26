@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.Nuclear.Medium.Broadening.Basic
+public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
+import EpsilonEridani.Mathematics.Probability.Distributions.CompoundPoisson.MomentsExtensions
+import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
+
+/-!
+# The compound Poisson broadening kernel and its fourth moment
+
+In a medium with a finite total cross section, a parton scatters a random number of times. Let `ν`
+be the *scattering intensity*: the density of the medium times the single-scattering differential
+cross section, a finite measure on transverse momentum transfers `q`. Its total mass is the mean
+number of scatterings per unit path length, the inverse of the mean free path. If the scatterings
+are independent, then after a path length `ℓ` their number is Poisson distributed with mean
+`ℓ ν(V)`, the momentum transfers are independent with law the normalisation of `ν`, and the
+accumulated transverse momentum has the compound Poisson law `compoundPoissonKernel ν ℓ`. This is
+the convolution semigroup in path length whose Lévy measure is `ν`, up to the mass of `ν` at zero,
+which has no effect.
+
+The harmonic-oscillator approximation replaces this kernel by the Gaussian
+`harmonicOscillatorKernel qhat ℓ` with the same second moment, for which `qhat = ∫ ‖q‖² ∂ν`. It is
+wrong about the fourth moment. For a centred intensity, `∫ q ∂ν = 0` (as for every azimuthally
+symmetric medium), the compound Poisson kernel has
+
+`⟨p⊥⁴⟩ = ℓ ∫ ‖q‖⁴ ∂ν + ℓ² ((∫ ‖q‖² ∂ν)² + 2 ∫∫ ⟪q, q'⟫² ∂ν ∂ν)`,
+
+and on the transverse plane the double integral is at least `(∫ ‖q‖² ∂ν)² / 2`. The fourth moment
+therefore exceeds `2 ⟨p⊥²⟩²`, its value for the Gaussian kernel, by at least `ℓ ∫ ‖q‖⁴ ∂ν`, which
+is positive unless every momentum transfer vanishes. No azimuthal symmetry beyond `∫ q ∂ν = 0` is
+needed.
+
+Transverse sizes `r` are conjugate to transverse momenta through Mathlib's `MeasureTheory.charFun`,
+`∫ exp (i ⟪p, r⟫)`, without the factor `2π` of `TauCeti.fourierAtom`.
+
+## Main definitions
+
+* `compoundPoissonKernel ν ℓ`: the broadening kernel at path length `ℓ` of a medium with finite
+  scattering intensity `ν`.
+
+## Main results
+
+* `isPathLengthSemigroup_compoundPoissonKernel`: the compound Poisson kernel is a convolution
+  semigroup in path length.
+* `charFun_compoundPoissonKernel`, `forall_charFun_compoundPoissonKernel`: its dipole S-matrix is
+  `exp (ℓ ∫ (exp (i ⟪q, r⟫) - 1) ∂ν)`, which for an intensity invariant under `q ↦ -q` is
+  `exp (-ℓ σDip r)` with the dipole cross section `σDip r = ∫ (1 - cos ⟪q, r⟫) ∂ν`.
+* `integral_id_compoundPoissonKernel`, `integral_norm_sq_compoundPoissonKernel`,
+  `integral_norm_pow_four_compoundPoissonKernel`: its mean, and for a centred intensity its second
+  and fourth moments.
+* `two_mul_sq_integral_norm_sq_add_le_integral_norm_pow_four_compoundPoissonKernel`: on the
+  transverse plane, `2 ⟨p⊥²⟩² + ℓ ∫ ‖q‖⁴ ∂ν ≤ ⟨p⊥⁴⟩`.
+* `integral_norm_pow_four_harmonicOscillatorKernel_lt_compoundPoissonKernel`: its fourth moment is
+  strictly larger than that of the harmonic-oscillator kernel with the same second moment.
+
+The compound Poisson laws are TauCeti's `TauCeti.Probability.compoundPoissonMeasure`.
+
+## References
+
+* B. G. Zakharov, *Fully quantum treatment of the Landau–Pomeranchuk–Migdal effect in QED and
+  QCD*, JETP Lett. 63 (1996) 952.
+* K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge University Press,
+  1999, chapters 1–2.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory TauCeti.Probability
+open scoped NNReal RealInnerProductSpace
+
+namespace EpsilonEridani.Nuclear.Medium
+
+section AddMonoid
+
+variable {V : Type*} [AddMonoid V] [MeasurableSpace V]
+
+/-- The compound Poisson broadening kernel at path length `ℓ` of a medium with scattering intensity
+`ν`, the density of the medium times the single-scattering differential cross section: the law of
+the sum of a Poisson number, of mean `ℓ ν(V)`, of independent momentum transfers whose law is the
+normalisation of `ν`. For `ℓ ≤ 0`, and for `ν = 0`, it is the point mass `δ₀`. It is meant for a
+finite intensity `ν`; when `ν(V) = ∞` it is `δ₀`, by the convention `(∞ : ℝ≥0∞).toNNReal = 0`. -/
+noncomputable def compoundPoissonKernel (ν : Measure V) (ℓ : ℝ) : Measure V :=
+  compoundPoissonMeasure (ℓ.toNNReal * (ν Set.univ).toNNReal) (cond ν Set.univ)
+
+theorem compoundPoissonKernel_def (ν : Measure V) (ℓ : ℝ) :
+    compoundPoissonKernel ν ℓ =
+      compoundPoissonMeasure (ℓ.toNNReal * (ν Set.univ).toNNReal) (cond ν Set.univ) :=
+  (rfl)
+
+/-- The compound Poisson kernel is a probability measure. -/
+instance (ν : Measure V) (ℓ : ℝ) : IsProbabilityMeasure (compoundPoissonKernel ν ℓ) := by
+  rw [compoundPoissonKernel_def]
+  by_cases h : (ν Set.univ).toNNReal = 0
+  · rw [h, mul_zero, compoundPoissonMeasure_zero]
+    infer_instance
+  · rw [ENNReal.toNNReal_eq_zero_iff, not_or] at h
+    have := cond_isProbabilityMeasure_of_finite h.1 h.2
+    infer_instance
+
+/-- The compound Poisson kernel is measurable in the path length, so that it can be averaged
+against a path-length distribution with `MeasureTheory.Measure.bind`. -/
+@[fun_prop]
+theorem measurable_compoundPoissonKernel (ν : Measure V) :
+    Measurable (compoundPoissonKernel ν) := by
+  simp only [funext (compoundPoissonKernel_def ν)]
+  fun_prop
+
+/-- Without scatterers the compound Poisson kernel is the point mass `δ₀`. -/
+@[simp]
+theorem compoundPoissonKernel_zero_left (ℓ : ℝ) :
+    compoundPoissonKernel (0 : Measure V) ℓ = Measure.dirac 0 := by
+  simp [compoundPoissonKernel_def]
+
+/-- At zero path length the compound Poisson kernel is the point mass `δ₀`. -/
+@[simp]
+theorem compoundPoissonKernel_zero_right (ν : Measure V) :
+    compoundPoissonKernel ν 0 = Measure.dirac 0 := by
+  simp [compoundPoissonKernel_def]
+
+/-- The compound Poisson kernel is a convolution semigroup in path length: the numbers of
+scatterings on two consecutive segments of the path are independent Poisson variables, whose means
+add. -/
+theorem isPathLengthSemigroup_compoundPoissonKernel [MeasurableAdd₂ V] (ν : Measure V) :
+    IsPathLengthSemigroup (compoundPoissonKernel ν) := by
+  refine isPathLengthSemigroup_iff.2 ⟨compoundPoissonKernel_zero_right ν, fun s t hs ht ↦ ?_⟩
+  simp only [compoundPoissonKernel_def]
+  rw [compoundPoissonMeasure_conv_compoundPoissonMeasure, Real.toNNReal_add hs ht, add_mul]
+
+/-- For a finite scattering intensity `ν`, the compound Poisson kernel at path length `ℓ` is the
+compound Poisson law with jump intensity `ℓ • ν`. -/
+private lemma compoundPoissonKernel_eq_cond_smul (ν : Measure V) [IsFiniteMeasure ν] (ℓ : ℝ) :
+    compoundPoissonKernel ν ℓ =
+      compoundPoissonMeasure ((ℓ.toNNReal • ν) Set.univ).toNNReal
+        (cond (ℓ.toNNReal • ν) Set.univ) := by
+  rcases eq_or_ne ℓ.toNNReal 0 with h | h
+  · simp [compoundPoissonKernel_def, h]
+  · have hc : (ℓ.toNNReal : ENNReal) ≠ 0 := by simpa using h
+    have hcond : cond (ℓ.toNNReal • ν) Set.univ = cond ν Set.univ := by
+      rw [ProbabilityTheory.cond, ProbabilityTheory.cond, Measure.restrict_univ,
+        Measure.restrict_univ, _root_.smul_apply, ENNReal.smul_def, ENNReal.smul_def,
+        smul_eq_mul, smul_smul, ENNReal.mul_inv (.inl hc) (.inl ENNReal.coe_ne_top), mul_right_comm,
+        ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_mul]
+    rw [hcond, compoundPoissonKernel_def, _root_.smul_apply, ENNReal.smul_def, smul_eq_mul,
+      ENNReal.toNNReal_mul, ENNReal.toNNReal_coe]
+
+end AddMonoid
+
+section InnerProductSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
+  [BorelSpace V] [SecondCountableTopology V] {ν : Measure V} [IsFiniteMeasure ν] {ℓ : ℝ}
+
+/-- The dipole S-matrix of the compound Poisson kernel: its characteristic function at transverse
+size `r` is `exp (ℓ ∫ (exp (i ⟪q, r⟫) - 1) ∂ν)`, the Lévy–Khintchine formula for the finite Lévy
+measure `ν` without Gaussian part or drift. -/
+theorem charFun_compoundPoissonKernel (hℓ : 0 ≤ ℓ) (r : V) :
+    charFun (compoundPoissonKernel ν ℓ) r =
+      Complex.exp (ℓ * ∫ q, (Complex.exp (⟪q, r⟫ * Complex.I) - 1) ∂ν) := by
+  rw [compoundPoissonKernel_eq_cond_smul, charFun_compoundPoissonMeasure_cond,
+    integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal ℓ hℓ, Complex.real_smul]
+
+/-- For a scattering intensity invariant under `q ↦ -q`, the compound Poisson kernel is a
+probability measure with dipole S-matrix `exp (-t σDip)` at every path length `t ≥ 0`, where the
+dipole cross section is `σDip r = ∫ (1 - cos ⟪q, r⟫) ∂ν`. -/
+theorem forall_charFun_compoundPoissonKernel [ν.IsNegInvariant] :
+    ∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (compoundPoissonKernel ν t) ∧
+      charFun (compoundPoissonKernel ν t) =
+        fun r => ((Real.exp (-t * ∫ q, (1 - Real.cos ⟪q, r⟫) ∂ν) : ℝ) : ℂ) := by
+  refine fun t ht ↦ ⟨inferInstance, funext fun r ↦ ?_⟩
+  have hsin : ∫ q, Real.sin ⟪q, r⟫ ∂ν = 0 :=
+    integral_eq_zero_of_odd (.of_forall fun q ↦ by simp)
+  have hcos : Integrable (fun q ↦ 1 - Real.cos ⟪q, r⟫) ν :=
+    .of_bound (by fun_prop) 2 (.of_forall fun q ↦ by
+      rw [Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [Real.neg_one_le_cos ⟪q, r⟫, Real.cos_le_one ⟪q, r⟫])
+  have hsin' : Integrable (fun q ↦ Real.sin ⟪q, r⟫) ν :=
+    .of_bound (by fun_prop) 1 (.of_forall fun q ↦ Real.abs_sin_le_one _)
+  have hexp (q : V) : Complex.exp (⟪q, r⟫ * Complex.I) - 1 =
+      -((1 - Real.cos ⟪q, r⟫ : ℝ) : ℂ) + (Real.sin ⟪q, r⟫ : ℝ) * Complex.I := by
+    rw [Complex.exp_mul_I]
+    push_cast
+    ring
+  rw [charFun_compoundPoissonKernel ht]
+  simp_rw [hexp]
+  rw [integral_add (by exact hcos.ofReal.neg) (hsin'.ofReal.mul_const _),
+    integral_neg, integral_mul_const, integral_complex_ofReal, integral_complex_ofReal, hsin]
+  push_cast
+  ring_nf
+
+variable [CompleteSpace V]
+
+/-- The mean transverse momentum of the compound Poisson kernel is `ℓ ∫ q ∂ν`. It vanishes for a
+centred scattering intensity: there is then no transverse drag. -/
+theorem integral_id_compoundPoissonKernel (hℓ : 0 ≤ ℓ) :
+    ∫ p, p ∂compoundPoissonKernel ν ℓ = ℓ • ∫ q, q ∂ν := by
+  rw [compoundPoissonKernel_eq_cond_smul, integral_id_compoundPoissonMeasure_cond,
+    integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal ℓ hℓ]
+
+/-- The second moment of the compound Poisson kernel of a centred scattering intensity is
+`⟨p⊥²⟩ = ℓ ∫ ‖q‖² ∂ν`: broadening is linear in the path length, with transport coefficient
+`qhat = ∫ ‖q‖² ∂ν`. -/
+theorem integral_norm_sq_compoundPoissonKernel (hν : MemLp id 2 ν) (hν0 : ∫ q, q ∂ν = 0)
+    (hℓ : 0 ≤ ℓ) :
+    ∫ p, ‖p‖ ^ 2 ∂compoundPoissonKernel ν ℓ = ℓ * ∫ q, ‖q‖ ^ 2 ∂ν := by
+  rw [compoundPoissonKernel_eq_cond_smul,
+    integral_norm_sq_compoundPoissonMeasure_cond hν.smul_measure_nnreal]
+  simp only [integral_smul_nnreal_measure, hν0, smul_zero, norm_zero, NNReal.smul_def,
+    Real.coe_toNNReal ℓ hℓ, smul_eq_mul]
+  ring
+
+/-- The fourth moment of the compound Poisson kernel of a centred scattering intensity is
+`⟨p⊥⁴⟩ = ℓ ∫ ‖q‖⁴ ∂ν + ℓ² ((∫ ‖q‖² ∂ν)² + 2 ∫∫ ⟪q, q'⟫² ∂ν ∂ν)`: a contribution of single
+scatterings, linear in the path length, and one of pairs of distinct scatterings. -/
+theorem integral_norm_pow_four_compoundPoissonKernel (hν : MemLp id 4 ν) (hν0 : ∫ q, q ∂ν = 0)
+    (hℓ : 0 ≤ ℓ) :
+    ∫ p, ‖p‖ ^ 4 ∂compoundPoissonKernel ν ℓ = ℓ * ∫ q, ‖q‖ ^ 4 ∂ν +
+      ℓ ^ 2 * ((∫ q, ‖q‖ ^ 2 ∂ν) ^ 2 + 2 * ∫ q, ∫ q', ⟪q, q'⟫ ^ 2 ∂ν ∂ν) := by
+  rw [compoundPoissonKernel_eq_cond_smul,
+    integral_norm_pow_four_compoundPoissonMeasure_cond_of_integral_eq_zero
+      hν.smul_measure_nnreal (by rw [integral_smul_nnreal_measure, hν0, smul_zero])]
+  simp only [integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal ℓ hℓ, smul_eq_mul,
+    integral_const_mul]
+  ring
+
+end InnerProductSpace
+
+variable {ν : Measure (EuclideanSpace ℝ (Fin 2))} [IsFiniteMeasure ν] {ℓ : ℝ}
+
+/-- On the transverse plane, the fourth moment of the compound Poisson kernel of a centred
+scattering intensity exceeds `2 ⟨p⊥²⟩²`, its value for a harmonic-oscillator kernel, by at least the
+single-scattering contribution `ℓ ∫ ‖q‖⁴ ∂ν`. -/
+theorem two_mul_sq_integral_norm_sq_add_le_integral_norm_pow_four_compoundPoissonKernel
+    (hν : MemLp id 4 ν) (hν0 : ∫ q, q ∂ν = 0) (hℓ : 0 ≤ ℓ) :
+    2 * (∫ p, ‖p‖ ^ 2 ∂compoundPoissonKernel ν ℓ) ^ 2 + ℓ * ∫ q, ‖q‖ ^ 4 ∂ν ≤
+      ∫ p, ‖p‖ ^ 4 ∂compoundPoissonKernel ν ℓ := by
+  have hν2 : MemLp id 2 ν := hν.mono_exponent (by norm_num)
+  have h := hν2.sq_integral_norm_sq_le_finrank_mul_integral_integral_inner_sq
+  rw [finrank_euclideanSpace_fin] at h
+  rw [integral_norm_sq_compoundPoissonKernel hν2 hν0 hℓ,
+    integral_norm_pow_four_compoundPoissonKernel hν hν0 hℓ]
+  simp only [id_eq, Nat.cast_ofNat] at h
+  nlinarith [mul_le_mul_of_nonneg_left h (sq_nonneg ℓ)]
+
+/-- **The harmonic-oscillator approximation underestimates the fourth moment.** Let `ν` be a
+centred finite scattering intensity on the transverse plane with finite fourth moment that is not
+concentrated at zero momentum transfer. At every path length `ℓ > 0`, the compound Poisson kernel
+has a strictly larger fourth moment than the harmonic-oscillator kernel with `qhat = ∫ ‖q‖² ∂ν`,
+which has the same second moment (`integral_norm_sq_compoundPoissonKernel`,
+`integral_norm_sq_harmonicOscillatorKernel`). -/
+theorem integral_norm_pow_four_harmonicOscillatorKernel_lt_compoundPoissonKernel
+    (hν : MemLp id 4 ν) (hν0 : ∫ q, q ∂ν = 0) (hν_ne : ν {0}ᶜ ≠ 0) (hℓ : 0 < ℓ) :
+    ∫ p, ‖p‖ ^ 4 ∂harmonicOscillatorKernel (∫ q, ‖q‖ ^ 2 ∂ν) ℓ <
+      ∫ p, ‖p‖ ^ 4 ∂compoundPoissonKernel ν ℓ := by
+  have hqhat : 0 ≤ (∫ q, ‖q‖ ^ 2 ∂ν) * ℓ :=
+    mul_nonneg (integral_nonneg fun q ↦ by positivity) hℓ.le
+  have hpos : 0 < ∫ q, ‖q‖ ^ 4 ∂ν := by
+    have hsupp : Function.support (fun q : EuclideanSpace ℝ (Fin 2) ↦ ‖q‖ ^ 4) = {0}ᶜ := by
+      ext
+      simp
+    rw [integral_pos_iff_support_of_nonneg (fun q ↦ by positivity)
+      (by exact hν.integrable_norm_pow'), hsupp]
+    exact pos_iff_ne_zero.2 hν_ne
+  have h := two_mul_sq_integral_norm_sq_add_le_integral_norm_pow_four_compoundPoissonKernel
+    hν hν0 hℓ.le
+  rw [integral_norm_sq_compoundPoissonKernel (hν.mono_exponent (by norm_num)) hν0 hℓ.le] at h
+  rw [integral_norm_pow_four_harmonicOscillatorKernel hqhat, mul_comm _ ℓ]
+  linarith [mul_pos hℓ hpos]
+
+end EpsilonEridani.Nuclear.Medium
