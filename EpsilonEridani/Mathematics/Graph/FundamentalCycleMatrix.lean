@@ -60,6 +60,26 @@ noncomputable def fundamentalCycleMatrix : Matrix (E(G) \ T : Set β) E(G) ℤ :
 theorem fundamentalCycleMatrix_apply (i : (E(G) \ T : Set β)) (e : E(G)) :
     fundamentalCycleMatrix o hT i e = (hT.cycleBasis ℤ o i).val e := (rfl)
 
+/-- On the edges outside the forest, the fundamental cycle matrix is the identity: the cycle of `i`
+runs once through `i` and through no other edge outside the forest. -/
+theorem fundamentalCycleMatrix_apply_of_notMem [DecidableEq β] {e : E(G)} (he : e.val ∉ T)
+    (i : (E(G) \ T : Set β)) :
+    fundamentalCycleMatrix o hT i e = if i.val = e.val then 1 else 0 := by
+  rw [fundamentalCycleMatrix_apply, hT.cycleBasis_apply_chord ℤ o i e he]
+  simp [Pi.single_apply, Subtype.ext_iff, eq_comm]
+
+/-- The rows of the fundamental cycle matrix are linearly independent over every ring. -/
+theorem linearIndependent_row_map_fundamentalCycleMatrix {R : Type*} [Ring R] :
+    LinearIndependent R ((fundamentalCycleMatrix o hT).map (Int.castRingHom R)).row := by
+  classical
+  -- Restricting the columns to the edges outside the forest leaves the identity matrix.
+  refine .of_comp (LinearMap.funLeft R R (inclusion (sdiff_subset (s := E(G)) (t := T)))) ?_
+  convert Pi.linearIndependent_single_one (E(G) \ T : Set β) R using 1
+  ext i j
+  have hj : (inclusion sdiff_subset j : E(G)).val ∉ T := j.property.2
+  simp [-fundamentalCycleMatrix_apply, LinearMap.funLeft_apply,
+    fundamentalCycleMatrix_apply_of_notMem o hT hj, Pi.single_apply, Subtype.ext_iff, eq_comm]
+
 /-- **Fundamental cycles and fundamental cuts.** For an edge `e` of the forest and an edge `i`
 outside it, the coefficient of `e` in the fundamental cycle of `i` is minus the sign with which `i`
 crosses the cut that separates the two ends of `e` in the forest. -/

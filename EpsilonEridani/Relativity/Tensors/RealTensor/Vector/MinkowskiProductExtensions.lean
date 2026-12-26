@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Alternating.BilinMap
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Reflection
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
@@ -14,6 +15,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Basis
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryExtensions
@@ -33,6 +35,12 @@ declaration order, the file contains:
   hypothesis of the reflexive-form results about light-cone bases in
   `EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic`, and the symmetry
   hypothesis of the polarization identity below;
+* the invariance `⟪R v, R w⟫ₘ = ⟪v, w⟫ₘ` of the Minkowski product under the reflection
+  `LinearMap.BilinForm.reflection` in a vector (`minkowskiProduct_reflection_reflection`), and the
+  values of the reflection on the vector itself, on a vector orthogonal to it, and, for the
+  reflection in the difference of two vectors of equal square, on these vectors
+  (`reflection_apply_self`, `reflection_apply_of_orthogonal`, `reflection_sub_apply_left`,
+  `reflection_sub_apply_right`);
 * the preservation of the Minkowski bilinear form by isometries of its quadratic form
   (`EpsilonEridani.minkowskiQuadraticForm`, `EpsilonEridani.isOrthogonal_minkowskiIsometryEquiv`);
 * the Lorentz action as an isometry of the Minkowski product (`actionIsometry`), through which
@@ -102,6 +110,8 @@ declaration order, the file contains:
 * the existence of a non-zero vector Minkowski-orthogonal to each of a finite family of fewer
   than `d + 1` given vectors (`exists_ne_zero_forall_minkowskiProduct_eq_zero`), the Minkowski
   instance of the dimension count `LinearMap.exists_ne_zero_forall_apply_eq_zero`;
+* the vanishing of a symmetric bilinear map that vanishes on the pairs from `d + 1` orthogonal
+  non-null vectors, which form a basis (`bilinMap_eq_zero_of_minkowskiProduct_eq_zero`);
 * in at least two spatial dimensions, the existence of two vectors on the mass shell with
   prescribed energies above the mass and a prescribed angle between their spatial parts
   (`exists_massShell_pair_angle_eq`);
@@ -138,6 +148,45 @@ of `LightConeBasis.bilinForm_eq_plus_mul_minus_add` and
 theorem _root_.EpsilonEridani.isSymm_toBilinForm_minkowskiProduct {d : ℕ} :
     (minkowskiProduct (d := d)).toBilinForm.IsSymm :=
   ⟨minkowskiProduct_symm⟩
+
+/-- The reflection in a vector `e` preserves the Minkowski product. For a null `e` the reflection
+is the identity. -/
+@[simp]
+theorem minkowskiProduct_reflection_reflection {d : ℕ} (e v w : Vector d) :
+    ⟪LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e v,
+      LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e w⟫ₘ = ⟪v, w⟫ₘ := by
+  have h := LinearMap.BilinForm.isOrthogonal_reflection _
+    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct e v w
+  rwa [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply] at h
+
+/-- The reflection in a non-null vector reverses it. -/
+theorem reflection_apply_self {d : ℕ} {e : Vector d} (he : ⟪e, e⟫ₘ ≠ 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e e = -e :=
+  LinearMap.BilinForm.reflection_apply_self _ e (by rwa [ContinuousLinearMap.toBilinForm_apply])
+
+/-- The reflection in a vector fixes every vector orthogonal to it. -/
+theorem reflection_apply_of_orthogonal {d : ℕ} {e v : Vector d} (h : ⟪e, v⟫ₘ = 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e v = v :=
+  LinearMap.BilinForm.reflection_apply_of_orthogonal _ e v
+    (by rwa [ContinuousLinearMap.toBilinForm_apply])
+
+/-- For `u` and `u'` of equal Minkowski square with non-null difference, the reflection in `u - u'`
+sends `u` to `u'`. -/
+theorem reflection_sub_apply_left {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
+    (hd : ⟪u - u', u - u'⟫ₘ ≠ 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm (u - u') u = u' := by
+  refine LinearMap.BilinForm.reflection_sub_apply_left _
+    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct ?_ ?_ <;>
+  simpa only [ContinuousLinearMap.toBilinForm_apply]
+
+/-- For `u` and `u'` of equal Minkowski square with non-null difference, the reflection in `u - u'`
+sends `u'` to `u`. -/
+theorem reflection_sub_apply_right {d : ℕ} {u u' : Vector d} (h : ⟪u, u⟫ₘ = ⟪u', u'⟫ₘ)
+    (hd : ⟪u - u', u - u'⟫ₘ ≠ 0) :
+    LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm (u - u') u' = u := by
+  refine LinearMap.BilinForm.reflection_sub_apply_right _
+    EpsilonEridani.isSymm_toBilinForm_minkowskiProduct ?_ ?_ <;>
+  simpa only [ContinuousLinearMap.toBilinForm_apply]
 
 /-- The quadratic form obtained by evaluating the Minkowski product on the diagonal. -/
 def _root_.EpsilonEridani.minkowskiQuadraticForm {d : ℕ} : QuadraticForm ℝ (Vector d) :=
@@ -484,6 +533,21 @@ theorem exists_ne_zero_forall_minkowskiProduct_eq_zero {d : ℕ} {ι : Type*} [F
       rw [Lorentz.Vector.finrank_eq]
       omega)
   exact ⟨e, he, fun i => hfe i⟩
+
+/-- A symmetric bilinear map on Lorentz vectors that vanishes on the pairs from `d + 1` orthogonal
+non-null vectors is zero, since these vectors form a basis. -/
+theorem bilinMap_eq_zero_of_minkowskiProduct_eq_zero {d : ℕ} {M : Type*}
+    [AddCommMonoid M] [Module ℝ M]
+    {D : Lorentz.Vector d →ₗ[ℝ] Lorentz.Vector d →ₗ[ℝ] M} (hD : ∀ v w, D v w = D w v)
+    (u : Fin (d + 1) → Lorentz.Vector d) (hu0 : ∀ i, ⟪u i, u i⟫ₘ ≠ 0)
+    (hu : ∀ i j, i < j → ⟪u i, u j⟫ₘ = 0) (h : ∀ i j, i ≤ j → D (u i) (u j) = 0) : D = 0 := by
+  refine LinearMap.BilinForm.bilinMap_eq_zero_of_iIsOrtho (g := minkowskiProduct.toBilinForm) hD
+    (by rw [Lorentz.Vector.finrank_eq, Fintype.card_fin, add_comm])
+    (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_) (fun i => ?_) h
+  · rw [ContinuousLinearMap.toBilinForm_apply]
+    exact hij.lt_or_gt.elim (hu i j) fun hji => by rw [minkowskiProduct_symm, hu j i hji]
+  · rw [ContinuousLinearMap.toBilinForm_apply]
+    exact hu0 i
 
 /-- In at least two spatial dimensions, for energies `E`, `E'` above `|m|` and an angle
 `θ ∈ [0, π]`, there are two vectors on the mass shell `⟪p, p⟫ₘ = m²` with time components `E` and

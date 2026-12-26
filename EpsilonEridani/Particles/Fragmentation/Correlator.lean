@@ -158,6 +158,19 @@ theorem fraction_mem_Ioc {r : Lorentz.Vector} (hr : causallyFollows 0 r) :
   have h := K.one_le_frequency hr
   exact ⟨inv_pos.mpr (by linarith), inv_le_one_of_one_le₀ h⟩
 
+/-- The momentum fraction does not depend on the frame or on the normalization of the light-cone
+direction. If a Lorentz transformation `Λ` takes the momenta `p` of a hadron and `k` of the full
+final state to the observed momentum `P_h` and the total momentum `P_h + r`, and `n` to a nonzero
+multiple of the light-cone direction of the correlator, then the fraction is `(p · n) / (k · n)`. -/
+theorem fraction_eq_div_of_lorentz {p k n r : Lorentz.Vector} (Λ : LorentzGroup 3) {c : ℝ}
+    (hc : c ≠ 0) (hp : Λ • p = K.momentum) (hk : Λ • k = K.momentum + r)
+    (hn : Λ • n = c • K.lightConeDirection) :
+    K.fraction r = ⟪p, n⟫ₘ / ⟪k, n⟫ₘ := by
+  rw [fraction_def, frequency_def, ← minkowskiProduct_invariant p n Λ,
+    ← minkowskiProduct_invariant k n Λ, hp, hk, hn]
+  simp only [map_smul, smul_eq_mul, K.lightConeDirection_normalized]
+  field_simp
+
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
   (μ : Measure X) (r : X → Lorentz.Vector)
   (A : FragCorrelator Hadron Flavor → ℝ → X → E)

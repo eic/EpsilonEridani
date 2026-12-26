@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace.PartialExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
-import Physlib.Relativity.PauliMatrices.SelfAdjoint
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
@@ -150,18 +149,11 @@ theorem partialTraceRight_comptonMatrix_mul_one_kronecker (W : Bilin V) (A : V �
         ((1 : Matrix (Fin 3) (Fin 3) ℂ) ⊗ₖ ((1 / 2 : ℂ) • (1 + vectorMatrix s)))) =
       of fun a b => (W (B.polarization a) (B.polarization b) : ℂ) +
         I * A (∑ k : Fin 3, s k • B.basis k.succ) (B.polarization a) (B.polarization b) := by
-  have h₁ : trace ((1 : Matrix (Fin 2) (Fin 2) ℂ) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = 1 := by
-    simp [trace_vectorMatrix]
-  have h0 (k : Fin 3) : trace (pauliMatrix (Sum.inr k)) = 0 := by
-    simpa [vectorMatrix_single] using trace_vectorMatrix (Pi.single k 1)
-  have hσ (k : Fin 3) :
-      trace (pauliMatrix (Sum.inr k) * ((1 / 2 : ℂ) • (1 + vectorMatrix s))) = (s k : ℂ) := by
-    simp [Matrix.mul_add, vectorMatrix, Matrix.mul_sum, Matrix.trace_sum,
-      trace_pauliMatrix_mul_pauliMatrix, h0, KroneckerDelta.kroneckerDelta]
-    ring
   simp only [comptonMatrix_def, Matrix.add_mul, Matrix.smul_mul, Matrix.sum_mul,
     partialTraceRight_add, partialTraceRight_smul, partialTraceRight_sum, ← mul_kronecker_mul,
-    Matrix.mul_one, partialTraceRight_kronecker, h₁, hσ, one_smul]
+    Matrix.mul_one, Matrix.one_mul, partialTraceRight_kronecker,
+    trace_half_smul_one_add_vectorMatrix,
+    trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix, one_smul]
   ext a b
   simp [Matrix.sum_apply, map_sum, Finset.mul_sum]
 
