@@ -46,6 +46,10 @@ in `(0, 1]`, and the two round trips are the identity.
 * `NuclearPdf.perNucleus`: the per-nucleus densities `A² f_i^A(A x_A, Q²)`.
 * `NuclearPdf.ofPerNucleus`: the per-nucleon densities determined by per-nucleus densities
   supported in `(0, 1]`.
+* `NuclearPdf.ofFreeNucleon`: the free-nucleon densities, extended by zero to `(0, A]`, as
+  per-nucleon densities of a nucleus.
+* `Sub (NuclearPdf nuc Flavor)`: the difference of two families of densities of the same nucleus,
+  with `NuclearPdf.sub_perNucleon` and `NuclearPdf.sub_perNucleus` for its two conventions.
 
 ## Main statements
 
@@ -171,6 +175,42 @@ theorem perNucleus_injective :
 @[simp]
 theorem perNucleus_inj {g : NuclearPdf nuc Flavor} : f.perNucleus = g.perNucleus ↔ f = g :=
   perNucleus_injective.eq_iff
+
+/-! ### The free nucleon in the variables of a nucleus, and differences of densities -/
+
+/-- The free-nucleon densities `fN`, vanishing outside `(0, 1]`, read as per-nucleon densities of
+the nucleus `nuc`, zero for `1 < x ≤ A`. This is the reference against which the modification of
+the densities of `nuc` is measured. -/
+def ofFreeNucleon (nuc : Nucleus) (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) : NuclearPdf nuc Flavor where
+  perNucleon := fN
+  perNucleon_eq_zero_of_notMem i x Q2 hx :=
+    hfN i x Q2 fun h => hx ⟨h.1, h.2.trans nuc.one_le_cast_massNumber⟩
+
+@[simp]
+lemma ofFreeNucleon_perNucleon (fN : Pdf Flavor)
+    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0) :
+    (ofFreeNucleon nuc fN hfN).perNucleon = fN :=
+  (rfl)
+
+/-- The difference of two families of densities of the same nucleus. With the free nucleon as
+subtrahend, `f - ofFreeNucleon nuc fN hfN` is the nuclear modification `δf_i^A = f_i^A - f_i^N`. -/
+instance : Sub (NuclearPdf nuc Flavor) where
+  sub f g :=
+    { perNucleon := f.perNucleon - g.perNucleon
+      perNucleon_eq_zero_of_notMem := fun i x Q2 hx => by
+        simp [f.perNucleon_eq_zero_of_notMem i x Q2 hx, g.perNucleon_eq_zero_of_notMem i x Q2 hx] }
+
+@[simp]
+lemma sub_perNucleon (f g : NuclearPdf nuc Flavor) :
+    (f - g).perNucleon = f.perNucleon - g.perNucleon :=
+  (rfl)
+
+@[simp]
+lemma sub_perNucleus (f g : NuclearPdf nuc Flavor) :
+    (f - g).perNucleus = f.perNucleus - g.perNucleus := by
+  funext i xA Q2
+  simp [mul_sub]
 
 /-! ### The rescaling lemma -/
 

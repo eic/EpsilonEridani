@@ -90,7 +90,9 @@ converges absolutely as a double integral over the unit square. That holds for e
   combination evolves by `γ_qq(n)`, with no gluon mixing.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
-  linearity for the leading-order kernels.
+  linearity for the leading-order kernels, and
+  `IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix` the resulting statement for them, in which
+  only the integrals of the plus distribution are required to converge.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`: under a domination of the
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
   solution are differentiable in the log scale with derivative the moment of the right-hand
@@ -268,18 +270,16 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
     (hφ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
     (hψ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
-  have hpqg {χ : ℝ → ℝ} (hχ : IntervalIntegrable (fun z => χ z / z) volume 0 1) :
-      IntervalIntegrable (fun z => (pqg c).regular z * χ z) volume 0 1 :=
-    hχ.of_div_id.continuousOn_mul (continuous_pqg_regular c).continuousOn
   rw [loKernelMatrix_def]
   exact flavorBlindMatrix_induction₂ (qq' := 0) (qg' := 0) (gq' := 0) (gg' := 0)
     (p := fun (C : CoefficientFunctional) (_ : ℝ) => C (φ - ψ) = C φ - C ψ) (sub_zero 0).symm
-    ((pqq c).pairing_sub (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
+    ((pqq c).pairing_apply_sub (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
       (intervalIntegrable_pqq_regular_mul c hψ.of_div_id) hφ' hψ')
-    ((pqg c).pairing_sub (hpqg hφ) (hpqg hψ) hφ' hψ')
-    ((pgq c).pairing_sub (intervalIntegrable_pgq_regular_mul c hφ)
+    ((pqg c).pairing_apply_sub (intervalIntegrable_pqg_regular_mul c hφ.of_div_id)
+      (intervalIntegrable_pqg_regular_mul c hψ.of_div_id) hφ' hψ')
+    ((pgq c).pairing_apply_sub (intervalIntegrable_pgq_regular_mul c hφ)
       (intervalIntegrable_pgq_regular_mul c hψ) hφ' hψ')
-    ((pgg c).pairing_sub (intervalIntegrable_pgg_regular_mul c hφ)
+    ((pgg c).pairing_apply_sub (intervalIntegrable_pgg_regular_mul c hφ)
       (intervalIntegrable_pgg_regular_mul c hψ) hφ' hψ') s t
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
@@ -560,6 +560,35 @@ theorem IsDGLAPGeneratorLogScaleEquation.sub {C : Matrix ι ι CoefficientFuncti
     CoefficientFunctional.convolve_def, Pi.sub_apply, Convolution.mellinTestFunction_sub]
   rw [← mul_sub, ← Finset.sum_sub_distrib]
   exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j _ (hfS j x hx τ) _ (hgS j x hx τ))
+
+/-- **The difference of two leading-order solutions is a solution.** If `f` and `g` solve the
+generator equation of the leading-order kernels with the same coupling, then so does `f - g`,
+provided that the integral of the plus distribution `[1 / (1 - z)]₊` in the convolution converges
+for both families, at every `0 < x ≤ 1` and every scale; the remaining integrals then converge as
+well. -/
+theorem IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix {Flavor : Type} [Fintype Flavor]
+    [DecidableEq Flavor] (c : ColorFactors) {αs : RunningCoupling}
+    {f g : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
+    (hg : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs g)
+    (hfi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x z - f j x (Real.exp τ)))
+      volume 0 1)
+    (hgi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x z - g j x (Real.exp τ)))
+      volume 0 1) :
+    IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs (f - g) := by
+  -- The test functions on which the leading-order kernels are subtractive.
+  let S : Set (ℝ → ℝ) := {φ | IntervalIntegrable (fun z => φ z / z) volume 0 1 ∧
+    IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1}
+  have hS {h : ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) (hi : IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction h x z - h x)) volume 0 1) :
+      Convolution.mellinTestFunction h x ∈ S := by
+    rw [← Convolution.mellinTestFunction_one h hx.2] at hi
+    exact ⟨Convolution.intervalIntegrable_mellinTestFunction_div hx.1 hi, hi⟩
+  exact hf.sub hg (S := S)
+    (fun i j φ hφ ψ hψ => loKernelMatrix_apply_sub c i j hφ.1 hψ.1 hφ.2 hψ.2)
+    (fun j x hx τ => hS hx (hfi j x hx τ)) fun j x hx τ => hS hx (hgi j x hx τ)
 
 /-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
 equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly
