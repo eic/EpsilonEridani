@@ -74,13 +74,8 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
     exact sub_nonneg.mp hν
   · rw [e.apply_pX_self g hg l, htransfer, hep] at hW
     linarith
-  · have hD : g p (e.k - e.kPrime) ^ 2 / g p p - g (e.k - e.kPrime) (e.k - e.kPrime) =
-        g p (k - kPrime) ^ 2 / g p p + (electronMethod g k p kPrime).Q2 := by
-      have hQe' : (electronMethod g e.k p e.kPrime).Q2 =
-          (electronMethod g k p kPrime).Q2 := by simpa only [hep] using hQe
-      rw [ha, ← hQe', electronMethod_Q2, sub_eq_add_neg]
-    rw [hD] at hangle
-    simpa only [ha, hdot] using hangle
+  · rw [ha, hdot] at hangle
+    simpa only [← hQe, electronMethod_Q2, sub_eq_add_neg] using hangle
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
   · rw [trueInvariants_y_eq_apply_k_sub_kPrime_sub_div, hep, ha, hek]
 
