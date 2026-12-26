@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Tempered distributions given by integration against a function
@@ -97,8 +96,15 @@ theorem isRepresentedBy_toTemperedDistribution_toLp [BorelSpace E]
     IsRepresentedBy (Lp.toTemperedDistribution (hq.toLp q)) q μ := fun φ => by
   have h : (fun x => φ x • hq.toLp q x) =ᵐ[μ] fun x => φ x • q x :=
     hq.coeFn_toLp.mono fun x hx => by simp only [hx]
-  exact ⟨(Lp.integrable_schwartzMap_smul φ (hq.toLp q)).congr h,
-    (Lp.toTemperedDistribution_apply _ φ).trans (integral_congr_ae h)⟩
+  refine ⟨?_, (Lp.toTemperedDistribution_apply _ φ).trans (integral_congr_ae h)⟩
+  -- Hölder's inequality: a Schwartz function lies in `L^{p.conjExponent}`, the Hölder conjugate
+  -- of `p`, so its product with an `Lᵖ` function lies in `L¹` and is integrable. This inlines
+  -- TauCeti's `Lp.integrable_schwartzMap_smul`: importing its module would also import
+  -- `TauCeti.Analysis.Distribution.TemperateGrowth`, whose `Function.HasTemperateGrowth.prod`
+  -- clashes with Physlib's once every module is imported together.
+  exact (memLp_one_iff_integrable.1
+      ((φ.memLp p.conjExponent (ENNReal.HolderConjugate.ne_zero p.conjExponent p) μ).smul
+        (Lp.memLp (hq.toLp q)))).congr h
 
 /-- If `D` is represented by a differentiable function whose derivative is integrable against
 Schwartz functions, the distributional derivative of `D` is represented by that derivative. -/
