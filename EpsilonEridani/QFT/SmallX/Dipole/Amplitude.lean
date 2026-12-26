@@ -267,17 +267,30 @@ theorem isAdmissible_blackDisc : IsAdmissible blackDisc := by
     exact PosSemidef.one
   · by_cases h : x = y <;> simp [h]
 
+/-- The Golec-Biernat-Wüsthoff profile at saturation scale `Qs` and squared dipole size `s`. -/
+def golecBiernatWusthoffProfile (Qs s : ℝ) : ℝ :=
+  1 - Real.exp (-(Qs ^ 2 / 4 * s))
+
+/-- The exponential formula for the Golec-Biernat-Wüsthoff squared-size profile. -/
+lemma golecBiernatWusthoffProfile_def (Qs s : ℝ) :
+    golecBiernatWusthoffProfile Qs s = 1 - Real.exp (-(Qs ^ 2 / 4 * s)) := (rfl)
+
 /-- The **Golec-Biernat-Wüsthoff amplitude** `N x y = 1 - exp (-Q_s² ‖x - y‖² / 4)` at
 saturation scale `Q_s`. It is colour transparent; for `Q_s ≠ 0` it saturates at one for a large
 dipole and is quadratic at small dipole size, while at `Q_s = 0` it degenerates to the zero
 amplitude. Its S-matrix is a Gaussian kernel in the dipole size `‖x - y‖`. -/
 def golecBiernatWusthoff (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) : ℝ :=
-  1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2))
+  golecBiernatWusthoffProfile Qs (‖x - y‖ ^ 2)
+
+/-- The Golec-Biernat-Wüsthoff amplitude is obtained by evaluating its profile at squared size. -/
+lemma golecBiernatWusthoff_eq_profile (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+    golecBiernatWusthoff Qs x y = golecBiernatWusthoffProfile Qs (‖x - y‖ ^ 2) := (rfl)
 
 /-- The Golec-Biernat-Wüsthoff amplitude as an explicit formula in the dipole size, so that
 consumers of the amplitude need not unfold the definition. -/
 lemma golecBiernatWusthoff_def (Qs : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
-    golecBiernatWusthoff Qs x y = 1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) := (rfl)
+    golecBiernatWusthoff Qs x y = 1 - Real.exp (-(Qs ^ 2 / 4 * ‖x - y‖ ^ 2)) :=
+  golecBiernatWusthoffProfile_def _ _
 
 /-- The dipole S-matrix `1 - N` of the Golec-Biernat-Wüsthoff amplitude is a Gaussian in the
 dipole size `‖x - y‖`. -/
@@ -290,7 +303,7 @@ dipole size `‖x - y‖`. -/
 scatter. -/
 @[simp] lemma golecBiernatWusthoff_self (Qs : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
     golecBiernatWusthoff Qs x x = 0 := by
-  simp [golecBiernatWusthoff]
+  simp [golecBiernatWusthoff_def]
 
 /-- The dipole S-matrix `1 - N` of the Golec-Biernat-Wüsthoff amplitude is the Gaussian kernel
 `(x, y) ↦ exp (-Q_s² ‖x - y‖² / 4)` in the dipole size `‖x - y‖`; entrywise this is

@@ -6,6 +6,9 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+import Mathlib.Analysis.Calculus.DSlope
 
 /-!
 # Interval integrability and divergence of interval integrals
@@ -20,6 +23,8 @@ functions non-negative below `b`, the integral up to `b` of their sum diverges a
 falls as soon as that of one of them does, which is how the divergence of one kernel's integral
 passes to a sum of kernels. Divergence also passes to a larger integrand and is preserved
 by changing the upper limit across an interval on which the integrand is integrable.
+For a continuous complex-valued function differentiable at a point, the corresponding
+difference quotient is interval integrable, giving the local condition used in Dini inversion.
 
 ## Main results
 
@@ -31,6 +36,8 @@ by changing the upper limit across an interval on which the integrand is integra
 * `ContinuousOn.intervalIntegrable_of_Iic`: a function continuous on the half-line `Iic b` is
   interval integrable between any `a ≤ b` and `b`, the half-line form of
   `ContinuousOn.intervalIntegrable_of_Icc` used for kernels integrated up to a fixed upper limit.
+* `EpsilonEridani.intervalIntegrable_sub_div_sub_of_differentiableAt`: interval integrability of
+  the difference quotient of a continuous function at a point of differentiability.
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
@@ -95,6 +102,18 @@ theorem intervalIntegral.tendsto_integral_finsetSum_atBot_atTop {ι : Type*} {s 
 namespace EpsilonEridani
 
 open Filter
+
+/-- The difference quotient of a continuous complex-valued function at a point where it is
+real differentiable is integrable on every bounded interval. -/
+theorem intervalIntegrable_sub_div_sub_of_differentiableAt {f : ℝ → ℂ} {s : ℝ}
+    (hf : Continuous f) (hd : DifferentiableAt ℝ f s) (a b : ℝ) :
+    IntervalIntegrable (fun t : ℝ ↦ (f t - f s) / ((t - s : ℝ) : ℂ)) volume a b := by
+  have hds : Continuous (dslope f s) := by
+    rw [← continuousOn_univ, continuousOn_dslope Filter.univ_mem]
+    exact ⟨hf.continuousOn, hd⟩
+  refine (hds.intervalIntegrable a b).congr_ae (ae_restrict_of_ae ?_)
+  filter_upwards [Measure.ae_ne volume s] with t ht
+  rw [dslope_of_ne _ ht, slope_def_module, Complex.real_smul, Complex.ofReal_inv, div_eq_inv_mul]
 
 /-- Divergence of an integral as the lower limit tends to `-∞` passes to a larger integrand. -/
 theorem tendsto_integral_atBot_atTop_mono {f g : ℝ → ℝ} {μ : Measure ℝ} {b : ℝ}
