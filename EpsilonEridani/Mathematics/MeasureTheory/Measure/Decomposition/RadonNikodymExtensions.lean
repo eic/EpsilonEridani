@@ -27,7 +27,9 @@ namespace MeasureTheory.Measure
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- The real-valued density with respect to `μ` of the absolutely continuous part of `ν` on the set
-`s`, extended by zero outside `s`. Where the density is infinite its value is `0`. -/
+`s`, extended by zero outside `s`. Where the density is infinite its value is `0`, and it is `0`
+everywhere if `ν.restrict s` has no Lebesgue decomposition with respect to `μ`. There is one if both
+are σ-finite, for example. -/
 noncomputable def realDensityOn (ν μ : Measure α) (s : Set α) : α → ℝ :=
   s.indicator fun x => ((ν.restrict s).rnDeriv μ x).toReal
 

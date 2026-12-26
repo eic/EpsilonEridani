@@ -97,6 +97,8 @@ theorem val_div_eq_zero (f : Flavor) {x ξ : ℝ} (μ2 t : ℝ) (h : ¬ (0 < x �
 flavour, the momentum fraction `β` and the scale of the same type as the inclusive densities. -/
 def slice (ξ t : ℝ) : PDF.Pdf Flavor := fun f β μ2 => D.val f β μ2 ξ t
 
+theorem slice_def (ξ t : ℝ) : D.slice ξ t = fun f β μ2 => D.val f β μ2 ξ t := (rfl)
+
 @[simp]
 theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
     D.slice ξ t f β μ2 = D.val f β μ2 ξ t := (rfl)
@@ -105,8 +107,9 @@ theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
 from which the diffractive parton distributions are obtained by the change of scheme. -/
 theorem existsUnique_transform_eq_slice (ξ t : ℝ) :
     ∃! g, D.scheme.transform g = D.slice ξ t := by
+  rw [slice_def]
   obtain ⟨g, h⟩ := D.exists_transform_eq ξ t
-  exact ⟨g, h, fun g' hg' => D.scheme.transform_injective (Eq.trans hg' h.symm)⟩
+  exact ⟨g, h, fun g' hg' => D.scheme.transform_injective (hg'.trans h.symm)⟩
 
 /-- At fixed `(ξ, t)`, a family of diffractive parton distributions that is non-negative for
 `0 ≤ β ≤ 1` is a family of parton densities in `β`: the support condition is that of the

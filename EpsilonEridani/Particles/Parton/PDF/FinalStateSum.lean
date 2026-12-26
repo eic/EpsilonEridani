@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.MeasureTheory.Measure.Decomposition.Rad
 public import EpsilonEridani.Particles.FinalStateMeasure
 public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.PDF.Basic
-public import EpsilonEridani.Relativity.LightConeFraction
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightConeFraction
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.InnerSMul
 
@@ -130,7 +130,8 @@ end Integration
 
 /-- The inclusive quark density: the Lebesgue density of the absolutely continuous part of the
 inclusive spectrum on `(0, 1]`, extended by zero, with the value `0` where that density is infinite.
-It is the density of the whole spectrum on `(0, 1]` when that is σ-finite and absolutely continuous
+It is `0` if the restricted spectrum has no Lebesgue decomposition; a σ-finite one has. It is the
+density of the whole spectrum on `(0, 1]` when that is σ-finite and absolutely continuous
 (`withDensity_quarkDensity`). -/
 def quarkDensity (x : ℝ) : ℝ := (partonSpectrum P n μ p a).realDensityOn volume (Ioc 0 1) x
 

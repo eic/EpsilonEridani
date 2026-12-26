@@ -30,14 +30,16 @@ open Lorentz.Vector
 
 /-- The fraction of the light-cone momentum `P·n` of a target of momentum `P` that is not carried by
 a system of momentum `p`. -/
-def lightConeFractionLost (P n p : Lorentz.Vector) : ℝ := ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ
+def lightConeFractionLost {d : ℕ} (P n p : Lorentz.Vector d) : ℝ := ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ
 
-theorem lightConeFractionLost_def (P n p : Lorentz.Vector) :
+variable {d : ℕ}
+
+theorem lightConeFractionLost_def (P n p : Lorentz.Vector d) :
     lightConeFractionLost P n p = ⟪P - p, n⟫ₘ / ⟪P, n⟫ₘ := (rfl)
 
 /-- The missing fraction is continuous in the momentum. -/
 @[fun_prop]
-theorem continuous_lightConeFractionLost (P n : Lorentz.Vector) :
+theorem continuous_lightConeFractionLost (P n : Lorentz.Vector d) :
     Continuous (lightConeFractionLost P n) := by
   have h : lightConeFractionLost P n = fun p => ⟪n, P - p⟫ₘ / ⟪P, n⟫ₘ := by
     ext p
@@ -47,15 +49,16 @@ theorem continuous_lightConeFractionLost (P n : Lorentz.Vector) :
 
 /-- The missing fraction is measurable in the momentum, for the Borel σ-algebra. -/
 @[fun_prop]
-theorem measurable_lightConeFractionLost (P n : Lorentz.Vector) :
-    @Measurable Lorentz.Vector ℝ (borel Lorentz.Vector) inferInstance (lightConeFractionLost P n) :=
+theorem measurable_lightConeFractionLost (P n : Lorentz.Vector d) :
+    @Measurable (Lorentz.Vector d) ℝ (borel (Lorentz.Vector d)) inferInstance
+      (lightConeFractionLost P n) :=
   (continuous_lightConeFractionLost P n).borel_measurable
 
-variable {P n : Lorentz.Vector}
+variable {P n : Lorentz.Vector d}
 
 /-- A further system of momentum `r` in the final state lowers the fraction lost by its own
 fraction. -/
-theorem lightConeFractionLost_add (P n p r : Lorentz.Vector) :
+theorem lightConeFractionLost_add (P n p r : Lorentz.Vector d) :
     lightConeFractionLost P n (p + r) = lightConeFractionLost P n p - ⟪r, n⟫ₘ / ⟪P, n⟫ₘ := by
   rw [lightConeFractionLost_def, lightConeFractionLost_def, ← sub_div, ← sub_sub, map_sub _ (P - p),
     sub_apply]
@@ -67,19 +70,20 @@ theorem lightConeFractionLost_zero (h : ⟪P, n⟫ₘ ≠ 0) : lightConeFraction
 
 /-- A final state with the momentum of the target loses nothing. -/
 @[simp]
-theorem lightConeFractionLost_self (P n : Lorentz.Vector) : lightConeFractionLost P n P = 0 := by
+theorem lightConeFractionLost_self (P n : Lorentz.Vector d) :
+    lightConeFractionLost P n P = 0 := by
   simp [lightConeFractionLost_def]
 
 /-- A system with future causal momentum leaves at most the whole momentum of the target. -/
 theorem lightConeFractionLost_le_one (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    {p : Lorentz.Vector} (hp : causallyFollows 0 p) : lightConeFractionLost P n p ≤ 1 := by
+    {p : Lorentz.Vector d} (hp : causallyFollows 0 p) : lightConeFractionLost P n p ≤ 1 := by
   rw [lightConeFractionLost_def, div_le_one hP]
   simpa using minkowskiProduct_nonneg_of_causallyFollows hp hn
 
 /-- Adding a system with future causal momentum to `p'` lowers the fraction lost. For the complete
 final state `p` and the target-like system `p'` this is `x ≤ ξ`. -/
 theorem lightConeFractionLost_le_of_causallyFollows (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    {p p' : Lorentz.Vector} (h : causallyFollows p' p) :
+    {p p' : Lorentz.Vector d} (h : causallyFollows p' p) :
     lightConeFractionLost P n p ≤ lightConeFractionLost P n p' := by
   rw [lightConeFractionLost_def, lightConeFractionLost_def]
   refine div_le_div_of_nonneg_right ?_ hP.le

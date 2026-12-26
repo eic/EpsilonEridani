@@ -22,7 +22,8 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- The restriction to a null-measurable set of a measure with a density is the restricted measure
-with the same density. Mathlib has this for measurable sets. -/
+with the same density, for any measure `μ`. Mathlib has this for measurable sets
+(`restrict_withDensity`) and, when `μ` is s-finite, for all sets (`restrict_withDensity'`). -/
 theorem restrict_withDensity₀ {s : Set α} (hs : NullMeasurableSet s μ) (f : α → ℝ≥0∞) :
     (μ.withDensity f).restrict s = (μ.restrict s).withDensity f := by
   have h := hs.toMeasurable_ae_eq

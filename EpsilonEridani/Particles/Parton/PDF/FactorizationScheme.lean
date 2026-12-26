@@ -111,9 +111,7 @@ theorem transform_smul {c : ℝ} (hc : 0 < c) (f : Pdf Flavor) :
     Z.transform (c • f) = c • Z.transform f := by
   ext i x μ2
   simp only [transform_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [convolve_def, convolve_def, ← Z.kernel_smul i j μ2 c hc, ← mellinTestFunction_smul]
-  rfl
+  exact Finset.sum_congr rfl fun j _ => convolve_smul_right (Z.kernel_smul i j μ2 c hc) _ x
 
 @[simp]
 theorem transform_zero : Z.transform 0 = 0 := by
@@ -159,9 +157,7 @@ theorem IsAdditiveOn.transform_add {S : Set (Pdf Flavor)} (h : Z.IsAdditiveOn S)
   simp only [Pi.add_apply, transform_apply, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
   obtain ⟨V, hV, hmem⟩ := h i j μ2
-  simp only [convolve_def]
-  rw [← hV _ (hmem f hf x) _ (hmem g hg x), ← mellinTestFunction_add]
-  rfl
+  exact convolve_add_right hV (hmem f hf x) (hmem g hg x)
 
 /-- The kernel `Z` is a finite renormalisation of the class `S` of densities: it is additive on
 `S`, and the action of another kernel, additive on the renormalised densities, undoes it. -/
