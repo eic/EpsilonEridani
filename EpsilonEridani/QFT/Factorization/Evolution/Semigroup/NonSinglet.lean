@@ -140,7 +140,7 @@ theorem toDensitySpace_mem_graph_generator_nonSingletSemigroup {f : ℝ → ℝ}
   rw [mellinDisL_toDensitySpace, mellinDisL_toDensitySpace,
     (pqq c).mellinDis_convolve_pairing (hr hN) (hf.of_re_le_re (by simp [hN]))
       (.inr (integrableOn_plusConvolveIntegrand_of_re_le_re hint (by simp [hN]))),
-    mellinDis_pqq_regular_add_eq_gammaQQ c (by linarith)]
+    gammaQQ_eq_complexMoment c (by linarith)]
 
 /-- **The generator on densities with a power singularity.** A density `f x = x ^ (-α) g x` on
 `(0, 1]`, with `g` Lipschitz and `α < σ`, lies in the domain of the generator of the non-singlet

@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
 public import EpsilonEridani.Particles.OnShellPair
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+public import Mathlib.Analysis.Complex.Exponential
 import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
@@ -111,7 +112,7 @@ namespace Parton
 namespace GPD
 
 open Lorentz Lorentz.Vector
-open scoped InnerProductSpace
+open scoped InnerProductSpace ComplexConjugate
 
 /-- The minimal momentum transfer `t₀(ξ) = -4 ξ² M² / (1 - ξ²)` of an elastic transition of a
 hadron of mass `M` at skewness `ξ`. For `|ξ| < 1` and in at least two spatial dimensions it is
@@ -299,6 +300,10 @@ lemma skewness_eq_div :
   simp only [skewness_def, minkowskiProduct_n_avgMomentum_eq, delta_def, map_sub, neg_sub,
     mul_div_cancel₀ _ (two_ne_zero (α := ℝ))]
 
+/-- Forward kinematics have zero skewness. -/
+lemma skewness_eq_zero_of_p_eq_pPrime (h : K.p = K.pPrime) : K.skewness = 0 := by
+  rw [skewness_eq_div, h, sub_self, zero_div]
+
 /-- The incoming plus-momentum is `p⁺ = (1 + ξ) P⁺`. -/
 lemma minkowskiProduct_n_p_eq : ⟪K.n, K.p⟫ₘ = (1 + K.skewness) * ⟪K.n, K.avgMomentum⟫ₘ := by
   have h : ⟪K.n, K.p⟫ₘ + ⟪K.n, K.pPrime⟫ₘ ≠ 0 :=
@@ -341,6 +346,19 @@ lemma minkowskiProduct_normalizedLightConeDirection_pPrime_eq :
 lemma minkowskiProduct_pPrime_normalizedLightConeDirection_eq :
     ⟪K.pPrime, K.normalizedLightConeDirection⟫ₘ = 1 - K.skewness :=
   (minkowskiProduct_symm _ _).trans K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
+
+/-- The relative phase of the outgoing and incoming states under a translation by half the
+light-cone separation `s n̂` is `exp(i ξ s)`. -/
+lemma conj_exp_pPrime_mul_exp_p (s : ℝ) :
+    conj (Complex.exp (↑⟪K.pPrime, (s / 2) • K.normalizedLightConeDirection⟫ₘ * Complex.I)) *
+      Complex.exp (↑⟪K.p, (s / 2) • K.normalizedLightConeDirection⟫ₘ * Complex.I) =
+      Complex.exp (↑(K.skewness * s) * Complex.I) := by
+  rw [← Complex.exp_conj, ← Complex.exp_add]
+  simp only [map_smul, smul_eq_mul, K.minkowskiProduct_pPrime_normalizedLightConeDirection_eq,
+    K.minkowskiProduct_p_normalizedLightConeDirection_eq, map_mul, Complex.conj_ofReal,
+    Complex.conj_I]
+  push_cast
+  ring_nf
 
 /-- Positivity of both plus-momenta bounds the skewness: `|ξ| < 1`. -/
 lemma abs_skewness_lt_one : |K.skewness| < 1 := by

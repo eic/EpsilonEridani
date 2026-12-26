@@ -103,8 +103,9 @@ end QuarkSpinor
 
 open HigherTwist.QuarkSpinor
 
-variable {G C : Type*} [Group G] [NormedAddCommGroup C] [NormedSpace ℂ C]
-  (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* (C →L[ℂ] C)) (m : ℝ)
+variable {G C F : Type*} [Group G] [NormedAddCommGroup C] [NormedSpace ℂ C]
+  [Monoid F] [FunLike F C C]
+  (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* F) (m : ℝ)
   (ψ : Lorentz.Vector → QuarkSpinor C)
 
 /-- The classical quark Dirac equation `i /D ψ = m ψ` at `x`. The real-linear differential
@@ -182,6 +183,7 @@ theorem badComponentSource_goodComponent :
   simp only [badComponentSource_apply, goodComponent_apply, LinearMap.comp_assoc,
     ← Module.End.mul_eq_comp, mul_assoc, L.gammaMatrix_nMinus_mul_goodProjector]
 
+variable [ZeroHomClass F C C] in
 /-- A purely bad field contributes no source. -/
 @[simp]
 theorem badComponentSource_badComponent :
@@ -201,6 +203,7 @@ theorem badComponentSource_comp_badProjector (x : Lorentz.Vector) (ℓ : Module.
     (L.commute_badProjector_gammaMatrix_of_mem_transverse
       (L.isProj_transverseProj.map_mem _)).left_comm, L.badProjector_mul_gammaMatrix_nMinus]
 
+variable [ZeroHomClass F C C] in
 /-- The good projection of the source vanishes. -/
 @[simp]
 theorem badComponentSource_comp_goodProjector (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
@@ -254,6 +257,8 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vecto
   rw [inv_smul_eq_iff₀ (mul_ne_zero two_ne_zero Complex.I_ne_zero)]
   module
 
+variable [ContinuousLinearMapClass F ℂ C C] [IsMulApplyEqComp F]
+
 variable (L) in
 /-- After parallel transport to a common base point, the covariant constraint is an
 ordinary derivative in the light-cone parameter. -/
@@ -264,13 +269,18 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent {x : Lorentz.Vector} {t
       (ρ (W x (x + t • L.nMinus)) (badComponentSource L W ρ m ψ (x + t • L.nMinus) ℓ)) t := by
   -- Move the local derivative from zero to t, then compose the two collinear links.
   have hd := h.hasDerivAt_badComponent_zero L ℓ
-  have ht := ((ρ (W x (x + t • L.nMinus))).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
+  let R : C →L[ℂ] C :=
+    ⟨LinearMap.ofClass (ρ (W x (x + t • L.nMinus))), map_continuous (ρ (W x (x + t • L.nMinus)))⟩
+  have hR (z : C) : R z = ρ (W x (x + t • L.nMinus)) z := rfl
+  have ht := (R.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     (HasDerivAt.comp_sub_const t t (by simpa only [sub_self] using hd))
   have he (s : ℝ) : x + t • L.nMinus + (s - t) • L.nMinus = x + s • L.nMinus := by
     module
-  simp only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', he,
+  simp only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', hR, he,
     W.map_apply_map_apply_add_smul ρ] at ht
   exact ht
+
+variable [IsOneApplyEqSelf F]
 
 /-- Equal sources on the null segment and equal initial bad components determine equal
 bad components at the endpoint. No integrability assumption is needed. -/

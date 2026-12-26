@@ -36,7 +36,10 @@ and under a Lorentz transformation `Λ` of the pair, `P`, `Δ` and `t` transform
 (`tMom_eq_of_smul`). The transfer vanishes exactly in the forward direction `p = p'`
 (`delta_eq_zero_iff`), where the average momentum is the momentum itself
 (`avgMomentum_eq_p_of_p_eq_pPrime`).
-Exchanging the momenta (`swap`) preserves `P` and `t` and negates `Δ`.
+Exchanging the momenta (`swap`) preserves `P` and `t` and negates `Δ`. Reflecting both momenta in
+the hyperplane orthogonal to a vector `e` (`reflect`) reflects `P` and `Δ` and preserves `t`
+(`tMom_reflect`). A reflection orthogonal to `P` and `Δ` fixes the pair (`reflect_eq_self`), and
+the one in a non-null `Δ` exchanges the momenta (`reflect_delta`).
 
 ## References
 
@@ -231,6 +234,67 @@ same `t`. -/
 lemma tMom_eq_of_smul {K' : OnShellPair d M} {Λ : LorentzGroup d}
     (hp : K'.p = Λ • K.p) (hp' : K'.pPrime = Λ • K.pPrime) : K'.tMom = K.tMom := by
   rw [tMom_def, tMom_def, K.delta_eq_of_smul hp hp', minkowskiProduct_invariant]
+
+/-! ### Reflections of the pair -/
+
+section Reflection
+
+local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := d))
+
+/-- The reflection of the pair in the hyperplane orthogonal to a vector `e`: both momenta are
+reflected. For a null `e` it is the pair itself. -/
+def reflect (e : Vector d) : OnShellPair d M where
+  p := LinearMap.BilinForm.reflection η e K.p
+  pPrime := LinearMap.BilinForm.reflection η e K.pPrime
+  minkowskiProduct_p_self := by
+    rw [minkowskiProduct_reflection_reflection, K.minkowskiProduct_p_self]
+  minkowskiProduct_pPrime_self := by
+    rw [minkowskiProduct_reflection_reflection, K.minkowskiProduct_pPrime_self]
+
+variable (e : Vector d)
+
+@[simp] lemma p_reflect : (K.reflect e).p = LinearMap.BilinForm.reflection η e K.p := (rfl)
+
+@[simp]
+lemma pPrime_reflect : (K.reflect e).pPrime = LinearMap.BilinForm.reflection η e K.pPrime := (rfl)
+
+/-- Reflecting twice in the same vector gives back the pair. -/
+@[simp] lemma reflect_reflect : (K.reflect e).reflect e = K := by ext1 <;> simp
+
+/-- Reflecting the pair commutes with exchanging its momenta. -/
+@[simp] lemma swap_reflect : (K.reflect e).swap = K.swap.reflect e := (rfl)
+
+@[simp]
+lemma avgMomentum_reflect :
+    (K.reflect e).avgMomentum = LinearMap.BilinForm.reflection η e K.avgMomentum := by
+  simp only [avgMomentum_def, p_reflect, pPrime_reflect, map_smul, map_add]
+
+@[simp] lemma delta_reflect : (K.reflect e).delta = LinearMap.BilinForm.reflection η e K.delta := by
+  simp only [delta_def, p_reflect, pPrime_reflect, map_sub]
+
+/-- A reflection preserves the invariant momentum transfer. -/
+@[simp] lemma tMom_reflect : (K.reflect e).tMom = K.tMom := by
+  rw [tMom_def, tMom_def, delta_reflect, minkowskiProduct_reflection_reflection]
+
+variable {e}
+
+/-- A reflection orthogonal to the average momentum and to the transfer fixes the pair. -/
+lemma reflect_eq_self (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, e⟫ₘ = 0) :
+    K.reflect e = K := by
+  have hp := K.minkowskiProduct_p_eq_zero_of_spectator hPe hΔe
+  have hp' := K.minkowskiProduct_pPrime_eq_zero_of_spectator hPe hΔe
+  rw [minkowskiProduct_symm] at hp hp'
+  exact OnShellPair.ext (reflection_apply_of_orthogonal hp) (reflection_apply_of_orthogonal hp')
+
+/-- When the transfer `Δ` is not null, the reflection in it exchanges the two momenta. -/
+lemma reflect_delta (hΔ : ⟪K.delta, K.delta⟫ₘ ≠ 0) : K.reflect K.delta = K.swap := by
+  have h := K.minkowskiProduct_p_self_eq_minkowskiProduct_pPrime_self.symm
+  rw [delta_def] at hΔ
+  refine OnShellPair.ext ?_ ?_
+  · rw [p_reflect, delta_def, p_swap, reflection_sub_apply_right h hΔ]
+  · rw [pPrime_reflect, delta_def, pPrime_swap, reflection_sub_apply_left h hΔ]
+
+end Reflection
 
 end OnShellPair
 
