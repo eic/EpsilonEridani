@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -39,8 +40,6 @@ object.
   `⟨[K]₊, φ⟩` converges when `K z * (1 - z)` is integrable on `(0, 1]`, `φ` is
   a.e.-strongly-measurable there, and `φ z - φ 1 = O(1 - z)` uniformly for almost every
   `z ∈ (0, 1]`.
-* `MeasureTheory.AEStronglyMeasurable.of_mul_one_sub`: `K` is a.e.-strongly-measurable wherever
-  `K z * (1 - z)` is.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
 * `EpsilonEridani.intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith`,
@@ -141,16 +140,6 @@ private theorem ae_norm_plusFunctional_integrand_le {K φ : ℝ → ℝ} {L : �
   have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
   simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg h1z]
   nlinarith [mul_le_mul_of_nonneg_left hφz (abs_nonneg (K z))]
-
-/-- If `K z * (1 - z)` is almost everywhere strongly measurable on a set, so is `K`: the weight
-vanishes only at `z = 1`. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.of_mul_one_sub {K : ℝ → ℝ} {s : Set ℝ}
-    (hK : AEStronglyMeasurable (fun z => K z * (1 - z)) (volume.restrict s)) :
-    AEStronglyMeasurable K (volume.restrict s) := by
-  refine (aestronglyMeasurable_fun_smul_iff₀ (c := fun z : ℝ => 1 - z) (by fun_prop) ?_).1
-    (by simpa only [smul_eq_mul, mul_comm] using hK)
-  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-  exact sub_ne_zero.2 hz.symm
 
 /-- **Convergence of the plus functional.** If `K z * (1 - z)` is integrable on `(0, 1]`,
 `φ` is a.e.-strongly-measurable there, and the test function satisfies `|φ z - φ 1| ≤ L * (1 - z)`

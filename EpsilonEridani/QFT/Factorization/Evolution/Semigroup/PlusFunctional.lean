@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Semigroups.CommutingLimit
 public import EpsilonEridani.QFT.Factorization.Convolution.DensitySpace
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
