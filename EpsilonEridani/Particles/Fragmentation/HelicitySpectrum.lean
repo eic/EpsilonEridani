@@ -48,7 +48,8 @@ At almost every `z` it is positive semidefinite
 (`FragCorrelator.ae_posSemidef_of_setIntegral_eq_helicityFractionMatrix`), by the matrix analogue
 `MeasureTheory.ae_posSemidef_of_forall_setIntegral_posSemidef` of the recovery of the sign of a
 function from its set integrals. Its diagonal entries are almost everywhere the collinear densities
-of the single helicity amplitudes (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
+of the single helicity amplitudes
+(`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq_helicityFractionMatrix`).
 The existence of the density, that is the absolute continuity of the matrix-valued spectrum, is an
 analytic hypothesis. On the diagonal it implies the absolute continuity of the fraction spectrum
 that the integral formulas for `FragCorrelator.collinearDensity` assume
@@ -165,28 +166,16 @@ theorem ae_posSemidef_of_setIntegral_eq_helicityFractionMatrix [Countable ι]
 amplitudes.** If `ρ` is a density on `(0, 1]` of the helicity matrices of the final-state sum at the
 diagonal entry `(a, a)`, then that entry agrees almost everywhere on `(0, 1]` with
 `collinearDensity` of the amplitude `A a`. -/
-theorem ae_eq_collinearDensity_of_setIntegral_eq (hr : Measurable fun x => K.frequency (r x))
-    (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a : ι} (ha : MemLp (A a K 0) 2 μ)
-    {ρ : ℝ → Matrix ι ι ℂ} (hρ : IntegrableOn (fun z => ρ z a a) (Ioc 0 1))
+theorem ae_eq_collinearDensity_of_setIntegral_eq_helicityFractionMatrix
+    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x)) {a : ι}
+    (ha : MemLp (A a K 0) 2 μ) {ρ : ℝ → Matrix ι ι ℂ}
+    (hρ : IntegrableOn (fun z => ρ z a a) (Ioc 0 1))
     (hdens : ∀ t, MeasurableSet t →
       ∫ z in t ∩ Ioc 0 1, ρ z a a = K.helicityFractionMatrix μ r A t a a) :
     (fun z => ρ z a a) =ᵐ[volume.restrict (Ioc 0 1)]
-      fun z => (K.collinearDensity μ r (A a) z : ℂ) := by
-  have hw := K.aemeasurable_stateWeight μ (A a) ha.aestronglyMeasurable
-  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r (A a) hr ha
-  have hac : K.fractionMeasure μ r (A a) ≪ volume.restrict (Ioc (0 : ℝ) 1) :=
-    K.fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero μ r (A a) hr hX ha
-      fun t ht hvol => by
-        rw [← Complex.ofReal_eq_zero, ← helicityFractionMatrix_apply_self, ← hdens t ht,
-          setIntegral_measure_zero _ hvol]
-  have hD : IntegrableOn (K.collinearDensity μ r (A a)) (Ioc 0 1) := by
-    simpa using (K.integrableOn_collinearDensity_smul_iff μ r (A a) hr hw hac
-      (f := fun _ => (1 : ℝ)) aestronglyMeasurable_const).2
-      (by simpa [mul_comm] using
-        K.integrable_fraction_pow_smul μ r hr hX ha.norm.integrable_sq 3)
-  refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hρ hD.ofReal fun t ht _ => ?_
-  rw [Measure.restrict_restrict ht, hdens t ht, helicityFractionMatrix_apply_self,
-    integral_complex_ofReal, K.setIntegral_inter_collinearDensity μ r (A a) hr hw hac ht]
+      fun z => (K.collinearDensity μ r (A a) z : ℂ) :=
+  K.ae_eq_collinearDensity_of_setIntegral_eq μ r (A a) hr hX ha hρ fun t ht =>
+    (hdens t ht).trans (K.helicityFractionMatrix_apply_self μ r A t a)
 
 end FragCorrelator
 end EpsilonEridani.Particles.Fragmentation

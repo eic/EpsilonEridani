@@ -25,6 +25,8 @@ The pushforward to `z` already includes the Jacobian `1 / z²`. Thus the colline
 Absolute continuity and σ-finiteness of the frequency spectrum are analytic hypotheses.
 The Fourier formula `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation`
 uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
+Any density on `(0, 1]` of the `z ^ 3`-weighted final-state sums is almost everywhere the collinear
+density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
 The operator-level transverse reduction and renormalization are inputs to the quark application.
 
 See Metz and Vossen, *Parton fragmentation functions*, Prog. Part. Nucl. Phys. 91 (2016)
@@ -227,6 +229,32 @@ theorem setIntegral_inter_collinearDensity {t : Set ℝ} (ht : MeasurableSet t) 
         by_cases hx : K.fraction (r x) ∈ t <;> simp [hx]
 
 end Integration
+
+/-- **A density of the final-state sums is the collinear density.** For a square-integrable
+amplitude, a function `f` on `(0, 1]` whose integral over `t ∩ (0, 1]` is the `z ^ 3`-weighted
+final-state sum over the states with fraction in `t`, for every measurable `t`, agrees almost
+everywhere on `(0, 1]` with `collinearDensity`. The function may be real or complex. -/
+theorem ae_eq_collinearDensity_of_setIntegral_eq {𝕜 : Type*} [RCLike 𝕜]
+    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    (hA : MemLp (A K 0) 2 μ) {f : ℝ → 𝕜} (hf : IntegrableOn f (Ioc 0 1))
+    (hdens : ∀ t, MeasurableSet t → ∫ z in t ∩ Ioc (0 : ℝ) 1, f z =
+      ((∫ x in (fun x => K.fraction (r x)) ⁻¹' t,
+        ‖A K 0 x‖ ^ 2 * K.fraction (r x) ^ 3 ∂μ : ℝ) : 𝕜)) :
+    f =ᵐ[volume.restrict (Ioc (0 : ℝ) 1)] fun z => (K.collinearDensity μ r A z : 𝕜) := by
+  have hw := K.aemeasurable_stateWeight μ A hA.aestronglyMeasurable
+  have := K.isFiniteMeasure_fractionMeasure_of_memLp μ r A hr hA
+  have hac : K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) :=
+    K.fractionMeasure_absolutelyContinuous_of_setIntegral_eq_zero μ r A hr hX hA
+      fun t ht hvol => by
+        rw [← RCLike.ofReal_eq_zero (K := 𝕜), ← hdens t ht, setIntegral_measure_zero _ hvol]
+  have hD : IntegrableOn (K.collinearDensity μ r A) (Ioc 0 1) := by
+    simpa using (K.integrableOn_collinearDensity_smul_iff μ r A hr hw hac
+      (f := fun _ => (1 : ℝ)) aestronglyMeasurable_const).2
+      (by simpa [mul_comm] using
+        K.integrable_fraction_pow_smul μ r hr hX hA.norm.integrable_sq 3)
+  refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ hf hD.ofReal fun t ht _ => ?_
+  rw [Measure.restrict_restrict ht, hdens t ht, integral_ofReal,
+    K.setIntegral_inter_collinearDensity μ r A hr hw hac ht]
 
 /-- The `n`-th moment of a collinear fragmentation family is the final-state sum weighted
 by the `(n + 3)`-rd power of the observed fraction. -/
