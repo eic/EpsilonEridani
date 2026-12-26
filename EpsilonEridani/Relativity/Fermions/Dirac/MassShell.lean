@@ -315,9 +315,7 @@ theorem trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator
 @[simp]
 theorem trace_diracMassShellNumerator (p : Vector 3) (m : ℝ) :
     trace (diracMassShellNumerator p m) = 4 * (m : ℂ) := by
-  rw [diracMassShellNumerator_def, trace_add, trace_diracSlash, trace_smul, trace_one,
-    Fintype.card_fin, zero_add, smul_eq_mul, mul_comm]
-  norm_num
+  simp [diracMassShellNumerator_def, trace_diracSlash, mul_comm]
 
 /-- The trace of the product of two Dirac numerators,
 `tr((/p' + m')(/p + m)) = 4 (p'·p + m'm)`. -/

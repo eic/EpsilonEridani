@@ -10,7 +10,6 @@ public import Mathlib.Algebra.CharZero.Defs
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RingTheory.Idempotents.SquareRootOne
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Matrices commuting with an anticommuting pair of involutions
@@ -37,14 +36,12 @@ theorem IsIdempotentElem.exists_mul_eq_smul_of_trace_eq_two [CharZero K] [Decida
     (he : IsIdempotentElem e) (ht : e.trace = 2) {a b A : Matrix n n K} (ha : a * a = 1)
     (hb : b * b = 1) (hab : a * b = -(b * a)) (hea : Commute e a) (heb : Commute e b)
     (hAe : Commute A e) (hAa : Commute A a) (hAb : Commute A b) : ∃ c : K, A * e = c • e := by
-  have hba : b * a = -(a * b) := by rw [hab, neg_neg]
   have htr : (e * a).trace = 0 := by
-    refine self_eq_neg.mp ?_
-    calc (e * a).trace = (e * a * b * b).trace := by rw [mul_assoc _ b b, hb, mul_one]
-      _ = (b * e * a * b).trace := by rw [trace_mul_comm]; simp only [mul_assoc]
-      _ = (e * (b * a) * b).trace := by rw [← heb.eq, mul_assoc e b a]
-      _ = (-(e * a * (b * b))).trace := by rw [hba]; noncomm_ring
-      _ = -(e * a).trace := by rw [hb, mul_one, trace_neg]
+    -- conjugation by `b` changes the sign of `e a`
+    have h := trace_mul_comm (e * a * b) b
+    rw [mul_assoc _ b b, hb, mul_one, mul_assoc e, hab, mul_neg, mul_neg, ← mul_assoc e, heb.eq,
+      mul_assoc b e, ← mul_assoc b, hb, one_mul, trace_neg] at h
+    exact self_eq_neg.mp h
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   -- `f = e (1 + a) / 2` projects on the vectors of the image of `e` with `a = 1`
   have hep : Commute e (TauCeti.halfOneAdd K a) := (TauCeti.commute_halfOneAdd K hea.symm).symm

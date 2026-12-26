@@ -118,18 +118,13 @@ theorem HasEnergyMomentumSymmetries.congr
     rw [h K v w ψ' ψ hψ' hψ, h K w v ψ' ψ hψ' hψ, hΓ.symm K v w ψ' ψ hψ' hψ]
   reflect K e he v w ψ' ψ hψ' hψ := by
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.reflect K e he v w ψ' ψ hψ' hψ]
-    refine h (K.reflect e he) _ _ _ _ ?_ ?_
-    · rw [toOnShellPair_reflect, pPrime_reflect]
-      exact diracSlash_reflection_mulVec_diracReflection_mulVec he.ne hψ'
-    · rw [toOnShellPair_reflect, p_reflect]
-      exact diracSlash_reflection_mulVec_diracReflection_mulVec he.ne hψ
+    refine h (K.reflect e he) _ _ _ _ ?_ ?_ <;>
+      simp only [toOnShellPair_reflect, pPrime_reflect, p_reflect]
+    exacts [diracSlash_reflection_mulVec_diracReflection_mulVec he.ne hψ',
+      diracSlash_reflection_mulVec_diracReflection_mulVec he.ne hψ]
   hermitian K v w ψ' ψ hψ' hψ := by
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.hermitian K v w ψ' ψ hψ' hψ]
-    refine h K.swap v w ψ ψ' ?_ ?_
-    · rw [toOnShellPair_swap, pPrime_swap]
-      exact hψ
-    · rw [toOnShellPair_swap, p_swap]
-      exact hψ'
+    exact h K.swap v w ψ ψ' (by simpa using hψ) (by simpa using hψ')
   spaceTimeReflection K v w ψ' ψ hψ' hψ := by
     rw [h K v w ψ' ψ hψ' hψ, ← hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ]
     exact h K v w _ _ (diracSlash_mulVec_spaceTimeReflectionSpinor hψ')
@@ -140,12 +135,8 @@ theorem HasEnergyMomentumSymmetries.congr
 /-- For a spin-half target the zero vertex has the symmetries. -/
 theorem hasEnergyMomentumSymmetries_zero (hT : T.twiceSpin = 1) :
     HasEnergyMomentumSymmetries
-      (0 : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) where
-  twiceSpin_eq_one := hT
-  symm K v w ψ' ψ _ _ := by simp
-  reflect K e he v w ψ' ψ _ _ := by simp
-  hermitian K v w ψ' ψ _ _ := by simp
-  spaceTimeReflection K v w ψ' ψ _ _ := by simp
+      (0 : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) :=
+  ⟨hT, by simp, by simp, by simp, by simp⟩
 
 namespace HasEnergyMomentumSymmetries
 
@@ -155,45 +146,36 @@ variable {Γ Γ' : ElasticKinematics T 3 → Vector 3 →ₗ[ℝ] Vector 3 →�
 theorem add (hΓ : HasEnergyMomentumSymmetries Γ) (hΓ' : HasEnergyMomentumSymmetries Γ') :
     HasEnergyMomentumSymmetries (Γ + Γ') where
   twiceSpin_eq_one := hΓ.twiceSpin_eq_one
-  symm K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add,
-      hΓ.symm K v w ψ' ψ hψ' hψ, hΓ'.symm K v w ψ' ψ hψ' hψ]
-  reflect K e he v w ψ' ψ hψ' hψ := by
+  symm K v w ψ' ψ h' h := by
+    simp [diracBilinear_add, hΓ.symm K v w ψ' ψ h' h, hΓ'.symm K v w ψ' ψ h' h]
+  reflect K e he v w ψ' ψ h' h := by
     simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add, mul_add,
-      hΓ.reflect K e he v w ψ' ψ hψ' hψ, hΓ'.reflect K e he v w ψ' ψ hψ' hψ]
-  hermitian K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add, star_add,
-      hΓ.hermitian K v w ψ' ψ hψ' hψ, hΓ'.hermitian K v w ψ' ψ hψ' hψ]
-  spaceTimeReflection K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.add_apply, LinearMap.add_apply, diracBilinear_add, star_add,
-      hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ, hΓ'.spaceTimeReflection K v w ψ' ψ hψ' hψ]
+      hΓ.reflect K e he v w ψ' ψ h' h, hΓ'.reflect K e he v w ψ' ψ h' h]
+  hermitian K v w ψ' ψ h' h := by
+    simp [diracBilinear_add, hΓ.hermitian K v w ψ' ψ h' h, hΓ'.hermitian K v w ψ' ψ h' h]
+  spaceTimeReflection K v w ψ' ψ h' h := by
+    simp [diracBilinear_add, hΓ.spaceTimeReflection K v w ψ' ψ h' h,
+      hΓ'.spaceTimeReflection K v w ψ' ψ h' h]
 
 /-- A real multiple of a vertex with the symmetries has the symmetries. The factor has to be real:
 hermiticity and the space-time reflection are conjugate-linear conditions. -/
 theorem smul (hΓ : HasEnergyMomentumSymmetries Γ) (c : ℝ) :
     HasEnergyMomentumSymmetries (c • Γ) where
   twiceSpin_eq_one := hΓ.twiceSpin_eq_one
-  symm K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.symm K v w ψ' ψ hψ' hψ]
-  reflect K e he v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.reflect K e he v w ψ' ψ hψ' hψ, mul_left_comm]
-  hermitian K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.hermitian K v w ψ' ψ hψ' hψ, star_mul', Complex.star_def, Complex.conj_ofReal]
-  spaceTimeReflection K v w ψ' ψ hψ' hψ := by
-    simp only [Pi.smul_apply, LinearMap.smul_apply, ← Complex.coe_smul, diracBilinear_smul,
-      hΓ.spaceTimeReflection K v w ψ' ψ hψ' hψ, star_mul', Complex.star_def, Complex.conj_ofReal]
-
-/-- The negative of a vertex with the symmetries has the symmetries. -/
-theorem neg (hΓ : HasEnergyMomentumSymmetries Γ) : HasEnergyMomentumSymmetries (-Γ) :=
-  (hΓ.smul (-1)).congr fun K v w ψ' ψ _ _ => by simp
+  symm K v w ψ' ψ h' h := by
+    simp [← Complex.coe_smul, diracBilinear_smul, hΓ.symm K v w ψ' ψ h' h]
+  reflect K e he v w ψ' ψ h' h := by
+    simpa [← Complex.coe_smul, diracBilinear_smul, mul_left_comm] using
+      congr((c : ℂ) * $(hΓ.reflect K e he v w ψ' ψ h' h))
+  hermitian K v w ψ' ψ h' h := by
+    simp [← Complex.coe_smul, diracBilinear_smul, hΓ.hermitian K v w ψ' ψ h' h]
+  spaceTimeReflection K v w ψ' ψ h' h := by
+    simp [← Complex.coe_smul, diracBilinear_smul, hΓ.spaceTimeReflection K v w ψ' ψ h' h]
 
 /-- The difference of two vertices with the symmetries has the symmetries. -/
 theorem sub (hΓ : HasEnergyMomentumSymmetries Γ) (hΓ' : HasEnergyMomentumSymmetries Γ') :
     HasEnergyMomentumSymmetries (Γ - Γ') :=
-  (hΓ.add hΓ'.neg).congr fun K v w ψ' ψ _ _ => by simp [sub_eq_add_neg]
+  (hΓ.add (hΓ'.smul (-1))).congr fun K v w ψ' ψ _ _ => by simp [sub_eq_add_neg]
 
 /-- For a spin-half target the sum over a finite set of parts has the symmetries when each part
 does. The spin is a separate hypothesis because the set may be empty. -/
@@ -209,9 +191,6 @@ section Transition
 
 variable (K : ElasticKinematics T 3)
 
-local notation "N'" => diracMassShellNumerator K.pPrime T.mass
-local notation "N" => diracMassShellNumerator K.p T.mass
-
 /-! ### The decomposition is covariant -/
 
 /-- Reflection covariance of the decomposition. -/
@@ -221,17 +200,12 @@ theorem diracReflection_mul_formFactorVertex_mul_diracReflection {e : Vector 3}
         diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • formFactorVertex K A B C Cbar v w := by
   have hU (a : Vector 3) : diracReflection e * slash (ρ e a) = slash a * diracReflection e := by
     rw [diracReflection_mul_diracSlash he.ne, LinearMap.BilinForm.reflection_reflection_apply]
-  have hs (a : Vector 3) : diracReflection e * slash (ρ e a) * diracReflection e =
-      (-(⟪e, e⟫ₘ : ℂ)) • slash a := by
-    rw [diracReflection_mul_diracSlash_mul_diracReflection he.ne,
-      LinearMap.BilinForm.reflection_reflection_apply]
-  have hss (a b : Vector 3) : diracReflection e * (slash (ρ e a) * slash (ρ e b)) *
-      diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • (slash a * slash b) := by
-    rw [← mul_assoc, hU, mul_assoc (slash a), hU, ← mul_assoc, mul_assoc _ (diracReflection e),
-      diracReflection_mul_self, mul_smul_comm, mul_one]
+  have hU' (a : Vector 3) (Z : Matrix (Fin 4) (Fin 4) ℂ) :
+      diracReflection e * (slash (ρ e a) * Z) = slash a * (diracReflection e * Z) := by
+    rw [← mul_assoc, hU, mul_assoc]
   simp only [formFactorVertex_apply, toOnShellPair_reflect, avgMomentum_reflect, delta_reflect,
     tMom_reflect, minkowskiProduct_reflection_reflection, I_smul_endEquivMatrix_sigmaMatrix,
-    mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, hs, hss, mul_one,
+    mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_assoc, hU, hU', mul_one,
     diracReflection_mul_self]
   module
 

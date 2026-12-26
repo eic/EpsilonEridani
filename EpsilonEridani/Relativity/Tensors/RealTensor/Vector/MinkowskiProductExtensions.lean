@@ -545,9 +545,7 @@ theorem bilinMap_eq_zero_of_minkowskiProduct_eq_zero {d : ℕ} {M : Type*}
     (by rw [Lorentz.Vector.finrank_eq, Fintype.card_fin, add_comm])
     (LinearMap.BilinForm.iIsOrtho_def.mpr fun i j hij => ?_) (fun i => ?_) h
   · rw [ContinuousLinearMap.toBilinForm_apply]
-    rcases hij.lt_or_gt with hij | hji
-    · exact hu i j hij
-    · rw [minkowskiProduct_symm, hu j i hji]
+    exact hij.lt_or_gt.elim (hu i j) fun hji => by rw [minkowskiProduct_symm, hu j i hji]
   · rw [ContinuousLinearMap.toBilinForm_apply]
     exact hu0 i
 

@@ -123,10 +123,9 @@ theorem endEquivMatrix_chiralConj (A : Module.End ℂ Dirac) :
   rw [endEquivMatrix_apply, endEquivMatrix_apply, Module.End.toMatrix_chiralConj,
     Matrix.map_mul, Matrix.map_mul]
   congr 1
-  · congr 1
+  on_goal 1 => congr 1
+  all_goals
     ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  · ext i j
     fin_cases i <;> fin_cases j <;> simp [Complex.ext_iff]
 
 /-- The chiral conjugation is involutive. -/

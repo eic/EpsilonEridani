@@ -106,11 +106,7 @@ theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫
   have hpR : 0 < ⟪p, LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e p⟫ₘ := by
     rw [LinearMap.BilinForm.reflection_apply, map_sub, map_smul, minkowskiProduct_symm p e]
     simp only [ContinuousLinearMap.toBilinForm_apply, smul_eq_mul]
-    have h : 2 * ⟪e, e⟫ₘ⁻¹ * ⟪e, p⟫ₘ * ⟪e, p⟫ₘ ≤ 0 := by
-      rw [mul_assoc]
-      exact mul_nonpos_of_nonpos_of_nonneg
-        (mul_nonpos_of_nonneg_of_nonpos two_pos.le (inv_nonpos.mpr he)) (mul_self_nonneg _)
-    linarith
+    linarith [mul_nonpos_of_nonpos_of_nonneg (inv_nonpos.mpr he) (mul_self_nonneg ⟪e, p⟫ₘ)]
   rcases (minkowskiProduct_pos_iff_of_timeLike ((timeLike_iff_norm_sq_pos _).mpr hp)
     ((timeLike_iff_norm_sq_pos _).mpr
       ((minkowskiProduct_reflection_reflection e p p).symm ▸ hp))).mp hpR with h | h
