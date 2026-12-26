@@ -101,14 +101,6 @@ theorem partonSpectrum_apply (hx : AEMeasurable (fun ω => lightConeFractionLost
       ∫⁻ ω in (fun ω => lightConeFractionLost P n (p ω)) ⁻¹' s, ‖a ω‖ₑ ^ 2 ∂μ := by
   rw [partonSpectrum_def, map_finalStateMeasure_apply hx hs]
 
-/-- The inclusive spectrum is finite exactly when the summed squared amplitude is. -/
-theorem isFiniteMeasure_partonSpectrum_iff
-    (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ) :
-    IsFiniteMeasure (partonSpectrum P n μ p a) ↔ ∫⁻ ω, ‖a ω‖ₑ ^ 2 ∂μ < ∞ :=
-  (Measure.isFiniteMeasure_map_iff
-    (hx.mono_ac (finalStateMeasure_absolutelyContinuous μ a))).trans
-    (isFiniteMeasure_finalStateMeasure_iff μ a)
-
 /-- A lower integral over the inclusive spectrum as a weighted sum over the final states. -/
 theorem lintegral_partonSpectrum (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
     (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : ℝ → ℝ≥0∞}

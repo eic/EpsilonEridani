@@ -242,17 +242,6 @@ theorem diffractiveSpectrum_apply
   rw [diffractiveSpectrum_def, restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet,
     map_finalStateMeasure_apply hv hs]
 
-/-- The diffractive spectrum is finite exactly when the squared amplitude summed over the selected
-final states is. -/
-theorem isFiniteMeasure_diffractiveSpectrum_iff
-    (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
-      (μ.restrict T.states)) :
-    IsFiniteMeasure (diffractiveSpectrum n a T) ↔ ∫⁻ ω in T.states, ‖a ω‖ₑ ^ 2 ∂μ < ∞ := by
-  rw [diffractiveSpectrum_def, Measure.isFiniteMeasure_map_iff
-      (hv.mono_ac (restrict_finalStateMeasure_absolutelyContinuous μ a T.states)),
-    restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet,
-    isFiniteMeasure_finalStateMeasure_iff]
-
 /-- A lower integral over the diffractive spectrum as a weighted sum over the selected final
 states. -/
 theorem lintegral_diffractiveSpectrum
