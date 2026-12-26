@@ -28,8 +28,6 @@ moment operator of `μ`, written without a choice of basis. The fourth moment fo
 
 * `MeasureTheory.Measure.integral_norm_sq_convolutionPower`: the second moment under a
   convolution power.
-* `MeasureTheory.Measure.integral_sq_addMonoidHom_convolutionPower`: the second moment of an
-  additive real observable under a convolution power.
 * `MeasureTheory.Measure.integral_norm_pow_four_convolutionPower_of_integral_eq_zero`: the fourth
   moment under a convolution power of a centred law.
 
@@ -61,20 +59,6 @@ theorem integral_norm_sq_convolutionPower (hμ : MemLp id 2 μ) (n : ℕ) :
     push_cast
     ring
 
-/-- The second moment of an additive real observable `f` under a convolution power: the sum of `n`
-independent variables with law `μ` has `E (f (S n))² = n E (f X)² + n (n - 1) (E (f X))²`. Only the
-observed second moment needs to be finite. -/
-theorem integral_sq_addMonoidHom_convolutionPower {α : Type*} [MeasurableSpace α] [AddMonoid α]
-    [MeasurableAdd₂ α] {μ : Measure α} [IsProbabilityMeasure μ] {f : α →+ ℝ} (hf : Measurable f)
-    (hμ : MemLp f 2 μ) (n : ℕ) :
-    ∫ x, f x ^ 2 ∂μ.convolutionPower n =
-      n * ∫ x, f x ^ 2 ∂μ + n * (n - 1) * (∫ x, f x ∂μ) ^ 2 := by
-  have h := (μ.map f).integral_norm_sq_convolutionPower
-    ((memLp_map_measure_iff aestronglyMeasurable_id hf.aemeasurable).2 hμ) n
-  rw [← map_convolutionPower μ f hf, integral_map hf.aemeasurable (by fun_prop),
-    integral_map hf.aemeasurable (by fun_prop), integral_map hf.aemeasurable (by fun_prop)] at h
-  simpa only [Real.norm_eq_abs, sq_abs] using h
-
 /-- The fourth moment of the norm under a convolution power of a centred law: the sum of `n`
 independent centred vectors with law `μ` has
 `E‖S n‖⁴ = n E‖X‖⁴ + n (n - 1) ((E‖X‖²)² + 2 E⟪X, Y⟫²)`. -/
@@ -89,11 +73,15 @@ theorem integral_norm_pow_four_convolutionPower_of_integral_eq_zero (hμ : MemLp
     have hy0 : ∫ x, ⟪y, x⟫ ∂μ = 0 := by
       simpa only [id_eq, hμ0, inner_zero_right] using integral_inner (𝕜 := ℝ) hμ1 y
     have hy : MemLp (fun x ↦ ⟪y, x⟫) 2 μ := hμ2.const_inner y
-    have h := integral_sq_addMonoidHom_convolutionPower (μ := μ)
-      (f := (innerSL ℝ y).toLinearMap.toAddMonoidHom)
-    simp only [LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe, coe_innerSL_apply] at h
-    simpa only [hy0, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-      add_zero] using h (by fun_prop) hy n
+    -- `x ↦ ⟪y, x⟫` is additive and centred, so its second moment is its variance, which adds.
+    let f : E →+ ℝ := (innerSL ℝ y).toLinearMap.toAddMonoidHom
+    have hf : Measurable f := (innerSL ℝ y).measurable
+    have hn0 : ∫ x, f x ∂μ.convolutionPower n = 0 := by
+      rw [integral_addMonoidHom_convolutionPower f hf (hy.integrable one_le_two)]
+      exact mul_eq_zero_of_right _ hy0
+    have h := variance_addMonoidHom_convolutionPower f hf hy n
+    rwa [variance_of_integral_eq_zero hf.aemeasurable hn0,
+      variance_of_integral_eq_zero hf.aemeasurable hy0] at h
   induction n with
   | zero => simp
   | succ n ih =>

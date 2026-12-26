@@ -36,9 +36,12 @@ theorem _root_.MeasureTheory.MemLp.cond {G : Type*} [NormedAddCommGroup G] {μ :
 
 /-- Conditioning a measure on a set is unchanged when the measure is multiplied by a finite nonzero
 constant. -/
+@[simp]
 theorem cond_smul {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) (μ : Measure Ω) (s : Set Ω) :
     cond (c • μ) s = cond μ s := by
-  rw [cond, cond, Measure.restrict_smul, _root_.smul_apply, smul_eq_mul, smul_smul,
-    ENNReal.mul_inv (.inl hc0) (.inl hc), mul_right_comm, ENNReal.inv_mul_cancel hc0 hc, one_mul]
+  have hcancel : (c * μ s)⁻¹ * c = (μ s)⁻¹ := by
+    rw [ENNReal.mul_inv (.inl hc0) (.inl hc), mul_right_comm, ENNReal.inv_mul_cancel hc0 hc,
+      one_mul]
+  simp [cond, smul_smul, hcancel]
 
 end ProbabilityTheory
