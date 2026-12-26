@@ -45,7 +45,9 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   removes the `σ` structure: the sandwiched vertex is the sandwich of `(A + B) γ^{(μ} P^{ν)}`
   plus that of the identity times `- B P^μ P^ν / M + C (Δ^μ Δ^ν - g^{μν} Δ²) / M + Cbar M g^{μν}`
   (`SpinHalf.formFactorSandwich_eq_gordon`, for the sandwiched vertex
-  `SpinHalf.formFactorSandwich`).
+  `SpinHalf.formFactorSandwich`, the case of `SpinHalf.vertexSandwich` for this vertex). Two
+  vertices have the same sandwich exactly when their on-shell matrix elements agree
+  (`SpinHalf.vertexSandwich_eq_iff_forall_diracBilinear_eq`).
 * The sandwiched vertex is again a bilinear map, symmetric (`SpinHalf.formFactorSandwich_comm`)
   and additive in the coefficients (`SpinHalf.add_formFactorSandwich`,
   `SpinHalf.sub_formFactorSandwich`, `SpinHalf.formFactorSandwich_zero`) like the vertex.
@@ -90,10 +92,11 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   normalised to `ψbar ψ = 2M`) exactly when the momentum form factors sum to one at `Q² = 0` and
   the non-conserved ones to zero
   (`SpinHalf.HasFormFactors.forall_sum_apply_eq_of_p_eq_pPrime_iff`, and at one forward
-  transition `SpinHalf.HasFormFactors.forall_sum_apply_eq_iff_of_p_eq_pPrime`). That the
-  coefficients depend on the transition only through `Q²`, that the four structures exhaust
-  what covariance, parity, time reversal and hermiticity allow, and the continuity, are assumed
-  and not proved here.
+  transition `SpinHalf.HasFormFactors.forall_sum_apply_eq_iff_of_p_eq_pPrime`). The
+  decomposition and the continuity are hypotheses here. That covariance, parity, time reversal and
+  hermiticity imply the decomposition, with coefficients that depend on the transition only through
+  `Q²`, is `SpinHalf.exists_formFactors` in
+  `EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Spin.Half.Existence`.
 * Uniqueness: `gffA` and `gffCbar` are determined at every `Q²`, `gffB` and `gffC` at every
   `Q² ≠ 0`, and by continuity everywhere (`SpinHalf.HasFormFactors.unique`). The values
   `gffB a 0` and `gffC a 0` — the part's anomalous gravitomagnetic moment and a quarter of its
@@ -241,13 +244,64 @@ theorem formFactorVertex_eq_of_Q2_eq_zero (hK : K.Q2 = 0) (A B C Cbar B' C' : �
 local notation "N'" => diracMassShellNumerator K.pPrime T.mass
 local notation "N" => diracMassShellNumerator K.p T.mass
 
+/-- A vertex sandwiched between the mass-shell numerators, `(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`, as a
+real-bilinear map of `v` and `w` that is linear in the vertex. -/
+def vertexSandwich : (Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ) →ₗ[ℝ]
+    Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ :=
+  LinearMap.compRight ℝ (LinearMap.compRight ℝ (LinearMap.mulLeftRight ℝ (N', N)))
+
+theorem vertexSandwich_apply (Γ : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ)
+    (v w : Vector 3) : vertexSandwich K Γ v w = N' * Γ v w * N := (rfl)
+
+/-- Two components of sandwiched vertices are equal exactly when the corresponding components of the
+vertices have the same Dirac bilinears between on-shell spinors. -/
+theorem vertexSandwich_apply_eq_iff_forall_diracBilinear_eq
+    {Γ Γ' : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ} {v w v' w' : Vector 3} :
+    vertexSandwich K Γ v w = vertexSandwich K Γ' v' w' ↔
+      ∀ ψ' ψ : Fin 4 → ℂ, slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        diracBilinear ψ' (Γ v w) ψ = diracBilinear ψ' (Γ' v' w') ψ := by
+  rw [vertexSandwich_apply, vertexSandwich_apply]
+  exact diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self T.mass_ne_zero
+
+/-- Two vertices have the same sandwich between the mass-shell numerators exactly when they have the
+same Dirac bilinears between on-shell spinors: the sandwich carries the on-shell matrix elements of
+a vertex and nothing else. -/
+theorem vertexSandwich_eq_iff_forall_diracBilinear_eq
+    {Γ Γ' : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ} :
+    vertexSandwich K Γ = vertexSandwich K Γ' ↔
+      ∀ v w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
+        slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
+        diracBilinear ψ' (Γ v w) ψ = diracBilinear ψ' (Γ' v w) ψ := by
+  simp only [LinearMap.ext_iff₂, vertexSandwich_apply_eq_iff_forall_diracBilinear_eq]
+
+/-- Between the mass-shell numerators the slash of the average momentum is the mass,
+`(/p' + M) /P (/p + M) = M (/p' + M)(/p + M)`. -/
+theorem diracMassShellNumerator_mul_diracSlash_avgMomentum_mul_diracMassShellNumerator :
+    N' * slash K.avgMomentum * N = (T.mass : ℂ) • (N' * N) := by
+  have h := diracMassShellNumerator_mul_diracSlash_add_mul_diracMassShellNumerator
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
+  rw [avgMomentum_def, Fermion.Dirac.Slash.slash_smul, mul_smul_comm, smul_mul_assoc, h]
+  module
+
+/-- The sandwich `(/p' + M)(/p + M)` of the identity at an elastic transition is non-zero. -/
+theorem diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero : N' * N ≠ 0 :=
+  diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero
+    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self (by
+      rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]
+      exact (K.tMom_nonpos.trans_lt (pow_pos (add_pos T.mass_pos T.mass_pos) 2)).ne)
+
 /-- The spin-half vertex sandwiched between the mass-shell numerators,
 `(/p' + M) Γ^{μν} v_μ w_ν (/p + M)`, as a real-bilinear map of `v` and `w`. Between on-shell
 spinors it carries exactly the Dirac bilinears of the vertex
-(`diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq`). -/
+(`SpinHalf.vertexSandwich_eq_iff_forall_diracBilinear_eq`). -/
 def formFactorSandwich (A B C Cbar : ℝ) :
     Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ :=
-  (formFactorVertex K A B C Cbar).compr₂ (LinearMap.mulLeftRight ℝ (N', N))
+  vertexSandwich K (formFactorVertex K A B C Cbar)
+
+theorem formFactorSandwich_def (A B C Cbar : ℝ) :
+    formFactorSandwich K A B C Cbar = vertexSandwich K (formFactorVertex K A B C Cbar) := (rfl)
 
 theorem formFactorSandwich_apply (A B C Cbar : ℝ) (v w : Vector 3) :
     formFactorSandwich K A B C Cbar v w = N' * formFactorVertex K A B C Cbar v w * N := (rfl)
@@ -350,12 +404,9 @@ theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p �
       (B := 0)).mpr fun ψ' ψ hψ' hψ => by rw [h K.delta ψ' ψ hψ' hψ, diracBilinear_zero]
     rwa [mul_zero, zero_mul, ← formFactorSandwich_apply] at hz
   rw [formFactorSandwich_apply_delta_left, K.minkowskiProduct_delta_self_eq] at hs
-  have hN : N' * N ≠ 0 := diracMassShellNumerator_mul_diracMassShellNumerator_ne_zero
-    K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self (by
-      rw [← K.delta_def, K.minkowskiProduct_delta_self_eq]
-      exact (K.tMom_nonpos.trans_lt (pow_pos (add_pos T.mass_pos T.mass_pos) 2)).ne)
   have h2 : Cbar * T.mass * K.tMom = 0 := by
-    exact_mod_cast (smul_eq_zero.mp hs).resolve_right hN
+    exact_mod_cast (smul_eq_zero.mp hs).resolve_right
+      (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K)
   exact (mul_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right ht)).resolve_right T.mass_ne_zero
 
 /-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is
@@ -530,9 +581,8 @@ theorem forall_diracBilinear_formFactorVertex_eq_iff {A B C Cbar A' B' C' Cbar' 
         diracBilinear ψ' (formFactorVertex K A B C Cbar v w) ψ =
           diracBilinear ψ' (formFactorVertex K A' B' C' Cbar' v w) ψ) ↔
       A = A' ∧ Cbar = Cbar' ∧ (K.Q2 ≠ 0 → B = B' ∧ C = C') := by
-  simp only [← forall_formFactorSandwich_eq_iff K, formFactorSandwich_apply,
-    diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq K.minkowskiProduct_p_self
-      K.minkowskiProduct_pPrime_self T.mass_ne_zero]
+  simp only [← forall_formFactorSandwich_eq_iff K, formFactorSandwich_def,
+    vertexSandwich_apply_eq_iff_forall_diracBilinear_eq]
 
 end Transition
 
@@ -595,8 +645,9 @@ spin-half decomposition with coefficients the values of `F` at `Q² = K.Q2`, and
 
 That the coefficients depend on the transition only through `Q²`, that the four structures
 exhaust the symmetric tensors allowed by covariance, parity, time reversal and hermiticity, and
-the continuity, are part of this assumption and are not derived here. The matrix elements fix
-`gffA` and `gffCbar` at every `Q²` and `gffB`, `gffC` at every `Q² ≠ 0`; the continuity of
+the continuity, are part of this definition. The first two follow from the symmetries of the
+matrix elements (`hasEnergyMomentumSymmetries_iff`), the continuity does not. The matrix elements
+fix `gffA` and `gffCbar` at every `Q²` and `gffB`, `gffC` at every `Q² ≠ 0`; the continuity of
 `gffB` and `gffC` is what fixes their values at `Q² = 0`, which no matrix element sees. -/
 def HasFormFactors
     (Θ : ι → ElasticKinematics T 3 → Vector 3 → Vector 3 → (Fin 4 → ℂ) → (Fin 4 → ℂ) → ℂ)
