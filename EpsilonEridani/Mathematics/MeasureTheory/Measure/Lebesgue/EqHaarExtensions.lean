@@ -18,7 +18,7 @@ constant pulls null sets of an additive Haar measure back to null sets. The same
 
 ## Main results
 
-* `MeasureTheory.Measure.quasiMeasurePreserving_const_div₀`: for `c ≠ 0` the map `z ↦ c / z` is
+* `MeasureTheory.Measure.quasiMeasurePreserving_div_left₀`: for `c ≠ 0` the map `z ↦ c / z` is
   quasi-measure-preserving for every additive Haar measure on `ℝ`.
 -/
 
@@ -29,9 +29,9 @@ open Set
 namespace MeasureTheory.Measure
 
 /-- For `c ≠ 0`, the map `z ↦ c / z` on `ℝ` pulls null sets of an additive Haar measure back to
-null sets. The subscript `₀` distinguishes it from the statement for groups,
+null sets. This is the analogue for multiplication on `ℝ` of the statement for groups,
 `MeasureTheory.quasiMeasurePreserving_div_left`. -/
-theorem quasiMeasurePreserving_const_div₀ (μ : Measure ℝ) [μ.IsAddHaarMeasure] {c : ℝ}
+theorem quasiMeasurePreserving_div_left₀ (μ : Measure ℝ) [μ.IsAddHaarMeasure] {c : ℝ}
     (hc : c ≠ 0) : QuasiMeasurePreserving (fun z : ℝ => c / z) μ μ := by
   have hm : Measurable fun z : ℝ => c / z := by fun_prop
   refine ⟨hm.aemeasurable, AbsolutelyContinuous.mk fun s hs h0 => ?_⟩
