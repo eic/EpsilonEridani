@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.MeasurableExtensions
 public import EpsilonEridani.QFT.Factorization.Evolution.MomentSpace
+import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
 
 /-!
 # The DGLAP generator and its moment-space form
@@ -63,6 +64,10 @@ converges absolutely as a double integral over the unit square. That holds for e
 * `IsDGLAPGeneratorLogScaleEquation C αs f`: the family `f` solves the evolution equation of the
   generator of `C` in the log scale on `0 < x ≤ 1`. It is direction-free: the spacelike and the
   timelike evolution differ only in the kernel matrix `C`.
+* `IsMomentSystemOf S C αs k`: from the order `k` on, `S` is the moment-space system that the Mellin
+  transform makes of the generator of `C`.
+* `loMomentSystem c αs hα`: the moment-space system of the leading-order kernels, with the
+  flavour-blind matrix of the four anomalous dimensions and the coupling `τ ↦ αs(e^τ)`.
 
 ## Main results
 
@@ -88,6 +93,16 @@ converges absolutely as a double integral over the unit square. That holds for e
   quark flavours `card Flavor`, the singlet sector evolves by `γ^S(n)`.
 * `dotProduct_mellinDis_dglapGenerator_loKernelMatrix_of_mem_nonSingletSector`: every non-singlet
   combination evolves by `γ_qq(n)`, with no gluon mixing.
+* `dependsOn_flavorBlindMatrix_pairing`, `flavorBlindMatrix_pairing_apply_smul`,
+  `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
+  kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
+  subtractive where the defining integrals converge.
+* `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
+  and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
+  linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
+  for the test functions of two densities, and
+  `IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix` the resulting statement for them, in which
+  only the integrals of the plus distribution are required to converge.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`: under a domination of the
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
   solution are differentiable in the log scale with derivative the moment of the right-hand
@@ -95,6 +110,11 @@ converges absolutely as a double integral over the unit square. That holds for e
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   solve that system.
+* `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_of_isMomentSystemOf`: the
+  moments of order `n ≥ k` of a solution solve the moment-space system of its kernels, under
+  integrability and domination hypotheses at the order `k` alone.
+* `isMomentSystemOf_loMomentSystem`: `loMomentSystem` is the moment-space system of the
+  leading-order kernels from every order `k ≥ 1` on.
 
 ## References
 
@@ -236,6 +256,102 @@ theorem loKernelMatrix_def :
     loKernelMatrix (Flavor := Flavor) c =
       flavorBlindMatrix (pqq c).pairing (pqg c).pairing (pgq c).pairing (pgg c).pairing :=
   (rfl)
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form depends only on the
+values of the test function on `(0, 1]`. -/
+theorem dependsOn_flavorBlindMatrix_pairing (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor) :
+    DependsOn (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t)
+      (Ioc 0 1) :=
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => DependsOn C (Ioc 0 1))
+    (fun _ _ _ => rfl)
+    Pqq.dependsOn_pairing Pqg.dependsOn_pairing Pgq.dependsOn_pairing Pgg.dependsOn_pairing s t
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form is homogeneous on
+arbitrary test functions. -/
+@[simp]
+theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t : Species Flavor)
+    (a : ℝ) (φ : ℝ → ℝ) :
+    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (a • φ) =
+      a * flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ :=
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (a • φ) = a * C φ)
+    (mul_zero a).symm
+    (Pqq.pairing_apply_smul a φ) (Pqg.pairing_apply_smul a φ)
+    (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
+
+/-- Every entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
+functions against which the regular parts are integrable and whose integrands against
+`[1 / (1 - z)]₊` converge. -/
+theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t : Species Flavor)
+    {φ ψ : ℝ → ℝ}
+    (hqqφ : IntervalIntegrable (fun z => Pqq.regular z * φ z) volume 0 1)
+    (hqqψ : IntervalIntegrable (fun z => Pqq.regular z * ψ z) volume 0 1)
+    (hqgφ : IntervalIntegrable (fun z => Pqg.regular z * φ z) volume 0 1)
+    (hqgψ : IntervalIntegrable (fun z => Pqg.regular z * ψ z) volume 0 1)
+    (hgqφ : IntervalIntegrable (fun z => Pgq.regular z * φ z) volume 0 1)
+    (hgqψ : IntervalIntegrable (fun z => Pgq.regular z * ψ z) volume 0 1)
+    (hggφ : IntervalIntegrable (fun z => Pgg.regular z * φ z) volume 0 1)
+    (hggψ : IntervalIntegrable (fun z => Pgg.regular z * ψ z) volume 0 1)
+    (hφ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
+      flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
+        flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
+  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (φ - ψ) = C φ - C ψ)
+    (sub_zero 0).symm
+    (Pqq.pairing_apply_sub hqqφ hqqψ hφ hψ) (Pqg.pairing_apply_sub hqgφ hqgψ hφ hψ)
+    (Pgq.pairing_apply_sub hgqφ hgqψ hφ hψ) (Pgg.pairing_apply_sub hggφ hggψ hφ hψ) s t
+
+/-- Every entry of the leading-order kernel matrix depends only on the values of the test function
+on `(0, 1]`. -/
+theorem dependsOn_loKernelMatrix (s t : Species Flavor) :
+    DependsOn (loKernelMatrix c s t) (Ioc 0 1) := by
+  rw [loKernelMatrix_def]
+  exact dependsOn_flavorBlindMatrix_pairing _ _ _ _ s t
+
+/-- Every entry of the leading-order kernel matrix is homogeneous on arbitrary test functions. -/
+@[simp]
+theorem loKernelMatrix_apply_smul (s t : Species Flavor) (a : ℝ) (φ : ℝ → ℝ) :
+    loKernelMatrix c s t (a • φ) = a * loKernelMatrix c s t φ := by
+  rw [loKernelMatrix_def]
+  exact flavorBlindMatrix_pairing_apply_smul _ _ _ _ s t a φ
+
+/-- Every entry of the leading-order kernel matrix is subtractive on test functions `φ` for which
+`φ z / z` is integrable on `[0, 1]` and the integrand against `[1 / (1 - z)]₊` converges. -/
+theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => φ z / z) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => ψ z / z) volume 0 1)
+    (hφ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
+    (hψ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    loKernelMatrix c s t (φ - ψ) = loKernelMatrix c s t φ - loKernelMatrix c s t ψ := by
+  rw [loKernelMatrix_def]
+  exact flavorBlindMatrix_pairing_apply_sub s t
+    (intervalIntegrable_pqq_regular_mul c hφ.of_div_id)
+    (intervalIntegrable_pqq_regular_mul c hψ.of_div_id)
+    (intervalIntegrable_pqg_regular_mul c hφ.of_div_id)
+    (intervalIntegrable_pqg_regular_mul c hψ.of_div_id)
+    (intervalIntegrable_pgq_regular_mul c hφ) (intervalIntegrable_pgq_regular_mul c hψ)
+    (intervalIntegrable_pgg_regular_mul c hφ) (intervalIntegrable_pgg_regular_mul c hψ) hφ' hψ'
+
+/-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
+`0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
+the convolution converges; the remaining integrals then converge as well. -/
+theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g : ℝ → ℝ} {x : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1)
+    (hf : IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction f x z - f x)) volume 0 1)
+    (hg : IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction g x z - g x)) volume 0 1) :
+    loKernelMatrix c s t
+        (Convolution.mellinTestFunction f x - Convolution.mellinTestFunction g x) =
+      loKernelMatrix c s t (Convolution.mellinTestFunction f x) -
+        loKernelMatrix c s t (Convolution.mellinTestFunction g x) := by
+  rw [← Convolution.mellinTestFunction_one f hx.2] at hf
+  rw [← Convolution.mellinTestFunction_one g hx.2] at hg
+  exact loKernelMatrix_apply_sub c s t
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hf))
+    (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
+      (intervalIntegrable_of_plusOneMinus_integrand hg)) hf hg
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
 density into one with a convergent Mellin transform at an index `N` at which the regular parts and
@@ -494,6 +610,48 @@ theorem IsDGLAPGeneratorLogScaleEquation.deriv_eq {C : Matrix ι ι CoefficientF
     deriv (fun s => f i x (Real.exp s)) τ = dglapGeneratorRhsLogScale C αs f i x τ :=
   (hf.hasDerivAt i hx τ).deriv
 
+/-- **The difference of two solutions is a solution.** If `f` and `g` solve the generator equation
+of the same matrix `C` with the same coupling, then so does `f - g`, provided that every entry of
+`C` is subtractive on the test functions of `f` and `g`, at every `0 < x ≤ 1` and every scale.
+Coefficient functionals are not linear on all test functions, because the integrals defining them
+need not converge; for the leading-order kernels the condition is supplied by
+`loKernelMatrix_apply_mellinTestFunction_sub`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.sub {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {f g : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f)
+    (hg : IsDGLAPGeneratorLogScaleEquation C αs g)
+    (hC : ∀ i j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ,
+      C i j (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x -
+          Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x) =
+        C i j (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x) -
+          C i j (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x)) :
+    IsDGLAPGeneratorLogScaleEquation C αs (f - g) := by
+  intro i x hx τ
+  convert (hf.hasDerivAt i hx τ).sub (hg.hasDerivAt i hx τ) using 1
+  simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
+    CoefficientFunctional.convolve_def, Pi.sub_apply, Convolution.mellinTestFunction_sub]
+  rw [← mul_sub, ← Finset.sum_sub_distrib]
+  exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j x hx τ)
+
+/-- **The difference of two leading-order solutions is a solution.** If `f` and `g` solve the
+generator equation of the leading-order kernels with the same coupling, then so does `f - g`,
+provided that the integral of the plus distribution `[1 / (1 - z)]₊` in the convolution converges
+for both families, at every `0 < x ≤ 1` and every scale; the remaining integrals then converge as
+well. -/
+theorem IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix {Flavor : Type} [Fintype Flavor]
+    [DecidableEq Flavor] (c : ColorFactors) {αs : RunningCoupling}
+    {f g : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
+    (hg : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs g)
+    (hfi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (Convolution.mellinTestFunction (fun w => f j w (Real.exp τ)) x z - f j x (Real.exp τ)))
+      volume 0 1)
+    (hgi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (Convolution.mellinTestFunction (fun w => g j w (Real.exp τ)) x z - g j x (Real.exp τ)))
+      volume 0 1) :
+    IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs (f - g) :=
+  hf.sub hg fun i j x hx τ =>
+    loKernelMatrix_apply_mellinTestFunction_sub c i j hx (hfi j x hx τ) (hgi j x hx τ)
+
 /-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
 equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly
 measurable on `(0, 1]` at every scale `s` near `τ` and integrable at `τ`, and for almost every
@@ -534,28 +692,35 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment
 
 /-- **The moments of a solution of the generator equation solve the moment-space system.** Let
 `f` solve the generator equation of `C` with running coupling `αs`, and let `S` be a moment-space
-system with log-scale coupling `τ ↦ αs(e^τ)`. Suppose that at every log scale the moment
-integrands `x ^ n f_j(x)` are integrable on `(0, 1]`, the moment integrand of the right-hand side
-is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the
-scale, and the Mellin transform at `n + 1` intertwines the generator of `C` with `S.gamma n`.
-Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S`
-at index `n`. -/
+system with log-scale coupling `τ ↦ αs(e^τ)`. Suppose that at every log scale and at an order
+`k ≤ n` the moment integrands `x ^ k f_j(x)` are integrable on `(0, 1]` and `x ^ k` times the
+right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly
+in the scale, and that the Mellin transform at `n + 1` intertwines the generator of `C` with
+`S.gamma n`. Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`,
+solves `S` at index `n`. The hypotheses at `k` give those at `n`, because `x ^ n ≤ x ^ k` on
+`(0, 1]`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {S : DglapMomentSystem ι}
-    (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
-    (hint : ∀ j τ, IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1))
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {k n : ℕ} (hkn : k ≤ n)
+    {S : DglapMomentSystem ι} (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
+    (hint : ∀ j τ, IntegrableOn (fun x => x ^ k * f j x (Real.exp τ)) (Ioc 0 1))
     (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-        |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+        |x ^ k * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
     (hC : ∀ τ, (fun i => Convolution.mellinDis
         (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
       S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
     IsMomentSolution S n (momentVector f n) := by
   intro i τ
   obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
+  have hintn (s : ℝ) : IntegrableOn (fun x => x ^ n * f i x (Real.exp s)) (Ioc 0 1) :=
+    Convolution.integrableOn_pow_mul_of_le hkn (hint i s)
+  have hbdn : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
+      |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x := by
+    filter_upwards [hbd, ae_restrict_mem measurableSet_Ioc] with x hx hx01 s hs
+    exact abs_pow_mul_le_of_abs_pow_mul_le hx01 hkn (hx s hs)
   have hA := hf.hasDerivAt_mellinMoment
-    (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
+    (Filter.Eventually.of_forall fun s => (hintn s).aestronglyMeasurable) (hintn τ) hε hb hbdn
   -- The moment of the right-hand side is the coupling times the moment of the generator.
   have hpull : ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ =
       αs (Real.exp τ) / (2 * Real.pi) *
@@ -575,6 +740,101 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
   rw [← hvalue]
   simp only [momentVector_apply]
   exact hA.ofReal_comp
+
+/-- `S` is the moment-space system of the kernel matrix `C` with running coupling `αs`, from the
+order `k` on: its coupling is `τ ↦ αs(e^τ)`, and for every `n ≥ k` the Mellin transform at `n + 1`
+intertwines the generator of `C` with `S.gamma n`, on all families of densities for which the
+transforms and the double integrals of `[1 / (1 - z)]₊` converge at `n + 1`. -/
+structure IsMomentSystemOf (S : DglapMomentSystem ι) (C : Matrix ι ι CoefficientFunctional)
+    (αs : RunningCoupling) (k : ℕ) : Prop where
+  /-- The coupling of `S` is `αs` in the log scale. -/
+  alphaSLogScale_eq : S.alphaSLogScale = fun τ => αs (Real.exp τ)
+  /-- The Mellin transform intertwines the generator of `C` with the matrix of `S`. -/
+  mellinDis_dglapGenerator : ∀ n : ℕ, k ≤ n → ∀ g : ι → ℝ → ℝ,
+    (∀ j, Convolution.MellinDisConvergent (g j) ((n : ℂ) + 1)) →
+    (∀ j, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹) (g j)
+      ((n : ℂ) + 1)) (Ioc 0 1 ×ˢ Ioc 0 1)) →
+    (fun i => Convolution.mellinDis (dglapGenerator C g i) ((n : ℂ) + 1)) =
+      S.gamma n *ᵥ fun j => Convolution.mellinDis (g j) ((n : ℂ) + 1)
+
+/-- The moment-space system from the order `k` on is one from every larger order on. -/
+theorem IsMomentSystemOf.mono {S : DglapMomentSystem ι} {C : Matrix ι ι CoefficientFunctional}
+    {αs : RunningCoupling} {k n : ℕ} (hkn : k ≤ n) (hS : IsMomentSystemOf S C αs k) :
+    IsMomentSystemOf S C αs n where
+  alphaSLogScale_eq := hS.alphaSLogScale_eq
+  mellinDis_dglapGenerator m hm := hS.mellinDis_dglapGenerator m (hkn.trans hm)
+
+/-- **The moments of a solution solve the moment-space system of its kernels.** Let `f` solve the
+generator equation of `C` with running coupling `αs`, and let `S` be the moment-space system of `C`
+from the order `k` on. Suppose that at every log scale the moment integrands `x ^ k f_j(x)` are
+integrable on `(0, 1]`, the Mellin integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at
+`k + 1`, and `x ^ k` times the right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an
+integrable bound locally uniformly in the scale. Then for every `n ≥ k` the `n`-th moment vector of
+`f` solves `S` at index `n`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_of_isMomentSystemOf
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {S : DglapMomentSystem ι} {k n : ℕ}
+    (hS : IsMomentSystemOf S C αs k) (hkn : k ≤ n)
+    (hint : ∀ j τ, IntegrableOn (fun x => x ^ k * f j x (Real.exp τ)) (Ioc 0 1))
+    (hplus : ∀ j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+      (fun z => (1 - z)⁻¹) (fun x => f j x (Real.exp τ)) (k + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x ^ k * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
+    IsMomentSolution S n (momentVector f n) :=
+  hf.isMomentSolution_momentVector hkn hS.alphaSLogScale_eq hint hbound fun τ =>
+    hS.mellinDis_dglapGenerator n hkn _
+      (fun j => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr
+        (Convolution.integrableOn_pow_mul_of_le hkn (hint j τ)))
+      fun j => CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_re_le_re (hplus j τ)
+        (by simpa using hkn)
+
+section LeadingOrder
+
+variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
+
+/-- The leading-order moment-space system on the parton species for the running coupling `αs`,
+continuous in the log scale. Its matrix at the index `N` of the moments `∫₀¹ x ^ N f(x) dx` is the
+flavour-blind matrix of the anomalous dimensions `γ_qq`, `γ_qg`, `γ_gq` and `γ_gg` at the Mellin
+index `N + 1`. It depends only on the colour factors and the coupling. -/
+noncomputable def loMomentSystem (αs : RunningCoupling)
+    (hα : Continuous fun τ => αs (Real.exp τ)) : DglapMomentSystem (Species Flavor) where
+  gamma N := flavorBlindMatrix (gammaQQ c (N + 1)) (gammaQG c (N + 1)) (gammaGQ c (N + 1))
+    (gammaGG c (N + 1))
+  alphaSLogScale τ := αs (Real.exp τ)
+  alphaSLogScale_continuous := hα
+
+/-- The anomalous-dimension matrix of `loMomentSystem`. -/
+@[simp]
+theorem loMomentSystem_gamma {αs : RunningCoupling} (hα : Continuous fun τ => αs (Real.exp τ))
+    (N : ℂ) :
+    (loMomentSystem (Flavor := Flavor) c αs hα).gamma N =
+      flavorBlindMatrix (gammaQQ c (N + 1)) (gammaQG c (N + 1)) (gammaGQ c (N + 1))
+        (gammaGG c (N + 1)) :=
+  (rfl)
+
+/-- The log-scale coupling of `loMomentSystem`. -/
+@[simp]
+theorem loMomentSystem_alphaSLogScale {αs : RunningCoupling}
+    (hα : Continuous fun τ => αs (Real.exp τ)) :
+    (loMomentSystem (Flavor := Flavor) c αs hα).alphaSLogScale = fun τ => αs (Real.exp τ) :=
+  (rfl)
+
+variable {c} in
+/-- **`loMomentSystem` is the moment-space system of the leading-order kernels**, from every order
+`k ≥ 1` on. -/
+theorem isMomentSystemOf_loMomentSystem [Fintype Flavor] {αs : RunningCoupling}
+    (hα : Continuous fun τ => αs (Real.exp τ)) {k : ℕ} (hk : 1 ≤ k) :
+    IsMomentSystemOf (loMomentSystem c αs hα) (loKernelMatrix (Flavor := Flavor) c) αs k where
+  alphaSLogScale_eq := loMomentSystem_alphaSLogScale c hα
+  mellinDis_dglapGenerator n hn g hg hplus := by
+    have hcast : ((n + 1 : ℕ) : ℂ) = (n : ℂ) + 1 := by push_cast; ring
+    simpa only [hcast, loMomentSystem_gamma] using
+      mellinDis_dglapGenerator_loKernelMatrix_natCast c (n := n + 1)
+        (Nat.succ_le_succ (hk.trans hn)) (by simpa only [hcast] using hg)
+        (by simpa only [hcast] using hplus)
+
+end LeadingOrder
 
 end Equation
 
