@@ -59,6 +59,9 @@ the real index `N` decreases to `1`.
 
 ## Main statements
 
+* `mellinDis_pqq_regular_add_eq_gammaQQ`, `integral_pqq_mul_cpow_sub_one`: `γ_qq(N)` is the moment
+  of `P_qq` at every complex index with `Re N > 0`, for `P_qq` in normal form and as the plus
+  distribution `C_F [(1 + z²) / (1 - z)]₊`.
 * `gammaQQ_ofReal_eq_moment`, `gammaGG_ofReal_eq_moment`: the continuations agree with the kernel
   moments on the real half-lines `N > 0` and `N > 1`, and `gammaQQ_natCast_eq_moment`,
   `gammaGG_natCast_eq_moment` at the natural indices `N ≥ 1` and `N ≥ 2`.
@@ -172,15 +175,64 @@ theorem gammaQGSinglet_apply (N : ℂ) : gammaQGSinglet c N = 2 * c.nF * gammaQG
 
 /-! ### Agreement with the kernel moments -/
 
+/-- **The moment of `P_qq` at a complex index is `γ_qq(N)`**: for `Re N > 0`,
+`M[r](N) + p ∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz + d = γ_qq(N)`, with `r`, `p` and `d` the regular
+part, the plus coefficient and the delta coefficient of `P_qq`. The left-hand side is the factor by
+which convolution with `P_qq` acts on the Mellin transform
+(`KernelForm.mellinDis_convolve_pairing`). -/
+theorem mellinDis_pqq_regular_add_eq_gammaQQ {N : ℂ} (hN : 0 < N.re) :
+    Convolution.mellinDis (pqq c).regular N +
+      (pqq c).plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) +
+        (pqq c).deltaCoeff = gammaQQ c N := by
+  have hne := ne_neg_natCast_of_re_pos hN
+  have h0 : N ≠ 0 := by simpa using hne 0
+  have h1 : N + 1 ≠ 0 := by simpa [eq_neg_iff_add_eq_zero] using hne 1
+  rw [mellinDis_pqq_regular c hN, integral_cpow_sub_one_sub_one_div_one_sub hN,
+    complexHarmonic_sub_one hne, gammaQQ_apply, pqq_plusCoeff, pqq_deltaCoeff]
+  push_cast
+  field_simp
+  ring
+
 /-- `γ_qq` continues the moments of `P_qq` from the real half-line `N > 0`, on which the moment
 `M[P_qq](N) = -C_F (1/N + 1/(N + 1)) - 2 C_F S₁(N - 1) + (3/2) C_F` converges. -/
 theorem gammaQQ_ofReal_eq_moment {N : ℝ} (hN : 0 < N) : gammaQQ c N = (pqq c).moment N := by
-  have h0 : (N : ℂ) ≠ 0 := ofReal_ne_zero.2 hN.ne'
-  have h1 : (N : ℂ) + 1 ≠ 0 := by exact_mod_cast (by linarith : 0 < N + 1).ne'
-  rw [KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add _ hN,
-    integral_pqq_regular_mul_rpow c hN,
-    complexHarmonic_sub_one (ne_neg_natCast_of_re_pos (by simpa using hN)), gammaQQ_apply,
-    pqq_plusCoeff, pqq_deltaCoeff]
+  have hN' : 0 < (N : ℂ).re := by simpa using hN
+  rw [← mellinDis_pqq_regular_add_eq_gammaQQ c hN', integral_cpow_sub_one_sub_one_div_one_sub hN',
+    KernelForm.ofReal_moment_eq_integral_sub_complexHarmonic_add _ hN,
+    Convolution.mellinDis_ofReal_eq_ofReal, intervalIntegral.integral_of_le zero_le_one]
+  simp only [mul_comm ((pqq c).regular _)]
+  ring
+
+/-- For `Re N > 0` the moment `∫₀¹ C_F (1 + z²) / (1 - z) (z ^ (N - 1) - 1) dz` of `P_qq`, written
+as the plus distribution `C_F [(1 + z²) / (1 - z)]₊` (`pairing_pqq`), is `γ_qq(N)`. -/
+theorem integral_pqq_mul_cpow_sub_one {N : ℂ} (hN : 0 < N.re) :
+    ∫ z in (0 : ℝ)..1, ((c.cF * ((1 + z ^ 2) / (1 - z)) : ℝ) : ℂ) * ((z : ℂ) ^ (N - 1) - 1) =
+      gammaQQ c N := by
+  have hr : IntervalIntegrable (fun z : ℝ => (z : ℂ) ^ (N - 1) * ((pqq c).regular z : ℂ))
+      MeasureTheory.volume 0 1 := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
+    (mellinDisConvergent_pqq_regular c hN)
+  have hp : IntervalIntegrable (fun z : ℝ => ((pqq c).plusCoeff : ℂ) *
+      (((z : ℂ) ^ (N - 1) - 1) / (1 - z))) MeasureTheory.volume 0 1 :=
+    ((intervalIntegrable_one_sub_cpow_div_one_sub (s := N - 1) (by simpa using hN)).neg.congr
+      fun z _ => by simp only [Pi.neg_apply]; ring).const_mul _
+  have hd : IntervalIntegrable (fun z : ℝ => (c.cF : ℂ) * (1 + z)) MeasureTheory.volume 0 1 :=
+    (by fun_prop : Continuous fun z : ℝ => (c.cF : ℂ) * (1 + z)).intervalIntegrable 0 1
+  have hd' : ∫ z in (0 : ℝ)..1, (c.cF : ℂ) * (1 + z) = (pqq c).deltaCoeff := by
+    have h : ∫ z in (0 : ℝ)..1, (1 + z) = 3 / 2 := by
+      rw [intervalIntegral.integral_add intervalIntegrable_const
+        intervalIntegral.intervalIntegrable_id]
+      norm_num
+    rw [intervalIntegral.integral_const_mul, pqq_deltaCoeff, mul_comm (3 / 2 : ℝ),
+      Complex.ofReal_mul, ← h, ← intervalIntegral.integral_ofReal]
+    push_cast
+    rfl
+  rw [← mellinDis_pqq_regular_add_eq_gammaQQ c hN, Convolution.mellinDis_def,
+    ← intervalIntegral.integral_of_le zero_le_one, ← intervalIntegral.integral_const_mul, ← hd',
+    ← intervalIntegral.integral_add hr hp, ← intervalIntegral.integral_add (hr.add hp) hd]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (1 : ℝ)] with z hz _
+  have h1z : (1 : ℂ) - z ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hz.symm)
+  simp only [pqq_regular, pqq_plusCoeff]
   push_cast
   field_simp
   ring

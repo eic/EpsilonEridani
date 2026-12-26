@@ -68,6 +68,8 @@ what makes the second momentum identity hold.
 * `integral_pqq_regular_mul_rpow`, `integral_pgg_regular_mul_rpow`: the moments of the regular
   parts of `P_qq` and `P_gg` at every real index for which the integral converges, as sums of
   reciprocals.
+* `mellinDis_pqq_regular`: the Mellin transform of the regular part of `P_qq` at every complex
+  index with `Re N > 0`.
 * `integral_pqq_regular_mul_pow`, `integral_pgg_regular_mul_pow`: their natural-index cases.
 * `moment_pqq`, `moment_pgg`: the moments in closed form at natural indices `N ≥ 1` for `P_qq`
   and `N ≥ 2` for `P_gg`, in terms of the harmonic numbers `S₁(N) = H_N`.
@@ -427,6 +429,19 @@ theorem integral_pqq_regular_mul_rpow {N : ℝ} (hN : 0 < N) :
   rw [(intervalIntegral.integral_congr fun z _ => by simp only [pqq_regular]; ring).trans
     (integral_cubic_mul_rpow (-c.cF) (-c.cF) 0 0 (by linarith : (-1 : ℝ) < N - 1))]
   ring
+
+/-- The Mellin transform of the regular part `-C_F (1 + z)` of `P_qq` at every complex index with
+`Re N > 0` is `-C_F (1 / N + 1 / (N + 1))`. -/
+theorem mellinDis_pqq_regular {N : ℂ} (hN : 0 < N.re) :
+    Convolution.mellinDis (pqq c).regular N = -c.cF * (1 / N + 1 / (N + 1)) := by
+  have h0 := Convolution.mellinDis_rpow (a := 0) (N := N) (by simpa using hN)
+  have h1 := Convolution.mellinDis_rpow (a := 1) (N := N) (by linarith)
+  have hr : (pqq c).regular = fun z => -c.cF * (z ^ (0 : ℝ) + z ^ (1 : ℝ)) := by
+    simp [pqq_regular]
+  rw [hr, Convolution.mellinDis_const_mul, Convolution.mellinDis_add _ _ _
+    (Convolution.mellinDisConvergent_rpow_iff.2 (by simpa using hN))
+    (Convolution.mellinDisConvergent_rpow_iff.2 (by linarith)), h0, h1]
+  simp
 
 /-- The natural moments of the regular part `-C_F (1 + z)` of `P_qq`:
 `∫₀¹ -C_F (1 + z) z ^ n dz = -C_F (1/(n + 1) + 1/(n + 2))`, the case `N = n + 1` of

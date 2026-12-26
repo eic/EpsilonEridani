@@ -12,12 +12,12 @@ public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.PlusFunctiona
 # The leading-order non-singlet evolution semigroup
 
 At leading order every non-singlet combination of parton densities evolves with the kernel
-`P_qq = C_F [(1 + z²) / (1 - z)]₊`. In the variable `τ`, the integral of the coupling over the
-logarithm of the scale, the evolution equation is `∂_τ f = P_qq ⊗ f` with a generator independent
-of `τ`. This file solves it on the densities themselves: on the Banach space
-`DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`, `1 ≤ σ`, the operator `f ↦ P_qq ⊗ f` generates a
-strongly continuous contraction semigroup, the instance of `plusSemigroup` for the kernel
-`C_F (1 + z²) / (1 - z)`.
+`P_qq = C_F [(1 + z²) / (1 - z)]₊`, normalised to `α_s / (2π)`. In the variable `τ`, the integral
+of `α_s / (2π)` over `log Q²` (`integratedCouplingLogScale`), the evolution equation is
+`∂_τ f = P_qq ⊗ f` with a generator independent of `τ`. This file solves it on the densities
+themselves: on the Banach space `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`, `1 ≤ σ`, the operator
+`f ↦ P_qq ⊗ f` generates a strongly continuous contraction semigroup, the instance of
+`plusSemigroup` for the kernel `C_F (1 + z²) / (1 - z)`.
 
 The Mellin transform of the evolved density is `exp (τ γ_qq(N)) M[f](N)`, so the moment-space
 solution of the evolution equation is the transform of a density, and the semigroup orbit is that
@@ -32,12 +32,16 @@ that the total number `∫₀¹ |f|` does not increase, and the net number `∫�
 
 ## Main results
 
-* `mellinL_nonSingletSemigroup`: `M[S τ f](N) = exp (τ γ_qq(N)) M[f](N)` for `σ ≤ Re N`.
-* `mellinL_one_nonSingletSemigroup`: conservation of the net quark number.
+* `mellinDisL_nonSingletSemigroup`: `M[S τ f](N) = exp (τ γ_qq(N)) M[f](N)` for `σ ≤ Re N`.
+* `mellinDisL_one_nonSingletSemigroup`: conservation of the net quark number.
 * `mem_graph_generator_nonSingletSemigroup_iff`: `h = A f` exactly when
   `M[h](N) = γ_qq(N) M[f](N)` on the line `Re N = σ`.
-* `toDensitySpace_mem_graph_generator_nonSingletSemigroup`: the generator maps a density
-  `x ^ (-α) g x`, with `g` Lipschitz and `α < σ`, to `P_qq ⊗ f`.
+* `mellinDisL_eq_of_mem_graph_generator_nonSingletSemigroup`: the same identity for `h = A f` at
+  every index with `σ ≤ Re N`.
+* `toDensitySpace_mem_graph_generator_nonSingletSemigroup`: the generator maps a density `f` to
+  `P_qq ⊗ f` when the double integral of `[1 / (1 - z)]₊ ⊗ f` converges absolutely, in particular
+  (`toDensitySpace_mem_graph_generator_nonSingletSemigroup_of_rpow_neg_mul_lipschitzOnWith`) when
+  `f = x ^ (-α) g x` with `g` Lipschitz and `α < σ`.
 
 ## References
 
@@ -61,106 +65,53 @@ open EpsilonEridani.QFT.Factorization.Convolution CoefficientFunctional QCD
 variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 
 /-- The unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is `P_qq`
-(`pairing_pqq`). -/
-private def pqqReal (z : ℝ) : ℝ := c.cF * ((1 + z ^ 2) / (1 - z))
-
-private theorem ae_pqqReal_nonneg (hc : 0 ≤ c.cF) :
-    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ pqqReal c z :=
+(`pairing_pqq`), is non-negative. -/
+private theorem ae_pqq_nonneg (hc : 0 ≤ c.cF) :
+    ∀ᵐ z ∂volume.restrict (Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
   (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
     mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
 
-private theorem integrableOn_pqqReal_mul :
-    IntegrableOn (fun z => pqqReal c z * (1 - z)) (Ioc 0 1) := by
+private theorem integrableOn_pqq_mul_one_sub :
+    IntegrableOn (fun z => c.cF * ((1 + z ^ 2) / (1 - z)) * (1 - z)) (Ioc 0 1) := by
   have h : IntegrableOn (fun z : ℝ => c.cF * (1 + z ^ 2)) (Ioc 0 1) :=
     (by fun_prop : Continuous fun z : ℝ => c.cF * (1 + z ^ 2)).integrableOn_Ioc
   refine h.congr_fun_ae ?_
   filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-  rw [pqqReal, mul_assoc, div_mul_cancel₀ _ (sub_ne_zero.2 (Ne.symm hz))]
-
-/-- The transform of the regular part `-C_F (1 + z)` of `P_qq`. -/
-private theorem mellinDis_pqq_regular_eq (hN : 0 < N.re) :
-    mellinDis (pqq c).regular N = -c.cF * (1 / N + 1 / (N + 1)) := by
-  have h0 := mellinDis_rpow (a := 0) (N := N) (by simpa using hN)
-  have h1 := mellinDis_rpow (a := 1) (N := N) (by linarith)
-  have hr : (pqq c).regular = fun z => -c.cF * (z ^ (0 : ℝ) + z ^ (1 : ℝ)) := by
-    simp [pqq_regular]
-  rw [hr, mellinDis_const_mul, mellinDis_add _ _ _
-    (mellinDisConvergent_rpow_iff.2 (by simpa using hN))
-    (mellinDisConvergent_rpow_iff.2 (by linarith)), h0, h1]
-  simp
-
-/-- The eigenvalue of `P_qq ⊗` in normal form is the anomalous dimension `γ_qq(N)`. -/
-private theorem mellinDis_pqq_regular_add_eq_gammaQQ (hN : 0 < N.re) :
-    mellinDis (pqq c).regular N +
-      (pqq c).plusCoeff * (∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) - 1) / (1 - z)) +
-        (pqq c).deltaCoeff = gammaQQ c N := by
-  have hne (m : ℕ) : N ≠ -m := fun h => by
-    have := congrArg Complex.re h
-    simp only [Complex.neg_re, Complex.natCast_re] at this
-    linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
-  have h0 : N ≠ 0 := by simpa using hne 0
-  have h1 : N + 1 ≠ 0 := by simpa [eq_neg_iff_add_eq_zero] using hne 1
-  rw [mellinDis_pqq_regular_eq c hN, integral_cpow_sub_one_sub_one_div_one_sub hN,
-    complexHarmonic_sub_one hne, gammaQQ_apply, pqq_plusCoeff, pqq_deltaCoeff]
-  push_cast
-  field_simp
-  ring
-
-/-- The moment of the plus functional of `C_F (1 + z²) / (1 - z)` is `γ_qq(N)`. -/
-private theorem integral_pqqReal_mul_cpow_sub_one (hN : 0 < N.re) :
-    ∫ z in (0 : ℝ)..1, (pqqReal c z : ℂ) * ((z : ℂ) ^ (N - 1) - 1) = gammaQQ c N := by
-  have hr : IntervalIntegrable (fun z : ℝ => (z : ℂ) ^ (N - 1) * ((pqq c).regular z : ℂ))
-      volume 0 1 := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
-    (mellinDisConvergent_pqq_regular c hN)
-  have hp : IntervalIntegrable (fun z : ℝ => ((pqq c).plusCoeff : ℂ) *
-      (((z : ℂ) ^ (N - 1) - 1) / (1 - z))) volume 0 1 :=
-    ((intervalIntegrable_one_sub_cpow_div_one_sub (s := N - 1) (by simpa using hN)).neg.congr
-      fun z _ => by simp only [Pi.neg_apply]; ring).const_mul _
-  have hd : IntervalIntegrable (fun z : ℝ => (c.cF : ℂ) * (1 + z)) volume 0 1 :=
-    (by fun_prop : Continuous fun z : ℝ => (c.cF : ℂ) * (1 + z)).intervalIntegrable 0 1
-  have hd' : ∫ z in (0 : ℝ)..1, (c.cF : ℂ) * (1 + z) = (pqq c).deltaCoeff := by
-    have h : ∫ z in (0 : ℝ)..1, (1 + z) = 3 / 2 := by
-      rw [intervalIntegral.integral_add intervalIntegrable_const
-        intervalIntegral.intervalIntegrable_id]
-      norm_num
-    rw [intervalIntegral.integral_const_mul, pqq_deltaCoeff, mul_comm (3 / 2 : ℝ),
-      Complex.ofReal_mul, ← h, ← intervalIntegral.integral_ofReal]
-    push_cast
-    rfl
-  rw [← mellinDis_pqq_regular_add_eq_gammaQQ c hN, mellinDis_def,
-    ← intervalIntegral.integral_of_le zero_le_one, ← intervalIntegral.integral_const_mul, ← hd',
-    ← intervalIntegral.integral_add hr hp, ← intervalIntegral.integral_add (hr.add hp) hd]
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [Measure.ae_ne volume (1 : ℝ)] with z hz _
-  have h1z : (1 : ℂ) - z ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hz.symm)
-  simp only [pqqReal, pqq_regular, pqq_plusCoeff]
-  push_cast
-  field_simp
-  ring
+  rw [mul_assoc, div_mul_cancel₀ _ (sub_ne_zero.2 (Ne.symm hz))]
 
 /-- **The leading-order non-singlet evolution semigroup.** For `C_F ≥ 0` and `1 ≤ σ`, the
 contraction semigroup `S τ = exp (τ P_qq ⊗)` on `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`,
 which solves the evolution equation `∂_τ f = P_qq ⊗ f` in the integrated coupling `τ`. -/
 def nonSingletSemigroup (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ) : ContractionSemigroup (DensitySpace σ) :=
-  plusSemigroup (ae_pqqReal_nonneg c hc) (integrableOn_pqqReal_mul c) hσ
+  plusSemigroup (ae_pqq_nonneg c hc) (integrableOn_pqq_mul_one_sub c) hσ
 
 variable (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ)
 
 /-- **The moment-space solution is the transform of the semigroup orbit**:
 `M[S τ f](N) = exp (τ γ_qq(N)) M[f](N)` at every index with `σ ≤ Re N`. -/
 @[simp]
-theorem mellinL_nonSingletSemigroup (hN : σ ≤ N.re) (τ : ℝ≥0) (f : DensitySpace σ) :
-    mellinL hN (nonSingletSemigroup c hc hσ τ f) =
-      Complex.exp (τ * gammaQQ c N) * mellinL hN f := by
-  rw [nonSingletSemigroup, mellinL_plusSemigroup,
-    integral_pqqReal_mul_cpow_sub_one c (by linarith)]
+theorem mellinDisL_nonSingletSemigroup (hN : σ ≤ N.re) (τ : ℝ≥0) (f : DensitySpace σ) :
+    mellinDisL hN (nonSingletSemigroup c hc hσ τ f) =
+      Complex.exp (τ * gammaQQ c N) * mellinDisL hN f := by
+  rw [nonSingletSemigroup, mellinDisL_plusSemigroup,
+    integral_pqq_mul_cpow_sub_one c (by linarith)]
 
 /-- **Conservation of quark number**: the first moment `∫₀¹ f x dx` of a non-singlet density does
 not change under leading-order evolution. -/
-theorem mellinL_one_nonSingletSemigroup (τ : ℝ≥0) (f : DensitySpace 1) :
-    mellinL (N := 1) Complex.one_re.ge (nonSingletSemigroup c hc le_rfl τ f) =
-      mellinL (N := 1) Complex.one_re.ge f := by
-  rw [mellinL_nonSingletSemigroup, gammaQQ_one, mul_zero, Complex.exp_zero, one_mul]
+theorem mellinDisL_one_nonSingletSemigroup (τ : ℝ≥0) (f : DensitySpace 1) :
+    mellinDisL (N := 1) Complex.one_re.ge (nonSingletSemigroup c hc le_rfl τ f) =
+      mellinDisL (N := 1) Complex.one_re.ge f := by
+  rw [mellinDisL_nonSingletSemigroup, gammaQQ_one, mul_zero, Complex.exp_zero, one_mul]
+
+/-- **The Mellin transform intertwines the generator with the anomalous dimension**: for `(f, h)` in
+the graph of the generator `A` of the non-singlet evolution, that is `h = A f`,
+`M[h](N) = γ_qq(N) M[f](N)` at every index with `σ ≤ Re N`. -/
+theorem mellinDisL_eq_of_mem_graph_generator_nonSingletSemigroup {f h : DensitySpace σ}
+    (hfh : (f, h) ∈ (nonSingletSemigroup c hc hσ).generator.graph) (hN : σ ≤ N.re) :
+    mellinDisL hN h = gammaQQ c N * mellinDisL hN f := by
+  rw [nonSingletSemigroup] at hfh
+  rw [mellinDisL_eq_of_mem_graph_generator_plusSemigroup _ _ hσ hfh hN,
+    integral_pqq_mul_cpow_sub_one c (by linarith)]
 
 /-- **The generator is multiplication by the anomalous dimension in moment space.** A pair `(f, h)`
 lies in the graph of the generator of the non-singlet evolution exactly when
@@ -169,28 +120,39 @@ densities `f` for which `γ_qq(N) M[f](N)` is again the transform of an element 
 `DensitySpace σ`. -/
 theorem mem_graph_generator_nonSingletSemigroup_iff {f h : DensitySpace σ} :
     (f, h) ∈ (nonSingletSemigroup c hc hσ).generator.graph ↔
-      ∀ (N : ℂ) (hN : N.re = σ), mellinL hN.ge h = gammaQQ c N * mellinL hN.ge f := by
+      ∀ (N : ℂ) (hN : N.re = σ), mellinDisL hN.ge h = gammaQQ c N * mellinDisL hN.ge f := by
   rw [nonSingletSemigroup, mem_graph_generator_plusSemigroup_iff]
   refine forall₂_congr fun N hN => ?_
-  rw [integral_pqqReal_mul_cpow_sub_one c (by linarith)]
+  rw [integral_pqq_mul_cpow_sub_one c (by linarith)]
 
-/-- **The generator is convolution with `P_qq`.** A density `f x = x ^ (-α) g x` on `(0, 1]`, with
-`g` Lipschitz and `α < σ`, lies in the domain of the generator of the non-singlet evolution, which
-maps it to `P_qq ⊗ f`. -/
-theorem toDensitySpace_mem_graph_generator_nonSingletSemigroup {f g : ℝ → ℝ} {α : ℝ} {L : ℝ≥0}
-    (hf : MellinDisConvergent f σ) (hg : LipschitzOnWith L g (Ioc 0 1))
-    (hfg : EqOn f (fun x => x ^ (-α) * g x) (Ioc 0 1)) (hα : α < σ) :
+/-- **The generator is convolution with `P_qq`.** If the Mellin transform of a density `f` converges
+at `σ` and the Mellin integrand of `[1 / (1 - z)]₊ ⊗ f` is absolutely integrable on the unit square
+there, then `f` lies in the domain of the generator of the non-singlet evolution, which maps it to
+`P_qq ⊗ f`. -/
+theorem toDensitySpace_mem_graph_generator_nonSingletSemigroup {f : ℝ → ℝ}
+    (hf : MellinDisConvergent f σ)
+    (hint : IntegrableOn (plusConvolveIntegrand (fun z => (1 - z)⁻¹) f σ) (Ioc 0 1 ×ˢ Ioc 0 1)) :
     ∃ hP : MellinDisConvergent (convolve (pqq c).pairing f) σ,
       (hf.toDensitySpace, hP.toDensitySpace) ∈ (nonSingletSemigroup c hc hσ).generator.graph := by
-  have hint {M : ℂ} (hM : M.re = σ) :=
-    integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith hg hfg
-      (N := M) (by linarith) (by linarith)
   have hr {M : ℂ} (hM : M.re = σ) := mellinDisConvergent_pqq_regular c (N := M) (by linarith)
-  refine ⟨(pqq c).mellinDisConvergent_convolve_pairing (hr (Complex.ofReal_re σ)) hf
-    (.inr (hint (Complex.ofReal_re σ))),
+  refine ⟨(pqq c).mellinDisConvergent_convolve_pairing (hr (Complex.ofReal_re σ)) hf (.inr hint),
     (mem_graph_generator_nonSingletSemigroup_iff c hc hσ).2 fun N hN => ?_⟩
-  rw [mellinL_toDensitySpace, mellinL_toDensitySpace,
-    (pqq c).mellinDis_convolve_pairing (hr hN) (hf.of_re_le_re (by simp [hN])) (.inr (hint hN)),
+  rw [mellinDisL_toDensitySpace, mellinDisL_toDensitySpace,
+    (pqq c).mellinDis_convolve_pairing (hr hN) (hf.of_re_le_re (by simp [hN]))
+      (.inr (integrableOn_plusConvolveIntegrand_of_re_le_re hint (by simp [hN]))),
     mellinDis_pqq_regular_add_eq_gammaQQ c (by linarith)]
+
+/-- **The generator on densities with a power singularity.** A density `f x = x ^ (-α) g x` on
+`(0, 1]`, with `g` Lipschitz and `α < σ`, lies in the domain of the generator of the non-singlet
+evolution, which maps it to `P_qq ⊗ f`. -/
+theorem toDensitySpace_mem_graph_generator_nonSingletSemigroup_of_rpow_neg_mul_lipschitzOnWith
+    {f g : ℝ → ℝ} {α : ℝ} {L : ℝ≥0} (hg : LipschitzOnWith L g (Ioc 0 1))
+    (hfg : EqOn f (fun x => x ^ (-α) * g x) (Ioc 0 1)) (hα : α < σ) :
+    ∃ (hf : MellinDisConvergent f σ) (hP : MellinDisConvergent (convolve (pqq c).pairing f) σ),
+      (hf.toDensitySpace, hP.toDensitySpace) ∈ (nonSingletSemigroup c hc hσ).generator.graph :=
+  ⟨mellinDisConvergent_of_rpow_neg_mul_lipschitzOnWith hg hfg (by simpa using hα),
+    toDensitySpace_mem_graph_generator_nonSingletSemigroup c hc hσ _
+      (integrableOn_plusConvolveIntegrand_inv_one_sub_of_rpow_neg_mul_lipschitzOnWith hg hfg
+        (by simp; linarith) (by simpa using hα))⟩
 
 end EpsilonEridani.QFT.Factorization.Evolution
