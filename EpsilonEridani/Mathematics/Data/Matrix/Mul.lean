@@ -66,13 +66,11 @@ theorem mulVec_comp_of_injective {m n l o R : Type*} [Fintype n] [Fintype o]
   exact (Fintype.sum_of_injective e he _ _ (fun j hj => by rw [hA i j hj, zero_mul])
     (fun _ => rfl)).symm
 
-/-- Conjugation of a matrix-vector product over a commutative star ring conjugates both factors.
-Mathlib's `Matrix.star_mulVec` writes the same vector with the conjugate transpose, as
-`star v ᵥ* Aᴴ`. -/
+/-- Conjugating a matrix-vector product conjugates both factors: `RingHom.map_mulVec` for
+`starRingEnd R`. `Matrix.star_mulVec` writes the same vector as `star v ᵥ* Aᴴ`. -/
 theorem star_mulVec_eq_map_mulVec {m n R : Type*} [Fintype n] [CommSemiring R] [StarRing R]
-    (A : Matrix m n R) (v : n → R) : star (A *ᵥ v) = A.map (starRingEnd R) *ᵥ star v := by
-  ext i
-  simp only [Pi.star_apply, mulVec, dotProduct, ← starRingEnd_apply, map_sum, map_mul, map_apply]
+    (A : Matrix m n R) (v : n → R) : star (A *ᵥ v) = A.map (starRingEnd R) *ᵥ star v :=
+  funext (RingHom.map_mulVec (starRingEnd R) A v)
 
 end Matrix
 

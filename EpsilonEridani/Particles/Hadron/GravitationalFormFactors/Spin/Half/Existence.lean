@@ -38,8 +38,7 @@ Between the mass-shell numerators the vertex at one transition becomes a matrix-
   reflections in orthogonal directions have anticommuting spin matrices, which act irreducibly on
   the two spin states, so by Schur's lemma
   (`exists_eq_smul_diracMassShellNumerator_mul_of_commute_diracReflection`) every component of `X`
-  that both fix is a multiple of `(/p' + M)(/p + M)`. The space-time reflection makes the
-  multiple real.
+  that both fix is a multiple of `(/p' + M)(/p + M)`, real by the space-time reflection.
 * The components of `X` along `P`, `Δ` and two transverse directions `e`, `f` reduce in this way to
   `(P, P)`, `(Δ, Δ)`, `(e, e)` and `(P, e)`, four real numbers. The components `(P, Δ)` and
   `(Δ, e)`, odd in `Δ`, are excluded by hermiticity combined with the reflection in `Δ`, which
@@ -136,9 +135,8 @@ private lemma HasEnergyMomentumSymmetries.isInvariantSandwich (hΓ : HasEnergyMo
   twiceSpin_eq_one := hΓ.twiceSpin_eq_one
   symm v w := (vertexSandwich_apply_eq_iff_forall_diracBilinear_eq K).mpr (hΓ.symm K v w)
   left v w := by
-    rw [vertexSandwich_apply, ← mul_assoc, ← mul_assoc,
-      diracMassShellNumerator_mul_self K.minkowskiProduct_pPrime_self, smul_mul_assoc,
-      smul_mul_assoc]
+    simp only [vertexSandwich_apply, ← mul_assoc, smul_mul_assoc,
+      diracMassShellNumerator_mul_self K.minkowskiProduct_pPrime_self]
   right v w := by
     rw [vertexSandwich_apply, mul_assoc, diracMassShellNumerator_mul_self K.minkowskiProduct_p_self,
       mul_smul_comm]
@@ -151,15 +149,13 @@ private lemma HasEnergyMomentumSymmetries.isInvariantSandwich (hΓ : HasEnergyMo
   swap hΔ v w := by
     rw [← hΓ.diracReflection_mul_vertexSandwich (K := K) hΔ v w, K.reflect_delta hΔ]
     congr 2
-    rw [vertexSandwich_apply, vertexSandwich_apply, diracBar_mul, diracBar_mul,
-      diracBar_diracMassShellNumerator, diracBar_diracMassShellNumerator, toOnShellPair_swap,
-      p_swap, pPrime_swap, ← mul_assoc]
+    simp only [vertexSandwich_apply, diracBar_mul, diracBar_diracMassShellNumerator,
+      toOnShellPair_swap, p_swap, pPrime_swap, ← mul_assoc]
     refine diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq K.minkowskiProduct_pPrime_self
       K.minkowskiProduct_p_self fun ψ ψ' hψ hψ' => ?_
     rw [hΓ.hermitian K _ _ ψ' ψ hψ' hψ, star_diracBilinear]
   conj v w := by
-    rw [vertexSandwich_apply, spaceTimeReflectionConj_mul, spaceTimeReflectionConj_mul,
-      spaceTimeReflectionConj_diracMassShellNumerator,
+    simp only [vertexSandwich_apply, spaceTimeReflectionConj_mul,
       spaceTimeReflectionConj_diracMassShellNumerator]
     refine diracMassShellNumerator_mul_eq_of_forall_diracBilinear_eq K.minkowskiProduct_p_self
       K.minkowskiProduct_pPrime_self fun ψ' ψ hψ' hψ => ?_
@@ -201,14 +197,6 @@ private lemma IsUnitSpectator.exists_eq_smul_of_commute {e f : Vector 3}
     K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self
     (by linarith [pow_pos T.mass_pos 2] : 0 < ⟪K.pPrime, K.p⟫ₘ + T.mass ^ 2).ne' he.self hf.self hef
     he.p hf.p hl hr hXe hXf
-
-private lemma IsUnitSpectator.avgMomentum_sub {e f : Vector 3} (he : IsUnitSpectator K e)
-    (hf : IsUnitSpectator K f) : ⟪K.avgMomentum, e - f⟫ₘ = 0 := by
-  rw [map_sub, he.avgMomentum, hf.avgMomentum, sub_zero]
-
-private lemma IsUnitSpectator.delta_sub {e f : Vector 3} (he : IsUnitSpectator K e)
-    (hf : IsUnitSpectator K f) : ⟪K.delta, e - f⟫ₘ = 0 := by
-  rw [map_sub, he.delta, hf.delta, sub_zero]
 
 /-! ### Components of the decomposition -/
 
@@ -266,8 +254,7 @@ private lemma formFactorSandwich_avgMomentum_spectator_ne_zero {e : Vector 3}
     formFactorSandwich K 1 0 0 0 K.avgMomentum e ≠ 0 := by
   intro h
   have h' := trace_slash_mul_formFactorSandwich_of_spectator K he.avgMomentum he.delta 1 0 0 0
-  rw [h, mul_zero, trace_zero, he.self,
-    ← K.minkowskiProduct_delta_self_eq] at h'
+  rw [h, mul_zero, trace_zero, he.self, ← K.minkowskiProduct_delta_self_eq] at h'
   have h2 := Complex.ofReal_eq_zero.mp h'.symm
   have hP := K.minkowskiProduct_avgMomentum_self_pos.ne'
   simp only [add_zero, one_mul, mul_neg, mul_one, neg_eq_zero, mul_eq_zero, hP, ht.ne,
@@ -363,13 +350,18 @@ private lemma reflection_sub (he : IsUnitSpectator K e) (hf : IsUnitSpectator K 
   ⟨reflection_sub_apply_left h (sub_self_neg he hf hef).ne,
     reflection_sub_apply_right h (sub_self_neg he hf hef).ne⟩
 
+private lemma mul_reflection_sub (hX : IsInvariantSandwich K X) (he : IsUnitSpectator K e)
+    (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) (v w : Vector 3) :
+    X v w * diracReflection (e - f) = diracReflection (e - f) * X (ρ (e - f) v) (ρ (e - f) w) :=
+  hX.mul_reflection _ (sub_self_neg he hf hef) (by simp [he.avgMomentum, hf.avgMomentum])
+    (by simp [he.delta, hf.delta]) v w
+
 /-- Vanishing is preserved by the exchange of two orthogonal unit spectators. -/
 private lemma map_reflection_sub_eq_zero (hX : IsInvariantSandwich K X) (he : IsUnitSpectator K e)
     (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) {v w : Vector 3} (h : X v w = 0) :
     X (ρ (e - f) v) (ρ (e - f) w) = 0 :=
   (diracReflection_mul_eq_zero_iff (sub_self_neg he hf hef).ne).mp <| by
-    rw [← hX.mul_reflection _ (sub_self_neg he hf hef) (he.avgMomentum_sub hf) (he.delta_sub hf),
-      h, zero_mul]
+    rw [← hX.mul_reflection_sub he hf hef, h, zero_mul]
 
 /-- If one diagonal transverse component vanishes, so does every other. -/
 private lemma apply_self_eq_zero (hX : IsInvariantSandwich K X)
@@ -382,8 +374,7 @@ private lemma apply_eq_zero_of_orthogonal (hX : IsInvariantSandwich K X)
     (he : IsUnitSpectator K e) (hf : IsUnitSpectator K f) (hef : ⟪e, f⟫ₘ = 0) : X e f = 0 := by
   have h1 := hX.mul_reflection e he.self_neg he.avgMomentum he.delta e f
   have h2 := hX.mul_reflection f hf.self_neg hf.avgMomentum hf.delta e f
-  have h3 := hX.mul_reflection (e - f) (sub_self_neg he hf hef) (he.avgMomentum_sub hf)
-    (he.delta_sub hf) e f
+  have h3 := hX.mul_reflection_sub he hf hef e f
   rw [reflection_apply_self he.self_neg.ne,
     reflection_of_orthogonal (by rw [minkowskiProduct_symm, hef]), map_neg, LinearMap.neg_apply,
     mul_neg] at h1

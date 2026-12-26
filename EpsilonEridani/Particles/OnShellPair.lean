@@ -269,13 +269,11 @@ lemma avgMomentum_reflect :
     (K.reflect e).avgMomentum = LinearMap.BilinForm.reflection η e K.avgMomentum := by
   simp only [avgMomentum_def, p_reflect, pPrime_reflect, map_smul, map_add]
 
-@[simp]
-lemma delta_reflect : (K.reflect e).delta = LinearMap.BilinForm.reflection η e K.delta := by
+@[simp] lemma delta_reflect : (K.reflect e).delta = LinearMap.BilinForm.reflection η e K.delta := by
   simp only [delta_def, p_reflect, pPrime_reflect, map_sub]
 
 /-- A reflection preserves the invariant momentum transfer. -/
-@[simp]
-lemma tMom_reflect : (K.reflect e).tMom = K.tMom := by
+@[simp] lemma tMom_reflect : (K.reflect e).tMom = K.tMom := by
   rw [tMom_def, tMom_def, delta_reflect, minkowskiProduct_reflection_reflection]
 
 variable {e}

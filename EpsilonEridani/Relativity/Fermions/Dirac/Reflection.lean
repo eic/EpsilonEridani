@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Copyright (c) 2026 witeg4, Wouter Deconinck. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Wouter Deconinck
+Authors: witeg4, Wouter Deconinck
 -/
 module
 
@@ -18,10 +18,9 @@ The reflection `R v = v - 2 (e·v / e²) e` in the hyperplane orthogonal to a no
 (`reflectionSpin_mul_self`) and intertwines Clifford multiplication by a vector with that by its
 reflection, `(/e γ⁵) /v = /(R v) (/e γ⁵)` (`reflectionSpin_mul_gammaMatrix`). The spin matrices of
 reflections in orthogonal directions anticommute
-(`reflectionSpin_mul_reflectionSpin_of_orthogonal`).
-
-The spin matrix commutes with Clifford multiplication by a vector orthogonal to `e`
-(`commute_reflectionSpin_gammaMatrix`).
+(`reflectionSpin_mul_reflectionSpin_of_orthogonal`). The spin matrix commutes with Clifford
+multiplication by a vector orthogonal to `e` (`commute_reflectionSpin_gammaMatrix`) and
+anticommutes with `γ⁵` (`reflectionSpin_mul_gamma5`).
 
 Both `/e` and `/e γ⁵` are fixed by the Dirac bar, but `/e` squares to `e²` and intertwines with a
 sign, `/e /v = -(/(R v)) /e`. The factor `γ⁵` turns the square into `-e²`, which is positive for
@@ -31,7 +30,7 @@ that of the reflected vector, and maps solutions of `/p ψ = m ψ` to solutions 
 
 For `e = (0, n)` with `n` a unit vector it is parity combined with the rotation by `π` about `n`.
 The case of a transverse `n` is light-front parity,
-`EpsilonEridani.LightFront.transverseReflectionSpin`.
+`EpsilonEridani.LightFront.transverseReflectionSpin`, which this construction generalises.
 
 ## References
 
@@ -66,9 +65,13 @@ theorem reflectionSpin_mul_self (e : Lorentz.Vector) :
 theorem reflectionSpin_mul_reflectionSpin_of_orthogonal {e f : Lorentz.Vector}
     (h : ⟪e, f⟫ₘ = 0) :
     reflectionSpin e * reflectionSpin f = -(reflectionSpin f * reflectionSpin e) := by
-  simp only [reflectionSpin_apply]
-  exact
-    gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero h
+  rw [reflectionSpin_apply, reflectionSpin_apply,
+    gammaMatrix_mul_gamma5_mul_gammaMatrix_mul_gamma5_eq_neg_mul_of_minkowskiProduct_eq_zero h]
+
+/-- The spin matrix of a reflection anticommutes with `γ⁵`: it exchanges the two chiralities. -/
+theorem reflectionSpin_mul_gamma5 (e : Lorentz.Vector) :
+    reflectionSpin e * gamma5 = -(gamma5 * reflectionSpin e) := by
+  rw [reflectionSpin_apply, gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul]
 
 /-- The spin matrix of the reflection in a non-null vector is invertible. -/
 theorem isUnit_reflectionSpin {e : Lorentz.Vector} (he : ⟪e, e⟫ₘ ≠ 0) :

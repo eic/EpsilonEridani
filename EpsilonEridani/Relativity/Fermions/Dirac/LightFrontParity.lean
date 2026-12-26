@@ -14,8 +14,7 @@ import EpsilonEridani.Mathematics.Algebra.Group.Basic
 
 Light-front parity is reflection in a line of the transverse plane. For a unit normal
 `n` to that line, the lifted spacelike vector `t = (0, 0, n)` has Minkowski square `-1`.
-The spin action `/t γ⁵`, the value at `t` of `EpsilonEridani.reflectionSpin`, is a self-adjoint
-involution (up to an irrelevant common phase),
+The spin action `reflectionSpin t = /t γ⁵` is a self-adjoint involution (up to a common phase),
 implementing reflection of Clifford multiplication and changing the sign of chirality.
 In particular it acts by congruence on the vector, axial and transversity insertions `γ⁰ Γ`
 of the quark correlator.
@@ -98,8 +97,7 @@ theorem transverseReflectionSpin_mul_gamma5_mul {n : EuclideanSpace ℝ (Fin 2)}
     (hn : ‖n‖ = 1) :
     transverseReflectionSpin n * gamma5 * transverseReflectionSpin n = -gamma5 := by
   have h : transverseReflectionSpin n * gamma5 = -(gamma5 * transverseReflectionSpin n) := by
-    rw [transverseReflectionSpin_def, reflectionSpin_apply]
-    exact gammaMatrix_mul_gamma5_mul_gamma5_eq_neg_gamma5_mul _
+    rw [transverseReflectionSpin_def, reflectionSpin_mul_gamma5]
   calc
     transverseReflectionSpin n * gamma5 * transverseReflectionSpin n =
         -(gamma5 * transverseReflectionSpin n * transverseReflectionSpin n) := by simp [h]
@@ -109,8 +107,7 @@ theorem transverseReflectionSpin_mul_gamma5_mul {n : EuclideanSpace ℝ (Fin 2)}
 theorem transverseReflectionSpin_commute_gamma_inl_zero (n : EuclideanSpace ℝ (Fin 2)) :
     Commute (transverseReflectionSpin n) (gamma (Sum.inl 0)) := by
   have h : ⟪ofLightFront 0 0 n, Lorentz.Vector.basis (Sum.inl 0)⟫ₘ = 0 := by
-    rw [minkowskiProduct_symm]
-    simp [ofLightFront_inl]
+    simp [minkowskiProduct_symm (ofLightFront 0 0 n), ofLightFront_inl]
   simpa [transverseReflectionSpin_def, gammaMatrix_basis] using
     commute_reflectionSpin_gammaMatrix h
 

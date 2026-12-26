@@ -78,6 +78,11 @@ theorem diracReflection_mul_self (e : Vector 3) :
   rw [diracReflection_eq_endEquivMatrix, ← map_mul, reflectionSpin_mul_self, ← Complex.coe_smul,
     map_smul, map_one, Complex.ofReal_neg]
 
+/-- The spin matrix of a reflection anticommutes with `γ⁵`. -/
+theorem diracReflection_mul_γ5 (e : Vector 3) :
+    diracReflection e * γ5 = -(γ5 * diracReflection e) := by
+  rw [diracReflection_apply, ← mul_assoc, gamma5_mul_diracSlash, neg_mul, neg_neg]
+
 /-- The spin matrix of a reflection is fixed by the Dirac bar. -/
 @[simp]
 theorem diracBar_diracReflection (e : Vector 3) :
@@ -209,8 +214,7 @@ section SpaceTimeReflection
 local notation "S" => endEquivMatrix spaceTimeReflectionSpin
 
 /-- The space-time reflection matrix is an involution in the Dirac representation too. -/
-@[simp]
-theorem endEquivMatrix_spaceTimeReflectionSpin_mul_self : S * S = 1 := by
+@[simp] theorem endEquivMatrix_spaceTimeReflectionSpin_mul_self : S * S = 1 := by
   rw [← map_mul, spaceTimeReflectionSpin_mul_self, map_one]
 
 /-- The space-time reflection matrix is imaginary in the Dirac representation too. -/
@@ -245,10 +249,8 @@ theorem spaceTimeReflectionSpinor_spaceTimeReflectionSpinor (ψ : Fin 4 → ℂ)
 (`star_diracBilinear_spaceTimeReflectionSpinor`). -/
 def spaceTimeReflectionConj : Matrix (Fin 4) (Fin 4) ℂ →ₗ⋆[ℂ] Matrix (Fin 4) (Fin 4) ℂ where
   toFun Γ := S * Γ.map (starRingEnd ℂ) * S
-  map_add' A B := by
-    rw [Matrix.map_add _ (map_add _), mul_add, add_mul]
-  map_smul' c A := by
-    rw [Matrix.map_smul' _ c A (map_mul _), mul_smul_comm, smul_mul_assoc]
+  map_add' A B := by rw [Matrix.map_add _ (map_add _), mul_add, add_mul]
+  map_smul' c A := by rw [Matrix.map_smul' _ c A (map_mul _), mul_smul_comm, smul_mul_assoc]
 
 theorem spaceTimeReflectionConj_apply (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
     spaceTimeReflectionConj Γ = S * Γ.map (starRingEnd ℂ) * S := (rfl)
@@ -263,8 +265,7 @@ theorem spaceTimeReflectionConj_spaceTimeReflectionConj (Γ : Matrix (Fin 4) (Fi
     endEquivMatrix_spaceTimeReflectionSpin_mul_self, mul_one]
   rw [← mul_assoc, endEquivMatrix_spaceTimeReflectionSpin_mul_self, one_mul]
 
-@[simp]
-theorem spaceTimeReflectionConj_one : spaceTimeReflectionConj 1 = 1 := by
+@[simp] theorem spaceTimeReflectionConj_one : spaceTimeReflectionConj 1 = 1 := by
   rw [spaceTimeReflectionConj_apply, Matrix.map_one _ (map_zero _) (map_one _), mul_one,
     endEquivMatrix_spaceTimeReflectionSpin_mul_self]
 
