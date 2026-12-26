@@ -47,26 +47,26 @@ section OrderedField
 variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup V]
   [Module K V] (g : LinearMap.BilinForm K V) {p q : V}
 
-/-- For a symmetric form negative semidefinite on the orthogonal complement of a positive
-vector `p`, the squared pairing of the projections of `q` and `ℓ` is bounded
+/-- For a symmetric form negative semidefinite on the orthogonal complement of a vector
+`p` with `g p p ≠ 0`, the squared pairing of the projections of `q` and `ℓ` is bounded
 by the product of their projected squares. -/
-theorem sub_apply_mul_div_sq_le (hg : g.IsSymm) (hp : 0 < g p p)
+theorem sub_apply_mul_div_sq_le (hg : g.IsSymm) (hp : g p p ≠ 0)
     (hneg : ∀ v, g v p = 0 → g v v ≤ 0) {ℓ : V} :
     (g q ℓ - g p q * g p ℓ / g p p) ^ 2 ≤
       ((g p q) ^ 2 / g p p - g q q) * (g p ℓ ^ 2 / g p p - g ℓ ℓ) := by
   have h := g.apply_sq_le_of_apply_eq_zero hg hneg
-    (g.apply_orthogonalProjectionCompl_eq_zero hp.ne' q)
-    (g.apply_orthogonalProjectionCompl_eq_zero hp.ne' ℓ)
+    (g.apply_orthogonalProjectionCompl_eq_zero hp q)
+    (g.apply_orthogonalProjectionCompl_eq_zero hp ℓ)
   calc
     _ ≤ (g q q - g p q * g p q / g p p) * (g ℓ ℓ - g p ℓ * g p ℓ / g p p) := by
       simpa only [g.orthogonalProjectionCompl_pairing, hg.eq q p, hg.eq ℓ p] using h
     _ = _ := by ring
 
 /-- In dimension greater than two, a symmetric nondegenerate form negative semidefinite on
-`p^⊥` for a positive vector `p` has a negative direction orthogonal to both `p` and `q`. -/
+`p^⊥`, with `g p p ≠ 0`, has a negative direction orthogonal to both `p` and `q`. -/
 theorem exists_apply_self_neg_of_two_lt_finrank
     (hg : g.IsSymm) (hnd : g.Nondegenerate) (hdim : 2 < Module.finrank K V)
-    (hp : 0 < g p p) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
+    (hp : g p p ≠ 0) (hneg : ∀ v, g v p = 0 → g v v ≤ 0) :
     ∃ w, g p w = 0 ∧ g q w = 0 ∧ g w w < 0 := by
   obtain ⟨w, hw, hwzero⟩ :=
     TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank ![g p, g q]
@@ -76,7 +76,7 @@ theorem exists_apply_self_neg_of_two_lt_finrank
   have hwp := (hg.eq _ _).trans hpw
   refine ⟨w, hpw, hqw, lt_of_le_of_ne (hneg _ hwp) ?_⟩
   intro hzero
-  exact hw (hnd.1 _ (g.apply_eq_zero_of_apply_self_eq_zero hg hp.ne' hneg hwp hzero))
+  exact hw (hnd.1 _ (g.apply_eq_zero_of_apply_self_eq_zero hg hp hneg hwp hzero))
 
 end OrderedField
 
@@ -156,9 +156,9 @@ theorem exists_isotropic_with_pairings_iff (hg : g.IsSymm) (hnd : g.Nondegenerat
       (c - g p q * u / g p p) ^ 2 ≤ ((g p q) ^ 2 / g p p - g q q) * (u ^ 2 / g p p) := by
   refine ⟨?_, ?_⟩
   · rintro ⟨ℓ, hℓ, rfl, rfl⟩
-    simpa only [hℓ, sub_zero] using sub_apply_mul_div_sq_le g (q := q) (ℓ := ℓ) hg hp hneg
+    simpa only [hℓ, sub_zero] using sub_apply_mul_div_sq_le g (q := q) (ℓ := ℓ) hg hp.ne' hneg
   · intro h
-    obtain ⟨w, hpw, hqw, hww⟩ := exists_apply_self_neg_of_two_lt_finrank g hg hnd hdim hp hneg
+    obtain ⟨w, hpw, hqw, hww⟩ := exists_apply_self_neg_of_two_lt_finrank g hg hnd hdim hp.ne' hneg
       (q := q)
     exact exists_isotropic_of_sq_le g hg hp hpw hqw hww h
 

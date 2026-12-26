@@ -31,11 +31,6 @@ open RadiativeEvent
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
-private theorem apply_transfer_sq_div_sub_eq (g : Bilin V) (k p kPrime : V) :
-    g p (k - kPrime) ^ 2 / g p p - g (k - kPrime) (k - kPrime) =
-      g p (k - kPrime) ^ 2 / g p p + (electronMethod g k p kPrime).Q2 := by
-  rw [electronMethod_Q2, sub_eq_add_neg]
-
 /-- Every point of the electron-method tail has a photon contraction `u` within the energy
 cutoff and the measured target-frame transfer. Its true invariants satisfy the hadronic mass
 threshold and the angular bound for that contraction, for either emission line. -/
@@ -72,7 +67,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
     rw [e.trueInvariants_Q2_eq_electronMethod_Q2_add hg l hll, hQe]
     ring
   have hangle :=
-    IsotropicPairings.sub_apply_mul_div_sq_le g (q := e.k - e.kPrime) (ℓ := e.photon) hg hp hneg
+    IsotropicPairings.sub_apply_mul_div_sq_le g (q := e.k - e.kPrime) (ℓ := e.photon) hg hp.ne' hneg
   rw [hll, sub_zero] at hangle
   refine ⟨g p e.photon, ⟨hu0, huω⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rw [← hep, htransfer] at hν
@@ -83,7 +78,7 @@ theorem exists_photon_contraction_of_mem_tailSupport_electronMethod
         g p (k - kPrime) ^ 2 / g p p + (electronMethod g k p kPrime).Q2 := by
       have hQe' : (electronMethod g e.k p e.kPrime).Q2 =
           (electronMethod g k p kPrime).Q2 := by simpa only [hep] using hQe
-      rw [apply_transfer_sq_div_sub_eq, ha, hQe']
+      rw [ha, ← hQe', electronMethod_Q2, sub_eq_add_neg]
     rw [hD] at hangle
     simpa only [ha, hdot] using hangle
   · rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, htransfer]
@@ -96,6 +91,7 @@ choosing a photon contraction `u` in `[0, ω]`, with `u ≤ a = p·(k - k')`. Wr
 `(c - a u / p²)² ≤ (a² / p² + Q²_e) (u² / p²)`. The hadronic mass restriction is
 `Q² ≤ 2 (a - u)`, and `x` and `y` are formed from that remaining transfer. The angular
 and hadronic restrictions on `(x, Q²)` apply to either emitting line. -/
+@[simp↓]
 theorem mem_tailSupport_electronMethod_iff
     {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
     (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
@@ -112,9 +108,10 @@ theorem mem_tailSupport_electronMethod_iff
         t.y = (a - u) / (g p k - if l = .initialState then u else 0) := by
   refine ⟨exists_photon_contraction_of_mem_tailSupport_electronMethod hg hp hneg, ?_⟩
   rintro ⟨u, hu, hua, hW, hangle, hx, hy⟩
-  rw [← apply_transfer_sq_div_sub_eq] at hangle
   obtain ⟨photon, hll, hpl, hql⟩ :=
-    (IsotropicPairings.exists_isotropic_with_pairings_iff g hg hnd hdim hp hneg).2 hangle
+    (IsotropicPairings.exists_isotropic_with_pairings_iff g (q := k - kPrime) hg hnd hdim hp hneg
+      (c := (t.Q2 - (electronMethod g k p kPrime).Q2) / 2)).2
+      (by simpa only [electronMethod_Q2, sub_eq_add_neg] using hangle)
   have hQ2 : (electronMethod g k p kPrime).Q2 + 2 * g (k - kPrime) photon = t.Q2 := by
     rw [hql]
     ring
@@ -134,6 +131,7 @@ theorem mem_tailSupport_electronMethod_iff
 `x ≤ 1` and the unique required photon energy and angular contraction are allowed.
 The required photon contraction is `u = a - Q²/(2x)`. The test is independent of which
 lepton line radiates. -/
+@[simp↓]
 theorem exists_mem_tailSupport_electronMethod_x_Q2_iff
     {g : Bilin V} (hg : g.IsSymm) (hnd : g.Nondegenerate)
     (hdim : 2 < Module.finrank ℝ V) {k p kPrime : V}
