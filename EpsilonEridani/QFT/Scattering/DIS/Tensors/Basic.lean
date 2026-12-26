@@ -440,6 +440,12 @@ lemma pTransverse_pairing (g : Bilin V) (K : DisKinematics V) (v : V) :
   simp only [pTransverse_eq_sub_smul, map_sub, map_smul,
     LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
 
+/-- The transverse hadron momentum is its own part orthogonal to `q`. -/
+@[simp]
+lemma orthogonalProjectionCompl_pTransverse (g : Bilin V) (K : DisKinematics V) :
+    g.orthogonalProjectionCompl K.q (pTransverse g K) = pTransverse g K := by
+  rw [pTransverse_def, g.orthogonalProjectionCompl_orthogonalProjectionCompl]
+
 /-- The transverse hadron momentum is `g`-orthogonal to `q`. -/
 lemma pTransverse_orthogonal_q (g : Bilin V) (K : DisKinematics V) (hQ2 : g K.q K.q ≠ 0) :
     g (pTransverse g K) K.q = 0 := by
@@ -595,7 +601,7 @@ lemma pairing_invariant_of_fixed (g : Bilin V) (K : DisKinematics V) {f : V →�
 lemma stabilizer_fixes_pTransverse (g : Bilin V) (K : DisKinematics V) {f : V →ₗ[ℝ] V}
     (hf : IsKinematicStabilizer g K f) :
     f (pTransverse g K) = pTransverse g K := by
-  simp only [pTransverse_eq_sub_smul, map_sub, map_smul, hf.fixes_left,
+  rw [pTransverse_def, hf.isOrthogonal.map_orthogonalProjectionCompl, hf.fixes_left,
     hf.fixes_right]
 
 /-- A properly covariant tensor annihilates `p_T` against any vector that a determinant-one

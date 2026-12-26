@@ -59,7 +59,10 @@ throughout: no scaling limit is taken.
 
 ## Main results
 
-* `domRestrict_fromB1B2B3B4_mem`: the four structures are covariant, conserved and symmetric.
+* `domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies`: the four structures are covariant,
+  conserved and symmetric.
+* `fromB1B2B3B4_apply_of_spectator`, `fromB1B2B3B4_apply_pTransverse_of_spectator`,
+  `fromB1B2B3B4_apply_pTransverse_self`: the components on the spectator directions and on `p_T`.
 * `fromB1B2B3B4_zero_projection_sub_average`: the difference between the transverse component of
   the hadronic tensor at zero spin projection along the probe and its average over the spin
   projections `±1` is `b₁`, up to explicit corrections in `M²`.
@@ -200,22 +203,16 @@ lemma mem_tensorPolarizedFamilies_iff
           ∀ v w, Φ A' (f v) (f w) = Φ A v w) ∧
       (∀ A v, Φ A K.q v = 0) ∧ ∀ A, (Φ A).IsSymm := Iff.rfl
 
-/-- The tensor of a transformed polarization at transformed vectors. -/
-private lemma apply_apply_of_comp_eq {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f)
-    {A A' : End ℝ V} (h : f ∘ₗ A = A' ∘ₗ f) (v w : V) : g (A' (f v)) (f w) = g (A v) w := by
-  rw [← LinearMap.comp_apply (f := A') (g := f), ← h, LinearMap.comp_apply, hf.isOrthogonal]
-
-private lemma orthogonalProjectionCompl_map {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f)
-    (v : V) : g.orthogonalProjectionCompl K.q (f v) = f (g.orthogonalProjectionCompl K.q v) := by
-  have h : g (f v) K.q = g v K.q := by
-    calc g (f v) K.q = g (f v) (f K.q) := by rw [hf.fixes_right]
-      _ = g v K.q := hf.isOrthogonal v K.q
-  simp only [LinearMap.BilinForm.orthogonalProjectionCompl_apply, map_sub, map_smul,
-    hf.fixes_right, h]
+/-- A family in `tensorPolarizedFamilies` is conserved in the second slot too, by symmetry. -/
+lemma apply_apply_q_eq_zero_of_mem_tensorPolarizedFamilies
+    {Φ : g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V} (hΦ : Φ ∈ tensorPolarizedFamilies g K)
+    (A : g.tracelessSelfAdjointSubmodule K.p) (v : V) : Φ A v K.q = 0 := by
+  obtain ⟨-, hcons, hsymm⟩ := mem_tensorPolarizedFamilies_iff.mp hΦ
+  rw [(hsymm A).eq, hcons]
 
 private lemma apply_q_apply_of_comp_eq {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f)
     {A A' : End ℝ V} (h : f ∘ₗ A = A' ∘ₗ f) (w : V) : g (A' K.q) (f w) = g (A K.q) w := by
-  simpa only [hf.fixes_right] using apply_apply_of_comp_eq hf h K.q w
+  simpa only [hf.fixes_right] using hf.isOrthogonal.apply_apply_of_comp_eq h K.q w
 
 private lemma apply_q_q_of_comp_eq {f : V →ₗ[ℝ] V} (hf : IsKinematicStabilizer g K f)
     {A A' : End ℝ V} (h : f ∘ₗ A = A' ∘ₗ f) : g (A' K.q) K.q = g (A K.q) K.q := by
@@ -225,9 +222,10 @@ variable (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
 include hSymm hQ2
 
 /-- The structure `r` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureR_mem :
+theorem domRestrict_tensorStructureR_mem_tensorPolarizedFamilies :
     (tensorStructureR g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
-  refine ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
+  refine mem_tensorPolarizedFamilies_iff.mpr
+    ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
   · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply, apply_q_q_of_comp_eq hf h,
       transverseMetric_isLorentzCovariant g K f hf v w]
   · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply,
@@ -237,9 +235,10 @@ theorem domRestrict_tensorStructureR_mem :
 
 omit hSymm in
 /-- The structure `s` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureS_mem :
+theorem domRestrict_tensorStructureS_mem_tensorPolarizedFamilies :
     (tensorStructureS g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
-  refine ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
+  refine mem_tensorPolarizedFamilies_iff.mpr
+    ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
   · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply, apply_q_q_of_comp_eq hf h,
       pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf)]
   · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply,
@@ -249,11 +248,13 @@ theorem domRestrict_tensorStructureS_mem :
 
 omit hSymm in
 /-- The structure `t` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureT_mem :
+theorem domRestrict_tensorStructureT_mem_tensorPolarizedFamilies :
     (tensorStructureT g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
-  refine ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
+  refine mem_tensorPolarizedFamilies_iff.mpr
+    ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
   · simp only [LinearMap.domRestrict_apply, tensorStructureT_apply,
-      orthogonalProjectionCompl_map hf, apply_q_apply_of_comp_eq hf h,
+      ← hf.isOrthogonal.map_orthogonalProjectionCompl_of_map_eq_self hf.fixes_right,
+      apply_q_apply_of_comp_eq hf h,
       pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf)]
   · simp only [LinearMap.domRestrict_apply, tensorStructureT_apply,
       pTransverse_orthogonal_q g K hQ2, g.orthogonalProjectionCompl_apply_self hQ2, map_zero,
@@ -262,11 +263,13 @@ theorem domRestrict_tensorStructureT_mem :
     ring
 
 /-- The structure `u` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureU_mem :
+theorem domRestrict_tensorStructureU_mem_tensorPolarizedFamilies :
     (tensorStructureU g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
-  refine ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
+  refine mem_tensorPolarizedFamilies_iff.mpr
+    ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
   · simp only [LinearMap.domRestrict_apply, tensorStructureU_apply,
-      orthogonalProjectionCompl_map hf, apply_apply_of_comp_eq hf h]
+      ← hf.isOrthogonal.map_orthogonalProjectionCompl_of_map_eq_self hf.fixes_right,
+      hf.isOrthogonal.apply_apply_of_comp_eq h]
   · simp only [LinearMap.domRestrict_apply, tensorStructureU_apply,
       g.orthogonalProjectionCompl_apply_self hQ2, map_zero, LinearMap.zero_apply, mul_zero]
   · have hA := (LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp A.property).1
@@ -312,25 +315,76 @@ lemma fromB1B2B3B4_apply (g : Bilin V) (K : DisKinematics V) (b₁ b₂ b₃ b�
 /-- Between two spectator directions, orthogonal to `p` and `q`, only `r` and `u` contribute to the
 tensor-polarized part of the hadronic tensor. -/
 lemma fromB1B2B3B4_apply_of_spectator (b₁ b₂ b₃ b₄ : ℝ) (A : End ℝ V) {e e' : V}
-    (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
+    (hSymm : g.IsSymm) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
     (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) :
     fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A e e' = -b₁ * g (A K.q) K.q / g K.p K.q ^ 2 * g e e'
       + (b₂ / 6 - b₃ / 2) * (2 / g K.p K.q) * g (A e) e' := by
-  have hP {u : V} (hu : g K.q u = 0) : g.orthogonalProjectionCompl K.q u = u :=
-    (g.orthogonalProjectionCompl_eq_self_iff hQ2).mpr (by rw [hSymm.eq, hu])
   simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
-    tensorStructureT_apply, tensorStructureU_apply, hP hqe, hP hqe', transverseMetric_apply, hqe,
-    hTe, hTe']
+    tensorStructureT_apply, tensorStructureU_apply, transverseMetric_apply, hqe, hTe, hTe',
+    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e K.q).trans hqe),
+    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e' K.q).trans hqe')]
   ring
+
+/-- A tensor polarization `A` annihilates `p`, so its value on the transverse target momentum is a
+multiple of its value on the probe momentum. -/
+private lemma apply_pTransverse_eq {A : End ℝ V} (h : A K.p = 0) :
+    A (pTransverse g K) = -(g K.p K.q / g K.q K.q) • A K.q := by
+  rw [pTransverse_eq_sub_smul, map_sub, map_smul, h, zero_sub, neg_smul]
+
+/-- On `(p_T, e)`, for a spectator direction `e` orthogonal to `p` and `q`, only `t` and `u`
+contribute to the tensor-polarized part of the hadronic tensor. -/
+lemma fromB1B2B3B4_apply_pTransverse_of_spectator (b₁ b₂ b₃ b₄ : ℝ) {A : End ℝ V}
+    (hA : A ∈ g.tracelessSelfAdjointSubmodule K.p) (hSymm : g.IsSymm) (hpq : g K.p K.q ≠ 0) {e : V}
+    (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0) :
+    fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A (pTransverse g K) e =
+      ((b₂ / 6 - b₄ / 2) * (g (pTransverse g K) (pTransverse g K) / g K.p K.q ^ 2)
+        - (b₂ / 6 - b₃ / 2) * (2 / g K.q K.q)) * g (A K.q) e := by
+  obtain ⟨-, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
+  have hν : 2 / g K.p K.q * (g K.p K.q / g K.q K.q) = 2 / g K.q K.q := by
+    rw [div_mul_div_cancel₀ hpq]
+  simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
+    tensorStructureT_apply, tensorStructureU_apply, orthogonalProjectionCompl_pTransverse,
+    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e K.q).trans hqe), hTe,
+    transverseMetric_apply, hqe, apply_pTransverse_eq h0, map_smul, LinearMap.smul_apply,
+    smul_eq_mul, ← hν]
+  ring
+
+/-- The component of the tensor-polarized part of the hadronic tensor on `(p_T, p_T)`, the
+longitudinal polarization direction of the virtual photon. All four structures contribute. -/
+lemma fromB1B2B3B4_apply_pTransverse_self (b₁ b₂ b₃ b₄ : ℝ) {A : End ℝ V}
+    (hA : A ∈ g.tracelessSelfAdjointSubmodule K.p) (hSymm : g.IsSymm) :
+    fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A (pTransverse g K) (pTransverse g K) =
+      (-b₁ * g (pTransverse g K) (pTransverse g K) / g K.p K.q ^ 2
+        + (b₂ / 6 + b₃ / 2 + b₄ / 2) * (2 * g (pTransverse g K) (pTransverse g K) ^ 2
+          / g K.p K.q ^ 3)
+        - (b₂ / 6 - b₄ / 2) * (2 * g (pTransverse g K) (pTransverse g K)
+          / (g K.p K.q * g K.q K.q))
+        + (b₂ / 6 - b₃ / 2) * (2 * g K.p K.q / g K.q K.q ^ 2)) * g (A K.q) K.q := by
+  obtain ⟨hsa, -, h0⟩ := LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp hA
+  have hq : g (A K.q) (pTransverse g K) = -(g K.p K.q / g K.q K.q) * g (A K.q) K.q := by
+    rw [hsa, hSymm.eq, apply_pTransverse_eq h0, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  have hTT : transverseMetric g K (pTransverse g K) (pTransverse g K) =
+      -g (pTransverse g K) (pTransverse g K) := by
+    rcases eq_or_ne (g K.q K.q) 0 with hQ2 | hQ2
+    · simp [transverseMetric_apply, hQ2]
+    · exact transverseMetric_pTransverse_self g K hSymm hQ2
+  simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
+    tensorStructureT_apply, tensorStructureU_apply, orthogonalProjectionCompl_pTransverse, hTT, hq,
+    apply_pTransverse_eq h0, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rcases eq_or_ne (g K.p K.q) 0 with hpq | hpq
+  · simp [hpq]
+  · field_simp
+    ring
 
 /-- The tensor-polarized part of the hadronic tensor is covariant, conserved and symmetric for every
 choice of the structure functions. -/
-theorem domRestrict_fromB1B2B3B4_mem (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (b₁ b₂ b₃ b₄ : ℝ) :
+theorem domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) (b₁ b₂ b₃ b₄ : ℝ) :
     (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict _ ∈ tensorPolarizedFamilies g K := by
-  have hR := domRestrict_tensorStructureR_mem hSymm hQ2
-  have hS := domRestrict_tensorStructureS_mem (g := g) hQ2
-  have hT := domRestrict_tensorStructureT_mem (g := g) hQ2
-  have hU := domRestrict_tensorStructureU_mem hSymm hQ2
+  have hR := domRestrict_tensorStructureR_mem_tensorPolarizedFamilies hSymm hQ2
+  have hS := domRestrict_tensorStructureS_mem_tensorPolarizedFamilies (g := g) hQ2
+  have hT := domRestrict_tensorStructureT_mem_tensorPolarizedFamilies (g := g) hQ2
+  have hU := domRestrict_tensorStructureU_mem_tensorPolarizedFamilies hSymm hQ2
   have h : (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict (g.tracelessSelfAdjointSubmodule K.p) =
       (-b₁) • (tensorStructureR g K).domRestrict _
         + (b₂ / 6 + b₃ / 2 + b₄ / 2) • (tensorStructureS g K).domRestrict _
@@ -347,6 +401,7 @@ theorem domRestrict_fromB1B2B3B4_mem (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) 
 
 /-- Three mutually orthogonal polarization vectors of a target of momentum `p`: the Cartesian basis
 of its spin space, embedded in the space orthogonal to `p` and normalized to `-p² = -M²`. -/
+@[ext]
 structure PolarizationTriad (g : Bilin V) (p : V) where
   /-- The polarization vectors. -/
   e : Fin 3 → V
@@ -361,16 +416,30 @@ variable {p : V} (E : PolarizationTriad g p) (ρ : Matrix (Fin 3) (Fin 3) ℂ)
 
 /-- The tensor polarization of a target in the spin state `ρ`, a density matrix in the Cartesian
 basis: `-(1/3) ∑ᵢⱼ Pᵢⱼ eᵢ ⊗ eⱼ`, with `Pᵢⱼ` the components `Spin.tensorPolarization` of `ρ`. The
-trace of `ρ` and its vector polarization do not enter. -/
-def tensorPolarization : End ℝ V :=
-  -(1 / 3 : ℝ) • ∑ i, ∑ j, (Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re •
+trace of `ρ` and its vector polarization do not enter. It is real-linear in `ρ`, so that the tensor
+polarization of a mixture is the mixture of the tensor polarizations. -/
+def tensorPolarization : Matrix (Fin 3) (Fin 3) ℂ →ₗ[ℝ] End ℝ V where
+  toFun ρ := -(1 / 3 : ℝ) • ∑ i, ∑ j, (Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re •
     (g (E.e i)).smulRight (E.e j)
+  map_add' ρ σ := by
+    simp only [Spin.tensorPolarization_def, Matrix.add_mul, Matrix.trace_add, Complex.add_re,
+      add_smul, Finset.sum_add_distrib, smul_add]
+  map_smul' c ρ := by
+    simp only [Spin.tensorPolarization_def, Matrix.smul_mul, Matrix.trace_smul, Complex.smul_re,
+      smul_assoc, ← Finset.smul_sum, RingHom.id_apply]
+    rw [smul_comm]
+
+/-- The tensor polarization of `ρ` as an endomorphism. -/
+lemma tensorPolarization_eq_sum :
+    E.tensorPolarization ρ = -(1 / 3 : ℝ) • ∑ i, ∑ j,
+      (Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re • (g (E.e i)).smulRight (E.e j) :=
+  (rfl)
 
 /-- The value of the tensor polarization of `ρ` on a vector. -/
 lemma tensorPolarization_apply (v : V) :
     E.tensorPolarization ρ v = -(1 / 3 : ℝ) • ∑ i, ∑ j,
       ((Spin.tensorPolarization Spin.spinOneMatrix ρ i j).re * g (E.e i) v) • E.e j := by
-  simp [tensorPolarization, LinearMap.sum_apply, smul_smul]
+  simp [tensorPolarization_eq_sum, LinearMap.sum_apply, smul_smul]
 
 /-- The tensor polarization of `ρ` as a tensor: the real symmetric part `∑ᵢⱼ Re ρᵢⱼ eᵢ ⊗ eⱼ` of the
 density matrix with its trace part `(tr ρ / 3) ∑ᵢ eᵢ ⊗ eᵢ` removed. -/
@@ -385,7 +454,8 @@ lemma apply_tensorPolarization_apply (v w : V) :
 
 /-- The tensor polarization of `ρ` is self-adjoint, traceless and annihilates the target
 momentum. -/
-theorem tensorPolarization_mem [FiniteDimensional ℝ V] (hSymm : g.IsSymm) :
+theorem tensorPolarization_mem_tracelessSelfAdjointSubmodule [FiniteDimensional ℝ V]
+    (hSymm : g.IsSymm) :
     E.tensorPolarization ρ ∈ g.tracelessSelfAdjointSubmodule p := by
   refine LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mpr ⟨fun v w => ?_, ?_, ?_⟩
   · rw [← hSymm.eq (E.tensorPolarization ρ w), apply_tensorPolarization_apply,
@@ -394,7 +464,7 @@ theorem tensorPolarization_mem [FiniteDimensional ℝ V] (hSymm : g.IsSymm) :
     ring
   · have h := congrArg Complex.re (Spin.sum_tensorPolarization_self Spin.spinOneMatrix ρ)
     simp only [Fin.sum_univ_three, Complex.add_re, Complex.zero_re] at h
-    simp only [tensorPolarization, map_smul, map_add, LinearMap.trace_smulRight, E.pairing,
+    simp only [tensorPolarization_eq_sum, map_smul, map_add, LinearMap.trace_smulRight, E.pairing,
       Fin.sum_univ_three, smul_eq_mul, Fin.reduceEq, ite_true, ite_false]
     linear_combination (g p p / 3) * h
   · simp [tensorPolarization_apply, hSymm.eq _ p, E.p_orthogonal]
@@ -404,15 +474,16 @@ end PolarizationTriad
 /-- **The combination of spin projections that measures `b₁`.** Take the third polarization vector
 along the probe, so that `single 2 2 1` is the state of zero spin projection along it, and the
 equal mixture of `single 0 0 1` and `single 1 1 1` is the equal mixture of the states of spin
-projection `±1`. The difference between the two in the transverse component `W(e, e) / M²` of the
-hadronic tensor, for `e` a transverse polarization vector, is
+projection `±1`, whose tensor is the average below because `tensorPolarization` is linear. The
+difference between the two in the transverse component `W(e, e) / M²` of the hadronic tensor, for
+`e` a transverse polarization vector, is
 
   `(1 + M² Q² / (p·q)²) b₁ - (M² / (p·q)) (b₂/6 - b₃/2)`.
 
 The unpolarized and vector-polarized parts of the hadronic tensor, which this file does not
 include, are the same in the two states or antisymmetric, and drop out. -/
 theorem fromB1B2B3B4_zero_projection_sub_average (E : PolarizationTriad g K.p) (hSymm : g.IsSymm)
-    (hM : g K.p K.p ≠ 0) (hpq : g K.p K.q ≠ 0) (hQ2 : g K.q K.q ≠ 0)
+    (hM : g K.p K.p ≠ 0) (hpq : g K.p K.q ≠ 0)
     (hq : K.q ∈ Submodule.span ℝ {K.p, E.e 2}) (b₁ b₂ b₃ b₄ : ℝ) {i : Fin 3} (hi : i ≠ 2) :
     let W (k : Fin 3) : Bilin V :=
       fromB1B2B3B4 g K b₁ b₂ b₃ b₄ (E.tensorPolarization (Matrix.single k k 1))
@@ -449,7 +520,7 @@ theorem fromB1B2B3B4_zero_projection_sub_average (E : PolarizationTriad g K.p) (
   have hii : g (E.e i) (E.e i) = -K.M2 g := by simp [E.pairing, DisKinematics.M2_def]
   obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
   all_goals
-    simp only [W, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm hQ2 hqi hTi hqi hTi, hTqq, hTii,
+    simp only [W, fromB1B2B3B4_apply_of_spectator _ _ _ _ _ hSymm hqi hTi hqi hTi, hTqq, hTii,
       hii, hq2, Fin.reduceEq, ite_true, ite_false]
     field_simp
     ring

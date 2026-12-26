@@ -30,6 +30,8 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
   spectators is a stabilizer element, for non-null spectators of determinant one by
   `LinearMap.BilinForm.det_reflection_comp_reflection`.
 - `exists_half_turn`: two orthogonal spectators are both reversed by such an element.
+- `exists_reflection_swap`: two orthogonal spectators of equal norm are exchanged by a reflection
+  in the kinematic stabilizer.
 - `exists_quarter_turn`: two orthogonal spectators of equal norm are turned into each other,
   `u ↦ u' ↦ -u`, by such an element.
 - `apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal`: reflection in a non-null
@@ -43,6 +45,8 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
   `W(e₁, e₁)` and `W(e₁, e₂)`.
 - `IsProperLorentzCovariant.eq_of_apply_eq`: on a `SpectatorPlane` whose two norms have the same
   sign, a conserved, properly covariant tensor is determined by those three components.
+- `SpectatorPlane.eq_of_isSymm_of_apply_eq`: a conserved symmetric tensor is determined by its six
+  components on `p_T` and the two spectators.
 -/
 
 public section
@@ -96,29 +100,41 @@ lemma exists_half_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm)
   · rw [LinearMap.comp_apply, g.reflection_apply_self _ hu', map_neg,
       g.reflection_apply_of_orthogonal _ _ huu']
 
+/-- Two orthogonal spectators `u` and `u'` of equal non-zero norm are exchanged by the reflection in
+a non-null direction, `u - u'`, and this reflection is a kinematic stabilizer element. -/
+lemma exists_reflection_swap {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm) {u u' : V}
+    (hpu : g K.p u = 0) (hqu : g K.q u = 0) (hu : g u u ≠ 0) (hpu' : g K.p u' = 0)
+    (hqu' : g K.q u' = 0) (huu' : g u u' = 0) (hnorm : g u u = g u' u') :
+    ∃ d : V, g d d ≠ 0 ∧ IsKinematicStabilizer g K (g.reflection d) ∧
+      g.reflection d u = u' ∧ g.reflection d u' = u := by
+  have hd : g (u - u') (u - u') ≠ 0 := by
+    have h : g (u - u') (u - u') = 2 * g u u := by
+      rw [Bilin.apply_sub_self g hSymm, huu', ← hnorm]
+      ring
+    rw [h]
+    exact mul_ne_zero two_ne_zero hu
+  exact ⟨u - u', hd, g.isPairStabilizer_reflection hSymm _
+      (by rw [hSymm.eq, map_sub, hpu, hpu', sub_zero])
+      (by rw [hSymm.eq, map_sub, hqu, hqu', sub_zero]),
+    g.reflection_sub_apply_left hSymm hnorm hd, g.reflection_sub_apply_right hSymm hnorm hd⟩
+
 /-- Two orthogonal spectators `u` and `u'` of equal non-zero norm give a kinematic stabilizer
-element of determinant one with `u ↦ u' ↦ -u`: the reflection in `u - u'` exchanges `u` and
-`u'`, and the reflection in `u` then reverses `u`. -/
+element of determinant one with `u ↦ u' ↦ -u`: the reflection of `exists_reflection_swap` exchanges
+`u` and `u'`, and the reflection in `u` then reverses `u`. -/
 lemma exists_quarter_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm) {u u' : V}
     (huq : g K.q u = 0) (huT : g (pTransverse g K) u = 0) (hu : g u u ≠ 0)
     (hu'q : g K.q u' = 0) (hu'T : g (pTransverse g K) u' = 0) (huu' : g u u' = 0)
     (hnorm : g u u = g u' u') :
     ∃ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f ∧ LinearMap.det f = 1 ∧
       f u = u' ∧ f u' = -u := by
-  have hdd : g (u - u') (u - u') = 2 * g u u := by
-    rw [Bilin.apply_sub_self g hSymm, huu', ← hnorm]
-    ring
-  have hdd0 : g (u - u') (u - u') ≠ 0 := by
-    rw [hdd]
-    exact mul_ne_zero two_ne_zero hu
-  have hdq : g K.q (u - u') = 0 := by rw [map_sub, huq, hu'q, sub_zero]
-  have hdT : g (pTransverse g K) (u - u') = 0 := by rw [map_sub, huT, hu'T, sub_zero]
-  refine ⟨_, reflection_comp_reflection_isKinematicStabilizer hSymm huq huT hdq hdT,
-    g.det_reflection_comp_reflection hu hdd0, ?_, ?_⟩
-  · rw [LinearMap.comp_apply, g.reflection_sub_apply_left hSymm hnorm hdd0,
-      g.reflection_apply_of_orthogonal _ _ huu']
-  · rw [LinearMap.comp_apply, g.reflection_sub_apply_right hSymm hnorm hdd0,
-      g.reflection_apply_self _ hu]
+  have hup : g u K.p = 0 := apply_p_eq_zero_of_spectator g K hSymm huq huT
+  have hu'p : g u' K.p = 0 := apply_p_eq_zero_of_spectator g K hSymm hu'q hu'T
+  obtain ⟨d, hd, hdK, hdu, hdu'⟩ := exists_reflection_swap hSymm (by rw [hSymm.eq, hup]) huq hu
+    (by rw [hSymm.eq, hu'p]) hu'q huu' hnorm
+  refine ⟨_, (g.isPairStabilizer_reflection hSymm u hup (by rw [hSymm.eq, huq])).comp hdK,
+    g.det_reflection_comp_reflection hu hd, ?_, ?_⟩
+  · rw [LinearMap.comp_apply, hdu, g.reflection_apply_of_orthogonal _ _ huu']
+  · rw [LinearMap.comp_apply, hdu', g.reflection_apply_self _ hu]
 
 /-- At spin `s`, axial covariance forces the `(p,s)` entry to vanish if there is a
 non-null vector orthogonal to the target momentum, probe momentum and spin. -/
@@ -302,6 +318,13 @@ noncomputable def SpectatorPlane.equalizeNorms (hP : SpectatorPlane g K)
     (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂) :
     (hP.equalizeNorms hsign).toSpectatorPair = hP.toSpectatorPair.equalizeNorms hsign := (rfl)
 
+/-- The two spectator directions of `SpectatorPlane.equalizeNorms` have equal norms. -/
+lemma SpectatorPlane.equalizeNorms_self_eq (hP : SpectatorPlane g K)
+    (hsign : 0 < g hP.e₁ hP.e₁ * g hP.e₂ hP.e₂) :
+    g (hP.equalizeNorms hsign).e₁ (hP.equalizeNorms hsign).e₁ =
+      g (hP.equalizeNorms hsign).e₂ (hP.equalizeNorms hsign).e₂ := by
+  rw [equalizeNorms_toSpectatorPair, hP.toSpectatorPair.equalizeNorms_self_eq hsign]
+
 end equalizeNorms
 
 /-!
@@ -363,6 +386,27 @@ lemma IsProperLorentzCovariant.eq_of_apply_eq {W W' : Bilin V} (hSymm : g.IsSymm
     SpectatorPair.equalizeNorms_e₁, h₁₁]
 
 end threeComponents
+
+/-!
+## Symmetric conserved tensors on a spectator plane
+-/
+
+/-- Two symmetric conserved tensors that agree on the six components of `p_T` and the two spectator
+directions of a `SpectatorPlane` are equal. No covariance is assumed. -/
+lemma SpectatorPlane.eq_of_isSymm_of_apply_eq {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPlane g K) {W W' : Bilin V} (hW : W.IsSymm) (hW' : W'.IsSymm)
+    (hq : ∀ v, W K.q v = 0) (hq' : ∀ v, W' K.q v = 0)
+    (hTT : W (pTransverse g K) (pTransverse g K) = W' (pTransverse g K) (pTransverse g K))
+    (hT₁ : W (pTransverse g K) hP.e₁ = W' (pTransverse g K) hP.e₁)
+    (hT₂ : W (pTransverse g K) hP.e₂ = W' (pTransverse g K) hP.e₂)
+    (h₁₁ : W hP.e₁ hP.e₁ = W' hP.e₁ hP.e₁) (h₂₂ : W hP.e₂ hP.e₂ = W' hP.e₂ hP.e₂)
+    (h₁₂ : W hP.e₁ hP.e₂ = W' hP.e₁ hP.e₂) : W = W' := by
+  refine LinearMap.ext₂ fun v w => ?_
+  obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span v
+  obtain ⟨a', b', d₁, d₂, rfl⟩ := hP.span w
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hq, hq',
+    hW.eq _ K.q, hW'.eq _ K.q, hW.eq _ (pTransverse g K), hW'.eq _ (pTransverse g K),
+    hW.eq hP.e₂ hP.e₁, hW'.eq hP.e₂ hP.e₁, hTT, hT₁, hT₂, h₁₁, h₂₂, h₁₂]
 
 end Hadronic
 
