@@ -34,14 +34,18 @@ builds `A` from a spin-one density matrix.
 
 ## Conventions
 
-With `ν = p·q`, the metric in the `+---` convention, and hats denoting the projections
+With `ν = p·q`, the metric in the `+---` convention, and hats denoting the operations
 `ĝ_{μν} = g_{μν} - q_μ q_ν / q²` and `X̂_μ = X_μ - (X·q / q²) q_μ` that make each structure
-conserved, the tensor-polarized part of the hadronic tensor is
+conserved when `g q q ≠ 0`, the tensor-polarized part of the hadronic tensor is
 
   `-b₁ r_{μν} + (b₂/6) (s + t + u)_{μν} + (b₃/2) (s - u)_{μν} + (b₄/2) (s - t)_{μν}`,
 
   `r_{μν} = T(q, q) ĝ_{μν} / ν²`,  `s_{μν} = 2 T(q, q) p̂_μ p̂_ν / ν³`,
   `t_{μν} = (p̂_μ T̂(q)_ν + p̂_ν T̂(q)_μ) / ν²`,  `u_{μν} = 2 T̂_{μν} / ν`.
+
+The hats are the totalized `g.orthogonalProjectionCompl q`: for `g q q ≠ 0` the projection onto
+the `g`-orthogonal complement of `q`, and for null `q` the identity, in which case the structures
+above need not be conserved. The conservation theorems below accordingly assume `g q q ≠ 0`.
 
 Substituting `T` for a pure state gives the expressions of the references. The mass is kept
 throughout: no scaling limit is taken.
@@ -104,7 +108,9 @@ def tensorStructureS (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ]
     (linMulLin (g (pTransverse g K)) (g (pTransverse g K)))
 
 /-- The structure `t_{μν} = (p̂_μ T̂(q)_ν + p̂_ν T̂(q)_μ) / (p·q)²`, for the tensor polarization
-`T(v, w) = g (A v) w`, with `T̂(q)` the part of `T(q, ·)` orthogonal to `q`. -/
+`T(v, w) = g (A v) w`, with `T̂(q)` the covector `T(q, ·) ∘ g.orthogonalProjectionCompl K.q`.
+For `g q q ≠ 0` this is the part of `T(q, ·)` orthogonal to `q`; for null `q` the totalized
+`g.orthogonalProjectionCompl K.q` is the identity. -/
 def tensorStructureT (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V where
   toFun A := (g K.p K.q ^ 2)⁻¹ •
     (linMulLin (g (pTransverse g K)) (g (A K.q) ∘ₗ g.orthogonalProjectionCompl K.q) +
@@ -121,7 +127,9 @@ def tensorStructureT (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ]
     ring
 
 /-- The structure `u_{μν} = 2 T̂_{μν} / (p·q)`, for the tensor polarization `T(v, w) = g (A v) w`,
-with `T̂` the part of `T` orthogonal to `q` in both slots. -/
+with `T̂(v, w) = T (g.orthogonalProjectionCompl K.q v) (g.orthogonalProjectionCompl K.q w)`.
+For `g q q ≠ 0` this is the part of `T` orthogonal to `q` in both slots; for null `q` the
+totalized `g.orthogonalProjectionCompl K.q` is the identity. -/
 def tensorStructureU (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V where
   toFun A := (2 / g K.p K.q) • (g.compLeft A).comp (g.orthogonalProjectionCompl K.q)
     (g.orthogonalProjectionCompl K.q)

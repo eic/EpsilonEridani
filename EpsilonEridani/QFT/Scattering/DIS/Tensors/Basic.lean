@@ -447,7 +447,10 @@ lemma map_pTransverse_of_map_p_eq_zero {W : Type*} [AddCommGroup W] [Module ℝ 
     φ (pTransverse g K) = -(g K.p K.q / g K.q K.q) • φ K.q := by
   rw [pTransverse_eq_sub_smul, map_sub, map_smul, h, zero_sub, neg_smul]
 
-/-- The transverse hadron momentum is its own part orthogonal to `q`. -/
+/-- The transverse hadron momentum is fixed by the totalized projection
+`g.orthogonalProjectionCompl K.q`: projecting it a second time changes nothing. Only for
+`g K.q K.q ≠ 0` is `p_T` thereby its own part orthogonal to `q` (`pTransverse_orthogonal_q`);
+for null `q` the totalized projection is the identity. -/
 @[simp]
 lemma orthogonalProjectionCompl_pTransverse (g : Bilin V) (K : DisKinematics V) :
     g.orthogonalProjectionCompl K.q (pTransverse g K) = pTransverse g K := by
