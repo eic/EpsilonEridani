@@ -30,6 +30,9 @@ is the unit-mass Gaussian parametrised by its width `w`, normalised to unit inte
 Gaussian integral `∫ exp (-b ‖y‖²) = π / b` on the plane, from which
 `integral_gaussianProfile_mul_gaussianProfile` computes the overlap of two profiles.
 
+In any finite dimension, `lintegral_exp_neg_mul_sq_norm_sub_mul` integrates the product of two
+Gaussians with arbitrary centres and rates of positive sum, as a lower integral.
+
 Gaussians of this shape are the standard model of a smooth localised profile: in parton physics
 they model transverse profiles, from the transverse separation of two partons in a hadron to the
 transverse-momentum dependence of TMDs, and in nuclear physics the Gaussian nuclear density.
@@ -119,6 +122,31 @@ theorem integrable_isotropicDensity (m R : ℝ) : Integrable (isotropicDensity (
       refine (integrable_zero V ℝ volume).congr (.of_forall fun x => ?_)
       simp [isotropicDensity_apply, zero_rpow hV']
   · exact (TauCeti.integrable_heatKernel (by positivity : 0 < R ^ 2 / 4)).const_mul m
+
+/-- The integral of a product of two Gaussians with centres `x` and `y` and rates `t` and `s`:
+`∫ exp (-t ‖z - x‖²) exp (-s ‖z - y‖²) dz = (π / (t + s)) ^ (n / 2) exp (-(t s / (t + s)) ‖x - y‖²)`
+with `n = finrank ℝ V`, as a lower integral. Only the sum of the rates has to be positive. -/
+theorem lintegral_exp_neg_mul_sq_norm_sub_mul (x y : V) {t s : ℝ} (hts : 0 < t + s) :
+    ∫⁻ z : V, ENNReal.ofReal (exp (-t * ‖z - x‖ ^ 2) * exp (-s * ‖z - y‖ ^ 2)) =
+      ENNReal.ofReal ((π / (t + s)) ^ (Module.finrank ℝ V / 2 : ℝ) *
+        exp (-(t * s / (t + s)) * ‖x - y‖ ^ 2)) := by
+  -- Complete the square about the weighted midpoint `x + (s / (t + s)) (y - x)`.
+  have hsq (z : V) : exp (-t * ‖z - x‖ ^ 2) * exp (-s * ‖z - y‖ ^ 2) =
+      exp (-(t + s) * ‖z - (x + (s / (t + s)) • (y - x))‖ ^ 2) *
+        exp (-(t * s / (t + s)) * ‖x - y‖ ^ 2) := by
+    have h := TauCeti.mul_norm_sq_add_mul_norm_sub_sq hts.ne' (y - x) (z - x)
+    rw [sub_sub_sub_cancel_right, norm_sub_rev y z, norm_sub_rev y x] at h
+    rw [← exp_add, ← exp_add, ← sub_sub]
+    congr 1
+    linear_combination -h
+  have hG := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := V) hts
+  have hpos : 0 < (π / (t + s)) ^ (Module.finrank ℝ V / 2 : ℝ) := by positivity
+  simp_rw [hsq]
+  rw [lintegral_sub_right_eq_self (fun z : V ↦ ENNReal.ofReal
+      (exp (-(t + s) * ‖z‖ ^ 2) * exp (-(t * s / (t + s)) * ‖x - y‖ ^ 2))),
+    ← ofReal_integral_eq_lintegral_ofReal
+      ((Integrable.of_integral_ne_zero (hG ▸ hpos.ne')).mul_const _)
+      (ae_of_all _ fun z ↦ by positivity), integral_mul_const, hG]
 
 end Density
 
