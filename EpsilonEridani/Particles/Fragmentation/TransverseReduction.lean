@@ -9,6 +9,8 @@ public import EpsilonEridani.Particles.Fragmentation.Collinear
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
+import EpsilonEridani.Relativity.LightConeBasis
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Transverse reduction of the regular quark fragmentation correlator
@@ -18,10 +20,12 @@ over the Fourier transverse momentum sets the transverse separation to zero. The
 field and states then give the positive collinear spectrum. At `ω = 1/z` its frequency
 density is multiplied by `z`, in the quark normalization of `FragCorrelator.collinearDensity`.
 
-The input is a regular bilocal with integrable transverse transforms. The transverse
-momentum used here is conjugate to the transverse separation of the quark fields. The
-calculation applies to such regulated matrix elements before taking a regulator limit.
-Existence and renormalization of the gauge-dressed field are separate questions.
+This is the formal bare reduction under the stated integrability and continuity hypotheses.
+The transverse momentum is conjugate to the transverse separation of the quark fields.
+As discussed after equations (41)–(43) of the reference below, rapidity regularization
+before transverse integration changes the relation, and the formal transverse integrals
+can have ultraviolet divergences. Matching a subtracted, renormalized TMD to the
+collinear density requires additional input.
 
 See *Parton fragmentation functions*, arXiv:1607.02521,
 equations (8), (11), (13), (16) and (41). The identification of the longitudinal Fourier
@@ -51,6 +55,108 @@ structure TransverseFrame {Hadron Flavor : Type*} (K : FragCorrelator Hadron Fla
   minkowskiProduct_eq (b c : Transverse) :
     ⟪(toLinearEquiv b : Lorentz.Vector), (toLinearEquiv c : Lorentz.Vector)⟫ₘ =
       -⟪b, c⟫_ℝ
+
+variable {Hadron Flavor : Type*} (K : FragCorrelator Hadron Flavor)
+
+/-- Complete the conjugate null direction to a light-cone basis by subtracting the
+component of the hadron momentum along that direction that gives it a nonzero square. -/
+private def lightConeBasis :
+    LinearMap.BilinForm.LightConeBasis (minkowskiProduct (d := 3)).toBilinForm where
+  nPlus := K.lightConeDirection
+  nMinus := K.momentum - (⟪K.momentum, K.momentum⟫ₘ / 2) • K.lightConeDirection
+  nPlus_nPlus_eq_zero := K.lightConeDirection_null
+  nMinus_nMinus_eq_zero := by
+    rw [ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_sub_self,
+      minkowskiProduct_smul_self]
+    simp [map_smul, smul_eq_mul, K.lightConeDirection_null, K.lightConeDirection_normalized]
+    ring
+  nPlus_nMinus_eq_one := by
+    rw [ContinuousLinearMap.toBilinForm_apply]
+    simp [map_sub, map_smul, smul_eq_mul, K.lightConeDirection_null,
+      minkowskiProduct_symm K.lightConeDirection K.momentum, K.lightConeDirection_normalized]
+  nMinus_nPlus_eq_one := by
+    rw [ContinuousLinearMap.toBilinForm_apply]
+    simp [map_sub, map_smul, smul_eq_mul, K.lightConeDirection_null,
+      K.lightConeDirection_normalized]
+
+private theorem lightConeBasis_transverse :
+    K.lightConeBasis.transverse = minkowskiProduct.toBilinForm.orthogonal
+      (Submodule.span ℝ {K.lightConeDirection, K.momentum}) := by
+  ext v
+  rw [LinearMap.BilinForm.LightConeBasis.transverse_def,
+    LinearMap.BilinForm.LightConeBasis.longitudinal_def]
+  simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
+    ContinuousLinearMap.toBilinForm_apply, lightConeBasis, map_sub, map_smul]
+  constructor <;> rintro ⟨hn, hp⟩ <;> exact ⟨hn, by simpa [hn] using hp⟩
+
+/-- Choose orthonormal coordinates on the physical transverse plane. Nullness and
+`P · n = 1` give a two-dimensional spacelike complement even for a null hadron momentum. -/
+def transverseFrame : K.TransverseFrame := by
+  let W := K.lightConeBasis.transverse
+  letI core : InnerProductSpace.Core ℝ W := minkowskiTransverseInnerProductCore K.lightConeBasis
+  letI normed : NormedAddCommGroup W := core.toNormedAddCommGroup
+  letI : SeminormedAddCommGroup W := normed.toSeminormedAddCommGroup
+  letI : InnerProductSpace ℝ W :=
+    InnerProductSpace.ofCore (𝕜 := ℝ) (F := W) inferInstance
+  let b := (stdOrthonormalBasis ℝ W).reindex
+    (finCongr K.lightConeBasis.finrank_transverse_minkowskiProduct_eq_two)
+  let e := b.repr.symm
+  refine ⟨e.toLinearEquiv.trans (LinearEquiv.ofEq _ _ K.lightConeBasis_transverse), ?_⟩
+  intro x y
+  exact (neg_eq_iff_eq_neg.mp (e.inner_map_map x y))
+
+open LightFront in
+-- At rest, a hadron with squared mass 2 has the ordinary two Cartesian transverse directions.
+example : ∃ (L : FragCorrelator Unit Unit) (e : L.TransverseFrame),
+    L.momentum = ofLightFront 1 1 0 ∧ L.lightConeDirection = ofLightFront 0 1 0 ∧
+      ∀ b : Transverse, (e.toLinearEquiv b : Lorentz.Vector) = ofLightFront 0 0 b := by
+  have htime (a b : ℝ) : (ofLightFront a b 0).timeComponent = (a + b) / √2 :=
+    ofLightFront_inl a b 0 0
+  let L : FragCorrelator Unit Unit :=
+    { hadron := (), flavor := (), scaleSq := 1
+      momentum := ofLightFront 1 1 0
+      lightConeDirection := ofLightFront 0 1 0
+      linkPath := .stapleFuture
+      momentum_future := causallyFollows_zero_iff.mpr
+        ⟨by norm_num [minkowskiProduct_ofLightFront_self], by
+          rw [htime]
+          positivity⟩
+      lightConeDirection_future := causallyFollows_zero_iff.mpr
+        ⟨by norm_num only [minkowskiProduct_ofLightFront_self, norm_zero], by
+          rw [htime]
+          positivity⟩
+      lightConeDirection_null := by
+        norm_num only [minkowskiProduct_ofLightFront_self, norm_zero]
+      lightConeDirection_normalized := by
+        norm_num only [minkowskiProduct_ofLightFront_left, plusComponent_ofLightFront,
+          minusComponent_ofLightFront, transversePart_ofLightFront, inner_zero_left] }
+  let f : Transverse →ₗ[ℝ] Lorentz.Vector :=
+    { toFun := ofLightFront 0 0
+      map_add' := fun x y => by simpa using ofLightFront_add 0 0 0 0 x y
+      map_smul' := fun r x => by simpa using ofLightFront_smul r 0 0 x }
+  have hf (b : Transverse) : f b = ofLightFront 0 0 b := rfl
+  let g := LinearMap.codRestrict (minkowskiProduct.toBilinForm.orthogonal
+    (Submodule.span ℝ {L.lightConeDirection, L.momentum})) f (fun b => by
+      rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff, hf]
+      simp [L])
+  have hg_apply (b : Transverse) : (g b : Lorentz.Vector) = ofLightFront 0 0 b := by
+    rw [LinearMap.codRestrict_apply, hf]
+  have hg : Function.Bijective g := by
+    refine ⟨fun x y h => ?_, fun v => ⟨v.val.transversePart, ?_⟩⟩
+    · have hT := congrArg (fun v => (Subtype.val v : Lorentz.Vector).transversePart) h
+      simpa only [hg_apply, transversePart_ofLightFront] using hT
+    · have hv := v.property
+      simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
+        ContinuousLinearMap.toBilinForm_apply,
+        L, minkowskiProduct_ofLightFront_left, zero_mul, one_mul, inner_zero_left, sub_zero,
+        zero_add] at hv
+      have hminus : v.val.minusComponent = 0 := by linarith [hv.1, hv.2]
+      apply Subtype.ext
+      simpa only [hg_apply, hv.1, hminus] using
+        ofLightFront_plusComponent_minusComponent_transversePart v.val
+  refine ⟨L, ⟨LinearEquiv.ofBijective g hg, ?_⟩, rfl, rfl, fun _ => rfl⟩
+  intro b c
+  simp [LinearEquiv.ofBijective_apply, hg_apply]
 
 variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -88,6 +194,7 @@ def transverseIntegratedDensity (z : ℝ) : ℝ :=
         lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re) z
 
 /-- The formula for the transverse integral at a physical hadron fraction. -/
+@[simp]
 theorem transverseIntegratedDensity_of_mem {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
     K.transverseIntegratedDensity μ e ψ u z =
       (z / (2 * Real.pi)) *
@@ -141,9 +248,8 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity {z : ℝ} (hz : z ∈ 
   ring_nf
 
 include hr hA hphase in
-/-- At any physical fraction where the regular transverse inversion holds, the
-transverse integral is nonnegative. Together with its zero extension this supplies the
-pointwise constraints for a collinear fragmentation density. -/
+/-- The transverse-integrated candidate is pointwise nonnegative at any physical
+fraction where the regular transverse inversion hypotheses hold. -/
 theorem transverseIntegratedDensity_nonneg {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
     (hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))

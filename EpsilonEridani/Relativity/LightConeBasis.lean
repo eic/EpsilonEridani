@@ -77,6 +77,8 @@ transverse-momentum-dependent distributions are written.
 
 * `LightConeBasis.minkowskiAxis i`: the standard light-cone basis `(n₊, n₋)`, `n± = (e₀ ± eᵢ)/√2`,
   of Minkowski space.
+* `EpsilonEridani.minkowskiTransverseInnerProductCore`: the positive definite inner product
+  on the transverse subspace, given by the sign-reversed Minkowski pairing.
 
 ## Main statements
 
@@ -351,6 +353,25 @@ theorem minkowskiProduct_self_nonpos_of_mem_transverse
   rcases eq_or_ne w 0 with rfl | hw0
   · simp
   · exact (L.minkowskiProduct_self_neg_of_mem_transverse hw hw0).le
+
+/-- The sign-reversed Minkowski pairing defines a positive definite inner product on
+the transverse subspace of a light-cone basis. -/
+@[expose, instance_reducible]
+noncomputable def _root_.EpsilonEridani.minkowskiTransverseInnerProductCore
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) :
+    InnerProductSpace.Core ℝ L.transverse where
+  inner x y := -⟪(x : Vector d), (y : Vector d)⟫ₘ
+  conj_inner_symm x y := by
+    rw [RCLike.conj_to_real, minkowskiProduct_symm (y : Vector d) (x : Vector d)]
+  re_inner_nonneg x := neg_nonneg.mpr (L.minkowskiProduct_self_nonpos_of_mem_transverse x.property)
+  add_left x y z := by
+    simp only [Submodule.coe_add, map_add, _root_.add_apply, neg_add_rev, _root_.add_comm]
+  smul_left x y r := by simp [map_smul, smul_eq_mul, mul_neg]
+  definite x h := by
+    by_contra hx
+    have hneg := L.minkowskiProduct_self_neg_of_mem_transverse x.property
+      (fun hzero => hx (Subtype.ext hzero))
+    exact (neg_pos.mpr hneg).ne' h
 
 /-- The transverse part of a vector is spacelike or zero: `k_T · k_T ≤ 0`. -/
 theorem minkowskiProduct_transverseProj_self_nonpos
