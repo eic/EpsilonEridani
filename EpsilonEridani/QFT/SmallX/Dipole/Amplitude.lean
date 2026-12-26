@@ -71,6 +71,7 @@ dipole amplitude and its unitarity bound.
 - `SmallX.IsAdmissible`: admissibility of a dipole amplitude at fixed rapidity.
 - `SmallX.blackDisc`: the black disc amplitude.
 - `SmallX.golecBiernatWusthoff`: the Golec-Biernat-Wüsthoff amplitude at a saturation scale.
+- `SmallX.golecBiernatWusthoffProfile`: the corresponding profile as a function of squared size.
 
 ## Main results
 
@@ -275,6 +276,34 @@ def golecBiernatWusthoffProfile (Qs s : ℝ) : ℝ :=
 lemma golecBiernatWusthoffProfile_def (Qs s : ℝ) :
     golecBiernatWusthoffProfile Qs s = 1 - Real.exp (-(Qs ^ 2 / 4 * s)) := (rfl)
 
+/-- The Golec-Biernat-Wüsthoff profile vanishes at zero dipole size. -/
+@[simp] lemma golecBiernatWusthoffProfile_apply_zero (Qs : ℝ) :
+    golecBiernatWusthoffProfile Qs 0 = 0 := by
+  simp [golecBiernatWusthoffProfile_def]
+
+/-- The Golec-Biernat-Wüsthoff profile vanishes at zero saturation scale. -/
+@[simp] lemma golecBiernatWusthoffProfile_zero (s : ℝ) :
+    golecBiernatWusthoffProfile 0 s = 0 := by
+  simp [golecBiernatWusthoffProfile_def]
+
+/-- The Golec-Biernat-Wüsthoff profile is nonnegative at nonnegative squared sizes. -/
+lemma golecBiernatWusthoffProfile_nonneg (Qs : ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    0 ≤ golecBiernatWusthoffProfile Qs s := by
+  rw [golecBiernatWusthoffProfile_def, sub_nonneg, Real.exp_le_one_iff, neg_nonpos]
+  positivity
+
+/-- At nonzero saturation scale the profile is strictly positive at positive squared sizes. -/
+lemma golecBiernatWusthoffProfile_pos {Qs s : ℝ} (hQs : Qs ≠ 0) (hs : 0 < s) :
+    0 < golecBiernatWusthoffProfile Qs s := by
+  rw [golecBiernatWusthoffProfile_def, sub_pos, Real.exp_lt_one_iff, neg_lt_zero]
+  positivity
+
+/-- At fixed saturation scale the profile is differentiable in squared size. -/
+lemma differentiable_golecBiernatWusthoffProfile (Qs : ℝ) :
+    Differentiable ℝ (golecBiernatWusthoffProfile Qs) := by
+  unfold golecBiernatWusthoffProfile
+  fun_prop
+
 /-- The **Golec-Biernat-Wüsthoff amplitude** `N x y = 1 - exp (-Q_s² ‖x - y‖² / 4)` at
 saturation scale `Q_s`. It is colour transparent; for `Q_s ≠ 0` it saturates at one for a large
 dipole and is quadratic at small dipole size, while at `Q_s = 0` it degenerates to the zero
@@ -303,7 +332,7 @@ dipole size `‖x - y‖`. -/
 scatter. -/
 @[simp] lemma golecBiernatWusthoff_self (Qs : ℝ) (x : EuclideanSpace ℝ (Fin 2)) :
     golecBiernatWusthoff Qs x x = 0 := by
-  simp [golecBiernatWusthoff_def]
+  simp [golecBiernatWusthoff_eq_profile]
 
 /-- The dipole S-matrix `1 - N` of the Golec-Biernat-Wüsthoff amplitude is the Gaussian kernel
 `(x, y) ↦ exp (-Q_s² ‖x - y‖² / 4)` in the dipole size `‖x - y‖`; entrywise this is
@@ -332,7 +361,7 @@ theorem isAdmissible_golecBiernatWusthoff (Qs : ℝ) :
 target is completely transparent. -/
 @[simp] lemma golecBiernatWusthoff_zero : golecBiernatWusthoff 0 = 0 := by
   funext x y
-  simp [golecBiernatWusthoff_def]
+  simp [golecBiernatWusthoff_eq_profile]
 
 /-- The Golec-Biernat-Wüsthoff amplitude is uniformly continuous in the pair of endpoints. For a
 nonzero saturation scale its S-matrix `exp (-Q_s² ‖x - y‖² / 4)` is a continuous function of the
