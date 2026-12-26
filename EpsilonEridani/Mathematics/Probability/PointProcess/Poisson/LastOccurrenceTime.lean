@@ -23,6 +23,8 @@ before `T` is at most `x` exactly when `(x, T]` is empty, which has probability 
   function of the last occurrence time.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_lastOccurrenceTime_eq_bot`: the probability
   that there is no occurrence.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_lastOccurrenceTime_ne_bot_iff`: there is almost
+  surely an occurrence at or before `T` exactly when `Λ (-∞, T]` is infinite.
 
 ## References
 
@@ -33,6 +35,8 @@ before `T` is at most `x` exactly when `(x, T]` is empty, which has probability 
 public section
 
 open MeasureTheory Set
+
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -53,5 +57,13 @@ theorem IsPoissonRandomMeasure.measure_lastOccurrenceTime_eq_bot [SigmaFinite Λ
     P {ω | (N ω).lastOccurrenceTime T = ⊥} = ENNReal.expNeg (Λ (Iic T)) := by
   rw [← h.measure_apply_eq_zero_eq_expNeg measurableSet_Iic]
   exact measure_congr (h.ae_isIntegerValued.mono fun ω hω => hω.lastOccurrenceTime_eq_bot_iff)
+
+/-- A Poisson random measure of σ-finite intensity `Λ` almost surely has an occurrence at or before
+`T` exactly when `Λ (-∞, T]` is infinite. -/
+theorem IsPoissonRandomMeasure.ae_lastOccurrenceTime_ne_bot_iff [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) (T : ℝ) :
+    (∀ᵐ ω ∂P, (N ω).lastOccurrenceTime T ≠ ⊥) ↔ Λ (Iic T) = ∞ := by
+  simp only [ae_iff, not_not, h.measure_lastOccurrenceTime_eq_bot, ENNReal.coe_eq_zero,
+    ENNReal.expNeg_eq_zero_iff]
 
 end TauCeti.Probability

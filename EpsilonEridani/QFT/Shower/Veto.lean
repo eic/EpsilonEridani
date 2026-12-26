@@ -11,6 +11,7 @@ public import EpsilonEridani.Mathematics.Probability.AcceptReject
 public import EpsilonEridani.QFT.Shower.Emission.Scale
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
 public import TauCeti.Probability.Kernel.Composition.Power
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The law of the veto algorithm

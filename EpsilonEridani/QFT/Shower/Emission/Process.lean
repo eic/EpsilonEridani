@@ -133,6 +133,16 @@ theorem emissionIntensity_Ioc (hK0 : 0 ≤ᵐ[volume.restrict (Ioc x T)] K)
     ofReal_integral_eq_lintegral_ofReal ((intervalIntegrable_iff_integrableOn_Ioc_of_le hx).1 hK)
       hK0]
 
+/-- The mean number of emissions below the hard scale is infinite when the integrated rate diverges
+as the scale falls. -/
+theorem emissionIntensity_Iic_eq_top (hK0 : ∀ t < T, 0 ≤ K t)
+    (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop) :
+    emissionIntensity K T (Iic T) = ∞ :=
+  tendsto_nhds_unique (tendsto_measure_Ioc_atBot _ T)
+    ((ENNReal.tendsto_ofReal_nhds_top.2 hdiv).congr' ((eventually_le_atBot T).mono fun _ ht =>
+      (emissionIntensity_Ioc (ae_nonneg_restrict_Ioc fun s hs => hK0 s hs.2)
+        (intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht) ht).symm))
+
 /-- The exponential of minus the mean number of emissions above `x` is the Sudakov factor. -/
 private theorem expNeg_emissionIntensity_Ioc (hK0 : 0 ≤ᵐ[volume.restrict (Ioc x T)] K)
     (hK : IntervalIntegrable K volume x T) (hx : x ≤ T) :
@@ -169,32 +179,32 @@ theorem measure_lastOccurrenceTime_le (hK0 : 0 ≤ᵐ[volume.restrict (Ioc x T)]
     rw [expNeg_emissionIntensity_Ioc hK0 hK hx, emissionCDF_of_le hx]
   · simp [Ioc_eq_empty_of_le hx, emissionCDF_of_ge hx]
 
-/-- `measure_lastOccurrenceTime_le` at every scale, for a rate non-negative below the hard scale and
-integrable between each scale below it and the hard scale. -/
-private theorem measure_lastOccurrenceTime_le_of_forall (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
-    (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) (x : ℝ) :
-    P {ω | (N ω).lastOccurrenceTime T ≤ x} = ENNReal.ofReal (emissionCDF K T x) :=
-  measure_lastOccurrenceTime_le (ae_nonneg_restrict_Ioc fun t ht => hK0 t ht.2)
-    (hK _ (min_le_right x T)) h
-
 /-- **The first emission is below `x` with probability `sudakov K x T`.** The event includes that
-of no emission at all. -/
-theorem measure_lastOccurrenceTime_lt (hK0 : ∀ t < T, 0 ≤ K t)
-    (hK : ∀ t ≤ T, IntervalIntegrable K volume t T)
-    (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) (hx : x ≤ T) :
+of no emission at all. Only the rate in `(a, T]`, for some scale `a` below `x`, enters. -/
+theorem measure_lastOccurrenceTime_lt {a : ℝ} (hax : a < x) (hx : x ≤ T)
+    (hK0 : 0 ≤ᵐ[volume.restrict (Ioc a T)] K) (hK : IntervalIntegrable K volume a T)
+    (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
     P {ω | (N ω).lastOccurrenceTime T < x} = ENNReal.ofReal (sudakov K x T) := by
+  have hle : ∀ t, a < t → t ≤ T →
+      P {ω | (N ω).lastOccurrenceTime T ≤ t} = ENNReal.ofReal (sudakov K t T) := fun t hat ht => by
+    rw [measure_lastOccurrenceTime_le (ae_restrict_of_ae_restrict_of_subset
+      (Ioc_subset_Ioc_left hat.le) hK0) ?_ h, emissionCDF_of_le ht]
+    rw [min_eq_left ht]
+    exact hK.mono_set (uIcc_subset_uIcc (mem_uIcc_of_le hat.le ht) right_mem_uIcc)
   refine le_antisymm ?_ ?_
-  · rw [← emissionCDF_of_le hx, ← measure_lastOccurrenceTime_le_of_forall hK0 hK h]
+  · rw [← hle x hax hx]
     exact measure_mono (ofPred_subset_ofPred.2 fun ω hω => hω.le)
-  · -- The Sudakov factor is continuous, and each lower scale `t < x` gives a lower bound.
-    have hc : Tendsto (fun t => ENNReal.ofReal (sudakov K t T)) (𝓝[<] x)
+  · -- The Sudakov factor is continuous, and each scale `t` in `(a, x)` gives a lower bound.
+    have hc : Tendsto (fun t => ENNReal.ofReal (sudakov K t T)) (𝓝[Ioo a x] x)
         (𝓝 (ENNReal.ofReal (sudakov K x T))) :=
-      (ENNReal.continuous_ofReal.tendsto _).comp ((continuousOn_sudakov hK x hx).mono_left
-        (nhdsWithin_mono x fun t ht => (le_of_lt ht).trans hx))
-    refine le_of_tendsto hc (eventually_mem_nhdsWithin.mono fun t (ht : t < x) => ?_)
-    rw [← emissionCDF_of_le (ht.le.trans hx), ← measure_lastOccurrenceTime_le_of_forall hK0 hK h]
-    exact measure_mono (ofPred_subset_ofPred.2 fun ω hω => hω.trans_lt (EReal.coe_lt_coe_iff.2 ht))
+      (ENNReal.continuous_ofReal.tendsto _).comp
+        ((continuousOn_uIcc_sudakov hK x (mem_uIcc_of_le hax.le hx)).mono_left
+          (nhdsWithin_mono x fun t ht => mem_uIcc_of_le ht.1.le (ht.2.le.trans hx)))
+    have := right_nhdsWithin_Ioo_neBot hax
+    refine le_of_tendsto hc (eventually_mem_nhdsWithin.mono fun t ht => ?_)
+    rw [← hle t ht.1 (ht.2.le.trans hx)]
+    exact measure_mono (ofPred_subset_ofPred.2 fun ω hω =>
+      hω.trans_lt (EReal.coe_lt_coe_iff.2 ht.2))
 
 /-- **The Sudakov emission law is the law of the first emission scale**, on the scales. The
 integrated rate need not diverge as the scale falls: when it converges there is a positive
@@ -207,7 +217,8 @@ theorem comap_map_lastOccurrenceTime (hK0 : ∀ t < T, 0 ≤ K t)
   have := h.isProbabilityMeasure
   have hm : Measurable fun ω => (N ω).lastOccurrenceTime T :=
     (measurable_lastOccurrenceTime T).comp h.measurable
-  have hle := measure_lastOccurrenceTime_le_of_forall hK0 hK h
+  have hle (x : ℝ) := measure_lastOccurrenceTime_le (x := x)
+    (ae_nonneg_restrict_Ioc fun t ht => hK0 t ht.2) (hK _ (min_le_right x T)) h
   refine ext_of_Ioc _ _ fun a b hab => ?_
   have hset : (fun ω => (N ω).lastOccurrenceTime T) ⁻¹' Ioc (a : EReal) b =
       {ω | (N ω).lastOccurrenceTime T ≤ b} \ {ω | (N ω).lastOccurrenceTime T ≤ a} := by
@@ -225,14 +236,8 @@ theorem comap_map_lastOccurrenceTime (hK0 : ∀ t < T, 0 ≤ K t)
 theorem ae_lastOccurrenceTime_ne_bot (hK0 : ∀ t < T, 0 ≤ K t)
     (hdiv : Tendsto (fun t => ∫ s in t..T, K s) atBot atTop)
     (h : IsPoissonRandomMeasure P N (emissionIntensity K T)) :
-    ∀ᵐ ω ∂P, (N ω).lastOccurrenceTime T ≠ ⊥ := by
-  have hK := fun t (ht : t ≤ T) => intervalIntegrable_of_tendsto_integral_atBot_atTop hdiv ht
-  have hlim : Tendsto (fun t => ENNReal.ofReal (sudakov K t T)) atBot (𝓝 0) := by
-    simpa using ENNReal.tendsto_ofReal (tendsto_sudakov_atBot hdiv)
-  simp only [ae_iff, not_not]
-  refine le_antisymm (ge_of_tendsto hlim ((eventually_le_atBot T).mono fun t ht => ?_)) zero_le
-  rw [← emissionCDF_of_le ht, ← measure_lastOccurrenceTime_le_of_forall hK0 hK h]
-  exact measure_mono (ofPred_subset_ofPred.2 fun ω hω => hω.trans_le bot_le)
+    ∀ᵐ ω ∂P, (N ω).lastOccurrenceTime T ≠ ⊥ :=
+  (h.ae_lastOccurrenceTime_ne_bot_iff T).2 (emissionIntensity_Iic_eq_top hK0 hdiv)
 
 /-- **The first emission scale has the Sudakov emission law.** When the integrated rate diverges as
 the scale falls, the first emission of the emission process with rate `K` below the hard scale `T`
