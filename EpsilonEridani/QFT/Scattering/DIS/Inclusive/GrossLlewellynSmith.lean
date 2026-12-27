@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.PDF.InvSeaModel
+public import EpsilonEridani.QFT.Factorization.DIS.NonSinglet
 public import EpsilonEridani.QFT.Scattering.DIS.ChargedCurrent
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Moment
 
@@ -50,9 +51,11 @@ the total valence integral is assumed: the identity with the valence integral ho
 hypothesis at all. `PDF.invSeaModelPdf`, a density no species of which is integrable, therefore
 obeys the sum rule (`momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_invSeaModelPdf`).
 
-The sum rule is stated here at the level of the parton model, where it is exact. In QCD it
-receives the correction `S_GLS = 3 (1 - α_s(Q²) / π) + O(α_s²)` from the one-loop coefficient
-function of `F₃`, which is not stated here.
+The massless MS-bar result through one loop is
+`S_GLS = 3 (1 - α_s(Q²) / π)`, at `μ_F = μ_R = Q`. It follows from the Mellin moment of
+the non-singlet `F₃` coefficient in `Factorization.DIS.NonSinglet`. It requires absolute
+convergence of the joint integrand for the plus part in addition to the integrability
+of the Born combination. Higher perturbative orders are outside this truncation.
 
 ## Main statements
 
@@ -245,6 +248,72 @@ theorem momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv_eq_thr
   refine momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_eq_three
     (fun _ => by simp [hV]) (fun _ => by simp [hV]) ?_
   simpa only [Finset.univ_unique, Finset.sum_singleton] using hval
+
+/-!
+## The first-order perturbative correction
+-/
+
+open EpsilonEridani.QFT.Factorization.CoefficientFunctional
+open EpsilonEridani.QFT.Factorization.Convolution
+open Factorization.DIS (msbarF3NonSingletNLO msbarF3NonSingletSingular
+  integral_convolve_msbarF3NonSingletNLO)
+open QCD (suNColorFactors)
+
+/-- The unweighted neutrino–antineutrino average of the Born `F₃` functions. Its value at
+`x = 0` is immaterial for the convolution and the sum rule. -/
+def f3CCAverageLO (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor)
+    (f : Pdf (Species Flavor)) (x Q2 : ℝ) : ℝ :=
+  x⁻¹ * ((xf3CCMinusLO V up down f x Q2 + xf3CCPlusLO V up down f x Q2) / 2)
+
+theorem f3CCAverageLO_def (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor)
+    (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
+    f3CCAverageLO V up down f x Q2 =
+      x⁻¹ * ((xf3CCMinusLO V up down f x Q2 + xf3CCPlusLO V up down f x Q2) / 2) := (rfl)
+
+/-- The charged-current average through one loop in massless three-colour QCD, in MS-bar
+at the hard scale. The Born and one-loop coefficients act on the same nonsinglet density. -/
+def f3CCAverageNLO (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor)
+    (f : Pdf (Species Flavor)) (nF αs x Q2 : ℝ) : ℝ :=
+  convolve (msbarF3NonSingletNLO (suNColorFactors 3 nF) αs)
+    (fun z => f3CCAverageLO V up down f z Q2) x
+
+theorem f3CCAverageNLO_def (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor)
+    (f : Pdf (Species Flavor)) (nF αs x Q2 : ℝ) :
+    f3CCAverageNLO V up down f nF αs x Q2 =
+      convolve (msbarF3NonSingletNLO (suNColorFactors 3 nF) αs)
+        (fun z => f3CCAverageLO V up down f z Q2) x := (rfl)
+
+/-- At zero coupling the average agrees with the unweighted Born result on the unit interval. -/
+@[simp] theorem f3CCAverageNLO_zero (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : κ → Flavor)
+    (f : Pdf (Species Flavor)) (nF : ℝ) {x Q2 : ℝ} (hx : x ≤ 1) :
+    f3CCAverageNLO V up down f nF 0 x Q2 = f3CCAverageLO V up down f x Q2 := by
+  simp [f3CCAverageNLO, hx]
+
+/-- The Gross–Llewellyn Smith sum through one loop for a mixing matrix with unit-norm rows
+and columns and a total active valence number of three. Convergence is imposed on the averaged Born
+combination and the joint plus integrand, allowing cancellations between sea densities. -/
+theorem integral_f3CCAverageNLO_eq_three_mul
+    (nF αs : ℝ) (hrow : ∀ i, ∑ j, ‖V i j‖ ^ 2 = 1)
+    (hcol : ∀ j, ∑ i, ‖V i j‖ ^ 2 = 1)
+    (hval : ∫ x in (0 : ℝ)..1,
+        (∑ i, (f (.quark (up i)) x Q2 - f (.antiquark (up i)) x Q2) +
+          ∑ j, (f (.quark (down j)) x Q2 - f (.antiquark (down j)) x Q2)) = 3)
+    (hBorn : IntervalIntegrable (fun x => f3CCAverageLO V up down f x Q2) volume 0 1)
+    (hplus : IntegrableOn
+      (plusConvolveIntegrand msbarF3NonSingletSingular (fun x => f3CCAverageLO V up down f x Q2) 1)
+      (Set.Ioc 0 1 ×ˢ Set.Ioc 0 1)) :
+    IntervalIntegrable (fun x => f3CCAverageNLO V up down f nF αs x Q2) volume 0 1 ∧
+      (∫ x in (0 : ℝ)..1, f3CCAverageNLO V up down f nF αs x Q2) =
+        3 * (1 - αs / Real.pi) := by
+  have hBornThree : (∫ x in (0 : ℝ)..1, f3CCAverageLO V up down f x Q2) = 3 := by
+    simpa only [f3CCAverageLO_def, momentF_def] using
+      momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_eq_three hrow hcol hval
+  obtain ⟨hi, h⟩ :=
+    integral_convolve_msbarF3NonSingletNLO (suNColorFactors 3 nF) αs hBorn hplus
+  refine ⟨hi, ?_⟩
+  have hc : (suNColorFactors 3 nF).cF = 4 / 3 := by norm_num [suNColorFactors]
+  simp only [f3CCAverageNLO_def, h, hBornThree, hc]
+  ring
 
 end General
 
