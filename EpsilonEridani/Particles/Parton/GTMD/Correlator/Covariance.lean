@@ -15,7 +15,8 @@ import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceEx
 
 If the gauge link and the quark field are covariant under the translations of the null plane
 `z⁺ = 0` (`GTMD.IsNullPlaneCovariant`), the bilocal between states of equal momentum depends on the
-separation of its two field points only (`GTMD.IsNullPlaneCovariant.quarkBilocalOfLinkPath_eq`).
+separation of its two field points only
+(`GTMD.IsNullPlaneCovariant.quarkBilocalOfLinkPath_eq_quarkLightFrontProfile`).
 
 ## Transverse isometries
 
@@ -98,7 +99,8 @@ private theorem ofLightFront_eq_half_sub_add_midpoint (a b : ℝ × Transverse) 
 /-- **Translation invariance of the forward bilocal.** Between states of equal momentum, the
 bilocal with the fields at the points `a` and `b` of the null plane is the light-front profile at
 the separation `b - a`. -/
-theorem IsNullPlaneCovariant.quarkBilocalOfLinkPath_eq (h : IsNullPlaneCovariant W ρ ψ f T τ)
+theorem IsNullPlaneCovariant.quarkBilocalOfLinkPath_eq_quarkLightFrontProfile
+    (h : IsNullPlaneCovariant W ρ ψ f T τ)
     (A : Module.End ℂ Dirac) (L : TMD.LinkPath) (Λ : ℝ) (v u : MomentumEigenstate T p)
     (a b : ℝ × Transverse) :
     quarkBilocalOfLinkPath W ρ ψ A f L (ofLightFront 0 1 0) Λ (ofLightFront 0 a.1 a.2)

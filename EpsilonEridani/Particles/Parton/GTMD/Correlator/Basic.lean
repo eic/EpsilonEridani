@@ -72,8 +72,7 @@ helicities gives the correlator as a matrix in the helicity indices,
   the correlator and its helicity matrix are gauge invariant along every link path.
 * `GTMD.regularQuarkCorrelator_endLift`, `GTMD.regularQuarkCorrelatorMatrix_endLift`: acting by a
   spin endomorphism `S` on both fields turns the insertion `A` into `S† A S`.
-* `GTMD.regularQuarkCorrelator_forward`: between hadrons of equal momentum `p` the plus momentum of
-  the parton is `x p⁺`.
+* `GTMD.regularQuarkCorrelator_forward`: for equal hadron momenta `p` the parton has `k⁺ = x p⁺`.
 * `GTMD.regularQuarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k`
   with no transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse
   part of `k`.

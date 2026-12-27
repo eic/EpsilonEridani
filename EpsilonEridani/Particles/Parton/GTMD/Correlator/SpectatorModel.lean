@@ -9,10 +9,10 @@ public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
+import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
 import EpsilonEridani.Relativity.LightConeBasis
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # A spectator model with a staple-shaped gauge link
@@ -41,8 +41,9 @@ imposes no spectral condition, so its momentum distribution is not supported in 
 
 ## Main results
 
-* `GTMD.SpectatorModel.isNullPlaneCovariant`, `GTMD.SpectatorModel.isAsymptoticallyFlat`,
-  `GTMD.SpectatorModel.isCutoffLimit`: the three hypotheses.
+* `GTMD.SpectatorModel.isNullPlaneCovariant`,
+  `GTMD.SpectatorModel.isAsymptoticallyFlat_stapleFuture`,
+  `GTMD.SpectatorModel.isCutoffLimit_stapleFuture`: the three hypotheses.
 * `GTMD.SpectatorModel.tendsto_correlator`: the limit of the correlator.
 
 ## References
@@ -65,17 +66,6 @@ open scoped InnerProductSpace ComplexConjugate
 
 /-- The light-cone profile `t / √(1 + t²)` of the gauge potential, which tends to `±1` at `±∞`. -/
 private def potential (t : ℝ) : ℝ := t / √(1 + t ^ 2)
-
-private theorem hasDerivAt_sqrt (t : ℝ) : HasDerivAt (fun t => √(1 + t ^ 2)) (potential t) t := by
-  have h : (1 + t ^ 2) ≠ 0 := by positivity
-  convert ((hasDerivAt_pow 2 t).const_add 1).sqrt h using 1
-  rw [potential]; push_cast; field_simp
-
-private theorem tendsto_potential : Tendsto potential atTop (𝓝 1) := by
-  have h := (Real.continuous_sin.tendsto _).comp
-    (tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop)
-  rw [Real.sin_pi_div_two] at h
-  exact h.congr Real.sin_arctan
 
 /-- The link of the potential centred at the light-cone position `s`. The divided difference of
 `√(1 + t²)` is written in its symmetric form, which is continuous at coinciding light-cone
@@ -225,7 +215,8 @@ private theorem inner_packet (u : C(ℝ × Transverse, Circle)) (z : ℝ × Tran
   push_cast at hg'
   linear_combination ((u s : ℂ) * ⟪e, e'⟫_ℂ) * hg'
 
-/-- Translation of the spectator by a vector `c` of the null plane. -/
+/-- Translation of the spectator by a vector `c` of the null plane, the `ℂ`-linear form of
+`MeasureTheory.Measure.translateLp volume 2 (-c)`. -/
 def translate (c : ℝ × Transverse) : SpectatorSpace E →ₗᵢ[ℂ] SpectatorSpace E :=
   Lp.compMeasurePreservingₗᵢ ℂ (· - c) (measurePreserving_sub_right volume c)
 
@@ -360,28 +351,29 @@ local notation "E[" i "," j "]" =>
 
 /-- As the cutoff of the legs is removed, the link along the future-pointing staple from `a` to `b`
 tends to the phase `exp(-i q · (b_T - a_T))`, for every position of the spectator. -/
-theorem tendsto_pathLink_gaugeLink (q : Transverse) (a b : Lorentz.Vector) (s : ℝ × Transverse) :
+theorem tendsto_pathLink_cutoffPath_stapleFuture_gaugeLink (q : Transverse) (a b : Lorentz.Vector)
+    (s : ℝ × Transverse) :
     Tendsto (fun Λ : ℝ => (gaugeLink q).pathLink
       (TMD.LinkPath.stapleFuture.cutoffPath (ofLightFront 0 1 0) Λ a b) s) atTop
       (𝓝 (Circle.exp (-⟪q, transversePart (b - a)⟫_ℝ))) := by
   have h := TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable
     (n := ofLightFront 0 1 0) (φ := fun t => potential (t - s.1))
     (Ψ := fun t => √(1 + (t - s.1) ^ 2)) (f := (minkowskiAxis 2).minus) (g := transverseForm q)
-    (fun t => (hasDerivAt_sqrt (t - s.1)).comp_sub_const t s.1)
-    (tendsto_potential.comp (tendsto_atTop_add_const_right _ (-s.1) tendsto_id))
-    (by simp [minkowskiAxis_two_minus_eq_minusComponent]) (by simp [transverseForm_apply]) a b
+    (fun t => (Real.hasDerivAt_sqrt_one_add_sq (t - s.1)).comp_sub_const t s.1)
+    (Real.tendsto_div_sqrt_one_add_sq_atTop.comp
+      (tendsto_atTop_add_const_right _ (-s.1) tendsto_id)) (by simp) (by simp) a b
   simp only [pathLink_gaugeLink_apply]
   rwa [mul_one, transverseForm_apply] at h
 
 /-- The gauge link of the model is flat at light-cone infinity. -/
-theorem isAsymptoticallyFlat (q : Transverse) (S : Set Lorentz.Vector) :
+theorem isAsymptoticallyFlat_stapleFuture (q : Transverse) (S : Set Lorentz.Vector) :
     TMD.LinkPath.stapleFuture.IsAsymptoticallyFlat (gaugeLink q)
       (phaseMul (E := E) (p := 2) (μ := volume)) (ofLightFront 0 1 0) S := by
   let u (a b : Lorentz.Vector) : C(ℝ × Transverse, Circle) :=
     .const _ (Circle.exp (-⟪q, transversePart (b - a)⟫_ℝ))
   refine TMD.LinkPath.isAsymptoticallyFlat_of_tendsto (U := fun a b => phaseMul (u a b))
     (fun a _ b _ => tendsto_phaseMul (by simp)
-      (ae_of_all _ (tendsto_pathLink_gaugeLink q a b)))
+      (ae_of_all _ (tendsto_pathLink_cutoffPath_stapleFuture_gaugeLink q a b)))
     fun a _ b _ c _ => ?_
   rw [← map_mul, ← map_mul, ← map_one phaseMul]
   congr 1
@@ -406,7 +398,8 @@ private theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Trans
       ((-(z.1 / 2) + Λ - s.1) + (z.1 / 2 + Λ - s.1)) /
         (√(1 + (-(z.1 / 2) + Λ - s.1) ^ 2) + √(1 + (z.1 / 2 + Λ - s.1) ^ 2)))) := by
   rw [stapleLink_def, pathLink_gaugeLink_apply, TMD.LinkPath.cutoffPath_stapleFuture,
-    (TMD.GaugeLink.isAxialGauge_ofSeparable _ _ (by simp)).pathLink_staplePath_sub,
+    TMD.GaugeLink.IsAxialGauge.pathLink_staplePath_sub_eq_transverseLink
+      (TMD.GaugeLink.isAxialGauge_ofSeparable _ _ (by simp)),
     TMD.GaugeLink.transverseLink_def, ofSeparable_eq]
   have hz : (2 : ℝ)⁻¹ • z.2 + (2 : ℝ)⁻¹ • z.2 = z.2 := by module
   have hb : -(z.1 / 2) + Λ + z.1 - s.1 = z.1 / 2 + Λ - s.1 := by ring
@@ -414,7 +407,8 @@ private theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Trans
 
 private theorem tendsto_stapleLink (q : Transverse) (z s : ℝ × Transverse) :
     Tendsto (fun Λ => stapleLink q Λ z s) atTop (𝓝 (Circle.exp (-⟪q, z.2⟫_ℝ))) := by
-  have h := tendsto_pathLink_gaugeLink q (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
+  have h := tendsto_pathLink_cutoffPath_stapleFuture_gaugeLink q
+    (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
     (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) s
   simp only [stapleLink_def]
   rwa [transversePart_sub, transversePart_ofLightFront, transversePart_ofLightFront,
@@ -509,8 +503,8 @@ private theorem continuous_integral_stapleLink (q : Transverse) (Λ : ℝ) :
 
 /-- **The correlator of the model converges as the cutoff of the staple is removed**, with a common
 integrable bound. -/
-theorem isCutoffLimit [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
-    (f : Unit) :
+theorem isCutoffLimit_stapleFuture [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (f : Unit) :
     IsCutoffLimit (gaugeLink q) phaseMul (quarkField p u) f TMD.LinkPath.stapleFuture
       (targetState p) (limitProfile q p u) where
   integrable Λ α β := by
@@ -594,14 +588,14 @@ def correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector) (u : ι ×
     (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) : ℂ :=
   regularQuarkCorrelator (gaugeLink q) (phaseMul (E := E) (p := 2) (μ := volume))
     (quarkField p u) A () TMD.LinkPath.stapleFuture Λ (targetState p α) (targetState p β)
-    ((isCutoffLimit q p u ()).integrable Λ α β A) x kT
+    ((isCutoffLimit_stapleFuture q p u ()).integrable Λ α β A) x kT
 
 theorem correlator_def [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
     (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) :
     correlator q p u A Λ α β x kT =
       regularQuarkCorrelator (gaugeLink q) (phaseMul (E := E) (p := 2) (μ := volume))
         (quarkField p u) A () TMD.LinkPath.stapleFuture Λ (targetState p α) (targetState p β)
-        ((isCutoffLimit q p u ()).integrable Λ α β A) x kT := (rfl)
+        ((isCutoffLimit_stapleFuture q p u ()).integrable Λ α β A) x kT := (rfl)
 
 /-- The limit of the correlator as the cutoff of the staple is removed. -/
 theorem tendsto_correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
@@ -609,7 +603,7 @@ theorem tendsto_correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector
     Tendsto (fun Λ => correlator q p u A Λ α β x kT) atTop (𝓝 ((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
       ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
         (momentumDensity q p x kT * ⟪u (α, i), u (β, j)⟫_ℂ))) := by
-  have h := (isCutoffLimit q p u ()).tendsto_regularQuarkCorrelator A α β x kT
+  have h := (isCutoffLimit_stapleFuture q p u ()).tendsto_regularQuarkCorrelator A α β x kT
   simp only [lightFrontFourier_limitProfile] at h
   simpa only [correlator_def] using h
 

@@ -140,7 +140,7 @@ theorem isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile [Fintype ι]
         ρ (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ (N (z i)) (N (z j))))
           (ψ f (N (z j)) (v b.1).val (chiralBasis.coord b.2))⟫_ℂ =
       quarkLightFrontProfile W ρ ψ E[a.2,b.2] f L Λ (v a.1) (v b.1) (z j - z i) := by
-    rw [← hcov.quarkBilocalOfLinkPath_eq, quarkBilocalOfLinkPath_single]
+    rw [← hcov.quarkBilocalOfLinkPath_eq_quarkLightFrontProfile, quarkBilocalOfLinkPath_single]
   refine hflat.sum_nonneg (fun i => ⟨z i, rfl⟩) ξ (K := fun i j => c j * conj (c i) *
     (star x ⬝ᵥ F (z j - z i) *ᵥ x)) fun i j => ?_
   have hinner (Λ : ℝ) : ⟪ξ i, ρ (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ (N (z i))

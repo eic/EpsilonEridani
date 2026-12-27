@@ -30,11 +30,9 @@ link itself does not become trivial, and the staples do not become the straight 
 `TMD.LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`, whose staple links have limits
 different from the straight link. At a finite cutoff no such factorization is available in general.
 
-The definition takes any link path. For the straight path, which has no legs and no rung, the
-condition does not depend on `Λ` and is not about infinity: it says that the product of the straight
-links around every triangle of field points acts as the identity on the colour space
-(`TMD.LinkPath.isAsymptoticallyFlat_straight_iff`), which is much stronger than flatness at
-light-cone infinity.
+The definition takes any link path. The straight path has no legs, and for it the condition does not
+depend on `Λ`: the straight links around every triangle of field points act as the identity, which
+is much stronger than flatness at infinity (`TMD.LinkPath.isAsymptoticallyFlat_straight_iff`).
 
 ## Main definitions
 

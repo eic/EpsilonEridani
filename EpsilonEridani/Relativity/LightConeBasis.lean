@@ -83,8 +83,7 @@ transverse-momentum-dependent distributions are written.
 * `LightConeBasis.minkowskiAxis_plus_apply`, `LightConeBasis.minkowskiAxis_minus_apply`:
   the light-cone components `v± = (v⁰ ± vⁱ)/√2`.
 * `LightConeBasis.minkowskiAxis_two_plus_eq_plusComponent`,
-  `LightConeBasis.minkowskiAxis_two_minus_eq_minusComponent`: along the `z`-axis these are the
-  light-front components.
+  `LightConeBasis.minkowskiAxis_two_minus_eq_minusComponent`: the case of the `z`-axis.
 * `LightConeBasis.minkowskiAxis_two_nPlus_eq_ofLightFront`,
   `LightConeBasis.minkowskiAxis_two_nMinus_eq_ofLightFront`: the basis vectors along the `z`-axis
   in light-front components.
@@ -253,11 +252,13 @@ theorem minkowskiAxis_minus_apply (i : Fin d) (v : Vector d) :
     minkowskiProduct_axisVector_left, one_mul]
 
 /-- The linear form `v ↦ v⁺` of the `z`-axis is the light-front plus component. -/
+@[simp]
 theorem minkowskiAxis_two_plus_eq_plusComponent (v : Vector 3) :
     (minkowskiAxis (2 : Fin 3)).plus v = plusComponent v := by
   rw [minkowskiAxis_plus_apply, plusComponent_def]
 
 /-- The linear form `v ↦ v⁻` of the `z`-axis is the light-front minus component. -/
+@[simp]
 theorem minkowskiAxis_two_minus_eq_minusComponent (v : Vector 3) :
     (minkowskiAxis (2 : Fin 3)).minus v = minusComponent v := by
   rw [minkowskiAxis_minus_apply, minusComponent_def]

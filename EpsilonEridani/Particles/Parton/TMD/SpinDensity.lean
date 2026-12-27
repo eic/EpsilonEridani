@@ -226,8 +226,7 @@ private def goodAmplitude {E : Type*} [Zero E] (w : Fin 2 × Fin 2 → E) (c : F
   ![0, w (c.1, 1), w (c.1, 0), 0] c.2
 
 private theorem goodAmplitude_goodIndex {E : Type*} [Zero E] (w : Fin 2 × Fin 2 → E)
-    (i : Fin 2 × Fin 2) :
-    goodAmplitude w (goodIndex i) = w i := by
+    (i : Fin 2 × Fin 2) : goodAmplitude w (goodIndex i) = w i := by
   obtain ⟨s, i⟩ := i
   fin_cases i <;> rfl
 
@@ -273,7 +272,9 @@ theorem LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel
     exact tendsto_finsetSum _ fun s _ => tendsto_finsetSum _ fun s' _ =>
       (SpectatorModel.tendsto_correlator q p _ (P.spinInsertion t) s' s x kT).const_mul _
   · simp only [SpectatorModel.correlator_def] at hu
-    exact posSemidef_spinDensityMatrix_of_isCutoffLimit (SpectatorModel.isCutoffLimit q p u ())
-      (SpectatorModel.isNullPlaneCovariant q p u ()) (SpectatorModel.isAsymptoticallyFlat q _) hu
+    exact posSemidef_spinDensityMatrix_of_isCutoffLimit
+      (SpectatorModel.isCutoffLimit_stapleFuture q p u ())
+      (SpectatorModel.isNullPlaneCovariant q p u ())
+      (SpectatorModel.isAsymptoticallyFlat_stapleFuture q _) hu
 
 end EpsilonEridani.Particles.Parton.TMD

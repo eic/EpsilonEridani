@@ -339,7 +339,7 @@ private theorem exists_pathLink_staplePath_ofSeparable (hΨ : ∀ t, HasDerivAt 
         Circle.exp (-(g (b - a) * φ t)) := by
   have hfa : f (a + c • n) = f a + c * f n := by simp
   have hfb : f (a + c • n + (b - a)) = f b + c * f n := by simp; ring
-  rw [(GaugeLink.isAxialGauge_ofSeparable φ Ψ hgn).pathLink_staplePath_sub,
+  rw [(GaugeLink.isAxialGauge_ofSeparable φ Ψ hgn).pathLink_staplePath_sub_eq_transverseLink,
     GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left]
   split_ifs with h
   · exact ⟨_, Set.left_mem_uIcc, rfl⟩
@@ -365,10 +365,8 @@ theorem tendsto_pathLink_staplePath_ofSeparable {κ : Type*} {l : Filter κ} {c 
   exact (Circle.exp.continuous.tendsto _).comp
     ((hφ.comp ((ha.uIcc hb).of_smallSets (.of_forall ht))).const_mul _).neg
 
-/-- **The future-pointing staple link of a convergent separable potential.** Let `Ψ` be an
-antiderivative of `φ`, let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link
-of the abelian potential `A(z) · w = φ (f z) * g w` along the future-pointing staple from `a` to `b`
-tends to the phase `exp(-i ℓ g (b - a))` as the cutoff of the legs is removed. -/
+/-- **The future-pointing staple link of a convergent separable potential** tends to the phase
+`exp(-i ℓ g (b - a))` as the cutoff of the legs is removed, for `ℓ` the limit of `φ` at `+∞`. -/
 theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
     (hφ : Tendsto φ atTop (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
     Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
@@ -378,8 +376,8 @@ theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable (hΨ : ∀ t, HasDe
   simpa only [cutoffPath_stapleFuture] using
     tendsto_pathLink_staplePath_ofSeparable hΨ hφ hgn (h a) (h b)
 
-/-- **The past-pointing staple link of a convergent separable potential.** The limit of `φ` at `-∞`
-takes the place of the limit at `+∞` for the future-pointing staple. -/
+/-- **The past-pointing staple link of a convergent separable potential** tends to the phase
+`exp(-i ℓ g (b - a))` as the cutoff of the legs is removed, for `ℓ` the limit of `φ` at `-∞`. -/
 theorem tendsto_pathLink_cutoffPath_staplePast_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
     (hφ : Tendsto φ atBot (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
     Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink

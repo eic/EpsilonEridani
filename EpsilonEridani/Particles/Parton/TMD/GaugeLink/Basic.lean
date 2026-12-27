@@ -437,8 +437,8 @@ theorem pathLink_staplePath_eq_transverseLink_of_isAxialGauge {W : GaugeLink V G
 
 /-- In axial gauge for `n`, the link along the staple from `x` to `y` whose legs `L • n` are equal
 is the transverse link from `x + L • n` to `y + L • n`. -/
-theorem IsAxialGauge.pathLink_staplePath_sub {W : GaugeLink V G} {n : V} (hW : W.IsAxialGauge n)
-    (L : ℝ) (x y : V) :
+theorem IsAxialGauge.pathLink_staplePath_sub_eq_transverseLink {W : GaugeLink V G} {n : V}
+    (hW : W.IsAxialGauge n) (L : ℝ) (x y : V) :
     W.pathLink (staplePath (L • n) (y - x) x y) = W.transverseLink (L • n) (y - x) x := by
   simpa using pathLink_staplePath_eq_transverseLink_of_isAxialGauge hW L 0 x (y - x)
 
