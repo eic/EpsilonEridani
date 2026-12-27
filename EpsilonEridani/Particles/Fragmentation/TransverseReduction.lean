@@ -287,7 +287,7 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity (z : ℝ)
   rw [K.transverseIntegratedDensity_def μ e ψ u z,
     inv_two_pi_sq_smul_integral_lightFrontFourier _ hφ _ hF hc]
   simp_rw [fun s => K.transverseProfile_zero_eq_charFun μ e ψ u r hr hA s (hphase s),
-    MeasureTheory.Measure.charFunDensity_eq_integral_neg, div_eq_mul_inv, mul_assoc]
+    charFunDensity_eq_integral_neg, div_eq_mul_inv, mul_assoc]
 
 include hr hA hphase in
 /-- Under the light-cone translation law and transverse inversion hypotheses, the density is
@@ -319,8 +319,7 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     simpa only [ae_iff, not_le, Iio_def] using
       K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase z hφ hF hc,
-    MeasureTheory.Measure.charFunDensity_eqOn_zero_of_measure_zero isOpen_Iio hnull hinv,
-    Pi.zero_apply, mul_zero]
+    charFunDensity_eqOn_zero_of_measure_zero isOpen_Iio hnull hinv, Pi.zero_apply, mul_zero]
 
 include hr hA hphase in
 /-- The transverse momentum integral and the collinear density agree almost everywhere on
@@ -344,10 +343,10 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
     ((Measure.measurePreserving_neg volume).integrable_comp_emb measurableEmbedding_neg).mp
       (hline.congr (ae_of_all _ fun s =>
         K.transverseProfile_zero_eq_charFun μ e ψ u r hr hA s (hphase s)))
-  have hac : ν ≪ volume := MeasureTheory.Measure.absolutelyContinuous_of_integrable_charFun hchar
+  have hac : ν ≪ volume := absolutelyContinuous_of_integrable_charFun hchar
   have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
     ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le
-      (MeasureTheory.Measure.rnDeriv_ae_eq_charFunDensity hchar))
+      (rnDeriv_ae_eq_charFunDensity hchar))
   have hD := K.collinearDensity_ae_eq_mul μ r (quarkAmplitudeOfField ψ u)
     (K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX) hac
   filter_upwards [hD, ae_restrict_of_ae hrnInv, hreg] with z hDz hrnz hzreg

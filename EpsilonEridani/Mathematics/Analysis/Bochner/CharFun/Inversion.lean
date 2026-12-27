@@ -17,9 +17,6 @@ Reflecting the integration variable in TauCeti's inversion formula gives the den
 the opposite Fourier phase convention. TauCeti's inversion theorem also gives absolute
 continuity and the Radon–Nikodym derivative of a finite measure with an integrable
 characteristic function. The continuous inversion density vanishes on open sets of measure zero.
-
-With `open EpsilonEridani.Mathematics`, the reflected formula is available as
-`ν.charFunDensity_eq_integral_neg ω`.
 -/
 
 public section
@@ -27,7 +24,7 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-namespace EpsilonEridani.Mathematics.MeasureTheory.Measure
+namespace EpsilonEridani
 
 /-- Reflect the integration variable to use the positive Fourier phase and the characteristic
 function at the opposite argument. -/
@@ -69,4 +66,4 @@ theorem charFunDensity_eqOn_zero_of_measure_zero {ν : Measure ℝ}
     · exact fun ω _ => Measure.charFunDensity_of_not_integrable h ω
   · exact fun ω _ => congrFun (Measure.charFunDensity_of_not_isFiniteMeasure hfinite) ω
 
-end EpsilonEridani.Mathematics.MeasureTheory.Measure
+end EpsilonEridani
