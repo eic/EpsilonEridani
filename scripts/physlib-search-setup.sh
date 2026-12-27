@@ -159,6 +159,8 @@ else
     [ "$kept" -le 2 ] || rm -rf "$old"
   done < <(ls -dt "$INDEX_DIR"/project-???????????????????????????????????????? 2> /dev/null)
 fi
+[ ! -f "$DATA/name_clashes.json" ] \
+  || say "names that two packages declare, and the module the index lists for each: $DATA/name_clashes.json"
 
 # 3. At a fixed absolute path, passed to the server as HF_HOME, so that it does not depend on
 #    the HOME the agent runs with.
