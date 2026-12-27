@@ -13,6 +13,8 @@ import TauCeti.NumberTheory.LSeries.ComplexHurwitz.Series
 
 Taking real parts of `TauCeti.complexHurwitzSeries_one_half` gives the sum
 `(2 ^ k - 1) ζ(k)` of the series `∑ₙ 1 / (n + 1/2) ^ k` for integers `k ≥ 2`.
+The case `k = 3` supplies the coefficient in the quadratic bounds for the BFKL contour
+characteristic function.
 -/
 
 public section
@@ -26,7 +28,7 @@ theorem hasSum_one_div_nat_add_half_pow {k : ℕ} (hk : 2 ≤ k) :
     HasSum (fun n : ℕ ↦ 1 / (n + 1 / 2 : ℝ) ^ k) ((2 ^ k - 1) * (riemannZeta k).re) := by
   have hs : 1 < (k : ℂ).re := by
     rw [natCast_re]
-    exact_mod_cast (show 1 < k from hk)
+    exact_mod_cast hk
   have h := TauCeti.hasSum_complexHurwitzSeries (1 / 2) hs
   rw [TauCeti.complexHurwitzSeries_one_half hs, cpow_natCast] at h
   have hcomplex : HasSum (fun n : ℕ ↦ 1 / (n + 1 / 2 : ℂ) ^ k)

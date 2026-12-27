@@ -41,18 +41,23 @@ at contour height `ν`. -/
 noncomputable def bfklContourChi (ν : ℝ) : ℝ :=
   (bfklChiComplex (1 / 2 + ν * I)).re
 
+/-- The contour characteristic function is the real part of `bfklChiComplex` at height `ν`. -/
+theorem bfklContourChi_def (ν : ℝ) : bfklContourChi ν = (bfklChiComplex (1 / 2 + ν * I)).re := (rfl)
+
 private theorem one_sub_half_add_mul_I (ν : ℝ) :
     (1 - (1 / 2 + ν * I) : ℂ) = conj (1 / 2 + ν * I) := by
   apply Complex.ext <;> norm_num [mul_re, mul_im]
 
 /-- The complex BFKL characteristic function on the forward Mellin contour is real
 and equals `bfklContourChi ν`. -/
+@[simp, norm_cast]
 theorem ofReal_bfklContourChi (ν : ℝ) :
     (bfklContourChi ν : ℂ) = bfklChiComplex (1 / 2 + ν * I) := by
   apply conj_eq_iff_re.mp
   rw [← bfklChiComplex_conj, ← one_sub_half_add_mul_I, bfklChiComplex_one_sub]
 
 /-- At zero height the contour meets the real axis at `γ = 1/2`. -/
+@[simp]
 theorem bfklContourChi_zero : bfklContourChi 0 = bfklChi (1 / 2) := by
   apply ofReal_injective
   rw [ofReal_bfklContourChi, ofReal_bfklChi]
@@ -105,7 +110,8 @@ theorem hasSum_bfklChi_one_half_sub_bfklContourChi (ν : ℝ) :
       set a : ℝ := n + 1 / 2
       have ha : 0 < a := by dsimp [a]; positivity
       apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
-      nlinarith [mul_pos (sub_pos.mpr (sq_lt_sq.mpr hst)) (show 0 < 2 * a ^ 3 by positivity)]
+      have ha₃ : 0 < 2 * a ^ 3 := by positivity
+      nlinarith [mul_pos (sub_pos.mpr (sq_lt_sq.mpr hst)) ha₃]
     have h := hasSum_lt (i := 0) (fun n ↦ (hterm n).le) (hterm 0)
       (hasSum_bfklChi_one_half_sub_bfklContourChi s)
       (hasSum_bfklChi_one_half_sub_bfklContourChi t)
@@ -172,7 +178,8 @@ theorem bfklChi_one_half_sub_bfklContourChi_bounds (ν : ℝ) :
         (2 / (n + 1 / 2) ^ 3) * (ν ^ 2 / (1 + ν ^ 2 / (n + 1 / 2) ^ 2)) := by
     set a : ℝ := n + 1 / 2
     have ha : 0 < a := by dsimp [a]; positivity
-    field_simp [ha.ne', show 0 < 1 + ν ^ 2 / a ^ 2 by positivity]
+    have hdenom : 0 < 1 + ν ^ 2 / a ^ 2 := by positivity
+    field_simp [ha.ne', hdenom]
   -- Bound the denominator factor using n + 1/2 ≥ 1/2.
   constructor
   · refine hasSum_le (fun n ↦ ?_) (hquad.mul_right _) hgap
