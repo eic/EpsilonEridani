@@ -44,9 +44,11 @@ distribution and its convolution at a fixed `ν` are bounded functionals.
   `ioffePlusConvolve_add_left`, `ioffePlusConvolve_sub_left`, `ioffePlusConvolve_add_right`,
   `ioffePlusConvolve_sub_right`: the convolution is linear in the kernel and in `Q`, additivity
   holding when the integrals converge.
-* `intervalIntegrable_ioffePlusConvolve_integrand`, `norm_ioffePlusConvolve_le`: if
-  `‖Q (w ν) - Q ν‖ ≤ L (1 - w)` for almost every `w ∈ (0, 1]`, the convolution at `ν` converges and
-  is at most `L ∫₀¹ |K w| (1 - w) dw`. The forms `…_of_lipschitzWith` are for Lipschitz `Q`.
+* `norm_ioffePlusConvolve_le`: if `K w (1 - w)` is integrable and `‖Q (w ν) - Q ν‖ ≤ L (1 - w)` for
+  almost every `w ∈ (0, 1]`, the convolution at `ν` is at most `L ∫₀¹ |K w| (1 - w) dw`.
+* `intervalIntegrable_ioffePlusConvolve_integrand`: if moreover `w ↦ Q (w ν)` is a.e.-strongly
+  measurable on `(0, 1]`, the integral converges. The forms `…_of_lipschitzWith` of both results are
+  for Lipschitz `Q`.
 * `hasSum_ioffePlusConvolveL`: the expansion of the convolution in the Mellin moments of the
   density.
 * `norm_ioffePlusConvolveL_le`: the convolution is at most `|ν| ‖f‖ ∫₀¹ |K w| (1 - w) dw`.
@@ -82,7 +84,8 @@ variable {K f : ℝ → ℝ}
 
 /-- The convolution in Ioffe time of a function `Q` with the plus distribution of a kernel `K`,
 `∫₀¹ K w (Q (w ν) - Q ν) dw`: the plus functional `[K]₊` paired with `w ↦ Q (w ν)`. When
-`K w (1 - w)` is integrable it converges for every `Q` with `Q (w ν) - Q ν = O(1 - w)`
+`K w (1 - w)` is integrable it converges for every `Q` for which `w ↦ Q (w ν)` is
+a.e.-strongly measurable on `(0, 1]` and `Q (w ν) - Q ν = O(1 - w)`
 (`intervalIntegrable_ioffePlusConvolve_integrand`), in particular for the Ioffe-time distribution of
 a density. A divergent integral has the default value `0` of the Bochner integral. -/
 def ioffePlusConvolve (K : ℝ → ℝ) (Q : ℝ → ℂ) (ν : ℝ) : ℂ :=
