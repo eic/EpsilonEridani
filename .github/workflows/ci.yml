@@ -431,8 +431,8 @@ jobs:
       # `$GITHUB_ENV`. A secret given to any later step of this job is a secret given to code
       # that landed on main, whatever that step does with it. So this job only stages the
       # artifacts, and publish-lake-cache below, a fresh runner with only a sparse pin/helper
-      # checkout and no project workspace, is the only place the key exists. The helper stays
-      # inert until the key-bearing step has exited.
+      # checkout and no project workspace, is the only place in this workflow where the key
+      # exists. The helper stays inert until the key-bearing step has exited.
       - name: Configure the Lake cache staging (no-op unless the S3 endpoints are set)
         id: cachecfg
         env:

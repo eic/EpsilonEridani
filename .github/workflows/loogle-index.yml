@@ -7,12 +7,15 @@ name: loogle-index
 # toolchain pin, not per commit: the workflow runs when a pin changes and does nothing when the
 # index for the current pins is already public.
 #
-# Dormant unless the repository variable LOOGLE_INDEX is 'true' and the Lake cache upload is
-# configured (the same variables and secret ci.yml's publication uses).
+# Dormant unless the repository variable LOOGLE_INDEX is 'true'. With it set, the build is
+# skipped when LAKE_CACHE_REVISION_ENDPOINT_PUBLIC is unset; a missing upload endpoint or
+# LAKE_CACHE_KEY (the variables and secret ci.yml's publication uses) skips only the final
+# upload, after the index has been built and staged.
 #
 # Two jobs, split for the reason ci.yml splits its publication: `index` runs Lean code (Mathlib's
 # `cache` executable, the Loogle build, and Loogle importing Mathlib) and holds no secret;
-# `publish` holds LAKE_CACHE_KEY and runs nothing but curl on a fresh runner. Unlike ci.yml's
+# `publish` runs on a fresh runner, where the step that holds LAKE_CACHE_KEY runs only curl
+# and the other steps run the checked-out scripts/loogle_index.py without the key. Unlike ci.yml's
 # build, `index` never elaborates an EpsilonEridani module: Loogle imports Mathlib only.
 
 on:
@@ -216,7 +219,9 @@ jobs:
             echo "::error::the staged tree is nested; expected a flat directory"
             exit 1
           fi
-          read -r KEY NAME <<< "$(python3 scripts/loogle_index.py check "$STAGING")"
+          # Assigned first: a failure inside a here-string would not fail the step.
+          CHECKED="$(python3 scripts/loogle_index.py check "$STAGING")"
+          read -r KEY NAME <<< "$CHECKED"
           SCOPE="$(python3 scripts/loogle_index.py scope "$LOOGLE_REV" "$ROOT_MODULE")"
           printf 'key=%s\nname=%s\nscope=%s\n' "$KEY" "$NAME" "$SCOPE" >> "$GITHUB_OUTPUT"
 
