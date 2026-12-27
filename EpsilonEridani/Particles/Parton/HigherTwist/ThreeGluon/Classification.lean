@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.PairingTensor
+public import EpsilonEridani.Mathematics.LinearAlgebra.Multilinear.Parity
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 
 /-!
@@ -40,7 +41,7 @@ theorem existsUnique_transverse_pairing_expansion_iff (T : (Fin 4 → Transverse
         (⟪v 0, v 2⟫_ℝ * ⟪v 1, s⟫_ℝ) • c 1 +
         (⟪v 0, s⟫_ℝ * ⟪v 1, v 2⟫_ℝ) • c 2) ↔
       ∀ (R : Transverse ≃ₗᵢ[ℝ] Transverse) v, T (R ∘ v) = T v := by
-  rw [← existsUnique_eq_pairingTensor_iff (n := 0) T]
+  rw [← existsUnique_eq_pairingTensor_iff (by simp [Transverse]) T]
   refine existsUnique_congr fun c => ?_
   have h₁ (v : Fin 3 → Transverse) (s : Transverse) :
       (Fin.snoc v s : Fin 4 → Transverse) 1 = v 1 :=

@@ -15,9 +15,10 @@ import TauCeti.Combinatorics.Brauer.TwoStrands
 /-!
 # Orthogonally invariant four-linear forms on Euclidean space
 
-In dimension at least two, a complex-valued real four-linear form invariant under simultaneous
-linear isometries is a unique linear combination of the three metric pairings. Evaluating it on
-the mixed-axis tuples `0011`, `0101` and `0110` recovers the coefficients.
+In a finite-dimensional real inner-product space of dimension at least two, a complex-valued
+four-linear form invariant under simultaneous linear isometries is a unique linear combination
+of the three metric pairings. In Euclidean coordinates, the mixed-axis tuples `0011`, `0101`
+and `0110` recover the coefficients.
 -/
 
 public section
@@ -152,7 +153,8 @@ private theorem boundaryTensor_eq_zero
       stdOrthogonalRep ℝ (n + 2)).invariants)
     (h : ∀ i, (boundaryTensorBasis ℝ (n + 2) 2).repr x (mixedAxes i ∘ boundarySlot) = 0) :
     x = 0 := by
-  -- The four-slot case of Brauer's orthogonal invariant theorem gives the matching-tensor span.
+  -- The coordinate proof uses `TauCeti.invariants_eq_span_matchingTensor_two` for the span
+  -- and `TauCeti.BrauerDiagram.repr_matchingTensor` for the matching-tensor coordinates.
   rw [invariants_eq_span_matchingTensor_two,
     ← pairingDiagram_surjective.range_comp (BrauerDiagram.matchingTensor ℝ (n + 2))] at hx
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hx
@@ -181,7 +183,7 @@ theorem pairingCoefficients_eq_zero_iff
       simp [S, Function.comp_def]
     have hx : x = 0 :=
       boundaryTensor_eq_zero x
-        (boundaryTensor_mem_invariants_of_isometryInvariant hS) fun i => by
+        (boundaryTensor_mem_invariants_of_forall_comp_linearIsometryEquiv_eq hS) fun i => by
           rw [hcoord, hm, f.map_zero]
     rw [← hcoord, hx, B.repr.map_zero]
     rfl
@@ -201,20 +203,44 @@ theorem pairingTensor_pairingCoefficients
     simp only [sub_apply, hT, pairingTensor_comp_linearIsometryEquiv]
   · simp only [map_sub, pairingCoefficients_pairingTensor, sub_self]
 
-/-- Orthogonal invariance characterizes the four-linear forms with a unique triple of
-metric-pairing coefficients. -/
-theorem existsUnique_eq_pairingTensor_iff
-    (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ) :
-    (∃! c, T = pairingTensor c) ↔
-      ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
-        T (R ∘ v) = T v := by
+private theorem existsUnique_eq_pairingTensor_of_invariant_euclidean
+    (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ)
+    (h : ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
+      T (R ∘ v) = T v) : ∃! c, T = pairingTensor c := by
+  refine ⟨pairingCoefficients T, (pairingTensor_pairingCoefficients T h).symm,
+    fun d hd => ?_⟩
+  simpa only [pairingCoefficients_pairingTensor] using
+    congrArg pairingCoefficients hd.symm
+
+/-- In a finite-dimensional real inner-product space of dimension at least two, orthogonal
+invariance characterizes the four-linear forms with a unique triple of metric-pairing
+coefficients. -/
+theorem existsUnique_eq_pairingTensor_iff [FiniteDimensional ℝ E] (hE : 2 ≤ Module.finrank ℝ E)
+    (T : (Fin 4 → E) →ₘₗ[ℝ] ℂ) :
+    (∃! c, T = pairingTensor c) ↔ ∀ (R : E ≃ₗᵢ[ℝ] E) v, T (R ∘ v) = T v := by
   constructor
   · rintro ⟨c, rfl, _⟩
     exact pairingTensor_comp_linearIsometryEquiv c
   · intro h
-    refine ⟨pairingCoefficients T, (pairingTensor_pairingCoefficients T h).symm,
-      fun d hd => ?_⟩
-    simpa only [pairingCoefficients_pairingTensor] using
-      congrArg pairingCoefficients hd.symm
+    let n := Module.finrank ℝ E - 2
+    let coordinates : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2)) :=
+      ((stdOrthonormalBasis ℝ E).reindex (finCongr (Nat.sub_add_cancel hE).symm)).repr
+    let S := T.compLinearMap (fun _ => coordinates.symm.toLinearEquiv.toLinearMap)
+    have hcoeff (c : Fin 3 → ℂ) : S = pairingTensor c ↔ T = pairingTensor c := by
+      have hpair : (pairingTensor (E := E) c).compLinearMap
+          (fun _ => coordinates.symm.toLinearEquiv.toLinearMap) = pairingTensor c := by
+        ext v
+        simp only [MultilinearMap.compLinearMap_apply, LinearEquiv.coe_toLinearMap,
+          LinearIsometryEquiv.coe_toLinearEquiv, pairingTensor_apply,
+          LinearIsometryEquiv.inner_map_map]
+      rw [← hpair]
+      exact MultilinearMap.compLinearMap_inj _ (fun _ => coordinates.symm.surjective) _ _
+    apply (existsUnique_congr hcoeff).mp
+    apply existsUnique_eq_pairingTensor_of_invariant_euclidean S
+    intro R v
+    simpa only [S, MultilinearMap.compLinearMap_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv, LinearIsometryEquiv.trans_apply,
+      LinearIsometryEquiv.apply_symm_apply, Function.comp_def] using
+      h ((coordinates.trans R).trans coordinates.symm) (coordinates.symm ∘ v)
 
 end EpsilonEridani
