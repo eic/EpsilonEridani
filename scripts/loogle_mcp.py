@@ -37,8 +37,10 @@ TOOL = {
         "comma-separated filters, all of which must hold: a constant the statement mentions "
         "(`Real.sin`), a substring of the name in quotes (`\"differ\"`), a subexpression "
         "pattern (`_ * (_ ^ _)`, `Real.sqrt ?a * Real.sqrt ?a`), or a conclusion pattern "
-        "(`|- tsum _ = _ * tsum _`). Covers Mathlib only: not the project or its other "
-        "dependencies. A hit is a lead; confirm it with `#check` or by reading the source."
+        "(`|- tsum _ = _ * tsum _`). Covers Mathlib only: not the project, Physlib or "
+        "TauCeti, so no hit here does not show that a declaration is missing from those; "
+        "search them another way. A hit is a lead; confirm it with `#check` or by reading "
+        "the source."
     ),
     "inputSchema": {
         "type": "object",

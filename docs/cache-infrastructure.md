@@ -287,6 +287,33 @@ Loogle. The workflow is dormant unless the repository variable `LOOGLE_INDEX` is
   round-trips every index through the fetch script and the pinned Lake before publishing, so
   a change shows up there as a failed run, with nothing published.
 
+### What the index covers, and why not more
+
+The index is rooted at `Mathlib`: it answers for Mathlib and what Mathlib imports, and for
+nothing else. A client should not read "no hits" as "does not exist" for anything that
+would live in Physlib, TauCeti or this project.
+
+| Library | In the Loogle index | Where to search instead |
+|---|---|---|
+| Mathlib, Batteries, core | yes | |
+| Physlib | no | the Physlib search index below |
+| TauCeti | no | the project's search index below (the part the project builds on), `grep` |
+| This project | no | the project's search index below, `grep` |
+
+- **Why.** Loogle maps every `.olean` file of the indexed modules into memory, three files
+  per module. An index that also covered the project and the Physlib and TauCeti modules it
+  imports was built as a trial (a generated module importing all of the project; 5 minutes,
+  520 MB) and answered correctly, but it maps about 40,000 files, which is more than the
+  kernel's default `vm.max_map_count` of 65,530 allows: Loogle then fails to start with
+  "Cannot allocate memory". It worked with the limit raised to 1,048,576, which needs root.
+- **The limit cannot be raised on the main authoring and review host,** so that index is
+  not built, and `scripts/loogle-setup.sh` offers only the Mathlib one. A host where
+  `sysctl vm.max_map_count` already reports a few hundred thousand or more could serve the
+  wider index; nothing here builds it yet.
+- **A second limit:** Lake builds only the modules of Physlib and TauCeti that the project
+  imports, so their unimported modules have no `.olean` files and could not be indexed by
+  Loogle in any case.
+
 ### Using the index
 
 `scripts/loogle-setup.sh` does the client side in one step, for a checkout that already has
@@ -335,7 +362,8 @@ prunes them, so the bucket grows with every published revision.
 A Loogle index adds about 400 MB per Mathlib or toolchain bump, stored uncompressed, which is
 several times what a revision's oleans add. Nothing prunes old indices either.
 
-A Physlib search index adds about 100 MB per Physlib bump, and is not pruned either.
+A Physlib search index adds about 100 MB per Physlib bump, and is not pruned either. The
+search index of the project is one object that each build replaces, so it does not add up.
 
 ## The Physlib search index
 
@@ -351,6 +379,7 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 | Index | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.tar.gz`, about 100 MB |
 | Description | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.json`: `physlib_ref`, `sha256` and `size` of that index |
 | Pointer | `artifacts/eic/lean-explore/physlib-index/latest.json`: a copy of the newest index's description |
+| Index with the project | `artifacts/eic/lean-explore/project-index/main.tar.gz` and `main.json`: see "The project's own declarations" below |
 
 - **Keyed by the Physlib commit.** The workflow runs when `lake-manifest.json` or the
   workflow file changes on `main`, or when started by hand, and stops early when the index of
@@ -369,9 +398,10 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 - **Plain objects, not Lake artifacts.** The files sit under the `artifacts/` prefix only
   because that prefix is publicly readable; no revision map names them, so Lake never
   downloads them.
-- **The same split as the olean upload.** The `resolve` job reads the pin with
-  `scripts/physlib_search_index.py`, as the setup script does. The `index` job runs
-  third-party code (LeanExplore, its Python dependencies, doc-gen4, Physlib), checks out
+- **The same split as the olean upload.** The `resolve` job asks
+  `scripts/physlib_search_index.py` what to build and how it is named, as the setup script
+  does. The `index` job runs
+  third-party code (LeanExplore, its Python dependencies, the sources it indexes), checks out
   nothing of this repository, and holds no secret. The `publish` job holds `LAKE_CACHE_KEY`, checks out nothing, checks the
   one archive it was handed, and in the key-bearing step runs only `curl`.
 - **Trust.** The archive is checked only for its form. An index is as trustworthy as the
@@ -380,6 +410,56 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 - **A temporary home.** The same workflow lives in `eic/lean-explore`, which has no bucket key
   of its own yet. The object names are the ones that workflow uses, so that it can take over
   unchanged; this workflow is then deleted.
+
+### The project's own declarations
+
+A second index holds the same Physlib declarations, the project's own at a commit of `main`,
+and those of the part of the pinned TauCeti that the project builds on. `.github/workflows/project-search-index.yml` calls the workflow above with the scope
+`project`; it is dormant unless the repository variable `PROJECT_SEARCH_INDEX` is `true`.
+
+- **Built on pushes to `main`** that change `EpsilonEridani/`, `lake-manifest.json` or the
+  workflows, or when started by hand on `main`; started on another branch it does nothing,
+  as the index is published under the name of `main`. Runs do not overlap, and of those that wait only the
+  newest is kept, so several pushes in a row give one index.
+- **Only the newest is kept.** `main.tar.gz` and `main.json` (`commit`, `physlib_ref`,
+  `tauceti_ref`, `sha256`, `size`) are replaced by each build. The archive is uploaded before its
+  description, so for a moment the two do not match; a reader that sees a checksum mismatch
+  reads both again.
+- **Read from source.** LeanExplore's parser reads the `.lean` files of each commit from a
+  clone; nothing is compiled, and the project's Lake cache is not used. The same holds for
+  the Physlib index: the `--run-doc-gen4` option of the parse step only fetches the sources
+  of packages that are read this way, and doc-gen4 itself is not run.
+- **A part of TauCeti.** TauCeti has about 77,000 modules and 914,000 documented
+  declarations, too many to embed. The index takes the modules that a file of the project
+  imports itself (388, with 8,800 docstrings, at the time of writing) and those that at
+  least `TAUCETI_MIN_IMPORTERS` of them import, through other TauCeti modules too when
+  `TAUCETI_MODULES` is `transitive`, or themselves only when it is `direct`. Both are set
+  in the workflow's `env`; `none` leaves TauCeti out. The selection is made from `import`
+  lines on every build, so it follows the project's imports.
+
+  | `TAUCETI_MODULES` | `TAUCETI_MIN_IMPORTERS` | Modules | Docstrings |
+  |---|---|---|---|
+  | `transitive` (the setting) | 1 | 2,844 | 52,100 |
+  | `transitive` | 3 | 2,032 | 39,100 |
+  | `transitive` | 10 | 1,156 | 24,200 |
+  | `direct` | 1 | 1,017 | 21,300 |
+  | `direct` | 3 | 412 | 9,800 |
+
+  With `transitive` and 1 it is every TauCeti module that the project's build reads. A
+  lemma in a module that nothing of the project imports yet is not found.
+- **Embeddings are reused** from the index it replaces, or for the first build from the
+  newest Physlib index, so a build embeds only docstrings that are new or changed. The first
+  build embeds every documented declaration of the project and of the TauCeti part, about
+  68,000 at the time of writing: two hours on a fast runner, and more than the four-hour
+  limit of one run on a slow one. A run that is stopped saves its embeddings, and the next
+  run continues from them. A TauCeti bump embeds what changed in the selected modules.
+- **Not the index of a checkout.** It is `main` as it was when the index was built. A
+  declaration that a branch adds is not in it; one that was merged since the checkout was
+  made is. For reviewing a pull request that is already merged it is therefore the wrong
+  index: it holds the declarations that pull request added.
+- **Not covered:** Mathlib, and the rest of TauCeti. Declarations without a docstring are
+  found by name only. A name that two packages declare is listed once, for the first of
+  Physlib, TauCeti and the project.
 
 ### Using the search index
 
@@ -407,6 +487,12 @@ bash scripts/physlib-search-setup.sh . > physlib-search-mcp.json   # exit 3: no 
   for a new `LEAN_EXPLORE_REV`.
 - Only the exact commit is served. Between a Physlib bump and the end of the workflow run
   that indexes it, the script exits 3 rather than serve the index of an earlier commit.
+- With `--project` before the directory, the script fetches the index with the project's own
+  declarations and the TauCeti part instead: the newest one, whatever commits of `main`, Physlib and TauCeti it holds
+  (it says so when the Physlib commit is not the checkout's). Each run asks the bucket for
+  the newest and removes all but the last two it fetched; a server started from an earlier
+  config keeps working until its index is removed. In `search`, the `packages` argument
+  (`physlib`, `tauceti`, `epsiloneridani`) restricts a query to some of them.
 - Size and time: the install is 6 GB with the default build of torch (the CPU build, which
   the script tries first, is smaller), the model 1.2 GB, an unpacked index about 250 MB. The first query loads the model (7 to 47 s measured); later
   ones took 0.2 to 0.8 s.
