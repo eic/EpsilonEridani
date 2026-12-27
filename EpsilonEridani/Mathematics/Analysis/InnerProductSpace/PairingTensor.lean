@@ -212,16 +212,17 @@ private theorem existsUnique_eq_pairingTensor_of_invariant_euclidean
   simpa only [pairingCoefficients_pairingTensor] using
     congrArg pairingCoefficients hd.symm
 
-/-- In a finite-dimensional real inner-product space of dimension at least two, orthogonal
+/-- In a real inner-product space of finite dimension at least two, orthogonal
 invariance characterizes the four-linear forms with a unique triple of metric-pairing
 coefficients. -/
-theorem existsUnique_eq_pairingTensor_iff [FiniteDimensional ℝ E] (hE : 2 ≤ Module.finrank ℝ E)
+theorem existsUnique_eq_pairingTensor_iff (hE : 2 ≤ Module.finrank ℝ E)
     (T : (Fin 4 → E) →ₘₗ[ℝ] ℂ) :
     (∃! c, T = pairingTensor c) ↔ ∀ (R : E ≃ₗᵢ[ℝ] E) v, T (R ∘ v) = T v := by
   constructor
   · rintro ⟨c, rfl, _⟩
     exact pairingTensor_comp_linearIsometryEquiv c
   · intro h
+    have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
     let n := Module.finrank ℝ E - 2
     let coordinates : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2)) :=
       ((stdOrthonormalBasis ℝ E).reindex (finCongr (Nat.sub_add_cancel hE).symm)).repr

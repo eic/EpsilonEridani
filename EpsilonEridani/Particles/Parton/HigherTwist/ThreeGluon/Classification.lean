@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.PairingTensor
-public import EpsilonEridani.Mathematics.LinearAlgebra.Multilinear.Parity
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 
 /-!
