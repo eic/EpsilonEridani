@@ -335,7 +335,8 @@ prunes them, so the bucket grows with every published revision.
 A Loogle index adds about 400 MB per Mathlib or toolchain bump, stored uncompressed, which is
 several times what a revision's oleans add. Nothing prunes old indices either.
 
-A Physlib search index adds about 100 MB per Physlib bump, and is not pruned either.
+A Physlib search index adds about 100 MB per Physlib bump, and is not pruned either. The
+search index of the project is one object that each build replaces, so it does not add up.
 
 ## The Physlib search index
 
@@ -351,6 +352,7 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 | Index | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.tar.gz`, about 100 MB |
 | Description | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.json`: `physlib_ref`, `sha256` and `size` of that index |
 | Pointer | `artifacts/eic/lean-explore/physlib-index/latest.json`: a copy of the newest index's description |
+| Index with the project | `artifacts/eic/lean-explore/project-index/main.tar.gz` and `main.json`: see "The project's own declarations" below |
 
 - **Keyed by the Physlib commit.** The workflow runs when `lake-manifest.json` or the
   workflow file changes on `main`, or when started by hand, and stops early when the index of
@@ -369,9 +371,10 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 - **Plain objects, not Lake artifacts.** The files sit under the `artifacts/` prefix only
   because that prefix is publicly readable; no revision map names them, so Lake never
   downloads them.
-- **The same split as the olean upload.** The `resolve` job reads the pin with
-  `scripts/physlib_search_index.py`, as the setup script does. The `index` job runs
-  third-party code (LeanExplore, its Python dependencies, doc-gen4, Physlib), checks out
+- **The same split as the olean upload.** The `resolve` job asks
+  `scripts/physlib_search_index.py` what to build and how it is named, as the setup script
+  does. The `index` job runs
+  third-party code (LeanExplore, its Python dependencies, the sources it indexes), checks out
   nothing of this repository, and holds no secret. The `publish` job holds `LAKE_CACHE_KEY`, checks out nothing, checks the
   one archive it was handed, and in the key-bearing step runs only `curl`.
 - **Trust.** The archive is checked only for its form. An index is as trustworthy as the
@@ -380,6 +383,32 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 - **A temporary home.** The same workflow lives in `eic/lean-explore`, which has no bucket key
   of its own yet. The object names are the ones that workflow uses, so that it can take over
   unchanged; this workflow is then deleted.
+
+### The project's own declarations
+
+A second index holds the same Physlib declarations and the project's own, at a commit of
+`main`. `.github/workflows/project-search-index.yml` calls the workflow above with the scope
+`project`; it is dormant unless the repository variable `PROJECT_SEARCH_INDEX` is `true`.
+
+- **Built on pushes to `main`** that change `EpsilonEridani/`, `lake-manifest.json` or the
+  workflows, or when started by hand. Runs do not overlap, and of those that wait only the
+  newest is kept, so several pushes in a row give one index.
+- **Only the newest is kept.** `main.tar.gz` and `main.json` (`commit`, `physlib_ref`,
+  `sha256`, `size`) are replaced by each build. The archive is uploaded before its
+  description, so for a moment the two do not match; a reader that sees a checksum mismatch
+  reads both again.
+- **Read from source.** LeanExplore's parser reads the `.lean` files of the commit from a
+  clone; nothing is compiled, and the project's Lake cache is not used.
+- **Embeddings are reused** from the index it replaces, or for the first build from the
+  newest Physlib index, so a build embeds only docstrings that are new or changed. The first
+  build embeds every documented declaration of the project, about 15,700 at the time of
+  writing.
+- **Not the index of a checkout.** It is `main` as it was when the index was built. A
+  declaration that a branch adds is not in it; one that was merged since the checkout was
+  made is. For reviewing a pull request that is already merged it is therefore the wrong
+  index: it holds the declarations that pull request added.
+- **Not covered:** Mathlib and TauCeti. Declarations without a docstring are found by name
+  only.
 
 ### Using the search index
 
@@ -407,6 +436,12 @@ bash scripts/physlib-search-setup.sh . > physlib-search-mcp.json   # exit 3: no 
   for a new `LEAN_EXPLORE_REV`.
 - Only the exact commit is served. Between a Physlib bump and the end of the workflow run
   that indexes it, the script exits 3 rather than serve the index of an earlier commit.
+- With `--project` before the directory, the script fetches the index with the project's own
+  declarations instead: the newest one, whatever commit of `main` and of Physlib it holds
+  (it says so when the Physlib commit is not the checkout's). Each run asks the bucket for
+  the newest and removes all but the last two it fetched; a server started from an earlier
+  config keeps working until its index is removed. In `search`, the `packages` argument
+  (`physlib`, `epsiloneridani`) restricts a query to one of the two.
 - Size and time: the install is 6 GB with the default build of torch (the CPU build, which
   the script tries first, is smaller), the model 1.2 GB, an unpacked index about 250 MB. The first query loads the model (7 to 47 s measured); later
   ones took 0.2 to 0.8 s.

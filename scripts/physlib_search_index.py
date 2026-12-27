@@ -1,11 +1,25 @@
 #!/usr/bin/env python3
-"""The reader's side of the Physlib search index that
-.github/workflows/physlib-search-index.yml publishes (docs/cache-infrastructure.md, "The Physlib
-search index"). Used by scripts/physlib-search-setup.sh.
+"""What the search indices of .github/workflows/physlib-search-index.yml are, for the workflow
+that publishes them and for scripts/physlib-search-setup.sh, which reads them
+(docs/cache-infrastructure.md, "The Physlib search index").
 
-    ref MANIFEST                        the Physlib commit a lake-manifest.json pins
-    unpack DESCRIPTION REF ARCHIVE DEST check ARCHIVE against its published DESCRIPTION
-                                        ({"physlib_ref", "sha256", "size"}) and unpack it to DEST
+There are two indices, one per scope:
+
+    physlib   Physlib at the commit lake-manifest.json pins; one per Physlib commit
+    project   the same, and the project itself at a commit of main; only the newest is kept
+
+    ref MANIFEST                          the Physlib commit a lake-manifest.json pins
+    plan SCOPE MANIFEST COMMIT REPOSITORY what the workflow builds for a scope, as key=value
+                                          lines for $GITHUB_OUTPUT: the object's name, the
+                                          registry and the fields that identify the index
+    same DESCRIPTION IDENTITY             exit status 0 when a published DESCRIPTION is of the
+                                          index that IDENTITY (the plan's JSON) names, else 4
+    commit DESCRIPTION                    the project commit a description of scope project names
+    unpack [--project] DESCRIPTION REF ARCHIVE DEST
+                                          check ARCHIVE against its published DESCRIPTION (the
+                                          identity, "sha256" and "size") and unpack it to DEST;
+                                          REF is the Physlib commit, or with --project the
+                                          project's
 
 Standard library only. Exit status 1 with a message on stderr for anything refused.
 """
@@ -21,9 +35,16 @@ COMMIT = re.compile(r"\A[0-9a-f]{40}\Z")
 SHA256 = re.compile(r"\A[0-9a-f]{64}\Z")
 MEMBER = re.compile(r"\A\.(/[A-Za-z0-9._-]+)*\Z")
 DATABASE = "lean_explore.db"
-# Far above an index of Physlib (about 250 MB unpacked); a bound, so that an archive cannot
-# fill the disk.
+# Far above an index (about 250 MB unpacked for Physlib, twice that with the project); a bound,
+# so that an archive cannot fill the disk.
 MAX_UNPACKED = 4 * 1024**3
+
+
+# Each scope: the name of its newest index's objects, and the field of a description that the
+# reader checks. A physlib index is named by its commit, so its name is not fixed.
+PROJECT_OBJECT = "main"
+IDENTITY = {"physlib": "physlib_ref", "project": "commit"}
+REPOSITORY = re.compile(r"\Ahttps://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\Z")
 
 
 class Refused(Exception):
@@ -41,22 +62,84 @@ def physlib_ref(manifest: pathlib.Path) -> str:
     return found[0]
 
 
-def description(path: pathlib.Path, ref: str) -> tuple[str, int]:
-    """The (sha256, size) a published description gives for the index of `ref`."""
+def plan(scope: str, manifest: pathlib.Path, commit: str, repository: str) -> dict[str, str]:
+    """What the workflow builds for `scope` at `commit` of the project at `repository`."""
+    if scope not in IDENTITY:
+        raise Refused(f"{scope!r} is not a scope ({', '.join(IDENTITY)})")
+    if not COMMIT.match(commit):
+        raise Refused(f"{commit!r} is not a full commit id")
+    if not REPOSITORY.match(repository):
+        raise Refused(f"{repository!r} is not a GitHub repository address")
+    ref = physlib_ref(manifest)
+    packages = [{
+        "name": "physlib",
+        "repo": "https://github.com/leanprover-community/physlib",
+        "ref": ref,
+        "licence": "Apache-2.0",
+        "module_prefixes": ["Physlib", "PhyslibAlpha", "QuantumInfo"],
+    }]
+    identity = {"physlib_ref": ref}
+    if scope == "project":
+        packages.append({
+            "name": "epsiloneridani",
+            "repo": repository,
+            "ref": commit,
+            "licence": "Apache-2.0",
+            "module_prefixes": ["EpsilonEridani"],
+            "depends_on": ["physlib"],
+        })
+        identity = {"commit": commit} | identity
+    return {
+        "name": PROJECT_OBJECT if scope == "project" else ref,
+        "subject": f"the project at {commit} with Physlib {ref}" if scope == "project" else f"Physlib {ref}",
+        "identity": json.dumps(identity, sort_keys=True),
+        "registry": json.dumps({"version": 1, "packages": packages}, sort_keys=True),
+    }
+
+
+def read_description(path: pathlib.Path) -> dict:
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise Refused(f"{path}: not a readable description: {error}") from error
-    if not isinstance(doc, dict) or doc.get("physlib_ref") != ref:
-        raise Refused(f"{path}: not the description of the index of Physlib {ref}")
+    if not isinstance(doc, dict):
+        raise Refused(f"{path}: not a description")
+    return doc
+
+
+def same(path: pathlib.Path, identity: str) -> bool:
+    """Whether the description at `path` is of the index that `identity` names."""
+    try:
+        wanted = json.loads(identity)
+    except ValueError as error:
+        raise Refused(f"not an identity: {error}") from error
+    if not isinstance(wanted, dict) or not wanted:
+        raise Refused("not an identity")
+    doc = read_description(path)
+    return all(doc.get(field) == value for field, value in wanted.items())
+
+
+def project_commit(path: pathlib.Path) -> str:
+    commit = read_description(path).get(IDENTITY["project"])
+    if not isinstance(commit, str) or not COMMIT.match(commit):
+        raise Refused(f"{path}: names no project commit")
+    return commit
+
+
+def description(path: pathlib.Path, scope: str, ref: str) -> tuple[str, int]:
+    """The (sha256, size) a published description gives for the index of `ref`."""
+    doc = read_description(path)
+    if doc.get(IDENTITY[scope]) != ref:
+        raise Refused(f"{path}: not the description of the {scope} index of {ref}")
     sha, size = doc.get("sha256"), doc.get("size")
     if not isinstance(sha, str) or not SHA256.match(sha) or type(size) is not int or size <= 0:
         raise Refused(f"{path}: no sha256 and size")
     return sha, size
 
 
-def unpack(description_path: pathlib.Path, ref: str, archive: pathlib.Path, dest: pathlib.Path) -> None:
-    sha, size = description(description_path, ref)
+def unpack(description_path: pathlib.Path, scope: str, ref: str, archive: pathlib.Path,
+           dest: pathlib.Path) -> None:
+    sha, size = description(description_path, scope, ref)
     digest, seen = hashlib.sha256(), 0
     try:
         with archive.open("rb") as stream:
@@ -95,10 +178,19 @@ def main(argv: list[str]) -> int:
     try:
         if len(argv) == 3 and argv[1] == "ref":
             print(physlib_ref(pathlib.Path(argv[2])))
-        elif len(argv) == 6 and argv[1] == "unpack":
-            if not COMMIT.match(argv[3]):
-                raise Refused(f"{argv[3]!r} is not a full commit id")
-            unpack(pathlib.Path(argv[2]), argv[3], pathlib.Path(argv[4]), pathlib.Path(argv[5]))
+        elif len(argv) == 6 and argv[1] == "plan":
+            for key, value in plan(argv[2], pathlib.Path(argv[3]), argv[4], argv[5]).items():
+                print(f"{key}={value}")
+        elif len(argv) == 4 and argv[1] == "same":
+            return 0 if same(pathlib.Path(argv[2]), argv[3]) else 4
+        elif len(argv) == 3 and argv[1] == "commit":
+            print(project_commit(pathlib.Path(argv[2])))
+        elif len(argv) in (6, 7) and argv[1] == "unpack" and (len(argv) == 6 or argv[2] == "--project"):
+            scope = "project" if len(argv) == 7 else "physlib"
+            description_path, ref, archive, dest = argv[-4:]
+            if not COMMIT.match(ref):
+                raise Refused(f"{ref!r} is not a full commit id")
+            unpack(pathlib.Path(description_path), scope, ref, pathlib.Path(archive), pathlib.Path(dest))
         else:
             print(__doc__, file=sys.stderr)
             return 2

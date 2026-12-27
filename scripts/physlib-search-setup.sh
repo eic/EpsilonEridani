@@ -2,7 +2,7 @@
 # Set up LeanExplore over the published Physlib search index for a checkout, and print an MCP
 # config for it.
 #
-#   physlib-search-setup.sh <project-dir>
+#   physlib-search-setup.sh [--project] <project-dir>
 #
 # Four steps, each skipped when its result is already there:
 #   1. install LeanExplore at the commit .github/workflows/physlib-search-index.yml pins
@@ -19,12 +19,19 @@
 # cross-encoder (LEAN_EXPLORE_RANKING=fusion), which would need a second model and is slow
 # on a CPU. The index covers Physlib only: not Mathlib, TauCeti or the project itself.
 #
-# Run this again after a Physlib bump or a change of LEAN_EXPLORE_REV. The fetch is redone
-# for a new Physlib commit and the install for a new LEAN_EXPLORE_REV; the printed config
-# names the new paths.
+# With --project, step 2 fetches the other index the workflow publishes instead: Physlib and
+# the project's own declarations, at the newest indexed commit of main. It is not the index
+# of this checkout: it is whatever main held when it was built, with the Physlib commit main
+# pinned then, and it is replaced as main moves. So a declaration it finds may be missing
+# from, or different in, the checkout, and one that a branch adds is not in it. Each run asks
+# the bucket for the newest, keeps it and the one before, and removes older ones.
 #
-# Exit status: 0 with the config on stdout; 3 when no index is published for the pinned
-# Physlib commit; 1 on any other failure. Progress goes to stderr.
+# Run this again after a Physlib bump or a change of LEAN_EXPLORE_REV, and with --project
+# whenever a newer index of main is wanted. The fetch is redone for a new commit and the
+# install for a new LEAN_EXPLORE_REV; the printed config names the new paths.
+#
+# Exit status: 0 with the config on stdout; 3 when no index is published (for the pinned
+# Physlib commit, or with --project at all); 1 on any other failure. Progress goes to stderr.
 #
 #   LEAN_EXPLORE_HOME          installs and the model
 #                              (default ${XDG_CACHE_HOME:-~/.cache}/epsiloneridani/lean-explore)
@@ -33,7 +40,12 @@
 #   PUBLIC_ARTIFACT_ENDPOINT   the bucket's public artifact prefix (default: the project's)
 set -euo pipefail
 
-PROJECT_DIR="$(cd "${1:?usage: physlib-search-setup.sh <project-dir>}" && pwd)"
+SCOPE=physlib
+if [ "${1:-}" = --project ]; then
+  SCOPE=project
+  shift
+fi
+PROJECT_DIR="$(cd "${1:?usage: physlib-search-setup.sh [--project] <project-dir>}" && pwd)"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKFLOW="$HERE/../.github/workflows/physlib-search-index.yml"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/epsiloneridani"
@@ -52,9 +64,10 @@ pin() { sed -n "s/^  $1: *\([^ #]*\).*$/\1/p" "$WORKFLOW" | head -n 1; }
 REPOSITORY="$(pin LEAN_EXPLORE_REPOSITORY)"
 REV="$(pin LEAN_EXPLORE_REV)"
 PREFIX="$(pin BUCKET_PREFIX)"
+[ "$SCOPE" != project ] || PREFIX="$(pin PROJECT_BUCKET_PREFIX)"
 [[ "$REPOSITORY" =~ ^https://[A-Za-z0-9._/-]+$ ]] || die "no LEAN_EXPLORE_REPOSITORY in $WORKFLOW"
 [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || die "no full LEAN_EXPLORE_REV in $WORKFLOW"
-[[ "$PREFIX" =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]] || die "no BUCKET_PREFIX in $WORKFLOW"
+[[ "$PREFIX" =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]] || die "no bucket prefix in $WORKFLOW"
 REF="$(python3 "$HERE/physlib_search_index.py" ref "$PROJECT_DIR/lake-manifest.json")"
 
 # 1. One install per LeanExplore commit. The marker is written last, so a stopped install
@@ -81,28 +94,68 @@ PY
   touch "$VENV/.installed"
 fi
 
-# 2. One directory per Physlib commit, moved into place only when complete.
-DATA="$INDEX_DIR/$REF"
-if [ ! -f "$DATA/lean_explore.db" ]; then
-  mkdir -p "$INDEX_DIR"
-  TMP="$(mktemp -d "$INDEX_DIR/.fetch.XXXXXX")"
-  trap 'rm -rf "$TMP"' EXIT
-  BASE="${PUBLIC_ARTIFACT_ENDPOINT%/}/$PREFIX"
+# 2. One directory per index, moved into place only when complete.
+mkdir -p "$INDEX_DIR"
+TMP="$(mktemp -d "$INDEX_DIR/.fetch.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+BASE="${PUBLIC_ARTIFACT_ENDPOINT%/}/$PREFIX"
+describe() {  # <object>: its description to $TMP/description.json; exit 3 when there is none
+  local code
   # The description is published after its archive, so a 404 here is "not indexed (yet)".
   code="$(curl -sS -o "$TMP/description.json" -w '%{http_code}' --connect-timeout 15 --retry 3 \
-    --max-time 60 "$BASE/$REF.json")" || code="000"
+    --max-time 60 "$BASE/$1.json")" || code="000"
   if [ "$code" = 404 ]; then
-    say "no index is published for Physlib $REF"
+    say "no index is published at $BASE/$1.json"
     exit 3
   fi
-  [ "$code" = 200 ] || die "could not read $BASE/$REF.json (HTTP $code)"
-  say "fetching the index of Physlib ${REF:0:12}"
+  [ "$code" = 200 ] || die "could not read $BASE/$1.json (HTTP $code)"
+}
+download() {  # <object>: its archive to $TMP/index.tar.gz
   curl -sSf --connect-timeout 15 --retry 3 --speed-limit 1024 --speed-time 60 --max-time 1800 \
-    -o "$TMP/index.tar.gz" "$BASE/$REF.tar.gz" || die "could not download $BASE/$REF.tar.gz"
-  python3 "$HERE/physlib_search_index.py" unpack "$TMP/description.json" "$REF" \
-    "$TMP/index.tar.gz" "$TMP/index"
-  rm -rf "$DATA"
-  mv "$TMP/index" "$DATA"
+    -o "$TMP/index.tar.gz" "$BASE/$1.tar.gz" || die "could not download $BASE/$1.tar.gz"
+}
+if [ "$SCOPE" = physlib ]; then
+  DATA="$INDEX_DIR/$REF"
+  if [ ! -f "$DATA/lean_explore.db" ]; then
+    describe "$REF"
+    say "fetching the index of Physlib ${REF:0:12}"
+    download "$REF"
+    python3 "$HERE/physlib_search_index.py" unpack "$TMP/description.json" "$REF" \
+      "$TMP/index.tar.gz" "$TMP/index"
+    rm -rf "$DATA"
+    mv "$TMP/index" "$DATA"
+  fi
+else
+  # The newest index replaces the one before it under one name. Between the upload of an
+  # archive and of its description the two do not match, so a mismatch is read once more.
+  for attempt in 1 2; do
+    describe main
+    COMMIT="$(python3 "$HERE/physlib_search_index.py" commit "$TMP/description.json")"
+    DATA="$INDEX_DIR/project-$COMMIT"
+    [ ! -f "$DATA/lean_explore.db" ] || break
+    say "fetching the index of the project at ${COMMIT:0:12}"
+    download main
+    rm -rf "$TMP/index"
+    if python3 "$HERE/physlib_search_index.py" unpack --project "$TMP/description.json" \
+        "$COMMIT" "$TMP/index.tar.gz" "$TMP/index"; then
+      rm -rf "$DATA"
+      mv "$TMP/index" "$DATA"
+      break
+    fi
+    [ "$attempt" = 1 ] || die "the index at $BASE/main.tar.gz is not the one its description names"
+    say "the index may have been replaced while it was read; reading it again"
+    sleep 5
+  done
+  python3 "$HERE/physlib_search_index.py" same "$TMP/description.json" \
+    "{\"physlib_ref\": \"$REF\"}" \
+    || say "note: this index holds another Physlib commit than the $REF this checkout pins"
+  touch "$DATA"
+  # Keep this index and the one used before it, which a running server may still read.
+  kept=0
+  while IFS= read -r old; do
+    kept=$((kept + 1))
+    [ "$kept" -le 2 ] || rm -rf "$old"
+  done < <(ls -dt "$INDEX_DIR"/project-???????????????????????????????????????? 2> /dev/null)
 fi
 
 # 3. At a fixed absolute path, passed to the server as HF_HOME, so that it does not depend on

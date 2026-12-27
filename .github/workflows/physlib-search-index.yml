@@ -17,13 +17,22 @@ name: physlib-search-index
 # own yet. The object names are the ones that workflow uses, so it can take over unchanged.
 #
 # Three jobs. `resolve` reads the pin and looks for its index. `index` runs third-party code
-# (LeanExplore, its Python dependencies, doc-gen4, Physlib) and holds no secret. `publish` runs
-# on a fresh runner, checks out nothing, and in the step that holds LAKE_CACHE_KEY runs only curl.
+# (LeanExplore, its Python dependencies, the sources it indexes) and holds no secret. `publish`
+# runs on a fresh runner, checks out nothing, and in the step that holds LAKE_CACHE_KEY runs
+# only curl.
 #
 # Objects, under <artifact endpoint>/eic/lean-explore/physlib-index/:
 #   <Physlib commit>.tar.gz   one index
 #   <Physlib commit>.json     {"physlib_ref", "sha256", "size"} of that index
 #   latest.json               a copy of the newest index's .json
+#
+# A second scope, `project`, is built when project-search-index.yml calls this workflow: the
+# same index with the project's own declarations at the pushed commit of main added to it.
+# Dormant unless the repository variable PROJECT_SEARCH_INDEX is 'true'. Only the newest is
+# kept, under <artifact endpoint>/eic/lean-explore/project-index/:
+#   main.tar.gz               the index
+#   main.json                 {"commit", "physlib_ref", "sha256", "size"} of that index
+# scripts/physlib_search_index.py says what each scope holds and how its objects are named.
 
 on:
   push:
@@ -38,13 +47,26 @@ on:
         description: Build even if an index of the pinned Physlib commit exists
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      scope:
+        description: physlib or project (scripts/physlib_search_index.py)
+        type: string
+        default: physlib
+      force:
+        type: boolean
+        default: false
+    secrets:
+      LAKE_CACHE_KEY:
+        required: false
 
 permissions:
   contents: read
 
-# One at a time: a second run would embed everything the first has not published yet.
+# One at a time per scope: a second run would embed everything the first has not published yet.
+# Of the runs that wait, GitHub keeps the newest, so a burst of pushes builds one index.
 concurrency:
-  group: physlib-search-index
+  group: search-index-${{ inputs.scope || 'physlib' }}
   cancel-in-progress: false
 
 env:
@@ -52,14 +74,22 @@ env:
   LEAN_EXPLORE_REPOSITORY: https://github.com/eic/lean-explore.git
   LEAN_EXPLORE_REV: 6c2a877a6bd0775c804720909c1f6522ff28d5b3
   BUCKET_PREFIX: eic/lean-explore/physlib-index
+  PROJECT_BUCKET_PREFIX: eic/lean-explore/project-index
+  SCOPE: ${{ inputs.scope || 'physlib' }}
 
 jobs:
   resolve:
-    if: ${{ vars.PHYSLIB_SEARCH_INDEX == 'true' }}
+    if: >-
+      ${{ (inputs.scope || 'physlib') == 'physlib' && vars.PHYSLIB_SEARCH_INDEX == 'true'
+          || inputs.scope == 'project' && vars.PROJECT_SEARCH_INDEX == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      ref: ${{ steps.resolve.outputs.ref }}
+      name: ${{ steps.resolve.outputs.name }}
+      prefix: ${{ steps.resolve.outputs.prefix }}
+      subject: ${{ steps.resolve.outputs.subject }}
+      identity: ${{ steps.resolve.outputs.identity }}
+      registry: ${{ steps.resolve.outputs.registry }}
       build: ${{ steps.resolve.outputs.build }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -70,30 +100,39 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: Read the Physlib pin and look for its index
+      - name: Say what to build and look for its index
         id: resolve
         env:
           FORCE: ${{ inputs.force == true }}
           PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
+          REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
         run: |
           set -euo pipefail
-          # The reader of an index (scripts/physlib-search-setup.sh) finds the commit the same way.
-          ref="$(python3 scripts/physlib_search_index.py ref lake-manifest.json)"
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          # The reader of an index (scripts/physlib-search-setup.sh) names it the same way.
+          python3 scripts/physlib_search_index.py plan "$SCOPE" lake-manifest.json "$GITHUB_SHA" \
+            "$REPOSITORY" > plan
+          cat plan >> "$GITHUB_OUTPUT"
+          value() { sed -n "s/^$1=//p" plan; }
+          name="$(value name)"; subject="$(value subject)"
+          prefix="$BUCKET_PREFIX"
+          [ "$SCOPE" != project ] || prefix="$PROJECT_BUCKET_PREFIX"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
           if [ -z "$PUBLIC_ENDPOINT" ]; then
             echo "::notice::the public artifact endpoint is not configured; nothing to publish to"
             echo "build=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Fail open, as ci.yml's probe does: only a 200 skips the build.
-          code="$(curl -sS -I -o /dev/null -w '%{http_code}' --connect-timeout 15 --max-time 60 \
-            "${PUBLIC_ENDPOINT%/}/$BUCKET_PREFIX/$ref.json" || true)"
-          if [ "$code" = 200 ] && [ "$FORCE" != true ]; then
+          # Fail open, as ci.yml's probe does: only a description that was read, and is of
+          # this very index, skips the build.
+          code="$(curl -sS -o published.json -w '%{http_code}' --connect-timeout 15 --max-time 60 \
+            "${PUBLIC_ENDPOINT%/}/$prefix/$name.json" || true)"
+          if [ "$code" = 200 ] && [ "$FORCE" != true ] \
+              && python3 scripts/physlib_search_index.py same published.json "$(value identity)"; then
             echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::the index of Physlib $ref is already public"
+            echo "::notice::the index of $subject is already public"
           else
             echo "build=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::building the index of Physlib $ref (HTTP $code; force=$FORCE)"
+            echo "::notice::building the index of $subject (HTTP $code; force=$FORCE)"
           fi
 
   index:
@@ -104,7 +143,9 @@ jobs:
     outputs:
       packed: ${{ steps.pack.outputs.packed }}
     env:
-      PHYSLIB_REF: ${{ needs.resolve.outputs.ref }}
+      NAME: ${{ needs.resolve.outputs.name }}
+      PREFIX: ${{ needs.resolve.outputs.prefix }}
+      REGISTRY: ${{ needs.resolve.outputs.registry }}
       LEAN_EXPLORE_DATA_DIR: ${{ github.workspace }}/data
       HF_HUB_DISABLE_XET: "1"
     steps:
@@ -112,7 +153,7 @@ jobs:
       - name: Check out LeanExplore at the pinned commit
         run: |
           set -euo pipefail
-          [[ "$PHYSLIB_REF" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$NAME" =~ ^([0-9a-f]{40}|main)$ ]]
           git init -q .
           git fetch -q --depth 1 "$LEAN_EXPLORE_REPOSITORY" "$LEAN_EXPLORE_REV"
           git checkout -q --detach FETCH_HEAD
@@ -132,28 +173,22 @@ jobs:
           pip install ./src/lean_explore/parser/crates/lean-source-py
 
       - name: Write the registry
-        run: |
-          cat > registry.json <<JSON
-          {"version": 1, "packages": [{
-            "name": "physlib",
-            "repo": "https://github.com/leanprover-community/physlib",
-            "ref": "$PHYSLIB_REF",
-            "licence": "Apache-2.0",
-            "module_prefixes": ["Physlib", "PhyslibAlpha", "QuantumInfo"]}]}
-          JSON
+        run: printf '%s\n' "$REGISTRY" > registry.json
 
       # Embeddings of a run that was stopped or failed, if there is one (saved below).
       - name: Restore an unfinished run
         uses: actions/cache/restore@v6
         with:
           path: data
-          key: physlib-search-index-${{ env.PHYSLIB_REF }}-${{ github.run_id }}
+          key: ${{ env.SCOPE }}-search-index-${{ env.NAME }}-${{ github.run_id }}
           restore-keys: |
-            physlib-search-index-${{ env.PHYSLIB_REF }}-
-            physlib-search-index-
+            ${{ env.SCOPE }}-search-index-${{ env.NAME }}-
+            ${{ env.SCOPE }}-search-index-
 
       # Otherwise the newest published index: embeddings are reused for docstrings that did not
-      # change. Any failure here only means every docstring is embedded again.
+      # change. The newest of this scope, or else of Physlib alone, so that the first index of
+      # the project does not embed Physlib again. Any failure here only means that every
+      # docstring is embedded again.
       - name: Restore the published index
         env:
           PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
@@ -162,31 +197,38 @@ jobs:
             echo "an unfinished run's data is already here"; exit 0
           fi
           [ -n "$PUBLIC_ENDPOINT" ] || { echo "no public endpoint configured"; exit 0; }
-          base="${PUBLIC_ENDPOINT%/}/$BUCKET_PREFIX"
           fetch() { curl -sSf --connect-timeout 15 --retry 3 --max-time "$1" "$2" -o "$3"; }
-          fetch 60 "$base/latest.json" latest.json || { echo "no published index"; exit 0; }
-          read -r ref sha <<< "$(python - <<'PY'
-          import json, re
-          latest = json.load(open("latest.json"))
-          ref, sha = latest["physlib_ref"], latest["sha256"]
-          assert re.fullmatch(r"[0-9a-f]{40}", ref) and re.fullmatch(r"[0-9a-f]{64}", sha)
-          print(ref, sha)
+          restore() {  # <prefix> <the description that names the newest index>
+            local base="${PUBLIC_ENDPOINT%/}/$1" object sha
+            fetch 60 "$base/$2" newest.json || { echo "no published index under $1"; return 1; }
+            # A pointer names its archive by the Physlib commit; a description is beside it.
+            read -r object sha <<< "$(python - "${2%.json}" <<'PY'
+          import json, re, sys
+          newest = json.load(open("newest.json"))
+          object, sha = sys.argv[1], newest["sha256"]
+          if object == "latest":
+              object = newest["physlib_ref"]
+          assert re.fullmatch(r"[0-9a-f]{40}|main", object) and re.fullmatch(r"[0-9a-f]{64}", sha)
+          print(object, sha)
           PY
-          )" || { echo "::warning::latest.json is not in the expected form"; exit 0; }
-          fetch 900 "$base/$ref.tar.gz" published.tar.gz \
-            || { echo "::warning::could not download the index of $ref"; exit 0; }
-          echo "$sha  published.tar.gz" | sha256sum -c - \
-            || { echo "::warning::the published index does not match latest.json"; exit 0; }
-          # Only plain files and directories below the target directory.
-          if tar -tzvf published.tar.gz | awk '{print substr($1,1,1), $NF}' \
-              | grep -Ev '^[-d] \./[A-Za-z0-9._/-]*$' | grep -v '^[-d] \./$' | grep -q . \
-              || tar -tzf published.tar.gz | grep -q '\.\.'; then
-            echo "::warning::the published archive holds an unexpected entry"; exit 0
-          fi
-          mkdir -p data/00000000_000000
-          tar -C data/00000000_000000 --no-same-owner -xzf published.tar.gz
-          rm published.tar.gz
-          echo "restored the published index of Physlib $ref"
+            )" || { echo "::warning::$1/$2 is not in the expected form"; return 1; }
+            fetch 900 "$base/$object.tar.gz" published.tar.gz \
+              || { echo "::warning::could not download $1/$object.tar.gz"; return 1; }
+            echo "$sha  published.tar.gz" | sha256sum -c - \
+              || { echo "::warning::$1/$object.tar.gz does not match $2"; return 1; }
+            # Only plain files and directories below the target directory.
+            if tar -tzvf published.tar.gz | awk '{print substr($1,1,1), $NF}' \
+                | grep -Ev '^[-d] \./[A-Za-z0-9._/-]*$' | grep -v '^[-d] \./$' | grep -q . \
+                || tar -tzf published.tar.gz | grep -q '\.\.'; then
+              echo "::warning::$1/$object.tar.gz holds an unexpected entry"; return 1
+            fi
+            mkdir -p data/00000000_000000
+            tar -C data/00000000_000000 --no-same-owner -xzf published.tar.gz
+            rm published.tar.gz
+            echo "restored $1/$object.tar.gz"
+          }
+          if [ "$SCOPE" = project ] && restore "$PROJECT_BUCKET_PREFIX" main.json; then exit 0; fi
+          restore "$BUCKET_PREFIX" latest.json || true
 
       - name: Parse
         run: |
@@ -260,7 +302,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: data
-          key: physlib-search-index-${{ env.PHYSLIB_REF }}-${{ github.run_id }}
+          key: ${{ env.SCOPE }}-search-index-${{ env.NAME }}-${{ github.run_id }}
 
       - name: Build the indices
         run: |
@@ -275,15 +317,15 @@ jobs:
             [ "$directory" = "$newest" ] || rm -rf "$directory"
           done
           du -sh "$newest"* | sort -h
-          tar -C "$newest" --exclude=.lock -czf physlib-index.tar.gz .
-          ls -l physlib-index.tar.gz
+          tar -C "$newest" --exclude=.lock -czf search-index.tar.gz .
+          ls -l search-index.tar.gz
           echo "packed=true" >> "$GITHUB_OUTPUT"
 
       - name: Hand the index to the publish job
         uses: actions/upload-artifact@v7
         with:
-          name: physlib-search-index
-          path: physlib-index.tar.gz
+          name: ${{ env.SCOPE }}-search-index
+          path: search-index.tar.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -295,30 +337,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      PHYSLIB_REF: ${{ needs.resolve.outputs.ref }}
+      NAME: ${{ needs.resolve.outputs.name }}
+      PREFIX: ${{ needs.resolve.outputs.prefix }}
+      SUBJECT: ${{ needs.resolve.outputs.subject }}
+      IDENTITY: ${{ needs.resolve.outputs.identity }}
     steps:
       - name: Download the index
         uses: actions/download-artifact@v8
         with:
-          name: physlib-search-index
+          name: ${{ env.SCOPE }}-search-index
           path: staging
 
       - name: Check the file and describe it
         id: check
         run: |
           set -euo pipefail
-          echo "$PHYSLIB_REF" | grep -Eq '^[0-9a-f]{40}$'
-          [ "$(find staging -mindepth 1 | wc -l)" = 1 ] && [ -f staging/physlib-index.tar.gz ] \
-            && [ ! -L staging/physlib-index.tar.gz ] \
-            || { echo "::error::expected exactly one regular file, physlib-index.tar.gz"; exit 1; }
-          size="$(stat -c %s staging/physlib-index.tar.gz)"
+          echo "$NAME" | grep -Eq '^([0-9a-f]{40}|main)$'
+          echo "$PREFIX" | grep -Eq '^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$'
+          [ "$(find staging -mindepth 1 | wc -l)" = 1 ] && [ -f staging/search-index.tar.gz ] \
+            && [ ! -L staging/search-index.tar.gz ] \
+            || { echo "::error::expected exactly one regular file, search-index.tar.gz"; exit 1; }
+          size="$(stat -c %s staging/search-index.tar.gz)"
           [ "$size" -gt 1000000 ] && [ "$size" -lt 2000000000 ] \
             || { echo "::error::unexpected archive size $size"; exit 1; }
-          gzip -t staging/physlib-index.tar.gz
-          sha="$(sha256sum staging/physlib-index.tar.gz | cut -d' ' -f1)"
-          printf '{"physlib_ref": "%s", "sha256": "%s", "size": %s}\n' "$PHYSLIB_REF" "$sha" "$size" \
-            > latest.json
-          cat latest.json
+          gzip -t staging/search-index.tar.gz
+          sha="$(sha256sum staging/search-index.tar.gz | cut -d' ' -f1)"
+          # The fields that identify the index (commits only), then the archive's own.
+          python3 - "$sha" "$size" > description.json <<'PY'
+          import json, os, re, sys
+          identity = json.loads(os.environ["IDENTITY"])
+          assert identity and all(re.fullmatch(r"[a-z_]+", key) and re.fullmatch(r"[0-9a-f]{40}", value)
+                                  for key, value in identity.items()), identity
+          print(json.dumps(identity | {"sha256": sys.argv[1], "size": int(sys.argv[2])}))
+          PY
+          cat description.json
 
       - name: Publish to the bucket
         id: upload
@@ -331,7 +383,7 @@ jobs:
           SECRET="${KEY_RAW%"${KEY_RAW##*[![:space:]]}"}"
           [ -n "$SECRET" ] || { echo "::notice::no LAKE_CACHE_KEY secret; not published"; exit 0; }
           echo "::add-mask::$SECRET"
-          base="${S3_ENDPOINT%/}/$BUCKET_PREFIX"
+          base="${S3_ENDPOINT%/}/$PREFIX"
           put() {  # <file> <content type> <url> <max seconds>
             local attempt code
             for attempt in 1 2 3 4 5 6; do
@@ -347,13 +399,16 @@ jobs:
             return 1
           }
           # The archive first, then its own description, which is what marks the commit as
-          # indexed, then the pointer: neither ever names an archive that is not there.
-          put staging/physlib-index.tar.gz application/gzip "$base/$PHYSLIB_REF.tar.gz" 900
-          put latest.json application/json "$base/$PHYSLIB_REF.json" 120
-          put latest.json application/json "$base/latest.json" 120
+          # indexed, then the pointer: neither ever names an archive that is not there. The
+          # project's index replaces the one before it under the same name, so between the
+          # first two requests its description is of the archive that was replaced; a reader
+          # sees a checksum that does not match, and reads both again.
+          put staging/search-index.tar.gz application/gzip "$base/$NAME.tar.gz" 900
+          put description.json application/json "$base/$NAME.json" 120
+          [ "$SCOPE" != physlib ] || put description.json application/json "$base/latest.json" 120
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
-      - name: Confirm the pointer on the public endpoint
+      - name: Confirm the description on the public endpoint
         if: ${{ steps.upload.outputs.uploaded == 'true' }}
         env:
           PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
@@ -361,11 +416,11 @@ jobs:
           [ -n "$PUBLIC_ENDPOINT" ] || { echo "::warning::no public endpoint configured; not confirmed"; exit 0; }
           for attempt in 1 2 3 4 5 6; do
             if curl -sSf --connect-timeout 15 --max-time 60 \
-                "${PUBLIC_ENDPOINT%/}/$BUCKET_PREFIX/latest.json" -o public.json \
-                && cmp -s public.json latest.json; then
-              echo "::notice::published the index of Physlib $PHYSLIB_REF"; exit 0
+                "${PUBLIC_ENDPOINT%/}/$PREFIX/$NAME.json" -o public.json \
+                && cmp -s public.json description.json; then
+              echo "::notice::published the index of $SUBJECT"; exit 0
             fi
             [ "$attempt" = 6 ] || sleep 10
           done
-          echo "::error::latest.json did not become publicly readable; check the bucket policy for $BUCKET_PREFIX"
+          echo "::error::$NAME.json did not become publicly readable; check the bucket policy for $PREFIX"
           exit 1

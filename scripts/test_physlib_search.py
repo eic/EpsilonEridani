@@ -26,6 +26,8 @@ import physlib_search_index as index  # noqa: E402
 
 WORKFLOW = HERE.parent / ".github/workflows/physlib-search-index.yml"
 REF = "a" * 40
+COMMIT = "c" * 40
+REPOSITORY = "https://github.com/eic/EpsilonEridani"
 
 
 def archive(path: pathlib.Path, members: list[tarfile.TarInfo | tuple[str, bytes]]) -> dict:
@@ -55,7 +57,64 @@ class Index(unittest.TestCase):
         description = archive(self.dir / "a.tar.gz", members)
         edit(description)
         (self.dir / "d.json").write_text(json.dumps(description))
-        index.unpack(self.dir / "d.json", ref, self.dir / "a.tar.gz", self.dir / "out")
+        index.unpack(self.dir / "d.json", "physlib", ref, self.dir / "a.tar.gz", self.dir / "out")
+
+    def manifest(self) -> pathlib.Path:
+        manifest = self.dir / "lake-manifest.json"
+        manifest.write_text(json.dumps({"packages": [{"name": "Physlib", "rev": REF}]}))
+        return manifest
+
+    def test_the_physlib_plan_is_one_index_per_physlib_commit(self):
+        plan = index.plan("physlib", self.manifest(), COMMIT, REPOSITORY)
+        self.assertEqual((plan["name"], json.loads(plan["identity"])), (REF, {"physlib_ref": REF}))
+        packages = json.loads(plan["registry"])["packages"]
+        self.assertEqual([(package["name"], package["ref"]) for package in packages], [("physlib", REF)])
+        # Each value is one line of $GITHUB_OUTPUT.
+        self.assertFalse([value for value in plan.values() if "\n" in value])
+
+    def test_the_project_plan_adds_the_project_at_its_commit_under_one_name(self):
+        plan = index.plan("project", self.manifest(), COMMIT, REPOSITORY)
+        self.assertEqual((plan["name"], json.loads(plan["identity"])),
+                         ("main", {"commit": COMMIT, "physlib_ref": REF}))
+        packages = json.loads(plan["registry"])["packages"]
+        self.assertEqual([(package["name"], package["ref"], package["repo"]) for package in packages],
+                         [("physlib", REF, "https://github.com/leanprover-community/physlib"),
+                          ("epsiloneridani", COMMIT, REPOSITORY)])
+        self.assertEqual(packages[1]["module_prefixes"], ["EpsilonEridani"])
+        # The Physlib entry is the one the physlib scope indexes, so its embeddings are reused.
+        self.assertEqual(packages[0], json.loads(
+            index.plan("physlib", self.manifest(), COMMIT, REPOSITORY)["registry"])["packages"][0])
+
+    def test_a_plan_is_refused_for_anything_but_a_scope_a_commit_and_a_github_repository(self):
+        for scope, commit, repository in (("mathlib", COMMIT, REPOSITORY), ("project", "main", REPOSITORY),
+                                          ("project", COMMIT, "https://example.org/a/b"),
+                                          ("project", COMMIT, REPOSITORY + "/../x")):
+            with self.assertRaises(index.Refused):
+                index.plan(scope, self.manifest(), commit, repository)
+
+    def test_same_compares_the_identifying_fields_only(self):
+        published = self.dir / "main.json"
+        published.write_text(json.dumps({"commit": COMMIT, "physlib_ref": REF, "sha256": "0" * 64, "size": 1}))
+        identity = index.plan("project", self.manifest(), COMMIT, REPOSITORY)["identity"]
+        self.assertTrue(index.same(published, identity))
+        self.assertTrue(index.same(published, json.dumps({"physlib_ref": REF})))
+        self.assertFalse(index.same(published, identity.replace(COMMIT, "d" * 40)))
+        for bad in ("{}", "[]", "not json"):
+            with self.assertRaises(index.Refused):
+                index.same(published, bad)
+
+    def test_a_project_index_is_checked_against_its_commit(self):
+        description = archive(self.dir / "a.tar.gz", GOOD)
+        del description["physlib_ref"]
+        (self.dir / "d.json").write_text(json.dumps(description | {"commit": COMMIT}))
+        self.assertEqual(index.project_commit(self.dir / "d.json"), COMMIT)
+        with self.assertRaises(index.Refused):
+            index.unpack(self.dir / "d.json", "project", "d" * 40, self.dir / "a.tar.gz", self.dir / "out")
+        index.unpack(self.dir / "d.json", "project", COMMIT, self.dir / "a.tar.gz", self.dir / "out")
+        self.assertTrue((self.dir / "out/lean_explore.db").is_file())
+        (self.dir / "d.json").write_text(json.dumps(description | {"commit": "main"}))
+        with self.assertRaises(index.Refused):
+            index.project_commit(self.dir / "d.json")
 
     def test_ref_is_the_single_physlib_pin(self):
         manifest = self.dir / "lake-manifest.json"
@@ -108,10 +167,12 @@ class Setup(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = pathlib.Path(self.tmp.name)
         pins = dict(line.split()[:2] for line in WORKFLOW.read_text().splitlines()
-                    if line.startswith(("  LEAN_EXPLORE_REV:", "  BUCKET_PREFIX:")))
+                    if line.startswith(("  LEAN_EXPLORE_REV:", "  BUCKET_PREFIX:", "  PROJECT_BUCKET_PREFIX:")))
         self.rev, prefix = pins["LEAN_EXPLORE_REV:"], pins["BUCKET_PREFIX:"]
         self.objects = root / "bucket/artifacts" / prefix
         self.objects.mkdir(parents=True)
+        self.project_objects = root / "bucket/artifacts" / pins["PROJECT_BUCKET_PREFIX:"]
+        self.project_objects.mkdir(parents=True)
         self.project = root / "project"
         self.project.mkdir()
         (self.project / "lake-manifest.json").write_text(
@@ -141,8 +202,14 @@ class Setup(unittest.TestCase):
         edit(description)
         (self.objects / f"{REF}.json").write_text(json.dumps(description))
 
-    def run_setup(self) -> subprocess.CompletedProcess:
-        return subprocess.run(["bash", str(HERE / "physlib-search-setup.sh"), str(self.project)],
+    def publish_project(self, commit=COMMIT, edit=lambda description: None, physlib=REF):
+        description = archive(self.project_objects / "main.tar.gz", GOOD + [("./commit", commit.encode())])
+        description = {"commit": commit} | description | {"physlib_ref": physlib}
+        edit(description)
+        (self.project_objects / "main.json").write_text(json.dumps(description))
+
+    def run_setup(self, *flags: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["bash", str(HERE / "physlib-search-setup.sh"), *flags, str(self.project)],
                               env=self.env, capture_output=True, text=True, timeout=120)
 
     def test_fetches_the_pinned_index_once_and_prints_an_offline_absolute_config(self):
@@ -175,6 +242,39 @@ class Setup(unittest.TestCase):
         proc = self.run_setup()
         self.assertEqual((proc.returncode, proc.stdout), (1, ""))
         self.assertFalse((self.indices / REF).exists())
+        self.assertEqual([path.name for path in self.indices.iterdir()], [])
+
+    def test_with_project_the_newest_index_of_main_is_fetched_and_older_ones_are_removed(self):
+        self.assertEqual(self.run_setup("--project").returncode, 3)
+        commits = ["c" * 40, "d" * 40, "e" * 40]
+        for count, commit in enumerate(commits, start=1):
+            self.publish_project(commit)
+            proc = self.run_setup("--project")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = self.indices / f"project-{commit}"
+            self.assertEqual(json.loads(proc.stdout)["mcpServers"]["lean-explore"]["args"][-1], str(data))
+            self.assertEqual((data / "commit").read_text(), commit)
+            # This one and the one before it are kept.
+            self.assertEqual(sorted(path.name for path in self.indices.iterdir()),
+                             sorted(f"project-{kept}" for kept in commits[:count][-2:]))
+            self.assertNotIn("another Physlib commit", proc.stderr)
+        # The index of the pinned Physlib commit is another one, and is left alone.
+        self.publish()
+        self.assertEqual(self.run_setup().returncode, 0)
+        self.assertEqual(self.run_setup("--project").returncode, 0)
+        self.assertIn(REF, [path.name for path in self.indices.iterdir()])
+
+    def test_with_project_an_index_of_another_physlib_commit_is_used_and_said(self):
+        self.publish_project(physlib="b" * 40)
+        proc = self.run_setup("--project")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("another Physlib commit", proc.stderr)
+
+    def test_with_project_an_archive_that_is_not_the_described_one_is_read_again_then_refused(self):
+        self.publish_project(edit=lambda description: description.update(sha256="0" * 64))
+        proc = self.run_setup("--project")
+        self.assertEqual((proc.returncode, proc.stdout), (1, ""))
+        self.assertIn("reading it again", proc.stderr)
         self.assertEqual([path.name for path in self.indices.iterdir()], [])
 
 
