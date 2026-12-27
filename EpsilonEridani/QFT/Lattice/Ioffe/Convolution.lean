@@ -49,6 +49,8 @@ distribution and its convolution at a fixed `ν` are bounded functionals.
   convolution is linear in the kernel and in `Q`, additivity holding when the integrals converge.
 * `hasSum_lightConeIoffeTimeDistributionL`, `hasSum_ioffePlusConvolveL`: the expansions of `Q ν` and
   of its convolution in the Mellin moments of the density.
+* `intervalIntegrable_ioffePlusConvolve_integrand`, `norm_ioffePlusConvolve_le`: the convolution of
+  a function with Lipschitz constant `L` converges, and is at most `|ν| L ∫₀¹ |K w| (1 - w) dw`.
 * `norm_ioffePlusConvolveL_le`: the convolution is at most `|ν| ‖f‖ ∫₀¹ |K w| (1 - w) dw`.
 * `lightConeIoffeTimeDistributionL_eq_ioffePlusConvolve_of_mellinDisL_eq`: if
   `M[h](n + 1) = κₙ M[f](n + 1)` for every `n`, with `κₙ` the moments of `[K]₊`, then the Ioffe-time
@@ -136,7 +138,8 @@ theorem ext_lightConeIoffeTimeDistributionL {f g : DensitySpace 1}
     (h : ∀ ν, lightConeIoffeTimeDistributionL ν f = lightConeIoffeTimeDistributionL ν g) :
     f = g := by
   have hfg := (lightConeIoffeTimeDistribution_eq_iff (integrable_indicator_coeFn f)
-    (integrable_indicator_coeFn g)).1 (funext h)
+    (integrable_indicator_coeFn g)).1
+      (funext fun ν => by simpa only [lightConeIoffeTimeDistributionL_apply] using h ν)
   exact Lp.ext (ae_momentMeasure 1 ▸ (ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).2 hfg)
 
 /-- The physical Fourier integral over the momentum-fraction interval. -/
@@ -181,6 +184,13 @@ theorem norm_lightConeIoffeTimeDistributionL_sub_le (ν ν' : ℝ) (f : DensityS
   simp only [f.norm_eq_integral_norm, norm_indicator_eq_indicator_norm,
     integral_indicator measurableSet_Ioc]
 
+/-- The bound `norm_lightConeIoffeTimeDistributionL_sub_le` as a Lipschitz condition. -/
+theorem lipschitzWith_lightConeIoffeTimeDistributionL_apply (f : DensitySpace 1) :
+    LipschitzWith ‖f‖₊ fun ν => lightConeIoffeTimeDistributionL ν f :=
+  LipschitzWith.of_dist_le_mul fun ν ν' => by
+    rw [dist_eq_norm, Real.dist_eq, coe_nnNorm, mul_comm]
+    exact norm_lightConeIoffeTimeDistributionL_sub_le ν ν' f
+
 /-- **The expansion in local operators.** The Ioffe-time distribution is the sum of its Taylor
 series at `ν = 0`, `Q ν = ∑ₙ (i ν) ^ n / n! M[f](n + 1)`, whose coefficients are the Mellin moments
 of the density. -/
@@ -223,8 +233,9 @@ theorem hasSum_lightConeIoffeTimeDistributionL (ν : ℝ) (f : DensitySpace 1) :
 
 /-- The convolution in Ioffe time of a function `Q` with the plus distribution of a kernel `K`,
 `∫₀¹ K w (Q (w ν) - Q ν) dw`: the pairing of `[K]₊` with `w ↦ Q (w ν)`, for complex-valued `Q`
-(`ioffePlusConvolve_ofReal`). It converges for the Ioffe-time distribution of a density when
-`K w (1 - w)` is integrable (`intervalIntegrable_ioffePlusConvolve_integrand`), and is otherwise the
+(`ioffePlusConvolve_ofReal`). It converges for Lipschitz `Q`, in particular for the
+Ioffe-time distribution of a density, when `K w (1 - w)` is integrable
+(`intervalIntegrable_ioffePlusConvolve_integrand`), and is otherwise the
 default value of the Bochner integral. -/
 def ioffePlusConvolve (K : ℝ → ℝ) (Q : ℝ → ℂ) (ν : ℝ) : ℂ :=
   ∫ w in (0 : ℝ)..1, (K w : ℂ) * (Q (w * ν) - Q ν)
@@ -249,6 +260,7 @@ theorem ioffePlusConvolve_apply_zero (K : ℝ → ℝ) (Q : ℝ → ℂ) : ioffe
 theorem ioffePlusConvolve_congr_ae_left {K' : ℝ → ℝ} (Q : ℝ → ℂ) (ν : ℝ)
     (h : K =ᵐ[volume.restrict (Ioc 0 1)] K') :
     ioffePlusConvolve K Q ν = ioffePlusConvolve K' Q ν := by
+  rw [ioffePlusConvolve_def, ioffePlusConvolve_def]
   refine intervalIntegral.integral_congr_ae_restrict ?_
   rw [uIoc_of_le zero_le_one]
   exact h.mono fun w hw => by simp [hw]
@@ -301,36 +313,53 @@ theorem ioffePlusConvolve_add_right
 
 end Additivity
 
-private theorem norm_ioffePlusConvolve_integrand_le (ν : ℝ) (f : DensitySpace 1) {w : ℝ}
+section Lipschitz
+
+variable {Q : ℝ → ℂ} {L : ℝ≥0}
+
+private theorem norm_ioffePlusConvolve_integrand_le (hQ : LipschitzWith L Q) (ν : ℝ) {w : ℝ}
     (hw : w ∈ Ioc (0 : ℝ) 1) :
-    ‖(K w : ℂ) *
-      (lightConeIoffeTimeDistributionL (w * ν) f - lightConeIoffeTimeDistributionL ν f)‖ ≤
-        |ν| * ‖f‖ * ‖K w * (1 - w)‖ := by
+    ‖(K w : ℂ) * (Q (w * ν) - Q ν)‖ ≤ |ν| * L * ‖K w * (1 - w)‖ := by
   have h1w : 0 ≤ 1 - w := sub_nonneg.2 hw.2
-  have h := norm_lightConeIoffeTimeDistributionL_sub_le (w * ν) ν f
-  rw [show w * ν - ν = -((1 - w) * ν) by ring, abs_neg, abs_mul, abs_of_nonneg h1w] at h
+  have h := hQ.norm_sub_le (w * ν) ν
+  rw [show w * ν - ν = -((1 - w) * ν) by ring, norm_neg, norm_mul, Real.norm_of_nonneg h1w,
+    Real.norm_eq_abs] at h
   rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg h1w]
-  calc ‖K w‖ * ‖lightConeIoffeTimeDistributionL (w * ν) f - lightConeIoffeTimeDistributionL ν f‖
-      ≤ ‖K w‖ * ((1 - w) * |ν| * ‖f‖) := by gcongr
+  calc ‖K w‖ * ‖Q (w * ν) - Q ν‖ ≤ ‖K w‖ * (L * ((1 - w) * |ν|)) := by gcongr
     _ = _ := by ring
 
-/-- The convolution integral of the Ioffe-time distribution of a density converges when
-`K w (1 - w)` is integrable, even if `K` is not. -/
+/-- The convolution integral of a Lipschitz function converges when `K w (1 - w)` is integrable,
+even if `K` is not. For the Ioffe-time distribution of a density use
+`lipschitzWith_lightConeIoffeTimeDistributionL_apply`. -/
 theorem intervalIntegrable_ioffePlusConvolve_integrand
-    (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1)) (ν : ℝ) (f : DensitySpace 1) :
-    IntervalIntegrable (fun w => (K w : ℂ) *
-      (lightConeIoffeTimeDistributionL (w * ν) f - lightConeIoffeTimeDistributionL ν f))
-        volume 0 1 := by
+    (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1)) (hQ : LipschitzWith L Q) (ν : ℝ) :
+    IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
   have hKm : AEStronglyMeasurable K (volume.restrict (Ioc 0 1)) :=
     hK.aestronglyMeasurable.of_mul_const_sub
-  have hQ : Continuous fun w : ℝ => lightConeIoffeTimeDistributionL (w * ν) f :=
-    (continuous_lightConeIoffeTimeDistributionL_apply f).comp (continuous_mul_const ν)
-  refine (hK.norm.const_mul (|ν| * ‖f‖)).mono'
+  refine (hK.norm.const_mul (|ν| * L)).mono'
     ((Complex.continuous_ofReal.comp_aestronglyMeasurable hKm).mul
-      (hQ.sub continuous_const).aestronglyMeasurable) ?_
+      ((hQ.continuous.comp (continuous_mul_const ν)).sub
+        continuous_const).aestronglyMeasurable) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with w hw
-  exact norm_ioffePlusConvolve_integrand_le ν f hw
+  exact norm_ioffePlusConvolve_integrand_le hQ ν hw
+
+/-- The convolution at `ν` of a function with Lipschitz constant `L` is at most
+`|ν| L ∫₀¹ |K w| (1 - w) dw`. -/
+theorem norm_ioffePlusConvolve_le (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1))
+    (hQ : LipschitzWith L Q) (ν : ℝ) :
+    ‖ioffePlusConvolve K Q ν‖ ≤ |ν| * L * ∫ w in Ioc (0 : ℝ) 1, |K w| * (1 - w) := by
+  rw [ioffePlusConvolve_def]
+  refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+    (g := fun w => |ν| * L * ‖K w * (1 - w)‖)
+    (Filter.Eventually.of_forall fun w hw => norm_ioffePlusConvolve_integrand_le hQ ν hw)
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
+      (hK.norm.const_mul _))).trans_eq ?_
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_const_mul,
+    setIntegral_congr_fun measurableSet_Ioc (g := fun w => |K w| * (1 - w)) fun w hw => by
+      simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hw.2)]]
+
+end Lipschitz
 
 /-- The convolution of the Ioffe-time distribution of a density with the plus distribution of `K`,
 at the Ioffe time `ν`, as a bounded real-linear functional of the density. -/
@@ -340,21 +369,18 @@ def ioffePlusConvolveL (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1)) (�
     { toFun := fun f => ioffePlusConvolve K (fun ν => lightConeIoffeTimeDistributionL ν f) ν
       map_add' := fun f g => by
         simp only [map_add]
-        exact ioffePlusConvolve_add_right (intervalIntegrable_ioffePlusConvolve_integrand hK ν f)
-          (intervalIntegrable_ioffePlusConvolve_integrand hK ν g)
+        exact ioffePlusConvolve_add_right
+          (intervalIntegrable_ioffePlusConvolve_integrand hK
+            (lipschitzWith_lightConeIoffeTimeDistributionL_apply f) ν)
+          (intervalIntegrable_ioffePlusConvolve_integrand hK
+            (lipschitzWith_lightConeIoffeTimeDistributionL_apply g) ν)
       map_smul' := fun c f => by
         simp only [map_smul, Complex.real_smul, ioffePlusConvolve_const_mul_right,
           RingHom.id_apply] }
-    (|ν| * ∫ w in Ioc (0 : ℝ) 1, |K w| * (1 - w)) fun f => by
-      refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-        (g := fun w => |ν| * ‖f‖ * ‖K w * (1 - w)‖)
-        (Filter.Eventually.of_forall fun w hw => norm_ioffePlusConvolve_integrand_le ν f hw)
-        ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
-          (hK.norm.const_mul _))).trans_eq ?_
-      rw [intervalIntegral.integral_of_le zero_le_one, integral_const_mul,
-        setIntegral_congr_fun measurableSet_Ioc (g := fun w => |K w| * (1 - w)) fun w hw => by
-          simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hw.2)]]
-      ring
+    (|ν| * ∫ w in Ioc (0 : ℝ) 1, |K w| * (1 - w)) fun f =>
+      (norm_ioffePlusConvolve_le hK
+        (lipschitzWith_lightConeIoffeTimeDistributionL_apply f) ν).trans_eq
+          (by rw [coe_nnNorm]; ring)
 
 variable (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1))
 

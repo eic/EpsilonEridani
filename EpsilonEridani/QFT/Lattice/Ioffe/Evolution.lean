@@ -23,11 +23,11 @@ evolution, where `K w = C_F (1 + w²) / (1 - w)`.
 
 ## Main results
 
-* `lightConeIoffeTimeDistributionL_of_mem_graph_generator_plusSemigroup`: the generator acts in
+* `lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup`: the generator acts in
   Ioffe time as convolution with `[K]₊`.
 * `hasDerivWithinAt_lightConeIoffeTimeDistributionL_plusSemigroup`: the evolution equation in Ioffe
   time.
-* `lightConeIoffeTimeDistributionL_of_mem_graph_generator_nonSingletSemigroup`,
+* `lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_nonSingletSemigroup`,
   `hasDerivWithinAt_lightConeIoffeTimeDistributionL_nonSingletSemigroup`: the same for the
   leading-order non-singlet evolution.
 
@@ -59,7 +59,7 @@ variable {K : ℝ → ℝ} (hK0 : ∀ᵐ w ∂volume.restrict (Ioc 0 1), 0 ≤ K
 /-- The generator of the evolution semigroup of `[K]₊` acts in Ioffe time as convolution with
 `[K]₊`, on its whole domain. Pairs `(f, h)` in its graph, that is `h = [K]₊ ⊗ f`, are supplied by
 `toDensitySpace_mem_graph_generator_plusSemigroup`. -/
-theorem lightConeIoffeTimeDistributionL_of_mem_graph_generator_plusSemigroup
+theorem lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup
     (hfh : (f, h) ∈ (plusSemigroup hK0 hK le_rfl).generator.graph) (ν : ℝ) :
     lightConeIoffeTimeDistributionL ν h =
       ioffePlusConvolve K (fun ν => lightConeIoffeTimeDistributionL ν f) ν := by
@@ -77,7 +77,7 @@ theorem hasDerivWithinAt_lightConeIoffeTimeDistributionL_plusSemigroup
         (fun ν => lightConeIoffeTimeDistributionL ν
           ((plusSemigroup hK0 hK le_rfl).realOperator τ f)) ν)
       (Ici 0) τ := by
-  rw [← lightConeIoffeTimeDistributionL_of_mem_graph_generator_plusSemigroup hK0 hK
+  rw [← lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup hK0 hK
     (StronglyContinuousSemigroup.realOperator_mem_graph_generator _ hfh τ)]
   exact (lightConeIoffeTimeDistributionL ν).hasFDerivAt.comp_hasDerivWithinAt τ
     (StronglyContinuousSemigroup.hasDerivWithinAt_realOperator_of_mem_graph_generator _ hfh hτ)
@@ -93,13 +93,13 @@ variable (c : ColorFactors) (hc : 0 ≤ c.cF)
 `h = P_qq ⊗ f`, are supplied by `toDensitySpace_mem_graph_generator_nonSingletSemigroup` and, for
 densities `x ^ (-α) g x` with `g` Lipschitz and `α < 1`, by
 `toDensitySpace_mem_graph_generator_nonSingletSemigroup_of_rpow_neg_mul_lipschitzOnWith`. -/
-theorem lightConeIoffeTimeDistributionL_of_mem_graph_generator_nonSingletSemigroup
+theorem lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_nonSingletSemigroup
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) (ν : ℝ) :
     lightConeIoffeTimeDistributionL ν h =
       ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
         (fun ν => lightConeIoffeTimeDistributionL ν f) ν := by
   rw [nonSingletSemigroup_def] at hfh
-  exact lightConeIoffeTimeDistributionL_of_mem_graph_generator_plusSemigroup _ _ hfh ν
+  exact lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup _ _ hfh ν
 
 /-- **The non-singlet evolution equation in Ioffe time.** Along the leading-order non-singlet
 evolution of a density in the domain of the generator, `∂_τ Q = [C_F (1 + w²) / (1 - w)]₊ ⊗ Q`. -/
