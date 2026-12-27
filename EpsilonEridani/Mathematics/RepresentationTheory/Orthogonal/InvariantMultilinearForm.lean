@@ -24,9 +24,8 @@ namespace EpsilonEridani
 open TauCeti
 open scoped Matrix TensorProduct
 
-/-- The basis components of an invariant real multilinear form give an invariant boundary tensor.
-The transpose acts on the arguments because those components are evaluations of a form. -/
-theorem boundaryTensor_mem_invariants_of_isometryInvariant {n k : ℕ}
+/-- The basis components of an invariant real multilinear form give an invariant boundary tensor. -/
+theorem MultilinearMap.boundaryTensor_mem_invariants_of_isometryInvariant {n k : ℕ}
     (T : (Fin k ⊕ Fin k → EuclideanSpace ℝ (Fin n)) →ₘₗ[ℝ] ℝ)
     (hT : ∀ (R : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) v,
       T (R ∘ v) = T v) :
@@ -39,6 +38,7 @@ theorem boundaryTensor_mem_invariants_of_isometryInvariant {n k : ℕ}
   rw [Representation.mem_invariants]
   intro g
   let A : Matrix (Fin n) (Fin n) ℝ := g
+  -- The transpose acts on the arguments because the tensor components are evaluations of a form.
   let R := Matrix.UnitaryGroup.toLinearIsometryEquiv (Matrix.UnitaryGroup.transpose g)
   have hR (j : Fin n) : R (b j) = ∑ i, A j i • b i := by
     apply WithLp.ofLp_injective 2

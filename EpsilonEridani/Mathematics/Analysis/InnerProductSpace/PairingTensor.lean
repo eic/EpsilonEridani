@@ -18,9 +18,6 @@ import TauCeti.Combinatorics.Brauer.TwoStrands
 In dimension at least two, a complex-valued real four-linear form invariant under simultaneous
 linear isometries is a unique linear combination of the three metric pairings. Evaluating it on
 the mixed-axis tuples `0011`, `0101` and `0110` recovers the coefficients.
-
-Completeness uses TauCeti's four-slot case of Brauer's orthogonal invariant theorem,
-`TauCeti.invariants_eq_span_matchingTensor_two`.
 -/
 
 public section
@@ -78,16 +75,18 @@ theorem pairingTensor_apply (c : Fin 3 → ℂ)
 private def mixedAxes (i : Fin 3) : Fin 4 → Fin (n + 2) :=
   ![![0, 0, 1, 1], ![0, 1, 0, 1], ![0, 1, 1, 0]] i
 
-/-- The coefficients of the three metric pairings are read from the `0011`, `0101` and
-`0110` components in the standard orthonormal basis. -/
+/-- The `0011`, `0101` and `0110` mixed-axis evaluations in the standard orthonormal basis.
+They recover the three metric-pairing coefficients for forms in the pairing span, including
+forms invariant under simultaneous linear isometries. -/
 def pairingCoefficients :
     ((Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ) →ₗ[ℂ] (Fin 3 → ℂ) where
   toFun T i := T (e ∘ mixedAxes i)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-/-- The mixed-axis evaluations that recover the three coefficients. -/
-theorem pairingCoefficients_apply
+/-- The three mixed-axis evaluations of a four-linear form, written as a tuple.
+For a form in the pairing span, including any invariant form, these are its pairing coefficients. -/
+theorem MultilinearMap.pairingCoefficients_apply
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ) :
     pairingCoefficients T =
       ![T ![e 0, e 0, e 1, e 1], T ![e 0, e 1, e 0, e 1], T ![e 0, e 1, e 1, e 0]] := by
@@ -109,7 +108,7 @@ theorem pairingCoefficients_pairingTensor (c : Fin 3 → ℂ) :
   have h₁₀ : ⟪e 1, e 0⟫_ℝ = 0 := (e).inner_eq_zero Fin.zero_ne_one'.symm
   funext i
   fin_cases i <;>
-    simp only [pairingCoefficients_apply, pairingTensor_apply,
+    simp only [MultilinearMap.pairingCoefficients_apply, pairingTensor_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
       Matrix.head_cons, Matrix.tail_cons, h₀₁, h₁₀, OrthonormalBasis.inner_eq_one,
       mul_zero, one_mul, one_smul, zero_smul, add_zero, zero_add] <;> rfl
@@ -154,6 +153,7 @@ private theorem boundaryTensor_eq_zero
       stdOrthogonalRep ℝ (n + 2)).invariants)
     (h : ∀ i, (boundaryTensorBasis ℝ (n + 2) 2).repr x (mixedAxes i ∘ boundarySlot) = 0) :
     x = 0 := by
+  -- The four-slot case of Brauer's orthogonal invariant theorem gives the matching-tensor span.
   rw [invariants_eq_span_matchingTensor_two,
     ← pairingDiagram_surjective.range_comp (BrauerDiagram.matchingTensor ℝ (n + 2))] at hx
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hx
@@ -161,12 +161,12 @@ private theorem boundaryTensor_eq_zero
     simpa [Function.comp_apply, isConstantOnArcs_mixedAxes, mul_ite, eq_comm] using h i
   simp [hc]
 
-/-- The three mixed-axis evaluations separate invariant four-linear forms. -/
-private theorem eq_zero_of_pairingCoefficients_eq_zero
+/-- An invariant four-linear form vanishes exactly when its three mixed-axis evaluations do. -/
+theorem MultilinearMap.pairingCoefficients_eq_zero_iff
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ)
     (hT : ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
-      T (R ∘ v) = T v)
-    (h : pairingCoefficients T = 0) : T = 0 := by
+      T (R ∘ v) = T v) : pairingCoefficients T = 0 ↔ T = 0 := by
+  refine ⟨fun h => ?_, fun h => by rw [h, map_zero]⟩
   have hm (i : Fin 3) : T (e ∘ mixedAxes i) = 0 := congrFun h i
   have hcomponent (f : ℂ →ₗ[ℝ] ℝ) (w : Fin 4 → Fin (n + 2)) : f (T (e ∘ w)) = 0 := by
     let B := boundaryTensorBasis ℝ (n + 2) 2
@@ -181,8 +181,9 @@ private theorem eq_zero_of_pairingCoefficients_eq_zero
       rw [LinearEquiv.apply_symm_apply]
       simp [S, Function.comp_def]
     have hx : x = 0 :=
-      boundaryTensor_eq_zero x (boundaryTensor_mem_invariants_of_isometryInvariant S hS) fun i => by
-        rw [hcoord, hm, f.map_zero]
+      boundaryTensor_eq_zero x
+        (MultilinearMap.boundaryTensor_mem_invariants_of_isometryInvariant S hS) fun i => by
+          rw [hcoord, hm, f.map_zero]
     rw [← hcoord, hx, B.repr.map_zero]
     rfl
   apply Module.Basis.ext_multilinear (fun _ => (e).toBasis)
@@ -191,20 +192,19 @@ private theorem eq_zero_of_pairingCoefficients_eq_zero
 
 /-- A form invariant under simultaneous linear isometries is recovered by inserting
 its mixed-axis coefficients into the three metric pairings. -/
-theorem pairingTensor_pairingCoefficients
+theorem MultilinearMap.pairingTensor_pairingCoefficients
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ)
     (hT : ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
       T (R ∘ v) = T v) :
     pairingTensor (pairingCoefficients T) = T := by
-  apply sub_eq_zero.mp
-  apply eq_zero_of_pairingCoefficients_eq_zero
+  refine sub_eq_zero.mp ((MultilinearMap.pairingCoefficients_eq_zero_iff _ ?_).mp ?_)
   · intro R v
     simp only [sub_apply, hT, pairingTensor_comp_linearIsometryEquiv]
   · simp only [map_sub, pairingCoefficients_pairingTensor, sub_self]
 
 /-- Orthogonal invariance characterizes the four-linear forms with a unique triple of
 metric-pairing coefficients. -/
-theorem existsUnique_eq_pairingTensor_iff
+theorem MultilinearMap.existsUnique_eq_pairingTensor_iff
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ) :
     (∃! c, T = pairingTensor c) ↔
       ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
@@ -213,7 +213,7 @@ theorem existsUnique_eq_pairingTensor_iff
   · rintro ⟨c, rfl, _⟩
     exact pairingTensor_comp_linearIsometryEquiv c
   · intro h
-    refine ⟨pairingCoefficients T, (pairingTensor_pairingCoefficients T h).symm,
+    refine ⟨pairingCoefficients T, (MultilinearMap.pairingTensor_pairingCoefficients T h).symm,
       fun d hd => ?_⟩
     simpa only [pairingCoefficients_pairingTensor] using
       congrArg pairingCoefficients hd.symm
