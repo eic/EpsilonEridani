@@ -94,6 +94,7 @@ private theorem coe_pointGroupToOrthogonalGroup {d : ℕ} (g : PointGroup d) :
     (pointGroupToOrthogonalGroup d g : Matrix (Fin d) (Fin d) ℂ) = pointGroupMatrix g := rfl
 
 /-- The `(j, i)` entry is the `j`-th coordinate of the image of the `i`-th basis vector. -/
+@[simp]
 theorem pointGroupToOrthogonalGroup_apply {d : ℕ} (g : PointGroup d) (j i : Fin d) :
     (pointGroupToOrthogonalGroup d g : Matrix (Fin d) (Fin d) ℂ) j i =
       ((Multiplicative.toAdd g.val) (Pi.single i 1) j : ℤ) := by
@@ -105,8 +106,15 @@ def harmonicRepresentation (d n : ℕ) :
     Representation ℂ (PointGroup d) (Harmonics d,n) :=
   (harmonicRep (Fin d) ℂ n).comp (pointGroupToOrthogonalGroup d)
 
+/-- The hypercubic representation is the restriction of the orthogonal-group harmonic
+representation along the signed permutation matrix homomorphism. -/
+theorem harmonicRepresentation_def (d n : ℕ) :
+    harmonicRepresentation d n = (harmonicRep (Fin d) ℂ n).comp (pointGroupToOrthogonalGroup d) :=
+  (rfl)
+
 /-- The action on a harmonic polynomial is substitution along the transpose of the
 point symmetry's matrix. -/
+@[simp]
 theorem harmonicRepresentation_apply {d n : ℕ} (g : PointGroup d) (p : Harmonics d,n) :
     (harmonicRepresentation d n g p).val =
       linearSubst (pointGroupToOrthogonalGroup d g : Matrix (Fin d) (Fin d) ℂ)ᵀ p.val :=
