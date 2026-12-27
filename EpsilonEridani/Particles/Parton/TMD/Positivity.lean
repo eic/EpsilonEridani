@@ -28,8 +28,9 @@ and the pointwise inequalities among the eight functions are consequences of tha
 This file introduces the matrix for values `a : LeadingTwistTMD → ℝ` of the eight functions at
 `k_T`, proves that it is the matrix of the parametrization
 `LeadingTwistProjection.parametrization` of the three leading-twist projections, characterises its
-positive semidefiniteness, and derives those inequalities. Positive semidefiniteness itself is
-not derived here from a correlator: every bound takes it as its only hypothesis.
+positive semidefiniteness, and derives those inequalities. Every bound takes positive
+semidefiniteness as its only hypothesis; `EpsilonEridani.Particles.Parton.TMD.SpinDensity` proves
+it for the values projected out of the quark correlator.
 
 ## The matrix
 
@@ -66,8 +67,9 @@ the matrix against `ρ(S)ᵀ ⊗ Γ`, with `Γ` the chirality matrix of the Dira
 (`LeadingTwistProjection.chiralityMatrix`): `1` for `γ⁺`, `σ₃` for `γ⁺γ⁵` and `σ_j` for
 `iσ^{j+}γ⁵`, hence `-(t · σ)` for the Clifford contraction `iσ^{t+}γ⁵ = -t^j iσ^{j+}γ⁵` used by
 the parametrization. These chirality matrices are posited in the chirality basis, as the standard
-good-component reductions of the three Dirac structures; they are not derived here from gamma
-matrices. `LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix` states that this trace
+good-component reductions of the three Dirac structures; they are derived from the
+gamma matrices in `EpsilonEridani.Particles.Parton.TMD.SpinDensity`.
+`LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix` states that this trace
 is `2` times the parametrization, for each of the three projections and every spin vector
 `(S_L, S_T)`; the factor `2` is common to the three.
 
@@ -615,7 +617,8 @@ open LeadingTwistTMD
 good light-cone components: `1` for `γ⁺`, `σ₃` for `γ⁺γ⁵`, and `-(t · σ)` for `iσ^{t+}γ⁵`, the
 Clifford contraction `-t^j iσ^{j+}γ⁵` of the chirality-flip matrices `σ_j` of `iσ^{j+}γ⁵`. The
 transverse direction `t` enters only the tensor structure. These matrices are posited in the
-chirality basis, not derived here from the gamma matrices. -/
+chirality basis; `LeadingTwistProjection.toMatrix_spinInsertion` of
+`EpsilonEridani.Particles.Parton.TMD.SpinDensity` derives them from the gamma matrices. -/
 def chiralityMatrix (P : LeadingTwistProjection) (t : Transverse) : Matrix (Fin 2) (Fin 2) ℂ :=
   match P with
   | vector => 1

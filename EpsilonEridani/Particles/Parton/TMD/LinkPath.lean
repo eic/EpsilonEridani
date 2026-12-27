@@ -194,6 +194,12 @@ theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
     (L.cutoffPath n Λ x y).map F = L.cutoffPath (F n) Λ (F x) (F y) := by
   cases L <;> simp [staplePath_def]
 
+/-- Translating both field points by `c` translates the corners of a realized link path by `c`. -/
+theorem map_add_right_cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y c : V) :
+    (L.cutoffPath n Λ x y).map (· + c) = L.cutoffPath n Λ (x + c) (y + c) := by
+  cases L <;> simp only [cutoffPath_stapleFuture, cutoffPath_staplePast, cutoffPath_straight,
+    staplePath_def, List.map_cons, List.map_nil, add_sub_add_right_eq_sub, add_right_comm _ _ c]
+
 variable {G : Type*} [Group G]
 
 /-- If a linear change of coordinates transforms straight links by a group homomorphism `θ`,
