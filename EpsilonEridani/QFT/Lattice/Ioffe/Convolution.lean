@@ -230,14 +230,6 @@ section Lipschitz
 
 variable {L : ℝ≥0}
 
-private theorem ae_norm_sub_le_of_lipschitzWith (hQ : LipschitzWith L Q) (ν : ℝ) :
-    ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖Q (w * ν) - Q ν‖ ≤ |ν| * L * (1 - w) := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with w hw
-  have h := hQ.dist_pair_smul_le w 1 ν
-  rw [one_smul, smul_eq_mul, dist_eq_norm, dist_comm, Real.dist_eq, abs_of_nonneg
-    (sub_nonneg.2 hw.2), Real.dist_0_eq_abs] at h
-  exact h.trans_eq (by ring)
-
 /-- The convolution integral of a Lipschitz function converges at every `ν` when `K w (1 - w)` is
 integrable. For the Ioffe-time distribution of a density use
 `lipschitzWith_lightConeIoffeTimeDistributionL_apply`. -/
@@ -246,14 +238,16 @@ theorem intervalIntegrable_ioffePlusConvolve_integrand_of_lipschitzWith
     IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1 :=
   intervalIntegrable_ioffePlusConvolve_integrand hK
     (hQ.continuous.comp (continuous_mul_const ν)).aestronglyMeasurable
-    (ae_norm_sub_le_of_lipschitzWith hQ ν)
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun _ hw => by
+      simpa [dist_eq_norm] using hQ.dist_smul_le_of_le_one hw.2 ν)
 
 /-- The convolution at `ν` of a function with Lipschitz constant `L` is at most
-`|ν| L ∫₀¹ |K w| (1 - w) dw`. -/
+`L |ν| ∫₀¹ |K w| (1 - w) dw`. -/
 theorem norm_ioffePlusConvolve_le_of_lipschitzWith
     (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1)) (hQ : LipschitzWith L Q) (ν : ℝ) :
-    ‖ioffePlusConvolve K Q ν‖ ≤ |ν| * L * ∫ w in Ioc (0 : ℝ) 1, |K w| * (1 - w) :=
-  norm_ioffePlusConvolve_le hK (ae_norm_sub_le_of_lipschitzWith hQ ν)
+    ‖ioffePlusConvolve K Q ν‖ ≤ L * |ν| * ∫ w in Ioc (0 : ℝ) 1, |K w| * (1 - w) :=
+  norm_ioffePlusConvolve_le hK <| ae_restrict_of_forall_mem measurableSet_Ioc fun _ hw => by
+    simpa [dist_eq_norm] using hQ.dist_smul_le_of_le_one hw.2 ν
 
 end Lipschitz
 

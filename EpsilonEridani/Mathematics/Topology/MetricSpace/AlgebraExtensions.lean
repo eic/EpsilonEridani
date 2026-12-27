@@ -21,6 +21,8 @@ integral over the scale `a` converge against a kernel singular at `a = 1`.
 
 * `LipschitzWith.dist_pair_smul_le`: `dist (f (a • x)) (f (b • x)) ≤ K * (dist a b * dist x 0)` for
   a `K`-Lipschitz function `f`.
+* `LipschitzWith.dist_smul_le_of_le_one`: `dist (f (a • x)) (f x) ≤ K * dist x 0 * (1 - a)` for a
+  `K`-Lipschitz function `f` and a real scale `a ≤ 1`.
 -/
 
 public section
@@ -34,3 +36,13 @@ theorem LipschitzWith.dist_pair_smul_le {α β γ : Type*} [PseudoMetricSpace α
     (hf : LipschitzWith K f) (a b : α) (x : β) :
     dist (f (a • x)) (f (b • x)) ≤ K * (dist a b * dist x 0) :=
   hf.dist_le_mul_of_le (dist_pair_smul a b x)
+
+/-- A `K`-Lipschitz function `f` changes by at most `K * dist x 0 * (1 - a)` when its argument `x`
+is rescaled by a real number `a ≤ 1`. -/
+theorem LipschitzWith.dist_smul_le_of_le_one {β γ : Type*} [PseudoMetricSpace β]
+    [PseudoMetricSpace γ] [Zero β] [MulAction ℝ β] [IsBoundedSMul ℝ β] {K : ℝ≥0} {f : β → γ}
+    (hf : LipschitzWith K f) {a : ℝ} (ha : a ≤ 1) (x : β) :
+    dist (f (a • x)) (f x) ≤ K * dist x 0 * (1 - a) := by
+  have h := hf.dist_pair_smul_le a 1 x
+  rw [one_smul, dist_comm a, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 ha)] at h
+  exact h.trans_eq (by ring)
