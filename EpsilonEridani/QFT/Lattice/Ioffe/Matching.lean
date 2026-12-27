@@ -150,7 +150,8 @@ theorem integrableOn_oneLoopKernel_mul_one_sub (l : ℝ) :
     IntegrableOn (fun w => oneLoopKernel c l w * (1 - w)) (Ioc 0 1) := by
   have h2 : IntegrableOn (fun w : ℝ => 2 * (1 - w) * (1 - w)) (Ioc 0 1) :=
     (by fun_prop : Continuous fun w : ℝ => 2 * (1 - w) * (1 - w)).integrableOn_Ioc
-  have hlog := integrableOn_log_one_sub_pow_div_one_sub_mul_one_sub 1
+  have hlog := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub 1)
   simp only [pow_one] at hlog
   refine ((((integrableOn_pqq_mul_one_sub c).const_mul l).add
     (((hlog.const_mul 4).sub h2).const_mul c.cF)).neg).congr
