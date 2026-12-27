@@ -13,8 +13,9 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 # Reflected characteristic function inversion and its density
 
 Reflecting the integration variable in TauCeti's inversion formula gives the density in
-the opposite Fourier phase convention. The continuous inversion density vanishes on open
-sets of measure zero.
+the opposite Fourier phase convention (`EpsilonEridani.charFunDensity_eq_integral_charFun_neg`).
+The continuous inversion density vanishes on open sets of measure zero
+(`EpsilonEridani.charFunDensity_eqOn_zero_of_measure_zero`).
 -/
 
 public section

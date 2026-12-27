@@ -33,6 +33,8 @@ for polynomial bases on bounded real intervals with constant weight `1`.
 
 The reciprocal pushforward of an absolutely continuous, σ-finite real measure has a density
 given by the reciprocal change of variables, using TauCeti's `map_withDensity_abs_deriv_mul`.
+`EpsilonEridani.map_inv_absolutelyContinuous` gives absolute continuity of the reciprocal
+pushforward with respect to Lebesgue measure.
 For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
 -/
 
