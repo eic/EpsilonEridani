@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Convolution.DensitySpace
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
+import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FirstMoment
@@ -58,7 +59,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Lattice.Ioffe
 
 open MeasureTheory Filter Set EpsilonEridani.QFT.Factorization.Convolution
-open scoped FourierTransform ComplexConjugate Topology Nat
+open scoped FourierTransform ComplexConjugate Topology Nat NNReal
 open Complex (I)
 
 /-- The light-cone Ioffe-time distribution of a real density at fixed renormalization scale.
@@ -415,37 +416,26 @@ of the density. -/
 theorem hasSum_lightConeIoffeTimeDistributionL (ν : ℝ) (f : DensitySpace 1) :
     HasSum (fun n : ℕ => (ν * I) ^ n / n ! * mellinDisL (N := n + 1) (by simp) f)
       (lightConeIoffeTimeDistributionL ν f) := by
-  have hb (n : ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-      ‖(↑(ν * x) * I) ^ n / (n ! : ℂ)‖ ≤ |ν| ^ n / n ! := by
-    have hx0 := hx.1
-    simp only [norm_div, norm_pow, norm_mul, Complex.norm_real, Complex.norm_I, mul_one,
-      Complex.norm_natCast, Real.norm_eq_abs, abs_of_pos hx.1]
-    gcongr
-    exact mul_le_of_le_one_right (abs_nonneg _) hx.2
-  have hint (n : ℕ) : IntegrableOn (fun x : ℝ => (↑(ν * x) * I) ^ n / n ! * (f x : ℂ))
-      (Ioc 0 1) :=
-    (f.integrableOn_coeFn le_rfl).ofReal.bdd_mul (c := |ν| ^ n / n !) (by fun_prop)
-      ((ae_restrict_mem measurableSet_Ioc).mono fun _ hx => hb n hx)
-  have hsum : Summable fun n : ℕ =>
-      ∫ x in Ioc (0 : ℝ) 1, ‖(↑(ν * x) * I) ^ n / n ! * (f x : ℂ)‖ := by
-    refine Summable.of_nonneg_of_le (fun n => integral_nonneg fun x => norm_nonneg _) (fun n => ?_)
-      ((Real.summable_pow_div_factorial |ν|).mul_right ‖f‖)
-    rw [f.norm_eq_integral_norm, ← integral_const_mul]
-    refine setIntegral_mono_on (hint n).norm ((f.integrableOn_coeFn le_rfl).norm.const_mul _)
-      measurableSet_Ioc fun x hx => ?_
-    rw [norm_mul, Complex.norm_real]
-    exact mul_le_mul_of_nonneg_right (hb n hx) (norm_nonneg _)
-  convert hasSum_integral_of_summable_integral_norm hint hsum using 1
+  have hexp : Integrable (fun x : ℝ =>
+      (Real.exp (((‖ν * I‖₊ + 1 : ℝ≥0) : ℝ) * ‖(x : ℂ)‖) : ℂ) * (f x : ℂ))
+      (volume.restrict (Ioc 0 1)) := by
+    refine (f.integrableOn_coeFn le_rfl).ofReal.bdd_mul
+      (c := Real.exp ((‖ν * I‖₊ + 1 : ℝ≥0) : ℝ)) (by fun_prop)
+      ((ae_restrict_mem measurableSet_Ioc).mono fun x hx => ?_)
+    rw [Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+      Real.norm_of_nonneg hx.1.le]
+    exact Real.exp_le_exp.2 (mul_le_of_le_one_right (NNReal.coe_nonneg _) hx.2)
+  have h := (TauCeti.hasFPowerSeriesOnBall_integral_cexp_mul (by fun_prop) (by positivity)
+    hexp).hasSum (y := ν * I) (by
+      simpa only [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm] using
+        ENNReal.coe_lt_coe.2 (lt_add_one ‖ν * I‖₊))
+  simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] at h
+  convert h using 1
   · funext n
-    rw [mellinDisL_apply, mellinDis_def, ← integral_const_mul]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-    simp only [add_sub_cancel_right, Complex.cpow_natCast]
-    push_cast
+    simp only [mellinDisL_apply, mellinDis_def, add_sub_cancel_right, Complex.cpow_natCast,
+      div_mul_eq_mul_div, integral_div]
     ring
-  · rw [lightConeIoffeTimeDistributionL_eq_integral]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-    simp only [tsum_mul_right]
-    rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
+  · simp only [lightConeIoffeTimeDistributionL_eq_integral, Complex.ofReal_mul, mul_right_comm]
 
 end EpsilonEridani.QFT.Lattice.Ioffe
 
