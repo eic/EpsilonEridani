@@ -38,6 +38,7 @@ distribution and its convolution at a fixed `ν` are bounded functionals.
 
 ## Main results
 
+* `ioffePlusConvolve_const_right`: the convolution annihilates constants.
 * `ioffePlusConvolve_const_mul_left`, `ioffePlusConvolve_const_mul_right`,
   `ioffePlusConvolve_add_left`, `ioffePlusConvolve_sub_left`, `ioffePlusConvolve_add_right`,
   `ioffePlusConvolve_sub_right`: the convolution is linear in the kernel and in `Q`, additivity
@@ -98,7 +99,7 @@ theorem ioffePlusConvolve_ofReal (K q : ℝ → ℝ) (ν : ℝ) :
   rw [ioffePlusConvolve_def, plusFunctional_def, ← intervalIntegral.integral_ofReal]
   simp only [one_mul, Complex.ofReal_mul, Complex.ofReal_sub]
 
-/-- At zero Ioffe time the convolution vanishes: a plus distribution annihilates constants. -/
+/-- At zero Ioffe time the convolution vanishes, since `w ↦ Q (w ν)` is then constant. -/
 @[simp]
 theorem ioffePlusConvolve_apply_zero (K : ℝ → ℝ) (Q : ℝ → ℂ) : ioffePlusConvolve K Q 0 = 0 := by
   simp [ioffePlusConvolve_def]
@@ -111,6 +112,22 @@ theorem ioffePlusConvolve_congr_ae_left {K' : ℝ → ℝ} (Q : ℝ → ℂ) (ν
   refine intervalIntegral.integral_congr_ae_restrict ?_
   rw [uIoc_of_le zero_le_one]
   exact h.mono fun w hw => by simp [hw]
+
+/-- The convolution at `ν` depends only on `Q ν` and on the almost-everywhere class of `w ↦ Q (w ν)`
+on `(0, 1]`, hence only on Ioffe times between `0` and `ν`. -/
+theorem ioffePlusConvolve_congr_ae_right (K : ℝ → ℝ) {Q R : ℝ → ℂ} {ν : ℝ}
+    (h : (fun w => Q (w * ν)) =ᵐ[volume.restrict (Ioc 0 1)] fun w => R (w * ν)) (hν : Q ν = R ν) :
+    ioffePlusConvolve K Q ν = ioffePlusConvolve K R ν := by
+  rw [ioffePlusConvolve_def, ioffePlusConvolve_def]
+  refine intervalIntegral.integral_congr_ae_restrict ?_
+  rw [uIoc_of_le zero_le_one]
+  exact h.mono fun w hw => by simp only [hw, hν]
+
+/-- A plus distribution annihilates constants. -/
+@[simp]
+theorem ioffePlusConvolve_const_right (K : ℝ → ℝ) (z : ℂ) (ν : ℝ) :
+    ioffePlusConvolve K (fun _ => z) ν = 0 := by
+  simp [ioffePlusConvolve_def]
 
 /-- Scaling the kernel scales the convolution, with no integrability hypothesis. -/
 @[simp]
@@ -148,6 +165,17 @@ theorem ioffePlusConvolve_sub_left
       ioffePlusConvolve K Q ν - ioffePlusConvolve K' Q ν := by
   simp only [ioffePlusConvolve_def, ← intervalIntegral.integral_sub hK hK', Complex.ofReal_sub,
     sub_mul]
+
+/-- The convolution with `K - t K'` is affine in `t`, when the integrals of the two kernels
+converge. -/
+theorem ioffePlusConvolve_sub_const_mul_left
+    (hK : IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
+    (hK' : IntervalIntegrable (fun w => (K' w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1) (t : ℝ) :
+    ioffePlusConvolve (fun w => K w - t * K' w) Q ν =
+      ioffePlusConvolve K Q ν - t * ioffePlusConvolve K' Q ν := by
+  rw [ioffePlusConvolve_sub_left hK
+    (by simpa only [Complex.ofReal_mul, mul_assoc] using hK'.const_mul (t : ℂ)),
+    ioffePlusConvolve_const_mul_left]
 
 /-- The convolution is additive in the Ioffe-time function when both integrals converge. -/
 theorem ioffePlusConvolve_add_right

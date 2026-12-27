@@ -46,8 +46,14 @@ remainder is given in closed form and bounded.
   the expansion of the matched distribution in local operators, with the Wilson coefficients
   `1 - a (l γ_qq(n + 1) + C_F (4 S₁,₁(n) + 1 - 2 / ((n + 1) (n + 2))))`.
 * `oneLoopMatching_apply_zero`: the matching preserves the value at `ν = 0`, the quark number.
+* `oneLoopMatching_const`: a constant distribution is unchanged.
 * `oneLoopMatching_const_mul`, `oneLoopMatching_add`, `oneLoopMatching_sub`: the matching is linear
   in the light-cone distribution, additivity holding when the convolutions converge.
+* `hasDerivAt_ioffePlusConvolve_sub_const_mul`,
+  `hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup`,
+  `norm_add_ioffePlusConvolve_plusSemigroup_sub_le`: the consistency with evolution for every
+  matching kernel `R w - l P w` affine in the logarithm, when the density evolves with `[P]₊`. The
+  results below are the case of the one-loop kernel.
 * `hasDerivAt_oneLoopMatching`, `hasDerivAt_oneLoopMatching_matchingLog_separation`: the derivative
   of the matched distribution in the logarithm of the separation is `-a` times the Ioffe-time
   distribution of the generator of the evolution applied to the density.
@@ -266,6 +272,21 @@ number (`lightConeIoffeTimeDistributionL_zero_apply`): the matching kernel integ
 theorem oneLoopMatching_apply_zero (a l : ℝ) (Q : ℝ → ℂ) : oneLoopMatching c a l Q 0 = Q 0 := by
   simp [oneLoopMatching_def]
 
+/-- A constant distribution is unchanged by the matching. -/
+@[simp]
+theorem oneLoopMatching_const (a l : ℝ) (z : ℂ) (ν : ℝ) :
+    oneLoopMatching c a l (fun _ => z) ν = z := by
+  simp [oneLoopMatching_def]
+
+/-- The matched distribution at `ν` depends only on the light-cone distribution at the Ioffe times
+`w ν` with `w ∈ (0, 1]`. -/
+theorem oneLoopMatching_congr (a l : ℝ) {Q R : ℝ → ℂ} {ν : ℝ}
+    (h : ∀ w ∈ Ioc (0 : ℝ) 1, Q (w * ν) = R (w * ν)) :
+    oneLoopMatching c a l Q ν = oneLoopMatching c a l R ν := by
+  have hν : Q ν = R ν := by simpa only [one_mul] using h 1 (right_mem_Ioc.2 zero_lt_one)
+  rw [oneLoopMatching_def, oneLoopMatching_def, hν,
+    ioffePlusConvolve_congr_ae_right _ ((ae_restrict_mem measurableSet_Ioc).mono h) hν]
+
 /-- Scaling the light-cone distribution scales the matched one, for instance on dividing by the
 value at zero Ioffe time. -/
 @[simp]
@@ -318,6 +339,17 @@ theorem hasSum_oneLoopMatching (a l ν : ℝ) (f : DensitySpace 1) :
   rw [integral_oneLoopKernel_mul_pow_sub_one]
   ring
 
+/-- The convolution with the one-loop kernel is affine in the logarithm, with slope minus the
+convolution with the splitting kernel, when the convolutions with the two kernels converge. -/
+theorem ioffePlusConvolve_oneLoopKernel_log_add {Q : ℝ → ℂ} {l ν : ℝ}
+    (hK : IntervalIntegrable (fun w => (oneLoopKernel c l w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
+    (hP : IntervalIntegrable
+      (fun w => ((c.cF * ((1 + w ^ 2) / (1 - w)) : ℝ) : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
+    (t : ℝ) :
+    ioffePlusConvolve (oneLoopKernel c (l + t)) Q ν = ioffePlusConvolve (oneLoopKernel c l) Q ν -
+      t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w))) Q ν := by
+  rw [funext (oneLoopKernel_log_add c l t), ioffePlusConvolve_sub_const_mul_left hK hP]
+
 /-- The matched distribution is affine in the logarithm, with slope `-a` times the convolution of
 `Q` with the splitting kernel, when the convolutions of `Q` with the two kernels converge. -/
 theorem oneLoopMatching_log_add {Q : ℝ → ℂ} {l ν : ℝ}
@@ -327,10 +359,7 @@ theorem oneLoopMatching_log_add {Q : ℝ → ℂ} {l ν : ℝ}
     (a t : ℝ) :
     oneLoopMatching c a (l + t) Q ν = oneLoopMatching c a l Q ν -
       a * t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w))) Q ν := by
-  rw [oneLoopMatching_def, oneLoopMatching_def, funext (oneLoopKernel_log_add c l t),
-    ioffePlusConvolve_sub_left hK
-      (by simpa only [Complex.ofReal_mul, mul_assoc] using hP.const_mul (t : ℂ)),
-    ioffePlusConvolve_const_mul_left]
+  rw [oneLoopMatching_def, oneLoopMatching_def, ioffePlusConvolve_oneLoopKernel_log_add c hK hP]
   ring
 
 /-- The matched distribution of a Lipschitz function `Q` is affine in the logarithm, with slope `-a`
@@ -345,7 +374,124 @@ theorem oneLoopMatching_log_add_of_lipschitzWith {Q : ℝ → ℂ} {L : ℝ≥0}
     (intervalIntegrable_ioffePlusConvolve_integrand_of_lipschitzWith
       (integrableOn_pqq_mul_one_sub c) hQ ν) a t
 
-/-! ### Consistency with the evolution of the density -/
+/-! ### Consistency with the evolution, for a general kernel
+
+The cancellation does not depend on the finite part of the matching kernel. It holds for every
+kernel `R w - l P w` which is affine in the logarithm `l`, when the density evolves with `[P]₊`. -/
+
+section PlusSemigroup
+
+variable {P R : ℝ → ℝ} (hP0 : ∀ᵐ w ∂volume.restrict (Ioc 0 1), 0 ≤ P w)
+  (hP : IntegrableOn (fun w => P w * (1 - w)) (Ioc 0 1))
+  (hR : IntegrableOn (fun w => R w * (1 - w)) (Ioc 0 1)) {f h : DensitySpace 1}
+
+include hP hR in
+private theorem ioffePlusConvolve_sub_const_mul_eq (l ν : ℝ) (f : DensitySpace 1) :
+    ioffePlusConvolve (fun w => R w - l * P w) (fun ν => lightConeIoffeTimeDistributionL ν f) ν =
+      ioffePlusConvolveL hR ν f - l * ioffePlusConvolveL hP ν f := by
+  have hf := lipschitzWith_lightConeIoffeTimeDistributionL_apply f
+  rw [ioffePlusConvolveL_apply, ioffePlusConvolveL_apply]
+  exact ioffePlusConvolve_sub_const_mul_left
+    (intervalIntegrable_ioffePlusConvolve_integrand_of_lipschitzWith hR hf ν)
+    (intervalIntegrable_ioffePlusConvolve_integrand_of_lipschitzWith hP hf ν) l
+
+include hR in
+/-- At a fixed density `f` in the domain of the generator, the derivative in `l` of the convolution
+with `[R - l P]₊` is minus the Ioffe-time distribution of `h = [P]₊ ⊗ f`. -/
+theorem hasDerivAt_ioffePlusConvolve_sub_const_mul
+    (hfh : (f, h) ∈ (plusSemigroup hP0 hP le_rfl).generator.graph) (l ν : ℝ) :
+    HasDerivAt (fun l : ℝ => ioffePlusConvolve (fun w => R w - l * P w)
+        (fun ν => lightConeIoffeTimeDistributionL ν f) ν)
+      (-lightConeIoffeTimeDistributionL ν h) l := by
+  simp only [ioffePlusConvolve_sub_const_mul_eq hP hR,
+    lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup hP0 hP hfh,
+    ← ioffePlusConvolveL_apply hP]
+  simpa using ((Complex.ofRealCLM.hasDerivAt (x := l)).mul_const
+    (ioffePlusConvolveL hP ν f)).const_sub (ioffePlusConvolveL hR ν f)
+
+include hR in
+/-- **Consistency with evolution, for a general kernel.** When the logarithm is `l + t` and the
+density has evolved with `[P]₊` by the time `a t`, the derivative in `t` of the matched distribution
+`Q + a [R - (l + t) P]₊ ⊗ Q` has no term of first order in `a`: it is `a²` times the convolution of
+the kernel with the Ioffe-time distribution of the evolved `h = [P]₊ ⊗ f`. -/
+theorem hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup
+    (hfh : (f, h) ∈ (plusSemigroup hP0 hP le_rfl).generator.graph) {a : ℝ} (ha : 0 ≤ a)
+    (l ν : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    HasDerivWithinAt
+      (fun t => lightConeIoffeTimeDistributionL ν
+          ((plusSemigroup hP0 hP le_rfl).realOperator (a * t) f) +
+        a * ioffePlusConvolve (fun w => R w - (l + t) * P w)
+          (fun ν => lightConeIoffeTimeDistributionL ν
+            ((plusSemigroup hP0 hP le_rfl).realOperator (a * t) f)) ν)
+      (a ^ 2 * ioffePlusConvolve (fun w => R w - (l + t) * P w)
+        (fun ν => lightConeIoffeTimeDistributionL ν
+          ((plusSemigroup hP0 hP le_rfl).realOperator (a * t) h)) ν)
+      (Ici 0) t := by
+  set S := (plusSemigroup hP0 hP le_rfl).toStronglyContinuousSemigroup
+  have hu : HasDerivWithinAt (fun t => S.realOperator (a * t) f) (a • S.realOperator (a * t) h)
+      (Ici 0) t :=
+    HasDerivWithinAt.scomp (h := fun t => a * t) t
+      (S.hasDerivWithinAt_realOperator_of_mem_graph_generator hfh (mul_nonneg ha ht))
+      (by simpa using (hasDerivWithinAt_id t (Ici 0)).const_mul a)
+      (fun _ hx => mul_nonneg ha hx)
+  have hgen := lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup hP0 hP
+    (S.realOperator_mem_graph_generator hfh (a * t)) ν
+  rw [← ioffePlusConvolveL_apply hP] at hgen
+  have hd (Λ : DensitySpace 1 →L[ℝ] ℂ) := Λ.hasFDerivAt.comp_hasDerivWithinAt t hu
+  have hl : HasDerivWithinAt (fun t : ℝ => ((l + t : ℝ) : ℂ)) 1 (Ici 0) t := by
+    simpa using ((hasDerivAt_id t).const_add l).ofReal_comp.hasDerivWithinAt
+  simp only [ioffePlusConvolve_sub_const_mul_eq hP hR]
+  convert (hd (lightConeIoffeTimeDistributionL ν)).add (((hd (ioffePlusConvolveL hR ν)).sub
+    (hl.mul (hd (ioffePlusConvolveL hP ν)))).const_mul (a : ℂ)) using 1
+  · rfl
+  · simp only [Function.comp_apply, map_smul, Complex.real_smul, hgen]
+    ring
+
+include hR in
+/-- The matched distribution `Q + a [R - l P]₊ ⊗ Q` changes by at most `a² B |ν| ‖h‖ t` when `l` is
+shifted by `t` and the density is evolved with `[P]₊` by the time `a t`, where `h = [P]₊ ⊗ f` and
+`B` bounds the weighted integrals of the kernels in between. -/
+theorem norm_add_ioffePlusConvolve_plusSemigroup_sub_le
+    (hfh : (f, h) ∈ (plusSemigroup hP0 hP le_rfl).generator.graph) {a : ℝ} (ha : 0 ≤ a)
+    (l ν : ℝ) {t B : ℝ} (ht : 0 ≤ t)
+    (hB : ∀ t' ∈ Ico 0 t, ∫ w in Ioc (0 : ℝ) 1, |R w - (l + t') * P w| * (1 - w) ≤ B) :
+    ‖lightConeIoffeTimeDistributionL ν ((plusSemigroup hP0 hP le_rfl).realOperator (a * t) f) +
+        a * ioffePlusConvolve (fun w => R w - (l + t) * P w)
+          (fun ν => lightConeIoffeTimeDistributionL ν
+            ((plusSemigroup hP0 hP le_rfl).realOperator (a * t) f)) ν -
+      (lightConeIoffeTimeDistributionL ν f + a * ioffePlusConvolve (fun w => R w - l * P w)
+        (fun ν => lightConeIoffeTimeDistributionL ν f) ν)‖ ≤ a ^ 2 * B * |ν| * ‖h‖ * t := by
+  set S := plusSemigroup hP0 hP le_rfl
+  have hbound (t' : ℝ) (ht' : t' ∈ Ico 0 t) :
+      ‖(a : ℂ) ^ 2 * ioffePlusConvolve (fun w => R w - (l + t') * P w)
+        (fun ν => lightConeIoffeTimeDistributionL ν (S.realOperator (a * t') h)) ν‖ ≤
+          a ^ 2 * B * |ν| * ‖h‖ := by
+    have hS : ‖S.realOperator (a * t') h‖ ≤ ‖h‖ := by
+      simpa using (S.realOperator (a * t')).le_of_opNorm_le (S.contracting_real (a * t')) h
+    have hK : IntegrableOn (fun w => (R w - (l + t') * P w) * (1 - w)) (Ioc 0 1) := by
+      refine (hR.sub (hP.const_mul (l + t'))).congr (Filter.Eventually.of_forall fun w => ?_)
+      simp only [Pi.sub_apply]
+      ring
+    have hB0 : 0 ≤ B := (setIntegral_nonneg measurableSet_Ioc fun _ hw =>
+      mul_nonneg (abs_nonneg _) (sub_nonneg.2 hw.2)).trans (hB t' ht')
+    rw [← ioffePlusConvolveL_apply hK, norm_mul, norm_pow, Complex.norm_real,
+      Real.norm_of_nonneg ha]
+    calc a ^ 2 * ‖ioffePlusConvolveL hK ν (S.realOperator (a * t') h)‖
+        ≤ a ^ 2 * (|ν| * B * ‖h‖) := by
+          gcongr
+          refine ((ioffePlusConvolveL hK ν).le_of_opNorm_le
+            (norm_ioffePlusConvolveL_le hK ν) _).trans ?_
+          have hB' := hB t' ht'
+          gcongr
+      _ = _ := by ring
+  have hmv := norm_image_sub_le_of_norm_deriv_le_segment'
+    (fun t' ht' => (hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup hP0 hP hR hfh ha l ν
+      ht'.1).mono Icc_subset_Ici_self) hbound t (right_mem_Icc.2 ht)
+  simpa using hmv
+
+end PlusSemigroup
+
+/-! ### Consistency of the one-loop matching with the non-singlet evolution -/
 
 variable (hc : 0 ≤ c.cF) {f h : DensitySpace 1}
 
@@ -356,18 +502,11 @@ theorem hasDerivAt_oneLoopMatching
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) (a l ν : ℝ) :
     HasDerivAt (fun l => oneLoopMatching c a l (fun ν => lightConeIoffeTimeDistributionL ν f) ν)
       (-(a * lightConeIoffeTimeDistributionL ν h)) l := by
-  have hl (l' : ℝ) : oneLoopMatching c a l' (fun ν => lightConeIoffeTimeDistributionL ν f) ν =
-      oneLoopMatching c a 0 (fun ν => lightConeIoffeTimeDistributionL ν f) ν -
-        l' * (a * lightConeIoffeTimeDistributionL ν h) := by
-    rw [lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_nonSingletSemigroup c hc hfh,
-      ← zero_add l',
-      oneLoopMatching_log_add_of_lipschitzWith c
-        (lipschitzWith_lightConeIoffeTimeDistributionL_apply f), zero_add]
-    ring
-  rw [funext hl]
-  simpa using ((Complex.ofRealCLM.hasDerivAt (x := l)).mul_const
-    (a * lightConeIoffeTimeDistributionL ν h)).const_sub
-      (oneLoopMatching c a 0 (fun ν => lightConeIoffeTimeDistributionL ν f) ν)
+  rw [nonSingletSemigroup_def] at hfh
+  simpa only [oneLoopMatching_def, ← oneLoopKernel_log_add, zero_add, mul_neg] using
+    ((hasDerivAt_ioffePlusConvolve_sub_const_mul _ _
+      (integrableOn_oneLoopKernel_mul_one_sub c 0) hfh l ν).const_mul (a : ℂ)).const_add
+        (lightConeIoffeTimeDistributionL ν f)
 
 /-- The dependence on `z²` itself: the derivative of the matched distribution in `log (-z²)`, at the
 separation `z² = s e ^ t` and a fixed scale `μ²`, is `-a` times the Ioffe-time distribution of
@@ -398,35 +537,10 @@ theorem hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup
         (fun ν => lightConeIoffeTimeDistributionL ν
           ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) h)) ν)
       (Ici 0) t := by
-  set S := (nonSingletSemigroup c hc le_rfl).toStronglyContinuousSemigroup with hS
-  have hK := integrableOn_oneLoopKernel_mul_one_sub c l
-  have hP := integrableOn_pqq_mul_one_sub c
-  have hu : HasDerivWithinAt (fun t => S.realOperator (a * t) f) (a • S.realOperator (a * t) h)
-      (Ici 0) t :=
-    HasDerivWithinAt.scomp (h := fun t => a * t) t
-      (S.hasDerivWithinAt_realOperator_of_mem_graph_generator hfh (mul_nonneg ha ht))
-      (by simpa using (hasDerivWithinAt_id t (Ici 0)).const_mul a)
-      (fun _ hx => mul_nonneg ha hx)
-  have hgen := lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_nonSingletSemigroup c hc
-    (S.realOperator_mem_graph_generator hfh (a * t)) ν
-  have hd (Λ : DensitySpace 1 →L[ℝ] ℂ) := Λ.hasFDerivAt.comp_hasDerivWithinAt t hu
-  have ht' : HasDerivWithinAt (fun t : ℝ => (t : ℂ)) 1 (Ici 0) t :=
-    (Complex.ofRealCLM.hasDerivAt (x := t)).hasDerivWithinAt
-  have hmain := (hd (lightConeIoffeTimeDistributionL ν)).add (((hd (ioffePlusConvolveL hK ν)).sub
-    (ht'.mul (hd (ioffePlusConvolveL hP ν)))).const_mul (a : ℂ))
-  convert hmain using 1
-  · funext t
-    rw [oneLoopMatching_log_add_of_lipschitzWith c
-        (lipschitzWith_lightConeIoffeTimeDistributionL_apply _),
-      oneLoopMatching_def]
-    simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.comp_apply,
-      ioffePlusConvolveL_apply]
-    ring
-  · have hadd := oneLoopMatching_log_add_of_lipschitzWith c
-      (lipschitzWith_lightConeIoffeTimeDistributionL_apply (S.realOperator (a * t) h)) 1 l t ν
-    simp only [oneLoopMatching_def, Complex.ofReal_one, one_mul] at hadd
-    simp only [Function.comp_apply, ioffePlusConvolveL_apply, map_smul, Complex.real_smul, ← hgen]
-    linear_combination (a : ℂ) ^ 2 * hadd
+  rw [nonSingletSemigroup_def] at hfh ⊢
+  simpa only [oneLoopMatching_def, ← oneLoopKernel_log_add, zero_add] using
+    hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup _ _
+      (integrableOn_oneLoopKernel_mul_one_sub c 0) hfh ha l ν ht
 
 /-- The matched distribution changes by at most an explicit multiple of `a²` when the logarithm is
 shifted by `t` and the density is evolved by the time `a t`. -/
@@ -438,32 +552,19 @@ theorem norm_oneLoopMatching_nonSingletSemigroup_sub_le
           ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) f)) ν -
       oneLoopMatching c a l (fun ν => lightConeIoffeTimeDistributionL ν f) ν‖ ≤
         a ^ 2 * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * |ν| * ‖h‖ * t := by
-  set S := nonSingletSemigroup c hc le_rfl
-  have hbound (t' : ℝ) (ht' : t' ∈ Ico 0 t) :
-      ‖(a : ℂ) ^ 2 * ioffePlusConvolve (oneLoopKernel c (l + t'))
-        (fun ν => lightConeIoffeTimeDistributionL ν (S.realOperator (a * t') h)) ν‖ ≤
-          a ^ 2 * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * |ν| * ‖h‖ := by
-    have hS : ‖S.realOperator (a * t') h‖ ≤ ‖h‖ := by
-      simpa using (S.realOperator (a * t')).le_of_opNorm_le (S.contracting_real (a * t')) h
+  rw [nonSingletSemigroup_def] at hfh ⊢
+  have hB (t' : ℝ) (ht' : t' ∈ Ico 0 t) :
+      ∫ w in Ioc (0 : ℝ) 1, |oneLoopKernel c (l + t') w| * (1 - w) ≤
+        c.cF * (4 / 3 * (|l| + t) + 14 / 3) := by
     have hl : |l + t'| ≤ |l| + t :=
       (abs_add_le l t').trans (by rw [abs_of_nonneg ht'.1]; linarith [ht'.2])
-    have hK := integrableOn_oneLoopKernel_mul_one_sub c (l + t')
     have hI := integral_abs_oneLoopKernel_mul_one_sub_le c (l + t')
     rw [abs_of_nonneg hc] at hI
-    rw [← ioffePlusConvolveL_apply hK, norm_mul, norm_pow, Complex.norm_real,
-      Real.norm_of_nonneg ha]
-    calc a ^ 2 * ‖ioffePlusConvolveL hK ν (S.realOperator (a * t') h)‖
-        ≤ a ^ 2 * (|ν| * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * ‖h‖) := by
-          gcongr
-          refine ((ioffePlusConvolveL hK ν).le_of_opNorm_le
-            (norm_ioffePlusConvolveL_le hK ν) _).trans ?_
-          gcongr
-          exact hI.trans (by gcongr)
-      _ = _ := by ring
-  have hmv := norm_image_sub_le_of_norm_deriv_le_segment'
-    (fun t' ht' => (hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup c hc hfh ha l ν
-      ht'.1).mono Icc_subset_Ici_self) hbound t (right_mem_Icc.2 ht)
-  simpa using hmv
+    exact hI.trans (by gcongr)
+  simpa only [oneLoopMatching_def, ← oneLoopKernel_log_add, zero_add] using
+    norm_add_ioffePlusConvolve_plusSemigroup_sub_le _ _
+      (integrableOn_oneLoopKernel_mul_one_sub c 0) hfh ha l ν ht
+      (by simpa only [← oneLoopKernel_log_add, zero_add] using hB)
 
 /-- **The matched distribution is independent of the factorisation scale up to second order in the
 coupling.** Matching at the scale `μ2₀` with the density `f`, and at a higher scale `μ2` with the
