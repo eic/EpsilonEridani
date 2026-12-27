@@ -7,11 +7,14 @@ module
 
 public import EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.TwoBody
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+import EpsilonEridani.Mathematics.Geometry.Euclidean.PlanePolar
 import EpsilonEridani.Mathematics.Geometry.Sphere.SphericalCoordinates
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Dynamics.Billiard.ConvexTable.PhaseMeasure
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Two-body phase space of a massless pair in light-front variables
@@ -87,8 +90,7 @@ theorem masslessPairMomenta_fst_add_snd (a b y φ : ℝ) :
 /-- The vector `√c (cos φ, sin φ)` has squared norm `c`. -/
 private theorem norm_sq_smul_azimuth {c : ℝ} (hc : 0 ≤ c) (φ : ℝ) :
     ‖√c • !₂[cos φ, sin φ]‖ ^ 2 = c := by
-  rw [norm_smul, mul_pow, EuclideanSpace.norm_sq_eq]
-  simp [sq_sqrt hc]
+  rw [norm_smul, EuclideanSpace.norm_cos_sin, mul_one, norm_eq_abs, sq_abs, sq_sqrt hc]
 
 /-- The first momentum is light-like. -/
 theorem minkowskiProduct_masslessPairMomenta_fst_self {a b y : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
@@ -119,19 +121,6 @@ theorem timeComponent_masslessPairMomenta_nonneg {a b y : ℝ} (ha : 0 ≤ a) (h
   have := hy.1
   simp only [masslessPairMomenta_def, timeComponent, ofLightFront_inl]
   constructor <;> positivity
-
-/-- Every vector of the transverse plane has polar coordinates with azimuth in `(-π, π]`. -/
-private theorem exists_norm_smul_azimuth_eq (kT : EuclideanSpace ℝ (Fin 2)) :
-    ∃ φ ∈ Ioc (-π) π, ‖kT‖ • !₂[cos φ, sin φ] = kT := by
-  let w : ℂ := ⟨kT 0, kT 1⟩
-  have hw : ‖w‖ = ‖kT‖ := by
-    rw [Complex.norm_eq_sqrt_sq_add_sq, EuclideanSpace.norm_eq]
-    simp [w, Fin.sum_univ_two]
-  have hcos : ‖kT‖ * cos w.arg = kT 0 := by rw [← hw, Complex.norm_mul_cos_arg]
-  have hsin : ‖kT‖ * sin w.arg = kT 1 := by rw [← hw, Complex.norm_mul_sin_arg]
-  refine ⟨w.arg, Complex.arg_mem_Ioc w, ?_⟩
-  ext i
-  fin_cases i <;> simp [hcos, hsin]
 
 /-- The transverse momentum of a pair in the interior of the phase space is nonzero. -/
 private theorem sqrt_mul_one_sub_mul_pos {a b y : ℝ} (ha : 0 < a) (hb : 0 < b)
@@ -189,7 +178,7 @@ private theorem surjOn_masslessPairMomenta {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
       rw [show u / a * (1 - u / a) * (2 * a * b) = 2 * (u / a * a) * ((1 - u / a) * b) by ring,
         hvb, div_mul_cancel₀ _ ha.ne']
       linarith, sqrt_sq (norm_nonneg _)]
-  obtain ⟨φ, hφ, hkT'⟩ := exists_norm_smul_azimuth_eq kT
+  obtain ⟨φ, hφ, hkT'⟩ := EuclideanSpace.exists_norm_smul_cos_sin_eq kT
   refine ⟨(u / a, φ), ⟨⟨by positivity, (div_lt_one ha).2 ?_⟩, hφ⟩, ?_⟩
   · nlinarith
   · have hfst : (masslessPairMomenta a b (u / a) φ).1 = q.1 := by
@@ -222,43 +211,15 @@ private theorem sqrt_div_mul_sqrt_two_mul_mul {a b : ℝ} (ha : 0 < a) (hb : 0 <
   rw [← sqrt_div' _ zero_le_two, ← sqrt_mul (by positivity), sqrt_eq_iff_mul_self_eq_of_pos ha]
   field_simp
 
-/-- A boost along the axis takes the rest vector of mass `√(2 a b)` to light-front components
-`(a, b, 0)`. Its two Doppler factors are `√(a / b)` and `√(b / a)`. -/
-private theorem exists_boost_two {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    ∃ (β : ℝ) (hβ : |β| < 1), ∀ p : Lorentz.Vector 3,
-      LorentzGroup.boost (2 : Fin 3) β hβ • p =
-        ofLightFront (√(a / b) * plusComponent p) (√(b / a) * minusComponent p)
-          (transversePart p) := by
-  have hβ : |tanh (log √(b / a))| < 1 := abs_tanh_lt_one _
-  refine ⟨_, hβ, fun p => ext_lightFront ?_ ?_ ?_⟩
-  · rw [plusComponent_boost_two, plusComponent_ofLightFront,
-      LorentzGroup.γ_mul_one_sub_eq_exp_neg_artanh hβ, artanh_tanh, exp_neg,
-      exp_log (by positivity), ← sqrt_inv, inv_div]
-  · rw [minusComponent_boost_two, minusComponent_ofLightFront,
-      LorentzGroup.γ_mul_one_add_eq_exp_artanh hβ, artanh_tanh, exp_log (by positivity)]
-  · simp
-
-/-- The light-front components of a rest vector. -/
-private theorem ofTimeAndSpatial_zero_eq_ofLightFront (M : ℝ) :
-    (Lorentz.Vector.ofTimeAndSpatial M 0 : Lorentz.Vector 3) =
-      ofLightFront (M / √2) (M / √2) 0 := by
-  refine ext_lightFront ?_ ?_ ?_
-  · rw [plusComponent_ofLightFront]
-    simp [plusComponent_def]
-  · rw [minusComponent_ofLightFront]
-    simp [minusComponent_def]
-  · ext i
-    fin_cases i <;> simp [transversePart_def]
-
-/-- The light-front components of a massless on-shell momentum of energy `‖p‖`. -/
-private theorem onShellMomentum_zero_eq_ofLightFront (p : EuclideanSpace ℝ (Fin 3)) :
-    onShellMomentum 0 p =
-      ofLightFront ((‖p‖ + p 2) / √2) ((‖p‖ - p 2) / √2) !₂[p 0, p 1] := by
-  refine ext_lightFront ?_ ?_ ?_
-  · simp [plusComponent_def, onShellMomentum_def]
-  · simp [minusComponent_def, onShellMomentum_def]
-  · ext i
-    fin_cases i <;> simp [transversePart_def, onShellMomentum_def]
+/-- The boost along the axis with rapidity `log √(b / a)` takes the rest vector of mass
+`√(2 a b)` to light-front components `(a, b, 0)`. Its two Doppler factors are `√(a / b)` and
+`√(b / a)`. -/
+private theorem boost_two_tanh_log_sqrt_smul {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (p : Lorentz.Vector 3) :
+    LorentzGroup.boost (2 : Fin 3) (tanh (log √(b / a))) (abs_tanh_lt_one _) • p =
+      ofLightFront (√(a / b) * plusComponent p) (√(b / a) * minusComponent p)
+        (transversePart p) := by
+  rw [boost_two_tanh_log_smul (by positivity), ← sqrt_inv, inv_div]
 
 /-- In the frame where the total momentum is `(a, b, 0)`, a massless pair emitted at rest-frame
 polar angle `θ` has plus fraction `y = (1 + cos θ) / 2`. -/
@@ -281,8 +242,9 @@ private theorem smul_twoBodyRestMomenta_sphericalDirection {a b : ℝ} (ha : 0 <
   have hnorm : ‖(√(2 * a * b) / 2) • (sphericalDirection θ φ : EuclideanSpace ℝ (Fin 3))‖ =
       √(2 * a * b) / 2 := TauCeti.norm_smul_of_mem_sphere (by positivity) _
   rw [twoBodyRestMomenta_def, twoBodyMomentum_zero_zero, masslessPairMomenta_def, hT]
-  simp only [Prod.smul_mk, hΛ, onShellMomentum_zero_eq_ofLightFront, plusComponent_ofLightFront,
-    minusComponent_ofLightFront, transversePart_ofLightFront, norm_neg, hnorm, Prod.mk.injEq]
+  simp only [Prod.smul_mk, hΛ, onShellMomentum_eq_ofLightFront, onShellEnergy_zero_left,
+    plusComponent_ofLightFront, minusComponent_ofLightFront, transversePart_ofLightFront, norm_neg,
+    hnorm, Prod.mk.injEq]
   constructor
   · congr 1
     · simp
@@ -300,36 +262,19 @@ private theorem smul_twoBodyRestMomenta_sphericalDirection {a b : ℝ} (ha : 0 <
       fin_cases i <;> simp <;> ring
 
 /-- The substitution `y = (1 + cos θ) / 2` from the polar angle to the plus fraction. -/
-private theorem setLIntegral_sin_mul_comp_one_add_cos_div_two (f : ℝ → ℝ≥0∞) :
+private theorem setLIntegral_sin_mul_comp_one_add_cos_div_two {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ θ in Ioo 0 π, ENNReal.ofReal (sin θ) * f ((1 + cos θ) / 2) =
       2 * ∫⁻ y in Ioo (0 : ℝ) 1, f y := by
-  have himage : (fun θ => (1 + cos θ) / 2) '' Ioo 0 π = Ioo 0 1 := by
-    ext y
-    constructor
-    · rintro ⟨θ, hθ, rfl⟩
-      have h1 := cos_lt_cos_of_nonneg_of_le_pi le_rfl hθ.2.le hθ.1
-      have h2 := cos_lt_cos_of_nonneg_of_le_pi hθ.1.le le_rfl hθ.2
-      rw [cos_zero] at h1
-      rw [cos_pi] at h2
-      constructor <;> simp only <;> linarith
-    · intro hy
-      refine ⟨arccos (2 * y - 1), ⟨arccos_pos.2 (by linarith [hy.2]), ?_⟩, ?_⟩
-      · exact (arccos_le_pi _).lt_of_ne fun h => by
-          rw [arccos_eq_pi] at h
-          linarith [hy.1]
-      · simp only [cos_arccos (by linarith [hy.1] : -1 ≤ 2 * y - 1) (by linarith [hy.2])]
-        ring
-  have hinj : InjOn (fun θ => (1 + cos θ) / 2) (Ioo 0 π) := fun x hx y hy hxy =>
-    injOn_cos (Ioo_subset_Icc_self hx) (Ioo_subset_Icc_self hy) (by simpa using hxy)
-  rw [← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioo
-    (fun θ _ => (((hasDerivAt_cos θ).const_add 1).div_const 2).hasDerivWithinAt) hinj,
-    ← lintegral_const_mul' _ _ (by simp)]
-  refine setLIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
-  have hsin := sin_pos_of_mem_Ioo hθ
-  rw [← mul_assoc, neg_div, abs_neg, abs_of_pos (by positivity),
-    ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]
-  congr 2
-  ring
+  have hpre : (fun v : ℝ => 1 / 2 + (1 / 2 : ℝ) • v) ⁻¹' Ioo 0 1 = Ioo (-1) 1 := by
+    ext v
+    simp only [mem_preimage, mem_Ioo, smul_eq_mul]
+    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  have h := Measure.setLIntegral_comp_add_smul volume f (1 / 2) (r := 1 / 2) (by norm_num) (Ioo 0 1)
+  rw [hpre] at h
+  rw [← TauCeti.lintegral_sinAngleMeasure fun θ => f ((1 + cos θ) / 2),
+    TauCeti.measurePreserving_cos_sinAngleMeasure.lintegral_comp
+      (f := fun v => f ((1 + v) / 2)) (by fun_prop)]
+  simpa [div_eq_inv_mul, mul_add] using h
 
 /-- The integral of an observable over the phase space of a massless pair with total light-front
 components `(a, b, 0)` is its integral over the plus fraction `y` and the azimuth `φ`, divided by
@@ -339,7 +284,10 @@ theorem lintegral_twoBodyMeasure_ofLightFront_zero {a b : ℝ} (ha : 0 < a) (hb 
     ∫⁻ q, F q ∂twoBodyMeasure (ofLightFront a b 0) 0 0 =
       ENNReal.ofReal (1 / (16 * π ^ 2)) *
         ∫⁻ p in Ioo 0 1 ×ˢ Ioo (-π) π, F (masslessPairMomenta a b p.1 p.2) := by
-  obtain ⟨β, hβ, hboost⟩ := exists_boost_two ha hb
+  obtain ⟨β, hβ, hboost⟩ : ∃ (β : ℝ) (hβ : |β| < 1), ∀ p : Lorentz.Vector 3,
+      LorentzGroup.boost (2 : Fin 3) β hβ • p = ofLightFront (√(a / b) * plusComponent p)
+        (√(b / a) * minusComponent p) (transversePart p) :=
+    ⟨_, abs_tanh_lt_one _, boost_two_tanh_log_sqrt_smul ha hb⟩
   have hM : 0 < √(2 * a * b) := by positivity
   have hP : LorentzGroup.boost (2 : Fin 3) β hβ •
       (Lorentz.Vector.ofTimeAndSpatial √(2 * a * b) 0 : Lorentz.Vector 3) =
@@ -362,7 +310,8 @@ theorem lintegral_twoBodyMeasure_ofLightFront_zero {a b : ℝ} (ha : 0 < a) (hb 
       F (LorentzGroup.boost (2 : Fin 3) β hβ •
         twoBodyRestMomenta √(2 * a * b) 0 0 (sphericalDirection θ φ)) =
       2 * ∫⁻ y in Ioo (0 : ℝ) 1, F (masslessPairMomenta a b y φ) := by
-    rw [← setLIntegral_sin_mul_comp_one_add_cos_div_two fun y => F (masslessPairMomenta a b y φ)]
+    rw [← setLIntegral_sin_mul_comp_one_add_cos_div_two
+      (f := fun y => F (masslessPairMomenta a b y φ)) (by fun_prop)]
     refine setLIntegral_congr_fun measurableSet_Ioo fun θ hθ => ?_
     simp only [smul_twoBodyRestMomenta_sphericalDirection ha hb hboost hθ φ]
   simp only [Function.comp_apply, hinner]

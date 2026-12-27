@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.MeasureTheory.SetIntegralProd
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 
@@ -51,6 +52,10 @@ bound `y (1 + x M² / S) ≤ 1`; nothing in this file uses that refinement.
   elastic line, and it lies on the boundary of the domain.
 * `kinematicDomain_nonempty_iff` and `interior_kinematicDomain_nonempty_iff`: the domain, and
   equally its interior, is nonempty exactly when `S > 0`.
+* `mk_preimage_kinematicDomain_of_mem` and `mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc`:
+  at fixed `x ∈ (0, 1]` the domain is the interval `0 < Q² ≤ x S`, and for other `x` it is empty.
+* `setLIntegral_kinematicDomain`: an integral over the domain is an iterated integral over
+  `x ∈ (0, 1]` and `Q² ∈ (0, x S]`.
 
 ## References
 
@@ -70,7 +75,8 @@ namespace Scattering
 namespace DIS
 namespace Kinematics
 
-open Set
+open MeasureTheory Set
+open scoped ENNReal
 
 /-- The kinematic domain of inclusive deep-inelastic scattering in the variables `z = (x, Q²)` at
 a fixed lepton-target invariant `S = 2 P·k`: `0 < x ≤ 1`, `0 < Q²` and `Q² ≤ x S`, the last being
@@ -86,6 +92,34 @@ def kinematicDomain (S : ℝ) : Set (ℝ × ℝ) :=
 lemma measurableSet_kinematicDomain (S : ℝ) : MeasurableSet (kinematicDomain S) := by
   unfold kinematicDomain
   measurability
+
+/-- The slice of the kinematic domain at fixed `x ∈ (0, 1]` is the interval `(0, x S]` of `Q²`. -/
+theorem mk_preimage_kinematicDomain_of_mem {S x : ℝ} (hx : x ∈ Ioc 0 1) :
+    Prod.mk x ⁻¹' kinematicDomain S = Ioc 0 (x * S) := by
+  ext t
+  simp [hx.1, hx.2]
+
+/-- The slice of the kinematic domain at fixed `x` is empty for `x` outside `(0, 1]`. -/
+theorem mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc {S x : ℝ} (hx : x ∉ Ioc 0 1) :
+    Prod.mk x ⁻¹' kinematicDomain S = ∅ :=
+  eq_empty_of_forall_notMem fun _ ht => hx ⟨ht.1, ht.2.1⟩
+
+/-- An integral over the kinematic domain is an iterated integral over `x ∈ (0, 1]` and
+`Q² ∈ (0, x S]`. -/
+theorem setLIntegral_kinematicDomain {S : ℝ} {g : ℝ × ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g (volume.restrict (kinematicDomain S))) :
+    ∫⁻ z in kinematicDomain S, g z =
+      ∫⁻ x in Ioc (0 : ℝ) 1, ∫⁻ t in Ioc 0 (x * S), g (x, t) := by
+  have hS := measurableSet_kinematicDomain S
+  rw [← lintegral_indicator hS, Measure.volume_eq_prod,
+    lintegral_prod _ ((aemeasurable_indicator_iff hS).2 hg),
+    ← lintegral_indicator measurableSet_Ioc]
+  refine lintegral_congr fun x => ?_
+  rw [lintegral_indicator_comp_mk hS]
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  · rw [indicator_of_mem hx, mk_preimage_kinematicDomain_of_mem hx]
+  · rw [indicator_of_notMem hx, mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc hx,
+      Measure.restrict_empty, lintegral_zero_measure]
 
 /-- The elastic line `x = 1`, `0 < Q² ≤ S`, the edge of the kinematic domain on which elastic
 scattering `W² = M²` takes place. -/

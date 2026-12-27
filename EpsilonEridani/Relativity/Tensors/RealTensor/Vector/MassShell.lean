@@ -10,6 +10,7 @@ public import Physlib.Relativity.Tensors.RealTensor.Velocity.Basic
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.RotationsExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Relativity.Poincare.CausalityExtensions
 
 /-!
@@ -24,7 +25,9 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   Minkowski square `m²` and non-negative energy is of this form
   (`onShellMomentum_spatialPart_of_timeComponent_nonneg`). At `m = 1` it is Physlib's unit
   four-velocity `Lorentz.Velocity.ofSpatialPart` (`onShellMomentum_one_eq_ofSpatialPart`); the
-  general mass, `m = 0` included, is what phase space needs.
+  general mass, `m = 0` included, is what phase space needs. In three spatial dimensions its
+  light-front components are `((E(p) + p³) / √2, (E(p) - p³) / √2, p_T)`
+  (`onShellMomentum_eq_ofLightFront`).
 * `massShellMap Λ m p` is the spatial momentum of `Λ • onShellMomentum m p`: the map `Λ`
   induces on the shell, read in the chart `p`. It is not called an action: for a time-reversing
   `Λ` it does not compose. Whenever `Λ` keeps the energy non-negative, it acts on the shell
@@ -150,6 +153,12 @@ theorem timeComponent_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d))
 theorem spatialPart_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     (onShellMomentum m p).spatialPart = p := by
   rw [onShellMomentum_def, Lorentz.Vector.spatialPart_ofTimeAndSpatial_eq]
+
+/-- The light-front components of the on-shell four-momentum in three spatial dimensions. -/
+theorem onShellMomentum_eq_ofLightFront (m : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
+    onShellMomentum m p = LightFront.ofLightFront ((onShellEnergy m p + p 2) / √2)
+      ((onShellEnergy m p - p 2) / √2) !₂[p 0, p 1] := by
+  rw [onShellMomentum_def, LightFront.ofTimeAndSpatial_eq_ofLightFront]
 
 /-- The spatial component `i` of the on-shell four-momentum is `pᵢ`: `spatialPart_onShellMomentum`
 in components, through Physlib's `Lorentz.Vector.spatialPart_apply_eq_toCoord`, which is `rfl`. -/

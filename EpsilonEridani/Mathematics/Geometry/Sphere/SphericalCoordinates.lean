@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.EuclideanSpaceExtensions
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
 # The solid-angle measure in spherical coordinates
@@ -28,6 +30,18 @@ solid-angle measure `volume.toSphere` on the unit sphere is `sin θ dθ dφ` on
 * `lintegral_toSphere_eq_setLIntegral_sphericalDirection`: an integral over the unit sphere is an
   integral over the two angles with weight `sin θ`.
 * `toSphere_eq_map_sphericalDirection`: the same statement as an equality of measures.
+* `lintegral_eq_setLIntegral_sphericalDirection`: an integral over `EuclideanSpace ℝ (Fin 3)` is an
+  integral over the radius and the two angles with weight `r² sin θ`.
+
+## References
+
+The proofs combine two formal results:
+
+* `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`, the factorization of Lebesgue measure
+  into a radial integral and an integral against `volume.toSphere`, which determines the measure on
+  the sphere from integrals over space;
+* Mathlib's change of variables to plane polar coordinates, `lintegral_comp_polarCoord_symm`,
+  applied once in the plane of the first two axes and once in the half-planes of fixed azimuth.
 -/
 
 public section
@@ -68,39 +82,10 @@ theorem measurable_sphericalDirection :
     Measurable fun p : ℝ × ℝ => sphericalDirection p.1 p.2 :=
   continuous_sphericalDirection.measurable
 
-/-- Lebesgue measure on Euclidean three-space as an iterated integral, first over the plane of the
-first two coordinates. -/
-private theorem lintegral_euclideanSpace_three {f : E³ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, f x = ∫⁻ w : ℝ, ∫⁻ q : ℝ × ℝ, f !₂[q.1, q.2, w] := by
-  have e := ((MeasurePreserving.id (volume : Measure ℝ)).prod
-    (volume_preserving_finTwoArrow ℝ)).comp
-      ((volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) 2).comp
-        (PiLp.volume_preserving_ofLp (Fin 3)))
-  have hg : Measurable fun y : ℝ × ℝ × ℝ => f !₂[y.2.1, y.2.2, y.1] := by fun_prop
-  rw [← lintegral_prod (fun y : ℝ × ℝ × ℝ => f !₂[y.2.1, y.2.2, y.1]) hg.aemeasurable,
-    ← e.lintegral_comp hg]
-  refine lintegral_congr fun x => congrArg f ?_
-  ext i
-  fin_cases i <;> rfl
-
-/-- A factor `ofReal (g x)` restricts an integral to any set outside which `g` is nonpositive. -/
-private theorem setLIntegral_ofReal_mul_eq {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {s t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : s ⊆ t) {g : α → ℝ}
-    (hg : ∀ x ∈ t \ s, g x ≤ 0) (f : α → ℝ≥0∞) :
-    ∫⁻ x in t, ENNReal.ofReal (g x) * f x ∂μ = ∫⁻ x in s, ENNReal.ofReal (g x) * f x ∂μ := by
-  rw [← lintegral_indicator ht, ← lintegral_indicator hs]
-  refine lintegral_congr fun x => ?_
-  by_cases hxs : x ∈ s
-  · rw [indicator_of_mem hxs, indicator_of_mem (hst hxs)]
-  · by_cases hxt : x ∈ t
-    · rw [indicator_of_notMem hxs, indicator_of_mem hxt, ENNReal.ofReal_of_nonpos (hg x ⟨hxt, hxs⟩),
-        zero_mul]
-    · rw [indicator_of_notMem hxs, indicator_of_notMem hxt]
-
 /-- Integration over Euclidean three-space in spherical coordinates, obtained from plane polar
 coordinates about the third axis followed by plane polar coordinates in each half-plane of fixed
 azimuth. -/
-private theorem lintegral_eq_lintegral_sphericalDirection {f : E³ → ℝ≥0∞} (hf : Measurable f) :
+private theorem lintegral_eq_lintegral_azimuth_lintegral {f : E³ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, f x = ∫⁻ φ in Ioo (-π) π, ∫⁻ s in Ioi (0 : ℝ) ×ˢ Ioo (-π) π,
       ENNReal.ofReal s.1 * (ENNReal.ofReal (s.1 * sin s.2) *
         f (s.1 • (sphericalDirection s.2 φ : E³))) := by
@@ -112,10 +97,11 @@ private theorem lintegral_eq_lintegral_sphericalDirection {f : E³ → ℝ≥0�
     rw [← lintegral_comp_polarCoord_symm, polarCoord_target, Measure.volume_eq_prod,
       setLIntegral_prod_symm _ (by simp only [polarCoord_symm_apply]; fun_prop)]
     refine lintegral_congr fun φ => ?_
-    simpa [h] using (setLIntegral_ofReal_mul_eq (μ := volume) (g := fun ρ : ℝ => ρ)
-      measurableSet_Ioi MeasurableSet.univ (subset_univ (Ioi 0)) (by simp)
-      fun ρ => f !₂[ρ * cos φ, ρ * sin φ, w]).symm
-  rw [lintegral_euclideanSpace_three hf]
+    -- the factor `ofReal ρ` vanishes for `ρ ≤ 0`
+    refine setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero (f := fun ρ => h φ (w, ρ)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi.compl] with ρ hρ
+    simp [h, ENNReal.ofReal_of_nonpos (not_lt.1 hρ)]
+  rw [lintegral_euclideanSpace_fin_three hf.aemeasurable]
   simp_rw [hplane]
   rw [lintegral_lintegral_swap (by fun_prop)]
   refine lintegral_congr fun φ => ?_
@@ -127,28 +113,17 @@ private theorem lintegral_eq_lintegral_sphericalDirection {f : E³ → ℝ≥0�
   ext i
   fin_cases i <;> simp [mul_assoc]
 
-/-- The radial weight `r² dr` of the unit interval is nonzero and finite. -/
-private theorem radialMass_ne_zero_and_ne_top :
-    (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (Ioo (0 : ℝ) 1).indicator 1 r) ≠ 0 ∧
-      (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (Ioo (0 : ℝ) 1).indicator 1 r) ≠ ⊤ := by
-  have heq : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (Ioo (0 : ℝ) 1).indicator 1 r =
-      ∫⁻ r in Ioo (0 : ℝ) 1, ENNReal.ofReal (r ^ 2) := by
-    rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioo]
-    refine lintegral_congr fun r => ?_
-    by_cases hr : r ∈ Ioo (0 : ℝ) 1
-    · simp [hr, mem_Ioi.2 hr.1]
-    · simp [hr]
-  rw [heq]
-  constructor
-  · rw [← pos_iff_ne_zero, setLIntegral_pos_iff (by fun_prop)]
-    have hsub : Ioo (0 : ℝ) 1 ⊆
-        (Function.support fun r : ℝ => ENNReal.ofReal (r ^ 2)) ∩ Ioo 0 1 := fun r hr =>
-      ⟨by simpa using hr.1.ne', hr⟩
-    exact lt_of_lt_of_le (by simp) (measure_mono hsub)
-  · have hle : ∫⁻ r in Ioo (0 : ℝ) 1, ENNReal.ofReal (r ^ 2) ≤ ∫⁻ _ in Ioo (0 : ℝ) 1, 1 :=
-      setLIntegral_mono measurable_const fun r hr =>
-        ENNReal.ofReal_le_one.2 (pow_le_one₀ hr.1.le hr.2.le)
-    exact (hle.trans_lt (by simp)).ne
+/-- The radial weight `r² dr` gives the unit interval the mass `1 / 3`. -/
+private theorem lintegral_sq_mul_indicator_Ioo :
+    ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ 2) * (Ioo (0 : ℝ) 1).indicator 1 r =
+      ENNReal.ofReal (1 / 3) := by
+  have hind (r : Ioi (0 : ℝ)) : (Ioo (0 : ℝ) 1).indicator (1 : ℝ → ℝ≥0∞) r =
+      (Iio (⟨1, one_pos⟩ : Ioi (0 : ℝ))).indicator 1 r := by
+    simp [indicator_apply, ← Subtype.coe_lt_coe, mem_Ioi.1 r.property]
+  rw [← TauCeti.lintegral_volumeIoiPow 2]
+  simp only [hind]
+  rw [lintegral_indicator_one measurableSet_Iio, Measure.volumeIoiPow_apply_Iio]
+  norm_num
 
 /-- The integral of a function over the unit sphere of Euclidean three-space against the
 solid-angle measure is its integral over the polar angle `θ ∈ (0, π)` and the azimuth
@@ -179,21 +154,27 @@ theorem lintegral_toSphere_eq_setLIntegral_sphericalDirection
     simp only [hsmul hr u, finrank_euclideanSpace_fin, Nat.reduceSub, mul_assoc]
   have hangles : ∫⁻ x : E³, R ‖x‖ * G (‖x‖⁻¹ • x) = C * ∫⁻ p in Ioo 0 π ×ˢ Ioo (-π) π,
       ENNReal.ofReal (sin p.1) * G (sphericalDirection p.1 p.2) := by
-    rw [lintegral_eq_lintegral_sphericalDirection hf, Measure.volume_eq_prod,
+    rw [lintegral_eq_lintegral_azimuth_lintegral hf, Measure.volume_eq_prod,
       setLIntegral_prod_symm _ (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
     refine lintegral_congr fun φ => ?_
-    rw [← setLIntegral_ofReal_mul_eq (g := sin) measurableSet_Ioo measurableSet_Ioo
-        (Ioo_subset_Ioo_left (by linarith [pi_pos]))
-        (fun θ hθ => sin_nonpos_of_nonpos_of_neg_pi_le
-          (not_lt.1 fun h => hθ.2 ⟨h, hθ.1.2⟩) hθ.1.1.le),
-      ← Measure.prod_restrict, ← lintegral_prod_mul (by fun_prop) (by fun_prop),
+    -- the factor `ofReal (sin θ)` vanishes for `θ ∈ (-π, 0]`
+    have hsub : Ioo 0 π ⊆ Ioo (-π) π := Ioo_subset_Ioo_left (by linarith [pi_pos])
+    have hsin : ∫⁻ θ in Ioo (-π) π, ENNReal.ofReal (sin θ) * G (sphericalDirection θ φ) =
+        ∫⁻ θ in Ioo 0 π, ENNReal.ofReal (sin θ) * G (sphericalDirection θ φ) := by
+      rw [← setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero (s := Ioo 0 π),
+        Measure.restrict_restrict_of_subset hsub]
+      filter_upwards [ae_restrict_mem measurableSet_Ioo.compl,
+        ae_restrict_of_ae (ae_restrict_mem measurableSet_Ioo)] with θ hθ hθ'
+      have hle : θ ≤ 0 := not_lt.1 fun h => hθ ⟨h, hθ'.2⟩
+      simp [ENNReal.ofReal_of_nonpos (sin_nonpos_of_nonpos_of_neg_pi_le hle hθ'.1.le)]
+    rw [← hsin, ← Measure.prod_restrict, ← lintegral_prod_mul (by fun_prop) (by fun_prop),
       Measure.prod_restrict]
     refine setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) fun s hs => ?_
     have hs1 : 0 < s.1 := hs.1
     simp only [hsmul hs1, ENNReal.ofReal_mul hs1.le, pow_two]
     ring
-  obtain ⟨hC0, hCtop⟩ := radialMass_ne_zero_and_ne_top
-  exact (ENNReal.mul_right_inj hC0 hCtop).1 (hradial.symm.trans hangles)
+  have hC : C = ENNReal.ofReal (1 / 3) := lintegral_sq_mul_indicator_Ioo
+  exact (ENNReal.mul_right_inj (by simp [hC]) (by simp [hC])).1 (hradial.symm.trans hangles)
 
 /-- The solid-angle measure on the unit sphere of Euclidean three-space is `sin θ dθ dφ` on
 `(0, π) × (-π, π)`, transported by `sphericalDirection`. -/
@@ -206,5 +187,22 @@ theorem toSphere_eq_map_sphericalDirection :
     lintegral_map hF (by fun_prop), lintegral_withDensity_eq_lintegral_mul _ (by fun_prop)
       (by fun_prop)]
   simp only [Pi.mul_apply]
+
+/-- **Integration over Euclidean three-space in spherical coordinates**: the integral of `f` is its
+integral over the radius `r ∈ (0, ∞)`, the polar angle `θ ∈ (0, π)` and the azimuth `φ ∈ (-π, π)`
+with weight `r² sin θ`. -/
+theorem lintegral_eq_setLIntegral_sphericalDirection {f : EuclideanSpace ℝ (Fin 3) → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x, f x = ∫⁻ p in Ioi (0 : ℝ) ×ˢ Ioo 0 π ×ˢ Ioo (-π) π,
+      ENNReal.ofReal (p.1 ^ 2 * sin p.2.1) *
+        f (p.1 • (sphericalDirection p.2.1 p.2.2 : EuclideanSpace ℝ (Fin 3))) := by
+  rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hf,
+    lintegral_lintegral_swap (by fun_prop), Measure.volume_eq_prod,
+    setLIntegral_prod _ (by fun_prop)]
+  refine lintegral_congr fun r => ?_
+  rw [lintegral_toSphere_eq_setLIntegral_sphericalDirection (by fun_prop)]
+  refine lintegral_congr fun p => ?_
+  rw [finrank_euclideanSpace_fin, ENNReal.ofReal_mul (sq_nonneg r)]
+  ring
 
 end EpsilonEridani
