@@ -52,6 +52,7 @@ bound `y (1 + x M² / S) ≤ 1`; nothing in this file uses that refinement.
   elastic line, and it lies on the boundary of the domain.
 * `kinematicDomain_nonempty_iff` and `interior_kinematicDomain_nonempty_iff`: the domain, and
   equally its interior, is nonempty exactly when `S > 0`.
+* `div_mem_Ioc_of_mem_kinematicDomain`: on the domain `y = Q² / (x S)` satisfies `0 < y ≤ 1`.
 * `mk_preimage_kinematicDomain_of_mem` and `mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc`:
   at fixed `x ∈ (0, 1]` the domain is the interval `0 < Q² ≤ x S`, and for other `x` it is empty.
 * `setLIntegral_kinematicDomain`: an integral over the domain is an iterated integral over
@@ -109,17 +110,10 @@ theorem mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc {S x : ℝ} (hx : x �
 theorem setLIntegral_kinematicDomain {S : ℝ} {g : ℝ × ℝ → ℝ≥0∞}
     (hg : AEMeasurable g (volume.restrict (kinematicDomain S))) :
     ∫⁻ z in kinematicDomain S, g z =
-      ∫⁻ x in Ioc (0 : ℝ) 1, ∫⁻ t in Ioc 0 (x * S), g (x, t) := by
-  have hS := measurableSet_kinematicDomain S
-  rw [← lintegral_indicator hS, Measure.volume_eq_prod,
-    lintegral_prod _ ((aemeasurable_indicator_iff hS).2 hg),
-    ← lintegral_indicator measurableSet_Ioc]
-  refine lintegral_congr fun x => ?_
-  rw [lintegral_indicator_comp_mk hS]
-  by_cases hx : x ∈ Ioc (0 : ℝ) 1
-  · rw [indicator_of_mem hx, mk_preimage_kinematicDomain_of_mem hx]
-  · rw [indicator_of_notMem hx, mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc hx,
-      Measure.restrict_empty, lintegral_zero_measure]
+      ∫⁻ x in Ioc (0 : ℝ) 1, ∫⁻ t in Ioc 0 (x * S), g (x, t) :=
+  setLIntegral_prod_eq_setLIntegral_setLIntegral (measurableSet_kinematicDomain S)
+    measurableSet_Ioc (fun _ => mk_preimage_kinematicDomain_of_mem)
+    (fun _ => mk_preimage_kinematicDomain_eq_empty_of_notMem_Ioc) hg
 
 /-- The elastic line `x = 1`, `0 < Q² ≤ S`, the edge of the kinematic domain on which elastic
 scattering `W² = M²` takes place. -/
@@ -137,6 +131,16 @@ theorem kinematicDomain_nonempty_iff {S : ℝ} : (kinematicDomain S).Nonempty �
     exact pos_of_mul_pos_right (hQ.trans_le hy) hx.le
   · intro hS
     exact ⟨(1, S), by simp [mem_kinematicDomain, hS]⟩
+
+/-- If some `(x, Q²)` lies in the kinematic domain, then `S = 2 P·k` is positive. -/
+theorem pos_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) : 0 < S :=
+  kinematicDomain_nonempty_iff.1 ⟨z, hz⟩
+
+/-- On the kinematic domain the inelasticity `y = Q² / (x S)` satisfies `0 < y ≤ 1`. -/
+theorem div_mem_Ioc_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) :
+    z.2 / (z.1 * S) ∈ Ioc (0 : ℝ) 1 := by
+  obtain ⟨-, -, hQ, hle⟩ := mem_kinematicDomain.1 hz
+  exact ⟨div_pos hQ (hQ.trans_le hle), (div_le_one (hQ.trans_le hle)).2 hle⟩
 
 /-- The interior of the kinematic domain is cut out by the strict inequalities
 `0 < x < 1`, `0 < Q² < x S`. -/

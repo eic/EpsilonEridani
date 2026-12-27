@@ -9,12 +9,11 @@ public import EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.TwoBody
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Mathematics.Geometry.Euclidean.PlanePolar
 import EpsilonEridani.Mathematics.Geometry.Sphere.SphericalCoordinates
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.LebesgueSubstitution
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
 import TauCeti.Analysis.Normed.MulAction
-import TauCeti.Dynamics.Billiard.ConvexTable.PhaseMeasure
 import TauCeti.MeasureTheory.Group.Arithmetic
-import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Two-body phase space of a massless pair in light-front variables
@@ -37,6 +36,8 @@ invariant momentum transfers.
 
 * `masslessPairMomenta_fst_add_snd`, `minkowskiProduct_masslessPairMomenta_fst_self` and
   `minkowskiProduct_masslessPairMomenta_snd_self`: the pair adds up to `(a, b, 0)` and is massless.
+* `norm_transversePart_masslessPairMomenta_fst_sq`: the squared transverse momentum is
+  `y (1 - y) s`.
 * `bijOn_masslessPairMomenta`: every such pair of nonnegative energies, not collinear with the axis,
   comes from exactly one `(y, φ) ∈ (0, 1) × (-π, π]`.
 * `lintegral_twoBodyMeasure_ofLightFront_zero` and `twoBodyMeasure_ofLightFront_zero_eq_smul_map`:
@@ -87,29 +88,69 @@ theorem masslessPairMomenta_fst_add_snd (a b y φ : ℝ) :
   rw [masslessPairMomenta_def, ← ofLightFront_add, add_neg_cancel]
   congr 1 <;> ring
 
-/-- The vector `√c (cos φ, sin φ)` has squared norm `c`. -/
-private theorem norm_sq_smul_azimuth {c : ℝ} (hc : 0 ≤ c) (φ : ℝ) :
-    ‖√c • !₂[cos φ, sin φ]‖ ^ 2 = c := by
-  rw [norm_smul, EuclideanSpace.norm_cos_sin, mul_one, norm_eq_abs, sq_abs, sq_sqrt hc]
+/-- The first momentum carries the fraction `y` of the plus component. -/
+@[simp]
+theorem plusComponent_masslessPairMomenta_fst (a b y φ : ℝ) :
+    plusComponent (masslessPairMomenta a b y φ).1 = y * a := by
+  rw [masslessPairMomenta_def, plusComponent_ofLightFront]
+
+/-- The second momentum carries the fraction `1 - y` of the plus component. -/
+@[simp]
+theorem plusComponent_masslessPairMomenta_snd (a b y φ : ℝ) :
+    plusComponent (masslessPairMomenta a b y φ).2 = (1 - y) * a := by
+  rw [masslessPairMomenta_def, plusComponent_ofLightFront]
+
+/-- The first momentum carries the fraction `1 - y` of the minus component. -/
+@[simp]
+theorem minusComponent_masslessPairMomenta_fst (a b y φ : ℝ) :
+    minusComponent (masslessPairMomenta a b y φ).1 = (1 - y) * b := by
+  rw [masslessPairMomenta_def, minusComponent_ofLightFront]
+
+/-- The second momentum carries the fraction `y` of the minus component. -/
+@[simp]
+theorem minusComponent_masslessPairMomenta_snd (a b y φ : ℝ) :
+    minusComponent (masslessPairMomenta a b y φ).2 = y * b := by
+  rw [masslessPairMomenta_def, minusComponent_ofLightFront]
+
+/-- The transverse part of the first momentum has magnitude `√(y (1 - y) s)`, with `s = 2 a b`, and
+azimuth `φ`. -/
+@[simp]
+theorem transversePart_masslessPairMomenta_fst (a b y φ : ℝ) :
+    transversePart (masslessPairMomenta a b y φ).1 =
+      √(y * (1 - y) * (2 * a * b)) • !₂[cos φ, sin φ] := by
+  rw [masslessPairMomenta_def, transversePart_ofLightFront]
+
+/-- The transverse part of the second momentum is opposite to that of the first. -/
+@[simp]
+theorem transversePart_masslessPairMomenta_snd (a b y φ : ℝ) :
+    transversePart (masslessPairMomenta a b y φ).2 =
+      -(√(y * (1 - y) * (2 * a * b)) • !₂[cos φ, sin φ]) := by
+  rw [masslessPairMomenta_def, transversePart_ofLightFront]
+
+/-- The squared transverse momentum of the pair is `y (1 - y) s`, with `s = 2 a b`. -/
+theorem norm_transversePart_masslessPairMomenta_fst_sq {a b y : ℝ} (hab : 0 ≤ a * b)
+    (hy : y ∈ Icc 0 1) (φ : ℝ) :
+    ‖transversePart (masslessPairMomenta a b y φ).1‖ ^ 2 = y * (1 - y) * (2 * a * b) := by
+  rw [transversePart_masslessPairMomenta_fst, EuclideanSpace.norm_sqrt_smul_cos_sin_sq]
+  rw [mul_assoc 2]
+  exact mul_nonneg (mul_nonneg hy.1 (sub_nonneg.2 hy.2)) (mul_nonneg zero_le_two hab)
 
 /-- The first momentum is light-like. -/
-theorem minkowskiProduct_masslessPairMomenta_fst_self {a b y : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+theorem minkowskiProduct_masslessPairMomenta_fst_self {a b y : ℝ} (hab : 0 ≤ a * b)
     (hy : y ∈ Icc 0 1) (φ : ℝ) :
     ⟪(masslessPairMomenta a b y φ).1, (masslessPairMomenta a b y φ).1⟫ₘ = 0 := by
-  have := sub_nonneg.2 hy.2
-  have := hy.1
-  rw [masslessPairMomenta_def, minkowskiProduct_ofLightFront_self,
-    norm_sq_smul_azimuth (by positivity)]
+  rw [minkowskiProduct_self_eq_lightFront,
+    norm_transversePart_masslessPairMomenta_fst_sq hab hy, plusComponent_masslessPairMomenta_fst,
+    minusComponent_masslessPairMomenta_fst]
   ring
 
 /-- The second momentum is light-like. -/
-theorem minkowskiProduct_masslessPairMomenta_snd_self {a b y : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+theorem minkowskiProduct_masslessPairMomenta_snd_self {a b y : ℝ} (hab : 0 ≤ a * b)
     (hy : y ∈ Icc 0 1) (φ : ℝ) :
     ⟪(masslessPairMomenta a b y φ).2, (masslessPairMomenta a b y φ).2⟫ₘ = 0 := by
-  have := sub_nonneg.2 hy.2
-  have := hy.1
-  rw [masslessPairMomenta_def, minkowskiProduct_ofLightFront_self, norm_neg,
-    norm_sq_smul_azimuth (by positivity)]
+  rw [minkowskiProduct_self_eq_lightFront, transversePart_masslessPairMomenta_snd, norm_neg,
+    ← transversePart_masslessPairMomenta_fst, norm_transversePart_masslessPairMomenta_fst_sq hab hy,
+    plusComponent_masslessPairMomenta_snd, minusComponent_masslessPairMomenta_snd]
   ring
 
 /-- A pair with plus fraction in the unit interval has nonnegative energies. -/
@@ -133,18 +174,12 @@ private theorem injOn_masslessPairMomenta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) 
     InjOn (fun p : ℝ × ℝ => masslessPairMomenta a b p.1 p.2) (Ioo 0 1 ×ˢ Ioc (-π) π) := by
   intro p hp p' hp' h
   have h1 := congrArg Prod.fst h
-  simp only [masslessPairMomenta_def] at h1
   have hy : p.1 = p'.1 := by
     simpa [ha.ne'] using congrArg plusComponent h1
   have hT := congrArg transversePart h1
-  rw [transversePart_ofLightFront, transversePart_ofLightFront, hy,
-    smul_right_inj (sqrt_mul_one_sub_mul_pos ha hb hp'.1).ne'] at hT
-  have hcos : cos p.2 = cos p'.2 := by simpa using congrArg (· 0) hT
-  have hsin : sin p.2 = sin p'.2 := by simpa using congrArg (· 1) hT
-  refine Prod.ext hy ?_
-  rw [← Complex.arg_cos_add_sin_mul_I hp.2, ← Complex.arg_cos_add_sin_mul_I hp'.2,
-    ← Complex.ofReal_cos, ← Complex.ofReal_sin, hcos, hsin, Complex.ofReal_cos,
-    Complex.ofReal_sin]
+  simp only [transversePart_masslessPairMomenta_fst] at hT
+  rw [hy, smul_right_inj (sqrt_mul_one_sub_mul_pos ha hb hp'.1).ne'] at hT
+  exact Prod.ext hy (EuclideanSpace.injOn_cos_sin hp.2 hp'.2 hT)
 
 private theorem surjOn_masslessPairMomenta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     SurjOn (fun p : ℝ × ℝ => masslessPairMomenta a b p.1 p.2) (Ioo 0 1 ×ˢ Ioc (-π) π)
@@ -193,16 +228,14 @@ theorem bijOn_masslessPairMomenta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
       {q | q.1 + q.2 = ofLightFront a b 0 ∧ ⟪q.1, q.1⟫ₘ = 0 ∧ 0 ≤ q.1.timeComponent ∧
         ⟪q.2, q.2⟫ₘ = 0 ∧ 0 ≤ q.2.timeComponent ∧ transversePart q.1 ≠ 0} := by
   refine ⟨fun p hp => ?_, injOn_masslessPairMomenta ha hb, surjOn_masslessPairMomenta ha hb⟩
-  have hc := sqrt_pos.1 (sqrt_mul_one_sub_mul_pos ha hb hp.1)
   have hy := Ioo_subset_Icc_self hp.1
+  have hab := (mul_pos ha hb).le
   have hE := timeComponent_masslessPairMomenta_nonneg ha.le hb.le hy p.2
   refine ⟨masslessPairMomenta_fst_add_snd .., minkowskiProduct_masslessPairMomenta_fst_self
-    ha.le hb.le hy _, hE.1, minkowskiProduct_masslessPairMomenta_snd_self ha.le hb.le hy _,
-    hE.2, fun h => ?_⟩
-  have hnorm := norm_sq_smul_azimuth hc.le p.2
-  simp only [masslessPairMomenta_def, transversePart_ofLightFront] at h
+    hab hy _, hE.1, minkowskiProduct_masslessPairMomenta_snd_self hab hy _, hE.2, fun h => ?_⟩
+  have hnorm := norm_transversePart_masslessPairMomenta_fst_sq hab hy p.2
   rw [h, norm_zero, zero_pow two_ne_zero] at hnorm
-  exact hc.ne hnorm
+  exact (sqrt_pos.1 (sqrt_mul_one_sub_mul_pos ha hb hp.1)).ne hnorm
 
 /-- The Doppler factor `√(a / b)` turns the light-front component `√(2 a b) / √2` of a rest vector
 into `a`. -/
@@ -260,21 +293,6 @@ private theorem smul_twoBodyRestMomenta_sphericalDirection {a b : ℝ} (ha : 0 <
       linear_combination (1 + cos θ) / 2 * hminus
     · ext i
       fin_cases i <;> simp <;> ring
-
-/-- The substitution `y = (1 + cos θ) / 2` from the polar angle to the plus fraction. -/
-private theorem setLIntegral_sin_mul_comp_one_add_cos_div_two {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ θ in Ioo 0 π, ENNReal.ofReal (sin θ) * f ((1 + cos θ) / 2) =
-      2 * ∫⁻ y in Ioo (0 : ℝ) 1, f y := by
-  have hpre : (fun v : ℝ => 1 / 2 + (1 / 2 : ℝ) • v) ⁻¹' Ioo 0 1 = Ioo (-1) 1 := by
-    ext v
-    simp only [mem_preimage, mem_Ioo, smul_eq_mul]
-    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-  have h := Measure.setLIntegral_comp_add_smul volume f (1 / 2) (r := 1 / 2) (by norm_num) (Ioo 0 1)
-  rw [hpre] at h
-  rw [← TauCeti.lintegral_sinAngleMeasure fun θ => f ((1 + cos θ) / 2),
-    TauCeti.measurePreserving_cos_sinAngleMeasure.lintegral_comp
-      (f := fun v => f ((1 + v) / 2)) (by fun_prop)]
-  simpa [div_eq_inv_mul, mul_add] using h
 
 /-- The integral of an observable over the phase space of a massless pair with total light-front
 components `(a, b, 0)` is its integral over the plus fraction `y` and the azimuth `φ`, divided by

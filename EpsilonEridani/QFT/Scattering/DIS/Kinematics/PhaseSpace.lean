@@ -7,9 +7,9 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Domain
 public import EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.MasslessPair
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.LebesgueSubstitution
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
 import TauCeti.MeasureTheory.Group.Arithmetic
-import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Phase space of leading-order deep-inelastic scattering
@@ -40,6 +40,7 @@ distribution, although each event is kinematically allowed.
 * `minkowskiProduct_bornMomenta_fst_self`, `minkowskiProduct_bornMomenta_snd_self` and
   `timeComponent_bornMomenta_nonneg`: on the kinematic domain both momenta are massless with
   nonnegative energy.
+* `norm_transversePart_bornMomenta_fst_sq`: the squared transverse momentum is `(1 - y) Q²`.
 * `Q2_bornKinematics`, `xBj_bornKinematics`, `yInel_bornKinematics`: the invariants of the event are
   the parameters `Q²` and `x`, and `y = Q² / (x S)`.
 * `bijOn_bornMomenta`: the parameters with `y < 1` correspond one to one to the massless final
@@ -98,38 +99,90 @@ theorem bornMomenta_fst_add_snd (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
       z.1.1 • ofLightFront a 0 0 + ofLightFront 0 b 0 := by
   rw [bornMomenta_def, masslessPairMomenta_fst_add_snd, smul_ofLightFront_add_ofLightFront]
 
-section OnShell
+section Components
 
 variable {a b : ℝ} {z : (ℝ × ℝ) × ℝ}
 
-/-- On the kinematic domain the inelasticity `Q² / (x S)` lies in the unit interval. -/
-private theorem div_mem_Icc_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ}
-    (hz : z ∈ kinematicDomain S) : z.2 / (z.1 * S) ∈ Icc (0 : ℝ) 1 := by
-  obtain ⟨-, -, hQ, hle⟩ := mem_kinematicDomain.1 hz
-  exact ⟨(div_pos hQ (hQ.trans_le hle)).le, (div_le_one (hQ.trans_le hle)).2 hle⟩
+/-- The scattered lepton carries the fraction `y = Q² / (x S)` of the plus component `x a`. -/
+@[simp]
+theorem plusComponent_bornMomenta_fst (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
+    plusComponent (bornMomenta a b z).1 = z.1.2 / (z.1.1 * (2 * a * b)) * (z.1.1 * a) := by
+  rw [bornMomenta_def, plusComponent_masslessPairMomenta_fst]
+
+/-- The struck parton carries the fraction `1 - y` of the plus component `x a`. -/
+@[simp]
+theorem plusComponent_bornMomenta_snd (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
+    plusComponent (bornMomenta a b z).2 = (1 - z.1.2 / (z.1.1 * (2 * a * b))) * (z.1.1 * a) := by
+  rw [bornMomenta_def, plusComponent_masslessPairMomenta_snd]
+
+/-- The scattered lepton carries the fraction `1 - y` of the minus component `b`. -/
+@[simp]
+theorem minusComponent_bornMomenta_fst (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
+    minusComponent (bornMomenta a b z).1 = (1 - z.1.2 / (z.1.1 * (2 * a * b))) * b := by
+  rw [bornMomenta_def, minusComponent_masslessPairMomenta_fst]
+
+/-- The struck parton carries the fraction `y` of the minus component `b`. -/
+@[simp]
+theorem minusComponent_bornMomenta_snd (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
+    minusComponent (bornMomenta a b z).2 = z.1.2 / (z.1.1 * (2 * a * b)) * b := by
+  rw [bornMomenta_def, minusComponent_masslessPairMomenta_snd]
+
+/-- The transverse momentum of the struck parton balances that of the scattered lepton. -/
+@[simp]
+theorem transversePart_bornMomenta_snd (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
+    transversePart (bornMomenta a b z).2 = -transversePart (bornMomenta a b z).1 := by
+  rw [bornMomenta_def, transversePart_masslessPairMomenta_snd,
+    transversePart_masslessPairMomenta_fst]
+
+/-- On the kinematic domain the product of the total light-front components is nonnegative. -/
+private theorem mul_mul_nonneg_of_mem_kinematicDomain {z : ℝ × ℝ}
+    (hz : z ∈ kinematicDomain (2 * a * b)) : 0 ≤ z.1 * a * b := by
+  have h := mul_pos (mem_kinematicDomain.1 hz).1 (pos_of_mem_kinematicDomain hz)
+  linarith
+
+/-- On the kinematic domain `y (1 - y) x S = (1 - y) Q²`. -/
+private theorem div_mul_one_sub_mul_eq (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
+    z.1.2 / (z.1.1 * (2 * a * b)) * (1 - z.1.2 / (z.1.1 * (2 * a * b))) * (2 * (z.1.1 * a) * b) =
+      (1 - z.1.2 / (z.1.1 * (2 * a * b))) * z.1.2 := by
+  have h := (mul_pos (mem_kinematicDomain.1 hz).1 (pos_of_mem_kinematicDomain hz)).ne'
+  linear_combination (1 - z.1.2 / (z.1.1 * (2 * a * b))) * div_mul_cancel₀ z.1.2 h
+
+/-- The transverse momentum of the scattered lepton has magnitude `√((1 - y) Q²)` and azimuth
+`φ`. -/
+theorem transversePart_bornMomenta_fst (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
+    transversePart (bornMomenta a b z).1 =
+      √((1 - z.1.2 / (z.1.1 * (2 * a * b))) * z.1.2) • !₂[cos z.2, sin z.2] := by
+  rw [bornMomenta_def, transversePart_masslessPairMomenta_fst, div_mul_one_sub_mul_eq hz]
+
+/-- The squared transverse momentum of the scattered lepton is `(1 - y) Q²`. -/
+theorem norm_transversePart_bornMomenta_fst_sq (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
+    ‖transversePart (bornMomenta a b z).1‖ ^ 2 =
+      (1 - z.1.2 / (z.1.1 * (2 * a * b))) * z.1.2 := by
+  rw [bornMomenta_def, norm_transversePart_masslessPairMomenta_fst_sq
+    (mul_mul_nonneg_of_mem_kinematicDomain hz)
+    (Ioc_subset_Icc_self (div_mem_Ioc_of_mem_kinematicDomain hz)),
+    div_mul_one_sub_mul_eq hz]
 
 /-- The scattered lepton is light-like. -/
-theorem minkowskiProduct_bornMomenta_fst_self (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
+theorem minkowskiProduct_bornMomenta_fst_self (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     ⟪(bornMomenta a b z).1, (bornMomenta a b z).1⟫ₘ = 0 :=
-  minkowskiProduct_masslessPairMomenta_fst_self (mul_nonneg (mem_kinematicDomain.1 hz).1.le ha) hb
-    (div_mem_Icc_of_mem_kinematicDomain hz) z.2
+  minkowskiProduct_masslessPairMomenta_fst_self (mul_mul_nonneg_of_mem_kinematicDomain hz)
+    (Ioc_subset_Icc_self (div_mem_Ioc_of_mem_kinematicDomain hz)) z.2
 
 /-- The struck parton is light-like. -/
-theorem minkowskiProduct_bornMomenta_snd_self (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
+theorem minkowskiProduct_bornMomenta_snd_self (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     ⟪(bornMomenta a b z).2, (bornMomenta a b z).2⟫ₘ = 0 :=
-  minkowskiProduct_masslessPairMomenta_snd_self (mul_nonneg (mem_kinematicDomain.1 hz).1.le ha) hb
-    (div_mem_Icc_of_mem_kinematicDomain hz) z.2
+  minkowskiProduct_masslessPairMomenta_snd_self (mul_mul_nonneg_of_mem_kinematicDomain hz)
+    (Ioc_subset_Icc_self (div_mem_Ioc_of_mem_kinematicDomain hz)) z.2
 
 /-- The scattered lepton and the struck parton have nonnegative energies. -/
 theorem timeComponent_bornMomenta_nonneg (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     0 ≤ (bornMomenta a b z).1.timeComponent ∧ 0 ≤ (bornMomenta a b z).2.timeComponent :=
   timeComponent_masslessPairMomenta_nonneg (mul_nonneg (mem_kinematicDomain.1 hz).1.le ha) hb
-    (div_mem_Icc_of_mem_kinematicDomain hz) z.2
+    (Ioc_subset_Icc_self (div_mem_Ioc_of_mem_kinematicDomain hz)) z.2
 
-end OnShell
+end Components
 
 /-- The leading-order event as a `DisKinematics`, with the struck parton as the outgoing hadronic
 momentum. -/
@@ -174,31 +227,32 @@ variable {a b : ℝ} {z : (ℝ × ℝ) × ℝ}
 private theorem minkowskiProduct_p_q_bornKinematics (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
     ⟪(bornKinematics a b z).p, (bornKinematics a b z).q⟫ₘ =
       z.1.2 / (z.1.1 * (2 * a * b)) * (a * b) := by
-  simp only [bornKinematics_p, bornKinematics_q, bornMomenta_def, masslessPairMomenta_def,
-    minkowskiProduct_ofLightFront_left, minusComponent_sub, minusComponent_ofLightFront,
+  simp only [bornKinematics_p, bornKinematics_q, minkowskiProduct_ofLightFront_left,
+    minusComponent_sub, minusComponent_ofLightFront, minusComponent_bornMomenta_fst,
     inner_zero_left]
   ring
 
 /-- The virtuality of the event is the parameter `Q²`. -/
-theorem Q2_bornKinematics (ha : 0 < a) (hb : 0 < b) (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
+theorem Q2_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     (bornKinematics a b z).Q2 η = z.1.2 := by
-  have hx := (mem_kinematicDomain.1 hz).1
-  have hnull := minkowskiProduct_bornMomenta_fst_self ha.le hb.le hz
+  have hnull := minkowskiProduct_bornMomenta_fst_self hz
+  have h0 := (mul_pos (mem_kinematicDomain.1 hz).1 (pos_of_mem_kinematicDomain hz)).ne'
   have hk : ⟪(ofLightFront 0 b 0 : V), (bornMomenta a b z).1⟫ₘ = z.1.2 / 2 := by
-    simp only [bornMomenta_def, masslessPairMomenta_def, minkowskiProduct_ofLightFront_left,
-      plusComponent_ofLightFront, inner_zero_left]
-    field_simp
-    ring
+    simp only [minkowskiProduct_ofLightFront_left, plusComponent_bornMomenta_fst, inner_zero_left]
+    linear_combination div_mul_cancel₀ z.1.2 h0 / 2
   rw [DisKinematics.Q2_def, ContinuousLinearMap.toBilinForm_apply, bornKinematics_q]
   simp only [map_sub, sub_apply, hnull, hk, minkowskiProduct_symm (bornMomenta a b z).1,
     minkowskiProduct_ofLightFront_self, norm_zero]
   ring
 
 /-- The Bjorken variable of the event is the parameter `x`. -/
-theorem xBj_bornKinematics (ha : 0 < a) (hb : 0 < b) (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
+theorem xBj_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     (bornKinematics a b z).xBj η = z.1.1 := by
   obtain ⟨hx, -, hQ, -⟩ := mem_kinematicDomain.1 hz
-  rw [DisKinematics.xBj_def, Q2_bornKinematics ha hb hz, ContinuousLinearMap.toBilinForm_apply,
+  have hS := pos_of_mem_kinematicDomain hz
+  have ha : a ≠ 0 := by rintro rfl; simp at hS
+  have hb : b ≠ 0 := by rintro rfl; simp at hS
+  rw [DisKinematics.xBj_def, Q2_bornKinematics hz, ContinuousLinearMap.toBilinForm_apply,
     minkowskiProduct_p_q_bornKinematics]
   field_simp
 
@@ -255,19 +309,6 @@ theorem bijOn_bornMomenta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
 
 /-! ### The phase-space measure -/
 
-/-- The substitution `Q² = y c` from the inelasticity to the virtuality. -/
-private theorem setLIntegral_Ioo_zero_one_eq {c : ℝ} (hc : 0 < c) (h : ℝ → ℝ≥0∞) :
-    ∫⁻ y in Ioo (0 : ℝ) 1, h y = ∫⁻ t in Ioc 0 c, ENNReal.ofReal (1 / c) * h (t / c) := by
-  have hpre : (fun t : ℝ => 0 + c⁻¹ • t) ⁻¹' Ioo 0 1 = Ioo 0 c := by
-    ext t
-    simp [hc]
-  have h' := Measure.setLIntegral_comp_add_smul volume h 0 (inv_ne_zero hc.ne') (Ioo 0 1)
-  rw [hpre, Measure.restrict_congr_set Ioo_ae_eq_Ioc] at h'
-  simp only [zero_add, smul_eq_mul, ← div_eq_inv_mul, Module.finrank_self, pow_one, inv_inv,
-    abs_of_pos hc] at h'
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h', ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), one_div_mul_cancel hc.ne', ENNReal.ofReal_one, one_mul]
-
 /-- The two-body phase space of the leading-order final state at fixed `x` is
 `dQ² dφ / (16π² x S)`. -/
 theorem lintegral_twoBodyMeasure_smul_add {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : 0 < x)
@@ -280,7 +321,8 @@ theorem lintegral_twoBodyMeasure_smul_add {a b x : ℝ} (ha : 0 < a) (hb : 0 < b
   rw [smul_ofLightFront_add_ofLightFront,
     lintegral_twoBodyMeasure_ofLightFront_zero (mul_pos hx ha) hb hF, Measure.volume_eq_prod,
     setLIntegral_prod _ (by fun_prop), setLIntegral_prod _ (by fun_prop),
-    setLIntegral_Ioo_zero_one_eq hc, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    setLIntegral_Ioo_zero_one_eq_setLIntegral_Ioc hc,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_congr fun t => ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, Measure.restrict_congr_set Ioo_ae_eq_Ioc,
     ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), one_div_mul_one_div]

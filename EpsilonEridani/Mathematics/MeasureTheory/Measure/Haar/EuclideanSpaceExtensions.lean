@@ -34,18 +34,18 @@ open scoped ENNReal
 first two coordinates and then over the third coordinate. -/
 theorem lintegral_euclideanSpace_fin_three {f : EuclideanSpace ℝ (Fin 3) → ℝ≥0∞}
     (hf : AEMeasurable f) : ∫⁻ x, f x = ∫⁻ w : ℝ, ∫⁻ q : ℝ × ℝ, f !₂[q.1, q.2, w] := by
-  let e := (TauCeti.euclideanSpaceEquivProd (2 : Fin 3)).trans
-    ((MeasurableEquiv.refl ℝ).prodCongr MeasurableEquiv.finTwoArrow)
-  have he : MeasurePreserving e volume (volume.prod volume) :=
-    ((MeasurePreserving.id volume).prod (volume_preserving_finTwoArrow ℝ)).comp
-      (TauCeti.measurePreserving_euclideanSpaceEquivProd 2)
-  have hsymm (y : ℝ × ℝ × ℝ) : e.symm y = !₂[y.2.1, y.2.2, y.1] := by
-    rw [MeasurableEquiv.symm_apply_eq, MeasurableEquiv.trans_apply,
-      TauCeti.euclideanSpaceEquivProd_apply]
-    rfl
-  rw [← he.symm.lintegral_comp_emb e.symm.measurableEmbedding]
-  refine (lintegral_prod (fun y => f (e.symm y))
-    (hf.comp_quasiMeasurePreserving he.symm.quasiMeasurePreserving)).trans ?_
-  simp only [hsymm]
+  have he := (TauCeti.measurePreserving_euclideanSpaceEquivProd (2 : Fin 3)).symm
+  have he₂ := (volume_preserving_finTwoArrow ℝ).symm
+  rw [← he.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
+  refine (lintegral_prod (fun y => f ((TauCeti.euclideanSpaceEquivProd 2).symm y))
+    (hf.comp_quasiMeasurePreserving he.quasiMeasurePreserving)).trans (lintegral_congr fun w => ?_)
+  rw [← he₂.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
+  refine lintegral_congr fun q => congrArg f ?_
+  rw [TauCeti.euclideanSpaceEquivProd_symm_apply]
+  ext i
+  rcases Fin.eq_self_or_eq_succAbove 2 i with rfl | ⟨j, rfl⟩
+  · simp
+  · rw [PiLp.toLp_apply, Fin.insertNth_apply_succAbove]
+    fin_cases j <;> simp [MeasurableEquiv.finTwoArrow, Fin.succAbove]
 
 end EpsilonEridani
