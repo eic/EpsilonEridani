@@ -105,10 +105,11 @@ theorem matchingLog_mul_exp (s : Iio (0 : ℝ)) (μ2 : Ioi (0 : ℝ)) (t : ℝ) 
       matchingLog s μ2 + t := by
   have hs : 0 < -(s : ℝ) := neg_pos.2 s.property
   have hμ : 0 < (μ2 : ℝ) := μ2.property
-  rw [matchingLog_def, matchingLog_def, ← Real.log_exp t, ← Real.log_mul (by positivity)
-    (Real.exp_pos _).ne', Real.log_exp]
-  congr 1
-  ring
+  have harg : -(s : ℝ) * (μ2 * Real.exp t) *
+      Real.exp (2 * Real.eulerMascheroniConstant + 1) / 4 =
+        -s * μ2 * Real.exp (2 * Real.eulerMascheroniConstant + 1) / 4 * Real.exp t := by ring
+  rw [matchingLog_def, matchingLog_def, harg, Real.log_mul (by positivity) (Real.exp_pos t).ne',
+    Real.log_exp]
 
 /-- Multiplying the separation `z²` by `e ^ t` shifts the logarithm by `t`. -/
 theorem matchingLog_separation_mul_exp (s : Iio (0 : ℝ)) (μ2 : Ioi (0 : ℝ)) (t : ℝ) :
@@ -437,15 +438,17 @@ theorem hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup
   have hgen := lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_plusSemigroup hP0 hP
     (S.realOperator_mem_graph_generator hfh (a * t)) ν
   rw [← ioffePlusConvolveL_apply hP] at hgen
-  have hd (Λ : DensitySpace 1 →L[ℝ] ℂ) := Λ.hasFDerivAt.comp_hasDerivWithinAt t hu
+  have hd (Λ : DensitySpace 1 →L[ℝ] ℂ) : HasDerivWithinAt (fun t => Λ (S.realOperator (a * t) f))
+      (a * Λ (S.realOperator (a * t) h)) (Ici 0) t := by
+    simpa only [Function.comp_def, map_smul, Complex.real_smul] using
+      Λ.hasFDerivAt.comp_hasDerivWithinAt t hu
   have hl : HasDerivWithinAt (fun t : ℝ => ((l + t : ℝ) : ℂ)) 1 (Ici 0) t := by
     simpa using ((hasDerivAt_id t).const_add l).ofReal_comp.hasDerivWithinAt
   simp only [ioffePlusConvolve_sub_const_mul_eq hP hR]
   convert (hd (lightConeIoffeTimeDistributionL ν)).add (((hd (ioffePlusConvolveL hR ν)).sub
     (hl.mul (hd (ioffePlusConvolveL hP ν)))).const_mul (a : ℂ)) using 1
-  · rfl
-  · simp only [Function.comp_apply, map_smul, Complex.real_smul, hgen]
-    ring
+  rw [hgen]
+  ring
 
 include hR in
 /-- The matched distribution `Q + a [R - l P]₊ ⊗ Q` changes by at most `a² B |ν| ‖h‖ t` when `l` is

@@ -334,11 +334,12 @@ theorem lightConeIoffeTimeDistributionL_apply (ν : ℝ) (f : DensitySpace 1) :
   rw [lightConeIoffeTimeDistribution_def, ← hg]
   simp only [lightConeIoffeTimeDistributionL, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.coe_restrictScalars', ZeroAtInftyContinuousMap.evalCLM_apply,
-    TauCeti.fourierL1ToC0_apply, LinearIsometry.coe_toContinuousLinearMap]
+    TauCeti.fourierL1ToC0_apply, LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.coe_comp,
+    Function.comp_apply, LinearIsometryEquiv.coe_toLinearIsometry]
   refine Real.fourier_congr_ae ((Complex.ofRealCLM.coeFn_compLpL (p := 1) _).trans ?_) _
   filter_upwards [TauCeti.coeFn_extendByZeroRestrict ℝ measurableSet_Ioc.nullMeasurableSet g]
     with x hx
-  exact congrArg Complex.ofReal hx
+  rw [Complex.ofRealCLM_apply, hx]
 
 /-- The functional `lightConeIoffeTimeDistributionL ν` on the class of `f` is the Ioffe-time
 distribution of `f`, restricted to `(0, 1]`. -/

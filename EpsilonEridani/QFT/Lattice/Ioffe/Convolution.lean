@@ -207,14 +207,6 @@ section EndpointBound
 
 variable {L : ℝ}
 
-private theorem ae_norm_ioffePlusConvolve_integrand_le
-    (hQ : ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖Q (w * ν) - Q ν‖ ≤ L * (1 - w)) :
-    ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖(K w : ℂ) * (Q (w * ν) - Q ν)‖ ≤ L * ‖K w * (1 - w)‖ := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioc, hQ] with w hw hQw
-  rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg (sub_nonneg.2 hw.2),
-    mul_left_comm]
-  gcongr
-
 /-- **Convergence of the convolution.** The integral at `ν` converges when `K w (1 - w)` is
 integrable, even if `K` is not, for every `Q` which is measurable along `w ↦ w ν` and satisfies
 `‖Q (w ν) - Q ν‖ ≤ L (1 - w)` for almost every `w ∈ (0, 1]`. -/
@@ -223,23 +215,21 @@ theorem intervalIntegrable_ioffePlusConvolve_integrand
     (hQm : AEStronglyMeasurable (fun w => Q (w * ν)) (volume.restrict (Ioc 0 1)))
     (hQ : ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖Q (w * ν) - Q ν‖ ≤ L * (1 - w)) :
     IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1 := by
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  have hKm : AEStronglyMeasurable K (volume.restrict (Ioc 0 1)) :=
-    hK.aestronglyMeasurable.of_mul_const_sub
-  exact (hK.norm.const_mul L).mono' ((Complex.continuous_ofReal.comp_aestronglyMeasurable hKm).mul
-    (hQm.sub aestronglyMeasurable_const)) (ae_norm_ioffePlusConvolve_integrand_le hQ)
+  simpa only [Complex.real_smul, one_mul] using
+    intervalIntegrable_smul_sub_apply_one (g := fun w => Q (w * ν))
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hK) hQm
+      (by simpa only [one_mul] using hQ)
 
 /-- The convolution at `ν` is at most `L ∫₀¹ |K w| (1 - w) dw` when
 `‖Q (w ν) - Q ν‖ ≤ L (1 - w)` for almost every `w ∈ (0, 1]`. -/
 theorem norm_ioffePlusConvolve_le (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1))
     (hQ : ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖Q (w * ν) - Q ν‖ ≤ L * (1 - w)) :
     ‖ioffePlusConvolve K Q ν‖ ≤ L * ∫ w in Ioc (0 : ℝ) 1, |K w| * (1 - w) := by
-  rw [ioffePlusConvolve_def, intervalIntegral.integral_of_le zero_le_one]
-  refine (norm_integral_le_of_norm_le (hK.norm.const_mul L)
-    (ae_norm_ioffePlusConvolve_integrand_le hQ)).trans_eq ?_
-  rw [integral_const_mul,
-    setIntegral_congr_fun measurableSet_Ioc (g := fun w => |K w| * (1 - w)) fun w hw => by
-      simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hw.2)]]
+  simpa only [ioffePlusConvolve_def, Complex.real_smul, one_mul,
+    intervalIntegral.integral_of_le zero_le_one] using
+    norm_integral_smul_sub_apply_one_le (g := fun w => Q (w * ν))
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hK)
+      (by simpa only [one_mul] using hQ)
 
 end EndpointBound
 

@@ -41,6 +41,9 @@ object.
   `⟨[K]₊, φ⟩` converges when `K z * (1 - z)` is integrable on `(0, 1]`, `φ` is
   a.e.-strongly-measurable there, and `φ z - φ 1 = O(1 - z)` uniformly for almost every
   `z ∈ (0, 1]`.
+* `EpsilonEridani.intervalIntegrable_smul_sub_apply_one`,
+  `EpsilonEridani.norm_integral_smul_sub_apply_one_le`: the same convergence, and the bound below,
+  for the integrand `K z • (g z - g 1)` of a test function with values in a real normed space.
 * `EpsilonEridani.intervalIntegrable_mul_pow_sub_one`: in particular the monomial moments
   `⟨[K]₊, z ^ n⟩` converge.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
@@ -138,13 +141,51 @@ theorem plusOneMinus_def (φ : ℝ → ℝ) :
     plusOneMinus φ = plusFunctional (fun z => (1 - z)⁻¹) φ :=
   (rfl)
 
-private theorem ae_norm_plusFunctional_integrand_le {K φ : ℝ → ℝ} {L : ℝ}
-    (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
-    ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖K z * (φ z - φ 1)‖ ≤ L * ‖K z * (1 - z)‖ := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioc, hφ] with z hz hφz
-  have h1z : 0 ≤ 1 - z := sub_nonneg.2 hz.2
-  simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg h1z]
-  nlinarith [mul_le_mul_of_nonneg_left hφz (abs_nonneg (K z))]
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : ℝ → ℝ} {g : ℝ → E} {L : ℝ}
+
+private theorem ae_norm_smul_sub_apply_one_le
+    (hg : ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖g z - g 1‖ ≤ L * (1 - z)) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖K z • (g z - g 1)‖ ≤ L * ‖K z * (1 - z)‖ := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioc, hg] with z hz hgz
+  rw [norm_smul, norm_mul, Real.norm_of_nonneg (sub_nonneg.2 hz.2), mul_left_comm]
+  gcongr
+
+/-- The subtracted integrand `K z • (g z - g 1)` of a plus distribution is integrable on `[0, 1]`
+for a test function `g` with values in a real normed space, if `K z * (1 - z)` is integrable on
+`(0, 1]`, `g` is a.e.-strongly-measurable there, and `‖g z - g 1‖ ≤ L * (1 - z)` for almost every
+`z` there. -/
+theorem intervalIntegrable_smul_sub_apply_one
+    (hK : IntervalIntegrable (fun z => K z * (1 - z)) volume 0 1)
+    (hgm : AEStronglyMeasurable g (volume.restrict (Ioc 0 1)))
+    (hg : ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖g z - g 1‖ ≤ L * (1 - z)) :
+    IntervalIntegrable (fun z => K z • (g z - g 1)) volume 0 1 := by
+  have hIoc : Ι (0 : ℝ) 1 = Ioc 0 1 := uIoc_of_le zero_le_one
+  have hKm := hK.aestronglyMeasurable.of_mul_const_sub
+  refine (hK.norm.const_mul L).mono_fun' ?_ ?_
+  · rw [hIoc]
+    exact hKm.smul (hgm.sub aestronglyMeasurable_const)
+  · rw [hIoc]
+    exact ae_norm_smul_sub_apply_one_le hg
+
+/-- The integral of the subtracted integrand `K z • (g z - g 1)` of a plus distribution is bounded
+by the endpoint Lipschitz constant of `g` times the integral of `|K z| * (1 - z)`. -/
+theorem norm_integral_smul_sub_apply_one_le
+    (hK : IntervalIntegrable (fun z => K z * (1 - z)) volume 0 1)
+    (hg : ∀ᵐ z ∂volume.restrict (Ioc 0 1), ‖g z - g 1‖ ≤ L * (1 - z)) :
+    ‖∫ z in (0 : ℝ)..1, K z • (g z - g 1)‖ ≤ L * ∫ z in (0 : ℝ)..1, |K z| * (1 - z) := by
+  refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+    ((ae_restrict_iff' measurableSet_Ioc).mp (ae_norm_smul_sub_apply_one_le hg))
+    (hK.norm.const_mul L)).trans_eq ?_
+  rw [intervalIntegral.integral_const_mul]
+  congr 1
+  apply intervalIntegral.integral_congr
+  intro z hz
+  rw [uIcc_of_le zero_le_one] at hz
+  simp [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hz.2)]
+
+end NormedSpace
 
 /-- **Convergence of the plus functional.** If `K z * (1 - z)` is integrable on `(0, 1]`,
 `φ` is a.e.-strongly-measurable there, and the test function satisfies `|φ z - φ 1| ≤ L * (1 - z)`
@@ -155,13 +196,9 @@ theorem intervalIntegrable_plusFunctional_integrand {K φ : ℝ → ℝ} {L : �
     (hφm : AEStronglyMeasurable φ (volume.restrict (Ioc 0 1)))
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => K z * (φ z - φ 1)) volume 0 1 := by
-  have hIoc : Ι (0 : ℝ) 1 = Ioc 0 1 := uIoc_of_le zero_le_one
-  have hKm := hK.aestronglyMeasurable.of_mul_const_sub
-  refine (hK.norm.const_mul L).mono_fun' ?_ ?_
-  · rw [hIoc]
-    exact hKm.mul (hφm.sub aestronglyMeasurable_const)
-  · rw [hIoc]
-    exact ae_norm_plusFunctional_integrand_le hφ
+  simpa only [smul_eq_mul] using
+    intervalIntegrable_smul_sub_apply_one (g := φ) (L := L) hK hφm
+      (by simpa only [Real.norm_eq_abs] using hφ)
 
 /-- The integral defining the monomial moment `⟨[K]₊, z ^ n⟩` converges when `K z * (1 - z)` is
 integrable on `(0, 1]`. -/
@@ -181,16 +218,9 @@ theorem abs_plusFunctional_le {K φ : ℝ → ℝ} {L : ℝ}
     (hK : IntervalIntegrable (fun z => K z * (1 - z)) volume 0 1)
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     |plusFunctional K φ| ≤ L * ∫ z in (0 : ℝ)..1, |K z| * (1 - z) := by
-  rw [plusFunctional_def, ← Real.norm_eq_abs]
-  refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-    ((ae_restrict_iff' measurableSet_Ioc).mp (ae_norm_plusFunctional_integrand_le hφ))
-    (hK.norm.const_mul L)).trans_eq ?_
-  rw [intervalIntegral.integral_const_mul]
-  congr 1
-  apply intervalIntegral.integral_congr
-  intro z hz
-  rw [uIcc_of_le zero_le_one] at hz
-  simp [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hz.2)]
+  simpa only [plusFunctional_def, smul_eq_mul, Real.norm_eq_abs] using
+    norm_integral_smul_sub_apply_one_le (g := φ) (L := L) hK
+      (by simpa only [Real.norm_eq_abs] using hφ)
 
 /-- The integrand of the plus distribution `[1 / (1 - z)]₊` is integrable on `[0, 1]` for every
 a.e.-strongly-measurable test function with `|φ z - φ 1| ≤ L * (1 - z)` for almost every
