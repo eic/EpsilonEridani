@@ -63,7 +63,7 @@ theorem integral_reducedAsymptoticLp : ∫ u, reducedAsymptoticLp u ∂μ = 1 :=
   norm_num
 
 /-- The reduced asymptotic amplitude is `√6` times the constant Gegenbauer basis vector. -/
-theorem reducedAsymptoticLp_eq_smul_basis_zero :
+theorem reducedAsymptoticLp_eq_smul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_zero :
     reducedAsymptoticLp = Real.sqrt 6 • B 0 := by
   apply Lp.ext
   filter_upwards [coeFn_reducedAsymptoticLp, Lp.coeFn_smul (Real.sqrt 6) (B 0),
@@ -73,17 +73,19 @@ theorem reducedAsymptoticLp_eq_smul_basis_zero :
 
 /-- The reduced asymptotic amplitude has only a zeroth Gegenbauer coordinate, equal to `√6`. -/
 @[simp↓]
-theorem repr_reducedAsymptoticLp (n : ℕ) :
+theorem gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_reducedAsymptoticLp (n : ℕ) :
     (B).repr reducedAsymptoticLp n = if n = 0 then Real.sqrt 6 else 0 := by
-  rw [reducedAsymptoticLp_eq_smul_basis_zero, map_smul, HilbertBasis.repr_self, FunLike.coe_smul,
-    Pi.smul_apply]
+  rw [reducedAsymptoticLp_eq_smul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_zero, map_smul,
+    HilbertBasis.repr_self, FunLike.coe_smul, Pi.smul_apply]
   by_cases hn : n = 0
   · simp [hn]
   · simp [hn, lp.single_apply_ne _ _ _ hn]
 
 end DistributionAmplitude
 
-open DistributionAmplitude (reducedAsymptoticLp reducedAsymptoticLp_eq_smul_basis_zero)
+open DistributionAmplitude
+  (reducedAsymptoticLp
+    reducedAsymptoticLp_eq_smul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_zero)
 
 variable (c : ColorFactors) (hc : 0 ≤ c.cF)
 
@@ -91,7 +93,7 @@ variable (c : ColorFactors) (hc : 0 ≤ c.cF)
 @[simp]
 theorem erblSemigroup_reducedAsymptoticLp (τ : ℝ≥0) :
     erblSemigroup c hc τ reducedAsymptoticLp = reducedAsymptoticLp := by
-  rw [reducedAsymptoticLp_eq_smul_basis_zero, map_smul,
+  rw [reducedAsymptoticLp_eq_smul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_zero, map_smul,
     erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis]
   simp
 
@@ -108,7 +110,9 @@ theorem ker_generator_erblSemigroup (hcF : 0 < c.cF) :
   have hfinite : {n | -erblAnomalousDimension c n = 0}.Finite := hzeros ▸ Set.finite_singleton 0
   -- TauCeti identifies the kernel of the diagonal generator with the span of its zero modes.
   rw [generator_erblSemigroup, HilbertBasis.ker_diagonalPMap_eq_span B _ hfinite, hzeros,
-    Set.image_singleton, reducedAsymptoticLp_eq_smul_basis_zero, Submodule.span_singleton_smul_eq]
+    Set.image_singleton,
+    reducedAsymptoticLp_eq_smul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_zero,
+    Submodule.span_singleton_smul_eq]
   exact isUnit_iff_ne_zero.mpr (by positivity)
 
 /-- For a positive colour factor, the asymptotic amplitude is the unique zero mode of the ERBL
