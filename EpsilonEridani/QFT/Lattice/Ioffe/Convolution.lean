@@ -32,7 +32,8 @@ distribution and its convolution at a fixed `ν` are bounded functionals.
 
 ## Main definitions
 
-* `ioffePlusConvolve K Q ν`: the convolution `∫₀¹ K w (Q (w ν) - Q ν) dw`.
+* `ioffePlusConvolve K Q ν`: the convolution `∫₀¹ K w (Q (w ν) - Q ν) dw`, which is the plus
+  functional `plusFunctional K` paired with `w ↦ Q (w ν)`.
 * `ioffePlusConvolveL hK ν`: the convolution of the Ioffe-time distribution of a density, as a
   bounded functional of the density.
 
@@ -80,24 +81,22 @@ variable {K f : ℝ → ℝ}
 /-! ### Convolution with a plus distribution in Ioffe time -/
 
 /-- The convolution in Ioffe time of a function `Q` with the plus distribution of a kernel `K`,
-`∫₀¹ K w (Q (w ν) - Q ν) dw`: the pairing of `[K]₊` with `w ↦ Q (w ν)`, for complex-valued `Q`
-(`ioffePlusConvolve_ofReal`). When `K w (1 - w)` is integrable it converges for every `Q` with
-`Q (w ν) - Q ν = O(1 - w)` (`intervalIntegrable_ioffePlusConvolve_integrand`), in particular for the
-Ioffe-time distribution of a density. A divergent integral has the default value `0` of the Bochner
-integral. -/
+`∫₀¹ K w (Q (w ν) - Q ν) dw`: the plus functional `[K]₊` paired with `w ↦ Q (w ν)`. When
+`K w (1 - w)` is integrable it converges for every `Q` with `Q (w ν) - Q ν = O(1 - w)`
+(`intervalIntegrable_ioffePlusConvolve_integrand`), in particular for the Ioffe-time distribution of
+a density. A divergent integral has the default value `0` of the Bochner integral. -/
 def ioffePlusConvolve (K : ℝ → ℝ) (Q : ℝ → ℂ) (ν : ℝ) : ℂ :=
-  ∫ w in (0 : ℝ)..1, (K w : ℂ) * (Q (w * ν) - Q ν)
+  plusFunctional K fun w => Q (w * ν)
 
 /-- Defining equation of `ioffePlusConvolve`. -/
 theorem ioffePlusConvolve_def (K : ℝ → ℝ) (Q : ℝ → ℂ) (ν : ℝ) :
-    ioffePlusConvolve K Q ν = ∫ w in (0 : ℝ)..1, (K w : ℂ) * (Q (w * ν) - Q ν) :=
+    ioffePlusConvolve K Q ν = plusFunctional K fun w => Q (w * ν) :=
   (rfl)
 
-/-- For a real function the convolution is the plus functional paired with `w ↦ q (w ν)`. -/
-theorem ioffePlusConvolve_ofReal (K q : ℝ → ℝ) (ν : ℝ) :
-    ioffePlusConvolve K (fun ν => (q ν : ℂ)) ν = (plusFunctional K fun w => q (w * ν) : ℝ) := by
-  rw [ioffePlusConvolve_def, plusFunctional_def, ← intervalIntegral.integral_ofReal]
-  simp only [one_mul, Complex.ofReal_mul, Complex.ofReal_sub]
+/-- The convolution as an integral over smaller Ioffe times. -/
+theorem ioffePlusConvolve_eq_integral (K : ℝ → ℝ) (Q : ℝ → ℂ) (ν : ℝ) :
+    ioffePlusConvolve K Q ν = ∫ w in (0 : ℝ)..1, (K w : ℂ) * (Q (w * ν) - Q ν) := by
+  simp only [ioffePlusConvolve_def, plusFunctional_def, Complex.real_smul, one_mul]
 
 /-- At zero Ioffe time the convolution vanishes, since `w ↦ Q (w ν)` is then constant. -/
 @[simp]
@@ -107,54 +106,51 @@ theorem ioffePlusConvolve_apply_zero (K : ℝ → ℝ) (Q : ℝ → ℂ) : ioffe
 /-- The convolution depends only on the almost-everywhere class of the kernel on `(0, 1]`. -/
 theorem ioffePlusConvolve_congr_ae_left {K' : ℝ → ℝ} (Q : ℝ → ℂ) (ν : ℝ)
     (h : K =ᵐ[volume.restrict (Ioc 0 1)] K') :
-    ioffePlusConvolve K Q ν = ioffePlusConvolve K' Q ν := by
-  rw [ioffePlusConvolve_def, ioffePlusConvolve_def]
-  refine intervalIntegral.integral_congr_ae_restrict ?_
-  rw [uIoc_of_le zero_le_one]
-  exact h.mono fun w hw => by simp [hw]
+    ioffePlusConvolve K Q ν = ioffePlusConvolve K' Q ν :=
+  plusFunctional_congr_ae_left _ h
 
 /-- The convolution at `ν` depends only on `Q ν` and on the almost-everywhere class of `w ↦ Q (w ν)`
 on `(0, 1]`, hence only on Ioffe times between `0` and `ν`. -/
 theorem ioffePlusConvolve_congr_ae_right (K : ℝ → ℝ) {Q R : ℝ → ℂ} {ν : ℝ}
     (h : (fun w => Q (w * ν)) =ᵐ[volume.restrict (Ioc 0 1)] fun w => R (w * ν)) (hν : Q ν = R ν) :
-    ioffePlusConvolve K Q ν = ioffePlusConvolve K R ν := by
-  rw [ioffePlusConvolve_def, ioffePlusConvolve_def]
-  refine intervalIntegral.integral_congr_ae_restrict ?_
-  rw [uIoc_of_le zero_le_one]
-  exact h.mono fun w hw => by simp only [hw, hν]
+    ioffePlusConvolve K Q ν = ioffePlusConvolve K R ν :=
+  plusFunctional_congr_ae_right K h (by simpa only [one_mul] using hν)
 
 /-- A plus distribution annihilates constants. -/
 @[simp]
 theorem ioffePlusConvolve_const_right (K : ℝ → ℝ) (z : ℂ) (ν : ℝ) :
-    ioffePlusConvolve K (fun _ => z) ν = 0 := by
-  simp [ioffePlusConvolve_def]
+    ioffePlusConvolve K (fun _ => z) ν = 0 :=
+  plusFunctional_const_right K z
 
 /-- Scaling the kernel scales the convolution, with no integrability hypothesis. -/
 @[simp]
 theorem ioffePlusConvolve_const_mul_left (c : ℝ) (K : ℝ → ℝ) (Q : ℝ → ℂ) (ν : ℝ) :
     ioffePlusConvolve (fun w => c * K w) Q ν = c * ioffePlusConvolve K Q ν := by
-  simp only [ioffePlusConvolve_def, Complex.ofReal_mul, mul_assoc,
-    intervalIntegral.integral_const_mul]
+  simp only [ioffePlusConvolve_def, plusFunctional_const_mul_left, Complex.real_smul]
 
 /-- Scaling the Ioffe-time function scales the convolution, with no integrability hypothesis. -/
 @[simp]
 theorem ioffePlusConvolve_const_mul_right (c : ℂ) (K : ℝ → ℝ) (Q : ℝ → ℂ) (ν : ℝ) :
-    ioffePlusConvolve K (fun ν => c * Q ν) ν = c * ioffePlusConvolve K Q ν := by
-  simp only [ioffePlusConvolve_def, ← mul_sub, mul_left_comm _ c,
-    intervalIntegral.integral_const_mul]
+    ioffePlusConvolve K (fun ν => c * Q ν) ν = c * ioffePlusConvolve K Q ν :=
+  plusFunctional_const_mul_right K c _
 
 section Additivity
 
 variable {K' : ℝ → ℝ} {Q R : ℝ → ℂ} {ν : ℝ}
+
+/-- The integrand of the convolution, in the form of the integrand of a plus functional. -/
+private theorem intervalIntegrable_smul_iff :
+    IntervalIntegrable (fun w => K w • (Q (w * ν) - Q (1 * ν))) volume 0 1 ↔
+      IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1 := by
+  simp only [Complex.real_smul, one_mul]
 
 /-- The convolution is additive in the kernel when both integrals converge. -/
 theorem ioffePlusConvolve_add_left
     (hK : IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
     (hK' : IntervalIntegrable (fun w => (K' w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1) :
     ioffePlusConvolve (fun w => K w + K' w) Q ν =
-      ioffePlusConvolve K Q ν + ioffePlusConvolve K' Q ν := by
-  simp only [ioffePlusConvolve_def, ← intervalIntegral.integral_add hK hK', Complex.ofReal_add,
-    add_mul]
+      ioffePlusConvolve K Q ν + ioffePlusConvolve K' Q ν :=
+  plusFunctional_add_left (intervalIntegrable_smul_iff.2 hK) (intervalIntegrable_smul_iff.2 hK')
 
 /-- The convolution of a difference of kernels is the difference of the convolutions, when both
 integrals converge. -/
@@ -162,9 +158,8 @@ theorem ioffePlusConvolve_sub_left
     (hK : IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
     (hK' : IntervalIntegrable (fun w => (K' w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1) :
     ioffePlusConvolve (fun w => K w - K' w) Q ν =
-      ioffePlusConvolve K Q ν - ioffePlusConvolve K' Q ν := by
-  simp only [ioffePlusConvolve_def, ← intervalIntegral.integral_sub hK hK', Complex.ofReal_sub,
-    sub_mul]
+      ioffePlusConvolve K Q ν - ioffePlusConvolve K' Q ν :=
+  plusFunctional_sub_left (intervalIntegrable_smul_iff.2 hK) (intervalIntegrable_smul_iff.2 hK')
 
 /-- The convolution with `K - t K'` is affine in `t`, when the integrals of the two kernels
 converge. -/
@@ -182,9 +177,8 @@ theorem ioffePlusConvolve_add_right
     (hQ : IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
     (hR : IntervalIntegrable (fun w => (K w : ℂ) * (R (w * ν) - R ν)) volume 0 1) :
     ioffePlusConvolve K (fun ν => Q ν + R ν) ν =
-      ioffePlusConvolve K Q ν + ioffePlusConvolve K R ν := by
-  simp only [ioffePlusConvolve_def, ← intervalIntegral.integral_add hQ hR, add_sub_add_comm,
-    mul_add]
+      ioffePlusConvolve K Q ν + ioffePlusConvolve K R ν :=
+  plusFunctional_add_right (intervalIntegrable_smul_iff.2 hQ) (intervalIntegrable_smul_iff.2 hR)
 
 /-- The convolution of a difference of Ioffe-time functions is the difference of the convolutions,
 when both integrals converge. -/
@@ -192,10 +186,8 @@ theorem ioffePlusConvolve_sub_right
     (hQ : IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
     (hR : IntervalIntegrable (fun w => (K w : ℂ) * (R (w * ν) - R ν)) volume 0 1) :
     ioffePlusConvolve K (fun ν => Q ν - R ν) ν =
-      ioffePlusConvolve K Q ν - ioffePlusConvolve K R ν := by
-  simp only [ioffePlusConvolve_def, ← intervalIntegral.integral_sub hQ hR]
-  congr 1 with w
-  ring
+      ioffePlusConvolve K Q ν - ioffePlusConvolve K R ν :=
+  plusFunctional_sub_right (intervalIntegrable_smul_iff.2 hQ) (intervalIntegrable_smul_iff.2 hR)
 
 end Additivity
 
@@ -214,22 +206,19 @@ theorem intervalIntegrable_ioffePlusConvolve_integrand
     (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1))
     (hQm : AEStronglyMeasurable (fun w => Q (w * ν)) (volume.restrict (Ioc 0 1)))
     (hQ : ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖Q (w * ν) - Q ν‖ ≤ L * (1 - w)) :
-    IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1 := by
-  simpa only [Complex.real_smul, one_mul] using
-    intervalIntegrable_smul_sub_apply_one (g := fun w => Q (w * ν))
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hK) hQm
-      (by simpa only [one_mul] using hQ)
+    IntervalIntegrable (fun w => (K w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1 :=
+  intervalIntegrable_smul_iff.1 <| intervalIntegrable_plusFunctional_integrand
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hK) hQm
+    (by simpa only [one_mul] using hQ)
 
 /-- The convolution at `ν` is at most `L ∫₀¹ |K w| (1 - w) dw` when
 `‖Q (w ν) - Q ν‖ ≤ L (1 - w)` for almost every `w ∈ (0, 1]`. -/
 theorem norm_ioffePlusConvolve_le (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1))
     (hQ : ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖Q (w * ν) - Q ν‖ ≤ L * (1 - w)) :
     ‖ioffePlusConvolve K Q ν‖ ≤ L * ∫ w in Ioc (0 : ℝ) 1, |K w| * (1 - w) := by
-  simpa only [ioffePlusConvolve_def, Complex.real_smul, one_mul,
-    intervalIntegral.integral_of_le zero_le_one] using
-    norm_integral_smul_sub_apply_one_le (g := fun w => Q (w * ν))
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hK)
-      (by simpa only [one_mul] using hQ)
+  rw [ioffePlusConvolve_def, ← intervalIntegral.integral_of_le zero_le_one]
+  exact norm_plusFunctional_le ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hK)
+    (by simpa only [one_mul] using hQ)
 
 end EndpointBound
 
@@ -343,7 +332,7 @@ theorem hasSum_ioffePlusConvolveL (ν : ℝ) (f : DensitySpace 1) :
   · funext n
     simp only [F, integral_const_mul, integral_mul_const,
       intervalIntegral.integral_of_le zero_le_one, M]
-  · rw [ioffePlusConvolveL_apply, ioffePlusConvolve_def,
+  · rw [ioffePlusConvolveL_apply, ioffePlusConvolve_eq_integral,
       intervalIntegral.integral_of_le zero_le_one]
     refine setIntegral_congr_fun measurableSet_Ioc fun w _ => ?_
     have h := ((hasSum_lightConeIoffeTimeDistributionL (w * ν) f).sub

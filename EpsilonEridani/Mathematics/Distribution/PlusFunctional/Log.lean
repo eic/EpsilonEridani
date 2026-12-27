@@ -91,8 +91,9 @@ theorem intervalIntegrable_plusLogOneMinus_integrand (k : ℕ) {φ : ℝ → ℝ
     (hφm : AEStronglyMeasurable φ (volume.restrict (Ioc 0 1)))
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => log (1 - z) ^ k / (1 - z) * (φ z - φ 1)) volume 0 1 := by
-  exact intervalIntegrable_plusFunctional_integrand
-    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφm hφ
+  simpa only [smul_eq_mul] using intervalIntegrable_plusFunctional_integrand
+    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφm
+    (by simpa only [Real.norm_eq_abs] using hφ)
 
 /-- The logarithmic plus pairing commutes with scaling of the test function. -/
 @[simp]
@@ -105,7 +106,7 @@ scalar-multiplication form of `plusLogOneMinus_const_mul`. -/
 @[simp]
 theorem plusLogOneMinus_apply_smul (k : ℕ) (c : ℝ) (φ : ℝ → ℝ) :
     plusLogOneMinus k (c • φ) = c * plusLogOneMinus k φ := by
-  rw [plusLogOneMinus_def, plusLogOneMinus_def, plusFunctional_apply_smul]
+  rw [plusLogOneMinus_def, plusLogOneMinus_def, plusFunctional_apply_smul, smul_eq_mul]
 
 /-- The logarithmic plus pairing is additive in the test function, provided both integrands
 converge (for instance under `intervalIntegrable_plusLogOneMinus_integrand`). -/
@@ -131,8 +132,8 @@ theorem plusLogOneMinus_mul (k : ℕ) {g φ : ℝ → ℝ}
 theorem abs_plusLogOneMinus_le (k : ℕ) {φ : ℝ → ℝ} {L : ℝ}
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     |plusLogOneMinus k φ| ≤ L * k.factorial := by
-  rw [plusLogOneMinus_def]
-  refine (abs_plusFunctional_le
+  simp only [← Real.norm_eq_abs, plusLogOneMinus_def] at hφ ⊢
+  refine (norm_plusFunctional_le
     (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφ).trans_eq ?_
   congr 1
   calc
@@ -159,7 +160,7 @@ private theorem logOneMinus_integrand_one_sub_pow_succ_ae (k j : ℕ) :
 theorem plusLogOneMinus_one_sub_pow_succ (k j : ℕ) :
     plusLogOneMinus k (fun z => (1 - z) ^ (j + 1)) =
       (-1 : ℝ) ^ k * k.factorial / (j + 1 : ℝ) ^ (k + 1) := by
-  rw [plusLogOneMinus_def, plusFunctional_def]
+  simp only [plusLogOneMinus_def, plusFunctional_def, smul_eq_mul]
   rw [intervalIntegral.integral_congr_ae
     ((logOneMinus_integrand_one_sub_pow_succ_ae k j).mono fun _ hz _ => hz),
     integral_one_sub_pow_mul_log_one_sub_pow]

@@ -484,7 +484,8 @@ theorem pairing_pqq {φ : ℝ → ℝ}
     filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
     exact pqq_plusCoeff_mul_inv_add_regular c hz
   rw [(pqq c).pairing_eq_plusFunctional_add hφ₁ hrφ hr, plusFunctional_congr_ae_left φ hK,
-    plusFunctional_const_mul_left, integral_pqq_regular, add_neg_cancel, zero_mul, add_zero]
+    plusFunctional_const_mul_left, smul_eq_mul, integral_pqq_regular, add_neg_cancel, zero_mul,
+    add_zero]
 
 /-- **The normal form of `C_F [(1 + z²)/(1 - z)]₊` is `P_qq`.** A kernel in normal form whose
 regular part is locally integrable on `(0, 1]` acts on the test functions on `(0, ∞)` as

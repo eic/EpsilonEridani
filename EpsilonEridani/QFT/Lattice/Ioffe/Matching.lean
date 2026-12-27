@@ -280,14 +280,12 @@ theorem oneLoopMatching_const (a l : ℝ) (z : ℂ) (ν : ℝ) :
     oneLoopMatching c a l (fun _ => z) ν = z := by
   simp [oneLoopMatching_def]
 
-/-- The matched distribution at `ν` depends only on the light-cone distribution at the Ioffe times
-`w ν` with `w ∈ (0, 1]`. -/
-theorem oneLoopMatching_congr (a l : ℝ) {Q R : ℝ → ℂ} {ν : ℝ}
-    (h : ∀ w ∈ Ioc (0 : ℝ) 1, Q (w * ν) = R (w * ν)) :
+/-- The matched distribution at `ν` depends only on the value `Q ν` of the light-cone distribution
+and on the almost-everywhere class of `w ↦ Q (w ν)` on `(0, 1]`. -/
+theorem oneLoopMatching_congr_ae (a l : ℝ) {Q R : ℝ → ℂ} {ν : ℝ}
+    (h : (fun w => Q (w * ν)) =ᵐ[volume.restrict (Ioc 0 1)] fun w => R (w * ν)) (hν : Q ν = R ν) :
     oneLoopMatching c a l Q ν = oneLoopMatching c a l R ν := by
-  have hν : Q ν = R ν := by simpa only [one_mul] using h 1 (right_mem_Ioc.2 zero_lt_one)
-  rw [oneLoopMatching_def, oneLoopMatching_def, hν,
-    ioffePlusConvolve_congr_ae_right _ ((ae_restrict_mem measurableSet_Ioc).mono h) hν]
+  rw [oneLoopMatching_def, oneLoopMatching_def, hν, ioffePlusConvolve_congr_ae_right _ h hν]
 
 /-- Scaling the light-cone distribution scales the matched one, for instance on dividing by the
 value at zero Ioffe time. -/

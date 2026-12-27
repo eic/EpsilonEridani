@@ -492,7 +492,7 @@ theorem pairing_eq_plusFunctional_add (P : KernelForm) {φ : ℝ → ℝ}
     simpa only [mul_assoc] using hφ₁.const_mul P.plusCoeff
   have hreg : IntervalIntegrable (fun z => P.regular z * (φ z - φ 1)) volume 0 1 :=
     (hrφ.sub (hr.mul_const (φ 1))).congr fun z _ => by ring
-  rw [plusFunctional_add_left hsing hreg, plusFunctional_const_mul_left,
+  rw [plusFunctional_add_left hsing hreg, plusFunctional_const_mul_left, smul_eq_mul,
     plusFunctional_eq_sub_of_intervalIntegrable hrφ hr, pairing_def, plusOneMinus_def]
   ring
 
@@ -503,8 +503,8 @@ theorem pairing_eq_integral_of_apply_one_eq_zero (P : KernelForm) {φ : ℝ → 
     (hrφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
     (hφ₁ : IntervalIntegrable (fun z => (1 - z)⁻¹ * φ z) volume 0 1) :
     P.pairing φ = ∫ z in (0 : ℝ)..1, (P.regular z + P.plusCoeff * (1 - z)⁻¹) * φ z := by
-  simp only [pairing_def, plusOneMinus_def, plusFunctional_def, h1, sub_zero, mul_zero,
-    add_zero]
+  simp only [pairing_def, plusOneMinus_def, plusFunctional_def, smul_eq_mul, h1, sub_zero,
+    mul_zero, add_zero]
   rw [← intervalIntegral.integral_const_mul,
     ← intervalIntegral.integral_add hrφ (hφ₁.const_mul _)]
   congr 1 with z
