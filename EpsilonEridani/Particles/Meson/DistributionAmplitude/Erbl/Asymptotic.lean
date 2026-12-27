@@ -46,14 +46,22 @@ def reducedAsymptoticLp : Lp ℝ 2 μ :=
 theorem coeFn_reducedAsymptoticLp : ⇑reducedAsymptoticLp =ᵐ[μ] fun _ => 6 :=
   Lp.coeFn_const ..
 
-/-- Reinstating the weight gives the existing asymptotic distribution amplitude at every scale. -/
-theorem mul_reducedAsymptoticLp_ae_eq_asymptotic (Q2 : ℝ) :
-    (fun u => u * (1 - u) * reducedAsymptoticLp u) =ᵐ[μ] fun u => asymptotic u Q2 := by
-  have hIoc : ∀ᵐ u ∂μ, u ∈ Set.Ioc (0 : ℝ) 1 := by
-    rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity]
-    exact (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioc)
-  filter_upwards [hIoc, coeFn_reducedAsymptoticLp] with u hu h
-  rw [h, asymptotic_apply_of_mem ⟨hu.1.le, hu.2⟩]
+/-- Reinstating the weight and extending by zero outside `[0, 1]` recovers the asymptotic
+distribution amplitude Lebesgue-almost everywhere at every scale. -/
+theorem indicator_mul_reducedAsymptoticLp_ae_eq_asymptotic (Q2 : ℝ) :
+    (Set.Icc (0 : ℝ) 1).indicator (fun u => u * (1 - u) * reducedAsymptoticLp u) =ᵐ[volume]
+      fun u => asymptotic u Q2 := by
+  have hac : volume.restrict (Set.Ioo (0 : ℝ) 1) ≪ μ := by
+    rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity,
+      ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+    refine withDensity_absolutelyContinuous' (by fun_prop) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+    exact (ENNReal.ofReal_pos.2 (mul_pos hu.1 (sub_pos.2 hu.2))).ne'
+  simp only [asymptotic_apply]
+  rw [← ae_eq_restrict_iff_indicator_ae_eq measurableSet_Icc,
+    ← Measure.restrict_congr_set Ioo_ae_eq_Icc]
+  filter_upwards [hac.ae_eq coeFn_reducedAsymptoticLp] with u hu
+  rw [hu]
   ring
 
 /-- The reduced asymptotic distribution amplitude has unit integral against the weight. -/
@@ -118,6 +126,7 @@ theorem ker_generator_erblSemigroup (hcF : 0 < c.cF) :
 /-- For a positive colour factor, the asymptotic amplitude is the unique zero mode of the ERBL
 generator with unit integral. Membership in the kernel includes membership in the domain of the
 generator. -/
+@[simp↓]
 theorem mem_ker_generator_erblSemigroup_and_integral_eq_one_iff (hcF : 0 < c.cF) (g : Lp ℝ 2 μ) :
     (g ∈ (erblSemigroup c hcF.le).toStronglyContinuousSemigroup.generator.ker ∧
       (∫ u, g u ∂μ) = 1) ↔ g = reducedAsymptoticLp := by
