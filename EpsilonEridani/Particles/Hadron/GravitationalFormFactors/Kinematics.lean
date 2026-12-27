@@ -186,6 +186,10 @@ recognizes a vanishing transfer in the variable `Q²`: together with `tMom_eq_ne
 lemma Q2_eq_zero_iff : K.Q2 = 0 ↔ K.p = K.pPrime := by
   rw [← NNReal.coe_eq_zero, coe_Q2, neg_eq_zero, tMom_eq_zero_iff]
 
+/-- The invariant transfer `t` is nonzero exactly when `Q²` is nonzero. -/
+lemma tMom_ne_zero_iff_Q2_ne_zero : K.tMom ≠ 0 ↔ K.Q2 ≠ 0 :=
+  not_congr (K.tMom_eq_zero_iff.trans K.Q2_eq_zero_iff.symm)
+
 /-- The invariant mass squared of the average momentum in terms of `Q²`, `P² = M² + Q² / 4`.
 
 It is a `@[simp]` lemma at higher priority than the inherited

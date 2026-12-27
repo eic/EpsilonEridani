@@ -383,7 +383,7 @@ theorem formFactorSandwich_apply_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
 
 /-- With zero `Cbar`, the left contraction of the sandwich vanishes as a linear map. -/
 @[simp]
-theorem formFactorSandwich_zero_Cbar_apply_delta_left (A B C : ℝ) :
+theorem formFactorSandwich_apply_delta_left_zero_Cbar_eq_zero (A B C : ℝ) :
     formFactorSandwich K A B C 0 K.delta = 0 :=
   LinearMap.ext fun w => by simp
 
@@ -413,8 +413,7 @@ theorem formFactorSandwich_apply_delta_left_eq_zero_iff (hQ : K.Q2 ≠ 0) (A B C
     formFactorSandwich K A B C Cbar K.delta = 0 ↔ Cbar = 0 := by
   constructor
   · intro h
-    have ht : K.tMom ≠ 0 :=
-      fun ht => hQ (K.Q2_eq_zero_iff.mpr (K.tMom_eq_zero_iff.mp ht))
+    have ht := K.tMom_ne_zero_iff_Q2_ne_zero.mpr hQ
     have hs : formFactorSandwich K A B C Cbar K.delta K.delta = 0 := by rw [h, LinearMap.zero_apply]
     rw [formFactorSandwich_apply_delta_left, K.minkowskiProduct_delta_self_eq] at hs
     have hC : Cbar * T.mass * K.tMom = 0 := by
@@ -422,7 +421,7 @@ theorem formFactorSandwich_apply_delta_left_eq_zero_iff (hQ : K.Q2 ≠ 0) (A B C
         (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K)
     exact (mul_eq_zero.mp ((mul_eq_zero.mp hC).resolve_right ht)).resolve_right T.mass_ne_zero
   · rintro rfl
-    exact formFactorSandwich_zero_Cbar_apply_delta_left K A B C
+    exact formFactorSandwich_apply_delta_left_zero_Cbar_eq_zero K A B C
 
 /-- Off the forward direction the vertex is conserved between on-shell spinors,
 `Δ_μ ψbar' Γ^{μν} ψ = 0`, exactly when its non-conserved coefficient vanishes. -/
@@ -515,6 +514,19 @@ theorem trace_slash_mul_formFactorSandwich_of_spectator {e : Vector 3}
   push_cast
   ring
 
+/-- At nonzero transfer the unit `A` sandwich on `(P, e)` is nonzero for a non-null
+spectator `e` orthogonal to `P` and `Δ`. -/
+theorem formFactorSandwich_avgMomentum_spectator_ne_zero {e : Vector 3}
+    (hPe : ⟪K.avgMomentum, e⟫ₘ = 0) (hΔe : ⟪K.delta, e⟫ₘ = 0)
+    (he : ⟪e, e⟫ₘ ≠ 0) (hQ : K.Q2 ≠ 0) :
+    formFactorSandwich K 1 0 0 0 K.avgMomentum e ≠ 0 := by
+  intro h
+  have htrace := trace_slash_mul_formFactorSandwich_of_spectator K hPe hΔe 1 0 0 0
+  rw [h, mul_zero, trace_zero] at htrace
+  exact mul_ne_zero (mul_ne_zero K.minkowskiProduct_avgMomentum_self_pos.ne'
+    (K.tMom_ne_zero_iff_Q2_ne_zero.mpr hQ)) he
+    (by simpa only [add_zero, one_mul, ofReal_eq_zero] using htrace.symm)
+
 /-- The coefficients read off from the projections: a vanishing spin-zero decomposition
 `4 M A + t B / M = 0`, `(8 M² - 2t) Cbar = 0`, `t ≠ 0 → C = 0`, together with
 `(A + B) t = 0`, force `A = Cbar = 0`, and `B = C = 0` when `t ≠ 0`. -/
@@ -569,11 +581,9 @@ theorem forall_formFactorSandwich_eq_zero_iff_of_spectator {e : Vector 3}
         linear_combination h4
       exact (mul_eq_zero.mp h4').resolve_right
         (mul_ne_zero K.minkowskiProduct_avgMomentum_self_pos.ne' he)
-    have htQ : K.tMom ≠ 0 ↔ K.Q2 ≠ 0 := by
-      rw [K.tMom_eq_neg_Q2, neg_ne_zero, Ne, NNReal.coe_eq_zero]
     have hQ := coeff_eq_zero_of_projections T.mass_ne_zero K.tMom_nonpos hA hCbar
-      (fun h => hC (htQ.mp h)) hAB
-    exact ⟨hQ.1, hQ.2.1, fun h => hQ.2.2 (htQ.mpr h)⟩
+      (fun h => hC (K.tMom_ne_zero_iff_Q2_ne_zero.mp h)) hAB
+    exact ⟨hQ.1, hQ.2.1, fun h => hQ.2.2 (K.tMom_ne_zero_iff_Q2_ne_zero.mpr h)⟩
   · rintro ⟨rfl, rfl, hBC⟩ v w
     rw [formFactorSandwich_apply]
     by_cases hq : K.Q2 = 0

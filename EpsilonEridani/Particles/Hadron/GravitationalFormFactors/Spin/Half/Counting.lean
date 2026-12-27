@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Hadron.GravitationalFormFactors.Spin.Half.Existence
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.Algebra.CharP.Invertible
 
 /-!
 # Counting spin-half gravitational form factors
@@ -179,12 +180,11 @@ theorem finrank_conservedFormFactorSpace_of_Q2_ne_zero (hQ : K.Q2 ≠ 0) :
       exact ⟨x 0, x 1, x 2, h⟩
   have hinj : Function.Injective (conservedCoefficientMap K) := by
     intro x y h
-    have hxy := coefficientMap_injective K hQ h
+    simp only [conservedCoefficientMap_apply, LinearMap.ext_iff₂] at h
+    obtain ⟨h0, -, h12⟩ := (forall_formFactorSandwich_eq_iff K).mp h
+    obtain ⟨h1, h2⟩ := h12 hQ
     funext i
-    fin_cases i
-    · exact congrFun hxy 0
-    · exact congrFun hxy 1
-    · exact congrFun hxy 2
+    fin_cases i <;> assumption
   rw [hrange, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
 
 private def forwardCoefficientMap : (Fin 2 → ℝ) →ₗ[ℝ] Vertex :=
@@ -233,11 +233,16 @@ theorem conservedFormFactorSpace_eq_of_Q2_eq_zero (hQ : K.Q2 = 0) :
   ext X
   simp [hΔ]
 
+/-- At zero transfer the conserved on-shell space has two independent real structures. -/
+theorem finrank_conservedFormFactorSpace_of_Q2_eq_zero (hQ : K.Q2 = 0) :
+    Module.finrank ℝ (conservedFormFactorSpace K) = 2 := by
+  rw [conservedFormFactorSpace_eq_of_Q2_eq_zero K hQ, finrank_formFactorSpace_of_Q2_eq_zero K hQ]
+
 /-! ### The antisymmetric structure -/
 
 section Antisymmetric
 
-open Matrix Complex spaceTime Fermion.Dirac Fermion.Dirac.Slash
+open Complex spaceTime Fermion.Dirac Fermion.Dirac.Slash
 open ElasticKinematics Particles.OnShellPair
 
 local notation "η" => ContinuousLinearMap.toBilinForm (minkowskiProduct (d := 3))
@@ -256,15 +261,19 @@ theorem antisymmetricVertex_apply (v w : Vector 3) :
     LinearMap.compl₂_apply, LinearMap.lsmul_apply, slashLinear_apply, Complex.coe_smul,
     ContinuousLinearMap.coe_coe]
 
+/-- Exchanging the Lorentz slots negates the antisymmetric vertex. -/
+theorem antisymmetricVertex_swap (v w : Vector 3) :
+    antisymmetricVertex K w v = -antisymmetricVertex K v w := by
+  simp only [antisymmetricVertex_apply, neg_sub]
+
 /-- The antisymmetric vertex is covariant under reflections in space-like vectors. -/
 theorem diracReflection_mul_antisymmetricVertex_mul_diracReflection {e : Vector 3}
     (he : ⟪e, e⟫ₘ < 0) (v w : Vector 3) :
     diracReflection e * antisymmetricVertex (K.reflect e he) (ρ e v) (ρ e w) *
         diracReflection e = (-(⟪e, e⟫ₘ : ℂ)) • antisymmetricVertex K v w := by
-  have h (a : Vector 3) : diracReflection e * slash (ρ e a) = slash a * diracReflection e := by
-    rw [diracReflection_mul_diracSlash he.ne, LinearMap.BilinForm.reflection_reflection_apply]
   simp only [antisymmetricVertex_apply, toOnShellPair_reflect, avgMomentum_reflect,
-    minkowskiProduct_reflection_reflection, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, h,
+    minkowskiProduct_reflection_reflection, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc,
+    diracReflection_mul_diracSlash_reflection he.ne,
     mul_assoc, diracReflection_mul_self, mul_one]
   module
 
@@ -294,14 +303,10 @@ theorem vertexSandwich_antisymmetricVertex_ne_zero (hQ : K.Q2 ≠ 0) :
   intro hz
   rw [hz, LinearMap.zero_apply, LinearMap.zero_apply] at h
   have hs := (smul_eq_zero.mp h.symm).resolve_left (two_ne_zero : (2 : ℂ) ≠ 0)
-  have ht : K.tMom ≠ 0 := by rwa [K.tMom_eq_neg_Q2, neg_ne_zero, Ne, NNReal.coe_eq_zero]
-  have htrace := trace_slash_mul_formFactorSandwich_of_spectator K hPe hΔe 1 0 0 0
-  rw [hs, mul_zero, trace_zero] at htrace
-  exact mul_ne_zero (mul_ne_zero K.minkowskiProduct_avgMomentum_self_pos.ne' ht)
-    he.ne (by simpa only [add_zero, one_mul, ofReal_eq_zero] using htrace.symm)
+  exact formFactorSandwich_avgMomentum_spectator_ne_zero K hPe hΔe he.ne hQ hs
 
 /-- Symmetry of the Lorentz slots excludes the antisymmetric vertex at nonzero transfer. -/
-theorem vertexSandwich_antisymmetricVertex_not_mem_formFactorSpace (hQ : K.Q2 ≠ 0) :
+theorem vertexSandwich_antisymmetricVertex_notMem_formFactorSpace (hQ : K.Q2 ≠ 0) :
     vertexSandwich K (antisymmetricVertex K) ∉ formFactorSpace K := by
   intro h
   apply vertexSandwich_antisymmetricVertex_ne_zero K hQ
@@ -309,13 +314,10 @@ theorem vertexSandwich_antisymmetricVertex_not_mem_formFactorSpace (hQ : K.Q2 �
   intro v w
   have hneg : vertexSandwich K (antisymmetricVertex K) w v =
       -vertexSandwich K (antisymmetricVertex K) v w := by
-    simp only [vertexSandwich_apply, antisymmetricVertex_apply]
-    rw [← neg_mul, ← mul_neg, neg_sub]
+    simp only [vertexSandwich_apply, antisymmetricVertex_swap K v w, mul_neg, neg_mul]
   have hself := (apply_comm_of_mem_formFactorSpace K h v w).trans hneg
-  apply Matrix.ext
-  intro i j
-  simpa only [LinearMap.zero_apply, Matrix.zero_apply] using
-    CharZero.eq_neg_self_iff.mp (congrArg (fun M : Matrix (Fin 4) (Fin 4) ℂ => M i j) hself)
+  rw [LinearMap.zero_apply, LinearMap.zero_apply]
+  exact TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := ℂ) hself
 
 end Antisymmetric
 
