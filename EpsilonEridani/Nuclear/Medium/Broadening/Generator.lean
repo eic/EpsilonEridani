@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.Identity
 import EpsilonEridani.Mathematics.Analysis.Fourier.L2MultiplierExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.TranslationExtensions
 import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.Analysis.Semigroups.Generator.Similarity
 import TauCeti.Analysis.Semigroups.Multiplication.MeasureLp.Generator
@@ -45,8 +46,8 @@ A parton of definite transverse momentum is described by the point mass `δ₀`,
 Its evolution is treated on finite measures, through characteristic functions: the equation
 `∂ₜ ν̂ₜ(r) = -σDip(r) ν̂ₜ(r)` at every size `r` holds if and only if `νₜ` is the convolution of `ν₀`
 with the law of the momentum transfer. Here conservation of the total probability is the condition
-`σDip 0 = 0`. A model dipole cross section with `σDip 0 > 0` describes absorption as well as
-broadening.
+`σDip 0 = 0` (`forall_isProbabilityMeasure_iff_apply_zero_eq_zero`). A model dipole cross section
+with `σDip 0 > 0` describes absorption as well as broadening; the evolution equation covers it too.
 
 ## Main definitions
 
@@ -63,8 +64,6 @@ broadening.
   `mem_graph_generator_broadeningSemigroup_iff` states both as a description of its graph.
 * `mem_graph_generator_broadeningSemigroup_qhat_mul_norm_sq_div_four_iff`: in the
   harmonic-oscillator approximation the generator is `(qhat / 4) Δ`.
-* `forall_isProbabilityMeasure_iff_apply_zero_eq_zero`: probability is conserved if and only if
-  `σDip 0 = 0`.
 * `forall_hasDerivWithinAt_charFun_iff`: the evolution equation on finite measures and its unique
   solution.
 
@@ -164,7 +163,7 @@ theorem coeFn_broadeningSemigroup_of_charFun_eq (h : IsAdmissibleDipoleCrossSect
     (f : Lp ℂ 2 (volume : Measure V)) :
     broadeningSemigroup h t f =ᵐ[volume] fun p => ∫ q, f (p - q) ∂μ := by
   have heq : broadeningSemigroup h t f = ∫ q, volume.translateLp 2 (-q) f ∂μ := by
-    refine Lp.eq_of_coeFn_fourier_ae_eq ?_
+    refine (Lp.fourierTransformₗᵢ V ℂ).injective (Lp.ext ?_)
     refine (coeFn_fourier_broadeningSemigroup h t f).trans
       (.trans (.of_forall fun ξ => ?_) (Lp.coeFn_fourier_integral_translateLp μ f).symm)
     simp only [hμ, neg_mul, neg_smul, h.even _, Complex.real_smul, smul_eq_mul]
@@ -178,8 +177,10 @@ theorem broadeningSemigroup_zero (h : IsAdmissibleDipoleCrossSection (0 : V → 
     broadeningSemigroup h = ContractionSemigroup.id (Lp ℂ 2 (volume : Measure V)) := by
   refine ContractionSemigroup.ext fun t => ContinuousLinearMap.ext fun f => ?_
   rw [ContractionSemigroup.id_apply_apply]
-  refine Lp.eq_of_coeFn_fourier_ae_eq ((coeFn_fourier_broadeningSemigroup h t f).trans ?_)
-  exact .of_forall fun ξ => by simp
+  have hF : ⇑(𝓕 (broadeningSemigroup h t f) : Lp ℂ 2 (volume : Measure V)) =ᵐ[volume]
+      ⇑(𝓕 f : Lp ℂ 2 (volume : Measure V)) :=
+    (coeFn_fourier_broadeningSemigroup h t f).trans (.of_forall fun ξ => by simp)
+  exact (Lp.fourierTransformₗᵢ V ℂ).injective (Lp.ext hF)
 
 /-! ### The generator -/
 
@@ -229,10 +230,9 @@ theorem mem_graph_generator_broadeningSemigroup_iff (h : IsAdmissibleDipoleCross
   · have hf : f ∈ (broadeningSemigroup h).toStronglyContinuousSemigroup.generator.domain := by
       rw [StronglyContinuousSemigroup.generator_domain, mem_domain_broadeningSemigroup_iff]
       simpa only [Pi.neg_def, neg_neg] using ((memLp_congr_ae hg).1 (Lp.memLp _)).neg
-    refine (LinearPMap.mem_graph_iff _).2 ⟨⟨f, hf⟩, rfl, Lp.eq_of_coeFn_fourier_ae_eq ?_⟩
+    refine (LinearPMap.mem_graph_iff _).2
+      ⟨⟨f, hf⟩, rfl, (Lp.fourierTransformₗᵢ V ℂ).injective (Lp.ext ?_)⟩
     exact (coeFn_fourier_generator_broadeningSemigroup h ⟨f, hf⟩).trans hg.symm
-
-end Semigroup
 
 -- TauCeti's `TauCeti.weakLaplacianLp` is this Laplacian as an operator on `L²`. Importing its
 -- module would also import `TauCeti.Analysis.Distribution.TemperateGrowth`, whose
@@ -240,19 +240,18 @@ end Semigroup
 /-- **Broadening by multiple soft scattering is transverse diffusion.** In the harmonic-oscillator
 approximation, with dipole cross section `qhat ‖r‖² / 4`, the generator `A` of broadening is
 `qhat / 4` times the Laplacian in transverse momentum: for `f, g ∈ L²`, `f` is in the domain of `A`
-with `A f = g` if and only if `(qhat / 4) Δ f = g` as tempered distributions. -/
+with `A f = g` if and only if `(qhat / 4) Δ f = g` as tempered distributions. On the transverse
+plane this dipole cross section is admissible for every `qhat ≥ 0`
+(`isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four`). -/
 theorem mem_graph_generator_broadeningSemigroup_qhat_mul_norm_sq_div_four_iff {qhat : ℝ}
-    (hq : 0 ≤ qhat) {f g : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2)))} :
-    (f, g) ∈ (broadeningSemigroup (isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four
-      hq)).toStronglyContinuousSemigroup.generator.graph ↔
-      (qhat / 4) • Δ (f : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) =
-        (g : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) := by
-  have hm : (fun ξ : EuclideanSpace ℝ (Fin 2) =>
-      Complex.ofReal (‖ξ‖ ^ 2)).HasTemperateGrowth := by fun_prop
-  have hΔ : (qhat / 4) • Δ (f : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) =
+    (h : IsAdmissibleDipoleCrossSection fun r : V => qhat * ‖r‖ ^ 2 / 4)
+    {f g : Lp ℂ 2 (volume : Measure V)} :
+    (f, g) ∈ (broadeningSemigroup h).toStronglyContinuousSemigroup.generator.graph ↔
+      (qhat / 4) • Δ (f : 𝓢'(V, ℂ)) = (g : 𝓢'(V, ℂ)) := by
+  have hm : (fun ξ : V => Complex.ofReal (‖ξ‖ ^ 2)).HasTemperateGrowth := by fun_prop
+  have hΔ : (qhat / 4) • Δ (f : 𝓢'(V, ℂ)) =
       TemperedDistribution.fourierMultiplierCLM ℂ
-        (((-(π ^ 2 * qhat) : ℝ) : ℂ) • fun ξ : EuclideanSpace ℝ (Fin 2) =>
-          Complex.ofReal (‖ξ‖ ^ 2)) (f : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) := by
+        (((-(π ^ 2 * qhat) : ℝ) : ℂ) • fun ξ : V => Complex.ofReal (‖ξ‖ ^ 2)) (f : 𝓢'(V, ℂ)) := by
     rw [TemperedDistribution.laplacian_eq_fourierMultiplierCLM,
       TemperedDistribution.fourierMultiplierCLM_smul hm, smul_apply, Complex.coe_smul, smul_smul]
     congr 1
@@ -265,55 +264,38 @@ theorem mem_graph_generator_broadeningSemigroup_qhat_mul_norm_sq_div_four_iff {q
   push_cast
   ring
 
-/-! ### Conservation of probability and the evolution of measures -/
+end Semigroup
 
-omit [BorelSpace V] in
-/-- The total mass of a measure with characteristic function `exp (-t σDip)` is
-`exp (-t σDip 0)`, the dipole S-matrix at zero size. -/
-theorem measureReal_univ_of_charFun_eq {t : ℝ} {μ : Measure V}
-    (hμ : charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)) :
-    μ.real univ = Real.exp (-t * σDip 0) := by
-  have h0 := congrFun hμ 0
-  rw [charFun_zero] at h0
-  exact_mod_cast h0
+/-! ### The evolution of measures -/
 
-omit [BorelSpace V] in
-/-- **Broadening conserves probability if and only if the dipole cross section vanishes at zero
-size.** Here `law t` is a measure with characteristic function `exp (-t σDip)` at every path length
-`t ≥ 0`. -/
-theorem forall_isProbabilityMeasure_iff_apply_zero_eq_zero {law : ℝ → Measure V}
-    (hlaw : ∀ t : ℝ, 0 ≤ t →
-      charFun (law t) = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)) :
-    (∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (law t)) ↔ σDip 0 = 0 := by
-  refine ⟨fun h => ?_, fun h t ht => ?_⟩
-  · have := h 1 zero_le_one
-    have h1 := measureReal_univ_of_charFun_eq (hlaw 1 zero_le_one)
-    rwa [probReal_univ, eq_comm, Real.exp_eq_one_iff, neg_one_mul, neg_eq_zero] at h1
-  · rw [isProbabilityMeasure_iff_real, measureReal_univ_of_charFun_eq (hlaw t ht), h]
-    simp
-
-/-- **The evolution equation of broadening and its unique solution.** Let `law t` be the
-transverse-momentum law of a medium with dipole cross section `σDip`. A family `ν` of finite
-measures satisfies `∂ₜ ν̂ₜ(r) = -σDip(r) ν̂ₜ(r)` at every transverse size `r` and every path length
-`t ≥ 0`, with a one-sided derivative at `t = 0`, if and only if `ν t` is the convolution of the
-initial distribution `ν 0` with `law t`. For a parton of definite transverse momentum, `ν 0 = δ₀`,
-the solution is `law` itself. -/
+/-- **The evolution equation of broadening and its unique solution.** Let `law t` be a
+measure with characteristic function `exp (-t σDip)` at every path length `t ≥ 0`. Its total mass
+`exp (-t σDip 0)` need not be one, so absorption is allowed. A family `ν` of finite measures
+satisfies `∂ₜ ν̂ₜ(r) = -σDip(r) ν̂ₜ(r)` at every transverse size `r` and every path length `t ≥ 0`,
+with a one-sided derivative at `t = 0`, if and only if `ν t` is the convolution of the initial
+distribution `ν 0` with `law t`. For a parton of definite transverse momentum, `ν 0 = δ₀`, the
+solution is `law` itself. -/
 theorem forall_hasDerivWithinAt_charFun_iff [CompleteSpace V] [SecondCountableTopology V]
     {law ν : ℝ → Measure V}
-    (hlaw : ∀ t : ℝ, 0 ≤ t → IsProbabilityMeasure (law t) ∧
+    (hlaw : ∀ t : ℝ, 0 ≤ t →
       charFun (law t) = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ))
     (hν : ∀ t : ℝ, 0 ≤ t → IsFiniteMeasure (ν t)) :
     (∀ r t, 0 ≤ t →
       HasDerivWithinAt (fun s => charFun (ν s) r) (-σDip r • charFun (ν t) r) (Ici 0) t) ↔
       ∀ t : ℝ, 0 ≤ t → ν t = law t ∗ ν 0 := by
   have hν0 := hν 0 le_rfl
+  -- The mass of `law t` is `exp (-t σDip 0)`, which is not zero, so `law t` is finite.
+  have hfin (t : ℝ) (ht : 0 ≤ t) : IsFiniteMeasure (law t) := by
+    have hne : (law t).real univ ≠ 0 :=
+      measureReal_univ_of_charFun_eq (hlaw t ht) ▸ (Real.exp_pos _).ne'
+    exact ⟨(ENNReal.toReal_ne_zero.1 hne).2.lt_top⟩
   have hconv (t : ℝ) (ht : 0 ≤ t) (r : V) :
       charFun (law t ∗ ν 0) r = Real.exp (-σDip r * t) • charFun (ν 0) r := by
-    have := (hlaw t ht).1
-    rw [charFun_conv, (hlaw t ht).2, Complex.real_smul]
+    have := hfin t ht
+    rw [charFun_conv, hlaw t ht, Complex.real_smul]
     ring_nf
   refine ⟨fun h t ht => ?_, fun h r t ht => ?_⟩
-  · have := (hlaw t ht).1
+  · have := hfin t ht
     have := hν t ht
     refine Measure.ext_of_charFun (funext fun r => ?_)
     rw [hconv t ht]
