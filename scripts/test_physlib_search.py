@@ -27,6 +27,7 @@ import physlib_search_index as index  # noqa: E402
 WORKFLOW = HERE.parent / ".github/workflows/physlib-search-index.yml"
 REF = "a" * 40
 COMMIT = "c" * 40
+TAUCETI = "7" * 40
 REPOSITORY = "https://github.com/eic/EpsilonEridani"
 
 
@@ -61,7 +62,8 @@ class Index(unittest.TestCase):
 
     def manifest(self) -> pathlib.Path:
         manifest = self.dir / "lake-manifest.json"
-        manifest.write_text(json.dumps({"packages": [{"name": "Physlib", "rev": REF}]}))
+        manifest.write_text(json.dumps({"packages": [{"name": "Physlib", "rev": REF},
+                                                     {"name": "TauCeti", "rev": TAUCETI}]}))
         return manifest
 
     def test_the_physlib_plan_is_one_index_per_physlib_commit(self):
@@ -84,6 +86,32 @@ class Index(unittest.TestCase):
         # The Physlib entry is the one the physlib scope indexes, so its embeddings are reused.
         self.assertEqual(packages[0], json.loads(
             index.plan("physlib", self.manifest(), COMMIT, REPOSITORY)["registry"])["packages"][0])
+
+    def test_the_project_plan_takes_the_chosen_part_of_tauceti(self):
+        for modules, count, transitive in (("transitive", "1", True), ("direct", "3", False)):
+            plan = index.plan("project", self.manifest(), COMMIT, REPOSITORY, modules, count)
+            self.assertEqual(json.loads(plan["identity"]),
+                             {"commit": COMMIT, "physlib_ref": REF, "tauceti_ref": TAUCETI})
+            packages = json.loads(plan["registry"])["packages"]
+            # Before the project, so that a name both declare is TauCeti's.
+            self.assertEqual([package["name"] for package in packages],
+                             ["physlib", "tauceti", "epsiloneridani"])
+            self.assertEqual((packages[1]["ref"], packages[1]["used_by"]),
+                             (TAUCETI, {"packages": ["epsiloneridani"], "min_importers": int(count),
+                                        "transitive": transitive}))
+        # The physlib scope never holds it, whatever is chosen.
+        plan = index.plan("physlib", self.manifest(), COMMIT, REPOSITORY, "transitive", "1")
+        self.assertEqual(len(json.loads(plan["registry"])["packages"]), 1)
+        for modules, count in (("all", "1"), ("transitive", "0"), ("direct", "x"), ("transitive", "")):
+            with self.assertRaises(index.Refused):
+                index.plan("project", self.manifest(), COMMIT, REPOSITORY, modules, count)
+
+    def test_the_workflow_states_how_much_of_tauceti_is_indexed(self):
+        chosen = dict(line.split()[:2] for line in WORKFLOW.read_text().splitlines()
+                      if line.startswith(("  TAUCETI_MODULES:", "  TAUCETI_MIN_IMPORTERS:")))
+        plan = index.plan("project", HERE.parent / "lake-manifest.json", COMMIT, REPOSITORY,
+                          chosen["TAUCETI_MODULES:"], chosen["TAUCETI_MIN_IMPORTERS:"])
+        self.assertIn("physlib_ref", json.loads(plan["identity"]))
 
     def test_a_plan_is_refused_for_anything_but_a_scope_a_commit_and_a_github_repository(self):
         for scope, commit, repository in (("mathlib", COMMIT, REPOSITORY), ("project", "main", REPOSITORY),

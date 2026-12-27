@@ -8,8 +8,9 @@
 #   1. install LeanExplore at the commit .github/workflows/physlib-search-index.yml pins
 #      (LEAN_EXPLORE_REPOSITORY, LEAN_EXPLORE_REV), the one that built the index, into a
 #      Python environment of its own under $LEAN_EXPLORE_HOME;
-#   2. fetch the index of the Physlib commit <project-dir>/lake-manifest.json pins, check it
-#      against its published sha256 and unpack it under $PHYSLIB_SEARCH_INDEX_DIR;
+#   2. fetch the index of the Physlib commit <project-dir>/lake-manifest.json pins (with
+#      --project, the newest index of main instead), check it against its published sha256
+#      and unpack it under $PHYSLIB_SEARCH_INDEX_DIR;
 #   3. download the embedding model, at the revision that LeanExplore commit pins, to
 #      $LEAN_EXPLORE_HOME/huggingface (queries are embedded locally, on the CPU);
 #   4. print, on stdout, an MCP config ({"mcpServers": {"lean-explore": ...}}) that starts
@@ -17,12 +18,13 @@
 #
 # The server so configured makes no network requests (HF_HUB_OFFLINE) and ranks without the
 # cross-encoder (LEAN_EXPLORE_RANKING=fusion), which would need a second model and is slow
-# on a CPU. The index covers Physlib only: not Mathlib, TauCeti or the project itself.
+# on a CPU. Without --project the index covers Physlib only. Neither index covers Mathlib.
 #
-# With --project, step 2 fetches the other index the workflow publishes instead: Physlib and
-# the project's own declarations, at the newest indexed commit of main. It is not the index
-# of this checkout: it is whatever main held when it was built, with the Physlib commit main
-# pinned then, and it is replaced as main moves. So a declaration it finds may be missing
+# With --project, step 2 fetches the other index the workflow publishes instead: Physlib,
+# the project's own declarations, and the part of TauCeti that the project builds on (the
+# workflow's TAUCETI_MODULES says which), at the newest indexed commit of main. It is not the index
+# of this checkout: it is whatever main held when it was built, with the Physlib and TauCeti
+# commits main pinned then, and it is replaced as main moves. So a declaration it finds may be missing
 # from, or different in, the checkout, and one that a branch adds is not in it. Each run asks
 # the bucket for the newest, keeps it and the one before, and removes older ones.
 #

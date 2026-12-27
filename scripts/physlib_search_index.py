@@ -6,12 +6,16 @@ that publishes them and for scripts/physlib-search-setup.sh, which reads them
 There are two indices, one per scope:
 
     physlib   Physlib at the commit lake-manifest.json pins; one per Physlib commit
-    project   the same, and the project itself at a commit of main; only the newest is kept
+    project   the same, the project itself at a commit of main, and the part of the pinned
+              TauCeti that the project builds on; only the newest is kept
 
     ref MANIFEST                          the Physlib commit a lake-manifest.json pins
-    plan SCOPE MANIFEST COMMIT REPOSITORY what the workflow builds for a scope, as key=value
+    plan SCOPE MANIFEST COMMIT REPOSITORY TAUCETI_MODULES TAUCETI_MIN_IMPORTERS
+                                          what the workflow builds for a scope, as key=value
                                           lines for $GITHUB_OUTPUT: the object's name, the
-                                          registry and the fields that identify the index
+                                          registry and the fields that identify the index.
+                                          The last two say how much of TauCeti the project
+                                          scope takes (see tauceti_package)
     same DESCRIPTION IDENTITY             exit status 0 when a published DESCRIPTION is of the
                                           index that IDENTITY (the plan's JSON) names, else 4
     commit DESCRIPTION                    the project commit a description of scope project names
@@ -51,18 +55,48 @@ class Refused(Exception):
     pass
 
 
-def physlib_ref(manifest: pathlib.Path) -> str:
+def pinned(manifest: pathlib.Path, name: str) -> str:
     try:
         packages = json.loads(manifest.read_text(encoding="utf-8"))["packages"]
-        found = [package["rev"] for package in packages if package["name"] == "Physlib"]
+        found = [package["rev"] for package in packages if package["name"] == name]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise Refused(f"{manifest}: not a readable Lake manifest: {error!r}") from error
     if len(found) != 1 or not isinstance(found[0], str) or not COMMIT.match(found[0]):
-        raise Refused(f"{manifest}: no single Physlib package pinned to a full commit")
+        raise Refused(f"{manifest}: no single {name} package pinned to a full commit")
     return found[0]
 
 
-def plan(scope: str, manifest: pathlib.Path, commit: str, repository: str) -> dict[str, str]:
+def physlib_ref(manifest: pathlib.Path) -> str:
+    return pinned(manifest, "Physlib")
+
+
+def tauceti_package(ref: str, modules: str, min_importers: str) -> dict | None:
+    """The registry entry for the part of TauCeti that the project builds on.
+
+    TauCeti is far too large to index whole. With D its modules that a file of the project
+    imports itself, the entry takes D and every module that at least `min_importers` modules
+    of D import: through other TauCeti modules too when `modules` is "transitive" (with 1,
+    everything the project's build reads of TauCeti), themselves only when it is "direct".
+    "none" leaves TauCeti out.
+    """
+    if modules == "none":
+        return None
+    if modules not in ("transitive", "direct") or not re.fullmatch(r"[1-9][0-9]{0,3}", min_importers):
+        raise Refused(f"TauCeti modules {modules!r} with {min_importers!r} importers: expected "
+                      "transitive, direct or none, and a positive number")
+    return {
+        "name": "tauceti",
+        "repo": "https://github.com/TauCetiProject/TauCeti",
+        "ref": ref,
+        "licence": "Apache-2.0",
+        "module_prefixes": ["TauCeti"],
+        "used_by": {"packages": ["epsiloneridani"], "min_importers": int(min_importers),
+                    "transitive": modules == "transitive"},
+    }
+
+
+def plan(scope: str, manifest: pathlib.Path, commit: str, repository: str,
+         tauceti_modules: str = "none", tauceti_min_importers: str = "1") -> dict[str, str]:
     """What the workflow builds for `scope` at `commit` of the project at `repository`."""
     if scope not in IDENTITY:
         raise Refused(f"{scope!r} is not a scope ({', '.join(IDENTITY)})")
@@ -79,7 +113,15 @@ def plan(scope: str, manifest: pathlib.Path, commit: str, repository: str) -> di
         "module_prefixes": ["Physlib", "PhyslibAlpha", "QuantumInfo"],
     }]
     identity = {"physlib_ref": ref}
+    subject = f"Physlib {ref}"
     if scope == "project":
+        subject = f"the project at {commit} with {subject}"
+        tauceti_ref = pinned(manifest, "TauCeti")
+        # Before the project: a name that both declare is TauCeti's.
+        if tauceti := tauceti_package(tauceti_ref, tauceti_modules, tauceti_min_importers):
+            packages.append(tauceti)
+            identity["tauceti_ref"] = tauceti_ref
+            subject += f" and TauCeti {tauceti_ref}"
         packages.append({
             "name": "epsiloneridani",
             "repo": repository,
@@ -91,7 +133,7 @@ def plan(scope: str, manifest: pathlib.Path, commit: str, repository: str) -> di
         identity = {"commit": commit} | identity
     return {
         "name": PROJECT_OBJECT if scope == "project" else ref,
-        "subject": f"the project at {commit} with Physlib {ref}" if scope == "project" else f"Physlib {ref}",
+        "subject": subject,
         "identity": json.dumps(identity, sort_keys=True),
         "registry": json.dumps({"version": 1, "packages": packages}, sort_keys=True),
     }
@@ -178,8 +220,8 @@ def main(argv: list[str]) -> int:
     try:
         if len(argv) == 3 and argv[1] == "ref":
             print(physlib_ref(pathlib.Path(argv[2])))
-        elif len(argv) == 6 and argv[1] == "plan":
-            for key, value in plan(argv[2], pathlib.Path(argv[3]), argv[4], argv[5]).items():
+        elif len(argv) == 8 and argv[1] == "plan":
+            for key, value in plan(argv[2], pathlib.Path(argv[3]), *argv[4:8]).items():
                 print(f"{key}={value}")
         elif len(argv) == 4 and argv[1] == "same":
             return 0 if same(pathlib.Path(argv[2]), argv[3]) else 4

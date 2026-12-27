@@ -31,7 +31,8 @@ name: physlib-search-index
 # Dormant unless the repository variable PROJECT_SEARCH_INDEX is 'true'. Only the newest is
 # kept, under <artifact endpoint>/eic/lean-explore/project-index/:
 #   main.tar.gz               the index
-#   main.json                 {"commit", "physlib_ref", "sha256", "size"} of that index
+#   main.json                 {"commit", "physlib_ref", "tauceti_ref", "sha256", "size"} of it
+# It also holds the part of the pinned TauCeti that the project builds on: see TAUCETI_MODULES.
 # scripts/physlib_search_index.py says what each scope holds and how its objects are named.
 
 on:
@@ -72,16 +73,25 @@ concurrency:
 env:
   # The LeanExplore commit that builds the index. A consumer reads the index with the same one.
   LEAN_EXPLORE_REPOSITORY: https://github.com/eic/lean-explore.git
-  LEAN_EXPLORE_REV: 6c2a877a6bd0775c804720909c1f6522ff28d5b3
+  LEAN_EXPLORE_REV: 5a456ac607ca3d99866ef563fb369c78cbb110b6
   BUCKET_PREFIX: eic/lean-explore/physlib-index
   PROJECT_BUCKET_PREFIX: eic/lean-explore/project-index
+  # How much of TauCeti the project scope indexes. Always the modules that a file of the
+  # project imports itself, and those that at least TAUCETI_MIN_IMPORTERS of them import:
+  # through other TauCeti modules too (transitive) or themselves only (direct). With
+  # transitive and 1 that is every TauCeti module the project's build reads. `none` leaves
+  # TauCeti out. docs/cache-infrastructure.md has the sizes.
+  TAUCETI_MODULES: transitive
+  TAUCETI_MIN_IMPORTERS: 1
   SCOPE: ${{ inputs.scope || 'physlib' }}
 
 jobs:
   resolve:
+    # The project's index is named after main, so it is built from main only.
     if: >-
       ${{ (inputs.scope || 'physlib') == 'physlib' && vars.PHYSLIB_SEARCH_INDEX == 'true'
-          || inputs.scope == 'project' && vars.PROJECT_SEARCH_INDEX == 'true' }}
+          || inputs.scope == 'project' && vars.PROJECT_SEARCH_INDEX == 'true'
+             && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -110,7 +120,7 @@ jobs:
           set -euo pipefail
           # The reader of an index (scripts/physlib-search-setup.sh) names it the same way.
           python3 scripts/physlib_search_index.py plan "$SCOPE" lake-manifest.json "$GITHUB_SHA" \
-            "$REPOSITORY" > plan
+            "$REPOSITORY" "$TAUCETI_MODULES" "$TAUCETI_MIN_IMPORTERS" > plan
           cat plan >> "$GITHUB_OUTPUT"
           value() { sed -n "s/^$1=//p" plan; }
           name="$(value name)"; subject="$(value subject)"
@@ -230,6 +240,8 @@ jobs:
           if [ "$SCOPE" = project ] && restore "$PROJECT_BUCKET_PREFIX" main.json; then exit 0; fi
           restore "$BUCKET_PREFIX" latest.json || true
 
+      # Every package of the registry is read from its sources. For such packages
+      # --run-doc-gen4 only fetches the sources: doc-gen4 is not run and nothing is built.
       - name: Parse
         run: |
           python -m lean_explore.extract --registry registry.json \
