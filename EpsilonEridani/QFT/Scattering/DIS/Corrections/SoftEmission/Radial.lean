@@ -298,6 +298,20 @@ theorem tendsto_softRadialIntegral_sub_log {A : ℝ → ℝ} {K : ℝ≥0} {ω�
   filter_upwards [ht.eventually (eventually_ge_atTop (1 : ℝ))] with lam hlam
   exact (softRadialIntegral_sub_log_eq_integral hA.continuousOn hlam).symm
 
+/-- A virtual correction `V` whose infrared logarithm is opposite to that of `c` times the soft-real
+integral has a finite sum with it. The limit depends on the soft cutoff through the logarithm
+of `ω₀`. -/
+theorem tendsto_add_softRadialIntegral_of_tendsto_add_log {A V : ℝ → ℝ} {K : ℝ≥0} {c F ω₀ : ℝ}
+    (hA : LipschitzOnWith K A (Icc 0 1))
+    (hV : Tendsto (fun lam => V lam + c * A 1 * Real.log lam⁻¹) (𝓝[>] 0) (𝓝 F)) (hω : 0 < ω₀) :
+    Tendsto (fun lam => V lam + c * softRadialIntegral A lam ω₀) (𝓝[>] 0)
+      (𝓝 (F + c * (softRadialRemainder A + A 1 * Real.log ω₀))) := by
+  refine (hV.add (((tendsto_softRadialIntegral_sub_log hA hω).add_const
+    (A 1 * Real.log ω₀)).const_mul c)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
+  rw [Real.log_div hω.ne' hlam.ne', Real.log_inv]
+  ring
+
 /-- A positive null angular coefficient gives a divergent soft-real integral as the
 photon mass tends to zero at fixed positive cutoff. -/
 theorem tendsto_softRadialIntegral_nhdsGT_zero_atTop {A : ℝ → ℝ} {K : ℝ≥0} {ω₀ : ℝ}

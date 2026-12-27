@@ -60,6 +60,19 @@ theorem invariantRelativeSpeed_comm (p q : Lorentz.Vector d) :
     invariantRelativeSpeed (Λ • p) (Λ • q) = invariantRelativeSpeed p q := by
   simp only [invariantRelativeSpeed_def, minkowskiProduct_invariant]
 
+/-- Rescaling the second momentum by a nonzero factor preserves the relative speed. -/
+@[simp] theorem invariantRelativeSpeed_smul_right {c : ℝ} (hc : c ≠ 0) (p q : Lorentz.Vector d) :
+    invariantRelativeSpeed p (c • q) = invariantRelativeSpeed p q := by
+  have hpq : ⟪p, c • q⟫ₘ = c * ⟪p, q⟫ₘ := by rw [map_smul, smul_eq_mul]
+  rw [invariantRelativeSpeed_def, invariantRelativeSpeed_def, hpq, minkowskiProduct_smul_self,
+    mul_pow, mul_left_comm, mul_div_mul_left _ _ (pow_ne_zero 2 hc)]
+
+/-- Rescaling the first momentum by a nonzero factor preserves the relative speed. -/
+@[simp] theorem invariantRelativeSpeed_smul_left {c : ℝ} (hc : c ≠ 0) (p q : Lorentz.Vector d) :
+    invariantRelativeSpeed (c • p) q = invariantRelativeSpeed p q := by
+  rw [invariantRelativeSpeed_comm, invariantRelativeSpeed_smul_right hc,
+    invariantRelativeSpeed_comm]
+
 /-- For timelike momenta with strictly positive relative speed, that speed belongs to `(0, 1)`.
 The strict inequality of Minkowski products excludes vanishing relative velocity. -/
 theorem invariantRelativeSpeed_mem_Ioo {p q : Lorentz.Vector d}
