@@ -46,6 +46,9 @@ what makes the second momentum identity hold.
 
 ## Main results
 
+* `pqq_plusCoeff_mul_inv_add_regular`, `integral_pqq_regular`: off `z = 1` the singular and
+  regular parts of `P_qq` add up to `C_F (1 + z²)/(1 - z)`, and its delta coefficient is minus the
+  integral of its regular part.
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
 * `forall_pairing_eq_pqq_iff`: up to the almost-everywhere class of its regular
   part, `P_qq` is the only kernel in normal form with a locally integrable regular part that acts
@@ -427,6 +430,25 @@ theorem mellinDis_pgg_regular {N : ℂ} (hN : 1 < N.re) :
 
 end Mellin
 
+/-- The unregularised kernel `C_F (1 + z²)/(1 - z)` of `P_qq` splits, off `z = 1`, into the singular
+term `2 C_F / (1 - z)` and the regular part `-C_F (1 + z)`. -/
+theorem pqq_plusCoeff_mul_inv_add_regular {z : ℝ} (hz : z ≠ 1) :
+    (pqq c).plusCoeff * (1 - z)⁻¹ + (pqq c).regular z = c.cF * ((1 + z ^ 2) / (1 - z)) := by
+  have h1z : 1 - z ≠ 0 := sub_ne_zero.2 hz.symm
+  simp only [pqq_plusCoeff, pqq_regular]
+  field_simp
+  ring
+
+/-- The delta coefficient `(3/2) C_F` of `P_qq` is minus the integral of its regular part
+`-C_F (1 + z)`, which is what makes `P_qq` a pure plus distribution (`pairing_pqq`). -/
+theorem integral_pqq_regular : ∫ z in (0 : ℝ)..1, (pqq c).regular z = -(pqq c).deltaCoeff := by
+  have h : ∫ z in (0 : ℝ)..1, (1 + z) = 3 / 2 := by
+    rw [intervalIntegral.integral_add (intervalIntegrable_const (c := (1 : ℝ)))
+      intervalIntegral.intervalIntegrable_id]
+    norm_num
+  simp only [pqq_deltaCoeff, pqq_regular, intervalIntegral.integral_const_mul, h]
+  ring
+
 /-- **`P_qq` is `C_F [(1 + z²)/(1 - z)]₊`.** The normal form of `P_qq` pairs with a test
 function `φ` as the plus functional of `C_F (1 + z²)/(1 - z)`, for every `φ` whose pairing with
 `[1/(1-z)]₊` converges; such a `φ` is integrable on `[0, 1]` by
@@ -438,24 +460,12 @@ theorem pairing_pqq {φ : ℝ → ℝ}
   have hrφ := intervalIntegrable_pqq_regular_mul c hφ
   have hr : IntervalIntegrable (pqq c).regular volume 0 1 :=
     (by fun_prop : Continuous fun z : ℝ => -c.cF * (1 + z)).intervalIntegrable 0 1
-  -- Off `z = 1`, `2 C_F / (1 - z) - C_F (1 + z) = C_F (1 + z²)/(1 - z)`.
   have hK : (fun z => (pqq c).plusCoeff * (1 - z)⁻¹ + (pqq c).regular z) =ᵐ[volume.restrict
       (Set.Ioc 0 1)] fun z => c.cF * ((1 + z ^ 2) / (1 - z)) := by
     filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-    have h1z : (1 : ℝ) - z ≠ 0 := sub_ne_zero.2 (Ne.symm hz)
-    simp only [pqq_plusCoeff, pqq_regular]
-    field_simp
-    ring
-  -- The delta coefficient `(3/2) C_F` cancels against `∫₀¹ -C_F (1 + z) dz = -(3/2) C_F`.
-  have h32 : ∫ z in (0 : ℝ)..1, (1 + z) = 3 / 2 := by
-    rw [intervalIntegral.integral_add (intervalIntegrable_const (c := (1 : ℝ)))
-      intervalIntegral.intervalIntegrable_id]
-    norm_num
-  have hd : (pqq c).deltaCoeff + ∫ z in (0 : ℝ)..1, (pqq c).regular z = 0 := by
-    simp only [pqq_deltaCoeff, pqq_regular, intervalIntegral.integral_const_mul, h32]
-    ring
+    exact pqq_plusCoeff_mul_inv_add_regular c hz
   rw [(pqq c).pairing_eq_plusFunctional_add hφ₁ hrφ hr, plusFunctional_congr_ae_left φ hK,
-    plusFunctional_const_mul_left, hd, zero_mul, add_zero]
+    plusFunctional_const_mul_left, integral_pqq_regular, add_neg_cancel, zero_mul, add_zero]
 
 /-- **The normal form of `C_F [(1 + z²)/(1 - z)]₊` is `P_qq`.** A kernel in normal form whose
 regular part is locally integrable on `(0, 1]` acts on the test functions on `(0, ∞)` as

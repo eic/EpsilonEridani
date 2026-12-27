@@ -63,6 +63,8 @@ the real index `N` decreases to `1`.
   `gammaGG_eq_complexMoment`: the complex moments of the four kernels on their convergence
   half-planes, as computed from the regular, plus and delta parts.
 * `gammaQGSinglet_eq_complexMoment`: the complex moment of the singlet-normalised kernel.
+* `integral_pqq_mul_cpow_sub_one_sub_one`: `γ_qq(N)` for `Re N > 0` as the moment of the plus
+  distribution `C_F [(1 + z²) / (1 - z)]₊`.
 * `gammaQQ_ofReal_eq_moment`, `gammaGG_ofReal_eq_moment`: the continuations agree with the kernel
   moments on the real half-lines `N > 0` and `N > 1`, and `gammaQQ_natCast_eq_moment`,
   `gammaGG_natCast_eq_moment` at the natural indices `N ≥ 1` and `N ≥ 2`.
@@ -185,6 +187,20 @@ theorem gammaQQ_eq_complexMoment {N : ℂ} (hN : 0 < N.re) :
   push_cast
   field_simp
   ring
+
+/-- For `Re N > 0` the moment `∫₀¹ C_F (1 + z²) / (1 - z) (z ^ (N - 1) - 1) dz` of `P_qq`, written
+as the plus distribution `C_F [(1 + z²) / (1 - z)]₊` (`pairing_pqq`), is `γ_qq(N)`. -/
+theorem integral_pqq_mul_cpow_sub_one_sub_one {N : ℂ} (hN : 0 < N.re) :
+    ∫ z in (0 : ℝ)..1, ((c.cF * ((1 + z ^ 2) / (1 - z)) : ℝ) : ℂ) * ((z : ℂ) ^ (N - 1) - 1) =
+      gammaQQ c N := by
+  have hr : IntervalIntegrable (pqq c).regular MeasureTheory.volume 0 1 :=
+    Continuous.intervalIntegrable (by simp only [pqq_regular]; fun_prop) 0 1
+  rw [gammaQQ_eq_complexMoment c hN, KernelForm.complexMoment_eq_integral_add _ hr
+    (mellinDisConvergent_pqq_regular c hN) hN, integral_pqq_regular, add_neg_cancel, ofReal_zero,
+    add_zero]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (1 : ℝ)] with z hz _
+  rw [pqq_plusCoeff_mul_inv_add_regular c hz]
 
 /-- The quark-in-gluon anomalous dimension per flavour is the moment of `P_qg` on
 `0 < Re N`. -/

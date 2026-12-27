@@ -49,6 +49,10 @@ transforms agree, and converge at the same indices. For a density supported in `
 * `mellinDisConvergent_of_isBigO_rpow`, `mellinDis_differentiableAt_of_isBigO_rpow`,
   `mellinDis_differentiableOn_of_isBigO_rpow`: if `f` is locally integrable on `(0, 1]` and
   `f x = O(x ^ (-b))` as `x → 0⁺`, the transform converges and is holomorphic on `b < Re N`.
+* `mellinDisConvergent_of_rpow_neg_mul_of_isBounded`,
+  `mellinDisConvergent_of_rpow_neg_mul_lipschitzOnWith`: in particular the transform of
+  `x ^ (-α) g x` converges for `α < Re N` when `g` is measurable and bounded, or Lipschitz, on
+  `(0, 1]`.
 * `mellinDis_rpow`, `mellinDisConvergent_rpow_iff`: `x ^ a` has the transform `1 / (N + a)`, and
   converges exactly on `0 < Re N + a`; with `a = -b` this shows the half-plane above is maximal.
 
@@ -244,6 +248,35 @@ theorem mellinDisConvergent_of_isBigO_rpow (hf : LocallyIntegrableOn f (Ioc 0 1)
     mellinConvergent_of_isBigO_rpow (locallyIntegrableOn_indicator_ofReal hf)
       (indicator_Ioc_isBigO_atTop 0 1 _ _) (lt_add_one N.re)
       ((Complex.isBigO_ofReal_left.mpr hb).indicator_Ioc_nhdsGT one_pos) hN
+
+/-- The Mellin transform of a density `f x = x ^ (-α) g x` on `(0, 1]`, with `g` measurable and
+bounded on `(0, 1]`, converges for `α < Re N`. -/
+theorem mellinDisConvergent_of_rpow_neg_mul_of_isBounded {g : ℝ → ℝ} {α : ℝ}
+    (hg : AEStronglyMeasurable g (volume.restrict (Ioc 0 1)))
+    (hgb : Bornology.IsBounded (g '' Ioc 0 1))
+    (hfg : EqOn f (fun x => x ^ (-α) * g x) (Ioc 0 1)) {N : ℂ} (hN : α < N.re) :
+    MellinDisConvergent f N := by
+  obtain ⟨C, hC⟩ := hgb.exists_norm_le
+  have hpow : IntegrableOn (fun x : ℝ => x ^ (N.re - 1 - α)) (Ioc 0 1) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+      (intervalIntegral.intervalIntegrable_rpow' (by linarith))
+  have hf : EqOn (fun x => x ^ (N.re - 1 - α) * g x) (fun x => x ^ (N.re - 1) * f x) (Ioc 0 1) :=
+    fun x hx => by simp only [hfg hx, sub_eq_add_neg _ α, Real.rpow_add hx.1, mul_assoc]
+  refine mellinDisConvergent_iff_integrableOn_rpow_mul.2
+    (IntegrableOn.congr_fun ?_ hf measurableSet_Ioc)
+  refine hpow.mul_bdd (c := C) hg ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+  exact hC _ (mem_image_of_mem g hx)
+
+/-- The Mellin transform of a density `f x = x ^ (-α) g x` on `(0, 1]`, with `g` Lipschitz on
+`(0, 1]`, converges for `α < Re N`. -/
+theorem mellinDisConvergent_of_rpow_neg_mul_lipschitzOnWith {g : ℝ → ℝ} {α : ℝ} {L : NNReal}
+    (hg : LipschitzOnWith L g (Ioc 0 1)) (hfg : EqOn f (fun x => x ^ (-α) * g x) (Ioc 0 1)) {N : ℂ}
+    (hN : α < N.re) : MellinDisConvergent f N := by
+  obtain ⟨G, hG, hgG⟩ := hg.extend_real
+  exact mellinDisConvergent_of_rpow_neg_mul_of_isBounded
+    (hg.continuousOn.aestronglyMeasurable measurableSet_Ioc)
+    (hgG.image_eq ▸ hG.isBounded_image (Metric.isBounded_Ioc 0 1)) hfg hN
 
 /-- **Holomorphy from the small-`x` bound.** Under the hypotheses of
 `mellinDisConvergent_of_isBigO_rpow`, `mellinDis f` is complex differentiable at every `N` with

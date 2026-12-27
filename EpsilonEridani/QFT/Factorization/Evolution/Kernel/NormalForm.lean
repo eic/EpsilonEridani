@@ -88,6 +88,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
   integrability required by `CoefficientFunctional.mellinDis_convolve_plusOneMinus`.
 * `KernelForm.complexMoment_eq_sub_complexHarmonic_add`: for `Re N > 0` the plus part contributes
   `-p S₁(N - 1)`, with `S₁` the continued harmonic sum.
+* `KernelForm.complexMoment_eq_integral_add`: for `Re N > 0` and an integrable regular part the
+  moment is that of `[p / (1 - z) + r z]₊` plus `d + ∫₀¹ r z dz`.
 * `KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne`: the pairing is the
   coefficient functional `ofRegular r + p • plusOneMinus + deltaAtOne d` of
   `EpsilonEridani.QFT.Factorization.Convolution.Functional`.
@@ -390,6 +392,36 @@ theorem complexMoment_eq_sub_complexHarmonic_add (P : KernelForm) {N : ℂ} (hN 
       Convolution.mellinDis P.regular N - P.plusCoeff * complexHarmonic (N - 1) +
         P.deltaCoeff := by
   rw [complexMoment_def, integral_cpow_sub_one_sub_one_div_one_sub hN]
+  ring
+
+/-- **The complex moment under a single plus prescription.** For a kernel whose regular part `r` is
+integrable on `[0, 1]`, and at an index with `Re N > 0` at which the Mellin transform of `r`
+converges, the regular part can be moved under the plus prescription: the moment is that of
+`[p / (1 - z) + r z]₊` plus the coefficient `d + ∫₀¹ r z dz` of `δ(1 - z)`. -/
+theorem complexMoment_eq_integral_add (P : KernelForm) {N : ℂ}
+    (hr : IntervalIntegrable P.regular volume 0 1)
+    (hrN : Convolution.MellinDisConvergent P.regular N) (hN : 0 < N.re) :
+    P.complexMoment N =
+      (∫ z in (0 : ℝ)..1, ((P.plusCoeff * (1 - z)⁻¹ + P.regular z : ℝ) : ℂ) *
+        ((z : ℂ) ^ (N - 1) - 1)) +
+      ((P.deltaCoeff + ∫ z in (0 : ℝ)..1, P.regular z : ℝ) : ℂ) := by
+  have h1 : IntervalIntegrable (fun z : ℝ => (z : ℂ) ^ (N - 1) * (P.regular z : ℂ)) volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hrN
+  have h2 : IntervalIntegrable (fun z : ℝ => (P.plusCoeff : ℂ) *
+      (((z : ℂ) ^ (N - 1) - 1) / (1 - z))) volume 0 1 :=
+    ((intervalIntegrable_one_sub_cpow_div_one_sub (s := N - 1) (by simpa using hN)).neg.congr
+      fun z _ => by simp only [Pi.neg_apply]; ring).const_mul _
+  have h3 : IntervalIntegrable (fun z : ℝ => (P.regular z : ℂ)) volume 0 1 :=
+    ⟨hr.1.ofReal, hr.2.ofReal⟩
+  have h : ∫ z in (0 : ℝ)..1, ((P.plusCoeff * (1 - z)⁻¹ + P.regular z : ℝ) : ℂ) *
+        ((z : ℂ) ^ (N - 1) - 1) =
+      ∫ z in (0 : ℝ)..1, ((z : ℂ) ^ (N - 1) * (P.regular z : ℂ) +
+        (P.plusCoeff : ℂ) * (((z : ℂ) ^ (N - 1) - 1) / (1 - z)) - (P.regular z : ℂ)) :=
+    intervalIntegral.integral_congr fun z _ => by push_cast; ring
+  rw [h, intervalIntegral.integral_sub (h1.add h2) h3, intervalIntegral.integral_add h1 h2,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal, complexMoment_def,
+    Convolution.mellinDis_def, ← intervalIntegral.integral_of_le zero_le_one]
+  push_cast
   ring
 
 /-- **The convolution theorem for kernels in normal form.** At an index `N` at which the Mellin
