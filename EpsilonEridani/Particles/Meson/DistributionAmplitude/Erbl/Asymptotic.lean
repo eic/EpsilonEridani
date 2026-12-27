@@ -13,13 +13,13 @@ import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.EigenbasisEx
 
 In the reduced-amplitude space `L²(u (1 - u) du)`, the constant function `6` represents the
 unit-integral amplitude `6 u (1 - u)`. It spans the kernel of the ERBL generator when the
-colour factor is positive. The gap between the zeroth and first anomalous dimensions gives
-an exponential bound on the distance to the stationary amplitude of the same integral.
+colour factor is positive, which makes it the unique stationary amplitude with unit integral.
+The gap between the zeroth and first anomalous dimensions gives an exponential bound on the
+distance to the stationary amplitude of the same integral.
 
 The asymptotic form of the amplitude follows the leading-order treatment of
 Efremov and Radyushkin, Phys. Lett. B **94** (1980) 245, and
-Lepage and Brodsky, Phys. Rev. D **22** (1980) 2157. The kernel computation uses TauCeti's
-`HilbertBasis.ker_diagonalPMap_eq_span`.
+Lepage and Brodsky, Phys. Rev. D **22** (1980) 2157.
 -/
 
 public section
@@ -85,6 +85,21 @@ end DistributionAmplitude
 
 open DistributionAmplitude (reducedAsymptoticLp reducedAsymptoticLp_eq_smul_basis_zero)
 
+private theorem integral_add_lp (f g : Lp ℝ 2 μ) :
+    ∫ u, (f + g) u ∂μ = (∫ u, f u ∂μ) + ∫ u, g u ∂μ := by
+  rw [integral_congr_ae (Lp.coeFn_add f g)]
+  exact integral_add ((Lp.memLp f).integrable (by norm_num)) ((Lp.memLp g).integrable (by norm_num))
+
+private theorem integral_sub_lp (f g : Lp ℝ 2 μ) :
+    ∫ u, (f - g) u ∂μ = (∫ u, f u ∂μ) - ∫ u, g u ∂μ := by
+  rw [integral_congr_ae (Lp.coeFn_sub f g)]
+  exact integral_sub ((Lp.memLp f).integrable (by norm_num)) ((Lp.memLp g).integrable (by norm_num))
+
+private theorem integral_smul_lp (a : ℝ) (g : Lp ℝ 2 μ) :
+    ∫ u, (a • g) u ∂μ = a * ∫ u, g u ∂μ := by
+  rw [integral_congr_ae (Lp.coeFn_smul a g)]
+  exact integral_smul a (⇑g)
+
 variable (c : ColorFactors) (hc : 0 ≤ c.cF)
 
 /-- The asymptotic amplitude is stationary under ERBL evolution. -/
@@ -106,6 +121,7 @@ theorem ker_generator_erblSemigroup (hcF : 0 < c.cF) :
     | zero => simp
     | succ n => simp [(erblAnomalousDimension_add_one_pos hcF n).ne']
   have hfinite : {n | -erblAnomalousDimension c n = 0}.Finite := hzeros ▸ Set.finite_singleton 0
+  -- TauCeti identifies the kernel of the diagonal generator with the span of its zero modes.
   rw [generator_erblSemigroup, HilbertBasis.ker_diagonalPMap_eq_span B _ hfinite, hzeros,
     Set.image_singleton, reducedAsymptoticLp_eq_smul_basis_zero, Submodule.span_singleton_smul_eq]
   exact isUnit_iff_ne_zero.mpr (by positivity)
@@ -119,10 +135,7 @@ theorem mem_ker_generator_erblSemigroup_and_integral_eq_one_iff (hcF : 0 < c.cF)
   rw [ker_generator_erblSemigroup c hcF, Submodule.mem_span_singleton]
   constructor
   · rintro ⟨⟨a, rfl⟩, ha⟩
-    rw [integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
-      map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm (Real.sqrt 6)⁻¹ a,
-      ← integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
-      DistributionAmplitude.integral_reducedAsymptoticLp, mul_one] at ha
+    rw [integral_smul_lp, DistributionAmplitude.integral_reducedAsymptoticLp, mul_one] at ha
     simp [ha]
   · rintro rfl
     exact ⟨⟨1, one_smul _ _⟩, DistributionAmplitude.integral_reducedAsymptoticLp⟩
@@ -153,12 +166,8 @@ theorem norm_erblSemigroup_sub_integral_smul_reducedAsymptoticLp_le
   have ha : erblSemigroup c hc τ a = a := by
     simp [a, map_smul]
   have hga : ∫ u, (g - a) u ∂μ = 0 := by
-    rw [integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero]
-    simp only [a, map_sub, map_smul, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul, mul_sub, mul_left_comm (Real.sqrt 6)⁻¹ (∫ u, g u ∂μ)]
-    rw [← integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
-      ← integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero]
-    simp
+    simp only [a, integral_sub_lp, integral_smul_lp,
+      DistributionAmplitude.integral_reducedAsymptoticLp, mul_one, sub_self]
   simpa only [map_sub, ha, a] using norm_erblSemigroup_le_of_integral_eq_zero c hc τ (g - a) hga
 
 /-- When the colour factor is positive, every ERBL orbit converges in the weighted norm to the
@@ -204,12 +213,7 @@ theorem
     Tendsto (fun τ : ℝ≥0 => erblSemigroup c hcF.le τ (reducedAsymptoticLp + a • B n)) atTop
       (𝓝 reducedAsymptoticLp) := by
   apply tendsto_erblSemigroup_of_integral_eq_one c hcF
-  rw [integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
-    map_add, FunLike.coe_add, Pi.add_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-    mul_add, mul_left_comm (Real.sqrt 6)⁻¹ a,
-    ← integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
-    ← integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero]
-  rw [integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis]
-  simp [hn]
+  simp only [integral_add_lp, integral_smul_lp, DistributionAmplitude.integral_reducedAsymptoticLp,
+    integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis, ite_eq_right hn, mul_zero, add_zero]
 
 end EpsilonEridani.Particles.Meson
