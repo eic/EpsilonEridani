@@ -297,15 +297,17 @@ bash scripts/loogle-setup.sh . > loogle-mcp.json   # exit 3: no index published 
 ```
 
 - It builds Loogle at the workflow's `LOOGLE_REV` with the project's toolchain (once per
-  commit and toolchain, under `~/.cache/epsiloneridani/loogle`), fetches the index with
+  commit and toolchain, under `~/.cache/epsiloneridani/loogle`, with
+  `scripts/loogle-build.sh`, which the workflow also builds with), fetches the index with
   `scripts/loogle-index-get.sh`, and prints an [MCP](https://modelcontextprotocol.io) config.
 - The config starts `scripts/loogle_mcp.py`, a server with one tool, `loogle`, that keeps
   one Loogle process running over the index. It needs only Python 3 and makes no network
   requests.
 - All paths in the config are absolute, including this checkout's. Run the script again
-  after a toolchain or Mathlib bump: Loogle and the index are then rebuilt and refetched, and
-  the config names the new files. A server started on a stale index reports that on the
-  first query instead of answering.
+  after a Mathlib or toolchain bump, or a change of the workflow's `LOOGLE_REV`. The index is
+  then refetched; Loogle is rebuilt only when the toolchain or `LOOGLE_REV` changed (a
+  Mathlib-only bump reuses the build). The config names the new files. A server started on a
+  stale index reports that on the first query instead of answering.
 - The first query waits for Loogle to load the oleans: seconds when they are in the page
   cache, minutes when they are read cold from disk (233 s was measured once). Loogle maps
   about 6 GB of oleans while it runs.

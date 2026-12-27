@@ -147,6 +147,8 @@ class Setup(unittest.TestCase):
         self.setup = root / "repo/scripts/loogle-setup.sh"
         self.setup.write_text(SETUP.read_text())
         (root / "repo/scripts/loogle_mcp.py").write_text("")
+        for shared in ("loogle-build.sh", "loogle_index.py"):
+            (root / "repo/scripts" / shared).write_text((HERE / shared).read_text())
         self.fetch = root / "repo/scripts/loogle-index-get.sh"
         self.fetch.write_text('echo "$@" > "$CALLS/fetch"; echo /cache/x.loogle-index\n')
         self.project = root / "project"
@@ -200,6 +202,14 @@ class Setup(unittest.TestCase):
         self.fetch.write_text("exit 3\n")
         proc = self.run_setup()
         self.assertEqual((proc.returncode, proc.stdout), (3, ""))
+
+    def test_a_root_module_the_naming_contract_refuses_is_refused(self):
+        workflow = self.setup.parent.parent / ".github/workflows/loogle-index.yml"
+        text = workflow.read_text()
+        workflow.write_text(text.replace("  ROOT_MODULE: Mathlib", "  ROOT_MODULE: Mathlib.Data"))
+        proc = self.run_setup()
+        self.assertEqual((proc.returncode, proc.stdout), (1, ""))
+        self.assertFalse((self.calls / "git").exists())
 
     def test_a_different_commit_than_the_pin_is_refused(self):
         proc = self.run_setup(REV="0" * 40)

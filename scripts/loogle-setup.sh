@@ -5,14 +5,17 @@
 #
 # Three steps, each skipped when its result is already there:
 #   1. build Loogle at the commit .github/workflows/loogle-index.yml pins (LOOGLE_REPOSITORY,
-#      LOOGLE_REV), with the project's toolchain, under $LOOGLE_HOME;
+#      LOOGLE_REV), with the project's toolchain, under $LOOGLE_HOME, with
+#      scripts/loogle-build.sh;
 #   2. fetch the index for the project's pinned Mathlib with scripts/loogle-index-get.sh;
 #   3. print, on stdout, an MCP config ({"mcpServers": {"loogle": ...}}) that starts
 #      scripts/loogle_mcp.py with those two and the project directory, all as absolute paths.
 #
-# <project-dir> must already hold Mathlib's build outputs (`lake exe cache get`). Loogle and
-# the index must match the project's toolchain and Mathlib, so run this again after a bump of
-# either: the build and the fetch are then redone and the printed config names the new files.
+# <project-dir> must already hold Mathlib's build outputs (`lake exe cache get`). The index
+# must match the project's Mathlib and toolchain, and Loogle its toolchain and the workflow's
+# LOOGLE_REV, so run this again after a Mathlib or toolchain bump or a change of LOOGLE_REV.
+# The fetch is then redone; the build is redone only when the toolchain or LOOGLE_REV changed.
+# The printed config names the new files.
 # The config also names this script's own checkout, for scripts/loogle_mcp.py.
 #
 # Exit status: 0 with the config on stdout; 3 when no index is published for these pins;
@@ -37,10 +40,9 @@ case "$LOOGLE_REPOSITORY" in
   https://*) ;;
   *) echo "loogle-setup: no LOOGLE_REPOSITORY in $WORKFLOW" >&2; exit 1 ;;
 esac
-printf '%s' "$LOOGLE_REV" | grep -Eq '^[0-9a-f]{40}$' \
-  || { echo "loogle-setup: no full LOOGLE_REV in $WORKFLOW" >&2; exit 1; }
-printf '%s' "$ROOT" | grep -Eq '^[A-Za-z][A-Za-z0-9_.]*$' \
-  || { echo "loogle-setup: no ROOT_MODULE in $WORKFLOW" >&2; exit 1; }
+# The naming contract's own rules for the two, the ones the fetch below applies.
+python3 "$HERE/loogle_index.py" scope "$LOOGLE_REV" "$ROOT" > /dev/null \
+  || { echo "loogle-setup: no usable LOOGLE_REV and ROOT_MODULE in $WORKFLOW" >&2; exit 1; }
 
 TOOLCHAIN="$(tr -d '[:space:]' < "$PROJECT_DIR/lean-toolchain")"
 [ -n "$TOOLCHAIN" ] || { echo "loogle-setup: $PROJECT_DIR/lean-toolchain is empty" >&2; exit 1; }
@@ -51,17 +53,8 @@ BUILD="$LOOGLE_HOME/${LOOGLE_REV:0:12}-$(printf '%s' "$TOOLCHAIN" | tr -c 'A-Za-
 BIN="$BUILD/.lake/build/bin/loogle"
 if [ ! -x "$BIN" ]; then
   echo "loogle-setup: building Loogle ${LOOGLE_REV:0:12} with $TOOLCHAIN in $BUILD" >&2
-  rm -rf "$BUILD"
-  mkdir -p "$BUILD"
-  git -C "$BUILD" init -q
-  git -C "$BUILD" fetch -q --depth 1 "$LOOGLE_REPOSITORY" "$LOOGLE_REV"
-  git -C "$BUILD" checkout -q --detach FETCH_HEAD
-  [ "$(git -C "$BUILD" rev-parse HEAD)" = "$LOOGLE_REV" ] \
-    || { echo "loogle-setup: fetched a commit other than $LOOGLE_REV" >&2; exit 1; }
-  # The project's toolchain, not the one Loogle's own lean-toolchain names; and no shared
-  # artifact cache, so the build does not depend on the caller's Lake settings.
-  ( cd "$BUILD" && ELAN_TOOLCHAIN="$TOOLCHAIN" LAKE_ARTIFACT_CACHE=false lake build loogle ) >&2
-  [ -x "$BIN" ] || { echo "loogle-setup: the build produced no $BIN" >&2; exit 1; }
+  LOOGLE_REPOSITORY="$LOOGLE_REPOSITORY" LOOGLE_REV="$LOOGLE_REV" \
+    bash "$HERE/loogle-build.sh" "$BUILD" "$TOOLCHAIN"
 fi
 
 rc=0
