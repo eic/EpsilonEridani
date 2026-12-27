@@ -73,7 +73,7 @@ concurrency:
 env:
   # The LeanExplore commit that builds the index. A consumer reads the index with the same one.
   LEAN_EXPLORE_REPOSITORY: https://github.com/eic/lean-explore.git
-  LEAN_EXPLORE_REV: 5a456ac607ca3d99866ef563fb369c78cbb110b6
+  LEAN_EXPLORE_REV: d3612fec6f1d6d73dda27a971dbd1cacf76d9595
   BUCKET_PREFIX: eic/lean-explore/physlib-index
   PROJECT_BUCKET_PREFIX: eic/lean-explore/project-index
   # How much of TauCeti the project scope indexes. Always the modules that a file of the
