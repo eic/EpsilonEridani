@@ -25,9 +25,10 @@ At `ω = 1/z` its frequency density is multiplied by `z`, in the quark normaliza
 The bare Fourier identity assumes integrability, continuity and the light-cone translation law
 for the projected field on the final states. The support theorem and the almost-everywhere
 identification with the collinear density also assume that the unobserved momentum `r x` lies
-in the future causal cone (`0 ≤ r x` in the causal order) almost everywhere and that the spectral
-measure is finite. By `FragCorrelator.isFiniteMeasure_spectralMeasure_iff`, this means the total
-squared origin amplitude over the final states is finite.
+in the future causal cone (`0 ≤ r x` in the causal order) almost everywhere. The identification
+also assumes a finite spectral measure. By `FragCorrelator.isFiniteMeasure_spectralMeasure_iff`,
+this means the total squared origin amplitude over the final states is finite.
+For an infinite spectral measure, the continuous inversion density is zero by definition.
 The transverse momentum is conjugate to the transverse separation of the quark fields.
 As discussed after equations (41)–(43) of the reference below, rapidity regularization
 before transverse integration changes the relation, and the formal transverse integrals
@@ -302,7 +303,6 @@ include hr hA hphase in
 wherever transverse Fourier inversion applies. -/
 theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     (hX : ∀ᵐ x ∂μ, Lorentz.Vector.causallyFollows 0 (r x))
-    [IsFiniteMeasure (K.spectralMeasure μ r (quarkAmplitudeOfField ψ u))]
     {z : ℝ} (hz : z ∉ Icc (0 : ℝ) 1)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
     (hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))
@@ -351,7 +351,7 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase z hφ
     hzreg.1 hzreg.2, hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]
 
-/-- Light-cone translation, a finite causal spectrum and pointwise transverse Fourier inversion
+/-- Light-cone translation, a causal spectrum and pointwise transverse Fourier inversion
 give a fragmentation density with physical support and nonnegativity. -/
 theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
     (C : Hadr → Flav → ℝ → FragCorrelator Hadr Flav)
@@ -365,9 +365,6 @@ theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
       AEMeasurable ((C h i Q).stateWeight (quarkAmplitudeOfField field (states h i Q)))
         (m h i Q))
     (hcausal : ∀ h i Q, ∀ᵐ x ∂m h i Q, Lorentz.Vector.causallyFollows 0 (p h i Q x))
-    (hfinite : ∀ h i Q, IsFiniteMeasure
-      ((C h i Q).spectralMeasure (m h i Q) (p h i Q)
-        (quarkAmplitudeOfField field (states h i Q))))
     (htranslation : ∀ h i Q (s : ℝ), ∀ᵐ x ∂m h i Q,
       field (C h i Q) (s • (C h i Q).lightConeDirection) (states h i Q x) =
         Complex.exp (↑(-s * (C h i Q).frequency (p h i Q x)) * Complex.I) •
@@ -383,7 +380,6 @@ theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
     Assumptions (fun h i z Q =>
       (C h i Q).transverseIntegratedDensity (m h i Q) (frame h i Q) field (states h i Q) z) where
   support h i z Q hz := by
-    let := hfinite h i Q
     obtain ⟨hF, hc⟩ := hinversion h i Q z (by grind)
     exact (C h i Q).transverseIntegratedDensity_eq_zero_of_notMem_Icc _ _ _ _
       (p h i Q) (hfreq h i Q) (hweight h i Q) (htranslation h i Q) (hcausal h i Q)

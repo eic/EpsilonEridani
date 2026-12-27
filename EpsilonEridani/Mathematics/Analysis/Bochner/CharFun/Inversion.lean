@@ -54,18 +54,19 @@ theorem ae_rnDeriv_eq_charFunDensity {ν : Measure ℝ} [IsFiniteMeasure ν]
   exact Measure.rnDeriv_withDensity volume
     Measure.continuous_charFunDensity.measurable.ennreal_ofReal
 
-/-- The continuous inversion density of a finite measure vanishes on every open set
-of measure zero. -/
-theorem charFunDensity_eqOn_zero_of_measure_zero {ν : Measure ℝ} [IsFiniteMeasure ν]
+/-- The continuous inversion density vanishes on every open set of measure zero. -/
+theorem charFunDensity_eqOn_zero_of_measure_zero {ν : Measure ℝ}
     {s : Set ℝ} (hs : IsOpen s) (hν : ν s = 0) : Set.EqOn ν.charFunDensity 0 s := by
-  by_cases h : Integrable (charFun ν)
-  · have hcont : Continuous ν.charFunDensity := Measure.continuous_charFunDensity
-    rw [Measure.eq_withDensity_charFunDensity h, withDensity_apply _ hs.measurableSet,
-      lintegral_eq_zero_iff hcont.measurable.ennreal_ofReal] at hν
-    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ hs hcont.continuousOn
-      continuous_const.continuousOn
-    filter_upwards [hν] with ω hω
-    exact le_antisymm (ENNReal.ofReal_eq_zero.mp hω) (Measure.charFunDensity_nonneg ω)
-  · exact fun ω _ => Measure.charFunDensity_of_not_integrable h ω
+  by_cases hfinite : IsFiniteMeasure ν
+  · by_cases h : Integrable (charFun ν)
+    · have hcont : Continuous ν.charFunDensity := Measure.continuous_charFunDensity
+      rw [Measure.eq_withDensity_charFunDensity h, withDensity_apply _ hs.measurableSet,
+        lintegral_eq_zero_iff hcont.measurable.ennreal_ofReal] at hν
+      refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ hs hcont.continuousOn
+        continuous_const.continuousOn
+      filter_upwards [hν] with ω hω
+      exact le_antisymm (ENNReal.ofReal_eq_zero.mp hω) (Measure.charFunDensity_nonneg ω)
+    · exact fun ω _ => Measure.charFunDensity_of_not_integrable h ω
+  · exact fun ω _ => congrFun (Measure.charFunDensity_of_not_isFiniteMeasure hfinite) ω
 
 end EpsilonEridani.Mathematics.MeasureTheory.Measure
