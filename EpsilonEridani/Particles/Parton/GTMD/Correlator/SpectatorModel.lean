@@ -8,6 +8,8 @@ module
 public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
+import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
+import EpsilonEridani.Relativity.LightConeBasis
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -56,6 +58,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.GTMD.SpectatorModel
 
 open Gaussian MeasureTheory Filter Topology Lorentz.Vector LightFront Fermion Fermion.Dirac
+open LinearMap.BilinForm.LightConeBasis
 open scoped InnerProductSpace ComplexConjugate
 
 /-! ### The gauge link -/
@@ -79,11 +82,11 @@ private theorem tendsto_potential : Tendsto potential atTop (𝓝 1) := by
 positions. -/
 private theorem ofSeparable_eq (q : Transverse) (s : ℝ) (a b : Lorentz.Vector) :
     TMD.GaugeLink.ofSeparable (fun t => potential (t - s)) (fun t => √(1 + (t - s) ^ 2))
-      minusForm (transverseForm q) a b = Circle.exp (-(⟪q, transversePart (b - a)⟫_ℝ *
+      (minkowskiAxis 2).minus (transverseForm q) a b = Circle.exp (-(⟪q, transversePart (b - a)⟫_ℝ *
       ((minusComponent a - s) + (minusComponent b - s)) /
         (√(1 + (minusComponent a - s) ^ 2) + √(1 + (minusComponent b - s) ^ 2)))) := by
   rw [TMD.GaugeLink.ofSeparable_apply]
-  simp only [minusForm_apply, transverseForm_apply, potential]
+  simp only [minkowskiAxis_two_minus_eq_minusComponent, transverseForm_apply, potential]
   congr 2
   have ha := Real.sq_sqrt (show 0 ≤ 1 + (minusComponent a - s) ^ 2 by positivity)
   have hb := Real.sq_sqrt (show 0 ≤ 1 + (minusComponent b - s) ^ 2 by positivity)
@@ -116,6 +119,7 @@ def gaugeLink (q : Transverse) : TMD.GaugeLink Lorentz.Vector C(ℝ × Transvers
     exact TMD.GaugeLink.apply_mul_apply_of_mem_segment _ hm
 
 /-- The straight link from `a` to `b` for a spectator at `s`. -/
+@[simp]
 theorem gaugeLink_apply (q : Transverse) (a b : Lorentz.Vector) (s : ℝ × Transverse) :
     gaugeLink q a b s = Circle.exp (-(⟪q, transversePart (b - a)⟫_ℝ *
       ((minusComponent a - s.1) + (minusComponent b - s.1)) /
@@ -124,15 +128,14 @@ theorem gaugeLink_apply (q : Transverse) (a b : Lorentz.Vector) (s : ℝ × Tran
 private theorem pathLink_gaugeLink_apply (q : Transverse) (l : List Lorentz.Vector)
     (s : ℝ × Transverse) :
     (gaugeLink q).pathLink l s = (TMD.GaugeLink.ofSeparable (fun t => potential (t - s.1))
-      (fun t => √(1 + (t - s.1) ^ 2)) minusForm (transverseForm q)).pathLink l := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    cases l with
-    | nil => simp
-    | cons b l =>
-      rw [TMD.GaugeLink.pathLink_cons_cons, TMD.GaugeLink.pathLink_cons_cons, mul_apply, ih,
-        gaugeLink_apply, ofSeparable_eq]
+      (fun t => √(1 + (t - s.1) ^ 2)) (minkowskiAxis 2).minus (transverseForm q)).pathLink l := by
+  -- Evaluation at the position of the spectator is a homomorphism of the gauge group.
+  have h := (gaugeLink q).pathLink_map_hom (TMD.GaugeLink.ofSeparable
+    (fun t => potential (t - s.1)) (fun t => √(1 + (t - s.1) ^ 2)) (minkowskiAxis 2).minus
+    (transverseForm q)) id (FunLike.evalMonoidHom C(ℝ × Transverse, Circle) s)
+    (fun a b => by simp only [id_eq, ofSeparable_eq, FunLike.evalMonoidHom_apply,
+      gaugeLink_apply]) l
+  simpa only [List.map_id, FunLike.evalMonoidHom_apply] using h.symm
 
 /-- Translating both ends of a link along the null plane is translating the spectator back. -/
 private theorem gaugeLink_add_add (q : Transverse) (a b : Lorentz.Vector) (c s : ℝ × Transverse) :
@@ -231,21 +234,20 @@ theorem coeFn_translate (c : ℝ × Transverse) (f : SpectatorSpace E) :
     translate c f =ᵐ[volume] fun s => f (s - c) :=
   Lp.coeFn_compMeasurePreserving f (measurePreserving_sub_right volume c)
 
+private theorem translate_apply (c : ℝ × Transverse) (f : SpectatorSpace E) :
+    translate c f = Lp.compMeasurePreserving (· - c) (measurePreserving_sub_right volume c) f := rfl
+
 /-- Translation by zero is the identity. -/
 @[simp]
 theorem translate_zero (f : SpectatorSpace E) : translate 0 f = f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_translate 0 f] with s h
-  rw [h, sub_zero]
+  simp only [translate_apply, sub_zero]
+  exact Lp.compMeasurePreserving_id_apply f
 
 /-- Translations compose by adding their vectors. -/
 theorem translate_translate (c c' : ℝ × Transverse) (f : SpectatorSpace E) :
     translate c (translate c' f) = translate (c' + c) f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_translate c (translate c' f), coeFn_translate (c' + c) f,
-    (measurePreserving_sub_right volume c).quasiMeasurePreserving.ae (coeFn_translate c' f)]
-    with s h h' h''
-  rw [h, h', h'', sub_sub, add_comm c]
+  simp only [translate_apply, ← Lp.compMeasurePreserving_comp_apply, Function.comp_def, sub_sub,
+    add_comm c]
 
 /-- Translations move the centre of a wave packet. -/
 @[simp]
@@ -261,6 +263,7 @@ private theorem phaseMul_translate {u u' : C(ℝ × Transverse, Circle)} {c : �
     (h : ∀ s, u' s = u (s - c)) (f : SpectatorSpace E) :
     phaseMul u' (translate c f) = translate c (phaseMul u f) := by
   obtain rfl : u' = u.comp ⟨(· - c), by fun_prop⟩ := ContinuousMap.ext h
+  unfold translate
   exact phaseMul_compMeasurePreservingₗᵢ _ (measurePreserving_sub_right volume c) u f
 
 /-! ### The quark field -/
@@ -277,6 +280,7 @@ def translationRep (ι : Type*) (p : Lorentz.Vector) :
 
 omit [Fintype ι] in
 /-- A translation acts on every target state by the same phase. -/
+@[simp]
 theorem translationRep_apply (p : Lorentz.Vector) (c : Lorentz.Vector) (w : ι → ℂ) :
     translationRep ι p (Multiplicative.ofAdd c) w = Complex.exp (↑⟪p, c⟫ₘ * Complex.I) • w := (rfl)
 
@@ -327,6 +331,7 @@ private theorem quarkField_apply (p : Lorentz.Vector) (u : ι × Fin 4 → E) (f
       packet (minusComponent a, transversePart a) (amplitude u w ℓ) := (rfl)
 
 /-- The spin component `i` of the quark field on the target state `α`. -/
+@[simp]
 theorem quarkField_single_coord [DecidableEq ι] (p : Lorentz.Vector) (u : ι × Fin 4 → E) (f : Unit)
     (a : Lorentz.Vector) (α : ι) (i : Fin 4) :
     quarkField p u f a (Pi.single α 1) (chiralBasis.coord i) =
@@ -361,10 +366,10 @@ theorem tendsto_pathLink_gaugeLink (q : Transverse) (a b : Lorentz.Vector) (s : 
       (𝓝 (Circle.exp (-⟪q, transversePart (b - a)⟫_ℝ))) := by
   have h := TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable
     (n := ofLightFront 0 1 0) (φ := fun t => potential (t - s.1))
-    (Ψ := fun t => √(1 + (t - s.1) ^ 2)) (f := minusForm) (g := transverseForm q)
+    (Ψ := fun t => √(1 + (t - s.1) ^ 2)) (f := (minkowskiAxis 2).minus) (g := transverseForm q)
     (fun t => (hasDerivAt_sqrt (t - s.1)).comp_sub_const t s.1)
     (tendsto_potential.comp (tendsto_atTop_add_const_right _ (-s.1) tendsto_id))
-    (by simp [minusForm_apply]) (by simp [transverseForm_apply]) a b
+    (by simp [minkowskiAxis_two_minus_eq_minusComponent]) (by simp [transverseForm_apply]) a b
   simp only [pathLink_gaugeLink_apply]
   rwa [mul_one, transverseForm_apply] at h
 
@@ -383,7 +388,7 @@ theorem isAsymptoticallyFlat (q : Transverse) (S : Set Lorentz.Vector) :
   ext1 s
   simp only [u, mul_apply, one_apply, ContinuousMap.const_apply]
   simpa only [transverseForm_apply, mul_one] using
-    TMD.LinkPath.circleExp_mul_circleExp_mul_circleExp_eq_one (transverseForm q) 1 a b c
+    Circle.exp_mul_exp_mul_exp_eq_one (transverseForm q) 1 a b c
 
 /-- The staple link between the field points at separation `z`. -/
 private def stapleLink (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) : C(ℝ × Transverse, Circle) :=
@@ -391,11 +396,16 @@ private def stapleLink (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) : C(�
     (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
     (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)))
 
+private theorem stapleLink_def (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) :
+    stapleLink q Λ z = (gaugeLink q).pathLink (TMD.LinkPath.stapleFuture.cutoffPath
+      (ofLightFront 0 1 0) Λ (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
+      (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))) := rfl
+
 private theorem stapleLink_apply (q : Transverse) (Λ : ℝ) (z s : ℝ × Transverse) :
     stapleLink q Λ z s = Circle.exp (-(⟪q, z.2⟫_ℝ *
       ((-(z.1 / 2) + Λ - s.1) + (z.1 / 2 + Λ - s.1)) /
         (√(1 + (-(z.1 / 2) + Λ - s.1) ^ 2) + √(1 + (z.1 / 2 + Λ - s.1) ^ 2)))) := by
-  rw [stapleLink, pathLink_gaugeLink_apply, TMD.LinkPath.cutoffPath_stapleFuture,
+  rw [stapleLink_def, pathLink_gaugeLink_apply, TMD.LinkPath.cutoffPath_stapleFuture,
     (TMD.GaugeLink.isAxialGauge_ofSeparable _ _ (by simp)).pathLink_staplePath_sub,
     TMD.GaugeLink.transverseLink_def, ofSeparable_eq]
   have hz : (2 : ℝ)⁻¹ • z.2 + (2 : ℝ)⁻¹ • z.2 = z.2 := by module
@@ -406,6 +416,7 @@ private theorem tendsto_stapleLink (q : Transverse) (z s : ℝ × Transverse) :
     Tendsto (fun Λ => stapleLink q Λ z s) atTop (𝓝 (Circle.exp (-⟪q, z.2⟫_ℝ))) := by
   have h := tendsto_pathLink_gaugeLink q (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
     (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) s
+  simp only [stapleLink_def]
   rwa [transversePart_sub, transversePart_ofLightFront, transversePart_ofLightFront,
     show (2 : ℝ)⁻¹ • z.2 - -((2 : ℝ)⁻¹ • z.2) = z.2 by module] at h
 
@@ -430,8 +441,8 @@ private theorem quarkLightFrontProfile_eq [DecidableEq ι] (q : Transverse) (p :
   have hz' : ((-(z.1 / 2), -((2 : ℝ)⁻¹ • z.2)) : ℝ × Transverse) = -((2⁻¹ : ℝ) • z) := by
     rw [← hz, Prod.neg_mk]
   simp only [minusComponent_ofLightFront, transversePart_ofLightFront, hz, hz']
-  rw [← mul_assoc]
-  refine congrArg₂ _ ?_ (inner_packet _ z _ _)
+  rw [← mul_assoc, ← stapleLink_def, inner_packet]
+  refine congrArg (· * _) ?_
   rw [h1, map_neg, hp, ← Complex.exp_conj, ← Complex.exp_add]
   congr 1
   simp only [map_neg, map_mul, Complex.conj_ofReal, Complex.conj_I]
@@ -600,6 +611,6 @@ theorem tendsto_correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector
         (momentumDensity q p x kT * ⟪u (α, i), u (β, j)⟫_ℂ))) := by
   have h := (isCutoffLimit q p u ()).tendsto_regularQuarkCorrelator A α β x kT
   simp only [lightFrontFourier_limitProfile] at h
-  exact h
+  simpa only [correlator_def] using h
 
 end EpsilonEridani.Particles.Parton.GTMD.SpectatorModel

@@ -59,9 +59,7 @@ momentum in a frame where it has no transverse part.
 * `Lorentz.Vector.plusComponent`, `Lorentz.Vector.minusComponent`,
   `Lorentz.Vector.transversePart`: the light-front components of a four-vector.
 * `EpsilonEridani.LightFront.ofLightFront`: the four-vector with prescribed light-front components.
-* `EpsilonEridani.LightFront.plusForm`, `EpsilonEridani.LightFront.minusForm`,
-  `EpsilonEridani.LightFront.transverseForm`: the linear forms `p ↦ p⁺`, `p ↦ p⁻` and
-  `p ↦ q · p_T`.
+* `EpsilonEridani.LightFront.transverseForm`: the linear form `p ↦ q · p_T`.
 * `EpsilonEridani.LightFront.lightFrontEquiv`: the light-front components `(p⁺, p⁻, p_T)` as a
   linear equivalence `Lorentz.Vector 3 ≃ₗ[ℝ] ℝ × ℝ × EuclideanSpace ℝ (Fin 2)`.
 * `EpsilonEridani.LightFront.transverseBoost v`: the light-front transverse boost with parameter
@@ -534,22 +532,6 @@ def lightFrontEquiv : Lorentz.Vector 3 ≃ₗ[ℝ] ℝ × ℝ × E² where
   invFun x := ofLightFront x.1 x.2.1 x.2.2
   left_inv := ofLightFront_plusComponent_minusComponent_transversePart
   right_inv x := by simp
-
-/-- The plus component as a linear form. -/
-@[no_expose]
-def plusForm : Module.Dual ℝ (Lorentz.Vector 3) :=
-  LinearMap.fst ℝ ℝ (ℝ × E²) ∘ₗ lightFrontEquiv.toLinearMap
-
-@[simp]
-lemma plusForm_apply (p : Lorentz.Vector 3) : plusForm p = plusComponent p := (rfl)
-
-/-- The minus component as a linear form. -/
-@[no_expose]
-def minusForm : Module.Dual ℝ (Lorentz.Vector 3) :=
-  LinearMap.fst ℝ ℝ E² ∘ₗ LinearMap.snd ℝ ℝ (ℝ × E²) ∘ₗ lightFrontEquiv.toLinearMap
-
-@[simp]
-lemma minusForm_apply (p : Lorentz.Vector 3) : minusForm p = minusComponent p := (rfl)
 
 /-- The linear form `p ↦ q · p_T` of a transverse vector `q`. -/
 @[no_expose]

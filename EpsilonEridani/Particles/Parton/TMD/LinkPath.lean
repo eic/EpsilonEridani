@@ -77,7 +77,8 @@ and `Circle.tendsto_exp_mul_atTop_iff`).
   the limit of either staple.
 * `TMD.LinkPath.tendsto_pathLink_cutoffPath_ofBilin_iff`: for a linear abelian potential the
   staple link tends to the straight link only for vanishing flux.
-* `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable`,
+* `TMD.LinkPath.tendsto_pathLink_staplePath_ofSeparable`, with the cases
+  `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable` and
   `TMD.LinkPath.tendsto_pathLink_cutoffPath_staplePast_ofSeparable`: the limits of the staple links
   of a separable abelian potential in axial gauge that converges at light-cone infinity.
 
@@ -349,6 +350,21 @@ private theorem exists_pathLink_staplePath_ofSeparable (hΨ : ∀ t, HasDerivAt 
     rw [(hΨ t).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc (inf_lt_sup.2 h) t ht)] at he
     exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
 
+/-- **The staple link of a convergent separable potential.** Let `Ψ` be an antiderivative of `φ`,
+let `φ` tend to `ℓ` along the filter `F`, and let `g n = 0`. If the light-cone positions of both
+ends of the rung of the staple with legs `c i • n` tend to `F`, the link of the abelian potential
+`A(z) · w = φ (f z) * g w` along the staple tends to the phase `exp(-i ℓ g (b - a))`. -/
+theorem tendsto_pathLink_staplePath_ofSeparable {κ : Type*} {l : Filter κ} {c : κ → ℝ}
+    {F : Filter ℝ} [TendstoIxxClass Set.Icc F F] (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ F (𝓝 ℓ)) (hgn : g n = 0) {a b : V}
+    (ha : Tendsto (fun i => f a + c i * f n) l F) (hb : Tendsto (fun i => f b + c i * f n) l F) :
+    Tendsto (fun i => (GaugeLink.ofSeparable φ Ψ f g).pathLink (staplePath (c i • n) (b - a) a b)) l
+      (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  choose t ht he using fun i => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn (c i) a b
+  simp only [he]
+  exact (Circle.exp.continuous.tendsto _).comp
+    ((hφ.comp ((ha.uIcc hb).of_smallSets (.of_forall ht))).const_mul _).neg
+
 /-- **The future-pointing staple link of a convergent separable potential.** Let `Ψ` be an
 antiderivative of `φ`, let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link
 of the abelian potential `A(z) · w = φ (f z) * g w` along the future-pointing staple from `a` to `b`
@@ -357,14 +373,10 @@ theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable (hΨ : ∀ t, HasDe
     (hφ : Tendsto φ atTop (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
     Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
       (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
-  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn Λ a b
-  have htop : Tendsto t atTop atTop := by
-    refine tendsto_atTop_mono (fun Λ => ?_) (tendsto_atTop_add_const_left _ (min (f a) (f b))
-      (tendsto_id.atTop_mul_const hfn))
-    rw [id_eq, ← min_add_add_right]
-    exact (ht Λ).1
-  simp only [cutoffPath_stapleFuture, he]
-  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp htop).const_mul _).neg
+  have h (x : V) : Tendsto (fun Λ => f x + Λ * f n) atTop atTop :=
+    tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hfn)
+  simpa only [cutoffPath_stapleFuture] using
+    tendsto_pathLink_staplePath_ofSeparable hΨ hφ hgn (h a) (h b)
 
 /-- **The past-pointing staple link of a convergent separable potential.** The limit of `φ` at `-∞`
 takes the place of the limit at `+∞` for the future-pointing staple. -/
@@ -372,14 +384,10 @@ theorem tendsto_pathLink_cutoffPath_staplePast_ofSeparable (hΨ : ∀ t, HasDeri
     (hφ : Tendsto φ atBot (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
     Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
       (staplePast.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
-  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn (-Λ) a b
-  have hbot : Tendsto t atTop atBot := by
-    refine tendsto_atBot_mono (fun Λ => ?_) (tendsto_atBot_add_const_left _ (max (f a) (f b))
-      (tendsto_neg_atTop_atBot.atBot_mul_const hfn))
-    rw [← max_add_add_right]
-    exact (ht Λ).2
-  simp only [cutoffPath_staplePast, he]
-  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp hbot).const_mul _).neg
+  have h (x : V) : Tendsto (fun Λ => f x + -Λ * f n) atTop atBot :=
+    tendsto_atBot_add_const_left _ _ (tendsto_neg_atTop_atBot.atBot_mul_const hfn)
+  simpa only [cutoffPath_staplePast] using
+    tendsto_pathLink_staplePath_ofSeparable hΨ hφ hgn (h a) (h b)
 
 end OfSeparable
 

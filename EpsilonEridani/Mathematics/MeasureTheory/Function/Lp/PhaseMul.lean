@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Circle
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.Lp.Linfty.Circle
-import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
 # Multiplication of Lᵖ functions by continuous phases
@@ -26,6 +26,8 @@ everywhere convergence of the phases gives strong convergence of the operators.
 
 ## Main results
 
+* `EpsilonEridani.phaseMul_apply`: the representation in terms of TauCeti's multiplication
+  operators.
 * `EpsilonEridani.phaseMul_compMeasurePreservingₗᵢ`: compatibility with changes of variables.
 * `EpsilonEridani.tendsto_phaseMul`: phases that converge almost everywhere converge
   strongly.
@@ -48,42 +50,32 @@ section Lp
 
 variable [NormedSpace ℂ E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The class in `L∞` of the continuous phase `u`, as a symbol of `Lp.multiplicationOperator`. -/
-local notation "⟦" u "⟧[" ν "]" =>
-  (@Lp.unitaryOfCircle _ _ ν _ (Measurable.aemeasurable (ContinuousMap.measurable u)) : Lp ℂ ∞ ν)
-
-private theorem unitaryOfCircle_mul (u v : C(X, Circle)) : ⟦u * v⟧[μ] = ⟦u⟧[μ] * ⟦v⟧[μ] := by
-  refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_unitaryOfCircle (μ := μ) (u * v).measurable.aemeasurable,
-    Lp.coeFn_unitaryOfCircle (μ := μ) u.measurable.aemeasurable,
-    Lp.coeFn_unitaryOfCircle (μ := μ) v.measurable.aemeasurable,
-    Lp.coeFn_mul ⟦u⟧[μ] ⟦v⟧[μ]] with x h h₁ h₂ h₃
-  rw [h, h₃, Pi.mul_apply, h₁, h₂, mul_apply, Circle.coe_mul]
-
-private theorem unitaryOfCircle_one : ⟦(1 : C(X, Circle))⟧[μ] = 1 := by
-  refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_unitaryOfCircle (μ := μ) (1 : C(X, Circle)).measurable.aemeasurable,
-    Lp.coeFn_one (E := ℂ) (μ := μ)] with x h h₁
-  rw [h, h₁, one_apply, Circle.coe_one, Pi.one_apply]
-
 /-- Multiplication of an `Lᵖ` function by a continuous phase, as a linear isometry. -/
 private def phaseMulₗᵢ (u : C(X, Circle)) : Lp E p μ →ₗᵢ[ℂ] Lp E p μ where
-  toLinearMap := (Lp.multiplicationOperator ⟦u⟧[μ]).toLinearMap
+  toLinearMap := (Lp.multiplicationOperator
+    (Lp.unitaryOfCircle (μ := μ) u.measurable.aemeasurable : Lp ℂ ∞ μ)).toLinearMap
   norm_map' := Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one <| by
     filter_upwards [Lp.coeFn_unitaryOfCircle (μ := μ) u.measurable.aemeasurable] with x hx
     rw [hx, Circle.norm_coe]
 
-private theorem phaseMulₗᵢ_apply (u : C(X, Circle)) (f : Lp E p μ) :
-    phaseMulₗᵢ u f = Lp.multiplicationOperator ⟦u⟧[μ] f := rfl
+private theorem coeFn_phaseMulₗᵢ (u : C(X, Circle)) (f : Lp E p μ) :
+    phaseMulₗᵢ u f =ᵐ[μ] fun x => (u x : ℂ) • f x := by
+  filter_upwards [Lp.multiplicationOperator_ae
+      (Lp.unitaryOfCircle (μ := μ) u.measurable.aemeasurable : Lp ℂ ∞ μ) f,
+    Lp.coeFn_unitaryOfCircle (μ := μ) u.measurable.aemeasurable] with x h h₁
+  rw [← h₁, ← h, phaseMulₗᵢ, LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe]
 
 private theorem phaseMulₗᵢ_mul (u v : C(X, Circle)) (f : Lp E p μ) :
     phaseMulₗᵢ (u * v) f = phaseMulₗᵢ u (phaseMulₗᵢ v f) := by
-  simp only [phaseMulₗᵢ_apply, unitaryOfCircle_mul,
-    ← Lp.multiplicationOperator_comp_multiplicationOperator, ContinuousLinearMap.comp_apply]
+  refine Lp.ext ?_
+  filter_upwards [coeFn_phaseMulₗᵢ (u * v) f, coeFn_phaseMulₗᵢ u (phaseMulₗᵢ v f),
+    coeFn_phaseMulₗᵢ v f] with x h h₁ h₂
+  rw [h, h₁, h₂, smul_smul, mul_apply, Circle.coe_mul]
 
 private theorem phaseMulₗᵢ_one (f : Lp E p μ) : phaseMulₗᵢ (1 : C(X, Circle)) f = f := by
-  rw [phaseMulₗᵢ_apply, unitaryOfCircle_one, Lp.multiplicationOperator_one,
-    ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
+  refine Lp.ext ?_
+  filter_upwards [coeFn_phaseMulₗᵢ 1 f] with x h
+  rw [h, one_apply, Circle.coe_one, one_smul]
 
 private theorem phaseMulₗᵢ_surjective (u : C(X, Circle)) :
     Function.Surjective (phaseMulₗᵢ (E := E) (p := p) (μ := μ) u) := fun f =>
@@ -101,16 +93,16 @@ def phaseMul : C(X, Circle) →* (Lp E p μ ≃ₗᵢ[ℂ] Lp E p μ) where
     simp only [LinearIsometryEquiv.coe_mul, Function.comp_apply,
       LinearIsometryEquiv.coe_ofSurjective, phaseMulₗᵢ_mul]
 
-private theorem phaseMul_apply (u : C(X, Circle)) (f : Lp E p μ) :
-    phaseMul u f = Lp.multiplicationOperator ⟦u⟧[μ] f := rfl
+/-- `phaseMul u` is TauCeti's multiplication operator with the symbol of `u` in `L∞`. -/
+theorem phaseMul_apply (u : C(X, Circle)) (f : Lp E p μ) :
+    phaseMul u f = Lp.multiplicationOperator
+      (Lp.unitaryOfCircle (μ := μ) u.measurable.aemeasurable : Lp ℂ ∞ μ) f := (rfl)
 
 /-- `phaseMul u f` is almost everywhere the product of `u` and `f`. -/
 theorem coeFn_phaseMul (u : C(X, Circle)) (f : Lp E p μ) :
     phaseMul u f =ᵐ[μ] fun x => (u x : ℂ) • f x := by
-  rw [phaseMul_apply]
-  filter_upwards [Lp.multiplicationOperator_ae ⟦u⟧[μ] f,
-    Lp.coeFn_unitaryOfCircle (μ := μ) u.measurable.aemeasurable] with x h h₁
-  rw [h, h₁]
+  rw [phaseMul, MonoidHom.coe_mk, OneHom.coe_mk, LinearIsometryEquiv.coe_ofSurjective]
+  exact coeFn_phaseMulₗᵢ u f
 
 /-- Multiplication by a phase commutes with a measure-preserving change of variables `g`, which
 also acts on the phase. -/
@@ -119,10 +111,14 @@ theorem phaseMul_compMeasurePreservingₗᵢ {Y : Type*} [TopologicalSpace Y] [M
     (f : Lp E p μ) :
     phaseMul (u.comp g) (Lp.compMeasurePreservingₗᵢ ℂ g hg f) =
       Lp.compMeasurePreservingₗᵢ ℂ g hg (phaseMul u f) := by
-  have hu : ⟦u.comp g⟧[ν] = Lp.compMeasurePreserving g hg ⟦u⟧[μ] := by
+  have hu : (Lp.unitaryOfCircle (μ := ν) (u.comp g).measurable.aemeasurable : Lp ℂ ∞ ν) =
+      Lp.compMeasurePreserving g hg
+        (Lp.unitaryOfCircle (μ := μ) u.measurable.aemeasurable : Lp ℂ ∞ μ) := by
     refine Lp.ext ?_
     filter_upwards [Lp.coeFn_unitaryOfCircle (μ := ν) (u.comp g).measurable.aemeasurable,
-      Lp.coeFn_compMeasurePreserving ⟦u⟧[μ] hg, hg.quasiMeasurePreserving.ae
+      Lp.coeFn_compMeasurePreserving
+        (Lp.unitaryOfCircle (μ := μ) u.measurable.aemeasurable : Lp ℂ ∞ μ) hg,
+      hg.quasiMeasurePreserving.ae
         (Lp.coeFn_unitaryOfCircle (μ := μ) u.measurable.aemeasurable)] with y h₁ h₂ h₃
     rw [h₁, h₂, Function.comp_apply, h₃, ContinuousMap.comp_apply]
   rw [phaseMul_apply, phaseMul_apply, Lp.compMeasurePreservingₗᵢ_apply,

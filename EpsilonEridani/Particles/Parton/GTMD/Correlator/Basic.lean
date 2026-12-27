@@ -72,6 +72,8 @@ helicities gives the correlator as a matrix in the helicity indices,
   the correlator and its helicity matrix are gauge invariant along every link path.
 * `GTMD.regularQuarkCorrelator_endLift`, `GTMD.regularQuarkCorrelatorMatrix_endLift`: acting by a
   spin endomorphism `S` on both fields turns the insertion `A` into `S† A S`.
+* `GTMD.regularQuarkCorrelator_forward`: between hadrons of equal momentum `p` the plus momentum of
+  the parton is `x p⁺`.
 * `GTMD.regularQuarkCorrelator_ofMomenta`: at the kinematics `GTMD.Kinematics.ofMomenta p p' k`
   with no transverse average momentum, the correlator is evaluated at `k⁺ / P⁺` and the transverse
   part of `k`.
@@ -131,6 +133,15 @@ theorem quarkBilocalOfLinkPath_eq_sum (n : Lorentz.Vector) (Λ : ℝ) (a b : Lor
         ⟪ψ f a v (chiralBasis.coord i),
           ρ (W.pathLink (L.cutoffPath n Λ a b)) (ψ f b u (chiralBasis.coord j))⟫_ℂ :=
   GPD.quarkBilocalOfLink_eq_sum ρ ψ A f _ a b v u
+
+/-- The elementary chiral spin insertion selects one color pairing of the bilocal. -/
+theorem quarkBilocalOfLinkPath_single (i j : Fin 4) (n : Lorentz.Vector) (Λ : ℝ)
+    (a b : Lorentz.Vector) (v u : H) :
+    quarkBilocalOfLinkPath W ρ ψ
+        (Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))) f L n Λ a b v u =
+      ⟪ψ f a v (chiralBasis.coord i),
+        ρ (W.pathLink (L.cutoffPath n Λ a b)) (ψ f b u (chiralBasis.coord j))⟫_ℂ := by
+  simp [quarkBilocalOfLinkPath_eq_sum, Matrix.single_apply, ite_and]
 
 /-- Rescaling the spin insertion rescales the bilocal. -/
 @[simp]
@@ -231,8 +242,7 @@ theorem quarkLightFrontProfile_single (i j : Fin 4) (z : ℝ × Transverse) :
           (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))
           (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2))))
           (ψ f (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) u.val (chiralBasis.coord j))⟫_ℂ := by
-  simp [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_eq_sum,
-    Matrix.single_apply, ite_and]
+  rw [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_single]
 
 /-- Expand an arbitrary spin insertion into elementary chiral matrix insertions. -/
 theorem quarkLightFrontProfile_eq_sum_single (z : ℝ × Transverse) :
@@ -453,6 +463,14 @@ theorem regularQuarkCorrelator_def (x : ℝ) (kT : Transverse) :
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ *
         lightFrontFourier (x * plusComponent ((2⁻¹ : ℝ) • (p + p'))) kT
           (quarkLightFrontProfile W ρ ψ A f L Λ v u) := (rfl)
+
+/-- Between hadrons of equal momentum `p`, the plus momentum of the parton is `x p⁺`. -/
+theorem regularQuarkCorrelator_forward {v u : MomentumEigenstate T p}
+    (h : Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u)) (x : ℝ) (kT : Transverse) :
+    regularQuarkCorrelator W ρ ψ A f L Λ v u h x kT =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier (x * plusComponent p) kT
+        (quarkLightFrontProfile W ρ ψ A f L Λ v u) := by
+  rw [regularQuarkCorrelator_def, ← two_smul ℝ p, inv_smul_smul₀ two_ne_zero]
 
 /-- The scalar correlator for any spin insertion is the corresponding linear combination of
 the correlators for elementary chiral matrix insertions. -/

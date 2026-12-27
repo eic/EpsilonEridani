@@ -241,11 +241,9 @@ theorem integral_prodGaussian (hb : 0 < b) :
   simpa [prodGaussian] using h
 
 theorem integrable_prodGaussian (hb : 0 < b) : Integrable (prodGaussian (V := V) b) := by
-  by_contra h
-  have h1 := integral_prodGaussian (V := V) hb
-  rw [integral_complex_ofReal, integral_undef h] at h1
-  rw [Complex.ofReal_zero, eq_comm, Complex.cpow_eq_zero_iff] at h1
-  simp [pi_ne_zero, hb.ne'] at h1
+  refine .of_integral_ne_zero (Complex.ofReal_ne_zero.1 ?_)
+  rw [← integral_complex_ofReal, integral_prodGaussian hb, Complex.cpow_ne_zero_iff]
+  exact .inl (by simp [pi_ne_zero, hb.ne'])
 
 end Prod
 

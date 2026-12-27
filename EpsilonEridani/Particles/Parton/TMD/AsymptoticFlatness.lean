@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 /-!
@@ -183,16 +184,6 @@ section OfSeparable
 
 variable {φ Ψ : ℝ → ℝ} {ℓ : ℝ} {f g : Module.Dual ℝ V}
 
-/-- The phases `exp(-i ℓ g (b - a))` of a constant pure gauge `ℓ • g` multiply to `1` around a
-closed loop of three points. -/
-theorem circleExp_mul_circleExp_mul_circleExp_eq_one (g : Module.Dual ℝ V) (ℓ : ℝ) (a b c : V) :
-    Circle.exp (-(g (b - a) * ℓ)) * Circle.exp (-(g (c - b) * ℓ)) *
-      Circle.exp (-(g (a - c) * ℓ)) = 1 := by
-  rw [← Circle.exp_add, ← Circle.exp_add, ← Circle.exp_zero]
-  congr 1
-  simp only [map_sub]
-  ring
-
 /-- An abelian link whose limits along `L` are the phases of a constant pure gauge `ℓ • g` is
 asymptotically flat, because these phases multiply to `1` around a closed loop. -/
 private theorem isAsymptoticallyFlat_of_tendsto_exp {W : GaugeLink V Circle}
@@ -201,7 +192,7 @@ private theorem isAsymptoticallyFlat_of_tendsto_exp {W : GaugeLink V Circle}
     (hρ : ∀ ξ, Continuous fun u => ρ u ξ) (s : Set V) : L.IsAsymptoticallyFlat W ρ n s := by
   refine isAsymptoticallyFlat_of_tendsto (U := fun a b => ρ (Circle.exp (-(g (b - a) * ℓ))))
     (fun a _ b _ ξ => ((hρ ξ).tendsto _).comp (hW a b)) fun a _ b _ c _ => ?_
-  rw [← map_mul, ← map_mul, circleExp_mul_circleExp_mul_circleExp_eq_one, map_one]
+  rw [← map_mul, ← map_mul, Circle.exp_mul_exp_mul_exp_eq_one, map_one]
 
 /-- **A convergent separable potential is asymptotically flat.** Let `Ψ` be an antiderivative of
 `φ`, let `φ` converge at `+∞`, and let `f n > 0` and `g n = 0`. Then the link of the abelian

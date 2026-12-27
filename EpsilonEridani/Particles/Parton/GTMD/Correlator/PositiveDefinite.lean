@@ -140,8 +140,7 @@ theorem isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile [Fintype ι]
         ρ (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ (N (z i)) (N (z j))))
           (ψ f (N (z j)) (v b.1).val (chiralBasis.coord b.2))⟫_ℂ =
       quarkLightFrontProfile W ρ ψ E[a.2,b.2] f L Λ (v a.1) (v b.1) (z j - z i) := by
-    rw [← hcov.quarkBilocalOfLinkPath_eq, quarkBilocalOfLinkPath_eq_sum]
-    simp [N, Matrix.single_apply, ite_and]
+    rw [← hcov.quarkBilocalOfLinkPath_eq, quarkBilocalOfLinkPath_single]
   refine hflat.sum_nonneg (fun i => ⟨z i, rfl⟩) ξ (K := fun i j => c j * conj (c i) *
     (star x ⬝ᵥ F (z j - z i) *ᵥ x)) fun i j => ?_
   have hinner (Λ : ℝ) : ⟪ξ i, ρ (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ (N (z i))
@@ -258,7 +257,7 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
           lightFrontFourier (x * plusComponent p) kT fun z => F z (α, i) (β, j))) := by
   have hsum (Λ : ℝ) := regularQuarkCorrelator_eq_sum_single W ρ ψ A f L Λ (v α) (v β)
     (h.integrable Λ α β) x kT
-  simp only [regularQuarkCorrelator_def, ← two_smul ℝ p, inv_smul_smul₀ (two_ne_zero' ℝ)] at hsum ⊢
+  simp only [regularQuarkCorrelator_forward] at hsum ⊢
   simp only [hsum, mul_left_comm _ (16 * (Real.pi : ℂ) ^ 3)⁻¹, ← Finset.mul_sum]
   exact (tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
     (h.tendsto_lightFrontFourier (α, i) (β, j) _ kT).const_mul _).const_mul _
@@ -281,8 +280,8 @@ theorem posSemidef_of_tendsto_regularQuarkSpinMatrix [Finite ι]
       Matrix.of fun a b => lightFrontFourier (x * plusComponent p) kT fun z => F z a b := by
     ext a b
     refine tendsto_nhds_unique (hΦ a b) ?_
-    simp only [regularQuarkSpinMatrix_apply, regularQuarkCorrelator_def, ← two_smul ℝ p,
-      inv_smul_smul₀ (two_ne_zero' ℝ), Matrix.smul_apply, Matrix.of_apply, Complex.real_smul]
+    simp only [regularQuarkSpinMatrix_apply, regularQuarkCorrelator_forward, Matrix.smul_apply,
+      Matrix.of_apply, Complex.real_smul]
     convert (h.tendsto_lightFrontFourier a b (x * plusComponent p) kT).const_mul
       (((8 * Real.pi ^ 3)⁻¹ : ℝ) : ℂ) using 2 with Λ
     push_cast

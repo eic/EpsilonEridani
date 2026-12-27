@@ -6,14 +6,16 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!
 # Circle extensions
 
 Extensions to `Mathlib.Analysis.Complex.Circle`: the phase `t ↦ Circle.exp (t * c)` has a limit
-as `t → ∞` only when it is constant, `Circle.tendsto_exp_mul_atTop_iff`, and the quarter turns
+as `t → ∞` only when it is constant, `Circle.tendsto_exp_mul_atTop_iff`, the quarter turns
 `Circle.exp (± π / 2)` are not `1`, `Circle.exp_pi_div_two_ne_one` and
-`Circle.exp_neg_pi_div_two_ne_one`.
+`Circle.exp_neg_pi_div_two_ne_one`, and the phases of the values of a linear form on the sides of a
+triangle multiply to `1`, `Circle.exp_mul_exp_mul_exp_eq_one`.
 -/
 
 public section
@@ -47,5 +49,15 @@ theorem tendsto_exp_mul_atTop_iff {c : ℝ} {a : Circle} :
     exact exp_pi_ne_one (mul_eq_left.1 (tendsto_nhds_unique (h.mul_const _) hshift))
   simp only [mul_zero, exp_zero] at h
   exact ⟨rfl, tendsto_nhds_unique h tendsto_const_nhds⟩
+
+/-- The phases `exp(-i ℓ g (b - a))` of a linear form `g` on the sides of a triangle multiply to
+`1`. -/
+theorem exp_mul_exp_mul_exp_eq_one {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (g : Module.Dual ℝ V) (ℓ : ℝ) (a b c : V) :
+    exp (-(g (b - a) * ℓ)) * exp (-(g (c - b) * ℓ)) * exp (-(g (a - c) * ℓ)) = 1 := by
+  rw [← exp_add, ← exp_add, ← exp_zero]
+  congr 1
+  simp only [map_sub]
+  ring
 
 end Circle
