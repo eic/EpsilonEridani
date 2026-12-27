@@ -13,7 +13,7 @@ import decl_leads
 
 
 def decl(name, kind="def", type=(), value=(), res="term", proj=False, auto=False, mod="M"):
-    return json.dumps({"k": "decl", "name": name, "kind": kind, "mod": mod, "type": list(type),
+    return json.dumps({"name": name, "kind": kind, "mod": mod, "type": list(type),
                        "value": list(value), "res": res, "proj": proj, "auto": auto})
 
 
@@ -91,9 +91,9 @@ class RoadmapTest(unittest.TestCase):
 
 
 class LoadTest(unittest.TestCase):
-    def test_other_records_are_skipped(self):
-        self.assertEqual(list(decl_leads.load([json.dumps({"k": "ext", "name": "x"}), decl("f")])),
-                         ["f"])
+    def test_generated_names_are_marked(self):
+        decls = decl_leads.load([decl("f"), decl("f.eq_1", "theorem")])
+        self.assertEqual({n: d["auto"] for n, d in decls.items()}, {"f": False, "f.eq_1": True})
 
 
 if __name__ == "__main__":

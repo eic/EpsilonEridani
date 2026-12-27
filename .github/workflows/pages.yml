@@ -763,7 +763,10 @@ jobs:
         working-directory: docbuild
         run: |
           set -euo pipefail
-          mapfile -t modules < <(git -C .. ls-files EpsilonEridani | sed -n 's/\.lean$//p' | tr / .)
+          # Shared, fail-closed module discovery; it lists EpsilonEridani/ under the current directory.
+          (cd .. && . scripts/source-modules.sh &&
+            epsiloneridani_source_modules "$RUNNER_TEMP/src-files" "$RUNNER_TEMP/src-modules")
+          mapfile -t modules < "$RUNNER_TEMP/src-modules"
           lake env lean --run ../scripts/DeclGraph.lean "$RUNNER_TEMP/decl-graph.jsonl" \
             EpsilonEridani "${modules[@]}"
           pr_data=()

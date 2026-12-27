@@ -2,8 +2,10 @@
 """Rank pairs of definitions that no theorem connects, from the declaration graph.
 
 Input is the JSON-lines graph `scripts/DeclGraph.lean` writes from the compiled library. Output is
-`decl-leads.json`: pairs of project definitions that appear together in no theorem statement, best
-first, each with what a reader needs to accept or discard it.
+`decl-leads.json`: pairs of project definitions that appear together in no theorem statement but
+share at least one partner, a third definition each appears with in some statement. Best first, each
+with what a reader needs to accept or discard it. Left out: types and structure fields, and pairs
+where one definition is built from the other. Pairs with no shared partner are never listed.
 
 * **Score.** Two definitions rank high when both share theorem statements with the same third
   definitions, a common third definition counting less (the Adamic-Adar index: the sum over shared
@@ -24,7 +26,12 @@ by a theorem within six days.
 
 Pure stdlib, like the other generators, so CI needs no pip install.
 
-Usage: decl_leads.py decl-graph.jsonl --out decl-leads.json [--pr-data pr-snapshot.json] [--top N]
+Usage: decl_leads.py decl-graph.jsonl --out decl-leads.json [--root REPO]
+                     [--pr-data pr-snapshot.json] [--top N]
+
+`--root` is the checkout of this repository (default `.`) whose commit is recorded as
+`library_commit` and whose history gives the pull requests that touched each module, so it needs
+full history. Without `--pr-data`, `roadmaps` is empty.
 """
 
 from __future__ import annotations
@@ -56,9 +63,8 @@ def load(lines) -> dict[str, dict]:
     decls = {}
     for line in lines:
         r = json.loads(line)
-        if r["k"] == "decl":
-            r["auto"] = r["auto"] or bool(AUTO.search(r["name"]))
-            decls[r["name"]] = r
+        r["auto"] = r["auto"] or bool(AUTO.search(r["name"]))
+        decls[r["name"]] = r
     return decls
 
 
