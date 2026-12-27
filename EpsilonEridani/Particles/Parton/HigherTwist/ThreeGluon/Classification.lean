@@ -20,7 +20,7 @@ multi-gluon correlation functions to single spin asymmetry in semi-inclusive dee
 scattering*, Phys. Rev. D **82** (2010), 054005, equations (7) and (8), arXiv:1007.2034.
 
 For three-linear forms on the transverse plane,
-`EpsilonEridani.MultilinearMap.eq_zero_of_forall_map_neg_eq` gives vanishing under
+`EpsilonEridani.multilinearMap_eq_zero_of_forall_map_neg_eq` gives vanishing under
 simultaneous-negation invariance.
 -/
 
@@ -40,7 +40,7 @@ theorem existsUnique_transverse_pairing_expansion_iff (T : (Fin 4 → Transverse
         (⟪v 0, v 2⟫_ℝ * ⟪v 1, s⟫_ℝ) • c 1 +
         (⟪v 0, s⟫_ℝ * ⟪v 1, v 2⟫_ℝ) • c 2) ↔
       ∀ (R : Transverse ≃ₗᵢ[ℝ] Transverse) v, T (R ∘ v) = T v := by
-  rw [← MultilinearMap.existsUnique_eq_pairingTensor_iff (n := 0) T]
+  rw [← existsUnique_eq_pairingTensor_iff (n := 0) T]
   refine existsUnique_congr fun c => ?_
   have h₁ (v : Fin 3 → Transverse) (s : Transverse) :
       (Fin.snoc v s : Fin 4 → Transverse) 1 = v 1 :=

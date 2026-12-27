@@ -86,7 +86,7 @@ def pairingCoefficients :
 
 /-- The three mixed-axis evaluations of a four-linear form, written as a tuple.
 For a form in the pairing span, including any invariant form, these are its pairing coefficients. -/
-theorem MultilinearMap.pairingCoefficients_apply
+theorem pairingCoefficients_apply
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ) :
     pairingCoefficients T =
       ![T ![e 0, e 0, e 1, e 1], T ![e 0, e 1, e 0, e 1], T ![e 0, e 1, e 1, e 0]] := by
@@ -108,7 +108,7 @@ theorem pairingCoefficients_pairingTensor (c : Fin 3 → ℂ) :
   have h₁₀ : ⟪e 1, e 0⟫_ℝ = 0 := (e).inner_eq_zero Fin.zero_ne_one'.symm
   funext i
   fin_cases i <;>
-    simp only [MultilinearMap.pairingCoefficients_apply, pairingTensor_apply,
+    simp only [pairingCoefficients_apply, pairingTensor_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
       Matrix.head_cons, Matrix.tail_cons, h₀₁, h₁₀, OrthonormalBasis.inner_eq_one,
       mul_zero, one_mul, one_smul, zero_smul, add_zero, zero_add] <;> rfl
@@ -162,7 +162,7 @@ private theorem boundaryTensor_eq_zero
   simp [hc]
 
 /-- An invariant four-linear form vanishes exactly when its three mixed-axis evaluations do. -/
-theorem MultilinearMap.pairingCoefficients_eq_zero_iff
+theorem pairingCoefficients_eq_zero_iff
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ)
     (hT : ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
       T (R ∘ v) = T v) : pairingCoefficients T = 0 ↔ T = 0 := by
@@ -182,7 +182,7 @@ theorem MultilinearMap.pairingCoefficients_eq_zero_iff
       simp [S, Function.comp_def]
     have hx : x = 0 :=
       boundaryTensor_eq_zero x
-        (MultilinearMap.boundaryTensor_mem_invariants_of_isometryInvariant S hS) fun i => by
+        (boundaryTensor_mem_invariants_of_isometryInvariant S hS) fun i => by
           rw [hcoord, hm, f.map_zero]
     rw [← hcoord, hx, B.repr.map_zero]
     rfl
@@ -192,19 +192,19 @@ theorem MultilinearMap.pairingCoefficients_eq_zero_iff
 
 /-- A form invariant under simultaneous linear isometries is recovered by inserting
 its mixed-axis coefficients into the three metric pairings. -/
-theorem MultilinearMap.pairingTensor_pairingCoefficients
+theorem pairingTensor_pairingCoefficients
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ)
     (hT : ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
       T (R ∘ v) = T v) :
     pairingTensor (pairingCoefficients T) = T := by
-  refine sub_eq_zero.mp ((MultilinearMap.pairingCoefficients_eq_zero_iff _ ?_).mp ?_)
+  refine sub_eq_zero.mp ((pairingCoefficients_eq_zero_iff _ ?_).mp ?_)
   · intro R v
     simp only [sub_apply, hT, pairingTensor_comp_linearIsometryEquiv]
   · simp only [map_sub, pairingCoefficients_pairingTensor, sub_self]
 
 /-- Orthogonal invariance characterizes the four-linear forms with a unique triple of
 metric-pairing coefficients. -/
-theorem MultilinearMap.existsUnique_eq_pairingTensor_iff
+theorem existsUnique_eq_pairingTensor_iff
     (T : (Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ) :
     (∃! c, T = pairingTensor c) ↔
       ∀ (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2))) v,
@@ -213,7 +213,7 @@ theorem MultilinearMap.existsUnique_eq_pairingTensor_iff
   · rintro ⟨c, rfl, _⟩
     exact pairingTensor_comp_linearIsometryEquiv c
   · intro h
-    refine ⟨pairingCoefficients T, (MultilinearMap.pairingTensor_pairingCoefficients T h).symm,
+    refine ⟨pairingCoefficients T, (pairingTensor_pairingCoefficients T h).symm,
       fun d hd => ?_⟩
     simpa only [pairingCoefficients_pairingTensor] using
       congrArg pairingCoefficients hd.symm
