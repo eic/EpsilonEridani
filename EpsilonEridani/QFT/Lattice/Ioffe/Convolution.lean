@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import EpsilonEridani.QFT.Lattice.Ioffe.LightCone
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
+import EpsilonEridani.Mathematics.Topology.MetricSpace.AlgebraExtensions
 
 /-!
 # Convolution with a plus distribution in Ioffe time
@@ -232,9 +233,9 @@ variable {L : ℝ≥0}
 private theorem ae_norm_sub_le_of_lipschitzWith (hQ : LipschitzWith L Q) (ν : ℝ) :
     ∀ᵐ w ∂volume.restrict (Ioc 0 1), ‖Q (w * ν) - Q ν‖ ≤ |ν| * L * (1 - w) := by
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with w hw
-  have hdiff : w * ν - ν = -((1 - w) * ν) := by ring
-  have h := hQ.norm_sub_le (w * ν) ν
-  rw [hdiff, norm_neg, norm_mul, Real.norm_of_nonneg (sub_nonneg.2 hw.2), Real.norm_eq_abs] at h
+  have h := hQ.dist_pair_smul_le w 1 ν
+  rw [one_smul, smul_eq_mul, dist_eq_norm, dist_comm, Real.dist_eq, abs_of_nonneg
+    (sub_nonneg.2 hw.2), Real.dist_0_eq_abs] at h
   exact h.trans_eq (by ring)
 
 /-- The convolution integral of a Lipschitz function converges at every `ν` when `K w (1 - w)` is
