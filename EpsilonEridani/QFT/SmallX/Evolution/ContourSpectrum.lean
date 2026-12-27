@@ -57,7 +57,6 @@ theorem ofReal_bfklContourChi (ν : ℝ) :
   rw [← bfklChiComplex_conj, ← one_sub_half_add_mul_I, bfklChiComplex_one_sub]
 
 /-- At zero height the contour meets the real axis at `γ = 1/2`. -/
-@[simp]
 theorem bfklContourChi_zero : bfklContourChi 0 = bfklChi (1 / 2) := by
   apply ofReal_injective
   rw [ofReal_bfklContourChi, ofReal_bfklChi]
