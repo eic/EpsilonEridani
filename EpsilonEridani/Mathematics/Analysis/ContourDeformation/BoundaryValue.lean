@@ -84,7 +84,6 @@ private theorem analyticAt_displaced_box_integral [FiniteDimensional ℂ V] {t :
     (hf : ∀ x ∈ Icc a b, AnalyticAt ℂ f (z₀, displacement v t x)) :
     AnalyticAt ℂ (fun z ↦
       ∫ x : Icc a b, displacementJacobian v t x * f (z, displacement v t x) ∂μ) z₀ := by
-  let : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   have ha := TauCeti.analyticAt_integral_smul (μ := μ) (g := fun x ↦ displacementJacobian v t x)
     (f := f) (p := z₀) (isCompact_range hφ) hφ (fun x ↦ mem_range_self x)
     (fun y ⟨x, hxy⟩ ↦ hxy ▸ hf x x.prop)
@@ -98,7 +97,6 @@ private theorem continuousOn_displaced_box_integral {t : ℝ} {s : Set ℝ}
       (s ×ˢ Icc a b)) :
     ContinuousOn (fun ε ↦
       ∫ x : Icc a b, displacementJacobian v t x * f ε (displacement v t x) ∂μ) s := by
-  let : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   have hjoint : ContinuousOn (fun p : ℝ × Icc a b ↦
       displacementJacobian v t p.2 * f p.1 (displacement v t p.2)) (s ×ˢ univ) :=
     (hJ.domRestrict.comp continuous_snd).continuousOn.mul
@@ -230,7 +228,6 @@ theorem exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow [Fini
         (𝓝[>] 0) (𝓝 (F z)) := by
   -- Close a smaller slice to obtain compact parameter and contour data.
   let K := Icc a b
-  let : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
   have hγ : Continuous (realContour ∘ (Subtype.val : K → Fin n → ℝ)) :=
     continuous_realContour.comp continuous_subtypeVal
   have hc : ContinuousOn v K := fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt
