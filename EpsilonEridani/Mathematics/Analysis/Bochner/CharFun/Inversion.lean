@@ -13,9 +13,11 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 # Reflected characteristic function inversion and its density
 
 Reflecting the integration variable in TauCeti's inversion formula gives the density in
-the opposite Fourier phase convention (`EpsilonEridani.charFunDensity_eq_integral_charFun_neg`).
+the opposite Fourier phase convention
+(`EpsilonEridani.Mathematics.MeasureTheory.Measure.charFunDensity_eq_integral_charFun_neg`).
 The continuous inversion density vanishes on open sets of measure zero
-(`EpsilonEridani.charFunDensity_eqOn_zero_of_measure_zero`).
+(`EpsilonEridani.Mathematics.MeasureTheory.Measure.charFunDensity_eqOn_zero_of_measure_zero`).
+With `open EpsilonEridani.Mathematics`, both lemmas support dot notation on the measure.
 -/
 
 public section
@@ -23,7 +25,7 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-namespace EpsilonEridani
+namespace EpsilonEridani.Mathematics.MeasureTheory.Measure
 
 /-- Reflect the integration variable to use the positive Fourier phase and the characteristic
 function at the opposite argument. -/
@@ -49,4 +51,4 @@ theorem charFunDensity_eqOn_zero_of_measure_zero {ν : Measure ℝ}
     · exact fun ω _ => Measure.charFunDensity_of_not_integrable h ω
   · exact fun ω _ => congrFun (Measure.charFunDensity_of_not_isFiniteMeasure hfinite) ω
 
-end EpsilonEridani
+end EpsilonEridani.Mathematics.MeasureTheory.Measure
