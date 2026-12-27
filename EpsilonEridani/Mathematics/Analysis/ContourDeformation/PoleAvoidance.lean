@@ -162,16 +162,10 @@ private theorem prod_add_smul_I_zero (z : V) (w u : E) (t : ℝ) :
     (z, w) + t • (I • ((0 : V), u)) = (z, w + t • (I • u)) := by
   rw [Prod.smul_zero_mk, Prod.smul_zero_mk, Prod.mk_add_mk, add_zero]
 
-/-- At fixed contour coordinate the imaginary part of an analytic density is continuous
-in the external parameter. -/
-private theorem continuousAt_im_contour_parameter {F : V × E → ℂ} {u : E}
-    (hF : AnalyticAt ℂ F (z₀, u)) : ContinuousAt (fun z ↦ (F (z, u)).im) z₀ :=
-  continuous_im.continuousAt.comp
-    (hF.continuousAt.comp_of_eq (continuous_id.prodMk continuous_const).continuousAt rfl)
-
-/-- Analyticity and strict positivity at the zeros persist on the original contour for nearby
-parameters. Only the real part of each denominator enters this openness argument. -/
-theorem eventually_analyticAt_and_pos_on_contour [Finite ι]
+/-- For nearby parameters the active denominators remain analytic on the original contour,
+and the real part of the directional derivative is positive wherever the real part of a
+denominator vanishes. -/
+theorem eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour [Finite ι]
     (hγ : Continuous γ) (hv : Continuous v)
     (hD : ∀ j, m j ≠ 0 → ∀ x, AnalyticAt ℂ (D j) (z₀, γ x))
     (hpos : ∀ j, m j ≠ 0 → ∀ x, (D j (z₀, γ x)).re = 0 →
@@ -208,8 +202,8 @@ theorem eventually_analyticAt_and_pos_on_contour [Finite ι]
     exact hz x (mem_univ _)
 
 /-- The original contour data persist on a compact set containing a relative neighbourhood of
-`z₀` in the slice. Taking the closure of a smaller slice includes `z₀` on its boundary. -/
-theorem exists_compact_slice [Finite ι] [FiniteDimensional ℂ V] {S : Set V}
+`z₀` in the slice. Taking the closure of a smaller slice includes `z₀` even if `z₀ ∉ S`. -/
+theorem exists_compact_slice [Finite ι] [ProperSpace V] {S : Set V}
     (hγ : Continuous γ) (hv : Continuous v)
     (hz₀ : z₀ ∈ closure S)
     (hN : ∀ x, AnalyticAt ℂ N (z₀, γ x))
@@ -224,11 +218,11 @@ theorem exists_compact_slice [Finite ι] [FiniteDimensional ℂ V] {S : Set V}
           0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
   have := mem_closure_iff_nhdsWithin_neBot.mp hz₀
   have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 := by
-    have him := continuousAt_im_contour_parameter (hD j hj x)
+    have him := continuousAt_im_prod_mk_const_of_analyticAt (hD j hj x)
     exact tendsto_nhds_unique_of_eventuallyEq him.continuousWithinAt tendsto_const_nhds
       (hreal.mono fun z hz ↦ hz j hj x)
-  have hDnear := eventually_analyticAt_and_pos_on_contour hγ hv hD fun j hj x hre ↦
-    hpos j hj x (Complex.ext hre (by simpa using hreal₀ j hj x))
+  have hDnear := eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour hγ hv hD
+    fun j hj x hre ↦ hpos j hj x (Complex.ext hre (by simpa using hreal₀ j hj x))
   have hNnear := eventually_forall_mem_of_continuousAt (F := fun z x ↦ (z, γ x))
     (isOpen_analyticAt ℂ N) (fun _ ↦ (continuous_fst.prodMk (hγ.comp continuous_snd)).continuousAt)
     hN
@@ -240,7 +234,6 @@ theorem exists_compact_slice [Finite ι] [FiniteDimensional ℂ V] {S : Set V}
     inter_mem (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds _ (by positivity))) self_mem_nhdsWithin
   have hQball : Q ⊆ closedBall z₀ (r / 2) :=
     closure_minimal (fun _ hz ↦ ball_subset_closedBall hz.1) isClosed_closedBall
-  let : ProperSpace V := FiniteDimensional.proper ℂ V
   have hzP : z₀ ∈ Q :=
     mem_closure_of_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds) hP
   refine ⟨Q, (isCompact_closedBall _ _).of_isClosed_subset isClosed_closure hQball,
@@ -250,13 +243,14 @@ theorem exists_compact_slice [Finite ι] [FiniteDimensional ℂ V] {S : Set V}
   obtain ⟨hNz, hDz, _⟩ := hball (hQr hz)
   refine ⟨hNz, fun j hj x ↦ ⟨(hDz j hj x).1, ?_,
     fun h ↦ (hDz j hj x).2 (congrArg Complex.re h)⟩⟩
-  have him := continuousAt_im_contour_parameter (hDz j hj x).1
+  have him := continuousAt_im_prod_mk_const_of_analyticAt (hDz j hj x).1
   exact him.continuousWithinAt.eq_const_of_mem_closure hz fun w hw ↦
     (hball (hQr (subset_closure hw))).2.2 hw.2 j hj x
 
 /-- A single positive displacement scale works for the entire compact parameter slice
 and contour, with analyticity and slit-plane avoidance at every intermediate positive time. -/
-theorem exists_pos_displaced_slice [Finite ι] {Q : Set V} (hQ : IsCompact Q)
+theorem exists_pos_forall_analyticAt_displaced_and_neg_I_mul_mem_slitPlane
+    [Finite ι] {Q : Set V} (hQ : IsCompact Q)
     (hγ : Continuous γ) (hv : Continuous v)
     (hN : ∀ z ∈ Q, ∀ x, AnalyticAt ℂ N (z, γ x))
     (hD : ∀ z ∈ Q, ∀ j, m j ≠ 0 → ∀ x,

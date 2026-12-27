@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.Box
 public import Mathlib.Analysis.Analytic.Basic
 import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.Complex
 import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.Jacobian
 import EpsilonEridani.Mathematics.Analysis.ContourDeformation.PoleAvoidance
 import Mathlib.Analysis.Calculus.ContDiff.Comp
@@ -17,20 +18,19 @@ import TauCeti.MeasureTheory.Measure.Comap
 /-!
 # Holomorphic extension of a regulated box integral
 
-The theorem `analyticAt_eventually_tendsto_box_integral` identifies the right-hand regulator
+The theorem `analyticAt_and_eventually_tendsto_box_integral` identifies the right-hand regulator
 limit with the holomorphic zero-regulator integral on a fixed, face-tangent deformation of
 the original box, including its complex Jacobian. The positive-regulator densities must be
 holomorphic along the sweep for sufficiently small regulators and continuous down to zero on
 the displaced box. The zero-regulator density must also be jointly holomorphic in the external
 parameter and contour coordinate along the displaced box at the base parameter.
-Holomorphy of the displaced integral uses `TauCeti.analyticAt_integral_smul`.
 
-The rational corollary `exists_analyticAt_eventually_tendsto_box_integral_div_prod_pow`
+The rational corollary `exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow`
 assumes that the numerator and active denominators are jointly holomorphic along the original
 box at `z₀`, and that the active denominators are real there for parameters in a slice `S`
-near `z₀`. A face-tangent field with positive directional derivatives at their zeros at `z₀`
-gives a holomorphic extension of the `ε → 0⁺` boundary value at `z₀`, where the contour
-admits such a deformation and is unpinched in this sense.
+near `z₀`. A face-tangent field giving a strictly positive real part of the directional
+derivative at each active denominator zero at `z₀` gives a holomorphic extension of the
+`ε → 0⁺` boundary value at `z₀`.
 
 See Eden, Landshoff, Olive and Polkinghorne, *The Analytic S-Matrix*, Cambridge University
 Press (1966), §2.1.
@@ -82,7 +82,7 @@ at `z₀` along the displaced box. For each parameter in `S` sufficiently near `
 the densities at sufficiently small positive regulators must be holomorphic along the sweep
 and continuous down to regulator zero on the displaced box. Then the original integrals
 tend to the displaced zero-regulator integral with its complex Jacobian. -/
-theorem analyticAt_eventually_tendsto_box_integral [FiniteDimensional ℂ V]
+theorem analyticAt_and_eventually_tendsto_box_integral [FiniteDimensional ℂ V]
     {S : Set V} {t : ℝ} {f : ℝ → V × (Fin n → ℂ) → ℂ}
     (ht : 0 ≤ t) (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
     (htangent : ∀ x ∈ Icc a b, ∀ j, x j = a j ∨ x j = b j → v x j = 0)
@@ -156,20 +156,6 @@ theorem analyticAt_eventually_tendsto_box_integral [FiniteDimensional ℂ V]
   exact (integral_eq_integral_mul_det_fderiv_imaginary_displacement
     (f := fun u ↦ f ε (z, u)) ht hv htangent (hsweep ε hε)).symm
 
-/-- The regulator and contour coordinates can vary jointly as complex variables wherever
-the shifted active denominators are nonzero. -/
-private theorem analyticAt_density_in_regulator {z : V} {u : Fin n → ℂ} {ε : ℂ}
-    (hN : AnalyticAt ℂ N (z, u)) (hD : ∀ j, m j ≠ 0 → AnalyticAt ℂ (D j) (z, u))
-    (hne : ∀ j, m j ≠ 0 → D j (z, u) + ε * I ≠ 0) :
-    AnalyticAt ℂ (fun p : ℂ × (Fin n → ℂ) ↦ N (z, p.2) /
-      ∏ j, (D j (z, p.2) + p.1 * I) ^ m j) (ε, u) := by
-  have hp : AnalyticAt ℂ (fun p : ℂ × (Fin n → ℂ) ↦ (z, p.2)) (ε, u) :=
-    analyticAt_const.prod analyticAt_snd
-  exact analyticAt_div_prod_pow
-    (D := fun j p ↦ D j (z, p.2) + p.1 * I) (hN.comp_of_eq hp rfl)
-    (fun j hj ↦ ((hD j hj).comp_of_eq hp rfl).add (analyticAt_fst.mul analyticAt_const))
-    hne
-
 /-- At time zero reality excludes a pole for a positive regulator. At positive times
 the displaced denominators avoid the entire closed negative imaginary axis. -/
 private theorem analyticAt_density_along_sweep {z : V} {t ε : ℝ} {x : Fin n → ℝ}
@@ -205,7 +191,7 @@ real part of the directional derivative at each active denominator zero at `z₀
 there is a function `F` analytic at `z₀` such that, for all `z ∈ S` sufficiently near
 `z₀`, the regulated box integrals tend to `F z` as `ε → 0⁺`. Only denominators with
 positive exponents enter the hypotheses. -/
-theorem exists_analyticAt_eventually_tendsto_box_integral_div_prod_pow [FiniteDimensional ℂ V]
+theorem exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow [FiniteDimensional ℂ V]
     {S : Set V}
     (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
     (htangent : ∀ x ∈ Icc a b, ∀ j, x j = a j ∨ x j = b j → v x j = 0)
@@ -231,12 +217,14 @@ theorem exists_analyticAt_eventually_tendsto_box_integral_div_prod_pow [FiniteDi
     continuous_realContour.comp continuous_subtypeVal
   have hc : ContinuousOn v K := fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt
   have hw : Continuous (fun x : K ↦ realContour (v x)) := continuous_realContour.comp hc.domRestrict
+  let : ProperSpace V := FiniteDimensional.proper ℂ V
   obtain ⟨Q, hQ, hz₀Q, hQnear, hdata⟩ := exists_compact_slice (m := m) hγ hw hz₀
     (fun x ↦ hN x x.prop) (fun j hj x ↦ hD j hj x x.prop)
     (hreal.mono fun z hz j hj x ↦ hz j hj x x.prop) (fun j hj x ↦ hpos j hj x x.prop)
   -- A single positive displacement works for the entire compact slice.
-  obtain ⟨t, ht, hdis⟩ := exists_pos_displaced_slice hQ hγ hw
-    (fun z hz ↦ (hdata z hz).1) (fun z hz ↦ (hdata z hz).2)
+  obtain ⟨t, ht, hdis⟩ :=
+    exists_pos_forall_analyticAt_displaced_and_neg_I_mul_mem_slitPlane hQ hγ hw
+      (fun z hz ↦ (hdata z hz).1) (fun z hz ↦ (hdata z hz).2)
   have hdis' (s : ℝ) (hs : s ∈ Ioc 0 t) (z : V) (hz : z ∈ Q) (x : K) :
       AnalyticAt ℂ N (z, displacement v s x) ∧ ∀ j, m j ≠ 0 →
         AnalyticAt ℂ (D j) (z, displacement v s x) ∧
@@ -245,7 +233,7 @@ theorem exists_analyticAt_eventually_tendsto_box_integral_div_prod_pow [FiniteDi
   let f (ε : ℝ) (p : V × (Fin n → ℂ)) :=
     N p / ∏ j, (D j p + (ε : ℂ) * I) ^ m j
   have ht' : t ∈ Ioc 0 t := ⟨ht, le_rfl⟩
-  refine ⟨_, analyticAt_eventually_tendsto_box_integral (f := f) ht.le hv htangent ?_ ?_⟩
+  refine ⟨_, analyticAt_and_eventually_tendsto_box_integral (f := f) ht.le hv htangent ?_ ?_⟩
   · -- The zero-regulator density is jointly analytic on the displaced box.
     intro x hx
     obtain ⟨hNt, hDt⟩ := hdis' t ht' z₀ hz₀Q ⟨x, hx⟩
@@ -264,7 +252,7 @@ theorem exists_analyticAt_eventually_tendsto_box_integral_div_prod_pow [FiniteDi
     · -- On the final contour, analyticity in the regulator gives continuity down to zero.
       intro p hp
       obtain ⟨hNt, hDt⟩ := hdis' t ht' z hz ⟨p.2, hp.2⟩
-      have ha := analyticAt_density_in_regulator hNt (fun j hj ↦ (hDt j hj).1)
+      have ha := analyticAt_div_prod_pow_add_mul_I hNt (fun j hj ↦ (hDt j hj).1)
         (fun j hj ↦ add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane (hDt j hj).2 hp.1.1)
       have hcomp : ContinuousWithinAt
           (fun q : ℝ × (Fin n → ℝ) ↦ f q.1 (z, displacement v t q.2))

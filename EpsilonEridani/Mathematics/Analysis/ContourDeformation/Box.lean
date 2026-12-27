@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.Complex
 import EpsilonEridani.Mathematics.Analysis.Calculus.DifferentialForm.Box
 import EpsilonEridani.Mathematics.Analysis.Calculus.DifferentialForm.RestrictScalars
 import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.FinInsertNth
@@ -40,18 +41,6 @@ noncomputable section
 open MeasureTheory Set ContinuousAlternatingMap
 
 namespace EpsilonEridani
-
-/-- An imaginary displacement of real coordinates is as smooth as the original
-coordinates, displacement direction and scalar time. -/
-theorem contDiffAt_imaginary_displacement {n : ℕ} {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] {k : WithTop ℕ∞}
-    {p w : X → Fin n → ℝ} {τ : X → ℝ} {y : X}
-    (hp : ContDiffAt ℝ k p y) (hw : ContDiffAt ℝ k w y) (hτ : ContDiffAt ℝ k τ y) :
-    ContDiffAt ℝ k (fun z i ↦ (p z i : ℂ) + (τ z : ℂ) * (Complex.I * (w z i : ℂ))) y := by
-  refine contDiffAt_pi.mpr fun i ↦ ?_
-  have hcast : ContDiff ℝ k (fun r : ℝ ↦ (r : ℂ)) := Complex.ofRealCLM.contDiff
-  exact (hcast.contDiffAt.comp y (contDiffAt_pi.mp hp i)).add ((hcast.contDiffAt.comp y hτ).mul
-    (contDiffAt_const.mul (hcast.contDiffAt.comp y (contDiffAt_pi.mp hw i))))
 
 namespace ContourDeformation
 
