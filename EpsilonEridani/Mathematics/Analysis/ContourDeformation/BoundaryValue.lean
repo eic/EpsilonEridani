@@ -20,10 +20,11 @@ import TauCeti.MeasureTheory.Measure.Comap
 
 The theorem `analyticAt_and_eventually_tendsto_box_integral` identifies the right-hand regulator
 limit with the holomorphic zero-regulator integral on a fixed, face-tangent deformation of
-the original box, including its complex Jacobian. The positive-regulator densities must be
-holomorphic along the sweep for sufficiently small regulators and continuous down to zero on
-the displaced box. The zero-regulator density must also be jointly holomorphic in the external
-parameter and contour coordinate along the displaced box at the base parameter.
+the original box, including its complex Jacobian. For sufficiently small positive regulators,
+the densities must be holomorphic along the sweep. On the displaced box the density must be
+jointly continuous in the regulator and the box coordinate down to regulator zero. The
+zero-regulator density must also be jointly holomorphic in the external parameter and contour
+coordinate along the displaced box at the base parameter.
 
 The rational corollary `exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow`
 assumes that the numerator and active denominators are jointly holomorphic along the original
@@ -61,7 +62,7 @@ private theorem displacement_def (v : (Fin n → ℝ) → Fin n → ℝ) (t : �
 private theorem displacement_eq (t : ℝ) (x : Fin n → ℝ) :
     displacement v t x = realContour x + t • (I • realContour (v x)) := by
   ext i
-  simp [displacement, realContour, Complex.real_smul, smul_eq_mul]
+  simp [displacement_def, realContour, Complex.real_smul, smul_eq_mul]
 
 private theorem continuous_realContour : Continuous (realContour (n := n)) :=
   continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i)
@@ -79,9 +80,10 @@ private def displacementJacobian (v : (Fin n → ℝ) → Fin n → ℝ) (t : �
 /-- A face-tangent imaginary displacement of a real box gives a holomorphic boundary value
 when the zero-regulator density is jointly analytic in the parameter and contour coordinate
 at `z₀` along the displaced box. For each parameter in `S` sufficiently near `z₀`,
-the densities at sufficiently small positive regulators must be holomorphic along the sweep
-and continuous down to regulator zero on the displaced box. Then the original integrals
-tend to the displaced zero-regulator integral with its complex Jacobian. -/
+the densities at sufficiently small positive regulators must be holomorphic along the sweep.
+On the displaced box the density must be jointly continuous in the regulator and box coordinate
+down to regulator zero. Then the original integrals tend to the displaced zero-regulator
+integral with its complex Jacobian. -/
 theorem analyticAt_and_eventually_tendsto_box_integral [FiniteDimensional ℂ V]
     {S : Set V} {t : ℝ} {f : ℝ → V × (Fin n → ℂ) → ℂ}
     (ht : 0 ≤ t) (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
