@@ -58,7 +58,8 @@ from eliminating the bad components through the constraint equation.
 
 ## Main statements
 
-* `Fermion.Dirac.toMatrix_gammaMatrix_ofLightFront_zero`: the chiral matrix of `γ · z` for `z⁺ = 0`.
+* `Fermion.Dirac.toMatrix_gammaMatrix_ofLightFront`: the chiral matrix of `γ · z` in terms of the
+  light-front components of `z`.
 * `LightConeBasis.goodProjector_add_badProjector`, `LightConeBasis.goodProjector_mul_self`,
   `LightConeBasis.goodProjector_mul_badProjector_eq_zero`: `P₊`, `P₋` are complementary
   orthogonal idempotents.

@@ -6,8 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.LinearAlgebra.Span.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
@@ -75,6 +77,9 @@ and `Circle.tendsto_exp_mul_atTop_iff`).
   the limit of either staple.
 * `TMD.LinkPath.tendsto_pathLink_cutoffPath_ofBilin_iff`: for a linear abelian potential the
   staple link tends to the straight link only for vanishing flux.
+* `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable`,
+  `TMD.LinkPath.tendsto_pathLink_cutoffPath_staplePast_ofSeparable`: the limits of the staple links
+  of a separable abelian potential in axial gauge that converges at light-cone infinity.
 
 ## References
 
@@ -317,6 +322,66 @@ theorem tendsto_pathLink_cutoffPath_ofBilin_iff (B : V →ₗ[ℝ] V →ₗ[ℝ]
   · simp_rw [pathLink_cutoffPath_staplePast_ofBilin, hexp]
     simp
   · simp
+
+/-! ### The staples of a separable abelian gauge potential -/
+
+section OfSeparable
+
+variable {n : V} {φ Ψ : ℝ → ℝ} {ℓ : ℝ} {f g : Module.Dual ℝ V}
+
+/-- The link of a separable potential along a staple with legs `c • n` is the phase of a value of
+`φ` between the light-cone positions of the ends of the rung. -/
+private theorem exists_pathLink_staplePath_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hgn : g n = 0) (c : ℝ) (a b : V) :
+    ∃ t ∈ Set.uIcc (f a + c * f n) (f b + c * f n),
+      (GaugeLink.ofSeparable φ Ψ f g).pathLink (staplePath (c • n) (b - a) a b) =
+        Circle.exp (-(g (b - a) * φ t)) := by
+  have hfa : f (a + c • n) = f a + c * f n := by simp
+  have hfb : f (a + c • n + (b - a)) = f b + c * f n := by simp; ring
+  rw [(GaugeLink.isAxialGauge_ofSeparable φ Ψ hgn).pathLink_staplePath_sub,
+    GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left]
+  split_ifs with h
+  · exact ⟨_, Set.left_mem_uIcc, rfl⟩
+  · -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
+    obtain ⟨t, ht, he⟩ := TauCeti.exists_derivWithin_Icc_eq_slope
+      (fun t _ => (hΨ t).differentiableAt.differentiableWithinAt) Set.left_mem_uIcc
+      Set.right_mem_uIcc h
+    rw [(hΨ t).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc (inf_lt_sup.2 h) t ht)] at he
+    exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
+
+/-- **The future-pointing staple link of a convergent separable potential.** Let `Ψ` be an
+antiderivative of `φ`, let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link
+of the abelian potential `A(z) · w = φ (f z) * g w` along the future-pointing staple from `a` to `b`
+tends to the phase `exp(-i ℓ g (b - a))` as the cutoff of the legs is removed. -/
+theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atTop (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
+    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
+      (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn Λ a b
+  have htop : Tendsto t atTop atTop := by
+    refine tendsto_atTop_mono (fun Λ => ?_) (tendsto_atTop_add_const_left _ (min (f a) (f b))
+      (tendsto_id.atTop_mul_const hfn))
+    rw [id_eq, ← min_add_add_right]
+    exact (ht Λ).1
+  simp only [cutoffPath_stapleFuture, he]
+  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp htop).const_mul _).neg
+
+/-- **The past-pointing staple link of a convergent separable potential.** The limit of `φ` at `-∞`
+takes the place of the limit at `+∞` for the future-pointing staple. -/
+theorem tendsto_pathLink_cutoffPath_staplePast_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atBot (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
+    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
+      (staplePast.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn (-Λ) a b
+  have hbot : Tendsto t atTop atBot := by
+    refine tendsto_atBot_mono (fun Λ => ?_) (tendsto_atBot_add_const_left _ (max (f a) (f b))
+      (tendsto_neg_atTop_atBot.atBot_mul_const hfn))
+    rw [← max_add_add_right]
+    exact (ht Λ).2
+  simp only [cutoffPath_staplePast, he]
+  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp hbot).const_mul _).neg
+
+end OfSeparable
 
 /-! ### A staple at light-cone infinity that differs from the straight line -/
 

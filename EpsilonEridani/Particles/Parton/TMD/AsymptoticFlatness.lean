@@ -6,10 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Gauge links that are flat at light-cone infinity
@@ -31,6 +29,12 @@ link itself does not become trivial, and the staples do not become the straight 
 `TMD.LinkPath.exists_isAxialGauge_tendsto_pathLink_cutoffPath_ne`, whose staple links have limits
 different from the straight link. At a finite cutoff no such factorization is available in general.
 
+The definition takes any link path. For the straight path, which has no legs and no rung, the
+condition does not depend on `Λ` and is not about infinity: it says that the product of the straight
+links around every triangle of field points acts as the identity on the colour space
+(`TMD.LinkPath.isAsymptoticallyFlat_straight_iff`), which is much stronger than flatness at
+light-cone infinity.
+
 ## Main definitions
 
 * `TMD.LinkPath.IsAsymptoticallyFlat`: the closed loops of three links along a link path are
@@ -39,16 +43,14 @@ different from the straight link. At a finite cutoff no such factorization is av
 ## Main results
 
 * `TMD.LinkPath.isAsymptoticallyFlat_smul_iff`: the condition is gauge invariant.
+* `TMD.LinkPath.isAsymptoticallyFlat_straight_iff`: the condition for the straight path.
 * `TMD.LinkPath.isAsymptoticallyFlat_of_tendsto`: it holds if the links converge and the limits
   multiply to the identity around closed loops.
 * `TMD.LinkPath.IsAsymptoticallyFlat.sum_nonneg`: the limits of the matrix elements
   `⟪ξ i, W(a i → a j) ξ j⟫` have a non-negative sum.
-* `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable`,
-  `TMD.LinkPath.tendsto_pathLink_cutoffPath_staplePast_ofSeparable`: the limits of the staple links
-  of a separable abelian potential in axial gauge that converges at light-cone infinity.
 * `TMD.LinkPath.isAsymptoticallyFlat_stapleFuture_ofSeparable`,
-  `TMD.LinkPath.isAsymptoticallyFlat_staplePast_ofSeparable`: such a potential is asymptotically
-  flat for the staples.
+  `TMD.LinkPath.isAsymptoticallyFlat_staplePast_ofSeparable`: a separable abelian potential in axial
+  gauge that converges at light-cone infinity is asymptotically flat for the staples.
 
 ## References
 
@@ -69,11 +71,15 @@ namespace EpsilonEridani.Particles.Parton.TMD.LinkPath
 variable {V G C : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
   [NormedAddCommGroup C] [InnerProductSpace ℂ C]
 
-/-- The gauge link `W`, acting on colour through `ρ`, is flat at light-cone infinity for the link
-path `L` with legs along `n` and field points in `s`: for all field points `a`, `b`, `c`, the
-product of the links along `L` from `a` to `b`, from `b` to `c` and from `c` to `a` tends strongly
-to the identity as the cutoff `Λ` of the legs goes to infinity. In this product the legs at `b` and
-`c` cancel, and what remains is the loop of the three rungs, transported to `a`. -/
+/-- The gauge link `W`, acting on colour through `ρ`, is asymptotically flat for the link path `L`
+with legs along `n` and field points in `s`: for all field points `a`, `b`, `c`, the product of the
+links along `L` from `a` to `b`, from `b` to `c` and from `c` to `a` tends strongly to the identity
+as the cutoff `Λ` of the legs goes to infinity.
+
+For the two staples this is flatness at light-cone infinity: the legs at `b` and `c` cancel in the
+product, and what remains is the loop of the three rungs, transported to `a`. The straight path has
+no legs, and for it the condition does not depend on `Λ`: it says that `W a b * W b c * W c a` acts
+as the identity for all field points in `s` (`isAsymptoticallyFlat_straight_iff`). -/
 def IsAsymptoticallyFlat (L : LinkPath) (W : GaugeLink V G) (ρ : G →* C ≃ₗᵢ[ℂ] C) (n : V)
     (s : Set V) : Prop :=
   ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s, ∀ ξ : C, Tendsto (fun Λ : ℝ =>
@@ -87,6 +93,14 @@ theorem isAsymptoticallyFlat_iff : L.IsAsymptoticallyFlat W ρ n s ↔
       ρ (W.pathLink (L.cutoffPath n Λ a b) * W.pathLink (L.cutoffPath n Λ b c) *
         W.pathLink (L.cutoffPath n Λ c a)) ξ) atTop (𝓝 ξ) := Iff.rfl
 
+/-- For the straight path, asymptotic flatness says that the straight links around every triangle
+of field points multiply to an element that acts as the identity. -/
+theorem isAsymptoticallyFlat_straight_iff : straight.IsAsymptoticallyFlat W ρ n s ↔
+    ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s, ρ (W a b * W b c * W c a) = 1 := by
+  simp only [isAsymptoticallyFlat_iff, cutoffPath_straight, GaugeLink.pathLink_cons_cons,
+    GaugeLink.pathLink_singleton, mul_one, tendsto_const_nhds_iff, LinearIsometryEquiv.ext_iff,
+    LinearIsometryEquiv.coe_one, id_eq]
+
 theorem IsAsymptoticallyFlat.mono {t : Set V} (h : L.IsAsymptoticallyFlat W ρ n s) (hst : t ⊆ s) :
     L.IsAsymptoticallyFlat W ρ n t :=
   fun a ha b hb c hc => h a (hst ha) b (hst hb) c (hst hc)
@@ -99,13 +113,13 @@ private theorem IsAsymptoticallyFlat.smul (h : L.IsAsymptoticallyFlat W ρ n s) 
   refine h'.congr fun Λ => ?_
   simp [mul_assoc]
 
-/-- Flatness at light-cone infinity is gauge invariant. -/
+/-- Asymptotic flatness is gauge invariant. -/
 @[simp]
 theorem isAsymptoticallyFlat_smul_iff (Ω : V → G) :
     L.IsAsymptoticallyFlat (Ω • W) ρ n s ↔ L.IsAsymptoticallyFlat W ρ n s :=
   ⟨fun h => by simpa only [inv_smul_smul] using h.smul Ω⁻¹, fun h => h.smul Ω⟩
 
-/-- **A criterion for flatness at light-cone infinity.** If the links along `L` converge strongly as
+/-- **A criterion for asymptotic flatness.** If the links along `L` converge strongly as
 the cutoff is removed, and the limits `U a b` multiply to the identity around every closed loop of
 three field points, the gauge link is asymptotically flat. -/
 theorem isAsymptoticallyFlat_of_tendsto {U : V → V → C ≃ₗᵢ[ℂ] C}
@@ -125,9 +139,9 @@ theorem isAsymptoticallyFlat_of_tendsto {U : V → V → C ≃ₗᵢ[ℂ] C}
   rw [hξ] at h
   simpa using h
 
-/-- **Positivity of the link kernel at light-cone infinity.** Let the gauge link be flat at
-light-cone infinity, and let `K i j` be the limit as `Λ → ∞` of the matrix element of the link from
-`a i` to `a j` between the colour vectors `ξ i` and `ξ j`. Then `∑ i j, K i j` is non-negative. -/
+/-- **Positivity of the link kernel at light-cone infinity.** Let the gauge link be asymptotically
+flat along `L`, and let `K i j` be the limit as `Λ → ∞` of the matrix element of the link from `a i`
+to `a j` between the colour vectors `ξ i` and `ξ j`. Then `∑ i j, K i j` is non-negative. -/
 theorem IsAsymptoticallyFlat.sum_nonneg (h : L.IsAsymptoticallyFlat W ρ n s) {κ : Type*}
     [Fintype κ] {a : κ → V} (ha : ∀ i, a i ∈ s) (ξ : κ → C) {K : κ → κ → ℂ}
     (hK : ∀ i j, Tendsto (fun Λ : ℝ =>
@@ -169,57 +183,15 @@ section OfSeparable
 
 variable {φ Ψ : ℝ → ℝ} {ℓ : ℝ} {f g : Module.Dual ℝ V}
 
-/-- The link of a separable potential along a staple with legs `c • n` is the phase of a value of
-`φ` between the light-cone positions of the ends of the rung. -/
-private theorem exists_pathLink_staplePath_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
-    (hgn : g n = 0) (c : ℝ) (a b : V) :
-    ∃ t ∈ Set.uIcc (f a + c * f n) (f b + c * f n),
-      (GaugeLink.ofSeparable φ Ψ f g).pathLink (staplePath (c • n) (b - a) a b) =
-        Circle.exp (-(g (b - a) * φ t)) := by
-  have hfa : f (a + c • n) = f a + c * f n := by simp
-  have hfb : f (a + c • n + (b - a)) = f b + c * f n := by simp; ring
-  rw [(GaugeLink.isAxialGauge_ofSeparable φ Ψ hgn).pathLink_staplePath_sub,
-    GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left]
-  split_ifs with h
-  · exact ⟨_, Set.left_mem_uIcc, rfl⟩
-  · -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
-    obtain ⟨t, ht, he⟩ := TauCeti.exists_derivWithin_Icc_eq_slope
-      (fun t _ => (hΨ t).differentiableAt.differentiableWithinAt) Set.left_mem_uIcc
-      Set.right_mem_uIcc h
-    rw [(hΨ t).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc (inf_lt_sup.2 h) t ht)] at he
-    exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
-
-/-- **The future-pointing staple link of a convergent separable potential.** Let `Ψ` be an
-antiderivative of `φ`, let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link
-of the abelian potential `A(z) · w = φ (f z) * g w` along the future-pointing staple from `a` to `b`
-tends to the phase `exp(-i ℓ g (b - a))` as the cutoff of the legs is removed. -/
-theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
-    (hφ : Tendsto φ atTop (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
-    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
-      (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
-  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn Λ a b
-  have htop : Tendsto t atTop atTop := by
-    refine tendsto_atTop_mono (fun Λ => ?_) (tendsto_atTop_add_const_left _ (min (f a) (f b))
-      (tendsto_id.atTop_mul_const hfn))
-    rw [id_eq, ← min_add_add_right]
-    exact (ht Λ).1
-  simp only [cutoffPath_stapleFuture, he]
-  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp htop).const_mul _).neg
-
-/-- **The past-pointing staple link of a convergent separable potential.** The limit of `φ` at `-∞`
-takes the place of the limit at `+∞` for the future-pointing staple. -/
-theorem tendsto_pathLink_cutoffPath_staplePast_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
-    (hφ : Tendsto φ atBot (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
-    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
-      (staplePast.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
-  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn (-Λ) a b
-  have hbot : Tendsto t atTop atBot := by
-    refine tendsto_atBot_mono (fun Λ => ?_) (tendsto_atBot_add_const_left _ (max (f a) (f b))
-      (tendsto_neg_atTop_atBot.atBot_mul_const hfn))
-    rw [← max_add_add_right]
-    exact (ht Λ).2
-  simp only [cutoffPath_staplePast, he]
-  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp hbot).const_mul _).neg
+/-- The phases `exp(-i ℓ g (b - a))` of a constant pure gauge `ℓ • g` multiply to `1` around a
+closed loop of three points. -/
+theorem circleExp_mul_circleExp_mul_circleExp_eq_one (g : Module.Dual ℝ V) (ℓ : ℝ) (a b c : V) :
+    Circle.exp (-(g (b - a) * ℓ)) * Circle.exp (-(g (c - b) * ℓ)) *
+      Circle.exp (-(g (a - c) * ℓ)) = 1 := by
+  rw [← Circle.exp_add, ← Circle.exp_add, ← Circle.exp_zero]
+  congr 1
+  simp only [map_sub]
+  ring
 
 /-- An abelian link whose limits along `L` are the phases of a constant pure gauge `ℓ • g` is
 asymptotically flat, because these phases multiply to `1` around a closed loop. -/
@@ -229,10 +201,7 @@ private theorem isAsymptoticallyFlat_of_tendsto_exp {W : GaugeLink V Circle}
     (hρ : ∀ ξ, Continuous fun u => ρ u ξ) (s : Set V) : L.IsAsymptoticallyFlat W ρ n s := by
   refine isAsymptoticallyFlat_of_tendsto (U := fun a b => ρ (Circle.exp (-(g (b - a) * ℓ))))
     (fun a _ b _ ξ => ((hρ ξ).tendsto _).comp (hW a b)) fun a _ b _ c _ => ?_
-  rw [← map_mul, ← map_mul, ← Circle.exp_add, ← Circle.exp_add, ← map_one ρ, ← Circle.exp_zero]
-  congr 2
-  simp only [map_sub]
-  ring
+  rw [← map_mul, ← map_mul, circleExp_mul_circleExp_mul_circleExp_eq_one, map_one]
 
 /-- **A convergent separable potential is asymptotically flat.** Let `Ψ` be an antiderivative of
 `φ`, let `φ` converge at `+∞`, and let `f n > 0` and `g n = 0`. Then the link of the abelian

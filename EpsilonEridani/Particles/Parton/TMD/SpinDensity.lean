@@ -10,7 +10,6 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel
 public import EpsilonEridani.Particles.Parton.TMD.Positivity
 public import EpsilonEridani.Particles.Parton.TMD.TimeReversal
 import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
-import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
@@ -64,7 +63,6 @@ values are among them for every `q`; they come from the spectator amplitudes, no
 ## Main results
 
 * `TMD.LeadingTwistProjection.toMatrix_spinInsertion`: its matrix in the chiral basis.
-* `TMD.eq_of_forall_trace_kronecker_chiralityMatrix_mul_eq`: the projections determine the matrix.
 * `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit`: the spin-density matrix of
   the TMDs projected out of the correlator is positive semidefinite.
 * `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel`: the values with a
@@ -141,49 +139,6 @@ theorem toMatrix_spinInsertion (P : LeadingTwistProjection) (t : Transverse) :
       neg_mul_eq_mul_neg, -mul_neg, -neg_mul, ← sub_eq_add_neg]
 
 end LeadingTwistProjection
-
-/-! ### The projections determine the matrix -/
-
-/-- A linear functional that vanishes on the chirality matrices is zero. -/
-private theorem eq_zero_of_chiralityMatrix {φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] ℂ}
-    (h : ∀ (P : LeadingTwistProjection) t, φ (P.chiralityMatrix t) = 0) : φ = 0 := by
-  have h1 := h .tensor (EuclideanSpace.single 0 1)
-  have h2 := h .tensor (EuclideanSpace.single 1 1)
-  simp only [LeadingTwistProjection.chiralityMatrix_tensor, map_neg, neg_eq_zero,
-    PauliMatrix.vectorMatrix, Fin.sum_univ_three] at h1 h2
-  refine PauliMatrix.linearMap_ext fun μ => ?_
-  rw [LinearMap.zero_apply]
-  rcases μ with μ | μ <;> fin_cases μ
-  · simpa [PauliMatrix.pauliMatrix_inl_zero_eq_one] using h .vector 0
-  · simpa using h1
-  · simpa using h2
-  · simpa using h .axial 0
-
-/-- **A spin-density matrix is determined by its leading-twist projections**: two matrices on the
-product of the target-spin and quark-chirality spaces are equal if their contractions with every
-target spin-density matrix and every chirality matrix agree. -/
-theorem eq_of_forall_trace_kronecker_chiralityMatrix_mul_eq
-    {X Y : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ}
-    (h : ∀ (P : LeadingTwistProjection) (SL : ℝ) (ST t : Transverse),
-      ((ρ[SL,ST]ᵀ ⊗ₖ P.chiralityMatrix t) * X).trace =
-        ((ρ[SL,ST]ᵀ ⊗ₖ P.chiralityMatrix t) * Y).trace) : X = Y := by
-  rw [← sub_eq_zero]
-  let B : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] ℂ :=
-    LinearMap.mk₂ ℂ (fun N M => ((Nᵀ ⊗ₖ M) * (X - Y)).trace)
-      (by intros; simp [Matrix.add_kronecker, add_mul]) (by intros; simp [Matrix.smul_kronecker])
-      (by intros; simp [Matrix.kronecker_add, add_mul]) (by intros; simp [Matrix.kronecker_smul])
-  have hB : B = 0 := by
-    refine LinearMap.ext fun N => eq_zero_of_chiralityMatrix fun P t => ?_
-    have hP : B.flip (P.chiralityMatrix t) = 0 := PauliMatrix.linearMap_ext_spinDensity fun a => by
-      have h := h P (a 2) !₂[a 0, a 1] t
-      have ha : ![a 0, a 1, a 2] = a := by ext i; fin_cases i <;> rfl
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ha] at h
-      simp only [B, LinearMap.zero_apply, LinearMap.flip_apply, LinearMap.mk₂_apply, mul_sub,
-        Matrix.trace_sub, h, sub_self]
-    exact LinearMap.congr_fun hP N
-  ext ⟨i, k⟩ ⟨j, l⟩
-  have := LinearMap.congr_fun₂ hB (Matrix.single i j 1) (Matrix.single l k 1)
-  simpa [B, Matrix.single_kronecker_single, Matrix.trace_single_mul] using this
 
 /-! ### Positivity -/
 

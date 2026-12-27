@@ -146,13 +146,27 @@ private theorem gaugeLink_add_add (q : Transverse) (a b : Lorentz.Vector) (c s :
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] {ι : Type*} [Fintype ι]
 
-private instance : (volume : Measure (ℝ × Transverse)).IsAddHaarMeasure :=
-  Measure.prod.instIsAddHaarMeasure _ _
-
 private theorem integral_prodGaussian_two :
     (∫ s : ℝ × Transverse, (prodGaussian 2 s : ℂ)) = (Real.pi / 2 : ℂ) ^ (3 / 2 : ℂ) := by
   rw [integral_prodGaussian two_pos, finrank_euclideanSpace_fin]
   norm_num
+
+/-- The normalization of the Gaussian in the internal position of the spectator times that of the
+Fourier transform of the Gaussian in the separation. -/
+private theorem pi_div_two_cpow_mul_pi_div_inv_two_cpow :
+    (Real.pi / 2 : ℂ) ^ (3 / 2 : ℂ) * (Real.pi / ((2⁻¹ : ℝ) : ℂ)) ^ (3 / 2 : ℂ) =
+      (Real.pi : ℂ) ^ 3 := by
+  have h1 : ((Real.pi / 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) * ((Real.pi * 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) =
+      ((Real.pi ^ 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) := by
+    rw [← Complex.ofReal_mul_cpow (by positivity), ← Complex.ofReal_mul]
+    congr 2; ring
+  have h2 : ((Real.pi ^ 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) = (Real.pi : ℂ) ^ 3 := by
+    rw [show (3 / 2 : ℂ) = ((3 / 2 : ℝ) : ℂ) by push_cast; rfl,
+      ← Complex.ofReal_cpow (by positivity), ← Real.rpow_natCast_mul Real.pi_pos.le]
+    norm_num
+  rw [← h2, ← h1]
+  push_cast
+  simp [div_eq_mul_inv]
 
 private theorem memLp_packet (a : ℝ × Transverse) (e : E) :
     MemLp (fun s => (prodGaussian 1 (s - a) : ℂ) • e) 2 := by
@@ -217,7 +231,24 @@ theorem coeFn_translate (c : ℝ × Transverse) (f : SpectatorSpace E) :
     translate c f =ᵐ[volume] fun s => f (s - c) :=
   Lp.coeFn_compMeasurePreserving f (measurePreserving_sub_right volume c)
 
+/-- Translation by zero is the identity. -/
+@[simp]
+theorem translate_zero (f : SpectatorSpace E) : translate 0 f = f := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_translate 0 f] with s h
+  rw [h, sub_zero]
+
+/-- Translations compose by adding their vectors. -/
+theorem translate_translate (c c' : ℝ × Transverse) (f : SpectatorSpace E) :
+    translate c (translate c' f) = translate (c' + c) f := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_translate c (translate c' f), coeFn_translate (c' + c) f,
+    (measurePreserving_sub_right volume c).quasiMeasurePreserving.ae (coeFn_translate c' f)]
+    with s h h' h''
+  rw [h, h', h'', sub_sub, add_comm c]
+
 /-- Translations move the centre of a wave packet. -/
+@[simp]
 theorem translate_packet (a c : ℝ × Transverse) (e : E) :
     translate c (packet a e) = packet (a + c) e := by
   refine Lp.ext ?_
@@ -344,16 +375,15 @@ theorem isAsymptoticallyFlat (q : Transverse) (S : Set Lorentz.Vector) :
   let u (a b : Lorentz.Vector) : C(ℝ × Transverse, Circle) :=
     .const _ (Circle.exp (-⟪q, transversePart (b - a)⟫_ℝ))
   refine TMD.LinkPath.isAsymptoticallyFlat_of_tendsto (U := fun a b => phaseMul (u a b))
-    (fun a _ b _ => tendsto_phaseMul (by simp) (tendsto_pathLink_gaugeLink q a b))
+    (fun a _ b _ => tendsto_phaseMul (by simp)
+      (ae_of_all _ (tendsto_pathLink_gaugeLink q a b)))
     fun a _ b _ c _ => ?_
   rw [← map_mul, ← map_mul, ← map_one phaseMul]
   congr 1
   ext1 s
   simp only [u, mul_apply, one_apply, ContinuousMap.const_apply]
-  rw [← Circle.exp_add, ← Circle.exp_add, ← Circle.exp_zero]
-  congr 1
-  simp only [transversePart_sub, inner_sub_right]
-  ring
+  simpa only [transverseForm_apply, mul_one] using
+    TMD.LinkPath.circleExp_mul_circleExp_mul_circleExp_eq_one (transverseForm q) 1 a b c
 
 /-- The staple link between the field points at separation `z`. -/
 private def stapleLink (q : Transverse) (Λ : ℝ) (z : ℝ × Transverse) : C(ℝ × Transverse, Circle) :=
@@ -509,6 +539,20 @@ theorem momentumDensity_def (q : Transverse) (p : Lorentz.Vector) (x : ℝ) (kT 
 theorem momentumDensity_pos (q : Transverse) (p : Lorentz.Vector) (x : ℝ) (kT : Transverse) :
     0 < momentumDensity q p x kT := mul_pos (pow_pos Real.pi_pos 3) (prodGaussian_pos _ _)
 
+/-- The phases of the Fourier transform, of the target momentum and of the staple combine to the
+phase of a Fourier transform at the shifted momentum. -/
+private theorem cexp_mul_cexp_mul_cexp_eq (q : Transverse) (p : Lorentz.Vector) (x : ℝ)
+    (kT : Transverse) (z : ℝ × Transverse) :
+    Complex.exp (↑(x * plusComponent p * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) *
+      Complex.exp (-(↑(plusComponent p * z.1 - ⟪transversePart p, z.2⟫_ℝ) * Complex.I)) *
+      Complex.exp (↑(-⟪q, z.2⟫_ℝ) * Complex.I) =
+      Complex.exp (↑((x * plusComponent p - plusComponent p) * z.1 +
+        ⟪-(kT - transversePart p + q), z.2⟫_ℝ) * Complex.I) := by
+  rw [← Complex.exp_add, ← Complex.exp_add]
+  congr 1
+  simp only [inner_neg_left, inner_add_left, inner_sub_left]
+  push_cast; ring
+
 omit [Fintype ι] in
 /-- The limiting profiles in momentum space. -/
 theorem lightFrontFourier_limitProfile (q : Transverse) (p : Lorentz.Vector) (u : ι × Fin 4 → E)
@@ -517,39 +561,18 @@ theorem lightFrontFourier_limitProfile (q : Transverse) (p : Lorentz.Vector) (u 
       momentumDensity q p x kT * ⟪u a, u b⟫_ℂ := by
   have h := integral_cexp_mul_prodGaussian (inv_pos.2 two_pos)
     (x * plusComponent p - plusComponent p, -(kT - transversePart p + q))
-  have hpi : (Real.pi / 2 : ℂ) ^ (3 / 2 : ℂ) * (Real.pi / ((2⁻¹ : ℝ) : ℂ)) ^ (3 / 2 : ℂ) =
-      (Real.pi : ℂ) ^ 3 := by
-    have h1 : ((Real.pi / 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) * ((Real.pi * 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) =
-        ((Real.pi ^ 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) := by
-      rw [← Complex.ofReal_mul_cpow (by positivity), ← Complex.ofReal_mul]
-      congr 2; ring
-    have h2 : ((Real.pi ^ 2 : ℝ) : ℂ) ^ (3 / 2 : ℂ) = (Real.pi : ℂ) ^ 3 := by
-      rw [show (3 / 2 : ℂ) = ((3 / 2 : ℝ) : ℂ) by push_cast; rfl,
-        ← Complex.ofReal_cpow (by positivity), ← Real.rpow_natCast_mul Real.pi_pos.le]
-      norm_num
-    rw [← h2, ← h1]
-    push_cast
-    simp [div_eq_mul_inv]
   have hg : prodGaussian (4 * 2⁻¹)⁻¹
       (x * plusComponent p - plusComponent p, -(kT - transversePart p + q)) =
       prodGaussian 2⁻¹ (x * plusComponent p - plusComponent p, kT - transversePart p + q) := by
     simp only [prodGaussian_apply, norm_neg]; norm_num
   rw [hg, finrank_euclideanSpace_fin, show (((2 : ℕ) : ℂ) + 1) / 2 = 3 / 2 by norm_num] at h
-  rw [momentumDensity_def, Complex.ofReal_mul, Complex.ofReal_pow, ← hpi,
+  rw [momentumDensity_def, Complex.ofReal_mul, Complex.ofReal_pow,
+    ← pi_div_two_cpow_mul_pi_div_inv_two_cpow,
     mul_assoc _ _ (prodGaussian _ _ : ℂ), ← h,
     lightFrontFourier_def, ← integral_const_mul, ← integral_mul_const]
   refine integral_congr_ae (ae_of_all _ fun z => ?_)
   simp only [limitProfile, Matrix.of_apply, Circle.coe_exp]
-  have he : Complex.exp (↑(x * plusComponent p * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) *
-      Complex.exp (-(↑(plusComponent p * z.1 - ⟪transversePart p, z.2⟫_ℝ) * Complex.I)) *
-      Complex.exp (↑(-⟪q, z.2⟫_ℝ) * Complex.I) =
-      Complex.exp (↑((x * plusComponent p - plusComponent p) * z.1 +
-        ⟪-(kT - transversePart p + q), z.2⟫_ℝ) * Complex.I) := by
-    rw [← Complex.exp_add, ← Complex.exp_add]
-    congr 1
-    simp only [inner_neg_left, inner_add_left, inner_sub_left]
-    push_cast; ring
-  rw [← he]
+  rw [← cexp_mul_cexp_mul_cexp_eq]
   ring
 
 /-! ### The correlator -/

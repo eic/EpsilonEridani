@@ -31,8 +31,8 @@ finite cutoff `Λ` of its legs, because of its rung. The statements are therefor
 
 * `GTMD.IsNullPlaneCovariant`: the link and the quark field are covariant under the translations of
   the null plane. The correlator at equal hadron momenta then depends on the separation only.
-* `TMD.LinkPath.IsAsymptoticallyFlat`: the gauge link is flat at light-cone infinity, so that the
-  rung factorizes in the limit.
+* `TMD.LinkPath.IsAsymptoticallyFlat`: the gauge link is asymptotically flat along `L`. For a staple
+  this is flatness at light-cone infinity, so that the rung factorizes in the limit.
 * `GTMD.IsCutoffLimit`: the light-front profiles converge as `Λ → ∞`, with a common integrable
   bound, to a limit that is continuous at zero separation. A correlator with a rapidity divergence
   does not satisfy this, and needs a regulator before the limit is taken.

@@ -319,6 +319,13 @@ instance instIsNegInvariantVolumeProdTransverse :
     (volume : Measure (ℝ × Transverse)).IsNegInvariant :=
   Measure.prod.instIsNegInvariantVolume
 
+/-- Lebesgue measure on the light-front separations `(z⁻, z_T)` is a Haar measure, as the product of
+Haar measures (`MeasureTheory.Measure.prod.instIsAddHaarMeasure`). The instance is spelled out for
+the same reason as `instIsNegInvariantVolumeProdTransverse`. -/
+instance instIsAddHaarMeasureVolumeProdTransverse :
+    (volume : Measure (ℝ × Transverse)).IsAddHaarMeasure :=
+  Measure.prod.instIsAddHaarMeasure _ _
+
 /-- The light-front Fourier transform of a profile at parton plus momentum `kPlus` and
 transverse momentum `kT`, with phase `exp(i (k⁺ z⁻ - k_T · z_T))` and Lebesgue measure
 on the separations `(z⁻, z_T)`. -/
