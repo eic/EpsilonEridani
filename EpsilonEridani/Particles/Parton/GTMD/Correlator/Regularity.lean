@@ -103,7 +103,7 @@ theorem sum {α : Type*} (s : Finset α) {V : α → Kinematics → E}
 
 /-- Continuous linear projections preserve regularity, including the joint local integrability
 required of a momentum-space correlator. -/
-theorem clm_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+theorem continuousLinearMap_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (h : Regularity W) (L : E →L[𝕜] F) : Regularity (L ∘ W) where
   aestronglyMeasurable_kT x ξ ΔT hx hξ :=
@@ -117,7 +117,7 @@ theorem clm_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜
 /-- Every entry of a regular GTMD helicity matrix is regular. -/
 theorem matrix_apply {ι κ : Type*} [Fintype ι] [Fintype κ] {W : Kinematics → Matrix ι κ ℂ}
     (h : Regularity W) (i : ι) (j : κ) : Regularity (fun K => W K i j) :=
-  h.clm_comp (Matrix.entryContinuousLinearMap ℂ ℂ i j)
+  h.continuousLinearMap_comp (Matrix.entryContinuousLinearMap ℂ ℂ i j)
 
 end Regularity
 
@@ -132,7 +132,8 @@ theorem regularity_matrix_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
     exact Matrix.sum_sum_single (W K)
   rw [← hW]
   exact Regularity.sum _ fun i _ =>
-    Regularity.sum _ fun j _ => (h i j).clm_comp (Matrix.singleContinuousLinearMap ℂ i j)
+    Regularity.sum _ fun j _ =>
+      (h i j).continuousLinearMap_comp (Matrix.singleContinuousLinearMap ℂ i j)
 
 /-- Longitudinal support and the exchange law are hypotheses on an abstract GTMD helicity-matrix
 family `W`. For `GTMD.regularQuarkCorrelatorMatrix`, deriving support in `|x| ≤ 1` requires a
