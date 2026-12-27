@@ -117,9 +117,12 @@ def plan(scope: str, manifest: pathlib.Path, commit: str, repository: str,
     if scope == "project":
         subject = f"the project at {commit} with {subject}"
         tauceti_ref = pinned(manifest, "TauCeti")
-        # Before the project: a name that both declare is TauCeti's.
+        # A name that two packages declare is listed once, for the first of them here. TauCeti
+        # is first: PhyslibAlpha carries copies of TauCeti modules (PhyslibAlpha.Mathematics.
+        # TauCeti), the project imports the originals, and a copy cannot be imported next to
+        # its original.
         if tauceti := tauceti_package(tauceti_ref, tauceti_modules, tauceti_min_importers):
-            packages.append(tauceti)
+            packages.insert(0, tauceti)
             identity["tauceti_ref"] = tauceti_ref
             subject += f" and TauCeti {tauceti_ref}"
         packages.append({
