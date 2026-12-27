@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Quarkonium.NRQCD.SpinDecomposition
 public import Mathlib.RingTheory.TensorProduct.Maps
 import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.MapExtensions
 import EpsilonEridani.Mathematics.RingTheory.TensorProduct.Idempotents
+import PhyslibAlpha.Particles.StandardModel.GaugeAlgebra.Basis
 import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
@@ -72,6 +73,11 @@ pair, which is constant on each channel (`rTensor_casimir_genM_mul_colorSpinProj
 * `SpinChannel.bilinearProj`: the spin-channel projectors on the `2 × 2` spin matrices `Γ` of the
   quark-antiquark bilinears `ψ† Γ χ`, the trace part for the singlet and the traceless part for
   the triplet.
+* `ColorChannel.BilinearIndex`, `SpinChannel.BilinearIndex`: the component indices of each
+  bilinear channel.
+* `ColorChannel.bilinearMatrix`, `SpinChannel.bilinearMatrix`: the coefficient matrices of
+  the bilinears, fixed by the corresponding projectors
+  (`ColorChannel.proj_bilinearMatrix`, `SpinChannel.bilinearProj_bilinearMatrix`).
 * `colorSpinProj N (c, s)`: the projector onto the colour-spin channel `(c, s)` of
   `Matrix (Fin N) (Fin N) ℂ ⊗ (ℂ² ⊗ ℂ²)`.
 
@@ -105,7 +111,7 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Quarkonium
 
-open Matrix TensorProduct EpsilonEridani.QFT.QCD.RepresentationColor.SUNGen
+open Matrix PauliMatrix TensorProduct EpsilonEridani.QFT.QCD.RepresentationColor.SUNGen
 open PhyslibAlpha.Sl2 PhyslibAlpha.Sl2.AngularMomentumRepresentation
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -134,6 +140,42 @@ theorem proj_singlet : proj N singlet = colorSingletProj N := (rfl)
 
 @[simp]
 theorem proj_octet : proj N octet = colorOctetProj N := (rfl)
+
+/-- Component indices for the identity or the generators in a colour bilinear. -/
+abbrev BilinearIndex (N : ℕ) : ColorChannel → Type
+  | singlet => Fin 1
+  | octet => SUNIndex N
+
+instance (N : ℕ) (c : ColorChannel) : Fintype (c.BilinearIndex N) :=
+  match c with
+  | singlet => inferInstanceAs (Fintype (Fin 1))
+  | octet => inferInstanceAs (Fintype (SUNIndex N))
+
+/-- The colour matrix in the channel bilinear in the standard generator normalization. -/
+def bilinearMatrix (N : ℕ) : (c : ColorChannel) → c.BilinearIndex N →
+    Matrix (Fin N) (Fin N) ℂ
+  | singlet, _ => 1
+  | octet, a => genM N a
+
+@[simp]
+theorem bilinearMatrix_singlet (N : ℕ) (a : singlet.BilinearIndex N) :
+    singlet.bilinearMatrix N a = 1 := (rfl)
+
+@[simp]
+theorem bilinearMatrix_octet (N : ℕ) (a : octet.BilinearIndex N) :
+    octet.bilinearMatrix N a = genM N a := (rfl)
+
+/-- The colour matrix is in the image of the corresponding pair-channel projector. -/
+@[simp]
+theorem proj_bilinearMatrix (N : ℕ) (c : ColorChannel) (a : c.BilinearIndex N) :
+    c.proj N (c.bilinearMatrix N a) = c.bilinearMatrix N a := by
+  cases c with
+  | singlet =>
+    rw [proj_singlet, bilinearMatrix_singlet, colorSingletProj_apply_eq_self_iff]
+    exact ⟨1, (one_smul ℂ _).symm⟩
+  | octet =>
+    rw [proj_octet, bilinearMatrix_octet, colorOctetProj_apply_eq_self_iff]
+    exact trace_genM a
 
 /-- The dimension of a colour channel: `1` for the singlet and `N² - 1` for the octet. -/
 def dim (N : ℕ) : ColorChannel → ℕ
@@ -353,6 +395,42 @@ theorem bilinearProj_singlet : bilinearProj singlet = tracePart 1 := (rfl)
 
 @[simp]
 theorem bilinearProj_triplet : bilinearProj triplet = tracelessPart 1 := (rfl)
+
+/-- Component indices for the identity or the Pauli matrices in a spin bilinear. -/
+abbrev BilinearIndex : SpinChannel → Type
+  | singlet => Fin 1
+  | triplet => Fin 3
+
+instance (s : SpinChannel) : Fintype s.BilinearIndex :=
+  match s with
+  | singlet => inferInstanceAs (Fintype (Fin 1))
+  | triplet => inferInstanceAs (Fintype (Fin 3))
+
+/-- The spin matrix in the channel bilinear. -/
+def bilinearMatrix : (s : SpinChannel) → s.BilinearIndex → Matrix (Fin 2) (Fin 2) ℂ
+  | singlet, _ => 1
+  | triplet, i => pauliMatrix (Sum.inr i)
+
+@[simp]
+theorem bilinearMatrix_singlet (i : singlet.BilinearIndex) :
+    singlet.bilinearMatrix i = 1 := (rfl)
+
+@[simp]
+theorem bilinearMatrix_triplet (i : triplet.BilinearIndex) :
+    triplet.bilinearMatrix i = pauliMatrix (Sum.inr i) := (rfl)
+
+/-- The spin matrices have the trace or traceless form prescribed by the spin channel. -/
+@[simp]
+theorem bilinearProj_bilinearMatrix (s : SpinChannel) (i : s.BilinearIndex) :
+    s.bilinearProj (s.bilinearMatrix i) = s.bilinearMatrix i := by
+  cases s with
+  | singlet =>
+    rw [bilinearProj_singlet, bilinearMatrix_singlet]
+    exact tracePart_self (by simp) (by simp)
+  | triplet =>
+    rw [bilinearProj_triplet, bilinearMatrix_triplet]
+    exact (tracelessPart_eq_self_iff (by simp)).2 (by
+      simpa only [inv_one, one_mul] using StandardModel.pauliMatrix_inr_trace i)
 
 end SpinChannel
 
