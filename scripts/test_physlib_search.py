@@ -93,10 +93,11 @@ class Index(unittest.TestCase):
             self.assertEqual(json.loads(plan["identity"]),
                              {"commit": COMMIT, "physlib_ref": REF, "tauceti_ref": TAUCETI})
             packages = json.loads(plan["registry"])["packages"]
-            # Before the project, so that a name both declare is TauCeti's.
+            # First, so that a name TauCeti and another package declare is TauCeti's: the
+            # project imports TauCeti's modules, not PhyslibAlpha's copies of them.
             self.assertEqual([package["name"] for package in packages],
-                             ["physlib", "tauceti", "epsiloneridani"])
-            self.assertEqual((packages[1]["ref"], packages[1]["used_by"]),
+                             ["tauceti", "physlib", "epsiloneridani"])
+            self.assertEqual((packages[0]["ref"], packages[0]["used_by"]),
                              (TAUCETI, {"packages": ["epsiloneridani"], "min_importers": int(count),
                                         "transitive": transitive}))
         # The physlib scope never holds it, whatever is chosen.
