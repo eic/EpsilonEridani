@@ -63,7 +63,8 @@ maps probability measures to probability measures.
   must have.
 * `forall_isProbabilityMeasure_iff_apply_zero_eq_zero`: measures with characteristic function
   `exp (-t σDip)` at every path length `t ≥ 0` are all probability measures if and only if
-  `σDip 0 = 0`. In general the total mass is `exp (-t σDip 0)` (`measureReal_univ_of_charFun_eq`).
+  `σDip 0 = 0`. In general they are finite (`isFiniteMeasure_of_charFun_eq`), with total mass
+  `exp (-t σDip 0)` (`measureReal_univ_of_charFun_eq`).
 * `isAdmissibleDipoleCrossSection_iff_isCondNegDef`: on a finite-dimensional space, a continuous
   even dipole cross section vanishing at zero size is admissible if and only if it is
   conditionally negative definite.
@@ -125,6 +126,14 @@ theorem measureReal_univ_of_charFun_eq {t : ℝ} {μ : Measure V}
   have h0 := congrFun hμ 0
   rw [charFun_zero] at h0
   exact_mod_cast h0
+
+/-- A measure with characteristic function `exp (-t σDip)` is finite: its total mass, as a real
+number, is not zero, whereas an infinite measure has real mass zero by convention. -/
+theorem isFiniteMeasure_of_charFun_eq {t : ℝ} {μ : Measure V}
+    (hμ : charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ)) :
+    IsFiniteMeasure μ := by
+  have hne : μ.real Set.univ ≠ 0 := measureReal_univ_of_charFun_eq hμ ▸ (Real.exp_pos _).ne'
+  exact ⟨(ENNReal.toReal_ne_zero.1 hne).2.lt_top⟩
 
 /-- An admissible dipole cross section vanishes at zero size: the total probability
 `exp (-t σDip 0)` of the transverse-momentum law is one. -/

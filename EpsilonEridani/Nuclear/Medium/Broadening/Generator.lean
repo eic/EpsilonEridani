@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.Identity
-import EpsilonEridani.Mathematics.Analysis.Fourier.L2MultiplierExtensions
-import EpsilonEridani.Mathematics.Analysis.Fourier.L2MultiplierSemigroup
+import EpsilonEridani.Mathematics.Analysis.Fourier.L2Multiplier.BasicExtensions
+import EpsilonEridani.Mathematics.Analysis.Fourier.L2Multiplier.Semigroup
 import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.TranslationExtensions
 import TauCeti.Analysis.ODE.ScalarLinear
 
@@ -121,10 +121,11 @@ theorem coeFn_fourier_broadeningSemigroup (h : IsAdmissibleDipoleCrossSection σ
 transverse momentum acquired over the path length `t`, that is, its dipole S-matrix is
 `exp (-t σDip)`, then the broadening semigroup takes `f ∈ L²` to `p ↦ ∫ q, f (p - q) ∂μ`. -/
 theorem coeFn_broadeningSemigroup_of_charFun_eq (h : IsAdmissibleDipoleCrossSection σDip)
-    {t : ℝ≥0} {μ : Measure V} [IsFiniteMeasure μ]
+    {t : ℝ≥0} {μ : Measure V}
     (hμ : charFun μ = fun r => ((Real.exp (-t * σDip r) : ℝ) : ℂ))
     (f : Lp ℂ 2 (volume : Measure V)) :
     broadeningSemigroup h t f =ᵐ[volume] fun p => ∫ q, f (p - q) ∂μ := by
+  have := isFiniteMeasure_of_charFun_eq hμ
   have heq : broadeningSemigroup h t f = ∫ q, volume.translateLp 2 (-q) f ∂μ := by
     refine (Lp.fourierTransformₗᵢ V ℂ).injective (Lp.ext ?_)
     refine (coeFn_fourier_broadeningSemigroup h t f).trans
@@ -226,11 +227,8 @@ theorem forall_hasDerivWithinAt_charFun_iff [CompleteSpace V] [SecondCountableTo
       HasDerivWithinAt (fun s => charFun (ν s) r) (-σDip r • charFun (ν t) r) (Ici 0) t) ↔
       ∀ t : ℝ, 0 ≤ t → ν t = law t ∗ ν 0 := by
   have hν0 := hν 0 le_rfl
-  -- The mass of `law t` is `exp (-t σDip 0)`, which is not zero, so `law t` is finite.
-  have hfin (t : ℝ) (ht : 0 ≤ t) : IsFiniteMeasure (law t) := by
-    have hne : (law t).real univ ≠ 0 :=
-      measureReal_univ_of_charFun_eq (hlaw t ht) ▸ (Real.exp_pos _).ne'
-    exact ⟨(ENNReal.toReal_ne_zero.1 hne).2.lt_top⟩
+  have hfin (t : ℝ) (ht : 0 ≤ t) : IsFiniteMeasure (law t) :=
+    isFiniteMeasure_of_charFun_eq (hlaw t ht)
   have hconv (t : ℝ) (ht : 0 ≤ t) (r : V) :
       charFun (law t ∗ ν 0) r = Real.exp (-σDip r * t) • charFun (ν 0) r := by
     have := hfin t ht

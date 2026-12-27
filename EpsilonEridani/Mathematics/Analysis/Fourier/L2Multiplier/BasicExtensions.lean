@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import EpsilonEridani.Mathematics.Analysis.Distribution.TemperedDistributionExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
@@ -73,22 +73,18 @@ private theorem coeFn_fourier_translateLp_toLp (h : E) (φ : 𝓢(E, F)) :
 private theorem coeFn_fourier_translateLp (h : E) (f : Lp F 2 (volume : Measure E)) :
     ⇑(𝓕 (volume.translateLp 2 h f) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ ↦ (𝐞 (inner ℝ h ξ) : ℂ) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
-  have hm : MemLp (fun ξ : E ↦ (𝐞 (inner ℝ h ξ) : ℂ)) ∞ volume :=
-    memLp_top_of_bound (by fun_prop) 1 (.of_forall fun ξ ↦ by simp)
-  have hmul (g : Lp F 2 (volume : Measure E)) :
-      multiplicationOperator (hm.toLp _) g =ᵐ[volume] fun ξ ↦ (𝐞 (inner ℝ h ξ) : ℂ) • g ξ := by
-    filter_upwards [multiplicationOperator_ae (hm.toLp _) g, hm.coeFn_toLp] with ξ h₁ h₂
-    rw [h₁, h₂]
-  suffices 𝓕 (volume.translateLp 2 h f) = multiplicationOperator (hm.toLp _) (𝓕 f) by
+  let u : C(E, Circle) := ⟨fun ξ ↦ 𝐞 (inner ℝ h ξ), by fun_prop⟩
+  suffices 𝓕 (volume.translateLp 2 h f) = EpsilonEridani.phaseMul u (𝓕 f) by
     rw [this]
-    exact hmul _
+    exact EpsilonEridani.coeFn_phaseMul u _
   -- Both sides are continuous in `f`, so it is enough to compare them on Schwartz functions.
   refine DenseRange.induction_on
     (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f ?_ fun φ ↦ ?_
   · have hF := (FourierTransform.fourierCLM ℂ (Lp F 2 (volume : Measure E))).continuous
     exact isClosed_eq (hF.comp (volume.translateLp 2 h).continuous)
-      ((multiplicationOperator (hm.toLp _)).continuous.comp hF)
-  · exact Lp.ext ((coeFn_fourier_translateLp_toLp h φ).trans (hmul _).symm)
+      ((EpsilonEridani.phaseMul u).continuous.comp hF)
+  · exact Lp.ext ((coeFn_fourier_translateLp_toLp h φ).trans
+      (EpsilonEridani.coeFn_phaseMul u _).symm)
 
 /-- **The Fourier transform turns convolution with a finite measure into multiplication by its
 characteristic function.** For `f ∈ L²`, the `L²` Fourier transform of the average of the

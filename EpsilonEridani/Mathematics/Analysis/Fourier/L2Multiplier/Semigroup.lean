@@ -60,13 +60,6 @@ private def multiplicationSemigroup (hm : AEMeasurable m volume) :
     ContractionSemigroup (Lp F 2 (volume : Measure E)) :=
   .ofMeasureLpMultiplication hm ENNReal.ofNat_ne_top
 
-omit [CompleteSpace F] in
-private lemma coeFn_generator_multiplicationSemigroup (hm : AEMeasurable m volume)
-    (f : (multiplicationSemigroup (F := F) hm).toStronglyContinuousSemigroup.generator.domain) :
-    ⇑((multiplicationSemigroup hm).toStronglyContinuousSemigroup.generator f) =ᵐ[volume]
-      fun ξ => -((m ξ : ℝ) • (f : Lp F 2 (volume : Measure E)) ξ) :=
-  ContractionSemigroup.ofMeasureLpMultiplication_generator_apply_ae hm ENNReal.ofNat_ne_top f
-
 /-- The inverse Fourier transform on `L²`, as a real-linear equivalence. -/
 private def fourierInvEquiv : Lp F 2 (volume : Measure E) ≃L[ℝ] Lp F 2 (volume : Measure E) :=
   (Lp.fourierTransformₗᵢ E F).symm.toContinuousLinearEquiv.restrictScalars ℝ
@@ -144,7 +137,9 @@ theorem coeFn_fourier_generator_fourierMultiplierSemigroup (hm : AEMeasurable m 
       _ := (multiplicationSemigroup hm).toStronglyContinuousSemigroup.similar_generator_apply
     (fourierInvEquiv (E := E) (F := F)) hf'
   rw [hgen, fourierInvEquiv_apply, FourierTransform.fourier_fourierInv_eq]
-  simpa only [fourierInvEquiv_symm_apply] using coeFn_generator_multiplicationSemigroup hm _
+  refine (ContractionSemigroup.ofMeasureLpMultiplication_generator_apply_ae (p := 2) hm
+    ENNReal.ofNat_ne_top _).trans (.of_forall fun ξ => ?_)
+  simp only [fourierInvEquiv_symm_apply]
 
 /-- The graph of the generator `A`: `A f = g` if and only if the Fourier transform of `g` is `-m`
 times that of `f`. -/
