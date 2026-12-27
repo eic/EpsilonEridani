@@ -330,7 +330,8 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 - **Keyed by the Physlib commit.** The workflow runs when `lake-manifest.json` changes on
   `main` and stops early when the index of the pinned Physlib commit is already public.
 - **No language model.** Each declaration is described by its own docstring, and the
-  embeddings are computed on the runner. A build starts from the newest published index and
+  embeddings are computed on the runner, with an embedding model the builder loads at a
+  pinned revision from Hugging Face. A build starts from the newest published index and
   embeds only the docstrings that changed: minutes then, and from about a quarter of an hour
   to several hours for a first build, depending on the runner's processor.
 - **Plain objects, not Lake artifacts.** The files sit under the `artifacts/` prefix only
