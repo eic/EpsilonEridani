@@ -36,9 +36,9 @@ same spectrum, is the content of two theorems.
 * If an amplitude `φ` and its image `V φ` both lie in the space, and the plus-prescription integrand
   of `φ` is integrable on the unit square, then the generator maps `φ` to `V φ`
   (`toLp_mem_graph_generator_erblSemigroup`).
-* On `u (1 - u) p(u)`, with `p` a polynomial, the generator is the kernel integral
-  `C_F ∫₀¹ V₀(v, u) (p(v) - p(u)) dv`, and the semigroup is the only strongly continuous one with
-  this property (`toLp_eval_mem_graph_generator_erblSemigroup`,
+* On the reduced amplitudes `g = p` with `p` a polynomial, the generator is the kernel integral
+  `C_F ∫₀¹ V₀(v, u) (p(v) - p(u)) dv`, again a reduced amplitude, and the semigroup is the only
+  strongly continuous one with this property (`toLp_eval_mem_graph_generator_erblSemigroup`,
   `eq_erblSemigroup_of_forall_toLp_eval_mem_graph_generator`).
 
 The general theory then applies to the generator. It is closed, densely defined and dissipative
