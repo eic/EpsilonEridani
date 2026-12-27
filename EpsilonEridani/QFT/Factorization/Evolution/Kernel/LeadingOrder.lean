@@ -49,7 +49,7 @@ what makes the second momentum identity hold.
 * `pqq_plusCoeff_mul_inv_add_regular`, `integral_pqq_regular`: off `z = 1` the singular and
   regular parts of `P_qq` add up to `C_F (1 + z²)/(1 - z)`, and its delta coefficient is minus the
   integral of its regular part.
-* `ae_pqq_nonneg`, `integrableOn_pqq_mul_one_sub`: the unregularised `C_F (1 + z²)/(1 - z)` is
+* `ae_nonneg_pqq`, `integrableOn_pqq_mul_one_sub`: the unregularised `C_F (1 + z²)/(1 - z)` is
   non-negative for `C_F ≥ 0`, and it is integrable on `(0, 1]` after multiplication by `1 - z`.
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
 * `forall_pairing_eq_pqq_iff`: up to the almost-everywhere class of its regular
@@ -443,7 +443,7 @@ theorem pqq_plusCoeff_mul_inv_add_regular {z : ℝ} (hz : z ≠ 1) :
 
 /-- For `C_F ≥ 0`, the unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is
 `P_qq` (`pairing_pqq`), is non-negative almost everywhere on `(0, 1]`. -/
-theorem ae_pqq_nonneg (hc : 0 ≤ c.cF) :
+theorem ae_nonneg_pqq (hc : 0 ≤ c.cF) :
     ∀ᵐ z ∂volume.restrict (Set.Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
   (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
     mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))

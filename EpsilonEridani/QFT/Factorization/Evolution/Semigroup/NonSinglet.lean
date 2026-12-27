@@ -68,7 +68,7 @@ variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 contraction semigroup `S τ = exp (τ P_qq ⊗)` on `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`,
 which solves the evolution equation `∂_τ f = P_qq ⊗ f` in the integrated coupling `τ`. -/
 def nonSingletSemigroup (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ) : ContractionSemigroup (DensitySpace σ) :=
-  plusSemigroup (ae_pqq_nonneg c hc) (integrableOn_pqq_mul_one_sub c) hσ
+  plusSemigroup (ae_nonneg_pqq c hc) (integrableOn_pqq_mul_one_sub c) hσ
 
 variable (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ)
 
@@ -76,7 +76,7 @@ variable (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ)
 `C_F (1 + z²) / (1 - z)`. -/
 theorem nonSingletSemigroup_def :
     nonSingletSemigroup c hc hσ =
-      plusSemigroup (ae_pqq_nonneg c hc) (integrableOn_pqq_mul_one_sub c) hσ :=
+      plusSemigroup (ae_nonneg_pqq c hc) (integrableOn_pqq_mul_one_sub c) hσ :=
   (rfl)
 
 /-- **The moment-space solution is the transform of the semigroup orbit**:
