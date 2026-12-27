@@ -28,14 +28,11 @@ namespace EpsilonEridani
 
 open scoped InnerProductSpace
 
-variable {n : ℕ}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-local notation "e" => EuclideanSpace.basisFun (Fin (n + 2)) ℝ
-
-/-- The three metric pairings of four vectors in Euclidean space. The coefficients
+/-- The three metric pairings of four vectors in a real inner-product space. The coefficients
 multiply the `01|23`, `02|13` and `03|12` pairings in that order. -/
-def pairingTensor : (Fin 3 → ℂ) →ₗ[ℂ]
-    ((Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) →ₘₗ[ℝ] ℂ) where
+def pairingTensor : (Fin 3 → ℂ) →ₗ[ℂ] ((Fin 4 → E) →ₘₗ[ℝ] ℂ) where
   toFun c :=
     { toFun := fun v =>
         (⟪v 0, v 1⟫_ℝ * ⟪v 2, v 3⟫_ℝ) • c 0 +
@@ -65,12 +62,21 @@ def pairingTensor : (Fin 3 → ℂ) →ₗ[ℂ]
 
 /-- Evaluation of the three metric pairings on the four arguments. -/
 @[simp]
-theorem pairingTensor_apply (c : Fin 3 → ℂ)
-    (v : Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) :
+theorem pairingTensor_apply (c : Fin 3 → ℂ) (v : Fin 4 → E) :
     pairingTensor c v =
       (⟪v 0, v 1⟫_ℝ * ⟪v 2, v 3⟫_ℝ) • c 0 +
       (⟪v 0, v 2⟫_ℝ * ⟪v 1, v 3⟫_ℝ) • c 1 +
       (⟪v 0, v 3⟫_ℝ * ⟪v 1, v 2⟫_ℝ) • c 2 := (rfl)
+
+/-- Every metric pairing is invariant under a simultaneous linear isometry. -/
+theorem pairingTensor_comp_linearIsometryEquiv (c : Fin 3 → ℂ)
+    (R : E ≃ₗᵢ[ℝ] E) (v : Fin 4 → E) :
+    pairingTensor c (R ∘ v) = pairingTensor c v := by
+  simp
+
+variable {n : ℕ}
+
+local notation "e" => EuclideanSpace.basisFun (Fin (n + 2)) ℝ
 
 private def mixedAxes (i : Fin 3) : Fin 4 → Fin (n + 2) :=
   ![![0, 0, 1, 1], ![0, 1, 0, 1], ![0, 1, 1, 0]] i
@@ -103,7 +109,7 @@ theorem pairingCoefficients_apply
 the original coefficients. -/
 @[simp]
 theorem pairingCoefficients_pairingTensor (c : Fin 3 → ℂ) :
-    pairingCoefficients (pairingTensor (n := n) c) = c := by
+    pairingCoefficients (n := n) (pairingTensor c) = c := by
   have h₀₁ : ⟪e 0, e 1⟫_ℝ = 0 := (e).inner_eq_zero Fin.zero_ne_one'
   have h₁₀ : ⟪e 1, e 0⟫_ℝ = 0 := (e).inner_eq_zero Fin.zero_ne_one'.symm
   funext i
@@ -112,13 +118,6 @@ theorem pairingCoefficients_pairingTensor (c : Fin 3 → ℂ) :
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
       Matrix.head_cons, Matrix.tail_cons, h₀₁, h₁₀, OrthonormalBasis.inner_eq_one,
       mul_zero, one_mul, one_smul, zero_smul, add_zero, zero_add] <;> rfl
-
-/-- Every metric pairing is invariant under a simultaneous linear isometry. -/
-theorem pairingTensor_comp_linearIsometryEquiv (c : Fin 3 → ℂ)
-    (R : EuclideanSpace ℝ (Fin (n + 2)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 2)))
-    (v : Fin 4 → EuclideanSpace ℝ (Fin (n + 2))) :
-    pairingTensor c (R ∘ v) = pairingTensor c v := by
-  simp
 
 open TauCeti
 open scoped Matrix TensorProduct

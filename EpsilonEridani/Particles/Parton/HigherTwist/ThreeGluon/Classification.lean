@@ -6,7 +6,6 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Mathematics.Analysis.InnerProductSpace.PairingTensor
-public import EpsilonEridani.Mathematics.LinearAlgebra.Multilinear.Parity
 public import EpsilonEridani.Particles.Parton.GTMD.Transverse
 
 /-!
@@ -20,7 +19,8 @@ multi-gluon correlation functions to single spin asymmetry in semi-inclusive dee
 scattering*, Phys. Rev. D **82** (2010), 054005, equations (7) and (8), arXiv:1007.2034.
 
 For three-linear forms on the transverse plane,
-`EpsilonEridani.multilinearMap_eq_zero_of_forall_map_neg_eq` gives vanishing under
+`EpsilonEridani.multilinearMap_eq_zero_of_forall_map_neg_eq` in
+`EpsilonEridani.Mathematics.LinearAlgebra.Multilinear.Parity` gives vanishing under
 simultaneous-negation invariance.
 -/
 
@@ -52,7 +52,7 @@ theorem existsUnique_transverse_pairing_expansion_iff (T : (Fin 4 → Transverse
       (Fin.snoc v s : Fin 4 → Transverse) 3 = s :=
     Fin.snoc_last (α := fun _ => Transverse) s v
   have hEval : (∀ (v : Fin 3 → Transverse) (s : Transverse),
-      T (Fin.snoc v s) = pairingTensor (n := 0) c (Fin.snoc v s)) ↔ T = pairingTensor c := by
+      T (Fin.snoc v s) = pairingTensor c (Fin.snoc v s)) ↔ T = pairingTensor c := by
     constructor
     · intro h
       ext v
