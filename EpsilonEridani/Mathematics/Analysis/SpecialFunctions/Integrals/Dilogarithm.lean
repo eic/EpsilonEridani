@@ -52,8 +52,11 @@ theorem integral_log_div_one_sub :
     calc
       _ = TauCeti.Polylog.polylog 2 1 := by
         symm
-        rw [show (2 : ℤ) = ((0 + 2 : ℕ) : ℤ) by norm_num,
-          TauCeti.Polylog.polylog_nat_add_two]
+        have hRadial : TauCeti.Polylog.polylog 2 1 = (Nat.factorial 0 : ℂ)⁻¹ *
+            ∫ z in (0 : ℝ)..1,
+              ((-log z : ℝ) : ℂ) ^ (0 : ℕ) * (-Complex.log (1 - (z : ℂ) * 1)) / (z : ℂ) :=
+          TauCeti.Polylog.polylog_nat_add_two 0 1
+        rw [hRadial]
         simp only [Nat.factorial_zero, Nat.cast_one, inv_one, one_mul]
         refine integral_congr fun z hz => ?_
         have hz' : z ∈ Icc 0 1 := by rwa [uIcc_of_le zero_le_one] at hz
