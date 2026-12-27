@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.Algebra.Algebra.Bilinear
 
 import Mathlib.Algebra.Module.BigOperators
 import TauCeti.Data.Matrix.Mul
@@ -27,10 +28,12 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
   sees the symmetric part of `X`.
 - `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`: the full contraction
   `trace (A * X * A * Yᵀ)` of two tensors through a symmetric `A` is symmetric in `X` and `Y`.
+- `EpsilonEridani.traceTripleLinearMap`: a curried trace of three factors, with a linear map
+  applied to each factor before multiplication.
 - `EpsilonEridani.trace_mul_mul_map_smul`: the trace of three entrywise-scaled matrices
   factors into the base trace and the ordered product of the scaling coefficients.
 - `EpsilonEridani.trace_transpose_mul_mul`: transposing three factors reverses their order
-  inside the trace over a commutative semiring.
+  inside the trace over a nonunital commutative semiring.
 -/
 
 public section
@@ -57,6 +60,26 @@ namespace EpsilonEridani
 
 open Matrix
 
+section Trilinear
+
+variable {ι R A : Type*} [Fintype ι] [CommSemiring R] [NonUnitalNonAssocSemiring A]
+  [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
+
+/-- The trace of the ordered product of three matrices after applying `f`, `g`, and `h`
+to their respective factors, as a curried trilinear map. -/
+def traceTripleLinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
+    Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] A :=
+  let mulMap := LinearMap.mul R (A := Matrix ι ι A)
+  let traceMul := (mulMap.compr₂ (Matrix.traceLinearMap ι R A)).compl₂ h
+  (mulMap.compl₁₂ f g).compr₂ traceMul
+
+@[simp]
+theorem traceTripleLinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A)
+    (X Y Z : Matrix ι ι A) :
+    traceTripleLinearMap f g h X Y Z = (f X * g Y * h Z).trace := (rfl)
+
+end Trilinear
+
 variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- The trace of three matrices weighted entrywise by algebra elements factors through the
@@ -68,9 +91,10 @@ theorem trace_mul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
   simp only [Matrix.map_smul_mul_map_smul, Matrix.trace, Matrix.diag_apply, Matrix.map_apply,
     Finset.sum_smul]
 
-/-- Transposing the three factors reverses their order inside the trace over a commutative
-semiring. -/
-theorem trace_transpose_mul_mul [Fintype ι] [Fintype κ] [Fintype η]
+/-- Transposing the three factors reverses their order inside the trace over a nonunital
+commutative semiring. -/
+theorem trace_transpose_mul_mul {R : Type*} [NonUnitalCommSemiring R]
+    [Fintype ι] [Fintype κ] [Fintype η]
     (X : Matrix ι κ R) (Y : Matrix η ι R) (Z : Matrix κ η R) :
     (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
   rw [← transpose_mul, ← transpose_mul, trace_transpose, trace_mul_cycle']

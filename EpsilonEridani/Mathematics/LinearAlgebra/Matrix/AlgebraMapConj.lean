@@ -61,6 +61,19 @@ theorem conjLinearOfAlgebraMap_apply (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι 
     Units.inv_eq_val_inv, Units.coe_map, Units.coe_map_inv, RingHom.coe_toMonoidHom,
     RingHom.mapMatrix_apply]
 
+/-- Conjugation by an invertible base matrix fixes the identity matrix. -/
+@[simp]
+theorem conjLinearOfAlgebraMap_one (U : (Matrix ι ι R)ˣ) :
+    conjLinearOfAlgebraMap R U (1 : Matrix ι ι A) = 1 := by
+  rw [conjLinearOfAlgebraMap_apply, mul_one, ← Matrix.map_mul, U.val_inv]
+  simp [← RingHom.mapMatrix_apply]
+
+/-- Conjugation by a product applies the right unit's action first. -/
+theorem conjLinearOfAlgebraMap_mul_apply (U V : (Matrix ι ι R)ˣ) (X : Matrix ι ι A) :
+    conjLinearOfAlgebraMap R (U * V) X =
+      conjLinearOfAlgebraMap R U (conjLinearOfAlgebraMap R V X) := by
+  rw [map_mul, mul_apply_eq_comp]
+
 /-- The action of an invertible base matrix preserves products. -/
 theorem conjLinearOfAlgebraMap_mul (U : (Matrix ι ι R)ˣ) (X Y : Matrix ι ι A) :
     conjLinearOfAlgebraMap R U (X * Y) =
@@ -82,11 +95,19 @@ theorem trace_conjLinearOfAlgebraMap (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι 
 theorem transpose_conjLinearOfAlgebraMap (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι A) :
     let V := (Units.opEquiv (Units.map (Matrix.transposeRingEquiv ι R).toMonoidHom U⁻¹)).unop
     (conjLinearOfAlgebraMap R U X)ᵀ = conjLinearOfAlgebraMap R V Xᵀ := by
-  dsimp only
-  simp only [conjLinearOfAlgebraMap_apply, transpose_mul_map_algebraMap,
-    transpose_map_algebraMap_mul, mul_assoc, Units.inv_eq_val_inv,
-    ← MulOpposite.unop_inv, ← map_inv, inv_inv, Units.coe_unop_opEquiv, Units.coe_map,
-    RingEquiv.toMonoidHom, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom,
-    Matrix.transposeRingEquiv_apply, MulOpposite.unop_op]
+  intro V
+  have transposeVal (u : (Matrix ι ι R)ˣ) :
+      ((Units.opEquiv (Units.map (Matrix.transposeRingEquiv ι R).toMonoidHom u)).unop :
+        Matrix ι ι R) = (u : Matrix ι ι R)ᵀ := by
+    simp only [Units.coe_unop_opEquiv, Units.coe_map, RingEquiv.toMonoidHom,
+      RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, Matrix.transposeRingEquiv_apply,
+      MulOpposite.unop_op]
+  have hVal : V.val = U.invᵀ := transposeVal U⁻¹
+  have hInv : V.inv = U.valᵀ := by
+    dsimp only [V]
+    rw [Units.inv_eq_val_inv, ← MulOpposite.unop_inv, ← map_inv, ← map_inv, inv_inv]
+    exact transposeVal U
+  rw [conjLinearOfAlgebraMap_apply, conjLinearOfAlgebraMap_apply,
+    transpose_mul_map_algebraMap, transpose_map_algebraMap_mul, hVal, hInv, mul_assoc]
 
 end EpsilonEridani

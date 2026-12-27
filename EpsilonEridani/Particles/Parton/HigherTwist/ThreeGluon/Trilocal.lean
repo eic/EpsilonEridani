@@ -41,32 +41,44 @@ inductive ColorChannel
   | symmetric
   /-- The antisymmetric tensor `i fᵃᵇᶜ`. -/
   | antisymmetric
+  deriving DecidableEq
 
 variable {ι A : Type*} [Fintype ι] [Ring A] [Algebra ℂ A]
 
-/-- Contract three colour matrices, with operator factors ordered `X, Y, Z`. -/
-def ColorChannel.contract (c : ColorChannel) (X Y Z : Matrix ι ι A) : A :=
+/-- Contract three colour matrices linearly in each input, with operator factors ordered
+`X, Y, Z`. -/
+def ColorChannel.contract (c : ColorChannel) :
+    Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] A :=
+  let forward := traceTripleLinearMap (ι := ι) (A := A) (R := ℂ)
+    LinearMap.id LinearMap.id LinearMap.id
+  let transposeMap := (Matrix.transposeLinearEquiv ι ι ℂ A).toLinearMap
+  let transposed := traceTripleLinearMap transposeMap transposeMap transposeMap
   match c with
-  | .symmetric => (2 : ℂ) • ((X * Y * Z).trace + (Xᵀ * Yᵀ * Zᵀ).trace)
-  | .antisymmetric => (2 : ℂ) • ((X * Y * Z).trace - (Xᵀ * Yᵀ * Zᵀ).trace)
+  | .symmetric => (2 : ℂ) • (forward + transposed)
+  | .antisymmetric => (2 : ℂ) • (forward + (-1 : ℂ) • transposed)
 
 /-- The symmetric colour contraction in terms of its two trace orientations. -/
+@[simp]
 theorem ColorChannel.symmetric_contract (X Y Z : Matrix ι ι A) :
     ColorChannel.symmetric.contract X Y Z =
-      (2 : ℂ) • ((X * Y * Z).trace + (Xᵀ * Yᵀ * Zᵀ).trace) := (rfl)
+      (2 : ℂ) • ((X * Y * Z).trace + (Xᵀ * Yᵀ * Zᵀ).trace) := by
+  simp [contract]
 
 /-- The antisymmetric colour contraction in terms of its two trace orientations. -/
+@[simp]
 theorem ColorChannel.antisymmetric_contract (X Y Z : Matrix ι ι A) :
     ColorChannel.antisymmetric.contract X Y Z =
-      (2 : ℂ) • ((X * Y * Z).trace - (Xᵀ * Yᵀ * Zᵀ).trace) := (rfl)
+      (2 : ℂ) • ((X * Y * Z).trace - (Xᵀ * Yᵀ * Zᵀ).trace) := by
+  simp [contract, sub_eq_add_neg]
 
 /-- On a product of complex-valued generator matrices and operator coefficients, the colour
 weight multiplies the ordered product of the coefficients. -/
+@[simp]
 theorem ColorChannel.contract_map_smul (c : ColorChannel) (X Y Z : Matrix ι ι ℂ)
     (a b d : A) :
     c.contract (X.map (· • a)) (Y.map (· • b)) (Z.map (· • d)) =
       c.contract X Y Z • (a * b * d) := by
-  cases c <;> simp only [ColorChannel.contract, ← Matrix.transpose_map,
+  cases c <;> simp only [symmetric_contract, antisymmetric_contract, ← Matrix.transpose_map,
     trace_mul_mul_map_smul, smul_eq_mul]
   · rw [← add_smul, ← mul_smul]
   · rw [← sub_smul, ← mul_smul]
@@ -85,69 +97,6 @@ theorem ColorChannel.antisymmetric_contract_eq_trace_sub (X Y Z : Matrix ι ι �
   rw [antisymmetric_contract, trace_transpose_mul_mul]
   simp only [mul_sub, trace_sub, mul_assoc, smul_eq_mul]
 
-/-- The colour contraction vanishes when the first input is zero. -/
-@[simp]
-theorem ColorChannel.contract_zero_left (c : ColorChannel) (Y Z : Matrix ι ι A) :
-    c.contract 0 Y Z = 0 := by
-  cases c <;> simp [ColorChannel.contract]
-
-/-- The colour contraction is additive in the first input. -/
-@[simp]
-theorem ColorChannel.contract_add_left (c : ColorChannel)
-    (X X' Y Z : Matrix ι ι A) :
-    c.contract (X + X') Y Z = c.contract X Y Z + c.contract X' Y Z := by
-  cases c <;> simp [ColorChannel.contract, add_mul, add_add_add_comm, add_sub_add_comm]
-
-/-- The colour contraction is homogeneous in the first input. -/
-@[simp]
-theorem ColorChannel.contract_smul_left (c : ColorChannel) (r : ℂ)
-    (X Y Z : Matrix ι ι A) :
-    c.contract (r • X) Y Z = r • c.contract X Y Z := by
-  cases c <;> simp only [ColorChannel.contract, transpose_smul, Matrix.smul_mul,
-    trace_smul, ← smul_add, ← smul_sub, smul_comm (2 : ℂ) r]
-
-/-- The colour contraction vanishes when the second input is zero. -/
-@[simp]
-theorem ColorChannel.contract_zero_middle (c : ColorChannel) (X Z : Matrix ι ι A) :
-    c.contract X 0 Z = 0 := by
-  cases c <;> simp [ColorChannel.contract]
-
-/-- The colour contraction is additive in the second input. -/
-@[simp]
-theorem ColorChannel.contract_add_middle (c : ColorChannel)
-    (X Y Y' Z : Matrix ι ι A) :
-    c.contract X (Y + Y') Z = c.contract X Y Z + c.contract X Y' Z := by
-  cases c <;> simp [ColorChannel.contract, add_mul, mul_add, add_add_add_comm, add_sub_add_comm]
-
-/-- The colour contraction is homogeneous in the second input. -/
-@[simp]
-theorem ColorChannel.contract_smul_middle (c : ColorChannel) (r : ℂ)
-    (X Y Z : Matrix ι ι A) :
-    c.contract X (r • Y) Z = r • c.contract X Y Z := by
-  cases c <;> simp only [ColorChannel.contract, transpose_smul, Matrix.smul_mul, Matrix.mul_smul,
-    trace_smul, ← smul_add, ← smul_sub, smul_comm (2 : ℂ) r]
-
-/-- The colour contraction vanishes when the third input is zero. -/
-@[simp]
-theorem ColorChannel.contract_zero_right (c : ColorChannel) (X Y : Matrix ι ι A) :
-    c.contract X Y 0 = 0 := by
-  cases c <;> simp [ColorChannel.contract]
-
-/-- The colour contraction is additive in the third input. -/
-@[simp]
-theorem ColorChannel.contract_add_right (c : ColorChannel)
-    (X Y Z Z' : Matrix ι ι A) :
-    c.contract X Y (Z + Z') = c.contract X Y Z + c.contract X Y Z' := by
-  cases c <;> simp [ColorChannel.contract, mul_add, add_add_add_comm, add_sub_add_comm]
-
-/-- The colour contraction is homogeneous in the third input. -/
-@[simp]
-theorem ColorChannel.contract_smul_right (c : ColorChannel) (r : ℂ)
-    (X Y Z : Matrix ι ι A) :
-    c.contract X Y (r • Z) = r • c.contract X Y Z := by
-  cases c <;> simp only [ColorChannel.contract, transpose_smul, Matrix.mul_smul,
-    trace_smul, ← smul_add, ← smul_sub, smul_comm (2 : ℂ) r]
-
 variable [DecidableEq ι]
 
 /-- Both contractions are invariant under simultaneous conjugation by an invertible complex
@@ -157,8 +106,8 @@ theorem ColorChannel.contract_conjLinearOfAlgebraMap (c : ColorChannel) (U : (Ma
     (X Y Z : Matrix ι ι A) :
     c.contract (conjLinearOfAlgebraMap ℂ U X) (conjLinearOfAlgebraMap ℂ U Y)
       (conjLinearOfAlgebraMap ℂ U Z) = c.contract X Y Z := by
-  cases c <;> simp only [ColorChannel.contract, transpose_conjLinearOfAlgebraMap,
-    ← conjLinearOfAlgebraMap_mul, trace_conjLinearOfAlgebraMap]
+  cases c <;> simp only [symmetric_contract, antisymmetric_contract,
+    transpose_conjLinearOfAlgebraMap, ← conjLinearOfAlgebraMap_mul, trace_conjLinearOfAlgebraMap]
 
 variable {V G : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
 
@@ -166,11 +115,29 @@ variable {V G : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
 The external classical (c-number) gauge link `W` acts through `ρ` to transport the second and
 third fields to `x` along `L₁` and `L₂`, respectively. In the twist-three application the
 insertions lie on a lightlike line and the fields are `F^{+i}` components. For trivial
-collinear links, `trilocal_of_isAxialGauge` gives the link-free contraction. -/
+collinear links, `trilocal_of_isAxialGauge` gives the link-free contraction. The operator
+is complex-linear in each field. -/
 def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
-    (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) : A :=
-  c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₁.cutoffPath n Λ x y))) (F₂ y))
-    (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₂.cutoffPath n Λ x z))) (F₃ z))
+    (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) :
+    (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ]
+      (V → V → V → A) := by
+  let transport (L : TMD.LinkPath) (x p : V) : (V → Matrix ι ι A) →ₗ[ℂ] Matrix ι ι A :=
+    (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p)))).comp (LinearMap.proj p)
+  refine LinearMap.mk₂ ℂ (fun F₁ F₂ ↦
+    LinearMap.pi fun x ↦ LinearMap.pi fun y ↦ LinearMap.pi fun z ↦
+      (c.contract (F₁ x) (transport L₁ x y F₂)).comp (transport L₂ x z)) ?_ ?_ ?_ ?_
+  · intro F₁ F₁' F₂
+    ext F₃ x y z
+    simp
+  · intro r F₁ F₂
+    ext F₃ x y z
+    simp
+  · intro F₁ F₂ F₂'
+    ext F₃ x y z
+    simp
+  · intro r F₁ F₂
+    ext F₃ x y z
+    simp
 
 /-- The trilocal contraction with its two realized link transports. -/
 theorem trilocal_def (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
@@ -179,13 +146,15 @@ theorem trilocal_def (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Ma
       c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₁.cutoffPath n Λ x y))) (F₂ y))
         (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₂.cutoffPath n Λ x z))) (F₃ z)) := (rfl)
 
+-- Simplify gauge transformations before evaluating straight links.
 /-- With two straight paths the operator uses the direct links from the insertion points. -/
+@[simp low]
 theorem trilocal_straight (c : ColorChannel) (W : TMD.GaugeLink V G)
     (ρ : G →* (Matrix ι ι ℂ)ˣ) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ .straight .straight n Λ F₁ F₂ F₃ x y z =
       c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W x y)) (F₂ y))
         (conjLinearOfAlgebraMap ℂ (ρ (W x z)) (F₃ z)) := by
-  simp [trilocal]
+  simp [trilocal_def]
 
 /-- For collinear insertions in the path direction, both links reduce to straight links. -/
 theorem trilocal_eq_straight_of_sub_mem_span_singleton (c : ColorChannel)
@@ -214,89 +183,22 @@ theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
           (conjLinearOfAlgebraMap ℂ (ρ (Ω p)) X) =
         conjLinearOfAlgebraMap ℂ (ρ (Ω x))
           (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p))) X) := by
-    rw [TMD.LinkPath.pathLink_cutoffPath_smul, ← mul_apply_eq_comp, ← map_mul, ← map_mul ρ,
-      inv_mul_cancel_right, map_mul ρ, map_mul, mul_apply_eq_comp]
+    simp only [TMD.LinkPath.pathLink_cutoffPath_smul, ← conjLinearOfAlgebraMap_mul_apply,
+      ← map_mul, inv_mul_cancel_right]
   simp only [trilocal_def, transport, ColorChannel.contract_conjLinearOfAlgebraMap]
 
 /-- On the line through the anchor in direction `n`, the gauge-linked operator reduces to
 the direct colour contraction in axial gauge. For lightlike `n` this is light-cone gauge. -/
 theorem trilocal_of_isAxialGauge (c : ColorChannel) {W : TMD.GaugeLink V G}
     (ρ : G →* (Matrix ι ι ℂ)ˣ) (L₁ L₂ : TMD.LinkPath) {n : V} (hW : W.IsAxialGauge n)
-    (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x : V) (s t : ℝ) :
-    trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x (x + s • n) (x + t • n) =
-      c.contract (F₁ x) (F₂ (x + s • n)) (F₃ (x + t • n)) := by
-  have h := TMD.GaugeLink.isAxialGauge_iff.mp hW
-  rw [trilocal_eq_straight_of_sub_mem_span_singleton, trilocal_straight, h x s, h x t]
-  · simp
-  · simpa only [add_sub_cancel_left] using Submodule.smul_mem (ℝ ∙ n) s
-      (Submodule.mem_span_singleton_self n)
-  · simpa only [add_sub_cancel_left] using Submodule.smul_mem (ℝ ∙ n) t
-      (Submodule.mem_span_singleton_self n)
-
-variable (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
-  (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ)
-
-/-- The trilocal contraction vanishes when the first field is zero. -/
-@[simp]
-theorem trilocal_zero_left (F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ 0 F₂ F₃ x y z = 0 := by
-  simp [trilocal]
-
-/-- The trilocal contraction is additive in the first field. -/
-@[simp]
-theorem trilocal_add_left (F₁ F₁' F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ (F₁ + F₁') F₂ F₃ x y z =
-      trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z +
-        trilocal c W ρ L₁ L₂ n Λ F₁' F₂ F₃ x y z := by
-  simp [trilocal]
-
-/-- The trilocal contraction is homogeneous in the first field. -/
-@[simp]
-theorem trilocal_smul_left (r : ℂ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ (r • F₁) F₂ F₃ x y z =
-      r • trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z := by
-  simp [trilocal]
-
-/-- The trilocal contraction vanishes when the second field is zero. -/
-@[simp]
-theorem trilocal_zero_middle (F₁ F₃ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ F₁ 0 F₃ x y z = 0 := by
-  simp [trilocal]
-
-/-- The trilocal contraction is additive in the second field. -/
-@[simp]
-theorem trilocal_add_middle (F₁ F₂ F₂' F₃ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ F₁ (F₂ + F₂') F₃ x y z =
-      trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z +
-        trilocal c W ρ L₁ L₂ n Λ F₁ F₂' F₃ x y z := by
-  simp [trilocal]
-
-/-- The trilocal contraction is homogeneous in the second field. -/
-@[simp]
-theorem trilocal_smul_middle (r : ℂ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ F₁ (r • F₂) F₃ x y z =
-      r • trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z := by
-  simp [trilocal]
-
-/-- The trilocal contraction vanishes when the third field is zero. -/
-@[simp]
-theorem trilocal_zero_right (F₁ F₂ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ F₁ F₂ 0 x y z = 0 := by
-  simp [trilocal]
-
-/-- The trilocal contraction is additive in the third field. -/
-@[simp]
-theorem trilocal_add_right (F₁ F₂ F₃ F₃' : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ F₁ F₂ (F₃ + F₃') x y z =
-      trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z +
-        trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃' x y z := by
-  simp [trilocal]
-
-/-- The trilocal contraction is homogeneous in the third field. -/
-@[simp]
-theorem trilocal_smul_right (r : ℂ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
-    trilocal c W ρ L₁ L₂ n Λ F₁ F₂ (r • F₃) x y z =
-      r • trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z := by
-  simp [trilocal]
+    (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V)
+    (hy : y - x ∈ ℝ ∙ n) (hz : z - x ∈ ℝ ∙ n) :
+    trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z = c.contract (F₁ x) (F₂ y) (F₃ z) := by
+  obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.mp hy
+  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hz
+  rw [trilocal_eq_straight_of_sub_mem_span_singleton c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z hy hz,
+    trilocal_straight, hW.apply_eq_one_of_sub_eq_smul hs.symm,
+    hW.apply_eq_one_of_sub_eq_smul ht.symm]
+  simp
 
 end EpsilonEridani.Particles.Parton.HigherTwist.ThreeGluon
