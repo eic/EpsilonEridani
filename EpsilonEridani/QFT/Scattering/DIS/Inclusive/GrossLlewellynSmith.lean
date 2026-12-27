@@ -53,9 +53,9 @@ obeys the sum rule (`momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_invSeaMode
 
 For the isoscalar neutrino average, the massless MS-bar result through one loop is
 `S_GLS = 3 (1 - α_s(Q²) / π)`, at `μ_F = μ_R = Q`. It follows from the first Mellin moment
-of the partonic coefficient `Factorization.DIS.msbarF3NonSingletOneLoop`. It requires absolute
-convergence of the joint integrand for the plus part in addition to the integrability
-of the Born combination. Higher perturbative orders are outside this truncation.
+of the partonic coefficient `Factorization.DIS.msbarF3NonSingletOneLoop`. The Born normalization
+to three implies integrability of the Born combination. The plus part requires absolute
+convergence of its joint integrand. Higher perturbative orders are outside this truncation.
 
 ## Main statements
 
@@ -80,8 +80,9 @@ of the Born combination. Higher perturbative orders are outside this truncation.
   `S_GLS = 3` for the isoscalar average of a one-generation current.
 * `momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_invSeaModelPdf`: the sum rule holds for
   `PDF.invSeaModelPdf`, a density none of whose species is integrable.
-* `integral_f3CCIsoscalarNLO_eq_three_mul`: the convergent first moment of the isoscalar neutrino
-  average through one loop for a one-generation current.
+* `intervalIntegrable_f3CCIsoscalarNLO_and_integral_f3CCIsoscalarNLO_eq_three_mul`:
+  the convergent first moment of the isoscalar neutrino average through one loop for a
+  one-generation current.
 
 ## References
 
@@ -258,7 +259,7 @@ theorem momentF_xf3CCPlusLO_add_xf3CCPlusLO_speciesSwapFlavor_div_two_inv_eq_thr
 open EpsilonEridani.QFT.Factorization.CoefficientFunctional
 open EpsilonEridani.QFT.Factorization.Convolution
 open Factorization.DIS (msbarF3NonSingletNLO msbarCCOneLoopPlusKernel
-  integral_convolve_msbarF3NonSingletNLO)
+  intervalIntegrable_convolve_msbarF3NonSingletNLO_and_integral_eq)
 
 /-- The unweighted neutrino–antineutrino average of the Born `F₃` functions. Its value at
 `x = 0` is immaterial for the convolution and the sum rule. -/
@@ -293,15 +294,14 @@ theorem f3CCAverageNLO_def (V : Matrix ι κ ℂ) (up : ι → Flavor) (down : �
   simp [f3CCAverageNLO, hx]
 
 /-- The Gross–Llewellyn Smith sum through one loop for a mixing matrix with unit-norm rows
-and columns and a total active valence number of three. Convergence is imposed on the averaged Born
-combination and the joint plus integrand, allowing cancellations between sea densities. -/
-theorem integral_f3CCAverageNLO_eq_three_mul
+and columns and a total active valence number of three. The normalization ensures convergence of
+the Born average, and the joint plus integrand is assumed integrable. -/
+theorem intervalIntegrable_f3CCAverageNLO_and_integral_f3CCAverageNLO_eq_three_mul
     (αs : ℝ) (hrow : ∀ i, ∑ j, ‖V i j‖ ^ 2 = 1)
     (hcol : ∀ j, ∑ i, ‖V i j‖ ^ 2 = 1)
     (hval : ∫ x in (0 : ℝ)..1,
         (∑ i, (f (.quark (up i)) x Q2 - f (.antiquark (up i)) x Q2) +
           ∑ j, (f (.quark (down j)) x Q2 - f (.antiquark (down j)) x Q2)) = 3)
-    (hBorn : IntervalIntegrable (fun x => f3CCAverageLO V up down f x Q2) volume 0 1)
     (hplus : IntegrableOn
       (plusConvolveIntegrand msbarCCOneLoopPlusKernel (fun x => f3CCAverageLO V up down f x Q2) 1)
       (Set.Ioc 0 1 ×ˢ Set.Ioc 0 1)) :
@@ -311,8 +311,10 @@ theorem integral_f3CCAverageNLO_eq_three_mul
   have hBornThree : (∫ x in (0 : ℝ)..1, f3CCAverageLO V up down f x Q2) = 3 := by
     simpa only [f3CCAverageLO_def, momentF_def] using
       momentF_xf3CCMinusLO_add_xf3CCPlusLO_div_two_inv_eq_three hrow hcol hval
+  have hBorn := intervalIntegral.intervalIntegrable_of_integral_ne_zero
+    (hBornThree.trans_ne (by norm_num))
   obtain ⟨hi, h⟩ :=
-    integral_convolve_msbarF3NonSingletNLO (4 / 3) αs hBorn hplus
+    intervalIntegrable_convolve_msbarF3NonSingletNLO_and_integral_eq (4 / 3) αs hBorn hplus
   refine ⟨hi, ?_⟩
   simp only [f3CCAverageNLO_def, h, hBornThree]
   ring
@@ -350,13 +352,14 @@ averages. -/
 
 /-- The Gross–Llewellyn Smith sum for the isoscalar neutrino average through one loop.
 The one-generation current has unit-modulus mixing and the active valence number is three.
-The Born average and its joint plus integrand supply the convergence hypotheses. -/
-theorem integral_f3CCIsoscalarNLO_eq_three_mul [DecidableEq Flavor]
+The normalization ensures convergence of the Born average, and the joint plus integrand
+is assumed integrable. -/
+theorem intervalIntegrable_f3CCIsoscalarNLO_and_integral_f3CCIsoscalarNLO_eq_three_mul
+    [DecidableEq Flavor]
     {V : Matrix Unit Unit ℂ} {u d : Flavor} (αs : ℝ) (hV : ‖V () ()‖ = 1)
     (hval : ∫ x in (0 : ℝ)..1,
         (f (.quark u) x Q2 - f (.antiquark u) x Q2 + (f (.quark d) x Q2 - f (.antiquark d) x Q2))
           = 3)
-    (hBorn : IntervalIntegrable (fun x => f3CCIsoscalarLO V u d f x Q2) volume 0 1)
     (hplus : IntegrableOn
       (plusConvolveIntegrand msbarCCOneLoopPlusKernel (fun x => f3CCIsoscalarLO V u d f x Q2) 1)
       (Set.Ioc 0 1 ×ˢ Set.Ioc 0 1)) :
@@ -364,9 +367,9 @@ theorem integral_f3CCIsoscalarNLO_eq_three_mul [DecidableEq Flavor]
       (∫ x in (0 : ℝ)..1, f3CCIsoscalarNLO V u d f αs x Q2) =
         3 * (1 - αs / Real.pi) := by
   simp only [f3CCIsoscalarNLO_eq_f3CCAverageNLO]
-  simp only [f3CCIsoscalarLO_eq_f3CCAverageLO] at hBorn hplus
-  refine integral_f3CCAverageNLO_eq_three_mul αs
-    (fun _ => by simp [hV]) (fun _ => by simp [hV]) ?_ hBorn hplus
+  simp only [f3CCIsoscalarLO_eq_f3CCAverageLO] at hplus
+  refine intervalIntegrable_f3CCAverageNLO_and_integral_f3CCAverageNLO_eq_three_mul αs
+    (fun _ => by simp [hV]) (fun _ => by simp [hV]) ?_ hplus
   simpa only [Finset.univ_unique, Finset.sum_singleton] using hval
 
 end General

@@ -6,7 +6,6 @@ Authors: Joseph Tooby-Smith
 module
 
 public import EpsilonEridani.QFT.Factorization.DIS.LO
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import Physlib.QFT.PerturbationTheory.FeynmanDiagrams.Basic
 /-!
 
@@ -22,15 +21,6 @@ Key theorem schema:
 - A tree-level quark-target Born process yields a coefficient kernel.
 - That kernel matches the DIS hard-kernel interface.
 - The kernel is LO-factorizable for DIS structure functions.
-
-For the one-loop charged-current non-singlet channel, the bridge takes the
-evaluated hard-scale MS-bar `F₂` quark contributions as inputs and applies
-the parity-odd correction of Davies, Moch, Vermaseren and Vogt,
-[*Non-singlet coefficient functions for charged-current DIS*][davies],
-equation (2.4). The evaluated inputs of equations (2.2)–(2.5) are supplied in
-`DIS.NonSinglet`.
-
-[davies]: https://pos.sissa.it/265/059/
 
 -/
 
@@ -131,23 +121,6 @@ lemma freeQuarkBorn_defines_loFactorization
   simp only [loStructureFunction, loChannel]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [hK i]
-
-open CoefficientFunctional
-
-/-- Obtain the massless one-loop charged-current `F₃` hard kernel from the colour-stripped
-plus kernel, regular function and delta weight of the evaluated `F₂` coefficient. In the
-`α_s / (4π)` convention, the parity-odd correction is the regular term `-2 C_F (1 + z)`. -/
-@[no_expose] def chargedCurrentF3OneLoopCoefficient (cF : ℝ)
-    (plusKernel f2Regular : ℝ → ℝ) (endpoint : ℝ) : CoefficientFunctional :=
-  cF • (plusFunctional plusKernel + ofRegular (fun z => f2Regular z - 2 * (1 + z)) +
-    deltaAtOne endpoint)
-
-/-- The parity-odd correction changes only the regular part of the one-loop coefficient. -/
-theorem chargedCurrentF3OneLoopCoefficient_def (cF : ℝ)
-    (plusKernel f2Regular : ℝ → ℝ) (endpoint : ℝ) :
-    chargedCurrentF3OneLoopCoefficient cF plusKernel f2Regular endpoint =
-      cF • (plusFunctional plusKernel + ofRegular (fun z => f2Regular z - 2 * (1 + z)) +
-        deltaAtOne endpoint) := (rfl)
 
 end DiagrammaticHardKernel
 end DIS
