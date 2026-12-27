@@ -65,8 +65,11 @@ says whether the table resolves the sign of their mass splitting.
   multiplet of doubled isospin `2I` has `2I + 1` members, with distinct charges.
 * `Table.isIsospinMultiplet_singleton_iff`: a single key is a multiplet exactly when its species has
   isospin zero and the corresponding charge.
-* `Table.massThreeWay_swap`, `Table.massThreeWay_mono`: exchanging the keys exchanges the two robust
-  outcomes, and the comparison is unchanged in a larger catalogue.
+* `Table.IsIsospinMultiplet.neg`: the negated keys of a multiplet without self-conjugate members
+  form a multiplet.
+* `Table.massThreeWay_swap`, `Table.massThreeWay_neg`, `Table.massThreeWay_mono`: exchanging the
+  keys exchanges the two robust outcomes, and the comparison is unchanged at the negated keys of
+  species that are not self-conjugate and in a larger catalogue.
 
 ## References
 
@@ -300,6 +303,24 @@ theorem IsIsospinMultiplet.mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c)
   · obtain ⟨k, hk, s, hs, hq⟩ := hsurj q hq
     exact ⟨k, hk, s, species_mono hc h hs, hq⟩
 
+/-- The antiparticles of a complete isospin multiplet form one: in a catalogue in which no key is
+the negative of a key, as in a well-formed one, the negated keys of a multiplet without
+self-conjugate members satisfy the multiplet condition. -/
+theorem IsIsospinMultiplet.neg (h : c.IsIsospinMultiplet ks) (hc : ∀ k ∈ c, -k ∉ c)
+    (hsc : ∀ k ∈ ks, ∀ s ∈ c.species k, ¬ s.IsSelfConjugate) :
+    c.IsIsospinMultiplet (ks.image (-·)) := by
+  obtain ⟨k₀, hk₀, s₀, hs₀, i, hi, hmem, hsurj, hcard⟩ := h
+  have key : ∀ k ∈ ks, ∀ s ∈ c.species k, s.antiparticle ∈ c.species (-k) :=
+    fun k hk s hs => species_neg hc hs (hsc k hk s hs)
+  refine ⟨-k₀, Finset.mem_image_of_mem _ hk₀, s₀.antiparticle, key k₀ hk₀ s₀ hs₀, i,
+    by simpa using hi, fun k' hk' => ?_, fun q hq => ?_, ?_⟩
+  · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hk'
+    obtain ⟨s, hs, hsame, hq⟩ := hmem k hk
+    exact ⟨s.antiparticle, key k hk s hs, by simpa using hsame, by simpa using hq⟩
+  · obtain ⟨k, hk, s, hs, hq'⟩ := hsurj (-q) (by simpa using hq)
+    exact ⟨-k, Finset.mem_image_of_mem _ hk, s.antiparticle, key k hk s hs, by simp [hq']⟩
+  · rw [Finset.card_image_of_injective _ neg_injective, hcard]
+
 /-- The multiplet condition holds with any member in place of the witness: every member has the
 multiplet quantum numbers of `s` and a charge `isospinCharges` admits, every admitted charge
 occurs, and there are `2I + 1` members, with `2I` and the baryon-number and flavour sum read off
@@ -416,6 +437,14 @@ theorem massThreeWay_swap :
     c.massThreeWay k' k n = (c.massThreeWay k k' n).map Measured.ThreeWay.swap := by
   rw [massThreeWay, massThreeWay, Option.map_map₂, Option.map₂_swap]
   simp only [← Measured.threeWay_swap]
+
+/-- In a catalogue in which no key is the negative of a key, as in a well-formed one, the masses at
+the negated keys of two species that are not self-conjugate compare as those of the species. -/
+theorem massThreeWay_neg (hc : ∀ k ∈ c, -k ∉ c) {s s' : Species} (hs : s ∈ c.species k)
+    (hs' : s' ∈ c.species k') (hsc : ¬ s.IsSelfConjugate) (hsc' : ¬ s'.IsSelfConjugate) :
+    c.massThreeWay (-k) (-k') n = c.massThreeWay k k' n := by
+  simp [massThreeWay, species_neg hc hs hsc, species_neg hc hs' hsc', Option.mem_def.mp hs,
+    Option.mem_def.mp hs']
 
 /-- A mass comparison made in a catalogue holds in every larger one in which no key is the negative
 of a key, as in a well-formed one. -/

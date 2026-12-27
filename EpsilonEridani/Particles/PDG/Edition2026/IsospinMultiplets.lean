@@ -19,8 +19,10 @@ each.
 increasing charge. The negative member of a light-meson triplet is the antiparticle of the positive
 one, and is addressed by the negated number. A multiplet that is not closed under charge
 conjugation is represented by its stored members, the particles. The conjugate multiplet, such as
-`{-321, -311}` for the kaons, is not listed; its members have the same masses and the opposite
-charges, so its mass ordering in charge is the opposite one.
+`{-321, -311}` for the kaons, is not listed. It is a multiplet by
+`Catalogue.Table.IsIsospinMultiplet.neg`; its members have the same masses
+(`Catalogue.Table.massThreeWay_neg`) and the opposite charges, so its mass ordering in charge is the
+opposite one.
 
 The grouping into multiplets follows the names in the source, since quantum numbers alone do not
 tell a state from an excitation of it. What is proved is that every list satisfies the multiplet
@@ -73,7 +75,8 @@ open Catalogue
 state, up to charge conjugation, each as the list of its Monte Carlo numbers in order of increasing
 charge. A negative number addresses the antiparticle of a stored entry. A multiplet that is not
 closed under charge conjugation is represented by its stored members, the particles. The conjugate
-multiplet, with the negated numbers, is omitted; its mass ordering in charge is the opposite one. -/
+multiplet, with the negated numbers, is omitted (see `Table.IsIsospinMultiplet.neg`); its mass
+ordering in charge is the opposite one. -/
 def isospinMultiplets : List (List ℤ) :=
   [[1, 2], [-211, 111, 211], [-213, 113, 213], [-10213, 10113, 10213], [-20213, 20113, 20213],
     [-100211, 100111, 100211], [-215, 115, 215], [-10211, 10111, 10211],
