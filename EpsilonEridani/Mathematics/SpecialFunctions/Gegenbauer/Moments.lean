@@ -124,6 +124,7 @@ theorem integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBas
 
 /-- The normalized shifted Gegenbauer modes of positive degree have zero weighted integral.
 The constant mode has weighted integral `1 / √6`. -/
+@[simp↓]
 theorem integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) :
     ∫ u, (B n) u ∂μ = if n = 0 then (Real.sqrt 6)⁻¹ else 0 := by
   rw [integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,

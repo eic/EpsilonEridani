@@ -549,6 +549,7 @@ theorem sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_pos (n : ℕ) :
   div_pos (Real.sqrt_pos.2 (by norm_num)) (Real.sqrt_pos.2 (gegenbauerThreeHalvesNormSq_pos n))
 
 /-- The normalization factor of the constant Gegenbauer mode on the unit interval is `√6`. -/
+@[simp]
 theorem sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero :
     Real.sqrt 8 / Real.sqrt (gegenbauerThreeHalvesNormSq 0) = Real.sqrt 6 := by
   rw [← Real.sqrt_div (by norm_num)]

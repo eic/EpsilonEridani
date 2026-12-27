@@ -72,6 +72,7 @@ theorem reducedAsymptoticLp_eq_smul_basis_zero :
     sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero, Real.mul_self_sqrt (by norm_num)]
 
 /-- The reduced asymptotic amplitude has only a zeroth Gegenbauer coordinate, equal to `√6`. -/
+@[simp↓]
 theorem repr_reducedAsymptoticLp (n : ℕ) :
     (B).repr reducedAsymptoticLp n = if n = 0 then Real.sqrt 6 else 0 := by
   rw [reducedAsymptoticLp_eq_smul_basis_zero, map_smul, HilbertBasis.repr_self, FunLike.coe_smul,
