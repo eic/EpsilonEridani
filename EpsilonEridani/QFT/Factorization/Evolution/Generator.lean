@@ -353,6 +353,7 @@ variable [Fintype Flavor] (Cqq Cqg Cgq Cgg : CoefficientFunctional)
 
 /-- The quark row of the generator of a flavour-blind matrix: a quark is found in the same quark
 through the first functional and in the gluon through the second. -/
+@[simp]
 theorem dglapGenerator_flavorBlindMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor) (x : ℝ) :
     dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (quark q) x =
       CoefficientFunctional.convolve Cqq (f (quark q)) x +
@@ -362,6 +363,7 @@ theorem dglapGenerator_flavorBlindMatrix_quark (f : Species Flavor → ℝ → �
 
 /-- The antiquark row of the generator of a flavour-blind matrix, with the same functionals as the
 quark row. -/
+@[simp]
 theorem dglapGenerator_flavorBlindMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
     (x : ℝ) :
     dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (antiquark q) x =
@@ -373,6 +375,7 @@ theorem dglapGenerator_flavorBlindMatrix_antiquark (f : Species Flavor → ℝ �
 
 /-- The gluon row of the generator of a flavour-blind matrix: a gluon is found in every quark and
 antiquark through the third functional and in the gluon through the fourth. -/
+@[simp]
 theorem dglapGenerator_flavorBlindMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
     dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f gluon x =
       ∑ q, CoefficientFunctional.convolve Cgq (f (quark q)) x +
@@ -382,6 +385,7 @@ theorem dglapGenerator_flavorBlindMatrix_gluon (f : Species Flavor → ℝ → �
 
 /-- The quark row of the leading-order generator: a quark is found in the same quark through
 `P_qq` and in the gluon through `P_qg`. -/
+@[simp]
 theorem dglapGenerator_loKernelMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor) (x : ℝ) :
     dglapGenerator (loKernelMatrix c) f (quark q) x =
       CoefficientFunctional.convolve (pqq c).pairing (f (quark q)) x +
@@ -389,6 +393,7 @@ theorem dglapGenerator_loKernelMatrix_quark (f : Species Flavor → ℝ → ℝ)
   rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_quark]
 
 /-- The antiquark row of the leading-order generator, with the same kernels as the quark row. -/
+@[simp]
 theorem dglapGenerator_loKernelMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
     (x : ℝ) :
     dglapGenerator (loKernelMatrix c) f (antiquark q) x =
@@ -398,6 +403,7 @@ theorem dglapGenerator_loKernelMatrix_antiquark (f : Species Flavor → ℝ → 
 
 /-- The gluon row of the leading-order generator: a gluon is found in every quark and antiquark
 through `P_gq` and in the gluon through `P_gg`. -/
+@[simp]
 theorem dglapGenerator_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
     dglapGenerator (loKernelMatrix c) f gluon x =
       ∑ q, CoefficientFunctional.convolve (pgq c).pairing (f (quark q)) x +

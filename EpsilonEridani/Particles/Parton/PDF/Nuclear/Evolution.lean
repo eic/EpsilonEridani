@@ -35,7 +35,9 @@ momentum fractions in `(0, 1]`. For a nucleus it is imposed in the per-nucleus v
   leading-order kernels
   `isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNucleon`). This is the
   sense in which nuclear effects evolve: the kernels act on densities, and the ratio
-  `f_i^A / f_i^N` is a quotient of solutions rather than a solution.
+  `f_i^A / f_i^N` is a quotient of solutions rather than a solution. At one momentum fraction, the
+  leading-order kernels are subtractive where the plus-distribution integrals converge
+  (`loKernelMatrix_apply_perNucleon_sub`).
 
 ## Scope of the statements
 
@@ -210,6 +212,37 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon {f : Nucle
 end Equation
 
 /-! ### The difference theorem for the leading-order kernels -/
+
+/-- The leading-order kernels are subtractive on the densities of two nuclei with the same mass
+number at the per-nucleon momentum fraction `x > 0`, where the integral of the plus distribution
+`[1 / (1 - z)]₊` converges for both; the remaining integrals then converge as well. -/
+theorem loKernelMatrix_apply_perNucleon_sub [DecidableEq Flavor] (c : QFT.QCD.ColorFactors)
+    (i j : Species Flavor) {f g : NuclearPdf nuc (Species Flavor)} {x Q2 : ℝ} (hx : 0 < x)
+    (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (f.perNucleon j (x / z) Q2 / z - f.perNucleon j x Q2)) volume 0 1)
+    (hg : IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (g.perNucleon j (x / z) Q2 / z - g.perNucleon j x Q2)) volume 0 1) :
+    loKernelMatrix c i j
+        (fun z => (f.perNucleon j (x / z) Q2 - g.perNucleon j (x / z) Q2) / z) =
+      loKernelMatrix c i j (fun z => f.perNucleon j (x / z) Q2 / z) -
+        loKernelMatrix c i j fun z => g.perNucleon j (x / z) Q2 / z := by
+  have hA : (0 : ℝ) < nuc.massNumber := nuc.cast_massNumber_pos
+  -- The test function vanishes for `z < x / A`, so dividing it by `z` keeps it integrable.
+  have h (f : NuclearPdf nuc (Species Flavor)) (hf : IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (f.perNucleon j (x / z) Q2 / z - f.perNucleon j x Q2)) volume 0 1) :
+      IntervalIntegrable (fun z => f.perNucleon j (x / z) Q2 / z / z) volume 0 1 := by
+    have hφ : IntervalIntegrable (fun z => f.perNucleon j (x / z) Q2 / z) volume 0 1 :=
+      intervalIntegrable_of_plusOneMinus_integrand (by simpa only [div_one] using hf)
+    have hm := f.mellinTestFunction_perNucleus j Q2 (div_pos hx hA)
+    rw [mul_div_cancel₀ x hA.ne'] at hm
+    have key := intervalIntegrable_mellinTestFunction_div (div_pos hx hA)
+      (hm ▸ hφ.smul ((nuc.massNumber : ℝ) ^ 2))
+    refine (key.const_mul ((nuc.massNumber : ℝ) ^ 2)⁻¹).congr fun z _ => ?_
+    simp only [hm, Pi.smul_apply, smul_eq_mul]
+    field_simp
+  simp only [sub_div]
+  exact loKernelMatrix_apply_sub c i j (h f hf) (h g hg)
+    (Or.inr ⟨by simpa only [div_one] using hf, by simpa only [div_one] using hg⟩)
 
 /-- **The difference theorem at leading order.** If the densities of a nucleus and of the free
 nucleon evolve with the leading-order kernels and the same coupling, then so does the nuclear

@@ -770,15 +770,13 @@ theorem convolve_plusOneMinus_one {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     have hz1 : 1 - z ≠ 0 := sub_ne_zero.2 hz.2.ne'
     simp only [mellinTestFunction_of_le _ hz.1.le, mellinTestFunction_one _ hx.2.le]
     field_simp
-  have hi1 : IntervalIntegrable (fun z : ℝ => -(1 - z)⁻¹) volume 0 x := by
-    refine (intervalIntegral.intervalIntegrable_inv (f := fun z => 1 - z) (fun z hz => ?_)
+  have hi1 : IntervalIntegrable (fun z : ℝ => -(1 - z)⁻¹) volume 0 x :=
+    (intervalIntegral.intervalIntegrable_inv (f := fun z => 1 - z) (fun z hz =>
+      sub_ne_zero.2 (ne_of_mem_of_not_mem hz (notMem_uIcc_of_gt one_pos hx.2)).symm)
       (by fun_prop)).neg
-    rw [uIcc_of_le hx.1.le] at hz
-    exact sub_ne_zero.2 (hz.2.trans_lt hx.2).ne'
-  have hi2 : IntervalIntegrable (fun z : ℝ => z⁻¹) volume x 1 := by
-    refine intervalIntegral.intervalIntegrable_inv (fun z hz => ?_) (by fun_prop)
-    rw [uIcc_of_le hx.2.le] at hz
-    exact (hx.1.trans_le hz.1).ne'
+  have hi2 : IntervalIntegrable (fun z : ℝ => z⁻¹) volume x 1 :=
+    intervalIntegral.intervalIntegrable_inv
+      (fun z hz => ne_of_mem_of_not_mem hz (notMem_uIcc_of_lt hx.1 one_pos)) (by fun_prop)
   rw [convolve_def, plusOneMinus_def, plusFunctional_def,
     ← intervalIntegral.integral_add_adjacent_intervals ((intervalIntegrable_congr_uIoo h1).2 hi1)
       ((intervalIntegrable_congr_uIoo h2).2 hi2),
