@@ -26,8 +26,9 @@ The open future time cone is convex (`convex_setOf_norm_spatialPart_lt_timeCompo
 The segment between two timelike vectors in a common time cone stays timelike
 (`norm_spatialPart_lineMap_lt_abs_timeComponent`).
 The reflection in a space-like vector keeps a future-directed timelike vector future-directed
-(`timeComponent_reflection_pos`). The difference of two distinct vectors on the same forward mass
-shell is space-like (`minkowskiProduct_sub_self_neg`). Orthogonally to a timelike vector and fewer
+(`timeComponent_reflection_pos`). The difference of two distinct vectors on the same mass shell and
+in a common time cone is space-like (`minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos`,
+`minkowskiProduct_sub_self_neg`). Orthogonally to a timelike vector and fewer
 further vectors than there are spatial dimensions there is a unit space-like vector
 (`exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero`).
 -/
@@ -113,19 +114,34 @@ theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫
   · exact h.2
   · exact absurd h.1 hp0.not_gt
 
-/-- The difference of two distinct future-directed timelike vectors of equal Minkowski square is
-space-like: it is orthogonal to their sum, which is timelike. -/
-theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
-    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hp0 : 0 < p.timeComponent) (hq0 : 0 < q.timeComponent)
-    (hne : p ≠ q) : ⟪p - q, p - q⟫ₘ < 0 := by
-  have hprod : 0 < ⟪p, q⟫ₘ := (minkowskiProduct_pos_iff_of_timeLike
-    ((timeLike_iff_norm_sq_pos _).mpr hp) ((timeLike_iff_norm_sq_pos _).mpr (hpq ▸ hp))).mpr
-      (Or.inl ⟨hp0, hq0⟩)
+/-- The difference of two distinct timelike vectors of equal Minkowski square and positive mutual
+product, hence in a common time cone, is space-like: it is orthogonal to their sum, which is
+timelike. -/
+theorem minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos {d : ℕ} {p q : Vector d}
+    (hp : 0 < ⟪p, p⟫ₘ) (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) (hne : p ≠ q) :
+    ⟪p - q, p - q⟫ₘ < 0 := by
   refine minkowskiProduct_self_neg_of_timeLike_orthogonal (u := p + q)
     ((timeLike_iff_norm_sq_pos _).mpr ?_) (sub_ne_zero.mpr hne) ?_
   · rw [minkowskiProduct_add_self]
     linarith
   · rw [add_comm, minkowskiProduct_add_sub_eq, hpq, sub_self]
+
+/-- The difference of two distinct future-directed timelike vectors of equal Minkowski square is
+space-like. -/
+theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hp0 : 0 < p.timeComponent) (hq0 : 0 < q.timeComponent)
+    (hne : p ≠ q) : ⟪p - q, p - q⟫ₘ < 0 :=
+  minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hp hpq
+    ((minkowskiProduct_pos_iff_of_timeLike ((timeLike_iff_norm_sq_pos _).mpr hp)
+      ((timeLike_iff_norm_sq_pos _).mpr (hpq ▸ hp))).mpr (Or.inl ⟨hp0, hq0⟩)) hne
+
+/-- The difference of two timelike vectors of equal Minkowski square and positive mutual product
+is space-like or zero. -/
+theorem minkowskiProduct_sub_self_nonpos {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) : ⟪p - q, p - q⟫ₘ ≤ 0 := by
+  rcases eq_or_ne p q with rfl | hne
+  · simp
+  · exact (minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hp hpq hprod hne).le
 
 /-- Orthogonally to a timelike vector `u` and to a family of fewer than `d` further vectors there is
 a unit space-like vector. -/
