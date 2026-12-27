@@ -32,7 +32,8 @@ What is proved here is a constraint on the kernel. The separation is physical an
 `a²` beyond the accuracy of the kernel. The evolution is the leading-order non-singlet semigroup of
 `EpsilonEridani.QFT.Factorization.Evolution.Semigroup.NonSinglet`, with the coupling held fixed,
 since its running is itself of second order. The cancellation is exact at order `a`, and the
-remainder is given in closed form and bounded.
+remainder is given in closed form and bounded. These statements are for `C_F ≥ 0`, `a ≥ 0` and
+densities in the domain of the generator of the evolution.
 
 ## Main definitions
 
@@ -51,9 +52,10 @@ remainder is given in closed form and bounded.
   in the light-cone distribution, additivity holding when the convolutions converge.
 * `hasDerivAt_ioffePlusConvolve_sub_const_mul`,
   `hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup`,
-  `norm_add_ioffePlusConvolve_plusSemigroup_sub_le`: the consistency with evolution for every
-  matching kernel `R w - l P w` affine in the logarithm, when the density evolves with `[P]₊`. The
-  results below are the case of the one-loop kernel.
+  `norm_add_ioffePlusConvolve_plusSemigroup_sub_le`: the consistency with evolution for a
+  matching kernel `R w - l P w` affine in the logarithm, when the density evolves with `[P]₊`. Here
+  `P` is non-negative almost everywhere on `(0, 1]`, and `P w (1 - w)` and `R w (1 - w)` are
+  integrable there. The results below are the case of the one-loop kernel.
 * `hasDerivAt_oneLoopMatching`, `hasDerivAt_oneLoopMatching_matchingLog_separation`: the derivative
   of the matched distribution in the logarithm of the separation is `-a` times the Ioffe-time
   distribution of the generator of the evolution applied to the density.
@@ -377,7 +379,9 @@ theorem oneLoopMatching_log_add_of_lipschitzWith {Q : ℝ → ℂ} {L : ℝ≥0}
 /-! ### Consistency with the evolution, for a general kernel
 
 The cancellation does not depend on the finite part of the matching kernel. It holds for every
-kernel `R w - l P w` which is affine in the logarithm `l`, when the density evolves with `[P]₊`. -/
+kernel `R w - l P w`, affine in the logarithm `l`, with `P` non-negative almost everywhere on
+`(0, 1]` and `P w (1 - w)`, `R w (1 - w)` integrable there, when a density in the domain of the
+generator evolves with `[P]₊`. -/
 
 section PlusSemigroup
 
@@ -544,8 +548,9 @@ theorem hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup
     hasDerivWithinAt_add_ioffePlusConvolve_plusSemigroup _ _
       (integrableOn_oneLoopKernel_mul_one_sub c 0) hfh ha l ν ht
 
-/-- The matched distribution changes by at most an explicit multiple of `a²` when the logarithm is
-shifted by `t` and the density is evolved by the time `a t`. -/
+/-- For a density in the domain of the generator, the matched distribution changes by at most an
+explicit multiple of `a²` when the logarithm is shifted by `t ≥ 0` and the density is evolved by the
+time `a t`. -/
 theorem norm_oneLoopMatching_nonSingletSemigroup_sub_le
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) {a : ℝ} (ha : 0 ≤ a)
     (l ν : ℝ) {t : ℝ} (ht : 0 ≤ t) :

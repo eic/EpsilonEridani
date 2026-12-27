@@ -441,8 +441,8 @@ theorem pqq_plusCoeff_mul_inv_add_regular {z : ℝ} (hz : z ≠ 1) :
   field_simp
   ring
 
-/-- The unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is `P_qq`
-(`pairing_pqq`), is non-negative. -/
+/-- For `C_F ≥ 0`, the unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is
+`P_qq` (`pairing_pqq`), is non-negative almost everywhere on `(0, 1]`. -/
 theorem ae_pqq_nonneg (hc : 0 ≤ c.cF) :
     ∀ᵐ z ∂volume.restrict (Set.Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
   (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
