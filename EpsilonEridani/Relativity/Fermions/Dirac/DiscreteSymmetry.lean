@@ -133,6 +133,13 @@ theorem diracReflection_mul_diracSlash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
   rw [diracReflection_eq_endEquivMatrix, slash, slash, ← map_mul, ← map_mul,
     reflectionSpin_mul_gammaMatrix he]
 
+/-- Moving the spin reflection past the slash of a reflected vector recovers the original slash. -/
+theorem diracReflection_mul_diracSlash_reflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    (v : Vector 3) :
+    diracReflection e * slash (LinearMap.BilinForm.reflection η e v) =
+      slash v * diracReflection e := by
+  rw [diracReflection_mul_diracSlash he, LinearMap.BilinForm.reflection_reflection_apply]
+
 /-- Conjugation by the spin matrix of a reflection reflects a slash, up to the factor `-e²`, the
 square of the spin matrix. -/
 theorem diracReflection_mul_diracSlash_mul_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
