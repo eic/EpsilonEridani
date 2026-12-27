@@ -71,25 +71,30 @@ theorem map_inv_absolutelyContinuous {ν : Measure ℝ} (hac : ν ≪ volume) :
   rw [map_inv_eq_withDensity (ν := volume) Measure.AbsolutelyContinuous.rfl]
   exact withDensity_absolutelyContinuous _ _
 
+/-- The reciprocal pushforward of a measure concentrated on `[1, ∞)` lies almost everywhere
+in `(0, 1]`. -/
+theorem ae_mem_Ioc_map_inv_of_ae_one_le {ν : Measure ℝ}
+    (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
+    ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Ioc (0 : ℝ) 1 :=
+  (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
+    hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
+
 /-- For an absolutely continuous, σ-finite measure concentrated on `[1, ∞)`, the reciprocal
 pushforward has the reciprocal change-of-variables density on `(0, 1]`. -/
 theorem map_inv_eq_withDensity_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]
     (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
     ν.map (fun ω : ℝ => ω⁻¹) = (volume.restrict (Ioc (0 : ℝ) 1)).withDensity
       (fun z => ENNReal.ofReal (z ^ 2)⁻¹ * ν.rnDeriv volume z⁻¹) := by
-  have hmem : ∀ᵐ z ∂ν.map (fun ω : ℝ => ω⁻¹), z ∈ Ioc (0 : ℝ) 1 :=
-    (ae_map_iff measurable_inv.aemeasurable measurableSet_Ioc).mpr <|
-      hν.mono fun ω hω => one_le_inv_iff₀.mp (by simpa using hω : 1 ≤ (ω⁻¹)⁻¹)
   rw [← restrict_withDensity measurableSet_Ioc, ← map_inv_eq_withDensity hac,
-    Measure.restrict_eq_self_of_ae_mem hmem]
+    Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hν)]
 
-/-- Inversion sends an absolutely continuous σ-finite measure on `[1, ∞)` to a measure
+/-- Inversion sends an absolutely continuous measure on `[1, ∞)` to a measure
 absolutely continuous with respect to Lebesgue measure on `(0, 1]`. -/
-theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]
+theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ}
     (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
     ν.map (fun ω : ℝ => ω⁻¹) ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
-  rw [map_inv_eq_withDensity_of_ae_one_le hac hν]
-  exact withDensity_absolutelyContinuous _ _
+  have h := (map_inv_absolutelyContinuous hac).restrict (Ioc (0 : ℝ) 1)
+  rwa [Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hν)] at h
 
 /-- A density defines a probability measure exactly when its lower integral is `1`. -/
 theorem isProbabilityMeasure_withDensity_iff {g : α → ℝ≥0∞} :

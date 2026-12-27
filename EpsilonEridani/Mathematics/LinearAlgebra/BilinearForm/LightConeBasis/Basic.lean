@@ -61,6 +61,7 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 ## Main definitions
 
 * `LinearMap.BilinForm.LightConeBasis B`: a light-cone basis `(n₊, n₋)` for `B`.
+* `EpsilonEridani.LightConeBasis.ofNull`: complete a null vector using a vector with unit pairing.
 * `LightConeBasis.plus`, `LightConeBasis.minus`: the light-cone components `v⁺`, `v⁻`.
 * `LightConeBasis.swap`: the light-cone basis `(n₋, n₊)` with the two vectors exchanged, which
   exchanges `v⁺` and `v⁻` and has the same transverse projector.
@@ -253,6 +254,52 @@ theorem nMinus_mem_longitudinal : L.nMinus ∈ L.longitudinal :=
 theorem mem_transverse_iff {v : V} : v ∈ L.transverse ↔ L.plus v = 0 ∧ L.minus v = 0 := by
   rw [transverse_def, longitudinal_def]
   exact Submodule.mem_orthogonalBilin_span.trans (by simp [plus_apply, minus_apply, and_comm])
+
+/-! ### Completion of a null vector -/
+
+section OfNull
+
+variable [Invertible (2 : R)] (hB : B.IsSymm) (n P : V)
+  (hn : B n n = 0) (hP : B P n = 1)
+
+/-- Complete a null vector `n` to a light-cone basis using a companion `P` with `B P n = 1`.
+Subtracting `(⅟2 * B P P) • n` from `P` gives the second null vector. -/
+def _root_.EpsilonEridani.LightConeBasis.ofNull : LightConeBasis B where
+  nPlus := n
+  nMinus := P - (⅟2 * B P P) • n
+  nPlus_nPlus_eq_zero := hn
+  nMinus_nMinus_eq_zero := by
+    simp only [map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
+      hB.eq n P, hP, hn, mul_one, mul_zero, sub_zero]
+    linear_combination -(B P P) * invOf_mul_self (2 : R)
+  nPlus_nMinus_eq_one := by simp [hB.eq n P, hP, hn]
+  nMinus_nPlus_eq_one := by simp [hP, hn]
+
+/-- The first null vector is the supplied null direction. -/
+@[simp]
+theorem _root_.EpsilonEridani.LightConeBasis.ofNull_nPlus :
+    (EpsilonEridani.LightConeBasis.ofNull hB n P hn hP).nPlus = n := (rfl)
+
+/-- The second null vector is the null projection of the companion along the supplied direction. -/
+@[simp]
+theorem _root_.EpsilonEridani.LightConeBasis.ofNull_nMinus :
+    (EpsilonEridani.LightConeBasis.ofNull hB n P hn hP).nMinus =
+      P - (⅟2 * B P P) • n := (rfl)
+
+/-- The resulting transverse subspace is the common orthogonal complement of `n` and `P`. -/
+@[simp]
+theorem _root_.EpsilonEridani.LightConeBasis.ofNull_transverse :
+    (EpsilonEridani.LightConeBasis.ofNull hB n P hn hP).transverse =
+      B.orthogonal (Submodule.span R {n, P}) := by
+  ext v
+  rw [transverse_def, longitudinal_def]
+  simp only [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_insert,
+    Set.forall_mem_singleton, EpsilonEridani.LightConeBasis.ofNull_nPlus,
+    EpsilonEridani.LightConeBasis.ofNull_nMinus, map_sub, LinearMap.sub_apply, map_smul,
+    LinearMap.smul_apply]
+  constructor <;> rintro ⟨hv, hp⟩ <;> exact ⟨hv, by simpa [hv] using hp⟩
+
+end OfNull
 
 /-! ### The transverse projector -/
 

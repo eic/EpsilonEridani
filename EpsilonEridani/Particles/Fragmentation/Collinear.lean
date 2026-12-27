@@ -30,7 +30,8 @@ Any density on `(0, 1]` of the `z ^ 3`-weighted final-state sums is almost every
 density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
 The bare transverse reduction is proved in `TransverseReduction` by
 `FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity` under the Fourier inversion,
-light-cone translation and causal spectrum hypotheses. Renormalization and matching to a
+light-cone translation and causal spectrum hypotheses and a finite spectral measure (finite
+total squared origin amplitude over the final states). Renormalization and matching to a
 subtracted TMD remain inputs to the quark application.
 
 The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
@@ -72,7 +73,7 @@ theorem fractionMeasure_eq_withDensity
 continuous fraction spectrum on the physical interval. -/
 theorem fractionMeasure_absolutelyContinuous
     (hω : ∀ᵐ ω ∂K.spectralMeasure μ r A, 1 ≤ ω)
-    [SigmaFinite (K.spectralMeasure μ r A)] (hac : K.spectralMeasure μ r A ≪ volume) :
+    (hac : K.spectralMeasure μ r A ≪ volume) :
     K.fractionMeasure μ r A ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
   rw [K.fractionMeasure_def]
   exact map_inv_absolutelyContinuous_of_ae_one_le hac hω
