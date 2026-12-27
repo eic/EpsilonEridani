@@ -110,7 +110,6 @@ theorem tensorProductMap_toEuclideanLin_vectorMatrix_mul_one_sub_comm (a : Fin 3
   rw [TensorProduct.map_self_mul_one_sub_comm finrank_euclideanSpace_fin, LinearMap.det_toLpLin,
     det_vectorMatrix]
 
-open scoped ComplexStarModule in
 /-- A linear map on the `2 × 2` matrices is determined by its values on the Pauli matrices. -/
 theorem linearMap_ext {V : Type*} [AddCommGroup V] [Module ℂ V]
     {φ φ' : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] V}
@@ -119,8 +118,7 @@ theorem linearMap_ext {V : Type*} [AddCommGroup V] [Module ℂ V]
     rw [← sum_pauliCoeff A]
     simp only [AddSubgroup.val_finsetSum, selfAdjoint.val_smul, pauliSelfAdjoint, map_sum,
       LinearMap.map_smul_of_tower, h]
-  ext1 M
-  rw [← realPart_add_I_smul_imaginaryPart M, map_add, map_smul, hsa, hsa, map_add, map_smul]
+  exact LinearMap.ext_on span_selfAdjoint fun A hA => hsa ⟨A, hA⟩
 
 /-- A linear map on the `2 × 2` matrices is determined by its values on the spin-density matrices
 `½ (1 + a · σ)`. -/

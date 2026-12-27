@@ -52,10 +52,10 @@ renormalization, which need not preserve positivity.
 
 The hypotheses hold for the spectator model of
 `EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel`, whose staple does not become
-trivial in the limit, and
+trivial in the limit when the model parameter `q` is non-zero, and
 `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel` shows that at a given
-`(x, k_T)` the model takes every set of values with a positive-semidefinite matrix, including
-non-zero T-odd ones.
+`(x, k_T)` the model takes every set of values with a positive-semidefinite matrix. Non-zero T-odd
+values are among them for every `q`; they come from the spectator amplitudes, not from the staple.
 
 ## Main definitions
 
@@ -133,12 +133,12 @@ theorem toMatrix_spinInsertion (P : LeadingTwistProjection) (t : Transverse) :
     simp only [leadingTwistIndex_vector, leadingTwistIndex_axial, leadingTwistIndex_tensor,
       GTMD.leadingTwistProjections_zero, GTMD.leadingTwistProjections_one,
       GTMD.leadingTwistProjections_two, hσ, minkowskiAxis_two_nMinus_eq_ofLightFront,
-      LinearMap.toMatrix_mul, gamma5_toMatrix, toMatrix_gammaMatrix_ofLightFront_zero,
+      LinearMap.toMatrix_mul, gamma5_toMatrix, toMatrix_gammaMatrix_ofLightFront,
       gamma_toMatrix] <;>
     ext i j <;> fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_four, PauliMatrix.vectorMatrix, Fin.sum_univ_three,
-      PauliMatrix.pauliMatrix, Matrix.vecMul_diagonal]
-  ring
+      PauliMatrix.pauliMatrix, Matrix.vecMul_diagonal, mul_neg_one,
+      neg_mul_eq_mul_neg, -mul_neg, -neg_mul, ← sub_eq_add_neg]
 
 end LeadingTwistProjection
 
@@ -233,7 +233,8 @@ removed (`GTMD.IsCutoffLimit`). If `a` are the values at `(x, k_T)` of the eight
 that is, if for every spin `(S_L, S_T)` the three projections of the limiting correlator in the
 target state with spin-density matrix `½ (1 + S · σ)` are those of
 `LeadingTwistProjection.parametrization`, then the matrix `spinDensityMatrix M kT a` is positive
-semidefinite. For `L` one of the staples this includes the T-odd functions. The bounds of
+semidefinite. No invariance under time reversal is assumed, so for every link path `L` the T-odd
+functions may be non-zero, and the matrix includes them. The bounds of
 `EpsilonEridani.Particles.Parton.TMD.Positivity` follow, each from this matrix. -/
 theorem LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit
     (h : GTMD.IsCutoffLimit W ρ ψ f L v F) (hcov : GTMD.IsNullPlaneCovariant W ρ ψ f T τ)

@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
@@ -15,12 +16,14 @@ import TauCeti.Analysis.Bochner.Fourier.Criterion
 /-!
 # Positive-definiteness of the forward quark correlator
 
-Between hadron states of equal momentum, the quark correlator with an open Dirac index is formally
-a sum over intermediate states `X` of `⟨P, α| ψbar_i(a) |X⟩ ⟨X| ψ_j(b) |P, β⟩`. As a function of the
-separation `b - a` in the null plane it is therefore a positive-definite function, and as a function
-of the parton momentum `(x, k_T)` it is a positive-semidefinite matrix in the pair of the hadron
-label `α` and the Dirac index `i`. This module proves both statements for the correlator
-`GTMD.regularQuarkCorrelator` with a gauge link along a link path `L`.
+Between hadron states of equal momentum, the spin matrix `Φ γ⁰` of the quark correlator `Φ` is
+formally a sum over intermediate states `X` of `⟨P, α| ψ†_i(a) |X⟩ ⟨X| ψ_j(b) |P, β⟩`. As a function
+of the separation `b - a` in the null plane it is therefore a positive-definite function, and as a
+function of the parton momentum `(x, k_T)` it is a positive-semidefinite matrix in the pair of the
+hadron label `α` and the Dirac index `i`. The Dirac matrix `Φ` itself, with `ψbar` in place of `ψ†`,
+need not be positive semidefinite. This module proves both statements for the correlator
+`GTMD.regularQuarkCorrelator` and its spin matrix `GTMD.regularQuarkSpinMatrix`, with a gauge link
+along a link path `L`.
 
 The staple between two field points does not factorize into a part at `a` and a part at `b` at a
 finite cutoff `Λ` of its legs, because of its rung. The statements are therefore about the limit
@@ -35,19 +38,18 @@ finite cutoff `Λ` of its legs, because of its rung. The statements are therefor
   does not satisfy this, and needs a regulator before the limit is taken.
 
 None of these is a positivity assumption, and the limit is not asserted to exist. The model of
-`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel` satisfies all three with a staple
-that differs from the identity in the limit.
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel` satisfies all three, with a staple
+that differs from the identity in the limit when its parameter `q` is non-zero.
 
 ## Main definitions
 
-* `GTMD.IsNullPlaneCovariant`, `GTMD.IsCutoffLimit`: the first and the third hypothesis.
+* `GTMD.IsCutoffLimit`: the third hypothesis. The first is defined in
+  `EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance`.
 
 ## Main results
 
-* `GTMD.lightFrontFourier_nonneg`: the light-front Fourier transform of a continuous
-  positive-definite profile is non-negative.
-* `GTMD.IsNullPlaneCovariant.quarkBilocalOfLinkPath_eq`: translation invariance of the forward
-  bilocal.
+* `GTMD.lightFrontFourier_nonneg_of_isPositiveDefiniteSub`: the light-front Fourier transform of a
+  continuous positive-definite profile is non-negative.
 * `GTMD.isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile`: the forward correlator is positive
   definite on the translation group of the null plane.
 * `GTMD.IsCutoffLimit.posSemidef_lightFrontFourier`,
@@ -74,8 +76,8 @@ open scoped InnerProductSpace ComplexConjugate ComplexOrder Matrix FourierTransf
 /-! ### Fourier transforms of positive-definite profiles -/
 
 /-- The light-front Fourier transform of a continuous positive-definite profile is non-negative. -/
-theorem lightFrontFourier_nonneg {φ : ℝ × Transverse → ℂ} (hc : Continuous φ)
-    (hφ : IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : Transverse) :
+theorem lightFrontFourier_nonneg_of_isPositiveDefiniteSub {φ : ℝ × Transverse → ℂ}
+    (hc : Continuous φ) (hφ : IsPositiveDefiniteSub φ) (kPlus : ℝ) (kT : Transverse) :
     0 ≤ lightFrontFourier kPlus kT φ := by
   -- `ℝ × Transverse` carries the sup norm; the Fourier theory lives on the `L²` product.
   let V := WithLp 2 (ℝ × Transverse)
@@ -96,95 +98,14 @@ theorem lightFrontFourier_nonneg {φ : ℝ × Transverse → ℂ} (hc : Continuo
   field_simp
   ring
 
-/-! ### Translation covariance along the null plane -/
+/-! ### Positive-definiteness at light-cone infinity -/
 
 variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
-
-/-- Covariance of the gauge link and of the quark field of flavour `f` under the translations
-`c = ofLightFront 0 c⁻ c_T` of the null plane `z⁺ = 0`. A translation acts on the external states by
-`T` and on the values of the field by the isometry `τ c`, and the link and the field at the
-translated points are the transforms of those at the original points. The space `C` carries the
-colour and, in an operator interpretation, the states that remain when the quark is removed; `τ c`
-is then the translation of these states. -/
-structure IsNullPlaneCovariant (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* C ≃ₗᵢ[ℂ] C)
-    (ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C) (f : Flavor)
-    (T : Representation ℂ (Multiplicative Lorentz.Vector) H)
-    (τ : ℝ × Transverse → C →ₗᵢ[ℂ] C) : Prop where
-  /-- The straight links are translation covariant. -/
-  link_add : ∀ (c : ℝ × Transverse) (a b : Lorentz.Vector) (ξ : C),
-    ρ (W (a + ofLightFront 0 c.1 c.2) (b + ofLightFront 0 c.1 c.2)) (τ c ξ) =
-      τ c (ρ (W a b) ξ)
-  /-- The quark field is translation covariant. -/
-  field_add : ∀ (c : ℝ × Transverse) (a : Lorentz.Vector) (w : H) (ℓ : Module.Dual ℂ Dirac),
-    ψ f (a + ofLightFront 0 c.1 c.2) (T (Multiplicative.ofAdd (ofLightFront 0 c.1 c.2)) w) ℓ =
-      τ c (ψ f a w ℓ)
-
-variable {W : TMD.GaugeLink Lorentz.Vector G} {ρ : G →* C ≃ₗᵢ[ℂ] C}
+  {W : TMD.GaugeLink Lorentz.Vector G} {ρ : G →* C ≃ₗᵢ[ℂ] C}
   {ψ : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {f : Flavor}
   {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
   {τ : ℝ × Transverse → C →ₗᵢ[ℂ] C} {p : Lorentz.Vector}
-
-/-- The link along every piecewise-linear path is translation covariant. -/
-theorem IsNullPlaneCovariant.pathLink_map_add (h : IsNullPlaneCovariant W ρ ψ f T τ)
-    (c : ℝ × Transverse) (l : List Lorentz.Vector) (ξ : C) :
-    ρ (W.pathLink (l.map (· + ofLightFront 0 c.1 c.2))) (τ c ξ) = τ c (ρ (W.pathLink l) ξ) := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    cases l with
-    | nil => simp
-    | cons b l =>
-      simp only [List.map_cons, TMD.GaugeLink.pathLink_cons_cons, map_mul,
-        LinearIsometryEquiv.coe_mul, Function.comp_apply] at ih ⊢
-      rw [ih, h.link_add]
-
-/-- A point of the null plane is the midpoint of an interval ending there plus half the
-separation. -/
-private theorem ofLightFront_eq_half_sub_add_midpoint (a b : ℝ × Transverse) :
-    ofLightFront 0 b.1 b.2 = ofLightFront 0 ((b - a).1 / 2) ((2 : ℝ)⁻¹ • (b - a).2) +
-      ofLightFront 0 ((2⁻¹ : ℝ) • (a + b)).1 ((2⁻¹ : ℝ) • (a + b)).2 := by
-  simp only [← ofLightFront_add, Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd,
-    Prod.fst_add, Prod.snd_add, smul_eq_mul]
-  congr 1
-  · simp
-  · ring
-  · module
-
-/-- **Translation invariance of the forward bilocal.** Between states of equal momentum, the
-bilocal with the fields at the points `a` and `b` of the null plane is the light-front profile at
-the separation `b - a`. -/
-theorem IsNullPlaneCovariant.quarkBilocalOfLinkPath_eq (h : IsNullPlaneCovariant W ρ ψ f T τ)
-    (A : Module.End ℂ Dirac) (L : TMD.LinkPath) (Λ : ℝ) (v u : MomentumEigenstate T p)
-    (a b : ℝ × Transverse) :
-    quarkBilocalOfLinkPath W ρ ψ A f L (ofLightFront 0 1 0) Λ (ofLightFront 0 a.1 a.2)
-        (ofLightFront 0 b.1 b.2) v.val u.val =
-      quarkLightFrontProfile W ρ ψ A f L Λ v u (b - a) := by
-  let c : ℝ × Transverse := (2⁻¹ : ℝ) • (a + b)
-  let N (z : ℝ × Transverse) : Lorentz.Vector := ofLightFront 0 z.1 z.2
-  let e : ℂ := Complex.exp (↑⟪p, N c⟫ₘ * Complex.I)
-  have he : conj e * e = 1 := by
-    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]
-    simp
-  have hfield (w : MomentumEigenstate T p) (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
-      e • ψ f (x + N c) w.val ℓ = τ c (ψ f x w.val ℓ) := by
-    rw [← h.field_add, w.property, map_smul, LinearMap.smul_apply]
-  have hb : ofLightFront 0 b.1 b.2 = _ + N c := ofLightFront_eq_half_sub_add_midpoint a b
-  have ha : ofLightFront 0 a.1 a.2 =
-      ofLightFront 0 (-((b - a).1 / 2)) (-((2 : ℝ)⁻¹ • (b - a).2)) + N c := by
-    convert ofLightFront_eq_half_sub_add_midpoint b a using 3
-    · rw [← neg_sub b a, Prod.fst_neg, neg_div]
-    · rw [← neg_sub b a, Prod.snd_neg]
-      module
-    · simp only [c, add_comm a b]
-  rw [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_eq_sum, quarkBilocalOfLinkPath_eq_sum,
-    ha, hb, ← TMD.LinkPath.map_add_right_cutoffPath]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => congrArg _ ?_
-  symm
-  rw [← (τ c).inner_map_map, ← h.pathLink_map_add, ← hfield, ← hfield, map_smul, inner_smul_left,
-    inner_smul_right, ← mul_assoc, he, one_mul]
-
-/-! ### Positive-definiteness at light-cone infinity -/
 
 local notation "E[" i "," j "]" =>
   Matrix.toLin chiralBasis chiralBasis (Matrix.single i j (1 : ℂ))
@@ -255,6 +176,21 @@ structure IsCutoffLimit (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* C ≃�
   /-- The limit is continuous at coinciding field points. -/
   continuousAt_zero : ∀ a b, ContinuousAt (fun z => F z a b) 0
 
+/-- A simultaneous gauge transformation of the link and of the quark field preserves the limit. -/
+@[simp]
+theorem isCutoffLimit_gaugeLink_smul_iff (Ω : Lorentz.Vector → G) :
+    IsCutoffLimit (Ω • W) ρ
+      (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
+      f L v F ↔ IsCutoffLimit W ρ ψ f L v F := by
+  have h (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) :=
+    funext (quarkLightFrontProfile_gaugeLink_smul W ρ ψ A f L Λ (v α) (v β) Ω)
+  constructor
+  · rintro ⟨h₁, h₂, h₃, h₄⟩
+    simp only [h] at h₁ h₂ h₃
+    exact ⟨h₁, h₂, h₃, h₄⟩
+  · rintro ⟨h₁, h₂, h₃, h₄⟩
+    constructor <;> simpa only [h]
+
 namespace IsCutoffLimit
 
 variable (h : IsCutoffLimit W ρ ψ f L v F)
@@ -305,7 +241,7 @@ theorem posSemidef_lightFrontFourier [Finite ι] (hcov : IsNullPlaneCovariant W 
   simp only [Matrix.dot_mulVec_eq_sum_sum, mul_right_comm _ (F _ _ _)] at hpd
   have hc := hpd.continuous_of_continuousAt_zero (tendsto_finsetSum _ fun b _ =>
     tendsto_finsetSum _ fun a _ => (h.continuousAt_zero a b).const_mul _)
-  have hnonneg := lightFrontFourier_nonneg hc hpd kPlus kT
+  have hnonneg := lightFrontFourier_nonneg_of_isPositiveDefiniteSub hc hpd kPlus kT
   rw [lightFrontFourier_finsetSum _ _ _ _ fun b _ => integrable_finsetSum _ fun a _ =>
     (h.integrable_limit a b).const_mul _] at hnonneg
   simp only [lightFrontFourier_finsetSum _ _ _ _ fun a _ => (h.integrable_limit a _).const_mul _,

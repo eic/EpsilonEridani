@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Gauge links that are flat at light-cone infinity
@@ -38,6 +38,9 @@ different from the straight link. At a finite cutoff no such factorization is av
 
 ## Main results
 
+* `TMD.LinkPath.isAsymptoticallyFlat_smul_iff`: the condition is gauge invariant.
+* `TMD.LinkPath.isAsymptoticallyFlat_of_tendsto`: it holds if the links converge and the limits
+  multiply to the identity around closed loops.
 * `TMD.LinkPath.IsAsymptoticallyFlat.sum_nonneg`: the limits of the matrix elements
   `⟪ξ i, W(a i → a j) ξ j⟫` have a non-negative sum.
 * `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable`,
@@ -84,6 +87,44 @@ theorem isAsymptoticallyFlat_iff : L.IsAsymptoticallyFlat W ρ n s ↔
       ρ (W.pathLink (L.cutoffPath n Λ a b) * W.pathLink (L.cutoffPath n Λ b c) *
         W.pathLink (L.cutoffPath n Λ c a)) ξ) atTop (𝓝 ξ) := Iff.rfl
 
+theorem IsAsymptoticallyFlat.mono {t : Set V} (h : L.IsAsymptoticallyFlat W ρ n s) (hst : t ⊆ s) :
+    L.IsAsymptoticallyFlat W ρ n t :=
+  fun a ha b hb c hc => h a (hst ha) b (hst hb) c (hst hc)
+
+private theorem IsAsymptoticallyFlat.smul (h : L.IsAsymptoticallyFlat W ρ n s) (Ω : V → G) :
+    L.IsAsymptoticallyFlat (Ω • W) ρ n s := by
+  intro a ha b hb c hc ξ
+  have h' := ((ρ (Ω a)).continuous.tendsto _).comp (h a ha b hb c hc (ρ (Ω a)⁻¹ ξ))
+  rw [map_inv, LinearIsometryEquiv.coe_inv, LinearIsometryEquiv.apply_symm_apply] at h'
+  refine h'.congr fun Λ => ?_
+  simp [mul_assoc]
+
+/-- Flatness at light-cone infinity is gauge invariant. -/
+@[simp]
+theorem isAsymptoticallyFlat_smul_iff (Ω : V → G) :
+    L.IsAsymptoticallyFlat (Ω • W) ρ n s ↔ L.IsAsymptoticallyFlat W ρ n s :=
+  ⟨fun h => by simpa only [inv_smul_smul] using h.smul Ω⁻¹, fun h => h.smul Ω⟩
+
+/-- **A criterion for flatness at light-cone infinity.** If the links along `L` converge strongly as
+the cutoff is removed, and the limits `U a b` multiply to the identity around every closed loop of
+three field points, the gauge link is asymptotically flat. -/
+theorem isAsymptoticallyFlat_of_tendsto {U : V → V → C ≃ₗᵢ[ℂ] C}
+    (hU : ∀ a ∈ s, ∀ b ∈ s, ∀ ξ, Tendsto (fun Λ : ℝ => ρ (W.pathLink (L.cutoffPath n Λ a b)) ξ)
+      atTop (𝓝 (U a b ξ)))
+    (hloop : ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s, U a b * U b c * U c a = 1) :
+    L.IsAsymptoticallyFlat W ρ n s := by
+  -- Strong convergence of isometries is jointly continuous in the vector.
+  have key {a b : V} (ha : a ∈ s) (hb : b ∈ s) {x : ℝ → C} {y : C} (hx : Tendsto x atTop (𝓝 y)) :
+      Tendsto (fun Λ => ρ (W.pathLink (L.cutoffPath n Λ a b)) (x Λ)) atTop (𝓝 (U a b y)) := by
+    refine (hU a ha b hb y).congr_dist ?_
+    simpa only [LinearIsometryEquiv.dist_map, dist_comm] using tendsto_iff_dist_tendsto_zero.1 hx
+  intro a ha b hb c hc ξ
+  have h := key ha hb (key hb hc (hU c hc a ha ξ))
+  have hξ : U a b (U b c (U c a ξ)) = ξ := by
+    simpa using congrArg (fun T : C ≃ₗᵢ[ℂ] C => T ξ) (hloop a ha b hb c hc)
+  rw [hξ] at h
+  simpa using h
+
 /-- **Positivity of the link kernel at light-cone infinity.** Let the gauge link be flat at
 light-cone infinity, and let `K i j` be the limit as `Λ → ∞` of the matrix element of the link from
 `a i` to `a j` between the colour vectors `ξ i` and `ξ j`. Then `∑ i j, K i j` is non-negative. -/
@@ -99,8 +140,8 @@ theorem IsAsymptoticallyFlat.sum_nonneg (h : L.IsAsymptoticallyFlat W ρ n s) {�
   have hmul (g g' : G) (x : C) : ρ g (ρ g' x) = ρ (g * g') x := by
     rw [map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply]
   have hinner (g : G) (x y : C) : ⟪x, ρ g y⟫_ℂ = ⟪ρ g⁻¹ x, y⟫_ℂ := by
-    rw [← (ρ g).inner_map_map (ρ g⁻¹ x) y, hmul, mul_inv_cancel, map_one,
-      LinearIsometryEquiv.coe_one, id_eq]
+    rw [map_inv, LinearIsometryEquiv.coe_inv, LinearIsometryEquiv.inner_map_eq_flip,
+      LinearIsometryEquiv.symm_symm]
   -- Transport every vector to the point `a o`; the Gram matrix of the results has the limit `K`.
   let η (Λ : ℝ) (i : κ) : C := ρ (S Λ o i) (ξ i)
   have hη (i j : κ) : Tendsto (fun Λ => ⟪η Λ i, η Λ j⟫_ℂ) atTop (𝓝 (K i j)) := by
@@ -135,24 +176,18 @@ private theorem exists_pathLink_staplePath_ofSeparable (hΨ : ∀ t, HasDerivAt 
     ∃ t ∈ Set.uIcc (f a + c * f n) (f b + c * f n),
       (GaugeLink.ofSeparable φ Ψ f g).pathLink (staplePath (c • n) (b - a) a b) =
         Circle.exp (-(g (b - a) * φ t)) := by
-  -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
-  have hslope (x y : ℝ) (hxy : x ≠ y) : ∃ t ∈ Set.uIcc x y, (Ψ y - Ψ x) / (y - x) = φ t := by
-    wlog h : x < y generalizing x y
-    · obtain ⟨t, ht, he⟩ := this y x hxy.symm (hxy.lt_or_gt.resolve_left h)
-      exact ⟨t, Set.uIcc_comm x y ▸ ht, by rw [← he, ← neg_sub, ← neg_sub x, neg_div_neg_eq]⟩
-    obtain ⟨t, ht, he⟩ := exists_hasDerivAt_eq_slope Ψ φ h
-      (fun t _ => (hΨ t).continuousAt.continuousWithinAt) fun t _ => hΨ t
-    exact ⟨t, Set.Icc_subset_uIcc (Set.Ioo_subset_Icc_self ht), he.symm⟩
   have hfa : f (a + c • n) = f a + c * f n := by simp
   have hfb : f (a + c • n + (b - a)) = f b + c * f n := by simp; ring
-  rw [GaugeLink.pathLink_staplePath_eq_transverseLink_of_legs_eq_one, GaugeLink.transverseLink_def,
-    GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left]
-  · split_ifs with h
-    · exact ⟨_, Set.left_mem_uIcc, rfl⟩
-    · obtain ⟨t, ht, he⟩ := hslope _ _ h
-      exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
-  · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
-  · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
+  rw [(GaugeLink.isAxialGauge_ofSeparable φ Ψ hgn).pathLink_staplePath_sub,
+    GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left]
+  split_ifs with h
+  · exact ⟨_, Set.left_mem_uIcc, rfl⟩
+  · -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
+    obtain ⟨t, ht, he⟩ := TauCeti.exists_derivWithin_Icc_eq_slope
+      (fun t _ => (hΨ t).differentiableAt.differentiableWithinAt) Set.left_mem_uIcc
+      Set.right_mem_uIcc h
+    rw [(hΨ t).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc (inf_lt_sup.2 h) t ht)] at he
+    exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
 
 /-- **The future-pointing staple link of a convergent separable potential.** Let `Ψ` be an
 antiderivative of `φ`, let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link
@@ -192,12 +227,12 @@ private theorem isAsymptoticallyFlat_of_tendsto_exp {W : GaugeLink V Circle}
     (hW : ∀ a b, Tendsto (fun Λ : ℝ => W.pathLink (L.cutoffPath n Λ a b)) atTop
       (𝓝 (Circle.exp (-(g (b - a) * ℓ))))) {ρ : Circle →* C ≃ₗᵢ[ℂ] C}
     (hρ : ∀ ξ, Continuous fun u => ρ u ξ) (s : Set V) : L.IsAsymptoticallyFlat W ρ n s := by
-  intro a _ b _ c _ ξ
-  have h := ((hW a b).mul (hW b c)).mul (hW c a)
-  rw [← Circle.exp_add, ← Circle.exp_add, show -(g (b - a) * ℓ) + -(g (c - b) * ℓ) +
-    -(g (a - c) * ℓ) = 0 by simp only [map_sub]; ring, Circle.exp_zero] at h
-  simpa only [map_one, LinearIsometryEquiv.coe_one, id_eq, Function.comp_def] using
-    ((hρ ξ).tendsto 1).comp h
+  refine isAsymptoticallyFlat_of_tendsto (U := fun a b => ρ (Circle.exp (-(g (b - a) * ℓ))))
+    (fun a _ b _ ξ => ((hρ ξ).tendsto _).comp (hW a b)) fun a _ b _ c _ => ?_
+  rw [← map_mul, ← map_mul, ← Circle.exp_add, ← Circle.exp_add, ← map_one ρ, ← Circle.exp_zero]
+  congr 2
+  simp only [map_sub]
+  ring
 
 /-- **A convergent separable potential is asymptotically flat.** Let `Ψ` be an antiderivative of
 `φ`, let `φ` converge at `+∞`, and let `f n > 0` and `g n = 0`. Then the link of the abelian
