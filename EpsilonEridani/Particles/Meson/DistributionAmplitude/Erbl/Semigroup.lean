@@ -56,9 +56,13 @@ solution from every reduced amplitude, namely the orbit of the semigroup
 
 * `generator_erblSemigroup`: the generator is the diagonal operator with entries `-γ_n` in the
   Gegenbauer basis of `L²(u (1 - u) du)`.
-* `generator_erblSemigroup_basis`: the basis vectors are its eigenvectors.
+* `generator_erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis`: the basis vectors are its
+  eigenvectors.
 * `mem_graph_generator_erblSemigroup_iff`: the generator multiplies the `n`-th Gegenbauer moment by
   `-γ_n`, on the largest domain on which this makes sense.
+* `gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_erblSemigroup`,
+  `erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis`: the evolution multiplies the `n`-th
+  coordinate in the Gegenbauer basis, and the `n`-th basis vector, by `exp (-γ_n τ)`.
 * `integral_gegenbauerThreeHalves_mul_erblSemigroup`: the `n`-th Gegenbauer moment evolves by the
   factor `exp (-γ_n τ)`.
 * `integral_erblSemigroup`: the integral `∫₀¹ φ(u) du` is conserved.
@@ -104,6 +108,7 @@ variable (c : ColorFactors) (hc : 0 ≤ c.cF)
 
 /-- **The generator is diagonal**: it is the diagonal operator with entries `-γ_n` in the Gegenbauer
 basis of `L²(u (1 - u) du)`, on its maximal domain. -/
+@[simp]
 theorem generator_erblSemigroup :
     (erblSemigroup c hc).toStronglyContinuousSemigroup.generator =
       (gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ).diagonalPMap
@@ -112,7 +117,7 @@ theorem generator_erblSemigroup :
 
 /-- The `n`-th vector of the Gegenbauer basis lies in the domain of the generator and is an
 eigenvector of it with eigenvalue `-γ_n`. -/
-theorem generator_erblSemigroup_basis (n : ℕ) :
+theorem generator_erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) :
     ∃ hn : gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ n ∈
         (erblSemigroup c hc).toStronglyContinuousSemigroup.generator.domain,
       (erblSemigroup c hc).toStronglyContinuousSemigroup.generator ⟨_, hn⟩ =
@@ -139,6 +144,25 @@ theorem mem_graph_generator_erblSemigroup_iff
     gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_iff]
   simp only [Algebra.algebraMap_self_apply]
 
+/-- **The coordinates in the Gegenbauer basis evolve independently**, the `n`-th by the factor
+`exp (-γ_n τ)`. -/
+theorem gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_erblSemigroup (n : ℕ) (τ : ℝ≥0)
+    (g : Lp ℝ 2 gegenbauerThreeHalvesUnitIntervalMeasure) :
+    (gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ).repr (erblSemigroup c hc τ g) n =
+      Real.exp (-erblAnomalousDimension c n * τ) *
+        (gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ).repr g n :=
+  StronglyContinuousSemigroup.repr_apply_of_generator_eq_smul
+    (S := (erblSemigroup c hc).toStronglyContinuousSemigroup)
+    (generator_erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis c hc) τ g n
+
+/-- The evolution multiplies the `n`-th vector of the Gegenbauer basis by `exp (-γ_n τ)`. -/
+theorem erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) (τ : ℝ≥0) :
+    erblSemigroup c hc τ (gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ n) =
+      Real.exp (-erblAnomalousDimension c n * τ) •
+        gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ n := by
+  obtain ⟨hn, h⟩ := generator_erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis c hc n
+  exact StronglyContinuousSemigroup.apply_eq_exp_smul_of_generator_eq_smul _ ⟨_, hn⟩ h τ
+
 /-- **The Gegenbauer moments evolve independently**, the `n`-th by the factor `exp (-γ_n τ)`. -/
 @[simp]
 theorem integral_gegenbauerThreeHalves_mul_erblSemigroup (n : ℕ) (τ : ℝ≥0)
@@ -148,13 +172,9 @@ theorem integral_gegenbauerThreeHalves_mul_erblSemigroup (n : ℕ) (τ : ℝ≥0
       Real.exp (-erblAnomalousDimension c n * τ) *
         ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * g u
           ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  have h := StronglyContinuousSemigroup.repr_apply_of_generator_eq_smul
-    (S := (erblSemigroup c hc).toStronglyContinuousSemigroup)
-    (b := gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ)
-    (μ := fun n => -erblAnomalousDimension c n) (generator_erblSemigroup_basis c hc) τ g n
-  rw [ContractionSemigroup.toStronglyContinuousSemigroup_apply,
-    gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_iff] at h
-  simpa only [Algebra.algebraMap_self_apply] using h
+  simpa only [Algebra.algebraMap_self_apply] using
+    gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_iff.1
+      (gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_erblSemigroup c hc n τ g)
 
 /-- **Conservation of the normalisation**: the evolution preserves the integral
 `∫₀¹ g(u) u (1 - u) du = ∫₀¹ φ(u) du` of the amplitude. -/
@@ -183,7 +203,9 @@ theorem erblSemigroup_compMeasurePreserving_one_sub (τ : ℝ≥0)
           ∂gegenbauerThreeHalvesUnitIntervalMeasure =
         (-1) ^ n * ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * f u
           ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-    rw [← integral_gegenbauerThreeHalves_two_mul_sub_one_mul_comp_one_sub]
+    have h := integral_gegenbauerThreeHalves_two_mul_sub_one_smul_comp_one_sub n f
+    simp only [smul_eq_mul] at h
+    rw [← h]
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_compMeasurePreserving f
       measurePreserving_one_sub_gegenbauerThreeHalvesUnitIntervalMeasure] with u hu
@@ -306,8 +328,8 @@ theorem eq_erblSemigroup_of_forall_toLp_eval_mem_graph_generator
   refine (gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ).repr.injective
     (lp.ext (funext fun n => ?_))
   rw [StronglyContinuousSemigroup.repr_apply_of_generator_eq_smul hb,
-    StronglyContinuousSemigroup.repr_apply_of_generator_eq_smul
-      (generator_erblSemigroup_basis c hc)]
+    ContractionSemigroup.toStronglyContinuousSemigroup_apply,
+    gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_erblSemigroup]
 
 end Meson
 end Particles

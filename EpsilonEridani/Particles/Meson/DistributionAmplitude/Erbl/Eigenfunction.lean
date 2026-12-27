@@ -46,11 +46,12 @@ The proof has three steps.
   diagonal entry on degree `n` is `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`
   (`natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`): the leading terms of the
   two regions cancel, and the next ones are read off from the coefficients of `p(1 - X)`. It is the
-  transpose of the ERBL operator, `∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`
-  (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`), the case `K = V₀` of the transpose of a
-  plus-prescription convolution (`setIntegral_Icc_mul_plusConvolveAt`). For `φ(u) = u (1 - u) p(u)`
-  this makes it symmetric for the pairing `∫₀¹ p(u) q(u) u (1 - u) du`
-  (`integral_eval_mul_eval_erblPolynomial_comm`).
+  transpose of the plus-prescription convolution with `V₀`,
+  `∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`
+  (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`, a case of
+  `setIntegral_Icc_mul_plusConvolveAt`), so that `C_F erblPolynomial` is the transpose of the ERBL
+  operator. For `φ(u) = u (1 - u) p(u)` this makes it symmetric for the pairing
+  `∫₀¹ p(u) q(u) u (1 - u) du` (`integral_eval_mul_eval_erblPolynomial_comm`).
 * **Hence the orthogonal polynomials are eigenvectors.** The polynomials `C_n^{(3/2)}(2u - 1)` are
   orthogonal for that pairing, and a symmetric operator that does not raise the degree maps
   `C_n^{(3/2)}(2u - 1)` into the span of `C_0^{(3/2)}(2u - 1), …, C_n^{(3/2)}(2u - 1)` orthogonally
@@ -73,7 +74,7 @@ The proof has three steps.
 * `natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`: `erblPolynomial` is
   triangular in the monomial basis, with diagonal `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`.
 * `setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`: `erblPolynomial` is the transpose of the
-  ERBL operator.
+  plus-prescription convolution `[V₀]₊ ⊗`, the ERBL operator without its factor `C_F`.
 * `integral_eval_mul_eval_erblPolynomial_comm`: `erblPolynomial` is symmetric for the weight
   `u (1 - u)`.
 * `erblPolynomial_gegenbauerThreeHalves_comp`: the shifted Gegenbauer polynomials are eigenvectors
@@ -379,7 +380,9 @@ private theorem exists_forall_abs_erblKernel_mul_eval_sub_eval_le (q : ℝ[X]) :
     _ = L * (|erblKernel v u| * |v - u|) := by ring
     _ ≤ L * 2 := by gcongr; exact abs_erblKernel_mul_abs_sub_le hv hu
 
-/-- **The transpose of the ERBL operator on polynomials.** For a polynomial `q` and a function `φ`
+/-- **The transpose of `[V₀]₊ ⊗` on polynomials.** The polynomial operator `erblPolynomial` is the
+transpose of the plus-prescription convolution with `V₀`, so `C_F erblPolynomial` is the transpose
+of the ERBL operator `C_F [V₀]₊ ⊗`. For a polynomial `q` and a function `φ`
 integrable on the unit interval whose plus-prescription integrand is integrable on the unit square,
 `∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`. -/
 theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : ℝ → ℝ}

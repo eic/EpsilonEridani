@@ -68,7 +68,7 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
   `ContinuousOn.memLp_gegenbauerThreeHalvesUnitIntervalMeasure`: a function continuous on `[0, 1]`
   is integrable for the measure, and in `Lᵖ` for every `p`.
 * `EpsilonEridani.measurePreserving_one_sub_gegenbauerThreeHalvesUnitIntervalMeasure`,
-  `EpsilonEridani.integral_gegenbauerThreeHalves_two_mul_sub_one_mul_comp_one_sub`: the reflection
+  `EpsilonEridani.integral_gegenbauerThreeHalves_two_mul_sub_one_smul_comp_one_sub`: the reflection
   `u ↦ 1 - u` preserves the measure and multiplies the `n`-th Gegenbauer moment by `(-1)ⁿ`.
 * `EpsilonEridani.integral_eval_mul_self_gegenbauerThreeHalvesUnitIntervalMeasure_eq_zero_iff`: the
   weighted pairing is definite on polynomials.
@@ -95,9 +95,10 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_integral`: it is a
   positive multiple of the unnormalised moment `∫ C_n^{(3/2)}(2u - 1) f(u) u (1 - u) du`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_iff`,
-  `EpsilonEridani.eq_of_forall_integral_gegenbauerThreeHalves_two_mul_sub_one_mul_eq`: linear
-  relations between coordinates are linear relations between unnormalised moments, and an element of
-  the weighted `L²` space is determined by its unnormalised moments.
+  `EpsilonEridani.eq_of_forall_integral_gegenbauerThreeHalves_two_mul_sub_one_mul_eq`: the `n`-th
+  coordinate of `f` is `a` times that of `g` exactly when the same holds for their unnormalised
+  `n`-th moments, and an element of the weighted `L²` space is determined by its unnormalised
+  moments.
 
 ## References
 
@@ -230,28 +231,25 @@ instance : IsFiniteMeasure gegenbauerThreeHalvesUnitIntervalMeasure where
     rw [gegenbauerThreeHalvesUnitIntervalMeasure_univ]
     exact ENNReal.div_lt_top (by norm_num) (by norm_num)
 
-/-- A function continuous on `[0, 1]` is integrable for `gegenbauerThreeHalvesUnitIntervalMeasure`.
--/
-theorem _root_.ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} (hf : ContinuousOn f (Set.Icc 0 1)) :
-    Integrable f gegenbauerThreeHalvesUnitIntervalMeasure := by
-  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity,
-    integrable_withDensity_iff_integrable_smul' (by fun_prop)
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  refine (ContinuousOn.integrableOn_Icc ?_).mono_set Set.Ioc_subset_Icc_self
-  simp_rw [ENNReal.toReal_ofReal']
-  exact (by fun_prop : Continuous fun u : ℝ => max (u * (1 - u)) 0).continuousOn.smul hf
-
 /-- A function continuous on `[0, 1]` is in `Lᵖ` of `gegenbauerThreeHalvesUnitIntervalMeasure` for
 every exponent `p`. -/
 theorem _root_.ContinuousOn.memLp_gegenbauerThreeHalvesUnitIntervalMeasure {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} (hf : ContinuousOn f (Set.Icc 0 1))
-    (p : ℝ≥0∞) : MemLp f p gegenbauerThreeHalvesUnitIntervalMeasure := by
+    [NormedAddCommGroup E] {f : ℝ → E} (hf : ContinuousOn f (Set.Icc 0 1)) (p : ℝ≥0∞) :
+    MemLp f p gegenbauerThreeHalvesUnitIntervalMeasure := by
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
-  refine .of_bound hf.integrable_gegenbauerThreeHalvesUnitIntervalMeasure.aestronglyMeasurable C ?_
-  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity]
-  exact (withDensity_absolutelyContinuous _ _).ae_le
-    ((ae_restrict_mem measurableSet_Ioc).mono fun u hu => hC u (Set.Ioc_subset_Icc_self hu))
+  have hac : gegenbauerThreeHalvesUnitIntervalMeasure ≪ volume.restrict (Set.Ioc (0 : ℝ) 1) :=
+    withDensity_absolutelyContinuous _ _
+  exact .of_bound (((hf.mono Set.Ioc_subset_Icc_self).aestronglyMeasurable
+      measurableSet_Ioc).mono_ac hac) C
+    (hac.ae_le ((ae_restrict_mem measurableSet_Ioc).mono fun u hu =>
+      hC u (Set.Ioc_subset_Icc_self hu)))
+
+/-- A function continuous on `[0, 1]` is integrable for `gegenbauerThreeHalvesUnitIntervalMeasure`.
+-/
+theorem _root_.ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure {E : Type*}
+    [NormedAddCommGroup E] {f : ℝ → E} (hf : ContinuousOn f (Set.Icc 0 1)) :
+    Integrable f gegenbauerThreeHalvesUnitIntervalMeasure :=
+  memLp_one_iff_integrable.1 (hf.memLp_gegenbauerThreeHalvesUnitIntervalMeasure 1)
 
 /-- The reflection `u ↦ 1 - u` preserves `gegenbauerThreeHalvesUnitIntervalMeasure`. -/
 theorem measurePreserving_one_sub_gegenbauerThreeHalvesUnitIntervalMeasure :
@@ -415,17 +413,18 @@ theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_gegenbauerThreeHalves
 
 /-- **Reflection of the fraction multiplies the `n`-th Gegenbauer moment by `(-1)ⁿ`**, by the parity
 of `C_n^{(3/2)}`. -/
-theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_comp_one_sub (n : ℕ) (f : ℝ → ℝ) :
-    ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * f (1 - u)
+theorem integral_gegenbauerThreeHalves_two_mul_sub_one_smul_comp_one_sub {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (n : ℕ) (f : ℝ → E) :
+    ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) • f (1 - u)
         ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-      (-1) ^ n * ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * f u
+      (-1 : ℝ) ^ n • ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) • f u
         ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
   rw [← measurePreserving_one_sub_gegenbauerThreeHalvesUnitIntervalMeasure.integral_comp
     (measurableEmbedding_subLeft (1 : ℝ))
-    fun u => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * f u, ← integral_const_mul]
+    fun u => (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) • f u, ← integral_smul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
   simp only
-  rw [show 2 * u - 1 = -(2 * (1 - u) - 1) by ring, gegenbauerThreeHalves_eval_neg, mul_assoc]
+  rw [show 2 * u - 1 = -(2 * (1 - u) - 1) by ring, gegenbauerThreeHalves_eval_neg, smul_smul]
 
 /-! ### The isometry of the weighted `L²` spaces -/
 
