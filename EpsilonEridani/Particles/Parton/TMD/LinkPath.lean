@@ -6,8 +6,10 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.LinearAlgebra.Span.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
@@ -75,6 +77,10 @@ and `Circle.tendsto_exp_mul_atTop_iff`).
   the limit of either staple.
 * `TMD.LinkPath.tendsto_pathLink_cutoffPath_ofBilin_iff`: for a linear abelian potential the
   staple link tends to the straight link only for vanishing flux.
+* `TMD.LinkPath.tendsto_pathLink_staplePath_ofSeparable`, with the cases
+  `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable` and
+  `TMD.LinkPath.tendsto_pathLink_cutoffPath_staplePast_ofSeparable`: the limits of the staple links
+  of a separable abelian potential in axial gauge that converges at light-cone infinity.
 
 ## References
 
@@ -194,6 +200,13 @@ theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
     (L.cutoffPath n Λ x y).map F = L.cutoffPath (F n) Λ (F x) (F y) := by
   cases L <;> simp [staplePath_def]
 
+/-- Translating both field points by `c` translates the corners of a realized link path by `c`. -/
+@[simp]
+theorem map_add_right_cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y c : V) :
+    (L.cutoffPath n Λ x y).map (· + c) = L.cutoffPath n Λ (x + c) (y + c) := by
+  cases L <;> simp only [cutoffPath_stapleFuture, cutoffPath_staplePast, cutoffPath_straight,
+    staplePath_def, List.map_cons, List.map_nil, add_sub_add_right_eq_sub, add_right_comm _ _ c]
+
 variable {G : Type*} [Group G]
 
 /-- If a linear change of coordinates transforms straight links by a group homomorphism `θ`,
@@ -310,6 +323,71 @@ theorem tendsto_pathLink_cutoffPath_ofBilin_iff (B : V →ₗ[ℝ] V →ₗ[ℝ]
   · simp_rw [pathLink_cutoffPath_staplePast_ofBilin, hexp]
     simp
   · simp
+
+/-! ### The staples of a separable abelian gauge potential -/
+
+section OfSeparable
+
+variable {n : V} {φ Ψ : ℝ → ℝ} {ℓ : ℝ} {f g : Module.Dual ℝ V}
+
+/-- The link of a separable potential along a staple with legs `c • n` is the phase of a value of
+`φ` between the light-cone positions of the ends of the rung. -/
+private theorem exists_pathLink_staplePath_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hgn : g n = 0) (c : ℝ) (a b : V) :
+    ∃ t ∈ Set.uIcc (f a + c * f n) (f b + c * f n),
+      (GaugeLink.ofSeparable φ Ψ f g).pathLink (staplePath (c • n) (b - a) a b) =
+        Circle.exp (-(g (b - a) * φ t)) := by
+  have hfa : f (a + c • n) = f a + c * f n := by simp
+  have hfb : f (a + c • n + (b - a)) = f b + c * f n := by simp; ring
+  rw [(GaugeLink.isAxialGauge_ofSeparable φ Ψ hgn).pathLink_staplePath_sub_eq_transverseLink,
+    GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left]
+  split_ifs with h
+  · exact ⟨_, Set.left_mem_uIcc, rfl⟩
+  · -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
+    obtain ⟨t, ht, he⟩ := TauCeti.exists_derivWithin_Icc_eq_slope
+      (fun t _ => (hΨ t).differentiableAt.differentiableWithinAt) Set.left_mem_uIcc
+      Set.right_mem_uIcc h
+    rw [(hΨ t).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc (inf_lt_sup.2 h) t ht)] at he
+    exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
+
+/-- **The staple link of a convergent separable potential.** Let `Ψ` be an antiderivative of `φ`,
+let `φ` tend to `ℓ` along the filter `F`, and let `g n = 0`. If the light-cone positions of both
+ends of the rung of the staple with legs `c i • n` tend to `F`, the link of the abelian potential
+`A(z) · w = φ (f z) * g w` along the staple tends to the phase `exp(-i ℓ g (b - a))`. -/
+theorem tendsto_pathLink_staplePath_ofSeparable {κ : Type*} {l : Filter κ} {c : κ → ℝ}
+    {F : Filter ℝ} [TendstoIxxClass Set.Icc F F] (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ F (𝓝 ℓ)) (hgn : g n = 0) {a b : V}
+    (ha : Tendsto (fun i => f a + c i * f n) l F) (hb : Tendsto (fun i => f b + c i * f n) l F) :
+    Tendsto (fun i => (GaugeLink.ofSeparable φ Ψ f g).pathLink (staplePath (c i • n) (b - a) a b)) l
+      (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  choose t ht he using fun i => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn (c i) a b
+  simp only [he]
+  exact (Circle.exp.continuous.tendsto _).comp
+    ((hφ.comp ((ha.uIcc hb).of_smallSets (.of_forall ht))).const_mul _).neg
+
+/-- **The future-pointing staple link of a convergent separable potential** tends to the phase
+`exp(-i ℓ g (b - a))` as the cutoff of the legs is removed, for `ℓ` the limit of `φ` at `+∞`. -/
+theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atTop (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
+    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
+      (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  have h (x : V) : Tendsto (fun Λ => f x + Λ * f n) atTop atTop :=
+    tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hfn)
+  simpa only [cutoffPath_stapleFuture] using
+    tendsto_pathLink_staplePath_ofSeparable hΨ hφ hgn (h a) (h b)
+
+/-- **The past-pointing staple link of a convergent separable potential** tends to the phase
+`exp(-i ℓ g (b - a))` as the cutoff of the legs is removed, for `ℓ` the limit of `φ` at `-∞`. -/
+theorem tendsto_pathLink_cutoffPath_staplePast_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atBot (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
+    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
+      (staplePast.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  have h (x : V) : Tendsto (fun Λ => f x + -Λ * f n) atTop atBot :=
+    tendsto_atBot_add_const_left _ _ (tendsto_neg_atTop_atBot.atBot_mul_const hfn)
+  simpa only [cutoffPath_staplePast] using
+    tendsto_pathLink_staplePath_ofSeparable hΨ hφ hgn (h a) (h b)
+
+end OfSeparable
 
 /-! ### A staple at light-cone infinity that differs from the straight line -/
 

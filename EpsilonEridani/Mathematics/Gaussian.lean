@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -29,6 +30,10 @@ is the unit-mass Gaussian parametrised by its width `w`, normalised to unit inte
 (`gaussianProfile_eq_isotropicDensity`). `integral_exp_neg_mul_sq_norm_plane` computes the
 Gaussian integral `∫ exp (-b ‖y‖²) = π / b` on the plane, from which
 `integral_gaussianProfile_mul_gaussianProfile` computes the overlap of two profiles.
+
+On the product `ℝ × V`, which carries the maximum norm, `prodGaussian b s` is the Gaussian
+`exp (-b (s.1 ^ 2 + ‖s.2‖ ^ 2))` of the Euclidean norm, not normalised;
+`integral_cexp_mul_prodGaussian` is its Fourier transform.
 
 Gaussians of this shape are the standard model of a smooth localised profile: in parton physics
 they model transverse profiles, from the transverse separation of two partons in a hadron to the
@@ -185,6 +190,62 @@ theorem integral_gaussianProfile_mul_gaussianProfile {w w' : ℝ} (hw : w ≠ 0)
   rw [this, integral_const_mul, integral_exp_neg_mul_sq_norm_plane hb]
   field_simp
   ring
+
+section Prod
+
+variable {V : Type*} [NormedAddCommGroup V]
+
+/-- The Gaussian `exp (-b (s.1 ^ 2 + ‖s.2‖ ^ 2))` on the product `ℝ × V`. -/
+def prodGaussian (b : ℝ) (s : ℝ × V) : ℝ := exp (-b * (s.1 ^ 2 + ‖s.2‖ ^ 2))
+
+theorem prodGaussian_apply (b : ℝ) (s : ℝ × V) :
+    prodGaussian b s = exp (-b * (s.1 ^ 2 + ‖s.2‖ ^ 2)) := (rfl)
+
+theorem prodGaussian_pos (b : ℝ) (s : ℝ × V) : 0 < prodGaussian b s := exp_pos _
+
+theorem prodGaussian_nonneg (b : ℝ) (s : ℝ × V) : 0 ≤ prodGaussian b s := (prodGaussian_pos b s).le
+
+@[fun_prop]
+theorem continuous_prodGaussian (b : ℝ) : Continuous (prodGaussian (V := V) b) := by
+  unfold prodGaussian; fun_prop
+
+variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] {b : ℝ}
+
+/-- The Fourier transform of the Gaussian on `ℝ × V`. -/
+theorem integral_cexp_mul_prodGaussian (hb : 0 < b) (w : ℝ × V) :
+    ∫ z : ℝ × V, Complex.exp (↑(w.1 * z.1 + inner ℝ w.2 z.2) * Complex.I) * (prodGaussian b z : ℂ) =
+      (π / b : ℂ) ^ ((Module.finrank ℝ V + 1) / 2 : ℂ) * (prodGaussian (4 * b)⁻¹ w : ℂ) := by
+  have h := GaussianFourier.integral_cexp_neg_mul_sq_norm_add (b := (b : ℂ)) (by simpa using hb)
+    Complex.I (WithLp.toLp 2 w)
+  have hn (v : ℝ × V) : ‖WithLp.toLp 2 v‖ ^ 2 = v.1 ^ 2 + ‖v.2‖ ^ 2 := by
+    simp [WithLp.prod_norm_sq_eq_of_L2]
+  have hr : Module.finrank ℝ (WithLp 2 (ℝ × V)) = Module.finrank ℝ V + 1 := by
+    rw [(WithLp.linearEquiv 2 ℝ (ℝ × V)).finrank_eq]; simp [add_comm]
+  rw [← (WithLp.volume_preserving_toLp ℝ V).integral_comp
+    (MeasurableEquiv.toLp 2 (ℝ × V)).measurableEmbedding, hr] at h
+  convert h using 1
+  · refine integral_congr_ae (ae_of_all _ fun z => ?_)
+    simp only [prodGaussian, Complex.ofReal_exp, ← Complex.exp_add, ← Complex.ofReal_pow, hn]
+    congr 1
+    simp [WithLp.prod_inner_apply]
+    ring
+  · simp only [prodGaussian, Complex.ofReal_exp, ← Complex.ofReal_pow, hn]
+    congr 2
+    · simp
+    · simp; field_simp; ring
+
+theorem integral_prodGaussian (hb : 0 < b) :
+    (∫ z : ℝ × V, (prodGaussian b z : ℂ)) =
+      (π / b : ℂ) ^ ((Module.finrank ℝ V + 1) / 2 : ℂ) := by
+  have h := integral_cexp_mul_prodGaussian (V := V) hb 0
+  simpa [prodGaussian] using h
+
+theorem integrable_prodGaussian (hb : 0 < b) : Integrable (prodGaussian (V := V) b) := by
+  refine .of_integral_ne_zero (Complex.ofReal_ne_zero.1 ?_)
+  rw [← integral_complex_ofReal, integral_prodGaussian hb, Complex.cpow_ne_zero_iff]
+  exact .inl (by simp [pi_ne_zero, hb.ne'])
+
+end Prod
 
 end Gaussian
 end EpsilonEridani
