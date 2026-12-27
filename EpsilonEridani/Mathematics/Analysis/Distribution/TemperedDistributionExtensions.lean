@@ -19,13 +19,14 @@ function needs neither be bounded nor lie in an `Lᵖ` space. The function deter
 distribution. On a finite-dimensional space the function is locally integrable, and the distribution
 determines it almost everywhere. The distributional derivative of a distribution represented by a
 differentiable function is represented by the classical derivative, as soon as the latter is
-integrable against Schwartz functions.
+integrable against Schwartz functions. A plane wave represents the Fourier transform of a delta
+distribution.
 -/
 
 public section
 
 open MeasureTheory
-open scoped ContDiff SchwartzMap
+open scoped ContDiff FourierTransform InnerProductSpace SchwartzMap
 
 namespace TemperedDistribution
 
@@ -79,6 +80,8 @@ theorem IsRepresentedBy.locallyIntegrable [BorelSpace E] [FiniteDimensional ℝ 
 almost everywhere. -/
 theorem IsRepresentedBy.ae_eq [BorelSpace E] [FiniteDimensional ℝ E] [CompleteSpace F]
     (h : IsRepresentedBy D q μ) (h' : IsRepresentedBy D q' μ) : q =ᵐ[μ] q' := by
+  -- The proof follows TauCeti's `MeasureTheory.Lp.ae_eq_of_toTemperedDistribution_apply_eq`, with
+  -- both functions only assumed to represent the distribution.
   refine ae_eq_of_integral_contDiff_smul_eq h.locallyIntegrable h'.locallyIntegrable
     fun g hg hgc => ?_
   -- A smooth compactly supported real function is a complex Schwartz function.
@@ -119,6 +122,16 @@ theorem isRepresentedBy_toTemperedDistribution_toLp [BorelSpace E]
   exact (memLp_one_iff_integrable.1
       ((φ.memLp p.conjExponent (ENNReal.HolderConjugate.ne_zero p.conjExponent p) μ).smul
         (Lp.memLp (hq.toLp q)))).congr h
+
+/-- The Fourier transform of the delta distribution at `ξ` is represented by the plane wave
+`exp(-2π i ⟪x, ξ⟫)`. -/
+theorem isRepresentedBy_fourier_delta {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] (ξ : V) :
+    IsRepresentedBy (𝓕 (delta ξ : 𝓢'(V, ℂ))) fun x => (Real.fourierChar (-⟪x, ξ⟫_ℝ) : ℂ) :=
+  fun φ => by
+  refine ⟨φ.integrable.mul_bdd (c := 1) (by fun_prop) (.of_forall fun x => by simp), ?_⟩
+  simp only [fourier_apply, delta_apply, SchwartzMap.fourier_coe, Real.fourier_eq, smul_eq_mul,
+    Circle.smul_def, mul_comm]
 
 /-- If `D` is represented by a differentiable function whose derivative is integrable against
 Schwartz functions, the distributional derivative of `D` is represented by that derivative. -/

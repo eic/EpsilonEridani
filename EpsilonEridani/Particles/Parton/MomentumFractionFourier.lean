@@ -30,7 +30,8 @@ normalisation and one set of laws.
 need not be integrable. On an integrable profile it is the function `momentumFractionFourier`
 (`isRepresentedBy_temperedMomentumFractionFourier`). It turns the derivative in the light-cone
 separation into the momentum fraction, `x F = i · (transform of P')`, for the distributional
-derivative of any tempered profile (`smulLeftCLM_temperedMomentumFractionFourier`).
+derivative of any tempered profile (`smulLeftCLM_temperedMomentumFractionFourier`). A plane-wave
+profile gives a delta distribution (`temperedMomentumFractionFourier_of_planeWave`).
 -/
 
 public section
@@ -131,6 +132,54 @@ theorem temperedMomentumFractionFourier_apply_of_isRepresentedBy {D : 𝓢'(ℝ,
   simp only [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply, smul_eq_mul,
     mul_assoc, integral_const_mul]
   ring
+
+/-- Conjugating a profile and reflecting the light-cone separation conjugates the tempered
+transform, paired with the conjugated test function. -/
+theorem temperedMomentumFractionFourier_apply_eq_conj_of_eq_conj_neg {D D' : 𝓢'(ℝ, ℂ)}
+    {P Q : ℝ → ℂ} (hD : TemperedDistribution.IsRepresentedBy D P)
+    (hD' : TemperedDistribution.IsRepresentedBy D' Q) (h : ∀ s, Q s = conj (P (-s)))
+    (φ : 𝓢(ℝ, ℂ)) :
+    temperedMomentumFractionFourier D' φ = conj (temperedMomentumFractionFourier D
+      (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)) := by
+  simp only [temperedMomentumFractionFourier_apply_of_isRepresentedBy hD,
+    temperedMomentumFractionFourier_apply_of_isRepresentedBy hD', h, map_mul]
+  congr 1
+  · simp [map_ofNat]
+  · apply integral_mul_conj_neg
+    intro s
+    rw [← integral_conj]
+    simp only [SchwartzMap.postcompCLM_apply, ContinuousLinearEquiv.coe_coe,
+      Complex.conjCLE_apply, map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg,
+      ← Complex.exp_conj, Complex.ofReal_neg, neg_mul, Complex.conj_conj]
+
+/-- The plane-wave profile `c exp(-i x₀ s)` represents a multiple of the Fourier transform of a
+delta distribution. -/
+theorem isRepresentedBy_planeWave (c : ℂ) (x₀ : ℝ) :
+    TemperedDistribution.IsRepresentedBy
+      (c • 𝓕 (TemperedDistribution.delta (x₀ / (2 * Real.pi)) : 𝓢'(ℝ, ℂ)))
+      fun s : ℝ => c * Complex.exp (↑(-(x₀ * s)) * Complex.I) := by
+  convert (TemperedDistribution.isRepresentedBy_fourier_delta (x₀ / (2 * Real.pi))).const_smul c
+    using 1
+  funext s
+  rw [Pi.smul_apply, smul_eq_mul, Real.fourierChar_apply]
+  congr 3
+  simp only [RCLike.inner_apply, conj_trivial]
+  push_cast
+  field_simp
+
+/-- **A plane-wave profile gives a sharp momentum fraction.** The transform of a distribution
+represented by `c exp(-i x₀ s)` is the delta distribution at `x₀` with half the amplitude, from the
+measure `ds/(4π)`. -/
+theorem temperedMomentumFractionFourier_of_planeWave {D : 𝓢'(ℝ, ℂ)} {c : ℂ} {x₀ : ℝ}
+    (h : TemperedDistribution.IsRepresentedBy D
+      fun s : ℝ => c * Complex.exp (↑(-(x₀ * s)) * Complex.I)) :
+    temperedMomentumFractionFourier D = ((2 : ℂ)⁻¹ * c) • TemperedDistribution.delta x₀ := by
+  ext φ
+  rw [h.unique (isRepresentedBy_planeWave c x₀), temperedMomentumFractionFourier_apply]
+  simp only [smul_apply, TemperedDistribution.fourier_apply, TemperedDistribution.delta_apply,
+    FourierTransform.fourier_fourierInv_eq, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
+    Function.comp_apply, ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0, smul_eq_mul,
+    mul_div_cancel₀ _ Real.two_pi_pos.ne', mul_assoc]
 
 /-- On an integrable profile `P` the transform is the ordinary function `momentumFractionFourier P`
 of the momentum fraction. -/

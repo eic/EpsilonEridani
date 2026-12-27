@@ -82,6 +82,8 @@ needs a non-commuting background, such as a constant non-abelian potential.
 
 * `HigherTwist.mul_quarkGluonQuarkLinkIntegral_smul_ofLightFront_eq_sum_integral_lightConeProfile`:
   the three-parton term in terms of the light-cone profile that defines `F(x₁, x₂)`.
+* `HigherTwist.intervalIntegrable_quarkGluonQuarkTrilocal_of_hasFieldStrengthAt`: the integrand of
+  the three-parton term is integrable along the link, for any spin insertion.
 * `HigherTwist.hasDerivAt_quarkBilocal_gamma_inl_zero`: the relation in position space, and
   `HigherTwist.hasDerivAt_quarkLightConeProfile_gamma_inl_zero` for the light-cone profiles.
 * `HigherTwist.quarkBilocalCovariantDeriv_add_conj_eq_I_mul_integral`: for any spin insertion, the
@@ -372,24 +374,31 @@ private theorem insertion_apply_of_covariant {n : Lorentz.Vector}
   simpa only [LinearIsometryEquiv.coe_mul, Function.comp_apply] using
     LinearIsometryEquiv.congr_fun h₁ _
 
-/-- The variation of the link between two states of equal momentum is the quark-gluon-quark
-trilocal integrated over the position of the field strength. -/
-private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
+/-- The integrand of the variation of the link along `e`, transported from the origin along `n`, and
+the functional `Λ` that pairs an insertion at the origin of the link with the two fields. The
+functional takes the integrand to minus the quark-gluon-quark trilocal. -/
+private theorem exists_linkInsertion [CompleteSpace C]
     {F : Lorentz.Vector → Fin 2 → C →L[ℂ] C} {n e : Lorentz.Vector} {i : Fin 2}
     (X : Module.End ℂ Dirac)
-    {S : Submodule ℝ Lorentz.Vector} (hn : n ∈ S)
-    (hbra : ∀ c ∈ S, ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ c (ψ f z v.val ℓ))
-    (hket : ∀ c ∈ S, ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ c (ψ f z u.val ℓ))
-    (hW : ∀ c ∈ S, ∀ a b x, ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x))
+    (hbra : ∀ (t : ℝ) z ℓ,
+      ψ f (z + t • n) (T (Multiplicative.ofAdd (t • n)) v.val) ℓ = τ (t • n) (ψ f z v.val ℓ))
+    (hket : ∀ (t : ℝ) z ℓ,
+      ψ f (z + t • n) (T (Multiplicative.ofAdd (t • n)) u.val) ℓ = τ (t • n) (ψ f z u.val ℓ))
+    (hW : ∀ (t : ℝ) a b x, ρ (W (a + t • n) (b + t • n)) (τ (t • n) x) = τ (t • n) (ρ (W a b) x))
     (hF : W.HasFieldStrengthAt ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ) n e
       (-F 0 i) 0) (s : ℝ) :
-    ∃ R : C →L[ℂ] C,
-      HasDerivAt (fun r : ℝ => ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ)
-        (W.parallelogramLink 0 (s • n) (r • e))) R 0 ∧
-      pairing X (R.toLinearMap ∘ₗ (ρ (W 0 (s • n))).toLinearEquiv.toLinearMap) (ψ f 0 v.val)
-        (ψ f (s • n) u.val) = -(Complex.I * ∫ t in (0 : ℝ)..s,
-          quarkGluonQuarkTrilocal W ρ ψ X (fun z i => (F z i).toLinearMap) f .straight .straight n 0
-            (-t • n) 0 ((s - t) • n) i v.val u.val) := by
+    ∃ (E : ℝ → C →L[ℂ] C) (Λ : (C →L[ℂ] C) →L[ℂ] ℂ),
+      (∀ t, W.HasFieldStrengthAt ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ) n e (E t)
+        (0 + t • n)) ∧
+      IntervalIntegrable (fun t => ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ)
+        (W 0 (0 + t • n)) * E t * ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ)
+          (W (0 + t • n) 0)) volume 0 s ∧
+      (∀ R : C →L[ℂ] C, pairing X (R.toLinearMap ∘ₗ (ρ (W 0 (s • n))).toLinearEquiv.toLinearMap)
+        (ψ f 0 v.val) (ψ f (s • n) u.val) = Λ R) ∧
+      ∀ t : ℝ, quarkGluonQuarkTrilocal W ρ ψ X (fun z i => (F z i).toLinearMap) f .straight
+          .straight n 0 (-t • n) 0 ((s - t) • n) i v.val u.val =
+        -Λ (((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ) (W 0 (0 + t • n)) * E t *
+          ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ) (W (0 + t • n) 0)) := by
   let J : (C ≃ₗᵢ[ℂ] C) →* (C →L[ℂ] C) := continuousLinearMapOfClassMonoidHom
   have hJ (g : C ≃ₗᵢ[ℂ] C) : J g = (g : C →L[ℂ] C) := by
     ext
@@ -398,8 +407,7 @@ private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
       ρ (W (a + t • n) (b + t • n)) = τ (t • n) * ρ (W a b) * (τ (t • n))⁻¹ := by
     rw [eq_mul_inv_iff_mul_eq]
     ext x
-    simpa only [LinearIsometryEquiv.coe_mul, Function.comp_apply] using
-      hW _ (S.smul_mem t hn) a b x
+    simpa only [LinearIsometryEquiv.coe_mul, Function.comp_apply] using hW t a b x
   let E (t : ℝ) : C →L[ℂ] C := J (τ (t • n)) * -F 0 i * J (τ (t • n))⁻¹
   have hE (t : ℝ) : W.HasFieldStrengthAt (J.comp ρ) n e (E t) (0 + t • n) := by
     simpa only [← map_inv, J.coe_toHomUnits] using hF.translate (J.toHomUnits (τ (t • n)))
@@ -410,9 +418,6 @@ private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
     simp only [E, MonoidHom.comp_apply, hJ,
       ContinuousLinearMap.opNorm_mul_linearIsometryEquiv,
       ContinuousLinearMap.opNorm_linearIsometryEquiv_mul, norm_neg, le_refl]
-  have hi := TMD.GaugeLink.intervalIntegrable_mul_mul_of_hasFieldStrengthAt (s := s)
-    (fun t _ => hE t) fun t _ => hb t
-  refine ⟨_, TMD.GaugeLink.hasDerivAt_parallelogramLink (fun t _ => hE t) hi, ?_⟩
   let Λ : (C →L[ℂ] C) →L[ℂ] ℂ := ∑ k, (innerSL ℂ (ψ f 0 v.val (chiralBasis.coord k))) ∘L
     ContinuousLinearMap.apply ℂ C
       (ρ (W 0 (s • n)) (ψ f (s • n) u.val (chiralBasis.coord k ∘ₗ X)))
@@ -420,10 +425,8 @@ private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
       (R.toLinearMap ∘ₗ (ρ (W 0 (s • n))).toLinearEquiv.toLinearMap) (ψ f 0 v.val)
         (ψ f (s • n) u.val) = Λ R := by
     simp [pairing_eq_sum, Λ, sum_apply]
-  rw [hΛ, map_smul, ← Λ.intervalIntegral_comp_comm hi, smul_eq_mul, ← mul_neg,
-    ← intervalIntegral.integral_neg]
-  congr 1
-  refine intervalIntegral.integral_congr fun t _ => ?_
+  refine ⟨E, Λ, hE, TMD.GaugeLink.intervalIntegrable_mul_mul_of_hasFieldStrengthAt
+    (fun t _ => hE t) fun t _ => hb t, hΛ, fun t => ?_⟩
   -- Translate the trilocal by `t n`, which moves the field strength from the origin to `t n`.
   have ht := GPD.quarkBilocalOfOperator_add_add ψ X f v u (τ (t • n)).toLinearIsometry
     (M := (ρ (W (-t • n) 0)).toLinearEquiv.toLinearMap ∘ₗ (F 0 i).toLinearMap ∘ₗ
@@ -431,12 +434,59 @@ private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
     (M' := -((((J.comp ρ) (W 0 (0 + t • n)) * E t * (J.comp ρ) (W (0 + t • n) 0)).toLinearMap) ∘ₗ
       (ρ (W 0 (s • n))).toLinearEquiv.toLinearMap)) (-t • n) ((s - t) • n) (t • n)
     (fun x => by simpa [E, J] using insertion_apply_of_covariant hW' (F 0 i) s t x)
-    (hbra _ (S.smul_mem t hn) _) (hket _ (S.smul_mem t hn) _)
+    (hbra t _) (hket t _)
   have ea : -t • n + t • n = 0 := by module
   have eb : (s - t) • n + t • n = s • n := by module
   rw [ea, eb] at ht
   simp only [quarkGluonQuarkTrilocal_straight, ← ht, ← hΛ]
-  simp [pairing_eq_sum, GPD.quarkBilocalOfOperator_def]
+  simp [J, pairing_eq_sum, GPD.quarkBilocalOfOperator_def]
+
+/-- **The three-parton integrand is integrable along the link.** Between states of equal momentum,
+if the field on both states and the link are covariant under the translations along `n`, up to a
+unitary colour rotation `τ`, and `-F 0 i` is the field strength of the link at the origin in the
+plane of `n` and some direction `e`, then the quark-gluon-quark trilocal is interval integrable in
+the position of the field strength. This is the hypothesis of
+`quarkGluonQuarkLinkIntegral_add_spin` and `quarkGluonQuarkLinkIntegral_add_fieldStrength`. -/
+theorem intervalIntegrable_quarkGluonQuarkTrilocal_of_hasFieldStrengthAt [CompleteSpace C]
+    {F : Lorentz.Vector → Fin 2 → C →L[ℂ] C} {n e : Lorentz.Vector} {i : Fin 2}
+    (X : Module.End ℂ Dirac)
+    (hbra : ∀ (t : ℝ) z ℓ,
+      ψ f (z + t • n) (T (Multiplicative.ofAdd (t • n)) v.val) ℓ = τ (t • n) (ψ f z v.val ℓ))
+    (hket : ∀ (t : ℝ) z ℓ,
+      ψ f (z + t • n) (T (Multiplicative.ofAdd (t • n)) u.val) ℓ = τ (t • n) (ψ f z u.val ℓ))
+    (hW : ∀ (t : ℝ) a b x, ρ (W (a + t • n) (b + t • n)) (τ (t • n) x) = τ (t • n) (ρ (W a b) x))
+    (hF : W.HasFieldStrengthAt ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ) n e
+      (-F 0 i) 0) (s : ℝ) :
+    IntervalIntegrable (fun t : ℝ => quarkGluonQuarkTrilocal W ρ ψ X
+      (fun z i => (F z i).toLinearMap) f .straight .straight n 0 (-t • n) 0 ((s - t) • n) i
+        v.val u.val) volume 0 s := by
+  obtain ⟨E, Λ, -, hi, -, ht⟩ := exists_linkInsertion v u X hbra hket hW hF s
+  simp only [ht]
+  exact (intervalIntegrable_iff.2 (Λ.integrable_comp (intervalIntegrable_iff.1 hi))).neg
+
+/-- The variation of the link between two states of equal momentum is the quark-gluon-quark
+trilocal integrated over the position of the field strength. -/
+private theorem exists_hasDerivAt_parallelogramLink_pairing_eq [CompleteSpace C]
+    {F : Lorentz.Vector → Fin 2 → C →L[ℂ] C} {n e : Lorentz.Vector} {i : Fin 2}
+    (X : Module.End ℂ Dirac)
+    (hbra : ∀ (t : ℝ) z ℓ,
+      ψ f (z + t • n) (T (Multiplicative.ofAdd (t • n)) v.val) ℓ = τ (t • n) (ψ f z v.val ℓ))
+    (hket : ∀ (t : ℝ) z ℓ,
+      ψ f (z + t • n) (T (Multiplicative.ofAdd (t • n)) u.val) ℓ = τ (t • n) (ψ f z u.val ℓ))
+    (hW : ∀ (t : ℝ) a b x, ρ (W (a + t • n) (b + t • n)) (τ (t • n) x) = τ (t • n) (ρ (W a b) x))
+    (hF : W.HasFieldStrengthAt ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ) n e
+      (-F 0 i) 0) (s : ℝ) :
+    ∃ R : C →L[ℂ] C,
+      HasDerivAt (fun r : ℝ => ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ)
+        (W.parallelogramLink 0 (s • n) (r • e))) R 0 ∧
+      pairing X (R.toLinearMap ∘ₗ (ρ (W 0 (s • n))).toLinearEquiv.toLinearMap) (ψ f 0 v.val)
+        (ψ f (s • n) u.val) = -(Complex.I * ∫ t in (0 : ℝ)..s,
+          quarkGluonQuarkTrilocal W ρ ψ X (fun z i => (F z i).toLinearMap) f .straight .straight n 0
+            (-t • n) 0 ((s - t) • n) i v.val u.val) := by
+  obtain ⟨E, Λ, hE, hi, hΛ, ht⟩ := exists_linkInsertion v u X hbra hket hW hF s
+  refine ⟨_, TMD.GaugeLink.hasDerivAt_parallelogramLink (fun t _ => hE t) hi, ?_⟩
+  simp only [hΛ, map_smul, ← Λ.intervalIntegral_comp_comm hi, ht, intervalIntegral.integral_neg,
+    smul_eq_mul, mul_neg, neg_neg]
 
 /-- The covariant derivatives of the two fields along a direction `e` combine into a total
 derivative, which vanishes between states of equal momentum, and the variation of the link. -/
@@ -457,7 +507,9 @@ private theorem pairing_add_pairing_eq_I_mul_integral [CompleteSpace C]
       Complex.I * ∫ t in (0 : ℝ)..s, quarkGluonQuarkTrilocal W ρ ψ X
         (fun z i => (F z i).toLinearMap) f .straight .straight n 0 (-t • n) 0 ((s - t) • n) i
           v.val u.val := by
-  obtain ⟨R, hR, hRe⟩ := exists_hasDerivAt_parallelogramLink_pairing_eq v u X hn hbra hket hW hF s
+  obtain ⟨R, hR, hRe⟩ := exists_hasDerivAt_parallelogramLink_pairing_eq v u X
+    (fun t => hbra _ (S.smul_mem t hn)) (fun t => hket _ (S.smul_mem t hn))
+    (fun t => hW _ (S.smul_mem t hn)) hF s
   have h := pairing_add_pairing_eq_neg W ρ (a := 0) (w := s • n) (e := e)
     (χ := fun z => ψ f z v.val) (φ := fun z => ψ f z u.val) hDv
     (by simpa only [zero_add] using hDu) hR X (fun r => by

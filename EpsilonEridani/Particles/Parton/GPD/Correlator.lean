@@ -13,9 +13,7 @@ public import EpsilonEridani.Particles.Parton.QuarkSpinor
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
-import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 
 /-!
 # Straight-link quark light-cone correlators
@@ -56,7 +54,7 @@ namespace EpsilonEridani.Particles.Parton.GPD
 
 open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac
 open TemperedDistribution (IsRepresentedBy)
-open scoped InnerProductSpace ComplexConjugate Matrix FourierTransform SchwartzMap
+open scoped InnerProductSpace ComplexConjugate Matrix SchwartzMap
 
 variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
@@ -613,24 +611,6 @@ theorem smulLeftCLM_quarkCorrelator_of_derivCLM_eq {B : Module.End ℂ Dirac} {D
     map_smul, add_apply, smul_apply, smul_eq_mul]
   ring
 
-/-- Every plane-wave profile has a tempered representative, given by a Fourier-transformed
-delta scaled by the wave amplitude. -/
-theorem isRepresentedBy_quarkLightConeProfile_of_planeWave (c : ℂ) (x₀ : ℝ)
-    (hw : ∀ s, quarkLightConeProfile W ρ ψ A f K v u s =
-      c * Complex.exp (↑(-(x₀ * s)) * Complex.I)) :
-    IsRepresentedBy (c • 𝓕 (TemperedDistribution.delta (x₀ / (2 * Real.pi))))
-      (quarkLightConeProfile W ρ ψ A f K v u) := by
-  refine TemperedDistribution.isRepresentedBy_iff.2 fun φ => ?_
-  simp only [smul_eq_mul]
-  have hb : ∀ᵐ s ∂(volume : Measure ℝ), ‖c * Complex.exp (↑(-(x₀ * s)) * Complex.I)‖ ≤ ‖c‖ :=
-    Filter.Eventually.of_forall fun s => by simp [Complex.norm_exp]
-  refine ⟨?_, ?_⟩
-  · simp_rw [hw]
-    exact φ.integrable.mul_bdd (by fun_prop) hb
-  · simp only [smul_apply, smul_eq_mul, TemperedDistribution.fourier_apply,
-      TemperedDistribution.delta_apply, SchwartzMap.fourier_apply_div_two_pi, ← integral_const_mul,
-      hw, mul_left_comm]
-
 /-- A plane-wave profile with phase `exp(-i x₀ s)` gives a delta at `x₀` with half its
 amplitude, by inverse Fourier inversion and the measure `ds/(4π)`. -/
 theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
@@ -638,20 +618,8 @@ theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
     (hw : ∀ s, quarkLightConeProfile W ρ ψ A f K v u s =
       c * Complex.exp (↑(-(x₀ * s)) * Complex.I)) :
     quarkCorrelator W ρ ψ A f K v u D hD = ((2 : ℂ)⁻¹ * c) • TemperedDistribution.delta x₀ := by
-  have he (φ : 𝓢(ℝ, ℂ)) :
-      D φ = c * (𝓕 φ) (x₀ / (2 * Real.pi)) := by
-    simp only [hD.apply_eq_integral φ, smul_eq_mul,
-      SchwartzMap.fourier_apply_div_two_pi, hw, ← integral_const_mul,
-      mul_left_comm]
-  ext φ
-  rw [quarkCorrelator_def, temperedMomentumFractionFourier_apply, he,
-    FourierTransform.fourier_fourierInv_eq]
-  simp only [smul_apply, TemperedDistribution.delta_apply,
-    SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
-    ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0,
-    smul_eq_mul]
-  have hTwoPi : 2 * Real.pi ≠ 0 := by positivity
-  rw [mul_div_cancel₀ _ hTwoPi, mul_assoc]
+  rw [quarkCorrelator_def]
+  exact temperedMomentumFractionFourier_of_planeWave (funext hw ▸ hD)
 
 variable (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
 
@@ -753,15 +721,9 @@ theorem quarkCorrelator_swap {D Ds : 𝓢'(ℝ, ℂ)}
         (u.cast (by simp)) (v.cast (by simp)) Ds hDs φ =
       conj (quarkCorrelator W ρ ψ A f K v u D hD
         (φ.postcompCLM Complex.conjCLE.toContinuousLinearMap)) := by
-  simp only [quarkCorrelator_apply, quarkLightConeProfile_swap, map_mul]
-  congr 1
-  · simp [map_ofNat]
-  · apply integral_mul_conj_neg
-    intro s
-    rw [← integral_conj]
-    simp only [SchwartzMap.postcompCLM_apply, ContinuousLinearEquiv.coe_coe,
-      Complex.conjCLE_apply, map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg,
-      ← Complex.exp_conj, Complex.ofReal_neg, neg_mul, Complex.conj_conj]
+  simp only [quarkCorrelator_def]
+  exact temperedMomentumFractionFourier_apply_eq_conj_of_eq_conj_neg hD hDs
+    (quarkLightConeProfile_swap W ρ ψ A f K v u) φ
 
 /-- Rescaling the spin insertion preserves integrability of the profile. -/
 theorem integrable_quarkLightConeProfile_smul_spin
