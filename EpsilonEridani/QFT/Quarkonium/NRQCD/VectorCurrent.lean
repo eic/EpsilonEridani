@@ -76,12 +76,10 @@ theorem treeVectorCurrent_def (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
           (fun k => V (e.symm k) b) := (rfl)
 
 private theorem treeVectorCurrent_eq_pauli_sandwich (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
-    let E := onShellEnergy 1 p
-    let S := vectorMatrix p.ofLp
-    let P := pauliMatrix (Sum.inr i)
     treeVectorCurrent p i =
-      (↑((E + 1) / (2 * E)) : ℂ) • (P - ((↑(E + 1) : ℂ)⁻¹)^2 • (S * P * S)) := by
-  dsimp only
+      (↑((onShellEnergy 1 p + 1) / (2 * onShellEnergy 1 p)) : ℂ) •
+        (pauliMatrix (Sum.inr i) - ((↑(onShellEnergy 1 p + 1) : ℂ)⁻¹) ^ 2 •
+          (vectorMatrix p.ofLp * pauliMatrix (Sum.inr i) * vectorMatrix p.ofLp)) := by
   let E := onShellEnergy 1 p
   let S := vectorMatrix p.ofLp
   let D := ((↑(E + 1) : ℂ)⁻¹) • S
@@ -92,11 +90,17 @@ private theorem treeVectorCurrent_eq_pauli_sandwich (p : EuclideanSpace ℝ (Fin
   have hbilinear : treeVectorCurrent p i =
       (↑((E + 1) / (2 * E)) : ℂ) • (Uᴴ * (J.submatrix e e * V)) := by
     ext a b
-    rw [treeVectorCurrent_def, of_apply, spaceTime.diracBilinear_def]
-    change (↑((E + 1) / (2 * E)) : ℂ) *
-      ((fun k => star (U k a)) ∘ e.symm ⬝ᵥ (J *ᵥ ((fun k => V k b) ∘ e.symm))) = _
-    rw [comp_equiv_symm_dotProduct, ← submatrix_mulVec_equiv]
-    rfl
+    have hreindex : spaceTime.diracBilinear ((fun k => U k a) ∘ e.symm) (spaceTime.γ i.succ)
+        ((fun k => V k b) ∘ e.symm) =
+        (fun k => star (U k a)) ⬝ᵥ (J.submatrix e e *ᵥ fun k => V k b) := by
+      have hstar : star ((fun k => U k a) ∘ e.symm) = (fun k => star (U k a)) ∘ e.symm := by
+        funext k
+        simp only [Pi.star_apply, Function.comp_apply]
+      dsimp only [J]
+      rw [spaceTime.diracBilinear_def, hstar, comp_equiv_symm_dotProduct, submatrix_mulVec_equiv]
+    simpa only [treeVectorCurrent_def, of_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply,
+      conjTranspose_apply, dotProduct, mulVec, Function.comp_def, E, S, D, U, V, e] using
+      congrArg (fun z : ℂ => (↑((E + 1) / (2 * E)) : ℂ) * z) hreindex
   rw [hbilinear]
   dsimp only [D, U, V, J, e]
   rw [γ0_mul_γ_succ_submatrix, conjTranspose_fromRows_eq_fromCols_conjTranspose,
@@ -108,21 +112,20 @@ longitudinal correction `-pᵢ (σ·p) / (E (E + 1))`. -/
 theorem treeVectorCurrent_eq (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
     treeVectorCurrent p i = pauliMatrix (Sum.inr i) -
       (↑(p i / (onShellEnergy 1 p * (onShellEnergy 1 p + 1))) : ℂ) • vectorMatrix p.ofLp := by
-  let E := onShellEnergy 1 p
-  let S := vectorMatrix p.ofLp
-  let P := pauliMatrix (Sum.inr i)
-  have hE : 0 < E := onShellEnergy_pos_of_mass_ne_zero one_ne_zero p
+  rw [treeVectorCurrent_eq_pauli_sandwich]
+  set E := onShellEnergy 1 p with hEdef
+  set S := vectorMatrix p.ofLp
+  set P := pauliMatrix (Sum.inr i)
+  have hE : 0 < E := hEdef ▸ onShellEnergy_pos_of_mass_ne_zero one_ne_zero p
   have hsandwich : S * P * S = (↑(2 * p i) : ℂ) • S - (↑(‖p‖ ^ 2) : ℂ) • P := by
     have h := vectorMatrix_mul_vectorMatrix_mul_self p.ofLp (Pi.single i 1)
     rw [dotProduct_single_one, vectorMatrix_single] at h
     rw [EuclideanSpace.real_norm_sq_eq]
     simpa only [S, P, dotProduct, pow_two] using h
-  have hblocks := treeVectorCurrent_eq_pauli_sandwich p i
-  change treeVectorCurrent p i =
-    (↑((E + 1) / (2 * E)) : ℂ) • (P - ((↑(E + 1) : ℂ)⁻¹)^2 • (S * P * S)) at hblocks
-  rw [hblocks, hsandwich, ← (rfl : E = onShellEnergy 1 p)]
+  rw [hsandwich]
   have hEsqC : (‖p‖ : ℂ) ^ 2 = (E : ℂ) ^ 2 - 1 := by
-    exact_mod_cast (by linarith only [sq_onShellEnergy 1 p] : ‖p‖ ^ 2 = E ^ 2 - 1)
+    rw [hEdef]
+    exact_mod_cast (by linarith only [sq_onShellEnergy 1 p] : ‖p‖ ^ 2 = onShellEnergy 1 p ^ 2 - 1)
   have hEC : (E : ℂ) ≠ 0 := ofReal_ne_zero.mpr hE.ne'
   have hE1C : (E : ℂ) + 1 ≠ 0 := by exact_mod_cast (show E + 1 ≠ 0 by positivity)
   let c : ℂ := (↑E + 1) / (2 * ↑E)
@@ -140,7 +143,9 @@ theorem treeVectorCurrent_eq (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
       push_cast
       simp only [c, d, smul_sub, smul_smul, mul_add, mul_one, add_smul]
       abel
-    _ = _ := by rw [hPauli, hCorrection, one_smul]; push_cast; rfl
+    _ = _ := by
+      rw [hPauli, hCorrection, one_smul]
+      simp only [ofReal_div, ofReal_mul, ofReal_add, ofReal_one]
 
 /-- At threshold the normalized Dirac current is exactly the Pauli current. -/
 @[simp]
