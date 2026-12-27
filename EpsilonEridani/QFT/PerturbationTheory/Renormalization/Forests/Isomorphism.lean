@@ -34,6 +34,8 @@ open scoped Graph
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
+open GraphContraction
+
 variable {α β α' β' : Type*} {G : Graph α β} {H : Graph α' β'}
   {ω : Graph α β → ℝ} {ω' : Graph α' β' → ℝ}
 
@@ -190,14 +192,13 @@ noncomputable def disjointPartsContractIso (f : G.Iso H)
 
 /-- The cograph isomorphism sends the class of each vertex to the class of its image. -/
 @[simp]
-theorem coe_disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
+theorem disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) (x : V(G)) :
-    ((disjointPartsContractIso f hω M).vertexEquiv ⟨G.contractVertex _ x,
-      contractVertex_mem_vertexSet_iff.mpr x.property⟩).val =
-        H.contractVertex (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) (f.vertexEquiv x) := by
+    (disjointPartsContractIso f hω M).vertexEquiv (vertexMap G (⋃ γ ∈ M.val, E(γ)) x) =
+      vertexMap H (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) (f.vertexEquiv x) := by
   rw [disjointPartsContractIso, GraphIso.contractIso_vertexEquiv f,
-    GraphIso.coe_contractIsoVertexEquiv_apply f]
+    GraphIso.contractIsoVertexEquiv_apply f]
 
 /-- The cograph isomorphism transports surviving edges by the original edge equivalence. -/
 @[simp]
@@ -206,8 +207,7 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
     ((disjointPartsContractIso f hω M).edgeEquiv e).val =
-      f.edgeEquiv ⟨e, sdiff_subset (t := ⋃ γ ∈ M.val, E(γ))
-        (G.edgeSet_contract _ ▸ e.property)⟩ := by
+      f.edgeEquiv (edgeEmbedding G (⋃ γ ∈ M.val, E(γ)) e) := by
   rw [disjointPartsContractIso, GraphIso.contractIso_edgeEquiv f,
     GraphIso.coe_contractIsoEdgeEquiv_apply f]
 
