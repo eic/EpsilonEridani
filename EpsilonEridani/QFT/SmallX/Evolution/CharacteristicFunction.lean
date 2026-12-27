@@ -14,6 +14,8 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
@@ -49,6 +51,9 @@ with `αbar > 0` are therefore unbounded above on the real interval.
 
 - `SmallX.ofReal_bfklChi`: the complex characteristic function restricts to `χ` on the real axis.
 - `SmallX.bfklChiComplex_one_sub`, `SmallX.bfklChi_one_sub`: the symmetry `χ(1 - γ) = χ(γ)`.
+- `SmallX.bfklChiComplex_conj`: the complex characteristic function commutes with conjugation.
+- `SmallX.analyticAt_bfklChiComplex`: the complex characteristic function is analytic away from
+  the integers.
 - `SmallX.bfklChi_one_half`: the value `χ(1/2) = 4 log 2`.
 - `SmallX.strictConvexOn_bfklChi`: `χ` is strictly convex on `(0, 1)`.
 - `SmallX.bfklChi_one_half_lt`, `SmallX.isMinOn_bfklChi`: `γ = 1/2` is the unique minimum of `χ`
@@ -59,7 +64,7 @@ with `αbar > 0` are therefore unbounded above on the real interval.
   It is positive by `SmallX.iteratedDeriv_two_bfklChi_one_half_pos`.
 - `SmallX.tendsto_bfklChi_sub_inv_nhdsNE_zero`: `χ(γ) = 1 / γ + o(1)` as `γ → 0`.
 - `SmallX.tendsto_bfklChi_nhdsGT_zero`, `SmallX.tendsto_bfklChi_nhdsLT_one`: `χ` tends to `+∞` at
-  both ends of the strip.
+  both ends of the real interval `(0, 1)`.
 
 ## References
 
@@ -77,7 +82,7 @@ namespace QFT
 namespace SmallX
 
 open Filter Real Set
-open scoped Topology
+open scoped ComplexConjugate Topology
 
 /-- The leading-order BFKL characteristic function on `ℂ`, given by
 `χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ)`. At the integer poles the value follows Lean's digamma
@@ -94,6 +99,19 @@ theorem bfklChiComplex_def (γ : ℂ) :
 theorem bfklChiComplex_one_sub (γ : ℂ) : bfklChiComplex (1 - γ) = bfklChiComplex γ := by
   simp only [bfklChiComplex, sub_sub_cancel]
   ring
+
+/-- The complex characteristic function commutes with complex conjugation. -/
+@[simp]
+theorem bfklChiComplex_conj (γ : ℂ) : bfklChiComplex (conj γ) = conj (bfklChiComplex γ) := by
+  simp only [bfklChiComplex_def, map_sub, map_mul, map_ofNat, ← Complex.digamma_conj, map_one]
+
+/-- The complex characteristic function is analytic away from its integer poles. -/
+theorem analyticAt_bfklChiComplex {γ : ℂ} (hγ : ∀ n : ℤ, γ ≠ n) :
+    AnalyticAt ℂ bfklChiComplex γ := by
+  have h₀ := TauCeti.ne_neg_natCast_of_forall_ne_intCast hγ
+  have h₁ := TauCeti.one_sub_ne_neg_natCast_of_forall_ne_intCast hγ
+  exact (analyticAt_const.sub (Complex.analyticAt_digamma h₀)).sub
+    ((Complex.analyticAt_digamma h₁).comp (analyticAt_const.sub analyticAt_id))
 
 /-- The **leading-order BFKL characteristic function** `χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ)`, with `ψ`
 the digamma function. Its poles are the integers; there its value is a junk value. -/
