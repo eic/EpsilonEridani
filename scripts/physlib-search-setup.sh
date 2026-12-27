@@ -10,8 +10,8 @@
 #      Python environment of its own under $LEAN_EXPLORE_HOME;
 #   2. fetch the index of the Physlib commit <project-dir>/lake-manifest.json pins, check it
 #      against its published sha256 and unpack it under $PHYSLIB_SEARCH_INDEX_DIR;
-#   3. download the embedding model, at the revision that LeanExplore commit pins, under
-#      $LEAN_EXPLORE_HOME (queries are embedded locally, on the CPU);
+#   3. download the embedding model, at the revision that LeanExplore commit pins, to
+#      $LEAN_EXPLORE_HOME/huggingface (queries are embedded locally, on the CPU);
 #   4. print, on stdout, an MCP config ({"mcpServers": {"lean-explore": ...}}) that starts
 #      LeanExplore's own MCP server over the index, all as absolute paths.
 #
@@ -26,8 +26,10 @@
 # Exit status: 0 with the config on stdout; 3 when no index is published for the pinned
 # Physlib commit; 1 on any other failure. Progress goes to stderr.
 #
-#   LEAN_EXPLORE_HOME          installs and the model (default ~/.cache/epsiloneridani/lean-explore)
-#   PHYSLIB_SEARCH_INDEX_DIR   indices (default ~/.cache/epsiloneridani/physlib-search-index)
+#   LEAN_EXPLORE_HOME          installs and the model
+#                              (default ${XDG_CACHE_HOME:-~/.cache}/epsiloneridani/lean-explore)
+#   PHYSLIB_SEARCH_INDEX_DIR   indices
+#                              (default ${XDG_CACHE_HOME:-~/.cache}/epsiloneridani/physlib-search-index)
 #   PUBLIC_ARTIFACT_ENDPOINT   the bucket's public artifact prefix (default: the project's)
 set -euo pipefail
 
@@ -103,7 +105,8 @@ if [ ! -f "$DATA/lean_explore.db" ]; then
   mv "$TMP/index" "$DATA"
 fi
 
-# 3. In a directory of its own rather than under $HOME: an agent may run with another HOME.
+# 3. At a fixed absolute path, passed to the server as HF_HOME, so that it does not depend on
+#    the HOME the agent runs with.
 HF_HOME_DIR="$LEAN_EXPLORE_HOME/huggingface"
 HF_HOME="$HF_HOME_DIR" HF_HUB_DISABLE_XET=1 "$PYTHON" - >&2 <<'PY' || die "could not download the embedding model"
 import inspect
