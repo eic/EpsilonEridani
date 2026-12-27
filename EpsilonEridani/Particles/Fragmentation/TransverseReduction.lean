@@ -46,7 +46,6 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open EpsilonEridani.Mathematics
 open scoped ENNReal InnerProductSpace
 
 namespace EpsilonEridani.Particles.Fragmentation
@@ -130,7 +129,7 @@ def transverseFrame : K.TransverseFrame := by
   letI : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
   have hnP : ⟪K.lightConeDirection, K.momentum⟫ₘ = 1 :=
     (isSymm_toBilinForm_minkowskiProduct.eq _ _).trans K.lightConeDirection_normalized
-  let L := LinearMap.BilinForm.LightConeBasis.ofNull (B := minkowskiProduct.toBilinForm)
+  let L := lightConeBasisOfNull (B := minkowskiProduct.toBilinForm)
     K.lightConeDirection K.momentum K.lightConeDirection_null hnP K.lightConeDirection_normalized
   let B := -(minkowskiProduct.toBilinForm.restrict L.transverse)
   have hdim : Module.finrank ℝ L.transverse = Module.finrank ℝ Transverse := by
@@ -146,7 +145,7 @@ def transverseFrame : K.TransverseFrame := by
   have hex := TauCeti.exists_linearEquiv_inner_eq_of_posDef hdim hpos hsymm
   let φ := hex.choose
   have hφ := hex.choose_spec
-  have htransverse := LinearMap.BilinForm.LightConeBasis.transverse_ofNull
+  have htransverse := transverse_lightConeBasisOfNull
     (B := minkowskiProduct.toBilinForm) K.lightConeDirection K.momentum
     K.lightConeDirection_null hnP K.lightConeDirection_normalized
   refine ⟨φ.symm.trans (LinearEquiv.ofEq _ _ htransverse), ?_⟩

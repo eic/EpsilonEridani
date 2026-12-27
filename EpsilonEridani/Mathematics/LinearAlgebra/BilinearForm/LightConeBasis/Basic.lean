@@ -61,9 +61,8 @@ vectors in the left argument: `v` is transverse iff `B n₊ v = B n₋ v = 0`. T
 ## Main definitions
 
 * `LinearMap.BilinForm.LightConeBasis B`: a light-cone basis `(n₊, n₋)` for `B`.
-* `EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.ofNull`: complete a null
-  vector using a vector with unit pairing. With `open EpsilonEridani.Mathematics`, this can
-  be written `.ofNull` when the expected type is a light-cone basis.
+* `EpsilonEridani.lightConeBasisOfNull`: complete a null vector using a companion with unit
+  pairing in both orders.
 * `LightConeBasis.plus`, `LightConeBasis.minus`: the light-cone components `v⁺`, `v⁻`.
 * `LightConeBasis.swap`: the light-cone basis `(n₋, n₊)` with the two vectors exchanged, which
   exchanges `v⁺` and `v⁻` and has the same transverse projector.
@@ -266,8 +265,7 @@ variable [Invertible (2 : R)] (n P : V) (hn : B n n = 0)
 
 /-- Complete a null vector `n` to a light-cone basis using a companion `P` with unit pairing
 in both orders. Subtracting `(⅟2 * B P P) • n` from `P` gives the second null vector. -/
-def _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.ofNull :
-    LightConeBasis B where
+def _root_.EpsilonEridani.lightConeBasisOfNull : LightConeBasis B where
   nPlus := n
   nMinus := P - (⅟2 * B P P) • n
   nPlus_nPlus_eq_zero := hn
@@ -278,29 +276,26 @@ def _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.ofNull 
   nPlus_nMinus_eq_one := by simp [hnP, hn]
   nMinus_nPlus_eq_one := by simp [hPn, hn]
 
-open EpsilonEridani.Mathematics
-
 /-- The first null vector is the supplied null direction. -/
 @[simp]
-theorem _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.nPlus_ofNull :
-    (LinearMap.BilinForm.LightConeBasis.ofNull n P hn hnP hPn).nPlus = n := (rfl)
+theorem _root_.EpsilonEridani.nPlus_lightConeBasisOfNull :
+    (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).nPlus = n := (rfl)
 
 /-- The second null vector is the null projection of the companion along the supplied direction. -/
 @[simp]
-theorem _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.nMinus_ofNull :
-    (LinearMap.BilinForm.LightConeBasis.ofNull n P hn hnP hPn).nMinus =
-      P - (⅟2 * B P P) • n := (rfl)
+theorem _root_.EpsilonEridani.nMinus_lightConeBasisOfNull :
+    (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).nMinus = P - (⅟2 * B P P) • n := (rfl)
 
 /-- The resulting transverse subspace is the common orthogonal complement of `n` and `P`. -/
 @[simp]
-theorem _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.transverse_ofNull :
-    (LinearMap.BilinForm.LightConeBasis.ofNull n P hn hnP hPn).transverse =
+theorem _root_.EpsilonEridani.transverse_lightConeBasisOfNull :
+    (EpsilonEridani.lightConeBasisOfNull n P hn hnP hPn).transverse =
       B.orthogonal (Submodule.span R {n, P}) := by
   ext v
   rw [transverse_def, longitudinal_def]
   simp only [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_insert,
-    Set.forall_mem_singleton, LinearMap.BilinForm.LightConeBasis.nPlus_ofNull,
-    LinearMap.BilinForm.LightConeBasis.nMinus_ofNull, map_sub, LinearMap.sub_apply, map_smul,
+    Set.forall_mem_singleton, EpsilonEridani.nPlus_lightConeBasisOfNull,
+    EpsilonEridani.nMinus_lightConeBasisOfNull, map_sub, LinearMap.sub_apply, map_smul,
     LinearMap.smul_apply]
   constructor <;> rintro ⟨hv, hp⟩ <;> exact ⟨hv, by simpa [hv] using hp⟩
 
