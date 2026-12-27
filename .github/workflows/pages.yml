@@ -49,6 +49,8 @@ on:
       - 'scripts/roadmap_topics.json'
       - 'scripts/roadmap_coverage.json'
       - 'scripts/roadmap_links.json'
+      - 'scripts/DeclGraph.lean'
+      - 'scripts/decl_leads.py'
       - '.github/workflows/pages.yml'
   schedule:
     - cron: "23 */3 * * *"   # Every three hours (UTC): refresh the charts and API docs
@@ -738,6 +740,42 @@ jobs:
           # The restore above placed what this needs, so do not reach for a remote cache.
           LAKE_NO_CACHE: "true"
         run: bash ../scripts/run-with-memory-sampler.sh docs lake build EpsilonEridaniDocs:docs
+
+      # Pairs of definitions that no theorem connects yet, ranked (scripts/decl_leads.py). It reads
+      # the oleans the docs build just produced, so it belongs here: no other scheduled job that
+      # deploys the site has them. The result goes INTO the doc tree, as /docs/decl-leads.json, so
+      # that it is cached, restored on web-only runs and stamped with SOURCE_SHA together with the
+      # docs of the same commit. Extraction takes about 20 s and ranking about 15 s.
+      - name: Restore the pull-request snapshot (roadmap labels for the leads)
+        if: steps.docs-render.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/pr-snapshot.json
+          key: pr-snapshot-${{ github.run_id }}
+          restore-keys: pr-snapshot-
+
+      - name: Rank the definitions no theorem connects
+        if: steps.docs-render.outcome == 'success'
+        # A report must not be able to break the deploy.
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: docbuild
+        run: |
+          set -euo pipefail
+          # Shared, fail-closed module discovery; it lists EpsilonEridani/ under the current directory.
+          (cd .. && . scripts/source-modules.sh &&
+            epsiloneridani_source_modules "$RUNNER_TEMP/src-files" "$RUNNER_TEMP/src-modules")
+          mapfile -t modules < "$RUNNER_TEMP/src-modules"
+          lake env lean --run ../scripts/DeclGraph.lean "$RUNNER_TEMP/decl-graph.jsonl" \
+            EpsilonEridani "${modules[@]}"
+          pr_data=()
+          if [ -s "$RUNNER_TEMP/pr-snapshot.json" ]; then
+            pr_data=(--pr-data "$RUNNER_TEMP/pr-snapshot.json")
+          fi
+          python3 ../scripts/decl_leads.py "$RUNNER_TEMP/decl-graph.jsonl" --root .. \
+            "${pr_data[@]}" --out "$RUNNER_TEMP/decl-leads.json"
+          mv "$RUNNER_TEMP/decl-leads.json" .lake/build/doc/decl-leads.json
 
       - name: Save Physlib's oleans
         if: steps.docs-render.outcome == 'success' && steps.physlib-cache.outputs.cache-hit != 'true'
