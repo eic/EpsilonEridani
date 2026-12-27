@@ -16,6 +16,10 @@ Parity conservation selects the labels with
 The required sign is `(-1)^(2s)`, so the exchange condition is even `L + S` for both
 integer and half-integer daughter spin.
 
+`PartialWaveLabel.exchangeSign` generalizes the orbital and spin factors of
+`EpsilonEridani.Particles.Nuclei.ChannelLabel.exchangeSign`, which also includes an isospin
+factor for two nucleons.
+
 Reversing the daughter order preserves the parity condition and transports the finite wave set
 along the equivalence of partial-wave labels.
 
@@ -121,9 +125,11 @@ theorem parityAllowedWaves_pseudoscalar_eq_empty :
   have hL : c.L = 0 := by omega
   simp [orbitalParity_def, hL] at hp
 
-/-- A vector cannot decay to two identical spin-zero daughters, for either intrinsic parity. -/
-theorem identicalParityAllowedWaves_vector_eq_empty (parentParity daughterParity : ℤˣ) :
-    identicalParityAllowedWaves 0 2 parentParity daughterParity = ∅ := by
+/-- Two identical spin-zero daughters require even total angular momentum. If `2J` is not a
+multiple of four, there are no waves for any choice of intrinsic parities. -/
+theorem identicalParityAllowedWaves_spinZero_eq_empty_of_not_dvd
+    (parentParity daughterParity : ℤˣ) (h : ¬ 4 ∣ twoJ) :
+    identicalParityAllowedWaves 0 twoJ parentParity daughterParity = ∅ := by
   apply eq_empty_of_forall_notMem
   intro c hc
   obtain ⟨hp, hL⟩ := mem_identicalParityAllowedWaves.1 hc
@@ -131,6 +137,11 @@ theorem identicalParityAllowedWaves_vector_eq_empty (parentParity daughterParity
   have hJL := twoJ_eq_two_mul_L_of_twoS_eq_zero c.twoS_eq_zero
   simp only [twoS_eq_zero, Nat.zero_div, Nat.add_zero, Nat.even_iff] at hL
   omega
+
+/-- A vector cannot decay to two identical spin-zero daughters, for either intrinsic parity. -/
+theorem identicalParityAllowedWaves_vector_eq_empty (parentParity daughterParity : ℤˣ) :
+    identicalParityAllowedWaves 0 2 parentParity daughterParity = ∅ :=
+  identicalParityAllowedWaves_spinZero_eq_empty_of_not_dvd parentParity daughterParity (by decide)
 
 /-- A positive-parity spin-two parent and two negative-parity vector daughters admit five labels.
 The pairs listed are doubled channel spin and orbital angular momentum. -/
