@@ -58,8 +58,9 @@ The isospin multiplets of the catalogue are in
   the Monte Carlo number.
 * `not_hasUnattainableJPC_of_mem_lookup_catalogue`: no entry has a `J^{PC}` that is not attainable
   by a quark-antiquark pair.
-* `lower_one_nonneg_of_inl_mem_width_catalogue`, `value_width_eq_zero_iff_of_mem_lookup_catalogue`:
-  the tabulated widths are nonnegative, and those equal to zero.
+* `lower_one_nonneg_of_inl_mem_width_catalogue`: the tabulated widths are nonnegative.
+* `exists_inl_mem_width_value_eq_zero_iff_of_mem_lookup_catalogue`: the entries with a tabulated
+  width of zero.
 
 ## References
 
@@ -93,8 +94,8 @@ private theorem catalogue_checks :
       (∀ j ∈ MonteCarloNumber.twoJ e.1,
         j ≠ e.2.record.twoJ ↔ e.1 ∈ [104122, 104312, 104314, 104322, 104324]) ∧
       ¬ e.2.record.HasUnattainableJPC ∧
-      ∀ y ∈ e.2.width, y.isLeft ∧ ∀ w ∈ y.getLeft?, 0 ≤ w.lower 1 ∧
-        (w.value = 0 ↔ e.1 ∈ [11, 21, 22, 2212]) := by
+      ((e.2.width.bind Sum.getLeft?).map Measured.value = some 0 ↔ e.1 ∈ [11, 21, 22, 2212]) ∧
+      ∀ y ∈ e.2.width, y.isLeft ∧ ∀ w ∈ y.getLeft?, 0 ≤ w.lower 1 := by
   decide +kernel
 
 /-- The catalogue has 279 entries. -/
@@ -205,7 +206,7 @@ theorem not_hasUnattainableJPC_of_mem_lookup_catalogue {k : ℤ} {x : Species}
 /-- No entry of the catalogue has a width quoted as a limit. -/
 theorem inr_notMem_width_of_mem_lookup_catalogue {k : ℤ} {x : Species}
     (hx : x ∈ catalogue.lookup k) (l : Limit) : .inr l ∉ x.width := by
-  obtain ⟨-, -, -, -, -, -, -, hwidth⟩ :=
+  obtain ⟨-, -, -, -, -, -, -, -, hwidth⟩ :=
     catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
   exact fun hl => by simpa using (hwidth _ hl).1
 
@@ -213,19 +214,19 @@ theorem inr_notMem_width_of_mem_lookup_catalogue {k : ℤ} {x : Species}
 multiplier one. -/
 theorem lower_one_nonneg_of_inl_mem_width_catalogue {k : ℤ} {x : Species}
     (hx : x ∈ catalogue.lookup k) {w : Measured} (hw : .inl w ∈ x.width) : 0 ≤ w.lower 1 := by
-  obtain ⟨-, -, -, -, -, -, -, hwidth⟩ :=
+  obtain ⟨-, -, -, -, -, -, -, -, hwidth⟩ :=
     catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
-  exact ((hwidth _ hw).2 w rfl).1
+  exact (hwidth _ hw).2 w rfl
 
 /-- The entries with a tabulated width of zero are the electron (`11`), the gluon (`21`), the photon
 (`22`) and the proton (`2212`). An entry whose width the file leaves blank, such as that of a
 neutrino, has no width rather than a zero one. -/
-theorem value_width_eq_zero_iff_of_mem_lookup_catalogue {k : ℤ} {x : Species}
-    (hx : x ∈ catalogue.lookup k) {w : Measured} (hw : .inl w ∈ x.width) :
-    w.value = 0 ↔ k ∈ [11, 21, 22, 2212] := by
-  obtain ⟨-, -, -, -, -, -, -, hwidth⟩ :=
+theorem exists_inl_mem_width_value_eq_zero_iff_of_mem_lookup_catalogue {k : ℤ} {x : Species}
+    (hx : x ∈ catalogue.lookup k) :
+    (∃ w, .inl w ∈ x.width ∧ w.value = 0) ↔ k ∈ [11, 21, 22, 2212] := by
+  obtain ⟨-, -, -, -, -, -, -, hzero, -⟩ :=
     catalogue_checks.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)
-  exact ((hwidth _ hw).2 w rfl).2
+  simpa [Option.map_eq_some_iff, Option.bind_eq_some_iff, Sum.getLeft?_eq_some_iff] using hzero
 
 /-! ### Examples -/
 
