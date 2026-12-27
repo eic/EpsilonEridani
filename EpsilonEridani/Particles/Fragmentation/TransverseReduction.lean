@@ -298,7 +298,7 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity (z : ℝ)
   rw [K.transverseIntegratedDensity_def μ e ψ u z,
     inv_two_pi_sq_smul_integral_lightFrontFourier _ hφ _ hF hc]
   simp_rw [fun s => K.transverseProfile_zero_eq_charFun μ e ψ u r hr hstate s (hphase s),
-    Mathematics.MeasureTheory.charFunDensity_eq_integral_charFun_neg, div_eq_mul_inv, mul_assoc]
+    charFunDensity_eq_integral_charFun_neg, div_eq_mul_inv, mul_assoc]
 
 include hr hstate hphase in
 /-- Under the light-cone translation law and transverse inversion hypotheses, the density is
@@ -330,7 +330,7 @@ theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
     simpa only [ae_iff, not_le, Iio_def] using
       K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hstate hphase z hφ hF hc,
-    Mathematics.MeasureTheory.charFunDensity_eqOn_zero_of_measure_zero isOpen_Iio hnull hinv,
+    charFunDensity_eqOn_zero_of_measure_zero isOpen_Iio hnull hinv,
     Pi.zero_apply, mul_zero]
 
 include hr hstate hphase in
@@ -366,8 +366,7 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
     exact Measure.rnDeriv_withDensity volume
       Measure.continuous_charFunDensity.measurable.ennreal_ofReal
   have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
-    ((Mathematics.MeasureTheory.Measure.AbsolutelyContinuous.map_inv
-      Measure.AbsolutelyContinuous.rfl).ae_le hrn)
+    ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le hrn)
   have hD := K.collinearDensity_ae_eq_mul μ r (quarkAmplitudeOfField ψ u)
     (K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX) hac
   filter_upwards [hD, ae_restrict_of_ae hrnInv, hreg] with z hDz hrnz hzreg

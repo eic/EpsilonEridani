@@ -33,9 +33,8 @@ for polynomial bases on bounded real intervals with constant weight `1`.
 
 The reciprocal pushforward of an absolutely continuous, σ-finite real measure has a density
 given by the reciprocal change of variables, using TauCeti's `map_withDensity_abs_deriv_mul`.
-`EpsilonEridani.Mathematics.MeasureTheory.Measure.AbsolutelyContinuous.map_inv` gives
-absolute continuity of the reciprocal pushforward with respect to Lebesgue measure.
-With `open EpsilonEridani.Mathematics`, it is available as `hac.map_inv` for `hac : ν ≪ volume`.
+`map_inv_absolutelyContinuous` gives absolute continuity of the reciprocal pushforward
+with respect to Lebesgue measure.
 For a measure concentrated on `[1, ∞)`, the formula restricts to `(0, 1]`.
 -/
 
@@ -68,8 +67,7 @@ theorem map_inv_eq_withDensity {ν : Measure ℝ} [SigmaFinite ν] (hac : ν ≪
     (congrArg (Measure.map (fun z : ℝ => z⁻¹)) hmap).symm
 
 /-- Inversion preserves absolute continuity with respect to Lebesgue measure. -/
-protected theorem Mathematics.MeasureTheory.Measure.AbsolutelyContinuous.map_inv
-    {ν : Measure ℝ} (hac : ν ≪ volume) :
+theorem map_inv_absolutelyContinuous {ν : Measure ℝ} (hac : ν ≪ volume) :
     ν.map (fun ω : ℝ => ω⁻¹) ≪ volume := by
   refine (hac.map measurable_inv).trans ?_
   rw [map_inv_eq_withDensity (ν := volume) Measure.AbsolutelyContinuous.rfl]
@@ -97,8 +95,7 @@ absolutely continuous with respect to Lebesgue measure on `(0, 1]`. -/
 theorem map_inv_absolutelyContinuous_of_ae_one_le {ν : Measure ℝ}
     (hac : ν ≪ volume) (hν : ∀ᵐ ω ∂ν, 1 ≤ ω) :
     ν.map (fun ω : ℝ => ω⁻¹) ≪ volume.restrict (Ioc (0 : ℝ) 1) := by
-  have h := (Mathematics.MeasureTheory.Measure.AbsolutelyContinuous.map_inv hac).restrict
-    (Ioc (0 : ℝ) 1)
+  have h := (map_inv_absolutelyContinuous hac).restrict (Ioc (0 : ℝ) 1)
   rwa [Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioc_map_inv_of_ae_one_le hν)] at h
 
 /-- A density defines a probability measure exactly when its lower integral is `1`. -/
