@@ -45,8 +45,9 @@ which inserts the field strength at every point of the link
 In momentum fraction the derivative becomes multiplication by `-i x`. The relation is stated for the
 correlators as tempered distributions, so no integrability of the profiles is needed beyond
 integrability against Schwartz functions, and it holds at `x = 0` without dividing by `x`. This step
-is `GPD.smulLeftCLM_quarkCorrelator_of_derivCLM_eq`. It uses only the distributional derivative of
-the profile, so it also applies to a profile that satisfies the position-space equation weakly.
+is `HigherTwist.smulLeftCLM_quarkCorrelator_gamma_inl_zero_of_derivCLM_eq`. It uses only the
+distributional derivative of the scalar profile, so it also applies to a profile that satisfies the
+position-space equation weakly.
 
 `EpsilonEridani.Particles.Parton.HigherTwist.EquationOfMotion` has the relations for `e`, `g_T` and
 `h_L` in which the transverse covariant derivative of the quark field is kept as a correlator of its
@@ -61,12 +62,13 @@ field strength is tied to the link by `TMD.GaugeLink.HasFieldStrengthAt`, for wh
 `g F^{+i} = -g F(n, e_i)`, because lowering the transverse index costs a sign in the metric
 `(+, -, -, -)`.
 
-Fields and links are covariant, up to a unitary colour rotation `τ c`, under the translations `c`
-with `n · c = 0`, among them those along `n` and the transverse directions: on the two external
+Fields and links are covariant, up to a unitary colour rotation `τ c`, under the translations `c` in
+the span of `n` and `e_i`, for each of the two transverse frame vectors `e_i`: on the two external
 states the field satisfies `ψ(z + c) T(c) = τ(c) ψ(z)`, and the link satisfies
 `𝒲[a + c, b + c] τ(c) = τ(c) 𝒲[a, b]`. With `τ = 1` this is strict translation covariance.
-This restricts the external link to backgrounds that are homogeneous on the planes of constant
-`n · z`, since `τ c` does not depend on position; the dependence on `n · z` is free. When the
+Together these translations generate all `c` with `n · c = 0`. This restricts the external link to
+backgrounds that are homogeneous on the planes of constant `n · z`, since `τ c` does not depend on
+position; the dependence on `n · z` is free. When the
 represented links and rotations commute with each other, as for `U(1)`, the link around every
 parallelogram in such a plane is then trivial and the three-parton term vanishes, so a nonzero term
 needs a non-commuting background, such as a constant non-abelian potential.
@@ -86,6 +88,8 @@ needs a non-commuting background, such as a constant non-abelian potential.
   covariant derivatives of the two fields along a direction `e` add up to the field-strength
   insertion integrated along the link, when the fields and the link are covariant, up to `τ`, under
   the translations in the span of `n` and `e`.
+* `HigherTwist.smulLeftCLM_quarkCorrelator_gamma_inl_zero_of_derivCLM_eq`: the relation in momentum
+  fraction for any scalar profile that satisfies the position-space equation as a distribution.
 * `HigherTwist.smulLeftCLM_quarkCorrelator_gamma_inl_zero`: **the equation-of-motion relation** for
   the scalar correlator, as an equality of tempered distributions. Its form tested against a
   Schwartz function is `HigherTwist.smulLeftCLM_quarkCorrelator_gamma_inl_zero_apply`.
@@ -256,6 +260,13 @@ theorem quarkGluonQuarkLinkIntegral_smul_fieldStrength (z : ℂ)
       z * quarkGluonQuarkLinkIntegral W ρ ψ f F n X v u s := by
   simp only [quarkGluonQuarkLinkIntegral_def, quarkGluonQuarkTrilocal_smul_fieldStrength,
     intervalIntegral.integral_const_mul, Finset.mul_sum]
+
+/-- The three-parton term vanishes for zero field strength. -/
+@[simp]
+theorem quarkGluonQuarkLinkIntegral_zero_fieldStrength (n : Lorentz.Vector)
+    (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) :
+    quarkGluonQuarkLinkIntegral W ρ ψ f 0 n X v u s = 0 := by
+  simpa using quarkGluonQuarkLinkIntegral_smul_fieldStrength W ρ ψ f 0 0 n X v u s
 
 /-- The three-parton term is additive in the field strength when both integrands are integrable
 along the link. -/
@@ -510,11 +521,12 @@ private theorem transverseDirac_add_conj_eq_neg_linkIntegral [CompleteSpace C]
     {F : Lorentz.Vector → Fin 2 → C →L[ℂ] C} {e : Fin 2 → Lorentz.Vector} {s : ℝ}
     {Dv Du : Lorentz.Vector →ₗ[ℝ] QuarkSpinor C}
     (he : ∀ i, e i ∈ L.transverse) (hee : ∀ i j, ⟪e i, e j⟫ₘ = if i = j then -1 else 0)
-    (hbra : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 →
+    (hbra : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i},
       ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ c (ψ f z v.val ℓ))
-    (hket : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 →
+    (hket : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i},
       ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ c (ψ f z u.val ℓ))
-    (hW : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 → ∀ a b x, ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x))
+    (hW : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i}, ∀ a b x,
+      ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x))
     (hF : ∀ i, W.HasFieldStrengthAt ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ)
       L.nMinus (e i) (-F 0 i) 0)
     (hDv : ∀ w ∈ L.transverse, ∀ ℓ,
@@ -527,14 +539,9 @@ private theorem transverseDirac_add_conj_eq_neg_linkIntegral [CompleteSpace C]
           u.val v.val) =
       -quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap) L.nMinus
         (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i)) v.val u.val s := by
-  have hen (i : Fin 2) {c : Lorentz.Vector} (hc : c ∈ Submodule.span ℝ {L.nMinus, e i}) :
-      ⟪L.nMinus, c⟫ₘ = 0 := by
-    obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.1 hc
-    simp [(L.mem_transverse_iff.1 (he i)).1]
   have hT (i : Fin 2) := quarkBilocalCovariantDeriv_add_conj_eq_I_mul_integral v u (s := s)
-    (vectorSpinInsertion L.nMinus * gammaMatrix (e i)) (fun c hc => hbra c (hen i hc))
-    (fun c hc => hket c (hen i hc)) (fun c hc => hW c (hen i hc)) (hF i) (hDv _ (he i))
-    (hDu _ (he i))
+    (vectorSpinInsertion L.nMinus * gammaMatrix (e i)) (hbra i) (hket i) (hW i) (hF i)
+    (hDv _ (he i)) (hDu _ (he i))
   have hX (i : Fin 2) : gamma (Sum.inl 0) * (gammaMatrix (e i) * gammaMatrix L.nMinus) =
       (-1 : ℂ) • (vectorSpinInsertion L.nMinus * gammaMatrix (e i)) := by
     rw [neg_one_smul, ← vectorSpinInsertion_mul_gammaMatrix_eq_neg_of_minkowskiProduct_eq_zero
@@ -556,17 +563,18 @@ private theorem transverseDirac_add_conj_eq_neg_linkIntegral [CompleteSpace C]
 /-- **The equation of motion of the scalar bilocal in position space.** Between states of equal
 momentum, the derivative of `⟨v| ψ‾(0) 𝒲 ψ(s n) |u⟩` along the link is `-i m` times the vector
 bilocal plus `i/2` times the three-parton term. The field and the link are covariant under the
-translations `c` with `n · c = 0`, up to a unitary colour rotation `τ`, the field satisfies the
-Dirac equation at the origin on both states, `F 0 i` is the field strength `g F^{+i}` of the link at
-the origin, and `e` is an orthonormal frame of the transverse plane. -/
+translations in the span of `n` and `e i`, for each `i`, up to a unitary colour rotation `τ`, the
+field satisfies the Dirac equation at the origin on both states, `F 0 i` is the field strength
+`g F^{+i}` of the link at the origin, and `e` is an orthonormal frame of the transverse plane. -/
 theorem hasDerivAt_quarkBilocal_gamma_inl_zero [CompleteSpace C] {m : ℝ}
     {F : Lorentz.Vector → Fin 2 → C →L[ℂ] C} {e : Fin 2 → Lorentz.Vector}
     (he : ∀ i, e i ∈ L.transverse) (hee : ∀ i j, ⟪e i, e j⟫ₘ = if i = j then -1 else 0)
-    (hbra : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 →
+    (hbra : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i},
       ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ c (ψ f z v.val ℓ))
-    (hket : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 →
+    (hket : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i},
       ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ c (ψ f z u.val ℓ))
-    (hW : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 → ∀ a b x, ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x))
+    (hW : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i}, ∀ a b x,
+      ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x))
     (hF : ∀ i, W.HasFieldStrengthAt ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ)
       L.nMinus (e i) (-F 0 i) 0)
     (hv : SatisfiesDiracEquationAt W ρ m (fun z => ψ f z v.val) 0)
@@ -578,12 +586,13 @@ theorem hasDerivAt_quarkBilocal_gamma_inl_zero [CompleteSpace C] {m : ℝ}
         Complex.I / 2 * quarkGluonQuarkLinkIntegral W ρ ψ f (fun z i => (F z i).toLinearMap)
           L.nMinus (fun i => vectorSpinInsertion L.nMinus * gammaMatrix (e i))
             v.val u.val s) s := by
-  have hsn (t : ℝ) : ⟪L.nMinus, t • L.nMinus⟫ₘ = 0 := by simp
+  have hsn (t : ℝ) : t • L.nMinus ∈ Submodule.span ℝ {L.nMinus, e 0} :=
+    Submodule.smul_mem _ t (Submodule.subset_span (by simp))
   have hs0 : s • L.nMinus + -s • L.nMinus = 0 := by module
   have hus : SatisfiesDiracEquationAt W ρ m (fun z => ψ f z u.val) (s • L.nMinus) := by
     simpa only [zero_add] using hu.translate_of_momentumEigenstate (c := s • L.nMinus)
       (continuousLinearMapOfClassMonoidHom (R := ℂ) (τ (s • L.nMinus)))
-      (by simpa using hket _ (hsn s)) (by simpa using hW _ (hsn s))
+      (by simpa using hket 0 _ (hsn s)) (by simpa using hW 0 _ (hsn s))
   obtain ⟨Du, hDu, -⟩ := satisfiesDiracEquationAt_iff.1 hus
   obtain ⟨Dv, hDv, -⟩ := satisfiesDiracEquationAt_iff.1 hv
   -- The Dirac equation on the ket field differentiates the bilocal of `γ⁰ P₋`.
@@ -599,8 +608,8 @@ theorem hasDerivAt_quarkBilocal_gamma_inl_zero [CompleteSpace C] {m : ℝ}
         f (s • L.nMinus) (s • L.nMinus + -r • L.nMinus) u.val v.val) := by
     rw [← GPD.quarkBilocal_swap, L.chiralAdjoint_gamma_inl_zero_mul_badProjector,
       ← GPD.quarkBilocal_add_add W ρ ψ _ f v u (τ ((s - r) • L.nMinus)).toLinearIsometry 0
-        (r • L.nMinus) ((s - r) • L.nMinus) (hW _ (hsn _) _ _) (hbra _ (hsn _) _)
-        (hket _ (hsn _) _)]
+        (r • L.nMinus) ((s - r) • L.nMinus) (hW 0 _ (hsn _) _ _)
+        (hbra 0 _ (hsn _) _) (hket 0 _ (hsn _) _)]
     congr 1 <;> module
   have hD := transverseDirac_add_conj_eq_neg_linkIntegral v u he hee hbra hket hW hF
     (fun w _ => hDv w) fun w _ => hDu w
@@ -616,6 +625,29 @@ theorem hasDerivAt_quarkBilocal_gamma_inl_zero [CompleteSpace C] {m : ℝ}
   · simp only [zero_add, Function.comp_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
       ← hgood, ← GPD.quarkBilocal_add_spin, ← mul_add, L.badProjector_add_goodProjector, mul_one]
 
+/-- **The scalar equation-of-motion relation for weak profiles.** If the representative `DS` of the
+scalar profile satisfies the position-space equation of motion `DS' = -i m DV + (i/2) DG` in the
+sense of distributions, then the scalar correlator times `x` is `m` times the vector correlator
+minus half the transform of `DG`. The profiles need not be differentiable, `DG` need not be a
+function, and the two momenta may differ. -/
+theorem smulLeftCLM_quarkCorrelator_gamma_inl_zero_of_derivCLM_eq {M m : ℝ}
+    (K : GPD.OffForwardKinematics 3 M) (v : MomentumEigenstate T K.pPrime)
+    (u : MomentumEigenstate T K.p) {DS DV DG : 𝓢'(ℝ, ℂ)}
+    (hS : IsRepresentedBy DS (GPD.quarkLightConeProfile W ρ ψ (gamma (Sum.inl 0)) f K v u))
+    (hV : IsRepresentedBy DV (GPD.quarkLightConeProfile W ρ ψ
+      (vectorSpinInsertion K.normalizedLightConeDirection) f K v u))
+    (h : TemperedDistribution.derivCLM ℂ DS = -(Complex.I * m) • DV + (Complex.I / 2) • DG) :
+    TemperedDistribution.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ))
+        (GPD.quarkCorrelator W ρ ψ (gamma (Sum.inl 0)) f K v u DS hS) =
+      (m : ℂ) • GPD.quarkCorrelator W ρ ψ (vectorSpinInsertion K.normalizedLightConeDirection)
+          f K v u DV hV -
+        (2 : ℂ)⁻¹ • temperedMomentumFractionFourier DG := by
+  rw [GPD.smulLeftCLM_quarkCorrelator_of_derivCLM_eq W ρ ψ _ f K v u hS hV h]
+  ext φ
+  simp only [add_apply, sub_apply, smul_apply, smul_eq_mul]
+  linear_combination ((2 : ℂ)⁻¹ * temperedMomentumFractionFourier DG φ -
+    m * GPD.quarkCorrelator W ρ ψ _ f K v u DV hV φ) * Complex.I_mul_I
+
 section Forward
 
 variable [CompleteSpace C] {M m : ℝ} (K : GPD.OffForwardKinematics 3 M) (hK : K.pPrime = K.p)
@@ -623,11 +655,12 @@ variable [CompleteSpace C] {M m : ℝ} (K : GPD.OffForwardKinematics 3 M) (hK : 
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
   {F : Lorentz.Vector → Fin 2 → C →L[ℂ] C} {e : Fin 2 → Lorentz.Vector}
   (he : ∀ i, e i ∈ L.transverse) (hee : ∀ i j, ⟪e i, e j⟫ₘ = if i = j then -1 else 0)
-  (hbra : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 →
+  (hbra : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i},
     ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ c (ψ f z v.val ℓ))
-  (hket : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 →
+  (hket : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i},
     ∀ z ℓ, ψ f (z + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ c (ψ f z u.val ℓ))
-  (hW : ∀ c, ⟪L.nMinus, c⟫ₘ = 0 → ∀ a b x, ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x))
+  (hW : ∀ i, ∀ c ∈ Submodule.span ℝ {L.nMinus, e i}, ∀ a b x,
+    ρ (W (a + c) (b + c)) (τ c x) = τ c (ρ (W a b) x))
   (hF : ∀ i, W.HasFieldStrengthAt ((continuousLinearMapOfClassMonoidHom (R := ℂ)).comp ρ)
     L.nMinus (e i) (-F 0 i) 0)
   (hv : SatisfiesDiracEquationAt W ρ m (fun z => ψ f z v.val) 0)
@@ -648,10 +681,11 @@ theorem hasDerivAt_quarkLightConeProfile_gamma_inl_zero (s : ℝ) :
               v.val u.val s) s := by
   have hprof (X : Module.End ℂ Dirac) (s : ℝ) : GPD.quarkLightConeProfile W ρ ψ X f K v u s =
       GPD.quarkBilocal W ρ ψ X f 0 (s • L.nMinus) v.val u.val := by
-    have hc (t : ℝ) : ⟪L.nMinus, t • K.normalizedLightConeDirection⟫ₘ = 0 := by simp [← hL]
+    have hc (t : ℝ) : t • K.normalizedLightConeDirection ∈ Submodule.span ℝ {L.nMinus, e 0} :=
+      Submodule.smul_mem _ t (Submodule.subset_span (by simp [hL]))
     rw [hL, GPD.quarkLightConeProfile_eq_exp_mul_quarkBilocal W ρ ψ X f K v u
       (fun t => (τ (t • K.normalizedLightConeDirection)).toLinearIsometry)
-      (fun t => hW _ (hc t)) (fun t => hbra _ (hc t)) (fun t => hket _ (hc t)),
+      (fun t => hW 0 _ (hc t)) (fun t => hbra 0 _ (hc t)) (fun t => hket 0 _ (hc t)),
       K.skewness_eq_zero_of_p_eq_pPrime hK.symm]
     simp
   rw [funext (hprof _), hprof, ← hL]
@@ -667,11 +701,11 @@ scalar correlator times `x` is the quark mass times the vector correlator, minus
 insertions `/n /e_i`.
 
 The light-cone basis `L` is chosen with `n = L.nMinus` equal to the normalized direction `n̂`,
-`P · n̂ = 1`, of the kinematics `K`. The field and the link are covariant under the translations `c`
-with `n · c = 0`, up to a unitary colour rotation `τ`, the field satisfies the Dirac equation at the
-origin on both states, `F 0 i` is the field strength `g F^{+i}` of the link at the origin, and `e`
-is an orthonormal frame of the transverse plane. The scalar profile, the vector profile and the
-three-parton term have tempered representatives `DS`, `DV` and `DG`. -/
+`P · n̂ = 1`, of the kinematics `K`. The field and the link are covariant under the translations in
+the span of `n` and `e i`, for each `i`, up to a unitary colour rotation `τ`. The field satisfies
+the Dirac equation at the origin on both states, `F 0 i` is the field strength `g F^{+i}` of the
+link at the origin, and `e` is an orthonormal frame of the transverse plane. The scalar profile, the
+vector profile and the three-parton term have tempered representatives `DS`, `DV` and `DG`. -/
 theorem smulLeftCLM_quarkCorrelator_gamma_inl_zero {DS DV DG : 𝓢'(ℝ, ℂ)}
     (hS : IsRepresentedBy DS (GPD.quarkLightConeProfile W ρ ψ (gamma (Sum.inl 0)) f K v u))
     (hV : IsRepresentedBy DV (GPD.quarkLightConeProfile W ρ ψ
@@ -685,14 +719,10 @@ theorem smulLeftCLM_quarkCorrelator_gamma_inl_zero {DS DV DG : 𝓢'(ℝ, ℂ)}
           f K v u DV hV -
         (2 : ℂ)⁻¹ • temperedMomentumFractionFourier DG := by
   have hVG := (hV.const_smul (-(Complex.I * m))).add (hG.const_smul (Complex.I / 2))
-  rw [GPD.smulLeftCLM_quarkCorrelator_of_derivCLM_eq W ρ ψ _ f K v u hS hV
+  exact smulLeftCLM_quarkCorrelator_gamma_inl_zero_of_derivCLM_eq K v u hS hV
     ((hS.derivCLM
       (hasDerivAt_quarkLightConeProfile_gamma_inl_zero K hK hL v u he hee hbra hket hW hF hv hu)
-      hVG.integrable_smul).unique hVG)]
-  ext φ
-  simp only [add_apply, sub_apply, smul_apply, smul_eq_mul]
-  linear_combination ((2 : ℂ)⁻¹ * temperedMomentumFractionFourier DG φ -
-    m * GPD.quarkCorrelator W ρ ψ _ f K v u DV hV φ) * Complex.I_mul_I
+      hVG.integrable_smul).unique hVG)
 
 /-- The equation-of-motion relation `smulLeftCLM_quarkCorrelator_gamma_inl_zero` tested against a
 Schwartz function `φ`. The three-parton term is only assumed to be integrable against Schwartz
