@@ -259,6 +259,11 @@ theorem spatialNorm_def (p : V) :
     F.spatialNorm p = Real.sqrt (-g (F.spatialPart p) (F.spatialPart p)) :=
   (rfl)
 
+/-- The square of the spatial norm is the negated self-pairing when that pairing is nonpositive. -/
+theorem spatialNorm_sq {p : V} (hp : g (F.spatialPart p) (F.spatialPart p) ≤ 0) :
+    F.spatialNorm p ^ 2 = -g (F.spatialPart p) (F.spatialPart p) := by
+  rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 hp)]
+
 @[simp]
 theorem spatialNorm_nonneg (p : V) : 0 ≤ F.spatialNorm p := by
   rw [spatialNorm_def]
@@ -433,30 +438,47 @@ theorem abs_apply_spatialPart_le (hg : g.IsSymm)
   rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a))]
   exact Real.abs_le_sqrt h
 
+/-- For a symmetric `g` nonpositive on spatial momenta, multiplying the opening-angle cosine
+by the product of the spatial norms recovers the negated spatial pairing, including at zero norm. -/
+theorem cosAngle_mul_spatialNorm_mul_spatialNorm (hg : g.IsSymm)
+    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (a b : V) :
+    F.cosAngle a b * (F.spatialNorm a * F.spatialNorm b) =
+      -g (F.spatialPart a) (F.spatialPart b) := by
+  by_cases h : F.spatialNorm a * F.spatialNorm b = 0
+  · have hab := F.abs_apply_spatialPart_le hg hs a b
+    rw [h, abs_nonpos_iff] at hab
+    simp [h, hab]
+  rw [cosAngle_def, div_mul_cancel₀ _ h]
+
 /-- The spatial momentum magnitude satisfies the triangle inequality for a symmetric form
 that is nonpositive on spatial momenta. -/
 theorem spatialNorm_add_le (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
     F.spatialNorm (a + b) ≤ F.spatialNorm a + F.spatialNorm b := by
-  have ha : F.spatialNorm a ^ 2 = -g (F.spatialPart a) (F.spatialPart a) := by
-    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 (hs a))]
-  have hb : F.spatialNorm b ^ 2 = -g (F.spatialPart b) (F.spatialPart b) := by
-    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 (hs b))]
+  have ha := F.spatialNorm_sq (hs a)
+  have hb := F.spatialNorm_sq (hs b)
   have hab := (abs_le.1 (F.abs_apply_spatialPart_le hg hs a b)).1
   rw [spatialNorm_def, Real.sqrt_le_left (add_nonneg (F.spatialNorm_nonneg a)
     (F.spatialNorm_nonneg b))]
   simp only [map_add, LinearMap.add_apply, hg.eq (F.spatialPart b) (F.spatialPart a)]
   nlinarith
 
-/-- A sum with nonzero spatial norm has a summand with nonzero spatial norm. -/
-theorem exists_mem_spatialNorm_ne_zero_of_sum_ne_zero (hg : g.IsSymm)
+/-- For a symmetric `g` nonpositive on spatial momenta, the spatial norm of a multiset sum
+is at most the sum of the spatial norms. -/
+theorem spatialNorm_sum_le (hg : g.IsSymm)
+    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (s : Multiset V) :
+    F.spatialNorm s.sum ≤ (s.map F.spatialNorm).sum :=
+  Multiset.le_sum_of_subadditive F.spatialNorm (by simp) (F.spatialNorm_add_le hg hs) s
+
+/-- For a symmetric `g` nonpositive on spatial momenta, a sum with nonzero spatial norm
+has a summand with nonzero spatial norm. -/
+theorem exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg : g.IsSymm)
     (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) {s : Multiset V}
     (h : F.spatialNorm s.sum ≠ 0) : ∃ p ∈ s, F.spatialNorm p ≠ 0 := by
   by_contra! hz
   have hsum : (s.map F.spatialNorm).sum = 0 :=
     Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 hz)
-  have hle := Multiset.le_sum_of_subadditive F.spatialNorm (by simp)
-    (F.spatialNorm_add_le hg hs) s
+  have hle := F.spatialNorm_sum_le hg hs s
   rw [hsum] at hle
   exact h (hle.antisymm (F.spatialNorm_nonneg _))
 
