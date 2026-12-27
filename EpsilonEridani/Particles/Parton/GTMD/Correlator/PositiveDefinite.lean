@@ -139,6 +139,18 @@ theorem IsNullPlaneCovariant.pathLink_map_add (h : IsNullPlaneCovariant W ρ ψ 
         LinearIsometryEquiv.coe_mul, Function.comp_apply] at ih ⊢
       rw [ih, h.link_add]
 
+/-- A point of the null plane is the midpoint of an interval ending there plus half the
+separation. -/
+private theorem ofLightFront_eq_half_sub_add_midpoint (a b : ℝ × Transverse) :
+    ofLightFront 0 b.1 b.2 = ofLightFront 0 ((b - a).1 / 2) ((2 : ℝ)⁻¹ • (b - a).2) +
+      ofLightFront 0 ((2⁻¹ : ℝ) • (a + b)).1 ((2⁻¹ : ℝ) • (a + b)).2 := by
+  simp only [← ofLightFront_add, Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd,
+    Prod.fst_add, Prod.snd_add, smul_eq_mul]
+  congr 1
+  · simp
+  · ring
+  · module
+
 /-- **Translation invariance of the forward bilocal.** Between states of equal momentum, the
 bilocal with the fields at the points `a` and `b` of the null plane is the light-front profile at
 the separation `b - a`. -/
@@ -157,22 +169,14 @@ theorem IsNullPlaneCovariant.quarkBilocalOfLinkPath_eq (h : IsNullPlaneCovariant
   have hfield (w : MomentumEigenstate T p) (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
       e • ψ f (x + N c) w.val ℓ = τ c (ψ f x w.val ℓ) := by
     rw [← h.field_add, w.property, map_smul, LinearMap.smul_apply]
+  have hb : ofLightFront 0 b.1 b.2 = _ + N c := ofLightFront_eq_half_sub_add_midpoint a b
   have ha : ofLightFront 0 a.1 a.2 =
       ofLightFront 0 (-((b - a).1 / 2)) (-((2 : ℝ)⁻¹ • (b - a).2)) + N c := by
-    simp only [N, c, ← ofLightFront_add, Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd,
-      Prod.fst_add, Prod.snd_add, smul_eq_mul]
-    congr 1
-    · simp
-    · ring
-    · module
-  have hb : ofLightFront 0 b.1 b.2 =
-      ofLightFront 0 ((b - a).1 / 2) ((2 : ℝ)⁻¹ • (b - a).2) + N c := by
-    simp only [N, c, ← ofLightFront_add, Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd,
-      Prod.fst_add, Prod.snd_add, smul_eq_mul]
-    congr 1
-    · simp
-    · ring
-    · module
+    convert ofLightFront_eq_half_sub_add_midpoint b a using 3
+    · rw [← neg_sub b a, Prod.fst_neg, neg_div]
+    · rw [← neg_sub b a, Prod.snd_neg]
+      module
+    · simp only [c, add_comm a b]
   rw [quarkLightFrontProfile_def, quarkBilocalOfLinkPath_eq_sum, quarkBilocalOfLinkPath_eq_sum,
     ha, hb, ← TMD.LinkPath.map_add_right_cutoffPath]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => congrArg _ ?_
@@ -188,17 +192,15 @@ local notation "E[" i "," j "]" =>
 variable {ι : Type*} {L : TMD.LinkPath} {v : ι → MomentumEigenstate T p}
   {F : ℝ × Transverse → Matrix (ι × Fin 4) (ι × Fin 4) ℂ}
 
-private theorem star_dotProduct_mulVec_eq_sum {κ : Type*} [Fintype κ] (M : Matrix κ κ ℂ)
-    (x : κ → ℂ) : star x ⬝ᵥ M *ᵥ x = ∑ a, ∑ b, conj (x a) * x b * M a b := by
-  simp only [dotProduct, Matrix.mulVec, Pi.star_apply, RCLike.star_def, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
-
 /-- **The forward correlator is positive definite on the translation group of the null plane.** Let
-`F z` be the limit, as the legs of the gauge link are taken to light-cone infinity, of the matrix of
-light-front profiles at separation `z`, with row index the hadron state and Dirac index of the bra
-and column index those of the ket. Then each quadratic form of `F` is a positive-definite function
-of `z = (z⁻, z_T)`. Its restriction to `z⁻ = 0` is positive definite on the transverse translation
-group, by `TauCeti.IsPositiveDefiniteSub.comp_addMonoidHom`. -/
+the link and the quark field be covariant under the null-plane translations
+(`IsNullPlaneCovariant`), let the link be asymptotically flat along `L`
+(`TMD.LinkPath.IsAsymptoticallyFlat`), and let `F z` be the limit, as the legs of the gauge link are
+taken to light-cone infinity, of the matrix of light-front profiles at separation `z`, with row
+index the hadron state and Dirac index of the bra and column index those of the ket. Then each
+quadratic form of `F` is a positive-definite function of `z = (z⁻, z_T)`. Its restriction to `z⁻ =
+0` is positive definite on the transverse translation group, by
+`TauCeti.IsPositiveDefiniteSub.comp_addMonoidHom`. -/
 theorem isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile [Fintype ι]
     (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
@@ -222,16 +224,15 @@ theorem isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile [Fintype ι]
   refine hflat.sum_nonneg (fun i => ⟨z i, rfl⟩) ξ (K := fun i j => c j * conj (c i) *
     (star x ⬝ᵥ F (z j - z i) *ᵥ x)) fun i j => ?_
   have hinner (Λ : ℝ) : ⟪ξ i, ρ (W.pathLink (L.cutoffPath (ofLightFront 0 1 0) Λ (N (z i))
-      (N (z j)))) (ξ j)⟫_ℂ = c j * conj (c i) * ∑ a, ∑ b, conj (x a) * x b *
-        quarkLightFrontProfile W ρ ψ E[a.2,b.2] f L Λ (v a.1) (v b.1) (z j - z i) := by
+      (N (z j)))) (ξ j)⟫_ℂ = c j * conj (c i) * ∑ b, ∑ a, star x a *
+        quarkLightFrontProfile W ρ ψ E[a.2,b.2] f L Λ (v a.1) (v b.1) (z j - z i) * x b := by
     simp only [ξ, map_smul, map_sum, inner_smul_left, inner_smul_right, sum_inner, inner_sum,
-      hentry, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+      hentry, Finset.mul_sum, Pi.star_apply, RCLike.star_def]
+    exact Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => by ring
   simp only [N] at hinner
-  simp only [hinner, star_dotProduct_mulVec_eq_sum]
-  exact (tendsto_finsetSum _ fun a _ => tendsto_finsetSum _ fun b _ =>
-    (hF a b _).const_mul _).const_mul _
+  simp only [hinner, Matrix.dot_mulVec_eq_sum_sum]
+  exact (tendsto_finsetSum _ fun b _ => tendsto_finsetSum _ fun a _ =>
+    ((hF a b _).const_mul _).mul_const _).const_mul _
 
 /-! ### Positivity in momentum space -/
 
@@ -288,9 +289,11 @@ theorem tendsto_lightFrontFourier (a b : ι × Fin 4) (kPlus : ℝ) (kT : Transv
   filter_upwards [hΛ a b] with z hz
   rwa [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
 
-/-- **Positivity in momentum space.** The Fourier transform of the limiting profiles, at every plus
-momentum and transverse momentum of the parton, is a positive-semidefinite matrix in the pairs of a
-hadron state and a Dirac index. -/
+/-- **Positivity in momentum space.** Let the link and the quark field be covariant under the
+null-plane translations (`IsNullPlaneCovariant`), and let the link be asymptotically flat along `L`
+(`TMD.LinkPath.IsAsymptoticallyFlat`). Then the Fourier transform of the limiting profiles, at every
+plus momentum and transverse momentum of the parton, is a positive-semidefinite matrix in the pairs
+of a hadron state and a Dirac index. -/
 theorem posSemidef_lightFrontFourier [Finite ι] (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
       (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) (kPlus : ℝ) (kT : Transverse) :
@@ -299,15 +302,16 @@ theorem posSemidef_lightFrontFourier [Finite ι] (hcov : IsNullPlaneCovariant W 
   rw [Matrix.posSemidef_iff_dotProduct_mulVec_of_complex]
   intro x
   have hpd := isPositiveDefiniteSub_of_tendsto_quarkLightFrontProfile hcov hflat h.tendsto x
-  simp only [star_dotProduct_mulVec_eq_sum] at hpd
-  have hc := hpd.continuous_of_continuousAt_zero (tendsto_finsetSum _ fun a _ =>
-    tendsto_finsetSum _ fun b _ => (h.continuousAt_zero a b).const_mul _)
+  simp only [Matrix.dot_mulVec_eq_sum_sum, mul_right_comm _ (F _ _ _)] at hpd
+  have hc := hpd.continuous_of_continuousAt_zero (tendsto_finsetSum _ fun b _ =>
+    tendsto_finsetSum _ fun a _ => (h.continuousAt_zero a b).const_mul _)
   have hnonneg := lightFrontFourier_nonneg hc hpd kPlus kT
-  rw [lightFrontFourier_finsetSum _ _ _ _ fun a _ => integrable_finsetSum _ fun b _ =>
+  rw [lightFrontFourier_finsetSum _ _ _ _ fun b _ => integrable_finsetSum _ fun a _ =>
     (h.integrable_limit a b).const_mul _] at hnonneg
-  simp only [lightFrontFourier_finsetSum _ _ _ _ fun b _ => (h.integrable_limit _ b).const_mul _,
+  simp only [lightFrontFourier_finsetSum _ _ _ _ fun a _ => (h.integrable_limit a _).const_mul _,
     lightFrontFourier_const_mul] at hnonneg
-  simpa only [star_dotProduct_mulVec_eq_sum, Matrix.of_apply] using hnonneg
+  simpa only [Matrix.dot_mulVec_eq_sum_sum, Matrix.of_apply,
+    mul_right_comm _ (lightFrontFourier _ _ _)] using hnonneg
 
 /-- The correlator with any spin insertion `A` converges as the cutoff is removed. -/
 theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (x : ℝ)
@@ -323,11 +327,13 @@ theorem tendsto_regularQuarkCorrelator (A : Module.End ℂ Dirac) (α β : ι) (
   exact (tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
     (h.tendsto_lightFrontFourier (α, i) (β, j) _ kT).const_mul _).const_mul _
 
-/-- **The forward quark spin matrix at light-cone infinity is positive semidefinite.** The limit
-`Φ` as `Λ → ∞` of the spin matrices `GTMD.regularQuarkSpinMatrix` between the states `v α` and
-`v β`, as a matrix in the pairs of a hadron state and a Dirac index, is positive semidefinite. The
-spin matrix has its ket index first, so the entry of `Φ` in row `(α, i)` and column `(β, j)` is its
-entry `(j, i)`. -/
+/-- **The forward quark spin matrix at light-cone infinity is positive semidefinite.** Let the link
+and the quark field be covariant under the null-plane translations (`IsNullPlaneCovariant`), and let
+the link be asymptotically flat along `L` (`TMD.LinkPath.IsAsymptoticallyFlat`). Then the limit `Φ`
+as `Λ → ∞` of the spin matrices `GTMD.regularQuarkSpinMatrix` between the states `v α` and `v β`, as
+a matrix in the pairs of a hadron state and a Dirac index, is positive semidefinite. The spin matrix
+has its ket index first, so the entry of `Φ` in row `(α, i)` and column `(β, j)` is its entry `(j,
+i)`. -/
 theorem posSemidef_of_tendsto_regularQuarkSpinMatrix [Finite ι]
     (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
     (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)

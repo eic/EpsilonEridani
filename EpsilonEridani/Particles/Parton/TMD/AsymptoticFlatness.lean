@@ -40,11 +40,12 @@ different from the straight link. At a finite cutoff no such factorization is av
 
 * `TMD.LinkPath.IsAsymptoticallyFlat.sum_nonneg`: the limits of the matrix elements
   `⟪ξ i, W(a i → a j) ξ j⟫` have a non-negative sum.
-* `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable`: the limit of the link along
-  the future-pointing staple for a separable abelian potential in axial gauge that converges at
-  light-cone infinity.
-* `TMD.LinkPath.isAsymptoticallyFlat_stapleFuture_ofSeparable`: such a potential is asymptotically
-  flat for the future-pointing staple.
+* `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable`,
+  `TMD.LinkPath.tendsto_pathLink_cutoffPath_staplePast_ofSeparable`: the limits of the staple links
+  of a separable abelian potential in axial gauge that converges at light-cone infinity.
+* `TMD.LinkPath.isAsymptoticallyFlat_stapleFuture_ofSeparable`,
+  `TMD.LinkPath.isAsymptoticallyFlat_staplePast_ofSeparable`: such a potential is asymptotically
+  flat for the staples.
 
 ## References
 
@@ -123,42 +124,80 @@ theorem IsAsymptoticallyFlat.sum_nonneg (h : L.IsAsymptoticallyFlat W ρ n s) {�
   rw [inner_self_eq_norm_sq_to_K]
   positivity
 
-/-- **The staple link of a convergent separable potential.** Let `Ψ` be an antiderivative of `φ`,
-let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link of the abelian potential
-`A(z) · w = φ (f z) * g w` along the future-pointing staple from `a` to `b` tends to the phase
-`exp(-i ℓ g (b - a))` as the cutoff of the legs is removed. -/
-theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable {φ Ψ : ℝ → ℝ} {ℓ : ℝ}
-    (hΨ : ∀ t, HasDerivAt Ψ (φ t) t) (hφ : Tendsto φ atTop (𝓝 ℓ)) {f g : Module.Dual ℝ V}
-    (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
-    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
-      (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+section OfSeparable
+
+variable {φ Ψ : ℝ → ℝ} {ℓ : ℝ} {f g : Module.Dual ℝ V}
+
+/-- The link of a separable potential along a staple with legs `c • n` is the phase of a value of
+`φ` between the light-cone positions of the ends of the rung. -/
+private theorem exists_pathLink_staplePath_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hgn : g n = 0) (c : ℝ) (a b : V) :
+    ∃ t ∈ Set.uIcc (f a + c * f n) (f b + c * f n),
+      (GaugeLink.ofSeparable φ Ψ f g).pathLink (staplePath (c • n) (b - a) a b) =
+        Circle.exp (-(g (b - a) * φ t)) := by
   -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
-  have hslope (x y : ℝ) (hxy : x ≠ y) : ∃ t, min x y ≤ t ∧ (Ψ y - Ψ x) / (y - x) = φ t := by
+  have hslope (x y : ℝ) (hxy : x ≠ y) : ∃ t ∈ Set.uIcc x y, (Ψ y - Ψ x) / (y - x) = φ t := by
     wlog h : x < y generalizing x y
     · obtain ⟨t, ht, he⟩ := this y x hxy.symm (hxy.lt_or_gt.resolve_left h)
-      exact ⟨t, min_comm x y ▸ ht, by rw [← he, ← neg_sub, ← neg_sub x, neg_div_neg_eq]⟩
+      exact ⟨t, Set.uIcc_comm x y ▸ ht, by rw [← he, ← neg_sub, ← neg_sub x, neg_div_neg_eq]⟩
     obtain ⟨t, ht, he⟩ := exists_hasDerivAt_eq_slope Ψ φ h
       (fun t _ => (hΨ t).continuousAt.continuousWithinAt) fun t _ => hΨ t
-    exact ⟨t, (min_le_left _ _).trans ht.1.le, he.symm⟩
-  have hrung (Λ : ℝ) : ∃ t, min (f a) (f b) + Λ * f n ≤ t ∧
-      (GaugeLink.ofSeparable φ Ψ f g).pathLink (stapleFuture.cutoffPath n Λ a b) =
-        Circle.exp (-(g (b - a) * φ t)) := by
-    have hfa : f (a + Λ • n) = f a + Λ * f n := by simp
-    have hfb : f (a + Λ • n + (b - a)) = f b + Λ * f n := by simp; ring
-    rw [cutoffPath_stapleFuture, GaugeLink.pathLink_staplePath_eq_transverseLink_of_legs_eq_one,
-      GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left,
-      ← min_add_add_right]
-    · split_ifs with h
-      · exact ⟨_, min_le_left _ _, rfl⟩
-      · obtain ⟨t, ht, he⟩ := hslope _ _ h
-        exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
-    · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
-    · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
-  choose t ht he using hrung
-  have htop : Tendsto t atTop atTop := tendsto_atTop_mono ht
-    (tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hfn))
-  simp only [he]
+    exact ⟨t, Set.Icc_subset_uIcc (Set.Ioo_subset_Icc_self ht), he.symm⟩
+  have hfa : f (a + c • n) = f a + c * f n := by simp
+  have hfb : f (a + c • n + (b - a)) = f b + c * f n := by simp; ring
+  rw [GaugeLink.pathLink_staplePath_eq_transverseLink_of_legs_eq_one, GaugeLink.transverseLink_def,
+    GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left]
+  · split_ifs with h
+    · exact ⟨_, Set.left_mem_uIcc, rfl⟩
+    · obtain ⟨t, ht, he⟩ := hslope _ _ h
+      exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
+  · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
+  · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
+
+/-- **The future-pointing staple link of a convergent separable potential.** Let `Ψ` be an
+antiderivative of `φ`, let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link
+of the abelian potential `A(z) · w = φ (f z) * g w` along the future-pointing staple from `a` to `b`
+tends to the phase `exp(-i ℓ g (b - a))` as the cutoff of the legs is removed. -/
+theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atTop (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
+    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
+      (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn Λ a b
+  have htop : Tendsto t atTop atTop := by
+    refine tendsto_atTop_mono (fun Λ => ?_) (tendsto_atTop_add_const_left _ (min (f a) (f b))
+      (tendsto_id.atTop_mul_const hfn))
+    rw [id_eq, ← min_add_add_right]
+    exact (ht Λ).1
+  simp only [cutoffPath_stapleFuture, he]
   exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp htop).const_mul _).neg
+
+/-- **The past-pointing staple link of a convergent separable potential.** The limit of `φ` at `-∞`
+takes the place of the limit at `+∞` for the future-pointing staple. -/
+theorem tendsto_pathLink_cutoffPath_staplePast_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atBot (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
+    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
+      (staplePast.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  choose t ht he using fun Λ : ℝ => exists_pathLink_staplePath_ofSeparable (f := f) hΨ hgn (-Λ) a b
+  have hbot : Tendsto t atTop atBot := by
+    refine tendsto_atBot_mono (fun Λ => ?_) (tendsto_atBot_add_const_left _ (max (f a) (f b))
+      (tendsto_neg_atTop_atBot.atBot_mul_const hfn))
+    rw [← max_add_add_right]
+    exact (ht Λ).2
+  simp only [cutoffPath_staplePast, he]
+  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp hbot).const_mul _).neg
+
+/-- An abelian link whose limits along `L` are the phases of a constant pure gauge `ℓ • g` is
+asymptotically flat, because these phases multiply to `1` around a closed loop. -/
+private theorem isAsymptoticallyFlat_of_tendsto_exp {W : GaugeLink V Circle}
+    (hW : ∀ a b, Tendsto (fun Λ : ℝ => W.pathLink (L.cutoffPath n Λ a b)) atTop
+      (𝓝 (Circle.exp (-(g (b - a) * ℓ))))) {ρ : Circle →* C ≃ₗᵢ[ℂ] C}
+    (hρ : ∀ ξ, Continuous fun u => ρ u ξ) (s : Set V) : L.IsAsymptoticallyFlat W ρ n s := by
+  intro a _ b _ c _ ξ
+  have h := ((hW a b).mul (hW b c)).mul (hW c a)
+  rw [← Circle.exp_add, ← Circle.exp_add, show -(g (b - a) * ℓ) + -(g (c - b) * ℓ) +
+    -(g (a - c) * ℓ) = 0 by simp only [map_sub]; ring, Circle.exp_zero] at h
+  simpa only [map_one, LinearIsometryEquiv.coe_one, id_eq, Function.comp_def] using
+    ((hρ ξ).tendsto 1).comp h
 
 /-- **A convergent separable potential is asymptotically flat.** Let `Ψ` be an antiderivative of
 `φ`, let `φ` converge at `+∞`, and let `f n > 0` and `g n = 0`. Then the link of the abelian
@@ -166,17 +205,22 @@ potential `A(z) · w = φ (f z) * g w`, which is in axial gauge for `n`, is flat
 infinity for the future-pointing staple, in every strongly continuous unitary representation of
 `U(1)`. The potential tends to the constant pure gauge `ℓ • g`, `ℓ` the limit of `φ`, on the
 rungs, and need not vanish there. -/
-theorem isAsymptoticallyFlat_stapleFuture_ofSeparable {φ Ψ : ℝ → ℝ} {ℓ : ℝ}
-    (hΨ : ∀ t, HasDerivAt Ψ (φ t) t) (hφ : Tendsto φ atTop (𝓝 ℓ)) {f g : Module.Dual ℝ V}
-    (hfn : 0 < f n) (hgn : g n = 0) {ρ : Circle →* C ≃ₗᵢ[ℂ] C}
+theorem isAsymptoticallyFlat_stapleFuture_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atTop (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) {ρ : Circle →* C ≃ₗᵢ[ℂ] C}
     (hρ : ∀ ξ, Continuous fun u => ρ u ξ) (s : Set V) :
-    stapleFuture.IsAsymptoticallyFlat (GaugeLink.ofSeparable φ Ψ f g) ρ n s := by
-  intro a _ b _ c _ ξ
-  have hlink := tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable hΨ hφ hfn hgn
-  have h := ((hlink a b).mul (hlink b c)).mul (hlink c a)
-  rw [← Circle.exp_add, ← Circle.exp_add, show -(g (b - a) * ℓ) + -(g (c - b) * ℓ) +
-    -(g (a - c) * ℓ) = 0 by simp only [map_sub]; ring, Circle.exp_zero] at h
-  simpa only [map_one, LinearIsometryEquiv.coe_one, id_eq, Function.comp_def] using
-    ((hρ ξ).tendsto 1).comp h
+    stapleFuture.IsAsymptoticallyFlat (GaugeLink.ofSeparable φ Ψ f g) ρ n s :=
+  isAsymptoticallyFlat_of_tendsto_exp
+    (tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable hΨ hφ hfn hgn) hρ s
+
+/-- A separable abelian potential that converges at `-∞` is asymptotically flat for the
+past-pointing staple. -/
+theorem isAsymptoticallyFlat_staplePast_ofSeparable (hΨ : ∀ t, HasDerivAt Ψ (φ t) t)
+    (hφ : Tendsto φ atBot (𝓝 ℓ)) (hfn : 0 < f n) (hgn : g n = 0) {ρ : Circle →* C ≃ₗᵢ[ℂ] C}
+    (hρ : ∀ ξ, Continuous fun u => ρ u ξ) (s : Set V) :
+    staplePast.IsAsymptoticallyFlat (GaugeLink.ofSeparable φ Ψ f g) ρ n s :=
+  isAsymptoticallyFlat_of_tendsto_exp
+    (tendsto_pathLink_cutoffPath_staplePast_ofSeparable hΨ hφ hfn hgn) hρ s
+
+end OfSeparable
 
 end EpsilonEridani.Particles.Parton.TMD.LinkPath

@@ -30,7 +30,8 @@ This file introduces the matrix for values `a : LeadingTwistTMD → ℝ` of the 
 `LeadingTwistProjection.parametrization` of the three leading-twist projections, characterises its
 positive semidefiniteness, and derives those inequalities. Every bound takes positive
 semidefiniteness as its only hypothesis; `EpsilonEridani.Particles.Parton.TMD.SpinDensity` proves
-it for the values projected out of a quark correlator with a finite limit at light-cone infinity.
+it for the values projected out of a translation-covariant quark correlator whose gauge link is
+asymptotically flat and which has a finite limit at light-cone infinity.
 
 ## The matrix
 

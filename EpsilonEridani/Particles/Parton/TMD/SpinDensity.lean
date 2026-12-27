@@ -9,7 +9,8 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel
 public import EpsilonEridani.Particles.Parton.TMD.Positivity
 public import EpsilonEridani.Particles.Parton.TMD.TimeReversal
-import Physlib.Relativity.PauliMatrices.SelfAdjoint
+import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
+import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
@@ -21,7 +22,8 @@ of the forward quark correlator. `EpsilonEridani.Particles.Parton.TMD.Positivity
 values of these functions into the matrix `TMD.LeadingTwistTMD.spinDensityMatrix` of Bacchetta,
 Boglione, Henneman and Mulders and derives the bounds among them from its positive semidefiniteness.
 This module proves the positive semidefiniteness for the values that are projected out of a
-correlator with a finite limit at light-cone infinity,
+correlator that is covariant under null-plane translations, whose gauge link is flat at light-cone
+infinity, and which has a finite limit there,
 `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit`, so that every bound of that
 module holds for them.
 
@@ -109,24 +111,6 @@ theorem spinInsertion_def (P : LeadingTwistProjection) (t : Transverse) :
       GTMD.leadingTwistProjections (minkowskiAxis 2) (ofLightFront 0 0 t) 0 P.leadingTwistIndex :=
   (rfl)
 
-/-- The chiral matrix of `γ · z` for a vector `z` with `z⁺ = 0`, `z⁻ = b` and transverse part
-`t`. -/
-private theorem toMatrix_gammaMatrix_ofLightFront (b : ℝ) (t : Transverse) :
-    mat (gammaMatrix (ofLightFront 0 b t)) =
-      !![0, 0, ((√2 * b : ℝ) : ℂ), -(t 0 - t 1 * Complex.I);
-        0, 0, -(t 0 + t 1 * Complex.I), 0;
-        0, t 0 - t 1 * Complex.I, 0, 0;
-        t 0 + t 1 * Complex.I, ((√2 * b : ℝ) : ℂ), 0, 0] := by
-  have hs : √2 * b = b / √2 + b / √2 := by
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
-    ring
-  rw [gammaMatrix_eq_sum, hs]
-  simp only [Fintype.sum_sum_type, Fin.sum_univ_three, Finset.univ_unique, Fin.default_eq_zero,
-    Finset.sum_singleton, map_add, ← Complex.coe_smul, map_smul, gamma_toMatrix]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp <;> ring
-
 /-- **The chirality matrices are the good components of the Dirac structures.** In the chiral basis
 the spin insertion `γ⁰ Γ` of a leading-twist projection couples only the two good light-cone
 components, the third basis vector (right-handed, chirality `λ = +`) and the second (left-handed,
@@ -149,7 +133,7 @@ theorem toMatrix_spinInsertion (P : LeadingTwistProjection) (t : Transverse) :
     simp only [leadingTwistIndex_vector, leadingTwistIndex_axial, leadingTwistIndex_tensor,
       GTMD.leadingTwistProjections_zero, GTMD.leadingTwistProjections_one,
       GTMD.leadingTwistProjections_two, hσ, minkowskiAxis_two_nMinus_eq_ofLightFront,
-      LinearMap.toMatrix_mul, gamma5_toMatrix, toMatrix_gammaMatrix_ofLightFront,
+      LinearMap.toMatrix_mul, gamma5_toMatrix, toMatrix_gammaMatrix_ofLightFront_zero,
       gamma_toMatrix] <;>
     ext i j <;> fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_four, PauliMatrix.vectorMatrix, Fin.sum_univ_three,
@@ -160,17 +144,6 @@ end LeadingTwistProjection
 
 /-! ### The projections determine the matrix -/
 
-/-- A linear functional on the `2 × 2` matrices that vanishes on the Pauli matrices is zero. -/
-private theorem eq_zero_of_pauliMatrix {φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] ℂ}
-    (h : ∀ μ, φ (PauliMatrix.pauliMatrix μ) = 0) : φ = 0 := by
-  have hsa (A : selfAdjoint (Matrix (Fin 2) (Fin 2) ℂ)) : φ A = 0 := by
-    rw [← PauliMatrix.sum_pauliCoeff A]
-    simp only [AddSubgroup.val_finsetSum, selfAdjoint.val_smul, PauliMatrix.pauliSelfAdjoint,
-      map_sum, LinearMap.map_smul_of_tower, h, smul_zero, Finset.sum_const_zero]
-  ext1 M
-  rw [← realPart_add_I_smul_imaginaryPart M, map_add, map_smul, hsa, hsa, smul_zero, add_zero,
-    LinearMap.zero_apply]
-
 /-- A linear functional that vanishes on the chirality matrices is zero. -/
 private theorem eq_zero_of_chiralityMatrix {φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] ℂ}
     (h : ∀ (P : LeadingTwistProjection) t, φ (P.chiralityMatrix t) = 0) : φ = 0 := by
@@ -178,28 +151,13 @@ private theorem eq_zero_of_chiralityMatrix {φ : Matrix (Fin 2) (Fin 2) ℂ →�
   have h2 := h .tensor (EuclideanSpace.single 1 1)
   simp only [LeadingTwistProjection.chiralityMatrix_tensor, map_neg, neg_eq_zero,
     PauliMatrix.vectorMatrix, Fin.sum_univ_three] at h1 h2
-  refine eq_zero_of_pauliMatrix fun μ => ?_
+  refine PauliMatrix.linearMap_ext fun μ => ?_
+  rw [LinearMap.zero_apply]
   rcases μ with μ | μ <;> fin_cases μ
   · simpa [PauliMatrix.pauliMatrix_inl_zero_eq_one] using h .vector 0
   · simpa using h1
   · simpa using h2
   · simpa using h .axial 0
-
-/-- A linear functional that vanishes on the target spin-density matrices is zero. -/
-private theorem eq_zero_of_spinDensity {φ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] ℂ}
-    (h : ∀ SL ST, φ (ρ[SL,ST]) = 0) : φ = 0 := by
-  have h0 := h 0 0
-  have h1 := h 0 (EuclideanSpace.single 0 1)
-  have h2 := h 0 (EuclideanSpace.single 1 1)
-  have h3 := h 1 0
-  simp only [PauliMatrix.vectorMatrix, Fin.sum_univ_three, map_smul, map_add] at h0 h1 h2 h3
-  have h1' : φ 1 = 0 := by simpa using h0
-  refine eq_zero_of_pauliMatrix fun μ => ?_
-  rcases μ with μ | μ <;> fin_cases μ
-  · simpa [PauliMatrix.pauliMatrix_inl_zero_eq_one] using h1'
-  · simpa [h1'] using h1
-  · simpa [h1'] using h2
-  · simpa [h1'] using h3
 
 /-- **A spin-density matrix is determined by its leading-twist projections**: two matrices on the
 product of the target-spin and quark-chirality spaces are equal if their contractions with every
@@ -216,9 +174,12 @@ theorem eq_of_forall_trace_kronecker_chiralityMatrix_mul_eq
       (by intros; simp [Matrix.kronecker_add, add_mul]) (by intros; simp [Matrix.kronecker_smul])
   have hB : B = 0 := by
     refine LinearMap.ext fun N => eq_zero_of_chiralityMatrix fun P t => ?_
-    have hP : B.flip (P.chiralityMatrix t) = 0 := eq_zero_of_spinDensity fun SL ST => by
-      simp only [B, LinearMap.flip_apply, LinearMap.mk₂_apply, mul_sub, Matrix.trace_sub, h,
-        sub_self]
+    have hP : B.flip (P.chiralityMatrix t) = 0 := PauliMatrix.linearMap_ext_spinDensity fun a => by
+      have h := h P (a 2) !₂[a 0, a 1] t
+      have ha : ![a 0, a 1, a 2] = a := by ext i; fin_cases i <;> rfl
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ha] at h
+      simp only [B, LinearMap.zero_apply, LinearMap.flip_apply, LinearMap.mk₂_apply, mul_sub,
+        Matrix.trace_sub, h, sub_self]
     exact LinearMap.congr_fun hP N
   ext ⟨i, k⟩ ⟨j, l⟩
   have := LinearMap.congr_fun₂ hB (Matrix.single i j 1) (Matrix.single l k 1)
@@ -263,12 +224,14 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   {v : Fin 2 → MomentumEigenstate T p}
   {F : ℝ × Transverse → Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ}
 
-/-- **The spin-density matrix of a quark correlator with a finite limit at light-cone infinity is
-positive semidefinite.** Let `v` be a pair
-of target states of momentum `p`, the helicity states `+` and `-`, and let the correlator between
-them converge as the cutoff `Λ` of the gauge link is removed. If `a` are the values at `(x, k_T)` of
-the eight leading-twist TMDs, that is, if for every spin `(S_L, S_T)` the three projections of the
-limiting correlator in the target state with spin-density matrix `½ (1 + S · σ)` are those of
+/-- **The spin-density matrix of a quark correlator with a finite, asymptotically flat limit at
+light-cone infinity is positive semidefinite.** Let the link and the quark field be covariant under
+the null-plane translations (`GTMD.IsNullPlaneCovariant`), let the link be asymptotically flat along
+`L` (`TMD.LinkPath.IsAsymptoticallyFlat`), and let the correlator between a pair `v` of target
+states of momentum `p`, the helicity states `+` and `-`, converge as the cutoff `Λ` of the link is
+removed (`GTMD.IsCutoffLimit`). If `a` are the values at `(x, k_T)` of the eight leading-twist TMDs,
+that is, if for every spin `(S_L, S_T)` the three projections of the limiting correlator in the
+target state with spin-density matrix `½ (1 + S · σ)` are those of
 `LeadingTwistProjection.parametrization`, then the matrix `spinDensityMatrix M kT a` is positive
 semidefinite. For `L` one of the staples this includes the T-odd functions. The bounds of
 `EpsilonEridani.Particles.Parton.TMD.Positivity` follow, each from this matrix. -/

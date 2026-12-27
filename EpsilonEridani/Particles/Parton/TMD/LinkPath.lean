@@ -195,6 +195,7 @@ theorem map_cutoffPath {V' : Type*} [AddCommGroup V'] [Module ℝ V']
   cases L <;> simp [staplePath_def]
 
 /-- Translating both field points by `c` translates the corners of a realized link path by `c`. -/
+@[simp]
 theorem map_add_right_cutoffPath (L : LinkPath) (n : V) (Λ : ℝ) (x y c : V) :
     (L.cutoffPath n Λ x y).map (· + c) = L.cutoffPath n Λ (x + c) (y + c) := by
   cases L <;> simp only [cutoffPath_stapleFuture, cutoffPath_staplePast, cutoffPath_straight,
