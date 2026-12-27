@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Semigroup
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.EigenbasisExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.Integral
 
 /-!
 # The asymptotic distribution amplitude under ERBL evolution
@@ -61,15 +62,19 @@ theorem integral_reducedAsymptoticLp : ∫ u, reducedAsymptoticLp u ∂μ = 1 :=
   rw [integral_congr_ae coeFn_reducedAsymptoticLp, integral_const]
   norm_num
 
+private theorem coeFn_basis_zero : ⇑(B 0) =ᵐ[μ] fun _ => Real.sqrt 6 := by
+  filter_upwards [coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis (𝕜 := ℝ) 0] with u hu
+  simpa only [Algebra.algebraMap_self_apply, normalizedGegenbauerThreeHalves_def,
+    gegenbauerThreeHalves_zero, eval_one, mul_one_div,
+    sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero] using hu
+
 /-- The reduced asymptotic amplitude is `√6` times the constant Gegenbauer basis vector. -/
 theorem reducedAsymptoticLp_eq_smul_basis_zero :
     reducedAsymptoticLp = Real.sqrt 6 • B 0 := by
   apply Lp.ext
-  filter_upwards [coeFn_reducedAsymptoticLp, Lp.coeFn_smul (Real.sqrt 6) (B 0),
-    coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis (𝕜 := ℝ) 0] with u hu hs hb
-  rw [hu, hs, Pi.smul_apply, smul_eq_mul, hb, Algebra.algebraMap_self_apply,
-    normalizedGegenbauerThreeHalves_def, gegenbauerThreeHalves_zero, eval_one, mul_one_div,
-    sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero, Real.mul_self_sqrt (by norm_num)]
+  filter_upwards [coeFn_reducedAsymptoticLp, Lp.coeFn_smul (Real.sqrt 6) (B 0), coeFn_basis_zero]
+    with u hu hs hb
+  rw [hu, hs, Pi.smul_apply, smul_eq_mul, hb, Real.mul_self_sqrt (by norm_num)]
 
 /-- The reduced asymptotic amplitude has only a zeroth Gegenbauer coordinate, equal to `√6`. -/
 @[simp↓]
@@ -84,21 +89,6 @@ theorem repr_reducedAsymptoticLp (n : ℕ) :
 end DistributionAmplitude
 
 open DistributionAmplitude (reducedAsymptoticLp reducedAsymptoticLp_eq_smul_basis_zero)
-
-private theorem integral_add_lp (f g : Lp ℝ 2 μ) :
-    ∫ u, (f + g) u ∂μ = (∫ u, f u ∂μ) + ∫ u, g u ∂μ := by
-  rw [integral_congr_ae (Lp.coeFn_add f g)]
-  exact integral_add ((Lp.memLp f).integrable (by norm_num)) ((Lp.memLp g).integrable (by norm_num))
-
-private theorem integral_sub_lp (f g : Lp ℝ 2 μ) :
-    ∫ u, (f - g) u ∂μ = (∫ u, f u ∂μ) - ∫ u, g u ∂μ := by
-  rw [integral_congr_ae (Lp.coeFn_sub f g)]
-  exact integral_sub ((Lp.memLp f).integrable (by norm_num)) ((Lp.memLp g).integrable (by norm_num))
-
-private theorem integral_smul_lp (a : ℝ) (g : Lp ℝ 2 μ) :
-    ∫ u, (a • g) u ∂μ = a * ∫ u, g u ∂μ := by
-  rw [integral_congr_ae (Lp.coeFn_smul a g)]
-  exact integral_smul a (⇑g)
 
 variable (c : ColorFactors) (hc : 0 ≤ c.cF)
 
@@ -135,7 +125,8 @@ theorem mem_ker_generator_erblSemigroup_and_integral_eq_one_iff (hcF : 0 < c.cF)
   rw [ker_generator_erblSemigroup c hcF, Submodule.mem_span_singleton]
   constructor
   · rintro ⟨⟨a, rfl⟩, ha⟩
-    rw [integral_smul_lp, DistributionAmplitude.integral_reducedAsymptoticLp, mul_one] at ha
+    rw [integral_smul_lp, smul_eq_mul, DistributionAmplitude.integral_reducedAsymptoticLp,
+      mul_one] at ha
     simp [ha]
   · rintro rfl
     exact ⟨⟨1, one_smul _ _⟩, DistributionAmplitude.integral_reducedAsymptoticLp⟩
@@ -166,7 +157,7 @@ theorem norm_erblSemigroup_sub_integral_smul_reducedAsymptoticLp_le
   have ha : erblSemigroup c hc τ a = a := by
     simp [a, map_smul]
   have hga : ∫ u, (g - a) u ∂μ = 0 := by
-    simp only [a, integral_sub_lp, integral_smul_lp,
+    simp only [a, integral_sub_lp, integral_smul_lp, smul_eq_mul,
       DistributionAmplitude.integral_reducedAsymptoticLp, mul_one, sub_self]
   simpa only [map_sub, ha, a] using norm_erblSemigroup_le_of_integral_eq_zero c hc τ (g - a) hga
 
@@ -213,7 +204,18 @@ theorem
     Tendsto (fun τ : ℝ≥0 => erblSemigroup c hcF.le τ (reducedAsymptoticLp + a • B n)) atTop
       (𝓝 reducedAsymptoticLp) := by
   apply tendsto_erblSemigroup_of_integral_eq_one c hcF
-  simp only [integral_add_lp, integral_smul_lp, DistributionAmplitude.integral_reducedAsymptoticLp,
+  simp only [integral_add_lp, integral_smul_lp, smul_eq_mul,
+    DistributionAmplitude.integral_reducedAsymptoticLp,
     integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis, ite_eq_right hn, mul_zero, add_zero]
+
+example (hcF : 0 < c.cF) (a : ℝ) :
+    (∀ τ : ℝ≥0, erblSemigroup c hcF.le τ (reducedAsymptoticLp + a • B 2) =
+      reducedAsymptoticLp + (a * Real.exp (-erblAnomalousDimension c 2 * τ)) • B 2) ∧
+    Tendsto (fun τ : ℝ≥0 => erblSemigroup c hcF.le τ (reducedAsymptoticLp + a • B 2)) atTop
+      (𝓝 reducedAsymptoticLp) :=
+  ⟨erblSemigroup_reducedAsymptoticLp_add_smul_gegenbauerThreeHalvesUnitIntervalHilbertBasis
+    c hcF.le 2 a,
+    tendsto_erblSemigroup_reducedAsymptoticLp_add_smul_gegenbauerThreeHalvesUnitIntervalHilbertBasis
+      c hcF (by decide : 2 ≠ 0) a⟩
 
 end EpsilonEridani.Particles.Meson
