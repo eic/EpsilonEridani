@@ -244,6 +244,13 @@ private theorem sqrt_div_mul_sqrt_two_mul_mul {a b : ℝ} (ha : 0 < a) (hb : 0 <
   rw [← sqrt_div' _ zero_le_two, ← sqrt_mul (by positivity), sqrt_eq_iff_mul_self_eq_of_pos ha]
   field_simp
 
+/-- The Doppler factor `√(b / a)` turns the light-front component `√(2 a b) / √2` of a rest vector
+into `b`. -/
+private theorem sqrt_div_mul_sqrt_two_mul_mul' {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    √(b / a) * (√(2 * a * b) / √2) = b := by
+  rw [mul_right_comm 2 a b]
+  exact sqrt_div_mul_sqrt_two_mul_mul hb ha
+
 /-- The boost along the axis with rapidity `log √(b / a)` takes the rest vector of mass
 `√(2 a b)` to light-front components `(a, b, 0)`. Its two Doppler factors are `√(a / b)` and
 `√(b / a)`. -/
@@ -263,8 +270,7 @@ private theorem smul_twoBodyRestMomenta_sphericalDirection {a b : ℝ} (ha : 0 <
     Λ • twoBodyRestMomenta √(2 * a * b) 0 0 (sphericalDirection θ φ) =
       masslessPairMomenta a b ((1 + cos θ) / 2) φ := by
   have hplus := sqrt_div_mul_sqrt_two_mul_mul ha hb
-  have hminus := sqrt_div_mul_sqrt_two_mul_mul hb ha
-  rw [mul_right_comm 2 b a] at hminus
+  have hminus := sqrt_div_mul_sqrt_two_mul_mul' ha hb
   have hT : √((1 + cos θ) / 2 * (1 - (1 + cos θ) / 2) * (2 * a * b)) =
       √(2 * a * b) / 2 * sin θ := by
     have hsin := sin_pos_of_mem_Ioo hθ
@@ -310,11 +316,9 @@ theorem lintegral_twoBodyMeasure_ofLightFront_zero {a b : ℝ} (ha : 0 < a) (hb 
   have hP : LorentzGroup.boost (2 : Fin 3) β hβ •
       (Lorentz.Vector.ofTimeAndSpatial √(2 * a * b) 0 : Lorentz.Vector 3) =
         ofLightFront a b 0 := by
-    have hminus := sqrt_div_mul_sqrt_two_mul_mul hb ha
-    rw [mul_right_comm 2 b a] at hminus
     rw [ofTimeAndSpatial_zero_eq_ofLightFront, hboost, plusComponent_ofLightFront,
       minusComponent_ofLightFront, transversePart_ofLightFront,
-      sqrt_div_mul_sqrt_two_mul_mul ha hb, hminus]
+      sqrt_div_mul_sqrt_two_mul_mul ha hb, sqrt_div_mul_sqrt_two_mul_mul' ha hb]
   have hF' := hF.comp (measurable_const_smul (LorentzGroup.boost (2 : Fin 3) β hβ))
   rw [← hP, twoBodyMeasure_eq_map_smul_of_isOrthochronous
       (LorentzGroup.isOrthochronous_boost 2 hβ) hM, lintegral_map hF (measurable_const_smul _)]

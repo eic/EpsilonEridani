@@ -137,14 +137,14 @@ theorem transversePart_bornMomenta_snd (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
 /-- On the kinematic domain the product of the total light-front components is nonnegative. -/
 private theorem mul_mul_nonneg_of_mem_kinematicDomain {z : ℝ × ℝ}
     (hz : z ∈ kinematicDomain (2 * a * b)) : 0 ≤ z.1 * a * b := by
-  have h := mul_pos (mem_kinematicDomain.1 hz).1 (pos_of_mem_kinematicDomain hz)
+  have h := mul_pos_of_mem_kinematicDomain hz
   linarith
 
 /-- On the kinematic domain `y (1 - y) x S = (1 - y) Q²`. -/
 private theorem div_mul_one_sub_mul_eq (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     z.1.2 / (z.1.1 * (2 * a * b)) * (1 - z.1.2 / (z.1.1 * (2 * a * b))) * (2 * (z.1.1 * a) * b) =
       (1 - z.1.2 / (z.1.1 * (2 * a * b))) * z.1.2 := by
-  have h := (mul_pos (mem_kinematicDomain.1 hz).1 (pos_of_mem_kinematicDomain hz)).ne'
+  have h := (mul_pos_of_mem_kinematicDomain hz).ne'
   linear_combination (1 - z.1.2 / (z.1.1 * (2 * a * b))) * div_mul_cancel₀ z.1.2 h
 
 /-- The transverse momentum of the scattered lepton has magnitude `√((1 - y) Q²)` and azimuth
@@ -236,7 +236,7 @@ private theorem minkowskiProduct_p_q_bornKinematics (a b : ℝ) (z : (ℝ × ℝ
 theorem Q2_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     (bornKinematics a b z).Q2 η = z.1.2 := by
   have hnull := minkowskiProduct_bornMomenta_fst_self hz
-  have h0 := (mul_pos (mem_kinematicDomain.1 hz).1 (pos_of_mem_kinematicDomain hz)).ne'
+  have h0 := (mul_pos_of_mem_kinematicDomain hz).ne'
   have hk : ⟪(ofLightFront 0 b 0 : V), (bornMomenta a b z).1⟫ₘ = z.1.2 / 2 := by
     simp only [minkowskiProduct_ofLightFront_left, plusComponent_bornMomenta_fst, inner_zero_left]
     linear_combination div_mul_cancel₀ z.1.2 h0 / 2
@@ -257,13 +257,13 @@ theorem xBj_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
   field_simp
 
 /-- The inelasticity of the event is `Q² / (x S)`. -/
-theorem yInel_bornKinematics (ha : a ≠ 0) (hb : b ≠ 0) (z : (ℝ × ℝ) × ℝ) :
+theorem yInel_bornKinematics (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
     (bornKinematics a b z).yInel η = z.1.2 / (z.1.1 * (2 * a * b)) := by
   have hpk : ⟪(bornKinematics a b z).p, (bornKinematics a b z).k⟫ₘ = a * b := by
     simp
   rw [DisKinematics.yInel_def, ContinuousLinearMap.toBilinForm_apply,
     ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_p_q_bornKinematics, hpk,
-    mul_div_cancel_right₀ _ (mul_ne_zero ha hb)]
+    mul_div_cancel_of_imp fun h => by simp [mul_assoc, h]]
 
 end Invariants
 

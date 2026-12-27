@@ -136,11 +136,17 @@ theorem kinematicDomain_nonempty_iff {S : ℝ} : (kinematicDomain S).Nonempty �
 theorem pos_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) : 0 < S :=
   kinematicDomain_nonempty_iff.1 ⟨z, hz⟩
 
+/-- On the kinematic domain `x S`, the upper end of the range of `Q²`, is positive. -/
+theorem mul_pos_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) :
+    0 < z.1 * S :=
+  mul_pos hz.1 (pos_of_mem_kinematicDomain hz)
+
 /-- On the kinematic domain the inelasticity `y = Q² / (x S)` satisfies `0 < y ≤ 1`. -/
 theorem div_mem_Ioc_of_mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} (hz : z ∈ kinematicDomain S) :
     z.2 / (z.1 * S) ∈ Ioc (0 : ℝ) 1 := by
   obtain ⟨-, -, hQ, hle⟩ := mem_kinematicDomain.1 hz
-  exact ⟨div_pos hQ (hQ.trans_le hle), (div_le_one (hQ.trans_le hle)).2 hle⟩
+  have h := mul_pos_of_mem_kinematicDomain hz
+  exact ⟨div_pos hQ h, (div_le_one h).2 hle⟩
 
 /-- The interior of the kinematic domain is cut out by the strict inequalities
 `0 < x < 1`, `0 < Q² < x S`. -/
