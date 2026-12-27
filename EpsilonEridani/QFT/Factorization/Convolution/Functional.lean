@@ -12,6 +12,7 @@ import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Coefficient functions as functionals on test functions
@@ -74,6 +75,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.mellinDis_convolve_plusOneMinus` and
   `CoefficientFunctional.mellinDisConvergent_convolve_plusOneMinus` are the case
   `[1 / (1 - z)]₊`, with moment `∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz`.
+* `CoefficientFunctional.convolve_plusOneMinus_one`: for `0 < x < 1`,
+  `([1 / (1 - z)]₊ ⊗ 1)(x) = log (1 - x) - log x`.
 * `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`:
   the integrability hypothesis holds for every density `x ^ (-α) g x` with `g` Lipschitz on
   `(0, 1]` and `α < Re N`, for a kernel `K` with `(1 + z ^ (Re N - 1)) K z (1 - z)`
@@ -747,6 +750,43 @@ theorem mellinDis_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ} (hf : Mellin
   congr 1
   refine intervalIntegral.integral_congr fun z _ => ?_
   push_cast
+  ring
+
+/-- **The plus distribution on a constant density.** At `0 < x < 1`,
+`([1 / (1 - z)]₊ ⊗ 1)(x) = log (1 - x) - log x`. -/
+theorem convolve_plusOneMinus_one {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    convolve plusOneMinus (fun _ => 1) x = Real.log (1 - x) - Real.log x := by
+  -- Below `x` only the subtraction at `z = 1` contributes.
+  have h1 : EqOn (fun z => (1 - z)⁻¹ * (mellinTestFunction (fun _ => 1) x z -
+      mellinTestFunction (fun _ => 1) x 1)) (fun z => -(1 - z)⁻¹) (uIoo 0 x) := fun z hz => by
+    rw [uIoo_of_le hx.1.le] at hz
+    simp only [mellinTestFunction_of_lt _ hz.2, mellinTestFunction_one _ hx.2.le]
+    ring
+  -- Above `x` the singularity at `z = 1` cancels.
+  have h2 : EqOn (fun z => (1 - z)⁻¹ * (mellinTestFunction (fun _ => 1) x z -
+      mellinTestFunction (fun _ => 1) x 1)) (fun z => z⁻¹) (uIoo x 1) := fun z hz => by
+    rw [uIoo_of_le hx.2.le] at hz
+    have hz0 : z ≠ 0 := (hx.1.trans hz.1).ne'
+    have hz1 : 1 - z ≠ 0 := sub_ne_zero.2 hz.2.ne'
+    simp only [mellinTestFunction_of_le _ hz.1.le, mellinTestFunction_one _ hx.2.le]
+    field_simp
+  have hi1 : IntervalIntegrable (fun z : ℝ => -(1 - z)⁻¹) volume 0 x := by
+    refine (intervalIntegral.intervalIntegrable_inv (f := fun z => 1 - z) (fun z hz => ?_)
+      (by fun_prop)).neg
+    rw [uIcc_of_le hx.1.le] at hz
+    exact sub_ne_zero.2 (hz.2.trans_lt hx.2).ne'
+  have hi2 : IntervalIntegrable (fun z : ℝ => z⁻¹) volume x 1 := by
+    refine intervalIntegral.intervalIntegrable_inv (fun z hz => ?_) (by fun_prop)
+    rw [uIcc_of_le hx.2.le] at hz
+    exact (hx.1.trans_le hz.1).ne'
+  rw [convolve_def, plusOneMinus_def, plusFunctional_def,
+    ← intervalIntegral.integral_add_adjacent_intervals ((intervalIntegrable_congr_uIoo h1).2 hi1)
+      ((intervalIntegrable_congr_uIoo h2).2 hi2),
+    intervalIntegral.integral_congr_uIoo h1, intervalIntegral.integral_congr_uIoo h2,
+    intervalIntegral.integral_neg, integral_inv_of_pos hx.1 one_pos,
+    intervalIntegral.integral_comp_sub_left (fun z => z⁻¹) 1, sub_zero,
+    integral_inv_of_pos (sub_pos.2 hx.2) one_pos]
+  simp only [one_div, Real.log_inv]
   ring
 
 /-- For an `L`-Lipschitz function `g` and a real `α`, the plus-convolution integrand of the

@@ -19,7 +19,8 @@ and gives a ratio that violates the evolution equation. A modification ratio quo
 scale is therefore incomplete, and it cannot be evolved by applying the evolution kernels to it.
 
 * **The exact derivative.** Write `(C ⊗ f)_i(x) = ∑_j ⟨C_ij, z ↦ f_j(x / z, Q²) / z⟩`. If the two
-  densities evolve with the same kernels and coupling, then
+  densities evolve with the same positively homogeneous kernels and the same coupling, then, where
+  `f_i^N` does not vanish,
   `∂R_i^A / ∂ log Q² = (αs / 2π) ((C ⊗ f^A)_i - R_i^A (C ⊗ f^N)_i) / f_i^N`
   (`hasDerivAt_modificationRatio`). The reference may be another nucleus, such as the deuteron. In
   terms of the nuclear modification `δf_i^A = f_i^A - f_i^N`,
@@ -33,17 +34,21 @@ scale is therefore incomplete, and it cannot be evolved by applying the evolutio
   `hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon`,
   `hasWeakLineDerivOn_modificationRatio_loKernelMatrix`). The only further hypothesis is that the
   scale derivatives of the two densities in the statement are locally integrable in `log Q²`.
-* **A common constant ratio is stationary.** If at one scale `f_j^A(y) = r f_j^N(y)` for every
-  flavour `j` and every `y ≥ x`, with one constant `r > 0`, the derivative of the ratio at `x` is
-  zero at that scale (`hasDerivAt_modificationRatio_zero_of_eq_mul`).
-* **The ratio is not a solution.** Let `f^N` solve the leading-order evolution equation. A nucleus
-  made of unmodified free nucleons then solves it as well, and has `R_i^A = 1` wherever the
-  reference does not vanish. This family of ratios does not solve the equation
-  (`not_isDGLAPGeneratorLogScaleEquation_modificationRatio_ofFreeNucleon`): evolved as if it were a
-  density, the ratio one would acquire a nuclear effect that is not there. So the ratio of two
-  solutions is not in general a solution
-  (`not_forall_isDGLAPGeneratorLogScaleEquation_modificationRatio`). The solution `f^N` is a
-  hypothesis; its existence is not proved here.
+* **A common constant ratio is stationary.** Let the kernels also depend only on the values of the
+  test function on `(-∞, 1]`. If at one scale `f_j^A(y) = r f_j^N(y)` at every `y ≥ x`, for every
+  flavour `j` whose kernel `C_ij` is not zero and for `j = i` at `y = x`, with one constant `r > 0`,
+  and `f_i^N(x)` is not zero, the derivative of the ratio at `x` is zero at that scale
+  (`hasDerivAt_modificationRatio_zero_of_eq_mul`).
+* **The ratio is not a solution.** Let `f^N` solve the leading-order evolution equation, and let one
+  quark density and the gluon density not vanish on `0 < x < 1` at one scale at which the coupling
+  is not zero; let `C_F > 0` and `T_F ≥ 0`. A nucleus made of unmodified free nucleons solves the
+  equation as well, and has `R_i^A = 1` wherever `f_i^N` does not vanish. Its ratios do not solve
+  the equation
+  (`not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_modificationRatio_ofFreeNucleon`): evolved
+  as if it were a density, the ratio one would acquire a nuclear effect that is not there.
+  So the ratio of two solutions is not in general a solution
+  (`not_forall_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_modificationRatio`). The solution
+  `f^N` is a hypothesis; its existence is not proved here.
 
 The derivatives are taken in `log Q²` at a fixed momentum fraction, and exist because the evolution
 equation gives the derivatives of the densities. No differentiability of the densities in the
@@ -67,6 +72,7 @@ open Nuclei MeasureTheory Set
 open QFT.Factorization QFT.Factorization.Evolution QFT.Factorization.Convolution
 open TauCeti (HasWeakLineDerivOn)
 open TopologicalSpace (Opens)
+open scoped Topology
 
 variable {Flavor : Type} {nuc : Nucleus}
 
@@ -95,11 +101,9 @@ theorem hasDerivAt_modificationRatio
           f.modificationRatio g.perNucleon i x (Real.exp τ) *
             ∑ j, C i j fun z => g.perNucleon j (x / z) (Real.exp τ) / z) /
           g.perNucleon i x (Real.exp τ))) τ := by
-  have hx' : x ∈ Ioc (0 : ℝ) nuc'.massNumber := by
-    by_contra h
-    exact h0 (g.perNucleon_eq_zero_of_notMem i x _ h)
   have hF := (isDGLAPGeneratorLogScaleEquation_perNucleus_iff f hsmul).1 hf i x hx τ
-  have hG := (isDGLAPGeneratorLogScaleEquation_perNucleus_iff g hsmul).1 hg i x hx' τ
+  have hG := (isDGLAPGeneratorLogScaleEquation_perNucleus_iff g hsmul).1 hg i x
+    (g.mem_Ioc_of_perNucleon_ne_zero h0) τ
   simp only [modificationRatio_def]
   convert hF.fun_div hG h0 using 1
   field_simp
@@ -129,12 +133,9 @@ theorem hasWeakLineDerivOn_modificationRatio
   have hR (τ : ℝ) (hτ : τ ∈ Ω) := hasDerivAt_modificationRatio hsmul hf hg i hx (h0 τ hτ)
   have hRc : ContinuousOn (fun τ => f.modificationRatio g.perNucleon i x (Real.exp τ)) Ω :=
     fun τ hτ => (hR τ hτ).continuousAt.continuousWithinAt
-  have hgc : ContinuousOn (fun τ => (g.perNucleon i x (Real.exp τ))⁻¹) Ω := fun τ hτ => by
-    have hx' : x ∈ Ioc (0 : ℝ) nuc'.massNumber := by
-      by_contra h
-      exact h0 τ hτ (g.perNucleon_eq_zero_of_notMem i x _ h)
-    exact (((isDGLAPGeneratorLogScaleEquation_perNucleus_iff g hsmul).1 hg i x hx'
-      τ).continuousAt.inv₀ (h0 τ hτ)).continuousWithinAt
+  have hgc : ContinuousOn (fun τ => (g.perNucleon i x (Real.exp τ))⁻¹) Ω := fun τ hτ =>
+    (((isDGLAPGeneratorLogScaleEquation_perNucleus_iff g hsmul).1 hg i x
+      (g.mem_Ioc_of_perNucleon_ne_zero (h0 τ hτ)) τ).continuousAt.inv₀ (h0 τ hτ)).continuousWithinAt
   have hΩ : IsLocallyClosed (Ω : Set ℝ) := Ω.isOpen.isLocallyClosed
   refine TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt
     (hRc.locallyIntegrableOn Ω.isOpen.measurableSet) ?_
@@ -145,18 +146,26 @@ theorem hasWeakLineDerivOn_modificationRatio
   ring
 
 /-- **A common constant ratio is stationary.** Let the densities of two nuclei evolve with the same
-kernels and coupling. If at one scale the densities of every flavour `j` satisfy `f_j = r g_j` at
-all momentum fractions `y ≥ x`, with one constant `r > 0`, then the ratio `f_i / g_i` at `x` has
-derivative zero at that scale. The constant has to be common to all flavours that feed `i`. -/
+kernels `C` and the same coupling. The kernels depend only on the values of the test function on
+`(-∞, 1]` and are positively homogeneous. Let `g_i(x)` not vanish at one scale, and let `r > 0` be a
+constant with `f_i(x) = r g_i(x)` at that scale. If there also `f_j(y) = r g_j(y)` at all momentum
+fractions `y ≥ x`, for every flavour `j` whose kernel `C_ij` is not zero, then the ratio `f_i / g_i`
+at `x` has derivative zero at that scale. -/
 theorem hasDerivAt_modificationRatio_zero_of_eq_mul (hC : ∀ i j, DependsOn (C i j) (Iic 1))
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hf : IsDGLAPGeneratorLogScaleEquation C αs f.perNucleus)
-    (hg : IsDGLAPGeneratorLogScaleEquation C αs g.perNucleus) (i : Flavor) {x τ r : ℝ}
-    (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber) (h0 : g.perNucleon i x (Real.exp τ) ≠ 0) (hr : 0 < r)
-    (hfg : ∀ j, ∀ y ≥ x, f.perNucleon j y (Real.exp τ) = r * g.perNucleon j y (Real.exp τ)) :
+    (hg : IsDGLAPGeneratorLogScaleEquation C αs g.perNucleus) {i : Flavor} {x τ r : ℝ}
+    (h0 : g.perNucleon i x (Real.exp τ) ≠ 0) (hr : 0 < r)
+    (hi : f.perNucleon i x (Real.exp τ) = r * g.perNucleon i x (Real.exp τ))
+    (hfg : ∀ j, C i j ≠ 0 → ∀ y ≥ x,
+      f.perNucleon j y (Real.exp τ) = r * g.perNucleon j y (Real.exp τ)) :
     HasDerivAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s)) 0 τ := by
+  have hx : x ∈ Ioc (0 : ℝ) nuc.massNumber :=
+    f.mem_Ioc_of_perNucleon_ne_zero (hi ▸ mul_ne_zero hr.ne' h0)
   have hconv (j : Flavor) : (C i j fun z => f.perNucleon j (x / z) (Real.exp τ) / z) =
       r * C i j fun z => g.perNucleon j (x / z) (Real.exp τ) / z := by
+    by_cases hCij : C i j = 0
+    · simp only [hCij, Pi.zero_apply, mul_zero]
     rw [← hsmul i j r hr]
     refine hC i j fun z hz => ?_
     rw [Pi.smul_apply, smul_eq_mul, ← mul_div_assoc]
@@ -165,9 +174,9 @@ theorem hasDerivAt_modificationRatio_zero_of_eq_mul (hC : ∀ i j, DependsOn (C 
       have hxz : ¬ 0 < x / z := (div_nonpos_of_nonneg_of_nonpos hx.1.le hz0).not_gt
       rw [f.perNucleon_eq_zero_of_notMem _ _ _ fun h => hxz h.1,
         g.perNucleon_eq_zero_of_notMem _ _ _ fun h => hxz h.1, mul_zero]
-    · rw [hfg j _ (le_div_self hx.1.le hz0 hz)]
+    · rw [hfg j hCij _ (le_div_self hx.1.le hz0 hz)]
   convert hasDerivAt_modificationRatio hsmul hf hg i hx h0 using 1
-  rw [(modificationRatio_eq_iff h0).2 (hfg i x le_rfl)]
+  rw [(modificationRatio_eq_iff h0).2 hi]
   simp only [hconv, ← Finset.mul_sum, sub_self, zero_div, mul_zero]
 
 /-- **The scale derivative of the modification ratio from the nuclear modification.** Let the
@@ -190,9 +199,7 @@ theorem hasDerivAt_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flavor}
             (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) -
           (f.modificationRatio fN i x (Real.exp τ) - 1) *
             ∑ j, C i j fun z => fN j (x / z) (Real.exp τ) / z) / fN i x (Real.exp τ))) τ := by
-  have hx : x ∈ Ioc (0 : ℝ) 1 := by
-    by_contra h
-    exact h0 (hfN i x _ h)
+  have hx : x ∈ Ioc (0 : ℝ) 1 := not_imp_comm.1 (hfN i x _) h0
   -- The free nucleon is the nucleus with `A = 1`, and `R - 1` is the ratio of `δf` to `f^N`.
   have key := hasDerivAt_modificationRatio (g := ofFreeNucleon Nucleus.proton fN hfN) hsmul hδ
     (by rwa [perNucleus_ofFreeNucleon_proton]) i ⟨hx.1, hx.2.trans nuc.one_le_cast_massNumber⟩
@@ -214,7 +221,7 @@ theorem hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flav
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hδ : IsDGLAPGeneratorLogScaleEquation C αs (f - ofFreeNucleon nuc fN hfN).perNucleus)
     (hN : IsDGLAPGeneratorLogScaleEquation C αs fN) (i : Flavor) {x : ℝ}
-    (hx : x ∈ Ioc (0 : ℝ) 1) {Ω : Opens ℝ} (h0 : ∀ τ ∈ Ω, fN i x (Real.exp τ) ≠ 0)
+    {Ω : Opens ℝ} (h0 : ∀ τ ∈ Ω, fN i x (Real.exp τ) ≠ 0)
     (hδi : LocallyIntegrableOn (fun τ => αs (Real.exp τ) / (2 * Real.pi) *
       ∑ j, C i j fun z =>
         (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) Ω)
@@ -226,6 +233,12 @@ theorem hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flav
             (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) -
           (f.modificationRatio fN i x (Real.exp τ) - 1) *
             ∑ j, C i j fun z => fN j (x / z) (Real.exp τ) / z) / fN i x (Real.exp τ))) 1 := by
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1
+  swap
+  · -- Outside `(0, 1]` the reference density vanishes, so `Ω` is empty.
+    have hΩ (τ : ℝ) : τ ∉ Ω := fun hτ => h0 τ hτ (hfN i x _ hx)
+    exact TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt (fun τ hτ => (hΩ τ hτ).elim)
+      (fun τ hτ => (hΩ τ hτ).elim) fun τ hτ => (hΩ τ hτ).elim
   -- As for the pointwise derivative, `R - 1` is the ratio of `δf` to `f^N`.
   have key := hasWeakLineDerivOn_modificationRatio (Ω := Ω)
     (g := ofFreeNucleon Nucleus.proton fN hfN) hsmul hδ (by rwa [perNucleus_ofFreeNucleon_proton])
@@ -290,7 +303,7 @@ theorem hasWeakLineDerivOn_modificationRatio_loKernelMatrix {f : NuclearPdf nuc 
           f.perNucleus j xA (Real.exp τ))) volume 0 1)
     (hNi : ∀ j, ∀ x ∈ Ioc (0 : ℝ) 1, ∀ τ, IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun w => fN j w (Real.exp τ)) x z - fN j x (Real.exp τ))) volume 0 1)
-    (i : Species Flavor) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) {Ω : Opens ℝ}
+    (i : Species Flavor) {x : ℝ} {Ω : Opens ℝ}
     (h0 : ∀ τ ∈ Ω, fN i x (Real.exp τ) ≠ 0)
     (hδτ : LocallyIntegrableOn (fun τ => αs (Real.exp τ) / (2 * Real.pi) *
       ∑ j, loKernelMatrix c i j fun z =>
@@ -307,40 +320,47 @@ theorem hasWeakLineDerivOn_modificationRatio_loKernelMatrix {f : NuclearPdf nuc 
   hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon hfN
     (fun i j a _ => loKernelMatrix_apply_smul c i j a)
     (isDGLAPGeneratorLogScaleEquation_loKernelMatrix_perNucleus_sub_ofFreeNucleon c hfN hf hN
-      hfi hNi) hN i hx h0 hδτ hNτ
+      hfi hNi) hN i h0 hδτ hNτ
 
 /-- **The modification ratio of unmodified nucleons does not evolve like a density.** Let `f^N`
-solve the leading-order evolution equation, and let it not vanish on `0 < x < 1` at one scale at
-which the coupling is not zero. The nucleus made of unmodified free nucleons has modification ratio
-one there, and its modification ratios do not solve the equation, for `C_F > 0`, `T_F ≥ 0` and at
-least one quark flavour. The kernels applied to the ratios would produce a nuclear effect where
-there is none. -/
-theorem not_isDGLAPGeneratorLogScaleEquation_modificationRatio_ofFreeNucleon [Nonempty Flavor]
+solve the leading-order evolution equation, and let the density of one quark and the gluon density
+not vanish on `0 < x < 1` at one scale at which the coupling is not zero. The nucleus made of
+unmodified free nucleons has modification ratio one for these two partons there, and its
+modification ratios do not solve the equation, for `C_F > 0` and `T_F ≥ 0`. The kernels applied to
+the ratios would produce a nuclear effect where there is none. -/
+theorem not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_modificationRatio_ofFreeNucleon
     (hF : 0 < c.cF) (hT : 0 ≤ c.tF) {τ : ℝ} (hα : αs (Real.exp τ) ≠ 0)
     (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
-    (hN : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs fN)
-    (h0 : ∀ i, ∀ x ∈ Ioo (0 : ℝ) 1, fN i x (Real.exp τ) ≠ 0) :
+    (hN : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs fN) {q : Flavor}
+    (hq : ∀ x ∈ Ioo (0 : ℝ) 1, fN (.quark q) x (Real.exp τ) ≠ 0)
+    (hg : ∀ x ∈ Ioo (0 : ℝ) 1, fN .gluon x (Real.exp τ) ≠ 0) :
     ¬ IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs
-      ((ofFreeNucleon nuc fN hfN).modificationRatio fN) :=
-  not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eventually_eq_const hF hT hα one_ne_zero
-    fun i x hx => ((hN.hasDerivAt i (Ioo_subset_Ioc_self hx) τ).continuousAt.eventually_ne
-      (h0 i x hx)).mono fun _ ht => modificationRatio_ofFreeNucleon hfN ht
+      ((ofFreeNucleon nuc fN hfN).modificationRatio fN) := by
+  -- The densities are continuous in the scale, so the ratios are one at nearby scales as well.
+  have h1 {i : Species Flavor} (hi : ∀ x ∈ Ioo (0 : ℝ) 1, fN i x (Real.exp τ) ≠ 0) :
+      ∀ x ∈ Ioo (0 : ℝ) 1, ∀ᶠ t in 𝓝 τ,
+        (ofFreeNucleon nuc fN hfN).modificationRatio fN i x (Real.exp t) = 1 := fun x hx =>
+    ((hN.hasDerivAt i (Ioo_subset_Ioc_self hx) τ).continuousAt.eventually_ne (hi x hx)).mono
+      fun _ ht => modificationRatio_ofFreeNucleon hfN ht
+  exact not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eventually_eq_const hF hT hα
+    one_ne_zero (h1 hq) (h1 hg)
 
-/-- **The ratio of two solutions is not in general a solution.** Let `f^N` solve the leading-order
-evolution equation, and let it not vanish on `0 < x < 1` at one scale at which the coupling is not
-zero. For `C_F > 0`, `T_F ≥ 0` and at least one quark flavour, it is false that the modification
-ratios of every nuclear solution `f^A` solve the equation. The nucleus made of unmodified free
-nucleons is a solution whose ratios do not. -/
-theorem not_forall_isDGLAPGeneratorLogScaleEquation_modificationRatio [Nonempty Flavor]
+/-- **The ratio of two solutions is not in general a solution.** Under the hypotheses of
+`not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_modificationRatio_ofFreeNucleon` on the
+solution `f^N`, it is false that the modification ratios of every nuclear solution `f^A` solve the
+leading-order evolution equation. The nucleus made of unmodified free nucleons is a solution whose
+ratios do not. -/
+theorem not_forall_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_modificationRatio
     (nuc : Nucleus) (hF : 0 < c.cF) (hT : 0 ≤ c.tF) {τ : ℝ} (hα : αs (Real.exp τ) ≠ 0)
     (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
-    (hN : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs fN)
-    (h0 : ∀ i, ∀ x ∈ Ioo (0 : ℝ) 1, fN i x (Real.exp τ) ≠ 0) :
+    (hN : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs fN) {q : Flavor}
+    (hq : ∀ x ∈ Ioo (0 : ℝ) 1, fN (.quark q) x (Real.exp τ) ≠ 0)
+    (hg : ∀ x ∈ Ioo (0 : ℝ) 1, fN .gluon x (Real.exp τ) ≠ 0) :
     ¬ ∀ f : NuclearPdf nuc (Species Flavor),
       IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f.perNucleus →
         IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs (f.modificationRatio fN) :=
-  fun h => not_isDGLAPGeneratorLogScaleEquation_modificationRatio_ofFreeNucleon hF hT hα hfN hN h0
-    (h _ ((isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff hfN
+  fun h => not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_modificationRatio_ofFreeNucleon
+    hF hT hα hfN hN hq hg (h _ ((isDGLAPGeneratorLogScaleEquation_perNucleus_ofFreeNucleon_iff hfN
       (fun i j => (dependsOn_loKernelMatrix c i j).mono Ioc_subset_Iic_self)
       (fun i j a _ => loKernelMatrix_apply_smul c i j a)).2 hN))
 
