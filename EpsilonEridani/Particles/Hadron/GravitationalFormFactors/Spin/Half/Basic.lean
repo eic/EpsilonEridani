@@ -56,7 +56,8 @@ contracted with two Lorentz vectors, `X^{μν} v_μ w_ν`; so `γ^μ v_μ` is th
   `SpinHalf.formFactorSandwich_apply_delta_right`, and between on-shell spinors
   `SpinHalf.diracBilinear_formFactorVertex_delta_left`), so off the forward direction the vertex
   is conserved exactly when `Cbar = 0`
-  (`SpinHalf.forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff`). In the forward
+  (`SpinHalf.formFactorSandwich_apply_delta_left_eq_zero_iff` and
+  `SpinHalf.forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff`). In the forward
   direction the sandwiched vertex is `(A p^μ p^ν / M + Cbar M g^{μν})` times
   `(/p' + M)(/p + M)`, and between on-shell spinors the matrix element is that number times
   `ψbar' ψ` (`SpinHalf.formFactorSandwich_apply_of_p_eq_pPrime`,
@@ -322,6 +323,15 @@ theorem add_formFactorSandwich (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3
       formFactorSandwich K (A + A') (B + B') (C + C') (Cbar + Cbar') v w := by
   simp only [formFactorSandwich_apply, ← add_formFactorVertex, mul_add, add_mul]
 
+/-- Scaling all four coefficients scales the sandwiched vertex by the same real scalar. -/
+theorem smul_formFactorSandwich (c A B C Cbar : ℝ) (v w : Vector 3) :
+    c • formFactorSandwich K A B C Cbar v w =
+      formFactorSandwich K (c * A) (c * B) (c * C) (c * Cbar) v w := by
+  simp only [formFactorSandwich_apply, formFactorVertex_apply, ← Complex.coe_smul]
+  push_cast
+  simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc]
+  module
+
 /-- The difference of two sandwiched vertices is the sandwiched vertex of the differences of the
 coefficients. -/
 theorem sub_formFactorSandwich (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3) :
@@ -366,6 +376,12 @@ theorem formFactorSandwich_apply_delta_left (A B C Cbar : ℝ) (w : Vector 3) :
     K.minkowskiProduct_delta_self_eq, hΔ]
   simp
 
+/-- With zero `Cbar`, the left contraction of the sandwich vanishes as a linear map. -/
+@[simp]
+theorem formFactorSandwich_zero_Cbar_apply_delta_left (A B C : ℝ) :
+    formFactorSandwich K A B C 0 K.delta = 0 :=
+  LinearMap.ext fun w => by simp
+
 /-- Contracted with the transfer `Δ` in the second slot on the mass shell, the vertex leaves only
 the non-conserved term: `ψbar' Γ^{μν} Δ_ν ψ = M Cbar Δ^μ ψbar' ψ`. -/
 @[simp]
@@ -408,6 +424,19 @@ theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p �
     exact_mod_cast (smul_eq_zero.mp hs).resolve_right
       (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K)
   exact (mul_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right ht)).resolve_right T.mass_ne_zero
+
+/-- At nonzero transfer the left contraction of the sandwiched vertex vanishes exactly when
+its `Cbar` coefficient vanishes. -/
+theorem formFactorSandwich_apply_delta_left_eq_zero_iff (hQ : K.Q2 ≠ 0) (A B C Cbar : ℝ) :
+    formFactorSandwich K A B C Cbar K.delta = 0 ↔ Cbar = 0 := by
+  calc
+    _ ↔ ∀ w, vertexSandwich K (formFactorVertex K A B C Cbar) K.delta w =
+        vertexSandwich K 0 K.delta w := by simp [formFactorSandwich_def, LinearMap.ext_iff]
+    _ ↔ Cbar = 0 := by
+      simpa only [vertexSandwich_apply_eq_iff_forall_diracBilinear_eq, LinearMap.zero_apply,
+        spaceTime.diracBilinear_zero] using
+        forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff K
+          (fun h => hQ (K.Q2_eq_zero_iff.mpr h)) A B C Cbar
 
 /-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is
 `A p^μ p^ν / M + Cbar M g^{μν}` times `(/p' + M)(/p + M)`; for spinors normalised to

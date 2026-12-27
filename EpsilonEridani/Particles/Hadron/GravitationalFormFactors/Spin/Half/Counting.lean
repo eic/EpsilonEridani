@@ -23,8 +23,8 @@ exactly zero transfer gives no constraint on the forward value of `Cbar`.
 
 The fifth form factor in the general spin-half decomposition multiplies an antisymmetric
 structure (Cotogno, Lorcé, Lowdon and Morales, arXiv:1912.08749, §II). Symmetry annihilates this
-part by `SpinHalf.formFactorSpace_apply_comm`. The antisymmetric structure belongs to the study
-of the Jaffe–Manohar decomposition.
+part by `SpinHalf.apply_comm_of_mem_formFactorSpace`. The antisymmetric structure belongs to the
+study of the Jaffe–Manohar decomposition.
 -/
 
 public section
@@ -39,34 +39,45 @@ variable {T : Target} (K : ElasticKinematics T 3)
 
 local notation "Vertex" => Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] Matrix (Fin 4) (Fin 4) ℂ
 
-/-- Linear combination of the four sandwiched structures, in the order `A, B, C, Cbar`. -/
-private def coefficientMap : (Fin 4 → ℝ) →ₗ[ℝ] Vertex where
-  toFun x := formFactorSandwich K (x 0) (x 1) (x 2) (x 3)
-  map_add' x y := LinearMap.ext₂ fun v w => (add_formFactorSandwich K
-    (x 0) (x 1) (x 2) (x 3) (y 0) (y 1) (y 2) (y 3) v w).symm
-  map_smul' c x := LinearMap.ext₂ fun v w => by
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, LinearMap.smul_apply,
-      formFactorSandwich_apply, formFactorVertex_apply, ← Complex.coe_smul]
-    push_cast
-    simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc]
-    module
+/-- The four unit-coefficient sandwiches, in the order `A, B, C, Cbar`. -/
+private def unitSandwich : Fin 4 → Vertex :=
+  ![formFactorSandwich K 1 0 0 0, formFactorSandwich K 0 1 0 0,
+    formFactorSandwich K 0 0 1 0, formFactorSandwich K 0 0 0 1]
 
-/-- The on-shell symmetric energy-momentum structures at the transition `K`. For a spin-half
+private def coefficientMap : (Fin 4 → ℝ) →ₗ[ℝ] Vertex :=
+  Fintype.linearCombination ℝ (unitSandwich K)
+
+private theorem coefficientMap_apply (x : Fin 4 → ℝ) :
+    coefficientMap K x = formFactorSandwich K (x 0) (x 1) (x 2) (x 3) := by
+  apply LinearMap.ext₂
+  intro v w
+  simp only [coefficientMap, Fintype.linearCombination_apply, Fin.sum_univ_four, unitSandwich,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+    Matrix.head_cons, Matrix.tail_cons, LinearMap.add_apply, LinearMap.smul_apply,
+    smul_formFactorSandwich, add_formFactorSandwich, mul_one, mul_zero, add_zero, zero_add]
+
+/-- The span of the four unit-coefficient sandwiches at the transition `K`. For a spin-half
 target these are exactly the sandwiches of vertices with the energy-momentum symmetries. -/
-def formFactorSpace : Submodule ℝ Vertex := LinearMap.range (coefficientMap K)
+def formFactorSpace : Submodule ℝ Vertex := Submodule.span ℝ (Set.range (unitSandwich K))
+
+private theorem formFactorSpace_eq_range : formFactorSpace K = LinearMap.range (coefficientMap K) :=
+  (Fintype.range_linearCombination ℝ (unitSandwich K)).symm
 
 instance : Module.Finite ℝ (formFactorSpace K) := by
-  rw [formFactorSpace]
+  rw [formFactorSpace_eq_range]
   infer_instance
 
 /-- Membership in the symmetric space is expansion in the four sandwiched structures. -/
 theorem mem_formFactorSpace_iff {X : Vertex} :
     X ∈ formFactorSpace K ↔ ∃ A B C Cbar : ℝ, formFactorSandwich K A B C Cbar = X := by
-  refine ⟨?_, ?_⟩
+  simp only [formFactorSpace_eq_range, LinearMap.mem_range, coefficientMap_apply]
+  constructor
   · rintro ⟨x, hx⟩
     exact ⟨x 0, x 1, x 2, x 3, hx⟩
   · rintro ⟨A, B, C, Cbar, rfl⟩
-    exact ⟨![A, B, C, Cbar], rfl⟩
+    refine ⟨![A, B, C, Cbar], ?_⟩
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
 
 /-- Every sandwiched spin-half decomposition belongs to the symmetric space. -/
 @[simp]
@@ -94,8 +105,8 @@ theorem mem_formFactorSpace_iff_exists_vertexSandwich (hT : T.twiceSpin = 1) {X 
 
 /-- Every on-shell structure in the symmetric space is invariant under exchange of its two
 Lorentz slots, so its antisymmetric part vanishes. -/
-theorem formFactorSpace_apply_comm {X : Vertex} (hX : X ∈ formFactorSpace K) (v w : Vector 3) :
-    X v w = X w v := by
+theorem apply_comm_of_mem_formFactorSpace {X : Vertex} (hX : X ∈ formFactorSpace K)
+    (v w : Vector 3) : X v w = X w v := by
   obtain ⟨A, B, C, Cbar, rfl⟩ := (mem_formFactorSpace_iff K).mp hX
   exact formFactorSandwich_comm K A B C Cbar v w
 
@@ -110,46 +121,43 @@ instance : Module.Finite ℝ (conservedFormFactorSpace K) := by
       exact inf_le_left)
 
 /-- A conserved structure belongs to the symmetric space and vanishes on contraction with `Δ`. -/
+@[simp]
 theorem mem_conservedFormFactorSpace_iff {X : Vertex} :
     X ∈ conservedFormFactorSpace K ↔ X ∈ formFactorSpace K ∧ X K.delta = 0 := by
   simp [conservedFormFactorSpace]
 
 /-- The `A`, `B` and `C` structures are conserved at every transfer. -/
-@[simp]
 theorem formFactorSandwich_mem_conservedFormFactorSpace (A B C : ℝ) :
     formFactorSandwich K A B C 0 ∈ conservedFormFactorSpace K := by
-  simp [mem_conservedFormFactorSpace_iff, LinearMap.ext_iff]
+  simp
 
 /-- At nonzero transfer the symmetric on-shell space has four independent real structures. -/
 theorem finrank_formFactorSpace_of_Q2_ne_zero (hQ : K.Q2 ≠ 0) :
     Module.finrank ℝ (formFactorSpace K) = 4 := by
   have hinj : Function.Injective (coefficientMap K) := by
     intro x y h
-    rw [LinearMap.ext_iff₂] at h
+    simp only [coefficientMap_apply, LinearMap.ext_iff₂] at h
     obtain ⟨h0, h3, h12⟩ := (forall_formFactorSandwich_eq_iff K).mp h
     obtain ⟨h1, h2⟩ := h12 hQ
     funext i
     fin_cases i <;> assumption
-  rw [formFactorSpace, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
+  rw [formFactorSpace_eq_range, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
 
-/-- The conserved coefficient map omits the `Cbar` structure. -/
+/-- The unit sandwiches of the conserved structures `A, B, C`. -/
+private def conservedSandwich : Fin 3 → Vertex :=
+  ![formFactorSandwich K 1 0 0 0, formFactorSandwich K 0 1 0 0, formFactorSandwich K 0 0 1 0]
+
 private def conservedCoefficientMap : (Fin 3 → ℝ) →ₗ[ℝ] Vertex :=
-  (coefficientMap K).comp (LinearMap.pi ![LinearMap.proj 0, LinearMap.proj 1, LinearMap.proj 2, 0])
+  Fintype.linearCombination ℝ (conservedSandwich K)
 
 private theorem conservedCoefficientMap_apply (x : Fin 3 → ℝ) :
-    conservedCoefficientMap K x = formFactorSandwich K (x 0) (x 1) (x 2) 0 := (rfl)
-
-/-- Off the forward direction the contraction detects exactly the `Cbar` coefficient. -/
-private theorem formFactorSandwich_apply_delta_eq_zero_iff (hQ : K.Q2 ≠ 0) (A B C Cbar : ℝ) :
-    formFactorSandwich K A B C Cbar K.delta = 0 ↔ Cbar = 0 := by
-  calc
-    _ ↔ ∀ w, vertexSandwich K (formFactorVertex K A B C Cbar) K.delta w =
-        vertexSandwich K 0 K.delta w := by simp [formFactorSandwich_def, LinearMap.ext_iff]
-    _ ↔ Cbar = 0 := by
-      simpa only [vertexSandwich_apply_eq_iff_forall_diracBilinear_eq, LinearMap.zero_apply,
-        spaceTime.diracBilinear_zero] using
-        forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff K
-          (fun h => hQ (K.Q2_eq_zero_iff.mpr h)) A B C Cbar
+    conservedCoefficientMap K x = formFactorSandwich K (x 0) (x 1) (x 2) 0 := by
+  apply LinearMap.ext₂
+  intro v w
+  simp only [conservedCoefficientMap, Fintype.linearCombination_apply, Fin.sum_univ_three,
+    conservedSandwich, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.head_cons, Matrix.tail_cons, LinearMap.add_apply, LinearMap.smul_apply,
+    smul_formFactorSandwich, add_formFactorSandwich, mul_one, mul_zero, add_zero, zero_add]
 
 /-- At nonzero transfer the conserved space consists of the combinations of `A`, `B` and `C`. -/
 theorem mem_conservedFormFactorSpace_iff_of_Q2_ne_zero (hQ : K.Q2 ≠ 0) {X : Vertex} :
@@ -157,7 +165,7 @@ theorem mem_conservedFormFactorSpace_iff_of_Q2_ne_zero (hQ : K.Q2 ≠ 0) {X : Ve
   constructor
   · rw [mem_conservedFormFactorSpace_iff, mem_formFactorSpace_iff]
     rintro ⟨⟨A, B, C, Cbar, rfl⟩, h⟩
-    obtain rfl := (formFactorSandwich_apply_delta_eq_zero_iff K hQ A B C Cbar).mp h
+    obtain rfl := (formFactorSandwich_apply_delta_left_eq_zero_iff K hQ A B C Cbar).mp h
     exact ⟨A, B, C, rfl⟩
   · rintro ⟨A, B, C, rfl⟩
     exact formFactorSandwich_mem_conservedFormFactorSpace K A B C
@@ -167,8 +175,15 @@ theorem finrank_conservedFormFactorSpace_of_Q2_ne_zero (hQ : K.Q2 ≠ 0) :
     Module.finrank ℝ (conservedFormFactorSpace K) = 3 := by
   have hrange : conservedFormFactorSpace K = LinearMap.range (conservedCoefficientMap K) := by
     ext X
-    rw [mem_conservedFormFactorSpace_iff_of_Q2_ne_zero K hQ, LinearMap.mem_range]
-    exact ⟨fun ⟨A, B, C, h⟩ => ⟨![A, B, C], h⟩, fun ⟨x, h⟩ => ⟨x 0, x 1, x 2, h⟩⟩
+    simp only [mem_conservedFormFactorSpace_iff_of_Q2_ne_zero K hQ, LinearMap.mem_range,
+      conservedCoefficientMap_apply]
+    constructor
+    · rintro ⟨A, B, C, h⟩
+      exact ⟨![A, B, C], by
+        simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+          Matrix.head_cons, Matrix.tail_cons] using h⟩
+    · rintro ⟨x, h⟩
+      exact ⟨x 0, x 1, x 2, h⟩
   have hinj : Function.Injective (conservedCoefficientMap K) := by
     intro x y h
     simp only [conservedCoefficientMap_apply, LinearMap.ext_iff₂,
@@ -177,25 +192,39 @@ theorem finrank_conservedFormFactorSpace_of_Q2_ne_zero (hQ : K.Q2 ≠ 0) :
     obtain ⟨h1, h2⟩ := h12 hQ
     funext i
     fin_cases i <;> assumption
-  rw [hrange, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
+  have hli : LinearIndependent ℝ (conservedSandwich K) :=
+    linearIndependent_iff_injective_fintypeLinearCombination.mpr hinj
+  rw [hrange, conservedCoefficientMap, Fintype.range_linearCombination, finrank_span_eq_card hli,
+    Fintype.card_fin]
 
 /-- The two structures visible at zero transfer are `A` and `Cbar`. -/
+private def forwardSandwich : Fin 2 → Vertex :=
+  ![formFactorSandwich K 1 0 0 0, formFactorSandwich K 0 0 0 1]
+
 private def forwardCoefficientMap : (Fin 2 → ℝ) →ₗ[ℝ] Vertex :=
-  (coefficientMap K).comp (LinearMap.pi ![LinearMap.proj 0, 0, 0, LinearMap.proj 1])
+  Fintype.linearCombination ℝ (forwardSandwich K)
 
 private theorem forwardCoefficientMap_apply (x : Fin 2 → ℝ) :
-    forwardCoefficientMap K x = formFactorSandwich K (x 0) 0 0 (x 1) := (rfl)
+    forwardCoefficientMap K x = formFactorSandwich K (x 0) 0 0 (x 1) := by
+  apply LinearMap.ext₂
+  intro v w
+  simp only [forwardCoefficientMap, Fintype.linearCombination_apply, Fin.sum_univ_two,
+    forwardSandwich, Matrix.cons_val_zero, Matrix.cons_val_one, LinearMap.add_apply,
+    LinearMap.smul_apply, smul_formFactorSandwich, add_formFactorSandwich, mul_one, mul_zero,
+    add_zero, zero_add]
 
 /-- At zero transfer the symmetric on-shell space has only the `A` and `Cbar` structures. -/
 theorem finrank_formFactorSpace_of_Q2_eq_zero (hQ : K.Q2 = 0) :
     Module.finrank ℝ (formFactorSpace K) = 2 := by
   have hrange : formFactorSpace K = LinearMap.range (forwardCoefficientMap K) := by
     ext X
-    rw [mem_formFactorSpace_iff, LinearMap.mem_range]
+    simp only [mem_formFactorSpace_iff, LinearMap.mem_range, forwardCoefficientMap_apply]
     constructor
     · rintro ⟨A, B, C, Cbar, rfl⟩
-      exact ⟨![A, Cbar], LinearMap.ext₂ fun v w =>
-        (forall_formFactorSandwich_eq_iff K).mpr ⟨rfl, rfl, fun h => (h hQ).elim⟩ v w⟩
+      refine ⟨![A, Cbar], ?_⟩
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+      exact LinearMap.ext₂ fun v w =>
+        (forall_formFactorSandwich_eq_iff K).mpr ⟨rfl, rfl, fun h => (h hQ).elim⟩ v w
     · rintro ⟨x, rfl⟩
       exact ⟨x 0, 0, 0, x 1, rfl⟩
   have hinj : Function.Injective (forwardCoefficientMap K) := by
@@ -205,13 +234,16 @@ theorem finrank_formFactorSpace_of_Q2_eq_zero (hQ : K.Q2 = 0) :
     obtain ⟨h0, h1⟩ := h
     funext i
     fin_cases i <;> assumption
-  rw [hrange, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
+  have hli : LinearIndependent ℝ (forwardSandwich K) :=
+    linearIndependent_iff_injective_fintypeLinearCombination.mpr hinj
+  rw [hrange, forwardCoefficientMap, Fintype.range_linearCombination, finrank_span_eq_card hli,
+    Fintype.card_fin]
 
 /-- At zero transfer the contraction vanishes throughout the symmetric on-shell space. -/
 theorem conservedFormFactorSpace_eq_of_Q2_eq_zero (hQ : K.Q2 = 0) :
     conservedFormFactorSpace K = formFactorSpace K := by
   have hΔ := K.delta_eq_zero_iff.mpr (K.Q2_eq_zero_iff.mp hQ)
   ext X
-  simp [mem_conservedFormFactorSpace_iff, hΔ]
+  simp [hΔ]
 
 end EpsilonEridani.Particles.Hadron.GravitationalFormFactors.SpinHalf
