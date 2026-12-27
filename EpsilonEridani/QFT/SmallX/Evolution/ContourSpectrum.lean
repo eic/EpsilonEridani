@@ -132,7 +132,8 @@ theorem hasSum_bfklChi_one_half_sub_bfklContourChi (ν : ℝ) :
   rw [← not_lt, bfklContourChi_lt_bfklContourChi_iff, not_lt]
 
 /-- The contour characteristic function is bounded above by its value at the center. -/
-theorem bfklContourChi_le_bfklChi_one_half (ν : ℝ) : bfklContourChi ν ≤ bfklChi (1 / 2) := by
+@[simp↓] theorem bfklContourChi_le_bfklChi_one_half (ν : ℝ) :
+    bfklContourChi ν ≤ bfklChi (1 / 2) := by
   rw [← bfklContourChi_zero, bfklContourChi_le_bfklContourChi_iff]
   simp
 
