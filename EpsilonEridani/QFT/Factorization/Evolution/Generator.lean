@@ -348,15 +348,32 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
+/-- At `x = 1` the convolution with a kernel in normal form is multiplication by its value on the
+constant density one: on `(0, 1]` the test function of `f` at `x = 1` is supported at `z = 1`. -/
+private theorem convolve_pairing_one (P : KernelForm) (f : ℝ → ℝ) :
+    CoefficientFunctional.convolve P.pairing f 1 =
+      f 1 * CoefficientFunctional.convolve P.pairing (fun _ => 1) 1 := by
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def,
+    ← P.pairing_apply_smul]
+  refine P.dependsOn_pairing fun z hz => ?_
+  rcases hz.2.lt_or_eq with h | rfl
+  · simp [Convolution.mellinTestFunction_of_lt _ h]
+  · simp
+
 /-- The convolution with `P_qq` is linear in the density, at `0 < x ≤ 1`: it commutes with the
-combination `w ⬝ᵥ f` of a family of densities, provided that the integral of the plus distribution
-`[1 / (1 - z)]₊` in the convolution converges for every density with a non-zero weight. -/
+combination `w ⬝ᵥ f` of a family of densities, provided that at `x < 1` the integral of the plus
+distribution `[1 / (1 - z)]₊` in the convolution converges for every density with a non-zero
+weight. At `x = 1` that integral diverges unless the density vanishes there, and nothing is
+required: the convolution depends on the density only through its value at `1`. -/
 theorem convolve_pqq_pairing_dotProduct {ι : Type*} [Fintype ι] (w : ι → ℝ) (f : ι → ℝ → ℝ)
     {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
-    (hf : ∀ s, w s ≠ 0 → IntervalIntegrable
+    (hf : ∀ s, w s ≠ 0 → x < 1 → IntervalIntegrable
       (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction (f s) x z - f s x)) volume 0 1) :
     CoefficientFunctional.convolve (pqq c).pairing (fun y => w ⬝ᵥ fun s => f s y) x =
       w ⬝ᵥ fun s => CoefficientFunctional.convolve (pqq c).pairing (f s) x := by
+  rcases hx.2.eq_or_lt with rfl | hx1
+  · rw [convolve_pairing_one]
+    simp only [convolve_pairing_one _ (f _), dotProduct, Finset.sum_mul, mul_assoc]
   -- `P_qq` is additive on the test functions whose plus integrand converges.
   let S : AddSubmonoid (ℝ → ℝ) :=
     { carrier := {φ | IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1}
@@ -384,7 +401,7 @@ theorem convolve_pqq_pairing_dotProduct {ι : Type*} [Fintype ι] (w : ι → �
         rw [Convolution.mellinTestFunction_const_mul, hs, zero_smul]
       rw [h0]
       exact S.zero_mem
-    · have h := hf s hs
+    · have h := hf s hs hx1
       rw [← Convolution.mellinTestFunction_one (f s) hx.2] at h
       rw [Convolution.mellinTestFunction_const_mul]
       exact (h.const_mul (w s)).congr fun z _ => by
@@ -786,12 +803,12 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector {Fla
   intro _ x hx τ
   have h := HasDerivAt.fun_sum fun s (_ : s ∈ Finset.univ) =>
     (hf.hasDerivAt s hx τ).const_mul (w s)
-  convert h using 1
   have hgen := dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector qq qg gq gg hw
     (fun s y => f s y (Real.exp τ)) x
-  simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply (Matrix.of _), Matrix.of_apply,
-    Finset.univ_unique, Finset.sum_singleton, hqq x hx τ, ← hgen, dotProduct, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun s _ => by ring
+  refine h.congr_deriv (Eq.symm ?_)
+  rw [dglapGeneratorRhsLogScale_def, dglapGenerator_apply, Finset.univ_unique,
+    Finset.sum_singleton, Matrix.of_apply, hqq x hx τ, ← hgen, dotProduct, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun s _ => by rw [dglapGeneratorRhsLogScale_def]; ring
 
 /-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
 equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly
