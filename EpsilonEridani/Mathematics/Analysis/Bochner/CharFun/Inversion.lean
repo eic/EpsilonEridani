@@ -47,7 +47,7 @@ theorem absolutelyContinuous_of_integrable_charFun {ν : Measure ℝ} [IsFiniteM
 
 /-- For a finite real measure with integrable characteristic function, its Radon–Nikodym
 derivative has the continuous inversion density as a Lebesgue-a.e. representative. -/
-theorem ae_rnDeriv_eq_charFunDensity {ν : Measure ℝ} [IsFiniteMeasure ν]
+theorem rnDeriv_ae_eq_charFunDensity {ν : Measure ℝ} [IsFiniteMeasure ν]
     (h : Integrable (charFun ν)) :
     ν.rnDeriv volume =ᵐ[volume] fun ω => ENNReal.ofReal (ν.charFunDensity ω) := by
   nth_rw 1 [Measure.eq_withDensity_charFunDensity h]

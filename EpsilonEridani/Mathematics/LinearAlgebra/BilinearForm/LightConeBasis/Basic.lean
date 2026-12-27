@@ -261,11 +261,11 @@ theorem mem_transverse_iff {v : V} : v ∈ L.transverse ↔ L.plus v = 0 ∧ L.m
 
 section OfNull
 
-variable [Invertible (2 : R)] (hB : B.IsSymm) (n P : V)
-  (hn : B n n = 0) (hP : B P n = 1)
+variable [Invertible (2 : R)] (n P : V) (hn : B n n = 0)
+  (hnP : B n P = 1) (hPn : B P n = 1)
 
-/-- Complete a null vector `n` to a light-cone basis using a companion `P` with `B P n = 1`.
-Subtracting `(⅟2 * B P P) • n` from `P` gives the second null vector. -/
+/-- Complete a null vector `n` to a light-cone basis using a companion `P` with unit pairing
+in both orders. Subtracting `(⅟2 * B P P) • n` from `P` gives the second null vector. -/
 def _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.ofNull :
     LightConeBasis B where
   nPlus := n
@@ -273,28 +273,28 @@ def _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.ofNull 
   nPlus_nPlus_eq_zero := hn
   nMinus_nMinus_eq_zero := by
     simp only [map_sub, LinearMap.sub_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
-      hB.eq n P, hP, hn, mul_one, mul_zero, sub_zero]
+      hnP, hPn, hn, mul_one, mul_zero, sub_zero]
     linear_combination -(B P P) * invOf_mul_self (2 : R)
-  nPlus_nMinus_eq_one := by simp [hB.eq n P, hP, hn]
-  nMinus_nPlus_eq_one := by simp [hP, hn]
+  nPlus_nMinus_eq_one := by simp [hnP, hn]
+  nMinus_nPlus_eq_one := by simp [hPn, hn]
 
 open EpsilonEridani.Mathematics
 
 /-- The first null vector is the supplied null direction. -/
 @[simp]
 theorem _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.nPlus_ofNull :
-    (LinearMap.BilinForm.LightConeBasis.ofNull hB n P hn hP).nPlus = n := (rfl)
+    (LinearMap.BilinForm.LightConeBasis.ofNull n P hn hnP hPn).nPlus = n := (rfl)
 
 /-- The second null vector is the null projection of the companion along the supplied direction. -/
 @[simp]
 theorem _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.nMinus_ofNull :
-    (LinearMap.BilinForm.LightConeBasis.ofNull hB n P hn hP).nMinus =
+    (LinearMap.BilinForm.LightConeBasis.ofNull n P hn hnP hPn).nMinus =
       P - (⅟2 * B P P) • n := (rfl)
 
 /-- The resulting transverse subspace is the common orthogonal complement of `n` and `P`. -/
 @[simp]
 theorem _root_.EpsilonEridani.Mathematics.LinearMap.BilinForm.LightConeBasis.transverse_ofNull :
-    (LinearMap.BilinForm.LightConeBasis.ofNull hB n P hn hP).transverse =
+    (LinearMap.BilinForm.LightConeBasis.ofNull n P hn hnP hPn).transverse =
       B.orthogonal (Submodule.span R {n, P}) := by
   ext v
   rw [transverse_def, longitudinal_def]
