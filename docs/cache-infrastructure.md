@@ -151,11 +151,11 @@ and uploads with the key. The variables hold only the prefix; Lake appends the s
 
 | Purpose | Value | Used by |
 |---|---|---|
-| `LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts` | `pr-build.yml`, `ci.yml`, `lint-full.yml`, `nightly-verify.yml`, `pages.yml`, `pr-profile.yml` reads |
+| `LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts` | `pr-build.yml`, `ci.yml`, `lint-full.yml`, `nightly-verify.yml`, `pages.yml`, `pr-profile.yml` reads, and `physlib-search-index.yml` |
 | `LAKE_CACHE_REVISION_ENDPOINT_PUBLIC` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions` | the same reads, and `loogle-index.yml` |
-| `LAKE_CACHE_ARTIFACT_ENDPOINT` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts` | `publish-lake-cache` upload; `loogle-index.yml` `publish` job |
+| `LAKE_CACHE_ARTIFACT_ENDPOINT` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts` | `publish-lake-cache` upload; the `publish` jobs of `loogle-index.yml` and `physlib-search-index.yml` |
 | `LAKE_CACHE_REVISION_ENDPOINT` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions` | `publish-lake-cache` upload; `loogle-index.yml` `publish` job |
-| `LAKE_CACHE_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>`, read-write | `publish-lake-cache` job and the `loogle-index.yml` `publish` job only |
+| `LAKE_CACHE_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>`, read-write | `publish-lake-cache` job and the `publish` jobs of `loogle-index.yml` and `physlib-search-index.yml` only |
 
 Lake service names: `epsiloneridani-public` for reads, `epsiloneridani-s3` for uploads. Object
 keys are `artifacts/eic/EpsilonEridani/<hash>.art` and
@@ -310,6 +310,41 @@ prunes them, so the bucket grows with every published revision.
 
 A Loogle index adds about 400 MB per Mathlib or toolchain bump, stored uncompressed, which is
 several times what a revision's oleans add. Nothing prunes old indices either.
+
+A Physlib search index adds about 100 MB per Physlib bump, and is not pruned either.
+
+## The Physlib search index
+
+[LeanExplore](https://github.com/lean-explore/lean-explore) searches declarations by meaning,
+from an embedding of each declaration's description. `.github/workflows/physlib-search-index.yml`
+builds such an index of the pinned Physlib and stores it in this bucket. Nothing in CI reads
+it: it is there for evaluating semantic search for authoring and review agents. The workflow
+is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
+
+| | |
+|---|---|
+| Builder | [`eic/lean-explore`](https://github.com/eic/lean-explore) at the commit the workflow pins |
+| Index | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.tar.gz`, about 100 MB |
+| Pointer | `artifacts/eic/lean-explore/physlib-index/latest.json`: `physlib_ref`, `sha256` and `size` of the newest index |
+
+- **Keyed by the Physlib commit.** The workflow runs when `lake-manifest.json` changes on
+  `main` and stops early when the index of the pinned Physlib commit is already public.
+- **No language model.** Each declaration is described by its own docstring, and the
+  embeddings are computed on the runner. A build starts from the newest published index and
+  embeds only the docstrings that changed: minutes then, and from about a quarter of an hour
+  to several hours for a first build, depending on the runner's processor.
+- **Plain objects, not Lake artifacts.** The files sit under the `artifacts/` prefix only
+  because that prefix is publicly readable; no revision map names them, so Lake never
+  downloads them.
+- **The same split as the olean upload.** The `index` job runs third-party code (LeanExplore,
+  its Python dependencies, doc-gen4, Physlib), checks out nothing of this repository, and
+  holds no secret. The `publish` job holds `LAKE_CACHE_KEY`, checks out nothing, checks the
+  one archive it was handed, and in the key-bearing step runs only `curl`.
+- **Trust.** The archive is checked only for its form. An index is as trustworthy as the
+  pinned builder and the bucket's writer.
+- **A temporary home.** The same workflow lives in `eic/lean-explore`, which has no bucket key
+  of its own yet. The object names are the ones that workflow uses, so that it can take over
+  unchanged; this workflow is then deleted.
 
 ## Related
 
