@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.BrauerGenerators.Orthogonal.InvariantTensor
-import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -43,10 +42,15 @@ theorem boundaryTensor_mem_invariants_of_isometryInvariant {n k : ℕ}
   let R := Matrix.UnitaryGroup.toLinearIsometryEquiv (Matrix.UnitaryGroup.transpose g)
   have hR (j : Fin n) : R (b j) = ∑ i, A j i • b i := by
     apply WithLp.ofLp_injective 2
-    suffices A.row j = ∑ i, A j i • Pi.single i (1 : ℝ) by
-      simpa [R, A, b, WithLp.ofLp_sum] using this
-    funext l
-    simp [Matrix.row, Finset.sum_apply, Pi.single_apply, smul_eq_mul]
+    calc
+      (R (b j)).ofLp = A.row j := by
+        simp only [R, b, A, EuclideanSpace.basisFun_apply,
+          Matrix.UnitaryGroup.toLinearIsometryEquiv_single, WithLp.ofLp_toLp,
+          Matrix.UnitaryGroup.transpose_coe, Matrix.col_transpose]
+      _ = (∑ i, A j i • b i).ofLp := by
+        rw [WithLp.ofLp_sum]
+        funext l
+        simp [b, Matrix.row, Finset.sum_apply, Pi.single_apply, smul_eq_mul]
   apply B.ext_elem
   intro w
   have hcoord (m) : B.repr (B.equivFun.symm (fun w => T (b ∘ w))) m = T (b ∘ m) :=

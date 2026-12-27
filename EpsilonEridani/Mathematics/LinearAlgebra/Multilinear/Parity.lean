@@ -23,7 +23,7 @@ open MultilinearMap
 
 /-- An odd-arity multilinear map invariant under simultaneous negation is zero
 if doubling is injective in its target. -/
-theorem eq_zero_of_forall_map_neg_eq {ι R N : Type*} {M : ι → Type*}
+theorem multilinearMap_eq_zero_of_forall_map_neg_eq {ι R N : Type*} {M : ι → Type*}
     [Fintype ι] [CommRing R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
     [AddCommGroup N] [Module R N] (T : (∀ i, M i) →ₘₗ[R] N)
     (hι : Odd (Fintype.card ι)) (hN : Function.Injective fun x : N => (2 : ℕ) • x)
