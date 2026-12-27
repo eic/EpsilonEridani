@@ -218,7 +218,7 @@ theorem exists_compact_slice [Finite ι] [ProperSpace V] {S : Set V}
           0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
   have := mem_closure_iff_nhdsWithin_neBot.mp hz₀
   have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 := by
-    have him := continuousAt_im_prod_mk_const_of_analyticAt (hD j hj x)
+    have him := continuousAt_im_prodMk_const_of_analyticAt (hD j hj x)
     exact tendsto_nhds_unique_of_eventuallyEq him.continuousWithinAt tendsto_const_nhds
       (hreal.mono fun z hz ↦ hz j hj x)
   have hDnear := eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour hγ hv hD
@@ -243,7 +243,7 @@ theorem exists_compact_slice [Finite ι] [ProperSpace V] {S : Set V}
   obtain ⟨hNz, hDz, _⟩ := hball (hQr hz)
   refine ⟨hNz, fun j hj x ↦ ⟨(hDz j hj x).1, ?_,
     fun h ↦ (hDz j hj x).2 (congrArg Complex.re h)⟩⟩
-  have him := continuousAt_im_prod_mk_const_of_analyticAt (hDz j hj x).1
+  have him := continuousAt_im_prodMk_const_of_analyticAt (hDz j hj x).1
   exact him.continuousWithinAt.eq_const_of_mem_closure hz fun w hw ↦
     (hball (hQr (subset_closure hw))).2.2 hw.2 j hj x
 

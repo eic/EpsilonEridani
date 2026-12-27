@@ -59,7 +59,7 @@ theorem analyticAt_div_prod_pow_add_mul_I {V E ι : Type*} [Fintype ι]
 
 /-- At fixed second coordinate, the imaginary part of a jointly analytic function is
 continuous in the first coordinate. -/
-theorem continuousAt_im_prod_mk_const_of_analyticAt {V E : Type*}
+theorem continuousAt_im_prodMk_const_of_analyticAt {V E : Type*}
     [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup E] [NormedSpace ℂ E]
     {F : V × E → ℂ} {z : V} {u : E}
     (hF : AnalyticAt ℂ F (z, u)) : ContinuousAt (fun w ↦ (F (w, u)).im) z :=

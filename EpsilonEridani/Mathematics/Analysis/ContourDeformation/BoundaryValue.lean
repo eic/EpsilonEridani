@@ -29,9 +29,9 @@ coordinate along the displaced box at the base parameter.
 The rational corollary `exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow`
 assumes that the numerator and active denominators are jointly holomorphic along the original
 box at `z₀`, and that the active denominators are real there for parameters in a slice `S`
-near `z₀`. A face-tangent field giving a strictly positive real part of the directional
-derivative at each active denominator zero at `z₀` gives a holomorphic extension of the
-`ε → 0⁺` boundary value at `z₀`.
+near `z₀`, with `z₀` in the closure of `S`. A face-tangent field that gives a strictly positive
+real part of the directional derivative at each active denominator zero at `z₀` yields a
+holomorphic extension of the `ε → 0⁺` boundary value at `z₀`.
 
 See Eden, Landshoff, Olive and Polkinghorne, *The Analytic S-Matrix*, Cambridge University
 Press (1966), §2.1.
@@ -83,7 +83,8 @@ at `z₀` along the displaced box. For each parameter in `S` sufficiently near `
 the densities at sufficiently small positive regulators must be holomorphic along the sweep.
 On the displaced box the density must be jointly continuous in the regulator and box coordinate
 down to regulator zero. Then the original integrals tend to the displaced zero-regulator
-integral with its complex Jacobian. -/
+integral with its complex Jacobian. The convergence clause uses the filter `𝓝[S] z₀`,
+which is nontrivial when `z₀ ∈ closure S`. -/
 theorem analyticAt_and_eventually_tendsto_box_integral [FiniteDimensional ℂ V]
     {S : Set V} {t : ℝ} {f : ℝ → V × (Fin n → ℂ) → ℂ}
     (ht : 0 ≤ t) (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
@@ -188,13 +189,14 @@ private theorem analyticAt_density_along_sweep {z : V} {t ε : ℝ} {x : Fin n �
 
 /-- Suppose the numerator and active denominators are jointly analytic in the parameter and
 contour coordinate at `z₀` along the real box, and the active denominators are real on the box
-for parameters in `S` near `z₀`. If a `C¹` field tangent to all faces gives a strictly positive
-real part of the directional derivative at each active denominator zero at `z₀`,
-there is a function `F` analytic at `z₀` such that, for all `z ∈ S` sufficiently near
-`z₀`, the regulated box integrals tend to `F z` as `ε → 0⁺`. Only denominators with
-positive exponents enter the hypotheses. -/
+for parameters in `S` near `z₀`, with `z₀` in the closure of `S`. If a `C¹` field tangent to
+all faces gives a strictly positive real part of the directional derivative at each active
+denominator zero at `z₀`, there is a function `F` analytic at `z₀` such that, for all `z ∈ S`
+sufficiently near `z₀`, the regulated box integrals tend to `F z` as `ε → 0⁺`.
+Only denominators with positive exponents enter the hypotheses. -/
 theorem exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow [FiniteDimensional ℂ V]
     {S : Set V}
+    (hz₀ : z₀ ∈ closure S)
     (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x)
     (htangent : ∀ x ∈ Icc a b, ∀ j, x j = a j ∨ x j = b j → v x j = 0)
     (hN : ∀ x ∈ Icc a b, AnalyticAt ℂ N (z₀, fun i ↦ (x i : ℂ)))
@@ -208,10 +210,6 @@ theorem exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow [Fini
       Tendsto (fun ε : ℝ ↦ ∫ x in Icc a b, N (z, fun i ↦ (x i : ℂ)) /
         ∏ j, (D j (z, fun i ↦ (x i : ℂ)) + (ε : ℂ) * I) ^ m j)
         (𝓝[>] 0) (𝓝 (F z)) := by
-  by_cases hz₀ : z₀ ∈ closure S
-  swap
-  · refine ⟨fun _ ↦ 0, analyticAt_const, ?_⟩
-    simp [notMem_closure_iff_nhdsWithin_eq_bot.mp hz₀]
   -- Close a smaller slice to obtain compact parameter and contour data.
   let K := Icc a b
   let : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
