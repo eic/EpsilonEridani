@@ -36,8 +36,9 @@ theorem integral_sub_lp [IsFiniteMeasure μ] [Fact (1 ≤ p)] (f g : Lp E p μ) 
   rw [integral_congr_ae (Lp.coeFn_sub f g)]
   exact integral_sub ((Lp.memLp f).integrable Fact.out) ((Lp.memLp g).integrable Fact.out)
 
-/-- Integration commutes with real scalar multiplication in `Lp`. -/
-theorem integral_smul_lp (a : ℝ) (f : Lp E p μ) :
+/-- Integration commutes with scalar multiplication in `Lp`. -/
+theorem integral_smul_lp {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (a : 𝕜) (f : Lp E p μ) :
     ∫ x, (a • f) x ∂μ = a • ∫ x, f x ∂μ := by
   rw [integral_congr_ae (Lp.coeFn_smul a f)]
   exact integral_smul a (⇑f)
