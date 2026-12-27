@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Semigroup
 import EpsilonEridani.Mathematics.Analysis.Semigroups.CauchyProblem.EigenbasisExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.Integral
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # The asymptotic distribution amplitude under ERBL evolution
@@ -120,8 +120,8 @@ theorem mem_ker_generator_erblSemigroup_and_integral_eq_one_iff (hcF : 0 < c.cF)
   rw [ker_generator_erblSemigroup c hcF, Submodule.mem_span_singleton]
   constructor
   · rintro ⟨⟨a, rfl⟩, ha⟩
-    rw [integral_smul_lp, smul_eq_mul, DistributionAmplitude.integral_reducedAsymptoticLp,
-      mul_one] at ha
+    rw [← Lp.integralPositiveLinearMap_apply, map_smul, Lp.integralPositiveLinearMap_apply,
+      smul_eq_mul, DistributionAmplitude.integral_reducedAsymptoticLp, mul_one] at ha
     simp [ha]
   · rintro rfl
     exact ⟨⟨1, one_smul _ _⟩, DistributionAmplitude.integral_reducedAsymptoticLp⟩
@@ -152,7 +152,8 @@ theorem norm_erblSemigroup_sub_integral_smul_reducedAsymptoticLp_le
   have ha : erblSemigroup c hc τ a = a := by
     simp [a, map_smul]
   have hga : ∫ u, (g - a) u ∂μ = 0 := by
-    simp only [a, integral_sub_lp, integral_smul_lp, smul_eq_mul,
+    simp only [a, ← Lp.integralPositiveLinearMap_apply, map_sub, map_smul]
+    simp only [Lp.integralPositiveLinearMap_apply, smul_eq_mul,
       DistributionAmplitude.integral_reducedAsymptoticLp, mul_one, sub_self]
   simpa only [map_sub, ha, a] using norm_erblSemigroup_le_of_integral_eq_zero c hc τ (g - a) hga
 
@@ -199,7 +200,8 @@ theorem
     Tendsto (fun τ : ℝ≥0 => erblSemigroup c hcF.le τ (reducedAsymptoticLp + a • B n)) atTop
       (𝓝 reducedAsymptoticLp) := by
   apply tendsto_erblSemigroup_of_integral_eq_one c hcF
-  simp only [integral_add_lp, integral_smul_lp, smul_eq_mul,
+  simp only [← Lp.integralPositiveLinearMap_apply, map_add, map_smul]
+  simp only [Lp.integralPositiveLinearMap_apply, smul_eq_mul,
     DistributionAmplitude.integral_reducedAsymptoticLp,
     integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis, ite_eq_right hn, mul_zero, add_zero]
 
