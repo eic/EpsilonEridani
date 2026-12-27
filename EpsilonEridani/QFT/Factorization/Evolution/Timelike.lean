@@ -53,9 +53,10 @@ one (`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation`).
 
 A non-singlet combination of a solution decouples already in `z`: the gluon drops out of the
 right-hand side before any integral is evaluated, and the combination solves the scalar equation
-of `P_qq` (`IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix`). For the
-favoured-minus-unfavoured combination of a net valence flavour this gives the evolution of every
-moment `n ≥ 0` by `γ_qq(n + 1)`, with no hypothesis on the fragmentation of the gluon.
+of `P_qq` (`IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix`). Every moment
+`n ≥ 0` of the combination therefore evolves by `γ_qq(n + 1)`, with no hypothesis on the
+fragmentation of the gluon. The favoured-minus-unfavoured combination of a net valence flavour is
+such a combination.
 
 The equation is imposed for `0 < z ≤ 1`, the interval on which the moments integrate and on
 which `CoefficientFunctional.convolve` is the collinear convolution `∫_z^1 (dy / y) P(y) D(z / y)`;
@@ -82,6 +83,8 @@ at `z ≤ 0` its value is not that of a convolution.
   by the leading-order timelike evolution in `z`.
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix`: a non-singlet
   combination of a solution solves the scalar equation of `P_qq` in `z`.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinMoment_of_loTimelikeKernelMatrix`:
+  the `n`-th moment of a non-singlet combination, `n ≥ 0`, evolves with `γ_qq(n + 1)` alone.
 * `IsLOTimelikeDGLAPLogScaleEquation.favored_sub_unfavored`: at a net valence flavour, the
   difference of the favoured and the unfavoured combination solves the scalar equation of `P_qq`.
 * `IsLOTimelikeDGLAPLogScaleEquation.hasDerivAt_zMoment_favored_sub_zMoment_unfavored`: the `n`-th
@@ -304,7 +307,69 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix
       fun _ z Q2 => w ⬝ᵥ fun s => f s z Q2 := by
   rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix] at hf
   exact hf.dotProduct_of_mem_nonSingletSector hw fun x hx τ =>
-    convolve_pqq_pairing_dotProduct c w _ hx fun s hs hx1 => hplus s hs x ⟨hx.1, hx1⟩ τ
+    convolve_pairing_pqq_dotProduct c w _ hx.2 fun s hs hx1 => hplus s hs x ⟨hx.1, hx1⟩ τ
+
+variable {c} in
+/-- **The moments of a non-singlet combination evolve with `γ_qq` alone.** Let `f` solve the
+generator equation of `loTimelikeKernelMatrix c`. For a non-singlet `w`, the combination of the
+`n`-th moments of `f` has derivative `α_s / 2π` times `γ_qq(n + 1)` times itself. This holds at
+every `n`, including `n = 0`, where `γ_qq(1) = 0` and the combination is stationary; the full
+moment system
+(`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix`) needs
+`1 ≤ n`, because the moments of `P_gq` and `P_gg` diverge at `n = 0`. The convergence and
+domination hypotheses concern the species with a non-zero weight only, never the gluon. -/
+theorem
+    IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinMoment_of_loTimelikeKernelMatrix
+    {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs f)
+    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ}
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+      (fun z => (1 - z)⁻¹ *
+        (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
+      volume 0 1)
+    (hint : ∀ s, w s ≠ 0 → ∀ τ, IntegrableOn (fun z => z ^ n * f s z (Real.exp τ)) (Ioc 0 1))
+    (hplusN : IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
+      (fun z => w ⬝ᵥ fun s => f s z (Real.exp τ)) ((n : ℂ) + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
+    {ε : ℝ} (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
+    (hbound : ∀ᵐ z ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+      |z ^ n * dglapGeneratorRhsLogScale (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+        (fun _ z Q2 => w ⬝ᵥ fun s => f s z Q2) () z s| ≤ bound z) :
+    HasDerivAt (fun τ => ((w ⬝ᵥ fun s => PDF.mellinMoment f n s (Real.exp τ) : ℝ) : ℂ))
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * gammaQQ c (n + 1) *
+        ((w ⬝ᵥ fun s => PDF.mellinMoment f n s (Real.exp τ) : ℝ) : ℂ)) τ := by
+  have hterm (τ : ℝ) (s : Species Flavor) :
+      IntegrableOn (fun z => w s * (z ^ n * f s z (Real.exp τ))) (Ioc 0 1) := by
+    by_cases hs : w s = 0
+    · simp [hs]
+    · exact (hint s hs τ).const_mul (w s)
+  have hpow (τ z : ℝ) : z ^ n * (w ⬝ᵥ fun s => f s z (Real.exp τ)) =
+      ∑ s, w s * (z ^ n * f s z (Real.exp τ)) := by
+    rw [dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun s _ => mul_left_comm _ _ _
+  -- The combination of the moments is the moment of the combination.
+  have hmom (τ : ℝ) : (w ⬝ᵥ fun s => PDF.mellinMoment f n s (Real.exp τ)) =
+      PDF.mellinMoment (fun _ : Unit => fun z Q2 => w ⬝ᵥ fun s => f s z Q2) n () (Real.exp τ) := by
+    simp only [PDF.mellinMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one,
+      hpow]
+    rw [integral_finsetSum _ fun s _ => hterm τ s]
+    simp only [integral_const_mul, dotProduct]
+  have hN : 0 < ((n : ℂ) + 1).re := by
+    simpa using n.cast_add_one_pos (α := ℝ)
+  simp only [hmom]
+  rw [gammaQQ_eq_complexMoment c hN]
+  exact (hf.dotProduct_of_loTimelikeKernelMatrix hw hplus
+    ).hasDerivAt_ofReal_mellinMoment_of_pairing (mellinDisConvergent_pqq_regular c hN)
+    (fun τ => by simp only [hpow]; exact integrable_finsetSum _ fun s _ => hterm τ s)
+    (Or.inr hplusN) hε hb hbound
+
+omit [Fintype Flavor] in
+/-- The combination `favored - unfavored` has weight zero on every species outside the flavour. -/
+private theorem mem_flavorPair_of_favoredSubUnfavoredVector_ne_zero
+    {valence : Hadron → Finset (Species Flavor)} {h : Hadron} {i : Flavor} {s : Species Flavor}
+    (hs : (favoredSubUnfavoredVector valence h i : Species Flavor → ℝ) s ≠ 0) :
+    s ∈ flavorPair i := by
+  by_contra hmem
+  exact hs (by simp [favoredSubUnfavoredVector_apply, hmem])
 
 variable {c} in
 /-- **The favoured-minus-unfavoured combination evolves with `P_qq` alone.** Let `D` solve the
@@ -324,22 +389,18 @@ theorem IsLOTimelikeDGLAPLogScaleEquation.favored_sub_unfavored {αs : RunningCo
     IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
       fun _ z Q2 => favored valence D h i z Q2 - unfavored valence D h i z Q2 := by
   simp only [favored_sub_unfavored_eq_favoredSubUnfavoredVector_dotProduct]
-  refine (hD.isDGLAPGeneratorLogScaleEquation h).dotProduct_of_loTimelikeKernelMatrix
-    (favoredSubUnfavoredVector_mem_nonSingletSector hi) fun s hs => hplus s ?_
-  -- The combination has weight zero on every species outside the flavour `i`.
-  by_contra hmem
-  exact hs (by simp [favoredSubUnfavoredVector_apply, hmem])
+  exact (hD.isDGLAPGeneratorLogScaleEquation h).dotProduct_of_loTimelikeKernelMatrix
+    (favoredSubUnfavoredVector_mem_nonSingletSector hi)
+    fun s hs => hplus s (mem_flavorPair_of_favoredSubUnfavoredVector_ne_zero hs)
 
 variable {c} in
 /-- **The moments of the favoured-minus-unfavoured combination evolve with `γ_qq` alone.** Let `D`
 solve the leading-order timelike equation. At a net valence flavour `i` of the hadron `h`, the
 difference of the `n`-th moments of the favoured and the unfavoured combination has derivative
-`α_s / 2π` times `γ_qq(n + 1)` times the difference itself. This holds at every `n`, including
-`n = 0`, where `γ_qq(1) = 0` and the difference is stationary; the full moment system
-(`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix`) needs
-`1 ≤ n`, because the moments of `P_gq` and `P_gg` diverge at `n = 0`. The convergence and
-domination hypotheses concern the quark and the antiquark of the flavour `i` only, never the
-fragmentation of the gluon. -/
+`α_s / 2π` times `γ_qq(n + 1)` times the difference itself, at every `n ≥ 0`. This is
+`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinMoment_of_loTimelikeKernelMatrix` for
+the vector `favoredSubUnfavoredVector`. The convergence and domination hypotheses concern the
+quark and the antiquark of the flavour `i` only, never the fragmentation of the gluon. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.hasDerivAt_zMoment_favored_sub_zMoment_unfavored
     {αs : RunningCoupling} {D : Frag Hadron (Species Flavor)}
     (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D)
@@ -363,30 +424,15 @@ theorem IsLOTimelikeDGLAPLogScaleEquation.hasDerivAt_zMoment_favored_sub_zMoment
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * gammaQQ c (n + 1) *
         ((zMoment (favored valence D) n h i (Real.exp τ) -
           zMoment (unfavored valence D) n h i (Real.exp τ) : ℝ) : ℂ)) τ := by
-  have hfav (τ : ℝ) : IntegrableOn (fun z => z ^ n * favored valence D h i z (Real.exp τ))
-      (Ioc 0 1) := by
-    simp only [favored_def, Finset.mul_sum]
-    exact integrable_finsetSum _ fun s hs => hint s (Finset.mem_inter.1 hs).1 τ
-  have hunf (τ : ℝ) : IntegrableOn (fun z => z ^ n * unfavored valence D h i z (Real.exp τ))
-      (Ioc 0 1) := by
-    simp only [unfavored_def, Finset.mul_sum]
-    exact integrable_finsetSum _ fun s hs => hint s (Finset.mem_sdiff.1 hs).1 τ
-  -- The difference of the moments is the moment of the difference.
-  have hmom (τ : ℝ) : zMoment (favored valence D) n h i (Real.exp τ) -
-      zMoment (unfavored valence D) n h i (Real.exp τ) =
-        PDF.mellinMoment (fun _ : Unit => fun z Q2 =>
-          favored valence D h i z Q2 - unfavored valence D h i z Q2) n () (Real.exp τ) := by
-    rw [zMoment_eq_intervalIntegral, zMoment_eq_intervalIntegral,
-      PDF.mellinMoment_eq_intervalIntegral]
-    simp only [intervalIntegral.integral_of_le zero_le_one, mul_sub]
-    exact (integral_sub (hfav τ) (hunf τ)).symm
-  have hN : 0 < ((n : ℂ) + 1).re := by
-    simpa using n.cast_add_one_pos (α := ℝ)
-  simp only [hmom]
-  rw [gammaQQ_eq_complexMoment c hN]
-  exact (hD.favored_sub_unfavored hi hplus).hasDerivAt_ofReal_mellinMoment_of_pairing
-    (mellinDisConvergent_pqq_regular c hN)
-    (fun s => by simp only [mul_sub]; exact (hfav s).sub (hunf s)) (Or.inr hplusN) hε hb hbound
+  simp only [favored_sub_unfavored_eq_favoredSubUnfavoredVector_dotProduct] at hplusN hbound
+  simp only [zMoment_favored_sub_zMoment_unfavored_of_isNetValenceFlavor hi]
+  simp only [zMoment_eq_mellinMoment]
+  exact (hD.isDGLAPGeneratorLogScaleEquation h
+    ).hasDerivAt_dotProduct_mellinMoment_of_loTimelikeKernelMatrix
+      (favoredSubUnfavoredVector_mem_nonSingletSector hi)
+      (fun s hs => hplus s (mem_flavorPair_of_favoredSubUnfavoredVector_ne_zero hs))
+      (fun s hs => hint s (mem_flavorPair_of_favoredSubUnfavoredVector_ne_zero hs))
+      hplusN hε hb hbound
 
 end LeadingOrder
 

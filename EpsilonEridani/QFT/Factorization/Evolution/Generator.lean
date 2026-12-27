@@ -348,65 +348,6 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
-/-- At `x = 1` the convolution with a kernel in normal form is multiplication by its value on the
-constant density one: on `(0, 1]` the test function of `f` at `x = 1` is supported at `z = 1`. -/
-private theorem convolve_pairing_one (P : KernelForm) (f : ℝ → ℝ) :
-    CoefficientFunctional.convolve P.pairing f 1 =
-      f 1 * CoefficientFunctional.convolve P.pairing (fun _ => 1) 1 := by
-  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def,
-    ← P.pairing_apply_smul]
-  refine P.dependsOn_pairing fun z hz => ?_
-  rcases hz.2.lt_or_eq with h | rfl
-  · simp [Convolution.mellinTestFunction_of_lt _ h]
-  · simp
-
-/-- The convolution with `P_qq` is linear in the density, at `0 < x ≤ 1`: it commutes with the
-combination `w ⬝ᵥ f` of a family of densities, provided that at `x < 1` the integral of the plus
-distribution `[1 / (1 - z)]₊` in the convolution converges for every density with a non-zero
-weight. At `x = 1` that integral diverges unless the density vanishes there, and nothing is
-required: the convolution depends on the density only through its value at `1`. -/
-theorem convolve_pqq_pairing_dotProduct {ι : Type*} [Fintype ι] (w : ι → ℝ) (f : ι → ℝ → ℝ)
-    {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1)
-    (hf : ∀ s, w s ≠ 0 → x < 1 → IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction (f s) x z - f s x)) volume 0 1) :
-    CoefficientFunctional.convolve (pqq c).pairing (fun y => w ⬝ᵥ fun s => f s y) x =
-      w ⬝ᵥ fun s => CoefficientFunctional.convolve (pqq c).pairing (f s) x := by
-  rcases hx.2.eq_or_lt with rfl | hx1
-  · rw [convolve_pairing_one]
-    simp only [convolve_pairing_one _ (f _), dotProduct, Finset.sum_mul, mul_assoc]
-  -- `P_qq` is additive on the test functions whose plus integrand converges.
-  let S : AddSubmonoid (ℝ → ℝ) :=
-    { carrier := {φ | IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1}
-      zero_mem' := by simp
-      add_mem' := fun {φ ψ} hφ hψ => (IntervalIntegrable.add hφ hψ).congr fun z _ => by
-        simp only [Pi.add_apply]; ring }
-  have hneg {φ : ℝ → ℝ} (hφ : φ ∈ S) : (-1 : ℝ) • φ ∈ S :=
-    (IntervalIntegrable.const_mul hφ (-1)).congr fun z _ => by
-      simp only [Pi.smul_apply, smul_eq_mul]; ring
-  have hreg {φ : ℝ → ℝ} (hφ : φ ∈ S) :
-      IntervalIntegrable (fun z => (pqq c).regular z * φ z) volume 0 1 :=
-    intervalIntegrable_pqq_regular_mul c (intervalIntegrable_of_plusOneMinus_integrand hφ)
-  have hadd : ∀ φ ∈ S, ∀ ψ ∈ S,
-      (pqq c).pairing (φ + ψ) = (pqq c).pairing φ + (pqq c).pairing ψ := fun φ hφ ψ hψ => by
-    have h := (pqq c).pairing_apply_sub (hreg hφ) (hreg (hneg hψ)) (Or.inr ⟨hφ, hneg hψ⟩)
-    rw [KernelForm.pairing_apply_smul] at h
-    simpa [sub_eq_add_neg] using h
-  simp only [dotProduct]
-  rw [CoefficientFunctional.convolve_finsetSum_right hadd Finset.univ (fun s y => w s * f s y) x
-    fun s _ => ?_]
-  · exact Finset.sum_congr rfl fun s _ =>
-      CoefficientFunctional.convolve_const_mul_right ((pqq c).pairing_apply_smul (w s)) (f s) x
-  · by_cases hs : w s = 0
-    · have h0 : Convolution.mellinTestFunction (fun y => w s * f s y) x = 0 := by
-        rw [Convolution.mellinTestFunction_const_mul, hs, zero_smul]
-      rw [h0]
-      exact S.zero_mem
-    · have h := hf s hs hx1
-      rw [← Convolution.mellinTestFunction_one (f s) hx.2] at h
-      rw [Convolution.mellinTestFunction_const_mul]
-      exact (h.const_mul (w s)).congr fun z _ => by
-        simp only [Pi.smul_apply, smul_eq_mul]; ring
-
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
 density into one with a convergent Mellin transform at an index `N` at which the regular parts and
 the density converge, provided that the entry has no plus part or the Mellin integrand of
@@ -787,9 +728,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.sub_of_loKernelMatrix {Flavor : Type} [
 solve the generator equation of the flavour-blind matrix of four coefficient functionals. For a
 non-singlet `w`, the combination `w ⬝ᵥ f` solves the scalar equation of the quark-quark entry `qq`
 alone, provided that the convolution with `qq` commutes with the combination, at every
-`0 < x ≤ 1` and every scale. For `P_qq` the condition is supplied by
-`convolve_pqq_pairing_dotProduct`. Nothing is required of the gluon density or of the other three
-channels. -/
+`0 < x ≤ 1` and every scale. For a kernel in normal form the condition is supplied by
+`KernelForm.convolve_pairing_dotProduct`. Nothing is required of the gluon density or of the other
+three channels. -/
 theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector {Flavor : Type}
     [Fintype Flavor] [DecidableEq Flavor] {qq qg gq gg : CoefficientFunctional}
     {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
