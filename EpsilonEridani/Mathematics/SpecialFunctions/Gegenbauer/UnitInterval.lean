@@ -140,6 +140,16 @@ theorem gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity :
       (volume.restrict (Set.Ioc (0 : ℝ) 1)).withDensity fun u => ENNReal.ofReal (u * (1 - u)) :=
   (rfl)
 
+/-- The unit-interval Gegenbauer weight and Lebesgue measure on `(0, 1]` have the same null sets. -/
+theorem ae_gegenbauerThreeHalvesUnitIntervalMeasure :
+    ae gegenbauerThreeHalvesUnitIntervalMeasure = ae (volume.restrict (Set.Ioc (0 : ℝ) 1)) := by
+  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity]
+  refine le_antisymm (withDensity_absolutelyContinuous _ _).ae_le
+    (withDensity_absolutelyContinuous' (by fun_prop) ?_).ae_le
+  rw [restrict_Ioc_eq_restrict_Icc]
+  filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
+  exact (ENNReal.ofReal_pos.2 (mul_pos hu.1 (sub_pos.2 hu.2))).ne'
+
 /-- Integration against `gegenbauerThreeHalvesUnitIntervalMeasure` is integration over `(0, 1]`
 for Lebesgue measure against the weight `u (1 - u)`. -/
 theorem integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral {E : Type*}

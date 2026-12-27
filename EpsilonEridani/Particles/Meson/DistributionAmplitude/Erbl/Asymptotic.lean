@@ -51,16 +51,12 @@ distribution amplitude Lebesgue-almost everywhere at every scale. -/
 theorem indicator_mul_reducedAsymptoticLp_ae_eq_asymptotic (Q2 : ℝ) :
     (Set.Icc (0 : ℝ) 1).indicator (fun u => u * (1 - u) * reducedAsymptoticLp u) =ᵐ[volume]
       fun u => asymptotic u Q2 := by
-  have hac : volume.restrict (Set.Ioo (0 : ℝ) 1) ≪ μ := by
-    rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity,
-      ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-    refine withDensity_absolutelyContinuous' (by fun_prop) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-    exact (ENNReal.ofReal_pos.2 (mul_pos hu.1 (sub_pos.2 hu.2))).ne'
+  have h := coeFn_reducedAsymptoticLp
+  rw [Filter.EventuallyEq, ae_gegenbauerThreeHalvesUnitIntervalMeasure] at h
   simp only [asymptotic_apply]
   rw [← ae_eq_restrict_iff_indicator_ae_eq measurableSet_Icc,
-    ← Measure.restrict_congr_set Ioo_ae_eq_Icc]
-  filter_upwards [hac.ae_eq coeFn_reducedAsymptoticLp] with u hu
+    ← restrict_Ioc_eq_restrict_Icc]
+  filter_upwards [h] with u hu
   rw [hu]
   ring
 
