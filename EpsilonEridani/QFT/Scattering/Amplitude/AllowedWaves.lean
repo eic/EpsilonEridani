@@ -5,7 +5,6 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Particles.Catalogue.Basic
 public import EpsilonEridani.QFT.Scattering.Amplitude.PartialWaveLabel
 
 /-!
@@ -17,8 +16,8 @@ Parity conservation selects the labels with
 The required sign is `(-1)^(2s)`, so the exchange condition is even `L + S` for both
 integer and half-integer daughter spin.
 
-The wave set for catalogue species is defined only for massive daughters and when all three
-parities are supplied. A defined empty set records a selection-rule obstruction.
+Reversing the daughter order preserves the parity condition and transports the finite wave set
+along the equivalence of partial-wave labels.
 
 ## References
 
@@ -48,6 +47,15 @@ variable {twoS₁ twoS₂ twoJ : ℕ} {parentParity parity₁ parity₂ : ℤˣ}
     c ∈ parityAllowedWaves twoS₁ twoS₂ twoJ parentParity parity₁ parity₂ ↔
       c.twoJ = twoJ ∧ parity₁ * parity₂ * c.orbitalParity = parentParity := by
   simp only [parityAllowedWaves, mem_filter, mem_labels]
+
+/-- Reversing the daughter spins and their intrinsic parities transports the allowed wave set
+along the daughter swap. -/
+theorem parityAllowedWaves_swap :
+    parityAllowedWaves twoS₂ twoS₁ twoJ parentParity parity₂ parity₁ =
+      (parityAllowedWaves twoS₁ twoS₂ twoJ parentParity parity₁ parity₂).map swap.toEmbedding := by
+  ext c
+  simp only [mem_map_equiv, swap_symm, mem_parityAllowedWaves, swap_apply_twoJ, orbitalParity_def,
+    swap_apply_L, mul_comm parity₁ parity₂]
 
 /-- The search for parity-allowed waves has orbital bound `L ≤ J + s₁ + s₂`. -/
 theorem two_mul_L_le_of_mem_parityAllowedWaves
@@ -131,99 +139,3 @@ example : (parityAllowedWaves 2 2 4 1 (-1) (-1)).image (fun c => (c.twoS, c.L)) 
   decide +kernel
 
 end EpsilonEridani.QFT.Scattering.Amplitude.PartialWaveLabel
-
-namespace EpsilonEridani.Particles.Catalogue
-
-open QFT.Scattering.Amplitude
-
-namespace Species
-
-/-- The waves allowed by parity for a transition with the specified species. The test is defined
-when both daughters are massive and all three species have a parity. -/
-@[expose] def parityAllowedWaves (parent d₁ d₂ : Species) :
-    Option (Finset (PartialWaveLabel d₁.record.twoJ d₂.record.twoJ)) :=
-  if d₁.IsMassive ∧ d₂.IsMassive then do
-    let p ← parent.record.parity
-    let p₁ ← d₁.record.parity
-    let p₂ ← d₂.record.parity
-    return PartialWaveLabel.parityAllowedWaves _ _ parent.record.twoJ p p₁ p₂
-  else none
-
-variable {parent d₁ d₂ : Species}
-
-/-- A successful species-level result is the parity filter for the three supplied parities. -/
-theorem parityAllowedWaves_eq_some_iff
-    {waves : Finset (PartialWaveLabel d₁.record.twoJ d₂.record.twoJ)} :
-    parent.parityAllowedWaves d₁ d₂ = some waves ↔
-      d₁.IsMassive ∧ d₂.IsMassive ∧
-        ∃ p ∈ parent.record.parity, ∃ p₁ ∈ d₁.record.parity, ∃ p₂ ∈ d₂.record.parity,
-          PartialWaveLabel.parityAllowedWaves _ _ parent.record.twoJ p p₁ p₂ = waves := by
-  by_cases hm : d₁.IsMassive ∧ d₂.IsMassive
-  · simp [parityAllowedWaves, hm, Option.bind_eq_some_iff, Option.mem_def]
-  · simp [parityAllowedWaves, hm, ← and_assoc]
-
-/-- The parity test is defined exactly for massive daughters and three known parities. -/
-theorem isSome_parityAllowedWaves_iff :
-    (parent.parityAllowedWaves d₁ d₂).isSome ↔
-      d₁.IsMassive ∧ d₂.IsMassive ∧
-        parent.record.parity.isSome ∧ d₁.record.parity.isSome ∧ d₂.record.parity.isSome := by
-  simp [Option.isSome_iff_exists, parityAllowedWaves_eq_some_iff, Option.mem_def]
-
-end Species
-
-namespace Table
-
-/-- The parity-conserving wave set for an ordered pair of daughter keys, indexed by the two
-resolved daughter spins. The result is absent if a key cannot be resolved, a daughter fails the
-massive-particle condition, or an intrinsic parity is absent. -/
-@[expose] def parityAllowedWaves (table : Table) (parent d₁ d₂ : ℤ) :
-    Option (Σ spins : ℕ × ℕ, Finset (PartialWaveLabel spins.1 spins.2)) := do
-  let p ← table.species parent
-  let s₁ ← table.species d₁
-  let s₂ ← table.species d₂
-  let waves ← p.parityAllowedWaves s₁ s₂
-  return ⟨(s₁.record.twoJ, s₂.record.twoJ), waves⟩
-
-variable {table small : Table} {parent d₁ d₂ : ℤ}
-  {result : Σ spins : ℕ × ℕ, Finset (PartialWaveLabel spins.1 spins.2)}
-
-/-- A successful catalogue result carries the resolved daughter spins and their wave set. -/
-theorem parityAllowedWaves_eq_some_iff :
-    table.parityAllowedWaves parent d₁ d₂ = some result ↔
-      ∃ p ∈ table.species parent, ∃ s₁ ∈ table.species d₁, ∃ s₂ ∈ table.species d₂,
-        ∃ waves ∈ p.parityAllowedWaves s₁ s₂,
-          (⟨(s₁.record.twoJ, s₂.record.twoJ), waves⟩ : Σ spins : ℕ × ℕ,
-            Finset (PartialWaveLabel spins.1 spins.2)) = result := by
-  simp [parityAllowedWaves, Option.bind_eq_some_iff, Option.mem_def]
-
-/-- The catalogue test is defined precisely for resolved species that pass the species-level
-domain check. -/
-theorem isSome_parityAllowedWaves_iff :
-    (table.parityAllowedWaves parent d₁ d₂).isSome ↔
-      ∃ p ∈ table.species parent, ∃ s₁ ∈ table.species d₁, ∃ s₂ ∈ table.species d₂,
-        s₁.IsMassive ∧ s₂.IsMassive ∧
-          p.record.parity.isSome ∧ s₁.record.parity.isSome ∧ s₂.record.parity.isSome := by
-  rw [Option.isSome_iff_exists]
-  simp only [parityAllowedWaves_eq_some_iff]
-  constructor
-  · rintro ⟨_, p, hp, s₁, h₁, s₂, h₂, waves, hw, -⟩
-    exact ⟨p, hp, s₁, h₁, s₂, h₂, Species.isSome_parityAllowedWaves_iff.1
-      (Option.isSome_of_mem hw)⟩
-  · rintro ⟨p, hp, s₁, h₁, s₂, h₂, h⟩
-    obtain ⟨waves, hw⟩ := Option.isSome_iff_exists.1 (Species.isSome_parityAllowedWaves_iff.2 h)
-    exact ⟨_, p, hp, s₁, h₁, s₂, h₂, waves, Option.mem_def.2 hw, rfl⟩
-
-/-- A result obtained in a restricted catalogue is unchanged at the same keys in the larger
-catalogue, provided the larger catalogue contains no pair of opposite keys. -/
-theorem parityAllowedWaves_mono (hkeys : ∀ k ∈ table, -k ∉ table)
-    (hsub : small.entries ⊆ table.entries)
-    (h : small.parityAllowedWaves parent d₁ d₂ = some result) :
-    table.parityAllowedWaves parent d₁ d₂ = some result := by
-  obtain ⟨p, hp, s₁, h₁, s₂, h₂, waves, hw, hr⟩ := parityAllowedWaves_eq_some_iff.1 h
-  exact parityAllowedWaves_eq_some_iff.2
-    ⟨p, table.species_mono hkeys hsub hp, s₁, table.species_mono hkeys hsub h₁,
-      s₂, table.species_mono hkeys hsub h₂, waves, hw, hr⟩
-
-end Table
-
-end EpsilonEridani.Particles.Catalogue

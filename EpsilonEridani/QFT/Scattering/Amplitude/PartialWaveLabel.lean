@@ -104,6 +104,21 @@ def helicityPairs (twoS₁ twoS₂ twoJ : ℕ) : Finset (ℤ × ℤ) :=
 
 namespace PartialWaveLabel
 
+/-- Reverse the order of the daughter spins, preserving the channel spin, orbital angular
+momentum and total angular momentum. -/
+@[expose, simps apply_twoS apply_L apply_twoJ]
+def swap : PartialWaveLabel twoS₁ twoS₂ ≃ PartialWaveLabel twoS₂ twoS₁ :=
+  let swapDaughters {a b : ℕ} (c : PartialWaveLabel a b) : PartialWaveLabel b a := by
+    refine ⟨c.twoS, c.L, c.twoJ, ?_, c.total_triangle⟩
+    simpa [TriangleRule, Nat.add_comm, and_left_comm, and_assoc] using c.spin_triangle
+  { toFun := swapDaughters
+    invFun := swapDaughters
+    left_inv := fun _ => rfl
+    right_inv := fun _ => rfl }
+
+@[simp] theorem swap_symm :
+    (swap (twoS₁ := twoS₁) (twoS₂ := twoS₂)).symm = swap := rfl
+
 variable (c : PartialWaveLabel twoS₁ twoS₂)
 
 /-! ### The triangle inequalities -/

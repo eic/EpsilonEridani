@@ -110,11 +110,14 @@ in a two-body partial-wave calculation. The endpoint test is exposed for kernel 
 @[expose] def IsMassive (s : Species) : Prop :=
   ∃ m ∈ s.mass, 0 < m.lower 1
 
+/-- A species is massive exactly when it quotes a mass with a positive lower endpoint. -/
+theorem isMassive_def (s : Species) : s.IsMassive ↔ ∃ m ∈ s.mass, 0 < m.lower 1 := Iff.rfl
+
 /-- The endpoint test is equivalent to strict positivity throughout the quoted mass interval. -/
 theorem isMassive_iff (s : Species) :
     s.IsMassive ↔ ∃ m ∈ s.mass, (m.interval 1 : Set ℚ) ⊆ Set.Ioi 0 := by
-  unfold IsMassive
-  simp only [Measured.coe_interval, Set.Icc_subset_Ioi_iff (Measured.lower_le_upper _ _)]
+  simp only [isMassive_def, Measured.coe_interval,
+    Set.Icc_subset_Ioi_iff (Measured.lower_le_upper _ _)]
 
 instance : DecidablePred IsMassive := fun s =>
   inferInstanceAs (Decidable (∃ m ∈ s.mass, 0 < m.lower 1))
@@ -132,6 +135,10 @@ variable (s : Species)
 @[simp] theorem width_antiparticle : s.antiparticle.width = s.width := (rfl)
 @[simp] theorem name_antiparticle : s.antiparticle.name = s.name := (rfl)
 @[simp] theorem provenance_antiparticle : s.antiparticle.provenance = s.provenance := (rfl)
+
+/-- A species is massive exactly when its antiparticle is. -/
+@[simp] theorem isMassive_antiparticle_iff : s.antiparticle.IsMassive ↔ s.IsMassive := by
+  simp only [isMassive_def, mass_antiparticle]
 
 /-- The antiparticle of the antiparticle is the species itself. -/
 @[simp]
