@@ -369,9 +369,10 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 - **Plain objects, not Lake artifacts.** The files sit under the `artifacts/` prefix only
   because that prefix is publicly readable; no revision map names them, so Lake never
   downloads them.
-- **The same split as the olean upload.** The `index` job runs third-party code (LeanExplore,
-  its Python dependencies, doc-gen4, Physlib), checks out nothing of this repository, and
-  holds no secret. The `publish` job holds `LAKE_CACHE_KEY`, checks out nothing, checks the
+- **The same split as the olean upload.** The `resolve` job reads the pin with
+  `scripts/physlib_search_index.py`, as the setup script does. The `index` job runs
+  third-party code (LeanExplore, its Python dependencies, doc-gen4, Physlib), checks out
+  nothing of this repository, and holds no secret. The `publish` job holds `LAKE_CACHE_KEY`, checks out nothing, checks the
   one archive it was handed, and in the key-bearing step runs only `curl`.
 - **Trust.** The archive is checked only for its form. An index is as trustworthy as the
   pinned builder, the bucket's writer, and this repository's Actions cache, since embeddings
@@ -379,6 +380,38 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 - **A temporary home.** The same workflow lives in `eic/lean-explore`, which has no bucket key
   of its own yet. The object names are the ones that workflow uses, so that it can take over
   unchanged; this workflow is then deleted.
+
+### Using the search index
+
+`scripts/physlib-search-setup.sh` does the client side in one step:
+
+```bash
+bash scripts/physlib-search-setup.sh . > physlib-search-mcp.json   # exit 3: no index for this pin
+```
+
+- It installs LeanExplore at the workflow's `LEAN_EXPLORE_REV` into a Python environment of
+  its own (once per commit, under `${XDG_CACHE_HOME:-~/.cache}/epsiloneridani/lean-explore`,
+  or `$LEAN_EXPLORE_HOME`), fetches the index
+  of the Physlib commit `lake-manifest.json` pins, checks it against its published `sha256`,
+  unpacks it, downloads the embedding model at the pinned revision, and prints an
+  [MCP](https://modelcontextprotocol.io) config.
+- The config starts LeanExplore's own MCP server over the index. Its main tool is `search`
+  (by name or by meaning); the others read a hit's source, docstring and dependencies.
+- The server makes no network requests: the model is read from the directory the setup
+  downloaded it to, which the config names as an absolute `HF_HOME`, so it does not depend on
+  the `HOME` the agent runs with (`HF_HUB_OFFLINE`), and queries are embedded on the CPU. It ranks without
+  LeanExplore's cross-encoder (`LEAN_EXPLORE_RANKING=fusion`), which needs a second model
+  and is slow on a CPU.
+- All paths in the config are absolute. Run the script again after a Physlib bump or a
+  change of `LEAN_EXPLORE_REV`: the fetch is redone for a new Physlib commit, the install
+  for a new `LEAN_EXPLORE_REV`.
+- Only the exact commit is served. Between a Physlib bump and the end of the workflow run
+  that indexes it, the script exits 3 rather than serve the index of an earlier commit.
+- Size and time: the install is 6 GB with the default build of torch (the CPU build, which
+  the script tries first, is smaller), the model 1.2 GB, an unpacked index about 250 MB. The first query loads the model (7 to 47 s measured); later
+  ones took 0.2 to 0.8 s.
+- The archive is checked for its hash and its form (plain files below one directory), not
+  for its contents: see "Trust" above.
 
 ## Related
 

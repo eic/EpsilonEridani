@@ -31,6 +31,7 @@ on:
     paths:
       - lake-manifest.json
       - .github/workflows/physlib-search-index.yml
+      - scripts/physlib_search_index.py
   workflow_dispatch:
     inputs:
       force:
@@ -65,6 +66,7 @@ jobs:
         with:
           sparse-checkout: |
             lake-manifest.json
+            scripts/physlib_search_index.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -75,11 +77,8 @@ jobs:
           PUBLIC_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC }}
         run: |
           set -euo pipefail
-          ref="$(python3 -c 'import json, sys
-          found = [p["rev"] for p in json.load(open(sys.argv[1]))["packages"] if p["name"] == "Physlib"]
-          assert len(found) == 1, found
-          print(found[0])' lake-manifest.json)"
-          [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a full commit id: $ref"; exit 1; }
+          # The reader of an index (scripts/physlib-search-setup.sh) finds the commit the same way.
+          ref="$(python3 scripts/physlib_search_index.py ref lake-manifest.json)"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           if [ -z "$PUBLIC_ENDPOINT" ]; then
             echo "::notice::the public artifact endpoint is not configured; nothing to publish to"
