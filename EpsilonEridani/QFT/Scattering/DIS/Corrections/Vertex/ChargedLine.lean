@@ -39,16 +39,16 @@ not described by this file.
 
 ## Main definitions
 
-* `chargedLineVirtualCorrection`: the virtual soft-numerator correction of a charged line.
-* `chargedLineVirtualFinitePart`: its finite part.
+* `chargedLineSoftVirtualCorrection`: the virtual soft-numerator correction of a charged line.
+* `chargedLineSoftVirtualFinitePart`: its finite part.
 
 ## Main statements
 
 * `eikonalAngularAverage_one_eq_neg_sum_onShellTriangleLogCoefficient`: the soft-real
   logarithm as minus a sum over pairs of legs of virtual triangle coefficients.
-* `tendsto_chargedLineVirtualCorrection_add_eikonalSoftRealContraction`: the infrared
+* `tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction`: the infrared
   cancellation for a charged line.
-* `tendsto_chargedLineVirtualCorrection_nhdsGT_zero_atBot`: without soft emission the virtual
+* `tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot`: without soft emission the virtual
   correction of a scattered charge diverges.
 * `tendsto_two_mul_vertexDiracCorrection_add_eikonalSoftRealContraction`: the infrared
   cancellation for the Dirac form factor of a lepton in an arbitrary cutoff frame.
@@ -177,7 +177,7 @@ theorem eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient
     ← vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
     mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineNullCoefficient
       (Real.sqrt_pos.2 hp).ne' hm (hcp.trans hm)
-      (neg_nonneg.2 (minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos hp hcp.symm hpc))]
+      (neg_nonneg.2 (minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos hcp.symm hpc))]
 
 /-! ### The virtual correction of a charged line -/
 
@@ -187,14 +187,14 @@ exchange between the two legs contributes `-2 p·p'` times their scalar triangle
 `p²` and `p'²` subtract the zero-transfer value for each leg, so that the correction vanishes for
 `p' = p`. It is twice the amplitude correction. The hypotheses of the results below describe the
 physical domain: timelike legs in a common time cone and `lam > 0`. -/
-def chargedLineVirtualCorrection (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) : ℝ :=
+def chargedLineSoftVirtualCorrection (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) : ℝ :=
   α / Real.pi * Q ^ 2 *
     (⟪p, p⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p p) lam +
       ⟪p', p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p' p') lam -
       2 * ⟪p, p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p p') lam)
 
-lemma chargedLineVirtualCorrection_def (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) :
-    chargedLineVirtualCorrection α Q p p' lam = α / Real.pi * Q ^ 2 *
+lemma chargedLineSoftVirtualCorrection_def (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) :
+    chargedLineSoftVirtualCorrection α Q p p' lam = α / Real.pi * Q ^ 2 *
       (⟪p, p⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p p) lam +
         ⟪p', p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p' p') lam -
         2 * ⟪p, p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p p') lam) := (rfl)
@@ -202,9 +202,9 @@ lemma chargedLineVirtualCorrection_def (α Q : ℝ) (p p' : Lorentz.Vector 3) (l
 /-- For legs of equal mass `m` and `Q2 = -(p - p')²` the virtual correction is the combination
 `-(2 m² + Q2) C(Q2) + 2 m² C(0)` of lepton vertex triangles `C`. At unit charge these are the
 infrared-singular terms of twice the renormalised Dirac correction `vertexDiracCorrection`. -/
-theorem chargedLineVirtualCorrection_eq_vertexTriangleIntegral (α Q : ℝ)
+theorem chargedLineSoftVirtualCorrection_eq_vertexTriangleIntegral (α Q : ℝ)
     {p p' : Lorentz.Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2) (lam : ℝ) :
-    chargedLineVirtualCorrection α Q p p' lam = α / Real.pi * Q ^ 2 *
+    chargedLineSoftVirtualCorrection α Q p p' lam = α / Real.pi * Q ^ 2 *
       (-(2 * m ^ 2 + -⟪p - p', p - p'⟫ₘ) * vertexTriangleIntegral m (-⟪p - p', p - p'⟫ₘ) lam +
         2 * m ^ 2 * vertexTriangleIntegral m 0 lam) := by
   have hI (q q' : Lorentz.Vector 3) (hq : ⟪q, q⟫ₘ = m ^ 2) (hq' : ⟪q', q'⟫ₘ = m ^ 2) :
@@ -215,75 +215,78 @@ theorem chargedLineVirtualCorrection_eq_vertexTriangleIntegral (α Q : ℝ)
   have hprod : 2 * ⟪p, p'⟫ₘ = 2 * m ^ 2 + -⟪p - p', p - p'⟫ₘ := by
     rw [minkowskiProduct_sub_self, hp, hp']
     ring
-  rw [chargedLineVirtualCorrection_def, hI p p hp hp, hI p' p' hp' hp', hI p p' hp hp', hprod,
+  rw [chargedLineSoftVirtualCorrection_def, hI p p hp hp, hI p' p' hp' hp', hI p p' hp hp', hprod,
     hp, hp']
   simp only [sub_self, map_zero, neg_zero]
   ring
 
 /-- Without momentum transfer the virtual correction of a charged line vanishes. -/
-@[simp] theorem chargedLineVirtualCorrection_self (α Q : ℝ) (p : Lorentz.Vector 3) (lam : ℝ) :
-    chargedLineVirtualCorrection α Q p p lam = 0 := by
-  rw [chargedLineVirtualCorrection_def]
+@[simp] theorem chargedLineSoftVirtualCorrection_self (α Q : ℝ) (p : Lorentz.Vector 3) (lam : ℝ) :
+    chargedLineSoftVirtualCorrection α Q p p lam = 0 := by
+  rw [chargedLineSoftVirtualCorrection_def]
   ring
 
 /-- Exchanging the incoming and outgoing momenta preserves the virtual correction. -/
-theorem chargedLineVirtualCorrection_comm (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) :
-    chargedLineVirtualCorrection α Q p p' lam = chargedLineVirtualCorrection α Q p' p lam := by
-  rw [chargedLineVirtualCorrection_def, chargedLineVirtualCorrection_def,
+theorem chargedLineSoftVirtualCorrection_comm (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) :
+    chargedLineSoftVirtualCorrection α Q p p' lam =
+      chargedLineSoftVirtualCorrection α Q p' p lam := by
+  rw [chargedLineSoftVirtualCorrection_def, chargedLineSoftVirtualCorrection_def,
     minkowskiProduct_symm p' p, onShellTriangleIntegral_interpolatedMassSq_comm p' p]
   ring
 
 /-- The virtual correction is Lorentz invariant. -/
-@[simp] theorem chargedLineVirtualCorrection_invariant (α Q : ℝ) (p p' : Lorentz.Vector 3)
+@[simp] theorem chargedLineSoftVirtualCorrection_invariant (α Q : ℝ) (p p' : Lorentz.Vector 3)
     (Λ : LorentzGroup 3) (lam : ℝ) :
-    chargedLineVirtualCorrection α Q (Λ • p) (Λ • p') lam =
-      chargedLineVirtualCorrection α Q p p' lam := by
-  simp only [chargedLineVirtualCorrection_def, minkowskiProduct_invariant,
+    chargedLineSoftVirtualCorrection α Q (Λ • p) (Λ • p') lam =
+      chargedLineSoftVirtualCorrection α Q p p' lam := by
+  simp only [chargedLineSoftVirtualCorrection_def, minkowskiProduct_invariant,
     interpolatedMassSq_invariant]
 
-/-- The finite part of `chargedLineVirtualCorrection` after subtracting its infrared logarithm, in
-the mass units used for the photon regulator. -/
-def chargedLineVirtualFinitePart (α Q : ℝ) (p p' : Lorentz.Vector 3) : ℝ :=
+/-- The finite part of `chargedLineSoftVirtualCorrection` after subtracting its infrared logarithm,
+in the mass units used for the photon regulator. -/
+def chargedLineSoftVirtualFinitePart (α Q : ℝ) (p p' : Lorentz.Vector 3) : ℝ :=
   α / Real.pi * Q ^ 2 *
     (Real.log ⟪p, p⟫ₘ / 2 + Real.log ⟪p', p'⟫ₘ / 2 -
       2 * ⟪p, p'⟫ₘ * onShellTriangleFinitePart (interpolatedMassSq p p'))
 
-lemma chargedLineVirtualFinitePart_def (α Q : ℝ) (p p' : Lorentz.Vector 3) :
-    chargedLineVirtualFinitePart α Q p p' = α / Real.pi * Q ^ 2 *
+lemma chargedLineSoftVirtualFinitePart_def (α Q : ℝ) (p p' : Lorentz.Vector 3) :
+    chargedLineSoftVirtualFinitePart α Q p p' = α / Real.pi * Q ^ 2 *
       (Real.log ⟪p, p⟫ₘ / 2 + Real.log ⟪p', p'⟫ₘ / 2 -
         2 * ⟪p, p'⟫ₘ * onShellTriangleFinitePart (interpolatedMassSq p p')) := (rfl)
 
 /-- Without momentum transfer the finite part vanishes. -/
-@[simp] theorem chargedLineVirtualFinitePart_self (α Q : ℝ) (p : Lorentz.Vector 3) :
-    chargedLineVirtualFinitePart α Q p p = 0 := by
-  rw [chargedLineVirtualFinitePart_def, interpolatedMassSq_self, onShellTriangleFinitePart_const]
+@[simp] theorem chargedLineSoftVirtualFinitePart_self (α Q : ℝ) (p : Lorentz.Vector 3) :
+    chargedLineSoftVirtualFinitePart α Q p p = 0 := by
+  rw [chargedLineSoftVirtualFinitePart_def, interpolatedMassSq_self,
+    onShellTriangleFinitePart_const]
   rcases eq_or_ne ⟪p, p⟫ₘ 0 with h | h
   · simp [h]
   · field_simp
     ring
 
 /-- Exchanging the incoming and outgoing momenta preserves the finite part. -/
-theorem chargedLineVirtualFinitePart_comm (α Q : ℝ) (p p' : Lorentz.Vector 3) :
-    chargedLineVirtualFinitePart α Q p p' = chargedLineVirtualFinitePart α Q p' p := by
-  rw [chargedLineVirtualFinitePart_def, chargedLineVirtualFinitePart_def,
+theorem chargedLineSoftVirtualFinitePart_comm (α Q : ℝ) (p p' : Lorentz.Vector 3) :
+    chargedLineSoftVirtualFinitePart α Q p p' = chargedLineSoftVirtualFinitePart α Q p' p := by
+  rw [chargedLineSoftVirtualFinitePart_def, chargedLineSoftVirtualFinitePart_def,
     minkowskiProduct_symm p' p, onShellTriangleFinitePart_interpolatedMassSq_comm p' p]
   ring
 
 /-- The finite part is Lorentz invariant. -/
-@[simp] theorem chargedLineVirtualFinitePart_invariant (α Q : ℝ) (p p' : Lorentz.Vector 3)
+@[simp] theorem chargedLineSoftVirtualFinitePart_invariant (α Q : ℝ) (p p' : Lorentz.Vector 3)
     (Λ : LorentzGroup 3) :
-    chargedLineVirtualFinitePart α Q (Λ • p) (Λ • p') = chargedLineVirtualFinitePart α Q p p' := by
-  simp only [chargedLineVirtualFinitePart_def, minkowskiProduct_invariant,
+    chargedLineSoftVirtualFinitePart α Q (Λ • p) (Λ • p') =
+      chargedLineSoftVirtualFinitePart α Q p p' := by
+  simp only [chargedLineSoftVirtualFinitePart_def, minkowskiProduct_invariant,
     interpolatedMassSq_invariant]
 
 /-- **The virtual infrared logarithm of a charged line.** For timelike legs of any masses in a
 common time cone, the virtual correction contains `log (1 / lam)` with the opposite of the
 soft-real coefficient. -/
-theorem tendsto_chargedLineVirtualCorrection_add_log (α Q : ℝ) {p p' : Lorentz.Vector 3}
+theorem tendsto_chargedLineSoftVirtualCorrection_add_log (α Q : ℝ) {p p' : Lorentz.Vector 3}
     (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ) (hpp' : 0 < ⟪p, p'⟫ₘ) :
-    Tendsto (fun lam => chargedLineVirtualCorrection α Q p p' lam + α / Real.pi *
+    Tendsto (fun lam => chargedLineSoftVirtualCorrection α Q p p' lam + α / Real.pi *
       eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 * Real.log lam⁻¹)
-      (𝓝[>] 0) (𝓝 (chargedLineVirtualFinitePart α Q p p')) := by
+      (𝓝[>] 0) (𝓝 (chargedLineSoftVirtualFinitePart α Q p p')) := by
   have hself {v : Lorentz.Vector 3} (hv : 0 < ⟪v, v⟫ₘ) :
       Tendsto (fun lam => ⟪v, v⟫ₘ * onShellTriangleIntegral (interpolatedMassSq v v) lam -
         Real.log lam⁻¹) (𝓝[>] 0) (𝓝 (Real.log ⟪v, v⟫ₘ / 2)) := by
@@ -296,23 +299,24 @@ theorem tendsto_chargedLineVirtualCorrection_add_log (α Q : ℝ) {p p' : Lorent
     (2 * ⟪p, p'⟫ₘ)
   refine ((((hself hp).add (hself hp')).sub hcross).const_mul (α / Real.pi * Q ^ 2)).congr
     fun lam => ?_
-  rw [chargedLineVirtualCorrection_def, eikonalAngularAverage_chargedLine_one hp hp' hpp']
+  rw [chargedLineSoftVirtualCorrection_def, eikonalAngularAverage_chargedLine_one hp hp' hpp']
   ring
 
 /-- For timelike legs with nonzero relative speed, a charged line has a virtual correction that
 diverges to `-∞` as the photon mass is removed: the logarithm cancelled by soft emission is
 really present. -/
-theorem tendsto_chargedLineVirtualCorrection_nhdsGT_zero_atBot {α Q : ℝ} (hα : 0 < α) (hQ : Q ≠ 0)
-    {p p' : Lorentz.Vector 3} (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ) (hpp' : 0 < ⟪p, p'⟫ₘ)
+theorem tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot {α Q : ℝ} (hα : 0 < α)
+    (hQ : Q ≠ 0) {p p' : Lorentz.Vector 3} (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ)
+    (hpp' : 0 < ⟪p, p'⟫ₘ)
     (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) :
-    Tendsto (chargedLineVirtualCorrection α Q p p') (𝓝[>] 0) atBot := by
+    Tendsto (chargedLineSoftVirtualCorrection α Q p p') (𝓝[>] 0) atBot := by
   have hc : 0 < α / Real.pi *
       eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 := by
     rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient hp hp']
     have := chargedLineNullCoefficient_pos hp hp' hrel
     positivity
   refine ((Real.tendsto_log_nhdsGT_zero.const_mul_atBot hc).atBot_add
-    (tendsto_chargedLineVirtualCorrection_add_log α Q hp hp' hpp')).congr fun lam => ?_
+    (tendsto_chargedLineSoftVirtualCorrection_add_log α Q hp hp' hpp')).congr fun lam => ?_
   simp only [Real.log_inv]
   ring
 
@@ -320,28 +324,23 @@ section FutureTimelike
 
 variable {p p' : Lorentz.Vector 3}
 
-private lemma chargedLine_norm_lt_timeComponent (hp : ‖p.spatialPart‖ < p.timeComponent)
-    (hp' : ‖p'.spatialPart‖ < p'.timeComponent) (Q : ℝ) (i : Fin 2) :
-    ‖(chargedLine p p' Q i).momentum.spatialPart‖ <
-      (chargedLine p p' Q i).momentum.timeComponent := by
-  fin_cases i <;> simpa
-
 /-- **Infrared cancellation for a charged line.** For future timelike legs of any masses and a
 positive energy cutoff `ω₀` in any fixed frame, the virtual correction plus the soft-real
 correction of the line has a finite limit as the photon mass is removed. -/
-theorem tendsto_chargedLineVirtualCorrection_add_eikonalSoftRealContraction (α Q : ℝ)
+theorem tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction (α Q : ℝ)
     (hp : ‖p.spatialPart‖ < p.timeComponent) (hp' : ‖p'.spatialPart‖ < p'.timeComponent)
     {ω₀ : ℝ} (hω : 0 < ω₀) :
     let L := chargedLine p p' Q
-    Tendsto (fun lam => chargedLineVirtualCorrection α Q p p' lam +
+    Tendsto (fun lam => chargedLineSoftVirtualCorrection α Q p p' lam +
       eikonalSoftRealContraction α L L lam ω₀) (𝓝[>] 0)
-      (𝓝 (chargedLineVirtualFinitePart α Q p p' + α / Real.pi *
+      (𝓝 (chargedLineSoftVirtualFinitePart α Q p p' + α / Real.pi *
         (softRadialRemainder (eikonalAngularAverage L L) +
           eikonalAngularAverage L L 1 * Real.log ω₀))) := by
   obtain ⟨h, h', hc⟩ := minkowskiProducts_pos_of_norm_lt_timeComponent hp hp'
   exact tendsto_add_eikonalSoftRealContraction_of_tendsto_add_log
-    (tendsto_chargedLineVirtualCorrection_add_log α Q h h' hc)
-    (chargedLine_norm_lt_timeComponent hp hp' Q) (chargedLine_norm_lt_timeComponent hp hp' Q) hω
+    (tendsto_chargedLineSoftVirtualCorrection_add_log α Q h h' hc)
+    (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q)
+    (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q) hω
 
 /-- **Infrared cancellation for the Dirac form factor in any cutoff frame.** For a unit-charged
 lepton of mass `m` scattering from `p` to `p'`, twice the one-loop Dirac correction plus the
@@ -361,9 +360,10 @@ theorem tendsto_two_mul_vertexDiracCorrection_add_eikonalSoftRealContraction (α
   have hm : m ≠ 0 := by
     rintro rfl
     simp [hpm] at h
-  have hQ := minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos h (hpm.trans hpm'.symm) hc
+  have hQ := minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos (hpm.trans hpm'.symm) hc
   refine tendsto_add_eikonalSoftRealContraction_of_tendsto_add_log ?_
-    (chargedLine_norm_lt_timeComponent hp hp' 1) (chargedLine_norm_lt_timeComponent hp hp' 1) hω
+    (norm_spatialPart_chargedLine_lt_timeComponent hp hp' 1)
+    (norm_spatialPart_chargedLine_lt_timeComponent hp hp' 1) hω
   refine ((tendsto_vertexDiracCorrection_add_log α hm (neg_nonneg.2 hQ)).const_mul 2).congr
     fun lam => ?_
   rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient h h',

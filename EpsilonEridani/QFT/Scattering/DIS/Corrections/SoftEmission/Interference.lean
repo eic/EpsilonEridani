@@ -46,6 +46,14 @@ open scoped NNReal Topology Lorentz.Vector InnerProductSpace
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
+/-- Both legs of a charged line between future timelike momenta are future timelike. This is the
+hypothesis on the legs in the regularity and infrared results below. -/
+lemma norm_spatialPart_chargedLine_lt_timeComponent {p p' : Lorentz.Vector 3}
+    (hp : ‖p.spatialPart‖ < p.timeComponent) (hp' : ‖p'.spatialPart‖ < p'.timeComponent) (Q : ℝ)
+    (i : Fin 2) : ‖(chargedLine p p' Q i).momentum.spatialPart‖ <
+      (chargedLine p p' Q i).momentum.timeComponent := by
+  fin_cases i <;> simpa
+
 /-- The angular contraction of two eikonal currents for a unit-energy photon with spatial
 velocity `u`. The negative sign is the polarization sum in the `(+,-,-,-)` metric for conserved
 currents. -/
@@ -185,11 +193,21 @@ theorem eikonalAngularAverage_eq_of_momentum_eq_smul
 
 /-- Rescaling the outgoing momentum of a charged line by a nonzero factor preserves its angular
 average against any family of legs. -/
-theorem eikonalAngularAverage_chargedLine_smul_right {c : ℝ} (hc : c ≠ 0)
+@[simp] theorem eikonalAngularAverage_chargedLine_smul_right {c : ℝ} (hc : c ≠ 0)
     (p p' : Lorentz.Vector 3) (Q : ℝ) (M : κ → ChargedLeg (Lorentz.Vector 3)) (v : ℝ) :
     eikonalAngularAverage (chargedLine p (c • p') Q) M v =
       eikonalAngularAverage (chargedLine p p' Q) M v :=
   eikonalAngularAverage_eq_of_momentum_eq_smul _ _ _ _ v ![1, c] 1
+    (fun i => by fin_cases i <;> simp) (fun _ => rfl) (fun i => by fin_cases i <;> simp)
+    (fun _ => by simp) (fun i => by fin_cases i <;> simp [hc]) (fun _ => one_ne_zero)
+
+/-- Rescaling the incoming momentum of a charged line by a nonzero factor preserves its angular
+average against any family of legs. -/
+@[simp] theorem eikonalAngularAverage_chargedLine_smul_left {c : ℝ} (hc : c ≠ 0)
+    (p p' : Lorentz.Vector 3) (Q : ℝ) (M : κ → ChargedLeg (Lorentz.Vector 3)) (v : ℝ) :
+    eikonalAngularAverage (chargedLine (c • p) p' Q) M v =
+      eikonalAngularAverage (chargedLine p p' Q) M v :=
+  eikonalAngularAverage_eq_of_momentum_eq_smul _ _ _ _ v ![c, 1] 1
     (fun i => by fin_cases i <;> simp) (fun _ => rfl) (fun i => by fin_cases i <;> simp)
     (fun _ => by simp) (fun i => by fin_cases i <;> simp [hc]) (fun _ => one_ne_zero)
 

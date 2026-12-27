@@ -27,8 +27,8 @@ The segment between two timelike vectors in a common time cone stays timelike
 (`norm_spatialPart_lineMap_lt_abs_timeComponent`), so its Minkowski square `interpolatedMassSq` is
 positive (`interpolatedMassSq_pos`).
 The reflection in a space-like vector keeps a future-directed timelike vector future-directed
-(`timeComponent_reflection_pos`). The difference of two distinct vectors on the same mass shell and
-in a common time cone is space-like (`minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos`,
+(`timeComponent_reflection_pos`). The difference of two distinct vectors of equal Minkowski square
+and positive mutual product is space-like (`minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos`,
 `minkowskiProduct_sub_self_neg`). Orthogonally to a timelike vector and fewer
 further vectors than there are spatial dimensions there is a unit space-like vector
 (`exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero`).
@@ -114,6 +114,14 @@ lemma interpolatedMassSq_eq {d : ℕ} (p q : Vector d) (t : ℝ) :
       (1 - t) ^ 2 * ⟪p, p⟫ₘ + 2 * t * (1 - t) * ⟪p, q⟫ₘ + t ^ 2 * ⟪q, q⟫ₘ := by
   rw [interpolatedMassSq_def, minkowskiProduct_lineMap_self]
 
+@[simp] lemma interpolatedMassSq_zero {d : ℕ} (p q : Vector d) :
+    interpolatedMassSq p q 0 = ⟪p, p⟫ₘ := by
+  simp [interpolatedMassSq_def]
+
+@[simp] lemma interpolatedMassSq_one {d : ℕ} (p q : Vector d) :
+    interpolatedMassSq p q 1 = ⟪q, q⟫ₘ := by
+  simp [interpolatedMassSq_def]
+
 /-- Coinciding momenta have a constant interpolated squared mass. -/
 @[simp] lemma interpolatedMassSq_self {d : ℕ} (p : Vector d) :
     interpolatedMassSq p p = fun _ => ⟪p, p⟫ₘ := by
@@ -158,12 +166,14 @@ theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫
   · exact h.2
   · exact absurd h.1 hp0.not_gt
 
-/-- The difference of two distinct timelike vectors of equal Minkowski square and positive mutual
-product, hence in a common time cone, is space-like: it is orthogonal to their sum, which is
-timelike. -/
+/-- The difference of two distinct vectors of equal Minkowski square and positive mutual product is
+space-like. For timelike vectors it is orthogonal to their sum, which is timelike. -/
 theorem minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos {d : ℕ} {p q : Vector d}
-    (hp : 0 < ⟪p, p⟫ₘ) (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) (hne : p ≠ q) :
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) (hne : p ≠ q) :
     ⟪p - q, p - q⟫ₘ < 0 := by
+  rcases le_or_gt ⟪p, p⟫ₘ 0 with hp | hp
+  · rw [minkowskiProduct_sub_self]
+    linarith
   refine minkowskiProduct_self_neg_of_timeLike_orthogonal (u := p + q)
     ((timeLike_iff_norm_sq_pos _).mpr ?_) (sub_ne_zero.mpr hne) ?_
   · rw [minkowskiProduct_add_self]
@@ -175,18 +185,17 @@ space-like. -/
 theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
     (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hp0 : 0 < p.timeComponent) (hq0 : 0 < q.timeComponent)
     (hne : p ≠ q) : ⟪p - q, p - q⟫ₘ < 0 :=
-  minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hp hpq
+  minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hpq
     ((minkowskiProduct_pos_iff_of_timeLike ((timeLike_iff_norm_sq_pos _).mpr hp)
       ((timeLike_iff_norm_sq_pos _).mpr (hpq ▸ hp))).mpr (Or.inl ⟨hp0, hq0⟩)) hne
 
-/-- The difference of two timelike vectors of equal Minkowski square and positive mutual product
-is space-like or zero. -/
+/-- The difference of two vectors of equal Minkowski square and positive mutual product is
+space-like or zero. -/
 theorem minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos {d : ℕ} {p q : Vector d}
-    (hp : 0 < ⟪p, p⟫ₘ) (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) :
-    ⟪p - q, p - q⟫ₘ ≤ 0 := by
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) : ⟪p - q, p - q⟫ₘ ≤ 0 := by
   rcases eq_or_ne p q with rfl | hne
   · simp
-  · exact (minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hp hpq hprod hne).le
+  · exact (minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hpq hprod hne).le
 
 /-- Orthogonally to a timelike vector `u` and to a family of fewer than `d` further vectors there is
 a unit space-like vector. -/

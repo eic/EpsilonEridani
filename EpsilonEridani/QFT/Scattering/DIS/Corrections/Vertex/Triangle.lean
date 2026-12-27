@@ -160,7 +160,7 @@ lemma vertexDenominator_pos_of_regulator_ne_zero {m Q2 lam : ℝ} {u : ℝ × �
     (hm : m ≠ 0) (hQ : 0 ≤ Q2) (hlam : lam ≠ 0)
     (hu : u ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) : 0 < vertexDenominator m Q2 lam u := by
   rw [vertexDenominator_def]
-  exact onShellTriangleDenominator_pos (vertexParameterMassSq_pos hm hQ hu.1) hlam hu.2
+  exact mul_sq_add_sq_mul_one_sub_pos (vertexParameterMassSq_pos hm hQ hu.1) hlam hu.2
 
 /-- The iterated scalar triangle integral is the integral over the square Feynman parameters. -/
 theorem vertexTriangleIntegral_eq_integral_prod {m Q2 lam : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)

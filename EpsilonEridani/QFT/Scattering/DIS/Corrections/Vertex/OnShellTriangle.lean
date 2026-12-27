@@ -115,7 +115,7 @@ coefficient is `a⁻¹`. -/
 
 /-- At a nonzero photon mass the triangle denominator is positive for every `s ∈ [0, 1]`,
 including the infrared endpoint `s = 0`. -/
-lemma onShellTriangleDenominator_pos {a lam s : ℝ} (ha : 0 < a) (hlam : lam ≠ 0)
+lemma mul_sq_add_sq_mul_one_sub_pos {a lam s : ℝ} (ha : 0 < a) (hlam : lam ≠ 0)
     (hs : s ∈ Icc 0 1) : 0 < a * s ^ 2 + lam ^ 2 * (1 - s) := by
   rcases hs.1.eq_or_lt with h | h
   · simp [← h, sq_pos_of_ne_zero hlam]
@@ -133,7 +133,7 @@ private lemma radialIntegral_eq {a lam : ℝ} (ha : 0 < a) (hlam : lam ≠ 0) :
       Real.log (a / lam ^ 2) / (2 * a) + radialRemainder a lam := by
   let D : ℝ → ℝ := fun s => a * s ^ 2 + lam ^ 2 * (1 - s)
   have hD (s : ℝ) (hs : s ∈ uIcc (0 : ℝ) 1) : 0 < D s :=
-    onShellTriangleDenominator_pos ha hlam (by simpa only [uIcc_of_le zero_le_one] using hs)
+    mul_sq_add_sq_mul_one_sub_pos ha hlam (by simpa only [uIcc_of_le zero_le_one] using hs)
   have hDeriv (s : ℝ) (hs : s ∈ uIcc (0 : ℝ) 1) :
       HasDerivAt (fun s => Real.log (D s) / (2 * a))
         ((2 * a * s - lam ^ 2) / (2 * a * D s)) s := by
@@ -174,7 +174,7 @@ private lemma radialRemainderIntegrand_nonneg_le {a lam s : ℝ} (ha : 0 < a)
     (hlam : lam ≠ 0) (hsmall : lam ^ 2 ≤ a) (hs : s ∈ Ioc 0 1) :
     0 ≤ radialRemainderIntegrand a lam s ∧ radialRemainderIntegrand a lam s ≤ 2 / a := by
   unfold radialRemainderIntegrand
-  have hd := onShellTriangleDenominator_pos ha hlam (Ioc_subset_Icc_self hs)
+  have hd := mul_sq_add_sq_mul_one_sub_pos ha hlam (Ioc_subset_Icc_self hs)
   refine ⟨by positivity, (div_le_div_iff₀ (by positivity) ha).2 ?_⟩
   suffices lam ^ 2 ≤ 4 * (a * s ^ 2 + lam ^ 2 * (1 - s)) by
     nlinarith [mul_le_mul_of_nonneg_right this ha.le]
