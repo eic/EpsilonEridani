@@ -63,8 +63,8 @@ solution from every reduced amplitude, namely the orbit of the semigroup
 * `gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_erblSemigroup`,
   `erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis`: the evolution multiplies the `n`-th
   coordinate in the Gegenbauer basis, and the `n`-th basis vector, by `exp (-γ_n τ)`.
-* `integral_gegenbauerThreeHalves_mul_erblSemigroup`: the `n`-th Gegenbauer moment evolves by the
-  factor `exp (-γ_n τ)`.
+* `integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup`: the `n`-th Gegenbauer
+  moment evolves by the factor `exp (-γ_n τ)`.
 * `integral_erblSemigroup`: the integral `∫₀¹ φ(u) du` is conserved.
 * `erblSemigroup_compMeasurePreserving_one_sub`: the evolution commutes with the reflection
   `u ↦ 1 - u`.
@@ -165,7 +165,7 @@ theorem erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) (�
 
 /-- **The Gegenbauer moments evolve independently**, the `n`-th by the factor `exp (-γ_n τ)`. -/
 @[simp]
-theorem integral_gegenbauerThreeHalves_mul_erblSemigroup (n : ℕ) (τ : ℝ≥0)
+theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup (n : ℕ) (τ : ℝ≥0)
     (g : Lp ℝ 2 gegenbauerThreeHalvesUnitIntervalMeasure) :
     ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * erblSemigroup c hc τ g u
         ∂gegenbauerThreeHalvesUnitIntervalMeasure =
@@ -182,7 +182,7 @@ theorem integral_gegenbauerThreeHalves_mul_erblSemigroup (n : ℕ) (τ : ℝ≥0
 theorem integral_erblSemigroup (τ : ℝ≥0) (g : Lp ℝ 2 gegenbauerThreeHalvesUnitIntervalMeasure) :
     ∫ u, erblSemigroup c hc τ g u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
       ∫ u, g u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-  simpa using integral_gegenbauerThreeHalves_mul_erblSemigroup c hc 0 τ g
+  simpa using integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup c hc 0 τ g
 
 /-! ### Reflection -/
 
@@ -212,15 +212,15 @@ theorem erblSemigroup_compMeasurePreserving_one_sub (τ : ℝ≥0)
     rw [hu, Function.comp_apply]
   refine eq_of_forall_integral_gegenbauerThreeHalves_two_mul_sub_one_mul_eq fun n => ?_
   simp only [Algebra.algebraMap_self_apply]
-  rw [integral_gegenbauerThreeHalves_mul_erblSemigroup, hR, hR,
-    integral_gegenbauerThreeHalves_mul_erblSemigroup]
+  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, hR, hR,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup]
   ring
 
 /-! ### The generator is the ERBL operator -/
 
 /-- The `n`-th Gegenbauer moment of the class of a function `f`, with the Gegenbauer polynomial
 written as the polynomial `C_n^{(3/2)}(2X - 1)` on which `erblPolynomial` acts. -/
-private theorem integral_gegenbauerThreeHalves_mul_toLp {f : ℝ → ℝ}
+private theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp {f : ℝ → ℝ}
     (hf : MemLp f 2 gegenbauerThreeHalvesUnitIntervalMeasure) (n : ℕ) :
     ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hf.toLp f u
         ∂gegenbauerThreeHalvesUnitIntervalMeasure =
@@ -256,7 +256,8 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
   rw [erblPolynomial_gegenbauerThreeHalves_comp] at h
   simp only [eval_mul, eval_C] at h
-  rw [integral_gegenbauerThreeHalves_mul_toLp, integral_gegenbauerThreeHalves_mul_toLp, hw, hw]
+  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp, hw, hw]
   simp_rw [erbl_def, mul_left_comm _ c.cF]
   rw [integral_const_mul, h, erblAnomalousDimension_eq, ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
@@ -271,7 +272,8 @@ theorem toLp_eval_mem_graph_generator_erblSemigroup (p : ℝ[X]) :
         2).toLp ((c.cF • erblPolynomial p).eval ·)) ∈
       (erblSemigroup c hc).toStronglyContinuousSemigroup.generator.graph := by
   refine (mem_graph_generator_erblSemigroup_iff c hc).2 fun n => ?_
-  rw [integral_gegenbauerThreeHalves_mul_toLp, integral_gegenbauerThreeHalves_mul_toLp]
+  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp]
   simp only [eval_smul, smul_eq_mul, mul_left_comm _ c.cF]
   rw [integral_const_mul, integral_eval_mul_eval_erblPolynomial_comm,
     erblPolynomial_gegenbauerThreeHalves_comp, erblAnomalousDimension_eq, ← integral_const_mul,
@@ -324,12 +326,12 @@ theorem eq_erblSemigroup_of_forall_toLp_eval_mem_graph_generator
     have h := hS p
     rw [h₁, h₂] at h
     exact ⟨LinearPMap.mem_domain_of_mem_graph h, ((LinearPMap.image_iff _).2 h).symm⟩
-  refine StronglyContinuousSemigroup.ext fun τ => ContinuousLinearMap.ext fun g => ?_
-  refine (gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ).repr.injective
-    (lp.ext (funext fun n => ?_))
-  rw [StronglyContinuousSemigroup.repr_apply_of_generator_eq_smul hb,
-    ContractionSemigroup.toStronglyContinuousSemigroup_apply,
-    gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_erblSemigroup]
+  refine StronglyContinuousSemigroup.ext fun τ =>
+    (gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ).ext_continuousLinearMap fun n => ?_
+  obtain ⟨hn, h⟩ := hb n
+  rw [ContractionSemigroup.toStronglyContinuousSemigroup_apply,
+    erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis]
+  exact S.apply_eq_exp_smul_of_generator_eq_smul ⟨_, hn⟩ h τ
 
 end Meson
 end Particles

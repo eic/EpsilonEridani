@@ -430,9 +430,8 @@ theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
         q.eval u * plusConvolveAt erblKernel (fun v => v * (1 - v) * p.eval v) u := by
         refine integral_congr_ae ?_
         filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
-        rw [plusConvolveAt_def, setIntegral_congr_fun measurableSet_Icc fun v hv =>
-          erblKernel_mul_sub_erblKernel_mul_eq (fun v => p.eval v) (Ioo_subset_Icc_self hu) hv,
-          integral_const_mul, setIntegral_erblKernel_mul_sub_eq_eval p hu]
+        rw [plusConvolveAt_erblKernel_mul_mul_one_sub _ (Ioo_subset_Icc_self hu),
+          setIntegral_erblKernel_mul_sub_eq_eval p hu]
         ring
     _ = _ := h
     _ = _ := by simp_rw [mul_assoc]

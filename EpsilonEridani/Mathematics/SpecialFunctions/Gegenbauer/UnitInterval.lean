@@ -12,6 +12,8 @@ public import EpsilonEridani.Mathematics.Probability.Distributions.BetaExtension
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Beta.Symmetric
 
@@ -236,13 +238,10 @@ every exponent `p`. -/
 theorem _root_.ContinuousOn.memLp_gegenbauerThreeHalvesUnitIntervalMeasure {E : Type*}
     [NormedAddCommGroup E] {f : ℝ → E} (hf : ContinuousOn f (Set.Icc 0 1)) (p : ℝ≥0∞) :
     MemLp f p gegenbauerThreeHalvesUnitIntervalMeasure := by
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
   have hac : gegenbauerThreeHalvesUnitIntervalMeasure ≪ volume.restrict (Set.Ioc (0 : ℝ) 1) :=
     withDensity_absolutelyContinuous _ _
-  exact .of_bound (((hf.mono Set.Ioc_subset_Icc_self).aestronglyMeasurable
-      measurableSet_Ioc).mono_ac hac) C
-    (hac.ae_le ((ae_restrict_mem measurableSet_Ioc).mono fun u hu =>
-      hC u (Set.Ioc_subset_Icc_self hu)))
+  exact ((hf.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc
+    Set.Ioc_subset_Icc_self).mono_ac_top hac).mono_exponent le_top
 
 /-- A function continuous on `[0, 1]` is integrable for `gegenbauerThreeHalvesUnitIntervalMeasure`.
 -/

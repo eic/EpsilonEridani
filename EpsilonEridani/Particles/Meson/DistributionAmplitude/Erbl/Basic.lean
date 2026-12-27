@@ -77,8 +77,9 @@ with eigenvalues the non-singlet moments `γ_qq(n + 1)`, is proved in
   joint and separate measurability of the kernel.
 * `abs_erblKernel_mul_abs_sub_le`: `|V₀(u, v)| |u - v| ≤ 2` on the unit square.
 * `erbl_asymptotic`: the asymptotic amplitude is a zero mode of the ERBL operator.
-* `erblKernel_mul_sub_erblKernel_mul_eq`, `erbl_mul_mul_one_sub`: on the unit interval, the
-  operator applied to `v (1 - v) g(v)` is `C_F u (1 - u) ∫₀¹ V₀(v, u) (g(v) - g(u)) dv`.
+* `erblKernel_mul_sub_erblKernel_mul_eq`, `plusConvolveAt_erblKernel_mul_mul_one_sub`,
+  `erbl_mul_mul_one_sub`: on the unit interval, the operator applied to `v (1 - v) g(v)` is
+  `C_F u (1 - u) ∫₀¹ V₀(v, u) (g(v) - g(u)) dv`.
 * `erblKernel_one_sub_one_sub_of_ne`, `erblKernel_one_sub_one_sub`, `erbl_comp_one_sub`: the kernel
   is invariant, and the operator equivariant, under the reflection `u ↦ 1 - u`.
 * `erbl_one_sub_of_forall_one_sub_eq`, `DistributionAmplitude.IsReflectionInvariant.erbl_one_sub`:
@@ -179,13 +180,20 @@ theorem erblKernel_mul_sub_erblKernel_mul_eq (g : ℝ → ℝ) (hu : u ∈ Icc (
       u * (1 - u) * (erblKernel v u * (g v - g u)) := by
   linear_combination g v * erblKernel_mul_mul_one_sub_comm hu hv
 
+/-- On the unit interval, the plus-prescription convolution of `V₀` with `v (1 - v) g(v)` is
+`u (1 - u)` times `∫₀¹ V₀(v, u) (g(v) - g(u)) dv`, by detailed balance. -/
+theorem plusConvolveAt_erblKernel_mul_mul_one_sub (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
+    plusConvolveAt erblKernel (fun v => v * (1 - v) * g v) u =
+      u * (1 - u) * ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (g v - g u) := by
+  rw [plusConvolveAt_def, setIntegral_congr_fun measurableSet_Icc fun v hv =>
+    erblKernel_mul_sub_erblKernel_mul_eq g hu hv, integral_const_mul]
+
 /-- On the unit interval, the ERBL operator applied to `v (1 - v) g(v)` is `C_F u (1 - u)` times
 `∫₀¹ V₀(v, u) (g(v) - g(u)) dv`, by detailed balance. -/
 theorem erbl_mul_mul_one_sub (c : ColorFactors) (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * g v) u =
       c.cF * (u * (1 - u) * ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (g v - g u)) := by
-  rw [erbl_eq_integral, setIntegral_congr_fun measurableSet_Icc fun v hv =>
-    erblKernel_mul_sub_erblKernel_mul_eq g hu hv, integral_const_mul]
+  rw [erbl_def, plusConvolveAt_erblKernel_mul_mul_one_sub g hu]
 
 /-! ### Reflection -/
 
