@@ -15,7 +15,6 @@ public import TauCeti.Algebra.Algebra.Unipotent
 Matrices over a commutative base semiring act by conjugation on matrices over an algebra
 via Tau Ceti's `Units.conjLinear`. Entrywise centrality gives trace invariance and
 intertwines transpose with conjugation by the inverse transpose of the acting matrix.
-The file also gives trace identities for products with entrywise scaling and transposition.
 -/
 
 public section
@@ -25,28 +24,6 @@ namespace EpsilonEridani
 open Matrix
 
 variable {ι κ η R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-
-/-- Entrywise scalar multiplication by two base matrices respects matrix multiplication. -/
-theorem map_smul_mul_map_smul [Fintype κ] (X : Matrix ι κ R) (Y : Matrix κ η R) (a b : A) :
-    X.map (· • a) * Y.map (· • b) = (X * Y).map (· • (a * b)) := by
-  ext i j
-  simp only [Matrix.mul_apply, Matrix.map_apply, smul_mul_smul_comm, Finset.sum_smul]
-
-/-- The trace of three matrices weighted entrywise by algebra elements factors through the
-trace over the base semiring and preserves the order of the algebra elements. -/
-theorem trace_mul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
-    (X : Matrix ι κ R) (Y : Matrix κ η R) (Z : Matrix η ι R) (a b d : A) :
-    (X.map (· • a) * Y.map (· • b) * Z.map (· • d)).trace =
-      (X * Y * Z).trace • (a * b * d) := by
-  simp only [map_smul_mul_map_smul, Matrix.trace, Matrix.diag_apply, Matrix.map_apply,
-    Finset.sum_smul]
-
-/-- Transposing the three factors reverses their order inside the trace over a commutative
-semiring. -/
-theorem trace_transpose_mul_mul [Fintype ι] [Fintype κ] [Fintype η]
-    (X : Matrix ι κ R) (Y : Matrix η ι R) (Z : Matrix κ η R) :
-    (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
-  rw [← transpose_mul, ← transpose_mul, trace_transpose, trace_mul_cycle']
 
 /-- Transpose reverses a product whose left factor comes from the base semiring. -/
 theorem transpose_map_algebraMap_mul [Fintype κ] (U : Matrix ι κ R)

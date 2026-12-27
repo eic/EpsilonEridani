@@ -6,6 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.AlgebraMapConj
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Trace
 public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 
 /-!
@@ -208,17 +209,14 @@ theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
       (fun p ↦ conjLinearOfAlgebraMap ℂ (ρ (Ω p)) (F₂ p))
       (fun p ↦ conjLinearOfAlgebraMap ℂ (ρ (Ω p)) (F₃ p)) x y z =
       trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z := by
-  let σ : G →* Module.End ℂ (Matrix ι ι A) := (conjLinearOfAlgebraMap ℂ).comp ρ
   have transport (L : TMD.LinkPath) (p : V) (X : Matrix ι ι A) :
-      σ ((Ω • W).pathLink (L.cutoffPath n Λ x p)) (σ (Ω p) X) =
-        σ (Ω x) (σ (W.pathLink (L.cutoffPath n Λ x p)) X) := by
-    rw [TMD.LinkPath.pathLink_cutoffPath_smul, ← mul_apply_eq_comp, ← map_mul,
-      inv_mul_cancel_right, map_mul, mul_apply_eq_comp]
-  change c.contract (σ (Ω x) (F₁ x))
-    (σ ((Ω • W).pathLink (L₁.cutoffPath n Λ x y)) (σ (Ω y) (F₂ y)))
-    (σ ((Ω • W).pathLink (L₂.cutoffPath n Λ x z)) (σ (Ω z) (F₃ z))) = _
-  rw [transport, transport, trilocal_def]
-  exact c.contract_conjLinearOfAlgebraMap _ _ _ _
+      conjLinearOfAlgebraMap ℂ (ρ ((Ω • W).pathLink (L.cutoffPath n Λ x p)))
+          (conjLinearOfAlgebraMap ℂ (ρ (Ω p)) X) =
+        conjLinearOfAlgebraMap ℂ (ρ (Ω x))
+          (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p))) X) := by
+    rw [TMD.LinkPath.pathLink_cutoffPath_smul, ← mul_apply_eq_comp, ← map_mul, ← map_mul ρ,
+      inv_mul_cancel_right, map_mul ρ, map_mul, mul_apply_eq_comp]
+  simp only [trilocal_def, transport, ColorChannel.contract_conjLinearOfAlgebraMap]
 
 /-- On the line through the anchor in direction `n`, the gauge-linked operator reduces to
 the direct colour contraction in axial gauge. For lightlike `n` this is light-cone gauge. -/
