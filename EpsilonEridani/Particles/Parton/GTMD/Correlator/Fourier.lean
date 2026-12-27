@@ -13,7 +13,8 @@ import Mathlib.Analysis.Fourier.Inversion
 
 The transverse-momentum integral evaluates the longitudinal Fourier transform of the
 profile at zero transverse separation. In the light-front phase convention this uses the
-measure `d²k_T / (2π)²`.
+measure `d²k_T / (2π)²`. The transverse inversion uses Mathlib's
+`MeasureTheory.Integrable.fourierInv_fourier_eq`.
 -/
 
 public section

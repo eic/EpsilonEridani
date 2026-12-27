@@ -23,11 +23,11 @@ At `ω = 1/z` its frequency density is multiplied by `z`, in the quark normaliza
 `FragCorrelator.collinearDensity`.
 
 The bare reduction assumes integrability, continuity and the light-cone translation law
-for the projected field on the final states. The almost-everywhere identification with the
-collinear density also assumes that the unobserved momentum `r x` lies in the future causal
-cone (`0 ≤ r x` in the causal order) almost everywhere and that the spectral measure is
-finite. By `FragCorrelator.isFiniteMeasure_spectralMeasure_iff`, this means the total squared
-origin amplitude over the final states is finite.
+for the projected field on the final states. The support theorem and the almost-everywhere
+identification with the collinear density also assume that the unobserved momentum `r x` lies
+in the future causal cone (`0 ≤ r x` in the causal order) almost everywhere and that the spectral
+measure is finite. By `FragCorrelator.isFiniteMeasure_spectralMeasure_iff`, this means the total
+squared origin amplitude over the final states is finite.
 The transverse momentum is conjugate to the transverse separation of the quark fields.
 As discussed after equations (41)–(43) of the reference below, rapidity regularization
 before transverse integration changes the relation, and the formal transverse integrals
@@ -219,42 +219,36 @@ theorem transverseProfile_zero (s : ℝ) :
       K.lightConeProfile μ (quarkAmplitudeOfField ψ u) s := by
   simp [transverseProfile_apply, lightConeProfile_def]
 
-/-- At a physical fraction `z`, take the real part of the transverse momentum integral
+/-- At fraction `z`, take the real part of the transverse momentum integral
 `d²k_T / (2π)²` of the light-front transform at frequency `1/z`, with the longitudinal
-Fourier normalization `1/(2π)` and the quark weight `z`. Extend the result by zero. -/
+Fourier normalization `1/(2π)` and the quark weight `z`. -/
 def transverseIntegratedDensity (z : ℝ) : ℝ :=
-  (Ioc (0 : ℝ) 1).indicator (fun z =>
-    (z / (2 * Real.pi)) *
-      (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
-        lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re) z
+  (z / (2 * Real.pi)) *
+    (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
+      lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re
 
-/-- The formula for the transverse integral at a physical hadron fraction. -/
-@[simp]
-theorem transverseIntegratedDensity_of_mem {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1) :
+/-- The formula for the transverse momentum integral in terms of the light-front transform. -/
+theorem transverseIntegratedDensity_def (z : ℝ) :
     K.transverseIntegratedDensity μ e ψ u z =
       (z / (2 * Real.pi)) *
         (((2 * Real.pi) ^ 2)⁻¹ • (∫ k : Transverse,
-          lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re :=
-  indicator_of_mem hz _
+          lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))).re := (rfl)
 
-/-- The transverse integral is extended by zero off the physical interval. -/
+/-- The quark weight makes the transverse density vanish at zero fraction. -/
 @[simp]
-theorem transverseIntegratedDensity_of_notMem {z : ℝ} (hz : z ∉ Ioc (0 : ℝ) 1) :
-    K.transverseIntegratedDensity μ e ψ u z = 0 :=
-  indicator_of_notMem hz _
+theorem transverseIntegratedDensity_zero : K.transverseIntegratedDensity μ e ψ u 0 = 0 := by
+  simp [transverseIntegratedDensity_def]
 
 /-- The transverse momentum integral is independent of the orthonormal frame. -/
 theorem transverseIntegratedDensity_eq_of_frame (e' : K.TransverseFrame) (z : ℝ) :
     K.transverseIntegratedDensity μ e ψ u z = K.transverseIntegratedDensity μ e' ψ u z := by
-  by_cases hz : z ∈ Ioc (0 : ℝ) 1
-  · rw [K.transverseIntegratedDensity_of_mem μ e ψ u hz,
-      K.transverseIntegratedDensity_of_mem μ e' ψ u hz,
-      K.transverseProfile_eq_comp_changeFrame μ e ψ u e']
-    simp_rw [← lightFrontFourier_comp_linearIsometry]
-    rw [(e.changeFrame e').measurePreserving.integral_comp
-      (e.changeFrame e').toHomeomorph.measurableEmbedding
-      (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))]
-  · simp [hz]
+  rw [K.transverseIntegratedDensity_def μ e ψ u z,
+    K.transverseIntegratedDensity_def μ e' ψ u z,
+    K.transverseProfile_eq_comp_changeFrame μ e ψ u e']
+  simp_rw [← lightFrontFourier_comp_linearIsometry]
+  rw [(e.changeFrame e').measurePreserving.integral_comp
+    (e.changeFrame e').toHomeomorph.measurableEmbedding
+    (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))]
 
 variable (r : X → Lorentz.Vector) (hr : Measurable fun x => K.frequency (r x))
   (hA : AEMeasurable (K.stateWeight (quarkAmplitudeOfField ψ u)) μ)
@@ -278,33 +272,50 @@ include hr hA hphase in
 /-- Transverse integration gives `z` times the continuous Fourier inversion density of the
 positive collinear spectrum. The phase hypothesis is the light-cone translation law of the
 projected field on the final states. -/
-theorem transverseIntegratedDensity_eq_mul_charFunDensity {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1)
+theorem transverseIntegratedDensity_eq_mul_charFunDensity (z : ℝ)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
     (hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))
     (hc : ContinuousAt (fun b : Transverse => ∫ s : ℝ,
       Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
     K.transverseIntegratedDensity μ e ψ u z =
       z * (K.spectralMeasure μ r (quarkAmplitudeOfField ψ u)).charFunDensity z⁻¹ := by
-  rw [K.transverseIntegratedDensity_of_mem μ e ψ u hz,
+  rw [K.transverseIntegratedDensity_def μ e ψ u z,
     inv_two_pi_sq_smul_integral_lightFrontFourier _ hφ _ hF hc]
   simp_rw [fun s => K.transverseProfile_zero_eq_charFun μ e ψ u r hr hA s (hphase s),
     charFunDensity_eq_integral_neg, div_eq_mul_inv, mul_assoc]
 
 include hr hA hphase in
 /-- Under the light-cone translation law and transverse inversion hypotheses, the density is
-pointwise nonnegative. Off the physical interval it is zero. -/
-theorem transverseIntegratedDensity_nonneg (z : ℝ)
+pointwise nonnegative at nonnegative fractions. -/
+theorem transverseIntegratedDensity_nonneg {z : ℝ} (hz : 0 ≤ z)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
-    (hreg : z ∈ Ioc (0 : ℝ) 1 →
-      (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) ∧
-      ContinuousAt (fun b : Transverse => ∫ s : ℝ,
-        Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
+    (hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))
+    (hc : ContinuousAt (fun b : Transverse => ∫ s : ℝ,
+      Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
     0 ≤ K.transverseIntegratedDensity μ e ψ u z := by
-  by_cases hz : z ∈ Ioc (0 : ℝ) 1
-  · obtain ⟨hF, hc⟩ := hreg hz
-    rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase hz hφ hF hc]
-    exact mul_nonneg hz.1.le (Measure.charFunDensity_nonneg _)
-  · simp [hz]
+  rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase z hφ hF hc]
+  exact mul_nonneg hz (Measure.charFunDensity_nonneg _)
+
+include hr hA hphase in
+/-- The causal spectrum forces the transverse momentum integral to vanish off `[0, 1]`
+wherever transverse Fourier inversion applies. -/
+theorem transverseIntegratedDensity_eq_zero_of_notMem_Icc
+    (hX : ∀ᵐ x ∂μ, Lorentz.Vector.causallyFollows 0 (r x))
+    [IsFiniteMeasure (K.spectralMeasure μ r (quarkAmplitudeOfField ψ u))]
+    {z : ℝ} (hz : z ∉ Icc (0 : ℝ) 1)
+    (hφ : Integrable (K.transverseProfile μ e ψ u))
+    (hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))
+    (hc : ContinuousAt (fun b : Transverse => ∫ s : ℝ,
+      Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
+    K.transverseIntegratedDensity μ e ψ u z = 0 := by
+  simp only [mem_Icc, not_and_or, not_le] at hz
+  have hinv : z⁻¹ < 1 :=
+    hz.elim (fun h => (inv_neg_iff.mpr h).trans zero_lt_one) inv_lt_one_of_one_lt₀
+  have hnull : K.spectralMeasure μ r (quarkAmplitudeOfField ψ u) (Iio (1 : ℝ)) = 0 := by
+    simpa only [ae_iff, not_le, Iio_def] using
+      K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX
+  rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase z hφ hF hc,
+    charFunDensity_eqOn_zero_of_measure_zero isOpen_Iio hnull hinv, Pi.zero_apply, mul_zero]
 
 include hr hA hphase in
 /-- The transverse momentum integral and the collinear density agree almost everywhere on
@@ -334,13 +345,12 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
       (ae_rnDeriv_eq_charFunDensity hchar))
   have hD := K.collinearDensity_ae_eq_mul μ r (quarkAmplitudeOfField ψ u)
     (K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX) hac
-  filter_upwards [hD, ae_restrict_of_ae hrnInv, hreg, ae_restrict_mem measurableSet_Ioc]
-    with z hDz hrnz hzreg hz
-  rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase hz hφ
+  filter_upwards [hD, ae_restrict_of_ae hrnInv, hreg] with z hDz hrnz hzreg
+  rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase z hφ
     hzreg.1 hzreg.2, hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]
 
-/-- A family of correlators satisfying light-cone translation and pointwise transverse Fourier
-inversion on `(0, 1]` gives a fragmentation density with physical support and nonnegativity. -/
+/-- Light-cone translation, a finite causal spectrum and pointwise transverse Fourier inversion
+give a fragmentation density with physical support and nonnegativity. -/
 theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
     (C : Hadr → Flav → ℝ → FragCorrelator Hadr Flav)
     (m : Hadr → Flav → ℝ → Measure X)
@@ -352,13 +362,17 @@ theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
     (hweight : ∀ h i Q,
       AEMeasurable ((C h i Q).stateWeight (quarkAmplitudeOfField field (states h i Q)))
         (m h i Q))
+    (hcausal : ∀ h i Q, ∀ᵐ x ∂m h i Q, Lorentz.Vector.causallyFollows 0 (p h i Q x))
+    (hfinite : ∀ h i Q, IsFiniteMeasure
+      ((C h i Q).spectralMeasure (m h i Q) (p h i Q)
+        (quarkAmplitudeOfField field (states h i Q))))
     (htranslation : ∀ h i Q (s : ℝ), ∀ᵐ x ∂m h i Q,
       field (C h i Q) (s • (C h i Q).lightConeDirection) (states h i Q x) =
         Complex.exp (↑(-s * (C h i Q).frequency (p h i Q x)) * Complex.I) •
           field (C h i Q) 0 (states h i Q x))
     (hprofile : ∀ h i Q,
       Integrable ((C h i Q).transverseProfile (m h i Q) (frame h i Q) field (states h i Q)))
-    (hinversion : ∀ h i Q z, z ∈ Ioc (0 : ℝ) 1 →
+    (hinversion : ∀ h i Q (z : ℝ), z ≠ 0 →
       (Integrable fun k => lightFrontFourier z⁻¹ k
         ((C h i Q).transverseProfile (m h i Q) (frame h i Q) field (states h i Q))) ∧
       ContinuousAt (fun b : Transverse => ∫ s : ℝ,
@@ -366,10 +380,18 @@ theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
           (C h i Q).transverseProfile (m h i Q) (frame h i Q) field (states h i Q) (s, b)) 0) :
     Assumptions (fun h i z Q =>
       (C h i Q).transverseIntegratedDensity (m h i Q) (frame h i Q) field (states h i Q) z) where
-  support h i z Q hz := (C h i Q).transverseIntegratedDensity_of_notMem _ _ _ _ (by grind)
-  nonneg h i z Q _ _ := (C h i Q).transverseIntegratedDensity_nonneg _ _ _ _
-    (p h i Q) (hfreq h i Q) (hweight h i Q) (htranslation h i Q) z
-    (hprofile h i Q) (hinversion h i Q z)
+  support h i z Q hz := by
+    let := hfinite h i Q
+    obtain ⟨hF, hc⟩ := hinversion h i Q z (by grind)
+    exact (C h i Q).transverseIntegratedDensity_eq_zero_of_notMem_Icc _ _ _ _
+      (p h i Q) (hfreq h i Q) (hweight h i Q) (htranslation h i Q) (hcausal h i Q)
+      (by grind) (hprofile h i Q) hF hc
+  nonneg h i z Q hz _ := by
+    by_cases hz0 : z = 0
+    · simp [hz0]
+    obtain ⟨hF, hc⟩ := hinversion h i Q z hz0
+    exact (C h i Q).transverseIntegratedDensity_nonneg _ _ _ _
+      (p h i Q) (hfreq h i Q) (hweight h i Q) (htranslation h i Q) hz (hprofile h i Q) hF hc
 
 end FragCorrelator
 end EpsilonEridani.Particles.Fragmentation
