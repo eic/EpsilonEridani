@@ -106,6 +106,34 @@ namespace EpsilonEridani
 open MeasureTheory Polynomial
 open scoped Nat
 
+/-! ### The zeroth moment on the unit interval -/
+
+section
+
+local notation "μ" => gegenbauerThreeHalvesUnitIntervalMeasure
+local notation "B" => gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ
+
+/-- The weighted integral of a real `L²` function is its zeroth Gegenbauer coordinate
+divided by `√6`. -/
+theorem integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero
+    (f : Lp ℝ 2 μ) : ∫ u, f u ∂μ = (Real.sqrt 6)⁻¹ * (B).repr f 0 := by
+  rw [gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_integral]
+  simp only [Algebra.algebraMap_self_apply, sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero,
+    gegenbauerThreeHalves_zero, eval_one, one_mul, ← mul_assoc,
+    inv_mul_cancel₀ (by positivity : Real.sqrt 6 ≠ 0)]
+
+/-- The normalized shifted Gegenbauer modes of positive degree have zero weighted integral.
+The constant mode has weighted integral `1 / √6`. -/
+theorem integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) :
+    ∫ u, (B n) u ∂μ = if n = 0 then (Real.sqrt 6)⁻¹ else 0 := by
+  rw [integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
+    HilbertBasis.repr_self]
+  by_cases hn : n = 0
+  · simp [hn]
+  · simp [hn, lp.single_apply_ne _ _ _ (Ne.symm hn)]
+
+end
+
 /-! ### The moments of the weight -/
 
 /-- **The moments of the weight**: `∫₋₁¹ xᵏ (1 - x²) dx` is `4 / ((k + 1) (k + 3))` for even `k`

@@ -548,6 +548,12 @@ theorem sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_pos (n : ℕ) :
     0 < Real.sqrt 8 / Real.sqrt (gegenbauerThreeHalvesNormSq n) :=
   div_pos (Real.sqrt_pos.2 (by norm_num)) (Real.sqrt_pos.2 (gegenbauerThreeHalvesNormSq_pos n))
 
+/-- The normalization factor of the constant Gegenbauer mode on the unit interval is `√6`. -/
+theorem sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero :
+    Real.sqrt 8 / Real.sqrt (gegenbauerThreeHalvesNormSq 0) = Real.sqrt 6 := by
+  rw [← Real.sqrt_div (by norm_num)]
+  norm_num [gegenbauerThreeHalvesNormSq_def]
+
 /-- The `n`-th coordinate of `f` under the Hilbert basis on the unit interval is a positive multiple
 (`sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_pos`) of its unnormalised Gegenbauer moment
 `∫₀¹ C_n^{(3/2)}(2u - 1) f(u) u (1 - u) du`. -/
