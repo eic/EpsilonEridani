@@ -8,7 +8,8 @@ module
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.Matching
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
 public import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
-import EpsilonEridani.Relativity.CliffordAlgebraExtensions
+public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -23,7 +24,7 @@ two external legs from relativistic to nonrelativistic normalization.
 
 The resulting spatial current is a matrix on the external Pauli spin labels.
 `treeVectorCurrent_eq` gives the exact difference from `σᵢ`, and
-`isBigO_treeVectorCurrent_sub_pauliMatrix` bounds it by order `v²` along momenta `p = v q`.
+`isBigO_treeVectorCurrent_sub_pauliMatrix` bounds it by order `‖p‖²` in all momentum directions.
 The two real diagonal spin amplitudes of the third current component then determine a unique
 coefficient for the leading operator `ψ† σᵢ χ`.
 
@@ -50,14 +51,57 @@ namespace EpsilonEridani.QFT.Quarkonium
 The upper Pauli block of the quark spinor is the identity and its lower block is
 `D = σ·p / (E + 1)`. The antiquark has spatial momentum `-p`, so its corresponding blocks
 are `-D` and the identity. Both external-state factors are included in `(E + 1)/(2 E)`. -/
-def treeVectorCurrent (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) : Matrix (Fin 2) (Fin 2) ℂ :=
+def treeVectorCurrent (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
+    Matrix (Fin 2) (Fin 2) ℂ :=
   let E := onShellEnergy 1 p
   let D := ((↑(E + 1) : ℂ)⁻¹) • vectorMatrix p.ofLp
-  let U := fromBlocks (1 : Matrix (Fin 2) (Fin 2) ℂ) 0 D (0 : Matrix (Fin 2) (Fin 2) ℂ)
-  let V := fromBlocks (-D) (0 : Matrix (Fin 2) (Fin 2) ℂ) 1 0
+  let U := fromRows 1 D
+  let V := fromRows (-D) 1
   let e : Fin 2 ⊕ Fin 2 ≃ Fin 4 := finSumFinEquiv
-  let J := (spaceTime.γ0 * spaceTime.γ i.succ).submatrix e e
-  (↑((E + 1) / (2 * E)) : ℂ) • (Uᴴ * J * V).toBlocks₁₁
+  Matrix.of fun a b => (↑((E + 1) / (2 * E)) : ℂ) *
+    spaceTime.diracBilinear (fun k => U (e.symm k) a) (spaceTime.γ i.succ)
+      (fun k => V (e.symm k) b)
+
+/-- The current is the Dirac bilinear of the external quark and antiquark spinors,
+multiplied by their joint nonrelativistic normalization factor. -/
+theorem treeVectorCurrent_def (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
+    treeVectorCurrent p i =
+      let E := onShellEnergy 1 p
+      let D := ((↑(E + 1) : ℂ)⁻¹) • vectorMatrix p.ofLp
+      let U := fromRows 1 D
+      let V := fromRows (-D) 1
+      let e : Fin 2 ⊕ Fin 2 ≃ Fin 4 := finSumFinEquiv
+      Matrix.of fun a b => (↑((E + 1) / (2 * E)) : ℂ) *
+        spaceTime.diracBilinear (fun k => U (e.symm k) a) (spaceTime.γ i.succ)
+          (fun k => V (e.symm k) b) := (rfl)
+
+private theorem treeVectorCurrent_eq_pauli_sandwich (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
+    let E := onShellEnergy 1 p
+    let S := vectorMatrix p.ofLp
+    let P := pauliMatrix (Sum.inr i)
+    treeVectorCurrent p i =
+      (↑((E + 1) / (2 * E)) : ℂ) • (P - ((↑(E + 1) : ℂ)⁻¹)^2 • (S * P * S)) := by
+  dsimp only
+  let E := onShellEnergy 1 p
+  let S := vectorMatrix p.ofLp
+  let D := ((↑(E + 1) : ℂ)⁻¹) • S
+  let U := fromRows (1 : Matrix (Fin 2) (Fin 2) ℂ) D
+  let V := fromRows (-D) (1 : Matrix (Fin 2) (Fin 2) ℂ)
+  let e : Fin 2 ⊕ Fin 2 ≃ Fin 4 := finSumFinEquiv
+  let J := spaceTime.γ0 * spaceTime.γ i.succ
+  have hbilinear : treeVectorCurrent p i =
+      (↑((E + 1) / (2 * E)) : ℂ) • (Uᴴ * (J.submatrix e e * V)) := by
+    ext a b
+    rw [treeVectorCurrent_def, of_apply, spaceTime.diracBilinear_def]
+    change (↑((E + 1) / (2 * E)) : ℂ) *
+      ((fun k => star (U k a)) ∘ e.symm ⬝ᵥ (J *ᵥ ((fun k => V k b) ∘ e.symm))) = _
+    rw [comp_equiv_symm_dotProduct, ← submatrix_mulVec_equiv]
+    rfl
+  rw [hbilinear]
+  dsimp only [D, U, V, J, e]
+  rw [γ0_mul_γ_succ_submatrix, conjTranspose_fromRows_eq_fromCols_conjTranspose,
+    fromBlocks_mul_fromRows, fromCols_mul_fromRows]
+  simp [E, S, conjTranspose_smul, pow_two, mul_assoc, sub_eq_add_neg, smul_smul]
 
 /-- The nonrelativistically normalized current differs from the Pauli current by the explicit
 longitudinal correction `-pᵢ (σ·p) / (E (E + 1))`. -/
@@ -68,42 +112,21 @@ theorem treeVectorCurrent_eq (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) :
   let S := vectorMatrix p.ofLp
   let P := pauliMatrix (Sum.inr i)
   have hE : 0 < E := onShellEnergy_pos_of_mass_ne_zero one_ne_zero p
-  have hEsq : E ^ 2 = 1 + ‖p‖ ^ 2 := by simpa [E] using sq_onShellEnergy 1 p
-  have hJ : (spaceTime.γ0 * spaceTime.γ i.succ).submatrix
-      (finSumFinEquiv : Fin 2 ⊕ Fin 2 ≃ Fin 4)
-      (finSumFinEquiv : Fin 2 ⊕ Fin 2 ≃ Fin 4) = fromBlocks 0 P P 0 := by
-    ext a b
-    -- The four Dirac components are ordered as upper and lower Pauli doublets.
-    fin_cases i <;> fin_cases a <;> fin_cases b <;>
-      norm_num [P, Matrix.submatrix_apply, finSumFinEquiv, Fin.castAdd, Fin.castLE, Fin.natAdd,
-        spaceTime.γ0_eq_matrix, spaceTime.γ1_eq_matrix, spaceTime.γ2_eq_matrix,
-        spaceTime.γ3_eq_matrix, pauliMatrix, fromBlocks]
-  have hS : Sᴴ = S := conjTranspose_vectorMatrix _
-  have hSS : S * S = (↑(‖p‖ ^ 2) : ℂ) • 1 := by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    simpa only [Complex.coe_smul] using vectorMatrix_sq p.ofLp
-  have hanti : S * P + P * S = (↑(2 * p i) : ℂ) • 1 := by
-    simpa [S, P, vectorMatrix_single, dotProduct, Pi.single_apply, Finset.mul_sum] using
-      vectorMatrix_anticommutator p.ofLp (Pi.single i 1)
   have hsandwich : S * P * S = (↑(2 * p i) : ℂ) • S - (↑(‖p‖ ^ 2) : ℂ) • P := by
-    calc
-      S * P * S = S * (S * P + P * S) - (S * S) * P := by simp only [mul_add, mul_assoc]; abel
-      _ = _ := by rw [hanti, hSS, mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
-  have hblocks : treeVectorCurrent p i =
-      (↑((E + 1) / (2 * E)) : ℂ) • (P -
-        ((↑(E + 1) : ℂ)⁻¹)^2 • (S * P * S)) := by
-    dsimp only [treeVectorCurrent]
-    rw [hJ, fromBlocks_conjTranspose, fromBlocks_multiply,
-      fromBlocks_multiply, toBlocks_fromBlocks₁₁]
-    simp [E, S, conjTranspose_smul, hS, pow_two, sub_eq_add_neg, smul_smul, add_comm]
+    have h := vectorMatrix_mul_vectorMatrix_mul_self p.ofLp (Pi.single i 1)
+    rw [dotProduct_single_one, vectorMatrix_single] at h
+    rw [EuclideanSpace.real_norm_sq_eq]
+    simpa only [S, P, dotProduct, pow_two] using h
+  have hblocks := treeVectorCurrent_eq_pauli_sandwich p i
+  change treeVectorCurrent p i =
+    (↑((E + 1) / (2 * E)) : ℂ) • (P - ((↑(E + 1) : ℂ)⁻¹)^2 • (S * P * S)) at hblocks
   rw [hblocks, hsandwich, ← (rfl : E = onShellEnergy 1 p)]
   have hEsqC : (‖p‖ : ℂ) ^ 2 = (E : ℂ) ^ 2 - 1 := by
-    exact_mod_cast (by linarith only [hEsq] : ‖p‖ ^ 2 = E ^ 2 - 1)
+    exact_mod_cast (by linarith only [sq_onShellEnergy 1 p] : ‖p‖ ^ 2 = E ^ 2 - 1)
   have hEC : (E : ℂ) ≠ 0 := ofReal_ne_zero.mpr hE.ne'
   have hE1C : (E : ℂ) + 1 ≠ 0 := by exact_mod_cast (show E + 1 ≠ 0 by positivity)
   let c : ℂ := (↑E + 1) / (2 * ↑E)
   let d : ℂ := ((E : ℂ) + 1)⁻¹ ^ 2
-  -- The mass-shell identity fixes the Pauli coefficient after external-state conversion.
   have hPauli : c * (1 + d * (‖p‖ : ℂ) ^ 2) = 1 := by
     dsimp only [c, d]
     rw [hEsqC]
@@ -131,28 +154,52 @@ theorem isHermitian_treeVectorCurrent (p : EuclideanSpace ℝ (Fin 3)) (i : Fin 
   rw [treeVectorCurrent_eq, Matrix.IsHermitian]
   simp [conjTranspose_sub, conjTranspose_smul, pauliMatrix_selfAdjoint, conjTranspose_vectorMatrix]
 
-/-- At tree level each current matrix entry agrees with the Pauli current up to a quadratic
-remainder in the small momentum parameter `v`, with the ray `q` held fixed. -/
-theorem isBigO_treeVectorCurrent_sub_pauliMatrix
+/-- Each tree-level current entry differs from its Pauli counterpart by order `‖p‖²`
+as the momentum tends to zero, uniformly in its direction. -/
+theorem isBigO_treeVectorCurrent_sub_pauliMatrix (i : Fin 3) (a b : Fin 2) :
+    (fun p : EuclideanSpace ℝ (Fin 3) =>
+      treeVectorCurrent p i a b - pauliMatrix (Sum.inr i) a b)
+      =O[𝓝 0] (fun p => ‖p‖ ^ 2) := by
+  have hcoord (j : Fin 3) :
+      (fun p : EuclideanSpace ℝ (Fin 3) => (p j : ℂ)) =O[𝓝 0] (fun p => ‖p‖) := by
+    apply isBigO_of_le
+    intro p
+    simpa only [Complex.norm_real, norm_norm] using PiLp.norm_apply_le p j
+  have hPauli : (fun p : EuclideanSpace ℝ (Fin 3) => vectorMatrix p.ofLp a b)
+      =O[𝓝 0] (fun p => ‖p‖) := by
+    simp only [vectorMatrix, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+    exact IsBigO.fun_sum fun j _ =>
+      ((hcoord j).const_mul_left (pauliMatrix (Sum.inr j) a b)).congr_left (fun _ => mul_comm _ _)
+  let R (p : EuclideanSpace ℝ (Fin 3)) : ℂ :=
+    (↑(onShellEnergy 1 p * (onShellEnergy 1 p + 1)) : ℂ)⁻¹
+  have hR : ContinuousAt R 0 := by
+    apply ContinuousAt.inv₀
+    · exact Complex.continuous_ofReal.continuousAt.comp
+        ((continuous_onShellEnergy 1).mul ((continuous_onShellEnergy 1).add
+          continuous_const)).continuousAt
+    · simp
+  have hbound : R =O[𝓝 0] (fun _ => (1 : ℝ)) :=
+    isBigO_const_of_tendsto hR one_ne_zero
+  refine ((((hcoord i).mul hPauli).mul hbound).neg_left).congr ?_ ?_
+  · intro p
+    simp [treeVectorCurrent_eq, Matrix.sub_apply, Matrix.smul_apply, R, div_eq_mul_inv,
+      mul_right_comm]
+  · intro p
+    simp [pow_two]
+
+/-- Along a fixed momentum ray `p = v • q` the quadratic remainder is `O(v²)` as
+`v → 0⁺`. -/
+theorem isBigO_treeVectorCurrent_sub_pauliMatrix_smul
     (q : EuclideanSpace ℝ (Fin 3)) (i : Fin 3) (a b : Fin 2) :
     (fun v : ℝ => treeVectorCurrent (v • q) i a b - pauliMatrix (Sum.inr i) a b)
       =O[𝓝[>] (0 : ℝ)] (fun v => v ^ 2) := by
-  let E (v : ℝ) := onShellEnergy 1 (v • q)
-  let R (v : ℝ) : ℂ := -(q i : ℂ) * vectorMatrix q.ofLp a b / ↑(E v * (E v + 1))
-  have hE : Continuous E := (continuous_onShellEnergy 1).comp (continuous_id.smul continuous_const)
-  have hR : ContinuousAt R 0 := by
-    apply continuousAt_const.div
-    · exact Complex.continuous_ofReal.continuousAt.comp
-        (hE.mul (hE.add continuous_const)).continuousAt
-    · simp [E]
-  have hbound : R =O[𝓝[>] (0 : ℝ)] (fun _ => (1 : ℝ)) :=
-    isBigO_const_of_tendsto (hR.mono_left nhdsWithin_le_nhds) one_ne_zero
-  refine ((isBigO_refl (fun v : ℝ => v ^ 2) _).smul hbound).congr ?_ (fun v => mul_one (v ^ 2))
+  have hq : Tendsto (fun v : ℝ => v • q) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    have h : Continuous (fun v : ℝ => v • q) := continuous_id.smul continuous_const
+    simpa only [zero_smul] using (h.continuousWithinAt (s := Set.Ioi 0) (x := 0)).tendsto
+  apply IsBigO.of_const_mul_right (c := ‖q‖ ^ 2)
+  refine ((isBigO_treeVectorCurrent_sub_pauliMatrix i a b).comp_tendsto hq).congr_right ?_
   intro v
-  simp only [treeVectorCurrent_eq, Matrix.sub_apply, sub_sub_cancel_left, Matrix.smul_apply,
-    smul_eq_mul, WithLp.ofLp_smul, vectorMatrix_smul]
-  simp [R, E, div_eq_mul_inv, Complex.real_smul]
-  ring
+  simp [norm_smul, mul_pow, sq_abs, mul_comm]
 
 /-- The basis generated by the leading spin-triplet pair current. Each Pauli field counts as
 `v^(3/2)`, so the bilinear has velocity degree three and inverse-mass degree zero. All three
@@ -201,7 +248,7 @@ theorem vectorCurrentMatrixElement_eq_zero_of_ne (a : Fin 2) {o : FreeMonoid Uni
 
 /-- The leading-current column consists of `+1` and `-1`, so the degree-three matching matrix
 has full column rank. -/
-theorem rank_vectorCurrentMatchingMatrix :
+theorem rank_matchingMatrix_vectorCurrentMatrixElement :
     (vectorCurrentPowerCounting.matchingMatrix vectorCurrentMatrixElement 3).rank =
       (vectorCurrentPowerCounting.totalDegreePiece 3).card := by
   rw [← Fintype.card_coe, Matrix.rank_eq_card_iff_mulVec_injective]
@@ -232,7 +279,7 @@ private theorem vectorCurrent_effectiveAmplitude_three (a : Fin 2) (c : FreeMono
 /-- The tree-level vector-current coefficient is one. The two diagonal spin probes match
 through velocity degree three precisely for this value. The reduced spinor remainder is
 `O(v²)`. Multiplying by `v³` accounts for the two Pauli fields in the grading. -/
-theorem treeVectorCurrent_isMatching_iff (q : EuclideanSpace ℝ (Fin 3))
+theorem isMatching_treeVectorCurrent_iff (q : EuclideanSpace ℝ (Fin 3))
     (c : FreeMonoid Unit → ℝ) :
     vectorCurrentPowerCounting.IsMatching 3
       (fun a v => (treeVectorCurrent (v • q) 2 a a).re * v ^ 3)
@@ -243,7 +290,7 @@ theorem treeVectorCurrent_isMatching_iff (q : EuclideanSpace ℝ (Fin 3))
         vectorCurrentMatrixElement c' := by
     rw [PowerCounting.isMatching_def]
     intro a
-    have hcomplex := isBigO_treeVectorCurrent_sub_pauliMatrix q 2 a a
+    have hcomplex := isBigO_treeVectorCurrent_sub_pauliMatrix_smul q 2 a a
     have hre : (fun v : ℝ => (treeVectorCurrent (v • q) 2 a a - σ3 a a).re)
         =O[𝓝[>] (0 : ℝ)] (fun v => treeVectorCurrent (v • q) 2 a a - σ3 a a) :=
       isBigO_of_le _ fun v => by
@@ -259,6 +306,6 @@ theorem treeVectorCurrent_isMatching_iff (q : EuclideanSpace ℝ (Fin 3))
     exact h₅.mono (by decide)
   refine ⟨fun h => ?_, hmatch c⟩
   exact h.eqOn_totalDegreePiece (hmatch (fun _ => 1) rfl) le_rfl
-    rank_vectorCurrentMatchingMatrix (by simp)
+    rank_matchingMatrix_vectorCurrentMatrixElement (by simp)
 
 end EpsilonEridani.QFT.Quarkonium
