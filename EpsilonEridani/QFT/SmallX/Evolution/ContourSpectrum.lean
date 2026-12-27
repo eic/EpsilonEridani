@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.SmallX.Evolution.CharacteristicFunction
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.SpecialValuesExtensions
+import EpsilonEridani.Mathematics.NumberTheory.LSeries.ComplexHurwitz.SeriesExtensions
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
@@ -25,8 +25,7 @@ The candidate eigenvalue for BFKL evolution is `αbar χ(1/2 + iν)`. This file 
 maximum of this scaled contour value for nonnegative coupling.
 
 See Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, chapter 3, for the BFKL
-spectral representation. The series proof uses Tau Ceti's `Complex.digamma_conj`
-and `Complex.hasSum_gaussSeries`.
+spectral representation.
 -/
 
 public section
@@ -57,6 +56,7 @@ theorem ofReal_bfklContourChi (ν : ℝ) :
   rw [← bfklChiComplex_conj, ← one_sub_half_add_mul_I, bfklChiComplex_one_sub]
 
 /-- At zero height the contour meets the real axis at `γ = 1/2`. -/
+@[simp]
 theorem bfklContourChi_zero : bfklContourChi 0 = bfklChi (1 / 2) := by
   apply ofReal_injective
   rw [ofReal_bfklContourChi, ofReal_bfklChi]
@@ -98,8 +98,9 @@ theorem hasSum_bfklChi_one_half_sub_bfklContourChi (ν : ℝ) :
   rw [ofReal_bfklContourChi, ofReal_bfklContourChi, ← bfklChiComplex_one_sub (1 / 2 + ν * I)]
   rw [ofReal_neg, neg_mul, sub_add_eq_sub_sub, sub_half, sub_eq_add_neg]
 
+-- Simplify comparisons before rewriting `bfklContourChi 0` to its real-axis value.
 /-- The contour characteristic function decreases strictly with distance from the center. -/
-@[simp] theorem bfklContourChi_lt_bfklContourChi_iff {μ ν : ℝ} :
+@[simp↓] theorem bfklContourChi_lt_bfklContourChi_iff {μ ν : ℝ} :
     bfklContourChi μ < bfklContourChi ν ↔ |ν| < |μ| := by
   have hlt : ∀ {s t : ℝ}, |s| < |t| → bfklContourChi t < bfklContourChi s := by
     intro s t hst
@@ -126,7 +127,7 @@ theorem hasSum_bfklChi_one_half_sub_bfklContourChi (ν : ℝ) :
 
 /-- The contour characteristic function at `μ` is at most its value at `ν` exactly when
 `|ν| ≤ |μ|`. -/
-@[simp] theorem bfklContourChi_le_bfklContourChi_iff {μ ν : ℝ} :
+@[simp↓] theorem bfklContourChi_le_bfklContourChi_iff {μ ν : ℝ} :
     bfklContourChi μ ≤ bfklContourChi ν ↔ |ν| ≤ |μ| := by
   rw [← not_lt, bfklContourChi_lt_bfklContourChi_iff, not_lt]
 
@@ -137,7 +138,7 @@ theorem bfklContourChi_le_bfklChi_one_half (ν : ℝ) : bfklContourChi ν ≤ bf
 
 /-- The contour characteristic function is strictly below its central value exactly at nonzero
 height. -/
-theorem bfklContourChi_lt_bfklChi_one_half_iff {ν : ℝ} :
+@[simp↓] theorem bfklContourChi_lt_bfklChi_one_half_iff {ν : ℝ} :
     bfklContourChi ν < bfklChi (1 / 2) ↔ ν ≠ 0 := by
   rw [← bfklContourChi_zero, bfklContourChi_lt_bfklContourChi_iff]
   simp

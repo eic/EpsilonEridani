@@ -11,8 +11,9 @@ import TauCeti.NumberTheory.LSeries.ComplexHurwitz.Series
 /-!
 # Reciprocal powers of the positive half-integers
 
-Taking real parts of `TauCeti.complexHurwitzSeries_one_half` gives the sum
-`(2 ^ k - 1) ζ(k)` of the series `∑ₙ 1 / (n + 1/2) ^ k` for integers `k ≥ 2`.
+For integers `k ≥ 2`, the series `∑ₙ 1 / (n + 1/2) ^ k` sums to
+`(2 ^ k - 1) Re ζ(k)`. The complex Hurwitz identity is
+`TauCeti.complexHurwitzSeries_one_half`.
 The case `k = 3` supplies the coefficient in the quadratic bounds for the BFKL contour
 characteristic function.
 -/
