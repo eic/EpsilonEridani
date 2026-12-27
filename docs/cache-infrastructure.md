@@ -287,11 +287,33 @@ Loogle. The workflow is dormant unless the repository variable `LOOGLE_INDEX` is
   round-trips every index through the fetch script and the pinned Lake before publishing, so
   a change shows up there as a failed run, with nothing published.
 
-To use an index: build Loogle from the commit in the workflow's `LOOGLE_REV` with the
-project's toolchain, fetch Mathlib's oleans, then
+### Using the index
+
+`scripts/loogle-setup.sh` does the client side in one step, for a checkout that already has
+Mathlib's oleans (`lake exe cache get`):
 
 ```bash
-INDEX="$(bash scripts/loogle-index-get.sh . <LOOGLE_REV>)"   # exit 3: none published for these pins
+bash scripts/loogle-setup.sh . > loogle-mcp.json   # exit 3: no index published for these pins
+```
+
+- It builds Loogle at the workflow's `LOOGLE_REV` with the project's toolchain (once per
+  commit and toolchain, under `~/.cache/epsiloneridani/loogle`), fetches the index with
+  `scripts/loogle-index-get.sh`, and prints an [MCP](https://modelcontextprotocol.io) config.
+- The config starts `scripts/loogle_mcp.py`, a server with one tool, `loogle`, that keeps
+  one Loogle process running over the index. It needs only Python 3 and makes no network
+  requests.
+- All paths in the config are absolute, including this checkout's. Run the script again
+  after a toolchain or Mathlib bump: Loogle and the index are then rebuilt and refetched, and
+  the config names the new files. A server started on a stale index reports that on the
+  first query instead of answering.
+- The first query waits for Loogle to load the oleans: seconds when they are in the page
+  cache, minutes when they are read cold from disk (233 s was measured once). Loogle maps
+  about 6 GB of oleans while it runs.
+
+Without MCP, the same pieces by hand:
+
+```bash
+INDEX="$(bash scripts/loogle-index-get.sh . <LOOGLE_REV>)"
 lake env /path/to/loogle --json --interactive --module Mathlib --index-mode read --index-file "$INDEX"
 ```
 

@@ -151,6 +151,7 @@ jobs:
           python3 scripts/test_lake_cache_probe.py
           python3 scripts/test_lake_cache_get.py
           python3 scripts/test_loogle_index.py
+          python3 scripts/test_loogle_mcp.py
           python3 scripts/test_lake_cache_reuse.py
           PYTHONPATH=. python3 scripts/perf/test_perf.py
           python3 scripts/test_lint_dot_notation.py
