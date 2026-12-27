@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 # Rotation of the complex slit plane
 
 Multiplication by `-I` takes the complement of the closed negative imaginary axis into the
-complex slit plane.
+complex slit plane. Points off that axis stay nonzero under nonnegative imaginary shifts.
 -/
 
 public section

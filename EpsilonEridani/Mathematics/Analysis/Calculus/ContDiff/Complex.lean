@@ -23,9 +23,9 @@ namespace EpsilonEridani
 
 /-- An imaginary displacement of real coordinates is as smooth as the original
 coordinates, displacement direction and scalar time. -/
-theorem contDiffAt_imaginary_displacement {n : ℕ} {X : Type*}
+theorem contDiffAt_imaginary_displacement {ι X : Type*} [Fintype ι]
     [NormedAddCommGroup X] [NormedSpace ℝ X] {k : WithTop ℕ∞}
-    {p w : X → Fin n → ℝ} {τ : X → ℝ} {y : X}
+    {p w : X → ι → ℝ} {τ : X → ℝ} {y : X}
     (hp : ContDiffAt ℝ k p y) (hw : ContDiffAt ℝ k w y) (hτ : ContDiffAt ℝ k τ y) :
     ContDiffAt ℝ k (fun z i ↦ (p z i : ℂ) + (τ z : ℂ) * (Complex.I * (w z i : ℂ))) y := by
   refine contDiffAt_pi.mpr fun i ↦ ?_

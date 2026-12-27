@@ -10,7 +10,6 @@ public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
 import EpsilonEridani.Mathematics.Analysis.Complex.RealDerivExtensions
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Topology.Compactness.Compact
@@ -35,6 +34,9 @@ and analyticity parts of the contour deformation argument for Feynman integrals.
 The uniform slit-plane lower bound uses
 `TauCeti.exists_pos_forall_mem_mul_one_add_le_norm_add_of_isCompact`, and holomorphy of the
 parametric integral uses `TauCeti.analyticAt_integral_smul`.
+
+On a compact relative neighbourhood in the real parameter slice, a single scale gives
+analyticity and slit-plane avoidance uniformly at every smaller positive displacement.
 
 Reference: R. J. Eden, P. V. Landshoff, D. I. Olive and J. C. Polkinghorne,
 *The Analytic S-Matrix*, Cambridge University Press (1966), §2.1.
@@ -162,9 +164,9 @@ private theorem prod_add_smul_I_zero (z : V) (w u : E) (t : ℝ) :
     (z, w) + t • (I • ((0 : V), u)) = (z, w + t • (I • u)) := by
   rw [Prod.smul_zero_mk, Prod.smul_zero_mk, Prod.mk_add_mk, add_zero]
 
-/-- For nearby parameters the active denominators remain analytic on the original contour,
-and the real part of the directional derivative is positive wherever the real part of a
-denominator vanishes. -/
+/-- If the active denominators are analytic along the contour at `z₀` and their directional
+derivatives have positive real part wherever their real parts vanish there, both properties
+persist along the contour for nearby parameters. -/
 theorem eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour [Finite ι]
     (hγ : Continuous γ) (hv : Continuous v)
     (hD : ∀ j, m j ≠ 0 → ∀ x, AnalyticAt ℂ (D j) (z₀, γ x))
@@ -201,9 +203,13 @@ theorem eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour [Finite
   · intro z hz _ x
     exact hz x (mem_univ _)
 
-/-- The original contour data persist on a compact set containing a relative neighbourhood of
-`z₀` in the slice. Taking the closure of a smaller slice includes `z₀` even if `z₀ ∉ S`. -/
-theorem exists_compact_slice [Finite ι] [ProperSpace V] {S : Set V}
+/-- Suppose `z₀` lies in the closure of `S` and the numerator and active denominators are
+analytic along the contour at `z₀`. If the active denominators are real along the contour for
+parameters in `S` near `z₀` and their directional derivatives have positive real part at their
+zeros at `z₀`, then there is a compact set containing `z₀` that is a neighbourhood of `z₀`
+within `S`. Analyticity, reality and positivity at zeros hold throughout this set. -/
+theorem exists_isCompact_mem_nhdsWithin_forall_analyticAt_and_im_eq_zero
+    [Finite ι] [ProperSpace V] {S : Set V}
     (hγ : Continuous γ) (hv : Continuous v)
     (hz₀ : z₀ ∈ closure S)
     (hN : ∀ x, AnalyticAt ℂ N (z₀, γ x))
@@ -216,9 +222,9 @@ theorem exists_compact_slice [Finite ι] [ProperSpace V] {S : Set V}
       ∀ j, m j ≠ 0 → ∀ x, AnalyticAt ℂ (D j) (z, γ x) ∧
         (D j (z, γ x)).im = 0 ∧ (D j (z, γ x) = 0 →
           0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
-  have := mem_closure_iff_nhdsWithin_neBot.mp hz₀
+  have hneBot : NeBot (𝓝[S] z₀) := mem_closure_iff_nhdsWithin_neBot.mp hz₀
   have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 := by
-    have him := continuousAt_im_prodMk_const_of_analyticAt (hD j hj x)
+    have him := Complex.continuous_im.continuousAt.comp (hD j hj x).along_fst.continuousAt
     exact tendsto_nhds_unique_of_eventuallyEq him.continuousWithinAt tendsto_const_nhds
       (hreal.mono fun z hz ↦ hz j hj x)
   have hDnear := eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour hγ hv hD
@@ -243,12 +249,15 @@ theorem exists_compact_slice [Finite ι] [ProperSpace V] {S : Set V}
   obtain ⟨hNz, hDz, _⟩ := hball (hQr hz)
   refine ⟨hNz, fun j hj x ↦ ⟨(hDz j hj x).1, ?_,
     fun h ↦ (hDz j hj x).2 (congrArg Complex.re h)⟩⟩
-  have him := continuousAt_im_prodMk_const_of_analyticAt (hDz j hj x).1
+  have him := Complex.continuous_im.continuousAt.comp (hDz j hj x).1.along_fst.continuousAt
   exact him.continuousWithinAt.eq_const_of_mem_closure hz fun w hw ↦
     (hball (hQr (subset_closure hw))).2.2 hw.2 j hj x
 
-/-- A single positive displacement scale works for the entire compact parameter slice
-and contour, with analyticity and slit-plane avoidance at every intermediate positive time. -/
+/-- On a compact parameter set `Q`, suppose the numerator and active denominators are
+analytic along the original contour, and the active denominators are real there with
+directional derivatives in direction `v` of positive real part at their zeros. Then one
+positive displacement scale gives analyticity and slit-plane avoidance for every parameter
+in `Q`, every contour point and every positive time up to that scale. -/
 theorem exists_pos_forall_analyticAt_displaced_and_neg_I_mul_mem_slitPlane
     [Finite ι] {Q : Set V} (hQ : IsCompact Q)
     (hγ : Continuous γ) (hv : Continuous v)
