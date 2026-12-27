@@ -40,9 +40,11 @@ different from the straight link. At a finite cutoff no such factorization is av
 
 * `TMD.LinkPath.IsAsymptoticallyFlat.sum_nonneg`: the limits of the matrix elements
   `⟪ξ i, W(a i → a j) ξ j⟫` have a non-negative sum.
-* `TMD.LinkPath.isAsymptoticallyFlat_stapleFuture_ofSeparable`: a separable abelian potential in
-  axial gauge that converges at light-cone infinity is asymptotically flat for the future-pointing
-  staple.
+* `TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable`: the limit of the link along
+  the future-pointing staple for a separable abelian potential in axial gauge that converges at
+  light-cone infinity.
+* `TMD.LinkPath.isAsymptoticallyFlat_stapleFuture_ofSeparable`: such a potential is asymptotically
+  flat for the future-pointing staple.
 
 ## References
 
@@ -121,6 +123,43 @@ theorem IsAsymptoticallyFlat.sum_nonneg (h : L.IsAsymptoticallyFlat W ρ n s) {�
   rw [inner_self_eq_norm_sq_to_K]
   positivity
 
+/-- **The staple link of a convergent separable potential.** Let `Ψ` be an antiderivative of `φ`,
+let `φ` tend to `ℓ` at `+∞`, and let `f n > 0` and `g n = 0`. Then the link of the abelian potential
+`A(z) · w = φ (f z) * g w` along the future-pointing staple from `a` to `b` tends to the phase
+`exp(-i ℓ g (b - a))` as the cutoff of the legs is removed. -/
+theorem tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable {φ Ψ : ℝ → ℝ} {ℓ : ℝ}
+    (hΨ : ∀ t, HasDerivAt Ψ (φ t) t) (hφ : Tendsto φ atTop (𝓝 ℓ)) {f g : Module.Dual ℝ V}
+    (hfn : 0 < f n) (hgn : g n = 0) (a b : V) :
+    Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
+      (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
+  -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
+  have hslope (x y : ℝ) (hxy : x ≠ y) : ∃ t, min x y ≤ t ∧ (Ψ y - Ψ x) / (y - x) = φ t := by
+    wlog h : x < y generalizing x y
+    · obtain ⟨t, ht, he⟩ := this y x hxy.symm (hxy.lt_or_gt.resolve_left h)
+      exact ⟨t, min_comm x y ▸ ht, by rw [← he, ← neg_sub, ← neg_sub x, neg_div_neg_eq]⟩
+    obtain ⟨t, ht, he⟩ := exists_hasDerivAt_eq_slope Ψ φ h
+      (fun t _ => (hΨ t).continuousAt.continuousWithinAt) fun t _ => hΨ t
+    exact ⟨t, (min_le_left _ _).trans ht.1.le, he.symm⟩
+  have hrung (Λ : ℝ) : ∃ t, min (f a) (f b) + Λ * f n ≤ t ∧
+      (GaugeLink.ofSeparable φ Ψ f g).pathLink (stapleFuture.cutoffPath n Λ a b) =
+        Circle.exp (-(g (b - a) * φ t)) := by
+    have hfa : f (a + Λ • n) = f a + Λ * f n := by simp
+    have hfb : f (a + Λ • n + (b - a)) = f b + Λ * f n := by simp; ring
+    rw [cutoffPath_stapleFuture, GaugeLink.pathLink_staplePath_eq_transverseLink_of_legs_eq_one,
+      GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left,
+      ← min_add_add_right]
+    · split_ifs with h
+      · exact ⟨_, min_le_left _ _, rfl⟩
+      · obtain ⟨t, ht, he⟩ := hslope _ _ h
+        exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
+    · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
+    · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
+  choose t ht he using hrung
+  have htop : Tendsto t atTop atTop := tendsto_atTop_mono ht
+    (tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hfn))
+  simp only [he]
+  exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp htop).const_mul _).neg
+
 /-- **A convergent separable potential is asymptotically flat.** Let `Ψ` be an antiderivative of
 `φ`, let `φ` converge at `+∞`, and let `f n > 0` and `g n = 0`. Then the link of the abelian
 potential `A(z) · w = φ (f z) * g w`, which is in axial gauge for `n`, is flat at light-cone
@@ -132,36 +171,8 @@ theorem isAsymptoticallyFlat_stapleFuture_ofSeparable {φ Ψ : ℝ → ℝ} {ℓ
     (hfn : 0 < f n) (hgn : g n = 0) {ρ : Circle →* C ≃ₗᵢ[ℂ] C}
     (hρ : ∀ ξ, Continuous fun u => ρ u ξ) (s : Set V) :
     stapleFuture.IsAsymptoticallyFlat (GaugeLink.ofSeparable φ Ψ f g) ρ n s := by
-  -- The divided difference of `Ψ` is a value of `φ`, by the mean value theorem.
-  have hslope (x y : ℝ) (hxy : x ≠ y) : ∃ t, min x y ≤ t ∧ (Ψ y - Ψ x) / (y - x) = φ t := by
-    wlog h : x < y generalizing x y
-    · obtain ⟨t, ht, he⟩ := this y x hxy.symm (hxy.lt_or_gt.resolve_left h)
-      exact ⟨t, min_comm x y ▸ ht, by rw [← he, ← neg_sub, ← neg_sub x, neg_div_neg_eq]⟩
-    obtain ⟨t, ht, he⟩ := exists_hasDerivAt_eq_slope Ψ φ h
-      (fun t _ => (hΨ t).continuousAt.continuousWithinAt) fun t _ => hΨ t
-    exact ⟨t, (min_le_left _ _).trans ht.1.le, he.symm⟩
-  have hlink (a b : V) : Tendsto (fun Λ : ℝ => (GaugeLink.ofSeparable φ Ψ f g).pathLink
-      (stapleFuture.cutoffPath n Λ a b)) atTop (𝓝 (Circle.exp (-(g (b - a) * ℓ)))) := by
-    have hrung (Λ : ℝ) : ∃ t, min (f a) (f b) + Λ * f n ≤ t ∧
-        (GaugeLink.ofSeparable φ Ψ f g).pathLink (stapleFuture.cutoffPath n Λ a b) =
-          Circle.exp (-(g (b - a) * φ t)) := by
-      have hfa : f (a + Λ • n) = f a + Λ * f n := by simp
-      have hfb : f (a + Λ • n + (b - a)) = f b + Λ * f n := by simp; ring
-      rw [cutoffPath_stapleFuture, GaugeLink.pathLink_staplePath_eq_transverseLink_of_legs_eq_one,
-        GaugeLink.transverseLink_def, GaugeLink.ofSeparable_apply, hfa, hfb, add_sub_cancel_left,
-        ← min_add_add_right]
-      · split_ifs with h
-        · exact ⟨_, min_le_left _ _, rfl⟩
-        · obtain ⟨t, ht, he⟩ := hslope _ _ h
-          exact ⟨t, ht, by rw [mul_div_assoc, he]⟩
-      · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
-      · exact GaugeLink.ofSeparable_apply_eq_one_of_apply_sub_eq_zero _ _ _ _ (by simp [hgn])
-    choose t ht he using hrung
-    have htop : Tendsto t atTop atTop := tendsto_atTop_mono ht
-      (tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hfn))
-    simp only [he]
-    exact (Circle.exp.continuous.tendsto _).comp ((hφ.comp htop).const_mul _).neg
   intro a _ b _ c _ ξ
+  have hlink := tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable hΨ hφ hfn hgn
   have h := ((hlink a b).mul (hlink b c)).mul (hlink c a)
   rw [← Circle.exp_add, ← Circle.exp_add, show -(g (b - a) * ℓ) + -(g (c - b) * ℓ) +
     -(g (a - c) * ℓ) = 0 by simp only [map_sub]; ring, Circle.exp_zero] at h

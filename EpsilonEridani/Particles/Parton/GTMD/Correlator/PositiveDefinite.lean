@@ -34,7 +34,9 @@ finite cutoff `Λ` of its legs, because of its rung. The statements are therefor
   bound, to a limit that is continuous at zero separation. A correlator with a rapidity divergence
   does not satisfy this, and needs a regulator before the limit is taken.
 
-None of these is a positivity assumption, and the limit is not asserted to exist.
+None of these is a positivity assumption, and the limit is not asserted to exist. The model of
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel` satisfies all three with a staple
+that differs from the identity in the limit.
 
 ## Main definitions
 

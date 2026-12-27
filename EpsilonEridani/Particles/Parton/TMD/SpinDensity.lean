@@ -6,9 +6,11 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel
 public import EpsilonEridani.Particles.Parton.TMD.Positivity
 public import EpsilonEridani.Particles.Parton.TMD.TimeReversal
 import Physlib.Relativity.PauliMatrices.SelfAdjoint
+import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
 # Positivity of the leading-twist spin-density matrix of the quark correlator
@@ -18,9 +20,10 @@ The leading-twist quark TMDs of a spin-half target are the coefficients of the p
 of the forward quark correlator. `EpsilonEridani.Particles.Parton.TMD.Positivity` arranges eight
 values of these functions into the matrix `TMD.LeadingTwistTMD.spinDensityMatrix` of Bacchetta,
 Boglione, Henneman and Mulders and derives the bounds among them from its positive semidefiniteness.
-This module proves the positive semidefiniteness for the values that are projected out of the
-correlator, `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit`, so that every bound
-of that module holds for them.
+This module proves the positive semidefiniteness for the values that are projected out of a
+correlator with a finite limit at light-cone infinity,
+`TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit`, so that every bound of that
+module holds for them.
 
 The argument has three steps.
 
@@ -38,10 +41,19 @@ The argument has three steps.
   is therefore a positive multiple of a transposed principal submatrix of the spin matrix of the
   correlator.
 
-The theorem concerns the unsubtracted correlator. Its hypotheses are translation covariance along
-the null plane, flatness of the gauge link at light-cone infinity, and convergence of the correlator
-as the cutoff of the legs is removed. It makes no statement about distributions defined with a
-rapidity subtraction or a renormalization, which need not preserve positivity.
+The theorem is conditional. Its hypotheses are translation covariance along the null plane, flatness
+of the gauge link at light-cone infinity, and convergence of the correlator as the cutoff of the
+legs is removed. The last one fails for a correlator with a rapidity divergence, such as the
+unsubtracted light-cone correlator of quantum chromodynamics, for which the theorem gives no bound.
+It makes no statement about distributions defined with a rapidity regulator, a subtraction or a
+renormalization, which need not preserve positivity.
+
+The hypotheses hold for the spectator model of
+`EpsilonEridani.Particles.Parton.GTMD.Correlator.SpectatorModel`, whose staple does not become
+trivial in the limit, and
+`TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel` shows that at a given
+`(x, k_T)` the model takes every set of values with a positive-semidefinite matrix, including
+non-zero T-odd ones.
 
 ## Main definitions
 
@@ -53,6 +65,8 @@ rapidity subtraction or a renormalization, which need not preserve positivity.
 * `TMD.eq_of_forall_trace_kronecker_chiralityMatrix_mul_eq`: the projections determine the matrix.
 * `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit`: the spin-density matrix of
   the TMDs projected out of the correlator is positive semidefinite.
+* `TMD.LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel`: the values with a
+  positive-semidefinite matrix are exactly those of the spectator model.
 
 ## References
 
@@ -212,6 +226,32 @@ theorem eq_of_forall_trace_kronecker_chiralityMatrix_mul_eq
 
 /-! ### Positivity -/
 
+/-- The good components of the quark field, one of each chirality, in the row and column index of
+the spin matrix of the correlator. -/
+private def goodIndex (i : Fin 2 × Fin 2) : Fin 2 × Fin 4 := (i.1, ![2, 1] i.2)
+
+/-- The normalization of the spin-density matrix relative to the correlator. -/
+private def correlatorNorm : ℝ := 2 * (16 * Real.pi ^ 3)⁻¹ * √2
+
+private theorem correlatorNorm_pos : 0 < correlatorNorm := by unfold correlatorNorm; positivity
+
+/-- A projection of a correlator with spin matrix `Q`, bra index first, as the contraction of the
+good components of `Q`. -/
+private theorem sum_mul_sum_toMatrix_spinInsertion_eq_trace
+    (Q : Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ) (P : LeadingTwistProjection) (SL : ℝ)
+    (ST t : Transverse) :
+    2 * ∑ s, ∑ s', ρ[SL,ST] s s' * ((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
+        ∑ i, ∑ j, mat (P.spinInsertion t) i j * Q (s', i) (s, j)) =
+      ((ρ[SL,ST]ᵀ ⊗ₖ P.chiralityMatrix t) *
+        correlatorNorm • (Q.submatrix goodIndex goodIndex)ᵀ).trace := by
+  rw [P.toMatrix_spinInsertion]
+  simp only [goodIndex, correlatorNorm, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply,
+    Fintype.sum_prod_type, Fin.sum_univ_two, Fin.sum_univ_four, Matrix.kroneckerMap_apply,
+    Matrix.transpose_apply, Matrix.submatrix_apply, Matrix.smul_apply, Complex.real_smul,
+    smul_eq_mul]
+  simp
+  ring
+
 section Positivity
 
 variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
@@ -223,7 +263,8 @@ variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   {v : Fin 2 → MomentumEigenstate T p}
   {F : ℝ × Transverse → Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ}
 
-/-- **The spin-density matrix of the quark correlator is positive semidefinite.** Let `v` be a pair
+/-- **The spin-density matrix of a quark correlator with a finite limit at light-cone infinity is
+positive semidefinite.** Let `v` be a pair
 of target states of momentum `p`, the helicity states `+` and `-`, and let the correlator between
 them converge as the cutoff `Λ` of the gauge link is removed. If `a` are the values at `(x, k_T)` of
 the eight leading-twist TMDs, that is, if for every spin `(S_L, S_T)` the three projections of the
@@ -245,27 +286,75 @@ theorem LeadingTwistTMD.posSemidef_spinDensityMatrix_of_isCutoffLimit
   let Q : Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ :=
     Matrix.of fun a b => GTMD.lightFrontFourier (x * Lorentz.Vector.plusComponent p) kT fun z =>
       F z a b
-  -- The good components of the correlator, with the ket index first.
-  let e (i : Fin 2 × Fin 2) : Fin 2 × Fin 4 := (i.1, ![2, 1] i.2)
-  let c : ℝ := 2 * (16 * Real.pi ^ 3)⁻¹ * √2
   have hD : (spinDensityMatrix M kT a).submatrix finProdFinEquiv finProdFinEquiv =
-      c • (Q.submatrix e e)ᵀ := by
+      correlatorNorm • (Q.submatrix goodIndex goodIndex)ᵀ := by
     refine eq_of_forall_trace_kronecker_chiralityMatrix_mul_eq fun P SL ST t => ?_
     have hP := tendsto_nhds_unique (ha P SL ST t) (tendsto_finsetSum _ fun s _ =>
       tendsto_finsetSum _ fun s' _ =>
         (h.tendsto_regularQuarkCorrelator (P.spinInsertion t) s' s x kT).const_mul _)
     rw [LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix, Complex.ofReal_mul, hP,
-      P.toMatrix_spinInsertion]
-    simp only [Q, e, c, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Fintype.sum_prod_type,
-      Fin.sum_univ_two, Fin.sum_univ_four, Matrix.kroneckerMap_apply, Matrix.transpose_apply,
-      Matrix.submatrix_apply, Matrix.smul_apply, Matrix.of_apply, Complex.real_smul, smul_eq_mul]
-    simp
-    ring
+      ← sum_mul_sum_toMatrix_spinInsertion_eq_trace, Complex.ofReal_ofNat]
+    simp only [Q, Matrix.of_apply]
   refine (Matrix.posSemidef_submatrix_equiv (finProdFinEquiv (m := 2) (n := 2))).1 ?_
   rw [hD]
-  exact ((h.posSemidef_lightFrontFourier hcov hflat _ kT).submatrix e).transpose.smul
-    (by positivity)
+  exact ((h.posSemidef_lightFrontFourier hcov hflat _ kT).submatrix goodIndex).transpose.smul
+    correlatorNorm_pos.le
 
 end Positivity
+
+/-- The spectator amplitude with good components `w` and vanishing bad components. -/
+private def goodAmplitude {E : Type*} [Zero E] (w : Fin 2 × Fin 2 → E) (c : Fin 2 × Fin 4) : E :=
+  ![0, w (c.1, 1), w (c.1, 0), 0] c.2
+
+private theorem goodAmplitude_goodIndex {E : Type*} [Zero E] (w : Fin 2 × Fin 2 → E)
+    (i : Fin 2 × Fin 2) :
+    goodAmplitude w (goodIndex i) = w i := by
+  obtain ⟨s, i⟩ := i
+  fin_cases i <;> rfl
+
+open GTMD in
+/-- **The positivity theorem is not vacuous, and nothing stronger follows from its hypotheses.** Fix
+`(x, k_T)`, a target momentum `p` and a transverse displacement `q`. The spin-density matrix of the
+values `a` is positive semidefinite if and only if `a` are the leading-twist TMDs at `(x, k_T)` of
+the correlator `GTMD.SpectatorModel.correlator` for some spectator amplitudes `u`. One direction is
+`posSemidef_spinDensityMatrix_of_isCutoffLimit`, whose hypotheses the model satisfies with a
+future-pointing staple that displaces the transverse momentum by `-q`. The amplitudes in the other
+direction depend on the point `(x, k_T)`: the theorem says nothing about the TMDs as functions. -/
+theorem LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel
+    (q : Transverse) (p : Lorentz.Vector) {M x : ℝ} {kT : Transverse} {a : LeadingTwistTMD → ℝ} :
+    (spinDensityMatrix M kT a).PosSemidef ↔
+      ∃ u : Fin 2 × Fin 4 → EuclideanSpace ℂ (Fin 2 × Fin 2),
+        ∀ (P : LeadingTwistProjection) (SL : ℝ) (ST t : Transverse),
+          Tendsto (fun Λ => ∑ s, ∑ s', ρ[SL,ST] s s' *
+            SpectatorModel.correlator q p u (P.spinInsertion t) Λ s' s x kT) atTop
+            (𝓝 ((P.parametrization M kT a SL ST t : ℝ) : ℂ)) := by
+  refine ⟨fun h => ?_, fun ⟨u, hu⟩ => ?_⟩
+  · have hr := SpectatorModel.momentumDensity_pos q p x kT
+    obtain ⟨w, hw⟩ := Matrix.posSemidef_iff_exists_eq_gram.1
+      ((h.submatrix (finProdFinEquiv (m := 2) (n := 2))).transpose.smul
+        (inv_pos.2 (mul_pos correlatorNorm_pos hr)).le)
+    refine ⟨goodAmplitude w, fun P SL ST t => ?_⟩
+    let Q : Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ :=
+      Matrix.of fun a b => (SpectatorModel.momentumDensity q p x kT : ℂ) *
+        inner ℂ (goodAmplitude w a) (goodAmplitude w b)
+    have hD : correlatorNorm • (Q.submatrix goodIndex goodIndex)ᵀ =
+        (spinDensityMatrix M kT a).submatrix finProdFinEquiv finProdFinEquiv := by
+      ext i j
+      have hij := congrFun₂ hw j i
+      simp only [Matrix.smul_apply, Matrix.transpose_apply, Matrix.gram_apply,
+        Matrix.submatrix_apply, Complex.real_smul] at hij
+      simp only [Q, Matrix.smul_apply, Matrix.transpose_apply, Matrix.submatrix_apply,
+        Matrix.of_apply, goodAmplitude_goodIndex, ← hij, Complex.real_smul]
+      rw [← mul_assoc, ← mul_assoc, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
+        mul_inv_cancel₀ (mul_pos correlatorNorm_pos hr).ne', Complex.ofReal_one, one_mul]
+    have htr := sum_mul_sum_toMatrix_spinInsertion_eq_trace Q P SL ST t
+    rw [hD, LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix, Complex.ofReal_mul,
+      Complex.ofReal_ofNat] at htr
+    rw [← mul_left_cancel₀ two_ne_zero htr]
+    exact tendsto_finsetSum _ fun s _ => tendsto_finsetSum _ fun s' _ =>
+      (SpectatorModel.tendsto_correlator q p _ (P.spinInsertion t) s' s x kT).const_mul _
+  · simp only [SpectatorModel.correlator_def] at hu
+    exact posSemidef_spinDensityMatrix_of_isCutoffLimit (SpectatorModel.isCutoffLimit q p u ())
+      (SpectatorModel.isNullPlaneCovariant q p u ()) (SpectatorModel.isAsymptoticallyFlat q _) hu
 
 end EpsilonEridani.Particles.Parton.TMD
