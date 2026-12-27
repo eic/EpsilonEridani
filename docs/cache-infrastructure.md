@@ -463,8 +463,9 @@ and those of the part of the pinned TauCeti that the project builds on. `.github
   and the project. At the time of writing 200 are: 178 in PhyslibAlpha's copies of TauCeti
   modules (`PhyslibAlpha.Mathematics.TauCeti`), 21 Physlib declarations with the name of a
   TauCeti one, and one of the project that PhyslibAlpha also has. TauCeti is first because
-  the project imports TauCeti's modules and none of the copies, and a copy cannot be
-  imported next to its original: Lean refuses the second declaration of a name.
+  the project imports TauCeti's modules and none of the copies. A copy can generally not
+  be imported next to its original either: Lean refuses two declarations of one name
+  unless they are the same theorem.
 
 ### Using the search index
 
