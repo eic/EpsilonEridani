@@ -137,8 +137,6 @@ theorem map_snd_slice_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityPr
       (volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber)) :=
     TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (ae_of_all _ hnonneg) (by
       rw [integral_div, ρ.integral_thickness, div_self nuc.cast_massNumber_pos.ne'])
-  have : IsProbabilityMeasure ((productionPointMeasure ρ).map fun x => (Space.slice 2 x).2) :=
-    Measure.isProbabilityMeasure_map hproj.aemeasurable
   ext s hs
   rw [← measureReal_eq_measureReal_iff, map_measureReal_apply hproj hs,
     productionPointMeasure_real_apply ρ (hproj hs).nullMeasurableSet,
