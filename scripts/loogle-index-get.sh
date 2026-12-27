@@ -12,7 +12,8 @@
 # Exit status: 0 with the path on stdout; 3 when no index is published for these pins (the
 # caller runs Loogle without one, or not at all); 1 on any other failure. Run Loogle with
 #   lake env loogle --module <root> --index-mode read --index-file "$(loogle-index-get.sh ...)"
-# `read` refuses a stale or damaged file, so a wrong index is an error, never a wrong answer.
+# `read` refuses an index whose recorded depHash is not that of these oleans, so a stale index is
+# an error at start; Lake's content hash catches damage in transit. Nothing checks the contents.
 #
 # The transfer itself is `lake cache get <map>`: Lake downloads the artifact the map names and
 # checks its content hash. The index is loaded by Loogle without validation of its contents, so

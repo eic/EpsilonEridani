@@ -295,8 +295,10 @@ INDEX="$(bash scripts/loogle-index-get.sh . <LOOGLE_REV>)"   # exit 3: none publ
 lake env /path/to/loogle --json --interactive --module Mathlib --index-mode read --index-file "$INDEX"
 ```
 
-`read` refuses a stale or damaged index, so the failure mode is an error at start, not wrong
-results.
+`read` refuses an index whose recorded `depHash` is not that of these oleans, so a stale index
+is an error at start. Damage in transit is caught earlier, by Lake's content-hash check at
+download. Nothing checks the contents themselves: a corrupted or altered file that passes both
+checks is not detected.
 
 ## Cost
 
