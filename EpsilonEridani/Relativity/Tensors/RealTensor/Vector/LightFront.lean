@@ -9,6 +9,7 @@ public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -614,6 +615,38 @@ lemma minkowskiProduct_ofLightFront_onShell_self {a : ℝ} (ha : a ≠ 0) (m : �
       ofLightFront a ((m + ‖kT‖ ^ 2) / (2 * a)) kT⟫ₘ = m := by
   rw [minkowskiProduct_ofLightFront_self, mul_div_cancel₀ _ (mul_ne_zero two_ne_zero ha)]
   ring
+
+/-- The Cartesian transverse coordinates identify the transverse plane with the Minkowski
+orthogonal complement of the standard null direction and a hadron momentum at rest. -/
+noncomputable def lightFrontTransverseEquiv :
+    E² ≃ₗ[ℝ] LinearMap.BilinForm.orthogonal (minkowskiProduct (d := 3)).toBilinForm
+      (Submodule.span ℝ {ofLightFront 0 1 0, ofLightFront 1 1 0}) where
+  toFun b := ⟨ofLightFront 0 0 b, by
+    rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
+    simp⟩
+  invFun v := v.val.transversePart
+  left_inv b := transversePart_ofLightFront 0 0 b
+  right_inv v := by
+    have hv := v.property
+    simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
+      ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_ofLightFront_left,
+      zero_mul, one_mul, inner_zero_left, sub_zero, zero_add] at hv
+    have hminus : v.val.minusComponent = 0 := by linarith [hv.1, hv.2]
+    apply Subtype.ext
+    simpa only [hv.1, hminus] using
+      ofLightFront_plusComponent_minusComponent_transversePart v.val
+  map_add' x y := Subtype.ext (by
+    simpa only [add_zero, Submodule.coe_add] using ofLightFront_add 0 0 0 0 x y)
+  map_smul' c x := Subtype.ext (by
+    simpa only [mul_zero, RingHom.id_apply, Submodule.coe_smul] using ofLightFront_smul c 0 0 x)
+
+/-- Embedding a Cartesian transverse vector gives a four-vector with zero longitudinal
+components. -/
+@[simp]
+theorem lightFrontTransverseEquiv_apply (b : E²) :
+    (lightFrontTransverseEquiv b : Lorentz.Vector 3) = ofLightFront 0 0 b := by
+  rw [lightFrontTransverseEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk]
+  rfl
 
 /-! ### Transverse boosts -/
 

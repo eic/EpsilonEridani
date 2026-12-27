@@ -23,7 +23,9 @@ open scoped FourierTransform InnerProductSpace
 
 namespace EpsilonEridani.Particles.Parton.GTMD
 
-private theorem integrable_longitudinalPhase_mul (φ : ℝ × Transverse → ℂ)
+/-- Multiplication by the unit-modulus longitudinal Fourier phase preserves integrability
+of a light-front profile. -/
+theorem integrable_longitudinalPhase_mul (φ : ℝ × Transverse → ℂ)
     (hφ : Integrable φ) (ω : ℝ) :
     Integrable (fun p : ℝ × Transverse => Complex.exp (↑(ω * p.1) * Complex.I) * φ p) :=
   hφ.bdd_mul (c := 1) (by fun_prop) (Filter.Eventually.of_forall fun p => by

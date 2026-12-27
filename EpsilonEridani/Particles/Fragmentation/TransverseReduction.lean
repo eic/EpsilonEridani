@@ -7,20 +7,24 @@ module
 
 public import EpsilonEridani.Particles.Fragmentation.Collinear
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
-public import TauCeti.Analysis.Bochner.CharFun.Inversion
+public import EpsilonEridani.Mathematics.Analysis.Fourier.CharFun.Inversion
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import EpsilonEridani.Relativity.LightConeBasis
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Transverse reduction of the regular quark fragmentation correlator
 
-Integrating the light-front transform of the projected, gauge-dressed final-state bilocal
-over the Fourier transverse momentum sets the transverse separation to zero. The same
-field and states then give the positive collinear spectrum. At `ω = 1/z` its frequency
-density is multiplied by `z`, in the quark normalization of `FragCorrelator.collinearDensity`.
+The abstract state-integrated profile models the projected, gauge-dressed final-state bilocal
+when the field and states are supplied by the quark application. Integrating its light-front
+transform over transverse momentum sets the transverse separation to zero. The supplied
+field and states then give the positive collinear spectrum under the hypotheses below.
+At `ω = 1/z` its frequency density is multiplied by `z`, in the quark normalization of
+`FragCorrelator.collinearDensity`.
 
-This is the formal bare reduction under the stated integrability and continuity hypotheses.
+The bare reduction assumes integrability, continuity and the light-cone translation law
+for the projected field on the final states. The almost-everywhere identification with the
+collinear density also assumes that the unobserved momentum `r x` lies in the future causal
+cone (`0 ≤ r x` in the causal order) almost everywhere.
 The transverse momentum is conjugate to the transverse separation of the quark fields.
 As discussed after equations (41)–(43) of the reference below, rapidity regularization
 before transverse integration changes the relation, and the formal transverse integrals
@@ -47,6 +51,7 @@ open Lorentz.Vector Parton.GTMD
 /-- Orthonormal transverse coordinates for the hadron momentum and light-cone direction.
 The negative Minkowski pairing on their common orthogonal complement is the Euclidean
 inner product used in the transverse Fourier phase. -/
+@[ext]
 structure TransverseFrame {Hadron Flavor : Type*} (K : FragCorrelator Hadron Flavor) where
   /-- The coordinate equivalence onto the full Minkowski transverse plane. -/
   toLinearEquiv : Transverse ≃ₗ[ℝ] minkowskiProduct.toBilinForm.orthogonal
@@ -56,54 +61,62 @@ structure TransverseFrame {Hadron Flavor : Type*} (K : FragCorrelator Hadron Fla
     ⟪(toLinearEquiv b : Lorentz.Vector), (toLinearEquiv c : Lorentz.Vector)⟫ₘ =
       -⟪b, c⟫_ℝ
 
-variable {Hadron Flavor : Type*} (K : FragCorrelator Hadron Flavor)
+variable {Hadron Flavor : Type*} {K : FragCorrelator Hadron Flavor}
 
-/-- Complete the conjugate null direction to a light-cone basis by subtracting the
-component of the hadron momentum along that direction that gives it a nonzero square. -/
-private def lightConeBasis :
-    LinearMap.BilinForm.LightConeBasis (minkowskiProduct (d := 3)).toBilinForm where
-  nPlus := K.lightConeDirection
-  nMinus := K.momentum - (⟪K.momentum, K.momentum⟫ₘ / 2) • K.lightConeDirection
-  nPlus_nPlus_eq_zero := K.lightConeDirection_null
-  nMinus_nMinus_eq_zero := by
-    rw [ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_sub_self,
-      minkowskiProduct_smul_self]
-    simp [map_smul, smul_eq_mul, K.lightConeDirection_null, K.lightConeDirection_normalized]
-    ring
-  nPlus_nMinus_eq_one := by
-    rw [ContinuousLinearMap.toBilinForm_apply]
-    simp [map_sub, map_smul, smul_eq_mul, K.lightConeDirection_null,
-      minkowskiProduct_symm K.lightConeDirection K.momentum, K.lightConeDirection_normalized]
-  nMinus_nPlus_eq_one := by
-    rw [ContinuousLinearMap.toBilinForm_apply]
-    simp [map_sub, map_smul, smul_eq_mul, K.lightConeDirection_null,
-      K.lightConeDirection_normalized]
+attribute [simp] TransverseFrame.minkowskiProduct_eq
 
-private theorem lightConeBasis_transverse :
-    K.lightConeBasis.transverse = minkowskiProduct.toBilinForm.orthogonal
-      (Submodule.span ℝ {K.lightConeDirection, K.momentum}) := by
-  ext v
-  rw [LinearMap.BilinForm.LightConeBasis.transverse_def,
-    LinearMap.BilinForm.LightConeBasis.longitudinal_def]
-  simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
-    ContinuousLinearMap.toBilinForm_apply, lightConeBasis, map_sub, map_smul]
-  constructor <;> rintro ⟨hn, hp⟩ <;> exact ⟨hn, by simpa [hn] using hp⟩
+/-- Transverse frame vectors are orthogonal to the light-cone direction. -/
+@[simp]
+theorem TransverseFrame.minkowskiProduct_lightConeDirection (e : K.TransverseFrame)
+    (b : Transverse) : ⟪K.lightConeDirection, (e.toLinearEquiv b : Lorentz.Vector)⟫ₘ = 0 :=
+  (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (e.toLinearEquiv b).property).1
+
+/-- Transverse frame vectors are orthogonal to the hadron momentum. -/
+@[simp]
+theorem TransverseFrame.minkowskiProduct_momentum (e : K.TransverseFrame)
+    (b : Transverse) : ⟪K.momentum, (e.toLinearEquiv b : Lorentz.Vector)⟫ₘ = 0 :=
+  (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (e.toLinearEquiv b).property).2
+
+/-- Change from the coordinates of `e'` to those of `e` on the same transverse plane. -/
+def TransverseFrame.changeFrame (e e' : K.TransverseFrame) : Transverse ≃ₗᵢ[ℝ] Transverse :=
+  (e'.toLinearEquiv.trans e.toLinearEquiv.symm).isometryOfInner fun x y => by
+    simp only [LinearEquiv.trans_apply]
+    apply neg_injective
+    rw [← e.minkowskiProduct_eq, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
+      e'.minkowskiProduct_eq]
+
+/-- After changing coordinates, the two frame maps represent the same four-vector. -/
+@[simp]
+theorem TransverseFrame.toLinearEquiv_changeFrame (e e' : K.TransverseFrame) (b : Transverse) :
+    e.toLinearEquiv (e.changeFrame e' b) = e'.toLinearEquiv b := by
+  simp [TransverseFrame.changeFrame]
+
+variable (K)
 
 /-- Choose orthonormal coordinates on the physical transverse plane. Nullness and
 `P · n = 1` give a two-dimensional spacelike complement even for a null hadron momentum. -/
 def transverseFrame : K.TransverseFrame := by
-  let W := K.lightConeBasis.transverse
-  letI core : InnerProductSpace.Core ℝ W := minkowskiTransverseInnerProductCore K.lightConeBasis
+  let L := minkowskiLightConeBasis K.lightConeDirection K.momentum
+    K.lightConeDirection_null K.lightConeDirection_normalized
+  let W := L.transverse
+  letI core : InnerProductSpace.Core ℝ W := minkowskiTransverseInnerProductCore L
   letI normed : NormedAddCommGroup W := core.toNormedAddCommGroup
   letI : SeminormedAddCommGroup W := normed.toSeminormedAddCommGroup
   letI : InnerProductSpace ℝ W :=
     InnerProductSpace.ofCore (𝕜 := ℝ) (F := W) inferInstance
   let b := (stdOrthonormalBasis ℝ W).reindex
-    (finCongr K.lightConeBasis.finrank_transverse_minkowskiProduct_eq_two)
+    (finCongr L.finrank_transverse_minkowskiProduct_eq_two)
   let e := b.repr.symm
-  refine ⟨e.toLinearEquiv.trans (LinearEquiv.ofEq _ _ K.lightConeBasis_transverse), ?_⟩
+  refine ⟨e.toLinearEquiv.trans (LinearEquiv.ofEq _ _ (minkowskiLightConeBasis_transverse
+    K.lightConeDirection K.momentum K.lightConeDirection_null
+    K.lightConeDirection_normalized)), ?_⟩
   intro x y
-  exact (neg_eq_iff_eq_neg.mp (e.inner_map_map x y))
+  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.coe_ofEq_apply]
+  have h : (minkowskiTransverseInnerProductCore L).inner (e x) (e y) = ⟪x, y⟫_ℝ :=
+    e.inner_map_map x y
+  rw [minkowskiTransverseInnerProductCore_inner] at h
+  exact neg_eq_iff_eq_neg.mp h
 
 open LightFront in
 -- At rest, a hadron with squared mass 2 has the ordinary two Cartesian transverse directions.
@@ -130,33 +143,12 @@ example : ∃ (L : FragCorrelator Unit Unit) (e : L.TransverseFrame),
       lightConeDirection_normalized := by
         norm_num only [minkowskiProduct_ofLightFront_left, plusComponent_ofLightFront,
           minusComponent_ofLightFront, transversePart_ofLightFront, inner_zero_left] }
-  let f : Transverse →ₗ[ℝ] Lorentz.Vector :=
-    { toFun := ofLightFront 0 0
-      map_add' := fun x y => by simpa using ofLightFront_add 0 0 0 0 x y
-      map_smul' := fun r x => by simpa using ofLightFront_smul r 0 0 x }
-  have hf (b : Transverse) : f b = ofLightFront 0 0 b := rfl
-  let g := LinearMap.codRestrict (minkowskiProduct.toBilinForm.orthogonal
-    (Submodule.span ℝ {L.lightConeDirection, L.momentum})) f (fun b => by
-      rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff, hf]
-      simp [L])
-  have hg_apply (b : Transverse) : (g b : Lorentz.Vector) = ofLightFront 0 0 b := by
-    rw [LinearMap.codRestrict_apply, hf]
-  have hg : Function.Bijective g := by
-    refine ⟨fun x y h => ?_, fun v => ⟨v.val.transversePart, ?_⟩⟩
-    · have hT := congrArg (fun v => (Subtype.val v : Lorentz.Vector).transversePart) h
-      simpa only [hg_apply, transversePart_ofLightFront] using hT
-    · have hv := v.property
-      simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
-        ContinuousLinearMap.toBilinForm_apply,
-        L, minkowskiProduct_ofLightFront_left, zero_mul, one_mul, inner_zero_left, sub_zero,
-        zero_add] at hv
-      have hminus : v.val.minusComponent = 0 := by linarith [hv.1, hv.2]
-      apply Subtype.ext
-      simpa only [hg_apply, hv.1, hminus] using
-        ofLightFront_plusComponent_minusComponent_transversePart v.val
-  refine ⟨L, ⟨LinearEquiv.ofBijective g hg, ?_⟩, rfl, rfl, fun _ => rfl⟩
-  intro b c
-  simp [LinearEquiv.ofBijective_apply, hg_apply]
+  have hpair (b c : Transverse) :
+      ⟪(lightFrontTransverseEquiv b : Lorentz.Vector),
+        (lightFrontTransverseEquiv c : Lorentz.Vector)⟫ₘ = -⟪b, c⟫_ℝ := by
+    simp only [lightFrontTransverseEquiv_apply, minkowskiProduct_ofLightFront_left,
+      transversePart_ofLightFront, zero_mul, zero_add, zero_sub]
+  exact ⟨L, ⟨lightFrontTransverseEquiv, hpair⟩, rfl, rfl, lightFrontTransverseEquiv_apply⟩
 
 variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -164,8 +156,9 @@ variable {Hadron Flavor H X E : Type*} [AddCommGroup H] [Module ℂ H]
   (e : K.TransverseFrame)
   (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E) (u : X → H)
 
-/-- The projected final-state bilocal at light-front separation
-`s • K.lightConeDirection + e.toLinearEquiv b`. -/
+/-- Integrate the field pairing over the supplied states at light-front separation
+`s • K.lightConeDirection + e.toLinearEquiv b`. This profile represents the projected,
+gauge-dressed bilocal when the application supplies the corresponding fields and states. -/
 def transverseProfile (p : ℝ × Transverse) : ℂ :=
   ∫ x, ⟪ψ K 0 (u x),
     ψ K (p.1 • K.lightConeDirection + e.toLinearEquiv p.2) (u x)⟫_ℂ ∂μ
@@ -175,6 +168,14 @@ theorem transverseProfile_apply (s : ℝ) (b : Transverse) :
     K.transverseProfile μ e ψ u (s, b) =
       ∫ x, ⟪ψ K 0 (u x),
         ψ K (s • K.lightConeDirection + e.toLinearEquiv b) (u x)⟫_ℂ ∂μ := (rfl)
+
+/-- The profile in `e'` is the profile in `e` after changing transverse coordinates. -/
+theorem transverseProfile_eq_of_frame (e' : K.TransverseFrame) :
+    K.transverseProfile μ e' ψ u =
+      fun p => K.transverseProfile μ e ψ u (p.1, e.changeFrame e' p.2) := by
+  funext p
+  rcases p with ⟨s, b⟩
+  simp only [transverseProfile_apply, TransverseFrame.toLinearEquiv_changeFrame]
 
 /-- At zero transverse separation the bilocal is the light-cone state integral of the same
 field and final states. -/
@@ -207,6 +208,19 @@ theorem transverseIntegratedDensity_of_mem {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1
 theorem transverseIntegratedDensity_of_notMem {z : ℝ} (hz : z ∉ Ioc (0 : ℝ) 1) :
     K.transverseIntegratedDensity μ e ψ u z = 0 :=
   indicator_of_notMem hz _
+
+/-- The transverse momentum integral is independent of the orthonormal frame. -/
+theorem transverseIntegratedDensity_eq_of_frame (e' : K.TransverseFrame) (z : ℝ) :
+    K.transverseIntegratedDensity μ e ψ u z = K.transverseIntegratedDensity μ e' ψ u z := by
+  by_cases hz : z ∈ Ioc (0 : ℝ) 1
+  · rw [K.transverseIntegratedDensity_of_mem μ e ψ u hz,
+      K.transverseIntegratedDensity_of_mem μ e' ψ u hz,
+      K.transverseProfile_eq_of_frame μ e ψ u e']
+    simp_rw [← lightFrontFourier_comp_linearIsometry]
+    rw [(e.changeFrame e').measurePreserving.integral_comp
+      (e.changeFrame e').toHomeomorph.measurableEmbedding
+      (fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))]
+  · simp [hz]
 
 variable (r : X → Lorentz.Vector) (hr : Measurable fun x => K.frequency (r x))
   (hA : AEMeasurable (K.stateWeight (quarkAmplitudeOfField ψ u)) μ)
@@ -248,22 +262,26 @@ theorem transverseIntegratedDensity_eq_mul_charFunDensity {z : ℝ} (hz : z ∈ 
   ring_nf
 
 include hr hA hphase in
-/-- The transverse-integrated candidate is pointwise nonnegative at any physical
-fraction where the regular transverse inversion hypotheses hold. -/
-theorem transverseIntegratedDensity_nonneg {z : ℝ} (hz : z ∈ Ioc (0 : ℝ) 1)
+/-- Under the light-cone translation law and transverse inversion hypotheses, the density is
+pointwise nonnegative. Off the physical interval it is zero. -/
+theorem transverseIntegratedDensity_nonneg (z : ℝ)
     (hφ : Integrable (K.transverseProfile μ e ψ u))
-    (hF : Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u))
-    (hc : ContinuousAt (fun b : Transverse => ∫ s : ℝ,
-      Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
+    (hreg : z ∈ Ioc (0 : ℝ) 1 →
+      (Integrable fun k => lightFrontFourier z⁻¹ k (K.transverseProfile μ e ψ u)) ∧
+      ContinuousAt (fun b : Transverse => ∫ s : ℝ,
+        Complex.exp (↑(z⁻¹ * s) * Complex.I) * K.transverseProfile μ e ψ u (s, b)) 0) :
     0 ≤ K.transverseIntegratedDensity μ e ψ u z := by
-  rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase hz hφ hF hc]
-  exact mul_nonneg hz.1.le (Measure.charFunDensity_nonneg _)
+  by_cases hz : z ∈ Ioc (0 : ℝ) 1
+  · obtain ⟨hF, hc⟩ := hreg hz
+    rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase hz hφ hF hc]
+    exact mul_nonneg hz.1.le (Measure.charFunDensity_nonneg _)
+  · simp [hz]
 
 include hr hA hphase in
-/-- The transverse momentum integral and the collinear density extracted from the final-state
-spectrum agree almost everywhere on the physical fraction interval. The regularity assumptions
-allow Fourier inversion in the transverse variables and identify the longitudinal inversion
-integral with the Lebesgue density of the positive spectrum. -/
+/-- The transverse momentum integral and the collinear density agree almost everywhere on
+`(0, 1]` under the light-cone translation law and the causal spectrum condition `0 ≤ r x`
+almost everywhere on the final states. The integrability and continuity hypotheses allow
+Fourier inversion to recover the Lebesgue density of the final-state spectrum. -/
 theorem transverseIntegratedDensity_ae_eq_collinearDensity
     (hX : ∀ᵐ x ∂μ, Lorentz.Vector.causallyFollows 0 (r x))
     [IsFiniteMeasure (K.spectralMeasure μ r (quarkAmplitudeOfField ψ u))]
@@ -282,20 +300,45 @@ theorem transverseIntegratedDensity_ae_eq_collinearDensity
         K.transverseProfile_zero_eq_charFun μ e ψ u r hr hA s (hphase s)))
   have hdens := Measure.eq_withDensity_charFunDensity hchar
   have hac : ν ≪ volume := hdens ▸ withDensity_absolutelyContinuous _ _
-  have hrn : ν.rnDeriv volume =ᵐ[volume] fun ω => ENNReal.ofReal (ν.charFunDensity ω) := by
-    nth_rw 1 [hdens]
-    exact Measure.rnDeriv_withDensity volume
-      Measure.continuous_charFunDensity.measurable.ennreal_ofReal
-  have hinv : (volume : Measure ℝ).map (fun ω : ℝ => ω⁻¹) ≪ volume := by
-    rw [map_inv_eq_withDensity Measure.AbsolutelyContinuous.rfl]
-    exact withDensity_absolutelyContinuous _ _
-  have hrnInv := ae_of_ae_map measurable_inv.aemeasurable (hinv.ae_le hrn)
+  have hrnInv := ae_of_ae_map measurable_inv.aemeasurable
+    ((map_inv_absolutelyContinuous Measure.AbsolutelyContinuous.rfl).ae_le
+      (ae_rnDeriv_eq_charFunDensity hchar))
   have hD := K.collinearDensity_ae_eq_mul μ r (quarkAmplitudeOfField ψ u)
     (K.ae_one_le_spectralMeasure μ r (quarkAmplitudeOfField ψ u) hr hX) hac
   filter_upwards [hD, ae_restrict_of_ae hrnInv, hreg, ae_restrict_mem measurableSet_Ioc]
     with z hDz hrnz hzreg hz
   rw [K.transverseIntegratedDensity_eq_mul_charFunDensity μ e ψ u r hr hA hphase hz hφ
     hzreg.1 hzreg.2, hDz, hrnz, ENNReal.toReal_ofReal (Measure.charFunDensity_nonneg _)]
+
+/-- A family of correlators satisfying light-cone translation and pointwise transverse Fourier
+inversion on `(0, 1]` gives a fragmentation density with physical support and nonnegativity. -/
+theorem assumptions_transverseIntegratedDensity {Hadr Flav : Type}
+    (C : Hadr → Flav → ℝ → FragCorrelator Hadr Flav)
+    (m : Hadr → Flav → ℝ → Measure X)
+    (p : Hadr → Flav → ℝ → X → Lorentz.Vector)
+    (frame : ∀ h i Q, (C h i Q).TransverseFrame)
+    (field : FragCorrelator Hadr Flav → Lorentz.Vector → H →ₗ[ℂ] E) (states : X → H)
+    (hfreq : ∀ h i Q, Measurable fun x => (C h i Q).frequency (p h i Q x))
+    (hweight : ∀ h i Q,
+      AEMeasurable ((C h i Q).stateWeight (quarkAmplitudeOfField field states)) (m h i Q))
+    (htranslation : ∀ h i Q (s : ℝ), ∀ᵐ x ∂m h i Q,
+      field (C h i Q) (s • (C h i Q).lightConeDirection) (states x) =
+        Complex.exp (↑(-s * (C h i Q).frequency (p h i Q x)) * Complex.I) •
+          field (C h i Q) 0 (states x))
+    (hprofile : ∀ h i Q,
+      Integrable ((C h i Q).transverseProfile (m h i Q) (frame h i Q) field states))
+    (hinversion : ∀ h i Q z, z ∈ Ioc (0 : ℝ) 1 →
+      (Integrable fun k => lightFrontFourier z⁻¹ k
+        ((C h i Q).transverseProfile (m h i Q) (frame h i Q) field states)) ∧
+      ContinuousAt (fun b : Transverse => ∫ s : ℝ,
+        Complex.exp (↑(z⁻¹ * s) * Complex.I) *
+          (C h i Q).transverseProfile (m h i Q) (frame h i Q) field states (s, b)) 0) :
+    Assumptions (fun h i z Q =>
+      (C h i Q).transverseIntegratedDensity (m h i Q) (frame h i Q) field states z) where
+  support h i z Q hz := (C h i Q).transverseIntegratedDensity_of_notMem _ _ _ _ (by grind)
+  nonneg h i z Q _ _ := (C h i Q).transverseIntegratedDensity_nonneg _ _ _ _
+    (p h i Q) (hfreq h i Q) (hweight h i Q) (htranslation h i Q) z
+    (hprofile h i Q) (hinversion h i Q z)
 
 end FragCorrelator
 end EpsilonEridani.Particles.Fragmentation

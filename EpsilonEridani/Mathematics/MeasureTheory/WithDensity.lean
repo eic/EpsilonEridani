@@ -64,6 +64,13 @@ theorem map_inv_eq_withDensity {ν : Measure ℝ} [SigmaFinite ν] (hac : ν ≪
     Measure.map_id, abs_neg, abs_inv, abs_sq] using
     (congrArg (Measure.map (fun z : ℝ => z⁻¹)) hmap).symm
 
+/-- Inversion preserves absolute continuity with respect to Lebesgue measure. -/
+theorem map_inv_absolutelyContinuous {ν : Measure ℝ} (hac : ν ≪ volume) :
+    ν.map (fun ω : ℝ => ω⁻¹) ≪ volume := by
+  refine (hac.map measurable_inv).trans ?_
+  rw [map_inv_eq_withDensity (ν := volume) Measure.AbsolutelyContinuous.rfl]
+  exact withDensity_absolutelyContinuous _ _
+
 /-- For an absolutely continuous, σ-finite measure concentrated on `[1, ∞)`, the reciprocal
 pushforward has the reciprocal change-of-variables density on `(0, 1]`. -/
 theorem map_inv_eq_withDensity_of_ae_one_le {ν : Measure ℝ} [SigmaFinite ν]

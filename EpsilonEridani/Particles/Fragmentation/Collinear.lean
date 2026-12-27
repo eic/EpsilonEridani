@@ -28,7 +28,10 @@ The Fourier formula `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of
 uses the same frequency density that enters `FragCorrelator.collinearDensity_ae_eq_mul`.
 Any density on `(0, 1]` of the `z ^ 3`-weighted final-state sums is almost everywhere the collinear
 density (`FragCorrelator.ae_eq_collinearDensity_of_setIntegral_eq`).
-The operator-level transverse reduction and renormalization are inputs to the quark application.
+The bare transverse reduction is proved in `TransverseReduction` by
+`FragCorrelator.transverseIntegratedDensity_ae_eq_collinearDensity` under the Fourier inversion,
+light-cone translation and causal spectrum hypotheses. Renormalization and matching to a
+subtracted TMD remain inputs to the quark application.
 
 The number density `numberMeasure` of the observed hadron is the fraction spectrum with the weight
 `z ^ 3`, whether or not it is absolutely continuous. If the fraction spectrum is σ-finite and

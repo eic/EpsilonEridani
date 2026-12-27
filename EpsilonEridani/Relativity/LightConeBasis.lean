@@ -77,6 +77,8 @@ transverse-momentum-dependent distributions are written.
 
 * `LightConeBasis.minkowskiAxis i`: the standard light-cone basis `(n₊, n₋)`, `n± = (e₀ ± eᵢ)/√2`,
   of Minkowski space.
+* `EpsilonEridani.minkowskiLightConeBasis`: complete a normalized null direction using a
+  vector with unit pairing.
 * `EpsilonEridani.minkowskiTransverseInnerProductCore`: the positive definite inner product
   on the transverse subspace, given by the sign-reversed Minkowski pairing.
 
@@ -147,6 +149,61 @@ transverse-momentum-dependent distributions are written.
 -/
 
 public section
+
+namespace EpsilonEridani
+
+open Lorentz Vector
+
+variable {d : ℕ}
+
+/-- Complete a null vector `n` to a light-cone basis using a vector `P` with `P · n = 1`.
+Subtracting `(P² / 2) • n` from `P` gives the second null vector. -/
+noncomputable def minkowskiLightConeBasis (n P : Vector d)
+    (hn : ⟪n, n⟫ₘ = 0) (hP : ⟪P, n⟫ₘ = 1) :
+    LinearMap.BilinForm.LightConeBasis (minkowskiProduct (d := d)).toBilinForm where
+  nPlus := n
+  nMinus := P - (⟪P, P⟫ₘ / 2) • n
+  nPlus_nPlus_eq_zero := hn
+  nMinus_nMinus_eq_zero := by
+    rw [ContinuousLinearMap.toBilinForm_apply, minkowskiProduct_sub_self,
+      minkowskiProduct_smul_self]
+    simp [map_smul, smul_eq_mul, hn, hP]
+    ring
+  nPlus_nMinus_eq_one := by
+    rw [ContinuousLinearMap.toBilinForm_apply]
+    simp [map_sub, map_smul, smul_eq_mul, hn,
+      minkowskiProduct_symm n P, hP]
+  nMinus_nPlus_eq_one := by
+    rw [ContinuousLinearMap.toBilinForm_apply]
+    simp [map_sub, map_smul, smul_eq_mul, hn,
+      hP]
+
+/-- The first null vector is the supplied direction. -/
+@[simp]
+theorem minkowskiLightConeBasis_nPlus (n P : Vector d)
+    (hn : ⟪n, n⟫ₘ = 0) (hP : ⟪P, n⟫ₘ = 1) :
+    (minkowskiLightConeBasis n P hn hP).nPlus = n := (rfl)
+
+/-- The second null vector is the null projection of `P` along `n`. -/
+@[simp]
+theorem minkowskiLightConeBasis_nMinus (n P : Vector d)
+    (hn : ⟪n, n⟫ₘ = 0) (hP : ⟪P, n⟫ₘ = 1) :
+    (minkowskiLightConeBasis n P hn hP).nMinus = P - (⟪P, P⟫ₘ / 2) • n := (rfl)
+
+/-- The transverse subspace is the common orthogonal complement of `n` and `P`. -/
+theorem minkowskiLightConeBasis_transverse (n P : Vector d)
+    (hn : ⟪n, n⟫ₘ = 0) (hP : ⟪P, n⟫ₘ = 1) :
+    (minkowskiLightConeBasis n P hn hP).transverse =
+      LinearMap.BilinForm.orthogonal minkowskiProduct.toBilinForm (Submodule.span ℝ {n, P}) := by
+  ext v
+  rw [LinearMap.BilinForm.LightConeBasis.transverse_def,
+    LinearMap.BilinForm.LightConeBasis.longitudinal_def]
+  simp only [LinearMap.BilinForm.mem_orthogonal_span_pair_iff,
+    ContinuousLinearMap.toBilinForm_apply, minkowskiLightConeBasis_nPlus,
+    minkowskiLightConeBasis_nMinus, map_sub, map_smul]
+  constructor <;> rintro ⟨hv, hp⟩ <;> exact ⟨hv, by simpa [hv] using hp⟩
+
+end EpsilonEridani
 
 namespace LinearMap.BilinForm
 
@@ -356,7 +413,7 @@ theorem minkowskiProduct_self_nonpos_of_mem_transverse
 
 /-- The sign-reversed Minkowski pairing defines a positive definite inner product on
 the transverse subspace of a light-cone basis. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def _root_.EpsilonEridani.minkowskiTransverseInnerProductCore
     (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) :
     InnerProductSpace.Core ℝ L.transverse where
@@ -372,6 +429,13 @@ noncomputable def _root_.EpsilonEridani.minkowskiTransverseInnerProductCore
     have hneg := L.minkowskiProduct_self_neg_of_mem_transverse x.property
       (fun hzero => hx (Subtype.ext hzero))
     exact (neg_pos.mpr hneg).ne' h
+
+/-- The transverse inner product evaluates to the sign-reversed Minkowski pairing. -/
+@[simp]
+theorem _root_.EpsilonEridani.minkowskiTransverseInnerProductCore_inner
+    (L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm) (x y : L.transverse) :
+    (EpsilonEridani.minkowskiTransverseInnerProductCore L).inner x y =
+      -⟪(x : Vector d), (y : Vector d)⟫ₘ := (rfl)
 
 /-- The transverse part of a vector is spacelike or zero: `k_T · k_T ≤ 0`. -/
 theorem minkowskiProduct_transverseProj_self_nonpos
