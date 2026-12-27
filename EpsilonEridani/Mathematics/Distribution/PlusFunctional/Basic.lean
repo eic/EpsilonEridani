@@ -40,6 +40,8 @@ object.
   `⟨[K]₊, φ⟩` converges when `K z * (1 - z)` is integrable on `(0, 1]`, `φ` is
   a.e.-strongly-measurable there, and `φ z - φ 1 = O(1 - z)` uniformly for almost every
   `z ∈ (0, 1]`.
+* `EpsilonEridani.intervalIntegrable_mul_pow_sub_one`: in particular the monomial moments
+  `⟨[K]₊, z ^ n⟩` converge.
 * `EpsilonEridani.abs_plusFunctional_le`: the absolute pairing is bounded by the endpoint
   Lipschitz constant times the integral of `|K z| * (1 - z)`.
 * `EpsilonEridani.intervalIntegrable_plusOneMinus_integrand_of_lipschitzOnWith`,
@@ -159,6 +161,25 @@ theorem intervalIntegrable_plusFunctional_integrand {K φ : ℝ → ℝ} {L : �
     exact hKm.mul (hφm.sub aestronglyMeasurable_const)
   · rw [hIoc]
     exact ae_norm_plusFunctional_integrand_le hφ
+
+/-- On `[0, 1]` the monomials satisfy the endpoint Lipschitz bound `|z ^ n - 1| ≤ n (1 - z)`. -/
+theorem abs_pow_sub_one_le_mul_one_sub {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) (n : ℕ) :
+    |z ^ n - 1| ≤ n * (1 - z) := by
+  have h := one_add_mul_le_pow (a := z - 1) (by linarith) n
+  rw [add_sub_cancel] at h
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (pow_le_one₀ h0 h1))]
+  linarith
+
+/-- The integral defining the monomial moment `⟨[K]₊, z ^ n⟩` converges when `K z * (1 - z)` is
+integrable on `(0, 1]`. -/
+theorem intervalIntegrable_mul_pow_sub_one {K : ℝ → ℝ}
+    (hK : IntervalIntegrable (fun z => K z * (1 - z)) volume 0 1) (n : ℕ) :
+    IntervalIntegrable (fun z => K z * (z ^ n - 1)) volume 0 1 := by
+  have hm : AEStronglyMeasurable (fun z : ℝ => z ^ n) (volume.restrict (Ioc 0 1)) := by fun_prop
+  have h := intervalIntegrable_plusFunctional_integrand (L := n) hK hm <| by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+    simpa only [one_pow] using abs_pow_sub_one_le_mul_one_sub hz.1.le hz.2 n
+  simpa only [one_pow] using h
 
 /-- The endpoint Lipschitz bound controls the plus functional by the integral of the absolute
 weighted kernel. The estimate needs only the endpoint bound on the test function, since the

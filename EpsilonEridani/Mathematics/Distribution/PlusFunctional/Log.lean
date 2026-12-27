@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
+public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
 
 /-!
@@ -15,7 +16,8 @@ The endpoint terms of perturbative coefficient functions include the distributio
 `[log^k (1 - z) / (1 - z)]₊`. For every nonnegative integer `k`, subtraction of the
 endpoint value of the test function gives an integrable expression under the same one-sided
 Lipschitz hypothesis as for `plusOneMinus`. The pairing is bounded by `k!` times that
-Lipschitz constant, and its polynomial moments are finite sums of logarithmic weight integrals.
+Lipschitz constant, and its polynomial moments are finite sums of logarithmic weight integrals,
+which at `k = 1` are the nested harmonic sums `S₁,₁(n)` (`plusLogOneMinus_one_pow`).
 Like every plus distribution it depends only on the values of the test function on `(0, 1]`
 (`dependsOn_plusLogOneMinus`).
 
@@ -174,5 +176,16 @@ theorem plusLogOneMinus_pow (k n : ℕ) :
     simpa only [sub_self, zero_pow (Nat.succ_ne_zero _), sub_zero] using
       (intervalIntegrable_one_sub_pow_mul_log_one_sub_pow j k).congr_ae
       (ae_restrict_of_ae (logOneMinus_integrand_one_sub_pow_succ_ae k j).symm)
+
+/-- **The moments of `[log (1 - z) / (1 - z)]₊` are nested harmonic sums**:
+`⟨[log (1 - z) / (1 - z)]₊, z ^ n⟩ = S₁,₁(n)`, with
+`S₁,₁(n) = ∑_{i ≤ n} H_i / i = (H_n² + ∑_{i ≤ n} 1 / i²) / 2`. -/
+theorem plusLogOneMinus_one_pow (n : ℕ) :
+    plusLogOneMinus 1 (fun z => z ^ n) = harmonicSum [1, 1] n := by
+  rw [plusLogOneMinus_pow, harmonicSum_one_one_eq_sum_range_choose]
+  push_cast
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [Nat.factorial_one, Nat.cast_one]
+  ring
 
 end EpsilonEridani

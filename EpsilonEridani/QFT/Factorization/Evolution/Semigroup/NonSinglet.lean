@@ -71,7 +71,9 @@ private theorem ae_pqq_nonneg (hc : 0 ≤ c.cF) :
   (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
     mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
 
-private theorem integrableOn_pqq_mul_one_sub :
+/-- The unregularised kernel `C_F (1 + z²) / (1 - z)` times `1 - z` is integrable on `(0, 1]`, the
+hypothesis under which its plus functional acts on Lipschitz test functions. -/
+theorem integrableOn_pqq_mul_one_sub :
     IntegrableOn (fun z => c.cF * ((1 + z ^ 2) / (1 - z)) * (1 - z)) (Ioc 0 1) := by
   have h : IntegrableOn (fun z : ℝ => c.cF * (1 + z ^ 2)) (Ioc 0 1) :=
     (by fun_prop : Continuous fun z : ℝ => c.cF * (1 + z ^ 2)).integrableOn_Ioc
