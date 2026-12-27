@@ -325,14 +325,15 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 |---|---|
 | Builder | [`eic/lean-explore`](https://github.com/eic/lean-explore) at the commit the workflow pins |
 | Index | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.tar.gz`, about 100 MB |
-| Pointer | `artifacts/eic/lean-explore/physlib-index/latest.json`: `physlib_ref`, `sha256` and `size` of the newest index |
+| Description | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.json`: `physlib_ref`, `sha256` and `size` of that index |
+| Pointer | `artifacts/eic/lean-explore/physlib-index/latest.json`: a copy of the newest index's description |
 
 - **Keyed by the Physlib commit.** The workflow runs when `lake-manifest.json` or the
   workflow file changes on `main`, or when started by hand, and stops early when the index of
   the pinned Physlib commit is already public.
 - **Not immutable.** A run started by hand with `force` builds again and replaces the
-  published `<Physlib commit>.tar.gz` and `latest.json`. A consumer that kept an earlier
-  `sha256` for that commit then sees a mismatch and must read `latest.json` again.
+  published archive, its description and `latest.json`. A consumer that kept an earlier
+  `sha256` for that commit then sees a mismatch and must read the description again.
 - **No language model.** Each declaration is described by its own docstring, and the
   embeddings are computed on the runner, with an embedding model the builder loads at a
   pinned revision from Hugging Face. A build embeds only the docstrings whose

@@ -22,7 +22,8 @@ name: physlib-search-index
 #
 # Objects, under <artifact endpoint>/eic/lean-explore/physlib-index/:
 #   <Physlib commit>.tar.gz   one index
-#   latest.json               {"physlib_ref", "sha256", "size"} of the newest
+#   <Physlib commit>.json     {"physlib_ref", "sha256", "size"} of that index
+#   latest.json               a copy of the newest index's .json
 
 on:
   push:
@@ -87,7 +88,7 @@ jobs:
           fi
           # Fail open, as ci.yml's probe does: only a 200 skips the build.
           code="$(curl -sS -I -o /dev/null -w '%{http_code}' --connect-timeout 15 --max-time 60 \
-            "${PUBLIC_ENDPOINT%/}/$BUCKET_PREFIX/$ref.tar.gz" || true)"
+            "${PUBLIC_ENDPOINT%/}/$BUCKET_PREFIX/$ref.json" || true)"
           if [ "$code" = 200 ] && [ "$FORCE" != true ]; then
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "::notice::the index of Physlib $ref is already public"
@@ -346,8 +347,10 @@ jobs:
             echo "::error::PUT ${1##*/} failed 6 times"
             return 1
           }
-          # The pointer goes last, so it never names an archive that is not there.
+          # The archive first, then its own description, which is what marks the commit as
+          # indexed, then the pointer: neither ever names an archive that is not there.
           put staging/physlib-index.tar.gz application/gzip "$base/$PHYSLIB_REF.tar.gz" 900
+          put latest.json application/json "$base/$PHYSLIB_REF.json" 120
           put latest.json application/json "$base/latest.json" 120
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
