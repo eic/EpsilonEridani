@@ -152,10 +152,10 @@ and uploads with the key. The variables hold only the prefix; Lake appends the s
 | Purpose | Value | Used by |
 |---|---|---|
 | `LAKE_CACHE_ARTIFACT_ENDPOINT_PUBLIC` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts` | `pr-build.yml`, `ci.yml`, `lint-full.yml`, `nightly-verify.yml`, `pages.yml`, `pr-profile.yml` reads |
-| `LAKE_CACHE_REVISION_ENDPOINT_PUBLIC` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions` | the same reads |
-| `LAKE_CACHE_ARTIFACT_ENDPOINT` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts` | `publish-lake-cache` upload |
-| `LAKE_CACHE_REVISION_ENDPOINT` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions` | `publish-lake-cache` upload |
-| `LAKE_CACHE_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>`, read-write | `publish-lake-cache` job only |
+| `LAKE_CACHE_REVISION_ENDPOINT_PUBLIC` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions` | the same reads, and `loogle-index.yml` |
+| `LAKE_CACHE_ARTIFACT_ENDPOINT` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts` | `publish-lake-cache` upload; `loogle-index.yml` `publish` job |
+| `LAKE_CACHE_REVISION_ENDPOINT` | `https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions` | `publish-lake-cache` upload; `loogle-index.yml` `publish` job |
+| `LAKE_CACHE_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>`, read-write | `publish-lake-cache` job and the `loogle-index.yml` `publish` job only |
 
 Lake service names: `epsiloneridani-public` for reads, `epsiloneridani-s3` for uploads. Object
 keys are `artifacts/eic/EpsilonEridani/<hash>.art` and
@@ -246,6 +246,60 @@ directory without checking that the result stays inside, so a published map with
 `0.art/../../../proc/self/environ` would steer every `lake cache get` that reads it outside its
 cache.
 
+## The Loogle index
+
+[Loogle](https://github.com/nomeata/loogle) searches declarations by the shape of their
+statement. Run locally against the pinned Mathlib it needs an index, which takes about two
+minutes to build and is about 400 MB. `.github/workflows/loogle-index.yml` builds that index
+and stores it in this bucket as a Lake cache artifact; `scripts/loogle-index-get.sh` fetches
+it. Nothing else in CI reads it: it exists for agents that author or review with a local
+Loogle. The workflow is dormant unless the repository variable `LOOGLE_INDEX` is `true`.
+
+| | |
+|---|---|
+| Scope | `eic/EpsilonEridani/loogle/<Loogle commit, 12 digits>/x86_64-unknown-linux-gnu/Mathlib` |
+| Artifact | `artifacts/<scope>/<content hash>.art`, named `<content hash>.loogle-index` by the map |
+| Map | `revisions/<scope>/<key>.jsonl`: Lake's schema line, then `["<key>","<content hash>.loogle-index"]` |
+| Key | the Lake `depHash` of `Mathlib.olean`, from `Mathlib.trace` |
+
+- **Keyed by the pins, not by the commit.** The key is the value Loogle itself compares
+  before it reads an index, and it changes only when the Mathlib or toolchain pin does. One
+  index therefore serves every branch at the same pins, and the workflow publishes one per
+  bump: it runs when `lake-manifest.json` or `lean-toolchain` changes on `main` and stops
+  early when the map for the current key is already public.
+- **Its own scope.** `lake cache get` downloads every artifact a map names, so the index is
+  kept out of the project's revision maps: a build never downloads it.
+- **Fetched through Lake.** `lake cache get --rev` accepts only a Git revision of the package,
+  so the fetch script downloads the map by key, checks that it is exactly a one-entry index
+  map for that key, and hands it to `lake cache get <map> --scope <scope>`, which downloads
+  the artifact and verifies its content hash. It uses a cache directory of its own.
+- **Mathlib only.** Loogle indexes one root module, and the dependency roots `Physlib` and
+  `TauCeti` are not built here (Lake builds only the modules the project imports).
+  Declarations of those libraries and of the project itself are not in the index.
+- **The same split as the olean upload.** The `index` job runs Lean code (Mathlib's `cache`
+  executable, the Loogle build, Loogle importing Mathlib; never an EpsilonEridani module) and
+  holds no secret. The `publish` job holds `LAKE_CACHE_KEY`, checks the staged files with
+  `scripts/loogle_index.py` before the key-bearing step, and in that step runs only `curl`.
+- **Trust.** Loogle loads an index without validating its contents, and Lake's content hash
+  is not cryptographic. An index is as trustworthy as the bucket's writer, like the oleans.
+- **Assumptions to recheck on a toolchain bump.** Lake accepting an artifact extension and a
+  map key it does not know is observed behaviour, not a documented contract. The workflow
+  round-trips every index through the fetch script and the pinned Lake before publishing, so
+  a change shows up there as a failed run, with nothing published.
+
+To use an index: build Loogle from the commit in the workflow's `LOOGLE_REV` with the
+project's toolchain, fetch Mathlib's oleans, then
+
+```bash
+INDEX="$(bash scripts/loogle-index-get.sh . <LOOGLE_REV>)"   # exit 3: none published for these pins
+lake env /path/to/loogle --json --interactive --module Mathlib --index-mode read --index-file "$INDEX"
+```
+
+`read` refuses an index whose recorded `depHash` is not that of these oleans, so a stale index
+is an error at start. Damage in transit is caught earlier, by Lake's content-hash check at
+download. Nothing checks the contents themselves: a corrupted or altered file that passes both
+checks is not detected.
+
 ## Cost
 
 Nautilus object storage is allocated to the project rather than metered per request, so there
@@ -253,6 +307,9 @@ is no per-read bill to estimate. Each build fetches one map plus one artifact pe
 reuses, a few hundred small objects, and each publication writes about the same. Keep an eye on
 the bucket's size if the allocation is ever tightened; artifacts are immutable and nothing
 prunes them, so the bucket grows with every published revision.
+
+A Loogle index adds about 400 MB per Mathlib or toolchain bump, stored uncompressed, which is
+several times what a revision's oleans add. Nothing prunes old indices either.
 
 ## Related
 
