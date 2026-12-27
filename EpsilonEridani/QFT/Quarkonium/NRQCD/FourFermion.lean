@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.StateSpace
 public import Mathlib.Algebra.Order.Star.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Algebra.Algebra.Bilinear
 
 /-!
@@ -40,130 +41,51 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct
+open scoped Kronecker TensorProduct
 
 namespace EpsilonEridani.QFT.Quarkonium
 
-open Matrix PauliMatrix QCD.RepresentationColor.SUNGen
-
-namespace ColorChannel
-
-/-- Component indices for the identity or the generators in a colour bilinear. -/
-abbrev BilinearIndex (N : ℕ) : ColorChannel → Type
-  | singlet => Fin 1
-  | octet => SUNIndex N
-
-instance (N : ℕ) (c : ColorChannel) : Fintype (c.BilinearIndex N) :=
-  match c with
-  | singlet => inferInstanceAs (Fintype (Fin 1))
-  | octet => inferInstanceAs (Fintype (SUNIndex N))
-
-/-- The colour matrix in the channel bilinear in the standard generator normalization. -/
-def bilinearMatrix (N : ℕ) : (c : ColorChannel) → c.BilinearIndex N →
-    Matrix (Fin N) (Fin N) ℂ
-  | singlet, _ => 1
-  | octet, a => genM N a
-
-@[simp]
-theorem bilinearMatrix_singlet (N : ℕ) (a : singlet.BilinearIndex N) :
-    singlet.bilinearMatrix N a = 1 := (rfl)
-
-@[simp]
-theorem bilinearMatrix_octet (N : ℕ) (a : octet.BilinearIndex N) :
-    octet.bilinearMatrix N a = genM N a := (rfl)
-
-/-- The colour matrix is in the image of the corresponding pair-channel projector. -/
-@[simp]
-theorem proj_bilinearMatrix (N : ℕ) (c : ColorChannel) (a : c.BilinearIndex N) :
-    c.proj N (c.bilinearMatrix N a) = c.bilinearMatrix N a := by
-  cases c with
-  | singlet =>
-    rw [proj_singlet, bilinearMatrix_singlet, colorSingletProj_apply_eq_self_iff]
-    exact ⟨1, (one_smul ℂ _).symm⟩
-  | octet =>
-    rw [proj_octet, bilinearMatrix_octet, colorOctetProj_apply_eq_self_iff]
-    exact trace_genM a
-
-end ColorChannel
-
-namespace SpinChannel
-
-/-- Component indices for the identity or the Pauli matrices in a spin bilinear. -/
-abbrev BilinearIndex : SpinChannel → Type
-  | singlet => Fin 1
-  | triplet => Fin 3
-
-instance (s : SpinChannel) : Fintype s.BilinearIndex :=
-  match s with
-  | singlet => inferInstanceAs (Fintype (Fin 1))
-  | triplet => inferInstanceAs (Fintype (Fin 3))
-
-/-- The spin matrix in the channel bilinear. -/
-def bilinearMatrix : (s : SpinChannel) → s.BilinearIndex → Matrix (Fin 2) (Fin 2) ℂ
-  | singlet, _ => 1
-  | triplet, i => pauliMatrix (Sum.inr i)
-
-@[simp]
-theorem bilinearMatrix_singlet (i : singlet.BilinearIndex) :
-    singlet.bilinearMatrix i = 1 := (rfl)
-
-@[simp]
-theorem bilinearMatrix_triplet (i : triplet.BilinearIndex) :
-    triplet.bilinearMatrix i = pauliMatrix (Sum.inr i) := (rfl)
-
-/-- The spin matrices have the trace or traceless form prescribed by the spin channel. -/
-@[simp]
-theorem bilinearProj_bilinearMatrix (s : SpinChannel) (i : s.BilinearIndex) :
-    s.bilinearProj (s.bilinearMatrix i) = s.bilinearMatrix i := by
-  cases s with
-  | singlet =>
-    rw [bilinearProj_singlet, bilinearMatrix_singlet]
-    exact tracePart_self (by simp) (by simp)
-  | triplet =>
-    rw [bilinearProj_triplet, bilinearMatrix_triplet]
-    simp only [tracelessPart_apply, sub_eq_self, tracePart_apply, inv_one, one_mul]
-    have htrace : (pauliMatrix (Sum.inr i)).trace = 0 := by
-      fin_cases i
-      · exact trace_σ1
-      · exact trace_σ2
-      · exact trace_σ3
-    simp [htrace]
-
-end SpinChannel
+open Matrix
 
 /-- The colour and Pauli spin components of a heavy field with entries in the operator algebra
-`A`. For the left field in the annihilating bilinear these are the entries of `χ†`. -/
+`A`. For spatial derivatives, `A` can be an algebra of operator-valued functions of
+position on which the derivatives act. For the left field in the annihilating bilinear the
+entries are those of `χ†`. -/
 abbrev PauliField (N : ℕ) (A : Type*) := Fin N × Fin 2 → A
 
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A]
 
 /-- The relative covariant momentum `(-i/2)(D_right - D_left)` on a pair of heavy fields.
-The covariant actions of the connection are `DL` on the conjugate antiquark field
-and `DR` on the quark field. -/
+The caller supplies the linear endomorphisms `DL` and `DR`, intended to be the
+covariant derivatives on the conjugate antiquark and quark fields, respectively. -/
 def relativeCovariantMomentum (DL DR : Module.End ℂ (PauliField N A)) :
     Module.End ℂ (PauliField N A ⊗[ℂ] PauliField N A) :=
-  (-Complex.I / 2 : ℂ) • (DR.lTensor (PauliField N A) - DL.rTensor (PauliField N A))
+  (-Complex.I / 2 : ℂ) • PhyslibAlpha.Sl2.diagEnd (-DL) DR
 
 /-- On a product of fields the relative momentum differentiates each field in turn. -/
+@[simp]
 theorem relativeCovariantMomentum_tmul (DL DR : Module.End ℂ (PauliField N A))
     (χdag ψ : PauliField N A) :
     relativeCovariantMomentum DL DR (χdag ⊗ₜ[ℂ] ψ) =
       (-Complex.I / 2 : ℂ) • (χdag ⊗ₜ[ℂ] DR ψ - DL χdag ⊗ₜ[ℂ] ψ) := by
-  simp [relativeCovariantMomentum]
+  simp only [relativeCovariantMomentum, LinearMap.smul_apply, PhyslibAlpha.Sl2.diagEnd_tmul,
+    LinearMap.neg_apply, TensorProduct.neg_tmul, sub_eq_add_neg, add_comm]
 
--- Contract the differentiated pair with the colour and spin matrices, with the left
+-- Contract the differentiated pair with its coefficient matrix, with the left
 -- field's entries multiplying on the left in A.
-private def pairContraction (C : Matrix (Fin N) (Fin N) ℂ) (S : Matrix (Fin 2) (Fin 2) ℂ) :
-    PauliField N A ⊗[ℂ] PauliField N A →ₗ[ℂ] A :=
-  ∑ a : Fin N × Fin 2, ∑ b : Fin N × Fin 2,
-    (C a.1 b.1 * S a.2 b.2) •
-      (LinearMap.mul' ℂ A).comp (TensorProduct.map (LinearMap.proj a) (LinearMap.proj b))
+private def pairContraction :
+    Matrix (Fin N × Fin 2) (Fin N × Fin 2) ℂ →ₗ[ℂ]
+      (PauliField N A ⊗[ℂ] PauliField N A →ₗ[ℂ] A) where
+  toFun K := ∑ a : Fin N × Fin 2, ∑ b : Fin N × Fin 2,
+    K a b • (LinearMap.mul' ℂ A).comp
+      (TensorProduct.map (LinearMap.proj a) (LinearMap.proj b))
+  map_add' K L := by simp [Matrix.add_apply, add_smul, Finset.sum_add_distrib]
+  map_smul' z K := by simp [Matrix.smul_apply, Finset.smul_sum, smul_smul, smul_eq_mul]
 
-private theorem pairContraction_tmul (C : Matrix (Fin N) (Fin N) ℂ)
-    (S : Matrix (Fin 2) (Fin 2) ℂ) (χdag ψ : PauliField N A) :
-    pairContraction C S (χdag ⊗ₜ[ℂ] ψ) =
-      ∑ a : Fin N × Fin 2, ∑ b : Fin N × Fin 2,
-        (C a.1 b.1 * S a.2 b.2) • (χdag a * ψ b) := by
+private theorem pairContraction_tmul (K : Matrix (Fin N × Fin 2) (Fin N × Fin 2) ℂ)
+    (χdag ψ : PauliField N A) :
+    pairContraction K (χdag ⊗ₜ[ℂ] ψ) =
+      ∑ a : Fin N × Fin 2, ∑ b : Fin N × Fin 2, K a b • (χdag a * ψ b) := by
   simp [pairContraction]
 
 variable (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
@@ -173,7 +95,7 @@ momenta inserted in the order of the word `w`. The empty word gives the local S-
 `C` and `S` act on the colour and spin indices, respectively. -/
 def pairAnnihilationBilinear (C : Matrix (Fin N) (Fin N) ℂ) (S : Matrix (Fin 2) (Fin 2) ℂ)
     (w : List (Fin 3)) : A :=
-  pairContraction C S ((w.map fun i ↦ relativeCovariantMomentum (DL i) (DR i)).prod
+  pairContraction (C ⊗ₖ S) ((w.map fun i ↦ relativeCovariantMomentum (DL i) (DR i)).prod
     (χdag ⊗ₜ[ℂ] ψ))
 
 /-- The S-wave bilinear contracts the two fields directly with the colour and spin matrices. -/
@@ -181,7 +103,7 @@ theorem pairAnnihilationBilinear_nil (C : Matrix (Fin N) (Fin N) ℂ)
     (S : Matrix (Fin 2) (Fin 2) ℂ) :
     pairAnnihilationBilinear DL DR χdag ψ C S [] =
       ∑ a : Fin N × Fin 2, ∑ b : Fin N × Fin 2,
-        (C a.1 b.1 * S a.2 b.2) • (χdag a * ψ b) := by
+        (C ⊗ₖ S) a b • (χdag a * ψ b) := by
   simp [pairAnnihilationBilinear, pairContraction_tmul]
 
 /-- The singlet-singlet S-wave bilinear contracts matching colour and spin components. -/
@@ -190,12 +112,8 @@ theorem pairAnnihilationBilinear_one_one_nil :
     pairAnnihilationBilinear DL DR χdag ψ 1 1 [] =
       ∑ a : Fin N × Fin 2, χdag a * ψ a := by
   classical
-  rw [pairAnnihilationBilinear_nil]
-  apply Finset.sum_congr rfl
-  intro a _
-  simp only [Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_smul, one_smul, zero_smul,
-    ← ite_and]
-  simp [and_comm, ← Prod.ext_iff]
+  rw [pairAnnihilationBilinear_nil, Matrix.one_kronecker_one]
+  simp [Matrix.one_apply, ite_smul]
 
 /-- Appending one derivative applies the rightmost momentum to the pair before the other
 derivatives. The two terms retain the covariant actions on their respective fields. -/
@@ -205,7 +123,55 @@ theorem pairAnnihilationBilinear_concat (C : Matrix (Fin N) (Fin N) ℂ)
       (-Complex.I / 2 : ℂ) •
         (pairAnnihilationBilinear DL DR χdag (DR i ψ) C S w -
           pairAnnihilationBilinear DL DR (DL i χdag) ψ C S w) := by
-  simp [pairAnnihilationBilinear, List.prod_append, relativeCovariantMomentum_tmul]
+  simp [pairAnnihilationBilinear, List.prod_append]
+
+/-- The pair-annihilating bilinear is additive in its colour matrix. -/
+theorem pairAnnihilationBilinear_add_left (C₁ C₂ : Matrix (Fin N) (Fin N) ℂ)
+    (S : Matrix (Fin 2) (Fin 2) ℂ) (w : List (Fin 3)) :
+    pairAnnihilationBilinear DL DR χdag ψ (C₁ + C₂) S w =
+      pairAnnihilationBilinear DL DR χdag ψ C₁ S w +
+        pairAnnihilationBilinear DL DR χdag ψ C₂ S w := by
+  simp [pairAnnihilationBilinear, Matrix.add_kronecker]
+
+/-- The pair-annihilating bilinear is complex homogeneous in its colour matrix. -/
+theorem pairAnnihilationBilinear_smul_left (z : ℂ) (C : Matrix (Fin N) (Fin N) ℂ)
+    (S : Matrix (Fin 2) (Fin 2) ℂ) (w : List (Fin 3)) :
+    pairAnnihilationBilinear DL DR χdag ψ (z • C) S w =
+      z • pairAnnihilationBilinear DL DR χdag ψ C S w := by
+  simp [pairAnnihilationBilinear, Matrix.smul_kronecker]
+
+/-- A finite sum of colour matrices gives a sum of the corresponding bilinears. -/
+theorem pairAnnihilationBilinear_sum_left {ι : Type*} (t : Finset ι)
+    (C : ι → Matrix (Fin N) (Fin N) ℂ) (S : Matrix (Fin 2) (Fin 2) ℂ) (w : List (Fin 3)) :
+    pairAnnihilationBilinear DL DR χdag ψ (∑ j ∈ t, C j) S w =
+      ∑ j ∈ t, pairAnnihilationBilinear DL DR χdag ψ (C j) S w := by
+  have h : (∑ j ∈ t, C j) ⊗ₖ S = ∑ j ∈ t, C j ⊗ₖ S :=
+    map_sum ((Matrix.kroneckerBilinear (R := ℂ)).flip S) C t
+  simp [pairAnnihilationBilinear, h]
+
+/-- The pair-annihilating bilinear is additive in its spin matrix. -/
+theorem pairAnnihilationBilinear_add_right (C : Matrix (Fin N) (Fin N) ℂ)
+    (S₁ S₂ : Matrix (Fin 2) (Fin 2) ℂ) (w : List (Fin 3)) :
+    pairAnnihilationBilinear DL DR χdag ψ C (S₁ + S₂) w =
+      pairAnnihilationBilinear DL DR χdag ψ C S₁ w +
+        pairAnnihilationBilinear DL DR χdag ψ C S₂ w := by
+  simp [pairAnnihilationBilinear, Matrix.kronecker_add]
+
+/-- The pair-annihilating bilinear is complex homogeneous in its spin matrix. -/
+theorem pairAnnihilationBilinear_smul_right (z : ℂ) (C : Matrix (Fin N) (Fin N) ℂ)
+    (S : Matrix (Fin 2) (Fin 2) ℂ) (w : List (Fin 3)) :
+    pairAnnihilationBilinear DL DR χdag ψ C (z • S) w =
+      z • pairAnnihilationBilinear DL DR χdag ψ C S w := by
+  simp [pairAnnihilationBilinear, Matrix.kronecker_smul]
+
+/-- A finite sum of spin matrices gives a sum of the corresponding bilinears. -/
+theorem pairAnnihilationBilinear_sum_right {ι : Type*} (t : Finset ι)
+    (C : Matrix (Fin N) (Fin N) ℂ) (S : ι → Matrix (Fin 2) (Fin 2) ℂ) (w : List (Fin 3)) :
+    pairAnnihilationBilinear DL DR χdag ψ C (∑ j ∈ t, S j) w =
+      ∑ j ∈ t, pairAnnihilationBilinear DL DR χdag ψ C (S j) w := by
+  have h : C ⊗ₖ (∑ j ∈ t, S j) = ∑ j ∈ t, C ⊗ₖ S j :=
+    map_sum (Matrix.kroneckerBilinear (R := ℂ) C) S t
+  simp [pairAnnihilationBilinear, h]
 
 section FourFermion
 
@@ -228,6 +194,14 @@ theorem fourFermionAnnihilation_def (c : ColorChannel) (s : SpinChannel)
           pairAnnihilationBilinear DL DR χdag ψ (c.bilinearMatrix N a) (s.bilinearMatrix i) v :=
   (rfl)
 
+/-- In the `¹S₀` colour-singlet channel the annihilation operator is
+`(χ† ψ)† (χ† ψ)`, with no multiplicity factor. -/
+theorem fourFermionAnnihilation_singlet_singlet_nil :
+    fourFermionAnnihilation DL DR χdag ψ .singlet .singlet [] [] =
+      star (∑ a : Fin N × Fin 2, χdag a * ψ a) *
+        (∑ a : Fin N × Fin 2, χdag a * ψ a) := by
+  simp [fourFermionAnnihilation_def]
+
 /-- The local NRQCD production operator in a colour-spin channel, with the out-state
 insertion `P` between the pair-annihilating bilinear and the adjointed bilinear.
 The words `u` and `v` specify the derivative insertions on the left and right. -/
@@ -245,6 +219,38 @@ theorem fourFermionProduction_def (c : ColorChannel) (s : SpinChannel) (P : A)
         pairAnnihilationBilinear DL DR χdag ψ (c.bilinearMatrix N a) (s.bilinearMatrix i) u *
           P * star (pairAnnihilationBilinear DL DR χdag ψ
             (c.bilinearMatrix N a) (s.bilinearMatrix i) v) := (rfl)
+
+/-- A zero out-state insertion gives a zero production operator. -/
+@[simp]
+theorem fourFermionProduction_zero (c : ColorChannel) (s : SpinChannel)
+    (u v : List (Fin 3)) :
+    fourFermionProduction DL DR χdag ψ c s 0 u v = 0 := by
+  simp [fourFermionProduction_def]
+
+/-- The production operator is additive in its out-state insertion. -/
+theorem fourFermionProduction_add (c : ColorChannel) (s : SpinChannel) (P Q : A)
+    (u v : List (Fin 3)) :
+    fourFermionProduction DL DR χdag ψ c s (P + Q) u v =
+      fourFermionProduction DL DR χdag ψ c s P u v +
+        fourFermionProduction DL DR χdag ψ c s Q u v := by
+  simp [fourFermionProduction_def, mul_add, add_mul, Finset.sum_add_distrib]
+
+/-- The production operator is complex homogeneous in its out-state insertion. -/
+theorem fourFermionProduction_smul (c : ColorChannel) (s : SpinChannel) (z : ℂ) (P : A)
+    (u v : List (Fin 3)) :
+    fourFermionProduction DL DR χdag ψ c s (z • P) u v =
+      z • fourFermionProduction DL DR χdag ψ c s P u v := by
+  simp only [fourFermionProduction_def, mul_smul_comm, smul_mul_assoc, Finset.smul_sum]
+
+/-- A finite sum of out-state insertions gives a sum of the corresponding production operators. -/
+theorem fourFermionProduction_sum (c : ColorChannel) (s : SpinChannel)
+    {ι : Type*} (t : Finset ι) (P : ι → A) (u v : List (Fin 3)) :
+    fourFermionProduction DL DR χdag ψ c s (∑ j ∈ t, P j) u v =
+      ∑ j ∈ t, fourFermionProduction DL DR χdag ψ c s (P j) u v := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert j t hj ih => simp [Finset.sum_insert, hj, fourFermionProduction_add, ih]
 
 /-- In the `¹S₀` colour-singlet channel the production operator is
 `(χ† ψ) P (χ† ψ)†`, with no multiplicity factor. -/
@@ -270,13 +276,14 @@ theorem star_fourFermionProduction (c : ColorChannel) (s : SpinChannel) (P : A)
       fourFermionProduction DL DR χdag ψ c s (star P) v u := by
   simp [fourFermionProduction, star_sum, star_mul, mul_assoc]
 
-/-- A diagonal annihilation operator is a sum of adjoint squares. -/
+/-- In a star-ordered algebra, the annihilation operator with equal derivative words on
+the two bilinears is nonnegative. -/
 theorem fourFermionAnnihilation_nonneg [PartialOrder A] [StarOrderedRing A]
     (c : ColorChannel) (s : SpinChannel) (w : List (Fin 3)) :
     0 ≤ fourFermionAnnihilation DL DR χdag ψ c s w w :=
   Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ star_mul_self_nonneg _
 
-/-- A positive out-state insertion yields a positive diagonal production operator. -/
+/-- A nonnegative out-state insertion yields a nonnegative diagonal production operator. -/
 theorem fourFermionProduction_nonneg [PartialOrder A] [StarOrderedRing A]
     (c : ColorChannel) (s : SpinChannel) {P : A} (hP : 0 ≤ P) (w : List (Fin 3)) :
     0 ≤ fourFermionProduction DL DR χdag ψ c s P w w :=

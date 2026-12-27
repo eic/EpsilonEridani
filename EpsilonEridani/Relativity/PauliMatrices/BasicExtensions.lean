@@ -32,6 +32,7 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 
 ## Main results
 
+* `EpsilonEridani.trace_pauliMatrix_inr`: the spatial Pauli matrices are traceless.
 * `PauliMatrix.transpose_mul_σ2_mul`: congruence by a complex two-by-two matrix scales `σ2`
   by its determinant.
 * `PauliMatrix.sum_pauliMatrix_inr_mul_self`: `σ1 σ1 + σ2 σ2 + σ3 σ3 = 3`.
@@ -58,6 +59,18 @@ so the tensor square `(a · σ) ⊗ (a · σ)` acts by `-(a · a)` on the antisy
 -/
 
 @[expose] public section
+
+namespace EpsilonEridani
+
+open PauliMatrix
+
+/-- Every spatial Pauli matrix is traceless. -/
+@[simp]
+theorem trace_pauliMatrix_inr (i : Fin 3) : (pauliMatrix (Sum.inr i)).trace = 0 := by
+  simpa only [pauliMatrix_inl_zero_eq_one, one_mul, KroneckerDelta.kroneckerDelta, Sum.inl_ne_inr,
+    ite_false, mul_zero, Nat.cast_zero] using trace_pauliMatrix_mul_pauliMatrix (.inl 0) (.inr i)
+
+end EpsilonEridani
 
 namespace PauliMatrix
 
@@ -145,10 +158,8 @@ theorem trace_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ) :
 vector. -/
 theorem trace_pauliMatrix_mul_half_smul_one_add_vectorMatrix (a : Fin 3 → ℝ) (i : Fin 3) :
     trace (pauliMatrix (Sum.inr i) * ((1 / 2 : ℂ) • (1 + vectorMatrix a))) = (a i : ℂ) := by
-  have h0 : trace (pauliMatrix (Sum.inr i)) = 0 := by
-    simpa [vectorMatrix_single] using trace_vectorMatrix (Pi.single i 1)
   simp [Matrix.mul_add, vectorMatrix, Matrix.mul_sum, Matrix.trace_sum,
-    trace_pauliMatrix_mul_pauliMatrix, h0, KroneckerDelta.kroneckerDelta]
+    trace_pauliMatrix_mul_pauliMatrix, KroneckerDelta.kroneckerDelta]
   ring
 
 /-- The determinant of the Pauli vector is `det (a · σ) = -(a · a)`. -/
