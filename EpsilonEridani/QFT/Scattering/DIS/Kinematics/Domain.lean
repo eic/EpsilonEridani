@@ -81,6 +81,12 @@ def kinematicDomain (S : ℝ) : Set (ℝ × ℝ) :=
 @[simp] lemma mem_kinematicDomain {S : ℝ} {z : ℝ × ℝ} :
     z ∈ kinematicDomain S ↔ 0 < z.1 ∧ z.1 ≤ 1 ∧ 0 < z.2 ∧ z.2 ≤ z.1 * S := (Iff.rfl)
 
+/-- The kinematic domain is a measurable set of the `(x, Q²)` plane. -/
+@[measurability]
+lemma measurableSet_kinematicDomain (S : ℝ) : MeasurableSet (kinematicDomain S) := by
+  unfold kinematicDomain
+  measurability
+
 /-- The elastic line `x = 1`, `0 < Q² ≤ S`, the edge of the kinematic domain on which elastic
 scattering `W² = M²` takes place. -/
 def elasticLine (S : ℝ) : Set (ℝ × ℝ) :=
