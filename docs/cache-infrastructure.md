@@ -327,13 +327,20 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
 | Index | `artifacts/eic/lean-explore/physlib-index/<Physlib commit>.tar.gz`, about 100 MB |
 | Pointer | `artifacts/eic/lean-explore/physlib-index/latest.json`: `physlib_ref`, `sha256` and `size` of the newest index |
 
-- **Keyed by the Physlib commit.** The workflow runs when `lake-manifest.json` changes on
-  `main` and stops early when the index of the pinned Physlib commit is already public.
+- **Keyed by the Physlib commit.** The workflow runs when `lake-manifest.json` or the
+  workflow file changes on `main`, or when started by hand, and stops early when the index of
+  the pinned Physlib commit is already public.
+- **Not immutable.** A run started by hand with `force` builds again and replaces the
+  published `<Physlib commit>.tar.gz` and `latest.json`. A consumer that kept an earlier
+  `sha256` for that commit then sees a mismatch and must read `latest.json` again.
 - **No language model.** Each declaration is described by its own docstring, and the
   embeddings are computed on the runner, with an embedding model the builder loads at a
-  pinned revision from Hugging Face. A build starts from the newest published index and
-  embeds only the docstrings that changed: minutes then, and from about a quarter of an hour
-  to several hours for a first build, depending on the runner's processor.
+  pinned revision from Hugging Face. A build embeds only the docstrings whose
+  embedding it does not already have: minutes then, and from about a quarter of an hour to
+  several hours for a first build, depending on the runner's processor. It takes earlier
+  embeddings from an unfinished run, if this repository's Actions cache holds one (a failed
+  or cancelled run saves its work there, and the newest is used even if it was of an earlier
+  Physlib commit), and otherwise from the newest published index.
 - **Plain objects, not Lake artifacts.** The files sit under the `artifacts/` prefix only
   because that prefix is publicly readable; no revision map names them, so Lake never
   downloads them.
@@ -342,7 +349,8 @@ is dormant unless the repository variable `PHYSLIB_SEARCH_INDEX` is `true`.
   holds no secret. The `publish` job holds `LAKE_CACHE_KEY`, checks out nothing, checks the
   one archive it was handed, and in the key-bearing step runs only `curl`.
 - **Trust.** The archive is checked only for its form. An index is as trustworthy as the
-  pinned builder and the bucket's writer.
+  pinned builder, the bucket's writer, and this repository's Actions cache, since embeddings
+  are carried over from both stores.
 - **A temporary home.** The same workflow lives in `eic/lean-explore`, which has no bucket key
   of its own yet. The object names are the ones that workflow uses, so that it can take over
   unchanged; this workflow is then deleted.
