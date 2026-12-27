@@ -24,7 +24,8 @@ The recurrence of the spherical Bessel functions makes
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §10.51(ii).
+* NIST Digital Library of Mathematical Functions, §10.51(i),
+  equation 10.51.3 with `m = 1`.
 -/
 
 public section

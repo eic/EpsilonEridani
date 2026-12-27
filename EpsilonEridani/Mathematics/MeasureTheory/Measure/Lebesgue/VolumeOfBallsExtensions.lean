@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
-import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Geometry.Euclidean.Volume.Sphere
 
 /-!
 # Radial integrals in the plane, and the area of the unit sphere in space
@@ -22,14 +22,24 @@ circle (`EuclideanSpace.setIntegral_preimage_norm_fun_norm_fin_two`), and the ra
 `EuclideanSpace.integrableOn_lt_norm_fun_norm_fin_two`, and the integral over a disc centred at
 the origin is `EuclideanSpace.setIntegral_ball_fun_norm_fin_two`.
 
-In three dimensions, the volume `4π / 3` of the unit ball
-(`EuclideanSpace.volume_real_ball_fin_three`) gives the total mass `4π` of the sphere measure
-`volume.toSphere` on the unit sphere (`EuclideanSpace.volume_toSphere_real_univ_fin_three`).
+In three dimensions, the sphere measure `volume.toSphere` on the unit sphere has total mass `4π`.
+This is `InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_three` for every real inner
+product space, and `EuclideanSpace.volume_toSphere_real_univ_fin_three` for `ℝ³`.
 -/
 
 public section
 
 open Set MeasureTheory Real
+
+/-- The sphere measure `volume.toSphere` of the unit sphere in a three-dimensional real inner
+product space has total mass `4π`. -/
+theorem InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_three {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (hE : Module.finrank ℝ E = 3) :
+    (volume : Measure E).toSphere.real univ = 4 * π := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by simp [hE])
+  rw [Measure.toSphere_real_apply_univ, TauCeti.finrank_mul_volume_real_ball_eq_roundSphereVolume]
+  simp [hE]
 
 namespace EuclideanSpace
 
@@ -83,9 +93,7 @@ theorem integrableOn_lt_norm_fun_norm_fin_two {f : ℝ → F} {R : ℝ} (hR : 0 
 
 /-- The sphere measure `volume.toSphere` of the unit sphere in `ℝ³` has total mass `4π`. -/
 theorem volume_toSphere_real_univ_fin_three :
-    (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere.real univ = 4 * π := by
-  rw [Measure.toSphere_real_apply_univ, EuclideanSpace.volume_real_ball_fin_three _ zero_le_one]
-  simp only [finrank_euclideanSpace, Fintype.card_fin, Nat.cast_ofNat, one_pow, one_mul]
-  ring
+    (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere.real univ = 4 * π :=
+  InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_three finrank_euclideanSpace_fin
 
 end EuclideanSpace

@@ -27,7 +27,7 @@ zeros interlace the positive zeros of the sine. The smallest one, `x₁ ≈ 4.49
 * `deriv_sphericalBesselJDivPow_ne_zero_of_eq_zero`: the zeros are simple, for every order.
 * `sphericalBesselJDivPow_one_eq_zero_iff`: for `l = 1` they are the solutions of `tan x = x` with
   `x ≠ 0`.
-* `sphericalBesselJDivPow_one_pos`: there is no zero for `|x| ≤ π`.
+* `sphericalBesselJDivPow_one_pos_of_abs_le_pi`: there is no zero for `|x| ≤ π`.
 * `mem_Ioo_of_sphericalBesselJDivPow_one_eq_zero` and
   `existsUnique_sphericalBesselJDivPow_one_eq_zero`: the interlacing with the zeros of the sine.
 * `exists_isLeast_sphericalBesselJDivPow_one_eq_zero`: the smallest positive zero lies in
@@ -72,20 +72,6 @@ theorem deriv_sphericalBesselJDivPow_ne_zero_of_eq_zero {l : ℕ} {x : ℝ}
 
 /-! ### Order one -/
 
-/-- The elementary form of the order-one function, on the whole line:
-`x ^ 3 * sphericalBesselJDivPow 1 x = sin x - x cos x`. -/
-theorem pow_three_mul_sphericalBesselJDivPow_one (x : ℝ) :
-    x ^ 3 * sphericalBesselJDivPow 1 x = sin x - x * cos x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · rw [sphericalBesselJDivPow_eq_div_of_ne_zero 1 hx, sphericalBesselJ_one]
-    field_simp
-
-/-- For `x ≠ 0`, `sphericalBesselJDivPow 1 x = (sin x - x cos x) / x ^ 3`. -/
-theorem sphericalBesselJDivPow_one_of_ne_zero {x : ℝ} (hx : x ≠ 0) :
-    sphericalBesselJDivPow 1 x = (sin x - x * cos x) / x ^ 3 := by
-  rw [← pow_three_mul_sphericalBesselJDivPow_one, mul_div_cancel_left₀ _ (pow_ne_zero 3 hx)]
-
 /-- **The zeros of order one** are the non-zero solutions of `tan x = x`. -/
 theorem sphericalBesselJDivPow_one_eq_zero_iff {x : ℝ} :
     sphericalBesselJDivPow 1 x = 0 ↔ x ≠ 0 ∧ tan x = x := by
@@ -126,10 +112,9 @@ private lemma sphericalBesselJDivPow_one_add_nat_mul_pi_eq_zero_iff {n : ℕ} {y
   simp
 
 /-- `sphericalBesselJDivPow 1` is positive on `[-π, π]`, where it has therefore no zero. -/
-theorem sphericalBesselJDivPow_one_pos {x : ℝ} (hx : |x| ≤ π) : 0 < sphericalBesselJDivPow 1 x := by
-  have habs : sphericalBesselJDivPow 1 x = sphericalBesselJDivPow 1 |x| := by
-    rcases abs_choice x with h | h <;> simp [h]
-  rw [habs]
+theorem sphericalBesselJDivPow_one_pos_of_abs_le_pi {x : ℝ} (hx : |x| ≤ π) :
+    0 < sphericalBesselJDivPow 1 x := by
+  rw [← sphericalBesselJDivPow_abs]
   rcases (abs_nonneg x).eq_or_lt with h0 | h0
   · simp [← h0, Nat.doubleFactorial]
   · have h := strictMonoOn_sin_sub_mul_cos le_rfl (left_mem_Icc.2 pi_nonneg) ⟨h0.le, hx⟩ h0
@@ -187,7 +172,8 @@ theorem exists_isLeast_sphericalBesselJDivPow_one_eq_zero :
   by_contra! hlt
   have hπx : π < x := by
     by_contra! hle
-    exact (sphericalBesselJDivPow_one_pos (abs_le.2 ⟨by linarith [pi_pos], hle⟩)).ne' h
+    exact (sphericalBesselJDivPow_one_pos_of_abs_le_pi
+      (abs_le.2 ⟨by linarith [pi_pos], hle⟩)).ne' h
   exact hlt.ne (huniq x ⟨⟨hπx.le, hlt.le.trans hx₁.2⟩, h⟩)
 
 end EpsilonEridani

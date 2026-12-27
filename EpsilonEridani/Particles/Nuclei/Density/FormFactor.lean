@@ -52,7 +52,7 @@ coherent cross section, tests:
 * `formFactor_eq_integral_sinc`: the radial reduction for a spherically symmetric density.
 * `hardSphere_formFactor`, `hardSphere_formFactor_of_ne_zero`: the closed form for the uniform
   sphere.
-* `hardSphere_formFactor_eq_zero_iff`, `lineDeriv_hardSphere_formFactor_ne_zero`,
+* `hardSphere_formFactor_eq_zero_iff`, `lineDeriv_hardSphere_formFactor_ne_zero_of_eq_zero`,
   `existsUnique_hardSphere_formFactor_eq_zero`: the zeros for the uniform sphere, their simplicity
   and their interlacing with the zeros of `sin (‖q‖ R)`.
 * `exists_isLeast_norm_hardSphere_formFactor_eq_zero`: the first diffractive minimum.
@@ -203,7 +203,7 @@ theorem hardSphere_formFactor_eq_zero_iff {R : ℝ} (hR : 0 < R) {q : Space} :
 
 /-- **The diffractive minima of the uniform sphere are simple zeros**: at a zero `q` of the form
 factor, its derivative in the radial direction `q` is non-zero. -/
-theorem lineDeriv_hardSphere_formFactor_ne_zero {R : ℝ} (hR : 0 < R) {q : Space}
+theorem lineDeriv_hardSphere_formFactor_ne_zero_of_eq_zero {R : ℝ} (hR : 0 < R) {q : Space}
     (h : (hardSphere nuc R hR).formFactor q = 0) :
     lineDeriv ℝ (hardSphere nuc R hR).formFactor q q ≠ 0 := by
   have hq := ((hardSphere_formFactor_eq_zero_iff hR).1 h).1
@@ -213,11 +213,11 @@ theorem lineDeriv_hardSphere_formFactor_ne_zero {R : ℝ} (hR : 0 < R) {q : Spac
   -- Along the ray, `F((1 + t) q) = 3 G((1 + t) x)` with the even function `G`.
   have hray (t : ℝ) : (hardSphere nuc R hR).formFactor (q + t • q) =
       ((3 * sphericalBesselJDivPow 1 ((1 + t) * x) : ℝ) : ℂ) := by
-    have hnorm : ‖q + t • q‖ * R = |1 + t| * x := by
+    have hnorm : ‖q + t • q‖ * R = |(1 + t) * x| := by
       have hsmul : q + t • q = (1 + t) • q := by rw [add_smul, one_smul]
-      rw [hsmul, norm_smul, Real.norm_eq_abs, hx, mul_assoc]
-    rw [hardSphere_formFactor, hnorm]
-    rcases abs_choice (1 + t) with h | h <;> simp only [h, neg_mul, sphericalBesselJDivPow_neg]
+      rw [hsmul, norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity : 0 ≤ x), hx,
+        mul_assoc]
+    rw [hardSphere_formFactor, hnorm, sphericalBesselJDivPow_abs]
   have hd : HasDerivAt (fun t : ℝ => 3 * sphericalBesselJDivPow 1 ((1 + t) * x))
       (3 * (deriv (sphericalBesselJDivPow 1) x * x)) 0 := by
     have hin : HasDerivAt (fun t : ℝ => (1 + t) * x) x 0 := by
