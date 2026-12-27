@@ -142,7 +142,7 @@ def transverseFrame : K.TransverseFrame := by
   have hex := TauCeti.exists_linearEquiv_inner_eq_of_posDef hdim hpos hsymm
   let φ := hex.choose
   have hφ := hex.choose_spec
-  refine ⟨φ.symm.trans (LinearEquiv.ofEq _ _ (LightConeBasis.ofNull_transverse
+  refine ⟨φ.symm.trans (LinearEquiv.ofEq _ _ (LightConeBasis.transverse_ofNull
     isSymm_toBilinForm_minkowskiProduct K.lightConeDirection K.momentum
     K.lightConeDirection_null K.lightConeDirection_normalized)), ?_⟩
   intro x y

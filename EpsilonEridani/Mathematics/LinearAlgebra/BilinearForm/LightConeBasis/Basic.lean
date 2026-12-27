@@ -277,25 +277,25 @@ def _root_.EpsilonEridani.LightConeBasis.ofNull : LightConeBasis B where
 
 /-- The first null vector is the supplied null direction. -/
 @[simp]
-theorem _root_.EpsilonEridani.LightConeBasis.ofNull_nPlus :
+theorem _root_.EpsilonEridani.LightConeBasis.nPlus_ofNull :
     (EpsilonEridani.LightConeBasis.ofNull hB n P hn hP).nPlus = n := (rfl)
 
 /-- The second null vector is the null projection of the companion along the supplied direction. -/
 @[simp]
-theorem _root_.EpsilonEridani.LightConeBasis.ofNull_nMinus :
+theorem _root_.EpsilonEridani.LightConeBasis.nMinus_ofNull :
     (EpsilonEridani.LightConeBasis.ofNull hB n P hn hP).nMinus =
       P - (⅟2 * B P P) • n := (rfl)
 
 /-- The resulting transverse subspace is the common orthogonal complement of `n` and `P`. -/
 @[simp]
-theorem _root_.EpsilonEridani.LightConeBasis.ofNull_transverse :
+theorem _root_.EpsilonEridani.LightConeBasis.transverse_ofNull :
     (EpsilonEridani.LightConeBasis.ofNull hB n P hn hP).transverse =
       B.orthogonal (Submodule.span R {n, P}) := by
   ext v
   rw [transverse_def, longitudinal_def]
   simp only [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_insert,
-    Set.forall_mem_singleton, EpsilonEridani.LightConeBasis.ofNull_nPlus,
-    EpsilonEridani.LightConeBasis.ofNull_nMinus, map_sub, LinearMap.sub_apply, map_smul,
+    Set.forall_mem_singleton, EpsilonEridani.LightConeBasis.nPlus_ofNull,
+    EpsilonEridani.LightConeBasis.nMinus_ofNull, map_sub, LinearMap.sub_apply, map_smul,
     LinearMap.smul_apply]
   constructor <;> rintro ⟨hv, hp⟩ <;> exact ⟨hv, by simpa [hv] using hp⟩
 
