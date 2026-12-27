@@ -294,7 +294,12 @@ solve the generator equation of `loTimelikeKernelMatrix c`. For a non-singlet `w
 `w ⬝ᵥ f` solves the scalar equation of `P_qq` at every `0 < z ≤ 1`, provided that the integral of
 the plus distribution `[1 / (1 - z)]₊` in the convolution converges at every `0 < z < 1` for every
 member of the family with a non-zero weight. The fragmentation function of the gluon has weight
-zero, so nothing is required of it. -/
+zero, so nothing is required of it.
+
+At `z = 1` that integral diverges unless the density vanishes there. Both the equation of `f` and
+that of the combination then take it to be zero, the value of a divergent integral in Mathlib, so
+at this endpoint the theorem relates two equations with the same convention and does not assert
+that the convolution converges. -/
 theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix
     {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs f)
@@ -377,7 +382,8 @@ leading-order timelike equation. At a net valence flavour `i` of the hadron `h`,
 the favoured and the unfavoured combination solves the scalar equation of `P_qq` at every
 `0 < z ≤ 1`, with no contribution from the fragmentation of the gluon. The only convergence
 required is that of the plus distribution, at `0 < z < 1`, against the fragmentation functions of
-the quark and the antiquark of the flavour `i`. -/
+the quark and the antiquark of the flavour `i`. The meaning of the endpoint `z = 1` is that in
+`IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix`. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.favored_sub_unfavored {αs : RunningCoupling}
     {D : Frag Hadron (Species Flavor)} (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D)
     {valence : Hadron → Finset (Species Flavor)} {h : Hadron} {i : Flavor}
