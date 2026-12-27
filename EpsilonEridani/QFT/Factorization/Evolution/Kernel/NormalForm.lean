@@ -80,6 +80,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_of_mem`: on `(0, 1]` the convolution of a kernel with a density
   is the Mellin convolution with its regular part, plus `p` times the convolution with
   `[1 / (1 - z)]₊`, plus `d` times the density.
+* `KernelForm.convolve_pairing_congr_of_eqOn_Ioo`: at `0 < x < 1` the convolution depends only on
+  the values of the density on `(0, 1)`.
 * `KernelForm.mellinDis_convolve_pairing`, `KernelForm.mellinDisConvergent_convolve_pairing`: the
   convolution theorem `M[P ⊗ f](N) = (M[r](N) + p ∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz + d) M[f](N)`
   at a complex index for the convolution `CoefficientFunctional.convolve P.pairing f` of a kernel
@@ -302,6 +304,25 @@ theorem convolve_pairing_of_mem (P : KernelForm) (f : ℝ → ℝ) {x : ℝ} (hx
     CoefficientFunctional.convolve_add, CoefficientFunctional.convolve_smul,
     CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hx.1,
     CoefficientFunctional.convolve_deltaAtOne _ _ hx.2]
+
+/-- **The convolution does not see the density at the endpoint.** At `0 < x < 1` the convolution of
+a kernel in normal form with a density depends only on the values of the density on `(0, 1)`: the
+delta part evaluates it at `x`, and the value at `1` enters the integrals only at the point
+`z = x`. -/
+theorem convolve_pairing_congr_of_eqOn_Ioo (P : KernelForm) {f g : ℝ → ℝ}
+    (hfg : EqOn f g (Ioo (0 : ℝ) 1)) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    CoefficientFunctional.convolve P.pairing f x =
+      CoefficientFunctional.convolve P.pairing g x := by
+  have h {z : ℝ} (hz : z ≠ x) :
+      Convolution.mellinTestFunction f x z = Convolution.mellinTestFunction g x z := by
+    rcases le_or_gt x z with hxz | hzx
+    · have hz0 : 0 < z := hx.1.trans_le hxz
+      rw [Convolution.mellinTestFunction_of_le f hxz, Convolution.mellinTestFunction_of_le g hxz,
+        hfg ⟨div_pos hx.1 hz0, (div_lt_one hz0).2 (hxz.lt_of_ne' hz)⟩]
+    · rw [Convolution.mellinTestFunction_of_lt f hzx, Convolution.mellinTestFunction_of_lt g hzx]
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def]
+  exact P.pairing_congr_ae_right
+    (ae_restrict_of_ae ((Measure.ae_ne volume x).mono fun _ hz => h hz)) (h hx.2.ne')
 
 private theorem convolve_pairing_ae_eq (P : KernelForm) (f : ℝ → ℝ) :
     CoefficientFunctional.convolve P.pairing f =ᵐ[volume.restrict (Ioc 0 1)] fun x =>
