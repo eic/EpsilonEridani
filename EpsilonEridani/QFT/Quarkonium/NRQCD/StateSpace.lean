@@ -10,7 +10,7 @@ public import EpsilonEridani.QFT.Quarkonium.NRQCD.SpinDecomposition
 public import Mathlib.RingTheory.TensorProduct.Maps
 import EpsilonEridani.Mathematics.LinearAlgebra.TensorProduct.MapExtensions
 import EpsilonEridani.Mathematics.RingTheory.TensorProduct.Idempotents
-import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
+import PhyslibAlpha.Particles.StandardModel.GaugeAlgebra.Basis
 import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
@@ -430,7 +430,7 @@ theorem bilinearProj_bilinearMatrix (s : SpinChannel) (i : s.BilinearIndex) :
   | triplet =>
     rw [bilinearProj_triplet, bilinearMatrix_triplet]
     exact (tracelessPart_eq_self_iff (by simp)).2 (by
-      simpa only [inv_one, one_mul] using trace_pauliMatrix_inr i)
+      simpa only [inv_one, one_mul] using StandardModel.pauliMatrix_inr_trace i)
 
 end SpinChannel
 
