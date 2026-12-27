@@ -48,8 +48,9 @@ endpoint and Hölder bounds.
   plus-prescription integrand is integrable on the unit square
   (`integrable_erblKernel_mul_sub_erblKernel_mul`), and the operator integrates to zero over the
   unit interval (`setIntegral_Icc_erbl_eq_zero`): the operator annihilates the functional
-  `φ ↦ ∫₀¹ φ(u) du`. Preservation of the unit normalisation under evolution follows from this once
-  the evolution semigroup is constructed; that is not done here.
+  `φ ↦ ∫₀¹ φ(u) du`. This is the infinitesimal form of the conservation of the unit normalisation
+  by the evolution semigroup of
+  `EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Semigroup`.
 
 The integrand is also integrable on the unit interval at each `u ∈ (0, 1)`
 (`integrableOn_erblKernel_mul_sub_erblKernel_mul`), so the operator is linear there on such
@@ -74,6 +75,7 @@ with eigenvalues the non-singlet moments `γ_qq(n + 1)`, is proved in
 * `erblKernel_mul_mul_one_sub_comm`: detailed balance with the weight `u (1 - u)`.
 * `measurable_uncurry_erblKernel`, `measurable_erblKernel_left`, `measurable_erblKernel_right`:
   joint and separate measurability of the kernel.
+* `abs_erblKernel_mul_abs_sub_le`: `|V₀(u, v)| |u - v| ≤ 2` on the unit square.
 * `erbl_asymptotic`: the asymptotic amplitude is a zero mode of the ERBL operator.
 * `erblKernel_mul_sub_erblKernel_mul_eq`, `erbl_mul_mul_one_sub`: on the unit interval, the
   operator applied to `v (1 - v) g(v)` is `C_F u (1 - u) ∫₀¹ V₀(v, u) (g(v) - g(u)) dv`.
@@ -257,6 +259,39 @@ theorem measurable_erblKernel_left (u : ℝ) : Measurable (erblKernel u) :=
 @[fun_prop]
 theorem measurable_erblKernel_right (v : ℝ) : Measurable fun u => erblKernel u v :=
   measurable_uncurry_erblKernel.of_uncurry_right
+
+/-! ### The singularity on the diagonal -/
+
+/-- The singularity of the kernel on the diagonal is no worse than `2 / |u - v|` on the unit
+square. -/
+theorem abs_erblKernel_mul_abs_sub_le (hu : u ∈ Icc (0 : ℝ) 1) (hv : v ∈ Icc (0 : ℝ) 1) :
+    |erblKernel u v| * |u - v| ≤ 2 := by
+  rw [← abs_mul]
+  rcases lt_trichotomy u v with h | rfl | h
+  · have hv0 : 0 < v := hu.1.trans_lt h
+    have hvu : v - u ≠ 0 := (sub_pos.2 h).ne'
+    have he : erblKernel u v * (u - v) = -(u / v * (v - u + 1)) := by
+      rw [erblKernel_of_lt h]
+      field_simp
+      ring
+    rw [he, abs_neg, abs_of_nonneg (mul_nonneg (div_nonneg hu.1 hv0.le) (by linarith))]
+    calc u / v * (v - u + 1) ≤ 1 * 2 := by
+          gcongr
+          · exact (div_le_one hv0).2 h.le
+          · linarith [hu.1, hv.2]
+      _ = 2 := one_mul 2
+  · simp
+  · have hv1 : 0 < 1 - v := sub_pos.2 (h.trans_le hu.2)
+    have huv : u - v ≠ 0 := (sub_pos.2 h).ne'
+    have he : erblKernel u v * (u - v) = (1 - u) / (1 - v) * (u - v + 1) := by
+      rw [erblKernel_of_ge h.le]
+      field_simp
+    rw [he, abs_of_nonneg (mul_nonneg (div_nonneg (by linarith [hu.2]) hv1.le) (by linarith))]
+    calc (1 - u) / (1 - v) * (u - v + 1) ≤ 1 * 2 := by
+          gcongr
+          · exact (div_le_one hv1).2 (by linarith)
+          · linarith [hu.2, hv.1]
+      _ = 2 := one_mul 2
 
 /-! ### Annihilation of the normalisation functional -/
 
