@@ -223,6 +223,14 @@ theorem sub_formFactorVertex (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3) 
   push_cast
   module
 
+/-- Scaling all four coefficients scales the vertex by the same real scalar. -/
+theorem smul_formFactorVertex (c A B C Cbar : ℝ) (v w : Vector 3) :
+    c • formFactorVertex K A B C Cbar v w =
+      formFactorVertex K (c * A) (c * B) (c * C) (c * Cbar) v w := by
+  simp only [formFactorVertex_apply, ← Complex.coe_smul]
+  push_cast
+  module
+
 /-- A sum of spin-half vertices over a set of parts is the vertex with the summed
 coefficients. -/
 @[simp]
@@ -327,10 +335,7 @@ theorem add_formFactorSandwich (A B C Cbar A' B' C' Cbar' : ℝ) (v w : Vector 3
 theorem smul_formFactorSandwich (c A B C Cbar : ℝ) (v w : Vector 3) :
     c • formFactorSandwich K A B C Cbar v w =
       formFactorSandwich K (c * A) (c * B) (c * C) (c * Cbar) v w := by
-  simp only [formFactorSandwich_apply, formFactorVertex_apply, ← Complex.coe_smul]
-  push_cast
-  simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc]
-  module
+  simp only [formFactorSandwich_apply, ← smul_formFactorVertex, mul_smul_comm, smul_mul_assoc]
 
 /-- The difference of two sandwiched vertices is the sandwiched vertex of the differences of the
 coefficients. -/
@@ -402,6 +407,23 @@ theorem diracBilinear_formFactorVertex_delta_left (A B C Cbar : ℝ) (w : Vector
     ((formFactorSandwich_apply K A B C Cbar K.delta w).symm.trans
       (formFactorSandwich_apply_delta_left K A B C Cbar w)) hψ' hψ
 
+/-- At nonzero transfer the left contraction of the sandwiched vertex vanishes exactly when
+its `Cbar` coefficient vanishes. -/
+theorem formFactorSandwich_apply_delta_left_eq_zero_iff (hQ : K.Q2 ≠ 0) (A B C Cbar : ℝ) :
+    formFactorSandwich K A B C Cbar K.delta = 0 ↔ Cbar = 0 := by
+  constructor
+  · intro h
+    have ht : K.tMom ≠ 0 :=
+      fun ht => hQ (K.Q2_eq_zero_iff.mpr (K.tMom_eq_zero_iff.mp ht))
+    have hs : formFactorSandwich K A B C Cbar K.delta K.delta = 0 := by rw [h, LinearMap.zero_apply]
+    rw [formFactorSandwich_apply_delta_left, K.minkowskiProduct_delta_self_eq] at hs
+    have hC : Cbar * T.mass * K.tMom = 0 := by
+      exact_mod_cast (smul_eq_zero.mp hs).resolve_right
+        (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K)
+    exact (mul_eq_zero.mp ((mul_eq_zero.mp hC).resolve_right ht)).resolve_right T.mass_ne_zero
+  · rintro rfl
+    exact formFactorSandwich_zero_Cbar_apply_delta_left K A B C
+
 /-- Off the forward direction the vertex is conserved between on-shell spinors,
 `Δ_μ ψbar' Γ^{μν} ψ = 0`, exactly when its non-conserved coefficient vanishes. -/
 theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p ≠ K.pPrime)
@@ -409,34 +431,14 @@ theorem forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff (hK : K.p �
     (∀ w (ψ' ψ : Fin 4 → ℂ), slash K.pPrime *ᵥ ψ' = (T.mass : ℂ) • ψ' →
         slash K.p *ᵥ ψ = (T.mass : ℂ) • ψ →
         diracBilinear ψ' (formFactorVertex K A B C Cbar K.delta w) ψ = 0) ↔ Cbar = 0 := by
-  refine ⟨fun h => ?_, fun h w ψ' ψ hψ' hψ => by
-    rw [diracBilinear_formFactorVertex_delta_left K A B C Cbar w hψ' hψ, h]
-    simp⟩
-  have ht : K.tMom ≠ 0 := fun ht => hK (K.tMom_eq_zero_iff.mp ht)
-  -- the sandwich at `(Δ, Δ)` vanishes, and it is `M Cbar t (/p' + M)(/p + M)`
-  have hs : formFactorSandwich K A B C Cbar K.delta K.delta = 0 := by
-    have hz := (diracMassShellNumerator_mul_eq_iff_forall_diracBilinear_eq
-      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self T.mass_ne_zero
-      (B := 0)).mpr fun ψ' ψ hψ' hψ => by rw [h K.delta ψ' ψ hψ' hψ, diracBilinear_zero]
-    rwa [mul_zero, zero_mul, ← formFactorSandwich_apply] at hz
-  rw [formFactorSandwich_apply_delta_left, K.minkowskiProduct_delta_self_eq] at hs
-  have h2 : Cbar * T.mass * K.tMom = 0 := by
-    exact_mod_cast (smul_eq_zero.mp hs).resolve_right
-      (diracMassShellNumerator_pPrime_mul_diracMassShellNumerator_p_ne_zero K)
-  exact (mul_eq_zero.mp ((mul_eq_zero.mp h2).resolve_right ht)).resolve_right T.mass_ne_zero
-
-/-- At nonzero transfer the left contraction of the sandwiched vertex vanishes exactly when
-its `Cbar` coefficient vanishes. -/
-theorem formFactorSandwich_apply_delta_left_eq_zero_iff (hQ : K.Q2 ≠ 0) (A B C Cbar : ℝ) :
-    formFactorSandwich K A B C Cbar K.delta = 0 ↔ Cbar = 0 := by
+  rw [← formFactorSandwich_apply_delta_left_eq_zero_iff K
+    (fun h => hK (K.Q2_eq_zero_iff.mp h)) A B C Cbar]
   calc
     _ ↔ ∀ w, vertexSandwich K (formFactorVertex K A B C Cbar) K.delta w =
-        vertexSandwich K 0 K.delta w := by simp [formFactorSandwich_def, LinearMap.ext_iff]
-    _ ↔ Cbar = 0 := by
-      simpa only [vertexSandwich_apply_eq_iff_forall_diracBilinear_eq, LinearMap.zero_apply,
-        spaceTime.diracBilinear_zero] using
-        forall_diracBilinear_formFactorVertex_delta_left_eq_zero_iff K
-          (fun h => hQ (K.Q2_eq_zero_iff.mpr h)) A B C Cbar
+        vertexSandwich K 0 K.delta w := by
+      simp only [vertexSandwich_apply_eq_iff_forall_diracBilinear_eq, LinearMap.zero_apply,
+        spaceTime.diracBilinear_zero]
+    _ ↔ _ := by simp [formFactorSandwich_def, LinearMap.ext_iff]
 
 /-- **The forward vertex.** In the forward direction `p = p'` the sandwiched vertex is
 `A p^μ p^ν / M + Cbar M g^{μν}` times `(/p' + M)(/p + M)`; for spinors normalised to
