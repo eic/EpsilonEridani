@@ -139,6 +139,10 @@ theorem even_add_twoJ : Even (twoS₁ + twoS₂ + c.twoJ) := by
   rw [Nat.even_iff] at *
   omega
 
+/-- A pair of spin-zero daughters has channel spin zero. -/
+@[simp] theorem twoS_eq_zero (c : PartialWaveLabel 0 0) : c.twoS = 0 :=
+  Nat.eq_zero_of_le_zero c.spin_triangle.1
+
 /-- A label of channel spin zero, such as every label of two spinless particles and the spin
 singlet of two particles of equal spin, has total angular momentum `J = L`. -/
 theorem twoJ_eq_two_mul_L_of_twoS_eq_zero {c : PartialWaveLabel twoS₁ twoS₂} (h : c.twoS = 0) :
@@ -151,7 +155,7 @@ theorem twoJ_eq_two_mul_L_of_twoS_eq_zero {c : PartialWaveLabel twoS₁ twoS₂}
 
 /-- The orbital factor `(-1)^L` of the parity of a two-particle state. The parity of the state is
 this factor times the intrinsic parities of the two particles. -/
-def orbitalParity : ℤˣ := (-1) ^ c.L
+@[expose] def orbitalParity : ℤˣ := (-1) ^ c.L
 
 theorem orbitalParity_def : c.orbitalParity = (-1) ^ c.L := (rfl)
 
@@ -172,9 +176,10 @@ theorem orbitalParity_eq_iff {twoS₁' twoS₂' : ℕ} {c : PartialWaveLabel two
 /-! ### The labels of given total angular momentum -/
 
 /-- The finite set of all labels of doubled total angular momentum `twoJ`; see
-`PartialWaveLabel.mem_labels`. -/
-def labels (twoS₁ twoS₂ twoJ : ℕ) : Finset (PartialWaveLabel twoS₁ twoS₂) :=
-  (channelSpins twoS₁ twoS₂ ×ˢ range (twoJ + twoS₁ + twoS₂ + 1)).filterMap
+`PartialWaveLabel.mem_labels`. The search runs over the channel spins and over
+`L ≤ J + s₁ + s₂`, and the body is exposed for kernel computation. -/
+@[expose] def labels (twoS₁ twoS₂ twoJ : ℕ) : Finset (PartialWaveLabel twoS₁ twoS₂) :=
+  (channelSpins twoS₁ twoS₂ ×ˢ range ((twoJ + twoS₁ + twoS₂) / 2 + 1)).filterMap
     (fun p => if h : TriangleRule twoS₁ twoS₂ p.1 ∧ TriangleRule p.1 (2 * p.2) twoJ then
       some ⟨p.1, p.2, twoJ, h.1, h.2⟩ else none)
     (by
