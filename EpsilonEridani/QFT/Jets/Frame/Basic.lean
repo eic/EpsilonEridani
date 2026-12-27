@@ -448,6 +448,18 @@ theorem spatialNorm_add_le (hg : g.IsSymm)
   simp only [map_add, LinearMap.add_apply, hg.eq (F.spatialPart b) (F.spatialPart a)]
   nlinarith
 
+/-- A sum with nonzero spatial norm has a summand with nonzero spatial norm. -/
+theorem exists_mem_spatialNorm_ne_zero_of_sum_ne_zero (hg : g.IsSymm)
+    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) {s : Multiset V}
+    (h : F.spatialNorm s.sum ≠ 0) : ∃ p ∈ s, F.spatialNorm p ≠ 0 := by
+  by_contra! hz
+  have hsum : (s.map F.spatialNorm).sum = 0 :=
+    Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 hz)
+  have hle := Multiset.le_sum_of_subadditive F.spatialNorm (by simp)
+    (F.spatialNorm_add_le hg hs) s
+  rw [hsum] at hle
+  exact h (hle.antisymm (F.spatialNorm_nonneg _))
+
 /-- For a symmetric `g` that is nonpositive on spatial momenta, `cos θ_ab` lies in `[-1, 1]`. -/
 theorem abs_cosAngle_le_one (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) : |F.cosAngle a b| ≤ 1 := by
