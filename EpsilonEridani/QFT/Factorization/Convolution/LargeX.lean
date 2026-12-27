@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.LargeX
 public import EpsilonEridani.QFT.Factorization.Convolution.Strip
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
 
 /-!
 # The large-`x` exponent and convergence of the Mellin transform
@@ -44,7 +45,7 @@ variable {f : ℝ → ℝ} {β : ℝ} {N : ℂ}
 `β` and its Mellin transform converges at some index, then `-1 < β`. -/
 theorem neg_one_lt_of_mellinDisConvergent_of_hasLargeXExponent (hβ : HasLargeXExponent f β)
     (h : MellinDisConvergent f N) : -1 < β :=
-  integrableAtFilter_one_sub_rpow_nhdsLT_one_iff.1 <|
+  integrableAtFilter_sub_rpow_nhdsLT_iff.1 <|
     hβ.isTheta.symm.isBigO.integrableAtFilter
       (Measurable.aestronglyMeasurable (by fun_prop)).stronglyMeasurableAtFilter
       h.integrableAtFilter_nhdsLT_one

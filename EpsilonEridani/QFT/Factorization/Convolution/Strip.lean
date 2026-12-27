@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
 public import EpsilonEridani.Mathematics.HalfLine
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
@@ -54,11 +55,9 @@ transforms agree, and converge at the same indices. For a density supported in `
 * `mellinDisConvergent_of_isBigO_rpow`, `mellinDis_differentiableAt_of_isBigO_rpow`,
   `mellinDis_differentiableOn_of_isBigO_rpow`: if `f` is locally integrable on `(0, 1]` and
   `f x = O(x ^ (-b))` as `x → 0⁺`, the transform converges and is holomorphic on `b < Re N`.
-* `locallyIntegrableOn_Ioc_of_isBigO_one_sub_rpow`: a function locally integrable on `(0, 1)` and
-  `O((1 - x) ^ β)` as `x → 1⁻`, `-1 < β`, is locally integrable on `(0, 1]`. Hence
-  `mellinDisConvergent_of_isBigO_rpow_of_isBigO_one_sub_rpow`,
-  `mellinDis_differentiableOn_of_isBigO_rpow_of_isBigO_one_sub_rpow`: convergence and holomorphy
-  from the bounds at the two endpoints.
+* `mellinDisConvergent_of_isBigO_rpow_of_isBigO_one_sub_rpow`,
+  `mellinDis_differentiableOn_of_isBigO_rpow_of_isBigO_one_sub_rpow`: convergence and holomorphy on
+  `b < Re N` from the bounds at the two endpoints, for `f` locally integrable on `(0, 1)`.
 * `MellinDisConvergent.integrableAtFilter_nhdsLT_one`,
   `mellinDisConvergent_iff_integrableAtFilter_nhdsLT_one`: convergence at some `N` forces
   integrability near `1`, and on the half-plane of the small-`x` bound the two are equivalent.
@@ -312,30 +311,6 @@ theorem mellinDis_differentiableOn_of_isBigO_rpow (hf : LocallyIntegrableOn f (I
 ## The endpoint `x = 1`
 -/
 
-/-- The power `(1 - x) ^ β` is integrable near `1` from the left exactly when `-1 < β`. -/
-theorem integrableAtFilter_one_sub_rpow_nhdsLT_one_iff {β : ℝ} :
-    IntegrableAtFilter (fun x : ℝ => (1 - x) ^ β) (𝓝[<] 1) ↔ -1 < β := by
-  -- Reflect `(a, 1)` to `(0, 1 - a)`, where Mathlib settles the power `x ^ β`.
-  have key : ∀ a < (1 : ℝ), IntegrableOn (fun x : ℝ => (1 - x) ^ β) (Ioo a 1) ↔ -1 < β := by
-    intro a ha
-    rw [← intervalIntegral.integrableOn_Ioo_rpow_iff (sub_pos.2 ha),
-      ← (volume.measurePreserving_sub_left (1 : ℝ)).integrableOn_comp_preimage
-        (Homeomorph.subLeft (1 : ℝ)).measurableEmbedding, preimage_const_sub_Ioo, sub_self]
-    simp only [Function.comp_def, sub_sub_cancel]
-  refine ⟨fun ⟨s, hs, h⟩ => ?_, fun h => ⟨Ioo 0 1, Ioo_mem_nhdsLT one_pos, (key 0 one_pos).2 h⟩⟩
-  obtain ⟨a, ha, has⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' one_pos).1 hs
-  exact (key a ha).1 (h.mono_set has)
-
-/-- **Local integrability up to `x = 1` from the large-`x` bound.** If `f` is locally integrable on
-the open interval `(0, 1)` and `f x = O((1 - x) ^ β)` as `x → 1⁻` with `-1 < β`, then `f` is locally
-integrable on `(0, 1]`. -/
-theorem locallyIntegrableOn_Ioc_of_isBigO_one_sub_rpow (hf : LocallyIntegrableOn f (Ioo 0 1))
-    {β : ℝ} (hβ : -1 < β) (h1 : f =O[𝓝[<] 1] fun x => (1 - x) ^ β) :
-    LocallyIntegrableOn f (Ioc 0 1) :=
-  (locallyIntegrableOn_Ioc_iff one_pos).2 ⟨hf, h1.integrableAtFilter
-    ⟨Ioo 0 1, Ioo_mem_nhdsLT one_pos, hf.aestronglyMeasurable⟩
-    (integrableAtFilter_one_sub_rpow_nhdsLT_one_iff.2 hβ)⟩
-
 /-- **Convergence from the bounds at the two endpoints.** If `f` is locally integrable on the open
 interval `(0, 1)`, `f x = O(x ^ (-b))` as `x → 0⁺` and `f x = O((1 - x) ^ β)` as `x → 1⁻` with
 `-1 < β`, the Mellin transform on the unit interval converges on the half-plane `b < Re N`. -/
@@ -343,7 +318,7 @@ theorem mellinDisConvergent_of_isBigO_rpow_of_isBigO_one_sub_rpow
     (hf : LocallyIntegrableOn f (Ioo 0 1)) {b β : ℝ} (h0 : f =O[𝓝[>] 0] fun x => x ^ (-b))
     (hβ : -1 < β) (h1 : f =O[𝓝[<] 1] fun x => (1 - x) ^ β) {N : ℂ} (hN : b < N.re) :
     MellinDisConvergent f N :=
-  mellinDisConvergent_of_isBigO_rpow (locallyIntegrableOn_Ioc_of_isBigO_one_sub_rpow hf hβ h1) h0 hN
+  mellinDisConvergent_of_isBigO_rpow (hf.Ioc_of_isBigO_sub_rpow hβ h1) h0 hN
 
 /-- **Holomorphy from the bounds at the two endpoints.** Under the hypotheses of
 `mellinDisConvergent_of_isBigO_rpow_of_isBigO_one_sub_rpow`, `mellinDis f` is differentiable on
@@ -352,8 +327,7 @@ theorem mellinDis_differentiableOn_of_isBigO_rpow_of_isBigO_one_sub_rpow
     (hf : LocallyIntegrableOn f (Ioo 0 1)) {b β : ℝ} (h0 : f =O[𝓝[>] 0] fun x => x ^ (-b))
     (hβ : -1 < β) (h1 : f =O[𝓝[<] 1] fun x => (1 - x) ^ β) :
     DifferentiableOn ℂ (mellinDis f) {N | b < N.re} :=
-  mellinDis_differentiableOn_of_isBigO_rpow
-    (locallyIntegrableOn_Ioc_of_isBigO_one_sub_rpow hf hβ h1) h0
+  mellinDis_differentiableOn_of_isBigO_rpow (hf.Ioc_of_isBigO_sub_rpow hβ h1) h0
 
 /-- Convergence of the Mellin transform at any index forces `f` to be integrable near `1` from the
 left, since the weight `x ^ (N - 1)` tends to `1` there. -/
