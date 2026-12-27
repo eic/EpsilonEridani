@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Particles.Catalogue.Measured.Robust
 public import EpsilonEridani.Particles.Catalogue.Species
 public import Mathlib.Data.List.AList
 import EpsilonEridani.Mathematics.Data.List.AListExtensions
@@ -34,6 +35,10 @@ isospin, baryon, lepton and flavour numbers, and their charges are exactly the `
 `isospinCharges` admits. Like `QuantumRecord.SameMultipletQuantumNumbers`, it does not tell apart
 distinct excitations with the same quantum numbers.
 
+The masses at two keys are compared through `Measured.threeWay`. `Table.massThreeWay` is the
+outcome of that comparison when the catalogue quotes both masses. For two members of a multiplet it
+says whether the table resolves the sign of their mass splitting.
+
 ## Main definitions
 
 * `Table`: an association list from Monte Carlo particle numbers to species.
@@ -42,6 +47,7 @@ distinct excitations with the same quantum numbers.
   that is not self-conjugate.
 * `Table.IsIsospinMultiplet`: the entries at a set of keys satisfy the quantum-number
   condition of a complete isospin multiplet.
+* `Table.massThreeWay`: the three-way comparison of the masses at two keys.
 
 ## Main statements
 
@@ -57,6 +63,8 @@ distinct excitations with the same quantum numbers.
   larger catalogue, so what is looked up in a small catalogue is unchanged inside a larger one.
 * `Table.IsIsospinMultiplet.card_eq`, `Table.IsIsospinMultiplet.eq_of_charge3_eq`: a
   multiplet of doubled isospin `2I` has `2I + 1` members, with distinct charges.
+* `Table.massThreeWay_swap`, `Table.massThreeWay_mono`: exchanging the keys exchanges the two robust
+  outcomes, and the comparison is unchanged in a larger catalogue.
 
 ## References
 
@@ -353,6 +361,46 @@ theorem IsIsospinMultiplet.eq_of_charge3_eq (h : c.IsIsospinMultiplet ks) {k k' 
     exact ⟨j, hj, hf ht hj⟩
   · rw [hcard, card_isospinCharges_of_mem hq₀]
 
+/-! ### Comparing masses -/
+
+variable {k k' : ℤ} {n : ℚ≥0} {o : Measured.ThreeWay}
+
+variable (c k k' n) in
+/-- The three-way comparison at multiplier `n` of the masses of the species at two keys. It is
+absent when there is no species at one of the keys or its mass is not quoted. The body is exposed so
+that comparisons in a concrete catalogue compute. -/
+@[expose]
+def massThreeWay : Option Measured.ThreeWay :=
+  Option.map₂ (fun x y => x.threeWay y n) ((c.species k).bind Species.mass)
+    ((c.species k').bind Species.mass)
+
+/-- The outcome of a mass comparison is that of the two quoted masses. -/
+theorem massThreeWay_eq_some_iff : c.massThreeWay k k' n = some o ↔
+    ∃ x ∈ (c.species k).bind Species.mass, ∃ y ∈ (c.species k').bind Species.mass,
+      x.threeWay y n = o := by
+  simp only [massThreeWay, Option.map₂_eq_some_iff, exists_and_left]
+
+/-- Two masses are compared exactly when both are quoted. -/
+@[simp]
+theorem isSome_massThreeWay_iff : (c.massThreeWay k k' n).isSome ↔
+    ((c.species k).bind Species.mass).isSome ∧ ((c.species k').bind Species.mass).isSome := by
+  simp [Option.isSome_iff_exists, massThreeWay_eq_some_iff]
+
+variable (c k k' n) in
+/-- Exchanging the two keys exchanges the two robust outcomes. -/
+theorem massThreeWay_swap :
+    c.massThreeWay k' k n = (c.massThreeWay k k' n).map Measured.ThreeWay.swap := by
+  rw [massThreeWay, massThreeWay, Option.map_map₂, Option.map₂_swap]
+  simp only [← Measured.threeWay_swap]
+
+/-- A mass comparison made in a catalogue holds in every larger one in which no key is the negative
+of a key, as in a well-formed one. -/
+theorem massThreeWay_mono {c' : Table} (hc : ∀ k ∈ c, -k ∉ c) (h : c'.entries ⊆ c.entries)
+    (ho : o ∈ c'.massThreeWay k k' n) : o ∈ c.massThreeWay k k' n := by
+  simp only [Option.mem_def, massThreeWay_eq_some_iff, Option.bind_eq_some_iff] at ho ⊢
+  obtain ⟨x, ⟨s, hs, hx⟩, y, ⟨t, ht, hy⟩, hxy⟩ := ho
+  exact ⟨x, ⟨s, species_mono hc h hs, hx⟩, y, ⟨t, species_mono hc h ht, hy⟩, hxy⟩
+
 end Table
 
 /-! ### Examples -/
@@ -362,7 +410,8 @@ end Table
 -- `-211` with negative charge and the charged-pion mass; the pion triplet `{211, 111, -211}` has
 -- two distinct central masses and is a complete isospin multiplet, while the pair `{211, 111}`
 -- is not. The self-conjugate neutral pion has no negated key, so nothing is returned at `-111` and
--- `{211, -111, -211}` is not a multiplet.
+-- `{211, -111, -211}` is not a multiplet. The neutral pion lies robustly below the charged one,
+-- while the two charged pions share one mass and are not ordered.
 example :
     let piPlus : Species :=
       { record :=
@@ -392,7 +441,9 @@ example :
       ((c.species 211).bind Species.mass).map Measured.value ≠
         ((c.species 111).bind Species.mass).map Measured.value ∧
       c.IsIsospinMultiplet {211, 111, -211} ∧ ¬ c.IsIsospinMultiplet {211, 111} ∧
-      c.species (-111) = none ∧ ¬ c.IsIsospinMultiplet {211, -111, -211} := by
+      c.species (-111) = none ∧ ¬ c.IsIsospinMultiplet {211, -111, -211} ∧
+      c.massThreeWay 111 211 1 = some .robustlyLess ∧
+      c.massThreeWay (-211) 211 1 = some .undetermined := by
   decide +kernel
 
 -- Storing a species at the key zero, or at both a key and its negative, makes a table ill
