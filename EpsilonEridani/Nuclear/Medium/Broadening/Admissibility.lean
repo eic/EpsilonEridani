@@ -58,8 +58,9 @@ maps probability measures to probability measures.
 ## Main results
 
 * `IsAdmissibleDipoleCrossSection.isCondNegDef`, `IsAdmissibleDipoleCrossSection.even`,
-  `IsAdmissibleDipoleCrossSection.apply_zero`, `IsAdmissibleDipoleCrossSection.continuous`: the
-  properties an admissible dipole cross section must have.
+  `IsAdmissibleDipoleCrossSection.apply_zero`, `IsAdmissibleDipoleCrossSection.nonneg`,
+  `IsAdmissibleDipoleCrossSection.continuous`: the properties an admissible dipole cross section
+  must have.
 * `isAdmissibleDipoleCrossSection_iff_isCondNegDef`: on a finite-dimensional space, a continuous
   even dipole cross section vanishing at zero size is admissible if and only if it is
   conditionally negative definite.
@@ -123,6 +124,15 @@ theorem IsAdmissibleDipoleCrossSection.apply_zero (h : IsAdmissibleDipoleCrossSe
   have h1 : Real.exp (-1 * σDip 0) = 1 := by exact_mod_cast h0.symm
   simpa using h1
 
+/-- An admissible dipole cross section is nonnegative: a dipole S-matrix `exp (-t σDip)` is a
+characteristic function, so it is at most one. -/
+theorem IsAdmissibleDipoleCrossSection.nonneg (h : IsAdmissibleDipoleCrossSection σDip) (r : V) :
+    0 ≤ σDip r := by
+  obtain ⟨μ, hμ, hchar⟩ := h 1 zero_le_one
+  have hle := norm_charFun_le_one (μ := μ) r
+  rw [hchar, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp, Real.exp_le_one_iff] at hle
+  linarith
+
 /-- An admissible dipole cross section is even: a real characteristic function is even. -/
 theorem IsAdmissibleDipoleCrossSection.even (h : IsAdmissibleDipoleCrossSection σDip) :
     Function.Even σDip := by
@@ -156,6 +166,13 @@ theorem IsAdmissibleDipoleCrossSection.isCondNegDef (h : IsAdmissibleDipoleCross
   refine (isCondNegDef_iff_forall_isPositiveDefiniteSub_exp h.even).2 fun t ht => ?_
   obtain ⟨μ, -, hchar⟩ := h t ht.le
   exact hchar ▸ isPositiveDefiniteSub_charFun
+
+/-- The vanishing dipole cross section of the vacuum is admissible: at every path length the
+transverse-momentum law is the point mass at zero. -/
+@[simp]
+theorem isAdmissibleDipoleCrossSection_zero :
+    IsAdmissibleDipoleCrossSection (0 : V → ℝ) := fun _ _ =>
+  ⟨Measure.dirac 0, inferInstance, by ext; simp⟩
 
 end OpensMeasurable
 
