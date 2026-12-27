@@ -266,32 +266,24 @@ theorem measurable_erblKernel_right (v : ℝ) : Measurable fun u => erblKernel u
 square. -/
 theorem abs_erblKernel_mul_abs_sub_le (hu : u ∈ Icc (0 : ℝ) 1) (hv : v ∈ Icc (0 : ℝ) 1) :
     |erblKernel u v| * |u - v| ≤ 2 := by
-  rw [← abs_mul]
-  rcases lt_trichotomy u v with h | rfl | h
-  · have hv0 : 0 < v := hu.1.trans_lt h
-    have hvu : v - u ≠ 0 := (sub_pos.2 h).ne'
-    have he : erblKernel u v * (u - v) = -(u / v * (v - u + 1)) := by
-      rw [erblKernel_of_lt h]
-      field_simp
-      ring
-    rw [he, abs_neg, abs_of_nonneg (mul_nonneg (div_nonneg hu.1 hv0.le) (by linarith))]
-    calc u / v * (v - u + 1) ≤ 1 * 2 := by
-          gcongr
-          · exact (div_le_one hv0).2 h.le
-          · linarith [hu.1, hv.2]
-      _ = 2 := one_mul 2
-  · simp
-  · have hv1 : 0 < 1 - v := sub_pos.2 (h.trans_le hu.2)
-    have huv : u - v ≠ 0 := (sub_pos.2 h).ne'
-    have he : erblKernel u v * (u - v) = (1 - u) / (1 - v) * (u - v + 1) := by
-      rw [erblKernel_of_ge h.le]
-      field_simp
-    rw [he, abs_of_nonneg (mul_nonneg (div_nonneg (by linarith [hu.2]) hv1.le) (by linarith))]
-    calc (1 - u) / (1 - v) * (u - v + 1) ≤ 1 * 2 := by
-          gcongr
-          · exact (div_le_one hv1).2 (by linarith)
-          · linarith [hu.2, hv.1]
-      _ = 2 := one_mul 2
+  -- The reflection `(u, v) ↦ (1 - u, 1 - v)` exchanges the regions `u < v` and `v < u`.
+  wlog h : u < v generalizing u v
+  · rcases (not_lt.1 h).eq_or_lt with rfl | h
+    · simp
+    · have h' := this (Icc.one_sub_mem hu) (Icc.one_sub_mem hv) (sub_lt_sub_left h 1)
+      rwa [erblKernel_one_sub_one_sub_of_ne h.ne', sub_sub_sub_cancel_left, abs_sub_comm] at h'
+  have hv0 : 0 < v := hu.1.trans_lt h
+  have hvu : v - u ≠ 0 := (sub_pos.2 h).ne'
+  have he : erblKernel u v * (u - v) = -(u / v * (v - u + 1)) := by
+    rw [erblKernel_of_lt h]
+    field_simp
+    ring
+  rw [← abs_mul, he, abs_neg, abs_of_nonneg (mul_nonneg (div_nonneg hu.1 hv0.le) (by linarith))]
+  calc u / v * (v - u + 1) ≤ 1 * 2 := by
+        gcongr
+        · exact (div_le_one hv0).2 h.le
+        · linarith [hu.1, hv.2]
+    _ = 2 := one_mul 2
 
 /-! ### Annihilation of the normalisation functional -/
 

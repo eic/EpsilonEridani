@@ -47,9 +47,10 @@ The proof has three steps.
   (`natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`): the leading terms of the
   two regions cancel, and the next ones are read off from the coefficients of `p(1 - X)`. It is the
   transpose of the ERBL operator, `∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`
-  (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`), by exchanging the two variables of an
-  integrable integrand on the unit square. For `φ(u) = u (1 - u) p(u)` this makes it symmetric for
-  the pairing `∫₀¹ p(u) q(u) u (1 - u) du` (`integral_eval_mul_eval_erblPolynomial_comm`).
+  (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`), the case `K = V₀` of the transpose of a
+  plus-prescription convolution (`setIntegral_Icc_mul_plusConvolveAt`). For `φ(u) = u (1 - u) p(u)`
+  this makes it symmetric for the pairing `∫₀¹ p(u) q(u) u (1 - u) du`
+  (`integral_eval_mul_eval_erblPolynomial_comm`).
 * **Hence the orthogonal polynomials are eigenvectors.** The polynomials `C_n^{(3/2)}(2u - 1)` are
   orthogonal for that pairing, and a symmetric operator that does not raise the degree maps
   `C_n^{(3/2)}(2u - 1)` into the span of `C_0^{(3/2)}(2u - 1), …, C_n^{(3/2)}(2u - 1)` orthogonally
@@ -388,9 +389,6 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
     ∫ u in Icc (0 : ℝ) 1, q.eval u * plusConvolveAt erblKernel φ u =
       ∫ u in Icc (0 : ℝ) 1, φ u * (erblPolynomial q).eval u := by
   set μ := volume.restrict (Icc (0 : ℝ) 1)
-  -- `q(u) [V₀(u, v) φ(v) - V₀(v, u) φ(u)]` is `φ(u) V₀(v, u) (q(v) - q(u))` plus the
-  -- plus-prescription integrand of the kernel `q(u) V₀(u, v)`, whose integral vanishes.
-  let K : Kernel := fun u v => q.eval u * erblKernel u v
   have hfst : ∀ᵐ z ∂μ.prod μ, z.1 ∈ Icc (0 : ℝ) 1 :=
     Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc)
   have hsnd : ∀ᵐ z ∂μ.prod μ, z.2 ∈ Icc (0 : ℝ) 1 :=
@@ -409,20 +407,7 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
         ((q.continuous.measurable.comp measurable_snd).sub
           (q.continuous.measurable.comp measurable_fst))).aestronglyMeasurable
     · filter_upwards [hfst, hsnd] with z h₁ h₂ using hC z.1 h₁ z.2 h₂
-  have hK : ∀ z : ℝ × ℝ, K z.1 z.2 * φ z.2 - K z.2 z.1 * φ z.1 =
-      q.eval z.1 * (erblKernel z.1 z.2 * φ z.2 - erblKernel z.2 z.1 * φ z.1) -
-        φ z.1 * (erblKernel z.2 z.1 * (q.eval z.2 - q.eval z.1)) := fun z => by
-    simp only [K]
-    ring
-  have hKint : Integrable (fun z : ℝ × ℝ => K z.1 z.2 * φ z.2 - K z.2 z.1 * φ z.1) (μ.prod μ) :=
-    (hF.sub hR).congr (ae_of_all _ fun z => (hK z).symm)
-  have h0 := setIntegral_Icc_plusConvolveAt_eq_zero hKint
-  simp_rw [plusConvolveAt_def] at h0 ⊢
-  rw [integral_integral hKint] at h0
-  simp_rw [hK] at h0
-  rw [integral_sub hF hR, sub_eq_zero, integral_prod _ hF, integral_prod _ hR] at h0
-  simp_rw [integral_const_mul] at h0
-  rw [h0]
+  rw [setIntegral_Icc_mul_plusConvolveAt hF hR]
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
   rw [setIntegral_erblKernel_mul_sub_eq_eval q hu]
