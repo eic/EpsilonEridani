@@ -44,6 +44,7 @@ end Multiset
 namespace EpsilonEridani
 
 /-- Converting an unordered pair to a multiset commutes with mapping its entries. -/
+@[simp]
 theorem sym2_toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
     (z.map f).toMultiset = z.toMultiset.map f := by
   induction z

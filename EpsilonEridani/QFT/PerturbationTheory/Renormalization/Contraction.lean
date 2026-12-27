@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
 public import EpsilonEridani.Mathematics.Graph.Contract
-import EpsilonEridani.Mathematics.Data.Sym.Sym2
+public import EpsilonEridani.Mathematics.Data.Sym.Sym2
 
 /-!
 # Labelled subgraph contraction
@@ -18,7 +18,9 @@ Both ends of a surviving line contribute if it becomes a self-loop. The replacem
 treated as a vertex type with its own derivative count, so it can also represent a
 two-point counterterm in a theory with only quartic interaction vertices.
 
-The underlying multigraph is the edge-set contraction `Graph.contract`.
+For any edge set, the labelling of `Graph.contract` retains the fields on surviving lines and
+external legs. The incident fields at a contracted vertex come from line ends and leg attachments
+in its vertex fibre.
 
 ## Reference
 
@@ -64,17 +66,113 @@ theorem mem_boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) {f : F} 
   classical
   simp [boundaryFields_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
 
-/-- The attachment of an original external leg in the contracted graph. -/
-def contractAttach (K : Graph α β) : L → V(G.contract E(K)) :=
-  vertexMap G E(K) ∘ attach
+/-- The boundary fields of the whole graph are its external fields. -/
+@[simp]
+theorem boundaryFields_self [Fintype E(G)] [Fintype L] :
+    g.boundaryFields attach G = g.externalFields := by
+  classical
+  simp [boundaryFields_def, externalFields_def, Subtype.coe_prop]
+
+/-- The attachment of an original external leg after contracting an edge set. -/
+def contractAttach (I : Set β) : L → V(G.contract I) :=
+  vertexMap G I ∘ attach
 
 /-- An external leg attaches to the image of its original attachment vertex. -/
 @[simp]
-theorem contractAttach_apply (K : Graph α β) (l : L) :
-    contractAttach attach K l = vertexMap G E(K) (attach l) := (rfl)
+theorem contractAttach_apply (I : Set β) (l : L) :
+    contractAttach attach I l = vertexMap G I (attach l) := (rfl)
+
+variable {S : Finset (VertexType F)}
+
+/-- Label the contraction of an edge set with prescribed vertex types. The fields on external
+legs and at the ends of surviving internal lines are inherited from the original labelling. -/
+def contractEdges (I : Set β) (types : V(G.contract I) → ↥S) :
+    GraphLabeling { T with vertices := S } (G.contract I) L where
+  vertexType := types
+  endFields e := (g.endFields (edgeEmbedding G I e)).map
+    (Prod.map (vertexMap G I) id)
+  endFields_map_fst e := by
+    rw [Sym2.map_map, Prod.map_fst', ← Sym2.map_map, endFields_map_fst, edgeEnds_contract]
+  legField := g.legField
+
+/-- The vertex types of the contraction are given by the prescribed assignment. -/
+@[simp]
+theorem contractEdges_vertexType (I : Set β) (types : V(G.contract I) → ↥S)
+    (v : V(G.contract I)) : (g.contractEdges I types).vertexType v = types v := (rfl)
+
+/-- The contraction preserves the label at each end of a surviving line. -/
+@[simp]
+theorem contractEdges_endFields (I : Set β) (types : V(G.contract I) → ↥S)
+    (e : E(G.contract I)) :
+    (g.contractEdges I types).endFields e =
+      (g.endFields (edgeEmbedding G I e)).map (Prod.map (vertexMap G I) id) := (rfl)
+
+/-- The contraction preserves the label of each external leg. -/
+@[simp]
+theorem contractEdges_legField (I : Set β) (types : V(G.contract I) → ↥S) (l : L) :
+    (g.contractEdges I types).legField l = g.legField l := (rfl)
+
+/-- The cograph has the same external field multiset as the original graph. -/
+@[simp]
+theorem externalFields_contractEdges [Fintype L] (I : Set β) (types : V(G.contract I) → ↥S) :
+    (g.contractEdges I types).externalFields = g.externalFields := by
+  simp only [externalFields_def, contractEdges_legField]
+
+/-- Contraction preserves the propagator-power relation on all surviving internal lines. -/
+theorem HasPropagatorPowers.contractEdges {g : GraphLabeling T G L}
+    {d : ℕ} {ν : β → ℝ} (h : g.HasPropagatorPowers d ν)
+    (I : Set β) (types : V(G.contract I) → ↥S) :
+    (g.contractEdges I types).HasPropagatorPowers d ν := by
+  rw [hasPropagatorPowers_iff]
+  intro e
+  have he := (hasPropagatorPowers_iff _ _ _).mp h (edgeEmbedding G I e)
+  rw [contractEdges_endFields, sym2_toMultiset_map, Multiset.map_map]
+  simpa only [coe_edgeEmbedding, Function.comp_apply, Prod.map_snd, id_eq] using he
 
 variable [Fintype E(G)] [Fintype L]
-variable {S : Finset (VertexType F)}
+
+open scoped Classical in
+/-- The fields on surviving line ends and external legs whose original vertices map to `v`.
+Every end in the fibre contributes separately, including both ends of a resulting self-loop. -/
+noncomputable def contractedIncidentFields (I : Set β) (v : V(G.contract I))
+    [DecidableEq V(G.contract I)] : Multiset F :=
+  ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
+    ((g.endFields e).toMultiset.filter fun p => vertexMap G I p.1 = v).map Prod.snd) +
+  ((univ.filter fun l => vertexMap G I (attach l) = v).val.map g.legField)
+
+open scoped Classical in
+/-- The fibre formula counts surviving line ends and original external legs separately. -/
+theorem contractedIncidentFields_def (I : Set β) (v : V(G.contract I))
+    [DecidableEq V(G.contract I)] :
+    g.contractedIncidentFields attach I v =
+      ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
+        ((g.endFields e).toMultiset.filter fun p => vertexMap G I p.1 = v).map Prod.snd) +
+      ((univ.filter fun l => vertexMap G I (attach l) = v).val.map g.legField) := (rfl)
+
+/-- After contraction the incident fields are the surviving fields from the original vertex
+fibre. -/
+theorem incidentFields_contractEdges (I : Set β) (types : V(G.contract I) → ↥S)
+    [Fintype E(G.contract I)] (v : V(G.contract I)) [DecidableEq V(G.contract I)] :
+    (g.contractEdges I types).incidentFields (contractAttach attach I) v =
+      g.contractedIncidentFields attach I v := by
+  classical
+  have he : univ.map (edgeEmbedding G I) =
+      univ.filter fun e : E(G) => (e : β) ∉ I := by
+    ext e
+    simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
+      mem_range_edgeEmbedding G I e
+  rw [incidentFields_def, contractedIncidentFields_def, ← he, map_val, Multiset.bind_map]
+  simp only [contractEdges_endFields, sym2_toMultiset_map, Multiset.filter_map,
+    Multiset.map_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
+    contractAttach_apply, contractEdges_legField]
+
+/-- The prescribed vertex types are compatible precisely when their fields agree with the
+surviving fields from each original vertex fibre. -/
+theorem isVertexCompatible_contractEdges_iff (I : Set β) (types : V(G.contract I) → ↥S)
+    [Fintype E(G.contract I)] [DecidableEq V(G.contract I)] :
+    (g.contractEdges I types).IsVertexCompatible (contractAttach attach I) ↔
+      ∀ v, (types v).val.fields = g.contractedIncidentFields attach I v := by
+  simp only [isVertexCompatible_iff, contractEdges_vertexType, incidentFields_contractEdges]
 
 /-- The labelling of the contraction by a connected subgraph in a theory with vertex types `S`.
 The set `S` must contain the original types and the replacement type, whose fields are the
@@ -83,28 +181,41 @@ noncomputable def contract (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) :
     GraphLabeling { T with vertices := S } (G.contract E(K)) L := by
   classical
-  let residue : VertexType F := ⟨g.boundaryFields attach K, derivatives⟩
-  refine
-    { vertexType := fun v =>
-        let x := Function.surjInv (vertexMap_surjective G E(K)) v
-        if v = replacementVertex hK hc then ⟨residue, hr⟩
-        else ⟨(g.vertexType x).val, hS (g.vertexType x).property⟩
-      endFields := fun e =>
-        (g.endFields (edgeEmbedding G E(K) e)).map (Prod.map (vertexMap G E(K)) id)
-      endFields_map_fst := ?_
-      legField := g.legField }
-  intro e
-  rw [Sym2.map_map, Prod.map_fst', ← Sym2.map_map, endFields_map_fst]
-  induction h : G.edgeEnds (edgeEmbedding G E(K) e) using Sym2.inductionOn with
-  | mk x y =>
-    rw [Sym2.map_mk, eq_comm, Graph.edgeEnds_eq_iff_isLink]
-    simpa only [coe_vertexMap, coe_edgeEmbedding] using
-      ((Graph.edgeEnds_eq_iff_isLink G _ _ _).mp h).contract (edgeEmbedding_notMem G E(K) e)
+  exact g.contractEdges E(K) fun v =>
+    if v = replacementVertex hK hc then ⟨⟨g.boundaryFields attach K, derivatives⟩, hr⟩
+    else
+      let x := Function.surjInv (vertexMap_surjective G E(K)) v
+      ⟨(g.vertexType x).val, hS (g.vertexType x).property⟩
 
+/-- Contracting a connected subgraph preserves the labels on surviving line ends. -/
+@[simp]
+theorem contract_endFields (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
+    (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
+    (e : E(G.contract E(K))) :
+    (g.contract attach hK hc derivatives hS hr).endFields e =
+      (g.endFields (edgeEmbedding G E(K) e)).map (Prod.map (vertexMap G E(K)) id) := (rfl)
+
+/-- Contracting a connected subgraph preserves the label of each external leg. -/
 @[simp]
 theorem contract_legField (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) (l : L) :
     (g.contract attach hK hc derivatives hS hr).legField l = g.legField l := (rfl)
+
+/-- Contracting a connected subgraph preserves the external field multiset. -/
+@[simp]
+theorem externalFields_contract (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
+    (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) :
+    (g.contract attach hK hc derivatives hS hr).externalFields = g.externalFields := by
+  rw [contract, externalFields_contractEdges]
+
+/-- Contracting a connected subgraph preserves the propagator-power relation. -/
+theorem HasPropagatorPowers.contract {g : GraphLabeling T G L}
+    {d : ℕ} {ν : β → ℝ} (h : g.HasPropagatorPowers d ν)
+    (attach : L → V(G)) (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
+    (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) :
+    (g.contract attach hK hc derivatives hS hr).HasPropagatorPowers d ν := by
+  rw [GraphLabeling.contract]
+  exact h.contractEdges _ _
 
 /-- The replacement vertex has the boundary fields and the specified derivative count. -/
 @[simp]
@@ -134,76 +245,18 @@ theorem contract_vertexType_val (hK : K ≤ G) (hc : K.Connected) (derivatives :
       ((vertexMap_edgeSet_eq_iff hK hc y x).mp hy).resolve_right (fun h => hx h.2)
     simp [contract, hx, hyx]
 
-/-- The contraction preserves the label at each end of a surviving line. -/
-@[simp]
-theorem contract_endFields (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
-    (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
-    (e : E(G.contract E(K))) :
-    (g.contract attach hK hc derivatives hS hr).endFields e =
-      (g.endFields (edgeEmbedding G E(K) e)).map (Prod.map (vertexMap G E(K)) id) := (rfl)
-
-/-- The cograph has the same external field multiset as the original graph. -/
-@[simp]
-theorem externalFields_contract (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
-    (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) :
-    (g.contract attach hK hc derivatives hS hr).externalFields = g.externalFields := by
-  simp only [externalFields_def, contract_legField]
-
-/-- Contraction maps the vertices in the multiset of line ends and preserves their field labels. -/
-@[simp↓]
-theorem contract_endFields_toMultiset (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
-    (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
-    (e : E(G.contract E(K))) :
-    ((g.contract attach hK hc derivatives hS hr).endFields e).toMultiset =
-      (g.endFields (edgeEmbedding G E(K) e)).toMultiset.map (Prod.map (vertexMap G E(K)) id) := by
-  rw [contract_endFields, sym2_toMultiset_map]
-
-/-- Contraction preserves the propagator-power relation on all surviving internal lines. -/
-theorem HasPropagatorPowers.contract {g : GraphLabeling T G L}
-    {d : ℕ} {ν : β → ℝ} (h : g.HasPropagatorPowers d ν)
-    (attach : L → V(G)) (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
-    (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) :
-    (g.contract attach hK hc derivatives hS hr).HasPropagatorPowers d ν := by
-  rw [hasPropagatorPowers_iff]
-  intro e
-  have he := (hasPropagatorPowers_iff _ _ _).mp h (edgeEmbedding G E(K) e)
-  rw [contract_endFields_toMultiset, Multiset.map_map]
-  simpa only [coe_edgeEmbedding, Function.comp_apply, Prod.map_snd, id_eq] using he
-
 variable [Fintype E(G.contract E(K))]
-
-open scoped Classical in
-private theorem contract_incidentFields (hK : K ≤ G) (hc : K.Connected)
-    (derivatives : ℕ) (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
-    (v : V(G.contract E(K))) [DecidableEq V(G.contract E(K))] :
-    (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach K) v =
-      ((univ.filter fun e : E(G) => (e : β) ∉ E(K)).val.bind fun e =>
-        ((g.endFields e).toMultiset.filter fun p => vertexMap G E(K) p.1 = v).map Prod.snd) +
-      ((univ.filter fun l => vertexMap G E(K) (attach l) = v).val.map g.legField) := by
-  classical
-  have he : univ.map (edgeEmbedding G E(K)) =
-      univ.filter fun e : E(G) => (e : β) ∉ E(K) := by
-    ext e
-    simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
-      mem_range_edgeEmbedding G E(K) e
-  rw [incidentFields_def, ← he, map_val, Multiset.bind_map]
-  congr 1
-  apply congrArg (univ.val.bind)
-  funext e
-  -- The contraction maps the vertices in each pair and leaves its field labels intact.
-  simp only [contract_endFields_toMultiset, Multiset.filter_map, Multiset.map_map,
-    Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
 
 /-- The replacement vertex is incident to exactly the boundary fields of the subgraph. -/
 @[simp]
 theorem incidentFields_contract_replacementVertex (hK : K ≤ G) (hc : K.Connected)
     (derivatives : ℕ) (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     [DecidableEq V(G.contract E(K))] :
-    (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach K)
+    (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
       (replacementVertex hK hc) = g.boundaryFields attach K := by
   classical
-  rw [contract_incidentFields]
-  simp only [boundaryFields_def, vertexMap_eq_replacementVertex_iff]
+  rw [contract, incidentFields_contractEdges]
+  simp only [contractedIncidentFields_def, boundaryFields_def, vertexMap_eq_replacementVertex_iff]
 
 /-- At the vertex replacing a connected subgraph, the incident fields are exactly the
 boundary fields of that subgraph. -/
@@ -211,7 +264,7 @@ boundary fields of that subgraph. -/
 theorem incidentFields_contract_of_mem (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     (x : V(G)) (hx : (x : α) ∈ V(K)) [DecidableEq V(G.contract E(K))] :
-    (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach K)
+    (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
       (vertexMap G E(K) x) = g.boundaryFields attach K := by
   rw [(vertexMap_eq_replacementVertex_iff hK hc x).mpr hx,
     incidentFields_contract_replacementVertex]
@@ -222,13 +275,13 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
     (derivatives : ℕ) (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     (x : V(G)) (hx : (x : α) ∉ V(K))
     [DecidableEq V(G)] [DecidableEq V(G.contract E(K))] :
-    (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach K)
+    (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
       (vertexMap G E(K) x) = g.incidentFields attach x := by
   classical
   have hf (y : V(G)) : vertexMap G E(K) y = vertexMap G E(K) x ↔ y = x := by
     simp [vertexMap_edgeSet_eq_iff hK hc, hx]
-  rw [contract_incidentFields]
-  simp only [incidentFields_def, hf]
+  rw [contract, incidentFields_contractEdges]
+  simp only [contractedIncidentFields_def, incidentFields_def, hf]
   congr 1
   rw [Finset.filter_val, Multiset.bind_filter]
   apply Multiset.bind_congr
@@ -251,7 +304,8 @@ theorem IsVertexCompatible.contract {g : GraphLabeling T G L} {attach : L → V(
     (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     [DecidableEq V(G.contract E(K))] :
-    (g.contract attach hK hc derivatives hS hr).IsVertexCompatible (contractAttach attach K) := by
+    (g.contract attach hK hc derivatives hS hr).IsVertexCompatible
+      (contractAttach attach E(K)) := by
   classical
   rw [isVertexCompatible_iff]
   intro v

@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Graph.Component
 public import EpsilonEridani.Mathematics.Graph.Delete
 public import EpsilonEridani.Mathematics.Graph.Subgraph
 public import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
+public import TauCeti.Combinatorics.Graph.EdgeEnds
 import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
 
 /-!
@@ -279,14 +280,9 @@ theorem vertexMap_eq_replacementVertex_iff {K : Graph α β} (hK : K ≤ G) (hc 
   exact ⟨fun h => h.elim (fun h => h ▸ hc.nonempty.some_mem) And.left,
     fun hx => .inr ⟨hx, hc.nonempty.some_mem⟩⟩
 
-private theorem contract_edgeSet_subset (G : Graph α β) (F : Set β) :
-    E(G.contract F) ⊆ E(G) := by
-  rw [Graph.edgeSet_contract]
-  exact Set.sdiff_subset
-
 /-- The embedding of the surviving edges into the original edge set. -/
 def edgeEmbedding (G : Graph α β) (F : Set β) : E(G.contract F) ↪ E(G) :=
-  Set.embeddingOfSubset _ _ (contract_edgeSet_subset G F)
+  Set.embeddingOfSubset _ _ (by rw [Graph.edgeSet_contract]; exact Set.sdiff_subset)
 
 @[simp]
 theorem coe_edgeEmbedding (G : Graph α β) (F : Set β) (e : E(G.contract F)) :
@@ -294,6 +290,7 @@ theorem coe_edgeEmbedding (G : Graph α β) (F : Set β) (e : E(G.contract F)) :
   Set.embeddingOfSubset_apply_coe _ _ _ _
 
 /-- A surviving edge is outside the contracted set. -/
+@[simp↓]
 theorem edgeEmbedding_notMem (G : Graph α β) (F : Set β) (e : E(G.contract F)) :
     (edgeEmbedding G F e).val ∉ F := by
   rw [coe_edgeEmbedding]
@@ -304,9 +301,25 @@ theorem edgeEmbedding_notMem (G : Graph α β) (F : Set β) (e : E(G.contract F)
 @[simp↓]
 theorem mem_range_edgeEmbedding (G : Graph α β) (F : Set β) (e : E(G)) :
     e ∈ Set.range (edgeEmbedding G F) ↔ e.val ∉ F := by
-  change e ∈ Set.range (Set.inclusion (contract_edgeSet_subset G F)) ↔ _
-  rw [Set.range_inclusion, Set.mem_ofPred_eq, Graph.edgeSet_contract]
-  exact and_iff_right e.property
+  constructor
+  · rintro ⟨e', rfl⟩
+    exact edgeEmbedding_notMem G F e'
+  · intro he
+    refine ⟨⟨e, ?_⟩, Subtype.ext (coe_edgeEmbedding G F _)⟩
+    rw [Graph.edgeSet_contract]
+    exact ⟨e.property, he⟩
+
+/-- The ends of a surviving edge are the images of its original ends under contraction. -/
+@[simp]
+theorem edgeEnds_contract (G : Graph α β) (F : Set β) (e : E(G.contract F)) :
+    (G.contract F).edgeEnds e = (G.edgeEnds (edgeEmbedding G F e)).map
+      (vertexMap G F) := by
+  induction h : G.edgeEnds (edgeEmbedding G F e) using Sym2.inductionOn with
+  | mk x y =>
+    rw [Sym2.map_mk, Graph.edgeEnds_eq_iff_isLink]
+    simpa only [coe_vertexMap, coe_edgeEmbedding] using
+      ((Graph.edgeEnds_eq_iff_isLink G _ _ _).mp h).contract
+        (edgeEmbedding_notMem G F e)
 
 end EpsilonEridani.GraphContraction
 
@@ -597,7 +610,7 @@ end Graph
 namespace EpsilonEridani.GraphIso
 
 open Graph Graph.Iso
-open GraphContraction
+open EpsilonEridani.GraphContraction
 
 variable {α' β' : Type*} {H : Graph α' β'} {F' : Set β'}
 
