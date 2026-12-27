@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Order.Interval.Finset.Nat
-public import EpsilonEridani.QuantumMechanics.AngularMomentum.SelectionRulesExtensions
-import Mathlib.Data.Int.Interval
+public import PhyslibAlpha.QuantumMechanics.AngularMomentum.SelectionRules
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Helicities
 
 /-!
 # Partial-wave labels of two particles of arbitrary spin
@@ -44,15 +44,17 @@ particles.
 * `PartialWaveLabel.labels twoS₁ twoS₂ twoJ`: the finite set of labels of doubled total angular
   momentum `twoJ`.
 * `channelSpins twoS₁ twoS₂`: the doubled channel spins.
-* `helicities twoS`: the doubled helicities of a particle of doubled spin `twoS`.
-* `helicityPairs twoS₁ twoS₂ twoJ`: the pairs of doubled helicities with `|λ₁ - λ₂| ≤ J`.
+* `helicityPairs twoS₁ twoS₂ twoJ`: the pairs of doubled helicities
+  (`EpsilonEridani.QuantumMechanics.helicities`) with `|λ₁ - λ₂| ≤ J`.
 
 ## Main results
 
-* `card_helicities`: a particle of spin `s` has `2s + 1` helicities.
-* `PartialWaveLabel.card_labels`: the number of labels is the sum over the channel spins `S` of
-  `2 min(S, J) + 1`.
-* `PartialWaveLabel.card_labels_eq_card_helicityPairs`: there are as many labels as helicity pairs.
+* `card_channelSpins`: two spins `s₁` and `s₂` couple to `2 min(s₁, s₂) + 1` channel spins.
+* `PartialWaveLabel.twoJ_eq_two_mul_L_of_twoS_eq_zero`: a label of channel spin zero has `J = L`.
+* `PartialWaveLabel.card_labels`: when `2 s₁ + 2 s₂ + 2 J` is even, the number of labels is the sum
+  over the channel spins `S` of `2 min(S, J) + 1`.
+* `PartialWaveLabel.card_labels_eq_card_helicityPairs`: when `2 s₁ + 2 s₂ + 2 J` is even, there are
+  as many labels as helicity pairs.
 * `PartialWaveLabel.labels_eq_empty_iff`: there is no label exactly when `2 s₁ + 2 s₂ + 2 J` is odd.
 
 ## References
@@ -64,7 +66,7 @@ particles.
 
 public section
 
-open Finset PhyslibAlpha.Sl2
+open Finset PhyslibAlpha.Sl2 EpsilonEridani.QuantumMechanics
 
 namespace EpsilonEridani.QFT.Scattering.Amplitude
 
@@ -88,7 +90,7 @@ deriving instance DecidableEq for PartialWaveLabel
 
 variable {twoS₁ twoS₂ twoJ : ℕ}
 
-/-! ### Channel spins and helicities -/
+/-! ### Channel spins and helicity pairs -/
 
 /-- The doubled channel spins to which two spins couple, `|s₁ - s₂| ≤ S ≤ s₁ + s₂` in integer
 steps. -/
@@ -100,26 +102,21 @@ def channelSpins (twoS₁ twoS₂ : ℕ) : Finset ℕ :=
   simp only [channelSpins, mem_filter, mem_range, and_iff_right_iff_imp]
   exact fun h => Nat.lt_succ_of_le h.1
 
-/-- The doubled helicities of a massive particle of doubled spin `twoS`: the integers from `-twoS`
-to `twoS` in steps of two. -/
-def helicities (twoS : ℕ) : Finset ℤ :=
-  {m ∈ Icc (-(twoS : ℤ)) twoS | Even (twoS + m)}
+/-- The doubled channel spins are `2 (s₁ + s₂ - j)` for `j = 0, …, 2 min(s₁, s₂)`. -/
+theorem channelSpins_eq_image (twoS₁ twoS₂ : ℕ) :
+    channelSpins twoS₁ twoS₂ =
+      (range (min twoS₁ twoS₂ + 1)).image fun j => twoS₁ + twoS₂ - 2 * j := by
+  ext twoS
+  simp only [mem_channelSpins, ← exists_eq_iff_triangleRule, mem_image, mem_range,
+    Fin.exists_iff, exists_prop]
 
-@[simp] theorem mem_helicities {twoS : ℕ} {m : ℤ} :
-    m ∈ helicities twoS ↔ |m| ≤ twoS ∧ Even (twoS + m) := by
-  simp [helicities, abs_le]
-
-/-- A massive particle of spin `s` has `2s + 1` helicities. -/
-@[simp] theorem card_helicities (twoS : ℕ) : #(helicities twoS) = twoS + 1 := by
-  rw [← card_range (twoS + 1), eq_comm]
-  refine card_bij (fun k _ => 2 * (k : ℤ) - twoS) (fun k hk => ?_) (fun k _ l _ h => ?_)
-    fun m hm => ?_
-  · rw [mem_range] at hk
-    rw [mem_helicities, abs_le, Int.even_iff]
-    omega
-  · simpa using h
-  · rw [mem_helicities, abs_le, Int.even_iff] at hm
-    exact ⟨((twoS + m) / 2).toNat, by rw [mem_range]; omega, by omega⟩
+/-- Two spins `s₁` and `s₂` couple to `2 min(s₁, s₂) + 1` channel spins. -/
+@[simp] theorem card_channelSpins (twoS₁ twoS₂ : ℕ) :
+    #(channelSpins twoS₁ twoS₂) = min twoS₁ twoS₂ + 1 := by
+  rw [channelSpins_eq_image, card_image_of_injOn, card_range]
+  intro i hi j hj h
+  simp only [coe_range, Set.mem_Iio] at hi hj h
+  omega
 
 /-- The pairs of doubled helicities `(2λ₁, 2λ₂)` of two massive particles for which `λ₁ - λ₂`, the
 component of the total angular momentum along the relative motion, is at most `J` in absolute
@@ -169,11 +166,12 @@ theorem even_add_twoJ : Even (twoS₁ + twoS₂ + c.twoJ) := by
   rw [Nat.even_iff] at *
   omega
 
-/-- Two spinless particles have total angular momentum `J = L`. -/
-theorem twoJ_eq_two_mul_L (c : PartialWaveLabel 0 0) : c.twoJ = 2 * c.L := by
-  have h₁ := c.spin_triangle
-  have h₂ := c.total_triangle
-  unfold TriangleRule at h₁ h₂
+/-- A label of channel spin zero, such as every label of two spinless particles and the spin
+singlet of two particles of equal spin, has total angular momentum `J = L`. -/
+theorem twoJ_eq_two_mul_L_of_twoS_eq_zero {c : PartialWaveLabel twoS₁ twoS₂} (h : c.twoS = 0) :
+    c.twoJ = 2 * c.L := by
+  have := c.twoJ_le_two_mul_L_add_twoS
+  have := c.two_mul_L_le_twoJ_add_twoS
   omega
 
 /-! ### Orbital parity -/
@@ -200,8 +198,8 @@ theorem orbitalParity_eq_iff {twoS₁' twoS₂' : ℕ} {c : PartialWaveLabel two
 
 /-! ### The labels of given total angular momentum -/
 
-/-- The labels of doubled total angular momentum `twoJ`, found by a search over the channel spins
-`S ≤ s₁ + s₂` and the orbital angular momenta `L ≤ J + s₁ + s₂`. -/
+/-- The finite set of all labels of doubled total angular momentum `twoJ`; see
+`PartialWaveLabel.mem_labels`. -/
 def labels (twoS₁ twoS₂ twoJ : ℕ) : Finset (PartialWaveLabel twoS₁ twoS₂) :=
   (channelSpins twoS₁ twoS₂ ×ˢ range (twoJ + twoS₁ + twoS₂ + 1)).filterMap
     (fun p => if h : TriangleRule twoS₁ twoS₂ p.1 ∧ TriangleRule p.1 (2 * p.2) twoJ then
@@ -237,8 +235,8 @@ theorem labels_eq_empty_iff : labels twoS₁ twoS₂ twoJ = ∅ ↔ Odd (twoS₁
     simp [h] at hc
   · exact mem_labels.1 hc ▸ c.even_add_twoJ
 
-/-- The number of labels of total angular momentum `J` with channel spin `S` is
-`2 min(S, J) + 1`: the orbital angular momentum runs from `|S - J|` to `S + J`. -/
+/-- When `2S + 2J` is even, the number of labels of total angular momentum `J` with channel spin `S`
+is `2 min(S, J) + 1`: the orbital angular momentum runs from `|S - J|` to `S + J`. -/
 theorem card_filter_labels_twoS_eq {twoS : ℕ} (hS : TriangleRule twoS₁ twoS₂ twoS)
     (h : Even (twoS + twoJ)) :
     #{c ∈ labels twoS₁ twoS₂ twoJ | c.twoS = twoS} = min twoS twoJ + 1 := by
@@ -316,7 +314,7 @@ theorem card_labels_eq_card_helicityPairs (h : Even (twoS₁ + twoS₂ + twoJ)) 
 /-- The evenness hypothesis of `PartialWaveLabel.card_labels_eq_card_helicityPairs` is needed: two
 spinless particles have no label with `J = 1/2`, but one pair of helicities. -/
 example : labels 0 0 1 = ∅ ∧ helicityPairs 0 0 1 = {(0, 0)} :=
-  ⟨labels_eq_empty_iff.2 (by decide), by decide⟩
+  ⟨labels_eq_empty_iff.2 (by decide), by simp only [helicityPairs, helicities_eq_image]; decide⟩
 
 /-- Two spin-`1/2` particles have four labels with `J = 1`: `¹P₁`, `³S₁`, `³P₁` and `³D₁`. -/
 example : #(labels 1 1 2) = 4 := by

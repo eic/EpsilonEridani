@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Set.Defs
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Helicities
 
 /-!
 # Helicity changes of a target of spin `J`
@@ -80,23 +81,23 @@ theorem mem_helicityChanges_iff_exists {twoJ : ℕ} {d : ℤ} :
       2 * d = m - m' :=
   Iff.rfl
 
-/-- The doubled helicities `m = 2Λ` of a particle of spin `J`, with `twoJ = 2 * J`: the integers
-with `|m| ≤ twoJ` and the parity of `twoJ`, the sublevel conditions in the body of
-`helicityChanges`. -/
+/-- The doubled helicities `m = 2Λ` of a particle of spin `J`, with `twoJ = 2 * J`, as a type: the
+elements of `EpsilonEridani.QuantumMechanics.helicities twoJ`. -/
 abbrev HelicitySublevel (twoJ : ℕ) : Type :=
-  {m : ℤ // m.natAbs ≤ twoJ ∧ (m - (twoJ : ℤ)) % 2 = 0}
+  {m : ℤ // m ∈ QuantumMechanics.helicities twoJ}
 
 /-- Membership in `helicityChanges twoJ` through sublevels: `d` is a helicity change of a target
 of spin `J` (with `twoJ = 2 * J`) exactly when it is half the difference of two doubled
 sublevels `m, m' : HelicitySublevel twoJ`. -/
 theorem mem_helicityChanges_iff_exists_sublevel {twoJ : ℕ} {d : ℤ} :
     d ∈ helicityChanges twoJ ↔ ∃ m m' : HelicitySublevel twoJ, 2 * d = m - m' := by
-  rw [mem_helicityChanges_iff_exists]
+  simp only [mem_helicityChanges_iff_exists, Subtype.exists, QuantumMechanics.mem_helicities,
+    Int.abs_eq_natAbs, Int.even_iff, exists_prop]
   constructor
   · rintro ⟨m, m', hm, hm', hm2, hm2', hd⟩
-    exact ⟨⟨m, hm, hm2⟩, ⟨m', hm', hm2'⟩, hd⟩
-  · rintro ⟨⟨m, hm, hm2⟩, ⟨m', hm', hm2'⟩, hd⟩
-    exact ⟨m, m', hm, hm', hm2, hm2', hd⟩
+    exact ⟨m, by omega, m', by omega, hd⟩
+  · rintro ⟨m, hm, m', hm', hd⟩
+    exact ⟨m, m', by omega, by omega, by omega, by omega, hd⟩
 
 /-- The helicity change between two sublevels of a target of spin `J` (with `twoJ = 2 * J`)
 is available exactly when its magnitude does not exceed `twoJ`, twice the spin of the

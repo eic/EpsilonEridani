@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Scattering.Amplitude.PartialWaveLabel
+import EpsilonEridani.QuantumMechanics.AngularMomentum.SelectionRulesExtensions
 
 /-!
 # Two-nucleon partial-wave channels and the deuteron channels
@@ -188,8 +189,10 @@ theorem L_eq_J_or_S_eq_one : c.L = c.J ∨ c.S = 1 ∧ (c.L + 1 = c.J ∨ c.L = 
   omega
 
 /-- A spin-singlet channel has `L = J`. -/
-theorem L_eq_J_of_S_eq_zero {c : ChannelLabel} (h : c.S = 0) : c.L = c.J :=
-  c.L_eq_J_or_S_eq_one.resolve_right (by omega)
+theorem L_eq_J_of_S_eq_zero {c : ChannelLabel} (h : c.S = 0) : c.L = c.J := by
+  have := PartialWaveLabel.twoJ_eq_two_mul_L_of_twoS_eq_zero (c := c) (by simp [h])
+  have := c.twoJ_eq_two_mul_J
+  omega
 
 /-- A two-nucleon channel whose orbital and total angular momenta `L` and `J` have opposite parity
 is a spin triplet with `L = J ∓ 1`, of `³(J-1)_J` or `³(J+1)_J`: the other case of
