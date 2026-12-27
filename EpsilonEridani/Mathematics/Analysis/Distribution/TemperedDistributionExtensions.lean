@@ -19,8 +19,9 @@ function needs neither be bounded nor lie in an `Lᵖ` space. The function deter
 distribution. On a finite-dimensional space the function is locally integrable, and the distribution
 determines it almost everywhere. The distributional derivative of a distribution represented by a
 differentiable function is represented by the classical derivative, as soon as the latter is
-integrable against Schwartz functions. A plane wave represents the Fourier transform of a delta
-distribution.
+integrable against Schwartz functions. Multiplication of the distribution by a function of temperate
+growth is multiplication of the function that represents it. A plane wave represents the Fourier
+transform of a delta distribution.
 -/
 
 public section
@@ -106,6 +107,14 @@ theorem IsRepresentedBy.const_smul (h : IsRepresentedBy D q μ) (c : ℂ) :
     IsRepresentedBy (c • D) (c • q) μ := fun φ => by
   simp only [Pi.smul_apply, smul_comm _ c, smul_apply, h.apply_eq_integral]
   exact ⟨(h.integrable_smul φ).smul c, (integral_smul c _).symm⟩
+
+/-- The product of a represented distribution with a function `g` of temperate growth is represented
+by the product of `g` with the function. -/
+theorem IsRepresentedBy.smulLeftCLM (h : IsRepresentedBy D q μ) {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) : IsRepresentedBy (smulLeftCLM F g D) (g • q) μ := fun φ => by
+  have hφ (x : E) : SchwartzMap.smulLeftCLM ℂ g φ x • q x = φ x • (g • q) x := by
+    rw [SchwartzMap.smulLeftCLM_apply_apply hg, Pi.smul_apply', smul_assoc, smul_comm]
+  simpa only [smulLeftCLM_apply_apply, hφ] using h (SchwartzMap.smulLeftCLM ℂ g φ)
 
 /-- The tempered distribution of an `Lᵖ` function is represented by that function. -/
 theorem isRepresentedBy_toTemperedDistribution_toLp [BorelSpace E]

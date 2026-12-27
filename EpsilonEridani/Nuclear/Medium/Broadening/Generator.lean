@@ -6,13 +6,12 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Nuclear.Medium.Broadening.Admissibility
+public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Fourier.LpSpace
-public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.Identity
 import EpsilonEridani.Mathematics.Analysis.Fourier.L2MultiplierExtensions
 import TauCeti.Analysis.ODE.ScalarLinear
-import TauCeti.Analysis.PDE.HeatKernel.Fourier
 import TauCeti.Analysis.Semigroups.Generator.Similarity
 import TauCeti.Analysis.Semigroups.Multiplication.MeasureLp.Generator
 
@@ -40,8 +39,7 @@ from every `f ∈ L²`, namely the orbit of the semigroup
 (`TauCeti.Semigroups.IsClassicalSolution.eq_realOperator`,
 `TauCeti.Semigroups.IsMildSolution.eq_realOperator`). In the harmonic-oscillator approximation
 `σDip r = qhat ‖r‖² / 4` the generator is `(qhat / 4) Δ`, with `Δ` the Laplacian in transverse
-momentum in the sense of distributions: broadening is transverse diffusion, and
-`TauCeti.mem_graph_weakLaplacianLp_iff` is the weak form of the equation.
+momentum in the sense of tempered distributions: broadening is transverse diffusion.
 
 A parton of definite transverse momentum is described by the point mass `δ₀`, which is not in `L²`.
 Its evolution is treated on finite measures, through characteristic functions: the equation
@@ -62,8 +60,9 @@ broadening.
 * `broadeningSemigroup_zero`: in the vacuum it is the identity semigroup.
 * `mem_domain_broadeningSemigroup_iff`, `coeFn_fourier_generator_broadeningSemigroup`: its
   generator is multiplication by `-σDip` in the dipole variable, on the maximal domain.
-* `generator_broadeningSemigroup_qhat_mul_norm_sq_div_four`: in the harmonic-oscillator
-  approximation the generator is `(qhat / 4) Δ`.
+  `mem_graph_generator_broadeningSemigroup_iff` states both as a description of its graph.
+* `mem_graph_generator_broadeningSemigroup_qhat_mul_norm_sq_div_four_iff`: in the
+  harmonic-oscillator approximation the generator is `(qhat / 4) Δ`.
 * `forall_isProbabilityMeasure_iff_apply_zero_eq_zero`: probability is conserved if and only if
   `σDip 0 = 0`.
 * `forall_hasDerivWithinAt_charFun_iff`: the evolution equation on finite measures and its unique
@@ -85,7 +84,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TauCeti.Semigroups
-open scoped ENNReal NNReal FourierTransform Real
+open scoped ENNReal NNReal FourierTransform Laplacian Real SchwartzMap
 
 namespace EpsilonEridani.Nuclear.Medium
 
@@ -217,25 +216,53 @@ theorem coeFn_fourier_generator_broadeningSemigroup (h : IsAdmissibleDipoleCross
     (.of_forall fun ξ => ?_)
   simp only [Real.coe_toNNReal _ (h.nonneg _), fourierInvEquiv_symm_apply]
 
+/-- The graph of the generator of broadening: `A f = g` if and only if the Fourier transform of `g`
+at `ξ` is `-σDip (2π ξ)` times that of `f`. -/
+theorem mem_graph_generator_broadeningSemigroup_iff (h : IsAdmissibleDipoleCrossSection σDip)
+    {f g : Lp ℂ 2 (volume : Measure V)} :
+    (f, g) ∈ (broadeningSemigroup h).toStronglyContinuousSemigroup.generator.graph ↔
+      ⇑(𝓕 g : Lp ℂ 2 (volume : Measure V)) =ᵐ[volume]
+        fun ξ => -(σDip ((2 * π) • ξ) • (𝓕 f : Lp ℂ 2 (volume : Measure V)) ξ) := by
+  refine ⟨fun hfg => ?_, fun hg => ?_⟩
+  · obtain ⟨f', rfl, rfl⟩ := (LinearPMap.mem_graph_iff _).1 hfg
+    exact coeFn_fourier_generator_broadeningSemigroup h f'
+  · have hf : f ∈ (broadeningSemigroup h).toStronglyContinuousSemigroup.generator.domain := by
+      rw [StronglyContinuousSemigroup.generator_domain, mem_domain_broadeningSemigroup_iff]
+      simpa only [Pi.neg_def, neg_neg] using ((memLp_congr_ae hg).1 (Lp.memLp _)).neg
+    refine (LinearPMap.mem_graph_iff _).2 ⟨⟨f, hf⟩, rfl, Lp.eq_of_coeFn_fourier_ae_eq ?_⟩
+    exact (coeFn_fourier_generator_broadeningSemigroup h ⟨f, hf⟩).trans hg.symm
+
 end Semigroup
 
+-- TauCeti's `TauCeti.weakLaplacianLp` is this Laplacian as an operator on `L²`. Importing its
+-- module would also import `TauCeti.Analysis.Distribution.TemperateGrowth`, whose
+-- `Function.HasTemperateGrowth.prod` clashes with Physlib's once every module is imported together.
 /-- **Broadening by multiple soft scattering is transverse diffusion.** In the harmonic-oscillator
-approximation, with dipole cross section `qhat ‖r‖² / 4`, the generator of broadening is `qhat / 4`
-times the Laplacian in transverse momentum, taken in the sense of distributions on its maximal
-domain in `L²`. For `qhat = 0` the semigroup is the identity and its generator is defined on all
-of `L²`, so that the hypothesis `0 < qhat` is needed. -/
-theorem generator_broadeningSemigroup_qhat_mul_norm_sq_div_four {qhat : ℝ} (hq : 0 < qhat) :
-    (broadeningSemigroup (isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four
-      hq.le)).toStronglyContinuousSemigroup.generator =
-      (qhat / 4) • TauCeti.weakLaplacianLp (EuclideanSpace ℝ (Fin 2)) ℂ 2 := by
-  have hσ : qhat / 4 = π ^ 2 * qhat / (2 * π) ^ 2 := by
-    field_simp
-    norm_num
-  rw [hσ]
-  refine TauCeti.generator_eq_smul_weakLaplacianLp_of_coeFn_fourier (by positivity) fun t f => ?_
-  refine (coeFn_fourier_broadeningSemigroup _ t f).trans (.of_forall fun ξ => ?_)
-  simp only [norm_smul, Real.norm_eq_abs, abs_of_pos Real.two_pi_pos]
-  congr 2
+approximation, with dipole cross section `qhat ‖r‖² / 4`, the generator `A` of broadening is
+`qhat / 4` times the Laplacian in transverse momentum: for `f, g ∈ L²`, `f` is in the domain of `A`
+with `A f = g` if and only if `(qhat / 4) Δ f = g` as tempered distributions. -/
+theorem mem_graph_generator_broadeningSemigroup_qhat_mul_norm_sq_div_four_iff {qhat : ℝ}
+    (hq : 0 ≤ qhat) {f g : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2)))} :
+    (f, g) ∈ (broadeningSemigroup (isAdmissibleDipoleCrossSection_qhat_mul_norm_sq_div_four
+      hq)).toStronglyContinuousSemigroup.generator.graph ↔
+      (qhat / 4) • Δ (f : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) =
+        (g : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) := by
+  have hm : (fun ξ : EuclideanSpace ℝ (Fin 2) =>
+      Complex.ofReal (‖ξ‖ ^ 2)).HasTemperateGrowth := by fun_prop
+  have hΔ : (qhat / 4) • Δ (f : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) =
+      TemperedDistribution.fourierMultiplierCLM ℂ
+        (((-(π ^ 2 * qhat) : ℝ) : ℂ) • fun ξ : EuclideanSpace ℝ (Fin 2) =>
+          Complex.ofReal (‖ξ‖ ^ 2)) (f : 𝓢'(EuclideanSpace ℝ (Fin 2), ℂ)) := by
+    rw [TemperedDistribution.laplacian_eq_fourierMultiplierCLM,
+      TemperedDistribution.fourierMultiplierCLM_smul hm, smul_apply, Complex.coe_smul, smul_smul]
+    congr 1
+    ring
+  rw [mem_graph_generator_broadeningSemigroup_iff, hΔ,
+    Lp.fourierMultiplierCLM_toTemperedDistribution_eq_iff (by fun_prop)]
+  refine Filter.EventuallyEq.congr_right (.of_forall fun ξ => ?_)
+  simp only [norm_smul, Real.norm_eq_abs, abs_of_pos Real.two_pi_pos, Pi.smul_apply, smul_eq_mul,
+    Complex.real_smul]
+  push_cast
   ring
 
 /-! ### Conservation of probability and the evolution of measures -/
