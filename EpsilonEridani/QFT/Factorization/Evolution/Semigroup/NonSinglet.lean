@@ -64,23 +64,6 @@ open EpsilonEridani.QFT.Factorization.Convolution CoefficientFunctional QCD
 
 variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 
-/-- The unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is `P_qq`
-(`pairing_pqq`), is non-negative. -/
-private theorem ae_pqq_nonneg (hc : 0 ≤ c.cF) :
-    ∀ᵐ z ∂volume.restrict (Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
-  (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
-    mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
-
-/-- The unregularised kernel `C_F (1 + z²) / (1 - z)` times `1 - z` is integrable on `(0, 1]`, the
-hypothesis under which its plus functional acts on Lipschitz test functions. -/
-theorem integrableOn_pqq_mul_one_sub :
-    IntegrableOn (fun z => c.cF * ((1 + z ^ 2) / (1 - z)) * (1 - z)) (Ioc 0 1) := by
-  have h : IntegrableOn (fun z : ℝ => c.cF * (1 + z ^ 2)) (Ioc 0 1) :=
-    (by fun_prop : Continuous fun z : ℝ => c.cF * (1 + z ^ 2)).integrableOn_Ioc
-  refine h.congr_fun_ae ?_
-  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
-  rw [mul_assoc, div_mul_cancel₀ _ (sub_ne_zero.2 (Ne.symm hz))]
-
 /-- **The leading-order non-singlet evolution semigroup.** For `C_F ≥ 0` and `1 ≤ σ`, the
 contraction semigroup `S τ = exp (τ P_qq ⊗)` on `DensitySpace σ = L¹((0, 1], x ^ (σ - 1) dx)`,
 which solves the evolution equation `∂_τ f = P_qq ⊗ f` in the integrated coupling `τ`. -/
@@ -88,6 +71,13 @@ def nonSingletSemigroup (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ) : ContractionSemigrou
   plusSemigroup (ae_pqq_nonneg c hc) (integrableOn_pqq_mul_one_sub c) hσ
 
 variable (hc : 0 ≤ c.cF) (hσ : 1 ≤ σ)
+
+/-- The non-singlet evolution is the evolution semigroup of the plus distribution of
+`C_F (1 + z²) / (1 - z)`. -/
+theorem nonSingletSemigroup_def :
+    nonSingletSemigroup c hc hσ =
+      plusSemigroup (ae_pqq_nonneg c hc) (integrableOn_pqq_mul_one_sub c) hσ :=
+  (rfl)
 
 /-- **The moment-space solution is the transform of the semigroup orbit**:
 `M[S τ f](N) = exp (τ γ_qq(N)) M[f](N)` at every index with `σ ≤ Re N`. -/

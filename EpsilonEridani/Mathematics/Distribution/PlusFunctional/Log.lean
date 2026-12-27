@@ -179,7 +179,8 @@ theorem plusLogOneMinus_pow (k n : ℕ) :
       (ae_restrict_of_ae (logOneMinus_integrand_one_sub_pow_succ_ae k j).symm)
 
 /-- **The moments of `[log^k (1 - z) / (1 - z)]₊` are nested harmonic sums**: the `n`-th monomial
-moment is `(-1) ^ (k + 1) k! S_{1,…,1}(n)`, with `k + 1` indices equal to `1`. The binomial form is
+moment is `(-1) ^ (k + 1) k! S_{1,…,1}(n)`, with `k + 1` indices equal to `1`. At `k = 1` it is
+`S₁,₁(n) = ∑_{i ≤ n} H_i / i = (H_n² + ∑_{i ≤ n} 1 / i²) / 2`. The binomial form is
 `plusLogOneMinus_pow`. -/
 @[simp]
 theorem plusLogOneMinus_pow_eq_harmonicSum (k n : ℕ) :
@@ -190,13 +191,5 @@ theorem plusLogOneMinus_pow_eq_harmonicSum (k n : ℕ) :
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   ring
-
-/-- The moments of `[log (1 - z) / (1 - z)]₊` are the nested harmonic sums
-`S₁,₁(n) = ∑_{i ≤ n} H_i / i = (H_n² + ∑_{i ≤ n} 1 / i²) / 2`, the case `k = 1` of
-`plusLogOneMinus_pow_eq_harmonicSum`. -/
-@[simp high] -- Prefer the explicit index `[1, 1]` at logarithmic order one.
-theorem plusLogOneMinus_one_pow (n : ℕ) :
-    plusLogOneMinus 1 (fun z => z ^ n) = harmonicSum [1, 1] n := by
-  simp
 
 end EpsilonEridani

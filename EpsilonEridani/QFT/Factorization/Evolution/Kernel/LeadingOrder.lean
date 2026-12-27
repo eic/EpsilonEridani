@@ -49,6 +49,8 @@ what makes the second momentum identity hold.
 * `pqq_plusCoeff_mul_inv_add_regular`, `integral_pqq_regular`: off `z = 1` the singular and
   regular parts of `P_qq` add up to `C_F (1 + z²)/(1 - z)`, and its delta coefficient is minus the
   integral of its regular part.
+* `ae_pqq_nonneg`, `integrableOn_pqq_mul_one_sub`: the unregularised `C_F (1 + z²)/(1 - z)` is
+  non-negative for `C_F ≥ 0`, and it is integrable on `(0, 1]` after multiplication by `1 - z`.
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
 * `forall_pairing_eq_pqq_iff`: up to the almost-everywhere class of its regular
   part, `P_qq` is the only kernel in normal form with a locally integrable regular part that acts
@@ -438,6 +440,23 @@ theorem pqq_plusCoeff_mul_inv_add_regular {z : ℝ} (hz : z ≠ 1) :
   simp only [pqq_plusCoeff, pqq_regular]
   field_simp
   ring
+
+/-- The unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is `P_qq`
+(`pairing_pqq`), is non-negative. -/
+theorem ae_pqq_nonneg (hc : 0 ≤ c.cF) :
+    ∀ᵐ z ∂volume.restrict (Set.Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
+  (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
+    mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
+
+/-- The unregularised kernel `C_F (1 + z²) / (1 - z)` times `1 - z` is integrable on `(0, 1]`, the
+hypothesis under which its plus functional acts on Lipschitz test functions. -/
+theorem integrableOn_pqq_mul_one_sub :
+    IntegrableOn (fun z => c.cF * ((1 + z ^ 2) / (1 - z)) * (1 - z)) (Set.Ioc 0 1) := by
+  have h : IntegrableOn (fun z : ℝ => c.cF * (1 + z ^ 2)) (Set.Ioc 0 1) :=
+    (by fun_prop : Continuous fun z : ℝ => c.cF * (1 + z ^ 2)).integrableOn_Ioc
+  refine h.congr_fun_ae ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
+  rw [mul_assoc, div_mul_cancel₀ _ (sub_ne_zero.2 (Ne.symm hz))]
 
 /-- The delta coefficient `(3/2) C_F` of `P_qq` is minus the integral of its regular part
 `-C_F (1 + z)`, which is what makes `P_qq` a pure plus distribution (`pairing_pqq`). -/

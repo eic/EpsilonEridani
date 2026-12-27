@@ -17,10 +17,11 @@ with no reference to the domain of `A` as a subtype.
 
 ## Main results
 
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_mem_graph_generator`: if `y = A x`,
-  then `S t y = A (S t x)`.
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.hasDerivWithinAt_realOperator_of_mem_graph`: if
-  `y = A x`, then the orbit `t ↦ S t x` has derivative `S t y` within `[0, ∞)`.
+In the namespace `TauCeti.Semigroups.StronglyContinuousSemigroup`:
+
+* `realOperator_mem_graph_generator`: if `y = A x`, then `S t y = A (S t x)`.
+* `hasDerivWithinAt_realOperator_of_mem_graph_generator`: if `y = A x`, then the orbit `t ↦ S t x`
+  has derivative `S t y` within `[0, ∞)`.
 -/
 
 public section
@@ -42,7 +43,7 @@ theorem realOperator_mem_graph_generator (h : (x, y) ∈ S.generator.graph) (t :
 
 /-- For a pair `(x, y)` in the graph of the generator, the orbit of `x` is differentiable within
 `[0, ∞)`, and its derivative is the orbit of `y`. -/
-theorem hasDerivWithinAt_realOperator_of_mem_graph [CompleteSpace X]
+theorem hasDerivWithinAt_realOperator_of_mem_graph_generator [CompleteSpace X]
     (h : (x, y) ∈ S.generator.graph) {t : ℝ} (ht : 0 ≤ t) :
     HasDerivWithinAt (fun s => S.realOperator s x) (S.realOperator t y) (Set.Ici 0) t := by
   obtain ⟨z, rfl, rfl⟩ := (LinearPMap.mem_graph_iff _).1 h

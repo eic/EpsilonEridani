@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
@@ -161,21 +162,6 @@ theorem intervalIntegrable_plusFunctional_integrand {K φ : ℝ → ℝ} {L : �
     exact hKm.mul (hφm.sub aestronglyMeasurable_const)
   · rw [hIoc]
     exact ae_norm_plusFunctional_integrand_le hφ
-
-/-- On `[0, 1]` the monomials satisfy the endpoint Lipschitz bound `|z ^ n - 1| ≤ n (1 - z)`. -/
-theorem abs_pow_sub_one_le_mul_one_sub {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) (n : ℕ) :
-    |z ^ n - 1| ≤ n * (1 - z) := by
-  have h := one_add_mul_le_pow (a := z - 1) (by linarith) n
-  rw [add_sub_cancel] at h
-  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (pow_le_one₀ h0 h1))]
-  linarith
-
-/-- The endpoint Lipschitz bound `‖z ^ n - 1‖ ≤ n (1 - z)` for the monomials on `[0, 1]`, in the
-complex form used for complex moments. -/
-theorem norm_ofReal_pow_sub_one_le_mul_one_sub {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) (n : ℕ) :
-    ‖(z : ℂ) ^ n - 1‖ ≤ n * (1 - z) := by
-  rw [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real]
-  exact abs_pow_sub_one_le_mul_one_sub h0 h1 n
 
 /-- The integral defining the monomial moment `⟨[K]₊, z ^ n⟩` converges when `K z * (1 - z)` is
 integrable on `(0, 1]`. -/

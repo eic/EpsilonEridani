@@ -6,8 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
-public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.NonSinglet
-public import EpsilonEridani.QFT.Lattice.Ioffe.Convolution
+public import EpsilonEridani.QFT.Lattice.Ioffe.Evolution
 import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.OneSubPow
@@ -47,8 +46,6 @@ remainder is given in closed form and bounded.
   the expansion of the matched distribution in local operators, with the Wilson coefficients
   `1 - a (l γ_qq(n + 1) + C_F (4 S₁,₁(n) + 1 - 2 / ((n + 1) (n + 2))))`.
 * `oneLoopMatching_apply_zero`: the matching preserves the value at `ν = 0`, the quark number.
-* `hasDerivWithinAt_ioffeTimeL_nonSingletSemigroup`: the evolution equation in Ioffe time,
-  `∂_τ Q = [C_F (1 + w²) / (1 - w)]₊ ⊗ Q`.
 * `hasDerivAt_oneLoopMatching`: the derivative of the matched distribution in the logarithm of the
   separation is `-a` times the Ioffe-time distribution of the generator of the evolution applied to
   the density.
@@ -123,7 +120,7 @@ theorem oneLoopKernel_def (l w : ℝ) :
 
 /-- The kernel is affine in the logarithm, with slope minus the unregularised splitting kernel
 `C_F (1 + w²) / (1 - w)`. -/
-theorem oneLoopKernel_log_add (l t w : ℝ) :
+theorem oneLoopKernel_add (l t w : ℝ) :
     oneLoopKernel c (l + t) w = oneLoopKernel c l w - t * (c.cF * ((1 + w ^ 2) / (1 - w))) := by
   simp only [oneLoopKernel_def]
   ring
@@ -213,8 +210,9 @@ theorem integral_oneLoopKernel_mul_pow_sub_one (l : ℝ) (n : ℕ) :
     simp
   have hlog : ∫ w in (0 : ℝ)..1, Real.log (1 - w) / (1 - w) * (w ^ n - 1) =
       harmonicSum [1, 1] n := by
-    rw [← plusLogOneMinus_one_pow, plusLogOneMinus_def, plusFunctional_def]
-    simp only [pow_one, one_pow]
+    have h := plusLogOneMinus_pow_eq_harmonicSum 1 n
+    rw [plusLogOneMinus_def, plusFunctional_def] at h
+    simpa using h
   have hreal : ∫ w in (0 : ℝ)..1, oneLoopKernel c l w * (w ^ n - 1) =
       -(l * ∫ w in (0 : ℝ)..1, c.cF * ((1 + w ^ 2) / (1 - w)) * (w ^ n - 1)) -
         c.cF * (4 * harmonicSum [1, 1] n + 1 - 2 / ((n + 1) * (n + 2))) := by
@@ -252,7 +250,7 @@ theorem oneLoopMatching_def (a l : ℝ) (Q : ℝ → ℂ) (ν : ℝ) :
   (rfl)
 
 /-- The matching preserves the value at zero Ioffe time, which for a quark density is the quark
-number (`ioffeTimeL_zero_apply`): the matching kernel integrates to one. -/
+number (`lightConeIoffeTimeDistributionL_zero_apply`): the matching kernel integrates to one. -/
 @[simp]
 theorem oneLoopMatching_apply_zero (a l : ℝ) (Q : ℝ → ℂ) : oneLoopMatching c a l Q 0 = Q 0 := by
   simp [oneLoopMatching_def]
@@ -265,8 +263,8 @@ theorem hasSum_oneLoopMatching (a l ν : ℝ) (f : DensitySpace 1) :
       ((1 - a * (l * gammaQQ c (n + 1) +
         c.cF * (4 * harmonicSum [1, 1] n + 1 - 2 / ((n + 1) * (n + 2))))) *
           mellinDisL (N := n + 1) (by simp) f))
-      (oneLoopMatching c a l (fun ν => ioffeTimeL ν f) ν) := by
-  have h := (hasSum_ioffeTimeL ν f).add
+      (oneLoopMatching c a l (fun ν => lightConeIoffeTimeDistributionL ν f) ν) := by
+  have h := (hasSum_lightConeIoffeTimeDistributionL ν f).add
     ((hasSum_ioffePlusConvolveL (integrableOn_oneLoopKernel_mul_one_sub c l) ν f).mul_left (a : ℂ))
   rw [ioffePlusConvolveL_apply] at h
   rw [oneLoopMatching_def]
@@ -276,19 +274,20 @@ theorem hasSum_oneLoopMatching (a l ν : ℝ) (f : DensitySpace 1) :
 
 /-- The matched distribution is affine in the logarithm, with slope `-a` times the convolution of
 `Q` with the splitting kernel. -/
-theorem oneLoopMatching_log_add (a l t ν : ℝ) (f : DensitySpace 1) :
-    oneLoopMatching c a (l + t) (fun ν => ioffeTimeL ν f) ν =
-      oneLoopMatching c a l (fun ν => ioffeTimeL ν f) ν -
+theorem oneLoopMatching_add (a l t ν : ℝ) (f : DensitySpace 1) :
+    oneLoopMatching c a (l + t) (fun ν => lightConeIoffeTimeDistributionL ν f) ν =
+      oneLoopMatching c a l (fun ν => lightConeIoffeTimeDistributionL ν f) ν -
         a * t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
-          (fun ν => ioffeTimeL ν f) ν := by
+          (fun ν => lightConeIoffeTimeDistributionL ν f) ν := by
   have hK := intervalIntegrable_ioffePlusConvolve_integrand
     (integrableOn_oneLoopKernel_mul_one_sub c l) ν f
   have hP := intervalIntegrable_ioffePlusConvolve_integrand (integrableOn_pqq_mul_one_sub c) ν f
-  have h : ioffePlusConvolve (oneLoopKernel c (l + t)) (fun ν => ioffeTimeL ν f) ν =
-      ioffePlusConvolve (oneLoopKernel c l) (fun ν => ioffeTimeL ν f) ν -
+  have h : ioffePlusConvolve (oneLoopKernel c (l + t))
+      (fun ν => lightConeIoffeTimeDistributionL ν f) ν =
+      ioffePlusConvolve (oneLoopKernel c l) (fun ν => lightConeIoffeTimeDistributionL ν f) ν -
         t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
-          (fun ν => ioffeTimeL ν f) ν := by
-    rw [funext (oneLoopKernel_log_add c l t), ioffePlusConvolve_sub_left hK
+          (fun ν => lightConeIoffeTimeDistributionL ν f) ν := by
+    rw [funext (oneLoopKernel_add c l t), ioffePlusConvolve_sub_left hK
       (by simpa only [Complex.ofReal_mul, mul_assoc] using hP.const_mul (t : ℂ)),
       ioffePlusConvolve_const_mul_left]
   rw [oneLoopMatching_def, oneLoopMatching_def, h]
@@ -298,51 +297,23 @@ theorem oneLoopMatching_log_add (a l t ν : ℝ) (f : DensitySpace 1) :
 
 variable (hc : 0 ≤ c.cF) {f h : DensitySpace 1}
 
-/-- The generator of the leading-order non-singlet evolution acts in Ioffe time as convolution with
-`[C_F (1 + w²) / (1 - w)]₊`, on its whole domain. Pairs `(f, h)` in its graph, that is
-`h = P_qq ⊗ f`, are supplied by `toDensitySpace_mem_graph_generator_nonSingletSemigroup` and, for
-densities `x ^ (-α) g x` with `g` Lipschitz and `α < 1`, by
-`toDensitySpace_mem_graph_generator_nonSingletSemigroup_of_rpow_neg_mul_lipschitzOnWith`. -/
-theorem ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup
-    (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) (ν : ℝ) :
-    ioffeTimeL ν h = ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
-      (fun ν => ioffeTimeL ν f) ν := by
-  refine ioffeTimeL_eq_ioffePlusConvolve_of_mellinDisL_eq (integrableOn_pqq_mul_one_sub c)
-    (fun n => ?_) ν
-  have hn : (1 : ℝ) ≤ ((n : ℂ) + 1).re := by simp
-  rw [mellinDisL_eq_of_mem_graph_generator_nonSingletSemigroup c hc le_rfl hfh hn,
-    integral_pqq_mul_pow_sub_one]
-
-/-- **The evolution equation in Ioffe time.** Along the leading-order non-singlet evolution of a
-density in the domain of the generator, `∂_τ Q = [C_F (1 + w²) / (1 - w)]₊ ⊗ Q`. -/
-theorem hasDerivWithinAt_ioffeTimeL_nonSingletSemigroup
-    (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) (ν : ℝ) {τ : ℝ}
-    (hτ : 0 ≤ τ) :
-    HasDerivWithinAt
-      (fun τ => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator τ f))
-      (ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
-        (fun ν => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator τ f)) ν)
-      (Ici 0) τ := by
-  rw [← ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup c hc
-    (StronglyContinuousSemigroup.realOperator_mem_graph_generator _ hfh τ)]
-  exact (ioffeTimeL ν).hasFDerivAt.comp_hasDerivWithinAt τ
-    (StronglyContinuousSemigroup.hasDerivWithinAt_realOperator_of_mem_graph _ hfh hτ)
-
 /-- **The separation dependence of the matching is the evolution of the density.** At a fixed
 density `f` in the domain of the generator, the derivative of the matched distribution in the
 logarithm of the separation is `-a` times the Ioffe-time distribution of `h = P_qq ⊗ f`. -/
 theorem hasDerivAt_oneLoopMatching
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) (a l ν : ℝ) :
-    HasDerivAt (fun l => oneLoopMatching c a l (fun ν => ioffeTimeL ν f) ν)
-      (-(a * ioffeTimeL ν h)) l := by
-  have hl (l' : ℝ) : oneLoopMatching c a l' (fun ν => ioffeTimeL ν f) ν =
-      oneLoopMatching c a 0 (fun ν => ioffeTimeL ν f) ν - l' * (a * ioffeTimeL ν h) := by
-    rw [ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup c hc hfh,
-      ← zero_add l', oneLoopMatching_log_add, zero_add]
+    HasDerivAt (fun l => oneLoopMatching c a l (fun ν => lightConeIoffeTimeDistributionL ν f) ν)
+      (-(a * lightConeIoffeTimeDistributionL ν h)) l := by
+  have hl (l' : ℝ) : oneLoopMatching c a l' (fun ν => lightConeIoffeTimeDistributionL ν f) ν =
+      oneLoopMatching c a 0 (fun ν => lightConeIoffeTimeDistributionL ν f) ν -
+        l' * (a * lightConeIoffeTimeDistributionL ν h) := by
+    rw [lightConeIoffeTimeDistributionL_of_mem_graph_generator_nonSingletSemigroup c hc hfh,
+      ← zero_add l', oneLoopMatching_add, zero_add]
     ring
   rw [funext hl]
-  simpa using ((Complex.ofRealCLM.hasDerivAt (x := l)).mul_const (a * ioffeTimeL ν h)).const_sub
-    (oneLoopMatching c a 0 (fun ν => ioffeTimeL ν f) ν)
+  simpa using ((Complex.ofRealCLM.hasDerivAt (x := l)).mul_const
+    (a * lightConeIoffeTimeDistributionL ν h)).const_sub
+      (oneLoopMatching c a 0 (fun ν => lightConeIoffeTimeDistributionL ν f) ν)
 
 /-- **Consistency of the matching with evolution.** Raise the scale `μ²` by the factor `e ^ t` at a
 fixed separation and coupling: the logarithm becomes `l + t`, and the density evolves by the time
@@ -354,9 +325,11 @@ theorem hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup
     (l ν : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     HasDerivWithinAt
       (fun t => oneLoopMatching c a (l + t)
-        (fun ν => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) f)) ν)
+        (fun ν => lightConeIoffeTimeDistributionL ν
+          ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) f)) ν)
       (a ^ 2 * ioffePlusConvolve (oneLoopKernel c (l + t))
-        (fun ν => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) h)) ν)
+        (fun ν => lightConeIoffeTimeDistributionL ν
+          ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) h)) ν)
       (Ici 0) t := by
   set S := (nonSingletSemigroup c hc le_rfl).toStronglyContinuousSemigroup with hS
   have hK := integrableOn_oneLoopKernel_mul_one_sub c l
@@ -364,23 +337,23 @@ theorem hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup
   have hu : HasDerivWithinAt (fun t => S.realOperator (a * t) f) (a • S.realOperator (a * t) h)
       (Ici 0) t :=
     HasDerivWithinAt.scomp (h := fun t => a * t) t
-      (S.hasDerivWithinAt_realOperator_of_mem_graph hfh (mul_nonneg ha ht))
+      (S.hasDerivWithinAt_realOperator_of_mem_graph_generator hfh (mul_nonneg ha ht))
       (by simpa using (hasDerivWithinAt_id t (Ici 0)).const_mul a)
       (fun _ hx => mul_nonneg ha hx)
-  have hgen := ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup c hc
+  have hgen := lightConeIoffeTimeDistributionL_of_mem_graph_generator_nonSingletSemigroup c hc
     (S.realOperator_mem_graph_generator hfh (a * t)) ν
   have hd (Λ : DensitySpace 1 →L[ℝ] ℂ) := Λ.hasFDerivAt.comp_hasDerivWithinAt t hu
   have ht' : HasDerivWithinAt (fun t : ℝ => (t : ℂ)) 1 (Ici 0) t :=
     (Complex.ofRealCLM.hasDerivAt (x := t)).hasDerivWithinAt
-  have hmain := (hd (ioffeTimeL ν)).add (((hd (ioffePlusConvolveL hK ν)).sub
+  have hmain := (hd (lightConeIoffeTimeDistributionL ν)).add (((hd (ioffePlusConvolveL hK ν)).sub
     (ht'.mul (hd (ioffePlusConvolveL hP ν)))).const_mul (a : ℂ))
   convert hmain using 1
   · funext t
-    rw [oneLoopMatching_log_add, oneLoopMatching_def]
+    rw [oneLoopMatching_add, oneLoopMatching_def]
     simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.comp_apply,
       ioffePlusConvolveL_apply]
     ring
-  · have hadd := oneLoopMatching_log_add c 1 l t ν (S.realOperator (a * t) h)
+  · have hadd := oneLoopMatching_add c 1 l t ν (S.realOperator (a * t) h)
     simp only [oneLoopMatching_def, Complex.ofReal_one, one_mul] at hadd
     simp only [Function.comp_apply, ioffePlusConvolveL_apply, map_smul, Complex.real_smul, ← hgen]
     linear_combination (a : ℂ) ^ 2 * hadd
@@ -391,13 +364,14 @@ theorem norm_oneLoopMatching_nonSingletSemigroup_sub_le
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) {a : ℝ} (ha : 0 ≤ a)
     (l ν : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     ‖oneLoopMatching c a (l + t)
-        (fun ν => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) f)) ν -
-      oneLoopMatching c a l (fun ν => ioffeTimeL ν f) ν‖ ≤
+        (fun ν => lightConeIoffeTimeDistributionL ν
+          ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) f)) ν -
+      oneLoopMatching c a l (fun ν => lightConeIoffeTimeDistributionL ν f) ν‖ ≤
         a ^ 2 * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * |ν| * ‖h‖ * t := by
   set S := nonSingletSemigroup c hc le_rfl
   have hbound (t' : ℝ) (ht' : t' ∈ Ico 0 t) :
       ‖(a : ℂ) ^ 2 * ioffePlusConvolve (oneLoopKernel c (l + t'))
-        (fun ν => ioffeTimeL ν (S.realOperator (a * t') h)) ν‖ ≤
+        (fun ν => lightConeIoffeTimeDistributionL ν (S.realOperator (a * t') h)) ν‖ ≤
           a ^ 2 * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * |ν| * ‖h‖ := by
     have hS : ‖S.realOperator (a * t') h‖ ≤ ‖h‖ := by
       simpa using (S.realOperator (a * t')).le_of_opNorm_le (S.contracting_real (a * t')) h
@@ -430,9 +404,9 @@ affine function of `|matchingLog s μ2₀| + L`. -/
 theorem norm_oneLoopMatching_matchingLog_sub_le
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) {a : ℝ} (ha : 0 ≤ a)
     (s : Iio (0 : ℝ)) (ν : ℝ) {μ2₀ μ2 : ℝ} (hμ₀ : 0 < μ2₀) (hμ : μ2₀ ≤ μ2) :
-    ‖oneLoopMatching c a (matchingLog s μ2) (fun ν => ioffeTimeL ν
+    ‖oneLoopMatching c a (matchingLog s μ2) (fun ν => lightConeIoffeTimeDistributionL ν
           ((nonSingletSemigroup c hc le_rfl).realOperator (a * Real.log (μ2 / μ2₀)) f)) ν -
-      oneLoopMatching c a (matchingLog s μ2₀) (fun ν => ioffeTimeL ν f) ν‖ ≤
+      oneLoopMatching c a (matchingLog s μ2₀) (fun ν => lightConeIoffeTimeDistributionL ν f) ν‖ ≤
         a ^ 2 * (c.cF * (4 / 3 * (|matchingLog s μ2₀| + Real.log (μ2 / μ2₀)) + 14 / 3)) *
           |ν| * ‖h‖ * Real.log (μ2 / μ2₀) := by
   have hlog : matchingLog s μ2 = matchingLog s μ2₀ + Real.log (μ2 / μ2₀) := by

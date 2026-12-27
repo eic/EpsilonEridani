@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Convolution.DensitySpace
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import EpsilonEridani.QFT.Lattice.Ioffe.LightCone
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurableExtensions
 
 /-!
@@ -32,24 +33,26 @@ distribution and its convolution at a fixed `ν` are bounded functionals.
 
 ## Main definitions
 
-* `ioffeTimeL ν`: the Ioffe-time distribution at `ν` as a bounded functional of the density.
+* `lightConeIoffeTimeDistributionL ν`: the Ioffe-time distribution at `ν` as a bounded functional of
+  the density.
 * `ioffePlusConvolve K Q ν`: the convolution `∫₀¹ K w (Q (w ν) - Q ν) dw`.
 * `ioffePlusConvolveL hK ν`: the convolution of the Ioffe-time distribution of a density, as a
   bounded functional of the density.
 
 ## Main results
 
-* `ioffeTimeL_zero_apply`: `Q 0 = M[f](1)`.
-* `norm_ioffeTimeL_sub_le`: `‖Q ν - Q ν'‖ ≤ |ν - ν'| ‖f‖`.
+* `lightConeIoffeTimeDistributionL_zero_apply`: `Q 0 = M[f](1)`.
+* `ext_lightConeIoffeTimeDistributionL`: a density is determined by its Ioffe-time distribution.
+* `norm_lightConeIoffeTimeDistributionL_sub_le`: `‖Q ν - Q ν'‖ ≤ |ν - ν'| ‖f‖`.
 * `ioffePlusConvolve_const_mul_left`, `ioffePlusConvolve_const_mul_right`,
   `ioffePlusConvolve_add_left`, `ioffePlusConvolve_sub_left`, `ioffePlusConvolve_add_right`: the
   convolution is linear in the kernel and in `Q`, additivity holding when the integrals converge.
-* `hasSum_ioffeTimeL`, `hasSum_ioffePlusConvolveL`: the expansions of `Q ν` and of its convolution
-  in the Mellin moments of the density.
+* `hasSum_lightConeIoffeTimeDistributionL`, `hasSum_ioffePlusConvolveL`: the expansions of `Q ν` and
+  of its convolution in the Mellin moments of the density.
 * `norm_ioffePlusConvolveL_le`: the convolution is at most `|ν| ‖f‖ ∫₀¹ |K w| (1 - w) dw`.
-* `ioffeTimeL_eq_ioffePlusConvolve_of_mellinDisL_eq`: if `M[h](n + 1) = κₙ M[f](n + 1)` for every
-  `n`, with `κₙ` the moments of `[K]₊`, then the Ioffe-time distribution of `h` is the convolution
-  of that of `f`.
+* `lightConeIoffeTimeDistributionL_eq_ioffePlusConvolve_of_mellinDisL_eq`: if
+  `M[h](n + 1) = κₙ M[f](n + 1)` for every `n`, with `κₙ` the moments of `[K]₊`, then the Ioffe-time
+  distribution of `h` is the convolution of that of `f`.
 * `lightConeIoffeTimeDistribution_convolve_plusFunctional`: the Ioffe-time distribution of
   `[K]₊ ⊗ f` is the convolution of that of `f`.
 
@@ -87,7 +90,7 @@ private theorem indicator_ae_eq (h : f =ᵐ[volume.restrict (Ioc 0 1)] g) :
 
 /-- The light-cone Ioffe-time distribution `∫₀¹ exp (i ν x) f x dx` at the Ioffe time `ν`, as a
 bounded real-linear functional of the density `f` on `(0, 1]`. -/
-def ioffeTimeL (ν : ℝ) : DensitySpace 1 →L[ℝ] ℂ :=
+def lightConeIoffeTimeDistributionL (ν : ℝ) : DensitySpace 1 →L[ℝ] ℂ :=
   LinearMap.mkContinuous
     { toFun := fun f => lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f) ν
       map_add' := fun f g => by
@@ -106,29 +109,41 @@ def ioffeTimeL (ν : ℝ) : DensitySpace 1 →L[ℝ] ℂ :=
       simp only [norm_indicator_eq_indicator_norm, integral_indicator measurableSet_Ioc,
         f.norm_eq, sub_self, Real.rpow_zero, one_mul, Real.norm_eq_abs]
 
-/-- The functional `ioffeTimeL ν` is the Ioffe-time distribution of the representative `⇑f`,
-extended by zero outside `(0, 1]`. For an arbitrary convergent density see
-`ioffeTimeL_toDensitySpace`. -/
-theorem ioffeTimeL_apply (ν : ℝ) (f : DensitySpace 1) :
-    ioffeTimeL ν f = lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f) ν :=
+/-- The functional `lightConeIoffeTimeDistributionL ν` is the Ioffe-time distribution of the
+representative `⇑f`, extended by zero outside `(0, 1]`. For an arbitrary convergent density see
+`lightConeIoffeTimeDistributionL_toDensitySpace`. -/
+theorem lightConeIoffeTimeDistributionL_apply (ν : ℝ) (f : DensitySpace 1) :
+    lightConeIoffeTimeDistributionL ν f =
+      lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f) ν :=
   (rfl)
 
-/-- The functional `ioffeTimeL ν` on the class of `f` is the Ioffe-time distribution of `f`,
-restricted to `(0, 1]`. -/
+/-- The functional `lightConeIoffeTimeDistributionL ν` on the class of `f` is the Ioffe-time
+distribution of `f`, restricted to `(0, 1]`. -/
 @[simp]
-theorem ioffeTimeL_toDensitySpace (ν : ℝ) (hf : MellinDisConvergent f (1 : ℝ)) :
-    ioffeTimeL ν hf.toDensitySpace = lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f) ν := by
-  rw [ioffeTimeL_apply,
+theorem lightConeIoffeTimeDistributionL_toDensitySpace (ν : ℝ)
+    (hf : MellinDisConvergent f (1 : ℝ)) :
+    lightConeIoffeTimeDistributionL ν hf.toDensitySpace =
+      lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f) ν := by
+  rw [lightConeIoffeTimeDistributionL_apply,
     lightConeIoffeTimeDistribution_congr_ae (indicator_ae_eq hf.coeFn_toDensitySpace)]
 
-/-- The functional `ioffeTimeL ν` has norm at most `1`. -/
-theorem norm_ioffeTimeL_le (ν : ℝ) : ‖ioffeTimeL ν‖ ≤ 1 :=
+/-- The functional `lightConeIoffeTimeDistributionL ν` has norm at most `1`. -/
+theorem norm_lightConeIoffeTimeDistributionL_le (ν : ℝ) : ‖lightConeIoffeTimeDistributionL ν‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
+/-- An element of `DensitySpace 1` is determined by its Ioffe-time distribution. -/
+theorem ext_lightConeIoffeTimeDistributionL {f g : DensitySpace 1}
+    (h : ∀ ν, lightConeIoffeTimeDistributionL ν f = lightConeIoffeTimeDistributionL ν g) :
+    f = g := by
+  have hfg := (lightConeIoffeTimeDistribution_eq_iff (integrable_indicator_coeFn f)
+    (integrable_indicator_coeFn g)).1 (funext h)
+  exact Lp.ext (ae_momentMeasure 1 ▸ (ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).2 hfg)
+
 /-- The physical Fourier integral over the momentum-fraction interval. -/
-theorem ioffeTimeL_eq_integral (ν : ℝ) (f : DensitySpace 1) :
-    ioffeTimeL ν f = ∫ x in Ioc (0 : ℝ) 1, Complex.exp (↑(ν * x) * I) * (f x : ℂ) := by
-  rw [ioffeTimeL_apply, lightConeIoffeTimeDistribution_eq_integral,
+theorem lightConeIoffeTimeDistributionL_eq_integral (ν : ℝ) (f : DensitySpace 1) :
+    lightConeIoffeTimeDistributionL ν f =
+      ∫ x in Ioc (0 : ℝ) 1, Complex.exp (↑(ν * x) * I) * (f x : ℂ) := by
+  rw [lightConeIoffeTimeDistributionL_apply, lightConeIoffeTimeDistribution_eq_integral,
     ← integral_indicator measurableSet_Ioc]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
   by_cases hx : x ∈ Ioc (0 : ℝ) 1 <;> simp [hx]
@@ -136,20 +151,22 @@ theorem ioffeTimeL_eq_integral (ν : ℝ) (f : DensitySpace 1) :
 /-- At zero Ioffe time the distribution is the first Mellin moment `∫₀¹ f x dx` of the density,
 for a quark density the quark number. -/
 @[simp]
-theorem ioffeTimeL_zero_apply (f : DensitySpace 1) :
-    ioffeTimeL 0 f = mellinDisL (N := 1) (by simp) f := by
-  simp [ioffeTimeL_eq_integral, mellinDisL_apply, mellinDis_def]
+theorem lightConeIoffeTimeDistributionL_zero_apply (f : DensitySpace 1) :
+    lightConeIoffeTimeDistributionL 0 f = mellinDisL (N := 1) (by simp) f := by
+  simp [lightConeIoffeTimeDistributionL_eq_integral, mellinDisL_apply, mellinDis_def]
 
 /-- The Ioffe-time distribution of a density is continuous in Ioffe time. -/
 @[fun_prop]
-theorem continuous_ioffeTimeL_apply (f : DensitySpace 1) : Continuous fun ν => ioffeTimeL ν f := by
-  simp only [ioffeTimeL_apply]
+theorem continuous_lightConeIoffeTimeDistributionL_apply (f : DensitySpace 1) :
+    Continuous fun ν => lightConeIoffeTimeDistributionL ν f := by
+  simp only [lightConeIoffeTimeDistributionL_apply]
   fun_prop
 
 /-- The Ioffe-time distribution of a density on `(0, 1]` is Lipschitz in Ioffe time, with the
 norm of the density as constant, since `|x| ≤ 1` there. -/
-theorem norm_ioffeTimeL_sub_le (ν ν' : ℝ) (f : DensitySpace 1) :
-    ‖ioffeTimeL ν f - ioffeTimeL ν' f‖ ≤ |ν - ν'| * ‖f‖ := by
+theorem norm_lightConeIoffeTimeDistributionL_sub_le (ν ν' : ℝ) (f : DensitySpace 1) :
+    ‖lightConeIoffeTimeDistributionL ν f - lightConeIoffeTimeDistributionL ν' f‖ ≤
+      |ν - ν'| * ‖f‖ := by
   have hf := (integrable_indicator_coeFn f).norm
   have hle (x : ℝ) : ‖x‖ * ‖(Ioc 0 1).indicator f x‖ ≤ ‖(Ioc 0 1).indicator f x‖ := by
     by_cases hx : x ∈ Ioc (0 : ℝ) 1
@@ -158,7 +175,7 @@ theorem norm_ioffeTimeL_sub_le (ν ν' : ℝ) (f : DensitySpace 1) :
   have hq : Integrable fun x => ‖x‖ * ‖(Ioc 0 1).indicator f x‖ :=
     hf.mono' (continuous_norm.aestronglyMeasurable.mul hf.aestronglyMeasurable)
       (Filter.Eventually.of_forall fun x => by simpa using hle x)
-  rw [ioffeTimeL_apply, ioffeTimeL_apply]
+  rw [lightConeIoffeTimeDistributionL_apply, lightConeIoffeTimeDistributionL_apply]
   refine (norm_lightConeIoffeTimeDistribution_sub_le hq ν ν').trans
     (mul_le_mul_of_nonneg_left ((integral_mono hq hf hle).trans_eq ?_) (abs_nonneg _))
   simp only [f.norm_eq_integral_norm, norm_indicator_eq_indicator_norm,
@@ -167,9 +184,9 @@ theorem norm_ioffeTimeL_sub_le (ν ν' : ℝ) (f : DensitySpace 1) :
 /-- **The expansion in local operators.** The Ioffe-time distribution is the sum of its Taylor
 series at `ν = 0`, `Q ν = ∑ₙ (i ν) ^ n / n! M[f](n + 1)`, whose coefficients are the Mellin moments
 of the density. -/
-theorem hasSum_ioffeTimeL (ν : ℝ) (f : DensitySpace 1) :
+theorem hasSum_lightConeIoffeTimeDistributionL (ν : ℝ) (f : DensitySpace 1) :
     HasSum (fun n : ℕ => (ν * I) ^ n / n ! * mellinDisL (N := n + 1) (by simp) f)
-      (ioffeTimeL ν f) := by
+      (lightConeIoffeTimeDistributionL ν f) := by
   have hb (n : ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
       ‖(↑(ν * x) * I) ^ n / (n ! : ℂ)‖ ≤ |ν| ^ n / n ! := by
     have hx0 := hx.1
@@ -197,7 +214,7 @@ theorem hasSum_ioffeTimeL (ν : ℝ) (f : DensitySpace 1) :
     simp only [add_sub_cancel_right, Complex.cpow_natCast]
     push_cast
     ring
-  · rw [ioffeTimeL_eq_integral]
+  · rw [lightConeIoffeTimeDistributionL_eq_integral]
     refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
     simp only [tsum_mul_right]
     rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
@@ -227,6 +244,14 @@ theorem ioffePlusConvolve_ofReal (K q : ℝ → ℝ) (ν : ℝ) :
 @[simp]
 theorem ioffePlusConvolve_apply_zero (K : ℝ → ℝ) (Q : ℝ → ℂ) : ioffePlusConvolve K Q 0 = 0 := by
   simp [ioffePlusConvolve_def]
+
+/-- The convolution depends only on the almost-everywhere class of the kernel on `(0, 1]`. -/
+theorem ioffePlusConvolve_congr_ae_left {K' : ℝ → ℝ} (Q : ℝ → ℂ) (ν : ℝ)
+    (h : K =ᵐ[volume.restrict (Ioc 0 1)] K') :
+    ioffePlusConvolve K Q ν = ioffePlusConvolve K' Q ν := by
+  refine intervalIntegral.integral_congr_ae_restrict ?_
+  rw [uIoc_of_le zero_le_one]
+  exact h.mono fun w hw => by simp [hw]
 
 /-- Scaling the kernel scales the convolution, with no integrability hypothesis. -/
 @[simp]
@@ -278,12 +303,14 @@ end Additivity
 
 private theorem norm_ioffePlusConvolve_integrand_le (ν : ℝ) (f : DensitySpace 1) {w : ℝ}
     (hw : w ∈ Ioc (0 : ℝ) 1) :
-    ‖(K w : ℂ) * (ioffeTimeL (w * ν) f - ioffeTimeL ν f)‖ ≤ |ν| * ‖f‖ * ‖K w * (1 - w)‖ := by
+    ‖(K w : ℂ) *
+      (lightConeIoffeTimeDistributionL (w * ν) f - lightConeIoffeTimeDistributionL ν f)‖ ≤
+        |ν| * ‖f‖ * ‖K w * (1 - w)‖ := by
   have h1w : 0 ≤ 1 - w := sub_nonneg.2 hw.2
-  have h := norm_ioffeTimeL_sub_le (w * ν) ν f
+  have h := norm_lightConeIoffeTimeDistributionL_sub_le (w * ν) ν f
   rw [show w * ν - ν = -((1 - w) * ν) by ring, abs_neg, abs_mul, abs_of_nonneg h1w] at h
   rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_of_nonneg h1w]
-  calc ‖K w‖ * ‖ioffeTimeL (w * ν) f - ioffeTimeL ν f‖
+  calc ‖K w‖ * ‖lightConeIoffeTimeDistributionL (w * ν) f - lightConeIoffeTimeDistributionL ν f‖
       ≤ ‖K w‖ * ((1 - w) * |ν| * ‖f‖) := by gcongr
     _ = _ := by ring
 
@@ -291,13 +318,14 @@ private theorem norm_ioffePlusConvolve_integrand_le (ν : ℝ) (f : DensitySpace
 `K w (1 - w)` is integrable, even if `K` is not. -/
 theorem intervalIntegrable_ioffePlusConvolve_integrand
     (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1)) (ν : ℝ) (f : DensitySpace 1) :
-    IntervalIntegrable (fun w => (K w : ℂ) * (ioffeTimeL (w * ν) f - ioffeTimeL ν f))
-      volume 0 1 := by
+    IntervalIntegrable (fun w => (K w : ℂ) *
+      (lightConeIoffeTimeDistributionL (w * ν) f - lightConeIoffeTimeDistributionL ν f))
+        volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
   have hKm : AEStronglyMeasurable K (volume.restrict (Ioc 0 1)) :=
     hK.aestronglyMeasurable.of_mul_const_sub
-  have hQ : Continuous fun w : ℝ => ioffeTimeL (w * ν) f :=
-    (continuous_ioffeTimeL_apply f).comp (continuous_mul_const ν)
+  have hQ : Continuous fun w : ℝ => lightConeIoffeTimeDistributionL (w * ν) f :=
+    (continuous_lightConeIoffeTimeDistributionL_apply f).comp (continuous_mul_const ν)
   refine (hK.norm.const_mul (|ν| * ‖f‖)).mono'
     ((Complex.continuous_ofReal.comp_aestronglyMeasurable hKm).mul
       (hQ.sub continuous_const).aestronglyMeasurable) ?_
@@ -309,7 +337,7 @@ at the Ioffe time `ν`, as a bounded real-linear functional of the density. -/
 def ioffePlusConvolveL (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1)) (ν : ℝ) :
     DensitySpace 1 →L[ℝ] ℂ :=
   LinearMap.mkContinuous
-    { toFun := fun f => ioffePlusConvolve K (fun ν => ioffeTimeL ν f) ν
+    { toFun := fun f => ioffePlusConvolve K (fun ν => lightConeIoffeTimeDistributionL ν f) ν
       map_add' := fun f g => by
         simp only [map_add]
         exact ioffePlusConvolve_add_right (intervalIntegrable_ioffePlusConvolve_integrand hK ν f)
@@ -332,7 +360,8 @@ variable (hK : IntegrableOn (fun w => K w * (1 - w)) (Ioc 0 1))
 
 /-- The functional `ioffePlusConvolveL hK ν` is the convolution of the Ioffe-time distribution. -/
 theorem ioffePlusConvolveL_apply (ν : ℝ) (f : DensitySpace 1) :
-    ioffePlusConvolveL hK ν f = ioffePlusConvolve K (fun ν => ioffeTimeL ν f) ν :=
+    ioffePlusConvolveL hK ν f =
+      ioffePlusConvolve K (fun ν => lightConeIoffeTimeDistributionL ν f) ν :=
   (rfl)
 
 /-- The convolution at `ν` has norm at most `|ν| ∫₀¹ |K w| (1 - w) dw`. -/
@@ -343,7 +372,8 @@ theorem norm_ioffePlusConvolveL_le (ν : ℝ) :
       mul_nonneg (abs_nonneg _) (sub_nonneg.2 hw.2)) _
 
 /-- **The convolution multiplies the local-operator expansion by the moments of the kernel**: the
-`n`-th term of `hasSum_ioffeTimeL` acquires the factor `∫₀¹ K w (w ^ n - 1) dw`. -/
+`n`-th term of `hasSum_lightConeIoffeTimeDistributionL` acquires the factor
+`∫₀¹ K w (w ^ n - 1) dw`. -/
 theorem hasSum_ioffePlusConvolveL (ν : ℝ) (f : DensitySpace 1) :
     HasSum (fun n : ℕ => (ν * I) ^ n / n ! *
       ((∫ w in (0 : ℝ)..1, (K w : ℂ) * ((w : ℂ) ^ n - 1)) * mellinDisL (N := n + 1) (by simp) f))
@@ -385,7 +415,8 @@ theorem hasSum_ioffePlusConvolveL (ν : ℝ) (f : DensitySpace 1) :
   · rw [ioffePlusConvolveL_apply, ioffePlusConvolve_def,
       intervalIntegral.integral_of_le zero_le_one]
     refine setIntegral_congr_fun measurableSet_Ioc fun w _ => ?_
-    have h := ((hasSum_ioffeTimeL (w * ν) f).sub (hasSum_ioffeTimeL ν f)).mul_left (K w : ℂ)
+    have h := ((hasSum_lightConeIoffeTimeDistributionL (w * ν) f).sub
+      (hasSum_lightConeIoffeTimeDistributionL ν f)).mul_left (K w : ℂ)
     refine h.tsum_eq.symm.trans (tsum_congr fun n => ?_)
     simp only [F, M]
     push_cast
@@ -396,12 +427,15 @@ include hK
 /-- **From moments to Ioffe time.** If the Mellin moments of two densities are related by the
 moments of the plus distribution, `M[h](n + 1) = (∫₀¹ K w (w ^ n - 1) dw) M[f](n + 1)` for every
 `n`, then the Ioffe-time distribution of `h` is the convolution of that of `f` with `[K]₊`. -/
-theorem ioffeTimeL_eq_ioffePlusConvolve_of_mellinDisL_eq {f h : DensitySpace 1}
+theorem lightConeIoffeTimeDistributionL_eq_ioffePlusConvolve_of_mellinDisL_eq {f h : DensitySpace 1}
     (hfh : ∀ n : ℕ, mellinDisL (N := n + 1) (by simp) h =
       (∫ w in (0 : ℝ)..1, (K w : ℂ) * ((w : ℂ) ^ n - 1)) * mellinDisL (N := n + 1) (by simp) f)
-    (ν : ℝ) : ioffeTimeL ν h = ioffePlusConvolve K (fun ν => ioffeTimeL ν f) ν := by
+    (ν : ℝ) :
+    lightConeIoffeTimeDistributionL ν h =
+      ioffePlusConvolve K (fun ν => lightConeIoffeTimeDistributionL ν f) ν := by
   rw [← ioffePlusConvolveL_apply hK]
-  exact (hasSum_ioffeTimeL ν h).unique (by simpa only [hfh] using hasSum_ioffePlusConvolveL hK ν f)
+  exact (hasSum_lightConeIoffeTimeDistributionL ν h).unique
+    (by simpa only [hfh] using hasSum_ioffePlusConvolveL hK ν f)
 
 /-- **The convolution theorem in Ioffe time.** The Ioffe-time distribution of the collinear
 convolution `[K]₊ ⊗ f` is the convolution in Ioffe time of that of `f`, when the double integral of
@@ -411,9 +445,10 @@ theorem lightConeIoffeTimeDistribution_convolve_plusFunctional
     (hint : IntegrableOn (plusConvolveIntegrand K f (1 : ℝ)) (Ioc 0 1 ×ˢ Ioc 0 1)) (ν : ℝ) :
     lightConeIoffeTimeDistribution ((Ioc 0 1).indicator (convolve (plusFunctional K) f)) ν =
       ioffePlusConvolve K (lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f)) ν := by
-  have h := ioffeTimeL_eq_ioffePlusConvolve_of_mellinDisL_eq hK (f := hf.toDensitySpace)
+  have h := lightConeIoffeTimeDistributionL_eq_ioffePlusConvolve_of_mellinDisL_eq hK
+    (f := hf.toDensitySpace)
     (h := (mellinDisConvergent_convolve_plusFunctional hint).toDensitySpace) (fun n => ?_) ν
-  · simpa only [ioffeTimeL_toDensitySpace] using h
+  · simpa only [lightConeIoffeTimeDistributionL_toDensitySpace] using h
   · have hn : ((1 : ℝ) : ℂ).re ≤ ((n : ℂ) + 1).re := by simp
     rw [mellinDisL_toDensitySpace, mellinDisL_toDensitySpace,
       mellinDis_convolve_plusFunctional (hf.of_re_le_re hn)
