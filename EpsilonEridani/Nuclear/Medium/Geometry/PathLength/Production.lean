@@ -122,12 +122,6 @@ theorem integral_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile
       (integrable_productionPointDensity ρ).aemeasurable
       (ae_of_all _ (productionPointDensity_nonneg ρ)) f
 
-/-- The law on the transverse plane with density `T_A(b) / A` is a probability measure. -/
-instance {nuc : Nucleus} (ρ : nuc.DensityProfile) : IsProbabilityMeasure
-    (volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber)) :=
-  TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
-    (ae_of_all _ ρ.thickness_div_massNumber_nonneg) ρ.integral_thickness_div_massNumber
-
 /-- The transverse position of a production point is distributed as `T_A(b) / A`: the marginal of
 the production-point law in the plane transverse to the third axis has the thickness function
 divided by the mass number as its density. -/

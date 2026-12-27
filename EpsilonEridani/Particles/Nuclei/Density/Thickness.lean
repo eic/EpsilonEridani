@@ -15,6 +15,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The nuclear thickness function
@@ -137,6 +138,12 @@ theorem integrable_thickness_div_massNumber :
 `∫ T_A(b) / A d²b = 1`. -/
 theorem integral_thickness_div_massNumber : ∫ b, ρ.thickness b / nuc.massNumber = 1 := by
   rw [integral_div, ρ.integral_thickness, div_self nuc.cast_massNumber_pos.ne']
+
+/-- The law on the transverse plane with density `T_A(b) / A` is a probability measure. -/
+instance : IsProbabilityMeasure
+    (volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber)) :=
+  TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (ae_of_all _ ρ.thickness_div_massNumber_nonneg) ρ.integral_thickness_div_massNumber
 
 /-! ### Radially decreasing profiles -/
 
