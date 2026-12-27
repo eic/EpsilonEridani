@@ -53,8 +53,9 @@ coherent cross section, tests:
 * `hardSphere_formFactor`, `hardSphere_formFactor_of_ne_zero`: the closed form for the uniform
   sphere.
 * `hardSphere_formFactor_eq_zero_iff`, `lineDeriv_hardSphere_formFactor_ne_zero_of_eq_zero`,
-  `existsUnique_hardSphere_formFactor_eq_zero`: the zeros for the uniform sphere, their simplicity
-  and their interlacing with the zeros of `sin (‖q‖ R)`.
+  `norm_mul_mem_Ioo_of_hardSphere_formFactor_eq_zero`,
+  `existsUnique_hardSphere_formFactor_eq_zero`: the zeros for the uniform sphere, their simplicity,
+  their location and their interlacing with the zeros of `sin (‖q‖ R)`.
 * `exists_isLeast_norm_hardSphere_formFactor_eq_zero`: the first diffractive minimum.
 * `gaussian_formFactor`, `gaussian_formFactor_ne_zero`: the Gaussian density has no minimum.
 
@@ -227,6 +228,15 @@ theorem lineDeriv_hardSphere_formFactor_ne_zero_of_eq_zero {R : ℝ} (hR : 0 < R
   rw [lineDeriv, funext hray, hd.ofReal_comp.deriv, Complex.ofReal_ne_zero]
   exact mul_ne_zero three_ne_zero
     (mul_ne_zero (deriv_sphericalBesselJDivPow_ne_zero_of_eq_zero h) hx0)
+
+/-- **Location of the diffractive minima of the uniform sphere**: a zero `q` of the form factor with
+`n π ≤ ‖q‖ R ≤ (n + 1) π` satisfies `n π < ‖q‖ R < n π + π / 2`. In particular no zero of the form
+factor has `‖q‖ R = n π`. -/
+theorem norm_mul_mem_Ioo_of_hardSphere_formFactor_eq_zero {R : ℝ} (hR : 0 < R) {n : ℕ} {q : Space}
+    (hq : ‖q‖ * R ∈ Icc (n * π) ((n + 1) * π)) (h : (hardSphere nuc R hR).formFactor q = 0) :
+    ‖q‖ * R ∈ Ioo (n * π) (n * π + π / 2) :=
+  mem_Ioo_of_sphericalBesselJDivPow_one_eq_zero hq
+    ((hardSphere_formFactor_eq_zero_iff_sphericalBesselJDivPow hR).1 h)
 
 variable (nuc) in
 /-- **The diffractive minima of the uniform sphere interlace the zeros of `sin (‖q‖ R)`**: for each

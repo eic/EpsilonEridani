@@ -20,7 +20,8 @@ function of order zero, `Ω₃(λ, r) = j_0(λ r) = sin (λ r) / (λ r)`.
 
 * `besselZonal_three_of_ne_zero`: `Ω₃(λ, r) = sin (λ r) / (λ r)` for a complex frequency `λ` with
   `λ r ≠ 0`.
-* `besselZonal_three`: `Ω₃(λ, r) = sinc (λ r)` for a real frequency `λ`.
+* `besselZonal_three`: `Ω₃(λ, r) = sinc (λ r)` for a real frequency `λ`, and
+  `besselZonal_three_two_pi`: its case `λ = 2π`, the frequency of Mathlib's Fourier transform.
 -/
 
 public section
@@ -45,10 +46,17 @@ theorem besselZonal_three_of_ne_zero {lam : ℂ} {r : ℝ} (h : lam * r ≠ 0) :
 
 /-- The zonal Bessel function of three-dimensional space at a real frequency is the cardinal sine:
 `Ω₃(λ, r) = sinc (λ r)`, with the value `1` at `λ r = 0` included. -/
+@[simp]
 theorem besselZonal_three (lam r : ℝ) : besselZonal 3 lam r = sinc (lam * r) := by
   rcases eq_or_ne (lam * r) 0 with h | h
   · rcases mul_eq_zero.1 h with rfl | rfl <;> simp
   · rw [besselZonal_three_of_ne_zero (by exact_mod_cast h), sinc_of_ne_zero h]
     simp
+
+/-- `Ω₃(2π, r) = sinc (2π r)`. The frequency `2π` of the Fourier transform is written `2 * (π : ℂ)`,
+the form that `simp` reaches, which is not syntactically the cast of a real number. -/
+@[simp]
+theorem besselZonal_three_two_pi (r : ℝ) : besselZonal 3 (2 * π) r = sinc (2 * π * r) := by
+  simpa using besselZonal_three (2 * π) r
 
 end EpsilonEridani

@@ -24,7 +24,10 @@ zeros interlace the positive zeros of the sine. The smallest one, `x₁ ≈ 4.49
 
 ## Main statements
 
-* `deriv_sphericalBesselJDivPow_ne_zero_of_eq_zero`: the zeros are simple, for every order.
+* `sphericalBesselJ_eq_zero_iff_of_ne_zero`: away from the origin, `j_l` and
+  `sphericalBesselJDivPow l` have the same zeros.
+* `deriv_sphericalBesselJDivPow_ne_zero_of_eq_zero` and
+  `deriv_sphericalBesselJ_ne_zero_of_eq_zero`: these zeros are simple, for every `l`.
 * `sphericalBesselJDivPow_one_eq_zero_iff`: for `l = 1` they are the solutions of `tan x = x` with
   `x ≠ 0`.
 * `sphericalBesselJDivPow_one_pos_of_abs_le_pi`: there is no zero for `|x| ≤ π`.
@@ -44,7 +47,7 @@ open Real Set
 
 namespace EpsilonEridani
 
-/-! ### Zeros of every order are simple -/
+/-! ### Zeros away from the origin are simple -/
 
 /-- `sphericalBesselJDivPow l` does not vanish at the origin, so its zeros are non-zero. -/
 theorem ne_zero_of_sphericalBesselJDivPow_eq_zero {l : ℕ} {x : ℝ}
@@ -62,17 +65,31 @@ theorem sphericalBesselJDivPow_succ_ne_zero_of_eq_zero {l : ℕ} {x : ℝ}
   refine pow_ne_zero 2 hx ?_
   simpa [sphericalBesselJ_def, h, h'] using hw.symm
 
-/-- **The zeros of the spherical Bessel functions are simple**: the derivative of
-`sphericalBesselJDivPow l` does not vanish where the function does. -/
+/-- **The zeros of `sphericalBesselJDivPow l` are simple**: its derivative does not vanish where the
+function does. These are the zeros of the spherical Bessel function `j_l` away from the origin; see
+`deriv_sphericalBesselJ_ne_zero_of_eq_zero` for `j_l` itself. -/
 theorem deriv_sphericalBesselJDivPow_ne_zero_of_eq_zero {l : ℕ} {x : ℝ}
     (h : sphericalBesselJDivPow l x = 0) : deriv (sphericalBesselJDivPow l) x ≠ 0 := by
   rw [deriv_sphericalBesselJDivPow]
   exact mul_ne_zero (neg_ne_zero.2 (ne_zero_of_sphericalBesselJDivPow_eq_zero h))
     (sphericalBesselJDivPow_succ_ne_zero_of_eq_zero h)
 
-/-! ### Order one -/
+/-- Away from the origin, the zeros of the spherical Bessel function `j_l` are the zeros of its
+even factor `sphericalBesselJDivPow l`. -/
+theorem sphericalBesselJ_eq_zero_iff_of_ne_zero {l : ℕ} {x : ℝ} (hx : x ≠ 0) :
+    sphericalBesselJ l x = 0 ↔ sphericalBesselJDivPow l x = 0 := by
+  simp [sphericalBesselJ_def, hx]
 
-/-- **The zeros of order one** are the non-zero solutions of `tan x = x`. -/
+/-- **The zeros of the spherical Bessel function `j_l` away from the origin are simple**: its
+derivative does not vanish at a zero `x ≠ 0`. At the origin `j_l` has a zero of multiplicity `l`. -/
+theorem deriv_sphericalBesselJ_ne_zero_of_eq_zero {l : ℕ} {x : ℝ} (hx : x ≠ 0)
+    (h : sphericalBesselJ l x = 0) : deriv (sphericalBesselJ l) x ≠ 0 := by
+  rw [sphericalBesselJ_eq_zero_iff_of_ne_zero hx] at h
+  simp [deriv_sphericalBesselJ, h, hx, sphericalBesselJDivPow_succ_ne_zero_of_eq_zero h]
+
+/-! ### The zeros for `l = 1` -/
+
+/-- **The zeros of `sphericalBesselJDivPow 1`** are the non-zero solutions of `tan x = x`. -/
 theorem sphericalBesselJDivPow_one_eq_zero_iff {x : ℝ} :
     sphericalBesselJDivPow 1 x = 0 ↔ x ≠ 0 ∧ tan x = x := by
   rcases eq_or_ne x 0 with rfl | hx
@@ -122,8 +139,9 @@ theorem sphericalBesselJDivPow_one_pos_of_abs_le_pi {x : ℝ} (hx : |x| ≤ π) 
     rw [sphericalBesselJDivPow_one_of_ne_zero h0.ne']
     positivity
 
-/-- **Location of the zeros of order one**: a zero in `[n π, (n + 1) π]` lies in the open first half
-`(n π, n π + π / 2)`. In particular no zero of the sine is a zero of order one. -/
+/-- **Location of the zeros of `sphericalBesselJDivPow 1`**: a zero in `[n π, (n + 1) π]` lies in
+the open first half `(n π, n π + π / 2)`. In particular `sphericalBesselJDivPow 1` does not vanish
+at `n π`. -/
 theorem mem_Ioo_of_sphericalBesselJDivPow_one_eq_zero {n : ℕ} {x : ℝ}
     (hx : x ∈ Icc (n * π) ((n + 1) * π)) (h : sphericalBesselJDivPow 1 x = 0) :
     x ∈ Ioo (n * π) (n * π + π / 2) := by
@@ -142,8 +160,8 @@ theorem mem_Ioo_of_sphericalBesselJDivPow_one_eq_zero {n : ℕ} {x : ℝ}
     simp [h]
   exact ⟨by linarith [hy.1.lt_of_ne' hy0], by linarith⟩
 
-/-- **The zeros of order one interlace the zeros of the sine**: for `n ≥ 1` there is exactly one
-between the consecutive zeros `n π` and `(n + 1) π` of the sine. -/
+/-- **The positive zeros of `sphericalBesselJDivPow 1` interlace those of the sine**: for `n ≥ 1`
+there is exactly one between the consecutive zeros `n π` and `(n + 1) π` of the sine. -/
 theorem existsUnique_sphericalBesselJDivPow_one_eq_zero {n : ℕ} (hn : n ≠ 0) :
     ∃! x, x ∈ Icc (n * π) ((n + 1) * π) ∧ sphericalBesselJDivPow 1 x = 0 := by
   have hc : (0 : ℝ) < n * π := by positivity
@@ -160,7 +178,7 @@ theorem existsUnique_sphericalBesselJDivPow_one_eq_zero {n : ℕ} (hn : n ≠ 0)
   have hyπ : y ∈ Icc 0 π := ⟨hy.1.le, by linarith [hy.2, pi_pos]⟩
   rw [hmono.injOn hz hyπ (((hzero hz.1).1 hx0).trans hy0.symm)]
 
-/-- **The first zero of order one**: the zeros of `sphericalBesselJDivPow 1` on the positive
+/-- **The first positive zero of `sphericalBesselJDivPow 1`**: its zeros on the positive
 half-line have a least element, and it lies in `(π, 3 π / 2)`. -/
 theorem exists_isLeast_sphericalBesselJDivPow_one_eq_zero :
     ∃ x₁ ∈ Ioo π (3 * π / 2), IsLeast {x | 0 < x ∧ sphericalBesselJDivPow 1 x = 0} x₁ := by

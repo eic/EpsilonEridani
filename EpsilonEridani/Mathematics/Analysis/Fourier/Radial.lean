@@ -45,8 +45,6 @@ theorem fourier_radial_of_finrank_eq_three (hE : Module.finrank ℝ E = 3) {φ :
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by simp [hE])
   rw [fourier_radial_eq_integral_besselZonal φ (by simpa [hE] using hφ), ← measureReal_def,
     InnerProductSpace.volume_toSphere_real_univ_of_finrank_eq_three hE, hE]
-  have hzonal (r : ℝ) : besselZonal 3 (2 * π) (‖ξ‖ * r) = sinc (2 * π * ‖ξ‖ * r) := by
-    simpa [mul_assoc] using besselZonal_three (2 * π) (‖ξ‖ * r)
-  simp [hzonal]
+  simp [mul_assoc]
 
 end EpsilonEridani
