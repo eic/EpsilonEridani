@@ -555,6 +555,15 @@ theorem sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero :
   rw [← Real.sqrt_div (by norm_num)]
   norm_num [gegenbauerThreeHalvesNormSq_def]
 
+/-- The zeroth normalized Gegenbauer basis vector on the unit interval is `√6` almost
+everywhere. -/
+theorem coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis_zero :
+    ⇑(gegenbauerThreeHalvesUnitIntervalHilbertBasis 𝕜 0)
+      =ᵐ[gegenbauerThreeHalvesUnitIntervalMeasure] fun _ => (Real.sqrt 6 : 𝕜) := by
+  simpa only [normalizedGegenbauerThreeHalves_def, gegenbauerThreeHalves_zero, Polynomial.eval_one,
+    mul_one_div, sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero, RCLike.algebraMap_eq_ofReal]
+    using coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis (𝕜 := 𝕜) 0
+
 /-- The `n`-th coordinate of `f` under the Hilbert basis on the unit interval is a positive multiple
 (`sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_pos`) of its unnormalised Gegenbauer moment
 `∫₀¹ C_n^{(3/2)}(2u - 1) f(u) u (1 - u) du`. -/

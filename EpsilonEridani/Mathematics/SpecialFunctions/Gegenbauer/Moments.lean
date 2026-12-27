@@ -111,22 +111,27 @@ open scoped Nat
 section
 
 local notation "μ" => gegenbauerThreeHalvesUnitIntervalMeasure
-local notation "B" => gegenbauerThreeHalvesUnitIntervalHilbertBasis ℝ
 
-/-- The weighted integral of a real `L²` function is its zeroth Gegenbauer coordinate
-divided by `√6`. -/
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The weighted integral of an `L²` function is its zeroth Gegenbauer coordinate divided
+by `√6`. -/
 theorem integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero
-    (f : Lp ℝ 2 μ) : ∫ u, f u ∂μ = (Real.sqrt 6)⁻¹ * (B).repr f 0 := by
+    (f : Lp 𝕜 2 μ) :
+    ∫ u, f u ∂μ =
+      (Real.sqrt 6 : 𝕜)⁻¹ * (gegenbauerThreeHalvesUnitIntervalHilbertBasis 𝕜).repr f 0 := by
+  have hsqrt : (Real.sqrt 6 : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (by positivity)
   rw [gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_integral]
-  simp only [Algebra.algebraMap_self_apply, sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero,
-    gegenbauerThreeHalves_zero, eval_one, one_mul, ← mul_assoc,
-    inv_mul_cancel₀ (by positivity : Real.sqrt 6 ≠ 0)]
+  simp only [sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero, gegenbauerThreeHalves_zero,
+    eval_one, map_one, one_mul, RCLike.algebraMap_eq_ofReal, ← mul_assoc,
+    inv_mul_cancel₀ hsqrt]
 
 /-- The normalized shifted Gegenbauer modes of positive degree have zero weighted integral.
 The constant mode has weighted integral `1 / √6`. -/
 @[simp↓]
 theorem integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) :
-    ∫ u, (B n) u ∂μ = if n = 0 then (Real.sqrt 6)⁻¹ else 0 := by
+    ∫ u, (gegenbauerThreeHalvesUnitIntervalHilbertBasis 𝕜 n) u ∂μ =
+      if n = 0 then (Real.sqrt 6 : 𝕜)⁻¹ else 0 := by
   rw [integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
     HilbertBasis.repr_self]
   by_cases hn : n = 0

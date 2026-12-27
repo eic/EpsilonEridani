@@ -29,7 +29,7 @@ noncomputable section
 
 namespace EpsilonEridani.Particles.Meson
 
-open Filter MeasureTheory Polynomial QFT.QCD
+open Filter MeasureTheory QFT.QCD
 open scoped NNReal Topology
 
 local notation "μ" => gegenbauerThreeHalvesUnitIntervalMeasure
@@ -62,19 +62,14 @@ theorem integral_reducedAsymptoticLp : ∫ u, reducedAsymptoticLp u ∂μ = 1 :=
   rw [integral_congr_ae coeFn_reducedAsymptoticLp, integral_const]
   norm_num
 
-private theorem coeFn_basis_zero : ⇑(B 0) =ᵐ[μ] fun _ => Real.sqrt 6 := by
-  filter_upwards [coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis (𝕜 := ℝ) 0] with u hu
-  simpa only [Algebra.algebraMap_self_apply, normalizedGegenbauerThreeHalves_def,
-    gegenbauerThreeHalves_zero, eval_one, mul_one_div,
-    sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero] using hu
-
 /-- The reduced asymptotic amplitude is `√6` times the constant Gegenbauer basis vector. -/
 theorem reducedAsymptoticLp_eq_smul_basis_zero :
     reducedAsymptoticLp = Real.sqrt 6 • B 0 := by
   apply Lp.ext
-  filter_upwards [coeFn_reducedAsymptoticLp, Lp.coeFn_smul (Real.sqrt 6) (B 0), coeFn_basis_zero]
-    with u hu hs hb
-  rw [hu, hs, Pi.smul_apply, smul_eq_mul, hb, Real.mul_self_sqrt (by norm_num)]
+  filter_upwards [coeFn_reducedAsymptoticLp, Lp.coeFn_smul (Real.sqrt 6) (B 0),
+    coeFn_gegenbauerThreeHalvesUnitIntervalHilbertBasis_zero (𝕜 := ℝ)] with u hu hs hb
+  rw [hu, hs, Pi.smul_apply, smul_eq_mul, hb, RCLike.ofReal_real_eq_id, id_eq,
+    Real.mul_self_sqrt (by norm_num)]
 
 /-- The reduced asymptotic amplitude has only a zeroth Gegenbauer coordinate, equal to `√6`. -/
 @[simp↓]
