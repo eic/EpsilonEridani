@@ -5,7 +5,6 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.MeasureTheory.Integral.PowerBounds
 public import EpsilonEridani.Particles.Parton.PDF.InvSeaModel
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Moment
 public import EpsilonEridani.QFT.Scattering.DIS.Isospin
@@ -50,10 +49,13 @@ whose every species rises like `1/x`, so that the up antiquark density is not in
 the convergence hypotheses hold and the sum rule evaluates the Gottfried sum to `1/3 - 2a/3` for
 the sea asymmetry `dbar - ubar = a`.
 
-The light-flavour identity also follows if the proton–neutron structure-function difference
-is locally integrable on `(0, 1]` and is `O(x ^ δ)` as `x → 0⁺` for some `δ > 0`
-(`gottfriedSum_lightFlavorCharge_quarkAddAntiquark_of_isBigO`). With the valence integrals
-fixed, convergence of this weighted difference gives convergence of the antiquark difference.
+For flavours with distinct squared charges and integrable valence differences,
+convergence of the `1/x` moment of the proton–neutron structure-function difference gives
+convergence of the antiquark difference (`GottfriedIntegrable.of_intervalIntegrable`). A locally
+integrable difference on `(0, 1]` that is `O(x ^ δ)` as `x → 0⁺` for some `δ > 0` has a convergent
+moment by `intervalIntegrable_div_of_isBigO_rpow`.
+This gives `GottfriedIntegrable.of_isBigO` and the light-flavour sum rule
+`gottfriedSum_lightFlavorCharge_quarkAddAntiquark_of_isBigO`.
 
 ## Main definitions
 
@@ -175,6 +177,41 @@ theorem gottfriedSum_eq_zero_of_not_intervalIntegrable {F2p F2n : ℝ → ℝ �
 
 variable [Fintype ι] [DecidableEq ι]
 
+/-- For distinct squared charges, convergence of the `1/x` moment of the leading-order
+structure-function difference and integrability of both valence differences imply the
+Gottfried convergence hypotheses. -/
+theorem GottfriedIntegrable.of_intervalIntegrable {f : Pdf (Species ι)} {u d : ι} {Q2 : ℝ}
+    {e : ι → ℝ} (he : e u ^ 2 ≠ e d ^ 2)
+    (huv : IntervalIntegrable (fun x => f (.quark u) x Q2 - f (.antiquark u) x Q2) volume 0 1)
+    (hdv : IntervalIntegrable (fun x => f (.quark d) x Q2 - f (.antiquark d) x Q2) volume 0 1)
+    (hmoment : IntervalIntegrable (fun x => x⁻¹ * (f2LO e (quarkAddAntiquark f) x Q2 -
+      f2LO e (isospinConj u d (quarkAddAntiquark f)) x Q2)) volume 0 1) :
+    GottfriedIntegrable f u d Q2 := by
+  have htotal : IntervalIntegrable
+      (fun x => quarkAddAntiquark f u x Q2 - quarkAddAntiquark f d x Q2) volume 0 1 := by
+    refine (hmoment.const_mul (e u ^ 2 - e d ^ 2)⁻¹).congr fun x hx => ?_
+    rw [Set.uIoc_of_le zero_le_one] at hx
+    rw [f2LO_sub_f2LO_isospinConj]
+    field_simp [hx.1.ne', sub_ne_zero.mpr he]
+  refine ⟨huv, hdv, (((htotal.sub huv).add hdv).const_mul (1 / 2)).congr fun x _ => ?_⟩
+  simp only [quarkAddAntiquark_apply]
+  ring
+
+/-- For distinct squared charges and integrable valence differences, the Gottfried convergence
+hypotheses follow when the leading-order structure-function difference is locally integrable on
+`(0, 1]` and decays as `O(x ^ δ)` for `δ > 0` at small `x`. -/
+theorem GottfriedIntegrable.of_isBigO {f : Pdf (Species ι)} {u d : ι} {Q2 δ : ℝ} {e : ι → ℝ}
+    (he : e u ^ 2 ≠ e d ^ 2) (hδ : 0 < δ)
+    (huv : IntervalIntegrable (fun x => f (.quark u) x Q2 - f (.antiquark u) x Q2) volume 0 1)
+    (hdv : IntervalIntegrable (fun x => f (.quark d) x Q2 - f (.antiquark d) x Q2) volume 0 1)
+    (hloc : LocallyIntegrableOn (fun x => f2LO e (quarkAddAntiquark f) x Q2 -
+      f2LO e (isospinConj u d (quarkAddAntiquark f)) x Q2) (Set.Ioc 0 1) volume)
+    (h : (fun x => f2LO e (quarkAddAntiquark f) x Q2 -
+      f2LO e (isospinConj u d (quarkAddAntiquark f)) x Q2) =O[𝓝[>] 0] fun x => x ^ δ) :
+    GottfriedIntegrable f u d Q2 := by
+  apply of_intervalIntegrable he huv hdv
+  simpa only [div_eq_inv_mul] using intervalIntegrable_div_of_isBigO_rpow hδ hloc h
+
 /-- **The Gottfried sum in terms of the densities.** For the parton-model structure function
 `F₂ = DIS.f2LO` with the quark charges `e`, of any density `q` and of its isospin conjugate
 (exchanging the flavours `u` and `d`), dividing the
@@ -261,22 +298,10 @@ theorem gottfriedSum_lightFlavorCharge_quarkAddAntiquark_of_isBigO {δ : ℝ}
     gottfriedSum (f2LO charge (quarkAddAntiquark f))
         (f2LO charge (isospinConj u d (quarkAddAntiquark f))) Q2
       = 1 / 3 + 2 / 3 * ∫ x in (0 : ℝ)..1, (f (.antiquark u) x Q2 - f (.antiquark d) x Q2) := by
-  have hmoment := EpsilonEridani.MeasureTheory.intervalIntegrable_div_of_isBigO_rpow
-    zero_lt_one hδ hloc h
-  have htotal : IntervalIntegrable
-      (fun x => quarkAddAntiquark f u x Q2 - quarkAddAntiquark f d x Q2) volume 0 1 := by
-    refine (hmoment.const_mul 3).congr fun x hx => ?_
-    rw [Set.uIoc_of_le zero_le_one] at hx
-    rw [f2LO_lightFlavorCharge_sub_f2LO_lightFlavorCharge_isospinConj]
-    field_simp [hx.1.ne']
-  have huInt := intervalIntegral.intervalIntegrable_of_integral_ne_zero
-    (hu.trans_ne (by norm_num))
-  have hdInt := intervalIntegral.intervalIntegrable_of_integral_ne_zero
-    (hd.trans_ne (by norm_num))
-  refine gottfriedSum_lightFlavorCharge_quarkAddAntiquark ?_ hu hd
-  refine (((htotal.sub huInt).add hdInt).const_mul (1 / 2)).congr fun x _ => ?_
-  simp only [quarkAddAntiquark_apply]
-  ring
+  have hg := GottfriedIntegrable.of_isBigO (e := charge) (by norm_num [charge_u, charge_d]) hδ
+    (intervalIntegral.intervalIntegrable_of_integral_ne_zero (hu.trans_ne (by norm_num)))
+    (intervalIntegral.intervalIntegrable_of_integral_ne_zero (hd.trans_ne (by norm_num))) hloc h
+  exact gottfriedSum_lightFlavorCharge_quarkAddAntiquark hg.antiquarkSub_intervalIntegrable hu hd
 
 /-- **The Gottfried sum is `1/3` exactly for a flavour-symmetric light sea.** Under the hypotheses
 of the Gottfried sum rule, `S_G = 1/3` if and only if `∫₀¹ (ubar - dbar) = 0`. -/
