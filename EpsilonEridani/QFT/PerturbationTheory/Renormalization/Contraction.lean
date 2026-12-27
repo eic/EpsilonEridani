@@ -39,32 +39,6 @@ variable (g : GraphLabeling T G L) (attach : L → V(G))
 
 open EpsilonEridani.GraphContraction
 
-/-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
-Each end contributes separately, including both ends of a loop at a vertex in `W`. -/
-noncomputable def fieldsOn [Fintype E(G)] [Fintype L] (I : Set β) (W : Set V(G)) :
-    Multiset F := by
-  classical
-  exact ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
-    ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
-    ((univ.filter fun l => attach l ∈ W).val.map g.legField)
-
-open scoped Classical in
-/-- The multiset on `W` counts the surviving internal-line ends and external legs separately. -/
-theorem fieldsOn_def [Fintype E(G)] [Fintype L] (I : Set β) (W : Set V(G)) :
-    g.fieldsOn attach I W =
-      ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
-        ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
-      ((univ.filter fun l => attach l ∈ W).val.map g.legField) := (rfl)
-
-/-- A field on `W` labels a retained line end or an external leg at a vertex in `W`. -/
-@[simp]
-theorem mem_fieldsOn [Fintype E(G)] [Fintype L] (I : Set β) (W : Set V(G)) {f : F} :
-    f ∈ g.fieldsOn attach I W ↔
-      (∃ e : E(G), (e : β) ∉ I ∧ ∃ v : V(G), v ∈ W ∧ (v, f) ∈ g.endFields e) ∨
-      (∃ l, attach l ∈ W ∧ g.legField l = f) := by
-  classical
-  simp [fieldsOn_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
-
 /-- The external fields of an embedded subgraph, counted with their multiplicities.
 An internal line of the ambient graph contributes one occurrence per end on the subgraph
 if the line is absent from the subgraph. -/
@@ -281,10 +255,12 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
     (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
       (vertexMap G E(K) x) = g.incidentFields attach x := by
   classical
-  have hf (y : V(G)) : vertexMap G E(K) y = vertexMap G E(K) x ↔ y = x := by
+  have hfibre : vertexMap G E(K) ⁻¹' {vertexMap G E(K) x} = {x} := by
+    ext y
     simp [vertexMap_edgeSet_eq_iff hK hc, hx]
-  rw [contract, incidentFields_contractEdges]
-  simp only [fieldsOn_def, incidentFields_def, Set.mem_preimage, Set.mem_singleton_iff, hf]
+  rw [contract, incidentFields_contractEdges, hfibre, ← fieldsOn_empty_singleton]
+  simp only [fieldsOn_def, Set.mem_empty_iff_false, not_false_eq_true, filter_true,
+    Set.mem_singleton_iff]
   congr 1
   rw [Finset.filter_val, Multiset.bind_filter]
   apply Multiset.bind_congr
