@@ -32,8 +32,6 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
   applied to each factor before multiplication.
 - `EpsilonEridani.trace_mul_mul_map_smul`: the trace of three entrywise-scaled matrices
   factors into the base trace and the ordered product of the scaling coefficients.
-- `EpsilonEridani.trace_transpose_mul_mul`: transposing three factors reverses their order
-  inside the trace over a nonunital commutative semiring.
 -/
 
 public section
@@ -90,13 +88,5 @@ theorem trace_mul_mul_map_smul [Fintype ι] [Fintype κ] [Fintype η]
       (X * Y * Z).trace • (a * b * d) := by
   simp only [Matrix.map_smul_mul_map_smul, Matrix.trace, Matrix.diag_apply, Matrix.map_apply,
     Finset.sum_smul]
-
-/-- Transposing the three factors reverses their order inside the trace over a nonunital
-commutative semiring. -/
-theorem trace_transpose_mul_mul {R : Type*} [NonUnitalCommSemiring R]
-    [Fintype ι] [Fintype κ] [Fintype η]
-    (X : Matrix ι κ R) (Y : Matrix η ι R) (Z : Matrix κ η R) :
-    (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
-  rw [← transpose_mul, ← transpose_mul, trace_transpose, trace_mul_cycle']
 
 end EpsilonEridani
