@@ -193,26 +193,14 @@ as the plus distribution `C_F [(1 + z²) / (1 - z)]₊` (`pairing_pqq`), is `γ_
 theorem integral_pqq_mul_cpow_sub_one_sub_one {N : ℂ} (hN : 0 < N.re) :
     ∫ z in (0 : ℝ)..1, ((c.cF * ((1 + z ^ 2) / (1 - z)) : ℝ) : ℂ) * ((z : ℂ) ^ (N - 1) - 1) =
       gammaQQ c N := by
-  have hr : IntervalIntegrable (fun z : ℝ => (z : ℂ) ^ (N - 1) * ((pqq c).regular z : ℂ))
-      MeasureTheory.volume 0 1 := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
-    (mellinDisConvergent_pqq_regular c hN)
-  have hp : IntervalIntegrable (fun z : ℝ => ((pqq c).plusCoeff : ℂ) *
-      (((z : ℂ) ^ (N - 1) - 1) / (1 - z))) MeasureTheory.volume 0 1 :=
-    ((intervalIntegrable_one_sub_cpow_div_one_sub (s := N - 1) (by simpa using hN)).neg.congr
-      fun z _ => by simp only [Pi.neg_apply]; ring).const_mul _
-  have hd : IntervalIntegrable (fun z : ℝ => -((pqq c).regular z : ℂ)) MeasureTheory.volume 0 1 :=
+  have hr : IntervalIntegrable (pqq c).regular MeasureTheory.volume 0 1 :=
     Continuous.intervalIntegrable (by simp only [pqq_regular]; fun_prop) 0 1
-  have hd' : ∫ z in (0 : ℝ)..1, -((pqq c).regular z : ℂ) = (pqq c).deltaCoeff := by
-    rw [intervalIntegral.integral_neg, intervalIntegral.integral_ofReal, integral_pqq_regular,
-      ofReal_neg, neg_neg]
-  rw [gammaQQ_eq_complexMoment c hN, KernelForm.complexMoment_def, Convolution.mellinDis_def,
-    ← intervalIntegral.integral_of_le zero_le_one, ← intervalIntegral.integral_const_mul, ← hd',
-    ← intervalIntegral.integral_add hr hp, ← intervalIntegral.integral_add (hr.add hp) hd]
+  rw [gammaQQ_eq_complexMoment c hN, KernelForm.complexMoment_eq_integral_add _ hr
+    (mellinDisConvergent_pqq_regular c hN) hN, integral_pqq_regular, add_neg_cancel, ofReal_zero,
+    add_zero]
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (1 : ℝ)] with z hz _
-  rw [← pqq_plusCoeff_mul_inv_add_regular c hz]
-  push_cast
-  ring
+  rw [pqq_plusCoeff_mul_inv_add_regular c hz]
 
 /-- The quark-in-gluon anomalous dimension per flavour is the moment of `P_qg` on
 `0 < Re N`. -/
