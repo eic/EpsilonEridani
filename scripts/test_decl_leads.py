@@ -53,6 +53,10 @@ class RankingTest(unittest.TestCase):
         got = leads(*BASE, *lines)
         self.assertGreater(got["u", "v"]["score"], got["f", "g"]["score"])
 
+    def test_the_lines_for_upstream_constants_are_skipped(self):
+        line = json.dumps({"name": "Nat.add", "mod": "Init.Prelude", "upstream": True})
+        self.assertEqual(list(leads(*BASE, line)), [("f", "g")])
+
     def test_references_through_generated_declarations_count(self):
         lines = [x for x in BASE if '"t2"' not in x]
         lines += [decl("t2", "theorem", ["t2.match_1", "hub"]), decl("t2.match_1", type=["g"])]
