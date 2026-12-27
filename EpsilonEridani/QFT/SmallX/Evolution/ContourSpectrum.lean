@@ -10,6 +10,7 @@ import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.SpecialValuesE
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 
 /-!
@@ -20,8 +21,8 @@ decreases with `|ν|`. Its maximum is `4 log 2` at `ν = 0`. The Gauss series gi
 gap outside each neighborhood of the maximum and a quadratic approximation with an explicit
 quartic error, for controlling the inverse Mellin integral at large rapidity.
 
-The expected BFKL eigenvalue is `αbar χ(1/2 + iν)`. The eigenvalue equation and growth rates
-for BFKL evolution remain to be proved.
+The candidate eigenvalue for BFKL evolution is `αbar χ(1/2 + iν)`. This file evaluates the
+maximum of this scaled contour value for nonnegative coupling.
 
 See Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, chapter 3, for the BFKL
 spectral representation. The series proof uses Tau Ceti's `Complex.digamma_conj`
@@ -81,14 +82,11 @@ theorem hasSum_bfklChi_one_half_sub_bfklContourChi (ν : ℝ) :
 
 /-- The contour characteristic function is continuous in the contour height. -/
 @[fun_prop] theorem continuous_bfklContourChi : Continuous bfklContourChi := by
-  have hcontour : Continuous (fun ν : ℝ ↦ (1 / 2 + ν * I : ℂ)) := by fun_prop
-  refine continuous_re.comp (continuous_iff_continuousAt.mpr fun ν ↦ ?_)
-  refine (analyticAt_bfklChiComplex fun n hn ↦ ?_).continuousAt.comp hcontour.continuousAt
-  have hre := congrArg re hn
-  norm_num [mul_re] at hre
-  have hn₁ : n < 1 := by exact_mod_cast (show (n : ℝ) < 1 by linarith)
-  have hn₀ : (n : ℝ) ≤ 0 := by exact_mod_cast (show n ≤ 0 by omega)
-  linarith
+  have hψ := continuous_digamma_ofReal_add_mul_I (σ := 1 / 2) (by norm_num)
+  push_cast at hψ
+  unfold bfklContourChi
+  simp only [bfklChiComplex_def, one_sub_half_add_mul_I, digamma_conj]
+  exact continuous_re.comp ((continuous_const.sub hψ).sub (continuous_conj.comp hψ))
 
 /-- Opposite heights give the same value of the contour characteristic function. -/
 @[simp] theorem bfklContourChi_neg (ν : ℝ) : bfklContourChi (-ν) = bfklContourChi ν := by

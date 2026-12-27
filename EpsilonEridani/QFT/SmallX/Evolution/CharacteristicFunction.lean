@@ -28,11 +28,12 @@ The leading-order BFKL characteristic function is
 χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ),
 ```
 
-with `ψ = Γ'/Γ` the digamma function. In the forward, azimuthally symmetric sector, and for `γ` in
-the *fundamental strip* `0 < Re γ < 1`, `αbar χ(γ)` is the eigenvalue of the leading-order BFKL
-operator (`SmallX.bfklOperator`) on the power `(‖x - y‖²) ^ γ` of the dipole size. For real `γ`
-outside the strip and `x ≠ y`, the integral defining the operator on this power does not converge.
-This file studies the function `χ` itself and does not prove the eigenvalue equation.
+with `ψ = Γ'/Γ` the digamma function. In the forward, azimuthally symmetric sector, for real
+`0 < γ < 1`, `αbar χ(γ)` is the eigenvalue of `SmallX.bfklOperator` on the power `(‖x - y‖²) ^ γ`
+of the dipole size. For real `γ` outside this interval and `x ≠ y`, the integral defining the
+operator on this power does not converge. For complex `γ` in the *fundamental strip*
+`0 < Re γ < 1`, the analogous relation refers to the complex-linear extension of the operator.
+This file defines and studies `χ` on both domains.
 
 On the real interval `(0, 1)`, `χ` is strictly convex and symmetric about its unique minimum at
 `γ = 1/2`, where `χ(1/2) = 4 log 2`. Times `αbar` this is the hard Pomeron intercept. The curvature
@@ -106,6 +107,7 @@ theorem bfklChiComplex_conj (γ : ℂ) : bfklChiComplex (conj γ) = conj (bfklCh
   simp only [bfklChiComplex_def, map_sub, map_mul, map_ofNat, ← Complex.digamma_conj, map_one]
 
 /-- The complex characteristic function is analytic away from its integer poles. -/
+@[fun_prop]
 theorem analyticAt_bfklChiComplex {γ : ℂ} (hγ : ∀ n : ℤ, γ ≠ n) :
     AnalyticAt ℂ bfklChiComplex γ := by
   have h₀ := TauCeti.ne_neg_natCast_of_forall_ne_intCast hγ
@@ -123,6 +125,7 @@ variable {γ : ℝ}
 theorem bfklChi_def (γ : ℝ) : bfklChi γ = 2 * digamma 1 - digamma γ - digamma (1 - γ) := (rfl)
 
 /-- The complex BFKL characteristic function at real `γ` equals the real value `bfklChi γ`. -/
+@[simp, norm_cast]
 theorem ofReal_bfklChi (γ : ℝ) : (bfklChi γ : ℂ) = bfklChiComplex γ := by
   rw [bfklChi_def, bfklChiComplex]
   simp [← Complex.digamma_ofReal]
