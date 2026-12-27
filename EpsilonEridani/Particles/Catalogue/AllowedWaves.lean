@@ -12,10 +12,10 @@ import Mathlib.Data.Sigma.Basic
 /-!
 # Parity-allowed waves from a particle catalogue
 
-This module applies the two-body parity filter to species and to catalogue keys. The wave set is
-defined when both daughters are massive and all three intrinsic parities are available. A defined
-empty set records a parity obstruction. Swapping the daughters transports the wave set to the
-reversed spin indices.
+This module applies the two-body parity filter to quantum records, species and catalogue keys.
+The record-level test requires all three intrinsic parities. The species and catalogue tests also
+require both daughters to be massive. A defined empty set records a parity obstruction. Swapping
+the daughters transports the wave set to the reversed spin indices.
 -/
 
 public section
@@ -24,17 +24,51 @@ namespace EpsilonEridani.Particles.Catalogue
 
 open QFT.Scattering.Amplitude
 
+namespace QuantumRecord
+
+/-- The waves allowed by parity for three quantum records, using the parent's spin as total
+angular momentum. The daughters are treated as massive. The result is absent if any intrinsic
+parity is missing. -/
+@[expose] def parityAllowedWaves (parent d₁ d₂ : QuantumRecord) :
+    Option (Finset (PartialWaveLabel d₁.twoJ d₂.twoJ)) := do
+  let p ← parent.parity
+  let p₁ ← d₁.parity
+  let p₂ ← d₂.parity
+  return PartialWaveLabel.parityAllowedWaves d₁.twoJ d₂.twoJ parent.twoJ p p₁ p₂
+
+variable {parent d₁ d₂ : QuantumRecord}
+
+/-- A successful record-level result is the parity filter for the three recorded parities. -/
+theorem parityAllowedWaves_eq_some_iff {waves : Finset (PartialWaveLabel d₁.twoJ d₂.twoJ)} :
+    parent.parityAllowedWaves d₁ d₂ = some waves ↔
+      ∃ p ∈ parent.parity, ∃ p₁ ∈ d₁.parity, ∃ p₂ ∈ d₂.parity,
+        PartialWaveLabel.parityAllowedWaves d₁.twoJ d₂.twoJ parent.twoJ p p₁ p₂ = waves := by
+  simp [parityAllowedWaves, Option.bind_eq_some_iff, Option.mem_def]
+
+/-- The record-level parity test is defined exactly when all three parities are present. -/
+@[simp] theorem isSome_parityAllowedWaves_iff :
+    (parent.parityAllowedWaves d₁ d₂).isSome ↔
+      parent.parity.isSome ∧ d₁.parity.isSome ∧ d₂.parity.isSome := by
+  simp [Option.isSome_iff_exists, parityAllowedWaves_eq_some_iff, Option.mem_def]
+
+/-- Reversing the daughter records maps each wave to its swapped label and preserves undefined
+results. -/
+theorem parityAllowedWaves_swap :
+    parent.parityAllowedWaves d₂ d₁ =
+      (parent.parityAllowedWaves d₁ d₂).map (Finset.map PartialWaveLabel.swap.toEmbedding) := by
+  simp only [parityAllowedWaves, bind, Option.bind_comm d₂.parity d₁.parity, Option.map_bind,
+    Function.comp_apply, Option.pure_def, Option.map_some,
+    ← PartialWaveLabel.parityAllowedWaves_swap]
+
+end QuantumRecord
+
 namespace Species
 
 /-- The waves allowed by parity for a transition with the specified species. The test is defined
 when both daughters are massive and all three species have a parity. -/
 @[expose] def parityAllowedWaves (parent d₁ d₂ : Species) :
     Option (Finset (PartialWaveLabel d₁.record.twoJ d₂.record.twoJ)) :=
-  if d₁.IsMassive ∧ d₂.IsMassive then do
-    let p ← parent.record.parity
-    let p₁ ← d₁.record.parity
-    let p₂ ← d₂.record.parity
-    return PartialWaveLabel.parityAllowedWaves _ _ parent.record.twoJ p p₁ p₂
+  if d₁.IsMassive ∧ d₂.IsMassive then parent.record.parityAllowedWaves d₁.record d₂.record
   else none
 
 variable {parent d₁ d₂ : Species}
@@ -47,7 +81,7 @@ theorem parityAllowedWaves_eq_some_iff
         ∃ p ∈ parent.record.parity, ∃ p₁ ∈ d₁.record.parity, ∃ p₂ ∈ d₂.record.parity,
           PartialWaveLabel.parityAllowedWaves _ _ parent.record.twoJ p p₁ p₂ = waves := by
   by_cases hm : d₁.IsMassive ∧ d₂.IsMassive
-  · simp [parityAllowedWaves, hm, Option.bind_eq_some_iff, Option.mem_def]
+  · simp [parityAllowedWaves, hm, QuantumRecord.parityAllowedWaves_eq_some_iff]
   · simp [parityAllowedWaves, hm, ← and_assoc]
 
 /-- The parity test is defined exactly for massive daughters and three known parities. -/
@@ -55,7 +89,7 @@ theorem parityAllowedWaves_eq_some_iff
     (parent.parityAllowedWaves d₁ d₂).isSome ↔
       d₁.IsMassive ∧ d₂.IsMassive ∧
         parent.record.parity.isSome ∧ d₁.record.parity.isSome ∧ d₂.record.parity.isSome := by
-  simp [Option.isSome_iff_exists, parityAllowedWaves_eq_some_iff, Option.mem_def]
+  by_cases hm : d₁.IsMassive ∧ d₂.IsMassive <;> simp [parityAllowedWaves, hm, ← and_assoc]
 
 /-- Reversing the daughters maps each allowed wave to its swapped label and preserves
 undefined results. -/
@@ -63,9 +97,9 @@ theorem parityAllowedWaves_swap :
     parent.parityAllowedWaves d₂ d₁ =
       (parent.parityAllowedWaves d₁ d₂).map (Finset.map PartialWaveLabel.swap.toEmbedding) := by
   by_cases hm : d₁.IsMassive ∧ d₂.IsMassive
-  · simp only [parityAllowedWaves, ite_eq_left hm, ite_eq_left (and_comm.1 hm), bind,
-      Option.bind_comm d₂.record.parity d₁.record.parity, Option.map_bind, Function.comp_apply,
-      Option.pure_def, Option.map_some, ← PartialWaveLabel.parityAllowedWaves_swap]
+  · simpa only [parityAllowedWaves, ite_eq_left hm, ite_eq_left (and_comm.1 hm)] using
+      (QuantumRecord.parityAllowedWaves_swap (parent := parent.record)
+        (d₁ := d₁.record) (d₂ := d₂.record))
   · simp only [parityAllowedWaves, ite_eq_right hm, ite_eq_right (mt and_comm.2 hm),
       Option.map_none]
 
