@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import threading
 import unittest
 
@@ -256,11 +257,38 @@ class Setup(unittest.TestCase):
                                          "LEAN_EXPLORE_RANKING": "fusion"})
         # The model is downloaded to where the config says it is.
         self.assertEqual(self.calls.read_text().split(), [hf_home])
+        self.assertNotIn("name_clashes.json", proc.stderr)
         # A second run needs no bucket and prints the same config.
         (self.objects / f"{REF}.json").unlink()
         again = self.run_setup()
         self.assertEqual((again.returncode, again.stdout), (0, proc.stdout))
         self.assertEqual([path.name for path in self.indices.iterdir()], [REF])
+
+    def test_says_where_the_names_that_two_packages_declare_are_listed(self):
+        self.publish(GOOD + [("./name_clashes.json", b'{"version": 1, "clashes": []}')])
+        proc = self.run_setup()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(str(self.indices / REF / "name_clashes.json"), proc.stderr)
+
+    def test_the_workflow_reports_the_names_that_two_packages_declare(self):
+        step = WORKFLOW.read_text().split("      - name: Report the names that two packages declare\n")[1]
+        script = textwrap.dedent(step.split("<<'PY' | tee -a \"$GITHUB_STEP_SUMMARY\"\n")[1].split("\n          PY\n")[0])
+        clash = {"name": "A.x", "package": "physlib", "module": "PhyslibAlpha.Copy",
+                 "kept_package": "tauceti", "kept_module": "TauCeti.A"}
+        odd = clash | {"name": "A.y", "module": "Bad | `module`"}
+        listed = self.indices.parent / "name_clashes.json"
+        listed.write_text(json.dumps({"version": 1, "clashes": [clash, clash | {"name": "A.z"}, odd]}))
+        out = subprocess.run([sys.executable, "-", str(listed)], input=script, capture_output=True,
+                             text=True, check=True).stdout
+        self.assertIn("### 3 declarations are not in the index", out)
+        self.assertIn("| 2 | `PhyslibAlpha.Copy` (physlib) | `TauCeti.A` (tauceti) |", out)
+        # A name that is not a plain module name is counted and not printed.
+        self.assertNotIn("Bad", out)
+        listed.write_text('{"version": 1, "clashes": []}')
+        out = subprocess.run([sys.executable, "-", str(listed)], input=script, capture_output=True,
+                             text=True, check=True).stdout
+        self.assertIn("### 0 declarations", out)
+        self.assertNotIn("|", out)
 
     def test_no_published_index_is_exit_3_with_no_config(self):
         proc = self.run_setup()

@@ -73,7 +73,7 @@ concurrency:
 env:
   # The LeanExplore commit that builds the index. A consumer reads the index with the same one.
   LEAN_EXPLORE_REPOSITORY: https://github.com/eic/lean-explore.git
-  LEAN_EXPLORE_REV: d3612fec6f1d6d73dda27a971dbd1cacf76d9595
+  LEAN_EXPLORE_REV: d26da61614fbb61cc3b262f3790fca81c7124b94
   BUCKET_PREFIX: eic/lean-explore/physlib-index
   PROJECT_BUCKET_PREFIX: eic/lean-explore/project-index
   # How much of TauCeti the project scope indexes. Always the modules that a file of the
@@ -246,6 +246,31 @@ jobs:
         run: |
           python -m lean_explore.extract --registry registry.json \
             --run-doc-gen4 --parse-docs --no-informalize --no-embeddings --no-index
+
+      # The index lists a name once, for the first package of the registry that declares it.
+      # LeanExplore writes the others to name_clashes.json, which is packed with the index.
+      # Names from the sources are printed only if they are plain module names.
+      - name: Report the names that two packages declare
+        run: |
+          newest="$(ls -d data/*/ | sort | tail -1)"
+          python3 - "${newest}name_clashes.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, json, re, sys
+          clashes = json.load(open(sys.argv[1], encoding="utf-8"))["clashes"]
+          plain = re.compile(r"[A-Za-z0-9_.]{1,200}\Z")
+          pairs = collections.Counter(
+              (clash["package"], clash["module"], clash["kept_package"], clash["kept_module"])
+              for clash in clashes)
+          print(f"### {len(clashes)} declarations are not in the index: another package has the name\n")
+          print("Two modules that declare one name can generally not be imported together. The "
+                "pairs with the most such names; `name_clashes.json` of the index has all.\n")
+          if pairs:
+              print("| Declarations | Left out | Listed instead |\n|---|---|---|")
+          for (package, module, kept_package, kept_module), count in pairs.most_common(60):
+              if all(plain.match(text) for text in (package, module, kept_package, kept_module)):
+                  print(f"| {count} | `{module}` ({package}) | `{kept_module}` ({kept_package}) |")
+          if len(pairs) > 60:
+              print(f"\nand {len(pairs) - 60} more pairs of modules, in `name_clashes.json` of the index")
+          PY
 
       - name: Describe from docstrings
         run: |

@@ -466,6 +466,13 @@ and those of the part of the pinned TauCeti that the project builds on. `.github
   the project imports TauCeti's modules and none of the copies. A copy can generally not
   be imported next to its original either: Lean refuses two declarations of one name
   unless they are the same theorem.
+  Every build lists them in `name_clashes.json` of the index (the setup script says where
+  it is), with the name, the module left out and the module listed instead. The summary of
+  the workflow run shows the pairs of modules with the most such names, at most 60, and
+  none whose module name is not a plain one; the file is the full list. An entry says only
+  that two declarations have one name. The two modules can generally not be imported
+  together, and the one left out may be a copy of the other: before deleting either,
+  check that the statements are the same.
 
 ### Using the search index
 
