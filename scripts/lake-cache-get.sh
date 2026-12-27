@@ -40,8 +40,11 @@
 set -euo pipefail
 
 PROJECT_DIR="${1:?usage: lake-cache-get.sh <project-dir>}"
-PUBLIC_ARTIFACT_ENDPOINT="${PUBLIC_ARTIFACT_ENDPOINT:-https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts}"
-PUBLIC_REVISION_ENDPOINT="${PUBLIC_REVISION_ENDPOINT:-https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions}"
+# The endpoint defaults, the service config and the curl wrapper are shared with
+# scripts/loogle-index-get.sh, which reads the same bucket.
+# shellcheck source=scripts/lake-cache-common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lake-cache-common.sh"
+lake_cache_public_endpoints
 LAKE_CACHE_MAX_REVS="${LAKE_CACHE_MAX_REVS:-100}"
 case "$LAKE_CACHE_MAX_REVS" in
   ''|*[!0-9]*) echo "::error::LAKE_CACHE_MAX_REVS must be a natural number"; exit 1 ;;
@@ -50,14 +53,7 @@ esac
 # Define the public read service in a Lake system config and select it with `--service`
 # (the env-var form of endpoint config is deprecated). Anonymous GETs, so no key here.
 CFG="${RUNNER_TEMP:-/tmp}/lake-cache.toml"
-cat > "$CFG" <<TOML
-cache.defaultService = "epsiloneridani-public"
-[[cache.service]]
-name = "epsiloneridani-public"
-kind = "s3"
-artifactEndpoint = "$PUBLIC_ARTIFACT_ENDPOINT"
-revisionEndpoint = "$PUBLIC_REVISION_ENDPOINT"
-TOML
+lake_cache_write_config "$CFG"
 
 # Stalled transfers. Lake's curl calls set no timeout of their own, so a connection that stops
 # delivering data holds `lake cache get` until the peer or the network resets it: on 2026-11-30/12-01
@@ -75,26 +71,8 @@ TOML
 # download for the full 600 s it then allowed, while the next attempt finished in a second, so a
 # healthy attempt needs seconds and 180 s is ample. Just before stopping an attempt the script
 # lists the lake and curl processes still running, to show which of them was waiting.
-for var in LAKE_CACHE_CONNECT_TIMEOUT LAKE_CACHE_SPEED_LIMIT LAKE_CACHE_SPEED_TIME LAKE_CACHE_TRANSFER_SECONDS LAKE_CACHE_ATTEMPT_SECONDS; do
-  case "${!var:-x}" in
-    x) ;;
-    ''|*[!0-9]*|0) echo "::error::$var must be a positive integer"; exit 1 ;;
-  esac
-done
-LAKE_CACHE_CONNECT_TIMEOUT="${LAKE_CACHE_CONNECT_TIMEOUT:-15}"
-LAKE_CACHE_SPEED_LIMIT="${LAKE_CACHE_SPEED_LIMIT:-1024}"
-LAKE_CACHE_SPEED_TIME="${LAKE_CACHE_SPEED_TIME:-60}"
-LAKE_CACHE_TRANSFER_SECONDS="${LAKE_CACHE_TRANSFER_SECONDS:-120}"
-LAKE_CACHE_ATTEMPT_SECONDS="${LAKE_CACHE_ATTEMPT_SECONDS:-180}"
-REAL_CURL="$(command -v "${CURL:-curl}")" || { echo "::error::lake-cache-get: curl not found"; exit 1; }
 CURL_WRAPPER="${RUNNER_TEMP:-/tmp}/lake-cache-curl"
-{
-  echo '#!/usr/bin/env bash'
-  printf 'exec %q --connect-timeout %s --speed-limit %s --speed-time %s --max-time %s "$@"\n' \
-    "$REAL_CURL" "$LAKE_CACHE_CONNECT_TIMEOUT" "$LAKE_CACHE_SPEED_LIMIT" "$LAKE_CACHE_SPEED_TIME" \
-    "$LAKE_CACHE_TRANSFER_SECONDS"
-} > "$CURL_WRAPPER"
-chmod +x "$CURL_WRAPPER"
+lake_cache_curl_wrapper "$CURL_WRAPPER" lake-cache-get
 
 # Discarding the cache must never fail. A plain `rm -rf` on a directory that Lake's stragglers
 # are still writing into exits 1 with "Directory not empty", and under `set -e` that killed the

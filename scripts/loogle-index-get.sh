@@ -23,12 +23,14 @@ set -euo pipefail
 PROJECT_DIR="${1:?usage: loogle-index-get.sh <project-dir> <loogle-commit> [<root-module>]}"
 LOOGLE_REV="${2:?usage: loogle-index-get.sh <project-dir> <loogle-commit> [<root-module>]}"
 ROOT="${3:-Mathlib}"
-PUBLIC_ARTIFACT_ENDPOINT="${PUBLIC_ARTIFACT_ENDPOINT:-https://s3-central.nrp-nautilus.io/epsiloneridani-cache/artifacts}"
-PUBLIC_REVISION_ENDPOINT="${PUBLIC_REVISION_ENDPOINT:-https://s3-central.nrp-nautilus.io/epsiloneridani-cache/revisions}"
 # Its own cache directory: the index must not land among a project's build outputs, where a
 # later `lake cache stage` or clean-up would meet a file it does not expect.
 LOOGLE_INDEX_DIR="${LOOGLE_INDEX_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/epsiloneridani/loogle-index}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The endpoint defaults, the service config and the curl limits of scripts/lake-cache-get.sh.
+# shellcheck source=scripts/lake-cache-common.sh
+. "$HERE/lake-cache-common.sh"
+lake_cache_public_endpoints
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -53,34 +55,27 @@ case "$code" in
 esac
 
 # Only a map of exactly the published shape is handed to Lake, and its key must be ours.
-NAME="$(python3 - "$HERE" "$WORK/outputs.jsonl" "$KEY" <<'PY'
-import json, pathlib, sys
-sys.path.insert(0, sys.argv[1])
-import loogle_index
-text = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
-try:
-    key, name = json.loads(text.splitlines()[1])
-    if key != sys.argv[3] or text != loogle_index.map_text(key, name.removesuffix("." + loogle_index.EXTENSION)):
-        raise ValueError("unexpected contents")
-except (ValueError, IndexError, TypeError, AttributeError, loogle_index.Refused) as error:
-    sys.exit(f"loogle-index-get: the published map is not an index map for this key: {error}")
-print(name)
-PY
-)"
+NAME="$(python3 "$HERE/loogle_index.py" map-name "$WORK/outputs.jsonl" "$KEY")" || exit 1
 
-cat > "$WORK/lake-cache.toml" <<TOML
-cache.defaultService = "epsiloneridani-public"
-[[cache.service]]
-name = "epsiloneridani-public"
-kind = "s3"
-artifactEndpoint = "$PUBLIC_ARTIFACT_ENDPOINT"
-revisionEndpoint = "$PUBLIC_REVISION_ENDPOINT"
-TOML
+lake_cache_write_config "$WORK/lake-cache.toml"
+# One object of several hundred megabytes, so longer limits than the oleans' small ones; the
+# stall limits (connect time, minimum speed) are the shared defaults. See lake-cache-get.sh for
+# why Lake's own curl calls need them.
+LAKE_CACHE_TRANSFER_SECONDS="${LAKE_CACHE_TRANSFER_SECONDS:-900}"
+LAKE_CACHE_ATTEMPT_SECONDS="${LAKE_CACHE_ATTEMPT_SECONDS:-1000}"
+lake_cache_curl_wrapper "$WORK/lake-cache-curl" loogle-index-get
 
 mkdir -p "$LOOGLE_INDEX_DIR"
-( cd "$PROJECT_DIR" && LAKE_CONFIG="$WORK/lake-cache.toml" LAKE_CACHE_DIR="$LOOGLE_INDEX_DIR" \
-    lake cache get "$WORK/outputs.jsonl" --service epsiloneridani-public --scope "$SCOPE" ) >&2 \
-  || { echo "loogle-index-get: lake cache get failed" >&2; exit 1; }
 INDEX="$LOOGLE_INDEX_DIR/artifacts/$NAME"
-[ -s "$INDEX" ] || { echo "loogle-index-get: $INDEX was not downloaded" >&2; exit 1; }
+# Lake installs only an artifact whose hash it verified, so a retry never starts from a bad file.
+for attempt in 1 2 3; do
+  rc=0
+  ( cd "$PROJECT_DIR" && CURL="$WORK/lake-cache-curl" LAKE_CONFIG="$WORK/lake-cache.toml" \
+      LAKE_CACHE_DIR="$LOOGLE_INDEX_DIR" timeout --kill-after=30 "$LAKE_CACHE_ATTEMPT_SECONDS" \
+      lake cache get "$WORK/outputs.jsonl" --service epsiloneridani-public --scope "$SCOPE" ) >&2 || rc=$?
+  [ "$rc" = 0 ] && [ -s "$INDEX" ] && break
+  echo "loogle-index-get: lake cache get attempt $attempt of 3 failed (exit $rc)" >&2
+  [ "$attempt" = 3 ] && exit 1
+  sleep 2
+done
 printf '%s\n' "$INDEX"

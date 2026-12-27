@@ -17,6 +17,7 @@ Subcommands (each prints one line, or fails with a message on stderr):
     key TRACE                 the depHash recorded in a root module's .trace file
     scope LOOGLE_REV ROOT     the Lake cache scope for that Loogle revision and root module
     map-url ENDPOINT SCOPE KEY
+    map-name FILE KEY         the artifact name in a downloaded map, if it is an index map for KEY
     stage INDEX HASH KEY DIR  move INDEX into DIR under its artifact name and write DIR/outputs.jsonl
     check DIR                 validate a staged directory; print "<key> <artifact file name>"
 
@@ -82,6 +83,28 @@ def map_text(key: str, content_hash: str) -> str:
     return f'"{MAP_SCHEMA}"\n["{key}","{content_hash}.{EXTENSION}"]\n'
 
 
+def parse_map(text: str) -> tuple[str, str]:
+    """The (key, artifact name) of a map, if it is byte for byte a map `map_text` writes."""
+    try:
+        key, name = json.loads(text.splitlines()[1])
+        content_hash = name.removesuffix(f".{EXTENSION}")
+    except (ValueError, IndexError, TypeError, AttributeError) as error:
+        raise Refused(f"not a two-line index map: {error}") from error
+    if not isinstance(key, str) or text != map_text(key, content_hash):
+        raise Refused("not byte-for-byte the map this contract writes")
+    return key, name
+
+
+def map_name(path: pathlib.Path, key: str) -> str:
+    try:
+        found, name = parse_map(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as error:
+        raise Refused(f"{path}: unreadable map: {error}") from error
+    if found != key:
+        raise Refused(f"the map is for key {found!r}, not {key!r}")
+    return name
+
+
 def stage(index: pathlib.Path, content_hash: str, key: str, directory: pathlib.Path) -> str:
     text = map_text(key, content_hash)
     directory.mkdir(parents=True, exist_ok=False)
@@ -99,13 +122,9 @@ def check(directory: pathlib.Path) -> tuple[str, str]:
         raise Refused("the staged tree holds an entry that is not a regular file")
     try:
         text = (directory / MAP_NAME).read_text(encoding="utf-8")
-        lines = text.splitlines()
-        key, name = json.loads(lines[1])
-        content_hash = name.removesuffix(f".{EXTENSION}")
-    except (OSError, ValueError, IndexError, TypeError, AttributeError) as error:
-        raise Refused(f"the staged map is not a two-line index map: {error}") from error
-    if not isinstance(key, str) or text != map_text(key, content_hash):
-        raise Refused("the staged map is not byte-for-byte the map this contract writes")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Refused(f"the staged map is unreadable: {error}") from error
+    key, name = parse_map(text)
     if [entry.name for entry in entries] != sorted([name, MAP_NAME]):
         raise Refused("the staged tree is not exactly the map and the artifact it names")
     if (directory / name).stat().st_size == 0:
@@ -122,6 +141,8 @@ def main(argv: list[str]) -> int:
                 print(scope(loogle_rev, root))
             case ["map-url", endpoint, scope_, key]:
                 print(map_url(endpoint, scope_, key))
+            case ["map-name", path, key]:
+                print(map_name(pathlib.Path(path), key))
             case ["stage", index, content_hash, key, directory]:
                 print(stage(pathlib.Path(index), content_hash, key, pathlib.Path(directory)))
             case ["check", directory]:

@@ -67,6 +67,9 @@ class Contract(unittest.TestCase):
             self.assertEqual((directory / "outputs.jsonl").read_text(),
                              f'"{loogle_index.MAP_SCHEMA}"\n["{KEY}","{HASH}.loogle-index"]\n')
             self.assertEqual(loogle_index.check(directory), (KEY, name))
+            self.assertEqual(loogle_index.map_name(directory / "outputs.jsonl", KEY), name)
+            with self.assertRaises(loogle_index.Refused):
+                loogle_index.map_name(directory / "outputs.jsonl", "0" * 16)
 
     def test_check_refuses_anything_but_the_map_and_its_artifact(self):
         def spoil(change):
@@ -174,6 +177,22 @@ class Fetch(unittest.TestCase):
     def test_another_loogle_commit_or_root_is_a_miss(self):
         self.assertEqual(self.run_get("0" * 40).returncode, 3)
         self.assertEqual(self.run_get(REV, "Aesop").returncode, 1)  # no build outputs for it
+
+    def test_the_download_runs_under_the_shared_stall_limits(self):
+        lake = pathlib.Path(self.env["PATH"].split(os.pathsep)[0]) / "lake"
+        lake.write_text(lake.read_text() + 'cat "$CURL" > "$LAKE_ARGS.curl"\n')
+        self.assertEqual(self.run_get(REV).returncode, 0)
+        wrapper = pathlib.Path(str(self.lake_args) + ".curl").read_text()
+        for limit in ("--connect-timeout 15", "--speed-limit 1024", "--speed-time 60", "--max-time 900"):
+            self.assertIn(limit, wrapper)
+
+    def test_a_failed_download_is_retried_then_reported(self):
+        lake = pathlib.Path(self.env["PATH"].split(os.pathsep)[0]) / "lake"
+        lake.write_text('#!/usr/bin/env bash\necho x >> "$LAKE_ARGS"\nexit 1\n')
+        proc = self.run_get(REV)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(proc.stdout, "")
+        self.assertEqual(len(self.lake_args.read_text().splitlines()), 3)
 
     def test_a_map_of_any_other_shape_never_reaches_lake(self):
         other = "0" * 16

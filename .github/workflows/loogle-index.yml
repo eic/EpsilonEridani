@@ -24,6 +24,7 @@ on:
       - .github/workflows/loogle-index.yml
       - scripts/loogle_index.py
       - scripts/loogle-index-get.sh
+      - scripts/lake-cache-common.sh
       - scripts/LakeFileHash.lean
   workflow_dispatch:
 
