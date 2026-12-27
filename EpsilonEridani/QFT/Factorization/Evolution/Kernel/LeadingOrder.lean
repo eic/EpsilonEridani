@@ -58,8 +58,6 @@ what makes the second momentum identity hold.
   `intervalIntegrable_pqg_regular_mul`, `intervalIntegrable_pqgSinglet_regular_mul`,
   `intervalIntegrable_pgg_regular_mul`: the test functions against which the regular parts of
   `P_qq`, `P_gq`, `P_qg`, `2 n_f P_qg` and `P_gg` are integrable.
-* `convolve_pairing_pqq_dotProduct`: the convolution with `P_qq` is linear in the density where the
-  integral of the plus distribution converges.
 * `locallyIntegrable_pqq_regular`, `locallyIntegrableOn_pgq_regular`,
   `locallyIntegrableOn_pgg_regular`: the regular parts of `P_qq`, `P_gq` and `P_gg` are locally
   integrable, on the whole line for `P_qq` and on `(0, ∞)` for the other two.
@@ -242,22 +240,6 @@ integrable against every function integrable on `[0, 1]`. -/
 theorem intervalIntegrable_pqq_regular_mul {φ : ℝ → ℝ} (hφ : IntervalIntegrable φ volume 0 1) :
     IntervalIntegrable (fun z => (pqq c).regular z * φ z) volume 0 1 := by
   simpa only [pqq_regular] using hφ.continuousOn_mul (g := fun z => -c.cF * (1 + z)) (by fun_prop)
-
-/-- The convolution with `P_qq` is linear in the density, at `x ≤ 1`: it commutes with the
-combination `w ⬝ᵥ f` of a family of densities, provided that at `x < 1` the integral of the plus
-distribution `[1 / (1 - z)]₊` in the convolution converges for every density with a non-zero
-weight. The regular part of `P_qq` is bounded, so its integral then converges as well. -/
-theorem convolve_pairing_pqq_dotProduct {ι : Type*} [Fintype ι] (w : ι → ℝ) (f : ι → ℝ → ℝ)
-    {x : ℝ} (hx : x ≤ 1)
-    (hf : ∀ s, w s ≠ 0 → x < 1 → IntervalIntegrable
-      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction (f s) x z - f s x)) volume 0 1) :
-    CoefficientFunctional.convolve (pqq c).pairing (fun y => w ⬝ᵥ fun s => f s y) x =
-      w ⬝ᵥ fun s => CoefficientFunctional.convolve (pqq c).pairing (f s) x :=
-  (pqq c).convolve_pairing_dotProduct w f hx
-    (fun s hs hx1 => intervalIntegrable_pqq_regular_mul c <|
-      intervalIntegrable_of_plusOneMinus_integrand <| by
-        simpa only [Convolution.mellinTestFunction_one _ hx] using hf s hs hx1)
-    fun s hs hx1 => Or.inr (hf s hs hx1)
 
 /-- The regular part `C_F (1 + (1 - z)²) / z` of `P_gq` is integrable against every `φ` for which
 `φ z / z` is integrable on `[0, 1]`. -/
