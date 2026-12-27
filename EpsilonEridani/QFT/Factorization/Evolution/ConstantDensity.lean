@@ -34,8 +34,9 @@ equal to one is not.
 * `convolve_pairing_pqq_one`, `convolve_pairing_pqg_one`: the closed forms above.
 * `dglapGenerator_loKernelMatrix_quark_of_eqOn_const`: the quark row of the leading-order generator
   on a family equal to `r` on `(0, 1)`.
-* `not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eqOn_const`: for `r ≠ 0` such a family
-  does not solve the leading-order evolution equation.
+* `not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eventually_eq_const`: for `r ≠ 0` a
+  family equal to `r` on `(0, 1)` near one scale does not solve the leading-order evolution
+  equation.
 
 ## References
 
@@ -49,6 +50,7 @@ namespace EpsilonEridani.QFT.Factorization.Evolution
 
 open MeasureTheory Set QCD Particles.Parton Particles.Parton.Species
 open EpsilonEridani.QFT.Factorization.Convolution
+open scoped Topology
 
 /-- A momentum fraction in `[x, 1]`, for `0 < x < 1`, is not zero. -/
 private theorem ne_zero_of_mem_uIcc {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
@@ -164,22 +166,21 @@ theorem dglapGenerator_loKernelMatrix_quark_of_eqOn_const (c : ColorFactors)
     convolve_pairing_pqg_one c hx, ← mul_add]
 
 /-- **A constant family does not solve the leading-order evolution equation.** For `C_F > 0`,
-`T_F ≥ 0`, at least one quark flavour and a coupling that is not zero at some scale, a family of
-parton densities equal to one constant `r ≠ 0` on `0 < x < 1`, for every species and at every
-scale, is not a solution: the right-hand side of the equation for a quark at `x = 1 / 2` is not
-zero. -/
-theorem not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eqOn_const [Nonempty Flavor]
-    {c : ColorFactors} (hF : 0 < c.cF) (hT : 0 ≤ c.tF) {αs : RunningCoupling} {τ : ℝ}
-    (hα : αs (Real.exp τ) ≠ 0) {f : Species Flavor → ℝ → ℝ → ℝ} {r : ℝ} (hr : r ≠ 0)
-    (hf : ∀ s t, EqOn (fun x => f s x (Real.exp t)) (fun _ => r) (Ioo 0 1)) :
+`T_F ≥ 0`, at least one quark flavour and a coupling that is not zero at some scale, let a family of
+parton densities equal one constant `r ≠ 0` near that scale, for every species and at every
+`0 < x < 1`; how near may depend on the species and on `x`. The family is not a solution: the
+right-hand side of the equation for a quark at `x = 1 / 2` is not zero at that scale. -/
+theorem not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eventually_eq_const
+    [Nonempty Flavor] {c : ColorFactors} (hF : 0 < c.cF) (hT : 0 ≤ c.tF) {αs : RunningCoupling}
+    {τ : ℝ} (hα : αs (Real.exp τ) ≠ 0) {f : Species Flavor → ℝ → ℝ → ℝ} {r : ℝ} (hr : r ≠ 0)
+    (hf : ∀ s, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ᶠ t in 𝓝 τ, f s x (Real.exp t) = r) :
     ¬ IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f := fun h => by
   obtain ⟨q⟩ := ‹Nonempty Flavor›
   have hx : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
   have hd := (h.hasDerivAt (quark q) (Ioo_subset_Ioc_self hx) τ).unique
-    ((hasDerivAt_const τ r).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => hf (quark q) t hx))
+    ((hasDerivAt_const τ r).congr_of_eventuallyEq (hf (quark q) _ hx))
   rw [dglapGeneratorRhsLogScale_def, dglapGenerator_loKernelMatrix_quark_of_eqOn_const c
-    (fun s => hf s τ) q hx, sub_half, one_div, Real.log_inv] at hd
+    (fun s x hx => (hf s x hx).self_of_nhds) q hx, sub_half, one_div, Real.log_inv] at hd
   -- At `x = 1 / 2` the two channels are `C_F (1 - log 2)` and `T_F (log 2 - 1 / 4)`.
   have hpos : 0 < c.cF * (2⁻¹ + 2⁻¹ - -Real.log 2 + 2 * -Real.log 2) +
       c.tF * (- -Real.log 2 - 2⁻¹ ^ 2) :=
