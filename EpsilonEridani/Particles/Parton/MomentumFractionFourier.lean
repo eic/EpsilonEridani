@@ -152,21 +152,6 @@ theorem temperedMomentumFractionFourier_apply_eq_conj_of_eq_conj_neg {D D' : �
       Complex.conjCLE_apply, map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg,
       ← Complex.exp_conj, Complex.ofReal_neg, neg_mul, Complex.conj_conj]
 
-/-- The plane-wave profile `c exp(-i x₀ s)` represents a multiple of the Fourier transform of a
-delta distribution. -/
-theorem isRepresentedBy_planeWave (c : ℂ) (x₀ : ℝ) :
-    TemperedDistribution.IsRepresentedBy
-      (c • 𝓕 (TemperedDistribution.delta (x₀ / (2 * Real.pi)) : 𝓢'(ℝ, ℂ)))
-      fun s : ℝ => c * Complex.exp (↑(-(x₀ * s)) * Complex.I) := by
-  convert (TemperedDistribution.isRepresentedBy_fourier_delta (x₀ / (2 * Real.pi))).const_smul c
-    using 1
-  funext s
-  rw [Pi.smul_apply, smul_eq_mul, Real.fourierChar_apply]
-  congr 3
-  simp only [RCLike.inner_apply, conj_trivial]
-  push_cast
-  field_simp
-
 /-- **A plane-wave profile gives a sharp momentum fraction.** The transform of a distribution
 represented by `c exp(-i x₀ s)` is the delta distribution at `x₀` with half the amplitude, from the
 measure `ds/(4π)`. -/
@@ -175,7 +160,8 @@ theorem temperedMomentumFractionFourier_of_planeWave {D : 𝓢'(ℝ, ℂ)} {c : 
       fun s : ℝ => c * Complex.exp (↑(-(x₀ * s)) * Complex.I)) :
     temperedMomentumFractionFourier D = ((2 : ℂ)⁻¹ * c) • TemperedDistribution.delta x₀ := by
   ext φ
-  rw [h.unique (isRepresentedBy_planeWave c x₀), temperedMomentumFractionFourier_apply]
+  rw [h.unique (TemperedDistribution.isRepresentedBy_planeWave c x₀),
+    temperedMomentumFractionFourier_apply]
   simp only [smul_apply, TemperedDistribution.fourier_apply, TemperedDistribution.delta_apply,
     FourierTransform.fourier_fourierInv_eq, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
     Function.comp_apply, ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0, smul_eq_mul,

@@ -76,7 +76,7 @@ needs a non-commuting background, such as a constant non-abelian potential.
 ## Main definitions
 
 * `HigherTwist.quarkGluonQuarkLinkIntegral`: the three-parton term for arbitrary spin insertions
-  `X i`. The term `G(s)` above has `X i = /n /e_i`.
+  `X i`, which represent `γ⁰Γ_i`. The term `G(s)` above has `Γ_i = /n /e_i`, so `X i = γ⁰ /n /e_i`.
 
 ## Main results
 
@@ -200,9 +200,10 @@ variable (L : LightConeBasis (minkowskiProduct (d := 3)).toBilinForm)
 
 /-- The three-parton term of an equation of motion, for a spin insertion `X i` accompanying each
 component `i` of the field strength:
-`∑ i, ∫₀ˢ dt ⟨v| ψ‾(-t n) X_i 𝒲 F_i(0) 𝒲 ψ((s - t) n) |u⟩`. The field strength is inserted at every
-point of the link of length `s` along `n`, and each term is translated so that the field strength
-sits at the origin. The scalar bilocal has `X i = /n /e_i` for a transverse frame `e`. -/
+`∑ i, ∫₀ˢ dt ⟨v| ψ‾(-t n) Γ_i 𝒲 F_i(0) 𝒲 ψ((s - t) n) |u⟩`, where `X i` represents `γ⁰Γ_i`. The
+field strength is inserted at every point of the link of length `s` along `n`, and each term is
+translated so that the field strength sits at the origin. The scalar bilocal has `Γ_i = /n /e_i`,
+that is `X i = γ⁰ /n /e_i`, for a transverse frame `e`. -/
 def quarkGluonQuarkLinkIntegral (F : Lorentz.Vector → Fin 2 → Module.End ℂ C) (n : Lorentz.Vector)
     (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) : ℂ :=
   ∑ i, ∫ t in (0 : ℝ)..s, quarkGluonQuarkTrilocal W ρ ψ (X i) F f .straight .straight n 0
@@ -288,8 +289,8 @@ theorem quarkGluonQuarkLinkIntegral_add_fieldStrength
 /-- **Hermiticity of the three-parton term.** Complex conjugation exchanges the states, reverses the
 link, and replaces the spin insertions and the field strength at the origin by their adjoints. The
 overall sign comes from the reversed orientation of the integral along the link. For the insertions
-`/n /e_i` of the scalar bilocal, with `e_i` orthogonal to `n`, the spin adjoint is `-(/n /e_i)`,
-which compensates this sign. -/
+`γ⁰ /n /e_i` of the scalar bilocal, with `e_i` orthogonal to `n`, the spin adjoint is
+`-(γ⁰ /n /e_i)`, which compensates this sign. -/
 theorem quarkGluonQuarkLinkIntegral_swap {F F' : Lorentz.Vector → Fin 2 → Module.End ℂ C}
     (hF : ∀ i x y, ⟪F' 0 i x, y⟫_ℂ = ⟪x, F 0 i y⟫_ℂ) (n : Lorentz.Vector)
     (X : Fin 2 → Module.End ℂ Dirac) (v u : H) (s : ℝ) :
@@ -750,7 +751,7 @@ theorem hasDerivAt_quarkLightConeProfile_gamma_inl_zero (s : ℝ) :
 as an equality of tempered distributions in the momentum fraction. In the forward limit the
 scalar correlator times `x` is the quark mass times the vector correlator, minus half the transform
 `𝒢`, with measure `ds/(4π)`, of the three-parton term `quarkGluonQuarkLinkIntegral` with spin
-insertions `/n /e_i`.
+insertions `γ⁰ /n /e_i`.
 
 The light-cone basis `L` is chosen with `n = L.nMinus` equal to the normalized direction `n̂`,
 `P · n̂ = 1`, of the kinematics `K`. The field and the link are covariant under the translations in

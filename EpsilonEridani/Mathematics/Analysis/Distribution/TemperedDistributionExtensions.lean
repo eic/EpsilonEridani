@@ -133,6 +133,19 @@ theorem isRepresentedBy_fourier_delta {V : Type*} [NormedAddCommGroup V] [InnerP
   simp only [fourier_apply, delta_apply, SchwartzMap.fourier_coe, Real.fourier_eq, smul_eq_mul,
     Circle.smul_def, mul_comm]
 
+/-- The plane wave `c exp(-i x₀ s)` represents a multiple of the Fourier transform of a
+delta distribution. -/
+theorem isRepresentedBy_planeWave (c : ℂ) (x₀ : ℝ) :
+    IsRepresentedBy (c • 𝓕 (delta (x₀ / (2 * Real.pi)) : 𝓢'(ℝ, ℂ)))
+      fun s : ℝ => c * Complex.exp (↑(-(x₀ * s)) * Complex.I) := by
+  convert (isRepresentedBy_fourier_delta (x₀ / (2 * Real.pi))).const_smul c using 1
+  funext s
+  rw [Pi.smul_apply, smul_eq_mul, Real.fourierChar_apply]
+  congr 3
+  simp only [RCLike.inner_apply, conj_trivial]
+  push_cast
+  field_simp
+
 /-- If `D` is represented by a differentiable function whose derivative is integrable against
 Schwartz functions, the distributional derivative of `D` is represented by that derivative. -/
 theorem IsRepresentedBy.derivCLM {D : 𝓢'(ℝ, F)} {q q' : ℝ → F} (h : IsRepresentedBy D q)
