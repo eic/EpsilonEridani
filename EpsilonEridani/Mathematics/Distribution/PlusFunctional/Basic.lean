@@ -170,6 +170,13 @@ theorem abs_pow_sub_one_le_mul_one_sub {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) (
   rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (pow_le_one₀ h0 h1))]
   linarith
 
+/-- The endpoint Lipschitz bound `‖z ^ n - 1‖ ≤ n (1 - z)` for the monomials on `[0, 1]`, in the
+complex form used for complex moments. -/
+theorem norm_ofReal_pow_sub_one_le_mul_one_sub {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) (n : ℕ) :
+    ‖(z : ℂ) ^ n - 1‖ ≤ n * (1 - z) := by
+  rw [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real]
+  exact abs_pow_sub_one_le_mul_one_sub h0 h1 n
+
 /-- The integral defining the monomial moment `⟨[K]₊, z ^ n⟩` converges when `K z * (1 - z)` is
 integrable on `(0, 1]`. -/
 theorem intervalIntegrable_mul_pow_sub_one {K : ℝ → ℝ}

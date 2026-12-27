@@ -8,8 +8,9 @@ module
 public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.NonSinglet
 public import EpsilonEridani.QFT.Lattice.Ioffe.Convolution
-import EpsilonEridani.Mathematics.Analysis.Semigroups.GeneratorExtensions
+import EpsilonEridani.Mathematics.Analysis.Semigroups.Generator.OrbitDerivativeExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.OneSubPow
 import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Log
 
 /-!
@@ -191,20 +192,6 @@ theorem integral_abs_oneLoopKernel_mul_one_sub_le (l : ℝ) :
     abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * (1 - w) ^ 2),
     abs_of_nonneg (by linarith : (0 : ℝ) ≤ 4 * -Real.log (1 - w))]
 
-private theorem integral_one_sub_mul_pow_sub_one (n : ℕ) :
-    ∫ w in (0 : ℝ)..1, (1 - w) * (w ^ n - 1) = 1 / ((n + 1) * (n + 2)) - 1 / 2 := by
-  have h (w : ℝ) : (1 - w) * (w ^ n - 1) = w ^ n - w ^ (n + 1) - (1 - w) := by ring
-  have hi (k : ℕ) : IntervalIntegrable (fun w : ℝ => w ^ k) volume 0 1 :=
-    (continuous_pow k).intervalIntegrable _ _
-  simp only [h]
-  rw [intervalIntegral.integral_sub ((hi n).sub (hi (n + 1)))
-      ((by fun_prop : Continuous fun w : ℝ => 1 - w).intervalIntegrable _ _),
-    intervalIntegral.integral_sub (hi n) (hi (n + 1)), integral_pow, integral_pow,
-    intervalIntegral.integral_sub (by simp) (by simp)]
-  simp
-  field_simp
-  ring
-
 /-- **The moments of the one-loop kernel.** The part multiplying the logarithm is the anomalous
 dimension `γ_qq(n + 1)`, and the finite part is `C_F (4 S₁,₁(n) + 1 - 2 / ((n + 1) (n + 2)))`, where
 `2 S₁,₁(n) = (∑_{k ≤ n} 1 / k)² + ∑_{k ≤ n} 1 / k²`. -/
@@ -222,9 +209,7 @@ theorem integral_oneLoopKernel_mul_pow_sub_one (l : ℝ) (n : ℕ) :
     (by fun_prop : Continuous fun w : ℝ => (1 - w) * (w ^ n - 1)).intervalIntegrable _ _
   have hγ : ((∫ w in (0 : ℝ)..1, c.cF * ((1 + w ^ 2) / (1 - w)) * (w ^ n - 1) : ℝ) : ℂ) =
       gammaQQ c (n + 1) := by
-    have hn : (1 : ℝ) ≤ ((n : ℂ) + 1).re := by simp
-    rw [← integral_pqq_mul_cpow_sub_one_sub_one c (by linarith),
-      ← intervalIntegral.integral_ofReal]
+    rw [← integral_pqq_mul_pow_sub_one, ← intervalIntegral.integral_ofReal]
     simp
   have hlog : ∫ w in (0 : ℝ)..1, Real.log (1 - w) / (1 - w) * (w ^ n - 1) =
       harmonicSum [1, 1] n := by
@@ -259,15 +244,15 @@ a spacelike separation, `Q + a [oneLoopKernel c l]₊ ⊗ Q`, where `a = α_s / 
 logarithm `matchingLog` of the separation. This is the perturbative side of the matching relation
 through first order in `a`. -/
 def oneLoopMatching (a l : ℝ) (Q : ℝ → ℂ) (ν : ℝ) : ℂ :=
-  Q ν + a * plusConvolve (oneLoopKernel c l) Q ν
+  Q ν + a * ioffePlusConvolve (oneLoopKernel c l) Q ν
 
 /-- Defining equation of `oneLoopMatching`. -/
 theorem oneLoopMatching_def (a l : ℝ) (Q : ℝ → ℂ) (ν : ℝ) :
-    oneLoopMatching c a l Q ν = Q ν + a * plusConvolve (oneLoopKernel c l) Q ν :=
+    oneLoopMatching c a l Q ν = Q ν + a * ioffePlusConvolve (oneLoopKernel c l) Q ν :=
   (rfl)
 
 /-- The matching preserves the value at zero Ioffe time, which for a quark density is the quark
-number: the matching kernel integrates to one. -/
+number (`ioffeTimeL_zero_apply`): the matching kernel integrates to one. -/
 @[simp]
 theorem oneLoopMatching_apply_zero (a l : ℝ) (Q : ℝ → ℂ) : oneLoopMatching c a l Q 0 = Q 0 := by
   simp [oneLoopMatching_def]
@@ -282,8 +267,8 @@ theorem hasSum_oneLoopMatching (a l ν : ℝ) (f : DensitySpace 1) :
           mellinDisL (N := n + 1) (by simp) f))
       (oneLoopMatching c a l (fun ν => ioffeTimeL ν f) ν) := by
   have h := (hasSum_ioffeTimeL ν f).add
-    ((hasSum_plusConvolveL (integrableOn_oneLoopKernel_mul_one_sub c l) ν f).mul_left (a : ℂ))
-  rw [plusConvolveL_apply] at h
+    ((hasSum_ioffePlusConvolveL (integrableOn_oneLoopKernel_mul_one_sub c l) ν f).mul_left (a : ℂ))
+  rw [ioffePlusConvolveL_apply] at h
   rw [oneLoopMatching_def]
   refine h.congr_fun fun n => ?_
   rw [integral_oneLoopKernel_mul_pow_sub_one]
@@ -294,20 +279,18 @@ theorem hasSum_oneLoopMatching (a l ν : ℝ) (f : DensitySpace 1) :
 theorem oneLoopMatching_log_add (a l t ν : ℝ) (f : DensitySpace 1) :
     oneLoopMatching c a (l + t) (fun ν => ioffeTimeL ν f) ν =
       oneLoopMatching c a l (fun ν => ioffeTimeL ν f) ν -
-        a * t * plusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
+        a * t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
           (fun ν => ioffeTimeL ν f) ν := by
-  have hK := intervalIntegrable_plusConvolve_integrand
+  have hK := intervalIntegrable_ioffePlusConvolve_integrand
     (integrableOn_oneLoopKernel_mul_one_sub c l) ν f
-  have hP := intervalIntegrable_plusConvolve_integrand (integrableOn_pqq_mul_one_sub c) ν f
-  have h : plusConvolve (oneLoopKernel c (l + t)) (fun ν => ioffeTimeL ν f) ν =
-      plusConvolve (oneLoopKernel c l) (fun ν => ioffeTimeL ν f) ν -
-        t * plusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w))) (fun ν => ioffeTimeL ν f) ν := by
-    simp only [plusConvolve_def]
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub hK (hP.const_mul _)]
-    congr 1 with w
-    rw [oneLoopKernel_log_add]
-    push_cast
-    ring
+  have hP := intervalIntegrable_ioffePlusConvolve_integrand (integrableOn_pqq_mul_one_sub c) ν f
+  have h : ioffePlusConvolve (oneLoopKernel c (l + t)) (fun ν => ioffeTimeL ν f) ν =
+      ioffePlusConvolve (oneLoopKernel c l) (fun ν => ioffeTimeL ν f) ν -
+        t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
+          (fun ν => ioffeTimeL ν f) ν := by
+    rw [funext (oneLoopKernel_log_add c l t), ioffePlusConvolve_sub_left hK
+      (by simpa only [Complex.ofReal_mul, mul_assoc] using hP.const_mul (t : ℂ)),
+      ioffePlusConvolve_const_mul_left]
   rw [oneLoopMatching_def, oneLoopMatching_def, h]
   ring
 
@@ -320,16 +303,15 @@ variable (hc : 0 ≤ c.cF) {f h : DensitySpace 1}
 `h = P_qq ⊗ f`, are supplied by `toDensitySpace_mem_graph_generator_nonSingletSemigroup` and, for
 densities `x ^ (-α) g x` with `g` Lipschitz and `α < 1`, by
 `toDensitySpace_mem_graph_generator_nonSingletSemigroup_of_rpow_neg_mul_lipschitzOnWith`. -/
-theorem ioffeTimeL_eq_plusConvolve_pqq
+theorem ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) (ν : ℝ) :
-    ioffeTimeL ν h = plusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
+    ioffeTimeL ν h = ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
       (fun ν => ioffeTimeL ν f) ν := by
-  refine ioffeTimeL_eq_plusConvolve_of_mellinDisL_eq (integrableOn_pqq_mul_one_sub c)
+  refine ioffeTimeL_eq_ioffePlusConvolve_of_mellinDisL_eq (integrableOn_pqq_mul_one_sub c)
     (fun n => ?_) ν
   have hn : (1 : ℝ) ≤ ((n : ℂ) + 1).re := by simp
   rw [mellinDisL_eq_of_mem_graph_generator_nonSingletSemigroup c hc le_rfl hfh hn,
-    ← integral_pqq_mul_cpow_sub_one_sub_one c (by linarith)]
-  simp only [add_sub_cancel_right, Complex.cpow_natCast]
+    integral_pqq_mul_pow_sub_one]
 
 /-- **The evolution equation in Ioffe time.** Along the leading-order non-singlet evolution of a
 density in the domain of the generator, `∂_τ Q = [C_F (1 + w²) / (1 - w)]₊ ⊗ Q`. -/
@@ -338,10 +320,10 @@ theorem hasDerivWithinAt_ioffeTimeL_nonSingletSemigroup
     (hτ : 0 ≤ τ) :
     HasDerivWithinAt
       (fun τ => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator τ f))
-      (plusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
+      (ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w)))
         (fun ν => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator τ f)) ν)
       (Ici 0) τ := by
-  rw [← ioffeTimeL_eq_plusConvolve_pqq c hc
+  rw [← ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup c hc
     (StronglyContinuousSemigroup.realOperator_mem_graph_generator _ hfh τ)]
   exact (ioffeTimeL ν).hasFDerivAt.comp_hasDerivWithinAt τ
     (StronglyContinuousSemigroup.hasDerivWithinAt_realOperator_of_mem_graph _ hfh hτ)
@@ -355,7 +337,8 @@ theorem hasDerivAt_oneLoopMatching
       (-(a * ioffeTimeL ν h)) l := by
   have hl (l' : ℝ) : oneLoopMatching c a l' (fun ν => ioffeTimeL ν f) ν =
       oneLoopMatching c a 0 (fun ν => ioffeTimeL ν f) ν - l' * (a * ioffeTimeL ν h) := by
-    rw [ioffeTimeL_eq_plusConvolve_pqq c hc hfh, ← zero_add l', oneLoopMatching_log_add, zero_add]
+    rw [ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup c hc hfh,
+      ← zero_add l', oneLoopMatching_log_add, zero_add]
     ring
   rw [funext hl]
   simpa using ((Complex.ofRealCLM.hasDerivAt (x := l)).mul_const (a * ioffeTimeL ν h)).const_sub
@@ -372,7 +355,7 @@ theorem hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup
     HasDerivWithinAt
       (fun t => oneLoopMatching c a (l + t)
         (fun ν => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) f)) ν)
-      (a ^ 2 * plusConvolve (oneLoopKernel c (l + t))
+      (a ^ 2 * ioffePlusConvolve (oneLoopKernel c (l + t))
         (fun ν => ioffeTimeL ν ((nonSingletSemigroup c hc le_rfl).realOperator (a * t) h)) ν)
       (Ici 0) t := by
   set S := (nonSingletSemigroup c hc le_rfl).toStronglyContinuousSemigroup with hS
@@ -384,21 +367,22 @@ theorem hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup
       (S.hasDerivWithinAt_realOperator_of_mem_graph hfh (mul_nonneg ha ht))
       (by simpa using (hasDerivWithinAt_id t (Ici 0)).const_mul a)
       (fun _ hx => mul_nonneg ha hx)
-  have hgen := ioffeTimeL_eq_plusConvolve_pqq c hc
+  have hgen := ioffeTimeL_eq_ioffePlusConvolve_of_mem_graph_generator_nonSingletSemigroup c hc
     (S.realOperator_mem_graph_generator hfh (a * t)) ν
   have hd (Λ : DensitySpace 1 →L[ℝ] ℂ) := Λ.hasFDerivAt.comp_hasDerivWithinAt t hu
   have ht' : HasDerivWithinAt (fun t : ℝ => (t : ℂ)) 1 (Ici 0) t :=
     (Complex.ofRealCLM.hasDerivAt (x := t)).hasDerivWithinAt
-  have hmain := (hd (ioffeTimeL ν)).add (((hd (plusConvolveL hK ν)).sub
-    (ht'.mul (hd (plusConvolveL hP ν)))).const_mul (a : ℂ))
+  have hmain := (hd (ioffeTimeL ν)).add (((hd (ioffePlusConvolveL hK ν)).sub
+    (ht'.mul (hd (ioffePlusConvolveL hP ν)))).const_mul (a : ℂ))
   convert hmain using 1
   · funext t
     rw [oneLoopMatching_log_add, oneLoopMatching_def]
-    simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.comp_apply, plusConvolveL_apply]
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.comp_apply,
+      ioffePlusConvolveL_apply]
     ring
   · have hadd := oneLoopMatching_log_add c 1 l t ν (S.realOperator (a * t) h)
     simp only [oneLoopMatching_def, Complex.ofReal_one, one_mul] at hadd
-    simp only [Function.comp_apply, plusConvolveL_apply, map_smul, Complex.real_smul, ← hgen]
+    simp only [Function.comp_apply, ioffePlusConvolveL_apply, map_smul, Complex.real_smul, ← hgen]
     linear_combination (a : ℂ) ^ 2 * hadd
 
 /-- The matched distribution changes by at most an explicit multiple of `a²` when the logarithm is
@@ -412,7 +396,7 @@ theorem norm_oneLoopMatching_nonSingletSemigroup_sub_le
         a ^ 2 * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * |ν| * ‖h‖ * t := by
   set S := nonSingletSemigroup c hc le_rfl
   have hbound (t' : ℝ) (ht' : t' ∈ Ico 0 t) :
-      ‖(a : ℂ) ^ 2 * plusConvolve (oneLoopKernel c (l + t'))
+      ‖(a : ℂ) ^ 2 * ioffePlusConvolve (oneLoopKernel c (l + t'))
         (fun ν => ioffeTimeL ν (S.realOperator (a * t') h)) ν‖ ≤
           a ^ 2 * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * |ν| * ‖h‖ := by
     have hS : ‖S.realOperator (a * t') h‖ ≤ ‖h‖ := by
@@ -422,11 +406,13 @@ theorem norm_oneLoopMatching_nonSingletSemigroup_sub_le
     have hK := integrableOn_oneLoopKernel_mul_one_sub c (l + t')
     have hI := integral_abs_oneLoopKernel_mul_one_sub_le c (l + t')
     rw [abs_of_nonneg hc] at hI
-    rw [← plusConvolveL_apply hK, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg ha]
-    calc a ^ 2 * ‖plusConvolveL hK ν (S.realOperator (a * t') h)‖
+    rw [← ioffePlusConvolveL_apply hK, norm_mul, norm_pow, Complex.norm_real,
+      Real.norm_of_nonneg ha]
+    calc a ^ 2 * ‖ioffePlusConvolveL hK ν (S.realOperator (a * t') h)‖
         ≤ a ^ 2 * (|ν| * (c.cF * (4 / 3 * (|l| + t) + 14 / 3)) * ‖h‖) := by
           gcongr
-          refine ((plusConvolveL hK ν).le_of_opNorm_le (norm_plusConvolveL_le hK ν) _).trans ?_
+          refine ((ioffePlusConvolveL hK ν).le_of_opNorm_le
+            (norm_ioffePlusConvolveL_le hK ν) _).trans ?_
           gcongr
           exact hI.trans (by gcongr)
       _ = _ := by ring
@@ -438,7 +424,9 @@ theorem norm_oneLoopMatching_nonSingletSemigroup_sub_le
 /-- **The matched distribution is independent of the factorisation scale up to second order in the
 coupling.** Matching at the scale `μ2₀` with the density `f`, and at a higher scale `μ2` with the
 density evolved from `μ2₀` to `μ2` at fixed coupling, gives results at the same separation `z² = s`
-which differ by at most `a²` times an explicit constant, linear in the logarithms of the scales. -/
+which differ by at most `a²` times an explicit factor. The factor is proportional to `|ν|` and to
+the norm of `h = P_qq ⊗ f`, and is quadratic in the logarithms: it is `L = log (μ2 / μ2₀)` times an
+affine function of `|matchingLog s μ2₀| + L`. -/
 theorem norm_oneLoopMatching_matchingLog_sub_le
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) {a : ℝ} (ha : 0 ≤ a)
     (s : Iio (0 : ℝ)) (ν : ℝ) {μ2₀ μ2 : ℝ} (hμ₀ : 0 < μ2₀) (hμ : μ2₀ ≤ μ2) :

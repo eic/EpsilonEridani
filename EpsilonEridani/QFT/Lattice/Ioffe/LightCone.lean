@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.FirstMoment
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.ZeroAtInfty
@@ -137,6 +138,24 @@ theorem norm_lightConeIoffeTimeDistribution_le (q : ℝ → ℝ) (ν : ℝ) :
   rw [lightConeIoffeTimeDistribution_def]
   simpa only [Complex.norm_real] using
     Real.norm_fourier_le_integral_norm (fun x : ℝ => (q x : ℂ)) ((-(2 * Real.pi))⁻¹ * ν)
+
+/-- The Ioffe-time distribution of a density with integrable first moment `x ↦ |x| |q x|` is
+Lipschitz in Ioffe time, with the integral of the first moment as constant. -/
+theorem norm_lightConeIoffeTimeDistribution_sub_le (hq : Integrable fun x => ‖x‖ * ‖q x‖)
+    (ν ν' : ℝ) :
+    ‖lightConeIoffeTimeDistribution q ν - lightConeIoffeTimeDistribution q ν'‖ ≤
+      |ν - ν'| * ∫ x, ‖x‖ * ‖q x‖ := by
+  have h (ν : ℝ) : lightConeIoffeTimeDistribution q ν =
+      𝓕⁻ (fun x : ℝ => (q x : ℂ)) ((2 * Real.pi)⁻¹ * ν) := by
+    simp only [lightConeIoffeTimeDistribution_def, Real.fourierInv_eq_fourier_neg, inv_neg, neg_mul]
+  have hF := Real.norm_fourierInv_sub_fourierInv_le (g := fun x : ℝ => (q x : ℂ))
+    (by simpa only [Complex.norm_real] using hq) ((2 * Real.pi)⁻¹ * ν) ((2 * Real.pi)⁻¹ * ν')
+  rw [h, h]
+  refine hF.trans_eq ?_
+  have hp : 0 < 2 * Real.pi := by positivity
+  rw [← mul_sub, norm_mul, norm_inv, Real.norm_of_nonneg hp.le, mul_inv_cancel_left₀ hp.ne',
+    Real.norm_eq_abs]
+  simp only [Complex.norm_real]
 
 /-- The totalized light-cone Ioffe-time distribution of every density is continuous. -/
 @[fun_prop]

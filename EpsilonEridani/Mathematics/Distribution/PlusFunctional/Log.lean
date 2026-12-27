@@ -17,7 +17,8 @@ The endpoint terms of perturbative coefficient functions include the distributio
 endpoint value of the test function gives an integrable expression under the same one-sided
 Lipschitz hypothesis as for `plusOneMinus`. The pairing is bounded by `k!` times that
 Lipschitz constant, and its polynomial moments are finite sums of logarithmic weight integrals,
-which at `k = 1` are the nested harmonic sums `S₁,₁(n)` (`plusLogOneMinus_one_pow`).
+equal to `(-1) ^ (k + 1) k!` times the nested harmonic sums `S_{1,…,1}(n)` of depth `k + 1`
+(`plusLogOneMinus_pow_eq_harmonicSum`).
 Like every plus distribution it depends only on the values of the test function on `(0, 1]`
 (`dependsOn_plusLogOneMinus`).
 
@@ -164,8 +165,8 @@ theorem plusLogOneMinus_one_sub_pow_succ (k j : ℕ) :
     integral_one_sub_pow_mul_log_one_sub_pow]
 
 /-- The `n`-th monomial moment of the logarithmic plus distribution, obtained by expanding
-`z^n = (1 - (1 - z))^n`. The constant term cancels under the plus prescription. -/
-@[simp]
+`z^n = (1 - (1 - z))^n`. The constant term cancels under the plus prescription. In closed form
+the moment is a nested harmonic sum, `plusLogOneMinus_pow_eq_harmonicSum`. -/
 theorem plusLogOneMinus_pow (k n : ℕ) :
     plusLogOneMinus k (fun z => z ^ n) =
       ∑ j ∈ Finset.range n, (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) *
@@ -177,15 +178,25 @@ theorem plusLogOneMinus_pow (k n : ℕ) :
       (intervalIntegrable_one_sub_pow_mul_log_one_sub_pow j k).congr_ae
       (ae_restrict_of_ae (logOneMinus_integrand_one_sub_pow_succ_ae k j).symm)
 
-/-- **The moments of `[log (1 - z) / (1 - z)]₊` are nested harmonic sums**:
-`⟨[log (1 - z) / (1 - z)]₊, z ^ n⟩ = S₁,₁(n)`, with
-`S₁,₁(n) = ∑_{i ≤ n} H_i / i = (H_n² + ∑_{i ≤ n} 1 / i²) / 2`. -/
+/-- **The moments of `[log^k (1 - z) / (1 - z)]₊` are nested harmonic sums**: the `n`-th monomial
+moment is `(-1) ^ (k + 1) k! S_{1,…,1}(n)`, with `k + 1` indices equal to `1`. The binomial form is
+`plusLogOneMinus_pow`. -/
+@[simp]
+theorem plusLogOneMinus_pow_eq_harmonicSum (k n : ℕ) :
+    plusLogOneMinus k (fun z => z ^ n) =
+      (-1 : ℝ) ^ (k + 1) * k.factorial * harmonicSum (List.replicate (k + 1) 1) n := by
+  rw [plusLogOneMinus_pow, harmonicSum_replicate_one_eq_sum_range_choose]
+  push_cast
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring
+
+/-- The moments of `[log (1 - z) / (1 - z)]₊` are the nested harmonic sums
+`S₁,₁(n) = ∑_{i ≤ n} H_i / i = (H_n² + ∑_{i ≤ n} 1 / i²) / 2`, the case `k = 1` of
+`plusLogOneMinus_pow_eq_harmonicSum`. -/
+@[simp high] -- Prefer the explicit index `[1, 1]` at logarithmic order one.
 theorem plusLogOneMinus_one_pow (n : ℕ) :
     plusLogOneMinus 1 (fun z => z ^ n) = harmonicSum [1, 1] n := by
-  rw [plusLogOneMinus_pow, harmonicSum_one_one_eq_sum_range_choose]
-  push_cast
-  refine Finset.sum_congr rfl fun j _ => ?_
-  simp only [Nat.factorial_one, Nat.cast_one]
-  ring
+  simp
 
 end EpsilonEridani
