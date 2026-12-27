@@ -115,15 +115,20 @@ theorem exchangeSign_def {twoS : ℕ} (c : PartialWaveLabel twoS twoS) :
       Even (c.L + c.twoS / 2) := by
   simp only [identicalParityAllowedWaves, mem_filter, exchangeSign_eq_neg_one_pow_iff]
 
-/-- A pseudoscalar cannot decay to two pseudoscalars under parity conservation. -/
-theorem parityAllowedWaves_pseudoscalar_eq_empty :
-    parityAllowedWaves 0 0 0 (-1) (-1) (-1) = ∅ := by
+/-- A pseudoscalar cannot decay to two spin-zero daughters of equal intrinsic parity under parity
+conservation. -/
+theorem parityAllowedWaves_pseudoscalar_eq_empty (daughterParity : ℤˣ) :
+    parityAllowedWaves 0 0 0 (-1) daughterParity daughterParity = ∅ := by
   apply eq_empty_of_forall_notMem
   intro c hc
   obtain ⟨hJ, hp⟩ := mem_parityAllowedWaves.1 hc
   have hJL := twoJ_eq_two_mul_L_of_twoS_eq_zero c.twoS_eq_zero
   have hL : c.L = 0 := by omega
   simp [orbitalParity_def, hL] at hp
+
+-- In particular, a pseudoscalar cannot decay to two pseudoscalars under parity conservation.
+example : parityAllowedWaves 0 0 0 (-1) (-1) (-1) = ∅ :=
+  parityAllowedWaves_pseudoscalar_eq_empty (-1)
 
 /-- Two identical spin-zero daughters require even total angular momentum. If `2J` is not a
 multiple of four, there are no waves for any choice of intrinsic parities. -/
