@@ -45,7 +45,7 @@ with the rate `β₀ / 2` of the coupling's own running.
 
 At the supersymmetric point `C_F = C_A = 2 n_f T_F` the two columns of `Δγ^S(N)` have the same sum,
 at every complex `N`, as the corresponding kernel relation of `Helicity.Basic` says on the real
-half-line.
+half-line. So `(1, 1)` is a left eigenvector of `Δγ^S(N)` there.
 
 ## Main definitions
 
@@ -77,7 +77,8 @@ half-line.
 * `deltaGammaS_one`: the explicit matrix `Δγ^S(1)`, and
   `single_one_vecMul_deltaGammaS_one_eq_zero`: its quark row vanishes.
 * `gammaQQ_add_deltaGammaGQ_eq_deltaGammaQGSinglet_add_deltaGammaGG_of_isSupersymmetric`: the
-  supersymmetric relation at complex `N`.
+  supersymmetric relation at complex `N`, and `one_vecMul_deltaGammaS_of_isSupersymmetric`: its
+  matrix form, `(1, 1)` is a left eigenvector of `Δγ^S(N)`.
 
 ## References
 
@@ -86,6 +87,12 @@ half-line.
 * M. Glück, E. Reya, M. Stratmann and W. Vogelsang, *Next-to-leading order radiative parton model
   analysis of polarized deep inelastic lepton-nucleon scattering*, Phys. Rev. D 53 (1996) 4775,
   arXiv:hep-ph/9508347, Appendix, for the moments in this normalisation.
+* Yu. L. Dokshitzer, *Calculation of the structure functions for deep inelastic scattering and
+  e⁺e⁻ annihilation by perturbation theory in quantum chromodynamics*, Sov. Phys. JETP 46 (1977)
+  641, for the supersymmetric relation of the unpolarised
+  kernels, of which the relation here is the helicity counterpart.
+* I. Antoniadis and E. G. Floratos, *On the evolution equations of supersymmetric QCD*, Nucl.
+  Phys. B 191 (1981) 217, for the supersymmetric point.
 -/
 
 public section
@@ -392,6 +399,18 @@ theorem gammaQQ_add_deltaGammaGQ_eq_deltaGammaQGSinglet_add_deltaGammaGG_of_isSu
   rw [gammaQQ_apply, deltaGammaGQ_apply, deltaGammaQGSinglet_apply, deltaGammaQG_apply,
     deltaGammaGG_apply, hF]
   linear_combination (1 / 3 - (N - 1) / (N * (N + 1))) * hT
+
+/-- **The supersymmetric relation of the helicity anomalous dimensions in matrix form.** At the
+supersymmetric point `C_F = C_A = 2 n_f T_F`, `(1, 1)` is a left eigenvector of `Δγ^S(N)`, with
+eigenvalue the common column sum `γ_qq(N) + Δγ_gq(N)`, at every complex `N`. This is the hypothesis
+of `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul` for the combination `ΔΣ + Δg`, which
+therefore evolves alone. -/
+theorem one_vecMul_deltaGammaS_of_isSupersymmetric (hc : c.IsSupersymmetric) (N : ℂ) :
+    1 ᵥ* deltaGammaS c N = (gammaQQ c N + deltaGammaGQ c N) • 1 := by
+  rw [deltaGammaS_apply]
+  apply Particles.Parton.Species.one_vecMul_singletGluonMatrix_eq_smul_one
+  rw [← deltaGammaQGSinglet_apply]
+  exact gammaQQ_add_deltaGammaGQ_eq_deltaGammaQGSinglet_add_deltaGammaGG_of_isSupersymmetric hc N
 
 end Evolution
 end Factorization
