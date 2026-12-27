@@ -221,7 +221,12 @@ class Workflow(unittest.TestCase):
     def test_loogle_is_pinned_by_full_commit(self):
         text = WORKFLOW.read_text()
         self.assertRegex(text, r"\n  LOOGLE_REV: [0-9a-f]{40}\n")
-        self.assertIn('rev-parse HEAD)" = "$LOOGLE_REV"', text)
+        # The build, and the check that the fetched commit is the pinned one, are the shared
+        # script's: the workflow builds with it and with nothing else.
+        self.assertIn('bash scripts/loogle-build.sh "$RUNNER_TEMP/loogle"', text)
+        self.assertNotIn("lake build loogle", text)
+        build = (ROOT / "scripts/loogle-build.sh").read_text()
+        self.assertIn('rev-parse HEAD)" = "$LOOGLE_REV"', build)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ on:
       - .github/workflows/loogle-index.yml
       - scripts/loogle_index.py
       - scripts/loogle-index-get.sh
+      - scripts/loogle-build.sh
       - scripts/lake-cache-common.sh
       - scripts/LakeFileHash.lean
   workflow_dispatch:
@@ -115,15 +116,9 @@ jobs:
         if: ${{ steps.probe.outputs.configured == 'true' && steps.probe.outputs.exists != 'true' }}
         run: |
           set -euo pipefail
-          git init -q "$RUNNER_TEMP/loogle"
-          git -C "$RUNNER_TEMP/loogle" fetch -q --depth 1 "$LOOGLE_REPOSITORY" "$LOOGLE_REV"
-          git -C "$RUNNER_TEMP/loogle" checkout -q --detach FETCH_HEAD
-          [ "$(git -C "$RUNNER_TEMP/loogle" rev-parse HEAD)" = "$LOOGLE_REV" ]
           # Loogle pins its own toolchain; an index is read back by oleans of ours, so it is
-          # built with ours. It has no dependencies, so this is a build of Loogle alone.
-          ( cd "$RUNNER_TEMP/loogle" \
-            && ELAN_TOOLCHAIN="$(cat "$GITHUB_WORKSPACE/lean-toolchain")" LAKE_ARTIFACT_CACHE=false \
-               lake build loogle )
+          # built with ours. The same script builds the reader (scripts/loogle-setup.sh).
+          bash scripts/loogle-build.sh "$RUNNER_TEMP/loogle" "$(cat lean-toolchain)"
 
       - name: Build the index
         if: ${{ steps.probe.outputs.configured == 'true' && steps.probe.outputs.exists != 'true' }}
