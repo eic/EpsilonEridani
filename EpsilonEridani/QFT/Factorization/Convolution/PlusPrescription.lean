@@ -30,6 +30,11 @@ generates would conserve `∫₀¹ f`; no evolution is constructed here. A funct
 detailed balance with the kernel, `K(x, z) f(z) = K(z, x) f(x)` for almost every `z` in the unit
 interval, is annihilated at `x`.
 
+Integrating against a test function `q` instead of `1` gives the transpose of the operator,
+`q ↦ ∫₀¹ K(z, x) (q(z) - q(x)) dz`, in which the subtraction acts on the test function. It exists
+for a kernel as singular as `1 / |x - z|` whenever `q` is regular enough, and it vanishes at
+constant `q`, which is the previous statement.
+
 The operator `f ↦ plusConvolveAt K f x` is homogeneous for every `f`, and additive on functions
 whose plus-prescription integrands are integrable on the unit interval. The same holds for the
 map `K ↦ plusConvolveAt K f x` on kernels.
@@ -53,6 +58,8 @@ map `K ↦ plusConvolveAt K f x` on kernels.
   almost everywhere on the unit interval, is annihilated at `x`.
 * `setIntegral_Icc_plusConvolveAt_eq_zero`: the plus-prescription convolution integrates to zero
   over the unit interval.
+* `setIntegral_Icc_mul_plusConvolveAt`: the transpose of the plus-prescription convolution,
+  `∫₀¹ q(x) ([K]₊ ⊗ f)(x) dx = ∫₀¹ f(x) ∫₀¹ K(z, x) (q(z) - q(x)) dz dx`.
 
 ## References
 
@@ -218,6 +225,34 @@ theorem setIntegral_Icc_plusConvolveAt_eq_zero
           simp only [g, Prod.fst_swap, Prod.snd_swap, neg_sub])
       _ = -∫ p, g p ∂μ.prod μ := integral_neg g
   linarith
+
+/-- **The transpose of the plus-prescription convolution.** For a test function `q`,
+`∫₀¹ q(x) ([K]₊ ⊗ f)(x) dx = ∫₀¹ f(x) ∫₀¹ K(z, x) (q(z) - q(x)) dz dx`, when the integrands of both
+sides are integrable on the unit square. -/
+theorem setIntegral_Icc_mul_plusConvolveAt {q : ℝ → ℝ}
+    (hf : Integrable (fun p : ℝ × ℝ => q p.1 * (K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1))
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))))
+    (hq : Integrable (fun p : ℝ × ℝ => f p.1 * (K p.2 p.1 * (q p.2 - q p.1)))
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    ∫ x in Icc (0 : ℝ) 1, q x * plusConvolveAt K f x =
+      ∫ x in Icc (0 : ℝ) 1, f x * ∫ z in Icc (0 : ℝ) 1, K z x * (q z - q x) := by
+  -- The difference of the two integrands is the plus-prescription integrand of the kernel
+  -- `q(x) K(x, z)`, whose integral vanishes.
+  let L : Kernel := fun x z => q x * K x z
+  have hL : ∀ p : ℝ × ℝ, L p.1 p.2 * f p.2 - L p.2 p.1 * f p.1 =
+      q p.1 * (K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1) -
+        f p.1 * (K p.2 p.1 * (q p.2 - q p.1)) := fun p => by
+    simp only [L]
+    ring
+  have hLint : Integrable (fun p : ℝ × ℝ => L p.1 p.2 * f p.2 - L p.2 p.1 * f p.1)
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))) :=
+    (hf.sub hq).congr (ae_of_all _ fun p => (hL p).symm)
+  have h0 := setIntegral_Icc_plusConvolveAt_eq_zero hLint
+  simp_rw [plusConvolveAt_def] at h0 ⊢
+  rw [integral_integral hLint] at h0
+  simp_rw [hL] at h0
+  rw [integral_sub hf hq, sub_eq_zero, integral_prod _ hf, integral_prod _ hq] at h0
+  simpa only [integral_const_mul] using h0
 
 end Convolution
 end Factorization
