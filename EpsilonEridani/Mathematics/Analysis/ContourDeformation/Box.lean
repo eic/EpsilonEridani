@@ -165,7 +165,7 @@ theorem integral_eq_integral_mul_det_fderiv_imaginary_displacement
     ⟨⟨hy.1 0, hy.2 0⟩, ⟨fun i ↦ hy.1 i.succ, fun i ↦ hy.2 i.succ⟩⟩
   have h := integral_mul_det_fderiv_eq_of_box_homotopy (H := H) (f := f)
     (a := Fin.cons 0 a) (b := Fin.cons t b) ht
-    (fun y hy ↦ contDiffAt_imaginary_displacement (p := P) (τ := fun z ↦ z 0)
+    (fun y hy ↦ contDiffAt_imaginary_displacement (p := P) (fun z ↦ z 0)
       P.contDiff.contDiffAt ((hv _ (hs y hy).2).comp y P.contDiff.contDiffAt) (by fun_prop))
     (fun y hy ↦ hf _ (hs y hy).1 _ (hs y hy).2) ?_
   · have hcons (s : ℝ) : (fun x ↦ H (Fin.cons s x)) =

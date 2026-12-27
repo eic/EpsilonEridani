@@ -25,8 +25,8 @@ namespace EpsilonEridani
 coordinates, displacement direction and scalar time. -/
 theorem contDiffAt_imaginary_displacement {ι X : Type*} [Fintype ι]
     [NormedAddCommGroup X] [NormedSpace ℝ X] {k : WithTop ℕ∞}
-    {p w : X → ι → ℝ} {τ : X → ℝ} {y : X}
-    (hp : ContDiffAt ℝ k p y) (hw : ContDiffAt ℝ k w y) (hτ : ContDiffAt ℝ k τ y) :
+    {p w : X → ι → ℝ} {y : X}
+    (τ : X → ℝ) (hp : ContDiffAt ℝ k p y) (hw : ContDiffAt ℝ k w y) (hτ : ContDiffAt ℝ k τ y) :
     ContDiffAt ℝ k (fun z i ↦ (p z i : ℂ) + (τ z : ℂ) * (Complex.I * (w z i : ℂ))) y := by
   refine contDiffAt_pi.mpr fun i ↦ ?_
   have hcast : ContDiff ℝ k (fun r : ℝ ↦ (r : ℂ)) := Complex.ofRealCLM.contDiff

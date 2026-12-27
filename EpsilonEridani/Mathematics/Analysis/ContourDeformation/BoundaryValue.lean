@@ -70,7 +70,7 @@ private theorem continuous_realContour : Continuous (realContour (n := n)) :=
 private theorem contDiffAt_displacement {t : ℝ} {x : Fin n → ℝ}
     (hv : ContDiffAt ℝ 1 v x) : ContDiffAt ℝ 1 (displacement v t) x := by
   simpa only [displacement_def, id_eq] using
-    contDiffAt_imaginary_displacement (p := id) (τ := fun _ ↦ t)
+    contDiffAt_imaginary_displacement (p := id) (fun _ ↦ t)
       contDiffAt_id hv contDiffAt_const
 
 private def displacementJacobian (v : (Fin n → ℝ) → Fin n → ℝ) (t : ℝ)
@@ -194,13 +194,13 @@ private theorem analyticAt_density_along_sweep {z : V} {t ε : ℝ} {x : Fin n �
       (z, displacement v s x) := by
     rcases hs.1.eq_or_lt with rfl | hspos
     · rw [displacement_eq, zero_smul, add_zero]
-      refine analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I) hN
+      refine analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I) m hN
         (fun j hj ↦ (hD j hj).1.add analyticAt_const) ?_
       intro j hj he
       have him := congrArg Complex.im he
       simp [(hD j hj).2, hε.ne'] at him
     · obtain ⟨hNs, hDs⟩ := hdis s ⟨hspos, hs.2⟩
-      exact analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I) hNs
+      exact analyticAt_div_prod_pow (D := fun j p ↦ D j p + (ε : ℂ) * I) m hNs
         (fun j hj ↦ (hDs j hj).1.add analyticAt_const)
         (fun j hj ↦ add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane (hDs j hj).2 hε.le)
   exact ha.along_snd
@@ -256,7 +256,7 @@ theorem exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow [Fini
   · -- The zero-regulator density is jointly analytic on the displaced box.
     intro x hx
     obtain ⟨hNt, hDt⟩ := hdis' t ht' z₀ hz₀Q ⟨x, hx⟩
-    have ha := analyticAt_div_prod_pow (a := m) hNt (fun j hj ↦ (hDt j hj).1)
+    have ha := analyticAt_div_prod_pow m hNt (fun j hj ↦ (hDt j hj).1)
       (fun j hj ↦ by
         simpa using add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane (hDt j hj).2 le_rfl)
     simpa only [f, displacement_def, ofReal_zero, zero_mul, add_zero] using ha
@@ -271,7 +271,7 @@ theorem exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow [Fini
     · -- On the final contour, analyticity in the regulator gives continuity down to zero.
       intro p hp
       obtain ⟨hNt, hDt⟩ := hdis' t ht' z hz ⟨p.2, hp.2⟩
-      have ha := analyticAt_div_prod_pow_add_mul_I hNt.along_snd
+      have ha := analyticAt_div_prod_pow_add_mul_I m hNt.along_snd
         (fun j hj ↦ (hDt j hj).1.along_snd)
         (fun j hj ↦ add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane (hDt j hj).2 hp.1.1)
       have hcomp : ContinuousWithinAt

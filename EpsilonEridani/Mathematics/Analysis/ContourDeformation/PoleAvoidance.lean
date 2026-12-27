@@ -445,7 +445,7 @@ theorem eventually_analyticAt_displaced_integral [Fintype ι] [FiniteDimensional
     (K := range φ) (φ := φ) (g := weight t) (isCompact_range hφ) hφ
     (fun x => mem_range_self x) ?_ hwt
   rintro y ⟨x, rfl⟩
-  exact analyticAt_div_prod_pow (D := fun j q ↦ denom j q + (ε : ℂ) * I) (ht x)
+  exact analyticAt_div_prod_pow (D := fun j q ↦ denom j q + (ε : ℂ) * I) a (ht x)
     (fun j hj ↦ ((mem_of_mem_nhds hd) ⟨j, hj⟩ x).1.add analyticAt_const)
     (fun j hj ↦ (mem_of_mem_nhds hne) ⟨j, hj⟩ x ε hε)
 

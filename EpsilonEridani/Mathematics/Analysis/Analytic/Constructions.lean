@@ -25,8 +25,8 @@ namespace EpsilonEridani
 denominators with nonzero exponent are analytic and those denominators are nonzero. -/
 theorem analyticAt_div_prod_pow {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {p : E}
-    {N : E → 𝕜} {D : ι → E → 𝕜} {a : ι → ℕ}
-    (hN : AnalyticAt 𝕜 N p)
+    {N : E → 𝕜} {D : ι → E → 𝕜}
+    (a : ι → ℕ) (hN : AnalyticAt 𝕜 N p)
     (hD : ∀ j, a j ≠ 0 → AnalyticAt 𝕜 (D j) p)
     (hne : ∀ j, a j ≠ 0 → D j p ≠ 0) :
     AnalyticAt 𝕜 (fun q ↦ N q / ∏ j, D j q ^ a j) p := by
@@ -44,13 +44,13 @@ variable wherever the shifted denominators with nonzero exponent are nonzero and
 corresponding unshifted data are analytic. -/
 theorem analyticAt_div_prod_pow_add_mul_I {E ι : Type*} [Fintype ι]
     [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {N : E → ℂ} {D : ι → E → ℂ} {m : ι → ℕ} {u : E} {ε : ℂ}
-    (hN : AnalyticAt ℂ N u) (hD : ∀ j, m j ≠ 0 → AnalyticAt ℂ (D j) u)
+    {N : E → ℂ} {D : ι → E → ℂ} {u : E} {ε : ℂ}
+    (m : ι → ℕ) (hN : AnalyticAt ℂ N u) (hD : ∀ j, m j ≠ 0 → AnalyticAt ℂ (D j) u)
     (hne : ∀ j, m j ≠ 0 → D j u + ε * Complex.I ≠ 0) :
     AnalyticAt ℂ (fun p : ℂ × E ↦ N p.2 /
       ∏ j, (D j p.2 + p.1 * Complex.I) ^ m j) (ε, u) := by
   exact analyticAt_div_prod_pow (p := (ε, u))
-    (D := fun j p ↦ D j p.2 + p.1 * Complex.I) (hN.comp analyticAt_snd)
+    (D := fun j p ↦ D j p.2 + p.1 * Complex.I) m (hN.comp analyticAt_snd)
     (fun j hj ↦ ((hD j hj).comp analyticAt_snd).add (analyticAt_fst.mul analyticAt_const))
     hne
 
