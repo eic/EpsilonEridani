@@ -85,6 +85,13 @@ theorem intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub (k : ℕ) :
   filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
   rw [div_mul_cancel₀ _ (sub_ne_zero.mpr hz.symm)]
 
+/-- The form of `intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub` on the half-open
+interval `(0, 1]`. -/
+theorem integrableOn_log_one_sub_pow_div_one_sub_mul_one_sub (k : ℕ) :
+    IntegrableOn (fun z : ℝ => log (1 - z) ^ k / (1 - z) * (1 - z)) (Ioc 0 1) :=
+  (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
+    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k)
+
 /-- Subtracting the endpoint value from an a.e.-strongly-measurable test function with a
 one-sided Lipschitz bound makes the entire logarithmic plus integrand integrable. -/
 theorem intervalIntegrable_plusLogOneMinus_integrand (k : ℕ) {φ : ℝ → ℝ} {L : ℝ}

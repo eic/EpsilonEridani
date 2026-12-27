@@ -40,8 +40,9 @@ eigenvalue `M[K](N)`.
   agree almost everywhere on `(0, 1]`.
 * `norm_mellinDisL_le`: the Mellin transform at `N`, `σ ≤ Re N`, has norm at most `1`;
   `norm_mellinDisL_apply_le` is the bound `‖M[f](N)‖ ≤ ‖f‖`.
-* `DensitySpace.norm_eq_integral_norm`, `DensitySpace.integrableOn_coeFn`: at `σ = 1` the norm is
-  the unweighted `L¹` norm, and the elements are integrable on `(0, 1]`.
+* `momentMeasure_one`, `DensitySpace.norm_eq_integral_norm`: at `σ = 1` the measure is Lebesgue
+  measure on `(0, 1]` and the norm is the unweighted `L¹` norm.
+* `DensitySpace.integrableOn_coeFn`: for `σ ≤ 1` the elements are integrable on `(0, 1]`.
 * `mellinDisL_mellinConvL`: `M[K ⊗ f](N) = M[K](N) M[f](N)`.
 * `norm_mellinConvL_le`: the norm of `f ↦ K ⊗ f` is at most `∫₀¹ x ^ (σ - 1) |K x| dx`.
 * `DensitySpace.dense_hasCompactSupport_contDiff`: for `0 < σ` the smooth functions of compact
@@ -71,6 +72,10 @@ theorem momentMeasure_def (σ : ℝ) :
     momentMeasure σ =
       (volume.restrict (Ioc 0 1)).withDensity fun x => ENNReal.ofReal (x ^ (σ - 1)) :=
   (rfl)
+
+/-- At `σ = 1` the weight is one, and `momentMeasure 1` is Lebesgue measure on `(0, 1]`. -/
+theorem momentMeasure_one : momentMeasure 1 = volume.restrict (Ioc 0 1) := by
+  simp [momentMeasure_def]
 
 /-- A function is integrable against `x ^ (σ - 1) dx` on `(0, 1]` exactly when its Mellin transform
 converges at `σ`. -/
@@ -119,10 +124,16 @@ theorem DensitySpace.norm_eq (f : DensitySpace σ) :
     ‖f‖ = ∫ x in Ioc (0 : ℝ) 1, x ^ (σ - 1) * |f x| := by
   simp only [L1.norm_eq_integral_norm, ← integral_momentMeasure, Real.norm_eq_abs]
 
-/-- An element of `DensitySpace 1` is integrable on `(0, 1]`. -/
-theorem DensitySpace.integrableOn_coeFn (f : DensitySpace 1) : IntegrableOn f (Ioc 0 1) :=
+/-- For `σ ≤ 1` an element of `DensitySpace σ` is integrable on `(0, 1]`. -/
+theorem DensitySpace.integrableOn_coeFn (f : DensitySpace σ) (hσ : σ ≤ 1) :
+    IntegrableOn f (Ioc 0 1) :=
   (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
-    (mellinDisConvergent_one_iff_intervalIntegrable.1 (f.mellinDisConvergent (by simp)))
+    (mellinDisConvergent_one_iff_intervalIntegrable.1 (f.mellinDisConvergent (by simpa using hσ)))
+
+/-- For `σ ≤ 1` the extension by zero of an element of `DensitySpace σ` is integrable. -/
+theorem DensitySpace.integrable_indicator_coeFn (f : DensitySpace σ) (hσ : σ ≤ 1) :
+    Integrable ((Ioc 0 1).indicator f) :=
+  (f.integrableOn_coeFn hσ).integrable_indicator measurableSet_Ioc
 
 /-- The norm of `DensitySpace 1` is the unweighted `L¹` norm `∫₀¹ |f x| dx`. -/
 theorem DensitySpace.norm_eq_integral_norm (f : DensitySpace 1) :

@@ -46,6 +46,8 @@ remainder is given in closed form and bounded.
   the expansion of the matched distribution in local operators, with the Wilson coefficients
   `1 - a (l γ_qq(n + 1) + C_F (4 S₁,₁(n) + 1 - 2 / ((n + 1) (n + 2))))`.
 * `oneLoopMatching_apply_zero`: the matching preserves the value at `ν = 0`, the quark number.
+* `oneLoopMatching_const_mul`, `oneLoopMatching_add`, `oneLoopMatching_sub`: the matching is linear
+  in the light-cone distribution, additivity holding when the convolutions converge.
 * `hasDerivAt_oneLoopMatching`, `hasDerivAt_oneLoopMatching_matchingLog_separation`: the derivative
   of the matched distribution in the logarithm of the separation is `-a` times the Ioffe-time
   distribution of the generator of the evolution applied to the density.
@@ -81,30 +83,32 @@ open Factorization.Convolution Factorization.Evolution QCD
 /-! ### The logarithm of the separation -/
 
 /-- The logarithm `log (-z² μ² e ^ (2 γ_E + 1) / 4)` of the one-loop matching kernel, at the
-spacelike invariant separation `s = z² < 0` and the squared factorisation scale `μ2 = μ²`. -/
-def matchingLog (s : Iio (0 : ℝ)) (μ2 : ℝ) : ℝ :=
+spacelike invariant separation `s = z² < 0` and the squared factorisation scale `μ2 = μ² > 0`. -/
+def matchingLog (s : Iio (0 : ℝ)) (μ2 : Ioi (0 : ℝ)) : ℝ :=
   Real.log (-s * μ2 * Real.exp (2 * Real.eulerMascheroniConstant + 1) / 4)
 
 /-- Defining equation of `matchingLog`. -/
-theorem matchingLog_def (s : Iio (0 : ℝ)) (μ2 : ℝ) :
+theorem matchingLog_def (s : Iio (0 : ℝ)) (μ2 : Ioi (0 : ℝ)) :
     matchingLog s μ2 =
       Real.log (-s * μ2 * Real.exp (2 * Real.eulerMascheroniConstant + 1) / 4) :=
   (rfl)
 
 /-- Multiplying the squared scale by `e ^ t` shifts the logarithm by `t`. -/
-theorem matchingLog_mul_exp (s : Iio (0 : ℝ)) {μ2 : ℝ} (hμ : 0 < μ2) (t : ℝ) :
-    matchingLog s (μ2 * Real.exp t) = matchingLog s μ2 + t := by
+theorem matchingLog_mul_exp (s : Iio (0 : ℝ)) (μ2 : Ioi (0 : ℝ)) (t : ℝ) :
+    matchingLog s ⟨μ2 * Real.exp t, mul_pos μ2.property (Real.exp_pos t)⟩ =
+      matchingLog s μ2 + t := by
   have hs : 0 < -(s : ℝ) := neg_pos.2 s.property
+  have hμ : 0 < (μ2 : ℝ) := μ2.property
   rw [matchingLog_def, matchingLog_def, ← Real.log_exp t, ← Real.log_mul (by positivity)
     (Real.exp_pos _).ne', Real.log_exp]
   congr 1
   ring
 
 /-- Multiplying the separation `z²` by `e ^ t` shifts the logarithm by `t`. -/
-theorem matchingLog_separation_mul_exp (s : Iio (0 : ℝ)) {μ2 : ℝ} (hμ : 0 < μ2) (t : ℝ) :
+theorem matchingLog_separation_mul_exp (s : Iio (0 : ℝ)) (μ2 : Ioi (0 : ℝ)) (t : ℝ) :
     matchingLog ⟨s * Real.exp t, mul_neg_of_neg_of_pos s.property (Real.exp_pos t)⟩ μ2 =
       matchingLog s μ2 + t := by
-  rw [← matchingLog_mul_exp s hμ, matchingLog_def, matchingLog_def]
+  rw [← matchingLog_mul_exp s μ2, matchingLog_def, matchingLog_def]
   congr 1
   ring
 
@@ -133,19 +137,16 @@ theorem oneLoopKernel_log_add (l t w : ℝ) :
   simp only [oneLoopKernel_def]
   ring
 
-private theorem integrableOn_log_div_mul_one_sub :
-    IntegrableOn (fun w : ℝ => Real.log (1 - w) / (1 - w) * (1 - w)) (Ioc 0 1) := by
-  simpa only [pow_one] using (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
-    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub 1)
-
 /-- The kernel times `1 - w` is integrable, so that its plus distribution acts on Lipschitz
 functions. -/
 theorem integrableOn_oneLoopKernel_mul_one_sub (l : ℝ) :
     IntegrableOn (fun w => oneLoopKernel c l w * (1 - w)) (Ioc 0 1) := by
   have h2 : IntegrableOn (fun w : ℝ => 2 * (1 - w) * (1 - w)) (Ioc 0 1) :=
     (by fun_prop : Continuous fun w : ℝ => 2 * (1 - w) * (1 - w)).integrableOn_Ioc
+  have hlog := integrableOn_log_one_sub_pow_div_one_sub_mul_one_sub 1
+  simp only [pow_one] at hlog
   refine ((((integrableOn_pqq_mul_one_sub c).const_mul l).add
-    (((integrableOn_log_div_mul_one_sub.const_mul 4).sub h2).const_mul c.cF)).neg).congr
+    (((hlog.const_mul 4).sub h2).const_mul c.cF)).neg).congr
       (Filter.Eventually.of_forall fun w => ?_)
   simp only [oneLoopKernel_def, Pi.neg_apply, Pi.add_apply, Pi.sub_apply]
   ring
@@ -210,8 +211,8 @@ theorem integral_oneLoopKernel_mul_pow_sub_one (l : ℝ) (n : ℕ) :
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
       (integrableOn_pqq_mul_one_sub c)) n
   have hL := intervalIntegrable_mul_pow_sub_one
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
-      integrableOn_log_div_mul_one_sub) n
+    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub 1) n
+  simp only [pow_one] at hL
   have hR : IntervalIntegrable (fun w : ℝ => (1 - w) * (w ^ n - 1)) volume 0 1 :=
     (by fun_prop : Continuous fun w : ℝ => (1 - w) * (w ^ n - 1)).intervalIntegrable _ _
   have hγ : ((∫ w in (0 : ℝ)..1, c.cF * ((1 + w ^ 2) / (1 - w)) * (w ^ n - 1) : ℝ) : ℂ) =
@@ -273,6 +274,33 @@ theorem oneLoopMatching_const_mul (a l : ℝ) (z : ℂ) (Q : ℝ → ℂ) (ν : 
   simp only [oneLoopMatching_def, ioffePlusConvolve_const_mul_right]
   ring
 
+section Linearity
+
+variable {Q R : ℝ → ℂ} {l ν : ℝ}
+
+/-- The matching is additive in the light-cone distribution when both convolutions with the kernel
+converge. For Lipschitz functions they do, by
+`intervalIntegrable_ioffePlusConvolve_integrand_of_lipschitzWith`. -/
+theorem oneLoopMatching_add (a : ℝ)
+    (hQ : IntervalIntegrable (fun w => (oneLoopKernel c l w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
+    (hR : IntervalIntegrable (fun w => (oneLoopKernel c l w : ℂ) * (R (w * ν) - R ν)) volume 0 1) :
+    oneLoopMatching c a l (fun ν => Q ν + R ν) ν =
+      oneLoopMatching c a l Q ν + oneLoopMatching c a l R ν := by
+  simp only [oneLoopMatching_def, ioffePlusConvolve_add_right hQ hR]
+  ring
+
+/-- The matching of a difference of light-cone distributions is the difference of the matched
+ones, when both convolutions with the kernel converge. -/
+theorem oneLoopMatching_sub (a : ℝ)
+    (hQ : IntervalIntegrable (fun w => (oneLoopKernel c l w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
+    (hR : IntervalIntegrable (fun w => (oneLoopKernel c l w : ℂ) * (R (w * ν) - R ν)) volume 0 1) :
+    oneLoopMatching c a l (fun ν => Q ν - R ν) ν =
+      oneLoopMatching c a l Q ν - oneLoopMatching c a l R ν := by
+  simp only [oneLoopMatching_def, ioffePlusConvolve_sub_right hQ hR]
+  ring
+
+end Linearity
+
 /-- **The Wilson coefficients.** The matched distribution of a density is the sum of its expansion
 in local operators, in which the moment `M[f](n + 1)` is multiplied by one plus `a` times the `n`-th
 moment of the kernel. -/
@@ -290,19 +318,32 @@ theorem hasSum_oneLoopMatching (a l ν : ℝ) (f : DensitySpace 1) :
   rw [integral_oneLoopKernel_mul_pow_sub_one]
   ring
 
-/-- The matched distribution of a Lipschitz function `Q` is affine in the logarithm, with slope `-a`
-times the convolution of `Q` with the splitting kernel. -/
-theorem oneLoopMatching_log_add {Q : ℝ → ℂ} {L : ℝ≥0} (hQ : LipschitzWith L Q) (a l t ν : ℝ) :
+/-- The matched distribution is affine in the logarithm, with slope `-a` times the convolution of
+`Q` with the splitting kernel, when the convolutions of `Q` with the two kernels converge. -/
+theorem oneLoopMatching_log_add {Q : ℝ → ℂ} {l ν : ℝ}
+    (hK : IntervalIntegrable (fun w => (oneLoopKernel c l w : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
+    (hP : IntervalIntegrable
+      (fun w => ((c.cF * ((1 + w ^ 2) / (1 - w)) : ℝ) : ℂ) * (Q (w * ν) - Q ν)) volume 0 1)
+    (a t : ℝ) :
     oneLoopMatching c a (l + t) Q ν = oneLoopMatching c a l Q ν -
       a * t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w))) Q ν := by
-  have hK := intervalIntegrable_ioffePlusConvolve_integrand
-    (integrableOn_oneLoopKernel_mul_one_sub c l) hQ ν
-  have hP := intervalIntegrable_ioffePlusConvolve_integrand (integrableOn_pqq_mul_one_sub c) hQ ν
   rw [oneLoopMatching_def, oneLoopMatching_def, funext (oneLoopKernel_log_add c l t),
     ioffePlusConvolve_sub_left hK
       (by simpa only [Complex.ofReal_mul, mul_assoc] using hP.const_mul (t : ℂ)),
     ioffePlusConvolve_const_mul_left]
   ring
+
+/-- The matched distribution of a Lipschitz function `Q` is affine in the logarithm, with slope `-a`
+times the convolution of `Q` with the splitting kernel. -/
+theorem oneLoopMatching_log_add_of_lipschitzWith {Q : ℝ → ℂ} {L : ℝ≥0} (hQ : LipschitzWith L Q)
+    (a l t ν : ℝ) :
+    oneLoopMatching c a (l + t) Q ν = oneLoopMatching c a l Q ν -
+      a * t * ioffePlusConvolve (fun w => c.cF * ((1 + w ^ 2) / (1 - w))) Q ν :=
+  oneLoopMatching_log_add c
+    (intervalIntegrable_ioffePlusConvolve_integrand_of_lipschitzWith
+      (integrableOn_oneLoopKernel_mul_one_sub c l) hQ ν)
+    (intervalIntegrable_ioffePlusConvolve_integrand_of_lipschitzWith
+      (integrableOn_pqq_mul_one_sub c) hQ ν) a t
 
 /-! ### Consistency with the evolution of the density -/
 
@@ -320,7 +361,8 @@ theorem hasDerivAt_oneLoopMatching
         l' * (a * lightConeIoffeTimeDistributionL ν h) := by
     rw [lightConeIoffeTimeDistributionL_eq_of_mem_graph_generator_nonSingletSemigroup c hc hfh,
       ← zero_add l',
-      oneLoopMatching_log_add c (lipschitzWith_lightConeIoffeTimeDistributionL_apply f), zero_add]
+      oneLoopMatching_log_add_of_lipschitzWith c
+        (lipschitzWith_lightConeIoffeTimeDistributionL_apply f), zero_add]
     ring
   rw [funext hl]
   simpa using ((Complex.ofRealCLM.hasDerivAt (x := l)).mul_const
@@ -332,12 +374,12 @@ separation `z² = s e ^ t` and a fixed scale `μ²`, is `-a` times the Ioffe-tim
 `h = P_qq ⊗ f`. -/
 theorem hasDerivAt_oneLoopMatching_matchingLog_separation
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) (a ν : ℝ)
-    (s : Iio (0 : ℝ)) {μ2 : ℝ} (hμ : 0 < μ2) (t : ℝ) :
+    (s : Iio (0 : ℝ)) (μ2 : Ioi (0 : ℝ)) (t : ℝ) :
     HasDerivAt (fun t => oneLoopMatching c a
         (matchingLog ⟨s * Real.exp t, mul_neg_of_neg_of_pos s.property (Real.exp_pos t)⟩ μ2)
         (fun ν => lightConeIoffeTimeDistributionL ν f) ν)
       (-(a * lightConeIoffeTimeDistributionL ν h)) t := by
-  simp only [matchingLog_separation_mul_exp s hμ]
+  simp only [matchingLog_separation_mul_exp s μ2]
   exact (hasDerivAt_oneLoopMatching c hc hfh a _ ν).comp_const_add (matchingLog s μ2) t
 
 /-- **Consistency of the matching with evolution.** Raise the scale `μ²` by the factor `e ^ t` at a
@@ -374,12 +416,13 @@ theorem hasDerivWithinAt_oneLoopMatching_nonSingletSemigroup
     (ht'.mul (hd (ioffePlusConvolveL hP ν)))).const_mul (a : ℂ))
   convert hmain using 1
   · funext t
-    rw [oneLoopMatching_log_add c (lipschitzWith_lightConeIoffeTimeDistributionL_apply _),
+    rw [oneLoopMatching_log_add_of_lipschitzWith c
+        (lipschitzWith_lightConeIoffeTimeDistributionL_apply _),
       oneLoopMatching_def]
     simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Function.comp_apply,
       ioffePlusConvolveL_apply]
     ring
-  · have hadd := oneLoopMatching_log_add c
+  · have hadd := oneLoopMatching_log_add_of_lipschitzWith c
       (lipschitzWith_lightConeIoffeTimeDistributionL_apply (S.realOperator (a * t) h)) 1 l t ν
     simp only [oneLoopMatching_def, Complex.ofReal_one, one_mul] at hadd
     simp only [Function.comp_apply, ioffePlusConvolveL_apply, map_smul, Complex.real_smul, ← hgen]
@@ -430,15 +473,18 @@ the norm of `h = P_qq ⊗ f`, and is quadratic in the logarithms: it is `L = log
 affine function of `|matchingLog s μ2₀| + L`. -/
 theorem norm_oneLoopMatching_matchingLog_sub_le
     (hfh : (f, h) ∈ (nonSingletSemigroup c hc le_rfl).generator.graph) {a : ℝ} (ha : 0 ≤ a)
-    (s : Iio (0 : ℝ)) (ν : ℝ) {μ2₀ μ2 : ℝ} (hμ₀ : 0 < μ2₀) (hμ : μ2₀ ≤ μ2) :
+    (s : Iio (0 : ℝ)) (ν : ℝ) {μ2₀ μ2 : Ioi (0 : ℝ)} (hμ : μ2₀ ≤ μ2) :
     ‖oneLoopMatching c a (matchingLog s μ2) (fun ν => lightConeIoffeTimeDistributionL ν
-          ((nonSingletSemigroup c hc le_rfl).realOperator (a * Real.log (μ2 / μ2₀)) f)) ν -
+          ((nonSingletSemigroup c hc le_rfl).realOperator (a * Real.log ((μ2 : ℝ) / μ2₀)) f)) ν -
       oneLoopMatching c a (matchingLog s μ2₀) (fun ν => lightConeIoffeTimeDistributionL ν f) ν‖ ≤
-        a ^ 2 * (c.cF * (4 / 3 * (|matchingLog s μ2₀| + Real.log (μ2 / μ2₀)) + 14 / 3)) *
-          |ν| * ‖h‖ * Real.log (μ2 / μ2₀) := by
-  have hlog : matchingLog s μ2 = matchingLog s μ2₀ + Real.log (μ2 / μ2₀) := by
-    rw [← matchingLog_mul_exp s hμ₀, Real.exp_log (div_pos (hμ₀.trans_le hμ) hμ₀),
-      mul_div_cancel₀ _ hμ₀.ne']
+        a ^ 2 * (c.cF * (4 / 3 * (|matchingLog s μ2₀| + Real.log ((μ2 : ℝ) / μ2₀)) + 14 / 3)) *
+          |ν| * ‖h‖ * Real.log ((μ2 : ℝ) / μ2₀) := by
+  have hμ₀ : 0 < (μ2₀ : ℝ) := μ2₀.property
+  have hlog : matchingLog s μ2 = matchingLog s μ2₀ + Real.log ((μ2 : ℝ) / μ2₀) := by
+    have hexp : (μ2 : ℝ) = μ2₀ * Real.exp (Real.log ((μ2 : ℝ) / μ2₀)) := by
+      rw [Real.exp_log (div_pos μ2.property hμ₀), mul_div_cancel₀ _ hμ₀.ne']
+    rw [← matchingLog_mul_exp]
+    exact congrArg (matchingLog s) (Subtype.ext hexp)
   rw [hlog]
   exact norm_oneLoopMatching_nonSingletSemigroup_sub_le c hc hfh ha _ ν
     (Real.log_nonneg ((one_le_div hμ₀).2 hμ))
