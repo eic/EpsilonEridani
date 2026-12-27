@@ -178,15 +178,17 @@ theorem tendsto_erblSemigroup_asymptoticLp (hcF : 0 < c.cF) {g : Lp ℝ 2 μ}
 
 /-! ### A two-term amplitude -/
 
--- A degree-two perturbation of the asymptotic profile evolves by a single exponential.
-example (a : ℝ) (τ : ℝ≥0) :
+/-- Under ERBL evolution, the degree-two Gegenbauer perturbation of the asymptotic amplitude is
+scaled by the exponential of its negative anomalous dimension times the evolution time. -/
+theorem erblSemigroup_asymptoticLp_add_smul_gegenbauer_two (a : ℝ) (τ : ℝ≥0) :
     erblSemigroup c hc τ (asymptoticLp + a • B 2) =
       asymptoticLp + (a * Real.exp (-erblAnomalousDimension c 2 * τ)) • B 2 := by
   rw [map_add, map_smul, erblSemigroup_asymptoticLp,
     erblSemigroup_gegenbauerThreeHalvesUnitIntervalHilbertBasis, smul_smul]
 
--- Even a nonzero degree-two perturbation leaves the limit unchanged.
-example (hcF : 0 < c.cF) (a : ℝ) :
+/-- For a positive colour factor, the ERBL orbit of the asymptotic amplitude with a degree-two
+Gegenbauer perturbation converges to the asymptotic amplitude in the weighted norm. -/
+theorem tendsto_erblSemigroup_asymptoticLp_add_smul_gegenbauer_two (hcF : 0 < c.cF) (a : ℝ) :
     Tendsto (fun τ : ℝ≥0 => erblSemigroup c hcF.le τ (asymptoticLp + a • B 2)) atTop
       (𝓝 asymptoticLp) := by
   have hm : ∫ u, (B 2) u ∂μ = 0 := by
