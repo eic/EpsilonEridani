@@ -143,10 +143,10 @@ private theorem sum_coneWeight_le_sum_cone {R : ℝ} (hR : 0 ≤ R) (hπ : R ≤
     · simp [F.coneWeight_eq hg hs R n p, hz]
     exact (F.coneWeight_nonneg_iff hg hs hR hπ hn hz).2 ((F.mem_cone.1 hp).2)
   have hout : ((t.filter fun p => ¬ F.angle p n ≤ R).map (F.coneWeight R n)).sum ≤ 0 := by
-    refine Multiset.sum_nonneg (α := ℝᵒᵈ) (Multiset.forall_mem_map_iff.2 fun p hp => ?_)
+    refine (Multiset.sum_le_card_nsmul _ 0
+      (Multiset.forall_mem_map_iff.2 fun p hp => ?_)).trans_eq (nsmul_zero _)
     by_cases hz : F.spatialNorm p = 0
-    · rw [F.coneWeight_eq hg hs R n p, hz, mul_zero]
-      exact le_rfl
+    · simp [F.coneWeight_eq hg hs R n p, hz]
     exact le_of_not_ge ((F.coneWeight_nonneg_iff hg hs hR hπ hn hz).not.mpr
       (Multiset.mem_filter.1 hp).2)
   have hpart := congrArg (fun v => (v.map (F.coneWeight R n)).sum)
