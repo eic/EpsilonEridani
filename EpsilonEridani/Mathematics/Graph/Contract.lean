@@ -26,6 +26,9 @@ We use `Graph.map` and `Graph.deleteEdges` and the reachability and connected co
 from TauCeti (`Graph.Reachable`, `Graph.connectedComponentOf`). The ambient quotient keeps
 points outside the vertex set as singleton classes, so the construction also handles the empty
 graph without choosing a vertex. The actual vertex set is the image of the original vertex set.
+The maps on actual vertices and surviving edges are `EpsilonEridani.GraphContraction.vertexMap`
+and `EpsilonEridani.GraphContraction.edgeEmbedding`. Their action on endpoints is given by
+`EpsilonEridani.GraphContraction.edgeEnds_contract`.
 
 The quotient map, descent of vertex functions and preservation of connectedness parallel the
 Serre-graph collapse formalization in `TauCeti.Combinatorics.Graph.Serre.Collapse`.

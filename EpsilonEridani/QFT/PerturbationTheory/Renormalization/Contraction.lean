@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
 public import EpsilonEridani.Mathematics.Graph.Contract
-public import EpsilonEridani.Mathematics.Data.Sym.Sym2
+import EpsilonEridani.Mathematics.Data.Sym.Sym2
 
 /-!
 # Labelled subgraph contraction
@@ -39,18 +39,18 @@ variable (g : GraphLabeling T G L) (attach : L → V(G))
 
 open EpsilonEridani.GraphContraction
 
-/-- The external fields of an embedded subgraph, counted with their multiplicities.
-An internal line of the ambient graph contributes one occurrence per end on the subgraph
-if the line is absent from the subgraph. -/
+/-- The fields of `G` at vertices in `V(K)`, counted with their multiplicities.
+Each external leg attached there contributes its field, and each internal line outside `E(K)`
+contributes the field at each of its ends there. -/
 noncomputable def boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) : Multiset F :=
   g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)}
 
-/-- The boundary fields are obtained by excluding the subgraph's internal lines. -/
+/-- The boundary fields select vertices in `V(K)` and exclude internal lines in `E(K)`. -/
 theorem boundaryFields_def [Fintype E(G)] [Fintype L] (K : Graph α β) :
     g.boundaryFields attach K = g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)} := (rfl)
 
-/-- A boundary field labels a surviving internal-line end on the subgraph or an external leg
-attached to it. -/
+/-- A boundary field labels an end of an internal line outside `E(K)` at a vertex in `V(K)`,
+or an external leg attached to a vertex in `V(K)`. -/
 @[simp]
 theorem mem_boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) {f : F} :
     f ∈ g.boundaryFields attach K ↔
@@ -168,13 +168,15 @@ theorem contract_endFields (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     (e : E(G.contract E(K))) :
     (g.contract attach hK hc derivatives hS hr).endFields e =
-      (g.endFields (edgeEmbedding G E(K) e)).map (Prod.map (vertexMap G E(K)) id) := (rfl)
+      (g.endFields (edgeEmbedding G E(K) e)).map (Prod.map (vertexMap G E(K)) id) := by
+  rw [contract, contractEdges_endFields]
 
 /-- Contracting a connected subgraph preserves the label of each external leg. -/
 @[simp]
 theorem contract_legField (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) (l : L) :
-    (g.contract attach hK hc derivatives hS hr).legField l = g.legField l := (rfl)
+    (g.contract attach hK hc derivatives hS hr).legField l = g.legField l := by
+  rw [contract, contractEdges_legField]
 
 /-- Contracting a connected subgraph preserves the external field multiset. -/
 @[simp]
