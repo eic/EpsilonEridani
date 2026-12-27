@@ -116,6 +116,11 @@ entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalu
   Press (1996), §4.3.
 * J. Blümlein, *Analytic continuation of Mellin transforms up to two-loop order*,
   Comput. Phys. Commun. 133 (2000) 76, arXiv:hep-ph/0003100.
+* Yu. L. Dokshitzer, *Calculation of the structure functions for deep inelastic scattering and
+  e⁺e⁻ annihilation by perturbation theory in quantum chromodynamics*, Sov. Phys. JETP 46 (1977)
+  641, for the supersymmetric relation.
+* I. Antoniadis and E. G. Floratos, *On the evolution equations of supersymmetric QCD*, Nucl.
+  Phys. B 191 (1981) 217.
 -/
 
 public section
@@ -646,11 +651,10 @@ theorem gammaQGSinglet_two_add_gammaGG_two_eq_zero : gammaQGSinglet c 2 + gammaG
 /-- **The momentum sum rule in moment space.** `(1, 1)` is a left null vector of `γ^S(2)`: both
 columns of the singlet matrix sum to zero at the momentum index `N = 2`. -/
 theorem one_vecMul_gammaS_two_eq_zero : 1 ᵥ* gammaS c 2 = 0 := by
-  ext j
-  fin_cases j
-  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using gammaQQ_two_add_gammaGQ_two_eq_zero c
-  · simpa [vecMul, dotProduct, Fin.sum_univ_two] using
-      gammaQGSinglet_two_add_gammaGG_two_eq_zero c
+  rw [gammaS_apply, Particles.Parton.Species.one_vecMul_singletGluonMatrix,
+    ← gammaQGSinglet_apply, gammaQQ_two_add_gammaGQ_two_eq_zero,
+    gammaQGSinglet_two_add_gammaGG_two_eq_zero]
+  simp
 
 open Particles.Parton.Species in
 /-- **The momentum sum rule on the parton species.** When `n_f` is the number of quark flavours,
@@ -705,11 +709,10 @@ the hypothesis of `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul` for
 theorem one_vecMul_gammaS_of_isSupersymmetric (hc : c.IsSupersymmetric) {N : ℂ} (h : N ≠ 1)
     (h0 : N ≠ 0) (h1 : N ≠ -1) (h2 : N ≠ -2) :
     1 ᵥ* gammaS c N = (gammaQQ c N + gammaGQ c N) • 1 := by
-  ext j
-  fin_cases j
-  · simp [vecMul, dotProduct, Fin.sum_univ_two]
-  · simp [vecMul, dotProduct, Fin.sum_univ_two,
-      gammaQQ_add_gammaGQ_eq_gammaQGSinglet_add_gammaGG_of_isSupersymmetric hc h h0 h1 h2]
+  rw [gammaS_apply]
+  apply Particles.Parton.Species.one_vecMul_singletGluonMatrix_eq_smul_one
+  rw [← gammaQGSinglet_apply]
+  exact gammaQQ_add_gammaGQ_eq_gammaQGSinglet_add_gammaGG_of_isSupersymmetric hc h h0 h1 h2
 
 end Evolution
 end Factorization

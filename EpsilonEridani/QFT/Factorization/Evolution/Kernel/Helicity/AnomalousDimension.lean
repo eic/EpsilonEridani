@@ -87,6 +87,12 @@ half-line. So `(1, 1)` is a left eigenvector of `Δγ^S(N)` there.
 * M. Glück, E. Reya, M. Stratmann and W. Vogelsang, *Next-to-leading order radiative parton model
   analysis of polarized deep inelastic lepton-nucleon scattering*, Phys. Rev. D 53 (1996) 4775,
   arXiv:hep-ph/9508347, Appendix, for the moments in this normalisation.
+* Yu. L. Dokshitzer, *Calculation of the structure functions for deep inelastic scattering and
+  e⁺e⁻ annihilation by perturbation theory in quantum chromodynamics*, Sov. Phys. JETP 46 (1977)
+  641, for the supersymmetric relation of the unpolarised
+  kernels, of which the relation here is the helicity counterpart.
+* I. Antoniadis and E. G. Floratos, *On the evolution equations of supersymmetric QCD*, Nucl.
+  Phys. B 191 (1981) 217, for the supersymmetric point.
 -/
 
 public section
@@ -401,11 +407,10 @@ of `IsMomentSolution.hasDerivAt_dotProduct_of_vecMul_eq_smul` for the combinatio
 therefore evolves alone. -/
 theorem one_vecMul_deltaGammaS_of_isSupersymmetric (hc : c.IsSupersymmetric) (N : ℂ) :
     1 ᵥ* deltaGammaS c N = (gammaQQ c N + deltaGammaGQ c N) • 1 := by
-  ext j
-  fin_cases j
-  · simp [vecMul, dotProduct, Fin.sum_univ_two]
-  · simp [vecMul, dotProduct, Fin.sum_univ_two,
-      gammaQQ_add_deltaGammaGQ_eq_deltaGammaQGSinglet_add_deltaGammaGG_of_isSupersymmetric hc N]
+  rw [deltaGammaS_apply]
+  apply Particles.Parton.Species.one_vecMul_singletGluonMatrix_eq_smul_one
+  rw [← deltaGammaQGSinglet_apply]
+  exact gammaQQ_add_deltaGammaGQ_eq_deltaGammaQGSinglet_add_deltaGammaGG_of_isSupersymmetric hc N
 
 end Evolution
 end Factorization
