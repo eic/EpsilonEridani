@@ -181,7 +181,7 @@ theorem pairingCoefficients_eq_zero_iff
       simp [S, Function.comp_def]
     have hx : x = 0 :=
       boundaryTensor_eq_zero x
-        (boundaryTensor_mem_invariants_of_isometryInvariant S hS) fun i => by
+        (boundaryTensor_mem_invariants_of_isometryInvariant hS) fun i => by
           rw [hcoord, hm, f.map_zero]
     rw [← hcoord, hx, B.repr.map_zero]
     rfl

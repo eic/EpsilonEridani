@@ -25,7 +25,7 @@ open MultilinearMap
 if doubling is injective in its target. -/
 theorem multilinearMap_eq_zero_of_forall_map_neg_eq {ι R N : Type*} {M : ι → Type*}
     [Fintype ι] [Semiring R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
-    [AddCommGroup N] [Module R N] (T : (∀ i, M i) →ₘₗ[R] N)
+    [AddCommGroup N] [Module R N] {T : (∀ i, M i) →ₘₗ[R] N}
     (hι : Odd (Fintype.card ι)) (hN : Function.Injective fun x : N => (2 : ℕ) • x)
     (h : ∀ v, T (fun i => -v i) = T v) : T = 0 := by
   classical

@@ -26,7 +26,7 @@ open scoped Matrix TensorProduct
 
 /-- The basis components of an invariant real multilinear form give an invariant boundary tensor. -/
 theorem boundaryTensor_mem_invariants_of_isometryInvariant {n k : ℕ}
-    (T : (Fin k ⊕ Fin k → EuclideanSpace ℝ (Fin n)) →ₘₗ[ℝ] ℝ)
+    {T : (Fin k ⊕ Fin k → EuclideanSpace ℝ (Fin n)) →ₘₗ[ℝ] ℝ}
     (hT : ∀ (R : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) v,
       T (R ∘ v) = T v) :
     (boundaryTensorBasis ℝ n k).equivFun.symm
