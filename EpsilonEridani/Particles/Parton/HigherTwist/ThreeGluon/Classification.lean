@@ -35,7 +35,6 @@ data, and negates each of the three transverse arguments. -/
 theorem eq_zero_of_threeGluon_halfTurn_invariant
     (T : (Fin 3 → Transverse) →ₘₗ[ℝ] ℂ)
     (h : ∀ v, T (fun i => -v i) = T v) : T = 0 :=
-  multilinearMap_eq_zero_of_forall_map_neg_eq T
-    ⟨1, rfl⟩ (nsmul_right_injective (by decide)) h
+  multilinearMap_eq_zero_of_forall_map_neg_eq ⟨1, rfl⟩ (nsmul_right_injective (by decide)) h
 
 end EpsilonEridani.Particles.Parton.HigherTwist
