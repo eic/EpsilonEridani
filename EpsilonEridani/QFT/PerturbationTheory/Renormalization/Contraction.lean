@@ -39,22 +39,41 @@ variable (g : GraphLabeling T G L) (attach : L → V(G))
 
 open EpsilonEridani.GraphContraction
 
+/-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
+Each end contributes separately, including both ends of a loop at a vertex in `W`. -/
+noncomputable def fieldsOn [Fintype E(G)] [Fintype L] (I : Set β) (W : Set V(G)) :
+    Multiset F := by
+  classical
+  exact ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
+    ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
+    ((univ.filter fun l => attach l ∈ W).val.map g.legField)
+
+open scoped Classical in
+/-- The multiset on `W` counts the surviving internal-line ends and external legs separately. -/
+theorem fieldsOn_def [Fintype E(G)] [Fintype L] (I : Set β) (W : Set V(G)) :
+    g.fieldsOn attach I W =
+      ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
+        ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
+      ((univ.filter fun l => attach l ∈ W).val.map g.legField) := (rfl)
+
+/-- A field on `W` labels a retained line end or an external leg at a vertex in `W`. -/
+@[simp]
+theorem mem_fieldsOn [Fintype E(G)] [Fintype L] (I : Set β) (W : Set V(G)) {f : F} :
+    f ∈ g.fieldsOn attach I W ↔
+      (∃ e : E(G), (e : β) ∉ I ∧ ∃ v : V(G), v ∈ W ∧ (v, f) ∈ g.endFields e) ∨
+      (∃ l, attach l ∈ W ∧ g.legField l = f) := by
+  classical
+  simp [fieldsOn_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
+
 /-- The external fields of an embedded subgraph, counted with their multiplicities.
 An internal line of the ambient graph contributes one occurrence per end on the subgraph
 if the line is absent from the subgraph. -/
-noncomputable def boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) : Multiset F := by
-  classical
-  exact ((univ.filter fun e : E(G) => (e : β) ∉ E(K)).val.bind fun e =>
-    ((g.endFields e).toMultiset.filter fun p => (p.1 : α) ∈ V(K)).map Prod.snd) +
-    ((univ.filter fun l => (attach l : α) ∈ V(K)).val.map g.legField)
+noncomputable def boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) : Multiset F :=
+  g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)}
 
-open scoped Classical in
-/-- The boundary fields come from the surviving internal lines and the original external legs. -/
+/-- The boundary fields are obtained by excluding the subgraph's internal lines. -/
 theorem boundaryFields_def [Fintype E(G)] [Fintype L] (K : Graph α β) :
-    g.boundaryFields attach K =
-      ((univ.filter fun e : E(G) => (e : β) ∉ E(K)).val.bind fun e =>
-        ((g.endFields e).toMultiset.filter fun p => (p.1 : α) ∈ V(K)).map Prod.snd) +
-      ((univ.filter fun l => (attach l : α) ∈ V(K)).val.map g.legField) := (rfl)
+    g.boundaryFields attach K = g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)} := (rfl)
 
 /-- A boundary field labels a surviving internal-line end on the subgraph or an external leg
 attached to it. -/
@@ -63,15 +82,14 @@ theorem mem_boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) {f : F} 
     f ∈ g.boundaryFields attach K ↔
       (∃ e : E(G), (e : β) ∉ E(K) ∧ ∃ v : V(G), (v : α) ∈ V(K) ∧ (v, f) ∈ g.endFields e) ∨
       (∃ l, (attach l : α) ∈ V(K) ∧ g.legField l = f) := by
-  classical
-  simp [boundaryFields_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
+  simp only [boundaryFields_def, mem_fieldsOn, Set.mem_ofPred_eq]
 
 /-- The boundary fields of the whole graph are its external fields. -/
 @[simp]
 theorem boundaryFields_self [Fintype E(G)] [Fintype L] :
     g.boundaryFields attach G = g.externalFields := by
   classical
-  simp [boundaryFields_def, externalFields_def, Subtype.coe_prop]
+  simp [boundaryFields_def, fieldsOn_def, externalFields_def, Subtype.coe_prop]
 
 /-- The attachment of an original external leg after contracting an edge set. -/
 def contractAttach (I : Set β) : L → V(G.contract I) :=
@@ -131,47 +149,30 @@ theorem HasPropagatorPowers.contractEdges {g : GraphLabeling T G L}
 
 variable [Fintype E(G)] [Fintype L]
 
-open scoped Classical in
-/-- The fields on surviving line ends and external legs whose original vertices map to `v`.
-Every end in the fibre contributes separately, including both ends of a resulting self-loop. -/
-noncomputable def contractedIncidentFields (I : Set β) (v : V(G.contract I))
-    [DecidableEq V(G.contract I)] : Multiset F :=
-  ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
-    ((g.endFields e).toMultiset.filter fun p => vertexMap G I p.1 = v).map Prod.snd) +
-  ((univ.filter fun l => vertexMap G I (attach l) = v).val.map g.legField)
-
-open scoped Classical in
-/-- The fibre formula counts surviving line ends and original external legs separately. -/
-theorem contractedIncidentFields_def (I : Set β) (v : V(G.contract I))
-    [DecidableEq V(G.contract I)] :
-    g.contractedIncidentFields attach I v =
-      ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
-        ((g.endFields e).toMultiset.filter fun p => vertexMap G I p.1 = v).map Prod.snd) +
-      ((univ.filter fun l => vertexMap G I (attach l) = v).val.map g.legField) := (rfl)
-
 /-- After contraction the incident fields are the surviving fields from the original vertex
 fibre. -/
+@[simp]
 theorem incidentFields_contractEdges (I : Set β) (types : V(G.contract I) → ↥S)
     [Fintype E(G.contract I)] (v : V(G.contract I)) [DecidableEq V(G.contract I)] :
     (g.contractEdges I types).incidentFields (contractAttach attach I) v =
-      g.contractedIncidentFields attach I v := by
+      g.fieldsOn attach I (vertexMap G I ⁻¹' {v}) := by
   classical
   have he : univ.map (edgeEmbedding G I) =
       univ.filter fun e : E(G) => (e : β) ∉ I := by
     ext e
     simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
       mem_range_edgeEmbedding G I e
-  rw [incidentFields_def, contractedIncidentFields_def, ← he, map_val, Multiset.bind_map]
+  rw [incidentFields_def, fieldsOn_def, ← he, map_val, Multiset.bind_map]
   simp only [contractEdges_endFields, sym2_toMultiset_map, Multiset.filter_map,
     Multiset.map_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
-    contractAttach_apply, contractEdges_legField]
+    contractAttach_apply, contractEdges_legField, Set.mem_preimage, Set.mem_singleton_iff]
 
 /-- The prescribed vertex types are compatible precisely when their fields agree with the
 surviving fields from each original vertex fibre. -/
 theorem isVertexCompatible_contractEdges_iff (I : Set β) (types : V(G.contract I) → ↥S)
     [Fintype E(G.contract I)] [DecidableEq V(G.contract I)] :
     (g.contractEdges I types).IsVertexCompatible (contractAttach attach I) ↔
-      ∀ v, (types v).val.fields = g.contractedIncidentFields attach I v := by
+      ∀ v, (types v).val.fields = g.fieldsOn attach I (vertexMap G I ⁻¹' {v}) := by
   simp only [isVertexCompatible_iff, contractEdges_vertexType, incidentFields_contractEdges]
 
 /-- The labelling of the contraction by a connected subgraph in a theory with vertex types `S`.
@@ -254,9 +255,11 @@ theorem incidentFields_contract_replacementVertex (hK : K ≤ G) (hc : K.Connect
     [DecidableEq V(G.contract E(K))] :
     (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
       (replacementVertex hK hc) = g.boundaryFields attach K := by
-  classical
-  rw [contract, incidentFields_contractEdges]
-  simp only [contractedIncidentFields_def, boundaryFields_def, vertexMap_eq_replacementVertex_iff]
+  rw [contract, incidentFields_contractEdges, boundaryFields_def]
+  congr 1
+  ext x
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq,
+    vertexMap_eq_replacementVertex_iff]
 
 /-- At the vertex replacing a connected subgraph, the incident fields are exactly the
 boundary fields of that subgraph. -/
@@ -281,7 +284,7 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
   have hf (y : V(G)) : vertexMap G E(K) y = vertexMap G E(K) x ↔ y = x := by
     simp [vertexMap_edgeSet_eq_iff hK hc, hx]
   rw [contract, incidentFields_contractEdges]
-  simp only [contractedIncidentFields_def, incidentFields_def, hf]
+  simp only [fieldsOn_def, incidentFields_def, Set.mem_preimage, Set.mem_singleton_iff, hf]
   congr 1
   rw [Finset.filter_val, Multiset.bind_filter]
   apply Multiset.bind_congr
