@@ -6,11 +6,12 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.SmallX.Evolution.CharacteristicFunction
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gamma.SpecialValuesExtensions
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
-import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 
 /-!
 # The BFKL characteristic function on the forward Mellin contour
@@ -22,83 +23,63 @@ gap outside each neighborhood of the maximum and a quadratic approximation with 
 quartic error, for controlling the inverse Mellin integral at large rapidity.
 
 See Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, chapter 3, for the BFKL
-spectral representation. The series proof uses Tau Ceti's `Complex.hasSum_gaussSeries`
-and `Complex.hasSum_polygamma`.
+spectral representation. The reality and series proofs use Tau Ceti's `Complex.digamma_conj`
+and `Complex.hasSum_gaussSeries`.
 -/
 
 public section
 
 open Complex Set
+open scoped ComplexConjugate
 
 namespace EpsilonEridani.QFT.SmallX
 
 /-- The real value of the leading-order BFKL characteristic function on `Re γ = 1/2`
 at contour height `ν`. -/
 noncomputable def bfklContourChi (ν : ℝ) : ℝ :=
-  (2 * digamma 1 - digamma (1 / 2 + ν * I) - digamma (1 / 2 - ν * I)).re
+  (bfklChiComplex (1 / 2 + ν * I)).re
 
-private theorem hasSum_bfklContourChi_complex_gap (ν : ℝ) :
-    HasSum (fun n : ℕ ↦ ((2 * ν ^ 2 / ((n + 1 / 2) * ((n + 1 / 2) ^ 2 + ν ^ 2)) : ℝ) : ℂ))
-      ((bfklChi (1 / 2) : ℂ) -
-        (2 * digamma 1 - digamma (1 / 2 + ν * I) - digamma (1 / 2 - ν * I))) := by
-  let z (t : ℝ) : ℂ := 1 / 2 + t * I
-  have hz (t : ℝ) : (z t).re = 1 / 2 := by norm_num [z, mul_re]
-  have h (t : ℝ) :=
-    hasSum_gaussSeries (s := z t) (ne_neg_natCast_of_re_pos (by rw [hz]; norm_num))
-  -- Subtract the central values before summing so the Euler constants cancel.
-  have hneg : z (-ν) = 1 / 2 - ν * I := by simp [z, sub_eq_add_neg]
-  have hzero : z 0 = 1 / 2 := by simp [z]
-  have hsum := ((h ν).add (h (-ν))).sub ((h 0).add (h 0))
-  rw [hneg, hzero] at hsum
-  rw [ofReal_bfklChi]
-  push_cast
-  rw [sub_half]
-  convert hsum using 1
-  · ext n
-    let a : ℝ := n + 1 / 2
-    have ha : 0 < a := by dsimp [a]; positivity
-    have hap : (a : ℂ) + ν * I ≠ 0 := by
-      apply ne_of_apply_ne re
-      simpa [mul_re] using ha.ne'
-    have ham : (a : ℂ) - ν * I ≠ 0 := by
-      apply ne_of_apply_ne re
-      simpa [mul_re] using ha.ne'
-    have ha' : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr ha.ne'
-    have hd : ((a ^ 2 + ν ^ 2 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
-    have hterm :
-        2 * (ν : ℂ) ^ 2 / ((a : ℂ) * ((a : ℂ) ^ 2 + (ν : ℂ) ^ 2)) =
-          1 / (a : ℂ) + 1 / (a : ℂ) - 1 / ((a : ℂ) + ν * I) - 1 / ((a : ℂ) - ν * I) := by
-      push_cast at hd
-      field_simp [ha', hap, ham, hd]
-      linear_combination (2 * (a : ℂ) ^ 2 * (ν : ℂ) ^ 2) * I_sq
-    have hadd : (z ν + n) = (a : ℂ) + ν * I := by push_cast [a, z]; ring
-    have hsub : ((1 / 2 : ℂ) - ν * I + n) = (a : ℂ) - ν * I := by push_cast [a]; ring
-    have hhalf : ((1 / 2 : ℂ) + n) = (a : ℂ) := by push_cast [a]; ring
-    rw [hadd, hsub, hhalf]
-    calc
-      _ = 1 / (a : ℂ) + 1 / (a : ℂ) - 1 / ((a : ℂ) + ν * I) - 1 / ((a : ℂ) - ν * I) := by
-        simpa [a] using hterm
-      _ = _ := by ring
-  · ring
+private theorem one_sub_half_add_mul_I (ν : ℝ) :
+    (1 - (1 / 2 + ν * I) : ℂ) = conj (1 / 2 + ν * I) := by
+  apply Complex.ext <;> norm_num [mul_re, mul_im]
 
-/-- The complex digamma formula on the forward Mellin contour equals the real contour value. -/
+/-- The complex BFKL characteristic function on the forward Mellin contour is real
+and equals `bfklContourChi ν`. -/
 theorem ofReal_bfklContourChi (ν : ℝ) :
-    (bfklContourChi ν : ℂ) =
-      2 * digamma 1 - digamma (1 / 2 + ν * I) - digamma (1 / 2 - ν * I) := by
-  have h := hasSum_bfklContourChi_complex_gap ν
-  have hre := hasSum_re h
-  simp only [ofReal_re, sub_re] at hre
-  rw [← hasSum_ofReal] at hre
-  have heq := h.unique hre
-  rw [ofReal_sub] at heq
-  exact (sub_right_inj.mp heq).symm
+    (bfklContourChi ν : ℂ) = bfklChiComplex (1 / 2 + ν * I) := by
+  apply conj_eq_iff_re.mp
+  rw [bfklChiComplex_def, one_sub_half_add_mul_I, digamma_conj]
+  have h₁ : conj (digamma 1) = digamma 1 := by rw [← digamma_conj, map_one]
+  simp only [map_sub, map_mul, map_ofNat, h₁, conj_conj]
+  ring
+
+/-- At zero height the contour meets the real axis at `γ = 1/2`. -/
+@[simp] theorem bfklContourChi_zero : bfklContourChi 0 = bfklChi (1 / 2) := by
+  apply ofReal_injective
+  rw [ofReal_bfklContourChi, ofReal_bfklChi]
+  norm_num
 
 /-- The loss from the central contour value is a convergent sum of nonnegative terms. -/
 theorem hasSum_bfklChi_one_half_sub_bfklContourChi (ν : ℝ) :
     HasSum (fun n : ℕ ↦ 2 * ν ^ 2 / ((n + 1 / 2) * ((n + 1 / 2) ^ 2 + ν ^ 2)))
       (bfklChi (1 / 2) - bfklContourChi ν) := by
-  simpa only [ofReal_re, sub_re, bfklContourChi] using
-    hasSum_re (hasSum_bfklContourChi_complex_gap ν)
+  have hoff := hasSum_re <| hasSum_gaussSeries (s := 1 / 2 + ν * I)
+    (ne_neg_natCast_of_re_pos (by norm_num [mul_re]))
+  have hcenter := hasSum_re <| hasSum_gaussSeries (s := 1 / 2)
+    (ne_neg_natCast_of_re_pos (by norm_num))
+  -- The common terms of the two Gauss series cancel.
+  convert (hoff.sub hcenter).mul_left (2 : ℝ) using 1
+  · ext n
+    let a : ℝ := n + 1 / 2
+    have ha : 0 < a := by dsimp [a]; positivity
+    simp only [sub_re, sub_sub_sub_cancel_left]
+    norm_num [one_div, inv_re, add_re, add_im, mul_re, mul_im, normSq_apply]
+    field_simp [ha.ne']
+    ring
+  · rw [← bfklContourChi_zero]
+    simp only [bfklContourChi, ofReal_zero, zero_mul, add_zero, bfklChiComplex_def,
+      one_sub_half_add_mul_I, sub_half, digamma_conj, sub_re, conj_re, add_re, ofReal_re]
+    ring
 
 /-- The contour characteristic function is continuous in the contour height. -/
 @[fun_prop] theorem continuous_bfklContourChi : Continuous bfklContourChi := by
@@ -107,22 +88,18 @@ theorem hasSum_bfklChi_one_half_sub_bfklContourChi (ν : ℝ) :
   simp only [Function.comp_def, ofReal_neg, neg_mul, ← sub_eq_add_neg] at hm
   push_cast at hp hm
   have hc : Continuous (fun _ : ℝ ↦ (2 * digamma 1 : ℂ)) := continuous_const
-  exact continuous_re.comp ((hc.fun_sub hp).fun_sub hm)
-
-/-- At zero height the contour meets the real axis at `γ = 1/2`. -/
-@[simp] theorem bfklContourChi_zero : bfklContourChi 0 = bfklChi (1 / 2) := by
-  apply ofReal_injective
-  rw [ofReal_bfklContourChi, ofReal_bfklChi]
-  norm_num
+  unfold bfklContourChi
+  simpa only [Function.comp_def, bfklChiComplex_def, sub_add_eq_sub_sub, sub_half]
+    using continuous_re.comp ((hc.fun_sub hp).fun_sub hm)
 
 /-- Opposite heights give the same contour eigenvalue. -/
 @[simp] theorem bfklContourChi_neg (ν : ℝ) : bfklContourChi (-ν) = bfklContourChi ν := by
   apply ofReal_injective
-  simp only [ofReal_bfklContourChi, ofReal_neg, neg_mul, sub_neg_eq_add, ← sub_eq_add_neg]
-  ring
+  rw [ofReal_bfklContourChi, ofReal_bfklContourChi, ← bfklChiComplex_one_sub (1 / 2 + ν * I)]
+  rw [ofReal_neg, neg_mul, sub_add_eq_sub_sub, sub_half, sub_eq_add_neg]
 
 /-- The eigenvalue on the contour decreases strictly with distance from its center. -/
-theorem bfklContourChi_lt_bfklContourChi_iff {μ ν : ℝ} :
+@[simp] theorem bfklContourChi_lt_bfklContourChi_iff {μ ν : ℝ} :
     bfklContourChi μ < bfklContourChi ν ↔ |ν| < |μ| := by
   have hlt : ∀ {s t : ℝ}, |s| < |t| → bfklContourChi t < bfklContourChi s := by
     intro s t hst
@@ -146,51 +123,48 @@ theorem bfklContourChi_lt_bfklContourChi_iff {μ ν : ℝ} :
     · simp [hneg] at h
   · exact (h.asymm (hlt hμν)).elim
 
-/-- All heights outside radius `δ` have eigenvalue at most the value at `δ`. -/
-theorem bfklContourChi_le_bfklContourChi_iff {μ ν : ℝ} :
+/-- The contour eigenvalue at `μ` is at most that at `ν` exactly when `|ν| ≤ |μ|`. -/
+@[simp] theorem bfklContourChi_le_bfklContourChi_iff {μ ν : ℝ} :
     bfklContourChi μ ≤ bfklContourChi ν ↔ |ν| ≤ |μ| := by
   rw [← not_lt, bfklContourChi_lt_bfklContourChi_iff, not_lt]
 
-/-- At nonnegative coupling the largest growth exponent on the forward Mellin contour is
-the hard Pomeron intercept `4 αbar log 2`. -/
+/-- The contour eigenvalue is bounded above by its value at the center. -/
+theorem bfklContourChi_le_bfklChi_one_half (ν : ℝ) : bfklContourChi ν ≤ bfklChi (1 / 2) := by
+  rw [← bfklContourChi_zero, bfklContourChi_le_bfklContourChi_iff]
+  simp
+
+/-- The contour eigenvalue is strictly below its central value exactly at nonzero height. -/
+theorem bfklContourChi_lt_bfklChi_one_half_iff {ν : ℝ} :
+    bfklContourChi ν < bfklChi (1 / 2) ↔ ν ≠ 0 := by
+  rw [← bfklContourChi_zero, bfklContourChi_lt_bfklContourChi_iff]
+  simp
+
+/-- At nonnegative coupling the forward contour attains its largest growth exponent at the center,
+where it equals the hard Pomeron intercept `4 αbar log 2`. -/
+theorem isGreatest_range_mul_bfklContourChi {αbar : ℝ} (hαbar : 0 ≤ αbar) :
+    IsGreatest (range fun ν ↦ αbar * bfklContourChi ν) (4 * αbar * Real.log 2) := by
+  rw [mul_comm 4 αbar, mul_assoc, ← bfklChi_one_half, ← bfklContourChi_zero]
+  refine ⟨mem_range_self 0, ?_⟩
+  rintro _ ⟨ν, rfl⟩
+  rw [bfklContourChi_zero]
+  exact mul_le_mul_of_nonneg_left (bfklContourChi_le_bfklChi_one_half ν) hαbar
+
+/-- The supremum of the forward contour growth exponents at nonnegative coupling is
+`4 αbar log 2`. -/
 theorem sSup_range_mul_bfklContourChi {αbar : ℝ} (hαbar : 0 ≤ αbar) :
-    sSup (range fun ν ↦ αbar * bfklContourChi ν) = 4 * αbar * Real.log 2 := by
-  have hmax :
-      IsGreatest (range fun ν ↦ αbar * bfklContourChi ν) (αbar * bfklContourChi 0) := by
-    refine ⟨mem_range_self 0, ?_⟩
-    rintro _ ⟨ν, rfl⟩
-    exact mul_le_mul_of_nonneg_left
-      (bfklContourChi_le_bfklContourChi_iff.2 (by simp)) hαbar
-  rw [hmax.csSup_eq, bfklContourChi_zero, bfklChi_one_half]
-  ring
+    sSup (range fun ν ↦ αbar * bfklContourChi ν) = 4 * αbar * Real.log 2 :=
+  (isGreatest_range_mul_bfklContourChi hαbar).csSup_eq
 
 /-! ### Quadratic approximation at the contour maximum -/
 
-private theorem hasSum_bfklContourChi_quadraticCoeff :
-    HasSum (fun n : ℕ ↦ 2 / (n + 1 / 2 : ℝ) ^ 3) (14 * (riemannZeta 3).re) := by
-  have h := hasSum_polygamma (n := 2) (z := 1 / 2) (by norm_num)
-    (ne_neg_natCast_of_re_pos (by norm_num))
-  rw [polygamma_apply_one_half one_le_two] at h
-  have h' : HasSum (fun n : ℕ ↦ ((2 / (n + 1 / 2 : ℝ) ^ 3 : ℝ) : ℂ))
-      (14 * riemannZeta 3) := by
-    convert h.neg using 1
-    · ext n
-      push_cast
-      norm_num [neg_div]
-    · norm_num
-  have hre := hasSum_re h'
-  simp only [ofReal_re] at hre
-  norm_num [mul_re] at hre
-  exact hre
-
 /-- Bounds for the loss in eigenvalue from the contour center. With
 `c = 14 ζ(3)`, they are `c ν² / (1 + 4 ν²) ≤ χ(1/2) - χ(1/2 + iν) ≤ c ν²`. -/
-theorem bfklContourChi_gap_bounds (ν : ℝ) :
+theorem bfklChi_one_half_sub_bfklContourChi_bounds (ν : ℝ) :
     (14 * (riemannZeta 3).re) * (ν ^ 2 / (1 + 4 * ν ^ 2)) ≤
         bfklChi (1 / 2) - bfklContourChi ν ∧
       bfklChi (1 / 2) - bfklContourChi ν ≤ (14 * (riemannZeta 3).re) * ν ^ 2 := by
   have hgap := hasSum_bfklChi_one_half_sub_bfklContourChi ν
-  have hquad := hasSum_bfklContourChi_quadraticCoeff
+  have hquad := hasSum_two_div_nat_add_half_pow_three
   have hterm (n : ℕ) :
       2 * ν ^ 2 / ((n + 1 / 2) * ((n + 1 / 2) ^ 2 + ν ^ 2)) =
         (2 / (n + 1 / 2) ^ 3) * (ν ^ 2 / (1 + ν ^ 2 / (n + 1 / 2) ^ 2)) := by
@@ -218,7 +192,7 @@ theorem bfklContourChi_gap_bounds (ν : ℝ) :
 theorem abs_bfklContourChi_sub_quadratic_le (ν : ℝ) :
     |bfklContourChi ν - (bfklChi (1 / 2) - (14 * (riemannZeta 3).re) * ν ^ 2)| ≤
       (56 * (riemannZeta 3).re) * ν ^ 4 := by
-  obtain ⟨hl, hu⟩ := bfklContourChi_gap_bounds ν
+  obtain ⟨hl, hu⟩ := bfklChi_one_half_sub_bfklContourChi_bounds ν
   rw [abs_of_nonneg (by linarith)]
   calc
     _ ≤ (14 * (riemannZeta 3).re) * ν ^ 2 -
