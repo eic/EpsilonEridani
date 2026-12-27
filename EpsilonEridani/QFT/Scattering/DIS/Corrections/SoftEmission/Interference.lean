@@ -183,6 +183,16 @@ theorem eikonalAngularAverage_eq_of_momentum_eq_smul
     eikonalCurrent_eq_of_momentum_eq_smul _ L L' _ c hQL hpL hc,
     eikonalCurrent_eq_of_momentum_eq_smul _ M M' _ d hQM hpM hd]
 
+/-- Rescaling the outgoing momentum of a charged line by a nonzero factor preserves its angular
+average against any family of legs. -/
+theorem eikonalAngularAverage_chargedLine_smul_right {c : ℝ} (hc : c ≠ 0)
+    (p p' : Lorentz.Vector 3) (Q : ℝ) (M : κ → ChargedLeg (Lorentz.Vector 3)) (v : ℝ) :
+    eikonalAngularAverage (chargedLine p (c • p') Q) M v =
+      eikonalAngularAverage (chargedLine p p' Q) M v :=
+  eikonalAngularAverage_eq_of_momentum_eq_smul _ _ _ _ v ![1, c] 1
+    (fun i => by fin_cases i <;> simp) (fun _ => rfl) (fun i => by fin_cases i <;> simp)
+    (fun _ => by simp) (fun i => by fin_cases i <;> simp [hc]) (fun _ => one_ne_zero)
+
 /-- The angular average is symmetric in the two families. -/
 theorem eikonalAngularAverage_comm (L : ι → ChargedLeg (Lorentz.Vector 3))
     (M : κ → ChargedLeg (Lorentz.Vector 3)) (v : ℝ) :
@@ -339,6 +349,23 @@ theorem tendsto_eikonalSoftRealContraction_sub_log (α : ℝ)
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_eikonalAngularAverage L M hL hM
   simpa only [eikonalSoftRealContraction_def, mul_sub] using
     (tendsto_softRadialIntegral_sub_log hK hω).const_mul (α / Real.pi)
+
+/-- A virtual correction `V` whose infrared logarithm is opposite to that of the soft-real
+contraction of two families of legs has a finite sum with it. The limit depends on the soft cutoff
+through the logarithm of `ω₀`. -/
+theorem tendsto_add_eikonalSoftRealContraction_of_tendsto_add_log {α F : ℝ} {V : ℝ → ℝ}
+    {L : ι → ChargedLeg (Lorentz.Vector 3)} {M : κ → ChargedLeg (Lorentz.Vector 3)}
+    (hV : Tendsto (fun lam => V lam + α / Real.pi * eikonalAngularAverage L M 1 *
+      Real.log lam⁻¹) (𝓝[>] 0) (𝓝 F))
+    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
+    (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
+    {ω₀ : ℝ} (hω : 0 < ω₀) :
+    Tendsto (fun lam => V lam + eikonalSoftRealContraction α L M lam ω₀) (𝓝[>] 0)
+      (𝓝 (F + α / Real.pi * (softRadialRemainder (eikonalAngularAverage L M) +
+        eikonalAngularAverage L M 1 * Real.log ω₀))) := by
+  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_eikonalAngularAverage L M hL hM
+  simpa only [eikonalSoftRealContraction_def] using
+    tendsto_add_softRadialIntegral_of_tendsto_add_log hK hV hω
 
 /-- The finite-photon-mass error after subtracting the infrared logarithm and its finite remainder
 is quadratic in the ratio of photon mass to cutoff. -/

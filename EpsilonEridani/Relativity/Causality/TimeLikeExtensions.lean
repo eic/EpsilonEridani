@@ -24,7 +24,8 @@ to the ambient space.
 
 The open future time cone is convex (`convex_setOf_norm_spatialPart_lt_timeComponent`).
 The segment between two timelike vectors in a common time cone stays timelike
-(`norm_spatialPart_lineMap_lt_abs_timeComponent`).
+(`norm_spatialPart_lineMap_lt_abs_timeComponent`), so its Minkowski square `interpolatedMassSq` is
+positive (`interpolatedMassSq_pos`).
 The reflection in a space-like vector keeps a future-directed timelike vector future-directed
 (`timeComponent_reflection_pos`). The difference of two distinct vectors on the same mass shell and
 in a common time cone is space-like (`minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos`,
@@ -98,6 +99,49 @@ theorem norm_spatialPart_lineMap_lt_abs_timeComponent {d : ℕ} {p q : Vector d}
     simp only [Set.mem_ofPred_eq, hflip, spatialPart_neg, norm_neg, timeComponent_neg] at h
     exact h.trans_le (neg_le_abs _)
 
+/-- The Minkowski square of the momentum interpolated linearly from `p` at `t = 0` to `q` at
+`t = 1`. It is the squared mass that remains when the propagator denominators of two legs `p` and
+`q` are combined by a Feynman parameter. -/
+noncomputable def interpolatedMassSq {d : ℕ} (p q : Vector d) (t : ℝ) : ℝ :=
+  ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ
+
+lemma interpolatedMassSq_def {d : ℕ} (p q : Vector d) (t : ℝ) :
+    interpolatedMassSq p q t = ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ := (rfl)
+
+/-- The interpolated squared mass as a quadratic polynomial in the interpolation parameter. -/
+lemma interpolatedMassSq_eq {d : ℕ} (p q : Vector d) (t : ℝ) :
+    interpolatedMassSq p q t =
+      (1 - t) ^ 2 * ⟪p, p⟫ₘ + 2 * t * (1 - t) * ⟪p, q⟫ₘ + t ^ 2 * ⟪q, q⟫ₘ := by
+  rw [interpolatedMassSq_def, minkowskiProduct_lineMap_self]
+
+/-- Coinciding momenta have a constant interpolated squared mass. -/
+@[simp] lemma interpolatedMassSq_self {d : ℕ} (p : Vector d) :
+    interpolatedMassSq p p = fun _ => ⟪p, p⟫ₘ := by
+  funext t
+  simp [interpolatedMassSq_def]
+
+/-- Reversing the interpolation exchanges the two momenta. -/
+lemma interpolatedMassSq_one_sub {d : ℕ} (p q : Vector d) (t : ℝ) :
+    interpolatedMassSq p q (1 - t) = interpolatedMassSq q p t := by
+  simp only [interpolatedMassSq_def, AffineMap.lineMap_apply_one_sub]
+
+/-- The interpolated squared mass is Lorentz invariant. -/
+@[simp] lemma interpolatedMassSq_invariant {d : ℕ} (p q : Vector d) (Λ : LorentzGroup d) :
+    interpolatedMassSq (Λ • p) (Λ • q) = interpolatedMassSq p q := by
+  funext t
+  simp only [interpolatedMassSq_eq, minkowskiProduct_invariant]
+
+@[fun_prop] lemma continuous_interpolatedMassSq {d : ℕ} (p q : Vector d) :
+    Continuous (interpolatedMassSq p q) := by
+  rw [funext (interpolatedMassSq_eq p q)]
+  fun_prop
+
+/-- For timelike momenta in a common time cone the interpolated momentum stays timelike. -/
+lemma interpolatedMassSq_pos {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ) (hq : 0 < ⟪q, q⟫ₘ)
+    (hpq : 0 < ⟪p, q⟫ₘ) {t : ℝ} (ht : t ∈ Set.Icc 0 1) : 0 < interpolatedMassSq p q t :=
+  (minkowskiProduct_self_pos_iff _).2
+    (norm_spatialPart_lineMap_lt_abs_timeComponent hp hq hpq ht)
+
 /-- The reflection in a space-like vector `e` keeps a future timelike vector future-directed. The
 hypothesis `⟪e, e⟫ₘ ≤ 0` allows a null `e` as well, for which the reflection is the identity. -/
 theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫ₘ ≤ 0)
@@ -137,8 +181,9 @@ theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p,
 
 /-- The difference of two timelike vectors of equal Minkowski square and positive mutual product
 is space-like or zero. -/
-theorem minkowskiProduct_sub_self_nonpos {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
-    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) : ⟪p - q, p - q⟫ₘ ≤ 0 := by
+theorem minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos {d : ℕ} {p q : Vector d}
+    (hp : 0 < ⟪p, p⟫ₘ) (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) :
+    ⟪p - q, p - q⟫ₘ ≤ 0 := by
   rcases eq_or_ne p q with rfl | hne
   · simp
   · exact (minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hp hpq hprod hne).le

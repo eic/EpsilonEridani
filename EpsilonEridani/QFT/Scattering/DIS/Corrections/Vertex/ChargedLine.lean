@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.NullCoefficient
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.FormFactors
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.OnShellTriangle
-import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
+public import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
 # Infrared cancellation for a charged line in an arbitrary cutoff frame
@@ -39,14 +39,13 @@ not described by this file.
 
 ## Main definitions
 
-* `interpolatedMassSq p q`: the squared mass of the interpolated momentum.
 * `chargedLineVirtualCorrection`: the virtual soft-numerator correction of a charged line.
 * `chargedLineVirtualFinitePart`: its finite part.
 
 ## Main statements
 
-* `eikonalAngularAverage_one_eq_neg_sum_onShellTriangleLogCoefficient`: the soft-real logarithm
-  as a sum over pairs of legs of virtual triangle coefficients.
+* `eikonalAngularAverage_one_eq_neg_sum_onShellTriangleLogCoefficient`: the soft-real
+  logarithm as minus a sum over pairs of legs of virtual triangle coefficients.
 * `tendsto_chargedLineVirtualCorrection_add_eikonalSoftRealContraction`: the infrared
   cancellation for a charged line.
 * `tendsto_chargedLineVirtualCorrection_nhdsGT_zero_atBot`: without soft emission the virtual
@@ -70,52 +69,11 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Corrections
 open Set Filter Kinematics Lorentz.Vector
 open scoped Topology Lorentz.Vector
 
-/-! ### The interpolated squared mass of two legs -/
+/-! ### The scalar triangle of two legs -/
 
-section InterpolatedMassSq
+section TwoLegs
 
 variable {d : ℕ}
-
-/-- The Minkowski square of the momentum interpolated linearly from `p` at `t = 0` to `q` at
-`t = 1`: the squared-mass profile of the scalar triangle with external legs `p` and `q`. -/
-def interpolatedMassSq (p q : Lorentz.Vector d) (t : ℝ) : ℝ :=
-  ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ
-
-lemma interpolatedMassSq_def (p q : Lorentz.Vector d) (t : ℝ) :
-    interpolatedMassSq p q t = ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ := (rfl)
-
-/-- The interpolated squared mass as a quadratic polynomial in the interpolation parameter. -/
-lemma interpolatedMassSq_eq (p q : Lorentz.Vector d) (t : ℝ) :
-    interpolatedMassSq p q t =
-      (1 - t) ^ 2 * ⟪p, p⟫ₘ + 2 * t * (1 - t) * ⟪p, q⟫ₘ + t ^ 2 * ⟪q, q⟫ₘ := by
-  rw [interpolatedMassSq_def, AffineMap.lineMap_apply_module, minkowskiProduct_add_self]
-  simp only [map_smul, _root_.smul_apply, smul_eq_mul]
-  ring
-
-/-- Coinciding legs have a constant squared mass. -/
-@[simp] lemma interpolatedMassSq_self (p : Lorentz.Vector d) (t : ℝ) :
-    interpolatedMassSq p p t = ⟪p, p⟫ₘ := by
-  simp [interpolatedMassSq_def]
-
-lemma interpolatedMassSq_one_sub (p q : Lorentz.Vector d) (t : ℝ) :
-    interpolatedMassSq p q (1 - t) = interpolatedMassSq q p t := by
-  simp only [interpolatedMassSq_def, AffineMap.lineMap_apply_one_sub]
-
-/-- The interpolated squared mass is Lorentz invariant. -/
-@[simp] lemma interpolatedMassSq_invariant (p q : Lorentz.Vector d) (Λ : LorentzGroup d) (t : ℝ) :
-    interpolatedMassSq (Λ • p) (Λ • q) t = interpolatedMassSq p q t := by
-  simp only [interpolatedMassSq_eq, minkowskiProduct_invariant]
-
-@[fun_prop] lemma continuous_interpolatedMassSq (p q : Lorentz.Vector d) :
-    Continuous (interpolatedMassSq p q) := by
-  rw [funext (interpolatedMassSq_eq p q)]
-  fun_prop
-
-/-- For timelike legs in a common time cone the interpolated momentum stays timelike. -/
-lemma interpolatedMassSq_pos {p q : Lorentz.Vector d} (hp : 0 < ⟪p, p⟫ₘ) (hq : 0 < ⟪q, q⟫ₘ)
-    (hpq : 0 < ⟪p, q⟫ₘ) {t : ℝ} (ht : t ∈ Icc 0 1) : 0 < interpolatedMassSq p q t :=
-  (minkowskiProduct_self_pos_iff _).2
-    (norm_spatialPart_lineMap_lt_abs_timeComponent hp hq hpq ht)
 
 /-- For legs of equal mass the profile is that of the lepton vertex at the momentum transfer
 `-(p - q)²`. -/
@@ -156,13 +114,13 @@ theorem tendsto_onShellTriangleIntegral_interpolatedMassSq_sub_log {p q : Lorent
   tendsto_onShellTriangleIntegral_sub_log (continuous_interpolatedMassSq p q).continuousOn
     fun _ ht => interpolatedMassSq_pos hp hq hpq ht
 
-end InterpolatedMassSq
+end TwoLegs
 
 /-! ### The soft-real logarithm in terms of virtual triangles -/
 
-/-- The coefficient of the soft-real infrared logarithm is, pair by pair, the coefficient of the
-scalar triangle with the same two legs, weighted by the signed charges and the product of the
-momenta. -/
+/-- For pairs of timelike legs in a common time cone, the coefficient of the soft-real infrared
+logarithm is minus the sum over the pairs of the logarithmic coefficients of the scalar triangles
+with the same two legs, weighted by the signed charges and the product of the momenta. -/
 theorem eikonalAngularAverage_one_eq_neg_sum_onShellTriangleLogCoefficient {ι κ : Type*}
     [Fintype ι] [Fintype κ] (L : ι → ChargedLeg (Lorentz.Vector 3))
     (M : κ → ChargedLeg (Lorentz.Vector 3))
@@ -176,15 +134,15 @@ theorem eikonalAngularAverage_one_eq_neg_sum_onShellTriangleLogCoefficient {ι �
   simp only [eikonalAngularAverage_one_eq_neg_sum L M hLM, onShellTriangleLogCoefficient_def,
     interpolatedMassSq_eq]
 
-/-- The coefficient of the soft-real infrared logarithm of a charged line, for legs of any
-nonzero masses. -/
+/-- The coefficient of the soft-real infrared logarithm of a charged line, for timelike legs of any
+nonzero masses in a common time cone. -/
 theorem eikonalAngularAverage_chargedLine_one {p p' : Lorentz.Vector 3} (hp : 0 < ⟪p, p⟫ₘ)
     (hp' : 0 < ⟪p', p'⟫ₘ) (hpp' : 0 < ⟪p, p'⟫ₘ) (Q : ℝ) :
     eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 =
       Q ^ 2 * (2 * ⟪p, p'⟫ₘ * onShellTriangleLogCoefficient (interpolatedMassSq p p') - 2) := by
   have hself (v : Lorentz.Vector 3) :
       onShellTriangleLogCoefficient (interpolatedMassSq v v) = ⟪v, v⟫ₘ⁻¹ := by
-    rw [funext (interpolatedMassSq_self v), onShellTriangleLogCoefficient_const]
+    rw [interpolatedMassSq_self, onShellTriangleLogCoefficient_const]
   rw [eikonalAngularAverage_one_eq_neg_sum_onShellTriangleLogCoefficient _ _ fun i j => by
     fin_cases i <;> fin_cases j <;> simp [hp, hp', hpp', minkowskiProduct_symm p' p]]
   simp only [Fin.sum_univ_two, chargedLine_zero, chargedLine_one, ChargedLeg.signedCharge_mk,
@@ -194,65 +152,32 @@ theorem eikonalAngularAverage_chargedLine_one {p p' : Lorentz.Vector 3} (hp : 0 
   ring
 
 /-- The soft-real infrared logarithm of a charged line has the invariant null coefficient of
-`SoftEmission.Basic`, in every frame and for legs of any nonzero masses. -/
+`SoftEmission.Basic`, in every frame and for timelike legs of any nonzero masses, in the same or in
+opposite time cones. -/
 theorem eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient
-    {p p' : Lorentz.Vector 3} (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ) (hpp' : 0 < ⟪p, p'⟫ₘ)
-    (Q : ℝ) :
+    {p p' : Lorentz.Vector 3} (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ) (Q : ℝ) :
     eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 =
       Q ^ 2 * chargedLineNullCoefficient p p' := by
-  -- Both sides are unchanged when `p'` is rescaled, so `p'` may be put on the mass shell of `p`.
-  obtain ⟨c, hc, hcp⟩ : ∃ c : ℝ, 0 < c ∧ ⟪c • p', c • p'⟫ₘ = ⟪p, p⟫ₘ := by
-    refine ⟨√(⟪p, p⟫ₘ / ⟪p', p'⟫ₘ), Real.sqrt_pos.2 (div_pos hp hp'), ?_⟩
-    rw [minkowskiProduct_smul_self, Real.sq_sqrt (div_pos hp hp').le, div_mul_cancel₀ _ hp'.ne']
-  have hpc : ⟪p, c • p'⟫ₘ = c * ⟪p, p'⟫ₘ := by simp
-  have hscale : eikonalAngularAverage (chargedLine p (c • p') Q) (chargedLine p (c • p') Q) 1 =
-      eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 := by
-    have hQ (i : Fin 2) :
-        (chargedLine p (c • p') Q i).signedCharge = (chargedLine p p' Q i).signedCharge := by
-      fin_cases i <;> rfl
-    have hmom (i : Fin 2) : (chargedLine p (c • p') Q i).momentum =
-        (![1, c] : Fin 2 → ℝ) i • (chargedLine p p' Q i).momentum := by
-      fin_cases i <;> simp
-    have hne (i : Fin 2) : (![1, c] : Fin 2 → ℝ) i ≠ 0 := by
-      fin_cases i <;> simp [hc.ne']
-    exact eikonalAngularAverage_eq_of_momentum_eq_smul _ _ _ _ 1 _ _ hQ hQ hmom hmom hne hne
-  have hnull : chargedLineNullCoefficient p (c • p') = chargedLineNullCoefficient p p' := by
-    rw [chargedLineNullCoefficient_def, chargedLineNullCoefficient_def, invariantRelativeSpeed_def,
-      invariantRelativeSpeed_def, hpc, minkowskiProduct_smul_self]
-    congr 3
-    field_simp
-  have hpc' : 0 < ⟪p, c • p'⟫ₘ := hpc ▸ mul_pos hc hpp'
+  have hne : ⟪p, p'⟫ₘ ≠ 0 := fun h => (minkowskiProduct_self_neg_of_timeLike_orthogonal
+    ((timeLike_iff_norm_sq_pos _).2 hp) (by rintro rfl; simp at hp') h).not_gt hp'
+  -- Both sides are unchanged when `p'` is rescaled, so `p'` may be put on the mass shell and in
+  -- the time cone of `p`.
+  obtain ⟨c, hc, hcp, hpc⟩ : ∃ c : ℝ, c ≠ 0 ∧ ⟪c • p', c • p'⟫ₘ = ⟪p, p⟫ₘ ∧ 0 < ⟪p, c • p'⟫ₘ := by
+    have hr : 0 < √(⟪p, p⟫ₘ / (⟪p', p'⟫ₘ * ⟪p, p'⟫ₘ ^ 2)) := by positivity
+    refine ⟨√(⟪p, p⟫ₘ / (⟪p', p'⟫ₘ * ⟪p, p'⟫ₘ ^ 2)) * ⟪p, p'⟫ₘ, mul_ne_zero hr.ne' hne, ?_, ?_⟩
+    · rw [minkowskiProduct_smul_self, mul_pow, Real.sq_sqrt (by positivity)]
+      field_simp
+    · rw [map_smul, smul_eq_mul, mul_assoc]
+      exact mul_pos hr (mul_self_pos.2 hne)
   have hm : ⟪p, p⟫ₘ = √⟪p, p⟫ₘ ^ 2 := (Real.sq_sqrt hp.le).symm
-  rw [← hscale, ← hnull, eikonalAngularAverage_chargedLine_one hp (hcp ▸ hp) hpc',
+  rw [← eikonalAngularAverage_chargedLine_smul_right hc, eikonalAngularAverage_comm,
+    ← eikonalAngularAverage_chargedLine_smul_right hc, ← chargedLineNullCoefficient_smul_right hc,
+    eikonalAngularAverage_chargedLine_one hp (hcp ▸ hp) hpc,
     interpolatedMassSq_eq_vertexParameterMassSq hm (hcp.trans hm),
-    onShellTriangleLogCoefficient_def, ← vertexTriangleLogCoefficient_def,
+    ← vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
     mul_vertexTriangleLogCoefficient_sub_two_eq_chargedLineNullCoefficient
       (Real.sqrt_pos.2 hp).ne' hm (hcp.trans hm)
-      (neg_nonneg.2 (minkowskiProduct_sub_self_nonpos hp hcp.symm hpc'))]
-
-/-! ### Cancellation of a virtual logarithm against soft emission -/
-
-/-- A virtual correction `V` whose infrared logarithm is opposite to that of the soft-real
-contraction of two families of legs has a finite sum with it. The limit depends on the soft cutoff
-through the logarithm of `ω₀`. -/
-theorem tendsto_add_eikonalSoftRealContraction_of_tendsto_add_log {ι κ : Type*} [Fintype ι]
-    [Fintype κ] {α F : ℝ} {V : ℝ → ℝ} {L : ι → ChargedLeg (Lorentz.Vector 3)}
-    {M : κ → ChargedLeg (Lorentz.Vector 3)}
-    (hV : Tendsto (fun lam => V lam + α / Real.pi * eikonalAngularAverage L M 1 *
-      Real.log lam⁻¹) (𝓝[>] 0) (𝓝 F))
-    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
-    (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
-    {ω₀ : ℝ} (hω : 0 < ω₀) :
-    Tendsto (fun lam => V lam + eikonalSoftRealContraction α L M lam ω₀) (𝓝[>] 0)
-      (𝓝 (F + α / Real.pi * (softRadialRemainder (eikonalAngularAverage L M) +
-        eikonalAngularAverage L M 1 * Real.log ω₀))) := by
-  have hlim := (hV.add (tendsto_eikonalSoftRealContraction_sub_log α L M hL hM hω)).add_const
-    (α / Real.pi * (eikonalAngularAverage L M 1 * Real.log ω₀))
-  rw [add_assoc, ← mul_add] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
-  rw [Real.log_div hω.ne' hlam.ne', Real.log_inv]
-  ring
+      (neg_nonneg.2 (minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos hp hcp.symm hpc))]
 
 /-! ### The virtual correction of a charged line -/
 
@@ -285,8 +210,8 @@ theorem chargedLineVirtualCorrection_eq_vertexTriangleIntegral (α Q : ℝ)
   have hI (q q' : Lorentz.Vector 3) (hq : ⟪q, q⟫ₘ = m ^ 2) (hq' : ⟪q', q'⟫ₘ = m ^ 2) :
       onShellTriangleIntegral (interpolatedMassSq q q') lam =
         vertexTriangleIntegral m (-⟪q - q', q - q'⟫ₘ) lam := by
-    rw [interpolatedMassSq_eq_vertexParameterMassSq hq hq', onShellTriangleIntegral_def,
-      vertexTriangleIntegral_def]
+    rw [interpolatedMassSq_eq_vertexParameterMassSq hq hq',
+      vertexTriangleIntegral_eq_onShellTriangleIntegral]
   have hprod : 2 * ⟪p, p'⟫ₘ = 2 * m ^ 2 + -⟪p - p', p - p'⟫ₘ := by
     rw [minkowskiProduct_sub_self, hp, hp']
     ring
@@ -314,7 +239,7 @@ theorem chargedLineVirtualCorrection_comm (α Q : ℝ) (p p' : Lorentz.Vector 3)
     chargedLineVirtualCorrection α Q (Λ • p) (Λ • p') lam =
       chargedLineVirtualCorrection α Q p p' lam := by
   simp only [chargedLineVirtualCorrection_def, minkowskiProduct_invariant,
-    funext (interpolatedMassSq_invariant _ _ Λ)]
+    interpolatedMassSq_invariant]
 
 /-- The finite part of `chargedLineVirtualCorrection` after subtracting its infrared logarithm, in
 the mass units used for the photon regulator. -/
@@ -328,6 +253,15 @@ lemma chargedLineVirtualFinitePart_def (α Q : ℝ) (p p' : Lorentz.Vector 3) :
       (Real.log ⟪p, p⟫ₘ / 2 + Real.log ⟪p', p'⟫ₘ / 2 -
         2 * ⟪p, p'⟫ₘ * onShellTriangleFinitePart (interpolatedMassSq p p')) := (rfl)
 
+/-- Without momentum transfer the finite part vanishes. -/
+@[simp] theorem chargedLineVirtualFinitePart_self (α Q : ℝ) (p : Lorentz.Vector 3) :
+    chargedLineVirtualFinitePart α Q p p = 0 := by
+  rw [chargedLineVirtualFinitePart_def, interpolatedMassSq_self, onShellTriangleFinitePart_const]
+  rcases eq_or_ne ⟪p, p⟫ₘ 0 with h | h
+  · simp [h]
+  · field_simp
+    ring
+
 /-- Exchanging the incoming and outgoing momenta preserves the finite part. -/
 theorem chargedLineVirtualFinitePart_comm (α Q : ℝ) (p p' : Lorentz.Vector 3) :
     chargedLineVirtualFinitePart α Q p p' = chargedLineVirtualFinitePart α Q p' p := by
@@ -340,7 +274,7 @@ theorem chargedLineVirtualFinitePart_comm (α Q : ℝ) (p p' : Lorentz.Vector 3)
     (Λ : LorentzGroup 3) :
     chargedLineVirtualFinitePart α Q (Λ • p) (Λ • p') = chargedLineVirtualFinitePart α Q p p' := by
   simp only [chargedLineVirtualFinitePart_def, minkowskiProduct_invariant,
-    funext (interpolatedMassSq_invariant _ _ Λ)]
+    interpolatedMassSq_invariant]
 
 /-- **The virtual infrared logarithm of a charged line.** For timelike legs of any masses in a
 common time cone, the virtual correction contains `log (1 / lam)` with the opposite of the
@@ -355,7 +289,7 @@ theorem tendsto_chargedLineVirtualCorrection_add_log (α Q : ℝ) {p p' : Lorent
         Real.log lam⁻¹) (𝓝[>] 0) (𝓝 (Real.log ⟪v, v⟫ₘ / 2)) := by
     have h := (tendsto_onShellTriangleIntegral_interpolatedMassSq_sub_log hv hv hv).const_mul
       ⟪v, v⟫ₘ
-    simp only [funext (interpolatedMassSq_self v), onShellTriangleLogCoefficient_const,
+    simp only [interpolatedMassSq_self, onShellTriangleLogCoefficient_const,
       onShellTriangleFinitePart_const] at h ⊢
     convert h using 2 <;> field_simp
   have hcross := (tendsto_onShellTriangleIntegral_interpolatedMassSq_sub_log hp hp' hpp').const_mul
@@ -374,7 +308,7 @@ theorem tendsto_chargedLineVirtualCorrection_nhdsGT_zero_atBot {α Q : ℝ} (hα
     Tendsto (chargedLineVirtualCorrection α Q p p') (𝓝[>] 0) atBot := by
   have hc : 0 < α / Real.pi *
       eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 := by
-    rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient hp hp' hpp']
+    rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient hp hp']
     have := chargedLineNullCoefficient_pos hp hp' hrel
     positivity
   refine ((Real.tendsto_log_nhdsGT_zero.const_mul_atBot hc).atBot_add
@@ -390,8 +324,7 @@ private lemma chargedLine_norm_lt_timeComponent (hp : ‖p.spatialPart‖ < p.ti
     (hp' : ‖p'.spatialPart‖ < p'.timeComponent) (Q : ℝ) (i : Fin 2) :
     ‖(chargedLine p p' Q i).momentum.spatialPart‖ <
       (chargedLine p p' Q i).momentum.timeComponent := by
-  fin_cases i
-  exacts [hp, hp']
+  fin_cases i <;> simpa
 
 /-- **Infrared cancellation for a charged line.** For future timelike legs of any masses and a
 positive energy cutoff `ω₀` in any fixed frame, the virtual correction plus the soft-real
@@ -428,12 +361,12 @@ theorem tendsto_two_mul_vertexDiracCorrection_add_eikonalSoftRealContraction (α
   have hm : m ≠ 0 := by
     rintro rfl
     simp [hpm] at h
-  have hQ := minkowskiProduct_sub_self_nonpos h (hpm.trans hpm'.symm) hc
+  have hQ := minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos h (hpm.trans hpm'.symm) hc
   refine tendsto_add_eikonalSoftRealContraction_of_tendsto_add_log ?_
     (chargedLine_norm_lt_timeComponent hp hp' 1) (chargedLine_norm_lt_timeComponent hp hp' 1) hω
   refine ((tendsto_vertexDiracCorrection_add_log α hm (neg_nonneg.2 hQ)).const_mul 2).congr
     fun lam => ?_
-  rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient h h' hc,
+  rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient h h',
     chargedLineNullCoefficient_def, invariantRelativeSpeed_eq_vertexRelativeSpeed hpm hpm']
   field_simp
 

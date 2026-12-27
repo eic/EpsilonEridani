@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Basic
-import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.OnShellTriangle
+public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.OnShellTriangle
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Artanh
@@ -61,11 +61,6 @@ lemma vertexParameterMassSq_pos {m Q2 t : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2)
     Continuous (vertexParameterMassSq m Q2) := by
   unfold vertexParameterMassSq
   fun_prop
-
-lemma intervalIntegrable_inv_vertexParameterMassSq {m Q2 : ℝ} (hm : m ≠ 0) (hQ : 0 ≤ Q2) :
-    IntervalIntegrable (fun t => (vertexParameterMassSq m Q2 t)⁻¹) volume 0 1 :=
-  ((continuous_vertexParameterMassSq m Q2).continuousOn.inv₀
-    (fun _ ht => (vertexParameterMassSq_pos hm hQ ht).ne')).intervalIntegrable_of_Icc zero_le_one
 
 /-- The denominator of the triangle in square Feynman coordinates `(t,s)`. -/
 def vertexDenominator (m Q2 lam : ℝ) (u : ℝ × ℝ) : ℝ :=
@@ -128,24 +123,37 @@ lemma vertexDenominator_ratio_bounds {m Q2 lam : ℝ} {u : ℝ × ℝ} (hm : m �
 /-- The reduced scalar vertex triangle in square Feynman-parameter coordinates, with a
 photon mass regulator. The physical domain is `m ≠ 0`, `Q2 ≥ 0`, `lam > 0`. -/
 def vertexTriangleIntegral (m Q2 lam : ℝ) : ℝ :=
-  ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
-    s / vertexDenominator m Q2 lam (t, s)
+  onShellTriangleIntegral (vertexParameterMassSq m Q2) lam
+
+/-- The vertex triangle is the on-shell triangle with the equal-mass profile. -/
+lemma vertexTriangleIntegral_eq_onShellTriangleIntegral (m Q2 lam : ℝ) :
+    vertexTriangleIntegral m Q2 lam =
+      onShellTriangleIntegral (vertexParameterMassSq m Q2) lam := (rfl)
 
 lemma vertexTriangleIntegral_def (m Q2 lam : ℝ) : vertexTriangleIntegral m Q2 lam =
     ∫ t in (0 : ℝ)..1, ∫ s in (0 : ℝ)..1,
       s / (vertexParameterMassSq m Q2 t * s ^ 2 + lam ^ 2 * (1 - s)) := by
-  simp only [vertexTriangleIntegral, vertexDenominator_def]
+  rw [vertexTriangleIntegral_eq_onShellTriangleIntegral, onShellTriangleIntegral_def]
 
 /-- Coefficient of `log (1/lam)` in the scalar vertex triangle. -/
 def vertexTriangleLogCoefficient (m Q2 : ℝ) : ℝ :=
-  ∫ t in (0 : ℝ)..1, (vertexParameterMassSq m Q2 t)⁻¹
+  onShellTriangleLogCoefficient (vertexParameterMassSq m Q2)
+
+/-- The logarithmic coefficient of the vertex triangle is that of the on-shell triangle with the
+equal-mass profile. -/
+lemma vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient (m Q2 : ℝ) :
+    vertexTriangleLogCoefficient m Q2 =
+      onShellTriangleLogCoefficient (vertexParameterMassSq m Q2) := (rfl)
 
 lemma vertexTriangleLogCoefficient_def (m Q2 : ℝ) : vertexTriangleLogCoefficient m Q2 =
-    ∫ t in (0 : ℝ)..1, (vertexParameterMassSq m Q2 t)⁻¹ := (rfl)
+    ∫ t in (0 : ℝ)..1, (vertexParameterMassSq m Q2 t)⁻¹ := by
+  rw [vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
+    onShellTriangleLogCoefficient_def]
 
 @[simp] lemma vertexTriangleLogCoefficient_zero_transfer (m : ℝ) :
     vertexTriangleLogCoefficient m 0 = (m ^ 2)⁻¹ := by
-  simp [vertexTriangleLogCoefficient_def]
+  rw [vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
+    funext (vertexParameterMassSq_zero_transfer m), onShellTriangleLogCoefficient_const]
 
 /-- With a nonzero photon mass the vertex denominator is positive on the whole square. -/
 lemma vertexDenominator_pos_of_regulator_ne_zero {m Q2 lam : ℝ} {u : ℝ × ℝ}
@@ -178,16 +186,23 @@ theorem vertexTriangleIntegral_eq_integral_prod {m Q2 lam : ℝ} (hm : m ≠ 0) 
 /-- The finite part of the scalar triangle in the photon-mass scheme after subtracting the
 logarithm in the same mass units as `lam`. -/
 def vertexTriangleFinitePart (m Q2 : ℝ) : ℝ :=
-  ∫ t in (0 : ℝ)..1, Real.log (vertexParameterMassSq m Q2 t) /
-    (2 * vertexParameterMassSq m Q2 t)
+  onShellTriangleFinitePart (vertexParameterMassSq m Q2)
+
+/-- The finite part of the vertex triangle is that of the on-shell triangle with the equal-mass
+profile. -/
+lemma vertexTriangleFinitePart_eq_onShellTriangleFinitePart (m Q2 : ℝ) :
+    vertexTriangleFinitePart m Q2 =
+      onShellTriangleFinitePart (vertexParameterMassSq m Q2) := (rfl)
 
 lemma vertexTriangleFinitePart_def (m Q2 : ℝ) : vertexTriangleFinitePart m Q2 =
     ∫ t in (0 : ℝ)..1, Real.log (vertexParameterMassSq m Q2 t) /
-      (2 * vertexParameterMassSq m Q2 t) := (rfl)
+      (2 * vertexParameterMassSq m Q2 t) := by
+  rw [vertexTriangleFinitePart_eq_onShellTriangleFinitePart, onShellTriangleFinitePart_def]
 
 @[simp] lemma vertexTriangleFinitePart_zero_transfer (m : ℝ) :
     vertexTriangleFinitePart m 0 = Real.log (m ^ 2) / (2 * m ^ 2) := by
-  simp [vertexTriangleFinitePart_def]
+  rw [vertexTriangleFinitePart_eq_onShellTriangleFinitePart,
+    funext (vertexParameterMassSq_zero_transfer m), onShellTriangleFinitePart_const]
 
 /-- At fixed nonzero lepton mass and spacelike transfer the scalar triangle has exactly a
 logarithmic infrared singularity, with a finite remainder given by a one-dimensional integral. -/
@@ -195,12 +210,11 @@ theorem tendsto_vertexTriangleIntegral_sub_log {m Q2 : ℝ} (hm : m ≠ 0) (hQ :
     Tendsto (fun lam => vertexTriangleIntegral m Q2 lam -
       Real.log lam⁻¹ * vertexTriangleLogCoefficient m Q2) (𝓝[>] 0)
       (𝓝 (vertexTriangleFinitePart m Q2)) := by
-  simpa only [onShellTriangleIntegral_def, onShellTriangleLogCoefficient_def,
-    onShellTriangleFinitePart_def, ← vertexTriangleIntegral_def,
-    ← vertexTriangleLogCoefficient_def, ← vertexTriangleFinitePart_def] using
-    tendsto_onShellTriangleIntegral_sub_log
-      (continuous_vertexParameterMassSq m Q2).continuousOn
-      fun _ ht => vertexParameterMassSq_pos hm hQ ht
+  simp only [vertexTriangleIntegral_eq_onShellTriangleIntegral,
+    vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,
+    vertexTriangleFinitePart_eq_onShellTriangleFinitePart]
+  exact tendsto_onShellTriangleIntegral_sub_log (continuous_vertexParameterMassSq m Q2).continuousOn
+    fun _ ht => vertexParameterMassSq_pos hm hQ ht
 
 /-- The triangle logarithm coefficient in terms of the half-rapidity parameter `ρ`, whose
 square is `Q2 / (4*m² + Q2)`. -/
