@@ -11,40 +11,48 @@ public import EpsilonEridani.Particles.PDG.Edition2026.Catalogue
 # Isospin multiplets of the pinned 2026 catalogue
 
 The catalogue of the 2026 *Review of Particle Physics* stores the charge states of a hadron as
-separate entries. This file lists the isospin multiplets of isospin at least one half all of whose
-charge states the catalogue contains, and compares the masses within each.
+separate entries. This file lists, up to charge conjugation, the isospin multiplets of isospin at
+least one half all of whose charge states the catalogue contains, and compares the masses within
+each.
 
 `isospinMultiplets` gives each multiplet as the list of its Monte Carlo numbers in order of
 increasing charge. The negative member of a light-meson triplet is the antiparticle of the positive
-one, and is addressed by the negated number. The grouping into multiplets follows the names in the
-source, since quantum numbers alone do not tell a state from an excitation of it. What is proved is
-that every list satisfies the multiplet condition `Catalogue.Table.IsIsospinMultiplet`, that no
-number is listed twice, and that the only entries of nonzero isospin left out are five whose
-partners the source does not list. An entry of isospin zero is a multiplet by itself.
+one, and is addressed by the negated number. A multiplet that is not closed under charge
+conjugation is represented by its stored members, the particles. The conjugate multiplet, such as
+`{-321, -311}` for the kaons, is not listed; its members have the same masses and the opposite
+charges, so its mass ordering in charge is the opposite one.
+
+The grouping into multiplets follows the names in the source, since quantum numbers alone do not
+tell a state from an excitation of it. What is proved is that every list satisfies the multiplet
+condition `Catalogue.Table.IsIsospinMultiplet`, that no number is listed twice, and that the only
+stored entries of nonzero isospin left out are five whose partners the source does not list. An
+entry of isospin zero is a multiplet by itself.
 
 The mass splittings are reported by the three-way comparison `Catalogue.Table.massThreeWay` at
 multiplier one, for the pairs `isospinPairs` of members of a multiplet, the member of lower charge
 first. The comparison is defined for all 170 pairs. In 5 of them the member of lower charge is
-robustly lighter and in 22 it is robustly heavier. In the others the intervals meet: in 6 the
-source quotes two different central values, and in the remaining ones it quotes the same value
-for both charge states, so that it makes no statement about a splitting.
+robustly lighter and in 22 it is robustly heavier. In the others the intervals meet. In 6 of these
+the source quotes two different central values. Another 12 consist of a particle and its
+antiparticle, which share one stored mass by the definition of `Catalogue.Species.antiparticle`. In
+the remaining 125 the source quotes one common value for both charge states, so that it makes no
+statement about a splitting.
 
 The statements are about this edition of the tables and are proved by kernel computation.
 
 ## Main definitions
 
-* `isospinMultiplets`: the complete isospin multiplets of nonzero isospin.
+* `isospinMultiplets`: the complete isospin multiplets of nonzero isospin, up to charge conjugation.
 * `isospinPairs`: the pairs of members of one multiplet, in order of increasing charge.
 
 ## Main statements
 
 * `isIsospinMultiplet_of_mem_isospinMultiplets`: each list satisfies the multiplet condition.
 * `mem_flatten_isospinMultiplets_iff`: which entries of the catalogue belong to a listed multiplet.
-* `isIsospinMultiplet_singleton_of_mem_lookup_catalogue`: an entry of isospin zero is a multiplet.
+* `isIsospinMultiplet_singleton_of_twoI_eq_zero`: an entry of isospin zero is a multiplet.
 * `filter_massThreeWay_eq_robustlyLess_isospinPairs`,
   `filter_massThreeWay_eq_robustlyGreater_isospinPairs`,
-  `filter_massThreeWay_eq_undetermined_isospinPairs`: the resolved mass splittings, of either sign,
-  and the unresolved ones between different central values.
+  `filter_massThreeWay_eq_undetermined_and_value_ne_isospinPairs`: the resolved mass splittings, of
+  either sign, and the unresolved ones between different central values.
 
 ## References
 
@@ -62,8 +70,10 @@ namespace EpsilonEridani.Particles.PDG.Edition2026
 open Catalogue
 
 /-- The isospin multiplets of nonzero isospin of which the 2026 catalogue contains every charge
-state, each as the list of its Monte Carlo numbers in order of increasing charge. A negative number
-addresses the antiparticle of a stored entry. -/
+state, up to charge conjugation, each as the list of its Monte Carlo numbers in order of increasing
+charge. A negative number addresses the antiparticle of a stored entry. A multiplet that is not
+closed under charge conjugation is represented by its stored members, the particles. The conjugate
+multiplet, with the negated numbers, is omitted; its mass ordering in charge is the opposite one. -/
 def isospinMultiplets : List (List ℤ) :=
   [[1, 2], [-211, 111, 211], [-213, 113, 213], [-10213, 10113, 10213], [-20213, 20113, 20213],
     [-100211, 100111, 100211], [-215, 115, 215], [-10211, 10111, 10211],
@@ -98,7 +108,7 @@ private theorem isospinMultiplets_checks :
       s.record.charge3 < s'.record.charge3) ∧
     (∀ e ∈ catalogue.entries, (e.1 ∈ isospinMultiplets.flatten ↔
         (∃ i ∈ e.2.record.twoI, i ≠ 0) ∧ e.1 ∉ [5112, 5114, 5222, 5224, 20423]) ∧
-      (e.2.record.twoI = some 0 → catalogue.IsIsospinMultiplet {e.1})) := by
+      (e.2.record.twoI = some 0 → e.2.record.GellMannNishijima 0)) := by
   decide +kernel
 
 /-- The computed facts about the mass comparisons, in one kernel computation. -/
@@ -137,21 +147,29 @@ theorem mem_flatten_isospinMultiplets_iff {k : ℤ} {x : Species} (hx : x ∈ ca
   (isospinMultiplets_checks.2.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)).1
 
 /-- An entry of isospin zero is a complete isospin multiplet by itself. -/
-theorem isIsospinMultiplet_singleton_of_mem_lookup_catalogue {k : ℤ} {x : Species}
+theorem isIsospinMultiplet_singleton_of_twoI_eq_zero {k : ℤ} {x : Species}
     (hx : x ∈ catalogue.lookup k) (hi : x.record.twoI = some 0) :
     catalogue.IsIsospinMultiplet {k} :=
-  (isospinMultiplets_checks.2.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)).2 hi
+  Table.isIsospinMultiplet_singleton_iff.mpr ⟨x, Table.mem_species_iff.mpr (.inl hx), hi,
+    (isospinMultiplets_checks.2.2 ⟨k, x⟩ (AList.mem_lookup_iff.mp hx)).2 hi⟩
 
 /-! ### The mass splittings -/
+
+/-- Two keys form a pair of `isospinPairs` exactly when they are members of one listed multiplet and
+the first precedes the second in it. -/
+@[simp]
+theorem mem_isospinPairs_iff {k k' : ℤ} : (k, k') ∈ isospinPairs ↔
+    ∃ ks ∈ isospinMultiplets, k ∈ ks ∧ k' ∈ ks ∧ ks.idxOf k < ks.idxOf k' := by
+  simp only [isospinPairs, List.mem_flatMap, List.mem_filter, List.pair_mem_product,
+    decide_eq_true_eq, and_assoc]
 
 /-- Two different members of a multiplet form a pair of `isospinPairs` in one of the two orders. -/
 theorem mem_isospinPairs_or_mem_isospinPairs {ks : List ℤ} (hks : ks ∈ isospinMultiplets) {k k' : ℤ}
     (hk : k ∈ ks) (hk' : k' ∈ ks) (hne : k ≠ k') :
     (k, k') ∈ isospinPairs ∨ (k', k) ∈ isospinPairs := by
   have h : ks.idxOf k ≠ ks.idxOf k' := fun h => hne ((List.idxOf_inj hk).mp h)
-  simp only [isospinPairs, List.mem_flatMap, List.mem_filter, List.pair_mem_product,
-    decide_eq_true_eq]
-  exact h.lt_or_gt.imp (⟨ks, hks, ⟨hk, hk'⟩, ·⟩) (⟨ks, hks, ⟨hk', hk⟩, ·⟩)
+  simp only [mem_isospinPairs_iff]
+  exact h.lt_or_gt.imp (⟨ks, hks, hk, hk', ·⟩) (⟨ks, hks, hk', hk, ·⟩)
 
 /-- The first member of a pair has the lower charge. -/
 theorem charge3_lt_charge3_of_mem_isospinPairs {k k' : ℤ} (h : (k, k') ∈ isospinPairs)
@@ -160,10 +178,10 @@ theorem charge3_lt_charge3_of_mem_isospinPairs {k k' : ℤ} (h : (k, k') ∈ iso
   isospinMultiplets_checks.2.1 _ h s hs s' hs'
 
 /-- The catalogue quotes the masses of both members of every pair, so that their comparison is
-defined. -/
-theorem isSome_massThreeWay_of_mem_isospinPairs {p : ℤ × ℤ} (hp : p ∈ isospinPairs) :
-    (catalogue.massThreeWay p.1 p.2 1).isSome :=
-  isospinPairs_checks.1 p hp
+defined at every multiplier. -/
+theorem isSome_massThreeWay_of_mem_isospinPairs {p : ℤ × ℤ} (hp : p ∈ isospinPairs) (n : ℚ≥0) :
+    (catalogue.massThreeWay p.1 p.2 n).isSome :=
+  Table.isSome_massThreeWay_iff.mpr (Table.isSome_massThreeWay_iff.mp (isospinPairs_checks.1 p hp))
 
 /-- The pairs in which the member of lower charge is lighter for all masses in the intervals at
 multiplier one: `π⁰` and `π⁺`, `D⁰` and `D⁺`, `D^*(2007)⁰` and `D^*(2010)⁺`, and the singly and
@@ -187,7 +205,7 @@ theorem filter_massThreeWay_eq_robustlyGreater_isospinPairs :
 /-- The pairs quoted with different central masses whose intervals at multiplier one meet, so that
 the table does not resolve the sign of the splitting: the `ρ(770)`, the neutral and positive
 `Σ(1385)`, the neutral and doubly charged `Σ_c(2455)` and `Σ_c(2520)`, and the `Ξ_c'`. -/
-theorem filter_massThreeWay_eq_undetermined_isospinPairs :
+theorem filter_massThreeWay_eq_undetermined_and_value_ne_isospinPairs :
     isospinPairs.filter (fun p => catalogue.massThreeWay p.1 p.2 1 = some .undetermined ∧
         ((catalogue.species p.1).bind Species.mass).map Measured.value ≠
           ((catalogue.species p.2).bind Species.mass).map Measured.value) =

@@ -63,6 +63,8 @@ says whether the table resolves the sign of their mass splitting.
   larger catalogue, so what is looked up in a small catalogue is unchanged inside a larger one.
 * `Table.IsIsospinMultiplet.card_eq`, `Table.IsIsospinMultiplet.eq_of_charge3_eq`: a
   multiplet of doubled isospin `2I` has `2I + 1` members, with distinct charges.
+* `Table.isIsospinMultiplet_singleton_iff`: a single key is a multiplet exactly when its species has
+  isospin zero and the corresponding charge.
 * `Table.massThreeWay_swap`, `Table.massThreeWay_mono`: exchanging the keys exchanges the two robust
   outcomes, and the comparison is unchanged in a larger catalogue.
 
@@ -360,6 +362,28 @@ theorem IsIsospinMultiplet.eq_of_charge3_eq (h : c.IsIsospinMultiplet ks) {k k' 
     obtain ⟨j, hj, t, ht, rfl⟩ := hsurj q hqT
     exact ⟨j, hj, hf ht hj⟩
   · rw [hcard, card_isospinCharges_of_mem hq₀]
+
+/-- A single key is a complete isospin multiplet exactly when its species has isospin zero and its
+charge satisfies the Gell-Mann–Nishijima relation at projection zero. -/
+theorem isIsospinMultiplet_singleton_iff {k : ℤ} : c.IsIsospinMultiplet {k} ↔
+    ∃ s ∈ c.species k, s.record.twoI = some 0 ∧ s.record.GellMannNishijima 0 := by
+  constructor
+  · intro h
+    obtain ⟨k₀, hk₀, s, hs, i, hi, -⟩ := id h
+    obtain rfl := Finset.mem_singleton.mp hk₀
+    have hcard := h.card_eq hk₀ hs hi
+    obtain rfl : i = 0 := by simpa using hcard
+    obtain ⟨m, h₁, h₂, -, hm⟩ := (s.record.charge3_mem_isospinCharges_iff 0).mp
+      (h.charge3_mem_isospinCharges hk₀ hs hi)
+    obtain rfl : m = 0 := by omega
+    exact ⟨s, hs, hi, hm⟩
+  · rintro ⟨s, hs, hi, hq⟩
+    have hmem : s.record.charge3 ∈ isospinCharges 0 s.record.baryonFlavorSum3 :=
+      (s.record.charge3_mem_isospinCharges_iff 0).mpr ⟨0, by simp, by simp, by simp, hq⟩
+    refine ⟨k, by simp, s, hs, 0, hi, by simpa using ⟨s, hs, .refl _, hmem⟩, fun q hq' => ?_,
+      by simp⟩
+    have hle := (card_isospinCharges_of_mem hmem).le
+    exact ⟨k, by simp, s, hs, Finset.card_le_one.mp hle _ hmem _ hq'⟩
 
 /-! ### Comparing masses -/
 
