@@ -100,8 +100,7 @@ theorem norm_spatialPart_lineMap_lt_abs_timeComponent {d : ℕ} {p q : Vector d}
     exact h.trans_le (neg_le_abs _)
 
 /-- The Minkowski square of the momentum interpolated linearly from `p` at `t = 0` to `q` at
-`t = 1`. It is the squared mass that remains when the propagator denominators of two legs `p` and
-`q` are combined by a Feynman parameter. -/
+`t = 1`. For timelike momenta in a common time cone it is positive on `[0, 1]`. -/
 noncomputable def interpolatedMassSq {d : ℕ} (p q : Vector d) (t : ℝ) : ℝ :=
   ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ
 
@@ -146,8 +145,9 @@ lemma interpolatedMassSq_one_sub {d : ℕ} (p q : Vector d) (t : ℝ) :
 
 /-- For timelike momenta in a common time cone the interpolated momentum stays timelike. -/
 lemma interpolatedMassSq_pos {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ) (hq : 0 < ⟪q, q⟫ₘ)
-    (hpq : 0 < ⟪p, q⟫ₘ) {t : ℝ} (ht : t ∈ Set.Icc 0 1) : 0 < interpolatedMassSq p q t :=
-  (minkowskiProduct_self_pos_iff _).2
+    (hpq : 0 < ⟪p, q⟫ₘ) {t : ℝ} (ht : t ∈ Set.Icc 0 1) : 0 < interpolatedMassSq p q t := by
+  rw [interpolatedMassSq_def]
+  exact (minkowskiProduct_self_pos_iff _).2
     (norm_spatialPart_lineMap_lt_abs_timeComponent hp hq hpq ht)
 
 /-- The reflection in a space-like vector `e` keeps a future timelike vector future-directed. The

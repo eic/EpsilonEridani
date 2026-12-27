@@ -158,8 +158,8 @@ theorem eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient
     {p p' : Lorentz.Vector 3} (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ) (Q : ℝ) :
     eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 =
       Q ^ 2 * chargedLineNullCoefficient p p' := by
-  have hne : ⟪p, p'⟫ₘ ≠ 0 := fun h => (minkowskiProduct_self_neg_of_timeLike_orthogonal
-    ((timeLike_iff_norm_sq_pos _).2 hp) (by rintro rfl; simp at hp') h).not_gt hp'
+  have hne : ⟪p, p'⟫ₘ ≠ 0 := minkowskiProduct_ne_zero_of_timeLike
+    ((timeLike_iff_norm_sq_pos _).2 hp) ((timeLike_iff_norm_sq_pos _).2 hp')
   -- Both sides are unchanged when `p'` is rescaled, so `p'` may be put on the mass shell and in
   -- the time cone of `p`.
   obtain ⟨c, hc, hcp, hpc⟩ : ∃ c : ℝ, c ≠ 0 ∧ ⟪c • p', c • p'⟫ₘ = ⟪p, p⟫ₘ ∧ 0 < ⟪p, c • p'⟫ₘ := by
@@ -170,8 +170,9 @@ theorem eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient
     · rw [map_smul, smul_eq_mul, mul_assoc]
       exact mul_pos hr (mul_self_pos.2 hne)
   have hm : ⟪p, p⟫ₘ = √⟪p, p⟫ₘ ^ 2 := (Real.sq_sqrt hp.le).symm
-  rw [← eikonalAngularAverage_chargedLine_smul_right hc, eikonalAngularAverage_comm,
-    ← eikonalAngularAverage_chargedLine_smul_right hc, ← chargedLineNullCoefficient_smul_right hc,
+  rw [← eikonalAngularAverage_chargedLine_smul_right hc,
+    ← eikonalAngularAverage_right_chargedLine_smul_right hc,
+    ← chargedLineNullCoefficient_smul_right hc,
     eikonalAngularAverage_chargedLine_one hp (hcp ▸ hp) hpc,
     interpolatedMassSq_eq_vertexParameterMassSq hm (hcp.trans hm),
     ← vertexTriangleLogCoefficient_eq_onShellTriangleLogCoefficient,

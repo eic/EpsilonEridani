@@ -184,11 +184,12 @@ private lemma radialRemainderIntegrand_nonneg_le {a lam s : ℝ} (ha : 0 < a)
     nlinarith [mul_nonneg (sq_nonneg lam) (sub_nonneg.mpr hs.2),
       mul_le_mul_of_nonneg_left hs' ha.le]
 
+private lemma eventually_sq_le {a : ℝ} (ha : 0 < a) : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ a :=
+  (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using ha)
+
 private lemma tendsto_radialRemainder {a : ℝ} (ha : 0 < a) :
     Tendsto (radialRemainder a) (𝓝[>] 0) (𝓝 0) := by
   unfold radialRemainder
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ a :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using ha)
   have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     (μ := volume) (a := 0) (b := 1) (l := 𝓝[>] (0 : ℝ))
     (F := fun lam => radialRemainderIntegrand a lam)
@@ -198,7 +199,7 @@ private lemma tendsto_radialRemainder {a : ℝ} (ha : 0 < a) :
       exact (Measurable.div (by fun_prop) (by fun_prop)).aestronglyMeasurable)
     ?_ intervalIntegrable_const ?_
   · simpa only [intervalIntegral.integral_zero] using h
-  · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
+  · filter_upwards [eventually_sq_le ha, self_mem_nhdsWithin] with lam hl hlam
     refine Eventually.of_forall fun s hs => ?_
     rw [uIoc_of_le zero_le_one] at hs
     obtain ⟨h₁, h₂⟩ := radialRemainderIntegrand_nonneg_le ha (ne_of_gt hlam) hl hs
@@ -246,8 +247,6 @@ private lemma aestronglyMeasurable_radialRemainder_comp (hA : ContinuousOn A (Ic
 private lemma tendsto_integral_radialRemainder_comp (hA : ContinuousOn A (Icc 0 1)) {a₀ : ℝ}
     (ha₀ : 0 < a₀) (hle : ∀ t ∈ Icc (0 : ℝ) 1, a₀ ≤ A t) :
     Tendsto (fun lam => ∫ t in (0 : ℝ)..1, radialRemainder (A t) lam) (𝓝[>] 0) (𝓝 0) := by
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ a₀ :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using ha₀)
   have h := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     (μ := volume) (a := 0) (b := 1) (l := 𝓝[>] (0 : ℝ))
     (F := fun lam t => radialRemainder (A t) lam) (f := fun _ => (0 : ℝ)) (fun _ => 2 / a₀)
@@ -255,7 +254,7 @@ private lemma tendsto_integral_radialRemainder_comp (hA : ContinuousOn A (Icc 0 
       simpa only [uIoc_of_le zero_le_one] using aestronglyMeasurable_radialRemainder_comp hA lam)
     ?_ intervalIntegrable_const ?_
   · simpa only [intervalIntegral.integral_zero] using h
-  · filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl hlam
+  · filter_upwards [eventually_sq_le ha₀, self_mem_nhdsWithin] with lam hl hlam
     refine Eventually.of_forall fun t ht => ?_
     rw [uIoc_of_le zero_le_one] at ht
     exact norm_radialRemainder_le ha₀ (hle t (Ioc_subset_Icc_self ht)) (ne_of_gt hlam) hl
@@ -283,10 +282,8 @@ theorem tendsto_onShellTriangleIntegral_sub_log (hA : ContinuousOn A (Icc 0 1))
   have hlim := (tendsto_integral_radialRemainder_comp hA ha₀ hle).const_add
     (onShellTriangleFinitePart A)
   rw [add_zero] at hlim
-  have hsmall : ∀ᶠ lam : ℝ in 𝓝[>] 0, lam ^ 2 ≤ A t₀ :=
-    (continuousAt_id.pow 2).continuousWithinAt.eventually_le_const (by simpa using ha₀)
   refine hlim.congr' ?_
-  filter_upwards [hsmall, self_mem_nhdsWithin] with lam hl (hlam : 0 < lam)
+  filter_upwards [eventually_sq_le ha₀, self_mem_nhdsWithin] with lam hl (hlam : 0 < lam)
   have hR : IntervalIntegrable (fun t => radialRemainder (A t) lam) volume 0 1 := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
     refine (integrable_const (2 / A t₀)).mono' (aestronglyMeasurable_radialRemainder_comp hA lam) ?_
@@ -294,6 +291,7 @@ theorem tendsto_onShellTriangleIntegral_sub_log (hA : ContinuousOn A (Icc 0 1))
     exact norm_radialRemainder_le ha₀ (hle t (Ioc_subset_Icc_self ht)) hlam.ne' hl
   have hEq : onShellTriangleIntegral A lam = ∫ t in (0 : ℝ)..1,
       (Real.log (A t) / (2 * A t) + Real.log lam⁻¹ * (A t)⁻¹) + radialRemainder (A t) lam := by
+    rw [onShellTriangleIntegral_def]
     refine integral_congr fun t ht => ?_
     have hAt := hpos t (by simpa only [uIcc_of_le zero_le_one] using ht)
     simp only [radialIntegral_eq hAt hlam.ne']

@@ -217,6 +217,24 @@ theorem eikonalAngularAverage_comm (L : ι → ChargedLeg (Lorentz.Vector 3))
     eikonalAngularAverage L M v = eikonalAngularAverage M L v := by
   simp only [eikonalAngularAverage_def, eikonalAngularWeight_comm L M]
 
+/-- Rescaling the outgoing momentum of a charged line in the second family by a nonzero factor
+preserves the angular average. -/
+@[simp] theorem eikonalAngularAverage_right_chargedLine_smul_right {c : ℝ} (hc : c ≠ 0)
+    (L : ι → ChargedLeg (Lorentz.Vector 3)) (p p' : Lorentz.Vector 3) (Q v : ℝ) :
+    eikonalAngularAverage L (chargedLine p (c • p') Q) v =
+      eikonalAngularAverage L (chargedLine p p' Q) v := by
+  rw [eikonalAngularAverage_comm, eikonalAngularAverage_chargedLine_smul_right hc,
+    eikonalAngularAverage_comm]
+
+/-- Rescaling the incoming momentum of a charged line in the second family by a nonzero factor
+preserves the angular average. -/
+@[simp] theorem eikonalAngularAverage_right_chargedLine_smul_left {c : ℝ} (hc : c ≠ 0)
+    (L : ι → ChargedLeg (Lorentz.Vector 3)) (p p' : Lorentz.Vector 3) (Q v : ℝ) :
+    eikonalAngularAverage L (chargedLine (c • p) p' Q) v =
+      eikonalAngularAverage L (chargedLine p p' Q) v := by
+  rw [eikonalAngularAverage_comm, eikonalAngularAverage_chargedLine_smul_left hc,
+    eikonalAngularAverage_comm]
+
 /-- The angular average of a conserved current's self weight is nonnegative at causal
 photon speeds for future timelike external momenta. -/
 theorem eikonalAngularAverage_self_nonneg (L : ι → ChargedLeg (Lorentz.Vector 3))
