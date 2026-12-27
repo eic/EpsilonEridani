@@ -122,6 +122,12 @@ theorem integral_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile
       (integrable_productionPointDensity ρ).aemeasurable
       (ae_of_all _ (productionPointDensity_nonneg ρ)) f
 
+/-- The law on the transverse plane with density `T_A(b) / A` is a probability measure. -/
+instance {nuc : Nucleus} (ρ : nuc.DensityProfile) : IsProbabilityMeasure
+    (volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber)) :=
+  TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (ae_of_all _ ρ.thickness_div_massNumber_nonneg) ρ.integral_thickness_div_massNumber
+
 /-- The transverse position of a production point is distributed as `T_A(b) / A`: the marginal of
 the production-point law in the plane transverse to the third axis has the thickness function
 divided by the mass number as its density. -/
@@ -129,26 +135,19 @@ theorem map_snd_slice_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityPr
     (productionPointMeasure ρ).map (fun x => (Space.slice 2 x).2) =
       volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber) := by
   have hproj : Measurable fun x : Space => (Space.slice 2 x).2 := by fun_prop
-  have hnonneg (b : Space 2) : 0 ≤ ρ.thickness b / nuc.massNumber :=
-    div_nonneg (ρ.thickness_nonneg b) (Nat.cast_nonneg _)
-  have hint : Integrable fun b => ρ.thickness b / nuc.massNumber :=
-    ρ.integrable_thickness.div_const _
-  have : IsProbabilityMeasure
-      (volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber)) :=
-    TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (ae_of_all _ hnonneg) (by
-      rw [integral_div, ρ.integral_thickness, div_self nuc.cast_massNumber_pos.ne'])
   ext s hs
   rw [← measureReal_eq_measureReal_iff, map_measureReal_apply hproj hs,
     productionPointMeasure_real_apply ρ (hproj hs).nullMeasurableSet,
-    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ hnonneg)
-      hs.nullMeasurableSet hint.aemeasurable.restrict, integral_div]
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ ρ.thickness_div_massNumber_nonneg) hs.nullMeasurableSet
+      ρ.integrable_thickness_div_massNumber.aemeasurable.restrict, integral_div]
   congr 1
   -- Fubini over the lines parallel to the third axis: each lies inside or outside the cylinder
   -- over `s`, according to whether its transverse position is in `s`.
   rw [← integral_indicator (hproj hs), ← integral_indicator hs,
     ← Space.integral_integral_slice_symm (ρ.integrable.indicator (hproj hs)) 2]
   congr 1 with b
-  by_cases hb : b ∈ s <;> simp [hb, indicator, Nucleus.DensityProfile.thickness_def]
+  by_cases hb : b ∈ s <;> simp [hb, Nucleus.DensityProfile.thickness_def]
 
 /-- An expectation over production points of a function of the transverse position alone is its
 integral over the transverse plane, weighted by the thickness function divided by the mass
@@ -162,8 +161,8 @@ theorem integral_comp_snd_slice_productionPointMeasure {nuc : Nucleus} (ρ : nuc
   rw [← integral_map (φ := fun x : Space => (Space.slice 2 x).2) (by fun_prop)
     (hmap ▸ hf.mono_ac (withDensity_absolutelyContinuous _ _)), hmap,
     TauCeti.MeasureTheory.integral_withDensity_ofReal
-      (ρ.integrable_thickness.div_const _).aemeasurable
-      (ae_of_all _ fun b => div_nonneg (ρ.thickness_nonneg b) (Nat.cast_nonneg _))]
+      ρ.integrable_thickness_div_massNumber.aemeasurable
+      (ae_of_all _ ρ.thickness_div_massNumber_nonneg)]
 
 /-- For a hard-sphere profile, density-weighted production is uniform in the closed ball. -/
 @[simp]
