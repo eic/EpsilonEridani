@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.FourFermion
+import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Pair kernels and production operators in coupled channels
@@ -192,10 +193,6 @@ theorem sum_kernelProduction_tripletP (c : ColorChannel) (P : A) :
         kernelProduction DL DR χdag ψ c P tripletPOneKernel tripletPOneKernel +
         kernelProduction DL DR χdag ψ c P tripletPTwoKernel tripletPTwoKernel =
       ∑ i, fourFermionProduction DL DR χdag ψ c .triplet [i] [i] P := by
-  have h3 : ((√3 : ℝ) : ℂ)⁻¹ * ((√3 : ℝ) : ℂ)⁻¹ = 3⁻¹ := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-  have h2 : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
   rw [← kernelProduction_momentumSpinKernel]
   simp only [kernelProduction_apply, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -204,8 +201,9 @@ theorem sum_kernelProduction_tripletP (c : ColorChannel) (P : A) :
   generalize kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) = B
   simp only [tripletPZeroKernel_apply, tripletPOneKernel_apply, tripletPTwoKernel_apply,
     Fintype.sum_prod_type, map_smul, star_smul, smul_mul_assoc, mul_smul_comm, smul_smul,
-    Complex.star_def, map_inv₀, Complex.conj_ofReal, h2, h3, Finset.univ_unique,
-    Finset.sum_singleton, Fin.sum_univ_three]
+    Complex.star_def, map_inv₀, Complex.conj_ofReal,
+    Complex.inv_ofReal_sqrt_mul_self zero_le_two, Complex.inv_ofReal_sqrt_mul_self zero_le_three,
+    Complex.ofReal_ofNat, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_three]
   generalize momentumSpinKernel = K
   simp [add_mul, mul_add, sub_mul, mul_sub, smul_add, smul_sub, smul_smul]
   module
