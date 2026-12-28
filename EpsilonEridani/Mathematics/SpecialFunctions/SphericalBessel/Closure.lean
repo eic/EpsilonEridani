@@ -31,6 +31,11 @@ As the Gaussian damping is removed, integration against the kernel recovers the 
 radially integrable profile at each positive radius where it is continuous. On compactly supported
 test functions of any differentiability order on the positive half-line, the limit is evaluation
 by the Dirac delta.
+
+Gaussian-regularized Fourier inversion on a single partial wave combines
+`fourier_eq_integral_sphericalBesselJ_of_sphericalHarmonic` with TauCeti's Gaussian damping
+identity `TauCeti.fourierInv_fourier_mul_gaussian` and Mathlib's Gaussian approximate identity
+`Real.tendsto_integral_gaussian_smul'`.
 -/
 
 public section
@@ -145,8 +150,10 @@ private theorem tendsto_radialBesselIntegral_gaussian (l : ℕ) {g : ℝ → ℂ
     exact ae_of_all _ (hmode r hr)
   have hn := TauCeti.norm_smul_of_mem_sphere hs.le x
   have hv : s • (x : V) ≠ 0 := norm_ne_zero_iff.mp (hn.trans_ne hs.ne')
+  have hgn : ContinuousAt g ‖s • (x : V)‖ := hn.symm ▸ hgs
   have hcont : ContinuousAt f (s • (x : V)) :=
-    continuousAt_smul_sphereExtend hv hYℂ.continuousAt (hn.symm ▸ hgs)
+    (hgn.comp continuous_norm.continuousAt).smul
+      (TauCeti.continuousAt_sphereExtend hv hYℂ.continuousAt)
   have ht := Real.tendsto_integral_gaussian_smul' hf hcont
   rw [hmode s hs x] at ht
   have ht' : Tendsto (fun c : ℝ ↦ (Y x : ℂ) * (A ^ 2 * radialBesselIntegral l

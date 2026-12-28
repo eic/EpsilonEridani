@@ -145,15 +145,4 @@ theorem integrable_smul_sphereExtend {E 𝕜 F : Type*}
     TauCeti.norm_smul_of_mem_sphere p.2.property.le p.1,
     TauCeti.sphereExtend_smul_of_pos _ p.2.property, TauCeti.sphereExtend_coe]
 
-/-- The extension scaled by a radial profile is continuous at a nonzero vector when the angular
-factor is continuous at its unit direction and the profile is continuous at its norm. -/
-theorem continuousAt_smul_sphereExtend {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedRing 𝕜] [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
-    {Y : sphere (0 : E) 1 → F} {g : ℝ → 𝕜} {v : E} (hv : v ≠ 0)
-    (hY : ContinuousAt Y
-      ⟨NormedSpace.normalize v, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize hv)⟩)
-    (hg : ContinuousAt g ‖v‖) :
-    ContinuousAt (fun x ↦ g ‖x‖ • TauCeti.sphereExtend Y x) v :=
-  (hg.comp continuous_norm.continuousAt).smul (TauCeti.continuousAt_sphereExtend hv hY)
-
 end EpsilonEridani
