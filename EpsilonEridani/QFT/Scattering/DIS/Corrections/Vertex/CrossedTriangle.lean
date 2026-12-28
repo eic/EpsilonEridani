@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.OnShellTriangle
 public import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.Complex.SqrtDeriv
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
@@ -16,10 +16,10 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 For a pair of massive charged legs, crossing one momentum replaces the positive profile
 `((1 - t) p + t q)²` by `((1 - t) p - t q)²`. Above the pair threshold the crossed
-profile has two interior zeros. Continuing the mixed invariant from below fixes the
-Feynman boundary value of the inverse-profile integral. Its real part matches the uncrossed
-pair after the sign of the momentum contraction is reversed, and its imaginary part gives
-the coefficient of the infrared phase.
+profile has two interior zeros. Taking the mixed invariant to `-b` from the lower half-plane
+along `-b - iε` as `ε → 0⁺` fixes the Feynman boundary value of the inverse-profile integral.
+Its real part matches the uncrossed pair after the sign of the momentum contraction is
+reversed, and its imaginary part gives the coefficient of the infrared phase.
 
 The imaginary part of the denominator is `-2 ε t (1 - t)` for `ε > 0`, which fixes the
 `-i0` prescription at both interior poles. The integral treated here is the angular
@@ -38,10 +38,11 @@ noncomputable section
 namespace EpsilonEridani.QFT.Scattering.DIS.Corrections
 
 open Complex Filter MeasureTheory Set intervalIntegral
-open scoped Topology Lorentz.Vector
+open scoped ComplexConjugate Topology Lorentz.Vector
 
-/-- The inverse Feynman-parameter profile for squared masses `a, c` and complex mixed invariant
-`b`. The real, positive-profile case gives `onShellTriangleLogCoefficient`. -/
+/-- The integral over `t ∈ [0, 1]` of the inverse Feynman-parameter profile
+`(a (1 - t)² + 2 b t (1 - t) + c t²)⁻¹`, for squared masses `a, c` and complex mixed invariant
+`b`. For real `b` it is the complex cast of `onShellTriangleLogCoefficient` of the same profile. -/
 def complexOnShellTriangleLogCoefficient (a c : ℝ) (b : ℂ) : ℂ :=
   ∫ t : ℝ in (0 : ℝ)..1, ((a : ℂ) * (1 - (t : ℂ)) ^ 2 +
     2 * b * (t : ℂ) * (1 - (t : ℂ)) + (c : ℂ) * (t : ℂ) ^ 2)⁻¹
@@ -61,6 +62,43 @@ real inverse-profile integral. -/
     ← intervalIntegral.integral_ofReal]
   push_cast
   rfl
+
+/-- Exchanging the two squared masses leaves the coefficient unchanged by the substitution
+`t ↦ 1 - t`. -/
+theorem complexOnShellTriangleLogCoefficient_comm (a c : ℝ) (b : ℂ) :
+    complexOnShellTriangleLogCoefficient a c b = complexOnShellTriangleLogCoefficient c a b := by
+  let f (t : ℝ) : ℂ := ((c : ℂ) * (1 - (t : ℂ)) ^ 2 +
+    2 * b * (t : ℂ) * (1 - (t : ℂ)) + (a : ℂ) * (t : ℂ) ^ 2)⁻¹
+  calc
+    _ = ∫ t : ℝ in (0 : ℝ)..1, f (1 - t) := by
+      rw [complexOnShellTriangleLogCoefficient_def]
+      apply integral_congr
+      intro t _
+      simp only [f, ofReal_sub, ofReal_one, sub_sub_cancel]
+      congr 1
+      ring
+    _ = _ := by
+      rw [integral_comp_sub_left, sub_self, sub_zero]
+      rfl
+
+/-- Conjugating the mixed invariant conjugates the angular coefficient. -/
+theorem complexOnShellTriangleLogCoefficient_conj (a c : ℝ) (b : ℂ) :
+    complexOnShellTriangleLogCoefficient a c (conj b) =
+      conj (complexOnShellTriangleLogCoefficient a c b) := by
+  rw [complexOnShellTriangleLogCoefficient_def, complexOnShellTriangleLogCoefficient_def,
+    ← intervalIntegral_conj]
+  simp [map_ofNat]
+
+/-- At the Minkowski products of two momenta, the complex angular coefficient is the cast of
+the real coefficient of their interpolated mass profile. -/
+theorem complexOnShellTriangleLogCoefficient_minkowskiProduct {d : ℕ} (p q : Lorentz.Vector d) :
+    complexOnShellTriangleLogCoefficient ⟪p, p⟫ₘ ⟪q, q⟫ₘ (⟪p, q⟫ₘ : ℂ) =
+      (onShellTriangleLogCoefficient (interpolatedMassSq p q) : ℂ) := by
+  rw [complexOnShellTriangleLogCoefficient_ofReal]
+  congr 2
+  funext t
+  rw [interpolatedMassSq_eq]
+  ring
 
 private def linearFactor (a u : ℂ) (t : ℝ) : ℂ :=
   a * (1 - (t : ℂ)) + u * (t : ℂ)
@@ -151,6 +189,22 @@ private lemma complexOnShellTriangleLogCoefficient_eq_log {a c : ℝ} {b u v k j
       rw [intervalIntegral.integral_div, intervalIntegral.integral_sub (hi hk) (hi hj)]
       rw [integral_factor_log_deriv hk, integral_factor_log_deriv hj]
 
+private lemma log_I_mul_neg_sub_log_I_mul {a x : ℝ} (ha : 0 < a) (hx : 0 < x) :
+    log (I * -(x : ℂ)) - log (I * (a : ℂ)) =
+      log (x : ℂ) - log (a : ℂ) - (Real.pi : ℂ) * I := by
+  rw [show I * -(x : ℂ) = (x : ℂ) * -I by ring, mul_comm I (a : ℂ),
+    log_ofReal_mul hx (neg_ne_zero.mpr I_ne_zero), log_ofReal_mul ha I_ne_zero]
+  rw [← ofReal_log hx.le, ← ofReal_log ha.le, log_neg_I, log_I]
+  ring
+
+private lemma log_neg_I_mul_neg_sub_log_neg_I_mul {a x : ℝ} (ha : 0 < a) (hx : 0 < x) :
+    log (-I * -(x : ℂ)) - log (-I * (a : ℂ)) =
+      log (x : ℂ) - log (a : ℂ) + (Real.pi : ℂ) * I := by
+  rw [show -I * -(x : ℂ) = (x : ℂ) * I by ring, mul_comm (-I) (a : ℂ),
+    log_ofReal_mul hx I_ne_zero, log_ofReal_mul ha (neg_ne_zero.mpr I_ne_zero)]
+  rw [← ofReal_log hx.le, ← ofReal_log ha.le, log_I, log_neg_I]
+  ring
+
 -- Both simple poles contribute with the same sign to the imaginary part. The rotations
 -- in the two logarithms put their endpoint limits away from the principal branch cut.
 private lemma tendsto_crossed_of_factors {a b c U V : ℝ} (ha : 0 < a) (hV : 0 < V)
@@ -188,14 +242,7 @@ private lemma tendsto_crossed_of_factors {a b c U V : ℝ} (ha : 0 < a) (hV : 0 
       (fun _ ht => linearFactor_slit_of_pos ha hU ht)
       (fun _ ht => linearFactor_slit_of_pos ha hV ht)
   convert ht.congr' ?_ using 1
-  · have hUarg : I * -(U : ℂ) = (U : ℂ) * -I := by ring
-    have hVarg : -I * -(V : ℂ) = (V : ℂ) * I := by ring
-    rw [he, hUarg, hVarg, mul_comm I (a : ℂ), mul_comm (-I) (a : ℂ),
-      log_ofReal_mul hU (neg_ne_zero.mpr I_ne_zero),
-      log_ofReal_mul ha I_ne_zero, log_ofReal_mul hV I_ne_zero,
-      log_ofReal_mul ha (neg_ne_zero.mpr I_ne_zero),
-      ← ofReal_log hU.le, ← ofReal_log ha.le, ← ofReal_log hV.le,
-      log_I, log_neg_I]
+  · rw [he, log_I_mul_neg_sub_log_I_mul ha hU, log_neg_I_mul_neg_sub_log_neg_I_mul ha hV]
     rw [show -(U : ℂ) - -(V : ℂ) = -((U : ℂ) - V) by ring, div_neg]
     congr 1
     ring
@@ -205,20 +252,26 @@ private lemma tendsto_crossed_of_factors {a b c U V : ℝ} (ha : 0 < a) (hV : 0 
       hsε hpε (fun _ ht => linearFactor_slit_of_im_neg ha huε ht)
       (fun _ ht => linearFactor_slit_of_im_pos ha hvε ht)).symm
 
-/-- Above the two-particle threshold, the boundary value from below of the crossed coefficient
-has real part minus the uncrossed coefficient and imaginary part `π / √(b² - ac)`.
-Here `a, c` are squared masses and `b` is the positive product of the uncrossed momenta. -/
-theorem tendsto_complexOnShellTriangleLogCoefficient_crossed {a b c : ℝ}
-    (ha : 0 < a) (hc : 0 < c) (hb : 0 < b) (hdisc : a * c < b ^ 2) :
-    Tendsto (fun ε : ℝ => complexOnShellTriangleLogCoefficient a c (-(b : ℂ) - (ε : ℂ) * I))
-      (𝓝[>] 0)
-      (𝓝 (-complexOnShellTriangleLogCoefficient a c b +
-        (Real.pi : ℂ) * I / (√(b ^ 2 - a * c) : ℝ))) := by
+-- A positive real product forces nonreal factors into opposite half-planes.
+private lemma im_pos_of_mul_eq_pos_real {u v : ℂ} {r : ℝ}
+    (hr : 0 < r) (hu : u.im < 0) (hprod : u * v = (r : ℂ)) : 0 < v.im := by
+  have hun : u ≠ 0 := by
+    intro h
+    simp [h] at hu
+  have hv := (eq_div_iff hun).2 ((mul_comm v u).trans hprod)
+  rw [hv, div_eq_mul_inv, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero, inv_im]
+  exact mul_pos hr (div_pos (neg_pos.mpr hu) (normSq_pos.mpr hun))
+
+private lemma exists_crossed_factors {a b c : ℝ}
+    (hac : 0 < a * c) (hb : 0 < b) (hdisc : a * c < b ^ 2) :
+    let d := √(b ^ 2 - a * c)
+    ∃ u v : ℝ → ℂ,
+      Tendsto u (𝓝[>] 0) (𝓝 (-((b + d : ℝ) : ℂ))) ∧
+      Tendsto v (𝓝[>] 0) (𝓝 (-((b - d : ℝ) : ℂ))) ∧
+      ∀ᶠ ε : ℝ in 𝓝[>] 0,
+        (u ε).im < 0 ∧ 0 < (v ε).im ∧
+          u ε + v ε = 2 * (-(b : ℂ) - (ε : ℂ) * I) ∧ u ε * v ε = (a : ℂ) * c := by
   let d := √(b ^ 2 - a * c)
-  have hd : 0 < d := Real.sqrt_pos_of_pos (sub_pos.mpr hdisc)
-  have hd₂ : d ^ 2 = b ^ 2 - a * c := Real.sq_sqrt (sub_nonneg.mpr hdisc.le)
-  have hdb : d < b := by nlinarith [mul_pos ha hc, mul_nonneg hd.le hb.le]
-  -- The two linear factors have endpoint coefficients approaching `-b ± d`.
   let z (ε : ℝ) : ℂ := (b : ℂ) + (ε : ℂ) * I
   let D (ε : ℝ) : ℂ := z ε ^ 2 - (a : ℂ) * c
   let s (ε : ℝ) : ℂ := Complex.sqrt (D ε)
@@ -232,10 +285,9 @@ theorem tendsto_complexOnShellTriangleLogCoefficient_crossed {a b c : ℝ}
     unfold D
     fun_prop
   have hs : ContinuousAt s 0 := by
-    have hslit : D 0 ∈ slitPlane := by
-      rw [hD₀]
-      exact Or.inl (by simpa only [ofReal_re] using sub_pos.mpr hdisc)
-    exact (continuousAt_cpow_const hslit).comp hDc.continuousAt
+    refine (Complex.continuousAt_sqrt (Or.inl ?_)).comp hDc.continuousAt
+    rw [hD₀, ofReal_re]
+    exact sub_nonneg.mpr hdisc.le
   let u (ε : ℝ) := -(z ε + s ε)
   let v (ε : ℝ) := -z ε + s ε
   have hu : Tendsto u (𝓝[>] 0) (𝓝 (-((b + d : ℝ) : ℂ))) := by
@@ -248,33 +300,38 @@ theorem tendsto_complexOnShellTriangleLogCoefficient_crossed {a b c : ℝ}
     have hv₀ : v 0 = -((b - d : ℝ) : ℂ) := by simp [v, hz₀, hs₀, sub_eq_add_neg, add_comm]
     rw [← hv₀]
     exact hvc.continuousWithinAt
-  have hf : ∀ᶠ ε : ℝ in 𝓝[>] 0,
-      (u ε).im < 0 ∧ 0 < (v ε).im ∧
-        u ε + v ε = 2 * (-(b : ℂ) - (ε : ℂ) * I) ∧ u ε * v ε = (a : ℂ) * c := by
-    filter_upwards [self_mem_nhdsWithin] with ε hε
-    have hε₀ : 0 < ε := hε
-    have hDim : 0 < (D ε).im := by
-      simp [D, z, pow_two, mul_im, mul_re, mul_comm ε b, mul_pos hb hε₀]
-    have hs₂ : s ε ^ 2 = z ε ^ 2 - (a : ℂ) * c := Complex.sq_sqrt _
-    have huε : (u ε).im < 0 := by
-      simp only [u, z, neg_im, add_im, ofReal_im, mul_im, I_re, I_im, mul_zero,
-        mul_one, add_zero, zero_add]
-      exact neg_neg_of_pos (add_pos_of_pos_of_nonneg hε₀
-        (Complex.sqrt_im_nonneg hDim.le))
-    have hprod : u ε * v ε = (a : ℂ) * c := by
-      dsimp only [u, v]
-      linear_combination -hs₂
-    have hun : u ε ≠ 0 := by
-      intro h
-      simp [h] at huε
-    -- The product of the two factors is real and positive, so their imaginary parts
-    -- have opposite signs.
-    have hvε : 0 < (v ε).im := by
-      have h := (eq_div_iff hun).2 ((mul_comm _ _).trans hprod)
-      rw [h, div_eq_mul_inv, ← ofReal_mul, mul_im, ofReal_re, ofReal_im, zero_mul,
-        add_zero, inv_im]
-      exact mul_pos (mul_pos ha hc) (div_pos (neg_pos.mpr huε) (normSq_pos.mpr hun))
-    exact ⟨huε, hvε, by dsimp [u, v, z]; ring, hprod⟩
+  refine ⟨u, v, hu, hv, ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hε₀ : 0 < ε := hε
+  have hDim : 0 < (D ε).im := by
+    simp [D, z, pow_two, mul_im, mul_re, mul_comm ε b, mul_pos hb hε₀]
+  have hs₂ : s ε ^ 2 = z ε ^ 2 - (a : ℂ) * c := Complex.sq_sqrt _
+  have huε : (u ε).im < 0 := by
+    simp only [u, z, neg_im, add_im, ofReal_im, mul_im, I_re, I_im, mul_zero,
+      mul_one, add_zero, zero_add]
+    exact neg_neg_of_pos (add_pos_of_pos_of_nonneg hε₀
+      (Complex.sqrt_im_nonneg hDim.le))
+  have hprod : u ε * v ε = (a : ℂ) * c := by
+    dsimp only [u, v]
+    linear_combination -hs₂
+  have hvε := im_pos_of_mul_eq_pos_real hac huε (by simpa only [ofReal_mul] using hprod)
+  exact ⟨huε, hvε, by dsimp [u, v, z]; ring, hprod⟩
+
+/-- Above the two-particle threshold, as the mixed invariant approaches `-b` from the lower
+half-plane along `-b - iε` with `ε → 0⁺`, the crossed coefficient tends to a limit with
+real part minus the uncrossed coefficient and imaginary part `π / √(b² - ac)`.
+Here `a, c` are squared masses and `b` is the positive product of the uncrossed momenta. -/
+theorem tendsto_complexOnShellTriangleLogCoefficient_crossed {a b c : ℝ}
+    (ha : 0 < a) (hc : 0 < c) (hb : 0 < b) (hdisc : a * c < b ^ 2) :
+    Tendsto (fun ε : ℝ => complexOnShellTriangleLogCoefficient a c (-(b : ℂ) - (ε : ℂ) * I))
+      (𝓝[>] 0)
+      (𝓝 (-complexOnShellTriangleLogCoefficient a c b +
+        (Real.pi : ℂ) * I / (√(b ^ 2 - a * c) : ℝ))) := by
+  let d := √(b ^ 2 - a * c)
+  have hd : 0 < d := Real.sqrt_pos_of_pos (sub_pos.mpr hdisc)
+  have hd₂ : d ^ 2 = b ^ 2 - a * c := Real.sq_sqrt (sub_nonneg.mpr hdisc.le)
+  have hdb : d < b := by nlinarith [mul_pos ha hc, mul_nonneg hd.le hb.le]
+  obtain ⟨u, v, hu, hv, hf⟩ := exists_crossed_factors (mul_pos ha hc) hb hdisc
   have h := tendsto_crossed_of_factors ha (sub_pos.mpr hdb)
     (show b - d < b + d by linarith) (show (b + d) + (b - d) = 2 * b by ring)
     (show (b + d) * (b - d) = a * c by nlinarith) hu hv hf
@@ -298,18 +355,12 @@ theorem tendsto_re_minkowskiProduct_mul_complexOnShellTriangleLogCoefficient_cro
   have h := tendsto_complexOnShellTriangleLogCoefficient_crossed hp hq hpq hdisc
   have hr := continuous_re.continuousAt.tendsto.comp
     ((tendsto_const_nhds (x := -(⟪p, q⟫ₘ : ℂ))).mul h)
-  have hprof :
-      (fun t : ℝ => ⟪p, p⟫ₘ * (1 - t) ^ 2 + 2 * ⟪p, q⟫ₘ * t * (1 - t) +
-        ⟪q, q⟫ₘ * t ^ 2) = interpolatedMassSq p q := by
-    funext t
-    rw [interpolatedMassSq_eq]
-    ring
   have hphase : ((Real.pi : ℂ) * I /
       (√(⟪p, q⟫ₘ ^ 2 - ⟪p, p⟫ₘ * ⟪q, q⟫ₘ) : ℝ)).re = 0 := by
     rw [mul_comm _ I, mul_div_assoc, ← ofReal_div]
     simp
   simpa only [Function.comp_def, neg_mul, neg_re, ofReal_re, ofReal_im, mul_re, zero_mul,
-    sub_zero, add_re, hphase, complexOnShellTriangleLogCoefficient_ofReal, hprof, add_zero,
+    sub_zero, add_re, hphase, complexOnShellTriangleLogCoefficient_minkowskiProduct, add_zero,
     mul_neg, neg_neg] using hr
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections
