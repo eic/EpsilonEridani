@@ -54,8 +54,7 @@ theorem commute_diracReflection_vectorGpdSandwich {e : Vector 3}
   have hv := (hN.smul_right c.1).add_right
     (((hd.mul_right hN).sub_right (hN.mul_right hd)).smul_right (c.2 / (4 * (M : ℂ))))
   rw [vectorGpdSandwich_apply, vectorGpdVertex_eq_commutator]
-  exact ((commute_diracMassShellNumerator_diracReflection hp' M).symm.mul_right hv).mul_right
-    (commute_diracMassShellNumerator_diracReflection hp M).symm
+  exact semiconjBy_diracReflection_massShellSandwich hp hp' hv
 
 /-- The unscaled axial structures anticommute with the spin reflection fixing the kinematics,
 including at zero skewness. -/
@@ -69,11 +68,8 @@ theorem diracReflection_mul_unscaledAxialGpdSandwich {e : Vector 3}
   have hg : SemiconjBy (diracReflection e) γ5 (-γ5) := by
     rw [SemiconjBy, neg_mul]
     exact diracReflection_mul_γ5 e
-  have h₁ : SemiconjBy (diracReflection e) S₁ S₁ :=
-    (commute_diracMassShellNumerator_diracReflection hp' M).symm
-  have h₂ : SemiconjBy (diracReflection e) S₂ S₂ :=
-    (commute_diracMassShellNumerator_diracReflection hp M).symm
-  have h := (h₁.mul_right (SemiconjBy.mul_right hmiddle hg)).mul_right h₂
+  have h := semiconjBy_diracReflection_massShellSandwich (m := M) hp hp'
+    (SemiconjBy.mul_right hmiddle hg)
   rw [unscaledAxialGpdSandwich_apply]
   simpa only [mul_neg, neg_mul] using h.eq
 
@@ -170,6 +166,21 @@ theorem mem_range_unscaledAxialGpdSandwich_iff_anticommute (hm : M ≠ 0)
       (commute_diracReflection_vectorGpdSandwich K hp hp' hn c) hy
       (by rw [← add_sub_assoc, hcd, sub_self])).1
     exact ⟨d, by simpa only [hc, zero_add] using hcd⟩
+
+/-- At nonzero mass and strict transfer, a pair of sandwiches lies in the product range of the
+vector and unscaled axial GPD maps exactly when the first is reflection-even and the second is
+reflection-odd. -/
+theorem mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich_iff {e : Vector 3}
+    (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
+    (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (B C : Matrix (Fin 4) (Fin 4) ℂ) :
+    (S₁ * B * S₂, S₁ * C * S₂) ∈ range
+      ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)) ↔
+      Commute (diracReflection e) (S₁ * B * S₂) ∧
+        diracReflection e * (S₁ * C * S₂) = -((S₁ * C * S₂) * diracReflection e) := by
+  rw [range_prodMap, Submodule.mem_prod,
+    mem_range_vectorGpdSandwich_iff_commute K hm ht he hp hp' hn B,
+    mem_range_unscaledAxialGpdSandwich_iff_anticommute K hm ht he hp hp' hn C]
 
 /-- At strict transfer and nonzero skewness a massive on-shell vertex has an axial
 GPD decomposition exactly when its sandwiched matrix is odd under a spin reflection

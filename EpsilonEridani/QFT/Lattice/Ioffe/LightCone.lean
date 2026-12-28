@@ -5,15 +5,19 @@ Authors: witeg4, Codex
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Convolution.Mellin
+public import EpsilonEridani.QFT.Factorization.Convolution.DensitySpace
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import EpsilonEridani.Mathematics.Probability.Moments.Determinacy
+import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.FirstMoment
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.ZeroAtInfty
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Light-cone Ioffe-time distributions
@@ -32,6 +36,14 @@ integrable, Fourier inversion with the negative physical phase recovers the dens
 everywhere. Differentiating the transform relates its derivatives
 at the origin to the Mellin moments, with the factor `i^n` and the Mellin index `n+1`.
 
+For a density on the momentum-fraction interval, taken in the Banach space
+`DensitySpace 1 = L¹((0, 1], dx)`, the distribution at a fixed `ν` is the bounded functional
+`lightConeIoffeTimeDistributionL ν`. It determines the density
+(`DensitySpace.ext_lightConeIoffeTimeDistributionL`), is Lipschitz in `ν` with the norm of the
+density as constant (`norm_lightConeIoffeTimeDistributionL_sub_le`), and is the sum of its expansion
+in local operators, whose coefficients are the Mellin moments of the density
+(`hasSum_lightConeIoffeTimeDistributionL`).
+
 ## References
 
 * A. V. Radyushkin, *Quasi-parton distribution functions, momentum distributions, and
@@ -47,7 +59,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Lattice.Ioffe
 
 open MeasureTheory Filter Set EpsilonEridani.QFT.Factorization.Convolution
-open scoped FourierTransform ComplexConjugate Topology
+open scoped FourierTransform ComplexConjugate Topology Nat NNReal
 open Complex (I)
 
 /-- The light-cone Ioffe-time distribution of a real density at fixed renormalization scale.
@@ -137,6 +149,24 @@ theorem norm_lightConeIoffeTimeDistribution_le (q : ℝ → ℝ) (ν : ℝ) :
   rw [lightConeIoffeTimeDistribution_def]
   simpa only [Complex.norm_real] using
     Real.norm_fourier_le_integral_norm (fun x : ℝ => (q x : ℂ)) ((-(2 * Real.pi))⁻¹ * ν)
+
+/-- The Ioffe-time distribution of a density with integrable first moment `x ↦ |x| |q x|` is
+Lipschitz in Ioffe time, with the integral of the first moment as constant. -/
+theorem norm_lightConeIoffeTimeDistribution_sub_le (hq : Integrable fun x => ‖x‖ * ‖q x‖)
+    (ν ν' : ℝ) :
+    ‖lightConeIoffeTimeDistribution q ν - lightConeIoffeTimeDistribution q ν'‖ ≤
+      |ν - ν'| * ∫ x, ‖x‖ * ‖q x‖ := by
+  have h (ν : ℝ) : lightConeIoffeTimeDistribution q ν =
+      𝓕⁻ (fun x : ℝ => (q x : ℂ)) ((2 * Real.pi)⁻¹ * ν) := by
+    simp only [lightConeIoffeTimeDistribution_def, Real.fourierInv_eq_fourier_neg, inv_neg, neg_mul]
+  have hF := Real.norm_fourierInv_sub_fourierInv_le (g := fun x : ℝ => (q x : ℂ))
+    (by simpa only [Complex.norm_real] using hq) ((2 * Real.pi)⁻¹ * ν) ((2 * Real.pi)⁻¹ * ν')
+  rw [h, h]
+  refine hF.trans_eq ?_
+  have hp : 0 < 2 * Real.pi := by positivity
+  rw [← mul_sub, norm_mul, norm_inv, Real.norm_of_nonneg hp.le, mul_inv_cancel_left₀ hp.ne',
+    Real.norm_eq_abs]
+  simp only [Complex.norm_real]
 
 /-- The totalized light-cone Ioffe-time distribution of every density is continuous. -/
 @[fun_prop]
@@ -282,4 +312,144 @@ theorem iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinMoment
   rw [iteratedDeriv_lightConeIoffeTimeDistribution_zero_eq_mellinDis n hf hs,
     mellinDis_eq_mellinMoment]
 
+/-! ### The Ioffe-time distribution as a bounded functional -/
+
+/-- The light-cone Ioffe-time distribution `∫₀¹ exp (i ν x) f x dx` at the Ioffe time `ν`, as a
+bounded real-linear functional of the density `f` on `(0, 1]`. -/
+def lightConeIoffeTimeDistributionL (ν : ℝ) : DensitySpace 1 →L[ℝ] ℂ :=
+  ((ZeroAtInftyContinuousMap.evalCLM ℂ ((-(2 * Real.pi))⁻¹ * ν)).comp
+      (TauCeti.fourierL1ToC0 ℝ ℂ)).restrictScalars ℝ ∘L
+    Complex.ofRealCLM.compLpL 1 volume ∘L
+      ((TauCeti.extendByZeroRestrict ℝ volume measurableSet_Ioc.nullMeasurableSet).comp
+        (TauCeti.castLpₗᵢ momentMeasure_one).toLinearIsometry).toContinuousLinearMap
+
+/-- The functional `lightConeIoffeTimeDistributionL ν` is the Ioffe-time distribution of the
+representative `⇑f`, extended by zero outside `(0, 1]`. For an arbitrary convergent density see
+`lightConeIoffeTimeDistributionL_toDensitySpace`. -/
+theorem lightConeIoffeTimeDistributionL_apply (ν : ℝ) (f : DensitySpace 1) :
+    lightConeIoffeTimeDistributionL ν f =
+      lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f) ν := by
+  let g : Lp ℝ 1 (volume.restrict (Ioc (0 : ℝ) 1)) :=
+    TauCeti.castLpₗᵢ (𝕜 := ℝ) momentMeasure_one f
+  have hg : ⇑g = f := funext (TauCeti.coeFn_castLpₗᵢ (𝕜 := ℝ) momentMeasure_one f)
+  rw [lightConeIoffeTimeDistribution_def, ← hg]
+  simp only [lightConeIoffeTimeDistributionL, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars', ZeroAtInftyContinuousMap.evalCLM_apply,
+    TauCeti.fourierL1ToC0_apply, LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.coe_comp,
+    Function.comp_apply, LinearIsometryEquiv.coe_toLinearIsometry]
+  refine Real.fourier_congr_ae ((Complex.ofRealCLM.coeFn_compLpL (p := 1) _).trans ?_) _
+  filter_upwards [TauCeti.coeFn_extendByZeroRestrict ℝ measurableSet_Ioc.nullMeasurableSet g]
+    with x hx
+  rw [Complex.ofRealCLM_apply, hx]
+
+/-- The functional `lightConeIoffeTimeDistributionL ν` on the class of `f` is the Ioffe-time
+distribution of `f`, restricted to `(0, 1]`. -/
+@[simp]
+theorem lightConeIoffeTimeDistributionL_toDensitySpace (ν : ℝ) {f : ℝ → ℝ}
+    (hf : MellinDisConvergent f (1 : ℝ)) :
+    lightConeIoffeTimeDistributionL ν hf.toDensitySpace =
+      lightConeIoffeTimeDistribution ((Ioc 0 1).indicator f) ν := by
+  rw [lightConeIoffeTimeDistributionL_apply,
+    lightConeIoffeTimeDistribution_congr_ae
+      ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).1 hf.coeFn_toDensitySpace)]
+
+/-- The functional `lightConeIoffeTimeDistributionL ν` has norm at most `1`. -/
+theorem norm_lightConeIoffeTimeDistributionL_le (ν : ℝ) : ‖lightConeIoffeTimeDistributionL ν‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => by
+    rw [lightConeIoffeTimeDistributionL_apply, one_mul]
+    refine (norm_lightConeIoffeTimeDistribution_le _ ν).trans_eq ?_
+    simp only [norm_indicator_eq_indicator_norm, integral_indicator measurableSet_Ioc,
+      f.norm_eq_integral_norm]
+
+/-- The physical Fourier integral over the momentum-fraction interval. -/
+theorem lightConeIoffeTimeDistributionL_eq_integral (ν : ℝ) (f : DensitySpace 1) :
+    lightConeIoffeTimeDistributionL ν f =
+      ∫ x in Ioc (0 : ℝ) 1, Complex.exp (↑(ν * x) * I) * (f x : ℂ) := by
+  rw [lightConeIoffeTimeDistributionL_apply, lightConeIoffeTimeDistribution_eq_integral,
+    ← integral_indicator measurableSet_Ioc]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  by_cases hx : x ∈ Ioc (0 : ℝ) 1 <;> simp [hx]
+
+/-- At zero Ioffe time the distribution is the first Mellin moment `∫₀¹ f x dx` of the density,
+for a quark density the quark number. -/
+@[simp]
+theorem lightConeIoffeTimeDistributionL_zero_apply (f : DensitySpace 1) :
+    lightConeIoffeTimeDistributionL 0 f = mellinDisL (N := 1) (by simp) f := by
+  simp [lightConeIoffeTimeDistributionL_eq_integral, mellinDisL_apply, mellinDis_def]
+
+/-- The Ioffe-time distribution of a density is continuous in Ioffe time. -/
+@[fun_prop]
+theorem continuous_lightConeIoffeTimeDistributionL_apply (f : DensitySpace 1) :
+    Continuous fun ν => lightConeIoffeTimeDistributionL ν f := by
+  simp only [lightConeIoffeTimeDistributionL_apply]
+  fun_prop
+
+/-- The Ioffe-time distribution of a density on `(0, 1]` is Lipschitz in Ioffe time, with the
+norm of the density as constant, since `|x| ≤ 1` there. -/
+theorem norm_lightConeIoffeTimeDistributionL_sub_le (ν ν' : ℝ) (f : DensitySpace 1) :
+    ‖lightConeIoffeTimeDistributionL ν f - lightConeIoffeTimeDistributionL ν' f‖ ≤
+      |ν - ν'| * ‖f‖ := by
+  have hf := (f.integrable_indicator_coeFn le_rfl).norm
+  have hle (x : ℝ) : ‖x‖ * ‖(Ioc 0 1).indicator f x‖ ≤ ‖(Ioc 0 1).indicator f x‖ := by
+    by_cases hx : x ∈ Ioc (0 : ℝ) 1
+    · exact mul_le_of_le_one_left (norm_nonneg _) (by simpa [abs_of_pos hx.1] using hx.2)
+    · simp [hx]
+  have hq : Integrable fun x => ‖x‖ * ‖(Ioc 0 1).indicator f x‖ :=
+    hf.mono' (continuous_norm.aestronglyMeasurable.mul hf.aestronglyMeasurable)
+      (Filter.Eventually.of_forall fun x => by simpa using hle x)
+  rw [lightConeIoffeTimeDistributionL_apply, lightConeIoffeTimeDistributionL_apply]
+  refine (norm_lightConeIoffeTimeDistribution_sub_le hq ν ν').trans
+    (mul_le_mul_of_nonneg_left ((integral_mono hq hf hle).trans_eq ?_) (abs_nonneg _))
+  simp only [f.norm_eq_integral_norm, norm_indicator_eq_indicator_norm,
+    integral_indicator measurableSet_Ioc]
+
+/-- The bound `norm_lightConeIoffeTimeDistributionL_sub_le` as a Lipschitz condition. -/
+theorem lipschitzWith_lightConeIoffeTimeDistributionL_apply (f : DensitySpace 1) :
+    LipschitzWith ‖f‖₊ fun ν => lightConeIoffeTimeDistributionL ν f :=
+  LipschitzWith.of_dist_le_mul fun ν ν' => by
+    rw [dist_eq_norm, Real.dist_eq, coe_nnNorm, mul_comm]
+    exact norm_lightConeIoffeTimeDistributionL_sub_le ν ν' f
+
+/-- **The expansion in local operators.** The Ioffe-time distribution is the sum of its Taylor
+series at `ν = 0`, `Q ν = ∑ₙ (i ν) ^ n / n! M[f](n + 1)`, whose coefficients are the Mellin moments
+of the density. -/
+theorem hasSum_lightConeIoffeTimeDistributionL (ν : ℝ) (f : DensitySpace 1) :
+    HasSum (fun n : ℕ => (ν * I) ^ n / n ! * mellinDisL (N := n + 1) (by simp) f)
+      (lightConeIoffeTimeDistributionL ν f) := by
+  have hexp : Integrable (fun x : ℝ =>
+      (Real.exp (((‖ν * I‖₊ + 1 : ℝ≥0) : ℝ) * ‖(x : ℂ)‖) : ℂ) * (f x : ℂ))
+      (volume.restrict (Ioc 0 1)) := by
+    refine (f.integrableOn_coeFn le_rfl).ofReal.bdd_mul
+      (c := Real.exp ((‖ν * I‖₊ + 1 : ℝ≥0) : ℝ)) (by fun_prop)
+      ((ae_restrict_mem measurableSet_Ioc).mono fun x hx => ?_)
+    rw [Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+      Real.norm_of_nonneg hx.1.le]
+    exact Real.exp_le_exp.2 (mul_le_of_le_one_right (NNReal.coe_nonneg _) hx.2)
+  have h := (TauCeti.hasFPowerSeriesOnBall_integral_cexp_mul (by fun_prop) (by positivity)
+    hexp).hasSum (y := ν * I) (by
+      simpa only [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm] using
+        ENNReal.coe_lt_coe.2 (lt_add_one ‖ν * I‖₊))
+  simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] at h
+  convert h using 1
+  · funext n
+    simp only [mellinDisL_apply, mellinDis_def, add_sub_cancel_right, Complex.cpow_natCast,
+      div_mul_eq_mul_div, integral_div]
+    ring
+  · simp only [lightConeIoffeTimeDistributionL_eq_integral, Complex.ofReal_mul, mul_right_comm]
+
 end EpsilonEridani.QFT.Lattice.Ioffe
+
+namespace EpsilonEridani.QFT.Factorization.Convolution
+
+open MeasureTheory Set Lattice.Ioffe
+
+/-- An element of `DensitySpace 1` is determined by its Ioffe-time distribution. -/
+theorem DensitySpace.ext_lightConeIoffeTimeDistributionL {f g : DensitySpace 1}
+    (h : ∀ ν, lightConeIoffeTimeDistributionL ν f = lightConeIoffeTimeDistributionL ν g) :
+    f = g := by
+  have hfg := (lightConeIoffeTimeDistribution_eq_iff (f.integrable_indicator_coeFn le_rfl)
+    (g.integrable_indicator_coeFn le_rfl)).1
+      (funext fun ν => by simpa only [lightConeIoffeTimeDistributionL_apply] using h ν)
+  exact Lp.ext (ae_momentMeasure 1 ▸ (ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).2 hfg)
+
+end EpsilonEridani.QFT.Factorization.Convolution

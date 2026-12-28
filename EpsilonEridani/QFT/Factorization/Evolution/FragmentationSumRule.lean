@@ -61,7 +61,9 @@ The reduction of the leading-order timelike equation in `z` to that system, by t
 convolution theorem and differentiation under the moment integral, is
 `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix` in
 `Evolution/Timelike.lean`, and the conservation it then gives is
-`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation` there. What this file proves is
+`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation` there. The favoured-minus-unfavoured
+combination of a solution in `z` is treated there directly, without passing through the full
+system, by `IsLOTimelikeDGLAPLogScaleEquation.favored_sub_unfavored`. What this file proves is
 the conservation of the sum rule by any moment-space system with vanishing row sums, the
 kernel-moment condition at `N = 2` for the leading-order timelike matrix, the decoupling of the
 non-singlet combinations, among them the favoured-minus-unfavoured combination of a net valence

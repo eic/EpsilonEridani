@@ -165,7 +165,7 @@ private theorem mellinConv_cutoff_sub
   have h3 := plusFunctional_eq_sub_of_intervalIntegrable
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 h2)
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hc)
-  simp only [plusFunctional_def, mellinTestFunction_one g hx.2,
+  simp only [plusFunctional_def, smul_eq_mul, mellinTestFunction_one g hx.2,
     intervalIntegral.integral_of_le zero_le_one] at h3
   rw [← convolve_ofRegular_eq_mellinConv _ _ hx.1, convolve_def, ofRegular_apply,
     integral_Icc_eq_integral_Ioc, h3, mul_comm (g x)]

@@ -142,6 +142,13 @@ theorem cone_add (R : ℝ) (n : V) (s t : Multiset V) :
 theorem cone_le (R : ℝ) (n : V) (s : Multiset V) : F.cone R n s ≤ s :=
   Multiset.filter_le _ _
 
+/-- At a radius of at least `π`, the cone contains the entire event for every axis. -/
+@[simp]
+theorem cone_eq_self_of_pi_le (hR : Real.pi ≤ R) (n : V) (s : Multiset V) :
+    F.cone R n s = s := by
+  rw [cone_def, Multiset.filter_eq_self]
+  exact fun p _ => (F.angle_le_pi p n).trans hR
+
 /-- The cone depends only on the direction of its axis. -/
 @[simp]
 theorem cone_smul_of_pos {c : ℝ} (hc : 0 < c) (R : ℝ) (n : V) (s : Multiset V) :

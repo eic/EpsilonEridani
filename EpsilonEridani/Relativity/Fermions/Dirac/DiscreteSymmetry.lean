@@ -133,6 +133,13 @@ theorem diracReflection_mul_diracSlash {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
   rw [diracReflection_eq_endEquivMatrix, slash, slash, ← map_mul, ← map_mul,
     reflectionSpin_mul_gammaMatrix he]
 
+/-- Moving the spin reflection past the slash of a reflected vector recovers the original slash. -/
+theorem diracReflection_mul_diracSlash_reflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
+    (v : Vector 3) :
+    diracReflection e * slash (LinearMap.BilinForm.reflection η e v) =
+      slash v * diracReflection e := by
+  rw [diracReflection_mul_diracSlash he, LinearMap.BilinForm.reflection_reflection_apply]
+
 /-- Conjugation by the spin matrix of a reflection reflects a slash, up to the factor `-e²`, the
 square of the spin matrix. -/
 theorem diracReflection_mul_diracSlash_mul_diracReflection {e : Vector 3} (he : ⟪e, e⟫ₘ ≠ 0)
@@ -163,6 +170,17 @@ theorem commute_diracMassShellNumerator_diracReflection {e p : Vector 3} (hep : 
   rw [diracMassShellNumerator_def]
   exact (commute_diracReflection_diracSlash hep).symm.add_left
     ((Commute.one_left _).smul_left _)
+
+/-- A reflection that fixes both momenta intertwines their mass-shell sandwiches whenever it
+intertwines the middle matrices. -/
+theorem semiconjBy_diracReflection_massShellSandwich {e p p' : Vector 3} {m : ℝ}
+    (hp : ⟪e, p⟫ₘ = 0) (hp' : ⟪e, p'⟫ₘ = 0) {B C : Matrix (Fin 4) (Fin 4) ℂ}
+    (h : SemiconjBy (diracReflection e) B C) :
+    SemiconjBy (diracReflection e)
+      (diracMassShellNumerator p' m * B * diracMassShellNumerator p m)
+      (diracMassShellNumerator p' m * C * diracMassShellNumerator p m) :=
+  (SemiconjBy.mul_right (commute_diracMassShellNumerator_diracReflection hp' m).symm h).mul_right
+    (commute_diracMassShellNumerator_diracReflection hp m).symm
 
 /-- The spin matrix of a reflection maps solutions of the Dirac equation at the momentum `p` to
 solutions at the reflected momentum. -/

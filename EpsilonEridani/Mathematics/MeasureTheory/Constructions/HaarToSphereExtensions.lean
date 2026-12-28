@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
@@ -25,7 +27,9 @@ separations beyond a radius `R ≥ 0`, is `MeasureTheory.setIntegral_lt_norm_fun
 `MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`.
 
 The radial projection and the map reconstructing a vector from polar coordinates are
-quasi-measure-preserving.
+quasi-measure-preserving. Integrability against the radial measure is equivalent to weighted
+integrability on the positive half-line. An integrable scalar radial profile and an integrable
+angular factor extend to an integrable function on the ambient space.
 -/
 
 public section
@@ -108,3 +112,37 @@ theorem integrableOn_lt_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHaarMeas
   rwa [Ioi_inter_Ioi, max_eq_right hR] at h
 
 end MeasureTheory
+
+namespace EpsilonEridani
+
+open MeasureTheory
+
+/-- Integrability against the radial measure `r^n dr` on positive radii is equivalent to
+integrability of the weighted function over the positive half-line with Lebesgue measure. -/
+theorem integrable_volumeIoiPow_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (n : ℕ) {f : ℝ → F} :
+    Integrable (fun r : Ioi (0 : ℝ) ↦ f r) (Measure.volumeIoiPow n) ↔
+      IntegrableOn (fun r ↦ r ^ n • f r) (Ioi 0) := by
+  rw [integrableOn_iff_comap_subtypeVal measurableSet_Ioi, Measure.volumeIoiPow,
+    integrable_withDensity_iff_integrable_smul' (measurable_subtypeVal.pow_const n).ennreal_ofReal
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  exact integrable_congr (ae_of_all _ fun r ↦ by
+    simp only [Function.comp_apply, ENNReal.toReal_ofReal (pow_nonneg r.property.le n)])
+
+/-- A scalar profile integrable against the radial measure scales the extension of a function
+integrable against the sphere measure to give a function integrable against Haar measure. -/
+theorem integrable_smul_sphereExtend {E 𝕜 F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [NormedRing 𝕜] [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    {μ : Measure E} [μ.IsAddHaarMeasure]
+    {Y : sphere (0 : E) 1 → F} (hY : Integrable Y μ.toSphere) {g : ℝ → 𝕜}
+    (hg : Integrable (fun r : Ioi (0 : ℝ) ↦ g r)
+      (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :
+    Integrable (fun v ↦ g ‖v‖ • TauCeti.sphereExtend Y v) μ := by
+  rw [TauCeti.integrable_iff_integrable_prod_toSphere]
+  refine (hg.smul_prod hY).swap.congr (ae_of_all _ fun p ↦ ?_)
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap,
+    TauCeti.norm_smul_of_mem_sphere p.2.property.le p.1,
+    TauCeti.sphereExtend_smul_of_pos _ p.2.property, TauCeti.sphereExtend_coe]
+
+end EpsilonEridani

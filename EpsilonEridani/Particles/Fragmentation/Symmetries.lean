@@ -359,6 +359,14 @@ theorem favoredSubUnfavoredVector_apply [AddCommGroupWithOne R] (s : Species Fla
     Finset.sum_ite_eq, Finset.mem_inter, Finset.mem_sdiff]
   split_ifs <;> simp_all
 
+/-- `favoredSubUnfavoredVector` is non-zero only on the species of the flavour. -/
+theorem mem_flavorPair_of_favoredSubUnfavoredVector_ne_zero [AddCommGroupWithOne R]
+    {s : Species Flavor}
+    (hs : (favoredSubUnfavoredVector valence h i : Species Flavor → R) s ≠ 0) :
+    s ∈ Species.flavorPair i := by
+  by_contra hmem
+  exact hs (by simp [hmem])
+
 /-- A map preserving addition and `1`, such as a ring homomorphism, fixes
 `favoredSubUnfavoredVector`: its entries are `1`, `-1` and `0`. -/
 @[simp]

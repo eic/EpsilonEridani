@@ -1,12 +1,17 @@
 {
   "_comment": "Hand assignment of roadmaps to broad physics areas for the Progress page's topic grouping. Keys are roadmap directory names; sub-roadmaps inherit their parent's topic. A roadmap missing here is shown under 'Unsorted'.",
   "order": [
+    "Perturbative QFT foundations",
     "Partonic structure of hadrons",
     "Nuclei and dense gluon matter",
     "Hadronization and final states",
     "Electroweak and precision physics"
   ],
   "map": {
+    "FeynmanIntegrals": "Perturbative QFT foundations",
+    "Renormalization": "Perturbative QFT foundations",
+    "InfraredStructure": "Perturbative QFT foundations",
+    "FactorizationTheorems": "Perturbative QFT foundations",
     "InclusiveStructureFunctions": "Partonic structure of hadrons",
     "CollinearEvolution": "Partonic structure of hadrons",
     "SpinStructure": "Partonic structure of hadrons",
@@ -26,6 +31,8 @@
     "Hadronization": "Hadronization and final states",
     "JetsAndEventShapes": "Hadronization and final states",
     "QuarkoniaAndExotics": "Hadronization and final states",
+    "EventGeneration": "Hadronization and final states",
+    "ParticleData": "Hadronization and final states",
     "ElectroweakAndBSM": "Electroweak and precision physics",
     "RadiativeCorrections": "Electroweak and precision physics"
   }

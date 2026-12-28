@@ -1,0 +1,187 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairKernel
+public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.StarAlgebra.GNS.Basic
+
+/-!
+# Long-distance matrix elements of NRQCD and their positivity
+
+In the velocity expansion of inclusive quarkonium production, the formation of the observed
+hadron from a heavy pair in a given colour, spin and orbital channel is described by the vacuum
+expectation value of a four-fermion operator `∑ (χ† C K_k ψ) P_H (χ† C K_k ψ)†`. Here `P_H`
+is the projection onto the out states that contain the hadron `H`. This module defines these
+long-distance matrix elements, together with the interference terms between two kernel families,
+and proves the constraints that positivity imposes on them. The definition needs only that the two
+families share a finite index type. It gives the interference of two channels of the same total
+angular momentum when the families are matching bases of two multiplets with that angular momentum.
+
+The vacuum expectation value enters as a positive linear functional `vev` on the star-ordered
+algebra of field operators, and `P_H` as a nonnegative element `P` of that algebra. The
+constraints use nothing else about the vacuum, the fields or the hadron, so they hold in both
+colour channels and for kernels with any number of relative momenta.
+
+## Normalization
+
+The matrix elements follow Bodwin, Braaten and Lepage. The colour matrices are the identity in
+the singlet and the generators with `Tr(Tᵃ Tᵇ) = δᵃᵇ / 2` in the octet. There is no average over
+the colours or spins of the pair. The polarizations of the hadron are summed over exactly when `P`
+contains that sum. No factor `1 / (2 N_c)` or `1 / (2 J + 1)` is included. For the colour-octet
+channels the bilinears are the local ones, without the Wilson lines of the gauge-invariant
+operators.
+
+## Main results
+
+* `posSemidef_longDistanceMatrix`: for any family of channels with the same colour and the same
+  kernel index type, the matrix of long-distance matrix elements is positive semidefinite.
+* `longDistanceMatrixElement_self_nonneg`: the diagonal matrix elements are nonnegative.
+* `conj_longDistanceMatrixElement`: conjugation exchanges the two kernel families and adjoints the
+  insertion, for every insertion.
+* `norm_longDistanceMatrixElement_sq_le` and `norm_longDistanceMatrixElement_le_sqrt`: an
+  interference matrix element is bounded by the geometric mean of the two diagonal ones.
+* `norm_sum_vev_fourFermionProduction_sq_le`: the bound for an S-wave channel and its first
+  relativistic correction, an inequality among three matrix elements.
+* `sum_longDistanceMatrixElement_tripletP`: the `³P₀`, `³P₁` and `³P₂` matrix elements add up to
+  the spin-triplet P-wave one with uncoupled momentum and spin.
+
+## Reference
+
+G. T. Bodwin, E. Braaten and G. P. Lepage, *Rigorous QCD analysis of inclusive annihilation and
+production of heavy quarkonium*, Phys. Rev. D 51 (1995) 1125, Section VI,
+arXiv:hep-ph/9407339.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ComplexOrder
+
+namespace EpsilonEridani.QFT.Quarkonium
+
+variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
+  [PartialOrder A] (vev : A →ₚ[ℂ] ℂ)
+  (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
+  {ι κ : Type*} [Fintype κ]
+
+/-- The long-distance matrix element of two kernel families in the colour channel `c`: the vacuum
+expectation value `vev` of the production operator `kernelProduction` with the insertion `P` for
+the observed hadron. When `K` is the normalized kernel family of the channel `²ˢ⁺¹L_J`, for example
+`tripletP0Kernel` for `³P₀`, the diagonal value `K = K'` is the matrix element `⟨𝒪(²ˢ⁺¹L_J)⟩`.
+The values at `K ≠ K'` are interference terms. The normalization has no average over colour or
+spin. The matrix element is linear in `P`, so a sum over the polarizations of the hadron can be
+taken inside or outside. -/
+def longDistanceMatrixElement (c : ColorChannel) :
+    A →ₗ[ℂ] (κ → PairKernel) →ₗ[ℂ] (κ → PairKernel) →ₗ⋆[ℂ] ℂ where
+  toFun P := (kernelProduction DL DR χdag ψ c P).compr₂ₛₗ vev.toLinearMap
+  map_add' P Q := LinearMap.ext₂ fun K K' ↦ by simp
+  map_smul' z P := LinearMap.ext₂ fun K K' ↦ by simp
+
+theorem longDistanceMatrixElement_apply (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
+    longDistanceMatrixElement vev DL DR χdag ψ c P K K' =
+      vev (kernelProduction DL DR χdag ψ c P K K') := (rfl)
+
+/-- For single momentum words and the spin matrices of a spin channel, the long-distance matrix
+element is the vacuum expectation value of `fourFermionProduction`. -/
+@[simp]
+theorem longDistanceMatrixElement_monomialKernel (c : ColorChannel) (P : A) (s : SpinChannel)
+    (u v : List (Fin 3)) :
+    longDistanceMatrixElement vev DL DR χdag ψ c P (monomialKernel s u) (monomialKernel s v) =
+      vev (fourFermionProduction DL DR χdag ψ c s u v P) := by
+  rw [longDistanceMatrixElement_apply, kernelProduction_monomialKernel]
+
+/-- The `³P₀`, `³P₁` and `³P₂` matrix elements add up to the vacuum expectation value of the
+spin-triplet operators with one momentum on each bilinear, summed over the momentum direction. -/
+theorem sum_longDistanceMatrixElement_tripletP (c : ColorChannel) (P : A) :
+    longDistanceMatrixElement vev DL DR χdag ψ c P tripletP0Kernel tripletP0Kernel +
+        longDistanceMatrixElement vev DL DR χdag ψ c P tripletP1Kernel tripletP1Kernel +
+        longDistanceMatrixElement vev DL DR χdag ψ c P tripletP2Kernel tripletP2Kernel =
+      ∑ i, vev (fourFermionProduction DL DR χdag ψ c .triplet [i] [i] P) := by
+  simp only [longDistanceMatrixElement_apply, ← map_add, ← map_sum,
+    sum_kernelProduction_tripletP]
+
+/-- The matrix of long-distance matrix elements in the channel basis `K`, whose channels share
+the colour channel `c` and the kernel index type. It is linear in the insertion. -/
+def longDistanceMatrix (c : ColorChannel) (K : ι → κ → PairKernel) : A →ₗ[ℂ] Matrix ι ι ℂ :=
+  LinearMap.toMatrix₂Aux ℂ K K ∘ₗ longDistanceMatrixElement vev DL DR χdag ψ c
+
+@[simp]
+theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKernel) (P : A) (m n : ι) :
+    longDistanceMatrix vev DL DR χdag ψ c K P m n =
+      longDistanceMatrixElement vev DL DR χdag ψ c P (K m) (K n) := (rfl)
+
+variable [StarOrderedRing A]
+
+/-- Conjugating a long-distance matrix element exchanges the two kernel families and adjoints the
+insertion. The insertion need not be nonnegative. -/
+@[simp]
+theorem conj_longDistanceMatrixElement (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
+    starRingEnd ℂ (longDistanceMatrixElement vev DL DR χdag ψ c P K K') =
+      longDistanceMatrixElement vev DL DR χdag ψ c (star P) K' K := by
+  have h (a : A) : star (vev a) = vev (star a) := by
+    simpa only [TauCeti.StarPositiveFunctional.ofPositiveLinearMap_apply] using
+      ((TauCeti.StarPositiveFunctional.ofPositiveLinearMap vev).map_star a).symm
+  rw [longDistanceMatrixElement_apply, starRingEnd_apply, h, star_kernelProduction,
+    longDistanceMatrixElement_apply]
+
+section Positivity
+
+variable {P : A} (hP : 0 ≤ P) (c : ColorChannel)
+
+include hP
+
+/-- **The diagonal long-distance matrix elements are nonnegative.** -/
+theorem longDistanceMatrixElement_self_nonneg (K : κ → PairKernel) :
+    0 ≤ longDistanceMatrixElement vev DL DR χdag ψ c P K K :=
+  vev.map_nonneg (kernelProduction_self_nonneg DL DR χdag ψ hP c K)
+
+/-- **The matrix of long-distance matrix elements is positive semidefinite** for every family of
+channels that share the colour channel and the kernel index type. The family may be infinite. -/
+theorem posSemidef_longDistanceMatrix (K : ι → κ → PairKernel) :
+    (longDistanceMatrix vev DL DR χdag ψ c K P).PosSemidef := by
+  -- The matrix element is linear in its first family, so its flip is the form that is
+  -- conjugate-linear in the first argument.
+  have hB : (longDistanceMatrixElement vev DL DR χdag ψ c P (κ := κ)).flip.IsNonneg :=
+    ⟨longDistanceMatrixElement_self_nonneg vev DL DR χdag ψ hP c⟩
+  convert (hB.posSemidef_toMatrix₂Aux K).transpose using 1
+  ext
+  simp
+
+/-- **The Cauchy–Schwarz bound.** The squared modulus of the matrix element between two kernel
+families is at most the product of their diagonal matrix elements. -/
+theorem norm_longDistanceMatrixElement_sq_le (K K' : κ → PairKernel) :
+    ‖longDistanceMatrixElement vev DL DR χdag ψ c P K K'‖ ^ 2 ≤
+      (longDistanceMatrixElement vev DL DR χdag ψ c P K K).re *
+        (longDistanceMatrixElement vev DL DR χdag ψ c P K' K').re := by
+  simpa [RCLike.normSq_eq_def'] using
+    (posSemidef_longDistanceMatrix vev DL DR χdag ψ hP c ![K, K']).normSq_le 0 1
+
+/-- **The geometric-mean bound.** The matrix element between two channels is at most the geometric
+mean of their diagonal matrix elements. -/
+theorem norm_longDistanceMatrixElement_le_sqrt (K K' : κ → PairKernel) :
+    ‖longDistanceMatrixElement vev DL DR χdag ψ c P K K'‖ ≤
+      √((longDistanceMatrixElement vev DL DR χdag ψ c P K K).re *
+        (longDistanceMatrixElement vev DL DR χdag ψ c P K' K').re) :=
+  Real.le_sqrt_of_sq_le (norm_longDistanceMatrixElement_sq_le vev DL DR χdag ψ hP c K K')
+
+/-- The bound for an S-wave channel and its first relativistic correction. In the colour channel
+`c` and the spin channel `s`, the matrix element with the squared relative momentum `p²` inserted
+on one of the two bilinears is controlled by the leading matrix element and the one with `p²` on
+both. -/
+theorem norm_sum_vev_fourFermionProduction_sq_le (s : SpinChannel) :
+    ‖∑ j, vev (fourFermionProduction DL DR χdag ψ c s [] [j, j] P)‖ ^ 2 ≤
+      (vev (fourFermionProduction DL DR χdag ψ c s [] [] P)).re *
+        (∑ i, ∑ j, vev (fourFermionProduction DL DR χdag ψ c s [j, j] [i, i] P)).re := by
+  simpa [LinearMap.sum_apply] using norm_longDistanceMatrixElement_sq_le vev DL DR χdag ψ hP c
+    (monomialKernel s []) (∑ j, monomialKernel s [j, j])
+
+end Positivity
+
+end EpsilonEridani.QFT.Quarkonium

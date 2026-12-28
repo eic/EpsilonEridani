@@ -38,8 +38,8 @@ namespace EpsilonEridani.QuantumMechanics
 variable {twoS₁ twoS₂ : ℕ}
 
 /-- The doubled channel spins to which two spins couple, `|s₁ - s₂| ≤ S ≤ s₁ + s₂` in integer
-steps. -/
-def channelSpins (twoS₁ twoS₂ : ℕ) : Finset ℕ :=
+steps. The body is exposed so that the kernel can compute concrete partial-wave sets. -/
+@[expose] def channelSpins (twoS₁ twoS₂ : ℕ) : Finset ℕ :=
   {twoS ∈ range (twoS₁ + twoS₂ + 1) | TriangleRule twoS₁ twoS₂ twoS}
 
 @[simp] theorem mem_channelSpins {twoS : ℕ} :
