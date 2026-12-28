@@ -6,17 +6,20 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.BoundaryValue
-import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
+public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 
 /-!
 # Landau necessity on a coordinate box
 
-If a regulated rational box integral has no holomorphic boundary value at the base parameter,
-then some set of vanishing denominators admits nonnegative, nonzero Landau multipliers.
-The multiplier-weighted derivative vanishes along all directions tangent to the face through
-that point. In the interior this is the unrestricted stationarity equation.
+Suppose the numerator and active denominators of a regulated rational box integral are jointly
+analytic at the base parameter along the real box, and the active denominators are real on the
+box for nearby parameters in the slice. If the integral has no holomorphic boundary value at
+the base parameter, then at some point of the box a nonnegative, nonzero Landau multiplier family
+is supported on active denominators vanishing there. The multiplier-weighted derivative vanishes
+along all directions tangent to the face through that point. In the interior this is the
+unrestricted stationarity equation.
 
 The proof combines the pointwise alternative `admissibleDirections_nonempty_iff` and smooth
 gluing with `exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow`.
@@ -32,16 +35,75 @@ open scoped ContDiff
 
 namespace EpsilonEridani.ContourDeformation
 
-/-- **Landau necessity for a regulated box integral.** If the positive-regulator limit along
-the parameter slice `S` has no holomorphic extension at `z₀`, there is a point in the box
-and a nonnegative, nonzero multiplier family supported on vanishing denominator factors
-with positive exponents. The weighted derivative in the real contour variables vanishes
-on the directions fixing the boundary coordinates of that point. -/
+section Box
+
+variable {κ : Type*} {a b x v : κ → ℝ}
+
+/-- The lower and upper coordinate half-spaces cut out the box `Icc a b`. -/
+theorem polyhedron_proj_neg_proj_eq_Icc :
+    TauCeti.polyhedron (Sum.elim (LinearMap.proj : κ → (κ → ℝ) →ₗ[ℝ] ℝ)
+      fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) = Icc a b := by
+  ext x
+  simp [Sum.forall, Pi.le_def]
+
+/-- A direction of the box face through `x` fixes every coordinate at a bound. -/
+theorem mem_faceDirection_proj_neg_proj :
+    v ∈ faceDirection (Sum.elim (LinearMap.proj : κ → (κ → ℝ) →ₗ[ℝ] ℝ)
+      fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) x ↔
+      ∀ i, x i = a i ∨ x i = b i → v i = 0 := by
+  simp only [mem_faceDirection, Sum.forall, Sum.elim_inl, Sum.elim_inr,
+    LinearMap.neg_apply, LinearMap.proj_apply, neg_inj, neg_eq_zero]
+  constructor
+  · rintro ⟨hl, hu⟩ i (hi | hi)
+    · exact hl i hi
+    · exact hu i hi
+  · exact fun h ↦ ⟨fun i hi ↦ h i (.inl hi), fun i hi ↦ h i (.inr hi)⟩
+
+end Box
+
+section RealContour
+
+variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {f : V × (Fin n → ℂ) → ℂ} {z : V} {x : Fin n → ℝ}
+
+private noncomputable def realContourCLM : (Fin n → ℝ) →L[ℝ] (Fin n → ℂ) :=
+  ContinuousLinearMap.piMap fun _ ↦ ofRealCLM
+
+/-- At fixed parameter, the real part of a jointly analytic function is smooth along
+the real contour. -/
+theorem contDiffAt_re_realContour {k : WithTop ℕ∞}
+    (hf : AnalyticAt ℂ f (z, fun i ↦ (x i : ℂ))) :
+    ContDiffAt ℝ k (fun y : Fin n → ℝ ↦ (f (z, fun i ↦ (y i : ℂ))).re) x := by
+  have ha : ContDiffAt ℝ k f (z, realContourCLM x) :=
+    hf.contDiffAt.restrict_scalars ℝ
+  change ContDiffAt ℝ k (reCLM ∘ (f ∘ fun y ↦ (z, realContourCLM y))) x
+  exact reCLM.contDiff.contDiffAt.comp x
+    (ha.comp x (contDiffAt_const.prodMk realContourCLM.contDiff.contDiffAt))
+
+/-- The real derivative along the real contour applies the complex derivative to the
+direction with fixed parameter and then takes its real part. -/
+theorem fderiv_re_realContour_apply
+    (hf : DifferentiableAt ℂ f (z, fun i ↦ (x i : ℂ))) (v : Fin n → ℝ) :
+    fderiv ℝ (fun y : Fin n → ℝ ↦ (f (z, fun i ↦ (y i : ℂ))).re) x v =
+      (fderiv ℂ f (z, fun i ↦ (x i : ℂ)) (0, fun i ↦ (v i : ℂ))).re := by
+  have hpair := (hasFDerivAt_const (𝕜 := ℝ) (c := z) (x := x)).prodMk
+    realContourCLM.hasFDerivAt
+  have h := reCLM.comp_hasFDerivAt ((hf.hasFDerivAt.restrictScalars ℝ).comp x hpair)
+  exact congrArg (fun A ↦ A v) h.fderiv
+
+end RealContour
+
+/-- **Landau necessity for a regulated box integral.** Suppose the numerator and active
+denominators are jointly analytic at `z₀` along the real box and the active denominators are
+real on the box for parameters in `S` near `z₀`. If no function analytic at `z₀` agrees with
+the positive-regulator limit for parameters in `S` near `z₀`, there is a point in the box and
+a nonnegative, nonzero multiplier family supported on vanishing denominator factors with
+positive exponents. The weighted derivative in the real contour variables vanishes on the
+directions fixing the boundary coordinates of that point. -/
 theorem exists_landau_multipliers_of_no_analytic_box_limit
     {n : ℕ} {ι V : Type*} [Fintype ι] [NormedAddCommGroup V] [NormedSpace ℂ V]
     [FiniteDimensional ℂ V] {a b : Fin n → ℝ} {S : Set V} {z₀ : V}
     {N : V × (Fin n → ℂ) → ℂ} {D : ι → V × (Fin n → ℂ) → ℂ} {m : ι → ℕ}
-    (hz₀ : z₀ ∈ closure S)
     (hN : ∀ x ∈ Icc a b, AnalyticAt ℂ N (z₀, fun i ↦ (x i : ℂ)))
     (hD : ∀ j, m j ≠ 0 → ∀ x ∈ Icc a b,
       AnalyticAt ℂ (D j) (z₀, fun i ↦ (x i : ℂ)))
@@ -57,54 +119,30 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
         ∑ j, α j * (fderiv ℂ (D j) (z₀, fun i ↦ (x i : ℂ))
           (0, fun i ↦ (v i : ℂ))).re = 0 := by
   classical
-  -- The lower and upper coordinate bounds give the active constraints of a box face.
+  have hz₀ : z₀ ∈ closure S := by
+    by_contra h
+    apply hsing
+    refine ⟨fun _ ↦ 0, analyticAt_const, ?_⟩
+    rw [notMem_closure_iff_nhdsWithin_eq_bot.mp h]
+    exact eventually_bot
   let row : Fin n ⊕ Fin n → (Fin n → ℝ) →ₗ[ℝ] ℝ :=
     Sum.elim LinearMap.proj fun i ↦ -LinearMap.proj i
   let bound : Fin n ⊕ Fin n → ℝ := Sum.elim a fun i ↦ -b i
-  let T := faceDirection row bound
-  have hT (x v : Fin n → ℝ) :
-      v ∈ T x ↔ ∀ i, x i = a i ∨ x i = b i → v i = 0 := by
-    simp only [T, mem_faceDirection, Sum.forall, row, bound, Sum.elim_inl, Sum.elim_inr,
-      LinearMap.neg_apply, LinearMap.proj_apply, neg_inj, neg_eq_zero]
-    constructor
-    · rintro ⟨hl, hu⟩ i (hi | hi)
-      · exact hl i hi
-      · exact hu i hi
-    · exact fun h ↦ ⟨fun i hi ↦ h i (.inl hi), fun i hi ↦ h i (.inr hi)⟩
-  have hrow (i : Fin n ⊕ Fin n) : Continuous (row i) := by
-    cases i with
-    | inl i => exact continuous_apply i
-    | inr i => exact (continuous_apply i).neg
+  have hK : TauCeti.polyhedron row bound = Icc a b := polyhedron_proj_neg_proj_eq_Icc
   -- A factor with exponent zero is absent. Use the constant one for that index.
-  let castContour : (Fin n → ℝ) →L[ℝ] (Fin n → ℂ) :=
-    ContinuousLinearMap.pi fun i ↦ ofRealCLM.comp (ContinuousLinearMap.proj i)
-  have hcast (x : Fin n → ℝ) : castContour x = fun i ↦ (x i : ℂ) := by
-    ext i
-    simp [castContour]
   let d (j : ι) (x : Fin n → ℝ) : ℝ :=
-    if m j = 0 then 1 else (D j (z₀, castContour x)).re
+    if m j = 0 then 1 else (D j (z₀, fun i ↦ (x i : ℂ))).re
   have hd (j : ι) (x : Fin n → ℝ) (hx : x ∈ Icc a b) : ContDiffAt ℝ 1 (d j) x := by
     by_cases hj : m j = 0
     · simpa only [d, ite_eq_left hj] using
         (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : Fin n → ℝ ↦ (1 : ℝ)) x)
-    · have ha : ContDiffAt ℝ 1 (D j) (z₀, castContour x) := by
-        rw [hcast]
-        exact (hD j hj x hx).contDiffAt.restrict_scalars ℝ
-      simpa only [d, ite_eq_right hj, Function.comp_def, reCLM_apply] using
-        reCLM.contDiff.contDiffAt.comp x
-          (ha.comp x (contDiffAt_const.prodMk castContour.contDiff.contDiffAt))
+    · simpa only [d, ite_eq_right hj] using contDiffAt_re_realContour (hD j hj x hx)
   have hderiv (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b)
       (v : Fin n → ℝ) :
       fderiv ℝ (d j) x v =
         (fderiv ℂ (D j) (z₀, fun i ↦ (x i : ℂ)) (0, fun i ↦ (v i : ℂ))).re := by
-    have hpair := (hasFDerivAt_const (𝕜 := ℝ) (c := z₀) (x := x)).prodMk
-      castContour.hasFDerivAt
-    have ha : DifferentiableAt ℂ (D j) (z₀, castContour x) := by
-      rw [hcast]
-      exact (hD j hj x hx).differentiableAt
-    have h := reCLM.comp_hasFDerivAt
-      ((ha.hasFDerivAt.restrictScalars ℝ).comp x hpair)
-    simpa [d, hj, Function.comp_def, hcast] using congrArg (fun A ↦ A v) h.fderiv
+    simpa only [d, ite_eq_right hj] using
+      fderiv_re_realContour_apply (hD j hj x hx).differentiableAt v
   -- The reality assumption extends to the base point on the slice.
   have hre (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
       (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 := by
@@ -116,7 +154,8 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
   -- Without a multiplier obstruction the local directions glue to one field on the box.
   by_contra hno
   apply hsing
-  have hne (x : Fin n → ℝ) (hx : x ∈ Icc a b) : (admissibleDirections d T x).Nonempty := by
+  have hne (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
+      (admissibleDirections d (faceDirection row bound) x).Nonempty := by
     refine admissibleDirections_nonempty_iff.mpr fun α hα hzero hsum ↦ ?_
     by_contra hαne
     apply hno
@@ -124,7 +163,7 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
     · intro j hj
       have hdj := (mul_eq_zero.mp (hzero j)).resolve_left hj
       have hm : m j ≠ 0 := fun hm ↦ by simp [d, hm] at hdj
-      exact ⟨hm, Complex.ext (by simpa only [d, ite_eq_right hm, zero_re, hcast] using hdj)
+      exact ⟨hm, Complex.ext (by simpa only [d, ite_eq_right hm, zero_re] using hdj)
         (by simpa only [zero_im] using hre j hm x hx)⟩
     · intro v hv
       calc
@@ -134,17 +173,19 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
           · have hαj : α j = 0 := by simpa [d, hj] using hzero j
             simp [hαj]
           · rw [hderiv j hj x hx]
-        _ = 0 := hsum v ((hT x v).mpr hv)
-  obtain ⟨v, hv, hva⟩ := exists_contDiff_forall_mem_admissibleDirections isClosed_Icc
-    (fun j x hx ↦ (hd j x hx).continuousAt.continuousWithinAt)
-    (fun j x hx ↦ ((hd j x hx).continuousAt_fderiv (by simp)).continuousWithinAt)
-    (fun x _ ↦ nhdsWithin_le_nhds (eventually_faceDirection_le x fun i ↦ (hrow i).continuousAt))
-    hne
+        _ = 0 := hsum v (mem_faceDirection_proj_neg_proj.mpr hv)
+  obtain ⟨v, hv, hva⟩ := exists_contDiff_forall_mem_admissibleDirections_faceDirection
+    (D := d) (f := row) (c := bound)
+    (by rw [hK]; exact fun j x hx ↦ (hd j x hx).continuousAt.continuousWithinAt)
+    (by rw [hK]; exact fun j x hx ↦ ((hd j x hx).continuousAt_fderiv (by simp)).continuousWithinAt)
+    (by rwa [hK])
+  rw [hK] at hva
   simp only [mem_admissibleDirections] at hva
   refine exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow hz₀
-    (fun x _ ↦ hv.contDiffAt.of_le (by simp)) (fun x hx ↦ (hT x (v x)).mp (hva x hx).1)
+    (fun x _ ↦ hv.contDiffAt.of_le (by simp))
+    (fun x hx ↦ mem_faceDirection_proj_neg_proj.mp (hva x hx).1)
     hN hD hreal fun j hj x hx hzero ↦ ?_
   rw [← hderiv j hj x hx (v x)]
-  exact (hva x hx).2 j (by simp [d, hj, hzero, hcast])
+  exact (hva x hx).2 j (by simp [d, hj, hzero])
 
 end EpsilonEridani.ContourDeformation
