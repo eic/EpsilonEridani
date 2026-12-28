@@ -134,8 +134,9 @@ private theorem tendsto_radialBesselIntegral_gaussian (l : ℕ) {g : ℝ → ℂ
     contrapose! hY
     ext x
     exact hY x
-  obtain ⟨f, hf, hmode, hcont⟩ := exists_integrable_radial_angular_product volume
-    (Complex.continuous_ofReal.comp Y.continuous) (by simpa using hg)
+  obtain ⟨f, hf, hmode, hcont⟩ :=
+    (volume : Measure V).exists_integrable_radial_angular_product
+      (Complex.continuous_ofReal.comp Y.continuous) (by simpa using hg)
   have hmodeAE : ∀ᵐ r ∂volume.restrict R, ∀ᵐ y : 𝕊 ∂(volume : Measure V).toSphere,
       f (r • (y : V)) = g r * (Y y : ℂ) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr

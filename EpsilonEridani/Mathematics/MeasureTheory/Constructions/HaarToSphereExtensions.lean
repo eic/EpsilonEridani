@@ -110,16 +110,10 @@ theorem integrableOn_lt_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHaarMeas
   have h := integrableOn_preimage_norm_fun_norm_addHaar μ (f := f) (measurableSet_Ioi (a := R))
   rwa [Ioi_inter_Ioi, max_eq_right hR] at h
 
-end MeasureTheory
-
-namespace EpsilonEridani
-
-open MeasureTheory
-
 /-- A radial profile `g` integrable against `r^(dim E - 1) dr` on positive radii and a
 continuous angular factor `Y` extend to a function integrable against the ambient Haar measure
 `μ`. At positive radii where `g` is continuous, the extension is continuous in every direction. -/
-theorem exists_integrable_radial_angular_product {E A : Type*}
+theorem Measure.exists_integrable_radial_angular_product {E A : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] [NonUnitalNormedRing A]
     (μ : Measure E) [μ.IsAddHaarMeasure]
@@ -146,4 +140,4 @@ theorem exists_integrable_radial_angular_product {E A : Type*}
     exact (hgr.comp_of_eq continuous_norm.continuousAt hn).mul
       (TauCeti.continuousAt_sphereExtend hv hY.continuousAt)
 
-end EpsilonEridani
+end MeasureTheory
