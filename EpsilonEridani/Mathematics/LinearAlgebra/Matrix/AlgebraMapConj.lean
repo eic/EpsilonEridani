@@ -80,10 +80,15 @@ theorem conjLinearOfAlgebraMap_mul_apply (U V : (Matrix ι ι R)ˣ) (X : Matrix 
 theorem conjLinearOfAlgebraMap_mul (U : (Matrix ι ι R)ˣ) (X Y : Matrix ι ι A) :
     conjLinearOfAlgebraMap R U (X * Y) =
       conjLinearOfAlgebraMap R U X * conjLinearOfAlgebraMap R U Y := by
-  let u := Units.map (algebraMap R A).mapMatrix.toMonoidHom U
-  simpa only [conjLinearOfAlgebraMap, MonoidHom.comp_apply, Units.conjLinear_apply,
-    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv] using
-    (smul_mul' (ConjAct.toConjAct u) X Y)
+  have hInv : U.inv.map (algebraMap R A) * U.val.map (algebraMap R A) = 1 := by
+    rw [← Matrix.map_mul, U.inv_val]
+    simp [← RingHom.mapMatrix_apply]
+  have hProduct :
+      U.val.map (algebraMap R A) * X * (U.inv.map (algebraMap R A) * U.val.map (algebraMap R A)) *
+          Y * U.inv.map (algebraMap R A) =
+        U.val.map (algebraMap R A) * (X * Y) * U.inv.map (algebraMap R A) := by
+    rw [hInv, mul_one, mul_assoc (U.val.map (algebraMap R A)) X Y]
+  simpa only [conjLinearOfAlgebraMap_apply, mul_assoc] using hProduct.symm
 
 /-- Conjugation by an invertible base matrix preserves trace. -/
 @[simp]
