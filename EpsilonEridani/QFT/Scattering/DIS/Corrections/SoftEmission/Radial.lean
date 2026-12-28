@@ -46,6 +46,14 @@ lemma massivePhotonSpeed_sq {r : ℝ} (hr : 1 ≤ r) :
   rw [abs_inv]
   exact inv_le_one_of_one_le₀ (hr.trans (le_abs_self r))
 
+/-- At photon momentum `k` and energy `√(λ² + k²)` the photon speed is the ratio of momentum to
+energy. -/
+lemma massivePhotonSpeed_sqrt_div {lam k : ℝ} (hlam : lam ≠ 0) (hk : 0 ≤ k) :
+    massivePhotonSpeed (√(lam ^ 2 + k ^ 2) / lam) = k / √(lam ^ 2 + k ^ 2) := by
+  have hE : 0 < lam ^ 2 + k ^ 2 := by positivity
+  rw [massivePhotonSpeed_def, inv_div, div_pow, Real.sq_sqrt hE.le, one_sub_div hE.ne',
+    add_sub_cancel_left, Real.sqrt_div (sq_nonneg k), Real.sqrt_sq hk]
+
 @[simp] lemma massivePhotonSpeed_one : massivePhotonSpeed 1 = 0 := by
   simp [massivePhotonSpeed_def]
 
@@ -166,7 +174,6 @@ theorem softRadialIntegral_eq_integral_momentum (A : ℝ → ℝ) {lam ω₀ : �
       k ^ 2 * (A (k / √(lam ^ 2 + k ^ 2)) / √(lam ^ 2 + k ^ 2) ^ 3) := by
   let E : ℝ → ℝ := fun k => √(lam ^ 2 + k ^ 2)
   have hE (k : ℝ) : 0 < E k := Real.sqrt_pos.2 (by positivity)
-  have hEsq (k : ℝ) : E k ^ 2 = lam ^ 2 + k ^ 2 := Real.sq_sqrt (by positivity)
   have hderiv (k : ℝ) : HasDerivAt (fun k => E k / lam) (k / (E k * lam)) k := by
     simpa only [E, add_comm, div_div] using
       (Real.hasDerivAt_sqrt_sq_add (p := lam ^ 2) k (by positivity)).div_const lam
@@ -186,14 +193,8 @@ theorem softRadialIntegral_eq_integral_momentum (A : ℝ → ℝ) {lam ω₀ : �
   refine integral_congr fun k hk => ?_
   rw [uIcc_of_le (Real.sqrt_nonneg _)] at hk
   have hE' := (hE k).ne'
-  have hv : massivePhotonSpeed (E k / lam) = k / E k := by
-    rw [massivePhotonSpeed_def, ← Real.sqrt_sq (div_nonneg hk.1 (hE k).le)]
-    congr 1
-    field_simp
-    rw [hEsq]
-    ring
-  simp only [Function.comp_apply, softRadialWeight_def, hv]
   simp only [E] at hE' ⊢
+  simp only [Function.comp_apply, softRadialWeight_def, massivePhotonSpeed_sqrt_div hlam.ne' hk.1]
   field_simp
 
 /-- The soft radial integral is unchanged when the angular averages agree at causal speeds. -/

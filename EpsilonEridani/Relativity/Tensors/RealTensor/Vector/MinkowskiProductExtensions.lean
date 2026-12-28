@@ -520,6 +520,14 @@ theorem sum_minkowskiMatrix_smul_minkowskiProduct_smul {d : ℕ} {V E : Type*}
     minkowskiMatrix.η_apply_mul_η_apply_diag, one_mul, map_sum, map_smul,
     LinearMap.flip_apply, basis_repr_apply] using congrArg (B.flip w) (basis.sum_repr v)
 
+/-- The Minkowski product of two vectors as the metric contraction of their products with the basis
+vectors. For `w = v` this is the sum over polarisations of a squared coupling. -/
+theorem minkowskiProduct_eq_sum_minkowskiMatrix_mul {d : ℕ} (v w : Lorentz.Vector d) :
+    ⟪v, w⟫ₘ = ∑ μ, minkowskiMatrix μ μ * (⟪v, basis μ⟫ₘ * ⟪w, basis μ⟫ₘ) := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, minkowskiProduct_symm _ w] using
+    (sum_minkowskiMatrix_smul_minkowskiProduct_smul (minkowskiProduct (d := d)).toBilinForm v
+      w).symm
+
 /-- A finite family of fewer than `d + 1` vectors in `d + 1`-dimensional Minkowski space has a
 common non-zero Minkowski-orthogonal vector: the Minkowski products with the given vectors are
 fewer linear functionals than the dimension of the space

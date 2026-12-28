@@ -26,10 +26,10 @@ multiplies the factor must therefore be defined relative to this `V`, and it is 
 Yennie, Frautschi and Suura.
 
 The infrared cancellation at first order then gives the cancellation to all orders: the factor has a
-finite positive limit as `λ → 0`, which depends on the cutoff as a power of `ω₀`. The rate for any
-fixed number of photons vanishes in the same limit, if the particle changes its velocity. This is
-the observation of Bloch and Nordsieck that scattering is always accompanied by infinitely many soft
-photons.
+finite positive limit as `λ → 0`, which depends on the cutoff as a power of `ω₀`. Multiplied by
+`exp V`, the rate for any fixed number of photons vanishes in the same limit, if the particle
+changes its velocity. This is the observation of Bloch and Nordsieck that scattering is always
+accompanied by infinitely many soft photons.
 
 The factor `Sⁿ / n!` is derived from the sum of emission diagrams, in
 `EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.MultiPhoton`. That the virtual photons
@@ -45,7 +45,8 @@ exponentiate is part of the definition of `yfsFactor` and is not derived here.
 * `rescale_exp_mul_mk_softEmissionRate`: the same as an identity of power series in `α`.
 * `hasSum_pow_mul_coeff_yfsFactor`: that power series sums to `yfsFactor`.
 * `tendsto_yfsFactor`: the photon mass can be removed.
-* `tendsto_exp_mul_softEmissionRate_nhdsGT_zero`: the rate for a fixed number of photons vanishes.
+* `tendsto_exp_mul_softEmissionRate_nhdsGT_zero`: with the virtual factor `exp V` included, the rate
+  for a fixed number of photons vanishes.
 
 ## References
 
@@ -80,6 +81,17 @@ lemma yfsFactor_def (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) :
 lemma yfsFactor_pos (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) :
     0 < yfsFactor α Q p p' lam ω₀ :=
   Real.exp_pos _
+
+/-- Without momentum transfer the exponentiated soft factor is one. -/
+@[simp] theorem yfsFactor_self (α Q : ℝ) (p : Lorentz.Vector 3) (lam ω₀ : ℝ) :
+    yfsFactor α Q p p lam ω₀ = 1 := by
+  simp [yfsFactor_def]
+
+/-- Exchanging the incoming and outgoing momenta preserves the exponentiated soft factor. -/
+theorem yfsFactor_comm (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) :
+    yfsFactor α Q p p' lam ω₀ = yfsFactor α Q p' p lam ω₀ := by
+  rw [yfsFactor_def, yfsFactor_def, chargedLineSoftVirtualCorrection_comm,
+    eikonalSoftRealContraction_chargedLine_comm]
 
 /-- The dependence of the exponentiated soft factor on the fine-structure constant: the exponent is
 `α` times its value at `α = 1`. -/
@@ -158,13 +170,7 @@ theorem tendsto_exp_mul_softEmissionRate_nhdsGT_zero {α Q : ℝ} (hα : 0 < α)
     (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) (n : ℕ) {ω₀ : ℝ} (hω : 0 < ω₀) :
     Tendsto (fun lam => Real.exp (chargedLineSoftVirtualCorrection α Q p p' lam) *
       softEmissionRate α (chargedLine p p' Q) n lam ω₀) (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨h, h', hc⟩ := minkowskiProducts_pos_of_norm_lt_timeComponent hp hp'
-  have hV := tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot hα hQ h h' hc hrel
-  have hS : Tendsto (fun lam => eikonalSoftRealContraction α (chargedLine p p' Q)
-      (chargedLine p p' Q) lam ω₀) (𝓝[>] 0) atTop :=
-    ((tendsto_neg_atBot_atTop.comp hV).atTop_add
-      (tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction α Q hp hp'
-        hω)).congr fun lam => by simp
+  have hS := tendsto_eikonalSoftRealContraction_chargedLine_nhdsGT_zero_atTop hα hQ hp hp' hrel hω
   have hmain := ((tendsto_yfsFactor α Q hp hp' hω).mul
     ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero n).comp hS)).div_const (n ! : ℝ)
   rw [mul_zero, zero_div] at hmain

@@ -49,7 +49,9 @@ not described by this file.
 * `tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction`: the infrared
   cancellation for a charged line.
 * `tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot`: without soft emission the virtual
-  correction of a scattered charge diverges.
+  correction of a scattered charge diverges to `-∞`.
+* `tendsto_eikonalSoftRealContraction_chargedLine_nhdsGT_zero_atTop`: the soft-real correction of a
+  scattered charge diverges to `+∞`.
 * `tendsto_two_mul_vertexDiracCorrection_add_eikonalSoftRealContraction`: the infrared
   cancellation for the Dirac form factor of a lepton in an arbitrary cutoff frame.
 
@@ -349,6 +351,21 @@ theorem tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction 
     (tendsto_chargedLineSoftVirtualCorrection_add_log α Q h h' hc)
     (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q)
     (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q) hω
+
+/-- For future timelike legs with nonzero relative speed, the soft-real correction of a charged line
+diverges to `+∞` as the photon mass is removed. This is the real-emission counterpart of
+`tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot`. -/
+theorem tendsto_eikonalSoftRealContraction_chargedLine_nhdsGT_zero_atTop {α Q : ℝ} (hα : 0 < α)
+    (hQ : Q ≠ 0) (hp : ‖p.spatialPart‖ < p.timeComponent)
+    (hp' : ‖p'.spatialPart‖ < p'.timeComponent)
+    (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) {ω₀ : ℝ} (hω : 0 < ω₀) :
+    Tendsto (fun lam => eikonalSoftRealContraction α (chargedLine p p' Q) (chargedLine p p' Q)
+      lam ω₀) (𝓝[>] 0) atTop := by
+  obtain ⟨h, h', hc⟩ := minkowskiProducts_pos_of_norm_lt_timeComponent hp hp'
+  exact ((tendsto_neg_atBot_atTop.comp
+    (tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot hα hQ h h' hc hrel)).atTop_add
+      (tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction α Q hp hp'
+        hω)).congr fun lam => by simp
 
 /-- **Infrared cancellation for the Dirac form factor in any cutoff frame.** For a unit-charged
 lepton of mass `m` scattering from `p` to `p'`, twice the one-loop Dirac correction plus the

@@ -160,11 +160,8 @@ theorem eikonalEmissionSquare_eq_prod {d : ℕ} (L : ι → ChargedLeg (Lorentz.
         eikonalCurrent (minkowskiProduct (d := d)).toBilinForm L (ℓ k)⟫ₘ := by
   have hself (v : Lorentz.Vector d) :
       -⟪v, v⟫ₘ = ∑ μ, -minkowskiMatrix μ μ * ⟪v, basis μ⟫ₘ ^ 2 := by
-    rw [minkowskiProduct_toCoord_minkowskiMatrix, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun μ _ => ?_
-    rw [minkowskiProduct_basis_right]
-    linear_combination minkowskiMatrix μ μ * v μ ^ 2 *
-      (minkowskiMatrix.η_apply_mul_η_apply_diag μ)
+    simp only [minkowskiProduct_eq_sum_minkowskiMatrix_mul v v, neg_mul, Finset.sum_neg_distrib,
+      sq]
   simp only [hself]
   rw [Finset.prod_univ_sum, Fintype.piFinset_univ, eikonalEmissionSquare_def]
   refine Finset.sum_congr rfl fun μ _ => ?_
