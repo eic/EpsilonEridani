@@ -41,7 +41,7 @@ inductive ColorChannel
   | symmetric
   /-- The antisymmetric tensor `i fᵃᵇᶜ`. -/
   | antisymmetric
-  deriving DecidableEq
+  deriving DecidableEq, Fintype
 
 variable {ι A : Type*} [Fintype ι] [Ring A] [Algebra ℂ A]
 
@@ -83,22 +83,22 @@ theorem ColorChannel.contract_map_smul (c : ColorChannel) (X Y Z : Matrix ι ι 
   · rw [← add_smul, ← mul_smul]
   · rw [← sub_smul, ← mul_smul]
 
+private theorem trace_transposed_color_product (X Y Z : Matrix ι ι ℂ) :
+    (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
+  simpa only [transpose_mul, Matrix.mul_assoc] using Matrix.trace_transpose_mul X (Z * Y)
+
 /-- For complex-valued colour matrices the symmetric channel uses the anticommutator of the
 last two colour matrices. -/
 theorem ColorChannel.symmetric_contract_eq_trace_add (X Y Z : Matrix ι ι ℂ) :
     ColorChannel.symmetric.contract X Y Z = 2 * (X * (Y * Z + Z * Y)).trace := by
-  have h : (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
-    simpa only [transpose_mul, Matrix.mul_assoc] using Matrix.trace_transpose_mul X (Z * Y)
-  rw [symmetric_contract, h]
+  rw [symmetric_contract, trace_transposed_color_product]
   simp only [mul_add, trace_add, mul_assoc, smul_eq_mul]
 
 /-- For complex-valued colour matrices the antisymmetric channel uses the commutator of the
 last two colour matrices. -/
 theorem ColorChannel.antisymmetric_contract_eq_trace_sub (X Y Z : Matrix ι ι ℂ) :
     ColorChannel.antisymmetric.contract X Y Z = 2 * (X * (Y * Z - Z * Y)).trace := by
-  have h : (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
-    simpa only [transpose_mul, Matrix.mul_assoc] using Matrix.trace_transpose_mul X (Z * Y)
-  rw [antisymmetric_contract, h]
+  rw [antisymmetric_contract, trace_transposed_color_product]
   simp only [mul_sub, trace_sub, mul_assoc, smul_eq_mul]
 
 variable [DecidableEq ι]
