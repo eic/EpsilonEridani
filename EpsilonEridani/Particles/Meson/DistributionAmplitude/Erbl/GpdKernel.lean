@@ -25,8 +25,8 @@ momentum fraction.
 The plus prescriptions of the two kernels agree as well, because a step of the evolution that
 starts in `|y| ≤ ξ` stays there (`nonSingletKernel_eq_zero_of_max_lt_abs`). So the two evolution
 operators agree on the region, both in the form that acts on distributions and in the transposed
-form that acts on test functions, and the ERBL anomalous dimensions `γ_n` are the eigenvalues of
-the evolution of generalised parton distributions there. The eigenfunctions are
+form that acts on test functions, and the negated ERBL anomalous dimensions `-γ_n` are eigenvalues
+of the evolution of generalised parton distributions there. The eigenfunctions are
 `(1 - (x / ξ)²) C_n^{(3/2)}(x / ξ)` for the distributions and `C_n^{(3/2)}(x / ξ)` for the test
 functions. At `ξ = 0` the same numbers `-γ_n = γ_qq(n + 1)` are the eigenvalues on the monomials
 `xⁿ` (`EpsilonEridani.Particles.Parton.GPD.nonSingletTranspose_zero_left_pow`).
@@ -133,29 +133,29 @@ theorem nonSingletTranspose_two_mul_sub_one_mul (c : ColorFactors) (hξ : 0 < ξ
 
 /-! ### The spectrum -/
 
-/-- **The ERBL anomalous dimensions are eigenvalues of the transposed evolution operator of
-generalised parton distributions.** At `|y| < ξ` the operator maps `C_n^{(3/2)}(x / ξ)` to
-`-γ_n C_n^{(3/2)}(y / ξ)`. -/
-theorem nonSingletTranspose_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ) (hy : |y| < ξ) :
+/-- **The negated ERBL anomalous dimensions are eigenvalues of the transposed evolution operator of
+generalised parton distributions.** At `|y| ≤ ξ`, including the crossover points `y = ±ξ`, the
+operator maps `C_n^{(3/2)}(x / ξ)` to `-γ_n C_n^{(3/2)}(y / ξ)`. -/
+theorem nonSingletTranspose_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ) (hξ : 0 < ξ)
+    (hy : |y| ≤ ξ) :
     nonSingletTranspose c ξ (fun x => (gegenbauerThreeHalves ℝ n).eval (x / ξ)) y =
       -erblAnomalousDimension c n * (gegenbauerThreeHalves ℝ n).eval (y / ξ) := by
-  have hξ : 0 < ξ := (abs_nonneg y).trans_lt hy
   obtain ⟨v, rfl⟩ : ∃ v, y = (2 * v - 1) * ξ := ⟨(y / ξ + 1) / 2, by field_simp; ring⟩
-  have hv : v ∈ Ioo (0 : ℝ) 1 := by
-    obtain ⟨h₁, h₂⟩ := abs_lt.1 hy
+  have hv : v ∈ Icc (0 : ℝ) 1 := by
+    obtain ⟨h₁, h₂⟩ := abs_le.1 hy
     constructor <;> nlinarith
   have h := setIntegral_erblKernel_mul_sub_eq_eval
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hv
   simp only [erblPolynomial_gegenbauerThreeHalves_comp, eval_mul, eval_C, eval_comp, eval_sub,
     eval_X, eval_one] at h
-  rw [nonSingletTranspose_two_mul_sub_one_mul c hξ _ (Ioo_subset_Icc_self hv)]
+  rw [nonSingletTranspose_two_mul_sub_one_mul c hξ _ hv]
   simp only [mul_div_cancel_right₀ _ hξ.ne']
   rw [h, erblAnomalousDimension_eq]
   ring
 
-/-- **The ERBL anomalous dimensions are eigenvalues of the evolution operator of generalised parton
-distributions on `|x| ≤ ξ`.** The function `(1 - (x / ξ)²) C_n^{(3/2)}(x / ξ)` on `[-ξ, ξ]` is an
-eigenfunction of the plus prescription of `C_F K_ξ`, with eigenvalue `-γ_n`. -/
+/-- **The negated ERBL anomalous dimensions are eigenvalues of the evolution operator of generalised
+parton distributions on `|x| ≤ ξ`.** The function `(1 - (x / ξ)²) C_n^{(3/2)}(x / ξ)` on `[-ξ, ξ]`
+is an eigenfunction of the plus prescription of `C_F K_ξ`, with eigenvalue `-γ_n`. -/
 theorem setIntegral_nonSingletKernel_one_sub_sq_mul_gegenbauerThreeHalves (c : ColorFactors)
     (n : ℕ) (hξ : 0 < ξ) (hx : x ∈ Icc (-ξ) ξ) :
     c.cF * ∫ y in Icc (-ξ) ξ,
