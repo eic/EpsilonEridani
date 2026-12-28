@@ -33,7 +33,8 @@ compares nested families of subgraphs of `G` with families of subgraphs of a con
 * `Graph.contractSubgraphIso`: the image of `H` is isomorphic to the contraction `H.contract F`;
   `Graph.contractSubgraphBiUnionIso` is the version for the edges of a family of subgraphs.
 * `Graph.contractContractSubgraphIso`: contracting a family `M` and then the images of the
-  members of a family `N` above `M` is isomorphic to contracting `N`.
+  members of a family `N` outside `M` is isomorphic to contracting `N`, when the edges of `M` lie
+  among the edges of `N`.
 
 ## Main statements
 
@@ -43,6 +44,11 @@ compares nested families of subgraphs of `G` with families of subgraphs of a con
 * `Graph.image_contractPreimage_image_contractSubgraph_union`,
   `Graph.image_contractSubgraph_image_contractPreimage_union_sdiff`: the families of disjoint
   subgraphs above `M` are recovered from their images in the contraction by `M`, and conversely.
+
+## References
+
+* A. Connes and D. Kreimer, *Commun. Math. Phys.* **210** (2000), 249–273, §2: the contraction of
+  a family of renormalisation parts and the coproduct of graphs these identities serve.
 -/
 
 public section
@@ -540,8 +546,9 @@ theorem coe_contractSubgraphBiUnionIso_edgeEquiv_symm_apply (hM : M ⊆ Iic G) (
 /-! ### Nested families of subgraphs -/
 
 /-- Contracting the members of `M` and then the images of the members of `N` outside `M` contracts
-the members of `N`, when every member of `M` lies in a member of `N`. -/
-theorem biUnion_edgeSet_union_contractSubgraph (G : Graph α β) (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ) :
+the members of `N`, when the edges of `M` lie among the edges of `N`. -/
+theorem biUnion_edgeSet_union_contractSubgraph (G : Graph α β)
+    (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ)) :
     (⋃ γ ∈ M, E(γ)) ∪ ⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ) =
       ⋃ δ ∈ N, E(δ) := by
   rw [biUnion_image]
@@ -550,8 +557,8 @@ theorem biUnion_edgeSet_union_contractSubgraph (G : Graph α β) (hMN : ∀ γ �
   simp only [mem_union, mem_iUnion, mem_sdiff, exists_prop]
   constructor
   · rintro (⟨γ, hγ, he⟩ | ⟨δ, hδ, he, -⟩)
-    · obtain ⟨δ, hδ, hle⟩ := hMN γ hγ
-      exact ⟨δ, hδ, hle.edgeSet_mono he⟩
+    · obtain ⟨δ, hδ, he⟩ := mem_iUnion₂.mp (h (mem_iUnion₂.mpr ⟨γ, hγ, he⟩))
+      exact ⟨δ, hδ, he⟩
     · exact ⟨δ, hδ.1, he⟩
   · rintro ⟨δ, hδ, he⟩
     by_cases h : ∃ γ ∈ M, e ∈ E(γ)
@@ -559,19 +566,19 @@ theorem biUnion_edgeSet_union_contractSubgraph (G : Graph α β) (hMN : ∀ γ �
     · exact .inr ⟨δ, ⟨hδ, fun hM => h ⟨δ, hM, he⟩⟩, he, h⟩
 
 /-- Contracting a family `M` and then the images of the members of a family `N` outside `M` is
-isomorphic to contracting `N`, when every member of `M` lies in a member of `N`. -/
-def contractContractSubgraphIso (G : Graph α β) (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ) :
+isomorphic to contracting `N`, when the edges of `M` lie among the edges of `N`. -/
+def contractContractSubgraphIso (G : Graph α β) (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ)) :
     Iso ((G.contract (⋃ γ ∈ M, E(γ))).contract
         (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ)))
       (G.contract (⋃ δ ∈ N, E(δ))) :=
-  G.contractContractIso (biUnion_edgeSet_union_contractSubgraph G hMN)
+  G.contractContractIso (biUnion_edgeSet_union_contractSubgraph G h)
 
 /-- The isomorphism sends the class of a vertex `x` after the two contractions to its class after
 the contraction of `N`. -/
 @[simp]
-theorem coe_contractContractSubgraphIso_vertexEquiv_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+theorem coe_contractContractSubgraphIso_vertexEquiv_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
     (x : V(G)) :
-    ((G.contractContractSubgraphIso hMN).vertexEquiv
+    ((G.contractContractSubgraphIso h).vertexEquiv
       ⟨(G.contract _).contractVertex _ (G.contractVertex _ x),
         contractVertex_mem_vertexSet_iff.mpr (contractVertex_mem_vertexSet_iff.mpr x.property)⟩ :
           Quot (G.restrict (⋃ δ ∈ N, E(δ))).Reachable) = G.contractVertex _ x := by
@@ -580,18 +587,18 @@ theorem coe_contractContractSubgraphIso_vertexEquiv_apply (hMN : ∀ γ ∈ M, �
 
 /-- The isomorphism from the iterated contraction to the contraction of `N` keeps every edge. -/
 @[simp]
-theorem coe_contractContractSubgraphIso_edgeEquiv_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+theorem coe_contractContractSubgraphIso_edgeEquiv_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
     (e : E((G.contract (⋃ γ ∈ M, E(γ))).contract
       (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ)))) :
-    ((G.contractContractSubgraphIso hMN).edgeEquiv e : β) = e :=
+    ((G.contractContractSubgraphIso h).edgeEquiv e : β) = e :=
   coe_contractContractIso_edgeEquiv _ e
 
 /-- The inverse isomorphism sends the class of a vertex `x` after the contraction of `N` to its
 class after the two contractions. -/
 @[simp]
-theorem coe_contractContractSubgraphIso_vertexEquiv_symm_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+theorem coe_contractContractSubgraphIso_vertexEquiv_symm_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
     (x : V(G)) :
-    ((G.contractContractSubgraphIso hMN).vertexEquiv.symm ⟨G.contractVertex _ x,
+    ((G.contractContractSubgraphIso h).vertexEquiv.symm ⟨G.contractVertex _ x,
       contractVertex_mem_vertexSet_iff.mpr x.property⟩ :
         Quot ((G.contract (⋃ γ ∈ M, E(γ))).restrict
           (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ))).Reachable) =
@@ -602,9 +609,9 @@ theorem coe_contractContractSubgraphIso_vertexEquiv_symm_apply (hMN : ∀ γ ∈
 /-- The inverse isomorphism from the contraction of `N` to the iterated contraction keeps every
 edge. -/
 @[simp]
-theorem coe_contractContractSubgraphIso_edgeEquiv_symm_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+theorem coe_contractContractSubgraphIso_edgeEquiv_symm_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
     (e : E(G.contract (⋃ δ ∈ N, E(δ)))) :
-    ((G.contractContractSubgraphIso hMN).edgeEquiv.symm e : β) = e :=
+    ((G.contractContractSubgraphIso h).edgeEquiv.symm e : β) = e :=
   coe_contractContractIso_edgeEquiv_symm _ e
 
 /-- Let `M` and `N` be families of pairwise disjoint subgraphs of `G` such that every member of `M`
