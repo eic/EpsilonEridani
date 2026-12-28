@@ -35,6 +35,8 @@ the canonical relabelling `Graph.contractContractEquiv` of the two vertex quotie
 (`Graph.contractContractIso`). In particular contractions of two edge sets commute
 (`Graph.contractCommIso`). These are the identities by which contracting nested or disjoint
 subgraphs of a Feynman graph one after another agrees with contracting them together.
+The bridges of a contraction are the bridges of the original graph outside the contracted set
+(`Graph.isBridge_contract_iff`).
 The construction also commutes with graph isomorphisms (`EpsilonEridani.GraphIso.contractIso`).
 It uses TauCeti's `Graph.Iso.subgraphIso` on the spanning restrictions and edge deletions,
 and `Graph.Iso.connectedComponentEquiv` on the components of the restrictions.
@@ -215,6 +217,20 @@ theorem connected_contract_iff : (G.contract F).Connected ↔ G.Connected := by
     refine ⟨hne.image _, ?_⟩
     rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
     exact (h hx hy).contract F
+
+/-- The bridges of a contraction are the bridges of the original graph outside the contracted
+set. -/
+@[simp]
+theorem isBridge_contract_iff : (G.contract F).IsBridge e ↔ e ∉ F ∧ G.IsBridge e := by
+  by_cases he : e ∈ E(G) \ F
+  · obtain ⟨x, y, hxy⟩ := exists_isLink_of_mem_edgeSet he.1
+    rw [(IsLink.contract hxy he.2).isBridge_iff_not_reachable_deleteEdges,
+      hxy.isBridge_iff_not_reachable_deleteEdges, deleteEdges_eq_restrict_compl,
+      deleteEdges_eq_restrict_compl, reachable_contract_restrict_iff,
+      union_eq_left.mpr (subset_compl_singleton_iff.mpr he.2)]
+    exact (and_iff_right he.2).symm
+  · refine ⟨fun h => (he (G.edgeSet_contract F ▸ h.mem_edgeSet)).elim,
+      fun h => (he ⟨h.2.mem_edgeSet, h.1⟩).elim⟩
 
 private def contractVertexOn (G : Graph α β) (F : Set β) :
     V(G.restrict F) → V(G.contract F) := fun x =>

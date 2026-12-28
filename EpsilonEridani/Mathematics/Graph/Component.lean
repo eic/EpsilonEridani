@@ -144,6 +144,19 @@ theorem Reachable.of_forall_isLink_reachable (h : G.Reachable x y) (hx : x ∈ V
   | nil => exact Reachable.refl hx
   | cons e hlink p ih => exact (hH hlink).trans (ih (hH hlink).right_mem)
 
+/-- From a vertex of a closed subgraph the same vertices are reachable in the subgraph as in the
+ambient graph. -/
+theorem IsClosedSubgraph.reachable_iff (h : H ≤c G) (hx : x ∈ V(H)) :
+    H.Reachable x y ↔ G.Reachable x y := by
+  refine ⟨.mono h.le, fun hr => ?_⟩
+  obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp hr
+  clear hr
+  induction p with
+  | nil => exact Reachable.refl hx
+  | cons e hlink p ih =>
+    have hlink' := (h.isLink_congr hx).mpr hlink
+    exact hlink'.reachable.trans (ih hlink'.right_mem)
+
 /-- If reachability in `G` implies reachability in `H` and every vertex of `H` is a vertex of
 `G`, then `H` has at most as many connected components as `G`. -/
 theorem componentCount_le_of_reachable_le [Finite G.ConnectedComponent] (hV : V(H) ⊆ V(G))

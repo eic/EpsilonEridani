@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
 public import EpsilonEridani.Mathematics.Graph.Bridge
+public import EpsilonEridani.Mathematics.Graph.Contract.Basic
 import EpsilonEridani.Mathematics.Graph.Subgraph
 public import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 
@@ -75,6 +76,12 @@ theorem isOneParticleIrreducible_iff_connected_deleteEdges : IsOneParticleIrredu
   · obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet he.mem_edgeSet
     exact he.not_reachable_deleteEdges hxy ((h e).reachable
       (by simpa using hxy.left_mem) (by simpa using hxy.right_mem))
+
+/-- Contracting a set `F` of edges gives a 1PI graph exactly when the graph is connected and all its
+bridges lie in `F`. -/
+theorem isOneParticleIrreducible_contract_iff {F : Set β} :
+    IsOneParticleIrreducible (G.contract F) ↔ G.Connected ∧ ∀ e ∉ F, ¬ G.IsBridge e := by
+  simp
 
 /-- Compatible 1PI graphs meeting at a vertex have a 1PI union. -/
 theorem IsOneParticleIrreducible.union (hG : IsOneParticleIrreducible G)

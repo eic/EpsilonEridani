@@ -6,7 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.Forests.Basic
-public import EpsilonEridani.Mathematics.Graph.Contract
+public import EpsilonEridani.Mathematics.Graph.Contract.Basic
 
 /-!
 # Transport of forests and coproduct indices under graph isomorphisms
