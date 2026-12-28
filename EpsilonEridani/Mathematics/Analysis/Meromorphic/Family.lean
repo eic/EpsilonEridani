@@ -54,8 +54,8 @@ families of germs are written `φ : E → TauCeti.meromorphicGerms ℂ a`, with 
 * `EpsilonEridani.isMeromorphicFamilyOn_zpow_smul`: `(z - a) ^ k • H p z` is such a family when `H`
   is `C^m`, and holomorphic in `z` on a full disc.
 * `EpsilonEridani.IsMeromorphicFamilyOn.add`, `EpsilonEridani.IsMeromorphicFamilyOn.smul` and
-  `EpsilonEridani.IsMeromorphicFamilyOn.clm_comp`: sums, products and images under a continuous
-  linear map.
+  `EpsilonEridani.IsMeromorphicFamilyOn.continuousLinearMap_comp`: sums, products and images under a
+  continuous linear map.
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv` and
   `EpsilonEridani.IsMeromorphicFamilyOn.eval_principalPart`: the parameter derivative and the pole
   part of a family are families.
@@ -191,8 +191,8 @@ theorem mul {f g : E → ℂ → ℂ} {k₁ k₂ : ℤ} (hf : IsMeromorphicFamil
   hf.smul hg
 
 /-- A continuous linear map sends a family to a family. -/
-theorem clm_comp {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℂ G'] (L : G →L[ℂ] G')
-    (h : IsMeromorphicFamilyOn m F a r k U) :
+theorem continuousLinearMap_comp {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℂ G']
+    (L : G →L[ℂ] G') (h : IsMeromorphicFamilyOn m F a r k U) :
     IsMeromorphicFamilyOn m (fun p z ↦ L (F p z)) a r k U := by
   have hmer (p : E) (hp : p ∈ U) : MeromorphicAt (fun z ↦ L (F p z)) a ∧
       (k : WithTop ℤ) ≤ meromorphicOrderAt (fun z ↦ L (F p z)) a := by
@@ -208,12 +208,12 @@ theorem clm_comp {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℂ G'] (L : 
 /-- A constant multiple of a family is a family. -/
 theorem const_smul (h : IsMeromorphicFamilyOn m F a r k U) (c : ℂ) :
     IsMeromorphicFamilyOn m (fun p z ↦ c • F p z) a r k U :=
-  h.clm_comp (c • ContinuousLinearMap.id ℂ G)
+  h.continuousLinearMap_comp (c • ContinuousLinearMap.id ℂ G)
 
 /-- The negative of a family is a family. -/
 theorem neg (h : IsMeromorphicFamilyOn m F a r k U) :
     IsMeromorphicFamilyOn m (fun p z ↦ -F p z) a r k U :=
-  h.clm_comp (-ContinuousLinearMap.id ℂ G)
+  h.continuousLinearMap_comp (-ContinuousLinearMap.id ℂ G)
 
 /-- The difference of two families is a family. -/
 theorem sub (h₁ : IsMeromorphicFamilyOn m F₁ a r k U) (h₂ : IsMeromorphicFamilyOn m F₂ a r k U) :
@@ -256,7 +256,7 @@ theorem fderiv [CompleteSpace G] {m : WithTop ℕ∞} (h : IsMeromorphicFamilyOn
 theorem fderiv_apply [CompleteSpace G] {m : WithTop ℕ∞}
     (h : IsMeromorphicFamilyOn (m + 1) F a r k U) (hU : IsOpen U) (hr : 0 < r) (v : E) :
     IsMeromorphicFamilyOn m (fun p z ↦ _root_.fderiv ℝ (fun q ↦ F q z) p v) a r k U :=
-  (h.fderiv hU hr).clm_comp
+  (h.fderiv hU hr).continuousLinearMap_comp
     { toFun := fun L ↦ L v, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
 section Germ

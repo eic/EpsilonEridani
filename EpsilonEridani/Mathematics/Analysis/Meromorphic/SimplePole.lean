@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
+import EpsilonEridani.Mathematics.Analysis.Meromorphic.OrderExtensions
 
 /-!
 # Simple poles from a Laurent presentation
@@ -90,17 +91,7 @@ when it has a presentation `f(w) = (w - z)⁻¹ • g(w)` near `z` with `g` anal
 theorem MeromorphicAt.neg_one_le_meromorphicOrderAt_iff (hf : MeromorphicAt f z) :
     -1 ≤ meromorphicOrderAt f z ↔
       ∃ g : 𝕜 → E, AnalyticAt 𝕜 g z ∧ ∀ᶠ w in 𝓝[≠] z, f w = (w - z)⁻¹ • g w := by
-  -- Both conditions say that `(w - z) • f(w)`, of order one more than `f`, has an analytic
-  -- extension across `z`.
-  have hord : meromorphicOrderAt (fun w => (w - z) • f w) z = 1 + meromorphicOrderAt f z := by
-    rw [← meromorphicOrderAt_id_sub_const (x := z)]
-    exact meromorphicOrderAt_smul (f := fun w => w - z) (by fun_prop) hf
-  have hiff : -1 ≤ meromorphicOrderAt f z ↔ 0 ≤ 1 + meromorphicOrderAt f z := by
-    rw [← WithTop.add_le_add_iff_left WithTop.one_ne_top]
-    norm_num
-  rw [hiff, ← hord, MeromorphicAt.meromorphicOrderAt_nonneg_iff (by fun_prop)]
-  refine exists_congr fun g => and_congr_right fun _ => ⟨fun h => ?_, fun h => ?_⟩
-  · filter_upwards [h, self_mem_nhdsWithin] with w hw (hne : w ≠ z)
-    rw [← hw, inv_smul_smul₀ (sub_ne_zero.2 hne)]
-  · filter_upwards [h, self_mem_nhdsWithin] with w hw (hne : w ≠ z)
-    rw [hw, smul_inv_smul₀ (sub_ne_zero.2 hne)]
+  have h := meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt (f := f) (x := z)
+    (k := -1)
+  simp only [and_iff_right hf, zpow_neg_one] at h
+  exact h
