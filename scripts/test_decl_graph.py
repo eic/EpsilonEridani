@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Regression tests for the published declaration graph and the analyses run on it in the browser.
+
+The analyses are JavaScript (web/static_files/decl-graph.js), run here with node, which the GitHub
+runners have.
+
+Run with:
+
+    PYTHONPATH=scripts python3 scripts/test_decl_graph.py
+"""
+
+import json
+import pathlib
+import shutil
+import subprocess
+import unittest
+
+import decl_graph
+
+SCRIPT = pathlib.Path(__file__).parent.parent / "web" / "static_files" / "decl-graph.js"
+E = "EpsilonEridani."
+
+
+def decl(name, kind="def", type=(), value=(), assumes=(), concludes=(), res="term", mod="A",
+         **flags):
+    """One line of DeclGraph.lean, with every name in `assumes` and `concludes` in the statement."""
+    return json.dumps({"name": name, "kind": kind, "mod": E + mod,
+                       "type": sorted({*type, *assumes, *concludes}), "value": list(value),
+                       "assumes": list(assumes), "concludes": list(concludes), "res": res,
+                       "proj": False, "auto": False, "private": False, **flags})
+
+
+def upstream(name, mod):
+    return json.dumps({"name": name, "mod": mod, "upstream": True})
+
+
+class ExportTest(unittest.TestCase):
+    def names(self, data, key, name):
+        return [data["names"][i] for i in data[key][data["names"].index(name)]]
+
+    def test_references_become_positions_and_upstream_comes_last(self):
+        data = decl_graph.build([decl("g", "theorem", ["Up.x"], ["f"], concludes=["f"]), decl("f"),
+                                 upstream("Up.x", "Physlib.X")])
+        self.assertEqual(data["names"], ["f", "g", "Up.x"])
+        self.assertEqual([data["modules"][m] for m in data["module"]],
+                         [E + "A", E + "A", "Physlib.X"])
+        self.assertEqual(self.names(data, "statement", "g"), ["f", "Up.x"])
+        self.assertEqual(self.names(data, "proof", "g"), [])
+        self.assertEqual(self.names(data, "concludes", "g"), ["f"])
+
+    def test_private_declarations_stay_under_their_own_name(self):
+        data = decl_graph.build([decl("_private.EpsilonEridani.A.0.w", auto=True, private=True),
+                                 decl("_private.EpsilonEridani.A.0.w.match_1", auto=True,
+                                      private=True),
+                                 decl("h._proof_1", auto=True, value=["_private.EpsilonEridani.A.0.w"]),
+                                 decl("h", value=["h._proof_1"])])
+        self.assertEqual(data["names"], ["w", "h"])
+        self.assertEqual(data["private"], [0])
+        self.assertEqual(self.names(data, "proof", "h"), ["w"])
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class AnalysisTest(unittest.TestCase):
+    def run_js(self, name, lines):
+        code = (f"const D = require({json.dumps(str(SCRIPT))});"
+                "let s = ''; process.stdin.on('data', d => s += d).on('end', () =>"
+                f"console.log(JSON.stringify(D.{name}(D.index(JSON.parse(s))))));")
+        out = subprocess.run(["node", "-e", code], input=json.dumps(decl_graph.build(lines)),
+                             check=True, text=True, stdout=subprocess.PIPE).stdout
+        return json.loads(out)
+
+    def labels(self, name, *lines):
+        return [r["label"] for r in self.run_js(name, lines)]
+
+    def test_boundary_finds_a_file_about_physlib_used_elsewhere(self):
+        lines = [upstream("Lorentz.Vector", "Physlib.Vector"),
+                 decl(E + "a", type=["Lorentz.Vector"]),
+                 decl("Lorentz.Vector.b", type=["Lorentz.Vector"]),
+                 decl(E + "user", value=[E + "a"], mod="B")]
+        rows = self.run_js("boundary", lines)
+        self.assertEqual([r["label"] for r in rows], ["A"])
+        self.assertEqual(rows[0]["note"],
+                         "used by 1 file, rests on no others; 1 of 2 names still under EpsilonEridani")
+        self.assertEqual(self.labels("boundary", *lines[:3]), [])
+
+    def test_boundary_leaves_out_a_file_resting_on_much_of_the_library(self):
+        lines = [upstream("Lorentz.Vector", "Physlib.Vector"),
+                 *(decl(f"c{i}", value=[f"c{i + 1}"] if i < 3 else [], mod=f"C{i}")
+                   for i in range(4)),
+                 decl("a", type=["Lorentz.Vector"], value=["c0"]),
+                 decl("b", type=["Lorentz.Vector"]), decl("user", value=["a"], mod="B")]
+        self.assertEqual(self.labels("boundary", *lines), [])
+        self.assertEqual(self.labels("boundary", *lines[:1], *lines[2:5], *(
+            x.replace('"c0"', '"c1"') for x in lines[5:])), ["A"])
+
+    PRED = [decl("P", res="prop"), decl("t", "theorem", assumes=["P"])]
+
+    def test_an_assumption_nothing_provides_is_listed(self):
+        self.assertEqual(self.labels("examples", *self.PRED), ["P"])
+        self.assertEqual(self.labels("examples", self.PRED[0]), [])
+
+    def test_deriving_it_from_itself_is_not_an_example(self):
+        self.assertEqual(self.labels("examples", *self.PRED, decl(
+            "mono", "theorem", assumes=["P"], concludes=["P"])), ["P"])
+
+    def test_a_theorem_or_a_private_example_provides_it(self):
+        self.assertEqual(self.labels("examples", *self.PRED, decl(
+            "_private.EpsilonEridani.A.0.w", "theorem", concludes=["P"], auto=True,
+            private=True)), [])
+
+    STRUCT = [decl("S", "structure", res="type"), decl("S.mk", "ctor", concludes=["S"]),
+              decl("S.x", assumes=["S"], proj=True), decl("t", "theorem", assumes=["S"])]
+
+    def test_a_structure_needs_an_instance_not_just_its_constructor(self):
+        self.assertEqual(self.labels("examples", *self.STRUCT), ["S"])
+        self.assertEqual(self.labels("examples", *self.STRUCT,
+                                     decl("t2", "theorem", value=["S.mk"])), [])
+
+    def test_a_field_provides_its_type_only_if_its_structure_has_an_example(self):
+        lines = [*self.STRUCT, decl("Big", "structure", res="type"),
+                 decl("Big.toS", assumes=["Big"], concludes=["S"], proj=True),
+                 decl("t3", "theorem", assumes=["Big"])]
+        self.assertEqual(self.labels("examples", *lines), ["Big", "S"])
+        self.assertEqual(self.labels("examples", *lines, decl("big", concludes=["Big"])), [])
+
+    def test_relied_on_counts_theorems_downstream(self):
+        rows = self.run_js("reliedOn", [decl("f"), decl("g", value=["f"]),
+                                        decl("t", "theorem", ["g"])])
+        self.assertEqual([(r["label"], r["theorems"]) for r in rows], [("f", 1), ("g", 1)])
+        self.assertEqual(rows[0]["note"], "1 theorem downstream, 1 direct use")
+
+    def test_unused_leaves_out_private_definitions_and_notation(self):
+        self.assertEqual(self.labels(
+            "unused", decl("f"), decl("g"), decl("t", "theorem", ["g"]),
+            decl("_private.EpsilonEridani.A.0.w", auto=True, private=True),
+            upstream("Lean.ParserDescr", "Init.Prelude"), decl("n", type=["Lean.ParserDescr"])),
+            ["f"])
+
+
+if __name__ == "__main__":
+    unittest.main()

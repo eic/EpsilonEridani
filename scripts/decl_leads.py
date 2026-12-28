@@ -63,6 +63,8 @@ def load(lines) -> dict[str, dict]:
     decls = {}
     for line in lines:
         r = json.loads(line)
+        if r.get("upstream"):
+            continue
         r["auto"] = r["auto"] or bool(AUTO.search(r["name"]))
         decls[r["name"]] = r
     return decls

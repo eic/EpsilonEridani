@@ -163,6 +163,7 @@ class BuildTest(unittest.TestCase):
         preview = module_graph.to_html(graph, STATIC)
         self.assertIn('"EpsilonEridani.QFT.A"', preview)
         self.assertNotIn('href="style.css"', preview)
+        self.assertNotIn('src="decl-graph.js"', preview)
         self.assertIn("--navy-1", preview)
 
 
@@ -171,7 +172,7 @@ class ViewerTest(unittest.TestCase):
 
     def test_external_scripts_are_pinned_by_integrity(self):
         viewer = (STATIC / "module-graph.html").read_text(encoding="utf-8")
-        scripts = re.findall(r"<script\b[^>]*\bsrc=[^>]*>", viewer)
+        scripts = re.findall(r"<script\b[^>]*\bsrc=\"https:[^>]*>", viewer)
         self.assertEqual(len(scripts), 2)
         for tag in scripts:
             self.assertRegex(tag, r'integrity="sha384-[A-Za-z0-9+/]{64}"')
