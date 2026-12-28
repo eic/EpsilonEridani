@@ -5,9 +5,9 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 public import Physlib.Relativity.Causality.CausallyFollows
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 
@@ -119,12 +119,11 @@ theorem totalMomentum_eq_sum (c : ParticleConfiguration d Label) :
 
 /-- The Minkowski quadratic form applied to the total momentum. -/
 noncomputable def invariantMassSq (c : ParticleConfiguration d Label) : ℝ :=
-  (Lorentz.Vector.minkowskiProduct (d := d)).toBilinForm.toQuadraticMap c.totalMomentum
+  minkowskiQuadraticForm c.totalMomentum
 
 theorem invariantMassSq_eq_minkowskiProduct (c : ParticleConfiguration d Label) :
     c.invariantMassSq = ⟪c.totalMomentum, c.totalMomentum⟫ₘ := by
-  rw [invariantMassSq, LinearMap.BilinMap.toQuadraticMap_apply,
-    ContinuousLinearMap.toBilinForm_apply]
+  rw [invariantMassSq, minkowskiQuadraticForm_apply]
 
 /-- The invariant mass of the configuration, defined as the real square root of the Minkowski
 square of its total momentum. It is zero for spacelike total momentum. For on-shell

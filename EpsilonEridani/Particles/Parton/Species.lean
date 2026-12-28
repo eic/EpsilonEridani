@@ -79,8 +79,6 @@ variable {Flavor : Type}
 /-- The quark, antiquark and gluon labels carry the discrete σ-algebra. -/
 instance : MeasurableSpace (Species Flavor) := ⊤
 
-instance : DiscreteMeasurableSpace (Species Flavor) := ⟨fun _ => trivial⟩
-
 /-- The species over `Flavor` are equivalent to `(Flavor ⊕ Flavor) ⊕ Unit`: the quark of flavour
 `i` goes to `.inl (.inl i)`, the antiquark of flavour `i` to `.inl (.inr i)`, and the gluon to
 `.inr ()`. It carries the `Fintype` instance on species and `sum_univ`. -/
