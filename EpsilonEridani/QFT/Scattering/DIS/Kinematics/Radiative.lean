@@ -62,6 +62,13 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   true inelasticity after any initial-state emission, and
   `RadiativeEvent.shiftXY_sigmaMethod_eq_zero_of_collinear_initialState` it is exact in `(x, y)`
   after an exactly collinear one, for massless leptons.
+* `RadiativeEvent.x_eq_mul_trueInvariants_x_of_collinear_initialState`,
+  `RadiativeEvent.shiftXQ2_ne_zero_or_shiftXY_ne_zero_of_collinear_initialState`: a reconstruction
+  that closes `x_r = Q²_r / (2 (p·k) y_r)` with the nominal beam momentum `k` and returns the true
+  `Q²` and `y` after collinear initial-state emission returns `x_r = z x`, so for `z ≠ 1` and
+  `x ≠ 0` no such reconstruction is exact in all of `x`, `Q²` and `y`. For the Sigma method, which
+  is exact in `(x, y)`, the `(x, Q²)` shift therefore does not vanish
+  (`RadiativeEvent.shiftXQ2_sigmaMethod_ne_zero_of_collinear_initialState`).
 * `RadiativeEvent.electronMethod_x_of_collinear_initialState`,
   `RadiativeEvent.electronMethod_x_ne_trueInvariants_x_of_collinear_initialState`: after collinear
   initial-state emission of energy fraction `1 - z` the electron method returns
@@ -658,9 +665,10 @@ emission, for massless leptons (`k² = k'² = 0`). With
 from the electron method (`sigmaMethod`), and so exceeds the true `Q² = z Q²_e` for `z < 1` and
 `Q²_e > 0` (`trueInvariants_Q2_lt_electronMethod_Q2_of_collinear_initialState`). The exactness of
 `x` proved here depends on that choice: with `x_Σ = Q²_Σ / (2 (p·k) y_Σ)`
-(`sigmaMethod_x_eq_Q2_div`) only one of `x` and `Q²` can be exact for `z < 1`, `Q²_e > 0` and
-`x ≠ 0`, and the transverse-momentum virtuality of Bassler and Bernardi, which gives the true
-`Q²`, would instead give `x_Σ = z x`. -/
+(`sigmaMethod_x_eq_Q2_div`) only one of `x` and `Q²` can be exact for `z ≠ 1` and `x ≠ 0`
+(`shiftXQ2_ne_zero_or_shiftXY_ne_zero_of_collinear_initialState`), and the transverse-momentum
+virtuality of Bassler and Bernardi, which gives the true `Q²`, would instead give `x_Σ = z x`
+(`x_eq_mul_trueInvariants_x_of_collinear_initialState`). -/
 theorem sigmaMethod_x_eq_trueInvariants_x_of_collinear_initialState (hk : g e.k e.k = 0)
     (hk' : g e.kPrime e.kPrime = 0) (hcol : e.photon = (1 - z) • e.k) (hpk : g e.p e.k ≠ 0) :
     (sigmaMethod g e.k e.p e.kPrime e.pX).x = (e.trueInvariants g .initialState).x := by
@@ -677,6 +685,63 @@ theorem shiftXY_sigmaMethod_eq_zero_of_collinear_initialState (hk : g e.k e.k = 
   ReconstructedInvariants.shiftXY_eq_zero_iff.2
     ⟨sigmaMethod_x_eq_trueInvariants_x_of_collinear_initialState g hk hk' hcol hpk,
       sigmaMethod_y_eq_trueInvariants_y_initialState g⟩
+
+/-- After initial-state emission of the fraction `1 - z` of the incoming lepton momentum, the true
+virtuality and inelasticity, closed with the nominal `2 p·k`, give `Q² / (2 (p·k) y) = z x`
+rather than the true Bjorken variable `x = Q² / (2 p·(z k) y)`. No mass-shell condition is
+needed. -/
+theorem trueInvariants_Q2_div_eq_mul_trueInvariants_x_of_collinear_initialState
+    (hcol : e.photon = (1 - z) • e.k) (hpk : g e.p e.k ≠ 0) :
+    (e.trueInvariants g .initialState).Q2 /
+        (2 * g e.p e.k * (e.trueInvariants g .initialState).y) =
+      z * (e.trueInvariants g .initialState).x := by
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, trueInvariants_y_eq_div_leptonIn,
+    leptonIn_of_collinear_initialState hcol, map_smul, smul_eq_mul]
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · rcases eq_or_ne (g e.p (e.pX - e.p)) 0 with h | h
+    · simp [h]
+    · field_simp
+
+/-- After initial-state emission of the fraction `1 - z` of the incoming lepton momentum, a
+reconstruction that closes `x_r = Q²_r / (2 (p·k) y_r)` with the nominal beam momentum `k`, and
+whose `Q²_r` and `y_r` are the true ones, returns `x_r = z x`. -/
+theorem x_eq_mul_trueInvariants_x_of_collinear_initialState {r : ReconstructedInvariants}
+    (hr : r.x = r.Q2 / (2 * g e.p e.k * r.y)) (hcol : e.photon = (1 - z) • e.k)
+    (hpk : g e.p e.k ≠ 0) (hQ : r.Q2 = (e.trueInvariants g .initialState).Q2)
+    (hy : r.y = (e.trueInvariants g .initialState).y) :
+    r.x = z * (e.trueInvariants g .initialState).x := by
+  rw [hr, hQ, hy,
+    trueInvariants_Q2_div_eq_mul_trueInvariants_x_of_collinear_initialState g hcol hpk]
+
+/-- No reconstruction at the nominal beam energy is exact in all of `x`, `Q²` and `y` after
+collinear initial-state radiation: if `x_r = Q²_r / (2 (p·k) y_r)`, then for `z ≠ 1` and a
+nonvanishing true Bjorken variable the `(x, Q²)` and `(x, y)` shifts do not both vanish. Exactness
+in all three requires the radiatively reduced `2 p·(z k)` in place of `2 p·k`. -/
+theorem shiftXQ2_ne_zero_or_shiftXY_ne_zero_of_collinear_initialState
+    {r : ReconstructedInvariants} (hr : r.x = r.Q2 / (2 * g e.p e.k * r.y))
+    (hcol : e.photon = (1 - z) • e.k) (hpk : g e.p e.k ≠ 0) (hz1 : z ≠ 1)
+    (hx : (e.trueInvariants g .initialState).x ≠ 0) :
+    r.shiftXQ2 (e.trueInvariants g .initialState) ≠ 0 ∨
+      r.shiftXY (e.trueInvariants g .initialState) ≠ 0 := by
+  by_contra! h
+  obtain ⟨hrx, hQ⟩ := ReconstructedInvariants.shiftXQ2_eq_zero_iff.1 h.1
+  have hy := (ReconstructedInvariants.shiftXY_eq_zero_iff.1 h.2).2
+  have hzx := x_eq_mul_trueInvariants_x_of_collinear_initialState g hr hcol hpk hQ hy
+  rw [hrx] at hzx
+  exact hz1 (mul_right_cancel₀ hx (by rw [one_mul, ← hzx])).symm
+
+/-- After exactly collinear initial-state emission of the fraction `1 - z ≠ 0` of the lepton
+momentum, for massless leptons (`k² = k'² = 0`), the `(x, Q²)` shift of the Sigma method does not
+vanish for a nonvanishing true Bjorken variable, although its `(x, y)` shift does
+(`shiftXY_sigmaMethod_eq_zero_of_collinear_initialState`). -/
+theorem shiftXQ2_sigmaMethod_ne_zero_of_collinear_initialState (hk : g e.k e.k = 0)
+    (hk' : g e.kPrime e.kPrime = 0) (hcol : e.photon = (1 - z) • e.k) (hpk : g e.p e.k ≠ 0)
+    (hz1 : z ≠ 1) (hx : (e.trueInvariants g .initialState).x ≠ 0) :
+    (sigmaMethod g e.k e.p e.kPrime e.pX).shiftXQ2 (e.trueInvariants g .initialState) ≠ 0 :=
+  (shiftXQ2_ne_zero_or_shiftXY_ne_zero_of_collinear_initialState g
+    (sigmaMethod_x_eq_Q2_div g e.k e.p e.kPrime e.pX) hcol hpk hz1 hx).resolve_right
+    (not_not.2 (shiftXY_sigmaMethod_eq_zero_of_collinear_initialState g hk hk' hcol hpk))
 
 end InitialState
 
