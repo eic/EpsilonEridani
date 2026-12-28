@@ -64,23 +64,24 @@ theorem conjLinearOfAlgebraMap_apply (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι 
     Units.inv_eq_val_inv, Units.coe_map, Units.coe_map_inv, RingHom.coe_toMonoidHom,
     RingHom.mapMatrix_apply]
 
+private theorem conjLinearOfAlgebraMap_eq_smul (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι A) :
+    conjLinearOfAlgebraMap R U X =
+      ConjAct.toConjAct (Units.map (algebraMap R A).mapMatrix.toMonoidHom U) • X := by
+  simp only [conjLinearOfAlgebraMap, MonoidHom.comp_apply, Units.conjLinear_apply,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv]
+
 /-- Conjugation by an invertible base matrix fixes the identity matrix. -/
 @[simp]
 theorem conjLinearOfAlgebraMap_one (U : (Matrix ι ι R)ˣ) :
     conjLinearOfAlgebraMap R U (1 : Matrix ι ι A) = 1 := by
-  simpa only [conjLinearOfAlgebraMap, MonoidHom.comp_apply, Units.conjLinear_apply,
-    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv] using
-    smul_one (N := Matrix ι ι A)
-      (ConjAct.toConjAct (Units.map (algebraMap R A).mapMatrix.toMonoidHom U))
+  rw [conjLinearOfAlgebraMap_eq_smul, smul_one]
 
 /-- The action of an invertible base matrix preserves products. -/
 @[simp]
 theorem conjLinearOfAlgebraMap_mul (U : (Matrix ι ι R)ˣ) (X Y : Matrix ι ι A) :
     conjLinearOfAlgebraMap R U (X * Y) =
       conjLinearOfAlgebraMap R U X * conjLinearOfAlgebraMap R U Y := by
-  simpa only [conjLinearOfAlgebraMap, MonoidHom.comp_apply, Units.conjLinear_apply,
-    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv] using
-    smul_mul' (ConjAct.toConjAct (Units.map (algebraMap R A).mapMatrix.toMonoidHom U)) X Y
+  simp only [conjLinearOfAlgebraMap_eq_smul, smul_mul']
 
 /-- Conjugation by an invertible base matrix preserves trace. -/
 @[simp]
