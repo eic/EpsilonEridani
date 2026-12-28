@@ -34,7 +34,10 @@ over them can be transported along the bijection.
 Contraction uses the union of the edge sets of the members, as in
 `EpsilonEridani.QFT.PerturbationTheory.Renormalization.Forests.Isomorphism`. The degree of
 divergence of `G / M` depends on the label of the vertex that replaces a part, so it is a separate
-function, related to the degree on `G` by the hypothesis `IsContractedDegree`.
+function, related to the degree on `G` by the hypothesis `IsContractedDegree`. Deriving that
+hypothesis from the field labels needs the labelled cograph, which this library does not yet have;
+`isContractedDegree_contractPreimage` provides the transported degree in the meantime, so the
+hypothesis is satisfiable and the results below apply to it.
 
 ## Main definitions
 
@@ -76,7 +79,9 @@ member of `M`; then the image of `H` has non-negative degree exactly when `H` do
 
 In a strictly renormalisable theory the degree of a connected graph depends only on its external
 legs, which contraction preserves. The degree `ω'` is a separate argument because the vertex that
-replaces a part carries the external structure of that part. -/
+replaces a part carries the external structure of that part. Deriving the condition from the field
+labels needs the labelled cograph, which this library does not yet have;
+`isContractedDegree_contractPreimage` below proves that the transported degree satisfies it. -/
 def IsContractedDegree (ω : Graph α β → ℝ) (G : Graph α β) (M : Set (Graph α β))
     (ω' : Graph (Quot (G.restrict (⋃ γ ∈ M, E(γ))).Reachable) β → ℝ) : Prop :=
   ∀ H ≤ G, (∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) → H.IsOneParticleIrreducible → H ∉ M →
