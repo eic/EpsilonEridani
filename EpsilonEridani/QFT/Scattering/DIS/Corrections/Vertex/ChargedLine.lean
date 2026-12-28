@@ -200,6 +200,13 @@ lemma chargedLineSoftVirtualCorrection_def (α Q : ℝ) (p p' : Lorentz.Vector 3
         ⟪p', p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p' p') lam -
         2 * ⟪p, p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p p') lam) := (rfl)
 
+/-- The virtual correction is linear in the fine-structure constant. -/
+theorem chargedLineSoftVirtualCorrection_eq_mul (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) :
+    chargedLineSoftVirtualCorrection α Q p p' lam =
+      α * chargedLineSoftVirtualCorrection 1 Q p p' lam := by
+  rw [chargedLineSoftVirtualCorrection_def, chargedLineSoftVirtualCorrection_def]
+  ring
+
 /-- For legs of equal mass `m` and `Q2 = -(p - p')²` the virtual correction is the combination
 `-(2 m² + Q2) C(Q2) + 2 m² C(0)` of lepton vertex triangles `C`. At unit charge these are the
 infrared-singular terms of twice the renormalised Dirac correction `vertexDiracCorrection`. -/

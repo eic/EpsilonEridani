@@ -320,6 +320,14 @@ lemma eikonalSoftRealContraction_def (α : ℝ) (L : ι → ChargedLeg (Lorentz.
     eikonalSoftRealContraction α L M lam ω₀ =
       α / Real.pi * softRadialIntegral (eikonalAngularAverage L M) lam ω₀ := (rfl)
 
+/-- The soft-real correction is linear in the fine-structure constant. -/
+theorem eikonalSoftRealContraction_eq_mul (α : ℝ) (L : ι → ChargedLeg (Lorentz.Vector 3))
+    (M : κ → ChargedLeg (Lorentz.Vector 3)) (lam ω₀ : ℝ) :
+    eikonalSoftRealContraction α L M lam ω₀ =
+      α * eikonalSoftRealContraction 1 L M lam ω₀ := by
+  rw [eikonalSoftRealContraction_def, eikonalSoftRealContraction_def]
+  ring
+
 /-- Exchanging the charged-leg families preserves the mixed contribution. -/
 theorem eikonalSoftRealContraction_comm (α : ℝ) (L : ι → ChargedLeg (Lorentz.Vector 3))
     (M : κ → ChargedLeg (Lorentz.Vector 3)) (lam ω₀ : ℝ) :

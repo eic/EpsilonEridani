@@ -8,7 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Real.Sqrt
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Photon-mass regularised radial soft emission
@@ -160,29 +160,23 @@ theorem softRadialIntegral_eq_integral_energy (A : ℝ → ℝ) {lam ω₀ : ℝ
 /-- The same integral in the magnitude `k` of the photon momentum, at energy `E = √(λ² + k²)`. The
 photon speed is `k / E`, and `k² / E³` is the phase-space factor `k² / E` times the `1 / E²` of the
 squared eikonal current. -/
-theorem softRadialIntegral_eq_integral_momentum {A : ℝ → ℝ} (hA : ContinuousOn A (Icc 0 1))
-    {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
+theorem softRadialIntegral_eq_integral_momentum (A : ℝ → ℝ) {lam ω₀ : ℝ}
+    (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
     softRadialIntegral A lam ω₀ = ∫ k in 0..√(ω₀ ^ 2 - lam ^ 2),
       k ^ 2 * (A (k / √(lam ^ 2 + k ^ 2)) / √(lam ^ 2 + k ^ 2) ^ 3) := by
   let E : ℝ → ℝ := fun k => √(lam ^ 2 + k ^ 2)
   have hE (k : ℝ) : 0 < E k := Real.sqrt_pos.2 (by positivity)
   have hEsq (k : ℝ) : E k ^ 2 = lam ^ 2 + k ^ 2 := Real.sq_sqrt (by positivity)
   have hderiv (k : ℝ) : HasDerivAt (fun k => E k / lam) (k / (E k * lam)) k := by
-    have h := (((hasDerivAt_pow 2 k).const_add (lam ^ 2)).sqrt (by positivity)).div_const lam
-    convert h using 1
-    have := (hE k).ne'
-    simp only [E] at this ⊢
-    field_simp
-    ring
+    simpa only [E, add_comm, div_div] using
+      (Real.hasDerivAt_sqrt_sq_add (p := lam ^ 2) k (by positivity)).div_const lam
   -- Substitute the energy in units of the photon mass, `r = E / λ`.
-  have h := integral_comp_mul_deriv'' (a := 0) (b := √(ω₀ ^ 2 - lam ^ 2))
+  have h := integral_comp_mul_deriv_of_deriv_nonneg (a := 0) (b := √(ω₀ ^ 2 - lam ^ 2))
     (f := fun k => E k / lam) (f' := fun k => k / (E k * lam))
     (g := fun r => softRadialWeight A r / r)
-    (by fun_prop) (fun k _ => (hderiv k).hasDerivWithinAt)
-    (continuousOn_id.div (by fun_prop) fun k _ => (mul_pos (hE k) hlam).ne')
-    ((continuousOn_softRadialWeight_div hA).mono (by
-      rintro _ ⟨k, -, rfl⟩
-      exact (one_le_div hlam).2 (Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg k]))))
+    (by fun_prop) (fun k _ => hderiv k) fun k hk => by
+      rw [min_eq_left (Real.sqrt_nonneg _)] at hk
+      exact div_nonneg hk.1.le (mul_pos (hE k) hlam).le
   have h0 : E 0 / lam = 1 := by simp [E, Real.sqrt_sq hlam.le, hlam.ne']
   have h1 : E √(ω₀ ^ 2 - lam ^ 2) / lam = ω₀ / lam := by
     simp only [E]

@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Interference
 public import EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.RingTheory.PowerSeries.Exp
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import EpsilonEridani.Mathematics.Algebra.BigOperators.InvPartialSum
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Lebesgue.VolumeOfBallsExtensions
@@ -45,10 +46,11 @@ applies to each photon separately, not to their total energy.
 
 * `eikonalEmissionAmplitude_eq_prod`: factorisation of the amplitude.
 * `eikonalEmissionSquare_eq_prod`: factorisation of the polarisation-summed square.
-* `setIntegral_massShellMeasure_neg_eikonalCurrent_eikonalCurrent`: `eikonalSoftRealContraction` as
-  an integral over the invariant phase space of one photon.
+* `eikonalSoftRealContraction_eq_setIntegral_massShellMeasure`: `eikonalSoftRealContraction` as an
+  integral over the invariant phase space of one photon.
 * `softEmissionRate_eq_pow_div_factorial`: the emission of `n` photons is `Sⁿ / n!`.
 * `hasSum_softEmissionRate`: the sum over the number of photons is `exp S`.
+* `mk_softEmissionRate_eq_rescale_exp`: the same as an identity of power series in `α`.
 
 ## References
 
@@ -178,13 +180,16 @@ section OnePhoton
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] (L : ι → ChargedLeg (Lorentz.Vector 3))
   (M : κ → ChargedLeg (Lorentz.Vector 3))
 
-/-- The integrand of the one-photon phase-space integral in the spatial momentum. -/
-private lemma continuous_weight
+/-- The integrand of the one-photon phase-space integral in the spatial momentum `p`, with the
+eikonal contraction written through the photon velocity `p / E`. -/
+private def photonWeight (lam : ℝ) (p : EuclideanSpace ℝ (Fin 3)) : ℝ :=
+  (2 * onShellEnergy lam p)⁻¹ *
+    (eikonalAngularWeight L M ((onShellEnergy lam p)⁻¹ • p) / onShellEnergy lam p ^ 2)
+
+private lemma continuous_photonWeight
     (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
     (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
-    {lam : ℝ} (hlam : 0 < lam) :
-    Continuous fun p : EuclideanSpace ℝ (Fin 3) => (2 * onShellEnergy lam p)⁻¹ *
-      (eikonalAngularWeight L M ((onShellEnergy lam p)⁻¹ • p) / onShellEnergy lam p ^ 2) := by
+    {lam : ℝ} (hlam : 0 < lam) : Continuous (photonWeight L M lam) := by
   have hE (p : EuclideanSpace ℝ (Fin 3)) : onShellEnergy lam p ≠ 0 :=
     (onShellEnergy_pos_of_mass_ne_zero hlam.ne' p).ne'
   have hc : Continuous fun p : EuclideanSpace ℝ (Fin 3) => (onShellEnergy lam p)⁻¹ • p :=
@@ -194,79 +199,74 @@ private lemma continuous_weight
   exact (contDiffOn_eikonalAngularWeight L M hL hM 0).continuousOn.comp_continuous hc
     fun p => by simpa using norm_inv_onShellEnergy_smul_le_one lam p
 
-/-- The one-photon phase-space integral in the spatial momentum `p`, with the eikonal contraction
-written through the photon velocity `p / E`. -/
-private lemma setIntegral_massShellMeasure_eq {lam : ℝ} (hlam : 0 < lam) (ω₀ : ℝ) :
+/-- The one-photon phase-space integral in the spatial momentum. -/
+private lemma setIntegral_massShellMeasure_eq_photonWeight (lam ω₀ : ℝ) :
     ∫ ℓ in {ℓ : Lorentz.Vector 3 | ℓ.timeComponent ≤ ω₀},
       -⟪eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm L ℓ,
         eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm M ℓ⟫ₘ ∂massShellMeasure lam =
-    ∫ p in {p : EuclideanSpace ℝ (Fin 3) | onShellEnergy lam p ≤ ω₀},
-      (2 * onShellEnergy lam p)⁻¹ *
-        (eikonalAngularWeight L M ((onShellEnergy lam p)⁻¹ • p) / onShellEnergy lam p ^ 2) := by
-  have hc := continuous_onShellEnergy (d := 3) lam
-  have hs : MeasurableSet {p : EuclideanSpace ℝ (Fin 3) | onShellEnergy lam p ≤ ω₀} :=
-    (isClosed_le hc continuous_const).measurableSet
-  rw [massShellMeasure_def,
-    (isClosedEmbedding_onShellMomentum lam).measurableEmbedding.setIntegral_map]
-  simp only [preimage_ofPred_eq, timeComponent_onShellMomentum]
-  rw [oneBodyMeasure_def, setIntegral_withDensity_eq_setIntegral_toReal_smul (by fun_prop)
-    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top) _ hs]
-  refine setIntegral_congr_fun hs fun p _ => ?_
-  have hE := onShellEnergy_nonneg lam p
-  simp only [smul_eq_mul]
-  rw [ENNReal.toReal_ofReal (by positivity), onShellMomentum_eq_smul_ofTimeAndSpatial_one
-    (onShellEnergy_pos_of_mass_ne_zero hlam.ne' p).ne',
+    ∫ p in {p : EuclideanSpace ℝ (Fin 3) | onShellEnergy lam p ≤ ω₀}, photonWeight L M lam p := by
+  rw [setIntegral_massShellMeasure]
+  simp only [preimage_ofPred_eq, timeComponent_onShellMomentum, smul_eq_mul, photonWeight]
+  simp only [onShellMomentum_eq_smul_ofTimeAndSpatial_one,
     neg_minkowskiProduct_eikonalCurrent_eikonalCurrent_smul_eq_eikonalAngularWeight_div]
 
-/-- **The soft-real correction as a phase-space integral.** The contraction of two eikonal currents,
-integrated over the invariant phase space `d³ℓ / ((2π)³ 2E)` of a photon of mass `lam` and energy at
-most `ω₀` with the squared coupling `4πα`, is `eikonalSoftRealContraction`. The prefactor is
-`4πα / (2π)³ = α / (2π²)`. -/
-theorem setIntegral_massShellMeasure_neg_eikonalCurrent_eikonalCurrent (α : ℝ)
+/-- The angular integral at fixed magnitude `r` of the photon momentum. -/
+private lemma integral_sphere_photonWeight {lam r : ℝ} (hlam : 0 < lam) (hr : 0 ≤ r) :
+    ∫ u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+      photonWeight L M lam (r • (u : EuclideanSpace ℝ (Fin 3))) ∂volume.toSphere =
+      2 * Real.pi *
+        (eikonalAngularAverage L M (r / √(lam ^ 2 + r ^ 2)) / √(lam ^ 2 + r ^ 2) ^ 3) := by
+  have hE (u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+      onShellEnergy lam (r • (u : EuclideanSpace ℝ (Fin 3))) = √(lam ^ 2 + r ^ 2) := by
+    rw [onShellEnergy_def, norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hr]
+  have : √(lam ^ 2 + r ^ 2) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
+  simp only [photonWeight, hE, smul_smul]
+  rw [integral_const_mul, integral_div, eikonalAngularAverage_def, average_eq,
+    EuclideanSpace.volume_toSphere_real_univ_fin_three, smul_eq_mul, inv_mul_eq_div _ r]
+  field_simp
+  ring
+
+/-- **The soft-real correction as a phase-space integral.** The correction
+`eikonalSoftRealContraction` is the contraction of two eikonal currents, integrated over the
+invariant phase space `d³ℓ / ((2π)³ 2E)` of a photon of mass `lam` and energy at most `ω₀` with the
+squared coupling `4πα`. The prefactor is `4πα / (2π)³ = α / (2π²)`. -/
+theorem eikonalSoftRealContraction_eq_setIntegral_massShellMeasure (α : ℝ)
     (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
     (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
     {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
-    α / (2 * Real.pi ^ 2) * ∫ ℓ in {ℓ : Lorentz.Vector 3 | ℓ.timeComponent ≤ ω₀},
-      -⟪eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm L ℓ,
-        eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm M ℓ⟫ₘ ∂massShellMeasure lam =
-      eikonalSoftRealContraction α L M lam ω₀ := by
-  set G : EuclideanSpace ℝ (Fin 3) → ℝ := fun p => (2 * onShellEnergy lam p)⁻¹ *
-    (eikonalAngularWeight L M ((onShellEnergy lam p)⁻¹ • p) / onShellEnergy lam p ^ 2) with hG
+    eikonalSoftRealContraction α L M lam ω₀ =
+      α / (2 * Real.pi ^ 2) * ∫ ℓ in {ℓ : Lorentz.Vector 3 | ℓ.timeComponent ≤ ω₀},
+        -⟪eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm L ℓ,
+          eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm M ℓ⟫ₘ ∂massShellMeasure lam := by
   set R := √(ω₀ ^ 2 - lam ^ 2) with hR
   have hR0 : 0 ≤ R := Real.sqrt_nonneg _
   have hset : {p : EuclideanSpace ℝ (Fin 3) | onShellEnergy lam p ≤ ω₀} = closedBall 0 R := by
     ext p
-    rw [mem_ofPred_eq, mem_closedBall_zero_iff, onShellEnergy_def,
-      Real.sqrt_le_left (hlam.le.trans hcut), hR, Real.le_sqrt (norm_nonneg p) (by nlinarith),
-      le_sub_iff_add_le']
-  have hGi : IntegrableOn G (ball 0 R) :=
-    ((continuous_weight L M hL hM hlam).continuousOn.integrableOn_compact
+    rw [mem_ofPred_eq, mem_closedBall_zero_iff,
+      onShellEnergy_le_iff ((abs_of_pos hlam).trans_le hcut)]
+  have hint : IntegrableOn (photonWeight L M lam) (ball 0 R) :=
+    ((continuous_photonWeight L M hL hM hlam).continuousOn.integrableOn_compact
       (isCompact_closedBall _ _)).mono_set ball_subset_closedBall
-  -- The angular integral at fixed magnitude `r` of the photon momentum.
-  have hang {r : ℝ} (hr : 0 ≤ r) :
-      ∫ u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, G (r • (u : EuclideanSpace ℝ (Fin 3)))
-        ∂volume.toSphere = 2 * Real.pi *
+  calc
+    eikonalSoftRealContraction α L M lam ω₀ =
+        α / Real.pi * ∫ r in 0..R, r ^ 2 *
           (eikonalAngularAverage L M (r / √(lam ^ 2 + r ^ 2)) / √(lam ^ 2 + r ^ 2) ^ 3) := by
-    have hE (u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-        onShellEnergy lam (r • (u : EuclideanSpace ℝ (Fin 3))) = √(lam ^ 2 + r ^ 2) := by
-      rw [onShellEnergy_def, norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_of_nonneg hr]
-    have : √(lam ^ 2 + r ^ 2) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-    simp only [hG, hE, smul_smul]
-    rw [integral_const_mul, integral_div, eikonalAngularAverage_def, average_eq,
-      EuclideanSpace.volume_toSphere_real_univ_fin_three, smul_eq_mul, inv_mul_eq_div _ r]
-    field_simp
-    ring
-  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_eikonalAngularAverage L M hL hM
-  rw [setIntegral_massShellMeasure_eq L M hlam, hset,
-    setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball _ _),
-    TauCeti.setIntegral_ball_zero_eq_integral_Ioo hGi,
-    setIntegral_congr_fun measurableSet_Ioo fun r hr => by rw [hang hr.1.le, smul_eq_mul,
-      mul_left_comm], integral_const_mul, finrank_euclideanSpace_fin,
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hR0,
-    eikonalSoftRealContraction_def,
-    softRadialIntegral_eq_integral_momentum hK.continuousOn hlam hcut, ← hR]
-  simp only [Nat.reduceSub]
-  field_simp
+      rw [eikonalSoftRealContraction_def, softRadialIntegral_eq_integral_momentum _ hlam hcut]
+    _ = α / (2 * Real.pi ^ 2) * ∫ r in 0..R, r ^ 2 *
+          ∫ u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+            photonWeight L M lam (r • (u : EuclideanSpace ℝ (Fin 3))) ∂volume.toSphere := by
+      rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_congr fun r hr => ?_
+      rw [uIcc_of_le hR0] at hr
+      simp only [integral_sphere_photonWeight L M hlam hr.1]
+      field_simp
+    _ = α / (2 * Real.pi ^ 2) * ∫ p in ball 0 R, photonWeight L M lam p := by
+      rw [TauCeti.setIntegral_ball_zero_eq_integral_Ioo hint, finrank_euclideanSpace_fin,
+        intervalIntegral.integral_of_le hR0, integral_Ioc_eq_integral_Ioo]
+      simp only [Nat.reduceSub, smul_eq_mul]
+    _ = _ := by
+      rw [setIntegral_massShellMeasure_eq_photonWeight, hset,
+        setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball _ _)]
 
 end OnePhoton
 
@@ -311,10 +311,8 @@ theorem softEmissionRate_eq_pow_div_factorial (α : ℝ) (L : ι → ChargedLeg 
   have hpos (i : ι) {v : Lorentz.Vector 3} (hv : ⟪v, v⟫ₘ = lam ^ 2 ∧ 0 ≤ v.timeComponent) :
       0 < ⟪(L i).momentum, v⟫ₘ := by
     obtain ⟨p, rfl⟩ := exists_onShellMomentum_eq_iff.2 hv
-    have hE := onShellEnergy_pos_of_mass_ne_zero hlam.ne' p
-    rw [onShellMomentum_eq_smul_ofTimeAndSpatial_one hE.ne', map_smul, smul_eq_mul]
-    exact mul_pos hE (minkowskiProduct_ofTimeAndSpatial_one_pos (hL i)
-      (norm_inv_onShellEnergy_smul_le_one lam p))
+    exact minkowskiProduct_onShellMomentum_pos (hL i)
+      (onShellEnergy_pos_of_mass_ne_zero hlam.ne' p)
   have hae : ∀ᵐ ℓ : Fin n → Lorentz.Vector 3 ∂(Measure.pi fun _ => massShellMeasure lam),
       ∀ k, ⟪ℓ k, ℓ k⟫ₘ = lam ^ 2 ∧ 0 ≤ (ℓ k).timeComponent :=
     ae_all_iff.2 fun k => (Measure.quasiMeasurePreserving_eval
@@ -326,7 +324,7 @@ theorem softEmissionRate_eq_pow_div_factorial (α : ℝ) (L : ι → ChargedLeg 
     Measure.restrict_pi_pi, integral_fintype_prod_eq_pow (fun v : Lorentz.Vector 3 =>
       -⟪eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm L v,
         eikonalCurrent (minkowskiProduct (d := 3)).toBilinForm L v⟫ₘ), Fintype.card_fin,
-    ← setIntegral_massShellMeasure_neg_eikonalCurrent_eikonalCurrent L L α hL hL hlam hcut]
+    eikonalSoftRealContraction_eq_setIntegral_massShellMeasure L L α hL hL hlam hcut]
   ring
 
 /-- **Exponentiation of real soft emission.** The rates for any number of photons sum to the
@@ -339,6 +337,19 @@ theorem hasSum_softEmissionRate (α : ℝ) (L : ι → ChargedLeg (Lorentz.Vecto
   simp only [softEmissionRate_eq_pow_div_factorial α L hL _ hlam hcut]
   rw [Real.exp_eq_exp_ℝ]
   exact NormedSpace.expSeries_div_hasSum_exp _
+
+open PowerSeries in
+/-- Exponentiation of real soft emission order by order in the fine-structure constant, as an
+identity of formal power series in `α`. The rate for `n` photons is homogeneous of degree `n`
+(`softEmissionRate_eq_pow_mul`), so its coefficient is the value at `α = 1`. -/
+theorem mk_softEmissionRate_eq_rescale_exp (L : ι → ChargedLeg (Lorentz.Vector 3))
+    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
+    {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
+    PowerSeries.mk (fun n => softEmissionRate 1 L n lam ω₀) =
+      rescale (eikonalSoftRealContraction 1 L L lam ω₀) (PowerSeries.exp ℝ) := by
+  ext n
+  rw [coeff_mk, coeff_rescale, coeff_exp, softEmissionRate_eq_pow_div_factorial 1 L hL n hlam hcut]
+  simp [div_eq_mul_inv]
 
 /-- For a process that conserves charge the emission rates are nonnegative. -/
 theorem softEmissionRate_nonneg {α : ℝ} (hα : 0 ≤ α) (L : ι → ChargedLeg (Lorentz.Vector 3))

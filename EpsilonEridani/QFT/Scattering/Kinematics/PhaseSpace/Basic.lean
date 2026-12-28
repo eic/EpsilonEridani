@@ -49,7 +49,8 @@ not preserve `d^d p`, but its Jacobian `E(Λp) / E(p)` is cancelled exactly by t
 * `massShellMeasure m` transports the chart measure to the space of four-momenta using
   `onShellMomentum m`. It is concentrated on the nonnegative-energy mass shell, and
   `measurePreserving_smul_massShellMeasure_of_isOrthochronous` gives its orthochronous Lorentz
-  invariance directly on four-vectors.
+  invariance directly on four-vectors. `lintegral_massShellMeasure` and
+  `integral_massShellMeasure` reduce integrals against it to the spatial momentum.
 
 ## References
 
@@ -104,6 +105,23 @@ theorem lintegral_oneBodyMeasure (m : ℝ) (f : EuclideanSpace ℝ (Fin d) → �
     ∫⁻ p, f p ∂oneBodyMeasure m = ∫⁻ p, ENNReal.ofReal (2 * onShellEnergy m p)⁻¹ * f p :=
   lintegral_withDensity_eq_lintegral_mul_non_measurable _ (measurable_density m)
     (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top) f
+
+/-- The Bochner integral over a set against `oneBodyMeasure m` is the integral against Lebesgue
+measure with the weight `1 / (2E)`. -/
+theorem setIntegral_oneBodyMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (m : ℝ)
+    (f : EuclideanSpace ℝ (Fin d) → F) (s : Set (EuclideanSpace ℝ (Fin d))) :
+    ∫ p in s, f p ∂oneBodyMeasure m = ∫ p in s, (2 * onShellEnergy m p)⁻¹ • f p := by
+  rw [oneBodyMeasure_def, setIntegral_withDensity_eq_setIntegral_toReal_smul' s
+    (measurable_density m) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal
+    (inv_nonneg.2 (mul_nonneg zero_le_two (onShellEnergy_nonneg m _)))]
+
+/-- The Bochner integral against `oneBodyMeasure m` is the integral against Lebesgue measure with
+the weight `1 / (2E)`. -/
+theorem integral_oneBodyMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (m : ℝ)
+    (f : EuclideanSpace ℝ (Fin d) → F) :
+    ∫ p, f p ∂oneBodyMeasure m = ∫ p, (2 * onShellEnergy m p)⁻¹ • f p := by
+  simpa only [setIntegral_univ] using setIntegral_oneBodyMeasure m f Set.univ
 
 /-! ### Boosts along a coordinate axis -/
 
@@ -398,6 +416,25 @@ theorem lintegral_massShellMeasure (m : ℝ) (f : Lorentz.Vector d → ℝ≥0�
       ∫⁻ p, ENNReal.ofReal (2 * onShellEnergy m p)⁻¹ * f (onShellMomentum m p) := by
   rw [massShellMeasure_def, (isClosedEmbedding_onShellMomentum m).measurableEmbedding.lintegral_map,
     lintegral_oneBodyMeasure]
+
+/-- Bochner integrals over a set of four-momenta reduce to weighted integrals in spatial
+coordinates. -/
+theorem setIntegral_massShellMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (m : ℝ)
+    (f : Lorentz.Vector d → F) (s : Set (Lorentz.Vector d)) :
+    ∫ v in s, f v ∂massShellMeasure m =
+      ∫ p in onShellMomentum m ⁻¹' s, (2 * onShellEnergy m p)⁻¹ • f (onShellMomentum m p) := by
+  rw [massShellMeasure_def,
+    (isClosedEmbedding_onShellMomentum m).measurableEmbedding.setIntegral_map,
+    setIntegral_oneBodyMeasure]
+
+/-- Bochner integrals on four-momenta reduce to weighted integrals in spatial coordinates. -/
+@[simp]
+theorem integral_massShellMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (m : ℝ)
+    (f : Lorentz.Vector d → F) :
+    ∫ v, f v ∂massShellMeasure m =
+      ∫ p, (2 * onShellEnergy m p)⁻¹ • f (onShellMomentum m p) := by
+  simpa only [setIntegral_univ, Set.preimage_univ] using
+    setIntegral_massShellMeasure m f Set.univ
 
 /-- Projecting the mass-shell measure to spatial momenta recovers the original chart measure. -/
 @[simp]

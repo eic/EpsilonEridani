@@ -14,7 +14,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 /-!
 # Inverse partial sums over all orderings
 
-For finitely many elements `a k` of a field, list the indices in some order and multiply the
+For finitely many elements `a k` of a semifield, list the indices in some order and multiply the
 inverses of the partial sums, each running from one index to the end of the list. Summed over all
 orderings the products collapse to the product of the inverses: for two elements,
 
@@ -41,7 +41,7 @@ namespace EpsilonEridani
 open Finset Equiv
 
 /-- The identity for the permutations of `Fin n`. -/
-private theorem sum_perm_prod_inv_sum_Ici {K : Type*} [Field K] {n : ℕ} (a : Fin n → K)
+private theorem sum_perm_prod_inv_sum_Ici {K : Type*} [Semifield K] {n : ℕ} (a : Fin n → K)
     (ha : ∀ s : Finset (Fin n), s.Nonempty → ∑ i ∈ s, a i ≠ 0) :
     ∑ σ : Perm (Fin n), ∏ k, (∑ j ∈ Ici k, a (σ j))⁻¹ = ∏ i, (a i)⁻¹ := by
   induction n with
@@ -76,16 +76,16 @@ private theorem sum_perm_prod_inv_sum_Ici {K : Type*} [Field K] {n : ℕ} (a : F
 /-- **The eikonal identity.** If no nonempty partial sum of `a` vanishes, then the products of the
 inverses of the partial sums `∑ j with e k ≤ e j, a j`, summed over all orderings `e` of the
 indices, give the product of the inverses of the `a k`. -/
-theorem sum_equiv_fin_prod_inv_sum {K α : Type*} [Field K] [Fintype α] [DecidableEq α] (a : α → K)
-    (ha : ∀ s : Finset α, s.Nonempty → ∑ i ∈ s, a i ≠ 0) :
+theorem sum_equiv_fin_prod_inv_sum {K α : Type*} [Semifield K] [Fintype α] [DecidableEq α]
+    (a : α → K) (ha : ∀ s : Finset α, s.Nonempty → ∑ i ∈ s, a i ≠ 0) :
     ∑ e : α ≃ Fin (Fintype.card α), ∏ k, (∑ j with e k ≤ e j, a j)⁻¹ = ∏ k, (a k)⁻¹ := by
   let e₀ := Fintype.equivFin α
   have h := sum_perm_prod_inv_sum_Ici (fun i => a (e₀.symm i)) fun s hs => by
     simpa using ha (s.map e₀.symm.toEmbedding) hs.map
   rw [e₀.symm.prod_comp fun k => (a k)⁻¹] at h
   rw [← h]
-  refine Fintype.sum_equiv ⟨fun e => e.symm.trans e₀, fun σ => (σ.trans e₀.symm).symm,
-    fun e => by ext; simp, fun σ => by ext; simp⟩ _ _ fun e => ?_
+  refine Fintype.sum_equiv ((Equiv.symmEquiv α _).trans ((Equiv.refl _).equivCongr e₀)) _ _
+    fun e => ?_
   rw [← e.symm.prod_comp]
   refine prod_congr rfl fun k _ => congrArg _ ?_
   rw [sum_filter, ← e.symm.sum_comp, ← sum_filter]

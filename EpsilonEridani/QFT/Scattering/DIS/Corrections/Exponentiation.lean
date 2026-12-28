@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.MultiPhoton
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.ChargedLine
-public import Mathlib.RingTheory.PowerSeries.Exp
 
 /-!
 # Exponentiation of soft photons for a charged line
@@ -16,9 +15,15 @@ A particle of charge `Q` scatters from momentum `p` to `p'`. The virtual soft co
 the soft-real correction `S` of this charged line each contain the logarithm of the photon mass `λ`,
 and the logarithms cancel in `V + S`. This file sums the emission of any number of real photons,
 each with energy below `ω₀`. The rate for `n` photons is `Sⁿ / n!`, so together with the exponential
-`exp V` of the virtual correction the sum is the Yennie–Frautschi–Suura factor `exp (V + S)`. Here
-`V` and `S` are `2α` times the virtual and the real infrared function of Yennie, Frautschi and
-Suura.
+`exp V` of the virtual correction the sum is a factor `exp (V + S)` of the form found by Yennie,
+Frautschi and Suura.
+
+The real part `S` is `2α` times their real infrared function. The virtual part `V` is not `2α` times
+their virtual infrared function `B`: `V` takes the numerators of the leg propagators at zero photon
+momentum, while `B` keeps the photon momentum in them. The two have the same logarithm of the photon
+mass and differ by an infrared-finite function of the momenta. The infrared-finite residual that
+multiplies the factor must therefore be defined relative to this `V`, and it is not the residual of
+Yennie, Frautschi and Suura.
 
 The infrared cancellation at first order then gives the cancellation to all orders: the factor has a
 finite positive limit as `λ → 0`, which depends on the cutoff as a power of `ω₀`. The rate for any
@@ -38,6 +43,7 @@ exponentiate is part of the definition of `yfsFactor` and is not derived here.
 
 * `hasSum_exp_mul_softEmissionRate`: the sum over the number of real photons.
 * `rescale_exp_mul_mk_softEmissionRate`: the same as an identity of power series in `α`.
+* `hasSum_pow_mul_coeff_yfsFactor`: that power series sums to `yfsFactor`.
 * `tendsto_yfsFactor`: the photon mass can be removed.
 * `tendsto_exp_mul_softEmissionRate_nhdsGT_zero`: the rate for a fixed number of photons vanishes.
 
@@ -57,9 +63,12 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Corrections
 open DIS.Kinematics Lorentz.Vector Set Filter
 open scoped Topology Lorentz.Vector Nat
 
-/-- The Yennie–Frautschi–Suura factor of a charged line `p → p'` of charge `Q`: the exponential of
-the first-order virtual correction plus the first-order soft-real correction, for a photon mass
-`lam` and real photons of energy at most `ω₀`. -/
+/-- The exponentiated soft factor of a charged line `p → p'` of charge `Q`, for a photon mass `lam`
+and real photons of energy at most `ω₀`. It is the exponential of the first-order virtual correction
+with numerators at zero photon momentum (`chargedLineSoftVirtualCorrection`) plus the first-order
+soft-real correction. This is the form of Yennie, Frautschi and Suura. Their virtual infrared
+function keeps the photon momentum in the numerators, so their factor differs from this one by an
+infrared-finite function of the momenta. -/
 def yfsFactor (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) : ℝ :=
   Real.exp (chargedLineSoftVirtualCorrection α Q p p' lam +
     eikonalSoftRealContraction α (chargedLine p p' Q) (chargedLine p p' Q) lam ω₀)
@@ -72,10 +81,30 @@ lemma yfsFactor_pos (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) :
     0 < yfsFactor α Q p p' lam ω₀ :=
   Real.exp_pos _
 
+/-- The dependence of the exponentiated soft factor on the fine-structure constant: the exponent is
+`α` times its value at `α = 1`. -/
+theorem yfsFactor_eq_exp_mul (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) :
+    yfsFactor α Q p p' lam ω₀ = Real.exp (α * (chargedLineSoftVirtualCorrection 1 Q p p' lam +
+      eikonalSoftRealContraction 1 (chargedLine p p' Q) (chargedLine p p' Q) lam ω₀)) := by
+  rw [yfsFactor_def, chargedLineSoftVirtualCorrection_eq_mul, eikonalSoftRealContraction_eq_mul,
+    mul_add]
+
+open PowerSeries in
+/-- The expansion of the exponentiated soft factor in the fine-structure constant. The coefficients
+are those of the power series in `rescale_exp_mul_mk_softEmissionRate`. -/
+theorem hasSum_pow_mul_coeff_yfsFactor (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) :
+    HasSum (fun n => α ^ n * coeff n (rescale (chargedLineSoftVirtualCorrection 1 Q p p' lam +
+      eikonalSoftRealContraction 1 (chargedLine p p' Q) (chargedLine p p' Q) lam ω₀)
+        (PowerSeries.exp ℝ))) (yfsFactor α Q p p' lam ω₀) := by
+  rw [yfsFactor_eq_exp_mul, Real.exp_eq_exp_ℝ]
+  refine (NormedSpace.expSeries_div_hasSum_exp _).congr_fun fun n => ?_
+  simp [mul_pow, div_eq_mul_inv, mul_assoc]
+
 variable {p p' : Lorentz.Vector 3}
 
 /-- **Exponentiation of soft emission.** The rates for the emission of `n` real soft photons, each
-multiplied by the exponentiated virtual correction, sum to the Yennie–Frautschi–Suura factor. -/
+multiplied by the exponentiated virtual correction, sum to the exponentiated soft factor. The
+virtual correction has its numerators at zero photon momentum, as described at `yfsFactor`. -/
 theorem hasSum_exp_mul_softEmissionRate (α Q : ℝ)
     (hp : ‖p.spatialPart‖ < p.timeComponent) (hp' : ‖p'.spatialPart‖ < p'.timeComponent)
     {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
@@ -87,9 +116,11 @@ theorem hasSum_exp_mul_softEmissionRate (α Q : ℝ)
 
 open PowerSeries in
 /-- Exponentiation order by order in the fine-structure constant, as an identity of formal power
-series in `α`. The virtual correction and the soft-real correction are linear in `α`, and the rate
-for `n` photons is homogeneous of degree `n` (`softEmissionRate_eq_pow_mul`), so the coefficients
-are the values at `α = 1`. -/
+series in `α`. The virtual and the soft-real correction are linear in `α`
+(`chargedLineSoftVirtualCorrection_eq_mul`, `eikonalSoftRealContraction_eq_mul`), and the rate for
+`n` photons is homogeneous of degree `n` (`softEmissionRate_eq_pow_mul`), so the coefficients are
+the values at `α = 1`. The right-hand side sums to `yfsFactor` at every value of `α`
+(`hasSum_pow_mul_coeff_yfsFactor`). -/
 theorem rescale_exp_mul_mk_softEmissionRate (Q : ℝ)
     (hp : ‖p.spatialPart‖ < p.timeComponent) (hp' : ‖p'.spatialPart‖ < p'.timeComponent)
     {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
@@ -99,12 +130,8 @@ theorem rescale_exp_mul_mk_softEmissionRate (Q : ℝ)
       rescale (chargedLineSoftVirtualCorrection 1 Q p p' lam +
         eikonalSoftRealContraction 1 L L lam ω₀) (PowerSeries.exp ℝ) := by
   intro L
-  rw [← exp_mul_exp_eq_exp_add]
-  congr 1
-  ext n
-  rw [coeff_mk, coeff_rescale, coeff_exp, softEmissionRate_eq_pow_div_factorial 1 _
-    (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q) _ hlam hcut]
-  simp [L, div_eq_mul_inv]
+  rw [mk_softEmissionRate_eq_rescale_exp L
+    (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q) hlam hcut, exp_mul_exp_eq_exp_add]
 
 /-- **Infrared finiteness to all orders.** For future timelike momenta the exponentiated soft factor
 has a finite, nonzero limit as the photon mass is removed. It depends on the cutoff as `ω₀ ^ β`,
