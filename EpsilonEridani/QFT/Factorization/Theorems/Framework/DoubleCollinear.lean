@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.DIS.SIDIS.Functional
-public import EpsilonEridani.QFT.Factorization.Theorems.Framework.PowerSuppressed
+public import EpsilonEridani.QFT.Factorization.Theorems.Framework.AllOrders
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
@@ -23,7 +23,9 @@ fractions. `doubleOrderConvolution` is this sum, and `DoubleFactorizesToAllOrder
 gives an independently specified perturbative observable, at each order and at fixed momentum
 fractions in `(0,1)`, up to a remainder suppressed by a power of a hadronic scale over the hard
 scale. It is the counterpart for two collinear directions of `orderConvolution` and
-`FactorizesToAllOrders`. As there, the densities, the fragmentation functions and the coefficient
+`FactorizesToAllOrders`, and like the latter an instance of `ApproximatesToAllOrders`, whose
+monotonicity in the power, independence of the scale, composition and large-`Q` limit apply to it
+directly. As there, the densities, the fragmentation functions and the coefficient
 functionals are inputs of the statement, their dependence on `Q` is through any prescribed choice
 of factorisation and renormalisation scales, and no convergence of the perturbative series is
 asserted.
@@ -234,23 +236,24 @@ perturbative observable at momentum fractions `x` and `z` and hard scale `Q`. Th
 suppressed at the hadronic scale `Λ` with power `p`, pointwise in the order and the momentum
 fractions. The coefficient functionals, densities and fragmentation functions are specified
 inputs. -/
-def DoubleFactorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ → ℝ)
+abbrev DoubleFactorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ → ℝ)
     (C : ℕ → Flavor → Flavor → ℝ → BivariateCoefficientFunctional)
     (f D : ℕ → Flavor → ℝ → ℝ → ℝ) (Λ p : ℝ) : Prop :=
-  ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ z ∈ Ioo (0 : ℝ) 1,
-    PowerSuppressed (fun Q => F n x z Q - doubleOrderConvolution C f D n x z Q) Λ p
+  ApproximatesToAllOrders (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) (fun n a => F n a.1 a.2)
+    (fun n a => doubleOrderConvolution C f D n a.1 a.2) Λ p
 
 variable {F G : ℕ → ℝ → ℝ → ℝ → ℝ}
   {C C' : ℕ → Flavor → Flavor → ℝ → BivariateCoefficientFunctional}
-  {f D : ℕ → Flavor → ℝ → ℝ → ℝ} {Λ Λ' p q : ℝ}
+  {f D : ℕ → Flavor → ℝ → ℝ → ℝ} {Λ p : ℝ}
 
 /-- Characterisation by the power-suppressed difference at each order and all momentum
 fractions in `(0,1)`. -/
 theorem doubleFactorizesToAllOrders_iff :
     DoubleFactorizesToAllOrders F C f D Λ p ↔
       ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ z ∈ Ioo (0 : ℝ) 1,
-        PowerSuppressed (fun Q => F n x z Q - doubleOrderConvolution C f D n x z Q) Λ p :=
-  Iff.rfl
+        PowerSuppressed (fun Q => F n x z Q - doubleOrderConvolution C f D n x z Q) Λ p := by
+  simp only [approximatesToAllOrders_iff, Prod.forall, mem_prod, and_imp]
+  exact forall_congr' fun n => forall_congr' fun x => forall_comm
 
 /-- Exchanging the density and the fragmentation function, the two momentum fractions of the
 observable, and the two variables and flavours of the coefficient functionals preserves the
@@ -262,79 +265,36 @@ theorem doubleFactorizesToAllOrders_transpose_iff :
   simp only [doubleFactorizesToAllOrders_iff, doubleOrderConvolution_transpose]
   exact forall_congr' fun n => ⟨fun h x hx z hz => h z hz x hx, fun h z hz x hx => h x hx z hz⟩
 
-/-- For a positive hadronic scale, the factorisation statement does not depend on its value. -/
-theorem doubleFactorizesToAllOrders_scale_iff (hΛ : 0 < Λ) (hΛ' : 0 < Λ') :
-    DoubleFactorizesToAllOrders F C f D Λ p ↔ DoubleFactorizesToAllOrders F C f D Λ' p := by
-  simp only [doubleFactorizesToAllOrders_iff, powerSuppressed_scale_iff hΛ hΛ']
-
 namespace DoubleFactorizesToAllOrders
-
-/-- Exact agreement with the order-by-order formula implies factorisation with any remainder
-power. -/
-theorem of_eq (h : ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ z ∈ Ioo (0 : ℝ) 1, ∀ Q,
-      F n x z Q = doubleOrderConvolution C f D n x z Q) :
-    DoubleFactorizesToAllOrders F C f D Λ p := by
-  refine doubleFactorizesToAllOrders_iff.mpr fun n x hx z hz => ?_
-  simpa only [h n x hx z hz, sub_self, Pi.zero_def] using
-    (powerSuppressed_zero (E := ℝ) (Λ := Λ) (p := p))
-
-/-- For a positive hadronic scale, factorisation at a given accuracy implies factorisation at
-every lower power. -/
-theorem mono_power (h : DoubleFactorizesToAllOrders F C f D Λ p) (hΛ : 0 < Λ) (hq : q ≤ p) :
-    DoubleFactorizesToAllOrders F C f D Λ q :=
-  doubleFactorizesToAllOrders_iff.mpr fun n x hx z hz =>
-    (doubleFactorizesToAllOrders_iff.mp h n x hx z hz).mono_power hΛ hq
 
 /-- The zero observable factorises with the zero coefficient series. -/
 @[simp]
 theorem zero : DoubleFactorizesToAllOrders 0 0 f D Λ p :=
-  of_eq fun _ _ _ _ _ _ => by simp
+  ApproximatesToAllOrders.of_eq fun _ _ _ _ => by simp
 
 /-- Adding two observables factorised with the same densities and fragmentation functions adds
 their coefficient series. -/
 theorem add (hF : DoubleFactorizesToAllOrders F C f D Λ p)
     (hG : DoubleFactorizesToAllOrders G C' f D Λ p) :
-    DoubleFactorizesToAllOrders (F + G) (C + C') f D Λ p := by
-  refine doubleFactorizesToAllOrders_iff.mpr fun n x hx z hz => ?_
-  simpa only [Pi.add_apply, doubleOrderConvolution_add_left, add_sub_add_comm] using
-    (doubleFactorizesToAllOrders_iff.mp hF n x hx z hz).fun_add
-      (doubleFactorizesToAllOrders_iff.mp hG n x hx z hz)
+    DoubleFactorizesToAllOrders (F + G) (C + C') f D Λ p :=
+  (ApproximatesToAllOrders.add hF hG).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-- Scaling a factorised observable scales its coefficient series. -/
 theorem smul (h : DoubleFactorizesToAllOrders F C f D Λ p) (a : ℝ) :
-    DoubleFactorizesToAllOrders (a • F) (a • C) f D Λ p := by
-  refine doubleFactorizesToAllOrders_iff.mpr fun n x hx z hz => ?_
-  simpa only [Pi.smul_apply, doubleOrderConvolution_smul_left, smul_eq_mul, mul_sub] using
-    (doubleFactorizesToAllOrders_iff.mp h n x hx z hz).fun_const_smul a
+    DoubleFactorizesToAllOrders (a • F) (a • C) f D Λ p :=
+  (ApproximatesToAllOrders.smul h a).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-- Negating a factorised observable negates its coefficient series. -/
 theorem neg (h : DoubleFactorizesToAllOrders F C f D Λ p) :
-    DoubleFactorizesToAllOrders (-F) (-C) f D Λ p := by
-  simpa only [neg_one_smul] using h.smul (-1)
+    DoubleFactorizesToAllOrders (-F) (-C) f D Λ p :=
+  (ApproximatesToAllOrders.neg h).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-- Subtracting two observables factorised with the same densities and fragmentation functions
 subtracts their coefficient series. -/
 theorem sub (hF : DoubleFactorizesToAllOrders F C f D Λ p)
     (hG : DoubleFactorizesToAllOrders G C' f D Λ p) :
-    DoubleFactorizesToAllOrders (F - G) (C - C') f D Λ p := by
-  simpa only [sub_eq_add_neg] using hF.add hG.neg
-
-/-- Adding to the observable a correction suppressed by the same power preserves the
-factorisation statement. -/
-theorem of_sub (h : DoubleFactorizesToAllOrders F C f D Λ p)
-    (hGF : ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ z ∈ Ioo (0 : ℝ) 1,
-      PowerSuppressed (fun Q => G n x z Q - F n x z Q) Λ p) :
-    DoubleFactorizesToAllOrders G C f D Λ p := by
-  refine doubleFactorizesToAllOrders_iff.mpr fun n x hx z hz => ?_
-  simpa only [sub_add_sub_cancel] using
-    (hGF n x hx z hz).fun_add (doubleFactorizesToAllOrders_iff.mp h n x hx z hz)
-
-/-- At positive hadronic scale and remainder power, the difference at every fixed order and
-momentum fractions in `(0,1)` tends to zero as the hard scale grows. -/
-theorem tendsto_sub_zero (h : DoubleFactorizesToAllOrders F C f D Λ p) (hΛ : 0 < Λ) (hp : 0 < p)
-    (n : ℕ) {x z : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hz : z ∈ Ioo (0 : ℝ) 1) :
-    Tendsto (fun Q => F n x z Q - doubleOrderConvolution C f D n x z Q) atTop (𝓝 0) :=
-  (doubleFactorizesToAllOrders_iff.mp h n x hx z hz).tendsto_zero hΛ hp
+    DoubleFactorizesToAllOrders (F - G) (C - C') f D Λ p :=
+  (ApproximatesToAllOrders.sub hF hG).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-! ## What the Born term can describe -/
 
@@ -360,7 +320,7 @@ theorem det_eq_zero [DecidableEq Flavor] {ι : Type*} [Fintype ι] [DecidableEq 
   -- It has the same limit as the observable, and its determinant vanishes for every `Q`.
   have hlim : Tendsto (fun Q => X Q * Z Q) atTop (𝓝 M) := by
     refine tendsto_pi_nhds.mpr fun a => tendsto_pi_nhds.mpr fun b => ?_
-    simpa [hS] using (hM a b).sub (h.tendsto_sub_zero hΛ hp 0 (hx a) (hz b))
+    simpa [hS] using (hM a b).sub (h.tendsto_sub_zero hΛ hp 0 (a := (x a, z b)) ⟨hx a, hz b⟩)
   have hdet := (continuous_id.matrix_det.tendsto M).comp hlim
   simp only [Function.comp_def, id_eq, Matrix.det_mul_eq_zero_of_card_lt _ _ hι] at hdet
   exact (tendsto_nhds_unique tendsto_const_nhds hdet).symm

@@ -39,6 +39,8 @@ two-variable counterpart of `CoefficientFunctional`.
   functional is the product of the two single convolutions.
 * `BivariateCoefficientFunctional.doubleConvolve_prod_deltaAtOne`: the Born term multiplies the two
   densities at the same momentum fractions.
+  `BivariateCoefficientFunctional.doubleConvolve_prod_deltaAtOne_ofRegular` and
+  `BivariateCoefficientFunctional.doubleConvolve_prod_ofRegular_deltaAtOne` are the mixed terms.
 * `BivariateCoefficientFunctional.doubleConvolve_ofRegular_eq_doubleMellinConv`: for a function,
   the double convolution is the double Mellin convolution `Convolution.doubleMellinConv`.
 * `BivariateCoefficientFunctional.doubleConvolve_transpose`: exchanging the two densities
@@ -95,14 +97,79 @@ theorem add_prod (A A' B : CoefficientFunctional) : prod (A + A') B = prod A B +
 theorem smul_prod (a : ℝ) (A B : CoefficientFunctional) : prod (a • A) B = a • prod A B :=
   (rfl)
 
+/-- The product with the zero functional on the left vanishes. -/
+@[simp]
+theorem zero_prod (B : CoefficientFunctional) : prod 0 B = 0 :=
+  (rfl)
+
+/-- The product commutes with negation of its left factor. -/
+@[simp]
+theorem neg_prod (A B : CoefficientFunctional) : prod (-A) B = -prod A B :=
+  (rfl)
+
+/-- The product is subtractive in its left factor, for arbitrary functionals. -/
+@[simp]
+theorem sub_prod (A A' B : CoefficientFunctional) : prod (A - A') B = prod A B - prod A' B :=
+  (rfl)
+
 /-- The functional given by integration against a function `K (y, w)` on the unit square. -/
 def ofRegular (K : ℝ → ℝ → ℝ) : BivariateCoefficientFunctional :=
   fun φ => ∫ y in Icc (0 : ℝ) 1, ∫ w in Icc (0 : ℝ) 1, K y w * φ y w
 
 /-- Defining equation of `ofRegular`. -/
+@[simp]
 theorem ofRegular_apply (K φ : ℝ → ℝ → ℝ) :
     ofRegular K φ = ∫ y in Icc (0 : ℝ) 1, ∫ w in Icc (0 : ℝ) 1, K y w * φ y w :=
   (rfl)
+
+/-- When the integrand is integrable on the unit square, the functional of a function is the
+integral over the square. -/
+theorem ofRegular_apply_eq_setIntegral_prod {K φ : ℝ → ℝ → ℝ}
+    (h : IntegrableOn (fun a : ℝ × ℝ => K a.1 a.2 * φ a.1 a.2) (Icc 0 1 ×ˢ Icc 0 1)) :
+    ofRegular K φ = ∫ a in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, K a.1 a.2 * φ a.1 a.2 := by
+  rw [Measure.volume_eq_prod] at h ⊢
+  rw [setIntegral_prod _ h, ofRegular_apply]
+
+/-- The functional of a function is homogeneous on arbitrary test functions. -/
+theorem ofRegular_apply_smul (K : ℝ → ℝ → ℝ) (c : ℝ) (φ : ℝ → ℝ → ℝ) :
+    ofRegular K (c • φ) = c * ofRegular K φ := by
+  simp only [ofRegular_apply, Pi.smul_apply, smul_eq_mul, mul_left_comm (K _ _) c,
+    integral_const_mul]
+
+/-- The zero function gives the zero functional. -/
+@[simp]
+theorem ofRegular_zero : ofRegular 0 = 0 := by
+  ext φ
+  simp
+
+/-- `ofRegular` is homogeneous in the function, with no integrability hypothesis. -/
+@[simp]
+theorem ofRegular_smul (c : ℝ) (K : ℝ → ℝ → ℝ) : ofRegular (c • K) = c • ofRegular K := by
+  ext φ
+  simp only [ofRegular_apply, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+
+/-- `ofRegular` is additive in the function, on a test function `φ` against which both functions
+are integrable on the unit square. -/
+theorem ofRegular_add_apply {K L φ : ℝ → ℝ → ℝ}
+    (hK : IntegrableOn (fun a : ℝ × ℝ => K a.1 a.2 * φ a.1 a.2) (Icc 0 1 ×ˢ Icc 0 1))
+    (hL : IntegrableOn (fun a : ℝ × ℝ => L a.1 a.2 * φ a.1 a.2) (Icc 0 1 ×ˢ Icc 0 1)) :
+    ofRegular (K + L) φ = ofRegular K φ + ofRegular L φ := by
+  have hKL := hK.add hL
+  simp only [Pi.add_def, ← add_mul] at hKL
+  rw [ofRegular_apply_eq_setIntegral_prod hK, ofRegular_apply_eq_setIntegral_prod hL,
+    ofRegular_apply_eq_setIntegral_prod (by simpa only [Pi.add_apply] using hKL),
+    ← integral_add hK hL]
+  simp only [Pi.add_apply, add_mul]
+
+/-- The functional of a function `K` is additive on test functions `φ`, `ψ` against which `K` is
+integrable on the unit square. -/
+theorem ofRegular_apply_add {K φ ψ : ℝ → ℝ → ℝ}
+    (hφ : IntegrableOn (fun a : ℝ × ℝ => K a.1 a.2 * φ a.1 a.2) (Icc 0 1 ×ˢ Icc 0 1))
+    (hψ : IntegrableOn (fun a : ℝ × ℝ => K a.1 a.2 * ψ a.1 a.2) (Icc 0 1 ×ˢ Icc 0 1)) :
+    ofRegular K (φ + ψ) = ofRegular K φ + ofRegular K ψ := by
+  have h (K φ : ℝ → ℝ → ℝ) : ofRegular K φ = ofRegular φ K := by
+    simp only [ofRegular_apply, mul_comm]
+  rw [h K, h K, h K, ofRegular_add_apply] <;> simpa only [mul_comm]
 
 /-- The coefficient functional with its two momentum fractions exchanged. -/
 def transpose (C : BivariateCoefficientFunctional) : BivariateCoefficientFunctional :=
@@ -131,15 +198,33 @@ theorem transpose_smul (a : ℝ) (C : BivariateCoefficientFunctional) :
     transpose (a • C) = a • transpose C :=
   (rfl)
 
+/-- Transposing the zero functional gives the zero functional. -/
+@[simp]
+theorem transpose_zero : transpose 0 = 0 :=
+  (rfl)
+
+/-- Transposition commutes with negation. -/
+@[simp]
+theorem transpose_neg (C : BivariateCoefficientFunctional) : transpose (-C) = -transpose C :=
+  (rfl)
+
+/-- Transposition is subtractive. -/
+@[simp]
+theorem transpose_sub (C C' : BivariateCoefficientFunctional) :
+    transpose (C - C') = transpose C - transpose C' :=
+  (rfl)
+
 /-- **Factorisation on product test functions.** For homogeneous `A` and `B`, the product
 functional sends `φ (y) ψ (w)` to `A φ * B ψ`. With `φ y = y ^ m` and `ψ w = w ^ n` this says that
 the double moments of `A (y) B (w)` are products of moments. -/
 theorem prod_apply_mul {A B : CoefficientFunctional} (hA : ∀ (c : ℝ) φ, A (c • φ) = c * A φ)
     (hB : ∀ (c : ℝ) φ, B (c • φ) = c * B φ) (φ ψ : ℝ → ℝ) :
     prod A B (fun y w => φ y * ψ w) = A φ * B ψ := by
-  have h (y : ℝ) : B (fun w => φ y * ψ w) = B ψ * φ y := (hB (φ y) ψ).trans (mul_comm _ _)
-  simp only [prod_apply, h]
-  exact (hA (B ψ) φ).trans (mul_comm _ _)
+  have hA' : A (fun y => B ψ * φ y) = B ψ * A φ := by
+    simpa only [Pi.smul_def, smul_eq_mul] using hA (B ψ) φ
+  have hB' (y : ℝ) : B (fun w => φ y * ψ w) = φ y * B ψ := by
+    simpa only [Pi.smul_def, smul_eq_mul] using hB (φ y) ψ
+  simp only [prod_apply, hB', mul_comm _ (B ψ), hA']
 
 /-- Transposing `c δ(1 - y) B (w)` gives `B (y) c δ(1 - w)`, for homogeneous `B`. -/
 theorem transpose_prod_deltaAtOne_left {B : CoefficientFunctional}
@@ -147,7 +232,7 @@ theorem transpose_prod_deltaAtOne_left {B : CoefficientFunctional}
     transpose (prod (.deltaAtOne c) B) = prod B (.deltaAtOne c) := by
   funext φ
   simp only [transpose_apply, prod_apply, CoefficientFunctional.deltaAtOne_apply]
-  exact (hB c fun w => φ w 1).symm
+  simpa only [Pi.smul_def, smul_eq_mul] using (hB c fun w => φ w 1).symm
 
 /-- Transposing `A (y) c δ(1 - w)` gives `c δ(1 - y) A (w)`, for homogeneous `A`. -/
 theorem transpose_prod_deltaAtOne_right {A : CoefficientFunctional}
@@ -216,6 +301,7 @@ theorem doubleConvolve_congr_of_eqOn (C : BivariateCoefficientFunctional) {f f' 
     mellinTestFunction_congr_of_eqOn hD hz]
 
 /-- **Exchanging the densities transposes the coefficient functional.** -/
+@[simp]
 theorem doubleConvolve_transpose (C : BivariateCoefficientFunctional) (f D : ℝ → ℝ) (x z : ℝ) :
     doubleConvolve (transpose C) D f z x = doubleConvolve C f D x z := by
   simp only [doubleConvolve_def, transpose_apply, mul_comm]
@@ -231,6 +317,7 @@ theorem doubleConvolve_prod {A B : CoefficientFunctional}
 
 /-- **The Born term.** The coefficient functional `c δ(1 - y) d δ(1 - w)` multiplies the two
 densities at the same momentum fractions. -/
+@[simp]
 theorem doubleConvolve_prod_deltaAtOne (c d : ℝ) (f D : ℝ → ℝ) {x z : ℝ} (hx : x ≤ 1)
     (hz : z ≤ 1) :
     doubleConvolve (prod (.deltaAtOne c) (.deltaAtOne d)) f D x z = c * f x * (d * D z) := by
@@ -239,8 +326,33 @@ theorem doubleConvolve_prod_deltaAtOne (c d : ℝ) (f D : ℝ → ℝ) {x z : �
     CoefficientFunctional.convolve_deltaAtOne _ _ hx,
     CoefficientFunctional.convolve_deltaAtOne _ _ hz]
 
+/-- The coefficient functional `c δ(1 - y) K (w)` multiplies the first density and acts on the
+second by the Mellin convolution with `K`. -/
+@[simp]
+theorem doubleConvolve_prod_deltaAtOne_ofRegular (c : ℝ) (K f D : ℝ → ℝ) {x z : ℝ} (hx : x ≤ 1)
+    (hz : 0 < z) :
+    doubleConvolve (prod (.deltaAtOne c) (.ofRegular K)) f D x z =
+      c * f x * mellinConv K D z := by
+  rw [doubleConvolve_prod (CoefficientFunctional.deltaAtOne_apply_smul c)
+    (CoefficientFunctional.ofRegular_apply_smul K),
+    CoefficientFunctional.convolve_deltaAtOne _ _ hx,
+    CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hz]
+
+/-- The coefficient functional `K (y) c δ(1 - w)` acts on the first density by the Mellin
+convolution with `K` and multiplies the second. -/
+@[simp]
+theorem doubleConvolve_prod_ofRegular_deltaAtOne (K : ℝ → ℝ) (c : ℝ) (f D : ℝ → ℝ) {x z : ℝ}
+    (hx : 0 < x) (hz : z ≤ 1) :
+    doubleConvolve (prod (.ofRegular K) (.deltaAtOne c)) f D x z =
+      mellinConv K f x * (c * D z) := by
+  rw [doubleConvolve_prod (CoefficientFunctional.ofRegular_apply_smul K)
+    (CoefficientFunctional.deltaAtOne_apply_smul c),
+    CoefficientFunctional.convolve_deltaAtOne _ _ hz,
+    CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hx]
+
 /-- **The regular case.** At positive momentum fractions, the double convolution with integration
 against a function `K` is the double Mellin convolution of `K`. -/
+@[simp]
 theorem doubleConvolve_ofRegular_eq_doubleMellinConv (K : ℝ → ℝ → ℝ) (f D : ℝ → ℝ) {x z : ℝ}
     (hx : 0 < x) (hz : 0 < z) :
     doubleConvolve (ofRegular K) f D x z = doubleMellinConv K f D x z := by
