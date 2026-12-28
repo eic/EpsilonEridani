@@ -69,7 +69,7 @@ entries. So `(1, 1)` is a left eigenvector of `γ^S(N)` there, with an eigenvalu
   half-planes, as computed from the regular, plus and delta parts.
 * `gammaQGSinglet_eq_complexMoment`: the complex moment of the singlet-normalised kernel.
 * `integral_pqq_mul_cpow_sub_one_sub_one`: `γ_qq(N)` for `Re N > 0` as the moment of the plus
-  distribution `C_F [(1 + z²) / (1 - z)]₊`.
+  distribution `C_F [(1 + z²) / (1 - z)]₊`, and `integral_pqq_mul_pow_sub_one` at `N = n + 1`.
 * `gammaQQ_ofReal_eq_moment`, `gammaGG_ofReal_eq_moment`: the continuations agree with the kernel
   moments on the real half-lines `N > 0` and `N > 1`, and `gammaQQ_natCast_eq_moment`,
   `gammaGG_natCast_eq_moment` at the natural indices `N ≥ 1` and `N ≥ 2`.
@@ -214,6 +214,15 @@ theorem integral_pqq_mul_cpow_sub_one_sub_one {N : ℂ} (hN : 0 < N.re) :
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (1 : ℝ)] with z hz _
   rw [pqq_plusCoeff_mul_inv_add_regular c hz]
+
+/-- The `n`-th monomial moment `∫₀¹ C_F (1 + z²) / (1 - z) (z ^ n - 1) dz` of `P_qq` is
+`γ_qq(n + 1)`: the case `N = n + 1` of `integral_pqq_mul_cpow_sub_one_sub_one`. -/
+theorem integral_pqq_mul_pow_sub_one (n : ℕ) :
+    ∫ z in (0 : ℝ)..1, ((c.cF * ((1 + z ^ 2) / (1 - z)) : ℝ) : ℂ) * ((z : ℂ) ^ n - 1) =
+      gammaQQ c (n + 1) := by
+  have hn : 0 < ((n : ℂ) + 1).re := by simpa using n.cast_add_one_pos (α := ℝ)
+  simpa only [add_sub_cancel_right, cpow_natCast] using
+    integral_pqq_mul_cpow_sub_one_sub_one c hn
 
 /-- The quark-in-gluon anomalous dimension per flavour is the moment of `P_qg` on
 `0 < Re N`. -/
