@@ -67,10 +67,12 @@ theorem admissibleDirections_nonempty_or_exists_landau_multipliers
         ∀ v ∈ L x, ∑ j, α j * (fderiv ℂ (D j) (z₀, fun i ↦ (x i : ℂ))
           (0, fun i ↦ (v i : ℂ))).re = 0 := by
   classical
-  change (admissibleDirections (fun j ↦ realDenominator (D j) z₀ (m j)) L x).Nonempty ∨ _
   by_contra hno
   obtain ⟨hdir, hmulti⟩ := not_or.mp hno
-  apply hdir
+  have hnoDir :
+      ¬ (admissibleDirections (fun j ↦ realDenominator (D j) z₀ (m j)) L x).Nonempty := by
+    simpa only [realDenominator] using hdir
+  apply hnoDir
   refine admissibleDirections_nonempty_iff.mpr fun α hα hzero hsum ↦ ?_
   by_contra hαne
   refine hmulti ⟨α, hα, hαne, ?_, ?_⟩
@@ -141,7 +143,7 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
     rcases admissibleDirections_nonempty_or_exists_landau_multipliers
       (L := faceDirection row bound) (fun j hj ↦ (hD j hj x hx).differentiableAt) hre with
       hdir | hmulti
-    · exact hdir
+    · simpa only [d, realDenominator] using hdir
     · obtain ⟨α, hα, hαne, hzero, hsum⟩ := hmulti
       exact (hno ⟨x, hx, α, hα, hαne, hzero, fun v hv ↦
         hsum v (mem_faceDirection_proj_neg_proj.mpr hv)⟩).elim
