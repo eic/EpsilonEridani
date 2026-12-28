@@ -5,12 +5,11 @@ Authors: witeg4
 -/
 module
 
-import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ComplexExtensions
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.Complex
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.BoundaryValue
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
 import EpsilonEridani.Mathematics.Topology.Separation.BasicExtensions
-import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Physlib.Mathematics.ForMathlib.FDerivCurry
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Landau necessity on a coordinate box
@@ -49,20 +48,6 @@ private theorem contDiffAt_realDenominator {κ V : Type*} [Fintype κ]
   · simpa only [realDenominator, ite_eq_right hm] using
       contDiffAt_re_ofReal_pi (k := 1) ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
 
-/-- The derivative along the real restriction uses the complex derivative in the second
-coordinate. -/
-private theorem fderiv_re_along_real_coordinates {κ V : Type*} [Fintype κ]
-    [NormedAddCommGroup V] [NormedSpace ℂ V] {D : V × (κ → ℂ) → ℂ} {z₀ : V}
-    {x : κ → ℝ} (hD : AnalyticAt ℂ D (z₀, fun i ↦ (x i : ℂ))) (v : κ → ℝ) :
-    fderiv ℝ (fun y : κ → ℝ ↦ (D (z₀, fun i ↦ (y i : ℂ))).re) x v =
-      (fderiv ℂ D (z₀, fun i ↦ (x i : ℂ)) (0, fun i ↦ (v i : ℂ))).re := by
-  have h := fderiv_curry_snd D z₀ (fun i ↦ (x i : ℂ)) hD.differentiableAt
-    (fun i ↦ (v i : ℂ))
-  rw [← h]
-  simpa only [Function.curry_apply] using
-    DifferentiableAt.fderiv_re_ofReal_pi_apply
-      (g := Function.curry D z₀) hD.along_snd.differentiableAt v
-
 /-- At a point where the active denominators are real, either there is an admissible direction
 or the multiplier-weighted derivative annihilates the prescribed subspace of directions. -/
 private theorem admissibleDirections_nonempty_or_exists_landau_multipliers
@@ -95,7 +80,8 @@ private theorem admissibleDirections_nonempty_or_exists_landau_multipliers
         by_cases hj : m j = 0
         · have hαj : α j = 0 := by simpa [realDenominator, hj] using hzero j
           simp [hαj]
-        · simp only [realDenominator, ite_eq_right hj, fderiv_re_along_real_coordinates (hD j hj)]
+        · simp only [realDenominator, ite_eq_right hj,
+            fderiv_re_ofReal_pi_snd_apply (hD j hj).differentiableAt]
       _ = 0 := hsum v hv
 
 /-- **Landau necessity for a regulated box integral.** Suppose the numerator and active
@@ -164,7 +150,7 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
     (fun x _ ↦ hv.contDiffAt.of_le (by simp))
     (fun x hx ↦ mem_faceDirection_proj_neg_proj.mp (hva x hx).1)
     hN hD hreal fun j hj x hx hzero ↦ ?_
-  rw [← fderiv_re_along_real_coordinates (hD j hj x hx) (v x)]
+  rw [← fderiv_re_ofReal_pi_snd_apply (hD j hj x hx).differentiableAt (v x)]
   simpa only [d, realDenominator, ite_eq_right hj] using
     (hva x hx).2 j (by simp [d, realDenominator, hj, hzero])
 
