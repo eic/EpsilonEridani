@@ -142,6 +142,14 @@ theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] [Finite V(
   rw [hrow, ← dotProduct_extend_zero hc, signedIncMatrix_row, sub_dotProduct,
     single_one_dotProduct, single_one_dotProduct, Function.comp_apply, edgeDifferential_apply]
 
+/-- The signed incidence matrix acts on functions on the vertices as the differential along the
+edges. -/
+theorem signedIncMatrix_mulVec_eq_edgeDifferential (R : Type*) [NonAssocRing R] [Fintype V(G)]
+    (tail head : E(G) → V(G)) (f : V(G) → R) :
+    signedIncMatrix R tail head *ᵥ f = edgeDifferential tail head f := by
+  simpa only [submatrix_id_id, Function.extend_id, Function.comp_id] using
+    submatrix_signedIncMatrix_mulVec R tail head id Function.injective_id f
+
 /-- The signed incidence matrix is totally unimodular over any commutative ring, including
 when some of its edge rows are zero. -/
 theorem isTotallyUnimodular_signedIncMatrix (R : Type*) [CommRing R]

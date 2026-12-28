@@ -61,20 +61,25 @@ theorem componentMomentum_def [AddCommMonoid M] (a : L → V(G)) (p : L → M)
     (D : (G.restrict F).ConnectedComponent) : componentMomentum (M := M) a 0 D = 0 := by
   simp [componentMomentum_def]
 
+/-- Component momentum is the sum over the legs whose component is the given one. -/
+theorem componentMomentum_eq_sum_connectedComponentOf [AddCommMonoid M]
+    [DecidableEq (G.restrict F).ConnectedComponent] (a : L → V(G)) (p : L → M)
+    (D : (G.restrict F).ConnectedComponent) :
+    componentMomentum a p D =
+      ∑ l with (G.restrict F).connectedComponentOf (a l : α) (by simp) = D, p l := by
+  classical
+  rw [componentMomentum_def]
+  exact Finset.sum_congr (Finset.filter_congr fun l _ =>
+    ⟨fun hl => (D.eq_connectedComponentOf hl).symm,
+      fun hl => hl ▸ mem_vertexSet_connectedComponentOf_self _⟩) fun _ _ => rfl
+
 /-- External momentum is partitioned by the components of a spanning restriction. -/
 theorem sum_componentMomentum [AddCommMonoid M] (a : L → V(G)) (p : L → M)
     [Fintype (G.restrict F).ConnectedComponent] :
     ∑ D : (G.restrict F).ConnectedComponent, componentMomentum a p D = ∑ l, p l := by
   classical
-  let c (l : L) := (G.restrict F).connectedComponentOf (a l : α)
-    (by simpa only [vertexSet_restrict] using (a l).property)
-  rw [← Finset.sum_fiberwise Finset.univ c p]
-  refine Finset.sum_congr rfl fun D _ => ?_
-  rw [componentMomentum_def]
-  exact Finset.sum_congr (Finset.filter_congr fun l _ =>
-      ⟨fun hl => ConnectedComponent.eq_of_mem_of_mem
-          (mem_vertexSet_connectedComponentOf_self _) hl,
-        fun hl => hl ▸ mem_vertexSet_connectedComponentOf_self _⟩) fun _ _ => rfl
+  simp only [componentMomentum_eq_sum_connectedComponentOf]
+  exact Finset.sum_fiberwise ..
 
 private theorem natCard_components_of_connected {k : ℕ} (hF : G.IsSpanningKForest k F)
     (hG : G.Connected) : Nat.card (G.restrict F).ConnectedComponent = k := by
@@ -148,13 +153,9 @@ theorem twoForestWeight_eq_sum (Q : QuadraticForm ℝ M)
       QuadraticMap.associated Q (p l) (p l') else 0) / 2 := by
   classical
   let c (l : L) := (G.restrict F).connectedComponentOf (a l : α) (by simp)
-  have hc (l : L) (D : (G.restrict F).ConnectedComponent) : (a l : α) ∈ V(D.val) ↔ c l = D :=
-    ⟨fun hl => (D.eq_connectedComponentOf hl).symm,
-      fun hl => hl ▸ mem_vertexSet_connectedComponentOf_self _⟩
   have hP (D : (G.restrict F).ConnectedComponent) :
-      componentMomentum a p D = ∑ l with c l = D, p l := by
-    rw [componentMomentum_def]
-    exact sum_congr (filter_congr fun l _ => hc l D) fun _ _ => rfl
+      componentMomentum a p D = ∑ l with c l = D, p l :=
+    componentMomentum_eq_sum_connectedComponentOf a p D
   rw [twoForestWeight_def, finsum_eq_sum_of_support_subset (s := univ.image c)]
   · congr 1
     rw [← sum_fiberwise_of_maps_to (g := c) (t := univ.image c)

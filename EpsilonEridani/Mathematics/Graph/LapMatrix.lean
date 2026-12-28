@@ -48,6 +48,9 @@ to it, and parallel edges contribute the sum of their weights.
 
 * R. B. Bapat, *Graphs and Matrices*, second edition, Springer, 2014, Chapter 4.
 * N. Nakanishi, *Graph Theory and Feynman Integrals*, Gordon and Breach, 1971, Chapter 2.
+* TauCeti, `TauCeti.Combinatorics.ElectricalNetwork.SpanningTree`, the simple-graph case with
+  conductances, whose proof of Kirchhoff's formula by Cramer's rule is followed in
+  `Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`.
 -/
 
 public section
@@ -103,11 +106,8 @@ theorem weightedLapMatrix_mulVec [Ring K] [Fintype V(G)] (tail head : E(G) → V
       boundaryLinear K tail head (fun e => x e * edgeDifferential tail head f e) := by
   classical
   rw [weightedLapMatrix_eq_mul, ← mulVec_mulVec, ← mulVec_mulVec,
-    ← transpose_signedIncMatrix_mulVec_eq_boundaryLinear]
-  congr 1
-  ext e
-  rw [mulVec_diagonal]
-  simp [mulVec, dotProduct, signedIncMatrix_apply, sub_mul, sum_sub_distrib]
+    signedIncMatrix_mulVec_eq_edgeDifferential, transpose_signedIncMatrix_mulVec_eq_boundaryLinear]
+  exact congrArg _ (funext fun e => mulVec_diagonal ..)
 
 /-- The weighted Laplacian does not depend on the orientation. -/
 theorem Orientation.weightedLapMatrix_eq [NonAssocRing K] (o o' : G.Orientation) (x : E(G) → K) :
@@ -243,10 +243,13 @@ theorem det_reducedWeightedLapMatrix_singleton_mul_sub_eq [CommRing K] [Fintype 
     ext u
     have hu : u.val ≠ w := by simpa using u.property
     calc
-      _ = ∑ i, weightedLapMatrix tail head x u i * (f i - f w) :=
-        (sum_subtype (univ.erase w) (by simp)
-          fun i => weightedLapMatrix tail head x u i * (f i - f w)).symm.trans
-            (sum_erase _ (by simp))
+      _ = ∑ i : {i : V(G) // i ∉ ({w} : Set V(G))}, weightedLapMatrix tail head x u i *
+          (f i - f w) := by
+        simp only [mulVec, dotProduct, reducedWeightedLapMatrix_apply, g]
+      _ = ∑ i, weightedLapMatrix tail head x u i * (f i - f w) := by
+        rw [← sum_subtype (univ.erase w) (by simp)
+          fun i => weightedLapMatrix tail head x u i * (f i - f w)]
+        exact sum_erase _ (by simp)
       _ = (weightedLapMatrix tail head x *ᵥ f) u := by
         simp only [mul_sub, sum_sub_distrib, ← sum_mul, sum_weightedLapMatrix_apply, zero_mul,
           sub_zero, mulVec, dotProduct]
@@ -261,7 +264,9 @@ theorem det_reducedWeightedLapMatrix_singleton_mul_sub_eq [CommRing K] [Fintype 
   let e : {u : V(G) // u ∉ ({v, w} : Set V(G))} ≃ {u // u ≠ v'} :=
     ((Equiv.subtypeSubtypeEquivSubtypeExists (· ∉ ({w} : Set V(G))) (· ≠ v')).trans
       (Equiv.subtypeEquivRight fun u => by simp [v', Subtype.ext_iff, not_or, and_comm])).symm
+  have he (i) : ((e i).val : V(G)) = i := by simp [e]
   rw [← det_submatrix_equiv_self e]
-  congr 1
+  refine congrArg det (Matrix.ext fun i j => ?_)
+  simp only [submatrix_apply, reducedWeightedLapMatrix_apply, he]
 
 end Graph

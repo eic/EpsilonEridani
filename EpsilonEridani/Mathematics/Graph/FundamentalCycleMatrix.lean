@@ -17,7 +17,8 @@ its complementary edges. On an edge of the forest, the coefficients of the basis
 given by the cut that separates the two ends of that edge in the forest. A maximal minor of
 this basis matrix has determinant of absolute value one when the unselected edges form a
 spanning forest, and zero otherwise. This is the minor criterion for the dual matrix-tree
-theorem.
+theorem. Over every commutative ring, the rows of the matrix are the fundamental cycles of that ring
+and span the cycle space.
 
 ## References
 
@@ -79,6 +80,38 @@ theorem linearIndependent_row_map_fundamentalCycleMatrix {R : Type*} [Ring R] :
   have hj : (inclusion sdiff_subset j : E(G)).val ∉ T := j.property.2
   simp [-fundamentalCycleMatrix_apply, LinearMap.funLeft_apply,
     fundamentalCycleMatrix_apply_of_notMem o hT hj, Pi.single_apply, Subtype.ext_iff, eq_comm]
+
+/-- Over every commutative ring, the rows of the fundamental cycle matrix are the fundamental cycles
+of that ring. -/
+theorem intCast_fundamentalCycleMatrix_apply {R : Type*} [CommRing R] (i : (E(G) \ T : Set β))
+    (e : E(G)) : (fundamentalCycleMatrix o hT i e : R) = (hT.cycleBasis R o i).val e := by
+  classical
+  have hi : (fun e => (fundamentalCycleMatrix o hT i e : R)) ∈ cycleSpace R o := by
+    rw [mem_cycleSpace_iff_forall_vertex]
+    intro v
+    have h := (mem_cycleSpace_iff_forall_vertex ℤ o _).mp (hT.cycleBasis ℤ o i).property v
+    simpa only [fundamentalCycleMatrix_apply, Int.cast_sum] using congrArg (Int.cast (R := R)) h
+  -- Both cycles have the same coefficients outside the forest.
+  have h : (⟨_, hi⟩ : cycleSpace R o) = hT.cycleBasis R o i :=
+    (hT.cycleChordCoordinates_bijective R o).injective <| funext fun j => by
+      rw [cycleChordCoordinates_apply, cycleChordCoordinates_apply,
+        hT.cycleBasis_apply_chord R o i _ j.property.2]
+      simp only [fundamentalCycleMatrix_apply_of_notMem o hT (e := ⟨j.val, _⟩) j.property.2]
+      simp [Pi.single_apply, Subtype.ext_iff, eq_comm]
+  exact congrFun (congrArg Subtype.val h) e
+
+/-- **The row space of the fundamental cycle matrix is the cycle space.** Over every commutative
+ring, the cycles are the combinations of the rows. -/
+theorem range_mulVecLin_transpose_map_fundamentalCycleMatrix (R : Type*) [CommRing R]
+    [Fintype (E(G) \ T : Set β)] :
+    LinearMap.range ((fundamentalCycleMatrix o hT).map (Int.castRingHom R))ᵀ.mulVecLin =
+      cycleSpace R o := by
+  have h : ((fundamentalCycleMatrix o hT).map (Int.castRingHom R)).row =
+      (cycleSpace R o).subtype ∘ hT.cycleBasis R o := by
+    ext i e
+    simp [-fundamentalCycleMatrix_apply, intCast_fundamentalCycleMatrix_apply]
+  rw [range_mulVecLin, col_transpose, h, range_comp, Submodule.span_image,
+    (hT.cycleBasis R o).span_eq, Submodule.map_top, Submodule.range_subtype]
 
 /-- **Fundamental cycles and fundamental cuts.** For an edge `e` of the forest and an edge `i`
 outside it, the coefficient of `e` in the fundamental cycle of `i` is minus the sign with which `i`
