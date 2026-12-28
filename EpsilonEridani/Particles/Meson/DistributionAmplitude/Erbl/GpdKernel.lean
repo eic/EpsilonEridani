@@ -40,7 +40,7 @@ contribution is not part of the ERBL operator, which integrates over `v ∈ [0, 
 * `erblKernel_eq_two_mul_mul_nonSingletKernel`: the identification of the kernels.
 * `erbl_comp_two_mul_sub_one_mul`: the identification of the evolution operators.
 * `nonSingletTranspose_two_mul_sub_one_mul`: the identification of the transposed operators.
-* `setIntegral_nonSingletKernel_one_sub_sq_mul_gegenbauerThreeHalves`,
+* `plusConvolveAt_nonSingletKernel_one_sub_sq_mul_gegenbauerThreeHalves`,
   `nonSingletTranspose_gegenbauerThreeHalves`: the eigenfunctions of the two forms, with eigenvalue
   `-γ_n`.
 
@@ -102,15 +102,16 @@ theorem erblKernel_eq_two_mul_mul_nonSingletKernel (hξ : 0 < ξ) (hu : u ∈ Ic
         field_simp
 
 /-- **The ERBL operator is the evolution operator of generalised parton distributions on
-`|x| ≤ ξ`.** For `x = (2u - 1) ξ` with `u ∈ [0, 1]`, the plus prescription of `C_F K_ξ`, applied at
-`x` to the part of a function `H` on `[-ξ, ξ]`, is the ERBL operator applied at `u` to
-`v ↦ H((2v - 1) ξ)`. -/
+`|x| ≤ ξ`.** For `x = (2u - 1) ξ` with `u ∈ [0, 1]`, the plus prescription of `C_F K_ξ` on the
+region `[-ξ, ξ]`, applied at `x` to the part of a function `H` on `[-ξ, ξ]`, is the ERBL operator
+applied at `u` to `v ↦ H((2v - 1) ξ)`. -/
 theorem erbl_comp_two_mul_sub_one_mul (c : ColorFactors) (hξ : 0 < ξ) (H : ℝ → ℝ)
     (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => H ((2 * v - 1) * ξ)) u =
-      c.cF * ∫ y in Icc (-ξ) ξ, (nonSingletKernel ξ ((2 * u - 1) * ξ) y * H y -
-        nonSingletKernel ξ y ((2 * u - 1) * ξ) * H ((2 * u - 1) * ξ)) := by
-  rw [erbl_eq_integral, setIntegral_Icc_eq_smul_setIntegral_comp_add_mul (neg_le_self hξ.le),
+      c.cF * plusConvolveAt (volume.restrict (Icc (-ξ) ξ)) (nonSingletKernel ξ) H
+        ((2 * u - 1) * ξ) := by
+  rw [erbl_eq_integral, plusConvolveAt_def,
+    setIntegral_Icc_eq_smul_setIntegral_comp_add_mul (neg_le_self hξ.le),
     smul_eq_mul, ← integral_const_mul (ξ - -ξ)]
   refine congrArg _ (setIntegral_congr_fun measurableSet_Icc fun v hv => ?_)
   have h : -ξ + v * (ξ - -ξ) = (2 * v - 1) * ξ := by ring
@@ -158,13 +159,12 @@ theorem nonSingletTranspose_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ) (
 
 /-- **The negated ERBL anomalous dimensions are eigenvalues of the evolution operator of generalised
 parton distributions on `|x| ≤ ξ`.** The function `(1 - (x / ξ)²) C_n^{(3/2)}(x / ξ)` on `[-ξ, ξ]`
-is an eigenfunction of the plus prescription of `C_F K_ξ`, with eigenvalue `-γ_n`. -/
-theorem setIntegral_nonSingletKernel_one_sub_sq_mul_gegenbauerThreeHalves (c : ColorFactors)
+is an eigenfunction of the plus prescription of `C_F K_ξ` on the region `[-ξ, ξ]`, with eigenvalue
+`-γ_n`. -/
+theorem plusConvolveAt_nonSingletKernel_one_sub_sq_mul_gegenbauerThreeHalves (c : ColorFactors)
     (n : ℕ) (hξ : 0 < ξ) (hx : x ∈ Icc (-ξ) ξ) :
-    c.cF * ∫ y in Icc (-ξ) ξ,
-        (nonSingletKernel ξ x y * ((1 - (y / ξ) ^ 2) * (gegenbauerThreeHalves ℝ n).eval (y / ξ)) -
-          nonSingletKernel ξ y x *
-            ((1 - (x / ξ) ^ 2) * (gegenbauerThreeHalves ℝ n).eval (x / ξ))) =
+    c.cF * plusConvolveAt (volume.restrict (Icc (-ξ) ξ)) (nonSingletKernel ξ)
+        (fun y => (1 - (y / ξ) ^ 2) * (gegenbauerThreeHalves ℝ n).eval (y / ξ)) x =
       -erblAnomalousDimension c n *
         ((1 - (x / ξ) ^ 2) * (gegenbauerThreeHalves ℝ n).eval (x / ξ)) := by
   obtain ⟨u, rfl⟩ : ∃ u, x = (2 * u - 1) * ξ := ⟨(x / ξ + 1) / 2, by field_simp; ring⟩

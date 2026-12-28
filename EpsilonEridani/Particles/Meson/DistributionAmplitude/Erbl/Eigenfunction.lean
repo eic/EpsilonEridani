@@ -48,7 +48,7 @@ The proof has three steps.
   transpose of the plus-prescription convolution with `V₀`,
   `∫₀¹ q(u) ([V₀]₊ ⊗ φ)(u) du = ∫₀¹ φ(u) (erblPolynomial q)(u) du`
   (`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`, a case of
-  `setIntegral_Icc_mul_plusConvolveAt`), so that `C_F erblPolynomial` is the transpose of the ERBL
+  `integral_mul_plusConvolveAt`), so that `C_F erblPolynomial` is the transpose of the ERBL
   operator. For `φ(u) = u (1 - u) p(u)` this makes it symmetric for the pairing
   `∫₀¹ p(u) q(u) u (1 - u) du` (`integral_eval_mul_eval_erblPolynomial_comm`).
 * **Hence the orthogonal polynomials are eigenvectors.** The polynomials `C_n^{(3/2)}(2u - 1)` are
@@ -390,9 +390,10 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
     (hφ : IntegrableOn φ (Icc 0 1))
     (hint : Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 - erblKernel p.2 p.1 * φ p.1)
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
-    ∫ u in Icc (0 : ℝ) 1, q.eval u * plusConvolveAt erblKernel φ u =
+    ∫ u in Icc (0 : ℝ) 1,
+        q.eval u * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel φ u =
       ∫ u in Icc (0 : ℝ) 1, φ u * (erblPolynomial q).eval u := by
-  set μ := volume.restrict (Icc (0 : ℝ) 1)
+  set μ := volume.restrict (Icc (0 : ℝ) 1) with hμ
   have hfst : ∀ᵐ z ∂μ.prod μ, z.1 ∈ Icc (0 : ℝ) 1 :=
     Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Icc)
   have hsnd : ∀ᵐ z ∂μ.prod μ, z.2 ∈ Icc (0 : ℝ) 1 :=
@@ -411,7 +412,7 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
         ((q.continuous.measurable.comp measurable_snd).sub
           (q.continuous.measurable.comp measurable_fst))).aestronglyMeasurable
     · filter_upwards [hfst, hsnd] with z h₁ h₂ using hC z.1 h₁ z.2 h₂
-  rw [setIntegral_Icc_mul_plusConvolveAt hF hR]
+  rw [integral_mul_plusConvolveAt hF hR, hμ]
   refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
   simp only [plusTranspose_erblKernel_eval q hu]
 
@@ -427,7 +428,8 @@ theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
     (φ := fun v => v * (1 - v) * p.eval v) (by fun_prop : Continuous _).integrableOn_Icc
     (integrable_erblKernel_mul_sub_erblKernel_mul_eval p)
   calc _ = ∫ u in Icc (0 : ℝ) 1,
-        q.eval u * plusConvolveAt erblKernel (fun v => v * (1 - v) * p.eval v) u := by
+        q.eval u * plusConvolveAt (volume.restrict (Icc (0 : ℝ) 1)) erblKernel
+          (fun v => v * (1 - v) * p.eval v) u := by
         refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
         simp only [plusConvolveAt_erblKernel_mul_mul_one_sub _ hu,
           plusTranspose_erblKernel_eval p hu]
