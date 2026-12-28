@@ -35,7 +35,7 @@ private theorem ofRealPiCLM_apply (y : κ → ℝ) :
   simp only [ofRealPiCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply, ofRealCLM_apply]
 
 /-- The real part of a real `C^k` function is `C^k` when restricted to real coordinates. -/
-theorem ContDiffAt.re_ofReal_pi [Fintype κ] {k : WithTop ℕ∞}
+theorem contDiffAt_re_ofReal_pi [Fintype κ] {k : WithTop ℕ∞}
     (hg : ContDiffAt ℝ k g (fun i ↦ (x i : ℂ))) :
     ContDiffAt ℝ k (fun y : κ → ℝ ↦ (g fun i ↦ (y i : ℂ)).re) x := by
   rw [← ofRealPiCLM_apply x] at hg

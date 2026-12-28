@@ -22,7 +22,7 @@ namespace EpsilonEridani
 
 /-- A function continuous within a set at a closure point takes the constant value it
 eventually takes along that set near the point. -/
-theorem ContinuousWithinAt.eq_const_of_mem_closure_of_eventually
+theorem eq_const_of_mem_closure_of_eventually
     {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T1Space Y]
     {f : X → Y} {s : Set X} {x : X} {c : Y}
     (h : ContinuousWithinAt f s x) (hx : x ∈ closure s)

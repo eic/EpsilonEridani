@@ -47,7 +47,7 @@ private theorem contDiffAt_realDenominator {κ V : Type*} [Fintype κ]
   · simpa only [realDenominator, ite_eq_left hm] using
       (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : κ → ℝ ↦ (1 : ℝ)) x)
   · simpa only [realDenominator, ite_eq_right hm] using
-      ContDiffAt.re_ofReal_pi (k := 1) ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
+      contDiffAt_re_ofReal_pi (k := 1) ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
 
 /-- The derivative along the real restriction uses the complex derivative in the second
 coordinate. -/
@@ -143,7 +143,7 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
   have hne (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
       (admissibleDirections d (faceDirection row bound) x).Nonempty := by
     have hre (j : ι) (hj : m j ≠ 0) : (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 :=
-      ContinuousWithinAt.eq_const_of_mem_closure_of_eventually
+      eq_const_of_mem_closure_of_eventually
         (f := fun z ↦ (D j (z, fun i ↦ (x i : ℂ))).im)
         (hD j hj x hx).along_fst.continuousAt.im.continuousWithinAt hz₀
         (hreal.mono fun z hz ↦ hz j hj x hx)
