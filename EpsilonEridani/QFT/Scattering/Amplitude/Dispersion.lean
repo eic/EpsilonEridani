@@ -10,11 +10,13 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Dispersion
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Basic.Complex.OfRealSub
 
 /-!
 # The subtracted dispersion relation of a crossing-even amplitude
@@ -42,8 +44,11 @@ by Cauchy's formula on a box in the upper half-plane.
 
 * `IsEvenDispersive.eq_add_integral`: the subtracted dispersion relation, on the whole cut plane.
 * `IsEvenDispersive.hasSum_sub_apply_zero`: its expansion in powers of `w` for `|w| < a`.
-* `IsEvenDispersive.iteratedDeriv_zero`: the derivatives of `F` at the origin as integrals of the
-  absorptive part.
+* `IsEvenDispersive.forall_sub_apply_zero_eq_iff`: two amplitudes agree up to their constants
+  exactly when their absorptive parts agree on the cut.
+* `IsEvenDispersive.iteratedDeriv_apply_zero`: the derivatives of `F` at the origin of even order
+  `n ≥ 2` as integrals of the absorptive part. Those of odd order vanish
+  (`IsEvenDispersive.iteratedDeriv_apply_zero_of_odd`).
 * `isEvenDispersive_twoCutPowerAmplitude`: the amplitude `(a - z) ^ α + (z + a) ^ α` satisfies the
   hypotheses for `0 < α < 2`.
 
@@ -83,11 +88,18 @@ structure IsEvenDispersive (a : ℝ) (F : ℂ → ℂ) (A : ℝ → ℂ) : Prop
   /-- The dispersion integral converges after the subtraction. -/
   integrableOn : IntegrableOn (fun x ↦ (A x).im / x ^ 3) (Ioi a)
 
-private theorem zero_mem_cutPlane (ha : 0 < a) : (0 : ℂ) ∈ cutPlane (-a) a := by
-  exact_mod_cast ofReal_mem_cutPlane.mpr ⟨neg_lt_zero.mpr ha, ha⟩
+private theorem zero_mem_cutPlane_neg (ha : 0 < a) : (0 : ℂ) ∈ cutPlane (-a) a :=
+  zero_mem_cutPlane.mpr ⟨neg_lt_zero.mpr ha, ha⟩
 
-private theorem mem_cutPlane_of_norm_lt (hw : ‖w‖ < a) : w ∈ cutPlane (-a) a :=
-  mem_cutPlane.mpr (Or.inr (abs_lt.mp ((abs_re_le_norm w).trans_lt hw)))
+private theorem sq_sub_sq_ne_zero {x : ℝ} (hwx : ‖w‖ < x) : (x ^ 2 - w ^ 2 : ℂ) ≠ 0 := fun h ↦ by
+  have hnorm := congrArg norm (sub_eq_zero.mp h)
+  rw [norm_pow, norm_pow, norm_real, Real.norm_of_nonneg ((norm_nonneg w).trans hwx.le)] at hnorm
+  exact (pow_lt_pow_left₀ hwx (norm_nonneg w) two_ne_zero).ne' hnorm
+
+private theorem tendsto_const_div_sq (c : ℂ) :
+    Tendsto (fun z : ℂ ↦ c / z ^ 2) (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) (𝓝 0) := by
+  simpa [div_eq_mul_inv] using
+    (((tendsto_inv₀_cobounded (α := ℂ)).pow 2).const_mul c).mono_left inf_le_left
 
 /-- A real constant satisfies the hypotheses, with vanishing absorptive part. -/
 theorem isEvenDispersive_const (a c : ℝ) :
@@ -97,14 +109,27 @@ theorem isEvenDispersive_const (a c : ℝ) :
   crossing := isCrossingRelated_iff.mpr fun _ _ ↦ rfl
   im_eq_zero _ _ := ofReal_im c
   tendsto_branchPoint := tendsto_const_nhds
-  tendsto_div_sq := by
-    simpa [div_eq_mul_inv] using
-      (((tendsto_inv₀_cobounded (α := ℂ)).pow 2).const_mul (c : ℂ)).mono_left inf_le_left
+  tendsto_div_sq := tendsto_const_div_sq c
   integrableOn := by simp
 
 namespace IsEvenDispersive
 
 /-! ### Closure properties -/
+
+/-- The continuation matters only on the cut plane, and the amplitude only on the closed right-hand
+cut, including the branch point. -/
+theorem congr (hF : IsEvenDispersive a F A) (hFG : EqOn G F (cutPlane (-a) a))
+    (hAB : EqOn B A (Ici a)) : IsEvenDispersive a G B where
+  toIsCutPlaneContinuation := hF.toIsCutPlaneContinuation.congr hFG (hAB.mono Ioi_subset_Ici_self)
+  crossing := hF.crossing.congr hFG (by simpa using hFG)
+  im_eq_zero x hx := by rw [hFG (ofReal_mem_cutPlane.mpr hx), hF.im_eq_zero x hx]
+  tendsto_branchPoint := hAB self_mem_Ici ▸ hF.tendsto_branchPoint.congr'
+    ((hFG.mono upperHalfPlaneSet_subset_cutPlane).symm.eventuallyEq_of_mem self_mem_nhdsWithin)
+  tendsto_div_sq := hF.tendsto_div_sq.congr' (by
+    filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
+    rw [hFG (upperHalfPlaneSet_subset_cutPlane hz)])
+  integrableOn := hF.integrableOn.congr_fun
+    (fun x hx ↦ by simp only [hAB (Ioi_subset_Ici_self hx)]) measurableSet_Ioi
 
 /-- The hypotheses are additive in the amplitude. -/
 theorem add (hF : IsEvenDispersive a F A) (hG : IsEvenDispersive a G B) :
@@ -160,16 +185,16 @@ private theorem exists_tendsto (ha : 0 < a) (x : ℝ) :
       fun hx'' ↦ absurd hx''.1 hx'.not_gt⟩
     simpa using hright (-x) (by linarith)
   · have hmem : (x : ℂ) ∈ cutPlane (-a) a := ofReal_mem_cutPlane.mpr ⟨hx', hx⟩
-    exact ⟨F x, ((h.differentiableOn.continuousOn.continuousAt
-      ((isOpen_cutPlane _ _).mem_nhds hmem)).tendsto).mono_left nhdsWithin_le_nhds,
+    exact ⟨F x, tendsto_of_continuousOn_cutPlane h.differentiableOn.continuousOn hmem,
       fun hx' ↦ by linarith, fun hx'' ↦ by linarith, fun hx'' ↦ h.im_eq_zero x hx''⟩
 
-/-- An amplitude even under crossing has no linear term at the origin. -/
-private theorem deriv_zero (ha : 0 < a) : deriv F 0 = 0 := by
-  have hev : (fun z ↦ F (-z)) =ᶠ[𝓝 0] F :=
-    ((isOpen_cutPlane _ _).eventually_mem (zero_mem_cutPlane ha)).mono fun z hz ↦ h.apply_neg hz
-  have hd := hev.deriv_eq
-  rw [deriv_comp_neg, neg_zero] at hd
+/-- The Taylor coefficients of odd order at the origin vanish, because the amplitude is even. -/
+theorem iteratedDeriv_apply_zero_of_odd (ha : 0 < a) {n : ℕ} (hn : Odd n) :
+    iteratedDeriv n F 0 = 0 := by
+  have hev : (fun z ↦ F (-z)) =ᶠ[𝓝 0] F := ((isOpen_cutPlane _ _).eventually_mem
+    (zero_mem_cutPlane_neg ha)).mono fun z hz ↦ h.apply_neg hz
+  have hd := hev.iteratedDeriv_eq n
+  rw [iteratedDeriv_comp_neg, neg_zero, hn.neg_one_pow, neg_one_smul] at hd
   exact self_eq_neg.mp hd.symm
 
 /-- The amplitude `(F z - F 0) / z²` has a holomorphic extension to the origin, because `F` is
@@ -177,13 +202,13 @@ even. -/
 private theorem dslope_dslope_apply (ha : 0 < a) {z : ℂ} (hz : z ≠ 0) :
     dslope (dslope F 0) 0 z = (F z - F 0) / z ^ 2 := by
   rw [dslope_of_ne _ hz, slope_def_field, dslope_of_ne _ hz, slope_def_field, dslope_same,
-    h.deriv_zero ha]
+    ← iteratedDeriv_one, h.iteratedDeriv_apply_zero_of_odd ha odd_one]
   field_simp
   ring
 
 private theorem differentiableOn_dslope_dslope (ha : 0 < a) :
     DifferentiableOn ℂ (dslope (dslope F 0) 0) (cutPlane (-a) a) :=
-  have hnhds := (isOpen_cutPlane (-a) a).mem_nhds (zero_mem_cutPlane ha)
+  have hnhds := (isOpen_cutPlane (-a) a).mem_nhds (zero_mem_cutPlane_neg ha)
   (Complex.differentiableOn_dslope hnhds).mpr
     ((Complex.differentiableOn_dslope hnhds).mpr h.differentiableOn)
 
@@ -195,9 +220,8 @@ private theorem exists_tendsto_dslope_dslope (ha : 0 < a) (x : ℝ) :
   rcases eq_or_ne x 0 with rfl | hx
   · refine ⟨dslope (dslope F 0) 0 0, ?_, fun h ↦ absurd rfl h⟩
     rw [ofReal_zero]
-    exact (((h.differentiableOn_dslope_dslope ha).continuousOn.continuousAt
-      ((isOpen_cutPlane (-a) a).mem_nhds (zero_mem_cutPlane ha))).tendsto).mono_left
-        nhdsWithin_le_nhds
+    exact tendsto_of_continuousOn_cutPlane (h.differentiableOn_dslope_dslope ha).continuousOn
+      (zero_mem_cutPlane_neg ha)
   · obtain ⟨b, hb, hb₁, hb₂, hb₃⟩ := h.exists_tendsto ha x
     have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx
     have hF0 : (F 0).im = 0 := by simpa using h.im_eq_zero 0 ⟨neg_lt_zero.mpr ha, ha⟩
@@ -212,10 +236,7 @@ private theorem exists_tendsto_dslope_dslope (ha : 0 < a) (x : ℝ) :
 
 private theorem tendsto_dslope_dslope (ha : 0 < a) :
     Tendsto (dslope (dslope F 0) 0) (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) (𝓝 0) := by
-  have hinv : Tendsto (fun z : ℂ ↦ F 0 / z ^ 2) (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) (𝓝 0) := by
-    simpa [div_eq_mul_inv] using
-      (((tendsto_inv₀_cobounded (α := ℂ)).pow 2).const_mul (F 0)).mono_left inf_le_left
-  have hsub := h.tendsto_div_sq.sub hinv
+  have hsub := h.tendsto_div_sq.sub (tendsto_const_div_sq (F 0))
   rw [sub_zero] at hsub
   refine hsub.congr' ?_
   filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
@@ -230,15 +251,16 @@ private theorem integrable_and_integral_eq (ha : 0 < a) (hw : 0 < w.im)
       (x ∈ Ioo (-a) a → C x = 0)) :
     Integrable (fun x : ℝ ↦ (C x : ℂ) / (x - w)) ∧ ∫ x : ℝ, (C x : ℂ) / (x - w) =
       2 * ∫ x in Ioi a, ((A x).im : ℂ) / (x * (x ^ 2 - w ^ 2)) := by
-  have hsub : ∀ x : ℝ, (x - w : ℂ) ≠ 0 := fun x h ↦ hw.ne' (by simpa using congrArg im h)
-  have hadd : ∀ x : ℝ, (x + w : ℂ) ≠ 0 := fun x h ↦ hw.ne' (by simpa using congrArg im h)
+  have hsub := ofReal_sub_ne_zero_of_im_ne_zero hw.ne'
+  have hadd : ∀ x : ℝ, (x + w : ℂ) ≠ 0 := fun x ↦ by
+    simpa using ofReal_sub_ne_zero_of_im_ne_zero (z := -w) (by simpa using hw.ne') x
   -- `φ u` is the contribution of the right-hand cut to the Cauchy integral at `u`
   let φ : ℂ → ℝ → ℂ := fun u ↦
     (Ioi a).indicator fun x : ℝ ↦ (x * ((A x).im / x ^ 3 : ℝ) : ℂ) / (x - u)
   have hφ : ∀ u x, φ u x = if a < x then (x * ((A x).im / x ^ 3 : ℝ) : ℂ) / (x - u) else 0 :=
     fun u x ↦ indicator_apply _ _ _
   have hφint : ∀ {u : ℂ}, u.im ≠ 0 → Integrable (φ u) := fun hu ↦
-    (integrable_indicator_iff measurableSet_Ioi).mpr (integrable_ofReal_mul_div_sub hA hu)
+    (integrable_indicator_iff measurableSet_Ioi).mpr (integrable_ofReal_mul_div_sub hA.ofReal hu)
   have h₁ := hφint hw.ne'
   have h₂ := hφint (u := -w) (by simpa using hw.ne')
   have hae : (fun x ↦ φ w x + φ (-w) (-x)) =ᵐ[volume] fun x : ℝ ↦ (C x : ℂ) / (x - w) := by
@@ -325,12 +347,8 @@ private theorem continuousAt_integral (hw : ‖w‖ < a) :
     (continuous_norm.tendsto w).eventually_le_const hwr
   have hne : ∀ z : ℂ, ‖z‖ ≤ r → ∀ x ∈ Ioi a, (x * (x ^ 2 - z ^ 2) : ℂ) ≠ 0 := by
     intro z hz x hx
-    have hx0 : 0 < x := ha.trans hx
-    refine mul_ne_zero (ofReal_ne_zero.mpr hx0.ne') (sub_ne_zero.mpr fun he ↦ ?_)
-    have := congrArg norm he
-    rw [norm_pow, norm_pow, norm_real, Real.norm_of_nonneg hx0.le,
-      sq_eq_sq₀ hx0.le (norm_nonneg z)] at this
-    exact absurd (this ▸ hz) (hra.trans hx).not_ge
+    exact mul_ne_zero (ofReal_ne_zero.mpr (ha.trans hx).ne')
+      (sq_sub_sq_ne_zero (hz.trans_lt (hra.trans hx)))
   refine continuousAt_of_dominated ?_ ?_
     (h.integrableOn.norm.const_mul (a ^ 2 / (a ^ 2 - r ^ 2))) ?_
   · filter_upwards [hball] with z hz
@@ -355,9 +373,7 @@ theorem eq_add_integral (ha : 0 < a) (hw : w ∈ cutPlane (-a) a) :
     obtain ⟨x, rfl⟩ : ∃ x : ℝ, (x : ℂ) = w := ⟨w.re, Complex.ext rfl (by simp [him])⟩
     have := Real.nhdsWithin_upperHalfPlaneSet_neBot x
     have hx : ‖(x : ℂ)‖ < a := by simpa [abs_lt] using ofReal_mem_cutPlane.mp hw
-    have hleft := (h.differentiableOn.continuousOn.continuousAt
-      ((isOpen_cutPlane _ _).mem_nhds hw)).tendsto.mono_left
-        (nhdsWithin_le_nhds (s := upperHalfPlaneSet))
+    have hleft := tendsto_of_continuousOn_cutPlane h.differentiableOn.continuousOn hw
     have hright : ContinuousAt (fun z : ℂ ↦ F 0 + 2 / Real.pi * z ^ 2 *
         ∫ x in Ioi a, ((A x).im : ℂ) / (x * (x ^ 2 - z ^ 2))) x :=
       continuousAt_const.add ((by fun_prop : ContinuousAt (fun z : ℂ ↦ 2 / Real.pi * z ^ 2) x).mul
@@ -366,6 +382,28 @@ theorem eq_add_integral (ha : 0 < a) (hw : w ∈ cutPlane (-a) a) :
       (hright.tendsto.mono_left (nhdsWithin_le_nhds (s := upperHalfPlaneSet)))
     filter_upwards [self_mem_nhdsWithin] with z hz using h.eq_add_integral_of_im_pos ha hz
   · exact h.eq_add_integral_of_im_pos ha him
+
+/-- **Uniqueness of the spectral representation.** Two crossing-even amplitudes with the same
+threshold agree up to their constants if and only if their absorptive parts agree on the cut. -/
+theorem forall_sub_apply_zero_eq_iff (h' : IsEvenDispersive a G B) (ha : 0 < a) :
+    (∀ w ∈ cutPlane (-a) a, F w - F 0 = G w - G 0) ↔ ∀ x, a < x → (A x).im = (B x).im := by
+  constructor
+  · intro heq x hx
+    -- the constants are real, so the difference of the amplitudes does not affect `Im`
+    have him : (F 0 - G 0).im = 0 := by
+      have h₁ := h.im_eq_zero 0 ⟨neg_lt_zero.mpr ha, ha⟩
+      have h₂ := h'.im_eq_zero 0 ⟨neg_lt_zero.mpr ha, ha⟩
+      rw [ofReal_zero] at h₁ h₂
+      rw [sub_im, h₁, h₂, sub_zero]
+    have hc : (((F 0 - G 0).re : ℝ) : ℂ) = F 0 - G 0 := Complex.ext rfl (by simp [him])
+    have hA := h.toIsCutPlaneContinuation.eq_of_eqOn
+      (h'.add_const (F 0 - G 0).re).toIsCutPlaneContinuation (fun z hz ↦ by
+        rw [hc]
+        linear_combination heq z (upperHalfPlaneSet_subset_cutPlane hz)) hx
+    simpa using congrArg im hA
+  · intro heq w hw
+    rw [h.eq_add_integral ha hw, h'.eq_add_integral ha hw, add_sub_cancel_left,
+      add_sub_cancel_left, setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ by rw [heq x hx]]
 
 /-! ### The expansion at the origin -/
 
@@ -380,58 +418,66 @@ theorem integrableOn_im_div_pow (ha : 0 < a) {n : ℕ} (hn : 3 ≤ n) :
   rw [norm_inv, norm_pow, Real.norm_of_nonneg (ha.trans hx).le]
   gcongr
 
+omit h in
+/-- The geometric series of the dispersion kernel: for `|w| < x`, `1 / (x (x² - w²))` is the sum of
+`w^(2k) / x^(2k+3)`. -/
+private theorem hasSum_div_pow_mul_pow {x : ℝ} (hwx : ‖w‖ < x) (b : ℂ) :
+    HasSum (fun k : ℕ ↦ b / x ^ (2 * k + 3) * w ^ (2 * k)) (b / (x * (x ^ 2 - w ^ 2))) := by
+  have hx0 : 0 < x := (norm_nonneg w).trans_lt hwx
+  have hx : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx0.ne'
+  have hne := sq_sub_sq_ne_zero hwx
+  have hratio : ‖(w / x : ℂ) ^ 2‖ < 1 := by
+    rw [norm_pow, norm_div, norm_real, Real.norm_of_nonneg hx0.le]
+    exact pow_lt_one₀ (by positivity) ((div_lt_one hx0).mpr hwx) two_ne_zero
+  have hval : b / x ^ 3 * (1 - (w / x) ^ 2)⁻¹ = b / (x * (x ^ 2 - w ^ 2)) := by
+    have hsub : (1 - (w / x) ^ 2 : ℂ) = (x ^ 2 - w ^ 2) / x ^ 2 := by field_simp
+    rw [hsub]
+    field_simp
+  rw [← hval]
+  refine ((hasSum_geometric_of_norm_lt_one hratio).mul_left (b / x ^ 3 : ℂ)).congr_fun fun k ↦ ?_
+  rw [← pow_mul, div_pow]
+  field_simp
+  ring
+
+private theorem integrableOn_im_div_pow_mul_pow (ha : 0 < a) (w : ℂ) (k : ℕ) :
+    IntegrableOn (fun x : ℝ ↦ ((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k)) (Ioi a) := by
+  have := (h.integrableOn_im_div_pow ha (n := 2 * k + 3) (by lia)).ofReal (𝕜 := ℂ)
+  exact (this.mul_const (w ^ (2 * k))).congr (ae_of_all _ fun x ↦ by simp)
+
+/-- For `|w| < a` the terms of the expansion are dominated by a geometric series of ratio
+`(|w| / a)²`, which allows the sum and the integral to be exchanged. -/
+private theorem summable_integral_norm (hw : ‖w‖ < a) :
+    Summable fun k : ℕ ↦ ∫ x in Ioi a, ‖((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k)‖ := by
+  have ha : 0 < a := (norm_nonneg w).trans_lt hw
+  have hq : (‖w‖ / a) ^ 2 < 1 := pow_lt_one₀ (by positivity) ((div_lt_one ha).mpr hw) two_ne_zero
+  refine Summable.of_nonneg_of_le (fun k ↦ by positivity) (fun k ↦ ?_)
+    ((summable_geometric_of_lt_one (by positivity) hq).mul_left (∫ x in Ioi a, ‖(A x).im / x ^ 3‖))
+  rw [← integral_mul_const]
+  refine setIntegral_mono_on (h.integrableOn_im_div_pow_mul_pow ha w k).norm
+    (h.integrableOn.norm.mul_const _) measurableSet_Ioi fun x (hx : a < x) ↦ ?_
+  have hx0 : 0 < x := ha.trans hx
+  calc ‖((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k)‖
+      = ‖(A x).im / x ^ 3‖ * ((‖w‖ / x) ^ 2) ^ k := by
+        simp only [norm_mul, norm_div, norm_pow, norm_real, Real.norm_of_nonneg hx0.le]
+        rw [← pow_mul, div_pow]
+        field_simp
+        ring
+    _ ≤ ‖(A x).im / x ^ 3‖ * ((‖w‖ / a) ^ 2) ^ k := by gcongr
+
 /-- **Expansion of the dispersion relation.** For `|w| < a`, `F w - F 0` is the sum of the even
 powers `w^n`, `n = 2, 4, …`, with the coefficients `(2/π) ∫ₐ^∞ Im A(x) / x^(n+1) dx`. -/
 theorem hasSum_sub_apply_zero (hw : ‖w‖ < a) :
     HasSum (fun k : ℕ ↦ ((2 / Real.pi * ∫ x in Ioi a, (A x).im / x ^ (2 * k + 3) : ℝ) : ℂ) *
       w ^ (2 * k + 2)) (F w - F 0) := by
   have ha : 0 < a := (norm_nonneg w).trans_lt hw
-  have hterm : ∀ (k : ℕ) (x : ℝ), a < x → ((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k) =
-      ((A x).im / x ^ 3 : ℂ) * ((w / x) ^ 2) ^ k := fun k x hx ↦ by
-    have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ha.trans hx).ne'
-    rw [← pow_mul, div_pow]
-    field_simp
-    ring
-  have hratio : ∀ x : ℝ, a < x → ‖(w / x : ℂ) ^ 2‖ ≤ (‖w‖ / a) ^ 2 := fun x hx ↦ by
-    have hx0 : 0 < x := ha.trans hx
-    rw [norm_pow, norm_div, norm_real, Real.norm_of_nonneg hx0.le]
-    gcongr
-  have hq : (‖w‖ / a) ^ 2 < 1 := pow_lt_one₀ (by positivity) ((div_lt_one ha).mpr hw) two_ne_zero
-  have hint : ∀ k : ℕ, IntegrableOn
-      (fun x : ℝ ↦ ((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k)) (Ioi a) := fun k ↦ by
-    have := (h.integrableOn_im_div_pow ha (n := 2 * k + 3) (by lia)).ofReal (𝕜 := ℂ)
-    exact (this.mul_const (w ^ (2 * k))).congr (ae_of_all _ fun x ↦ by simp)
-  have hsummable : Summable fun k : ℕ ↦
-      ∫ x in Ioi a, ‖((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k)‖ := by
-    refine Summable.of_nonneg_of_le (fun k ↦ by positivity) (fun k ↦ ?_)
-      ((summable_geometric_of_lt_one (by positivity) hq).mul_left
-        (∫ x in Ioi a, ‖(A x).im / x ^ 3‖))
-    rw [← integral_mul_const]
-    refine setIntegral_mono_on (hint k).norm (h.integrableOn.norm.mul_const _) measurableSet_Ioi
-      fun x hx ↦ ?_
-    rw [hterm k x hx, norm_mul, norm_pow (_ ^ 2)]
-    have : ‖((A x).im / x ^ 3 : ℂ)‖ = ‖(A x).im / x ^ 3‖ := by
-      rw [← norm_real ((A x).im / x ^ 3)]
-      push_cast
-      rfl
-    rw [this]
-    gcongr
-    exact hratio x hx
-  have hsum := (hasSum_integral_of_summable_integral_norm hint hsummable).mul_left
-    (2 / Real.pi * w ^ 2)
-  have hval : ∫ x in Ioi a, ∑' k : ℕ, ((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k) =
-      ∫ x in Ioi a, ((A x).im : ℂ) / (x * (x ^ 2 - w ^ 2)) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : a < x) ↦ ?_
-    have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ha.trans hx).ne'
-    have hlt := (hratio x hx).trans_lt hq
-    have h₁ : (1 - (w / x) ^ 2 : ℂ) = (x ^ 2 - w ^ 2) / x ^ 2 := by field_simp
-    have h₂ : (x ^ 2 - w ^ 2 : ℂ) ≠ 0 := fun h₀ ↦ by
-      rw [h₀, zero_div, sub_eq_zero] at h₁
-      rw [← h₁, norm_one] at hlt
-      exact hlt.false
-    simp only [hterm _ x hx, tsum_mul_left, tsum_geometric_of_norm_lt_one hlt, h₁]
-    field_simp
-  rw [hval, ← sub_eq_iff_eq_add'.mpr (h.eq_add_integral ha (mem_cutPlane_of_norm_lt hw))] at hsum
+  -- exchange the sum over `k` with the integral over the cut
+  have hsum := (hasSum_integral_of_summable_integral_norm
+    (h.integrableOn_im_div_pow_mul_pow ha w) (h.summable_integral_norm hw)).mul_left
+      (2 / Real.pi * w ^ 2)
+  -- under the integral the geometric series gives the kernel of the dispersion relation
+  rw [setIntegral_congr_fun measurableSet_Ioi fun x (hx : a < x) ↦
+      (hasSum_div_pow_mul_pow (hw.trans hx) ((A x).im : ℂ)).tsum_eq,
+    ← sub_eq_iff_eq_add'.mpr (h.eq_add_integral ha (mem_cutPlane_of_norm_lt hw))] at hsum
   refine hsum.congr_fun fun k ↦ ?_
   rw [integral_mul_const, ofReal_mul, ← integral_complex_ofReal]
   push_cast
@@ -439,7 +485,7 @@ theorem hasSum_sub_apply_zero (hw : ‖w‖ < a) :
 
 /-- **Taylor coefficients at the origin.** For even `n ≥ 2` the coefficient `F⁽ⁿ⁾(0) / n!` is
 `(2/π) ∫ₐ^∞ Im A(x) / x^(n+1) dx`. -/
-theorem iteratedDeriv_zero (ha : 0 < a) {n : ℕ} (hn : Even n) (hn0 : n ≠ 0) :
+theorem iteratedDeriv_apply_zero (ha : 0 < a) {n : ℕ} (hn : Even n) (hn0 : n ≠ 0) :
     iteratedDeriv n F 0 =
       n.factorial * ((2 / Real.pi * ∫ x in Ioi a, (A x).im / x ^ (n + 1) : ℝ) : ℂ) := by
   let c : ℕ → ℂ := fun m ↦ if Even m then
@@ -468,19 +514,6 @@ theorem iteratedDeriv_zero (ha : 0 < a) {n : ℕ} (hn : Even n) (hn0 : n ≠ 0) 
 end IsEvenDispersive
 
 /-! ### An amplitude with these properties -/
-
-/-- The absorptive part of the two-cut power amplitude `(a - z) ^ α + (z + a) ^ α` on the right-hand
-cut is `-sin(πα) (x - a) ^ α`. Only the branch point `a` contributes. -/
-theorem im_sub_cpow_mul_exp_add_cpow {α x : ℝ} (hx : a < x) (hax : 0 ≤ x + a) :
-    ((x - a : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α)) + (x + a : ℂ) ^ (α : ℂ)).im =
-      -Real.sin (Real.pi * α) * (x - a) ^ α := by
-  have h₁ : (x - a : ℂ) ^ (α : ℂ) = (((x - a) ^ α : ℝ) : ℂ) := by
-    rw [ofReal_cpow (sub_nonneg.mpr hx.le), ofReal_sub]
-  have h₂ : (x + a : ℂ) ^ (α : ℂ) = (((x + a) ^ α : ℝ) : ℂ) := by
-    rw [ofReal_cpow hax, ofReal_add]
-  have h₃ : (-(Real.pi * I * α) : ℂ) = ((-(Real.pi * α) : ℝ) : ℂ) * I := by push_cast; ring
-  rw [h₁, h₂, h₃, add_im, ofReal_im, add_zero, im_ofReal_mul, exp_ofReal_mul_I_im, Real.sin_neg]
-  ring
 
 /-- **The two-cut power amplitude satisfies the hypotheses.** For `0 < α < 2` the amplitude
 `(a - z) ^ α + (z + a) ^ α` is crossing-even, finite at the branch points and `o(z²)`. For `1 < α`
@@ -531,6 +564,9 @@ theorem isEvenDispersive_twoCutPowerAmplitude {α : ℝ} (ha : 0 < a) (hα : α 
       gcongr
       · exact hα.1.le
       · linarith
-    · simp only [im_sub_cpow_mul_exp_add_cpow hx (by linarith), mul_div_assoc]
+    · have him := im_sub_cpow_mul_exp_add_mul_sub_cpow (sL := -a) (α := α) (η := 1) hx.le
+        (by linarith)
+      rw [ofReal_one, one_mul, ofReal_neg, sub_neg_eq_add] at him
+      simp only [him, mul_div_assoc]
 
 end EpsilonEridani.QFT.Scattering.Amplitude

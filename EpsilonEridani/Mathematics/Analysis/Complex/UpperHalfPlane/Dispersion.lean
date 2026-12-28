@@ -7,15 +7,16 @@ module
 
 public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.BoundaryValue
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Basic.Complex.OfRealSub
 
 /-!
 # Dispersion relations on the upper half-plane
 
 Let `F` be holomorphic on the open upper half-plane, with a boundary value `A x` at every real point
 `x`. On a box `[-R, R] × [0, R]`, Cauchy's formula expresses `F w` through the imaginary part of `A`
-on `[-R, R]` and the integral `upperBoxIntegral F (-R) R R w` over the other three sides. If `F`
-vanishes at infinity in the half-plane, that integral tends to zero as `R → ∞`, and only the
-integral over the real line is left:
+on `[-R, R]` and the integrals `upperBoxIntegral F (-R) R R` over the other three sides, taken at
+`w` and at `conj w`. If `F` vanishes at infinity in the half-plane, both of these tend to zero as
+`R → ∞`, and only the integral over the real line is left:
 
   `F w = π⁻¹ ∫ Im A x / (x - w) dx`.
 
@@ -127,12 +128,12 @@ theorem eq_integral_im_div_sub (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
 
 /-- The Cauchy kernel at a point off the real line gains one power of `x`: if `g` is integrable,
 then so is `x g(x) / (x - w)`. -/
-theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℝ} (hg : Integrable g μ)
-    (hw : w.im ≠ 0) : Integrable (fun x : ℝ ↦ (x * g x : ℂ) / (x - w)) μ := by
-  have hne : ∀ x : ℝ, (x - w : ℂ) ≠ 0 := fun x h ↦ hw (by simpa using congrArg im h)
+theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
+    (hw : w.im ≠ 0) : Integrable (fun x : ℝ ↦ x * g x / (x - w)) μ := by
+  have hne : ∀ x : ℝ, (x - w : ℂ) ≠ 0 := ofReal_sub_ne_zero_of_im_ne_zero hw
   have hcont : Continuous fun x : ℝ ↦ (x / (x - w) : ℂ) := by
     fun_prop (disch := exact hne _)
-  refine (hg.ofReal.bdd_mul (c := 1 + ‖w‖ / |w.im|) hcont.aestronglyMeasurable
+  refine (hg.bdd_mul (c := 1 + ‖w‖ / |w.im|) hcont.aestronglyMeasurable
     (ae_of_all _ fun x ↦ ?_)).congr (ae_of_all _ fun x ↦ div_mul_eq_mul_div _ _ _)
   have him : |w.im| ≤ ‖(x - w : ℂ)‖ := by simpa using abs_im_le_norm (x - w : ℂ)
   have hsplit : (x / (x - w) : ℂ) = 1 + w / (x - w) := by

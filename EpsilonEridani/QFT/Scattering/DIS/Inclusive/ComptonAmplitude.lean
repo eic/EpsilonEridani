@@ -49,10 +49,11 @@ one subtraction: `T(0)` is not determined by the structure function
 
 * `IsComptonAmplitude.eq_add_integral`: the subtracted dispersion relation, on the whole cut plane.
 * `IsComptonAmplitude.hasSum_momentF`: the moment expansion for `|ω| < 1`.
-* `IsComptonAmplitude.iteratedDeriv_eq_momentF`: the Taylor coefficients of order `n = 2, 4, …` are
-  moments of the structure function. The subtraction constant does not enter them.
-  `IsComptonAmplitude.iteratedDeriv_eq_momentF_of_div` is the form with the weight `x^(n-2)` of
-  `F₂`.
+* `IsComptonAmplitude.iteratedDeriv_apply_zero_eq_momentF`: the Taylor coefficients of order
+  `n = 2, 4, …` are moments of the structure function. The subtraction constant does not enter them.
+  `IsComptonAmplitude.iteratedDeriv_apply_zero_eq_momentF_of_div` is the form with the weight
+  `x^(n-2)` of `F₂`. The coefficients of odd order vanish
+  (`IsEvenDispersive.iteratedDeriv_apply_zero_of_odd`).
 * `IsComptonAmplitude.forall_sub_apply_zero_eq_iff`: two amplitudes agree up to their subtraction
   constants exactly when their structure functions agree for `0 < x < 1`.
 * `isComptonAmplitude_twoCutPowerAmplitude`: the amplitude `(1 - ω)^α + (1 + ω)^α` with `0 < α < 2`
@@ -89,6 +90,32 @@ structure IsComptonAmplitude (F : ℝ → ℝ → ℝ) (Q2 : ℝ) (T : ℂ → �
   im_eq : ∀ ω : ℝ, 1 < ω → (A ω).im = 2 * Real.pi * F ω⁻¹ Q2
 
 namespace IsComptonAmplitude
+
+/-- The hypotheses constrain the structure function only at the scale `Q2` for `0 < x < 1`, the
+amplitude only on the cut plane, and its boundary value only for `ω ≥ 1`. -/
+theorem congr (h : IsComptonAmplitude F Q2 T A) (hT : EqOn T' T (cutPlane (-1) 1))
+    (hA : EqOn A' A (Ici 1)) (hF : ∀ x ∈ Ioo (0 : ℝ) 1, F' x Q2 = F x Q2) :
+    IsComptonAmplitude F' Q2 T' A' where
+  toIsEvenDispersive := h.toIsEvenDispersive.congr hT hA
+  im_eq ω hω := by
+    rw [hA (mem_Ici.mpr hω.le), h.im_eq ω hω,
+      hF _ ⟨inv_pos.mpr (one_pos.trans hω), inv_lt_one_of_one_lt₀ hω⟩]
+
+/-- Forward Compton amplitudes at the same scale add, and their structure functions add with
+them, as for a sum over quark flavours. -/
+theorem add (h : IsComptonAmplitude F Q2 T A) (h' : IsComptonAmplitude F' Q2 T' A') :
+    IsComptonAmplitude (fun x Q2 ↦ F x Q2 + F' x Q2) Q2 (T + T') (A + A') where
+  toIsEvenDispersive := h.toIsEvenDispersive.add h'.toIsEvenDispersive
+  im_eq ω hω := by simp [h.im_eq ω hω, h'.im_eq ω hω, mul_add]
+
+/-- A real factor of the amplitude, such as a squared quark charge, multiplies the structure
+function. -/
+theorem const_smul (h : IsComptonAmplitude F Q2 T A) (c : ℝ) :
+    IsComptonAmplitude (fun x Q2 ↦ c * F x Q2) Q2 ((c : ℂ) • T) ((c : ℂ) • A) where
+  toIsEvenDispersive := h.toIsEvenDispersive.const_smul c
+  im_eq ω hω := by
+    simp only [Pi.smul_apply, smul_eq_mul, im_ofReal_mul, h.im_eq ω hω]
+    ring
 
 /-- **The subtraction constant is free.** Adding a real constant to a forward Compton amplitude
 gives a forward Compton amplitude with the same structure function. -/
@@ -166,10 +193,10 @@ theorem hasSum_momentF (hω : ‖ω‖ < 1) :
 /-- **The Taylor coefficients in `1/x` are the moments.** For even `n ≥ 2` the coefficient
 `T⁽ⁿ⁾(0) / n!` of the forward Compton amplitude is `4 ∫₀¹ dx x^(n-1) F(x, Q²)`. It does not depend
 on the subtraction constant `T(0)`. -/
-theorem iteratedDeriv_eq_momentF {n : ℕ} (hn : Even n) (hn0 : n ≠ 0) :
+theorem iteratedDeriv_apply_zero_eq_momentF {n : ℕ} (hn : Even n) (hn0 : n ≠ 0) :
     iteratedDeriv n T 0 = n.factorial * (4 * momentF F (fun x ↦ x ^ (n - 1)) Q2) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn0
-  rw [h.iteratedDeriv_zero one_pos hn hn0, h.integral_im_div_pow m, Nat.succ_sub_one]
+  rw [h.iteratedDeriv_apply_zero one_pos hn hn0, h.integral_im_div_pow m, Nat.succ_sub_one]
   push_cast
   field_simp
   ring
@@ -177,11 +204,12 @@ theorem iteratedDeriv_eq_momentF {n : ℕ} (hn : Even n) (hn0 : n ≠ 0) :
 omit h in
 /-- The Taylor coefficients for an amplitude with absorptive part `2π F / x`, as `ω T₂` has for
 `F = F₂`: for even `n ≥ 2` they are the moments `4 ∫₀¹ dx x^(n-2) F(x, Q²)`. -/
-theorem iteratedDeriv_eq_momentF_of_div
+theorem iteratedDeriv_apply_zero_eq_momentF_of_div
     (h : IsComptonAmplitude (fun x Q2 ↦ F x Q2 / x) Q2 T A) {n : ℕ} (hn : Even n) (hn0 : n ≠ 0) :
     iteratedDeriv n T 0 = n.factorial * (4 * momentF F (fun x ↦ x ^ (n - 2)) Q2) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by grind⟩
-  rw [h.iteratedDeriv_eq_momentF hn hn0, momentF_congr (G := F) (v := fun x ↦ x ^ (m + 2 - 2))]
+  rw [h.iteratedDeriv_apply_zero_eq_momentF hn hn0,
+    momentF_congr (G := F) (v := fun x ↦ x ^ (m + 2 - 2))]
   intro x hx
   have hx0 : x ≠ 0 := hx.1.ne'
   simp only [Nat.add_sub_cancel, show m + 2 - 1 = m + 1 by lia, pow_succ]
@@ -192,28 +220,15 @@ agree up to their subtraction constants if and only if their structure functions
 `0 < x < 1`. -/
 theorem forall_sub_apply_zero_eq_iff (h' : IsComptonAmplitude F' Q2 T' A') :
     (∀ ω ∈ cutPlane (-1) 1, T ω - T 0 = T' ω - T' 0) ↔ ∀ x ∈ Ioo (0 : ℝ) 1, F x Q2 = F' x Q2 := by
+  rw [h.toIsEvenDispersive.forall_sub_apply_zero_eq_iff h'.toIsEvenDispersive one_pos]
   constructor
   · intro heq x hx
-    have him : (T 0 - T' 0).im = 0 := by
-      have h₁ := h.im_eq_zero 0 (by simp)
-      have h₂ := h'.im_eq_zero 0 (by simp)
-      rw [ofReal_zero] at h₁ h₂
-      rw [sub_im, h₁, h₂, sub_zero]
-    have hc : (((T 0 - T' 0).re : ℝ) : ℂ) = T 0 - T' 0 := Complex.ext rfl (by simp [him])
-    have hshift := h'.add_const (T 0 - T' 0).re
-    have hA := h.toIsCutPlaneContinuation.eq_of_eqOn hshift.toIsCutPlaneContinuation
-      (fun z hz ↦ by
-        rw [hc]
-        linear_combination heq z (upperHalfPlaneSet_subset_cutPlane hz))
-      ((one_lt_inv₀ hx.1).mpr hx.2)
-    have := congrArg im hA
-    rw [h.im_inv_eq hx, hshift.im_inv_eq hx] at this
-    exact mul_left_cancel₀ (by positivity) this
+    have him := heq x⁻¹ ((one_lt_inv₀ hx.1).mpr hx.2)
+    rw [h.im_inv_eq hx, h'.im_inv_eq hx] at him
+    exact mul_left_cancel₀ (by positivity) him
   · intro heq ω hω
-    rw [h.eq_add_integral hω, h'.eq_add_integral hω, add_sub_cancel_left, add_sub_cancel_left,
-      intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
-      integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo,
-      setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ by rw [heq x hx]]
+    rw [h.im_eq ω hω, h'.im_eq ω hω,
+      heq _ ⟨inv_pos.mpr (one_pos.trans hω), inv_lt_one_of_one_lt₀ hω⟩]
 
 end IsComptonAmplitude
 
@@ -227,8 +242,9 @@ theorem isComptonAmplitude_twoCutPowerAmplitude {α : ℝ} (hα : α ∈ Ioo (0 
       fun ω ↦ (ω - 1 : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α)) + (ω + 1 : ℂ) ^ (α : ℂ) where
   toIsEvenDispersive := by simpa using isEvenDispersive_twoCutPowerAmplitude one_pos hα
   im_eq ω hω := by
-    have him := im_sub_cpow_mul_exp_add_cpow (α := α) hω (by linarith)
-    rw [ofReal_one] at him
+    have him := im_sub_cpow_mul_exp_add_mul_sub_cpow (sL := -1) (α := α) (η := 1) hω.le
+      (by linarith)
+    rw [ofReal_neg, ofReal_one, one_mul, sub_neg_eq_add] at him
     rw [him, inv_inv]
     field_simp
 

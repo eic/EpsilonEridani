@@ -26,9 +26,9 @@ reads `Im A(s, 0) = s σ_tot`. Analyticity and crossing are preserved when the a
 multiplied by any constant, and `IsCutPlaneContinuation.tendsto_integral_im_sub_upperBoxIntegral`
 holds for every complex multiple, although `Im A` gives the total cross section only in this
 normalisation. The statements that assume the continuation real between the cuts (`apply_conj`,
-`tendsto_discontinuity`, `tendsto_leftCut` and `tendsto_crossed`) apply to real multiples only, not
-to `i A`. A normalisation that differs by a factor depending on `s`, such as `A / (8π √s)`, has
-other analytic properties.
+`tendsto_discontinuity`, `tendsto_conj_of_tendsto_crossed`, `tendsto_leftCut` and
+`tendsto_crossed`) apply to real multiples only, not to `i A`. A normalisation that differs by a
+factor depending on `s`, such as `A / (8π √s)`, has other analytic properties.
 
 ## The two hypotheses
 
@@ -86,8 +86,9 @@ channels have the same threshold.
 * `IsCutPlaneContinuation.apply_conj`: a continuation real between the cuts is hermitian analytic,
   `F (conj s) = conj (F s)`. Its discontinuity across the right-hand cut is then `2 i Im A`
   (`IsCutPlaneContinuation.tendsto_discontinuity`).
-* `IsCutPlaneContinuation.tendsto_conj_of_tendsto_crossed`: crossing turns a boundary value of the
-  crossed-channel continuation at `σ - s` into the conjugate boundary value at `s`.
+* `IsCutPlaneContinuation.tendsto_conj_of_tendsto_crossed`: when the cuts do not meet and the
+  crossed-channel continuation is real between them, crossing turns a boundary value of that
+  continuation at `σ - s` into the conjugate boundary value at `s`.
 * `IsCutPlaneContinuation.tendsto_leftCut`: when the cuts do not meet and the crossed-channel
   continuation is real between them, crossing makes the boundary value on the left-hand cut from
   above the conjugate of the crossed-channel amplitude. `IsFixedTAnalytic.tendsto_crossed`
@@ -169,6 +170,21 @@ theorem add_sub_mem_cutPlane :
 @[simp]
 theorem neg_mem_cutPlane {a : ℝ} : -s ∈ cutPlane (-a) a ↔ s ∈ cutPlane (-a) a := by
   simpa using add_sub_mem_cutPlane (sL := -a) (sR := a) (s := s)
+
+/-- The origin lies in the cut plane when it lies strictly between the branch points. -/
+@[simp]
+theorem zero_mem_cutPlane : (0 : ℂ) ∈ cutPlane sL sR ↔ sL < 0 ∧ 0 < sR := by
+  simp [mem_cutPlane]
+
+/-- The disc of radius `a` about the origin does not meet the cuts that start at `±a`. -/
+theorem mem_cutPlane_of_norm_lt {a : ℝ} (hs : ‖s‖ < a) : s ∈ cutPlane (-a) a :=
+  mem_cutPlane.mpr (Or.inr (abs_lt.mp ((abs_re_le_norm s).trans_lt hs)))
+
+/-- A function continuous on the cut plane tends to its own value at each point of the cut plane
+from the upper half-plane. At the real points between the cuts this is its boundary value. -/
+theorem tendsto_of_continuousOn_cutPlane (hF : ContinuousOn F (cutPlane sL sR))
+    (hs : s ∈ cutPlane sL sR) : Tendsto F (𝓝[upperHalfPlaneSet] s) (𝓝 (F s)) :=
+  (hF.continuousAt ((isOpen_cutPlane sL sR).mem_nhds hs)).tendsto.mono_left nhdsWithin_le_nhds
 
 /-- On the cut plane `sR - s` avoids the cut of the principal logarithm. -/
 theorem ofReal_sub_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (sR - s : ℂ) ∈ slitPlane := by
@@ -548,6 +564,17 @@ theorem isCutPlaneContinuation_twoCutPowerAmplitude {α : ℂ} (h : sR < sL → 
     refine (tendsto_ofReal_sub_cpow (Or.inl hx.ne')).add
       ((tendsto_sub_ofReal_cpow ?_).const_mul η)
     exact or_iff_not_imp_left.mpr fun hne ↦ h (not_not.mp hne ▸ hx)
+
+/-- For real `α` and `η` the absorptive part of the two-cut power amplitude on the right-hand cut is
+`-sin(πα) (x - sR) ^ α`. Only the branch point `sR` contributes. -/
+theorem im_sub_cpow_mul_exp_add_mul_sub_cpow {α η x : ℝ} (hR : sR ≤ x) (hL : sL ≤ x) :
+    ((x - sR : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α)) + η * (x - sL : ℂ) ^ (α : ℂ)).im =
+      -Real.sin (Real.pi * α) * (x - sR) ^ α := by
+  have hexp : (-(Real.pi * I * α) : ℂ) = ((-(Real.pi * α) : ℝ) : ℂ) * I := by push_cast; ring
+  rw [← ofReal_sub, ← ofReal_sub, ← ofReal_cpow (sub_nonneg.mpr hR),
+    ← ofReal_cpow (sub_nonneg.mpr hL), ← ofReal_mul, hexp, add_im, ofReal_im, add_zero,
+    im_ofReal_mul, exp_ofReal_mul_I_im, Real.sin_neg]
+  ring
 
 /-- **Fixed-`t` analyticity of the two-cut power amplitude.** With the branch points of the elastic
 amplitude it is analytic at every `t ≤ 0`, for an exponent `α t` that may depend on `t` as a Regge
