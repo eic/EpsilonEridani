@@ -7,6 +7,9 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Vertex.OnShellTriangle
 public import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
+import EpsilonEridani.Mathematics.Analysis.Complex.ImaginaryPart
+import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
+import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.SqrtDeriv
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
@@ -16,13 +19,13 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 For a pair of massive charged legs, crossing one momentum replaces the positive profile
 `((1 - t) p + t q)²` by `((1 - t) p - t q)²`. Above the pair threshold the crossed
-profile has two interior zeros. Taking the mixed invariant to `-b` from the lower half-plane
-along `-b - iε` as `ε → 0⁺` fixes the Feynman boundary value of the inverse-profile integral.
+profile has two interior zeros. Taking the mixed invariant to `-b` from the open lower half-plane
+fixes the Feynman boundary value of the inverse-profile integral.
 Its real part matches the uncrossed pair after the sign of the momentum contraction is
 reversed, and its imaginary part gives the coefficient of the infrared phase.
 
-The imaginary part of the denominator is `-2 ε t (1 - t)` for `ε > 0`, which fixes the
-`-i0` prescription at both interior poles. The integral treated here is the angular
+For a mixed invariant `w`, the denominator has imaginary part `2 Im(w) t (1 - t)`, which fixes
+the `-i0` prescription at both interior poles. The integral treated here is the angular
 coefficient. The radial asymptotic of the photon-mass-regulated crossed triangle is a
 separate limit.
 
@@ -106,28 +109,28 @@ private def linearFactor (a u : ℂ) (t : ℝ) : ℂ :=
 private lemma linearFactor_slit_of_im_pos {a : ℝ} (ha : 0 < a) {u : ℂ}
     (hu : 0 < u.im) {t : ℝ} (ht : t ∈ Icc 0 1) :
     -I * linearFactor a u t ∈ slitPlane := by
+  rw [neg_I_mul_mem_slitPlane_iff]
   rcases ht.1.eq_or_lt with h | h
-  · simp [← h, linearFactor, mem_slitPlane_iff, mul_im, ha.ne']
+  · simp [← h, linearFactor, ha.ne']
   · apply Or.inl
-    simpa [linearFactor, mul_re, mul_im, sub_im] using mul_pos hu h
+    simpa [linearFactor, mul_im, sub_im] using mul_pos hu h
 
 private lemma linearFactor_slit_of_im_neg {a : ℝ} (ha : 0 < a) {u : ℂ}
     (hu : u.im < 0) {t : ℝ} (ht : t ∈ Icc 0 1) :
     I * linearFactor a u t ∈ slitPlane := by
+  rw [← neg_mul_neg I (linearFactor a u t), neg_I_mul_mem_slitPlane_iff]
   rcases ht.1.eq_or_lt with h | h
-  · simp [← h, linearFactor, mem_slitPlane_iff, mul_im, ha.ne']
+  · simp [← h, linearFactor, ha.ne']
   · apply Or.inl
     simpa [linearFactor, mul_re, mul_im, sub_im] using neg_pos.mpr (mul_neg_of_neg_of_pos hu h)
 
 private lemma linearFactor_slit_of_pos {a u : ℝ} (ha : 0 < a) (hu : 0 < u)
     {t : ℝ} (ht : t ∈ Icc 0 1) :
     (1 : ℂ) * linearFactor a u t ∈ slitPlane := by
-  apply Or.inl
-  simp only [one_mul, linearFactor, add_re, mul_re, ofReal_re, ofReal_im, zero_mul,
-    sub_zero, sub_re, one_re]
-  rcases ht.1.eq_or_lt with h | h
-  · simpa [← h] using ha
-  · exact add_pos_of_nonneg_of_pos (mul_nonneg ha.le (sub_nonneg.mpr ht.2)) (mul_pos hu h)
+  simpa only [one_mul, linearFactor, real_smul, ofReal_sub, ofReal_one,
+    mul_comm (1 - (t : ℂ)), mul_comm (t : ℂ)] using
+    starConvex_ofReal_slitPlane ha (ofReal_mem_slitPlane.mpr hu)
+      (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
 
 -- A constant rotation of each linear factor places the two pole prescriptions in the
 -- principal-log domain. The rotations cancel from the logarithmic derivatives.
@@ -209,23 +212,23 @@ private lemma log_neg_I_mul_neg_sub_log_neg_I_mul {a x : ℝ} (ha : 0 < a) (hx :
 -- in the two logarithms put their endpoint limits away from the principal branch cut.
 private lemma tendsto_crossed_of_factors {a b c U V : ℝ} (ha : 0 < a) (hV : 0 < V)
     (hVU : V < U) (hs : U + V = 2 * b) (hp : U * V = a * c)
-    {u v : ℝ → ℂ}
-    (hu : Tendsto u (𝓝[>] 0) (𝓝 (-(U : ℂ))))
-    (hv : Tendsto v (𝓝[>] 0) (𝓝 (-(V : ℂ))))
-    (hf : ∀ᶠ ε : ℝ in 𝓝[>] 0,
-      (u ε).im < 0 ∧ 0 < (v ε).im ∧
-        u ε + v ε = 2 * (-(b : ℂ) - (ε : ℂ) * I) ∧ u ε * v ε = (a : ℂ) * c) :
-    Tendsto (fun ε : ℝ => complexOnShellTriangleLogCoefficient a c (-(b : ℂ) - (ε : ℂ) * I))
-      (𝓝[>] 0)
+    {u v : ℂ → ℂ}
+    (hu : Tendsto u (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ))) (𝓝 (-(U : ℂ))))
+    (hv : Tendsto v (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ))) (𝓝 (-(V : ℂ))))
+    (hf : ∀ᶠ w in 𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ)),
+      (u w).im < 0 ∧ 0 < (v w).im ∧ u w + v w = 2 * w ∧ u w * v w = (a : ℂ) * c) :
+    Tendsto (complexOnShellTriangleLogCoefficient a c)
+      (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ)))
       (𝓝 (-complexOnShellTriangleLogCoefficient a c b +
         (2 * (Real.pi : ℂ) * I) / ((U : ℂ) - V))) := by
   have hU := hV.trans hVU
   have hlogu := (tendsto_const_nhds (x := I)).mul hu
   have hlogv := (tendsto_const_nhds (x := -I)).mul hv
   have h₁ : I * -(U : ℂ) ∈ slitPlane := by
-    simp [mem_slitPlane_iff, mul_im, hU.ne']
+    rw [← neg_mul_neg I (-(U : ℂ)), neg_I_mul_mem_slitPlane_iff]
+    simp [hU.ne']
   have h₂ : -I * -(V : ℂ) ∈ slitPlane := by
-    simp [mem_slitPlane_iff, mul_im, hV.ne']
+    exact neg_I_mul_mem_slitPlane_iff.mpr (Or.inr (by simp [hV.ne']))
   have hne : (U : ℂ) - V ≠ 0 := by exact_mod_cast sub_ne_zero.mpr hVU.ne'
   have hne' : -(U : ℂ) - -(V : ℂ) ≠ 0 := by
     rw [show -(U : ℂ) - -(V : ℂ) = -((U : ℂ) - V) by ring]
@@ -246,85 +249,77 @@ private lemma tendsto_crossed_of_factors {a b c U V : ℝ} (ha : 0 < a) (hV : 0 
     rw [show -(U : ℂ) - -(V : ℂ) = -((U : ℂ) - V) by ring, div_neg]
     congr 1
     ring
-  · filter_upwards [hf] with ε ⟨huε, hvε, hsε, hpε⟩
+  · filter_upwards [hf] with w ⟨huw, hvw, hsw, hpw⟩
     exact (complexOnShellTriangleLogCoefficient_eq_log
-      (sub_ne_zero.mpr fun h => (huε.trans hvε).ne (congrArg im h))
-      hsε hpε (fun _ ht => linearFactor_slit_of_im_neg ha huε ht)
-      (fun _ ht => linearFactor_slit_of_im_pos ha hvε ht)).symm
-
--- A positive real product forces nonreal factors into opposite half-planes.
-private lemma im_pos_of_mul_eq_pos_real {u v : ℂ} {r : ℝ}
-    (hr : 0 < r) (hu : u.im < 0) (hprod : u * v = (r : ℂ)) : 0 < v.im := by
-  have hun : u ≠ 0 := by
-    intro h
-    simp [h] at hu
-  have hv := (eq_div_iff hun).2 ((mul_comm v u).trans hprod)
-  rw [hv, div_eq_mul_inv, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero, inv_im]
-  exact mul_pos hr (div_pos (neg_pos.mpr hu) (normSq_pos.mpr hun))
+      (sub_ne_zero.mpr fun h => (huw.trans hvw).ne (congrArg im h))
+      hsw hpw (fun _ ht => linearFactor_slit_of_im_neg ha huw ht)
+      (fun _ ht => linearFactor_slit_of_im_pos ha hvw ht)).symm
 
 private lemma exists_crossed_factors {a b c : ℝ}
     (hac : 0 < a * c) (hb : 0 < b) (hdisc : a * c < b ^ 2) :
     let d := √(b ^ 2 - a * c)
-    ∃ u v : ℝ → ℂ,
-      Tendsto u (𝓝[>] 0) (𝓝 (-((b + d : ℝ) : ℂ))) ∧
-      Tendsto v (𝓝[>] 0) (𝓝 (-((b - d : ℝ) : ℂ))) ∧
-      ∀ᶠ ε : ℝ in 𝓝[>] 0,
-        (u ε).im < 0 ∧ 0 < (v ε).im ∧
-          u ε + v ε = 2 * (-(b : ℂ) - (ε : ℂ) * I) ∧ u ε * v ε = (a : ℂ) * c := by
+    ∃ u v : ℂ → ℂ,
+      Tendsto u (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ))) (𝓝 (-((b + d : ℝ) : ℂ))) ∧
+      Tendsto v (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ))) (𝓝 (-((b - d : ℝ) : ℂ))) ∧
+      ∀ᶠ w in 𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ)),
+        (u w).im < 0 ∧ 0 < (v w).im ∧ u w + v w = 2 * w ∧ u w * v w = (a : ℂ) * c := by
   let d := √(b ^ 2 - a * c)
-  let z (ε : ℝ) : ℂ := (b : ℂ) + (ε : ℂ) * I
-  let D (ε : ℝ) : ℂ := z ε ^ 2 - (a : ℂ) * c
-  let s (ε : ℝ) : ℂ := Complex.sqrt (D ε)
-  have hD₀ : D 0 = ((b ^ 2 - a * c : ℝ) : ℂ) := by simp [D, z]
-  have hs₀ : s 0 = (d : ℂ) := by
+  let D (w : ℂ) := w ^ 2 - (a : ℂ) * c
+  let s (w : ℂ) := Complex.sqrt (D w)
+  have hD₀ : D (-(b : ℂ)) = ((b ^ 2 - a * c : ℝ) : ℂ) := by
+    simp [D, pow_two]
+  have hs₀ : s (-(b : ℂ)) = (d : ℂ) := by
     dsimp only [s, d]
     rw [hD₀, Complex.sqrt_ofReal_of_nonneg (sub_nonneg.mpr hdisc.le)]
-  have hz : Continuous z := by unfold z; fun_prop
-  have hz₀ : z 0 = (b : ℂ) := by simp [z]
   have hDc : Continuous D := by
     unfold D
     fun_prop
-  have hs : ContinuousAt s 0 := by
+  have hs : ContinuousAt s (-(b : ℂ)) := by
     refine (Complex.continuousAt_sqrt (Or.inl ?_)).comp hDc.continuousAt
     rw [hD₀, ofReal_re]
     exact sub_nonneg.mpr hdisc.le
-  let u (ε : ℝ) := -(z ε + s ε)
-  let v (ε : ℝ) := -z ε + s ε
-  have hu : Tendsto u (𝓝[>] 0) (𝓝 (-((b + d : ℝ) : ℂ))) := by
-    have huc : ContinuousAt u 0 := (hz.continuousAt.add hs).neg
-    have hu₀ : u 0 = -((b + d : ℝ) : ℂ) := by simp [u, hz₀, hs₀]
+  let u (w : ℂ) := w - s w
+  let v (w : ℂ) := w + s w
+  have hu : Tendsto u (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ))) (𝓝 (-((b + d : ℝ) : ℂ))) := by
+    have huc : ContinuousAt u (-(b : ℂ)) := continuousAt_id.sub hs
+    have hu₀ : u (-(b : ℂ)) = -((b + d : ℝ) : ℂ) := by
+      simp only [u, hs₀, ofReal_add]
+      ring
     rw [← hu₀]
     exact huc.continuousWithinAt
-  have hv : Tendsto v (𝓝[>] 0) (𝓝 (-((b - d : ℝ) : ℂ))) := by
-    have hvc : ContinuousAt v 0 := hz.neg.continuousAt.add hs
-    have hv₀ : v 0 = -((b - d : ℝ) : ℂ) := by simp [v, hz₀, hs₀, sub_eq_add_neg, add_comm]
+  have hv : Tendsto v (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ))) (𝓝 (-((b - d : ℝ) : ℂ))) := by
+    have hvc : ContinuousAt v (-(b : ℂ)) := continuousAt_id.add hs
+    have hv₀ : v (-(b : ℂ)) = -((b - d : ℝ) : ℂ) := by
+      simp only [v, hs₀, ofReal_sub]
+      ring
     rw [← hv₀]
     exact hvc.continuousWithinAt
   refine ⟨u, v, hu, hv, ?_⟩
-  filter_upwards [self_mem_nhdsWithin] with ε hε
-  have hε₀ : 0 < ε := hε
-  have hDim : 0 < (D ε).im := by
-    simp [D, z, pow_two, mul_im, mul_re, mul_comm ε b, mul_pos hb hε₀]
-  have hs₂ : s ε ^ 2 = z ε ^ 2 - (a : ℂ) * c := Complex.sq_sqrt _
-  have huε : (u ε).im < 0 := by
-    simp only [u, z, neg_im, add_im, ofReal_im, mul_im, I_re, I_im, mul_zero,
-      mul_one, add_zero, zero_add]
-    exact neg_neg_of_pos (add_pos_of_pos_of_nonneg hε₀
-      (Complex.sqrt_im_nonneg hDim.le))
-  have hprod : u ε * v ε = (a : ℂ) * c := by
+  have hleft : ∀ᶠ w in 𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ)), w.re < 0 :=
+    continuous_re.continuousAt.continuousWithinAt.tendsto.eventually_lt_const (by simpa using hb)
+  filter_upwards [self_mem_nhdsWithin, hleft] with w hw hwr
+  have hwi : w.im < 0 := hw
+  have hDim : 0 < (D w).im := by
+    simpa [D, pow_two, mul_im, sub_im, mul_comm w.im w.re] using
+      add_pos (mul_pos_of_neg_of_neg hwr hwi) (mul_pos_of_neg_of_neg hwr hwi)
+  have hs₂ : s w ^ 2 = w ^ 2 - (a : ℂ) * c := Complex.sq_sqrt _
+  have huw : (u w).im < 0 := by
+    simpa only [u, sub_im] using sub_neg_of_lt (hwi.trans_le (Complex.sqrt_im_nonneg hDim.le))
+  have hprod : u w * v w = (a : ℂ) * c := by
     dsimp only [u, v]
     linear_combination -hs₂
-  have hvε := im_pos_of_mul_eq_pos_real hac huε (by simpa only [ofReal_mul] using hprod)
-  exact ⟨huε, hvε, by dsimp [u, v, z]; ring, hprod⟩
+  have hvw := (im_neg_iff_im_pos_of_mul_eq_pos_real hac
+    (by simpa only [ofReal_mul] using hprod)).mp huw
+  exact ⟨huw, hvw, by dsimp [u, v]; ring, hprod⟩
 
-/-- Above the two-particle threshold, as the mixed invariant approaches `-b` from the lower
-half-plane along `-b - iε` with `ε → 0⁺`, the crossed coefficient tends to a limit with
+/-- Above the two-particle threshold, as the mixed invariant approaches `-b` from the open lower
+half-plane, the crossed coefficient tends to a limit with
 real part minus the uncrossed coefficient and imaginary part `π / √(b² - ac)`.
 Here `a, c` are squared masses and `b` is the positive product of the uncrossed momenta. -/
 theorem tendsto_complexOnShellTriangleLogCoefficient_crossed {a b c : ℝ}
     (ha : 0 < a) (hc : 0 < c) (hb : 0 < b) (hdisc : a * c < b ^ 2) :
-    Tendsto (fun ε : ℝ => complexOnShellTriangleLogCoefficient a c (-(b : ℂ) - (ε : ℂ) * I))
-      (𝓝[>] 0)
+    Tendsto (complexOnShellTriangleLogCoefficient a c)
+      (𝓝[{w : ℂ | w.im < 0}] (-(b : ℂ)))
       (𝓝 (-complexOnShellTriangleLogCoefficient a c b +
         (Real.pi : ℂ) * I / (√(b ^ 2 - a * c) : ℝ))) := by
   let d := √(b ^ 2 - a * c)
@@ -341,16 +336,15 @@ theorem tendsto_complexOnShellTriangleLogCoefficient_crossed {a b c : ℝ}
 
 /-- For a pair of massive momenta with positive mutual product and strictly positive
 discriminant, the real part of the crossed coefficient with the crossed momentum contraction
-tends to the uncrossed pair factor in the soft-emission angular average. -/
+tends to the uncrossed pair factor in the soft-emission angular average as the mixed invariant
+approaches the negative mutual product from the open lower half-plane. -/
 theorem tendsto_re_minkowskiProduct_mul_complexOnShellTriangleLogCoefficient_crossed
     {d : ℕ} (p q : Lorentz.Vector d)
     (hp : 0 < ⟪p, p⟫ₘ) (hq : 0 < ⟪q, q⟫ₘ) (hpq : 0 < ⟪p, q⟫ₘ)
     (hdisc : ⟪p, p⟫ₘ * ⟪q, q⟫ₘ < ⟪p, q⟫ₘ ^ 2) :
     Tendsto
-      (fun ε : ℝ => (-(⟪p, q⟫ₘ : ℂ) *
-        complexOnShellTriangleLogCoefficient ⟪p, p⟫ₘ ⟪q, q⟫ₘ
-          (-(⟪p, q⟫ₘ : ℂ) - (ε : ℂ) * I)).re)
-      (𝓝[>] 0)
+      (fun w => (-(⟪p, q⟫ₘ : ℂ) * complexOnShellTriangleLogCoefficient ⟪p, p⟫ₘ ⟪q, q⟫ₘ w).re)
+      (𝓝[{w : ℂ | w.im < 0}] (-(⟪p, q⟫ₘ : ℂ)))
       (𝓝 (⟪p, q⟫ₘ * onShellTriangleLogCoefficient (interpolatedMassSq p q))) := by
   have h := tendsto_complexOnShellTriangleLogCoefficient_crossed hp hq hpq hdisc
   have hr := continuous_re.continuousAt.tendsto.comp
