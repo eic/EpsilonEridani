@@ -50,6 +50,10 @@ over the hadrons.
   expression `y_Σ = Σ / (Σ + E' (1 - cos θ))` of Bassler and Bernardi, with
   `Σ = ∑_h (E_h - p_{z,h})`. The Sigma method takes its virtuality from the electron method
   (`sigmaMethod_Q2`), whose collider-frame form is the one above.
+* `BeamConfiguration.sigmaMethod_x_leptonBeam_hadronBeam` and
+  `BeamConfiguration.sigmaMethod_x_leptonBeam_hadronBeam_of_massless`: for a massless scattered
+  lepton the Sigma-method Bjorken variable is `x_Σ = E' (1 + cos θ) / (2 E_p y_Σ)`, in which the
+  lepton beam energy does not appear.
 
 ## References
 
@@ -225,6 +229,38 @@ theorem sigmaMethod_y_hadronBeam_of_massless (hg : g.IsSymm) (hEp : b.hadronEner
         (1 - Real.cos (lightConeAngle b.frame kPrime))) := by
   rw [b.sigmaMethod_y_hadronBeam hEp,
     energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus]
+
+/-- In the collider frame, for a massless scattered lepton `k'`, the Sigma-method Bjorken variable
+is `x_Σ = (E' + p'_z) / (2 E_p y_Σ)`, with `E' + p'_z = √2 k'⁺` and `y_Σ` the inelasticity of
+`sigmaMethod_y_hadronBeam`. The lepton beam energy cancels between `Q²_e = 2 E_e (E' + p'_z)` and
+`2 p·k = 4 E_e E_p`, so `x_Σ`, like `y_Σ`, does not depend on it. -/
+theorem sigmaMethod_x_leptonBeam_hadronBeam (hg : g.IsSymm) (hEe : b.leptonEnergy ≠ 0)
+    (hEp : b.hadronEnergy ≠ 0) (pX : V) {kPrime : V} (hk' : g kPrime kPrime = 0) :
+    (sigmaMethod g b.leptonBeam b.hadronBeam kPrime pX).x =
+      √2 * b.frame.plus kPrime / (2 * b.hadronEnergy *
+        (√2 * b.frame.minus pX / (√2 * b.frame.minus pX + √2 * b.frame.minus kPrime))) := by
+  rw [sigmaMethod_x_eq_Q2_div, sigmaMethod_Q2, b.electronMethod_Q2_leptonBeam hg, hk', sub_zero,
+    b.sigmaMethod_y_hadronBeam hEp, apply_hadronBeam_leptonBeam,
+    ← mul_div_mul_left (√2 * b.frame.plus kPrime) _ (mul_ne_zero two_ne_zero hEe)]
+  ring
+
+/-- The Sigma-method Bjorken variable in the collider frame, for a massless scattered lepton `k'`
+of energy `E'` and polar angle `θ` from the hadron beam: `x_Σ = E' (1 + cos θ) / (2 E_p y_Σ)`, with
+`y_Σ = Σ / (Σ + E' (1 - cos θ))` and `Σ = E_h - p_{z,h} = √2 p_X⁻`
+(`sigmaMethod_y_hadronBeam_of_massless`). The lepton beam energy does not appear. The hypotheses
+on the light-cone components of `k'` say that it has nonnegative energy. -/
+theorem sigmaMethod_x_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm)
+    (hEe : b.leptonEnergy ≠ 0) (hEp : b.hadronEnergy ≠ 0) (pX : V) {kPrime : V}
+    (hk' : g kPrime kPrime = 0) (hplus : 0 ≤ b.frame.plus kPrime)
+    (hminus : 0 ≤ b.frame.minus kPrime) :
+    (sigmaMethod g b.leptonBeam b.hadronBeam kPrime pX).x =
+      (lightConeFrame b.frame).energy kPrime * (1 + Real.cos (lightConeAngle b.frame kPrime)) /
+        (2 * b.hadronEnergy * (√2 * b.frame.minus pX / (√2 * b.frame.minus pX +
+          (lightConeFrame b.frame).energy kPrime *
+            (1 - Real.cos (lightConeAngle b.frame kPrime))))) := by
+  rw [b.sigmaMethod_x_leptonBeam_hadronBeam hg hEe hEp pX hk',
+    energy_lightConeFrame_mul_one_sub_cos_lightConeAngle b.frame hg hk' hplus hminus,
+    energy_lightConeFrame_mul_one_add_cos_lightConeAngle b.frame hg hk' hplus hminus]
 
 end BeamConfiguration
 
