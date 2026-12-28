@@ -384,18 +384,35 @@ zero. -/
     eikonalSoftRealContraction α L (chargedLine p p Q) lam ω₀ = 0 := by
   rw [eikonalSoftRealContraction_comm, eikonalSoftRealContraction_chargedLine_self]
 
+/-- Exchanging the incoming and outgoing momenta of a charged line reverses the sign of its
+soft-real contraction with any family of legs. -/
+theorem eikonalSoftRealContraction_chargedLine_swap (α Q : ℝ) (p p' : Lorentz.Vector 3)
+    (M : κ → ChargedLeg (Lorentz.Vector 3)) (lam ω₀ : ℝ) :
+    eikonalSoftRealContraction α (chargedLine p' p Q) M lam ω₀ =
+      -eikonalSoftRealContraction α (chargedLine p p' Q) M lam ω₀ := by
+  have h : eikonalAngularAverage (chargedLine p' p Q) M =
+      fun v => -1 * eikonalAngularAverage (chargedLine p p' Q) M v :=
+    funext fun v => by rw [eikonalAngularAverage_chargedLine_swap p p', neg_one_mul]
+  rw [eikonalSoftRealContraction_def, eikonalSoftRealContraction_def, h,
+    softRadialIntegral_const_mul, neg_one_mul, mul_neg]
+
+/-- Exchanging the incoming and outgoing momenta of a charged line reverses the sign of the
+soft-real contraction of any family of legs with it. -/
+theorem eikonalSoftRealContraction_right_chargedLine_swap (α Q : ℝ)
+    (L : ι → ChargedLeg (Lorentz.Vector 3)) (p p' : Lorentz.Vector 3) (lam ω₀ : ℝ) :
+    eikonalSoftRealContraction α L (chargedLine p' p Q) lam ω₀ =
+      -eikonalSoftRealContraction α L (chargedLine p p' Q) lam ω₀ := by
+  rw [eikonalSoftRealContraction_comm, eikonalSoftRealContraction_chargedLine_swap α Q p p',
+    eikonalSoftRealContraction_comm]
+
 /-- Exchanging the incoming and outgoing momenta preserves the soft-real correction of a charged
 line. -/
 theorem eikonalSoftRealContraction_chargedLine_comm (α Q : ℝ) (p p' : Lorentz.Vector 3)
     (lam ω₀ : ℝ) :
     eikonalSoftRealContraction α (chargedLine p p' Q) (chargedLine p p' Q) lam ω₀ =
       eikonalSoftRealContraction α (chargedLine p' p Q) (chargedLine p' p Q) lam ω₀ := by
-  have h : eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) =
-      eikonalAngularAverage (chargedLine p' p Q) (chargedLine p' p Q) := by
-    funext v
-    rw [eikonalAngularAverage_chargedLine_swap p' p,
-      eikonalAngularAverage_right_chargedLine_swap _ p' p, neg_neg]
-  rw [eikonalSoftRealContraction_def, eikonalSoftRealContraction_def, h]
+  rw [eikonalSoftRealContraction_chargedLine_swap α Q p' p,
+    eikonalSoftRealContraction_right_chargedLine_swap α Q _ p' p, neg_neg]
 
 /-- The self term of a conserved current is nonnegative for a nonnegative coupling and
 physical regulator mass and cutoff. -/
@@ -464,11 +481,10 @@ theorem tendsto_eikonalSoftRealContraction_nhdsGT_zero_atTop {α : ℝ} (hα : 0
     (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
     (hpos : 0 < eikonalAngularAverage L M 1) {ω₀ : ℝ} (hω : 0 < ω₀) :
     Tendsto (fun lam => eikonalSoftRealContraction α L M lam ω₀) (𝓝[>] 0) atTop := by
-  have hlog : Tendsto (fun lam => Real.log (ω₀ / lam)) (𝓝[>] 0) atTop :=
-    Real.tendsto_log_atTop.comp (tendsto_inv_nhdsGT_zero.const_mul_atTop hω)
-  exact ((tendsto_eikonalSoftRealContraction_sub_log α L M hL hM hω).add_atTop
-    ((hlog.const_mul_atTop hpos).const_mul_atTop (div_pos hα Real.pi_pos))).congr
-      fun lam => sub_add_cancel _ _
+  obtain ⟨K, hK⟩ := exists_lipschitzOnWith_eikonalAngularAverage L M hL hM
+  simpa only [eikonalSoftRealContraction_def] using
+    (tendsto_softRadialIntegral_nhdsGT_zero_atTop hK hpos hω).const_mul_atTop
+      (div_pos hα Real.pi_pos)
 
 /-- A virtual correction `V` whose infrared logarithm is opposite to that of the soft-real
 contraction of two families of legs has a finite sum with it. The limit depends on the soft cutoff
