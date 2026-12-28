@@ -148,7 +148,7 @@ def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι 
     simp
 
 /-- The trilocal contraction with its two realized link transports. -/
-theorem trilocal_def (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
+theorem trilocal_apply (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
     (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z =
       c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₁.cutoffPath n Λ x y))) (F₂ y))
@@ -164,7 +164,7 @@ theorem trilocal_straight (c : ColorChannel) (W : TMD.GaugeLink V G)
     trilocal c W ρ .straight .straight n Λ F₁ F₂ F₃ x y z =
       c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W x y)) (F₂ y))
         (conjLinearOfAlgebraMap ℂ (ρ (W x z)) (F₃ z)) := by
-  simp [trilocal_def]
+  simp [trilocal_apply]
 
 /-- For collinear insertions in the path direction, both links reduce to straight links. -/
 theorem trilocal_eq_straight_of_sub_mem_span_singleton (c : ColorChannel)
@@ -173,7 +173,7 @@ theorem trilocal_eq_straight_of_sub_mem_span_singleton (c : ColorChannel)
     (hy : y - x ∈ ℝ ∙ n) (hz : z - x ∈ ℝ ∙ n) :
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z =
       trilocal c W ρ .straight .straight n Λ F₁ F₂ F₃ x y z := by
-  rw [trilocal_straight, trilocal_def,
+  rw [trilocal_straight, trilocal_apply,
     TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton W L₁ hy,
     TMD.LinkPath.pathLink_cutoffPath_of_sub_mem_span_singleton W L₂ hz]
 
@@ -195,7 +195,7 @@ theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
           (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p))) X) := by
     simp only [TMD.LinkPath.pathLink_cutoffPath_smul, ← mul_apply_eq_comp,
       ← map_mul, inv_mul_cancel_right]
-  simp only [trilocal_def, transport, ColorChannel.contract_conjLinearOfAlgebraMap]
+  simp only [trilocal_apply, transport, ColorChannel.contract_conjLinearOfAlgebraMap]
 
 /-- On the line through the anchor in direction `n`, the gauge-linked operator reduces to
 the direct colour contraction in axial gauge. For lightlike `n` this is light-cone gauge. -/

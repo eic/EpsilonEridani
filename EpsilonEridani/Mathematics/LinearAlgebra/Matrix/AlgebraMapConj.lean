@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
+import TauCeti.Data.Matrix.Mul
+
 /-!
 # Matrix conjugation through an algebra map
 
@@ -66,31 +68,26 @@ theorem conjLinearOfAlgebraMap_apply (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι 
 @[simp]
 theorem conjLinearOfAlgebraMap_one (U : (Matrix ι ι R)ˣ) :
     conjLinearOfAlgebraMap R U (1 : Matrix ι ι A) = 1 := by
-  rw [conjLinearOfAlgebraMap_apply, mul_one, ← Matrix.map_mul, U.val_inv]
-  simp [← RingHom.mapMatrix_apply]
+  simpa only [conjLinearOfAlgebraMap, MonoidHom.comp_apply, Units.conjLinear_apply,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv] using
+    smul_one (N := Matrix ι ι A)
+      (ConjAct.toConjAct (Units.map (algebraMap R A).mapMatrix.toMonoidHom U))
 
 /-- The action of an invertible base matrix preserves products. -/
 @[simp]
 theorem conjLinearOfAlgebraMap_mul (U : (Matrix ι ι R)ˣ) (X Y : Matrix ι ι A) :
     conjLinearOfAlgebraMap R U (X * Y) =
       conjLinearOfAlgebraMap R U X * conjLinearOfAlgebraMap R U Y := by
-  have hInv : U.inv.map (algebraMap R A) * U.val.map (algebraMap R A) = 1 := by
-    rw [← Matrix.map_mul, U.inv_val]
-    simp [← RingHom.mapMatrix_apply]
-  have hProduct :
-      U.val.map (algebraMap R A) * X * (U.inv.map (algebraMap R A) * U.val.map (algebraMap R A)) *
-          Y * U.inv.map (algebraMap R A) =
-        U.val.map (algebraMap R A) * (X * Y) * U.inv.map (algebraMap R A) := by
-    rw [hInv, mul_one, mul_assoc (U.val.map (algebraMap R A)) X Y]
-  simpa only [conjLinearOfAlgebraMap_apply, mul_assoc] using hProduct.symm
+  simpa only [conjLinearOfAlgebraMap, MonoidHom.comp_apply, Units.conjLinear_apply,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, Units.inv_eq_val_inv] using
+    smul_mul' (ConjAct.toConjAct (Units.map (algebraMap R A).mapMatrix.toMonoidHom U)) X Y
 
 /-- Conjugation by an invertible base matrix preserves trace. -/
 @[simp]
 theorem trace_conjLinearOfAlgebraMap (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι A) :
     (conjLinearOfAlgebraMap R U X).trace = X.trace := by
   rw [conjLinearOfAlgebraMap_apply, mul_assoc, trace_map_algebraMap_mul, mul_assoc,
-    ← Matrix.map_mul, U.inv_val]
-  simp [← RingHom.mapMatrix_apply]
+    Matrix.map_mul_map_eq_one U.inv (algebraMap R A) U.inv_val, mul_one]
 
 /-- Transposing the conjugated matrix transports the action to the inverse transpose. -/
 @[simp]
