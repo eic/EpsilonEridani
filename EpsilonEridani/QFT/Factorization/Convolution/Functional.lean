@@ -778,8 +778,9 @@ theorem convolve_plusOneMinus_const_one {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
   have hi2 : IntervalIntegrable (fun z : ℝ => z⁻¹) volume x 1 :=
     intervalIntegral.intervalIntegrable_inv
       (fun z hz => ne_of_mem_of_not_mem hz (notMem_uIcc_of_lt hx.1 one_pos)) (by fun_prop)
-  rw [convolve_def, plusOneMinus_def, plusFunctional_def,
-    ← intervalIntegral.integral_add_adjacent_intervals ((intervalIntegrable_congr_uIoo h1).2 hi1)
+  rw [convolve_def, plusOneMinus_def, plusFunctional_def]
+  simp only [smul_eq_mul]
+  rw [← intervalIntegral.integral_add_adjacent_intervals ((intervalIntegrable_congr_uIoo h1).2 hi1)
       ((intervalIntegrable_congr_uIoo h2).2 hi2),
     intervalIntegral.integral_congr_uIoo h1, intervalIntegral.integral_congr_uIoo h2,
     intervalIntegral.integral_neg, integral_inv_of_pos hx.1 one_pos,
