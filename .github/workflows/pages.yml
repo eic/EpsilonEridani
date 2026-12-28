@@ -138,6 +138,17 @@ jobs:
           key: site-data-v1-${{ github.run_id }}
           restore-keys: site-data-v1-
 
+      # The cache holds the whole directory, so the restore also puts back the previous run's copy
+      # of the front end committed there (module-graph.html, style.css, ...). The generators must
+      # read this commit's.
+      - name: Put the committed front end back
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          python3 scripts/generated_assets.py | sed 's#^#web/static_files/#' > "$RUNNER_TEMP/generated"
+          git ls-files -- web/static_files | grep -vxFf "$RUNNER_TEMP/generated" \
+            | git checkout HEAD --pathspec-from-file=-
+
       - name: Clone the roadmap repository (full history, for its chart)
         working-directory: ${{ github.workspace }}
         run: git clone --quiet https://github.com/eic/EpsilonEridaniRoadmaps.git /tmp/roadmap
