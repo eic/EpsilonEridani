@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.MeasureTheory.MeasurableSpace.Defs
 
 /-!
 # Parton species and their charge conjugation
@@ -74,6 +75,11 @@ inductive Species (Flavor : Type) where
 namespace Species
 
 variable {Flavor : Type}
+
+/-- The quark, antiquark and gluon labels carry the discrete σ-algebra. -/
+instance : MeasurableSpace (Species Flavor) := ⊤
+
+instance : DiscreteMeasurableSpace (Species Flavor) := ⟨fun _ => trivial⟩
 
 /-- The species over `Flavor` are equivalent to `(Flavor ⊕ Flavor) ⊕ Unit`: the quark of flavour
 `i` goes to `.inl (.inl i)`, the antiquark of flavour `i` to `.inl (.inr i)`, and the gluon to

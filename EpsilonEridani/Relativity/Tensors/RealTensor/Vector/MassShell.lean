@@ -158,13 +158,18 @@ private theorem onShellMomentum_apply_inr (m : ℝ) (p : EuclideanSpace ℝ (Fin
   rw [← Lorentz.Vector.spatialPart_apply_eq_toCoord (onShellMomentum m p),
     spatialPart_onShellMomentum]
 
+/-- The on-shell four-momentum is jointly continuous in the mass and spatial momentum. -/
+@[fun_prop]
+theorem continuous_uncurry_onShellMomentum :
+    Continuous (fun x : ℝ × EuclideanSpace ℝ (Fin d) => onShellMomentum x.1 x.2) := by
+  simp only [onShellMomentum_def, onShellEnergy_def]
+  exact continuous_uncurry_ofTimeAndSpatial.comp
+    ((((continuous_fst.pow 2).add (continuous_snd.norm.pow 2)).sqrt).prodMk continuous_snd)
+
 /-- The on-shell four-momentum depends continuously on the spatial momentum. -/
 @[fun_prop]
-theorem continuous_onShellMomentum (m : ℝ) : Continuous (onShellMomentum (d := d) m) := by
-  unfold onShellMomentum
-  simp only [Lorentz.Vector.ofTimeAndSpatial_def]
-  exact (Lorentz.Vector.ofTemporalComponent.continuous.comp (continuous_onShellEnergy m)).add
-    Lorentz.Vector.ofSpatialComponent.continuous
+theorem continuous_onShellMomentum (m : ℝ) : Continuous (onShellMomentum (d := d) m) :=
+  continuous_uncurry_onShellMomentum.comp (continuous_const.prodMk continuous_id)
 
 /-- At unit mass, the on-shell four-momentum is Physlib's unit four-velocity with spatial
 part `p`. -/
