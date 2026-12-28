@@ -117,6 +117,18 @@ theorem totalMomentum_eq_sum (c : ParticleConfiguration d Label) :
   refine Fintype.sum_equiv (finCongr (multiplicity_def c).symm) _ _ fun i => ?_
   simp only [momentum_def, List.get_eq_getElem, Fin.val_cast, finCongr_apply_coe]
 
+/-- A configuration with future causal momenta has future causal total momentum. -/
+theorem causallyFollows_totalMomentum {c : ParticleConfiguration d Label}
+    (h : ∀ p ∈ c, Lorentz.Vector.causallyFollows 0 p.1) :
+    Lorentz.Vector.causallyFollows 0 c.totalMomentum := by
+  rw [totalMomentum_def]
+  refine List.sum_induction (Lorentz.Vector.causallyFollows 0)
+    (fun _ _ => Lorentz.Vector.causallyFollows_zero_add_of_causallyFollows)
+    (Lorentz.Vector.causallyFollows_zero_iff.mpr (by simp)) ?_
+  intro v hv
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hv
+  exact h p hp
+
 /-- The Minkowski quadratic form applied to the total momentum. -/
 noncomputable def invariantMassSq (c : ParticleConfiguration d Label) : ℝ :=
   minkowskiQuadraticForm c.totalMomentum
@@ -174,13 +186,9 @@ theorem isOnShell_iff (m : Label → ℝ) (c : ParticleConfiguration d Label) :
 theorem IsOnShell.causallyFollows_totalMomentum {m : Label → ℝ}
     {c : ParticleConfiguration d Label} (h : c.IsOnShell m) :
     Lorentz.Vector.causallyFollows 0 c.totalMomentum := by
-  rw [totalMomentum_eq_sum]
-  apply Finset.sum_induction _ (fun v => Lorentz.Vector.causallyFollows 0 v)
-  · exact fun _ _ => Lorentz.Vector.causallyFollows_zero_add_of_causallyFollows
-  · exact Lorentz.Vector.causallyFollows_zero_iff.mpr (by simp)
-  · intro i _
-    obtain ⟨hsq, ht⟩ := (isOnShell_iff m c).mp h i
-    exact Lorentz.Vector.causallyFollows_zero_iff.mpr ⟨hsq ▸ sq_nonneg (m (c.label i)), ht⟩
+  refine ParticleConfiguration.causallyFollows_totalMomentum fun p hp => ?_
+  obtain ⟨hsq, ht⟩ := h p hp
+  exact Lorentz.Vector.causallyFollows_zero_iff.mpr ⟨hsq ▸ sq_nonneg (m p.2), ht⟩
 
 /-- The invariant mass squares to the total Minkowski square whenever that square is
 nonnegative. -/
@@ -273,11 +281,11 @@ theorem measurable_invariantMass :
   simpa only [Function.comp_def, ← invariantMass_def] using
     Real.continuous_sqrt.measurable.comp (measurable_invariantMassSq (d := d) (Label := Label))
 
-/-- The on-shell configurations form a measurable set. For discrete labels any mass assignment
-is measurable. -/
-theorem measurableSet_isOnShell {m : Label → ℝ} (hm : Measurable m) :
-    MeasurableSet {c : ParticleConfiguration d Label | c.IsOnShell m} := by
-  rw [measurableSet_setOfPred, TauCeti.measurable_from_list_iff]
+/-- The on-shell predicate is measurable when the mass assigned to each label is measurable. -/
+@[fun_prop]
+theorem measurable_isOnShell {m : Label → ℝ} (hm : Measurable m) :
+    Measurable (IsOnShell (d := d) m) := by
+  rw [TauCeti.measurable_from_list_iff]
   intro n
   rw [← measurableSet_setOfPred]
   simp only [IsOnShell, List.forall_mem_ofFn_iff, Set.ofPred_forall]
