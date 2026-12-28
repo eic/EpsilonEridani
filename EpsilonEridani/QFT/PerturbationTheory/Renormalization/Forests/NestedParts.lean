@@ -41,8 +41,8 @@ function, related to the degree on `G` by the hypothesis `IsContractedDegree`.
 * `IsContractedDegree ω G M ω'`: contracting `M` does not change the divergence test.
 * `contractPartsEquiv`: the sets of disjoint parts of `G / M` are the sets of disjoint parts of `G`
   that lie above `M`.
-* `refinementEquiv`: the sets of disjoint parts below `N` are families of sets of disjoint parts of
-  the members of `N`.
+* `refinementEquiv`: for a family `N` of disjoint subgraphs, the sets of disjoint parts below `N`
+  are families of sets of disjoint parts of the members of `N`.
 * `nestedPartsEquiv`: the bijection between the index sets of the two iterations of the coproduct,
   for the terms outside `Δ(G) ⊗ 1`.
 
@@ -88,11 +88,11 @@ theorem isContractedDegree_iff : IsContractedDegree ω G M ω' ↔
 
 /-- Assigning to a subgraph of the contraction the degree of its preimage in `G` gives a contracted
 degree. -/
-theorem IsZimmermannForest.isContractedDegree_contractPreimage (hM : IsZimmermannForest ω G M) :
+theorem isContractedDegree_contractPreimage (hM : M ⊆ Iic G) :
     IsContractedDegree ω G M fun κ => ω (G.contractPreimage (⋃ γ ∈ M, E(γ)) κ) :=
   fun H hH hMH _ _ => by
     simp only [contractPreimage_contractSubgraph hH
-      (isClosedSubgraph_restrict_biUnion_edgeSet hM.subset_Iic hH hMH)]
+      (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH)]
 
 /-- Contract a family `M` of pairwise disjoint renormalisation parts of `G`, and let each member of
 `M` be contained in `H` or disjoint from `H`. The image of `H` is a renormalisation part of the
@@ -128,7 +128,7 @@ theorem IsZimmermannForest.isRenormalizationPart_contract_iff
         G.contractPreimage (⋃ γ ∈ M, E(γ)) κ ∉ M := by
   have hle := G.contractPreimage_le (⋃ γ ∈ M, E(γ)) κ
   have hMκ := fun γ (hγ : γ ∈ M) => le_contractPreimage_or_disjoint hM.subset_Iic
-    (fun _ h => (hM.isRenormalizationPart h).isOneParticleIrreducible.connected) hκ hγ
+    (fun _ h => (hM.isRenormalizationPart h).isOneParticleIrreducible.connected) κ hγ
   have h := hM.isRenormalizationPart_contractSubgraph_iff hdisj hle hMκ hω
   rwa [contractSubgraph_contractPreimage hκ] at h
 
@@ -181,18 +181,18 @@ theorem IsNormalForest.image_contractPreimage_union (hM : IsNormalForest ω G M)
         (G.contractPreimage_le _ κ).lt_of_ne fun h => (hK.lt hκ).ne ?_⟩
       rw [← contractSubgraph_contractPreimage (hle hκ)]
       exact (contractSubgraph_eq_contract_iff (G.contractPreimage_le _ κ)
-        (isClosedSubgraph_restrict_contractPreimage (hle hκ))).mpr h
+        (G.isClosedSubgraph_restrict_contractPreimage _ κ)).mpr h
     · exact ⟨hMf.isRenormalizationPart hγ, hM.lt hγ⟩
   · refine pairwiseDisjoint_union.mpr ⟨?_, hMdisj.subset fun _ h => h.1, ?_⟩
     · rintro _ ⟨κ, hκ, rfl⟩ _ ⟨κ', hκ', rfl⟩ hne
       rw [Function.onFun, id, id, ← disjoint_contractSubgraph_iff
-        (isClosedSubgraph_restrict_contractPreimage (hle hκ)),
+        (G.isClosedSubgraph_restrict_contractPreimage _ κ),
         contractSubgraph_contractPreimage (hle hκ), contractSubgraph_contractPreimage (hle hκ')]
       exact hdisj hκ hκ' fun h => hne (congrArg _ h)
     · rintro _ ⟨κ, hκ, rfl⟩ γ ⟨hγ, hnot⟩ -
       exact ((le_contractPreimage_or_disjoint hMf.subset_Iic
-        (fun _ h => (hMf.isRenormalizationPart h).isOneParticleIrreducible.connected)
-        (hle hκ) hγ).resolve_left (hnot κ hκ)).symm
+        (fun _ h => (hMf.isRenormalizationPart h).isOneParticleIrreducible.connected) κ
+        hγ).resolve_left (hnot κ hκ)).symm
 
 instance [Finite V(G)] [Finite E(G)] :
     Finite {N // (IsNormalForest ω G N ∧ N.PairwiseDisjoint id) ∧ ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ} :=
@@ -252,66 +252,65 @@ instance [Finite V(G)] [Finite E(G)] :
     (fun M => IsZimmermannForest ω G M ∧ M.PairwiseDisjoint id) fun _ h => h.1).injective
 
 /-- In a finite graph there are finitely many choices of a set of pairwise disjoint renormalisation
-parts of each member of a forest `N`. -/
-theorem IsZimmermannForest.finite_pi_disjointParts [Finite V(G)] [Finite E(G)]
-    (hN : IsZimmermannForest ω G N) :
+parts of each member of a family `N` of subgraphs. -/
+theorem finite_pi_disjointParts [Finite V(G)] [Finite E(G)] (hN : N ⊆ Iic G) :
     Finite ((δ : N) → {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id}) := by
-  have := hN.finite.to_subtype
+  have := (Graph.finite_Iic.subset hN).to_subtype
   have (δ : N) : Finite {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id} :=
-    ((finite_setOf_isZimmermannForest_of_le (hN.le δ.property)).subset
+    ((finite_setOf_isZimmermannForest_of_le (hN δ.property)).subset
       (sep_subset {M | IsZimmermannForest ω δ M} _)).to_subtype
   infer_instance
 
-/-- **Refinements of a family of parts.** Let `N` be a set of pairwise disjoint renormalisation
-parts of `G`. A set of pairwise disjoint renormalisation parts of `G`, each of which lies in a
-member of `N`, is the same as a choice, for each member of `N`, of a set of pairwise disjoint
-renormalisation parts of it. The chosen set may consist of the member of `N` itself. -/
-def refinementEquiv (hN : IsZimmermannForest ω G N) (hdisj : N.PairwiseDisjoint id) :
+/-- For a family `N` of pairwise disjoint subgraphs of `G`, the union of sets of pairwise disjoint
+renormalisation parts of the members of `N` is a set of pairwise disjoint renormalisation parts of
+`G`. -/
+theorem isZimmermannForest_and_pairwiseDisjoint_iUnion (hN : N ⊆ Iic G)
+    (hdisj : N.PairwiseDisjoint id) {Φ : N → Set (Graph α β)}
+    (hΦ : ∀ δ : N, IsZimmermannForest ω δ (Φ δ) ∧ (Φ δ).PairwiseDisjoint id) :
+    IsZimmermannForest ω G (⋃ δ, Φ δ) ∧ (⋃ δ, Φ δ).PairwiseDisjoint id := by
+  have hd := hdisj.iUnion_of_forall_le (fun δ => (hΦ δ).2) fun δ _ hγ => (hΦ δ).1.le hγ
+  refine ⟨isZimmermannForest_of_pairwiseDisjoint (fun γ hγ => ?_) hd, hd⟩
+  obtain ⟨δ, hγ⟩ := mem_iUnion.mp hγ
+  exact ((hΦ δ).1.isRenormalizationPart hγ).mono (hN δ.property)
+
+/-- For a family `N` of pairwise disjoint graphs and sets `Φ δ` of renormalisation parts of each
+member `δ`, the members of the union of the `Φ δ` contained in `δ` are those of `Φ δ`. -/
+theorem setOf_le_iUnion_isZimmermannForest_eq (hdisj : N.PairwiseDisjoint id)
+    {Φ : N → Set (Graph α β)} (hΦ : ∀ δ : N, IsZimmermannForest ω δ (Φ δ)) (δ : N) :
+    {γ ∈ ⋃ δ, Φ δ | γ ≤ δ} = Φ δ :=
+  hdisj.setOf_le_iUnion_eq
+    (fun δ _ hγ => ⟨(hΦ δ).le hγ, ((hΦ δ).isRenormalizationPart hγ).ne_bot⟩) δ
+
+/-- **Refinements of a family of subgraphs.** Let `N` be a set of pairwise disjoint subgraphs of
+`G`, for example renormalisation parts or connected components. A set of pairwise disjoint
+renormalisation parts of `G`, each of which lies in a member of `N`, is the same as a choice, for
+each member of `N`, of a set of pairwise disjoint renormalisation parts of it. If a member of `N` is
+itself a renormalisation part, the chosen set may consist of that member. -/
+def refinementEquiv (hN : N ⊆ Iic G) (hdisj : N.PairwiseDisjoint id) :
     {M // (IsZimmermannForest ω G M ∧ M.PairwiseDisjoint id) ∧ ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ} ≃
       ((δ : N) → {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id}) where
-  toFun M δ := ⟨{γ ∈ M.val | γ ≤ δ}, (isZimmermannForest_iff_of_le (hN.le δ.property)).mpr
+  toFun M δ := ⟨{γ ∈ M.val | γ ≤ δ}, (isZimmermannForest_iff_of_le (hN δ.property)).mpr
     ⟨M.property.1.1.mono fun _ h => h.1, fun _ h => h.2⟩, M.property.1.2.subset fun _ h => h.1⟩
-  invFun Φ := ⟨⋃ δ, (Φ δ).val, by
-    have hle (δ : N) {γ} (hγ : γ ∈ (Φ δ).val) : γ ≤ δ := (Φ δ).property.1.le hγ
-    have hd : (⋃ δ, (Φ δ).val).PairwiseDisjoint id := by
-      intro γ hγ γ' hγ' hne
+  invFun Φ := ⟨⋃ δ, (Φ δ).val,
+    isZimmermannForest_and_pairwiseDisjoint_iUnion hN hdisj fun δ => (Φ δ).property, fun γ hγ => by
       obtain ⟨δ, hγ⟩ := mem_iUnion.mp hγ
-      obtain ⟨δ', hγ'⟩ := mem_iUnion.mp hγ'
-      rcases eq_or_ne δ δ' with rfl | h
-      · exact (Φ δ).property.2 hγ hγ' hne
-      · exact (hdisj δ.property δ'.property (Subtype.coe_ne_coe.mpr h)).mono (hle δ hγ) (hle δ' hγ')
-    refine ⟨⟨isZimmermannForest_of_pairwiseDisjoint (fun γ hγ => ?_) hd, hd⟩, fun γ hγ => ?_⟩
-    · obtain ⟨δ, hγ⟩ := mem_iUnion.mp hγ
-      exact ((Φ δ).property.1.isRenormalizationPart hγ).mono (hN.le δ.property)
-    · obtain ⟨δ, hγ⟩ := mem_iUnion.mp hγ
-      exact ⟨δ, δ.property, hle δ hγ⟩⟩
+      exact ⟨δ, δ.property, (Φ δ).property.1.le hγ⟩⟩
   left_inv M := by
     apply Subtype.ext
     ext γ
     simp only [mem_iUnion, mem_ofPred_eq, Subtype.exists, exists_prop]
     exact ⟨fun ⟨_, _, hγ, _⟩ => hγ, fun hγ =>
       (M.property.2 γ hγ).imp fun _ h => ⟨h.1, hγ, h.2⟩⟩
-  right_inv Φ := by
-    funext δ
-    apply Subtype.ext
-    ext γ
-    simp only [mem_iUnion, mem_ofPred_eq]
-    refine ⟨fun ⟨⟨δ', hγ⟩, hle⟩ => ?_, fun hγ => ⟨⟨δ, hγ⟩, (Φ δ).property.1.le hγ⟩⟩
-    -- A renormalisation part lies in at most one member of `N`.
-    have hpart := (Φ δ').property.1.isRenormalizationPart hγ
-    obtain rfl : δ' = δ := Subtype.ext
-      (hdisj.elim' δ'.property δ.property fun h =>
-        hpart.ne_bot (le_bot_iff.mp (h ▸ le_inf hpart.le hle)))
-    exact hγ
+  right_inv Φ := funext fun δ => Subtype.ext <|
+    setOf_le_iUnion_isZimmermannForest_eq hdisj (fun δ => (Φ δ).property.1) δ
 
 @[simp]
-theorem coe_refinementEquiv_apply (hN : IsZimmermannForest ω G N) (hdisj : N.PairwiseDisjoint id)
+theorem coe_refinementEquiv_apply (hN : N ⊆ Iic G) (hdisj : N.PairwiseDisjoint id)
     (M : {M // (IsZimmermannForest ω G M ∧ M.PairwiseDisjoint id) ∧ ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ})
     (δ : N) : (refinementEquiv hN hdisj M δ).val = {γ ∈ M.val | γ ≤ δ} := (rfl)
 
 @[simp]
-theorem coe_refinementEquiv_symm_apply (hN : IsZimmermannForest ω G N)
-    (hdisj : N.PairwiseDisjoint id)
+theorem coe_refinementEquiv_symm_apply (hN : N ⊆ Iic G) (hdisj : N.PairwiseDisjoint id)
     (Φ : (δ : N) → {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id}) :
     ((refinementEquiv hN hdisj).symm Φ).val = ⋃ δ, (Φ δ).val := (rfl)
 
@@ -323,7 +322,7 @@ instance [Finite V(G)] [Finite E(G)] :
     Finite (Σ N : {N // IsNormalForest ω G N ∧ N.PairwiseDisjoint id},
       (δ : N.val) → {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id}) := by
   have (N : {N // IsNormalForest ω G N ∧ N.PairwiseDisjoint id}) :=
-    N.property.1.isZimmermannForest.finite_pi_disjointParts
+    finite_pi_disjointParts (ω := ω) N.property.1.isZimmermannForest.subset_Iic
   infer_instance
 
 /-- **The nested families of the iterated coproduct.** With
@@ -359,7 +358,7 @@ def nestedPartsEquiv (ω' : (M : {M // IsNormalForest ω G M ∧ M.PairwiseDisjo
       left_inv _ := rfl
       right_inv _ := rfl }
     (Equiv.sigmaCongrRight fun N =>
-      refinementEquiv N.property.1.isZimmermannForest N.property.2)
+      refinementEquiv N.property.1.isZimmermannForest.subset_Iic N.property.2)
 
 section NestedPartsEquiv
 

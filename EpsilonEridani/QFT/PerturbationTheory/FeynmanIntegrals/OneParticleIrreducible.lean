@@ -203,9 +203,8 @@ theorem isOneParticleIrreducible_contractSubgraph_iff {M : Set (Graph α β)} (h
     (contractSubgraphIso (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH))]
   refine isOneParticleIrreducible_contract_iff fun e he hbr => ?_
   -- A bridge of `H` on an edge of a member `γ` would be a bridge of `γ`.
-  obtain ⟨γ, hγ, heγ⟩ := mem_iUnion₂.mp he
-  have hle := (hMH γ hγ).resolve_right
-    ((Compatible.of_le_le (hM hγ) hH).not_disjoint_of_mem_edgeSet heγ hbr.mem_edgeSet)
+  obtain ⟨γ, hγ, hle, heγ⟩ :=
+    exists_mem_le_of_mem_biUnion_edgeSet hM hH hMH he hbr.mem_edgeSet
   exact hb γ hγ e (hbr.anti_of_mem hle heγ)
 
 end Graph
