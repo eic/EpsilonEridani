@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
@@ -25,7 +27,8 @@ separations beyond a radius `R ≥ 0`, is `MeasureTheory.setIntegral_lt_norm_fun
 `MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`.
 
 The radial projection and the map reconstructing a vector from polar coordinates are
-quasi-measure-preserving.
+quasi-measure-preserving. An integrable radial profile and a continuous angular factor
+extend to an integrable function on the ambient space.
 -/
 
 public section
@@ -108,3 +111,37 @@ theorem integrableOn_lt_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHaarMeas
   rwa [Ioi_inter_Ioi, max_eq_right hR] at h
 
 end MeasureTheory
+
+namespace EpsilonEridani
+
+open MeasureTheory
+
+/-- A radial profile `g` integrable against `r^(dim E - 1) dr` on positive radii and a
+continuous angular factor `Y` extend to a function integrable against the ambient Haar measure
+`μ`. At positive radii where `g` is continuous, the extension is continuous in every direction. -/
+theorem exists_integrable_radial_angular_product {E A : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [NormedRing A] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {Y : sphere (0 : E) 1 → A} (hY : Continuous Y) {g : ℝ → A}
+    (hg : Integrable (fun r : Ioi (0 : ℝ) ↦ g r)
+      (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :
+    ∃ f : E → A, Integrable f μ ∧
+      (∀ r > 0, ∀ y : sphere (0 : E) 1, f (r • (y : E)) = g r * Y y) ∧
+      ∀ r > 0, ∀ y : sphere (0 : E) 1, ContinuousAt g r → ContinuousAt f (r • (y : E)) := by
+  let f (v : E) := g ‖v‖ * TauCeti.sphereExtend Y v
+  have hray (r : ℝ) (hr : 0 < r) (y : sphere (0 : E) 1) :
+      f (r • (y : E)) = g r * Y y := by
+    simp only [f, TauCeti.norm_smul_of_mem_sphere hr.le y,
+      TauCeti.sphereExtend_smul_of_pos _ hr, TauCeti.sphereExtend_coe]
+  refine ⟨f, ?_, hray, ?_⟩
+  · rw [TauCeti.integrable_iff_integrable_prod_toSphere]
+    have hYint : Integrable Y μ.toSphere :=
+      hY.integrable_of_hasCompactSupport (.of_compactSpace _)
+    exact (hg.mul_prod hYint).swap.congr (ae_of_all _ fun p ↦ (hray _ p.2.property p.1).symm)
+  · intro r hr y hgr
+    have hn := TauCeti.norm_smul_of_mem_sphere hr.le y
+    have hv : r • (y : E) ≠ 0 := norm_ne_zero_iff.mp (hn.trans_ne hr.ne')
+    exact (hgr.comp_of_eq continuous_norm.continuousAt hn).mul
+      (TauCeti.continuousAt_sphereExtend hv hY.continuousAt)
+
+end EpsilonEridani

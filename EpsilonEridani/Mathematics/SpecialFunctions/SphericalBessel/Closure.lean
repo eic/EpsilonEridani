@@ -8,27 +8,27 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.Basic
 public import Mathlib.Analysis.Distribution.Distribution
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import EpsilonEridani.Mathematics.MeasureTheory.Constructions.HaarToSphereExtensions
 import EpsilonEridani.Mathematics.SpecialFunctions.PartialWave.Fourier
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Closure of the first-kind spherical Bessel functions
 
-Gaussian-regularized Fourier inversion in a degree-`l` partial wave gives a radial
-approximate identity built from two spherical Bessel functions of that degree.
-The frequency convention is Mathlib's, so the two Bessel arguments are `2πρr`
-and `2πρs`. The two angular integrations contribute the normalization `(4π)²`.
+The partial-wave Fourier formula (Stein and Weiss, *Introduction to Fourier Analysis on
+Euclidean Spaces*, Chapter IV, §3) uses `j_l(2πρr)` as the radial transform kernel in
+Mathlib's frequency convention. The closure kernel combines two such Bessel factors,
+with arguments `2πρr` and `2πρs` and normalization `(4π)²` from the angular integrations.
 Changing variables to `k = 2πρ` gives the coefficient `2/π` with the frequency
 measure `k² dk`, as in [NIST DLMF 1.17.14](https://dlmf.nist.gov/1.17.E14).
 
-The proof uses the partial-wave Fourier formula (Stein and Weiss, *Introduction to
-Fourier Analysis on Euclidean Spaces*, Chapter IV, §3) and
-`TauCeti.fourierInv_fourier_mul_gaussian`.
+As the Gaussian damping is removed, integration against the kernel recovers the value of a
+radially integrable profile at each positive radius where it is continuous. On smooth compactly
+supported test functions on the positive half-line, the limit is evaluation by the Dirac delta.
 -/
 
 public section
@@ -87,55 +87,36 @@ private theorem fourierInv_fourier_mul_gaussian_partialWave
         ← radialBesselIntegral_eq, norm_smul, norm_eq_of_mem_sphere y, mul_one,
         Real.norm_of_nonneg (le_of_lt hρ)]
       ring
-  rw [Real.fourierInv_eq_fourier_neg, ← neg_smul,
-    fourier_eq_integral_sphericalBesselJ_of_sphericalHarmonic l m hint hdampedMode x (-s),
-    ← radialBesselIntegral_eq, radialBesselIntegral, radialBesselIntegral,
-    ← mul_assoc (sphericalHarmonic volume ⟨l, m⟩ x : ℂ), ← integral_const_mul,
-    ← integral_const_mul]
   have hphase : (-Complex.I) ^ l * ((-1 : ℂ) ^ l * (-Complex.I) ^ l) = 1 := by
     rw [← mul_pow, ← mul_pow]
     simp
-  apply integral_congr_ae
-  exact ae_of_all _ fun ρ ↦ by
-    have harg : 2 * Real.pi * -s * (ρ : ℝ) = -(2 * Real.pi * s * ρ) := by ring
-    have hparity :
-        (sphericalBesselJ l (-(2 * Real.pi * s * ρ)) : ℂ) =
-          (-1 : ℂ) ^ l * sphericalBesselJ l (2 * Real.pi * s * ρ) := by
-      rw [sphericalBesselJ_neg]
-      push_cast
-      rfl
-    dsimp only
-    rw [harg, hparity]
-    linear_combination
-      ((A ^ 2 * (sphericalHarmonic volume ⟨l, m⟩ x : ℂ)) *
-        (sphericalBesselJ l (2 * Real.pi * s * ρ) : ℂ) *
-        radialBesselIntegral l g ρ * radialGaussian c ρ) * hphase
-
-private theorem exists_integrable_partialWave (Y : C(𝕊, ℝ)) {g : ℝ → ℂ}
-    (hg : Integrable (fun r : R ↦ g r) ν) :
-    ∃ f : V → ℂ, Integrable f ∧
-      (∀ r > 0, ∀ y : 𝕊, f (r • (y : V)) = g r * (Y y : ℂ)) ∧
-      ∀ r > 0, ∀ y : 𝕊, ContinuousAt g r → ContinuousAt f (r • (y : V)) := by
-  let f (v : V) := g ‖v‖ * TauCeti.sphereExtend (fun y : 𝕊 ↦ (Y y : ℂ)) v
-  have hmode (r : ℝ) (hr : 0 < r) (y : 𝕊) : f (r • (y : V)) = g r * (Y y : ℂ) := by
-    simp only [f, norm_smul, norm_eq_of_mem_sphere y, mul_one, Real.norm_of_nonneg hr.le,
-      TauCeti.sphereExtend_smul_of_pos _ hr, TauCeti.sphereExtend_coe]
-  refine ⟨f, ?_, hmode, ?_⟩
-  · rw [TauCeti.integrable_iff_integrable_prod_toSphere]
-    have hdim : Module.finrank ℝ V - 1 = 2 := by simp
-    rw [hdim]
-    have hY : Integrable (fun y : 𝕊 ↦ (Y y : ℂ)) (volume : Measure V).toSphere :=
-      (Complex.continuous_ofReal.comp Y.continuous).integrable_of_hasCompactSupport
-        (.of_compactSpace _)
-    exact (hY.mul_prod hg).congr (ae_of_all _ fun p ↦ by
-      simpa only [hmode _ p.2.property] using mul_comm (Y p.1 : ℂ) (g p.2))
-  · intro r hr y hgr
-    have hn : ‖r • (y : V)‖ = r := by
-      simp [norm_smul, norm_eq_of_mem_sphere y, Real.norm_of_nonneg hr.le]
-    have hv : r • (y : V) ≠ 0 := norm_ne_zero_iff.mp (by rw [hn]; exact hr.ne')
-    exact (hgr.comp_of_eq continuous_norm.continuousAt hn).mul
-      (TauCeti.continuousAt_sphereExtend hv
-        (Complex.continuous_ofReal.comp Y.continuous).continuousAt)
+  calc
+    _ = 𝓕 (fun w : V ↦ 𝓕 f w * radialGaussian c ‖w‖) ((-s) • (x : V)) := by
+      rw [Real.fourierInv_eq_fourier_neg, neg_smul]
+    _ = (A * (-Complex.I) ^ l) * (sphericalHarmonic volume ⟨l, m⟩ x : ℂ) *
+        radialBesselIntegral l (fun ρ ↦ (A * (-Complex.I) ^ l) *
+          (radialBesselIntegral l g ρ * radialGaussian c ρ)) (-s) := by
+      rw [fourier_eq_integral_sphericalBesselJ_of_sphericalHarmonic l m hint hdampedMode x (-s),
+        radialBesselIntegral_eq]
+    _ = _ := by
+      rw [radialBesselIntegral, radialBesselIntegral]
+      rw [← mul_assoc (sphericalHarmonic volume ⟨l, m⟩ x : ℂ), ← integral_const_mul,
+        ← integral_const_mul]
+      apply integral_congr_ae
+      exact ae_of_all _ fun ρ ↦ by
+        have harg : 2 * Real.pi * -s * (ρ : ℝ) = -(2 * Real.pi * s * ρ) := by ring
+        have hparity :
+            (sphericalBesselJ l (-(2 * Real.pi * s * ρ)) : ℂ) =
+              (-1 : ℂ) ^ l * sphericalBesselJ l (2 * Real.pi * s * ρ) := by
+          rw [sphericalBesselJ_neg]
+          push_cast
+          rfl
+        dsimp only
+        rw [harg, hparity]
+        linear_combination
+          ((A ^ 2 * (sphericalHarmonic volume ⟨l, m⟩ x : ℂ)) *
+            (sphericalBesselJ l (2 * Real.pi * s * ρ) : ℂ) *
+            radialBesselIntegral l g ρ * radialGaussian c ρ) * hphase
 
 private theorem tendsto_radialBesselIntegral_gaussian (l : ℕ) {g : ℝ → ℂ}
     (hg : Integrable (fun r : R ↦ g r) ν) {s : ℝ} (hs : 0 < s) (hgs : ContinuousAt g s) :
@@ -153,7 +134,8 @@ private theorem tendsto_radialBesselIntegral_gaussian (l : ℕ) {g : ℝ → ℂ
     contrapose! hY
     ext x
     exact hY x
-  obtain ⟨f, hf, hmode, hcont⟩ := exists_integrable_partialWave Y hg
+  obtain ⟨f, hf, hmode, hcont⟩ := exists_integrable_radial_angular_product volume
+    (Complex.continuous_ofReal.comp Y.continuous) (by simpa using hg)
   have hmodeAE : ∀ᵐ r ∂volume.restrict R, ∀ᵐ y : 𝕊 ∂(volume : Measure V).toSphere,
       f (r • (y : V)) = g r * (Y y : ℂ) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
@@ -167,25 +149,34 @@ private theorem tendsto_radialBesselIntegral_gaussian (l : ℕ) {g : ℝ → ℂ
     filter_upwards [Ioi_mem_atTop (0 : ℝ)] with c hc
     rw [← TauCeti.fourierInv_fourier_mul_gaussian hf hc,
       ← fourierInv_fourier_mul_gaussian_partialWave l m hf hmodeAE hc x s]
-    rfl
+    simp only [radialGaussian]
   have hx' : (Y x : ℂ) ≠ 0 := by exact_mod_cast hx
   simpa only [← mul_assoc, inv_mul_cancel₀ hx', one_mul, mul_comm (g s) (Y x : ℂ)] using
     ht'.const_mul (Y x : ℂ)⁻¹
 
-/-- The Gaussian-damped closure kernel of the degree-`l` spherical Bessel functions,
-normalized to act on profiles integrated against `r² dr` on positive radii.
-The Gaussian is `exp(-ρ²/c)`, with the damping removed as `c → ∞`. -/
+/-- The closure kernel of the degree-`l` spherical Bessel functions, normalized to act
+on profiles integrated against `r² dr` on positive radii. For `c > 0`, the factor
+`exp(-ρ²/c)` damps high frequencies, with the damping removed as `c → ∞`. -/
 noncomputable def sphericalBesselClosureKernel (l : ℕ) (c s r : ℝ) : ℂ :=
   A ^ 2 * ∫ ρ : R, (sphericalBesselJ l (2 * Real.pi * s * ρ) : ℂ) *
     sphericalBesselJ l (2 * Real.pi * r * ρ) * radialGaussian c ρ ∂ν
 
 /-- The kernel integrates the product of the two Bessel factors over positive frequencies
-against the squared frequency and the Gaussian cutoff. -/
+against the squared frequency and the exponential factor `exp(-ρ²/c)`, which acts as a
+Gaussian cutoff for `c > 0`. -/
 theorem sphericalBesselClosureKernel_def (l : ℕ) (c s r : ℝ) :
     sphericalBesselClosureKernel l c s r =
       A ^ 2 * ∫ ρ : R, (sphericalBesselJ l (2 * Real.pi * s * ρ) : ℂ) *
         sphericalBesselJ l (2 * Real.pi * r * ρ) * Complex.exp ((-c⁻¹ * (ρ : ℝ) ^ 2 : ℝ) : ℂ)
           ∂ν := (rfl)
+
+/-- The spherical Bessel closure kernel is symmetric in its two radial arguments. -/
+theorem sphericalBesselClosureKernel_comm (l : ℕ) (c s r : ℝ) :
+    sphericalBesselClosureKernel l c s r = sphericalBesselClosureKernel l c r s := by
+  unfold sphericalBesselClosureKernel
+  congr 1
+  apply integral_congr_ae
+  exact ae_of_all _ fun ρ ↦ congrArg (· * radialGaussian c ρ) (mul_comm _ _)
 
 private theorem integrable_radialGaussian {c : ℝ} (hc : 0 < c) :
     Integrable (fun ρ : R ↦ radialGaussian c ρ) ν := by
