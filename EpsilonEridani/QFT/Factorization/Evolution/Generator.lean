@@ -87,6 +87,11 @@ in `CoefficientFunctional`.
   `flavorBlindMatrix_pairing_apply_sub`: the entries of the flavour-blind matrix of any four
   kernels in normal form depend only on the test function on `(0, 1]`, are homogeneous, and are
   subtractive where the defining integrals converge.
+* `dglapGenerator_flavorBlindMatrix_quark`, `dglapGenerator_flavorBlindMatrix_antiquark`,
+  `dglapGenerator_flavorBlindMatrix_gluon`: the rows of the generator of any flavour-blind matrix.
+  `dglapGenerator_loKernelMatrix_quark`, `dglapGenerator_loKernelMatrix_antiquark`,
+  `dglapGenerator_loKernelMatrix_gluon`: the rows of the leading-order generator, as convolutions
+  with the four kernels.
 * `IsDGLAPGeneratorLogScaleEquation.sub`: the difference of two solutions with the same kernels
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
   linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
@@ -352,6 +357,72 @@ theorem loKernelMatrix_apply_mellinTestFunction_sub (s t : Species Flavor) {f g 
     (Convolution.intervalIntegrable_mellinTestFunction_div hx.1
       (intervalIntegrable_of_plusOneMinus_integrand hg)) (Or.inr ⟨hf, hg⟩)
 
+section Rows
+
+variable [Fintype Flavor] (Cqq Cqg Cgq Cgg : CoefficientFunctional)
+
+/-- The quark row of the generator of a flavour-blind matrix: a quark is found in the same quark
+through the first functional and in the gluon through the second. -/
+@[simp]
+theorem dglapGenerator_flavorBlindMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor) (x : ℝ) :
+    dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (quark q) x =
+      CoefficientFunctional.convolve Cqq (f (quark q)) x +
+        CoefficientFunctional.convolve Cqg (f gluon) x := by
+  rw [dglapGenerator_apply, Species.sum_univ, Finset.sum_eq_single q] <;>
+    simp +contextual [eq_comm]
+
+/-- The antiquark row of the generator of a flavour-blind matrix, with the same functionals as the
+quark row. -/
+@[simp]
+theorem dglapGenerator_flavorBlindMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
+    (x : ℝ) :
+    dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f (antiquark q) x =
+      CoefficientFunctional.convolve Cqq (f (antiquark q)) x +
+        CoefficientFunctional.convolve Cqg (f gluon) x := by
+  rw [dglapGenerator_apply, Species.sum_univ, Finset.sum_eq_zero fun p _ => by simp, zero_add,
+    Finset.sum_eq_single q] <;>
+    simp +contextual [eq_comm]
+
+/-- The gluon row of the generator of a flavour-blind matrix: a gluon is found in every quark and
+antiquark through the third functional and in the gluon through the fourth. -/
+@[simp]
+theorem dglapGenerator_flavorBlindMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
+    dglapGenerator (flavorBlindMatrix Cqq Cqg Cgq Cgg) f gluon x =
+      ∑ q, CoefficientFunctional.convolve Cgq (f (quark q)) x +
+        ∑ q, CoefficientFunctional.convolve Cgq (f (antiquark q)) x +
+        CoefficientFunctional.convolve Cgg (f gluon) x := by
+  simp [dglapGenerator_apply, Species.sum_univ]
+
+/-- The quark row of the leading-order generator: a quark is found in the same quark through
+`P_qq` and in the gluon through `P_qg`. -/
+@[simp]
+theorem dglapGenerator_loKernelMatrix_quark (f : Species Flavor → ℝ → ℝ) (q : Flavor) (x : ℝ) :
+    dglapGenerator (loKernelMatrix c) f (quark q) x =
+      CoefficientFunctional.convolve (pqq c).pairing (f (quark q)) x +
+        CoefficientFunctional.convolve (pqg c).pairing (f gluon) x := by
+  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_quark]
+
+/-- The antiquark row of the leading-order generator, with the same kernels as the quark row. -/
+@[simp]
+theorem dglapGenerator_loKernelMatrix_antiquark (f : Species Flavor → ℝ → ℝ) (q : Flavor)
+    (x : ℝ) :
+    dglapGenerator (loKernelMatrix c) f (antiquark q) x =
+      CoefficientFunctional.convolve (pqq c).pairing (f (antiquark q)) x +
+        CoefficientFunctional.convolve (pqg c).pairing (f gluon) x := by
+  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_antiquark]
+
+/-- The gluon row of the leading-order generator: a gluon is found in every quark and antiquark
+through `P_gq` and in the gluon through `P_gg`. -/
+@[simp]
+theorem dglapGenerator_loKernelMatrix_gluon (f : Species Flavor → ℝ → ℝ) (x : ℝ) :
+    dglapGenerator (loKernelMatrix c) f gluon x =
+      ∑ q, CoefficientFunctional.convolve (pgq c).pairing (f (quark q)) x +
+        ∑ q, CoefficientFunctional.convolve (pgq c).pairing (f (antiquark q)) x +
+        CoefficientFunctional.convolve (pgg c).pairing (f gluon) x := by
+  rw [loKernelMatrix_def, dglapGenerator_flavorBlindMatrix_gluon]
+
+end Rows
+
 /-- Every entry of the flavour-blind matrix of four kernels in normal form convolves with a
 density into one with a convergent Mellin transform at an index `N` at which the regular parts and
 the density converge, provided that the entry has no plus part or the Mellin integrand of
@@ -429,17 +500,7 @@ theorem dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector
       w s * dglapGenerator (flavorBlindMatrix qq qg gq gg) f s x =
         w s * CoefficientFunctional.convolve qq (f s) x +
           singletVector s * w s * CoefficientFunctional.convolve qg (f gluon) x := by
-    rw [dglapGenerator_apply]
-    cases s with
-    | gluon => simp [hg]
-    | quark i =>
-      rw [Finset.sum_eq_add (quark i) gluon (by simp) (fun t _ ht => ?_) (by simp) (by simp)]
-      · simp [mul_add]
-      · cases t <;> simp_all [eq_comm]
-    | antiquark i =>
-      rw [Finset.sum_eq_add (antiquark i) gluon (by simp) (fun t _ ht => ?_) (by simp) (by simp)]
-      · simp [mul_add]
-      · cases t <;> simp_all [eq_comm]
+    cases s <;> simp [hg, mul_add]
   have hsum : ∑ s, singletVector s * w s = 0 := (singletVector_dotProduct w).trans hs
   simp only [dotProduct, hrow, Finset.sum_add_distrib, ← Finset.sum_mul, hsum, zero_mul, add_zero]
 
