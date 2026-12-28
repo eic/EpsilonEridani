@@ -41,8 +41,8 @@ vectors fixed by the stabilizer of the pair.
 * `LinearMap.BilinForm.IsAnisotropicOrthogonalCompl.separatingRight`:
   anisotropy of the spectator space implies right-separation.
 * `EpsilonEridani.exists_isPairStabilizer_apply_eq_of_isAnisotropicOrthogonalCompl`:
-  the pair stabilizer acts transitively on orthogonal vectors with equal self-pairing when
-  the orthogonal complement is anisotropic.
+  for symmetric `g`, the pair stabilizer acts transitively on vectors orthogonal to the pair
+  with equal self-pairing when the orthogonal complement is anisotropic.
 * `LinearMap.BilinForm.apply_eq_zero_of_forall_isPairStabilizer`: for symmetric `g` in
   characteristic `≠ 2`, a vector fixed by the stabilizer `IsPairStabilizer g a b` is
   `g`-orthogonal to every non-null vector orthogonal to `a` and `b`, since the reflection in that
