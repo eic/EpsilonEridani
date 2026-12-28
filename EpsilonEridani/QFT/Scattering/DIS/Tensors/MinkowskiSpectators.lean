@@ -18,9 +18,9 @@ two distinct spectators of equal norm exchanges them and fixes the kinematics. T
 the geometric hypotheses of the hadronic tensor decomposition in Minkowski spacetime.
 
 With at least two spatial dimensions the complement contains a unit spacelike vector. It supplies
-the probe in `uniquenessAssumptionsOfSpectator` that distinguishes the metric structure from the
-rank-one structure. A massive on-shell target, such as a pion or kaon, has timelike `p_T` for a
-spacelike probe by `pTransverse_self_pos_iff`.
+the probe in `uniquenessAssumptionsOfSpectator`. Linear independence of the two transverse
+structures only requires `p_T ≠ 0` in these dimensions. A massive on-shell target, such as a pion
+or kaon, has timelike `p_T` for a spacelike probe by `pTransverse_self_pos_iff`.
 
 The geometric inputs are Physlib's `minkowskiProduct_self_neg_of_timeLike_orthogonal` and
 `exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero` from
@@ -33,7 +33,7 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic
 
 open Kinematics
 open Lorentz.Vector
-open LinearMap.BilinForm (linMulLin)
+open LinearMap.BilinForm (linMulLin linMulLin_apply)
 
 local notation "η" => minkowskiProduct.toBilinForm
 
@@ -70,15 +70,43 @@ theorem exists_unit_spectator_minkowski (hd : 1 < d)
   exact ⟨e, he, heT, heq ()⟩
 
 /-- The two transverse tensor structures of the hadronic decomposition are linearly
-independent in Minkowski spacetime with at least two spatial dimensions, provided the probe
-is non-null and `p_T` is timelike. -/
-theorem linearIndependent_transverseStructures_minkowski (hd : 1 < d) (hqq : η K.q K.q ≠ 0)
-    (hTT : 0 < η (pTransverse η K) (pTransverse η K)) :
+independent in Minkowski spacetime with at least two spatial dimensions whenever the transverse
+target momentum `p_T` is nonzero. -/
+theorem linearIndependent_transverseStructures_minkowski (hd : 1 < d)
+    (hT : pTransverse η K ≠ 0) :
     LinearIndependent ℝ ![transverseMetric η K, linMulLin (η (pTransverse η K))
       (η (pTransverse η K))] := by
-  obtain ⟨e, he, heT, heq⟩ := exists_unit_spectator_minkowski hd hTT
-  have hee : η e e ≠ 0 := he.trans_ne (neg_ne_zero.mpr one_ne_zero)
-  exact (uniquenessAssumptionsOfSpectator isSymm_toBilinForm_minkowskiProduct hqq hTT.ne'
-    heq heT hee).linearIndependent
+  have hη := nondegenerate_toBilinForm_minkowskiProduct (d := d)
+  set t := pTransverse η K
+  have hex : ∃ v : Lorentz.Vector d, η t v ≠ 0 := by
+    by_contra! h
+    exact hT (hη.1 t h)
+  obtain ⟨v, hv⟩ := hex
+  refine (linearIndependent_fin2 (K := ℝ)
+    (f := ![transverseMetric η K, linMulLin (η t) (η t)])).mpr ?_
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  constructor
+  · intro h
+    have hvv := congrArg (fun B : LinearMap.BilinForm ℝ (Lorentz.Vector d) => B v v) h
+    exact (mul_ne_zero hv hv) (by simpa only [linMulLin_apply, LinearMap.zero_apply] using hvv)
+  · intro a ha
+    -- Proportionality forces any vector orthogonal to both `q` and `p_T` to pair to zero.
+    let f : Lorentz.Vector d →ₗ[ℝ] ℝ × ℝ := (η K.q).prod (η t)
+    have hf : Function.Injective f := by
+      rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+      intro u hu
+      have hqu : η K.q u = 0 := by
+        simpa only [f, LinearMap.prod_apply, Function.prod_apply, Prod.fst_zero] using
+          congrArg Prod.fst hu
+      have hTu : η t u = 0 := by
+        simpa only [f, LinearMap.prod_apply, Function.prod_apply, Prod.snd_zero] using
+          congrArg Prod.snd hu
+      apply hη.1 u
+      intro w
+      have huw := congrArg (fun B : LinearMap.BilinForm ℝ (Lorentz.Vector d) => B u w) ha
+      simpa [transverseMetric_apply, hqu, hTu] using huw
+    have hdim := LinearMap.finrank_le_finrank_of_injective hf
+    rw [Lorentz.Vector.finrank_eq, Module.finrank_prod, Module.finrank_self] at hdim
+    omega
 
 end EpsilonEridani.QFT.Scattering.DIS.Tensors.Hadronic
