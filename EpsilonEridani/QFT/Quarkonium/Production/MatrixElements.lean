@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairKernel
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 import EpsilonEridani.Mathematics.Algebra.Order.Star.BasicExtensions
+import TauCeti.Algebra.Algebra.Complex
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
@@ -120,6 +121,7 @@ theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKerne
 
 variable [StarOrderedRing A]
 
+open scoped TauCeti.ComplexAlgebra in
 /-- Conjugating a long-distance matrix element exchanges the two kernel families and adjoints the
 insertion. The insertion need not be nonnegative. -/
 @[simp]
@@ -127,8 +129,6 @@ theorem conj_longDistanceMatrixElement (c : ColorChannel) (P : A) (K K' : κ →
     starRingEnd ℂ (longDistanceMatrixElement vev DL DR χdag ψ c P K K') =
       longDistanceMatrixElement vev DL DR χdag ψ c (star P) K' K := by
   -- `2` is invertible in a complex algebra, so the positive functional `vev` commutes with `star`.
-  have : Invertible (2 : A) := ((invertibleOfNonzero two_ne_zero : Invertible (2 : ℂ)).map
-    (algebraMap ℂ A)).copy 2 (map_ofNat _ 2).symm
   have : SelfAdjointDecompose A := .of_invertible_two
   rw [longDistanceMatrixElement_apply, starRingEnd_apply, ← map_star vev, star_kernelProduction,
     longDistanceMatrixElement_apply]

@@ -32,9 +32,8 @@ theorem SelfAdjointDecompose.of_invertible_two {A : Type*} [Ring A] [StarRing A]
     refine ⟨star (⅟2 * (1 + a)) * (⅟2 * (1 + a)), star (⅟2 * (1 - a)) * (⅟2 * (1 - a)),
       star_mul_self_nonneg _, star_mul_self_nonneg _, ?_⟩
     have h : a * ⅟2 = ⅟2 * a := (Commute.ofNat_right a 2).invOf_right.eq
-    have h2 : (⅟2 : A) + ⅟2 = 1 := by rw [← two_mul, mul_invOf_self]
     have hs : star (⅟2 : A) = ⅟2 := by simp [star_invOf]
-    calc a = (⅟2 + ⅟2) * ((⅟2 + ⅟2) * a) := by simp [h2]
+    calc a = (⅟2 + ⅟2) * ((⅟2 + ⅟2) * a) := by simp
       _ = _ := by
         simp only [star_mul, star_add, star_sub, ha.star_eq, hs, add_mul, sub_mul,
           mul_add, mul_sub, mul_one, ← mul_assoc, h]
