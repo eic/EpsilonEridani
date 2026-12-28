@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalHarmonics.Addition
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.LegendreIntegral
-import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -45,10 +44,9 @@ variable (μ : Measure V) [μ.IsAddHaarMeasure]
 
 /-- The dot product of two unit directions, valued in the interval of a zonal profile. -/
 private noncomputable def angularInner (x : 𝕊) : C(𝕊, J) :=
-  ⟨fun y ↦ ⟨⟪(x : V), (y : V)⟫_ℝ, by
-    have h := abs_real_inner_le_norm (x : V) (y : V)
-    rw [norm_eq_of_mem_sphere, norm_eq_of_mem_sphere, one_mul] at h
-    exact abs_le.mp h⟩, (by fun_prop : Continuous fun y : 𝕊 ↦ ⟪(x : V), (y : V)⟫_ℝ).subtype_mk _⟩
+  ⟨fun y ↦ ⟨⟪(x : V), (y : V)⟫_ℝ,
+    real_inner_mem_Icc_of_norm_eq_one (norm_eq_of_mem_sphere x) (norm_eq_of_mem_sphere y)⟩,
+    (by fun_prop : Continuous fun y : 𝕊 ↦ ⟪(x : V), (y : V)⟫_ℝ).subtype_mk _⟩
 
 attribute [local instance] Measure.Subtype.measureSpace
 
@@ -59,130 +57,139 @@ local instance : IsFiniteMeasure (volume : Measure J) :=
 
 /-- The Funk–Hecke identity for a single Legendre polynomial kernel. -/
 private theorem integral_legendre_eval_angularInner_mul_sphericalHarmonic (n l : ℕ)
-    (m : Fin (2 * l + 1)) (x : 𝕊) :
-    ∫ y, (legendre n).eval (angularInner x y : ℝ) * sphericalHarmonic μ ⟨l, m⟩ y ∂μ.toSphere =
-      (μ.toSphere.real univ / 2 * sphericalHarmonic μ ⟨l, m⟩ x) *
+    {Y : C(𝕊, ℝ)}
+    (hY : ContinuousMap.toLp 2 μ.toSphere ℝ Y ∈ sphericalHarmonicSubmodule (Fin 3) μ l)
+    (x : 𝕊) :
+    ∫ y, (legendre n).eval (angularInner x y : ℝ) * Y y ∂μ.toSphere =
+      (μ.toSphere.real univ / 2 * Y x) *
         ∫ t : J, (legendre n).eval (t : ℝ) * (legendre l).eval (t : ℝ) := by
   calc
     _ = (μ.toSphere.real univ / (2 * n + 1)) *
-        ∫ y, sphericalHarmonicKernel μ n x y * sphericalHarmonic μ ⟨l, m⟩ y ∂μ.toSphere := by
+        ∫ y, sphericalHarmonicKernel μ n x y * Y y ∂μ.toSphere := by
       rw [← integral_const_mul]
       refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
       have h := legendre_eval_inner_eq_sphereMeasure_div_mul_sphericalHarmonicKernel μ n x y
       simpa only [angularInner, ContinuousMap.coe_mk, mul_assoc] using
-        congrArg (fun a : ℝ ↦ a * sphericalHarmonic μ ⟨l, m⟩ y) h
+        congrArg (fun a : ℝ ↦ a * Y y) h
     _ = _ := by
       rw [integral_subtype measurableSet_Icc (fun t ↦
         (legendre n).eval t * (legendre l).eval t), setIntegral_Icc_legendre_mul_legendre]
       by_cases hnl : n = l
       · subst n
-        simp
+        rw [integral_sphericalHarmonicKernel_mul_of_mem hY x, ite_eq_left rfl]
         ring
-      · rw [integral_sphericalHarmonicKernel_mul_sphericalHarmonic_of_ne μ hnl]
+      · rw [integral_sphericalHarmonicKernel_mul_of_mem_orthogonal
+          ((isOrtho_sphericalHarmonicSubmodule hnl).ge hY) x]
         simp [hnl]
 
 private theorem integral_comp_angularInner_mul_sphericalHarmonic (l : ℕ)
-    (m : Fin (2 * l + 1)) (x : 𝕊) (f : C(J, ℝ)) :
-    ∫ y, f (angularInner x y) * sphericalHarmonic μ ⟨l, m⟩ y ∂μ.toSphere =
-      (μ.toSphere.real univ / 2 * sphericalHarmonic μ ⟨l, m⟩ x) *
+    {Y : C(𝕊, ℝ)}
+    (hY : ContinuousMap.toLp 2 μ.toSphere ℝ Y ∈ sphericalHarmonicSubmodule (Fin 3) μ l)
+    (x : 𝕊) (f : C(J, ℝ)) :
+    ∫ y, f (angularInner x y) * Y y ∂μ.toSphere =
+      (μ.toSphere.real univ / 2 * Y x) *
         ∫ t : J, f t * (legendre l).eval (t : ℝ) := by
   let M := ContinuousLinearMap.mul ℝ ℝ
   let L : C(J, ℝ) →L[ℝ] ℝ :=
-    (M.continuousMapIntegralCLM ((sphericalHarmonic μ ⟨l, m⟩).integrable μ.toSphere)).comp
+    (M.continuousMapIntegralCLM (Y.integrable μ.toSphere)).comp
       (ContinuousMap.compCLM ℝ ℝ (angularInner x))
   let R : C(J, ℝ) →L[ℝ] ℝ :=
-    (μ.toSphere.real univ / 2 * sphericalHarmonic μ ⟨l, m⟩ x) •
+    (μ.toSphere.real univ / 2 * Y x) •
       M.continuousMapIntegralCLM (μ := (volume : Measure J))
         ((legendre l).continuous.comp continuous_subtypeVal).integrable_of_compactSpace
   have hL (g : C(J, ℝ)) :
-      L g = ∫ y, g (angularInner x y) * sphericalHarmonic μ ⟨l, m⟩ y ∂μ.toSphere := by
+      L g = ∫ y, g (angularInner x y) * Y y ∂μ.toSphere := by
     simp [L, M, ContinuousMap.compCLM]
   have hR (g : C(J, ℝ)) :
-      R g = (μ.toSphere.real univ / 2 * sphericalHarmonic μ ⟨l, m⟩ x) *
+      R g = (μ.toSphere.real univ / 2 * Y x) *
         ∫ t : J, g t * (legendre l).eval (t : ℝ) := by
     simp [R, M]
   rw [← hL, ← hR]
-  -- Both functionals are continuous, so equality on polynomials suffices.
-  have hclosed : IsClosed {g : C(J, ℝ) | L g = R g} := isClosed_eq L.continuous R.continuous
-  apply closure_minimal _ hclosed
-    (show f ∈ closure (polynomialFunctions J : Set C(J, ℝ)) by
-      rw [← Subalgebra.topologicalClosure_coe, polynomialFunctions.topologicalClosure]
-      simp)
-  rw [polynomialFunctions_coe]
-  rintro _ ⟨p, rfl⟩
-  let A := (_root_.Polynomial.toContinuousMapOnAlgHom J).toLinearMap
-  have hp : p ∈ Submodule.span ℝ (range legendreSequence) := by
-    rw [legendreSequence.span (fun n ↦ isUnit_iff_ne_zero.mpr
-      (_root_.Polynomial.leadingCoeff_ne_zero.mpr (legendreSequence.ne_zero n)))]
-    trivial
-  have h : p ∈ LinearMap.ker ((L.toLinearMap - R.toLinearMap).comp A) := by
-    apply (Submodule.span_le.mpr ?_) hp
-    rintro _ ⟨n, rfl⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.sub_apply,
-      ContinuousLinearMap.coe_coe, sub_eq_zero]
-    rw [hL, hR]
-    simp only [A, AlgHom.toLinearMap_apply, legendreSequence_apply,
-      _root_.Polynomial.toContinuousMapOnAlgHom_apply, _root_.Polynomial.toContinuousMapOn_apply,
-      _root_.Polynomial.toContinuousMap_apply]
-    exact integral_legendre_eval_angularInner_mul_sphericalHarmonic μ n l m x
-  exact sub_eq_zero.mp (LinearMap.mem_ker.mp h)
+  apply DFunLike.congr_fun (continuousLinearMap_ext_legendre L R ?_) f
+  intro n
+  rw [hL, hR]
+  exact integral_legendre_eval_angularInner_mul_sphericalHarmonic μ n l hY x
 
-/-- **Funk–Hecke on the two-sphere.** A continuous zonal kernel acts on each degree-`l`
-spherical harmonic by the Legendre coefficient times half the area of the sphere. -/
+/-- **Funk–Hecke on the two-sphere.** A continuous real zonal kernel acts on each
+degree-`l` spherical harmonic by multiplication by half the sphere area times
+`∫₋₁¹ f(t) P_l(t) dt`. -/
+theorem integral_comp_inner_mul_sphericalHarmonic_of_mem (l : ℕ) {Y : C(𝕊, ℝ)}
+    (hY : ContinuousMap.toLp 2 μ.toSphere ℝ Y ∈ sphericalHarmonicSubmodule (Fin 3) μ l)
+    (x : 𝕊) {f : ℝ → ℝ} (hf : ContinuousOn f J) :
+    ∫ y, f ⟪(x : V), (y : V)⟫_ℝ * Y y ∂μ.toSphere =
+      (μ.toSphere.real univ / 2 * Y x) * ∫ t in J, f t * (legendre l).eval t := by
+  rw [← integral_subtype measurableSet_Icc (fun t ↦ f t * (legendre l).eval t)]
+  exact integral_comp_angularInner_mul_sphericalHarmonic μ l hY x
+    ⟨f ∘ Subtype.val, continuousOn_iff_continuous_domRestrict.mp hf⟩
+
+/-- The Funk–Hecke formula for a basis spherical harmonic and a continuous real profile. -/
 theorem integral_comp_inner_mul_sphericalHarmonic (l : ℕ) (m : Fin (2 * l + 1)) (x : 𝕊)
     {f : ℝ → ℝ} (hf : ContinuousOn f J) :
     ∫ y, f ⟪(x : V), (y : V)⟫_ℝ * sphericalHarmonic μ ⟨l, m⟩ y ∂μ.toSphere =
       (μ.toSphere.real univ / 2 * sphericalHarmonic μ ⟨l, m⟩ x) *
-        ∫ t in J, f t * (legendre l).eval t := by
-  rw [← integral_subtype measurableSet_Icc (fun t ↦ f t * (legendre l).eval t)]
-  exact integral_comp_angularInner_mul_sphericalHarmonic μ l m x
-    ⟨f ∘ Subtype.val, continuousOn_iff_continuous_domRestrict.mp hf⟩
+        ∫ t in J, f t * (legendre l).eval t :=
+  integral_comp_inner_mul_sphericalHarmonic_of_mem μ l
+    (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l m) x hf
+
+/-- The Funk–Hecke formula for a continuous complex zonal profile and a real degree-`l`
+spherical harmonic. The eigenvalue is half the sphere area times `∫₋₁¹ f(t) P_l(t) dt`. -/
+theorem integral_complex_comp_inner_mul_sphericalHarmonic_of_mem (l : ℕ) {Y : C(𝕊, ℝ)}
+    (hY : ContinuousMap.toLp 2 μ.toSphere ℝ Y ∈ sphericalHarmonicSubmodule (Fin 3) μ l)
+    (x : 𝕊) {f : ℝ → ℂ} (hf : ContinuousOn f J) :
+    ∫ y, f ⟪(x : V), (y : V)⟫_ℝ * (Y y : ℂ) ∂μ.toSphere =
+      ((μ.toSphere.real univ / 2 * Y x : ℝ) : ℂ) *
+        ∫ t in J, f t * Complex.ofReal ((legendre l).eval t) := by
+  have hfJ : Continuous (f ∘ Subtype.val : J → ℂ) :=
+    continuousOn_iff_continuous_domRestrict.mp hf
+  have hAng : Integrable (fun y : 𝕊 ↦ f ⟪(x : V), (y : V)⟫_ℝ * (Y y : ℂ)) μ.toSphere :=
+    ((hfJ.comp (angularInner x).continuous).mul
+      (Complex.continuous_ofReal.comp Y.continuous)).integrable_of_compactSpace
+  have hP : IntegrableOn (fun t ↦ f t * Complex.ofReal ((legendre l).eval t)) J :=
+    ContinuousOn.integrableOn_compact isCompact_Icc
+      (hf.mul (Complex.continuous_ofReal.comp (legendre l).continuous).continuousOn)
+  apply Complex.ext
+  · have hAr := integral_re hAng
+    have hPr := integral_re hP
+    simp only [RCLike.re_eq_complex_re] at hAr hPr
+    rw [← hAr, Complex.re_ofReal_mul, ← hPr]
+    simpa only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
+      Function.comp_apply] using
+      integral_comp_inner_mul_sphericalHarmonic_of_mem μ l hY x
+        (Complex.continuous_re.comp_continuousOn hf)
+  · have hAi := integral_im hAng
+    have hPi := integral_im hP
+    simp only [RCLike.im_eq_complex_im] at hAi hPi
+    rw [← hAi, Complex.im_ofReal_mul, ← hPi]
+    simpa only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add,
+      Function.comp_apply] using
+      integral_comp_inner_mul_sphericalHarmonic_of_mem μ l hY x
+        (Complex.continuous_im.comp_continuousOn hf)
 
 /-- The angular Fourier coefficient of a plane wave in degree `l` is the spherical
 Bessel function of order `l`, times the sphere area, the phase `i^l` and the harmonic
 evaluated in the wave's direction. -/
+theorem integral_cexp_inner_mul_sphericalHarmonic_of_mem (l : ℕ) {Y : C(𝕊, ℝ)}
+    (hY : ContinuousMap.toLp 2 μ.toSphere ℝ Y ∈ sphericalHarmonicSubmodule (Fin 3) μ l)
+    (x : 𝕊) (k : ℝ) :
+    ∫ y, Complex.exp (Complex.I * k * (⟪(x : V), (y : V)⟫_ℝ : ℝ)) * (Y y : ℂ) ∂μ.toSphere =
+      (μ.toSphere.real univ : ℂ) * Complex.I ^ l * sphericalBesselJ l k * (Y x : ℂ) := by
+  have he : ContinuousOn (fun t : ℝ ↦ Complex.exp (Complex.I * k * t)) J := by fun_prop
+  rw [integral_complex_comp_inner_mul_sphericalHarmonic_of_mem μ l hY x he]
+  have hLeg : (∫ t in J, Complex.exp (Complex.I * k * t) * Complex.ofReal ((legendre l).eval t)) =
+      2 * Complex.I ^ l * sphericalBesselJ l k := by
+    simpa only [Complex.real_smul, mul_comm] using setIntegral_Icc_legendre_smul_cexp l k
+  rw [hLeg]
+  push_cast
+  ring
+
+/-- The plane-wave coefficient for a basis spherical harmonic. -/
 theorem integral_cexp_inner_mul_sphericalHarmonic (l : ℕ) (m : Fin (2 * l + 1))
     (x : 𝕊) (k : ℝ) :
     ∫ y, Complex.exp (Complex.I * k * (⟪(x : V), (y : V)⟫_ℝ : ℝ)) *
       (sphericalHarmonic μ ⟨l, m⟩ y : ℂ) ∂μ.toSphere =
       (μ.toSphere.real univ : ℂ) * Complex.I ^ l * sphericalBesselJ l k *
-        (sphericalHarmonic μ ⟨l, m⟩ x : ℂ) := by
-  let e (t : ℝ) := Complex.exp (Complex.I * k * t)
-  let Y := sphericalHarmonic μ ⟨l, m⟩
-  have he : Continuous e := by
-    dsimp [e]
-    fun_prop
-  have hY : Integrable (fun y : 𝕊 ↦ e ⟪(x : V), (y : V)⟫_ℝ * (Y y : ℂ)) μ.toSphere :=
-    ((he.comp (by fun_prop)).mul
-      (Complex.continuous_ofReal.comp Y.continuous)).integrable_of_compactSpace
-  have hP : IntegrableOn (fun t ↦ e t * Complex.ofReal ((legendre l).eval t)) J :=
-    (he.mul (Complex.continuous_ofReal.comp (legendre l).continuous)).integrableOn_Icc
-  have hLeg : (∫ t in J, e t * Complex.ofReal ((legendre l).eval t)) =
-      2 * Complex.I ^ l * sphericalBesselJ l k := by
-    simpa only [Complex.real_smul, mul_comm, e] using setIntegral_Icc_legendre_smul_cexp l k
-  have heq :
-      ∫ y, e ⟪(x : V), (y : V)⟫_ℝ * (Y y : ℂ) ∂μ.toSphere =
-        ((μ.toSphere.real univ / 2 * Y x : ℝ) : ℂ) *
-          ∫ t in J, e t * Complex.ofReal ((legendre l).eval t) := by
-    apply Complex.ext
-    · have hYr := integral_re hY
-      have hPr := integral_re hP
-      simp only [RCLike.re_eq_complex_re] at hYr hPr
-      rw [← hYr, Complex.re_ofReal_mul, ← hPr]
-      simpa only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero, Y,
-        Function.comp_apply]
-        using integral_comp_inner_mul_sphericalHarmonic μ l m x
-          (Complex.continuous_re.comp he).continuousOn
-    · have hYi := integral_im hY
-      have hPi := integral_im hP
-      simp only [RCLike.im_eq_complex_im] at hYi hPi
-      rw [← hYi, Complex.im_ofReal_mul, ← hPi]
-      simpa only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_add, Y,
-        Function.comp_apply]
-        using integral_comp_inner_mul_sphericalHarmonic μ l m x
-          (Complex.continuous_im.comp he).continuousOn
-  rw [heq, hLeg]
-  push_cast
-  ring
+        (sphericalHarmonic μ ⟨l, m⟩ x : ℂ) :=
+  integral_cexp_inner_mul_sphericalHarmonic_of_mem μ l
+    (toLp_sphericalHarmonic_mem_sphericalHarmonicSubmodule μ l m) x k
 
 end EpsilonEridani

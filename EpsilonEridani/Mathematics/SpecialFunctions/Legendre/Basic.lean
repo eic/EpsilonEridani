@@ -12,6 +12,8 @@ public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.Topology.Algebra.Polynomial
+public import Mathlib.Topology.ContinuousMap.Polynomial
+import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -38,6 +40,8 @@ unique.
   `Pₙ₊₂` and in Bonnet's form;
 * `natDegree_legendre`, `leadingCoeff_legendre`: `Pₙ` has degree `n` and leading coefficient
   `(2n choose n) / 2ⁿ`;
+* `span_range_legendre`, `continuousLinearMap_ext_legendre`: the Legendre polynomials span
+  the real polynomial ring and determine continuous linear functionals on `C([-1,1], ℝ)`;
 * `legendre_comp_neg_X`: the parity relation `Pₙ (-X) = (-1)ⁿ Pₙ`;
 * `legendre_eval_one`, `legendre_eval_neg_one`: `Pₙ (1) = 1` and `Pₙ (-1) = (-1)ⁿ`;
 * `shiftedLegendre_map_eq_legendre_comp`, `legendre_comp_two_mul_X_sub_one`: Mathlib's shifted
@@ -262,6 +266,31 @@ noncomputable def legendreSequence : Sequence ℝ :=
 @[simp]
 theorem legendreSequence_apply (n : ℕ) : legendreSequence n = legendre n :=
   (rfl)
+
+/-- The Legendre polynomials span the real polynomial ring. -/
+theorem span_range_legendre : Submodule.span ℝ (Set.range legendre) = ⊤ :=
+  legendreSequence.span fun n ↦ isUnit_iff_ne_zero.mpr
+    (leadingCoeff_ne_zero.mpr (legendre_ne_zero n))
+
+open Set in
+/-- Continuous linear functionals on `C([-1,1], ℝ)` agree if they agree on the Legendre
+polynomials restricted to the interval. -/
+theorem continuousLinearMap_ext_legendre (L R : C(Icc (-1 : ℝ) 1, ℝ) →L[ℝ] ℝ)
+    (h : ∀ n, L ((legendre n).toContinuousMapOn (Icc (-1 : ℝ) 1)) =
+      R ((legendre n).toContinuousMapOn (Icc (-1 : ℝ) 1))) : L = R := by
+  let J := Icc (-1 : ℝ) 1
+  let A := (_root_.Polynomial.toContinuousMapOnAlgHom J).toLinearMap
+  have hcomp : L.toLinearMap.comp A = R.toLinearMap.comp A :=
+    LinearMap.ext_on_range span_range_legendre h
+  have hpoly : EqOn L R (polynomialFunctions J : Set C(J, ℝ)) := by
+    rw [polynomialFunctions_coe]
+    rintro _ ⟨p, rfl⟩
+    exact DFunLike.congr_fun hcomp p
+  ext f
+  have hf : f ∈ closure (polynomialFunctions J : Set C(J, ℝ)) := by
+    rw [← Subalgebra.topologicalClosure_coe]
+    exact continuousMap_mem_polynomialFunctions_closure (-1) 1 f
+  exact hpoly.closure L.continuous R.continuous hf
 
 /-- The leading coefficient of `Pₙ` is `(2n choose n) / 2ⁿ`. -/
 @[simp] theorem leadingCoeff_legendre (n : ℕ) :
