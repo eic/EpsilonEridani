@@ -71,6 +71,7 @@ def traceTripleLinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
   let traceMul := (mulMap.compr₂ (Matrix.traceLinearMap ι R A)).compl₂ h
   (mulMap.compl₁₂ f g).compr₂ traceMul
 
+/-- Evaluating the curried trace multiplies the three mapped matrices in argument order. -/
 @[simp]
 theorem traceTripleLinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A)
     (X Y Z : Matrix ι ι A) :
