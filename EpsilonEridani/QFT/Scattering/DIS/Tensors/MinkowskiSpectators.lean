@@ -42,7 +42,7 @@ variable {d : ℕ} {K : DisKinematics (Lorentz.Vector d)}
 definiteness and stabilizer transitivity needed for the Minkowski hadronic decomposition. -/
 theorem spectatorAssumptions_minkowski (hqq : η K.q K.q ≠ 0)
     (hTT : 0 < η (pTransverse η K) (pTransverse η K)) : SpectatorAssumptions η K := by
-  refine SpectatorAssumptions.of_definite isSymm_toBilinForm_minkowskiProduct hqq hTT.ne' ?_
+  refine SpectatorAssumptions.of_definite isSymm_toBilinForm_minkowskiProduct hqq ?_
   intro u hTu _ hu
   exact minkowskiProduct_self_neg_of_timeLike_orthogonal ((timeLike_iff_norm_sq_pos _).2 hTT)
     hu hTu

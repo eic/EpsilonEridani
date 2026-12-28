@@ -1071,22 +1071,31 @@ structure SpectatorAssumptions (g : Bilin V) (K : DisKinematics V) : Prop
     g (pTransverse g K) u' = 0 → g K.q u' = 0 → g u u = g u' u' →
     ∃ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f ∧ f u = u'
 
-/-- A symmetric form with non-null `q` and `p_T` and a negative definite spectator
+/-- A symmetric form with non-null `q` and a negative definite spectator
 subspace supplies the geometry needed for the hadronic decomposition. -/
 theorem SpectatorAssumptions.of_definite {g : Bilin V} {K : DisKinematics V}
     (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
-    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
     (hdef : ∀ u : V, g (pTransverse g K) u = 0 → g K.q u = 0 → u ≠ 0 → g u u < 0) :
     SpectatorAssumptions g K := by
-  refine ⟨isSpanningWithOrthogonalCompl_pTransverse_q g K hqq hTT, hdef, ?_⟩
-  intro u u' hTu hqu hTu' hqu' heq
-  by_cases huu' : u = u'
-  · exact ⟨LinearMap.id, g.isPairStabilizer_id _ _, huu'⟩
-  have hdT : g (pTransverse g K) (u - u') = 0 := by rw [map_sub, hTu, hTu', sub_zero]
-  have hdq : g K.q (u - u') = 0 := by rw [map_sub, hqu, hqu', sub_zero]
-  have hdp := apply_p_eq_zero_of_spectator g K hSymm hdq hdT
-  exact ⟨g.reflection (u - u'), g.isPairStabilizer_reflection hSymm _ hdp (by rwa [hSymm.eq]),
-    g.reflection_sub_apply_left hSymm heq (hdef _ hdT hdq (sub_ne_zero.mpr huu')).ne⟩
+  refine ⟨?_, hdef, ?_⟩
+  · rcases eq_or_ne (g (pTransverse g K) (pTransverse g K)) 0 with hTT | hTT
+    · have hqT : g K.q (pTransverse g K) = 0 := by
+        rw [hSymm.eq, pTransverse_orthogonal_q g K hqq]
+      have hT : pTransverse g K = 0 := by
+        by_contra hT
+        exact (hdef _ hTT hqT hT).ne hTT
+      refine ⟨fun v => ⟨0, g v K.q / g K.q K.q, g.orthogonalProjectionCompl K.q v,
+        by simp [hT], ?_, ?_⟩⟩
+      · rw [hSymm.eq, g.apply_orthogonalProjectionCompl_eq_zero hqq]
+      · rw [zero_smul, zero_add, add_comm, g.orthogonalProjectionCompl_apply, sub_add_cancel]
+    · exact isSpanningWithOrthogonalCompl_pTransverse_q g K hqq hTT
+  · have hp {u : V} (hqu : g K.q u = 0) : g K.p u = g (pTransverse g K) u :=
+      apply_p_eq_apply_pTransverse (g := g) (K := K) hqu
+    have han : g.IsAnisotropicOrthogonalCompl K.p K.q :=
+      ⟨fun u hpu hqu hu => (hdef u ((hp hqu).symm.trans hpu) hqu hu).ne⟩
+    intro u u' hTu hqu hTu' hqu' heq
+    exact exists_isPairStabilizer_apply_eq_of_isAnisotropicOrthogonalCompl han hSymm
+      ((hp hqu).trans hTu) hqu ((hp hqu').trans hTu') hqu' heq
 
 /-- Under `SpectatorAssumptions` every non-zero spectator is non-null. -/
 lemma SpectatorAssumptions.isAnisotropicOrthogonalCompl {g : Bilin V} {K : DisKinematics V}
@@ -1324,7 +1333,7 @@ Hence `exists_isF1F2Decomposition` is not conditioned on an empty hypothesis: on
 kinematics every tensor satisfying `Assumptions` has an `F1`/`F2` decomposition, which
 `uniquenessWit` then pins down. -/
 lemma spectatorAssumptions_kWit : SpectatorAssumptions gWit kWit := by
-  refine SpectatorAssumptions.of_definite gWit_isSymm (by norm_num) (by simp) ?_
+  refine SpectatorAssumptions.of_definite gWit_isSymm (by norm_num) ?_
   intro u hT hq hu
   simp only [kWit_q, gWit_apply, pTransverse_kWit] at hq hT ⊢
   have h : u.2.2 ≠ 0 := by
