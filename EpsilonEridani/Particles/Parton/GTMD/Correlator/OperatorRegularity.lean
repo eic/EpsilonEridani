@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Regularity
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.CompactSupportDomination
 
 /-!
 # Regularity from light-front profiles
@@ -92,24 +93,10 @@ theorem continuousOn_regularQuarkCorrelatorMatrix_of_compact_support
       (fun _ hb => ⟨hb, Set.mem_univ _⟩)) a ha
   · intro a ha i j
     obtain ⟨S, hS, hzero⟩ := hSupport a ha i j
-    have hJoint : ContinuousOn (fun q : Args × (ℝ × Transverse) =>
-        profileFamily q.1 i j q.2) (physical ×ˢ S) :=
-      (hCont i j).mono (Set.prod_mono_right (Set.subset_univ S))
-    obtain ⟨U, hU, hClose⟩ := hS.mem_uniformity_of_prod
-      (f := fun b z => profileFamily b i j z) hJoint ha
-      (Metric.dist_mem_uniformity (zero_lt_one : (0 : ℝ) < 1))
-    refine ⟨S.indicator (fun z => ‖profileFamily a i j z‖ + 1), ?_, ?_⟩
-    · exact (((hIntegrable (fromArgs a) i j).norm.integrableOn).add
-        (integrableOn_const hS.measure_ne_top)).integrable_indicator hS.measurableSet
-    · filter_upwards [hU, hzero] with b hb hz
-      refine ae_of_all _ fun z => ?_
-      by_cases hmem : z ∈ S
-      · rw [Set.indicator_of_mem hmem]
-        have hdist : dist (profileFamily b i j z) (profileFamily a i j z) < 1 := hClose b hb z hmem
-        rw [dist_eq_norm] at hdist
-        rw [add_comm ‖profileFamily a i j z‖ 1]
-        exact (norm_le_norm_sub_add _ _).trans (add_le_add hdist.le le_rfl)
-      · simp only [Set.indicator_of_notMem hmem, hz z hmem, norm_zero, le_refl]
+    obtain ⟨bound, hBound, hDom⟩ := exists_integrable_bound_of_compact_support
+      (μ := volume) (f := fun b z => profileFamily b i j z) ha hS
+      ((hCont i j).mono (Set.prod_mono_right (Set.subset_univ S))) hzero
+    exact ⟨bound, hBound, hDom.mono fun _ hb => ae_of_all _ hb⟩
 
 /-- Joint continuity from continuously varying average hadron plus momentum and locally
 dominated, almost everywhere continuously varying profiles gives GTMD regularity. -/
