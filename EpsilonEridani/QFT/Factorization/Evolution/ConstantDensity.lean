@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
 /-!
 # The leading-order evolution of a constant density
@@ -18,8 +19,8 @@ scales. For `C_F > 0` and `T_F ≥ 0`, a family of densities containing them is 
 leading-order evolution equation. At `0 < x < 1` the leading-order
 kernels act on the constant density `1` as
 
-* `(P_qq ⊗ 1)(x) = C_F (1/2 + x - log x + 2 log (1 - x))` (`convolve_pairing_pqq_one`);
-* `(P_qg ⊗ 1)(x) = T_F (-log x - (1 - x)²)` (`convolve_pairing_pqg_one`).
+* `(P_qq ⊗ 1)(x) = C_F (1/2 + x - log x + 2 log (1 - x))` (`convolve_pairing_pqq_const_one`);
+* `(P_qg ⊗ 1)(x) = T_F (-log x - (1 - x)²)` (`convolve_pairing_pqg_const_one`).
 
 The sum of the two is the rate at which a quark density equal to one, with a gluon density equal to
 one, changes with the scale, up to the factor `αs / 2π`
@@ -32,7 +33,7 @@ conditions above, a family of densities equal to one is not.
 
 ## Main results
 
-* `convolve_pairing_pqq_one`, `convolve_pairing_pqg_one`: the closed forms above.
+* `convolve_pairing_pqq_const_one`, `convolve_pairing_pqg_const_one`: the closed forms above.
 * `dglapGenerator_loKernelMatrix_quark_of_eqOn_const`: the quark row of the leading-order generator
   at `x` when the density of that quark and of the gluon equal `r` on `[x, 1)`.
 * `not_isDGLAPGeneratorLogScaleEquation_loKernelMatrix_of_eventually_eq_const`: for `C_F > 0` and
@@ -56,7 +57,7 @@ open scoped Topology
 
 /-- **`P_qq` on a constant density.** At `0 < x < 1`,
 `(P_qq ⊗ 1)(x) = C_F (1/2 + x - log x + 2 log (1 - x))`. -/
-theorem convolve_pairing_pqq_one (c : ColorFactors) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+theorem convolve_pairing_pqq_const_one (c : ColorFactors) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     CoefficientFunctional.convolve (pqq c).pairing (fun _ => 1) x =
       c.cF * (1 / 2 + x - Real.log x + 2 * Real.log (1 - x)) := by
   have hreg : ∫ z in x..1, (pqq c).regular z / z = -c.cF * (1 - x - Real.log x) := by
@@ -67,22 +68,17 @@ theorem convolve_pairing_pqq_one (c : ColorFactors) {x : ℝ} (hx : x ∈ Ioo (0
         field_simp
     rw [intervalIntegral.integral_congr h, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_add
-        (intervalIntegral.intervalIntegrable_inv
-          (fun z hz => ne_of_mem_of_not_mem hz (notMem_uIcc_of_lt hx.1 one_pos)) (by fun_prop))
+        (intervalIntegrable_inv_iff.2 (.inr (notMem_uIcc_of_lt hx.1 one_pos)))
         intervalIntegrable_const,
       integral_inv_of_pos hx.1 one_pos]
     simp only [one_div, Real.log_inv, intervalIntegral.integral_const, smul_eq_mul]
     ring
-  rw [KernelForm.convolve_pairing_of_mem _ _ (Ioo_subset_Ioc_self hx),
-    mellinConv_apply_of_mem _ _ (Ioo_subset_Ioc_self hx),
-    CoefficientFunctional.convolve_plusOneMinus_one hx, pqq_plusCoeff, pqq_deltaCoeff]
-  simp only [mul_one, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le hx.2.le, hreg]
+  rw [KernelForm.convolve_pairing_const_one _ hx, hreg, pqq_plusCoeff, pqq_deltaCoeff]
   ring
 
 /-- **`P_qg` on a constant density.** At `0 < x < 1`,
 `(P_qg ⊗ 1)(x) = T_F (-log x - (1 - x)²)`. -/
-theorem convolve_pairing_pqg_one (c : ColorFactors) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+theorem convolve_pairing_pqg_const_one (c : ColorFactors) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     CoefficientFunctional.convolve (pqg c).pairing (fun _ => 1) x =
       c.tF * (-Real.log x - (1 - x) ^ 2) := by
   have hreg : ∫ z in x..1, (pqg c).regular z / z = c.tF * (-Real.log x - (1 - x) ^ 2) := by
@@ -94,19 +90,15 @@ theorem convolve_pairing_pqg_one (c : ColorFactors) {x : ℝ} (hx : x ∈ Ioo (0
       ring
     rw [intervalIntegral.integral_congr h, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_add
-        (intervalIntegral.intervalIntegrable_inv
-          (fun z hz => ne_of_mem_of_not_mem hz (notMem_uIcc_of_lt hx.1 one_pos)) (by fun_prop))
+        (intervalIntegrable_inv_iff.2 (.inr (notMem_uIcc_of_lt hx.1 one_pos)))
         (Continuous.intervalIntegrable (by fun_prop) _ _),
       integral_inv_of_pos hx.1 one_pos, intervalIntegral.integral_sub
         (Continuous.intervalIntegrable (by fun_prop) _ _) intervalIntegrable_const,
       intervalIntegral.integral_const_mul, integral_id]
     simp only [one_div, Real.log_inv, intervalIntegral.integral_const, smul_eq_mul]
     ring
-  rw [KernelForm.convolve_pairing_of_mem _ _ (Ioo_subset_Ioc_self hx),
-    mellinConv_apply_of_mem _ _ (Ioo_subset_Ioc_self hx), pqg_plusCoeff, pqg_deltaCoeff]
-  simp only [mul_one, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le hx.2.le, hreg]
-  ring
+  rw [KernelForm.convolve_pairing_const_one _ hx, hreg, pqg_plusCoeff, pqg_deltaCoeff, zero_mul,
+    add_zero, add_zero]
 
 variable {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor]
 
@@ -126,8 +118,8 @@ theorem dglapGenerator_loKernelMatrix_quark_of_eqOn_const (c : ColorFactors)
     rw [P.convolve_pairing_congr_of_eqOn_Ico hx hs,
       ← CoefficientFunctional.convolve_const_mul_right (P.pairing_apply_smul r)]
     simp only [mul_one]
-  rw [dglapGenerator_loKernelMatrix_quark, h _ hq, h _ hg, convolve_pairing_pqq_one c hx,
-    convolve_pairing_pqg_one c hx, ← mul_add]
+  rw [dglapGenerator_loKernelMatrix_quark, h _ hq, h _ hg, convolve_pairing_pqq_const_one c hx,
+    convolve_pairing_pqg_const_one c hx, ← mul_add]
 
 /-- **Constant densities do not solve the leading-order evolution equation.** For `C_F > 0`,
 `T_F ≥ 0` and a coupling that is not zero at some scale, let the density of one quark and the gluon

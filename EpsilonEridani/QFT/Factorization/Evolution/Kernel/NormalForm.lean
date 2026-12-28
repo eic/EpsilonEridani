@@ -103,6 +103,8 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.convolve_pairing_dotProduct`: the convolution with a kernel in normal form is linear
   in the density where its integrals converge. At `x = 1` it is multiplication by a constant
   (`KernelForm.convolve_pairing_one`), and linear with no convergence.
+* `KernelForm.convolve_pairing_const_one`: for `0 < x < 1`,
+  `(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
 * `KernelForm.pairing_eq_integral_of_apply_one_eq_zero`: on a test function vanishing at `z = 1`
@@ -325,6 +327,18 @@ theorem convolve_pairing_of_mem (P : KernelForm) (f : ℝ → ℝ) {x : ℝ} (hx
     CoefficientFunctional.convolve_add, CoefficientFunctional.convolve_smul,
     CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hx.1,
     CoefficientFunctional.convolve_deltaAtOne _ _ hx.2]
+
+/-- **A kernel in normal form on a constant density.** At `0 < x < 1`,
+`(P ⊗ 1)(x) = ∫ₓ¹ r z / z dz + p (log (1 - x) - log x) + d`, with `r` the regular part, `p` the plus
+coefficient and `d` the delta coefficient. -/
+theorem convolve_pairing_const_one (P : KernelForm) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    CoefficientFunctional.convolve P.pairing (fun _ => 1) x =
+      (∫ z in x..1, P.regular z / z) + P.plusCoeff * (Real.log (1 - x) - Real.log x) +
+        P.deltaCoeff := by
+  rw [convolve_pairing_of_mem _ _ (Ioo_subset_Ioc_self hx),
+    Convolution.mellinConv_apply_of_mem _ _ (Ioo_subset_Ioc_self hx),
+    CoefficientFunctional.convolve_plusOneMinus_const_one hx]
+  simp only [mul_one, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hx.2.le]
 
 /-- **The convolution does not see the density at the endpoint.** At `0 < x < 1` the convolution of
 a kernel in normal form with a density depends only on the values of the density on `[x, 1)`: the

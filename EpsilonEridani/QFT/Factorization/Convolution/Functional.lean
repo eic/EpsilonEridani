@@ -75,7 +75,7 @@ fraction, which holds both, and relates it to the function-valued kernels of
   `CoefficientFunctional.mellinDis_convolve_plusOneMinus` and
   `CoefficientFunctional.mellinDisConvergent_convolve_plusOneMinus` are the case
   `[1 / (1 - z)]₊`, with moment `∫₀¹ (z ^ (N - 1) - 1) / (1 - z) dz`.
-* `CoefficientFunctional.convolve_plusOneMinus_one`: for `0 < x < 1`,
+* `CoefficientFunctional.convolve_plusOneMinus_const_one`: for `0 < x < 1`,
   `([1 / (1 - z)]₊ ⊗ 1)(x) = log (1 - x) - log x`.
 * `CoefficientFunctional.integrableOn_plusConvolveIntegrand_of_rpow_neg_mul_lipschitzOnWith`:
   the integrability hypothesis holds for every density `x ^ (-α) g x` with `g` Lipschitz on
@@ -754,7 +754,7 @@ theorem mellinDis_convolve_plusOneMinus {f : ℝ → ℝ} {N : ℂ} (hf : Mellin
 
 /-- **The plus distribution on a constant density.** At `0 < x < 1`,
 `([1 / (1 - z)]₊ ⊗ 1)(x) = log (1 - x) - log x`. -/
-theorem convolve_plusOneMinus_one {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+theorem convolve_plusOneMinus_const_one {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     convolve plusOneMinus (fun _ => 1) x = Real.log (1 - x) - Real.log x := by
   -- Below `x` only the subtraction at `z = 1` contributes.
   have h1 : EqOn (fun z => (1 - z)⁻¹ * (mellinTestFunction (fun _ => 1) x z -

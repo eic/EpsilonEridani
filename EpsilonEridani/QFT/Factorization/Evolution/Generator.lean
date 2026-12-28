@@ -500,17 +500,7 @@ theorem dotProduct_dglapGenerator_flavorBlindMatrix_of_mem_nonSingletSector
       w s * dglapGenerator (flavorBlindMatrix qq qg gq gg) f s x =
         w s * CoefficientFunctional.convolve qq (f s) x +
           singletVector s * w s * CoefficientFunctional.convolve qg (f gluon) x := by
-    rw [dglapGenerator_apply]
-    cases s with
-    | gluon => simp [hg]
-    | quark i =>
-      rw [Finset.sum_eq_add (quark i) gluon (by simp) (fun t _ ht => ?_) (by simp) (by simp)]
-      · simp [mul_add]
-      · cases t <;> simp_all [eq_comm]
-    | antiquark i =>
-      rw [Finset.sum_eq_add (antiquark i) gluon (by simp) (fun t _ ht => ?_) (by simp) (by simp)]
-      · simp [mul_add]
-      · cases t <;> simp_all [eq_comm]
+    cases s <;> simp [hg, mul_add]
   have hsum : ∑ s, singletVector s * w s = 0 := (singletVector_dotProduct w).trans hs
   simp only [dotProduct, hrow, Finset.sum_add_distrib, ← Finset.sum_mul, hsum, zero_mul, add_zero]
 
