@@ -172,6 +172,7 @@ theorem doubleOrderConvolution_congr_of_eqOn
 `δ_{ij} w_i δ(1 - y) δ(1 - w)` are present, the order-`n` double convolution is
 `∑_{l + m = n} ∑ᵢ w_i f_{l, i} (x) D_{m, i} (z)`. In semi-inclusive deep-inelastic scattering the
 weights are the squared charges. -/
+@[simp]
 theorem doubleOrderConvolution_deltaAtOne [DecidableEq Flavor] (w : Flavor → ℝ)
     (f D : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) {x z : ℝ} (Q : ℝ) (hx : x ≤ 1) (hz : z ≤ 1) :
     doubleOrderConvolution
@@ -268,7 +269,6 @@ theorem doubleFactorizesToAllOrders_transpose_iff :
 namespace DoubleFactorizesToAllOrders
 
 /-- The zero observable factorises with the zero coefficient series. -/
-@[simp]
 theorem zero : DoubleFactorizesToAllOrders 0 0 f D Λ p :=
   ApproximatesToAllOrders.of_eq fun _ _ _ _ => by simp
 
@@ -313,10 +313,12 @@ theorem det_eq_zero [DecidableEq Flavor] {ι : Type*} [Fintype ι] [DecidableEq 
   let Z (Q : ℝ) : Matrix Flavor ι ℝ := .of fun i b => D 0 i (z b) Q
   have hS (Q : ℝ) (a b : ι) :
       doubleOrderConvolution C f D 0 (x a) (z b) Q = (X Q * Z Q) a b := by
-    rw [doubleOrderConvolution_zero_order, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hj => by simp [hC, hj.symm]]
-    simp [hC, X, Z, doubleConvolve_prod_deltaAtOne _ _ _ _ (hx a).2.le (hz b).2.le]
+    have hBorn : doubleOrderConvolution C f D 0 (x a) (z b) Q = doubleOrderConvolution
+        (fun k i j _ => if k = 0 ∧ i = j then prod (.deltaAtOne (w i)) (.deltaAtOne 1) else 0)
+        f D 0 (x a) (z b) Q := by
+      simp only [doubleOrderConvolution_zero_order, hC, true_and]
+    rw [hBorn, doubleOrderConvolution_deltaAtOne w f D 0 Q (hx a).2.le (hz b).2.le]
+    simp [Matrix.mul_apply, X, Z]
   -- It has the same limit as the observable, and its determinant vanishes for every `Q`.
   have hlim : Tendsto (fun Q => X Q * Z Q) atTop (𝓝 M) := by
     refine tendsto_pi_nhds.mpr fun a => tendsto_pi_nhds.mpr fun b => ?_

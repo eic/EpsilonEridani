@@ -28,9 +28,10 @@ instances. The facts that do not involve the factorised expression are proved he
 
 * `ApproximatesToAllOrders.mono_power`, `approximatesToAllOrders_scale_iff`: the statement weakens
   as the power decreases, and does not depend on the choice of the positive hadronic scale.
-* `ApproximatesToAllOrders.of_eq`, `ApproximatesToAllOrders.trans`,
-  `ApproximatesToAllOrders.congr`: exact agreement, composition of two approximations, and
-  replacement of either series by one with the same values on `s`.
+* `ApproximatesToAllOrders.of_eq`, `ApproximatesToAllOrders.symm`, `ApproximatesToAllOrders.trans`,
+  `ApproximatesToAllOrders.congr`: exact agreement, symmetry, composition of two approximations,
+  and replacement of either series by one with the same values on `s`.
+* `ApproximatesToAllOrders.mono_set`: restriction to fewer kinematic points.
 * `ApproximatesToAllOrders.add`, `ApproximatesToAllOrders.smul`, `ApproximatesToAllOrders.neg`,
   `ApproximatesToAllOrders.sub`: closure under the linear operations.
 * `ApproximatesToAllOrders.tendsto_sub_zero`: for a positive hadronic scale and power, the
@@ -95,6 +96,17 @@ theorem mono_power (h : ApproximatesToAllOrders s F G Λ p) (hΛ : 0 < Λ) (hq :
     ApproximatesToAllOrders s F G Λ q :=
   approximatesToAllOrders_iff.mpr fun n a ha =>
     (approximatesToAllOrders_iff.mp h n a ha).mono_power hΛ hq
+
+/-- Agreement on `s` implies agreement on every subset. -/
+theorem mono_set {t : Set α} (h : ApproximatesToAllOrders s F G Λ p) (hts : t ⊆ s) :
+    ApproximatesToAllOrders t F G Λ p :=
+  approximatesToAllOrders_iff.mpr fun n a ha => approximatesToAllOrders_iff.mp h n a (hts ha)
+
+/-- The statement is symmetric in the two series. -/
+@[symm]
+theorem symm (h : ApproximatesToAllOrders s F G Λ p) : ApproximatesToAllOrders s G F Λ p := by
+  refine approximatesToAllOrders_iff.mpr fun n a ha => ?_
+  simpa only [neg_sub] using (approximatesToAllOrders_iff.mp h n a ha).fun_neg
 
 /-- **Composition.** Remainder estimates of the same power can be combined. -/
 theorem trans (hFG : ApproximatesToAllOrders s F G Λ p)
