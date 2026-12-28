@@ -8,7 +8,6 @@ module
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.Complex
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.BoundaryValue
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
-import EpsilonEridani.Mathematics.Topology.Separation.BasicExtensions
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
@@ -45,8 +44,11 @@ private theorem contDiffAt_realDenominator {κ V : Type*} [Fintype κ]
   by_cases hm : m = 0
   · simpa only [realDenominator, ite_eq_left hm] using
       (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : κ → ℝ ↦ (1 : ℝ)) x)
-  · simpa only [realDenominator, ite_eq_right hm] using
-      contDiffAt_re_ofReal_pi (k := 1) ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
+  · have hcast : ContDiffAt ℝ 1 (fun y : κ → ℝ ↦ fun i ↦ (y i : ℂ)) x :=
+      (ContinuousLinearMap.piMap fun _ : κ ↦ ofRealCLM).contDiff.contDiffAt
+    have hDreal := (hD hm).along_snd.contDiffAt.restrict_scalars ℝ (n := 1)
+    simpa only [realDenominator, ite_eq_right hm, Function.comp_def, reCLM_apply] using
+      reCLM.contDiff.contDiffAt.comp x (hDreal.comp x hcast)
 
 /-- At a point where the active denominators are differentiable and real, either there is an
 admissible direction or there are nonnegative, nonzero multipliers supported on vanishing active
@@ -123,6 +125,7 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
     refine ⟨fun _ ↦ 0, analyticAt_const, ?_⟩
     rw [notMem_closure_iff_nhdsWithin_eq_bot.mp h]
     exact eventually_bot
+  have hneBot : NeBot (𝓝[S] z₀) := mem_closure_iff_nhdsWithin_neBot.mp hz₀
   let row : Fin n ⊕ Fin n → (Fin n → ℝ) →ₗ[ℝ] ℝ :=
     Sum.elim LinearMap.proj fun i ↦ -LinearMap.proj i
   let bound : Fin n ⊕ Fin n → ℝ := Sum.elim a fun i ↦ -b i
@@ -135,9 +138,9 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
   apply hsing
   have hne (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
       (admissibleDirections d (faceDirection row bound) x).Nonempty := by
-    have hre (j : ι) (hj : m j ≠ 0) : (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 :=
-      eq_const_of_mem_closure_of_eventually (fun z ↦ (D j (z, fun i ↦ (x i : ℂ))).im)
-        (hD j hj x hx).along_fst.continuousAt.im.continuousWithinAt hz₀
+    have hre (j : ι) (hj : m j ≠ 0) : (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 := by
+      have him := (hD j hj x hx).along_fst.continuousAt.im
+      exact tendsto_nhds_unique_of_eventuallyEq him.continuousWithinAt tendsto_const_nhds
         (hreal.mono fun z hz ↦ hz j hj x hx)
     rcases admissibleDirections_nonempty_or_exists_landau_multipliers
       (L := faceDirection row bound) (fun j hj ↦ (hD j hj x hx).differentiableAt) hre with

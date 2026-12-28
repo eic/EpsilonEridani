@@ -18,9 +18,9 @@ A smoothly varying imaginary displacement of real coordinates defines a smooth m
 complex coordinate space. This applies to homotopies whose displacement time varies with
 the input as well as to a displacement at fixed time.
 
-Restricting a function to real coordinates and taking its real part preserves real smoothness.
-For a complex differentiable function, the real derivative of this restriction is obtained by
-applying the complex derivative to the complexified direction and taking its real part.
+For a complex differentiable function, the real derivative of its real part along real
+coordinates is obtained by applying the complex derivative to the complexified direction
+and taking its real part.
 -/
 
 public section
@@ -52,15 +52,6 @@ private theorem ofRealPiCLM_apply (y : κ → ℝ) :
     ofRealPiCLM y = fun i ↦ (y i : ℂ) := by
   ext i
   simp only [ofRealPiCLM, ContinuousLinearMap.coe_piMap', Pi.map_apply, ofRealCLM_apply]
-
-/-- The real part of a real `C^k` function is `C^k` when restricted to real coordinates.
-The `Fintype` instance supplies the Pi-space norms in the statement. -/
-theorem contDiffAt_re_ofReal_pi [Fintype κ] {k : WithTop ℕ∞} {g : (κ → ℂ) → ℂ}
-    (hg : ContDiffAt ℝ k g (fun i ↦ (x i : ℂ))) :
-    ContDiffAt ℝ k (fun y : κ → ℝ ↦ (g fun i ↦ (y i : ℂ)).re) x := by
-  rw [← ofRealPiCLM_apply x] at hg
-  simpa only [Function.comp_def, ofRealPiCLM_apply, reCLM_apply] using
-    reCLM.contDiff.contDiffAt.comp x (hg.comp x (ofRealPiCLM (κ := κ)).contDiff.contDiffAt)
 
 /-- The real derivative of the real part along real coordinates applies the complex derivative
 to the complexified real direction and then takes its real part. -/
