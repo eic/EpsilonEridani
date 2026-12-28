@@ -40,7 +40,9 @@ two-variable counterpart of `CoefficientFunctional`.
 * `BivariateCoefficientFunctional.doubleConvolve_prod_deltaAtOne`: the Born term multiplies the two
   densities at the same momentum fractions.
   `BivariateCoefficientFunctional.doubleConvolve_prod_deltaAtOne_ofRegular` and
-  `BivariateCoefficientFunctional.doubleConvolve_prod_ofRegular_deltaAtOne` are the mixed terms.
+  `BivariateCoefficientFunctional.doubleConvolve_prod_ofRegular_deltaAtOne` are the mixed terms,
+  `BivariateCoefficientFunctional.doubleConvolve_prod_ofRegular_ofRegular` the product of two
+  functions.
 * `BivariateCoefficientFunctional.doubleConvolve_ofRegular_eq_doubleMellinConv`: for a function,
   the double convolution is the double Mellin convolution `Convolution.doubleMellinConv`.
 * `BivariateCoefficientFunctional.doubleConvolve_transpose`: exchanging the two densities
@@ -169,6 +171,15 @@ theorem ofRegular_apply_add {K φ ψ : ℝ → ℝ → ℝ}
     ofRegular K (φ + ψ) = ofRegular K φ + ofRegular K ψ := by
   rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at hφ hψ
   simpa only [ofRegular_apply, Pi.add_apply, mul_add] using integral_integral_add hφ hψ
+
+/-- The product of the functionals of `K` and `L` is the functional of `K (y) L (w)`, with no
+integrability hypothesis. Not `@[simp]`: `doubleConvolve_prod_ofRegular_ofRegular` evaluates the
+double convolution of the product form. -/
+theorem prod_ofRegular_ofRegular (K L : ℝ → ℝ) :
+    prod (.ofRegular K) (.ofRegular L) = ofRegular fun y w => K y * L w := by
+  funext φ
+  simp only [prod_apply, CoefficientFunctional.ofRegular_apply, ofRegular_apply, mul_assoc,
+    integral_const_mul]
 
 /-- The coefficient functional with its two momentum fractions exchanged. -/
 def transpose (C : BivariateCoefficientFunctional) : BivariateCoefficientFunctional :=
@@ -371,6 +382,17 @@ theorem doubleConvolve_prod_ofRegular_deltaAtOne (K : ℝ → ℝ) (c : ℝ) (f 
     (CoefficientFunctional.deltaAtOne_apply_smul c),
     CoefficientFunctional.convolve_deltaAtOne _ _ hz,
     CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hx]
+
+/-- The coefficient functional `K (y) L (w)` acts on each density by a Mellin convolution. -/
+@[simp]
+theorem doubleConvolve_prod_ofRegular_ofRegular (K L f D : ℝ → ℝ) {x z : ℝ} (hx : 0 < x)
+    (hz : 0 < z) :
+    doubleConvolve (prod (.ofRegular K) (.ofRegular L)) f D x z =
+      mellinConv K f x * mellinConv L D z := by
+  rw [doubleConvolve_prod (CoefficientFunctional.ofRegular_apply_smul K)
+    (CoefficientFunctional.ofRegular_apply_smul L),
+    CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hx,
+    CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _ hz]
 
 /-- **The regular case.** At positive momentum fractions, the double convolution with integration
 against a function `K` is the double Mellin convolution of `K`. -/
