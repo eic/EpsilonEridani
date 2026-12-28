@@ -46,7 +46,8 @@ private theorem contDiffAt_realDenominator {κ V : Type*} [Fintype κ]
   · simpa only [realDenominator, ite_eq_left hm] using
       (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : κ → ℝ ↦ (1 : ℝ)) x)
   · simpa only [realDenominator, ite_eq_right hm] using
-      contDiffAt_re_ofReal_pi (k := 1) ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
+      contDiffAt_re_ofReal_pi (k := 1) (fun y ↦ D (z₀, y))
+        ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
 
 /-- At a point where the active denominators are real, either there is an admissible direction
 or the multiplier-weighted derivative annihilates the prescribed subspace of directions. -/
@@ -81,7 +82,7 @@ private theorem admissibleDirections_nonempty_or_exists_landau_multipliers
         · have hαj : α j = 0 := by simpa [realDenominator, hj] using hzero j
           simp [hαj]
         · simp only [realDenominator, ite_eq_right hj,
-            fderiv_re_ofReal_pi_snd_apply (hD j hj).differentiableAt]
+            fderiv_re_ofReal_pi_snd_apply (D j) (hD j hj).differentiableAt]
       _ = 0 := hsum v hv
 
 /-- **Landau necessity for a regulated box integral.** Suppose the numerator and active
@@ -129,8 +130,7 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
   have hne (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
       (admissibleDirections d (faceDirection row bound) x).Nonempty := by
     have hre (j : ι) (hj : m j ≠ 0) : (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 :=
-      eq_const_of_mem_closure_of_eventually
-        (f := fun z ↦ (D j (z, fun i ↦ (x i : ℂ))).im)
+      eq_const_of_mem_closure_of_eventually (fun z ↦ (D j (z, fun i ↦ (x i : ℂ))).im)
         (hD j hj x hx).along_fst.continuousAt.im.continuousWithinAt hz₀
         (hreal.mono fun z hz ↦ hz j hj x hx)
     rcases admissibleDirections_nonempty_or_exists_landau_multipliers
@@ -150,7 +150,7 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
     (fun x _ ↦ hv.contDiffAt.of_le (by simp))
     (fun x hx ↦ mem_faceDirection_proj_neg_proj.mp (hva x hx).1)
     hN hD hreal fun j hj x hx hzero ↦ ?_
-  rw [← fderiv_re_ofReal_pi_snd_apply (hD j hj x hx).differentiableAt (v x)]
+  rw [← fderiv_re_ofReal_pi_snd_apply (D j) (hD j hj x hx).differentiableAt (v x)]
   simpa only [d, realDenominator, ite_eq_right hj] using
     (hva x hx).2 j (by simp [d, realDenominator, hj, hzero])
 

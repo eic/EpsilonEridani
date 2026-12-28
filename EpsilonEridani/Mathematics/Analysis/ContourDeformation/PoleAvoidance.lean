@@ -225,7 +225,7 @@ theorem exists_isCompact_mem_nhdsWithin_forall_analyticAt_and_im_eq_zero
           0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
   have hneBot : NeBot (𝓝[S] z₀) := mem_closure_iff_nhdsWithin_neBot.mp hz₀
   have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 :=
-    eq_const_of_mem_closure_of_eventually (f := fun z ↦ (D j (z, γ x)).im)
+    eq_const_of_mem_closure_of_eventually (fun z ↦ (D j (z, γ x)).im)
       (hD j hj x).along_fst.continuousAt.im.continuousWithinAt hz₀
       (hreal.mono fun z hz ↦ hz j hj x)
   have hDnear := eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour hγ hv hD

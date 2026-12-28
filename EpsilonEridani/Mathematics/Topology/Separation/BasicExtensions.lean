@@ -24,7 +24,7 @@ namespace EpsilonEridani
 eventually takes along that set near the point. -/
 theorem eq_const_of_mem_closure_of_eventually
     {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T1Space Y]
-    {f : X → Y} {s : Set X} {x : X} {c : Y}
+    {s : Set X} {x : X} {c : Y} (f : X → Y)
     (h : ContinuousWithinAt f s x) (hx : x ∈ closure s)
     (hc : ∀ᶠ y in 𝓝[s] x, f y = c) : f x = c := by
   have : NeBot (𝓝[s] x) := mem_closure_iff_nhdsWithin_neBot.mp hx
