@@ -98,17 +98,6 @@ private theorem tensorGpdSandwichPair_injective {e : Vector 3} (hm : M ≠ 0)
   obtain ⟨b, d, j, h⟩ := K.exists_eq_smul_add_smul_deltaOrthN_add_smul ht hne hwe hee a.property
   simp [tensorGpdSandwich_apply, h, mul_add, add_mul, hwc, hec]
 
-private theorem mem_range_gpdSandwich_prodMap {e : Vector 3}
-    (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
-    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0)
-    {B C : Mat} (hB : Commute (diracReflection e) (S₁ * B * S₂))
-    (hC : diracReflection e * (S₁ * C * S₂) = -((S₁ * C * S₂) * diracReflection e)) :
-    (S₁ * B * S₂, S₁ * C * S₂) ∈ range
-      ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)) := by
-  rw [range_prodMap, Submodule.mem_prod]
-  exact ⟨(mem_range_vectorGpdSandwich_iff_commute K hm ht he hp hp' hn B).2 hB,
-    (mem_range_unscaledAxialGpdSandwich_iff_anticommute K hm ht he hp hp' hn C).2 hC⟩
-
 private theorem range_tensorGpdSandwichPair {e : Vector 3}
     (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0)
@@ -121,7 +110,7 @@ private theorem range_tensorGpdSandwichPair {e : Vector 3}
   · rintro _ ⟨c, rfl⟩
     simp only [tensorGpdSandwichPair, LinearMap.prod_apply, Function.prod_apply,
       diracMassShellSandwich_apply]
-    apply mem_range_gpdSandwich_prodMap K hm ht he hp hp' hn
+    apply mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich K hm ht he hp hp' hn
     · apply semiconjBy_diracReflection_massShellSandwich hp hp'
       simpa only [reflection_apply_of_orthogonal hew] using
         semiconjBy_diracReflection_tensorGpdVertex K hee hp hp' hn w c
@@ -168,7 +157,7 @@ theorem mem_range_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
       simp [K.deltaOrthN_def, K.delta_def, K.avgMomentum_def, hp, hp']
     have hA : (S₁ * A w * S₂, S₁ * A e * S₂) ∈ range (tensorGpdSandwichPair K e) := by
       rw [range_tensorGpdSandwichPair K hm ht he hp hp' hn hew]
-      apply mem_range_gpdSandwich_prodMap K hm ht he hp hp' hn
+      apply mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich K hm ht he hp hp' hn
       · simpa only [Commute, SemiconjBy, reflection_apply_of_orthogonal hew] using
           href w K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero
       · simpa [SemiconjBy, reflection_apply_self hee] using href e hne
@@ -196,16 +185,13 @@ theorem existsUnique_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
         SemiconjBy (diracReflection e) (S₁ * A a * S₂)
           (S₁ * A (LinearMap.BilinForm.reflection η e a) * S₂)) := by
   rw [← mem_range_tensorGpdSandwich_iff K hm ht he hp hp' hn A]
+  refine (existsUnique_congr fun c => ?_).trans
+    (tensorGpdSandwich_injective K hm ht).mem_range_iff_existsUnique.symm
   constructor
-  · rintro ⟨c, hc, _⟩
-    refine ⟨c, funext fun a => ?_⟩
-    simpa only [tensorGpdSandwich_apply] using (hc a a.property).symm
-  · rintro ⟨c, hc⟩
-    have h (a : {a : Vector 3 // ⟪n̂, a⟫ₘ = 0}) :
-        S₁ * A a * S₂ = S₁ * tensorGpdVertex K a c * S₂ := by
-      simpa only [tensorGpdSandwich_apply] using (congrFun hc a).symm
-    refine ⟨c, fun a ha => h ⟨a, ha⟩, fun d hd => tensorGpdSandwich_injective K hm ht ?_⟩
+  · intro hc
     funext a
-    simpa only [tensorGpdSandwich_apply] using (hd a a.property).symm.trans (h a)
+    simpa only [tensorGpdSandwich_apply] using (hc a a.property).symm
+  · intro hc a ha
+    simpa only [tensorGpdSandwich_apply] using (congrFun hc ⟨a, ha⟩).symm
 
 end EpsilonEridani.Particles.Parton.GPD
