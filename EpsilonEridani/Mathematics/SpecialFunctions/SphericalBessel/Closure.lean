@@ -13,6 +13,7 @@ import EpsilonEridani.Mathematics.SpecialFunctions.PartialWave.Fourier
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
@@ -27,8 +28,9 @@ Changing variables to `k = 2πρ` gives the coefficient `2/π` with the frequenc
 measure `k² dk`, as in [NIST DLMF 1.17.14](https://dlmf.nist.gov/1.17.E14).
 
 As the Gaussian damping is removed, integration against the kernel recovers the value of a
-radially integrable profile at each positive radius where it is continuous. On smooth compactly
-supported test functions on the positive half-line, the limit is evaluation by the Dirac delta.
+radially integrable profile at each positive radius where it is continuous. On compactly supported
+test functions of any differentiability order on the positive half-line, the limit is evaluation
+by the Dirac delta.
 -/
 
 public section
@@ -124,24 +126,28 @@ private theorem tendsto_radialBesselIntegral_gaussian (l : ℕ) {g : ℝ → ℂ
       (fun ρ ↦ radialBesselIntegral l g ρ * radialGaussian c ρ) s) atTop (𝓝 (g s)) := by
   let m : Fin (2 * l + 1) := ⟨0, by omega⟩
   let Y : C(𝕊, ℝ) := sphericalHarmonic volume ⟨l, m⟩
-  have hY : Y ≠ 0 := by
-    have he : ContinuousMap.toLp 2 (volume : Measure V).toSphere ℝ Y ≠ 0 := by
-      simpa only [Y, toLp_sphericalHarmonic] using
-        (orthonormal_sphericalHarmonicLp volume).ne_zero ⟨l, m⟩
-    intro hy
-    exact he (by simp [hy])
   obtain ⟨x, hx⟩ : ∃ x : 𝕊, Y x ≠ 0 := by
-    contrapose! hY
-    ext x
-    exact hY x
-  obtain ⟨f, hf, hmode, hcont⟩ :=
-    (volume : Measure V).exists_integrable_radial_angular_product
-      (Complex.continuous_ofReal.comp Y.continuous) (by simpa using hg)
+    simpa only [zero_apply] using
+      DFunLike.ne_iff.mp (sphericalHarmonic_ne_zero volume ⟨l, m⟩)
+  let Yℂ (y : 𝕊) : ℂ := Y y
+  let f (v : V) := g ‖v‖ • TauCeti.sphereExtend Yℂ v
+  have hYℂ : Continuous Yℂ := Complex.continuous_ofReal.comp Y.continuous
+  have hf : Integrable f :=
+    integrable_smul_sphereExtend (hYℂ.integrable_of_hasCompactSupport (.of_compactSpace _))
+      (by simpa using hg)
+  have hmode (r : ℝ) (hr : 0 < r) (y : 𝕊) :
+      f (r • (y : V)) = g r * (Y y : ℂ) := by
+    simp only [f, TauCeti.norm_smul_of_mem_sphere hr.le y,
+      TauCeti.sphereExtend_smul_of_pos _ hr, TauCeti.sphereExtend_coe, smul_eq_mul, Yℂ]
   have hmodeAE : ∀ᵐ r ∂volume.restrict R, ∀ᵐ y : 𝕊 ∂(volume : Measure V).toSphere,
       f (r • (y : V)) = g r * (Y y : ℂ) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
     exact ae_of_all _ (hmode r hr)
-  have ht := Real.tendsto_integral_gaussian_smul' hf (hcont s hs x hgs)
+  have hn := TauCeti.norm_smul_of_mem_sphere hs.le x
+  have hv : s • (x : V) ≠ 0 := norm_ne_zero_iff.mp (hn.trans_ne hs.ne')
+  have hcont : ContinuousAt f (s • (x : V)) :=
+    continuousAt_smul_sphereExtend hv hYℂ.continuousAt (hn.symm ▸ hgs)
+  have ht := Real.tendsto_integral_gaussian_smul' hf hcont
   rw [hmode s hs x] at ht
   have ht' : Tendsto (fun c : ℝ ↦ (Y x : ℂ) * (A ^ 2 * radialBesselIntegral l
       (fun ρ ↦ radialBesselIntegral l g ρ * radialGaussian c ρ) s))
@@ -158,18 +164,18 @@ private theorem tendsto_radialBesselIntegral_gaussian (l : ℕ) {g : ℝ → ℂ
 /-- The closure kernel of the degree-`l` spherical Bessel functions, normalized to act
 on profiles integrated against `r² dr` on positive radii. For `c > 0`, the factor
 `exp(-ρ²/c)` damps high frequencies, with the damping removed as `c → ∞`. -/
-noncomputable def sphericalBesselClosureKernel (l : ℕ) (c s r : ℝ) : ℂ :=
-  A ^ 2 * ∫ ρ : R, (sphericalBesselJ l (2 * Real.pi * s * ρ) : ℂ) *
-    sphericalBesselJ l (2 * Real.pi * r * ρ) * radialGaussian c ρ ∂ν
+noncomputable def sphericalBesselClosureKernel (l : ℕ) (c s r : ℝ) : ℝ :=
+  (4 * Real.pi) ^ 2 * ∫ ρ : R, sphericalBesselJ l (2 * Real.pi * s * ρ) *
+    sphericalBesselJ l (2 * Real.pi * r * ρ) * Real.exp (-c⁻¹ * (ρ : ℝ) ^ 2) ∂ν
 
 /-- The kernel integrates the product of the two Bessel factors over positive frequencies
 against the squared frequency and the exponential factor `exp(-ρ²/c)`, which acts as a
 Gaussian cutoff for `c > 0`. -/
 theorem sphericalBesselClosureKernel_def (l : ℕ) (c s r : ℝ) :
     sphericalBesselClosureKernel l c s r =
-      A ^ 2 * ∫ ρ : R, (sphericalBesselJ l (2 * Real.pi * s * ρ) : ℂ) *
-        sphericalBesselJ l (2 * Real.pi * r * ρ) * Complex.exp ((-c⁻¹ * (ρ : ℝ) ^ 2 : ℝ) : ℂ)
-          ∂ν := (rfl)
+      (4 * Real.pi) ^ 2 * ∫ ρ : R, sphericalBesselJ l (2 * Real.pi * s * ρ) *
+        sphericalBesselJ l (2 * Real.pi * r * ρ) * Real.exp (-c⁻¹ * (ρ : ℝ) ^ 2) ∂ν := by
+  rw [sphericalBesselClosureKernel]
 
 /-- The spherical Bessel closure kernel is symmetric in its two radial arguments. -/
 theorem sphericalBesselClosureKernel_comm (l : ℕ) (c s r : ℝ) :
@@ -177,22 +183,17 @@ theorem sphericalBesselClosureKernel_comm (l : ℕ) (c s r : ℝ) :
   unfold sphericalBesselClosureKernel
   congr 1
   apply integral_congr_ae
-  exact ae_of_all _ fun ρ ↦ congrArg (· * radialGaussian c ρ) (mul_comm _ _)
+  exact ae_of_all _ fun ρ ↦ congrArg (· * Real.exp (-c⁻¹ * (ρ : ℝ) ^ 2)) (mul_comm _ _)
 
 private theorem integrable_radialGaussian {c : ℝ} (hc : 0 < c) :
     Integrable (fun ρ : R ↦ radialGaussian c ρ) ν := by
-  have h := (TauCeti.integrable_iff_integrable_prod_toSphere
-    (fun w : V ↦ radialGaussian c ‖w‖)).mp (integrable_radialGaussian_comp_norm hc)
-  have hdim : Module.finrank ℝ V - 1 = 2 := by simp
-  rw [hdim] at h
-  have hprod : Integrable (fun p : 𝕊 × R ↦ radialGaussian c p.2)
-      ((volume : Measure V).toSphere.prod ν) := h.congr (ae_of_all _ fun p ↦ by
-    simp [norm_smul, norm_eq_of_mem_sphere p.1, Real.norm_of_nonneg p.2.property.le])
-  exact (Integrable.comp_snd_iff (volume : Measure V).toSphere_ne_zero).mp hprod
+  apply (integrable_volumeIoiPow_iff 2).mpr
+  simpa using (integrable_fun_norm_addHaar (volume : Measure V)).mp
+    (integrable_radialGaussian_comp_norm hc)
 
 private theorem integral_sphericalBesselClosureKernel_mul (l : ℕ) {c : ℝ} (hc : 0 < c)
     (s : ℝ) {g : ℝ → ℂ} (hg : Integrable (fun r : R ↦ g r) ν) :
-    (∫ r : R, sphericalBesselClosureKernel l c s r * g r ∂ν) =
+    (∫ r : R, (sphericalBesselClosureKernel l c s r : ℂ) * g r ∂ν) =
       A ^ 2 * radialBesselIntegral l
         (fun ρ ↦ radialBesselIntegral l g ρ * radialGaussian c ρ) s := by
   let B (r ρ : R) : ℂ := sphericalBesselJ l (2 * Real.pi * r * ρ)
@@ -213,10 +214,14 @@ private theorem integral_sphericalBesselClosureKernel_mul (l : ℕ) {c : ℝ} (h
       apply integral_congr_ae
       exact ae_of_all _ fun r ↦ by
         dsimp only
-        rw [sphericalBesselClosureKernel, mul_assoc, ← integral_mul_const]
+        rw [sphericalBesselClosureKernel_def, Complex.ofReal_mul, Complex.ofReal_pow,
+          ← integral_complex_ofReal, mul_assoc, ← integral_mul_const]
         congr 1
         apply integral_congr_ae
-        exact ae_of_all _ fun ρ ↦ by dsimp [B, Bs]; ring
+        exact ae_of_all _ fun ρ ↦ by
+          dsimp [B, Bs, radialGaussian]
+          simp only [Complex.ofReal_mul, Complex.ofReal_exp]
+          ring
     _ = _ := by
       rw [integral_integral_swap hint, radialBesselIntegral]
       congr 1
@@ -235,7 +240,7 @@ private theorem integral_sphericalBesselClosureKernel_mul (l : ℕ) {c : ℝ} (h
 profile at each positive radius where the profile is continuous. -/
 theorem tendsto_integral_sphericalBesselClosureKernel_mul (l : ℕ) {g : ℝ → ℂ}
     (hg : Integrable (fun r : R ↦ g r) ν) {s : ℝ} (hs : 0 < s) (hgs : ContinuousAt g s) :
-    Tendsto (fun c : ℝ ↦ ∫ r : R, sphericalBesselClosureKernel l c s r * g r ∂ν)
+    Tendsto (fun c : ℝ ↦ ∫ r : R, (sphericalBesselClosureKernel l c s r : ℂ) * g r ∂ν)
       atTop (𝓝 (g s)) := by
   apply (tendsto_radialBesselIntegral_gaussian l hg hs hgs).congr'
   filter_upwards [Ioi_mem_atTop (0 : ℝ)] with c hc
@@ -243,24 +248,18 @@ theorem tendsto_integral_sphericalBesselClosureKernel_mul (l : ℕ) {g : ℝ →
 
 /-- Spherical Bessel closure in the distributional sense on positive radii.
 The normalized kernel, paired against `r² dr`, tends to the Dirac delta at `s` on
-every smooth compactly supported test function. -/
+every `n`-times continuously differentiable compactly supported test function. -/
 theorem tendsto_integral_sphericalBesselClosureKernel_mul_testFunction
-    (l : ℕ) {s : ℝ} (hs : 0 < s) (φ : 𝓓(⟨R, isOpen_Ioi⟩, ℝ)) :
-    Tendsto (fun c : ℝ ↦ ∫ r : R, sphericalBesselClosureKernel l c s r * (φ r : ℂ) ∂ν)
-      atTop (𝓝 (Distribution.delta s φ : ℂ)) := by
-  let g (r : ℝ) : ℂ := φ r
-  have hgCont : Continuous g := Complex.continuous_ofReal.comp φ.continuous
-  have hgSupp : HasCompactSupport g := φ.hasCompactSupport.comp_left Complex.ofReal_zero
-  have hweighted : IntegrableOn (fun r : ℝ ↦ r ^ 2 • g r) R :=
-    ((continuous_pow 2).smul hgCont).integrable_of_hasCompactSupport
-      hgSupp.smul_left |>.integrableOn
-  rw [integrableOn_iff_comap_subtypeVal measurableSet_Ioi] at hweighted
-  have hg : Integrable (fun r : R ↦ g r) ν := by
-    rw [Measure.volumeIoiPow, integrable_withDensity_iff_integrable_smul'
-      (measurable_subtypeVal.pow_const 2).ennreal_ofReal
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-    simpa only [Function.comp_def, ENNReal.toReal_ofReal (sq_nonneg _)] using hweighted
-  simpa only [Distribution.delta_apply] using
-    tendsto_integral_sphericalBesselClosureKernel_mul l hg hs hgCont.continuousAt
+    (l : ℕ) {s : ℝ} (hs : 0 < s) {n : ℕ∞} (φ : 𝓓^{n}(⟨R, isOpen_Ioi⟩, ℝ)) :
+    Tendsto (fun c : ℝ ↦ ∫ r : R, sphericalBesselClosureKernel l c s r * φ r ∂ν)
+      atTop (𝓝 (Distribution.delta s φ)) := by
+  have hφ : Integrable (fun r : R ↦ φ r) ν :=
+    (integrable_volumeIoiPow_iff 2).mpr
+      (((continuous_pow 2).smul φ.continuous).integrable_of_hasCompactSupport
+        φ.hasCompactSupport.smul_left).integrableOn
+  have ht := tendsto_integral_sphericalBesselClosureKernel_mul l hφ.ofReal hs
+    (Complex.continuous_ofReal.comp φ.continuous).continuousAt
+  simpa only [Function.comp_def, ← Complex.ofReal_mul, integral_complex_ofReal, Complex.ofReal_re,
+    Distribution.delta_apply] using Complex.continuous_re.continuousAt.tendsto.comp ht
 
 end EpsilonEridani

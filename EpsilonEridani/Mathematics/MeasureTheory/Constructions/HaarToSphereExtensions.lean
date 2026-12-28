@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
@@ -27,8 +27,9 @@ separations beyond a radius `R ≥ 0`, is `MeasureTheory.setIntegral_lt_norm_fun
 `MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`.
 
 The radial projection and the map reconstructing a vector from polar coordinates are
-quasi-measure-preserving. An integrable radial profile and a continuous angular factor
-extend to an integrable function on the ambient space.
+quasi-measure-preserving. Integrability against the radial measure is equivalent to weighted
+integrability on the positive half-line. An integrable scalar radial profile and an integrable
+angular factor extend to an integrable function on the ambient space.
 -/
 
 public section
@@ -110,34 +111,49 @@ theorem integrableOn_lt_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHaarMeas
   have h := integrableOn_preimage_norm_fun_norm_addHaar μ (f := f) (measurableSet_Ioi (a := R))
   rwa [Ioi_inter_Ioi, max_eq_right hR] at h
 
-/-- A radial profile `g` integrable against `r^(dim E - 1) dr` on positive radii and a
-continuous angular factor `Y` extend to a function integrable against the ambient Haar measure
-`μ`. At positive radii where `g` is continuous, the extension is continuous in every direction. -/
-theorem Measure.exists_integrable_radial_angular_product {E A : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [NonUnitalNormedRing A]
-    (μ : Measure E) [μ.IsAddHaarMeasure]
-    {Y : sphere (0 : E) 1 → A} (hY : Continuous Y) {g : ℝ → A}
+end MeasureTheory
+
+namespace EpsilonEridani
+
+open MeasureTheory
+
+/-- Integrability against the radial measure `r^n dr` on positive radii is equivalent to
+integrability of the weighted function over the positive half-line with Lebesgue measure. -/
+theorem integrable_volumeIoiPow_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (n : ℕ) {f : ℝ → F} :
+    Integrable (fun r : Ioi (0 : ℝ) ↦ f r) (Measure.volumeIoiPow n) ↔
+      IntegrableOn (fun r ↦ r ^ n • f r) (Ioi 0) := by
+  rw [integrableOn_iff_comap_subtypeVal measurableSet_Ioi, Measure.volumeIoiPow,
+    integrable_withDensity_iff_integrable_smul' (measurable_subtypeVal.pow_const n).ennreal_ofReal
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  exact integrable_congr (ae_of_all _ fun r ↦ by
+    simp only [Function.comp_apply, ENNReal.toReal_ofReal (pow_nonneg r.property.le n)])
+
+/-- A scalar profile integrable against the radial measure scales the extension of a function
+integrable against the sphere measure to give a function integrable against Haar measure. -/
+theorem integrable_smul_sphereExtend {E 𝕜 F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [NormedRing 𝕜] [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    {μ : Measure E} [μ.IsAddHaarMeasure]
+    {Y : sphere (0 : E) 1 → F} (hY : Integrable Y μ.toSphere) {g : ℝ → 𝕜}
     (hg : Integrable (fun r : Ioi (0 : ℝ) ↦ g r)
       (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) :
-    ∃ f : E → A, Integrable f μ ∧
-      (∀ r > 0, ∀ y : sphere (0 : E) 1, f (r • (y : E)) = g r * Y y) ∧
-      ∀ r > 0, ∀ y : sphere (0 : E) 1, ContinuousAt g r → ContinuousAt f (r • (y : E)) := by
-  let f (v : E) := g ‖v‖ * TauCeti.sphereExtend Y v
-  have hray (r : ℝ) (hr : 0 < r) (y : sphere (0 : E) 1) :
-      f (r • (y : E)) = g r * Y y := by
-    simp only [f, TauCeti.norm_smul_of_mem_sphere hr.le y,
-      TauCeti.sphereExtend_smul_of_pos _ hr, TauCeti.sphereExtend_coe]
-  refine ⟨f, ?_, hray, ?_⟩
-  · rw [TauCeti.integrable_iff_integrable_prod_toSphere]
-    have hYint : Integrable Y μ.toSphere :=
-      hY.integrable_of_hasCompactSupport (.of_compactSpace _)
-    have hprod := hg.op_fst_snd continuous_mul ⟨1, by simpa only [one_mul] using norm_mul_le⟩ hYint
-    exact hprod.swap.congr (ae_of_all _ fun p ↦ (hray _ p.2.property p.1).symm)
-  · intro r hr y hgr
-    have hn := TauCeti.norm_smul_of_mem_sphere hr.le y
-    have hv : r • (y : E) ≠ 0 := norm_ne_zero_iff.mp (hn.trans_ne hr.ne')
-    exact (hgr.comp_of_eq continuous_norm.continuousAt hn).mul
-      (TauCeti.continuousAt_sphereExtend hv hY.continuousAt)
+    Integrable (fun v ↦ g ‖v‖ • TauCeti.sphereExtend Y v) μ := by
+  rw [TauCeti.integrable_iff_integrable_prod_toSphere]
+  refine (hg.smul_prod hY).swap.congr (ae_of_all _ fun p ↦ ?_)
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap,
+    TauCeti.norm_smul_of_mem_sphere p.2.property.le p.1,
+    TauCeti.sphereExtend_smul_of_pos _ p.2.property, TauCeti.sphereExtend_coe]
 
-end MeasureTheory
+/-- The extension scaled by a radial profile is continuous at a nonzero vector when the angular
+factor is continuous at its unit direction and the profile is continuous at its norm. -/
+theorem continuousAt_smul_sphereExtend {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedRing 𝕜] [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    {Y : sphere (0 : E) 1 → F} {g : ℝ → 𝕜} {v : E} (hv : v ≠ 0)
+    (hY : ContinuousAt Y
+      ⟨NormedSpace.normalize v, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize hv)⟩)
+    (hg : ContinuousAt g ‖v‖) :
+    ContinuousAt (fun x ↦ g ‖x‖ • TauCeti.sphereExtend Y x) v :=
+  (hg.comp continuous_norm.continuousAt).smul (TauCeti.continuousAt_sphereExtend hv hY)
+
+end EpsilonEridani
