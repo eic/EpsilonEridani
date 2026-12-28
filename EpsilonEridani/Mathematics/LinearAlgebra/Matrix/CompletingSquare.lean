@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Completing the square along the rows of a matrix
@@ -18,11 +19,12 @@ the rows leaves the form with matrix
 
 `W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W`,
 
-here called `Matrix.rowSpanResidual C W`. It vanishes on the rows of `C`, so it is a form on the
-quotient by their span. The statements about forms are for families of vectors `q e` paired by a
-bilinear map `B`, that is, for the sums `∑ e, ∑ f, W e f • B (q e) (q f)`. Such sums are the
-exponents of Gaussian integrals in several vector variables, where `C` parametrises the variables
-that are integrated out.
+here called `Matrix.rowSpanResidual C W`. It is the Schur complement `Matrix.schurCompl` of the
+leading block of `fromBlocks (C * W * Cᵀ) (C * W) (W * Cᵀ) W`. It vanishes on the rows of `C`, so it
+is a form on the quotient by their span. The statements about forms are for families of vectors
+`q e` paired by a bilinear map `B`, that is, for the sums `∑ e, ∑ f, W e f • B (q e) (q f)`. Such
+sums are the exponents of Gaussian integrals in several vector variables, where `C` parametrises the
+variables that are integrated out.
 
 ## Main definitions
 
@@ -53,13 +55,14 @@ section Residual
 
 variable [DecidableEq ι] [CommRing R] (C : Matrix ι κ R) (W : Matrix κ κ R)
 
-/-- The matrix of the form `W` after completing the square along the rows of `C`. It is meaningful
-when `C * W * Cᵀ` is invertible. -/
+/-- The matrix of the form `W` after completing the square along the rows of `C`: the Schur
+complement of the block `C * W * Cᵀ`. It is meaningful when `C * W * Cᵀ` is invertible. -/
 noncomputable def rowSpanResidual : Matrix κ κ R :=
-  W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W
+  schurCompl (fromBlocks (C * W * Cᵀ) (C * W) (W * Cᵀ) W)
 
 /-- The residual matrix is `W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W`. -/
-theorem rowSpanResidual_def : rowSpanResidual C W = W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W := (rfl)
+theorem rowSpanResidual_def : rowSpanResidual C W = W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W := by
+  rw [rowSpanResidual, schurCompl_fromBlocks, Matrix.mul_assoc _ C W]
 
 variable {C W}
 

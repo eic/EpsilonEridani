@@ -116,6 +116,42 @@ private theorem eval_symanzikU_mul_dotProduct_rowSpanResidual [Finite V(G)] (hG 
     sum_filter]
   exact sum_congr rfl fun F _ => ite_not ..
 
+/-- The completed square of a routing `q` is minus half the sum, over the pairs of legs, of the
+residual form on the unit flows between them, each weighted by the bilinear form of the two external
+momenta. -/
+private theorem sum_mul_sub_sum_inv_loopMatrix_mul_eq [Fintype L] [DecidableEq L]
+    [DecidableEq E(G)] [AddCommGroup M] [Module ℝ M] (hT : G.IsSpanningForest T) {a : L → V(G)}
+    {p : L → M} {q : E(G) → M} (hq : q ∈ momentumRoutings ℝ o a p) (hp : ∑ l, p l = 0)
+    (Q : QuadraticForm ℝ M) {x : E(G) → ℝ}
+    (hA : IsUnit (loopMatrix (fundamentalCycleMatrix o hT) x).det) :
+    ∑ e, x e * Q (q e) - ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT) x)⁻¹ i j *
+        QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
+          (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) =
+      -(∑ l, ∑ l', ((treeRouting ℝ ℝ T o a (Pi.single l' 1) -
+            treeRouting ℝ ℝ T o a (Pi.single l 1)) ⬝ᵥ
+          rowSpanResidual ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (diagonal x) *ᵥ
+            (treeRouting ℝ ℝ T o a (Pi.single l' 1) - treeRouting ℝ ℝ T o a (Pi.single l 1))) *
+        QuadraticMap.associated Q (p l) (p l')) / 2 := by
+  -- The routing carries the external momenta along the scalar flows `D l` through the forest.
+  let D : Matrix L E(G) ℝ := of fun l => treeRouting ℝ ℝ T o a (Pi.single l 1)
+  have hD (l : L) : treeRouting ℝ ℝ T o a (Pi.single l 1) = D l :=
+    funext fun _ => (of_apply ..).symm
+  have hDq (e : E(G)) : q e = ∑ l, D l e • p l +
+      ∑ i, (fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ) i e •
+        (q ∘ Set.inclusion Set.sdiff_subset) i := by
+    conv_lhs => rw [eq_loopRouting_add_treeRouting hT hq, add_comm]
+    rw [Pi.add_apply, treeRouting_apply_eq_sum_smul, loopRouting_apply]
+    simp only [D, of_apply, map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
+  rw [loopMatrix_def] at hA
+  have h := two_smul_sum_smul_sub_sum_inv_smul (QuadraticMap.associated (R := ℝ) Q)
+    (isSymm_diagonal x) hA D hp hDq
+  rw [← loopMatrix_def, nsmul_eq_mul, Nat.cast_ofNat, mul_comm, ← eq_div_iff two_ne_zero] at h
+  simp only [smul_eq_mul] at h
+  simp only [hD]
+  refine Eq.trans ?_ h
+  simp [mul_diagonal, diagonal_apply, QuadraticMap.associated_eq_self_apply,
+    -fundamentalCycleMatrix_apply]
+
 /-- **The second Symanzik polynomial from the loop momenta.** The ratio `F₀ / U` is the quadratic
 form `∑ e, x e * Q (q e)` of any routing `q` of the external momenta, minus the square completed in
 the loop momenta: the inverse loop matrix applied to the weighted sums of `q` around the fundamental
@@ -130,57 +166,28 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Finite V(G)] [Fintype L] [AddCommG
           QuadraticMap.associated Q (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
             (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) := by
   classical
-  let B := QuadraticMap.associated (R := ℝ) Q
   have hp : ∑ l, p l = 0 := (nonempty_momentumRoutings_iff_of_connected hG).mp ⟨q, hq⟩
   have hA := (det_loopMatrix_eq_eval_symanzikU o hT x).symm ▸ hU.isUnit
-  rw [loopMatrix_def] at hA
-  set C := (fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ) with hC
-  have hW := isSymm_diagonal (x ∘ Subtype.val : E(G) → ℝ)
-  set K := rowSpanResidual C (diagonal (x ∘ Subtype.val))
-  -- The routing carries the external momenta along scalar flows `D l` through the forest.
-  let D : Matrix L E(G) ℝ := of fun l => treeRouting ℝ ℝ T o a (Pi.single l 1)
-  have hD (l l' : L) : boundaryLinear ℝ o.tail o.head (D l' - D l) =
-      Pi.single (a l) 1 - Pi.single (a l') 1 := by
-    have hrow (l : L) : D l = treeRouting ℝ ℝ T o a (Pi.single l 1) := funext fun _ => of_apply ..
-    have h := treeRouting_mem_momentumRoutings (R := ℝ) (o := o) (a := a)
-      (p := (Pi.single l' 1 - Pi.single l 1 : L → ℝ)) hT
-      ((nonempty_momentumRoutings_iff_of_connected hG).mpr (by simp))
-    rw [hrow, hrow, ← map_sub, mem_momentumRoutings_iff_boundaryLinear_eq.mp h]
-    ext v
-    simp [Pi.single_apply, eq_comm]
-  have hDq (e : E(G)) : q e = ∑ l, D l e • p l +
-      ∑ i, C i e • (q ∘ Set.inclusion Set.sdiff_subset) i := by
-    conv_lhs => rw [eq_loopRouting_add_treeRouting hT hq, add_comm]
-    rw [Pi.add_apply, treeRouting_apply_eq_sum_smul, loopRouting_apply]
-    simp only [D, hC, of_apply, map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
-  -- Completing the square leaves the residual form of the unit flows `D l' - D l`.
-  have hsq : ∑ e : E(G), x e * Q (q e) - ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
-        (x ∘ Subtype.val))⁻¹ i j * B (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
-          (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) =
-      -(∑ l, ∑ l', ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) * B (p l) (p l')) / 2 := by
-    have h := two_smul_sum_smul_sub_sum_inv_smul B hW hA D hp hDq
-    rw [← loopMatrix_def, nsmul_eq_mul, Nat.cast_ofNat, mul_comm, ← eq_div_iff two_ne_zero] at h
-    simp only [smul_eq_mul] at h
-    refine Eq.trans ?_ h
-    simp [B, C, mul_diagonal, diagonal_apply, QuadraticMap.associated_eq_self_apply,
-      -fundamentalCycleMatrix_apply]
-  rw [hsq]
+  -- Completing the square leaves the residual form of the unit flows between two legs.
+  refine Eq.trans ?_ (sum_mul_sub_sum_inv_loopMatrix_mul_eq hT hq hp Q hA).symm
   have hweight (F : Set β) := twoForestWeight_eq_neg_sum_not_reachable Q a hp F
   rw [div_eq_iff hU, symanzikF₀_eq_sum_prod, map_sum, div_mul_eq_mul_div, neg_mul, sum_mul]
   -- On each unit flow it is a sum over the spanning two-forests that separate the two legs.
-  have hterm (l l' : L) : ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) * B (p l) (p l') *
-        eval x (symanzikU ℝ G) = ∑ F ∈ (finite_setOf_isSpanningKForest (G := G) (k := 2)).toFinset,
-          (if (G.restrict F).Reachable (a l) (a l') then 0 else B (p l) (p l')) *
-            ∏ᶠ e ∈ E(G) \ F, x e := by
-    rw [mul_right_comm, mul_comm (_ ⬝ᵥ _),
-      eval_symanzikU_mul_dotProduct_rowSpanResidual hG hT hx hU (hD l l'), sum_mul]
-    exact sum_congr rfl fun F _ => by split_ifs <;> ring
-  simp only [sum_mul, hterm]
+  have hterm (l l' : L) := (mul_comm ..).trans <|
+    eval_symanzikU_mul_dotProduct_rowSpanResidual hG hT hx hU
+      (boundaryLinear_treeRouting_single_sub_single (R := ℝ) (o := o) hG hT a l l')
+  simp only [sum_mul, mul_right_comm _ _ (eval x (symanzikU ℝ G)), hterm]
   -- Exchange the sums over the legs and over the forests, and compare forest by forest.
   rw [sum_congr rfl fun l _ => sum_comm, sum_comm, ← sum_neg_distrib, sum_div]
   refine sum_congr rfl fun F _ => ?_
+  have hswap (l l' : L) : (if (G.restrict F).Reachable (a l) (a l') then 0 else
+      ∏ᶠ e ∈ E(G) \ F, x e) * QuadraticMap.associated Q (p l) (p l') =
+        (if (G.restrict F).Reachable (a l) (a l') then 0 else
+          QuadraticMap.associated Q (p l) (p l')) * ∏ᶠ e ∈ E(G) \ F, x e := by
+    split_ifs <;> ring
+  simp only [hswap]
   rw [map_mul, eval_C, hweight, map_prod, finprod_mem_eq_finite_toFinset_prod _ (Set.toFinite _)]
-  simp only [eval_X, ← sum_mul, B]
+  simp only [eval_X, ← sum_mul]
   ring
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
