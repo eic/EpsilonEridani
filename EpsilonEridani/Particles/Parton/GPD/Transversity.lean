@@ -82,6 +82,19 @@ private def tensorGpdSandwichPair (e : Vector 3) : (Fin 4 → ℂ) →ₗ[ℂ] M
   (diracMassShellSandwich K.p K.pPrime M (tensorGpdVertex K w)).prod
     (diracMassShellSandwich K.p K.pPrime M (tensorGpdVertex K e))
 
+private theorem tensorGpdSandwich_eq_of_projections {e a : Vector 3} {c : Fin 4 → ℂ}
+    {A : Vector 3 →ₗ[ℝ] Mat} (ht : K.tMom < tZero M K.skewness) (hee : ⟪e, e⟫ₘ ≠ 0)
+    (hne : ⟪n̂, e⟫ₘ = 0) (hwe : ⟪w, e⟫ₘ = 0) (ha : ⟪n̂, a⟫ₘ = 0)
+    (hzero : S₁ * A n̂ * S₂ = 0)
+    (hw : S₁ * tensorGpdVertex K w c * S₂ = S₁ * A w * S₂)
+    (he : S₁ * tensorGpdVertex K e c * S₂ = S₁ * A e * S₂) :
+    S₁ * tensorGpdVertex K a c * S₂ = S₁ * A a * S₂ := by
+  obtain ⟨b, d, j, rfl⟩ := K.exists_eq_smul_add_smul_deltaOrthN_add_smul ht hne hwe hee ha
+  simp only [tensorGpdVertex_add, tensorGpdVertex_smul,
+    tensorGpdVertex_normalizedLightConeDirection, map_add, map_smul, ← Complex.coe_smul,
+    mul_add, add_mul, mul_smul_comm, smul_mul_assoc, Matrix.mul_zero, Matrix.zero_mul,
+    hzero, hw, he]
+
 private theorem tensorGpdSandwichPair_injective {e : Vector 3} (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (hee : ⟪e, e⟫ₘ ≠ 0)
     (hne : ⟪n̂, e⟫ₘ = 0) (hwe : ⟪w, e⟫ₘ = 0) :
@@ -95,8 +108,10 @@ private theorem tensorGpdSandwichPair_injective {e : Vector 3} (hm : M ≠ 0)
   -- The transverse evaluations detect all coefficients because the null evaluation vanishes.
   apply (injective_iff_map_eq_zero _).1 (tensorGpdSandwich_injective K hm ht)
   funext a
-  obtain ⟨b, d, j, h⟩ := K.exists_eq_smul_add_smul_deltaOrthN_add_smul ht hne hwe hee a.property
-  simp [tensorGpdSandwich_apply, h, mul_add, add_mul, hwc, hec]
+  rw [tensorGpdSandwich_apply, Pi.zero_apply]
+  simpa only [LinearMap.zero_apply, Matrix.mul_zero, Matrix.zero_mul] using
+    tensorGpdSandwich_eq_of_projections K (A := 0) ht hee hne hwe a.property
+      (by simp) (by simpa using hwc) (by simpa using hec)
 
 private theorem range_tensorGpdSandwichPair {e : Vector 3}
     (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
@@ -111,7 +126,8 @@ private theorem range_tensorGpdSandwichPair {e : Vector 3}
   · rintro _ ⟨c, rfl⟩
     simp only [tensorGpdSandwichPair, LinearMap.prod_apply, Function.prod_apply,
       diracMassShellSandwich_apply]
-    apply mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich K hm ht he hp hp' hn
+    rw [mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich_iff K hm ht he hp hp' hn]
+    constructor
     · apply semiconjBy_diracReflection_massShellSandwich hp hp'
       simpa only [reflection_apply_of_orthogonal hew] using
         semiconjBy_diracReflection_tensorGpdVertex K hee hp hp' hn w c
@@ -158,7 +174,8 @@ theorem mem_range_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
       simp [K.deltaOrthN_def, K.delta_def, K.avgMomentum_def, hp, hp']
     have hA : (S₁ * A w * S₂, S₁ * A e * S₂) ∈ range (tensorGpdSandwichPair K e) := by
       rw [range_tensorGpdSandwichPair K hm ht he hp hp' hn]
-      apply mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich K hm ht he hp hp' hn
+      rw [mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich_iff K hm ht he hp hp' hn]
+      constructor
       · simpa only [Commute, SemiconjBy, reflection_apply_of_orthogonal hew] using
           href w K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero
       · simpa [SemiconjBy, reflection_apply_self hee] using href e hne
@@ -168,9 +185,9 @@ theorem mem_range_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
     have hwc : S₁ * tensorGpdVertex K w c * S₂ = S₁ * A w * S₂ := congrArg Prod.fst hc
     have hec : S₁ * tensorGpdVertex K e c * S₂ = S₁ * A e * S₂ := congrArg Prod.snd hc
     refine ⟨c, funext fun a => ?_⟩
-    obtain ⟨b, d, j, h⟩ := K.exists_eq_smul_add_smul_deltaOrthN_add_smul ht hne
-      ((minkowskiProduct_symm _ _).trans hew) hee a.property
-    simp [tensorGpdSandwich_apply, h, mul_add, add_mul, hzero, hwc, hec]
+    rw [tensorGpdSandwich_apply]
+    exact tensorGpdSandwich_eq_of_projections K ht hee hne
+      ((minkowskiProduct_symm _ _).trans hew) a.property hzero hwc hec
 
 /-- At nonzero mass and strict transfer, a tensor vertex has a unique chiral-odd decomposition
 on shell exactly when its on-shell longitudinal projection vanishes and its on-shell

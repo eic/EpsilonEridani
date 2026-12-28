@@ -167,19 +167,20 @@ theorem mem_range_unscaledAxialGpdSandwich_iff_anticommute (hm : M ≠ 0)
       (by rw [← add_sub_assoc, hcd, sub_self])).1
     exact ⟨d, by simpa only [hc, zero_add] using hcd⟩
 
-/-- At nonzero mass and strict transfer, the pair of a reflection-even sandwich and a
-reflection-odd sandwich lies in the product range of the vector and unscaled axial GPD maps. -/
-theorem mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich {e : Vector 3}
+/-- At nonzero mass and strict transfer, a pair of sandwiches lies in the product range of the
+vector and unscaled axial GPD maps exactly when the first is reflection-even and the second is
+reflection-odd. -/
+theorem mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich_iff {e : Vector 3}
     (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0)
-    (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) {B C : Matrix (Fin 4) (Fin 4) ℂ}
-    (hB : Commute (diracReflection e) (S₁ * B * S₂))
-    (hC : diracReflection e * (S₁ * C * S₂) = -((S₁ * C * S₂) * diracReflection e)) :
+    (hn : ⟪e, K.normalizedLightConeDirection⟫ₘ = 0) (B C : Matrix (Fin 4) (Fin 4) ℂ) :
     (S₁ * B * S₂, S₁ * C * S₂) ∈ range
-      ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)) := by
-  rw [range_prodMap, Submodule.mem_prod]
-  exact ⟨(mem_range_vectorGpdSandwich_iff_commute K hm ht he hp hp' hn B).2 hB,
-    (mem_range_unscaledAxialGpdSandwich_iff_anticommute K hm ht he hp hp' hn C).2 hC⟩
+      ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)) ↔
+      Commute (diracReflection e) (S₁ * B * S₂) ∧
+        diracReflection e * (S₁ * C * S₂) = -((S₁ * C * S₂) * diracReflection e) := by
+  rw [range_prodMap, Submodule.mem_prod,
+    mem_range_vectorGpdSandwich_iff_commute K hm ht he hp hp' hn B,
+    mem_range_unscaledAxialGpdSandwich_iff_anticommute K hm ht he hp hp' hn C]
 
 /-- At strict transfer and nonzero skewness a massive on-shell vertex has an axial
 GPD decomposition exactly when its sandwiched matrix is odd under a spin reflection
