@@ -611,6 +611,15 @@ theorem det_gammaS (N : ℂ) :
     (gammaS c N).det = gammaQQ c N * gammaGG c N - gammaQGSinglet c N * gammaGQ c N := by
   simp [det_fin_two]
 
+/-- The entrywise complex Mellin moment of the singlet splitting matrix is the singlet
+anomalous dimension on `1 < Re N`. -/
+theorem complexMoment_loSingletKernelMatrix {N : ℂ} (hN : 1 < N.re) (i j : Fin 2) :
+    (loSingletKernelMatrix c i j).complexMoment N = gammaS c N i j := by
+  have hN0 := zero_lt_one.trans hN
+  fin_cases i <;> fin_cases j <;>
+    simp [gammaQQ_eq_complexMoment c hN0, gammaQGSinglet_eq_complexMoment c hN0,
+      gammaGQ_eq_complexMoment c hN, gammaGG_eq_complexMoment c hN]
+
 open Particles.Parton.Species in
 /-- When `n_f` is the number of quark flavours, `γ^S(N)` is the matrix by which the
 flavour-blind matrix of the four anomalous dimensions acts on the pair `(Σ, g)`. -/
