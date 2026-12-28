@@ -46,8 +46,7 @@ private theorem contDiffAt_realDenominator {κ V : Type*} [Fintype κ]
   · simpa only [realDenominator, ite_eq_left hm] using
       (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : κ → ℝ ↦ (1 : ℝ)) x)
   · simpa only [realDenominator, ite_eq_right hm] using
-      contDiffAt_re_ofReal_pi (k := 1) (fun y ↦ D (z₀, y))
-        ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
+      contDiffAt_re_ofReal_pi (k := 1) ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
 
 /-- At a point where the active denominators are differentiable and real, either there is an
 admissible direction or there are nonnegative, nonzero multipliers supported on vanishing active
