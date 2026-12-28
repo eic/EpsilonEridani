@@ -49,6 +49,13 @@ theorem finite_Iic [Finite V(G)] [Finite E(G)] : (Iic G).Finite := by
   · intro H₁ hH₁ H₂ hH₂ h
     exact (Compatible.of_le_le hH₁ hH₂).ext (congrArg Prod.fst h) (congrArg Prod.snd h)
 
+/-- Two subgraphs of a graph that share an edge are not disjoint. -/
+theorem not_disjoint_of_mem_edgeSet {H K : Graph α β} {e : β} (hH : H ≤ G) (hK : K ≤ G)
+    (heH : e ∈ E(H)) (heK : e ∈ E(K)) : ¬ Disjoint H K := by
+  obtain ⟨x, y, hl⟩ := exists_isLink_of_mem_edgeSet heH
+  exact not_disjoint_of_mem_mem hl.left_mem
+    ((IsSubgraph.isLink_iff hK heK).mpr (hl.mono hH)).left_mem
+
 /-- Two sets of parallel lines between the same two vertices, neither contained in the other,
 overlap: they share the two vertices, and each has a line the other lacks. -/
 theorem not_nestedOrDisjoint_banana {u v : α} {S T : Set β} (hST : ¬ S ⊆ T) (hTS : ¬ T ⊆ S) :

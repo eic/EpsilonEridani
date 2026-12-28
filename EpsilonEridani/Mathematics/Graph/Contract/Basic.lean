@@ -37,7 +37,9 @@ the canonical relabelling `Graph.contractContractEquiv` of the two vertex quotie
 subgraphs of a Feynman graph one after another agrees with contracting them together.
 The bridges of a contraction are the bridges of the original graph outside the contracted set
 (`Graph.isBridge_contract_iff`).
-The construction also commutes with graph isomorphisms (`EpsilonEridani.GraphIso.contractIso`).
+The construction also commutes with graph isomorphisms (`EpsilonEridani.GraphIso.contractIso`),
+and up to isomorphism it depends only on the edges of the graph in the contracted set
+(`Graph.contractIsoOfInterEq`).
 It uses TauCeti's `Graph.Iso.subgraphIso` on the spanning restrictions and edge deletions,
 and `Graph.Iso.connectedComponentEquiv` on the components of the restrictions.
 -/
@@ -635,3 +637,41 @@ theorem contractIso_edgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F
     (contractIso f F h).edgeEquiv = contractIsoEdgeEquiv f F h := (rfl)
 
 end EpsilonEridani.GraphIso
+
+namespace Graph
+
+open EpsilonEridani
+
+variable {F' : Set β}
+
+/-- Contractions of `G` by two sets that contain the same edges of `G` are isomorphic, by the
+identity on edges and on representatives of vertex classes. -/
+noncomputable def contractIsoOfInterEq (h : F ∩ E(G) = F' ∩ E(G)) :
+    Iso (G.contract F) (G.contract F') :=
+  -- Both contractions are isomorphic to the contraction by the common intersection with `E(G)`.
+  (GraphIso.contractIso (.refl G) F rfl).trans
+    (GraphIso.contractIso (.refl G) F' (by rw [Iso.mapEdgeSet_refl, Iso.mapEdgeSet_refl, h])).symm
+
+/-- The isomorphism sends the class of a vertex `x` in one contraction to its class in the other. -/
+@[simp]
+theorem coe_contractIsoOfInterEq_vertexEquiv_apply (h : F ∩ E(G) = F' ∩ E(G)) (x : V(G)) :
+    ((contractIsoOfInterEq h).vertexEquiv ⟨G.contractVertex F x,
+      contractVertex_mem_vertexSet_iff.mpr x.property⟩ : Quot (G.restrict F').Reachable) =
+        G.contractVertex F' x := by
+  have hx : GraphIso.contractIsoVertexEquiv (.refl G) F rfl
+      ⟨G.contractVertex F x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ =
+        ⟨G.contractVertex _ x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
+    Subtype.ext (by rw [GraphIso.coe_contractIsoVertexEquiv_apply, Iso.refl_vertexEquiv,
+      Equiv.refl_apply])
+  rw [contractIsoOfInterEq, Iso.trans_vertexEquiv, Iso.symm_vertexEquiv, Equiv.trans_apply,
+    GraphIso.contractIso_vertexEquiv, GraphIso.contractIso_vertexEquiv, hx,
+    GraphIso.coe_contractIsoVertexEquiv_symm_apply, Iso.refl_vertexEquiv, Equiv.refl_symm,
+    Equiv.refl_apply]
+
+/-- The isomorphism keeps every edge. -/
+@[simp]
+theorem coe_contractIsoOfInterEq_edgeEquiv_apply (h : F ∩ E(G) = F' ∩ E(G))
+    (e : E(G.contract F)) : ((contractIsoOfInterEq h).edgeEquiv e : β) = e := by
+  simp [contractIsoOfInterEq]
+
+end Graph

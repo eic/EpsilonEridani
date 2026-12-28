@@ -24,11 +24,22 @@ forests strictly inside them, in Zimmermann's forest formula.
   `M ∪ ⋃ γ, Φ γ` are the elements of `M`.
 * `Set.PairwiseDisjoint.setOf_lt_union_iUnion_eq`: the elements of `M ∪ ⋃ γ, Φ γ` strictly
   inside `γ ∈ M` are those of `Φ γ`.
+* `Set.PairwiseDisjoint.le_or_disjoint_of_exists_le`: an element below some member of a pairwise
+  disjoint family is below a given member or disjoint from it.
 -/
 
 public section
 
 namespace Set.PairwiseDisjoint
+
+/-- An element below some member of a pairwise disjoint family is below a given member of the family
+or disjoint from it. -/
+theorem le_or_disjoint_of_exists_le {α : Type*} [PartialOrder α] [OrderBot α] {N : Set α} {a b : α}
+    (hN : N.PairwiseDisjoint id) (ha : ∃ c ∈ N, a ≤ c) (hb : b ∈ N) : a ≤ b ∨ Disjoint a b := by
+  obtain ⟨c, hc, hle⟩ := ha
+  rcases eq_or_ne c b with rfl | hne
+  · exact .inl hle
+  · exact .inr ((hN hc hb hne).mono_left hle)
 
 variable {α : Type*} [SemilatticeInf α] [OrderBot α] {M : Set α} {Φ : M → Set α}
 

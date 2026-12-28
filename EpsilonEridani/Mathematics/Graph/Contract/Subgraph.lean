@@ -6,7 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Graph.Contract.Basic
+public import Mathlib.Data.Set.Pairwise.Basic
 public import Mathlib.Combinatorics.Graph.Lattice
+import EpsilonEridani.Mathematics.Data.Set.Pairwise.Basic
 
 /-!
 # The subgraphs of an edge contraction
@@ -28,13 +30,19 @@ compares nested families of subgraphs of `G` with families of subgraphs of a con
   `G.contract F`.
 * `Graph.contractSubgraphOrderIso G F`: the order isomorphism between the subgraphs `H ≤ G` with
   `H.restrict F ≤c G.restrict F` and the subgraphs of `G.contract F`.
-* `Graph.contractSubgraphIso`: the image of `H` is isomorphic to the contraction `H.contract F`.
+* `Graph.contractSubgraphIso`: the image of `H` is isomorphic to the contraction `H.contract F`;
+  `Graph.contractSubgraphBiUnionIso` is the version for the edges of a family of subgraphs.
+* `Graph.contractContractSubgraphIso`: contracting a family `M` and then the images of the
+  members of a family `N` above `M` is isomorphic to contracting `N`.
 
 ## Main statements
 
 * `Graph.disjoint_contractSubgraph_iff`: the correspondence preserves and reflects disjointness.
 * `Graph.isClosedSubgraph_restrict_biUnion_edgeSet_iff`: the condition for the edges of a family of
   connected subgraphs.
+* `Graph.image_contractPreimage_image_contractSubgraph_union`,
+  `Graph.image_contractSubgraph_image_contractPreimage_union_sdiff`: the families of disjoint
+  subgraphs above `M` are recovered from their images in the contraction by `M`, and conversely.
 -/
 
 public section
@@ -126,8 +134,18 @@ theorem contractPreimage_le (G : Graph α β) (F : Set β)
     (K : Graph (Quot (G.restrict F).Reachable) β) : G.contractPreimage F K ≤ G :=
   (induce_le inter_subset_left).trans restrict_le
 
+/-- Taking preimages of subgraphs of a contraction is monotone. -/
+@[gcongr]
+theorem contractPreimage_mono {K' : Graph (Quot (G.restrict F).Reachable) β} (h : K ≤ K') :
+    G.contractPreimage F K ≤ G.contractPreimage F K' := by
+  refine ⟨inter_subset_inter_right _ (preimage_mono h.vertexSet_mono), fun e x y hl => ?_⟩
+  simp only [contractPreimage, induce_isLink, restrict_isLink] at hl ⊢
+  exact ⟨⟨hl.1.1.imp_left fun he => h.edgeSet_mono he, hl.1.2⟩,
+    ⟨hl.2.1.1, h.vertexSet_mono hl.2.1.2⟩, ⟨hl.2.2.1, h.vertexSet_mono hl.2.2.2⟩⟩
+
 /-- The links of the preimage of `K` are the links of `G` by an edge of `K`, and those by an edge
 of `F` at a vertex whose class lies in `K`. -/
+@[simp]
 theorem contractPreimage_isLink_iff (hK : K ≤ G.contract F) :
     (G.contractPreimage F K).IsLink e x y ↔
       G.IsLink e x y ∧ (e ∈ E(K) ∨ e ∈ F ∧ G.contractVertex F x ∈ V(K)) := by
@@ -144,6 +162,22 @@ theorem contractPreimage_isLink_iff (hK : K ≤ G.contract F) :
       have hl' := (IsSubgraph.isLink_iff hK he).mpr (IsLink.contract hl heF)
       exact ⟨⟨.inl he, hl⟩, ⟨hl.left_mem, hl'.left_mem⟩, ⟨hl.right_mem, hl'.right_mem⟩⟩
     · exact ⟨⟨.inr he, hl⟩, ⟨hl.left_mem, hx⟩, ⟨hl.right_mem, hl.contractVertex_eq he ▸ hx⟩⟩
+
+/-- The edges of the preimage of `K` are the edges of `K` and the edges of `F` at a vertex whose
+class lies in `K`. -/
+theorem mem_edgeSet_contractPreimage_iff (hK : K ≤ G.contract F) :
+    e ∈ E(G.contractPreimage F K) ↔
+      e ∈ E(K) ∨ e ∈ F ∧ ∃ x y, G.IsLink e x y ∧ G.contractVertex F x ∈ V(K) := by
+  constructor
+  · intro he
+    obtain ⟨x, y, hl⟩ := exists_isLink_of_mem_edgeSet he
+    obtain ⟨hl, h⟩ := (contractPreimage_isLink_iff hK).mp hl
+    exact h.imp_right fun ⟨heF, hx⟩ => ⟨heF, x, y, hl, hx⟩
+  · rintro (he | ⟨he, x, y, hl, hx⟩)
+    · obtain ⟨x, y, hl⟩ := exists_isLink_of_mem_edgeSet
+        (sdiff_subset (G.edgeSet_contract F ▸ hK.edgeSet_mono he))
+      exact ((contractPreimage_isLink_iff hK).mpr ⟨hl, .inl he⟩).edge_mem
+    · exact ((contractPreimage_isLink_iff hK).mpr ⟨hl, .inr ⟨he, hx⟩⟩).edge_mem
 
 /-- A subgraph of `G` has image in `K` exactly when it lies in the preimage of `K`. In particular
 the preimage of `K` is the largest subgraph of `G` with image `K`. -/
@@ -165,6 +199,13 @@ theorem contractSubgraph_le_iff (hH : H ≤ G) (hK : K ≤ G.contract F) :
       rintro e ⟨he, heF⟩
       obtain ⟨x, y, hl⟩ := exists_isLink_of_mem_edgeSet he
       exact ((contractPreimage_isLink_iff hK).mp (hl.mono h)).2.resolve_right fun h' => heF h'.1
+
+/-- The preimage of the whole contraction is `G`. -/
+@[simp]
+theorem contractPreimage_contract (G : Graph α β) (F : Set β) :
+    G.contractPreimage F (G.contract F) = G :=
+  (G.contractPreimage_le F _).antisymm <| (contractSubgraph_le_iff le_rfl le_rfl).mp
+    (contractSubgraph_self G F).le
 
 /-- Preimages contain with a vertex every edge of `F` at that vertex. -/
 theorem isClosedSubgraph_restrict_contractPreimage (hK : K ≤ G.contract F) :
@@ -212,6 +253,13 @@ theorem contractPreimage_contractSubgraph (hH : H ≤ G) (hF : H.restrict F ≤c
     · by_cases heF : e ∈ F
       · exact .inr ⟨heF, ((IsSubgraph.isLink_iff hH he).mpr hl).left_mem⟩
       · exact .inl ⟨he, heF⟩
+
+/-- The image of a subgraph `H` of `G` is the whole contraction exactly when `H` is `G`, if `H`
+contains with a vertex every edge of `F` at that vertex. -/
+theorem contractSubgraph_eq_contract_iff (hH : H ≤ G) (hF : H.restrict F ≤c G.restrict F) :
+    G.contractSubgraph F H = G.contract F ↔ H = G := by
+  refine ⟨fun h => ?_, fun h => by rw [h, contractSubgraph_self]⟩
+  rw [← contractPreimage_contractSubgraph hH hF, h, contractPreimage_contract]
 
 /-! ### The correspondence -/
 
@@ -308,34 +356,209 @@ theorem coe_contractSubgraphIso_vertexEquiv_apply (hF : H.restrict F ≤c G.rest
 theorem coe_contractSubgraphIso_edgeEquiv_apply (hF : H.restrict F ≤c G.restrict F)
     (e : E(H.contract F)) : ((contractSubgraphIso hF).edgeEquiv e : β) = e := (rfl)
 
-/-! ### Families of connected subgraphs -/
+/-! ### Families of subgraphs -/
+
+section Family
+
+variable {γ : Graph α β} {M N : Set (Graph α β)}
+
+/-- A connected subgraph `γ` of `G` with edges in `F` is contained in `H` or disjoint from it, if
+`H` contains with a vertex every edge of `F` at that vertex. -/
+theorem Connected.le_or_disjoint_of_isClosedSubgraph_restrict (hc : γ.Connected) (hγ : γ ≤ G)
+    (hγF : E(γ) ⊆ F) (hF : H.restrict F ≤c G.restrict F) : γ ≤ H ∨ Disjoint γ H := by
+  refine or_iff_not_imp_right.mpr fun hd => ?_
+  rw [Graph.disjoint_iff, not_disjoint_iff] at hd
+  obtain ⟨x, hxγ, hxH⟩ := hd
+  have hle : γ ≤ G.restrict F := (le_restrict_edgeSet hγ).trans (G.restrict_mono_right hγF)
+  exact (hF.isInducedSubgraph.le_of_le_subset hle fun y hy =>
+    hF.mem_vertexSet_of_reachable hxH (((hc.reachable hxγ hy).mono hle))).trans restrict_le
+
+/-- If each member of a family `M` of subgraphs of `G` is contained in `H` or disjoint from `H`,
+then `H` contains with a vertex every edge of the family at that vertex. -/
+theorem isClosedSubgraph_restrict_biUnion_edgeSet (hM : M ⊆ Iic G) (hH : H ≤ G)
+    (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) :
+    H.restrict (⋃ γ ∈ M, E(γ)) ≤c G.restrict (⋃ γ ∈ M, E(γ)) := by
+  refine .mk' (restrict_mono_left hH _) ?_
+  rintro e x ⟨y, he, hl⟩ hx
+  obtain ⟨γ, hγ, heγ⟩ := mem_iUnion₂.mp he
+  have hxγ : x ∈ V(γ) := ((IsSubgraph.isLink_iff (hM hγ) heγ).mpr hl).left_mem
+  exact ⟨((hMH γ hγ).resolve_right (not_disjoint_of_mem_mem hxγ hx)).edgeSet_mono heγ, he⟩
 
 /-- For a family `M` of connected subgraphs of `G`, a subgraph `H` contains with a vertex every
 edge of the family at that vertex exactly when each member is contained in `H` or disjoint from
 `H`. -/
-theorem isClosedSubgraph_restrict_biUnion_edgeSet_iff {M : Set (Graph α β)} (hM : M ⊆ Iic G)
+theorem isClosedSubgraph_restrict_biUnion_edgeSet_iff (hM : M ⊆ Iic G)
     (hc : ∀ γ ∈ M, γ.Connected) (hH : H ≤ G) :
     H.restrict (⋃ γ ∈ M, E(γ)) ≤c G.restrict (⋃ γ ∈ M, E(γ)) ↔
-      ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H := by
+      ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H :=
+  ⟨fun h γ hγ => (hc γ hγ).le_or_disjoint_of_isClosedSubgraph_restrict (hM hγ)
+    (subset_biUnion_of_mem (u := fun γ : Graph α β => E(γ)) hγ) h,
+    isClosedSubgraph_restrict_biUnion_edgeSet hM hH⟩
+
+/-- The preimage of a subgraph of the contraction by the edges of a family `M` of connected
+subgraphs of `G` contains each member of `M` or is disjoint from it. -/
+theorem le_contractPreimage_or_disjoint (hM : M ⊆ Iic G) (hc : ∀ γ ∈ M, γ.Connected)
+    {κ : Graph (Quot (G.restrict (⋃ γ ∈ M, E(γ))).Reachable) β}
+    (hκ : κ ≤ G.contract (⋃ γ ∈ M, E(γ))) (hγ : γ ∈ M) :
+    γ ≤ G.contractPreimage (⋃ γ ∈ M, E(γ)) κ ∨
+      Disjoint γ (G.contractPreimage (⋃ γ ∈ M, E(γ)) κ) :=
+  (isClosedSubgraph_restrict_biUnion_edgeSet_iff hM hc (G.contractPreimage_le _ κ)).mp
+    (isClosedSubgraph_restrict_contractPreimage hκ) γ hγ
+
+/-- A connected subgraph with an edge, all of whose edges belong to a family of pairwise disjoint
+subgraphs, each contained in it or disjoint from it, is a member of the family. -/
+theorem Connected.mem_of_edgeSet_subset_biUnion (hc : H.Connected) (hM : M ⊆ Iic G)
+    (hdisj : M.PairwiseDisjoint id) (hH : H ≤ G) (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H)
+    (hne : E(H).Nonempty) (hsub : E(H) ⊆ ⋃ γ ∈ M, E(γ)) : H ∈ M := by
+  obtain ⟨e, he⟩ := hne
+  obtain ⟨γ, hγ, heγ⟩ := mem_iUnion₂.mp (hsub he)
+  have hle : γ ≤ H := (hMH γ hγ).resolve_right (not_disjoint_of_mem_edgeSet (hM hγ) hH heγ he)
+  -- Every edge of `H` at a vertex of `γ` belongs to `γ`, since the members are disjoint.
+  have hcl : γ ≤c H := .mk' hle fun f z ⟨w, hf⟩ hz => by
+    obtain ⟨γ', hγ', hfγ'⟩ := mem_iUnion₂.mp (hsub hf.edge_mem)
+    have hz' : z ∈ V(γ') := ((IsSubgraph.isLink_iff (hM hγ') hfγ').mpr (hf.mono hH)).left_mem
+    exact hdisj.elim hγ hγ' (not_disjoint_of_mem_mem hz hz') ▸ hfγ'
+  obtain ⟨x, y, hl⟩ := exists_isLink_of_mem_edgeSet heγ
+  exact hc.ext_of_isClosedSubgraph hcl ⟨x, hl.left_mem⟩ ▸ hγ
+
+/-- If each member of a family `M` of subgraphs of `G` is contained in `H` or disjoint from `H`,
+then the edges of `H` in the family are the edges of the members contained in `H`. -/
+theorem biUnion_edgeSet_sep_le_inter (hM : M ⊆ Iic G) (hH : H ≤ G)
+    (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) :
+    (⋃ γ ∈ {γ ∈ M | γ ≤ H}, E(γ)) ∩ E(H) = (⋃ γ ∈ M, E(γ)) ∩ E(H) := by
+  refine (inter_subset_inter_left _ (biUnion_subset_biUnion_left (sep_subset M _))).antisymm ?_
+  rintro e ⟨he, heH⟩
+  obtain ⟨γ, hγ, heγ⟩ := mem_iUnion₂.mp he
+  exact ⟨mem_iUnion₂.mpr ⟨γ, ⟨hγ, (hMH γ hγ).resolve_right
+    (not_disjoint_of_mem_edgeSet (hM hγ) hH heγ heH)⟩, heγ⟩, heH⟩
+
+/-- Let each member of a family `M` of subgraphs of `G` be contained in `H` or disjoint from `H`.
+Contracting in `H` the members of `M` inside `H` is isomorphic to the image of `H` in the
+contraction of `G` by `M`. If `H` itself is a connected member of `M`, both are a bare vertex. -/
+noncomputable def contractSubgraphBiUnionIso (hM : M ⊆ Iic G) (hH : H ≤ G)
+    (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) :
+    Iso (H.contract (⋃ γ ∈ {γ ∈ M | γ ≤ H}, E(γ))) (G.contractSubgraph (⋃ γ ∈ M, E(γ)) H) :=
+  (contractIsoOfInterEq (biUnion_edgeSet_sep_le_inter hM hH hMH)).trans
+    (contractSubgraphIso (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH))
+
+/-- The isomorphism sends the class of a vertex `x` in the contraction of `H` to its class in the
+contraction of `G`. -/
+@[simp]
+theorem coe_contractSubgraphBiUnionIso_vertexEquiv_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
+    (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) (x : V(H)) :
+    ((contractSubgraphBiUnionIso hM hH hMH).vertexEquiv ⟨H.contractVertex _ x,
+      contractVertex_mem_vertexSet_iff.mpr x.property⟩ :
+        Quot (G.restrict (⋃ γ ∈ M, E(γ))).Reachable) = G.contractVertex _ x := by
+  have hF := biUnion_edgeSet_sep_le_inter hM hH hMH
+  have hx : (contractIsoOfInterEq hF).vertexEquiv ⟨H.contractVertex _ x,
+      contractVertex_mem_vertexSet_iff.mpr x.property⟩ =
+        ⟨H.contractVertex _ x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
+    Subtype.ext (coe_contractIsoOfInterEq_vertexEquiv_apply hF x)
+  rw [contractSubgraphBiUnionIso, Iso.trans_vertexEquiv, Equiv.trans_apply, hx,
+    coe_contractSubgraphIso_vertexEquiv_apply]
+
+/-- The isomorphism from the contraction of `H` to the image of `H` keeps every edge. -/
+@[simp]
+theorem coe_contractSubgraphBiUnionIso_edgeEquiv_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
+    (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) (e : E(H.contract (⋃ γ ∈ {γ ∈ M | γ ≤ H}, E(γ)))) :
+    ((contractSubgraphBiUnionIso hM hH hMH).edgeEquiv e : β) = e := by
+  rw [contractSubgraphBiUnionIso, Iso.trans_edgeEquiv, Equiv.trans_apply,
+    coe_contractSubgraphIso_edgeEquiv_apply, coe_contractIsoOfInterEq_edgeEquiv_apply]
+
+/-! ### Nested families of subgraphs -/
+
+/-- Contracting the members of `M` and then the images of the members of `N` outside `M` contracts
+the members of `N`, when every member of `M` lies in a member of `N`. -/
+theorem biUnion_edgeSet_union_contractSubgraph (G : Graph α β) (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ) :
+    (⋃ γ ∈ M, E(γ)) ∪ ⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ) =
+      ⋃ δ ∈ N, E(δ) := by
+  rw [biUnion_image]
+  simp only [edgeSet_contractSubgraph]
+  ext e
+  simp only [mem_union, mem_iUnion, mem_sdiff, exists_prop]
   constructor
-  · intro h γ hγ
-    refine or_iff_not_imp_right.mpr fun hd => ?_
-    rw [Graph.disjoint_iff, not_disjoint_iff] at hd
-    obtain ⟨x, hxγ, hxH⟩ := hd
-    -- The part of `γ` inside `H` is a closed subgraph of the connected graph `γ`.
-    have hcl : γ ⊓ H ≤c γ := .mk' inf_le_left fun e y hy hyH => by
-      obtain ⟨z, hl⟩ := hy
-      have he : e ∈ ⋃ γ ∈ M, E(γ) := mem_iUnion₂.mpr ⟨γ, hγ, hl.edge_mem⟩
-      have hlH := (IsClosedSubgraph.isLink_congr (H := H.restrict _) hyH.2 h).mpr
-        ⟨he, hl.mono (hM hγ)⟩
-      exact IsLink.edge_mem (x := y) (y := z) (inf_isLink.mpr ⟨hl, hlH.2⟩)
-    exact inf_eq_left.mp ((hc γ hγ).ext_of_isClosedSubgraph hcl (by simpa using ⟨x, hxγ, hxH⟩))
-  · intro h
-    refine .mk' (restrict_mono_left hH _) ?_
-    rintro e x ⟨y, he, hl⟩ hx
-    obtain ⟨γ, hγ, heγ⟩ := mem_iUnion₂.mp he
-    have hxγ : x ∈ V(γ) := ((IsSubgraph.isLink_iff (hM hγ) heγ).mpr hl).left_mem
-    refine ⟨((h γ hγ).resolve_right ?_).edgeSet_mono heγ, he⟩
-    exact not_disjoint_of_mem_mem hxγ hx
+  · rintro (⟨γ, hγ, he⟩ | ⟨δ, hδ, he, -⟩)
+    · obtain ⟨δ, hδ, hle⟩ := hMN γ hγ
+      exact ⟨δ, hδ, hle.edgeSet_mono he⟩
+    · exact ⟨δ, hδ.1, he⟩
+  · rintro ⟨δ, hδ, he⟩
+    by_cases h : ∃ γ ∈ M, e ∈ E(γ)
+    · exact .inl h
+    · exact .inr ⟨δ, ⟨hδ, fun hM => h ⟨δ, hM, he⟩⟩, he, h⟩
+
+/-- Contracting a family `M` and then the images of the members of a family `N` outside `M` is
+isomorphic to contracting `N`, when every member of `M` lies in a member of `N`. -/
+def contractContractSubgraphIso (G : Graph α β) (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ) :
+    Iso ((G.contract (⋃ γ ∈ M, E(γ))).contract
+        (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ)))
+      (G.contract (⋃ δ ∈ N, E(δ))) :=
+  G.contractContractIso (biUnion_edgeSet_union_contractSubgraph G hMN)
+
+/-- The isomorphism sends the class of a vertex `x` after the two contractions to its class after
+the contraction of `N`. -/
+@[simp]
+theorem coe_contractContractSubgraphIso_vertexEquiv_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+    (x : V(G)) :
+    ((G.contractContractSubgraphIso hMN).vertexEquiv
+      ⟨(G.contract _).contractVertex _ (G.contractVertex _ x),
+        contractVertex_mem_vertexSet_iff.mpr (contractVertex_mem_vertexSet_iff.mpr x.property)⟩ :
+          Quot (G.restrict (⋃ δ ∈ N, E(δ))).Reachable) = G.contractVertex _ x := by
+  rw [contractContractSubgraphIso, coe_contractContractIso_vertexEquiv,
+    contractContractEquiv_contractVertex]
+
+/-- The isomorphism from the iterated contraction to the contraction of `N` keeps every edge. -/
+@[simp]
+theorem coe_contractContractSubgraphIso_edgeEquiv_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+    (e : E((G.contract (⋃ γ ∈ M, E(γ))).contract
+      (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ)))) :
+    ((G.contractContractSubgraphIso hMN).edgeEquiv e : β) = e :=
+  coe_contractContractIso_edgeEquiv _ e
+
+/-- Let `M` and `N` be families of pairwise disjoint subgraphs of `G` such that every member of `M`
+is nonempty and lies in a member of `N`. Then `N` consists of the preimages of the images of its
+members outside `M`, together with the members of `M` that lie in none of these preimages. -/
+theorem image_contractPreimage_image_contractSubgraph_union (hM : M ⊆ Iic G) (hN : N ⊆ Iic G)
+    (hMdisj : M.PairwiseDisjoint id) (hNdisj : N.PairwiseDisjoint id) (hbot : ∀ γ ∈ M, γ ≠ ⊥)
+    (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ) :
+    G.contractPreimage (⋃ γ ∈ M, E(γ)) '' (G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M)) ∪
+      {γ ∈ M | ∀ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M),
+        ¬ γ ≤ G.contractPreimage (⋃ γ ∈ M, E(γ)) κ} = N := by
+  have hpre {δ} (hδ : δ ∈ N) : G.contractPreimage (⋃ γ ∈ M, E(γ))
+      (G.contractSubgraph (⋃ γ ∈ M, E(γ)) δ) = δ :=
+    contractPreimage_contractSubgraph (hN hδ) <| isClosedSubgraph_restrict_biUnion_edgeSet hM
+      (hN hδ) fun γ hγ => hNdisj.le_or_disjoint_of_exists_le (hMN γ hγ) hδ
+  ext δ
+  constructor
+  · rintro (⟨_, ⟨δ, hδ, rfl⟩, rfl⟩ | ⟨hδ, hnot⟩)
+    · exact (hpre hδ.1).symm ▸ hδ.1
+    · -- A member `δ` of `M` in no member of `N` outside `M` equals the member of `N` above it.
+      obtain ⟨δ', hδ', hle⟩ := hMN δ hδ
+      by_cases hM' : δ' ∈ M
+      · exact hMdisj.eq_of_le hδ hM' (hbot δ hδ) hle ▸ hδ'
+      · exact (hnot _ ⟨δ', ⟨hδ', hM'⟩, rfl⟩ ((hpre hδ').symm ▸ hle)).elim
+  · intro hδ
+    by_cases hδM : δ ∈ M
+    · refine .inr ⟨hδM, ?_⟩
+      rintro _ ⟨δ', hδ', rfl⟩ hle
+      rw [hpre hδ'.1] at hle
+      exact hδ'.2 (hNdisj.eq_of_le hδ hδ'.1 (hbot δ hδM) hle ▸ hδM)
+    · exact .inl ⟨_, ⟨δ, ⟨hδ, hδM⟩, rfl⟩, hpre hδ⟩
+
+/-- Let `K` be a family of subgraphs of a contraction of `G` whose preimages are not in `M`. Then
+`K` consists of the images of the graphs outside `M` in the family of the preimages of `K` and the
+members of `M` that lie in none of them. -/
+theorem image_contractSubgraph_image_contractPreimage_union_sdiff
+    {K : Set (Graph (Quot (G.restrict F).Reachable) β)} (hK : K ⊆ Iic (G.contract F))
+    (hKM : ∀ κ ∈ K, G.contractPreimage F κ ∉ M) :
+    G.contractSubgraph F '' ((G.contractPreimage F '' K ∪
+      {γ ∈ M | ∀ κ ∈ K, ¬ γ ≤ G.contractPreimage F κ}) \ M) = K := by
+  ext κ
+  constructor
+  · rintro ⟨_, ⟨⟨κ, hκ, rfl⟩ | ⟨hγ, -⟩, hnot⟩, rfl⟩
+    · rwa [contractSubgraph_contractPreimage (hK hκ)]
+    · exact (hnot hγ).elim
+  · exact fun hκ => ⟨_, ⟨.inl ⟨κ, hκ, rfl⟩, hKM κ hκ⟩, contractSubgraph_contractPreimage (hK hκ)⟩
+
+end Family
 
 end Graph
