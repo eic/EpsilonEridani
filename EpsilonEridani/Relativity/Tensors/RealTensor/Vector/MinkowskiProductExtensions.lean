@@ -521,7 +521,8 @@ theorem sum_minkowskiMatrix_smul_minkowskiProduct_smul {d : ℕ} {V E : Type*}
     LinearMap.flip_apply, basis_repr_apply] using congrArg (B.flip w) (basis.sum_repr v)
 
 /-- The Minkowski product of two vectors as the metric contraction of their products with the basis
-vectors. For `w = v` this is the sum over polarisations of a squared coupling. -/
+vectors. For `w = v`, minus this expression is the sum over photon polarisations, with `-η_{μν}`, of
+the squared coupling to `v`. -/
 theorem minkowskiProduct_eq_sum_minkowskiMatrix_mul {d : ℕ} (v w : Lorentz.Vector d) :
     ⟪v, w⟫ₘ = ∑ μ, minkowskiMatrix μ μ * (⟪v, basis μ⟫ₘ * ⟪w, basis μ⟫ₘ) := by
   simpa only [ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, minkowskiProduct_symm _ w] using

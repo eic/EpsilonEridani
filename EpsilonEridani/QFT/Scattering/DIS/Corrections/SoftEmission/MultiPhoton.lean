@@ -165,7 +165,9 @@ theorem eikonalEmissionSquare_eq_prod {d : ℕ} (L : ι → ChargedLeg (Lorentz.
   simp only [hself]
   rw [Finset.prod_univ_sum, Fintype.piFinset_univ, eikonalEmissionSquare_def]
   refine Finset.sum_congr rfl fun μ _ => ?_
-  rw [eikonalEmissionAmplitude_eq_prod _ _ _ _ hL, Finset.prod_mul_distrib, Finset.prod_pow]
+  rw [eikonalEmissionAmplitude_eq_prod _ _ _ _
+    (by simpa only [ContinuousLinearMap.toBilinForm_apply] using hL),
+    Finset.prod_mul_distrib, Finset.prod_pow]
   simp
 
 end Square
@@ -224,9 +226,9 @@ private lemma integral_sphere_photonWeight {lam r : ℝ} (hlam : 0 < lam) (hr : 
   ring
 
 /-- **The soft-real correction as a phase-space integral.** The correction
-`eikonalSoftRealContraction` is the contraction of two eikonal currents, integrated over the
-invariant phase space `d³ℓ / ((2π)³ 2E)` of a photon of mass `lam` and energy at most `ω₀` with the
-squared coupling `4πα`. The prefactor is `4πα / (2π)³ = α / (2π²)`. -/
+`eikonalSoftRealContraction` is minus the contraction, `-J_L·J_M`, of two eikonal currents,
+integrated over the invariant phase space `d³ℓ / ((2π)³ 2E)` of a photon of mass `lam` and energy at
+most `ω₀` with the squared coupling `4πα`. The prefactor is `4πα / (2π)³ = α / (2π²)`. -/
 theorem eikonalSoftRealContraction_eq_setIntegral_massShellMeasure (α : ℝ)
     (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
     (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)

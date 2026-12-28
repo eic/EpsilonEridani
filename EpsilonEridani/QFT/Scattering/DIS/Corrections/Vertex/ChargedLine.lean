@@ -361,11 +361,12 @@ theorem tendsto_eikonalSoftRealContraction_chargedLine_nhdsGT_zero_atTop {α Q :
     (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) {ω₀ : ℝ} (hω : 0 < ω₀) :
     Tendsto (fun lam => eikonalSoftRealContraction α (chargedLine p p' Q) (chargedLine p p' Q)
       lam ω₀) (𝓝[>] 0) atTop := by
-  obtain ⟨h, h', hc⟩ := minkowskiProducts_pos_of_norm_lt_timeComponent hp hp'
-  exact ((tendsto_neg_atBot_atTop.comp
-    (tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot hα hQ h h' hc hrel)).atTop_add
-      (tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction α Q hp hp'
-        hω)).congr fun lam => by simp
+  obtain ⟨h, h', -⟩ := minkowskiProducts_pos_of_norm_lt_timeComponent hp hp'
+  have hL := norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q
+  refine tendsto_eikonalSoftRealContraction_nhdsGT_zero_atTop hα _ _ hL hL ?_ hω
+  rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient h h']
+  have := chargedLineNullCoefficient_pos h h' hrel
+  positivity
 
 /-- **Infrared cancellation for the Dirac form factor in any cutoff frame.** For a unit-charged
 lepton of mass `m` scattering from `p` to `p'`, twice the one-loop Dirac correction plus the

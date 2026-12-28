@@ -217,7 +217,8 @@ theorem eikonalAngularAverage_comm (L : ι → ChargedLeg (Lorentz.Vector 3))
     eikonalAngularAverage L M v = eikonalAngularAverage M L v := by
   simp only [eikonalAngularAverage_def, eikonalAngularWeight_comm L M]
 
-/-- A charged line without momentum transfer has no angular average with any family of legs. -/
+/-- The angular average of a charged line without momentum transfer against any family of legs is
+zero. -/
 @[simp] theorem eikonalAngularAverage_chargedLine_self (p : Lorentz.Vector 3) (Q : ℝ)
     (M : κ → ChargedLeg (Lorentz.Vector 3)) (v : ℝ) :
     eikonalAngularAverage (chargedLine p p Q) M v = 0 := by
@@ -229,11 +230,25 @@ theorem eikonalAngularAverage_chargedLine_swap (p p' : Lorentz.Vector 3) (Q : �
     (M : κ → ChargedLeg (Lorentz.Vector 3)) (v : ℝ) :
     eikonalAngularAverage (chargedLine p' p Q) M v =
       -eikonalAngularAverage (chargedLine p p' Q) M v := by
-  have h (g : Bilin (Lorentz.Vector 3)) (ℓ : Lorentz.Vector 3) :
-      eikonalCurrent g (chargedLine p' p Q) ℓ = -eikonalCurrent g (chargedLine p p' Q) ℓ := by
-    rw [eikonalCurrent_chargedLine, eikonalCurrent_chargedLine, ← _root_.smul_neg, neg_sub]
-  simp only [eikonalAngularAverage_def, eikonalAngularWeight_def, h, map_neg, _root_.neg_apply]
-  exact average_neg (E := ℝ) _ _
+  simp only [eikonalAngularAverage_def, eikonalAngularWeight_def,
+    eikonalCurrent_chargedLine_swap _ p p', map_neg, _root_.neg_apply]
+  rw [average_fun_neg]
+
+/-- The angular average of any family of legs against a charged line without momentum transfer is
+zero. -/
+@[simp] theorem eikonalAngularAverage_right_chargedLine_self
+    (L : ι → ChargedLeg (Lorentz.Vector 3)) (p : Lorentz.Vector 3) (Q v : ℝ) :
+    eikonalAngularAverage L (chargedLine p p Q) v = 0 := by
+  rw [eikonalAngularAverage_comm, eikonalAngularAverage_chargedLine_self]
+
+/-- Exchanging the incoming and outgoing momenta of a charged line in the second family reverses the
+sign of the angular average. -/
+theorem eikonalAngularAverage_right_chargedLine_swap (L : ι → ChargedLeg (Lorentz.Vector 3))
+    (p p' : Lorentz.Vector 3) (Q v : ℝ) :
+    eikonalAngularAverage L (chargedLine p' p Q) v =
+      -eikonalAngularAverage L (chargedLine p p' Q) v := by
+  rw [eikonalAngularAverage_comm, eikonalAngularAverage_chargedLine_swap p p',
+    eikonalAngularAverage_comm]
 
 /-- Rescaling the outgoing momentum of a charged line in the second family by a nonzero factor
 preserves the angular average. -/
@@ -353,14 +368,21 @@ theorem eikonalSoftRealContraction_comm (α : ℝ) (L : ι → ChargedLeg (Loren
       eikonalSoftRealContraction α M L lam ω₀ := by
   simp only [eikonalSoftRealContraction_def, funext (eikonalAngularAverage_comm L M)]
 
-/-- A charged line without momentum transfer has no soft-real contribution with any family of
-legs. -/
+/-- The soft-real contraction of a charged line without momentum transfer with any family of legs is
+zero. -/
 @[simp] theorem eikonalSoftRealContraction_chargedLine_self (α Q : ℝ) (p : Lorentz.Vector 3)
     (M : κ → ChargedLeg (Lorentz.Vector 3)) (lam ω₀ : ℝ) :
     eikonalSoftRealContraction α (chargedLine p p Q) M lam ω₀ = 0 := by
   have h : eikonalAngularAverage (chargedLine p p Q) M = 0 :=
     funext (eikonalAngularAverage_chargedLine_self p Q M)
   rw [eikonalSoftRealContraction_def, h, softRadialIntegral_zero, mul_zero]
+
+/-- The soft-real contraction of any family of legs with a charged line without momentum transfer is
+zero. -/
+@[simp] theorem eikonalSoftRealContraction_right_chargedLine_self (α Q : ℝ)
+    (L : ι → ChargedLeg (Lorentz.Vector 3)) (p : Lorentz.Vector 3) (lam ω₀ : ℝ) :
+    eikonalSoftRealContraction α L (chargedLine p p Q) lam ω₀ = 0 := by
+  rw [eikonalSoftRealContraction_comm, eikonalSoftRealContraction_chargedLine_self]
 
 /-- Exchanging the incoming and outgoing momenta preserves the soft-real correction of a charged
 line. -/
@@ -371,8 +393,8 @@ theorem eikonalSoftRealContraction_chargedLine_comm (α Q : ℝ) (p p' : Lorentz
   have h : eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) =
       eikonalAngularAverage (chargedLine p' p Q) (chargedLine p' p Q) := by
     funext v
-    rw [eikonalAngularAverage_chargedLine_swap p' p, eikonalAngularAverage_comm,
-      eikonalAngularAverage_chargedLine_swap p' p, neg_neg]
+    rw [eikonalAngularAverage_chargedLine_swap p' p,
+      eikonalAngularAverage_right_chargedLine_swap _ p' p, neg_neg]
   rw [eikonalSoftRealContraction_def, eikonalSoftRealContraction_def, h]
 
 /-- The self term of a conserved current is nonnegative for a nonnegative coupling and
@@ -433,6 +455,20 @@ theorem tendsto_eikonalSoftRealContraction_sub_log (α : ℝ)
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_eikonalAngularAverage L M hL hM
   simpa only [eikonalSoftRealContraction_def, mul_sub] using
     (tendsto_softRadialIntegral_sub_log hK hω).const_mul (α / Real.pi)
+
+/-- The soft-real contraction of two families of future timelike legs diverges to `+∞` as the photon
+mass is removed, if the coefficient of its infrared logarithm is positive. -/
+theorem tendsto_eikonalSoftRealContraction_nhdsGT_zero_atTop {α : ℝ} (hα : 0 < α)
+    (L : ι → ChargedLeg (Lorentz.Vector 3)) (M : κ → ChargedLeg (Lorentz.Vector 3))
+    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
+    (hM : ∀ j, ‖(M j).momentum.spatialPart‖ < (M j).momentum.timeComponent)
+    (hpos : 0 < eikonalAngularAverage L M 1) {ω₀ : ℝ} (hω : 0 < ω₀) :
+    Tendsto (fun lam => eikonalSoftRealContraction α L M lam ω₀) (𝓝[>] 0) atTop := by
+  have hlog : Tendsto (fun lam => Real.log (ω₀ / lam)) (𝓝[>] 0) atTop :=
+    Real.tendsto_log_atTop.comp (tendsto_inv_nhdsGT_zero.const_mul_atTop hω)
+  exact ((tendsto_eikonalSoftRealContraction_sub_log α L M hL hM hω).add_atTop
+    ((hlog.const_mul_atTop hpos).const_mul_atTop (div_pos hα Real.pi_pos))).congr
+      fun lam => sub_add_cancel _ _
 
 /-- A virtual correction `V` whose infrared logarithm is opposite to that of the soft-real
 contraction of two families of legs has a finite sum with it. The limit depends on the soft cutoff
