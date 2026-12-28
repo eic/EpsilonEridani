@@ -43,7 +43,8 @@ The Minkowski pairings among these vectors are stated once, with the arguments i
 `Lorentz.Vector.minkowskiProduct_symm`. Since `simp` cannot reorient a pairing, these one-sided
 pairings are rewrite lemmas, not `@[simp]`. The exceptions are the squares, such as
 `⟪P, P⟫ₘ = M² - t / 4`, the pairing `P · Δ = 0`, and the normalized light-cone pairings
-`n̂ · P = 1`, `n̂ · p = 1 + ξ`, `n̂ · p' = 1 - ξ` and `Δ · n̂ = -2ξ`. These are `@[simp]`.
+`n̂ · P = 1`, `n̂ · p = 1 + ξ`, `n̂ · p' = 1 - ξ`, `Δ · n̂ = -2ξ` and `n̂ · w = 0`.
+These are `@[simp]`.
 The pairings of `n̂` with `P`, `p` and `p'`, and of `P` with `Δ`, are stated in both orders.
 `Δ · n̂ = -2ξ` is stated with the transfer first.
 
@@ -392,6 +393,7 @@ lemma minkowskiProduct_n_deltaOrthN_eq_zero : ⟪K.n, K.deltaOrthN⟫ₘ = 0 := 
   ring
 
 /-- The orthogonalized transfer is also orthogonal to the normalized light-cone direction. -/
+@[simp]
 lemma minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero :
     ⟪K.normalizedLightConeDirection, K.deltaOrthN⟫ₘ = 0 := by
   simp [K.normalizedLightConeDirection_def, K.minkowskiProduct_n_deltaOrthN_eq_zero]
