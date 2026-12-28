@@ -28,7 +28,7 @@ a symmetric metric, as in the trace of an energy-momentum tensor, is such a cont
   sees the symmetric part of `X`.
 - `Matrix.IsSymm.trace_mul_mul_mul_transpose_comm`: the full contraction
   `trace (A * X * A * Yᵀ)` of two tensors through a symmetric `A` is symmetric in `X` and `Y`.
-- `EpsilonEridani.traceTripleLinearMap`: a curried trace of three factors, with a linear map
+- `EpsilonEridani.traceTrilinearMap`: a curried trace of three factors, with a linear map
   applied to each factor before multiplication.
 - `EpsilonEridani.trace_mul_mul_map_smul`: the trace of three entrywise-scaled matrices
   factors into the base trace and the ordered product of the scaling coefficients.
@@ -65,7 +65,7 @@ variable {ι R A : Type*} [Fintype ι] [CommSemiring R] [NonUnitalNonAssocSemiri
 
 /-- The trace of the ordered product of three matrices after applying `f`, `g`, and `h`
 to their respective factors, as a curried trilinear map. -/
-def traceTripleLinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
+def traceTrilinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
     Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] Matrix ι ι A →ₗ[R] A :=
   let mulMap := LinearMap.mul R (A := Matrix ι ι A)
   let traceMul := (mulMap.compr₂ (Matrix.traceLinearMap ι R A)).compl₂ h
@@ -73,10 +73,10 @@ def traceTripleLinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
 
 /-- Evaluating the curried trace multiplies the three mapped matrices in argument order. -/
 @[simp]
-theorem traceTripleLinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A)
+theorem traceTrilinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A)
     (X Y Z : Matrix ι ι A) :
-    traceTripleLinearMap f g h X Y Z = (f X * g Y * h Z).trace := by
-  simp only [traceTripleLinearMap, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
+    traceTrilinearMap f g h X Y Z = (f X * g Y * h Z).trace := by
+  simp only [traceTrilinearMap, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
     LinearMap.compl₂_apply, LinearMap.mul_apply', Matrix.traceLinearMap_apply]
 
 end Trilinear

@@ -49,10 +49,10 @@ variable {ι A : Type*} [Fintype ι] [Ring A] [Algebra ℂ A]
 `X, Y, Z`. -/
 def ColorChannel.contract (c : ColorChannel) :
     Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] Matrix ι ι A →ₗ[ℂ] A :=
-  let forward := traceTripleLinearMap (ι := ι) (A := A) (R := ℂ)
+  let forward := traceTrilinearMap (ι := ι) (A := A) (R := ℂ)
     LinearMap.id LinearMap.id LinearMap.id
   let transposeMap := (Matrix.transposeLinearEquiv ι ι ℂ A).toLinearMap
-  let transposed := traceTripleLinearMap transposeMap transposeMap transposeMap
+  let transposed := traceTrilinearMap transposeMap transposeMap transposeMap
   match c with
   | .symmetric => (2 : ℂ) • (forward + transposed)
   | .antisymmetric => (2 : ℂ) • (forward + (-1 : ℂ) • transposed)
