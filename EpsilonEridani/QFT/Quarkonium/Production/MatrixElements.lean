@@ -7,9 +7,9 @@ module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairKernel
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
-import EpsilonEridani.Mathematics.Algebra.Order.Star.BasicExtensions
-import TauCeti.Algebra.Algebra.Complex
+import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.StarAlgebra.CauchySchwarz
 
 /-!
 # Long-distance matrix elements of NRQCD and their positivity
@@ -109,10 +109,8 @@ theorem sum_longDistanceMatrixElement_tripletP (c : ColorChannel) (P : A) :
 
 /-- The matrix of long-distance matrix elements in the channel basis `K`, whose channels share
 the colour channel `c` and the kernel index type. It is linear in the insertion. -/
-def longDistanceMatrix (c : ColorChannel) (K : ι → κ → PairKernel) : A →ₗ[ℂ] Matrix ι ι ℂ where
-  toFun P := .of fun m n ↦ longDistanceMatrixElement vev DL DR χdag ψ c P (K m) (K n)
-  map_add' P Q := by ext; simp
-  map_smul' z P := by ext; simp
+def longDistanceMatrix (c : ColorChannel) (K : ι → κ → PairKernel) : A →ₗ[ℂ] Matrix ι ι ℂ :=
+  LinearMap.toMatrix₂Aux ℂ K K ∘ₗ longDistanceMatrixElement vev DL DR χdag ψ c
 
 @[simp]
 theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKernel) (P : A) (m n : ι) :
@@ -121,16 +119,16 @@ theorem longDistanceMatrix_apply (c : ColorChannel) (K : ι → κ → PairKerne
 
 variable [StarOrderedRing A]
 
-open scoped TauCeti.ComplexAlgebra in
 /-- Conjugating a long-distance matrix element exchanges the two kernel families and adjoints the
 insertion. The insertion need not be nonnegative. -/
 @[simp]
 theorem conj_longDistanceMatrixElement (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
     starRingEnd ℂ (longDistanceMatrixElement vev DL DR χdag ψ c P K K') =
       longDistanceMatrixElement vev DL DR χdag ψ c (star P) K' K := by
-  -- `2` is invertible in a complex algebra, so the positive functional `vev` commutes with `star`.
-  have : SelfAdjointDecompose A := .of_invertible_two
-  rw [longDistanceMatrixElement_apply, starRingEnd_apply, ← map_star vev, star_kernelProduction,
+  have h (a : A) : star (vev a) = vev (star a) := by
+    simpa using vev.toLinearMap.star_map_star_mul
+      (fun x ↦ vev.map_nonneg (star_mul_self_nonneg x)) 1 a
+  rw [longDistanceMatrixElement_apply, starRingEnd_apply, h, star_kernelProduction,
     longDistanceMatrixElement_apply]
 
 section Positivity
@@ -148,13 +146,13 @@ theorem longDistanceMatrixElement_self_nonneg (K : κ → PairKernel) :
 channels that share the colour channel and the kernel index type. The family may be infinite. -/
 theorem posSemidef_longDistanceMatrix (K : ι → κ → PairKernel) :
     (longDistanceMatrix vev DL DR χdag ψ c K P).PosSemidef := by
-  refine Matrix.posSemidef_iff_of_complex.2 fun x ↦ ?_
-  -- The quadratic form at `x` is the diagonal matrix element of the channel `∑ conj (x i) • K i`.
-  convert longDistanceMatrixElement_self_nonneg vev DL DR χdag ψ hP c
-    (x.sum fun i z ↦ star z • K i) using 1
-  simp only [Finsupp.sum, longDistanceMatrix_apply]
-  rw [Finset.sum_comm]
-  simp [LinearMap.sum_apply, Finset.mul_sum, mul_comm]
+  -- The matrix element is linear in its first family, so its flip is the form that is
+  -- conjugate-linear in the first argument.
+  have hB : (longDistanceMatrixElement vev DL DR χdag ψ c P (κ := κ)).flip.IsNonneg :=
+    ⟨longDistanceMatrixElement_self_nonneg vev DL DR χdag ψ hP c⟩
+  convert (hB.posSemidef_toMatrix₂Aux K).transpose using 1
+  ext
+  simp
 
 /-- **The Cauchy–Schwarz bound.** The squared modulus of the matrix element between two kernel
 families is at most the product of their diagonal matrix elements. -/
