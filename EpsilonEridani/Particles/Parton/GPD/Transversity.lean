@@ -12,14 +12,12 @@ import Mathlib.Algebra.Ring.Semiconj
 /-!
 # Reflection criterion for the chiral-odd quark GPD decomposition
 
-A tensor vertex projected onto the normalized null direction is linear in its second
-projection and vanishes on the longitudinal direction. At strict transfer, the two
-transverse projections can be taken along the orthogonalized transfer and a common normal
-to the momenta and the null direction. A reflection in that normal fixes the first
-projection and reverses the second. On shell each reflection parity leaves two independent
-matrix structures, as in the chiral-even range criteria. The four tensor coefficients
-therefore suffice, and the existing on-shell injectivity makes the decomposition unique.
-The criterion also applies at zero skewness, as long as the transfer is strict.
+At nonzero mass and strict transfer, including zero skewness, a linear tensor vertex has
+unique on-shell coefficients `H_T`, `E_T`, `Htilde_T` and `Etilde_T` exactly when its
+sandwiched longitudinal projection vanishes and its sandwiched projections along vectors
+orthogonal to the normalized light-cone direction are covariant under the reflection fixing that
+direction and the two hadron momenta. This gives a criterion for the on-shell tensor
+correlator to admit the chiral-odd GPD decomposition.
 
 ## Reference
 
@@ -80,119 +78,114 @@ theorem semiconjBy_diracReflection_tensorGpdVertex {e : Vector 3} (he : ⟪e, e�
     (SemiconjBy.add_right (hσ.smul_right (c 0)) (hE.smul_right (c 1)))
     (hS.smul_right (c 2))) (hT.smul_right (c 3))
 
-private theorem exists_tensor_projection_coords {e : Vector 3} (hne : ⟪n̂, e⟫ₘ = 0)
-    (hnw : ⟪n̂, w⟫ₘ = 0) (hwe : ⟪w, e⟫ₘ = 0) (he : ⟪e, e⟫ₘ ≠ 0) (hw : ⟪w, w⟫ₘ ≠ 0)
-    {a : Vector 3} (ha : ⟪n̂, a⟫ₘ = 0) :
-    ∃ b d f : ℝ, a = b • n̂ + d • w + f • e := by
-  let v : Fin 4 → Vector 3 := ![n̂, w, e, P]
-  have hi : LinearIndependent ℝ v := by
-    refine Fintype.linearIndependent_iff.mpr fun c hc => ?_
-    have h : c 0 • n̂ + c 1 • w + c 2 • e + c 3 • P = 0 := by
-      simpa [v, Fin.sum_univ_four, add_assoc] using hc
-    have hP : c 3 = 0 := by
-      simpa [hne, hnw] using congrArg (fun q => ⟪n̂, q⟫ₘ) h
-    have hz : c 0 • n̂ + c 1 • w + c 2 • e = 0 := by simpa [hP] using h
-    have h1 : c 1 = 0 := by
-      have hmul : c 1 * ⟪w, w⟫ₘ = 0 := by
-        simpa [minkowskiProduct_symm w n̂, hnw, hwe] using congrArg (fun q => ⟪w, q⟫ₘ) hz
-      exact (mul_eq_zero.mp hmul).resolve_right hw
-    have h2 : c 2 = 0 := by
-      simpa [minkowskiProduct_symm e n̂, minkowskiProduct_symm e w, hne, hwe, he] using
-        congrArg (fun q => ⟪e, q⟫ₘ) hz
-    have h0 : c 0 = 0 := by
-      simpa [h1, h2] using congrArg (fun q => ⟪P, q⟫ₘ) hz
-    intro i
-    fin_cases i <;> assumption
-  have htop := hi.span_eq_top_of_card_eq_finrank (by simp [Lorentz.Vector.finrank_eq])
-  have hmem : a ∈ Submodule.span ℝ (Set.range v) := by
-    rw [htop]
-    exact Submodule.mem_top
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hmem
-  have ha' : c 0 • n̂ + c 1 • w + c 2 • e + c 3 • P = a := by
-    simpa [v, Fin.sum_univ_four, add_assoc] using hc
-  have h3 : c 3 = 0 := by simpa [hne, hnw, ha] using congrArg (fun q => ⟪n̂, q⟫ₘ) ha'
-  exact ⟨c 0, c 1, c 2, by simpa [h3] using ha'.symm⟩
+private def tensorGpdSandwichPair (e : Vector 3) : (Fin 4 → ℂ) →ₗ[ℂ] Mat × Mat :=
+  (diracMassShellSandwich K.p K.pPrime M (tensorGpdVertex K w)).prod
+    (diracMassShellSandwich K.p K.pPrime M (tensorGpdVertex K e))
 
-private theorem exists_tensorGpdSandwich_of_reflection {e : Vector 3}
+private theorem tensorGpdSandwichPair_injective {e : Vector 3} (hm : M ≠ 0)
+    (ht : K.tMom < tZero M K.skewness) (hee : ⟪e, e⟫ₘ ≠ 0)
+    (hne : ⟪n̂, e⟫ₘ = 0) (hwe : ⟪w, e⟫ₘ = 0) :
+    Function.Injective (tensorGpdSandwichPair K e) := by
+  apply (injective_iff_map_eq_zero _).2
+  intro c hc
+  have hwc : S₁ * tensorGpdVertex K w c * S₂ = 0 := by
+    simpa [tensorGpdSandwichPair, diracMassShellSandwich_apply] using congrArg Prod.fst hc
+  have hec : S₁ * tensorGpdVertex K e c * S₂ = 0 := by
+    simpa [tensorGpdSandwichPair, diracMassShellSandwich_apply] using congrArg Prod.snd hc
+  -- The transverse evaluations detect all coefficients because the null evaluation vanishes.
+  apply (injective_iff_map_eq_zero _).1 (tensorGpdSandwich_injective K hm ht)
+  funext a
+  obtain ⟨b, d, j, h⟩ := K.exists_eq_smul_add_smul_deltaOrthN_add_smul ht hne hwe hee a.property
+  simp [tensorGpdSandwich_apply, h, mul_add, add_mul, hwc, hec]
+
+private theorem mem_range_gpdSandwich_prodMap {e : Vector 3}
     (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0)
-    (A : Vector 3 →ₗ[ℝ] Mat) (hzero : S₁ * A n̂ * S₂ = 0)
-    (href : ∀ a : Vector 3, ⟪n̂, a⟫ₘ = 0 →
-      SemiconjBy (diracReflection e) (S₁ * A a * S₂)
-        (S₁ * A (LinearMap.BilinForm.reflection η e a) * S₂)) :
-    ∃ c : Fin 4 → ℂ, ∀ a : Vector 3, ⟪n̂, a⟫ₘ = 0 →
-      S₁ * A a * S₂ = S₁ * tensorGpdVertex K a c * S₂ := by
+    {B C : Mat} (hB : Commute (diracReflection e) (S₁ * B * S₂))
+    (hC : diracReflection e * (S₁ * C * S₂) = -((S₁ * C * S₂) * diracReflection e)) :
+    (S₁ * B * S₂, S₁ * C * S₂) ∈ range
+      ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)) := by
+  rw [range_prodMap, Submodule.mem_prod]
+  exact ⟨(mem_range_vectorGpdSandwich_iff_commute K hm ht he hp hp' hn B).2 hB,
+    (mem_range_unscaledAxialGpdSandwich_iff_anticommute K hm ht he hp hp' hn C).2 hC⟩
+
+private theorem range_tensorGpdSandwichPair {e : Vector 3}
+    (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0)
+    (hew : ⟪e, w⟫ₘ = 0) :
+    range (tensorGpdSandwichPair K e) =
+      range ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)) := by
   have hee := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
-  have hne := (minkowskiProduct_symm _ _).trans hn
-  have hnw : ⟪n̂, w⟫ₘ = 0 := by
-    simp [K.normalizedLightConeDirection_def, K.minkowskiProduct_n_deltaOrthN_eq_zero]
-  have hew : ⟪e, w⟫ₘ = 0 := by
-    simp [K.deltaOrthN_def, K.delta_def, K.avgMomentum_def, hp, hp']
-  have hww : ⟪w, w⟫ₘ ≠ 0 := by
-    rw [K.minkowskiProduct_deltaOrthN_self_eq]
-    exact ((lt_tZero_iff M K.abs_skewness_lt_one K.tMom).mp ht).ne
-  have coords {a : Vector 3} (ha : ⟪n̂, a⟫ₘ = 0) : ∃ b d j : ℝ, a = b • n̂ + d • w + j • e :=
-    exists_tensor_projection_coords K hne hnw ((minkowskiProduct_symm _ _).trans hew) hee hww ha
-  -- The two evaluations land in the product of the even and odd on-shell spaces.
-  let f := (diracMassShellSandwich K.p K.pPrime M (tensorGpdVertex K w)).prod
-    (diracMassShellSandwich K.p K.pPrime M (tensorGpdVertex K e))
-  let g := (vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)
-  have hf (c : Fin 4 → ℂ) : f c =
-      (S₁ * tensorGpdVertex K w c * S₂, S₁ * tensorGpdVertex K e c * S₂) := by
-    simp [f, diracMassShellSandwich_apply]
-  have hmem (B C : Mat) (hB : Commute (diracReflection e) (S₁ * B * S₂))
-      (hC : diracReflection e * (S₁ * C * S₂) = -((S₁ * C * S₂) * diracReflection e)) :
-      (S₁ * B * S₂, S₁ * C * S₂) ∈ range g := by
-    obtain ⟨b, hb⟩ := (mem_range_vectorGpdSandwich_iff_commute K hm ht he hp hp' hn B).2 hB
-    obtain ⟨c, hc⟩ :=
-      (mem_range_unscaledAxialGpdSandwich_iff_anticommute K hm ht he hp hp' hn C).2 hC
-    exact ⟨(b, c), Prod.ext hb hc⟩
-  have hle : range f ≤ range g := by
-    rintro _ ⟨c, rfl⟩
-    rw [hf]
-    have hSand {B C : Mat} (h : SemiconjBy (diracReflection e) B C) :
-        SemiconjBy (diracReflection e) (S₁ * B * S₂) (S₁ * C * S₂) := by
-      have hStart :=
-        SemiconjBy.mul_right (commute_diracMassShellNumerator_diracReflection hp' M).symm h
-      exact hStart.mul_right (commute_diracMassShellNumerator_diracReflection hp M).symm
-    apply hmem
-    · exact hSand (by simpa only [reflection_apply_of_orthogonal hew] using
-        semiconjBy_diracReflection_tensorGpdVertex K hee hp hp' hn w c)
-    · have h := hSand (semiconjBy_diracReflection_tensorGpdVertex K hee hp hp' hn e c)
+  -- The evaluations along the transfer and the normal land in the even and odd spaces.
+  apply Submodule.eq_of_le_of_finrank_le
+  · rintro _ ⟨c, rfl⟩
+    simp only [tensorGpdSandwichPair, LinearMap.prod_apply, Function.prod_apply,
+      diracMassShellSandwich_apply]
+    apply mem_range_gpdSandwich_prodMap K hm ht he hp hp' hn
+    · apply semiconjBy_diracReflection_massShellSandwich hp hp'
+      simpa only [reflection_apply_of_orthogonal hew] using
+        semiconjBy_diracReflection_tensorGpdVertex K hee hp hp' hn w c
+    · have h := semiconjBy_diracReflection_massShellSandwich (m := M) hp hp'
+        (semiconjBy_diracReflection_tensorGpdVertex K hee hp hp' hn e c)
       have hneg : tensorGpdVertex K (-e) c = -tensorGpdVertex K e c := by
         rw [← neg_one_smul ℝ e, tensorGpdVertex_smul]
         simp
       simpa [SemiconjBy, reflection_apply_self hee, hneg] using h
-  -- The transverse evaluations detect all coefficients because the null evaluation vanishes.
-  have hinj : Function.Injective f := by
-    apply (injective_iff_map_eq_zero _).2
-    intro c hc
-    rw [hf] at hc
-    have hwc : S₁ * tensorGpdVertex K w c * S₂ = 0 := congrArg Prod.fst hc
-    have hec : S₁ * tensorGpdVertex K e c * S₂ = 0 := congrArg Prod.snd hc
-    apply (injective_iff_map_eq_zero _).1 (tensorGpdSandwich_injective K hm ht)
-    funext a
-    obtain ⟨b, d, j, h⟩ := coords a.property
-    simp [tensorGpdSandwich_apply, h, mul_add, add_mul, hwc, hec]
-  have hrange : range f = range g := by
-    apply Submodule.eq_of_le_of_finrank_le hle
-    rw [finrank_range_of_inj hinj]
-    simpa [Module.finrank_prod] using g.finrank_range_le
-  have hA : (S₁ * A w * S₂, S₁ * A e * S₂) ∈ range g := by
-    apply hmem
-    · simpa only [Commute, SemiconjBy, reflection_apply_of_orthogonal hew] using href w hnw
-    · simpa [SemiconjBy, reflection_apply_self hee] using href e hne
-  obtain ⟨c, hc⟩ := hrange ▸ hA
-  rw [hf] at hc
-  have hwc : S₁ * A w * S₂ = S₁ * tensorGpdVertex K w c * S₂ := (congrArg Prod.fst hc).symm
-  have hec : S₁ * A e * S₂ = S₁ * tensorGpdVertex K e c * S₂ := (congrArg Prod.snd hc).symm
-  refine ⟨c, fun a ha => ?_⟩
-  obtain ⟨b, d, j, rfl⟩ := coords ha
-  simp [mul_add, add_mul, hzero, hwc, hec]
+  · rw [finrank_range_of_inj (tensorGpdSandwichPair_injective K hm ht hee
+      ((minkowskiProduct_symm _ _).trans hn) ((minkowskiProduct_symm _ _).trans hew))]
+    simpa [Module.finrank_prod] using
+      ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)).finrank_range_le
 
-/-- At nonzero mass and strict transfer, the on-shell restriction of a tensor vertex has
-a unique chiral-odd decomposition exactly when the longitudinal projection vanishes
-and the vertex is covariant under the reflection fixing the kinematics. -/
+/-- At nonzero mass and strict transfer, the on-shell projections of a tensor vertex along vectors
+orthogonal to the normalized light-cone direction belong to the tensor GPD range exactly when its
+on-shell longitudinal projection vanishes and those projections are covariant under the reflection
+fixing the two momenta and the light-cone direction. -/
+theorem mem_range_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
+    (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0)
+    (A : Vector 3 →ₗ[ℝ] Mat) :
+    (fun a : {a : Vector 3 // ⟪n̂, a⟫ₘ = 0} => S₁ * A a * S₂) ∈ range (tensorGpdSandwich K) ↔
+      (S₁ * A n̂ * S₂ = 0 ∧ ∀ a : Vector 3, ⟪n̂, a⟫ₘ = 0 →
+        SemiconjBy (diracReflection e) (S₁ * A a * S₂)
+          (S₁ * A (LinearMap.BilinForm.reflection η e a) * S₂)) := by
+  have hee := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
+  constructor
+  · rintro ⟨c, hc⟩
+    have h (a : Vector 3) (ha : ⟪n̂, a⟫ₘ = 0) :
+        S₁ * tensorGpdVertex K a c * S₂ = S₁ * A a * S₂ := by
+      simpa only [tensorGpdSandwich_apply] using congrFun hc ⟨a, ha⟩
+    refine ⟨by simpa using (h n̂ K.minkowskiProduct_normalizedLightConeDirection_self).symm, ?_⟩
+    intro a ha
+    have hr : ⟪n̂, LinearMap.BilinForm.reflection η e a⟫ₘ = 0 := by
+      simpa only [reflection_apply_of_orthogonal hn, ha] using
+        minkowskiProduct_reflection_reflection e n̂ a
+    rw [← h a ha, ← h _ hr]
+    exact semiconjBy_diracReflection_massShellSandwich hp hp'
+      (semiconjBy_diracReflection_tensorGpdVertex K hee hp hp' hn a c)
+  · rintro ⟨hzero, href⟩
+    have hne := (minkowskiProduct_symm _ _).trans hn
+    have hew : ⟪e, w⟫ₘ = 0 := by
+      simp [K.deltaOrthN_def, K.delta_def, K.avgMomentum_def, hp, hp']
+    have hA : (S₁ * A w * S₂, S₁ * A e * S₂) ∈ range (tensorGpdSandwichPair K e) := by
+      rw [range_tensorGpdSandwichPair K hm ht he hp hp' hn hew]
+      apply mem_range_gpdSandwich_prodMap K hm ht he hp hp' hn
+      · simpa only [Commute, SemiconjBy, reflection_apply_of_orthogonal hew] using
+          href w K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero
+      · simpa [SemiconjBy, reflection_apply_self hee] using href e hne
+    obtain ⟨c, hc⟩ := hA
+    simp only [tensorGpdSandwichPair, LinearMap.prod_apply, Function.prod_apply,
+      diracMassShellSandwich_apply] at hc
+    have hwc : S₁ * tensorGpdVertex K w c * S₂ = S₁ * A w * S₂ := congrArg Prod.fst hc
+    have hec : S₁ * tensorGpdVertex K e c * S₂ = S₁ * A e * S₂ := congrArg Prod.snd hc
+    refine ⟨c, funext fun a => ?_⟩
+    obtain ⟨b, d, j, h⟩ := K.exists_eq_smul_add_smul_deltaOrthN_add_smul ht hne
+      ((minkowskiProduct_symm _ _).trans hew) hee a.property
+    simp [tensorGpdSandwich_apply, h, mul_add, add_mul, hzero, hwc, hec]
+
+/-- At nonzero mass and strict transfer, a tensor vertex has a unique chiral-odd decomposition
+on shell exactly when its on-shell longitudinal projection vanishes and its on-shell
+projections along vectors orthogonal to the light-cone direction are covariant under the reflection
+fixing that direction and the two momenta. -/
 theorem existsUnique_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
     (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
     (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0)
@@ -202,23 +195,17 @@ theorem existsUnique_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
       (S₁ * A n̂ * S₂ = 0 ∧ ∀ a : Vector 3, ⟪n̂, a⟫ₘ = 0 →
         SemiconjBy (diracReflection e) (S₁ * A a * S₂)
           (S₁ * A (LinearMap.BilinForm.reflection η e a) * S₂)) := by
+  rw [← mem_range_tensorGpdSandwich_iff K hm ht he hp hp' hn A]
   constructor
   · rintro ⟨c, hc, _⟩
-    refine ⟨by simpa using hc n̂ K.minkowskiProduct_normalizedLightConeDirection_self, ?_⟩
-    intro a ha
-    have hr : ⟪n̂, LinearMap.BilinForm.reflection η e a⟫ₘ = 0 := by
-      simpa only [reflection_apply_of_orthogonal hn, ha] using
-        minkowskiProduct_reflection_reflection e n̂ a
-    rw [hc a ha, hc _ hr]
-    have hV := semiconjBy_diracReflection_tensorGpdVertex K
-      (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne hp hp' hn a c
-    have hStart :=
-      SemiconjBy.mul_right (commute_diracMassShellNumerator_diracReflection hp' M).symm hV
-    exact hStart.mul_right (commute_diracMassShellNumerator_diracReflection hp M).symm
-  · rintro ⟨hzero, href⟩
-    obtain ⟨c, hc⟩ := exists_tensorGpdSandwich_of_reflection K hm ht he hp hp' hn A hzero href
-    refine ⟨c, hc, fun d hd => tensorGpdSandwich_injective K hm ht ?_⟩
+    refine ⟨c, funext fun a => ?_⟩
+    simpa only [tensorGpdSandwich_apply] using (hc a a.property).symm
+  · rintro ⟨c, hc⟩
+    have h (a : {a : Vector 3 // ⟪n̂, a⟫ₘ = 0}) :
+        S₁ * A a * S₂ = S₁ * tensorGpdVertex K a c * S₂ := by
+      simpa only [tensorGpdSandwich_apply] using (congrFun hc a).symm
+    refine ⟨c, fun a ha => h ⟨a, ha⟩, fun d hd => tensorGpdSandwich_injective K hm ht ?_⟩
     funext a
-    simpa only [tensorGpdSandwich_apply] using (hd a a.property).symm.trans (hc a a.property)
+    simpa only [tensorGpdSandwich_apply] using (hd a a.property).symm.trans (h a)
 
 end EpsilonEridani.Particles.Parton.GPD

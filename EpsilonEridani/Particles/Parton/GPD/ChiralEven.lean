@@ -54,8 +54,7 @@ theorem commute_diracReflection_vectorGpdSandwich {e : Vector 3}
   have hv := (hN.smul_right c.1).add_right
     (((hd.mul_right hN).sub_right (hN.mul_right hd)).smul_right (c.2 / (4 * (M : ℂ))))
   rw [vectorGpdSandwich_apply, vectorGpdVertex_eq_commutator]
-  exact ((commute_diracMassShellNumerator_diracReflection hp' M).symm.mul_right hv).mul_right
-    (commute_diracMassShellNumerator_diracReflection hp M).symm
+  exact semiconjBy_diracReflection_massShellSandwich hp hp' hv
 
 /-- The unscaled axial structures anticommute with the spin reflection fixing the kinematics,
 including at zero skewness. -/
@@ -69,11 +68,8 @@ theorem diracReflection_mul_unscaledAxialGpdSandwich {e : Vector 3}
   have hg : SemiconjBy (diracReflection e) γ5 (-γ5) := by
     rw [SemiconjBy, neg_mul]
     exact diracReflection_mul_γ5 e
-  have h₁ : SemiconjBy (diracReflection e) S₁ S₁ :=
-    (commute_diracMassShellNumerator_diracReflection hp' M).symm
-  have h₂ : SemiconjBy (diracReflection e) S₂ S₂ :=
-    (commute_diracMassShellNumerator_diracReflection hp M).symm
-  have h := (h₁.mul_right (SemiconjBy.mul_right hmiddle hg)).mul_right h₂
+  have h := semiconjBy_diracReflection_massShellSandwich (m := M) hp hp'
+    (SemiconjBy.mul_right hmiddle hg)
   rw [unscaledAxialGpdSandwich_apply]
   simpa only [mul_neg, neg_mul] using h.eq
 
