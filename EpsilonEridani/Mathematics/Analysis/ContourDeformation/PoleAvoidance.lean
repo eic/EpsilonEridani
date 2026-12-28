@@ -203,6 +203,15 @@ theorem eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour [Finite
   · intro z hz _ x
     exact hz x (mem_univ _)
 
+/-- If an analytic function is eventually real along a parameter slice approaching `z₀`,
+its value at `z₀` on that slice is real. -/
+theorem im_eq_zero_of_eventually_im_eq_zero_on_slice {S : Set V} {g : V × E → ℂ} {w : E}
+    (hz₀ : z₀ ∈ closure S) (hg : AnalyticAt ℂ g (z₀, w))
+    (hreal : ∀ᶠ z in 𝓝[S] z₀, (g (z, w)).im = 0) : (g (z₀, w)).im = 0 := by
+  have hneBot : NeBot (𝓝[S] z₀) := mem_closure_iff_nhdsWithin_neBot.mp hz₀
+  exact tendsto_nhds_unique_of_eventuallyEq hg.along_fst.continuousAt.im.continuousWithinAt
+    tendsto_const_nhds hreal
+
 /-- Suppose `z₀` lies in the closure of `S` and the numerator and active denominators are
 analytic along the contour at `z₀`. If the active denominators are real along the contour for
 parameters in `S` near `z₀` and their directional derivatives have positive real part at their
@@ -223,9 +232,8 @@ theorem exists_isCompact_mem_nhdsWithin_forall_analyticAt_and_im_eq_zero
         (D j (z, γ x)).im = 0 ∧ (D j (z, γ x) = 0 →
           0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
   have hneBot : NeBot (𝓝[S] z₀) := mem_closure_iff_nhdsWithin_neBot.mp hz₀
-  have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 := by
-    have him := Complex.continuous_im.continuousAt.comp (hD j hj x).along_fst.continuousAt
-    exact tendsto_nhds_unique_of_eventuallyEq him.continuousWithinAt tendsto_const_nhds
+  have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 :=
+    im_eq_zero_of_eventually_im_eq_zero_on_slice hz₀ (hD j hj x)
       (hreal.mono fun z hz ↦ hz j hj x)
   have hDnear := eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour hγ hv hD
     fun j hj x hre ↦ hpos j hj x (Complex.ext hre (by simpa using hreal₀ j hj x))

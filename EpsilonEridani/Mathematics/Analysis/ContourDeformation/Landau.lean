@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.BoundaryValue
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
+import EpsilonEridani.Mathematics.Analysis.ContourDeformation.PoleAvoidance
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 
@@ -152,14 +153,10 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
         (fderiv ℂ (D j) (z₀, fun i ↦ (x i : ℂ)) (0, fun i ↦ (v i : ℂ))).re := by
     simpa only [d, ite_eq_right hj] using
       fderiv_re_realContour_apply (hD j hj x hx).differentiableAt v
-  -- The reality assumption extends to the base point on the slice.
   have hre (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
-      (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 := by
-    have he : (fun z ↦ (D j (z, fun i ↦ (x i : ℂ))).im) =ᶠ[𝓝[S] z₀] fun _ ↦ 0 :=
-      hreal.mono fun z hz ↦ hz j hj x hx
-    exact tendsto_nhds_unique' (mem_closure_iff_nhdsWithin_neBot.mp hz₀)
-      ((hD j hj x hx).along_fst.continuousAt.im.tendsto.mono_left nhdsWithin_le_nhds)
-      he.tendsto
+      (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 :=
+    im_eq_zero_of_eventually_im_eq_zero_on_slice hz₀ (hD j hj x hx)
+      (hreal.mono fun z hz ↦ hz j hj x hx)
   -- Without a multiplier obstruction the local directions glue to one field on the box.
   by_contra hno
   apply hsing
