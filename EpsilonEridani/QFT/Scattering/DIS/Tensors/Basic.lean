@@ -14,6 +14,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
+import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 /-!
 
 # DIS Tensors
@@ -927,6 +928,35 @@ abbrev UniquenessAssumptions (g : Bilin V) (K : DisKinematics V) : Type _ :=
   LinearMap.DistinguishingProbes (transverseMetric g K)
     (linMulLin (g (pTransverse g K)) (g (pTransverse g K)))
 
+/-- For a nondegenerate form in dimension greater than two, the transverse metric and the
+rank-one form from the transverse target momentum are linearly independent when that
+momentum is nonzero. -/
+theorem linearIndependent_transverseStructures {g : Bilin V} {K : DisKinematics V}
+    (hg : g.Nondegenerate) (hd : 2 < Module.finrank ℝ V) (hT : pTransverse g K ≠ 0) :
+    LinearIndependent ℝ ![transverseMetric g K,
+      linMulLin (g (pTransverse g K)) (g (pTransverse g K))] := by
+  let t := pTransverse g K
+  have hex : ∃ v : V, g t v ≠ 0 := by
+    by_contra! h
+    exact hT (hg.1 t h)
+  obtain ⟨v, hv⟩ := hex
+  refine (linearIndependent_fin2 (K := ℝ)
+    (f := ![transverseMetric g K, linMulLin (g t) (g t)])).mpr ?_
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  constructor
+  · intro h
+    have hvv := congrArg (fun B : Bilin V => B v v) h
+    exact (mul_ne_zero hv hv) (by simpa only [linMulLin_apply, LinearMap.zero_apply] using hvv)
+  · intro a ha
+    have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (Nat.zero_lt_of_lt hd)
+    obtain ⟨u, hu, h⟩ := LinearMap.exists_ne_zero_forall_apply_eq_zero ![g K.q, g t]
+      (by simpa only [Fintype.card_fin] using hd)
+    have hqu : g K.q u = 0 := h 0
+    have hTu : g t u = 0 := h 1
+    apply hu (hg.1 u fun w => ?_)
+    have huw := congrArg (fun B : Bilin V => B u w) ha
+    simpa [transverseMetric_apply, hqu, hTu] using huw
+
 /-- With the two transverse basis structures linearly independent, the representative
 `fromF1F2` determines its coefficients. -/
 theorem fromF1F2_inj (g : Bilin V) (K : DisKinematics V)
@@ -1040,6 +1070,23 @@ structure SpectatorAssumptions (g : Bilin V) (K : DisKinematics V) : Prop
   transitive : ∀ u u' : V, g (pTransverse g K) u = 0 → g K.q u = 0 →
     g (pTransverse g K) u' = 0 → g K.q u' = 0 → g u u = g u' u' →
     ∃ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f ∧ f u = u'
+
+/-- A symmetric form with non-null `q` and `p_T` and a negative definite spectator
+subspace supplies the geometry needed for the hadronic decomposition. -/
+theorem SpectatorAssumptions.of_definite {g : Bilin V} {K : DisKinematics V}
+    (hSymm : g.IsSymm) (hqq : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
+    (hdef : ∀ u : V, g (pTransverse g K) u = 0 → g K.q u = 0 → u ≠ 0 → g u u < 0) :
+    SpectatorAssumptions g K := by
+  refine ⟨isSpanningWithOrthogonalCompl_pTransverse_q g K hqq hTT, hdef, ?_⟩
+  intro u u' hTu hqu hTu' hqu' heq
+  by_cases huu' : u = u'
+  · exact ⟨LinearMap.id, g.isPairStabilizer_id _ _, huu'⟩
+  have hdT : g (pTransverse g K) (u - u') = 0 := by rw [map_sub, hTu, hTu', sub_zero]
+  have hdq : g K.q (u - u') = 0 := by rw [map_sub, hqu, hqu', sub_zero]
+  have hdp := apply_p_eq_zero_of_spectator g K hSymm hdq hdT
+  exact ⟨g.reflection (u - u'), g.isPairStabilizer_reflection hSymm _ hdp (by rwa [hSymm.eq]),
+    g.reflection_sub_apply_left hSymm heq (hdef _ hdT hdq (sub_ne_zero.mpr huu')).ne⟩
 
 /-- Under `SpectatorAssumptions` every non-zero spectator is non-null. -/
 lemma SpectatorAssumptions.isAnisotropicOrthogonalCompl {g : Bilin V} {K : DisKinematics V}
@@ -1276,25 +1323,15 @@ equal or opposite, so the identity or the reflection in `u` carries one onto the
 Hence `exists_isF1F2Decomposition` is not conditioned on an empty hypothesis: on these
 kinematics every tensor satisfying `Assumptions` has an `F1`/`F2` decomposition, which
 `uniquenessWit` then pins down. -/
-lemma spectatorAssumptions_kWit : SpectatorAssumptions gWit kWit where
-  span v := ⟨v.1, v.2.1, (0, 0, v.2.2), by simp, by simp, by ext <;> simp⟩
-  definite u hT hq hu := by
-    simp only [kWit_q, gWit_apply, pTransverse_kWit] at hq hT ⊢
-    have h : u.2.2 ≠ 0 := by
-      rintro h
-      apply hu
-      ext <;> simp <;> linarith
-    nlinarith [mul_self_pos.mpr h]
-  transitive u u' hT hq hT' hq' huu := by
-    simp only [kWit_q, gWit_apply, pTransverse_kWit] at hq hT hq' hT' huu
-    rcases mul_self_eq_mul_self_iff.mp (by nlinarith : u.2.2 * u.2.2 = u'.2.2 * u'.2.2) with
-      h | h
-    · refine ⟨LinearMap.id, gWit.isPairStabilizer_id _ _, ?_⟩
-      ext <;> simp <;> linarith
-    · refine ⟨gWit.reflection (0, 0, 1),
-        gWit.isPairStabilizer_reflection gWit_isSymm (0, 0, 1)
-          (by norm_num) (by norm_num), ?_⟩
-      ext <;> simp [LinearMap.BilinForm.reflection_apply] <;> linarith
+lemma spectatorAssumptions_kWit : SpectatorAssumptions gWit kWit := by
+  refine SpectatorAssumptions.of_definite gWit_isSymm (by norm_num) (by simp) ?_
+  intro u hT hq hu
+  simp only [kWit_q, gWit_apply, pTransverse_kWit] at hq hT ⊢
+  have h : u.2.2 ≠ 0 := by
+    rintro h
+    apply hu
+    ext <;> simp <;> linarith
+  nlinarith [mul_self_pos.mpr h]
 
 /-!
 
