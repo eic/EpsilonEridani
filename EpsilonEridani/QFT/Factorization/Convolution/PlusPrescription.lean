@@ -33,7 +33,9 @@ interval, is annihilated at `x`.
 Integrating against a test function `q` instead of `1` gives the transpose of the operator,
 `q ↦ ∫₀¹ K(z, x) (q(z) - q(x)) dz`, in which the subtraction acts on the test function. It exists
 for a kernel as singular as `1 / |x - z|` whenever `q` is regular enough, and it vanishes at
-constant `q`, which is the previous statement.
+constant `q`, which is the previous statement. The same expression with any measure in place of
+Lebesgue measure on the unit interval is `plusTranspose μ K q x`, for kernels on other ranges of
+the momentum fraction.
 
 The operator `f ↦ plusConvolveAt K f x` is homogeneous for every `f`, and additive on functions
 whose plus-prescription integrands are integrable on the unit interval. The same holds for the
@@ -43,6 +45,8 @@ map `K ↦ plusConvolveAt K f x` on kernels.
 
 * `EpsilonEridani.QFT.Factorization.Convolution.plusConvolveAt`: the convolution of the plus
   prescription of a kernel with a function on the unit interval.
+* `EpsilonEridani.QFT.Factorization.Convolution.plusTranspose`: the transpose of the plus
+  prescription of a kernel, for an arbitrary measure.
 
 ## Main statements
 
@@ -60,6 +64,9 @@ map `K ↦ plusConvolveAt K f x` on kernels.
   over the unit interval.
 * `setIntegral_Icc_mul_plusConvolveAt`: the transpose of the plus-prescription convolution,
   `∫₀¹ q(x) ([K]₊ ⊗ f)(x) dx = ∫₀¹ f(x) ∫₀¹ K(z, x) (q(z) - q(x)) dz dx`.
+* `plusTranspose_const`: the transpose annihilates constants.
+* `plusTranspose_add`, `plusTranspose_sub`, `plusTranspose_smul`, `plusTranspose_neg`: linearity of
+  the transpose in the test function.
 
 ## References
 
@@ -253,6 +260,59 @@ theorem setIntegral_Icc_mul_plusConvolveAt {q : ℝ → ℝ}
   simp_rw [hL] at h0
   rw [integral_sub hf hq, sub_eq_zero, integral_prod _ hf, integral_prod _ hq] at h0
   simpa only [integral_const_mul] using h0
+
+/-! ### The transpose for an arbitrary measure -/
+
+/-- The **transpose of the plus prescription** of a two-variable kernel `K` with respect to a
+measure `μ`, `q ↦ ∫ K(z, x) (q(z) - q(x)) dμ(z)`, acting on a test function `q`. The subtraction
+removes the singularity of `K` on the diagonal when `q` is regular enough. For Lebesgue measure on
+the unit interval it is the transpose of `plusConvolveAt K`
+(`setIntegral_Icc_mul_plusConvolveAt`). -/
+def plusTranspose (μ : Measure ℝ) (K : Kernel) (q : ℝ → ℝ) (x : ℝ) : ℝ :=
+  ∫ z, K z x * (q z - q x) ∂μ
+
+/-- Unfolds `plusTranspose`, whose body is not exposed. -/
+theorem plusTranspose_def (μ : Measure ℝ) (K : Kernel) (q : ℝ → ℝ) (x : ℝ) :
+    plusTranspose μ K q x = ∫ z, K z x * (q z - q x) ∂μ :=
+  (rfl)
+
+variable {μ : Measure ℝ} {q r : ℝ → ℝ}
+
+/-- The transpose of the plus prescription annihilates constants. -/
+@[simp]
+theorem plusTranspose_const (μ : Measure ℝ) (K : Kernel) (a x : ℝ) :
+    plusTranspose μ K (fun _ => a) x = 0 := by
+  simp [plusTranspose_def]
+
+/-- The transpose of the plus prescription maps the zero function to zero. -/
+@[simp]
+theorem plusTranspose_zero (μ : Measure ℝ) (K : Kernel) (x : ℝ) : plusTranspose μ K 0 x = 0 :=
+  plusTranspose_const μ K 0 x
+
+/-- Homogeneity of the transpose in the test function. -/
+@[simp]
+theorem plusTranspose_smul (μ : Measure ℝ) (K : Kernel) (a : ℝ) (q : ℝ → ℝ) (x : ℝ) :
+    plusTranspose μ K (a • q) x = a * plusTranspose μ K q x := by
+  simp only [plusTranspose_def, Pi.smul_apply, smul_eq_mul, ← mul_sub, mul_left_comm _ a,
+    integral_const_mul]
+
+/-- The transpose commutes with negation of the test function. -/
+@[simp]
+theorem plusTranspose_neg (μ : Measure ℝ) (K : Kernel) (q : ℝ → ℝ) (x : ℝ) :
+    plusTranspose μ K (-q) x = -plusTranspose μ K q x := by
+  rw [← neg_one_smul ℝ q, plusTranspose_smul, neg_one_mul]
+
+/-- Additivity of the transpose in the test function, when both integrands are integrable. -/
+theorem plusTranspose_add (hq : Integrable (fun z => K z x * (q z - q x)) μ)
+    (hr : Integrable (fun z => K z x * (r z - r x)) μ) :
+    plusTranspose μ K (q + r) x = plusTranspose μ K q x + plusTranspose μ K r x := by
+  simp only [plusTranspose_def, ← integral_add hq hr, Pi.add_apply, add_sub_add_comm, ← mul_add]
+
+/-- Subtractivity of the transpose in the test function, when both integrands are integrable. -/
+theorem plusTranspose_sub (hq : Integrable (fun z => K z x * (q z - q x)) μ)
+    (hr : Integrable (fun z => K z x * (r z - r x)) μ) :
+    plusTranspose μ K (q - r) x = plusTranspose μ K q x - plusTranspose μ K r x := by
+  simp only [plusTranspose_def, ← integral_sub hq hr, Pi.sub_apply, sub_sub_sub_comm, ← mul_sub]
 
 end Convolution
 end Factorization

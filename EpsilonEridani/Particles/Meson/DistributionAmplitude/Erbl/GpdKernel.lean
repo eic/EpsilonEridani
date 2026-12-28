@@ -110,10 +110,11 @@ theorem erbl_comp_two_mul_sub_one_mul (c : ColorFactors) (hξ : 0 < ξ) (H : ℝ
     erbl c (fun v => H ((2 * v - 1) * ξ)) u =
       c.cF * ∫ y in Icc (-ξ) ξ, (nonSingletKernel ξ ((2 * u - 1) * ξ) y * H y -
         nonSingletKernel ξ y ((2 * u - 1) * ξ) * H ((2 * u - 1) * ξ)) := by
-  rw [erbl_eq_integral, setIntegral_Icc_neg_self hξ.le, smul_eq_mul,
-    ← integral_const_mul (2 * ξ)]
+  rw [erbl_eq_integral, setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one (neg_le_self hξ.le),
+    smul_eq_mul, ← integral_const_mul (ξ - -ξ)]
   refine congrArg _ (setIntegral_congr_fun measurableSet_Icc fun v hv => ?_)
-  simp only [erblKernel_eq_two_mul_mul_nonSingletKernel hξ hu,
+  have h : -ξ + v * (ξ - -ξ) = (2 * v - 1) * ξ := by ring
+  simp only [h, erblKernel_eq_two_mul_mul_nonSingletKernel hξ hu,
     erblKernel_eq_two_mul_mul_nonSingletKernel hξ hv]
   ring
 
@@ -126,9 +127,11 @@ theorem nonSingletTranspose_two_mul_sub_one_mul (c : ColorFactors) (hξ : 0 < ξ
         erblKernel w v * (q ((2 * w - 1) * ξ) - q ((2 * v - 1) * ξ)) := by
   have hy : |(2 * v - 1) * ξ| ≤ ξ := abs_le.2 ⟨by nlinarith [hv.1], by nlinarith [hv.2]⟩
   rw [nonSingletTranspose_eq_setIntegral c q hξ.le le_rfl hy,
-    setIntegral_Icc_neg_self hξ.le, smul_eq_mul, ← integral_const_mul (2 * ξ)]
+    setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one (neg_le_self hξ.le), smul_eq_mul,
+    ← integral_const_mul (ξ - -ξ)]
   refine congrArg _ (setIntegral_congr_fun measurableSet_Icc fun w hw => ?_)
-  simp only [erblKernel_eq_two_mul_mul_nonSingletKernel hξ hw]
+  have h : -ξ + w * (ξ - -ξ) = (2 * w - 1) * ξ := by ring
+  simp only [h, erblKernel_eq_two_mul_mul_nonSingletKernel hξ hw]
   ring
 
 /-! ### The spectrum -/

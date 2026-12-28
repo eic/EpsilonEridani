@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Convolution.Basic
+public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -184,17 +184,20 @@ theorem nonSingletKernel_eq_zero_of_notMem_Icc {a : ℝ} (hξ : 0 ≤ ξ) (hξa 
 
 /-- **The forward limit of the kernel.** At `ξ = 0`, for `y ≠ 0`,
 `K_0(z y, y) = |y|⁻¹ (1 + z²) / (1 - z)` if `0 < z < 1`, and `K_0(z y, y) = 0` otherwise: the
-unsubtracted splitting kernel `(1 + z²) / (1 - z)` of `P_qq`, as a function of `x = z y`. -/
-theorem nonSingletKernel_zero_mul_left (hy : y ≠ 0) (z : ℝ) :
+unsubtracted splitting kernel `(1 + z²) / (1 - z)` of `P_qq`, as a function of `x = z y`. At `y = 0`
+both sides are `0`. -/
+theorem nonSingletKernel_zero_mul_left (y z : ℝ) :
     nonSingletKernel 0 (z * y) y =
       |y|⁻¹ * (Ioo (0 : ℝ) 1).indicator (fun z => (1 + z ^ 2) / (1 - z)) z := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · rw [mul_zero, nonSingletKernel_of_le_of_ge le_rfl le_rfl le_rfl, abs_zero, inv_zero, zero_mul]
   -- The reflection `(x, y) ↦ (-x, -y)` reduces the claim to `0 < y`, except at `z = 1`.
   wlog h : 0 < y generalizing y
   · have hy' : 0 < -y := neg_pos.2 (hy.lt_of_le (not_lt.1 h))
     rcases eq_or_ne z 1 with rfl | hz
     · rw [one_mul, nonSingletKernel_of_lt_neg_of_ge (by linarith) le_rfl]
       simp
-    · rw [← abs_neg y, ← this (neg_ne_zero.2 hy) hy', mul_neg, nonSingletKernel_neg_neg]
+    · rw [← abs_neg y, ← this (-y) (neg_ne_zero.2 hy) hy', mul_neg, nonSingletKernel_neg_neg]
       exact fun h' => hz (mul_eq_right₀ hy |>.1 h')
   rw [abs_of_pos h]
   by_cases hz : z ∈ Ioo (0 : ℝ) 1
@@ -326,14 +329,19 @@ skewness `ξ`, acting on a function `q` of the momentum fraction,
 distribution with `q` evolves by its moment with `K_ξᵀ q`. For `|y| ≤ 1` and `0 ≤ ξ ≤ 1` the
 integral only runs over `[-1, 1]` (`nonSingletTranspose_eq_setIntegral`). -/
 def nonSingletTranspose (c : ColorFactors) (ξ : ℝ) (q : ℝ → ℝ) (y : ℝ) : ℝ :=
-  c.cF * ∫ x, nonSingletKernel ξ x y * (q x - q y)
+  c.cF * plusTranspose volume (nonSingletKernel ξ) q y
 
 variable (c : ColorFactors) {q r : ℝ → ℝ}
 
-/-- Unfolds `nonSingletTranspose`, whose body is not exposed. -/
+/-- The transposed operator is `C_F` times the transpose of the plus prescription of `K_ξ`. -/
 theorem nonSingletTranspose_def (ξ : ℝ) (q : ℝ → ℝ) (y : ℝ) :
-    nonSingletTranspose c ξ q y = c.cF * ∫ x, nonSingletKernel ξ x y * (q x - q y) :=
+    nonSingletTranspose c ξ q y = c.cF * plusTranspose volume (nonSingletKernel ξ) q y :=
   (rfl)
+
+/-- The transposed operator as an integral. -/
+theorem nonSingletTranspose_eq_integral (ξ : ℝ) (q : ℝ → ℝ) (y : ℝ) :
+    nonSingletTranspose c ξ q y = c.cF * ∫ x, nonSingletKernel ξ x y * (q x - q y) := by
+  rw [nonSingletTranspose_def, plusTranspose_def]
 
 /-- For `ξ, |y| ≤ a` the integral of the transposed operator only runs over `[-a, a]`. With `a = 1`
 this is the physical range of the momentum fraction, and with `a = ξ` the region `|x| ≤ ξ`. -/
@@ -341,13 +349,14 @@ theorem nonSingletTranspose_eq_setIntegral {a : ℝ} (q : ℝ → ℝ) (hξ : 0 
     (hy : |y| ≤ a) :
     nonSingletTranspose c ξ q y =
       c.cF * ∫ x in Icc (-a) a, nonSingletKernel ξ x y * (q x - q y) := by
-  rw [nonSingletTranspose_def, setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_]
+  rw [nonSingletTranspose_eq_integral,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_]
   rw [nonSingletKernel_eq_zero_of_notMem_Icc hξ hξa hy hx, zero_mul]
 
 /-- **Conservation of the quark number.** The transposed operator annihilates constants. -/
 @[simp]
 theorem nonSingletTranspose_const (ξ a y : ℝ) : nonSingletTranspose c ξ (fun _ => a) y = 0 := by
-  simp [nonSingletTranspose_def]
+  rw [nonSingletTranspose_def, plusTranspose_const, mul_zero]
 
 /-- The transposed operator maps the zero function to zero. -/
 @[simp]
@@ -358,14 +367,13 @@ theorem nonSingletTranspose_zero (ξ y : ℝ) : nonSingletTranspose c ξ 0 y = 0
 @[simp]
 theorem nonSingletTranspose_smul (ξ a : ℝ) (q : ℝ → ℝ) (y : ℝ) :
     nonSingletTranspose c ξ (a • q) y = a * nonSingletTranspose c ξ q y := by
-  simp only [nonSingletTranspose_def, Pi.smul_apply, smul_eq_mul, ← mul_sub,
-    mul_left_comm _ a, integral_const_mul]
+  rw [nonSingletTranspose_def, plusTranspose_smul, mul_left_comm, ← nonSingletTranspose_def]
 
 /-- The transposed operator commutes with negation. -/
 @[simp]
 theorem nonSingletTranspose_neg (ξ : ℝ) (q : ℝ → ℝ) (y : ℝ) :
     nonSingletTranspose c ξ (-q) y = -nonSingletTranspose c ξ q y := by
-  rw [← neg_one_smul ℝ q, nonSingletTranspose_smul, neg_one_mul]
+  rw [nonSingletTranspose_def, plusTranspose_neg, mul_neg, ← nonSingletTranspose_def]
 
 /-- Additivity of the transposed operator, when both integrands are integrable, as they are for
 Hölder continuous functions (`integrable_nonSingletKernel_mul_sub`). -/
@@ -374,8 +382,7 @@ theorem nonSingletTranspose_add
     (hr : Integrable fun x => nonSingletKernel ξ x y * (r x - r y)) :
     nonSingletTranspose c ξ (q + r) y =
       nonSingletTranspose c ξ q y + nonSingletTranspose c ξ r y := by
-  simp only [nonSingletTranspose_def, ← mul_add, ← integral_add hq hr, Pi.add_apply,
-    add_sub_add_comm]
+  simp only [nonSingletTranspose_def, plusTranspose_add hq hr, mul_add]
 
 /-- Subtractivity of the transposed operator, when both integrands are integrable, as they are for
 Hölder continuous functions (`integrable_nonSingletKernel_mul_sub`). -/
@@ -384,14 +391,13 @@ theorem nonSingletTranspose_sub
     (hr : Integrable fun x => nonSingletKernel ξ x y * (r x - r y)) :
     nonSingletTranspose c ξ (q - r) y =
       nonSingletTranspose c ξ q y - nonSingletTranspose c ξ r y := by
-  simp only [nonSingletTranspose_def, ← mul_sub, ← integral_sub hq hr, Pi.sub_apply,
-    sub_sub_sub_comm]
+  simp only [nonSingletTranspose_def, plusTranspose_sub hq hr, mul_sub]
 
 /-- The transposed operator commutes with the reflection `x ↦ -x`, which exchanges quarks and
 antiquarks. -/
 theorem nonSingletTranspose_comp_neg (ξ : ℝ) (q : ℝ → ℝ) (y : ℝ) :
     nonSingletTranspose c ξ (fun x => q (-x)) y = nonSingletTranspose c ξ q (-y) := by
-  rw [nonSingletTranspose_def, nonSingletTranspose_def,
+  rw [nonSingletTranspose_eq_integral, nonSingletTranspose_eq_integral,
     ← integral_neg_eq_self fun x => nonSingletKernel ξ x (-y) * (q x - q (-y))]
   congr 2 with x
   rcases eq_or_ne x y with rfl | h
@@ -405,7 +411,7 @@ theorem nonSingletTranspose_zero_left
     (hq : IntervalIntegrable (fun z => (1 - z)⁻¹ * (q (z * y) - q y)) volume 0 1) :
     nonSingletTranspose c 0 q y = (pqq c).pairing fun z => q (z * y) := by
   rw [pairing_pqq c (by simpa only [one_mul] using hq), plusFunctional_def,
-    nonSingletTranspose_def]
+    nonSingletTranspose_eq_integral]
   simp only [one_mul, smul_eq_mul]
   congr 1
   rcases eq_or_ne y 0 with rfl | hy
@@ -422,7 +428,7 @@ theorem nonSingletTranspose_zero_left
     rw [← h, ← integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
       integral_Ioc_eq_integral_Ioo, ← integral_indicator measurableSet_Ioo]
     congr 1 with z
-    rw [nonSingletKernel_zero_mul_left hy, mul_assoc, mul_inv_cancel_left₀ (abs_ne_zero.2 hy),
+    rw [nonSingletKernel_zero_mul_left, mul_assoc, mul_inv_cancel_left₀ (abs_ne_zero.2 hy),
       indicator_mul_left]
 
 /-- **The monomials are eigenfunctions of the forward operator**: at `ξ = 0`, `xⁿ` is mapped to
