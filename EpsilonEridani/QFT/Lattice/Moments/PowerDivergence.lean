@@ -168,16 +168,6 @@ theorem tendsto_norm_atTop_of_latticeUnits [NormedAddCommGroup E] [NormedSpace �
       rw [mul_right_comm, ← Real.rpow_add haPos, sub_add_sub_cancel, sub_self,
         Real.rpow_zero, one_mul]
 
-/-- If the sum of the dimension-`d₀` columns converges to a nonzero limit, its norm
-eventually has a positive lower bound. -/
-theorem exists_pos_eventually_le_norm_sum_of_tendsto [NormedAddCommGroup E]
-    (hlead : Tendsto (fun a ↦ ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a)
-      (𝓝[>] (0 : ℝ)) (𝓝 L)) (hne : L ≠ 0) :
-    ∃ c : ℝ, 0 < c ∧ ∀ᶠ a in 𝓝[>] (0 : ℝ),
-      c ≤ ‖∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a‖ := by
-  have hpos := norm_pos_iff.mpr hne
-  exact ⟨‖L‖ / 2, half_pos hpos, hlead.norm.eventually_const_le (half_lt_self hpos)⟩
-
 /-- If the lowest dimension `d₀` is below the row dimension `d`, the dimension-`d₀` sum
 converges to a nonzero limit, and the scaled higher columns vanish, then the norm of the
 row diverges as `a → 0⁺`. -/
@@ -191,8 +181,10 @@ theorem tendsto_norm_atTop_of_latticeUnits_of_tendsto_leading
       Tendsto (fun a ↦ a ^ (dim i - d₀) • term i a) (𝓝[>] (0 : ℝ)) (𝓝 0))
     (hlt : d₀ < d) (hne : L ≠ 0) :
     Tendsto (fun a ↦ ‖M a‖) (𝓝[>] (0 : ℝ)) atTop := by
-  obtain ⟨c, hc, hbound⟩ := exists_pos_eventually_le_norm_sum_of_tendsto hlead hne
-  exact tendsto_norm_atTop_of_latticeUnits hrow hdim hlt hc hhigh (by simpa using hbound)
+  have hpos := norm_pos_iff.mpr hne
+  refine tendsto_norm_atTop_of_latticeUnits hrow hdim hlt (half_pos hpos) hhigh ?_
+  simpa only [sub_self, Real.rpow_zero, mul_one] using
+    hlead.norm.eventually_const_le (half_lt_self hpos)
 
 /-- Suppose every column has dimension at least `d₀`, the dimension-`d₀` sum converges to `L`,
 and the scaled higher columns vanish. If `d₀ < d` and subtracting a counterterm `C` gives a
