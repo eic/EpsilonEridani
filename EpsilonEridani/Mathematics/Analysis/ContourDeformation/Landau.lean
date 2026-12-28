@@ -69,16 +69,22 @@ variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 private noncomputable def realContourCLM : (Fin n → ℝ) →L[ℝ] (Fin n → ℂ) :=
   ContinuousLinearMap.piMap fun _ ↦ ofRealCLM
 
+private theorem realContourCLM_apply (y : Fin n → ℝ) :
+    realContourCLM y = fun i ↦ (y i : ℂ) := by
+  ext i
+  simp [realContourCLM]
+
 /-- At fixed parameter, the real part of a jointly analytic function is smooth along
 the real contour. -/
 theorem contDiffAt_re_realContour {k : WithTop ℕ∞}
     (hf : AnalyticAt ℂ f (z, fun i ↦ (x i : ℂ))) :
     ContDiffAt ℝ k (fun y : Fin n → ℝ ↦ (f (z, fun i ↦ (y i : ℂ))).re) x := by
+  rw [← realContourCLM_apply x] at hf
   have ha : ContDiffAt ℝ k f (z, realContourCLM x) :=
     hf.contDiffAt.restrict_scalars ℝ
-  change ContDiffAt ℝ k (reCLM ∘ (f ∘ fun y ↦ (z, realContourCLM y))) x
-  exact reCLM.contDiff.contDiffAt.comp x
-    (ha.comp x (contDiffAt_const.prodMk realContourCLM.contDiff.contDiffAt))
+  simpa only [Function.comp_def, realContourCLM_apply, reCLM_apply] using
+    reCLM.contDiff.contDiffAt.comp x
+      (ha.comp x (contDiffAt_const.prodMk realContourCLM.contDiff.contDiffAt))
 
 /-- The real derivative along the real contour applies the complex derivative to the
 direction with fixed parameter and then takes its real part. -/
@@ -86,10 +92,13 @@ theorem fderiv_re_realContour_apply
     (hf : DifferentiableAt ℂ f (z, fun i ↦ (x i : ℂ))) (v : Fin n → ℝ) :
     fderiv ℝ (fun y : Fin n → ℝ ↦ (f (z, fun i ↦ (y i : ℂ))).re) x v =
       (fderiv ℂ f (z, fun i ↦ (x i : ℂ)) (0, fun i ↦ (v i : ℂ))).re := by
+  rw [← realContourCLM_apply x] at hf
   have hpair := (hasFDerivAt_const (𝕜 := ℝ) (c := z) (x := x)).prodMk
     realContourCLM.hasFDerivAt
   have h := reCLM.comp_hasFDerivAt ((hf.hasFDerivAt.restrictScalars ℝ).comp x hpair)
-  exact congrArg (fun A ↦ A v) h.fderiv
+  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.coe_restrictScalars', zero_apply,
+    realContourCLM_apply, reCLM_apply] using DFunLike.congr_fun h.fderiv v
 
 end RealContour
 
