@@ -24,7 +24,9 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   Minkowski square `m²` and non-negative energy is of this form
   (`onShellMomentum_spatialPart_of_timeComponent_nonneg`). At `m = 1` it is Physlib's unit
   four-velocity `Lorentz.Velocity.ofSpatialPart` (`onShellMomentum_one_eq_ofSpatialPart`); the
-  general mass, `m = 0` included, is what phase space needs.
+  general mass, `m = 0` included, is what phase space needs. At nonzero energy it is `E(p)` times
+  `(1, v)` with the velocity `v = p / E(p)` (`onShellMomentum_eq_smul_ofTimeAndSpatial_one`), and
+  `|v| ≤ 1` (`norm_inv_onShellEnergy_smul_le_one`).
 * `massShellMap Λ m p` is the spatial momentum of `Λ • onShellMomentum m p`: the map `Λ`
   induces on the shell, read in the chart `p`. It is not called an action: for a time-reversing
   `Λ` it does not compose. Whenever `Λ` keeps the energy non-negative, it acts on the shell
@@ -165,6 +167,22 @@ theorem continuous_onShellMomentum (m : ℝ) : Continuous (onShellMomentum (d :=
   simp only [Lorentz.Vector.ofTimeAndSpatial_def]
   exact (Lorentz.Vector.ofTemporalComponent.continuous.comp (continuous_onShellEnergy m)).add
     Lorentz.Vector.ofSpatialComponent.continuous
+
+/-- The on-shell four-momentum of a particle of nonzero energy is the energy times the vector
+`(1, v)`, where `v = p / E(p)` is the velocity of the particle. -/
+theorem onShellMomentum_eq_smul_ofTimeAndSpatial_one {m : ℝ} {p : EuclideanSpace ℝ (Fin d)}
+    (hE : onShellEnergy m p ≠ 0) :
+    onShellMomentum m p =
+      onShellEnergy m p • Lorentz.Vector.ofTimeAndSpatial 1 ((onShellEnergy m p)⁻¹ • p) := by
+  rw [onShellMomentum_def]
+  ext μ
+  rcases μ with μ | μ <;> simp [hE]
+
+/-- The velocity `p / E(p)` of an on-shell particle does not exceed the speed of light. -/
+theorem norm_inv_onShellEnergy_smul_le_one (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    ‖(onShellEnergy m p)⁻¹ • p‖ ≤ 1 := by
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg (onShellEnergy_nonneg m p)]
+  exact inv_mul_le_one_of_le₀ (norm_le_onShellEnergy m p) (onShellEnergy_nonneg m p)
 
 /-- At unit mass, the on-shell four-momentum is Physlib's unit four-velocity with spatial
 part `p`. -/

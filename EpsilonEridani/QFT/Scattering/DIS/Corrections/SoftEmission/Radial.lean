@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Real.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Photon-mass regularised radial soft emission
@@ -155,6 +156,51 @@ theorem softRadialIntegral_eq_integral_energy (A : ℝ → ℝ) {lam ω₀ : ℝ
       simpa only [smul_eq_mul, div_self hlam] using
         inv_smul_integral_comp_div (f := fun r => softRadialWeight A r / r)
           (a := lam) (b := ω₀) lam
+
+/-- The same integral in the magnitude `k` of the photon momentum, at energy `E = √(λ² + k²)`. The
+photon speed is `k / E`, and `k² / E³` is the phase-space factor `k² / E` times the `1 / E²` of the
+squared eikonal current. -/
+theorem softRadialIntegral_eq_integral_momentum {A : ℝ → ℝ} (hA : ContinuousOn A (Icc 0 1))
+    {lam ω₀ : ℝ} (hlam : 0 < lam) (hcut : lam ≤ ω₀) :
+    softRadialIntegral A lam ω₀ = ∫ k in 0..√(ω₀ ^ 2 - lam ^ 2),
+      k ^ 2 * (A (k / √(lam ^ 2 + k ^ 2)) / √(lam ^ 2 + k ^ 2) ^ 3) := by
+  let E : ℝ → ℝ := fun k => √(lam ^ 2 + k ^ 2)
+  have hE (k : ℝ) : 0 < E k := Real.sqrt_pos.2 (by positivity)
+  have hEsq (k : ℝ) : E k ^ 2 = lam ^ 2 + k ^ 2 := Real.sq_sqrt (by positivity)
+  have hderiv (k : ℝ) : HasDerivAt (fun k => E k / lam) (k / (E k * lam)) k := by
+    have h := (((hasDerivAt_pow 2 k).const_add (lam ^ 2)).sqrt (by positivity)).div_const lam
+    convert h using 1
+    have := (hE k).ne'
+    simp only [E] at this ⊢
+    field_simp
+    ring
+  -- Substitute the energy in units of the photon mass, `r = E / λ`.
+  have h := integral_comp_mul_deriv'' (a := 0) (b := √(ω₀ ^ 2 - lam ^ 2))
+    (f := fun k => E k / lam) (f' := fun k => k / (E k * lam))
+    (g := fun r => softRadialWeight A r / r)
+    (by fun_prop) (fun k _ => (hderiv k).hasDerivWithinAt)
+    (continuousOn_id.div (by fun_prop) fun k _ => (mul_pos (hE k) hlam).ne')
+    ((continuousOn_softRadialWeight_div hA).mono (by
+      rintro _ ⟨k, -, rfl⟩
+      exact (one_le_div hlam).2 (Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg k]))))
+  have h0 : E 0 / lam = 1 := by simp [E, Real.sqrt_sq hlam.le, hlam.ne']
+  have h1 : E √(ω₀ ^ 2 - lam ^ 2) / lam = ω₀ / lam := by
+    simp only [E]
+    rw [Real.sq_sqrt (by nlinarith), add_sub_cancel, Real.sqrt_sq (hlam.le.trans hcut)]
+  rw [h0, h1] at h
+  rw [softRadialIntegral_def, ← h]
+  refine integral_congr fun k hk => ?_
+  rw [uIcc_of_le (Real.sqrt_nonneg _)] at hk
+  have hE' := (hE k).ne'
+  have hv : massivePhotonSpeed (E k / lam) = k / E k := by
+    rw [massivePhotonSpeed_def, ← Real.sqrt_sq (div_nonneg hk.1 (hE k).le)]
+    congr 1
+    field_simp
+    rw [hEsq]
+    ring
+  simp only [Function.comp_apply, softRadialWeight_def, hv]
+  simp only [E] at hE' ⊢
+  field_simp
 
 /-- The soft radial integral is unchanged when the angular averages agree at causal speeds. -/
 theorem softRadialIntegral_congr {A B : ℝ → ℝ} (h : EqOn A B (Icc 0 1))
