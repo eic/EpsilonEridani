@@ -17,7 +17,7 @@ A smoothly varying imaginary displacement of real coordinates defines a smooth m
 complex coordinate space. This applies to homotopies whose displacement time varies with
 the input as well as to a displacement at fixed time.
 
-Restricting a complex analytic function to real coordinates gives a smooth real part.
+The real part along real coordinates is as differentiable as the original complex function.
 Its derivative is the real part of the complex derivative applied to a real coordinate
 direction.
 -/
@@ -44,16 +44,17 @@ open Complex
 
 variable {κ : Type*} {g : (κ → ℂ) → ℂ} {x : κ → ℝ}
 
-/-- The real part of a complex analytic function is smooth along the real contour. -/
-theorem contDiffAt_re_realContour [Fintype κ] {k : WithTop ℕ∞}
-    (hg : AnalyticAt ℂ g (fun i ↦ (x i : ℂ))) :
+attribute [local instance] Fintype.ofFinite in
+/-- The real part of a complex `C^k` function is `C^k` along the real contour. -/
+theorem contDiffAt_re_realContour [Finite κ] {k : WithTop ℕ∞}
+    (hg : ContDiffAt ℂ k g (fun i ↦ (x i : ℂ))) :
     ContDiffAt ℝ k (fun y : κ → ℝ ↦ (g fun i ↦ (y i : ℂ)).re) x := by
   let L : (κ → ℝ) →L[ℝ] (κ → ℂ) := ContinuousLinearMap.piMap fun _ ↦ ofRealCLM
   have hL (y : κ → ℝ) : L y = fun i ↦ (y i : ℂ) := by
     ext i
     simp only [L, ContinuousLinearMap.coe_piMap', Pi.map_apply, ofRealCLM_apply]
   rw [← hL x] at hg
-  have ha : ContDiffAt ℝ k g (L x) := hg.contDiffAt.restrict_scalars ℝ
+  have ha : ContDiffAt ℝ k g (L x) := hg.restrict_scalars ℝ
   simpa only [Function.comp_def, hL, reCLM_apply] using
     reCLM.contDiff.contDiffAt.comp x (ha.comp x L.contDiff.contDiffAt)
 

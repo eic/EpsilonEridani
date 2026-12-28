@@ -76,7 +76,10 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
     by_cases hj : m j = 0
     · simpa only [d, ite_eq_left hj] using
         (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : Fin n → ℝ ↦ (1 : ℝ)) x)
-    · simpa only [d, ite_eq_right hj] using contDiffAt_re_realContour (hD j hj x hx).along_snd
+    · have hcont := contDiffAt_re_realContour (g := fun y ↦ D j (z₀, y)) (x := x) (k := 1)
+      -- Use the standard `Fin n` enumeration for the product norms in this proof.
+      rw [Subsingleton.elim (Fintype.ofFinite (Fin n)) (inferInstance : Fintype (Fin n))] at hcont
+      simpa only [d, ite_eq_right hj] using hcont (hD j hj x hx).along_snd.contDiffAt
   have hderiv (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b)
       (v : Fin n → ℝ) :
       fderiv ℝ (d j) x v =
