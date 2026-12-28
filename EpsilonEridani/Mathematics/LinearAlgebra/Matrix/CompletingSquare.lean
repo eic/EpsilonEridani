@@ -19,22 +19,23 @@ the rows leaves the form with matrix
 
 `W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W`,
 
-here called `Matrix.rowSpanResidual C W`. It is the Schur complement `Matrix.schurCompl` of the
-leading block of `fromBlocks (C * W * Cᵀ) (C * W) (W * Cᵀ) W`. It vanishes on the rows of `C`, so it
-is a form on the quotient by their span. The statements about forms are for families of vectors
-`q e` paired by a bilinear map `B`, that is, for the sums `∑ e, ∑ f, W e f • B (q e) (q f)`. Such
-sums are the exponents of Gaussian integrals in several vector variables, where `C` parametrises the
-variables that are integrated out.
+the Schur complement `Matrix.schurCompl` of the leading block of
+`fromBlocks (C * W * Cᵀ) (C * W) (W * Cᵀ) W`, here called `Matrix.rowSpanSchurCompl C W`. It
+vanishes on the rows of `C`, so it is a form on the quotient by their span. The statements about
+forms are for families of vectors `q e` paired by a bilinear map `B`, that is, for the sums
+`∑ e, ∑ f, W e f • B (q e) (q f)`. Such sums are the exponents of Gaussian integrals in several
+vector variables, where `C` parametrises the variables that are integrated out.
 
 ## Main definitions
 
-* `Matrix.rowSpanResidual`: the matrix left after completing the square along the rows of `C`.
+* `Matrix.rowSpanSchurCompl`: the Schur complement left after completing the square along the rows
+  of `C`.
 
 ## Main results
 
-* `Matrix.rowSpanResidual_mul_transpose` and `Matrix.mul_rowSpanResidual`: the residual matrix
+* `Matrix.rowSpanSchurCompl_mul_transpose` and `Matrix.mul_rowSpanSchurCompl`: the Schur complement
   annihilates the rows of `C`.
-* `Matrix.sum_smul_sub_sum_inv_smul_eq_sum_rowSpanResidual_smul`: completing the square.
+* `Matrix.sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul`: completing the square.
 * `Matrix.sum_smul_add_sum_smul_of_mul_transpose_eq_zero`: a form that annihilates the rows of `C`
   does not change when combinations of these rows are added.
 * `Matrix.IsSymm.sum_dotProduct_mulVec_sub_smul`: for vectors that sum to zero, a form is
@@ -51,61 +52,62 @@ namespace Matrix
 
 variable {ι κ ν R M N : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
 
-section Residual
+section SchurCompl
 
 variable [DecidableEq ι] [CommRing R] (C : Matrix ι κ R) (W : Matrix κ κ R)
 
 /-- The matrix of the form `W` after completing the square along the rows of `C`: the Schur
 complement of the block `C * W * Cᵀ`. It is meaningful when `C * W * Cᵀ` is invertible. -/
-noncomputable def rowSpanResidual : Matrix κ κ R :=
+noncomputable def rowSpanSchurCompl : Matrix κ κ R :=
   schurCompl (fromBlocks (C * W * Cᵀ) (C * W) (W * Cᵀ) W)
 
-/-- The residual matrix is `W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W`. -/
-theorem rowSpanResidual_def : rowSpanResidual C W = W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W := by
-  rw [rowSpanResidual, schurCompl_fromBlocks, Matrix.mul_assoc _ C W]
+/-- The Schur complement is `W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W`. -/
+theorem rowSpanSchurCompl_eq_sub :
+    rowSpanSchurCompl C W = W - W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W := by
+  rw [rowSpanSchurCompl, schurCompl_fromBlocks, Matrix.mul_assoc _ C W]
 
 variable {C W}
 
-/-- The residual matrix annihilates the rows of `C` on the right. -/
-theorem rowSpanResidual_mul_transpose (hC : IsUnit (C * W * Cᵀ).det) :
-    rowSpanResidual C W * Cᵀ = 0 := by
+/-- The Schur complement annihilates the rows of `C` on the right. -/
+theorem rowSpanSchurCompl_mul_transpose (hC : IsUnit (C * W * Cᵀ).det) :
+    rowSpanSchurCompl C W * Cᵀ = 0 := by
   have h : W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W * Cᵀ = W * Cᵀ * ((C * W * Cᵀ)⁻¹ * (C * W * Cᵀ)) := by
     simp only [Matrix.mul_assoc]
-  rw [rowSpanResidual_def, Matrix.sub_mul, h, nonsing_inv_mul _ hC, Matrix.mul_one, sub_self]
+  rw [rowSpanSchurCompl_eq_sub, Matrix.sub_mul, h, nonsing_inv_mul _ hC, Matrix.mul_one, sub_self]
 
-/-- The residual matrix annihilates the rows of `C` on the left. -/
-theorem mul_rowSpanResidual (hC : IsUnit (C * W * Cᵀ).det) : C * rowSpanResidual C W = 0 := by
+/-- The Schur complement annihilates the rows of `C` on the left. -/
+theorem mul_rowSpanSchurCompl (hC : IsUnit (C * W * Cᵀ).det) : C * rowSpanSchurCompl C W = 0 := by
   have h : C * (W * Cᵀ * (C * W * Cᵀ)⁻¹ * C * W) = C * W * Cᵀ * (C * W * Cᵀ)⁻¹ * (C * W) := by
     simp only [Matrix.mul_assoc]
-  rw [rowSpanResidual_def, Matrix.mul_sub, h, mul_nonsing_inv _ hC, Matrix.one_mul, sub_self]
+  rw [rowSpanSchurCompl_eq_sub, Matrix.mul_sub, h, mul_nonsing_inv _ hC, Matrix.one_mul, sub_self]
 
-/-- The residual matrix of a symmetric matrix is symmetric. -/
-theorem IsSymm.rowSpanResidual (hW : W.IsSymm) (C : Matrix ι κ R) :
-    (rowSpanResidual C W).IsSymm := by
-  simp only [IsSymm, rowSpanResidual_def, transpose_sub, transpose_mul, transpose_transpose,
+/-- The Schur complement of a symmetric matrix along the rows of `C` is symmetric. -/
+theorem IsSymm.rowSpanSchurCompl (hW : W.IsSymm) (C : Matrix ι κ R) :
+    (rowSpanSchurCompl C W).IsSymm := by
+  simp only [IsSymm, rowSpanSchurCompl_eq_sub, transpose_sub, transpose_mul, transpose_transpose,
     transpose_nonsing_inv, hW.eq, Matrix.mul_assoc]
 
 variable (C W)
 
-/-- The residual matrix acts as `W` after subtracting a combination of the rows of `C`. -/
-theorem rowSpanResidual_mulVec (d : κ → R) :
-    rowSpanResidual C W *ᵥ d = W *ᵥ (d - Cᵀ *ᵥ (((C * W * Cᵀ)⁻¹ * C * W) *ᵥ d)) := by
-  simp only [rowSpanResidual_def, sub_mulVec, mulVec_sub, mulVec_mulVec, Matrix.mul_assoc]
+/-- The Schur complement acts as `W` after subtracting a combination of the rows of `C`. -/
+theorem rowSpanSchurCompl_mulVec (d : κ → R) :
+    rowSpanSchurCompl C W *ᵥ d = W *ᵥ (d - Cᵀ *ᵥ (((C * W * Cᵀ)⁻¹ * C * W) *ᵥ d)) := by
+  simp only [rowSpanSchurCompl_eq_sub, sub_mulVec, mulVec_sub, mulVec_mulVec, Matrix.mul_assoc]
 
 variable {W} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
 /-- **Completing the square.** The form with a symmetric matrix `W`, minus the square completed
-along the rows of `C`, is the residual form. -/
-theorem sum_smul_sub_sum_inv_smul_eq_sum_rowSpanResidual_smul (hW : W.IsSymm)
+along the rows of `C`, is the form of the Schur complement. -/
+theorem sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul (hW : W.IsSymm)
     (B : M →ₗ[R] M →ₗ[R] N) (q : κ → M) :
     ∑ e, ∑ f, W e f • B (q e) (q f) - ∑ i, ∑ j, (C * W * Cᵀ)⁻¹ i j •
         B (∑ e, (C * W) i e • q e) (∑ e, (C * W) j e • q e) =
-      ∑ e, ∑ f, rowSpanResidual C W e f • B (q e) (q f) := by
-  have h : rowSpanResidual C W = W - (C * W)ᵀ * (C * W * Cᵀ)⁻¹ * (C * W) := by
-    rw [rowSpanResidual_def, transpose_mul, hW.eq, Matrix.mul_assoc _ C W]
+      ∑ e, ∑ f, rowSpanSchurCompl C W e f • B (q e) (q f) := by
+  have h : rowSpanSchurCompl C W = W - (C * W)ᵀ * (C * W * Cᵀ)⁻¹ * (C * W) := by
+    rw [rowSpanSchurCompl_eq_sub, transpose_mul, hW.eq, Matrix.mul_assoc _ C W]
   simp only [h, Matrix.sub_apply, sub_smul, sum_sub_distrib, sum_sum_transpose_mul_mul_smul_apply]
 
-end Residual
+end SchurCompl
 
 section Form
 
@@ -157,18 +159,18 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
 /-- **The completed square on vectors that sum to zero.** Let the vectors `q e` be combinations of
 vectors `p l` that sum to zero, up to combinations of the rows of `C`. Completing the square of the
 form `W` along the rows of `C` then leaves an expression in the `p l` alone, determined by the
-values of the residual matrix at the differences of the rows of the coefficient matrix `D`. -/
+values of the Schur complement at the differences of the rows of the coefficient matrix `D`. -/
 theorem two_smul_sum_smul_sub_sum_inv_smul [DecidableEq ι] {C : Matrix ι κ R} {W : Matrix κ κ R}
     (hW : W.IsSymm) (hC : IsUnit (C * W * Cᵀ).det) (D : Matrix ν κ R) {p : ν → M}
     (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
     (hq : ∀ e, q e = ∑ l, D l e • p l + ∑ i, C i e • ℓ i) :
     2 • (∑ e, ∑ f, W e f • B (q e) (q f) - ∑ i, ∑ j, (C * W * Cᵀ)⁻¹ i j •
         B (∑ e, (C * W) i e • q e) (∑ e, (C * W) j e • q e)) =
-      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanResidual C W *ᵥ (D l' - D l)) • B (p l) (p l') := by
-  rw [sum_smul_sub_sum_inv_smul_eq_sum_rowSpanResidual_smul C hW,
-    (hW.rowSpanResidual C).sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
-  simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B (rowSpanResidual_mul_transpose hC)
-    (mul_rowSpanResidual hC)]
+      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanSchurCompl C W *ᵥ (D l' - D l)) • B (p l) (p l') := by
+  rw [sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul C hW,
+    (hW.rowSpanSchurCompl C).sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
+  simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B
+    (rowSpanSchurCompl_mul_transpose hC) (mul_rowSpanSchurCompl hC)]
 
 end Form
 

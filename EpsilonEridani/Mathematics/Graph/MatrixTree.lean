@@ -51,9 +51,9 @@ rooted at `R` and `0` otherwise.
   for `k` deleted vertices of a connected graph, the sum over the spanning `k`-forests separating
   them.
 * `Graph.Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv` and
-  `Graph.Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv_pair`: the principal minors with
-  inverse weights as sums over the edges omitted from the forests, for any set of deleted vertices
-  and for two vertices of a connected graph.
+  `Graph.Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv_pair`: the product of all weights
+  times a principal minor with inverse weights, as a sum over forests of the products of the weights
+  of the omitted edges, for any set of deleted vertices and for two vertices of a connected graph.
 
 ## References
 

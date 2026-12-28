@@ -147,7 +147,7 @@ open Finset
 
 /-- The momentum weight of a set of edges is half the sum of the bilinear form over the pairs of
 external legs that it joins. -/
-theorem twoForestWeight_eq_sum (Q : QuadraticForm ℝ M)
+theorem twoForestWeight_eq_sum_reachable (Q : QuadraticForm ℝ M)
     (a : L → V(G)) (p : L → M) (F : Set β)
     [∀ l l', Decidable ((G.restrict F).Reachable (a l) (a l'))] :
     twoForestWeight G Q a p F = (∑ l, ∑ l', if (G.restrict F).Reachable (a l) (a l') then
@@ -186,7 +186,7 @@ theorem twoForestWeight_eq_neg_sum_not_reachable
       QuadraticMap.associated Q (p l) (p l')) / 2 := by
   have htotal : ∑ l, ∑ l', QuadraticMap.associated (R := ℝ) Q (p l) (p l') = 0 := by
     simp only [← map_sum, hp, map_zero, sum_const_zero]
-  rw [twoForestWeight_eq_sum]
+  rw [twoForestWeight_eq_sum_reachable]
   refine congrArg (· / 2) (eq_neg_of_add_eq_zero_left (Eq.trans ?_ htotal))
   simp only [← sum_add_distrib]
   exact sum_congr rfl fun l _ => sum_congr rfl fun l' _ => by split_ifs <;> simp

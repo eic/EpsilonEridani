@@ -32,9 +32,10 @@ The quadratic form need not be positive, and the weights need only be nonzero wi
 The proof reads the weights as resistances. Completing the square removes the loop momenta, so the
 constant is a quadratic form in the external momenta alone, and conservation of momentum expresses
 it by its values on unit flows between two legs. The value on a unit flow from `v` to `w` is the
-effective resistance: the flow it leaves is the differential of a potential, and Cramer's rule for
-the weighted Laplacian (`Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`) and the
-matrix-tree theorem write its value as a sum over the spanning two-forests separating `v` from `w`.
+effective resistance: the flow that remains, multiplied by the resistances, is the differential of a
+potential, and Cramer's rule for the weighted Laplacian
+(`Graph.det_reducedWeightedLapMatrix_singleton_mul_sub_eq`) and the matrix-tree theorem write `U`
+times its value as a sum over the spanning two-forests separating `v` from `w`.
 
 ## References
 
@@ -55,15 +56,17 @@ namespace EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
 variable {α β L M : Type*} {G : Graph α β} [Fintype E(G)] [DecidableEq V(G)] {T : Set β}
   [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] {o : G.Orientation}
 
-/-- **A unit flow from `v` to `w`.** The first Symanzik polynomial times the residual form of a
-flow with a unit source at `v` and a unit sink at `w` is the sum over the spanning two-forests that
-separate `v` from `w`. -/
-private theorem eval_symanzikU_mul_dotProduct_rowSpanResidual [Finite V(G)] (hG : G.Connected)
+/-- **A unit flow from `v` to `w`.** Complete the square of the form with the edge weights
+`x` along the fundamental cycles. The first Symanzik polynomial times the value of the resulting
+Schur complement on a flow with a unit source at `v` and a unit sink at `w` is the sum, over the
+spanning two-forests that separate `v` from `w`, of the products of the weights of the omitted
+edges. -/
+private theorem eval_symanzikU_mul_dotProduct_rowSpanSchurCompl [Finite V(G)] (hG : G.Connected)
     (hT : G.IsSpanningForest T) {x : β → ℝ} (hx : ∀ e ∈ E(G), x e ≠ 0)
     (hU : eval x (symanzikU ℝ G) ≠ 0) [DecidableEq E(G)] {v w : V(G)}
     [∀ F, Decidable ((G.restrict F).Reachable v w)] {d : E(G) → ℝ}
     (hd : boundaryLinear ℝ o.tail o.head d = Pi.single v 1 - Pi.single w 1) :
-    eval x (symanzikU ℝ G) * (d ⬝ᵥ rowSpanResidual ((fundamentalCycleMatrix o hT).map
+    eval x (symanzikU ℝ G) * (d ⬝ᵥ rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map
         (Int.castRingHom ℝ)) (diagonal (x ∘ Subtype.val)) *ᵥ d) =
       ∑ F ∈ (finite_setOf_isSpanningKForest (G := G) (k := 2)).toFinset,
         if (G.restrict F).Reachable v w then 0 else ∏ᶠ e ∈ E(G) \ F, x e := by
@@ -76,16 +79,17 @@ private theorem eval_symanzikU_mul_dotProduct_rowSpanResidual [Finite V(G)] (hG 
   -- The cycles are the combinations of the rows of `C`.
   have hcycle : LinearMap.range Cᵀ.mulVecLin = cycleSpace ℝ o :=
     range_mulVecLin_transpose_map_fundamentalCycleMatrix o hT ℝ
-  -- The residual form is orthogonal to the cycles, so it is the differential of a potential `ψ`.
+  -- The Schur complement sends `d` to a function orthogonal to the cycles, which is therefore the
+  -- differential of a potential `ψ`.
   obtain ⟨ψ, hψ⟩ : ∃ ψ, edgeDifferential o.tail o.head ψ =
-      rowSpanResidual C (diagonal (x ∘ Subtype.val)) *ᵥ d := by
+      rowSpanSchurCompl C (diagonal (x ∘ Subtype.val)) *ᵥ d := by
     rw [← mem_exactCochains_iff ℝ,
       mem_exactCochains_iff_forall_mem_cycleSpace_dotProduct_eq_zero]
     intro z hz
     obtain ⟨y, rfl⟩ := hcycle.ge hz
-    rw [mulVecLin_apply, dotProduct_transpose_mulVec, mulVec_mulVec, mul_rowSpanResidual hA,
+    rw [mulVecLin_apply, dotProduct_transpose_mulVec, mulVec_mulVec, mul_rowSpanSchurCompl hA,
       zero_mulVec, dotProduct_zero]
-  have hdot : d ⬝ᵥ rowSpanResidual C (diagonal (x ∘ Subtype.val)) *ᵥ d = ψ v - ψ w := by
+  have hdot : d ⬝ᵥ rowSpanSchurCompl C (diagonal (x ∘ Subtype.val)) *ᵥ d = ψ v - ψ w := by
     have h := sum_edgeDifferential_smul_eq_sum_smul_boundaryLinear ℝ o.tail o.head ψ d univ
       (by simp) (by simp)
     rw [hd] at h
@@ -93,12 +97,12 @@ private theorem eval_symanzikU_mul_dotProduct_rowSpanResidual [Finite V(G)] (hG 
     simpa [mul_sub, Pi.single_apply] using h
   have hLap : weightedLapMatrix o.tail o.head (fun e => (x e)⁻¹) *ᵥ ψ =
       Pi.single v 1 - Pi.single w 1 := by
-    -- Dividing by the weights turns the residual form of `d` into `d` minus a cycle `c`.
+    -- Dividing this differential by the weights gives `d` minus a cycle `c`.
     obtain ⟨c, hc, h⟩ : ∃ c ∈ cycleSpace ℝ o,
         (fun e : E(G) => (x e)⁻¹ * edgeDifferential o.tail o.head ψ e) = d - c := by
       refine ⟨_, hcycle.le (LinearMap.mem_range_self _ (((C * diagonal (x ∘ Subtype.val) * Cᵀ)⁻¹ *
         C * diagonal (x ∘ Subtype.val)) *ᵥ d)), funext fun e => ?_⟩
-      rw [hψ, rowSpanResidual_mulVec, mulVec_diagonal, Function.comp_apply,
+      rw [hψ, rowSpanSchurCompl_mulVec, mulVec_diagonal, Function.comp_apply,
         inv_mul_cancel_left₀ (hx e e.property), mulVecLin_apply]
     rw [mem_cycleSpace_iff, transpose_signedIncMatrix_mulVec_eq_boundaryLinear] at hc
     rw [weightedLapMatrix_mulVec, h, map_sub, hd, hc, sub_zero]
@@ -117,8 +121,8 @@ private theorem eval_symanzikU_mul_dotProduct_rowSpanResidual [Finite V(G)] (hG 
   exact sum_congr rfl fun F _ => ite_not ..
 
 /-- The completed square of a routing `q` is minus half the sum, over the pairs of legs, of the
-residual form on the unit flows between them, each weighted by the bilinear form of the two external
-momenta. -/
+values of the Schur complement on the unit flows between them, each weighted by the bilinear form of
+the two external momenta. -/
 private theorem sum_mul_sub_sum_inv_loopMatrix_mul_eq [Fintype L] [DecidableEq L]
     [DecidableEq E(G)] [AddCommGroup M] [Module ℝ M] (hT : G.IsSpanningForest T) {a : L → V(G)}
     {p : L → M} {q : E(G) → M} (hq : q ∈ momentumRoutings ℝ o a p) (hp : ∑ l, p l = 0)
@@ -129,7 +133,7 @@ private theorem sum_mul_sub_sum_inv_loopMatrix_mul_eq [Fintype L] [DecidableEq L
           (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) =
       -(∑ l, ∑ l', ((treeRouting ℝ ℝ T o a (Pi.single l' 1) -
             treeRouting ℝ ℝ T o a (Pi.single l 1)) ⬝ᵥ
-          rowSpanResidual ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (diagonal x) *ᵥ
+          rowSpanSchurCompl ((fundamentalCycleMatrix o hT).map (Int.castRingHom ℝ)) (diagonal x) *ᵥ
             (treeRouting ℝ ℝ T o a (Pi.single l' 1) - treeRouting ℝ ℝ T o a (Pi.single l 1))) *
         QuadraticMap.associated Q (p l) (p l')) / 2 := by
   -- The routing carries the external momenta along the scalar flows `D l` through the forest.
@@ -168,13 +172,13 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Finite V(G)] [Fintype L] [AddCommG
   classical
   have hp : ∑ l, p l = 0 := (nonempty_momentumRoutings_iff_of_connected hG).mp ⟨q, hq⟩
   have hA := (det_loopMatrix_eq_eval_symanzikU o hT x).symm ▸ hU.isUnit
-  -- Completing the square leaves the residual form of the unit flows between two legs.
+  -- Completing the square leaves the Schur complement on the unit flows between two legs.
   refine Eq.trans ?_ (sum_mul_sub_sum_inv_loopMatrix_mul_eq hT hq hp Q hA).symm
   have hweight (F : Set β) := twoForestWeight_eq_neg_sum_not_reachable Q a hp F
   rw [div_eq_iff hU, symanzikF₀_eq_sum_prod, map_sum, div_mul_eq_mul_div, neg_mul, sum_mul]
   -- On each unit flow it is a sum over the spanning two-forests that separate the two legs.
   have hterm (l l' : L) := (mul_comm ..).trans <|
-    eval_symanzikU_mul_dotProduct_rowSpanResidual hG hT hx hU
+    eval_symanzikU_mul_dotProduct_rowSpanSchurCompl hG hT hx hU
       (boundaryLinear_treeRouting_single_sub_single (R := ℝ) (o := o) hG hT a l l')
   simp only [sum_mul, mul_right_comm _ _ (eval x (symanzikU ℝ G)), hterm]
   -- Exchange the sums over the legs and over the forests, and compare forest by forest.
