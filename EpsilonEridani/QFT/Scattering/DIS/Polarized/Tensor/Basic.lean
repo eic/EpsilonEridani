@@ -190,6 +190,11 @@ theorem isAlt_spinStructureOneLinearMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
       spinStructureOne ε K := by
   rw [spinStructureOneLinearMap_apply, spinStructureOne_def]
 
+/-- The first family vanishes at the spin `q`. -/
+@[simp] lemma spinStructureOneLinearMap_apply_q (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) :
+    spinStructureOneLinearMap ε K K.q = 0 := by
+  rw [spinStructureOneLinearMap_apply, ε.bilinMap_pair_self]
+
 /-- The second tensor structure as a linear family of spin vectors at fixed
 unpolarized kinematics. Its spin argument in the volume form is
 `(p·q) s - (s·q) p`. -/
@@ -470,6 +475,20 @@ def fromG1G2LinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Dis
     fromG1G2LinearMap g ε K.toDisKinematics g₁ g₂ K.S = fromG1G2 ε K g₁ g₂ := by
   rw [fromG1G2LinearMap_apply, spinStructureOneLinearMap_apply_S,
     spinStructureTwoLinearMap_apply_S, fromG1G2_def]
+
+/-- `fromG1G2LinearMap` is additive in the structure functions. -/
+lemma fromG1G2LinearMap_add (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V)
+    (g₁ g₂ g₁' g₂' : ℝ) : fromG1G2LinearMap g ε K (g₁ + g₁') (g₂ + g₂') =
+      fromG1G2LinearMap g ε K g₁ g₂ + fromG1G2LinearMap g ε K g₁' g₂' := by
+  simp only [fromG1G2LinearMap]
+  module
+
+/-- `fromG1G2LinearMap` scales with the structure functions. -/
+lemma fromG1G2LinearMap_smul (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V)
+    (c g₁ g₂ : ℝ) :
+    fromG1G2LinearMap g ε K (c * g₁) (c * g₂) = c • fromG1G2LinearMap g ε K g₁ g₂ := by
+  simp only [fromG1G2LinearMap]
+  module
 
 /-- At a spin vector orthogonal to `q`, the two structures coincide up to the factor `p·q`, so
 `fromG1G2LinearMap` is `(M / (p·q)) · (g₁ + g₂) · ε(·, ·, q, s)`. -/
