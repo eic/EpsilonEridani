@@ -153,23 +153,21 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Finite V(G)] [Fintype L] [AddCommG
     conv_lhs => rw [eq_loopRouting_add_treeRouting hT hq, add_comm]
     rw [Pi.add_apply, treeRouting_apply_eq_sum_smul, loopRouting_apply]
     simp only [D, hC, of_apply, map_apply, Int.coe_castRingHom, Int.cast_smul_eq_zsmul]
+  -- Completing the square leaves the residual form of the unit flows `D l' - D l`.
   have hsq : ∑ e : E(G), x e * Q (q e) - ∑ i, ∑ j, (loopMatrix (fundamentalCycleMatrix o hT)
         (x ∘ Subtype.val))⁻¹ i j * B (∑ e, (fundamentalCycleMatrix o hT i e * x e) • q e)
           (∑ e, (fundamentalCycleMatrix o hT j e * x e) • q e) =
       -(∑ l, ∑ l', ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) * B (p l) (p l')) / 2 := by
-    have h₁ := sum_smul_sub_sum_inv_smul_eq_sum_rowSpanResidual_smul C hW B q
-    have h₂ := sum_smul_add_sum_smul_of_mul_transpose_eq_zero B (rowSpanResidual_mul_transpose hA)
-      (mul_rowSpanResidual hA) (fun e => ∑ l, D l e • p l) (q ∘ Set.inclusion Set.sdiff_subset)
-    have h₃ := (hW.rowSpanResidual C).sum_dotProduct_mulVec_sub_smul B D hp
-    simp only [← hDq] at h₂
-    rw [h₂, ← loopMatrix_def] at h₁
-    simp only [smul_eq_mul] at h₁ h₃
-    rw [h₃, neg_neg, nsmul_eq_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero, ← h₁]
+    have h := two_smul_sum_smul_sub_sum_inv_smul B hW hA D hp hDq
+    rw [← loopMatrix_def, nsmul_eq_mul, Nat.cast_ofNat, mul_comm, ← eq_div_iff two_ne_zero] at h
+    simp only [smul_eq_mul] at h
+    refine Eq.trans ?_ h
     simp [B, C, mul_diagonal, diagonal_apply, QuadraticMap.associated_eq_self_apply,
       -fundamentalCycleMatrix_apply]
   rw [hsq]
   have hweight (F : Set β) := twoForestWeight_eq_neg_sum_not_reachable Q a hp F
   rw [div_eq_iff hU, symanzikF₀_eq_sum_prod, map_sum, div_mul_eq_mul_div, neg_mul, sum_mul]
+  -- On each unit flow it is a sum over the spanning two-forests that separate the two legs.
   have hterm (l l' : L) : ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) * B (p l) (p l') *
         eval x (symanzikU ℝ G) = ∑ F ∈ (finite_setOf_isSpanningKForest (G := G) (k := 2)).toFinset,
           (if (G.restrict F).Reachable (a l) (a l') then 0 else B (p l) (p l')) *
@@ -178,6 +176,7 @@ theorem eval_symanzikF₀_div_eval_symanzikU [Finite V(G)] [Fintype L] [AddCommG
       eval_symanzikU_mul_dotProduct_rowSpanResidual hG hT hx hU (hD l l'), sum_mul]
     exact sum_congr rfl fun F _ => by split_ifs <;> ring
   simp only [sum_mul, hterm]
+  -- Exchange the sums over the legs and over the forests, and compare forest by forest.
   rw [sum_congr rfl fun l _ => sum_comm, sum_comm, ← sum_neg_distrib, sum_div]
   refine sum_congr rfl fun F _ => ?_
   rw [map_mul, eval_C, hweight, map_prod, finprod_mem_eq_finite_toFinset_prod _ (Set.toFinite _)]

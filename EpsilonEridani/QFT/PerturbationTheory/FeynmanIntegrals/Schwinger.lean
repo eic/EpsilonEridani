@@ -109,7 +109,8 @@ the Feynman integral in dimension `d` is the integral of
 `∏ e, t e ^ (ν e - 1) * U(t) ^ (-d / 2) * exp (-F(t) / U(t))` over the positive orthant, divided by
 `∏ e, Γ(ν e)`, with `U` and `F` the two Symanzik polynomials. The identity holds in `ℝ≥0∞`, also
 for divergent integrals. The parameters are extended by zero to the labels that are not edges, on
-which `U` and `F` do not depend. -/
+which `U` and `F` do not depend (`vars_symanzikU_subset_edgeSet`,
+`vars_symanzikF_subset_edgeSet`). -/
 theorem euclideanLIntegral_eq_lintegral_symanzik [Finite V(G)] (hG : G.Connected)
     (o : G.Orientation) (a : L → V(G)) {p : L → M} (hp : ∑ l, p l = 0) (m ν : β → ℝ)
     (hν : ∀ e : E(G), 0 < ν e) :

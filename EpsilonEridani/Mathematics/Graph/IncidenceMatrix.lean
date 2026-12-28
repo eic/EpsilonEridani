@@ -710,6 +710,24 @@ theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
   rw [cycleChordCoordinates_apply, cycleBasis_apply_chord hF R o e _ d.property.2]
   simp [Pi.single_apply, Subtype.ext_iff]
 
+/-- The fundamental cycles over a commutative ring are the images of the integral ones. -/
+@[simp]
+theorem intCast_cycleBasis_apply (e : (E(G) \ F : Set β)) (d : E(G)) :
+    ((cycleBasis hF ℤ o e).val d : R) = (cycleBasis hF R o e).val d := by
+  classical
+  have hc : (fun d => ((cycleBasis hF ℤ o e).val d : R)) ∈ cycleSpace R o := by
+    rw [mem_cycleSpace_iff_forall_vertex]
+    intro v
+    have h := (mem_cycleSpace_iff_forall_vertex ℤ o _).mp (cycleBasis hF ℤ o e).property v
+    simpa only [Int.cast_sum] using congrArg (Int.cast (R := R)) h
+  -- Both cycles have the same coefficients outside the forest.
+  have h : (⟨_, hc⟩ : cycleSpace R o) = cycleBasis hF R o e :=
+    (cycleChordCoordinates_bijective hF R o).injective <| funext fun j => by
+      simp only [cycleChordCoordinates_apply,
+        cycleBasis_apply_chord hF _ o e ⟨j.val, j.property.1⟩ j.property.2]
+      simp [Pi.single_apply]
+  exact congrFun (congrArg Subtype.val h) d
+
 end IsSpanningForest
 
 /-- The dimension of the cycle space equals the number of independent loops. -/

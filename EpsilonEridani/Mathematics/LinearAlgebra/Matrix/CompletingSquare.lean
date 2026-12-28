@@ -37,6 +37,8 @@ that are integrated out.
   does not change when combinations of these rows are added.
 * `Matrix.IsSymm.sum_dotProduct_mulVec_sub_smul`: for vectors that sum to zero, a form is
   determined by its values on differences.
+* `Matrix.two_smul_sum_smul_sub_sum_inv_smul`: the completed square of a family of vectors that
+  are, up to the rows of `C`, combinations of vectors that sum to zero.
 -/
 
 public section
@@ -136,8 +138,7 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
     (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) :
     ∑ l, ∑ l', ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) • B (p l) (p l') =
       -(2 • ∑ e, ∑ f, K e f • B (∑ l, D l e • p l) (∑ l, D l f • p l)) := by
-  have hsymm (l l' : ν) : D l' ⬝ᵥ K *ᵥ D l = D l ⬝ᵥ K *ᵥ D l' := by
-    conv_lhs => rw [← hK.eq, dotProduct_transpose_mulVec]
+  have hsymm (l l' : ν) : D l' ⬝ᵥ K *ᵥ D l = D l ⬝ᵥ K *ᵥ D l' := hK.dotProduct_mulVec_comm
   have h₁ : ∑ l, ∑ l', (D l ⬝ᵥ K *ᵥ D l) • B (p l) (p l') = 0 := by
     simp only [← smul_sum, ← map_sum, hp, map_zero, smul_zero, sum_const_zero]
   have h₂ : ∑ l, ∑ l', (D l' ⬝ᵥ K *ᵥ D l') • B (p l) (p l') = 0 := by
@@ -149,6 +150,22 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
   simp only [← h, mulVec_sub, sub_dotProduct, dotProduct_sub, hsymm, sub_smul, sum_sub_distrib,
     h₁, h₂]
   abel
+
+/-- **The completed square on vectors that sum to zero.** Let the vectors `q e` be combinations of
+vectors `p l` that sum to zero, up to combinations of the rows of `C`. Completing the square of the
+form `W` along the rows of `C` then leaves an expression in the `p l` alone, determined by the
+values of the residual matrix at the differences of the rows of the coefficient matrix `D`. -/
+theorem two_smul_sum_smul_sub_sum_inv_smul [DecidableEq ι] {C : Matrix ι κ R} {W : Matrix κ κ R}
+    (hW : W.IsSymm) (hC : IsUnit (C * W * Cᵀ).det) (D : Matrix ν κ R) {p : ν → M}
+    (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
+    (hq : ∀ e, q e = ∑ l, D l e • p l + ∑ i, C i e • ℓ i) :
+    2 • (∑ e, ∑ f, W e f • B (q e) (q f) - ∑ i, ∑ j, (C * W * Cᵀ)⁻¹ i j •
+        B (∑ e, (C * W) i e • q e) (∑ e, (C * W) j e • q e)) =
+      -∑ l, ∑ l', ((D l' - D l) ⬝ᵥ rowSpanResidual C W *ᵥ (D l' - D l)) • B (p l) (p l') := by
+  rw [sum_smul_sub_sum_inv_smul_eq_sum_rowSpanResidual_smul C hW,
+    (hW.rowSpanResidual C).sum_dotProduct_mulVec_sub_smul B D hp, neg_neg]
+  simp only [hq, sum_smul_add_sum_smul_of_mul_transpose_eq_zero B (rowSpanResidual_mul_transpose hC)
+    (mul_rowSpanResidual hC)]
 
 end Form
 

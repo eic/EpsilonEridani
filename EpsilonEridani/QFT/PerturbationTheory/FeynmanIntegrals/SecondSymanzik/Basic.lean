@@ -11,6 +11,7 @@ public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
+import Mathlib.Algebra.MvPolynomial.Supported
 
 /-!
 # The second Symanzik polynomial
@@ -271,6 +272,23 @@ theorem eval_symanzikF [Fintype E(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
   simp
 
 variable [Finite E(G)]
+
+/-- The momentum part of the second Symanzik polynomial involves only the variables of the edges of
+the graph. -/
+theorem vars_symanzikF₀_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
+    ↑(vars (symanzikF₀ G Q a p)) ⊆ E(G) := by
+  rw [← mem_supported, symanzikF₀_eq_sum_prod]
+  refine sum_mem fun F _ => mul_mem (Subalgebra.algebraMap_mem _ _) (prod_mem fun e he => ?_)
+  exact X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he).1
+
+/-- The second Symanzik polynomial involves only the variables of the edges of the graph. -/
+theorem vars_symanzikF_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (m : β → ℝ) : ↑(vars (symanzikF G Q a p m)) ⊆ E(G) := by
+  rw [← mem_supported, symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
+  refine add_mem (mem_supported.mpr (vars_symanzikF₀_subset_edgeSet Q a p))
+    (mul_mem (mem_supported.mpr vars_symanzikU_subset_edgeSet) (sum_mem fun e he => ?_))
+  exact mul_mem (Subalgebra.algebraMap_mem _ _)
+    (X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he))
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
 more than the cycle rank. -/

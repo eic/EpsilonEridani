@@ -364,9 +364,7 @@ theorem Orientation.finprod_mul_det_reducedWeightedLapMatrix_inv {K : Type*} [Fi
     [Fintype {v : V(G) // v ∉ R}] (o : G.Orientation) {x : β → K} (hx : ∀ e ∈ E(G), x e ≠ 0) :
     (∏ᶠ e ∈ E(G), x e) * (reducedWeightedLapMatrix o.tail o.head (fun e => (x e)⁻¹) R).det =
       ∑ᶠ F ∈ {F | G.IsRootedForest R F}, ∏ᶠ e ∈ E(G) \ F, x e := by
-  have hfin : {F | G.IsRootedForest R F}.Finite :=
-    (Set.toFinite E(G)).finite_subsets.subset fun F hF => hF.subset_edgeSet
-  rw [o.det_reducedWeightedLapMatrix, mul_finsum_mem' _ _ hfin]
+  rw [o.det_reducedWeightedLapMatrix, mul_finsum_mem' _ _ finite_setOf_isRootedForest]
   refine finsum_mem_congr rfl fun F hF => ?_
   have hFE : F ⊆ E(G) := hF.subset_edgeSet
   rw [finprod_subtype_mem_eq_finprod_mem hFE fun e => (x e)⁻¹,
