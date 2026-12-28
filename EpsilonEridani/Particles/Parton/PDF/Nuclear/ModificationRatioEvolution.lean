@@ -28,18 +28,19 @@ involves the underlying densities as well as the ratio.
   moreover the nuclear modification `δf_i^A = f_i^A - f_i^N` solves the same equation, which is the
   conclusion of the difference theorem of `Nuclear.Evolution`, then
   `∂R_i^A / ∂ log Q² = (αs / 2π) ((C ⊗ δf^A)_i - (R_i^A - 1) (C ⊗ f^N)_i) / f_i^N`
-  (`hasDerivAt_modificationRatio_of_sub_ofFreeNucleon`). For the leading-order kernels this holds
-  where the integrals in row `i` of the convolution converge for both families, at the same momentum
-  fraction and scale (`hasDerivAt_modificationRatio_loKernelMatrix`). The kernels act on the
-  densities; the right-hand side involves the reference densities at all momentum fractions `y ≥ x`,
-  not the ratios alone.
+  (`hasDerivAt_modificationRatio_of_sub_ofFreeNucleon`). For the flavour-blind matrix of four
+  kernels in normal form, such as the leading-order one, this holds for any reference nucleus where
+  the integrals in row `i` of the convolution converge for both families, at the same momentum
+  fraction and scale (`hasDerivAt_modificationRatio_flavorBlindMatrix_pairing`). The kernels act on
+  the densities; the right-hand side involves the reference densities at all momentum fractions
+  `y ≥ x`, not the ratios alone.
 * **The weak scale derivative.** On an open set of log scales where the reference density does not
   vanish, the same expressions are the weak derivative of `log Q² ↦ R_i^A(x, Q²)`, in the sense of
   `TauCeti.HasWeakLineDerivOn` (`hasWeakLineDerivOn_modificationRatio`,
   `hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon`,
-  `hasWeakLineDerivOn_modificationRatio_loKernelMatrix`). Beyond the hypotheses of the corresponding
-  pointwise theorem, the only one is that the expression is locally integrable in `log Q²`, which is
-  part of being a weak derivative.
+  `hasWeakLineDerivOn_modificationRatio_flavorBlindMatrix_pairing`). Beyond the hypotheses of the
+  corresponding pointwise theorem, the only one is that the expression is locally integrable in
+  `log Q²`, which is part of being a weak derivative.
 * **A common constant ratio is stationary.** Let the kernels also depend only on the values of the
   test function on `(-∞, 1]`. If at one scale `f_j^A(y) = r f_j^N(y)` at every `y ≥ x`, for every
   flavour `j` whose kernel `C_ij` is not zero and for `j = i` at `y = x`, with one constant `r > 0`,
@@ -231,98 +232,112 @@ theorem hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flav
 
 end Equation
 
+section NormalForm
+
+variable [Fintype Flavor] [DecidableEq Flavor] {Pqq Pqg Pgq Pgg : KernelForm} {αs : RunningCoupling}
+  {nuc' : Nucleus} {f : NuclearPdf nuc (Species Flavor)} {g : NuclearPdf nuc' (Species Flavor)}
+
+/-- **The scale derivative of the modification ratio for kernels in normal form.** Let the densities
+of two nuclei evolve with the flavour-blind matrix `C` of the same four kernels in normal form and
+the same coupling. At every momentum fraction `x ∈ (0, A]` and scale at which the reference density
+`g_i` does not vanish and the integrals in the convolution converge for both families,
+
+`∂R_i(x, Q²) / ∂ log Q² = (αs(Q²) / 2π) (∑_j ⟨C_ij, z ↦ (f_j - g_j)(x / z, Q²) / z⟩`
+`  - (R_i(x, Q²) - 1) ∑_j ⟨C_ij, z ↦ g_j(x / z, Q²) / z⟩) / g_i(x, Q²)`.
+
+Convergence is asked channel by channel in row `i`: of the integral of the regular part of each
+kernel, and of that of the plus distribution `[1 / (1 - z)]₊` in the channels that have a plus part.
+The leading-order kernels are the case `loKernelMatrix_def`, and the free nucleon as reference is
+`g = ofFreeNucleon Nucleus.proton fN hfN`. -/
+theorem hasDerivAt_modificationRatio_flavorBlindMatrix_pairing
+    (hf : IsDGLAPGeneratorLogScaleEquation
+      (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs f.perNucleus)
+    (hg : IsDGLAPGeneratorLogScaleEquation
+      (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs g.perNucleus)
+    (i : Species Flavor) {x τ : ℝ} (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber)
+    (hfi : ∀ j, IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular i j z *
+        (f.perNucleon j (x / z) (Real.exp τ) / z)) volume 0 1)
+    (hgi : ∀ j, IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular i j z *
+        (g.perNucleon j (x / z) (Real.exp τ) / z)) volume 0 1)
+    (hplus : ∀ j,
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff i j = 0 ∨
+        IntervalIntegrable (fun z => (1 - z)⁻¹ *
+            (f.perNucleon j (x / z) (Real.exp τ) / z - f.perNucleon j x (Real.exp τ))) volume 0 1 ∧
+          IntervalIntegrable (fun z => (1 - z)⁻¹ *
+            (g.perNucleon j (x / z) (Real.exp τ) / z - g.perNucleon j x (Real.exp τ))) volume 0 1)
+    (h0 : g.perNucleon i x (Real.exp τ) ≠ 0) :
+    HasDerivAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s))
+      (αs (Real.exp τ) / (2 * Real.pi) *
+        (((∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+            (f.perNucleon j (x / z) (Real.exp τ) - g.perNucleon j (x / z) (Real.exp τ)) / z) -
+          (f.modificationRatio g.perNucleon i x (Real.exp τ) - 1) *
+            ∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+              g.perNucleon j (x / z) (Real.exp τ) / z) / g.perNucleon i x (Real.exp τ))) τ := by
+  have hsub (j : Species Flavor) :
+      (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+          (f.perNucleon j (x / z) (Real.exp τ) - g.perNucleon j (x / z) (Real.exp τ)) / z) =
+        (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+            f.perNucleon j (x / z) (Real.exp τ) / z) -
+          flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+            g.perNucleon j (x / z) (Real.exp τ) / z := by
+    simp only [sub_div]
+    exact flavorBlindMatrix_pairing_apply_sub i j (hfi j) (hgi j)
+      (by simpa only [div_one] using hplus j)
+  convert hasDerivAt_modificationRatio (fun i j a _ =>
+    flavorBlindMatrix_pairing_apply_smul Pqq Pqg Pgq Pgg i j a) hf hg i hx h0 using 1
+  simp only [hsub, Finset.sum_sub_distrib]
+  ring
+
+/-- **The weak scale derivative of the modification ratio for kernels in normal form.** Let the
+densities of two nuclei evolve as in `hasDerivAt_modificationRatio_flavorBlindMatrix_pairing`, and
+let `Ω` be an open set of log scales on which the reference density `g_i(x, ·)` does not vanish and
+the integrals in the convolution converge at `x` as in that theorem. If the expression of that
+theorem is locally integrable on `Ω`, it is the weak derivative of
+`log Q² ↦ f_i(x, Q²) / g_i(x, Q²)` on `Ω`. -/
+theorem hasWeakLineDerivOn_modificationRatio_flavorBlindMatrix_pairing
+    (hf : IsDGLAPGeneratorLogScaleEquation
+      (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs f.perNucleus)
+    (hg : IsDGLAPGeneratorLogScaleEquation
+      (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs g.perNucleus)
+    (i : Species Flavor) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber) {Ω : Opens ℝ}
+    (hfi : ∀ τ ∈ Ω, ∀ j, IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular i j z *
+        (f.perNucleon j (x / z) (Real.exp τ) / z)) volume 0 1)
+    (hgi : ∀ τ ∈ Ω, ∀ j, IntervalIntegrable (fun z =>
+      flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular i j z *
+        (g.perNucleon j (x / z) (Real.exp τ) / z)) volume 0 1)
+    (hplus : ∀ τ ∈ Ω, ∀ j,
+      flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff i j = 0 ∨
+        IntervalIntegrable (fun z => (1 - z)⁻¹ *
+            (f.perNucleon j (x / z) (Real.exp τ) / z - f.perNucleon j x (Real.exp τ))) volume 0 1 ∧
+          IntervalIntegrable (fun z => (1 - z)⁻¹ *
+            (g.perNucleon j (x / z) (Real.exp τ) / z - g.perNucleon j x (Real.exp τ))) volume 0 1)
+    (h0 : ∀ τ ∈ Ω, g.perNucleon i x (Real.exp τ) ≠ 0)
+    (hR : LocallyIntegrableOn (fun τ => αs (Real.exp τ) / (2 * Real.pi) *
+        (((∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+            (f.perNucleon j (x / z) (Real.exp τ) - g.perNucleon j (x / z) (Real.exp τ)) / z) -
+          (f.modificationRatio g.perNucleon i x (Real.exp τ) - 1) *
+            ∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+              g.perNucleon j (x / z) (Real.exp τ) / z) / g.perNucleon i x (Real.exp τ))) Ω) :
+    HasWeakLineDerivOn volume Ω (fun τ => f.modificationRatio g.perNucleon i x (Real.exp τ))
+      (fun τ => αs (Real.exp τ) / (2 * Real.pi) *
+        (((∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+            (f.perNucleon j (x / z) (Real.exp τ) - g.perNucleon j (x / z) (Real.exp τ)) / z) -
+          (f.modificationRatio g.perNucleon i x (Real.exp τ) - 1) *
+            ∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
+              g.perNucleon j (x / z) (Real.exp τ) / z) / g.perNucleon i x (Real.exp τ))) 1 :=
+  hasWeakLineDerivOn_of_hasDerivAt hR fun τ hτ =>
+    hasDerivAt_modificationRatio_flavorBlindMatrix_pairing hf hg i hx (hfi τ hτ) (hgi τ hτ)
+      (hplus τ hτ) (h0 τ hτ)
+
+end NormalForm
+
 section LeadingOrder
 
 variable [Fintype Flavor] [DecidableEq Flavor] {c : QFT.QCD.ColorFactors} {αs : RunningCoupling}
   {fN : Pdf (Species Flavor)}
-
-/-- **The scale derivative of the modification ratio at leading order.** If the densities of a
-nucleus and of the free nucleon evolve with the leading-order kernels and the same coupling, the
-derivative of `R_i^A` is that of `hasDerivAt_modificationRatio_of_sub_ofFreeNucleon`, wherever
-`f_i^N(x, Q²) ≠ 0` and the integrals in the convolution converge for both families, at that momentum
-fraction and scale. Convergence is asked channel by channel in row `i`: of the integral of the
-regular part of each kernel, and of that of the plus distribution `[1 / (1 - z)]₊` in the channels
-that have a plus part. -/
-theorem hasDerivAt_modificationRatio_loKernelMatrix {f : NuclearPdf nuc (Species Flavor)}
-    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f.perNucleus)
-    (hN : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs fN) (i : Species Flavor) {x τ : ℝ}
-    (hfi : ∀ j, IntervalIntegrable (fun z =>
-      flavorBlindMatrix (pqq c).regular (pqg c).regular (pgq c).regular (pgg c).regular i j z *
-        (f.perNucleon j (x / z) (Real.exp τ) / z)) volume 0 1)
-    (hNi : ∀ j, IntervalIntegrable (fun z =>
-      flavorBlindMatrix (pqq c).regular (pqg c).regular (pgq c).regular (pgg c).regular i j z *
-        (fN j (x / z) (Real.exp τ) / z)) volume 0 1)
-    (hplus : ∀ j, flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
-        (pgg c).plusCoeff i j = 0 ∨
-      IntervalIntegrable (fun z => (1 - z)⁻¹ *
-          (f.perNucleon j (x / z) (Real.exp τ) / z - f.perNucleon j x (Real.exp τ))) volume 0 1 ∧
-        IntervalIntegrable (fun z => (1 - z)⁻¹ *
-          (fN j (x / z) (Real.exp τ) / z - fN j x (Real.exp τ))) volume 0 1)
-    (h0 : fN i x (Real.exp τ) ≠ 0) :
-    HasDerivAt (fun s => f.modificationRatio fN i x (Real.exp s))
-      (αs (Real.exp τ) / (2 * Real.pi) *
-        (((∑ j, loKernelMatrix c i j fun z =>
-            (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) -
-          (f.modificationRatio fN i x (Real.exp τ) - 1) *
-            ∑ j, loKernelMatrix c i j fun z => fN j (x / z) (Real.exp τ) / z) /
-          fN i x (Real.exp τ))) τ := by
-  have hx : x ∈ Ioc (0 : ℝ) 1 := not_imp_comm.1 (hfN i x _) h0
-  have hsub (j : Species Flavor) : (loKernelMatrix c i j fun z =>
-        (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) =
-      (loKernelMatrix c i j fun z => f.perNucleon j (x / z) (Real.exp τ) / z) -
-        loKernelMatrix c i j fun z => fN j (x / z) (Real.exp τ) / z := by
-    simp only [sub_div, loKernelMatrix_def]
-    exact flavorBlindMatrix_pairing_apply_sub i j (hfi j) (hNi j)
-      (by simpa only [div_one] using hplus j)
-  have key := hasDerivAt_modificationRatio (g := ofFreeNucleon Nucleus.proton fN hfN)
-    (fun i j a _ => loKernelMatrix_apply_smul c i j a) hf
-    (by rwa [perNucleus_ofFreeNucleon_proton]) i ⟨hx.1, hx.2.trans nuc.one_le_cast_massNumber⟩
-    (by rwa [ofFreeNucleon_perNucleon])
-  simp only [ofFreeNucleon_perNucleon] at key
-  convert key using 1
-  simp only [hsub, Finset.sum_sub_distrib]
-  ring
-
-/-- **The weak scale derivative of the modification ratio at leading order.** Let the densities of a
-nucleus and of the free nucleon evolve with the leading-order kernels and the same coupling, and let
-`Ω` be an open set of log scales on which `f_i^N(x, ·)` does not vanish and the integrals in the
-convolution converge at `x` for both families, as in `hasDerivAt_modificationRatio_loKernelMatrix`.
-If the expression of that theorem is locally integrable on `Ω`, it is the weak derivative of
-`log Q² ↦ R_i^A(x, Q²)` on `Ω`. -/
-theorem hasWeakLineDerivOn_modificationRatio_loKernelMatrix {f : NuclearPdf nuc (Species Flavor)}
-    (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f.perNucleus)
-    (hN : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs fN) (i : Species Flavor) {x : ℝ}
-    {Ω : Opens ℝ}
-    (hfi : ∀ τ ∈ Ω, ∀ j, IntervalIntegrable (fun z =>
-      flavorBlindMatrix (pqq c).regular (pqg c).regular (pgq c).regular (pgg c).regular i j z *
-        (f.perNucleon j (x / z) (Real.exp τ) / z)) volume 0 1)
-    (hNi : ∀ τ ∈ Ω, ∀ j, IntervalIntegrable (fun z =>
-      flavorBlindMatrix (pqq c).regular (pqg c).regular (pgq c).regular (pgg c).regular i j z *
-        (fN j (x / z) (Real.exp τ) / z)) volume 0 1)
-    (hplus : ∀ τ ∈ Ω, ∀ j, flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff
-        (pgg c).plusCoeff i j = 0 ∨
-      IntervalIntegrable (fun z => (1 - z)⁻¹ *
-          (f.perNucleon j (x / z) (Real.exp τ) / z - f.perNucleon j x (Real.exp τ))) volume 0 1 ∧
-        IntervalIntegrable (fun z => (1 - z)⁻¹ *
-          (fN j (x / z) (Real.exp τ) / z - fN j x (Real.exp τ))) volume 0 1)
-    (h0 : ∀ τ ∈ Ω, fN i x (Real.exp τ) ≠ 0)
-    (hR : LocallyIntegrableOn (fun τ => αs (Real.exp τ) / (2 * Real.pi) *
-        (((∑ j, loKernelMatrix c i j fun z =>
-            (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) -
-          (f.modificationRatio fN i x (Real.exp τ) - 1) *
-            ∑ j, loKernelMatrix c i j fun z => fN j (x / z) (Real.exp τ) / z) /
-          fN i x (Real.exp τ))) Ω) :
-    HasWeakLineDerivOn volume Ω (fun τ => f.modificationRatio fN i x (Real.exp τ))
-      (fun τ => αs (Real.exp τ) / (2 * Real.pi) *
-        (((∑ j, loKernelMatrix c i j fun z =>
-            (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) -
-          (f.modificationRatio fN i x (Real.exp τ) - 1) *
-            ∑ j, loKernelMatrix c i j fun z => fN j (x / z) (Real.exp τ) / z) /
-          fN i x (Real.exp τ))) 1 :=
-  hasWeakLineDerivOn_of_hasDerivAt hR fun τ hτ => hasDerivAt_modificationRatio_loKernelMatrix hfN
-    hf hN i (hfi τ hτ) (hNi τ hτ) (hplus τ hτ) (h0 τ hτ)
 
 /-- **The modification ratio of unmodified nucleons does not evolve like a density.** Let `f^N`
 solve the leading-order evolution equation, and let the density of one quark and the gluon density
