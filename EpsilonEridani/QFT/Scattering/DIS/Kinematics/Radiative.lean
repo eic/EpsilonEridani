@@ -67,9 +67,9 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   of a photon with `p·ℓ = (1 - z) p·k`, collinear or not, a reconstruction that closes
   `x_r = Q²_r / (2 (p·k) y_r)` with the nominal beam momentum `k` and returns the true `Q²` and `y`
   returns `x_r = z x`, so for `z ≠ 1` and `x ≠ 0` no such reconstruction is exact in all of `x`,
-  `Q²` and `y`. For the Sigma method, which is exact in `(x, y)` after collinear emission, the
+  `Q²` and `y`. For the Sigma method, whose `y` is exact after any initial-state emission, the
   `(x, Q²)` shift therefore does not vanish
-  (`RadiativeEvent.shiftXQ2_sigmaMethod_ne_zero_of_collinear_initialState`).
+  (`RadiativeEvent.shiftXQ2_sigmaMethod_ne_zero_initialState`).
 * `RadiativeEvent.electronMethod_x_of_collinear_initialState`,
   `RadiativeEvent.electronMethod_x_ne_trueInvariants_x_of_collinear_initialState`: after collinear
   initial-state emission of energy fraction `1 - z` the electron method returns
@@ -739,22 +739,21 @@ theorem shiftXQ2_ne_zero_or_shiftXY_ne_zero_initialState
     rw [hrx] at hzx
     exact hz1 (mul_right_cancel₀ hx (by rw [one_mul, ← hzx])).symm
 
-/-- After exactly collinear initial-state emission of the fraction `1 - z ≠ 0` of the lepton
-momentum, for massless leptons (`k² = k'² = 0`), the `(x, Q²)` shift of the Sigma method does not
-vanish for a nonvanishing true Bjorken variable, although its `(x, y)` shift does where `p·k ≠ 0`
+/-- After initial-state emission with `p·ℓ = (1 - z) p·k` and `z ≠ 1`, the `(x, Q²)` shift of the
+Sigma method does not vanish for a nonvanishing true Bjorken variable: its inelasticity is exact
+after any initial-state emission (`sigmaMethod_y_eq_trueInvariants_y_initialState`), so an exact
+`x` and `Q²` would make it exact in all three invariants. This covers exactly collinear emission
+`ℓ = (1 - z) k`, after which its `(x, y)` shift does vanish for massless leptons
 (`shiftXY_sigmaMethod_eq_zero_of_collinear_initialState`). -/
-theorem shiftXQ2_sigmaMethod_ne_zero_of_collinear_initialState (hk : g e.k e.k = 0)
-    (hk' : g e.kPrime e.kPrime = 0) (hcol : e.photon = (1 - z) • e.k) (hz1 : z ≠ 1)
+theorem shiftXQ2_sigmaMethod_ne_zero_initialState
+    (hfrac : g e.p e.photon = (1 - z) * g e.p e.k) (hz1 : z ≠ 1)
     (hx : (e.trueInvariants g .initialState).x ≠ 0) :
-    (sigmaMethod g e.k e.p e.kPrime e.pX).shiftXQ2 (e.trueInvariants g .initialState) ≠ 0 := by
-  have hr := sigmaMethod_x_eq_Q2_div g e.k e.p e.kPrime e.pX
-  rcases eq_or_ne (g e.p e.k) 0 with hpk | hpk
-  · -- Here the Sigma method returns `x_Σ = 0`, which is not the true `x`.
-    rw [hpk, mul_zero, zero_mul, div_zero] at hr
-    exact fun h => hx ((ReconstructedInvariants.shiftXQ2_eq_zero_iff.1 h).1.symm.trans hr)
-  · exact (shiftXQ2_ne_zero_or_shiftXY_ne_zero_initialState g hr
-      (by rw [hcol, map_smul, smul_eq_mul]) hz1 hx).resolve_right
-      (not_not.2 (shiftXY_sigmaMethod_eq_zero_of_collinear_initialState g hk hk' hcol hpk))
+    (sigmaMethod g e.k e.p e.kPrime e.pX).shiftXQ2 (e.trueInvariants g .initialState) ≠ 0 :=
+  fun h => (shiftXQ2_ne_zero_or_shiftXY_ne_zero_initialState g
+    (sigmaMethod_x_eq_Q2_div g e.k e.p e.kPrime e.pX) hfrac hz1 hx).elim (· h)
+    (· (ReconstructedInvariants.shiftXY_eq_zero_iff.2
+      ⟨(ReconstructedInvariants.shiftXQ2_eq_zero_iff.1 h).1,
+        sigmaMethod_y_eq_trueInvariants_y_initialState g⟩))
 
 end InitialState
 
