@@ -184,15 +184,15 @@ theorem erblKernel_mul_sub_erblKernel_mul_eq (g : ℝ → ℝ) (hu : u ∈ Icc (
 `u (1 - u)` times `∫₀¹ V₀(v, u) (g(v) - g(u)) dv`, by detailed balance. -/
 theorem plusConvolveAt_erblKernel_mul_mul_one_sub (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
     plusConvolveAt erblKernel (fun v => v * (1 - v) * g v) u =
-      u * (1 - u) * ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (g v - g u) := by
-  rw [plusConvolveAt_def, setIntegral_congr_fun measurableSet_Icc fun v hv =>
+      u * (1 - u) * plusTranspose (volume.restrict (Icc 0 1)) erblKernel g u := by
+  rw [plusConvolveAt_def, plusTranspose_def, setIntegral_congr_fun measurableSet_Icc fun v hv =>
     erblKernel_mul_sub_erblKernel_mul_eq g hu hv, integral_const_mul]
 
 /-- On the unit interval, the ERBL operator applied to `v (1 - v) g(v)` is `C_F u (1 - u)` times
 `∫₀¹ V₀(v, u) (g(v) - g(u)) dv`, by detailed balance. -/
 theorem erbl_mul_mul_one_sub (c : ColorFactors) (g : ℝ → ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * g v) u =
-      c.cF * (u * (1 - u) * ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (g v - g u)) := by
+      c.cF * (u * (1 - u) * plusTranspose (volume.restrict (Icc 0 1)) erblKernel g u) := by
   rw [erbl_def, plusConvolveAt_erblKernel_mul_mul_one_sub g hu]
 
 /-! ### Reflection -/

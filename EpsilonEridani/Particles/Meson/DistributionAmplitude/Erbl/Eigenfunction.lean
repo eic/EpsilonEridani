@@ -68,7 +68,7 @@ The proof has three steps.
 
 ## Main statements
 
-* `setIntegral_erblKernel_mul_sub_eq_eval`, `erbl_mul_mul_one_sub_eval`: the ERBL operator on
+* `plusTranspose_erblKernel_eval`, `erbl_mul_mul_one_sub_eval`: the ERBL operator on
   `v (1 - v) p(v)` is `C_F u (1 - u) (erblPolynomial p)(u)`.
 * `natDegree_erblPolynomial_le`, `coeff_erblPolynomial_of_natDegree_le`: `erblPolynomial` is
   triangular in the monomial basis, with diagonal `3/2 - 2 S₁(n + 1) + 1 / ((n + 1) (n + 2))`.
@@ -234,7 +234,7 @@ private theorem upper (p : ℝ[X]) (hu : u ≤ 1) :
 /-- The **ERBL operator on weighted polynomials**: the linear map `p ↦ q` of real polynomials for
 which the leading-order ERBL operator sends `v (1 - v) p(v)` to `C_F u (1 - u) q(u)` on the unit
 interval (`erbl_mul_mul_one_sub_eval`). It is assembled from the region `v < u` of the integral and
-its reflection under `u ↦ 1 - u`, and is characterised by `setIntegral_erblKernel_mul_sub_eq_eval`.
+its reflection under `u ↦ 1 - u`, and is characterised by `plusTranspose_erblKernel_eval`.
 -/
 def erblPolynomial : ℝ[X] →ₗ[ℝ] ℝ[X] :=
   erblLower + (aeval (1 - X : ℝ[X])).toLinearMap ∘ₗ erblLower ∘ₗ (aeval (1 - X : ℝ[X])).toLinearMap
@@ -245,11 +245,13 @@ private theorem erblPolynomial_apply (p : ℝ[X]) :
 
 /-- For a polynomial `p` and `u ∈ [0, 1]`,
 `∫₀¹ V₀(v, u) (p(v) - p(u)) dv = (erblPolynomial p)(u)`. -/
-theorem setIntegral_erblKernel_mul_sub_eq_eval (p : ℝ[X]) (hu : u ∈ Icc (0 : ℝ) 1) :
-    ∫ v in Icc (0 : ℝ) 1, erblKernel v u * (p.eval v - p.eval u) = (erblPolynomial p).eval u := by
+theorem plusTranspose_erblKernel_eval (p : ℝ[X]) (hu : u ∈ Icc (0 : ℝ) 1) :
+    plusTranspose (volume.restrict (Icc 0 1)) erblKernel (p.eval ·) u =
+      (erblPolynomial p).eval u := by
   obtain ⟨hl, hl'⟩ := lower p hu.1
   obtain ⟨hr, hr'⟩ := upper p hu.2
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+  rw [plusTranspose_def, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le zero_le_one,
     ← intervalIntegral.integral_add_adjacent_intervals hl hr, hl', hr', erblPolynomial_apply,
     eval_add, eval_comp]
   simp
@@ -259,7 +261,7 @@ theorem setIntegral_erblKernel_mul_sub_eq_eval (p : ℝ[X]) (hu : u ∈ Icc (0 :
 theorem erbl_mul_mul_one_sub_eval (c : ColorFactors) (p : ℝ[X]) (hu : u ∈ Icc (0 : ℝ) 1) :
     erbl c (fun v => v * (1 - v) * p.eval v) u =
       c.cF * (u * (1 - u) * (erblPolynomial p).eval u) := by
-  rw [erbl_mul_mul_one_sub c _ hu, setIntegral_erblKernel_mul_sub_eq_eval p hu]
+  rw [erbl_mul_mul_one_sub c _ hu, plusTranspose_erblKernel_eval p hu]
 
 /-! ### Degree and diagonal coefficient -/
 
@@ -411,7 +413,7 @@ theorem setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel (q : ℝ[X]) {φ : �
     · filter_upwards [hfst, hsnd] with z h₁ h₂ using hC z.1 h₁ z.2 h₂
   rw [setIntegral_Icc_mul_plusConvolveAt hF hR]
   refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
-  simp only [setIntegral_erblKernel_mul_sub_eq_eval q hu]
+  simp only [plusTranspose_erblKernel_eval q hu]
 
 /-- **Symmetry.** `erblPolynomial` is symmetric for the pairing
 `∫₀¹ p(u) q(u) u (1 - u) du` of `gegenbauerThreeHalvesUnitIntervalMeasure`; this is the symmetry
@@ -428,7 +430,7 @@ theorem integral_eval_mul_eval_erblPolynomial_comm (p q : ℝ[X]) :
         q.eval u * plusConvolveAt erblKernel (fun v => v * (1 - v) * p.eval v) u := by
         refine setIntegral_congr_fun measurableSet_Icc fun u hu => ?_
         simp only [plusConvolveAt_erblKernel_mul_mul_one_sub _ hu,
-          setIntegral_erblKernel_mul_sub_eq_eval p hu]
+          plusTranspose_erblKernel_eval p hu]
         ring
     _ = _ := h
     _ = _ := by simp_rw [mul_assoc]

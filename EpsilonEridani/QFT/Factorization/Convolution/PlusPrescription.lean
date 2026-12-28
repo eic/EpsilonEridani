@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Basic
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The plus-prescription convolution of a two-variable kernel
@@ -66,7 +67,10 @@ map `K ↦ plusConvolveAt K f x` on kernels.
   `∫₀¹ q(x) ([K]₊ ⊗ f)(x) dx = ∫₀¹ f(x) ∫₀¹ K(z, x) (q(z) - q(x)) dz dx`.
 * `plusTranspose_const`: the transpose annihilates constants.
 * `plusTranspose_add`, `plusTranspose_sub`, `plusTranspose_smul`, `plusTranspose_neg`: linearity of
-  the transpose in the test function.
+  the transpose in the test function; the same names with the suffix `_kernel` give linearity in the
+  kernel.
+* `integrableOn_mul_sub_of_holderOnWith`: the integrand of the transpose is integrable for a kernel
+  bounded by `B / |z - x|` and a Hölder continuous test function.
 
 ## References
 
@@ -233,41 +237,13 @@ theorem setIntegral_Icc_plusConvolveAt_eq_zero
       _ = -∫ p, g p ∂μ.prod μ := integral_neg g
   linarith
 
-/-- **The transpose of the plus-prescription convolution.** For a test function `q`,
-`∫₀¹ q(x) ([K]₊ ⊗ f)(x) dx = ∫₀¹ f(x) ∫₀¹ K(z, x) (q(z) - q(x)) dz dx`, when the integrands of both
-sides are integrable on the unit square. -/
-theorem setIntegral_Icc_mul_plusConvolveAt {q : ℝ → ℝ}
-    (hf : Integrable (fun p : ℝ × ℝ => q p.1 * (K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1))
-      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))))
-    (hq : Integrable (fun p : ℝ × ℝ => f p.1 * (K p.2 p.1 * (q p.2 - q p.1)))
-      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
-    ∫ x in Icc (0 : ℝ) 1, q x * plusConvolveAt K f x =
-      ∫ x in Icc (0 : ℝ) 1, f x * ∫ z in Icc (0 : ℝ) 1, K z x * (q z - q x) := by
-  -- The difference of the two integrands is the plus-prescription integrand of the kernel
-  -- `q(x) K(x, z)`, whose integral vanishes.
-  let L : Kernel := fun x z => q x * K x z
-  have hL : ∀ p : ℝ × ℝ, L p.1 p.2 * f p.2 - L p.2 p.1 * f p.1 =
-      q p.1 * (K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1) -
-        f p.1 * (K p.2 p.1 * (q p.2 - q p.1)) := fun p => by
-    simp only [L]
-    ring
-  have hLint : Integrable (fun p : ℝ × ℝ => L p.1 p.2 * f p.2 - L p.2 p.1 * f p.1)
-      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))) :=
-    (hf.sub hq).congr (ae_of_all _ fun p => (hL p).symm)
-  have h0 := setIntegral_Icc_plusConvolveAt_eq_zero hLint
-  simp_rw [plusConvolveAt_def] at h0 ⊢
-  rw [integral_integral hLint] at h0
-  simp_rw [hL] at h0
-  rw [integral_sub hf hq, sub_eq_zero, integral_prod _ hf, integral_prod _ hq] at h0
-  simpa only [integral_const_mul] using h0
-
-/-! ### The transpose for an arbitrary measure -/
+/-! ### The transpose -/
 
 /-- The **transpose of the plus prescription** of a two-variable kernel `K` with respect to a
 measure `μ`, `q ↦ ∫ K(z, x) (q(z) - q(x)) dμ(z)`, acting on a test function `q`. The subtraction
-removes the singularity of `K` on the diagonal when `q` is regular enough. For Lebesgue measure on
-the unit interval it is the transpose of `plusConvolveAt K`
-(`setIntegral_Icc_mul_plusConvolveAt`). -/
+removes the singularity of `K` on the diagonal when `q` is regular enough
+(`integrableOn_mul_sub_of_holderOnWith`). For Lebesgue measure on the unit interval it is the
+transpose of `plusConvolveAt K` (`setIntegral_Icc_mul_plusConvolveAt`). -/
 def plusTranspose (μ : Measure ℝ) (K : Kernel) (q : ℝ → ℝ) (x : ℝ) : ℝ :=
   ∫ z, K z x * (q z - q x) ∂μ
 
@@ -277,6 +253,15 @@ theorem plusTranspose_def (μ : Measure ℝ) (K : Kernel) (q : ℝ → ℝ) (x :
   (rfl)
 
 variable {μ : Measure ℝ} {q r : ℝ → ℝ}
+
+/-- The transpose at `x` depends only on `K(·, x)` and `q` almost everywhere, and on the value
+`q(x)`. -/
+theorem plusTranspose_congr {K' : Kernel} (hK : (fun z => K z x) =ᵐ[μ] fun z => K' z x)
+    (hq : q =ᵐ[μ] r) (hx : q x = r x) : plusTranspose μ K q x = plusTranspose μ K' r x := by
+  rw [plusTranspose_def, plusTranspose_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hK, hq] with z h₁ h₂
+  rw [h₁, h₂, hx]
 
 /-- The transpose of the plus prescription annihilates constants. -/
 @[simp]
@@ -288,6 +273,12 @@ theorem plusTranspose_const (μ : Measure ℝ) (K : Kernel) (a x : ℝ) :
 @[simp]
 theorem plusTranspose_zero (μ : Measure ℝ) (K : Kernel) (x : ℝ) : plusTranspose μ K 0 x = 0 :=
   plusTranspose_const μ K 0 x
+
+/-- The transpose of the plus prescription of the zero kernel vanishes. -/
+@[simp]
+theorem plusTranspose_zero_kernel (μ : Measure ℝ) (q : ℝ → ℝ) (x : ℝ) :
+    plusTranspose μ 0 q x = 0 := by
+  simp [plusTranspose_def]
 
 /-- Homogeneity of the transpose in the test function. -/
 @[simp]
@@ -313,6 +304,89 @@ theorem plusTranspose_sub (hq : Integrable (fun z => K z x * (q z - q x)) μ)
     (hr : Integrable (fun z => K z x * (r z - r x)) μ) :
     plusTranspose μ K (q - r) x = plusTranspose μ K q x - plusTranspose μ K r x := by
   simp only [plusTranspose_def, ← integral_sub hq hr, Pi.sub_apply, sub_sub_sub_comm, ← mul_sub]
+
+/-- Homogeneity of the transpose in the kernel. -/
+@[simp]
+theorem plusTranspose_smul_kernel (μ : Measure ℝ) (a : ℝ) (K : Kernel) (q : ℝ → ℝ) (x : ℝ) :
+    plusTranspose μ (a • K) q x = a * plusTranspose μ K q x := by
+  simp only [plusTranspose_def, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+
+/-- The transpose commutes with negation of the kernel. -/
+@[simp]
+theorem plusTranspose_neg_kernel (μ : Measure ℝ) (K : Kernel) (q : ℝ → ℝ) (x : ℝ) :
+    plusTranspose μ (-K) q x = -plusTranspose μ K q x := by
+  rw [← neg_one_smul ℝ K, plusTranspose_smul_kernel, neg_one_mul]
+
+/-- Additivity of the transpose in the kernel, when both integrands are integrable. -/
+theorem plusTranspose_add_kernel {K' : Kernel}
+    (hK : Integrable (fun z => K z x * (q z - q x)) μ)
+    (hK' : Integrable (fun z => K' z x * (q z - q x)) μ) :
+    plusTranspose μ (K + K') q x = plusTranspose μ K q x + plusTranspose μ K' q x := by
+  simp only [plusTranspose_def, ← integral_add hK hK', Pi.add_apply, ← add_mul]
+
+/-- Subtractivity of the transpose in the kernel, when both integrands are integrable. -/
+theorem plusTranspose_sub_kernel {K' : Kernel}
+    (hK : Integrable (fun z => K z x * (q z - q x)) μ)
+    (hK' : Integrable (fun z => K' z x * (q z - q x)) μ) :
+    plusTranspose μ (K - K') q x = plusTranspose μ K q x - plusTranspose μ K' q x := by
+  simp only [plusTranspose_def, ← integral_sub hK hK', Pi.sub_apply, ← sub_mul]
+
+/-- **Integrability of the integrand of the transpose.** Let `K(·, x)` be no more singular than
+`B / |z - x|` on a bounded measurable set `s` containing `x`. For `q` that is `(C, ρ)`-Hölder on `s`
+with `0 < ρ`, the integrand `K(z, x) (q(z) - q(x))` is integrable on `s`: the Hölder condition
+reduces the singularity to `|z - x| ^ (ρ - 1)`. -/
+theorem integrableOn_mul_sub_of_holderOnWith {s : Set ℝ} {B : ℝ} {C ρ : NNReal}
+    (hs : Bornology.IsBounded s) (hsm : MeasurableSet s) (hx : x ∈ s)
+    (hK : AEStronglyMeasurable (fun z => K z x) (volume.restrict s))
+    (hB : ∀ᵐ z ∂volume.restrict s, |K z x| * |z - x| ≤ B) (hq : HolderOnWith C ρ q s)
+    (hρ : 0 < ρ) : IntegrableOn (fun z => K z x * (q z - q x)) s := by
+  have hg : IntegrableOn (fun z : ℝ => |z - x| ^ ((ρ : ℝ) - 1)) s := by
+    simpa only [Real.norm_eq_abs, abs_sub_comm x] using
+      TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ) (mu := volume)
+        (by rw [Module.finrank_self, Nat.cast_one]; linarith [NNReal.coe_pos.2 hρ]) hs x
+  refine Integrable.mono' (hg.const_mul (B * C))
+    (hK.mul (((hq.continuousOn hρ).aestronglyMeasurable hsm).sub aestronglyMeasurable_const)) ?_
+  filter_upwards [hB, ae_restrict_mem hsm,
+    ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := volume) x))]
+    with z hBz hz hzx
+  have hzx' : 0 < |z - x| := abs_pos.2 (sub_ne_zero.2 hzx)
+  have hH : |q z - q x| ≤ C * |z - x| ^ (ρ : ℝ) := by
+    simpa only [Real.dist_eq] using hq.dist_le hz hx
+  calc ‖K z x * (q z - q x)‖ = |K z x| * |q z - q x| := by rw [Real.norm_eq_abs, abs_mul]
+    _ ≤ |K z x| * (C * |z - x| ^ (ρ : ℝ)) := by gcongr
+    _ = |K z x| * |z - x| * (C * |z - x| ^ ((ρ : ℝ) - 1)) := by
+        rw [Real.rpow_sub_one hzx'.ne']
+        field_simp
+    _ ≤ B * (C * |z - x| ^ ((ρ : ℝ) - 1)) := by gcongr
+    _ = B * C * |z - x| ^ ((ρ : ℝ) - 1) := by ring
+
+/-- **The transpose of the plus-prescription convolution.** For a test function `q`,
+`∫₀¹ q(x) ([K]₊ ⊗ f)(x) dx = ∫₀¹ f(x) ∫₀¹ K(z, x) (q(z) - q(x)) dz dx`, when the integrands of both
+sides are integrable on the unit square. -/
+theorem setIntegral_Icc_mul_plusConvolveAt
+    (hf : Integrable (fun p : ℝ × ℝ => q p.1 * (K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1))
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))))
+    (hq : Integrable (fun p : ℝ × ℝ => f p.1 * (K p.2 p.1 * (q p.2 - q p.1)))
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    ∫ x in Icc (0 : ℝ) 1, q x * plusConvolveAt K f x =
+      ∫ x in Icc (0 : ℝ) 1, f x * plusTranspose (volume.restrict (Icc 0 1)) K q x := by
+  -- The difference of the two integrands is the plus-prescription integrand of the kernel
+  -- `q(x) K(x, z)`, whose integral vanishes.
+  let L : Kernel := fun x z => q x * K x z
+  have hL : ∀ p : ℝ × ℝ, L p.1 p.2 * f p.2 - L p.2 p.1 * f p.1 =
+      q p.1 * (K p.1 p.2 * f p.2 - K p.2 p.1 * f p.1) -
+        f p.1 * (K p.2 p.1 * (q p.2 - q p.1)) := fun p => by
+    simp only [L]
+    ring
+  have hLint : Integrable (fun p : ℝ × ℝ => L p.1 p.2 * f p.2 - L p.2 p.1 * f p.1)
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1))) :=
+    (hf.sub hq).congr (ae_of_all _ fun p => (hL p).symm)
+  have h0 := setIntegral_Icc_plusConvolveAt_eq_zero hLint
+  simp_rw [plusConvolveAt_def, plusTranspose_def] at h0 ⊢
+  rw [integral_integral hLint] at h0
+  simp_rw [hL] at h0
+  rw [integral_sub hf hq, sub_eq_zero, integral_prod _ hf, integral_prod _ hq] at h0
+  simpa only [integral_const_mul] using h0
 
 end Convolution
 end Factorization

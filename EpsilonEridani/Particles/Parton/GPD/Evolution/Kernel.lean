@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.PlusPrescription
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
-import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The leading-order non-singlet evolution kernel of generalised parton distributions
@@ -295,31 +294,9 @@ theorem integrable_nonSingletKernel_mul_sub {q : ℝ → ℝ} {C r : NNReal} {a 
   -- The integrand vanishes outside `[-a, a]`.
   refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := Icc (-a) a) ?_ fun x hx => by
     rw [nonSingletKernel_eq_zero_of_notMem_Icc hξ hξa hy hx, zero_mul]
-  have hg : IntegrableOn (fun x : ℝ => |x - y| ^ ((r : ℝ) - 1)) (Icc (-a) a) := by
-    simpa only [Real.norm_eq_abs, abs_sub_comm y] using
-      TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ) (mu := volume)
-        (by rw [Module.finrank_self, Nat.cast_one]; linarith [NNReal.coe_pos.2 hr])
-        (Metric.isBounded_Icc (-a) a) y
-  refine Integrable.mono' (hg.const_mul (2 * C))
-    ((measurable_nonSingletKernel_right ξ y).aestronglyMeasurable.mul
-      (((hq.continuousOn hr).aestronglyMeasurable measurableSet_Icc).sub
-        aestronglyMeasurable_const)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
-  rcases eq_or_ne x y with rfl | hxy
-  · simpa using mul_nonneg (mul_nonneg zero_le_two C.coe_nonneg) (Real.rpow_nonneg le_rfl _)
-  have hxy' : 0 < |x - y| := abs_pos.2 (sub_ne_zero.2 hxy)
-  have hH : |q x - q y| ≤ C * |x - y| ^ (r : ℝ) := by
-    simpa only [Real.dist_eq] using hq.dist_le hx (abs_le.1 hy)
-  calc ‖nonSingletKernel ξ x y * (q x - q y)‖
-      = |nonSingletKernel ξ x y| * |q x - q y| := by rw [Real.norm_eq_abs, abs_mul]
-    _ ≤ |nonSingletKernel ξ x y| * (C * |x - y| ^ (r : ℝ)) := by gcongr
-    _ = |nonSingletKernel ξ x y| * |x - y| * (C * |x - y| ^ ((r : ℝ) - 1)) := by
-        rw [Real.rpow_sub_one hxy'.ne']
-        field_simp
-    _ ≤ 2 * (C * |x - y| ^ ((r : ℝ) - 1)) := by
-        gcongr
-        exact abs_nonSingletKernel_mul_abs_sub_le hξ x y
-    _ = 2 * C * |x - y| ^ ((r : ℝ) - 1) := by ring
+  exact integrableOn_mul_sub_of_holderOnWith (Metric.isBounded_Icc _ _) measurableSet_Icc
+    (abs_le.1 hy) (measurable_nonSingletKernel_right ξ y).aestronglyMeasurable
+    (ae_of_all _ fun x => abs_nonSingletKernel_mul_abs_sub_le hξ x y) hq hr
 
 /-! ### The transposed evolution operator -/
 

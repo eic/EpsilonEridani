@@ -60,7 +60,7 @@ namespace EpsilonEridani
 namespace Particles
 namespace Meson
 
-open MeasureTheory Set Polynomial QFT.QCD Parton.GPD
+open MeasureTheory Set Polynomial QFT.QCD QFT.Factorization.Convolution Parton.GPD
 
 variable {ξ u v x y : ℝ}
 
@@ -110,7 +110,7 @@ theorem erbl_comp_two_mul_sub_one_mul (c : ColorFactors) (hξ : 0 < ξ) (H : ℝ
     erbl c (fun v => H ((2 * v - 1) * ξ)) u =
       c.cF * ∫ y in Icc (-ξ) ξ, (nonSingletKernel ξ ((2 * u - 1) * ξ) y * H y -
         nonSingletKernel ξ y ((2 * u - 1) * ξ) * H ((2 * u - 1) * ξ)) := by
-  rw [erbl_eq_integral, setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one (neg_le_self hξ.le),
+  rw [erbl_eq_integral, setIntegral_Icc_eq_smul_setIntegral_comp_add_mul (neg_le_self hξ.le),
     smul_eq_mul, ← integral_const_mul (ξ - -ξ)]
   refine congrArg _ (setIntegral_congr_fun measurableSet_Icc fun v hv => ?_)
   have h : -ξ + v * (ξ - -ξ) = (2 * v - 1) * ξ := by ring
@@ -123,11 +123,11 @@ theorem erbl_comp_two_mul_sub_one_mul (c : ColorFactors) (hξ : 0 < ξ) (H : ℝ
 theorem nonSingletTranspose_two_mul_sub_one_mul (c : ColorFactors) (hξ : 0 < ξ) (q : ℝ → ℝ)
     (hv : v ∈ Icc (0 : ℝ) 1) :
     nonSingletTranspose c ξ q ((2 * v - 1) * ξ) =
-      c.cF * ∫ w in Icc (0 : ℝ) 1,
-        erblKernel w v * (q ((2 * w - 1) * ξ) - q ((2 * v - 1) * ξ)) := by
+      c.cF * plusTranspose (volume.restrict (Icc 0 1)) erblKernel
+        (fun w => q ((2 * w - 1) * ξ)) v := by
   have hy : |(2 * v - 1) * ξ| ≤ ξ := abs_le.2 ⟨by nlinarith [hv.1], by nlinarith [hv.2]⟩
-  rw [nonSingletTranspose_eq_setIntegral c q hξ.le le_rfl hy,
-    setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one (neg_le_self hξ.le), smul_eq_mul,
+  rw [plusTranspose_def, nonSingletTranspose_eq_setIntegral c q hξ.le le_rfl hy,
+    setIntegral_Icc_eq_smul_setIntegral_comp_add_mul (neg_le_self hξ.le), smul_eq_mul,
     ← integral_const_mul (ξ - -ξ)]
   refine congrArg _ (setIntegral_congr_fun measurableSet_Icc fun w hw => ?_)
   have h : -ξ + w * (ξ - -ξ) = (2 * w - 1) * ξ := by ring
@@ -147,7 +147,7 @@ theorem nonSingletTranspose_gegenbauerThreeHalves (c : ColorFactors) (n : ℕ) (
   have hv : v ∈ Icc (0 : ℝ) 1 := by
     obtain ⟨h₁, h₂⟩ := abs_le.1 hy
     constructor <;> nlinarith
-  have h := setIntegral_erblKernel_mul_sub_eq_eval
+  have h := plusTranspose_erblKernel_eval
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hv
   simp only [erblPolynomial_gegenbauerThreeHalves_comp, eval_mul, eval_C, eval_comp, eval_sub,
     eval_X, eval_one] at h

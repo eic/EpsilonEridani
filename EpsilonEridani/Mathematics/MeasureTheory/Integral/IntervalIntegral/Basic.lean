@@ -42,7 +42,7 @@ non-negative on `(a, b]`, the form in which non-negativity enters these integral
 * `intervalIntegral.tendsto_integral_finsetSum_atBot_atTop`: for finitely many functions
   non-negative below `b`, the integral up to `b` of their sum, against a measure without atoms,
   diverges as the lower limit falls as soon as that of one of them does.
-* `MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one`: the substitution
+* `MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_comp_add_mul`: the substitution
   `y = a + v (b - a)` from `[a, b]` to `[0, 1]`.
 * `EpsilonEridani.ae_nonneg_restrict_Ioc`: non-negativity on `(a, b)` gives almost everywhere
   non-negativity on `(a, b]`.
@@ -119,8 +119,10 @@ theorem intervalIntegral.tendsto_integral_finsetSum_atBot_atTop {ι : Type*} {s 
   exact hf0 j hj x (lt_of_le_of_ne hx.2 hxb)
 
 /-- **From a closed interval to the unit interval.** The substitution `y = a + v (b - a)` turns an
-integral over `[a, b]` into `b - a` times an integral over `[0, 1]`. -/
-theorem MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one {E : Type*}
+integral over `[a, b]` into `b - a` times an integral over `[0, 1]`. This is the one-variable form,
+over `ℝ` itself, of `MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one` of TauCeti for
+boxes in `ι → ℝ`. -/
+theorem MeasureTheory.setIntegral_Icc_eq_smul_setIntegral_comp_add_mul {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ} (hab : a ≤ b) (f : ℝ → E) :
     ∫ y in Set.Icc a b, f y = (b - a) • ∫ v in Set.Icc (0 : ℝ) 1, f (a + v * (b - a)) := by
   simp only [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab,
