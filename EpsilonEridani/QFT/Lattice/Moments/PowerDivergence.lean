@@ -20,17 +20,19 @@ units gives a factor `a ^ (dᵢ - d)` for a column of mass dimension `dᵢ` in a
 
 * `tendsto_norm_atTop_of_latticeUnits` proves power divergence when, after rescaling the
   row by `a ^ (d - b)` for some `b < d`, the higher-dimensional terms vanish and the norm
-  of the sum at the lowest dimension `d₀` stays bounded away from zero. When `d₀ < d`,
-  one can take `b = d₀` if the leading sum converges to a nonzero limit and the rescaled
-  higher terms vanish.
+  of the rescaled sum at the lowest dimension `d₀` stays bounded away from zero.
+  `tendsto_norm_atTop_of_latticeUnits_of_tendsto_leading` applies when `d₀ < d`, the
+  dimension-`d₀` sum converges to a nonzero limit, and the higher columns vanish after
+  rescaling the row by `a ^ (d - d₀)`.
 * Under the same hypotheses, `tendsto_norm_atTop_of_latticeUnits_of_tendsto_sub` shows
   that any counterterm giving a finite subtracted limit diverges in norm. If `d₀ < d`,
-  the lowest-dimensional terms converge, and the higher contributions to the row
+  the lowest-dimensional sum converges, and the higher contributions to the row
   vanish after rescaling by `a ^ (d - d₀)`, then
   `tendsto_rpow_smul_of_latticeUnits_of_tendsto_sub` identifies the limit of the rescaled
   counterterm.
 * `tendsto_sub_sum_rpow_smul_of_latticeUnits` gives the finite limit after exact subtraction
-  of all lower-dimensional terms, under convergence conditions on the retained terms.
+  of all lower-dimensional terms, when the dimension-`d` sum converges and the scaled
+  higher columns vanish.
 * `le_of_latticeUnits_of_tendsto` bounds the spin of moments with finite unsubtracted limits
   when the divergence hypotheses hold for every row above the bound.
 
@@ -73,7 +75,7 @@ theorem eq_sum_rpow_smul_of_latticeUnits [AddCommMonoid E] [Module ℝ E]
       rw [smul_smul, ← Real.rpow_add ha, neg_add_eq_sub]
 
 variable {s : Finset ι} {dim : ι → ℝ} {d d₀ : ℝ}
-  {M : ℝ → E} {term : ι → ℝ → E} {limit : ι → E}
+  {M : ℝ → E} {term : ι → ℝ → E} {L : E}
 
 private theorem eventuallyEq_rpow_smul_sum_of_latticeUnits [AddCommMonoid E] [Module ℝ E]
     (hrow : ∀ᶠ a in 𝓝[>] (0 : ℝ), a ^ d • M a = ∑ i ∈ s, a ^ dim i • term i a) :
@@ -87,24 +89,41 @@ private theorem eventuallyEq_rpow_smul_sum_of_latticeUnits [AddCommMonoid E] [Mo
   congr 2
   ring
 
-/-- If every column has mass dimension at least `d₀`, the dimension-`d₀` columns converge,
-and the scaled higher columns vanish, the row scaled by `a ^ (d - d₀)` converges to the
-sum of the dimension-`d₀` limits. -/
+private theorem sum_filter_rpow_smul_eq [AddCommMonoid E] [Module ℝ E] {a b : ℝ} :
+    (∑ i ∈ s.filter (fun i ↦ dim i = d₀), a ^ (dim i - b) • term i a) =
+      a ^ (d₀ - b) • ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a := by
+  rw [Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
+
+private theorem tendsto_sum_higher_rpow_smul [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousAdd E] {b : ℝ}
+    (hdim : ∀ i ∈ s, d₀ ≤ dim i)
+    (hhigh : ∀ i ∈ s, d₀ < dim i →
+      Tendsto (fun a ↦ a ^ (dim i - b) • term i a) (𝓝[>] (0 : ℝ)) (𝓝 0)) :
+    Tendsto (fun a ↦ ∑ i ∈ s.filter (fun i ↦ dim i ≠ d₀), a ^ (dim i - b) • term i a)
+      (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  simpa only [Finset.sum_const_zero] using
+    tendsto_finsetSum (s.filter (fun i ↦ dim i ≠ d₀)) (fun i hi ↦
+      hhigh i (Finset.mem_filter.mp hi).1
+        ((hdim i (Finset.mem_filter.mp hi).1).lt_of_ne (Finset.mem_filter.mp hi).2.symm))
+
+/-- If every column has mass dimension at least `d₀`, the dimension-`d₀` sum converges
+to `L`, and the scaled higher columns vanish, the row scaled by `a ^ (d - d₀)` converges
+to `L`. -/
 theorem tendsto_rpow_smul_of_latticeUnits [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [ContinuousAdd E]
     (hrow : ∀ᶠ a in 𝓝[>] (0 : ℝ), a ^ d • M a = ∑ i ∈ s, a ^ dim i • term i a)
     (hdim : ∀ i ∈ s, d₀ ≤ dim i)
-    (hlead : ∀ i ∈ s, dim i = d₀ → Tendsto (term i) (𝓝[>] (0 : ℝ)) (𝓝 (limit i)))
+    (hlead : Tendsto (fun a ↦ ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a)
+      (𝓝[>] (0 : ℝ)) (𝓝 L))
     (hhigh : ∀ i ∈ s, d₀ < dim i →
       Tendsto (fun a ↦ a ^ (dim i - d₀) • term i a) (𝓝[>] (0 : ℝ)) (𝓝 0)) :
-    Tendsto (fun a ↦ a ^ (d - d₀) • M a) (𝓝[>] (0 : ℝ))
-      (𝓝 (∑ i ∈ s.filter (fun i ↦ dim i = d₀), limit i)) := by
-  rw [Finset.sum_filter]
-  refine (tendsto_finsetSum s fun i hi ↦ ?_).congr'
-    (eventuallyEq_rpow_smul_sum_of_latticeUnits hrow).symm
-  rcases (hdim i hi).eq_or_lt with heq | hlt
-  · simpa [← heq] using hlead i hi heq.symm
-  · simpa [hlt.ne'] using hhigh i hi hlt
+    Tendsto (fun a ↦ a ^ (d - d₀) • M a) (𝓝[>] (0 : ℝ)) (𝓝 L) := by
+  rw [← add_zero L]
+  refine (hlead.add (tendsto_sum_higher_rpow_smul hdim hhigh)).congr' ?_
+  filter_upwards [eventuallyEq_rpow_smul_sum_of_latticeUnits (d₀ := d₀) hrow] with a ha
+  rw [ha, ← Finset.sum_filter_add_sum_filter_not s (fun i ↦ dim i = d₀),
+    sum_filter_rpow_smul_eq, sub_self, Real.rpow_zero, one_smul]
 
 /-- Suppose every column has dimension at least `d₀`. If for some `b < d` the rescaled
 higher columns vanish and the norm of the dimension-`d₀` sum is eventually at least
@@ -120,12 +139,7 @@ theorem tendsto_norm_atTop_of_latticeUnits [NormedAddCommGroup E] [NormedSpace �
       c * a ^ (b - d₀) ≤ ‖∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a‖) :
     Tendsto (fun a ↦ ‖M a‖) (𝓝[>] (0 : ℝ)) atTop := by
   let higher := s.filter (fun i ↦ dim i ≠ d₀)
-  have hhigher : ∀ i ∈ higher, d₀ < dim i := fun i hi ↦
-    (hdim i (Finset.mem_filter.mp hi).1).lt_of_ne (Finset.mem_filter.mp hi).2.symm
-  have hsum : Tendsto (fun a : ℝ ↦ ∑ i ∈ higher, a ^ (dim i - b) • term i a)
-      (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-    simpa only [Finset.sum_const_zero] using tendsto_finsetSum higher (fun i hi ↦
-      hhigh i (Finset.mem_filter.mp hi).1 (hhigher i hi))
+  have hsum := tendsto_sum_higher_rpow_smul hdim hhigh
   have hc' : 0 < c / 2 := div_pos hc (by norm_num)
   have hpow := (tendsto_rpow_neg_nhdsGT_zero (sub_neg.mpr hbd)).const_mul_atTop hc'
   have hsmall := hsum.norm.eventually_lt_const (by simpa only [norm_zero] using hc')
@@ -134,12 +148,8 @@ theorem tendsto_norm_atTop_of_latticeUnits [NormedAddCommGroup E] [NormedSpace �
     hlead, hsmall, self_mem_nhdsWithin (s := Ioi (0 : ℝ))]
     with a hscale hlow hsmall ha
   have haPos : 0 < a := Set.mem_Ioi.mp ha
-  rw [← Finset.sum_filter_add_sum_filter_not s (fun i ↦ dim i = d₀)] at hscale
-  have heq : (∑ i ∈ s.filter (fun i ↦ dim i = d₀), a ^ (dim i - b) • term i a) =
-      a ^ (d₀ - b) • ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a := by
-    rw [Finset.smul_sum]
-    exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
-  rw [heq] at hscale
+  rw [← Finset.sum_filter_add_sum_filter_not s (fun i ↦ dim i = d₀),
+    sum_filter_rpow_smul_eq] at hscale
   have hnorm : c ≤ ‖a ^ (d₀ - b) • ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a‖ := by
     have h := mul_le_mul_of_nonneg_left hlow (Real.rpow_nonneg haPos.le (d₀ - b))
     rw [mul_left_comm, ← Real.rpow_add haPos, sub_add_sub_cancel, sub_self,
@@ -158,20 +168,45 @@ theorem tendsto_norm_atTop_of_latticeUnits [NormedAddCommGroup E] [NormedSpace �
       rw [mul_right_comm, ← Real.rpow_add haPos, sub_add_sub_cancel, sub_self,
         Real.rpow_zero, one_mul]
 
-/-- Suppose every column has dimension at least `d₀`, the dimension-`d₀` columns converge,
+/-- If the sum of the dimension-`d₀` columns converges to a nonzero limit, its norm
+eventually has a positive lower bound. -/
+theorem exists_pos_eventually_le_norm_sum_of_tendsto [NormedAddCommGroup E]
+    (hlead : Tendsto (fun a ↦ ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a)
+      (𝓝[>] (0 : ℝ)) (𝓝 L)) (hne : L ≠ 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ a in 𝓝[>] (0 : ℝ),
+      c ≤ ‖∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a‖ := by
+  have hpos := norm_pos_iff.mpr hne
+  exact ⟨‖L‖ / 2, half_pos hpos, hlead.norm.eventually_const_le (half_lt_self hpos)⟩
+
+/-- If the lowest dimension `d₀` is below the row dimension `d`, the dimension-`d₀` sum
+converges to a nonzero limit, and the scaled higher columns vanish, then the norm of the
+row diverges as `a → 0⁺`. -/
+theorem tendsto_norm_atTop_of_latticeUnits_of_tendsto_leading
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hrow : ∀ᶠ a in 𝓝[>] (0 : ℝ), a ^ d • M a = ∑ i ∈ s, a ^ dim i • term i a)
+    (hdim : ∀ i ∈ s, d₀ ≤ dim i)
+    (hlead : Tendsto (fun a ↦ ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a)
+      (𝓝[>] (0 : ℝ)) (𝓝 L))
+    (hhigh : ∀ i ∈ s, d₀ < dim i →
+      Tendsto (fun a ↦ a ^ (dim i - d₀) • term i a) (𝓝[>] (0 : ℝ)) (𝓝 0))
+    (hlt : d₀ < d) (hne : L ≠ 0) :
+    Tendsto (fun a ↦ ‖M a‖) (𝓝[>] (0 : ℝ)) atTop := by
+  obtain ⟨c, hc, hbound⟩ := exists_pos_eventually_le_norm_sum_of_tendsto hlead hne
+  exact tendsto_norm_atTop_of_latticeUnits hrow hdim hlt hc hhigh (by simpa using hbound)
+
+/-- Suppose every column has dimension at least `d₀`, the dimension-`d₀` sum converges to `L`,
 and the scaled higher columns vanish. If `d₀ < d` and subtracting a counterterm `C` gives a
-finite continuum limit, then `a ^ (d - d₀) • C a` has the same limit as the rescaled row,
-namely the sum of the dimension-`d₀` limits. -/
+finite continuum limit, then `a ^ (d - d₀) • C a` converges to `L`. -/
 theorem tendsto_rpow_smul_of_latticeUnits_of_tendsto_sub [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C : ℝ → E} {m : E}
     (hrow : ∀ᶠ a in 𝓝[>] (0 : ℝ), a ^ d • M a = ∑ i ∈ s, a ^ dim i • term i a)
     (hdim : ∀ i ∈ s, d₀ ≤ dim i)
-    (hlead : ∀ i ∈ s, dim i = d₀ → Tendsto (term i) (𝓝[>] (0 : ℝ)) (𝓝 (limit i)))
+    (hlead : Tendsto (fun a ↦ ∑ i ∈ s.filter (fun i ↦ dim i = d₀), term i a)
+      (𝓝[>] (0 : ℝ)) (𝓝 L))
     (hhigh : ∀ i ∈ s, d₀ < dim i →
       Tendsto (fun a ↦ a ^ (dim i - d₀) • term i a) (𝓝[>] (0 : ℝ)) (𝓝 0))
     (hlt : d₀ < d) (hsub : Tendsto (fun a ↦ M a - C a) (𝓝[>] (0 : ℝ)) (𝓝 m)) :
-    Tendsto (fun a ↦ a ^ (d - d₀) • C a) (𝓝[>] (0 : ℝ))
-      (𝓝 (∑ i ∈ s.filter (fun i ↦ dim i = d₀), limit i)) := by
+    Tendsto (fun a ↦ a ^ (d - d₀) • C a) (𝓝[>] (0 : ℝ)) (𝓝 L) := by
   simpa only [smul_sub, sub_sub_cancel, zero_smul, sub_zero] using
     (tendsto_rpow_smul_of_latticeUnits hrow hdim hlead hhigh).sub
       ((TauCeti.tendsto_rpow_nhdsGT_zero (sub_pos.mpr hlt)).smul hsub)
@@ -194,18 +229,18 @@ theorem tendsto_norm_atTop_of_latticeUnits_of_tendsto_sub [NormedAddCommGroup E]
   simpa only [← sub_eq_add_neg, sub_le_iff_le_add, add_comm] using
     norm_le_insert' (M a) (C a)
 
-/-- If the dimension-`d` columns converge and the rescaled higher columns vanish, subtracting
-the lower-dimensional terms gives the sum of the dimension-`d` limits. The lower-dimensional
+/-- If the dimension-`d` sum converges to `L` and the rescaled higher columns vanish, subtracting
+the lower-dimensional terms gives a row that converges to `L`. The lower-dimensional
 terms enter the subtraction at the original lattice spacing and need no convergence. -/
 theorem tendsto_sub_sum_rpow_smul_of_latticeUnits [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [ContinuousAdd E]
     (hrow : ∀ᶠ a in 𝓝[>] (0 : ℝ), a ^ d • M a = ∑ i ∈ s, a ^ dim i • term i a)
-    (hlead : ∀ i ∈ s, dim i = d → Tendsto (term i) (𝓝[>] (0 : ℝ)) (𝓝 (limit i)))
+    (hlead : Tendsto (fun a ↦ ∑ i ∈ s.filter (fun i ↦ dim i = d), term i a)
+      (𝓝[>] (0 : ℝ)) (𝓝 L))
     (hhigh : ∀ i ∈ s, d < dim i →
       Tendsto (fun a ↦ a ^ (dim i - d) • term i a) (𝓝[>] (0 : ℝ)) (𝓝 0)) :
     Tendsto (fun a ↦ M a - ∑ i ∈ s.filter (fun i ↦ dim i < d),
-      a ^ (dim i - d) • term i a) (𝓝[>] (0 : ℝ))
-      (𝓝 (∑ i ∈ s.filter (fun i ↦ dim i = d), limit i)) := by
+      a ^ (dim i - d) • term i a) (𝓝[>] (0 : ℝ)) (𝓝 L) := by
   let retained := s.filter (fun i ↦ d ≤ dim i)
   have heq : retained.filter (fun i ↦ dim i = d) = s.filter (fun i ↦ dim i = d) := by
     ext i
@@ -220,10 +255,10 @@ theorem tendsto_sub_sum_rpow_smul_of_latticeUnits [AddCommGroup E] [Module ℝ E
     rw [smul_sub, ha, ← hsplit, Finset.smul_sum]
     simp only [smul_smul, ← Real.rpow_add (Set.mem_Ioi.mp haPos), add_sub_cancel,
       add_sub_cancel_left, not_lt, retained]
-  simpa only [sub_self, Real.rpow_zero, one_smul, heq] using
+  simpa only [sub_self, Real.rpow_zero, one_smul] using
     (tendsto_rpow_smul_of_latticeUnits (d₀ := d) hretained
       (fun i hi ↦ (Finset.mem_filter.mp hi).2)
-      (fun i hi ↦ hlead i (Finset.mem_filter.mp hi).1)
+      (by simpa only [heq] using hlead)
       (fun i hi ↦ hhigh i (Finset.mem_filter.mp hi).1))
 
 /-- If a mixing row satisfies the power-divergence hypotheses, it has no finite
