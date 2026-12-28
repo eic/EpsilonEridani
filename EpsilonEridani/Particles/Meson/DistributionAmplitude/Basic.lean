@@ -147,6 +147,12 @@ theorem eq_zero_of_notMem_Icc (hu : u ∉ Icc (0 : ℝ) 1) (Q2 : ℝ) : φ u Q2 
 theorem integrableOn_Icc (Q2 : ℝ) : IntegrableOn (fun u => φ u Q2) (Icc 0 1) :=
   φ.integrableOn_Icc' Q2
 
+/-- The product of a distribution amplitude with a polynomial is integrable on the unit interval
+at every scale. -/
+theorem integrableOn_Icc_eval_mul (q : ℝ[X]) (Q2 : ℝ) :
+    IntegrableOn (fun u => q.eval u * φ u Q2) (Icc 0 1) :=
+  (φ.integrableOn_Icc Q2).continuousOn_mul q.continuous.continuousOn isCompact_Icc
+
 /-- A distribution amplitude has unit integral at every scale. -/
 @[simp]
 theorem setIntegral_Icc_eq_one (Q2 : ℝ) : ∫ u in Icc (0 : ℝ) 1, φ u Q2 = 1 :=
@@ -451,6 +457,14 @@ theorem ofGegenbauerCoeff_apply_of_mem (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) :
     ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
       (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)
 
+/-- The finite Gegenbauer expansion is continuous on the unit interval. -/
+theorem continuousOn_ofGegenbauerCoeff (Q2 : ℝ) :
+    ContinuousOn (fun u => ofGegenbauerCoeff N b u Q2) (Icc (0 : ℝ) 1) :=
+  (by fun_prop : Continuous fun u : ℝ => 6 * u * (1 - u) *
+      ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).continuousOn.congr
+    fun u hu => ofGegenbauerCoeff_apply_of_mem N b hu Q2
+
 /-- **The Gegenbauer coefficients of a finite expansion**: one in degree zero, the prescribed
 `b_n(Q²)` for `1 ≤ n ≤ N`, and zero beyond. -/
 @[simp]
@@ -483,12 +497,8 @@ theorem ae_eq_ofGegenbauerCoeff_iff :
 `u ↦ 1 - u` if and only if every prescribed coefficient of odd degree vanishes. -/
 theorem isReflectionInvariant_ofGegenbauerCoeff_iff :
     (ofGegenbauerCoeff N b).IsReflectionInvariant ↔ ∀ n ≤ N, Odd n → ∀ Q2, b n Q2 = 0 := by
-  have hc (Q2 : ℝ) : ContinuousOn (fun u => ofGegenbauerCoeff N b u Q2) (Icc 0 1) :=
-    (by fun_prop : Continuous fun u : ℝ => 6 * u * (1 - u) *
-      ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
-        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).continuousOn.congr
-      fun u hu => ofGegenbauerCoeff_apply_of_mem N b hu Q2
-  rw [isReflectionInvariant_iff_forall_odd_gegenbauerCoeff_eq_zero _ hc]
+  rw [isReflectionInvariant_iff_forall_odd_gegenbauerCoeff_eq_zero _
+    (continuousOn_ofGegenbauerCoeff N b)]
   refine forall_congr' fun n => ?_
   rcases eq_or_ne n 0 with rfl | hn
   · simp

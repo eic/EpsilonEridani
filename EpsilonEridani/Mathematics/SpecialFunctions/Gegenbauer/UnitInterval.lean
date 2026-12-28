@@ -212,6 +212,38 @@ theorem integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure
   have h : 0 < u * (1 - u) := mul_pos hu.1 (sub_pos.2 hu.2)
   rw [ENNReal.toReal_ofReal h.le, smul_inv_smul₀ h.ne']
 
+/-- The weight `u (1 - u)` is nonzero almost everywhere for
+`gegenbauerThreeHalvesUnitIntervalMeasure`. -/
+theorem ae_mul_one_sub_ne_zero_gegenbauerThreeHalvesUnitIntervalMeasure :
+    ∀ᵐ u ∂gegenbauerThreeHalvesUnitIntervalMeasure, u * (1 - u) ≠ 0 := by
+  rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity, ae_withDensity_iff (by fun_prop)]
+  exact ae_of_all _ fun u hu h => hu (by simp [h])
+
+/-- Multiplying by the weight `u (1 - u)` turns an integral for Lebesgue measure on `[0, 1]`
+into one against `gegenbauerThreeHalvesUnitIntervalMeasure`: the integral of `q` times the weight
+times `f` over the unit interval is the integral of `q f` against the measure. This is the
+counterpart, in the opposite direction, of
+`integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure`. -/
+theorem setIntegral_Icc_mul_mul_one_sub_mul_gegenbauerThreeHalvesUnitIntervalMeasure
+    (q f : ℝ → ℝ) :
+    ∫ u in Set.Icc (0 : ℝ) 1, q u * (u * (1 - u) * f u) =
+      ∫ u, q u * f u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
+  rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
+    ← integral_Icc_eq_integral_Ioc]
+  simp only [smul_eq_mul, mul_left_comm (q _)]
+
+/-- A function integrable for `gegenbauerThreeHalvesUnitIntervalMeasure` remains integrable
+for Lebesgue measure on `[0, 1]` after multiplication by the weight `u (1 - u)`. This is the
+counterpart of `integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff`,
+which divides by the weight instead. -/
+theorem integrable_mul_one_sub_mul_of_integrable_gegenbauerThreeHalvesUnitIntervalMeasure
+    {f : ℝ → ℝ} (hf : Integrable f gegenbauerThreeHalvesUnitIntervalMeasure) :
+    IntegrableOn (fun u => u * (1 - u) * f u) (Set.Icc (0 : ℝ) 1) :=
+  integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1
+    (hf.congr (by
+      filter_upwards [ae_mul_one_sub_ne_zero_gegenbauerThreeHalvesUnitIntervalMeasure] with u hu
+      rw [smul_eq_mul, inv_mul_cancel_left₀ hu]))
+
 /-- Six times `gegenbauerThreeHalvesUnitIntervalMeasure`, the measure `6 u (1 - u) du`, is the
 beta distribution with shape parameters `2` and `2`. -/
 theorem smul_gegenbauerThreeHalvesUnitIntervalMeasure_eq_betaMeasure :

@@ -57,26 +57,30 @@ the one-loop coupling. Beyond leading order the coefficients mix.
 ## Main statements
 
 * `DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivAt`: solutions of the equation at almost
-  every momentum fraction, with an integrable bound, are solutions in weak form.
+  every momentum fraction, with an integrable bound and an integrable plus-prescription integrand,
+  are solutions in weak form.
 * `DistributionAmplitude.isErblSolutionOn_iff_gegenbauerCoeff`: the equation holds if and only if
   each Gegenbauer coefficient solves its own scalar equation.
 * `DistributionAmplitude.IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul`: evolution of the
-  coefficients for any continuous coupling.
+  coefficients between two log scales on which the coupling is continuous.
 * `DistributionAmplitude.IsErblSolutionOn.gegenbauerCoeff_eq_rpow_mul`: the power law in the
-  coupling ratio, for a one-loop coupling.
-* `DistributionAmplitude.IsErblSolutionOn.ae_eq_of_ae_eq`: the amplitude at one scale determines
-  it, almost everywhere, at every other scale.
+  coupling ratio, for a one-loop coupling with `β₀ ≠ 0` and `a(τ₀) ≠ 0`.
+* `DistributionAmplitude.IsErblSolutionOn.ae_eq_of_ae_eq`: two solutions for the same continuous
+  coupling that agree almost everywhere at one scale agree almost everywhere at every other scale
+  connected to it.
 * `DistributionAmplitude.isErblSolutionOn_asymptotic`: the asymptotic amplitude does not evolve.
-* `DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff`: when the integrated coupling
-  diverges at large scales, as it does for an asymptotically free one-loop coupling
+* `DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff`: when `C_F > 0` and the
+  integrated coupling diverges at large scales, as it does for an asymptotically free one-loop
+  coupling
   (`DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution`), the
   coefficients tend to those of the asymptotic amplitude.
-* `DistributionAmplitude.IsErblSolutionOn.ae_eq_mul_erblSemigroup`: where the reduced amplitude is
-  in `L²(u (1 - u) du)`, the solution is the orbit of the evolution semigroup.
+* `DistributionAmplitude.IsErblSolutionOn.ae_eq_mul_erblSemigroup`: where the initial reduced
+  amplitude is in `L²(u (1 - u) du)` and the integrated coupling is nonnegative, the solution is
+  the orbit of the evolution semigroup.
 * `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_exp`,
   `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_rpow`: the solutions with a finite
   Gegenbauer expansion, for any coupling with a primitive and, as powers of the coupling ratio, for
-  a one-loop coupling.
+  a one-loop coupling with `β₀ ≠ 0` and `a(τ₀) ≠ 0`.
 
 ## References
 
@@ -156,7 +160,7 @@ theorem isErblSolutionOn_of_ae_hasDerivAt
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (q.continuous (R := ℝ)).continuousOn (s := Icc (0 : ℝ) 1)
   have hqint (t : ℝ) : IntegrableOn (fun u => q.eval u * φ u (Real.exp t)) (Icc 0 1) :=
-    (φ.integrableOn_Icc _).continuousOn_mul q.continuous.continuousOn isCompact_Icc
+    φ.integrableOn_Icc_eval_mul q (Real.exp t)
   have hmeas : AEStronglyMeasurable (fun u => a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u)
       (volume.restrict (Icc (0 : ℝ) 1)) := by
     simp_rw [erbl_eq_integral]
@@ -236,8 +240,9 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
   · refine ((h _ τ hτ).const_mul _).congr_deriv ?_
     rw [cF_mul_setIntegral_erblPolynomial]
     ring
-  · have hint (p : ℝ[X]) (t : ℝ) : IntegrableOn (fun u => p.eval u * φ u (Real.exp t)) (Icc 0 1) :=
-      (φ.integrableOn_Icc _).continuousOn_mul p.continuous.continuousOn isCompact_Icc
+  · have hint (p : ℝ[X]) (t : ℝ) :
+      IntegrableOn (fun u => p.eval u * φ u (Real.exp t)) (Icc 0 1) :=
+      φ.integrableOn_Icc_eval_mul p (Real.exp t)
     -- both sides are linear in `q`, and the shifted Gegenbauer polynomials span
     have hq : q ∈ Submodule.span ℝ (range (shiftedGegenbauerThreeHalvesSequence ℝ)) := by
       rw [span_range_shiftedGegenbauerThreeHalvesSequence]
@@ -371,24 +376,13 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
   obtain ⟨g, hg_eq⟩ : ∃ g, g = erblSemigroup c hc (integratedCouplingLogScale a τ₀ τ).toNNReal
       (hφ.toLp _) := ⟨_, rfl⟩
   rw [← hg_eq]
-  -- an integral over `[0, 1]` against `u (1 - u) f` is one for the weighted measure
-  have hw (q f : ℝ → ℝ) : ∫ u in Icc (0 : ℝ) 1, q u * (u * (1 - u) * f u) =
-      ∫ u, q u * f u ∂gegenbauerThreeHalvesUnitIntervalMeasure := by
-    rw [integral_gegenbauerThreeHalvesUnitIntervalMeasure_eq_setIntegral,
-      ← integral_Icc_eq_integral_Ioc]
-    simp only [smul_eq_mul, mul_left_comm (q _)]
-  have hg : IntegrableOn (fun u => u * (1 - u) * g u) (Icc 0 1) := by
-    refine integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff.1 ?_
-    have hne : ∀ᵐ u ∂gegenbauerThreeHalvesUnitIntervalMeasure, u * (1 - u) ≠ 0 := by
-      rw [gegenbauerThreeHalvesUnitIntervalMeasure_eq_withDensity, ae_withDensity_iff (by fun_prop)]
-      exact ae_of_all _ fun u hu h => hu (by simp [h])
-    refine ((Lp.memLp g).integrable one_le_two).congr ?_
-    filter_upwards [hne] with u hu
-    rw [smul_eq_mul, inv_mul_cancel_left₀ hu]
+  have hg : IntegrableOn (fun u => u * (1 - u) * g u) (Icc 0 1) :=
+    integrable_mul_one_sub_mul_of_integrable_gegenbauerThreeHalvesUnitIntervalMeasure
+      ((Lp.memLp g).integrable one_le_two)
   refine ae_eq_of_forall_setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_eq
     (φ.integrableOn_Icc _) hg fun n => ?_
-  rw [hw, hg_eq, integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup,
-    Real.coe_toNNReal _ hT]
+  rw [setIntegral_Icc_mul_mul_one_sub_mul_gegenbauerThreeHalvesUnitIntervalMeasure, hg_eq,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup, Real.coe_toNNReal _ hT]
   have hcoeff := h.gegenbauerCoeff_eq_exp_mul hs ha n
   rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
   rw [integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure]
@@ -428,16 +422,8 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hs : IsPreconnected s) (hτ₀ 
     div_pos_of_isOneLoopRGSolution (ha.mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
   -- `-(2 / β₀) log (a / a(τ₀))` is a primitive of `a / (2π)`
   have hT (τ : ℝ) (hτ : τ ∈ s) :
-      HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * Real.pi)) s τ := by
-    have hda : HasDerivWithinAt a (-β₀ * a τ ^ 2 / (4 * Real.pi)) s τ := by
-      refine (((isOneLoopRGSolution_iff.1 ha) τ hτ).const_mul (4 * Real.pi)).congr_deriv ?_
-        |>.congr_of_mem (fun t _ => ?_) hτ
-      · field_simp
-      · field_simp
-    refine (((hda.div_const (a τ₀)).log (hr τ hτ).ne').const_mul (-(2 / β₀))).congr_deriv ?_
-    have := (div_ne_zero_iff.1 (hr τ hτ).ne').1
-    field_simp
-    ring
+      HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * Real.pi)) s τ :=
+    hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution hs hτ₀ hβ ha h₀ hτ
   refine (isErblSolutionOn_ofGegenbauerCoeff_exp hT N b).congr fun τ hτ =>
     ae_restrict_of_forall_mem measurableSet_Icc fun u hu => ?_
   have hpow (n : ℕ) : Real.exp (-erblAnomalousDimension c n *

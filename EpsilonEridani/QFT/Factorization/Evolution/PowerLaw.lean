@@ -156,6 +156,34 @@ theorem div_pos_of_isOneLoopRGSolution
     (div_ne_zero h₀ (by positivity))
   rwa [div_div_div_cancel_right₀ (by positivity)] at h
 
+/-- **The derivative of a one-loop coupling.** If `a / (4π)` solves the one-loop
+renormalisation-group equation on a set of log scales, then the coupling itself has derivative
+`-β₀ a² / (4π)` within the set. -/
+theorem hasDerivWithinAt_of_isOneLoopRGSolution {s : Set ℝ}
+    (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) (hτ : τ ∈ s) :
+    HasDerivWithinAt a (-β₀ * a τ ^ 2 / (4 * π)) s τ := by
+  refine (((isOneLoopRGSolution_iff.1 ha) τ hτ).const_mul (4 * π)).congr_deriv ?_
+    |>.congr_of_mem (fun t _ => ?_) hτ
+  · field_simp
+  · field_simp
+
+/-- **The logarithm of the coupling ratio is a primitive of the coupling.** If `a / (4π)` solves
+the one-loop renormalisation-group equation with `β₀ ≠ 0` on a preconnected set of log scales
+containing `τ₀`, and `a(τ₀) ≠ 0`, then `-(2/β₀) log (a / a(τ₀))` has derivative `a / (2π)`
+within the set. -/
+theorem hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution {s : Set ℝ}
+    (hs : IsPreconnected s) (hτ₀ : τ₀ ∈ s) (hβ : β₀ ≠ 0)
+    (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) (h₀ : a τ₀ ≠ 0) (hτ : τ ∈ s) :
+    HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * π)) s τ := by
+  have hr : 0 < a τ / a τ₀ :=
+    div_pos_of_isOneLoopRGSolution (ha.mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
+  have hda : HasDerivWithinAt a (-β₀ * a τ ^ 2 / (4 * π)) s τ :=
+    hasDerivWithinAt_of_isOneLoopRGSolution ha hτ
+  refine (((hda.div_const (a τ₀)).log hr.ne').const_mul (-(2 / β₀))).congr_deriv ?_
+  have := (div_ne_zero_iff.1 hr.ne').1
+  field_simp
+  ring
+
 /-- **The integrated one-loop coupling diverges at large scales.** If `a / (4π)` solves the one-loop
 renormalisation-group equation with `β₀ > 0` at all log scales above `τ₀`, and `a(τ₀) ≠ 0`, then
 `∫_{τ₀}^{τ} a / (2π) → ∞` as `τ → ∞`: the coupling tends to zero too slowly to be integrable. -/
