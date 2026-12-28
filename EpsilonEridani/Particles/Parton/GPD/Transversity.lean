@@ -100,11 +100,12 @@ private theorem tensorGpdSandwichPair_injective {e : Vector 3} (hm : M ≠ 0)
 
 private theorem range_tensorGpdSandwichPair {e : Vector 3}
     (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness) (he : e ≠ 0)
-    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0)
-    (hew : ⟪e, w⟫ₘ = 0) :
+    (hp : ⟪e, K.p⟫ₘ = 0) (hp' : ⟪e, K.pPrime⟫ₘ = 0) (hn : ⟪e, n̂⟫ₘ = 0) :
     range (tensorGpdSandwichPair K e) =
       range ((vectorGpdSandwich K).prodMap (unscaledAxialGpdSandwich K)) := by
   have hee := (K.minkowskiProduct_self_neg_of_orthogonal_p hm he hp).ne
+  have hew : ⟪e, w⟫ₘ = 0 := by
+    simp [K.deltaOrthN_def, K.delta_def, K.avgMomentum_def, hp, hp']
   -- The evaluations along the transfer and the normal land in the even and odd spaces.
   apply Submodule.eq_of_le_of_finrank_le
   · rintro _ ⟨c, rfl⟩
@@ -156,7 +157,7 @@ theorem mem_range_tensorGpdSandwich_iff {e : Vector 3} (hm : M ≠ 0)
     have hew : ⟪e, w⟫ₘ = 0 := by
       simp [K.deltaOrthN_def, K.delta_def, K.avgMomentum_def, hp, hp']
     have hA : (S₁ * A w * S₂, S₁ * A e * S₂) ∈ range (tensorGpdSandwichPair K e) := by
-      rw [range_tensorGpdSandwichPair K hm ht he hp hp' hn hew]
+      rw [range_tensorGpdSandwichPair K hm ht he hp hp' hn]
       apply mem_range_vectorGpdSandwich_prodMap_unscaledAxialGpdSandwich K hm ht he hp hp' hn
       · simpa only [Commute, SemiconjBy, reflection_apply_of_orthogonal hew] using
           href w K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero
