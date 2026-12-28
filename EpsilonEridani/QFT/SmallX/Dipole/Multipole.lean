@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Fin
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.UnitaryTrace
 public import EpsilonEridani.QFT.SmallX.Dipole.WilsonLine
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # Higher Wilson-line correlators
