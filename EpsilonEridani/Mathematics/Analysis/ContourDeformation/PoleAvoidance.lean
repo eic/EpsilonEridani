@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
-import EpsilonEridani.Mathematics.Analysis.Complex.ImaginaryPart
 import EpsilonEridani.Mathematics.Analysis.Complex.RealDerivExtensions
+import EpsilonEridani.Mathematics.Topology.Separation.BasicExtensions
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Complex.SlitPlane
@@ -225,8 +225,8 @@ theorem exists_isCompact_mem_nhdsWithin_forall_analyticAt_and_im_eq_zero
           0 < (fderiv ℂ (D j) (z, γ x) (0, v x)).re) := by
   have hneBot : NeBot (𝓝[S] z₀) := mem_closure_iff_nhdsWithin_neBot.mp hz₀
   have hreal₀ (j : ι) (hj : m j ≠ 0) (x : X) : (D j (z₀, γ x)).im = 0 :=
-    im_eq_zero_of_eventually_im_eq_zero (h := fun z ↦ D j (z, γ x)) hz₀
-      (hD j hj x).along_fst.continuousAt.im.continuousWithinAt
+    ContinuousWithinAt.eq_const_of_mem_closure_of_eventually (f := fun z ↦ (D j (z, γ x)).im)
+      (hD j hj x).along_fst.continuousAt.im.continuousWithinAt hz₀
       (hreal.mono fun z hz ↦ hz j hj x)
   have hDnear := eventually_analyticAt_and_fderiv_re_pos_of_re_eq_zero_on_contour hγ hv hD
     fun j hj x hre ↦ hpos j hj x (Complex.ext hre (by simpa using hreal₀ j hj x))
