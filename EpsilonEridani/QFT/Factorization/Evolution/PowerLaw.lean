@@ -43,6 +43,8 @@ is the principal one.
   `integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution`: the integrated
   coupling of a one-loop coupling, as a logarithm of the one-loop denominator and of the coupling
   ratio.
+* `tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution`: for `β₀ > 0` the integrated
+  one-loop coupling grows without bound with the scale.
 * `exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution`:
   `exp (T w) = (α_s(τ) / α_s(τ₀)) ^ (-(2/β₀) w)` for every complex `w`;
   `exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution` is the same with real powers, for a
@@ -79,7 +81,7 @@ namespace QFT
 namespace Factorization
 namespace Evolution
 
-open Set Real
+open Filter Set Real Topology
 
 variable {a : ℝ → ℝ} {β₀ τ₀ τ : ℝ}
 
@@ -136,6 +138,13 @@ theorem integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolu
   rw [hr, Real.log_inv]
   ring
 
+/-- A coupling `a` for which `a / (4π)` solves the one-loop renormalisation-group equation on a set
+of log scales is continuous there. -/
+theorem continuousOn_of_isOneLoopRGSolution {s : Set ℝ}
+    (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) : ContinuousOn a s :=
+  ((isOneLoopRGSolution_iff.1 ha).continuousOn.const_mul (4 * π)).congr fun t _ => by
+    field_simp
+
 /-- **The one-loop coupling ratio is positive.** If `a / (4π)` solves the one-loop
 renormalisation-group equation between `τ₀` and `τ` and `a(τ₀) ≠ 0`, the coupling does not change
 sign between the two scales, so the ratio `a(τ) / a(τ₀)` is positive. This is what turns the
@@ -146,6 +155,28 @@ theorem div_pos_of_isOneLoopRGSolution
   have h := ha.div_pos isPreconnected_uIcc left_mem_uIcc right_mem_uIcc
     (div_ne_zero h₀ (by positivity))
   rwa [div_div_div_cancel_right₀ (by positivity)] at h
+
+/-- **The integrated one-loop coupling diverges at large scales.** If `a / (4π)` solves the one-loop
+renormalisation-group equation with `β₀ > 0` at all log scales above `τ₀`, and `a(τ₀) ≠ 0`, then
+`∫_{τ₀}^{τ} a / (2π) → ∞` as `τ → ∞`: the coupling tends to zero too slowly to be integrable. -/
+theorem tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution (hβ : 0 < β₀)
+    (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) :
+    Tendsto (integratedCouplingLogScale a τ₀) atTop atTop := by
+  have hsub {τ : ℝ} (hτ : τ₀ ≤ τ) : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π) :=
+    ha.mono (uIcc_of_le hτ ▸ Icc_subset_Ici_self)
+  -- the coupling ratio tends to zero from above
+  have hr : Tendsto (fun τ => a τ / a τ₀) atTop (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have h := (ha.tendsto_atTop_zero hβ.ne').div_const (a τ₀ / (4 * π))
+      rw [zero_div] at h
+      exact h.congr fun τ => div_div_div_cancel_right₀ (by positivity) _ _
+    · filter_upwards [eventually_ge_atTop τ₀] with τ hτ
+      exact div_pos_of_isOneLoopRGSolution (hsub hτ) h₀
+  refine ((tendsto_log_nhdsGT_zero.comp hr).const_mul_atBot_of_neg
+    (neg_lt_zero.2 (div_pos two_pos hβ))).congr' ?_
+  filter_upwards [eventually_ge_atTop τ₀] with τ hτ
+  exact (integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ.ne'
+    (hsub hτ) h₀).symm
 
 /-- **The evolution exponential at one loop is a power of the coupling ratio.** If `a / (4π)`
 solves the one-loop renormalisation-group equation between `τ₀` and `τ`, with `β₀ ≠ 0` and

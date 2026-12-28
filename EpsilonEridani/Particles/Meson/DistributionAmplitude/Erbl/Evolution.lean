@@ -66,12 +66,17 @@ the one-loop coupling. Beyond leading order the coefficients mix.
   coupling ratio, for a one-loop coupling.
 * `DistributionAmplitude.IsErblSolutionOn.ae_eq_of_ae_eq`: the amplitude at one scale determines
   it, almost everywhere, at every other scale.
-* `DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff`: by asymptotic freedom, the
+* `DistributionAmplitude.isErblSolutionOn_asymptotic`: the asymptotic amplitude does not evolve.
+* `DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff`: when the integrated coupling
+  diverges at large scales, as it does for an asymptotically free one-loop coupling
+  (`DistributionAmplitude.IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution`), the
   coefficients tend to those of the asymptotic amplitude.
 * `DistributionAmplitude.IsErblSolutionOn.ae_eq_mul_erblSemigroup`: where the reduced amplitude is
   in `L²(u (1 - u) du)`, the solution is the orbit of the evolution semigroup.
-* `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_rpow`: the solution with a prescribed
-  finite Gegenbauer expansion at the initial scale.
+* `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_exp`,
+  `DistributionAmplitude.isErblSolutionOn_ofGegenbauerCoeff_rpow`: the solutions with a finite
+  Gegenbauer expansion, for any coupling with a primitive and, as powers of the coupling ratio, for
+  a one-loop coupling.
 
 ## References
 
@@ -122,6 +127,21 @@ theorem isErblSolutionOn_iff :
 theorem IsErblSolutionOn.mono (h : φ.IsErblSolutionOn c a t) (hst : s ⊆ t) :
     φ.IsErblSolutionOn c a s :=
   fun q τ hτ => (h q τ (hst hτ)).mono hst
+
+/-- An amplitude that agrees with a solution almost everywhere at each of the scales considered is a
+solution. -/
+theorem IsErblSolutionOn.congr (h : φ.IsErblSolutionOn c a s)
+    (hφψ : ∀ τ ∈ s, (fun u => φ u (Real.exp τ)) =ᵐ[volume.restrict (Icc 0 1)]
+      fun u => ψ u (Real.exp τ)) :
+    ψ.IsErblSolutionOn c a s := by
+  have hcongr (p : ℝ[X]) (τ : ℝ) (hτ : τ ∈ s) : ∫ u in Icc (0 : ℝ) 1, p.eval u * ψ u (Real.exp τ) =
+      ∫ u in Icc (0 : ℝ) 1, p.eval u * φ u (Real.exp τ) := by
+    refine integral_congr_ae ?_
+    filter_upwards [hφψ τ hτ] with u hu
+    rw [hu]
+  intro q τ hτ
+  rw [hcongr _ τ hτ]
+  exact (h q τ hτ).congr_of_mem (hcongr q) hτ
 
 /-- **Almost everywhere solutions are solutions.** Suppose that every `τ ∈ s` has a neighbourhood
 `v` such that, for almost every `u ∈ [0, 1]`, `∂_t φ = (a / (2π)) V φ` holds at `u` for all `t ∈ v`,
@@ -253,6 +273,24 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
       simp_rw [integral_const_mul]
       exact ((hp τ hτ).const_mul k).congr_deriv (by ring)
 
+/-- **The asymptotic amplitude does not evolve**: `6 u (1 - u)`, at every scale, solves the
+leading-order ERBL equation for every coupling. -/
+theorem isErblSolutionOn_asymptotic (c : ColorFactors) (a : ℝ → ℝ) (s : Set ℝ) :
+    asymptotic.IsErblSolutionOn c a s := by
+  rw [isErblSolutionOn_iff_gegenbauerCoeff]
+  intro n τ _
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using hasDerivWithinAt_const τ s (1 : ℝ)
+  · simpa [hn] using hasDerivWithinAt_const τ s (0 : ℝ)
+
+/-- The reflection `u ↦ 1 - u` of a solution is a solution. -/
+theorem IsErblSolutionOn.reflect (h : φ.IsErblSolutionOn c a s) :
+    φ.reflect.IsErblSolutionOn c a s := by
+  rw [isErblSolutionOn_iff_gegenbauerCoeff] at h ⊢
+  intro n τ hτ
+  simp only [gegenbauerCoeff_reflect]
+  exact ((h n τ hτ).const_mul _).congr_deriv (by ring)
+
 /-- **Leading-order evolution of the Gegenbauer coefficients.** Between two log scales on which the
 coupling is continuous, the `n`-th coefficient of a solution is multiplied by
 `exp (-γ_n ∫_{τ₀}^{τ} a / (2π))`. -/
@@ -277,10 +315,7 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_rpow_mul (h : φ.IsErblSolutionOn c 
     φ.gegenbauerCoeff n (Real.exp τ) =
       (a τ / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀) *
         φ.gegenbauerCoeff n (Real.exp τ₀) := by
-  have hc : ContinuousOn a (uIcc τ₀ τ) :=
-    ((isOneLoopRGSolution_iff.1 ha).continuousOn.const_mul (4 * Real.pi)).congr fun t _ => by
-      field_simp
-  rw [h.gegenbauerCoeff_eq_exp_mul hs hc n,
+  rw [h.gegenbauerCoeff_eq_exp_mul hs (continuousOn_of_isOneLoopRGSolution ha) n,
     exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution hβ ha h₀]
   congr 2
   ring
@@ -296,41 +331,35 @@ theorem IsErblSolutionOn.ae_eq_of_ae_eq (hφ : φ.IsErblSolutionOn c a s)
   rw [hφ.gegenbauerCoeff_eq_exp_mul hs ha, hψ.gegenbauerCoeff_eq_exp_mul hs ha, h₀]
 
 /-- **The coefficients tend to those of the asymptotic amplitude.** Let `C_F > 0` and let `φ` solve
-the leading-order ERBL equation at all scales above `e^τ₀`, with a coupling `a = α_s` for which
-`a / (4π)` solves the one-loop renormalisation-group equation with `β₀ > 0` there, and `a(τ₀) ≠ 0`.
-Then `aₙ(e^τ) → δ_{n0}` as `τ → ∞`, the coefficients of `6 u (1 - u)`. -/
+the leading-order ERBL equation at all scales above `e^τ₀`, with a continuous coupling whose
+integral `∫_{τ₀}^{τ} a / (2π)` diverges as `τ → ∞`. Then `aₙ(e^τ) → δ_{n0}`, the coefficients of
+`6 u (1 - u)`. -/
 theorem IsErblSolutionOn.tendsto_gegenbauerCoeff (h : φ.IsErblSolutionOn c a (Ici τ₀))
-    (hc : 0 < c.cF) (hβ : 0 < β₀)
-    (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun t => a t / (4 * Real.pi)) (h₀ : a τ₀ ≠ 0) (n : ℕ) :
+    (hc : 0 < c.cF) (ha : ContinuousOn a (Ici τ₀))
+    (hT : Tendsto (integratedCouplingLogScale a τ₀) atTop atTop) (n : ℕ) :
     Tendsto (fun τ => φ.gegenbauerCoeff n (Real.exp τ)) atTop (𝓝 (if n = 0 then 1 else 0)) := by
   rcases n with _ | n
   · simp
-  have h₀' : a τ₀ / (4 * Real.pi) ≠ 0 := div_ne_zero h₀ (by positivity)
-  -- the coupling ratio tends to zero, by asymptotic freedom
-  have hr : Tendsto (fun τ => a τ / a τ₀) atTop (𝓝 0) := by
-    have hlim := ((tendsto_oneLoopA4LogScale_atTop_zero (a₀ := a τ₀ / (4 * Real.pi))
-      hβ.ne').comp (tendsto_atTop_add_const_right _ (-τ₀) tendsto_id)).div_const
-        (a τ₀ / (4 * Real.pi))
-    rw [zero_div] at hlim
-    refine hlim.congr' ?_
-    filter_upwards [eventually_ge_atTop τ₀] with τ hτ
-    have heq := ha.eqOn_oneLoopA4LogScale isPreconnected_Ici self_mem_Ici (mem_Ici.2 hτ)
-    simp only at heq
-    rw [Function.comp_apply, id_eq, ← sub_eq_add_neg, ← heq,
-      div_div_div_cancel_right₀ (by positivity)]
-  have hγ : 0 < 2 * erblAnomalousDimension c (n + 1) / β₀ := by
-    have := erblAnomalousDimension_add_one_pos hc n
-    positivity
-  have hlim := (hr.rpow_const (Or.inr hγ.le)).mul_const (φ.gegenbauerCoeff (n + 1) (Real.exp τ₀))
-  rw [Real.zero_rpow hγ.ne', zero_mul] at hlim
+  have hlim := (Real.tendsto_exp_atBot.comp (hT.const_mul_atTop_of_neg
+    (neg_lt_zero.2 (erblAnomalousDimension_add_one_pos hc n)))).mul_const
+      (φ.gegenbauerCoeff (n + 1) (Real.exp τ₀))
+  rw [zero_mul] at hlim
   simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop τ₀] with τ hτ
-  have hsub : uIcc τ₀ τ ⊆ Ici τ₀ := by
-    rw [uIcc_of_le hτ]
-    exact Icc_subset_Ici_self
-  exact (h.gegenbauerCoeff_eq_rpow_mul hsub hβ.ne'
-    (isOneLoopRGSolution_iff.2 ((isOneLoopRGSolution_iff.1 ha).mono hsub)) h₀ (n + 1)).symm
+  have hsub : uIcc τ₀ τ ⊆ Ici τ₀ := uIcc_of_le hτ ▸ Icc_subset_Ici_self
+  exact (h.gegenbauerCoeff_eq_exp_mul hsub (ha.mono hsub) (n + 1)).symm
+
+/-- **The coefficients tend to those of the asymptotic amplitude, for a one-loop coupling.** The
+integrated coupling diverges, as `IsErblSolutionOn.tendsto_gegenbauerCoeff` requires, when
+`a / (4π)` solves the one-loop renormalisation-group equation with `β₀ > 0` at all scales above
+`e^τ₀` and `a(τ₀) ≠ 0`. -/
+theorem IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution
+    (h : φ.IsErblSolutionOn c a (Ici τ₀)) (hc : 0 < c.cF) (hβ : 0 < β₀)
+    (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun t => a t / (4 * Real.pi)) (h₀ : a τ₀ ≠ 0) (n : ℕ) :
+    Tendsto (fun τ => φ.gegenbauerCoeff n (Real.exp τ)) atTop (𝓝 (if n = 0 then 1 else 0)) :=
+  h.tendsto_gegenbauerCoeff hc (continuousOn_of_isOneLoopRGSolution ha)
+    (tendsto_integratedCouplingLogScale_atTop_of_isOneLoopRGSolution hβ ha h₀) n
 
 /-! ### The evolution semigroup -/
 
@@ -368,23 +397,33 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
     (φ.integrableOn_Icc _) hg fun n => ?_
   rw [hw, hg_eq, integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup,
     Real.coe_toNNReal _ hT]
-  have h₀ : ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hφ.toLp _ u
-        ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-      ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u (Real.exp τ₀) := by
-    rw [← integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
-    refine integral_congr_ae ?_
-    filter_upwards [hφ.coeFn_toLp] with u hu
-    rw [hu, smul_eq_mul, div_eq_inv_mul, mul_left_comm]
   have hcoeff := h.gegenbauerCoeff_eq_exp_mul hs ha n
   rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
-  rw [h₀]
+  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp_div]
   exact mul_left_cancel₀ (by positivity) hcoeff
 
 /-! ### Finite Gegenbauer expansions -/
 
-/-- **The solution with a finite Gegenbauer expansion.** For a coupling `a = α_s` for which
-`a / (4π)` solves the one-loop renormalisation-group equation with `β₀ ≠ 0` on a preconnected set
-of log scales containing `τ₀`, and `a(τ₀) ≠ 0`, the amplitude
+/-- **The solution with a finite Gegenbauer expansion.** If `T` is a primitive of `a / (2π)`
+within a set of log scales, the amplitude
+`6 u (1 - u) (1 + ∑_{1 ≤ n ≤ N} b_n exp (-γ_n T(log Q²)) C_n^{(3/2)}(2u - 1))`
+solves the leading-order ERBL equation there. -/
+theorem isErblSolutionOn_ofGegenbauerCoeff_exp {T : ℝ → ℝ}
+    (hT : ∀ τ ∈ s, HasDerivWithinAt T (a τ / (2 * Real.pi)) s τ) (N : ℕ) (b : ℕ → ℝ) :
+    (ofGegenbauerCoeff N fun n Q2 =>
+      b n * Real.exp (-erblAnomalousDimension c n * T (Real.log Q2))).IsErblSolutionOn c a s := by
+  rw [isErblSolutionOn_iff_gegenbauerCoeff]
+  intro n τ hτ
+  simp only [gegenbauerCoeff_ofGegenbauerCoeff, Real.log_exp]
+  split_ifs with hn hN
+  · subst hn
+    simpa using hasDerivWithinAt_const τ s (1 : ℝ)
+  · exact (((hT τ hτ).const_mul _).exp.const_mul (b n)).congr_deriv (by ring)
+  · simpa using hasDerivWithinAt_const τ s (0 : ℝ)
+
+/-- **The solution with a finite Gegenbauer expansion, for a one-loop coupling.** For a coupling
+`a = α_s` for which `a / (4π)` solves the one-loop renormalisation-group equation with `β₀ ≠ 0` on a
+preconnected set of log scales containing `τ₀`, and `a(τ₀) ≠ 0`, the amplitude
 `6 u (1 - u) (1 + ∑_{1 ≤ n ≤ N} b_n (α_s(Q²) / α_s(Q₀²)) ^ (2 γ_n / β₀) C_n^{(3/2)}(2u - 1))`
 solves the leading-order ERBL equation. -/
 theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hs : IsPreconnected s) (hτ₀ : τ₀ ∈ s)
@@ -393,26 +432,28 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hs : IsPreconnected s) (hτ₀ 
     (ofGegenbauerCoeff N fun n Q2 =>
       b n * (a (Real.log Q2) / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀)).IsErblSolutionOn
         c a s := by
-  rw [isErblSolutionOn_iff_gegenbauerCoeff]
-  intro n τ hτ
-  simp only [gegenbauerCoeff_ofGegenbauerCoeff, Real.log_exp]
-  split_ifs with hn hN
-  · subst hn
-    simpa using hasDerivWithinAt_const τ s (1 : ℝ)
-  · have hr : 0 < a τ / a τ₀ := by
-      have := ha.div_pos hs hτ₀ hτ (div_ne_zero h₀ (by positivity))
-      rwa [div_div_div_cancel_right₀ (by positivity)] at this
+  have hr (τ : ℝ) (hτ : τ ∈ s) : 0 < a τ / a τ₀ :=
+    div_pos_of_isOneLoopRGSolution (ha.mono (hs.ordConnected.uIcc_subset hτ₀ hτ)) h₀
+  -- `-(2 / β₀) log (a / a(τ₀))` is a primitive of `a / (2π)`
+  have hT (τ : ℝ) (hτ : τ ∈ s) :
+      HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * Real.pi)) s τ := by
     have hda : HasDerivWithinAt a (-β₀ * a τ ^ 2 / (4 * Real.pi)) s τ := by
       refine (((isOneLoopRGSolution_iff.1 ha) τ hτ).const_mul (4 * Real.pi)).congr_deriv ?_
         |>.congr_of_mem (fun t _ => ?_) hτ
       · field_simp
       · field_simp
-    refine (((hda.div_const (a τ₀)).rpow_const (Or.inl hr.ne')).const_mul (b n)).congr_deriv ?_
-    rw [Real.rpow_sub_one hr.ne']
-    have := left_ne_zero_of_mul (div_eq_mul_inv (a τ) (a τ₀) ▸ hr.ne')
+    refine (((hda.div_const (a τ₀)).log (hr τ hτ).ne').const_mul (-(2 / β₀))).congr_deriv ?_
+    have := (div_ne_zero_iff.1 (hr τ hτ).ne').1
     field_simp
     ring
-  · simpa using hasDerivWithinAt_const τ s (0 : ℝ)
+  refine (isErblSolutionOn_ofGegenbauerCoeff_exp hT N b).congr fun τ hτ =>
+    ae_restrict_of_forall_mem measurableSet_Icc fun u hu => ?_
+  have hpow (n : ℕ) : Real.exp (-erblAnomalousDimension c n *
+      (-(2 / β₀) * Real.log (a τ / a τ₀))) =
+        (a τ / a τ₀) ^ (2 * erblAnomalousDimension c n / β₀) := by
+    rw [Real.rpow_def_of_pos (hr τ hτ)]
+    ring_nf
+  simp only [ofGegenbauerCoeff_apply_of_mem _ _ hu, Real.log_exp, hpow]
 
 /-- In QCD with three colours and three active flavours, the second Gegenbauer coefficient of the
 leading-order amplitude evolves with the power `50 / 81` of the coupling ratio. -/

@@ -76,6 +76,10 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
 * `DistributionAmplitude.gegenbauerCoeff_asymptotic`: the coefficients of the asymptotic amplitude
   are `δ_{n0}`, and `DistributionAmplitude.ae_eq_asymptotic_iff`: an amplitude agrees with it
   almost everywhere at a scale if and only if its coefficients beyond the zeroth vanish there.
+* `DistributionAmplitude.gegenbauerCoeff_ofGegenbauerCoeff` and
+  `DistributionAmplitude.isReflectionInvariant_ofGegenbauerCoeff_iff`: the coefficients of a finite
+  expansion are the prescribed ones, and it is reflection invariant if and only if the prescribed
+  coefficients of odd degree vanish.
 * `DistributionAmplitude.gegenbauerCoeff_flat`: the coefficients of the flat amplitude,
   `(2n + 3) (1 + (-1)ⁿ) / (3 (n + 1) (n + 2))`, which decay only like `1 / n`.
 
@@ -457,6 +461,21 @@ theorem gegenbauerCoeff_ofGegenbauerCoeff (n : ℕ) (Q2 : ℝ) :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [hn]
+
+/-- **Reflection invariance of a finite expansion**: the amplitude is invariant under
+`u ↦ 1 - u` if and only if every prescribed coefficient of odd degree vanishes. -/
+theorem isReflectionInvariant_ofGegenbauerCoeff_iff :
+    (ofGegenbauerCoeff N b).IsReflectionInvariant ↔ ∀ n ≤ N, Odd n → ∀ Q2, b n Q2 = 0 := by
+  have hc (Q2 : ℝ) : ContinuousOn (fun u => ofGegenbauerCoeff N b u Q2) (Icc 0 1) :=
+    (by fun_prop : Continuous fun u : ℝ => 6 * u * (1 - u) *
+      ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).continuousOn.congr
+      fun u hu => ofGegenbauerCoeff_apply_of_mem N b hu Q2
+  rw [isReflectionInvariant_iff_forall_odd_gegenbauerCoeff_eq_zero _ hc]
+  refine forall_congr' fun n => ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · by_cases hN : n ≤ N <;> simp [hn, hN]
 
 /-- The expansion with no terms beyond the zeroth is the asymptotic amplitude. -/
 @[simp]
