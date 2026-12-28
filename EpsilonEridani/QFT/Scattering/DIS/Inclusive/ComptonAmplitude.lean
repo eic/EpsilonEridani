@@ -26,8 +26,10 @@ Expanded in `ω` it says that the Taylor coefficient of order `n = 2, 4, …` is
 
 ## The hypotheses
 
-Analyticity, crossing symmetry and the high-energy bound on `T` are **hypotheses, not results**.
-They are collected in `IsEvenDispersive`, and `IsComptonAmplitude F Q2 T A` adds the optical theorem
+Analyticity, crossing symmetry, reality between the cuts, a finite limit at the branch point
+`ω = 1`, the high-energy bound on `T` and the convergence of the dispersion integral, which is that
+of `∫₀¹ dx x F(x, Q²)`, are **hypotheses, not results**. They are collected in `IsEvenDispersive`,
+and `IsComptonAmplitude F Q2 T A` adds the optical theorem
 `Im T(ω + i0) = 2π F(1/ω, Q²)`. In the normalisation where `T^{μν} = i ∫ d⁴z e^{iq·z} ⟨p| T J J |p⟩`
 and `W^{μν} = (4π)⁻¹ ∫ d⁴z e^{iq·z} ⟨p| [J, J] |p⟩`, one has `Im T^{μν} = 2π W^{μν}`, and `F` is
 
@@ -47,6 +49,7 @@ one subtraction: `T(0)` is not determined by the structure function
 
 ## Main results
 
+* `IsComptonAmplitude.im_inv_eq`: the optical theorem in the variable `x`.
 * `IsComptonAmplitude.eq_add_integral`: the subtracted dispersion relation, on the whole cut plane.
 * `IsComptonAmplitude.hasSum_momentF`: the moment expansion for `|ω| < 1`.
 * `IsComptonAmplitude.iteratedDeriv_apply_zero_eq_momentF`: the Taylor coefficients of order
@@ -80,9 +83,11 @@ open UpperHalfPlane (upperHalfPlaneSet)
 variable {F F' : ℝ → ℝ → ℝ} {Q2 : ℝ} {T T' : ℂ → ℂ} {A A' : ℝ → ℂ} {ω : ℂ}
 
 /-- `T` is a forward Compton amplitude at the scale `Q2`, as a function of `ω = 1/x`, with the
-structure function `F`. It is holomorphic outside the cuts `|ω| ≥ 1`, even under crossing `ω ↦ -ω`,
-and `o(ω²)` at infinity (`IsEvenDispersive`), and its boundary value `A` on the right-hand cut
-satisfies the optical theorem `Im A(ω) = 2π F(1/ω, Q²)`. These are assumptions about the amplitude.
+structure function `F`. It is holomorphic outside the cuts `|ω| ≥ 1`, real between them, even under
+crossing `ω ↦ -ω`, and `o(ω²)` at infinity. It has a finite limit at the branch point `ω = 1`, and
+the dispersion integral converges absolutely (`IsEvenDispersive.integrableOn`), which for `F` is the
+convergence of `∫₀¹ dx x F(x, Q²)`. Its boundary value `A` on the right-hand cut satisfies the
+optical theorem `Im A(ω) = 2π F(1/ω, Q²)`. These are assumptions about the amplitude.
 For `T₁` the function `F` is `F₁`, and for `ω T₂` it is `F₂ / x`. -/
 structure IsComptonAmplitude (F : ℝ → ℝ → ℝ) (Q2 : ℝ) (T : ℂ → ℂ) (A : ℝ → ℂ) : Prop
     extends IsEvenDispersive 1 T A where
@@ -108,6 +113,13 @@ theorem add (h : IsComptonAmplitude F Q2 T A) (h' : IsComptonAmplitude F' Q2 T' 
   toIsEvenDispersive := h.toIsEvenDispersive.add h'.toIsEvenDispersive
   im_eq ω hω := by simp [h.im_eq ω hω, h'.im_eq ω hω, mul_add]
 
+/-- The difference of two forward Compton amplitudes at the same scale, such as a nonsinglet one,
+has the difference of their structure functions. -/
+theorem sub (h : IsComptonAmplitude F Q2 T A) (h' : IsComptonAmplitude F' Q2 T' A') :
+    IsComptonAmplitude (fun x Q2 ↦ F x Q2 - F' x Q2) Q2 (T - T') (A - A') where
+  toIsEvenDispersive := h.toIsEvenDispersive.sub h'.toIsEvenDispersive
+  im_eq ω hω := by simp [h.im_eq ω hω, h'.im_eq ω hω, mul_sub]
+
 /-- A real factor of the amplitude, such as a squared quark charge, multiplies the structure
 function. -/
 theorem const_smul (h : IsComptonAmplitude F Q2 T A) (c : ℝ) :
@@ -127,7 +139,9 @@ theorem add_const (h : IsComptonAmplitude F Q2 T A) (c : ℝ) :
 variable (h : IsComptonAmplitude F Q2 T A)
 include h
 
-private theorem im_inv_eq {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+/-- The optical theorem in the variable `x = 1/ω`: `Im A(1/x) = 2π F(x, Q²)`
+for `0 < x < 1`. -/
+theorem im_inv_eq {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     (A x⁻¹).im = 2 * Real.pi * F x Q2 := by
   rw [h.im_eq _ ((one_lt_inv₀ hx.1).mpr hx.2), inv_inv]
 
@@ -139,8 +153,9 @@ private theorem eqOn_im_div_pow (n : ℕ) :
   simp only [h.im_inv_eq hx, smul_eq_mul, inv_pow, pow_add]
   field_simp
 
-/-- The moments of the structure function with weight `x^n` converge for `n ≥ 1`. The moment with
-weight `1` need not. -/
+/-- The moments of the structure function with weight `x^n` converge for `n ≥ 1`. For `n = 1` this
+is the assumed convergence of the dispersion integral, and the higher moments follow from it. The
+moment with weight `1` need not converge. -/
 theorem intervalIntegrable_pow_mul {n : ℕ} (hn : n ≠ 0) :
     IntervalIntegrable (fun x ↦ x ^ n * F x Q2) volume 0 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]

@@ -565,6 +565,21 @@ theorem isCutPlaneContinuation_twoCutPowerAmplitude {α : ℂ} (h : sR < sL → 
       ((tendsto_sub_ofReal_cpow ?_).const_mul η)
     exact or_iff_not_imp_left.mpr fun hne ↦ h (not_not.mp hne ▸ hx)
 
+/-- For a real exponent `α ≥ 0` the two-cut power amplitude grows at most like `|s| ^ α` at energies
+above both branch points. -/
+theorem norm_twoCutPowerAmplitude_le {α : ℝ} (hα : 0 ≤ α) (η : ℂ) (hL : |sL| ≤ ‖s‖)
+    (hR : |sR| ≤ ‖s‖) : ‖twoCutPowerAmplitude sL sR α η s‖ ≤ (1 + ‖η‖) * (2 * ‖s‖) ^ α := by
+  rw [← Real.norm_eq_abs, ← norm_real] at hL hR
+  have hpow : ∀ u : ℂ, ‖u‖ ≤ 2 * ‖s‖ → ‖u ^ (α : ℂ)‖ ≤ (2 * ‖s‖) ^ α := fun u hu ↦ by
+    rw [norm_cpow_real]
+    exact Real.rpow_le_rpow (norm_nonneg u) hu hα
+  have h₁ := hpow (sR - s) ((norm_sub_le _ _).trans (by linarith))
+  have h₂ := hpow (s - sL) ((norm_sub_le _ _).trans (by linarith))
+  rw [twoCutPowerAmplitude_def, add_mul, one_mul]
+  refine (norm_add_le _ _).trans (add_le_add h₁ ?_)
+  rw [norm_mul]
+  gcongr
+
 /-- For real `α` and `η` the absorptive part of the two-cut power amplitude on the right-hand cut is
 `-sin(πα) (x - sR) ^ α`. Only the branch point `sR` contributes. -/
 theorem im_sub_cpow_mul_exp_add_mul_sub_cpow {α η x : ℝ} (hR : sR ≤ x) (hL : sL ≤ x) :

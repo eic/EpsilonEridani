@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Dispersion
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
+import EpsilonEridani.Mathematics.Calculus.EvenFunction
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Basic.Complex.OfRealSub
@@ -22,10 +22,11 @@ import TauCeti.Basic.Complex.OfRealSub
 # The subtracted dispersion relation of a crossing-even amplitude
 
 Let `F` be holomorphic in the complex plane with the cuts `(-∞, -a]` and `[a, ∞)`, with the boundary
-value `A` on the right-hand cut from above. Suppose `F` is real between the cuts, and even,
-`F (-z) = F z`, as a crossing-symmetric amplitude is in a variable odd under crossing. If `F z`
-grows more slowly than `z²` in the upper half-plane, then the absorptive part `Im A` determines `F`
-up to the constant `F 0`:
+value `A` on the right-hand cut from above, and with a finite limit at the branch point `a`, so that
+there is no pole there. Suppose `F` is real between the cuts, and even, `F (-z) = F z`, as a
+crossing-symmetric amplitude is in a variable odd under crossing. If `F z` grows more slowly than
+`z²` in the upper half-plane, and `∫ₐ^∞ Im A(x) / x³ dx` converges absolutely, then the absorptive
+part `Im A` determines `F` up to the constant `F 0`:
 
   `F w = F 0 + (2/π) w² ∫ₐ^∞ Im A(x) / (x (x² - w²)) dx`.
 
@@ -91,16 +92,6 @@ structure IsEvenDispersive (a : ℝ) (F : ℂ → ℂ) (A : ℝ → ℂ) : Prop
 private theorem zero_mem_cutPlane_neg (ha : 0 < a) : (0 : ℂ) ∈ cutPlane (-a) a :=
   zero_mem_cutPlane.mpr ⟨neg_lt_zero.mpr ha, ha⟩
 
-private theorem sq_sub_sq_ne_zero {x : ℝ} (hwx : ‖w‖ < x) : (x ^ 2 - w ^ 2 : ℂ) ≠ 0 := fun h ↦ by
-  have hnorm := congrArg norm (sub_eq_zero.mp h)
-  rw [norm_pow, norm_pow, norm_real, Real.norm_of_nonneg ((norm_nonneg w).trans hwx.le)] at hnorm
-  exact (pow_lt_pow_left₀ hwx (norm_nonneg w) two_ne_zero).ne' hnorm
-
-private theorem tendsto_const_div_sq (c : ℂ) :
-    Tendsto (fun z : ℂ ↦ c / z ^ 2) (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) (𝓝 0) := by
-  simpa [div_eq_mul_inv] using
-    (((tendsto_inv₀_cobounded (α := ℂ)).pow 2).const_mul c).mono_left inf_le_left
-
 /-- A real constant satisfies the hypotheses, with vanishing absorptive part. -/
 theorem isEvenDispersive_const (a c : ℝ) :
     IsEvenDispersive a (fun _ ↦ (c : ℂ)) (fun _ ↦ (c : ℂ)) where
@@ -109,7 +100,7 @@ theorem isEvenDispersive_const (a c : ℝ) :
   crossing := isCrossingRelated_iff.mpr fun _ _ ↦ rfl
   im_eq_zero _ _ := ofReal_im c
   tendsto_branchPoint := tendsto_const_nhds
-  tendsto_div_sq := tendsto_const_div_sq c
+  tendsto_div_sq := (tendsto_const_div_pow_cobounded two_ne_zero _).mono_left inf_le_left
   integrableOn := by simp
 
 namespace IsEvenDispersive
@@ -142,6 +133,17 @@ theorem add (hF : IsEvenDispersive a F A) (hG : IsEvenDispersive a G B) :
   integrableOn := (hF.integrableOn.add hG.integrableOn).congr
     (ae_of_all _ fun x ↦ by simp [add_div])
 
+/-- The hypotheses are preserved by the difference of two amplitudes. -/
+theorem sub (hF : IsEvenDispersive a F A) (hG : IsEvenDispersive a G B) :
+    IsEvenDispersive a (F - G) (A - B) where
+  toIsCutPlaneContinuation := hF.toIsCutPlaneContinuation.sub hG.toIsCutPlaneContinuation
+  crossing := hF.crossing.sub hG.crossing
+  im_eq_zero x hx := by simp [hF.im_eq_zero x hx, hG.im_eq_zero x hx]
+  tendsto_branchPoint := hF.tendsto_branchPoint.sub hG.tendsto_branchPoint
+  tendsto_div_sq := by simpa [sub_div] using hF.tendsto_div_sq.sub hG.tendsto_div_sq
+  integrableOn := (hF.integrableOn.sub hG.integrableOn).congr
+    (ae_of_all _ fun x ↦ by simp [sub_div])
+
 /-- The hypotheses are preserved by a real factor. A complex one spoils the reality between the
 cuts. -/
 theorem const_smul (hF : IsEvenDispersive a F A) (c : ℝ) :
@@ -165,6 +167,10 @@ include h
 /-- An amplitude even under crossing takes equal values at `z` and `-z`. -/
 theorem apply_neg {z : ℂ} (hz : z ∈ cutPlane (-a) a) : F (-z) = F z := by
   simpa using isCrossingRelated_iff.mp h.crossing z hz
+
+/-- The value at the origin, which is the subtraction constant, is real. -/
+theorem im_apply_zero (ha : 0 < a) : (F 0).im = 0 := by
+  simpa using h.im_eq_zero 0 ⟨neg_lt_zero.mpr ha, ha⟩
 
 /-! ### The dispersion relation -/
 
@@ -190,12 +196,9 @@ private theorem exists_tendsto (ha : 0 < a) (x : ℝ) :
 
 /-- The Taylor coefficients of odd order at the origin vanish, because the amplitude is even. -/
 theorem iteratedDeriv_apply_zero_of_odd (ha : 0 < a) {n : ℕ} (hn : Odd n) :
-    iteratedDeriv n F 0 = 0 := by
-  have hev : (fun z ↦ F (-z)) =ᶠ[𝓝 0] F := ((isOpen_cutPlane _ _).eventually_mem
-    (zero_mem_cutPlane_neg ha)).mono fun z hz ↦ h.apply_neg hz
-  have hd := hev.iteratedDeriv_eq n
-  rw [iteratedDeriv_comp_neg, neg_zero, hn.neg_one_pow, neg_one_smul] at hd
-  exact self_eq_neg.mp hd.symm
+    iteratedDeriv n F 0 = 0 :=
+  iteratedDeriv_apply_zero_of_eventually_even (((isOpen_cutPlane _ _).eventually_mem
+    (zero_mem_cutPlane_neg ha)).mono fun _ hz ↦ h.apply_neg hz) hn
 
 /-- The amplitude `(F z - F 0) / z²` has a holomorphic extension to the origin, because `F` is
 even. -/
@@ -224,9 +227,8 @@ private theorem exists_tendsto_dslope_dslope (ha : 0 < a) (x : ℝ) :
       (zero_mem_cutPlane_neg ha)
   · obtain ⟨b, hb, hb₁, hb₂, hb₃⟩ := h.exists_tendsto ha x
     have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx
-    have hF0 : (F 0).im = 0 := by simpa using h.im_eq_zero 0 ⟨neg_lt_zero.mpr ha, ha⟩
     have him : ((b - F 0) / x ^ 2).im = b.im / x ^ 2 := by
-      rw [← ofReal_pow, div_ofReal_im, sub_im, hF0, sub_zero]
+      rw [← ofReal_pow, div_ofReal_im, sub_im, h.im_apply_zero ha, sub_zero]
     refine ⟨(b - F 0) / x ^ 2, ?_, fun _ ↦ ⟨fun hx ↦ by rw [him, hb₁ hx],
       fun hx ↦ by rw [him, hb₂ hx, conj_im], fun hx ↦ by rw [him, hb₃ hx, zero_div]⟩⟩
     refine ((hb.sub_const _).div (tendsto_nhdsWithin_of_tendsto_nhds
@@ -236,7 +238,8 @@ private theorem exists_tendsto_dslope_dslope (ha : 0 < a) (x : ℝ) :
 
 private theorem tendsto_dslope_dslope (ha : 0 < a) :
     Tendsto (dslope (dslope F 0) 0) (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) (𝓝 0) := by
-  have hsub := h.tendsto_div_sq.sub (tendsto_const_div_sq (F 0))
+  have hsub := h.tendsto_div_sq.sub
+    ((tendsto_const_div_pow_cobounded two_ne_zero (F 0)).mono_left inf_le_left)
   rw [sub_zero] at hsub
   refine hsub.congr' ?_
   filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
@@ -348,7 +351,7 @@ private theorem continuousAt_integral (hw : ‖w‖ < a) :
   have hne : ∀ z : ℂ, ‖z‖ ≤ r → ∀ x ∈ Ioi a, (x * (x ^ 2 - z ^ 2) : ℂ) ≠ 0 := by
     intro z hz x hx
     exact mul_ne_zero (ofReal_ne_zero.mpr (ha.trans hx).ne')
-      (sq_sub_sq_ne_zero (hz.trans_lt (hra.trans hx)))
+      (sq_sub_sq_ne_zero_of_norm_lt (hz.trans_lt (hra.trans hx)))
   refine continuousAt_of_dominated ?_ ?_
     (h.integrableOn.norm.const_mul (a ^ 2 / (a ^ 2 - r ^ 2))) ?_
   · filter_upwards [hball] with z hz
@@ -391,10 +394,7 @@ theorem forall_sub_apply_zero_eq_iff (h' : IsEvenDispersive a G B) (ha : 0 < a) 
   · intro heq x hx
     -- the constants are real, so the difference of the amplitudes does not affect `Im`
     have him : (F 0 - G 0).im = 0 := by
-      have h₁ := h.im_eq_zero 0 ⟨neg_lt_zero.mpr ha, ha⟩
-      have h₂ := h'.im_eq_zero 0 ⟨neg_lt_zero.mpr ha, ha⟩
-      rw [ofReal_zero] at h₁ h₂
-      rw [sub_im, h₁, h₂, sub_zero]
+      rw [sub_im, h.im_apply_zero ha, h'.im_apply_zero ha, sub_zero]
     have hc : (((F 0 - G 0).re : ℝ) : ℂ) = F 0 - G 0 := Complex.ext rfl (by simp [him])
     have hA := h.toIsCutPlaneContinuation.eq_of_eqOn
       (h'.add_const (F 0 - G 0).re).toIsCutPlaneContinuation (fun z hz ↦ by
@@ -417,27 +417,6 @@ theorem integrableOn_im_div_pow (ha : 0 < a) {n : ℕ} (hn : 3 ≤ n) :
   refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : a < x) ↦ ?_)
   rw [norm_inv, norm_pow, Real.norm_of_nonneg (ha.trans hx).le]
   gcongr
-
-omit h in
-/-- The geometric series of the dispersion kernel: for `|w| < x`, `1 / (x (x² - w²))` is the sum of
-`w^(2k) / x^(2k+3)`. -/
-private theorem hasSum_div_pow_mul_pow {x : ℝ} (hwx : ‖w‖ < x) (b : ℂ) :
-    HasSum (fun k : ℕ ↦ b / x ^ (2 * k + 3) * w ^ (2 * k)) (b / (x * (x ^ 2 - w ^ 2))) := by
-  have hx0 : 0 < x := (norm_nonneg w).trans_lt hwx
-  have hx : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx0.ne'
-  have hne := sq_sub_sq_ne_zero hwx
-  have hratio : ‖(w / x : ℂ) ^ 2‖ < 1 := by
-    rw [norm_pow, norm_div, norm_real, Real.norm_of_nonneg hx0.le]
-    exact pow_lt_one₀ (by positivity) ((div_lt_one hx0).mpr hwx) two_ne_zero
-  have hval : b / x ^ 3 * (1 - (w / x) ^ 2)⁻¹ = b / (x * (x ^ 2 - w ^ 2)) := by
-    have hsub : (1 - (w / x) ^ 2 : ℂ) = (x ^ 2 - w ^ 2) / x ^ 2 := by field_simp
-    rw [hsub]
-    field_simp
-  rw [← hval]
-  refine ((hasSum_geometric_of_norm_lt_one hratio).mul_left (b / x ^ 3 : ℂ)).congr_fun fun k ↦ ?_
-  rw [← pow_mul, div_pow]
-  field_simp
-  ring
 
 private theorem integrableOn_im_div_pow_mul_pow (ha : 0 < a) (w : ℂ) (k : ℕ) :
     IntegrableOn (fun x : ℝ ↦ ((A x).im / x ^ (2 * k + 3) : ℂ) * w ^ (2 * k)) (Ioi a) := by
@@ -532,41 +511,33 @@ theorem isEvenDispersive_twoCutPowerAmplitude {α : ℝ} (ha : 0 < a) (hα : α 
     have h₂ := tendsto_sub_ofReal_cpow (x := a) (c := -a) (α := α) (Or.inr (by simpa using hα.1))
     simpa [funext (twoCutPowerAmplitude_def (-a) a α 1)] using h₁.add h₂
   tendsto_div_sq := by
+    -- the amplitude is `O(|z| ^ α)`, and `α < 2`
     have hlim : Tendsto (fun z : ℂ ↦ 2 * 2 ^ α * ‖z‖ ^ (-(2 - α))) (cobounded ℂ) (𝓝 0) := by
       simpa using ((tendsto_rpow_neg_atTop (sub_pos.mpr hα.2)).comp
         tendsto_norm_cobounded_atTop).const_mul (2 * 2 ^ α)
     refine (squeeze_zero_norm' ?_ hlim).mono_left inf_le_left
     filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop a] with z hz
     have hz0 : 0 < ‖z‖ := ha.trans_le hz
-    have hpow : ∀ u : ℂ, ‖u‖ ≤ 2 * ‖z‖ → ‖u ^ (α : ℂ)‖ ≤ 2 ^ α * ‖z‖ ^ α := fun u hu ↦ by
-      rw [norm_cpow_real, ← Real.mul_rpow zero_le_two hz0.le]
-      exact Real.rpow_le_rpow (norm_nonneg u) hu hα.1.le
-    have hna : ‖(a : ℂ)‖ ≤ ‖z‖ := by rwa [norm_real, Real.norm_of_nonneg ha.le]
-    have h₁ := hpow (a - z) ((norm_sub_le _ _).trans (by linarith))
-    have h₂ := hpow (z + a) ((norm_add_le _ _).trans (by linarith))
-    rw [twoCutPowerAmplitude_def, one_mul, ofReal_neg, sub_neg_eq_add, norm_div, norm_pow,
-      div_le_iff₀ (by positivity), mul_assoc, ← Real.rpow_natCast, ← Real.rpow_add hz0]
-    norm_num
-    linarith [norm_add_le ((a - z : ℂ) ^ (α : ℂ)) ((z + a : ℂ) ^ (α : ℂ))]
+    calc ‖twoCutPowerAmplitude (-a) a α 1 z / z ^ 2‖
+        ≤ (1 + ‖(1 : ℂ)‖) * (2 * ‖z‖) ^ α / ‖z‖ ^ 2 := by
+          rw [norm_div, norm_pow]
+          gcongr
+          exact norm_twoCutPowerAmplitude_le hα.1.le 1 (by rwa [abs_neg, abs_of_pos ha])
+            (by rwa [abs_of_pos ha])
+      _ = 2 * 2 ^ α * ‖z‖ ^ (-(2 - α)) := by
+          rw [norm_one, Real.mul_rpow zero_le_two hz0.le, neg_sub, Real.rpow_sub hz0,
+            Real.rpow_two]
+          ring
   integrableOn := by
-    have hmaj : IntegrableOn (fun x : ℝ ↦ x ^ (α - 3)) (Ioi a) :=
-      integrableOn_Ioi_rpow_of_lt (by linarith [hα.2]) ha
-    refine IntegrableOn.congr_fun (f := fun x ↦
-      -Real.sin (Real.pi * α) * ((x - a) ^ α / x ^ 3)) (Integrable.const_mul ?_ _)
+    -- the absorptive part is `-sin(πα) (x - a) ^ α`
+    have hint := integrableOn_Ioi_sub_rpow_mul_rpow (s := α) (t := -3) ha (by linarith [hα.1])
+      (by linarith [hα.2])
+    refine IntegrableOn.congr_fun (hint.const_mul (-Real.sin (Real.pi * α)))
       (fun x (hx : a < x) ↦ ?_) measurableSet_Ioi
-    · have hmeas : Measurable fun x : ℝ ↦ (x - a) ^ α / x ^ 3 := by fun_prop
-      refine hmaj.mono' hmeas.aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioi).mpr
-        (ae_of_all _ fun x (hx : a < x) ↦ ?_))
-      have hx0 : 0 < x := ha.trans hx
-      have hxa : 0 ≤ x - a := sub_nonneg.mpr hx.le
-      rw [Real.norm_of_nonneg (by positivity), Real.rpow_sub hx0,
-        show (3 : ℝ) = (3 : ℕ) by norm_num, Real.rpow_natCast]
-      gcongr
-      · exact hα.1.le
-      · linarith
-    · have him := im_sub_cpow_mul_exp_add_mul_sub_cpow (sL := -a) (α := α) (η := 1) hx.le
-        (by linarith)
-      rw [ofReal_one, one_mul, ofReal_neg, sub_neg_eq_add] at him
-      simp only [him, mul_div_assoc]
+    have him := im_sub_cpow_mul_exp_add_mul_sub_cpow (sL := -a) (α := α) (η := 1) hx.le
+      (by linarith)
+    rw [ofReal_one, one_mul, ofReal_neg, sub_neg_eq_add] at him
+    simp only [him, Real.rpow_neg (ha.trans hx).le, Real.rpow_ofNat, ← div_eq_mul_inv,
+      mul_div_assoc]
 
 end EpsilonEridani.QFT.Scattering.Amplitude

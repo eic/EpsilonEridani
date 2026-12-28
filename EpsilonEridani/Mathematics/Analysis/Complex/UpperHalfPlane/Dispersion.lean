@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.BoundaryValue
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Dispersion relations on the upper half-plane
@@ -21,7 +22,7 @@ on `[-R, R]` and the integrals `upperBoxIntegral F (-R) R R` over the other thre
   `F w = π⁻¹ ∫ Im A x / (x - w) dx`.
 
 A function that does not vanish at infinity is treated by dividing it by a polynomial first, which
-gives a subtracted dispersion relation.
+gives a subtracted dispersion relation. The last lemmas below serve this purpose.
 
 ## Main results
 
@@ -30,6 +31,8 @@ gives a subtracted dispersion relation.
   the limit of the integrals over `[-R, R]`.
 * `eq_integral_im_div_sub`: the dispersion relation for an integrable integrand.
 * `integrable_ofReal_mul_div_sub`: integrability of `x g(x) / (x - w)` for `w` off the real line.
+* `tendsto_const_div_pow_cobounded`: `c / z^n` tends to zero at infinity for `n ≠ 0`.
+* `hasSum_div_pow_mul_pow`: the kernel `1 / (x (x² - w²))` as a geometric series for `|w| < x`.
 
 ## References
 
@@ -130,19 +133,43 @@ theorem eq_integral_im_div_sub (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
 then so is `x g(x) / (x - w)`. -/
 theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
     (hw : w.im ≠ 0) : Integrable (fun x : ℝ ↦ x * g x / (x - w)) μ := by
-  have hne : ∀ x : ℝ, (x - w : ℂ) ≠ 0 := ofReal_sub_ne_zero_of_im_ne_zero hw
-  have hcont : Continuous fun x : ℝ ↦ (x / (x - w) : ℂ) := by
-    fun_prop (disch := exact hne _)
-  refine (hg.bdd_mul (c := 1 + ‖w‖ / |w.im|) hcont.aestronglyMeasurable
-    (ae_of_all _ fun x ↦ ?_)).congr (ae_of_all _ fun x ↦ div_mul_eq_mul_div _ _ _)
-  have him : |w.im| ≤ ‖(x - w : ℂ)‖ := by simpa using abs_im_le_norm (x - w : ℂ)
-  have hsplit : (x / (x - w) : ℂ) = 1 + w / (x - w) := by
-    field_simp [hne x]
-    ring
-  rw [hsplit]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_one, norm_div]
-  have := abs_pos.mpr hw
-  gcongr
+  refine (hg.add ((TauCeti.integrable_div_ofReal_sub hg hw).const_mul w)).congr
+    (ae_of_all _ fun x ↦ ?_)
+  have hne := ofReal_sub_ne_zero_of_im_ne_zero hw x
+  simp only [Pi.add_apply]
+  field_simp
+  ring
+
+/-- A constant divided by a positive power of `z` tends to zero at infinity. This is the
+contribution of a subtraction constant to a subtracted amplitude. -/
+theorem tendsto_const_div_pow_cobounded {n : ℕ} (hn : n ≠ 0) (c : ℂ) :
+    Tendsto (fun z : ℂ ↦ c / z ^ n) (cobounded ℂ) (𝓝 0) := by
+  simpa [div_eq_mul_inv, hn] using ((tendsto_inv₀_cobounded (α := ℂ)).pow n).const_mul c
+
+/-- The denominator `x² - w²` does not vanish for `|w| < x`. -/
+theorem sq_sub_sq_ne_zero_of_norm_lt {x : ℝ} (hwx : ‖w‖ < x) : (x ^ 2 - w ^ 2 : ℂ) ≠ 0 := fun h ↦ by
+  have hnorm := congrArg norm (sub_eq_zero.mp h)
+  rw [norm_pow, norm_pow, norm_real, Real.norm_of_nonneg ((norm_nonneg w).trans hwx.le)] at hnorm
+  exact (pow_lt_pow_left₀ hwx (norm_nonneg w) two_ne_zero).ne' hnorm
+
+/-- The geometric series of the dispersion kernel: for `|w| < x`, `1 / (x (x² - w²))` is the sum of
+`w^(2k) / x^(2k+3)`. -/
+theorem hasSum_div_pow_mul_pow {x : ℝ} (hwx : ‖w‖ < x) (b : ℂ) :
+    HasSum (fun k : ℕ ↦ b / x ^ (2 * k + 3) * w ^ (2 * k)) (b / (x * (x ^ 2 - w ^ 2))) := by
+  have hx0 : 0 < x := (norm_nonneg w).trans_lt hwx
+  have hx : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx0.ne'
+  have hne := sq_sub_sq_ne_zero_of_norm_lt hwx
+  have hratio : ‖(w / x : ℂ) ^ 2‖ < 1 := by
+    rw [norm_pow, norm_div, norm_real, Real.norm_of_nonneg hx0.le]
+    exact pow_lt_one₀ (by positivity) ((div_lt_one hx0).mpr hwx) two_ne_zero
+  have hval : b / x ^ 3 * (1 - (w / x) ^ 2)⁻¹ = b / (x * (x ^ 2 - w ^ 2)) := by
+    have hsub : (1 - (w / x) ^ 2 : ℂ) = (x ^ 2 - w ^ 2) / x ^ 2 := by field_simp
+    rw [hsub]
+    field_simp
+  rw [← hval]
+  refine ((hasSum_geometric_of_norm_lt_one hratio).mul_left (b / x ^ 3 : ℂ)).congr_fun fun k ↦ ?_
+  rw [← pow_mul, div_pow]
+  field_simp
+  ring
 
 end EpsilonEridani
