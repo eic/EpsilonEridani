@@ -51,7 +51,6 @@ theorem piContractionSemigroup_apply (S : ∀ i, ContractionSemigroup (X i)) (t 
 
 /-- A pair belongs to the product generator graph exactly when each coordinate pair belongs
 to its own generator graph. -/
-@[simp]
 theorem mem_graph_generator_piContractionSemigroup_iff (S : ∀ i, ContractionSemigroup (X i))
     {x y : ∀ i, X i} :
     (x, y) ∈ (piContractionSemigroup S).generator.graph ↔
