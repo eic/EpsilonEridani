@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairKernel
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+import EpsilonEridani.Mathematics.Algebra.Order.Star.BasicExtensions
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
@@ -40,6 +41,8 @@ operators.
 * `posSemidef_longDistanceMatrix`: for any family of channels with the same colour and the same
   kernel index type, the matrix of long-distance matrix elements is positive semidefinite.
 * `longDistanceMatrixElement_self_nonneg`: the diagonal matrix elements are nonnegative.
+* `conj_longDistanceMatrixElement`: conjugation exchanges the two kernel families and adjoints the
+  insertion, for every insertion.
 * `norm_longDistanceMatrixElement_sq_le` and `norm_longDistanceMatrixElement_le_sqrt`: an
   interference matrix element is bounded by the geometric mean of the two diagonal ones.
 * `norm_sum_vev_fourFermionProduction_sq_le`: the bound for an S-wave channel and its first
@@ -120,17 +123,14 @@ variable [StarOrderedRing A]
 /-- Conjugating a long-distance matrix element exchanges the two kernel families and adjoints the
 insertion. The insertion need not be nonnegative. -/
 @[simp]
-theorem star_longDistanceMatrixElement (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
-    star (longDistanceMatrixElement vev DL DR χdag ψ c P K K') =
+theorem conj_longDistanceMatrixElement (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
+    starRingEnd ℂ (longDistanceMatrixElement vev DL DR χdag ψ c P K K') =
       longDistanceMatrixElement vev DL DR χdag ψ c (star P) K' K := by
-  -- A self-adjoint `a` is `((1 + a) / 2) ^ 2 - ((1 - a) / 2) ^ 2`, so `vev` commutes with `star`.
-  have : SelfAdjointDecompose A := ⟨fun {a} ha ↦
-    ⟨star ((2 : ℂ)⁻¹ • (1 + a)) * ((2 : ℂ)⁻¹ • (1 + a)),
-      star ((2 : ℂ)⁻¹ • (1 - a)) * ((2 : ℂ)⁻¹ • (1 - a)),
-      star_mul_self_nonneg _, star_mul_self_nonneg _, by
-        simp [ha.star_eq, mul_add, add_mul, mul_sub, sub_mul, smul_smul]
-        module⟩⟩
-  rw [longDistanceMatrixElement_apply, ← map_star vev, star_kernelProduction,
+  -- `2` is invertible in a complex algebra, so the positive functional `vev` commutes with `star`.
+  have : Invertible (2 : A) := ((invertibleOfNonzero two_ne_zero : Invertible (2 : ℂ)).map
+    (algebraMap ℂ A)).copy 2 (map_ofNat _ 2).symm
+  have : SelfAdjointDecompose A := .of_invertible_two
+  rw [longDistanceMatrixElement_apply, starRingEnd_apply, ← map_star vev, star_kernelProduction,
     longDistanceMatrixElement_apply]
 
 section Positivity
