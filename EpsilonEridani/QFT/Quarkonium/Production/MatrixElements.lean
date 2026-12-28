@@ -74,7 +74,7 @@ variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule
 /-- The long-distance matrix element of two kernel families in the colour channel `c`: the vacuum
 expectation value `vev` of the production operator `kernelProduction` with the insertion `P` for
 the observed hadron. When `K` is the normalized kernel family of the channel `²ˢ⁺¹L_J`, for example
-`tripletPZeroKernel` for `³P₀`, the diagonal value `K = K'` is the matrix element `⟨𝒪(²ˢ⁺¹L_J)⟩`.
+`tripletP0Kernel` for `³P₀`, the diagonal value `K = K'` is the matrix element `⟨𝒪(²ˢ⁺¹L_J)⟩`.
 The values at `K ≠ K'` are interference terms. The normalization has no average over colour or
 spin. The matrix element is linear in `P`, so a sum over the polarizations of the hadron can be
 taken inside or outside. -/
@@ -100,9 +100,9 @@ theorem longDistanceMatrixElement_monomialKernel (c : ColorChannel) (P : A) (s :
 /-- The `³P₀`, `³P₁` and `³P₂` matrix elements add up to the vacuum expectation value of the
 spin-triplet operators with one momentum on each bilinear, summed over the momentum direction. -/
 theorem sum_longDistanceMatrixElement_tripletP (c : ColorChannel) (P : A) :
-    longDistanceMatrixElement vev DL DR χdag ψ c P tripletPZeroKernel tripletPZeroKernel +
-        longDistanceMatrixElement vev DL DR χdag ψ c P tripletPOneKernel tripletPOneKernel +
-        longDistanceMatrixElement vev DL DR χdag ψ c P tripletPTwoKernel tripletPTwoKernel =
+    longDistanceMatrixElement vev DL DR χdag ψ c P tripletP0Kernel tripletP0Kernel +
+        longDistanceMatrixElement vev DL DR χdag ψ c P tripletP1Kernel tripletP1Kernel +
+        longDistanceMatrixElement vev DL DR χdag ψ c P tripletP2Kernel tripletP2Kernel =
       ∑ i, vev (fourFermionProduction DL DR χdag ψ c .triplet [i] [i] P) := by
   simp only [longDistanceMatrixElement_apply, ← map_add, ← map_sum,
     sum_kernelProduction_tripletP]

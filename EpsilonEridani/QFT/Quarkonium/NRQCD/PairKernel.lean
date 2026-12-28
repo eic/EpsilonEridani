@@ -39,7 +39,7 @@ proved here.
 
 G. T. Bodwin, E. Braaten and G. P. Lepage, *Rigorous QCD analysis of inclusive annihilation and
 production of heavy quarkonium*, Phys. Rev. D 51 (1995) 1125, arXiv:hep-ph/9407339. The kernels
-`tripletPZeroKernel`, `tripletPOneKernel` and `tripletPTwoKernel` carry the factors `1/√3`,
+`tripletP0Kernel`, `tripletP1Kernel` and `tripletP2Kernel` carry the factors `1/√3`,
 `1/√2` and `1` that reproduce the factors `1/3`, `1/2` and `1` of the `³P_J` operators there.
 -/
 
@@ -72,41 +72,41 @@ theorem momentumSpinKernel_apply (i j : Fin 3) :
     momentumSpinKernel (i, j) = monomialKernel .triplet [i] j := (rfl)
 
 /-- The `³P₀` kernel `(p · σ) / √3`. -/
-def tripletPZeroKernel (_ : Fin 1) : PairKernel :=
+def tripletP0Kernel (_ : Fin 1) : PairKernel :=
   ((√3 : ℝ) : ℂ)⁻¹ • ∑ i, momentumSpinKernel (i, i)
 
-theorem tripletPZeroKernel_apply (k : Fin 1) :
-    tripletPZeroKernel k = ((√3 : ℝ) : ℂ)⁻¹ • ∑ i, momentumSpinKernel (i, i) := (rfl)
+theorem tripletP0Kernel_apply (k : Fin 1) :
+    tripletP0Kernel k = ((√3 : ℝ) : ℂ)⁻¹ • ∑ i, momentumSpinKernel (i, i) := (rfl)
 
 /-- The `³P₁` kernels `(p × σ)ₖ / √2`, with the indices `k`, `k + 1`, `k + 2` read cyclically. -/
-def tripletPOneKernel (k : Fin 3) : PairKernel :=
+def tripletP1Kernel (k : Fin 3) : PairKernel :=
   ((√2 : ℝ) : ℂ)⁻¹ • (momentumSpinKernel (k + 1, k + 2) - momentumSpinKernel (k + 2, k + 1))
 
-theorem tripletPOneKernel_apply (k : Fin 3) :
-    tripletPOneKernel k = ((√2 : ℝ) : ℂ)⁻¹ •
+theorem tripletP1Kernel_apply (k : Fin 3) :
+    tripletP1Kernel k = ((√2 : ℝ) : ℂ)⁻¹ •
       (momentumSpinKernel (k + 1, k + 2) - momentumSpinKernel (k + 2, k + 1)) := (rfl)
 
 /-- The `³P₂` kernels `(pᵢ σⱼ + pⱼ σᵢ) / 2 - δᵢⱼ (p · σ) / 3`, the symmetric traceless part of
 `pᵢ σⱼ`. The nine components span the five states of the multiplet. -/
-def tripletPTwoKernel (ij : Fin 3 × Fin 3) : PairKernel :=
+def tripletP2Kernel (ij : Fin 3 × Fin 3) : PairKernel :=
   (2 : ℂ)⁻¹ • (momentumSpinKernel ij + momentumSpinKernel ij.swap) -
     if ij.1 = ij.2 then (3 : ℂ)⁻¹ • ∑ k, momentumSpinKernel (k, k) else 0
 
-theorem tripletPTwoKernel_apply (i j : Fin 3) :
-    tripletPTwoKernel (i, j) =
+theorem tripletP2Kernel_apply (i j : Fin 3) :
+    tripletP2Kernel (i, j) =
       (2 : ℂ)⁻¹ • (momentumSpinKernel (i, j) + momentumSpinKernel (j, i)) -
         if i = j then (3 : ℂ)⁻¹ • ∑ k, momentumSpinKernel (k, k) else 0 := (rfl)
 
 /-- The `³P₂` kernels are symmetric in their two indices. -/
 @[simp]
-theorem tripletPTwoKernel_swap (ij : Fin 3 × Fin 3) :
-    tripletPTwoKernel ij.swap = tripletPTwoKernel ij := by
-  simp [tripletPTwoKernel, add_comm, eq_comm]
+theorem tripletP2Kernel_swap (ij : Fin 3 × Fin 3) :
+    tripletP2Kernel ij.swap = tripletP2Kernel ij := by
+  simp [tripletP2Kernel, add_comm, eq_comm]
 
 /-- The `³P₂` kernels are traceless. -/
 @[simp]
-theorem sum_tripletPTwoKernel_diag : ∑ i, tripletPTwoKernel (i, i) = 0 := by
-  simp only [tripletPTwoKernel_apply, ite_true, Fin.sum_univ_three]
+theorem sum_tripletP2Kernel_diag : ∑ i, tripletP2Kernel (i, i) = 0 := by
+  simp only [tripletP2Kernel_apply, ite_true, Fin.sum_univ_three]
   module
 
 variable {N : ℕ} {A : Type*} [Ring A] [Algebra ℂ A]
@@ -189,9 +189,9 @@ theorem kernelProduction_momentumSpinKernel (c : ColorChannel) (P : A) :
 operators add up to the spin-triplet operators with one momentum on each bilinear, summed over
 the momentum direction. This fixes the relative normalization of the three channels. -/
 theorem sum_kernelProduction_tripletP (c : ColorChannel) (P : A) :
-    kernelProduction DL DR χdag ψ c P tripletPZeroKernel tripletPZeroKernel +
-        kernelProduction DL DR χdag ψ c P tripletPOneKernel tripletPOneKernel +
-        kernelProduction DL DR χdag ψ c P tripletPTwoKernel tripletPTwoKernel =
+    kernelProduction DL DR χdag ψ c P tripletP0Kernel tripletP0Kernel +
+        kernelProduction DL DR χdag ψ c P tripletP1Kernel tripletP1Kernel +
+        kernelProduction DL DR χdag ψ c P tripletP2Kernel tripletP2Kernel =
       ∑ i, fourFermionProduction DL DR χdag ψ c .triplet [i] [i] P := by
   rw [← kernelProduction_momentumSpinKernel]
   simp only [kernelProduction_apply, ← Finset.sum_add_distrib]
@@ -199,7 +199,7 @@ theorem sum_kernelProduction_tripletP (c : ColorChannel) (P : A) :
   -- For a fixed colour matrix this is an identity between sesquilinear forms in the nine
   -- bilinears with momentum index `i` and spin index `j`.
   generalize kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) = B
-  simp only [tripletPZeroKernel_apply, tripletPOneKernel_apply, tripletPTwoKernel_apply,
+  simp only [tripletP0Kernel_apply, tripletP1Kernel_apply, tripletP2Kernel_apply,
     Fintype.sum_prod_type, map_smul, star_smul, smul_mul_assoc, mul_smul_comm, smul_smul,
     Complex.star_def, map_inv₀, Complex.conj_ofReal,
     Complex.inv_ofReal_sqrt_mul_self zero_le_two, Complex.inv_ofReal_sqrt_mul_self zero_le_three,
