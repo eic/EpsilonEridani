@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Particles.InvariantMass
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Ring.Real
 
@@ -75,6 +76,7 @@ public section
 namespace EpsilonEridani.QFT.Jets
 
 open Filter Topology
+open Particles (invariantMassSq invariantMassSq_def)
 
 variable {V X Y : Type*}
 
@@ -508,27 +510,6 @@ theorem isInfraredSafe_multisetSum_map [AddCommMonoid V] [TopologicalSpace V] [C
 
 variable [AddCommGroup V] [Module ℝ V]
 
-/-- The invariant mass squared of a final state with respect to a bilinear form `g` (the
-Minkowski metric, say): `g P P` for the total momentum `P = s.sum`. -/
-def invariantMassSq (g : LinearMap.BilinForm ℝ V) : Observable V :=
-  fun s => g s.sum s.sum
-
-theorem invariantMassSq_def (g : LinearMap.BilinForm ℝ V) (s : Multiset V) :
-    invariantMassSq g s = g s.sum s.sum :=
-  (rfl)
-
-@[simp]
-theorem invariantMassSq_zero (g : LinearMap.BilinForm ℝ V) : invariantMassSq g 0 = 0 := by
-  simp [invariantMassSq_def]
-
-/-- The invariant mass squared of the union of two final states is not additive: it picks up the
-two cross terms `g P Q` and `g Q P` of their total momenta `P` and `Q`. -/
-theorem invariantMassSq_add (g : LinearMap.BilinForm ℝ V) (s t : Multiset V) :
-    invariantMassSq g (s + t) =
-      invariantMassSq g s + g s.sum t.sum + g t.sum s.sum + invariantMassSq g t := by
-  simp only [invariantMassSq_def, Multiset.sum_add, map_add, LinearMap.add_apply]
-  abel
-
 /-- The total momentum of a final state is collinear safe. -/
 theorem isCollinearSafe_multisetSum : IsCollinearSafe (Multiset.sum : Multiset V → V) :=
   fun _ p z _ => by simp [← add_assoc, smul_add_one_sub_smul]
@@ -557,8 +538,9 @@ theorem isIRCSafe_multisetSum_map [TopologicalSpace V] [ContinuousAdd V] {F : Ty
 form `g`. -/
 theorem isIRCSafe_invariantMassSq [TopologicalSpace V] [ContinuousAdd V]
     (g : LinearMap.BilinForm ℝ V) (hg : Continuous fun q : V × V => g q.1 q.2) :
-    IsIRCSafe (invariantMassSq g) :=
-  isIRCSafe_multisetSum.map₂ (f := fun x y => g x y) hg isIRCSafe_multisetSum
+    IsIRCSafe (invariantMassSq g) := by
+  rw [funext (invariantMassSq_def g)]
+  exact isIRCSafe_multisetSum.map₂ (f := fun x y => g x y) hg isIRCSafe_multisetSum
 
 /-- The invariant mass squared is infrared and collinear safe for any bilinear form `g` on a
 finite-dimensional `V` with its canonical topology. -/
