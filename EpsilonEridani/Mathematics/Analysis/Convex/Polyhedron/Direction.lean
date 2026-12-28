@@ -80,12 +80,12 @@ theorem mem_faceDirection {f : κ → Module.Dual 𝕜 E} {c : κ → 𝕜} {k v
 
 section Box
 
-variable {κ : Type*} {a b x v : κ → ℝ}
+variable {a b x v : κ → 𝕜}
 
 /-- The lower and upper coordinate half-spaces cut out the box `Icc a b`. -/
 @[simp]
-theorem polyhedron_proj_neg_proj_eq_Icc :
-    TauCeti.polyhedron (Sum.elim (LinearMap.proj : κ → (κ → ℝ) →ₗ[ℝ] ℝ)
+theorem polyhedron_proj_neg_proj_eq_Icc [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] :
+    TauCeti.polyhedron (Sum.elim (LinearMap.proj : κ → (κ → 𝕜) →ₗ[𝕜] 𝕜)
       fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) = Set.Icc a b := by
   ext x
   simp [Sum.forall, Pi.le_def]
@@ -93,7 +93,7 @@ theorem polyhedron_proj_neg_proj_eq_Icc :
 /-- A direction of the box face through `x` fixes every coordinate at a bound. -/
 @[simp high]
 theorem mem_faceDirection_proj_neg_proj :
-    v ∈ faceDirection (Sum.elim (LinearMap.proj : κ → (κ → ℝ) →ₗ[ℝ] ℝ)
+    v ∈ faceDirection (Sum.elim (LinearMap.proj : κ → (κ → 𝕜) →ₗ[𝕜] 𝕜)
       fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) x ↔
       ∀ i, x i = a i ∨ x i = b i → v i = 0 := by
   simp only [mem_faceDirection, Sum.forall, Sum.elim_inl, Sum.elim_inr,

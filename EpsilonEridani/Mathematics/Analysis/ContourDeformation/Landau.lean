@@ -76,16 +76,20 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
     by_cases hj : m j = 0
     · simpa only [d, ite_eq_left hj] using
         (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : Fin n → ℝ ↦ (1 : ℝ)) x)
-    · simpa only [d, ite_eq_right hj] using contDiffAt_re_realContour (hD j hj x hx)
+    · simpa only [d, ite_eq_right hj] using contDiffAt_re_realContour (hD j hj x hx).along_snd
   have hderiv (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b)
       (v : Fin n → ℝ) :
       fderiv ℝ (d j) x v =
         (fderiv ℂ (D j) (z₀, fun i ↦ (x i : ℂ)) (0, fun i ↦ (v i : ℂ))).re := by
-    simpa only [d, ite_eq_right hj] using
-      fderiv_re_realContour_apply (hD j hj x hx).differentiableAt v
+    have h := ((hD j hj x hx).differentiableAt.hasFDerivAt.comp _
+      (hasFDerivAt_prodMk_right (𝕜 := ℂ) z₀ (fun i ↦ (x i : ℂ)))).fderiv
+    simp only [Function.comp_def] at h
+    simpa only [d, ite_eq_right hj, h, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.inr_apply] using
+      fderiv_re_realContour_apply (hD j hj x hx).along_snd.differentiableAt v
   have hre (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
       (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 :=
-    im_eq_zero_of_eventually_im_eq_zero_on_slice hz₀
+    im_eq_zero_of_eventually_im_eq_zero (h := fun z ↦ D j (z, fun i ↦ (x i : ℂ))) hz₀
       (hD j hj x hx).along_fst.continuousAt.im.continuousWithinAt
       (hreal.mono fun z hz ↦ hz j hj x hx)
   -- Without a multiplier obstruction the local directions glue to one field on the box.
