@@ -399,7 +399,7 @@ theorem IsErblSolutionOn.ae_eq_mul_erblSemigroup (h : φ.IsErblSolutionOn c a s)
     Real.coe_toNNReal _ hT]
   have hcoeff := h.gegenbauerCoeff_eq_exp_mul hs ha n
   rw [gegenbauerCoeff_def, gegenbauerCoeff_def, mul_left_comm] at hcoeff
-  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp_div]
+  rw [integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure]
   exact mul_left_cancel₀ (by positivity) hcoeff
 
 /-! ### Finite Gegenbauer expansions -/

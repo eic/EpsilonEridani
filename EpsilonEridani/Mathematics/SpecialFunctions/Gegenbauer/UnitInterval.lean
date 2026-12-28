@@ -63,6 +63,8 @@ Gegenbauer coefficients of a function of the fraction are a complete invariant o
   `EpsilonEridani.integrable_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure_iff`:
   dividing by `u (1 - u)` turns integrals and integrability for the measure into those for Lebesgue
   measure on `[0, 1]`.
+* `EpsilonEridani.integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure`: the same for the
+  `Lᵖ` class of `f / (u (1 - u))`, integrated against any function.
 * `EpsilonEridani.smul_gegenbauerThreeHalvesUnitIntervalMeasure_eq_betaMeasure`: six times the
   measure is Mathlib's beta distribution `ProbabilityTheory.betaMeasure 2 2`.
 * `EpsilonEridani.gegenbauerThreeHalvesUnitIntervalMeasure_univ`: the total mass is `1 / 6`.
@@ -181,6 +183,19 @@ theorem integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure {
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu
   rw [smul_inv_smul₀ (mul_pos hu.1 (sub_pos.2 hu.2)).ne']
+
+/-- The integral of `q` against the `Lᵖ` class of `f / (u (1 - u))` for
+`gegenbauerThreeHalvesUnitIntervalMeasure` is the integral of `q f` for Lebesgue measure on
+`[0, 1]`: the weight cancels the denominator. -/
+theorem integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure {p : ENNReal} {f : ℝ → ℝ}
+    (hf : MemLp (fun u => f u / (u * (1 - u))) p gegenbauerThreeHalvesUnitIntervalMeasure)
+    (q : ℝ → ℝ) :
+    ∫ u, q u * hf.toLp _ u ∂gegenbauerThreeHalvesUnitIntervalMeasure =
+      ∫ u in Set.Icc (0 : ℝ) 1, q u * f u := by
+  rw [← integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
+  refine integral_congr_ae ?_
+  filter_upwards [hf.coeFn_toLp] with u hu
+  rw [hu, smul_eq_mul, div_eq_inv_mul, mul_left_comm]
 
 /-- A function divided by the weight `u (1 - u)` is integrable for
 `gegenbauerThreeHalvesUnitIntervalMeasure` exactly when the function is integrable for Lebesgue

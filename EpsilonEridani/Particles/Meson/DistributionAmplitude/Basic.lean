@@ -76,10 +76,11 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
 * `DistributionAmplitude.gegenbauerCoeff_asymptotic`: the coefficients of the asymptotic amplitude
   are `δ_{n0}`, and `DistributionAmplitude.ae_eq_asymptotic_iff`: an amplitude agrees with it
   almost everywhere at a scale if and only if its coefficients beyond the zeroth vanish there.
-* `DistributionAmplitude.gegenbauerCoeff_ofGegenbauerCoeff` and
-  `DistributionAmplitude.isReflectionInvariant_ofGegenbauerCoeff_iff`: the coefficients of a finite
-  expansion are the prescribed ones, and it is reflection invariant if and only if the prescribed
-  coefficients of odd degree vanish.
+* `DistributionAmplitude.gegenbauerCoeff_ofGegenbauerCoeff`: the coefficients of a finite expansion
+  are the prescribed ones, and `DistributionAmplitude.ae_eq_ofGegenbauerCoeff_iff`: an amplitude
+  agrees with it almost everywhere at a scale if and only if it has these coefficients there.
+* `DistributionAmplitude.isReflectionInvariant_ofGegenbauerCoeff_iff`: a finite expansion is
+  reflection invariant if and only if the prescribed coefficients of odd degree vanish.
 * `DistributionAmplitude.gegenbauerCoeff_flat`: the coefficients of the flat amplitude,
   `(2n + 3) (1 + (-1)ⁿ) / (3 (n + 1) (n + 2))`, which decay only like `1 / n`.
 
@@ -461,6 +462,22 @@ theorem gegenbauerCoeff_ofGegenbauerCoeff (n : ℕ) (Q2 : ℝ) :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [hn]
+
+/-- **Amplitudes with a finite Gegenbauer expansion**: an amplitude agrees with the finite expansion
+almost everywhere at the scale `Q²` if and only if, at that scale, its coefficients in the degrees
+`1, …, N` are the prescribed ones and those beyond vanish. -/
+theorem ae_eq_ofGegenbauerCoeff_iff :
+    (fun u => φ u Q2) =ᵐ[volume] (fun u => ofGegenbauerCoeff N b u Q2) ↔
+      (∀ n, n ≠ 0 → n ≤ N → φ.gegenbauerCoeff n Q2 = b n Q2) ∧
+        ∀ n, N < n → φ.gegenbauerCoeff n Q2 = 0 := by
+  rw [← forall_gegenbauerCoeff_eq_iff_ae_eq]
+  simp only [gegenbauerCoeff_ofGegenbauerCoeff]
+  refine ⟨fun h => ⟨fun n hn hN => by simp [h, hn, hN], fun n hN => ?_⟩, fun h n => ?_⟩
+  · simp [h, Nat.ne_zero_of_lt hN, hN.not_ge]
+  · split_ifs with hn hN
+    · simp [hn]
+    · exact h.1 n hn hN
+    · exact h.2 n (not_le.1 hN)
 
 /-- **Reflection invariance of a finite expansion**: the amplitude is invariant under
 `u ↦ 1 - u` if and only if every prescribed coefficient of odd degree vanishes. -/

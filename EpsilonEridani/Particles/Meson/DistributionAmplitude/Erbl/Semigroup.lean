@@ -65,8 +65,6 @@ solution from every reduced amplitude, namely the orbit of the semigroup
   coordinate in the Gegenbauer basis, and the `n`-th basis vector, by `exp (-γ_n τ)`.
 * `integral_gegenbauerThreeHalves_two_mul_sub_one_mul_erblSemigroup`: the `n`-th Gegenbauer
   moment evolves by the factor `exp (-γ_n τ)`.
-* `integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp_div`: the Gegenbauer moments of the
-  class of a reduced amplitude are those of the amplitude on the unit interval.
 * `integral_erblSemigroup`: the integral `∫₀¹ φ(u) du` is conserved.
 * `erblSemigroup_compMeasurePreserving_one_sub`: the evolution commutes with the reflection
   `u ↦ 1 - u`.
@@ -232,20 +230,6 @@ private theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp {f : ℝ
   filter_upwards [hf.coeFn_toLp] with u hu
   simp [hu]
 
-/-- **The Gegenbauer moments of a reduced amplitude.** The weight `u (1 - u)` cancels the
-denominator of the reduced amplitude `φ / (u (1 - u))`, so the `n`-th moment of its class in
-`L²(u (1 - u) du)` is that of `φ` on the unit interval. -/
-theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp_div {φ : ℝ → ℝ}
-    (hφ : MemLp (fun u => φ u / (u * (1 - u))) 2 gegenbauerThreeHalvesUnitIntervalMeasure)
-    (n : ℕ) :
-    ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * hφ.toLp _ u
-        ∂gegenbauerThreeHalvesUnitIntervalMeasure =
-      ∫ u in Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u := by
-  rw [← integral_inv_mul_one_sub_smul_gegenbauerThreeHalvesUnitIntervalMeasure]
-  refine integral_congr_ae ?_
-  filter_upwards [hφ.coeFn_toLp] with u hu
-  rw [hu, smul_eq_mul, div_eq_inv_mul, mul_left_comm]
-
 /-- **The generator is the ERBL operator.** Let `φ` be an amplitude whose reduced amplitude
 `φ(u) / (u (1 - u))` and that of its image `V φ` under the ERBL operator lie in
 `L²(u (1 - u) du)`, and let the plus-prescription integrand of `φ` be integrable on the unit square,
@@ -266,8 +250,8 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
   rw [erblPolynomial_gegenbauerThreeHalves_comp] at h
   simp only [eval_mul, eval_C, eval_comp, eval_sub, eval_X, eval_one] at h
-  rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp_div,
-    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp_div]
+  rw [integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure,
+    integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure]
   simp_rw [erbl_def, mul_left_comm _ c.cF]
   rw [integral_const_mul, h, erblAnomalousDimension_eq, ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)

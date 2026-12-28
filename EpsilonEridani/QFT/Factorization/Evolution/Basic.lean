@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 
 # DGLAP Evolution Core
@@ -307,6 +308,15 @@ lemma hasDerivAt_integratedCouplingLogScale {a : ℝ → ℝ} (ha : Continuous a
     HasDerivAt (fun τ => integratedCouplingLogScale a τ₀ τ) (a τ / (2 * Real.pi)) τ := by
   simpa only [integratedCouplingLogScale_def] using
     ((ha.div_const (2 * Real.pi)).integral_hasStrictDerivAt τ₀ τ).hasDerivAt
+
+/-- The integrated coupling of a log-scale coupling continuous on an interval `[l, r]` containing
+the initial log scale has derivative `a τ / (2π)` in its upper limit within that interval. This
+covers a coupling with a Landau pole outside the interval. -/
+lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {l r τ₀ τ : ℝ}
+    (ha : ContinuousOn a (Set.Icc l r)) (hτ₀ : τ₀ ∈ Set.Icc l r) (hτ : τ ∈ Set.Icc l r) :
+    HasDerivWithinAt (integratedCouplingLogScale a τ₀) (a τ / (2 * Real.pi)) (Set.Icc l r) τ := by
+  simpa only [← integratedCouplingLogScale_def] using
+    TauCeti.intervalIntegral.hasDerivWithinAt_integral (ha.div_const (2 * Real.pi)) hτ₀ hτ
 
 /-- For a continuous, everywhere positive log-scale coupling, the integrated coupling is
 strictly increasing in its upper limit, hence injective, so it can serve as an evolution
