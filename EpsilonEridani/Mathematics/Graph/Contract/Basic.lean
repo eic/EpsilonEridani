@@ -227,8 +227,11 @@ theorem isBridge_contract_iff : (G.contract F).IsBridge e ↔ e ∉ F ∧ G.IsBr
   by_cases he : e ∈ E(G) \ F
   · obtain ⟨x, y, hxy⟩ := exists_isLink_of_mem_edgeSet he.1
     rw [(IsLink.contract hxy he.2).isBridge_iff_not_reachable_deleteEdges,
-      hxy.isBridge_iff_not_reachable_deleteEdges, deleteEdges_eq_restrict_compl,
-      deleteEdges_eq_restrict_compl, reachable_contract_restrict_iff,
+      hxy.isBridge_iff_not_reachable_deleteEdges,
+      ← restrict_edgeSet_sdiff_eq_deleteEdges (G := G.contract F) (F := ({e} : Set β)),
+      ← restrict_edgeSet_sdiff_eq_deleteEdges (G := G) (F := ({e} : Set β)),
+      sdiff_eq_compl_inter, restrict_inter_edgeSet, sdiff_eq_compl_inter, restrict_inter_edgeSet,
+      reachable_contract_restrict_iff,
       union_eq_left.mpr (subset_compl_singleton_iff.mpr he.2)]
     exact (and_iff_right he.2).symm
   · refine ⟨fun h => (he (G.edgeSet_contract F ▸ h.mem_edgeSet)).elim,

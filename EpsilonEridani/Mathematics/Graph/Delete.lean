@@ -64,11 +64,6 @@ theorem edgeSet_induce_of_forall_inc {X : Set α} (h : ∀ ⦃e x⦄, G.Inc e x 
   obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet he
   exact ⟨a, b, hab, h hab.inc_left, h hab.inc_right⟩
 
-/-- Deleting edges is restricting to the complementary set of edges. -/
-theorem deleteEdges_eq_restrict_compl (G : Graph α β) (F : Set β) :
-    G.deleteEdges F = G.restrict Fᶜ :=
-  Graph.ext (by simp) fun e x y => by simp [and_comm]
-
 /-- Deleting edges from a restriction restricts to the remaining edges. -/
 @[simp]
 theorem restrict_deleteEdges (G : Graph α β) (F D : Set β) :
