@@ -69,12 +69,6 @@ theorem conjLinearOfAlgebraMap_one (U : (Matrix ι ι R)ˣ) :
   rw [conjLinearOfAlgebraMap_apply, mul_one, ← Matrix.map_mul, U.val_inv]
   simp [← RingHom.mapMatrix_apply]
 
-/-- Conjugation by a product applies the right unit's action first. -/
-theorem conjLinearOfAlgebraMap_mul_apply (U V : (Matrix ι ι R)ˣ) (X : Matrix ι ι A) :
-    conjLinearOfAlgebraMap R (U * V) X =
-      conjLinearOfAlgebraMap R U (conjLinearOfAlgebraMap R V X) := by
-  rw [map_mul, mul_apply_eq_comp]
-
 /-- The action of an invertible base matrix preserves products. -/
 @[simp]
 theorem conjLinearOfAlgebraMap_mul (U : (Matrix ι ι R)ˣ) (X Y : Matrix ι ι A) :

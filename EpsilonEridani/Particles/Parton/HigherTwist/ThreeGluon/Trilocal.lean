@@ -26,7 +26,7 @@ complex colour representation `ρ`. This models the transport of the QCD operato
 classical links. The operator accepts arbitrary insertion points and matrix-valued fields.
 The twist-three application takes the insertions on a common lightlike line and chooses
 the `F^{+i}` components. When the collinear links are trivial in axial gauge,
-`trilocal_of_isAxialGauge` gives the link-free QCD colour contraction.
+`trilocal_eq_contract_of_isAxialGauge` gives the link-free QCD colour contraction.
 -/
 
 public section
@@ -123,8 +123,8 @@ variable {V G : Type*} [AddCommGroup V] [Module ℝ V] [Group G]
 The external classical (c-number) gauge link `W` acts through `ρ` to transport the second and
 third fields to `x` along `L₁` and `L₂`, respectively. In the twist-three application the
 insertions lie on a lightlike line and the fields are `F^{+i}` components. For trivial
-collinear links, `trilocal_of_isAxialGauge` gives the link-free contraction. The operator
-is complex-linear in each field. -/
+collinear links, `trilocal_eq_contract_of_isAxialGauge` gives the link-free contraction.
+The operator is complex-linear in each field. -/
 def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
     (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) :
     (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ] (V → Matrix ι ι A) →ₗ[ℂ]
@@ -193,13 +193,13 @@ theorem trilocal_gaugeLink_smul (c : ColorChannel) (W : TMD.GaugeLink V G)
           (conjLinearOfAlgebraMap ℂ (ρ (Ω p)) X) =
         conjLinearOfAlgebraMap ℂ (ρ (Ω x))
           (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L.cutoffPath n Λ x p))) X) := by
-    simp only [TMD.LinkPath.pathLink_cutoffPath_smul, ← conjLinearOfAlgebraMap_mul_apply,
+    simp only [TMD.LinkPath.pathLink_cutoffPath_smul, ← mul_apply_eq_comp,
       ← map_mul, inv_mul_cancel_right]
   simp only [trilocal_def, transport, ColorChannel.contract_conjLinearOfAlgebraMap]
 
 /-- On the line through the anchor in direction `n`, the gauge-linked operator reduces to
 the direct colour contraction in axial gauge. For lightlike `n` this is light-cone gauge. -/
-theorem trilocal_of_isAxialGauge (c : ColorChannel) {W : TMD.GaugeLink V G}
+theorem trilocal_eq_contract_of_isAxialGauge (c : ColorChannel) {W : TMD.GaugeLink V G}
     (ρ : G →* (Matrix ι ι ℂ)ˣ) (L₁ L₂ : TMD.LinkPath) {n : V} (hW : W.IsAxialGauge n)
     (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V)
     (hy : y - x ∈ ℝ ∙ n) (hz : z - x ∈ ℝ ∙ n) :
