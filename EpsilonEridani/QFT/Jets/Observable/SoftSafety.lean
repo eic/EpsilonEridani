@@ -61,7 +61,6 @@ public section
 namespace EpsilonEridani.QFT.Jets
 
 open Filter Topology Asymptotics
-open Particles (invariantMassSq invariantMassSq_def)
 
 variable {V X Y Z : Type*}
 

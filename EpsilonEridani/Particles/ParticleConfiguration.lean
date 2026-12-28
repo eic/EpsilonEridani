@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Particles.InvariantMass
+public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
 public import Physlib.Relativity.Causality.CausallyFollows
@@ -25,8 +25,10 @@ instance supplies this structure, and `TauCeti.measurable_from_list_iff` reduces
 to fixed multiplicity.
 
 The on-shell configurations are a measurable subset when the mass assigned to each label is
-measurable. Their total momentum is future causal. Lorentz transformations act on the
-momenta, preserve the invariant mass, and preserve the on-shell subset if orthochronous.
+measurable. The kinematics use Physlib's Lorentz vectors, Minkowski product, and causal
+relation. The total momentum of an on-shell configuration is future causal. Lorentz
+transformations act on the momenta, preserve the invariant mass, and preserve the on-shell
+subset if orthochronous.
 -/
 
 public section
@@ -115,16 +117,14 @@ theorem totalMomentum_eq_sum (c : ParticleConfiguration d Label) :
   refine Fintype.sum_equiv (finCongr (multiplicity_def c).symm) _ _ fun i => ?_
   simp only [momentum_def, List.get_eq_getElem, Fin.val_cast, finCongr_apply_coe]
 
-/-- The Minkowski square of the total momentum, using the final-state observable on the
-multiset of momenta obtained by forgetting the labels and order. -/
+/-- The Minkowski quadratic form applied to the total momentum. -/
 noncomputable def invariantMassSq (c : ParticleConfiguration d Label) : ℝ :=
-  Particles.invariantMassSq (Lorentz.Vector.minkowskiProduct (d := d)).toBilinForm
-    (c.map Prod.fst : Multiset (Lorentz.Vector d))
+  (Lorentz.Vector.minkowskiProduct (d := d)).toBilinForm.toQuadraticMap c.totalMomentum
 
 theorem invariantMassSq_eq_minkowskiProduct (c : ParticleConfiguration d Label) :
     c.invariantMassSq = ⟪c.totalMomentum, c.totalMomentum⟫ₘ := by
-  rw [invariantMassSq, Particles.invariantMassSq_def, Multiset.sum_coe,
-    ContinuousLinearMap.toBilinForm_apply, totalMomentum_def]
+  rw [invariantMassSq, LinearMap.BilinMap.toQuadraticMap_apply,
+    ContinuousLinearMap.toBilinForm_apply]
 
 /-- The invariant mass of the configuration, defined as the real square root of the Minkowski
 square of its total momentum. It is zero for spacelike total momentum. For on-shell

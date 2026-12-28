@@ -57,7 +57,7 @@ merges every pair by applying a map `f` to its sum is exact on `S` precisely whe
 member of `S` (`RecombinationScheme.isCollinearExactOn_iff_of_merge_eq`). A scheme that
 rescales the energy, or the spatial part, of a merged pair to make it massless for a Minkowski
 bilinear form `g` cannot be exact on all of `V`, but can be exact on a set of momenta with
-`g p p = 0` (cf. `Particles.invariantMassSq`) closed under positive rescaling, which is what
+`g p p = 0` (cf. `invariantMassSq`) closed under positive rescaling, which is what
 `IsCollinearExactOn` and `RecombinationScheme.IsPosHomogeneous.isCollinearExactOn_iff` are for.
 The `p` and `E₀` schemes, which relative to a frame and for a symmetric `g` are exact on the
 massless momenta of nonnegative (for `E₀`, positive) energy, are in
