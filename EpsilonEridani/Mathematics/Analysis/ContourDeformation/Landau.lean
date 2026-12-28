@@ -5,8 +5,8 @@ Authors: witeg4
 -/
 module
 
-import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.Complex
+import EpsilonEridani.Mathematics.Analysis.Complex.ImaginaryPart
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.BoundaryValue
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
 import Mathlib.Analysis.Calculus.ContDiff.Comp

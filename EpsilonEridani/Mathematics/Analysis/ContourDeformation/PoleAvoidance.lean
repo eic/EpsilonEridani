@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
+import EpsilonEridani.Mathematics.Analysis.Complex.ImaginaryPart
 import EpsilonEridani.Mathematics.Analysis.Complex.RealDerivExtensions
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Topology.MetricSpace.Thickening
