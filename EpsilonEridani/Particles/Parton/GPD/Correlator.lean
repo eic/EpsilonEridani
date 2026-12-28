@@ -267,6 +267,24 @@ theorem quarkBilocalOfOperator_smul_ket (c : ℂ) (M : Module.End ℂ C) (a b : 
   simp only [quarkBilocalOfOperator_eq_sum, map_smul, LinearMap.smul_apply, inner_smul_right,
     Finset.mul_sum, mul_left_comm]
 
+/-- The bilocal with a colour operator is additive in the bra. -/
+@[simp]
+theorem quarkBilocalOfOperator_add_bra (M : Module.End ℂ C) (a b : Lorentz.Vector)
+    (v v' u : H) :
+    quarkBilocalOfOperator ψ A f M a b (v + v') u =
+      quarkBilocalOfOperator ψ A f M a b v u + quarkBilocalOfOperator ψ A f M a b v' u := by
+  simp only [quarkBilocalOfOperator_def, map_add, LinearMap.add_apply, inner_add_left,
+    Finset.sum_add_distrib]
+
+/-- The bilocal with a colour operator is additive in the ket. -/
+@[simp]
+theorem quarkBilocalOfOperator_add_ket (M : Module.End ℂ C) (a b : Lorentz.Vector)
+    (v u u' : H) :
+    quarkBilocalOfOperator ψ A f M a b v (u + u') =
+      quarkBilocalOfOperator ψ A f M a b v u + quarkBilocalOfOperator ψ A f M a b v u' := by
+  simp only [quarkBilocalOfOperator_def, map_add, LinearMap.add_apply, inner_add_right,
+    Finset.sum_add_distrib]
+
 /-- The bilocal with a colour operator between two linear combinations of states is the
 corresponding sesquilinear combination of the bilocals between the states. -/
 theorem quarkBilocalOfOperator_sum_smul_sum_smul {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -395,6 +413,20 @@ theorem quarkBilocalOfLink_smul_ket (c : ℂ) (U : G) (a b : Lorentz.Vector) (v 
     quarkBilocalOfLink ρ ψ A f U a b v (c • u) = c * quarkBilocalOfLink ρ ψ A f U a b v u :=
   quarkBilocalOfOperator_smul_ket ψ A f c _ a b v u
 
+/-- The bilocal with a link element is additive in the bra. -/
+@[simp]
+theorem quarkBilocalOfLink_add_bra (U : G) (a b : Lorentz.Vector) (v v' u : H) :
+    quarkBilocalOfLink ρ ψ A f U a b (v + v') u =
+      quarkBilocalOfLink ρ ψ A f U a b v u + quarkBilocalOfLink ρ ψ A f U a b v' u :=
+  quarkBilocalOfOperator_add_bra ψ A f _ a b v v' u
+
+/-- The bilocal with a link element is additive in the ket. -/
+@[simp]
+theorem quarkBilocalOfLink_add_ket (U : G) (a b : Lorentz.Vector) (v u u' : H) :
+    quarkBilocalOfLink ρ ψ A f U a b v (u + u') =
+      quarkBilocalOfLink ρ ψ A f U a b v u + quarkBilocalOfLink ρ ψ A f U a b v u' :=
+  quarkBilocalOfOperator_add_ket ψ A f _ a b v u u'
+
 /-- The flavour-`f` quark bilocal between bra `v` and ket `u`, with an external classical
 colour link. The spin endomorphism `A` represents `γ⁰Γ`. -/
 def quarkBilocal (a b : Lorentz.Vector) (v u : H) : ℂ :=
@@ -435,6 +467,20 @@ theorem quarkBilocal_smul_bra (c : ℂ) (a b : Lorentz.Vector) (v u : H) :
 theorem quarkBilocal_smul_ket (c : ℂ) (a b : Lorentz.Vector) (v u : H) :
     quarkBilocal W ρ ψ A f a b v (c • u) = c * quarkBilocal W ρ ψ A f a b v u :=
   quarkBilocalOfLink_smul_ket ρ ψ A f c (W a b) a b v u
+
+/-- The bilocal is additive in the bra. -/
+@[simp]
+theorem quarkBilocal_add_bra (a b : Lorentz.Vector) (v v' u : H) :
+    quarkBilocal W ρ ψ A f a b (v + v') u =
+      quarkBilocal W ρ ψ A f a b v u + quarkBilocal W ρ ψ A f a b v' u :=
+  quarkBilocalOfLink_add_bra ρ ψ A f (W a b) a b v v' u
+
+/-- The bilocal is additive in the ket. -/
+@[simp]
+theorem quarkBilocal_add_ket (a b : Lorentz.Vector) (v u u' : H) :
+    quarkBilocal W ρ ψ A f a b v (u + u') =
+      quarkBilocal W ρ ψ A f a b v u + quarkBilocal W ρ ψ A f a b v u' :=
+  quarkBilocalOfLink_add_ket ρ ψ A f (W a b) a b v u u'
 
 /-- When the link is the identity the bilocal is the spin-weighted pairing of the fields. -/
 theorem quarkBilocal_of_link_eq_one {a b : Lorentz.Vector} (h : W a b = 1) (v u : H) :
@@ -539,6 +585,30 @@ theorem quarkLightConeProfile_def (s : ℝ) :
     quarkLightConeProfile W ρ ψ A f K v u s =
       quarkBilocal W ρ ψ A f (-(s / 2) • K.normalizedLightConeDirection)
         ((s / 2) • K.normalizedLightConeDirection) v.val u.val := (rfl)
+
+/-- **Transformation of the light-cone profile under a symmetry that fixes the light cone.**
+Suppose that along the light-cone direction the chiral components of the quark field on the states
+`v'` and `u'` are those of the field on `v` and `u` after the spin action of `S` and a colour map
+`κ` that preserves the inner product and commutes with the links. Then the profile between `v'` and
+`u'` is the profile between `v` and `u` with the spin insertion transformed by congruence with
+`S`. -/
+theorem quarkLightConeProfile_eq_of_endLift (S : Module.End ℂ Dirac) (κ : C → C)
+    (hκ : ∀ c d, ⟪κ c, κ d⟫_ℂ = ⟪c, d⟫_ℂ)
+    (hW : ∀ (s : ℝ) (c : C), ρ (W (-(s / 2) • K.normalizedLightConeDirection)
+      ((s / 2) • K.normalizedLightConeDirection)) (κ c) =
+        κ (ρ (W (-(s / 2) • K.normalizedLightConeDirection)
+          ((s / 2) • K.normalizedLightConeDirection)) c))
+    {v' : MomentumEigenstate T K.pPrime} {u' : MomentumEigenstate T K.p}
+    (hv : ∀ (s : ℝ) (ℓ : Module.Dual ℂ Dirac), ψ f (s • K.normalizedLightConeDirection) v'.val ℓ =
+      κ (QuarkSpinor.endLift S (ψ f (s • K.normalizedLightConeDirection) v.val) ℓ))
+    (hu : ∀ (s : ℝ) (ℓ : Module.Dual ℂ Dirac), ψ f (s • K.normalizedLightConeDirection) u'.val ℓ =
+      κ (QuarkSpinor.endLift S (ψ f (s • K.normalizedLightConeDirection) u.val) ℓ)) (s : ℝ) :
+    quarkLightConeProfile W ρ ψ A f K v' u' s =
+      quarkLightConeProfile W ρ ψ (chiralAdjoint S * (A * S)) f K v u s := by
+  rw [quarkLightConeProfile_def, quarkLightConeProfile_def, ← quarkBilocal_endLift,
+    quarkBilocal_def, quarkBilocal_def, quarkBilocalOfLink_def, quarkBilocalOfLink_def]
+  exact quarkBilocalOfOperator_eq_of_inner_map_map _ A f κ hκ (by simpa using hW s)
+    (fun _ => hv _ _) fun _ => hu _ _
 
 /-- For a link and fields that are translation covariant along the light-cone direction up to a
 colour rotation `τ t`, moving the left endpoint of the profile to the origin gives the phase

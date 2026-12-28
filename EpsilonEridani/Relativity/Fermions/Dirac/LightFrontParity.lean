@@ -126,8 +126,7 @@ theorem transverseReflectionSpin_congr_gamma_inl_zero_mul (n : EuclideanSpace �
     chiralAdjoint (transverseReflectionSpin n) * ((gamma (Sum.inl 0) * Γ) *
       transverseReflectionSpin n) =
       gamma (Sum.inl 0) * (transverseReflectionSpin n * Γ * transverseReflectionSpin n) := by
-  simp only [chiralAdjoint_transverseReflectionSpin, ← mul_assoc,
-    (transverseReflectionSpin_commute_gamma_inl_zero n).eq]
+  rw [transverseReflectionSpin_def, reflectionSpin_congr_gamma_inl_zero_mul]
 
 /-- Conjugation of the vector insertion `γ⁰ /p` implements reflection of the vector argument. -/
 theorem transverseReflectionSpin_congr_vectorSpinInsertion {n : EuclideanSpace ℝ (Fin 2)}

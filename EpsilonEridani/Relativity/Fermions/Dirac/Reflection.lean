@@ -20,7 +20,10 @@ reflection, `(/e γ⁵) /v = /(R v) (/e γ⁵)` (`reflectionSpin_mul_gammaMatrix
 reflections in orthogonal directions anticommute
 (`reflectionSpin_mul_reflectionSpin_of_orthogonal`). The spin matrix commutes with Clifford
 multiplication by a vector orthogonal to `e` (`commute_reflectionSpin_gammaMatrix`) and
-anticommutes with `γ⁵` (`reflectionSpin_mul_gamma5`).
+anticommutes with `γ⁵` (`reflectionSpin_mul_gamma5`). Congruence by it multiplies the insertion
+`γ⁰ /v` of a vector current along a fixed vector `v` by `-e²`
+(`reflectionSpin_congr_vectorSpinInsertion`) and the insertion `γ⁰ /v γ⁵` of an axial current by
+`e²` (`reflectionSpin_congr_vectorSpinInsertion_mul_gamma5`).
 
 Both `/e` and `/e γ⁵` are fixed by the Dirac bar, but `/e` squares to `e²` and intertwines with a
 sign, `/e /v = -(/(R v)) /e`. The factor `γ⁵` turns the square into `-e²`, which is positive for
@@ -117,5 +120,44 @@ theorem reflectionSpin_mul_gammaMatrix_mul_reflectionSpin {e : Lorentz.Vector}
         gammaMatrix (LinearMap.BilinForm.reflection minkowskiProduct.toBilinForm e v) := by
   rw [reflectionSpin_mul_gammaMatrix he, mul_assoc, reflectionSpin_mul_self, mul_smul_comm,
     mul_one]
+
+/-! ### Congruence of spin insertions -/
+
+/-- The chiral adjoint of the spin matrix of a reflection moves through `γ⁰` to the spin matrix
+itself: the Dirac bar fixes `/e γ⁵`. -/
+theorem chiralAdjoint_reflectionSpin_mul_gamma_inl_zero (e : Lorentz.Vector) :
+    chiralAdjoint (reflectionSpin e) * gamma (Sum.inl 0) =
+      gamma (Sum.inl 0) * reflectionSpin e := by
+  have h0 : gamma5 * gamma (Sum.inl 0) = -(gamma (Sum.inl 0) * gamma5) := by
+    simpa [gammaMatrix_basis] using gamma5_mul_gammaMatrix (basis (Sum.inl 0))
+  rw [reflectionSpin_apply, Module.End.chiralAdjoint_mul, chiralAdjoint_gamma5,
+    chiralAdjoint_gammaMatrix, mul_assoc, mul_assoc, gamma_inl_zero_mul_self, mul_one,
+    ← mul_assoc, h0, neg_mul, mul_assoc, gamma5_mul_gammaMatrix, mul_neg, neg_neg]
+
+/-- Congruence of a Dirac insertion `γ⁰ Γ` by the spin matrix of a reflection conjugates `Γ`. -/
+theorem reflectionSpin_congr_gamma_inl_zero_mul (e : Lorentz.Vector) (Γ : Module.End ℂ Dirac) :
+    chiralAdjoint (reflectionSpin e) * ((gamma (Sum.inl 0) * Γ) * reflectionSpin e) =
+      gamma (Sum.inl 0) * (reflectionSpin e * Γ * reflectionSpin e) := by
+  simp only [← mul_assoc, chiralAdjoint_reflectionSpin_mul_gamma_inl_zero]
+
+/-- Congruence of the vector insertion `γ⁰ /v` by the spin matrix of a reflection that fixes `v`
+multiplies it by `-e²`, the square of the spin matrix. -/
+theorem reflectionSpin_congr_vectorSpinInsertion {e v : Lorentz.Vector} (h : ⟪e, v⟫ₘ = 0) :
+    chiralAdjoint (reflectionSpin e) * (vectorSpinInsertion v * reflectionSpin e) =
+      (-(⟪e, e⟫ₘ : ℂ)) • vectorSpinInsertion v := by
+  rw [vectorSpinInsertion_apply, reflectionSpin_congr_gamma_inl_zero_mul,
+    (commute_reflectionSpin_gammaMatrix h).eq, mul_assoc, reflectionSpin_mul_self,
+    ← Complex.coe_smul, mul_smul_comm, mul_smul_comm, mul_one, Complex.ofReal_neg]
+
+/-- Congruence of the axial insertion `γ⁰ /v γ⁵` by the spin matrix of a reflection that fixes `v`
+multiplies it by `e²`: the sign is opposite to that of the vector insertion. -/
+theorem reflectionSpin_congr_vectorSpinInsertion_mul_gamma5 {e v : Lorentz.Vector}
+    (h : ⟪e, v⟫ₘ = 0) :
+    chiralAdjoint (reflectionSpin e) * (vectorSpinInsertion v * gamma5 * reflectionSpin e) =
+      (⟪e, e⟫ₘ : ℂ) • (vectorSpinInsertion v * gamma5) := by
+  have h5 : gamma5 * reflectionSpin e = -(reflectionSpin e * gamma5) := by
+    rw [reflectionSpin_mul_gamma5, neg_neg]
+  rw [mul_assoc, h5, mul_neg, mul_neg, ← mul_assoc, ← mul_assoc, mul_assoc (chiralAdjoint _),
+    reflectionSpin_congr_vectorSpinInsertion h, smul_mul_assoc, _root_.neg_smul, neg_neg]
 
 end EpsilonEridani
