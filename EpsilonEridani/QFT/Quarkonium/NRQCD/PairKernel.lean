@@ -10,18 +10,21 @@ public import EpsilonEridani.QFT.Quarkonium.NRQCD.FourFermion
 /-!
 # Pair kernels and production operators in coupled channels
 
-The pair bilinears of non-relativistic QCD without explicit gluon field strengths have the form
-`χ† C K ψ`, with `C` a colour matrix and `K` a spin-matrix-valued polynomial in the relative
-covariant momentum. A
-`PairKernel` is such a `K`: a finite linear combination of words in the momentum components with
-spin-matrix coefficients. Kernels are what couples the orbital and spin indices of a pair to a
-definite total angular momentum, which a single word and a single spin matrix cannot do.
+The pair bilinears of non-relativistic QCD without explicit gluon field strengths or total
+derivatives of the pair have the form `χ† C K ψ`, with `C` a colour matrix and `K` a
+spin-matrix-valued polynomial in the relative covariant momentum. A `PairKernel` is such a `K`: a
+finite linear combination of words in the momentum components with spin-matrix coefficients. Kernels
+are what couples the orbital and spin indices of a pair to a definite total angular momentum, which
+a single word and a single spin matrix cannot do.
 
-A channel is a family `K : κ → PairKernel`, with `κ` labelling the components of a multiplet of
-total angular momentum. The production operator `kernelProduction P c K K'` sums
-`(χ† C K_k ψ) P (χ† C K'_k ψ)†` over the colour matrices `C` of the colour channel `c` and over
-the components `k`. It is linear in `K` and conjugate-linear in `K'`. Two different families over
-the same `κ` describe the interference of two channels with the same total angular momentum.
+A channel is given by a family `K : κ → PairKernel` over any finite index type `κ`. The production
+operator `kernelProduction c P K K'` sums `(χ† C K_k ψ) P (χ† C K'_k ψ)†` over the colour matrices
+`C` of the colour channel `c` and over the indices `k`. It is linear in the insertion `P` and in
+`K`, and conjugate-linear in `K'`. The type `κ` carries no angular momentum label. The operator is
+the interference of two channels of equal total angular momentum only if `K` and `K'` are matching
+bases of two multiplets with that angular momentum, and it is for the caller to supply such
+families. That the `³P_J` kernels below transform under rotations with angular momentum `J` is not
+proved here.
 
 ## Main results
 
@@ -94,11 +97,13 @@ theorem tripletPTwoKernel_apply (i j : Fin 3) :
         if i = j then (3 : ℂ)⁻¹ • ∑ k, momentumSpinKernel (k, k) else 0 := (rfl)
 
 /-- The `³P₂` kernels are symmetric in their two indices. -/
+@[simp]
 theorem tripletPTwoKernel_swap (ij : Fin 3 × Fin 3) :
     tripletPTwoKernel ij.swap = tripletPTwoKernel ij := by
   simp [tripletPTwoKernel, add_comm, eq_comm]
 
 /-- The `³P₂` kernels are traceless. -/
+@[simp]
 theorem sum_tripletPTwoKernel_diag : ∑ i, tripletPTwoKernel (i, i) = 0 := by
   simp only [tripletPTwoKernel_apply, ite_true, Fin.sum_univ_three]
   module
@@ -121,13 +126,13 @@ theorem kernelBilinear_single (C : Matrix (Fin N) (Fin N) ℂ) (w : List (Fin 3)
 
 variable [StarRing A] [StarModule ℂ A] {κ : Type*} [Fintype κ]
 
-/-- The production operator `∑ (χ† C K_k ψ) P (χ† C K'_k ψ)†` of two channels with the same
-multiplet index `k` in the colour channel `c`, summed over the colour matrices `C` and over `k`
-without an average. `P` is the insertion for the observed out states. The operator is linear in
-the first kernel family and conjugate-linear in the second. -/
-def kernelProduction (P : A) (c : ColorChannel) :
-    (κ → PairKernel) →ₗ[ℂ] (κ → PairKernel) →ₗ⋆[ℂ] A :=
-  LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ)
+/-- The production operator `∑ (χ† C K_k ψ) P (χ† C K'_k ψ)†` of two kernel families with the same
+index `k` in the colour channel `c`, summed over the colour matrices `C` and over `k` without an
+average. `P` is the insertion for the observed out states. The operator is linear in the insertion
+and in the first kernel family, and conjugate-linear in the second. -/
+def kernelProduction (c : ColorChannel) :
+    A →ₗ[ℂ] (κ → PairKernel) →ₗ[ℂ] (κ → PairKernel) →ₗ⋆[ℂ] A where
+  toFun P := LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ)
     (fun K K' ↦ ∑ a : c.BilinearIndex N, ∑ k,
       kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K k) * P *
         star (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' k)))
@@ -135,11 +140,13 @@ def kernelProduction (P : A) (c : ColorChannel) :
     (fun z K K' ↦ by simp [Finset.smul_sum])
     (fun K K₁ K₂ ↦ by simp [mul_add, Finset.sum_add_distrib])
     (fun z K K' ↦ by simp [Finset.smul_sum])
+  map_add' P Q := LinearMap.ext₂ fun K K' ↦ by simp [mul_add, add_mul, Finset.sum_add_distrib]
+  map_smul' z P := LinearMap.ext₂ fun K K' ↦ by simp [Finset.smul_sum]
 
-/-- The production operator contracts matching colour and multiplet components with the insertion
-between them. -/
-theorem kernelProduction_apply (P : A) (c : ColorChannel) (K K' : κ → PairKernel) :
-    kernelProduction DL DR χdag ψ P c K K' =
+/-- The production operator contracts matching colour and kernel indices with the insertion between
+them. -/
+theorem kernelProduction_apply (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
+    kernelProduction DL DR χdag ψ c P K K' =
       ∑ a : c.BilinearIndex N, ∑ k,
         kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K k) * P *
           star (kernelBilinear DL DR χdag ψ (c.bilinearMatrix N a) (K' k)) := (rfl)
@@ -147,31 +154,31 @@ theorem kernelProduction_apply (P : A) (c : ColorChannel) (K K' : κ → PairKer
 /-- For single momentum words and the spin matrices of a spin channel, the production operator is
 `fourFermionProduction`. -/
 @[simp]
-theorem kernelProduction_monomialKernel (P : A) (c : ColorChannel) (s : SpinChannel)
+theorem kernelProduction_monomialKernel (c : ColorChannel) (P : A) (s : SpinChannel)
     (u v : List (Fin 3)) :
-    kernelProduction DL DR χdag ψ P c (monomialKernel s u) (monomialKernel s v) =
+    kernelProduction DL DR χdag ψ c P (monomialKernel s u) (monomialKernel s v) =
       fourFermionProduction DL DR χdag ψ c s u v P := by
   simp [kernelProduction_apply, fourFermionProduction_apply]
 
 /-- Taking the adjoint exchanges the two kernel families and adjoints the insertion. -/
 @[simp]
-theorem star_kernelProduction (P : A) (c : ColorChannel) (K K' : κ → PairKernel) :
-    star (kernelProduction DL DR χdag ψ P c K K') =
-      kernelProduction DL DR χdag ψ (star P) c K' K := by
+theorem star_kernelProduction (c : ColorChannel) (P : A) (K K' : κ → PairKernel) :
+    star (kernelProduction DL DR χdag ψ c P K K') =
+      kernelProduction DL DR χdag ψ c (star P) K' K := by
   simp [kernelProduction_apply, star_sum, star_mul, mul_assoc]
 
 /-- A nonnegative insertion yields a nonnegative production operator in every channel. -/
 theorem kernelProduction_self_nonneg [PartialOrder A] [StarOrderedRing A] {P : A} (hP : 0 ≤ P)
     (c : ColorChannel) (K : κ → PairKernel) :
-    0 ≤ kernelProduction DL DR χdag ψ P c K K := by
+    0 ≤ kernelProduction DL DR χdag ψ c P K K := by
   rw [kernelProduction_apply]
   exact Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
     star_right_conjugate_nonneg hP _
 
 /-- Without coupling of the indices, the momentum-spin kernels give the sum over the momentum
 direction of the spin-triplet operators with one momentum on each bilinear. -/
-theorem kernelProduction_momentumSpinKernel (P : A) (c : ColorChannel) :
-    kernelProduction DL DR χdag ψ P c momentumSpinKernel momentumSpinKernel =
+theorem kernelProduction_momentumSpinKernel (c : ColorChannel) (P : A) :
+    kernelProduction DL DR χdag ψ c P momentumSpinKernel momentumSpinKernel =
       ∑ i, fourFermionProduction DL DR χdag ψ c .triplet [i] [i] P := by
   simp_rw [← kernelProduction_monomialKernel, kernelProduction_apply, Fintype.sum_prod_type,
     momentumSpinKernel_apply]
@@ -180,10 +187,10 @@ theorem kernelProduction_momentumSpinKernel (P : A) (c : ColorChannel) :
 /-- **Completeness of the spin-triplet P-wave channels.** The `³P₀`, `³P₁` and `³P₂` production
 operators add up to the spin-triplet operators with one momentum on each bilinear, summed over
 the momentum direction. This fixes the relative normalization of the three channels. -/
-theorem sum_kernelProduction_tripletP (P : A) (c : ColorChannel) :
-    kernelProduction DL DR χdag ψ P c tripletPZeroKernel tripletPZeroKernel +
-        kernelProduction DL DR χdag ψ P c tripletPOneKernel tripletPOneKernel +
-        kernelProduction DL DR χdag ψ P c tripletPTwoKernel tripletPTwoKernel =
+theorem sum_kernelProduction_tripletP (c : ColorChannel) (P : A) :
+    kernelProduction DL DR χdag ψ c P tripletPZeroKernel tripletPZeroKernel +
+        kernelProduction DL DR χdag ψ c P tripletPOneKernel tripletPOneKernel +
+        kernelProduction DL DR χdag ψ c P tripletPTwoKernel tripletPTwoKernel =
       ∑ i, fourFermionProduction DL DR χdag ψ c .triplet [i] [i] P := by
   have h3 : ((√3 : ℝ) : ℂ)⁻¹ * ((√3 : ℝ) : ℂ)⁻¹ = 3⁻¹ := by
     rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
