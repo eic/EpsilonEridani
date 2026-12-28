@@ -56,7 +56,7 @@ one subtraction: `T(0)` is not determined by the structure function
   `n = 2, 4, …` are moments of the structure function. The subtraction constant does not enter them.
   `IsComptonAmplitude.iteratedDeriv_apply_zero_eq_momentF_of_div` is the form with the weight
   `x^(n-2)` of `F₂`. The coefficients of odd order vanish
-  (`IsEvenDispersive.iteratedDeriv_apply_zero_of_odd`).
+  (`IsEvenDispersive.iteratedDeriv_eq_zero_of_odd`).
 * `IsComptonAmplitude.forall_sub_apply_zero_eq_iff`: two amplitudes agree up to their subtraction
   constants exactly when their structure functions agree for `0 < x < 1`.
 * `isComptonAmplitude_twoCutPowerAmplitude`: the amplitude `(1 - ω)^α + (1 + ω)^α` with `0 < α < 2`

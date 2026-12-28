@@ -51,7 +51,7 @@ by Cauchy's formula on a box in the upper half-plane.
   exactly when their absorptive parts agree on the cut.
 * `IsEvenDispersive.iteratedDeriv_apply_zero`: the derivatives of `F` at the origin of even order
   `n ≥ 2` as integrals of the absorptive part. Those of odd order vanish
-  (`IsEvenDispersive.iteratedDeriv_apply_zero_of_odd`).
+  (`IsEvenDispersive.iteratedDeriv_eq_zero_of_odd`).
 * `isEvenDispersive_twoCutPowerAmplitude`: the amplitude `(a - z) ^ α + (z + a) ^ α` satisfies the
   hypotheses for `0 < α < 2`.
 
@@ -197,9 +197,9 @@ private theorem exists_tendsto (ha : 0 < a) (x : ℝ) :
       fun hx' ↦ by linarith, fun hx'' ↦ by linarith, fun hx'' ↦ h.im_eq_zero x hx''⟩
 
 /-- The Taylor coefficients of odd order at the origin vanish, because the amplitude is even. -/
-theorem iteratedDeriv_apply_zero_of_odd (ha : 0 < a) {n : ℕ} (hn : Odd n) :
+theorem iteratedDeriv_eq_zero_of_odd (ha : 0 < a) {n : ℕ} (hn : Odd n) :
     iteratedDeriv n F 0 = 0 :=
-  iteratedDeriv_apply_zero_of_eventually_even (((isOpen_cutPlane _ _).eventually_mem
+  iteratedDeriv_eq_zero_of_eventually_even_of_odd (((isOpen_cutPlane _ _).eventually_mem
     (zero_mem_cutPlane_neg ha)).mono fun _ hz ↦ h.apply_neg hz) hn
 
 /-- Away from the origin the iterated slope of `F` at `0` is `(F z - F 0) / z²`, because `F'(0) = 0`
@@ -207,7 +207,7 @@ for even `F`. -/
 private theorem dslope_dslope_apply (ha : 0 < a) {z : ℂ} (hz : z ≠ 0) :
     dslope (dslope F 0) 0 z = (F z - F 0) / z ^ 2 := by
   rw [dslope_of_ne _ hz, slope_def_field, dslope_of_ne _ hz, slope_def_field, dslope_same,
-    ← iteratedDeriv_one, h.iteratedDeriv_apply_zero_of_odd ha odd_one]
+    ← iteratedDeriv_one, h.iteratedDeriv_eq_zero_of_odd ha odd_one]
   field_simp
   ring
 

@@ -22,7 +22,7 @@ origin, which is what identifies that operator with the Rayleigh operator `-(1 /
 the origin.
 
 For a function that is even only near the origin, all derivatives of odd order vanish there
-(`iteratedDeriv_apply_zero_of_eventually_even`).
+(`EpsilonEridani.iteratedDeriv_eq_zero_of_eventually_even_of_odd`).
 -/
 
 @[expose] public section
@@ -37,11 +37,15 @@ theorem Function.Even.odd_deriv {f : 𝕜 → F} (hf : Function.Even f) : Functi
   have h : (fun y => f (-y)) = f := funext hf
   rw [← h, deriv_comp_neg, neg_neg, h]
 
+namespace EpsilonEridani
+
 /-- The derivatives of odd order at the origin of a function that is even near the origin vanish. No
 differentiability is needed. -/
-theorem iteratedDeriv_apply_zero_of_eventually_even [CharZero 𝕜] {f : 𝕜 → F}
+theorem iteratedDeriv_eq_zero_of_eventually_even_of_odd [CharZero 𝕜] {f : 𝕜 → F}
     (hf : ∀ᶠ x in 𝓝 0, f (-x) = f x) {n : ℕ} (hn : Odd n) : iteratedDeriv n f 0 = 0 := by
   have hd := Filter.EventuallyEq.iteratedDeriv_eq n hf
   rw [iteratedDeriv_comp_neg, neg_zero, hn.neg_one_pow, neg_one_smul, neg_eq_iff_add_eq_zero,
     ← two_smul 𝕜] at hd
   exact (smul_eq_zero.mp hd).resolve_left two_ne_zero
+
+end EpsilonEridani
