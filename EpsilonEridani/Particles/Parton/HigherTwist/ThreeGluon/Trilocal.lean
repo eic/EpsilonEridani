@@ -147,7 +147,9 @@ def trilocal (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι 
     ext F₃ x y z
     simp
 
+-- Prefer the gauge-transformation and straight-path rules before expanding the link transports.
 /-- The trilocal contraction with its two realized link transports. -/
+@[simp 50]
 theorem trilocal_apply (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ)
     (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z =
@@ -167,7 +169,7 @@ theorem trilocal_straight (c : ColorChannel) (W : TMD.GaugeLink V G)
   simp [trilocal_apply]
 
 /-- For collinear insertions in the path direction, both links reduce to straight links. -/
-theorem trilocal_eq_straight_of_sub_mem_span_singleton (c : ColorChannel)
+theorem trilocal_of_sub_mem_span_singleton (c : ColorChannel)
     (W : TMD.GaugeLink V G) (ρ : G →* (Matrix ι ι ℂ)ˣ) (L₁ L₂ : TMD.LinkPath)
     (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V)
     (hy : y - x ∈ ℝ ∙ n) (hz : z - x ∈ ℝ ∙ n) :
@@ -206,7 +208,7 @@ theorem trilocal_eq_contract_of_isAxialGauge (c : ColorChannel) {W : TMD.GaugeLi
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z = c.contract (F₁ x) (F₂ y) (F₃ z) := by
   obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.mp hy
   obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hz
-  rw [trilocal_eq_straight_of_sub_mem_span_singleton c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z hy hz,
+  rw [trilocal_of_sub_mem_span_singleton c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z hy hz,
     trilocal_straight, hW.apply_eq_one_of_sub_eq_smul hs.symm,
     hW.apply_eq_one_of_sub_eq_smul ht.symm]
   simp
