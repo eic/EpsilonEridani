@@ -1,0 +1,195 @@
+/-
+Copyright (c) 2026 The EpsilonEridani contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The EpsilonEridani contributors
+-/
+module
+
+public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
+
+/-!
+# Isomorphisms of labelled Feynman graphs
+
+An isomorphism preserves the interaction at each vertex, the field at each end of each line,
+and the field and attachment of each external leg. In particular, parallel lines and external
+legs retain their multiplicities. Such isomorphisms preserve vertex compatibility and the
+superficial degree of divergence used to select subgraphs in the renormalization coproduct.
+
+For the use of graph isomorphism classes in the coproduct, see Connes and Kreimer,
+*Commun. Math. Phys.* **210** (2000), §2.
+-/
+
+public section
+
+open Finset
+open scoped Graph
+
+namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
+
+variable {F α β L α' β' L' α'' β'' L'' : Type*} {T : TheoryDatum F}
+  {G : Graph α β} {H : Graph α' β'} {K : Graph α'' β''}
+  {g : GraphLabeling T G L} {h : GraphLabeling T H L'} {k : GraphLabeling T K L''}
+  {attach : L → V(G)} {attach' : L' → V(H)} {attach'' : L'' → V(K)}
+
+/-- An isomorphism of labelled graphs with external legs. The internal half-edge labels
+are transported together with their attached vertices, as an unordered pair. -/
+@[ext]
+structure Iso (g : GraphLabeling T G L) (attach : L → V(G))
+    (h : GraphLabeling T H L') (attach' : L' → V(H)) extends G.Iso H where
+  /-- The bijection of external legs. -/
+  legEquiv : L ≃ L'
+  /-- The interaction is preserved at every vertex. -/
+  vertexType_eq (v : V(G)) : h.vertexType (vertexEquiv v) = g.vertexType v
+  /-- The field at each end of each internal line is preserved. -/
+  endFields_eq (e : E(G)) :
+    h.endFields (edgeEquiv e) = (g.endFields e).map (fun p => (vertexEquiv p.1, p.2))
+  /-- The field at each external leg is preserved. -/
+  legField_eq (l : L) : h.legField (legEquiv l) = g.legField l
+  /-- The attachment of each external leg is preserved. -/
+  attach_eq (l : L) : attach' (legEquiv l) = vertexEquiv (attach l)
+
+namespace Iso
+
+attribute [simp] vertexType_eq legField_eq
+
+/-- The identity labelled graph isomorphism. -/
+def refl (g : GraphLabeling T G L) (attach : L → V(G)) : Iso g attach g attach where
+  toIso := Graph.Iso.refl G
+  legEquiv := Equiv.refl L
+  vertexType_eq _ := by simp
+  endFields_eq _ := by simp
+  legField_eq _ := rfl
+  attach_eq _ := by simp
+
+/-- Compose two labelled graph isomorphisms. -/
+def trans (f : Iso g attach h attach') (f' : Iso h attach' k attach'') :
+    Iso g attach k attach'' where
+  toIso := f.toIso.trans f'.toIso
+  legEquiv := f.legEquiv.trans f'.legEquiv
+  vertexType_eq _ := by simp
+  endFields_eq e := by
+    simp only [Graph.Iso.trans_edgeEquiv, Graph.Iso.trans_vertexEquiv, Equiv.trans_apply,
+      f'.endFields_eq, f.endFields_eq, Sym2.map_map, Function.comp_def]
+  legField_eq _ := by simp
+  attach_eq _ := by simp [f.attach_eq, f'.attach_eq]
+
+/-- Reverse a labelled graph isomorphism. -/
+def symm (f : Iso g attach h attach') : Iso h attach' g attach where
+  toIso := f.toIso.symm
+  legEquiv := f.legEquiv.symm
+  vertexType_eq v := by
+    simpa using (f.vertexType_eq (f.vertexEquiv.symm v)).symm
+  endFields_eq e := by
+    simp only [Graph.Iso.symm_vertexEquiv, Graph.Iso.symm_edgeEquiv]
+    have he := f.endFields_eq (f.edgeEquiv.symm e)
+    rw [Equiv.apply_symm_apply] at he
+    rw [he, Sym2.map_map]
+    simp
+  legField_eq l := by
+    simpa using (f.legField_eq (f.legEquiv.symm l)).symm
+  attach_eq l := by
+    simp only [Graph.Iso.symm_vertexEquiv, Equiv.eq_symm_apply]
+    simpa using (f.attach_eq (f.legEquiv.symm l)).symm
+
+@[simp]
+theorem refl_toIso (g : GraphLabeling T G L) (attach : L → V(G)) :
+    (refl g attach).toIso = Graph.Iso.refl G := (rfl)
+
+@[simp]
+theorem refl_legEquiv (g : GraphLabeling T G L) (attach : L → V(G)) :
+    (refl g attach).legEquiv = Equiv.refl L := (rfl)
+
+@[simp]
+theorem trans_toIso (f : Iso g attach h attach') (f' : Iso h attach' k attach'') :
+    (f.trans f').toIso = f.toIso.trans f'.toIso := (rfl)
+
+@[simp]
+theorem trans_legEquiv (f : Iso g attach h attach') (f' : Iso h attach' k attach'') :
+    (f.trans f').legEquiv = f.legEquiv.trans f'.legEquiv := (rfl)
+
+@[simp]
+theorem symm_toIso (f : Iso g attach h attach') :
+    f.symm.toIso = f.toIso.symm := (rfl)
+
+@[simp]
+theorem symm_legEquiv (f : Iso g attach h attach') :
+    f.symm.legEquiv = f.legEquiv.symm := (rfl)
+
+variable (f : Iso g attach h attach')
+
+include f
+
+/-- Relabelling preserves the multiset of fields on external legs. -/
+theorem externalFields_eq [Fintype L] [Fintype L'] :
+    h.externalFields = g.externalFields := by
+  simp only [externalFields_def]
+  rw [← map_univ_equiv f.legEquiv]
+  simp only [Finset.map_val, Equiv.coe_toEmbedding, Multiset.map_map, Function.comp_def,
+    f.legField_eq]
+
+/-- Relabelling preserves the multiset of interaction types. -/
+theorem vertexTypes_eq [Fintype V(G)] [Fintype V(H)] :
+    h.vertexTypes = g.vertexTypes := by
+  simp only [vertexTypes_def]
+  rw [← map_univ_equiv f.vertexEquiv]
+  simp only [Finset.map_val, Equiv.coe_toEmbedding, Multiset.map_map, Function.comp_def,
+    f.vertexType_eq]
+
+/-- The incident field multiset at a vertex is preserved under relabelling. -/
+theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
+    [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L'] (v : V(G)) :
+    h.incidentFields attach' (f.vertexEquiv v) = g.incidentFields attach v := by
+  simp only [incidentFields_def]
+  congr 1
+  · rw [← map_univ_equiv f.edgeEquiv]
+    simp only [Finset.map_val, Equiv.coe_toEmbedding, Multiset.bind_map]
+    refine Multiset.bind_congr fun e _ => ?_
+    rw [f.endFields_eq]
+    induction g.endFields e using Sym2.ind with
+    | mk p q =>
+      by_cases hp : p.1 = v <;> by_cases hq : q.1 = v <;>
+        simp [Sym2.toMultiset, f.vertexEquiv.injective.eq_iff, hp, hq]
+  · rw [← map_univ_equiv f.legEquiv, Finset.filter_map]
+    simp [Multiset.map_map, f.attach_eq, f.vertexEquiv.injective.eq_iff]
+
+/-- Vertex compatibility is invariant under labelled graph isomorphism. -/
+theorem isVertexCompatible_iff [DecidableEq V(G)] [DecidableEq V(H)]
+    [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L'] :
+    h.IsVertexCompatible attach' ↔ g.IsVertexCompatible attach := by
+  simp only [GraphLabeling.isVertexCompatible_iff]
+  exact (f.vertexEquiv.forall_congr fun v => by
+    simp only [f.vertexType_eq, f.incidentFields_eq]).symm
+
+variable {ν : β → ℝ} {ν' : β' → ℝ}
+
+/-- The canonical dimension relation forces corresponding internal propagators to have
+the same effective power. -/
+theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
+    (hh : h.HasPropagatorPowers d ν') (e : E(G)) :
+    ν' (f.edgeEquiv e) = ν e := by
+  have hends :
+      ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
+        ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
+    rw [f.endFields_eq]
+    induction g.endFields e using Sym2.ind with
+    | mk p q => simp [Sym2.toMultiset]
+  have hsource := (g.hasPropagatorPowers_iff d ν).mp hg e
+  have htarget := (h.hasPropagatorPowers_iff d ν').mp hh (f.edgeEquiv e)
+  rw [hends, ← hsource] at htarget
+  linarith only [htarget]
+
+/-- The superficial degree of divergence is invariant under labelled graph isomorphism
+when the effective powers are determined by the canonical dimensions. -/
+theorem superficialDegree_eq [Fintype V(G)] [Fintype V(H)] (d : ℕ)
+    (hg : g.HasPropagatorPowers d ν) (hh : h.HasPropagatorPowers d ν') :
+    FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
+      FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) := by
+  have hderiv : (∑ v, (h.vertexType v).val.derivatives) =
+      ∑ v, (g.vertexType v).val.derivatives :=
+    (Fintype.sum_equiv f.vertexEquiv _ _ fun v => by simp).symm
+  rw [hderiv]
+  exact f.toIso.superficialDegree_eq fun e => (f.propagatorPower_eq d hg hh e).symm
+
+end Iso
+
+end EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
