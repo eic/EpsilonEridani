@@ -7,7 +7,9 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.EuclideanIntegral
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Determinant
+public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Gaussian.PosDef
+import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SecondSymanzik.QuadraticForm
 
 /-!
 # Gaussian integration over the loop momenta
@@ -28,7 +30,9 @@ the integral in `d` dimensions is therefore
 
 `(det A) ^ (-d / 2) * exp (∑ i, ∑ j, A⁻¹ i j * ⟪Q i, Q j⟫ - ∑ e, x e * (‖q e‖ ^ 2 + m e ^ 2))`,
 
-and `det A` is the first Symanzik polynomial at `x`.
+and `det A` is the first Symanzik polynomial `U` at `x`. For a connected graph the exponent is
+`-F / U`, with `F` the second Symanzik polynomial, by the completed square of
+`eval_symanzikF₀_div_eval_symanzikU`.
 
 ## Main results
 
@@ -39,6 +43,8 @@ and `det A` is the first Symanzik polynomial at `x`.
 * `lintegral_exp_neg_routingMeasure` and
   `lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp`: the Gaussian integral over
   momentum routings, in terms of the loop matrix and of the first Symanzik polynomial.
+* `lintegral_exp_neg_routingMeasure_eq_symanzik`: the same integral for a connected graph, in terms
+  of the two Symanzik polynomials.
 
 ## References
 
@@ -173,6 +179,37 @@ theorem lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp (hT : G.
           ∑ e : E(G), x e * (‖q e‖ ^ 2 + m e ^ 2))) := by
   rw [← det_loopMatrix_eq_eval_symanzikU o hT]
   exact lintegral_exp_neg_routingMeasure hT hq m fun e => hx e e.property
+
+omit [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)] in
+/-- **The Gaussian integral over momentum routings in terms of the Symanzik polynomials.** For a
+connected graph and external momenta that sum to zero, it is `U ^ (-d / 2) * exp (-F / U)`, where
+`U` and `F` are the values of the two Symanzik polynomials at the weights `x`. The measure is
+`d ^ d ℓ / π ^ (d / 2)` for each loop momentum. -/
+theorem lintegral_exp_neg_routingMeasure_eq_symanzik [Finite V(G)] (hG : G.Connected)
+    (o : G.Orientation) (a : L → V(G)) (hp : ∑ l, p l = 0) (m : β → ℝ) {x : β → ℝ}
+    (hx : ∀ e ∈ E(G), 0 < x e) :
+    ∫⁻ k, ENNReal.ofReal (rexp (-∑ e : E(G), x e * (‖k e‖ ^ 2 + m e ^ 2)))
+        ∂routingMeasure (loopMeasure M) o a p =
+      ENNReal.ofReal (MvPolynomial.eval x (symanzikU ℝ G) ^ (-(finrank ℝ M : ℝ) / 2) *
+        rexp (-(MvPolynomial.eval x (symanzikF G (LinearMap.BilinMap.toQuadraticMap (innerₗ M))
+          a p m) / MvPolynomial.eval x (symanzikU ℝ G)))) := by
+  classical
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  have : Fintype (E(G) \ T : Set β) := Fintype.ofFinite _
+  obtain ⟨q, hq⟩ :=
+    (nonempty_momentumRoutings_iff_of_connected (R := ℝ) (o := o) (a := a) hG).mpr hp
+  have hU : 0 < MvPolynomial.eval x (symanzikU ℝ G) := eval_symanzikU_pos hx
+  have hassoc : QuadraticMap.associated (R := ℝ) (LinearMap.BilinMap.toQuadraticMap (innerₗ M)) =
+      innerₗ M := QuadraticMap.associated_left_inverse ℝ fun v w => real_inner_comm w v
+  have hF₀ := eval_symanzikF₀_div_eval_symanzikU hG hT hq
+    (LinearMap.BilinMap.toQuadraticMap (innerₗ M)) (fun e he => (hx e he).ne') hU.ne'
+  simp only [hassoc, LinearMap.BilinMap.toQuadraticMap_apply, innerₗ_apply_apply,
+    real_inner_self_eq_norm_sq] at hF₀
+  rw [lintegral_exp_neg_routingMeasure_eq_eval_symanzikU_rpow_mul_exp hT hq m hx, eval_symanzikF,
+    add_div, mul_div_cancel_left₀ _ hU.ne', hF₀]
+  congr 3
+  simp only [mul_add, sum_add_distrib, mul_comm (m _ ^ 2)]
+  ring
 
 end Routing
 

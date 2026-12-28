@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.SpanningKForest
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
+public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
@@ -134,6 +135,62 @@ theorem twoForestWeight_eq_of_sum_eq_zero (Q : QuadraticForm ℝ M) (a : L → V
   rw [twoForestWeight_def, finsum_eq_sum_of_fintype, univ_eq_pair_of_natCard_eq_two hcard hED,
     Finset.sum_pair hED, componentMomentum_eq_neg a p hG hF hp hED, Q.map_neg, add_self_div_two]
 
+section Finset
+
+open Finset
+
+/-- The momentum weight of a set of edges is half the sum of the bilinear form over the pairs of
+external legs that it joins. -/
+theorem twoForestWeight_eq_sum (Q : QuadraticForm ℝ M)
+    (a : L → V(G)) (p : L → M) (F : Set β)
+    [∀ l l', Decidable ((G.restrict F).Reachable (a l) (a l'))] :
+    twoForestWeight G Q a p F = (∑ l, ∑ l', if (G.restrict F).Reachable (a l) (a l') then
+      QuadraticMap.associated Q (p l) (p l') else 0) / 2 := by
+  classical
+  let c (l : L) := (G.restrict F).connectedComponentOf (a l : α) (by simp)
+  have hc (l : L) (D : (G.restrict F).ConnectedComponent) : (a l : α) ∈ V(D.val) ↔ c l = D :=
+    ⟨fun hl => (D.eq_connectedComponentOf hl).symm,
+      fun hl => hl ▸ mem_vertexSet_connectedComponentOf_self _⟩
+  have hP (D : (G.restrict F).ConnectedComponent) :
+      componentMomentum a p D = ∑ l with c l = D, p l := by
+    rw [componentMomentum_def]
+    exact sum_congr (filter_congr fun l _ => hc l D) fun _ _ => rfl
+  rw [twoForestWeight_def, finsum_eq_sum_of_support_subset (s := univ.image c)]
+  · congr 1
+    rw [← sum_fiberwise_of_maps_to (g := c) (t := univ.image c)
+      fun l _ => mem_image_of_mem c (mem_univ l)]
+    refine sum_congr rfl fun D _ => ?_
+    rw [← QuadraticMap.associated_eq_self_apply ℝ Q, hP]
+    simp only [map_sum, LinearMap.sum_apply]
+    rw [sum_comm]
+    refine sum_congr rfl fun l hl => ?_
+    rw [sum_filter]
+    refine sum_congr rfl fun l' _ => ?_
+    refine if_congr ?_ rfl rfl
+    rw [← (mem_filter.mp hl).2, eq_comm, connectedComponentOf_eq_connectedComponentOf_iff]
+  · intro D hD
+    by_contra hn
+    refine hD ?_
+    have h0 : ∑ l with c l = D, p l = 0 := by
+      rw [filter_false_of_mem fun l _ hl => hn (by simp [← hl]), sum_empty]
+    simp only [hP, h0, map_zero]
+
+/-- For external momenta that sum to zero, the momentum weight of a set of edges is minus half the
+sum of the bilinear form over the pairs of external legs that it separates. -/
+theorem twoForestWeight_eq_neg_sum_not_reachable
+    (Q : QuadraticForm ℝ M) (a : L → V(G)) {p : L → M} (hp : ∑ l, p l = 0) (F : Set β)
+    [∀ l l', Decidable ((G.restrict F).Reachable (a l) (a l'))] :
+    twoForestWeight G Q a p F = -(∑ l, ∑ l', if (G.restrict F).Reachable (a l) (a l') then 0 else
+      QuadraticMap.associated Q (p l) (p l')) / 2 := by
+  have htotal : ∑ l, ∑ l', QuadraticMap.associated (R := ℝ) Q (p l) (p l') = 0 := by
+    simp only [← map_sum, hp, map_zero, sum_const_zero]
+  rw [twoForestWeight_eq_sum]
+  refine congrArg (· / 2) (eq_neg_of_add_eq_zero_left (Eq.trans ?_ htotal))
+  simp only [← sum_add_distrib]
+  exact sum_congr rfl fun l _ => sum_congr rfl fun l' _ => by split_ifs <;> simp
+
+end Finset
+
 /-- The momentum part of the second Symanzik polynomial, summed over spanning two-forests.
 The edge variables use the ambient edge label type, as in `symanzikU`. -/
 noncomputable def symanzikF₀ (G : Graph α β) (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
@@ -204,6 +261,13 @@ theorem symanzikF₀_eq_of_polarBilin_eq {N : Type*} [AddCommGroup N] [Module �
     simp only [map_sum, h]
   simp only [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self, two_nsmul] at hGram
   linarith
+
+/-- The value of the second Symanzik polynomial, with the mass term summed over the edges. -/
+theorem eval_symanzikF [Fintype E(G)] (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (m x : β → ℝ) : eval x (symanzikF G Q a p m) =
+      eval x (symanzikF₀ G Q a p) + eval x (symanzikU ℝ G) * ∑ e : E(G), m e ^ 2 * x e := by
+  rw [symanzikF_def, ← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype]
+  simp
 
 variable [Finite E(G)]
 
