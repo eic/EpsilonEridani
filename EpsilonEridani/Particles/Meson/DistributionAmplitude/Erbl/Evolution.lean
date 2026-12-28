@@ -11,6 +11,7 @@ public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.QFT.Factorization.Evolution.PowerLaw
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Leading-order evolution of a distribution amplitude with a running coupling
@@ -29,9 +30,9 @@ The equation is imposed weakly, on integrals against polynomials `q`: the operat
 by its transpose `C_F erblPolynomial`. An amplitude need then only be integrable in `u`, as every
 `DistributionAmplitude` is, and nothing is assumed about its behaviour at the endpoints. In
 particular the reduced amplitude `φ / (u (1 - u))` need not lie in the `L²` space of the evolution
-semigroup. A pointwise solution with a locally uniform
-integrable bound on its scale derivative is a weak solution
-(`DistributionAmplitude.isErblSolutionOn_of_hasDerivAt`).
+semigroup. If the equation holds at almost every `u`, with a locally uniform integrable bound on the
+scale derivative, then it holds weakly
+(`DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivAt`).
 
 The polynomials `C_n^{(3/2)}(2u - 1)` span all polynomials and are eigenvectors of the transposed
 operator, so the equation is equivalent to one scalar equation for each Gegenbauer coefficient,
@@ -55,6 +56,8 @@ the one-loop coupling. Beyond leading order the coefficients mix.
 
 ## Main statements
 
+* `DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivAt`: solutions of the equation at almost
+  every momentum fraction, with an integrable bound, are solutions in weak form.
 * `DistributionAmplitude.isErblSolutionOn_iff_gegenbauerCoeff`: the equation holds if and only if
   each Gegenbauer coefficient solves its own scalar equation.
 * `DistributionAmplitude.IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul`: evolution of the
@@ -120,22 +123,24 @@ theorem IsErblSolutionOn.mono (h : φ.IsErblSolutionOn c a t) (hst : s ⊆ t) :
     φ.IsErblSolutionOn c a s :=
   fun q τ hτ => (h q τ (hst hτ)).mono hst
 
-/-- **Pointwise solutions are solutions.** Let `φ` satisfy `∂_τ φ = (a / (2π)) V φ` at every
-`u ∈ (0, 1)` and every `τ` in an open set `s`, with the right-hand side bounded, locally uniformly
-in `τ`, by an integrable function of `u`, and let the plus-prescription integrand of `φ` be
-integrable on the unit square at each scale, as it is for a Hölder continuous amplitude
-(`integrable_erblKernel_mul_sub_erblKernel_mul`). Then `φ` solves the ERBL equation on `s`. -/
-theorem isErblSolutionOn_of_hasDerivAt (hs : IsOpen s)
-    (h : ∀ τ ∈ s, ∀ u ∈ Ioo (0 : ℝ) 1, HasDerivAt (fun t => φ u (Real.exp t))
-      (a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u) τ)
-    (hbound : ∀ τ ∈ s, ∃ B : ℝ → ℝ, IntegrableOn B (Icc 0 1) ∧ ∀ᶠ t in 𝓝 τ, ∀ u ∈ Ioo (0 : ℝ) 1,
-      |a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u| ≤ B u)
+/-- **Almost everywhere solutions are solutions.** Suppose that every `τ ∈ s` has a neighbourhood
+`v` such that, for almost every `u ∈ [0, 1]`, `∂_t φ = (a / (2π)) V φ` holds at `u` for all `t ∈ v`,
+with the right-hand side bounded there by an integrable function of `u` alone. Let the
+plus-prescription integrand of `φ` be integrable on the unit square at each scale, as it is for a
+Hölder continuous amplitude (`integrable_erblKernel_mul_sub_erblKernel_mul`). Then `φ` solves the
+ERBL equation on `s`. -/
+theorem isErblSolutionOn_of_ae_hasDerivAt
+    (h : ∀ τ ∈ s, ∃ v ∈ 𝓝 τ, ∃ B : ℝ → ℝ, IntegrableOn B (Icc 0 1) ∧
+      ∀ᵐ u ∂volume.restrict (Icc (0 : ℝ) 1), ∀ t ∈ v,
+        HasDerivAt (fun t => φ u (Real.exp t))
+          (a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u) t ∧
+        |a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u| ≤ B u)
     (hint : ∀ τ ∈ s, Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 (Real.exp τ) -
         erblKernel p.2 p.1 * φ p.1 (Real.exp τ))
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
     φ.IsErblSolutionOn c a s := by
   intro q τ hτ
-  obtain ⟨B, hB, hle⟩ := hbound τ hτ
+  obtain ⟨v, hv, B, hB, hφ⟩ := h τ hτ
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (q.continuous (R := ℝ)).continuousOn (s := Icc (0 : ℝ) 1)
   have hqint (t : ℝ) : IntegrableOn (fun u => q.eval u * φ u (Real.exp t)) (Icc 0 1) :=
@@ -147,24 +152,43 @@ theorem isErblSolutionOn_of_hasDerivAt (hs : IsOpen s)
   have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := volume.restrict (Icc (0 : ℝ) 1)) (F := fun t u => q.eval u * φ u (Real.exp t))
     (F' := fun t u => q.eval u * (a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u))
-    (bound := fun u => M * B u) (inter_mem (hs.mem_nhds hτ) hle)
+    (bound := fun u => M * B u) hv
     (.of_forall fun t => (hqint t).aestronglyMeasurable) (hqint τ)
     (q.continuous.aestronglyMeasurable.mul hmeas)
     (by
-      filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu t ht
+      filter_upwards [hφ, ae_restrict_mem measurableSet_Icc] with u hu hmem t ht
       rw [norm_mul]
-      exact mul_le_mul (hM u (Ioo_subset_Icc_self hu)) (ht.2 u hu) (norm_nonneg _)
-        ((norm_nonneg _).trans (hM u (Ioo_subset_Icc_self hu))))
+      exact mul_le_mul (hM u hmem) (hu t ht).2 (norm_nonneg _) ((norm_nonneg _).trans (hM u hmem)))
     (hB.const_mul M)
     (by
-      filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu t ht
-      exact (h t ht.1 u hu).const_mul _)).2
+      filter_upwards [hφ] with u hu t ht
+      exact (hu t ht).1.const_mul _)).2
   refine (key.congr_deriv ?_).hasDerivWithinAt
   -- move the operator onto `q`
   simp_rw [erbl_def, mul_left_comm (q.eval _)]
   rw [integral_const_mul, integral_const_mul,
     setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q (φ.integrableOn_Icc _) (hint τ hτ)]
   simp_rw [mul_comm]
+
+/-- **Pointwise solutions are solutions.** Let `φ` satisfy `∂_τ φ = (a / (2π)) V φ` at every
+`u ∈ (0, 1)` and every `τ` in an open set `s`, with the right-hand side bounded, locally uniformly
+in `τ`, by an integrable function of `u`, and let the plus-prescription integrand of `φ` be
+integrable on the unit square at each scale. Then `φ` solves the ERBL equation on `s`. This is
+`isErblSolutionOn_of_ae_hasDerivAt` without exceptional momentum fractions in `(0, 1)`. -/
+theorem isErblSolutionOn_of_hasDerivAt (hs : IsOpen s)
+    (h : ∀ τ ∈ s, ∀ u ∈ Ioo (0 : ℝ) 1, HasDerivAt (fun t => φ u (Real.exp t))
+      (a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u) τ)
+    (hbound : ∀ τ ∈ s, ∃ B : ℝ → ℝ, IntegrableOn B (Icc 0 1) ∧ ∀ᶠ t in 𝓝 τ, ∀ u ∈ Ioo (0 : ℝ) 1,
+      |a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u| ≤ B u)
+    (hint : ∀ τ ∈ s, Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 (Real.exp τ) -
+        erblKernel p.2 p.1 * φ p.1 (Real.exp τ))
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    φ.IsErblSolutionOn c a s := by
+  refine isErblSolutionOn_of_ae_hasDerivAt (fun τ hτ => ?_) hint
+  obtain ⟨B, hB, hle⟩ := hbound τ hτ
+  refine ⟨_, inter_mem (hs.mem_nhds hτ) hle, B, hB, ?_⟩
+  filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu t ht
+  exact ⟨h t ht.1 u hu, ht.2 u hu⟩
 
 /-! ### The Gegenbauer coefficients evolve independently -/
 
@@ -236,9 +260,11 @@ theorem IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul (h : φ.IsErblSolutionOn c a
     (hs : uIcc τ₀ τ ⊆ s) (ha : ContinuousOn a (uIcc τ₀ τ)) (n : ℕ) :
     φ.gegenbauerCoeff n (Real.exp τ) =
       Real.exp (-erblAnomalousDimension c n * integratedCouplingLogScale a τ₀ τ) *
-        φ.gegenbauerCoeff n (Real.exp τ₀) :=
-  eq_exp_mul_integratedCouplingLogScale_mul ha
-    (isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n)
+        φ.gegenbauerCoeff n (Real.exp τ₀) := by
+  rw [integratedCouplingLogScale_def, ← intervalIntegral.integral_const_mul]
+  exact TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul ordConnected_uIcc
+    ((ha.div_const _).const_mul _) (isErblSolutionOn_iff_gegenbauerCoeff.1 (h.mono hs) n)
+    left_mem_uIcc right_mem_uIcc
 
 /-- **The coefficients are powers of the coupling ratio.** Let `φ` solve the leading-order ERBL
 equation between the log scales `τ₀` and `τ`, with a coupling `a = α_s` for which `a / (4π)` solves

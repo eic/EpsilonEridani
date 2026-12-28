@@ -437,6 +437,7 @@ def ofGegenbauerCoeff (N : ℕ) (b : ℕ → ℝ → ℝ) : DistributionAmplitud
 variable (N : ℕ) (b : ℕ → ℝ → ℝ)
 
 /-- The finite Gegenbauer expansion on the unit interval, where the amplitude is given by it. -/
+@[simp]
 theorem ofGegenbauerCoeff_apply_of_mem (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) :
     ofGegenbauerCoeff N b u Q2 = 6 * u * (1 - u) *
       ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *

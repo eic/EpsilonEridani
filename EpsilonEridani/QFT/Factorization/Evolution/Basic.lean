@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.Factorization.Convolution.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Collinear
 public import EpsilonEridani.Particles.Parton.PDF.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.MeanValue
 /-!
 
 # DGLAP Evolution Core
@@ -39,8 +38,6 @@ a coupled system of integro-differential equations, one per flavor channel.
   coupling `a` (for a running coupling `αs`, `a τ = αs (exp τ)`) between two log scales; for a
   continuous, positive `a` it is strictly increasing (`strictMono_integratedCouplingLogScale`),
   hence injective, so it can serve as an evolution variable on its range.
-- `eq_exp_mul_integratedCouplingLogScale_mul` solves the scalar evolution equation
-  `f' = g (a / (2π)) f` on a scale interval, by the exponential of the integrated coupling.
 - `IsDGLAPFixedPoint` is the scale-local fixed-point condition that
   `IsDGLAPLogScaleEquation` used to assert before this module was corrected; it is retained
   under a name that describes it.
@@ -310,39 +307,6 @@ lemma hasDerivAt_integratedCouplingLogScale {a : ℝ → ℝ} (ha : Continuous a
     HasDerivAt (fun τ => integratedCouplingLogScale a τ₀ τ) (a τ / (2 * Real.pi)) τ := by
   simpa only [integratedCouplingLogScale_def] using
     ((ha.div_const (2 * Real.pi)).integral_hasStrictDerivAt τ₀ τ).hasDerivAt
-
-/-- The integrated coupling of a log-scale coupling continuous between `τ₀` and `τ` has derivative
-`a s / (2π)` in its upper limit, within that interval, at every point `s` of it. -/
-lemma hasDerivWithinAt_integratedCouplingLogScale {a : ℝ → ℝ} {τ₀ τ s : ℝ}
-    (ha : ContinuousOn a (Set.uIcc τ₀ τ)) (hs : s ∈ Set.uIcc τ₀ τ) :
-    HasDerivWithinAt (fun t => integratedCouplingLogScale a τ₀ t) (a s / (2 * Real.pi))
-      (Set.uIcc τ₀ τ) s := by
-  have hc : ContinuousOn (fun t => a t / (2 * Real.pi)) (Set.uIcc τ₀ τ) := ha.div_const _
-  have : Fact (s ∈ Set.uIcc τ₀ τ) := ⟨hs⟩
-  simpa only [integratedCouplingLogScale_def] using
-    intervalIntegral.integral_hasDerivWithinAt_right (s := Set.uIcc τ₀ τ) (t := Set.uIcc τ₀ τ)
-      (hc.mono (Set.uIcc_subset_uIcc_left hs)).intervalIntegrable
-      (hc.stronglyMeasurableAtFilter_nhdsWithin measurableSet_uIcc s) (hc s hs)
-
-/-- **The scalar evolution equation.** If `f` solves `df/ds = g (a(s) / (2π)) f` between the log
-scales `τ₀` and `τ`, for a constant `g` and a coupling `a` continuous there, then
-`f(τ) = exp (g ∫_{τ₀}^{τ} a / (2π)) f(τ₀)`. -/
-lemma eq_exp_mul_integratedCouplingLogScale_mul {a f : ℝ → ℝ} {g τ₀ τ : ℝ}
-    (ha : ContinuousOn a (Set.uIcc τ₀ τ))
-    (hf : ∀ s ∈ Set.uIcc τ₀ τ,
-      HasDerivWithinAt f (g * (a s / (2 * Real.pi)) * f s) (Set.uIcc τ₀ τ) s) :
-    f τ = Real.exp (g * integratedCouplingLogScale a τ₀ τ) * f τ₀ := by
-  -- the integrating factor turns the equation into `d/ds (exp (-g T(s)) f(s)) = 0`
-  have hderiv (s : ℝ) (hs : s ∈ Set.uIcc τ₀ τ) :
-      HasDerivWithinAt (fun t => Real.exp (-(g * integratedCouplingLogScale a τ₀ t)) * f t) 0
-        (Set.uIcc τ₀ τ) s := by
-    refine ((((hasDerivWithinAt_integratedCouplingLogScale ha hs).const_mul g).neg.exp).mul
-      (hf s hs)).congr_deriv ?_
-    ring
-  have h := isPreconnected_uIcc.eq_of_hasDerivWithinAt_zero hderiv Set.right_mem_uIcc
-    Set.left_mem_uIcc
-  simp only [integratedCouplingLogScale_self, mul_zero, neg_zero, Real.exp_zero, one_mul] at h
-  rw [← h, ← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
 
 /-- For a continuous, everywhere positive log-scale coupling, the integrated coupling is
 strictly increasing in its upper limit, hence injective, so it can serve as an evolution
