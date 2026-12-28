@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Graph.CycleMatroid
 public import EpsilonEridani.Mathematics.Matroid.BasisGeneratingPolynomial
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -291,13 +292,7 @@ theorem eval_symanzikU_eq_finprod_mul_finsum_inv {K : Type*} [Semifield K] [Fini
     finsum_mem_eq_finite_toFinset_sum _ finite_setOf_isSpanningForest, Finset.mul_sum]
   refine Finset.sum_congr rfl fun F hF => ?_
   have hFE : F ⊆ E(G) := IsSpanningForest.subset_edgeSet (by simpa using hF)
-  have hFfin := (toFinite E(G)).subset hFE
-  have hF0 : ∏ᶠ e ∈ F, x e ≠ 0 := by
-    rw [finprod_mem_eq_finite_toFinset_prod _ hFfin]
-    exact Finset.prod_ne_zero_iff.mpr fun e he => hx e (hFE (by simpa using he))
-  -- Split the product over all edges into those in `F`, which cancel, and those outside.
-  rw [map_prod, finprod_mem_inv_distrib _ hFfin, ← finprod_mem_mul_sdiff hFE (toFinite E(G)),
-    mul_right_comm, mul_inv_cancel₀ hF0, one_mul,
+  rw [map_prod, finprod_mem_mul_finprod_mem_inv hFE (toFinite E(G)) fun e he => hx e (hFE he),
     finprod_mem_eq_finite_toFinset_prod _ (toFinite (E(G) \ F))]
   simp only [eval_X]
 
