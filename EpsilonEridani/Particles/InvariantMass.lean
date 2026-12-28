@@ -13,7 +13,8 @@ public import Mathlib.Basic.Real.Basic
 # Invariant mass of a final state
 
 The invariant mass squared applies a bilinear form to the sum of a multiset of momenta.
-The definition and its multiset laws originated in `EpsilonEridani.QFT.Jets.Observable.Basic`.
+This observable describes both the invariant mass of particle configurations and the
+invariant-mass quantities used in jet-observable safety results.
 -/
 
 public section
