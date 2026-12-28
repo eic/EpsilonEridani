@@ -49,20 +49,25 @@ private theorem contDiffAt_realDenominator {κ V : Type*} [Fintype κ]
       contDiffAt_re_ofReal_pi (k := 1) (fun y ↦ D (z₀, y))
         ((hD hm).along_snd.contDiffAt.restrict_scalars ℝ)
 
-/-- At a point where the active denominators are real, either there is an admissible direction
-or the multiplier-weighted derivative annihilates the prescribed subspace of directions. -/
-private theorem admissibleDirections_nonempty_or_exists_landau_multipliers
-    {n : ℕ} {ι V : Type*} [Fintype ι] [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {D : ι → V × (Fin n → ℂ) → ℂ} {z₀ : V} {m : ι → ℕ} {x : Fin n → ℝ}
-    {L : (Fin n → ℝ) → Submodule ℝ (Fin n → ℝ)}
-    (hD : ∀ j, m j ≠ 0 → AnalyticAt ℂ (D j) (z₀, fun i ↦ (x i : ℂ)))
+/-- At a point where the active denominators are differentiable and real, either there is an
+admissible direction or there are nonnegative, nonzero multipliers supported on vanishing active
+denominators whose weighted derivative annihilates the prescribed subspace. The real restriction
+uses the constant one for each inactive denominator. -/
+theorem admissibleDirections_nonempty_or_exists_landau_multipliers
+    {κ ι V : Type*} [Fintype κ] [Fintype ι] [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {D : ι → V × (κ → ℂ) → ℂ} {z₀ : V} {m : ι → ℕ} {x : κ → ℝ}
+    {L : (κ → ℝ) → Submodule ℝ (κ → ℝ)}
+    (hD : ∀ j, m j ≠ 0 → DifferentiableAt ℂ (D j) (z₀, fun i ↦ (x i : ℂ)))
     (hreal : ∀ j, m j ≠ 0 → (D j (z₀, fun i ↦ (x i : ℂ))).im = 0) :
-    (admissibleDirections (fun j ↦ realDenominator (D j) z₀ (m j)) L x).Nonempty ∨
+    (admissibleDirections
+      (fun j ↦ if m j = 0 then fun _ ↦ 1 else fun y ↦ (D j (z₀, fun i ↦ (y i : ℂ))).re)
+      L x).Nonempty ∨
       ∃ α : ι → ℝ, 0 ≤ α ∧ α ≠ 0 ∧
         (∀ j, α j ≠ 0 → m j ≠ 0 ∧ D j (z₀, fun i ↦ (x i : ℂ)) = 0) ∧
         ∀ v ∈ L x, ∑ j, α j * (fderiv ℂ (D j) (z₀, fun i ↦ (x i : ℂ))
           (0, fun i ↦ (v i : ℂ))).re = 0 := by
   classical
+  change (admissibleDirections (fun j ↦ realDenominator (D j) z₀ (m j)) L x).Nonempty ∨ _
   by_contra hno
   obtain ⟨hdir, hmulti⟩ := not_or.mp hno
   apply hdir
@@ -82,7 +87,7 @@ private theorem admissibleDirections_nonempty_or_exists_landau_multipliers
         · have hαj : α j = 0 := by simpa [realDenominator, hj] using hzero j
           simp [hαj]
         · simp only [realDenominator, ite_eq_right hj,
-            fderiv_re_ofReal_pi_snd_apply (D j) (hD j hj).differentiableAt]
+            fderiv_re_ofReal_pi_snd_apply (D j) (hD j hj)]
       _ = 0 := hsum v hv
 
 /-- **Landau necessity for a regulated box integral.** Suppose the numerator and active
@@ -134,7 +139,8 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
         (hD j hj x hx).along_fst.continuousAt.im.continuousWithinAt hz₀
         (hreal.mono fun z hz ↦ hz j hj x hx)
     rcases admissibleDirections_nonempty_or_exists_landau_multipliers
-      (L := faceDirection row bound) (fun j hj ↦ hD j hj x hx) hre with hdir | hmulti
+      (L := faceDirection row bound) (fun j hj ↦ (hD j hj x hx).differentiableAt) hre with
+      hdir | hmulti
     · exact hdir
     · obtain ⟨α, hα, hαne, hzero, hsum⟩ := hmulti
       exact (hno ⟨x, hx, α, hα, hαne, hzero, fun v hv ↦
