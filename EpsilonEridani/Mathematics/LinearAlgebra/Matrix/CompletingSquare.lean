@@ -38,10 +38,10 @@ vector variables, where `C` parametrises the variables that are integrated out.
 * `Matrix.sum_smul_sub_sum_inv_smul_eq_sum_rowSpanSchurCompl_smul`: completing the square.
 * `Matrix.sum_smul_add_sum_smul_of_mul_transpose_eq_zero`: a form that annihilates the rows of `C`
   does not change when combinations of these rows are added.
-* `Matrix.IsSymm.sum_dotProduct_mulVec_sub_smul`: for vectors that sum to zero, a form is
-  determined by its values on differences.
-* `Matrix.two_smul_sum_smul_sub_sum_inv_smul`: the completed square of a family of vectors that
-  are, up to the rows of `C`, combinations of vectors that sum to zero.
+* `Matrix.IsSymm.sum_dotProduct_mulVec_sub_smul`: for vectors that sum to zero, twice a
+  symmetric form is given by its values on differences.
+* `Matrix.two_smul_sum_smul_sub_sum_inv_smul`: twice the completed square of a family of vectors
+  that are, up to the rows of `C`, combinations of vectors that sum to zero.
 -/
 
 public section
@@ -136,9 +136,10 @@ theorem sum_smul_add_sum_smul_of_mul_transpose_eq_zero {C : Matrix ι κ R} {K :
     simp only [← LinearMap.map_smul₂, ← LinearMap.map_sum₂, h, LinearMap.map_zero₂, sum_const_zero]
   simp only [map_add, LinearMap.add_apply, smul_add, sum_add_distrib, hr, hl, add_zero]
 
-/-- **Polarisation.** For vectors `p l` that sum to zero, a symmetric form at the vectors
-`∑ l, D l e • p l` is determined by the values of its matrix at the differences of the rows of the
-coefficient matrix `D`. -/
+/-- **Polarisation.** For vectors `p l` that sum to zero, minus twice a symmetric form at the
+vectors `∑ l, D l e • p l` is the sum over `l` and `l'` of the values of its matrix at the
+differences `D l' - D l` of the rows of the coefficient matrix `D`, paired with
+`B (p l) (p l')`. -/
 theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSymm)
     (D : Matrix ν κ R) {p : ν → M} (hp : ∑ l, p l = 0) :
     ∑ l, ∑ l', ((D l' - D l) ⬝ᵥ K *ᵥ (D l' - D l)) • B (p l) (p l') =
@@ -157,9 +158,10 @@ theorem IsSymm.sum_dotProduct_mulVec_sub_smul {K : Matrix κ κ R} (hK : K.IsSym
   abel
 
 /-- **The completed square on vectors that sum to zero.** Let the vectors `q e` be combinations of
-vectors `p l` that sum to zero, up to combinations of the rows of `C`. Completing the square of the
-form `W` along the rows of `C` then leaves an expression in the `p l` alone, determined by the
-values of the Schur complement at the differences of the rows of the coefficient matrix `D`. -/
+vectors `p l` that sum to zero, up to combinations of the rows of `C`. Twice the form `W` with the
+square completed along the rows of `C` is then minus the sum over `l` and `l'` of the values of the
+Schur complement at the differences `D l' - D l` of the rows of the coefficient matrix `D`, paired
+with `B (p l) (p l')`. -/
 theorem two_smul_sum_smul_sub_sum_inv_smul [DecidableEq ι] {C : Matrix ι κ R} {W : Matrix κ κ R}
     (hW : W.IsSymm) (hC : IsUnit (C * W * Cᵀ).det) (D : Matrix ν κ R) {p : ν → M}
     (hp : ∑ l, p l = 0) {ℓ : ι → M} {q : κ → M}
