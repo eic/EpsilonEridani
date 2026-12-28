@@ -9,7 +9,7 @@ public import EpsilonEridani.QFT.Quarkonium.NRQCD.PairKernel
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 import EpsilonEridani.Mathematics.Analysis.Matrix.PosDefExtensions
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.Analysis.StarAlgebra.CauchySchwarz
+import TauCeti.Analysis.StarAlgebra.GNS.Basic
 
 /-!
 # Long-distance matrix elements of NRQCD and their positivity
@@ -126,8 +126,8 @@ theorem conj_longDistanceMatrixElement (c : ColorChannel) (P : A) (K K' : κ →
     starRingEnd ℂ (longDistanceMatrixElement vev DL DR χdag ψ c P K K') =
       longDistanceMatrixElement vev DL DR χdag ψ c (star P) K' K := by
   have h (a : A) : star (vev a) = vev (star a) := by
-    simpa using vev.toLinearMap.star_map_star_mul
-      (fun x ↦ vev.map_nonneg (star_mul_self_nonneg x)) 1 a
+    simpa only [TauCeti.StarPositiveFunctional.ofPositiveLinearMap_apply] using
+      ((TauCeti.StarPositiveFunctional.ofPositiveLinearMap vev).map_star a).symm
   rw [longDistanceMatrixElement_apply, starRingEnd_apply, h, star_kernelProduction,
     longDistanceMatrixElement_apply]
 
