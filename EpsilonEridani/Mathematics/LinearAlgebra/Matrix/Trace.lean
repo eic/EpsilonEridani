@@ -75,7 +75,9 @@ def traceTripleLinearMap (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A) :
 @[simp]
 theorem traceTripleLinearMap_apply (f g h : Matrix ι ι A →ₗ[R] Matrix ι ι A)
     (X Y Z : Matrix ι ι A) :
-    traceTripleLinearMap f g h X Y Z = (f X * g Y * h Z).trace := (rfl)
+    traceTripleLinearMap f g h X Y Z = (f X * g Y * h Z).trace := by
+  simp only [traceTripleLinearMap, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
+    LinearMap.compl₂_apply, LinearMap.mul_apply', Matrix.traceLinearMap_apply]
 
 end Trilinear
 

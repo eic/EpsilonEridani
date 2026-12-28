@@ -148,7 +148,9 @@ theorem trilocal_def (c : ColorChannel) (W : TMD.GaugeLink V G) (ρ : G →* (Ma
     (L₁ L₂ : TMD.LinkPath) (n : V) (Λ : ℝ) (F₁ F₂ F₃ : V → Matrix ι ι A) (x y z : V) :
     trilocal c W ρ L₁ L₂ n Λ F₁ F₂ F₃ x y z =
       c.contract (F₁ x) (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₁.cutoffPath n Λ x y))) (F₂ y))
-        (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₂.cutoffPath n Λ x z))) (F₃ z)) := (rfl)
+        (conjLinearOfAlgebraMap ℂ (ρ (W.pathLink (L₂.cutoffPath n Λ x z))) (F₃ z)) := by
+  simp only [trilocal, LinearMap.mk₂_apply, LinearMap.pi_apply, LinearMap.comp_apply,
+    LinearMap.proj_apply]
 
 -- Simplify gauge transformations before evaluating straight links.
 /-- With two straight paths the operator uses the direct links from the insertion points. -/
