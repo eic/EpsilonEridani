@@ -44,7 +44,9 @@ is the principal one.
   coupling of a one-loop coupling, as a logarithm of the one-loop denominator and of the coupling
   ratio.
 * `exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution`:
-  `exp (T w) = (α_s(τ) / α_s(τ₀)) ^ (-(2/β₀) w)` for every complex `w`.
+  `exp (T w) = (α_s(τ) / α_s(τ₀)) ^ (-(2/β₀) w)` for every complex `w`;
+  `exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution` is the same with real powers, for a
+  real exponent.
 * `IsMomentSolution.apply_eq_cpow_mul_of_isOneLoopRGSolution`: a channel that receives no
   contribution from the other channels, such as a non-singlet one, evolves as
   `F(τ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ(N) / β₀) F(τ₀)`.
@@ -162,6 +164,16 @@ theorem exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution (hβ : β₀ �
   congr 1
   push_cast
   ring
+
+/-- **The evolution exponential at one loop is a real power of the coupling ratio** for a real
+exponent: if `a / (4π)` solves the one-loop renormalisation-group equation between `τ₀` and `τ`,
+with `β₀ ≠ 0` and `a(τ₀) ≠ 0`, then `exp (g ∫_{τ₀}^{τ} a / (2π)) = (a(τ) / a(τ₀)) ^ (-(2/β₀) g)`. -/
+theorem exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution (hβ : β₀ ≠ 0)
+    (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) (g : ℝ) :
+    Real.exp (g * integratedCouplingLogScale a τ₀ τ) = (a τ / a τ₀) ^ (-(2 / β₀) * g) := by
+  rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀,
+    Real.rpow_def_of_pos (div_pos_of_isOneLoopRGSolution ha h₀)]
+  ring_nf
 
 /-! ### The evolved moments -/
 

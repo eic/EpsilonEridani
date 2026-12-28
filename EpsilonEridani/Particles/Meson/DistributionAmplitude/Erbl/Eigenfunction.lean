@@ -510,6 +510,14 @@ theorem erblAnomalousDimension_one (c : ColorFactors) :
     erblAnomalousDimension c 1 = 4 / 3 * c.cF := by
   rw [erblAnomalousDimension_def, Nat.cast_one, one_add_one_eq_two, moment_pqq_two, neg_neg]
 
+/-- The second ERBL anomalous dimension is `γ_2 = (25/12) C_F`. -/
+@[simp]
+theorem erblAnomalousDimension_two (c : ColorFactors) :
+    erblAnomalousDimension c 2 = 25 / 12 * c.cF := by
+  rw [erblAnomalousDimension_eq]
+  norm_num [harmonic, Finset.sum_range_succ]
+  ring
+
 /-- For `C_F ≥ 0`, the ERBL anomalous dimensions are monotone in the degree. -/
 theorem erblAnomalousDimension_monotone {c : ColorFactors} (hc : 0 ≤ c.cF) :
     Monotone (erblAnomalousDimension c) := fun _ _ h => by

@@ -55,6 +55,8 @@ reflection-invariant distribution amplitude that does not vanish at the endpoint
 * `DistributionAmplitude.IsReflectionInvariant`: `φ(1 - u, Q²) = φ(u, Q²)` for all `u` and `Q²`.
 * `DistributionAmplitude.gegenbauerCoeff`: the Gegenbauer coefficient `aₙ(Q²)`.
 * `DistributionAmplitude.asymptotic`: the asymptotic amplitude `6 u (1 - u)`.
+* `DistributionAmplitude.ofGegenbauerCoeff`: the amplitude with prescribed Gegenbauer coefficients
+  in the degrees `1, …, N` and none beyond.
 * `DistributionAmplitude.flat`: the flat amplitude, `1` on the unit interval.
 
 ## Main statements
@@ -400,6 +402,68 @@ theorem ae_eq_asymptotic_iff :
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · simp [hn]
+
+/-! ### Finite Gegenbauer expansions -/
+
+/-- The amplitude with a **finite Gegenbauer expansion**,
+`6 u (1 - u) (1 + ∑_{1 ≤ k ≤ N} b_k(Q²) C_k^{(3/2)}(2u - 1))` on the unit interval. The zeroth
+coefficient is one, as the normalisation requires, so the value of `b` at `0` is not used. -/
+def ofGegenbauerCoeff (N : ℕ) (b : ℕ → ℝ → ℝ) : DistributionAmplitude where
+  toFun u Q2 := (Icc (0 : ℝ) 1).indicator (fun u => 6 * u * (1 - u) *
+    ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+      (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) u
+  eq_zero_of_notMem_Icc' _ hu _ := indicator_of_notMem hu _
+  integrableOn_Icc' Q2 :=
+    (integrableOn_congr_fun (fun _ hu => indicator_of_mem hu _) measurableSet_Icc).2
+      (by fun_prop : Continuous fun u : ℝ => 6 * u * (1 - u) *
+        ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+          (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).integrableOn_Icc
+  setIntegral_Icc_eq_one' Q2 := by
+    rw [setIntegral_congr_fun measurableSet_Icc fun _ hu => indicator_of_mem hu _]
+    have h (u : ℝ) : 6 * u * (1 - u) * ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) =
+        ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+          ((gegenbauerThreeHalves ℝ k).eval (2 * u - 1) * (6 * u * (1 - u))) := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun k _ => by ring
+    simp_rw [h]
+    rw [integral_finsetSum _ fun k _ =>
+      (by fun_prop : Continuous fun u : ℝ => (if k = 0 then 1 else b k Q2) *
+        ((gegenbauerThreeHalves ℝ k).eval (2 * u - 1) * (6 * u * (1 - u)))).integrableOn_Icc]
+    simp_rw [integral_const_mul,
+      setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub]
+    simp
+
+variable (N : ℕ) (b : ℕ → ℝ → ℝ)
+
+/-- The finite Gegenbauer expansion on the unit interval, where the amplitude is given by it. -/
+theorem ofGegenbauerCoeff_apply_of_mem (hu : u ∈ Icc (0 : ℝ) 1) (Q2 : ℝ) :
+    ofGegenbauerCoeff N b u Q2 = 6 * u * (1 - u) *
+      ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) :=
+  indicator_of_mem hu fun u => 6 * u * (1 - u) *
+    ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
+      (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)
+
+/-- **The Gegenbauer coefficients of a finite expansion**: one in degree zero, the prescribed
+`b_n(Q²)` for `1 ≤ n ≤ N`, and zero beyond. -/
+@[simp]
+theorem gegenbauerCoeff_ofGegenbauerCoeff (n : ℕ) (Q2 : ℝ) :
+    (ofGegenbauerCoeff N b).gegenbauerCoeff n Q2 =
+      if n = 0 then 1 else if n ≤ N then b n Q2 else 0 := by
+  rw [gegenbauerCoeff_eq_of_eqOn _ (N := N + 1) (b := fun k => if k = 0 then 1 else b k Q2)
+    fun u hu => ofGegenbauerCoeff_apply_of_mem N b hu Q2]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simp [hn]
+
+/-- The expansion with no terms beyond the zeroth is the asymptotic amplitude. -/
+@[simp]
+theorem ofGegenbauerCoeff_zero : ofGegenbauerCoeff 0 b = asymptotic := by
+  ext u Q2
+  by_cases hu : u ∈ Icc (0 : ℝ) 1
+  · simp [ofGegenbauerCoeff_apply_of_mem 0 b hu, asymptotic_apply_of_mem hu]
+  · rw [eq_zero_of_notMem_Icc _ hu, eq_zero_of_notMem_Icc _ hu]
 
 /-! ### The flat amplitude -/
 
