@@ -9,9 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import EpsilonEridani.Mathematics.Analysis.ConvolutionExtensions
 import EpsilonEridani.Mathematics.HalfLine
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Integrability of powers on an interval, and of `|u - v| ^ s` on a rectangle
@@ -75,32 +76,21 @@ theorem integrableAtFilter_sub_rpow_nhdsLT_iff {c s : ℝ} :
 `-1 < s`, for integrability at `a`, and `s + t < -1`, for integrability at infinity. -/
 theorem integrableOn_Ioi_sub_rpow_mul_rpow {a s t : ℝ} (ha : 0 < a) (hs : -1 < s)
     (hst : s + t < -1) : IntegrableOn (fun x : ℝ => (x - a) ^ s * x ^ t) (Ioi a) := by
-  have h2a : a ≤ 2 * a := by linarith
-  rw [← Ioc_union_Ioi_eq_Ioi h2a]
-  refine IntegrableOn.union ?_ ?_
-  · -- near `a` the second factor is continuous
-    have hint := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := a) hs).comp_sub_right a
-    rw [zero_add, ← two_mul, intervalIntegrable_iff_integrableOn_Icc_of_le h2a] at hint
-    refine (hint.mul_continuousOn (fun x hx => ?_) isCompact_Icc).mono_set Ioc_subset_Icc_self
-    exact (Real.continuousAt_rpow_const x t (Or.inl (ha.trans_le hx.1).ne')).continuousWithinAt
-  · -- for `2 a < x` the two bases are comparable, `x / 2 ≤ x - a ≤ x`
-    have hmeas : Measurable fun x : ℝ => (x - a) ^ s * x ^ t := by fun_prop
-    refine ((integrableOn_Ioi_rpow_of_lt hst (by positivity : 0 < 2 * a)).const_mul
-      (2 ^ |s|)).mono' hmeas.aestronglyMeasurable
-        ((ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : 2 * a < x) => ?_))
-    have hx0 : 0 < x := by linarith
-    have hxa : 0 < x - a := by linarith
-    have hle : (x - a) ^ s ≤ 2 ^ |s| * x ^ s := by
-      rcases le_or_gt 0 s with h | h
-      · exact (Real.rpow_le_rpow hxa.le (by linarith) h).trans
-          (le_mul_of_one_le_left (by positivity) (Real.one_le_rpow one_le_two (abs_nonneg s)))
-      · calc (x - a) ^ s ≤ (x / 2) ^ s :=
-              Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) h.le
-          _ = 2 ^ |s| * x ^ s := by
-              rw [Real.div_rpow hx0.le zero_le_two, abs_of_neg h, Real.rpow_neg zero_le_two]
-              ring
-    rw [Real.norm_of_nonneg (by positivity), Real.rpow_add hx0, ← mul_assoc]
-    gcongr
+  -- substitute `x = a u + a` in Euler's second beta integral
+  have hbeta := (TauCeti.integrableOn_rpow_mul_one_add_rpow (a := s + 1) (b := -(s + t + 1))
+    (by linarith) (by linarith)).const_mul (a ^ (s + t))
+  have hscaled : IntegrableOn (fun u : ℝ => (a * u) ^ s * (a * u + a) ^ t) (Ioi 0) := by
+    refine IntegrableOn.congr_fun hbeta (fun u (hu : 0 < u) => ?_) measurableSet_Ioi
+    have h₁ : a * u + a = a * (1 + u) := by ring
+    have h₂ : -(s + 1 + -(s + t + 1)) = t := by ring
+    simp only [h₁, h₂, add_sub_cancel_right]
+    rw [Real.mul_rpow ha.le hu.le, Real.mul_rpow ha.le (by positivity), Real.rpow_add ha]
+    ring
+  have hshifted := (integrableOn_Ioi_comp_mul_left_iff
+    (fun y : ℝ => y ^ s * (y + a) ^ t) 0 ha).mp hscaled
+  rw [mul_zero] at hshifted
+  simpa using (TauCeti.integrableOn_Ioi_comp_add_right_iff (a := 0) (c := a)
+    (f := fun x : ℝ => (x - a) ^ s * x ^ t)).mp (by simpa using hshifted)
 
 /-- The diagonal singularity `(u, v) ↦ |u - v| ^ s` is integrable on the rectangle
 `[a, b] × [c, d]` for `-1 < s`. -/

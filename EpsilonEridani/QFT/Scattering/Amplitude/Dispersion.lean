@@ -8,9 +8,11 @@ module
 public import EpsilonEridani.QFT.Scattering.Amplitude.Analyticity
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Dispersion
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
+import EpsilonEridani.Mathematics.Analysis.SpecificLimits.NormedExtensions
 import EpsilonEridani.Mathematics.Calculus.EvenFunction
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -200,8 +202,8 @@ theorem iteratedDeriv_apply_zero_of_odd (ha : 0 < a) {n : ℕ} (hn : Odd n) :
   iteratedDeriv_apply_zero_of_eventually_even (((isOpen_cutPlane _ _).eventually_mem
     (zero_mem_cutPlane_neg ha)).mono fun _ hz ↦ h.apply_neg hz) hn
 
-/-- The amplitude `(F z - F 0) / z²` has a holomorphic extension to the origin, because `F` is
-even. -/
+/-- Away from the origin the iterated slope of `F` at `0` is `(F z - F 0) / z²`, because `F'(0) = 0`
+for even `F`. -/
 private theorem dslope_dslope_apply (ha : 0 < a) {z : ℂ} (hz : z ≠ 0) :
     dslope (dslope F 0) 0 z = (F z - F 0) / z ^ 2 := by
   rw [dslope_of_ne _ hz, slope_def_field, dslope_of_ne _ hz, slope_def_field, dslope_same,
@@ -209,6 +211,8 @@ private theorem dslope_dslope_apply (ha : 0 < a) {z : ℂ} (hz : z ≠ 0) :
   field_simp
   ring
 
+/-- The amplitude `(F z - F 0) / z²` has a holomorphic extension to the origin, given by the
+iterated slope. -/
 private theorem differentiableOn_dslope_dslope (ha : 0 < a) :
     DifferentiableOn ℂ (dslope (dslope F 0) 0) (cutPlane (-a) a) :=
   have hnhds := (isOpen_cutPlane (-a) a).mem_nhds (zero_mem_cutPlane_neg ha)
@@ -350,8 +354,10 @@ private theorem continuousAt_integral (hw : ‖w‖ < a) :
     (continuous_norm.tendsto w).eventually_le_const hwr
   have hne : ∀ z : ℂ, ‖z‖ ≤ r → ∀ x ∈ Ioi a, (x * (x ^ 2 - z ^ 2) : ℂ) ≠ 0 := by
     intro z hz x hx
-    exact mul_ne_zero (ofReal_ne_zero.mpr (ha.trans hx).ne')
-      (sq_sub_sq_ne_zero_of_norm_lt (hz.trans_lt (hra.trans hx)))
+    have hx0 : 0 < x := ha.trans hx
+    refine mul_ne_zero (ofReal_ne_zero.mpr hx0.ne') (sq_sub_sq_ne_zero_of_norm_lt ?_)
+    rw [norm_real, Real.norm_of_nonneg hx0.le]
+    exact hz.trans_lt (hra.trans hx)
   refine continuousAt_of_dominated ?_ ?_
     (h.integrableOn.norm.const_mul (a ^ 2 / (a ^ 2 - r ^ 2))) ?_
   · filter_upwards [hball] with z hz
@@ -455,7 +461,8 @@ theorem hasSum_sub_apply_zero (hw : ‖w‖ < a) :
       (2 / Real.pi * w ^ 2)
   -- under the integral the geometric series gives the kernel of the dispersion relation
   rw [setIntegral_congr_fun measurableSet_Ioi fun x (hx : a < x) ↦
-      (hasSum_div_pow_mul_pow (hw.trans hx) ((A x).im : ℂ)).tsum_eq,
+      (hasSum_div_pow_mul_pow (z := (x : ℂ))
+        (by simpa [abs_of_pos (ha.trans hx)] using hw.trans hx) ((A x).im : ℂ)).tsum_eq,
     ← sub_eq_iff_eq_add'.mpr (h.eq_add_integral ha (mem_cutPlane_of_norm_lt hw))] at hsum
   refine hsum.congr_fun fun k ↦ ?_
   rw [integral_mul_const, ofReal_mul, ← integral_complex_ofReal]

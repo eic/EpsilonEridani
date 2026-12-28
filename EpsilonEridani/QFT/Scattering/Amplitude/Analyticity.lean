@@ -565,8 +565,8 @@ theorem isCutPlaneContinuation_twoCutPowerAmplitude {α : ℂ} (h : sR < sL → 
       ((tendsto_sub_ofReal_cpow ?_).const_mul η)
     exact or_iff_not_imp_left.mpr fun hne ↦ h (not_not.mp hne ▸ hx)
 
-/-- For a real exponent `α ≥ 0` the two-cut power amplitude grows at most like `|s| ^ α` at energies
-above both branch points. -/
+/-- For a real exponent `α ≥ 0`, and `|s|` at least `|sL|` and `|sR|`, the two-cut power amplitude
+is bounded by `(1 + |η|) (2 |s|) ^ α`. -/
 theorem norm_twoCutPowerAmplitude_le {α : ℝ} (hα : 0 ≤ α) (η : ℂ) (hL : |sL| ≤ ‖s‖)
     (hR : |sR| ≤ ‖s‖) : ‖twoCutPowerAmplitude sL sR α η s‖ ≤ (1 + ‖η‖) * (2 * ‖s‖) ^ α := by
   rw [← Real.norm_eq_abs, ← norm_real] at hL hR
