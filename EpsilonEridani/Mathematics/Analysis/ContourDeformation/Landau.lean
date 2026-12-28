@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.Complex
+import EpsilonEridani.Mathematics.Analysis.Complex.RealDerivExtensions
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.BoundaryValue
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
 import Mathlib.Analysis.Calculus.ContDiff.Operations
