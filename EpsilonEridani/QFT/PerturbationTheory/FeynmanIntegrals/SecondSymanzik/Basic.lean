@@ -345,4 +345,35 @@ theorem eval_symanzikF_pos (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L →
   · rw [map_mul, eval_C, eval_X]
     exact mul_pos (sq_pos_of_ne_zero hme) (hx e he)
 
+/-- For a nonnegative quadratic form, the momentum part of the second Symanzik polynomial is
+positive on the open positive orthant unless it is the zero polynomial. -/
+theorem eval_symanzikF₀_pos_iff (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)
+    (hQ : ∀ x, 0 ≤ Q x) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
+    0 < eval x (symanzikF₀ G Q a p) ↔ symanzikF₀ G Q a p ≠ 0 := by
+  refine ⟨fun h h₀ => by simp [h₀] at h, fun h => ?_⟩
+  refine (eval_symanzikF₀_nonneg Q a p hQ fun e he => (hx e he).le).lt_of_ne' fun h₀ => h ?_
+  rw [symanzikF₀_eq_sum_prod, map_sum, Finset.sum_eq_zero_iff_of_nonneg fun F _ => ?_] at h₀
+  · rw [symanzikF₀_eq_sum_prod]
+    refine Finset.sum_eq_zero fun F hF => ?_
+    have hF := h₀ F hF
+    rw [map_mul, eval_C] at hF
+    rw [(mul_eq_zero.mp hF).resolve_right (eval_prod_X_sdiff_pos F hx).ne', C_0, zero_mul]
+  · rw [map_mul, eval_C]
+    exact mul_nonneg (twoForestWeight_nonneg Q a p hQ) (eval_prod_X_sdiff_pos F hx).le
+
+/-- For a nonnegative quadratic form, the second Symanzik polynomial is positive on the open
+positive orthant unless it is the zero polynomial. -/
+theorem eval_symanzikF_pos_iff (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) (m : β → ℝ)
+    (hQ : ∀ x, 0 ≤ Q x) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
+    0 < eval x (symanzikF G Q a p m) ↔ symanzikF G Q a p m ≠ 0 := by
+  refine ⟨fun h h₀ => by simp [h₀] at h, fun h => ?_⟩
+  by_cases hm : ∃ e ∈ E(G), m e ≠ 0
+  · exact eval_symanzikF_pos Q a p m hQ hx hm
+  · push Not at hm
+    have hF : symanzikF G Q a p m = symanzikF₀ G Q a p := by
+      rw [symanzikF_def, finsum_mem_congr rfl fun e he => by rw [hm e he]]
+      simp
+    rw [hF] at h ⊢
+    exact (eval_symanzikF₀_pos_iff Q a p hQ hx).mpr h
+
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
