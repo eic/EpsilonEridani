@@ -79,6 +79,14 @@ theorem contractSubgraph_isLink_iff {u v : Quot (G.restrict F).Reachable} :
       e ∉ F ∧ ∃ a b, H.IsLink e a b ∧ G.contractVertex F a = u ∧ G.contractVertex F b = v := by
   simp [contractSubgraph, Relation.map_apply, eq_comm, and_comm]
 
+instance [Finite V(H)] : Finite V(G.contractSubgraph F H) := by
+  rw [vertexSet_contractSubgraph]
+  exact ((toFinite V(H)).image _).to_subtype
+
+instance [Finite E(H)] : Finite E(G.contractSubgraph F H) := by
+  rw [edgeSet_contractSubgraph]
+  exact (toFinite E(H)).sdiff.to_subtype
+
 /-- The image of the whole graph is the contraction. -/
 @[simp]
 theorem contractSubgraph_self (G : Graph α β) (F : Set β) :
@@ -96,6 +104,8 @@ theorem contractSubgraph_le (h : H ≤ G) : G.contractSubgraph F H ≤ G.contrac
 
 /-- The class of a vertex `x` lies in the image of `H` exactly when `x` lies in `H`, if `H`
 contains with a vertex every edge of `F` at that vertex. -/
+-- `simp↓`: the subterm lemma `vertexSet_contractSubgraph` would otherwise rewrite the vertex set.
+@[simp↓]
 theorem contractVertex_mem_vertexSet_contractSubgraph_iff
     (hF : H.restrict F ≤c G.restrict F) :
     G.contractVertex F x ∈ V(G.contractSubgraph F H) ↔ x ∈ V(H) := by
@@ -134,6 +144,12 @@ theorem contractPreimage_le (G : Graph α β) (F : Set β)
     (K : Graph (Quot (G.restrict F).Reachable) β) : G.contractPreimage F K ≤ G :=
   (induce_le inter_subset_left).trans restrict_le
 
+instance [Finite V(G)] : Finite V(G.contractPreimage F K) :=
+  ((toFinite V(G)).subset (G.contractPreimage_le F K).vertexSet_mono).to_subtype
+
+instance [Finite E(G)] : Finite E(G.contractPreimage F K) :=
+  ((toFinite E(G)).subset (G.contractPreimage_le F K).edgeSet_mono).to_subtype
+
 /-- Taking preimages of subgraphs of a contraction is monotone. -/
 @[gcongr]
 theorem contractPreimage_mono {K' : Graph (Quot (G.restrict F).Reachable) β} (h : K ≤ K') :
@@ -165,6 +181,7 @@ theorem contractPreimage_isLink_iff (hK : K ≤ G.contract F) :
 
 /-- The edges of the preimage of `K` are the edges of `K` and the edges of `F` at a vertex whose
 class lies in `K`. -/
+@[simp]
 theorem mem_edgeSet_contractPreimage_iff (hK : K ≤ G.contract F) :
     e ∈ E(G.contractPreimage F K) ↔
       e ∈ E(K) ∨ e ∈ F ∧ ∃ x y, G.IsLink e x y ∧ G.contractVertex F x ∈ V(K) := by
@@ -237,6 +254,7 @@ theorem contractSubgraph_contractPreimage (hK : K ≤ G.contract F) :
 
 /-- The preimage of the image of `H` is `H`, if `H` contains with a vertex every edge of `F` at that
 vertex. -/
+@[simp]
 theorem contractPreimage_contractSubgraph (hH : H ≤ G) (hF : H.restrict F ≤c G.restrict F) :
     G.contractPreimage F (G.contractSubgraph F H) = H := by
   have hv {x} := contractVertex_mem_vertexSet_contractSubgraph_iff (x := x) hF
@@ -356,6 +374,26 @@ theorem coe_contractSubgraphIso_vertexEquiv_apply (hF : H.restrict F ≤c G.rest
 theorem coe_contractSubgraphIso_edgeEquiv_apply (hF : H.restrict F ≤c G.restrict F)
     (e : E(H.contract F)) : ((contractSubgraphIso hF).edgeEquiv e : β) = e := (rfl)
 
+/-- The inverse isomorphism sends the class of a vertex `x` of `H` in the contraction of `G` to its
+class in the contraction of `H`. -/
+@[simp]
+theorem coe_contractSubgraphIso_vertexEquiv_symm_apply (hF : H.restrict F ≤c G.restrict F)
+    (x : V(H)) :
+    ((contractSubgraphIso hF).vertexEquiv.symm ⟨G.contractVertex F x,
+      (contractVertex_mem_vertexSet_contractSubgraph_iff hF).mpr x.property⟩ :
+        Quot (H.restrict F).Reachable) = H.contractVertex F x := by
+  have hx : (contractSubgraphIso hF).vertexEquiv.symm ⟨G.contractVertex F x,
+      (contractVertex_mem_vertexSet_contractSubgraph_iff hF).mpr x.property⟩ =
+        ⟨H.contractVertex F x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
+    (Equiv.symm_apply_eq _).mpr (Subtype.ext (coe_contractSubgraphIso_vertexEquiv_apply hF x).symm)
+  exact congrArg Subtype.val hx
+
+/-- The inverse isomorphism from the image of `H` to `H.contract F` keeps every edge. -/
+@[simp]
+theorem coe_contractSubgraphIso_edgeEquiv_symm_apply (hF : H.restrict F ≤c G.restrict F)
+    (e : E(G.contractSubgraph F H)) :
+    ((contractSubgraphIso hF).edgeEquiv.symm e : β) = e := (rfl)
+
 /-! ### Families of subgraphs -/
 
 section Family
@@ -412,7 +450,8 @@ theorem Connected.mem_of_edgeSet_subset_biUnion (hc : H.Connected) (hM : M ⊆ I
     (hne : E(H).Nonempty) (hsub : E(H) ⊆ ⋃ γ ∈ M, E(γ)) : H ∈ M := by
   obtain ⟨e, he⟩ := hne
   obtain ⟨γ, hγ, heγ⟩ := mem_iUnion₂.mp (hsub he)
-  have hle : γ ≤ H := (hMH γ hγ).resolve_right (not_disjoint_of_mem_edgeSet (hM hγ) hH heγ he)
+  have hle : γ ≤ H := (hMH γ hγ).resolve_right 
+    ((Compatible.of_le_le (hM hγ) hH).not_disjoint_of_mem_edgeSet heγ he)
   -- Every edge of `H` at a vertex of `γ` belongs to `γ`, since the members are disjoint.
   have hcl : γ ≤c H := .mk' hle fun f z ⟨w, hf⟩ hz => by
     obtain ⟨γ', hγ', hfγ'⟩ := mem_iUnion₂.mp (hsub hf.edge_mem)
@@ -430,7 +469,7 @@ theorem biUnion_edgeSet_sep_le_inter (hM : M ⊆ Iic G) (hH : H ≤ G)
   rintro e ⟨he, heH⟩
   obtain ⟨γ, hγ, heγ⟩ := mem_iUnion₂.mp he
   exact ⟨mem_iUnion₂.mpr ⟨γ, ⟨hγ, (hMH γ hγ).resolve_right
-    (not_disjoint_of_mem_edgeSet (hM hγ) hH heγ heH)⟩, heγ⟩, heH⟩
+    ((Compatible.of_le_le (hM hγ) hH).not_disjoint_of_mem_edgeSet heγ heH)⟩, heγ⟩, heH⟩
 
 /-- Let each member of a family `M` of subgraphs of `G` be contained in `H` or disjoint from `H`.
 Contracting in `H` the members of `M` inside `H` is isomorphic to the image of `H` in the
@@ -443,7 +482,8 @@ noncomputable def contractSubgraphBiUnionIso (hM : M ⊆ Iic G) (hH : H ≤ G)
 
 /-- The isomorphism sends the class of a vertex `x` in the contraction of `H` to its class in the
 contraction of `G`. -/
-@[simp]
+-- `simp↓`: simp would otherwise first unfold membership in `{γ ∈ M | γ ≤ H}` inside the class.
+@[simp↓]
 theorem coe_contractSubgraphBiUnionIso_vertexEquiv_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
     (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) (x : V(H)) :
     ((contractSubgraphBiUnionIso hM hH hMH).vertexEquiv ⟨H.contractVertex _ x,
@@ -464,6 +504,30 @@ theorem coe_contractSubgraphBiUnionIso_edgeEquiv_apply (hM : M ⊆ Iic G) (hH : 
     ((contractSubgraphBiUnionIso hM hH hMH).edgeEquiv e : β) = e := by
   rw [contractSubgraphBiUnionIso, Iso.trans_edgeEquiv, Equiv.trans_apply,
     coe_contractSubgraphIso_edgeEquiv_apply, coe_contractIsoOfInterEq_edgeEquiv_apply]
+
+/-- The inverse isomorphism sends the class of a vertex `x` of `H` in the contraction of `G` to its
+class in the contraction of `H`. -/
+@[simp]
+theorem coe_contractSubgraphBiUnionIso_vertexEquiv_symm_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
+    (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) (x : V(H)) :
+    ((contractSubgraphBiUnionIso hM hH hMH).vertexEquiv.symm
+      ⟨G.contractVertex (⋃ γ ∈ M, E(γ)) x, (contractVertex_mem_vertexSet_contractSubgraph_iff
+        (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH)).mpr x.property⟩ :
+          Quot (H.restrict (⋃ γ ∈ {γ ∈ M | γ ≤ H}, E(γ))).Reachable) = H.contractVertex _ x := by
+  have hx : (contractSubgraphBiUnionIso hM hH hMH).vertexEquiv.symm
+      ⟨G.contractVertex _ x, (contractVertex_mem_vertexSet_contractSubgraph_iff
+        (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH)).mpr x.property⟩ =
+        ⟨H.contractVertex _ x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
+    (Equiv.symm_apply_eq _).mpr
+      (Subtype.ext (coe_contractSubgraphBiUnionIso_vertexEquiv_apply hM hH hMH x).symm)
+  exact congrArg Subtype.val hx
+
+/-- The inverse isomorphism from the image of `H` to the contraction of `H` keeps every edge. -/
+@[simp]
+theorem coe_contractSubgraphBiUnionIso_edgeEquiv_symm_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
+    (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) (e : E(G.contractSubgraph (⋃ γ ∈ M, E(γ)) H)) :
+    ((contractSubgraphBiUnionIso hM hH hMH).edgeEquiv.symm e : β) = e := by
+  rw [← coe_contractSubgraphBiUnionIso_edgeEquiv_apply hM hH hMH, Equiv.apply_symm_apply]
 
 /-! ### Nested families of subgraphs -/
 
@@ -514,15 +578,39 @@ theorem coe_contractContractSubgraphIso_edgeEquiv_apply (hMN : ∀ γ ∈ M, ∃
     ((G.contractContractSubgraphIso hMN).edgeEquiv e : β) = e :=
   coe_contractContractIso_edgeEquiv _ e
 
+/-- The inverse isomorphism sends the class of a vertex `x` after the contraction of `N` to its
+class after the two contractions. -/
+@[simp]
+theorem coe_contractContractSubgraphIso_vertexEquiv_symm_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+    (x : V(G)) :
+    ((G.contractContractSubgraphIso hMN).vertexEquiv.symm ⟨G.contractVertex _ x,
+      contractVertex_mem_vertexSet_iff.mpr x.property⟩ :
+        Quot ((G.contract (⋃ γ ∈ M, E(γ))).restrict
+          (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ))).Reachable) =
+      (G.contract _).contractVertex _ (G.contractVertex _ x) := by
+  rw [contractContractSubgraphIso, coe_contractContractIso_vertexEquiv_symm,
+    contractContractEquiv_symm_contractVertex]
+
+/-- The inverse isomorphism from the contraction of `N` to the iterated contraction keeps every
+edge. -/
+@[simp]
+theorem coe_contractContractSubgraphIso_edgeEquiv_symm_apply (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ)
+    (e : E(G.contract (⋃ δ ∈ N, E(δ)))) :
+    ((G.contractContractSubgraphIso hMN).edgeEquiv.symm e : β) = e :=
+  coe_contractContractIso_edgeEquiv_symm _ e
+
 /-- Let `M` and `N` be families of pairwise disjoint subgraphs of `G` such that every member of `M`
 is nonempty and lies in a member of `N`. Then `N` consists of the preimages of the images of its
 members outside `M`, together with the members of `M` that lie in none of these preimages. -/
-theorem image_contractPreimage_image_contractSubgraph_union (hM : M ⊆ Iic G) (hN : N ⊆ Iic G)
+theorem image_contractPreimage_image_contractSubgraph_union (hN : N ⊆ Iic G)
     (hMdisj : M.PairwiseDisjoint id) (hNdisj : N.PairwiseDisjoint id) (hbot : ∀ γ ∈ M, γ ≠ ⊥)
     (hMN : ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ) :
     G.contractPreimage (⋃ γ ∈ M, E(γ)) '' (G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M)) ∪
       {γ ∈ M | ∀ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M),
         ¬ γ ≤ G.contractPreimage (⋃ γ ∈ M, E(γ)) κ} = N := by
+  have hM : M ⊆ Iic G := fun γ hγ => by
+    obtain ⟨δ, hδ, hle⟩ := hMN γ hγ
+    exact hle.trans (hN hδ)
   have hpre {δ} (hδ : δ ∈ N) : G.contractPreimage (⋃ γ ∈ M, E(γ))
       (G.contractSubgraph (⋃ γ ∈ M, E(γ)) δ) = δ :=
     contractPreimage_contractSubgraph (hN hδ) <| isClosedSubgraph_restrict_biUnion_edgeSet hM

@@ -674,4 +674,23 @@ theorem coe_contractIsoOfInterEq_edgeEquiv_apply (h : F ∩ E(G) = F' ∩ E(G))
     (e : E(G.contract F)) : ((contractIsoOfInterEq h).edgeEquiv e : β) = e := by
   simp [contractIsoOfInterEq]
 
+/-- The inverse isomorphism sends the class of a vertex `x` to its class in the first
+contraction. -/
+@[simp]
+theorem coe_contractIsoOfInterEq_vertexEquiv_symm_apply (h : F ∩ E(G) = F' ∩ E(G)) (x : V(G)) :
+    ((contractIsoOfInterEq h).vertexEquiv.symm ⟨G.contractVertex F' x,
+      contractVertex_mem_vertexSet_iff.mpr x.property⟩ : Quot (G.restrict F).Reachable) =
+        G.contractVertex F x := by
+  have hx : (contractIsoOfInterEq h).vertexEquiv.symm
+      ⟨G.contractVertex F' x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ =
+        ⟨G.contractVertex F x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
+    (Equiv.symm_apply_eq _).mpr (Subtype.ext (coe_contractIsoOfInterEq_vertexEquiv_apply h x).symm)
+  exact congrArg Subtype.val hx
+
+/-- The inverse isomorphism keeps every edge. -/
+@[simp]
+theorem coe_contractIsoOfInterEq_edgeEquiv_symm_apply (h : F ∩ E(G) = F' ∩ E(G))
+    (e : E(G.contract F')) : ((contractIsoOfInterEq h).edgeEquiv.symm e : β) = e := by
+  rw [← coe_contractIsoOfInterEq_edgeEquiv_apply h, Equiv.apply_symm_apply]
+
 end Graph

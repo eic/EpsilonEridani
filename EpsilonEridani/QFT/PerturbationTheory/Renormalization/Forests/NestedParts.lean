@@ -12,19 +12,24 @@ import EpsilonEridani.Mathematics.Data.Set.Pairwise.Basic
 /-!
 # Nested families of renormalisation parts and the iterated coproduct
 
-The subgraph coproduct of Connes and Kreimer sums over sets of pairwise disjoint proper
-renormalisation parts `M` of a graph `G`, with the product of the members of `M` in the left factor
-and the graph `G / M`, in which each member is contracted to a vertex, in the right factor. It is
-coassociative because the two ways of choosing a nested pair of such sets agree:
+The subgraph coproduct of Connes and Kreimer is
+`Δ(G) = G ⊗ 1 + ∑ M, (∏ γ ∈ M, γ) ⊗ G / M`. Here `M` runs over the sets of pairwise disjoint proper
+renormalisation parts of `G`, and `G / M` is the graph in which each member of `M` is contracted to
+a vertex; the empty set gives the term `1 ⊗ G`. Both iterations of the coproduct contain the terms
+`Δ(G) ⊗ 1`. The remaining terms are indexed by nested pairs of sets, chosen in two ways:
 
-* choose `M` in `G`, and then a set `K` of parts of `G / M`;
-* choose `N` in `G`, and then a set of parts of each member of `N`, possibly the member itself.
+* `(id ⊗ Δ) Δ(G)`: choose `M` in `G`, and then a set `K` of disjoint proper parts of `G / M`;
+* `(Δ ⊗ id) Δ(G)`: choose `N` in `G`, and then a set of disjoint parts of each member of `N`. The
+  set `{δ}` is allowed for a member `δ`, and stands for the term `δ ⊗ 1` of `Δ(δ)`.
 
-This file constructs that bijection (`nestedPartsEquiv`). The corresponding graphs are isomorphic:
+This file constructs the bijection between the two choices (`nestedPartsEquiv`), on which
+coassociativity rests. The underlying multigraphs of the corresponding factors are isomorphic:
 `Graph.contractContractSubgraphIso` is `(G / M) / (N / M) ≅ G / N`, and
 `Graph.contractSubgraphBiUnionIso` compares `δ / M` with the image of `δ` in `G / M`, for a member
-`δ` of `N`. The construction rests on the description of the renormalisation parts of `G / M` as the
-images of those renormalisation parts of `G` outside `M` that contain or avoid each member of `M`.
+`δ` of `N`. Field and vertex labels are not compared here. The construction rests on the description
+of the renormalisation parts of `G / M` as the images of those renormalisation parts of `G` outside
+`M` that contain or avoid each member of `M`. For a finite graph all index types are finite, so sums
+over them can be transported along the bijection.
 
 Contraction uses the union of the edge sets of the members, as in
 `EpsilonEridani.QFT.PerturbationTheory.Renormalization.Forests.Isomorphism`. The degree of
@@ -38,7 +43,8 @@ function, related to the degree on `G` by the hypothesis `IsContractedDegree`.
   that lie above `M`.
 * `refinementEquiv`: the sets of disjoint parts below `N` are families of sets of disjoint parts of
   the members of `N`.
-* `nestedPartsEquiv`: the bijection of the index sets of the iterated coproduct.
+* `nestedPartsEquiv`: the bijection between the index sets of the two iterations of the coproduct,
+  for the terms outside `Δ(G) ⊗ 1`.
 
 ## Main statements
 
@@ -99,7 +105,7 @@ theorem IsZimmermannForest.isRenormalizationPart_contractSubgraph_iff
         (G.contractSubgraph (⋃ γ ∈ M, E(γ)) H) ↔ IsRenormalizationPart ω G H ∧ H ∉ M := by
   simp only [isRenormalizationPart_iff, contractSubgraph_le hH, hH, true_and,
     isOneParticleIrreducible_contractSubgraph_iff hM.subset_Iic
-      (fun _ hγ => (hM.isRenormalizationPart hγ).isOneParticleIrreducible) hH hMH,
+      (fun _ hγ => (hM.isRenormalizationPart hγ).isOneParticleIrreducible.not_isBridge) hH hMH,
     edgeSet_contractSubgraph]
   constructor
   · rintro ⟨hirr, ⟨e, he, heM⟩, hdeg⟩
@@ -188,6 +194,11 @@ theorem IsNormalForest.image_contractPreimage_union (hM : IsNormalForest ω G M)
         (fun _ h => (hMf.isRenormalizationPart h).isOneParticleIrreducible.connected)
         (hle hκ) hγ).resolve_left (hnot κ hκ)).symm
 
+instance [Finite V(G)] [Finite E(G)] :
+    Finite {N // (IsNormalForest ω G N ∧ N.PairwiseDisjoint id) ∧ ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ} :=
+  Finite.of_injective _ (Subtype.impEmbedding _
+    (fun N => IsNormalForest ω G N ∧ N.PairwiseDisjoint id) fun _ h => h.1).injective
+
 /-- **Families of parts of a contraction.** Let `M` be a set of pairwise disjoint proper
 renormalisation parts of `G`. The sets of pairwise disjoint proper renormalisation parts of the
 contraction of `G` by `M` correspond to those sets `N` of pairwise disjoint proper renormalisation
@@ -209,7 +220,7 @@ def contractPartsEquiv (hM : IsNormalForest ω G M) (hdisj : M.PairwiseDisjoint 
         obtain ⟨κ, hκ, hle⟩ := h
         exact ⟨_, .inl ⟨κ, hκ, rfl⟩, hle⟩⟩
   left_inv N := Subtype.ext <| image_contractPreimage_image_contractSubgraph_union
-    hM.isZimmermannForest.subset_Iic N.property.1.1.isZimmermannForest.subset_Iic hdisj
+    N.property.1.1.isZimmermannForest.subset_Iic hdisj
     N.property.1.2 (fun _ hγ => (hM.isZimmermannForest.isRenormalizationPart hγ).ne_bot)
     N.property.2
   right_inv K := Subtype.ext <| image_contractSubgraph_image_contractPreimage_union_sdiff
@@ -234,6 +245,22 @@ theorem coe_contractPartsEquiv_symm_apply (hM : IsNormalForest ω G M)
     ((contractPartsEquiv hM hdisj hω).symm K).val =
       G.contractPreimage (⋃ γ ∈ M, E(γ)) '' K.val ∪
         {γ ∈ M | ∀ κ ∈ K.val, ¬ γ ≤ G.contractPreimage (⋃ γ ∈ M, E(γ)) κ} := (rfl)
+
+instance [Finite V(G)] [Finite E(G)] :
+    Finite {M // (IsZimmermannForest ω G M ∧ M.PairwiseDisjoint id) ∧ ∀ γ ∈ M, ∃ δ ∈ N, γ ≤ δ} :=
+  Finite.of_injective _ (Subtype.impEmbedding _
+    (fun M => IsZimmermannForest ω G M ∧ M.PairwiseDisjoint id) fun _ h => h.1).injective
+
+/-- In a finite graph there are finitely many choices of a set of pairwise disjoint renormalisation
+parts of each member of a forest `N`. -/
+theorem IsZimmermannForest.finite_pi_disjointParts [Finite V(G)] [Finite E(G)]
+    (hN : IsZimmermannForest ω G N) :
+    Finite ((δ : N) → {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id}) := by
+  have := hN.finite.to_subtype
+  have (δ : N) : Finite {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id} :=
+    ((finite_setOf_isZimmermannForest_of_le (hN.le δ.property)).subset
+      (sep_subset {M | IsZimmermannForest ω δ M} _)).to_subtype
+  infer_instance
 
 /-- **Refinements of a family of parts.** Let `N` be a set of pairwise disjoint renormalisation
 parts of `G`. A set of pairwise disjoint renormalisation parts of `G`, each of which lies in a
@@ -290,16 +317,29 @@ theorem coe_refinementEquiv_symm_apply (hN : IsZimmermannForest ω G N)
 
 /-! ### The two iterations of the coproduct -/
 
-/-- **The nested families of the iterated coproduct.** Applying the subgraph coproduct twice sums
-over nested families of parts in two ways. Applied to the cograph, it sums over a set `M` of
-pairwise disjoint proper renormalisation parts of `G` and such a set `K` for the contraction of `G`
-by `M`. Applied to the subgraphs, it sums over a set `N` of pairwise disjoint proper renormalisation
-parts of `G` and a set of pairwise disjoint renormalisation parts, possibly the whole graph, of each
-member of `N`. This is the bijection of the two index sets that underlies coassociativity.
+/-- A finite graph has finitely many nested families of parts. The index type of the other iteration
+is a `Finite` instance by the instances on its two components. -/
+instance [Finite V(G)] [Finite E(G)] :
+    Finite (Σ N : {N // IsNormalForest ω G N ∧ N.PairwiseDisjoint id},
+      (δ : N.val) → {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id}) := by
+  have (N : {N // IsNormalForest ω G N ∧ N.PairwiseDisjoint id}) :=
+    N.property.1.isZimmermannForest.finite_pi_disjointParts
+  infer_instance
 
-The corresponding summands agree up to isomorphism: see `Graph.contractContractSubgraphIso` for the
-iterated cograph and `Graph.contractSubgraphBiUnionIso` for the middle factor. If a member of `N`
-belongs to `M`, its middle factor is a bare vertex, which the coproduct identifies with the unit. -/
+/-- **The nested families of the iterated coproduct.** With
+`Δ(G) = G ⊗ 1 + ∑ M, (∏ γ ∈ M, γ) ⊗ G / M`, both iterations of the coproduct contain the terms
+`Δ(G) ⊗ 1`, and the remaining terms are indexed by nested families of parts. In `(id ⊗ Δ) Δ(G)` they
+are indexed by a set `M` of pairwise disjoint proper renormalisation parts of `G` and such a set `K`
+for the contraction of `G` by `M`. In `(Δ ⊗ id) Δ(G)` they are indexed by a set `N` of pairwise
+disjoint proper renormalisation parts of `G` and a set of pairwise disjoint renormalisation parts of
+each member of `N`, where the set `{δ}` for a member `δ` stands for the term `δ ⊗ 1` of `Δ(δ)`. This
+is the bijection of the two index sets.
+
+The underlying multigraphs of the corresponding factors are isomorphic: see
+`Graph.contractContractSubgraphIso` for the iterated cograph and `Graph.contractSubgraphBiUnionIso`
+for the middle factor. If a member of `N` belongs to `M`, its middle factor is a bare vertex, which
+the coproduct identifies with the unit. Compatibility with field and vertex labels is not
+asserted. -/
 def nestedPartsEquiv (ω' : (M : {M // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) →
       Graph (Quot (G.restrict (⋃ γ ∈ M.val, E(γ))).Reachable) β → ℝ)
     (hω : ∀ M, IsContractedDegree ω G M.val (ω' M)) :

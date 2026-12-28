@@ -242,6 +242,14 @@ instance [Finite V(G)] [Finite E(G)] : Finite {F // IsNormalForest ω G F} :=
 instance [Finite V(G)] [Finite E(G)] : Finite {F // IsFullForest ω G F} :=
   finite_setOf_isFullForest.to_subtype
 
+instance [Finite V(G)] [Finite E(G)] :
+    Finite {M // IsZimmermannForest ω G M ∧ M.PairwiseDisjoint id} :=
+  (finite_setOf_isZimmermannForest.subset (sep_subset {M | IsZimmermannForest ω G M} _)).to_subtype
+
+instance [Finite V(G)] [Finite E(G)] :
+    Finite {M // IsNormalForest ω G M ∧ M.PairwiseDisjoint id} :=
+  (finite_setOf_isNormalForest.subset (sep_subset {M | IsNormalForest ω G M} _)).to_subtype
+
 /-! ### The order structure of a forest -/
 
 /-- The elements of a forest containing a given element form a chain: a forest is a laminar
