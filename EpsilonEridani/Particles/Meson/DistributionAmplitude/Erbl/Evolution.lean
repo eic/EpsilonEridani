@@ -115,14 +115,6 @@ def IsErblSolutionOn (φ : DistributionAmplitude) (c : ColorFactors) (a : ℝ �
     (a τ / (2 * Real.pi) *
       (c.cF * ∫ u in Icc (0 : ℝ) 1, (erblPolynomial q).eval u * φ u (Real.exp τ))) s τ
 
-/-- `IsErblSolutionOn` unfolded to the equation tested on polynomials. -/
-theorem isErblSolutionOn_iff :
-    φ.IsErblSolutionOn c a s ↔ ∀ q : ℝ[X], ∀ τ ∈ s,
-      HasDerivWithinAt (fun t => ∫ u in Icc (0 : ℝ) 1, q.eval u * φ u (Real.exp t))
-        (a τ / (2 * Real.pi) *
-          (c.cF * ∫ u in Icc (0 : ℝ) 1, (erblPolynomial q).eval u * φ u (Real.exp τ))) s τ :=
-  Iff.rfl
-
 /-- A solution on a set of log scales is a solution on every smaller set. -/
 theorem IsErblSolutionOn.mono (h : φ.IsErblSolutionOn c a t) (hst : s ⊆ t) :
     φ.IsErblSolutionOn c a s :=
