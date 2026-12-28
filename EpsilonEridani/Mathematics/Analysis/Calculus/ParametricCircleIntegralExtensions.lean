@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Analysis.Calculus.ParametricCircleIntegral
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 
 /-!
@@ -23,9 +24,6 @@ since the circle is compact. This file states that case, the analogue for circle
 * `hasFDerivAt_circleIntegral_of_contDiffOn`: the derivative of the circle integral of a `C¹` family
   is the circle integral of the derivative in the parameter.
 * `ContDiffOn.parametric_circleIntegral`: the circle integral of a `C^n` family is `C^n`.
-* `ContinuousLinearMap.circleIntegral_apply`: the circle integral of a family of continuous linear
-  maps is evaluated under the integral sign. It turns the first statement into one about
-  directional derivatives.
 -/
 
 public section
@@ -57,8 +55,7 @@ theorem hasFDerivAt_circleIntegral_of_contDiffOn {x₀ : H} (hu : u ∈ 𝓝 x�
     HasFDerivAt (fun x ↦ ∮ z in C(c, R), f x z)
       (∮ z in C(c, R), fderiv ℝ (fun x ↦ f x z) x₀) x₀ := by
   have hd (θ : ℝ) : DifferentiableAt ℝ (fun x ↦ f x (circleMap c R θ)) x₀ :=
-    ((hf.comp (contDiff_prodMk_left (circleMap c R θ)).contDiffOn
-      fun x hx ↦ ⟨hx, circleMap_mem_sphere' c R θ⟩).contDiffAt hu).differentiableAt one_ne_zero
+    ((hf.uncurry_right (circleMap_mem_sphere' c R θ)).contDiffAt hu).differentiableAt one_ne_zero
   have h := intervalIntegral.hasFDerivAt_integral_of_contDiffOn (μ := MeasureTheory.volume)
     hu (contDiffOn_deriv_circleMap_smul hf (uIcc 0 (2 * π)))
   simp only [fderiv_fun_const_smul (hd _)] at h
@@ -70,11 +67,3 @@ theorem ContDiffOn.parametric_circleIntegral {n : ℕ∞} (hu : IsOpen u)
     (hf : ContDiffOn ℝ n f.uncurry (u ×ˢ sphere c |R|)) :
     ContDiffOn ℝ n (fun x ↦ ∮ z in C(c, R), f x z) u :=
   (contDiffOn_deriv_circleMap_smul hf _).parametric_intervalIntegral hu
-
-/-- The value at `v` of a circle integral of continuous `ℝ`-linear maps is the circle integral of
-their values at `v`. -/
-theorem ContinuousLinearMap.circleIntegral_apply {g : ℂ → H →L[ℝ] E} (hg : CircleIntegrable g c R)
-    (v : H) : (∮ z in C(c, R), g z) v = ∮ z in C(c, R), g z v := by
-  simp only [circleIntegral]
-  rw [ContinuousLinearMap.intervalIntegral_apply hg.out]
-  simp only [smul_apply]

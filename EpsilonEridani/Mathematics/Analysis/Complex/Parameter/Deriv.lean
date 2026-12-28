@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricCircleIntegralExtensions
 import Mathlib.Analysis.Complex.CauchyIntegral
 
@@ -46,8 +47,7 @@ theorem ContDiffOn.differentiableOn_fderiv_slice (hF : ContDiffOn ℝ 1 F.uncurr
   lift s to NNReal using hs.le
   have hsphere : sphere z₀ s ⊆ D := sphere_subset_closedBall.trans hsD
   have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun q ↦ F q z) p) (sphere z₀ s) :=
-    (ContDiffOn.fderiv_left (n := 0) hU (by simpa using hF)).continuousOn.comp
-      (by fun_prop : Continuous fun z : ℂ ↦ (p, z)).continuousOn fun z hz ↦ ⟨hp, hsphere hz⟩
+    (hF.continuousOn_fderiv_uncurry_right (hU.mem_nhds hp)).mono hsphere
   -- Near `z₀` the parameter derivative is the Cauchy integral of its values on a circle:
   -- differentiate Cauchy's formula for `F q` under the integral sign.
   have hcauchy : ∀ z ∈ ball z₀ (s : ℝ), fderiv ℝ (fun q ↦ F q z) p =
@@ -62,11 +62,9 @@ theorem ContDiffOn.differentiableOn_fderiv_slice (hF : ContDiffOn ℝ 1 F.uncurr
       exact (hk.inv fun x hx ↦ hne x.2 hx.2).smul (hF.mono (prod_mono_right hsphere))
     have hint := (hasFDerivAt_circleIntegral_of_contDiffOn (hU.mem_nhds hp) hker).const_smul
       (2 * Real.pi * I : ℂ)⁻¹
-    have hdiff : ∀ w ∈ sphere z₀ (s : ℝ), DifferentiableAt ℝ (fun q ↦ F q w) p := fun w hw ↦
-      ((hF.comp (contDiff_prodMk_left w).contDiffOn fun q hq ↦ ⟨hq, hsphere hw⟩).contDiffAt
-        (hU.mem_nhds hp)).differentiableAt one_ne_zero
-    rw [circleIntegral.integral_congr s.coe_nonneg fun w hw ↦
-      (fderiv_fun_const_smul (hdiff w hw) (w - z)⁻¹).symm]
+    rw [circleIntegral.integral_congr s.coe_nonneg fun w hw ↦ (fderiv_fun_const_smul
+      (((hF.uncurry_right (hsphere hw)).contDiffAt (hU.mem_nhds hp)).differentiableAt one_ne_zero)
+      (w - z)⁻¹).symm]
     refine (hint.congr_of_eventuallyEq ?_).fderiv
     filter_upwards [hU.mem_nhds hp] with q hq
     exact (((hol q hq).mono hsD).diffContOnCl_ball subset_rfl
