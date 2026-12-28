@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.MatrixTree
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Basic
+import EpsilonEridani.Mathematics.Algebra.BigOperators.FinprodExtensions
 
 /-!
 # The first Symanzik polynomial and the reduced Laplacian
@@ -54,9 +55,6 @@ theorem eval_symanzikU_eq_finprod_mul_det [Field K] [DecidableEq V(G)] [Finite V
     o.det_reducedWeightedLapMatrix_eq_finsum_isSpanningForest _ hR]
   -- A spanning forest consists of edges of `G`, so its product may be taken over `E(G)`.
   refine congrArg _ (finsum_mem_congr rfl fun F hF => ?_)
-  have hFE : Subtype.val '' {e : E(G) | e.val ∈ F} = F :=
-    Subtype.coe_image_of_subset (IsSpanningForest.subset_edgeSet hF)
-  conv_lhs => rw [← hFE]
-  exact finprod_mem_image Subtype.val_injective.injOn
+  exact (finprod_subtype_mem_eq_finprod_mem (IsSpanningForest.subset_edgeSet hF) _).symm
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

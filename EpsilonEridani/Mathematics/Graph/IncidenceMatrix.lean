@@ -142,6 +142,14 @@ theorem submatrix_signedIncMatrix_mulVec (R : Type*) [NonAssocRing R] [Finite V(
   rw [hrow, ← dotProduct_extend_zero hc, signedIncMatrix_row, sub_dotProduct,
     single_one_dotProduct, single_one_dotProduct, Function.comp_apply, edgeDifferential_apply]
 
+/-- The signed incidence matrix acts on functions on the vertices as the differential along the
+edges. -/
+theorem signedIncMatrix_mulVec_eq_edgeDifferential (R : Type*) [NonAssocRing R] [Fintype V(G)]
+    (tail head : E(G) → V(G)) (f : V(G) → R) :
+    signedIncMatrix R tail head *ᵥ f = edgeDifferential tail head f := by
+  simpa only [submatrix_id_id, Function.extend_id, Function.comp_id] using
+    submatrix_signedIncMatrix_mulVec R tail head id Function.injective_id f
+
 /-- The signed incidence matrix is totally unimodular over any commutative ring, including
 when some of its edge rows are zero. -/
 theorem isTotallyUnimodular_signedIncMatrix (R : Type*) [CommRing R]
@@ -701,6 +709,24 @@ theorem cycleChordCoordinates_cycleBasis [DecidableEq (E(G) \ F : Set β)]
   ext d
   rw [cycleChordCoordinates_apply, cycleBasis_apply_chord hF R o e _ d.property.2]
   simp [Pi.single_apply, Subtype.ext_iff]
+
+/-- The fundamental cycles over a commutative ring are the images of the integral ones. -/
+@[simp]
+theorem intCast_cycleBasis_apply (e : (E(G) \ F : Set β)) (d : E(G)) :
+    ((cycleBasis hF ℤ o e).val d : R) = (cycleBasis hF R o e).val d := by
+  classical
+  have hc : (fun d => ((cycleBasis hF ℤ o e).val d : R)) ∈ cycleSpace R o := by
+    rw [mem_cycleSpace_iff_forall_vertex]
+    intro v
+    have h := (mem_cycleSpace_iff_forall_vertex ℤ o _).mp (cycleBasis hF ℤ o e).property v
+    simpa only [Int.cast_sum] using congrArg (Int.cast (R := R)) h
+  -- Both cycles have the same coefficients outside the forest.
+  have h : (⟨_, hc⟩ : cycleSpace R o) = cycleBasis hF R o e :=
+    (cycleChordCoordinates_bijective hF R o).injective <| funext fun j => by
+      simp only [cycleChordCoordinates_apply,
+        cycleBasis_apply_chord hF _ o e ⟨j.val, j.property.1⟩ j.property.2]
+      simp [Pi.single_apply]
+  exact congrFun (congrArg Subtype.val h) d
 
 end IsSpanningForest
 

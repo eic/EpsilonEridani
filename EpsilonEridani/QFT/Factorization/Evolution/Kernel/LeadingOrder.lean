@@ -49,6 +49,8 @@ what makes the second momentum identity hold.
 * `pqq_plusCoeff_mul_inv_add_regular`, `integral_pqq_regular`: off `z = 1` the singular and
   regular parts of `P_qq` add up to `C_F (1 + z²)/(1 - z)`, and its delta coefficient is minus the
   integral of its regular part.
+* `ae_nonneg_pqq`, `integrableOn_pqq_mul_one_sub`: the unregularised `C_F (1 + z²)/(1 - z)` is
+  non-negative for `C_F ≥ 0`, and it is integrable on `(0, 1]` after multiplication by `1 - z`.
 * `pairing_pqq`: `P_qq` is the plus distribution `C_F [(1 + z²)/(1 - z)]₊`.
 * `forall_pairing_eq_pqq_iff`: up to the almost-everywhere class of its regular
   part, `P_qq` is the only kernel in normal form with a locally integrable regular part that acts
@@ -439,6 +441,23 @@ theorem pqq_plusCoeff_mul_inv_add_regular {z : ℝ} (hz : z ≠ 1) :
   field_simp
   ring
 
+/-- For `C_F ≥ 0`, the unregularised kernel `C_F (1 + z²) / (1 - z)`, whose plus functional is
+`P_qq` (`pairing_pqq`), is non-negative almost everywhere on `(0, 1]`. -/
+theorem ae_nonneg_pqq (hc : 0 ≤ c.cF) :
+    ∀ᵐ z ∂volume.restrict (Set.Ioc (0 : ℝ) 1), 0 ≤ c.cF * ((1 + z ^ 2) / (1 - z)) :=
+  (ae_restrict_mem measurableSet_Ioc).mono fun _ hz =>
+    mul_nonneg hc (div_nonneg (by positivity) (sub_nonneg.2 hz.2))
+
+/-- The unregularised kernel `C_F (1 + z²) / (1 - z)` times `1 - z` is integrable on `(0, 1]`, the
+hypothesis under which its plus functional acts on Lipschitz test functions. -/
+theorem integrableOn_pqq_mul_one_sub :
+    IntegrableOn (fun z => c.cF * ((1 + z ^ 2) / (1 - z)) * (1 - z)) (Set.Ioc 0 1) := by
+  have h : IntegrableOn (fun z : ℝ => c.cF * (1 + z ^ 2)) (Set.Ioc 0 1) :=
+    (by fun_prop : Continuous fun z : ℝ => c.cF * (1 + z ^ 2)).integrableOn_Ioc
+  refine h.congr_fun_ae ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
+  rw [mul_assoc, div_mul_cancel₀ _ (sub_ne_zero.2 (Ne.symm hz))]
+
 /-- The delta coefficient `(3/2) C_F` of `P_qq` is minus the integral of its regular part
 `-C_F (1 + z)`, which is what makes `P_qq` a pure plus distribution (`pairing_pqq`). -/
 theorem integral_pqq_regular : ∫ z in (0 : ℝ)..1, (pqq c).regular z = -(pqq c).deltaCoeff := by
@@ -465,7 +484,8 @@ theorem pairing_pqq {φ : ℝ → ℝ}
     filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz
     exact pqq_plusCoeff_mul_inv_add_regular c hz
   rw [(pqq c).pairing_eq_plusFunctional_add hφ₁ hrφ hr, plusFunctional_congr_ae_left φ hK,
-    plusFunctional_const_mul_left, integral_pqq_regular, add_neg_cancel, zero_mul, add_zero]
+    plusFunctional_const_mul_left, smul_eq_mul, integral_pqq_regular, add_neg_cancel, zero_mul,
+    add_zero]
 
 /-- **The normal form of `C_F [(1 + z²)/(1 - z)]₊` is `P_qq`.** A kernel in normal form whose
 regular part is locally integrable on `(0, 1]` acts on the test functions on `(0, ∞)` as

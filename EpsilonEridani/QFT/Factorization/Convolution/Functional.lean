@@ -685,6 +685,7 @@ theorem cpow_mul_convolve_plusFunctional (K : ℝ → ℝ) {f : ℝ → ℝ} {x 
   simp only [plusConvolveIntegrand_apply]
   rw [convolve_def, plusFunctional_def, mellinTestFunction_one f hx.2,
     intervalIntegral.integral_of_le zero_le_one, ← integral_complex_ofReal, integral_const_mul]
+  simp only [smul_eq_mul]
 
 /-- If the Mellin integrand of `[K]₊ ⊗ f`, written as a double integral over the unit square,
 converges absolutely, then so does the Mellin transform of the convolution. -/
