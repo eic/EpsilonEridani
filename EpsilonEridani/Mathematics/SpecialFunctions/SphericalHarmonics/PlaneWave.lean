@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalHarmonics.Addition
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.LegendreIntegral
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Plane-wave coefficients on the two-sphere
@@ -51,9 +52,7 @@ private noncomputable def angularInner (x : 𝕊) : C(𝕊, J) :=
 attribute [local instance] Measure.Subtype.measureSpace
 
 local instance : IsFiniteMeasure (volume : Measure J) :=
-  ⟨by
-    rw [Measure.Subtype.volume_univ measurableSet_Icc.nullMeasurableSet]
-    exact measure_Icc_lt_top⟩
+  Measure.isFiniteMeasure_comap_subtypeVal (μ := volume) (s := J)
 
 /-- The Funk–Hecke identity for a single Legendre polynomial kernel. -/
 private theorem integral_legendre_eval_angularInner_mul_sphericalHarmonic (n l : ℕ)
@@ -105,7 +104,8 @@ private theorem integral_comp_angularInner_mul_sphericalHarmonic (l : ℕ)
         ∫ t : J, g t * (legendre l).eval (t : ℝ) := by
     simp [R, M]
   rw [← hL, ← hR]
-  apply DFunLike.congr_fun (continuousLinearMap_ext_legendre L R ?_) f
+  apply DFunLike.congr_fun (ContinuousLinearMap.ext_on dense_span_range_legendre
+    (Set.forall_mem_range.2 ?_) : L = R) f
   intro n
   rw [hL, hR]
   exact integral_legendre_eval_angularInner_mul_sphericalHarmonic μ n l hY x

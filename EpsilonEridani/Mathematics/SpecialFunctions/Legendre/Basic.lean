@@ -40,8 +40,8 @@ unique.
   `Pₙ₊₂` and in Bonnet's form;
 * `natDegree_legendre`, `leadingCoeff_legendre`: `Pₙ` has degree `n` and leading coefficient
   `(2n choose n) / 2ⁿ`;
-* `span_range_legendre`, `continuousLinearMap_ext_legendre`: the Legendre polynomials span
-  the real polynomial ring and determine continuous linear functionals on `C([-1,1], ℝ)`;
+* `span_range_legendre`, `dense_span_range_legendre`: the Legendre polynomials span
+  the real polynomial ring, and their restrictions have dense span in `C([-1,1], ℝ)`;
 * `legendre_comp_neg_X`: the parity relation `Pₙ (-X) = (-1)ⁿ Pₙ`;
 * `legendre_eval_one`, `legendre_eval_neg_one`: `Pₙ (1) = 1` and `Pₙ (-1) = (-1)ⁿ`;
 * `shiftedLegendre_map_eq_legendre_comp`, `legendre_comp_two_mul_X_sub_one`: Mathlib's shifted
@@ -273,24 +273,22 @@ theorem span_range_legendre : Submodule.span ℝ (Set.range legendre) = ⊤ :=
     (leadingCoeff_ne_zero.mpr (legendre_ne_zero n))
 
 open Set in
-/-- Continuous linear functionals on `C([-1,1], ℝ)` agree if they agree on the Legendre
-polynomials restricted to the interval. -/
-theorem continuousLinearMap_ext_legendre (L R : C(Icc (-1 : ℝ) 1, ℝ) →L[ℝ] ℝ)
-    (h : ∀ n, L ((legendre n).toContinuousMapOn (Icc (-1 : ℝ) 1)) =
-      R ((legendre n).toContinuousMapOn (Icc (-1 : ℝ) 1))) : L = R := by
+/-- The Legendre polynomials restricted to `[-1, 1]` have dense span in `C([-1,1], ℝ)`. -/
+theorem dense_span_range_legendre :
+    Dense (Submodule.span ℝ (Set.range fun n ↦ (legendre n).toContinuousMapOn (Icc (-1 : ℝ) 1)) :
+      Set C(Icc (-1 : ℝ) 1, ℝ)) := by
   let J := Icc (-1 : ℝ) 1
   let A := (_root_.Polynomial.toContinuousMapOnAlgHom J).toLinearMap
-  have hcomp : L.toLinearMap.comp A = R.toLinearMap.comp A :=
-    LinearMap.ext_on_range span_range_legendre h
-  have hpoly : EqOn L R (polynomialFunctions J : Set C(J, ℝ)) := by
-    rw [polynomialFunctions_coe]
-    rintro _ ⟨p, rfl⟩
-    exact DFunLike.congr_fun hcomp p
-  ext f
-  have hf : f ∈ closure (polynomialFunctions J : Set C(J, ℝ)) := by
-    rw [← Subalgebra.topologicalClosure_coe]
-    exact continuousMap_mem_polynomialFunctions_closure (-1) 1 f
-  exact hpoly.closure L.continuous R.continuous hf
+  have hspan : Submodule.span ℝ (Set.range (A ∘ legendre)) = LinearMap.range A := by
+    rw [Set.range_comp, ← Submodule.map_span, span_range_legendre, Submodule.map_top]
+  have hrange : (LinearMap.range A : Set C(J, ℝ)) = polynomialFunctions J :=
+    (polynomialFunctions_coe J).symm
+  have hdense : Dense (Submodule.span ℝ (Set.range (A ∘ legendre)) : Set C(J, ℝ)) := by
+    rw [hspan, hrange, dense_iff_closure_eq, ← Subalgebra.topologicalClosure_coe,
+      polynomialFunctions_closure_eq_top]
+    rfl
+  simpa only [A, Function.comp_def, AlgHom.toLinearMap_apply,
+    _root_.Polynomial.toContinuousMapOnAlgHom_apply] using hdense
 
 /-- The leading coefficient of `Pₙ` is `(2n choose n) / 2ⁿ`. -/
 @[simp] theorem leadingCoeff_legendre (n : ℕ) :
