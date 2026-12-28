@@ -43,7 +43,11 @@ inductive ColorChannel
   | antisymmetric
   deriving DecidableEq, Fintype
 
-variable {ι A : Type*} [Fintype ι] [Ring A] [Algebra ℂ A]
+variable {ι A : Type*} [Fintype ι]
+
+section Contract
+
+variable [NonUnitalNonAssocRing A] [Module ℂ A] [SMulCommClass ℂ A A] [IsScalarTower ℂ A A]
 
 /-- Contract three colour matrices linearly in each input, with operator factors ordered
 `X, Y, Z`. -/
@@ -71,6 +75,10 @@ theorem ColorChannel.antisymmetric_contract (X Y Z : Matrix ι ι A) :
       (2 : ℂ) • ((X * Y * Z).trace - (Xᵀ * Yᵀ * Zᵀ).trace) := by
   simp [contract, sub_eq_add_neg]
 
+end Contract
+
+variable [Ring A] [Algebra ℂ A]
+
 /-- On a product of complex-valued generator matrices and operator coefficients, the colour
 weight multiplies the ordered product of the coefficients. -/
 @[simp]
@@ -83,22 +91,18 @@ theorem ColorChannel.contract_map_smul (c : ColorChannel) (X Y Z : Matrix ι ι 
   · rw [← add_smul, ← mul_smul]
   · rw [← sub_smul, ← mul_smul]
 
-private theorem trace_transposed_color_product (X Y Z : Matrix ι ι ℂ) :
-    (Xᵀ * Yᵀ * Zᵀ).trace = (X * (Z * Y)).trace := by
-  simpa only [transpose_mul, Matrix.mul_assoc] using Matrix.trace_transpose_mul X (Z * Y)
-
 /-- For complex-valued colour matrices the symmetric channel uses the anticommutator of the
 last two colour matrices. -/
 theorem ColorChannel.symmetric_contract_eq_trace_add (X Y Z : Matrix ι ι ℂ) :
     ColorChannel.symmetric.contract X Y Z = 2 * (X * (Y * Z + Z * Y)).trace := by
-  rw [symmetric_contract, trace_transposed_color_product]
+  rw [symmetric_contract, Matrix.mul_assoc Xᵀ, ← transpose_mul Z Y, trace_transpose_mul]
   simp only [mul_add, trace_add, mul_assoc, smul_eq_mul]
 
 /-- For complex-valued colour matrices the antisymmetric channel uses the commutator of the
 last two colour matrices. -/
 theorem ColorChannel.antisymmetric_contract_eq_trace_sub (X Y Z : Matrix ι ι ℂ) :
     ColorChannel.antisymmetric.contract X Y Z = 2 * (X * (Y * Z - Z * Y)).trace := by
-  rw [antisymmetric_contract, trace_transposed_color_product]
+  rw [antisymmetric_contract, Matrix.mul_assoc Xᵀ, ← transpose_mul Z Y, trace_transpose_mul]
   simp only [mul_sub, trace_sub, mul_assoc, smul_eq_mul]
 
 variable [DecidableEq ι]
