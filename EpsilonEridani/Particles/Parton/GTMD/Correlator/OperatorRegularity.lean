@@ -11,12 +11,13 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Regularity
 /-!
 # Regularity from light-front profiles
 
-Local integrable bounds on the position-space profiles of the off-forward quark operator give
-joint continuity of its momentum-space helicity matrix on the physical domain. In particular,
-this supplies the transfer continuity required for forward reduction, even if the bounds
-deteriorate as the skewness approaches an excluded endpoint. The Fourier phase and normalization
-are those of `regularQuarkCorrelator`, following Meissner, Metz and Schlegel, JHEP 08 (2009) 056,
-Eq. (3.1).
+If the average hadron plus momentum and the position-space profiles vary continuously over the
+physical domain, local integrable bounds give joint continuity of the momentum-space quark
+helicity matrix. Continuity of the profiles in the dominated criterion is required for almost
+every separation. Joint profile continuity and locally common compact support in the separation
+supply these bounds. Both criteria give GTMD regularity, including the transfer continuity at
+zero required for forward reduction. The Fourier phase and normalization are those of
+`regularQuarkCorrelator`, following Meissner, Metz and Schlegel, JHEP 08 (2009) 056, Eq. (3.1).
 -/
 
 public section
@@ -24,36 +25,7 @@ public section
 namespace EpsilonEridani.Particles.Parton.GTMD
 
 open MeasureTheory Lorentz.Vector Fermion LightFront Filter Topology
-open scoped InnerProductSpace Matrix.Norms.Elementwise
-
-/-- The light-front Fourier integral is continuous within a parameter set when the momenta and
-almost every position-space value of the profile vary continuously, and an integrable function
-dominates the profiles locally in that set. -/
-theorem continuousWithinAt_lightFrontFourier {X : Type*} [TopologicalSpace X]
-    [FirstCountableTopology X] {s : Set X} {a : X} {kPlus : X → ℝ} {kT : X → Transverse}
-    {Φ : X → ℝ × Transverse → ℂ} {bound : ℝ × Transverse → ℝ}
-    (hkPlus : ContinuousWithinAt kPlus s a) (hkT : ContinuousWithinAt kT s a)
-    (hΦ : ∀ᶠ y in 𝓝[s] a, AEStronglyMeasurable (Φ y))
-    (hBound : ∀ᶠ y in 𝓝[s] a, ∀ᵐ z, ‖Φ y z‖ ≤ bound z) (hb : Integrable bound)
-    (hCont : ∀ᵐ z, ContinuousWithinAt (Φ · z) s a) :
-    ContinuousWithinAt (fun y => lightFrontFourier (kPlus y) (kT y) (Φ y)) s a := by
-  let phase (y : X) (z : ℝ × Transverse) : ℂ :=
-    Complex.exp (↑(kPlus y * z.1 - ⟪kT y, z.2⟫_ℝ) * Complex.I)
-  simp only [lightFrontFourier_def]
-  refine continuousWithinAt_of_dominated (F := fun y z => phase y z * Φ y z) ?_ ?_ hb ?_
-  · filter_upwards [hΦ] with y hy
-    have hc : Continuous (phase y) := by
-      dsimp [phase]
-      fun_prop
-    exact hc.aestronglyMeasurable.mul hy
-  · filter_upwards [hBound] with y hy
-    filter_upwards [hy] with z hz
-    simpa only [phase, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul] using hz
-  · filter_upwards [hCont] with z hz
-    have hc : ContinuousWithinAt (phase · z) s a := by
-      dsimp [phase]
-      fun_prop
-    exact hc.mul hz
+open scoped Matrix.Norms.Elementwise
 
 variable {Flavor H C G ι κ : Type*} [AddCommGroup H] [Module ℂ H]
   [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
@@ -77,10 +49,70 @@ local notation "profileFamily" => (fun (a : Args) i j => profile (fromArgs a) i 
 local notation "avgPlus" => (fun (a : Args) =>
   plusComponent ((2⁻¹ : ℝ) • (p (fromArgs a) + p' (fromArgs a))))
 
-/-- An operator-defined quark helicity matrix is regular if the average hadron plus momentum
-varies continuously on the physical domain. At each physical kinematic point, each light-front
-profile must be continuous in the parameters for almost every separation and locally dominated
-by an integrable bound. The bound may depend on the kinematic point and the helicity entry. -/
+/-- The quark helicity matrix is jointly continuous on the physical domain if the average
+hadron plus momentum is continuous there and each light-front profile is almost everywhere
+continuous in the kinematics and locally integrably dominated. The bound may depend on the
+kinematic point and the helicity entry. -/
+theorem continuousOn_regularQuarkCorrelatorMatrix
+    (hIntegrable : ∀ K i j, Integrable (profile K i j))
+    (hPlus : ContinuousOn avgPlus physical)
+    (hCont : ∀ a ∈ physical, ∀ i j, ∀ᵐ z,
+      ContinuousWithinAt (fun b => profileFamily b i j z) physical a)
+    (hBound : ∀ a ∈ physical, ∀ i j, ∃ bound : ℝ × Transverse → ℝ,
+      Integrable bound ∧ ∀ᶠ b in 𝓝[physical] a, ∀ᵐ z, ‖profileFamily b i j z‖ ≤ bound z) :
+    ContinuousOn (fun a : Args => regularQuarkCorrelatorMatrix W ρ ψ A f L Λ
+      (v (fromArgs a)) (u (fromArgs a)) (hIntegrable (fromArgs a)) a.1 a.2.2.1) physical := by
+  refine continuousOn_pi.2 fun i => continuousOn_pi.2 fun j a ha => ?_
+  simp only [regularQuarkCorrelatorMatrix_apply, regularQuarkCorrelator_def]
+  obtain ⟨bound, hb, hbd⟩ := hBound a ha i j
+  have hkPlus : ContinuousWithinAt (fun b : Args => b.1 * avgPlus b) physical a :=
+    continuous_fst.continuousWithinAt.mul (hPlus a ha)
+  have hkT : ContinuousWithinAt (fun b : Args => b.2.2.1) physical a := by fun_prop
+  exact continuousWithinAt_const.mul
+    (tendsto_lightFrontFourier hkPlus hkT
+      (.of_forall fun b => (hIntegrable (fromArgs b) i j).aestronglyMeasurable)
+      hbd hb (hCont a ha i j))
+
+/-- If the average hadron plus momentum is continuous on the physical domain and the profiles
+are jointly continuous in kinematics and separation there, the quark helicity matrix is jointly
+continuous on the physical domain provided the profiles are locally supported in a common compact
+set of separations. The set may depend on the kinematic point and the helicity entry. -/
+theorem continuousOn_regularQuarkCorrelatorMatrix_of_compact_support
+    (hIntegrable : ∀ K i j, Integrable (profile K i j))
+    (hPlus : ContinuousOn avgPlus physical)
+    (hCont : ∀ i j, ContinuousOn (fun q : Args × (ℝ × Transverse) =>
+      profileFamily q.1 i j q.2) (physical ×ˢ Set.univ))
+    (hSupport : ∀ a ∈ physical, ∀ i j, ∃ S : Set (ℝ × Transverse), IsCompact S ∧
+      ∀ᶠ b in 𝓝[physical] a, ∀ z ∉ S, profileFamily b i j z = 0) :
+    ContinuousOn (fun a : Args => regularQuarkCorrelatorMatrix W ρ ψ A f L Λ
+      (v (fromArgs a)) (u (fromArgs a)) (hIntegrable (fromArgs a)) a.1 a.2.2.1) physical := by
+  refine continuousOn_regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u hIntegrable hPlus ?_ ?_
+  · intro a ha i j
+    exact ae_of_all _ fun z => ((hCont i j).comp (Continuous.prodMk_left z).continuousOn
+      (fun _ hb => ⟨hb, Set.mem_univ _⟩)) a ha
+  · intro a ha i j
+    obtain ⟨S, hS, hzero⟩ := hSupport a ha i j
+    have hJoint : ContinuousOn (fun q : Args × (ℝ × Transverse) =>
+        profileFamily q.1 i j q.2) (physical ×ˢ S) :=
+      (hCont i j).mono (Set.prod_mono_right (Set.subset_univ S))
+    obtain ⟨U, hU, hClose⟩ := hS.mem_uniformity_of_prod
+      (f := fun b z => profileFamily b i j z) hJoint ha
+      (Metric.dist_mem_uniformity (zero_lt_one : (0 : ℝ) < 1))
+    refine ⟨S.indicator (fun z => ‖profileFamily a i j z‖ + 1), ?_, ?_⟩
+    · exact (((hIntegrable (fromArgs a) i j).norm.integrableOn).add
+        (integrableOn_const hS.measure_ne_top)).integrable_indicator hS.measurableSet
+    · filter_upwards [hU, hzero] with b hb hz
+      refine ae_of_all _ fun z => ?_
+      by_cases hmem : z ∈ S
+      · rw [Set.indicator_of_mem hmem]
+        have hdist : dist (profileFamily b i j z) (profileFamily a i j z) < 1 := hClose b hb z hmem
+        rw [dist_eq_norm] at hdist
+        rw [add_comm ‖profileFamily a i j z‖ 1]
+        exact (norm_le_norm_sub_add _ _).trans (add_le_add hdist.le le_rfl)
+      · simp only [Set.indicator_of_notMem hmem, hz z hmem, norm_zero, le_refl]
+
+/-- Joint continuity from continuously varying average hadron plus momentum and locally
+dominated, almost everywhere continuously varying profiles gives GTMD regularity. -/
 theorem regularity_regularQuarkCorrelatorMatrix [Fintype ι] [Fintype κ]
     (hIntegrable : ∀ K i j, Integrable (profile K i j))
     (hPlus : ContinuousOn avgPlus physical)
@@ -89,44 +121,23 @@ theorem regularity_regularQuarkCorrelatorMatrix [Fintype ι] [Fintype κ]
     (hBound : ∀ a ∈ physical, ∀ i j, ∃ bound : ℝ × Transverse → ℝ,
       Integrable bound ∧ ∀ᶠ b in 𝓝[physical] a, ∀ᵐ z, ‖profileFamily b i j z‖ ≤ bound z) :
     Regularity (fun K => regularQuarkCorrelatorMatrix W ρ ψ A f L Λ
-      (v K) (u K) (hIntegrable K) K.x K.kT) := by
-  refine regularity_matrix_iff.mpr fun i j => Regularity.of_continuousOn fun a ha => ?_
-  simp only [regularQuarkCorrelatorMatrix_apply, regularQuarkCorrelator_def]
-  obtain ⟨bound, hb, hbd⟩ := hBound a ha i j
-  have hkPlus : ContinuousWithinAt (fun b : Args => b.1 * avgPlus b) physical a :=
-    continuous_fst.continuousWithinAt.mul (hPlus a ha)
-  have hkT : ContinuousWithinAt (fun b : Args => b.2.2.1) physical a := by fun_prop
-  exact continuousWithinAt_const.mul
-    (continuousWithinAt_lightFrontFourier hkPlus hkT
-      (.of_forall fun b => (hIntegrable (fromArgs b) i j).aestronglyMeasurable)
-      hbd hb (hCont a ha i j))
+      (v K) (u K) (hIntegrable K) K.x K.kT) :=
+  Regularity.of_continuousOn
+    (continuousOn_regularQuarkCorrelatorMatrix W ρ ψ A f L Λ v u hIntegrable hPlus hCont hBound)
 
-/-- Quark helicity matrices from jointly continuous profiles with a common compact support in
-the light-front separation are regular. This applies when a compact cutoff in the separation
-is used and the resulting profiles vary continuously over the physical domain. -/
+/-- Continuous average hadron plus momentum and jointly continuous profiles with locally
+common compact support in the separation give GTMD regularity on the physical domain. -/
 theorem regularity_regularQuarkCorrelatorMatrix_of_compact_support [Fintype ι] [Fintype κ]
     (hIntegrable : ∀ K i j, Integrable (profile K i j))
     (hPlus : ContinuousOn avgPlus physical)
-    {support : Set (ℝ × Transverse)} (hCompact : IsCompact support)
     (hCont : ∀ i j, ContinuousOn (fun q : Args × (ℝ × Transverse) =>
       profileFamily q.1 i j q.2) (physical ×ˢ Set.univ))
-    (hSupport : ∀ a ∈ physical, ∀ i j z, z ∉ support → profileFamily a i j z = 0) :
+    (hSupport : ∀ a ∈ physical, ∀ i j, ∃ S : Set (ℝ × Transverse), IsCompact S ∧
+      ∀ᶠ b in 𝓝[physical] a, ∀ z ∉ S, profileFamily b i j z = 0) :
     Regularity (fun K => regularQuarkCorrelatorMatrix W ρ ψ A f L Λ
-      (v K) (u K) (hIntegrable K) K.x K.kT) := by
-  refine regularity_matrix_iff.mpr fun i j => Regularity.of_continuousOn ?_
-  simp only [regularQuarkCorrelatorMatrix_apply, regularQuarkCorrelator_def, lightFrontFourier_def]
-  let phase (a : Args) (z : ℝ × Transverse) : ℂ :=
-    Complex.exp (↑(a.1 * avgPlus a * z.1 - ⟪a.2.2.1, z.2⟫_ℝ) * Complex.I)
-  have hPlus' : ContinuousOn (fun q : Args × (ℝ × Transverse) => avgPlus q.1)
-      (physical ×ˢ Set.univ) :=
-    hPlus.comp continuous_fst.continuousOn fun _ hq => hq.1
-  have hPhase : ContinuousOn (fun q : Args × (ℝ × Transverse) => phase q.1 q.2)
-      (physical ×ˢ Set.univ) := by
-    dsimp only [phase]
-    fun_prop
-  refine continuousOn_const.mul (continuousOn_integral_of_compact_support
-    (f := fun a z => phase a z * profileFamily a i j z) hCompact (hPhase.mul (hCont i j)) ?_)
-  intro a z ha hz
-  simp only [hSupport a ha i j z hz, mul_zero]
+      (v K) (u K) (hIntegrable K) K.x K.kT) :=
+  Regularity.of_continuousOn
+    (continuousOn_regularQuarkCorrelatorMatrix_of_compact_support W ρ ψ A f L Λ v u
+      hIntegrable hPlus hCont hSupport)
 
 end EpsilonEridani.Particles.Parton.GTMD
