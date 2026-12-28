@@ -64,7 +64,8 @@ theorem conjLinearOfAlgebraMap_apply (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι 
     Units.inv_eq_val_inv, Units.coe_map, Units.coe_map_inv, RingHom.coe_toMonoidHom,
     RingHom.mapMatrix_apply]
 
-private theorem conjLinearOfAlgebraMap_eq_smul (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι A) :
+/-- The linear action agrees with the conjugation action of the mapped unit. -/
+theorem conjLinearOfAlgebraMap_eq_smul (U : (Matrix ι ι R)ˣ) (X : Matrix ι ι A) :
     conjLinearOfAlgebraMap R U X =
       ConjAct.toConjAct (Units.map (algebraMap R A).mapMatrix.toMonoidHom U) • X := by
   simp only [conjLinearOfAlgebraMap, MonoidHom.comp_apply, Units.conjLinear_apply,
