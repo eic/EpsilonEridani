@@ -248,8 +248,8 @@ theorem integral_plusConvolveAt_eq_zero [SFinite μ]
 /-- The **transpose of the plus prescription** of a two-variable kernel `K` with respect to a
 measure `μ`, `q ↦ ∫ K(z, x) (q(z) - q(x)) dμ(z)`, acting on a test function `q`. The subtraction
 removes the singularity of `K` on the diagonal when `q` is regular enough
-(`integrableOn_mul_sub_of_holderOnWith`). For Lebesgue measure on the unit interval it is the
-transpose of `plusConvolveAt μ K` (`integral_mul_plusConvolveAt`). -/
+(`integrableOn_mul_sub_of_holderOnWith`). For the same measure it is the transpose of
+`plusConvolveAt μ K` (`integral_mul_plusConvolveAt`). -/
 def plusTranspose (μ : Measure ℝ) (K : Kernel) (q : ℝ → ℝ) (x : ℝ) : ℝ :=
   ∫ z, K z x * (q z - q x) ∂μ
 
@@ -346,23 +346,23 @@ theorem integrableOn_mul_sub_of_holderOnWith {s : Set ℝ} {B : ℝ} {C ρ : NNR
     (hK : AEStronglyMeasurable (fun z => K z x) (volume.restrict s))
     (hB : ∀ᵐ z ∂volume.restrict s, |K z x| * |z - x| ≤ B) (hq : HolderOnWith C ρ q s)
     (hρ : 0 < ρ) : IntegrableOn (fun z => K z x * (q z - q x)) s := by
-  have hg : IntegrableOn (fun z : ℝ => |z - x| ^ ((ρ : ℝ) - 1)) s := by
-    simpa only [Real.norm_eq_abs, abs_sub_comm x] using
-      TauCeti.integrableOn_norm_sub_rpow_of_isBounded (E := ℝ) (mu := volume)
-        (by rw [Module.finrank_self, Nat.cast_one]; linarith [NNReal.coe_pos.2 hρ]) hs x
-  refine Integrable.mono' (hg.const_mul (B * C))
-    (hK.mul (((hq.continuousOn hρ).aestronglyMeasurable hsm).sub aestronglyMeasurable_const)) ?_
-  filter_upwards [hB, ae_restrict_mem hsm,
-    ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := volume) x))]
-    with z hBz hz hzx
-  have hzx' : 0 < |z - x| := abs_pos.2 (sub_ne_zero.2 hzx)
-  have hH : |q z - q x| / |z - x| ≤ C * |z - x| ^ ((ρ : ℝ) - 1) := by
-    simpa only [Real.dist_eq] using hq.dist_div_dist_le hz hx
-  calc ‖K z x * (q z - q x)‖ = |K z x| * |q z - q x| := by rw [Real.norm_eq_abs, abs_mul]
-    _ = |K z x| * |z - x| * (|q z - q x| / |z - x|) := by field_simp
-    _ ≤ |K z x| * |z - x| * (C * |z - x| ^ ((ρ : ℝ) - 1)) := by gcongr
-    _ ≤ B * (C * |z - x| ^ ((ρ : ℝ) - 1)) := by gcongr
-    _ = B * C * |z - x| ^ ((ρ : ℝ) - 1) := by ring
+  refine memLp_one_iff_integrable.1
+    (hs.memLp_of_ae_norm_le_mul_norm_sub_rpow (s := (ρ : ℝ) - 1) (C := B * C)
+      ENNReal.one_ne_top ?_ x
+      (hK.mul (((hq.continuousOn hρ).aestronglyMeasurable hsm).sub aestronglyMeasurable_const)) ?_)
+  · rw [Module.finrank_self, Nat.cast_one, ENNReal.toReal_one, mul_one]
+    linarith [NNReal.coe_pos.2 hρ]
+  · filter_upwards [hB, ae_restrict_mem hsm, ae_restrict_of_ae (Measure.ae_ne volume x)]
+      with z hBz hz hzx
+    have hzx' : 0 < |z - x| := abs_pos.2 (sub_ne_zero.2 hzx)
+    have hH : |q z - q x| / |z - x| ≤ C * |z - x| ^ ((ρ : ℝ) - 1) := by
+      simpa only [Real.dist_eq] using hq.dist_div_dist_le hz hx
+    calc ‖K z x * (q z - q x)‖ = |K z x| * |q z - q x| := by rw [Real.norm_eq_abs, abs_mul]
+      _ = |K z x| * |z - x| * (|q z - q x| / |z - x|) := by field_simp
+      _ ≤ |K z x| * |z - x| * (C * |z - x| ^ ((ρ : ℝ) - 1)) := by gcongr
+      _ ≤ B * (C * |z - x| ^ ((ρ : ℝ) - 1)) := by gcongr
+      _ = B * C * |z - x| ^ ((ρ : ℝ) - 1) := by ring
+      _ = B * C * ‖x - z‖ ^ ((ρ : ℝ) - 1) := by rw [Real.norm_eq_abs, abs_sub_comm x z]
 
 /-- **The transpose of the plus-prescription convolution.** For a test function `q`,
 `∫ q(x) ([K]₊ ⊗ f)(x) dμ(x) = ∫ f(x) ∫ K(z, x) (q(z) - q(x)) dμ(z) dμ(x)`, when the integrands of
