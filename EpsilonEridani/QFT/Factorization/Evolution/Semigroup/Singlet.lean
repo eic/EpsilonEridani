@@ -65,6 +65,27 @@ def singletBoundedPerturbation (hσ : 1 < σ) :
     (mellinConvL (mellinDisConvergent_pgg_regular c (N := σ) (by simpa)) +
       (pgg c).deltaCoeff • 1).comp (ContinuousLinearMap.proj 1)]
 
+/-- The singlet-quark coordinate of the bounded perturbation is the regular quark-from-gluon
+convolution. -/
+@[simp] theorem singletBoundedPerturbation_apply_zero (hσ : 1 < σ)
+    (f : Fin 2 → DensitySpace σ) :
+    singletBoundedPerturbation c hσ f 0 =
+      mellinConvL (mellinDisConvergent_pqgSinglet_regular c (N := σ)
+        (by simpa using zero_lt_one.trans hσ)) (f 1) := by
+  simp only [singletBoundedPerturbation, ContinuousLinearMap.pi_apply, Matrix.cons_val_zero,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+
+/-- The gluon coordinate of the bounded perturbation is the sum of the regular gluon-from-quark
+convolution and the regular and delta contributions of the gluon diagonal kernel. -/
+@[simp] theorem singletBoundedPerturbation_apply_one (hσ : 1 < σ)
+    (f : Fin 2 → DensitySpace σ) :
+    singletBoundedPerturbation c hσ f 1 =
+      mellinConvL (mellinDisConvergent_pgq_regular c (N := σ) (by simpa)) (f 0) +
+        (mellinConvL (mellinDisConvergent_pgg_regular c (N := σ) (by simpa)) (f 1) +
+          (pgg c).deltaCoeff • f 1) := by
+  simp [singletBoundedPerturbation, ContinuousLinearMap.one_def,
+    -pgq_regular, -pgg_regular, -pgg_deltaCoeff]
+
 variable (hcF : 0 ≤ c.cF) (hcA : 0 ≤ c.cA) (hσ : 1 < σ)
 
 /-- The leading-order singlet semigroup on the weighted density vector `(Σ, g)`, in the
@@ -93,8 +114,7 @@ private theorem mellinDisL_singletBoundedPerturbation_zero (hN : σ ≤ N.re)
     (f : Fin 2 → DensitySpace σ) :
     mellinDisL hN (singletBoundedPerturbation c hσ f 0) =
       gammaQGSinglet c N * mellinDisL hN (f 1) := by
-  simp only [singletBoundedPerturbation, ContinuousLinearMap.pi_apply, Matrix.cons_val_zero,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, mellinDisL_mellinConvL]
+  simp only [singletBoundedPerturbation_apply_zero, mellinDisL_mellinConvL]
   rw [gammaQGSinglet_eq_complexMoment c (by linarith),
     KernelForm.complexMoment_eq_mellinDis_regular
       (pqgSinglet_plusCoeff c) (pqgSinglet_deltaCoeff c)]
@@ -108,8 +128,7 @@ private theorem mellinDisL_singletBoundedPerturbation_one (hN : σ ≤ N.re)
     _ = mellinDis (pgq c).regular N * mellinDisL hN (f 0) +
         (mellinDis (pgg c).regular N * mellinDisL hN (f 1) +
           (pgg c).deltaCoeff * mellinDisL hN (f 1)) := by
-      simp [singletBoundedPerturbation, ContinuousLinearMap.one_def, Complex.real_smul,
-        -pgq_regular, -pgg_regular, -pgg_deltaCoeff]
+      simp [Complex.real_smul, -pgq_regular, -pgg_regular, -pgg_deltaCoeff]
     _ = _ := by
       rw [gammaGQ_eq_complexMoment c (hσ.trans_le hN),
         KernelForm.complexMoment_eq_mellinDis_regular (pgq_plusCoeff c) (pgq_deltaCoeff c)]
