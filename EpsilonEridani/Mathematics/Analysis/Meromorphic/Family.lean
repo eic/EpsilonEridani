@@ -59,6 +59,8 @@ families of germs are written `φ : E → TauCeti.meromorphicGerms ℂ a`, with 
 * `EpsilonEridani.IsMeromorphicFamilyOn.fderiv` and
   `EpsilonEridani.IsMeromorphicFamilyOn.eval_principalPart`: the parameter derivative and the pole
   part of a family are families.
+* `EpsilonEridani.IsMeromorphicFamilyOn.sub_eval_principalPart`: a family minus its pole part is a
+  family of order at least `0`.
 * `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_coeff_laurentSeries`: the Laurent coefficients
   are `C^m` functions of the parameter.
 * `EpsilonEridani.IsMeromorphicFamilyOn.contDiffOn_eval_principalPart`: so is the value of the pole
@@ -122,6 +124,18 @@ theorem isMeromorphicFamilyOn_zpow_smul [CompleteSpace G] {m : WithTop ℕ∞} {
       (hH.mono (prod_mono_right sdiff_subset)), fun p hp ↦ hpow.smul ((hol p hp).mono sdiff_subset),
     fun p hp ↦ (hmer p hp).1, fun p hp ↦ (hmer p hp).2⟩
 
+/-- A constant function is a family, with no pole. -/
+theorem isMeromorphicFamilyOn_const {m : WithTop ℕ∞} (c : G) :
+    IsMeromorphicFamilyOn m (fun (_ : E) (_ : ℂ) ↦ c) a r 0 U :=
+  ⟨contDiffOn_const, fun _ _ ↦ differentiableOn_const c, fun _ _ ↦ .const c a,
+    fun _ _ ↦ analyticAt_const.meromorphicOrderAt_nonneg⟩
+
+/-- The zero function is a family, for every bound on the order. -/
+theorem isMeromorphicFamilyOn_zero {m : WithTop ℕ∞} (k : ℤ) :
+    IsMeromorphicFamilyOn m (fun (_ : E) (_ : ℂ) ↦ (0 : G)) a r k U :=
+  ⟨contDiffOn_const, fun _ _ ↦ differentiableOn_const 0, fun _ _ ↦ .const 0 a,
+    fun _ _ ↦ le_top.trans_eq (meromorphicOrderAt_eq_top_iff.2 (.of_forall fun _ ↦ rfl)).symm⟩
+
 namespace IsMeromorphicFamilyOn
 
 /-- A family remains one with less smoothness, on a smaller punctured disc, with a smaller bound on
@@ -165,10 +179,7 @@ theorem sum {ι : Type*} {s : Finset ι} {F : ι → E → ℂ → G}
     IsMeromorphicFamilyOn m (fun p z ↦ ∑ i ∈ s, F i p z) a r k U := by
   classical
   induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact ⟨contDiffOn_const, fun _ _ ↦ differentiableOn_const 0, fun _ _ ↦ .const 0 a,
-      fun _ _ ↦ by simp [meromorphicOrderAt_const]⟩
+  | empty => simpa only [Finset.sum_empty] using isMeromorphicFamilyOn_zero k
   | insert i s hi ih =>
     simp only [Finset.sum_insert hi]
     exact (h i (Finset.mem_insert_self i s)).add
@@ -189,6 +200,18 @@ theorem mul {f g : E → ℂ → ℂ} {k₁ k₂ : ℤ} (hf : IsMeromorphicFamil
     (hg : IsMeromorphicFamilyOn m g a r k₂ U) :
     IsMeromorphicFamilyOn m (fun p z ↦ f p z * g p z) a r (k₁ + k₂) U :=
   hf.smul hg
+
+/-- A finite product of scalar families is a family, and the bounds on the orders add. -/
+theorem prod {ι : Type*} {s : Finset ι} {f : ι → E → ℂ → ℂ} {k : ι → ℤ}
+    (h : ∀ i ∈ s, IsMeromorphicFamilyOn m (f i) a r (k i) U) :
+    IsMeromorphicFamilyOn m (fun p z ↦ ∏ i ∈ s, f i p z) a r (∑ i ∈ s, k i) U := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa only [Finset.prod_empty, Finset.sum_empty] using isMeromorphicFamilyOn_const 1
+  | insert i s hi ih =>
+    simp only [Finset.prod_insert hi, Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self i s)).mul
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
 /-- A continuous linear map sends a family to a family. -/
 theorem continuousLinearMap_comp {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℂ G']
@@ -385,8 +408,7 @@ theorem fderiv_eval_principalPart_apply (h : IsMeromorphicFamilyOn 1 F a r k U) 
     h.fderiv_coeff_principalPart_apply hU hr hφ hp hψ i, smul_eq_mul, mul_comm]
 
 /-- **Closure under the pole part.** The pole part of a `C^m` family, as a function of `p` and `z`,
-is a `C^m` family on the same punctured disc and with the same bound on the order. With
-`IsMeromorphicFamilyOn.sub`, so is the family with its pole part subtracted. -/
+is a `C^m` family on the same punctured disc and with the same bound on the order. -/
 theorem eval_principalPart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U) (hU : IsOpen U)
     (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) :
     IsMeromorphicFamilyOn m (fun p z ↦ (principalPart (φ p)).eval (z - a)⁻¹) a r k U := by
@@ -407,6 +429,18 @@ theorem eval_principalPart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U) 
       rw [meromorphicOrderAt_eval_inv_sub hP]
       have := h.natDegree_principalPart_le hp (hφ p hp)
       exact WithTop.coe_le_coe.2 (by omega)
+
+/-- **The subtracted family has no pole.** A `C^m` family minus its pole part is a `C^m` family on
+the same punctured disc, of order at least `0`. -/
+theorem sub_eval_principalPart {m : ℕ∞} (h : IsMeromorphicFamilyOn m F a r k U) (hU : IsOpen U)
+    (hr : 0 < r) (hφ : ∀ q ∈ U, (φ q : Germ (𝓝[≠] a) ℂ) = F q) :
+    IsMeromorphicFamilyOn m (fun p z ↦ F p z - (principalPart (φ p)).eval (z - a)⁻¹) a r 0 U := by
+  have hsub := h.sub (h.eval_principalPart hU hr hφ)
+  refine ⟨hsub.contDiffOn, hsub.differentiableOn, hsub.meromorphicAt, fun p hp ↦ ?_⟩
+  obtain ⟨g, hg, hgφ⟩ :=
+    meromorphicGerms.exists_analyticAt_coe_sub_evalInvSub_principalPart (φ p)
+  rw [AddSubgroupClass.coe_sub, hφ p hp, coe_evalInvSub, ← Germ.coe_sub, Germ.coe_eq] at hgφ
+  exact hg.meromorphicOrderAt_nonneg.trans_eq (meromorphicOrderAt_congr hgφ).symm
 
 end Germ
 
