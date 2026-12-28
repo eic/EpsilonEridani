@@ -19,6 +19,7 @@ import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.Basis
 import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.PropertiesExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.FiniteDimensional.LemmasExtensions
 import EpsilonEridani.Mathematics.LinearAlgebra.QuadraticForm.IsometryExtensions
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
 # Extensions of the Minkowski product on Lorentz vectors
@@ -604,6 +605,37 @@ theorem nondegenerate_toBilinForm_minkowskiProduct {d : ℕ} :
       (minkowskiProduct_eq_zero_forall_iff p).1 fun q => by
         rw [← ContinuousLinearMap.toBilinForm_apply]
         exact hp q
+
+/-- In four-dimensional space-time, a nonzero null vector and two mutually orthogonal non-null
+vectors in its Minkowski orthogonal complement span that complement. -/
+theorem exists_eq_smul_add_smul_add_smul_of_minkowskiProduct_eq_zero
+    {n w e a : Lorentz.Vector 3} (hn : n ≠ 0) (hnn : ⟪n, n⟫ₘ = 0)
+    (hnw : ⟪n, w⟫ₘ = 0) (hne : ⟪n, e⟫ₘ = 0) (hwe : ⟪w, e⟫ₘ = 0)
+    (hw : ⟪w, w⟫ₘ ≠ 0) (he : ⟪e, e⟫ₘ ≠ 0) (ha : ⟪n, a⟫ₘ = 0) :
+    ∃ b d f : ℝ, a = b • n + d • w + f • e := by
+  have hq : ∃ q : Lorentz.Vector 3, ⟪n, q⟫ₘ ≠ 0 := by
+    by_contra! h
+    exact hn ((minkowskiProduct_eq_zero_forall_iff n).mp h)
+  obtain ⟨q, hnq⟩ := hq
+  let v : Fin 4 → Lorentz.Vector 3 := ![n, w, e, q]
+  have hi : LinearIndependent ℝ v := by
+    refine minkowskiProduct.toBilinForm.linearIndependent_of_det_ne_zero ?_
+    -- Only the last entry in the first row contributes to the Gram determinant.
+    rw [Matrix.det_succ_row_zero, Fin.sum_univ_four]
+    norm_num [v, ContinuousLinearMap.toBilinForm_apply, hnn, hnw, hne,
+      Matrix.det_fin_three, Fin.succAbove, minkowskiProduct_symm w n,
+      minkowskiProduct_symm e n, minkowskiProduct_symm q n, minkowskiProduct_symm e w,
+      hwe, hnq, hw, he]
+  have htop := hi.span_eq_top_of_card_eq_finrank (by simp [Lorentz.Vector.finrank_eq])
+  have hmem : a ∈ Submodule.span ℝ (Set.range v) := by
+    rw [htop]
+    exact Submodule.mem_top
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hmem
+  have ha' : c 0 • n + c 1 • w + c 2 • e + c 3 • q = a := by
+    simpa [v, Fin.sum_univ_four, add_assoc] using hc
+  have hq' : c 3 * ⟪n, q⟫ₘ = 0 := by
+    simpa [hnn, hnw, hne, ha] using congrArg (fun x => ⟪n, x⟫ₘ) ha'
+  exact ⟨c 0, c 1, c 2, by simpa [(mul_eq_zero.mp hq').resolve_right hnq] using ha'.symm⟩
 
 end EpsilonEridani
 
