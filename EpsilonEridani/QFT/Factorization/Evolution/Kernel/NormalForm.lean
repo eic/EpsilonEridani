@@ -98,8 +98,11 @@ of a moment carries the hypotheses on `N` under which the contributing integrals
 * `KernelForm.dependsOn_pairing`, `KernelForm.pairing_apply_smul`: the pairing depends only on
   the values of the test function on `(0, 1]` and is homogeneous in it, as the scheme-change
   theorems of `EpsilonEridani.QFT.Factorization.Theorems.Framework.SchemeChange` require.
-* `KernelForm.pairing_apply_sub`: the pairing is subtractive in the test function where its
-  integrals converge.
+* `KernelForm.pairing_apply_add`, `KernelForm.pairing_apply_sub`: the pairing is additive and
+  subtractive in the test function where its integrals converge.
+* `KernelForm.convolve_pairing_dotProduct`: the convolution with a kernel in normal form is linear
+  in the density where its integrals converge. At `x = 1` it is multiplication by a constant
+  (`KernelForm.convolve_pairing_one`), and linear with no convergence.
 * `KernelForm.pairing_eq_plusFunctional_add`: a kernel with an integrable regular part `r` is the
   plus distribution `[p / (1 - z) + r]₊` plus `(d + ∫₀¹ r z dz) δ(1 - z)`.
 * `KernelForm.pairing_eq_integral_of_apply_one_eq_zero`: on a test function vanishing at `z = 1`
@@ -208,6 +211,24 @@ theorem pairing_apply_smul (P : KernelForm) (c : ℝ) (φ : ℝ → ℝ) :
   rw [pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne]
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, CoefficientFunctional.ofRegular_apply_smul,
     plusOneMinus_apply_smul, CoefficientFunctional.deltaAtOne_apply_smul]
+  ring
+
+/-- A kernel in normal form is additive on test functions against which its regular part is
+integrable, provided that it has no plus part or the integrands of both test functions against
+`[1 / (1 - z)]₊` converge. -/
+theorem pairing_apply_add (P : KernelForm) {φ ψ : ℝ → ℝ}
+    (hφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
+    (hψ : IntervalIntegrable (fun z => P.regular z * ψ z) volume 0 1)
+    (hplus : P.plusCoeff = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    P.pairing (φ + ψ) = P.pairing φ + P.pairing ψ := by
+  have h : P.plusCoeff * plusOneMinus (φ + ψ) =
+      P.plusCoeff * plusOneMinus φ + P.plusCoeff * plusOneMinus ψ := by
+    rcases hplus with h0 | ⟨hφ', hψ'⟩
+    · simp only [h0, zero_mul, add_zero]
+    · exact (congrArg (P.plusCoeff * ·) (plusOneMinus_add hφ' hψ')).trans (mul_add _ _ _)
+  simp only [pairing_def, h, Pi.add_apply, mul_add, intervalIntegral.integral_add hφ hψ]
   ring
 
 /-- A kernel in normal form is subtractive on test functions against which its regular part is
@@ -324,6 +345,62 @@ theorem convolve_pairing_congr_of_eqOn_Ico (P : KernelForm) {f g : ℝ → ℝ} 
   refine P.pairing_congr_ae_right ?_ (h le_rfl hx.2.ne')
   filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae (Measure.ae_ne volume x)]
     with z hz hzx using h hz.2 hzx
+
+/-- At `x = 1` the convolution with a kernel in normal form is multiplication by its value on the
+constant density one: on `(0, 1]` the test function of `f` at `x = 1` is supported at `z = 1`. -/
+theorem convolve_pairing_one (P : KernelForm) (f : ℝ → ℝ) :
+    CoefficientFunctional.convolve P.pairing f 1 =
+      f 1 * CoefficientFunctional.convolve P.pairing (fun _ => 1) 1 := by
+  rw [CoefficientFunctional.convolve_def, CoefficientFunctional.convolve_def,
+    ← P.pairing_apply_smul]
+  refine P.dependsOn_pairing fun z hz => ?_
+  rcases hz.2.lt_or_eq with h | rfl
+  · simp [Convolution.mellinTestFunction_of_lt _ h]
+  · simp
+
+/-- **The convolution with a kernel in normal form is linear in the density**, at `x ≤ 1`: it
+commutes with the combination `w ⬝ᵥ f` of a family of densities, provided that at `x < 1`, for
+every density with a non-zero weight, the regular part is integrable against the test function and
+the kernel has no plus part or the integral of `[1 / (1 - z)]₊` converges. At `x = 1` that integral
+diverges unless the density vanishes there, and nothing is required, by `convolve_pairing_one`. -/
+theorem convolve_pairing_dotProduct {ι : Type*} [Fintype ι] (P : KernelForm) (w : ι → ℝ)
+    (f : ι → ℝ → ℝ) {x : ℝ} (hx : x ≤ 1)
+    (hreg : ∀ s, w s ≠ 0 → x < 1 → IntervalIntegrable
+      (fun z => P.regular z * Convolution.mellinTestFunction (f s) x z) volume 0 1)
+    (hplus : ∀ s, w s ≠ 0 → x < 1 → P.plusCoeff = 0 ∨ IntervalIntegrable
+      (fun z => (1 - z)⁻¹ * (Convolution.mellinTestFunction (f s) x z - f s x)) volume 0 1) :
+    CoefficientFunctional.convolve P.pairing (fun y => w ⬝ᵥ fun s => f s y) x =
+      w ⬝ᵥ fun s => CoefficientFunctional.convolve P.pairing (f s) x := by
+  rcases hx.eq_or_lt with rfl | hx1
+  · rw [convolve_pairing_one]
+    simp only [convolve_pairing_one _ (f _), dotProduct, Finset.sum_mul, mul_assoc]
+  -- The test functions on which the integrals of the pairing converge.
+  let S : AddSubmonoid (ℝ → ℝ) :=
+    { carrier := {φ | IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1 ∧
+        (P.plusCoeff = 0 ∨ IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)}
+      zero_mem' := by simp
+      add_mem' := fun {φ ψ} hφ hψ =>
+        ⟨(hφ.1.add hψ.1).congr fun z _ => by simp only [Pi.add_apply]; ring,
+          hφ.2.elim Or.inl fun hφ' => hψ.2.imp_right fun hψ' =>
+            (hφ'.add hψ').congr fun z _ => by simp only [Pi.add_apply]; ring⟩ }
+  have hadd : ∀ φ ∈ S, ∀ ψ ∈ S, P.pairing (φ + ψ) = P.pairing φ + P.pairing ψ :=
+    fun φ hφ ψ hψ => P.pairing_apply_add hφ.1 hψ.1
+      (hφ.2.elim Or.inl fun hφ' => hψ.2.imp_right fun hψ' => ⟨hφ', hψ'⟩)
+  simp only [dotProduct]
+  rw [CoefficientFunctional.convolve_finsetSum_right hadd Finset.univ (fun s y => w s * f s y) x
+    fun s _ => ?_]
+  · exact Finset.sum_congr rfl fun s _ =>
+      CoefficientFunctional.convolve_const_mul_right (P.pairing_apply_smul (w s)) (f s) x
+  · rw [Convolution.mellinTestFunction_const_mul]
+    by_cases hs : w s = 0
+    · rw [hs, zero_smul]
+      exact S.zero_mem
+    · refine ⟨((hreg s hs hx1).const_mul (w s)).congr fun z _ => ?_,
+        (hplus s hs hx1).imp_right fun h => (h.const_mul (w s)).congr fun z _ => ?_⟩
+      · simp only [Pi.smul_apply, smul_eq_mul]
+        ring
+      · simp only [Pi.smul_apply, smul_eq_mul, Convolution.mellinTestFunction_one _ hx]
+        ring
 
 private theorem convolve_pairing_ae_eq (P : KernelForm) (f : ℝ → ℝ) :
     CoefficientFunctional.convolve P.pairing f =ᵐ[volume.restrict (Ioc 0 1)] fun x =>

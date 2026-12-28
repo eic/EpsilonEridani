@@ -69,6 +69,9 @@ the zero entry and the four channels (`flavorBlindMatrix_induction`,
 * `Species.flavorBlindMatrix_mulVec_mem_singletSector`: the singlet sector is invariant.
 * `Species.one_vecMul_flavorBlindMatrix`: the column sums, `qq + gq` on every quark and
   antiquark and `2 n_f qg + gg` on the gluon.
+* `Species.one_vecMul_singletGluonMatrix`: the same two column sums for the matrix on the pair
+  `(Σ, g)`, and `Species.one_vecMul_singletGluonMatrix_eq_smul_one`: when they agree, `(1, 1)` is
+  a left eigenvector.
 * `Species.sub_smul_singletVector_add_smul_single_gluon_mem_nonSingletSector`: the explicit
   decomposition of a vector into its singlet-sector part and a non-singlet remainder.
 * `Species.isCompl_singletSector_nonSingletSector`: the two sectors are complementary.
@@ -536,6 +539,22 @@ theorem singletGluonMatrix_mulVec (nf a b : R) :
       ![qq * a + 2 * nf * qg * b, gq * a + gg * b] := by
   ext k
   fin_cases k <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- **Column sums of `singletGluonMatrix`.** The quark-singlet column sums to `qq + gq` and the
+gluon column to `2 n_f qg + gg`, as in `one_vecMul_flavorBlindMatrix`. -/
+theorem one_vecMul_singletGluonMatrix (nf : R) :
+    1 ᵥ* singletGluonMatrix qq qg gq gg nf = ![qq + gq, 2 * nf * qg + gg] := by
+  ext k
+  fin_cases k <;> simp [vecMul, dotProduct, Fin.sum_univ_two]
+
+variable {qq qg gq gg} in
+/-- When the two columns of `singletGluonMatrix` have the same sum, `(1, 1)` is a left eigenvector
+with that sum as its eigenvalue. -/
+theorem one_vecMul_singletGluonMatrix_eq_smul_one {nf : R} (h : qq + gq = 2 * nf * qg + gg) :
+    1 ᵥ* singletGluonMatrix qq qg gq gg nf = (qq + gq) • 1 := by
+  rw [one_vecMul_singletGluonMatrix, ← h]
+  ext k
+  fin_cases k <;> simp
 
 variable [Fintype Flavor]
 

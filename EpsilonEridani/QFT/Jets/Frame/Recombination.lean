@@ -252,7 +252,7 @@ theorem apply_e0Scheme_merge_self_eq_zero (hg : g.IsSymm) {a b : V}
   have hN : F.spatialNorm (a + b) ≠ 0 := ((F.spatialNorm_pos_iff _).2 hs).ne'
   -- The spatial part `s_s` of the sum has `g s_s s_s = -|s_s|²` ...
   have hsq : g (F.spatialPart (a + b)) (F.spatialPart (a + b)) = -F.spatialNorm (a + b) ^ 2 := by
-    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 hs.le), neg_neg]
+    rw [F.spatialNorm_sq hs.le, neg_neg]
   -- ... so the merged spatial part `(E / |s_s|) • s_s` pairs with itself to `-E²`.
   have hm : g (F.spatialPart (F.e0Scheme.merge a b)) (F.spatialPart (F.e0Scheme.merge a b)) =
       -F.energy (a + b) ^ 2 := by

@@ -458,8 +458,21 @@ and those of the part of the pinned TauCeti that the project builds on. `.github
   made is. For reviewing a pull request that is already merged it is therefore the wrong
   index: it holds the declarations that pull request added.
 - **Not covered:** Mathlib, and the rest of TauCeti. Declarations without a docstring are
-  found by name only. A name that two packages declare is listed once, for the first of
-  Physlib, TauCeti and the project.
+  found by name only.
+- **A name that two packages declare is listed once,** for the first of TauCeti, Physlib
+  and the project. At the time of writing 200 are: 178 in PhyslibAlpha's copies of TauCeti
+  modules (`PhyslibAlpha.Mathematics.TauCeti`), 21 Physlib declarations with the name of a
+  TauCeti one, and one of the project that PhyslibAlpha also has. TauCeti is first because
+  the project imports TauCeti's modules and none of the copies. A copy can generally not
+  be imported next to its original either: Lean refuses two declarations of one name
+  unless they are the same theorem.
+  Every build lists them in `name_clashes.json` of the index (the setup script says where
+  it is), with the name, the module left out and the module listed instead. The summary of
+  the workflow run shows the pairs of modules with the most such names, at most 60, and
+  none whose module name is not a plain one; the file is the full list. An entry says only
+  that two declarations have one name. The two modules can generally not be imported
+  together, and the one left out may be a copy of the other: before deleting either,
+  check that the statements are the same.
 
 ### Using the search index
 
