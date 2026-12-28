@@ -5,11 +5,11 @@ Authors: witeg4
 -/
 module
 
+import EpsilonEridani.Mathematics.Analysis.Analytic.Constructions
+import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.Complex
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.BoundaryValue
 public import EpsilonEridani.Mathematics.Analysis.ContourDeformation.VectorField
-import EpsilonEridani.Mathematics.Analysis.ContourDeformation.PoleAvoidance
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 
 /-!
 # Landau necessity on a coordinate box
@@ -22,9 +22,6 @@ is supported on active denominators vanishing there. The multiplier-weighted der
 along all directions tangent to the face through that point. In the interior this is the
 unrestricted stationarity equation.
 
-The proof combines the pointwise alternative `admissibleDirections_nonempty_iff` and smooth
-gluing with `exists_analyticAt_and_eventually_tendsto_box_integral_div_prod_pow`.
-
 See R. J. Eden, P. V. Landshoff, D. I. Olive and J. C. Polkinghorne, *The Analytic S-Matrix*,
 Cambridge University Press (1966), §2.1.
 -/
@@ -35,73 +32,6 @@ open Complex Filter MeasureTheory Set Topology
 open scoped ContDiff
 
 namespace EpsilonEridani.ContourDeformation
-
-section Box
-
-variable {κ : Type*} {a b x v : κ → ℝ}
-
-/-- The lower and upper coordinate half-spaces cut out the box `Icc a b`. -/
-theorem polyhedron_proj_neg_proj_eq_Icc :
-    TauCeti.polyhedron (Sum.elim (LinearMap.proj : κ → (κ → ℝ) →ₗ[ℝ] ℝ)
-      fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) = Icc a b := by
-  ext x
-  simp [Sum.forall, Pi.le_def]
-
-/-- A direction of the box face through `x` fixes every coordinate at a bound. -/
-theorem mem_faceDirection_proj_neg_proj :
-    v ∈ faceDirection (Sum.elim (LinearMap.proj : κ → (κ → ℝ) →ₗ[ℝ] ℝ)
-      fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) x ↔
-      ∀ i, x i = a i ∨ x i = b i → v i = 0 := by
-  simp only [mem_faceDirection, Sum.forall, Sum.elim_inl, Sum.elim_inr,
-    LinearMap.neg_apply, LinearMap.proj_apply, neg_inj, neg_eq_zero]
-  constructor
-  · rintro ⟨hl, hu⟩ i (hi | hi)
-    · exact hl i hi
-    · exact hu i hi
-  · exact fun h ↦ ⟨fun i hi ↦ h i (.inl hi), fun i hi ↦ h i (.inr hi)⟩
-
-end Box
-
-section RealContour
-
-variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-  {f : V × (Fin n → ℂ) → ℂ} {z : V} {x : Fin n → ℝ}
-
-private noncomputable def realContourCLM : (Fin n → ℝ) →L[ℝ] (Fin n → ℂ) :=
-  ContinuousLinearMap.piMap fun _ ↦ ofRealCLM
-
-private theorem realContourCLM_apply (y : Fin n → ℝ) :
-    realContourCLM y = fun i ↦ (y i : ℂ) := by
-  ext i
-  simp [realContourCLM]
-
-/-- At fixed parameter, the real part of a jointly analytic function is smooth along
-the real contour. -/
-theorem contDiffAt_re_realContour {k : WithTop ℕ∞}
-    (hf : AnalyticAt ℂ f (z, fun i ↦ (x i : ℂ))) :
-    ContDiffAt ℝ k (fun y : Fin n → ℝ ↦ (f (z, fun i ↦ (y i : ℂ))).re) x := by
-  rw [← realContourCLM_apply x] at hf
-  have ha : ContDiffAt ℝ k f (z, realContourCLM x) :=
-    hf.contDiffAt.restrict_scalars ℝ
-  simpa only [Function.comp_def, realContourCLM_apply, reCLM_apply] using
-    reCLM.contDiff.contDiffAt.comp x
-      (ha.comp x (contDiffAt_const.prodMk realContourCLM.contDiff.contDiffAt))
-
-/-- The real derivative along the real contour applies the complex derivative to the
-direction with fixed parameter and then takes its real part. -/
-theorem fderiv_re_realContour_apply
-    (hf : DifferentiableAt ℂ f (z, fun i ↦ (x i : ℂ))) (v : Fin n → ℝ) :
-    fderiv ℝ (fun y : Fin n → ℝ ↦ (f (z, fun i ↦ (y i : ℂ))).re) x v =
-      (fderiv ℂ f (z, fun i ↦ (x i : ℂ)) (0, fun i ↦ (v i : ℂ))).re := by
-  rw [← realContourCLM_apply x] at hf
-  have hpair := (hasFDerivAt_const (𝕜 := ℝ) (c := z) (x := x)).prodMk
-    realContourCLM.hasFDerivAt
-  have h := reCLM.comp_hasFDerivAt ((hf.hasFDerivAt.restrictScalars ℝ).comp x hpair)
-  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.coe_restrictScalars', zero_apply,
-    realContourCLM_apply, reCLM_apply] using DFunLike.congr_fun h.fderiv v
-
-end RealContour
 
 /-- **Landau necessity for a regulated box integral.** Suppose the numerator and active
 denominators are jointly analytic at `z₀` along the real box and the active denominators are
@@ -155,7 +85,8 @@ theorem exists_landau_multipliers_of_no_analytic_box_limit
       fderiv_re_realContour_apply (hD j hj x hx).differentiableAt v
   have hre (j : ι) (hj : m j ≠ 0) (x : Fin n → ℝ) (hx : x ∈ Icc a b) :
       (D j (z₀, fun i ↦ (x i : ℂ))).im = 0 :=
-    im_eq_zero_of_eventually_im_eq_zero_on_slice hz₀ (hD j hj x hx)
+    im_eq_zero_of_eventually_im_eq_zero_on_slice hz₀
+      (hD j hj x hx).along_fst.continuousAt.im.continuousWithinAt
       (hreal.mono fun z hz ↦ hz j hj x hx)
   -- Without a multiplier obstruction the local directions glue to one field on the box.
   by_contra hno

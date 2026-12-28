@@ -9,12 +9,15 @@ public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Complex.Basic
 
 /-!
-# Analyticity of rational densities
+# Rational densities and real parameter slices
 
 The quotient criterion lets rational densities have factors with zero exponent without
 imposing analyticity or nonvanishing on those factors. For an imaginary regulator,
 the regulated density is jointly analytic in the regulator and the density variable
 where the shifted denominators with nonzero exponent are nonzero.
+
+Reality along a parameter slice extends to its limit points when the imaginary part
+is continuous within the parameter set.
 -/
 
 public section
@@ -53,5 +56,15 @@ theorem analyticAt_div_prod_pow_add_mul_I {E ι : Type*} [Fintype ι]
     (D := fun j p ↦ D j p.2 + p.1 * Complex.I) m (hN.comp analyticAt_snd)
     (fun j hj ↦ ((hD j hj).comp analyticAt_snd).add (analyticAt_fst.mul analyticAt_const))
     hne
+
+open Filter Topology in
+/-- If the imaginary part is continuous within `S` along a parameter slice and eventually
+vanishes there near a closure point `z₀`, it vanishes at `z₀`. -/
+theorem im_eq_zero_of_eventually_im_eq_zero_on_slice
+    {V E : Type*} [TopologicalSpace V] {S : Set V} {z₀ : V} {g : V × E → ℂ} {w : E}
+    (hz₀ : z₀ ∈ closure S) (hg : ContinuousWithinAt (fun z ↦ (g (z, w)).im) S z₀)
+    (hreal : ∀ᶠ z in 𝓝[S] z₀, (g (z, w)).im = 0) : (g (z₀, w)).im = 0 := by
+  have hneBot : NeBot (𝓝[S] z₀) := mem_closure_iff_nhdsWithin_neBot.mp hz₀
+  exact tendsto_nhds_unique_of_eventuallyEq hg tendsto_const_nhds hreal
 
 end EpsilonEridani
