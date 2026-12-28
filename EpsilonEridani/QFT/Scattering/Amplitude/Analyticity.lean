@@ -86,6 +86,8 @@ channels have the same threshold.
 * `IsCutPlaneContinuation.apply_conj`: a continuation real between the cuts is hermitian analytic,
   `F (conj s) = conj (F s)`. Its discontinuity across the right-hand cut is then `2 i Im A`
   (`IsCutPlaneContinuation.tendsto_discontinuity`).
+* `IsCutPlaneContinuation.tendsto_conj_of_tendsto_crossed`: crossing turns a boundary value of the
+  crossed-channel continuation at `σ - s` into the conjugate boundary value at `s`.
 * `IsCutPlaneContinuation.tendsto_leftCut`: when the cuts do not meet and the crossed-channel
   continuation is real between them, crossing makes the boundary value on the left-hand cut from
   above the conjugate of the crossed-channel amplitude. `IsFixedTAnalytic.tendsto_crossed`
@@ -162,6 +164,11 @@ theorem add_sub_mem_cutPlane :
     ((sL + sR : ℝ) - s : ℂ) ∈ cutPlane sL sR ↔ s ∈ cutPlane sL sR := by
   simpa only [add_sub_cancel_left, add_sub_cancel_right] using
     sub_mem_cutPlane (σ := sL + sR) (sL := sL) (sR := sR) (s := s)
+
+/-- A plane cut symmetrically about the origin is mapped to itself by `s ↦ -s`. -/
+@[simp]
+theorem neg_mem_cutPlane {a : ℝ} : -s ∈ cutPlane (-a) a ↔ s ∈ cutPlane (-a) a := by
+  simpa using add_sub_mem_cutPlane (sL := -a) (sR := a) (s := s)
 
 /-- On the cut plane `sR - s` avoids the cut of the principal logarithm. -/
 theorem ofReal_sub_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (sR - s : ℂ) ∈ slitPlane := by
@@ -379,6 +386,30 @@ theorem forall_eq_mul_iff (h : IsCrossingRelated (sL + sR) sL sR F Fbar) (hlt : 
 
 end IsCrossingRelated
 
+/-- Let `F` and `Fbar` be related by crossing (`IsCrossingRelated`), let the cuts not meet, and let
+`Fbar`, a continuation of the crossed-channel amplitude, be real between its cuts. If `Fbar` tends
+to `c` at the real point `σ - x` from the upper half-plane, then `F` tends to `conj c` at the
+crossed point `x` from the upper half-plane. The conjugate appears because crossing maps the upper
+side of the real axis to the lower one. The points `x` include the branch points. -/
+theorem IsCutPlaneContinuation.tendsto_conj_of_tendsto_crossed
+    (hFbar : IsCutPlaneContinuation (σ - sR) (σ - sL) Fbar Abar)
+    (h : IsCrossingRelated σ sL sR F Fbar) (hlt : sL < sR)
+    (hreal : ∀ x ∈ Ioo (σ - sR) (σ - sL), (Fbar x).im = 0) {x : ℝ} {c : ℂ}
+    (hc : Tendsto Fbar (𝓝[upperHalfPlaneSet] ((σ - x : ℝ) : ℂ)) (𝓝 c)) :
+    Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (conj c)) := by
+  have hmap : Tendsto (fun z : ℂ ↦ conj (σ - z)) (𝓝[upperHalfPlaneSet] (x : ℂ))
+      (𝓝[upperHalfPlaneSet] ((σ - x : ℝ) : ℂ)) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds ?_, ?_⟩
+    · have hc : Continuous fun z : ℂ ↦ conj (σ - z) := by fun_prop
+      simpa using hc.tendsto (x : ℂ)
+    · filter_upwards [self_mem_nhdsWithin] with z hz
+      simpa using hz
+  refine ((continuous_conj.tendsto _).comp (hc.comp hmap)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  have hz' := upperHalfPlaneSet_subset_cutPlane (sL := sL) (sR := sR) hz
+  simp only [Function.comp_apply]
+  rw [hFbar.apply_conj (sub_lt_sub_left hlt σ) hreal (sub_mem_cutPlane.mpr hz'), conj_conj, h z hz']
+
 /-- **The left-hand cut.** Let `F` and `Fbar` be related by crossing (`IsCrossingRelated`), let the
 cuts not meet, and let `Fbar`, the continuation of the crossed-channel amplitude `Abar`, be real
 between its cuts. Then on the left-hand cut `x < sL` the boundary value of `F` from above is the
@@ -388,20 +419,8 @@ theorem IsCutPlaneContinuation.tendsto_leftCut
     (hFbar : IsCutPlaneContinuation (σ - sR) (σ - sL) Fbar Abar)
     (h : IsCrossingRelated σ sL sR F Fbar) (hlt : sL < sR)
     (hreal : ∀ x ∈ Ioo (σ - sR) (σ - sL), (Fbar x).im = 0) {x : ℝ} (hx : x < sL) :
-    Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (conj (Abar (σ - x)))) := by
-  have hmap : Tendsto (fun z : ℂ ↦ conj (σ - z)) (𝓝[upperHalfPlaneSet] (x : ℂ))
-      (𝓝[upperHalfPlaneSet] ((σ - x : ℝ) : ℂ)) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds ?_, ?_⟩
-    · have hc : Continuous fun z : ℂ ↦ conj (σ - z) := by fun_prop
-      simpa using hc.tendsto (x : ℂ)
-    · filter_upwards [self_mem_nhdsWithin] with z hz
-      simpa using hz
-  refine ((continuous_conj.tendsto _).comp
-    ((hFbar.tendsto (σ - x) (sub_lt_sub_left hx σ)).comp hmap)).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with z hz
-  have hz' := upperHalfPlaneSet_subset_cutPlane (sL := sL) (sR := sR) hz
-  simp only [Function.comp_apply]
-  rw [hFbar.apply_conj (sub_lt_sub_left hlt σ) hreal (sub_mem_cutPlane.mpr hz'), conj_conj, h z hz']
+    Tendsto F (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 (conj (Abar (σ - x)))) :=
+  hFbar.tendsto_conj_of_tendsto_crossed h hlt hreal (hFbar.tendsto (σ - x) (sub_lt_sub_left hx σ))
 
 /-! ### The elastic amplitude -/
 
