@@ -41,8 +41,12 @@ private def emcWeight (nuc : Nucleus) : Species LightFlavor → ℝ
   | _ => 0
 
 private def emcShape (t : ℝ) : Pdf (Species LightFlavor) :=
-  weight (fun _ => 1 - t) (momentMatchedExponentTwoModelPdf _) +
-    weight (fun _ => t) (modelPdf _ 0 1)
+  AffineMap.lineMap (momentMatchedExponentTwoModelPdf _) (modelPdf _ 0 1) t
+
+private lemma emcShape_eq_add_weight (t : ℝ) :
+    emcShape t = weight (fun _ => 1 - t) (momentMatchedExponentTwoModelPdf _) +
+      weight (fun _ => t) (modelPdf _ 0 1) :=
+  AffineMap.lineMap_apply_module _ _ _
 
 private lemma emcWeight_pos (nuc : Nucleus) (i : LightFlavor) (hi : i = .u ∨ i = .d) :
     0 < emcWeight nuc (.quark i) := by
@@ -70,21 +74,20 @@ private lemma emcWeight_nonneg (nuc : Nucleus) (s : Species LightFlavor) :
 /-- The up and down valence densities of a nucleus with a linear interpolation between two
 moment-matched shapes. For `0 ≤ t ≤ 1` this interpolates between the quadratic-endpoint reference
 shape and the linear-endpoint shape. Only the two light valence quarks carry density. -/
-def emcDepletionModel (nuc : Nucleus) (t : ℝ) : NuclearPdf nuc (Species LightFlavor) where
-  perNucleon s x Q2 :=
-    (Ioc (0 : ℝ) 1).indicator (fun y => weight (emcWeight nuc) (emcShape t) s y Q2) x
-  perNucleon_eq_zero_of_notMem _ x _ hx :=
-    indicator_of_notMem
-      (fun hy : x ∈ Ioc (0 : ℝ) 1 => hx ⟨hy.1, hy.2.trans nuc.one_le_cast_massNumber⟩) _
+def emcDepletionModel (nuc : Nucleus) (t : ℝ) : NuclearPdf nuc (Species LightFlavor) :=
+  ofFreeNucleon nuc (fun s x Q2 =>
+    (Ioc (0 : ℝ) 1).indicator (fun y => weight (emcWeight nuc) (emcShape t) s y Q2) x)
+    (fun _ _ _ hx => indicator_of_notMem hx _)
 
 private lemma emcModel_apply (nuc : Nucleus) (t : ℝ) (s : Species LightFlavor) (x Q2 : ℝ) :
     (emcDepletionModel nuc t).perNucleon s x Q2 =
-      (Ioc (0 : ℝ) 1).indicator (fun y => emcWeight nuc s * emcShape t s y Q2) x :=
-  (rfl)
+      (Ioc (0 : ℝ) 1).indicator (fun y => emcWeight nuc s * emcShape t s y Q2) x := by
+  simp only [emcDepletionModel, ofFreeNucleon_perNucleon, weight_apply]
 
 /-- On `(0, 1]` the model is the weighted interpolation of the two polynomial shapes.
 Outside this interval every species vanishes. -/
-theorem perNucleon_emcDepletionModel (nuc : Nucleus) (t : ℝ) (s : Species LightFlavor)
+@[simp]
+theorem emcDepletionModel_perNucleon_apply (nuc : Nucleus) (t : ℝ) (s : Species LightFlavor)
     (x Q2 : ℝ) :
     (emcDepletionModel nuc t).perNucleon s x Q2 =
       (Ioc (0 : ℝ) 1).indicator (fun y =>
@@ -97,7 +100,7 @@ theorem perNucleon_emcDepletionModel (nuc : Nucleus) (t : ℝ) (s : Species Ligh
   by_cases hx : x ∈ Ioc (0 : ℝ) 1
   · simp only [indicator_of_mem hx]
     have hx' : x ∈ Icc (0 : ℝ) 1 := Ioc_subset_Icc_self hx
-    simp only [emcShape, Pi.add_apply, weight_apply,
+    simp only [emcShape_eq_add_weight, Pi.add_apply, weight_apply,
       momentMatchedExponentTwoModelPdf_apply_of_mem_Icc _ hx',
       modelPdf_apply_of_mem_Icc _ _ _ hx', pow_zero, pow_one, one_mul, emcWeight]
     cases s with
@@ -106,16 +109,19 @@ theorem perNucleon_emcDepletionModel (nuc : Nucleus) (t : ℝ) (s : Species Ligh
     | gluon => rfl
   · simp [hx]
 
-/-- All species of the interpolated model have nonnegative density. -/
-theorem perNucleon_emcDepletionModel_nonneg (nuc : Nucleus) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1)
-    (s : Species LightFlavor) (x Q2 : ℝ) : 0 ≤ (emcDepletionModel nuc t).perNucleon s x Q2 := by
+/-- All species of the interpolated model have nonnegative density for `0 ≤ t ≤ 1`. -/
+theorem emcDepletionModel_perNucleon_nonneg (nuc : Nucleus) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) (s : Species LightFlavor) (x Q2 : ℝ) :
+    0 ≤ (emcDepletionModel nuc t).perNucleon s x Q2 := by
   rw [emcModel_apply]
   refine indicator_apply_nonneg fun hx => mul_nonneg (emcWeight_nonneg nuc s) ?_
   have h := (assumptions_momentMatchedExponentTwoModelPdf (Species LightFlavor)).weight
     (w := fun _ => 1 - t) (fun _ => sub_nonneg.mpr ht.2)
+  rw [emcShape_eq_add_weight]
   exact (h.add ((assumptions_modelPdf _ 0 1).weight fun _ => ht.1)).nonneg s x Q2 hx.1.le hx.2
 
 private lemma emcShape_regular (t : ℝ) : Regularity (emcShape t) := by
+  rw [emcShape_eq_add_weight]
   exact ((assumptions_momentMatchedExponentTwoModelPdf _).regularity.weight _).add
     ((regularity_modelPdf _ 0 1).weight _)
 
@@ -124,7 +130,7 @@ private lemma emcShape_mellinMoment (t : ℝ) {k : ℕ} (hk : k ≤ 1)
     mellinMoment (emcShape t) k s Q2 = ((k : ℝ) + 1)⁻¹ * ((k : ℝ) + 2)⁻¹ := by
   have hquad := (assumptions_momentMatchedExponentTwoModelPdf (Species LightFlavor)).regularity
   have hlin := regularity_modelPdf (Species LightFlavor) 0 1
-  rw [emcShape, mellinMoment_add
+  rw [emcShape_eq_add_weight, mellinMoment_add
     ((hquad.weight _).momentIntervalIntegrable k s Q2 0 1)
     ((hlin.weight _).momentIntervalIntegrable k s Q2 0 1)]
   simp only [mellinMoment_weight, mellinMoment_modelPdf_zero_one]
@@ -145,7 +151,7 @@ private lemma emcModel_momentIntegrand (nuc : Nucleus) (t : ℝ) (k : ℕ)
   simp only [weight_apply]
 
 /-- Each Mellin-moment integrand of the model is integrable. -/
-theorem integrable_pow_mul_perNucleon_emcDepletionModel (nuc : Nucleus) (t : ℝ)
+theorem integrable_pow_mul_emcDepletionModel_perNucleon (nuc : Nucleus) (t : ℝ)
     (k : ℕ) (s : Species LightFlavor) (Q2 : ℝ) :
     Integrable (fun x => x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) := by
   rw [emcModel_momentIntegrand]
@@ -155,28 +161,42 @@ theorem integrable_pow_mul_perNucleon_emcDepletionModel (nuc : Nucleus) (t : ℝ
 private lemma emcModel_integral_moment (nuc : Nucleus) (t : ℝ) (k : ℕ)
     (s : Species LightFlavor) (Q2 : ℝ) :
     (∫ x in (0 : ℝ)..nuc.massNumber, x ^ k * (emcDepletionModel nuc t).perNucleon s x Q2) =
-      emcWeight nuc s * mellinMoment (emcShape t) k s Q2 := by
-  rw [emcModel_momentIntegrand, intervalIntegral.integral_of_le (by positivity),
-    setIntegral_indicator measurableSet_Ioc,
-    inter_eq_right.mpr (Ioc_subset_Ioc_right nuc.one_le_cast_massNumber),
-    ← intervalIntegral.integral_of_le zero_le_one, ← mellinMoment_eq_intervalIntegral,
-    mellinMoment_weight]
+      mellinMoment (weight (emcWeight nuc) (emcShape t)) k s Q2 := by
+  rw [emcModel_momentIntegrand, mellinMoment_eq_intervalIntegral]
+  refine (intervalIntegral.integral_eq_integral_of_support_subset ?_).trans ?_
+  · exact Set.support_indicator_subset.trans (Ioc_subset_Ioc_right nuc.one_le_cast_massNumber)
+  · rw [integral_indicator measurableSet_Ioc, intervalIntegral.integral_of_le zero_le_one]
 
-private lemma emcModel_valenceDensity (nuc : Nucleus) (t : ℝ) (i : LightFlavor) (Q2 : ℝ) :
-    valenceDensity (emcDepletionModel nuc t).perNucleon i Q2 =
-      fun x => (emcDepletionModel nuc t).perNucleon (.quark i) x Q2 := by
-  funext x
-  simp [valenceDensity_apply, emcModel_apply nuc t (.antiquark i), emcWeight]
+private def emcModel_sumRuleAssumptions (nuc : Nucleus) (t : ℝ) :
+    SumRuleAssumptions (weight (emcWeight nuc) (emcShape t)) := by
+  refine sumRuleAssumptionsWeight (m₀ := fun _ => 1 / 2) (fun s Q2 => ?_) (fun Q2 => ?_)
+  · rw [emcShape_mellinMoment t (by decide : 0 ≤ 1)]
+    norm_num
+  · simp only [emcShape_mellinMoment t (le_refl 1), Nat.cast_one, Species.sum_univ,
+      LightFlavor.sum_univ, emcWeight, zero_mul, add_zero]
+    norm_num
+    linarith [nuc.upValenceCount_add_downValenceCount]
 
 private lemma emcModel_numberSumRule (nuc : Nucleus) (t : ℝ) (i : LightFlavor) (Q2 : ℝ) :
     (emcDepletionModel nuc t).NumberSumRule i Q2 (emcWeight nuc (.quark i) / 2) := by
-  rw [numberSumRule_iff, valenceNumber_def, emcModel_valenceDensity]
-  constructor
-  · have h := integrable_pow_mul_perNucleon_emcDepletionModel nuc t 0 (.quark i) Q2
-    simpa only [pow_zero, one_mul] using h.intervalIntegrable (a := (0 : ℝ)) (b := ↑nuc.massNumber)
-  · simpa only [pow_zero, one_mul, Nat.cast_zero, zero_add, inv_one, div_eq_mul_inv] using
-      (emcModel_integral_moment nuc t 0 (.quark i) Q2).trans
-        (by rw [emcShape_mellinMoment t (by decide : 0 ≤ 1)]; norm_num)
+  have hint (s : Species LightFlavor) :
+      IntervalIntegrable (fun x => (emcDepletionModel nuc t).perNucleon s x Q2)
+        volume 0 nuc.massNumber := by
+    simpa only [pow_zero, one_mul] using
+      (integrable_pow_mul_emcDepletionModel_perNucleon nuc t 0 s Q2).intervalIntegrable
+  have hdensity : valenceDensity (emcDepletionModel nuc t).perNucleon i Q2 =
+      fun x => (emcDepletionModel nuc t).perNucleon (.quark i) x Q2 -
+        (emcDepletionModel nuc t).perNucleon (.antiquark i) x Q2 :=
+    funext fun x => valenceDensity_apply _ i Q2 x
+  rw [numberSumRule_iff, valenceNumber_def, hdensity]
+  refine ⟨(hint (.quark i)).sub (hint (.antiquark i)), ?_⟩
+  have hmoment (s : Species LightFlavor) :
+      (∫ x in (0 : ℝ)..nuc.massNumber, (emcDepletionModel nuc t).perNucleon s x Q2) =
+        mellinMoment (weight (emcWeight nuc) (emcShape t)) 0 s Q2 := by
+    simpa only [pow_zero, one_mul] using emcModel_integral_moment nuc t 0 s Q2
+  rw [intervalIntegral.integral_sub (hint (.quark i)) (hint (.antiquark i)), hmoment, hmoment,
+    ← PDF.valenceNumber_def, valenceNumber_eq_sub_valenceTarget (emcModel_sumRuleAssumptions nuc t)]
+  simp [emcModel_sumRuleAssumptions, emcWeight, div_eq_mul_inv]
 
 /-- The interpolation preserves both valence counts and zero net valence for every other
 flavour. The baryon-number rule then follows from `baryonNumber_eq_one`. -/
@@ -200,13 +220,10 @@ theorem momentumSumRule_emcDepletionModel (nuc : Nucleus) (t Q2 : ℝ) :
     (emcDepletionModel nuc t).MomentumSumRule Q2 := by
   rw [momentumSumRule_iff]
   calc
-    _ = ∑ s, emcWeight nuc s * ((1 : ℝ) / 6) := by
+    _ = ∑ s, mellinMoment (weight (emcWeight nuc) (emcShape t)) 1 s Q2 := by
       refine Finset.sum_congr rfl fun s _ => ?_
-      simpa only [pow_one] using (emcModel_integral_moment nuc t 1 s Q2).trans
-        (by rw [emcShape_mellinMoment t (le_refl 1)]; norm_num)
-    _ = 1 := by
-      simp only [Species.sum_univ, LightFlavor.sum_univ, emcWeight, zero_mul, add_zero]
-      linarith [nuc.upValenceCount_add_downValenceCount]
+      simpa only [pow_one] using emcModel_integral_moment nuc t 1 s Q2
+    _ = 1 := (emcModel_sumRuleAssumptions nuc t).momentum Q2
 
 /-- At `t = 0` the reference is the mixture of free proton and neutron models with the same
 proton and neutron fractions as the nucleus. -/
@@ -237,14 +254,15 @@ theorem perNucleon_emcDepletionModel_zero (nuc : Nucleus) :
 
 /-- The up and down modification ratios relative to the reference at `t = 0`, at momentum
 fractions where both reference quark densities are positive. -/
-theorem modificationRatio_emcDepletionModel (nuc : Nucleus) (t Q2 : ℝ)
+theorem modificationRatio_emcDepletionModel_apply (nuc : Nucleus) (t Q2 : ℝ)
     {i : LightFlavor} (hi : i = .u ∨ i = .d) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
     (emcDepletionModel nuc t).modificationRatio (emcDepletionModel nuc 0).perNucleon
       (.quark i) x Q2 = 1 - t + t * (3 / (2 * (1 - x) * (1 + 5 * x))) := by
   have hx' : x ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self hx
   have h₁ : 0 < 1 - x := sub_pos.mpr hx.2
   rw [modificationRatio_def, emcModel_apply, emcModel_apply]
-  simp only [indicator_of_mem (Ioo_subset_Ioc_self hx), emcShape, Pi.add_apply, weight_apply,
+  simp only [indicator_of_mem (Ioo_subset_Ioc_self hx), emcShape_eq_add_weight, Pi.add_apply,
+    weight_apply,
     momentMatchedExponentTwoModelPdf_apply_of_mem_Icc _ hx', modelPdf_apply_of_mem_Icc _ _ _ hx',
     pow_zero, pow_one, one_mul, sub_zero, zero_mul, add_zero,
     mul_div_mul_left _ _ (emcWeight_pos nuc i hi).ne']
@@ -261,13 +279,13 @@ theorem emcDepletion_emcDepletionModel (nuc : Nucleus) {t : ℝ} (ht : 0 < t) (Q
   have hx' : x ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hx.1], by linarith [hx.2]⟩
   have hden : 3 < 2 * (1 - x) * (1 + 5 * x) := by
     nlinarith [mul_pos (sub_pos.mpr hx.1) (sub_pos.mpr hx.2), hx.2]
-  rw [modificationRatio_emcDepletionModel nuc t Q2 hi hx']
+  rw [modificationRatio_emcDepletionModel_apply nuc t Q2 hi hx']
   have hlt : 3 / (2 * (1 - x) * (1 + 5 * x)) < 1 := by
     rwa [div_lt_iff₀ (by linarith), one_mul]
   linarith [mul_lt_mul_of_pos_left hlt ht]
 
-/-- The up and down modification ratios attain their minimum at `x = 2/5`, where the
-depletion has depth `t/6` for `0 < t ≤ 1`. -/
+/-- For `0 ≤ t`, the minimum value of either valence modification ratio on `(0, 1)`
+is `1 - t/6`. -/
 theorem isLeast_modificationRatio_emcDepletionModel (nuc : Nucleus) {t : ℝ} (ht : 0 ≤ t)
     (Q2 : ℝ) {i : LightFlavor} (hi : i = .u ∨ i = .d) :
     IsLeast ((fun x => (emcDepletionModel nuc t).modificationRatio
@@ -275,11 +293,11 @@ theorem isLeast_modificationRatio_emcDepletionModel (nuc : Nucleus) {t : ℝ} (h
   constructor
   · have hx : (2 / 5 : ℝ) ∈ Ioo 0 1 := by norm_num
     refine ⟨2 / 5, hx, ?_⟩
-    simp only [modificationRatio_emcDepletionModel nuc t Q2 hi hx]
+    simp only [modificationRatio_emcDepletionModel_apply nuc t Q2 hi hx]
     norm_num
     ring
   · rintro _ ⟨x, hx, rfl⟩
-    simp only [modificationRatio_emcDepletionModel nuc t Q2 hi hx]
+    simp only [modificationRatio_emcDepletionModel_apply nuc t Q2 hi hx]
     have hden : 0 < 2 * (1 - x) * (1 + 5 * x) :=
       mul_pos (mul_pos (by norm_num) (sub_pos.mpr hx.2)) (by linarith [hx.1])
     have hmax : 2 * (1 - x) * (1 + 5 * x) ≤ 18 / 5 := by
@@ -288,5 +306,43 @@ theorem isLeast_modificationRatio_emcDepletionModel (nuc : Nucleus) {t : ℝ} (h
       rw [le_div_iff₀ hden]
       linarith
     linarith [mul_le_mul_of_nonneg_left hquot ht]
+
+/-- For each nucleus two nonnegative densities satisfy the same number and momentum sum rules
+at every scale and exhibit EMC depletion relative to the same reference. Their minimum valence
+ratios are respectively `11/12` and `5/6` for both up and down quarks. -/
+theorem exists_models_with_distinct_emcDepletion_depths (nuc : Nucleus) :
+    ∃ f g : NuclearPdf nuc (Species LightFlavor),
+      ∀ p ∈ ({(f, 11 / 12), (g, 5 / 6)} : Set (NuclearPdf nuc (Species LightFlavor) × ℝ)),
+        ∀ Q2, (∀ s x, 0 ≤ p.1.perNucleon s x Q2) ∧
+          p.1.NumberSumRule .u Q2 nuc.upValenceCount ∧
+          p.1.NumberSumRule .d Q2 nuc.downValenceCount ∧
+          p.1.NoOtherNetValence .u .d Q2 ∧ p.1.MomentumSumRule Q2 ∧
+          ∀ i : LightFlavor, i = .u ∨ i = .d →
+            let R := fun x => p.1.modificationRatio (emcDepletionModel nuc 0).perNucleon
+              (.quark i) x Q2
+            EMCDepletion R (3 / 10) (3 / 5) ∧ IsLeast (R '' Ioo (0 : ℝ) 1) p.2 := by
+  refine ⟨emcDepletionModel nuc (1 / 2), emcDepletionModel nuc 1, ?_⟩
+  intro p hp Q2
+  have hmodel (t : ℝ) (ht : 0 < t) (ht' : t ≤ 1) :
+      (∀ s x, 0 ≤ (emcDepletionModel nuc t).perNucleon s x Q2) ∧
+        (emcDepletionModel nuc t).NumberSumRule .u Q2 nuc.upValenceCount ∧
+        (emcDepletionModel nuc t).NumberSumRule .d Q2 nuc.downValenceCount ∧
+        (emcDepletionModel nuc t).NoOtherNetValence .u .d Q2 ∧
+        (emcDepletionModel nuc t).MomentumSumRule Q2 ∧
+        ∀ i : LightFlavor, i = .u ∨ i = .d →
+          let R := fun x => (emcDepletionModel nuc t).modificationRatio
+            (emcDepletionModel nuc 0).perNucleon (.quark i) x Q2
+          EMCDepletion R (3 / 10) (3 / 5) ∧ IsLeast (R '' Ioo (0 : ℝ) 1) (1 - t / 6) := by
+    obtain ⟨hu, hd, hother⟩ := numberSumRules_emcDepletionModel nuc t Q2
+    exact ⟨fun s x => emcDepletionModel_perNucleon_nonneg nuc ⟨ht.le, ht'⟩ s x Q2,
+      hu, hd, hother, momentumSumRule_emcDepletionModel nuc t Q2,
+      fun i hi => ⟨emcDepletion_emcDepletionModel nuc ht Q2 hi,
+        isLeast_modificationRatio_emcDepletionModel nuc ht.le Q2 hi⟩⟩
+  rcases mem_insert_iff.mp hp with rfl | hp
+  · convert hmodel (1 / 2) (by norm_num) (by norm_num) using 1
+    norm_num
+  · obtain rfl := mem_singleton_iff.mp hp
+    convert hmodel 1 zero_lt_one le_rfl using 1
+    norm_num
 
 end EpsilonEridani.Particles.Parton.PDF.NuclearPdf
