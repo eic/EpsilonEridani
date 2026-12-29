@@ -108,6 +108,12 @@ theorem contractSubgraph_mono (h : H ≤ H') : G.contractSubgraph F H ≤ G.cont
 theorem contractSubgraph_le (h : H ≤ G) : G.contractSubgraph F H ≤ G.contract F :=
   (contractSubgraph_mono h).trans_eq (contractSubgraph_self G F)
 
+/-- The class of a vertex of `H` lies in the image of `H`. -/
+theorem contractVertex_mem_vertexSet_contractSubgraph (hx : x ∈ V(H)) :
+    G.contractVertex F x ∈ V(G.contractSubgraph F H) := by
+  rw [vertexSet_contractSubgraph]
+  exact mem_image_of_mem _ hx
+
 /-- The class of a vertex `x` lies in the image of `H` exactly when `x` lies in `H`, if `H`
 contains with a vertex every edge of `F` at that vertex. -/
 -- `simp↓`: the subterm lemma `vertexSet_contractSubgraph` would otherwise rewrite the vertex set.
@@ -115,9 +121,9 @@ contains with a vertex every edge of `F` at that vertex. -/
 theorem contractVertex_mem_vertexSet_contractSubgraph_iff
     (hF : H.restrict F ≤c G.restrict F) :
     G.contractVertex F x ∈ V(G.contractSubgraph F H) ↔ x ∈ V(H) := by
-  rw [vertexSet_contractSubgraph]
-  refine ⟨?_, mem_image_of_mem _⟩
-  rintro ⟨y, hy, hyx⟩
+  refine ⟨fun h => ?_, contractVertex_mem_vertexSet_contractSubgraph⟩
+  rw [vertexSet_contractSubgraph] at h
+  obtain ⟨y, hy, hyx⟩ := h
   rcases contractVertex_eq_iff.mp hyx with rfl | hr
   · exact hy
   · exact hF.mem_vertexSet_of_reachable hy hr
@@ -206,13 +212,13 @@ theorem mem_edgeSet_contractPreimage_iff (hK : K ≤ G.contract F) :
 the preimage of `K` is the largest subgraph of `G` with image `K`. -/
 theorem contractSubgraph_le_iff (hH : H ≤ G) (hK : K ≤ G.contract F) :
     G.contractSubgraph F H ≤ K ↔ H ≤ G.contractPreimage F K := by
-  refine ⟨fun h => ⟨fun x hx => ⟨hH.vertexSet_mono hx, h.vertexSet_mono ?_⟩, fun e x y hl => ?_⟩,
+  refine ⟨fun h => ⟨fun x hx => ⟨hH.vertexSet_mono hx,
+    h.vertexSet_mono (contractVertex_mem_vertexSet_contractSubgraph hx)⟩, fun e x y hl => ?_⟩,
     fun h => ?_⟩
-  · exact vertexSet_contractSubgraph G F H ▸ mem_image_of_mem _ hx
   · refine (contractPreimage_isLink_iff hK).mpr ⟨hl.mono hH, ?_⟩
     by_cases he : e ∈ F
     · exact .inr ⟨he, h.vertexSet_mono
-        (vertexSet_contractSubgraph G F H ▸ mem_image_of_mem _ hl.left_mem)⟩
+        (contractVertex_mem_vertexSet_contractSubgraph hl.left_mem)⟩
     · exact .inl (h.edgeSet_mono (edgeSet_contractSubgraph G F H ▸ ⟨hl.edge_mem, he⟩))
   · refine (Compatible.of_le_le (contractSubgraph_le hH) hK).le_iff.mpr ⟨?_, ?_⟩
     · rw [vertexSet_contractSubgraph]
@@ -323,8 +329,7 @@ theorem edgeSet_contractPreimage_sdiff (hK : K ≤ G.contract F) :
 
 private def contractSubgraphVertexOn (G : Graph α β) (F : Set β) (H : Graph α β) :
     V(H.restrict F) → V(G.contractSubgraph F H) := fun x =>
-  ⟨G.contractVertex F x, vertexSet_contractSubgraph G F H ▸
-    mem_image_of_mem _ (by simpa using x.property)⟩
+  ⟨G.contractVertex F x, contractVertex_mem_vertexSet_contractSubgraph (by simpa using x.property)⟩
 
 private theorem contractSubgraphVertexOn_surjective (G : Graph α β) (F : Set β) (H : Graph α β) :
     Function.Surjective (contractSubgraphVertexOn G F H) := by
@@ -529,8 +534,9 @@ theorem coe_contractSubgraphBiUnionIso_edgeEquiv_symm_apply (hM : M ⊆ Iic G) (
 
 /-! ### Nested families of subgraphs -/
 
-/-- Contracting the members of `M` and then the images of the members of `N` outside `M` contracts
-the members of `N`, when the edges of `M` lie among the edges of `N`. -/
+/-- The edges of the members of `M`, together with the edges of the images in the contraction by `M`
+of the members of `N` outside `M`, are the edges of the members of `N`, when the edges of `M` lie
+among the edges of `N`. -/
 theorem biUnion_edgeSet_union_contractSubgraph (G : Graph α β)
     (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ)) :
     (⋃ γ ∈ M, E(γ)) ∪ ⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ) =

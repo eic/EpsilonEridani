@@ -98,10 +98,7 @@ theorem setOf_lt_union_iUnion_eq (hdisj : M.PairwiseDisjoint id)
   refine ⟨fun ⟨hδ, hlt'⟩ => ?_, fun hδ => ⟨.inr (mem_iUnion.mpr ⟨γ, hδ⟩), (hlt γ δ hδ).1⟩⟩
   rcases hδ with hδ | hδ
   · exact (hlt'.ne (hdisj.eq_of_le hδ γ.property (hne δ hδ) hlt'.le)).elim
-  · obtain ⟨γ', hδ'⟩ := mem_iUnion.mp hδ
-    obtain rfl : γ' = γ :=
-      Subtype.ext (hdisj.elim' γ'.property γ.property
-        (ne_bot_of_le_ne_bot (hlt γ' δ hδ').2 (le_inf (hlt γ' δ hδ').1.le hlt'.le)))
-    exact hδ'
+  · exact (hdisj.setOf_le_iUnion_eq (fun γ δ hδ => ⟨(hlt γ δ hδ).1.le, (hlt γ δ hδ).2⟩) γ).subset
+      ⟨hδ, hlt'.le⟩
 
 end Set.PairwiseDisjoint

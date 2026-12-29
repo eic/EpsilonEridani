@@ -21,12 +21,9 @@ coproduct in which a set of parts of `G` is chosen and then a set of parts of ea
 If a member of `N` is itself a renormalisation part, the chosen set may consist of that member
 alone. For a finite graph there are finitely many such families.
 
-The comparison with the contraction of `G` by a family of parts — the bijection between the two
-ways of choosing a nested pair of families, on which the coassociativity of the subgraph coproduct
-rests — is not in this file: it must identify the renormalisation parts of the contraction, whose
-degree of divergence is carried by the label of the vertex that replaces a part. Its
-graph-theoretic content, the images and preimages of subgraphs under contraction together with
-their round trips, is in `EpsilonEridani.Mathematics.Graph.Contract.Subgraph`.
+The images and preimages of subgraphs under contraction, with their round trips, which compare
+nested families of subgraphs of `G` with families in a contraction of `G`, are in
+`EpsilonEridani.Mathematics.Graph.Contract.Subgraph`.
 
 ## Main definitions
 
@@ -82,7 +79,7 @@ theorem isZimmermannForest_and_pairwiseDisjoint_iUnion (hN : N ⊆ Iic G)
 
 /-- For a family `N` of pairwise disjoint graphs and sets `Φ δ` of renormalisation parts of each
 member `δ`, the members of the union of the `Φ δ` contained in `δ` are those of `Φ δ`. -/
-theorem setOf_le_iUnion_isZimmermannForest_eq (hdisj : N.PairwiseDisjoint id)
+theorem setOf_le_iUnion_eq_of_isZimmermannForest (hdisj : N.PairwiseDisjoint id)
     {Φ : N → Set (Graph α β)} (hΦ : ∀ δ : N, IsZimmermannForest ω δ (Φ δ)) (δ : N) :
     {γ ∈ ⋃ δ, Φ δ | γ ≤ δ} = Φ δ :=
   hdisj.setOf_le_iUnion_eq
@@ -109,7 +106,7 @@ def refinementEquiv (hN : N ⊆ Iic G) (hdisj : N.PairwiseDisjoint id) :
     exact ⟨fun ⟨_, _, hγ, _⟩ => hγ, fun hγ =>
       (M.property.2 γ hγ).imp fun _ h => ⟨h.1, hγ, h.2⟩⟩
   right_inv Φ := funext fun δ => Subtype.ext <|
-    setOf_le_iUnion_isZimmermannForest_eq hdisj (fun δ => (Φ δ).property.1) δ
+    setOf_le_iUnion_eq_of_isZimmermannForest hdisj (fun δ => (Φ δ).property.1) δ
 
 @[simp]
 theorem coe_refinementEquiv_apply (hN : N ⊆ Iic G) (hdisj : N.PairwiseDisjoint id)

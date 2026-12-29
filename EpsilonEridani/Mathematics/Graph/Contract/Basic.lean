@@ -206,6 +206,15 @@ theorem reachable_contract_iff :
   rwa [Set.univ_union, (restrict_eq_self_iff _ _).mpr (subset_univ _),
     (restrict_eq_self_iff _ _).mpr (subset_univ _)] at h
 
+/-- Reachability after contracting `F` and deleting `I` is precisely reachability after deleting
+the edges of `I` outside `F` from the original graph. -/
+@[simp]
+theorem reachable_contract_deleteEdges_iff (I : Set β) :
+    ((G.contract F).deleteEdges I).Reachable (G.contractVertex F x) (G.contractVertex F y) ↔
+      (G.deleteEdges (I \ F)).Reachable x y := by
+  rw [← restrict_compl, ← restrict_compl, reachable_contract_restrict_iff, sdiff_eq, compl_inter,
+    compl_compl]
+
 /-- Reachability is preserved by contracting any edge set. -/
 theorem Reachable.contract (h : G.Reachable x y) (F : Set β) :
     (G.contract F).Reachable (G.contractVertex F x) (G.contractVertex F y) :=
@@ -231,12 +240,8 @@ theorem isBridge_contract_iff : (G.contract F).IsBridge e ↔ e ∉ F ∧ G.IsBr
   by_cases he : e ∈ E(G) \ F
   · obtain ⟨x, y, hxy⟩ := exists_isLink_of_mem_edgeSet he.1
     rw [(IsLink.contract hxy he.2).isBridge_iff_not_reachable_deleteEdges,
-      hxy.isBridge_iff_not_reachable_deleteEdges,
-      ← restrict_edgeSet_sdiff_eq_deleteEdges (G := G.contract F) (F := ({e} : Set β)),
-      ← restrict_edgeSet_sdiff_eq_deleteEdges (G := G) (F := ({e} : Set β)),
-      sdiff_eq_compl_inter, restrict_inter_edgeSet, sdiff_eq_compl_inter, restrict_inter_edgeSet,
-      reachable_contract_restrict_iff,
-      union_eq_left.mpr (subset_compl_singleton_iff.mpr he.2)]
+      hxy.isBridge_iff_not_reachable_deleteEdges, reachable_contract_deleteEdges_iff,
+      sdiff_eq_left.mpr (disjoint_singleton_left.mpr he.2)]
     exact (and_iff_right he.2).symm
   · refine ⟨fun h => (he (G.edgeSet_contract F ▸ h.mem_edgeSet)).elim,
       fun h => (he ⟨h.2.mem_edgeSet, h.1⟩).elim⟩
@@ -752,10 +757,7 @@ noncomputable def contractIsoOfInterEq (h : F ∩ E(G) = F' ∩ E(G)) :
 @[simp]
 theorem contractIsoOfInterEq_vertexEquiv_apply (h : F ∩ E(G) = F' ∩ E(G)) (x : V(G)) :
     (contractIsoOfInterEq h).vertexEquiv (G.contractVertexMap F x) = G.contractVertexMap F' x := by
-  rw [contractIsoOfInterEq, Iso.trans_vertexEquiv, Iso.symm_vertexEquiv, Equiv.trans_apply,
-    Iso.contractIso_vertexEquiv, Iso.contractIso_vertexEquiv, Iso.contractIsoVertexEquiv_apply,
-    Iso.contractIsoVertexEquiv_symm_apply, Iso.refl_vertexEquiv, Equiv.refl_symm,
-    Equiv.refl_apply, Equiv.refl_apply]
+  simp [contractIsoOfInterEq]
 
 /-- The isomorphism keeps every edge. -/
 @[simp]

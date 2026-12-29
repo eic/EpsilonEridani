@@ -315,10 +315,8 @@ theorem IsNormalForest.union_iUnion (hM : IsNormalForest ω G M) (hdisj : M.Pair
     IsNormalForest ω G (M ∪ ⋃ γ, Φ γ) := by
   have hsub (γ : M) {δ} (hδ : δ ∈ Φ γ) : δ ≤ γ := ((hΦ γ).lt hδ).le
   -- an element inside some `γ ∈ M` is nested with or disjoint from every element of `M`
-  have hM' (γ : M) {δ} (hδ : δ ∈ Φ γ) {ε} (hε : ε ∈ M) : NestedOrDisjoint δ ε := by
-    rcases eq_or_ne (γ : Graph α β) ε with h | h
-    · exact .of_le (h ▸ hsub γ hδ)
-    · exact .of_disjoint ((hdisj γ.property hε h).mono_left (hsub γ hδ))
+  have hM' (γ : M) {δ} (hδ : δ ∈ Φ γ) {ε} (hε : ε ∈ M) : NestedOrDisjoint δ ε :=
+    (hdisj.le_or_disjoint_of_exists_le ⟨γ, γ.property, hsub γ hδ⟩ hε).elim .of_le .of_disjoint
   -- two elements inside elements of `M` are nested or disjoint
   have hΦ' (γ : M) {δ} (hδ : δ ∈ Φ γ) (γ' : M) {ε} (hε : ε ∈ Φ γ') : NestedOrDisjoint δ ε := by
     rcases eq_or_ne γ γ' with rfl | h
