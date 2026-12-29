@@ -183,7 +183,7 @@ theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
   · rw [← Multiset.map_univ_val_equiv f.edgeEquiv]
     simp only [Multiset.bind_map]
     refine Multiset.bind_congr fun e _ => ?_
-    simp only [f.endFields_eq, sym2_toMultiset_map, Multiset.filter_map,
+    simp only [f.endFields_eq, Sym2.toMultiset_map, Multiset.filter_map,
       Multiset.map_map, Function.comp_def, f.vertexEquiv.injective.eq_iff]
   · rw [← map_univ_equiv f.legEquiv, Finset.filter_map]
     simp [Multiset.map_map, f.attach_eq, f.vertexEquiv.injective.eq_iff]
@@ -206,7 +206,7 @@ theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
   have hends :
       ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
         ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
-    rw [f.endFields_eq, sym2_toMultiset_map, Multiset.map_map]
+    rw [f.endFields_eq, Sym2.toMultiset_map, Multiset.map_map]
     rfl
   have hsource := (g.hasPropagatorPowers_iff d ν).mp hg e
   have htarget := (h.hasPropagatorPowers_iff d ν').mp hh (f.edgeEquiv e)
