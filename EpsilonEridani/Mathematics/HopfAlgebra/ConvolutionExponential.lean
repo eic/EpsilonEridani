@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
-import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
+import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Convolution
 
 /-!
 # The exponential and the logarithm of a unipotent group as convolution series
@@ -27,10 +27,6 @@ beyond which the convolution powers vanish at `x`.
 
 ## Main statements
 
-* `Coalgebra.counit_tensorComponent_comul`: the action of a functional on the regular
-  representation, followed by the counit, is the functional.
-* `LinearMap.convPow_apply_one_tmul`: convolution powers commute with restriction along
-  `c ↦ 1 ⊗ c`.
 * `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_apply_eq_sum`: the exponential series.
 * `TauCeti.unipotentCommHopfAlgProperty.algEquivSelf_expValuePointEquiv_symm_apply_eq_sum`: the
   logarithm series.
@@ -46,29 +42,6 @@ public section
 
 open scoped TensorProduct
 open TauCeti WithConv Finset
-
-/-- Contracting the second factor of the comultiplication against a functional `f` and applying the
-counit gives `f`: `ε (∑ f(x₍₂₎) x₍₁₎) = f x`. -/
-@[simp]
-theorem Coalgebra.counit_tensorComponent_comul {R C : Type*} [CommSemiring R] [AddCommMonoid C]
-    [Module R C] [Coalgebra R C] (f : C →ₗ[R] R) (x : C) :
-    Coalgebra.counit (R := R) (LinearMap.tensorComponent f (Coalgebra.comul (R := R) x)) = f x := by
-  conv_rhs =>
-    rw [← ofConv_toConv f, ← one_mul (toConv f), LinearMap.convMul_eq_comp_tensorComponent]
-  simp
-
-/-- **Convolution powers commute with restriction along `c ↦ 1 ⊗ c`.** If `F` restricts to `f`
-along `c ↦ 1 ⊗ c`, then `F ^ n` restricts to `f ^ n`. -/
-theorem LinearMap.convPow_apply_one_tmul {R S C B : Type*} [CommSemiring R] [CommSemiring S]
-    [Algebra R S] [AddCommMonoid C] [Module R C] [Coalgebra R C] [Semiring B] [Algebra S B]
-    [Algebra R B] [IsScalarTower R S B] {F : WithConv (S ⊗[R] C →ₗ[S] B)}
-    {f : WithConv (C →ₗ[R] B)} (h : ∀ c, F.ofConv (1 ⊗ₜ c) = f.ofConv c) (n : ℕ) (c : C) :
-    (F ^ n).ofConv (1 ⊗ₜ c) = (f ^ n).ofConv c := by
-  induction n generalizing c with
-  | zero => simp [Algebra.algebraMap_eq_smul_one]
-  | succ n ih =>
-    rw [pow_succ, pow_succ]
-    exact LinearMap.map_convMul_apply_one_tmul (RingHom.id B) (F ^ n) F (f ^ n) f ih h c
 
 namespace TauCeti.unipotentCommHopfAlgProperty
 
@@ -95,10 +68,8 @@ theorem expValuePointEquiv_apply_eq_sum (d : Derivation k H (Bialgebra.CounitAlg
         (toConv ((Bialgebra.CounitAlgebra.algEquivSelf A (A ⊗[k] H) A).toLinearMap ∘ₗ
           (tangentBaseChangeLieEquiv (K := A) d).toLinearMap)) :=
       LinearMap.ext fun y => by simp [D, Bialgebra.leftInvariantDerivation_apply]
-    rw [← Derivation.coeFn_coe, ← pow_apply_eq_iterate, hact, ← map_pow,
-      Comodule.convolutionAction_apply, Comodule.instSelf_coact,
-      Coalgebra.counit_tensorComponent_comul]
-    refine LinearMap.convPow_apply_one_tmul (fun y => ?_) i x
+    rw [← Derivation.coeFn_coe, ← pow_apply_eq_iterate, hact]
+    refine Comodule.counit_convolutionAction_pow_one_tmul (fun y => ?_) i x
     rw [ofConv_toConv, ofConv_toConv, LinearMap.comp_apply, LinearMap.comp_apply,
       Derivation.coeFn_coe, Derivation.coeFn_coe, tangentBaseChangeLieEquiv_tmul]
     simp only [AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply, one_mul]
@@ -133,9 +104,8 @@ theorem algEquivSelf_expValuePointEquiv_symm_apply_eq_sum (g : WithConv (H →�
         (toConv γ.ofConv.toLinearMap - 1) := by
       ext y
       simp [u, HopfAlgebra.rightTranslationAlgHom_apply_eq_tensorComponent]
-    rw [hact, ← map_pow, Comodule.convolutionAction_apply, Comodule.instSelf_coact,
-      Coalgebra.counit_tensorComponent_comul]
-    refine LinearMap.convPow_apply_one_tmul (fun y => ?_) i x
+    rw [hact]
+    refine Comodule.counit_convolutionAction_pow_one_tmul (fun y => ?_) i x
     simp [γ, Algebra.algebraMap_eq_smul_one]
   obtain ⟨M, hM⟩ := hH.exists_pow_rightTranslationAlgHom_baseChange_sub_one_apply_eq_zero A γ
     (1 ⊗ₜ[k] x)
