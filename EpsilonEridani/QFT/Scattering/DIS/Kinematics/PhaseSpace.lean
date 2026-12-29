@@ -234,6 +234,7 @@ private theorem minkowskiProduct_p_q_bornKinematics (a b : ℝ) (z : (ℝ × ℝ
   ring
 
 /-- The virtuality of the event is the parameter `Q²`. -/
+@[simp]
 theorem Q2_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     (bornKinematics a b z).Q2 η = z.1.2 := by
   have hnull := minkowskiProduct_bornMomenta_fst_self hz
@@ -247,6 +248,7 @@ theorem Q2_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
   ring
 
 /-- The Bjorken variable of the event is the parameter `x`. -/
+@[simp]
 theorem xBj_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
     (bornKinematics a b z).xBj η = z.1.1 := by
   obtain ⟨hx, -, hQ, -⟩ := mem_kinematicDomain.1 hz
@@ -258,6 +260,7 @@ theorem xBj_bornKinematics (hz : z.1 ∈ kinematicDomain (2 * a * b)) :
   field_simp
 
 /-- The inelasticity of the event is `Q² / (x S)`. -/
+@[simp]
 theorem yInel_bornKinematics (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
     (bornKinematics a b z).yInel η = z.1.2 / (z.1.1 * (2 * a * b)) := by
   have hpk : ⟪(bornKinematics a b z).p, (bornKinematics a b z).k⟫ₘ = a * b := by
