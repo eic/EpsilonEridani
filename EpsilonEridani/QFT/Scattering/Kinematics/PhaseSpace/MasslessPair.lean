@@ -251,9 +251,9 @@ private theorem sqrt_div_mul_sqrt_two_mul_mul' {a b : ℝ} (ha : 0 < a) (hb : 0 
   rw [mul_right_comm 2 a b]
   exact sqrt_div_mul_sqrt_two_mul_mul hb ha
 
-/-- The boost along the axis with rapidity `log √(b / a)` takes the rest vector of mass
-`√(2 a b)` to light-front components `(a, b, 0)`. Its two Doppler factors are `√(a / b)` and
-`√(b / a)`. -/
+/-- The boost along the axis with rapidity `log √(b / a)` multiplies the plus component of any
+four-vector `p` by the Doppler factor `√(a / b)` and its minus component by `√(b / a)`, and leaves
+the transverse part unchanged. -/
 private theorem boost_two_tanh_log_sqrt_smul {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (p : Lorentz.Vector 3) :
     LorentzGroup.boost (2 : Fin 3) (tanh (log √(b / a))) (abs_tanh_lt_one _) • p =

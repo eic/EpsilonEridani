@@ -601,7 +601,7 @@ lemma ofLightFront_neg (a b : ℝ) (kT : E²) :
 
 /-- Adding a vector with only a minus component `b` to `x` times a vector with only a plus
 component `a` gives the light-front components `(x a, b, 0)`. -/
-lemma smul_ofLightFront_add_ofLightFront (a b x : ℝ) :
+lemma smul_ofLightFront_zero_add_ofLightFront_zero (a b x : ℝ) :
     x • ofLightFront a 0 (0 : E²) + ofLightFront 0 b 0 = ofLightFront (x * a) b 0 := by
   rw [← ofLightFront_smul, ← ofLightFront_add]
   simp

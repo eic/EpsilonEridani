@@ -15,8 +15,14 @@ import TauCeti.MeasureTheory.Integral.Dilation
 
 Two changes of variables that write an integral over `(0, 1)` in another variable: the rescaling
 `y = t / c` with `t ∈ (0, c]`, and `y = (1 + cos θ) / 2` with the polar angle `θ ∈ (0, π)`. In
-two-body kinematics `y` is a momentum fraction, `t` an invariant momentum transfer and `θ` the
-scattering angle in the centre-of-mass frame. The first is TauCeti's affine scaling law
+the two-body kinematics of a massless pair, `y` is the fraction of the plus component carried by the
+first momentum, and `θ` is the polar angle of that momentum in the centre-of-mass frame, measured
+from the axis along which the plus component is taken. For massless beams along that axis and
+`c = s`, the variable `t` is minus the invariant momentum transfer from the beam along the negative
+axis to the first momentum. The scattering angle with respect to that beam is `π - θ`, so that
+`t = 0` in the forward direction `θ = π`.
+
+The first substitution is TauCeti's affine scaling law
 `MeasureTheory.Measure.setLIntegral_comp_add_smul`; the second combines it with TauCeti's
 `TauCeti.measurePreserving_cos_sinAngleMeasure`, the substitution `v = cos θ`.
 

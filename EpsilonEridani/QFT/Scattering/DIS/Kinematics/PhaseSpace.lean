@@ -97,7 +97,8 @@ theorem measurable_bornMomenta (a b : ℝ) : Measurable (bornMomenta a b) := by
 theorem bornMomenta_fst_add_snd (a b : ℝ) (z : (ℝ × ℝ) × ℝ) :
     (bornMomenta a b z).1 + (bornMomenta a b z).2 =
       z.1.1 • ofLightFront a 0 0 + ofLightFront 0 b 0 := by
-  rw [bornMomenta_def, masslessPairMomenta_fst_add_snd, smul_ofLightFront_add_ofLightFront]
+  rw [bornMomenta_def, masslessPairMomenta_fst_add_snd,
+    smul_ofLightFront_zero_add_ofLightFront_zero]
 
 section Components
 
@@ -298,7 +299,7 @@ theorem bijOn_bornMomenta {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     rw [Prod.mk.injEq, div_left_inj₀ (mul_pos hx' hS).ne'] at hinj
     exact Prod.ext (Prod.ext hx hinj.1) hinj.2
   · rintro q ⟨⟨x, hx, hsum⟩, hq⟩
-    rw [smul_ofLightFront_add_ofLightFront] at hsum
+    rw [smul_ofLightFront_zero_add_ofLightFront_zero] at hsum
     obtain ⟨⟨y, φ⟩, ⟨hy', hφ⟩, rfl⟩ :=
       (bijOn_masslessPairMomenta (mul_pos hx.1 ha) hb).surjOn ⟨hsum, hq⟩
     have h0 := mul_pos hx.1 hS
@@ -318,7 +319,7 @@ theorem lintegral_twoBodyMeasure_smul_add {a b x : ℝ} (ha : 0 < a) (hb : 0 < b
         ENNReal.ofReal (1 / (16 * π ^ 2 * (x * (2 * a * b)))) *
           F (bornMomenta a b ((x, p.1), p.2)) := by
   have hc : 0 < x * (2 * a * b) := by positivity
-  rw [smul_ofLightFront_add_ofLightFront,
+  rw [smul_ofLightFront_zero_add_ofLightFront_zero,
     lintegral_twoBodyMeasure_ofLightFront_zero (mul_pos hx ha) hb hF, Measure.volume_eq_prod,
     setLIntegral_prod _ (by fun_prop), setLIntegral_prod _ (by fun_prop),
     setLIntegral_Ioo_zero_one_eq_setLIntegral_Ioc hc,
@@ -356,7 +357,7 @@ theorem bind_twoBodyMeasure_smul_add_eq_map {a b : ℝ} (ha : 0 < a) (hb : 0 < b
         ENNReal.ofReal (1 / (16 * π ^ 2 * (z.1.1 * (2 * a * b))))).map (bornMomenta a b) := by
   have hm : Measurable fun x : ℝ =>
       twoBodyMeasure (x • ofLightFront a 0 0 + ofLightFront 0 b 0) 0 0 := by
-    simp only [smul_ofLightFront_add_ofLightFront]
+    simp only [smul_ofLightFront_zero_add_ofLightFront_zero]
     fun_prop
   refine Measure.ext_of_lintegral _ fun F hF => ?_
   rw [Measure.lintegral_bind hm.aemeasurable hF.aemeasurable,
