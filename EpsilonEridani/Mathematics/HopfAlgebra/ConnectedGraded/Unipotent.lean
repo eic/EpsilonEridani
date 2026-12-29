@@ -5,10 +5,12 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.HopfAlgebra.ConnectedGraded.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 import EpsilonEridani.Mathematics.Algebra.Module.GradedModule.TensorProduct
 import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Comodule.FixedVector
+import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Convolution
 
 /-!
 # Connected graded commutative Hopf algebras are unipotent

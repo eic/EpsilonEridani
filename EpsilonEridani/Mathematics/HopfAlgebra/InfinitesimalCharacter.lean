@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.HopfAlgebra.ConnectedGraded.Unipotent
 public import EpsilonEridani.Mathematics.HopfAlgebra.ConvolutionExponential
+import TauCeti.Algebra.Coalgebra.Graded.Convolution
 
 /-!
 # Infinitesimal characters of a connected graded Hopf algebra
@@ -73,17 +74,17 @@ theorem exists_derivation_eq_iff {δ : H →ₗ[R] A} :
       AlgEquiv.toLinearMap_apply, Bialgebra.CounitAlgebra.algEquivSelf_smul, hx, hy, map_zero,
       zero_mul, add_zero]
   · rintro ⟨h1, hmul⟩
-    refine ⟨Derivation.ofConvLeibniz (toConv δ) (ofConv_injective ?_), ?_⟩
-    · ext x y
-      have h := hmul (x - algebraMap R H (Coalgebra.counit x))
-        (y - algebraMap R H (Coalgebra.counit y)) (by simp) (by simp)
-      simp only [sub_mul, mul_sub, map_sub, map_smul, Algebra.algebraMap_eq_smul_one,
-        smul_mul_assoc, mul_smul_comm, one_mul, mul_one, h1, smul_zero, sub_zero] at h
-      suffices δ (x * y) = algebraMap R A (Coalgebra.counit x) * δ y +
-          δ x * algebraMap R A (Coalgebra.counit y) by simpa using this
-      rw [Algebra.smul_def, Algebra.smul_def] at h
-      linear_combination h
-    · exact congrArg ofConv (Derivation.toConv_algEquivSelf_comp_ofConvLeibniz (toConv δ) _)
+    have hε (x : Bialgebra.AugmentationIdeal R H) : Coalgebra.counit (R := R) (x : H) = 0 :=
+      RingHom.mem_ker.mp x.property
+    have hf (x y : Bialgebra.AugmentationIdeal R H) :
+        (δ ∘ₗ (Bialgebra.AugmentationIdeal R H).subtype.restrictScalars R) (x * y) = 0 := by
+      simpa using hmul x y (hε x) (hε y)
+    refine ⟨Derivation.cotangentLinearEquiv (Ideal.Cotangent.lift _ hf),
+      LinearMap.ext fun x => ?_⟩
+    rw [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+      Derivation.algEquivSelf_cotangentLinearEquiv_apply, Bialgebra.cotangentMap_apply,
+      Ideal.Cotangent.lift_toCotangent]
+    simp [Algebra.algebraMap_eq_smul_one, h1]
 
 end Leibniz
 

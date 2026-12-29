@@ -13,24 +13,18 @@ public import TauCeti.LinearAlgebra.Graded.LinearMap
 /-!
 # Connected graded bialgebras are Hopf algebras
 
-Let `C` be an `R`-coalgebra with an internal `ℕ`-grading `G` for which the comultiplication is
-homogeneous of degree zero, `Δ (C_n) ⊆ ⨁_{i + j = n} C_i ⊗ C_j`. In the convolution ring of linear
-maps from `C` to an `R`-algebra `A`, the maps vanishing on `C_0, …, C_{p-1}` form a multiplicative
-filtration: a product of a map vanishing below degree `p` and one vanishing below degree `q`
-vanishes below degree `p + q`.
-
-For a bialgebra `H` whose degree-zero piece lies in the image of `R`, the identity map agrees with
-`η ∘ ε` on `H_0`. By Takeuchi's criterion (Tau Ceti's
-`LinearMap.isUnit_of_forall_mem_zero_apply_eq_convOne_apply`) it has a convolution inverse, so `H`
-is a Hopf algebra. Its antipode is given on `H_n` by Takeuchi's formula
-`S = ∑_{k ≤ n} (η ∘ ε - id)^k`. No compatibility of the grading with the multiplication is needed.
-In perturbative renormalisation this is how the commutative bialgebra of Feynman graphs, graded by
-loop number, acquires its antipode (Connes–Kreimer), so that its characters form a group under
-convolution.
+Let `H` be an `R`-bialgebra with an internal `ℕ`-grading for which the comultiplication is
+homogeneous of degree zero, `Δ (H_n) ⊆ ⨁_{i + j = n} H_i ⊗ H_j`, and whose degree-zero piece lies
+in the image of `R`. The identity map then agrees with the convolution unit `η ∘ ε` on `H_0`. By
+Takeuchi's criterion (Tau Ceti's `LinearMap.isUnit_of_forall_mem_zero_apply_eq_convOne_apply`) it
+has a convolution inverse, so `H` is a Hopf algebra. Its antipode is given on `H_n` by Takeuchi's
+formula `S = ∑_{k ≤ n} (η ∘ ε - id)^k`. No compatibility of the grading with the multiplication is
+needed. In perturbative renormalisation this is how the commutative bialgebra of Feynman graphs,
+graded by loop number, acquires its antipode (Connes–Kreimer), so that its characters form a group
+under convolution.
 
 ## Main statements
 
-* `EpsilonEridani.piece_le_ker_convMul`: the convolution filtration is multiplicative.
 * `EpsilonEridani.HopfAlgebra.ofConnectedGrading`: a connected `ℕ`-graded bialgebra is a Hopf
   algebra.
 * `EpsilonEridani.HopfAlgebra.antipode_apply_eq_sum_of_mem_piece`: Takeuchi's formula for the
@@ -48,40 +42,9 @@ convolution.
 
 public section
 
-open scoped TensorProduct
 open TauCeti WithConv Finset
 
 namespace EpsilonEridani
-
-section Filtration
-
-variable {R C A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  (G : InternalGrading R C ℕ)
-  (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := C)) G.piece
-    (G.tensorProduct G).piece 0)
-include hΔ
-
-/-- For a coalgebra whose comultiplication preserves an `ℕ`-grading, the convolution product of a
-linear map vanishing on the pieces of degree `< p` and one vanishing on the pieces of degree `< q`
-vanishes on the pieces of degree `< p + q`. -/
-theorem piece_le_ker_convMul [Semiring A] [Algebra R A] {f g : WithConv (C →ₗ[R] A)} {p q : ℕ}
-    (hf : ∀ i < p, G.piece i ≤ LinearMap.ker f.ofConv)
-    (hg : ∀ j < q, G.piece j ≤ LinearMap.ker g.ofConv) {n : ℕ} (hn : n < p + q) :
-    G.piece n ≤ LinearMap.ker (f * g).ofConv := by
-  intro x hx
-  have hmem : Coalgebra.comul (R := R) x ∈ (G.tensorProduct G).piece n := by
-    simpa using hΔ.map_mem hx
-  have hle : (G.tensorProduct G).piece n ≤
-      LinearMap.ker (LinearMap.mul' R A ∘ₗ TensorProduct.map f.ofConv g.ofConv) :=
-    InternalGrading.tensorProduct_piece_le_of_add_eq G G fun i j hij u hu v hv => by
-      rcases lt_or_ge i p with hi | hi
-      · simp [LinearMap.mem_ker.mp (hf i hi hu)]
-      · simp [LinearMap.mem_ker.mp (hg j (by omega) hv)]
-  simpa [LinearMap.mem_ker, LinearMap.convMul_apply] using hle hmem
-
-end Filtration
-
-section Hopf
 
 variable {R H : Type*} [CommSemiring R]
 
@@ -131,7 +94,5 @@ theorem HopfAlgebra.antipode_apply_eq_sum_of_mem_piece [Ring H] [HopfAlgebra R H
         (LinearMap.isUnit_of_forall_mem_zero_apply_eq_convOne_apply hΔ' hid)]
   rw [← hS]
   exact LinearMap.ringInverse_apply_of_mem hΔ' hid hx
-
-end Hopf
 
 end EpsilonEridani
