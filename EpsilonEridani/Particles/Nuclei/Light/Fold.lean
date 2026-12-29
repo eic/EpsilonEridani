@@ -30,13 +30,17 @@ mass at `α = 1` and `v = m²`, is an instance (`lightConeFold_dirac`).
 
 * The fold vanishes outside `(0, A)` (`lightConeFold_eq_zero_of_notMem`), and at `x > 0` only the
   nucleons with `α ≥ x` contribute (`lightConeFold_eq_setIntegral`).
-* For a structure function positive on `(0, 1)`, the fold is positive at `x > 0` exactly when the
-  distribution charges `α > x` (`lightConeFold_pos_iff`): the reach of the nuclear structure
-  function in `x` is that of the momentum distribution in `α`.
+* For a nonnegative structure function that is positive exactly on `(0, 1)`, and provided the fold
+  converges, it is positive at `x > 0` exactly when the distribution charges `α > x`
+  (`lightConeFold_pos_iff`), and it is positive somewhere above `a ≥ 0` exactly when the
+  distribution charges `α > a` (`exists_lt_lightConeFold_pos_iff`): the reach of the nuclear
+  structure function in `x` is that of the momentum distribution in `α`. A sufficient condition for
+  convergence is `integrable_lightConeFold_integrand`.
 * Without off-shell dependence, the fold is an integral over the light-cone momentum distribution
-  alone (`lightConeFold_eq_integral_fst`). When that has a density it is the nucleon convolution
-  `EpsilonEridani.Particles.Parton.PDF.NucleonLightConeDistribution.convolve` for parton densities,
-  with `F₂ = x f` (`lightConeFold_eq_mul_convolve_perNucleon`).
+  alone (`lightConeFold_eq_integral_fst`). When that has a density, the fold at `0 < x ≤ A` is the
+  nucleon convolution `EpsilonEridani.Particles.Parton.PDF.NucleonLightConeDistribution.convolve`
+  for parton densities `f` that vanish above `z = 1`, with `F₂ = z f`
+  (`lightConeFold_eq_mul_convolve_perNucleon`).
 
 ## References
 
@@ -60,7 +64,9 @@ variable {ρ ρ' : Measure (ℝ × ℝ)} {F G : ℝ → ℝ → ℝ} {x A : ℝ}
 /-- The light-cone fold of the structure function `F z v` of a nucleon of invariant mass squared
 `v`, at its Bjorken variable `z`, with the joint distribution `ρ` of the light-cone fraction `α`
 and the invariant mass squared of the struck nucleon: `∫ F (x / α) v dρ(α, v)`. The variable `x` is
-the mass number times the Bjorken variable of the nucleus. -/
+the mass number times the Bjorken variable of the nucleus. The integral is the Bochner integral,
+which is `0` when the integrand is not integrable; see `integrable_lightConeFold_integrand` for a
+sufficient condition. -/
 def lightConeFold (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
   ∫ p, F (x / p.1) p.2 ∂ρ
 
@@ -84,6 +90,11 @@ theorem lightConeFold_add_measure (hρ : Integrable (fun p : ℝ × ℝ ↦ F (x
     (hρ' : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ') :
     lightConeFold (ρ + ρ') F x = lightConeFold ρ F x + lightConeFold ρ' F x :=
   integral_add_measure hρ hρ'
+
+/-- The fold of the zero structure function vanishes. -/
+@[simp]
+theorem lightConeFold_zero_right (ρ : Measure (ℝ × ℝ)) (x : ℝ) : lightConeFold ρ 0 x = 0 := by
+  simp [lightConeFold_def]
 
 /-- The fold is homogeneous in the nucleon structure function. -/
 @[simp]
@@ -127,7 +138,8 @@ theorem lightConeFold_eq_setIntegral (hα : ∀ᵐ p ∂ρ, 0 < p.1)
 /-- For a finite distribution carried by light-cone fractions in `(0, A)`, the fold converges at
 `x > 0` if the nucleon structure function is measurable and bounded on `[x / A, ∞)`, uniformly in
 the invariant masses that occur. No bound is needed at small Bjorken variable. -/
-theorem integrable_lightConeFold [IsFiniteMeasure ρ] (hx : 0 < x) (hα : ∀ᵐ p ∂ρ, p.1 ∈ Ioo 0 A)
+theorem integrable_lightConeFold_integrand [IsFiniteMeasure ρ] (hx : 0 < x)
+    (hα : ∀ᵐ p ∂ρ, p.1 ∈ Ioo 0 A)
     (hF : Measurable (Function.uncurry F)) {C : ℝ}
     (hC : ∀ᵐ p ∂ρ, ∀ z, x / A ≤ z → |F z p.2| ≤ C) :
     Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ := by
@@ -140,20 +152,58 @@ theorem integrable_lightConeFold [IsFiniteMeasure ρ] (hx : 0 < x) (hα : ∀ᵐ
 theorem lightConeFold_nonneg (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) : 0 ≤ lightConeFold ρ F x :=
   integral_nonneg_of_ae (by filter_upwards [hF] with p hp using hp _)
 
+/-- For a nonnegative nucleon structure function that is positive on `(0, 1)`, the fold is positive
+at `x > 0` if it converges there and the distribution charges the light-cone fractions `α > x`. -/
+theorem lightConeFold_pos (hx : 0 < x) (hα : ∀ᵐ p ∂ρ, 0 < p.1)
+    (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) (hpos : ∀ᵐ p ∂ρ, ∀ z ∈ Ioo (0 : ℝ) 1, 0 < F z p.2)
+    (hint : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ) (h : ρ.fst (Ioi x) ≠ 0) :
+    0 < lightConeFold ρ F x := by
+  refine (lightConeFold_nonneg hF).lt_of_ne' fun h0 ↦ h ?_
+  rw [lightConeFold_def,
+    integral_eq_zero_iff_of_nonneg_ae (by filter_upwards [hF] with p hp using hp _) hint] at h0
+  rw [Measure.fst_apply measurableSet_Ioi, measure_eq_zero_iff_ae_notMem]
+  filter_upwards [hα, hpos, h0] with p hp hposp h0p hxp
+  exact (hposp _ ⟨div_pos hx hp, (div_lt_one hp).2 hxp⟩).ne' h0p
+
 /-- **The reach of the fold.** For a nonnegative nucleon structure function that is positive
-exactly on `(0, 1)`, the fold is positive at `x > 0` exactly when the distribution charges the
-light-cone fractions `α > x`. -/
+exactly on `(0, 1)`, and provided the fold converges at `x > 0`, it is positive there exactly when
+the distribution charges the light-cone fractions `α > x`. A sufficient condition for convergence
+is `integrable_lightConeFold_integrand`. -/
 theorem lightConeFold_pos_iff (hx : 0 < x) (hα : ∀ᵐ p ∂ρ, 0 < p.1)
     (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) (hpos : ∀ᵐ p ∂ρ, ∀ z, 0 < F z p.2 ↔ z ∈ Ioo 0 1)
     (hint : Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ) :
     0 < lightConeFold ρ F x ↔ ρ.fst (Ioi x) ≠ 0 := by
-  rw [lightConeFold_def, integral_pos_iff_support_of_nonneg_ae
-    (by filter_upwards [hF] with p hp using hp _) hint, pos_iff_ne_zero,
-    Measure.fst_apply measurableSet_Ioi]
-  refine not_congr (Eq.congr_left (measure_congr ?_))
-  filter_upwards [hα, hF, hpos] with p hp hFp hposp
-  rw [Function.mem_support, mem_preimage, mem_Ioi, ← (hFp _).lt_iff_ne', hposp, mem_Ioo,
-    div_lt_one hp, and_iff_right (div_pos hx hp)]
+  refine ⟨fun h h0 ↦ h.ne' (integral_eq_zero_of_ae ?_),
+    lightConeFold_pos hx hα hF (hpos.mono fun _ hp z ↦ (hp z).2) hint⟩
+  rw [Measure.fst_apply measurableSet_Ioi, measure_eq_zero_iff_ae_notMem] at h0
+  filter_upwards [hα, hF, hpos, h0] with p hp hFp hposp hxp
+  exact (hFp _).antisymm' (not_lt.1 fun hlt ↦ hxp ((div_lt_one hp).1 ((hposp _).1 hlt).2))
+
+/-- For a nonnegative nucleon structure function that is positive on `(0, 1)`, the fold is positive
+at some `x > a` if it converges at every `x > a` and the distribution charges the light-cone
+fractions `α > a`. -/
+theorem exists_lt_lightConeFold_pos {a : ℝ} (ha : 0 ≤ a) (hα : ∀ᵐ p ∂ρ, 0 < p.1)
+    (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) (hpos : ∀ᵐ p ∂ρ, ∀ z ∈ Ioo (0 : ℝ) 1, 0 < F z p.2)
+    (hint : ∀ x, a < x → Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ)
+    (h : ρ.fst (Ioi a) ≠ 0) : ∃ x, a < x ∧ 0 < lightConeFold ρ F x := by
+  -- `(a, ∞)` is the increasing union of the half-lines `(u i, ∞)` with `u i` decreasing to `a`.
+  obtain ⟨u, hanti, hu, hlim⟩ := exists_seq_strictAnti_tendsto a
+  rw [← (isGLB_of_tendsto_atTop hanti.antitone hlim).iUnion_Ioi_eq, ne_eq,
+    measure_iUnion_null_iff, not_forall] at h
+  obtain ⟨i, hi⟩ := h
+  exact ⟨u i, hu i, lightConeFold_pos (ha.trans_lt (hu i)) hα hF hpos (hint _ (hu i)) hi⟩
+
+/-- **The threshold of the fold.** For a nonnegative nucleon structure function that is positive
+exactly on `(0, 1)`, and provided the fold converges at every `x > a`, it is positive at some
+`x > a` exactly when the distribution charges the light-cone fractions `α > a`. -/
+theorem exists_lt_lightConeFold_pos_iff {a : ℝ} (ha : 0 ≤ a) (hα : ∀ᵐ p ∂ρ, 0 < p.1)
+    (hF : ∀ᵐ p ∂ρ, ∀ z, 0 ≤ F z p.2) (hpos : ∀ᵐ p ∂ρ, ∀ z, 0 < F z p.2 ↔ z ∈ Ioo 0 1)
+    (hint : ∀ x, a < x → Integrable (fun p : ℝ × ℝ ↦ F (x / p.1) p.2) ρ) :
+    (∃ x, a < x ∧ 0 < lightConeFold ρ F x) ↔ ρ.fst (Ioi a) ≠ 0 := by
+  refine ⟨?_, exists_lt_lightConeFold_pos ha hα hF (hpos.mono fun _ hp z ↦ (hp z).2) hint⟩
+  rintro ⟨x, hax, hx⟩ h
+  exact (lightConeFold_pos_iff (ha.trans_lt hax) hα hF hpos (hint x hax)).1 hx
+    (measure_mono_null (Ioi_subset_Ioi hax.le) h)
 
 /-! ### Folds without off-shell dependence -/
 
@@ -167,9 +217,9 @@ theorem lightConeFold_eq_integral_fst {f : ℝ → ℝ} (hF : ∀ᵐ p ∂ρ, �
   filter_upwards [hF] with p hp using hp _
 
 /-- **The fold is the nucleon convolution.** When the light-cone momentum distribution has the
-density `φ` and the nucleon structure function is `F₂ = z f(z)` for a parton density `f` without
-off-shell dependence, the fold is `x` times the nuclear parton density of the nucleon convolution
-model, per nucleon. -/
+density `φ` and the nucleon structure function is `F₂ = z f(z)`, for a parton density `f` that
+vanishes above `z = 1` and has no off-shell dependence, the fold at `0 < x ≤ A` is `x` times the
+nuclear parton density of the nucleon convolution model, per nucleon. -/
 theorem lightConeFold_eq_mul_convolve_perNucleon {nuc : Nucleus} {Flavor : Type}
     (φ : Parton.PDF.NucleonMomentumDistribution nuc)
     (hρ : ρ.fst = volume.withDensity fun α ↦ ENNReal.ofReal (φ.density α))

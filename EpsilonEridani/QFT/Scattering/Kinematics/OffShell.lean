@@ -12,10 +12,11 @@ import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExten
 # The off-shell mass of the struck body of a two-body bound state
 
 A bound state of mass `M` consists of two bodies of masses `m₁` and `m₂` with relative momentum
-`k`. In light-front dynamics the interaction changes neither the light-cone momentum
-`p⁺ = E + n · p` nor the momentum transverse to `n`, so the bound state has these components in
-common with the pair of on-shell bodies, of energy `W = E₁(k) + E₂(k)`, and differs from it by a
-multiple of the light-like vector `(1, -n)`, fixed by the mass `M` (`twoBodyBoundMomentum`).
+`k`. Let `n` be a unit vector. In light-front dynamics the interaction changes neither the
+light-cone momentum `p⁺ = E + n · p` nor the momentum transverse to `n`, so the bound state has
+these components in common with the pair of on-shell bodies, of energy `W = E₁(k) + E₂(k)`, and
+differs from it by a multiple of the light-like vector `(1, -n)`, fixed by the mass `M`
+(`twoBodyBoundMomentum`).
 
 When a probe strikes the first body and the second, the spectator, is left on its mass shell, the
 struck body has the momentum `p = P - p₂` that the spectator leaves behind. Its invariant mass
@@ -24,7 +25,7 @@ squared (`twoBodyOffShellMassSq`) is
 `p² = m₁² - x₁(k) (W² - M²)`,
 
 with `x₁(k)` the light-cone fraction `twoBodyLightConeFraction` of the first body
-(`twoBodyOffShellMassSq_eq_sub`). Below the threshold, `M < m₁ + m₂`, the struck body is always off
+(`twoBodyOffShellMassSq_eq_sub`). Below the threshold, `M < m₁ + m₂`, a massive struck body is off
 its mass shell, `p² < m₁²` (`twoBodyOffShellMassSq_lt_sq`): the mass shell is reached only where
 `W = M` (`twoBodyOffShellMassSq_eq_sq_iff`), which happens for no real relative momentum.
 
@@ -55,8 +56,11 @@ variable {d : ℕ}
 
 /-- The momentum of a bound state of mass `M` of two bodies of masses `m₁` and `m₂` with relative
 momentum `k`, in the centre-of-momentum frame of the on-shell pair: the momentum of the pair, less
-the multiple of `(1, -n)` that brings the invariant mass from `W = E₁ + E₂` to `M`. The light-cone
-momentum along `n` and the momentum transverse to `n` are those of the pair. -/
+`(W² - M²) / (2 W)` times `(1, -n)`, where `W = E₁ + E₂`. For a unit vector `n` and a massive first
+body the invariant mass is `M` (`minkowskiProduct_twoBodyBoundMomentum_self`), and for a unit
+vector `n` the light-cone momentum along `n` is that of the pair
+(`minkowskiProduct_twoBodyBoundMomentum_ofTimeAndSpatial_one_neg`). The momentum transverse to `n`
+is that of the pair, zero, for every `n` (`inner_spatialPart_twoBodyBoundMomentum_eq_zero`). -/
 def twoBodyBoundMomentum (M m₁ m₂ : ℝ) (n k : EuclideanSpace ℝ (Fin d)) : Lorentz.Vector d :=
   onShellMomentum m₁ k + onShellMomentum m₂ (-k) -
     (((onShellEnergy m₁ k + onShellEnergy m₂ k) ^ 2 - M ^ 2) /
@@ -67,19 +71,37 @@ theorem twoBodyBoundMomentum_def (M m₁ m₂ : ℝ) (n k : EuclideanSpace ℝ (
       (((onShellEnergy m₁ k + onShellEnergy m₂ k) ^ 2 - M ^ 2) /
         (2 * (onShellEnergy m₁ k + onShellEnergy m₂ k))) • ofTimeAndSpatial 1 (-n) := (rfl)
 
-/-- The on-shell pair is at rest in its centre-of-momentum frame, with energy `E₁ + E₂`. -/
-private theorem onShellMomentum_add_onShellMomentum_neg (m₁ m₂ : ℝ)
-    (k : EuclideanSpace ℝ (Fin d)) : onShellMomentum m₁ k + onShellMomentum m₂ (-k) =
-      ofTimeAndSpatial (onShellEnergy m₁ k + onShellEnergy m₂ k) 0 := by
-  rw [onShellMomentum_def, onShellMomentum_def, ← ofTimeAndSpatial_add, add_neg_cancel,
-    onShellEnergy_neg_right]
+/-- The energy of the bound state is `(W² + M²) / (2 W)`, with `W = E₁ + E₂`. -/
+@[simp]
+theorem timeComponent_twoBodyBoundMomentum (M m₁ m₂ : ℝ) (n k : EuclideanSpace ℝ (Fin d)) :
+    (twoBodyBoundMomentum M m₁ m₂ n k).timeComponent =
+      ((onShellEnergy m₁ k + onShellEnergy m₂ k) ^ 2 + M ^ 2) /
+        (2 * (onShellEnergy m₁ k + onShellEnergy m₂ k)) := by
+  rw [twoBodyBoundMomentum_def, onShellMomentum_add_onShellMomentum_neg, sub_eq_add_neg,
+    timeComponent_add, timeComponent_neg, timeComponent_ofTimeAndSpatial_eq, timeComponent,
+    apply_smul, ofTimeAndSpatial_apply_inl]
+  rcases eq_or_ne (onShellEnergy m₁ k + onShellEnergy m₂ k) 0 with hW | hW
+  · simp [hW]
+  · field_simp
+    ring
 
-/-- For a unit vector `n`, the vector `(1, -n)` is light-like. -/
-private theorem minkowskiProduct_ofTimeAndSpatial_one_neg_self {n : EuclideanSpace ℝ (Fin d)}
-    (hn : ‖n‖ = 1) :
-    ⟪(ofTimeAndSpatial 1 (-n) : Lorentz.Vector d), ofTimeAndSpatial 1 (-n)⟫ₘ = 0 := by
-  rw [minkowskiProduct_ofTimeAndSpatial_eq, real_inner_self_eq_norm_sq, norm_neg, hn]
-  norm_num
+/-- The spatial momentum of the bound state is `(W² - M²) / (2 W)` times `n`, with
+`W = E₁ + E₂`. -/
+@[simp]
+theorem spatialPart_twoBodyBoundMomentum (M m₁ m₂ : ℝ) (n k : EuclideanSpace ℝ (Fin d)) :
+    (twoBodyBoundMomentum M m₁ m₂ n k).spatialPart =
+      (((onShellEnergy m₁ k + onShellEnergy m₂ k) ^ 2 - M ^ 2) /
+        (2 * (onShellEnergy m₁ k + onShellEnergy m₂ k))) • n := by
+  rw [twoBodyBoundMomentum_def, onShellMomentum_add_onShellMomentum_neg, spatialPart_sub,
+    spatialPart_smul, spatialPart_ofTimeAndSpatial_eq, spatialPart_ofTimeAndSpatial_eq,
+    _root_.smul_neg, zero_sub, neg_neg]
+
+/-- The bound state has no momentum transverse to `n`, like the on-shell pair in its
+centre-of-momentum frame. -/
+theorem inner_spatialPart_twoBodyBoundMomentum_eq_zero (M m₁ m₂ : ℝ)
+    {n e : EuclideanSpace ℝ (Fin d)} (he : ⟪e, n⟫_ℝ = 0) (k : EuclideanSpace ℝ (Fin d)) :
+    ⟪e, (twoBodyBoundMomentum M m₁ m₂ n k).spatialPart⟫_ℝ = 0 := by
+  rw [spatialPart_twoBodyBoundMomentum, real_inner_smul_right, he, mul_zero]
 
 /-- The bound state has the light-cone momentum `E₁ + E₂` of the on-shell pair. -/
 theorem minkowskiProduct_twoBodyBoundMomentum_ofTimeAndSpatial_one_neg (M m₁ m₂ : ℝ)
@@ -87,7 +109,8 @@ theorem minkowskiProduct_twoBodyBoundMomentum_ofTimeAndSpatial_one_neg (M m₁ m
     ⟪twoBodyBoundMomentum M m₁ m₂ n k, ofTimeAndSpatial 1 (-n)⟫ₘ =
       onShellEnergy m₁ k + onShellEnergy m₂ k := by
   rw [twoBodyBoundMomentum_def, onShellMomentum_add_onShellMomentum_neg, map_sub, sub_apply,
-    map_smul, smul_apply, minkowskiProduct_ofTimeAndSpatial_one_neg_self hn,
+    map_smul, smul_apply,
+    minkowskiProduct_ofTimeAndSpatial_one_self_eq_zero ((norm_neg n).trans hn),
     minkowskiProduct_ofTimeAndSpatial_eq]
   simp
 
@@ -136,6 +159,13 @@ private theorem twoBodyOffShellMassSq_eq_sub_add (M m₁ m₂ : ℝ) (n k : Eucl
   rw [div_mul_eq_div_div]
   ring
 
+/-- Reversing both the light-cone direction and the relative momentum leaves the invariant mass of
+the struck body unchanged. -/
+@[simp]
+theorem twoBodyOffShellMassSq_neg_neg (M m₁ m₂ : ℝ) (n k : EuclideanSpace ℝ (Fin d)) :
+    twoBodyOffShellMassSq M m₁ m₂ (-n) (-k) = twoBodyOffShellMassSq M m₁ m₂ n k := by
+  simp [twoBodyOffShellMassSq_eq_sub_add]
+
 /-- The struck body is off its mass shell by its light-cone fraction times the difference between
 the squared invariant masses of the on-shell pair and of the bound state:
 `p² = m₁² - x₁ ((E₁ + E₂)² - M²)`. -/
@@ -147,25 +177,25 @@ theorem twoBodyOffShellMassSq_eq_sub (M m₁ m₂ : ℝ) {n : EuclideanSpace ℝ
   ring
 
 /-- **A bound body is off its mass shell.** For a bound state with mass below the threshold
-`m₁ + m₂` of two massive bodies, the invariant mass of the struck body lies strictly below its
-mass, for every relative momentum. -/
-theorem twoBodyOffShellMassSq_lt_sq {M m₁ m₂ : ℝ} (h₁ : m₁ ≠ 0) (h₂ : m₂ ≠ 0)
-    (hM : |M| < |m₁| + |m₂|) {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1)
-    (k : EuclideanSpace ℝ (Fin d)) : twoBodyOffShellMassSq M m₁ m₂ n k < m₁ ^ 2 := by
+`m₁ + m₂`, the invariant mass of a massive struck body lies strictly below its mass, for every
+relative momentum. The spectator may be massless. -/
+theorem twoBodyOffShellMassSq_lt_sq {M m₁ m₂ : ℝ} (h₁ : m₁ ≠ 0) (hM : |M| < |m₁| + |m₂|)
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) (k : EuclideanSpace ℝ (Fin d)) :
+    twoBodyOffShellMassSq M m₁ m₂ n k < m₁ ^ 2 := by
   rw [twoBodyOffShellMassSq_eq_sub M m₁ m₂ hn]
   have hW := hM.trans_le
     (add_le_add (abs_mass_le_onShellEnergy m₁ k) (abs_mass_le_onShellEnergy m₂ k))
-  exact sub_lt_self _ (mul_pos (twoBodyLightConeFraction_mem_Ioo h₁ h₂ hn.le k).1
+  exact sub_lt_self _ (mul_pos (twoBodyLightConeFraction_pos h₁ m₂ hn.le k)
     (sub_pos.2 (sq_lt_sq.2 (hW.trans_le (le_abs_self _)))))
 
-/-- The struck body is on its mass shell exactly where the on-shell pair has the mass of the
+/-- A massive struck body is on its mass shell exactly where the on-shell pair has the mass of the
 bound state. -/
-theorem twoBodyOffShellMassSq_eq_sq_iff {M m₁ m₂ : ℝ} (h₁ : m₁ ≠ 0) (h₂ : m₂ ≠ 0)
+theorem twoBodyOffShellMassSq_eq_sq_iff {M m₁ m₂ : ℝ} (h₁ : m₁ ≠ 0)
     {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) (k : EuclideanSpace ℝ (Fin d)) :
     twoBodyOffShellMassSq M m₁ m₂ n k = m₁ ^ 2 ↔
       onShellEnergy m₁ k + onShellEnergy m₂ k = |M| := by
   rw [twoBodyOffShellMassSq_eq_sub M m₁ m₂ hn, sub_eq_self, mul_eq_zero,
-    or_iff_right (twoBodyLightConeFraction_mem_Ioo h₁ h₂ hn.le k).1.ne', sub_eq_zero,
+    or_iff_right (twoBodyLightConeFraction_pos h₁ m₂ hn.le k).ne', sub_eq_zero,
     ← sq_abs M, sq_eq_sq₀ (onShellEnergy_add_onShellEnergy_pos h₁ m₂ k).le (abs_nonneg M)]
 
 /-- The invariant mass of the struck body is a measurable function of the relative momentum. -/
@@ -215,9 +245,29 @@ theorem twoBodyOffShellDistribution_smul_right (c : ℝ≥0∞) :
   rw [twoBodyOffShellDistribution_def, twoBodyOffShellDistribution_def,
     Measure.map_smul _ (by fun_prop)]
 
+/-- The joint distribution has the total mass of the distribution of the relative momentum. -/
+@[simp]
+theorem twoBodyOffShellDistribution_univ :
+    twoBodyOffShellDistribution M m₁ m₂ n ρ Set.univ = ρ Set.univ := by
+  rw [← Measure.fst_univ, fst_twoBodyOffShellDistribution, twoBodyLightConeDistribution_univ]
+
 instance [IsFiniteMeasure ρ] : IsFiniteMeasure (twoBodyOffShellDistribution M m₁ m₂ n ρ) := by
   rw [twoBodyOffShellDistribution_def]
   infer_instance
+
+instance [IsProbabilityMeasure ρ] :
+    IsProbabilityMeasure (twoBodyOffShellDistribution M m₁ m₂ n ρ) :=
+  ⟨by rw [twoBodyOffShellDistribution_univ, measure_univ]⟩
+
+/-- When the distribution of the relative momentum is invariant under `k ↦ -k`, the joint
+distribution does not depend on the sign of the light-cone direction. -/
+@[simp]
+theorem twoBodyOffShellDistribution_neg_left [ρ.IsNegInvariant] :
+    twoBodyOffShellDistribution M m₁ m₂ (-n) ρ = twoBodyOffShellDistribution M m₁ m₂ n ρ := by
+  rw [twoBodyOffShellDistribution_def]
+  conv_lhs => rw [← (Measure.measurePreserving_neg ρ).map_eq]
+  rw [Measure.map_map (by fun_prop) measurable_neg, twoBodyOffShellDistribution_def]
+  simp only [Function.comp_def, twoBodyLightConeFraction_neg_neg, twoBodyOffShellMassSq_neg_neg]
 
 variable {M m₁ m₂ n}
 
@@ -229,7 +279,7 @@ theorem ae_twoBodyOffShellDistribution_mem (h₁ : m₁ ≠ 0) (h₂ : m₂ ≠ 
   rw [twoBodyOffShellDistribution_def,
     ae_map_iff (p := (· ∈ Set.Ioo (0 : ℝ) 2 ×ˢ Set.Iio (m₁ ^ 2))) (by fun_prop)
       (measurableSet_Ioo.prod measurableSet_Iio)]
-  refine .of_forall fun k ↦ ⟨?_, twoBodyOffShellMassSq_lt_sq h₁ h₂ hM hn k⟩
+  refine .of_forall fun k ↦ ⟨?_, twoBodyOffShellMassSq_lt_sq h₁ hM hn k⟩
   have h := twoBodyLightConeFraction_mem_Ioo h₁ h₂ hn.le k
   exact ⟨by linarith [h.1], by linarith [h.2]⟩
 

@@ -138,19 +138,28 @@ theorem twoBodyLightConeFraction_add_twoBodyLightConeFraction_neg_right (m₁ m�
     onShellEnergy_neg_right, inner_neg_right]
   ring
 
+/-- For a massive body the magnitude `|n · k|` of the momentum along `n`, with `|n| ≤ 1`, lies
+strictly below the energy. -/
+private theorem abs_inner_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) {n : EuclideanSpace ℝ (Fin d)}
+    (hn : ‖n‖ ≤ 1) (k : EuclideanSpace ℝ (Fin d)) : |⟪n, k⟫_ℝ| < onShellEnergy m k :=
+  ((abs_real_inner_le_norm n k).trans (mul_le_of_le_one_left (norm_nonneg k) hn)).trans_lt
+    (norm_lt_onShellEnergy hm k)
+
+/-- A massive body carries a strictly positive fraction, whatever the mass of the other body. -/
+theorem twoBodyLightConeFraction_pos {m₁ : ℝ} (h₁ : m₁ ≠ 0) (m₂ : ℝ)
+    {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ ≤ 1) (k : EuclideanSpace ℝ (Fin d)) :
+    0 < twoBodyLightConeFraction m₁ m₂ n k := by
+  rw [twoBodyLightConeFraction_eq_div]
+  exact div_pos (by linarith [(abs_lt.1 (abs_inner_lt_onShellEnergy h₁ hn k)).1])
+    (onShellEnergy_add_onShellEnergy_pos h₁ m₂ k)
+
 /-- Each of two massive bodies carries a fraction strictly between zero and one. -/
 theorem twoBodyLightConeFraction_mem_Ioo {m₁ m₂ : ℝ} (h₁ : m₁ ≠ 0) (h₂ : m₂ ≠ 0)
     {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ ≤ 1) (k : EuclideanSpace ℝ (Fin d)) :
     twoBodyLightConeFraction m₁ m₂ n k ∈ Set.Ioo (0 : ℝ) 1 := by
-  -- `|n · k| ≤ |k| < Eᵢ(k)` for a massive body.
-  have hlt {m : ℝ} (hm : m ≠ 0) : |⟪n, k⟫_ℝ| < onShellEnergy m k := by
-    refine (abs_real_inner_le_norm n k).trans_lt ?_
-    exact (mul_le_of_le_one_left (norm_nonneg k) hn).trans_lt (norm_lt_onShellEnergy hm k)
-  have h1 := abs_lt.1 (hlt h₁)
-  have h2 := abs_lt.1 (hlt h₂)
-  have hE := onShellEnergy_add_onShellEnergy_pos h₁ m₂ k
-  rw [twoBodyLightConeFraction_eq_div]
-  exact ⟨div_pos (by linarith) hE, (div_lt_one hE).2 (by linarith)⟩
+  refine ⟨twoBodyLightConeFraction_pos h₁ m₂ hn k, ?_⟩
+  rw [twoBodyLightConeFraction_eq_div, div_lt_one (onShellEnergy_add_onShellEnergy_pos h₁ m₂ k)]
+  linarith [(abs_lt.1 (abs_inner_lt_onShellEnergy h₂ hn k)).2]
 
 /-- The fraction is bounded uniformly in the relative momentum, for any masses. -/
 theorem abs_twoBodyLightConeFraction_le (m₁ m₂ : ℝ) (n k : EuclideanSpace ℝ (Fin d)) :

@@ -189,6 +189,14 @@ theorem spatialPart_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     (onShellMomentum m p).spatialPart = p := by
   rw [onShellMomentum_def, Lorentz.Vector.spatialPart_ofTimeAndSpatial_eq]
 
+/-- Two on-shell particles of opposite spatial momenta are together at rest, with energy
+`E₁ + E₂`. -/
+theorem onShellMomentum_add_onShellMomentum_neg (m₁ m₂ : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    onShellMomentum m₁ p + onShellMomentum m₂ (-p) =
+      Lorentz.Vector.ofTimeAndSpatial (onShellEnergy m₁ p + onShellEnergy m₂ p) 0 := by
+  rw [onShellMomentum_def, onShellMomentum_def, ← Lorentz.Vector.ofTimeAndSpatial_add,
+    add_neg_cancel, onShellEnergy_neg_right]
+
 /-- The light-front components of the on-shell four-momentum in three spatial dimensions. -/
 theorem onShellMomentum_eq_ofLightFront (m : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
     onShellMomentum m p = LightFront.ofLightFront ((onShellEnergy m p + p 2) / √2)
