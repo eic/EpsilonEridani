@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
+public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The dimension of a block of endomorphisms
@@ -18,10 +20,13 @@ is the space of the endomorphisms that factor through `P` with values in the ran
 composites of `P` with a linear map from the range of `P` to the range of `Q`. Its dimension is
 therefore the product of the ranks of `P` and `Q`, by `Module.finrank_linearMap`.
 
+The matrix form gives the dimension of a sandwich map in terms of matrix ranks.
+
 ## Main results
 
 * `LinearMap.finrank_range_mulLeftRight`: for any `P` and `Q`,
   `finrank (range (Γ ↦ Q Γ P)) = finrank (range P) * finrank (range Q)`.
+* `EpsilonEridani.finrank_range_mulLeftRight_matrix`: the same dimension in terms of matrix ranks.
 -/
 
 public section
@@ -68,3 +73,26 @@ theorem finrank_range_mulLeftRight :
   rw [← hrange, finrank_range_of_inj hinj, finrank_linearMap]
 
 end LinearMap
+
+namespace EpsilonEridani
+
+open Matrix Module
+
+/-- Over a field, the dimension of the space of matrices of the form `Q A P` is the
+product of the ranks of `P` and `Q`. -/
+theorem finrank_range_mulLeftRight_matrix {K n : Type*} [Field K] [Fintype n]
+    {P Q : Matrix n n K} :
+    finrank K (LinearMap.range (LinearMap.mulLeftRight K (Q, P))) = P.rank * Q.rank := by
+  classical
+  let e : Matrix n n K ≃ₗ[K] ((n → K) →ₗ[K] (n → K)) := Matrix.toLin'
+  let f := LinearMap.mulLeftRight K (Q, P)
+  let g := LinearMap.mulLeftRight K (Q.mulVecLin, P.mulVecLin)
+  have he (A : Matrix n n K) : e A = A.mulVecLin := Matrix.toLin'_apply' A
+  have h : g.comp e.toLinearMap = e.toLinearMap.comp f := by
+    ext1 A
+    simp [f, g, he, LinearMap.mulLeftRight_apply, mulVecLin_mul, Module.End.mul_eq_comp]
+  rw [← LinearMap.finrank_range_eq_of_comp_eq f e e.surjective h,
+    LinearMap.finrank_range_mulLeftRight]
+  rw [finrank_range_mulVecLin, finrank_range_mulVecLin]
+
+end EpsilonEridani

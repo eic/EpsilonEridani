@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.Order.Basic
 public import Mathlib.Data.Set.Defs
 public import Mathlib.Order.Interval.Set.Defs
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Helicities
 
 /-!
 # Helicity changes of a target of spin `J`
@@ -54,49 +55,28 @@ helicity change.  Hence a gluon transversity operator — which flips a gluon's 
 two units — can contribute to a forward matrix element only if `2 ∈ helicityChanges twoJ`.
 -/
 
+/-- The doubled helicities `m = 2Λ` of a particle of spin `J`, with `twoJ = 2 * J`, as a type: the
+elements of `EpsilonEridani.QuantumMechanics.helicities twoJ`. -/
+abbrev HelicitySublevel (twoJ : ℕ) : Type :=
+  {m : ℤ // m ∈ QuantumMechanics.helicities twoJ}
+
 /-- The set of helicity changes `d : ℤ`, measured in ordinary units, that can occur in
 a forward matrix element between two states of a target with spin `J` (represented as
 `twoJ : ℕ`, so that `twoJ = 2 * J`).
 
-The conditions are: `m` and `m'` are doubled magnetic quantum numbers with
-`|m| ≤ twoJ`, `|m'| ≤ twoJ`, and the parity conditions `m ≡ twoJ (mod 2)` and
-`m' ≡ twoJ (mod 2)`.  The helicity change is `d = (m - m') / 2` in ordinary units,
-which is why the defining equation is `2 * d = m - m'`. -/
+The two states have doubled magnetic quantum numbers `m, m' : HelicitySublevel twoJ`.  The
+helicity change is `d = (m - m') / 2` in ordinary units, which is why the defining equation is
+`2 * d = m - m'`. -/
 def helicityChanges (twoJ : ℕ) : Set ℤ :=
-  {d | ∃ (m m' : ℤ),
-    m.natAbs ≤ twoJ ∧ m'.natAbs ≤ twoJ ∧
-    (m - (twoJ : ℤ)) % 2 = 0 ∧ (m' - (twoJ : ℤ)) % 2 = 0 ∧
-    2 * d = m - m'}
-
-/-- Membership in `helicityChanges twoJ`, restated through the defining witnesses: `d` is a
-helicity change of a target of spin `J` (with `twoJ = 2 * J`) exactly when there are doubled
-magnetic sublevels `m` and `m'` with `|m| ≤ twoJ`, `|m'| ≤ twoJ`, both of the parity of
-`twoJ`, and `2 * d = m - m'`.  The body of `helicityChanges` is not exposed, so this is the
-exported form of its defining existential. -/
-theorem mem_helicityChanges_iff_exists {twoJ : ℕ} {d : ℤ} :
-    d ∈ helicityChanges twoJ ↔ ∃ m m' : ℤ,
-      m.natAbs ≤ twoJ ∧ m'.natAbs ≤ twoJ ∧
-      (m - (twoJ : ℤ)) % 2 = 0 ∧ (m' - (twoJ : ℤ)) % 2 = 0 ∧
-      2 * d = m - m' :=
-  Iff.rfl
-
-/-- The doubled helicities `m = 2Λ` of a particle of spin `J`, with `twoJ = 2 * J`: the integers
-with `|m| ≤ twoJ` and the parity of `twoJ`, the sublevel conditions in the body of
-`helicityChanges`. -/
-abbrev HelicitySublevel (twoJ : ℕ) : Type :=
-  {m : ℤ // m.natAbs ≤ twoJ ∧ (m - (twoJ : ℤ)) % 2 = 0}
+  {d | ∃ m m' : HelicitySublevel twoJ, 2 * d = m - m'}
 
 /-- Membership in `helicityChanges twoJ` through sublevels: `d` is a helicity change of a target
 of spin `J` (with `twoJ = 2 * J`) exactly when it is half the difference of two doubled
-sublevels `m, m' : HelicitySublevel twoJ`. -/
+sublevels `m, m' : HelicitySublevel twoJ`.  The body of `helicityChanges` is not exposed, so this
+is the exported form of its defining existential. -/
 theorem mem_helicityChanges_iff_exists_sublevel {twoJ : ℕ} {d : ℤ} :
-    d ∈ helicityChanges twoJ ↔ ∃ m m' : HelicitySublevel twoJ, 2 * d = m - m' := by
-  rw [mem_helicityChanges_iff_exists]
-  constructor
-  · rintro ⟨m, m', hm, hm', hm2, hm2', hd⟩
-    exact ⟨⟨m, hm, hm2⟩, ⟨m', hm', hm2'⟩, hd⟩
-  · rintro ⟨⟨m, hm, hm2⟩, ⟨m', hm', hm2'⟩, hd⟩
-    exact ⟨m, m', hm, hm', hm2, hm2', hd⟩
+    d ∈ helicityChanges twoJ ↔ ∃ m m' : HelicitySublevel twoJ, 2 * d = m - m' :=
+  Iff.rfl
 
 /-- The helicity change between two sublevels of a target of spin `J` (with `twoJ = 2 * J`)
 is available exactly when its magnitude does not exceed `twoJ`, twice the spin of the
@@ -104,19 +84,20 @@ target; the extreme sublevels `m = twoJ` and `m' = -twoJ` give the maximal chang
 `d = twoJ`. -/
 @[simp] theorem mem_helicityChanges_iff {twoJ : ℕ} {d : ℤ} :
     d ∈ helicityChanges twoJ ↔ d.natAbs ≤ twoJ := by
+  simp only [mem_helicityChanges_iff_exists_sublevel, Subtype.exists,
+    QuantumMechanics.mem_helicities, Int.abs_eq_natAbs, Int.even_iff, exists_prop]
   constructor
   · -- The magnitude of the difference is at most the sum of the magnitudes:
     -- `|2 * d| = |m - m'| ≤ 2 * twoJ`.
-    rw [mem_helicityChanges_iff_exists]
-    rintro ⟨m, m', hm, hm', -, -, hd⟩
+    rintro ⟨m, ⟨hm, -⟩, m', ⟨hm', -⟩, hd⟩
     omega
   · -- Realize `d` as the change from the extreme sublevel `m = twoJ` down to
     -- `m' = twoJ - 2 * d` (for `0 ≤ d`), or the mirror image; the second sublevel stays
     -- in range because `|d| ≤ twoJ`, and both carry the parity of `twoJ`.
     intro hd
     by_cases hd0 : 0 ≤ d
-    · refine ⟨(twoJ : ℤ), (twoJ : ℤ) - 2 * d, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
-    · refine ⟨(twoJ : ℤ) + 2 * d, (twoJ : ℤ), ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+    · exact ⟨twoJ, by omega, twoJ - 2 * d, by omega, by omega⟩
+    · exact ⟨twoJ + 2 * d, by omega, twoJ, by omega, by omega⟩
 
 /-- The helicity changes available to a target of spin `J` (with `twoJ = 2 * J`) form the
 closed integer interval from `-twoJ` to `twoJ`. -/

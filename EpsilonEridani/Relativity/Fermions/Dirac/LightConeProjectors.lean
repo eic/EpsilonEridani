@@ -58,6 +58,8 @@ from eliminating the bad components through the constraint equation.
 
 ## Main statements
 
+* `Fermion.Dirac.toMatrix_gammaMatrix_ofLightFront`: the chiral matrix of `γ · z` in terms of the
+  light-front components of `z`.
 * `LightConeBasis.goodProjector_add_badProjector`, `LightConeBasis.goodProjector_mul_self`,
   `LightConeBasis.goodProjector_mul_badProjector_eq_zero`: `P₊`, `P₋` are complementary
   orthogonal idempotents.
@@ -1121,6 +1123,25 @@ end LightConeBasis
 end LinearMap.BilinForm
 
 namespace Fermion.Dirac
+
+open EpsilonEridani.LightFront in
+/-- The chiral matrix of `γ · z` for the vector `z` with `z⁺ = a`, `z⁻ = b` and transverse part
+`t`. -/
+theorem toMatrix_gammaMatrix_ofLightFront (a b : ℝ) (t : EuclideanSpace ℝ (Fin 2)) :
+    LinearMap.toMatrix chiralBasis chiralBasis (gammaMatrix (ofLightFront a b t)) =
+      !![0, 0, ((√2 * b : ℝ) : ℂ), -(t 0 - t 1 * Complex.I);
+        0, 0, -(t 0 + t 1 * Complex.I), ((√2 * a : ℝ) : ℂ);
+        ((√2 * a : ℝ) : ℂ), t 0 - t 1 * Complex.I, 0, 0;
+        t 0 + t 1 * Complex.I, ((√2 * b : ℝ) : ℂ), 0, 0] := by
+  have hs (c : ℝ) : √2 * c = c / √2 + c / √2 := by
+    field_simp
+    rw [Real.sq_sqrt zero_le_two]
+    ring
+  rw [gammaMatrix_eq_sum, hs, hs]
+  simp only [Fintype.sum_sum_type, Fin.sum_univ_three, Finset.univ_unique, Fin.default_eq_zero,
+    Finset.sum_singleton, map_add, ← Complex.coe_smul, map_smul, gamma_toMatrix]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> ring
 
 open LinearMap.BilinForm Module LinearMap
 open Lorentz.Vector (minkowskiProduct)

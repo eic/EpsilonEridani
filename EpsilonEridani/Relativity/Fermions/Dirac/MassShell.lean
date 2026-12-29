@@ -6,6 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Relativity.Fermions.Dirac.Slash
+import EpsilonEridani.Mathematics.LinearAlgebra.FreeModule.Finite.MatrixExtensions
+import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 
 /-!
 # Dirac bilinears on the mass shell
@@ -258,6 +260,13 @@ theorem diracMassShellSandwich_apply {C : Type*} [AddCommMonoid C] [Module ℂ C
     diracMassShellSandwich p p' m V c =
       diracMassShellNumerator p' m * V c * diracMassShellNumerator p m := (rfl)
 
+/-- Conjugating a Dirac numerator by chirality negates the numerator with the opposite mass. -/
+theorem gamma5_mul_diracMassShellNumerator_mul_gamma5 (p : Vector 3) (m : ℝ) :
+    γ5 * (diracMassShellNumerator p m * γ5) = -diracMassShellNumerator p (-m) := by
+  rw [← mul_assoc]
+  simp [diracMassShellNumerator_def, gamma5_mul_diracSlash, mul_add, add_mul, mul_assoc,
+    add_comm]
+
 /-- An injective sandwiched vertex family has unique coefficients on the physical spinor spaces. -/
 theorem diracMassShellSandwich_coeff_eq {C : Type*} [AddCommMonoid C] [Module ℂ C]
     {p p' : Vector 3} {m : ℝ} (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
@@ -316,6 +325,39 @@ theorem trace_mul_diracMassShellNumerator_mul_mul_diracMassShellNumerator
 theorem trace_diracMassShellNumerator (p : Vector 3) (m : ℝ) :
     trace (diracMassShellNumerator p m) = 4 * (m : ℂ) := by
   simp [diracMassShellNumerator_def, trace_diracSlash, mul_comm]
+
+open Fermion.Dirac in
+/-- The Dirac numerator of a nonzero on-shell momentum has a two-dimensional image,
+including at zero mass. -/
+theorem rank_diracMassShellNumerator {p : Vector 3} {m : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (h0 : p ≠ 0) : (diracMassShellNumerator p m).rank = 2 := by
+  have hshell : ⟪p, p⟫ₘ = (-m) ^ 2 := by simpa only [neg_sq] using hp
+  let D : Module.End ℂ Fermion.Dirac := gammaMatrix p + (m : ℂ) • 1
+  have hD : gammaMatrix p - (-m) • 1 = D := by
+    apply LinearMap.ext
+    intro ψ
+    simp only [D, LinearMap.add_apply, LinearMap.smul_apply,
+      one_apply_eq_self, Complex.coe_smul, _root_.neg_smul, sub_neg_eq_add]
+  have hker : Module.finrank ℂ (LinearMap.ker D) = 2 := by
+    rw [← hD]
+    exact finrank_ker_gammaMatrix_sub_smul_one_eq_two hshell h0
+  have hdim := D.finrank_range_add_finrank_ker
+  rw [hker, finrank_eq_four] at hdim
+  have hmat : diracMassShellNumerator p m = endEquivMatrix D := by
+    simp only [D, diracMassShellNumerator_def, Fermion.Dirac.Slash.slash, map_add, map_smul,
+      map_one]
+  rw [hmat, rank_endEquivMatrix]
+  omega
+
+/-- For nonzero incoming and outgoing on-shell momenta, the space of all sandwiched vertex matrices
+has dimension four. -/
+theorem finrank_range_mulLeftRight_diracMassShellNumerator {p p' : Vector 3} {m m' : ℝ}
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m' ^ 2)
+    (h0 : p ≠ 0) (h0' : p' ≠ 0) :
+    Module.finrank ℂ (LinearMap.range (LinearMap.mulLeftRight ℂ
+      (diracMassShellNumerator p' m', diracMassShellNumerator p m))) = 4 := by
+  rw [finrank_range_mulLeftRight_matrix, rank_diracMassShellNumerator hp h0,
+    rank_diracMassShellNumerator hp' h0']
 
 /-- The trace of the product of two Dirac numerators,
 `tr((/p' + m')(/p + m)) = 4 (p'·p + m'm)`. -/

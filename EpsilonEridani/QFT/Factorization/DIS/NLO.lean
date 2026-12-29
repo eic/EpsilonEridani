@@ -5,6 +5,8 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Particles.Parton.Species
+public import EpsilonEridani.QFT.Factorization.DIS.Coefficient
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.LeadingOrder
 import EpsilonEridani.Mathematics.Calculus.IntegralRpow
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
@@ -31,7 +33,8 @@ public section
 
 namespace EpsilonEridani.QFT.Factorization.DIS
 
-open Evolution MeasureTheory QCD Real Set intervalIntegral
+open EpsilonEridani.QFT.Factorization.Convolution
+open Evolution MeasureTheory Particles.Parton Particles.Parton.PDF QCD Real Set intervalIntegral
 
 variable (c : ColorFactors)
 
@@ -61,6 +64,31 @@ theorem pairing_msbarF2Gluon (t : ℝ) (φ : ℝ → ℝ) :
     (msbarF2Gluon c t).pairing φ =
       ∫ z in (0 : ℝ)..1, (msbarF2Gluon c t).regular z * φ z := by
   simp [KernelForm.pairing_def]
+
+/-- On `x ∈ (0, 1]`, the MS-bar gluon coefficient convolves with a density by integrating
+its regular part against the Mellin weight `f (x / z) / z` from `x` to `1`. -/
+theorem convolve_pairing_msbarF2Gluon (t : ℝ) (f : ℝ → ℝ) {x : ℝ} (hx : x ∈ Ioc 0 1) :
+    CoefficientFunctional.convolve (msbarF2Gluon c t).pairing f x =
+      ∫ z in x..1, (msbarF2Gluon c t).regular z * (f (x / z) / z) := by
+  simp only [KernelForm.convolve_pairing_of_mem _ _ hx, msbarF2Gluon_plusCoeff,
+    msbarF2Gluon_deltaCoeff, zero_mul, add_zero, mellinConv_apply_of_mem _ _ hx,
+    integral_of_le hx.2, integral_Icc_eq_integral_Ioc, mul_div_assoc]
+
+/-- On `x ∈ (0, 1]`, the coefficient sum with the charge-weighted one-loop MS-bar gluon
+coefficient splits into the quark and antiquark convolutions and the gluon integral.
+The densities are evaluated at `muF2 = μ_F²`, with `t = log (μ_F² / Q²)` for hard scale `Q²`. -/
+theorem loCoefficientStructureFunction_eq_sum_add_integral_msbarF2Gluon
+    {Flavor : Type} [Fintype Flavor] (f : Pdf (Species Flavor)) (e : Flavor → ℝ)
+    (t : ℝ) (C : Species Flavor → ℝ → CoefficientFunctional) {x muF2 : ℝ}
+    (hx : x ∈ Ioc 0 1)
+    (hG : C .gluon muF2 = (2 * ∑ i, e i ^ 2) • (msbarF2Gluon c t).pairing) :
+    loCoefficientStructureFunction (fun i _ q => C i q) f x muF2 =
+      (∑ i, (C (.quark i) muF2).convolve (fun w => f (.quark i) w muF2) x) +
+      (∑ i, (C (.antiquark i) muF2).convolve (fun w => f (.antiquark i) w muF2) x) +
+      (2 * ∑ i, e i ^ 2) *
+        ∫ z in x..1, (msbarF2Gluon c t).regular z * (f .gluon (x / z) muF2 / z) := by
+  simp only [loCoefficientStructureFunction_of_mem _ _ hx, Species.sum_univ, hG,
+    CoefficientFunctional.convolve_smul, convolve_pairing_msbarF2Gluon c t _ hx]
 
 private theorem intervalIntegrable_pqg_regular_mul_log_sub_log :
     IntervalIntegrable (fun z => (pqg c).regular z * (log (1 - z) - log z)) volume 0 1 :=

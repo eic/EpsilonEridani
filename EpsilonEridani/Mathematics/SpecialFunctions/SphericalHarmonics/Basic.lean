@@ -258,6 +258,15 @@ theorem orthonormal_sphericalHarmonicLp : Orthonormal ℝ (sphericalHarmonicLp �
   -- into `sphericalHarmonicLp μ ⟨i.1, i.2⟩`.
   simpa [Submodule.coe_subtypeₗᵢ] using h
 
+/-- Each normalized spherical harmonic is nonzero as a continuous function. -/
+@[simp]
+theorem sphericalHarmonic_ne_zero (i : Σ l : ℕ, Fin (2 * l + 1)) :
+    sphericalHarmonic μ i ≠ 0 := by
+  intro h
+  apply (orthonormal_sphericalHarmonicLp μ).ne_zero i
+  rw [← toLp_sphericalHarmonic, h]
+  simp
+
 /-- The `L²` class `sphericalHarmonicLp μ i` agrees almost everywhere with the continuous spherical
 harmonic `sphericalHarmonic μ i`. -/
 theorem coeFn_sphericalHarmonicLp (i : Σ l : ℕ, Fin (2 * l + 1)) :
@@ -280,12 +289,9 @@ theorem exists_ne_zero_sphericalHarmonic_zero_eq_const :
     simp
   refine ⟨p.coeff 0, ?_, hval⟩
   intro hz
-  have hzero : sphericalHarmonicLp μ ⟨0, 0⟩ = 0 := by
-    apply Lp.ext
-    filter_upwards [coeFn_sphericalHarmonicLp μ ⟨0, 0⟩, Lp.coeFn_zero ℝ 2 μ.toSphere] with ω hω h0
-    simpa [hω, hval, hz] using h0.symm
-  have hnorm := (orthonormal_sphericalHarmonicLp μ).norm_eq_one ⟨0, 0⟩
-  simp [hzero] at hnorm
+  apply sphericalHarmonic_ne_zero μ ⟨0, 0⟩
+  ext ω
+  simpa only [hz, zero_apply] using hval ω
 
 /-- **Orthonormality of the spherical harmonics with respect to the sphere measure**: the
 continuous spherical harmonics satisfy `∫ Y_i Y_j dμ.toSphere = δ_ij`. -/

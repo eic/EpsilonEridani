@@ -6,8 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Nuclear.Medium.Geometry.PathLength.HardSphere
-public import EpsilonEridani.Particles.Nuclei.Density.Basic
+public import EpsilonEridani.Particles.Nuclei.Density.Thickness
 public import EpsilonEridani.Particles.Nuclei.Radius
+import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -18,6 +19,12 @@ at a point is proportional to the local nucleon number density. The production-p
 `productionPointMeasure` therefore has density `ρ_A / A` with respect to volume, using the
 existing `Nucleus.DensityProfile`. For a hard sphere it is precisely the uniform probability
 measure on the ball, independently of the mass number at fixed radius.
+
+The same law is that of the position of one nucleon in the nucleus. Its marginal in the plane
+transverse to the third axis has density `T_A / A`, with `T_A` the nuclear thickness function
+(`map_snd_slice_productionPointMeasure`), so the average over the nucleon position of an amplitude
+that depends only on the transverse position is an integral against `T_A / A`
+(`integral_comp_snd_slice_productionPointMeasure`).
 
 The path-length moments for a family of hard spheres with `R_A = r₀ A^(1/3)` consequently scale
 as `A^(n/3)` at order `n`. In particular the first two moments are `(3 r₀ / 4) A^(1/3)` and
@@ -114,6 +121,42 @@ theorem integral_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile
     TauCeti.MeasureTheory.integral_withDensity_ofReal
       (integrable_productionPointDensity ρ).aemeasurable
       (ae_of_all _ (productionPointDensity_nonneg ρ)) f
+
+/-- The transverse position of a production point is distributed as `T_A(b) / A`: the marginal of
+the production-point law in the plane transverse to the third axis has the thickness function
+divided by the mass number as its density. -/
+theorem map_snd_slice_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile) :
+    (productionPointMeasure ρ).map (fun x => (Space.slice 2 x).2) =
+      volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber) := by
+  have hproj : Measurable fun x : Space => (Space.slice 2 x).2 := by fun_prop
+  ext s hs
+  rw [← measureReal_eq_measureReal_iff, map_measureReal_apply hproj hs,
+    productionPointMeasure_real_apply ρ (hproj hs).nullMeasurableSet,
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ ρ.thickness_div_massNumber_nonneg) hs.nullMeasurableSet
+      ρ.integrable_thickness_div_massNumber.aemeasurable.restrict, integral_div]
+  congr 1
+  -- Fubini over the lines parallel to the third axis: each lies inside or outside the cylinder
+  -- over `s`, according to whether its transverse position is in `s`.
+  rw [← integral_indicator (hproj hs), ← integral_indicator hs,
+    ← Space.integral_integral_slice_symm (ρ.integrable.indicator (hproj hs)) 2]
+  congr 1 with b
+  by_cases hb : b ∈ s <;> simp [hb, Nucleus.DensityProfile.thickness_def]
+
+/-- An expectation over production points of a function of the transverse position alone is its
+integral over the transverse plane, weighted by the thickness function divided by the mass
+number. -/
+theorem integral_comp_snd_slice_productionPointMeasure {nuc : Nucleus} (ρ : nuc.DensityProfile)
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {f : Space 2 → G}
+    (hf : AEStronglyMeasurable f) :
+    ∫ x, f (Space.slice 2 x).2 ∂productionPointMeasure ρ =
+      ∫ b, (ρ.thickness b / nuc.massNumber) • f b := by
+  have hmap := map_snd_slice_productionPointMeasure ρ
+  rw [← integral_map (φ := fun x : Space => (Space.slice 2 x).2) (by fun_prop)
+    (hmap ▸ hf.mono_ac (withDensity_absolutelyContinuous _ _)), hmap,
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
+      ρ.integrable_thickness_div_massNumber.aemeasurable
+      (ae_of_all _ ρ.thickness_div_massNumber_nonneg)]
 
 /-- For a hard-sphere profile, density-weighted production is uniform in the closed ball. -/
 @[simp]

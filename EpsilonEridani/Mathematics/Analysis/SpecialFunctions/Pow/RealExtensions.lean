@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Elementary bounds on real powers
@@ -26,7 +27,8 @@ plus-prescription integrand.
 On `(0, 1]` the distance of `z ^ p` from `1` is controlled linearly by `1 - z`: for `0 ≤ q`,
 `1 - z ^ q ≤ (1 + q) (1 - z)` (from `z ≤ z ^ q` for `q ≤ 1` and Bernoulli's inequality for
 `1 ≤ q`), and for every real `p`, `|z ^ p - 1| ≤ (1 + |p|) (1 + z ^ p) (1 - z)`. The factor
-`1 + z ^ p` absorbs the growth of `z ^ p` at `z = 0` when `p < 0`. Such bounds control the
+`1 + z ^ p` absorbs the growth of `z ^ p` at `z = 0` when `p < 0`. For a natural exponent the
+constant is the exponent, `|z ^ n - 1| ≤ n (1 - z)`. Such bounds control the
 subtracted integrands `K z (z ^ p - 1)` of plus distributions `[K]₊` near `z = 1`.
 
 ## Main statements
@@ -36,6 +38,8 @@ subtracted integrands `K z (z ^ p - 1)` of plus distributions `[K]₊` near `z =
 * `one_sub_rpow_le_mul_one_sub`: `1 - z ^ q ≤ (1 + q) (1 - z)` for `0 ≤ q` and `z ∈ (0, 1]`.
 * `abs_rpow_sub_one_le_mul_one_sub`: `|z ^ p - 1| ≤ (1 + |p|) ((1 + z ^ p) (1 - z))` for
   `z ∈ (0, 1]` and every real `p`.
+* `abs_pow_sub_one_le_mul_one_sub`, `norm_ofReal_pow_sub_one_le_mul_one_sub`:
+  `|z ^ n - 1| ≤ n (1 - z)` for `z ∈ [0, 1]` and natural `n`, in `ℝ` and in `ℂ`.
 -/
 
 public section
@@ -93,5 +97,18 @@ theorem abs_rpow_sub_one_le_mul_one_sub {p z : ℝ} (hz : z ∈ Set.Ioc (0 : ℝ
     calc z ^ p * (1 - z ^ (-p)) ≤ z ^ p * ((1 + -p) * (1 - z)) :=
           mul_le_mul_of_nonneg_left (one_sub_rpow_le_mul_one_sub (neg_nonneg.2 hp) hz) hzp
       _ ≤ _ := by nlinarith [mul_nonneg h1z (by linarith : (0 : ℝ) ≤ 1 + -p)]
+
+/-- For a natural exponent, `|z ^ n - 1| ≤ n (1 - z)` on `[0, 1]`. -/
+theorem abs_pow_sub_one_le_mul_one_sub {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) (n : ℕ) :
+    |z ^ n - 1| ≤ n * (1 - z) := by
+  have h := TauCeti.norm_pow_sub_pow_le (x := z) (y := 1) (M := 1)
+    (by rwa [Real.norm_of_nonneg h0]) (by simp) n
+  simpa [abs_sub_comm z 1, abs_of_nonneg (sub_nonneg.2 h1)] using h
+
+/-- The bound `abs_pow_sub_one_le_mul_one_sub` for the power taken in `ℂ`. -/
+theorem norm_ofReal_pow_sub_one_le_mul_one_sub {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 1) (n : ℕ) :
+    ‖(z : ℂ) ^ n - 1‖ ≤ n * (1 - z) := by
+  rw [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real]
+  exact abs_pow_sub_one_le_mul_one_sub h0 h1 n
 
 end EpsilonEridani

@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
+public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
 public import EpsilonEridani.Mathematics.Graph.Contract
 import EpsilonEridani.Mathematics.Data.Sym.Sym2
 

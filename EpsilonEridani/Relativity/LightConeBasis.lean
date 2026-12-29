@@ -82,6 +82,8 @@ transverse-momentum-dependent distributions are written.
 
 * `LightConeBasis.minkowskiAxis_plus_apply`, `LightConeBasis.minkowskiAxis_minus_apply`:
   the light-cone components `v± = (v⁰ ± vⁱ)/√2`.
+* `LightConeBasis.minkowskiAxis_two_plus_eq_plusComponent`,
+  `LightConeBasis.minkowskiAxis_two_minus_eq_minusComponent`: the case of the `z`-axis.
 * `LightConeBasis.minkowskiAxis_two_nPlus_eq_ofLightFront`,
   `LightConeBasis.minkowskiAxis_two_nMinus_eq_ofLightFront`: the basis vectors along the `z`-axis
   in light-front components.
@@ -93,6 +95,9 @@ transverse-momentum-dependent distributions are written.
   space, `n₊ · v = v⁻`, `n₋ · v = v⁺` and `u · v = u⁺ v⁻ + u⁻ v⁺ + u_T · v_T`.
 * `EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj`
   splits a bilinear contraction with the inverse metric into longitudinal and transverse terms.
+* `LightConeBasis.transverseProj_eq_neg_sum_minkowskiProduct_smul`,
+  `EpsilonEridani.sum_minkowskiMatrix_smul_transverseProj_eq_neg_sum`: the transverse projector and
+  the transverse contraction in an orthonormal frame of the transverse subspace.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_add_one_eq`: in `d + 1`-dimensional
   Minkowski space the transverse projector of any light-cone basis has rank `d - 1`.
 * `LightConeBasis.finrank_transverse_minkowskiProduct_eq_two`: in four-dimensional Minkowski
@@ -248,6 +253,18 @@ theorem minkowskiAxis_minus_apply (i : Fin d) (v : Vector d) :
     (minkowskiAxis i).minus v = (v.timeComponent - v.spatialPart i) / √2 := by
   rw [minus_apply, ContinuousLinearMap.toBilinForm_apply, minkowskiAxis_nPlus_eq,
     minkowskiProduct_axisVector_left, one_mul]
+
+/-- The linear form `v ↦ v⁺` of the `z`-axis is the light-front plus component. -/
+@[simp]
+theorem minkowskiAxis_two_plus_eq_plusComponent (v : Vector 3) :
+    (minkowskiAxis (2 : Fin 3)).plus v = plusComponent v := by
+  rw [minkowskiAxis_plus_apply, plusComponent_def]
+
+/-- The linear form `v ↦ v⁻` of the `z`-axis is the light-front minus component. -/
+@[simp]
+theorem minkowskiAxis_two_minus_eq_minusComponent (v : Vector 3) :
+    (minkowskiAxis (2 : Fin 3)).minus v = minusComponent v := by
+  rw [minkowskiAxis_minus_apply, minusComponent_def]
 
 /-- The plus component of a time-longitudinal vector along its spatial axis. -/
 theorem minkowskiAxis_plus_ofTimeAndSpatial_single (i : Fin d) (E z : ℝ) :
@@ -646,6 +663,49 @@ theorem sum_minkowskiMatrix_smul_eq_add_transverseProj :
     sum_minkowskiMatrix_smul_transverseProj_right L B] at h
   rw [h]
   abel
+
+/-- An orthonormal frame `e i · e j = -δ_{ij}` of the transverse subspace, with as many vectors
+as there are transverse directions, expands the transverse projector:
+`v_T = -∑ i, (e i · v) e i`. -/
+theorem _root_.LinearMap.BilinForm.LightConeBasis.transverseProj_eq_neg_sum_minkowskiProduct_smul
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (hι : Fintype.card ι + 1 = d)
+    {e : ι → Lorentz.Vector d} (he : ∀ i, e i ∈ L.transverse)
+    (hee : ∀ i j, minkowskiProduct (e i) (e j) = if i = j then -1 else 0) (v : Lorentz.Vector d) :
+    L.transverseProj v = -∑ i, minkowskiProduct (e i) v • e i := by
+  have hpv (i : ι) : minkowskiProduct (e i) v = minkowskiProduct (e i) (L.transverseProj v) := by
+    obtain ⟨hp, hm⟩ := L.mem_transverse_iff.1 (he i)
+    rw [L.minkowskiProduct_eq_plus_mul_minus_add, hp, hm, L.isProj_transverseProj.map_id _ (he i)]
+    simp
+  have hli : LinearIndependent ℝ fun i => (⟨e i, he i⟩ : L.transverse) :=
+    .of_comp L.transverse.subtype <| linearIndependent_of_iIsOrtho
+      (B := (minkowskiProduct (d := d)).toBilinForm)
+      (iIsOrtho_def.2 fun i j hij => by simp [hee, hij]) fun i => by simp [hee]
+  have hspan := hli.span_eq_top_of_card_eq_finrank' (by
+    have := L.finrank_transverse_minkowskiProduct_add_one_eq
+    omega)
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
+    (hspan ▸ Submodule.mem_top : (⟨_, L.isProj_transverseProj.map_mem v⟩ : L.transverse) ∈ _)
+  have hc' : ∑ i, c i • e i = L.transverseProj v := by simpa using congrArg Subtype.val hc
+  simp only [hpv, ← hc']
+  simp [map_sum, hee]
+
+/-- The contraction of the transverse projections of the coordinate basis is minus the sum over
+an orthonormal frame of the transverse subspace. -/
+theorem sum_minkowskiMatrix_smul_transverseProj_eq_neg_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hι : Fintype.card ι + 1 = d) {e : ι → Lorentz.Vector d} (he : ∀ i, e i ∈ L.transverse)
+    (hee : ∀ i j, minkowskiProduct (e i) (e j) = if i = j then -1 else 0) :
+    ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ •
+        B (L.transverseProj (basis μ)) (L.transverseProj (basis μ)) = -∑ i, B (e i) (e i) := by
+  have h (i : ι) := sum_minkowskiMatrix_smul_minkowskiProduct_smul (B.comp L.transverseProj)
+    (e i) (e i)
+  simp only [LinearMap.comp_apply, L.isProj_transverseProj.map_id _ (he _)] at h
+  have hB (μ : Fin 1 ⊕ Fin d) : B (L.transverseProj (basis μ)) (L.transverseProj (basis μ)) =
+      -∑ i, minkowskiProduct (e i) (basis μ) • B (L.transverseProj (basis μ)) (e i) := by
+    simpa only [map_neg, map_sum, map_smul] using
+      congrArg (B (L.transverseProj (basis μ)))
+        (L.transverseProj_eq_neg_sum_minkowskiProduct_smul hι he hee (basis μ))
+  simp only [hB, smul_neg, Finset.smul_sum, Finset.sum_neg_distrib, ← h]
+  rw [Finset.sum_comm]
 
 end EpsilonEridani
 

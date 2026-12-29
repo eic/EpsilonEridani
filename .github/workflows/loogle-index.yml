@@ -1,0 +1,294 @@
+name: loogle-index
+
+# Builds a Loogle search index of the pinned Mathlib and publishes it to the Lake cache, where
+# scripts/loogle-index-get.sh finds it. See docs/cache-infrastructure.md, "The Loogle index".
+#
+# An index is keyed by the Lake depHash of Mathlib's root module, so one exists per Mathlib and
+# toolchain pin, not per commit: the workflow runs when a pin changes and does nothing when the
+# index for the current pins is already public.
+#
+# Dormant unless the repository variable LOOGLE_INDEX is 'true'. With it set, the build is
+# skipped when LAKE_CACHE_REVISION_ENDPOINT_PUBLIC is unset; a missing upload endpoint or
+# LAKE_CACHE_KEY (the variables and secret ci.yml's publication uses) skips only the final
+# upload, after the index has been built and staged.
+#
+# Two jobs, split for the reason ci.yml splits its publication: `index` runs Lean code (Mathlib's
+# `cache` executable, the Loogle build, and Loogle importing Mathlib) and holds no secret;
+# `publish` runs on a fresh runner, where the step that holds LAKE_CACHE_KEY runs only curl
+# and the other steps run the checked-out scripts/loogle_index.py without the key. Unlike ci.yml's
+# build, `index` never elaborates an EpsilonEridani module: Loogle imports Mathlib only.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - lake-manifest.json
+      - lean-toolchain
+      - .github/workflows/loogle-index.yml
+      - scripts/loogle_index.py
+      - scripts/loogle-index-get.sh
+      - scripts/loogle-build.sh
+      - scripts/lake-cache-common.sh
+      - scripts/LakeFileHash.lean
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: loogle-index
+  cancel-in-progress: false
+
+env:
+  # The Loogle commit that writes the index, and therefore the only one that can read it: a
+  # consumer passes the same commit to scripts/loogle-index-get.sh and runs a Loogle built from
+  # it. This is the revision lean-lsp-mcp 0.33.0 builds. Bump both ends together.
+  LOOGLE_REPOSITORY: https://github.com/nomeata/loogle.git
+  LOOGLE_REV: 9f11169aaebf1ed1e7dcc4077f2aafe0fcf66fd0
+  ROOT_MODULE: Mathlib
+
+jobs:
+  index:
+    if: ${{ vars.LOOGLE_INDEX == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      staged: ${{ steps.stage.outputs.staged }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install elan (pinned + checksum) and the toolchain
+        env:
+          ELAN_SHA256: df0b2b3a439961ffcbb3985214365ffe40f49bc871df04dff268c7d8e21ca8b2
+          ELAN_VER: v4.2.3
+        run: |
+          curl -sSL -H "Accept: application/octet-stream" \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VER}/elan-x86_64-unknown-linux-gnu.tar.gz" -o elan.tar.gz
+          echo "${ELAN_SHA256}  elan.tar.gz" | sha256sum -c -
+          tar -xzf elan.tar.gz elan-init
+          ./elan-init -y --default-toolchain none
+          rm -f elan.tar.gz elan-init
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+          lake --version
+
+      - name: Naming contract unit tests
+        run: python3 scripts/test_loogle_index.py
+
+      - name: Fetch Mathlib's build outputs
+        run: |
+          if ! lake exe cache get; then
+            echo "::warning::lake exe cache get failed; forcing a full refetch"
+            lake exe cache get!
+          fi
+
+      - name: Look for the index of these pins on the public endpoint
+        id: probe
+        env:
+          PUBLIC_REVISION_ENDPOINT: ${{ vars.LAKE_CACHE_REVISION_ENDPOINT_PUBLIC }}
+        run: |
+          set -euo pipefail
+          TRACE=".lake/packages/mathlib/.lake/build/lib/lean/$ROOT_MODULE.trace"
+          KEY="$(python3 scripts/loogle_index.py key "$TRACE")"
+          SCOPE="$(python3 scripts/loogle_index.py scope "$LOOGLE_REV" "$ROOT_MODULE")"
+          printf 'key=%s\nscope=%s\n' "$KEY" "$SCOPE" >> "$GITHUB_OUTPUT"
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$PUBLIC_REVISION_ENDPOINT" ]; then
+            echo "::notice::the public Lake revision endpoint is not configured; nothing to publish to"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+          URL="$(python3 scripts/loogle_index.py map-url "$PUBLIC_REVISION_ENDPOINT" "$SCOPE" "$KEY")"
+          # Fail open, as ci.yml's probe does: only a 200 skips the build.
+          code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 15 --max-time 60 "$URL" || true)"
+          if [ "$code" = 200 ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::the index for $ROOT_MODULE at depHash $KEY is already public"
+          else
+            echo "::notice::no public index for $ROOT_MODULE at depHash $KEY (HTTP $code); building it"
+          fi
+
+      - name: Build Loogle at the pinned commit with this toolchain
+        if: ${{ steps.probe.outputs.configured == 'true' && steps.probe.outputs.exists != 'true' }}
+        run: |
+          set -euo pipefail
+          # Loogle pins its own toolchain; an index is read back by oleans of ours, so it is
+          # built with ours. The same script builds the reader (scripts/loogle-setup.sh).
+          bash scripts/loogle-build.sh "$RUNNER_TEMP/loogle" "$(cat lean-toolchain)"
+
+      - name: Build the index
+        if: ${{ steps.probe.outputs.configured == 'true' && steps.probe.outputs.exists != 'true' }}
+        run: |
+          set -euo pipefail
+          LOOGLE="$RUNNER_TEMP/loogle/.lake/build/bin/loogle"
+          INDEX="$RUNNER_TEMP/index.loogle-index"
+          time lake env "$LOOGLE" --json --module "$ROOT_MODULE" --index-mode write \
+            --index-file "$INDEX" 'Nat.succ_le_of_lt' > "$RUNNER_TEMP/write.json"
+          ls -l "$INDEX"
+          # The file just written must be readable, and must answer a query with a known hit.
+          lake env "$LOOGLE" --json --module "$ROOT_MODULE" --index-mode read \
+            --index-file "$INDEX" 'Nat.succ_le_of_lt' > "$RUNNER_TEMP/read.json"
+          python3 - "$RUNNER_TEMP/read.json" <<'PY'
+          import json, sys
+          hits = [hit["name"] for hit in json.load(open(sys.argv[1]))["hits"]]
+          assert "Nat.succ_le_of_lt" in hits, hits
+          PY
+
+      - name: Stage the index as a Lake cache artifact
+        id: stage
+        if: ${{ steps.probe.outputs.configured == 'true' && steps.probe.outputs.exists != 'true' }}
+        env:
+          KEY: ${{ steps.probe.outputs.key }}
+          SCOPE: ${{ steps.probe.outputs.scope }}
+        run: |
+          set -euo pipefail
+          HASH="$(lean --run scripts/LakeFileHash.lean "$RUNNER_TEMP/index.loogle-index")"
+          STAGING="$RUNNER_TEMP/loogle-index-staging"
+          NAME="$(python3 scripts/loogle_index.py stage "$RUNNER_TEMP/index.loogle-index" "$HASH" "$KEY" "$STAGING")"
+          python3 scripts/loogle_index.py check "$STAGING"
+
+          # Round trip through the consumer before anything is published: serve the staged files
+          # the way the bucket will, fetch them with scripts/loogle-index-get.sh (so the pinned
+          # Lake accepts the map and verifies the artifact), and start Loogle from the result.
+          BUCKET="$RUNNER_TEMP/bucket"
+          mkdir -p "$BUCKET/artifacts/$SCOPE" "$BUCKET/revisions/$SCOPE"
+          ln "$STAGING/$NAME" "$BUCKET/artifacts/$SCOPE/$HASH.art"
+          cp "$STAGING/outputs.jsonl" "$BUCKET/revisions/$SCOPE/$KEY.jsonl"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$BUCKET" > /dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          sleep 2
+          FETCHED="$(PUBLIC_ARTIFACT_ENDPOINT=http://127.0.0.1:8765/artifacts \
+                     PUBLIC_REVISION_ENDPOINT=http://127.0.0.1:8765/revisions \
+                     LOOGLE_INDEX_DIR="$RUNNER_TEMP/fetched" NO_PROXY=127.0.0.1 \
+                     bash scripts/loogle-index-get.sh . "$LOOGLE_REV" "$ROOT_MODULE")"
+          cmp "$FETCHED" "$STAGING/$NAME"
+          lake env "$RUNNER_TEMP/loogle/.lake/build/bin/loogle" --json --module "$ROOT_MODULE" \
+            --index-mode read --index-file "$FETCHED" 'Nat.succ_le_of_lt' > /dev/null
+          echo "staged=true" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the staged index to the publish job
+        if: ${{ steps.stage.outputs.staged == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: loogle-index-staging
+          path: ${{ runner.temp }}/loogle-index-staging
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job that holds the upload key. It checks out one helper file, treats the staged
+  # artifact as hostile, and derives every part of every object key from its own constants and
+  # from values it has validated, never from a name the `index` job chose freely.
+  publish:
+    needs: index
+    if: ${{ needs.index.outputs.staged == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the naming contract
+        uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: |
+            scripts/loogle_index.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Download the staged index
+        uses: actions/download-artifact@v8
+        with:
+          name: loogle-index-staging
+          path: ${{ runner.temp }}/loogle-index-staging
+
+      # Runs before the key exists in any step's environment.
+      - name: Check the staged tree before uploading it
+        id: check
+        env:
+          STAGING: ${{ runner.temp }}/loogle-index-staging
+        run: |
+          set -euo pipefail
+          if find "$STAGING" -mindepth 2 -print -quit | grep -q .; then
+            echo "::error::the staged tree is nested; expected a flat directory"
+            exit 1
+          fi
+          # Assigned first: a failure inside a here-string would not fail the step.
+          CHECKED="$(python3 scripts/loogle_index.py check "$STAGING")"
+          read -r KEY NAME <<< "$CHECKED"
+          SCOPE="$(python3 scripts/loogle_index.py scope "$LOOGLE_REV" "$ROOT_MODULE")"
+          printf 'key=%s\nname=%s\nscope=%s\n' "$KEY" "$NAME" "$SCOPE" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the staged index
+        id: upload
+        env:
+          S3_ARTIFACT_ENDPOINT: ${{ vars.LAKE_CACHE_ARTIFACT_ENDPOINT }}
+          S3_REVISION_ENDPOINT: ${{ vars.LAKE_CACHE_REVISION_ENDPOINT }}
+          LAKE_CACHE_KEY_RAW: ${{ secrets.LAKE_CACHE_KEY }}
+          STAGING: ${{ runner.temp }}/loogle-index-staging
+          KEY: ${{ steps.check.outputs.key }}
+          NAME: ${{ steps.check.outputs.name }}
+          SCOPE: ${{ steps.check.outputs.scope }}
+        run: |
+          set -euo pipefail
+          skip() { echo "::notice::$1"; exit 0; }
+          [ -n "$S3_ARTIFACT_ENDPOINT" ] && [ -n "$S3_REVISION_ENDPOINT" ] \
+            || skip 'the Lake cache upload endpoints are not configured'
+          [ -n "$LAKE_CACHE_KEY_RAW" ] || skip 'the LAKE_CACHE_KEY secret is not configured'
+          SECRET="$LAKE_CACHE_KEY_RAW"
+          SECRET="${SECRET%"${SECRET##*[![:space:]]}"}"
+          [ -n "$SECRET" ] || skip 'the LAKE_CACHE_KEY secret is empty after trimming'
+          echo "::add-mask::$SECRET"
+
+          [[ "$KEY" =~ ^[0-9a-f]{16}$ ]] || { echo "::error::bad key"; exit 1; }
+          [[ "$NAME" =~ ^[0-9a-f]{16}\.loogle-index$ ]] || { echo "::error::bad artifact name"; exit 1; }
+          [[ "$SCOPE" =~ ^[A-Za-z0-9_./-]+$ ]] && [[ "$SCOPE" != *..* ]] || { echo "::error::bad scope"; exit 1; }
+
+          # One object at a time, each retried until it answers 200, with Lake's own object
+          # keys, content types and signing: the same PUT as publish-lake-cache.yml, with a
+          # time limit sized for one object of several hundred megabytes.
+          ATTEMPTS=6
+          put() {  # <file> <content type> <url> <max seconds>
+            local attempt code
+            for attempt in $(seq 1 "$ATTEMPTS"); do
+              code="$(curl -sS -o /dev/null -w '%{http_code}' --http1.1 \
+                --connect-timeout 15 --speed-limit 1024 --speed-time 60 --max-time "$4" \
+                --aws-sigv4 aws:amz:auto:s3 --user "$SECRET" \
+                -X PUT -T "$1" -H "Content-Type: $2" "$3")" || code="$code, curl exit $?"
+              [ "$code" = 200 ] && return 0
+              echo "::warning::PUT ${1##*/} got $code (attempt $attempt of $ATTEMPTS)"
+              [ "$attempt" = "$ATTEMPTS" ] || sleep $((5 * attempt))
+            done
+            echo "::error::PUT ${1##*/} failed $ATTEMPTS times"
+            return 1
+          }
+          # The map goes last, so it is never public ahead of the artifact it names.
+          put "$STAGING/$NAME" application/vnd.reservoir.artifact \
+            "$S3_ARTIFACT_ENDPOINT/$SCOPE/${NAME%%.*}.art" 1500
+          put "$STAGING/outputs.jsonl" application/vnd.reservoir.outputs+json-lines \
+            "$S3_REVISION_ENDPOINT/$SCOPE/$KEY.jsonl" 120
+          echo 'uploaded=true' >> "$GITHUB_OUTPUT"
+
+      # A separate step that receives no secret.
+      - name: Confirm the map on the public endpoint
+        if: ${{ steps.upload.outputs.uploaded == 'true' }}
+        env:
+          PUBLIC_REVISION_ENDPOINT: ${{ vars.LAKE_CACHE_REVISION_ENDPOINT_PUBLIC }}
+          STAGING: ${{ runner.temp }}/loogle-index-staging
+          KEY: ${{ steps.check.outputs.key }}
+          SCOPE: ${{ steps.check.outputs.scope }}
+        run: |
+          set -euo pipefail
+          URL="$(python3 scripts/loogle_index.py map-url "$PUBLIC_REVISION_ENDPOINT" "$SCOPE" "$KEY")"
+          for attempt in 1 2 3 4 5 6; do
+            if curl -sSf --connect-timeout 15 --max-time 60 "$URL" -o "$RUNNER_TEMP/public.jsonl" \
+                && cmp -s "$RUNNER_TEMP/public.jsonl" "$STAGING/outputs.jsonl"; then
+              echo "::notice::published and confirmed the Loogle index for depHash $KEY"
+              exit 0
+            fi
+            echo "::warning::the published map is not publicly readable yet (attempt $attempt/6)"
+            [ "$attempt" = 6 ] || sleep 10
+          done
+          echo "::error::the published map did not become publicly readable"
+          exit 1

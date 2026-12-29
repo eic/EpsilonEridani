@@ -18,6 +18,9 @@ vectors inside the isometries (`LinearMap.BilinForm.isPairStabilizer_id`,
 (`LinearMap.BilinForm.IsPairStabilizer.symm`, `LinearMap.BilinForm.isPairStabilizer_comm`) and
 fixes every combination of the two vectors
 (`LinearMap.BilinForm.IsPairStabilizer.apply_smul_add_smul`).
+
+An isometry intertwining two endomorphisms `A` and `A'` carries the form `B (A ·) ·` to
+`B (A' ·) ·` (`LinearMap.IsOrthogonal.apply_apply_of_comp_eq`).
 -/
 
 public section
@@ -36,6 +39,12 @@ lemma isOrthogonal_id (B : BilinForm R M) : B.IsOrthogonal _root_.id := fun _ _ 
 lemma IsOrthogonal.comp {f f' : M → M} (hf : B.IsOrthogonal f) (hf' : B.IsOrthogonal f') :
     B.IsOrthogonal (f ∘ f') := fun x y ↦ by
   rw [Function.comp_apply, Function.comp_apply, hf, hf']
+
+/-- For an isometry `f` of `B` intertwining `A` and `A'`, `f ∘ A = A' ∘ f`, the form `B (A' ·) ·` at
+transformed vectors is the form `B (A ·) ·` at the original ones. -/
+lemma IsOrthogonal.apply_apply_of_comp_eq {f A A' : M →ₗ[R] M} (hf : B.IsOrthogonal f)
+    (h : f ∘ₗ A = A' ∘ₗ f) (v w : M) : B (A' (f v)) (f w) = B (A v) w := by
+  rw [← LinearMap.comp_apply (f := A') (g := f), ← h, LinearMap.comp_apply, hf]
 
 namespace BilinForm
 

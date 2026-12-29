@@ -69,19 +69,20 @@ puts the coupling inside the kernel, at a dipole-size-dependent scale; that is a
 
 Four honest gaps, none of them papered over:
 
-1. `E` is an abstract Banach space. The dipole space is constructed as
-   `SmallX.dipoleSpace` (in `EpsilonEridani.QFT.SmallX.Dipole.Space`), but `E` is not
-   specialised to it here, and the physical BK kernel is not built as an operator on it.
-   Every statement below is about the algebraic shape of the equation, not about the
-   leading-order kernel.
+1. `E` is an abstract Banach space, and every statement below is about the algebraic shape
+   of the equation, not about the leading-order kernel. The system of the leading-order
+   kernel with a cut-off on the size of the daughter dipoles, on the dipole space
+   `SmallX.dipoleSpace`, is `SmallX.cutoffSmallXSystem` (in
+   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.System`).
 2. `bfklKernel` is *bounded*. The physical LO BFKL operator is not bounded on the natural
    sup-norm dipole space: its eigenvalues `χ (γ) = 2 ψ (1) - ψ (γ) - ψ (1 - γ)` are
    unbounded as `γ → 0` or `γ → 1`. Boundedness is therefore a genuine restriction, met
-   after a cutoff on dipole sizes or on a space with a restricted Mellin contour, and not by
-   the LO kernel on its natural domain.
+   after a cutoff on dipole sizes (`SmallX.norm_cutoffSmallXSystem_bfklKernel_le`) or on a
+   space with a restricted Mellin contour, and not by the LO kernel on its natural domain.
 3. `dipolePairing` is bounded bilinear. This assumption is the mild one: the non-linear term
    is the dipole kernel integrated against a product of two amplitudes, so an integrable
-   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space.
+   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space. For the cut-off dipole
+   kernel this is `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`.
 4. The unitarity bound is absent. That `0 ≤ N ≤ 1` is preserved by BK -- the a priori bound
    that rules out blow-up and upgrades local to global existence for the *physical* equation
    -- is not stated or used anywhere below. `exists_no_global_bkSolution` is precisely the

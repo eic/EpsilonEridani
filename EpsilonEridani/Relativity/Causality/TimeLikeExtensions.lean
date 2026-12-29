@@ -24,10 +24,12 @@ to the ambient space.
 
 The open future time cone is convex (`convex_setOf_norm_spatialPart_lt_timeComponent`).
 The segment between two timelike vectors in a common time cone stays timelike
-(`norm_spatialPart_lineMap_lt_abs_timeComponent`).
+(`norm_spatialPart_lineMap_lt_abs_timeComponent`), so its Minkowski square `interpolatedMassSq` is
+positive (`interpolatedMassSq_pos`).
 The reflection in a space-like vector keeps a future-directed timelike vector future-directed
-(`timeComponent_reflection_pos`). The difference of two distinct vectors on the same forward mass
-shell is space-like (`minkowskiProduct_sub_self_neg`). Orthogonally to a timelike vector and fewer
+(`timeComponent_reflection_pos`). The difference of two distinct vectors of equal Minkowski square
+and positive mutual product is space-like (`minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos`,
+`minkowskiProduct_sub_self_neg`). Orthogonally to a timelike vector and fewer
 further vectors than there are spatial dimensions there is a unit space-like vector
 (`exists_minkowskiProduct_self_eq_neg_one_forall_minkowskiProduct_eq_zero`).
 -/
@@ -97,6 +99,57 @@ theorem norm_spatialPart_lineMap_lt_abs_timeComponent {d : ℕ} {p q : Vector d}
     simp only [Set.mem_ofPred_eq, hflip, spatialPart_neg, norm_neg, timeComponent_neg] at h
     exact h.trans_le (neg_le_abs _)
 
+/-- The Minkowski square of the momentum interpolated linearly from `p` at `t = 0` to `q` at
+`t = 1`. For timelike momenta in a common time cone it is positive on `[0, 1]`. -/
+noncomputable def interpolatedMassSq {d : ℕ} (p q : Vector d) (t : ℝ) : ℝ :=
+  ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ
+
+lemma interpolatedMassSq_def {d : ℕ} (p q : Vector d) (t : ℝ) :
+    interpolatedMassSq p q t = ⟪AffineMap.lineMap p q t, AffineMap.lineMap p q t⟫ₘ := (rfl)
+
+/-- The interpolated squared mass as a quadratic polynomial in the interpolation parameter. -/
+lemma interpolatedMassSq_eq {d : ℕ} (p q : Vector d) (t : ℝ) :
+    interpolatedMassSq p q t =
+      (1 - t) ^ 2 * ⟪p, p⟫ₘ + 2 * t * (1 - t) * ⟪p, q⟫ₘ + t ^ 2 * ⟪q, q⟫ₘ := by
+  rw [interpolatedMassSq_def, minkowskiProduct_lineMap_self]
+
+@[simp] lemma interpolatedMassSq_zero {d : ℕ} (p q : Vector d) :
+    interpolatedMassSq p q 0 = ⟪p, p⟫ₘ := by
+  simp [interpolatedMassSq_def]
+
+@[simp] lemma interpolatedMassSq_one {d : ℕ} (p q : Vector d) :
+    interpolatedMassSq p q 1 = ⟪q, q⟫ₘ := by
+  simp [interpolatedMassSq_def]
+
+/-- Coinciding momenta have a constant interpolated squared mass. -/
+@[simp] lemma interpolatedMassSq_self {d : ℕ} (p : Vector d) :
+    interpolatedMassSq p p = fun _ => ⟪p, p⟫ₘ := by
+  funext t
+  simp [interpolatedMassSq_def]
+
+/-- Reversing the interpolation exchanges the two momenta. -/
+lemma interpolatedMassSq_one_sub {d : ℕ} (p q : Vector d) (t : ℝ) :
+    interpolatedMassSq p q (1 - t) = interpolatedMassSq q p t := by
+  simp only [interpolatedMassSq_def, AffineMap.lineMap_apply_one_sub]
+
+/-- The interpolated squared mass is Lorentz invariant. -/
+@[simp] lemma interpolatedMassSq_invariant {d : ℕ} (p q : Vector d) (Λ : LorentzGroup d) :
+    interpolatedMassSq (Λ • p) (Λ • q) = interpolatedMassSq p q := by
+  funext t
+  simp only [interpolatedMassSq_eq, minkowskiProduct_invariant]
+
+@[fun_prop] lemma continuous_interpolatedMassSq {d : ℕ} (p q : Vector d) :
+    Continuous (interpolatedMassSq p q) := by
+  rw [funext (interpolatedMassSq_eq p q)]
+  fun_prop
+
+/-- For timelike momenta in a common time cone the interpolated momentum stays timelike. -/
+lemma interpolatedMassSq_pos {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ) (hq : 0 < ⟪q, q⟫ₘ)
+    (hpq : 0 < ⟪p, q⟫ₘ) {t : ℝ} (ht : t ∈ Set.Icc 0 1) : 0 < interpolatedMassSq p q t := by
+  rw [interpolatedMassSq_def]
+  exact (minkowskiProduct_self_pos_iff _).2
+    (norm_spatialPart_lineMap_lt_abs_timeComponent hp hq hpq ht)
+
 /-- The reflection in a space-like vector `e` keeps a future timelike vector future-directed. The
 hypothesis `⟪e, e⟫ₘ ≤ 0` allows a null `e` as well, for which the reflection is the identity. -/
 theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫ₘ ≤ 0)
@@ -113,19 +166,36 @@ theorem timeComponent_reflection_pos {d : ℕ} {e p : Vector d} (he : ⟪e, e⟫
   · exact h.2
   · exact absurd h.1 hp0.not_gt
 
-/-- The difference of two distinct future-directed timelike vectors of equal Minkowski square is
-space-like: it is orthogonal to their sum, which is timelike. -/
-theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
-    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hp0 : 0 < p.timeComponent) (hq0 : 0 < q.timeComponent)
-    (hne : p ≠ q) : ⟪p - q, p - q⟫ₘ < 0 := by
-  have hprod : 0 < ⟪p, q⟫ₘ := (minkowskiProduct_pos_iff_of_timeLike
-    ((timeLike_iff_norm_sq_pos _).mpr hp) ((timeLike_iff_norm_sq_pos _).mpr (hpq ▸ hp))).mpr
-      (Or.inl ⟨hp0, hq0⟩)
+/-- The difference of two distinct vectors of equal Minkowski square and positive mutual product is
+space-like. For timelike vectors it is orthogonal to their sum, which is timelike. -/
+theorem minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos {d : ℕ} {p q : Vector d}
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) (hne : p ≠ q) :
+    ⟪p - q, p - q⟫ₘ < 0 := by
+  rcases le_or_gt ⟪p, p⟫ₘ 0 with hp | hp
+  · rw [minkowskiProduct_sub_self]
+    linarith
   refine minkowskiProduct_self_neg_of_timeLike_orthogonal (u := p + q)
     ((timeLike_iff_norm_sq_pos _).mpr ?_) (sub_ne_zero.mpr hne) ?_
   · rw [minkowskiProduct_add_self]
     linarith
   · rw [add_comm, minkowskiProduct_add_sub_eq, hpq, sub_self]
+
+/-- The difference of two distinct future-directed timelike vectors of equal Minkowski square is
+space-like. -/
+theorem minkowskiProduct_sub_self_neg {d : ℕ} {p q : Vector d} (hp : 0 < ⟪p, p⟫ₘ)
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hp0 : 0 < p.timeComponent) (hq0 : 0 < q.timeComponent)
+    (hne : p ≠ q) : ⟪p - q, p - q⟫ₘ < 0 :=
+  minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hpq
+    ((minkowskiProduct_pos_iff_of_timeLike ((timeLike_iff_norm_sq_pos _).mpr hp)
+      ((timeLike_iff_norm_sq_pos _).mpr (hpq ▸ hp))).mpr (Or.inl ⟨hp0, hq0⟩)) hne
+
+/-- The difference of two vectors of equal Minkowski square and positive mutual product is
+space-like or zero. -/
+theorem minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos {d : ℕ} {p q : Vector d}
+    (hpq : ⟪p, p⟫ₘ = ⟪q, q⟫ₘ) (hprod : 0 < ⟪p, q⟫ₘ) : ⟪p - q, p - q⟫ₘ ≤ 0 := by
+  rcases eq_or_ne p q with rfl | hne
+  · simp
+  · exact (minkowskiProduct_sub_self_neg_of_minkowskiProduct_pos hpq hprod hne).le
 
 /-- Orthogonally to a timelike vector `u` and to a family of fewer than `d` further vectors there is
 a unit space-like vector. -/

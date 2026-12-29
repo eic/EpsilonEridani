@@ -14,6 +14,8 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
@@ -26,29 +28,33 @@ The leading-order BFKL characteristic function is
 χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ),
 ```
 
-with `ψ = Γ'/Γ` the digamma function. In the forward, azimuthally symmetric sector, and for `γ` in
-the *fundamental strip* `0 < γ < 1`, `αbar χ(γ)` is the eigenvalue of the leading-order BFKL
-operator (`SmallX.bfklOperator`) on the power `(‖x - y‖²) ^ γ` of the dipole size. For real `γ`
-outside the strip and `x ≠ y`, the integral defining the operator on this power does not converge.
-This file studies the function `χ` itself and does not prove the eigenvalue equation.
+with `ψ = Γ'/Γ` the digamma function. In the forward, azimuthally symmetric sector, for real
+`0 < γ < 1`, `αbar χ(γ)` is the eigenvalue of `SmallX.bfklOperator` on the power `(‖x - y‖²) ^ γ`
+of the dipole size. For real `γ` outside this interval and `x ≠ y`, the integral defining the
+operator on this power does not converge. For complex `γ` in the *fundamental strip*
+`0 < Re γ < 1`, the analogous relation refers to the complex-linear extension of the operator.
+This file defines and studies `χ` on both domains.
 
-On the fundamental strip, `χ` is strictly convex and symmetric about `γ = 1/2`, where it has its
-unique minimum `χ(1/2) = 4 log 2`. Times `αbar` this is the hard Pomeron intercept. The curvature
+On the real interval `(0, 1)`, `χ` is strictly convex and symmetric about its unique minimum at
+`γ = 1/2`, where `χ(1/2) = 4 log 2`. Times `αbar` this is the hard Pomeron intercept. The curvature
 `χ''(1/2) = 28 ζ(3)` at the minimum is the coefficient that sets the rate of diffusion in the
-logarithm of the dipole size. At the ends of the strip `χ` diverges like `1 / γ` and `1 / (1 - γ)`,
-the collinear poles that BFKL evolution shares with double-logarithmic DGLAP evolution. Granted the
-eigenvalue equation, which is not proved here, the eigenvalues `αbar χ(γ)` with `αbar > 0` are
-therefore unbounded above on the strip.
+logarithm of the dipole size. At the ends of the interval `χ` diverges like `1 / γ` and
+`1 / (1 - γ)`, the collinear poles that BFKL evolution shares with double-logarithmic DGLAP
+evolution. Granted the eigenvalue equation, which is not proved here, the eigenvalues `αbar χ(γ)`
+with `αbar > 0` are therefore unbounded above on the real interval.
 
 ## Main definitions
 
+- `SmallX.bfklChiComplex`: the characteristic function `χ` on `ℂ`.
 - `SmallX.bfklChi`: the characteristic function `χ`, on the real axis.
 
 ## Main results
 
-- `SmallX.ofReal_bfklChi`: the defining combination of complex digamma functions is real at real
-  `γ`, and equals `χ(γ)`.
-- `SmallX.bfklChi_one_sub`: the symmetry `χ(1 - γ) = χ(γ)`.
+- `SmallX.ofReal_bfklChi`: the complex characteristic function restricts to `χ` on the real axis.
+- `SmallX.bfklChiComplex_one_sub`, `SmallX.bfklChi_one_sub`: the symmetry `χ(1 - γ) = χ(γ)`.
+- `SmallX.bfklChiComplex_conj`: the complex characteristic function commutes with conjugation.
+- `SmallX.analyticAt_bfklChiComplex`: the complex characteristic function is analytic away from
+  the integers.
 - `SmallX.bfklChi_one_half`: the value `χ(1/2) = 4 log 2`.
 - `SmallX.strictConvexOn_bfklChi`: `χ` is strictly convex on `(0, 1)`.
 - `SmallX.bfklChi_one_half_lt`, `SmallX.isMinOn_bfklChi`: `γ = 1/2` is the unique minimum of `χ`
@@ -59,7 +65,7 @@ therefore unbounded above on the strip.
   It is positive by `SmallX.iteratedDeriv_two_bfklChi_one_half_pos`.
 - `SmallX.tendsto_bfklChi_sub_inv_nhdsNE_zero`: `χ(γ) = 1 / γ + o(1)` as `γ → 0`.
 - `SmallX.tendsto_bfklChi_nhdsGT_zero`, `SmallX.tendsto_bfklChi_nhdsLT_one`: `χ` tends to `+∞` at
-  both ends of the strip.
+  both ends of the real interval `(0, 1)`.
 
 ## References
 
@@ -77,7 +83,37 @@ namespace QFT
 namespace SmallX
 
 open Filter Real Set
-open scoped Topology
+open scoped ComplexConjugate Topology
+
+/-- The leading-order BFKL characteristic function on `ℂ`, given by
+`χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ)`. At the integer poles the value follows Lean's digamma
+convention. -/
+def bfklChiComplex (γ : ℂ) : ℂ :=
+  2 * Complex.digamma 1 - Complex.digamma γ - Complex.digamma (1 - γ)
+
+/-- The complex characteristic function in terms of the digamma function. -/
+theorem bfklChiComplex_def (γ : ℂ) :
+    bfklChiComplex γ = 2 * Complex.digamma 1 - Complex.digamma γ - Complex.digamma (1 - γ) := (rfl)
+
+/-- The complex characteristic function is symmetric under `γ ↦ 1 - γ`. -/
+@[simp]
+theorem bfklChiComplex_one_sub (γ : ℂ) : bfklChiComplex (1 - γ) = bfklChiComplex γ := by
+  simp only [bfklChiComplex, sub_sub_cancel]
+  ring
+
+/-- The complex characteristic function commutes with complex conjugation. -/
+@[simp]
+theorem bfklChiComplex_conj (γ : ℂ) : bfklChiComplex (conj γ) = conj (bfklChiComplex γ) := by
+  simp only [bfklChiComplex_def, map_sub, map_mul, map_ofNat, ← Complex.digamma_conj, map_one]
+
+/-- The complex characteristic function is analytic away from its integer poles. -/
+@[fun_prop]
+theorem analyticAt_bfklChiComplex {γ : ℂ} (hγ : ∀ n : ℤ, γ ≠ n) :
+    AnalyticAt ℂ bfklChiComplex γ := by
+  have h₀ := TauCeti.ne_neg_natCast_of_forall_ne_intCast hγ
+  have h₁ := TauCeti.one_sub_ne_neg_natCast_of_forall_ne_intCast hγ
+  exact (analyticAt_const.sub (Complex.analyticAt_digamma h₀)).sub
+    ((Complex.analyticAt_digamma h₁).comp (analyticAt_const.sub analyticAt_id))
 
 /-- The **leading-order BFKL characteristic function** `χ(γ) = 2 ψ(1) - ψ(γ) - ψ(1 - γ)`, with `ψ`
 the digamma function. Its poles are the integers; there its value is a junk value. -/
@@ -88,19 +124,18 @@ variable {γ : ℝ}
 
 theorem bfklChi_def (γ : ℝ) : bfklChi γ = 2 * digamma 1 - digamma γ - digamma (1 - γ) := (rfl)
 
-/-- At real `γ` the combination `2 ψ(1) - ψ(γ) - ψ(1 - γ)` of complex digamma functions is real, and
-equals `χ(γ)`. -/
-theorem ofReal_bfklChi (γ : ℝ) :
-    (bfklChi γ : ℂ) =
-      2 * Complex.digamma 1 - Complex.digamma γ - Complex.digamma (1 - γ) := by
-  rw [bfklChi_def]
+/-- The complex BFKL characteristic function at real `γ` equals the real value `bfklChi γ`. -/
+@[simp, norm_cast]
+theorem ofReal_bfklChi (γ : ℝ) : (bfklChi γ : ℂ) = bfklChiComplex γ := by
+  rw [bfklChi_def, bfklChiComplex]
   simp [← Complex.digamma_ofReal]
 
 /-- The characteristic function is symmetric about `γ = 1/2`. -/
 @[simp]
 theorem bfklChi_one_sub (γ : ℝ) : bfklChi (1 - γ) = bfklChi γ := by
-  rw [bfklChi_def, bfklChi_def, sub_sub_cancel]
-  ring
+  apply Complex.ofReal_injective
+  simpa only [ofReal_bfklChi, Complex.ofReal_sub, Complex.ofReal_one] using
+    bfklChiComplex_one_sub (γ : ℂ)
 
 /-- The value at the symmetry point: `χ(1/2) = 4 log 2`. -/
 theorem bfklChi_one_half : bfklChi (1 / 2) = 4 * log 2 := by

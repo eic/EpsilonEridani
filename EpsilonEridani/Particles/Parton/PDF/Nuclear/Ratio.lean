@@ -166,6 +166,21 @@ lemma modificationRatio_self (h : f.perNucleon i x Q2 ≠ 0) :
     f.modificationRatio f.perNucleon i x Q2 = 1 :=
   div_self h
 
+/-- The modification ratio of a nucleus made of unmodified free nucleons is one wherever the
+free-nucleon density does not vanish. -/
+lemma modificationRatio_ofFreeNucleon (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
+    (h : fN i x Q2 ≠ 0) : (ofFreeNucleon nuc fN hfN).modificationRatio fN i x Q2 = 1 := by
+  rw [modificationRatio_def, ofFreeNucleon_perNucleon, div_self h]
+
+/-- Where the reference density does not vanish, `R_i^A = 1 + δf_i^A / f_i^N`, with
+`δf_i^A = f_i^A - f_i^N` the nuclear modification. -/
+lemma modificationRatio_eq_one_add (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
+    (h : fN i x Q2 ≠ 0) :
+    f.modificationRatio fN i x Q2 =
+      1 + (f - ofFreeNucleon nuc fN hfN).modificationRatio fN i x Q2 := by
+  simp only [modificationRatio_def, perNucleon_sub, ofFreeNucleon_perNucleon, Pi.sub_apply,
+    sub_div, div_self h, add_sub_cancel]
+
 /-- The modification ratio is zero where the reference density vanishes. -/
 lemma modificationRatio_eq_zero_of_eq_zero (h : fN i x Q2 = 0) :
     f.modificationRatio fN i x Q2 = 0 := by

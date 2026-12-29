@@ -6,12 +6,13 @@ Authors: witeg4
 module
 
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # Rotation of the complex slit plane
 
 Multiplication by `-I` takes the complement of the closed negative imaginary axis into the
-complex slit plane.
+complex slit plane. Points off that axis stay nonzero under nonnegative imaginary shifts.
 -/
 
 public section
@@ -25,5 +26,13 @@ negative imaginary axis. -/
 theorem neg_I_mul_mem_slitPlane_iff {w : ℂ} : -I * w ∈ slitPlane ↔
     0 < w.im ∨ w.re ≠ 0 := by
   simp [mem_slitPlane_iff]
+
+/-- A point off the closed negative imaginary axis stays nonzero after addition of a
+nonnegative imaginary shift. -/
+theorem add_ofReal_mul_I_ne_zero_of_neg_I_mul_mem_slitPlane {w : ℂ}
+    (hw : -I * w ∈ slitPlane) {ε : ℝ} (hε : 0 ≤ ε) : w + (ε : ℂ) * I ≠ 0 := by
+  intro he
+  exact mem_slitPlane_iff_add_ofReal_ne_zero.mp hw ε hε (by
+    linear_combination -I * he + (ε : ℂ) * I_sq)
 
 end EpsilonEridani
