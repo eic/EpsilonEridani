@@ -80,7 +80,7 @@ theorem durhamMergeScales_smul_cons_one_sub_smul_cons_eq_zero_cons {p : V} {s : 
       0 :: F.durhamMergeScales hg hs Q2 hQ2 (p ::ₘ s) := by
   have hzero := F.durhamDist_smul_one_sub_smul Q2 hz hp
   simpa only [hzero, smul_add_one_sub_smul] using
-    F.durhamMergeScales_cons_cons_of_minPair_of_mergeUnique_of_frequently_isMinPairMergeUnique
+    F.durhamMergeScales_cons_cons_of_durhamDist_le_of_add_cons_eq_of_frequently_isMinPairMergeUnique
       hg hs Q2 hQ2 (a := z • p) (b := (1 - z) • p) (s := s)
       (fun c d _ _ => by rw [hzero]; exact F.durhamDist_nonneg hg hs hQ2 c d)
       (by simpa only [hzero, smul_add_one_sub_smul] using hmerge)
@@ -107,17 +107,19 @@ theorem durhamMergeScale_smul_cons_one_sub_smul_cons_of_frequently_isMinPairMerg
   by_cases hcard : s.card ≤ k - 1
   · exact F.durhamMergeScale_smul_cons_one_sub_smul_cons hg hs Q2 hQ2 hk hcard hz hp
   have hzero := F.durhamDist_smul_one_sub_smul Q2 hz hp
-  let before := F.durhamMergeScales hg hs Q2 hQ2 (p ::ₘ s)
-  let after := F.durhamMergeScales hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ s)
-  have hsplit := F.eventually_exists_clusterHistory_tail_durhamMergeScales_of_minPair_of_mergeUnique
-    hg hs Q2 hQ2 (a := z • p) (b := (1 - z) • p)
-    (fun c d _ _ => by rw [hzero]; exact F.durhamDist_nonneg hg hs hQ2 c d)
-    (by simpa only [hzero, smul_add_one_sub_smul] using hmerge)
+  have hsplit :=
+    F.eventually_exists_clusterHistory_tail_durhamMergeScales_of_durhamDist_le_of_add_cons_eq
+      hg hs Q2 hQ2 (a := z • p) (b := (1 - z) • p)
+      (fun c d _ _ => by rw [hzero]; exact F.durhamDist_nonneg hg hs hQ2 c d)
+      (by simpa only [hzero, smul_add_one_sub_smul] using hmerge)
   simp only [hzero, smul_add_one_sub_smul] at hsplit
   have hbefore := F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 (p ::ₘ s)
   obtain ⟨cut, huniq', ⟨hscales, t, ht, hterm⟩, u, hu, hut, _⟩ :=
     (huniq.and_eventually (hsplit.and hbefore)).exists
-  have hpre : after.tail.take ((p ::ₘ s).card - k) = before.take ((p ::ₘ s).card - k) := by
+  have hpre :
+      (F.durhamMergeScales hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ s)).tail.take
+        ((p ::ₘ s).card - k) =
+      (F.durhamMergeScales hg hs Q2 hQ2 (p ::ₘ s)).take ((p ::ₘ s).card - k) := by
     simpa only [ClusterState.init_pseudojets] using
       ClusterHistory.take_scales_eq_of_isMinPairMergeUnique k (by simp) huniq' ht hterm hu hut
   have hcard' : k < (p ::ₘ s).card := by simp only [Multiset.card_cons]; omega
@@ -128,9 +130,7 @@ theorem durhamMergeScale_smul_cons_one_sub_smul_cons_of_frequently_isMinPairMerg
   have hshift : (p ::ₘ s).card + 1 - (k + 1) = ((p ::ₘ s).card - (k + 1)) + 1 := by omega
   rw [durhamMergeScale_def, durhamMergeScale_def, hcardSplit,
     ite_eq_left ⟨hk, hcard'.trans (Nat.lt_succ_self _)⟩, ite_eq_left ⟨hk, hcard'⟩, hshift]
-  have hafter : after = 0 :: after.tail := hscales
-  rw [show F.durhamMergeScales hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ s) = after from rfl,
-    hafter, List.getElem?_cons_succ, hentry]
+  rw [hscales, List.getElem?_cons_succ, hentry]
 
 /-- A collinear split preserves the Durham three-to-two scale if all zero-distance pairs
 recombine to the original event. For an interior split fraction, the parent must have zero energy

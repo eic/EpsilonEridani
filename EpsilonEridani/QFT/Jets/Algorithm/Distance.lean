@@ -76,10 +76,12 @@ zero energy.
   particular on two positive multiples of one momentum of nonzero spatial norm
   (`Frame.genKtDist_smul_smul_self`).
 * `Frame.durhamDist_eq_zero_of_energy_eq_zero_left`, `Frame.durhamDist_eq_zero_of_cosAngle_eq_one`:
-  the Durham distance vanishes when either momentum carries no energy, and on a collinear pair, in
-  particular on two positive multiples of one momentum of nonzero spatial norm
-  (`Frame.durhamDist_smul_smul_self`);
-  `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
+  the Durham distance vanishes when either momentum carries no energy or the opening angle has
+  cosine one. It vanishes on two nonnegative multiples of one momentum if a coefficient is zero,
+  the momentum has zero energy, or it has nonzero spatial norm (`Frame.durhamDist_smul_smul_self`).
+  In particular, it vanishes on the fragments of an exact collinear split under these conditions
+  (`Frame.durhamDist_smul_one_sub_smul`).
+* `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
   `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
   nonpositive on spatial momenta and `0 ≤ Q²`.
 

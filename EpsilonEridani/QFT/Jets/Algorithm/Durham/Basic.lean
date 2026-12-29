@@ -212,7 +212,7 @@ theorem durhamMergeScales_eq_of_clusterHistory {s : Multiset V} {l : List ℝ}
 /-- At sufficiently large cuts, the complete Durham history after the first merge
 realizes the tail of the chosen scale list, starting from the designated pair's recombination.
 The pair must be minimizing, and all tied minimizing pairs must give that same recombination. -/
-theorem eventually_exists_clusterHistory_tail_durhamMergeScales_of_minPair_of_mergeUnique
+theorem eventually_exists_clusterHistory_tail_durhamMergeScales_of_durhamDist_le_of_add_cons_eq
     {a b : V} {s : Multiset V}
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
       F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d)
@@ -228,7 +228,7 @@ theorem eventually_exists_clusterHistory_tail_durhamMergeScales_of_minPair_of_me
     F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)]
     with cut hcut ⟨t, h, ht, _⟩
   rw [ClusterState.init_def] at h
-  obtain ⟨tail, hscales, htail⟩ := h.exists_cons_of_minPair_of_mergeUnique ht
+  obtain ⟨tail, hscales, htail⟩ := h.exists_cons_of_pairDist_le_of_merge_cons_eq ht
     (by simpa only [durhamMeasure_pairDist] using hmin)
     (by simpa only [durhamMeasure_pairDist, eScheme_merge] using hmerge)
     (fun _ _ => by simpa only [durhamMeasure_pairDist, durhamMeasure_beamDist] using hcut)
@@ -246,7 +246,8 @@ theorem eventually_exists_clusterHistory_tail_durhamMergeScales_of_minPair_of_me
 tied with it give the same recombined event. The remaining scales are those of that event if,
 at arbitrarily large cuts, all minimizing pairs below the cut give the same recombined state
 at every state reachable from that event at that cut. -/
-theorem durhamMergeScales_cons_cons_of_minPair_of_mergeUnique_of_frequently_isMinPairMergeUnique
+theorem
+    durhamMergeScales_cons_cons_of_durhamDist_le_of_add_cons_eq_of_frequently_isMinPairMergeUnique
     {a b : V} {s : Multiset V}
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
       F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d)
@@ -260,7 +261,7 @@ theorem durhamMergeScales_cons_cons_of_minPair_of_mergeUnique_of_frequently_isMi
       F.durhamDist Q2 a b :: F.durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s) := by
   let l := F.durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)
   have hevents := huniq.and_eventually
-    (F.eventually_exists_clusterHistory_tail_durhamMergeScales_of_minPair_of_mergeUnique
+    (F.eventually_exists_clusterHistory_tail_durhamMergeScales_of_durhamDist_le_of_add_cons_eq
       hg hs Q2 hQ2 hmin hmerge)
   obtain ⟨_, _, hscales, _⟩ := hevents.exists
   have htail : F.durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s) = l.tail :=

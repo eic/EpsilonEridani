@@ -20,8 +20,8 @@ gives the same recombination and every beam distance and the cut are positive.
 
 ## Main statements
 
-* `reflTransGen_clusterStep_cons_cons_iff_of_minPair_of_mergeUnique` and
-  `jets_cons_cons_of_minPair_of_mergeUnique` identify the terminal states and jets with those
+* `reflTransGen_clusterStep_cons_cons_iff_of_pairDist_le_of_merge_cons_eq` and
+  `jets_cons_cons_of_pairDist_le_of_merge_cons_eq` identify the terminal states and jets with those
   obtained after the first recombination.
 * `RecombinationScheme.IsCollinearExactOn.jets_smul_cons_one_sub_smul_cons`: collinear safety of
   the jets, for a scheme collinear exact on a set containing the split momentum (the `E` scheme
@@ -56,7 +56,7 @@ variable {V : Type*} {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut
 
 /-- If a minimizing pair is below every beam distance and the cut, and every tied pair gives the
 same recombined pseudojets, the initial and recombined states reach the same terminal states. -/
-theorem reflTransGen_clusterStep_cons_cons_iff_of_minPair_of_mergeUnique
+theorem reflTransGen_clusterStep_cons_cons_iff_of_pairDist_le_of_merge_cons_eq
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
       m.pairDist a b ≤ m.pairDist c d)
     (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
@@ -66,7 +66,8 @@ theorem reflTransGen_clusterStep_cons_cons_iff_of_minPair_of_mergeUnique
     ReflTransGen (ClusterStep m R yCut) ⟨a ::ₘ b ::ₘ rest, J⟩ t ↔
       ReflTransGen (ClusterStep m R yCut) ⟨R.merge a b ::ₘ rest, J⟩ t := by
   have hstep (u : ClusterState V) :=
-    clusterStep_cons_cons_iff_of_minPair_of_mergeUnique (jets := J) (t := u) hmin hmerge hbeam hcut
+    clusterStep_cons_cons_iff_of_pairDist_le_of_merge_cons_eq (jets := J) (t := u)
+      hmin hmerge hbeam hcut
   refine ⟨fun h => ?_, fun h => .head ((hstep _).2 rfl) h⟩
   rcases h.cases_head with rfl | ⟨u, hu, hut⟩
   · simp at ht
@@ -74,7 +75,7 @@ theorem reflTransGen_clusterStep_cons_cons_iff_of_minPair_of_mergeUnique
 
 /-- If a minimizing pair is below every beam distance and the cut, and every tied pair gives the
 same recombined pseudojets, the initial and recombined events give the same jets. -/
-theorem jets_cons_cons_of_minPair_of_mergeUnique
+theorem jets_cons_cons_of_pairDist_le_of_merge_cons_eq
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
       m.pairDist a b ≤ m.pairDist c d)
     (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
@@ -84,7 +85,8 @@ theorem jets_cons_cons_of_minPair_of_mergeUnique
     jets m R yCut (a ::ₘ b ::ₘ rest) = jets m R yCut (R.merge a b ::ₘ rest) :=
   jets_congr fun _ ht => by
     simpa only [ClusterState.init_def] using
-      reflTransGen_clusterStep_cons_cons_iff_of_minPair_of_mergeUnique hmin hmerge hbeam hcut ht
+      reflTransGen_clusterStep_cons_cons_iff_of_pairDist_le_of_merge_cons_eq
+        hmin hmerge hbeam hcut ht
 
 end FirstMerge
 
@@ -108,7 +110,7 @@ theorem RecombinationScheme.IsCollinearExactOn.jets_smul_cons_one_sub_smul_cons 
     (hbeam : ∀ c ∈ z • p ::ₘ (1 - z) • p ::ₘ s, m.pairDist (z • p) ((1 - z) • p) < m.beamDist c)
     (hcut : (m.pairDist (z • p) ((1 - z) • p) : WithTop ℝ) < yCut) :
     jets m R yCut (z • p ::ₘ (1 - z) • p ::ₘ s) = jets m R yCut (p ::ₘ s) := by
-  rw [jets_cons_cons_of_minPair_of_mergeUnique hmin hmerge hbeam hcut,
+  rw [jets_cons_cons_of_pairDist_le_of_merge_cons_eq hmin hmerge hbeam hcut,
     hR.merge_smul_one_sub_smul hp z hz]
 
 /-- Collinear safety of the jet multiplicity: for a scheme collinear exact on a set `S` containing
