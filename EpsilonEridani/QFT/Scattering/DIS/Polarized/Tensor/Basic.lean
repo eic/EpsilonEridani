@@ -461,6 +461,13 @@ def fromG1G2LinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Dis
   (√(K.M2 g) / g K.p K.q * g₁) • spinStructureOneLinearMap ε K
     + (√(K.M2 g) / g K.p K.q ^ 2 * g₂) • spinStructureTwoLinearMap g ε K
 
+/-- `fromG1G2LinearMap` unfolded to its definition. -/
+lemma fromG1G2LinearMap_def (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V)
+    (g₁ g₂ : ℝ) : fromG1G2LinearMap g ε K g₁ g₂ =
+      (√(K.M2 g) / g K.p K.q * g₁) • spinStructureOneLinearMap ε K
+        + (√(K.M2 g) / g K.p K.q ^ 2 * g₂) • spinStructureTwoLinearMap g ε K :=
+  (rfl)
+
 /-- Evaluation of `fromG1G2LinearMap` at a spin vector. -/
 @[simp low] lemma fromG1G2LinearMap_apply (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
     (K : DisKinematics V) (g₁ g₂ : ℝ) (s : V) :

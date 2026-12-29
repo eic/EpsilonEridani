@@ -30,12 +30,11 @@ divided out.
 
 ## Hypotheses
 
-The existence and uniqueness of the eight structure functions and the dimension count assume that
-`g` is symmetric, `q² ≠ 0`, `p·q ≠ 0`, `p² > 0`, `p_T² ≠ 0`, and that there is a `SpectatorPlane`,
-which forces the dimension to be four. The structure functions also need a volume form `ε ≠ 0`; the
-dimension count does not refer to one. The condition `p² > 0` is stronger than the `p² ≠ 0` of the
-tensor-polarized part alone: the vector-polarized tensor is normalized with the target mass
-`M = √(p²)`.
+The results hold in nondegenerate four-dimensional kinematics: `g` is symmetric, `q² ≠ 0`,
+`p·q ≠ 0`, `p_T² ≠ 0`, and there is a `SpectatorPlane`, which forces the dimension to be four. The
+dimension count needs `p² ≠ 0` in addition. The existence and uniqueness of the eight structure
+functions need a volume form `ε ≠ 0` and `p² > 0`, a massive target, because `g₁` and `g₂` are
+normalized with the target mass `M = √(p²)`.
 
 ## Main definitions
 
@@ -226,6 +225,7 @@ lemma hadronicTensor_apply
 
 /-- **The terms independent of the polarization are the unpolarized decomposition**: the hadronic
 tensor of an unpolarized spin-one target is that of `F₁` and `F₂`. -/
+@[simp]
 theorem hadronicTensor_apply_one_zero_zero :
     hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ (1, 0, 0) =
       fromF1F2 g K F₁ (F₂ / g K.p K.q) := by
@@ -372,17 +372,82 @@ lemma coe_hadronicStructureFunctionsEquiv_apply (x : (ℝ × ℝ) × (ℝ × ℝ
         hadronicTensor g ε K x.1.1 x.1.2 x.2.1.1 x.2.1.2 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1
           x.2.2.2.2.2 := (rfl)
 
-omit hε in
+end Completeness
+
+/-! ### The dimension count -/
+
+section Dimension
+
+variable (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+  (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hP : SpectatorPlane g K)
+
+/-- The sum of an unpolarized tensor, a vector-polarized family and a tensor-polarized family is
+covariant, conserved and time-reversal invariant. -/
+private lemma coprod_mem_hadronicTensorFamilies {F : Bilin V}
+    {G : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V}
+    {B : g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V} (hF : Assumptions g K F)
+    (hG : G ∈ vectorPolarizedFamilies g K) (hB : B ∈ tensorPolarizedFamilies g K) :
+    (LinearMap.toSpanSingleton ℝ (Bilin V) F).coprod (G.coprod B) ∈ hadronicTensorFamilies g K := by
+  rw [mem_hadronicTensorFamilies_iff_components, ← LinearMap.comp_assoc, LinearMap.coprod_inr,
+    LinearMap.coprod_inl, ← LinearMap.comp_assoc, LinearMap.coprod_inr, LinearMap.coprod_inr]
+  refine ⟨?_, hG, hB⟩
+  simpa only [LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply, one_smul, map_zero,
+    add_zero] using hF
+
+/-- The families of `hadronicTensorFamilies` as triples of an unpolarized tensor, given by its two
+coefficients, a vector-polarized family and a tensor-polarized family. -/
+private def componentsEquiv :
+    ((ℝ × ℝ) × vectorPolarizedFamilies g K × tensorPolarizedFamilies g K) ≃ₗ[ℝ]
+      hadronicTensorFamilies g K :=
+  LinearEquiv.ofBijective
+    { toFun x := ⟨(LinearMap.toSpanSingleton ℝ (Bilin V) (fromF1F2 g K x.1.1 x.1.2)).coprod
+          ((x.2.1 : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V).coprod x.2.2),
+        coprod_mem_hadronicTensorFamilies (assumptions_fromF1F2 g K hSymm hQ2 _ _) x.2.1.property
+          x.2.2.property⟩
+      map_add' x y := Subtype.ext <| LinearMap.ext fun z => by
+        simp only [Prod.fst_add, Prod.snd_add, fromF1F2_add, Submodule.coe_add, LinearMap.add_apply,
+          LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply]
+        module
+      map_smul' r x := Subtype.ext <| LinearMap.ext fun z => by
+        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, fromF1F2_smul, Submodule.coe_smul,
+          LinearMap.smul_apply, LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply,
+          RingHom.id_apply]
+        module } <| by
+    constructor
+    · intro x y h
+      have h' := congrArg Subtype.val h
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.prod_ext_iff, LinearMap.coprod_inl,
+        LinearMap.coprod_inr, LinearMap.ext_ring_iff, LinearMap.toSpanSingleton_apply_one] at h'
+      obtain ⟨hF, hG, hB⟩ := h'
+      have hLI := (uniquenessAssumptionsOfSpectator hSymm hQ2 hTT hP.q_orthogonal_e₁
+        hP.pT_orthogonal_e₁ hP.e₁_self_ne_zero).linearIndependent
+      exact Prod.ext (Prod.ext_iff.mpr ((fromF1F2_inj g K hLI).mp hF))
+        (Prod.ext (Subtype.ext hG) (Subtype.ext hB))
+    · rintro ⟨Φ, hΦ⟩
+      obtain ⟨hF, hG, hB⟩ := mem_hadronicTensorFamilies_iff_components.mp hΦ
+      refine ⟨((projectedF1 g hP.e₁ (Φ (1, 0, 0)), projectedF2Coeff g K hP.e₁ (Φ (1, 0, 0))),
+        ⟨_, hG⟩, ⟨_, hB⟩), Subtype.ext <| LinearMap.ext fun ⟨c, s, A⟩ => ?_⟩
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coprod_apply,
+        LinearMap.toSpanSingleton_apply, comp_inr_comp_inl_apply, comp_inr_comp_inr_apply,
+        ← hF.eq_fromF1F2_projected_of_spectatorPlane hP hSymm hQ2 hTT]
+      rw [apply_eq_sum Φ c, add_assoc]
+
+include hSymm hQ2 hTT hP
+
 /-- **A spin-one target has eight structure functions**: the covariant, conserved and time-reversal
-invariant tensors linear in its spin state form a space of dimension eight, for a massive target in
-nondegenerate four-dimensional kinematics, as listed in the module docstring. -/
-theorem finrank_hadronicTensorFamilies :
+invariant tensors linear in its spin state form a space of dimension eight. This needs `p² ≠ 0`
+but not `p² > 0`; the other hypotheses are listed in the module docstring. -/
+theorem finrank_hadronicTensorFamilies (hpq : g K.p K.q ≠ 0) (hM : g K.p K.p ≠ 0) :
     Module.finrank ℝ (hadronicTensorFamilies g K) = 8 := by
   obtain ⟨b, -⟩ := hP.exists_basis_coe_eq hQ2 hTT
-  rw [← (hadronicStructureFunctionsEquiv b.det_ne_zero hSymm hQ2 hpq hM hTT hP).finrank_eq]
+  have e := ((LinearEquiv.refl ℝ (ℝ × ℝ)).prodCongr
+    ((spinStructuresEquiv b.det_ne_zero hSymm hQ2 hM hTT hP).prodCongr
+      (tensorStructureFunctionsEquiv hSymm hQ2 hpq hM hTT hP))).trans
+        (componentsEquiv hSymm hQ2 hTT hP)
+  rw [← e.finrank_eq]
   simp
 
-end Completeness
+end Dimension
 
 /-! ### Witness -/
 
@@ -394,8 +459,8 @@ open Tensors.Hadronic.Witness (kFour spectatorPlaneFour)
 /-- On the four-dimensional witness kinematics a spin-one target has eight structure functions. -/
 theorem finrank_hadronicTensorFamilies_kFour :
     Module.finrank ℝ (hadronicTensorFamilies gFour kFour) = 8 :=
-  finrank_hadronicTensorFamilies gFour_isSymm (by simp) (by norm_num)
-    (by norm_num [DisKinematics.M2_def]) (by simp) spectatorPlaneFour
+  finrank_hadronicTensorFamilies gFour_isSymm (by simp) (by simp) spectatorPlaneFour
+    (by norm_num) (by norm_num)
 
 end Witness
 

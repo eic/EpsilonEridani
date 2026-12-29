@@ -30,20 +30,26 @@ components, `W(z)(e₁, e₂)` for the longitudinal and `W(e₁)(p_T, e₂)` for
 
 ## Hypotheses
 
-The existence and uniqueness of `g₁` and `g₂` and the dimension count hold for a massive target in
-nondegenerate four-dimensional kinematics: `g` is symmetric, `q² ≠ 0`, `p·q ≠ 0`, `p² > 0`,
-`p_T² ≠ 0`, and there is a `SpectatorPlane`, which forces the dimension to be four. The structure
-functions also need a volume form `ε ≠ 0`; the dimension count does not refer to one. The norms of
-the two spectators may have either sign.
+The results hold in nondegenerate four-dimensional kinematics: `g` is symmetric, `q² ≠ 0`,
+`p_T² ≠ 0`, and there is a `SpectatorPlane`, which forces the dimension to be four. The norms of the
+two spectators may have either sign. The dimension count and the completeness of the two spin
+structures need `p² ≠ 0` in addition. The structure functions `g₁` and `g₂` are normalized with the
+target mass `M = √(p²)` and with `p·q`, so their existence and uniqueness need `p² > 0`, a massive
+target, and `p·q ≠ 0`. Statements about coefficients also need a volume form `ε ≠ 0`; the dimension
+count does not refer to one.
 
 ## Main definitions
 
 * `vectorPolarizedFamilies`: the covariant, conserved and alternating families of tensors linear in
   the spin vector.
+* `spinStructuresEquiv`: the coefficients of the two spin structures as linear coordinates on these
+  families.
 * `vectorStructureFunctionsEquiv`: `g₁` and `g₂` as linear coordinates on these families.
 
 ## Main results
 
+* `existsUnique_eq_domRestrict_smul_add_smul`: every such family is a unique combination of the two
+  spin structures.
 * `domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies`: the tensor built from `g₁` and `g₂`
   is such a family.
 * `existsUnique_eq_domRestrict_fromG1G2LinearMap`: every such family has unique `g₁` and `g₂`.
@@ -111,17 +117,29 @@ lemma apply_apply_q_eq_zero_of_mem_vectorPolarizedFamilies
   obtain ⟨-, hcons, halt⟩ := mem_vectorPolarizedFamilies_iff.mp hΦ
   rw [← (halt s).neg_eq, hcons, neg_zero]
 
+/-- Every combination of the two spin structures is covariant, conserved and alternating, in a
+four-dimensional space with a nondegenerate metric. -/
+theorem domRestrict_smul_add_smul_mem_vectorPolarizedFamilies
+    (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (a₁ a₂ : ℝ) :
+    (a₁ • spinStructureOneLinearMap ε K + a₂ • spinStructureTwoLinearMap g ε K).domRestrict _ ∈
+      vectorPolarizedFamilies g K := by
+  refine mem_vectorPolarizedFamilies_iff.mpr ⟨fun f hf s s' h v w => ?_, fun s v => ?_, fun s => ?_⟩
+  · simp only [LinearMap.domRestrict_apply, h, LinearMap.add_apply, LinearMap.smul_apply,
+      spinStructureOneLinearMap_axialCovariant hdim hnd ε K hf,
+      spinStructureTwoLinearMap_axialCovariant hdim hnd ε K hf]
+  · simp only [LinearMap.domRestrict_apply, LinearMap.add_apply, LinearMap.smul_apply,
+      spinStructureOneLinearMap_conserved_left, spinStructureTwoLinearMap_conserved_left,
+      smul_zero, add_zero]
+  · exact ((isAlt_spinStructureOneLinearMap ε K s).smul a₁).add
+      ((isAlt_spinStructureTwoLinearMap g ε K s).smul a₂)
+
 /-- The tensor built from `g₁` and `g₂` is covariant, conserved and alternating, in a
 four-dimensional space with a nondegenerate metric. -/
 theorem domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies
     (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (g₁ g₂ : ℝ) :
     (fromG1G2LinearMap g ε K g₁ g₂).domRestrict _ ∈ vectorPolarizedFamilies g K := by
-  refine mem_vectorPolarizedFamilies_iff.mpr ⟨fun f hf s s' h v w => ?_, fun s v => ?_, fun s => ?_⟩
-  · simp only [LinearMap.domRestrict_apply, h, fromG1G2LinearMap_apply, LinearMap.add_apply,
-      LinearMap.smul_apply, spinStructureOneLinearMap_axialCovariant hdim hnd ε K hf,
-      spinStructureTwoLinearMap_axialCovariant hdim hnd ε K hf]
-  · rw [LinearMap.domRestrict_apply, fromG1G2LinearMap_conserved_left]
-  · exact isAlt_fromG1G2LinearMap g ε K g₁ g₂ s
+  rw [fromG1G2LinearMap_def]
+  exact domRestrict_smul_add_smul_mem_vectorPolarizedFamilies hdim hnd ε _ _
 
 end
 
@@ -148,7 +166,7 @@ private lemma apply_eq_zero_of_orthogonal {u : V} (hqu : g K.q u = 0)
     rw [g.det_reflection hu, g.reflection_apply_of_orthogonal _ _ hs, Submodule.coe_neg,
       neg_one_smul]) v w
   rw [map_neg, LinearMap.neg_apply, LinearMap.neg_apply] at h
-  exact apply_eq_zero_of_neg_apply_reflection_eq h hv hw
+  exact g.apply_eq_zero_of_neg_apply_reflection_eq two_ne_zero h hv hw
 
 /-- The value at a spin `u` along a spectator vanishes on `(v, u)` for `v` orthogonal to `u`: the
 reflection in `u` leaves the axial vector `u` in place and reverses the argument `u`. -/
@@ -246,14 +264,26 @@ private lemma eq_of_components_eq {Ψ : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin 
 
 end Components
 
-/-! ### The components of the tensor built from `g₁` and `g₂` -/
+/-! ### The components of the two spin structures -/
 
-section fromG1G2
+section SpinStructures
 
 variable (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
 
+/-- At the spin `p` the first structure is the parity-odd structure, up to sign. -/
+@[simp]
+public lemma spinStructureOneLinearMap_apply_p :
+    spinStructureOneLinearMap ε K K.p = -aOfAlt ε K := by
+  have hswap : ![K.q, K.p] = ![K.p, K.q] ∘ Equiv.swap 0 1 := by
+    ext1 i
+    fin_cases i <;> rfl
+  refine LinearMap.ext₂ fun v w => ?_
+  rw [spinStructureOneLinearMap_apply, hswap, ε.bilinMap_comp_swap _ (by decide),
+    LinearMap.neg_apply, LinearMap.neg_apply, LinearMap.neg_apply, LinearMap.neg_apply,
+    AlternatingMap.bilinMap_apply, aOfAlt_apply]
+
 /-- The first structure at a spin along the first spectator, on `(p_T, e₂)`. -/
-private lemma spinStructureOneLinearMap_e₁_apply (e₁ e₂ : V) :
+private lemma spinStructureOneLinearMap_apply_e₁ (e₁ e₂ : V) :
     spinStructureOneLinearMap ε K e₁ (pTransverse g K) e₂ = aOfAlt ε K e₁ e₂ := by
   have hperm : ![K.p, e₂, K.q, e₁] = ![e₁, e₂, K.p, K.q] ∘ c[0, 2, 3] := by
     ext1 i
@@ -263,70 +293,160 @@ private lemma spinStructureOneLinearMap_e₁_apply (e₁ e₂ : V) :
     spinStructureOneLinearMap_conserved_left, smul_zero, sub_zero, spinStructureOneLinearMap_apply,
     AlternatingMap.bilinMap_apply, aOfAlt_apply, hperm, ε.map_perm, hsign, one_smul]
 
-/-- The first structure at the spin `p`, on the two spectators. -/
-private lemma spinStructureOneLinearMap_p_apply (e₁ e₂ : V) :
-    spinStructureOneLinearMap ε K K.p e₁ e₂ = -aOfAlt ε K e₁ e₂ := by
-  have hswap : ![K.q, K.p] = ![K.p, K.q] ∘ Equiv.swap 0 1 := by
-    ext1 i
-    fin_cases i <;> rfl
-  rw [spinStructureOneLinearMap_apply, hswap, ε.bilinMap_comp_swap _ (by decide),
-    LinearMap.neg_apply, LinearMap.neg_apply, AlternatingMap.bilinMap_apply, aOfAlt_apply]
-
-/-- At a transverse spin the tensor built from `g₁` and `g₂` sees only `g₁ + g₂`. -/
-private lemma fromG1G2LinearMap_e₁_apply {e₁ : V} (e₂ : V) (he : g e₁ K.q = 0) (g₁ g₂ : ℝ) :
-    fromG1G2LinearMap g ε K g₁ g₂ e₁ (pTransverse g K) e₂ =
-      √(K.M2 g) * aOfAlt ε K e₁ e₂ / g K.p K.q * (g₁ + g₂) := by
-  rw [fromG1G2LinearMap_apply_of_apply_q_eq_zero g ε K g₁ g₂ he, LinearMap.smul_apply,
-    LinearMap.smul_apply, spinStructureOneLinearMap_e₁_apply, smul_eq_mul]
+/-- A combination of the two structures at a spin along the first spectator, on `(p_T, e₂)`. -/
+private lemma smul_add_smul_apply_e₁ {e₁ : V} (e₂ : V) (he : g e₁ K.q = 0) (a₁ a₂ : ℝ) :
+    (a₁ • spinStructureOneLinearMap ε K + a₂ • spinStructureTwoLinearMap g ε K) e₁
+        (pTransverse g K) e₂ = aOfAlt ε K e₁ e₂ * (a₁ + g K.p K.q * a₂) := by
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, spinStructureTwoLinearMap_apply, he,
+    zero_smul, sub_zero, map_smul, spinStructureOneLinearMap_apply_e₁, smul_eq_mul]
   ring
 
-/-- The tensor built from `g₁` and `g₂` at the longitudinal spin `z`, on the two spectators. -/
-private lemma fromG1G2LinearMap_z_apply (e₁ e₂ : V) (hSymm : g.IsSymm) (hM : g K.p K.p ≠ 0)
-    (hpq : g K.p K.q ≠ 0) (g₁ g₂ : ℝ) :
-    fromG1G2LinearMap g ε K g₁ g₂ (g.orthogonalProjectionCompl K.p K.q) e₁ e₂ =
-      √(K.M2 g) * aOfAlt ε K e₁ e₂ *
-        (g₁ / g K.p K.p + g K.q K.q / g K.p K.q ^ 2 * g₂) := by
-  simp only [fromG1G2LinearMap_apply, spinStructureTwoLinearMap_apply,
-    LinearMap.BilinForm.orthogonalProjectionCompl_apply, map_sub, map_smul, LinearMap.add_apply,
-    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, spinStructureOneLinearMap_apply_q,
-    spinStructureOneLinearMap_p_apply, LinearMap.zero_apply, hSymm.eq K.q K.p]
+/-- A combination of the two structures at the longitudinal spin `z`, on the two spectators. -/
+private lemma smul_add_smul_apply_z (e₁ e₂ : V) (hSymm : g.IsSymm) (hM : g K.p K.p ≠ 0)
+    (a₁ a₂ : ℝ) :
+    (a₁ • spinStructureOneLinearMap ε K + a₂ • spinStructureTwoLinearMap g ε K)
+        (g.orthogonalProjectionCompl K.p K.q) e₁ e₂ =
+      aOfAlt ε K e₁ e₂ * (g K.p K.q / g K.p K.p * a₁ + g K.q K.q * a₂) := by
+  simp only [spinStructureTwoLinearMap_apply, LinearMap.BilinForm.orthogonalProjectionCompl_apply,
+    map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    LinearMap.neg_apply, smul_eq_mul, spinStructureOneLinearMap_apply_q,
+    spinStructureOneLinearMap_apply_p, LinearMap.zero_apply, hSymm.eq K.q K.p]
   field_simp
   ring
 
-end fromG1G2
+end SpinStructures
 
-/-! ### Existence and uniqueness of `g₁` and `g₂` -/
+/-! ### Existence and uniqueness of the coefficients -/
 
-/-- The longitudinal and transverse components `A` and `B` determine `g₁` and `g₂`, with `μ = p²`,
-`κ = q²` and `ν = p·q`. -/
-private lemma existsUnique_coefficients {m μ κ ν : ℝ} (hm : m ≠ 0) (hμ : μ ≠ 0) (hν : ν ≠ 0)
+/-- The longitudinal and transverse components `A` and `B` determine the two coefficients, with
+`μ = p²`, `κ = q²` and `ν = p·q`. -/
+private lemma existsUnique_coefficients {ω μ κ ν : ℝ} (hω : ω ≠ 0) (hμ : μ ≠ 0)
     (hD : κ * μ - ν ^ 2 ≠ 0) (A B : ℝ) :
-    ∃! c : ℝ × ℝ, A = m * (c.1 / μ + κ / ν ^ 2 * c.2) ∧ B = m / ν * (c.1 + c.2) := by
+    ∃! a : ℝ × ℝ, A = ω * (ν / μ * a.1 + κ * a.2) ∧ B = ω * (a.1 + ν * a.2) := by
+  -- `field_simp` treats the determinant as an atom.
   obtain ⟨D, hDe⟩ : ∃ D, D = κ * μ - ν ^ 2 := ⟨_, rfl⟩
   rw [← hDe] at hD
-  refine ⟨(B * ν / m - (A * μ - B * ν) * ν ^ 2 / (m * D), (A * μ - B * ν) * ν ^ 2 / (m * D)),
-    ⟨?_, ?_⟩, ?_⟩
+  refine ⟨((κ * μ * B - ν * μ * A) / (ω * D), (μ * A - ν * B) / (ω * D)), ⟨?_, ?_⟩, ?_⟩
   · field_simp
     rw [hDe]
     ring
   · field_simp
+    rw [hDe]
     ring
-  · rintro ⟨c₁, c₂⟩ ⟨rfl, rfl⟩
-    have hc₂ : c₂ = (m * (c₁ / μ + κ / ν ^ 2 * c₂) * μ - m / ν * (c₁ + c₂) * ν) * ν ^ 2 /
-        (m * D) := by
-      field_simp
+  · rintro ⟨a₁, a₂⟩ ⟨rfl, rfl⟩
+    refine Prod.ext ?_ ?_ <;>
+    · field_simp
       rw [hDe]
       ring
-    refine Prod.ext ?_ hc₂
-    simp only [← hc₂]
-    field_simp
-    ring
 
 public section
 
-variable {ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ} (hε : ε ≠ 0) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
+variable {ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ}
+
+section Unnormalized
+
+variable (hε : ε ≠ 0) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hM : g K.p K.p ≠ 0)
+  (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hP : SpectatorPlane g K)
+include hε hSymm hQ2 hM hTT hP
+
+/-- **Completeness of the two spin structures.** A family of tensors linear in the spin vector that
+is covariant, conserved and alternating is a unique combination of the two spin structures. Without
+the normalization of `g₁` and `g₂` this needs `p² ≠ 0` only, and no condition on `p·q`; the other
+hypotheses are listed in the module docstring. -/
+theorem existsUnique_eq_domRestrict_smul_add_smul
+    {Φ : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V} (hΦ : Φ ∈ vectorPolarizedFamilies g K) :
+    ∃! a : ℝ × ℝ, Φ = (a.1 • spinStructureOneLinearMap ε K
+      + a.2 • spinStructureTwoLinearMap g ε K).domRestrict _ := by
+  have hω := aOfAlt_apply_e₁_e₂_ne_zero hε hP hQ2 hTT
+  have hD : g K.q K.q * g K.p K.p - g K.p K.q ^ 2 ≠ 0 := by
+    rw [← q_sq_mul_pTransverse_self g K hSymm hQ2]
+    exact mul_ne_zero hQ2 hTT
+  let sz : LinearMap.ker (g K.p) :=
+    ⟨_, (hSymm.eq _ _).trans (g.apply_orthogonalProjectionCompl_eq_zero hM K.q)⟩
+  let s₁ : LinearMap.ker (g K.p) := ⟨_, hP.p_orthogonal_e₁ hSymm⟩
+  have hL (a : ℝ × ℝ) := smul_add_smul_apply_z ε hP.e₁ hP.e₂ hSymm hM a.1 a.2
+  have hT (a : ℝ × ℝ) := smul_add_smul_apply_e₁ ε hP.e₂
+    ((hSymm.eq _ _).trans hP.q_orthogonal_e₁) a.1 a.2
+  -- The two components of the family determine it, and they determine the two coefficients.
+  have hiff (a : ℝ × ℝ) : Φ = (a.1 • spinStructureOneLinearMap ε K
+        + a.2 • spinStructureTwoLinearMap g ε K).domRestrict _ ↔
+      Φ sz hP.e₁ hP.e₂ = aOfAlt ε K hP.e₁ hP.e₂ *
+          (g K.p K.q / g K.p K.p * a.1 + g K.q K.q * a.2) ∧
+        Φ s₁ (pTransverse g K) hP.e₂ =
+          aOfAlt ε K hP.e₁ hP.e₂ * (a.1 + g K.p K.q * a.2) := by
+    refine ⟨fun h => ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ => ?_⟩
+    · rw [h, LinearMap.domRestrict_apply, hL]
+    · rw [h, LinearMap.domRestrict_apply, hT]
+    · exact eq_of_components_eq hSymm hP hΦ
+        (domRestrict_smul_add_smul_mem_vectorPolarizedFamilies (hP.finrank_eq_four hQ2 hTT)
+          (hP.nondegenerate hQ2 hTT) ε a.1 a.2) hQ2 hM hTT (sz := sz) (s₁ := s₁) rfl rfl
+        (by rw [h₁, LinearMap.domRestrict_apply, hL]) (by rw [h₂, LinearMap.domRestrict_apply, hT])
+  simp only [hiff]
+  exact existsUnique_coefficients hω hM hD _ _
+
+/-- **The coefficients of the two spin structures as coordinates.** Sending `(a₁, a₂)` to the
+combination of the two spin structures is a linear equivalence onto the covariant, conserved and
+alternating tensors linear in the spin vector. -/
+def spinStructuresEquiv : (ℝ × ℝ) ≃ₗ[ℝ] vectorPolarizedFamilies g K :=
+  LinearEquiv.ofBijective
+    { toFun a := ⟨_, domRestrict_smul_add_smul_mem_vectorPolarizedFamilies
+        (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hQ2 hTT) ε a.1 a.2⟩
+      map_add' a a' := Subtype.ext <| LinearMap.ext fun s => by
+        simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, LinearMap.domRestrict_apply,
+          LinearMap.add_apply, LinearMap.smul_apply]
+        module
+      map_smul' r a := Subtype.ext <| LinearMap.ext fun s => by
+        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, Submodule.coe_smul,
+          RingHom.id_apply, LinearMap.domRestrict_apply, LinearMap.add_apply, LinearMap.smul_apply]
+        module } <|
+    (Function.bijective_iff_existsUnique _).mpr fun Φ => by
+      obtain ⟨a, ha, huniq⟩ :=
+        existsUnique_eq_domRestrict_smul_add_smul hε hSymm hQ2 hM hTT hP Φ.property
+      exact ⟨a, Subtype.ext ha.symm, fun a' ha' => huniq a' (congrArg Subtype.val ha').symm⟩
+
+/-- The family with given coefficients of the two spin structures. -/
+@[simp]
+lemma coe_spinStructuresEquiv_apply (a : ℝ × ℝ) :
+    (spinStructuresEquiv hε hSymm hQ2 hM hTT hP a : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V) =
+      (a.1 • spinStructureOneLinearMap ε K + a.2 • spinStructureTwoLinearMap g ε K).domRestrict _ :=
+  (rfl)
+
+omit hε in
+/-- **A target has two vector-polarized structure functions**: the covariant, conserved and
+alternating tensors linear in the spin vector form a space of dimension two. This needs `p² ≠ 0`
+only, and no condition on `p·q`; the other hypotheses are listed in the module docstring. -/
+theorem finrank_vectorPolarizedFamilies :
+    Module.finrank ℝ (vectorPolarizedFamilies g K) = 2 := by
+  obtain ⟨b, -⟩ := hP.exists_basis_coe_eq hQ2 hTT
+  rw [← (spinStructuresEquiv b.det_ne_zero hSymm hQ2 hM hTT hP).finrank_eq]
+  simp
+
+end Unnormalized
+
+variable (hε : ε ≠ 0) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
   (hpq : g K.p K.q ≠ 0) (hM : 0 < K.M2 g) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
   (hP : SpectatorPlane g K)
+
+/-- **The structure functions as coordinates.** Sending `(g₁, g₂)` to `fromG1G2LinearMap` is a
+linear equivalence onto the covariant, conserved and alternating tensors linear in the spin
+vector. -/
+def vectorStructureFunctionsEquiv : (ℝ × ℝ) ≃ₗ[ℝ] vectorPolarizedFamilies g K :=
+  have hm : √(K.M2 g) ≠ 0 := (Real.sqrt_pos.mpr hM).ne'
+  ((LinearEquiv.smulOfNeZero ℝ ℝ (√(K.M2 g) / g K.p K.q) (div_ne_zero hm hpq)).prodCongr
+    (LinearEquiv.smulOfNeZero ℝ ℝ (√(K.M2 g) / g K.p K.q ^ 2)
+      (div_ne_zero hm (pow_ne_zero 2 hpq)))).trans
+    (spinStructuresEquiv hε hSymm hQ2
+      (by rw [← DisKinematics.M2_def]; exact hM.ne') hTT hP)
+
+/-- The family with given `g₁` and `g₂`. -/
+@[simp]
+lemma coe_vectorStructureFunctionsEquiv_apply (c : ℝ × ℝ) :
+    (vectorStructureFunctionsEquiv hε hSymm hQ2 hpq hM hTT hP c :
+      LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V) = (fromG1G2LinearMap g ε K c.1 c.2).domRestrict _ := by
+  rw [vectorStructureFunctionsEquiv, LinearEquiv.trans_apply, coe_spinStructuresEquiv_apply,
+    LinearEquiv.prodCongr_apply, LinearEquiv.smulOfNeZero_apply, LinearEquiv.smulOfNeZero_apply,
+    smul_eq_mul, smul_eq_mul, fromG1G2LinearMap_def]
+
 include hε hSymm hQ2 hpq hM hTT hP
 
 /-- **Completeness of the vector-polarized tensor structures.** A family of tensors linear in the
@@ -336,81 +456,18 @@ nondegenerate four-dimensional kinematics, as listed in the module docstring. -/
 theorem existsUnique_eq_domRestrict_fromG1G2LinearMap
     {Φ : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V} (hΦ : Φ ∈ vectorPolarizedFamilies g K) :
     ∃! c : ℝ × ℝ, Φ = (fromG1G2LinearMap g ε K c.1 c.2).domRestrict _ := by
-  have hM' : g K.p K.p ≠ 0 := by rw [← DisKinematics.M2_def]; exact hM.ne'
-  have hm : √(K.M2 g) ≠ 0 := (Real.sqrt_pos.mpr hM).ne'
-  have hω := aOfAlt_e₁_e₂_ne_zero hε hP hQ2 hTT
-  have hD : g K.q K.q * g K.p K.p - g K.p K.q ^ 2 ≠ 0 := by
-    rw [← q_sq_mul_pTransverse_self g K hSymm hQ2]
-    exact mul_ne_zero hQ2 hTT
-  let sz : LinearMap.ker (g K.p) := 
-    ⟨_, (hSymm.eq _ _).trans (g.apply_orthogonalProjectionCompl_eq_zero hM' K.q)⟩
-  let s₁ : LinearMap.ker (g K.p) := ⟨_, hP.p_orthogonal_e₁ hSymm⟩
-  have hL (c : ℝ × ℝ) := fromG1G2LinearMap_z_apply ε hP.e₁ hP.e₂ hSymm hM' hpq c.1 c.2
-  have hT (c : ℝ × ℝ) := fromG1G2LinearMap_e₁_apply ε hP.e₂
-    ((hSymm.eq _ _).trans hP.q_orthogonal_e₁) c.1 c.2
-  -- The two components of the family determine it, and they determine `g₁` and `g₂`.
-  have hiff (c : ℝ × ℝ) : Φ = (fromG1G2LinearMap g ε K c.1 c.2).domRestrict _ ↔
-      Φ sz hP.e₁ hP.e₂ = √(K.M2 g) * aOfAlt ε K hP.e₁ hP.e₂ *
-          (c.1 / g K.p K.p + g K.q K.q / g K.p K.q ^ 2 * c.2) ∧
-        Φ s₁ (pTransverse g K) hP.e₂ =
-          √(K.M2 g) * aOfAlt ε K hP.e₁ hP.e₂ / g K.p K.q * (c.1 + c.2) := by
-    refine ⟨fun h => ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ => ?_⟩
-    · rw [h, LinearMap.domRestrict_apply, hL]
-    · rw [h, LinearMap.domRestrict_apply, hT]
-    · exact eq_of_components_eq hSymm hP hΦ
-        (domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies (hP.finrank_eq_four hQ2 hTT)
-          (hP.nondegenerate hQ2 hTT) ε c.1 c.2) hQ2 hM' hTT (sz := sz) (s₁ := s₁) rfl rfl
-        (by rw [h₁, LinearMap.domRestrict_apply, hL]) (by rw [h₂, LinearMap.domRestrict_apply, hT])
-  simp only [hiff]
-  exact existsUnique_coefficients (mul_ne_zero hm hω) hM' hpq hD _ _
+  simpa only [Subtype.ext_iff, coe_vectorStructureFunctionsEquiv_apply, eq_comm] using
+    (vectorStructureFunctionsEquiv hε hSymm hQ2 hpq hM hTT hP).bijective.existsUnique ⟨Φ, hΦ⟩
 
 /-- The vector-polarized family determines its structure functions `g₁` and `g₂`, for a massive
 target in nondegenerate four-dimensional kinematics. -/
 theorem domRestrict_fromG1G2LinearMap_inj {g₁ g₂ g₁' g₂' : ℝ} :
     (fromG1G2LinearMap g ε K g₁ g₂).domRestrict (LinearMap.ker (g K.p)) =
       (fromG1G2LinearMap g ε K g₁' g₂').domRestrict _ ↔ g₁ = g₁' ∧ g₂ = g₂' := by
-  refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => by rw [h₁, h₂]⟩
-  have hmem := domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies (K := K)
-    (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hQ2 hTT) ε g₁ g₂
-  exact Prod.mk_inj.mp <|
-    (existsUnique_eq_domRestrict_fromG1G2LinearMap hε hSymm hQ2 hpq hM hTT hP hmem).unique
-      (y₁ := (g₁, g₂)) (y₂ := (g₁', g₂')) rfl h
-
-/-- **The structure functions as coordinates.** Sending `(g₁, g₂)` to `fromG1G2LinearMap` is a
-linear equivalence onto the covariant, conserved and alternating tensors linear in the spin
-vector. -/
-def vectorStructureFunctionsEquiv : (ℝ × ℝ) ≃ₗ[ℝ] vectorPolarizedFamilies g K :=
-  LinearEquiv.ofBijective
-    { toFun c := ⟨_, domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies
-        (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hQ2 hTT) ε c.1 c.2⟩
-      map_add' c c' := Subtype.ext <| LinearMap.ext fun s => by
-        simp only [Prod.fst_add, Prod.snd_add, fromG1G2LinearMap_add, Submodule.coe_add,
-          LinearMap.domRestrict_apply, LinearMap.add_apply]
-      map_smul' r c := Subtype.ext <| LinearMap.ext fun s => by
-        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, fromG1G2LinearMap_smul,
-          Submodule.coe_smul, RingHom.id_apply, LinearMap.domRestrict_apply,
-          LinearMap.smul_apply] } <|
-    (Function.bijective_iff_existsUnique _).mpr fun Φ => by
-      obtain ⟨c, hc, huniq⟩ :=
-        existsUnique_eq_domRestrict_fromG1G2LinearMap hε hSymm hQ2 hpq hM hTT hP Φ.property
-      exact ⟨c, Subtype.ext hc.symm, fun c' hc' => huniq c' (congrArg Subtype.val hc').symm⟩
-
-/-- The family with given `g₁` and `g₂`. -/
-@[simp]
-lemma coe_vectorStructureFunctionsEquiv_apply (c : ℝ × ℝ) :
-    (vectorStructureFunctionsEquiv hε hSymm hQ2 hpq hM hTT hP c :
-      LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V) = (fromG1G2LinearMap g ε K c.1 c.2).domRestrict _ :=
-  (rfl)
-
-omit hε in
-/-- **A target has two vector-polarized structure functions**: the covariant, conserved and
-alternating tensors linear in the spin vector form a space of dimension two, for a massive target in
-nondegenerate four-dimensional kinematics, as listed in the module docstring. -/
-theorem finrank_vectorPolarizedFamilies :
-    Module.finrank ℝ (vectorPolarizedFamilies g K) = 2 := by
-  obtain ⟨b, -⟩ := hP.exists_basis_coe_eq hQ2 hTT
-  rw [← (vectorStructureFunctionsEquiv b.det_ne_zero hSymm hQ2 hpq hM hTT hP).finrank_eq]
-  simp
+  rw [← Prod.mk_inj,
+    ← (vectorStructureFunctionsEquiv hε hSymm hQ2 hpq hM hTT hP).injective.eq_iff,
+    Subtype.ext_iff, coe_vectorStructureFunctionsEquiv_apply,
+    coe_vectorStructureFunctionsEquiv_apply]
 
 end
 

@@ -33,8 +33,6 @@ spectator reflection also constrains a spin-linear family satisfying axial covar
 - `exists_half_turn`: two orthogonal spectators are both reversed by such an element.
 - `exists_quarter_turn`: two orthogonal spectators of equal norm are turned into each other,
   `u ↦ u' ↦ -u`, by such an element.
-- `apply_eq_zero_of_neg_apply_reflection_eq`: a bilinear form odd under a reflection vanishes on
-  vectors that the reflection fixes.
 - `apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal`: reflection in a non-null
   spectator direction orthogonal to the spin forces the axially covariant spin-linear
   tensor's component on `(p, s)` to vanish.
@@ -142,14 +140,6 @@ lemma exists_quarter_turn {g : Bilin V} {K : DisKinematics V} (hSymm : g.IsSymm)
   · rw [LinearMap.comp_apply, g.reflection_sub_apply_right hSymm hnorm hdd0,
       g.reflection_apply_self _ hu]
 
-/-- A bilinear form that is odd under the reflection in `u` at `(v, w)`, with `v` and `w` orthogonal
-to `u`, vanishes there. -/
-lemma apply_eq_zero_of_neg_apply_reflection_eq {g W : Bilin V} {u v w : V}
-    (h : -W (g.reflection u v) (g.reflection u w) = W v w) (hv : g u v = 0) (hw : g u w = 0) :
-    W v w = 0 := by
-  rw [g.reflection_apply_of_orthogonal _ _ hv, g.reflection_apply_of_orthogonal _ _ hw] at h
-  exact self_eq_neg.mp h.symm
-
 /-- At spin `s`, axial covariance forces the `(p,s)` entry to vanish if there is a
 non-null vector orthogonal to the target momentum, probe momentum and spin. -/
 theorem apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal {g : Bilin V}
@@ -167,7 +157,8 @@ theorem apply_p_spin_eq_zero_of_axialCovariance_of_orthogonal {g : Bilin V}
   rw [g.det_reflection hnu, hfs, neg_one_smul, map_neg, LinearMap.neg_apply,
     LinearMap.neg_apply] at h
   nth_rewrite 2 [← hfs] at h
-  exact apply_eq_zero_of_neg_apply_reflection_eq h (by rwa [hSymm.eq]) (by rwa [hSymm.eq])
+  exact g.apply_eq_zero_of_neg_apply_reflection_eq two_ne_zero h (by rwa [hSymm.eq])
+    (by rwa [hSymm.eq])
 
 /-!
 ## Spectator pairs and planes
@@ -284,8 +275,9 @@ lemma IsProperLorentzCovariant.apply_eq_of_spectatorPair {g : Bilin V} {K : DisK
 
 /-- The Gram determinant of `p_T`, `q` and the two directions of a `SpectatorPair` does not vanish,
 for `p_T` and `q` non-null. The form `g` need not be symmetric. -/
-lemma SpectatorPair.det_gram_ne_zero {g : Bilin V} {K : DisKinematics V} (hP : SpectatorPair g K)
-    (hQ2 : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
+private lemma SpectatorPair.det_gram_ne_zero {g : Bilin V} {K : DisKinematics V}
+    (hP : SpectatorPair g K) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
     (Matrix.of fun i j => g (![pTransverse g K, K.q, hP.e₁, hP.e₂] i)
       (![pTransverse g K, K.q, hP.e₁, hP.e₂] j)).det ≠ 0 := by
   -- Each frame vector is orthogonal to the later ones, so the Gram matrix is lower triangular.

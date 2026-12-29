@@ -95,7 +95,7 @@ theorem aOfAlt_eq_zero_iff_pTransverse_eq_zero {g : Bilin V}
 
 /-- The Levi-Civita structure of a volume form does not vanish on the two spectator directions of a
 `SpectatorPlane`, for `p_T` and `q` non-null. The form `g` need not be symmetric. -/
-theorem aOfAlt_e₁_e₂_ne_zero {g : Bilin V} (hε : ε ≠ 0) (hP : SpectatorPlane g K)
+theorem aOfAlt_apply_e₁_e₂_ne_zero {g : Bilin V} (hε : ε ≠ 0) (hP : SpectatorPlane g K)
     (hQ2 : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
     aOfAlt ε K hP.e₁ hP.e₂ ≠ 0 := by
   intro h
