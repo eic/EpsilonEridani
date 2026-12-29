@@ -43,7 +43,7 @@ assumed to have that signature here. Since `v ↦ v⁻` is linear, `√2 p_X⁻`
 * `BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam` and
   `BeamConfiguration.hadronicMethod_y_leptonBeam_hadronBeam_sum`: the hadronic-method inelasticity
   is the Jacquet–Blondel expression `y_h = ∑_h (E_h - p_{z,h}) / (2 E_e)`, for any hadronic final
-  state.
+  state and `E_p ≠ 0`.
 * `BeamConfiguration.hadronicMethod_Q2_leptonBeam_hadronBeam_of_add_eq`: without radiation and for
   a massless scattered lepton, wherever `y_h ≠ 1`, the hadronic-method virtuality `-(p_X - p)²` is
   the Jacquet–Blondel virtuality `p²_{T,h} / (1 - y_h)`.
@@ -56,17 +56,21 @@ assumed to have that signature here. Since `v ↦ v⁻` is linear, `√2 p_X⁻`
   `BeamConfiguration.sigmaMethod_x_leptonBeam_hadronBeam_of_massless`: for a massless scattered
   lepton the Sigma-method Bjorken variable is `x_Σ = E' (1 + cos θ) / (2 E_p y_Σ)`, in which the
   lepton beam energy does not appear.
-* `BeamConfiguration.mixedMethod_x_leptonBeam_hadronBeam` and
-  `BeamConfiguration.mixedMethod_x_leptonBeam_hadronBeam_of_massless`: for a massless scattered
-  lepton the mixed-method Bjorken variable is `x_mix = E_e (E' + p'_z) / (E_p Σ)`, with `Σ` as
-  above; for `0 ≤ k'⁺` and `0 ≤ k'⁻` this is `x_mix = E_e E' (1 + cos θ) / (E_p Σ)`. The mixed
-  method takes `Q²` from the electron method (`mixedMethod_Q2`) and `y` from the hadronic method
-  (`mixedMethod_y`), whose collider-frame forms are the ones above.
+* `BeamConfiguration.mixedMethod_x_leptonBeam_hadronBeam`: for any scattered lepton, the
+  mixed-method Bjorken variable is `x_mix = (E_e (E' + p'_z) - k'² / 2) / (E_p Σ)`, with `Σ` as
+  above.
+* `BeamConfiguration.mixedMethod_x_leptonBeam_hadronBeam_of_massless`: for a massless scattered
+  lepton with `0 ≤ k'⁺` and `0 ≤ k'⁻`, `x_mix = E_e E' (1 + cos θ) / (E_p Σ)`. The mixed method
+  takes `Q²` from the electron method (`mixedMethod_Q2`) and `y` from the hadronic method
+  (`mixedMethod_y`), whose collider-frame forms are the ones above; that of `y` needs `E_p ≠ 0`,
+  which the forms of `x_mix` do not.
 
 ## References
 
 * F. Jacquet and A. Blondel, in *Proceedings of the Study of an ep Facility for Europe*,
   ed. U. Amaldi, DESY 79/48 (1979) 391, for the hadronic method.
+* J. Blümlein and M. Klein, in *Proceedings of the Snowmass Workshop "The Physics of the Next
+  Decade"*, ed. R. Craven (1990) 549, for the mixed method.
 * S. Bentvelsen, J. Engelen and P. Kooijman, *Reconstruction of (x, Q²) and extraction of
   structure functions in neutral current scattering at HERA*, Proceedings of the Workshop
   Physics at HERA, vol. 1 (1992) 23, for the electron and hadronic methods in the collider frame,
@@ -273,17 +277,16 @@ theorem sigmaMethod_x_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm)
 
 /-! ### The mixed method -/
 
-/-- In the collider frame, for a massless scattered lepton `k'`, the mixed-method Bjorken variable
-is `x_mix = E_e (E' + p'_z) / (E_p (E_h - p_{z,h}))`, with `E' + p'_z = √2 k'⁺` and
+/-- In the collider frame, for any scattered lepton `k'`, the mixed-method Bjorken variable is
+`x_mix = (E_e (E' + p'_z) - k'² / 2) / (E_p (E_h - p_{z,h}))`, with `E' + p'_z = √2 k'⁺` and
 `E_h - p_{z,h} = √2 p_X⁻`. Neither beam energy need be nonzero, since the definition
 `x_mix = Q²_e / (2 p·(p_X - p))` does not involve `p·k`. -/
-theorem mixedMethod_x_leptonBeam_hadronBeam (hg : g.IsSymm) (pX : V) {kPrime : V}
-    (hk' : g kPrime kPrime = 0) :
+theorem mixedMethod_x_leptonBeam_hadronBeam (hg : g.IsSymm) (kPrime pX : V) :
     (mixedMethod g b.leptonBeam b.hadronBeam kPrime pX).x =
-      b.leptonEnergy * (√2 * b.frame.plus kPrime) /
+      (b.leptonEnergy * (√2 * b.frame.plus kPrime) - g kPrime kPrime / 2) /
         (b.hadronEnergy * (√2 * b.frame.minus pX)) := by
-  rw [mixedMethod_x, b.electronMethod_Q2_leptonBeam hg, hk', sub_zero, apply_hadronBeam, map_sub,
-    minus_hadronBeam_eq_zero, sub_zero]
+  simp only [mixedMethod_x, b.electronMethod_Q2_leptonBeam hg, apply_hadronBeam, map_sub,
+    minus_hadronBeam_eq_zero]
   ring
 
 /-- The mixed-method Bjorken variable in the collider frame, for a massless scattered lepton `k'`
@@ -297,7 +300,7 @@ theorem mixedMethod_x_leptonBeam_hadronBeam_of_massless (hg : g.IsSymm) (pX : V)
       b.leptonEnergy * ((lightConeFrame b.frame).energy kPrime *
           (1 + Real.cos (lightConeAngle b.frame kPrime))) /
         (b.hadronEnergy * (√2 * b.frame.minus pX)) := by
-  rw [b.mixedMethod_x_leptonBeam_hadronBeam hg pX hk',
+  rw [b.mixedMethod_x_leptonBeam_hadronBeam hg, hk', zero_div, sub_zero,
     energy_lightConeFrame_mul_one_add_cos_lightConeAngle b.frame hg hk' hplus hminus]
 
 end BeamConfiguration
