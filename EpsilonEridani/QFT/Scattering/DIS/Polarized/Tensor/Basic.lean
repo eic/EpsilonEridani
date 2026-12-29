@@ -100,7 +100,7 @@ namespace DIS
 namespace Polarized
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
-open Tensors.Hadronic (IsKinematicStabilizer pTransverse pTransverse_eq_sub_smul)
+open Tensors.Hadronic (IsKinematicStabilizer pTransverse apply_p_eq_apply_pTransverse)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
 
@@ -207,9 +207,9 @@ lemma spinStructureOneLinearMap_apply_pTransverse (g : Bilin V) (ε : V [⋀^Fin
     ext1 i
     fin_cases i <;> rfl
   have hsign : Equiv.Perm.sign (c[0, 2, 3] : Equiv.Perm (Fin 4)) = 1 := by decide
-  rw [pTransverse_eq_sub_smul, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    spinStructureOneLinearMap_conserved_left, smul_zero, sub_zero, spinStructureOneLinearMap_apply,
-    AlternatingMap.bilinMap_apply, hperm, ε.map_perm, hsign, one_smul]
+  rw [← apply_p_eq_apply_pTransverse (spinStructureOneLinearMap_conserved_left ε K s w),
+    spinStructureOneLinearMap_apply, AlternatingMap.bilinMap_apply, hperm, ε.map_perm, hsign,
+    one_smul]
 
 /-- The second tensor structure as a linear family of spin vectors at fixed
 unpolarized kinematics. Its spin argument in the volume form is
