@@ -65,12 +65,12 @@ theorem boundaryFields_self [Fintype E(G)] [Fintype L] :
 
 /-- The attachment of an original external leg after contracting an edge set. -/
 def contractAttach (I : Set β) : L → V(G.contract I) :=
-  vertexMap G I ∘ attach
+  contractVertexMap G I ∘ attach
 
 /-- An external leg attaches to the image of its original attachment vertex. -/
 @[simp]
 theorem contractAttach_apply (I : Set β) (l : L) :
-    contractAttach attach I l = vertexMap G I (attach l) := (rfl)
+    contractAttach attach I l = contractVertexMap G I (attach l) := (rfl)
 
 variable {S : Finset (VertexType F)}
 
@@ -79,8 +79,8 @@ legs and at the ends of surviving internal lines are inherited from the original
 def contractEdges (I : Set β) (types : V(G.contract I) → ↥S) :
     GraphLabeling { T with vertices := S } (G.contract I) L where
   vertexType := types
-  endFields e := (g.endFields (edgeEmbedding G I e)).map
-    (Prod.map (vertexMap G I) id)
+  endFields e := (g.endFields (contractEdgeEmbedding G I e)).map
+    (Prod.map (contractVertexMap G I) id)
   endFields_map_fst e := by
     rw [Sym2.map_map, Prod.map_fst', ← Sym2.map_map, endFields_map_fst, edgeEnds_contract]
   legField := g.legField
@@ -95,7 +95,7 @@ theorem contractEdges_vertexType (I : Set β) (types : V(G.contract I) → ↥S)
 theorem contractEdges_endFields (I : Set β) (types : V(G.contract I) → ↥S)
     (e : E(G.contract I)) :
     (g.contractEdges I types).endFields e =
-      (g.endFields (edgeEmbedding G I e)).map (Prod.map (vertexMap G I) id) := (rfl)
+      (g.endFields (contractEdgeEmbedding G I e)).map (Prod.map (contractVertexMap G I) id) := (rfl)
 
 /-- The contraction preserves the label of each external leg. -/
 @[simp]
@@ -115,9 +115,9 @@ theorem HasPropagatorPowers.contractEdges {g : GraphLabeling T G L}
     (g.contractEdges I types).HasPropagatorPowers d ν := by
   rw [hasPropagatorPowers_iff]
   intro e
-  have he := (hasPropagatorPowers_iff _ _ _).mp h (edgeEmbedding G I e)
+  have he := (hasPropagatorPowers_iff _ _ _).mp h (contractEdgeEmbedding G I e)
   rw [contractEdges_endFields, Sym2.toMultiset_map, Multiset.map_map]
-  simpa only [coe_edgeEmbedding, Function.comp_apply, Prod.map_snd, id_eq] using he
+  simpa only [coe_contractEdgeEmbedding, Function.comp_apply, Prod.map_snd, id_eq] using he
 
 variable [Fintype E(G)] [Fintype L]
 
@@ -127,13 +127,13 @@ fibre. -/
 theorem incidentFields_contractEdges (I : Set β) (types : V(G.contract I) → ↥S)
     [Fintype E(G.contract I)] (v : V(G.contract I)) [DecidableEq V(G.contract I)] :
     (g.contractEdges I types).incidentFields (contractAttach attach I) v =
-      g.fieldsOn attach I (vertexMap G I ⁻¹' {v}) := by
+      g.fieldsOn attach I (contractVertexMap G I ⁻¹' {v}) := by
   classical
-  have he : univ.map (edgeEmbedding G I) =
+  have he : univ.map (contractEdgeEmbedding G I) =
       univ.filter fun e : E(G) => (e : β) ∉ I := by
     ext e
     simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
-      mem_range_edgeEmbedding G I e
+      mem_range_contractEdgeEmbedding G I e
   rw [incidentFields_def, fieldsOn_def, ← he, map_val, Multiset.bind_map]
   simp only [contractEdges_endFields, Sym2.toMultiset_map, Multiset.filter_map,
     Multiset.map_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
@@ -144,7 +144,7 @@ surviving fields from each original vertex fibre. -/
 theorem isVertexCompatible_contractEdges_iff (I : Set β) (types : V(G.contract I) → ↥S)
     [Fintype E(G.contract I)] [DecidableEq V(G.contract I)] :
     (g.contractEdges I types).IsVertexCompatible (contractAttach attach I) ↔
-      ∀ v, (types v).val.fields = g.fieldsOn attach I (vertexMap G I ⁻¹' {v}) := by
+      ∀ v, (types v).val.fields = g.fieldsOn attach I (contractVertexMap G I ⁻¹' {v}) := by
   simp only [isVertexCompatible_iff, contractEdges_vertexType, incidentFields_contractEdges]
 
 /-- The labelling of the contraction by a connected subgraph in a theory with vertex types `S`.
@@ -155,9 +155,10 @@ noncomputable def contract (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     GraphLabeling { T with vertices := S } (G.contract E(K)) L := by
   classical
   exact g.contractEdges E(K) fun v =>
-    if v = replacementVertex hK hc then ⟨⟨g.boundaryFields attach K, derivatives⟩, hr⟩
+    if v = contractReplacementVertex hK hc then
+      ⟨⟨g.boundaryFields attach K, derivatives⟩, hr⟩
     else
-      let x := Function.surjInv (vertexMap_surjective G E(K)) v
+      let x := Function.surjInv (contractVertexMap_surjective G E(K)) v
       ⟨(g.vertexType x).val, hS (g.vertexType x).property⟩
 
 /-- Contracting a connected subgraph preserves the labels on surviving line ends. -/
@@ -166,7 +167,8 @@ theorem contract_endFields (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     (e : E(G.contract E(K))) :
     (g.contract attach hK hc derivatives hS hr).endFields e =
-      (g.endFields (edgeEmbedding G E(K) e)).map (Prod.map (vertexMap G E(K)) id) := by
+      (g.endFields (contractEdgeEmbedding G E(K) e)).map
+        (Prod.map (contractVertexMap G E(K)) id) := by
   rw [contract, contractEdges_endFields]
 
 /-- Contracting a connected subgraph preserves the label of each external leg. -/
@@ -196,7 +198,7 @@ theorem HasPropagatorPowers.contract {g : GraphLabeling T G L}
 @[simp]
 theorem contract_vertexType_replacementVertex_val (hK : K ≤ G) (hc : K.Connected)
     (derivatives : ℕ) (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) :
-    ((g.contract attach hK hc derivatives hS hr).vertexType (replacementVertex hK hc)).val =
+    ((g.contract attach hK hc derivatives hS hr).vertexType (contractReplacementVertex hK hc)).val =
       ⟨g.boundaryFields attach K, derivatives⟩ := by
   simp [contract]
 
@@ -206,18 +208,19 @@ the original type elsewhere. -/
 @[simp]
 theorem contract_vertexType_val (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ)
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) (x : V(G)) :
-    ((g.contract attach hK hc derivatives hS hr).vertexType (vertexMap G E(K) x)).val =
+    ((g.contract attach hK hc derivatives hS hr).vertexType (contractVertexMap G E(K) x)).val =
       if (x : α) ∈ V(K) then ⟨g.boundaryFields attach K, derivatives⟩
       else (g.vertexType x).val := by
   classical
-  let y := Function.surjInv (vertexMap_surjective G E(K)) (vertexMap G E(K) x)
-  have hy : vertexMap G E(K) y = vertexMap G E(K) x :=
-    Function.rightInverse_surjInv (vertexMap_surjective G E(K)) _
+  let y := Function.surjInv (contractVertexMap_surjective G E(K)) (contractVertexMap G E(K) x)
+  have hy : contractVertexMap G E(K) y = contractVertexMap G E(K) x :=
+    Function.rightInverse_surjInv (contractVertexMap_surjective G E(K)) _
   by_cases hx : (x : α) ∈ V(K)
-  · rw [ite_eq_left hx, (vertexMap_eq_replacementVertex_iff hK hc x).mpr hx,
+  · rw [ite_eq_left hx, (contractVertexMap_eq_contractReplacementVertex_iff hK hc x).mpr hx,
       contract_vertexType_replacementVertex_val]
-  · have hyx : Function.surjInv (vertexMap_surjective G E(K)) (vertexMap G E(K) x) = x :=
-      ((vertexMap_edgeSet_eq_iff hK hc y x).mp hy).resolve_right (fun h => hx h.2)
+  · have hyx :
+        Function.surjInv (contractVertexMap_surjective G E(K)) (contractVertexMap G E(K) x) = x :=
+      ((contractVertexMap_edgeSet_eq_iff hK hc y x).mp hy).resolve_right (fun h => hx h.2)
     simp [contract, hx, hyx]
 
 variable [Fintype E(G.contract E(K))]
@@ -228,12 +231,12 @@ theorem incidentFields_contract_replacementVertex (hK : K ≤ G) (hc : K.Connect
     (derivatives : ℕ) (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     [DecidableEq V(G.contract E(K))] :
     (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
-      (replacementVertex hK hc) = g.boundaryFields attach K := by
+      (contractReplacementVertex hK hc) = g.boundaryFields attach K := by
   rw [contract, incidentFields_contractEdges, boundaryFields_def]
   congr 1
   ext x
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq,
-    vertexMap_eq_replacementVertex_iff]
+    contractVertexMap_eq_contractReplacementVertex_iff]
 
 /-- At the vertex replacing a connected subgraph, the incident fields are exactly the
 boundary fields of that subgraph. -/
@@ -242,8 +245,8 @@ theorem incidentFields_contract_of_mem (hK : K ≤ G) (hc : K.Connected) (deriva
     (hS : T.vertices ⊆ S) (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S)
     (x : V(G)) (hx : (x : α) ∈ V(K)) [DecidableEq V(G.contract E(K))] :
     (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
-      (vertexMap G E(K) x) = g.boundaryFields attach K := by
-  rw [(vertexMap_eq_replacementVertex_iff hK hc x).mpr hx,
+      (contractVertexMap G E(K) x) = g.boundaryFields attach K := by
+  rw [(contractVertexMap_eq_contractReplacementVertex_iff hK hc x).mpr hx,
     incidentFields_contract_replacementVertex]
 
 /-- At a vertex outside the subgraph, contraction preserves the full incident field multiset. -/
@@ -253,11 +256,11 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
     (x : V(G)) (hx : (x : α) ∉ V(K))
     [DecidableEq V(G)] [DecidableEq V(G.contract E(K))] :
     (g.contract attach hK hc derivatives hS hr).incidentFields (contractAttach attach E(K))
-      (vertexMap G E(K) x) = g.incidentFields attach x := by
+      (contractVertexMap G E(K) x) = g.incidentFields attach x := by
   classical
-  have hfibre : vertexMap G E(K) ⁻¹' {vertexMap G E(K) x} = {x} := by
+  have hfibre : contractVertexMap G E(K) ⁻¹' {contractVertexMap G E(K) x} = {x} := by
     ext y
-    simp [vertexMap_edgeSet_eq_iff hK hc, hx]
+    simp [contractVertexMap_edgeSet_eq_iff hK hc, hx]
   rw [contract, incidentFields_contractEdges, hfibre, ← fieldsOn_empty_singleton]
   simp only [fieldsOn_def, Set.mem_empty_iff_false, not_false_eq_true, filter_true,
     Set.mem_singleton_iff]
@@ -288,7 +291,7 @@ theorem IsVertexCompatible.contract {g : GraphLabeling T G L} {attach : L → V(
   classical
   rw [isVertexCompatible_iff]
   intro v
-  obtain ⟨x, rfl⟩ := vertexMap_surjective G E(K) v
+  obtain ⟨x, rfl⟩ := contractVertexMap_surjective G E(K) v
   rw [contract_vertexType_val g attach hK hc]
   by_cases hx : (x : α) ∈ V(K)
   · simpa only [ite_eq_left hx] using

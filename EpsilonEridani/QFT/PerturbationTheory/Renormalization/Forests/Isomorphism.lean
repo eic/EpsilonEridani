@@ -186,17 +186,19 @@ noncomputable def disjointPartsContractIso (f : G.Iso H)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) :
     Iso (G.contract (⋃ γ ∈ M.val, E(γ)))
       (H.contract (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))) :=
-  GraphIso.contractIso f _ (biUnion_edgeSet_disjointPartsEquiv f hω M).symm
+  f.contractIso _ (biUnion_edgeSet_disjointPartsEquiv f hω M).symm
 
 /-- The cograph isomorphism sends the class of each vertex to the class of its image. -/
 @[simp]
 theorem disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) (x : V(G)) :
-    (disjointPartsContractIso f hω M).vertexEquiv (vertexMap G (⋃ γ ∈ M.val, E(γ)) x) =
-      vertexMap H (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) (f.vertexEquiv x) := by
-  rw [disjointPartsContractIso, GraphIso.contractIso_vertexEquiv f,
-    GraphIso.contractIsoVertexEquiv_apply f]
+    (disjointPartsContractIso f hω M).vertexEquiv
+      (G.contractVertexMap (⋃ γ ∈ M.val, E(γ)) x) =
+        H.contractVertexMap (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))
+          (f.vertexEquiv x) := by
+  rw [disjointPartsContractIso, f.contractIso_vertexEquiv,
+    f.contractIsoVertexEquiv_apply]
 
 /-- The cograph isomorphism transports surviving edges by the original edge equivalence. -/
 @[simp]
@@ -205,8 +207,8 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
     ((disjointPartsContractIso f hω M).edgeEquiv e).val =
-      f.edgeEquiv (edgeEmbedding G (⋃ γ ∈ M.val, E(γ)) e) := by
-  rw [disjointPartsContractIso, GraphIso.contractIso_edgeEquiv f,
-    GraphIso.coe_contractIsoEdgeEquiv_apply f]
+      f.edgeEquiv (contractEdgeEmbedding G (⋃ γ ∈ M.val, E(γ)) e) := by
+  rw [disjointPartsContractIso, f.contractIso_edgeEquiv,
+    f.coe_contractIsoEdgeEquiv_apply]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
