@@ -106,7 +106,7 @@ theorem onShellEnergy_zero_right (m : ℝ) :
 
 /-- Opposite momenta have the same energy. -/
 @[simp]
-theorem onShellEnergy_neg (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+theorem onShellEnergy_neg_right (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     onShellEnergy m (-p) = onShellEnergy m p := by
   simp [onShellEnergy_def]
 

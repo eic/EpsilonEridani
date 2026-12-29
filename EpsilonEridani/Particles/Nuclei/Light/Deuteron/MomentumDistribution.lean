@@ -109,10 +109,9 @@ theorem momentumWave_sub_right (χ' : ℂ² ⊗[ℂ] ℂ²) :
 /-- For a polarisation `χ` in the spin triplet, the momentum-space wave function has norm `‖χ‖`. -/
 theorem norm_momentumWave {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
     ‖ψ.momentumWave χ‖ = ‖χ‖ := by
-  rw [momentumWave_def, Lp.norm_fourier_eq, Lp.norm_toLp,
-    MemLp.eLpNorm_two_eq_ofReal_sqrt_integral (ψ.memLp_orbitalSpinWave volume χ),
-    ψ.integral_norm_sq_orbitalSpinWave hχ, Real.sqrt_sq (norm_nonneg χ),
-    ENNReal.toReal_ofReal (norm_nonneg χ)]
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [momentumWave_def, Lp.norm_fourier_eq, MemLp.norm_toLp_sq,
+    ψ.integral_norm_sq_orbitalSpinWave hχ]
 
 /-- The momentum-space wave function is even almost everywhere, since the wave function is even in
 the relative position. -/

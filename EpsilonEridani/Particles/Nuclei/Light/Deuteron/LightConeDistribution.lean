@@ -323,17 +323,17 @@ is `1`, so the proton carries half of the light-cone momentum. -/
 theorem integral_id_protonLightConeDistribution_of_protonMass_eq_neutronMass
     (h : d.protonMass = d.neutronMass) :
     ∫ α, α ∂d.protonLightConeDistribution n χ = ‖d.wave.momentumWave χ‖ ^ 2 := by
-  have hsum := d.integral_id_protonLightConeDistribution_add_neutronLightConeDistribution n χ
-  rw [← d.protonLightConeDistribution_eq_neutronLightConeDistribution_of_protonMass_eq_neutronMass
-    n χ h] at hsum
-  linarith
+  rw [protonLightConeDistribution_def, h,
+    integral_id_twoBodyLightConeDistribution_self _ _ d.neutronMass_pos.ne',
+    DeuteronWave.measureReal_univ_momentumDistribution]
 
 /-- For equal nucleon masses, the first moment of the neutron distribution is the squared norm of
 the momentum-space wave function: the neutron carries half of the light-cone momentum. -/
 theorem integral_id_neutronLightConeDistribution_of_protonMass_eq_neutronMass
     (h : d.protonMass = d.neutronMass) :
     ∫ α, α ∂d.neutronLightConeDistribution n χ = ‖d.wave.momentumWave χ‖ ^ 2 := by
-  rw [← d.protonLightConeDistribution_eq_neutronLightConeDistribution_of_protonMass_eq_neutronMass
-    n χ h, d.integral_id_protonLightConeDistribution_of_protonMass_eq_neutronMass n χ h]
+  rw [neutronLightConeDistribution_def, h,
+    integral_id_twoBodyLightConeDistribution_self _ _ d.neutronMass_pos.ne',
+    DeuteronWave.measureReal_univ_momentumDistribution]
 
 end EpsilonEridani.Particles.Nuclei.Deuteron

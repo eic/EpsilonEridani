@@ -50,18 +50,13 @@ theorem fourier_compMeasurePreserving_linearIsometryEquiv (A : W ≃ₗᵢ[ℝ] 
       𝓕 (compMeasurePreserving A A.measurePreserving f) =
         compMeasurePreserving A A.measurePreserving (𝓕 f))
     (SchwartzMap.denseRange_toLpCLM (p := 2) ENNReal.ofNat_ne_top) f
-    (isClosed_eq ((fourierTransformₗᵢ W F).continuous.comp hcomp)
-      (hcomp.comp (fourierTransformₗᵢ V F).continuous)) fun φ ↦ ?_
-  have hψ (ψ : 𝓢(V, F)) : ∀ᵐ x : V, ψ.toLp 2 volume x = ψ x := ψ.coeFn_toLp two_ne_zero volume
+    (isClosed_eq (FourierTransform.continuous_fourier.comp hcomp)
+      (hcomp.comp FourierTransform.continuous_fourier)) fun φ ↦ ?_
   have h (ψ : 𝓢(V, F)) : compMeasurePreserving A A.measurePreserving (ψ.toLp 2 volume) =
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv ψ).toLp 2 volume := by
-    refine Lp.ext ?_
-    filter_upwards [coeFn_compMeasurePreserving (ψ.toLp 2 volume) A.measurePreserving,
-      A.measurePreserving.quasiMeasurePreserving.ae (hψ ψ),
-      SchwartzMap.coeFn_toLp (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-        A.toContinuousLinearEquiv ψ) two_ne_zero volume] with w h₁ h₂ h₃
-    rw [h₁, h₃, Function.comp_apply, h₂]
-    simp
+    rw [SchwartzMap.toLp_of_ne_zero _ two_ne_zero, SchwartzMap.toLp_of_ne_zero _ two_ne_zero,
+      Lp.toLp_compMeasurePreserving]
+    exact MemLp.toLp_congr _ _ (.of_forall fun w ↦ by simp)
   rw [SchwartzMap.toLpCLM_apply, h, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq, h]
   congr 1
   ext w

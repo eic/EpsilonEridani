@@ -77,7 +77,7 @@ theorem twoBodyLightConeFraction_eq_div (m₁ m₂ : ℝ) (n k : EuclideanSpace 
       (onShellEnergy m₁ k + ⟪n, k⟫_ℝ) / (onShellEnergy m₁ k + onShellEnergy m₂ k) := by
   rw [twoBodyLightConeFraction_def, lightConeFractionLost_def, add_sub_cancel_right, map_add,
     add_apply]
-  simp only [onShellMomentum_def, minkowskiProduct_ofTimeAndSpatial_eq, onShellEnergy_neg,
+  simp only [onShellMomentum_def, minkowskiProduct_ofTimeAndSpatial_eq, onShellEnergy_neg_right,
     inner_neg_left, inner_neg_right, real_inner_comm n k]
   ring_nf
 
@@ -94,6 +94,11 @@ theorem twoBodyLightConeFraction_neg_neg (m₁ m₂ : ℝ) (n k : EuclideanSpace
     twoBodyLightConeFraction m₁ m₂ (-n) (-k) = twoBodyLightConeFraction m₁ m₂ n k := by
   simp [twoBodyLightConeFraction_eq_div]
 
+/-- The energy of the pair is strictly positive when the first body is massive. -/
+theorem onShellEnergy_add_onShellEnergy_pos {m₁ : ℝ} (h₁ : m₁ ≠ 0) (m₂ : ℝ)
+    (k : EuclideanSpace ℝ (Fin d)) : 0 < onShellEnergy m₁ k + onShellEnergy m₂ k :=
+  add_pos_of_pos_of_nonneg (onShellEnergy_pos_of_mass_ne_zero h₁ k) (onShellEnergy_nonneg m₂ k)
+
 /-- The fraction depends continuously on the relative momentum when the first body is massive. -/
 @[fun_prop]
 theorem continuous_twoBodyLightConeFraction {m₁ : ℝ} (h₁ : m₁ ≠ 0) (m₂ : ℝ)
@@ -101,8 +106,7 @@ theorem continuous_twoBodyLightConeFraction {m₁ : ℝ} (h₁ : m₁ ≠ 0) (m�
   rw [funext (twoBodyLightConeFraction_eq_div m₁ m₂ n)]
   exact ((continuous_onShellEnergy m₁).add (by fun_prop)).div
     ((continuous_onShellEnergy m₁).add (continuous_onShellEnergy m₂)) fun k ↦
-      (add_pos_of_pos_of_nonneg (onShellEnergy_pos_of_mass_ne_zero h₁ k)
-        (onShellEnergy_nonneg m₂ k)).ne'
+      (onShellEnergy_add_onShellEnergy_pos h₁ m₂ k).ne'
 
 /-- The fraction is a measurable function of the relative momentum, for any masses. -/
 @[fun_prop]
@@ -115,11 +119,9 @@ theorem measurable_twoBodyLightConeFraction (m₁ m₂ : ℝ) (n : EuclideanSpac
 theorem twoBodyLightConeFraction_add_twoBodyLightConeFraction_swap_neg {m₁ : ℝ} (h₁ : m₁ ≠ 0)
     (m₂ : ℝ) (n k : EuclideanSpace ℝ (Fin d)) :
     twoBodyLightConeFraction m₁ m₂ n k + twoBodyLightConeFraction m₂ m₁ n (-k) = 1 := by
-  have hE : onShellEnergy m₁ k + onShellEnergy m₂ k ≠ 0 :=
-    (add_pos_of_pos_of_nonneg (onShellEnergy_pos_of_mass_ne_zero h₁ k)
-      (onShellEnergy_nonneg m₂ k)).ne'
-  rw [twoBodyLightConeFraction_eq_div, twoBodyLightConeFraction_eq_div, onShellEnergy_neg,
-    onShellEnergy_neg, add_comm (onShellEnergy m₂ k) (onShellEnergy m₁ k), ← add_div,
+  have hE := (onShellEnergy_add_onShellEnergy_pos h₁ m₂ k).ne'
+  rw [twoBodyLightConeFraction_eq_div, twoBodyLightConeFraction_eq_div, onShellEnergy_neg_right,
+    onShellEnergy_neg_right, add_comm (onShellEnergy m₂ k) (onShellEnergy m₁ k), ← add_div,
     inner_neg_right, div_eq_one_iff_eq hE]
   ring
 
@@ -129,8 +131,8 @@ theorem twoBodyLightConeFraction_add_twoBodyLightConeFraction_neg_right (m₁ m�
     (n k : EuclideanSpace ℝ (Fin d)) :
     twoBodyLightConeFraction m₁ m₂ n k + twoBodyLightConeFraction m₁ m₂ n (-k) =
       2 * (onShellEnergy m₁ k / (onShellEnergy m₁ k + onShellEnergy m₂ k)) := by
-  rw [twoBodyLightConeFraction_eq_div, twoBodyLightConeFraction_eq_div, onShellEnergy_neg,
-    onShellEnergy_neg, inner_neg_right]
+  rw [twoBodyLightConeFraction_eq_div, twoBodyLightConeFraction_eq_div, onShellEnergy_neg_right,
+    onShellEnergy_neg_right, inner_neg_right]
   ring
 
 /-- Each of two massive bodies carries a fraction strictly between zero and one. -/
@@ -143,8 +145,7 @@ theorem twoBodyLightConeFraction_mem_Ioo {m₁ m₂ : ℝ} (h₁ : m₁ ≠ 0) (
     exact (mul_le_of_le_one_left (norm_nonneg k) hn).trans_lt (norm_lt_onShellEnergy hm k)
   have h1 := abs_lt.1 (hlt h₁)
   have h2 := abs_lt.1 (hlt h₂)
-  have hE : 0 < onShellEnergy m₁ k + onShellEnergy m₂ k :=
-    add_pos (onShellEnergy_pos_of_mass_ne_zero h₁ k) (onShellEnergy_pos_of_mass_ne_zero h₂ k)
+  have hE := onShellEnergy_add_onShellEnergy_pos h₁ m₂ k
   rw [twoBodyLightConeFraction_eq_div]
   exact ⟨div_pos (by linarith) hE, (div_lt_one hE).2 (by linarith)⟩
 
@@ -255,16 +256,6 @@ theorem integrable_id_twoBodyLightConeDistribution [IsFiniteMeasure ρ] :
 
 variable [ρ.IsNegInvariant]
 
-/-- When the distribution of the relative momentum is invariant under `k ↦ -k`, the light-cone
-momentum distribution does not depend on the sign of the light-cone direction. -/
-@[simp]
-theorem twoBodyLightConeDistribution_neg_left :
-    twoBodyLightConeDistribution m₁ m₂ (-n) ρ = twoBodyLightConeDistribution m₁ m₂ n ρ := by
-  rw [twoBodyLightConeDistribution_def, twoBodyLightConeDistribution_def]
-  conv_lhs => rw [← (Measure.measurePreserving_neg ρ).map_eq]
-  rw [Measure.map_map (by fun_prop) measurable_neg]
-  simp only [Function.comp_def, twoBodyLightConeFraction_neg_neg]
-
 /-- When the distribution of the relative momentum is invariant under `k ↦ -k`, the second body,
 of momentum `-k`, has the distribution of a first body with the masses exchanged. -/
 theorem map_twoBodyLightConeFraction_neg_right :
@@ -274,6 +265,14 @@ theorem map_twoBodyLightConeFraction_neg_right :
   conv_rhs => rw [← (Measure.measurePreserving_neg ρ).map_eq]
   rw [Measure.map_map (by fun_prop) measurable_neg]
   rfl
+
+/-- When the distribution of the relative momentum is invariant under `k ↦ -k`, the light-cone
+momentum distribution does not depend on the sign of the light-cone direction. -/
+@[simp]
+theorem twoBodyLightConeDistribution_neg_left :
+    twoBodyLightConeDistribution m₁ m₂ (-n) ρ = twoBodyLightConeDistribution m₁ m₂ n ρ := by
+  rw [← map_twoBodyLightConeFraction_neg_right m₁ m₂ (-n)]
+  simp only [twoBodyLightConeFraction_neg_neg, twoBodyLightConeDistribution_def]
 
 /-- The distribution of the second body is the reflection `α ↦ 2 - α` of that of the first: each
 carries the light-cone momentum that the other leaves. -/
@@ -309,5 +308,11 @@ theorem integral_id_twoBodyLightConeDistribution_add_swap [IsFiniteMeasure ρ] {
     integral_const, measureReal_def, twoBodyLightConeDistribution_univ, ← measureReal_def,
     smul_eq_mul]
   ring
+
+/-- For two bodies of equal mass, the first moment of the light-cone momentum distribution is the
+total mass: each body carries half of the light-cone momentum on average. -/
+theorem integral_id_twoBodyLightConeDistribution_self [IsFiniteMeasure ρ] {m : ℝ} (hm : m ≠ 0) :
+    ∫ α, α ∂twoBodyLightConeDistribution m m n ρ = ρ.real Set.univ := by
+  linarith [integral_id_twoBodyLightConeDistribution_add_swap m n ρ hm]
 
 end EpsilonEridani.QFT.Scattering.Kinematics

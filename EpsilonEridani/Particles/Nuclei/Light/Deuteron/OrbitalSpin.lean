@@ -854,12 +854,12 @@ private theorem memLp_tripletS1Wave_radial {u : ℝ → ℝ}
     MemLp (fun x : ℝ³ ↦ u ‖x‖ / (√(4 * π) * ‖x‖)) 2 μ := by
   have hmeas : AEStronglyMeasurable (fun r ↦ u r / (√(4 * π) * r)) (volume.restrict (Ioi 0)) :=
     (hu.aestronglyMeasurable.aemeasurable.div (by fun_prop)).aestronglyMeasurable
-  refine (memLp_two_fun_norm_addHaar_iff μ hmeas).2 ?_
+  refine (memLp_fun_norm_addHaar_iff μ two_ne_zero ENNReal.ofNat_ne_top hmeas).2 ?_
   refine (hu.integrable_sq.div_const (4 * π)).congr
     ((ae_restrict_mem measurableSet_Ioi).mono fun r hr ↦ ?_)
   have hr' : r ≠ 0 := (mem_Ioi.1 hr).ne'
-  simp only [finrank_euclideanSpace_fin, Nat.add_one_sub_one, Real.norm_eq_abs, sq_abs, div_pow,
-    mul_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 4 * π)]
+  simp only [finrank_euclideanSpace_fin, Nat.add_one_sub_one, ENNReal.toReal_ofNat, Real.rpow_two,
+    Real.norm_eq_abs, sq_abs, div_pow, mul_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 4 * π)]
   field_simp
 
 /-- The `³S₁` wave function is square integrable on `ℝ³` when its `r`-weighted amplitude is square
