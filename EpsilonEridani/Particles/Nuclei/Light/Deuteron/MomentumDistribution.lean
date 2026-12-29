@@ -20,7 +20,7 @@ The deuteron wave function `ψ_χ(r)` of the relative position `r` of the two nu
 polarisation `χ` in the spin triplet, is square integrable on `ℝ³` with norm `‖χ‖`. Its Fourier
 transform `ψ̂_χ` (`DeuteronWave.momentumWave`) is the wave function in the relative momentum. The
 Fourier transform on `L²` is Mathlib's, with the kernel `exp (-2 π i ⟪r, ξ⟫)`, so the relative
-momentum at the frequency `ξ` is `k = 2 π ξ`, in units with `ħ = c = 1`: when `r` is measured in
+momentum at the frequency `ξ` is `k = 2 π ξ`, in units with `ℏ = c = 1`: when `r` is measured in
 the inverse of a mass unit, `k` is measured in that unit.
 
 The *momentum distribution* `DeuteronWave.momentumDistribution ψ χ` is the law of `k`: the measure
