@@ -77,8 +77,8 @@ theorem isZimmermannForest_and_pairwiseDisjoint_iUnion (hN : N ⊆ Iic G)
   obtain ⟨δ, hγ⟩ := mem_iUnion.mp hγ
   exact ((hΦ δ).1.isRenormalizationPart hγ).mono (hN δ.property)
 
-/-- For a family `N` of pairwise disjoint graphs and sets `Φ δ` of renormalisation parts of each
-member `δ`, the members of the union of the `Φ δ` contained in `δ` are those of `Φ δ`. -/
+/-- For a family `N` of pairwise disjoint graphs and a forest `Φ δ` of each member `δ`, the
+members of the union of the `Φ δ` contained in `δ` are those of `Φ δ`. -/
 theorem setOf_le_iUnion_eq_of_isZimmermannForest (hdisj : N.PairwiseDisjoint id)
     {Φ : N → Set (Graph α β)} (hΦ : ∀ δ : N, IsZimmermannForest ω δ (Φ δ)) (δ : N) :
     {γ ∈ ⋃ δ, Φ δ | γ ≤ δ} = Φ δ :=

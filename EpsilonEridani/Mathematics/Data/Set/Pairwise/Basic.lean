@@ -26,9 +26,11 @@ forests strictly inside them, in Zimmermann's forest formula.
   inside `γ ∈ M` are those of `Φ γ`.
 * `Set.PairwiseDisjoint.le_or_disjoint_of_exists_le`: an element below some member of a pairwise
   disjoint family is below a given member or disjoint from it.
-* `Set.PairwiseDisjoint.iUnion_of_forall_le`, `Set.PairwiseDisjoint.setOf_le_iUnion_eq`: pairwise
-  disjoint families `Φ γ` below the members `γ` of a pairwise disjoint family have a pairwise
-  disjoint union, and are recovered from it.
+* `Set.PairwiseDisjoint.iUnion_of_forall_le`: pairwise disjoint families `Φ γ` below the members
+  `γ` of a pairwise disjoint family have a pairwise disjoint union.
+* `Set.PairwiseDisjoint.setOf_le_iUnion_eq`: for families `Φ γ` of non-bottom elements below the
+  members `γ` of a pairwise disjoint family, the elements of `⋃ γ, Φ γ` below `γ` are those of
+  `Φ γ`.
 -/
 
 public section

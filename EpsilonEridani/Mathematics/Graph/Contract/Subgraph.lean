@@ -41,9 +41,12 @@ compares nested families of subgraphs of `G` with families of subgraphs of a con
 * `Graph.disjoint_contractSubgraph_iff`: the correspondence preserves and reflects disjointness.
 * `Graph.isClosedSubgraph_restrict_biUnion_edgeSet_iff`: the condition for the edges of a family of
   connected subgraphs.
-* `Graph.image_contractPreimage_image_contractSubgraph_union`,
-  `Graph.image_contractSubgraph_image_contractPreimage_union_sdiff`: the families of disjoint
-  subgraphs above `M` are recovered from their images in the contraction by `M`, and conversely.
+* `Graph.image_contractPreimage_image_contractSubgraph_union`: a family `N` of disjoint subgraphs
+  above a family `M` of disjoint nonempty subgraphs is recovered from `M` and the images of the
+  members of `N` outside `M` in the contraction by `M`.
+* `Graph.image_contractSubgraph_image_contractPreimage_union_sdiff`: conversely, a family of
+  subgraphs of a contraction, none of whose preimages belongs to `M`, is recovered from the family
+  of its preimages and the members of `M` that lie in none of them.
 
 ## References
 
@@ -542,18 +545,8 @@ theorem biUnion_edgeSet_union_contractSubgraph (G : Graph α β)
     (⋃ γ ∈ M, E(γ)) ∪ ⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ) =
       ⋃ δ ∈ N, E(δ) := by
   rw [biUnion_image]
-  simp only [edgeSet_contractSubgraph]
-  ext e
-  simp only [mem_union, mem_iUnion, mem_sdiff, exists_prop]
-  constructor
-  · rintro (⟨γ, hγ, he⟩ | ⟨δ, hδ, he, -⟩)
-    · obtain ⟨δ, hδ, he⟩ := mem_iUnion₂.mp (h (mem_iUnion₂.mpr ⟨γ, hγ, he⟩))
-      exact ⟨δ, hδ, he⟩
-    · exact ⟨δ, hδ.1, he⟩
-  · rintro ⟨δ, hδ, he⟩
-    by_cases h : ∃ γ ∈ M, e ∈ E(γ)
-    · exact .inl h
-    · exact .inr ⟨δ, ⟨hδ, fun hM => h ⟨δ, hM, he⟩⟩, he, h⟩
+  simp only [edgeSet_contractSubgraph, ← iUnion_sdiff]
+  rw [union_sdiff_self, ← biUnion_union, union_sdiff_self, biUnion_union, union_eq_right.mpr h]
 
 /-- Contracting a family `M` and then the images of the members of a family `N` outside `M` is
 isomorphic to contracting `N`, when the edges of `M` lie among the edges of `N`. -/
