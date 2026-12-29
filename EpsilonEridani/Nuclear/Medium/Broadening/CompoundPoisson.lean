@@ -47,11 +47,14 @@ Transverse sizes `r` are conjugate to transverse momenta through Mathlib's `Meas
 
 * `compoundPoissonKernel ν ℓ`: the broadening kernel at path length `ℓ` of a medium with finite
   scattering intensity `ν`.
+* `meanFreePath ν`: the mean free path `(ν(V))⁻¹` of a medium with finite scattering intensity `ν`.
 
 ## Main results
 
 * `compoundPoissonKernel_eq_compoundPoissonMeasure_cond`: the kernel is the compound Poisson law
   with jump intensity `ℓ.toNNReal • ν`, which is `ℓ • ν` for `ℓ ≥ 0`.
+* `compoundPoissonKernel_eq_compoundPoissonMeasure_div_meanFreePath`: the mean number of
+  scatterings over a path length `ℓ ≥ 0` is `ℓ / meanFreePath ν`.
 * `isPathLengthSemigroup_compoundPoissonKernel`: the compound Poisson kernel is a convolution
   semigroup in path length.
 * `charFun_compoundPoissonKernel`, `forall_charFun_compoundPoissonKernel`: its dipole S-matrix is
@@ -85,6 +88,31 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace EpsilonEridani.Nuclear.Medium
+
+section MeanFreePath
+
+variable {V : Type*} [MeasurableSpace V]
+
+/-- The mean free path of a medium with scattering intensity `ν`, the density of the medium times
+the single-scattering differential cross section: the inverse of the total mass of `ν`, which is
+the density times the total cross section. It is meant for a nonzero finite intensity; when `ν(V)`
+is `0` or `∞` it has the conventional value `0`. -/
+noncomputable def meanFreePath (ν : Measure V) : ℝ :=
+  (ν.real Set.univ)⁻¹
+
+theorem meanFreePath_def (ν : Measure V) : meanFreePath ν = (ν.real Set.univ)⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem meanFreePath_zero : meanFreePath (0 : Measure V) = 0 := by
+  simp [meanFreePath_def]
+
+/-- The mean free path of a nonzero finite scattering intensity is positive. -/
+theorem meanFreePath_pos (ν : Measure V) [IsFiniteMeasure ν] [NeZero ν] : 0 < meanFreePath ν := by
+  rw [meanFreePath_def, inv_pos]
+  exact measureReal_univ_pos
+
+end MeanFreePath
 
 section AddMonoid
 
@@ -156,6 +184,14 @@ theorem isPathLengthSemigroup_compoundPoissonKernel [MeasurableAdd₂ V] (ν : M
   refine isPathLengthSemigroup_iff.2 ⟨compoundPoissonKernel_zero_right ν, fun s t hs ht ↦ ?_⟩
   simp only [compoundPoissonKernel_def]
   rw [compoundPoissonMeasure_conv_compoundPoissonMeasure, Real.toNNReal_add hs ht, add_mul]
+
+/-- The number of scatterings over the path length `ℓ` is Poisson distributed with mean
+`ℓ / meanFreePath ν`, for `ℓ ≥ 0`. A negative `ℓ` is treated as `0`. -/
+theorem compoundPoissonKernel_eq_compoundPoissonMeasure_div_meanFreePath (ν : Measure V) (ℓ : ℝ) :
+    compoundPoissonKernel ν ℓ =
+      compoundPoissonMeasure (ℓ / meanFreePath ν).toNNReal (cond ν Set.univ) := by
+  rw [compoundPoissonKernel_def, meanFreePath_def, div_inv_eq_mul, mul_comm ℓ,
+    Real.toNNReal_mul measureReal_nonneg, mul_comm, measureReal_def, ENNReal.toNNReal_toReal_eq]
 
 end AddMonoid
 
