@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
 public import TauCeti.Data.Sym.Sym2
-import EpsilonEridani.Mathematics.Data.Sym.Sym2
 import TauCeti.Data.Multiset.Fintype
 
 /-!
@@ -187,6 +186,15 @@ theorem vertexTypes_eq [Fintype V(G)] [Fintype V(H)] :
   simp only [vertexTypes_def]
   exact (Multiset.map_univ_val_eq_of_equiv f.vertexEquiv fun v => (f.vertexType_eq v).symm).symm
 
+private theorem endFields_toMultiset_eq (e : E(G)) :
+    (h.endFields (f.edgeEquiv e)).toMultiset =
+      (g.endFields e).toMultiset.map (f.vertexEquiv.prodCongr (Equiv.refl F)) := by
+  rw [f.endFields_eq, Sym2.equivCongr_apply]
+  induction g.endFields e using Sym2.ind with
+  | mk a b =>
+    simp only [Sym2.map_mk, Sym2.toMultiset, Sym2.lift_mk, Multiset.map_coe, List.map_cons,
+      List.map_nil]
+
 /-- The incident field multiset at a vertex is preserved under relabelling. -/
 @[simp]
 theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
@@ -197,9 +205,9 @@ theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
   · rw [← Multiset.map_univ_val_equiv f.edgeEquiv]
     simp only [Multiset.bind_map]
     refine Multiset.bind_congr fun e _ => ?_
-    simp only [f.endFields_eq, Sym2.equivCongr_apply, toMultiset_map, Multiset.filter_map,
-      Multiset.map_map, Function.comp_def, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
-      Equiv.refl_apply, f.vertexEquiv.injective.eq_iff]
+    simp only [f.endFields_toMultiset_eq, Multiset.filter_map, Multiset.map_map, Function.comp_def,
+      Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, Equiv.refl_apply,
+      f.vertexEquiv.injective.eq_iff]
   · rw [← map_univ_equiv f.legEquiv, Finset.filter_map]
     simp [Multiset.map_map, f.attach_eq, f.vertexEquiv.injective.eq_iff]
 
@@ -216,7 +224,7 @@ variable {ν : β → ℝ} {ν' : β' → ℝ}
 private theorem endFieldDimSum_eq (d : ℕ) (e : E(G)) :
     ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
       ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
-  rw [f.endFields_eq, Sym2.equivCongr_apply, toMultiset_map, Multiset.map_map]
+  rw [f.endFields_toMultiset_eq, Multiset.map_map]
   apply congrArg Multiset.sum
   refine Multiset.map_congr rfl fun p _ => ?_
   simp only [Function.comp_apply, Equiv.prodCongr_apply, Prod.map_snd, Equiv.refl_apply]
