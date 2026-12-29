@@ -62,7 +62,7 @@ theorem subgraphLegLabels_eq_filter [Fintype E(G)] [Fintype L] (K : Graph α β)
         fun e => (g.endFields e).toMultiset) +
         univ.val.map fun l => (attach l, g.legField l)).filter fun p => (p.1 : α) ∈ V(K) := by
   rw [subgraphLegLabels, subgraphLegSources,
-    EpsilonEridani.Multiset.map_filter_of_iff Prod.snd _
+    multiset_map_filter_of_iff Prod.snd _
       (fun p : V(G) × F => (p.1 : α) ∈ V(K)) (fun _ => Iff.rfl)]
   simp [Multiset.map_bind, Multiset.map_map]
 
@@ -358,7 +358,7 @@ private theorem subgraphLegSources_nested [Fintype E(G)] [Fintype L] [Fintype E(
     rw [← hImage, Finset.map_val, Multiset.bind_map, Multiset.map_bind]
     refine Multiset.bind_congr fun e _ => ?_
     dsimp only [tag, i, Function.Embedding.coeFn_mk]
-    rw [← g.subgraph_endFields_map attach hK e, EpsilonEridani.Sym2.toMultiset_map]
+    rw [← g.subgraph_endFields_map attach hK e, sym2_toMultiset_map]
     simp only [Multiset.map_map, Function.comp_def, Prod.map_apply', subgraphSourceInclusion,
       Sum.elim_inr, Function.comp_apply]
   have hLegs :
@@ -375,7 +375,7 @@ private theorem subgraphLegSources_nested [Fintype E(G)] [Fintype L] [Fintype E(
       ((univ.filter fun e : E(G) => (e : β) ∉ E(K)).val.bind tag + legs).filter p := by
     rw [subgraphLegSources, Multiset.filter_filter]
     exact Multiset.filter_congr fun _ _ => ⟨And.left, fun hx => ⟨hx, hJ.vertexSet_mono hx⟩⟩
-  rw [subgraphLegSources, EpsilonEridani.Multiset.map_filter_of_iff
+  rw [subgraphLegSources, multiset_map_filter_of_iff
     (Prod.map (g.subgraphSourceInclusion attach hK) (Prod.map (Set.inclusion hK.vertexSet_mono) id))
     (fun x => (x.2.1 : α) ∈ V(J)) p (fun _ => Iff.rfl), Multiset.map_add, hEnds, hLegs,
     Multiset.filter_add, hFilter, ← Multiset.filter_add]
@@ -480,7 +480,7 @@ private theorem Iso.subgraphLegSources_map [Fintype E(G)] [Fintype E(H)] [Fintyp
     rw [← hEdges, Finset.map_val, Multiset.bind_map, Multiset.map_bind]
     refine Multiset.bind_congr fun edge _ => ?_
     simp only [Equiv.coe_toEmbedding, f.endFields_eq, Sym2.equivCongr_apply,
-      EpsilonEridani.Sym2.toMultiset_map, Multiset.map_map, Function.comp_def, m,
+      sym2_toMultiset_map, Multiset.map_map, Function.comp_def, m,
       Prod.map_apply', Sum.map_inr]
   have hLegs :
       ((univ : Finset L).val.map fun l => (Sum.inl l, (attach l, g.legField l))).map m =
@@ -489,7 +489,7 @@ private theorem Iso.subgraphLegSources_map [Fintype E(G)] [Fintype E(H)] [Fintyp
     refine Multiset.map_univ_val_eq_of_equiv f.legEquiv fun l => ?_
     simp [m, f.attach_eq]
   rw [subgraphLegSources, subgraphLegSources,
-    EpsilonEridani.Multiset.map_filter_of_iff m _
+    multiset_map_filter_of_iff m _
       (fun p => (p.2.1 : α') ∈ V(f.toIso.mapSubgraph S)) (fun p => by simp [m]),
     Multiset.map_add, hEnds, hLegs]
 
@@ -588,7 +588,7 @@ private theorem subgraph_internalFields [Fintype E(K)] (hK : K ≤ G) (v : V(K))
   apply Multiset.bind_congr
   intro e _
   dsimp only [i, Function.Embedding.coeFn_mk]
-  rw [← g.subgraph_endFields_map attach hK e, EpsilonEridani.Sym2.toMultiset_map,
+  rw [← g.subgraph_endFields_map attach hK e, sym2_toMultiset_map,
     Multiset.filter_map, Multiset.map_map]
   simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
     (Set.inclusion_injective hK.vertexSet_mono).eq_iff]
@@ -665,7 +665,7 @@ theorem HasPropagatorPowers.subgraph [Fintype E(G)] [Fintype L] {d : ℕ} {ν : 
     (g.subgraph attach hK).HasPropagatorPowers d ν := by
   rw [hasPropagatorPowers_iff] at h ⊢
   intro e
-  simpa only [← g.subgraph_endFields_map attach hK e, EpsilonEridani.Sym2.toMultiset_map,
+  simpa only [← g.subgraph_endFields_map attach hK e, sym2_toMultiset_map,
     Multiset.map_map,
     Function.comp_def, Prod.map_snd, id_eq] using h (Set.inclusion hK.edgeSet_mono e)
 

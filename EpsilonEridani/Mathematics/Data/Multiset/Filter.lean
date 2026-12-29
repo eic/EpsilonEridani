@@ -15,13 +15,13 @@ A filter can be transported through a multiset map when its predicate is pulled 
 
 public section
 
-namespace EpsilonEridani.Multiset
+namespace EpsilonEridani
 
 /-- Mapping a filtered multiset agrees with filtering its image when the predicates correspond. -/
-theorem map_filter_of_iff {A B : Type*} (f : A → B) (p : A → Prop) (q : B → Prop)
+theorem multiset_map_filter_of_iff {A B : Type*} (f : A → B) (p : A → Prop) (q : B → Prop)
     [DecidablePred p] [DecidablePred q] (hf : ∀ x, p x ↔ q (f x)) (s : Multiset A) :
     (s.filter p).map f = (s.map f).filter q := by
   rw [Multiset.filter_map]
   exact congrArg (Multiset.map f) (Multiset.filter_congr fun x _ => hf x)
 
-end EpsilonEridani.Multiset
+end EpsilonEridani
