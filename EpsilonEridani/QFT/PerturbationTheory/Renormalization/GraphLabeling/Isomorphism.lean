@@ -17,8 +17,9 @@ An isomorphism preserves the interaction at each vertex, the field at each end o
 and the field and attachment of each external leg. In particular, parallel lines and external
 legs retain their multiplicities. Such isomorphisms preserve vertex compatibility. They also
 preserve the superficial degree of divergence used to select subgraphs in the renormalization
-coproduct when corresponding propagators have equal powers. In particular, this holds when the
-powers on both graphs satisfy the canonical-dimension relation.
+coproduct when each graph's numerator degree is the sum of its vertex interaction derivative
+counts and corresponding propagators have equal powers. The powers agree when they satisfy the
+canonical-dimension relation on both graphs.
 
 For the use of graph isomorphism classes in the coproduct, see Connes and Kreimer,
 *Commun. Math. Phys.* **210** (2000), §2.
@@ -77,7 +78,7 @@ def trans (f : Iso g attach h attach') (f' : Iso h attach' k attach'') :
   endFields_eq e := by
     rw [Graph.Iso.trans_edgeEquiv, Equiv.trans_apply, f'.endFields_eq, f.endFields_eq]
     simp only [Sym2.equivCongr_apply, Sym2.map_map, Graph.Iso.trans_vertexEquiv]
-    rfl
+    rw [← Equiv.coe_trans, Equiv.prodCongr_trans_prodCongr, Equiv.refl_trans]
   legField_eq _ := by simp
   attach_eq _ := by simp [f.attach_eq, f'.attach_eq]
 
@@ -216,7 +217,9 @@ private theorem endFieldDimSum_eq (d : ℕ) (e : E(G)) :
     ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
       ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
   rw [f.endFields_eq, Sym2.equivCongr_apply, toMultiset_map, Multiset.map_map]
-  rfl
+  apply congrArg Multiset.sum
+  refine Multiset.map_congr rfl fun p _ => ?_
+  simp only [Function.comp_apply, Equiv.prodCongr_apply, Prod.map_snd, Equiv.refl_apply]
 
 /-- The canonical-dimension relation is preserved when the effective powers agree on
 corresponding internal edges. -/
@@ -237,12 +240,12 @@ theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism
 when corresponding internal edges have equal propagator powers. Each graph's numerator degree
-is the sum of its vertex interaction derivative counts. The labels give equality of these sums,
-so `Graph.Iso.superficialDegree_eq` applies with the given equality of powers. -/
+is the sum of its vertex interaction derivative counts. -/
 theorem superficialDegree_eq [Fintype V(G)] [Fintype V(H)] (d : ℝ)
     (hν : ∀ e : E(G), ν e = ν' (f.edgeEquiv e)) :
     FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
       FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) := by
+  -- The vertex labels identify the numerator degrees for `Graph.Iso.superficialDegree_eq`.
   have hderiv : (∑ v, (h.vertexType v).val.derivatives) =
       ∑ v, (g.vertexType v).val.derivatives := by
     simpa only [sum_map_vertexTypes] using
@@ -251,10 +254,9 @@ theorem superficialDegree_eq [Fintype V(G)] [Fintype V(H)] (d : ℝ)
   rw [hderiv]
   exact f.toIso.superficialDegree_eq hν
 
-/-- The superficial degree of divergence, with each numerator degree given by the sum of
-vertex interaction derivative counts, is invariant when the propagator powers on both graphs
-satisfy the canonical-dimension relation. Label preservation gives equality of the powers
-and of the derivative sums used in `Graph.Iso.superficialDegree_eq`. -/
+/-- The superficial degree of divergence is invariant under labelled graph isomorphism when the
+propagator powers on both graphs satisfy the canonical-dimension relation. Each graph's numerator
+degree is the sum of its vertex interaction derivative counts. -/
 theorem superficialDegree_eq_of_hasPropagatorPowers [Fintype V(G)] [Fintype V(H)] (d : ℕ)
     (hg : g.HasPropagatorPowers d ν) (hh : h.HasPropagatorPowers d ν') :
     FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =

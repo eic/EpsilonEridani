@@ -44,15 +44,13 @@ end Multiset
 
 namespace EpsilonEridani
 
-/-- Converting a pair to a multiset counts both entries, including repeated entries. -/
-@[simp]
-theorem toMultiset_mk {α : Type*} (a b : α) : s(a, b).toMultiset = a ::ₘ {b} := rfl
-
 /-- Mapping an unordered pair and then converting it to a multiset maps each occurrence. -/
 @[simp]
 theorem toMultiset_map {α β : Type*} (z : Sym2 α) (f : α → β) :
     (z.map f).toMultiset = z.toMultiset.map f := by
   induction z using Sym2.ind with
-  | mk a b => simp only [Sym2.map_mk, toMultiset_mk, Multiset.map_cons, Multiset.map_singleton]
+  | mk a b =>
+    simp only [Sym2.map_mk, Sym2.toMultiset, Sym2.lift_mk, Multiset.map_coe, List.map_cons,
+      List.map_nil]
 
 end EpsilonEridani
