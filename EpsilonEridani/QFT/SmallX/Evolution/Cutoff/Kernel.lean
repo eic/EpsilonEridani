@@ -24,12 +24,14 @@ The cut-off is relative. For `ε > 0` the kernel `K_ε` (`SmallX.cutoffDipoleKer
 daughter dipole `(x, z)` or `(z, y)` is smaller than `ε ‖x - y‖`, and equals `K` otherwise. Such a
 cut-off respects the dilatation covariance of `K`: in the complex coordinate `u` of the emission
 point that is `0` at the quark and `1` at the antiquark (`SmallX.emissionPoint`), the kernel of
-every dipole is the same function
+every non-degenerate dipole is `‖x - y‖⁻²` times the same function
 
 `1 / (‖u‖² ‖u - 1‖²)` for `ε ≤ ‖u‖` and `ε ≤ ‖u - 1‖`, and `0` otherwise
 
-(`SmallX.emissionProfile`). The total emission rate is therefore the same finite number
-`SmallX.cutoffEmissionRate ε` for all non-degenerate dipoles; a dipole of zero size does not emit.
+(`SmallX.emissionProfile`). The factor `‖x - y‖⁻²` cancels against the area element
+`d²z = ‖x - y‖² d²u`, so the total emission rate is the same finite number
+`SmallX.cutoffEmissionRate ε` for all non-degenerate dipoles. The kernel of a dipole of zero size
+vanishes identically: such a dipole does not emit.
 With a cut-off at a fixed transverse length, as in Mueller's original formulation, the rate would
 grow logarithmically with the size of the parent and would not be bounded over all dipoles. The
 logarithmic divergence of the uncut kernel appears in the bound
@@ -188,8 +190,9 @@ theorem measurable_emissionProfile (ε : ℝ) : Measurable (emissionProfile ε) 
     (measurableSet_le measurable_const (by fun_prop : Measurable fun v : ℂ ↦ ‖v‖)).inter
       (measurableSet_le measurable_const (by fun_prop : Measurable fun v : ℂ ↦ ‖v - 1‖))
 
-/-- **The cut-off kernel is dilatation covariant.** In units of the parent dipole, the cut-off
-kernel of every non-degenerate dipole is the same function, the emission profile. -/
+/-- **The cut-off kernel is dilatation covariant.** In the coordinate relative to the parent dipole,
+the cut-off kernel of every non-degenerate dipole is `‖x - y‖⁻²` times the same function, the
+emission profile. -/
 theorem cutoffDipoleKernel_emissionPoint (ε : ℝ) (hxy : x ≠ y) (u : ℂ) :
     cutoffDipoleKernel ε x y (emissionPoint x y u) = (‖x - y‖ ^ 2)⁻¹ * emissionProfile ε u := by
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
