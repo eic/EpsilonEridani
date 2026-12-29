@@ -136,6 +136,71 @@ class AnalysisTest(unittest.TestCase):
             upstream("Lean.ParserDescr", "Init.Prelude"), decl("n", type=["Lean.ParserDescr"])),
             ["f"])
 
+    def explain(self, name, lines, leads=None):
+        """The text of the first finding, and its lists as title -> names, files or notes."""
+        code = (f"const D = require({json.dumps(str(SCRIPT))});"
+                "let s = ''; process.stdin.on('data', d => s += d).on('end', () => {"
+                "const { graph, leads } = JSON.parse(s), g = graph && D.index(graph);"
+                f"console.log(JSON.stringify(D.explain(g, '{name}', D.{name}(leads || g)[0]))); }});")
+        graph = decl_graph.build(lines) if lines else None
+        out = subprocess.run(["node", "-e", code], input=json.dumps({"graph": graph, "leads": leads}),
+                             check=True, text=True, stdout=subprocess.PIPE).stdout
+        found = json.loads(out)
+        return found["text"], {x["title"]: x["items"] for x in found["lists"]}
+
+    def test_explaining_an_assumption_names_what_assumes_it(self):
+        text, lists = self.explain("examples", [*self.PRED, decl(
+            "mono", "theorem", assumes=["P"], concludes=["P"], mod="B")])
+        self.assertEqual(text, "The predicate `P` is assumed by 2 declarations (2 theorems) in "
+                               "2 files. No declaration proves it without assuming it.")
+        self.assertEqual([x["name"] for x in lists["Assumed by"]], ["mono", "t"])
+        self.assertEqual([x["name"] for x in lists[
+            "In the conclusion only of declarations that also assume it"]], ["mono"])
+
+    def test_explaining_a_boundary_file_names_the_physlib_objects_and_the_users(self):
+        text, lists = self.explain("boundary", [
+            upstream("Lorentz.Vector", "Physlib.Vector"), decl(E + "a", type=["Lorentz.Vector"]),
+            decl("Lorentz.Vector.b", type=["Lorentz.Vector"]),
+            decl(E + "user", value=[E + "a"], mod="B")])
+        self.assertEqual(text, "All 2 declarations in this file state something about Physlib "
+                               "objects. 1 other file here uses it.")
+        self.assertEqual([(x["name"], x["note"]) for x in lists["Physlib objects in its statements"]],
+                         [("Lorentz.Vector", "in 2")])
+        self.assertEqual([x["name"] for x in lists["Names still under EpsilonEridani"]], [E + "a"])
+        self.assertEqual(lists["Used by"], [{"module": E + "B"}])
+
+    def test_explaining_uses_names_the_direct_ones(self):
+        lines = [decl("f"), decl("g", value=["f"]), decl("t", "theorem", ["g"])]
+        text, lists = self.explain("reliedOn", lines)
+        self.assertIn("1 theorem depends on `f`", text)
+        self.assertEqual([x["name"] for x in lists["Used directly by"]], ["g"])
+        _, lists = self.explain("unused", [decl("f"), decl("h", value=["f"])])
+        self.assertEqual([x["name"] for x in lists["Built from"]], ["f"])
+
+    LEAD = {"rank": 1, "a": "f", "b": "g", "modules": [E + "A", E + "A"], "via": ["c"],
+            "linked": False, "roadmaps": ["Area"], "twin_bridges": [
+                {"twin": "f2", "of": "f", "with": "g", "cosine": 0.9, "theorem": "t3"}]}
+
+    def test_explaining_a_pair_names_the_theorems_behind_it(self):
+        lines = [decl(E + "f"), decl(E + "g"), decl(E + "c"), decl(E + "f2"),
+                 decl(E + "t1", "theorem", [E + "f", E + "c"]),
+                 decl(E + "t2", "theorem", [E + "g", E + "c"]),
+                 decl(E + "t3", "theorem", [E + "f2", E + "g"])]
+        text, lists = self.explain("unconnected", lines, {"leads": [self.LEAD]})
+        self.assertIn("read that theorem first", text)
+        self.assertEqual([x["note"] for x in lists["Shared partners"]],
+                         ["with the first in `t1`; with the second in `t2`"])
+        self.assertEqual([(x["name"], x["note"]) for x in lists["Theorems that connect a near-copy"]],
+                         [(E + "t3", "relates `g` to `f2`, a near-copy of `f` (similarity 0.9)")])
+
+    def test_a_pair_is_explained_without_the_graph(self):
+        copies = {**self.LEAD, "twin_bridges": [
+            {"twin": "g", "of": "f", "with": "g", "cosine": 0.9, "theorem": "t"}]}
+        text, lists = self.explain("unconnected", [], {"leads": [copies]})
+        self.assertIn("variants of one definition", text)
+        self.assertNotIn("Theorems that connect a near-copy", lists)
+        self.assertEqual(lists["Shared partners"], [{"name": "c"}])
+
 
 if __name__ == "__main__":
     unittest.main()
