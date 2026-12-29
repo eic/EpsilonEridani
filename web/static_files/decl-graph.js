@@ -30,7 +30,8 @@ const DeclGraph = (() => {
   }
 
   const row = (g, i, note) =>
-    ({ decl: i, modules: [g.moduleOf(i)], name: g.names[i], label: short(g.names[i]), note });
+    ({ decl: i, private: g.isPrivate.has(i), modules: [g.moduleOf(i)], name: g.names[i],
+      label: short(g.names[i]), note });
 
   // Files mostly about Physlib objects that need little else from this library and are used by it:
   // what Physlib may be missing.
@@ -137,24 +138,24 @@ const DeclGraph = (() => {
 
   // The pairs of scripts/decl_leads.py that nothing links yet.
   const unconnected = data => data.leads.filter(r => !r.linked).map(r => ({
-    lead: r,
+    lead: r, names: r.names,
     modules: [...new Set(r.modules)], name: null, label: `${r.a} — ${r.b}`,
     note: `rank ${r.rank}, both meet ${r.via.slice(0, 2).join(', ')}` +
-      (r.twin_bridges.length ? '; a near-copy is already connected' : ''),
+      (r.twin_bridges.some(t => t.twin !== t.with)
+        ? '; a theorem mentions one with a definition similar to the other' : ''),
   }));
 
   // --- What one row found --------------------------------------------------------------------
   //
-  // `{ text, lists }`: a sentence, with names in backticks, and the evidence as lists
-  // `{ title, items }`. An item is a declaration `{ name, module, kind, private }` or a file
-  // `{ module }`, either with an optional `note`.
+  // `{ text, lists }`: a sentence, and the evidence as lists `{ title, items }`. An item is a
+  // declaration `{ name, module, kind, private }`, whose name is its full one, or a file
+  // `{ module }`, either with an optional `note`. A sentence or note is an array of strings and
+  // declarations. These say what the scan of the published graph saw: which names occur where, not
+  // what a statement means.
 
   const item = (g, i, note) => ({ name: g.names[i], module: g.moduleOf(i),
     kind: i < g.n ? g.kindOf(i) : null, private: g.isPrivate.has(i), note });
   const file = module => ({ module });
-
-  // The position of a declaration given its name, with or without `EpsilonEridani.`.
-  const find = (g, name) => g?.byName.get(LIB + name) ?? g?.byName.get(name);
 
   // Theorems first, then by name.
   const ordered = (g, is) => [...is].sort((a, b) =>
@@ -175,16 +176,16 @@ const DeclGraph = (() => {
           objects.set(x, (objects.get(x) || 0) + 1);
       const left = r.decls.filter(i => !g.isPrivate.has(i) && g.names[i].startsWith(LIB));
       return {
-        text: `${r.about === r.decls.length ? 'All' : `${r.about} of the`} ${r.decls.length} ` +
-          'declarations in this file state something about Physlib objects. ' +
-          `${plural(r.users, 'other file')} here ${r.users === 1 ? 'uses' : 'use'} it.`,
+        text: [`${r.about === r.decls.length ? 'All' : `${r.about} of the`} ${r.decls.length} ` +
+          'declarations of this file in the graph refer to Physlib in their statements. ' +
+          `Declarations of ${plural(r.users, 'other file')} here refer to this file.`],
         lists: [
-          { title: 'Physlib objects in its statements', items: [...objects]
+          { title: 'Physlib constants its statements refer to', items: [...objects]
             .sort((a, b) => b[1] - a[1] || (g.names[a[0]] < g.names[b[0]] ? -1 : 1))
-            .map(([x, k]) => item(g, x, `in ${k}`)) },
-          { title: 'Names still under EpsilonEridani', items: ordered(g, left).map(i => item(g, i)) },
-          { title: 'Files here it rests on', items: r.restsOn.map(file) },
-          { title: 'Used by', items: r.usedIn.map(file) },
+            .map(([x, k]) => item(g, x, [`in ${plural(k, 'statement')}`])) },
+          { title: 'Names under EpsilonEridani', items: ordered(g, left).map(i => item(g, i)) },
+          { title: 'Files here it refers to, directly or through others', items: r.restsOn.map(file) },
+          { title: 'Files here that refer to it', items: r.usedIn.map(file) },
         ],
       };
     },
@@ -192,17 +193,20 @@ const DeclGraph = (() => {
       const p = r.decl, all = [...Array(g.n).keys()];
       const users = all.filter(i => g.assumes[i].includes(p) && !g.fields.has(i)
         && g.kindOf(i) !== 'ctor');
-      const gives = i => g.concludes[i].includes(p) && g.kindOf(i) !== 'ctor';
-      const noun = g.resultOf(p) === 'prop' ? 'predicate' : 'structure';
+      const mentions = i => g.concludes[i].includes(p) && g.kindOf(i) !== 'ctor';
+      const predicate = g.resultOf(p) === 'prop';
       return {
-        text: `The ${noun} \`${r.label}\` is assumed by ${extent(g, users)}. No declaration ` +
-          (noun === 'predicate' ? 'proves it without assuming it.' : 'constructs one from scratch.'),
+        text: [`The ${predicate ? 'predicate' : 'structure'} `, item(g, p), ' heads the type of a ' +
+          `hypothesis or argument in ${extent(g, users)}. The scan found no declaration that ` +
+          `mentions it in its conclusion${predicate ? '' : ' or uses its constructor'} without also ` +
+          'taking it as a hypothesis or argument, apart from any fields listed below.'],
         lists: [
-          { title: 'Assumed by', items: ordered(g, users).map(i => item(g, i)) },
-          { title: 'In the conclusion only of declarations that also assume it',
-            items: ordered(g, users.filter(gives)).map(i => item(g, i)) },
-          { title: 'Fields that would give it, of structures without an example',
-            items: all.filter(i => g.fields.has(i) && gives(i) && !g.assumes[i].includes(p))
+          { title: 'With it as a hypothesis or argument', items: ordered(g, users).map(i => item(g, i)) },
+          { title: 'Of these, with it in the conclusion too',
+            items: ordered(g, users.filter(mentions)).map(i => item(g, i)) },
+          { title: 'Fields that mention it in their conclusion, of structures the scan found no ' +
+            'example of',
+            items: all.filter(i => g.fields.has(i) && mentions(i) && !g.assumes[i].includes(p))
               .map(i => item(g, i)) },
         ],
       };
@@ -210,57 +214,56 @@ const DeclGraph = (() => {
     reliedOn(g, r) {
       const users = g.usedBy[r.decl];
       return {
-        text: `${plural(r.theorems, 'theorem')} ${r.theorems === 1 ? 'depends' : 'depend'} on ` +
-          `\`${r.label}\`, directly or through other declarations. It is used directly by ` +
-          `${extent(g, users)}.`,
-        lists: [{ title: 'Used directly by', items: ordered(g, users).map(i => item(g, i)) }],
+        text: [`${plural(r.theorems, 'theorem')} in the graph ${r.theorems === 1 ? 'leads' : 'lead'} ` +
+          'back to ', item(g, r.decl), ' through references in statements, bodies or proofs. ' +
+          `${extent(g, users)} refer to it directly.`],
+        lists: [{ title: 'Direct references', items: ordered(g, users).map(i => item(g, i)) }],
       };
     },
     unused(g, r) {
       const own = [...g.statement[r.decl], ...g.proof[r.decl]].filter(x => x < g.n);
       return {
-        text: `No other declaration mentions \`${r.label}\`, in a statement or in a proof.`,
-        lists: [{ title: 'Built from', items: ordered(g, own).map(i => item(g, i)) }],
+        text: ['No other declaration in the graph refers to ', item(g, r.decl), '.'],
+        lists: [{ title: 'Declarations here it refers to', items: ordered(g, own).map(i => item(g, i)) }],
       };
     },
-    // `g` may be null: the names are then listed without their files, and no theorem is named.
+    // `g` may be null: names then come without their files. Names are looked up as they are, so
+    // data from before decl_leads.py gave full names shows them without links.
     unconnected(g, { lead: r }) {
       const named = (name, note) => {
-        const i = find(g, name);
+        const i = g?.byName.get(name);
         return i === undefined ? { name, note } : item(g, i, note);
       };
-      // The first theorem, by name, that states both.
-      const stating = (x, y) => {
-        const [i, j] = [find(g, x), find(g, y)];
-        if (i === undefined || j === undefined) return null;
-        const both = g.usedBy[i].filter(t => g.kindOf(t) === 'theorem' && !g.isPrivate.has(t)
-          && g.statement[t].includes(i) && g.statement[t].includes(j));
-        return both.length ? short(both.map(t => g.names[t]).sort()[0]) : null;
-      };
-      // A definition can be the other's near-copy, which says nothing about a third one.
-      const copies = r.twin_bridges.find(t => t.twin === t.with);
+      const [a, b] = (r.names || [r.a, r.b]).map((name, k) => ({ ...named(name), module: r.modules[k] }));
+      const evidence = r.evidence || r.via.map(partner => ({ partner }));
+      const [i, j] = [a, b].map(x => g?.byName.get(x.name));
+      // The ranking does not look at private theorems; the graph has them.
+      const hidden = i === undefined || j === undefined ? [] : g.usedBy[i].filter(t =>
+        g.isPrivate.has(t) && g.kindOf(t) === 'theorem' && g.statement[t].includes(i)
+        && g.statement[t].includes(j));
+      const similar = r.twin_bridges.find(t => t.twin === t.with);
       const bridges = r.twin_bridges.filter(t => t.twin !== t.with);
-      let text = `No theorem states \`${r.a}\` and \`${r.b}\` together, but both appear in ` +
-        'theorems with the definitions below.';
-      if (copies) text += ` The two are built from nearly the same constants (similarity ` +
-        `${copies.cosine}), so they may be variants of one definition.`;
-      if (bridges.length) text += ' A near-copy of one is already connected to the other: read ' +
-        'that theorem first.';
+      const text = ['The ranking, which does not look at private theorems, found no theorem whose ' +
+        'statement mentions both ', a, ' and ', b, '. Each is mentioned together with the ' +
+        'definitions below in some theorem statement.'];
+      if (similar) text.push(' The two refer to nearly the same constants (similarity ' +
+        `${similar.cosine}).`);
+      if (bridges.length) text.push(' A theorem mentions one of them together with a definition ' +
+        'that refers to nearly the same constants as the other: read it first.');
       return {
         text,
         lists: [
-          { title: 'The two definitions', items: [r.a, r.b].map((name, k) =>
-            ({ ...named(name), module: r.modules[k] })) },
-          { title: 'Shared partners', items: r.via.map(c => {
-            const [ta, tb] = [stating(r.a, c), stating(r.b, c)];
-            return named(c, ta && tb ? `with the first in \`${ta}\`; with the second in \`${tb}\``
-              : undefined);
-          }) },
-          { title: 'Theorems that connect a near-copy', items: bridges.map(t => named(t.theorem,
-            `relates \`${t.with}\` to \`${t.twin}\`, a near-copy of \`${t.of}\` ` +
-            `(similarity ${t.cosine})`)) },
-          { title: 'Roadmaps that worked on both files (a hint, not a target)',
-            items: r.roadmaps.map(note => ({ note })) },
+          { title: 'The two definitions', items: [a, b] },
+          { title: 'Private theorems that mention both', items: hidden.map(t => item(g, t)) },
+          { title: 'Definitions each is mentioned with', items: evidence.map(e =>
+            named(e.partner, e.theorems && ['with the first in ', named(e.theorems[0]),
+              '; with the second in ', named(e.theorems[1])])) },
+          { title: 'Theorems that mention one with a definition similar to the other',
+            items: bridges.map(t => named(t.theorem, ['mentions ', named(t.with), ' and ',
+              named(t.twin), ', which refers to nearly the same constants as ', named(t.of),
+              ` (similarity ${t.cosine})`])) },
+          { title: 'Roadmaps whose pull requests touched both files (a hint, not a target)',
+            items: r.roadmaps.map(area => ({ note: [area] })) },
         ],
       };
     },
@@ -271,6 +274,6 @@ const DeclGraph = (() => {
     return { text, lists: lists.filter(l => l.items.length) };
   }
 
-  return { index, boundary, examples, reliedOn, unused, unconnected, explain, find, short };
+  return { index, boundary, examples, reliedOn, unused, unconnected, explain, short };
 })();
 if (typeof module !== 'undefined') module.exports = DeclGraph;

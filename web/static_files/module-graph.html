@@ -180,18 +180,21 @@ const ANALYSES = {
     'files use. They may fill a gap in Physlib. Before proposing one, check that Physlib does not ' +
     'already have it under another name.' },
   examples: { title: 'Assumptions without an example', data: 'graph', run: DeclGraph.examples, text:
-    'Predicates and structures that declarations assume and that nothing in the library provides. ' +
-    'If one cannot be satisfied, what assumes it says nothing. <code>example</code> blocks are not ' +
-    'in the data, so search the file for one first.' },
+    'Predicates and structures that declarations take as a hypothesis or argument and for which the ' +
+    'scan found no example: no declaration mentions one in its conclusion, or uses its constructor, ' +
+    'without also assuming it (fields of structures without an example aside). If one cannot be satisfied, what assumes it says nothing. The scan ' +
+    'matches names, not meaning, and does not see <code>example</code> blocks, so search the file ' +
+    'first.' },
   reliedOn: { title: 'Most relied-on definitions', data: 'graph', run: DeclGraph.reliedOn, text:
     'The 100 definitions with the most theorems downstream, where a mistake would reach furthest. ' +
     'Types and structure fields are left out.' },
   unused: { title: 'Unused definitions', data: 'graph', run: DeclGraph.unused, text:
-    'Definitions no other declaration uses. Some are meant to be run or are recent; private ' +
+    'Definitions no other declaration in the graph refers to. Some are meant to be run or are recent; private ' +
     'definitions and notation are left out.' },
   unconnected: { title: 'Unconnected definitions', data: 'leads', run: DeclGraph.unconnected, text:
-    'Pairs of definitions that share partners in theorem statements but that no theorem connects. ' +
-    'A place to look, not a result: most pairs need no theorem.' },
+    'Pairs of definitions that no public theorem mentions together in its statement, but that are ' +
+    'each mentioned with the same third definitions. The best-ranked pairs only, without those ' +
+    'already related one definition further down or inside a proof. A place to look, not a result: most pairs need no theorem.' },
 };
 const SHOWN = 200;
 // In the text view: findings per page, entries of a list before "show all", and findings per
@@ -572,13 +575,8 @@ let found = [];             // the findings listed, after the filter
 let evidence = [];          // the lists shown cut short, by the number in their button
 let turn = 0;               // counts calls of report(), so that a late load does not overwrite
 
-// Text of DeclGraph.explain: a name in backticks links to its docs when the graph knows it.
-const prose = (s, g) => s.split('`').map((part, k) => {
-  if (k % 2 === 0) return esc(part);
-  const i = DeclGraph.find(g, part);
-  return i === undefined ? `<code>${esc(part)}</code>`
-    : declaration({ name: g.names[i], module: g.moduleOf(i) });
-}).join('');
+// A sentence of DeclGraph.explain: strings, and declarations to link.
+const prose = parts => parts.map(x => typeof x === 'string' ? esc(x) : declaration(x)).join('');
 const get = kind => fetchData(kind).catch(err => ({ error: err.message }));
 
 function setView(v) {
@@ -608,6 +606,11 @@ async function report() {
   if (key && $('findings')) showFindings(key, graph.data ?? null);
 }
 
+// What the counts and lists cover.
+const SCOPE = 'Counts and lists are of references in the published graph. It leaves out ' +
+  '<code>example</code> blocks and compiler-generated declarations; a reference to one of the ' +
+  'latter is replaced by what that one refers to.';
+
 const unavailable = (kind, got) => `<p>The data, <code>${esc(DATA[kind])}</code>, could not be ` +
   `loaded (${esc(got.error)}). It is built with the API docs, and a local preview does not have it.</p>`;
 const sourceLine = got => `library <code>${esc((got.library_commit || 'unknown').slice(0, 10))}</code>, ` +
@@ -634,8 +637,8 @@ function summaryPage(from) {
   });
   const got = [from.graph, from.leads].find(x => !x.error);
   return `<h2>What the analyses found</h2><p class="meta">The declaration graph records which
-    declarations each statement and proof mentions. These analyses read it for places worth a look;
-    none of them proves that something is wrong or missing.${got ? ` Data: ${sourceLine(got)}.` : ''}</p>` +
+    declarations each statement and proof refers to. These analyses read it for places worth a look;
+    none of them proves that something is wrong or missing. ${SCOPE}${got ? ` Data: ${sourceLine(got)}.` : ''}</p>` +
     parts.join('');
 }
 
@@ -647,7 +650,7 @@ function findingsPage(key, from) {
   return `${back}<h2>${esc(a.title)}</h2><p class="meta">${a.text}</p>
     <p><b>${rs.length} found</b>, in ${new Set(rs.flatMap(r => r.modules)).size} files.
       By directory: ${byDirectory(rs) || 'none'}.</p>
-    <p class="meta">Data: ${sourceLine(got)}.</p>
+    <p class="meta">${SCOPE} Data: ${sourceLine(got)}.</p>
     <div class="tools"><input type="search" id="filter" placeholder="Filter by name or file…"
       aria-label="Filter the findings by name or file"><span class="meta" id="matching"></span></div>
     <div id="findings"></div>`;
@@ -660,7 +663,8 @@ function showFindings(key, g) {
     const rs = a.run(got.data).map((r, i) => ({ r, place: i + 1 }));
     const fill = () => {
       const q = $('filter').value.trim().toLowerCase();
-      found = rs.filter(({ r }) => [r.label, ...r.modules].some(s => s.toLowerCase().includes(q)));
+      found = rs.filter(({ r }) => [r.name || r.label, ...(r.names || []), ...r.modules]
+        .some(s => s.toLowerCase().includes(q)));
       evidence = [];
       $('matching').textContent = q ? `${found.length} of ${rs.length} match` : '';
       $('findings').innerHTML = '';
@@ -682,7 +686,7 @@ function showFindings(key, g) {
 }
 
 // The name of a finding, linked to its docs.
-const title = r => r.name ? declaration({ name: r.name, module: r.modules[0] })
+const title = r => r.name ? declaration({ name: r.name, module: r.modules[0], private: r.private })
   : `<code>${esc(r.label)}</code>`;
 
 function declaration({ name, module, private: hidden }) {
@@ -698,12 +702,12 @@ function fileLink(module) {
     (n ? ` · <span class="link" data-goto="${esc(module)}">in the graph</span>` : '');
 }
 
-function entry(x, g) {
+function entry(x) {
   const about = [x.kind && x.kind !== 'theorem' ? x.kind : '', x.private ? 'private' : '']
     .filter(Boolean).join(', ');
   const parts = [x.name ? declaration(x) + (about ? ` <span class="meta">${esc(about)}</span>` : '')
     : x.module ? fileLink(x.module) : ''];
-  if (x.note) parts.push(x.name ? `<span class="meta">${prose(x.note, g)}</span>` : prose(x.note, g));
+  if (x.note) parts.push(x.name ? `<span class="meta">${prose(x.note)}</span>` : prose(x.note));
   return `<li>${parts.filter(Boolean).join(' — ')}</li>`;
 }
 
@@ -711,10 +715,10 @@ function finding(key, g, { r, place }) {
   const { text, lists } = DeclGraph.explain(g, key, r);
   const files = [...new Set(r.modules)];
   return `<article><h3>${place}. ${title(r)}</h3>
-    <p class="meta">${files.map(fileLink).join('<br>')}</p><p>${prose(text, g)}</p>` +
+    <p class="meta">${files.map(fileLink).join('<br>')}</p><p>${prose(text)}</p>` +
     lists.map(({ title: t, items }) => {
-      const cut = items.length > BRIEF ? evidence.push({ items, g }) - 1 : null;
-      return `<h4>${esc(t)} (${items.length})</h4><ul>${items.slice(0, BRIEF).map(x => entry(x, g)).join('')}</ul>` +
+      const cut = items.length > BRIEF ? evidence.push(items) - 1 : null;
+      return `<h4>${esc(t)} (${items.length})</h4><ul>${items.slice(0, BRIEF).map(entry).join('')}</ul>` +
         (cut === null ? '' : `<button class="more" data-more="${cut}">Show all ${items.length}</button>`);
     }).join('') + '</article>';
 }
@@ -885,8 +889,7 @@ $('report').addEventListener('click', e => {
   if (!t) return;
   if (t.dataset.goto) return goto(t.dataset.goto);
   if (t.dataset.more === undefined) return choose(t.dataset.analysis);
-  const { items, g } = evidence[t.dataset.more];
-  t.previousElementSibling.innerHTML = items.map(x => entry(x, g)).join('');
+  t.previousElementSibling.innerHTML = evidence[t.dataset.more].map(entry).join('');
   t.remove();
 });
 $('fit').onclick = () => cy.fit(undefined, 30);
