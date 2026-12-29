@@ -42,12 +42,12 @@ theorem cons_cons_eq_cons_singleton_iff {a b c d : α} {r : Multiset α} :
 
 end Multiset
 
-namespace EpsilonEridani.Sym2
+namespace EpsilonEridani
 
 /-- Mapping an unordered pair and then converting it to a multiset maps each occurrence. -/
-theorem toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
+theorem sym2_toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
     (z.map f).toMultiset = z.toMultiset.map f := by
   induction z using Sym2.ind with
   | mk a b => rfl
 
-end EpsilonEridani.Sym2
+end EpsilonEridani
