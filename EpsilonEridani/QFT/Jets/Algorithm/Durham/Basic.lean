@@ -23,7 +23,8 @@ increase, which gives a finite cut above every pair distance encountered in a co
 for an input of `n` particles, with value zero for an empty prefix. With a positive cut and no
 pair ties below the cut at any state reachable during clustering, the run returns at most `k`
 jets exactly when the cut exceeds this maximum and the target allows at least one jet for
-nonempty input.
+nonempty input. The resolution does not increase with the target number of jets
+(`Frame.antitone_durhamResolution`).
 
 `Frame.durhamMergeScale` records the scale of the merge from `k + 1` to `k` jets.
 `Frame.durhamY23` is its specialization to the three-to-two merge. When that merge occurs, its
@@ -441,6 +442,19 @@ theorem durhamResolution_lt_iff {s : Multiset V} {k : ℕ} {b : ℝ} (hb : 0 < b
   | none => simpa only [Option.getD_none] using hb
   | some y => simpa only [Option.getD_some] using hall y (List.max?_mem hm)
 
+/-- The resolution does not increase with the target number of jets: fewer merges are needed to
+reach more jets. -/
+theorem antitone_durhamResolution (s : Multiset V) :
+    Antitone fun k => F.durhamResolution hg hs Q2 hQ2 k s := by
+  intro k k' hk
+  dsimp only
+  rw [F.durhamResolution_def hg hs Q2 hQ2 k']
+  cases hm : ((F.durhamMergeScales hg hs Q2 hQ2 s).take (s.card - k')).max? with
+  | none => exact F.durhamResolution_nonneg hg hs Q2 hQ2 k s
+  | some y =>
+    exact F.le_durhamResolution_of_mem_take hg hs Q2 hQ2
+      (List.take_subset_take_left _ (Nat.sub_le_sub_left hk _) (List.max?_mem hm))
+
 /-- An event with at most `k` particles has no merge to `k` jets. -/
 @[simp]
 theorem durhamMergeScale_eq_zero_of_card_le {s : Multiset V} {k : ℕ} (h : s.card ≤ k) :
@@ -496,6 +510,20 @@ theorem durhamMergeScale_eq_durhamResolution_iff {s : Multiset V} {k : ℕ}
     intro y hy
     rw [htake, List.mem_append, List.mem_singleton] at hy
     exact hy.elim (hall y) Eq.le
+
+/-- When the merge scales of an event are non-decreasing, the resolution for a positive number `k`
+of jets is the scale of the merge to `k` jets. -/
+theorem durhamMergeScale_eq_durhamResolution_of_sortedLE {s : Multiset V} {k : ℕ} (hk : 0 < k)
+    (h : (F.durhamMergeScales hg hs Q2 hQ2 s).SortedLE) :
+    F.durhamMergeScale hg hs Q2 hQ2 k s = F.durhamResolution hg hs Q2 hQ2 k s := by
+  rcases le_or_gt s.card k with hcard | hcard
+  · rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hcard,
+      F.durhamResolution_eq_zero_of_card_le hg hs Q2 hQ2 hcard]
+  rw [F.durhamMergeScale_eq_durhamResolution_iff hg hs Q2 hQ2 hk hcard,
+    F.durhamMergeScale_eq_getElem hg hs Q2 hQ2 hk hcard]
+  intro y hy
+  obtain ⟨i, hi, rfl⟩ := List.mem_take_iff_getElem.1 hy
+  exact h.getElem_le_getElem_of_le (by omega)
 
 /-- On an event with `k + 1` particles the scale and resolution for `k` jets agree. For
 positive `k` they are the scale of the first merge. -/
