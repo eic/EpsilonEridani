@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Strip
 public import EpsilonEridani.Mathematics.Analysis.Mellin.InversionExtensions
+import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Uniqueness
 
 /-!
@@ -78,9 +79,8 @@ theorem MellinDisConvergent.mellinInv_ae_eq_of_eqOn_verticalLine {F : ℂ → �
     (hF : VerticalIntegrable F σ) :
     mellinInv σ F =ᵐ[volume.restrict (Ioc 0 1)] fun x => (f x : ℂ) := by
   have hline (y : ℝ) : F (σ + y * I) = mellinDis f (σ + y * I) := hFf (by simp)
-  have hinv : mellinInv σ F = mellinInv σ (mellinDis f) := by
-    ext x
-    simp only [mellinInv, hline]
+  have hinv : mellinInv σ F = mellinInv σ (mellinDis f) :=
+    funext fun _ => TauCeti.mellinInv_congr_ae (.of_forall hline)
   rw [hinv]
   exact hf.mellinInv_mellinDis_ae_eq (by simpa only [VerticalIntegrable, hline] using hF)
 
