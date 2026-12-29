@@ -147,9 +147,8 @@ private lemma apply_eq_zero_of_orthogonal {u : V} (hqu : g K.q u = 0)
   have h := (mem_vectorPolarizedFamilies_iff.mp hΦ).1 _ hf s (-s) (by
     rw [g.det_reflection hu, g.reflection_apply_of_orthogonal _ _ hs, Submodule.coe_neg,
       neg_one_smul]) v w
-  rw [g.reflection_apply_of_orthogonal _ _ hv, g.reflection_apply_of_orthogonal _ _ hw, map_neg,
-    LinearMap.neg_apply, LinearMap.neg_apply] at h
-  linarith
+  rw [map_neg, LinearMap.neg_apply, LinearMap.neg_apply] at h
+  exact apply_eq_zero_of_neg_apply_reflection_eq h hv hw
 
 /-- The value at a spin `u` along a spectator vanishes on `(v, u)` for `v` orthogonal to `u`: the
 reflection in `u` leaves the axial vector `u` in place and reverses the argument `u`. -/
@@ -160,8 +159,8 @@ private lemma apply_apply_self_eq_zero [FiniteDimensional ℝ V] {u : LinearMap.
     _ (apply_p_eq_zero_of_spectator g K hSymm hqu hTu) (by rw [hSymm.eq, hqu])
   have h := (mem_vectorPolarizedFamilies_iff.mp hΦ).1 _ hf u u (by
     rw [g.det_reflection hu, g.reflection_apply_self _ hu, smul_neg, neg_one_smul, neg_neg]) v u
-  rw [g.reflection_apply_of_orthogonal _ _ hv, g.reflection_apply_self _ hu, map_neg] at h
-  linarith
+  exact Bilin.apply_eq_zero_of_apply_eq_self_of_apply_eq_neg h
+    (g.reflection_apply_of_orthogonal _ _ hv) (g.reflection_apply_self _ hu)
 
 /-- Exchanging the two spectators between the spin and the argument reverses the sign of the
 transverse component. -/
@@ -267,11 +266,11 @@ private lemma spinStructureOneLinearMap_e₁_apply (e₁ e₂ : V) :
 /-- The first structure at the spin `p`, on the two spectators. -/
 private lemma spinStructureOneLinearMap_p_apply (e₁ e₂ : V) :
     spinStructureOneLinearMap ε K K.p e₁ e₂ = -aOfAlt ε K e₁ e₂ := by
-  have hperm : ![e₁, e₂, K.q, K.p] = ![e₁, e₂, K.p, K.q] ∘ Equiv.swap 2 3 := by
+  have hswap : ![K.q, K.p] = ![K.p, K.q] ∘ Equiv.swap 0 1 := by
     ext1 i
     fin_cases i <;> rfl
-  rw [spinStructureOneLinearMap_apply, AlternatingMap.bilinMap_apply, aOfAlt_apply, hperm,
-    ε.map_swap _ (by decide)]
+  rw [spinStructureOneLinearMap_apply, hswap, ε.bilinMap_comp_swap _ (by decide),
+    LinearMap.neg_apply, LinearMap.neg_apply, AlternatingMap.bilinMap_apply, aOfAlt_apply]
 
 /-- At a transverse spin the tensor built from `g₁` and `g₂` sees only `g₁ + g₂`. -/
 private lemma fromG1G2LinearMap_e₁_apply {e₁ : V} (e₂ : V) (he : g e₁ K.q = 0) (g₁ g₂ : ℝ) :
@@ -339,7 +338,7 @@ theorem existsUnique_eq_domRestrict_fromG1G2LinearMap
     ∃! c : ℝ × ℝ, Φ = (fromG1G2LinearMap g ε K c.1 c.2).domRestrict _ := by
   have hM' : g K.p K.p ≠ 0 := by rw [← DisKinematics.M2_def]; exact hM.ne'
   have hm : √(K.M2 g) ≠ 0 := (Real.sqrt_pos.mpr hM).ne'
-  have hω := aOfAlt_e₁_e₂_ne_zero hε hSymm hP hQ2 hTT
+  have hω := aOfAlt_e₁_e₂_ne_zero hε hP hQ2 hTT
   have hD : g K.q K.q * g K.p K.p - g K.p K.q ^ 2 ≠ 0 := by
     rw [← q_sq_mul_pTransverse_self g K hSymm hQ2]
     exact mul_ne_zero hQ2 hTT
@@ -360,7 +359,7 @@ theorem existsUnique_eq_domRestrict_fromG1G2LinearMap
     · rw [h, LinearMap.domRestrict_apply, hT]
     · exact eq_of_components_eq hSymm hP hΦ
         (domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies (hP.finrank_eq_four hQ2 hTT)
-          (hP.nondegenerate hSymm hQ2 hTT) ε c.1 c.2) hQ2 hM' hTT (sz := sz) (s₁ := s₁) rfl rfl
+          (hP.nondegenerate hQ2 hTT) ε c.1 c.2) hQ2 hM' hTT (sz := sz) (s₁ := s₁) rfl rfl
         (by rw [h₁, LinearMap.domRestrict_apply, hL]) (by rw [h₂, LinearMap.domRestrict_apply, hT])
   simp only [hiff]
   exact existsUnique_coefficients (mul_ne_zero hm hω) hM' hpq hD _ _
@@ -372,7 +371,7 @@ theorem domRestrict_fromG1G2LinearMap_inj {g₁ g₂ g₁' g₂' : ℝ} :
       (fromG1G2LinearMap g ε K g₁' g₂').domRestrict _ ↔ g₁ = g₁' ∧ g₂ = g₂' := by
   refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => by rw [h₁, h₂]⟩
   have hmem := domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies (K := K)
-    (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hSymm hQ2 hTT) ε g₁ g₂
+    (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hQ2 hTT) ε g₁ g₂
   exact Prod.mk_inj.mp <|
     (existsUnique_eq_domRestrict_fromG1G2LinearMap hε hSymm hQ2 hpq hM hTT hP hmem).unique
       (y₁ := (g₁, g₂)) (y₂ := (g₁', g₂')) rfl h
@@ -383,7 +382,7 @@ vector. -/
 def vectorStructureFunctionsEquiv : (ℝ × ℝ) ≃ₗ[ℝ] vectorPolarizedFamilies g K :=
   LinearEquiv.ofBijective
     { toFun c := ⟨_, domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies
-        (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hSymm hQ2 hTT) ε c.1 c.2⟩
+        (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hQ2 hTT) ε c.1 c.2⟩
       map_add' c c' := Subtype.ext <| LinearMap.ext fun s => by
         simp only [Prod.fst_add, Prod.snd_add, fromG1G2LinearMap_add, Submodule.coe_add,
           LinearMap.domRestrict_apply, LinearMap.add_apply]

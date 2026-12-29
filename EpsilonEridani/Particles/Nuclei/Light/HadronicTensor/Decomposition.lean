@@ -279,24 +279,16 @@ theorem eq_hadronicTensor_iff : Φ = hadronicTensor g ε K F₁ F₂ g₁ g₂ b
         (fromG1G2LinearMap g ε K g₁ g₂).domRestrict _ ∧
       Φ ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ LinearMap.inr ℝ _ _ =
         (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict _ := by
-  constructor
-  · rintro rfl
-    refine ⟨hadronicTensor_apply_one_zero_zero .., LinearMap.ext fun s => ?_,
-      LinearMap.ext fun A => ?_⟩
-    · simp only [comp_inr_comp_inl_apply, hadronicTensor_apply, LinearMap.domRestrict_apply,
-        ZeroMemClass.coe_zero, map_zero, zero_smul, zero_add, add_zero]
-    · simp only [comp_inr_comp_inr_apply, hadronicTensor_apply, LinearMap.domRestrict_apply,
-        ZeroMemClass.coe_zero, map_zero, zero_smul, zero_add]
-  · rintro ⟨hF, hG, hB⟩
-    refine LinearMap.ext fun ⟨c, s, A⟩ => ?_
-    have hG' := LinearMap.congr_fun hG s
-    have hB' := LinearMap.congr_fun hB A
-    rw [comp_inr_comp_inl_apply, LinearMap.domRestrict_apply] at hG'
-    rw [comp_inr_comp_inr_apply, LinearMap.domRestrict_apply] at hB'
-    rw [apply_eq_sum, hF, hG', hB', hadronicTensor_apply]
+  -- `hadronicTensor` is a `coprod`, so equality is equality on each factor; a linear map out of `ℝ`
+  -- is determined by its value at `1`.
+  rw [hadronicTensor, LinearMap.prod_ext_iff, LinearMap.coprod_inl, LinearMap.coprod_inr,
+    LinearMap.prod_ext_iff, LinearMap.coprod_inl, LinearMap.coprod_inr, LinearMap.comp_assoc,
+    LinearMap.comp_assoc, LinearMap.ext_ring_iff, LinearMap.toSpanSingleton_apply_one,
+    LinearMap.comp_apply, LinearMap.inl_apply, Prod.mk_zero_zero]
 
 /-- The hadronic tensor is covariant, conserved and time-reversal invariant for every choice of the
-eight structure functions, in a four-dimensional space with a nondegenerate metric. -/
+eight structure functions, in a four-dimensional space with a symmetric nondegenerate metric, for
+`q² ≠ 0`. -/
 theorem hadronicTensor_mem_hadronicTensorFamilies (hdim : Module.finrank ℝ V = 4)
     (hnd : g.Nondegenerate) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
     hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ ∈ hadronicTensorFamilies g K := by
@@ -347,7 +339,7 @@ theorem hadronicTensor_inj {F₁' F₂' g₁' g₂' b₁' b₂' b₃' b₄' : �
     rw [h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈]⟩
   have hmem := hadronicTensor_mem_hadronicTensorFamilies (ε := ε) (F₁ := F₁) (F₂ := F₂) (g₁ := g₁)
     (g₂ := g₂) (b₁ := b₁) (b₂ := b₂) (b₃ := b₃) (b₄ := b₄) (hP.finrank_eq_four hQ2 hTT)
-    (hP.nondegenerate hSymm hQ2 hTT) hSymm hQ2
+    (hP.nondegenerate hQ2 hTT) hSymm hQ2
   have key := (existsUnique_eq_hadronicTensor hε hSymm hQ2 hpq hM hTT hP hmem).unique
     (y₁ := ((F₁, F₂), (g₁, g₂), b₁, b₂, b₃, b₄))
     (y₂ := ((F₁', F₂'), (g₁', g₂'), b₁', b₂', b₃', b₄')) rfl h
@@ -361,7 +353,7 @@ def hadronicStructureFunctionsEquiv :
   LinearEquiv.ofBijective
     { toFun x := ⟨hadronicTensor g ε K x.1.1 x.1.2 x.2.1.1 x.2.1.2 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1
         x.2.2.2.2.2, hadronicTensor_mem_hadronicTensorFamilies (hP.finrank_eq_four hQ2 hTT)
-          (hP.nondegenerate hSymm hQ2 hTT) hSymm hQ2⟩
+          (hP.nondegenerate hQ2 hTT) hSymm hQ2⟩
       map_add' x y := Subtype.ext <| by
         simp only [Prod.fst_add, Prod.snd_add, hadronicTensor_add, Submodule.coe_add]
       map_smul' r x := Subtype.ext <| by
