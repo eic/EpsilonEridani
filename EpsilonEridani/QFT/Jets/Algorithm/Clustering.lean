@@ -301,27 +301,13 @@ structure IsPairTieFree (m : ClusteringMeasure V) (yCut : WithTop ℝ) (P : Mult
   pairDist_ne_beamDist : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P →
     (m.pairDist a b : WithTop ℝ) < yCut → ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c
 
-private theorem sym2_eq_of_card_le_two {P r r' : Multiset V} {a b c d : V} (hP : P.card ≤ 2)
-    (hr : a ::ₘ b ::ₘ r = P) (hr' : c ::ₘ d ::ₘ r' = P) : s(a, b) = s(c, d) := by
-  have hr0 : r = 0 := Multiset.card_eq_zero.1 <| by
-    have hcard := congrArg Multiset.card hr
-    simp only [Multiset.card_cons] at hcard
-    omega
-  subst r
-  exact (Multiset.cons_cons_eq_cons_singleton_iff.1 (hr'.trans hr.symm)).2.symm
-
 /-- At most two pseudojets form at most one unordered pair, so no two pair distances can be tied
 and only a tie of a pair distance below the cut with a beam distance remains to be excluded. -/
 theorem isPairTieFree_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2)
     (h : ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
       ∀ c ∈ P, m.pairDist a b ≠ m.beamDist c) :
     IsPairTieFree m yCut P :=
-  ⟨fun _ _ _ _ _ _ hr hr' _ _ => sym2_eq_of_card_le_two hP hr hr', h⟩
-
-/-- Equal unordered pairs have the same pair distance. -/
-theorem ClusteringMeasure.pairDist_eq_of_sym2_eq (m : ClusteringMeasure V) {a b c d : V}
-    (h : s(a, b) = s(c, d)) : m.pairDist a b = m.pairDist c d := by
-  simpa only [Sym2.lift_mk] using congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩) h
+  ⟨fun _ _ _ _ _ _ hr hr' _ _ => sym2_eq_of_cons_cons_eq_of_card_le_two hP hr hr', h⟩
 
 /-- The only pair at two distinct positions of a two-element multiset `a ::ₘ {b}` is `a`, `b` in
 one order or the other, so its pair distance is `m.pairDist a b`. -/
@@ -421,7 +407,8 @@ recombination is unique. -/
 theorem isMinPairMergeUnique_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2) :
     IsMinPairMergeUnique m R yCut P :=
   isMinPairMergeUnique_def.2 fun _ _ _ hr _ _ _ _ _ hr' _ =>
-    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm) (sym2_eq_of_card_le_two hP hr' hr)
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (sym2_eq_of_cons_cons_eq_of_card_le_two hP hr' hr)
 
 /-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
 theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :

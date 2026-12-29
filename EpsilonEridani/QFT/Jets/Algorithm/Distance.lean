@@ -118,6 +118,11 @@ structure ClusteringMeasure (V : Type*) where
   /-- The pair distance is nonnegative. -/
   pairDist_nonneg : ∀ a b, 0 ≤ pairDist a b
 
+/-- Equal unordered pairs have the same pair distance. -/
+theorem ClusteringMeasure.pairDist_eq_of_sym2_eq (m : ClusteringMeasure V) {a b c d : V}
+    (h : s(a, b) = s(c, d)) : m.pairDist a b = m.pairDist c d := by
+  simpa only [Sym2.lift_mk] using congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩) h
+
 /-- The clustering measure on momenta in `ℝ` with pair distance `|a - b|` and the constant beam
 distance `d`. -/
 def ClusteringMeasure.absSub (d : ℝ) : ClusteringMeasure ℝ where

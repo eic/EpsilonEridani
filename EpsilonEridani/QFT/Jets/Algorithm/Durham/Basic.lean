@@ -5,8 +5,9 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Algorithm.CutDependence
+public import EpsilonEridani.QFT.Jets.Algorithm.MergeScale
 
+import EpsilonEridani.Mathematics.Data.List.TakeWhile
 import EpsilonEridani.QFT.Jets.Frame.Recombination
 
 /-!
@@ -300,6 +301,47 @@ theorem durhamMergeScale_def (k : ℕ) (s : Multiset V) :
 theorem durhamMergeScale_zero (s : Multiset V) :
     F.durhamMergeScale hg hs Q2 hQ2 0 s = 0 := by
   simp [durhamMergeScale_def]
+
+/-- Recombining a minimizing pair first preserves the Durham scale for `k` jets when the
+recombined event still has more than `k` pseudojets. Ties at the first merge must give that
+same event. At arbitrarily large cuts, minimizing pairs below the cut must recombine identically
+at reachable states of that event with more than `k + 1` pseudojets. -/
+theorem
+    durhamMergeScale_cons_cons_of_durhamDist_le_of_add_cons_eq_of_frequently_isMinPairMergeUnique
+    {a b : V} {s : Multiset V} {k : ℕ} (hk : k ≤ s.card)
+    (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
+      F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d)
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
+      F.durhamDist Q2 c d = F.durhamDist Q2 a b → (c + d) ::ₘ r = (a + b) ::ₘ s)
+    (huniq : ∃ᶠ cut : ℝ in atTop, ∀ u,
+      ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut))
+        (.init ((a + b) ::ₘ s)) u → k + 1 < u.pseudojets.card →
+      IsMinPairMergeUnique (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut) u.pseudojets) :
+    F.durhamMergeScale hg hs Q2 hQ2 k (a ::ₘ b ::ₘ s) =
+      F.durhamMergeScale hg hs Q2 hQ2 k ((a + b) ::ₘ s) := by
+  rcases k.eq_zero_or_pos with rfl | hkpos
+  · simp
+  have hsplit :=
+    F.eventually_exists_clusterHistory_tail_durhamMergeScales_of_durhamDist_le_of_add_cons_eq
+      hg hs Q2 hQ2 hmin hmerge
+  have hmerged := F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s)
+  obtain ⟨cut, huniq', ⟨hscales, t, ht, hterm⟩, u, hu, hut, _⟩ :=
+    (huniq.and_eventually (hsplit.and hmerged)).exists
+  have hpre :
+      (F.durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)).tail.take (((a + b) ::ₘ s).card - k) =
+      (F.durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s)).take (((a + b) ::ₘ s).card - k) := by
+    simpa only [ClusterState.init_pseudojets] using
+      ClusterHistory.take_scales_eq_of_isMinPairMergeUnique k (by simp) huniq' ht hterm hu hut
+  have hcard : k < ((a + b) ::ₘ s).card := by simp only [Multiset.card_cons]; omega
+  have hcardSplit : (a ::ₘ b ::ₘ s).card = ((a + b) ::ₘ s).card + 1 := by simp
+  have hindex : ((a + b) ::ₘ s).card - (k + 1) < ((a + b) ::ₘ s).card - k := by omega
+  have hentry := congrArg (fun l : List ℝ => l[((a + b) ::ₘ s).card - (k + 1)]?) hpre
+  simp only [List.getElem?_take_of_lt hindex] at hentry
+  have hshift : ((a + b) ::ₘ s).card + 1 - (k + 1) = ((a + b) ::ₘ s).card - (k + 1) + 1 := by
+    omega
+  rw [durhamMergeScale_def, durhamMergeScale_def, hcardSplit,
+    ite_eq_left ⟨hkpos, hcard.trans (Nat.lt_succ_self _)⟩, ite_eq_left ⟨hkpos, hcard⟩, hshift]
+  rw [hscales, List.getElem?_cons_succ, hentry]
 
 /-- If the complete history contains the merge to `k` jets, its scale is recorded at index
 `s.card - (k + 1)`. -/
