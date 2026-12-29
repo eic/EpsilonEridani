@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import EpsilonEridani.Mathematics.Analysis.Fourier.LpSpaceExtensions
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # The momentum distribution of the nucleons in the deuteron
@@ -38,6 +39,8 @@ distribution is invariant under `k ↦ -k`, because the wave function is even in
 ## Main statements
 
 * `DeuteronWave.norm_momentumWave`: the momentum-space wave function has norm `‖χ‖`.
+* `DeuteronWave.momentumDistribution_univ_eq_eNorm_momentumWave`: the total mass for every
+  polarisation.
 * `DeuteronWave.momentumDistribution_univ`,
   `DeuteronWave.isProbabilityMeasure_momentumDistribution`: the normalisation.
 * The instance `Measure.IsNegInvariant (ψ.momentumDistribution χ)`: invariance under `k ↦ -k`.
@@ -87,6 +90,22 @@ theorem momentumWave_smul_right (c : ℂ) :
   rw [← FourierTransform.fourier_smul, ← MemLp.toLp_const_smul]
   simp only [orbitalSpinWave_smul_right]
 
+/-- The momentum-space wave function of the zero polarisation vanishes. -/
+@[simp]
+theorem momentumWave_zero_right : ψ.momentumWave 0 = 0 := by
+  simpa using ψ.momentumWave_smul_right 0 0
+
+/-- The momentum-space wave function is odd in the polarisation. -/
+@[simp]
+theorem momentumWave_neg_right : ψ.momentumWave (-χ) = -ψ.momentumWave χ := by
+  simpa using ψ.momentumWave_smul_right χ (-1)
+
+/-- The momentum-space wave function is subtractive in the polarisation. -/
+@[simp]
+theorem momentumWave_sub_right (χ' : ℂ² ⊗[ℂ] ℂ²) :
+    ψ.momentumWave (χ - χ') = ψ.momentumWave χ - ψ.momentumWave χ' := by
+  simp only [sub_eq_add_neg, momentumWave_add_right, momentumWave_neg_right]
+
 /-- For a polarisation `χ` in the spin triplet, the momentum-space wave function has norm `‖χ‖`. -/
 theorem norm_momentumWave {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
     ‖ψ.momentumWave χ‖ = ‖χ‖ := by
@@ -100,7 +119,7 @@ the relative position. -/
 theorem momentumWave_comp_neg_ae_eq :
     (fun ξ ↦ ψ.momentumWave χ (-ξ)) =ᵐ[volume] ψ.momentumWave χ := by
   have h := (ψ.memLp_orbitalSpinWave volume χ).coeFn_toLp
-  refine Lp.fourier_comp_neg_ae_eq (Filter.EventuallyEq.trans ?_ h.symm)
+  refine Lp.fourier_apply_neg_ae_eq_of_even (Filter.EventuallyEq.trans ?_ h.symm)
   filter_upwards [(Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae h] with x hx
   rw [hx, orbitalSpinWave_apply_neg]
 
@@ -124,12 +143,10 @@ theorem integral_momentumDistribution {F : Type*} [NormedAddCommGroup F] [Normed
 
 /-- The total mass of the momentum distribution is the squared norm of the momentum-space wave
 function. -/
-private theorem momentumDistribution_univ_eq_eNorm_momentumWave :
+theorem momentumDistribution_univ_eq_eNorm_momentumWave :
     ψ.momentumDistribution χ Set.univ = ‖ψ.momentumWave χ‖ₑ ^ 2 := by
-  rw [momentumDistribution_def, map_finalStateMeasure_apply (by fun_prop) .univ, Set.preimage_univ,
-    Measure.restrict_univ, Lp.eNorm_def]
-  simpa using (eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
-    (Lp.aestronglyMeasurable (ψ.momentumWave χ))).symm
+  rw [momentumDistribution_def, Measure.map_apply (by fun_prop) .univ, Set.preimage_univ,
+    finalStateMeasure_univ (Lp.aestronglyMeasurable _), Lp.eNorm_def]
 
 instance : IsFiniteMeasure (ψ.momentumDistribution χ) :=
   ⟨by
@@ -155,33 +172,27 @@ on its phase. -/
 @[simp]
 theorem momentumDistribution_smul_right (c : ℂ) :
     ψ.momentumDistribution (c • χ) = ‖c‖ₑ ^ 2 • ψ.momentumDistribution χ := by
-  have h : (fun ξ ↦ ‖ψ.momentumWave (c • χ) ξ‖ₑ ^ 2) =ᵐ[volume]
-      ‖c‖ₑ ^ 2 • fun ξ ↦ ‖ψ.momentumWave χ ξ‖ₑ ^ 2 := by
-    rw [momentumWave_smul_right]
-    filter_upwards [Lp.coeFn_smul c (ψ.momentumWave χ)] with ξ hξ
-    simp [hξ, eNorm_smul, mul_pow]
-  rw [momentumDistribution_def, momentumDistribution_def, finalStateMeasure_def,
-    finalStateMeasure_def, withDensity_congr_ae h,
-    withDensity_smul' _ _ (ENNReal.pow_ne_top eNorm_ne_top), Measure.map_smul _ (by fun_prop)]
+  rw [momentumDistribution_def, momentumDistribution_def, momentumWave_smul_right,
+    finalStateMeasure_congr_ae (Lp.coeFn_smul c (ψ.momentumWave χ)), finalStateMeasure_const_smul,
+    Measure.map_smul _ (by fun_prop)]
+
+/-- The momentum distribution of the zero polarisation vanishes. -/
+@[simp]
+theorem momentumDistribution_zero_right : ψ.momentumDistribution 0 = 0 := by
+  simpa using ψ.momentumDistribution_smul_right 0 0
+
+/-- Opposite polarisations have the same momentum distribution. -/
+@[simp]
+theorem momentumDistribution_neg_right :
+    ψ.momentumDistribution (-χ) = ψ.momentumDistribution χ := by
+  simpa using ψ.momentumDistribution_smul_right χ (-1)
 
 /-- The momentum distribution is invariant under `k ↦ -k`, the exchange of the momenta of the two
 nucleons in the deuteron rest frame. -/
-instance : Measure.IsNegInvariant (ψ.momentumDistribution χ) where
-  neg_eq_self := by
-    have hρ : (finalStateMeasure volume (ψ.momentumWave χ)).map (fun ξ : ℝ³ ↦ -ξ) =
-        finalStateMeasure volume (ψ.momentumWave χ) := by
-      ext s hs
-      rw [map_finalStateMeasure_apply (by fun_prop) hs, finalStateMeasure_def,
-        withDensity_apply _ hs,
-        ← (Measure.measurePreserving_neg volume).setLIntegral_comp_preimage_emb
-          (MeasurableEquiv.neg ℝ³).measurableEmbedding _ s]
-      refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-      filter_upwards [ψ.momentumWave_comp_neg_ae_eq χ] with ξ hξ
-      rw [hξ]
-    rw [Measure.neg_def, momentumDistribution_def, Measure.map_map (by fun_prop) (by fun_prop)]
-    conv_rhs => rw [← hρ, Measure.map_map (by fun_prop) (by fun_prop)]
-    congr 1
-    ext ξ : 1
-    simp
+instance : Measure.IsNegInvariant (ψ.momentumDistribution χ) := by
+  have := isNegInvariant_finalStateMeasure (ψ.momentumWave_comp_neg_ae_eq χ)
+  rw [momentumDistribution_def]
+  exact Measure.isNegInvariant_map (f := DistribSMul.toAddMonoidHom ℝ³ (2 * π)) _
+    (measurable_const_smul (2 * π)).aemeasurable
 
 end EpsilonEridani.Particles.Nuclei.DeuteronWave

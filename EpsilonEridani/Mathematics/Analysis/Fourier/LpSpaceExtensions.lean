@@ -20,7 +20,8 @@ even almost everywhere is even almost everywhere.
 
 * `MeasureTheory.Lp.fourier_compMeasurePreserving_linearIsometryEquiv`: the Fourier transform on
   `L²` commutes with linear isometry equivalences.
-* `MeasureTheory.Lp.fourier_comp_neg_ae_eq`: the Fourier transform on `L²` preserves evenness.
+* `MeasureTheory.Lp.fourier_apply_neg_ae_eq_of_even`: the Fourier transform on `L²` preserves
+  evenness.
 -/
 
 public section
@@ -68,7 +69,7 @@ theorem fourier_compMeasurePreserving_linearIsometryEquiv (A : W ≃ₗᵢ[ℝ] 
 
 /-- The Fourier transform on `L²` of a function that is even almost everywhere is even almost
 everywhere. -/
-theorem fourier_comp_neg_ae_eq {f : Lp F 2 (volume : Measure V)}
+theorem fourier_apply_neg_ae_eq_of_even {f : Lp F 2 (volume : Measure V)}
     (hf : (fun x ↦ f (-x)) =ᵐ[volume] f) :
     (fun ξ ↦ (𝓕 f : Lp F 2 (volume : Measure V)) (-ξ)) =ᵐ[volume]
       (𝓕 f : Lp F 2 (volume : Measure V)) := by

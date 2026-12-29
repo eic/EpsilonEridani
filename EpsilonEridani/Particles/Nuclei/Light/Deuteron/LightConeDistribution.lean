@@ -114,15 +114,6 @@ theorem neutronLightConeDistribution_def : d.neutronLightConeDistribution n χ =
     (d.wave.momentumDistribution χ).map
       fun k ↦ 2 * twoBodyLightConeFraction d.neutronMass d.protonMass n (-k) := (rfl)
 
-private theorem measurable_protonFraction :
-    Measurable fun k : ℝ³ ↦ 2 * twoBodyLightConeFraction d.protonMass d.neutronMass n k :=
-  ((continuous_twoBodyLightConeFraction d.protonMass_pos.ne' _ _).const_mul 2).measurable
-
-private theorem measurable_neutronFraction :
-    Measurable fun k : ℝ³ ↦ 2 * twoBodyLightConeFraction d.neutronMass d.protonMass n (-k) :=
-  (((continuous_twoBodyLightConeFraction d.neutronMass_pos.ne' _ _).comp
-    continuous_neg).const_mul 2).measurable
-
 /-- The integral of a function of the proton's light-cone fraction, as an average over the relative
 momentum. -/
 theorem integral_protonLightConeDistribution {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -130,7 +121,7 @@ theorem integral_protonLightConeDistribution {F : Type*} [NormedAddCommGroup F] 
     ∫ α, f α ∂d.protonLightConeDistribution n χ =
       ∫ k, f (2 * twoBodyLightConeFraction d.protonMass d.neutronMass n k)
         ∂d.wave.momentumDistribution χ :=
-  integral_map (d.measurable_protonFraction n).aemeasurable hf
+  integral_map (by fun_prop) hf
 
 /-- The integral of a function of the neutron's light-cone fraction, as an average over the
 relative momentum. -/
@@ -139,7 +130,7 @@ theorem integral_neutronLightConeDistribution {F : Type*} [NormedAddCommGroup F]
     ∫ α, f α ∂d.neutronLightConeDistribution n χ =
       ∫ k, f (2 * twoBodyLightConeFraction d.neutronMass d.protonMass n (-k))
         ∂d.wave.momentumDistribution χ :=
-  integral_map (d.measurable_neutronFraction n).aemeasurable hf
+  integral_map (by fun_prop) hf
 
 /-! ### The two nucleons as spectators of each other -/
 
@@ -148,11 +139,11 @@ carries the light-cone momentum that the proton leaves. -/
 theorem map_two_sub_protonLightConeDistribution :
     (d.protonLightConeDistribution n χ).map (2 - ·) = d.neutronLightConeDistribution n χ := by
   rw [protonLightConeDistribution_def, neutronLightConeDistribution_def,
-    Measure.map_map (by fun_prop) (d.measurable_protonFraction n)]
+    Measure.map_map (by fun_prop) (by fun_prop)]
   congr 1
   ext k
-  have h := twoBodyLightConeFraction_add_twoBodyLightConeFraction_neg d.protonMass_pos.ne'
-    d.neutronMass n k
+  have h := twoBodyLightConeFraction_add_twoBodyLightConeFraction_swap_neg
+    d.protonMass_pos.ne' d.neutronMass n k
   simp only [Function.comp_apply]
   linarith
 
@@ -169,7 +160,7 @@ theorem protonLightConeDistribution_smul_right (c : ℂ) :
     d.protonLightConeDistribution n (c • χ) = ‖c‖ₑ ^ 2 • d.protonLightConeDistribution n χ := by
   rw [protonLightConeDistribution_def, protonLightConeDistribution_def,
     DeuteronWave.momentumDistribution_smul_right,
-    Measure.map_smul _ (d.measurable_protonFraction n).aemeasurable]
+    Measure.map_smul _ (by fun_prop)]
 
 /-- The neutron distribution is quadratic in the polarisation; in particular it does not depend on
 its phase. -/
@@ -178,7 +169,18 @@ theorem neutronLightConeDistribution_smul_right (c : ℂ) :
     d.neutronLightConeDistribution n (c • χ) = ‖c‖ₑ ^ 2 • d.neutronLightConeDistribution n χ := by
   rw [neutronLightConeDistribution_def, neutronLightConeDistribution_def,
     DeuteronWave.momentumDistribution_smul_right,
-    Measure.map_smul _ (d.measurable_neutronFraction n).aemeasurable]
+    Measure.map_smul _ (by fun_prop)]
+
+/-- The proton distribution of the zero polarisation vanishes. -/
+@[simp]
+theorem protonLightConeDistribution_zero_right : d.protonLightConeDistribution n 0 = 0 := by
+  simpa using d.protonLightConeDistribution_smul_right n 0 0
+
+/-- Opposite polarisations have the same proton distribution. -/
+@[simp]
+theorem protonLightConeDistribution_neg_right :
+    d.protonLightConeDistribution n (-χ) = d.protonLightConeDistribution n χ := by
+  simpa using d.protonLightConeDistribution_smul_right n χ (-1)
 
 /-- The proton distribution does not depend on the sign of the light-cone direction, since the
 momentum distribution is invariant under `k ↦ -k`. -/
@@ -187,11 +189,22 @@ theorem protonLightConeDistribution_neg_left :
     d.protonLightConeDistribution (-n) χ = d.protonLightConeDistribution n χ := by
   rw [protonLightConeDistribution_def, protonLightConeDistribution_def,
     ← (Measure.measurePreserving_neg (d.wave.momentumDistribution χ)).map_eq,
-    Measure.map_map (d.measurable_protonFraction _) measurable_neg,
+    Measure.map_map (by fun_prop) measurable_neg,
     (Measure.measurePreserving_neg (d.wave.momentumDistribution χ)).map_eq]
   congr 1
   ext k
   simp [twoBodyLightConeFraction_neg_neg]
+
+/-- The neutron distribution of the zero polarisation vanishes. -/
+@[simp]
+theorem neutronLightConeDistribution_zero_right : d.neutronLightConeDistribution n 0 = 0 := by
+  simpa using d.neutronLightConeDistribution_smul_right n 0 0
+
+/-- Opposite polarisations have the same neutron distribution. -/
+@[simp]
+theorem neutronLightConeDistribution_neg_right :
+    d.neutronLightConeDistribution n (-χ) = d.neutronLightConeDistribution n χ := by
+  simpa using d.neutronLightConeDistribution_smul_right n χ (-1)
 
 /-- The neutron distribution does not depend on the sign of the light-cone direction. -/
 @[simp]
@@ -217,7 +230,7 @@ theorem protonLightConeDistribution_eq_neutronLightConeDistribution
 theorem ae_protonLightConeDistribution_mem_Ioo :
     ∀ᵐ α ∂d.protonLightConeDistribution n χ, α ∈ Ioo (0 : ℝ) 2 := by
   rw [protonLightConeDistribution_def,
-    ae_map_iff (p := (· ∈ Ioo (0 : ℝ) 2)) (d.measurable_protonFraction n).aemeasurable
+    ae_map_iff (p := (· ∈ Ioo (0 : ℝ) 2)) (by fun_prop)
       measurableSet_Ioo]
   refine .of_forall fun k ↦ ?_
   have h := twoBodyLightConeFraction_mem_Ioo d.protonMass_pos.ne' d.neutronMass_pos.ne'
@@ -245,13 +258,13 @@ variable {χ}
 /-- For a polarisation `χ` in the spin triplet, the proton distribution has total mass `‖χ‖²`. -/
 theorem protonLightConeDistribution_univ (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
     d.protonLightConeDistribution n χ univ = ‖χ‖ₑ ^ 2 := by
-  rw [protonLightConeDistribution_def, Measure.map_apply (d.measurable_protonFraction n) .univ,
+  rw [protonLightConeDistribution_def, Measure.map_apply (by fun_prop) .univ,
     preimage_univ, d.wave.momentumDistribution_univ hχ]
 
 /-- For a polarisation `χ` in the spin triplet, the neutron distribution has total mass `‖χ‖²`. -/
 theorem neutronLightConeDistribution_univ (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
     d.neutronLightConeDistribution n χ univ = ‖χ‖ₑ ^ 2 := by
-  rw [neutronLightConeDistribution_def, Measure.map_apply (d.measurable_neutronFraction n) .univ,
+  rw [neutronLightConeDistribution_def, Measure.map_apply (by fun_prop) .univ,
     preimage_univ, d.wave.momentumDistribution_univ hχ]
 
 /-- For a normalised polarisation in the spin triplet, the proton distribution is a probability
@@ -294,9 +307,7 @@ theorem integral_id_protonLightConeDistribution :
         (onShellEnergy d.protonMass k + onShellEnergy d.neutronMass k)
           ∂d.wave.momentumDistribution χ := by
   rw [integral_protonLightConeDistribution d n χ (f := fun α ↦ α) aestronglyMeasurable_id,
-    integral_const_mul,
-    integral_twoBodyLightConeFraction d.protonMass_pos.ne' d.neutronMass_pos.ne'
-      (norm_eq_of_mem_sphere n).le]
+    integral_const_mul, integral_twoBodyLightConeFraction]
 
 /-- The first moment of the neutron distribution is twice the average share `E_n / (E_n + E_p)` of
 the neutron in the energy of the pair. -/
@@ -308,8 +319,7 @@ theorem integral_id_neutronLightConeDistribution :
   rw [integral_neutronLightConeDistribution d n χ (f := fun α ↦ α) aestronglyMeasurable_id,
     integral_const_mul,
     integral_neg_eq_self (twoBodyLightConeFraction d.neutronMass d.protonMass (n : ℝ³)),
-    integral_twoBodyLightConeFraction d.neutronMass_pos.ne' d.protonMass_pos.ne'
-      (norm_eq_of_mem_sphere n).le]
+    integral_twoBodyLightConeFraction]
 
 /-- **The momentum sum rule of the deuteron.** For a polarisation `χ` in the spin triplet, the
 first moments of the proton and neutron light-cone momentum distributions add up to `2 ‖χ‖²`, the
