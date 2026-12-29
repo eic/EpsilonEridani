@@ -44,6 +44,9 @@ tangent spaces of the boundary strata.
   point.
 * `EpsilonEridani.eventually_faceDirection_le`: face directions of a polyhedron do not shrink
   near a point.
+* `EpsilonEridani.polyhedron_proj_neg_proj_eq_Icc` and
+  `EpsilonEridani.mem_faceDirection_proj_neg_proj`: coordinate bounds describe a box and
+  its face directions.
 * `EpsilonEridani.isClosed_polyhedron`: a polyhedron cut out by continuous linear forms is
   closed.
 
@@ -74,6 +77,34 @@ def faceDirection (f : κ → Module.Dual 𝕜 E) (c : κ → 𝕜) (k : E) : Su
 theorem mem_faceDirection {f : κ → Module.Dual 𝕜 E} {c : κ → 𝕜} {k v : E} :
     v ∈ faceDirection f c k ↔ ∀ i, f i k = c i → f i v = 0 := by
   simp [faceDirection]
+
+section Box
+
+variable {a b x v : κ → 𝕜}
+
+/-- The lower and upper coordinate half-spaces cut out the box `Icc a b`. -/
+@[simp]
+theorem polyhedron_proj_neg_proj_eq_Icc [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] :
+    TauCeti.polyhedron (Sum.elim (LinearMap.proj : κ → (κ → 𝕜) →ₗ[𝕜] 𝕜)
+      fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) = Set.Icc a b := by
+  ext x
+  simp [Sum.forall, Pi.le_def]
+
+/-- A direction of the box face through `x` fixes every coordinate at a bound. -/
+@[simp high]
+theorem mem_faceDirection_proj_neg_proj :
+    v ∈ faceDirection (Sum.elim (LinearMap.proj : κ → (κ → 𝕜) →ₗ[𝕜] 𝕜)
+      fun i ↦ -LinearMap.proj i) (Sum.elim a fun i ↦ -b i) x ↔
+      ∀ i, x i = a i ∨ x i = b i → v i = 0 := by
+  simp only [mem_faceDirection, Sum.forall, Sum.elim_inl, Sum.elim_inr,
+    LinearMap.neg_apply, LinearMap.proj_apply, neg_inj, neg_eq_zero]
+  constructor
+  · rintro ⟨hl, hu⟩ i (hi | hi)
+    · exact hl i hi
+    · exact hu i hi
+  · exact fun h ↦ ⟨fun i hi ↦ h i (.inl hi), fun i hi ↦ h i (.inr hi)⟩
+
+end Box
 
 section Real
 

@@ -88,6 +88,16 @@ theorem mellinTestFunction_perNucleus (f : NuclearPdf nuc Flavor) (i : Flavor) (
   exact mellinTestFunction_const_mul_comp_mul nuc.cast_massNumber_pos
     (fun y hy => f.perNucleon_eq_zero_of_notMem i y Q2 hy) _ hxA
 
+/-- A positively homogeneous coefficient convoluted with a per-nucleus density at `x_A > 0`
+is `A²` times its pairing with the per-nucleon density at `x = A x_A`. -/
+theorem coefficientFunctional_convolve_perNucleus (f : NuclearPdf nuc Flavor) (i : Flavor)
+    (Q2 : ℝ) {C : CoefficientFunctional} (hC : ∀ b : ℝ, 0 < b → ∀ φ, C (b • φ) = b * C φ)
+    {xA : ℝ} (hxA : 0 < xA) :
+    C.convolve (fun w => f.perNucleus i w Q2) xA =
+      (nuc.massNumber : ℝ) ^ 2 * C (fun z => f.perNucleon i (nuc.massNumber * xA / z) Q2 / z) := by
+  rw [CoefficientFunctional.convolve_def, f.mellinTestFunction_perNucleus i Q2 hxA,
+    hC _ (pow_pos nuc.cast_massNumber_pos 2)]
+
 /-- The collinear test function of the free-nucleon densities in the variables of the nucleus `nuc`,
 at `x_A`, is `A ^ 2` times that of the free-nucleon densities themselves at `x = A x_A`. -/
 theorem mellinTestFunction_perNucleus_ofFreeNucleon {fN : Pdf Flavor}
@@ -127,19 +137,12 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flav
             ∑ j, C i j fun z => f.perNucleon j (x / z) (Real.exp τ) / z) τ := by
   have hA : (0 : ℝ) < nuc.massNumber := nuc.cast_massNumber_pos
   have hA2 : (0 : ℝ) < (nuc.massNumber : ℝ) ^ 2 := by positivity
-  -- The convolution at `x_A` in the per-nucleus variable, written in the per-nucleon one.
-  have hconv (i j : Flavor) {xA : ℝ} (hxA : 0 < xA) (Q2 : ℝ) :
-      CoefficientFunctional.convolve (C i j) (fun w => f.perNucleus j w Q2) xA =
-        (nuc.massNumber : ℝ) ^ 2 *
-          C i j fun z => f.perNucleon j (nuc.massNumber * xA / z) Q2 / z := by
-    rw [CoefficientFunctional.convolve_def, f.mellinTestFunction_perNucleus j Q2 hxA,
-      hsmul i j _ hA2]
   have hrhs (i : Flavor) {xA : ℝ} (hxA : 0 < xA) (τ : ℝ) :
       dglapGeneratorRhsLogScale C αs f.perNucleus i xA τ =
         (nuc.massNumber : ℝ) ^ 2 * (αs (Real.exp τ) / (2 * Real.pi) *
           ∑ j, C i j fun z => f.perNucleon j (nuc.massNumber * xA / z) (Real.exp τ) / z) := by
-    simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply, hconv i _ hxA,
-      ← Finset.mul_sum]
+    simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
+      f.coefficientFunctional_convolve_perNucleus _ _ (hsmul i _) hxA, ← Finset.mul_sum]
     ring
   simp only [isDGLAPGeneratorLogScaleEquation_iff, ← forall_mem_Ioc_mul_massNumber_iff nuc]
   refine forall_congr' fun i => forall₃_congr fun xA hxA τ => ?_

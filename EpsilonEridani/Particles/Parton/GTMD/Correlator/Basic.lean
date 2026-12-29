@@ -12,6 +12,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.InnerProductSpaceExtensions
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The unintegrated off-forward quark correlator
@@ -344,6 +345,39 @@ def lightFrontFourier (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse �
 theorem lightFrontFourier_def (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
     lightFrontFourier kPlus kT φ =
       ∫ z : ℝ × Transverse, Complex.exp (↑(kPlus * z.1 - ⟪kT, z.2⟫_ℝ) * Complex.I) * φ z := (rfl)
+
+open Filter Topology in
+/-- Light-front Fourier transforms converge when the momenta converge, the profiles converge
+almost everywhere, and the profiles are eventually measurable and integrably dominated. -/
+theorem tendsto_lightFrontFourier {X : Type*} {l : Filter X} [l.IsCountablyGenerated]
+    {kPlus : X → ℝ} {kT : X → Transverse} {k₀ : ℝ} {q₀ : Transverse}
+    {Φ : X → ℝ × Transverse → ℂ} {Φ₀ : ℝ × Transverse → ℂ}
+    {bound : ℝ × Transverse → ℝ}
+    (hkPlus : Tendsto kPlus l (𝓝 k₀)) (hkT : Tendsto kT l (𝓝 q₀))
+    (hΦ : ∀ᶠ y in l, AEStronglyMeasurable (Φ y))
+    (hBound : ∀ᶠ y in l, ∀ᵐ z, ‖Φ y z‖ ≤ bound z) (hb : Integrable bound)
+    (hLim : ∀ᵐ z, Tendsto (Φ · z) l (𝓝 (Φ₀ z))) :
+    Tendsto (fun y => lightFrontFourier (kPlus y) (kT y) (Φ y)) l
+      (𝓝 (lightFrontFourier k₀ q₀ Φ₀)) := by
+  let phase (p z : ℝ × Transverse) : ℂ :=
+    Complex.exp (↑(p.1 * z.1 - ⟪p.2, z.2⟫_ℝ) * Complex.I)
+  simp only [lightFrontFourier_def]
+  refine tendsto_integral_filter_of_dominated_convergence
+    (F := fun y z => phase (kPlus y, kT y) z * Φ y z)
+    (f := fun z => phase (k₀, q₀) z * Φ₀ z) bound ?_ ?_ hb ?_
+  · filter_upwards [hΦ] with y hy
+    have hc : Continuous (phase (kPlus y, kT y)) := by
+      dsimp [phase]
+      fun_prop
+    exact hc.aestronglyMeasurable.mul hy
+  · filter_upwards [hBound] with y hy
+    filter_upwards [hy] with z hz
+    simpa only [phase, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul] using hz
+  · filter_upwards [hLim] with z hz
+    have hc : Continuous (phase · z) := by
+      dsimp [phase]
+      fun_prop
+    exact (hc.continuousAt.tendsto.comp (hkPlus.prodMk_nhds hkT)).mul hz
 
 /-- Multiplying a profile by a constant multiplies its light-front Fourier transform. -/
 theorem lightFrontFourier_const_mul (kPlus : ℝ) (kT : Transverse)

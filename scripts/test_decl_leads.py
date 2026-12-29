@@ -32,6 +32,25 @@ class RankingTest(unittest.TestCase):
         self.assertEqual(list(leads(*BASE)), [("f", "g")])
         self.assertEqual(leads(*BASE)["f", "g"]["via"], ["hub"])
 
+    def test_the_partners_listed_are_the_rarest_and_all_are_counted(self):
+        lines = [decl("f"), decl("g"), *(x for i in range(7) for x in (
+            decl(f"c{i}"), decl(f"f{i}", "theorem", ["f", f"c{i}"]),
+            decl(f"g{i}", "theorem", ["g", f"c{i}"])))]
+        lines += [decl("u"), decl("t", "theorem", ["u", "c0"])]   # so `c0` is the most common
+        lead = leads(*lines)["f", "g"]
+        self.assertEqual((lead["shared"], lead["via"]), (7, ["c1", "c2", "c3", "c4", "c5"]))
+        self.assertEqual([e["partner"] for e in lead["evidence"]], lead["via"])
+
+    def test_the_theorems_behind_a_shared_partner_are_named_in_full(self):
+        E = "EpsilonEridani."
+        lines = [decl(E + "f"), decl("g"), decl(E + "hub"),
+                 # `t1` mentions `f` only through a generated declaration.
+                 decl(E + "t1", "theorem", [E + "t1.match_1", E + "hub"]),
+                 decl(E + "t1.match_1", type=[E + "f"]), decl("t2", "theorem", ["g", E + "hub"])]
+        (lead,) = leads(*lines).values()
+        self.assertEqual((lead["a"], lead["b"], lead["names"]), ("f", "g", [E + "f", "g"]))
+        self.assertEqual(lead["evidence"], [{"partner": E + "hub", "theorems": [E + "t1", "t2"]}])
+
     def test_a_theorem_stating_both_removes_it(self):
         self.assertNotIn(("f", "g"), leads(*BASE, decl("t3", "theorem", ["f", "g"])))
 

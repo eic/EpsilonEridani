@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 public import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.NormalForm
 public import EpsilonEridani.QFT.QCD.Basic
+public import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -109,7 +110,7 @@ namespace QFT
 namespace Factorization
 namespace Evolution
 
-open MeasureTheory QCD TopologicalSpace
+open MeasureTheory QCD Set TopologicalSpace
 open scoped Distributions
 
 variable (c : ColorFactors)
@@ -144,6 +145,17 @@ at smaller `N` the moment takes the junk value of the Bochner integral. -/
 noncomputable def pgg : KernelForm :=
   ⟨fun z => 2 * c.cA * (-1 + (1 - z) / z + z * (1 - z)), 2 * c.cA,
     11 / 6 * c.cA - 2 / 3 * c.nF * c.tF⟩
+
+/-- The leading-order splitting kernels in the basis `(Σ, g)`. The upper right entry includes
+the quark and antiquark multiplicity `2 n_f`. -/
+noncomputable def loSingletKernelMatrix : Matrix (Fin 2) (Fin 2) KernelForm :=
+  !![pqq c, pqgSinglet c; pgq c, pgg c]
+
+/-- The entries of the singlet kernel matrix in daughter-by-parent order. -/
+@[simp]
+theorem loSingletKernelMatrix_def :
+    loSingletKernelMatrix c = !![pqq c, pqgSinglet c; pgq c, pgg c] :=
+  (rfl)
 
 @[simp]
 theorem pqq_regular : (pqq c).regular = fun z => -c.cF * (1 + z) :=
@@ -226,6 +238,21 @@ theorem pgg_plusCoeff : (pgg c).plusCoeff = 2 * c.cA :=
 @[simp]
 theorem pgg_deltaCoeff : (pgg c).deltaCoeff = 11 / 6 * c.cA - 2 / 3 * c.nF * c.tF :=
   (rfl)
+
+/-- The plus part of `P_gg` has nonnegative weight when the adjoint colour factor is
+nonnegative. -/
+theorem ae_nonneg_pgg_plusWeight (hcA : 0 ≤ c.cA) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ (pgg c).plusCoeff * (1 - z)⁻¹ := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+  rw [pgg_plusCoeff]
+  exact mul_nonneg (by positivity) (inv_nonneg.mpr (sub_nonneg.mpr hz.2))
+
+/-- The weight of the `P_gg` plus part is integrable after multiplication by `1 - z`. -/
+theorem integrableOn_pgg_plusWeight_mul_one_sub :
+    IntegrableOn (fun z => (pgg c).plusCoeff * (1 - z)⁻¹ * (1 - z)) (Ioc 0 1) := by
+  refine (integrableOn_const (C := (pgg c).plusCoeff) (by simp)).congr ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz1
+  rw [mul_assoc, inv_mul_cancel₀ (sub_ne_zero.mpr hz1.symm), mul_one]
 
 /-- The coefficient of `δ(1-z)` in `P_gg` is half the one-loop beta-function coefficient,
 `β₀ / 2 = (11/6) C_A - (2/3) n_f T_F`. This is what makes the gluon-column momentum identity
@@ -414,6 +441,13 @@ theorem mellinDisConvergent_pqg_regular {N : ℂ} (hN : 0 < N.re) :
     MellinDisConvergent (pqg c).regular N :=
   (mellinDisConvergent_and_mellinDis_pqg_regular c hN).1
 
+/-- The regular part of the singlet-normalised `P_qg` has a convergent Mellin transform on
+`0 < Re N`. -/
+theorem mellinDisConvergent_pqgSinglet_regular {N : ℂ} (hN : 0 < N.re) :
+    MellinDisConvergent (pqgSinglet c).regular N := by
+  rw [pqgSinglet_def, KernelForm.smul_regular]
+  exact (mellinDisConvergent_pqg_regular c hN).const_mul _
+
 /-- The Mellin transform of the per-flavour `P_qg` regular part on `0 < Re N`. -/
 theorem mellinDis_pqg_regular {N : ℂ} (hN : 0 < N.re) :
     mellinDis (pqg c).regular N = c.tF * (1 / N - 2 / (N + 1) + 2 / (N + 2)) :=
@@ -423,6 +457,18 @@ theorem mellinDis_pqg_regular {N : ℂ} (hN : 0 < N.re) :
 theorem mellinDisConvergent_pgg_regular {N : ℂ} (hN : 1 < N.re) :
     MellinDisConvergent (pgg c).regular N :=
   (mellinDisConvergent_and_mellinDis_pgg_regular c hN).1
+
+/-- Every regular entry of the singlet splitting matrix has a convergent Mellin transform
+on `1 < Re N`. -/
+theorem mellinDisConvergent_loSingletKernelMatrix_regular {N : ℂ} (hN : 1 < N.re) (i j : Fin 2) :
+    MellinDisConvergent (loSingletKernelMatrix c i j).regular N := by
+  have hN0 := zero_lt_one.trans hN
+  fin_cases i <;> fin_cases j <;>
+    simp only [loSingletKernelMatrix_def, Matrix.of_apply]
+  · exact mellinDisConvergent_pqq_regular c hN0
+  · exact mellinDisConvergent_pqgSinglet_regular c hN0
+  · exact mellinDisConvergent_pgq_regular c hN
+  · exact mellinDisConvergent_pgg_regular c hN
 
 /-- The Mellin transform of the regular part of `P_gg` on `1 < Re N`. -/
 theorem mellinDis_pgg_regular {N : ℂ} (hN : 1 < N.re) :

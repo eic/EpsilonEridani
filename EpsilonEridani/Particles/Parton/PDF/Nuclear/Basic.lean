@@ -56,6 +56,8 @@ in `(0, 1]`, and the two round trips are the identity.
 
 ## Main statements
 
+* `NuclearPdf.mem_Ioc_of_perNucleon_ne_zero`: a per-nucleon density that does not vanish at `x` has
+  `x` in `(0, A]`.
 * `NuclearPdf.perNucleus_eq_zero_of_notMem`: the per-nucleus densities vanish outside `(0, 1]`.
 * `NuclearPdf.perNucleus_ofPerNucleus`, `NuclearPdf.ofPerNucleus_perNucleus`,
   `NuclearPdf.perNucleus_injective`: the two conventions determine each other.
@@ -103,6 +105,11 @@ structure NuclearPdf (nuc : Nucleus) (Flavor : Type) where
 namespace NuclearPdf
 
 variable {Flavor : Type} {nuc : Nucleus} (f : NuclearPdf nuc Flavor)
+
+/-- A momentum fraction at which a per-nucleon density does not vanish lies in `(0, A]`. -/
+theorem mem_Ioc_of_perNucleon_ne_zero {i : Flavor} {x Q2 : ℝ} (h : f.perNucleon i x Q2 ≠ 0) :
+    x ∈ Ioc (0 : ℝ) nuc.massNumber :=
+  not_imp_comm.1 (f.perNucleon_eq_zero_of_notMem i x Q2) h
 
 /-- The per-nucleus densities `F_i^A(x_A, Q²) = A² f_i^A(A x_A, Q²)` of a nucleus with mass number
 `A`: the number density of partons in the whole nucleus, in the momentum fraction `x_A = x / A`

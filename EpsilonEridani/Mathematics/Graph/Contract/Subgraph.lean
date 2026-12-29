@@ -373,10 +373,9 @@ contraction of `H` to its class in the contraction of `G`. -/
 @[simp]
 theorem coe_contractSubgraphIso_vertexEquiv_apply (hF : H.restrict F ≤c G.restrict F)
     (x : V(H)) :
-    ((contractSubgraphIso hF).vertexEquiv ⟨H.contractVertex F x,
-      contractVertex_mem_vertexSet_iff.mpr x.property⟩ : Quot (G.restrict F).Reachable) =
-        G.contractVertex F x :=
-  coe_contractSubgraphVertexEquiv_apply hF _ rfl
+    ((contractSubgraphIso hF).vertexEquiv (H.contractVertexMap F x) :
+      Quot (G.restrict F).Reachable) = G.contractVertex F x :=
+  coe_contractSubgraphVertexEquiv_apply hF _ (coe_contractVertexMap H F x).symm
 
 /-- The isomorphism from `H.contract F` to the image of `H` keeps every edge. -/
 @[simp]
@@ -386,16 +385,12 @@ theorem coe_contractSubgraphIso_edgeEquiv_apply (hF : H.restrict F ≤c G.restri
 /-- The inverse isomorphism sends the class of a vertex `x` of `H` in the contraction of `G` to its
 class in the contraction of `H`. -/
 @[simp]
-theorem coe_contractSubgraphIso_vertexEquiv_symm_apply (hF : H.restrict F ≤c G.restrict F)
+theorem contractSubgraphIso_vertexEquiv_symm_apply (hF : H.restrict F ≤c G.restrict F)
     (x : V(H)) :
-    ((contractSubgraphIso hF).vertexEquiv.symm ⟨G.contractVertex F x,
-      (contractVertex_mem_vertexSet_contractSubgraph_iff hF).mpr x.property⟩ :
-        Quot (H.restrict F).Reachable) = H.contractVertex F x := by
-  have hx : (contractSubgraphIso hF).vertexEquiv.symm ⟨G.contractVertex F x,
+    (contractSubgraphIso hF).vertexEquiv.symm ⟨G.contractVertex F x,
       (contractVertex_mem_vertexSet_contractSubgraph_iff hF).mpr x.property⟩ =
-        ⟨H.contractVertex F x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
-    (Equiv.symm_apply_eq _).mpr (Subtype.ext (coe_contractSubgraphIso_vertexEquiv_apply hF x).symm)
-  exact congrArg Subtype.val hx
+        H.contractVertexMap F x :=
+  (Equiv.symm_apply_eq _).mpr (Subtype.ext (coe_contractSubgraphIso_vertexEquiv_apply hF x).symm)
 
 /-- The inverse isomorphism from the image of `H` to `H.contract F` keeps every edge. -/
 @[simp]
@@ -500,16 +495,10 @@ contraction of `G`. -/
 @[simp↓]
 theorem coe_contractSubgraphBiUnionIso_vertexEquiv_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
     (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) (x : V(H)) :
-    ((contractSubgraphBiUnionIso hM hH hMH).vertexEquiv ⟨H.contractVertex _ x,
-      contractVertex_mem_vertexSet_iff.mpr x.property⟩ :
-        Quot (G.restrict (⋃ γ ∈ M, E(γ))).Reachable) = G.contractVertex _ x := by
-  have hF := biUnion_edgeSet_sep_inter_edgeSet hM hH hMH
-  have hx : (contractIsoOfInterEq hF).vertexEquiv ⟨H.contractVertex _ x,
-      contractVertex_mem_vertexSet_iff.mpr x.property⟩ =
-        ⟨H.contractVertex _ x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
-    Subtype.ext (coe_contractIsoOfInterEq_vertexEquiv_apply hF x)
-  rw [contractSubgraphBiUnionIso, Iso.trans_vertexEquiv, Equiv.trans_apply, hx,
-    coe_contractSubgraphIso_vertexEquiv_apply]
+    ((contractSubgraphBiUnionIso hM hH hMH).vertexEquiv (H.contractVertexMap _ x) :
+      Quot (G.restrict (⋃ γ ∈ M, E(γ))).Reachable) = G.contractVertex _ x := by
+  rw [contractSubgraphBiUnionIso, Iso.trans_vertexEquiv, Equiv.trans_apply,
+    contractIsoOfInterEq_vertexEquiv_apply, coe_contractSubgraphIso_vertexEquiv_apply]
 
 /-- The isomorphism from the contraction of `H` to the image of `H` keeps every edge. -/
 @[simp]
@@ -522,19 +511,14 @@ theorem coe_contractSubgraphBiUnionIso_edgeEquiv_apply (hM : M ⊆ Iic G) (hH : 
 /-- The inverse isomorphism sends the class of a vertex `x` of `H` in the contraction of `G` to its
 class in the contraction of `H`. -/
 @[simp]
-theorem coe_contractSubgraphBiUnionIso_vertexEquiv_symm_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
+theorem contractSubgraphBiUnionIso_vertexEquiv_symm_apply (hM : M ⊆ Iic G) (hH : H ≤ G)
     (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) (x : V(H)) :
-    ((contractSubgraphBiUnionIso hM hH hMH).vertexEquiv.symm
+    (contractSubgraphBiUnionIso hM hH hMH).vertexEquiv.symm
       ⟨G.contractVertex (⋃ γ ∈ M, E(γ)) x, (contractVertex_mem_vertexSet_contractSubgraph_iff
-        (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH)).mpr x.property⟩ :
-          Quot (H.restrict (⋃ γ ∈ {γ ∈ M | γ ≤ H}, E(γ))).Reachable) = H.contractVertex _ x := by
-  have hx : (contractSubgraphBiUnionIso hM hH hMH).vertexEquiv.symm
-      ⟨G.contractVertex _ x, (contractVertex_mem_vertexSet_contractSubgraph_iff
         (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH)).mpr x.property⟩ =
-        ⟨H.contractVertex _ x, contractVertex_mem_vertexSet_iff.mpr x.property⟩ :=
-    (Equiv.symm_apply_eq _).mpr
-      (Subtype.ext (coe_contractSubgraphBiUnionIso_vertexEquiv_apply hM hH hMH x).symm)
-  exact congrArg Subtype.val hx
+          H.contractVertexMap (⋃ γ ∈ {γ ∈ M | γ ≤ H}, E(γ)) x :=
+  (Equiv.symm_apply_eq _).mpr
+    (Subtype.ext (coe_contractSubgraphBiUnionIso_vertexEquiv_apply hM hH hMH x).symm)
 
 /-- The inverse isomorphism from the image of `H` to the contraction of `H` keeps every edge. -/
 @[simp]
@@ -576,14 +560,14 @@ def contractContractSubgraphIso (G : Graph α β) (h : (⋃ γ ∈ M, E(γ)) ⊆
 /-- The isomorphism sends the class of a vertex `x` after the two contractions to its class after
 the contraction of `N`. -/
 @[simp]
-theorem coe_contractContractSubgraphIso_vertexEquiv_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
+theorem contractContractSubgraphIso_vertexEquiv_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
     (x : V(G)) :
-    ((G.contractContractSubgraphIso h).vertexEquiv
-      ⟨(G.contract _).contractVertex _ (G.contractVertex _ x),
-        contractVertex_mem_vertexSet_iff.mpr (contractVertex_mem_vertexSet_iff.mpr x.property)⟩ :
-          Quot (G.restrict (⋃ δ ∈ N, E(δ))).Reachable) = G.contractVertex _ x := by
-  rw [contractContractSubgraphIso, coe_contractContractIso_vertexEquiv,
-    contractContractEquiv_contractVertex]
+    (G.contractContractSubgraphIso h).vertexEquiv
+      ((G.contract _).contractVertexMap _ (G.contractVertexMap _ x)) =
+        G.contractVertexMap (⋃ δ ∈ N, E(δ)) x := by
+  apply Subtype.ext
+  rw [contractContractSubgraphIso, coe_contractContractIso_vertexEquiv, coe_contractVertexMap,
+    coe_contractVertexMap, coe_contractVertexMap, contractContractEquiv_contractVertex]
 
 /-- The isomorphism from the iterated contraction to the contraction of `N` keeps every edge. -/
 @[simp]
@@ -596,15 +580,12 @@ theorem coe_contractContractSubgraphIso_edgeEquiv_apply (h : (⋃ γ ∈ M, E(γ
 /-- The inverse isomorphism sends the class of a vertex `x` after the contraction of `N` to its
 class after the two contractions. -/
 @[simp]
-theorem coe_contractContractSubgraphIso_vertexEquiv_symm_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
+theorem contractContractSubgraphIso_vertexEquiv_symm_apply (h : (⋃ γ ∈ M, E(γ)) ⊆ ⋃ δ ∈ N, E(δ))
     (x : V(G)) :
-    ((G.contractContractSubgraphIso h).vertexEquiv.symm ⟨G.contractVertex _ x,
-      contractVertex_mem_vertexSet_iff.mpr x.property⟩ :
-        Quot ((G.contract (⋃ γ ∈ M, E(γ))).restrict
-          (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ))).Reachable) =
-      (G.contract _).contractVertex _ (G.contractVertex _ x) := by
-  rw [contractContractSubgraphIso, coe_contractContractIso_vertexEquiv_symm,
-    contractContractEquiv_symm_contractVertex]
+    (G.contractContractSubgraphIso h).vertexEquiv.symm (G.contractVertexMap _ x) =
+      (G.contract (⋃ γ ∈ M, E(γ))).contractVertexMap
+        (⋃ κ ∈ G.contractSubgraph (⋃ γ ∈ M, E(γ)) '' (N \ M), E(κ)) (G.contractVertexMap _ x) := by
+  rw [Equiv.symm_apply_eq, contractContractSubgraphIso_vertexEquiv_apply]
 
 /-- The inverse isomorphism from the contraction of `N` to the iterated contraction keeps every
 edge. -/

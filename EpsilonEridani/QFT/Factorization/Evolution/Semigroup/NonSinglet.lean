@@ -5,6 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Factorization.Convolution.Inversion
 public import EpsilonEridani.QFT.Factorization.Evolution.Kernel.AnomalousDimension
 public import EpsilonEridani.QFT.Factorization.Evolution.Semigroup.PlusFunctional
 
@@ -33,6 +34,8 @@ that the total number `∫₀¹ |f|` does not increase, and the net number `∫�
 ## Main results
 
 * `mellinDisL_nonSingletSemigroup`: `M[S τ f](N) = exp (τ γ_qq(N)) M[f](N)` for `σ ≤ Re N`.
+* `mellinInv_exp_mul_gammaQQ_mul_ae_eq`: the inverse Mellin transform of `exp (τ γ_qq(N)) M[f](N)`
+  is the semigroup orbit, where the inversion integral converges absolutely.
 * `mellinDisL_one_nonSingletSemigroup`: conservation of the net quark number.
 * `mem_graph_generator_nonSingletSemigroup_iff`: `h = A f` exactly when
   `M[h](N) = γ_qq(N) M[f](N)` on the line `Re N = σ`.
@@ -87,6 +90,20 @@ theorem mellinDisL_nonSingletSemigroup (hN : σ ≤ N.re) (τ : ℝ≥0) (f : De
       Complex.exp (τ * gammaQQ c N) * mellinDisL hN f := by
   rw [nonSingletSemigroup, mellinDisL_plusSemigroup,
     integral_pqq_mul_cpow_sub_one_sub_one c (by linarith)]
+
+/-- **The evolved density as an inverse Mellin transform.** If the moment-space solution
+`exp (τ γ_qq(N)) M[f](N)` is integrable along the line `Re N = σ`, then its inverse Mellin transform
+along that line is the semigroup orbit, almost everywhere on `(0, 1]`. -/
+theorem mellinInv_exp_mul_gammaQQ_mul_ae_eq (τ : ℝ≥0) (f : DensitySpace σ)
+    (hF : Complex.VerticalIntegrable
+      (fun N => Complex.exp (τ * gammaQQ c N) * mellinDis f N) σ) :
+    mellinInv σ (fun N => Complex.exp (τ * gammaQQ c N) * mellinDis f N)
+      =ᵐ[volume.restrict (Ioc 0 1)] fun x => (nonSingletSemigroup c hc hσ τ f x : ℂ) :=
+  ((nonSingletSemigroup c hc hσ τ f).mellinDisConvergent (N := σ)
+    (by simp)).mellinInv_ae_eq_of_eqOn_verticalLine
+      (fun N hN => by
+        simpa only [mellinDisL_apply] using
+          (mellinDisL_nonSingletSemigroup c hc hσ (Eq.ge hN) τ f).symm) hF
 
 /-- **Conservation of quark number**: the first moment `∫₀¹ f x dx` of a non-singlet density does
 not change under leading-order evolution. -/

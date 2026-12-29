@@ -49,7 +49,9 @@ not described by this file.
 * `tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction`: the infrared
   cancellation for a charged line.
 * `tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot`: without soft emission the virtual
-  correction of a scattered charge diverges.
+  correction of a scattered charge diverges to `-∞`.
+* `tendsto_eikonalSoftRealContraction_chargedLine_nhdsGT_zero_atTop`: the soft-real correction of a
+  scattered charge diverges to `+∞`.
 * `tendsto_two_mul_vertexDiracCorrection_add_eikonalSoftRealContraction`: the infrared
   cancellation for the Dirac form factor of a lepton in an arbitrary cutoff frame.
 
@@ -180,6 +182,14 @@ theorem eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient
       (Real.sqrt_pos.2 hp).ne' hm (hcp.trans hm)
       (neg_nonneg.2 (minkowskiProduct_sub_self_nonpos_of_minkowskiProduct_pos hcp.symm hpc))]
 
+/-- The coefficient of the soft-real infrared logarithm of a charged line is positive for nonzero
+charge and timelike legs with nonzero relative speed. -/
+theorem eikonalAngularAverage_chargedLine_one_pos {Q : ℝ} (hQ : Q ≠ 0) {p p' : Lorentz.Vector 3}
+    (hp : 0 < ⟪p, p⟫ₘ) (hp' : 0 < ⟪p', p'⟫ₘ) (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) :
+    0 < eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 := by
+  rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient hp hp']
+  exact mul_pos (sq_pos_of_ne_zero hQ) (chargedLineNullCoefficient_pos hp hp' hrel)
+
 /-! ### The virtual correction of a charged line -/
 
 /-- The virtual correction to the relative cross section from one photon of mass `lam` attached
@@ -199,6 +209,13 @@ lemma chargedLineSoftVirtualCorrection_def (α Q : ℝ) (p p' : Lorentz.Vector 3
       (⟪p, p⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p p) lam +
         ⟪p', p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p' p') lam -
         2 * ⟪p, p'⟫ₘ * onShellTriangleIntegral (interpolatedMassSq p p') lam) := (rfl)
+
+/-- The virtual correction is linear in the fine-structure constant. -/
+theorem chargedLineSoftVirtualCorrection_eq_mul (α Q : ℝ) (p p' : Lorentz.Vector 3) (lam : ℝ) :
+    chargedLineSoftVirtualCorrection α Q p p' lam =
+      α * chargedLineSoftVirtualCorrection 1 Q p p' lam := by
+  rw [chargedLineSoftVirtualCorrection_def, chargedLineSoftVirtualCorrection_def]
+  ring
 
 /-- For legs of equal mass `m` and `Q2 = -(p - p')²` the virtual correction is the combination
 `-(2 m² + Q2) C(Q2) + 2 m² C(0)` of lepton vertex triangles `C`. At unit charge these are the
@@ -312,10 +329,8 @@ theorem tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot {α Q : ℝ} 
     (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) :
     Tendsto (chargedLineSoftVirtualCorrection α Q p p') (𝓝[>] 0) atBot := by
   have hc : 0 < α / Real.pi *
-      eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 := by
-    rw [eikonalAngularAverage_chargedLine_one_eq_chargedLineNullCoefficient hp hp']
-    have := chargedLineNullCoefficient_pos hp hp' hrel
-    positivity
+      eikonalAngularAverage (chargedLine p p' Q) (chargedLine p p' Q) 1 :=
+    mul_pos (div_pos hα Real.pi_pos) (eikonalAngularAverage_chargedLine_one_pos hQ hp hp' hrel)
   refine ((Real.tendsto_log_nhdsGT_zero.const_mul_atBot hc).atBot_add
     (tendsto_chargedLineSoftVirtualCorrection_add_log α Q hp hp' hpp')).congr fun lam => ?_
   simp only [Real.log_inv]
@@ -342,6 +357,20 @@ theorem tendsto_chargedLineSoftVirtualCorrection_add_eikonalSoftRealContraction 
     (tendsto_chargedLineSoftVirtualCorrection_add_log α Q h h' hc)
     (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q)
     (norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q) hω
+
+/-- For future timelike legs with nonzero relative speed, the soft-real correction of a charged line
+diverges to `+∞` as the photon mass is removed. This is the real-emission counterpart of
+`tendsto_chargedLineSoftVirtualCorrection_nhdsGT_zero_atBot`. -/
+theorem tendsto_eikonalSoftRealContraction_chargedLine_nhdsGT_zero_atTop {α Q : ℝ} (hα : 0 < α)
+    (hQ : Q ≠ 0) (hp : ‖p.spatialPart‖ < p.timeComponent)
+    (hp' : ‖p'.spatialPart‖ < p'.timeComponent)
+    (hrel : ⟪p, p⟫ₘ * ⟪p', p'⟫ₘ < ⟪p, p'⟫ₘ ^ 2) {ω₀ : ℝ} (hω : 0 < ω₀) :
+    Tendsto (fun lam => eikonalSoftRealContraction α (chargedLine p p' Q) (chargedLine p p' Q)
+      lam ω₀) (𝓝[>] 0) atTop := by
+  obtain ⟨h, h', -⟩ := minkowskiProducts_pos_of_norm_lt_timeComponent hp hp'
+  have hL := norm_spatialPart_chargedLine_lt_timeComponent hp hp' Q
+  exact tendsto_eikonalSoftRealContraction_nhdsGT_zero_atTop hα _ _ hL hL
+    (eikonalAngularAverage_chargedLine_one_pos hQ h h' hrel) hω
 
 /-- **Infrared cancellation for the Dirac form factor in any cutoff frame.** For a unit-charged
 lepton of mass `m` scattering from `p` to `p'`, twice the one-loop Dirac correction plus the
