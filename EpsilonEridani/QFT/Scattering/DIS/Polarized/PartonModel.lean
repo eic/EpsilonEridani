@@ -75,8 +75,8 @@ rule holds unconditionally (`firstMomentG2_partonModel_eq_zero`, `burkhardtCotti
 ## Main statements
 
 * `Polarized.g1_partonModel`: `g₁ = (1/2) ∑_q e_q² (Δq + Δqbar)`.
-* `Polarized.g1_partonModel_eq_singlet_add_nonSinglet`: the decomposition of `g₁` into the
-  helicity singlet contribution and the charge-weighted non-singlet sum.
+* `Polarized.g1_partonModel_eq_quarkSinglet_add_quarkNonSinglet`: the decomposition of `g₁`
+  into the helicity singlet contribution and the charge-weighted non-singlet sum.
 * `Polarized.g2_partonModel`: `g₂ = 0`.
 * `Polarized.hasPhysicalSupport_partonModel`, `Polarized.regularity_partonModel`: support and
   regularity of the quark and antiquark helicity distributions pass to the parton-model pair.
@@ -176,16 +176,14 @@ theorem g1_partonModel (charge : Flavor → ℝ) (Δ : Pdf (Species Flavor)) (x 
 
 /-- At leading order the singlet contribution to `g₁` is weighted by the mean squared charge,
 and each non-singlet density is weighted by its own flavour's squared charge. -/
-theorem g1_partonModel_eq_singlet_add_nonSinglet (charge : Flavor → ℝ)
+theorem g1_partonModel_eq_quarkSinglet_add_quarkNonSinglet (charge : Flavor → ℝ)
     (Δ : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (partonModel charge Δ).g1 x Q2 =
       (1 / 2) * (((∑ f, charge f ^ 2) / Fintype.card Flavor) * PDF.quarkSinglet Δ x Q2 +
         ∑ f, charge f ^ 2 * PDF.quarkNonSinglet Δ f x Q2) := by
   rw [g1_partonModel]
-  simp only [← PDF.quarkAddAntiquark_apply]
-  simp_rw [← PDF.quarkNonSinglet_add_quarkSinglet_div_card, mul_add, Finset.sum_add_distrib,
-    ← Finset.sum_mul]
-  ring
+  simpa only [PDF.quarkAddAntiquark_apply] using
+    congrArg ((1 / 2 : ℝ) * ·) (PDF.sum_mul_quarkAddAntiquark (fun f => charge f ^ 2) Δ x Q2)
 
 /-- In the leading-order parton model `g₂` vanishes. -/
 @[simp]
