@@ -52,3 +52,14 @@ theorem toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
   simp [Sym2.toMultiset]
 
 end Sym2
+
+namespace EpsilonEridani
+
+/-- Mapping the tag and entries of an unordered pair commutes with conversion to a multiset. -/
+theorem map_tagged_sym2_toMultiset {A B C D : Type*} (e : Sym2 A)
+    (tag : C) (source : C → D) (label : A → B) :
+    (e.toMultiset.map fun p => (tag, p)).map (Prod.map source label) =
+      ((e.map label).toMultiset.map fun p => (source tag, p)) := by
+  simp only [_root_.Sym2.toMultiset_map, Multiset.map_map, Function.comp_def, Prod.map_apply']
+
+end EpsilonEridani

@@ -10,7 +10,7 @@ public import Mathlib.Data.Multiset.Fintype
 public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 import EpsilonEridani.Mathematics.Graph.Component
 import EpsilonEridani.Mathematics.Data.Sym.Sym2
-import TauCeti.Data.Fintype.Fiber
+import EpsilonEridani.Mathematics.Data.Fintype.Fiber
 import TauCeti.Data.Multiset.Filter
 import TauCeti.Data.Multiset.Fintype
 
@@ -97,6 +97,7 @@ theorem inr_mem_subgraphLegSources [Fintype E(G)] [Fintype L] {e : E(G)} {p : V(
 
 open Classical in
 /-- Each retained ambient leg contributes one occurrence of its tagged label. -/
+@[simp]
 theorem count_inl_subgraphLegSources [Fintype E(G)] [Fintype L] (a : L)
     (ha : (attach a : α) ∈ V(K)) :
     (g.subgraphLegSources attach K).count (Sum.inl a, (attach a, g.legField a)) = 1 := by
@@ -115,6 +116,7 @@ theorem count_inl_subgraphLegSources [Fintype E(G)] [Fintype L] (a : L)
 
 open Classical in
 /-- Each retained label of an omitted line occurs with its original endpoint multiplicity. -/
+@[simp]
 theorem count_inr_subgraphLegSources [Fintype E(G)] [Fintype L] (e : E(G)) (p : V(G) × F)
     (he : (e : β) ∉ E(K)) (hp : (p.1 : α) ∈ V(K)) :
     (g.subgraphLegSources attach K).count (Sum.inr e, p) =
@@ -126,28 +128,17 @@ theorem count_inr_subgraphLegSources [Fintype E(G)] [Fintype L] (e : E(G)) (p : 
   have hZero : ((univ : Finset L).val.map fun l =>
       (Sum.inl l, (attach l, g.legField l))).count (Sum.inr e, p) = 0 := by
     simp [Multiset.mem_map]
-  let omitted := univ.filter (fun e' : E(G) => (e' : β) ∉ E(K))
-  let a : omitted := ⟨e, by simp [omitted, he]⟩
-  let tag (j : omitted) : L ⊕ E(G) := Sum.inr j.val
-  let ends (j : omitted) := (g.endFields j.val).toMultiset
-  rw [hZero, add_zero]
-  change (omitted.val.bind fun e' =>
-    (g.endFields e').toMultiset.map fun q => (Sum.inr e', q)).count (Sum.inr e, p) = _
-  have hSum (s : Multiset E(G)) :
-      s.bind (fun e' => (g.endFields e').toMultiset.map fun q => (Sum.inr e', q)) =
-        (s.map fun e' => (g.endFields e').toMultiset.map
-          (fun q => ((Sum.inr e', q) : (L ⊕ E(G)) × (V(G) × F)))).sum := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons e' s ih => rw [Multiset.cons_bind, Multiset.map_cons, Multiset.sum_cons, ih]
-  rw [hSum, Finset.sum_map_val, ← Finset.sum_coe_sort]
-  rw [← Multiset.count_map_eq_count' Prod.swap _ Prod.swap_injective (Sum.inr e, p)]
-  change ((Multiset.mapAddMonoidHom Prod.swap) (∑ j : omitted,
-    (ends j).map fun q => (tag j, q))).count (p, tag a) = (ends a).count p
-  rw [map_sum]
-  simpa only [Multiset.coe_mapAddMonoidHom, Multiset.map_map, Function.comp_def,
-    Prod.swap_prod_mk] using Multiset.count_sum_map_prodMk_of_injective ends
-      (Sum.inr_injective.comp Subtype.val_injective : Function.Injective tag) p a
+  rw [hZero, add_zero, Multiset.count_bind, Finset.sum_map_val]
+  calc
+    _ = ((g.endFields e).toMultiset.map fun q => (Sum.inr e, q)).count (Sum.inr e, p) := by
+      apply Finset.sum_eq_single e
+      · intro e' _ hne
+        apply Multiset.count_eq_zero.mpr
+        rintro h
+        obtain ⟨q, _, hq⟩ := Multiset.mem_map.mp h
+        exact hne (Sum.inr.inj (congrArg Prod.fst hq))
+      · simp [he]
+    _ = _ := Multiset.count_map_eq_count' _ _ (fun _ _ h => congrArg Prod.snd h) _
 
 open Classical in
 /-- The subgraph's legs are occurrences of the tagged boundary labels. -/
@@ -175,17 +166,22 @@ def SubgraphLeg.index {g : GraphLabeling T G L} {attach : L → V(G)} [Fintype E
   l.2.val
 
 open Classical in
-private theorem SubgraphLeg.index_lt_count [Fintype E(G)] [Fintype L]
-    (l : g.SubgraphLeg attach K) :
-    l.index < (g.subgraphLegSources attach K).count (l.source, l.label) :=
-  l.2.isLt
+private theorem SubgraphLeg.source_label_mem {g : GraphLabeling T G L}
+    {attach : L → V(G)} [Fintype E(G)] [Fintype L] (l : g.SubgraphLeg attach K) :
+    (l.source, l.label) ∈ g.subgraphLegSources attach K := by
+  rw [l.source_label_eq_coe]
+  exact Multiset.coe_mem
 
-private theorem SubgraphLeg.eq_of_coe_eq_of_index_eq {g : GraphLabeling T G L}
-    {attach : L → V(G)} [Fintype E(G)] [Fintype L] {l r : g.SubgraphLeg attach K}
-    (h : (l : (L ⊕ E(G)) × (V(G) × F)) = r) (hi : l.index = r.index) : l = r := by
+open Classical in
+/-- Boundary occurrences are determined by their source, label, and index. -/
+@[ext]
+theorem SubgraphLeg.ext {g : GraphLabeling T G L} {attach : L → V(G)}
+    [Fintype E(G)] [Fintype L] {l r : g.SubgraphLeg attach K}
+    (hs : l.source = r.source) (hl : l.label = r.label) (hi : l.index = r.index) : l = r := by
+  have h := (l.source_label_eq_coe.symm.trans (Prod.ext hs hl)).trans r.source_label_eq_coe
   obtain ⟨p, i⟩ := l
   obtain ⟨q, j⟩ := r
-  change p = q at h
+  have hpq : p = q := (Multiset.coe_mk (i := i)).symm.trans (h.trans (Multiset.coe_mk (i := j)))
   subst q
   exact congrArg (Sigma.mk p) (Fin.ext hi)
 
@@ -218,8 +214,8 @@ open Classical in
 noncomputable def subgraphAttach [Fintype E(G)] [Fintype L] (K : Graph α β)
     (l : g.SubgraphLeg attach K) : V(K) :=
   ⟨l.label.1.val, by
-    have hm := Multiset.coe_mem (x := l)
-    rw [← SubgraphLeg.source_label_eq_coe l, subgraphLegSources, Multiset.mem_filter] at hm
+    have hm := l.source_label_mem
+    rw [subgraphLegSources, Multiset.mem_filter] at hm
     exact hm.2⟩
 
 private theorem endFields_mem_vertexSet (hK : K ≤ G) (e : E(K)) {p : V(G) × F}
@@ -295,8 +291,8 @@ theorem subgraphAttach_legField_of_leg [Fintype E(G)] [Fintype L] (hK : K ≤ G)
       (g.subgraph attach hK).legField l) = (attach a, g.legField a) := by
   rw [subgraphAttach_legField]
   classical
-  have hm := Multiset.coe_mem (x := l)
-  rw [← SubgraphLeg.source_label_eq_coe l, ha, g.inl_mem_subgraphLegSources attach] at hm
+  have hm := l.source_label_mem
+  rw [ha, g.inl_mem_subgraphLegSources attach] at hm
   exact hm.1
 
 /-- A boundary leg from an internal line records an end of that omitted line. -/
@@ -307,51 +303,42 @@ theorem subgraphAttach_legField_of_edge [Fintype E(G)] [Fintype L] (hK : K ≤ G
         (g.subgraph attach hK).legField l) ∈ g.endFields e := by
   rw [subgraphAttach_legField]
   classical
-  have hm := Multiset.coe_mem (x := l)
-  rw [← SubgraphLeg.source_label_eq_coe l, he, g.inr_mem_subgraphLegSources attach] at hm
+  have hm := l.source_label_mem
+  rw [he, g.inr_mem_subgraphLegSources attach] at hm
   exact hm.1
 
-/-- Enumerating the boundary leg occurrences recovers their attachment and field multiset. -/
-theorem subgraphLegLabels_eq_map [Fintype E(G)] [Fintype L] (hK : K ≤ G) :
-    g.subgraphLegLabels attach K =
-      (univ : Finset (g.SubgraphLeg attach K)).val.map
-        (fun l => (Set.inclusion hK.vertexSet_mono (g.subgraphAttach attach K l),
-          (g.subgraph attach hK).legField l)) := by
-  classical
-  simp only [subgraphAttach_legField, subgraphLegLabels]
-  exact (congrArg (Multiset.map Prod.snd)
-    (Multiset.map_univ_coe (g.subgraphLegSources attach K))).symm.trans
-      (Multiset.map_map _ _ _)
+open Classical in
+private theorem filter_map_snd_eq_fieldsOn [Fintype E(G)] [Fintype L]
+    (I : Set β) (W : Set V(G)) :
+    ((((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind
+        fun e => (g.endFields e).toMultiset) +
+        univ.val.map fun l => (attach l, g.legField l)).filter fun p => p.1 ∈ W).map Prod.snd =
+      g.fieldsOn attach I W := by
+  simp only [fieldsOn_def, Multiset.filter_add, Multiset.map_add, Multiset.filter_bind,
+    Multiset.map_bind, Multiset.filter_map, Multiset.map_map, Function.comp_def, Finset.filter_val]
 
 /-- The external field multiset of the subgraph is the field projection of its boundary. -/
 @[simp]
 theorem externalFields_subgraph [Fintype E(G)] [Fintype L] (hK : K ≤ G) :
     (g.subgraph attach hK).externalFields = g.boundaryFields attach K := by
   classical
-  rw [externalFields_def]
-  have h := congrArg (Multiset.map Prod.snd) (g.subgraphLegLabels_eq_map attach hK)
-  rw [Multiset.map_map] at h
-  have hFields : (g.subgraph attach hK).externalFields =
-      (g.subgraphLegLabels attach K).map Prod.snd := by
-    simpa only [externalFields_def, Multiset.map_map, Function.comp_def] using h.symm
-  rw [← externalFields_def, hFields, subgraphLegLabels_eq_filter, boundaryFields_def, fieldsOn_def]
-  simp only [Multiset.filter_add, Multiset.map_add, Multiset.filter_bind, Multiset.map_bind,
-    Multiset.filter_map, Multiset.map_map, Function.comp_def, Set.mem_ofPred_eq, Finset.filter_val]
+  calc
+    _ = (g.subgraphLegLabels attach K).map Prod.snd := by
+      rw [externalFields_def]
+      have h := Multiset.map_univ (g.subgraphLegSources attach K) (Prod.snd ∘ Prod.snd)
+      refine (Multiset.map_congr rfl fun l _ => g.subgraph_legField attach hK l).trans ?_
+      simpa only [SubgraphLeg.label, subgraphLegLabels, Multiset.map_map, Function.comp_def] using h
+    _ = _ := by
+      rw [subgraphLegLabels_eq_filter, boundaryFields_def]
+      exact g.filter_map_snd_eq_fieldsOn attach E(K) {v | (v : α) ∈ V(K)}
 
 section RestrictionIsomorphisms
-
-open Classical in
-private noncomputable def legEquivOfSources {A B C : Type*} [Fintype A] [Fintype B]
-    {a : A → C} {b : B → C} (h : univ.val.map a = univ.val.map b) :
-    {e : A ≃ B // ∀ l, b (e l) = a l} :=
-  let hEquiv := Function.exists_equiv_of_map_univ_eq h
-  ⟨hEquiv.choose, congrFun hEquiv.choose_spec⟩
 
 open Classical in
 private noncomputable def subgraphSelfLegEquiv [Fintype E(G)] [Fintype L] :
     {e : g.SubgraphLeg attach G ≃ L // ∀ l,
       (Sum.inl (e l), (attach (e l), g.legField (e l))) = (l.source, l.label)} :=
-  legEquivOfSources (a := fun l : g.SubgraphLeg attach G => (l.source, l.label))
+  Function.equivOfMapUnivEq (a := fun l : g.SubgraphLeg attach G => (l.source, l.label))
     (b := fun l : L => (Sum.inl l, (attach l, g.legField l))) (by
       simp only [SubgraphLeg.source_label_eq_coe, Multiset.map_univ_coe]
       simp [subgraphLegSources])
@@ -386,11 +373,40 @@ private def subgraphSourceInclusion [Fintype E(G)] [Fintype L] (hK : K ≤ G) :
     g.SubgraphLeg attach K ⊕ E(K) → L ⊕ E(G) :=
   Sum.elim SubgraphLeg.source (Sum.inr ∘ Set.inclusion hK.edgeSet_mono)
 
-private theorem map_tagged_endFields {A B C D : Type*} (e : Sym2 A)
-    (tag : C) (source : C → D) (label : A → B) :
-    (e.toMultiset.map fun p => (tag, p)).map (Prod.map source label) =
-      ((e.map label).toMultiset.map fun p => (source tag, p)) := by
-  simp only [Sym2.toMultiset_map, Multiset.map_map, Function.comp_def, Prod.map_apply']
+open Classical in
+private theorem map_univ_edgeInclusion [Fintype E(G)] [Fintype E(K)] (hK : K ≤ G) :
+    univ.map ⟨Set.inclusion hK.edgeSet_mono, Set.inclusion_injective _⟩ =
+      univ.filter (fun e : E(G) => (e : β) ∈ E(K)) := by
+  rw [Finset.map_eq_image, ← Finset.univ_filter_mem_range]
+  simp only [Function.Embedding.coeFn_mk, Set.range_inclusion, Set.mem_ofPred_eq]
+
+open Classical in
+private theorem omittedEdges_partition [Fintype E(G)] {J : Graph α β} (hJ : J ≤ K) :
+    (univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val +
+      (univ.filter fun e : E(G) => (e : β) ∉ E(K)).val =
+        (univ.filter fun e : E(G) => (e : β) ∉ E(J)).val := by
+  let kept := fun e : E(G) => (e : β) ∈ E(K)
+  let cut := fun e : E(G) => (e : β) ∉ E(J)
+  let edges : Multiset E(G) := univ.val
+  calc
+    _ = (edges.filter cut).filter kept + (edges.filter cut).filter (fun e => ¬kept e) := by
+      simp only [Finset.filter_val, Multiset.filter_filter, kept, cut, edges]
+      congr 1
+      exact Multiset.filter_congr fun _ _ =>
+        ⟨fun h => ⟨h, fun hj => h (hJ.edgeSet_mono hj)⟩, And.left⟩
+    _ = _ := Multiset.filter_add_not kept _
+
+private theorem map_taggedEndpoints {A B C D P Q : Type*} (s : Finset A) (i : A ↪ B)
+    (ends : A → Sym2 P) (ends' : B → Sym2 Q) (tag : A → C) (tag' : B → D)
+    (source : C → D) (label : P → Q)
+    (ht : ∀ a ∈ s, source (tag a) = tag' (i a))
+    (he : ∀ a ∈ s, (ends a).map label = ends' (i a)) :
+    (s.val.bind fun a => (ends a).toMultiset.map fun p => (tag a, p)).map
+        (Prod.map source label) =
+      (s.map i).val.bind fun b => (ends' b).toMultiset.map fun p => (tag' b, p) := by
+  rw [Finset.map_val, Multiset.bind_map, Multiset.map_bind]
+  refine Multiset.bind_congr fun a ha => ?_
+  rw [map_tagged_sym2_toMultiset, ht a ha, he a ha]
 
 open Classical in
 private theorem subgraphLegSources_nested [Fintype E(G)] [Fintype L] [Fintype E(K)]
@@ -400,33 +416,15 @@ private theorem subgraphLegSources_nested [Fintype E(G)] [Fintype L] [Fintype E(
           (Prod.map (Set.inclusion hK.vertexSet_mono) id)) =
       g.subgraphLegSources attach J := by
   let i : E(K) ↪ E(G) := ⟨Set.inclusion hK.edgeSet_mono, Set.inclusion_injective _⟩
-  have hi : univ.map i = univ.filter (fun e : E(G) => (e : β) ∈ E(K)) := by
-    apply Finset.coe_injective
-    rw [Finset.coe_map, Finset.coe_filter, Finset.coe_univ, Set.image_univ]
-    simp only [Finset.mem_univ, true_and]
-    exact Set.range_inclusion hK.edgeSet_mono
   have hImage : (univ.filter fun e : E(K) => (e : β) ∉ E(J)).map i =
       univ.filter (fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)) := by
     calc
       _ = (univ.map i).filter (fun e : E(G) => (e : β) ∉ E(J)) :=
         (Finset.filter_map (p := fun e : E(G) => (e : β) ∉ E(J))).symm
       _ = _ := by
-        rw [hi]
+        rw [map_univ_edgeInclusion hK]
         ext e
         simp
-  have hPartition : (univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val +
-      (univ.filter fun e : E(G) => (e : β) ∉ E(K)).val =
-        (univ.filter fun e : E(G) => (e : β) ∉ E(J)).val := by
-    let kept := fun e : E(G) => (e : β) ∈ E(K)
-    let cut := fun e : E(G) => (e : β) ∉ E(J)
-    let edges : Multiset E(G) := univ.val
-    calc
-      _ = (edges.filter cut).filter kept + (edges.filter cut).filter (fun e => ¬kept e) := by
-        simp only [Finset.filter_val, Multiset.filter_filter, kept, cut, edges]
-        congr 1
-        exact Multiset.filter_congr fun _ _ =>
-          ⟨fun h => ⟨h, fun hj => h (hJ.edgeSet_mono hj)⟩, And.left⟩
-      _ = _ := Multiset.filter_add_not kept _
   let tag (e : E(G)) : Multiset ((L ⊕ E(G)) × (V(G) × F)) :=
     (g.endFields e).toMultiset.map fun p => (Sum.inr e, p)
   let legs : Multiset ((L ⊕ E(G)) × (V(G) × F)) :=
@@ -438,11 +436,10 @@ private theorem subgraphLegSources_nested [Fintype E(G)] [Fintype L] [Fintype E(
         (Prod.map (g.subgraphSourceInclusion attach hK)
           (Prod.map (Set.inclusion hK.vertexSet_mono) id)) =
         (univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val.bind tag := by
-    rw [← hImage, Finset.map_val, Multiset.bind_map, Multiset.map_bind]
-    refine Multiset.bind_congr fun e _ => ?_
-    dsimp only [tag, i, Function.Embedding.coeFn_mk]
-    rw [map_tagged_endFields, subgraph_endFields_map]
-    rfl
+    rw [← hImage]
+    exact map_taggedEndpoints _ i (g.subgraph attach hK).endFields g.endFields
+      Sum.inr Sum.inr (g.subgraphSourceInclusion attach hK) _
+      (fun _ _ => rfl) (fun e _ => g.subgraph_endFields_map attach hK e)
   have hLegs :
       (univ.val.map fun l : g.SubgraphLeg attach K =>
         (Sum.inl l, (g.subgraphAttach attach K l, (g.subgraph attach hK).legField l))).map
@@ -470,14 +467,14 @@ private theorem subgraphLegSources_nested [Fintype E(G)] [Fintype L] [Fintype E(
     _ = (((univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val +
           (univ.filter fun e : E(G) => (e : β) ∉ E(K)).val).bind tag + legs).filter p := by
       rw [Multiset.add_bind, add_assoc]
-    _ = g.subgraphLegSources attach J := by rw [hPartition]; rfl
+    _ = g.subgraphLegSources attach J := by rw [omittedEdges_partition hJ]; rfl
 
 open Classical in
 private theorem SubgraphLeg.index_zero_of_inl [Fintype E(G)] [Fintype L]
     (l : g.SubgraphLeg attach K) {a : L} (ha : l.source = Sum.inl a) : l.index = 0 := by
   have hm := (g.inl_mem_subgraphLegSources attach).mp
-    (ha ▸ (l.source_label_eq_coe.symm ▸ Multiset.coe_mem (x := l)))
-  have hi := l.index_lt_count g attach
+    (ha ▸ l.source_label_mem)
+  have hi : l.index < (g.subgraphLegSources attach K).count (l.source, l.label) := l.2.isLt
   have hv : (attach a : α) ∈ V(K) :=
     congrArg (fun p : V(G) × F => (p.1 : α) ∈ V(K)) hm.1 ▸ hm.2
   rw [ha, hm.1, g.count_inl_subgraphLegSources attach a hv] at hi
@@ -488,8 +485,7 @@ private theorem SubgraphLeg.index_lt_count_of_vertex_mem [Fintype E(G)] [Fintype
     {J : Graph α β} (hJ : J ≤ K) (l : g.SubgraphLeg attach K)
     (hv : (l.label.1 : α) ∈ V(J)) :
     l.index < (g.subgraphLegSources attach J).count (l.source, l.label) := by
-  have hm : (l.source, l.label) ∈ g.subgraphLegSources attach K :=
-    l.source_label_eq_coe.symm ▸ Multiset.coe_mem (x := l)
+  have hm := l.source_label_mem
   cases hs : l.source with
   | inl a =>
     have hl := (g.inl_mem_subgraphLegSources attach).mp (hs ▸ hm)
@@ -499,7 +495,7 @@ private theorem SubgraphLeg.index_lt_count_of_vertex_mem [Fintype E(G)] [Fintype
     exact Nat.zero_lt_one
   | inr e =>
     have he := (g.inr_mem_subgraphLegSources attach).mp (hs ▸ hm)
-    have hi := l.index_lt_count g attach
+    have hi : l.index < (g.subgraphLegSources attach K).count (l.source, l.label) := l.2.isLt
     rw [hs, g.count_inr_subgraphLegSources attach e l.label he.1.1 he.2] at hi
     rwa [g.count_inr_subgraphLegSources attach e l.label (fun hj => he.1.1 (hJ.edgeSet_mono hj)) hv]
 
@@ -508,9 +504,93 @@ private theorem SubgraphLeg.source_ne_retained_edge [Fintype E(G)] [Fintype L]
     (l : g.SubgraphLeg attach K) (hK : K ≤ G) (e : E(K)) :
     l.source ≠ Sum.inr (Set.inclusion hK.edgeSet_mono e) := by
   intro he
-  have hm := Multiset.coe_mem (x := l)
-  rw [← SubgraphLeg.source_label_eq_coe l, he, g.inr_mem_subgraphLegSources attach] at hm
+  have hm := l.source_label_mem
+  rw [he, g.inr_mem_subgraphLegSources attach] at hm
   exact hm.1.1 e.property
+
+open Classical in
+private noncomputable def subgraphSubgraphLegMap [Fintype E(G)] [Fintype L] [Fintype E(K)]
+    {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K)
+    (l : (g.subgraph attach hK).SubgraphLeg (g.subgraphAttach attach K) J) :
+    g.SubgraphLeg attach J := by
+  let k := g.subgraph attach hK
+  let a := g.subgraphAttach attach K
+  let label := Prod.map (Set.inclusion hK.vertexSet_mono) (@id F)
+  refine (g.subgraphLegSources attach J).mkToType
+    (g.subgraphSourceInclusion attach hK l.source, label l.label)
+    ⟨Sum.elim SubgraphLeg.index (fun _ => l.index) l.source, ?_⟩
+  have hv : ((label l.label).1 : α) ∈ V(J) := (k.subgraphAttach a J l).property
+  cases hs : l.source with
+  | inl x =>
+    have hl : label l.label = x.label :=
+      (congrArg label ((k.subgraphAttach_legField a hJ l).symm.trans
+        (k.subgraphAttach_legField_of_leg a hJ l hs))).trans
+          (g.subgraphAttach_legField attach hK x)
+    simp only [subgraphSourceInclusion, Sum.elim_inl, hl]
+    exact x.index_lt_count_of_vertex_mem g attach hJ (hl ▸ hv)
+  | inr e =>
+    have he := k.subgraphAttach_legField_of_edge a hJ l hs
+    have hi : l.index < (k.subgraphLegSources a J).count (l.source, l.label) := l.2.isLt
+    rw [hs, k.count_inr_subgraphLegSources a e l.label he.1 hv] at hi
+    simp only [subgraphSourceInclusion, Sum.elim_inr, Function.comp_apply,
+      g.count_inr_subgraphLegSources attach (Set.inclusion hK.edgeSet_mono e) _ he.1 hv,
+      ← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map]
+    rw [Multiset.count_map_eq_count' _ _
+      ((Set.inclusion_injective hK.vertexSet_mono).prodMap Function.injective_id)]
+    exact hi
+
+open Classical in
+private theorem subgraphSubgraphLegMap_injective [Fintype E(G)] [Fintype L] [Fintype E(K)]
+    {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K) :
+    Function.Injective (g.subgraphSubgraphLegMap attach hK hJ) := by
+  let k := g.subgraph attach hK
+  let a := g.subgraphAttach attach K
+  let label := Prod.map (Set.inclusion hK.vertexSet_mono) (@id F)
+  have hlab : Function.Injective label :=
+    (Set.inclusion_injective hK.vertexSet_mono).prodMap Function.injective_id
+  intro l r hlr
+  have hs := congrArg SubgraphLeg.source hlr
+  have hp := congrArg SubgraphLeg.label hlr
+  have hi := congrArg SubgraphLeg.index hlr
+  simp only [subgraphSubgraphLegMap, SubgraphLeg.source_mkToType] at hs
+  simp only [subgraphSubgraphLegMap, SubgraphLeg.label_mkToType] at hp
+  simp only [subgraphSubgraphLegMap, SubgraphLeg.index_mkToType] at hi
+  have hSame : l.source = r.source := by
+    cases hls : l.source with
+    | inl x =>
+      have hx := k.subgraphAttach_legField_of_leg a hJ l hls
+      cases hrs : r.source with
+      | inl y =>
+        have hy := k.subgraphAttach_legField_of_leg a hJ r hrs
+        have hx' := ((k.subgraphAttach_legField a hJ l).symm.trans hx).symm
+        have hy' := (k.subgraphAttach_legField a hJ r).symm.trans hy
+        have hxy : x.label = y.label := calc
+          x.label = label (a x, k.legField x) := (g.subgraphAttach_legField attach hK x).symm
+          _ = label (a y, k.legField y) := congrArg label (hx'.trans ((hlab hp).trans hy'))
+          _ = y.label := g.subgraphAttach_legField attach hK y
+        exact congrArg Sum.inl (SubgraphLeg.ext
+          (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl] using hs) hxy
+          (by simpa only [hls, hrs, Sum.elim_inl] using hi))
+      | inr e =>
+        exact (x.source_ne_retained_edge g attach hK e
+          (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl, Sum.elim_inr,
+            Function.comp_apply] using hs)).elim
+    | inr e =>
+      cases hrs : r.source with
+      | inl y =>
+        exact (y.source_ne_retained_edge g attach hK e
+          (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl, Sum.elim_inr,
+            Function.comp_apply] using hs.symm)).elim
+      | inr e' =>
+        exact congrArg Sum.inr (Set.inclusion_injective hK.edgeSet_mono
+          (Sum.inr.inj (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inr,
+            Function.comp_apply] using hs)))
+  refine SubgraphLeg.ext hSame (hlab hp) ?_
+  cases hls : l.source with
+  | inl x =>
+    rw [l.index_zero_of_inl k a hls, r.index_zero_of_inl k a (hSame.symm.trans hls)]
+  | inr e =>
+    simpa only [hls, hSame.symm.trans hls, Sum.elim_inr] using hi
 
 open Classical in
 private noncomputable def subgraphSubgraphLegEquiv [Fintype E(G)] [Fintype L] [Fintype E(K)]
@@ -521,93 +601,13 @@ private noncomputable def subgraphSubgraphLegEquiv [Fintype E(G)] [Fintype L] [F
         (g.subgraphSourceInclusion attach hK l.source,
           Prod.map (Set.inclusion hK.vertexSet_mono) id l.label) ∧
         (e l).index = Sum.elim SubgraphLeg.index (fun _ => l.index) l.source} := by
-  let k := g.subgraph attach hK
-  let a := g.subgraphAttach attach K
-  let label := Prod.map (Set.inclusion hK.vertexSet_mono) (@id F)
-  have hlab : Function.Injective label :=
-    (Set.inclusion_injective hK.vertexSet_mono).prodMap Function.injective_id
-  let toLeg (l : k.SubgraphLeg a J) : g.SubgraphLeg attach J :=
-    (g.subgraphLegSources attach J).mkToType
-      (g.subgraphSourceInclusion attach hK l.source, label l.label)
-      ⟨Sum.elim SubgraphLeg.index (fun _ => l.index) l.source, by
-        have hv : ((label l.label).1 : α) ∈ V(J) := by
-          have hm := (k.subgraphAttach a J l).property
-          simpa only [label, Prod.map_fst, ← k.subgraphAttach_inclusion a hJ.vertexSet_mono l]
-            using hm
-        cases hs : l.source with
-        | inl x =>
-          have hl : label l.label = x.label := by
-            exact (congrArg label ((k.subgraphAttach_legField a hJ l).symm.trans
-              (k.subgraphAttach_legField_of_leg a hJ l hs))).trans
-                (g.subgraphAttach_legField attach hK x)
-          change x.index < (g.subgraphLegSources attach J).count (x.source, label l.label)
-          rw [hl]
-          exact x.index_lt_count_of_vertex_mem g attach hJ (by simpa only [← hl] using hv)
-        | inr e =>
-          have he := k.subgraphAttach_legField_of_edge a hJ l hs
-          have hi := l.index_lt_count k a
-          rw [hs, k.count_inr_subgraphLegSources a e l.label he.1 hv] at hi
-          change l.index < (g.subgraphLegSources attach J).count
-            (Sum.inr (Set.inclusion hK.edgeSet_mono e), label l.label)
-          rw [g.count_inr_subgraphLegSources attach (Set.inclusion hK.edgeSet_mono e) _ he.1 hv,
-            ← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map,
-            Multiset.count_map_eq_count' _ _ hlab]
-          exact hi⟩
-  have hinj : Function.Injective toLeg := by
-    intro l r hlr
-    have hs := congrArg SubgraphLeg.source hlr
-    have hp := congrArg SubgraphLeg.label hlr
-    have hi := congrArg SubgraphLeg.index hlr
-    change g.subgraphSourceInclusion attach hK l.source =
-      g.subgraphSourceInclusion attach hK r.source at hs
-    change label l.label = label r.label at hp
-    change Sum.elim SubgraphLeg.index (fun _ => l.index) l.source =
-      Sum.elim SubgraphLeg.index (fun _ => r.index) r.source at hi
-    have hSame : l.source = r.source := by
-      cases hls : l.source with
-      | inl x =>
-        have hx := k.subgraphAttach_legField_of_leg a hJ l hls
-        cases hrs : r.source with
-        | inl y =>
-          have hy := k.subgraphAttach_legField_of_leg a hJ r hrs
-          have hx' := ((k.subgraphAttach_legField a hJ l).symm.trans hx).symm
-          have hy' := (k.subgraphAttach_legField a hJ r).symm.trans hy
-          have hxy : x.label = y.label := calc
-            x.label = label (a x, k.legField x) := (g.subgraphAttach_legField attach hK x).symm
-            _ = label (a y, k.legField y) := congrArg label (hx'.trans ((hlab hp).trans hy'))
-            _ = y.label := g.subgraphAttach_legField attach hK y
-          exact congrArg Sum.inl (SubgraphLeg.eq_of_coe_eq_of_index_eq
-            (by rw [← SubgraphLeg.source_label_eq_coe x, ← SubgraphLeg.source_label_eq_coe y]
-                exact Prod.ext
-                  (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl] using hs) hxy)
-            (by simpa only [hls, hrs, Sum.elim_inl] using hi))
-        | inr e =>
-          exact (x.source_ne_retained_edge g attach hK e
-            (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl, Sum.elim_inr,
-              Function.comp_apply] using hs)).elim
-      | inr e =>
-        cases hrs : r.source with
-        | inl y =>
-          exact (y.source_ne_retained_edge g attach hK e
-            (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl, Sum.elim_inr,
-              Function.comp_apply] using hs.symm)).elim
-        | inr e' =>
-          exact congrArg Sum.inr (Set.inclusion_injective hK.edgeSet_mono
-            (Sum.inr.inj (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inr,
-              Function.comp_apply] using hs)))
-    apply SubgraphLeg.eq_of_coe_eq_of_index_eq
-    · rw [← SubgraphLeg.source_label_eq_coe l, ← SubgraphLeg.source_label_eq_coe r]
-      exact Prod.ext hSame (hlab hp)
-    · cases hls : l.source with
-      | inl x =>
-        rw [l.index_zero_of_inl k a hls, r.index_zero_of_inl k a (hSame.symm.trans hls)]
-      | inr e =>
-        simpa only [hls, hSame.symm.trans hls, Sum.elim_inr] using hi
-  have hcard : Fintype.card (k.SubgraphLeg a J) = Fintype.card (g.SubgraphLeg attach J) := by
+  have hcard : Fintype.card ((g.subgraph attach hK).SubgraphLeg (g.subgraphAttach attach K) J) =
+      Fintype.card (g.SubgraphLeg attach J) := by
     rw [Multiset.card_coe, Multiset.card_coe, ← g.subgraphLegSources_nested attach hK hJ,
       Multiset.card_map]
-  exact ⟨Equiv.ofBijective toLeg ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, hcard⟩),
-    fun _ => ⟨rfl, rfl⟩⟩
+  exact ⟨Equiv.ofBijective (g.subgraphSubgraphLegMap attach hK hJ)
+    ((Fintype.bijective_iff_injective_and_card _).mpr
+      ⟨g.subgraphSubgraphLegMap_injective attach hK hJ, hcard⟩), fun _ => ⟨rfl, rfl⟩⟩
 
 /-- Restricting first to an intermediate subgraph and then to a smaller one gives the same
 labelled graph up to isomorphism as restricting directly to the smaller subgraph. -/
@@ -667,6 +667,15 @@ theorem subgraphSubgraphIso_legEquiv_source [Fintype E(G)] [Fintype L] [Fintype 
       Sum.elim SubgraphLeg.source (Sum.inr ∘ Set.inclusion hK.edgeSet_mono) l.source :=
   congrArg Prod.fst ((g.subgraphSubgraphLegEquiv attach hK hJ).property l).1
 
+/-- Nested restriction includes the boundary vertex and preserves the field. -/
+@[simp]
+theorem subgraphSubgraphIso_legEquiv_label [Fintype E(G)] [Fintype L] [Fintype E(K)]
+    {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K)
+    (l : (g.subgraph attach hK).SubgraphLeg (g.subgraphAttach attach K) J) :
+    ((g.subgraphSubgraphIso attach hK hJ).legEquiv l).label =
+      (Set.inclusion hK.vertexSet_mono l.label.1, l.label.2) :=
+  congrArg Prod.snd ((g.subgraphSubgraphLegEquiv attach hK hJ).property l).1
+
 /-- Nested restriction recovers the intermediate leg index or preserves the new endpoint index. -/
 @[simp]
 theorem subgraphSubgraphIso_legEquiv_index [Fintype E(G)] [Fintype L] [Fintype E(K)]
@@ -696,11 +705,10 @@ private theorem Iso.subgraphLegSources_map [Fintype E(G)] [Fintype E(H)] [Fintyp
         (g.endFields e).toMultiset.map fun p => (Sum.inr e, p)).map m =
       (univ.filter fun e : E(H) => (e : β') ∉ E(f.toIso.mapSubgraph S)).val.bind
         (fun e => (h.endFields e).toMultiset.map fun p => (Sum.inr e, p)) := by
-    rw [← hEdges, Finset.map_val, Multiset.bind_map, Multiset.map_bind]
-    refine Multiset.bind_congr fun edge _ => ?_
-    dsimp only [m]
-    rw [map_tagged_endFields]
-    simp only [Equiv.coe_toEmbedding, f.endFields_eq, Sym2.equivCongr_apply, Sum.map_inr]
+    rw [← hEdges]
+    exact map_taggedEndpoints _ f.edgeEquiv.toEmbedding g.endFields h.endFields
+      Sum.inr Sum.inr _ _ (fun _ _ => rfl) (fun e _ => by
+        simpa only [Sym2.equivCongr_apply, Equiv.coe_toEmbedding] using (f.endFields_eq e).symm)
   have hLegs :
       ((univ : Finset L).val.map fun l => (Sum.inl l, (attach l, g.legField l))).map m =
       (univ : Finset L').val.map fun l => (Sum.inl l, (attach' l, h.legField l)) := by
@@ -722,23 +730,10 @@ private noncomputable def Iso.subgraphLegEquiv [Fintype E(G)] [Fintype E(H)] [Fi
     (f.vertexEquiv.prodCongr (Equiv.refl F))
   have hm : (g.subgraphLegSources attach S.val).map m =
       h.subgraphLegSources attach' (f.toIso.mapSubgraph S) := f.subgraphLegSources_map S
-  let toLeg (l : g.SubgraphLeg attach S.val) : h.SubgraphLeg attach' (f.toIso.mapSubgraph S) :=
-    (h.subgraphLegSources attach' (f.toIso.mapSubgraph S)).mkToType (m (l.source, l.label))
-      ⟨l.index, by
-        rw [← hm, Multiset.count_map_eq_count' _ _ m.injective]
-        exact l.index_lt_count g attach⟩
-  have hinj : Function.Injective toLeg := by
-    intro l r hlr
-    apply SubgraphLeg.eq_of_coe_eq_of_index_eq
-    · have hp := congrArg (fun x : h.SubgraphLeg attach' (f.toIso.mapSubgraph S) =>
-        (x : (L' ⊕ E(H)) × (V(H) × F))) hlr
-      exact (l.source_label_eq_coe.symm.trans (m.injective hp)).trans r.source_label_eq_coe
-    · exact congrArg (fun x : h.SubgraphLeg attach' (f.toIso.mapSubgraph S) => x.index) hlr
-  have hcard : Fintype.card (g.SubgraphLeg attach S.val) =
-      Fintype.card (h.SubgraphLeg attach' (f.toIso.mapSubgraph S)) := by
-    rw [Multiset.card_coe, Multiset.card_coe, ← hm, Multiset.card_map]
-  exact ⟨Equiv.ofBijective toLeg ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, hcard⟩),
-    fun _ => ⟨rfl, rfl⟩⟩
+  let e : g.SubgraphLeg attach S.val ≃ h.SubgraphLeg attach' (f.toIso.mapSubgraph S) :=
+    Equiv.sigmaCongr m fun p => finCongr (by
+      rw [← hm, Multiset.count_map_eq_count' _ _ m.injective])
+  exact ⟨e, fun _ => ⟨rfl, rfl⟩⟩
 
 /-- Restriction to a subgraph is preserved by relabelling the ambient graph. -/
 noncomputable def Iso.subgraph [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
@@ -812,10 +807,15 @@ theorem Iso.subgraph_toIso [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L'
     (f : Iso g attach h attach') (S : Set.Iic G) :
     (f.subgraph S).toIso = f.toIso.subgraphIso S := (rfl)
 
-private theorem SubgraphLeg.cast_coe [Fintype E(G)] [Fintype L] {J : Graph α β} (hJK : J = K)
+private theorem SubgraphLeg.cast_source [Fintype E(G)] [Fintype L] {J : Graph α β} (hJK : J = K)
     (l : g.SubgraphLeg attach J) :
-    ((cast (congrArg (g.SubgraphLeg attach) hJK) l : g.SubgraphLeg attach K) :
-      (L ⊕ E(G)) × (V(G) × F)) = l := by
+    (cast (congrArg (g.SubgraphLeg attach) hJK) l).source = l.source := by
+  subst K
+  rfl
+
+private theorem SubgraphLeg.cast_label [Fintype E(G)] [Fintype L] {J : Graph α β} (hJK : J = K)
+    (l : g.SubgraphLeg attach J) :
+    (cast (congrArg (g.SubgraphLeg attach) hJK) l).label = l.label := by
   subst K
   rfl
 
@@ -826,64 +826,52 @@ private theorem SubgraphLeg.cast_index [Fintype E(G)] [Fintype L] {J : Graph α 
   rfl
 
 /-- Identity relabelling fixes each boundary occurrence. -/
+@[simp]
 theorem Iso.refl_subgraph_legEquiv [Fintype E(G)] [Fintype L] (S : Set.Iic G)
     (l : g.SubgraphLeg attach S.val) :
-    cast (congrArg (g.SubgraphLeg attach)
-      (show (Iso.refl g attach).toIso.mapSubgraph S = S.val by
-        rw [Iso.refl_toIso, Graph.Iso.mapSubgraph_refl]))
+    let hS : (Iso.refl g attach).toIso.mapSubgraph S = S.val := by
+      rw [Iso.refl_toIso, Graph.Iso.mapSubgraph_refl]
+    cast (congrArg (g.SubgraphLeg attach) hS)
       (((Iso.refl g attach).subgraph S).legEquiv l) = l := by
-  have hS : (Iso.refl g attach).toIso.mapSubgraph S = S.val := by
-    rw [Iso.refl_toIso, Graph.Iso.mapSubgraph_refl]
-  let l' := ((Iso.refl g attach).subgraph S).legEquiv l
-  change cast (congrArg (g.SubgraphLeg attach) hS) l' = l
-  apply SubgraphLeg.eq_of_coe_eq_of_index_eq
-  · rw [SubgraphLeg.cast_coe hS l', ← SubgraphLeg.source_label_eq_coe l',
-      ← SubgraphLeg.source_label_eq_coe l]
-    dsimp only [l']
-    simp [Graph.Iso.refl_vertexEquiv, Graph.Iso.refl_edgeEquiv]
-  · exact (SubgraphLeg.cast_index hS l').trans (Iso.subgraph_legEquiv_index (Iso.refl g attach) S l)
+  intro hS
+  apply SubgraphLeg.ext
+  · rw [SubgraphLeg.cast_source hS]
+    simp [Graph.Iso.refl_edgeEquiv]
+  · rw [SubgraphLeg.cast_label hS]
+    simp [Graph.Iso.refl_vertexEquiv]
+  · rw [SubgraphLeg.cast_index hS, Iso.subgraph_legEquiv_index]
 
 /-- Composite relabelling agrees with successive relabelling on each boundary occurrence. -/
+@[simp]
 theorem Iso.trans_subgraph_legEquiv [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
     {α'' β'' L'' : Type*} {M : Graph α'' β''} {k : GraphLabeling T M L''}
     {attach'' : L'' → V(M)} [Fintype E(M)] [Fintype L'']
     (f : Iso g attach h attach') (f' : Iso h attach' k attach'')
     (S : Set.Iic G) (l : g.SubgraphLeg attach S.val) :
-    cast (congrArg (k.SubgraphLeg attach'')
-      (show (f.trans f').toIso.mapSubgraph S =
-          f'.toIso.mapSubgraph ⟨f.toIso.mapSubgraph S, f.toIso.mapSubgraph_le S⟩ by
-        rw [Iso.trans_toIso, Graph.Iso.mapSubgraph_trans]
-        congr 1
-        exact Subtype.ext (Graph.Iso.coe_subgraphOrderIso_apply f.toIso S)))
-      (((f.trans f').subgraph S).legEquiv l) =
-        (f'.subgraph ⟨f.toIso.mapSubgraph S, f.toIso.mapSubgraph_le S⟩).legEquiv
-          ((f.subgraph S).legEquiv l) := by
-  let S' : Set.Iic H := ⟨f.toIso.mapSubgraph S, f.toIso.mapSubgraph_le S⟩
-  let l' := (f.subgraph S).legEquiv l
-  let l'' := ((f.trans f').subgraph S).legEquiv l
-  have hS : (f.trans f').toIso.mapSubgraph S = f'.toIso.mapSubgraph S' := by
-    rw [Iso.trans_toIso, Graph.Iso.mapSubgraph_trans]
-    congr 1
-    exact Subtype.ext (Graph.Iso.coe_subgraphOrderIso_apply f.toIso S)
-  change cast (congrArg (k.SubgraphLeg attach'') hS) l'' = (f'.subgraph S').legEquiv l'
-  apply SubgraphLeg.eq_of_coe_eq_of_index_eq
-  · rw [SubgraphLeg.cast_coe hS l'', ← SubgraphLeg.source_label_eq_coe l'',
-      ← SubgraphLeg.source_label_eq_coe ((f'.subgraph S').legEquiv l'),
-      Iso.subgraph_legEquiv_source f' S' l', Iso.subgraph_legEquiv_label f' S' l']
-    dsimp only [l', l'']
-    simp only [Iso.subgraph_legEquiv_source, Iso.subgraph_legEquiv_label, Iso.trans_legEquiv,
-      Iso.trans_toIso, Graph.Iso.trans_vertexEquiv, Graph.Iso.trans_edgeEquiv, Equiv.trans_apply]
+    let S' : Set.Iic H := ⟨f.toIso.mapSubgraph S, f.toIso.mapSubgraph_le S⟩
+    let hS : (f.trans f').toIso.mapSubgraph S = f'.toIso.mapSubgraph S' := by
+      rw [Iso.trans_toIso, Graph.Iso.mapSubgraph_trans]
+      exact congrArg f'.toIso.mapSubgraph
+        (Subtype.ext (Graph.Iso.coe_subgraphOrderIso_apply f.toIso S))
+    cast (congrArg (k.SubgraphLeg attach'') hS) (((f.trans f').subgraph S).legEquiv l) =
+      (f'.subgraph S').legEquiv ((f.subgraph S).legEquiv l) := by
+  intro S' hS
+  apply SubgraphLeg.ext
+  · rw [SubgraphLeg.cast_source hS]
+    simp only [Iso.subgraph_legEquiv_source, Iso.trans_legEquiv, Iso.trans_toIso,
+      Graph.Iso.trans_edgeEquiv]
     cases l.source <;> rfl
-  · exact (SubgraphLeg.cast_index hS l'').trans
-      ((Iso.subgraph_legEquiv_index (f.trans f') S l).trans
-        ((Iso.subgraph_legEquiv_index f' S' l').trans (Iso.subgraph_legEquiv_index f S l)).symm)
+  · rw [SubgraphLeg.cast_label hS]
+    simp [Graph.Iso.trans_vertexEquiv]
+  · rw [SubgraphLeg.cast_index hS, Iso.subgraph_legEquiv_index,
+      Iso.subgraph_legEquiv_index, Iso.subgraph_legEquiv_index]
 
 end RestrictionIsomorphisms
 
 section IncidentFields
 
 variable [Fintype E(G)] [Fintype L]
-variable [DecidableEq V(G)] [DecidableEq V(K)]
+variable [decV : DecidableEq V(G)] [DecidableEq V(K)]
 
 open Classical in
 private theorem subgraph_internalFields [Fintype E(K)] (hK : K ≤ G) (v : V(K)) :
@@ -894,17 +882,10 @@ private theorem subgraph_internalFields [Fintype E(K)] (hK : K ≤ G) (v : V(K))
         (fun e => ((g.endFields e).toMultiset.filter
           fun p => p.1 = Set.inclusion hK.vertexSet_mono v).map Prod.snd) := by
   classical
-  let i : E(K) ↪ E(G) :=
-    ⟨Set.inclusion hK.edgeSet_mono, Set.inclusion_injective hK.edgeSet_mono⟩
-  have hi : univ.map i = univ.filter (fun e : E(G) => (e : β) ∈ E(K)) := by
-    apply Finset.coe_injective
-    rw [Finset.coe_map, Finset.coe_filter, Finset.coe_univ, Set.image_univ]
-    simp only [Finset.mem_univ, true_and]
-    exact Set.range_inclusion hK.edgeSet_mono
-  rw [← hi, Finset.map_val, Multiset.bind_map]
+  rw [← map_univ_edgeInclusion hK, Finset.map_val, Multiset.bind_map]
   apply Multiset.bind_congr
   intro e _
-  dsimp only [i, Function.Embedding.coeFn_mk]
+  simp only [Function.Embedding.coeFn_mk]
   rw [← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map,
     Multiset.filter_map, Multiset.map_map]
   simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
@@ -915,11 +896,19 @@ private theorem subgraph_externalFields_at (hK : K ≤ G) (v : V(K)) :
         fun l => g.subgraphAttach attach K l = v).val.map (g.subgraph attach hK).legField) =
       ((g.subgraphLegLabels attach K).filter
         fun p => p.1 = Set.inclusion hK.vertexSet_mono v).map Prod.snd := by
+  classical
+  have hEnum : (univ : Finset (g.SubgraphLeg attach K)).val.map
+      (fun l => (Set.inclusion hK.vertexSet_mono (g.subgraphAttach attach K l),
+        (g.subgraph attach hK).legField l)) = g.subgraphLegLabels attach K := by
+    -- Use the classical vertex equality used to define the occurrence type.
+    clear subgraph_externalFields_at decV
+    simpa only [subgraphAttach_legField, SubgraphLeg.label, subgraphLegLabels] using
+      Multiset.map_univ (g.subgraphLegSources attach K) Prod.snd
   have h := congrArg (fun m : Multiset (V(G) × F) =>
     (m.filter fun p => p.1 = Set.inclusion hK.vertexSet_mono v).map Prod.snd)
-    (g.subgraphLegLabels_eq_map attach hK)
+    hEnum
   simpa only [Multiset.filter_map, Multiset.map_map, Function.comp_def,
-    (Set.inclusion_injective hK.vertexSet_mono).eq_iff, Finset.filter_val] using h.symm
+    (Set.inclusion_injective hK.vertexSet_mono).eq_iff, Finset.filter_val] using h
 
 /-- At each retained vertex the subgraph sees exactly the original incident fields.
 The ends of omitted lines enter its external-leg contribution. -/
@@ -944,9 +933,10 @@ theorem incidentFields_subgraph [Fintype E(K)] (hK : K ≤ G) (v : V(K)) :
   have hBoundary : ((g.subgraphLegLabels attach K).filter
       fun p => p.1 = u).map Prod.snd = (edges.filter fun e => ¬retained e).bind fields + legs := by
     rw [subgraphLegLabels_eq_filter, hFilter]
-    simp only [Multiset.filter_add, Multiset.map_add, Multiset.filter_bind, Multiset.map_bind,
-      Multiset.filter_map, Multiset.map_map, Function.comp_def, Finset.filter_val,
-      fields, legs, edges, retained]
+    have hFields := g.filter_map_snd_eq_fieldsOn attach E(K) ({u} : Set V(G))
+    rw [fieldsOn_def] at hFields
+    simpa only [Set.mem_singleton_iff, Finset.filter_val, fields, legs, edges, retained]
+      using hFields
   rw [incidentFields_def, incidentFields_def, g.subgraph_internalFields attach hK v,
     g.subgraph_externalFields_at attach hK v, hBoundary]
   calc
@@ -957,34 +947,41 @@ theorem incidentFields_subgraph [Fintype E(K)] (hK : K ≤ G) (v : V(K)) :
 
 variable {g attach}
 
-/-- Compatibility at retained vertices gives a compatible labelling of the subgraph. -/
-theorem isVertexCompatible_subgraph [Fintype E(K)] (hK : K ≤ G)
-    (h : ∀ v : V(K), let u := Set.inclusion hK.vertexSet_mono v
-      (g.vertexType u).val.fields = g.incidentFields attach u) :
-    (g.subgraph attach hK).IsVertexCompatible (g.subgraphAttach attach K) := by
-  rw [isVertexCompatible_iff]
-  intro v
-  simpa only [subgraph_vertexType, incidentFields_subgraph] using h v
+/-- Subgraph vertex compatibility is exactly ambient compatibility at retained vertices. -/
+theorem isVertexCompatible_subgraph_iff [Fintype E(K)] (hK : K ≤ G) :
+    (g.subgraph attach hK).IsVertexCompatible (g.subgraphAttach attach K) ↔
+      ∀ v : V(K), let u := Set.inclusion hK.vertexSet_mono v
+        (g.vertexType u).val.fields = g.incidentFields attach u := by
+  simp only [isVertexCompatible_iff, subgraph_vertexType, incidentFields_subgraph]
 
 /-- A compatible vertex labelling restricts to a compatible labelling of any subgraph. -/
 theorem IsVertexCompatible.subgraph [Fintype E(K)] (h : g.IsVertexCompatible attach) (hK : K ≤ G) :
     (g.subgraph attach hK).IsVertexCompatible (g.subgraphAttach attach K) :=
-  isVertexCompatible_subgraph hK fun v =>
+  (isVertexCompatible_subgraph_iff hK).mpr fun v =>
     (isVertexCompatible_iff ..).mp h (Set.inclusion hK.vertexSet_mono v)
 
 end IncidentFields
 
 variable {g attach}
 
+/-- Subgraph propagator powers agree with the ambient power equations on retained lines. -/
+theorem hasPropagatorPowers_subgraph_iff [Fintype E(G)] [Fintype L]
+    (hK : K ≤ G) (d : ℕ) (ν : β → ℝ) :
+    (g.subgraph attach hK).HasPropagatorPowers d ν ↔ ∀ e : E(K),
+      let u := Set.inclusion hK.edgeSet_mono e
+      2 * ν u = d - ((g.endFields u).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
+  rw [hasPropagatorPowers_iff]
+  apply forall_congr'
+  intro e
+  simp only [← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map, Multiset.map_map,
+    Function.comp_def, Prod.map_snd, id_eq]
+
 /-- Retained lines have the same effective propagator powers in the subgraph. -/
 theorem HasPropagatorPowers.subgraph [Fintype E(G)] [Fintype L] {d : ℕ} {ν : β → ℝ}
     (h : g.HasPropagatorPowers d ν) (hK : K ≤ G) :
-    (g.subgraph attach hK).HasPropagatorPowers d ν := by
-  rw [hasPropagatorPowers_iff] at h ⊢
-  intro e
-  simpa only [← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map,
-    Multiset.map_map,
-    Function.comp_def, Prod.map_snd, id_eq] using h (Set.inclusion hK.edgeSet_mono e)
+    (g.subgraph attach hK).HasPropagatorPowers d ν :=
+  (hasPropagatorPowers_subgraph_iff hK d ν).mpr fun e =>
+    (g.hasPropagatorPowers_iff d ν).mp h (Set.inclusion hK.edgeSet_mono e)
 
 /-- A connected, superficially divergent subgraph has external fields allowed by power counting
 when the ambient labelling is compatible at its retained vertices and the powers in the degree
@@ -1000,9 +997,10 @@ theorem externalFields_subgraph_mem_renormalizationStructures
     (g.subgraph attach hK).externalFields ∈ T.renormalizationStructures d := by
   let _ : Fintype E(K) := Fintype.ofInjective _ (Set.inclusion_injective hK.edgeSet_mono)
   let _ : DecidableEq V(K) := (Set.inclusion_injective hK.vertexSet_mono).decidableEq
-  have : Finite V(K) := EpsilonEridani.Graph.Connected.finite_vertices hc
+  have := hc.finite_connectedComponent
+  have := EpsilonEridani.Graph.finite_vertices (K := K)
   let _ := Fintype.ofFinite V(K)
-  exact (isVertexCompatible_subgraph hK h).externalFields_mem_renormalizationStructures
+  exact ((isVertexCompatible_subgraph_iff hK).mpr h).externalFields_mem_renormalizationStructures
     hc d ν hν (by simpa only [finsum_eq_sum_of_fintype] using hω)
 
 /-- A compatible ambient labelling and propagator powers restrict to the power-counting
