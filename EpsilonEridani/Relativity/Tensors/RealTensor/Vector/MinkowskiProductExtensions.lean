@@ -94,7 +94,8 @@ declaration order, the file contains:
 * the Minkowski product of the vector `ofTimeAndSpatial x s` with time component `x` and spatial
   part `s` (defined in `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions`),
   `⟪ofTimeAndSpatial x s, ofTimeAndSpatial x' s'⟫ₘ = x x' - ⟪s, s'⟫`
-  (`minkowskiProduct_ofTimeAndSpatial_eq`);
+  (`minkowskiProduct_ofTimeAndSpatial_eq`), so that `(1, u)` is light-like for a unit vector `u`
+  (`minkowskiProduct_ofTimeAndSpatial_one_self_eq_zero`);
 * positivity of the product of a future timelike vector with a causal vector of unit time component
   (`minkowskiProduct_ofTimeAndSpatial_one_pos`) and nonvanishing for timelike vectors in either
   time cone (`EpsilonEridani.minkowskiProduct_ofTimeAndSpatial_one_ne_zero`);
@@ -442,6 +443,12 @@ theorem minkowskiProduct_self_eq_sq_sub_inner_sq_of_spatialPart_eq_smul {d : ℕ
 lemma minkowskiProduct_ofTimeAndSpatial_eq {d : ℕ} (x x' : ℝ) (s s' : EuclideanSpace ℝ (Fin d)) :
     ⟪ofTimeAndSpatial x s, ofTimeAndSpatial x' s'⟫ₘ = x * x' - ⟪s, s'⟫_ℝ := by
   simp [minkowskiProduct_eq_timeComponent_spatialPart]
+
+/-- For a unit vector `u`, the vector `(1, u)` is light-like. -/
+lemma minkowskiProduct_ofTimeAndSpatial_one_self_eq_zero {d : ℕ} {u : EuclideanSpace ℝ (Fin d)}
+    (hu : ‖u‖ = 1) : ⟪(ofTimeAndSpatial 1 u : Vector d), ofTimeAndSpatial 1 u⟫ₘ = 0 := by
+  rw [minkowskiProduct_self_eq_zero_iff, spatialPart_ofTimeAndSpatial_eq,
+    timeComponent_ofTimeAndSpatial_eq, hu, abs_one]
 
 /-- The Minkowski product of a future timelike vector with a causal vector of unit time
 component is positive. -/
