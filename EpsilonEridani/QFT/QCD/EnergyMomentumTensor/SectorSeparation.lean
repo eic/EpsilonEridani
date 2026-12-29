@@ -62,7 +62,7 @@ theorem tracePart_mix_eq
     have hblockEquiv (s : SL(2, ℂ)) (W : TensorMatrix) :
         block (Λ(s) * W * Λ(s)ᵀ) = Λ(s) * block W * Λ(s)ᵀ := by
       simpa only [block_apply, Matrix.mul_smul, Matrix.smul_mul] using hZ s (fun i => c i • W) j
-    simpa only [block_apply] using tracePart_map_eq_of_lorentzEquivariant block hblockEquiv Y
+    simpa only [block_apply] using tracePart_map_eq_of_lorentzEquivariant hblockEquiv Y
   let entry (a b : Fin 1 ⊕ Fin 3) : ι → TensorMatrix :=
     fun i => X i a b • Matrix.single a b 1
   have hX : (∑ a, ∑ b, entry a b) = X := by
