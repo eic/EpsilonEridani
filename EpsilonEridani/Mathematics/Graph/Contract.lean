@@ -11,7 +11,9 @@ public import EpsilonEridani.Mathematics.Graph.Delete
 public import EpsilonEridani.Mathematics.Graph.Subgraph
 public import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 public import TauCeti.Combinatorics.Graph.EdgeEnds
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Edge contraction in multigraphs
@@ -29,6 +31,9 @@ graph without choosing a vertex. The actual vertex set is the image of the origi
 The maps on actual vertices and surviving edges are `Graph.contractVertexMap` and
 `Graph.contractEdgeEmbedding`.
 Their action on endpoints is given by `Graph.edgeEnds_contract`.
+Contracting a connected subgraph replaces its vertices by the single vertex
+`Graph.contractReplacementVertex`, and `Graph.sum_contract_add_sum_subgraph` compares sums over the
+vertices of the graph and of the contraction.
 
 The quotient map, descent of vertex functions and preservation of connectedness parallel the
 Serre-graph collapse formalization in `TauCeti.Combinatorics.Graph.Serre.Collapse`.
@@ -278,6 +283,36 @@ theorem contractVertexMap_eq_contractReplacementVertex_iff {K : Graph α β}
   rw [contractReplacementVertex, contractVertexMap_edgeSet_eq_iff hK hc]
   exact ⟨fun h => h.elim (fun h => h ▸ hc.nonempty.some_mem) And.left,
     fun hx => .inr ⟨hx, hc.nonempty.some_mem⟩⟩
+
+/-- Contracting a connected subgraph trades the vertices of the subgraph for the replacement
+vertex. A function `h` on the vertices of the contraction that agrees with `f` at every vertex
+outside the subgraph therefore has the sum of `f`, with the terms of the subgraph exchanged for
+the value of `h` at the replacement vertex. -/
+theorem sum_contract_add_sum_subgraph {K : Graph α β} (hK : K ≤ G) (hc : K.Connected)
+    {M : Type*} [AddCommMonoid M] [Fintype V(G)] [Fintype V(K)] [Fintype V(G.contract E(K))]
+    {f : V(G) → M} {h : V(G.contract E(K)) → M}
+    (hf : ∀ x : V(G), (x : α) ∉ V(K) → h (contractVertexMap G E(K) x) = f x) :
+    ∑ v, h v + ∑ v : V(K), f (Set.inclusion hK.vertexSet_mono v) =
+      h (contractReplacementVertex hK hc) + ∑ v, f v := by
+  classical
+  have hin : ∑ v : V(K), f (Set.inclusion hK.vertexSet_mono v) =
+      ∑ x ∈ Finset.univ.filter fun x : V(G) => (x : α) ∈ V(K), f x :=
+    Finset.sum_bij (fun v _ => Set.inclusion hK.vertexSet_mono v) (by simp)
+      (fun _ _ _ _ hvw => Set.inclusion_injective _ hvw)
+      (fun x hx => ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ => rfl)
+  have hout : ∑ x ∈ Finset.univ.filter fun x : V(G) => (x : α) ∉ V(K), f x =
+      ∑ v ∈ {contractReplacementVertex hK hc}ᶜ, h v := by
+    refine Finset.sum_bij (fun x _ => contractVertexMap G E(K) x) (by simp) ?_ ?_ ?_
+    · intro x hx y _ hxy
+      exact ((contractVertexMap_edgeSet_eq_iff hK hc x y).mp hxy).resolve_right
+        fun hxy => (Finset.mem_filter.mp hx).2 hxy.1
+    · intro v hv
+      obtain ⟨x, rfl⟩ := contractVertexMap_surjective G E(K) v
+      exact ⟨x, by simpa using hv, rfl⟩
+    · exact fun x hx => (hf x (Finset.mem_filter.mp hx).2).symm
+  rw [Fintype.sum_eq_add_sum_compl (contractReplacementVertex hK hc), hin, ← hout, add_assoc,
+    add_comm (Finset.sum (Finset.univ.filter fun x : V(G) => (x : α) ∉ V(K)) f),
+    Finset.sum_filter_add_sum_filter_not]
 
 /-- The embedding of the surviving edges into the original edge set. -/
 def contractEdgeEmbedding (G : Graph α β) (F : Set β) : E(G.contract F) ↪ E(G) :=
