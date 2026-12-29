@@ -196,10 +196,7 @@ theorem isAlt_spinStructureOneLinearMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
 /-- The value of the first family, as a linear map on `V`, at the target momentum `p`. -/
 @[simp] lemma spinStructureOneLinearMap_apply_p (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) :
     spinStructureOneLinearMap ε K K.p = -ε.bilinMap ![K.p, K.q] := by
-  have hswap : ![K.q, K.p] = ![K.p, K.q] ∘ Equiv.swap 0 1 := by
-    ext1 i
-    fin_cases i <;> rfl
-  rw [spinStructureOneLinearMap_apply, hswap, ε.bilinMap_comp_swap _ (by decide)]
+  rw [spinStructureOneLinearMap_apply, ε.bilinMap_pair_swap]
 
 /-- The first family at a vector `s`, evaluated on `(p_T, w)`, contracts the four-form with `s`,
 `w`, `p` and `q`. -/

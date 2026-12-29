@@ -354,42 +354,20 @@ theorem nonempty_spectatorPlane {g : Bilin V} {K : DisKinematics V}
     (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (hSymm : g.IsSymm)
     (hQ2 : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
     Nonempty (SpectatorPlane g K) := by
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hdim
-  have hTq := pTransverse_orthogonal_q g K hQ2
-  have hS := g.isSpanningWithOrthogonalCompl_of_pairGramDet_ne_zero (a := pTransverse g K)
-    (b := K.q) (by
-      rw [LinearMap.BilinForm.pairGramDet_def, hTq, zero_mul, sub_zero]
-      exact mul_ne_zero hTT hQ2)
-  -- An orthogonal basis of the plane orthogonal to `p_T` and `q` gives the two spectators.
-  let U := g.orthogonal (Submodule.span ℝ {pTransverse g K, K.q})
-  have hU : Module.finrank ℝ U = 2 := by
-    rw [LinearMap.BilinForm.finrank_orthogonal hnd, hdim,
-      g.finrank_span_pair_eq_two hTT hTq hQ2]
-  have hndU : (g.restrict U).Nondegenerate :=
-    g.nondegenerate_restrict_orthogonal_of_sup_eq_top hSymm.isRefl hnd.2
-      (LinearMap.BilinForm.isSpanningWithOrthogonalCompl_iff.mp hS)
-  obtain ⟨b, hb⟩ := LinearMap.BilinForm.exists_orthogonal_basis
-    (LinearMap.BilinForm.isSymm_iff.mp (hSymm.restrict U))
-  have hself := LinearMap.BilinForm.iIsOrtho.not_isOrtho_basis_self_of_nondegenerate hb hndU
-  let i := (finCongr hU).symm
-  have hmem (j : Fin 2) := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (b (i j)).property
-  let P : SpectatorPair g K :=
-    { e₁ := b (i 0), e₂ := b (i 1)
-      q_orthogonal_e₁ := (hmem 0).2, q_orthogonal_e₂ := (hmem 1).2
-      pT_orthogonal_e₁ := (hmem 0).1, pT_orthogonal_e₂ := (hmem 1).1
-      e₁_orthogonal_e₂ := hb (i.injective.ne zero_ne_one)
-      e₁_self_ne_zero := hself _, e₂_self_ne_zero := hself _ }
-  refine ⟨{ toSpectatorPair := P, span := fun v => ?_ }⟩
-  obtain ⟨x, y, u, hTu, hqu, rfl⟩ := hS.span v
-  let c := (b.reindex (finCongr hU)).repr
-    ⟨u, LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mpr ⟨hTu, hqu⟩⟩
-  have hu : u = c 0 • P.e₁ + c 1 • P.e₂ := by
-    have h := congrArg Subtype.val ((b.reindex (finCongr hU)).sum_repr
-      ⟨u, LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mpr ⟨hTu, hqu⟩⟩)
-    simp only [Fin.sum_univ_two, Module.Basis.reindex_apply, Submodule.coe_add,
-      Submodule.coe_smul] at h
-    exact h.symm
-  exact ⟨x, y, c 0, c 1, by rw [hu, add_assoc (x • _ + y • _)]⟩
+  -- Extend the orthogonal pair `p_T`, `q` to an orthogonal basis; the other two vectors span the
+  -- spectator plane.
+  obtain ⟨b, hb, h0, h1⟩ := hSymm.exists_orthogonal_basis_apply_zero_one_eq hTT hQ2
+    (pTransverse_orthogonal_q g K hQ2) hdim
+  have hself (i : Fin 4) : g (b i) (b i) ≠ 0 :=
+    LinearMap.BilinForm.iIsOrtho.not_isOrtho_basis_self_of_nondegenerate hb hnd i
+  refine ⟨{
+    e₁ := b 2, e₂ := b 3
+    q_orthogonal_e₁ := h1 ▸ hb (by decide), q_orthogonal_e₂ := h1 ▸ hb (by decide)
+    pT_orthogonal_e₁ := h0 ▸ hb (by decide), pT_orthogonal_e₂ := h0 ▸ hb (by decide)
+    e₁_orthogonal_e₂ := hb (by decide)
+    e₁_self_ne_zero := hself 2, e₂_self_ne_zero := hself 3
+    span := fun v => ⟨b.repr v 0, b.repr v 1, b.repr v 2, b.repr v 3, ?_⟩ }⟩
+  rw [← h0, ← h1, ← Fin.sum_univ_four fun i => b.repr v i • b i, b.sum_repr]
 
 /-- A vector orthogonal to the target momentum `p` is a combination of the part of `q` orthogonal to
 `p` and the two spectator directions, for `p` non-null. -/

@@ -65,8 +65,8 @@ functions are normalized with powers of `p·q`, and `g₁` and `g₂` with the t
 * `existsUnique_eq_hadronicTensor`: existence and uniqueness of the eight structure functions.
 * `hadronicTensor_inj`: the hadronic tensor determines its eight structure functions.
 * `finrank_hadronicTensorFamilies`: the families form a space of dimension eight.
-* `Witness.finrank_hadronicTensorFamilies_kFour`: the hypotheses hold on explicit kinematics in
-  four-dimensional Minkowski space.
+* `Witness.finrank_hadronicTensorFamilies_kFour`: the hypotheses of the dimension count hold on
+  explicit kinematics in four-dimensional Minkowski space.
 
 ## References
 
@@ -161,7 +161,13 @@ private lemma partsEquiv_apply (F : Bilin V) (G : LinearMap.ker (g K.p) →ₗ[�
 private lemma partsEquiv_symm_apply
     (Φ : ℝ × LinearMap.ker (g K.p) × g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) :
     (partsEquiv g K).symm Φ = (Φ (1, 0, 0), Φ ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ LinearMap.inl ℝ _ _,
-      Φ ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ LinearMap.inr ℝ _ _) := (rfl)
+      Φ ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ LinearMap.inr ℝ _ _) := by
+  have h : LinearMap.toSpanSingleton ℝ (Bilin V) (Φ (1, 0, 0)) = Φ ∘ₗ LinearMap.inl ℝ _ _ := by
+    ext1
+    simp only [LinearMap.toSpanSingleton_apply, one_smul, LinearMap.comp_apply,
+      LinearMap.inl_apply, Prod.mk_zero_zero]
+  rw [LinearEquiv.symm_apply_eq, partsEquiv_apply, h, ← LinearMap.comp_assoc,
+    ← LinearMap.comp_assoc, LinearMap.coprod_comp_inl_inr, LinearMap.coprod_comp_inl_inr]
 
 /-- The sum of a covariant, conserved and symmetric unpolarized tensor, a vector-polarized family
 and a tensor-polarized family is covariant, conserved and time-reversal invariant. -/
@@ -336,40 +342,54 @@ section Components
 variable (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (hSymm : g.IsSymm)
   (hQ2 : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0)
 
+/-- The family with a given unpolarized tensor, given by its two coefficients, and given
+vector-polarized and tensor-polarized parts. -/
+private def componentsMap (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
+    ((ℝ × ℝ) × vectorPolarizedFamilies g K × tensorPolarizedFamilies g K) →ₗ[ℝ]
+      hadronicTensorFamilies g K where
+  toFun x := ⟨partsEquiv g K (fromF1F2 g K x.1.1 x.1.2, x.2.1, x.2.2), by
+    rw [partsEquiv_apply]
+    exact coprod_mem_hadronicTensorFamilies (assumptions_fromF1F2 g K hSymm hQ2 _ _)
+      x.2.1.property x.2.2.property⟩
+  map_add' x y := Subtype.ext <| by
+    simp only [Submodule.coe_add, Prod.fst_add, Prod.snd_add, fromF1F2_add, ← map_add,
+      Prod.mk_add_mk]
+  map_smul' c x := Subtype.ext <| by
+    simp only [Submodule.coe_smul, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, fromF1F2_smul,
+      ← map_smul, Prod.smul_mk, RingHom.id_apply]
+
+private lemma coe_componentsMap_apply
+    (x : (ℝ × ℝ) × vectorPolarizedFamilies g K × tensorPolarizedFamilies g K) :
+    (componentsMap hSymm hQ2 x :
+      ℝ × LinearMap.ker (g K.p) × g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
+        partsEquiv g K (fromF1F2 g K x.1.1 x.1.2, x.2.1, x.2.2) := (rfl)
+
 /-- The families of `hadronicTensorFamilies` as triples of an unpolarized tensor, given by its two
 coefficients, a vector-polarized family and a tensor-polarized family. -/
 private def componentsEquiv :
     ((ℝ × ℝ) × vectorPolarizedFamilies g K × tensorPolarizedFamilies g K) ≃ₗ[ℝ]
       hadronicTensorFamilies g K :=
-  let F : ℝ × ℝ →ₗ[ℝ] Bilin V :=
-    { toFun x := fromF1F2 g K x.1 x.2
-      map_add' _ _ := fromF1F2_add g K _ _ _ _
-      map_smul' _ _ := fromF1F2_smul g K _ _ _ }
-  LinearEquiv.ofBijective
-    (((partsEquiv g K).toLinearMap ∘ₗ
-      F.prodMap ((Submodule.subtype _).prodMap (Submodule.subtype _))).codRestrict _ fun x => by
-        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.prodMap_apply,
-          LinearMap.prodMap_apply, partsEquiv_apply]
-        exact coprod_mem_hadronicTensorFamilies (assumptions_fromF1F2 g K hSymm hQ2 _ _)
-          x.2.1.property x.2.2.property) <| by
+  LinearEquiv.ofBijective (componentsMap hSymm hQ2) <| by
     obtain ⟨hP⟩ := nonempty_spectatorPlane hdim hnd hSymm hQ2 hTT
     refine ⟨fun x y h => ?_, fun ⟨Φ, hΦ⟩ => ?_⟩
-    · have h' := (partsEquiv g K).injective (congrArg Subtype.val h)
-      have hLI := (uniquenessAssumptionsOfSpectator hSymm hQ2 hTT hP.q_orthogonal_e₁
+    · have hLI := (uniquenessAssumptionsOfSpectator hSymm hQ2 hTT hP.q_orthogonal_e₁
         hP.pT_orthogonal_e₁ hP.e₁_self_ne_zero).linearIndependent
-      exact Prod.ext (Prod.ext_iff.mpr ((fromF1F2_inj g K hLI).mp (congrArg Prod.fst h')))
-        (Prod.ext (Subtype.ext (congrArg (·.2.1) h')) (Subtype.ext (congrArg (·.2.2) h')))
+      rw [Subtype.ext_iff, coe_componentsMap_apply, coe_componentsMap_apply,
+        (partsEquiv g K).injective.eq_iff, Prod.mk.injEq, Prod.mk.injEq, fromF1F2_inj g K hLI,
+        Subtype.coe_inj, Subtype.coe_inj] at h
+      exact Prod.ext (Prod.ext h.1.1 h.1.2) (Prod.ext h.2.1 h.2.2)
     · obtain ⟨hF, hG, hB⟩ := mem_hadronicTensorFamilies_iff_components.mp hΦ
       refine ⟨((projectedF1 g hP.e₁ (Φ (1, 0, 0)), projectedF2Coeff g K hP.e₁ (Φ (1, 0, 0))),
         ⟨_, hG⟩, ⟨_, hB⟩), Subtype.ext ?_⟩
-      refine (LinearEquiv.eq_symm_apply (partsEquiv g K)).mp (Prod.ext ?_ rfl)
-      exact (hF.eq_fromF1F2_projected_of_spectatorPlane hP hSymm hQ2 hTT).symm
+      rw [coe_componentsMap_apply, ← LinearEquiv.eq_symm_apply, partsEquiv_symm_apply,
+        ← hF.eq_fromF1F2_projected_of_spectatorPlane hP hSymm hQ2 hTT]
 
 private lemma coe_componentsEquiv_apply
     (x : (ℝ × ℝ) × vectorPolarizedFamilies g K × tensorPolarizedFamilies g K) :
     (componentsEquiv hdim hnd hSymm hQ2 hTT x :
       ℝ × LinearMap.ker (g K.p) × g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
-        partsEquiv g K (fromF1F2 g K x.1.1 x.1.2, x.2.1, x.2.2) := (rfl)
+        partsEquiv g K (fromF1F2 g K x.1.1 x.1.2, x.2.1, x.2.2) := by
+  rw [componentsEquiv, LinearEquiv.ofBijective_apply, coe_componentsMap_apply]
 
 include hdim hnd hSymm hQ2 hTT
 

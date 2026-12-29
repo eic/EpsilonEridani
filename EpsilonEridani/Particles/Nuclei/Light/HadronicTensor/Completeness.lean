@@ -39,16 +39,16 @@ description by `α`, `β`, `γ`, `δ` still holds.
 
 ## Main results
 
-* `tensorNumeratorsEquiv`: the coefficients of the four structures, without the normalization by
-  powers of `p·q`, are linear coordinates on these families.
+* `tensorNumeratorsEquiv`: the coefficients of the four numerators, the structures without their
+  powers of `p·q`, numerical factors and signs, are linear coordinates on these families.
 * `finrank_tensorPolarizedFamilies`: these families form a space of dimension four.
 * `tensorStructureFunctionsEquiv`: the structure functions `b₁`, `b₂`, `b₃`, `b₄` are linear
   coordinates on these families.
 * `existsUnique_eq_domRestrict_fromB1B2B3B4`: every covariant, conserved, symmetric family has
   unique structure functions `b₁`, `b₂`, `b₃`, `b₄`.
 * `domRestrict_fromB1B2B3B4_inj`: the family determines the four structure functions.
-* `Witness.finrank_tensorPolarizedFamilies_kFour`: the hypotheses hold on explicit kinematics in
-  four-dimensional Minkowski space.
+* `Witness.finrank_tensorPolarizedFamilies_kFour`: the hypotheses of the dimension count hold on
+  explicit kinematics in four-dimensional Minkowski space.
 
 The hypotheses are that `V` has dimension four, that `g` is symmetric and nondegenerate, and
 `q² ≠ 0`, `p² ≠ 0`, `p_T² ≠ 0`. The norms of the two spectator directions may have either sign, so
@@ -621,6 +621,11 @@ private def coefficientsEquiv {ν : ℝ} (hν : ν ≠ 0) :
   right_inv x := by
     ext <;> simp <;> field_simp <;> ring
 
+private lemma coefficientsEquiv_apply {ν : ℝ} (hν : ν ≠ 0) (b : ℝ × ℝ × ℝ × ℝ) :
+    coefficientsEquiv hν b =
+      (b.1 / ν ^ 2, (b.2.1 / 6 + b.2.2.1 / 2 + b.2.2.2 / 2) * (2 / ν ^ 3),
+        (b.2.1 / 6 - b.2.2.2 / 2) / ν ^ 2, (b.2.1 / 6 - b.2.2.1 / 2) * (2 / ν)) := (rfl)
+
 /-! ### Existence and uniqueness of the coefficients -/
 
 section main
@@ -732,7 +737,10 @@ def tensorNumeratorsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolariz
     obtain ⟨hP⟩ := nonempty_spectatorPlane hdim hnd hSymm hQ2 hTT
     refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx => ?_, fun Φ => ?_⟩
     · obtain ⟨h₁, h₂, h₃, h₄⟩ := eq_zero_of_fromTensorNumerators_eq_zero hSymm hQ2 hM hTT hP
-        fun A hA => LinearMap.congr_fun (congrArg Subtype.val hx) ⟨A, hA⟩
+        fun A hA => by
+          simpa only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.domRestrict_apply,
+            ZeroMemClass.coe_zero, LinearMap.zero_apply] using
+              LinearMap.congr_fun (congrArg Subtype.val hx) ⟨A, hA⟩
       exact Prod.ext h₁ (Prod.ext h₂ (Prod.ext h₃ h₄))
     · obtain ⟨x₁, x₂, x₃, x₄, h⟩ := exists_eq_fromTensorNumerators hSymm hQ2 hM hTT hP Φ.property
       exact ⟨(x₁, x₂, x₃, x₄), Subtype.ext h⟩
@@ -772,8 +780,8 @@ lemma coe_tensorStructureFunctionsEquiv_apply (b : ℝ × ℝ × ℝ × ℝ) :
     (tensorStructureFunctionsEquiv hdim hnd hSymm hQ2 hpq hM hTT b :
       g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
         (fromB1B2B3B4 g K b.1 b.2.1 b.2.2.1 b.2.2.2).domRestrict _ := by
-  rw [fromB1B2B3B4_eq_fromTensorNumerators]
-  rfl
+  rw [tensorStructureFunctionsEquiv, LinearEquiv.trans_apply, coe_tensorNumeratorsEquiv_apply,
+    coefficientsEquiv_apply, fromB1B2B3B4_eq_fromTensorNumerators]
 
 include hdim hnd hSymm hQ2 hpq hM hTT
 
