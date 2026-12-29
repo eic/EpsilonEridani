@@ -42,7 +42,7 @@ description by `α`, `β`, `γ`, `δ` still holds.
 * `domRestrict_fromB1B2B3B4_inj`: the family determines the four structure functions.
 * `existsUnique_eq_domRestrict_fromB1B2B3B4`: every covariant, conserved, symmetric family has
   unique structure functions `b₁`, `b₂`, `b₃`, `b₄`.
-* `structureFunctionsEquiv`: the structure functions are linear coordinates on these families.
+* `tensorStructureFunctionsEquiv`: the structure functions are linear coordinates on these families.
 * `finrank_tensorPolarizedFamilies`: these families form a space of dimension four.
 * `Witness.finrank_tensorPolarizedFamilies_kFour`: the hypotheses hold on explicit kinematics in
   four-dimensional Minkowski space.
@@ -537,17 +537,14 @@ variable (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0)
 private lemma adaptedFrame (hP : SpectatorPlane g K) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
     (hM : g K.p K.p ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
     AdaptedFrame g K (g.orthogonalProjectionCompl K.p K.q) hP.e₁ hP.e₂ := by
-  have hp₁ : g K.p hP.e₁ = 0 := by
-    rw [hSymm.eq, apply_p_eq_zero_of_spectator g K hSymm hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁]
-  have hp₂ : g K.p hP.e₂ = 0 := by
-    rw [hSymm.eq, apply_p_eq_zero_of_spectator g K hSymm hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂]
   refine
-    { symm := hSymm, p₁ := hp₁, p₂ := hp₂, e₁₂ := hP.e₁_orthogonal_e₂, pp := hM
+    { symm := hSymm, p₁ := hP.p_orthogonal_e₁ hSymm, p₂ := hP.p_orthogonal_e₂ hSymm
+      z₁ := hP.orthogonalProjectionCompl_orthogonal_e₁ hSymm
+      z₂ := hP.orthogonalProjectionCompl_orthogonal_e₂ hSymm
+      e₁₂ := hP.e₁_orthogonal_e₂, pp := hM
       n₁ := hP.e₁_self_ne_zero, n₂ := hP.e₂_self_ne_zero
-      finrank := hP.finrank_eq_four hQ2 hTT, pz := ?_, z₁ := ?_, z₂ := ?_, zz := ?_ }
+      finrank := hP.finrank_eq_four hQ2 hTT, pz := ?_, zz := ?_ }
   · rw [hSymm.eq, g.apply_orthogonalProjectionCompl_eq_zero hM]
-  · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₁, hp₁]
-  · simp [LinearMap.BilinForm.orthogonalProjectionCompl_apply, hP.q_orthogonal_e₂, hp₂]
   · have h := q_sq_mul_pTransverse_self g K hSymm hQ2
     rw [g.orthogonalProjectionCompl_pairing, hSymm.eq K.q K.p]
     intro h0
@@ -771,7 +768,7 @@ theorem existsUnique_eq_domRestrict_fromB1B2B3B4
 /-- **The structure functions as coordinates.** Sending `(b₁, b₂, b₃, b₄)` to `fromB1B2B3B4` is a
 linear equivalence onto the covariant, conserved and symmetric tensors linear in the tensor
 polarization. -/
-def structureFunctionsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolarizedFamilies g K :=
+def tensorStructureFunctionsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolarizedFamilies g K :=
   LinearEquiv.ofBijective
     { toFun b := ⟨_, domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2
         b.1 b.2.1 b.2.2.1 b.2.2.2⟩
@@ -788,8 +785,8 @@ def structureFunctionsEquiv : (ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] tensorPolar
 
 /-- The family with given structure functions. -/
 @[simp]
-lemma coe_structureFunctionsEquiv_apply (b : ℝ × ℝ × ℝ × ℝ) :
-    (structureFunctionsEquiv hSymm hQ2 hpq hM hTT hP b :
+lemma coe_tensorStructureFunctionsEquiv_apply (b : ℝ × ℝ × ℝ × ℝ) :
+    (tensorStructureFunctionsEquiv hSymm hQ2 hpq hM hTT hP b :
       g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) =
         (fromB1B2B3B4 g K b.1 b.2.1 b.2.2.1 b.2.2.2).domRestrict _ := (rfl)
 
@@ -797,7 +794,7 @@ lemma coe_structureFunctionsEquiv_apply (b : ℝ × ℝ × ℝ × ℝ) :
 symmetric tensors linear in the tensor polarization form a space of dimension four. -/
 theorem finrank_tensorPolarizedFamilies :
     Module.finrank ℝ (tensorPolarizedFamilies g K) = 4 := by
-  rw [← (structureFunctionsEquiv hSymm hQ2 hpq hM hTT hP).finrank_eq]
+  rw [← (tensorStructureFunctionsEquiv hSymm hQ2 hpq hM hTT hP).finrank_eq]
   simp
 
 end

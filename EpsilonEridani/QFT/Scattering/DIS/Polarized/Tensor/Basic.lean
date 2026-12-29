@@ -476,6 +476,11 @@ def fromG1G2LinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Dis
   rw [fromG1G2LinearMap_apply, spinStructureOneLinearMap_apply_S,
     spinStructureTwoLinearMap_apply_S, fromG1G2_def]
 
+/-- `fromG1G2LinearMap` vanishes when both structure-function values vanish. -/
+@[simp] lemma fromG1G2LinearMap_zero_zero (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) : fromG1G2LinearMap g ε K 0 0 = 0 := by
+  simp only [fromG1G2LinearMap, mul_zero, zero_smul, add_zero]
+
 /-- `fromG1G2LinearMap` is additive in the structure functions. -/
 lemma fromG1G2LinearMap_add (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V)
     (g₁ g₂ g₁' g₂' : ℝ) : fromG1G2LinearMap g ε K (g₁ + g₁') (g₂ + g₂') =

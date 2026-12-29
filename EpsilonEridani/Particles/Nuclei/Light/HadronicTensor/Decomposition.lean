@@ -19,14 +19,23 @@ vector-polarized tensor `fromG1G2LinearMap` and the tensor-polarized tensor `fro
 
   `W(c, s, A) = c W[F₁, F₂] + W[g₁, g₂](s) + W[b₁, b₂, b₃, b₄](A)`,
 
-and shows that this is the general form: every linear family that is covariant, conserved and
-invariant under time reversal has unique structure functions `F₁`, `F₂`, `g₁`, `g₂`, `b₁`, `b₂`,
-`b₃`, `b₄`. At vanishing tensor polarization the tensor is that of a target of spin one half with
-the same `F₁`, `F₂`, `g₁`, `g₂`.
+and shows that this is the general form for a massive target in nondegenerate four-dimensional
+kinematics: every linear family that is covariant, conserved and invariant under time reversal then
+has unique structure functions `F₁`, `F₂`, `g₁`, `g₂`, `b₁`, `b₂`, `b₃`, `b₄`. At vanishing tensor
+polarization the tensor is that of a target of spin one half with the same `F₁`, `F₂`, `g₁`, `g₂`.
 
 As in `Polarized.Tensor.Basic`, tensors are real bilinear forms: the symmetric part is the real part
 of the hadronic tensor, and the antisymmetric part is its imaginary part, with the factor `i`
 divided out.
+
+## Hypotheses
+
+The existence and uniqueness of the eight structure functions and the dimension count assume that
+`g` is symmetric, `q² ≠ 0`, `p·q ≠ 0`, `p² > 0`, `p_T² ≠ 0`, and that there is a `SpectatorPlane`,
+which forces the dimension to be four. The structure functions also need a volume form `ε ≠ 0`; the
+dimension count does not refer to one. The condition `p² > 0` is stronger than the `p² ≠ 0` of the
+tensor-polarized part alone: the vector-polarized tensor is normalized with the target mass
+`M = √(p²)`.
 
 ## Main definitions
 
@@ -40,11 +49,14 @@ divided out.
 
 * `mem_hadronicTensorFamilies_iff_components`: a family is of this kind exactly when its
   unpolarized, vector-polarized and tensor-polarized parts satisfy the corresponding conditions.
+* `eq_hadronicTensor_iff`: a family is `hadronicTensor` exactly when its three parts are the
+  corresponding decompositions.
 * `hadronicTensor_apply_one_zero_zero`, `hadronicTensor_apply_one_S_zero`: the reduction to the
   decompositions of an unpolarized target and of a polarized target of spin one half.
 * `hadronicTensor_mem_hadronicTensorFamilies`: the tensor built from eight structure functions is
   such a family.
 * `existsUnique_eq_hadronicTensor`: existence and uniqueness of the eight structure functions.
+* `hadronicTensor_inj`: the hadronic tensor determines its eight structure functions.
 * `finrank_hadronicTensorFamilies`: the families form a space of dimension eight.
 * `Witness.finrank_hadronicTensorFamilies_kFour`: the hypotheses hold on explicit kinematics in
   four-dimensional Minkowski space.
@@ -127,6 +139,18 @@ private lemma apply_eq_sum (Φ : ℝ × LinearMap.ker (g K.p) × g.tracelessSelf
   rw [← map_smul, ← map_add, ← map_add]
   simp
 
+/-- The vector-polarized part of a linear family, evaluated at a spin vector. -/
+private lemma comp_inr_comp_inl_apply (Φ : ℝ × LinearMap.ker (g K.p) ×
+      g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) (s : LinearMap.ker (g K.p)) :
+    (Φ ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ LinearMap.inl ℝ _ _) s = Φ (0, s, 0) := by
+  simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.inr_apply]
+
+/-- The tensor-polarized part of a linear family, evaluated at a tensor polarization. -/
+private lemma comp_inr_comp_inr_apply (Φ : ℝ × LinearMap.ker (g K.p) ×
+      g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V) (A : g.tracelessSelfAdjointSubmodule K.p) :
+    (Φ ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ LinearMap.inr ℝ _ _) A = Φ (0, 0, A) := by
+  simp only [LinearMap.comp_apply, LinearMap.inr_apply]
+
 /-- **The three parts of the hadronic tensor.** A family is covariant, conserved and time-reversal
 invariant exactly when its unpolarized part is a covariant, conserved and symmetric tensor, its
 vector-polarized part is a covariant, conserved and alternating family, and its tensor-polarized
@@ -142,23 +166,25 @@ theorem mem_hadronicTensorFamilies_iff_components :
     refine ⟨⟨fun f hf v w => ?_, hcons _, hcons' _, ⟨fun v w => ?_⟩⟩, ?_, ?_⟩
     · exact hcov f hf 1 0 0 0 0 (by simp) (by simp) v w
     · simpa using hT 1 0 0 v w
-    · refine mem_vectorPolarizedFamilies_iff.mpr
-        ⟨fun f hf s s' h v w => ?_, fun s v => hcons _ v, fun s v => ?_⟩
+    · rw [mem_vectorPolarizedFamilies_iff]
+      simp only [comp_inr_comp_inl_apply]
+      refine ⟨fun f hf s s' h v w => ?_, fun s v => hcons _ v, fun s v => ?_⟩
       · exact hcov f hf 0 s s' 0 0 h (by simp) v w
       · have h := hT 0 s 0 v v
         have hneg : ((0, -s, 0) : ℝ × LinearMap.ker (g K.p) × g.tracelessSelfAdjointSubmodule K.p) =
             -(0, s, 0) := by simp
         rw [hneg, map_neg, LinearMap.neg_apply, LinearMap.neg_apply] at h
         exact self_eq_neg.mp h
-    · refine mem_tensorPolarizedFamilies_iff.mpr
-        ⟨fun f hf A A' h v w => ?_, fun A v => hcons _ v, fun A => ⟨fun v w => ?_⟩⟩
+    · rw [mem_tensorPolarizedFamilies_iff]
+      simp only [comp_inr_comp_inr_apply]
+      refine ⟨fun f hf A A' h v w => ?_, fun A v => hcons _ v, fun A => ⟨fun v w => ?_⟩⟩
       · exact hcov f hf 0 0 0 A A' (by simp) h v w
       · simpa using hT 0 0 A v w
   · rintro ⟨hF, hG, hB⟩
     obtain ⟨hGcov, hGcons, hGalt⟩ := mem_vectorPolarizedFamilies_iff.mp hG
     obtain ⟨hBcov, hBcons, hBsymm⟩ := mem_tensorPolarizedFamilies_iff.mp hB
-    simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.inr_apply] at hGcov hGcons hGalt
-    simp only [LinearMap.comp_apply, LinearMap.inr_apply] at hBcov hBcons hBsymm
+    simp only [comp_inr_comp_inl_apply] at hGcov hGcons hGalt
+    simp only [comp_inr_comp_inr_apply] at hBcov hBcons hBsymm
     refine mem_hadronicTensorFamilies_iff.mpr
       ⟨fun f hf c s s' A A' hs hA v w => ?_, fun x v => ?_, fun c s A v w => ?_⟩
     · simp only [apply_eq_sum Φ c, LinearMap.add_apply, LinearMap.smul_apply,
@@ -176,9 +202,9 @@ theorem mem_hadronicTensorFamilies_iff_components :
 /-- The hadronic tensor of a spin-one target with structure functions `F₁`, `F₂`, `g₁`, `g₂`, `b₁`,
 `b₂`, `b₃`, `b₄`, as a linear function of the normalization, the spin vector and the tensor
 polarization of the target (`hadronicTensor_apply`). The coefficient `F₂` is the dimensionless one,
-which multiplies `p̂ ⊗ p̂ / (p·q)`; the vector-polarized part is normalized as in `fromG1G2` and the
-tensor-polarized part as in Hoodbhoy, Jaffe and Manohar. The alternating form `ε` fixes the
-orientation. -/
+which multiplies `p_T ⊗ p_T / (p·q)`, with `p_T = pTransverse g K` the transverse target momentum;
+the vector-polarized part is normalized as in `fromG1G2` and the tensor-polarized part as in
+Hoodbhoy, Jaffe and Manohar. The alternating form `ε` fixes the orientation. -/
 def hadronicTensor (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V)
     (F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ : ℝ) :
     ℝ × LinearMap.ker (g K.p) × g.tracelessSelfAdjointSubmodule K.p →ₗ[ℝ] Bilin V :=
@@ -216,6 +242,13 @@ theorem hadronicTensor_apply_one_S_zero {g : Bilin V} (hSymm : g.IsSymm)
   simp only [hadronicTensor_apply, one_smul, ZeroMemClass.coe_zero, map_zero, add_zero,
     fromG1G2LinearMap_apply_S]
 
+/-- The hadronic tensor vanishes when all eight structure functions do. -/
+@[simp]
+lemma hadronicTensor_zero : hadronicTensor g ε K 0 0 0 0 0 0 0 0 = 0 := by
+  refine LinearMap.ext fun x => ?_
+  simp only [hadronicTensor_apply, zero_div, fromF1F2_zero_zero, fromG1G2LinearMap_zero_zero,
+    fromB1B2B3B4_zero_zero_zero_zero, LinearMap.zero_apply, smul_zero, add_zero]
+
 /-- The hadronic tensor is additive in the structure functions. -/
 lemma hadronicTensor_add (F₁' F₂' g₁' g₂' b₁' b₂' b₃' b₄' : ℝ) :
     hadronicTensor g ε K (F₁ + F₁') (F₂ + F₂') (g₁ + g₁') (g₂ + g₂') (b₁ + b₁') (b₂ + b₂')
@@ -224,7 +257,7 @@ lemma hadronicTensor_add (F₁' F₂' g₁' g₂' b₁' b₂' b₃' b₄' : ℝ)
         + hadronicTensor g ε K F₁' F₂' g₁' g₂' b₁' b₂' b₃' b₄' := by
   refine LinearMap.ext fun x => ?_
   simp only [hadronicTensor_apply, LinearMap.add_apply, fromG1G2LinearMap_add, fromB1B2B3B4_add,
-    fromF1F2, add_div]
+    fromF1F2_add, add_div]
   module
 
 /-- The hadronic tensor scales with the structure functions. -/
@@ -233,14 +266,14 @@ lemma hadronicTensor_smul (r : ℝ) :
       r • hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ := by
   refine LinearMap.ext fun x => ?_
   simp only [hadronicTensor_apply, LinearMap.smul_apply, fromG1G2LinearMap_smul,
-    fromB1B2B3B4_smul, fromF1F2, mul_div_assoc]
+    fromB1B2B3B4_smul, fromF1F2_smul, mul_div_assoc]
   module
 
 variable {g K ε F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄}
 
 /-- A linear family is the hadronic tensor with given structure functions exactly when its three
 parts are the corresponding decompositions. -/
-private lemma eq_hadronicTensor_iff : Φ = hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ ↔
+theorem eq_hadronicTensor_iff : Φ = hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ ↔
     Φ (1, 0, 0) = fromF1F2 g K F₁ (F₂ / g K.p K.q) ∧
       Φ ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ LinearMap.inl ℝ _ _ =
         (fromG1G2LinearMap g ε K g₁ g₂).domRestrict _ ∧
@@ -249,40 +282,42 @@ private lemma eq_hadronicTensor_iff : Φ = hadronicTensor g ε K F₁ F₂ g₁ 
   constructor
   · rintro rfl
     refine ⟨hadronicTensor_apply_one_zero_zero .., LinearMap.ext fun s => ?_,
-      LinearMap.ext fun A => ?_⟩ <;>
-    simp [hadronicTensor_apply]
+      LinearMap.ext fun A => ?_⟩
+    · simp only [comp_inr_comp_inl_apply, hadronicTensor_apply, LinearMap.domRestrict_apply,
+        ZeroMemClass.coe_zero, map_zero, zero_smul, zero_add, add_zero]
+    · simp only [comp_inr_comp_inr_apply, hadronicTensor_apply, LinearMap.domRestrict_apply,
+        ZeroMemClass.coe_zero, map_zero, zero_smul, zero_add]
   · rintro ⟨hF, hG, hB⟩
     refine LinearMap.ext fun ⟨c, s, A⟩ => ?_
     have hG' := LinearMap.congr_fun hG s
     have hB' := LinearMap.congr_fun hB A
-    simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.inr_apply,
-      LinearMap.domRestrict_apply] at hG' hB'
+    rw [comp_inr_comp_inl_apply, LinearMap.domRestrict_apply] at hG'
+    rw [comp_inr_comp_inr_apply, LinearMap.domRestrict_apply] at hB'
     rw [apply_eq_sum, hF, hG', hB', hadronicTensor_apply]
 
-section Completeness
-
-variable (hε : ε ≠ 0) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0)
-  (hM : 0 < K.M2 g) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hP : SpectatorPlane g K)
-include hSymm hQ2 hTT hP
-
 /-- The hadronic tensor is covariant, conserved and time-reversal invariant for every choice of the
-eight structure functions. -/
-theorem hadronicTensor_mem_hadronicTensorFamilies :
+eight structure functions, in a four-dimensional space with a nondegenerate metric. -/
+theorem hadronicTensor_mem_hadronicTensorFamilies (hdim : Module.finrank ℝ V = 4)
+    (hnd : g.Nondegenerate) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) :
     hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ ∈ hadronicTensorFamilies g K := by
   obtain ⟨hF, hG, hB⟩ := eq_hadronicTensor_iff.mp
     (rfl : hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ = _)
   rw [mem_hadronicTensorFamilies_iff_components, hF, hG, hB]
   exact ⟨assumptions_fromF1F2 g K hSymm hQ2 _ _,
-    domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies (hP.finrank_eq_four hQ2 hTT)
-      (hP.nondegenerate hSymm hQ2 hTT) ε g₁ g₂,
+    domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies hdim hnd ε g₁ g₂,
     domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies hSymm hQ2 b₁ b₂ b₃ b₄⟩
 
-include hε hpq hM
+section Completeness
+
+variable (hε : ε ≠ 0) (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0) (hpq : g K.p K.q ≠ 0)
+  (hM : 0 < K.M2 g) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) (hP : SpectatorPlane g K)
+include hε hSymm hQ2 hpq hM hTT hP
 
 /-- **Completeness and uniqueness of the spin-one hadronic tensor decomposition.** A family of
 tensors linear in the normalization, the spin vector and the tensor polarization of a spin-one
 target that is covariant, conserved and time-reversal invariant is the hadronic tensor with unique
-structure functions `F₁`, `F₂`, `g₁`, `g₂`, `b₁`, `b₂`, `b₃`, `b₄`. -/
+structure functions `F₁`, `F₂`, `g₁`, `g₂`, `b₁`, `b₂`, `b₃`, `b₄`. This holds for a massive target
+in nondegenerate four-dimensional kinematics, as listed in the module docstring. -/
 theorem existsUnique_eq_hadronicTensor (hΦ : Φ ∈ hadronicTensorFamilies g K) :
     ∃! x : (ℝ × ℝ) × (ℝ × ℝ) × ℝ × ℝ × ℝ × ℝ, Φ = hadronicTensor g ε K x.1.1 x.1.2 x.2.1.1 x.2.1.2
       x.2.2.1 x.2.2.2.1 x.2.2.2.2.1 x.2.2.2.2.2 := by
@@ -302,6 +337,22 @@ theorem existsUnique_eq_hadronicTensor (hΦ : Φ ∈ hadronicTensorFamilies g K)
     obtain ⟨h₁, h₂⟩ := (fromF1F2_inj g K hLI).mp (hxF.symm.trans hF')
     exact Prod.ext (Prod.ext h₁ ((div_eq_iff hpq).mp h₂)) (Prod.ext (hc' _ hxG) (hb' _ hxB))
 
+/-- The hadronic tensor determines its eight structure functions, for a massive target in
+nondegenerate four-dimensional kinematics. -/
+theorem hadronicTensor_inj {F₁' F₂' g₁' g₂' b₁' b₂' b₃' b₄' : ℝ} :
+    hadronicTensor g ε K F₁ F₂ g₁ g₂ b₁ b₂ b₃ b₄ =
+        hadronicTensor g ε K F₁' F₂' g₁' g₂' b₁' b₂' b₃' b₄' ↔
+      F₁ = F₁' ∧ F₂ = F₂' ∧ g₁ = g₁' ∧ g₂ = g₂' ∧ b₁ = b₁' ∧ b₂ = b₂' ∧ b₃ = b₃' ∧ b₄ = b₄' := by
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈⟩ => by
+    rw [h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈]⟩
+  have hmem := hadronicTensor_mem_hadronicTensorFamilies (ε := ε) (F₁ := F₁) (F₂ := F₂) (g₁ := g₁)
+    (g₂ := g₂) (b₁ := b₁) (b₂ := b₂) (b₃ := b₃) (b₄ := b₄) (hP.finrank_eq_four hQ2 hTT)
+    (hP.nondegenerate hSymm hQ2 hTT) hSymm hQ2
+  have key := (existsUnique_eq_hadronicTensor hε hSymm hQ2 hpq hM hTT hP hmem).unique
+    (y₁ := ((F₁, F₂), (g₁, g₂), b₁, b₂, b₃, b₄))
+    (y₂ := ((F₁', F₂'), (g₁', g₂'), b₁', b₂', b₃', b₄')) rfl h
+  simpa only [Prod.mk.injEq, and_assoc] using key
+
 /-- **The structure functions as coordinates.** Sending the eight structure functions
 `((F₁, F₂), (g₁, g₂), (b₁, b₂, b₃, b₄))` to `hadronicTensor` is a linear equivalence onto the
 covariant, conserved and time-reversal invariant families. -/
@@ -309,9 +360,13 @@ def hadronicStructureFunctionsEquiv :
     ((ℝ × ℝ) × (ℝ × ℝ) × ℝ × ℝ × ℝ × ℝ) ≃ₗ[ℝ] hadronicTensorFamilies g K :=
   LinearEquiv.ofBijective
     { toFun x := ⟨hadronicTensor g ε K x.1.1 x.1.2 x.2.1.1 x.2.1.2 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1
-        x.2.2.2.2.2, hadronicTensor_mem_hadronicTensorFamilies hSymm hQ2 hTT hP⟩
-      map_add' x y := Subtype.ext (hadronicTensor_add ..)
-      map_smul' r x := Subtype.ext (hadronicTensor_smul ..) } <|
+        x.2.2.2.2.2, hadronicTensor_mem_hadronicTensorFamilies (hP.finrank_eq_four hQ2 hTT)
+          (hP.nondegenerate hSymm hQ2 hTT) hSymm hQ2⟩
+      map_add' x y := Subtype.ext <| by
+        simp only [Prod.fst_add, Prod.snd_add, hadronicTensor_add, Submodule.coe_add]
+      map_smul' r x := Subtype.ext <| by
+        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, hadronicTensor_smul,
+          Submodule.coe_smul, RingHom.id_apply] } <|
     (Function.bijective_iff_existsUnique _).mpr fun Φ => by
       obtain ⟨x, hx, huniq⟩ :=
         existsUnique_eq_hadronicTensor hε hSymm hQ2 hpq hM hTT hP Φ.property
@@ -327,7 +382,8 @@ lemma coe_hadronicStructureFunctionsEquiv_apply (x : (ℝ × ℝ) × (ℝ × ℝ
 
 omit hε in
 /-- **A spin-one target has eight structure functions**: the covariant, conserved and time-reversal
-invariant tensors linear in its spin state form a space of dimension eight. -/
+invariant tensors linear in its spin state form a space of dimension eight, for a massive target in
+nondegenerate four-dimensional kinematics, as listed in the module docstring. -/
 theorem finrank_hadronicTensorFamilies :
     Module.finrank ℝ (hadronicTensorFamilies g K) = 8 := by
   obtain ⟨b, -⟩ := hP.exists_basis_coe_eq hQ2 hTT

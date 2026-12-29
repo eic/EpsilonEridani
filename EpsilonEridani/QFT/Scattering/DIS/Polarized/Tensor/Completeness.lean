@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Tensor.Uniqueness
-public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.LeviCivita
 
 /-!
 # The vector-polarized hadronic tensor has exactly two structure functions
@@ -14,8 +14,9 @@ public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 The part of the hadronic tensor that is linear in the spin vector `s` of the target, a vector
 orthogonal to the target momentum `p`, is a family `s ↦ W(s)` of alternating conserved tensors. It
 is covariant under the isometries fixing `p` and the probe momentum `q`, with `s` transforming as an
-axial vector. This file shows that every such family is `fromG1G2LinearMap g ε K g₁ g₂` for exactly
-one pair of numbers `g₁`, `g₂`, the same for all spin vectors.
+axial vector. This file shows that, for a massive target in nondegenerate four-dimensional
+kinematics, every such family is `fromG1G2LinearMap g ε K g₁ g₂` for exactly one pair of numbers
+`g₁`, `g₂`, the same for all spin vectors.
 
 `Polarized.Tensor.Uniqueness` treats one spin vector at a time, and needs `S·q ≠ 0` there: at a
 transverse spin only the sum `g₁ + g₂` can be read off. Here the family is considered as a whole, so
@@ -26,6 +27,14 @@ target of any spin.
 Let `z` be the part of `q` orthogonal to `p`, let `p_T` be the transverse target momentum, and let
 `e₁`, `e₂` be the two spectator directions. The reflections in the spectators leave two independent
 components, `W(z)(e₁, e₂)` for the longitudinal and `W(e₁)(p_T, e₂)` for the transverse spin vector.
+
+## Hypotheses
+
+The existence and uniqueness of `g₁` and `g₂` and the dimension count hold for a massive target in
+nondegenerate four-dimensional kinematics: `g` is symmetric, `q² ≠ 0`, `p·q ≠ 0`, `p² > 0`,
+`p_T² ≠ 0`, and there is a `SpectatorPlane`, which forces the dimension to be four. The structure
+functions also need a volume form `ε ≠ 0`; the dimension count does not refer to one. The norms of
+the two spectators may have either sign.
 
 ## Main definitions
 
@@ -38,6 +47,7 @@ components, `W(z)(e₁, e₂)` for the longitudinal and `W(e₁)(p_T, e₂)` for
 * `domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies`: the tensor built from `g₁` and `g₂`
   is such a family.
 * `existsUnique_eq_domRestrict_fromG1G2LinearMap`: every such family has unique `g₁` and `g₂`.
+* `domRestrict_fromG1G2LinearMap_inj`: the family determines `g₁` and `g₂`.
 * `finrank_vectorPolarizedFamilies`: these families form a space of dimension two.
 
 ## References
@@ -124,32 +134,6 @@ section Components
 variable (hSymm : g.IsSymm) (hP : SpectatorPlane g K)
 include hSymm
 
-private lemma apply_p_e₁ : g K.p hP.e₁ = 0 := by
-  rw [hSymm.eq, apply_p_eq_zero_of_spectator g K hSymm hP.q_orthogonal_e₁ hP.pT_orthogonal_e₁]
-
-private lemma apply_p_e₂ : g K.p hP.e₂ = 0 := by
-  rw [hSymm.eq, apply_p_eq_zero_of_spectator g K hSymm hP.q_orthogonal_e₂ hP.pT_orthogonal_e₂]
-
-private lemma apply_p_z (hM : g K.p K.p ≠ 0) :
-    g K.p (g.orthogonalProjectionCompl K.p K.q) = 0 := by
-  rw [hSymm.eq, g.apply_orthogonalProjectionCompl_eq_zero hM]
-
-/-- A vector orthogonal to `p` is a combination of the part of `q` orthogonal to `p` and the two
-spectators. -/
-private lemma exists_eq_of_apply_p_eq_zero (hM : g K.p K.p ≠ 0) {s : V} (hs : g K.p s = 0) :
-    ∃ b c₁ c₂ : ℝ, s = b • g.orthogonalProjectionCompl K.p K.q + c₁ • hP.e₁ + c₂ • hP.e₂ := by
-  obtain ⟨a, b, c₁, c₂, rfl⟩ := hP.span s
-  refine ⟨b - a * (g K.p K.q / g K.q K.q), c₁, c₂, ?_⟩
-  simp only [pTransverse_eq_sub_smul, map_add, map_sub, map_smul, smul_eq_mul,
-    apply_p_e₁ hSymm hP, apply_p_e₂ hSymm hP] at hs
-  simp only [pTransverse_eq_sub_smul, LinearMap.BilinForm.orthogonalProjectionCompl_apply,
-    hSymm.eq K.q K.p]
-  have ha : a = -((b - a * (g K.p K.q / g K.q K.q)) * (g K.p K.q / g K.p K.p)) := by
-    rw [← mul_div_assoc, eq_neg_iff_add_eq_zero, ← mul_right_inj' hM]
-    field_simp
-    linear_combination hs
-  match_scalars <;> first | ring1 | linear_combination ha
-
 variable {Φ : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V} (hΦ : Φ ∈ vectorPolarizedFamilies g K)
 include hΦ
 
@@ -210,17 +194,15 @@ private lemma eq_zero_of_components_eq_zero (hQ2 : g K.q K.q ≠ 0) (hM : g K.p 
   have : FiniteDimensional ℝ V :=
     Module.finite_of_finrank_pos (by rw [hP.finrank_eq_four hQ2 hTT]; norm_num)
   obtain ⟨-, hcons, halt⟩ := mem_vectorPolarizedFamilies_iff.mp hΦ
-  let s₂ : LinearMap.ker (g K.p) := ⟨hP.e₂, apply_p_e₂ hSymm hP⟩
+  let s₂ : LinearMap.ker (g K.p) := ⟨hP.e₂, hP.p_orthogonal_e₂ hSymm⟩
   have h₂ : (s₂ : V) = hP.e₂ := rfl
   have h₂₁ : g hP.e₂ hP.e₁ = 0 := by rw [hSymm.eq, hP.e₁_orthogonal_e₂]
   have hT₁ : g hP.e₁ (pTransverse g K) = 0 := by rw [hSymm.eq, hP.pT_orthogonal_e₁]
   have hT₂ : g hP.e₂ (pTransverse g K) = 0 := by rw [hSymm.eq, hP.pT_orthogonal_e₂]
   have hz₁ : g hP.e₁ sz = 0 := by
-    simp [hz, hSymm.eq hP.e₁, LinearMap.BilinForm.orthogonalProjectionCompl_apply,
-      hP.q_orthogonal_e₁, apply_p_e₁ hSymm hP]
+    rw [hz, hSymm.eq, hP.orthogonalProjectionCompl_orthogonal_e₁ hSymm]
   have hz₂ : g hP.e₂ sz = 0 := by
-    simp [hz, hSymm.eq hP.e₂, LinearMap.BilinForm.orthogonalProjectionCompl_apply,
-      hP.q_orthogonal_e₂, apply_p_e₂ hSymm hP]
+    rw [hz, hSymm.eq, hP.orthogonalProjectionCompl_orthogonal_e₂ hSymm]
   -- A tensor in the family vanishes with its three components on the frame.
   have hext {s : LinearMap.ker (g K.p)} (hs₁ : Φ s (pTransverse g K) hP.e₁ = 0)
       (hs₂ : Φ s (pTransverse g K) hP.e₂ = 0) (hs₁₂ : Φ s hP.e₁ hP.e₂ = 0) : Φ s = 0 :=
@@ -243,7 +225,7 @@ private lemma eq_zero_of_components_eq_zero (hQ2 : g K.q K.q ≠ 0) (hM : g K.p 
   have hΦ₂ : Φ s₂ = 0 := hext (by rw [apply_pTransverse_swap hSymm hP hΦ h₁ h₂, hT, neg_zero])
     (key₂ hT₂) (key₂ h₂₁)
   refine LinearMap.ext fun s => ?_
-  obtain ⟨b, c₁, c₂, hs⟩ := exists_eq_of_apply_p_eq_zero hSymm hP hM s.property
+  obtain ⟨b, c₁, c₂, hs⟩ := hP.exists_eq_of_apply_p_eq_zero hSymm hM s.property
   have hs' : s = b • sz + c₁ • s₁ + c₂ • s₂ := Subtype.ext (by simp [hs, hz, h₁, h₂])
   rw [hs', map_add, map_add, map_smul, map_smul, map_smul, hΦz, hΦ₁, hΦ₂]
   simp
@@ -312,19 +294,6 @@ private lemma fromG1G2LinearMap_z_apply (e₁ e₂ : V) (hSymm : g.IsSymm) (hM :
   field_simp
   ring
 
-/-- The volume form does not vanish on the frame of a `SpectatorPlane`. -/
-private lemma aOfAlt_e₁_e₂_ne_zero {ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ} (hε : ε ≠ 0) (hP : SpectatorPlane g K)
-    (hQ2 : g K.q K.q ≠ 0) (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) :
-    aOfAlt ε K hP.e₁ hP.e₂ ≠ 0 := by
-  obtain ⟨b, hb⟩ := hP.exists_basis_coe_eq hQ2 hTT
-  have hperm : ![pTransverse g K, hP.e₂, K.q, hP.e₁] =
-      ![pTransverse g K, K.q, hP.e₁, hP.e₂] ∘ c[1, 3, 2] := by
-    ext1 i
-    fin_cases i <;> rfl
-  rw [← spinStructureOneLinearMap_e₁_apply (g := g), spinStructureOneLinearMap_apply,
-    AlternatingMap.bilinMap_apply, hperm, ε.map_perm, ← hb]
-  exact (smul_ne_zero_iff_ne _).mpr ((ε.map_basis_ne_zero_iff b).mpr hε)
-
 end fromG1G2
 
 /-! ### Existence and uniqueness of `g₁` and `g₂` -/
@@ -363,18 +332,20 @@ include hε hSymm hQ2 hpq hM hTT hP
 
 /-- **Completeness of the vector-polarized tensor structures.** A family of tensors linear in the
 spin vector of a target that is covariant, conserved and alternating is given by unique structure
-functions `g₁`, `g₂`, the same for all spin vectors. -/
+functions `g₁`, `g₂`, the same for all spin vectors. This holds for a massive target in
+nondegenerate four-dimensional kinematics, as listed in the module docstring. -/
 theorem existsUnique_eq_domRestrict_fromG1G2LinearMap
     {Φ : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V} (hΦ : Φ ∈ vectorPolarizedFamilies g K) :
     ∃! c : ℝ × ℝ, Φ = (fromG1G2LinearMap g ε K c.1 c.2).domRestrict _ := by
   have hM' : g K.p K.p ≠ 0 := by rw [← DisKinematics.M2_def]; exact hM.ne'
   have hm : √(K.M2 g) ≠ 0 := (Real.sqrt_pos.mpr hM).ne'
-  have hω := aOfAlt_e₁_e₂_ne_zero hε hP hQ2 hTT
+  have hω := aOfAlt_e₁_e₂_ne_zero hε hSymm hP hQ2 hTT
   have hD : g K.q K.q * g K.p K.p - g K.p K.q ^ 2 ≠ 0 := by
     rw [← q_sq_mul_pTransverse_self g K hSymm hQ2]
     exact mul_ne_zero hQ2 hTT
-  let sz : LinearMap.ker (g K.p) := ⟨_, apply_p_z hSymm hM'⟩
-  let s₁ : LinearMap.ker (g K.p) := ⟨_, apply_p_e₁ hSymm hP⟩
+  let sz : LinearMap.ker (g K.p) := 
+    ⟨_, (hSymm.eq _ _).trans (g.apply_orthogonalProjectionCompl_eq_zero hM' K.q)⟩
+  let s₁ : LinearMap.ker (g K.p) := ⟨_, hP.p_orthogonal_e₁ hSymm⟩
   have hL (c : ℝ × ℝ) := fromG1G2LinearMap_z_apply ε hP.e₁ hP.e₂ hSymm hM' hpq c.1 c.2
   have hT (c : ℝ × ℝ) := fromG1G2LinearMap_e₁_apply ε hP.e₂
     ((hSymm.eq _ _).trans hP.q_orthogonal_e₁) c.1 c.2
@@ -393,6 +364,18 @@ theorem existsUnique_eq_domRestrict_fromG1G2LinearMap
         (by rw [h₁, LinearMap.domRestrict_apply, hL]) (by rw [h₂, LinearMap.domRestrict_apply, hT])
   simp only [hiff]
   exact existsUnique_coefficients (mul_ne_zero hm hω) hM' hpq hD _ _
+
+/-- The vector-polarized family determines its structure functions `g₁` and `g₂`, for a massive
+target in nondegenerate four-dimensional kinematics. -/
+theorem domRestrict_fromG1G2LinearMap_inj {g₁ g₂ g₁' g₂' : ℝ} :
+    (fromG1G2LinearMap g ε K g₁ g₂).domRestrict (LinearMap.ker (g K.p)) =
+      (fromG1G2LinearMap g ε K g₁' g₂').domRestrict _ ↔ g₁ = g₁' ∧ g₂ = g₂' := by
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂⟩ => by rw [h₁, h₂]⟩
+  have hmem := domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies (K := K)
+    (hP.finrank_eq_four hQ2 hTT) (hP.nondegenerate hSymm hQ2 hTT) ε g₁ g₂
+  exact Prod.mk_inj.mp <|
+    (existsUnique_eq_domRestrict_fromG1G2LinearMap hε hSymm hQ2 hpq hM hTT hP hmem).unique
+      (y₁ := (g₁, g₂)) (y₂ := (g₁', g₂')) rfl h
 
 /-- **The structure functions as coordinates.** Sending `(g₁, g₂)` to `fromG1G2LinearMap` is a
 linear equivalence onto the covariant, conserved and alternating tensors linear in the spin
@@ -422,7 +405,8 @@ lemma coe_vectorStructureFunctionsEquiv_apply (c : ℝ × ℝ) :
 
 omit hε in
 /-- **A target has two vector-polarized structure functions**: the covariant, conserved and
-alternating tensors linear in the spin vector form a space of dimension two. -/
+alternating tensors linear in the spin vector form a space of dimension two, for a massive target in
+nondegenerate four-dimensional kinematics, as listed in the module docstring. -/
 theorem finrank_vectorPolarizedFamilies :
     Module.finrank ℝ (vectorPolarizedFamilies g K) = 2 := by
   obtain ⟨b, -⟩ := hP.exists_basis_coe_eq hQ2 hTT

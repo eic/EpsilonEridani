@@ -93,6 +93,16 @@ theorem aOfAlt_eq_zero_iff_pTransverse_eq_zero {g : Bilin V}
   contrapose!
   simp [aOfAlt_ne_zero_iff hdim, hε, linearIndependent_fin2, hq]
 
+/-- The Levi-Civita structure of a volume form does not vanish on the two spectator directions of a
+`SpectatorPlane`, for `p_T` and `q` non-null. -/
+theorem aOfAlt_e₁_e₂_ne_zero {g : Bilin V} (hε : ε ≠ 0) (hSymm : g.IsSymm)
+    (hP : SpectatorPlane g K) (hQ2 : g K.q K.q ≠ 0)
+    (hTT : g (pTransverse g K) (pTransverse g K) ≠ 0) : aOfAlt ε K hP.e₁ hP.e₂ ≠ 0 := by
+  obtain ⟨b, -⟩ := hP.exists_basis_coe_eq hQ2 hTT
+  refine (parityOddAssumptions_aOfAlt g ε b K).apply_e₁_e₂_ne_zero hSymm hP ?_
+  rw [Ne, aOfAlt_eq_zero_iff_pTransverse_eq_zero (hP.finrank_eq_four hQ2 hTT) hε hQ2]
+  exact fun h => hTT (by simp [h])
+
 /-- Every conserved, properly covariant tensor in an adapted frame has a unique
 three-coefficient decomposition using the contraction of any nonzero four-form.
 The non-null longitudinal direction ensures that the third coefficient is uniquely determined. -/

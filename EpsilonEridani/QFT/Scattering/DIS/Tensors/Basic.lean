@@ -765,6 +765,18 @@ lemma fromF1F2_apply (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) (v w : V)
 @[simp] lemma fromF1F2_zero_zero (g : Bilin V) (K : DisKinematics V) : fromF1F2 g K 0 0 = 0 := by
   simp only [fromF1F2, zero_smul, add_zero]
 
+/-- The transverse-basis representative is additive in the coefficients. -/
+lemma fromF1F2_add (g : Bilin V) (K : DisKinematics V) (F1 F2 F1' F2' : ℝ) :
+    fromF1F2 g K (F1 + F1') (F2 + F2') = fromF1F2 g K F1 F2 + fromF1F2 g K F1' F2' := by
+  simp only [fromF1F2]
+  module
+
+/-- The transverse-basis representative scales with the coefficients. -/
+lemma fromF1F2_smul (g : Bilin V) (K : DisKinematics V) (c F1 F2 : ℝ) :
+    fromF1F2 g K (c * F1) (c * F2) = c • fromF1F2 g K F1 F2 := by
+  simp only [fromF1F2]
+  module
+
 /-- The transverse-basis representative decomposes with the coefficients it was built from. -/
 lemma fromF1F2_isDecomposition
     (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) :
