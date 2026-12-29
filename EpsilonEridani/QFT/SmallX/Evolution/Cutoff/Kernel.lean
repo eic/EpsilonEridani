@@ -245,14 +245,12 @@ private theorem le_quarkMajorant {u : ℂ} {s : ℝ} (hε : 0 < ε) (hu : ε < �
     gcongr
     nlinarith [pow_le_pow_left₀ hu0.le hs 2, sq_nonneg ‖u‖]
 
-/-- The circles on which the majorant fails have measure zero. -/
-private theorem ae_norm_sub_ne (c : ℂ) (r : ℝ) : ∀ᵐ u : ℂ, ‖u - c‖ ≠ r := by
-  simpa [ae_iff, sphere, dist_eq_norm] using Measure.addHaar_sphere volume c r
-
 private theorem emissionProfile_le (hε : 0 < ε) :
     ∀ᵐ u, emissionProfile ε u ≤ quarkMajorant ε u + quarkMajorant ε (u - 1) := by
-  filter_upwards [ae_norm_sub_ne 0 ε, ae_norm_sub_ne 1 ε, ae_norm_sub_ne 0 (1 / 2),
-    ae_norm_sub_ne 1 (1 / 2)] with u h₀ h₁ h₀' h₁'
+  -- The circles on which the majorant fails have measure zero.
+  have hne (c : ℂ) (r : ℝ) : ∀ᵐ u : ℂ, ‖u - c‖ ≠ r := by
+    simpa [ae_iff, sphere, dist_eq_norm] using Measure.addHaar_sphere volume c r
+  filter_upwards [hne 0 ε, hne 1 ε, hne 0 (1 / 2), hne 1 (1 / 2)] with u h₀ h₁ h₀' h₁'
   rw [sub_zero] at h₀ h₀'
   refine indicator_apply_le' (fun hu ↦ ?_) fun _ ↦
     add_nonneg (quarkMajorant_nonneg _ _) (quarkMajorant_nonneg _ _)
