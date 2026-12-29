@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.TwistByDegree
+public import TauCeti.RingTheory.GradedAlgebra.Rescale
+import EpsilonEridani.Mathematics.RingTheory.Coalgebra.Graded.Basic
+
+/-!
+# Rescaling a graded bialgebra and its characters by the degree
+
+Let `H` be a bialgebra over `R` graded by `𝒜 : ι → Submodule R H`, whose comultiplication preserves
+degree. Tau Ceti's `TauCeti.GradedAlgebra.rescale` multiplies the elements of degree `i` by `χ i`,
+for an additive character `χ` of the degrees. It is an algebra map because `χ` turns sums into
+products. For the same reason it is a coalgebra map.
+
+For a grading by `ℕ` and a commutative `R`-algebra `A`, Tau Ceti's `AlgHom.twistByDegree` multiplies
+the value of a character `H → A` in degree `n` by `a ^ n`. The scale `a` lies in `A` and not only in
+`R`. This is an action of the multiplicative monoid of `A` by endomorphisms of the convolution
+monoid of characters.
+
+In perturbative renormalisation a change of the renormalisation scale acts in this way on the
+characters of the Hopf algebra of Feynman graphs graded by loop number, with `a` a power of the
+ratio of the scales that depends on the dimensional regulator (Connes–Kreimer).
+
+## Main definitions
+
+* `EpsilonEridani.rescaleBialgHom`: the rescaling of a graded bialgebra as a bialgebra map.
+* `EpsilonEridani.twistByDegreeHom`: the action of `A` on the `A`-valued characters.
+
+## References
+
+* A. Connes and D. Kreimer, "Renormalization in quantum field theory and the Riemann–Hilbert
+  problem II", *Commun. Math. Phys.* **216** (2001) 215.
+-/
+
+public section
+
+open TauCeti WithConv
+
+namespace EpsilonEridani
+
+section Rescale
+
+variable {R H ι : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [DecidableEq ι]
+  [AddMonoid ι] [IsRightCancelAdd ι] {𝒜 : ι → Submodule R H} [GradedAlgebra 𝒜]
+  (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) 𝒜
+    ((InternalGrading.ofDecomposition 𝒜).tensorProduct (InternalGrading.ofDecomposition 𝒜)).piece 0)
+
+/-- Rescaling the elements of degree `i` by `χ i`, for an additive character `χ` of the degrees, as
+an endomorphism of a graded bialgebra whose comultiplication preserves degree. -/
+noncomputable def rescaleBialgHom : AddChar ι R →* (H →ₐc[R] H) where
+  toFun χ := .ofAlgHom (GradedAlgebra.rescale 𝒜 χ).toAlgHom
+    (by
+      ext x
+      induction x using DirectSum.Decomposition.inductionOn 𝒜 with
+      | zero => simp
+      | add x y hx hy => rw [map_add, map_add, hx, hy]
+      | @homogeneous i x =>
+        rcases eq_or_ne i 0 with rfl | hi
+        · simp
+        · simp [Coalgebra.counit_eq_zero_of_mem_of_ne_zero hΔ hi x.property])
+    (by
+      refine AlgHom.toLinearMap_injective
+        ((InternalGrading.ofDecomposition 𝒜).linearMap_ext fun n x hx => ?_)
+      rw [InternalGrading.ofDecomposition_piece] at hx
+      -- In total degree `n` the tensor square of the rescaling is multiplication by `χ n`.
+      have h := LinearMap.apply_comul_congr_of_mem hΔ
+        (f := (Algebra.TensorProduct.map (GradedAlgebra.rescale 𝒜 χ).toAlgHom
+          (GradedAlgebra.rescale 𝒜 χ).toAlgHom).toLinearMap) (g := χ n • LinearMap.id) hx
+        fun i j hij x hx y hy => by
+          simp [GradedAlgebra.rescale_of_mem 𝒜 χ hx, GradedAlgebra.rescale_of_mem 𝒜 χ hy, ← hij,
+            AddChar.map_add_eq_mul, TensorProduct.smul_tmul', smul_smul, mul_comm]
+      simpa [GradedAlgebra.rescale_of_mem 𝒜 χ hx] using h)
+  map_one' := by ext; simp
+  map_mul' χ ψ := by ext; simp
+
+/-- The bialgebra endomorphism `rescaleBialgHom hΔ χ` is Tau Ceti's rescaling of the graded
+algebra. -/
+@[simp]
+theorem rescaleBialgHom_apply (χ : AddChar ι R) (x : H) :
+    rescaleBialgHom hΔ χ x = GradedAlgebra.rescale 𝒜 χ x :=
+  (rfl)
+
+end Rescale
+
+section Character
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] {𝒜 : ℕ → Submodule R H} [GradedAlgebra 𝒜]
+  (hΔ : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) 𝒜
+    ((InternalGrading.ofDecomposition 𝒜).tensorProduct (InternalGrading.ofDecomposition 𝒜)).piece 0)
+
+/-- The action of the multiplicative monoid of `A` on the `A`-valued characters of an `ℕ`-graded
+bialgebra whose comultiplication preserves degree: `a` multiplies the value of a character in
+degree `n` by `a ^ n`. It acts by endomorphisms for the convolution product, so that the units of
+`A` act by automorphisms. -/
+noncomputable def twistByDegreeHom : A →* Monoid.End (WithConv (H →ₐ[R] A)) where
+  toFun a :=
+    { toFun := fun φ => toConv (φ.ofConv.twistByDegree 𝒜 a)
+      map_one' := AlgHom.toConv_twistByDegree_convOne hΔ a
+      map_mul' := fun φ ψ => AlgHom.toConv_twistByDegree_convMul hΔ φ ψ a }
+  map_one' := MonoidHom.ext fun φ => congrArg toConv (φ.ofConv.twistByDegree_one 𝒜)
+  map_mul' a b := MonoidHom.ext fun φ => congrArg toConv <| by
+    rw [mul_comm a b]
+    exact (φ.ofConv.twistByDegree_twistByDegree b a).symm
+
+@[simp]
+theorem twistByDegreeHom_apply (a : A) (φ : WithConv (H →ₐ[R] A)) :
+    twistByDegreeHom hΔ a φ = toConv (φ.ofConv.twistByDegree 𝒜 a) :=
+  (rfl)
+
+end Character
+
+end EpsilonEridani
