@@ -20,9 +20,9 @@ dipole, which is `0` at the quark and `1` at the antiquark: `z = SmallX.emission
 
 In this coordinate the daughter dipoles `(x, z)` and `(z, y)` have the sizes `‖x - y‖ ‖u‖` and
 `‖x - y‖ ‖u - 1‖`, and for `x ≠ y` the area element is `d²z = ‖x - y‖² d²u`. For a non-degenerate
-dipole, an integral over the emission point with a dilatation covariant kernel, such as the
-leading-order dipole kernel, thus becomes an integral over `u` with a kernel independent of the
-dipole.
+dipole, an integral over the emission point with a kernel that is invariant under translations and
+rotations and scales as the inverse square of length under dilatations, such as the leading-order
+dipole kernel, thus becomes an integral over `u` with a kernel independent of the dipole.
 
 ## Main definitions
 
@@ -33,7 +33,7 @@ dipole.
 
 - `SmallX.norm_sub_emissionPoint` and `SmallX.norm_emissionPoint_sub`: the sizes of the daughter
   dipoles.
-- `SmallX.bijective_emissionPoint`: every position has exactly one coordinate relative to a
+- `SmallX.emissionPoint_bijective`: every position has exactly one coordinate relative to a
   non-degenerate dipole.
 - `SmallX.uniformContinuous_emissionPoint`: at a fixed coordinate, the emission point is uniformly
   continuous in the endpoints of the dipole.
@@ -127,7 +127,7 @@ theorem continuous_emissionPoint (x y : EuclideanSpace ℝ (Fin 2)) :
 
 /-- For a non-degenerate dipole, every position in the transverse plane has exactly one relative
 coordinate. -/
-theorem bijective_emissionPoint (hxy : x ≠ y) : Function.Bijective (emissionPoint x y) := by
+theorem emissionPoint_bijective (hxy : x ≠ y) : Function.Bijective (emissionPoint x y) := by
   have h0 : planeEquiv (y - x) ≠ 0 := by simpa [sub_eq_zero] using hxy.symm
   exact (AddGroup.addLeft_bijective x).comp <|
     planeEquiv.symm.bijective.comp (mulRight_bijective₀ _ h0)
@@ -136,7 +136,7 @@ theorem bijective_emissionPoint (hxy : x ≠ y) : Function.Bijective (emissionPo
 coordinate. -/
 theorem measurableEmbedding_emissionPoint (hxy : x ≠ y) :
     MeasurableEmbedding (emissionPoint x y) :=
-  (continuous_emissionPoint x y).measurableEmbedding (bijective_emissionPoint hxy).injective
+  (continuous_emissionPoint x y).measurableEmbedding (emissionPoint_bijective hxy).injective
 
 /-- In the relative coordinate of a non-degenerate dipole, the area element is measured in units of
 the squared dipole size. -/
