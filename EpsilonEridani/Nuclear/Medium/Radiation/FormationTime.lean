@@ -11,7 +11,7 @@ public import EpsilonEridani.Nuclear.Medium.Broadening.CompoundPoisson
 # The formation time of a medium-induced emission and the coherence regimes
 
 A gluon of energy `ω` emitted with transverse momentum `k⊥` separates from its parent parton after
-the *formation time* `2 ω / k⊥²`, in units with `ħ = c = 1`; in the eikonal limit this is also the
+the *formation time* `2 ω / k⊥²`, in units with `ℏ = c = 1`; in the eikonal limit this is also the
 formation length along the path. How the scattering centres of a medium contribute to the emission
 depends on how the formation length `ℓf` compares with the mean free path `mfp` and with the total
 path length `L`:
@@ -77,7 +77,7 @@ variable {ω kT qhat ℓ ℓf mfp L : ℝ}
 /-! ### The formation time -/
 
 /-- The formation time `2 ω / kT²` of an emission of energy `ω` and transverse momentum `kT`, in
-units with `ħ = c = 1`. In the eikonal limit it is also the formation length. At `kT = 0`, where
+units with `ℏ = c = 1`. In the eikonal limit it is also the formation length. At `kT = 0`, where
 the emission never forms, it has the conventional value `0`. -/
 noncomputable def formationTime (ω kT : ℝ) : ℝ :=
   2 * ω / kT ^ 2
