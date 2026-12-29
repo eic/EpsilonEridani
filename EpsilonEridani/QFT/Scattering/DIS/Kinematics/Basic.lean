@@ -97,6 +97,11 @@ lemma two_xBj_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0)
   rw [xBj_def]
   field_simp
 
+/-- At nonzero hard scale, `Q² / x` recovers twice the target-transfer product. -/
+lemma Q2_div_xBj (g : Bilin V) (K : DisKinematics V) (hQ : K.Q2 g ≠ 0) :
+    K.Q2 g / K.xBj g = 2 * g K.p K.q := by
+  rw [K.xBj_def, div_div_cancel₀ hQ]
+
 /-- Elastic kinematics for a massless collinear parton. The struck parton with incoming
 momentum `z • p` has null outgoing momentum precisely at the Bjorken fraction. -/
 theorem outgoingParton_sq_eq_zero_iff (g : Bilin V) (K : DisKinematics V) (hg : g.IsSymm)
