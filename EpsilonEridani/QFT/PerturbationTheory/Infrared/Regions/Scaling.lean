@@ -33,8 +33,8 @@ is not bounded by those of its terms.
 
 The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
 bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
-named scalings all lie on the boundary `a + b = 2 c`, where the two terms can cancel, so for them
-the exponent is only an upper bound.
+named scalings all lie on the boundary `a + b = 2 c`, where the two terms can cancel. There the
+bound is attained if the two terms, divided by the common power, have limits with nonzero sum.
 
 ## Main definitions
 
@@ -65,6 +65,8 @@ the exponent is only an upper bound.
   `HasScaling.bilinForm_self_isEquivalent_transverseProj_self` follow.
 * `HasScaling.isTheta_bilinForm_self`: when `a + b ≠ 2 c` the bound is attained,
   `k² ≍ Q ^ 2 lam ^ virtExp s`.
+* `isTheta_bilinForm_self_of_tendsto`: the bound is also attained when the two terms divided by
+  `Q ^ 2 lam ^ virtExp s` converge to limits with nonzero sum.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.
@@ -604,6 +606,20 @@ theorem HasScaling.isTheta_bilinForm_self (h : HasScaling L s Q k)
       (h.isTheta_two_mul_plus_mul_minus h)
   · rw [Scaling.virtExp_eq_two_mul_transverse hs.le]
     exact (h.bilinForm_self_isEquivalent_transverseProj_self hB hs).isTheta.trans h.transverse
+
+/-- If the longitudinal and transverse terms divided by `Q ^ 2 * lam ^ s.virtExp` converge to
+limits with nonzero sum, the virtuality has exact order `Q ^ 2 * lam ^ s.virtExp`.
+This applies in particular when the longitudinal and transverse exponents coincide. -/
+theorem isTheta_bilinForm_self_of_tendsto {a b : ℝ}
+    (hlong : Tendsto (fun lam ↦
+      (2 * L.plus (k lam) * L.minus (k lam)) / (Q ^ 2 * lam ^ s.virtExp)) (𝓝[>] 0) (𝓝 a))
+    (htrans : Tendsto (fun lam ↦
+      B (L.transverseProj (k lam)) (L.transverseProj (k lam)) / (Q ^ 2 * lam ^ s.virtExp))
+      (𝓝[>] 0) (𝓝 b))
+    (hne : a + b ≠ 0) :
+    (fun lam ↦ B (k lam) (k lam)) =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ s.virtExp := by
+  refine (isTheta_of_div_tendsto_nhds_ne_zero ?_ hne).symm
+  simpa only [← add_div, ← L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB] using hlong.add htrans
 
 /-- **The defining property of the Glauber set.** For a scaling `s` in the Glauber set, a momentum
 with longitudinal term `2 k⁺ k⁻ = O(Q ^ 2 lam ^ (a + b))` and transverse square at least of order

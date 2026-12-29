@@ -19,6 +19,8 @@ that same bound exactly when the regulator does. If the virtuality attains its
 predicted order and the regulator also has a definite power, the denominator
 has the smaller of the two exponents. The imaginary part can also supply the
 lower bound on its own, including when the terms of the virtuality cancel.
+For tied exponents, `isTheta_bilinForm_self_of_tendsto` supplies the virtuality
+lower bound when the normalized terms have limits with nonzero sum.
 
 For the light-cone power counting see J. C. Collins, *Foundations of Perturbative QCD*
 (Cambridge University Press, 2011), §§5.5 and 5.8.
@@ -65,31 +67,33 @@ theorem HasScalingLE.isTheta_regularizedDenominator_of_le (h : HasScalingLE L s 
     simpa [regularizedDenominator, Real.norm_eq_abs] using
       Complex.abs_im_le_norm (regularizedDenominator (B (k lam) (k lam)) (ε lam))
 
-/-- If the longitudinal and transverse terms have unequal exponents, the denominator
-attains the virtuality power exactly when the regulator is bounded by that power. -/
-theorem HasScaling.isTheta_regularizedDenominator_iff (h : HasScaling L s Q k)
-    (hB : B.IsRefl) (hs : s.plus + s.minus ≠ 2 * s.transverse) :
+/-- Given a matching virtuality lower bound, the denominator attains the virtuality power
+exactly when the regulator is bounded by that power. -/
+theorem HasScalingLE.isTheta_regularizedDenominator_iff (h : HasScalingLE L s Q k)
+    (hB : B.IsRefl)
+    (hvirt : (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) =O[𝓝[>] 0] fun lam ↦ B (k lam) (k lam)) :
     (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =Θ[𝓝[>] 0]
         (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) ↔
       ε =O[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ s.virtExp := by
-  have hupper := h.hasScalingLE.isBigO_regularizedDenominator_iff (ε := ε) hB (le_refl s.virtExp)
+  have hupper := h.isBigO_regularizedDenominator_iff (ε := ε) hB (le_refl s.virtExp)
   refine ⟨fun hD ↦ hupper.mp hD.isBigO, fun hε ↦ ⟨hupper.mpr hε, ?_⟩⟩
-  refine (h.isTheta_bilinForm_self hB hs).symm.isBigO.trans (isBigO_of_le _ fun lam ↦ ?_)
+  refine hvirt.trans (isBigO_of_le _ fun lam ↦ ?_)
   simpa [regularizedDenominator, Real.norm_eq_abs] using
     Complex.abs_re_le_norm (regularizedDenominator (B (k lam) (k lam)) (ε lam))
 
-/-- When the two terms of the virtuality have unequal exponents, the exact exponent of the
-massless denominator is the minimum of the virtuality exponent and the regulator exponent. -/
-theorem HasScaling.isTheta_regularizedDenominator (h : HasScaling L s Q k)
-    (hB : B.IsRefl) (hs : s.plus + s.minus ≠ 2 * s.transverse) {r : ℝ}
-    (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
+/-- Given a matching virtuality lower bound, the exact exponent of the massless denominator
+is the minimum of the virtuality exponent and the regulator exponent. -/
+theorem HasScalingLE.isTheta_regularizedDenominator (h : HasScalingLE L s Q k)
+    (hB : B.IsRefl)
+    (hvirt : (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) =O[𝓝[>] 0] fun lam ↦ B (k lam) (k lam))
+    {r : ℝ} (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
     (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =Θ[𝓝[>] 0]
       fun lam ↦ Q ^ 2 * lam ^ min s.virtExp r := by
   rcases le_total r s.virtExp with hr | hr
   · rw [min_eq_right hr]
-    exact h.hasScalingLE.isTheta_regularizedDenominator_of_le hB hr hε
+    exact h.isTheta_regularizedDenominator_of_le hB hr hε
   · rw [min_eq_left hr]
-    exact (h.isTheta_regularizedDenominator_iff hB hs).mpr
+    exact (h.isTheta_regularizedDenominator_iff hB hvirt).mpr
       (hε.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared
