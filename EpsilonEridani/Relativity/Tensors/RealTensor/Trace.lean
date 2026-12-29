@@ -72,10 +72,10 @@ private theorem complexifyMatrixFamily_lorentzEquivariant
     funext i
     rw [LinearMap.compLeft_apply, Function.comp_apply]
     simp only [act, LinearMap.mulLeftRight_apply]
+  have hA : A = s.val.map ofRealHom := rfl
   have hmap (U : Mat ℝ) :
       (s.val * U * s.valᵀ).map ofRealHom = A * U.map ofRealHom * Aᵀ := by
-    simp only [A, LorentzGroup.toComplex, MonoidHom.coe_mk, OneHom.coe_mk, Matrix.map_mul,
-      Matrix.transpose_map]
+    rw [hA, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map]
   have h : (Zℂ.comp (act.compLeft ι)).comp e.toLinearMap =
       ((act.compLeft κ).comp Zℂ).comp e.toLinearMap := by
     apply TauCeti.Complexification.ext_ofReal
