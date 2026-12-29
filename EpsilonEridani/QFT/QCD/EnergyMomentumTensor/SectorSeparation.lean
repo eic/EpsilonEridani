@@ -14,8 +14,8 @@ In four dimensions a Lorentz-covariant linear mixing of rank-two operator insert
 preserves the trace and traceless sectors separately. The input labels can include the
 quark singlet and gluon, with Lorentz transformations acting only on the spacetime indices.
 The result holds for linear mixing at fixed scale and scheme, including mixing that acts on
-the spacetime indices. It follows from the trace projection theorem applied to each
-matrix basis element with coefficients indexed by the input labels.
+the spacetime indices. `tracePart_mix_eq` and `tracelessPart_mix_eq` state that the mixing map
+commutes with the trace and traceless projections, respectively.
 
 ## References
 

@@ -13,10 +13,13 @@ public import EpsilonEridani.Relativity.Tensors.ComplexTensor.Metrics.PreExtensi
 
 On complex rank-two Lorentz tensors in four dimensions, every linear map intertwining the
 action on two contravariant indices preserves the metric line and the traceless subspace.
-The characterization of the metric line in `lorentzInvariant_iff_exists_eq_smul_metric`
-handles the image of the metric. PhyslibAlpha's
-`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant` gives the factorization of invariant
-linear maps through the trace.
+`map_eq_map_tracePart_of_lorentzInvariant` states that a Lorentz-invariant linear map into
+any complex vector space factors through the metric trace.
+`tracePart_map_eq_of_lorentzEquivariant` states that a Lorentz-equivariant endomorphism
+commutes with the trace projection.
+
+PhyslibAlpha's `Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant` states that an invariant
+image under an equivariant linear map is a scalar multiple of the image of the metric.
 -/
 
 public section
