@@ -32,10 +32,10 @@ public section
 open Set Graph
 open scoped Graph
 
-namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
-
 variable {α β α' β' : Type*} {G : Graph α β} {H : Graph α' β'}
   {ω : Graph α β → ℝ} {ω' : Graph α' β' → ℝ}
+
+namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
 /-- Isomorphism transport preserves and reflects Zimmermann forests, including nested parts. -/
 theorem isZimmermannForest_subgraphFamilyEquiv_iff (f : G.Iso H)
@@ -180,6 +180,12 @@ theorem biUnion_edgeSet_disjointPartsEquiv (f : G.Iso H)
     (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ)) = f.mapEdgeSet (⋃ γ ∈ M.val, E(γ)) := by
   rw [coe_disjointPartsEquiv_eq, GraphIso.biUnion_edgeSet_subgraphFamilyEquiv]
 
+end EpsilonEridani.QFT.PerturbationTheory.Renormalization
+
+namespace EpsilonEridani.Graph.Iso
+
+open EpsilonEridani QFT.PerturbationTheory.Renormalization
+
 /-- The contractions corresponding to two transported coproduct indices are isomorphic. -/
 noncomputable def disjointPartsContractIso (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
@@ -193,7 +199,7 @@ noncomputable def disjointPartsContractIso (f : G.Iso H)
 theorem disjointPartsContractIso_vertexEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id}) (x : V(G)) :
-    (disjointPartsContractIso f hω M).vertexEquiv
+    (f.disjointPartsContractIso hω M).vertexEquiv
       (G.contractVertexMap (⋃ γ ∈ M.val, E(γ)) x) =
         H.contractVertexMap (⋃ δ ∈ (disjointPartsEquiv f hω M).val, E(δ))
           (f.vertexEquiv x) := by
@@ -206,9 +212,9 @@ theorem coe_disjointPartsContractIso_edgeEquiv_apply (f : G.Iso H)
     (hω : ∀ S : Iic G, 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val)
     (M : {M : Set (Graph α β) // IsNormalForest ω G M ∧ M.PairwiseDisjoint id})
     (e : E(G.contract (⋃ γ ∈ M.val, E(γ)))) :
-    ((disjointPartsContractIso f hω M).edgeEquiv e).val =
+    ((f.disjointPartsContractIso hω M).edgeEquiv e).val =
       f.edgeEquiv (contractEdgeEmbedding G (⋃ γ ∈ M.val, E(γ)) e) := by
   rw [disjointPartsContractIso, f.contractIso_edgeEquiv,
     f.coe_contractIsoEdgeEquiv_apply]
 
-end EpsilonEridani.QFT.PerturbationTheory.Renormalization
+end EpsilonEridani.Graph.Iso
