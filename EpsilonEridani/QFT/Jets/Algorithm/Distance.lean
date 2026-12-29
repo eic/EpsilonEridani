@@ -76,10 +76,12 @@ zero energy.
   particular on two positive multiples of one momentum of nonzero spatial norm
   (`Frame.genKtDist_smul_smul_self`).
 * `Frame.durhamDist_eq_zero_of_energy_eq_zero_left`, `Frame.durhamDist_eq_zero_of_cosAngle_eq_one`:
-  the Durham distance vanishes when either momentum carries no energy, and on a collinear pair, in
-  particular on two positive multiples of one momentum of nonzero spatial norm
-  (`Frame.durhamDist_smul_smul_self`);
-  `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
+  the Durham distance vanishes when either momentum carries no energy or the opening angle has
+  cosine one. It vanishes on two nonnegative multiples of one momentum if a coefficient is zero,
+  the momentum has zero energy, or it has nonzero spatial norm (`Frame.durhamDist_smul_smul_self`).
+  In particular, it vanishes on the fragments of an exact collinear split under these conditions
+  (`Frame.durhamDist_smul_one_sub_smul`).
+* `Frame.durhamDist_le_four_mul_min_div` and `Frame.durhamDist_le_four_mul_max_div`: it is at most
   `4 min (E(a)², E(b)²) / Q²`, hence at most `4 max (E(a)², E(b)²) / Q²`, for a symmetric `g`
   nonpositive on spatial momenta and `0 ≤ Q²`.
 
@@ -115,6 +117,11 @@ structure ClusteringMeasure (V : Type*) where
   pairDist_comm : ∀ a b, pairDist a b = pairDist b a
   /-- The pair distance is nonnegative. -/
   pairDist_nonneg : ∀ a b, 0 ≤ pairDist a b
+
+/-- Equal unordered pairs have the same pair distance. -/
+theorem ClusteringMeasure.pairDist_eq_of_sym2_eq (m : ClusteringMeasure V) {a b c d : V}
+    (h : s(a, b) = s(c, d)) : m.pairDist a b = m.pairDist c d := by
+  simpa only [Sym2.lift_mk] using congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩) h
 
 /-- The clustering measure on momenta in `ℝ` with pair distance `|a - b|` and the constant beam
 distance `d`. -/
@@ -455,12 +462,30 @@ theorem durhamDist_eq_zero_of_cosAngle_eq_one (Q2 : ℝ) {a b : V} (h : F.cosAng
   rw [durhamDist_def, h]
   simp
 
-/-- The Durham distance vanishes on two positive multiples of a momentum of nonzero spatial norm,
-such as the two partners `z • a` and `(1 - z) • a` of a collinear splitting. -/
-theorem durhamDist_smul_smul_self (Q2 : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0) {c d : ℝ}
-    (hc : 0 < c) (hd : 0 < d) : F.durhamDist Q2 (c • a) (d • a) = 0 :=
-  F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 <| by
-    rw [F.cosAngle_smul_left_of_pos hc, F.cosAngle_smul_right_of_pos hd, F.cosAngle_self ha]
+/-- The Durham distance vanishes on two nonnegative multiples of a momentum if either
+coefficient is zero, the momentum has zero energy, or it has nonzero spatial norm. -/
+theorem durhamDist_smul_smul_self (Q2 : ℝ) {a : V}
+    {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (ha : 0 < c → 0 < d → F.energy a = 0 ∨ F.spatialNorm a ≠ 0) :
+    F.durhamDist Q2 (c • a) (d • a) = 0 := by
+  rcases hc.eq_or_lt with hc | hc
+  · simp [← hc]
+  rcases hd.eq_or_lt with hd | hd
+  · simp [← hd]
+  rcases ha hc hd with he | hsp
+  · exact F.durhamDist_eq_zero_of_energy_eq_zero_left Q2 (by simp [he]) _
+  · exact F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 <| by
+      rw [F.cosAngle_smul_left_of_pos hc, F.cosAngle_smul_right_of_pos hd, F.cosAngle_self hsp]
+
+/-- An exact collinear split has zero Durham distance if the split fraction is an endpoint
+or the parent has zero energy or nonzero spatial norm. -/
+@[simp]
+theorem durhamDist_smul_one_sub_smul (Q2 : ℝ) {p : V}
+    {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1)
+    (hp : 0 < z ∧ z < 1 → F.energy p = 0 ∨ F.spatialNorm p ≠ 0) :
+    F.durhamDist Q2 (z • p) ((1 - z) • p) = 0 :=
+  F.durhamDist_smul_smul_self Q2 hz.1 (sub_nonneg.2 hz.2)
+    (fun hz₀ hz₁ => hp ⟨hz₀, sub_pos.1 hz₁⟩)
 
 /-- The Durham distance is at most `4 min (E(a)², E(b)²) / Q²`, since `1 - cos θ_ab ≤ 2`. -/
 theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)
