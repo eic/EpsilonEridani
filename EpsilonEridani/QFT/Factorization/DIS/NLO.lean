@@ -65,6 +65,15 @@ theorem pairing_msbarF2Gluon (t : ℝ) (φ : ℝ → ℝ) :
       ∫ z in (0 : ℝ)..1, (msbarF2Gluon c t).regular z * φ z := by
   simp [KernelForm.pairing_def]
 
+/-- On `x ∈ (0, 1]`, the MS-bar gluon coefficient convolves with a density by integrating
+its regular part against the Mellin weight `f (x / z) / z` from `x` to `1`. -/
+theorem convolve_pairing_msbarF2Gluon (t : ℝ) (f : ℝ → ℝ) {x : ℝ} (hx : x ∈ Ioc 0 1) :
+    CoefficientFunctional.convolve (msbarF2Gluon c t).pairing f x =
+      ∫ z in x..1, (msbarF2Gluon c t).regular z * (f (x / z) / z) := by
+  simp only [KernelForm.convolve_pairing_of_mem _ _ hx, msbarF2Gluon_plusCoeff,
+    msbarF2Gluon_deltaCoeff, zero_mul, add_zero, mellinConv_apply_of_mem _ _ hx,
+    integral_of_le hx.2, integral_Icc_eq_integral_Ioc, mul_div_assoc]
+
 /-- On `x ∈ (0, 1]`, the coefficient sum with the charge-weighted one-loop MS-bar gluon
 coefficient splits into the quark and antiquark convolutions and the gluon integral.
 The densities are evaluated at `muF2 = μ_F²`, with `t = log (μ_F² / Q²)` for hard scale `Q²`. -/
@@ -79,11 +88,7 @@ theorem loCoefficientStructureFunction_eq_sum_add_integral_msbarF2Gluon
       (2 * ∑ i, e i ^ 2) *
         ∫ z in x..1, (msbarF2Gluon c t).regular z * (f .gluon (x / z) muF2 / z) := by
   simp only [loCoefficientStructureFunction_of_mem _ _ hx, Species.sum_univ, hG,
-    KernelForm.pairing_eq_ofRegular_add_plusOneMinus_add_deltaAtOne, msbarF2Gluon_plusCoeff,
-    msbarF2Gluon_deltaCoeff, zero_smul, CoefficientFunctional.deltaAtOne_zero, add_zero,
-    CoefficientFunctional.convolve_smul, CoefficientFunctional.convolve_ofRegular_eq_mellinConv _ _
-      hx.1, mellinConv_apply_of_mem _ _ hx, integral_of_le hx.2, integral_Icc_eq_integral_Ioc,
-    mul_div_assoc]
+    CoefficientFunctional.convolve_smul, convolve_pairing_msbarF2Gluon c t _ hx]
 
 private theorem intervalIntegrable_pqg_regular_mul_log_sub_log :
     IntervalIntegrable (fun z => (pqg c).regular z * (log (1 - z) - log z)) volume 0 1 :=
