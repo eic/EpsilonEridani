@@ -64,28 +64,10 @@ theorem clusterStep_cons_cons_iff_of_pairDist_lt
       m.pairDist a b < m.pairDist c d)
     (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
     (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
-    ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, J⟩ t ↔ t = ⟨R.merge a b ::ₘ rest, J⟩ := by
-  refine ⟨fun h => ?_, ?_⟩
-  · generalize hs : (⟨a ::ₘ b ::ₘ rest, J⟩ : ClusterState V) = s at h
-    cases h with
-    | merge c d rest' J' hp hb hc =>
-      injection hs with hs hJ
-      subst hJ
-      by_cases hcd : s(c, d) = s(a, b)
-      · rw [R.merge_cons_eq_merge_cons_of_sym2_eq hs.symm hcd]
-      · exact absurd (hp a b rest hs) (not_le.2 (hpair c d rest' hs.symm hcd))
-    | beam c rest' J' hb hp =>
-      injection hs with hs
-      rcases hp a b rest hs with h | h
-      · exact absurd h (not_le.2 (hbeam c (hs ▸ Multiset.mem_cons_self c rest')))
-      · exact absurd h (not_le.2 hcut)
-  · rintro rfl
-    refine .merge a b rest J (fun c d r h => ?_) (fun c hc => (hbeam c hc).le) hcut
-    by_cases hcd : s(c, d) = s(a, b)
-    · rcases Sym2.eq_iff.1 hcd with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact le_rfl
-      · exact (m.pairDist_comm _ _).le
-    · exact (hpair c d r h hcd).le
+    ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, J⟩ t ↔ t = ⟨R.merge a b ::ₘ rest, J⟩ :=
+  clusterStep_cons_cons_iff_of_minPair
+    (fun _ _ _ h => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair h).1)
+    (fun _ _ _ h => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair h).2) hbeam hcut
 
 /-- Merging a pair at a pair distance strictly below that of every other pair, every beam distance
 and the cut changes none of the terminal states reached: a history from `⟨a ::ₘ b ::ₘ rest, J⟩`

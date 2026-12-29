@@ -42,8 +42,10 @@ function of the input, that is where no pair distance below the cut is tied alon
 * `ClusterHistory.exists_clusterHistory_takeWhile`: for `yCut ≤ yCut'` and every beam distance at
   least `yCut`, a terminal history at the cut `yCut'` with merge scales `l` gives a terminal
   history at the cut `yCut` with merge scales `l.takeWhile (· < yCut)`.
-* `ClusterHistory.scales_eq_of_isPairTieFree`: at an exclusive cut, terminal histories have
-  the same merge scales if no pair distance below the cut is tied along the way.
+* `ClusterHistory.scales_eq_of_isMinPairMergeUnique` and
+  `ClusterHistory.scales_eq_of_isPairTieFree`: at an exclusive cut, terminal histories have
+  the same merge scales if all minimizing pairs below the cut lead to the same recombined state
+  at every reachable state. Pair tie-freeness is sufficient.
 * `jetMultiplicity_eq_card_sub_length_takeWhile`: the jet multiplicity at the smaller cut is the
   number of particles minus the length of that initial segment, where no pair distance below the
   smaller cut is tied.
@@ -69,6 +71,22 @@ open Relation
 
 variable {V : Type*} {m : ClusteringMeasure V} {R : RecombinationScheme V}
   {yCut yCut' : WithTop ℝ}
+
+/-- All pairs attaining the minimum pair distance below the cut produce the same multiset
+after recombination. Ties at larger distances do not affect the choice of merge. -/
+def IsMinPairMergeUnique (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
+    (P : Multiset V) : Prop :=
+  ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
+    (∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist a b ≤ m.pairDist c d) →
+    ∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist c d = m.pairDist a b →
+      R.merge c d ::ₘ r' = R.merge a b ::ₘ r
+
+/-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
+theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :
+    IsMinPairMergeUnique m R yCut P :=
+  fun a b r hr hcut _ c d r' hr' heq =>
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (h.eq_of_pairDist_eq a b c d r r' hr hr' hcut heq.symm).symm
 
 namespace ClusterHistory
 
@@ -105,11 +123,13 @@ theorem exists_clusterHistory_takeWhile (hb : ∀ v, yCut ≤ (m.beamDist v : Wi
     rw [(ClusterHistory.beam a rest jets hstep h).takeWhile_eq_nil_of_le_pairDist hpair]
     exact exists_clusterHistory_nil_isTerminal_of_le_pairDist m R hpair
 
-/-- At a cut at most every beam distance, terminal histories from the same state record
-the same merge scales if no pair distance below the cut is tied at any reachable state. -/
-theorem scales_eq_of_isPairTieFree {l' : List ℝ} {t' : ClusterState V}
+/-- At a cut at most every beam distance, terminal histories from the same state record the
+same scales if, at every reachable state, all minimizing pairs below the cut give the same
+recombined pseudojets. -/
+theorem scales_eq_of_isMinPairMergeUnique {l' : List ℝ} {t' : ClusterState V}
     (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
-    (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → IsPairTieFree m yCut u.pseudojets)
+    (huniq : ∀ u, ReflTransGen (ClusterStep m R yCut) s u →
+      IsMinPairMergeUnique m R yCut u.pseudojets)
     (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal)
     (h' : ClusterHistory m R yCut s l' t') (ht' : t'.IsTerminal) : l = l' := by
   induction h generalizing l' t' with
@@ -124,20 +144,19 @@ theorem scales_eq_of_isPairTieFree {l' : List ℝ} {t' : ClusterState V}
       (h'.eq_nil_of_le_pairDist hpair).symm
   | merge a b rest jets hpair hbeam hcut h ih =>
     have hstep := ClusterStep.merge (R := R) a b rest jets hpair hbeam hcut
-    generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = u at h'
-    cases h' with
-    | refl => exact (hstep.not_isTerminal (hs ▸ ht')).elim
-    | beam c r J hbeam' _ =>
-      have hp := congrArg ClusterState.pseudojets hs
-      exact (not_lt_of_ge (hbeam'.le_pairDist_of_beam (hb c) le_rfl hp) hcut).elim
-    | merge c d r J hpair' _ _ h' =>
-      simp only [ClusterState.mk.injEq] at hs
-      obtain ⟨hp, rfl⟩ := hs
-      have heq := le_antisymm (hpair c d r hp.symm) (hpair' a b rest hp)
-      have hsame := (hsep _ .refl).eq_of_pairDist_eq a b c d rest r rfl hp.symm hcut heq
-      have hmerge := R.merge_cons_eq_merge_cons_of_sym2_eq hp hsame
-      rw [← hmerge] at h'
-      rw [heq, ih (fun u hu => hsep u (.head hstep hu)) ht h' ht']
+    obtain ⟨tail, rfl, htail⟩ := h'.exists_cons_of_minPair ht' hpair
+      (huniq _ .refl a b rest rfl hcut hpair)
+      (fun c _ => WithTop.coe_lt_coe.1 (hcut.trans_le (hb c))) hcut
+    rw [ih (fun u hu => huniq u (.head hstep hu)) ht htail ht']
+
+/-- Pair tie-freeness in the reachable states of an exclusive clustering suffices for terminal
+histories from the same state to record the same merge scales. -/
+theorem scales_eq_of_isPairTieFree {l' : List ℝ} {t' : ClusterState V}
+    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
+    (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → IsPairTieFree m yCut u.pseudojets)
+    (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal)
+    (h' : ClusterHistory m R yCut s l' t') (ht' : t'.IsTerminal) : l = l' :=
+  h.scales_eq_of_isMinPairMergeUnique hb (fun u hu => (hsep u hu).isMinPairMergeUnique) ht h' ht'
 
 end ClusterHistory
 

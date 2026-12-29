@@ -10,10 +10,13 @@ public import EpsilonEridani.QFT.Jets.Algorithm.Durham.Basic
 /-!
 # Collinear safety of the Durham merge scales
 
-A separated closest pair contributes the first scale of a complete Durham history. The rest of
-the list is the complete history of the recombined state, provided its reachable pair distances
-are untied. For an exact collinear split at zero distance, this prepends zero to the original
-list and leaves the scale of the merge from `k + 1` to `k` jets, in particular `y₂₃`, unchanged.
+An exact collinear split prepends zero to the complete scale list if every zero-distance pair
+in the split event recombines to the original event. The comparison uses
+`Frame.durhamMergeScales_eq_of_clusterHistory`: at arbitrarily large cuts, every state reachable
+from the unsplit event at that cut must have the same recombined state for all minimizing pairs
+below the cut. The zero prefix preserves the merge scale for each target jet count, including
+`y₂₃`. The low-multiplicity result `Frame.durhamMergeScale_smul_cons_one_sub_smul_cons` also
+covers events where the merge to the target jet count exists only after the split.
 -/
 
 public section
@@ -26,80 +29,97 @@ open Filter Relation
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g) (hg : g.IsSymm)
   (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (Q2 : ℝ) (hQ2 : 0 ≤ Q2)
 
-/-- Merging a strictly closest pair removes precisely the first scale from the complete Durham
-history, if there are arbitrarily large cuts with no reachable pair ties from the recombined
-state. -/
-theorem durhamMergeScales_cons_cons_of_pairDist_lt {a b : V} {s : Multiset V}
-    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
-      s(c, d) ≠ s(a, b) → F.durhamDist Q2 a b < F.durhamDist Q2 c d)
-    (hsep : ∃ᶠ cut : ℝ in atTop, ∀ u,
-      ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut))
-        (.init ((a + b) ::ₘ s)) u →
-      IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 cut) (↑cut) u.pseudojets) :
-    F.durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s) =
-      F.durhamDist Q2 a b :: F.durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s) := by
-  have hsplit := F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)
-  have hmerged := F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s)
-  obtain ⟨cut, hsep', hcut, ⟨t, h, ht, _⟩, u, hu, hut, _⟩ :=
-    (hsep.and_eventually ((eventually_gt_atTop (F.durhamDist Q2 a b)).and
-      (hsplit.and hmerged))).exists
-  rw [ClusterState.init_def] at h
-  obtain ⟨tail, hscales, htail⟩ := h.exists_cons_of_pairDist_lt ht
-    (by simpa only [durhamMeasure_pairDist] using hpair)
-    (fun _ _ => by simpa only [durhamMeasure_pairDist, durhamMeasure_beamDist] using hcut)
-    (by simpa only [durhamMeasure_pairDist, WithTop.coe_lt_coe] using hcut)
-  rw [eScheme_merge, ← ClusterState.init_def] at htail
-  rw [hscales, htail.scales_eq_of_isPairTieFree (by simp) hsep' ht hu hut, durhamMeasure_pairDist]
+/-- An exact collinear splitting in an event with at most `k` particles leaves the Durham
+merge scale for positive `k` unchanged if the split momentum has zero energy or nonzero
+spatial norm. -/
+theorem durhamMergeScale_smul_cons_one_sub_smul_cons {r : Multiset V} {k : ℕ}
+    (hk : 0 < k) (h : r.card ≤ k - 1) {p : V}
+    (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
+    F.durhamMergeScale hg hs Q2 hQ2 k (z • p ::ₘ (1 - z) • p ::ₘ r) =
+      F.durhamMergeScale hg hs Q2 hQ2 k (p ::ₘ r) := by
+  have hcons : (p ::ₘ r).card ≤ k := by simp; omega
+  rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hcons]
+  by_cases hcard : r.card = k - 1
+  · have hsplit : (z • p ::ₘ (1 - z) • p ::ₘ r).card = k + 1 := by
+      simp only [Multiset.card_cons]
+      omega
+    exact le_antisymm ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hsplit).2
+      ⟨_, _, r, rfl, (F.durhamDist_smul_one_sub_smul Q2 hp hz).symm⟩)
+      (F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
+  · have hsplit : (z • p ::ₘ (1 - z) • p ::ₘ r).card ≤ k := by
+      simp only [Multiset.card_cons]
+      omega
+    exact F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hsplit
 
-/-- An exact collinear split prepends a zero to the Durham merge scales if the fragments are
-the only unordered pair at zero distance and there are arbitrarily large cuts with no reachable
-pair ties in the unsplit event. The split momentum must have nonzero spatial norm or zero
-energy. -/
+/-- An exact collinear splitting in an event with at most two particles leaves the Durham
+three-to-two scale unchanged if the split momentum has zero energy or nonzero spatial norm. -/
+theorem durhamY23_smul_cons_one_sub_smul_cons {r : Multiset V} (h : r.card ≤ 1) {p : V}
+    (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
+    F.durhamY23 hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ r) =
+      F.durhamY23 hg hs Q2 hQ2 (p ::ₘ r) :=
+  F.durhamMergeScale_smul_cons_one_sub_smul_cons hg hs Q2 hQ2 (by decide) h hp hz
+
+/-- An exact collinear split of a parent with zero energy or nonzero spatial norm prepends
+zero to the Durham merge scales if every zero-distance pair in the split event recombines to the
+original event. At arbitrarily large cuts, all minimizing pairs below the cut must give the
+same recombined state in every state reachable from the original event at that cut. -/
 theorem durhamMergeScales_smul_cons_one_sub_smul_cons {p : V} {s : Multiset V}
     (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1)
-    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • p ::ₘ (1 - z) • p ::ₘ s →
-      s(c, d) ≠ s(z • p, (1 - z) • p) → 0 < F.durhamDist Q2 c d)
-    (hsep : ∃ᶠ cut : ℝ in atTop, ∀ u,
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • p ::ₘ (1 - z) • p ::ₘ s →
+      F.durhamDist Q2 c d = 0 → (c + d) ::ₘ r = p ::ₘ s)
+    (huniq : ∃ᶠ cut : ℝ in atTop, ∀ u,
       ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut))
         (.init (p ::ₘ s)) u →
-      IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 cut) (↑cut) u.pseudojets) :
+      IsMinPairMergeUnique (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut) u.pseudojets) :
     F.durhamMergeScales hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ s) =
       0 :: F.durhamMergeScales hg hs Q2 hQ2 (p ::ₘ s) := by
   have hzero := F.durhamDist_smul_one_sub_smul Q2 hp hz
   simpa only [hzero, smul_add_one_sub_smul] using
-    F.durhamMergeScales_cons_cons_of_pairDist_lt hg hs Q2 hQ2
+    F.durhamMergeScales_cons_cons_of_minPair hg hs Q2 hQ2
       (a := z • p) (b := (1 - z) • p) (s := s)
-      (by simpa only [hzero] using hpair) (by simpa only [smul_add_one_sub_smul] using hsep)
+      (fun c d _ _ => by rw [hzero]; exact F.durhamDist_nonneg hg hs hQ2 c d)
+      (by simpa only [hzero, smul_add_one_sub_smul] using hmerge)
+      (by simpa only [smul_add_one_sub_smul] using huniq)
 
-/-- The Durham scale for `k` jets is invariant under a collinear split whose fragments merge
-first at zero distance, if there are arbitrarily large cuts with no reachable pair ties in the
-unsplit event. Taking `k = 2` gives collinear invariance of `durhamY23`. -/
-theorem durhamMergeScale_smul_cons_one_sub_smul_cons_of_separated {p : V} {s : Multiset V}
+/-- The Durham merge scale for `k` jets is invariant under a collinear split of a parent
+with zero energy or nonzero spatial norm when every zero-distance pair recombines to the original
+event. At arbitrarily large cuts, all minimizing pairs below the cut must give the same
+recombined state in every state reachable from the original event at that cut. -/
+theorem durhamMergeScale_smul_cons_one_sub_smul_cons_of_frequently_isMinPairMergeUnique
+    {p : V} {s : Multiset V}
     (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1)
-    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • p ::ₘ (1 - z) • p ::ₘ s →
-      s(c, d) ≠ s(z • p, (1 - z) • p) → 0 < F.durhamDist Q2 c d)
-    (hsep : ∃ᶠ cut : ℝ in atTop, ∀ u,
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • p ::ₘ (1 - z) • p ::ₘ s →
+      F.durhamDist Q2 c d = 0 → (c + d) ::ₘ r = p ::ₘ s)
+    (huniq : ∃ᶠ cut : ℝ in atTop, ∀ u,
       ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut))
         (.init (p ::ₘ s)) u →
-      IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 cut) (↑cut) u.pseudojets) (k : ℕ) :
+      IsMinPairMergeUnique (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut) u.pseudojets)
+    (k : ℕ) :
     F.durhamMergeScale hg hs Q2 hQ2 k (z • p ::ₘ (1 - z) • p ::ₘ s) =
       F.durhamMergeScale hg hs Q2 hQ2 k (p ::ₘ s) := by
   rcases k.eq_zero_or_pos with rfl | hk
   · simp
-  by_cases hcard : (z • p ::ₘ (1 - z) • p ::ₘ s).card ≤ k
-  · have hsmall : (p ::ₘ s).card ≤ k := by
-      simp only [Multiset.card_cons] at hcard ⊢
-      omega
-    rw [F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hcard,
-      F.durhamMergeScale_eq_zero_of_card_le hg hs Q2 hQ2 hsmall]
-  rw [durhamMergeScale_def, durhamMergeScale_def,
-    F.durhamMergeScales_smul_cons_one_sub_smul_cons hg hs Q2 hQ2 hp hz hpair hsep]
-  simp only [Multiset.card_cons] at hcard ⊢
-  rw [ite_eq_left ⟨hk, by omega⟩]
-  by_cases h : k < s.card + 1
-  · have hindex : s.card + 1 + 1 - (k + 1) = (s.card + 1 - (k + 1)) + 1 := by omega
-    rw [ite_eq_left ⟨hk, h⟩, hindex, List.getElem?_cons_succ]
-  · have hindex : s.card + 1 + 1 - (k + 1) = 0 := by omega
-    simp [h, hindex]
+  by_cases hcard : s.card ≤ k - 1
+  · exact F.durhamMergeScale_smul_cons_one_sub_smul_cons hg hs Q2 hQ2 hk hcard hp hz
+  exact F.durhamMergeScale_eq_of_mergeScales_eq_zero_cons hg hs Q2 hQ2 (by simp)
+    (F.durhamMergeScales_smul_cons_one_sub_smul_cons hg hs Q2 hQ2 hp hz hmerge huniq) k
+
+/-- An exact collinear split preserves the Durham three-to-two scale if the parent has zero
+energy or nonzero spatial norm and every zero-distance pair recombines to the original event.
+At arbitrarily large cuts, all minimizing pairs below the cut must give the same recombined
+state in every state reachable from the original event at that cut. -/
+theorem durhamY23_smul_cons_one_sub_smul_cons_of_frequently_isMinPairMergeUnique
+    {p : V} {s : Multiset V}
+    (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1)
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = z • p ::ₘ (1 - z) • p ::ₘ s →
+      F.durhamDist Q2 c d = 0 → (c + d) ::ₘ r = p ::ₘ s)
+    (huniq : ∃ᶠ cut : ℝ in atTop, ∀ u,
+      ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut))
+        (.init (p ::ₘ s)) u →
+      IsMinPairMergeUnique (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut) u.pseudojets) :
+    F.durhamY23 hg hs Q2 hQ2 (z • p ::ₘ (1 - z) • p ::ₘ s) =
+      F.durhamY23 hg hs Q2 hQ2 (p ::ₘ s) :=
+  F.durhamMergeScale_smul_cons_one_sub_smul_cons_of_frequently_isMinPairMergeUnique
+    hg hs Q2 hQ2 hp hz hmerge huniq 2
 
 end EpsilonEridani.QFT.Jets.Frame

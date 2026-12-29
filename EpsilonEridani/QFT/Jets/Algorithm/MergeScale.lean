@@ -144,8 +144,38 @@ namespace ClusterHistory
 
 variable {s t : ClusterState V} {l : List ℝ}
 
-/-- If the strictly closest pair is below the cut and all beam distances, a terminal history
-records its distance first and continues from its recombination. -/
+/-- The first-step classification in `clusterStep_cons_cons_iff_of_minPair` (which specializes
+to `clusterStep_cons_cons_iff_of_pairDist_lt` for a strictly closest pair) also determines the
+first recorded scale of a terminal history. The rest of the history starts at the recombination. -/
+theorem exists_cons_of_minPair {a b : V} {rest jets : Multiset V}
+    (h : ClusterHistory m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ l t) (ht : t.IsTerminal)
+    (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
+      m.pairDist a b ≤ m.pairDist c d)
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
+      m.pairDist c d = m.pairDist a b → R.merge c d ::ₘ r = R.merge a b ::ₘ rest)
+    (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
+    (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
+    ∃ tail, l = m.pairDist a b :: tail ∧
+      ClusterHistory m R yCut ⟨R.merge a b ::ₘ rest, jets⟩ tail t := by
+  have hstep {u : ClusterState V} : ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ u →
+      u = ⟨R.merge a b ::ₘ rest, jets⟩ :=
+    (clusterStep_cons_cons_iff_of_minPair hmin hmerge hbeam hcut).1
+  generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h
+  cases h with
+  | refl => simp [← hs] at ht
+  | beam c r J hbeam' _ =>
+    have hjets : jets = J := congrArg ClusterState.jets hs
+    have hnext : (c ::ₘ J).card = jets.card :=
+      congrArg (fun u : ClusterState V => u.jets.card) (hstep (hs.symm ▸ hbeam'))
+    simp [← hjets] at hnext
+  | merge c d r J hmin' hbeam' hcut' htail =>
+    have hp := congrArg ClusterState.pseudojets hs
+    have hd := le_antisymm (hmin' a b rest hp) (hmin c d r hp.symm)
+    have hfirst := ClusterStep.merge (R := R) c d r J hmin' hbeam' hcut'
+    exact ⟨_, by rw [hd], hstep (hs.symm ▸ hfirst) ▸ htail⟩
+
+/-- The strict closest-pair case of `exists_cons_of_minPair`: the forced first step identified
+by `clusterStep_cons_cons_iff_of_pairDist_lt` also fixes the first entry of the scale list. -/
 theorem exists_cons_of_pairDist_lt {a b : V} {rest jets : Multiset V}
     (h : ClusterHistory m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ l t) (ht : t.IsTerminal)
     (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
@@ -153,27 +183,10 @@ theorem exists_cons_of_pairDist_lt {a b : V} {rest jets : Multiset V}
     (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
     (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
     ∃ tail, l = m.pairDist a b :: tail ∧
-      ClusterHistory m R yCut ⟨R.merge a b ::ₘ rest, jets⟩ tail t := by
-  generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h
-  cases h with
-  | refl =>
-    simp [← hs] at ht
-  | beam c r J hstep _ =>
-    have hp : a ::ₘ b ::ₘ rest = c ::ₘ r := congrArg ClusterState.pseudojets hs
-    have hc : c ∈ a ::ₘ b ::ₘ rest := hp.symm ▸ Multiset.mem_cons_self c r
-    have hb := hstep.le_pairDist_of_beam (y := min (m.beamDist c : WithTop ℝ) yCut)
-      (min_le_left _ _) (min_le_right _ _) hp
-    exact ((lt_min (WithTop.coe_lt_coe.2 (hbeam c hc)) hcut).not_ge hb).elim
-  | merge c d r J hmin _ _ htail =>
-    obtain ⟨hp, rfl⟩ := ClusterState.mk.inj hs
-    have hsame : s(c, d) = s(a, b) :=
-      by_contra fun hne => (hpair c d r hp.symm hne).not_ge (hmin a b rest hp)
-    have hd : m.pairDist c d = m.pairDist a b := by
-      rcases Sym2.eq_iff.1 hsame with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rfl
-      · exact m.pairDist_comm _ _
-    rw [R.merge_cons_eq_merge_cons_of_sym2_eq hp.symm hsame] at htail
-    exact ⟨_, by rw [hd], htail⟩
+      ClusterHistory m R yCut ⟨R.merge a b ::ₘ rest, jets⟩ tail t :=
+  h.exists_cons_of_minPair ht
+    (fun _ _ _ he => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair he).1)
+    (fun _ _ _ he => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair he).2) hbeam hcut
 
 /-- A history is a finite sequence of clustering steps. -/
 theorem reflTransGen (h : ClusterHistory m R yCut s l t) :

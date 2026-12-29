@@ -389,6 +389,49 @@ theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : Recombinati
   · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
     rw [hs, R.merge_comm]
 
+/-- A strictly closest unordered pair is minimal, and any pair with the same distance produces
+the same recombined pseudojets. -/
+theorem RecombinationScheme.le_pairDist_and_merge_eq_of_pairDist_lt (R : RecombinationScheme V)
+    {a b c d : V} {rest r : Multiset V}
+    (hpair : ∀ (e f : V) (r' : Multiset V), e ::ₘ f ::ₘ r' = a ::ₘ b ::ₘ rest →
+      s(e, f) ≠ s(a, b) → m.pairDist a b < m.pairDist e f)
+    (h : c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest) :
+    m.pairDist a b ≤ m.pairDist c d ∧
+      (m.pairDist c d = m.pairDist a b → R.merge c d ::ₘ r = R.merge a b ::ₘ rest) := by
+  by_cases hsame : s(c, d) = s(a, b)
+  · refine ⟨?_, fun _ => R.merge_cons_eq_merge_cons_of_sym2_eq h hsame⟩
+    rcases Sym2.eq_iff.1 hsame with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact le_rfl
+    · exact (m.pairDist_comm _ _).le
+  · have hlt := hpair c d r h hsame
+    exact ⟨hlt.le, fun heq => (hlt.ne heq.symm).elim⟩
+
+/-- If the designated pair is minimal, every pair tied with it gives the same recombined
+pseudojets, and the distance is below every beam distance and the cut, the only possible first
+step goes to that recombined state. -/
+theorem clusterStep_cons_cons_iff_of_minPair {a b : V} {rest jets : Multiset V}
+    (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
+      m.pairDist a b ≤ m.pairDist c d)
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
+      m.pairDist c d = m.pairDist a b → R.merge c d ::ₘ r = R.merge a b ::ₘ rest)
+    (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
+    (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
+    ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ t ↔ t = ⟨R.merge a b ::ₘ rest, jets⟩ := by
+  refine ⟨fun h => ?_, ?_⟩
+  swap
+  · rintro rfl
+    exact .merge a b rest jets hmin (fun c hc => (hbeam c hc).le) hcut
+  generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h
+  cases h with
+  | merge c d r J hp _ _ =>
+    obtain ⟨hpseudo, rfl⟩ := ClusterState.mk.inj hs
+    rw [hmerge c d r hpseudo.symm (le_antisymm (hp a b rest hpseudo) (hmin c d r hpseudo.symm))]
+  | beam c r J _ hp =>
+    have hpseudo : a ::ₘ b ::ₘ rest = c ::ₘ r := congrArg ClusterState.pseudojets hs
+    rcases hp a b rest hpseudo with h | h
+    · exact ((hbeam c (hpseudo.symm ▸ Multiset.mem_cons_self c r)).not_ge h).elim
+    · exact (hcut.not_ge h).elim
+
 /-- The local confluence of the clustering when no pair distance below the cut is tied: two steps
 from a state whose pair distances below the cut are not tied either agree or are joined by one
 further step each. -/
