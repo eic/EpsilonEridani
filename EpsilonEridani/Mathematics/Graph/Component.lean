@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import EpsilonEridani.Mathematics.Graph.Union
+import Mathlib.Data.Set.Finite.Range
 
 /-!
 # Equivalences from connected components of a multigraph
@@ -89,6 +90,27 @@ theorem equivOfSurjective_connectedComponentOf (f : V(G) → δ)
   exact lift_connectedComponentOf f (fun x y => (hf x y).mpr) hx
 
 end Graph.ConnectedComponent
+
+namespace EpsilonEridani.Graph
+
+open scoped _root_.Graph
+
+variable {α β : Type*} {K : Graph α β}
+
+/-- A connected multigraph with finitely many edges has finitely many vertices. -/
+theorem Connected.finite_vertices [Finite E(K)] (hc : K.Connected) :
+    Finite V(K) := by
+  have hEdge : K.toSimpleGraph.edgeSet.Finite := (Set.finite_range K.edgeEnds).subset <| by
+    intro s hs
+    induction s using Sym2.ind with
+    | mk x y =>
+      rw [SimpleGraph.mem_edgeSet, K.toSimpleGraph_adj] at hs
+      obtain ⟨e, he⟩ := hs.2
+      exact ⟨⟨e, he.edge_mem⟩, (K.edgeEnds_eq_iff_isLink _ x y).mpr he⟩
+  have hConnected := _root_.Graph.connected_iff_toSimpleGraph_connected.mp hc
+  exact hConnected.preconnected.finite_edgeSet_iff_finite.mp hEdge
+
+end EpsilonEridani.Graph
 
 namespace Graph
 

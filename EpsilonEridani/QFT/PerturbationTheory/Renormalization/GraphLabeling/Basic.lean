@@ -142,6 +142,38 @@ theorem mem_fieldsOn [Fintype E(G)] [Fintype L]
   classical
   simp [fieldsOn_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
 
+section BoundaryFields
+
+variable (attach : L → V(G))
+
+/-- The fields of `G` at vertices in `V(K)`, counted with their multiplicities.
+Each external leg attached there contributes its field, and each internal line outside `E(K)`
+contributes the field at each of its ends there. -/
+noncomputable def boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) : Multiset F :=
+  g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)}
+
+/-- The boundary fields select vertices in `V(K)` and exclude internal lines in `E(K)`. -/
+theorem boundaryFields_def [Fintype E(G)] [Fintype L] (K : Graph α β) :
+    g.boundaryFields attach K = g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)} := (rfl)
+
+/-- A boundary field labels an end of an internal line outside `E(K)` at a vertex in `V(K)`,
+or an external leg attached to a vertex in `V(K)`. -/
+@[simp]
+theorem mem_boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) {f : F} :
+    f ∈ g.boundaryFields attach K ↔
+      (∃ e : E(G), (e : β) ∉ E(K) ∧ ∃ v : V(G), (v : α) ∈ V(K) ∧ (v, f) ∈ g.endFields e) ∨
+      (∃ l, (attach l : α) ∈ V(K) ∧ g.legField l = f) := by
+  simp only [boundaryFields_def, mem_fieldsOn, Set.mem_ofPred_eq]
+
+/-- The boundary fields of the whole graph are its external fields. -/
+@[simp]
+theorem boundaryFields_self [Fintype E(G)] [Fintype L] :
+    g.boundaryFields attach G = g.externalFields := by
+  classical
+  simp [boundaryFields_def, fieldsOn_def, externalFields_def, Subtype.coe_prop]
+
+end BoundaryFields
+
 variable [DecidableEq V(G)]
 
 /-- The incident field multiset at a vertex. The two ends of a self-loop contribute two
