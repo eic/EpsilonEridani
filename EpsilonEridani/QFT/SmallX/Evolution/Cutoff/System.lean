@@ -46,6 +46,9 @@ Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4.
 
 ## Main results
 
+- `SmallX.integrable_cutoffDipoleKernel_mul_bfklBracket` and
+  `SmallX.integrable_cutoffDipoleKernel_mul_toAmplitude_mul`: the integrands of both operators are
+  integrable for every element of the dipole space.
 - `SmallX.norm_cutoffSmallXSystem_bfklKernel_le` and
   `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`: the explicit bounds on the BFKL operator and on
   the dipole pairing.
@@ -115,14 +118,18 @@ private theorem norm_pair_le (N M : dipoleSpace) (x y z : EuclideanSpace ℝ (Fi
   rw [norm_mul]
   gcongr <;> exact norm_toAmplitude_apply_le _ _ _
 
-private theorem integrable_cutoffDipoleKernel_mul_bracket (hε : 0 < ε) (N : dipoleSpace)
+/-- With a positive cut-off, the integrand of the BFKL operator is integrable over the emission
+point for every element of the dipole space. -/
+theorem integrable_cutoffDipoleKernel_mul_bfklBracket (hε : 0 < ε) (N : dipoleSpace)
     (x y : EuclideanSpace ℝ (Fin 2)) :
     Integrable fun z ↦ cutoffDipoleKernel ε x y z * bfklBracket (toAmplitude N) x y z :=
   (integrable_cutoffDipoleKernel hε x y).mul_bdd
     ((uniformContinuous_bracket N).continuous.comp
       (Continuous.prodMk_right (x, y))).aestronglyMeasurable (ae_of_all _ (norm_bracket_le N x y))
 
-private theorem integrable_cutoffDipoleKernel_mul_pair (hε : 0 < ε) (N M : dipoleSpace)
+/-- With a positive cut-off, the integrand of the dipole pairing is integrable over the emission
+point for all elements of the dipole space. -/
+theorem integrable_cutoffDipoleKernel_mul_toAmplitude_mul (hε : 0 < ε) (N M : dipoleSpace)
     (x y : EuclideanSpace ℝ (Fin 2)) :
     Integrable fun z ↦ cutoffDipoleKernel ε x y z * (toAmplitude N x z * toAmplitude M z y) :=
   (integrable_cutoffDipoleKernel hε x y).mul_bdd
@@ -191,8 +198,8 @@ def cutoffSmallXSystem (αbar : ℝ) (hε : 0 < ε) : SmallXSystem dipoleSpace w
       map_add' := fun N M ↦ by
         ext x y
         simp only [map_add, Pi.add_apply, toAmplitude_cutoffAverage, bfklBracket_add, mul_add,
-          integral_add (integrable_cutoffDipoleKernel_mul_bracket hε N x y)
-            (integrable_cutoffDipoleKernel_mul_bracket hε M x y)]
+          integral_add (integrable_cutoffDipoleKernel_mul_bfklBracket hε N x y)
+            (integrable_cutoffDipoleKernel_mul_bfklBracket hε M x y)]
       map_smul' := fun c N ↦ by
         ext x y
         simp only [map_smul, Pi.smul_apply, smul_eq_mul, toAmplitude_cutoffAverage,
@@ -207,8 +214,8 @@ def cutoffSmallXSystem (αbar : ℝ) (hε : 0 < ε) : SmallXSystem dipoleSpace w
       (fun N N' M ↦ by
         ext x y
         simp only [map_add, Pi.add_apply, toAmplitude_cutoffAverage, add_mul, mul_add,
-          integral_add (integrable_cutoffDipoleKernel_mul_pair hε N M x y)
-            (integrable_cutoffDipoleKernel_mul_pair hε N' M x y)])
+          integral_add (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N M x y)
+            (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N' M x y)])
       (fun c N M ↦ by
         ext x y
         simp only [map_smul, Pi.smul_apply, smul_eq_mul, toAmplitude_cutoffAverage, mul_assoc,
@@ -216,8 +223,8 @@ def cutoffSmallXSystem (αbar : ℝ) (hε : 0 < ε) : SmallXSystem dipoleSpace w
       (fun N M M' ↦ by
         ext x y
         simp only [map_add, Pi.add_apply, toAmplitude_cutoffAverage, mul_add,
-          integral_add (integrable_cutoffDipoleKernel_mul_pair hε N M x y)
-            (integrable_cutoffDipoleKernel_mul_pair hε N M' x y)])
+          integral_add (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N M x y)
+            (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N M' x y)])
       (fun c N M ↦ by
         ext x y
         simp only [map_smul, Pi.smul_apply, smul_eq_mul, toAmplitude_cutoffAverage,
@@ -297,8 +304,8 @@ theorem toAmplitude_bkRhs_cutoffSmallXSystem (αbar : ℝ) (hε : 0 < ε) (N : d
   ext x y
   simp only [bkRhs, map_sub, Pi.sub_apply, toAmplitude_cutoffSmallXSystem_bfklKernel,
     toAmplitude_cutoffSmallXSystem_dipolePairing, mul_sub,
-    integral_sub (integrable_cutoffDipoleKernel_mul_bracket hε N x y)
-      (integrable_cutoffDipoleKernel_mul_pair hε N N x y)]
+    integral_sub (integrable_cutoffDipoleKernel_mul_bfklBracket hε N x y)
+      (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N N x y)]
 
 /-- The values of the cut-off Balitsky-Kovchegov right-hand side, as a bounded continuous
 function. -/

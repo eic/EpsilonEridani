@@ -5,7 +5,6 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.Complex.Isometry
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
@@ -34,6 +33,8 @@ dipole.
 
 - `SmallX.norm_sub_emissionPoint` and `SmallX.norm_emissionPoint_sub`: the sizes of the daughter
   dipoles.
+- `SmallX.bijective_emissionPoint`: every position has exactly one coordinate relative to a
+  non-degenerate dipole.
 - `SmallX.uniformContinuous_emissionPoint`: at a fixed coordinate, the emission point is uniformly
   continuous in the endpoints of the dipole.
 - `SmallX.map_emissionPoint_volume`: the area element in the relative coordinate of a
@@ -84,6 +85,13 @@ theorem emissionPoint_one (x y : EuclideanSpace ℝ (Fin 2)) : emissionPoint x y
 theorem emissionPoint_self (x : EuclideanSpace ℝ (Fin 2)) (u : ℂ) : emissionPoint x x u = x := by
   simp [emissionPoint]
 
+/-- Exchange of the quark and the antiquark takes the relative coordinate `u` to `1 - u`. -/
+theorem emissionPoint_one_sub (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) :
+    emissionPoint x y (1 - u) = emissionPoint y x u := by
+  apply planeEquiv.injective
+  simp only [emissionPoint, map_add, map_sub, LinearIsometryEquiv.apply_symm_apply]
+  ring
+
 /-- The daughter dipole at the quark has size `‖x - y‖ ‖u‖`. -/
 @[simp]
 theorem norm_sub_emissionPoint (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) :
@@ -117,13 +125,18 @@ theorem continuous_emissionPoint (x y : EuclideanSpace ℝ (Fin 2)) :
   unfold emissionPoint
   fun_prop
 
-/-- For a non-degenerate dipole, the relative coordinate is a homeomorphic coordinate on the plane,
-so the emission point is a measurable embedding. -/
-theorem measurableEmbedding_emissionPoint (hxy : x ≠ y) :
-    MeasurableEmbedding (emissionPoint x y) := by
+/-- For a non-degenerate dipole, every position in the transverse plane has exactly one relative
+coordinate. -/
+theorem bijective_emissionPoint (hxy : x ≠ y) : Function.Bijective (emissionPoint x y) := by
   have h0 : planeEquiv (y - x) ≠ 0 := by simpa [sub_eq_zero] using hxy.symm
-  exact ((Homeomorph.mulRight₀ _ h0).trans <| planeEquiv.symm.toHomeomorph.trans <|
-    Homeomorph.addLeft x).measurableEmbedding
+  exact (AddGroup.addLeft_bijective x).comp <|
+    planeEquiv.symm.bijective.comp (mulRight_bijective₀ _ h0)
+
+/-- For a non-degenerate dipole, the emission point is a measurable embedding of the relative
+coordinate. -/
+theorem measurableEmbedding_emissionPoint (hxy : x ≠ y) :
+    MeasurableEmbedding (emissionPoint x y) :=
+  (continuous_emissionPoint x y).measurableEmbedding (bijective_emissionPoint hxy).injective
 
 /-- In the relative coordinate of a non-degenerate dipole, the area element is measured in units of
 the squared dipole size. -/

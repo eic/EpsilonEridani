@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.SmallX.Evolution.DipoleKernel
 public import EpsilonEridani.QFT.SmallX.Evolution.EmissionPoint
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.DominatedConvergenceExtensions
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
@@ -48,7 +47,8 @@ and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 
 ## Main definitions
 
 - `SmallX.cutoffDipoleKernel`: the dipole kernel with a relative cut-off on the daughter dipoles.
-- `SmallX.emissionProfile`: the cut-off kernel of the unit dipole in that coordinate.
+- `SmallX.emissionProfile`: the cut-off kernel of the unit dipole, as a function of the relative
+  complex coordinate of `SmallX.emissionPoint`.
 - `SmallX.cutoffEmissionRate`: the total emission rate.
 
 ## Main results
@@ -175,6 +175,12 @@ theorem emissionProfile_of_lt_right {u : ℂ} (h : ‖u - 1‖ < ε) : emissionP
 theorem emissionProfile_nonneg (ε : ℝ) (u : ℂ) : 0 ≤ emissionProfile ε u :=
   indicator_nonneg (fun _ _ ↦ by positivity) _
 
+/-- The emission profile is symmetric under exchange of the quark and the antiquark. -/
+@[simp]
+theorem emissionProfile_one_sub (ε : ℝ) (u : ℂ) :
+    emissionProfile ε (1 - u) = emissionProfile ε u := by
+  simp [emissionProfile_def, indicator_apply, norm_sub_rev 1 u, and_comm, mul_comm]
+
 /-- The emission profile is measurable. -/
 @[fun_prop]
 theorem measurable_emissionProfile (ε : ℝ) : Measurable (emissionProfile ε) :=
@@ -214,111 +220,110 @@ theorem integral_cutoffDipoleKernel_mul (ε : ℝ) {g : EuclideanSpace ℝ (Fin 
 
 /-! ### The total emission rate -/
 
-/-- Radial majorant of the emission profile on the half-plane nearer to one endpoint. -/
-private def radialBound (ε r : ℝ) : ℝ :=
-  (Icc ε (1 / 2)).indicator (fun r ↦ 4 * (r ^ 2)⁻¹) r +
-    (Ioi (1 / 2)).indicator (fun r ↦ (r ^ 4)⁻¹) r
+/-- Majorant of the emission profile on the half-plane nearer to the quark. -/
+private def quarkMajorant (ε : ℝ) (u : ℂ) : ℝ :=
+  (ball 0 (1 / 2) \ closedBall 0 ε).indicator (fun v ↦ 4 * ‖v‖ ^ (-2 : ℝ)) u +
+    (closedBall 0 (1 / 2))ᶜ.indicator (fun v ↦ ‖v‖ ^ (-4 : ℝ)) u
 
-private theorem radialBound_nonneg (ε r : ℝ) : 0 ≤ radialBound ε r :=
+private theorem quarkMajorant_nonneg (ε : ℝ) (u : ℂ) : 0 ≤ quarkMajorant ε u :=
   add_nonneg (indicator_nonneg (fun _ _ ↦ by positivity) _)
     (indicator_nonneg (fun _ _ ↦ by positivity) _)
 
-private theorem le_radialBound {ε r s : ℝ} (hε : 0 < ε) (hr : ε ≤ r) (hrs : r ≤ s)
-    (h1 : 1 ≤ r + s) : (r ^ 2 * s ^ 2)⁻¹ ≤ radialBound ε r := by
-  have hr0 : 0 < r := hε.trans_le hr
-  rcases le_or_gt r (1 / 2) with h | h
-  · rw [radialBound, indicator_of_mem (mem_Icc.2 ⟨hr, h⟩),
-      indicator_of_notMem (notMem_Ioi.2 h), add_zero,
-      ← inv_inv (4 : ℝ), ← mul_inv, mul_comm (4 : ℝ)⁻¹]
+private theorem le_quarkMajorant {u : ℂ} {s : ℝ} (hε : 0 < ε) (hu : ε < ‖u‖) (hu' : ‖u‖ ≠ 1 / 2)
+    (hs : ‖u‖ ≤ s) (h1 : 1 ≤ ‖u‖ + s) : (‖u‖ ^ 2 * s ^ 2)⁻¹ ≤ quarkMajorant ε u := by
+  have hu0 : 0 < ‖u‖ := hε.trans hu
+  have h2 : ‖u‖ ^ (-2 : ℝ) = (‖u‖ ^ 2)⁻¹ := by rw [Real.rpow_neg hu0.le, Real.rpow_ofNat]
+  have h4 : ‖u‖ ^ (-4 : ℝ) = (‖u‖ ^ 4)⁻¹ := by rw [Real.rpow_neg hu0.le, Real.rpow_ofNat]
+  rcases hu'.lt_or_gt with h | h
+  · rw [quarkMajorant, indicator_of_mem (by simpa using ⟨by linarith, hu⟩),
+      indicator_of_notMem (by simpa using by linarith), add_zero, h2, ← inv_inv (4 : ℝ), ← mul_inv,
+      mul_comm (4 : ℝ)⁻¹]
     gcongr
     nlinarith
-  · rw [radialBound, indicator_of_notMem (fun h' : r ∈ Icc _ _ ↦ h.not_ge h'.2),
-      indicator_of_mem (mem_Ioi.2 h), zero_add]
+  · rw [quarkMajorant, indicator_of_notMem (by simpa using fun h' ↦ absurd h' (by linarith)),
+      indicator_of_mem (by simpa using by linarith), zero_add, h4]
     gcongr
-    nlinarith [pow_le_pow_left₀ hr0.le hrs 2, sq_nonneg r]
+    nlinarith [pow_le_pow_left₀ hu0.le hs 2, sq_nonneg ‖u‖]
 
-private theorem emissionProfile_le (hε : 0 < ε) (u : ℂ) :
-    emissionProfile ε u ≤ radialBound ε ‖u‖ + radialBound ε ‖u - 1‖ := by
+/-- The circles on which the majorant fails have measure zero. -/
+private theorem ae_norm_sub_ne (c : ℂ) (r : ℝ) : ∀ᵐ u : ℂ, ‖u - c‖ ≠ r := by
+  simpa [ae_iff, sphere, dist_eq_norm] using Measure.addHaar_sphere volume c r
+
+private theorem emissionProfile_le (hε : 0 < ε) :
+    ∀ᵐ u, emissionProfile ε u ≤ quarkMajorant ε u + quarkMajorant ε (u - 1) := by
+  filter_upwards [ae_norm_sub_ne 0 ε, ae_norm_sub_ne 1 ε, ae_norm_sub_ne 0 (1 / 2),
+    ae_norm_sub_ne 1 (1 / 2)] with u h₀ h₁ h₀' h₁'
+  rw [sub_zero] at h₀ h₀'
   refine indicator_apply_le' (fun hu ↦ ?_) fun _ ↦
-    add_nonneg (radialBound_nonneg _ _) (radialBound_nonneg _ _)
-  have h1 : 1 ≤ ‖u‖ + ‖u - 1‖ := by simpa using norm_sub_le u (u - 1)
-  rcases le_total ‖u‖ ‖u - 1‖ with h | h
-  · exact (le_radialBound hε hu.1 h h1).trans (le_add_of_nonneg_right (radialBound_nonneg _ _))
+    add_nonneg (quarkMajorant_nonneg _ _) (quarkMajorant_nonneg _ _)
+  have h : 1 ≤ ‖u‖ + ‖u - 1‖ := by simpa using norm_sub_le u (u - 1)
+  rcases le_total ‖u‖ ‖u - 1‖ with h' | h'
+  · exact (le_quarkMajorant hε (hu.1.lt_of_ne' h₀) h₀' h' h).trans
+      (le_add_of_nonneg_right (quarkMajorant_nonneg _ _))
   · rw [mul_comm]
-    exact (le_radialBound hε hu.2 h (by linarith)).trans
-      (le_add_of_nonneg_left (radialBound_nonneg _ _))
+    exact (le_quarkMajorant hε (hu.2.lt_of_ne' h₁) h₁' h' (by linarith)).trans
+      (le_add_of_nonneg_left (quarkMajorant_nonneg _ _))
 
-/-- The radial majorant with the polar Jacobian. -/
-private theorem pow_smul_radialBound {r : ℝ} (hr : r ∈ Ioi (0 : ℝ)) :
-    r ^ (Module.finrank ℝ ℂ - 1) • radialBound ε r =
-      (Icc ε (1 / 2)).indicator (fun r ↦ 4 * r⁻¹) r +
-        (Ioi (1 / 2)).indicator (fun r ↦ r ^ (-3 : ℝ)) r := by
-  have hr : 0 < r := hr
-  have h3 : r ^ (-3 : ℝ) = (r ^ 3)⁻¹ := by rw [Real.rpow_neg hr.le, Real.rpow_ofNat]
-  simp only [Complex.finrank_real_complex, radialBound, indicator_apply, smul_eq_mul, h3]
-  split_ifs <;> field_simp <;> ring
+private theorem integrableOn_annulus (hε : 0 < ε) :
+    IntegrableOn (fun v : ℂ ↦ 4 * ‖v‖ ^ (-2 : ℝ)) (ball 0 (1 / 2) \ closedBall 0 ε) := by
+  simpa [IntegrableOn] using
+    (TauCeti.integrableOn_annulus_norm_sub_rpow (mu := volume) (-2) (0 : ℂ) hε (1 / 2)).const_mul 4
 
-private theorem integrableOn_Icc_inv (hε : 0 < ε) :
-    IntegrableOn (fun r : ℝ ↦ 4 * r⁻¹) (Icc ε (1 / 2)) :=
-  (continuousOn_const.mul <| continuousOn_id.inv₀ fun r (hr : r ∈ Icc _ _) ↦
-    (hε.trans_le hr.1).ne').integrableOn_Icc
+private theorem integrableOn_compl_closedBall :
+    IntegrableOn (fun v : ℂ ↦ ‖v‖ ^ (-4 : ℝ)) (closedBall 0 (1 / 2))ᶜ :=
+  (TauCeti.integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
+    (by rw [Complex.finrank_real_complex]; norm_num)
 
-private theorem integrableOn_Ioi_rpow : IntegrableOn (fun r : ℝ ↦ r ^ (-3 : ℝ)) (Ioi (1 / 2)) :=
-  integrableOn_Ioi_rpow_of_lt (by norm_num) (by norm_num)
+private theorem integrable_quarkMajorant (hε : 0 < ε) : Integrable (quarkMajorant ε) :=
+  ((integrableOn_annulus hε).integrable_indicator
+    (measurableSet_ball.diff measurableSet_closedBall)).add
+    (integrableOn_compl_closedBall.integrable_indicator measurableSet_closedBall.compl)
 
-private theorem integrable_radialBound (hε : 0 < ε) :
-    Integrable fun u : ℂ ↦ radialBound ε ‖u‖ := by
-  rw [integrable_fun_norm_addHaar,
-    integrableOn_congr_fun (fun r hr ↦ pow_smul_radialBound hr) measurableSet_Ioi]
-  exact (((integrableOn_Icc_inv hε).integrable_indicator measurableSet_Icc).add
-    (integrableOn_Ioi_rpow.integrable_indicator measurableSet_Ioi)).integrableOn
-
-private theorem setIntegral_Icc_inv (hε : 0 < ε) :
-    ∫ r in Icc ε (1 / 2), 4 * r⁻¹ = 4 * Real.posLog (2 * ε)⁻¹ := by
-  rcases le_or_gt ε (1 / 2) with h | h
-  · rw [integral_const_mul, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le h,
-      integral_inv_of_pos hε (by norm_num), Real.posLog_eq_log]
-    · congr 2
-      field_simp
-    · rw [abs_of_pos (by positivity), one_le_inv₀ (by positivity)]
-      linarith
-  · rw [Icc_eq_empty (not_le.2 h), setIntegral_empty, Real.posLog_eq_zero_iff _ |>.2, mul_zero]
-    rw [abs_of_pos (by positivity), inv_le_one₀ (by positivity)]
-    linarith
-
-private theorem integral_radialBound (hε : 0 < ε) :
-    ∫ u : ℂ, radialBound ε ‖u‖ = 4 * Real.pi * (1 + 2 * Real.posLog (2 * ε)⁻¹) := by
+private theorem integral_quarkMajorant (hε : 0 < ε) :
+    ∫ u, quarkMajorant ε u = 4 * Real.pi * (1 + 2 * Real.posLog (2 * ε)⁻¹) := by
   have hball : (volume : Measure ℂ).real (ball 0 1) = Real.pi := by
     simp [Measure.real, Complex.volume_ball]
-  have hI : Ioi (0 : ℝ) ∩ Icc ε (1 / 2) = Icc ε (1 / 2) :=
-    inter_eq_right.2 fun _ hr ↦ hε.trans_le hr.1
-  have hJ : Ioi (0 : ℝ) ∩ Ioi (1 / 2) = Ioi (1 / 2) :=
-    inter_eq_right.2 (Ioi_subset_Ioi (by norm_num))
-  rw [integral_fun_norm_addHaar, hball,
-    setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ pow_smul_radialBound hr,
-    integral_add ((integrableOn_Icc_inv hε).integrable_indicator measurableSet_Icc).integrableOn
-      (integrableOn_Ioi_rpow.integrable_indicator measurableSet_Ioi).integrableOn,
-    setIntegral_indicator measurableSet_Icc, setIntegral_indicator measurableSet_Ioi, hI, hJ,
-    setIntegral_Icc_inv hε, integral_Ioi_rpow_of_lt (by norm_num) (by norm_num),
-    Complex.finrank_real_complex]
-  have h2 : (1 / 2 : ℝ) ^ (-3 + 1 : ℝ) = 4 := by
-    rw [show (-3 + 1 : ℝ) = -(2 : ℕ) by norm_num, Real.rpow_neg (by norm_num), Real.rpow_natCast]
+  have hs : MeasurableSet (ball (0 : ℂ) (1 / 2) \ closedBall 0 ε) :=
+    measurableSet_ball.diff measurableSet_closedBall
+  have hann : ∫ v in ball (0 : ℂ) (1 / 2) \ closedBall 0 ε, ‖v‖ ^ (-2 : ℝ) =
+      2 * Real.pi * Real.posLog (2 * ε)⁻¹ := by
+    rcases le_or_gt ε (1 / 2) with h | h
+    · have := TauCeti.integral_annulus_norm_rpow_neg_finrank (E := ℂ) (mu := volume) hε h
+      rw [Complex.finrank_real_complex, hball, Nat.cast_ofNat] at this
+      rw [this, Real.posLog_eq_log]
+      · congr 2
+        field_simp
+      · rw [abs_of_pos (by positivity), one_le_inv₀ (by positivity)]
+        linarith
+    · rw [sdiff_eq_empty.2 (ball_subset_closedBall.trans (closedBall_subset_closedBall h.le)),
+        setIntegral_empty, Real.posLog_eq_zero_iff _ |>.2, mul_zero]
+      rw [abs_of_pos (by positivity), inv_le_one₀ (by positivity)]
+      linarith
+  have hout : ∫ v in (closedBall (0 : ℂ) (1 / 2))ᶜ, ‖v‖ ^ (-4 : ℝ) = 4 * Real.pi := by
+    rw [TauCeti.integral_norm_rpow_compl_closedBall
+      (by rw [Complex.finrank_real_complex]; norm_num) (by norm_num), hball,
+      Complex.finrank_real_complex, show ((2 : ℕ) : ℝ) + -4 = -(2 : ℕ) by norm_num,
+      Real.rpow_neg (by norm_num), Real.rpow_natCast]
     norm_num
-  rw [h2]
-  simp only [nsmul_eq_mul, smul_eq_mul]
-  push_cast
+    ring
+  simp only [quarkMajorant]
+  rw [integral_add ((integrableOn_annulus hε).integrable_indicator hs)
+      (integrableOn_compl_closedBall.integrable_indicator measurableSet_closedBall.compl),
+    integral_indicator hs, integral_indicator measurableSet_closedBall.compl, integral_const_mul,
+    hann, hout]
   ring
 
 /-- With a positive cut-off, the emission profile is integrable. -/
 theorem integrable_emissionProfile (hε : 0 < ε) : Integrable (emissionProfile ε) := by
-  refine ((integrable_radialBound hε).add ((integrable_radialBound hε).comp_sub_right 1)).mono'
-    (by fun_prop) (ae_of_all _ fun u ↦ ?_)
-  rw [Real.norm_of_nonneg (emissionProfile_nonneg ε u)]
-  exact emissionProfile_le hε u
+  refine ((integrable_quarkMajorant hε).add ((integrable_quarkMajorant hε).comp_sub_right 1)).mono'
+    (by fun_prop) ((emissionProfile_le hε).mono fun u hu ↦ ?_)
+  rwa [Real.norm_of_nonneg (emissionProfile_nonneg ε u)]
 
-/-- The **total emission rate** of a dipole with the cut-off `ε`, in units of `αbar / (2 π)`: the
-integral of the cut-off kernel over the emission point, which does not depend on the non-degenerate
-dipole by `SmallX.integral_cutoffDipoleKernel`. -/
+/-- The **total emission rate** of a dipole with the cut-off `ε > 0`, in units of `αbar / (2 π)`:
+the integral of the cut-off kernel over the emission point, which does not depend on the
+non-degenerate dipole by `SmallX.integral_cutoffDipoleKernel`. For `ε ≤ 0` nothing is cut off, the
+emission profile is not integrable, and this is the junk value `0` of the Bochner integral, not the
+divergent rate. -/
 def cutoffEmissionRate (ε : ℝ) : ℝ :=
   ∫ u, emissionProfile ε u
 
@@ -329,7 +334,8 @@ theorem cutoffEmissionRate_nonneg (ε : ℝ) : 0 ≤ cutoffEmissionRate ε :=
   integral_nonneg (emissionProfile_nonneg ε)
 
 /-- **Every non-degenerate dipole has the same total emission rate**: the integral of the cut-off
-kernel over the emission point does not depend on the endpoints. -/
+kernel over the emission point does not depend on the endpoints. The content is in `ε > 0`; for
+`ε ≤ 0` the kernel is not integrable and both sides are `0`. -/
 theorem integral_cutoffDipoleKernel (ε : ℝ) (hxy : x ≠ y) :
     ∫ z, cutoffDipoleKernel ε x y z = cutoffEmissionRate ε := by
   simpa [cutoffEmissionRate_def] using
@@ -339,14 +345,14 @@ theorem integral_cutoffDipoleKernel (ε : ℝ) (hxy : x ≠ y) :
 `8 π (1 + 2 log⁺ (1 / (2 ε)))`. -/
 theorem cutoffEmissionRate_le (hε : 0 < ε) :
     cutoffEmissionRate ε ≤ 8 * Real.pi * (1 + 2 * Real.posLog (2 * ε)⁻¹) := by
-  have hi := integrable_radialBound hε
+  have hi := integrable_quarkMajorant hε
   calc cutoffEmissionRate ε
-      ≤ ∫ u : ℂ, (radialBound ε ‖u‖ + radialBound ε ‖u - 1‖) :=
-        integral_mono (integrable_emissionProfile hε) (hi.add (hi.comp_sub_right 1))
+      ≤ ∫ u, (quarkMajorant ε u + quarkMajorant ε (u - 1)) :=
+        integral_mono_ae (integrable_emissionProfile hε) (hi.add (hi.comp_sub_right 1))
           (emissionProfile_le hε)
     _ = 8 * Real.pi * (1 + 2 * Real.posLog (2 * ε)⁻¹) := by
         rw [integral_add hi (hi.comp_sub_right 1),
-          integral_sub_right_eq_self (fun u : ℂ ↦ radialBound ε ‖u‖) 1, integral_radialBound hε]
+          integral_sub_right_eq_self (quarkMajorant ε) 1, integral_quarkMajorant hε]
         ring
 
 /-- With a positive cut-off the kernel is integrable over the emission point: the cut-off removes
