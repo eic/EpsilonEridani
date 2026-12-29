@@ -508,16 +508,9 @@ theorem durhamMergeScale_smul_cons_one_sub_smul_cons {r : Multiset V} {k : ℕ}
   · have hsplit : (z • p ::ₘ (1 - z) • p ::ₘ r).card = k + 1 := by
       simp only [Multiset.card_cons]
       omega
-    have hd : F.durhamDist Q2 (z • p) ((1 - z) • p) = 0 := by
-      rcases hz.1.eq_or_lt with hzero | hpos
-      · simp [← hzero]
-      rcases hz.2.eq_or_lt with hone | hlt
-      · simp [hone]
-      rcases hp with he | hsp
-      · exact F.durhamDist_eq_zero_of_energy_eq_zero_left Q2 (by simp [he]) _
-      · exact F.durhamDist_smul_smul_self Q2 hsp hpos (sub_pos.2 hlt)
     exact le_antisymm ((F.isLeast_durhamMergeScale_of_card_eq_add_one hg hs Q2 hQ2 hk hsplit).2
-      ⟨_, _, r, rfl, hd.symm⟩) (F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
+      ⟨_, _, r, rfl, (F.durhamDist_smul_one_sub_smul Q2 hp hz).symm⟩)
+      (F.durhamMergeScale_nonneg hg hs Q2 hQ2 k _)
   · have hsplit : (z • p ::ₘ (1 - z) • p ::ₘ r).card ≤ k := by
       simp only [Multiset.card_cons]
       omega

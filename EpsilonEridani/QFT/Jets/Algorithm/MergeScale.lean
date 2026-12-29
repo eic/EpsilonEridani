@@ -144,6 +144,37 @@ namespace ClusterHistory
 
 variable {s t : ClusterState V} {l : List ℝ}
 
+/-- If the strictly closest pair is below the cut and all beam distances, a terminal history
+records its distance first and continues from its recombination. -/
+theorem exists_cons_of_pairDist_lt {a b : V} {rest jets : Multiset V}
+    (h : ClusterHistory m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ l t) (ht : t.IsTerminal)
+    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
+      s(c, d) ≠ s(a, b) → m.pairDist a b < m.pairDist c d)
+    (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
+    (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
+    ∃ tail, l = m.pairDist a b :: tail ∧
+      ClusterHistory m R yCut ⟨R.merge a b ::ₘ rest, jets⟩ tail t := by
+  generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h
+  cases h with
+  | refl =>
+    simp [← hs] at ht
+  | beam c r J hstep _ =>
+    have hp : a ::ₘ b ::ₘ rest = c ::ₘ r := congrArg ClusterState.pseudojets hs
+    have hc : c ∈ a ::ₘ b ::ₘ rest := hp.symm ▸ Multiset.mem_cons_self c r
+    have hb := hstep.le_pairDist_of_beam (y := min (m.beamDist c : WithTop ℝ) yCut)
+      (min_le_left _ _) (min_le_right _ _) hp
+    exact ((lt_min (WithTop.coe_lt_coe.2 (hbeam c hc)) hcut).not_ge hb).elim
+  | merge c d r J hmin _ _ htail =>
+    obtain ⟨hp, rfl⟩ := ClusterState.mk.inj hs
+    have hsame : s(c, d) = s(a, b) :=
+      by_contra fun hne => (hpair c d r hp.symm hne).not_ge (hmin a b rest hp)
+    have hd : m.pairDist c d = m.pairDist a b := by
+      rcases Sym2.eq_iff.1 hsame with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · rfl
+      · exact m.pairDist_comm _ _
+    rw [R.merge_cons_eq_merge_cons_of_sym2_eq hp.symm hsame] at htail
+    exact ⟨_, by rw [hd], htail⟩
+
 /-- A history is a finite sequence of clustering steps. -/
 theorem reflTransGen (h : ClusterHistory m R yCut s l t) :
     ReflTransGen (ClusterStep m R yCut) s t := by

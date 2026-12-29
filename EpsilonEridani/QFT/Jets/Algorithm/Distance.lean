@@ -462,6 +462,19 @@ theorem durhamDist_smul_smul_self (Q2 : ℝ) {a : V} (ha : F.spatialNorm a ≠ 0
   F.durhamDist_eq_zero_of_cosAngle_eq_one Q2 <| by
     rw [F.cosAngle_smul_left_of_pos hc, F.cosAngle_smul_right_of_pos hd, F.cosAngle_self ha]
 
+/-- An exact collinear split has zero Durham distance, including at the endpoints of the
+splitting fraction, for a momentum with zero energy or nonzero spatial norm. -/
+theorem durhamDist_smul_one_sub_smul (Q2 : ℝ) {p : V}
+    (hp : F.energy p = 0 ∨ F.spatialNorm p ≠ 0) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 1) :
+    F.durhamDist Q2 (z • p) ((1 - z) • p) = 0 := by
+  rcases hz.1.eq_or_lt with hzero | hpos
+  · simp [← hzero]
+  rcases hz.2.eq_or_lt with hone | hlt
+  · simp [hone]
+  rcases hp with he | hsp
+  · exact F.durhamDist_eq_zero_of_energy_eq_zero_left Q2 (by simp [he]) _
+  · exact F.durhamDist_smul_smul_self Q2 hsp hpos (sub_pos.2 hlt)
+
 /-- The Durham distance is at most `4 min (E(a)², E(b)²) / Q²`, since `1 - cos θ_ab ≤ 2`. -/
 theorem durhamDist_le_four_mul_min_div (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (a b : V) :
