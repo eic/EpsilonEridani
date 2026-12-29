@@ -430,12 +430,12 @@ theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m
     R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
       (h.eq_of_pairDist_eq a b c d r r' hr hr' hcut heq.symm).symm
 
+-- This generalizes the strict closest-pair proof `clusterStep_cons_cons_iff_of_pairDist_lt`
+-- from the previous `CollinearSafety.lean`.
+-- https://github.com/eic/EpsilonEridani/blob/77453a27094999af741aeffc1f61b65e3130ea9e/EpsilonEridani/QFT/Jets/Algorithm/CollinearSafety.lean#L62-L88
 /-- If the designated pair is minimal, every pair tied with it gives the same recombined
 pseudojets, and the distance is below every beam distance and the cut, the only possible first
-step goes to that recombined state.
-
-The proof generalizes the strict closest-pair argument
-[`clusterStep_cons_cons_iff_of_pairDist_lt`](https://github.com/eic/EpsilonEridani/blob/77453a27094999af741aeffc1f61b65e3130ea9e/EpsilonEridani/QFT/Jets/Algorithm/CollinearSafety.lean#L62-L88). -/
+step goes to that recombined state. -/
 theorem clusterStep_cons_cons_iff_of_pairDist_le_of_merge_cons_eq
     {a b : V} {rest jets : Multiset V}
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
