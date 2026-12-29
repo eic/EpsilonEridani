@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
+public import TauCeti.Data.Sym.Sym2
 import EpsilonEridani.Mathematics.Data.Sym.Sym2
 import TauCeti.Data.Multiset.Fintype
 
@@ -14,8 +15,10 @@ import TauCeti.Data.Multiset.Fintype
 
 An isomorphism preserves the interaction at each vertex, the field at each end of each line,
 and the field and attachment of each external leg. In particular, parallel lines and external
-legs retain their multiplicities. Such isomorphisms preserve vertex compatibility and the
-superficial degree of divergence used to select subgraphs in the renormalization coproduct.
+legs retain their multiplicities. Such isomorphisms preserve vertex compatibility. They also
+preserve the superficial degree of divergence used to select subgraphs in the renormalization
+coproduct when corresponding propagators have equal powers. In particular, this holds when the
+powers on both graphs satisfy the canonical-dimension relation.
 
 For the use of graph isomorphism classes in the coproduct, see Connes and Kreimer,
 *Commun. Math. Phys.* **210** (2000), §2.
@@ -33,7 +36,8 @@ variable {F α β L α' β' L' α'' β'' L'' : Type*} {T : TheoryDatum F}
   {g : GraphLabeling T G L} {h : GraphLabeling T H L'} {k : GraphLabeling T K L''}
   {attach : L → V(G)} {attach' : L' → V(H)} {attach'' : L'' → V(K)}
 
-/-- An isomorphism of labelled graphs with external legs. The internal half-edge labels
+/-- An isomorphism of labelled graphs with external legs. The labelled API extends TauCeti's
+`Graph.Iso` from `TauCeti.Combinatorics.Graph.Isomorphism.Basic`. The internal half-edge labels
 are transported together with their attached vertices, as an unordered pair. -/
 @[ext]
 structure Iso (g : GraphLabeling T G L) (attach : L → V(G))
@@ -44,7 +48,8 @@ structure Iso (g : GraphLabeling T G L) (attach : L → V(G))
   vertexType_eq (v : V(G)) : h.vertexType (vertexEquiv v) = g.vertexType v
   /-- The field at each end of each internal line is preserved. -/
   endFields_eq (e : E(G)) :
-    h.endFields (edgeEquiv e) = (g.endFields e).map (fun p => (vertexEquiv p.1, p.2))
+    h.endFields (edgeEquiv e) =
+      Sym2.equivCongr (vertexEquiv.prodCongr (Equiv.refl F)) (g.endFields e)
   /-- The field at each external leg is preserved. -/
   legField_eq (l : L) : h.legField (legEquiv l) = g.legField l
   /-- The attachment of each external leg is preserved. -/
@@ -70,8 +75,9 @@ def trans (f : Iso g attach h attach') (f' : Iso h attach' k attach'') :
   legEquiv := f.legEquiv.trans f'.legEquiv
   vertexType_eq _ := by simp
   endFields_eq e := by
-    simp only [Graph.Iso.trans_edgeEquiv, Graph.Iso.trans_vertexEquiv, Equiv.trans_apply,
-      f'.endFields_eq, f.endFields_eq, Sym2.map_map, Function.comp_def]
+    rw [Graph.Iso.trans_edgeEquiv, Equiv.trans_apply, f'.endFields_eq, f.endFields_eq]
+    simp only [Sym2.equivCongr_apply, Sym2.map_map, Graph.Iso.trans_vertexEquiv]
+    rfl
   legField_eq _ := by simp
   attach_eq _ := by simp [f.attach_eq, f'.attach_eq]
 
@@ -82,11 +88,12 @@ def symm (f : Iso g attach h attach') : Iso h attach' g attach where
   vertexType_eq v := by
     simpa using (f.vertexType_eq (f.vertexEquiv.symm v)).symm
   endFields_eq e := by
-    simp only [Graph.Iso.symm_vertexEquiv, Graph.Iso.symm_edgeEquiv]
+    simp only [Graph.Iso.symm_edgeEquiv, Graph.Iso.symm_vertexEquiv]
     have he := f.endFields_eq (f.edgeEquiv.symm e)
     rw [Equiv.apply_symm_apply] at he
-    rw [he, Sym2.map_map]
-    simp
+    simpa only [Sym2.equivCongr_apply, Sym2.equivCongr_symm_apply, Equiv.prodCongr_symm,
+      Equiv.refl_symm] using
+      (Equiv.eq_symm_apply (Sym2.equivCongr (f.vertexEquiv.prodCongr (Equiv.refl F)))).mpr he.symm
   legField_eq l := by
     simpa using (f.legField_eq (f.legEquiv.symm l)).symm
   attach_eq l := by
@@ -147,6 +154,12 @@ theorem trans_assoc {α''' β''' L''' : Type*} {M : Graph α''' β'''}
     (f.trans f').trans f'' = f.trans (f'.trans f'') := by
   ext <;> simp
 
+/-- Inverting a composite of labelled graph isomorphisms reverses the order of composition. -/
+@[simp]
+theorem symm_trans (f : Iso g attach h attach') (f' : Iso h attach' k attach'') :
+    (f.trans f').symm = f'.symm.trans f.symm := by
+  ext <;> simp
+
 /-- Composing a labelled graph isomorphism with its inverse gives the source identity. -/
 @[simp]
 theorem self_trans_symm (f : Iso g attach h attach') : f.trans f.symm = refl g attach := by
@@ -183,8 +196,9 @@ theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
   · rw [← Multiset.map_univ_val_equiv f.edgeEquiv]
     simp only [Multiset.bind_map]
     refine Multiset.bind_congr fun e _ => ?_
-    simp only [f.endFields_eq, toMultiset_map, Multiset.filter_map,
-      Multiset.map_map, Function.comp_def, f.vertexEquiv.injective.eq_iff]
+    simp only [f.endFields_eq, Sym2.equivCongr_apply, toMultiset_map, Multiset.filter_map,
+      Multiset.map_map, Function.comp_def, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
+      Equiv.refl_apply, f.vertexEquiv.injective.eq_iff]
   · rw [← map_univ_equiv f.legEquiv, Finset.filter_map]
     simp [Multiset.map_map, f.attach_eq, f.vertexEquiv.injective.eq_iff]
 
@@ -198,32 +212,54 @@ theorem isVertexCompatible_iff [DecidableEq V(G)] [DecidableEq V(H)]
 
 variable {ν : β → ℝ} {ν' : β' → ℝ}
 
+private theorem endFieldDimSum_eq (d : ℕ) (e : E(G)) :
+    ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
+      ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
+  rw [f.endFields_eq, Sym2.equivCongr_apply, toMultiset_map, Multiset.map_map]
+  rfl
+
+/-- The canonical-dimension relation is preserved when the effective powers agree on
+corresponding internal edges. -/
+theorem hasPropagatorPowers_iff (d : ℕ) (hν : ∀ e : E(G), ν' (f.edgeEquiv e) = ν e) :
+    h.HasPropagatorPowers d ν' ↔ g.HasPropagatorPowers d ν := by
+  rw [h.hasPropagatorPowers_iff, g.hasPropagatorPowers_iff]
+  exact (f.edgeEquiv.forall_congr fun e => by rw [hν e, f.endFieldDimSum_eq d e]).symm
+
 /-- The canonical dimension relation forces corresponding internal propagators to have
 the same effective power. -/
 theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
     (hh : h.HasPropagatorPowers d ν') (e : E(G)) :
     ν' (f.edgeEquiv e) = ν e := by
-  have hends :
-      ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
-        ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
-    rw [f.endFields_eq, toMultiset_map, Multiset.map_map]
-    rfl
   have hsource := (g.hasPropagatorPowers_iff d ν).mp hg e
   have htarget := (h.hasPropagatorPowers_iff d ν').mp hh (f.edgeEquiv e)
-  rw [hends, ← hsource] at htarget
+  rw [f.endFieldDimSum_eq d e, ← hsource] at htarget
   linarith only [htarget]
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism
-when the effective powers are determined by the canonical dimensions. -/
-theorem superficialDegree_eq [Fintype V(G)] [Fintype V(H)] (d : ℕ)
-    (hg : g.HasPropagatorPowers d ν) (hh : h.HasPropagatorPowers d ν') :
+when corresponding internal edges have equal propagator powers. Each graph's numerator degree
+is the sum of its vertex interaction derivative counts. The labels give equality of these sums,
+so `Graph.Iso.superficialDegree_eq` applies with the given equality of powers. -/
+theorem superficialDegree_eq [Fintype V(G)] [Fintype V(H)] (d : ℝ)
+    (hν : ∀ e : E(G), ν e = ν' (f.edgeEquiv e)) :
     FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
       FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) := by
   have hderiv : (∑ v, (h.vertexType v).val.derivatives) =
-      ∑ v, (g.vertexType v).val.derivatives :=
-    (Fintype.sum_equiv f.vertexEquiv _ _ fun v => by simp).symm
+      ∑ v, (g.vertexType v).val.derivatives := by
+    simpa only [sum_map_vertexTypes] using
+      congrArg (fun ts : Multiset ↥T.vertices => (ts.map fun t => t.val.derivatives).sum)
+        f.vertexTypes_eq
   rw [hderiv]
-  exact f.toIso.superficialDegree_eq fun e => (f.propagatorPower_eq d hg hh e).symm
+  exact f.toIso.superficialDegree_eq hν
+
+/-- The superficial degree of divergence, with each numerator degree given by the sum of
+vertex interaction derivative counts, is invariant when the propagator powers on both graphs
+satisfy the canonical-dimension relation. Label preservation gives equality of the powers
+and of the derivative sums used in `Graph.Iso.superficialDegree_eq`. -/
+theorem superficialDegree_eq_of_hasPropagatorPowers [Fintype V(G)] [Fintype V(H)] (d : ℕ)
+    (hg : g.HasPropagatorPowers d ν) (hh : h.HasPropagatorPowers d ν') :
+    FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
+      FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) :=
+  f.superficialDegree_eq d fun e => (f.propagatorPower_eq d hg hh e).symm
 
 end Iso
 
