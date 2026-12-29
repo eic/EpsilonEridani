@@ -39,7 +39,7 @@ distribution is invariant under `k ↦ -k`, because the wave function is even in
 ## Main statements
 
 * `DeuteronWave.norm_momentumWave`: the momentum-space wave function has norm `‖χ‖`.
-* `DeuteronWave.momentumDistribution_univ_eq_eNorm_momentumWave`: the total mass for every
+* `DeuteronWave.momentumDistribution_univ_eq_eNorm_momentumWave_sq`: the total mass for every
   polarisation.
 * `DeuteronWave.momentumDistribution_univ`,
   `DeuteronWave.isProbabilityMeasure_momentumDistribution`: the normalisation.
@@ -143,21 +143,27 @@ theorem integral_momentumDistribution {F : Type*} [NormedAddCommGroup F] [Normed
 
 /-- The total mass of the momentum distribution is the squared norm of the momentum-space wave
 function. -/
-theorem momentumDistribution_univ_eq_eNorm_momentumWave :
+theorem momentumDistribution_univ_eq_eNorm_momentumWave_sq :
     ψ.momentumDistribution χ Set.univ = ‖ψ.momentumWave χ‖ₑ ^ 2 := by
   rw [momentumDistribution_def, Measure.map_apply (by fun_prop) .univ, Set.preimage_univ,
     finalStateMeasure_univ (Lp.aestronglyMeasurable _), Lp.eNorm_def]
 
+/-- The total mass of the momentum distribution, as a real number. -/
+theorem measureReal_univ_momentumDistribution :
+    (ψ.momentumDistribution χ).real Set.univ = ‖ψ.momentumWave χ‖ ^ 2 := by
+  rw [measureReal_def, momentumDistribution_univ_eq_eNorm_momentumWave_sq, ENNReal.toReal_pow,
+    toReal_eNorm]
+
 instance : IsFiniteMeasure (ψ.momentumDistribution χ) :=
   ⟨by
-    rw [momentumDistribution_univ_eq_eNorm_momentumWave]
+    rw [momentumDistribution_univ_eq_eNorm_momentumWave_sq]
     exact ENNReal.pow_lt_top eNorm_lt_top⟩
 
 /-- For a polarisation `χ` in the spin triplet, the momentum distribution has total mass
 `‖χ‖²`. -/
 theorem momentumDistribution_univ {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
     ψ.momentumDistribution χ Set.univ = ‖χ‖ₑ ^ 2 := by
-  rw [momentumDistribution_univ_eq_eNorm_momentumWave, ← ofReal_norm, ψ.norm_momentumWave hχ,
+  rw [momentumDistribution_univ_eq_eNorm_momentumWave_sq, ← ofReal_norm, ψ.norm_momentumWave hχ,
     ofReal_norm]
 
 /-- For a normalised polarisation in the spin triplet, the momentum distribution is a probability
@@ -191,8 +197,9 @@ theorem momentumDistribution_neg_right :
 nucleons in the deuteron rest frame. -/
 instance : Measure.IsNegInvariant (ψ.momentumDistribution χ) := by
   have := isNegInvariant_finalStateMeasure (ψ.momentumWave_comp_neg_ae_eq χ)
-  rw [momentumDistribution_def]
-  exact Measure.isNegInvariant_map (f := DistribSMul.toAddMonoidHom ℝ³ (2 * π)) _
-    (measurable_const_smul (2 * π)).aemeasurable
+  have hcoe : ((2 * π) • ·) = ⇑(DistribSMul.toAddMonoidHom ℝ³ (2 * π)) :=
+    funext fun _ ↦ (DistribSMul.toAddMonoidHom_apply _ _ _).symm
+  rw [momentumDistribution_def, hcoe]
+  exact Measure.isNegInvariant_map _ (hcoe ▸ (measurable_const_smul (2 * π)).aemeasurable)
 
 end EpsilonEridani.Particles.Nuclei.DeuteronWave

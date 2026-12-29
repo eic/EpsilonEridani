@@ -65,6 +65,8 @@ theorem fourier_compMeasurePreserving_linearIsometryEquiv (A : W ≃ₗᵢ[ℝ] 
   rw [SchwartzMap.toLpCLM_apply, h, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq, h]
   congr 1
   ext w
+  simp only [SchwartzMap.fourier_coe, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Function.comp_apply]
   exact Real.fourier_comp_linearIsometry A φ w
 
 /-- The Fourier transform on `L²` of a function that is even almost everywhere is even almost
@@ -74,11 +76,13 @@ theorem fourier_apply_neg_ae_eq_of_even {f : Lp F 2 (volume : Measure V)}
     (fun ξ ↦ (𝓕 f : Lp F 2 (volume : Measure V)) (-ξ)) =ᵐ[volume]
       (𝓕 f : Lp F 2 (volume : Measure V)) := by
   have hN := (LinearIsometryEquiv.neg ℝ (E := V)).measurePreserving
-  have hfN : compMeasurePreserving _ hN f = f :=
-    Lp.ext ((coeFn_compMeasurePreserving f hN).trans hf)
+  have hcoe (g : Lp F 2 (volume : Measure V)) :
+      compMeasurePreserving _ hN g =ᵐ[volume] fun x ↦ g (-x) := by
+    simpa only [LinearIsometryEquiv.coe_neg, Function.comp_def] using
+      coeFn_compMeasurePreserving g hN
+  have hfN : compMeasurePreserving _ hN f = f := Lp.ext ((hcoe f).trans hf)
   have h := fourier_compMeasurePreserving_linearIsometryEquiv (LinearIsometryEquiv.neg ℝ) f
   rw [hfN] at h
-  exact (coeFn_compMeasurePreserving (𝓕 f : Lp F 2 (volume : Measure V)) hN).symm.trans
-    (by rw [← h])
+  exact (hcoe (𝓕 f)).symm.trans (by rw [← h])
 
 end MeasureTheory.Lp
