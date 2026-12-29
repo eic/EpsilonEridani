@@ -237,7 +237,8 @@ theorem HasPropagatorPowers.subgraph [Fintype E(G)] [Fintype L] {d : ℕ} {ν : 
     Function.comp_def, Prod.map_snd, id_eq] using h (Set.inclusion hK.edgeSet_mono e)
 
 /-- A superficially divergent connected subgraph has external fields allowed by power counting.
-These are the fields available for the replacing vertex when contracting a renormalisation part. -/
+A vertex-compatible labelling of the contraction in the same theory also requires a vertex
+type in `T.vertices` with this external field multiset. -/
 theorem IsVertexCompatible.subgraph_externalFields_mem_renormalizationStructures
     [Fintype E(G)] [Fintype V(K)] [Fintype L]
     [DecidableEq V(G)] (h : g.IsVertexCompatible attach)
