@@ -130,6 +130,12 @@ def W2 (g : Bilin V) (K : DisKinematics V) : ℝ :=
 omit [Module ℝ V] in
 lemma q_eq_sub (K : DisKinematics V) : K.q = K.k - K.kPrime := K.hq
 
+/-- For null incoming and outgoing lepton momenta, the hard scale is twice their pairing. -/
+lemma Q2_eq_two_mul_apply_k_kPrime (g : Bilin V) (K : DisKinematics V) (hg : g.IsSymm)
+    (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) :
+    K.Q2 g = 2 * g K.k K.kPrime := by
+  simp only [K.Q2_def, K.q_eq_sub, Bilin.apply_sub_self g hg, hk, hk', zero_sub, add_zero, neg_neg]
+
 omit [Module ℝ V] in
 lemma kPrime_eq (K : DisKinematics V) : K.kPrime = K.k - K.q := by
   have hSub : K.k - K.q = K.kPrime := by

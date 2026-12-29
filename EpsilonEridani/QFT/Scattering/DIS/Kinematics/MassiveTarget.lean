@@ -141,9 +141,7 @@ theorem invariants_mem_massiveTargetKinematicDomain {d : ℕ} (K : DisKinematics
   have hg := isSymm_toBilinForm_minkowskiProduct (d := d)
   have hthreshold : K.M2 η ≤ K.W2 η := by
     rwa [K.M2_def, hp]
-  have hQeq : K.Q2 η = 2 * η K.k K.kPrime := by
-    rw [K.Q2_def, K.q_eq_sub, Bilin.apply_sub_self η hg, hk, hk']
-    ring
+  have hQeq := K.Q2_eq_two_mul_apply_k_kPrime η hg hk hk'
   have hkk' : 0 < η K.k K.kPrime := by linarith
   -- Subtract a multiple of the target so the resulting vector is orthogonal to the null beam.
   let w := (η K.p K.k) • K.kPrime - (η K.k K.kPrime) • K.p
@@ -182,10 +180,9 @@ private theorem massiveTarget_lightFront_invariants {a b M : ℝ} (ha : a ≠ 0)
   refine ⟨?_, ?_, ?_⟩
   · rw [DisKinematics.M2_def, ContinuousLinearMap.toBilinForm_apply, hp]
     simpa using minkowskiProduct_ofLightFront_onShell_self ha (M ^ 2) 0
-  · rw [DisKinematics.Q2_def, K.q_eq_sub, Bilin.apply_sub_self η
-      isSymm_toBilinForm_minkowskiProduct]
-    simp [ContinuousLinearMap.toBilinForm_apply, hk, hn]
-    ring
+  · have hk₀ : η K.k K.k = 0 := by simp [ContinuousLinearMap.toBilinForm_apply, hk]
+    simpa [ContinuousLinearMap.toBilinForm_apply, hk, mul_assoc] using
+      K.Q2_eq_two_mul_apply_k_kPrime η isSymm_toBilinForm_minkowskiProduct hk₀ hn
   · rw [K.q_eq_sub, map_sub, ContinuousLinearMap.toBilinForm_apply,
       ContinuousLinearMap.toBilinForm_apply, hp, hk]
     simp
@@ -204,14 +201,13 @@ private theorem exists_of_mem_massiveTargetKinematicDomain {a b M : ℝ} (ha : 0
   let d := (2 * a * b - z.2 / z.1 - M ^ 2 * z.2 / (2 * a * b)) / (2 * a)
   have hc : 0 < c := div_pos hQ h2b
   have hd : 0 ≤ d := div_nonneg (by linarith) (by positivity)
-  let t := EuclideanSpace.single (0 : Fin 2) (√(2 * c * d))
+  obtain ⟨t, ht₀⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin 2)) (Real.sqrt_nonneg (2 * c * d))
   let p := ofLightFront a (M ^ 2 / (2 * a)) 0
   let k := ofLightFront 0 b 0
   let k' := ofLightFront c d t
   let K : DisKinematics (Vector 3) := ⟨p, p + (k - k'), k, k', k - k', rfl⟩
   have ht : ‖t‖ ^ 2 = 2 * c * d := by
-    simp [t, EuclideanSpace.single, PiLp.norm_single, Real.norm_eq_abs,
-      abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity : 0 ≤ 2 * c * d)]
+    rw [ht₀, Real.sq_sqrt (by positivity)]
   have hn : minkowskiProduct k' k' = 0 := by
     simp [k', ht]
   have htime : 0 < k'.timeComponent := by
@@ -251,8 +247,8 @@ theorem mem_massiveTargetKinematicDomain_iff_exists {a b M : ℝ} (ha : 0 < a) (
   refine ⟨exists_of_mem_massiveTargetKinematicDomain ha hb, ?_⟩
   rintro ⟨K, hp, hk, hn, -, hW, hQ, rfl⟩
   have hp₂ : η K.p K.p = M ^ 2 := by
-    rw [ContinuousLinearMap.toBilinForm_apply, hp]
-    simpa using minkowskiProduct_ofLightFront_onShell_self ha.ne' (M ^ 2) 0
+    rw [← K.M2_def]
+    exact (massiveTarget_lightFront_invariants ha.ne' hp hk hn).1
   have hpk : η K.p K.k = a * b := by
     rw [ContinuousLinearMap.toBilinForm_apply, hp, hk]
     simp
