@@ -119,12 +119,8 @@ theorem minkowskiProduct_twoBodyBoundMomentum_self (M : ℝ) {m₁ : ℝ} (h₁ 
     {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ = 1) (k : EuclideanSpace ℝ (Fin d)) :
     ⟪twoBodyBoundMomentum M m₁ m₂ n k, twoBodyBoundMomentum M m₁ m₂ n k⟫ₘ = M ^ 2 := by
   have hW := (onShellEnergy_add_onShellEnergy_pos h₁ m₂ k).ne'
-  have h := minkowskiProduct_twoBodyBoundMomentum_ofTimeAndSpatial_one_neg M m₁ m₂ hn k
-  nth_rw 2 [twoBodyBoundMomentum_def]
-  rw [map_sub, map_smul, h, minkowskiProduct_symm, twoBodyBoundMomentum_def,
-    onShellMomentum_add_onShellMomentum_neg, map_sub, map_smul,
-    minkowskiProduct_ofTimeAndSpatial_eq, minkowskiProduct_ofTimeAndSpatial_eq]
-  simp only [inner_zero_left, smul_eq_mul]
+  rw [minkowskiProduct_self_eq_sq_sub, timeComponent_twoBodyBoundMomentum,
+    spatialPart_twoBodyBoundMomentum, norm_smul, hn, mul_one, Real.norm_eq_abs, sq_abs]
   field_simp
   ring
 

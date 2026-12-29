@@ -33,7 +33,8 @@ energy transfer in the deuteron rest frame.
 * The binding of the deuteron keeps both nucleons strictly below their mass shells
   (`Deuteron.ae_protonOffShellDistribution_mem`, `Deuteron.ae_neutronOffShellDistribution_mem`).
   The structure functions `F_p` and `F_n` are therefore never evaluated on the mass shell.
-* `F₂^D` vanishes for `x` outside `(0, 2)` (`Deuteron.convolutionF2_eq_zero_of_notMem`).
+* If `F_p` and `F_n` vanish outside `(0, 1]`, then `F₂^D` vanishes for `x` outside `(0, 2)`
+  (`Deuteron.convolutionF2_eq_zero_of_notMem`).
 * Let `F_p` and `F_n` be nonnegative and positive exactly on `(0, 1)`, and let the folds converge at
   the values of `x` concerned (`integrable_lightConeFold_integrand` is a sufficient condition).
   Then `F₂^D` is positive at `x > 0` exactly when one of the nucleons has light-cone fractions
@@ -368,10 +369,10 @@ theorem exists_one_lt_convolutionF2_pos
     ← fst_neutronOffShellDistribution] at h
   simp only [d.convolutionF2_pos_iff_lightConeFold_pos_or n χ hFp hFn, and_or_left, exists_or]
   exact h.imp
-    (exists_lt_lightConeFold_pos zero_le_one (hmp.mono fun _ h ↦ h.1.1)
-      (hmp.mono fun _ h ↦ hFp _ h.2) (hmp.mono fun _ h ↦ hp _ h.2) hip)
-    (exists_lt_lightConeFold_pos zero_le_one (hmn.mono fun _ h ↦ h.1.1)
-      (hmn.mono fun _ h ↦ hFn _ h.2) (hmn.mono fun _ h ↦ hn _ h.2) hin)
+    (exists_lt_lightConeFold_pos zero_le_one (hmp.mono fun _ h ↦ hFp _ h.2)
+      (hmp.mono fun _ h ↦ hp _ h.2) hip)
+    (exists_lt_lightConeFold_pos zero_le_one (hmn.mono fun _ h ↦ hFn _ h.2)
+      (hmn.mono fun _ h ↦ hn _ h.2) hin)
 
 variable
   (hp : ∀ v < d.protonMass ^ 2, ∀ z, 0 < Fp z v ↔ z ∈ Ioo 0 1)
@@ -392,9 +393,9 @@ theorem convolutionF2_pos_iff (hx : 0 < x)
   have hmp := d.ae_protonOffShellDistribution_mem n χ
   have hmn := d.ae_neutronOffShellDistribution_mem n χ
   rw [d.convolutionF2_pos_iff_lightConeFold_pos_or n χ hFp hFn,
-    lightConeFold_pos_iff hx (hmp.mono fun _ h ↦ h.1.1) (hmp.mono fun _ h ↦ hFp _ h.2)
+    lightConeFold_pos_iff hx (hmp.mono fun _ h ↦ hFp _ h.2)
       (hmp.mono fun _ h ↦ hp _ h.2) hip,
-    lightConeFold_pos_iff hx (hmn.mono fun _ h ↦ h.1.1) (hmn.mono fun _ h ↦ hFn _ h.2)
+    lightConeFold_pos_iff hx (hmn.mono fun _ h ↦ hFn _ h.2)
       (hmn.mono fun _ h ↦ hn _ h.2) hin]
   simp [add_eq_zero, imp_iff_not_or]
 
@@ -412,9 +413,9 @@ theorem exists_lt_convolutionF2_pos_iff {a : ℝ} (ha : 0 ≤ a)
   have hmp := d.ae_protonOffShellDistribution_mem n χ
   have hmn := d.ae_neutronOffShellDistribution_mem n χ
   simp only [d.convolutionF2_pos_iff_lightConeFold_pos_or n χ hFp hFn, and_or_left, exists_or]
-  rw [exists_lt_lightConeFold_pos_iff ha (hmp.mono fun _ h ↦ h.1.1) (hmp.mono fun _ h ↦ hFp _ h.2)
+  rw [exists_lt_lightConeFold_pos_iff ha (hmp.mono fun _ h ↦ hFp _ h.2)
       (hmp.mono fun _ h ↦ hp _ h.2) hip,
-    exists_lt_lightConeFold_pos_iff ha (hmn.mono fun _ h ↦ h.1.1) (hmn.mono fun _ h ↦ hFn _ h.2)
+    exists_lt_lightConeFold_pos_iff ha (hmn.mono fun _ h ↦ hFn _ h.2)
       (hmn.mono fun _ h ↦ hn _ h.2) hin]
   simp [add_eq_zero, imp_iff_not_or]
 

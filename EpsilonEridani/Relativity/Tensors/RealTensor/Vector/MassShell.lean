@@ -130,6 +130,13 @@ theorem norm_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) (p : EuclideanSpace ℝ (
     ‖p‖ < onShellEnergy m p :=
   Real.lt_sqrt_of_sq_lt (lt_add_of_pos_left _ (by positivity))
 
+/-- For a massive particle the component of the spatial momentum along any `n` with `‖n‖ ≤ 1` lies
+strictly below the energy in magnitude, so that `E(p) ± n · p` is positive. -/
+theorem abs_inner_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) {n : EuclideanSpace ℝ (Fin d)}
+    (hn : ‖n‖ ≤ 1) (p : EuclideanSpace ℝ (Fin d)) : |inner ℝ n p| < onShellEnergy m p :=
+  ((abs_real_inner_le_norm n p).trans (mul_le_of_le_one_left (norm_nonneg p) hn)).trans_lt
+    (norm_lt_onShellEnergy hm p)
+
 /-- For a cutoff `ω` at or above the mass, the energy is at most `ω` exactly when the spatial
 momentum lies in the ball of radius `√(ω² - m²)`. -/
 theorem onShellEnergy_le_iff {m ω : ℝ} (hω : |m| ≤ ω) {p : EuclideanSpace ℝ (Fin d)} :

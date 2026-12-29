@@ -138,13 +138,6 @@ theorem twoBodyLightConeFraction_add_twoBodyLightConeFraction_neg_right (m₁ m�
     onShellEnergy_neg_right, inner_neg_right]
   ring
 
-/-- For a massive body the magnitude `|n · k|` of the momentum along `n`, with `|n| ≤ 1`, lies
-strictly below the energy. -/
-private theorem abs_inner_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) {n : EuclideanSpace ℝ (Fin d)}
-    (hn : ‖n‖ ≤ 1) (k : EuclideanSpace ℝ (Fin d)) : |⟪n, k⟫_ℝ| < onShellEnergy m k :=
-  ((abs_real_inner_le_norm n k).trans (mul_le_of_le_one_left (norm_nonneg k) hn)).trans_lt
-    (norm_lt_onShellEnergy hm k)
-
 /-- A massive body carries a strictly positive fraction, whatever the mass of the other body. -/
 theorem twoBodyLightConeFraction_pos {m₁ : ℝ} (h₁ : m₁ ≠ 0) (m₂ : ℝ)
     {n : EuclideanSpace ℝ (Fin d)} (hn : ‖n‖ ≤ 1) (k : EuclideanSpace ℝ (Fin d)) :
