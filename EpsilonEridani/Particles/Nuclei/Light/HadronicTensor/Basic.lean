@@ -9,6 +9,7 @@ public import EpsilonEridani.Particles.Nuclei.Light.PolarizationTriad
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.TargetMass
 public import TauCeti.LinearAlgebra.BilinearForm.TracelessSelfAdjoint
+import EpsilonEridani.Mathematics.Algebra.Module.Submodule.LinearMapExtensions
 
 /-!
 # The tensor-polarized hadronic tensor of a spin-one target
@@ -54,6 +55,10 @@ throughout: no scaling limit is taken.
 
 * `tensorStructureR`, `tensorStructureS`, `tensorStructureT`, `tensorStructureU`: the structures
   `r`, `s`, `t`, `u`, linear in the tensor polarization.
+* `tensorNumeratorR`, `tensorNumeratorS`, `tensorNumeratorT`, `tensorNumeratorU`: the same
+  structures without the powers of `p·q`, the factors `2` of `s` and `u`, and the sign of `r`, so
+  that `r = -R / ν²`, `s = 2 S / ν³`, `t = T / ν²` and `u = 2 U / ν`, and their combination
+  `fromTensorNumerators`.
 * `fromB1B2B3B4`: the tensor-polarized part of the hadronic tensor with given `b₁`, `b₂`, `b₃`,
   `b₄`.
 * `tensorPolarizedFamilies`: the families of tensors linear in the tensor polarization that are
@@ -96,29 +101,27 @@ variable {V : Type} [AddCommGroup V] [Module ℝ V]
 
 /-! ### The four tensor structures -/
 
-/-- The structure `r_{μν} = T(q, q) ĝ_{μν} / (p·q)²`, for the tensor polarization
-`T(v, w) = g (A v) w`. Its metric `ĝ = g - q ⊗ q / q²` is `-transverseMetric g K`. -/
-def tensorStructureR (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
-  -(g K.p K.q ^ 2)⁻¹ • (g.flip K.q ∘ₗ LinearMap.applyₗ K.q).smulRight (transverseMetric g K)
+/-- The numerator `-T(q, q) ĝ_{μν}` of the structure `-r`, for the tensor polarization
+`T(v, w) = g (A v) w`. The metric `-ĝ = q ⊗ q / q² - g` is `transverseMetric g K`. -/
+def tensorNumeratorR (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
+  (g.flip K.q ∘ₗ LinearMap.applyₗ K.q).smulRight (transverseMetric g K)
 
-/-- The structure `s_{μν} = 2 T(q, q) p̂_μ p̂_ν / (p·q)³`, for the tensor polarization
-`T(v, w) = g (A v) w`, with `p̂` the transverse target momentum `pTransverse g K`. -/
-def tensorStructureS (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
-  (2 / g K.p K.q ^ 3) • (g.flip K.q ∘ₗ LinearMap.applyₗ K.q).smulRight
+/-- The numerator `T(q, q) p̂_μ p̂_ν` of the structure `s`, without its factor `2`, for the tensor
+polarization `T(v, w) = g (A v) w`, with `p̂` the transverse target momentum `pTransverse g K`. -/
+def tensorNumeratorS (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
+  (g.flip K.q ∘ₗ LinearMap.applyₗ K.q).smulRight
     (linMulLin (g (pTransverse g K)) (g (pTransverse g K)))
 
-/-- The structure `t_{μν} = (p̂_μ T̂(q)_ν + p̂_ν T̂(q)_μ) / (p·q)²`, for the tensor polarization
+/-- The numerator `p̂_μ T̂(q)_ν + p̂_ν T̂(q)_μ` of the structure `t`, for the tensor polarization
 `T(v, w) = g (A v) w`, with `T̂(q)` the covector `T(q, ·) ∘ g.orthogonalProjectionCompl K.q`.
 For `g q q ≠ 0` this is the part of `T(q, ·)` orthogonal to `q`; for null `q` the totalized
 `g.orthogonalProjectionCompl K.q` is the identity. -/
-def tensorStructureT (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V where
-  toFun A := (g K.p K.q ^ 2)⁻¹ •
-    (linMulLin (g (pTransverse g K)) (g (A K.q) ∘ₗ g.orthogonalProjectionCompl K.q) +
-      linMulLin (g (A K.q) ∘ₗ g.orthogonalProjectionCompl K.q) (g (pTransverse g K)))
+def tensorNumeratorT (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V where
+  toFun A := linMulLin (g (pTransverse g K)) (g (A K.q) ∘ₗ g.orthogonalProjectionCompl K.q) +
+    linMulLin (g (A K.q) ∘ₗ g.orthogonalProjectionCompl K.q) (g (pTransverse g K))
   map_add' A B := by
     ext v w
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, linMulLin_apply, LinearMap.comp_apply,
-      map_add, smul_eq_mul]
+    simp only [LinearMap.add_apply, linMulLin_apply, LinearMap.comp_apply, map_add]
     ring
   map_smul' c A := by
     ext v w
@@ -126,35 +129,81 @@ def tensorStructureT (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ]
       map_smul, smul_eq_mul, RingHom.id_apply]
     ring
 
-/-- The structure `u_{μν} = 2 T̂_{μν} / (p·q)`, for the tensor polarization `T(v, w) = g (A v) w`,
-with `T̂(v, w) = T (g.orthogonalProjectionCompl K.q v) (g.orthogonalProjectionCompl K.q w)`.
+/-- The numerator `T̂_{μν}` of the structure `u`, without its factor `2`, for the tensor
+polarization `T(v, w) = g (A v) w`, with
+`T̂(v, w) = T (g.orthogonalProjectionCompl K.q v) (g.orthogonalProjectionCompl K.q w)`.
 For `g q q ≠ 0` this is the part of `T` orthogonal to `q` in both slots; for null `q` the
 totalized `g.orthogonalProjectionCompl K.q` is the identity. -/
-def tensorStructureU (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V where
-  toFun A := (2 / g K.p K.q) • (g.compLeft A).comp (g.orthogonalProjectionCompl K.q)
+def tensorNumeratorU (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V where
+  toFun A := (g.compLeft A).comp (g.orthogonalProjectionCompl K.q)
     (g.orthogonalProjectionCompl K.q)
   map_add' A B := by
     ext v w
-    simp [mul_add]
+    simp
   map_smul' c A := by
     ext v w
-    simp [mul_left_comm]
+    simp
+
+/-- Pointwise value of the numerator of `r`. -/
+lemma tensorNumeratorR_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V) (v w : V) :
+    tensorNumeratorR g K A v w = g (A K.q) K.q * transverseMetric g K v w := by
+  simp only [tensorNumeratorR, LinearMap.smul_apply, LinearMap.smulRight_apply,
+    LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LinearMap.BilinForm.flip_apply, smul_eq_mul]
+
+/-- Pointwise value of the numerator of `s`. -/
+lemma tensorNumeratorS_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V) (v w : V) :
+    tensorNumeratorS g K A v w =
+      g (A K.q) K.q * (g (pTransverse g K) v * g (pTransverse g K) w) := by
+  simp only [tensorNumeratorS, LinearMap.smul_apply, LinearMap.smulRight_apply,
+    LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LinearMap.BilinForm.flip_apply,
+    linMulLin_apply, smul_eq_mul]
+
+/-- Pointwise value of the numerator of `t`. -/
+lemma tensorNumeratorT_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V) (v w : V) :
+    tensorNumeratorT g K A v w =
+      g (pTransverse g K) v * g (A K.q) (g.orthogonalProjectionCompl K.q w) +
+        g (pTransverse g K) w * g (A K.q) (g.orthogonalProjectionCompl K.q v) := by
+  simp only [tensorNumeratorT, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply,
+    linMulLin_apply, LinearMap.comp_apply]
+  ring
+
+/-- Pointwise value of the numerator of `u`. -/
+lemma tensorNumeratorU_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V) (v w : V) :
+    tensorNumeratorU g K A v w =
+      g (A (g.orthogonalProjectionCompl K.q v)) (g.orthogonalProjectionCompl K.q w) := by
+  simp [tensorNumeratorU]
+
+/-- The structure `r_{μν} = T(q, q) ĝ_{μν} / (p·q)²`, for the tensor polarization
+`T(v, w) = g (A v) w`. Its metric `ĝ = g - q ⊗ q / q²` is `-transverseMetric g K`. -/
+def tensorStructureR (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
+  -(g K.p K.q ^ 2)⁻¹ • tensorNumeratorR g K
+
+/-- The structure `s_{μν} = 2 T(q, q) p̂_μ p̂_ν / (p·q)³`, for the tensor polarization
+`T(v, w) = g (A v) w`, with `p̂` the transverse target momentum `pTransverse g K`. -/
+def tensorStructureS (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
+  (2 / g K.p K.q ^ 3) • tensorNumeratorS g K
+
+/-- The structure `t_{μν} = (p̂_μ T̂(q)_ν + p̂_ν T̂(q)_μ) / (p·q)²`, with the numerator
+`tensorNumeratorT`. -/
+def tensorStructureT (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
+  (g K.p K.q ^ 2)⁻¹ • tensorNumeratorT g K
+
+/-- The structure `u_{μν} = 2 T̂_{μν} / (p·q)`, with the numerator `tensorNumeratorU`. -/
+def tensorStructureU (g : Bilin V) (K : DisKinematics V) : End ℝ V →ₗ[ℝ] Bilin V :=
+  (2 / g K.p K.q) • tensorNumeratorU g K
 
 /-- Pointwise value of the structure `r`. -/
 lemma tensorStructureR_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V) (v w : V) :
     tensorStructureR g K A v w =
       -(g (A K.q) K.q / g K.p K.q ^ 2) * transverseMetric g K v w := by
-  simp only [tensorStructureR, LinearMap.smul_apply, LinearMap.smulRight_apply,
-    LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LinearMap.BilinForm.flip_apply, smul_eq_mul]
+  simp only [tensorStructureR, LinearMap.smul_apply, tensorNumeratorR_apply, smul_eq_mul]
   ring
 
 /-- Pointwise value of the structure `s`. -/
 lemma tensorStructureS_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V) (v w : V) :
     tensorStructureS g K A v w =
       2 * g (A K.q) K.q / g K.p K.q ^ 3 * (g (pTransverse g K) v * g (pTransverse g K) w) := by
-  simp only [tensorStructureS, LinearMap.smul_apply, LinearMap.smulRight_apply,
-    LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LinearMap.BilinForm.flip_apply,
-    linMulLin_apply, smul_eq_mul]
+  simp only [tensorStructureS, LinearMap.smul_apply, tensorNumeratorS_apply, smul_eq_mul]
   ring
 
 /-- Pointwise value of the structure `t`. -/
@@ -163,8 +212,7 @@ lemma tensorStructureT_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V)
       (g (pTransverse g K) v * g (A K.q) (g.orthogonalProjectionCompl K.q w) +
         g (pTransverse g K) w * g (A K.q) (g.orthogonalProjectionCompl K.q v)) /
           g K.p K.q ^ 2 := by
-  simp only [tensorStructureT, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply,
-    LinearMap.add_apply, linMulLin_apply, LinearMap.comp_apply, smul_eq_mul]
+  simp only [tensorStructureT, LinearMap.smul_apply, tensorNumeratorT_apply, smul_eq_mul]
   ring
 
 /-- Pointwise value of the structure `u`. -/
@@ -172,7 +220,49 @@ lemma tensorStructureU_apply (g : Bilin V) (K : DisKinematics V) (A : End ℝ V)
     tensorStructureU g K A v w =
       2 / g K.p K.q * g (A (g.orthogonalProjectionCompl K.q v))
         (g.orthogonalProjectionCompl K.q w) := by
-  simp [tensorStructureU]
+  simp only [tensorStructureU, LinearMap.smul_apply, tensorNumeratorU_apply, smul_eq_mul]
+
+/-- The combination of the four numerators with coefficients `x₁`, `x₂`, `x₃`, `x₄`. Unlike the
+structures `r`, `s`, `t`, `u` the numerators do not involve powers of `p·q`, so this family is of
+use at `p·q = 0` too. -/
+def fromTensorNumerators (g : Bilin V) (K : DisKinematics V) (x₁ x₂ x₃ x₄ : ℝ) :
+    End ℝ V →ₗ[ℝ] Bilin V :=
+  x₁ • tensorNumeratorR g K + x₂ • tensorNumeratorS g K + x₃ • tensorNumeratorT g K
+    + x₄ • tensorNumeratorU g K
+
+/-- `fromTensorNumerators` unfolded to its definition. -/
+lemma fromTensorNumerators_def (g : Bilin V) (K : DisKinematics V) (x₁ x₂ x₃ x₄ : ℝ) :
+    fromTensorNumerators g K x₁ x₂ x₃ x₄ = x₁ • tensorNumeratorR g K + x₂ • tensorNumeratorS g K
+      + x₃ • tensorNumeratorT g K + x₄ • tensorNumeratorU g K := (rfl)
+
+/-- Pointwise value of the combination of the four numerators. -/
+lemma fromTensorNumerators_apply (g : Bilin V) (K : DisKinematics V) (x₁ x₂ x₃ x₄ : ℝ)
+    (A : End ℝ V) (v w : V) :
+    fromTensorNumerators g K x₁ x₂ x₃ x₄ A v w =
+      x₁ * tensorNumeratorR g K A v w + x₂ * tensorNumeratorS g K A v w
+        + x₃ * tensorNumeratorT g K A v w + x₄ * tensorNumeratorU g K A v w := by
+  simp only [fromTensorNumerators_def, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+
+/-- The combination of the four numerators vanishes when all coefficients do. -/
+@[simp]
+lemma fromTensorNumerators_zero_zero_zero_zero (g : Bilin V) (K : DisKinematics V) :
+    fromTensorNumerators g K 0 0 0 0 = 0 := by
+  simp only [fromTensorNumerators_def, zero_smul, add_zero]
+
+/-- The combination of the four numerators is additive in the coefficients. -/
+lemma fromTensorNumerators_add (g : Bilin V) (K : DisKinematics V)
+    (x₁ x₂ x₃ x₄ x₁' x₂' x₃' x₄' : ℝ) :
+    fromTensorNumerators g K (x₁ + x₁') (x₂ + x₂') (x₃ + x₃') (x₄ + x₄') =
+      fromTensorNumerators g K x₁ x₂ x₃ x₄ + fromTensorNumerators g K x₁' x₂' x₃' x₄' := by
+  simp only [fromTensorNumerators_def]
+  module
+
+/-- The combination of the four numerators scales with the coefficients. -/
+lemma fromTensorNumerators_smul (g : Bilin V) (K : DisKinematics V) (c x₁ x₂ x₃ x₄ : ℝ) :
+    fromTensorNumerators g K (c * x₁) (c * x₂) (c * x₃) (c * x₄) =
+      c • fromTensorNumerators g K x₁ x₂ x₃ x₄ := by
+  simp only [fromTensorNumerators_def]
+  module
 
 /-! ### Covariant, conserved and symmetric families -/
 
@@ -222,62 +312,152 @@ lemma apply_apply_q_eq_zero_of_mem_tensorPolarizedFamilies
 variable (hSymm : g.IsSymm) (hQ2 : g K.q K.q ≠ 0)
 include hSymm hQ2
 
-/-- The structure `r` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureR_mem_tensorPolarizedFamilies :
-    (tensorStructureR g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+/-- The numerator of the structure `r` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorNumeratorR_mem_tensorPolarizedFamilies :
+    (tensorNumeratorR g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
   refine mem_tensorPolarizedFamilies_iff.mpr
     ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
-  · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply, hf.apply_q_q_of_comp_eq h,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorR_apply, hf.apply_q_q_of_comp_eq h,
       transverseMetric_isLorentzCovariant g K f hf v w]
-  · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorR_apply,
       transverseMetric_conserved_left g K hQ2, mul_zero]
-  · simp only [LinearMap.domRestrict_apply, tensorStructureR_apply,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorR_apply,
       (transverseMetric_isSymm g K hSymm).eq v w]
 
 omit hSymm in
-/-- The structure `s` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureS_mem_tensorPolarizedFamilies :
-    (tensorStructureS g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+/-- The numerator of the structure `s` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorNumeratorS_mem_tensorPolarizedFamilies :
+    (tensorNumeratorS g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
   refine mem_tensorPolarizedFamilies_iff.mpr
     ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
-  · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply, hf.apply_q_q_of_comp_eq h,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorS_apply, hf.apply_q_q_of_comp_eq h,
       pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf)]
-  · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorS_apply,
       pTransverse_orthogonal_q g K hQ2, zero_mul, mul_zero]
-  · simp only [LinearMap.domRestrict_apply, tensorStructureS_apply,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorS_apply,
       mul_comm (g (pTransverse g K) v)]
 
 omit hSymm in
-/-- The structure `t` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureT_mem_tensorPolarizedFamilies :
-    (tensorStructureT g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+/-- The numerator of the structure `t` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorNumeratorT_mem_tensorPolarizedFamilies :
+    (tensorNumeratorT g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
   refine mem_tensorPolarizedFamilies_iff.mpr
     ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
-  · simp only [LinearMap.domRestrict_apply, tensorStructureT_apply,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorT_apply,
       ← hf.isOrthogonal.map_orthogonalProjectionCompl_of_map_eq_self hf.fixes_right,
       hf.apply_q_apply_of_comp_eq h,
       pairing_invariant_of_fixed g K hf (stabilizer_fixes_pTransverse g K hf)]
-  · simp only [LinearMap.domRestrict_apply, tensorStructureT_apply,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorT_apply,
       pTransverse_orthogonal_q g K hQ2, g.orthogonalProjectionCompl_apply_self hQ2, map_zero,
-      zero_mul, mul_zero, add_zero, zero_div]
-  · simp only [LinearMap.domRestrict_apply, tensorStructureT_apply]
+      zero_mul, mul_zero, add_zero]
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorT_apply]
     ring
 
-/-- The structure `u` is covariant, conserved and symmetric. -/
-theorem domRestrict_tensorStructureU_mem_tensorPolarizedFamilies :
-    (tensorStructureU g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+/-- The numerator of the structure `u` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorNumeratorU_mem_tensorPolarizedFamilies :
+    (tensorNumeratorU g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
   refine mem_tensorPolarizedFamilies_iff.mpr
     ⟨fun f hf A A' h v w => ?_, fun A v => ?_, fun A => ⟨fun v w => ?_⟩⟩
-  · simp only [LinearMap.domRestrict_apply, tensorStructureU_apply,
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorU_apply,
       ← hf.isOrthogonal.map_orthogonalProjectionCompl_of_map_eq_self hf.fixes_right,
       hf.isOrthogonal.apply_apply_of_comp_eq h]
-  · simp only [LinearMap.domRestrict_apply, tensorStructureU_apply,
-      g.orthogonalProjectionCompl_apply_self hQ2, map_zero, LinearMap.zero_apply, mul_zero]
+  · simp only [LinearMap.domRestrict_apply, tensorNumeratorU_apply,
+      g.orthogonalProjectionCompl_apply_self hQ2, map_zero, LinearMap.zero_apply]
   · have hA := (LinearMap.BilinForm.mem_tracelessSelfAdjointSubmodule_iff.mp A.property).1
-    simp only [LinearMap.domRestrict_apply, tensorStructureU_apply]
+    simp only [LinearMap.domRestrict_apply, tensorNumeratorU_apply]
     rw [hA, hSymm.eq (g.orthogonalProjectionCompl K.q v)]
 
 omit hSymm hQ2
+
+/-- Every combination of the four numerators is covariant, conserved and symmetric. -/
+theorem domRestrict_fromTensorNumerators_mem_tensorPolarizedFamilies (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) (x₁ x₂ x₃ x₄ : ℝ) :
+    (fromTensorNumerators g K x₁ x₂ x₃ x₄).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+  simp only [fromTensorNumerators_def, LinearMap.domRestrict_add, LinearMap.domRestrict_smul]
+  exact add_mem (add_mem (add_mem
+    (Submodule.smul_mem _ x₁ (domRestrict_tensorNumeratorR_mem_tensorPolarizedFamilies hSymm hQ2))
+    (Submodule.smul_mem _ x₂ (domRestrict_tensorNumeratorS_mem_tensorPolarizedFamilies hQ2)))
+    (Submodule.smul_mem _ x₃ (domRestrict_tensorNumeratorT_mem_tensorPolarizedFamilies hQ2)))
+    (Submodule.smul_mem _ x₄ (domRestrict_tensorNumeratorU_mem_tensorPolarizedFamilies hSymm hQ2))
+
+/-- The structure `r` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorStructureR_mem_tensorPolarizedFamilies (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) : (tensorStructureR g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+  rw [tensorStructureR, LinearMap.domRestrict_smul]
+  exact Submodule.smul_mem _ _ (domRestrict_tensorNumeratorR_mem_tensorPolarizedFamilies hSymm hQ2)
+
+/-- The structure `s` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorStructureS_mem_tensorPolarizedFamilies (hQ2 : g K.q K.q ≠ 0) :
+    (tensorStructureS g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+  rw [tensorStructureS, LinearMap.domRestrict_smul]
+  exact Submodule.smul_mem _ _ (domRestrict_tensorNumeratorS_mem_tensorPolarizedFamilies hQ2)
+
+/-- The structure `t` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorStructureT_mem_tensorPolarizedFamilies (hQ2 : g K.q K.q ≠ 0) :
+    (tensorStructureT g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+  rw [tensorStructureT, LinearMap.domRestrict_smul]
+  exact Submodule.smul_mem _ _ (domRestrict_tensorNumeratorT_mem_tensorPolarizedFamilies hQ2)
+
+/-- The structure `u` is covariant, conserved and symmetric. -/
+theorem domRestrict_tensorStructureU_mem_tensorPolarizedFamilies (hSymm : g.IsSymm)
+    (hQ2 : g K.q K.q ≠ 0) : (tensorStructureU g K).domRestrict _ ∈ tensorPolarizedFamilies g K := by
+  rw [tensorStructureU, LinearMap.domRestrict_smul]
+  exact Submodule.smul_mem _ _ (domRestrict_tensorNumeratorU_mem_tensorPolarizedFamilies hSymm hQ2)
+
+/-! ### Components of a combination of the numerators -/
+
+/-- Between two spectator directions, orthogonal to `p` and `q`, only the numerators of `r` and `u`
+contribute. -/
+lemma fromTensorNumerators_apply_of_spectator (x₁ x₂ x₃ x₄ : ℝ) (A : End ℝ V) {e e' : V}
+    (hSymm : g.IsSymm) (hqe : g K.q e = 0) (hTe : g (pTransverse g K) e = 0)
+    (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) :
+    fromTensorNumerators g K x₁ x₂ x₃ x₄ A e e' =
+      -x₁ * g (A K.q) K.q * g e e' + x₄ * g (A e) e' := by
+  simp only [fromTensorNumerators_apply, tensorNumeratorR_apply, tensorNumeratorS_apply,
+    tensorNumeratorT_apply, tensorNumeratorU_apply,
+    transverseMetric_apply, hqe, hTe, hTe',
+    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e K.q).trans hqe),
+    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e' K.q).trans hqe')]
+  ring
+
+/-- On `(p_T, e)`, for a spectator direction `e` orthogonal to `p` and `q`, only the numerators of
+`t` and `u` contribute. Of the properties of a tensor polarization only `A p = 0` is used. -/
+lemma fromTensorNumerators_apply_pTransverse_of_spectator (x₁ x₂ x₃ x₄ : ℝ) {A : End ℝ V}
+    (h0 : A K.p = 0) (hSymm : g.IsSymm) {e : V} (hqe : g K.q e = 0)
+    (hTe : g (pTransverse g K) e = 0) :
+    fromTensorNumerators g K x₁ x₂ x₃ x₄ A (pTransverse g K) e =
+      (x₃ * g (pTransverse g K) (pTransverse g K) - x₄ * (g K.p K.q / g K.q K.q))
+        * g (A K.q) e := by
+  simp only [fromTensorNumerators_apply, tensorNumeratorR_apply, tensorNumeratorS_apply,
+    tensorNumeratorT_apply, tensorNumeratorU_apply,
+    orthogonalProjectionCompl_pTransverse,
+    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e K.q).trans hqe), hTe,
+    transverseMetric_apply, hqe, map_pTransverse_of_map_p_eq_zero g h0, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+/-- On `(p_T, p_T)`, the longitudinal polarization direction of the virtual photon, all four
+numerators contribute. -/
+lemma fromTensorNumerators_apply_pTransverse_self (x₁ x₂ x₃ x₄ : ℝ) {A : End ℝ V}
+    (hsa : g.IsSelfAdjoint A) (h0 : A K.p = 0) (hSymm : g.IsSymm) :
+    fromTensorNumerators g K x₁ x₂ x₃ x₄ A (pTransverse g K) (pTransverse g K) =
+      (-x₁ * g (pTransverse g K) (pTransverse g K)
+        + x₂ * g (pTransverse g K) (pTransverse g K) ^ 2
+        - 2 * x₃ * g (pTransverse g K) (pTransverse g K) * (g K.p K.q / g K.q K.q)
+        + x₄ * (g K.p K.q / g K.q K.q) ^ 2) * g (A K.q) K.q := by
+  have hq : g (A K.q) (pTransverse g K) = -(g K.p K.q / g K.q K.q) * g (A K.q) K.q := by
+    rw [hsa, hSymm.eq, map_pTransverse_of_map_p_eq_zero g h0, map_smul, LinearMap.smul_apply,
+      smul_eq_mul]
+  have hTT : transverseMetric g K (pTransverse g K) (pTransverse g K) =
+      -g (pTransverse g K) (pTransverse g K) := by
+    rcases eq_or_ne (g K.q K.q) 0 with hQ2 | hQ2
+    · simp [transverseMetric_apply, hQ2]
+    · exact transverseMetric_pTransverse_self g K hSymm hQ2
+  simp only [fromTensorNumerators_apply, tensorNumeratorR_apply, tensorNumeratorS_apply,
+    tensorNumeratorT_apply, tensorNumeratorU_apply,
+    orthogonalProjectionCompl_pTransverse, hTT, hq, map_pTransverse_of_map_p_eq_zero g h0, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+  ring
 
 /-! ### The four structure functions -/
 
@@ -300,6 +480,16 @@ lemma fromB1B2B3B4_def (g : Bilin V) (K : DisKinematics V) (b₁ b₂ b₃ b₄ 
       + (b₂ / 6 + b₃ / 2 + b₄ / 2) • tensorStructureS g K
       + (b₂ / 6 - b₄ / 2) • tensorStructureT g K
       + (b₂ / 6 - b₃ / 2) • tensorStructureU g K := (rfl)
+
+/-- The tensor-polarized part of the hadronic tensor in terms of the four numerators, with the
+normalization by powers of `p·q` in the coefficients. -/
+lemma fromB1B2B3B4_eq_fromTensorNumerators (g : Bilin V) (K : DisKinematics V) (b₁ b₂ b₃ b₄ : ℝ) :
+    fromB1B2B3B4 g K b₁ b₂ b₃ b₄ = fromTensorNumerators g K (b₁ / g K.p K.q ^ 2)
+      ((b₂ / 6 + b₃ / 2 + b₄ / 2) * (2 / g K.p K.q ^ 3)) ((b₂ / 6 - b₄ / 2) / g K.p K.q ^ 2)
+      ((b₂ / 6 - b₃ / 2) * (2 / g K.p K.q)) := by
+  simp only [fromB1B2B3B4, tensorStructureR, tensorStructureS, tensorStructureT, tensorStructureU,
+    fromTensorNumerators_def, div_eq_mul_inv]
+  module
 
 /-- Pointwise value of the tensor-polarized part of the hadronic tensor, in the form of Hoodbhoy,
 Jaffe and Manohar. -/
@@ -340,10 +530,8 @@ lemma fromB1B2B3B4_apply_of_spectator (b₁ b₂ b₃ b₄ : ℝ) (A : End ℝ V
     (hqe' : g K.q e' = 0) (hTe' : g (pTransverse g K) e' = 0) :
     fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A e e' = -b₁ * g (A K.q) K.q / g K.p K.q ^ 2 * g e e'
       + (b₂ / 6 - b₃ / 2) * (2 / g K.p K.q) * g (A e) e' := by
-  simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
-    tensorStructureT_apply, tensorStructureU_apply, transverseMetric_apply, hqe, hTe, hTe',
-    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e K.q).trans hqe),
-    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e' K.q).trans hqe')]
+  rw [fromB1B2B3B4_eq_fromTensorNumerators,
+    fromTensorNumerators_apply_of_spectator _ _ _ _ _ hSymm hqe hTe hqe' hTe']
   ring
 
 /-- On `(p_T, e)`, for a spectator direction `e` orthogonal to `p` and `q`, only `t` and `u`
@@ -355,14 +543,9 @@ lemma fromB1B2B3B4_apply_pTransverse_of_spectator (b₁ b₂ b₃ b₄ : ℝ) {A
     fromB1B2B3B4 g K b₁ b₂ b₃ b₄ A (pTransverse g K) e =
       ((b₂ / 6 - b₄ / 2) * (g (pTransverse g K) (pTransverse g K) / g K.p K.q ^ 2)
         - (b₂ / 6 - b₃ / 2) * (2 / g K.q K.q)) * g (A K.q) e := by
-  have hν : 2 / g K.p K.q * (g K.p K.q / g K.q K.q) = 2 / g K.q K.q := by
-    rw [div_mul_div_cancel₀ hpq]
-  simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
-    tensorStructureT_apply, tensorStructureU_apply, orthogonalProjectionCompl_pTransverse,
-    g.orthogonalProjectionCompl_apply_of_orthogonal ((hSymm.eq e K.q).trans hqe), hTe,
-    transverseMetric_apply, hqe, map_pTransverse_of_map_p_eq_zero g h0, map_smul,
-    LinearMap.smul_apply, smul_eq_mul, ← hν]
-  ring
+  rw [fromB1B2B3B4_eq_fromTensorNumerators,
+    fromTensorNumerators_apply_pTransverse_of_spectator _ _ _ _ h0 hSymm hqe hTe]
+  field_simp
 
 /-- The component of the tensor-polarized part of the hadronic tensor on `(p_T, p_T)`, the
 longitudinal polarization direction of the virtual photon. All four structures contribute. -/
@@ -375,42 +558,19 @@ lemma fromB1B2B3B4_apply_pTransverse_self (b₁ b₂ b₃ b₄ : ℝ) {A : End �
         - (b₂ / 6 - b₄ / 2) * (2 * g (pTransverse g K) (pTransverse g K)
           / (g K.p K.q * g K.q K.q))
         + (b₂ / 6 - b₃ / 2) * (2 * g K.p K.q / g K.q K.q ^ 2)) * g (A K.q) K.q := by
-  have hq : g (A K.q) (pTransverse g K) = -(g K.p K.q / g K.q K.q) * g (A K.q) K.q := by
-    rw [hsa, hSymm.eq, map_pTransverse_of_map_p_eq_zero g h0, map_smul, LinearMap.smul_apply,
-      smul_eq_mul]
-  have hTT : transverseMetric g K (pTransverse g K) (pTransverse g K) =
-      -g (pTransverse g K) (pTransverse g K) := by
-    rcases eq_or_ne (g K.q K.q) 0 with hQ2 | hQ2
-    · simp [transverseMetric_apply, hQ2]
-    · exact transverseMetric_pTransverse_self g K hSymm hQ2
-  simp only [fromB1B2B3B4_apply, tensorStructureR_apply, tensorStructureS_apply,
-    tensorStructureT_apply, tensorStructureU_apply, orthogonalProjectionCompl_pTransverse, hTT, hq,
-    map_pTransverse_of_map_p_eq_zero g h0, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rw [fromB1B2B3B4_eq_fromTensorNumerators,
+    fromTensorNumerators_apply_pTransverse_self _ _ _ _ hsa h0 hSymm]
   rcases eq_or_ne (g K.p K.q) 0 with hpq | hpq
   · simp [hpq]
   · field_simp
-    ring
 
 /-- The tensor-polarized part of the hadronic tensor is covariant, conserved and symmetric for every
 choice of the structure functions. -/
 theorem domRestrict_fromB1B2B3B4_mem_tensorPolarizedFamilies (hSymm : g.IsSymm)
     (hQ2 : g K.q K.q ≠ 0) (b₁ b₂ b₃ b₄ : ℝ) :
     (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict _ ∈ tensorPolarizedFamilies g K := by
-  have hR := domRestrict_tensorStructureR_mem_tensorPolarizedFamilies hSymm hQ2
-  have hS := domRestrict_tensorStructureS_mem_tensorPolarizedFamilies (g := g) hQ2
-  have hT := domRestrict_tensorStructureT_mem_tensorPolarizedFamilies (g := g) hQ2
-  have hU := domRestrict_tensorStructureU_mem_tensorPolarizedFamilies hSymm hQ2
-  have h : (fromB1B2B3B4 g K b₁ b₂ b₃ b₄).domRestrict (g.tracelessSelfAdjointSubmodule K.p) =
-      (-b₁) • (tensorStructureR g K).domRestrict _
-        + (b₂ / 6 + b₃ / 2 + b₄ / 2) • (tensorStructureS g K).domRestrict _
-        + (b₂ / 6 - b₄ / 2) • (tensorStructureT g K).domRestrict _
-        + (b₂ / 6 - b₃ / 2) • (tensorStructureU g K).domRestrict _ :=
-    LinearMap.ext fun A => by
-      simp only [fromB1B2B3B4_def, LinearMap.domRestrict_apply, LinearMap.add_apply,
-        LinearMap.smul_apply]
-  rw [h]
-  exact add_mem (add_mem (add_mem (Submodule.smul_mem _ _ hR) (Submodule.smul_mem _ _ hS))
-    (Submodule.smul_mem _ _ hT)) (Submodule.smul_mem _ _ hU)
+  rw [fromB1B2B3B4_eq_fromTensorNumerators]
+  exact domRestrict_fromTensorNumerators_mem_tensorPolarizedFamilies hSymm hQ2 _ _ _ _
 
 /-! ### Spin projections along the probe -/
 

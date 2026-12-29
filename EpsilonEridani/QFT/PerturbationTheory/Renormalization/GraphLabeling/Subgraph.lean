@@ -358,7 +358,7 @@ private theorem subgraphLegSources_nested [Fintype E(G)] [Fintype L] [Fintype E(
     rw [← hImage, Finset.map_val, Multiset.bind_map, Multiset.map_bind]
     refine Multiset.bind_congr fun e _ => ?_
     dsimp only [tag, i, Function.Embedding.coeFn_mk]
-    rw [← g.subgraph_endFields_map attach hK e, sym2_toMultiset_map]
+    rw [← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map]
     simp only [Multiset.map_map, Function.comp_def, Prod.map_apply', subgraphSourceInclusion,
       Sum.elim_inr, Function.comp_apply]
   have hLegs :
@@ -480,7 +480,7 @@ private theorem Iso.subgraphLegSources_map [Fintype E(G)] [Fintype E(H)] [Fintyp
     rw [← hEdges, Finset.map_val, Multiset.bind_map, Multiset.map_bind]
     refine Multiset.bind_congr fun edge _ => ?_
     simp only [Equiv.coe_toEmbedding, f.endFields_eq, Sym2.equivCongr_apply,
-      sym2_toMultiset_map, Multiset.map_map, Function.comp_def, m,
+      Sym2.toMultiset_map, Multiset.map_map, Function.comp_def, m,
       Prod.map_apply', Sum.map_inr]
   have hLegs :
       ((univ : Finset L).val.map fun l => (Sum.inl l, (attach l, g.legField l))).map m =
@@ -588,7 +588,7 @@ private theorem subgraph_internalFields [Fintype E(K)] (hK : K ≤ G) (v : V(K))
   apply Multiset.bind_congr
   intro e _
   dsimp only [i, Function.Embedding.coeFn_mk]
-  rw [← g.subgraph_endFields_map attach hK e, sym2_toMultiset_map,
+  rw [← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map,
     Multiset.filter_map, Multiset.map_map]
   simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
     (Set.inclusion_injective hK.vertexSet_mono).eq_iff]
@@ -665,7 +665,7 @@ theorem HasPropagatorPowers.subgraph [Fintype E(G)] [Fintype L] {d : ℕ} {ν : 
     (g.subgraph attach hK).HasPropagatorPowers d ν := by
   rw [hasPropagatorPowers_iff] at h ⊢
   intro e
-  simpa only [← g.subgraph_endFields_map attach hK e, sym2_toMultiset_map,
+  simpa only [← g.subgraph_endFields_map attach hK e, Sym2.toMultiset_map,
     Multiset.map_map,
     Function.comp_def, Prod.map_snd, id_eq] using h (Set.inclusion hK.edgeSet_mono e)
 

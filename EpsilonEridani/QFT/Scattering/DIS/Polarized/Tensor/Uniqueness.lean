@@ -97,6 +97,32 @@ theorem spinStructureTwoLinearMap_axialCovariant (hdim : finrank ℝ V = 4)
   rw [spinStructureTwoLinearMap_apply, he, spinStructureOneLinearMap_axialCovariant hdim hnd ε K hf,
     spinStructureTwoLinearMap_apply]
 
+/-- Every combination of the two spin structures is covariant, conserved and alternating, in a
+four-dimensional space with a nondegenerate metric. -/
+theorem domRestrict_smul_add_smul_mem_vectorPolarizedFamilies
+    (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (a₁ a₂ : ℝ) :
+    (a₁ • spinStructureOneLinearMap ε K + a₂ • spinStructureTwoLinearMap g ε K).domRestrict _ ∈
+      vectorPolarizedFamilies g K := by
+  refine mem_vectorPolarizedFamilies_iff.mpr ⟨fun f hf s s' h v w => ?_, fun s v => ?_, fun s => ?_⟩
+  · simp only [LinearMap.domRestrict_apply, h, LinearMap.add_apply, LinearMap.smul_apply,
+      spinStructureOneLinearMap_axialCovariant hdim hnd ε K hf,
+      spinStructureTwoLinearMap_axialCovariant hdim hnd ε K hf]
+  · simp only [LinearMap.domRestrict_apply, LinearMap.add_apply, LinearMap.smul_apply,
+      spinStructureOneLinearMap_conserved_left, spinStructureTwoLinearMap_conserved_left,
+      smul_zero, add_zero]
+  · exact ((isAlt_spinStructureOneLinearMap ε K s).smul a₁).add
+      ((isAlt_spinStructureTwoLinearMap g ε K s).smul a₂)
+
+/-- The tensor built from `g₁` and `g₂` is covariant, conserved and alternating, in a
+four-dimensional space with a nondegenerate metric. -/
+theorem domRestrict_fromG1G2LinearMap_mem_vectorPolarizedFamilies
+    (hdim : Module.finrank ℝ V = 4) (hnd : g.Nondegenerate) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (g₁ g₂ : ℝ) :
+    (fromG1G2LinearMap g ε K g₁ g₂).domRestrict _ ∈ vectorPolarizedFamilies g K := by
+  rw [fromG1G2LinearMap_def]
+  exact domRestrict_smul_add_smul_mem_vectorPolarizedFamilies hdim hnd ε K _ _
+
 /-- On an adapted basis, the first structure is nonzero on the target momentum
 and the fourth basis vector. -/
 private theorem spinStructureOne_p_ne_zero (b : Basis (Fin 4) ℝ V)

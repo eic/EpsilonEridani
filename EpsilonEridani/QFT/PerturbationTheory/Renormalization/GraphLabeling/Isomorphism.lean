@@ -187,6 +187,11 @@ theorem vertexTypes_eq [Fintype V(G)] [Fintype V(H)] :
   simp only [vertexTypes_def]
   exact (Multiset.map_univ_val_eq_of_equiv f.vertexEquiv fun v => (f.vertexType_eq v).symm).symm
 
+private theorem endFields_toMultiset_eq (e : E(G)) :
+    (h.endFields (f.edgeEquiv e)).toMultiset =
+      (g.endFields e).toMultiset.map (f.vertexEquiv.prodCongr (Equiv.refl F)) := by
+  rw [f.endFields_eq, Sym2.equivCongr_apply, Sym2.toMultiset_map]
+
 /-- The incident field multiset at a vertex is preserved under relabelling. -/
 @[simp]
 theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
@@ -197,8 +202,7 @@ theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
   · rw [← Multiset.map_univ_val_equiv f.edgeEquiv]
     simp only [Multiset.bind_map]
     refine Multiset.bind_congr fun e _ => ?_
-    simp only [f.endFields_eq, Sym2.equivCongr_apply, sym2_toMultiset_map,
-      Multiset.filter_map, Multiset.map_map, Function.comp_def,
+    simp only [f.endFields_toMultiset_eq, Multiset.filter_map, Multiset.map_map, Function.comp_def,
       Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, Equiv.refl_apply,
       f.vertexEquiv.injective.eq_iff]
   · rw [← map_univ_equiv f.legEquiv, Finset.filter_map]
@@ -217,7 +221,7 @@ variable {ν : β → ℝ} {ν' : β' → ℝ}
 private theorem endFieldDimSum_eq (d : ℕ) (e : E(G)) :
     ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
       ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
-  rw [f.endFields_eq, Sym2.equivCongr_apply, sym2_toMultiset_map, Multiset.map_map]
+  rw [f.endFields_toMultiset_eq, Multiset.map_map]
   apply congrArg Multiset.sum
   refine Multiset.map_congr rfl fun p _ => ?_
   simp only [Function.comp_apply, Equiv.prodCongr_apply, Prod.map_snd, Equiv.refl_apply]

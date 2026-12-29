@@ -114,6 +114,34 @@ theorem hasPropagatorPowers_iff (d : ℕ) (ν : β → ℝ) :
       2 * ν e = d -
         ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := Iff.rfl
 
+/-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
+Each end contributes separately, including both ends of a loop at a vertex in `W`. -/
+noncomputable def fieldsOn [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) : Multiset F := by
+  classical
+  exact ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
+    ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
+    ((univ.filter fun l => attach l ∈ W).val.map g.legField)
+
+open scoped Classical in
+/-- The multiset on `W` counts the surviving internal-line ends and external legs separately. -/
+theorem fieldsOn_def [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
+    g.fieldsOn attach I W =
+      ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
+        ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
+      ((univ.filter fun l => attach l ∈ W).val.map g.legField) := (rfl)
+
+/-- A field on `W` labels a retained line end or an external leg at a vertex in `W`. -/
+@[simp]
+theorem mem_fieldsOn [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) {f : F} :
+    f ∈ g.fieldsOn attach I W ↔
+      (∃ e : E(G), (e : β) ∉ I ∧ ∃ v : V(G), v ∈ W ∧ (v, f) ∈ g.endFields e) ∨
+      (∃ l, attach l ∈ W ∧ g.legField l = f) := by
+  classical
+  simp [fieldsOn_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
+
 variable [DecidableEq V(G)]
 
 /-- The incident field multiset at a vertex. The two ends of a self-loop contribute two
@@ -129,13 +157,22 @@ theorem incidentFields_def [Fintype E(G)] [Fintype L]
       (univ.val.bind fun e => ((g.endFields e).toMultiset.filter fun p => p.1 = v).map Prod.snd) +
       ((univ.filter fun l => attach l = v).val.map g.legField) := (rfl)
 
+/-- Counting all line ends and leg attachments on one vertex gives its incident fields. -/
+@[simp]
+theorem fieldsOn_empty_singleton [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (v : V(G)) :
+    g.fieldsOn attach ∅ {v} = g.incidentFields attach v := by
+  classical
+  simp [fieldsOn_def, incidentFields_def]
+
 @[simp]
 theorem mem_incidentFields [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (v : V(G)) {f : F} :
     f ∈ g.incidentFields attach v ↔
       (∃ e, (v, f) ∈ g.endFields e) ∨
       (∃ l, attach l = v ∧ g.legField l = f) := by
-  simp [incidentFields_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
+  rw [← fieldsOn_empty_singleton, mem_fieldsOn]
+  simp
 
 /-- Vertex compatibility requires that the incident fields, with multiplicity, are
 precisely the fields of the chosen interaction type at every vertex. -/
