@@ -6,12 +6,12 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.SmallX.Evolution.DipoleKernel
+public import EpsilonEridani.QFT.SmallX.Evolution.EmissionPoint
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.DominatedConvergenceExtensions
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 
 /-!
 # The dipole kernel with a cut-off on the daughter dipoles
@@ -30,15 +30,17 @@ every dipole is the same function
 `1 / (‖u‖² ‖u - 1‖²)` for `ε ≤ ‖u‖` and `ε ≤ ‖u - 1‖`, and `0` otherwise
 
 (`SmallX.emissionProfile`). The total emission rate is therefore the same finite number
-`SmallX.cutoffEmissionRate ε` for all dipoles. With a cut-off at a fixed transverse length, as in
-Mueller's original formulation, the rate would grow logarithmically with the size of the parent and
-would not be bounded over all dipoles. The logarithmic divergence of the uncut kernel appears in the
-bound `cutoffEmissionRate ε ≤ 8 π (1 + 2 log⁺ (1 / (2 ε)))`.
+`SmallX.cutoffEmissionRate ε` for all non-degenerate dipoles; a dipole of zero size does not emit.
+With a cut-off at a fixed transverse length, as in Mueller's original formulation, the rate would
+grow logarithmically with the size of the parent and would not be bounded over all dipoles. The
+logarithmic divergence of the uncut kernel appears in the bound
+`cutoffEmissionRate ε ≤ 8 π (1 + 2 log⁺ (1 / (2 ε)))`.
 
-The same coordinate shows that averages of a bounded, uniformly continuous function over the
-emission point are uniformly continuous in the endpoints of the parent, down to dipoles of zero
-size. This is what makes evolution with the cut-off kernel an evolution on a space of uniformly
-continuous amplitudes. Where the uncut integral converges, it is the limit of the cut-off ones.
+The same coordinate shows that averages over the emission point of a bounded, uniformly continuous
+function that vanishes when the quark, antiquark and emission point coincide are uniformly
+continuous in the endpoints of the parent, down to dipoles of zero size. This is what makes
+evolution with the cut-off kernel an evolution on a space of uniformly continuous amplitudes. Where
+the uncut integral converges, it is the limit of the cut-off ones.
 
 See Mueller, *Nucl. Phys.* **B415** (1994) 373, for the dipole kernel with an ultraviolet cut-off,
 and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4.
@@ -46,8 +48,6 @@ and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 
 ## Main definitions
 
 - `SmallX.cutoffDipoleKernel`: the dipole kernel with a relative cut-off on the daughter dipoles.
-- `SmallX.emissionPoint`: the transverse position with a given complex coordinate relative to a
-  dipole.
 - `SmallX.emissionProfile`: the cut-off kernel of the unit dipole in that coordinate.
 - `SmallX.cutoffEmissionRate`: the total emission rate.
 
@@ -56,8 +56,9 @@ and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 
 - `SmallX.cutoffDipoleKernel_emissionPoint`: dilatation covariance of the cut-off kernel.
 - `SmallX.integral_cutoffDipoleKernel`: all non-degenerate dipoles have the same total emission
   rate, bounded explicitly by `SmallX.cutoffEmissionRate_le`.
-- `SmallX.uniformContinuous_integral_cutoffDipoleKernel_mul`: averages over the emission point are
-  uniformly continuous in the parent dipole.
+- `SmallX.uniformContinuous_integral_cutoffDipoleKernel_mul`: averages over the emission point of
+  a bounded, uniformly continuous function that vanishes when the quark, antiquark and emission
+  point coincide are uniformly continuous in the parent dipole.
 - `SmallX.tendsto_integral_cutoffDipoleKernel_mul`: removal of the cut-off.
 -/
 
@@ -72,108 +73,7 @@ namespace SmallX
 open MeasureTheory Metric Set Filter
 open scoped Topology
 
-/-! ### The emission point in units of the parent dipole -/
-
-/-- The identification of the transverse plane with the complex plane. -/
-private def planeEquiv : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ :=
-  Complex.orthonormalBasisOneI.repr.symm
-
-/-- The transverse position with complex coordinate `u` relative to the dipole `(x, y)`: the image
-of `u` under the orientation-preserving similarity of the plane that takes `0` to the quark `x` and
-`1` to the antiquark `y`. -/
-def emissionPoint (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) : EuclideanSpace ℝ (Fin 2) :=
-  x + planeEquiv.symm (u * planeEquiv (y - x))
-
-/-- The emission point in terms of the identification of the transverse plane with `ℂ` by the
-orthonormal basis `1, i`. -/
-theorem emissionPoint_def (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) :
-    emissionPoint x y u = x + Complex.orthonormalBasisOneI.repr
-      (u * Complex.orthonormalBasisOneI.repr.symm (y - x)) :=
-  (rfl)
-
 variable {x y : EuclideanSpace ℝ (Fin 2)} {ε : ℝ}
-
-/-- The relative coordinate of the quark is `0`. -/
-@[simp]
-theorem emissionPoint_zero (x y : EuclideanSpace ℝ (Fin 2)) : emissionPoint x y 0 = x := by
-  simp [emissionPoint]
-
-/-- The relative coordinate of the antiquark is `1`. -/
-@[simp]
-theorem emissionPoint_one (x y : EuclideanSpace ℝ (Fin 2)) : emissionPoint x y 1 = y := by
-  simp [emissionPoint]
-
-/-- Every emission point of a dipole of zero size is the position of the dipole. -/
-@[simp]
-theorem emissionPoint_self (x : EuclideanSpace ℝ (Fin 2)) (u : ℂ) : emissionPoint x x u = x := by
-  simp [emissionPoint]
-
-/-- The daughter dipole at the quark has size `‖x - y‖ ‖u‖`. -/
-@[simp]
-theorem norm_sub_emissionPoint (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) :
-    ‖x - emissionPoint x y u‖ = ‖x - y‖ * ‖u‖ := by
-  rw [emissionPoint, sub_add_cancel_left, norm_neg, LinearIsometryEquiv.norm_map, norm_mul,
-    LinearIsometryEquiv.norm_map, norm_sub_rev y x, mul_comm]
-
-/-- The daughter dipole at the antiquark has size `‖x - y‖ ‖u - 1‖`. -/
-@[simp]
-theorem norm_emissionPoint_sub (x y : EuclideanSpace ℝ (Fin 2)) (u : ℂ) :
-    ‖emissionPoint x y u - y‖ = ‖x - y‖ * ‖u - 1‖ := by
-  have h : emissionPoint x y u - y = planeEquiv.symm ((u - 1) * planeEquiv (y - x)) := by
-    rw [sub_mul, one_mul, map_sub, LinearIsometryEquiv.symm_apply_apply, emissionPoint]
-    abel
-  rw [h, LinearIsometryEquiv.norm_map, norm_mul, LinearIsometryEquiv.norm_map, norm_sub_rev y x,
-    mul_comm]
-
-/-- At a fixed relative coordinate, the emission point is uniformly continuous in the endpoints of
-the parent dipole. -/
-theorem uniformContinuous_emissionPoint (u : ℂ) :
-    UniformContinuous fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
-      emissionPoint p.1 p.2 u :=
-  uniformContinuous_fst.add <| planeEquiv.symm.isometry.uniformContinuous.comp <|
-    (planeEquiv.isometry.uniformContinuous.comp
-      (uniformContinuous_snd.sub uniformContinuous_fst)).const_mul' u
-
-/-- The emission point is continuous in its relative coordinate. -/
-@[fun_prop]
-theorem continuous_emissionPoint (x y : EuclideanSpace ℝ (Fin 2)) :
-    Continuous (emissionPoint x y) := by
-  unfold emissionPoint
-  fun_prop
-
-/-- For a non-degenerate dipole, the relative coordinate is a homeomorphic coordinate on the plane,
-so the emission point is a measurable embedding. -/
-theorem measurableEmbedding_emissionPoint (hxy : x ≠ y) :
-    MeasurableEmbedding (emissionPoint x y) := by
-  have h0 : planeEquiv (y - x) ≠ 0 := by simpa [sub_eq_zero] using hxy.symm
-  exact ((Homeomorph.mulRight₀ _ h0).trans <| planeEquiv.symm.toHomeomorph.trans <|
-    Homeomorph.addLeft x).measurableEmbedding
-
-/-- In the relative coordinate of a dipole, the area element is measured in units of the squared
-dipole size. -/
-theorem map_emissionPoint_volume (hxy : x ≠ y) :
-    (volume : Measure ℂ).map (emissionPoint x y) =
-      ENNReal.ofReal (‖x - y‖ ^ 2)⁻¹ • volume := by
-  have h0 : planeEquiv (y - x) ≠ 0 := by simpa [sub_eq_zero] using hxy.symm
-  have hsmul : (volume : Measure ℂ).map (Units.mk0 _ h0 • ·) =
-      ENNReal.ofReal (‖x - y‖ ^ 2)⁻¹ • volume := by
-    rw [Measure.map_smul_eq_inv_distribHaarChar_smul, distribHaarChar_complex_eq]
-    have hnn : (‖((Units.mk0 _ h0 : ℂˣ) : ℂ)‖₊ ^ Module.finrank ℝ ℂ)⁻¹ =
-        Real.toNNReal (‖x - y‖ ^ 2)⁻¹ := by
-      ext
-      rw [Real.coe_toNNReal _ (by positivity)]
-      simp only [Units.val_mk0, Complex.finrank_real_complex, NNReal.coe_inv, NNReal.coe_pow,
-        coe_nnNorm, LinearIsometryEquiv.norm_map, norm_sub_rev y x]
-    rw [hnn]
-    rfl
-  have hiso : MeasurePreserving fun u : ℂ ↦ x + planeEquiv.symm u :=
-    (measurePreserving_add_left volume x).comp planeEquiv.symm.measurePreserving
-  have hcomp : emissionPoint x y =
-      (fun u : ℂ ↦ x + planeEquiv.symm u) ∘ (Units.mk0 _ h0 • ·) := by
-    ext1 u
-    simp [emissionPoint, Units.smul_def, mul_comm]
-  rw [hcomp, ← Measure.map_map hiso.measurable (measurable_const_smul _), hsmul,
-    Measure.map_smul _ hiso.aemeasurable, hiso.map_eq]
 
 /-! ### The cut-off kernel -/
 
@@ -191,6 +91,16 @@ theorem cutoffDipoleKernel_def (ε : ℝ) (x y z : EuclideanSpace ℝ (Fin 2)) :
 theorem cutoffDipoleKernel_of_le {z : EuclideanSpace ℝ (Fin 2)} (hx : ε * ‖x - y‖ ≤ ‖x - z‖)
     (hy : ε * ‖x - y‖ ≤ ‖z - y‖) : cutoffDipoleKernel ε x y z = dipoleKernel x y z :=
   indicator_of_mem (s := {w | ε * ‖x - y‖ ≤ ‖x - w‖ ∧ ε * ‖x - y‖ ≤ ‖w - y‖}) ⟨hx, hy⟩ _
+
+/-- The cut-off kernel vanishes where the daughter dipole at the quark is below the cut-off. -/
+theorem cutoffDipoleKernel_of_lt_left {z : EuclideanSpace ℝ (Fin 2)}
+    (h : ‖x - z‖ < ε * ‖x - y‖) : cutoffDipoleKernel ε x y z = 0 := by
+  simp [cutoffDipoleKernel_def, h.not_ge]
+
+/-- The cut-off kernel vanishes where the daughter dipole at the antiquark is below the cut-off. -/
+theorem cutoffDipoleKernel_of_lt_right {z : EuclideanSpace ℝ (Fin 2)}
+    (h : ‖z - y‖ < ε * ‖x - y‖) : cutoffDipoleKernel ε x y z = 0 := by
+  simp [cutoffDipoleKernel_def, h.not_ge]
 
 /-- The cut-off kernel is non-negative. -/
 theorem cutoffDipoleKernel_nonneg (ε : ℝ) (x y z : EuclideanSpace ℝ (Fin 2)) :
@@ -214,6 +124,18 @@ theorem cutoffDipoleKernel_self (ε : ℝ) (x z : EuclideanSpace ℝ (Fin 2)) :
     cutoffDipoleKernel ε x x z = 0 := by
   simp [cutoffDipoleKernel_def]
 
+/-- The cut-off kernel vanishes at the quark, for every `ε`. -/
+@[simp]
+theorem cutoffDipoleKernel_self_left (ε : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+    cutoffDipoleKernel ε x y x = 0 := by
+  simp [cutoffDipoleKernel_def, indicator_apply]
+
+/-- The cut-off kernel vanishes at the antiquark, for every `ε`. -/
+@[simp]
+theorem cutoffDipoleKernel_self_right (ε : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+    cutoffDipoleKernel ε x y y = 0 := by
+  simp [cutoffDipoleKernel_def, indicator_apply]
+
 private theorem measurableSet_cutoffRegion (ε : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
     MeasurableSet {w | ε * ‖x - y‖ ≤ ‖x - w‖ ∧ ε * ‖x - y‖ ≤ ‖w - y‖} :=
   (measurableSet_le measurable_const (by fun_prop : Measurable fun w ↦ ‖x - w‖)).inter
@@ -233,6 +155,21 @@ def emissionProfile (ε : ℝ) (u : ℂ) : ℝ :=
 
 theorem emissionProfile_def (ε : ℝ) (u : ℂ) : emissionProfile ε u =
     {v : ℂ | ε ≤ ‖v‖ ∧ ε ≤ ‖v - 1‖}.indicator (fun v ↦ (‖v‖ ^ 2 * ‖v - 1‖ ^ 2)⁻¹) u := (rfl)
+
+/-- Where both daughter dipoles are large enough, the emission profile is the dipole kernel of the
+unit dipole. -/
+theorem emissionProfile_of_le {u : ℂ} (h₀ : ε ≤ ‖u‖) (h₁ : ε ≤ ‖u - 1‖) :
+    emissionProfile ε u = (‖u‖ ^ 2 * ‖u - 1‖ ^ 2)⁻¹ :=
+  indicator_of_mem (s := {v : ℂ | ε ≤ ‖v‖ ∧ ε ≤ ‖v - 1‖}) ⟨h₀, h₁⟩ _
+
+/-- The emission profile vanishes where the daughter dipole at the quark is below the cut-off. -/
+theorem emissionProfile_of_lt_left {u : ℂ} (h : ‖u‖ < ε) : emissionProfile ε u = 0 := by
+  simp [emissionProfile_def, h.not_ge]
+
+/-- The emission profile vanishes where the daughter dipole at the antiquark is below the
+cut-off. -/
+theorem emissionProfile_of_lt_right {u : ℂ} (h : ‖u - 1‖ < ε) : emissionProfile ε u = 0 := by
+  simp [emissionProfile_def, h.not_ge]
 
 /-- The emission profile is non-negative. -/
 theorem emissionProfile_nonneg (ε : ℝ) (u : ℂ) : 0 ≤ emissionProfile ε u :=
@@ -380,8 +317,8 @@ theorem integrable_emissionProfile (hε : 0 < ε) : Integrable (emissionProfile 
   exact emissionProfile_le hε u
 
 /-- The **total emission rate** of a dipole with the cut-off `ε`, in units of `αbar / (2 π)`: the
-integral of the cut-off kernel over the emission point, which does not depend on the dipole by
-`SmallX.integral_cutoffDipoleKernel`. -/
+integral of the cut-off kernel over the emission point, which does not depend on the non-degenerate
+dipole by `SmallX.integral_cutoffDipoleKernel`. -/
 def cutoffEmissionRate (ε : ℝ) : ℝ :=
   ∫ u, emissionProfile ε u
 
@@ -418,14 +355,15 @@ theorem integrable_cutoffDipoleKernel (hε : 0 < ε) (x y : EuclideanSpace ℝ (
     Integrable (cutoffDipoleKernel ε x y) := by
   rcases eq_or_ne x y with rfl | hxy
   · simp [funext (cutoffDipoleKernel_self ε x)]
-  have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-  have h := (measurableEmbedding_emissionPoint hxy).integrable_map_iff (μ := volume)
-    (g := cutoffDipoleKernel ε x y)
-  rw [map_emissionPoint_volume hxy, integrable_smul_measure
-    (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top] at h
-  refine h.2 (((integrable_emissionProfile hε).const_mul (‖x - y‖ ^ 2)⁻¹).congr
-    (ae_of_all _ fun u ↦ ?_))
-  exact (cutoffDipoleKernel_emissionPoint ε hxy u).symm
+  have hδ : 0 < ε * ‖x - y‖ := mul_pos hε (norm_pos_iff.2 (sub_ne_zero.2 hxy))
+  -- The cut-off region is the complement of two balls about the singular points.
+  have hs : {w | ε * ‖x - y‖ ≤ ‖x - w‖ ∧ ε * ‖x - y‖ ≤ ‖w - y‖} =
+      (ball x (ε * ‖x - y‖) ∪ ball y (ε * ‖x - y‖))ᶜ := by
+    ext w
+    simp [dist_eq_norm, norm_sub_rev w x]
+  refine ((integrableOn_dipoleKernel_compl_union_ball x y hδ).integrable_indicator
+    (measurableSet_ball.union measurableSet_ball).compl).congr (ae_of_all _ fun z ↦ ?_)
+  rw [cutoffDipoleKernel_def, hs]
 
 /-! ### Averages over the emission point -/
 
@@ -469,34 +407,28 @@ theorem uniformContinuous_integral_cutoffDipoleKernel_mul (hε : 0 < ε)
 
 /-! ### Removing the cut-off -/
 
+/-- As the cut-off is removed, the allowed regions of the emission point exhaust the plane up to
+the two endpoints of the parent. -/
+private theorem aecover_cutoffRegion (x y : EuclideanSpace ℝ (Fin 2)) :
+    AECover volume (𝓝 0)
+      fun ε : ℝ ↦ {w | ε * ‖x - y‖ ≤ ‖x - w‖ ∧ ε * ‖x - y‖ ≤ ‖w - y‖} where
+  ae_eventually_mem := by
+    have ht : Tendsto (fun ε : ℝ ↦ ε * ‖x - y‖) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_mul_const ‖x - y‖).tendsto (0 : ℝ)
+    filter_upwards [Measure.ae_ne volume x, Measure.ae_ne volume y] with z hx hy
+    exact (ht.eventually_le_const (norm_pos_iff.2 (sub_ne_zero.2 hx.symm))).and
+      (ht.eventually_le_const (norm_pos_iff.2 (sub_ne_zero.2 hy)))
+  measurableSet ε := measurableSet_cutoffRegion ε x y
+
 /-- **Removal of the cut-off.** If the dipole kernel times `g` is integrable, the cut-off integrals
 converge to the full one as `ε → 0`. -/
 theorem tendsto_integral_cutoffDipoleKernel_mul {g : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hg : Integrable fun z ↦ dipoleKernel x y z * g z) :
     Tendsto (fun ε ↦ ∫ z, cutoffDipoleKernel ε x y z * g z) (𝓝 0)
       (𝓝 (∫ z, dipoleKernel x y z * g z)) := by
-  refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖dipoleKernel x y z * g z‖)
-    (Eventually.of_forall fun ε ↦ ?_) (Eventually.of_forall fun ε ↦ ae_of_all _ fun z ↦ ?_)
-    hg.norm (ae_of_all _ fun z ↦ ?_)
-  · -- The cut-off integrand is the full one restricted to the allowed region.
-    refine (hg.aestronglyMeasurable.indicator (measurableSet_cutoffRegion ε x y)).congr
-      (ae_of_all _ fun z ↦ ?_)
-    simp only [cutoffDipoleKernel_def, indicator_apply, ite_mul, zero_mul]
-  · rw [norm_mul, norm_mul, Real.norm_of_nonneg (cutoffDipoleKernel_nonneg _ _ _ _),
-      Real.norm_of_nonneg (dipoleKernel_nonneg _ _ _)]
-    gcongr
-    exact cutoffDipoleKernel_le _ _ _ _
-  · refine Tendsto.mul_const _ (tendsto_const_nhds.congr' ?_)
-    rcases eq_or_ne (dipoleKernel x y z) 0 with h0 | h0
-    · exact Eventually.of_forall fun ε ↦ h0.trans <| le_antisymm
-        (cutoffDipoleKernel_nonneg ε x y z) (h0 ▸ cutoffDipoleKernel_le ε x y z)
-    -- Both daughter dipoles have positive size, so the region contains `z` for small `ε`.
-    have hx : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (by rintro rfl; simp at h0))
-    have hy : 0 < ‖z - y‖ := norm_pos_iff.2 (sub_ne_zero.2 (by rintro rfl; simp at h0))
-    have ht : Tendsto (fun ε : ℝ ↦ ε * ‖x - y‖) (𝓝 0) (𝓝 0) := by
-      simpa using (continuous_id.mul continuous_const).tendsto (0 : ℝ) (f := fun ε ↦ ε * ‖x - y‖)
-    filter_upwards [ht.eventually_le_const hx, ht.eventually_le_const hy] with ε h₁ h₂
-    exact (cutoffDipoleKernel_of_le h₁ h₂).symm
+  refine ((aecover_cutoffRegion x y).integral_tendsto_of_countably_generated hg).congr fun ε ↦ ?_
+  rw [← integral_indicator (measurableSet_cutoffRegion ε x y)]
+  simp only [cutoffDipoleKernel_def, indicator_apply, ite_mul, zero_mul]
 
 end SmallX
 end QFT
