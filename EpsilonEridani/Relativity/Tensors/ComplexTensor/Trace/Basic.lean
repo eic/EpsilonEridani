@@ -28,8 +28,11 @@ namespace EpsilonEridani
 theorem tracePart_minkowskiMatrix_map {d : ℕ} :
     tracePart ((minkowskiMatrix (d := d)).map ofRealHom) (minkowskiMatrix.map ofRealHom) =
       minkowskiMatrix.map ofRealHom :=
-  tracePart_self (det_ne_zero_of_left_inverse (by
-      rw [← Matrix.map_mul, minkowskiMatrix.sq, Matrix.map_one _ (map_zero _) (map_one _)]))
+  tracePart_self (by
+      have hdet : ofRealHom (minkowskiMatrix (d := d)).det =
+          ((minkowskiMatrix (d := d)).map ofRealHom).det := RingHom.map_det _ _
+      rw [← hdet, minkowskiMatrix.det_eq_neg_one_pow_d, map_pow, map_neg, map_one]
+      exact pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     (by
       simp only [Fintype.card_sum, Fintype.card_fin, Nat.one_add, Nat.cast_ne_zero]
       exact Nat.succ_ne_zero d)

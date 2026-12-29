@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Basic
 public import PhyslibAlpha.Relativity.Tensors.ComplexTensor.Metrics.Pre
-import Mathlib.Data.Matrix.Basis
 
 /-!
 # Trace projections of Lorentz-equivariant maps
@@ -131,17 +130,25 @@ theorem tracePart_map_family_eq_of_lorentzEquivariant
   let evalMix := (LinearMap.proj j).comp Z
   have hblock (c : ι → ℂ) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
       tracePart η (Z (fun i => c i • Y) j) = Z (fun i => c i • tracePart η Y) j := by
-    let block : Module.End ℂ (Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :=
-      evalMix.comp (LinearMap.pi fun i => c i • LinearMap.id)
+    let family : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ →ₗ[ℂ]
+        (ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :=
+      LinearMap.pi fun i => c i • LinearMap.id
+    let block := evalMix.comp family
+    have hfamily (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+        family W = fun i => c i • W := by
+      funext i
+      simp only [family, LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.id_apply]
     have hblockEquiv (s : SL(2, ℂ)) (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
         block (Λ(s) * W * Λ(s)ᵀ) = Λ(s) * block W * Λ(s)ᵀ := by
-      simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.pi, LinearMap.proj_apply,
-        LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, LinearMap.id_apply, Matrix.mul_smul,
-        Matrix.smul_mul] using
+      simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily,
+        Matrix.mul_smul, Matrix.smul_mul] using
         hZ s (fun i => c i • W) j
-    simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.pi, LinearMap.proj_apply,
-      LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, LinearMap.id_apply] using
+    simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily] using
       tracePart_map_eq_of_lorentzEquivariant hblockEquiv Y
+  have hproject (W : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+      (tracePart η).compLeft ι W = fun i => tracePart η (W i) := by
+    funext i
+    rw [LinearMap.compLeft_apply, Function.comp_apply]
   have htrace : (tracePart η).comp evalMix = evalMix.comp ((tracePart η).compLeft ι) := by
     let e : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) (ι → ℂ) ≃ₗ[ℂ]
         (ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) := Matrix.piLinearEquiv ℂ
@@ -157,10 +164,10 @@ theorem tracePart_map_family_eq_of_lorentzEquivariant
       simpa only [LinearMap.coe_proj, Function.eval] using
         Matrix.map_single a b c (LinearMap.proj (R := ℂ) i)
     simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.singleLinearMap_apply,
-      hsingle, evalMix, LinearMap.proj_apply, LinearMap.compLeft, LinearMap.coe_mk,
-      AddHom.coe_mk, Function.comp_def, map_smul] using hblock c (Matrix.single a b 1)
-  simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.compLeft,
-    LinearMap.coe_mk, AddHom.coe_mk, Function.comp_def] using LinearMap.congr_fun htrace X
+      hsingle, evalMix, LinearMap.proj_apply, hproject, map_smul] using
+      hblock c (Matrix.single a b 1)
+  simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hproject] using
+    LinearMap.congr_fun htrace X
 
 /-- A Lorentz-equivariant linear mixing of families of four-dimensional complex tensor matrices
 commutes with pointwise traceless projection. -/

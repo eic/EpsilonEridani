@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Idempotents
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The trace and traceless parts of a tensor with respect to a metric
@@ -126,6 +127,19 @@ theorem tracePart_add_tracelessPart (g : Matrix n n K) : tracePart g + traceless
 theorem tracePart_add_tracelessPart_apply (g T : Matrix n n K) :
     tracePart g T + tracelessPart g T = T := by
   rw [tracelessPart_apply, add_sub_cancel]
+
+/-- The trace projection commutes with entrywise application of a field homomorphism. -/
+@[simp low]
+theorem _root_.EpsilonEridani.tracePart_map {L : Type*} [Field L] {f : K →+* L}
+    {g T : Matrix n n K} : tracePart (g.map f) (T.map f) = (tracePart g T).map f := by
+  rw [tracePart_apply, tracePart_apply, ← map_nonsing_inv f, ← Matrix.map_mul,
+    Matrix.map_smul' _ _ _ (map_mul f), ← AddMonoidHom.map_trace f, map_div₀, map_natCast]
+
+/-- The traceless projection commutes with entrywise application of a field homomorphism. -/
+@[simp low]
+theorem _root_.EpsilonEridani.tracelessPart_map {L : Type*} [Field L] {f : K →+* L}
+    {g T : Matrix n n K} : tracelessPart (g.map f) (T.map f) = (tracelessPart g T).map f := by
+  rw [tracelessPart_apply, tracelessPart_apply, tracePart_map, Matrix.map_sub f (map_sub f)]
 
 variable {g : Matrix n n K}
 
