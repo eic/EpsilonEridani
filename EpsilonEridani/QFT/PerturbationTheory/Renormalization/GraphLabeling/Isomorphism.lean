@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
 public import TauCeti.Data.Sym.Sym2
+import EpsilonEridani.Mathematics.Data.Sym.Sym2
 import TauCeti.Data.Multiset.Fintype
 
 /-!
@@ -189,11 +190,7 @@ theorem vertexTypes_eq [Fintype V(G)] [Fintype V(H)] :
 private theorem endFields_toMultiset_eq (e : E(G)) :
     (h.endFields (f.edgeEquiv e)).toMultiset =
       (g.endFields e).toMultiset.map (f.vertexEquiv.prodCongr (Equiv.refl F)) := by
-  rw [f.endFields_eq, Sym2.equivCongr_apply]
-  induction g.endFields e using Sym2.ind with
-  | mk a b =>
-    simp only [Sym2.map_mk, Sym2.toMultiset, Sym2.lift_mk, Multiset.map_coe, List.map_cons,
-      List.map_nil]
+  rw [f.endFields_eq, Sym2.equivCongr_apply, Sym2.toMultiset_map]
 
 /-- The incident field multiset at a vertex is preserved under relabelling. -/
 @[simp]
