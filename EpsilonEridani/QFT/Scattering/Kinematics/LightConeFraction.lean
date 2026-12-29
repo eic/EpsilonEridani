@@ -10,6 +10,7 @@ public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import Mathlib.MeasureTheory.Group.Integral
 
@@ -38,7 +39,9 @@ share of the light-cone momentum. For massive bodies it is carried by `(0, 2)`
 (`ae_twoBodyLightConeDistribution_mem_Ioo`). When `ρ` is invariant under `k ↦ -k`, exchanging the
 bodies reflects the distribution, `α ↦ 2 - α` (`map_two_sub_twoBodyLightConeDistribution`), and
 the first moments of the two bodies add up to twice the total mass of `ρ`
-(`integral_id_twoBodyLightConeDistribution_add_swap`).
+(`integral_id_twoBodyLightConeDistribution_add_swap`). If `ρ` is moreover nonzero and absolutely
+continuous, one of the bodies carries more than an equal share, `α > 1`, with positive probability
+(`twoBodyLightConeDistribution_add_swap_Ioi_one_ne_zero`).
 
 ## References
 
@@ -286,6 +289,44 @@ theorem map_two_sub_twoBodyLightConeDistribution {m₁ : ℝ} (h₁ : m₁ ≠ 0
   have h := twoBodyLightConeFraction_add_twoBodyLightConeFraction_swap_neg h₁ m₂ n k
   simp only [Function.comp_apply]
   linarith
+
+/-- **A bound state reaches light-cone fractions above an equal share.** Let the relative momentum
+of two bodies, the first of them massive, have a nonzero distribution that is invariant under
+`k ↦ -k` and absolutely continuous. Then one of the two bodies carries more than an equal share of
+the light-cone momentum with positive probability. -/
+theorem twoBodyLightConeDistribution_add_swap_Ioi_one_ne_zero {m₁ : ℝ} (h₁ : m₁ ≠ 0)
+    {n : EuclideanSpace ℝ (Fin d)} (hn : n ≠ 0) (hac : ρ ≪ volume) (hρ : ρ ≠ 0) :
+    (twoBodyLightConeDistribution m₁ m₂ n ρ + twoBodyLightConeDistribution m₂ m₁ n ρ)
+      (Set.Ioi 1) ≠ 0 := by
+  intro h
+  rw [_root_.add_apply, add_eq_zero] at h
+  -- Neither fraction exceeds one, and they add up to two, so the first equals one.
+  have hle : ∀ᵐ k ∂ρ, 2 * twoBodyLightConeFraction m₁ m₂ n k ≤ 1 := by
+    have := measure_eq_zero_iff_ae_notMem.1 h.1
+    rw [twoBodyLightConeDistribution_def] at this
+    filter_upwards [ae_of_ae_map (by fun_prop) this] with k hk using not_lt.1 hk
+  have hge : ∀ᵐ k ∂ρ, 1 ≤ 2 * twoBodyLightConeFraction m₁ m₂ n k := by
+    have := measure_eq_zero_iff_ae_notMem.1 h.2
+    rw [← map_twoBodyLightConeFraction_neg_right] at this
+    filter_upwards [ae_of_ae_map (by fun_prop) this] with k hk
+    have hk := not_lt.1 hk
+    linarith [twoBodyLightConeFraction_add_twoBodyLightConeFraction_swap_neg h₁ m₂ n k]
+  have heq : ∀ᵐ k ∂ρ, 2 * twoBodyLightConeFraction m₁ m₂ n k = 1 := by
+    filter_upwards [hle, hge] with k hk hk' using le_antisymm hk hk'
+  -- The same holds at `-k`, so `n · k` vanishes: `ρ` is carried by a hyperplane.
+  have hperp : ∀ᵐ k ∂ρ, k ∈ (ℝ ∙ n)ᗮ := by
+    filter_upwards [heq, (Measure.measurePreserving_neg ρ).quasiMeasurePreserving.ae heq]
+      with k hk hk'
+    have hE := (onShellEnergy_add_onShellEnergy_pos h₁ m₂ k).ne'
+    rw [twoBodyLightConeFraction_eq_div] at hk hk'
+    rw [onShellEnergy_neg_right, onShellEnergy_neg_right, inner_neg_right] at hk'
+    field_simp at hk hk'
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_right]
+    linarith
+  have hzero : ∀ᵐ k ∂ρ, k ∉ (ℝ ∙ n)ᗮ :=
+    measure_eq_zero_iff_ae_notMem.1 (hac (Measure.addHaar_submodule volume _ (by simpa using hn)))
+  refine hρ (ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 ?_))
+  filter_upwards [hperp, hzero] with k hk hk' using hk' hk
 
 /-- The first moment of the light-cone momentum distribution is twice the average share
 `E₁ / (E₁ + E₂)` of the body in the energy of the pair. -/

@@ -120,6 +120,11 @@ theorem norm_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ ≤ onShellEnergy m p :=
   Real.le_sqrt_of_sq_le (by nlinarith)
 
+/-- The energy dominates the mass. -/
+theorem abs_mass_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    |m| ≤ onShellEnergy m p :=
+  Real.abs_le_sqrt (le_add_of_nonneg_right (sq_nonneg _))
+
 /-- The energy of a massive particle strictly dominates the size of the spatial momentum. -/
 theorem norm_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ < onShellEnergy m p :=
