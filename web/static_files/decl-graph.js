@@ -2,7 +2,8 @@
 //
 // The data is /docs/decl-graph.json, described in scripts/decl_graph.py. Each analysis returns rows
 // { modules, name, label, note }, best first: the files a row is about, the declaration it is about
-// (null for a whole file), and the text to show. `explain` says what one row found: a sentence and
+// (null for a whole file or a pair), and the text to show. A row also carries the fields `explain`
+// reads, so pass it on unchanged. `explain` says what one row found: a sentence and
 // the declarations and files behind it. They run in the browser, and in node for
 // scripts/test_decl_graph.py.
 const DeclGraph = (() => {
@@ -100,7 +101,7 @@ const DeclGraph = (() => {
     const rows = [];
     for (let i = 0; i < g.n; i++)
       if (candidate(i) && assumedBy[i].length && !provided.has(i))
-        rows.push({ uses: assumedBy[i].length, ...row(g, i, `${g.resultOf(i) === 'prop'
+        rows.push({ uses: assumedBy[i].length, assumedBy: assumedBy[i], ...row(g, i, `${g.resultOf(i) === 'prop'
           ? 'predicate' : 'structure'}, assumed by ${plural(assumedBy[i].length, 'declaration')}`) });
     return rows.sort((a, b) => b.uses - a.uses || (a.label < b.label ? -1 : 1));
   }
@@ -149,7 +150,9 @@ const DeclGraph = (() => {
   //
   // `{ text, lists }`: a sentence, and the evidence as lists `{ title, items }`. An item is a
   // declaration `{ name, module, kind, private }`, whose name is its full one, or a file
-  // `{ module }`, either with an optional `note`. A sentence or note is an array of strings and
+  // `{ module }`, either with an optional `note`, or a `{ note }` alone. A declaration lacks `module`
+  // and `kind` when the graph is missing or does not have it, and its name is a short one when the
+  // data has no full names (see `unconnected`). A sentence or note is an array of strings and
   // declarations. These say what the scan of the published graph saw: which names occur where, not
   // what a statement means.
 
@@ -191,15 +194,14 @@ const DeclGraph = (() => {
     },
     examples(g, r) {
       const p = r.decl, all = [...Array(g.n).keys()];
-      const users = all.filter(i => g.assumes[i].includes(p) && !g.fields.has(i)
-        && g.kindOf(i) !== 'ctor');
+      const users = r.assumedBy;
       const mentions = i => g.concludes[i].includes(p) && g.kindOf(i) !== 'ctor';
       const predicate = g.resultOf(p) === 'prop';
       return {
         text: [`The ${predicate ? 'predicate' : 'structure'} `, item(g, p), ' heads the type of a ' +
-          `hypothesis or argument in ${extent(g, users)}. The scan found no declaration that ` +
-          `mentions it in its conclusion${predicate ? '' : ' or uses its constructor'} without also ` +
-          'taking it as a hypothesis or argument, apart from any fields listed below.'],
+          `hypothesis or argument in ${extent(g, users)}. Apart from constructors and any fields ` +
+          'listed below, the scan found no declaration that mentions it in its conclusion, or uses ' +
+          'a constructor of it, without also taking it as a hypothesis or argument.'],
         lists: [
           { title: 'With it as a hypothesis or argument', items: ordered(g, users).map(i => item(g, i)) },
           { title: 'Of these, with it in the conclusion too',
@@ -227,25 +229,30 @@ const DeclGraph = (() => {
         lists: [{ title: 'Declarations here it refers to', items: ordered(g, own).map(i => item(g, i)) }],
       };
     },
-    // `g` may be null: names then come without their files. Names are looked up as they are, so
-    // data from before decl_leads.py gave full names shows them without links.
+    // `g` may be null: names then come without their files. Data from before decl_leads.py gave full
+    // names has short ones only, which can match a namesake, so they are not looked up.
     unconnected(g, { lead: r }) {
       const named = (name, note) => {
-        const i = g?.byName.get(name);
+        const i = r.names && g?.byName.get(name);
         return i === undefined ? { name, note } : item(g, i, note);
       };
       const [a, b] = (r.names || [r.a, r.b]).map((name, k) => ({ ...named(name), module: r.modules[k] }));
       const evidence = r.evidence || r.via.map(partner => ({ partner }));
-      const [i, j] = [a, b].map(x => g?.byName.get(x.name));
+      const [i, j] = [a, b].map(x => r.names && g?.byName.get(x.name));
       // The ranking does not look at private theorems; the graph has them.
       const hidden = i === undefined || j === undefined ? [] : g.usedBy[i].filter(t =>
         g.isPrivate.has(t) && g.kindOf(t) === 'theorem' && g.statement[t].includes(i)
         && g.statement[t].includes(j));
+      // An entry with `twin` equal to `with` says that the two are similar to each other, no more.
       const similar = r.twin_bridges.find(t => t.twin === t.with);
       const bridges = r.twin_bridges.filter(t => t.twin !== t.with);
       const text = ['The ranking, which does not look at private theorems, found no theorem whose ' +
-        'statement mentions both ', a, ' and ', b, '. Each is mentioned together with the ' +
-        'definitions below in some theorem statement.'];
+        'statement mentions both ', a, ' and ', b, '. ' + (r.shared ? plural(r.shared,
+        'other definition') + (r.shared === 1 ? ' is' : ' are') : 'Other definitions are') +
+        ' mentioned with each of the two in some theorem statement.'];
+      const listed = r.shared === undefined ? ', at most five, those with the fewest partners first'
+        : r.shared > evidence.length ? `, the ${evidence.length} of ${r.shared} with the fewest partners`
+          : '';
       if (similar) text.push(' The two refer to nearly the same constants (similarity ' +
         `${similar.cosine}).`);
       if (bridges.length) text.push(' A theorem mentions one of them together with a definition ' +
@@ -255,7 +262,7 @@ const DeclGraph = (() => {
         lists: [
           { title: 'The two definitions', items: [a, b] },
           { title: 'Private theorems that mention both', items: hidden.map(t => item(g, t)) },
-          { title: 'Definitions each is mentioned with', items: evidence.map(e =>
+          { title: `Definitions each is mentioned with${listed}`, items: evidence.map(e =>
             named(e.partner, e.theorems && ['with the first in ', named(e.theorems[0]),
               '; with the second in ', named(e.theorems[1])])) },
           { title: 'Theorems that mention one with a definition similar to the other',

@@ -5,7 +5,7 @@
      preview, scripts/module_graph.py writes a copy with the data, style.css and decl-graph.js
      inlined. The Analysis menu loads /docs/decl-graph.json or /docs/decl-leads.json when it is
      used; both are built with the API docs, so they can be a few hours older than this graph. The
-     text view (?view=text) says in words what the analyses found. -->
+     text view (?view=text) says in words what the analyses found; it loads both files when opened. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -181,8 +181,9 @@ const ANALYSES = {
     'already have it under another name.' },
   examples: { title: 'Assumptions without an example', data: 'graph', run: DeclGraph.examples, text:
     'Predicates and structures that declarations take as a hypothesis or argument and for which the ' +
-    'scan found no example: no declaration mentions one in its conclusion, or uses its constructor, ' +
-    'without also assuming it (fields of structures without an example aside). If one cannot be satisfied, what assumes it says nothing. The scan ' +
+    'scan found no example: apart from constructors, and fields of structures without an example, ' +
+    'no declaration mentions one in its conclusion, or uses a constructor of it, without also ' +
+    'assuming it. If one cannot be satisfied, what assumes it says nothing. The scan ' +
     'matches names, not meaning, and does not see <code>example</code> blocks, so search the file ' +
     'first.' },
   reliedOn: { title: 'Most relied-on definitions', data: 'graph', run: DeclGraph.reliedOn, text:
@@ -542,8 +543,7 @@ function overview() {
   if (!rows) {
     $('side').innerHTML = `<h2>${esc(a.title)}</h2>` + (failure === null
       ? '<p class="meta">Loading…</p>'
-      : `<p>The data, <code>${esc(DATA[a.data])}</code>, could not be loaded (${esc(failure)}). ` +
-        'It is built with the API docs, and a local preview does not have it.</p>');
+      : unavailable(a.data, failure));
     return;
   }
   const files = new Set(rows.flatMap(r => r.modules));
@@ -551,8 +551,7 @@ function overview() {
   cy.elements().addClass('faded');
   cy.nodes().filter(n => hits.has(n.id())).removeClass('faded').addClass('hit');
   $('side').innerHTML = `<h2>${esc(a.title)}</h2><p class="meta">${a.text}</p>
-    <p class="meta">${rows.length} found, in ${files.size} files (highlighted) · library
-      <code>${esc((source.library_commit || 'unknown').slice(0, 10))}</code>, ${esc(source.generated_at)}</p>
+    <p class="meta">${rows.length} found, in ${files.size} files (highlighted) · ${sourceLine(source)}</p>
     <p><button data-text>Read what was found</button></p>
     <ol>${rows.slice(0, SHOWN).map(rowItem).join('')}</ol>` +
     (rows.length > SHOWN ? `<p class="meta">The first ${SHOWN} are listed.</p>` : '');
@@ -597,7 +596,7 @@ function showGraph() {
 
 async function report() {
   const mine = ++turn, key = state.analysis;
-  $('report').innerHTML = '<p class="meta">Loading the declaration graph (about 13 MB)…</p>';
+  $('report').innerHTML = '<p class="meta">Loading the declaration graph and the ranked pairs…</p>';
   const [graph, leads] = await Promise.all([get('graph'), get('leads')]);
   if (mine !== turn) return;
   const from = { graph, leads };
@@ -611,8 +610,8 @@ const SCOPE = 'Counts and lists are of references in the published graph. It lea
   '<code>example</code> blocks and compiler-generated declarations; a reference to one of the ' +
   'latter is replaced by what that one refers to.';
 
-const unavailable = (kind, got) => `<p>The data, <code>${esc(DATA[kind])}</code>, could not be ` +
-  `loaded (${esc(got.error)}). It is built with the API docs, and a local preview does not have it.</p>`;
+const unavailable = (kind, error) => `<p>The data, <code>${esc(DATA[kind])}</code>, could not be ` +
+  `loaded (${esc(error)}). It is built with the API docs, and a local preview does not have it.</p>`;
 const sourceLine = got => `library <code>${esc((got.library_commit || 'unknown').slice(0, 10))}</code>, ` +
   esc(got.generated_at);
 
@@ -628,7 +627,7 @@ function byDirectory(rs) {
 function summaryPage(from) {
   const parts = Object.entries(ANALYSES).map(([key, a]) => {
     const got = from[a.data], head = `<h2 class="part">${esc(a.title)}</h2>`;
-    if (got.error) return `<section>${head}${unavailable(a.data, got)}</section>`;
+    if (got.error) return `<section>${head}${unavailable(a.data, got.error)}</section>`;
     const rs = a.run(got.data);
     return `<section>${head}<p class="meta">${a.text}</p>
       <p><b>${rs.length} found.</b> By directory: ${byDirectory(rs) || 'none'}.</p>
@@ -645,7 +644,7 @@ function summaryPage(from) {
 function findingsPage(key, from) {
   const a = ANALYSES[key], got = from[a.data];
   const back = '<p><button data-analysis="">← All analyses</button></p>';
-  if (got.error) return `${back}<h2>${esc(a.title)}</h2>${unavailable(a.data, got)}`;
+  if (got.error) return `${back}<h2>${esc(a.title)}</h2>${unavailable(a.data, got.error)}`;
   const rs = a.run(got.data);
   return `${back}<h2>${esc(a.title)}</h2><p class="meta">${a.text}</p>
     <p><b>${rs.length} found</b>, in ${new Set(rs.flatMap(r => r.modules)).size} files.

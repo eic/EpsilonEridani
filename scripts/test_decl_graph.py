@@ -156,7 +156,7 @@ class AnalysisTest(unittest.TestCase):
         text, lists = self.explain("examples", [*self.PRED, decl(
             "mono", "theorem", assumes=["P"], concludes=["P"], mod="B")])
         self.assertIn("The predicate `P` heads the type of a hypothesis or argument in "
-                      "2 declarations (2 theorems) in 2 files.", text)
+                      "2 declarations (2 theorems) in 2 files. Apart from constructors", text)
         self.assertEqual([x["name"] for x in lists["With it as a hypothesis or argument"]],
                          ["mono", "t"])
         self.assertEqual([x["name"] for x in lists["Of these, with it in the conclusion too"]],
@@ -211,11 +211,19 @@ class AnalysisTest(unittest.TestCase):
     def test_a_pair_is_explained_without_the_graph_or_full_names(self):
         """The published pairs can be older than the page."""
         (lead,) = self.pair_leads()["leads"]
-        old = {k: v for k, v in lead.items() if k not in ("names", "evidence")}
-        for leads, partner in ((lead, E + "c"), (old, "c")):
-            _, lists = self.explain("unconnected", [], {"leads": [leads]})
-            self.assertEqual([x["name"] for x in lists["Definitions each is mentioned with"]],
-                             [partner])
+        _, lists = self.explain("unconnected", [], {"leads": [lead]})
+        self.assertEqual([x["name"] for x in lists["Definitions each is mentioned with"]], [E + "c"])
+        old = {k: v for k, v in lead.items() if k not in ("names", "evidence", "shared")}
+        _, lists = self.explain("unconnected", self.PAIR, {"leads": [old]})
+        # Not looked up: the graph has another `c`.
+        self.assertEqual(lists["Definitions each is mentioned with, at most five, those with the "
+                               "fewest partners first"], [{"name": "c"}])
+
+    def test_a_pair_says_how_many_partners_are_not_listed(self):
+        (lead,) = self.pair_leads()["leads"]
+        text, lists = self.explain("unconnected", self.PAIR, {"leads": [{**lead, "shared": 7}]})
+        self.assertIn("7 other definitions are mentioned with each of the two", text)
+        self.assertIn("Definitions each is mentioned with, the 1 of 7 with the fewest partners", lists)
 
 
 if __name__ == "__main__":
