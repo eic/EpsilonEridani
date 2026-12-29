@@ -258,7 +258,7 @@ variable {α β : Type*} {G K : Graph α β}
 
 open Classical in
 /-- The subtype inclusion enumerates precisely the ambient edges retained by a subgraph. -/
-theorem map_univ_edgeInclusion [Fintype E(G)] [Fintype E(K)] (hK : K ≤ G) :
+theorem IsSubgraph.map_univ_edgeInclusion [Fintype E(G)] [Fintype E(K)] (hK : K ≤ G) :
     univ.map ⟨Set.inclusion hK.edgeSet_mono, Set.inclusion_injective _⟩ =
       univ.filter (fun e : E(G) => (e : β) ∈ E(K)) := by
   rw [Finset.map_eq_image, ← Finset.univ_filter_mem_range]
@@ -266,7 +266,7 @@ theorem map_univ_edgeInclusion [Fintype E(G)] [Fintype E(K)] (hK : K ≤ G) :
 
 open Classical in
 /-- The edges omitted by a nested subgraph partition into edges omitted at the two steps. -/
-theorem omittedEdges_partition [Fintype E(G)] {J : Graph α β} (hJ : J ≤ K) :
+theorem IsSubgraph.omittedEdges_partition [Fintype E(G)] {J : Graph α β} (hJ : J ≤ K) :
     (univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val +
       (univ.filter fun e : E(G) => (e : β) ∉ E(K)).val =
         (univ.filter fun e : E(G) => (e : β) ∉ E(J)).val := by

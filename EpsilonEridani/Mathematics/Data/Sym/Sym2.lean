@@ -6,7 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
-public import Mathlib.Data.Finset.Image
 
 /-!
 # Unordered pairs and two-element multisets
@@ -53,22 +52,3 @@ theorem toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
   simp [Sym2.toMultiset]
 
 end Sym2
-
-namespace EpsilonEridani.Sym2
-
-/-- Mapping the tags and entries of a finset-indexed family of unordered pairs agrees with
-mapping the family along the index embedding when both maps agree at each index. -/
-theorem map_taggedEndpoints {A B C D P Q : Type*} (s : Finset A) (i : A ↪ B)
-    (ends : A → Sym2 P) (ends' : B → Sym2 Q) (tag : A → C) (tag' : B → D)
-    (source : C → D) (label : P → Q)
-    (ht : ∀ a ∈ s, source (tag a) = tag' (i a))
-    (he : ∀ a ∈ s, (ends a).map label = ends' (i a)) :
-    (s.val.bind fun a => (ends a).toMultiset.map fun p => (tag a, p)).map
-        (Prod.map source label) =
-      (s.map i).val.bind fun b => (ends' b).toMultiset.map fun p => (tag' b, p) := by
-  rw [Finset.map_val, Multiset.bind_map, Multiset.map_bind]
-  refine Multiset.bind_congr fun a ha => ?_
-  rw [← he a ha, _root_.Sym2.toMultiset_map]
-  simp only [Multiset.map_map, Function.comp_def, Prod.map_apply', ht a ha]
-
-end EpsilonEridani.Sym2

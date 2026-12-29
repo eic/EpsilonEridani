@@ -117,18 +117,33 @@ theorem hasPropagatorPowers_iff (d : ℕ) (ν : β → ℝ) :
 open Classical in
 /-- The line ends and external legs at vertices in `W`, tagged by their ambient source.
 Lines in `I` are excluded. Both ends of a loop at a vertex in `W` contribute. -/
-@[expose] noncomputable def legSourcesOn [Fintype E(G)] [Fintype L]
+noncomputable def legSourcesOn [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
     Multiset ((L ⊕ E(G)) × (V(G) × F)) :=
   (((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind
     fun e => (g.endFields e).toMultiset.map fun p => (Sum.inr e, p)) +
     univ.val.map fun l => (Sum.inl l, (attach l, g.legField l))).filter fun p => p.2.1 ∈ W
 
+open Classical in
+/-- The tagged enumeration selects ends of lines outside `I` and ambient legs attached in `W`. -/
+theorem legSourcesOn_def [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
+    g.legSourcesOn attach I W =
+      (((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind
+        fun e => (g.endFields e).toMultiset.map fun p => (Sum.inr e, p)) +
+        univ.val.map fun l => (Sum.inl l, (attach l, g.legField l))).filter
+          fun p => p.2.1 ∈ W := (rfl)
+
 /-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
 Each end contributes separately, including both ends of a loop at a vertex in `W`. -/
-@[expose] noncomputable def fieldsOn [Fintype E(G)] [Fintype L]
+noncomputable def fieldsOn [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) : Multiset F :=
   (g.legSourcesOn attach I W).map (Prod.snd ∘ Prod.snd)
+
+/-- Dropping the source and attachment from each occurrence gives its field. -/
+theorem fieldsOn_eq_map [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
+    g.fieldsOn attach I W = (g.legSourcesOn attach I W).map (Prod.snd ∘ Prod.snd) := (rfl)
 
 open scoped Classical in
 /-- The multiset on `W` counts the surviving internal-line ends and external legs separately. -/
@@ -139,8 +154,9 @@ theorem fieldsOn_def [Fintype E(G)] [Fintype L]
         ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
       ((univ.filter fun l => attach l ∈ W).val.map g.legField) := by
   classical
-  simp only [fieldsOn, legSourcesOn, Multiset.filter_add, Multiset.map_add, Multiset.filter_bind,
-    Multiset.map_bind, Multiset.filter_map, Multiset.map_map, Function.comp_def, Finset.filter_val]
+  simp only [fieldsOn_eq_map, legSourcesOn_def, Multiset.filter_add, Multiset.map_add,
+    Multiset.filter_bind, Multiset.map_bind, Multiset.filter_map, Multiset.map_map,
+    Function.comp_def, Finset.filter_val]
 
 /-- A field on `W` labels a retained line end or an external leg at a vertex in `W`. -/
 @[simp]

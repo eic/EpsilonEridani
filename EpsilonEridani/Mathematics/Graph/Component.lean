@@ -98,8 +98,8 @@ open scoped _root_.Graph
 
 variable {α β : Type*} {K : Graph α β}
 
-/-- A connected multigraph with finitely many edges has finitely many vertices. -/
-theorem finite_vertices_of_connected [Finite E(K)] (hc : K.Connected) :
+private theorem finite_vertices_of_preconnected [Finite E(K)]
+    (hc : K.toSimpleGraph.Preconnected) :
     Finite V(K) := by
   have hEdge : K.toSimpleGraph.edgeSet.Finite := (Set.finite_range K.edgeEnds).subset <| by
     intro s hs
@@ -108,8 +108,7 @@ theorem finite_vertices_of_connected [Finite E(K)] (hc : K.Connected) :
       rw [SimpleGraph.mem_edgeSet, K.toSimpleGraph_adj] at hs
       obtain ⟨e, he⟩ := hs.2
       exact ⟨⟨e, he.edge_mem⟩, (K.edgeEnds_eq_iff_isLink _ x y).mpr he⟩
-  have hConnected := _root_.Graph.connected_iff_toSimpleGraph_connected.mp hc
-  exact hConnected.preconnected.finite_edgeSet_iff_finite.mp hEdge
+  exact hc.finite_edgeSet_iff_finite.mp hEdge
 
 /-- A multigraph with finitely many edges and connected components has finitely many vertices. -/
 theorem finite_vertices [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K) := by
@@ -124,7 +123,8 @@ theorem finite_vertices [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K
   apply Set.finite_iUnion
   intro C
   have := Finite.of_injective _ (Set.inclusion_injective C.property.le.edgeSet_mono)
-  exact Set.finite_coe_iff.mp (finite_vertices_of_connected C.property.connected)
+  exact Set.finite_coe_iff.mp (finite_vertices_of_preconnected
+    (_root_.Graph.connected_iff_toSimpleGraph_connected.mp C.property.connected).preconnected)
 
 end EpsilonEridani.Graph
 
