@@ -203,6 +203,31 @@ theorem intervalIntegrable_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q
     ((φ.convolve fN).intervalIntegrable_perNucleus_iff i Q2 0 1).1
       (φ.intervalIntegrable_convolve_perNucleus fN i Q2 hf)
 
+/-- If the `n`-th Mellin moment of the free density converges, the integrand of the `n`-th moment
+of the per-nucleon convolution is integrable on the nuclear interval. -/
+theorem intervalIntegrable_pow_mul_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
+    (n : ℕ) (hf : MellinDisConvergent (fun z => fN i z Q2) ((n : ℂ) + 1)) :
+    IntervalIntegrable (fun x => x ^ n * (φ.convolve fN).perNucleon i x Q2)
+      volume 0 nuc.massNumber := by
+  have hA : (nuc.massNumber : ℝ) ≠ 0 := nuc.cast_massNumber_pos.ne'
+  have hi := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
+    (mellinDisConvergent_natCast_add_one_iff.1
+      ((φ.mellinDisConvergent_unitDensity (by simp)).mellinConv hf))
+  -- Substitute `x = A u`, which turns the per-nucleon convolution into the unit-interval one.
+  have hcomp := IntervalIntegrable.comp_mul_left_iff
+    (f := fun x => x ^ n * (φ.convolve fN).perNucleon i x Q2) (a := 0) (b := nuc.massNumber) hA
+  simp only [zero_div, div_self hA] at hcomp
+  refine hcomp.1 ?_
+  have hEq : (fun u : ℝ => (nuc.massNumber * u) ^ n *
+      (φ.convolve fN).perNucleon i (nuc.massNumber * u) Q2) = fun u =>
+        (nuc.massNumber : ℝ) ^ n / nuc.massNumber *
+          (u ^ n * mellinConv φ.unitDensity (fun z => fN i z Q2) u) := by
+    funext u
+    rw [convolve_perNucleon, mul_div_cancel_left₀ _ hA, mul_pow]
+    ring
+  rw [hEq]
+  exact hi.const_mul _
+
 /-- The nucleon convolution on the full nuclear support, `∫_x^A φ_A(y) f_N(x/y) dy/y`. -/
 theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ} (Q2 : ℝ)
     (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber) :
@@ -330,6 +355,25 @@ theorem convolutionRepresentation_iff_perNucleon_eq_integral (φ : NucleonMoment
     · rw [h i x Q2 hx, φ.convolve_perNucleon_eq_integral fN i Q2 hx]
     · rw [f.perNucleon_eq_zero_of_notMem i x Q2 hx,
         (φ.convolve fN).perNucleon_eq_zero_of_notMem i x Q2 hx]
+
+/-- Under the convolution representation, a free-nucleon density non-negative on `(0, 1]` gives a
+non-negative nuclear density. -/
+theorem ConvolutionRepresentation.perNucleon_nonneg {f : NuclearPdf nuc Flavor}
+    {φ : NucleonMomentumDistribution nuc} {fN : Pdf Flavor} (h : f.ConvolutionRepresentation φ fN)
+    (i : Flavor) (x Q2 : ℝ) (hfN : ∀ z ∈ Ioc (0 : ℝ) 1, 0 ≤ fN i z Q2) :
+    0 ≤ f.perNucleon i x Q2 := by
+  obtain rfl := (f.convolutionRepresentation_iff φ fN).1 h
+  exact φ.convolve_perNucleon_nonneg fN i x Q2 hfN
+
+/-- Under the convolution representation, the integrand of every convergent natural moment is
+integrable on the nuclear interval. -/
+theorem ConvolutionRepresentation.intervalIntegrable_pow_mul_perNucleon {f : NuclearPdf nuc Flavor}
+    {φ : NucleonMomentumDistribution nuc} {fN : Pdf Flavor} (h : f.ConvolutionRepresentation φ fN)
+    (i : Flavor) (Q2 : ℝ) (n : ℕ)
+    (hf : MellinDisConvergent (fun z => fN i z Q2) ((n : ℂ) + 1)) :
+    IntervalIntegrable (fun x => x ^ n * f.perNucleon i x Q2) volume 0 nuc.massNumber := by
+  obtain rfl := (f.convolutionRepresentation_iff φ fN).1 h
+  exact φ.intervalIntegrable_pow_mul_convolve_perNucleon fN i Q2 n hf
 
 /-- Under the convolution representation, every convergent natural moment factorises. -/
 theorem ConvolutionRepresentation.integral_pow_mul_perNucleon {f : NuclearPdf nuc Flavor}
