@@ -98,7 +98,8 @@ open scoped _root_.Graph
 
 variable {α β : Type*} {K : Graph α β}
 
-private theorem finite_vertices_of_connected [Finite E(K)] (hc : K.Connected) :
+/-- A connected multigraph with finitely many edges has finitely many vertices. -/
+theorem finite_vertices_of_connected [Finite E(K)] (hc : K.Connected) :
     Finite V(K) := by
   have hEdge : K.toSimpleGraph.edgeSet.Finite := (Set.finite_range K.edgeEnds).subset <| by
     intro s hs

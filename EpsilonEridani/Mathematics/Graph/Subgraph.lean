@@ -249,3 +249,36 @@ theorem biUnion_edgeSet_subgraphFamilyEquiv (f : Iso G H)
   rw [← image_iUnion₂, ← preimage_iUnion₂, ← biUnion_image, hfamily]
 
 end EpsilonEridani.GraphIso
+
+namespace EpsilonEridani.Graph
+
+open _root_.Graph Set Finset
+
+variable {α β : Type*} {G K : Graph α β}
+
+open Classical in
+/-- The subtype inclusion enumerates precisely the ambient edges retained by a subgraph. -/
+theorem map_univ_edgeInclusion [Fintype E(G)] [Fintype E(K)] (hK : K ≤ G) :
+    univ.map ⟨Set.inclusion hK.edgeSet_mono, Set.inclusion_injective _⟩ =
+      univ.filter (fun e : E(G) => (e : β) ∈ E(K)) := by
+  rw [Finset.map_eq_image, ← Finset.univ_filter_mem_range]
+  simp only [Function.Embedding.coeFn_mk, Set.range_inclusion, Set.mem_ofPred_eq]
+
+open Classical in
+/-- The edges omitted by a nested subgraph partition into edges omitted at the two steps. -/
+theorem omittedEdges_partition [Fintype E(G)] {J : Graph α β} (hJ : J ≤ K) :
+    (univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val +
+      (univ.filter fun e : E(G) => (e : β) ∉ E(K)).val =
+        (univ.filter fun e : E(G) => (e : β) ∉ E(J)).val := by
+  let kept := fun e : E(G) => (e : β) ∈ E(K)
+  let cut := fun e : E(G) => (e : β) ∉ E(J)
+  let edges : Multiset E(G) := univ.val
+  calc
+    _ = (edges.filter cut).filter kept + (edges.filter cut).filter (fun e => ¬kept e) := by
+      simp only [Finset.filter_val, Multiset.filter_filter, kept, cut, edges]
+      congr 1
+      exact Multiset.filter_congr fun _ _ =>
+        ⟨fun h => ⟨h, fun hj => h (hJ.edgeSet_mono hj)⟩, And.left⟩
+    _ = _ := Multiset.filter_add_not kept _
+
+end EpsilonEridani.Graph
