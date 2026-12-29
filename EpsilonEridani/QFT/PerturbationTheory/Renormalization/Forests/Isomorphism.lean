@@ -34,8 +34,6 @@ open scoped Graph
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
-open GraphContraction
-
 variable {α β α' β' : Type*} {G : Graph α β} {H : Graph α' β'}
   {ω : Graph α β → ℝ} {ω' : Graph α' β' → ℝ}
 

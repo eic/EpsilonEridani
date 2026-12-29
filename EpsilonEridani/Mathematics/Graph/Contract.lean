@@ -26,9 +26,8 @@ We use `Graph.map` and `Graph.deleteEdges` and the reachability and connected co
 from TauCeti (`Graph.Reachable`, `Graph.connectedComponentOf`). The ambient quotient keeps
 points outside the vertex set as singleton classes, so the construction also handles the empty
 graph without choosing a vertex. The actual vertex set is the image of the original vertex set.
-The maps on actual vertices and surviving edges are `EpsilonEridani.GraphContraction.vertexMap`
-and `EpsilonEridani.GraphContraction.edgeEmbedding`. Their action on endpoints is given by
-`EpsilonEridani.GraphContraction.edgeEnds_contract`.
+The maps on actual vertices and surviving edges are `Graph.vertexMap` and `Graph.edgeEmbedding`.
+Their action on endpoints is given by `Graph.edgeEnds_contract`.
 
 The quotient map, descent of vertex functions and preservation of connectedness parallel the
 Serre-graph collapse formalization in `TauCeti.Combinatorics.Graph.Serre.Collapse`.
@@ -220,12 +219,6 @@ theorem connected_contract_iff : (G.contract F).Connected ↔ G.Connected := by
     rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
     exact (h hx hy).contract F
 
-end Graph
-
-namespace EpsilonEridani.GraphContraction
-
-open scoped Graph
-
 /-- The vertex map of a contraction restricted to actual vertices. -/
 def vertexMap (G : Graph α β) (F : Set β) (x : V(G)) : V(G.contract F) :=
   ⟨G.contractVertex F x, Graph.contractVertex_mem_vertexSet_iff.mpr x.property⟩
@@ -323,12 +316,6 @@ theorem edgeEnds_contract (G : Graph α β) (F : Set β) (e : E(G.contract F)) :
     simpa only [coe_vertexMap, coe_edgeEmbedding] using
       ((Graph.edgeEnds_eq_iff_isLink G _ _ _).mp h).contract
         (edgeEmbedding_notMem G F e)
-
-end EpsilonEridani.GraphContraction
-
-namespace Graph
-
-open EpsilonEridani.GraphContraction
 
 private def contractVertexOn (G : Graph α β) (F : Set β) :
     V(G.restrict F) → V(G.contract F) := fun x =>
@@ -613,7 +600,6 @@ end Graph
 namespace EpsilonEridani.GraphIso
 
 open Graph Graph.Iso
-open EpsilonEridani.GraphContraction
 
 variable {α' β' : Type*} {H : Graph α' β'} {F' : Set β'}
 

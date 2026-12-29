@@ -13,8 +13,8 @@ public import Mathlib.Data.Sym.Sym2
 A pair `c`, `d` at two distinct positions of a multiset, phrased as a decomposition
 `c ::ₘ d ::ₘ r`, of the two-element multiset `a ::ₘ {b}` is the unordered pair `s(a, b)`, with
 nothing left over (`Multiset.cons_cons_eq_cons_singleton_iff`).
-`EpsilonEridani.sym2_toMultiset_map` states that mapping the entries of an unordered pair commutes
-with conversion to a multiset.
+`Sym2.toMultiset_map` states that mapping the entries of an unordered pair commutes with conversion
+to a multiset.
 -/
 
 public section
@@ -42,13 +42,13 @@ theorem cons_cons_eq_cons_singleton_iff {a b c d : α} {r : Multiset α} :
 
 end Multiset
 
-namespace EpsilonEridani
+namespace Sym2
 
 /-- Converting an unordered pair to a multiset commutes with mapping its entries. -/
 @[simp]
-theorem sym2_toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
+theorem toMultiset_map {α β : Type*} (f : α → β) (z : Sym2 α) :
     (z.map f).toMultiset = z.toMultiset.map f := by
   induction z
   simp [Sym2.toMultiset]
 
-end EpsilonEridani
+end Sym2

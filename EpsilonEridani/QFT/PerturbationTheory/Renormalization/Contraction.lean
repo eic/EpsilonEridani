@@ -29,15 +29,13 @@ in its vertex fibre.
 
 public section
 
-open Finset
+open Finset Graph
 open scoped Graph Sym2
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
 
 variable {F α β L : Type*} {T : TheoryDatum F} {G K : Graph α β}
 variable (g : GraphLabeling T G L) (attach : L → V(G))
-
-open EpsilonEridani.GraphContraction
 
 /-- The fields of `G` at vertices in `V(K)`, counted with their multiplicities.
 Each external leg attached there contributes its field, and each internal line outside `E(K)`
@@ -118,7 +116,7 @@ theorem HasPropagatorPowers.contractEdges {g : GraphLabeling T G L}
   rw [hasPropagatorPowers_iff]
   intro e
   have he := (hasPropagatorPowers_iff _ _ _).mp h (edgeEmbedding G I e)
-  rw [contractEdges_endFields, sym2_toMultiset_map, Multiset.map_map]
+  rw [contractEdges_endFields, Sym2.toMultiset_map, Multiset.map_map]
   simpa only [coe_edgeEmbedding, Function.comp_apply, Prod.map_snd, id_eq] using he
 
 variable [Fintype E(G)] [Fintype L]
@@ -137,7 +135,7 @@ theorem incidentFields_contractEdges (I : Set β) (types : V(G.contract I) → �
     simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
       mem_range_edgeEmbedding G I e
   rw [incidentFields_def, fieldsOn_def, ← he, map_val, Multiset.bind_map]
-  simp only [contractEdges_endFields, sym2_toMultiset_map, Multiset.filter_map,
+  simp only [contractEdges_endFields, Sym2.toMultiset_map, Multiset.filter_map,
     Multiset.map_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
     contractAttach_apply, contractEdges_legField, Set.mem_preimage, Set.mem_singleton_iff]
 
