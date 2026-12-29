@@ -67,6 +67,8 @@ by `T ↦ Λᵀ * T * Λ` and preserves `g` when `Λᵀ * g * Λ = g`.
   tensors.
 * `Matrix.tracePart_equivariant`, `Matrix.tracelessPart_equivariant`: both parts transform as
   tensors under transformations preserving the metric.
+* `EpsilonEridani.tracePart_transpose_mul_mul`: the trace part is invariant under these
+  transformations.
 * `Matrix.adjugate_tracePart_one_fin_two`, `Matrix.adjugate_tracelessPart_one_fin_two`: for
   `2 × 2` matrices and the identity metric, the adjugate is `+1` on the trace part and `-1` on the
   traceless part.
@@ -296,12 +298,17 @@ theorem isSymm_tracelessPart (hg : g.IsSymm) {T : Matrix n n K} (hT : T.IsSymm) 
   rw [tracelessPart_apply]
   exact hT.sub (isSymm_tracePart hg T)
 
+/-- The trace part of a tensor is unchanged by a transformation preserving the metric. -/
+theorem _root_.EpsilonEridani.tracePart_transpose_mul_mul {Λ : Matrix n n K}
+    (hΛ : Λᵀ * g * Λ = g) (T : Matrix n n K) :
+    tracePart g (Λᵀ * T * Λ) = tracePart g T := by
+  rw [tracePart_apply, tracePart_apply, trace_inv_mul_transpose_mul_mul hΛ]
+
 /-- The trace part of a tensor transforms as a tensor with two lower indices under a
 transformation preserving the metric. -/
 theorem tracePart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g) (T : Matrix n n K) :
     tracePart g (Λᵀ * T * Λ) = Λᵀ * tracePart g T * Λ := by
-  rw [tracePart_apply, tracePart_apply, trace_inv_mul_transpose_mul_mul hΛ, Matrix.mul_smul,
-    Matrix.smul_mul, hΛ]
+  rw [tracePart_transpose_mul_mul hΛ, tracePart_apply, Matrix.mul_smul, Matrix.smul_mul, hΛ]
 
 /-- The traceless part of a tensor transforms as a tensor with two lower indices under a
 transformation preserving the metric. -/
