@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
+import EpsilonEridani.Mathematics.Data.Sym.Sym2
 
 /-!
 # Isomorphisms of labelled Feynman graphs
@@ -50,7 +51,7 @@ structure Iso (g : GraphLabeling T G L) (attach : L → V(G))
 
 namespace Iso
 
-attribute [simp] vertexType_eq legField_eq
+attribute [simp] vertexType_eq endFields_eq legField_eq
 
 /-- The identity labelled graph isomorphism. -/
 def refl (g : GraphLabeling T G L) (attach : L → V(G)) : Iso g attach g attach where
@@ -115,6 +116,46 @@ theorem symm_toIso (f : Iso g attach h attach') :
 theorem symm_legEquiv (f : Iso g attach h attach') :
     f.symm.legEquiv = f.legEquiv.symm := (rfl)
 
+/-- Inverting a labelled graph isomorphism twice returns the original isomorphism. -/
+@[simp]
+theorem symm_symm (f : Iso g attach h attach') : f.symm.symm = f := by
+  ext <;> simp
+
+/-- The identity labelled graph isomorphism is self-inverse. -/
+@[simp]
+theorem refl_symm (g : GraphLabeling T G L) (attach : L → V(G)) :
+    (refl g attach).symm = refl g attach := by
+  ext <;> simp
+
+/-- The identity is a left unit for composition of labelled graph isomorphisms. -/
+@[simp]
+theorem refl_trans (f : Iso g attach h attach') : (refl g attach).trans f = f := by
+  ext <;> simp
+
+/-- The identity is a right unit for composition of labelled graph isomorphisms. -/
+@[simp]
+theorem trans_refl (f : Iso g attach h attach') : f.trans (refl h attach') = f := by
+  ext <;> simp
+
+/-- Composition of labelled graph isomorphisms is associative. -/
+@[simp]
+theorem trans_assoc {α''' β''' L''' : Type*} {M : Graph α''' β'''}
+    {m : GraphLabeling T M L'''} {attach''' : L''' → V(M)}
+    (f : Iso g attach h attach') (f' : Iso h attach' k attach'')
+    (f'' : Iso k attach'' m attach''') :
+    (f.trans f').trans f'' = f.trans (f'.trans f'') := by
+  ext <;> simp
+
+/-- Composing a labelled graph isomorphism with its inverse gives the source identity. -/
+@[simp]
+theorem self_trans_symm (f : Iso g attach h attach') : f.trans f.symm = refl g attach := by
+  ext <;> simp
+
+/-- Composing the inverse with the original labelled graph isomorphism gives the target identity. -/
+@[simp]
+theorem symm_trans_self (f : Iso g attach h attach') : f.symm.trans f = refl h attach' := by
+  ext <;> simp
+
 variable (f : Iso g attach h attach')
 
 include f
@@ -123,32 +164,28 @@ include f
 theorem externalFields_eq [Fintype L] [Fintype L'] :
     h.externalFields = g.externalFields := by
   simp only [externalFields_def]
-  rw [← map_univ_equiv f.legEquiv]
-  simp only [Finset.map_val, Equiv.coe_toEmbedding, Multiset.map_map, Function.comp_def,
-    f.legField_eq]
+  rw [← Multiset.map_univ_val_equiv f.legEquiv]
+  simp only [Multiset.map_map, Function.comp_def, f.legField_eq]
 
 /-- Relabelling preserves the multiset of interaction types. -/
 theorem vertexTypes_eq [Fintype V(G)] [Fintype V(H)] :
     h.vertexTypes = g.vertexTypes := by
   simp only [vertexTypes_def]
-  rw [← map_univ_equiv f.vertexEquiv]
-  simp only [Finset.map_val, Equiv.coe_toEmbedding, Multiset.map_map, Function.comp_def,
-    f.vertexType_eq]
+  rw [← Multiset.map_univ_val_equiv f.vertexEquiv]
+  simp only [Multiset.map_map, Function.comp_def, f.vertexType_eq]
 
 /-- The incident field multiset at a vertex is preserved under relabelling. -/
+@[simp]
 theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
     [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L'] (v : V(G)) :
     h.incidentFields attach' (f.vertexEquiv v) = g.incidentFields attach v := by
   simp only [incidentFields_def]
   congr 1
-  · rw [← map_univ_equiv f.edgeEquiv]
-    simp only [Finset.map_val, Equiv.coe_toEmbedding, Multiset.bind_map]
+  · rw [← Multiset.map_univ_val_equiv f.edgeEquiv]
+    simp only [Multiset.bind_map]
     refine Multiset.bind_congr fun e _ => ?_
-    rw [f.endFields_eq]
-    induction g.endFields e using Sym2.ind with
-    | mk p q =>
-      by_cases hp : p.1 = v <;> by_cases hq : q.1 = v <;>
-        simp [Sym2.toMultiset, f.vertexEquiv.injective.eq_iff, hp, hq]
+    simp only [f.endFields_eq, sym2_toMultiset_map, Multiset.filter_map,
+      Multiset.map_map, Function.comp_def, f.vertexEquiv.injective.eq_iff]
   · rw [← map_univ_equiv f.legEquiv, Finset.filter_map]
     simp [Multiset.map_map, f.attach_eq, f.vertexEquiv.injective.eq_iff]
 
@@ -170,9 +207,8 @@ theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
   have hends :
       ((h.endFields (f.edgeEquiv e)).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum =
         ((g.endFields e).toMultiset.map fun p => (T.fieldDim d p.2 : ℝ)).sum := by
-    rw [f.endFields_eq]
-    induction g.endFields e using Sym2.ind with
-    | mk p q => simp [Sym2.toMultiset]
+    rw [f.endFields_eq, sym2_toMultiset_map, Multiset.map_map]
+    rfl
   have hsource := (g.hasPropagatorPowers_iff d ν).mp hg e
   have htarget := (h.hasPropagatorPowers_iff d ν').mp hh (f.edgeEquiv e)
   rw [hends, ← hsource] at htarget
