@@ -26,6 +26,9 @@ the integrability criterion `MeasureTheory.integrable_fun_norm_addHaar`
 separations beyond a radius `R ≥ 0`, is `MeasureTheory.setIntegral_lt_norm_fun_norm_addHaar` and
 `MeasureTheory.integrableOn_lt_norm_fun_norm_addHaar`.
 
+A radial function is in `Lᵖ` exactly when the `p`-th power of its profile is integrable with the
+same weight (`MeasureTheory.memLp_fun_norm_addHaar_iff`).
+
 The radial projection and the map reconstructing a vector from polar coordinates are
 quasi-measure-preserving. Integrability against the radial measure is equivalent to weighted
 integrability on the positive half-line. An integrable scalar radial profile and an integrable
@@ -35,6 +38,7 @@ angular factor extend to an integrable function on the ambient space.
 public section
 
 open Set Metric Real
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -90,6 +94,22 @@ theorem integrableOn_preimage_norm_fun_norm_addHaar (μ : Measure E) [μ.IsAddHa
   rw [← integrable_indicator_iff (measurable_norm hs), indicator_preimage_norm,
     integrable_fun_norm_addHaar μ, ← indicator_smul,
     integrableOn_indicator_iff hs.nullMeasurableSet, inter_comm]
+
+/-- **`Lᵖ` membership in polar coordinates.** For `0 < p < ∞`, a radial function `f ‖x‖` with a
+measurable profile `f` is in `Lᵖ` if and only if `y ^ (dim E - 1) * ‖f y‖ ^ p` is integrable over
+the positive half-line. -/
+theorem memLp_fun_norm_addHaar_iff {F : Type*} [NormedAddCommGroup F] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {f : ℝ → F}
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) :
+    MemLp (fun x ↦ f ‖x‖) p μ ↔
+      IntegrableOn (fun y ↦ y ^ (Module.finrank ℝ E - 1) * ‖f y‖ ^ p.toReal) (Ioi 0) := by
+  have hnorm : QuasiMeasurePreserving (fun x : E ↦ ‖x‖) μ (volume.restrict (Ioi 0)) := by
+    simpa only [restrict_compl_singleton] using
+      (TauCeti.quasiMeasurePreserving_norm (μ := μ)).restrict
+        (s := ({0}ᶜ : Set E)) (t := Ioi 0) fun x hx ↦ norm_pos_iff.2 hx
+  have hmeas : AEStronglyMeasurable (fun x : E ↦ f ‖x‖) μ := hf.comp_quasiMeasurePreserving hnorm
+  rw [← integrable_norm_rpow_iff hmeas hp0 hp]
+  exact integrable_fun_norm_addHaar μ (f := fun y ↦ ‖f y‖ ^ p.toReal)
 
 /-- **Polar coordinates outside a ball.** The integral of a radial function `f ‖x‖` over the
 points `x` with `R < ‖x‖`, for `R ≥ 0`, is `dim E • μ.real (ball 0 1)` times the radial integral

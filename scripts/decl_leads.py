@@ -15,6 +15,14 @@ where one definition is built from the other. Pairs with no shared partner are n
   nearly the same constants (idf-weighted cosine at least `TWIN`); when a theorem connects `b` to a
   twin of `a`, the lead names it. Read that theorem first: the lead may be closed already. Not a
   filter: on the benchmark, leads with a twin were connected later about as often as the others.
+  When `a` and `b` are twins of each other, `twin` equals `with`, and `theorem` is just one that
+  states that definition: it connects nothing.
+* **`shared`, `via`.** The number of shared partners, and the at most `VIA` of them with the fewest
+  partners of their own, fewest first.
+* **`names`, `evidence`.** The full names of `a` and `b`, and for each definition in `via` the first
+  theorem, by name, whose statement mentions it with `a`, and the first that mentions it with `b`.
+  Names here and in `twin_bridges` are full, so that they identify a declaration; `a`, `b` and `via`
+  leave out `EpsilonEridani.`. Private theorems are not looked at, for these or for the ranking.
 * **`linked`.** A theorem already relates the two one definition further down, or inside its proof.
 * **`roadmaps`.** Roadmaps that have worked on the modules of both definitions, from the
   `roadmap/<Area>` labels of the merged pull requests that touched them. New mathematics needs a
@@ -50,6 +58,7 @@ from roadmap_progress import area_of, git_head, load_prs
 LIB = "EpsilonEridani."
 CONCEPTS = {"def", "structure", "inductive", "class", "opaque"}
 TWIN = 0.8
+VIA = 5
 # Compiler-generated names that the kernel-level flags in DeclGraph.lean do not catch.
 AUTO = re.compile(
     r"(\._proof_\d+|\.proof_\d+|\.match_\d+|\.eq_\d+|\.eq_def|\.congr_eq_\d+|\.injEq|\.inj|"
@@ -201,18 +210,21 @@ def build(decls, roadmaps: dict[str, set[str]], top: int) -> dict:
         bridges = []
         for x, y in ((a, b), (b, a)):
             for t in sorted(twins[x], key=lambda t: (-twins[x][t], t)):
-                shared = lib.stated[t] & lib.stated[y]
-                if shared:
-                    bridges.append({"twin": short(t), "of": short(x), "with": short(y),
-                                    "cosine": round(twins[x][t], 2), "theorem": short(min(shared))})
+                both = lib.stated[t] & lib.stated[y]
+                if both:
+                    bridges.append({"twin": t, "of": x, "with": y,
+                                    "cosine": round(twins[x][t], 2), "theorem": min(both)})
         ma, mb = decls[a]["mod"], decls[b]["mod"]
-        via = sorted(lib.partners[a] & lib.partners[b],
-                     key=lambda c: (len(lib.partners[c]), c))
+        shared = lib.partners[a] & lib.partners[b]
+        via = sorted(shared, key=lambda c: (len(lib.partners[c]), c))[:VIA]
         leads.append({
             "rank": rank, "score": round(score, 3), "a": short(a), "b": short(b),
             "modules": [ma, mb],
             "cross_area": ma.split(".")[:3] != mb.split(".")[:3],
-            "via": [short(c) for c in via[:5]],
+            "shared": len(shared), "via": [short(c) for c in via],
+            "names": [a, b],
+            "evidence": [{"partner": c, "theorems": [min(lib.stated[x] & lib.stated[c])
+                                                     for x in (a, b)]} for c in via],
             "linked": bool(lib.near[a] & lib.near[b] or lib.proof[a] & lib.proof[b]),
             "twin_bridges": bridges,
             "roadmaps": sorted(roadmaps.get(ma, set()) & roadmaps.get(mb, set())),

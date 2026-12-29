@@ -104,6 +104,12 @@ theorem onShellEnergy_zero_right (m : ℝ) :
     onShellEnergy m (0 : EuclideanSpace ℝ (Fin d)) = |m| := by
   simp [onShellEnergy_def, Real.sqrt_sq_eq_abs]
 
+/-- Opposite momenta have the same energy. -/
+@[simp]
+theorem onShellEnergy_neg_right (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    onShellEnergy m (-p) = onShellEnergy m p := by
+  simp [onShellEnergy_def]
+
 /-- The square of the energy is `m² + |p|²`. -/
 theorem sq_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     onShellEnergy m p ^ 2 = m ^ 2 + ‖p‖ ^ 2 :=
@@ -113,6 +119,11 @@ theorem sq_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
 theorem norm_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ ≤ onShellEnergy m p :=
   Real.le_sqrt_of_sq_le (by nlinarith)
+
+/-- The energy of a massive particle strictly dominates the size of the spatial momentum. -/
+theorem norm_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) (p : EuclideanSpace ℝ (Fin d)) :
+    ‖p‖ < onShellEnergy m p :=
+  Real.lt_sqrt_of_sq_lt (lt_add_of_pos_left _ (by positivity))
 
 /-- For a cutoff `ω` at or above the mass, the energy is at most `ω` exactly when the spatial
 momentum lies in the ball of radius `√(ω² - m²)`. -/

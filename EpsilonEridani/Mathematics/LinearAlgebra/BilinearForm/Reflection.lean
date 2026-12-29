@@ -32,6 +32,8 @@ vector `u` is reflective in the sense of `LinearMap.IsReflective`, and the refle
   an involution and, for symmetric `g`, a `g`-isometry (`LinearMap.IsOrthogonal`).
 * `LinearMap.BilinForm.reflection_apply_eq_self_iff`: in characteristic `≠ 2`, the reflection in
   a non-null `u` fixes exactly the vectors `g`-orthogonal to `u`.
+* `LinearMap.BilinForm.apply_eq_zero_of_neg_apply_reflection_eq`: in characteristic `≠ 2`, a form
+  that is odd under a reflection vanishes on the vectors orthogonal to its direction.
 * `LinearMap.BilinForm.isPairStabilizer_reflection`: for symmetric `g`, the reflection in a
   direction `g`-orthogonal to two vectors lies in the stabilizer
   `LinearMap.BilinForm.IsPairStabilizer` of the pair.
@@ -85,6 +87,14 @@ lemma reflection_apply_eq_self_iff (g : BilinForm K V) (h2 : (2 : K) ≠ 0) {u :
   rcases h with h | h
   · simpa [h2, hu] using h
   · simp [h] at hu
+
+/-- In characteristic `≠ 2`, a bilinear form that is odd under the reflection in `u` at `(v, w)`,
+with `v` and `w` `g`-orthogonal to `u`, vanishes there. -/
+lemma apply_eq_zero_of_neg_apply_reflection_eq (g : BilinForm K V) {W : BilinForm K V}
+    (h2 : (2 : K) ≠ 0) {u v w : V} (h : -W (g.reflection u v) (g.reflection u w) = W v w)
+    (hv : g u v = 0) (hw : g u w = 0) : W v w = 0 := by
+  rw [g.reflection_apply_of_orthogonal _ _ hv, g.reflection_apply_of_orthogonal _ _ hw] at h
+  exact (mul_eq_zero.mp (by linear_combination -h : 2 * W v w = 0)).resolve_left h2
 
 /-- A non-null vector is reflective for `g` in the sense of `LinearMap.IsReflective`. -/
 lemma isReflective_of_apply_self_ne_zero (g : BilinForm K V) {u : V} (hu : g u u ≠ 0) :

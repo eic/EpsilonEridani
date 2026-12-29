@@ -188,11 +188,7 @@ tensor with the transfer and incoming momentum as the fixed arguments. -/
 lemma lMuNuOdd_eq_bilinMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : Kinematics.DisKinematics V) :
     lMuNuOdd ε K = ε.bilinMap ![K.q, K.k] := by
   rw [lMuNuOdd, K.kPrime_eq, AlternatingMap.bilinMap_pair_sub_snd,
-    AlternatingMap.bilinMap_pair_self]
-  have h : ![K.q, K.k] = ![K.k, K.q] ∘ Equiv.swap 0 1 := by
-    ext i
-    fin_cases i <;> simp
-  rw [h, AlternatingMap.bilinMap_comp_swap _ _ (by decide : (0 : Fin 2) ≠ 1)]
+    AlternatingMap.bilinMap_pair_self, AlternatingMap.bilinMap_pair_swap ε K.k K.q]
   ext v w
   simp
 
@@ -765,6 +761,18 @@ lemma fromF1F2_apply (g : Bilin V) (K : DisKinematics V) (F1 F2 : ℝ) (v w : V)
 /-- The transverse-basis representative vanishes when both coefficients vanish. -/
 @[simp] lemma fromF1F2_zero_zero (g : Bilin V) (K : DisKinematics V) : fromF1F2 g K 0 0 = 0 := by
   simp only [fromF1F2, zero_smul, add_zero]
+
+/-- The transverse-basis representative is additive in the coefficients. -/
+lemma fromF1F2_add (g : Bilin V) (K : DisKinematics V) (F1 F2 F1' F2' : ℝ) :
+    fromF1F2 g K (F1 + F1') (F2 + F2') = fromF1F2 g K F1 F2 + fromF1F2 g K F1' F2' := by
+  simp only [fromF1F2]
+  module
+
+/-- The transverse-basis representative scales with the coefficients. -/
+lemma fromF1F2_smul (g : Bilin V) (K : DisKinematics V) (c F1 F2 : ℝ) :
+    fromF1F2 g K (c * F1) (c * F2) = c • fromF1F2 g K F1 F2 := by
+  simp only [fromF1F2]
+  module
 
 /-- The transverse-basis representative decomposes with the coefficients it was built from. -/
 lemma fromF1F2_isDecomposition

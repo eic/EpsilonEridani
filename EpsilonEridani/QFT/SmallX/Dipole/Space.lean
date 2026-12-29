@@ -87,6 +87,17 @@ def dipoleSpace :
   uniformContinuousSubmodule ℝ _ ℝ ⊓
     ⨅ x : EuclideanSpace ℝ (Fin 2), (⊥ : ClosedSubmodule ℝ ℝ).comap (evalCLM ℝ (x, x))
 
+/-- The supremum norm on the dipole space. This is the instance of a closed submodule, restated so
+that the norms on the spaces of bounded linear and bilinear maps of the dipole space are found by
+instance search. -/
+instance : SeminormedAddCommGroup dipoleSpace :=
+  ClosedSubmodule.seminormedAddCommGroup dipoleSpace
+
+/-- The dipole space is a real normed space. This is the instance of a closed submodule, restated
+for the same reason as its norm. -/
+instance : NormedSpace ℝ dipoleSpace :=
+  ClosedSubmodule.normedSpace dipoleSpace
+
 /-- A bounded continuous function of two transverse positions lies in the dipole space if and only
 if it is uniformly continuous and vanishes on the diagonal. -/
 @[simp]
