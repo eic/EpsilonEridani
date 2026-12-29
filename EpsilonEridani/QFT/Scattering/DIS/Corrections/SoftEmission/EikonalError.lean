@@ -1,0 +1,374 @@
+/-
+Copyright (c) 2026 Wouter Deconinck. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wouter Deconinck
+-/
+module
+
+public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
+public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+import EpsilonEridani.Relativity.Fermions.Dirac.Norm
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+
+/-!
+# The error of the eikonal approximation
+
+A charged Dirac particle of mass `m` enters a hard scattering with momentum `p` and leaves it with
+momentum `p'`. The tree amplitude for the emission of one photon of momentum `ℓ` and polarisation
+`ε` from this line is
+
+  `Q ū' [/ε (/p' + /ℓ + m) Γ / ((p' + ℓ)² - m²) + Γ (/p - /ℓ + m) /ε / ((p - ℓ)² - m²)] u`,
+
+where the matrix `Γ` is the hard vertex. The eikonal approximation replaces it by the amplitude
+without the photon times the coupling to the eikonal current, `(J(ℓ)·ε) ū' Γ u`. This file computes
+the difference exactly and bounds it.
+
+The dropped terms are the couplings `/ε /ℓ` and `/ℓ /ε` of the photon to the spin of the particle,
+the term `ℓ²` in the propagators, and the dependence of the hard vertex on the photon momentum.
+As the photon energy `ω = ℓ⁰` goes to zero the eikonal amplitude grows like `1 / ω`, while the
+dropped terms stay bounded. Relative to the scale `1 / ω` of the eikonal amplitude the error is
+therefore linear in `ω / E`, with `E` the energy of the particle.
+
+The photon may have a mass, so the estimates apply to an amplitude regularised with a photon mass.
+The constants contain `E - |𝐩|`, which is positive because the particle is massive and vanishes in
+the massless limit: the estimate is not uniform for photons collinear with a massless particle.
+Energies, and the norms of matrices and spinors, refer to one fixed frame. The polarisation vector
+is real; a complex polarisation is a combination of two real ones, in which the amplitude is
+linear. The size of a polarisation vector is measured by `|ε⁰| + ‖ε.spatialPart‖`, which is one for
+a purely spatial unit vector. The coupling `J(ℓ)·ε` is the eikonal amplitude of
+`EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.MultiPhoton` for a single photon.
+
+## Main definitions
+
+* `diracEmissionAmplitude Q p p' m Γ ℓ ε v u`: the tree amplitude for the emission of one photon
+  from a Dirac line.
+
+## Main statements
+
+* `diracEmissionAmplitude_self_eq_zero`: the amplitude vanishes for `ε = ℓ` (the Ward identity).
+* `diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear`: the exact difference from the
+  eikonal amplitude.
+* `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le`: the difference is
+  bounded uniformly in the photon energy.
+* `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: the same bound including
+  the change of the hard vertex with the photon momentum.
+* `timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: for
+  photon energies up to `ω₀` the error times the photon energy is at most a constant times `ω₀ / E`.
+
+## References
+
+* D. R. Yennie, S. C. Frautschi and H. Suura, *The infrared divergence phenomena and high-energy
+  processes*, Ann. Phys. **13** (1961) 379.
+* M. E. Peskin and D. V. Schroeder, *An Introduction to Quantum Field Theory* (1995), §6.1.
+-/
+
+public section
+
+noncomputable section
+
+namespace EpsilonEridani.QFT.Scattering.DIS.Corrections
+
+open DIS.Kinematics Lorentz Lorentz.Vector Matrix spaceTime Fermion.Dirac.Slash
+open scoped Matrix.Norms.L2Operator
+
+variable {p p' ℓ : Vector 3} {m : ℝ} {v u : Fin 4 → ℂ}
+
+/-- The tree amplitude for the emission of a photon of momentum `ℓ` and polarisation `ε` from a
+Dirac particle of charge `Q` and mass `m`, which enters the hard vertex `Γ` with momentum `p` and
+spinor `u` and leaves the process with momentum `p'` and spinor `v`. The photon is emitted after
+the hard vertex in the first term and before it in the second. The common phase of the two
+diagrams is dropped. -/
+def diracEmissionAmplitude (Q : ℝ) (p p' : Vector 3) (m : ℝ) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
+    (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) : ℂ :=
+  Q * (diracBilinear v (slash ε * diracMassShellNumerator (p' + ℓ) m * Γ) u /
+        ((⟪p' + ℓ, p' + ℓ⟫ₘ - m ^ 2 : ℝ) : ℂ) +
+      diracBilinear v (Γ * diracMassShellNumerator (p - ℓ) m * slash ε) u /
+        ((⟪p - ℓ, p - ℓ⟫ₘ - m ^ 2 : ℝ) : ℂ))
+
+lemma diracEmissionAmplitude_def (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v u =
+      Q * (diracBilinear v (slash ε * diracMassShellNumerator (p' + ℓ) m * Γ) u /
+            ((⟪p' + ℓ, p' + ℓ⟫ₘ - m ^ 2 : ℝ) : ℂ) +
+          diracBilinear v (Γ * diracMassShellNumerator (p - ℓ) m * slash ε) u /
+            ((⟪p - ℓ, p - ℓ⟫ₘ - m ^ 2 : ℝ) : ℂ)) := (rfl)
+
+/-- The emission amplitude is additive in the polarisation. -/
+theorem diracEmissionAmplitude_add_polarisation (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε ε' : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ (ε + ε') v u =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u + diracEmissionAmplitude Q p p' m Γ ℓ ε' v u := by
+  simp only [diracEmissionAmplitude_def, slash_add, add_mul, mul_add, diracBilinear_add]
+  ring
+
+/-- The emission amplitude is homogeneous in the polarisation. -/
+theorem diracEmissionAmplitude_smul_polarisation (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ : Vector 3) (c : ℝ) (ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ (c • ε) v u =
+      c * diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, slash_smul, ← Complex.coe_smul, smul_mul_assoc,
+    mul_smul_comm, diracBilinear_smul]
+  ring
+
+/-- The amplitude on the mass shell, with the scalar and spin couplings of the photon separated and
+the propagator denominators `2 p'·ℓ + ℓ²` and `-(2 p·ℓ - ℓ²)`. -/
+theorem diracEmissionAmplitude_eq (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v u =
+      Q * ((2 * (⟪p', ε⟫ₘ : ℂ) * diracBilinear v Γ u +
+            diracBilinear v (slash ε * slash ℓ * Γ) u) / ((2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ) -
+          (2 * (⟪p, ε⟫ₘ : ℂ) * diracBilinear v Γ u -
+            diracBilinear v (Γ * slash ℓ * slash ε) u) /
+              ((2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ)) := by
+  have h' : ⟪p' + ℓ, p' + ℓ⟫ₘ - m ^ 2 = 2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ := by
+    rw [minkowskiProduct_add_self, hp']; ring
+  have h : ⟪p - ℓ, p - ℓ⟫ₘ - m ^ 2 = -(2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ) := by
+    rw [minkowskiProduct_sub_self, hp]; ring
+  rw [diracEmissionAmplitude_def, h', h,
+    diracBilinear_diracSlash_mul_diracMassShellNumerator_add_mul hv,
+    diracBilinear_mul_diracMassShellNumerator_sub_mul_diracSlash hu, Complex.ofReal_neg, div_neg,
+    ← sub_eq_add_neg]
+
+/-- **The Ward identity**: the emission amplitude of a charged line vanishes when the polarisation
+is the photon momentum. -/
+theorem diracEmissionAmplitude_self_eq_zero (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2)
+    (hp' : ⟪p', p'⟫ₘ = m ^ 2) (hv : slash p' *ᵥ v = (m : ℂ) • v)
+    (hu : slash p *ᵥ u = (m : ℂ) • u) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
+    (h' : 2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ ≠ 0) (h : 2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ ≠ 0) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ℓ v u = 0 := by
+  rw [diracEmissionAmplitude_eq Q hp hp' hv hu, mul_assoc Γ, diracSlash_mul_self, smul_mul_assoc,
+    one_mul, mul_smul_comm, mul_one, diracBilinear_smul, ← add_mul, ← sub_mul]
+  have e' : 2 * (⟪p', ℓ⟫ₘ : ℂ) + (⟪ℓ, ℓ⟫ₘ : ℂ) = ((2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ) := by
+    push_cast; ring
+  have e : 2 * (⟪p, ℓ⟫ₘ : ℂ) - (⟪ℓ, ℓ⟫ₘ : ℂ) = ((2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ) := by
+    push_cast; ring
+  rw [e', e, mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr h'),
+    mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr h), sub_self, mul_zero]
+
+/-- **The terms dropped by the eikonal approximation**: the spin couplings `/ε /ℓ` and `/ℓ /ε`, and
+a scalar term proportional to `ℓ²`, which vanishes for a massless photon. -/
+theorem diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2)
+    (hp' : ⟪p', p'⟫ₘ = m ^ 2) (hv : slash p' *ᵥ v = (m : ℂ) • v)
+    (hu : slash p *ᵥ u = (m : ℂ) • u) (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ε : Vector 3)
+    (hpℓ' : ⟪p', ℓ⟫ₘ ≠ 0) (hpℓ : ⟪p, ℓ⟫ₘ ≠ 0)
+    (h' : 2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ ≠ 0) (h : 2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ ≠ 0) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v u -
+        ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ *
+          diracBilinear v Γ u =
+      Q * (diracBilinear v (slash ε * slash ℓ * Γ) u / ((2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ) +
+        diracBilinear v (Γ * slash ℓ * slash ε) u / ((2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ) -
+        ((⟪ℓ, ℓ⟫ₘ * (⟪p', ε⟫ₘ / (⟪p', ℓ⟫ₘ * (2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ)) +
+          ⟪p, ε⟫ₘ / (⟪p, ℓ⟫ₘ * (2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ))) : ℝ) : ℂ) * diracBilinear v Γ u) := by
+  rw [diracEmissionAmplitude_eq Q hp hp' hv hu, eikonalCurrent_chargedLine]
+  simp only [map_smul, map_sub, _root_.smul_apply, _root_.sub_apply, smul_eq_mul,
+    ContinuousLinearMap.toBilinForm_apply]
+  have c1 := Complex.ofReal_ne_zero.mpr hpℓ'
+  have c2 := Complex.ofReal_ne_zero.mpr hpℓ
+  have c3 := Complex.ofReal_ne_zero.mpr h'
+  have c4 := Complex.ofReal_ne_zero.mpr h
+  push_cast at c3 c4 ⊢
+  field_simp
+  ring
+
+/-! ### Bounds on the soft region -/
+
+/-- The ratio of a momentum component along `ε` to one along a soft photon momentum is at most
+`E / (E - |𝐩|)` times the size of `ε` over the photon energy. -/
+private lemma abs_minkowskiProduct_div_le (hp0 : ‖p.spatialPart‖ < p.timeComponent)
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (ε : Vector 3) :
+    |⟪p, ε⟫ₘ / ⟪p, ℓ⟫ₘ| ≤ p.timeComponent * (|ε.timeComponent| + ‖ε.spatialPart‖) /
+      ((p.timeComponent - ‖p.spatialPart‖) * ℓ.timeComponent) := by
+  have hδω := mul_pos (sub_pos.mpr hp0) hω
+  have ha := sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct p hℓ
+  rw [abs_div, abs_of_pos (hδω.trans_le ha)]
+  exact div_le_div₀ (by have := (norm_nonneg _).trans hp0.le; positivity)
+    (abs_minkowskiProduct_le_timeComponent_mul hp0.le ε) hδω ha
+
+/-- The coupling of a photon of energy `ω` to the eikonal current of a charged line grows at most
+like `1 / ω`. -/
+theorem abs_minkowskiProduct_eikonalCurrent_chargedLine_le
+    (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (Q : ℝ) (ε : Vector 3) :
+    |⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ| ≤
+      |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) +
+          p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖)) / ℓ.timeComponent := by
+  have hJ : ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ =
+      Q * (⟪p', ε⟫ₘ / ⟪p', ℓ⟫ₘ - ⟪p, ε⟫ₘ / ⟪p, ℓ⟫ₘ) := by
+    simp only [eikonalCurrent_chargedLine, map_smul, map_sub, _root_.smul_apply,
+      _root_.sub_apply, smul_eq_mul, ContinuousLinearMap.toBilinForm_apply]
+    ring
+  have h := abs_minkowskiProduct_div_le hp0 hℓ hω ε
+  have h' := abs_minkowskiProduct_div_le hp0' hℓ hω ε
+  rw [hJ, abs_mul]
+  refine (mul_le_mul_of_nonneg_left ((abs_sub _ _).trans (add_le_add h' h))
+    (abs_nonneg Q)).trans_eq ?_
+  rw [← div_div, ← div_div]
+  ring
+
+/-- The error of the eikonal approximation from one leg, for a spin term `X` of size `ω` and a
+scalar term with the photon mass squared `s`, where `a` stands for `p·ℓ` and `D ≥ a` for the
+propagator denominator. -/
+private lemma norm_div_add_abs_mul_norm_le {X Y : ℂ} {E δ ω a D s w e G : ℝ} (hδ : 0 < δ)
+    (hδE : δ ≤ E) (hω : 0 < ω) (he : 0 ≤ e) (ha : δ * ω ≤ a) (hD : a ≤ D) (hs0 : 0 ≤ s)
+    (hs : s ≤ ω ^ 2) (hw : |w| ≤ E * e) (hX : ‖X‖ ≤ 2 * ω * e * G) (hY : ‖Y‖ ≤ G) :
+    ‖X / (D : ℂ)‖ + |s * (w / (a * D))| * ‖Y‖ ≤ 3 * e * (E / δ ^ 2) * G := by
+  have hG : 0 ≤ G := (norm_nonneg _).trans hY
+  have hE : 0 < E := hδ.trans_le hδE
+  have hδω : 0 < δ * ω := mul_pos hδ hω
+  have ha0 : 0 < a := hδω.trans_le ha
+  have hD0 : 0 < D := ha0.trans_le hD
+  have h1 : ‖X / (D : ℂ)‖ ≤ 2 * e * (E / δ ^ 2) * G := by
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hD0.le]
+    calc ‖X‖ / D ≤ 2 * ω * e * G / (δ * ω) := div_le_div₀ (by positivity) hX hδω (ha.trans hD)
+      _ = 2 * e * (δ / δ ^ 2) * G := by field_simp
+      _ ≤ 2 * e * (E / δ ^ 2) * G := by gcongr
+  have h2 : |s * (w / (a * D))| ≤ e * (E / δ ^ 2) := by
+    rw [abs_mul, abs_div, abs_of_nonneg hs0, abs_of_pos (mul_pos ha0 hD0)]
+    calc s * (|w| / (a * D)) ≤ ω ^ 2 * (E * e / (δ * ω * (δ * ω))) := by
+          gcongr
+          exact ha.trans hD
+      _ = e * (E / δ ^ 2) := by field_simp
+  calc _ ≤ 2 * e * (E / δ ^ 2) * G + e * (E / δ ^ 2) * G := by gcongr
+    _ = _ := by ring
+
+/-- **The error of the eikonal approximation is bounded uniformly in the photon energy.** For a
+future causal photon momentum `ℓ`, the emission amplitude differs from its eikonal approximation by
+at most a constant independent of `ℓ`, while the eikonal amplitude itself is of order `1 / ℓ⁰`.
+The condition `ℓ² ≤ p·ℓ` keeps the propagator before the hard vertex away from its pole. It holds
+for every massless photon, and for a massive one of energy at most `p⁰ - ‖p.spatialPart‖`
+(`Lorentz.Vector.minkowskiProduct_self_le_minkowskiProduct_of_timeComponent_le`). -/
+theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le
+    (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent)
+    (hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ) (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ε : Vector 3) :
+    ‖diracEmissionAmplitude Q p p' m Γ ℓ ε v u -
+        ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ *
+          diracBilinear v Γ u‖ ≤
+      3 * |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) ^ 2 +
+          p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖) ^ 2) *
+        (‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) := by
+  have hδ := sub_pos.mpr hp0
+  have hδ' := sub_pos.mpr hp0'
+  have ha := sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct p hℓ
+  have ha' := sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct p' hℓ
+  have ha0 := (mul_pos hδ hω).trans_le ha
+  have ha0' := (mul_pos hδ' hω).trans_le ha'
+  have hs0 : 0 ≤ ⟪ℓ, ℓ⟫ₘ := by
+    rw [minkowskiProduct_self_eq_sq_sub]
+    exact sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) hℓ 2)
+  have hs := minkowskiProduct_self_le_timeComponent_sq ℓ
+  have hℓnorm : ‖slash ℓ‖ ≤ 2 * ℓ.timeComponent := by
+    have h := norm_diracSlash_le ℓ
+    rw [abs_of_pos hω] at h
+    linarith
+  have hε := norm_diracSlash_le ε
+  set e := |ε.timeComponent| + ‖ε.spatialPart‖
+  have he : 0 ≤ e := by positivity
+  set G := ‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ with hG
+  -- the spin couplings are linear in the photon energy
+  have hspin {A : Matrix (Fin 4) (Fin 4) ℂ} (hA : ‖A‖ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖) :
+      ‖diracBilinear v A u‖ ≤ 2 * ℓ.timeComponent * e * G := by
+    refine (norm_diracBilinear_le v u A).trans ?_
+    calc _ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ := by gcongr
+      _ = _ := by rw [hG]; ring
+  have hout : ‖slash ε * slash ℓ * Γ‖ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖ :=
+    calc _ ≤ e * (2 * ℓ.timeComponent) * ‖Γ‖ :=
+          (norm_mul₃_le).trans (by gcongr)
+      _ = _ := by ring
+  have hin : ‖Γ * slash ℓ * slash ε‖ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖ :=
+    calc _ ≤ ‖Γ‖ * (2 * ℓ.timeComponent) * e :=
+          (norm_mul₃_le).trans (by gcongr)
+      _ = _ := by ring
+  have hY := norm_diracBilinear_le v u Γ
+  have h' := norm_div_add_abs_mul_norm_le hδ' (sub_le_self _ (norm_nonneg _)) hω he ha'
+    (by linarith : ⟪p', ℓ⟫ₘ ≤ 2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ) hs0 hs
+    (abs_minkowskiProduct_le_timeComponent_mul hp0'.le ε) (hspin hout) hY
+  have h := norm_div_add_abs_mul_norm_le hδ (sub_le_self _ (norm_nonneg _)) hω he ha
+    (by linarith : ⟪p, ℓ⟫ₘ ≤ 2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ) hs0 hs
+    (abs_minkowskiProduct_le_timeComponent_mul hp0.le ε) (hspin hin) hY
+  rw [diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear Q hp hp' hv hu Γ ε ha0'.ne'
+    ha0.ne' (by linarith) (by linarith), norm_mul, Complex.norm_real, Real.norm_eq_abs,
+    mul_add ⟪ℓ, ℓ⟫ₘ]
+  calc _ ≤ |Q| * (3 * e * (p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖) ^ 2) * G +
+        3 * e * (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) ^ 2) * G) := by
+        refine mul_le_mul_of_nonneg_left (le_trans ?_ (add_le_add h' h)) (abs_nonneg Q)
+        refine (norm_sub_le _ _).trans ?_
+        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, add_add_add_comm, ← add_mul]
+        exact add_le_add (norm_add_le _ _)
+          (mul_le_mul_of_nonneg_right (abs_add_le _ _) (norm_nonneg _))
+    _ = _ := by ring
+
+/-- The error of the eikonal approximation when the hard vertex `Γ` of the process with the photon
+differs from the vertex `Γ₀` of the process without it, because the photon carries away momentum.
+The change of the vertex is multiplied by the eikonal current, which is of order `1 / ℓ⁰`. -/
+theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
+    (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent)
+    (hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ) (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
+    (Γ Γ₀ : Matrix (Fin 4) (Fin 4) ℂ) (ε : Vector 3) :
+    ‖diracEmissionAmplitude Q p p' m Γ ℓ ε v u -
+        ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ *
+          diracBilinear v Γ₀ u‖ ≤
+      |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (3 * (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) ^ 2 +
+            p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖) ^ 2) * ‖Γ‖ +
+          (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) +
+            p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖)) *
+              (‖Γ - Γ₀‖ / ℓ.timeComponent)) *
+        (‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) := by
+  have h1 := norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le hp0 hp0' hℓ hω
+    hsoft Q hp hp' hv hu Γ ε
+  have h2 := mul_le_mul (abs_minkowskiProduct_eikonalCurrent_chargedLine_le hp0 hp0' hℓ hω Q ε)
+    (norm_diracBilinear_le v u (Γ - Γ₀)) (norm_nonneg _) ((abs_nonneg _).trans
+      (abs_minkowskiProduct_eikonalCurrent_chargedLine_le hp0 hp0' hℓ hω Q ε))
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, ← norm_mul, diracBilinear_sub, mul_sub] at h2
+  refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans ((add_le_add h1 h2).trans_eq ?_)
+  ring
+
+/-- **The error of the eikonal approximation on the soft region.** The hard vertex
+`Γ` of the process with the photon is bounded by `B` and differs by at most `K ℓ⁰` from the vertex
+`Γ₀` of the process without it. For photon energies up to `ω₀`, the difference between the emission
+amplitude and the eikonal current times the amplitude without the photon, multiplied by the photon
+energy to compensate the `1 / ℓ⁰` of the current, is at most a constant times `ω₀ / E`, with
+`E = p⁰` the energy of the incoming particle. For given `B` and `K` the constant does not depend on
+the photon momentum or on `ω₀`. -/
+theorem timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
+    (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent)
+    (hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ) {ω₀ : ℝ} (hω₀ : ℓ.timeComponent ≤ ω₀) (Q : ℝ)
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
+    {Γ Γ₀ : Matrix (Fin 4) (Fin 4) ℂ} {B K : ℝ} (hB : ‖Γ‖ ≤ B)
+    (hK : ‖Γ - Γ₀‖ ≤ K * ℓ.timeComponent) (ε : Vector 3) :
+    ℓ.timeComponent * ‖diracEmissionAmplitude Q p p' m Γ ℓ ε v u -
+        ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ *
+          diracBilinear v Γ₀ u‖ ≤
+      |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) * p.timeComponent *
+        (3 * (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) ^ 2 +
+            p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖) ^ 2) * B +
+          (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) +
+            p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖)) * K) *
+        (‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) * (ω₀ / p.timeComponent) := by
+  have hE := (norm_nonneg _).trans_lt hp0
+  have hE' := (norm_nonneg _).trans_lt hp0'
+  have hδ := sub_pos.mpr hp0
+  have hδ' := sub_pos.mpr hp0'
+  have hK0 : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hK) hω
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
+  have hK' : ‖Γ - Γ₀‖ / ℓ.timeComponent ≤ K := (div_le_iff₀ hω).mpr hK
+  have h := (norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le hp0 hp0' hℓ hω
+    hsoft Q hp hp' hv hu Γ Γ₀ ε).trans
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (add_le_add
+        (mul_le_mul_of_nonneg_left hB (by positivity))
+        (mul_le_mul_of_nonneg_left hK' (by positivity))) (by positivity)) (by positivity))
+  calc _ ≤ ω₀ * _ := mul_le_mul hω₀ h (norm_nonneg _) (hω.le.trans hω₀)
+    _ = _ := by field_simp
+
+end EpsilonEridani.QFT.Scattering.DIS.Corrections

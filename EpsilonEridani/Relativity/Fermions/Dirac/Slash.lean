@@ -171,6 +171,12 @@ theorem diracBar_diracSlash (v : Vector 3) :
     simp [coord]
   rw [h, mul_assoc]
 
+/-- The slash of the unit vector along the time axis is `γ⁰`. -/
+@[simp]
+theorem diracSlash_basis_inl_zero :
+    Fermion.Dirac.Slash.slash (Lorentz.Vector.basis (Sum.inl 0)) = γ0 := by
+  simp [Fermion.Dirac.Slash.slash_eq_sum, γ0]
+
 /-- The lowered-index slash of a negated vector is the negated slash. -/
 @[simp]
 theorem diracSlash_neg (v : Vector 3) :
