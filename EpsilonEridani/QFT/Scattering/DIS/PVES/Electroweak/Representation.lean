@@ -88,6 +88,21 @@ structure Multiplet where
   chirality : Chirality
   deriving DecidableEq, Repr
 
+namespace Multiplet
+
+/-- Twice the weak isospin of a multiplet. -/
+def twoIsospin (m : Multiplet) : ℕ := m.isospinDim - 1
+
+/-- Twice the spin of a multiplet under the left-handed factor of the complexified Lorentz group:
+one for a left-handed and zero for a right-handed Weyl fermion. -/
+def twoLeftSpin (m : Multiplet) : ℕ := if m.chirality = .left then 1 else 0
+
+/-- Twice the spin of a multiplet under the right-handed factor of the complexified Lorentz group:
+one for a right-handed and zero for a left-handed Weyl fermion. -/
+def twoRightSpin (m : Multiplet) : ℕ := if m.chirality = .right then 1 else 0
+
+end Multiplet
+
 /-- A hypercharge assignment for the five multiplets of one generation, normalised so that
 `Q = T³ + Y/2`. -/
 @[ext]
