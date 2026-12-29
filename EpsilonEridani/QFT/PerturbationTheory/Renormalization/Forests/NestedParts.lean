@@ -33,8 +33,9 @@ nested families of subgraphs of `G` with families in a contraction of `G`, are i
 
 ## Main statements
 
-* `finite_pi_disjointParts`: in a finite graph there are finitely many choices of a set of pairwise
-  disjoint renormalisation parts of each member of a family of subgraphs.
+* `finite_pi_isZimmermannForest_and_pairwiseDisjoint`: in a finite graph there are finitely many
+  choices of a set of pairwise disjoint renormalisation parts of each member of a family of
+  subgraphs.
 
 ## References
 
@@ -57,7 +58,8 @@ instance [Finite V(G)] [Finite E(G)] :
 
 /-- In a finite graph there are finitely many choices of a set of pairwise disjoint renormalisation
 parts of each member of a family `N` of subgraphs. -/
-theorem finite_pi_disjointParts [Finite V(G)] [Finite E(G)] (hN : N ⊆ Iic G) :
+theorem finite_pi_isZimmermannForest_and_pairwiseDisjoint [Finite V(G)] [Finite E(G)]
+    (hN : N ⊆ Iic G) :
     Finite ((δ : N) → {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id}) := by
   have := (Graph.finite_Iic.subset hN).to_subtype
   have (δ : N) : Finite {M // IsZimmermannForest ω δ M ∧ M.PairwiseDisjoint id} :=
