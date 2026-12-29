@@ -32,6 +32,8 @@ fixed vector `(p·q) S − (S·q) p`. Both are odd under spin reversal
 `spinStructureOneLinearMap` and `spinStructureTwoLinearMap` describe the two structures as
 linear families of spin vectors at fixed unpolarised kinematics. Both are alternating and
 conserved at every spin, and evaluation at `S` recovers the corresponding fixed-spin structure.
+`vectorPolarizedFamilies` is the space of all covariant, conserved and alternating families of
+this kind; `Polarized.Tensor.Completeness` shows that the two structures span it.
 
 `fromG1G2 ε K g₁ g₂` is the tensor with structure-function values `g₁`, `g₂`, that is
 ```text
@@ -98,6 +100,7 @@ namespace DIS
 namespace Polarized
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
+open Tensors.Hadronic (IsKinematicStabilizer pTransverse pTransverse_eq_sub_smul)
 
 variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
 
@@ -190,10 +193,26 @@ theorem isAlt_spinStructureOneLinearMap (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
       spinStructureOne ε K := by
   rw [spinStructureOneLinearMap_apply, spinStructureOne_def]
 
-/-- The first family vanishes at the spin `q`. -/
-@[simp] lemma spinStructureOneLinearMap_apply_q (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) :
-    spinStructureOneLinearMap ε K K.q = 0 := by
-  rw [spinStructureOneLinearMap_apply, ε.bilinMap_pair_self]
+/-- The value of the first family, as a linear map on `V`, at the target momentum `p`. -/
+@[simp] lemma spinStructureOneLinearMap_apply_p (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) :
+    spinStructureOneLinearMap ε K K.p = -ε.bilinMap ![K.p, K.q] := by
+  have hswap : ![K.q, K.p] = ![K.p, K.q] ∘ Equiv.swap 0 1 := by
+    ext1 i
+    fin_cases i <;> rfl
+  rw [spinStructureOneLinearMap_apply, hswap, ε.bilinMap_comp_swap _ (by decide)]
+
+/-- The first family at a vector `s`, evaluated on `(p_T, w)`, contracts the four-form with `s`,
+`w`, `p` and `q`. -/
+lemma spinStructureOneLinearMap_apply_pTransverse (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) (s w : V) :
+    spinStructureOneLinearMap ε K s (pTransverse g K) w = ε ![s, w, K.p, K.q] := by
+  have hperm : ![K.p, w, K.q, s] = ![s, w, K.p, K.q] ∘ c[0, 2, 3] := by
+    ext1 i
+    fin_cases i <;> rfl
+  have hsign : Equiv.Perm.sign (c[0, 2, 3] : Equiv.Perm (Fin 4)) = 1 := by decide
+  rw [pTransverse_eq_sub_smul, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
+    spinStructureOneLinearMap_conserved_left, smul_zero, sub_zero, spinStructureOneLinearMap_apply,
+    AlternatingMap.bilinMap_apply, hperm, ε.map_perm, hsign, one_smul]
 
 /-- The second tensor structure as a linear family of spin vectors at fixed
 unpolarized kinematics. Its spin argument in the volume form is
@@ -235,6 +254,76 @@ theorem isAlt_spinStructureTwoLinearMap (g : Bilin V) (ε : V [⋀^Fin 4]→ₗ[
     (K : PolarizedKinematics g) : spinStructureTwoLinearMap g ε K.toDisKinematics K.S =
       spinStructureTwo ε K := by
   rw [spinStructureTwoLinearMap_apply, spinStructureOneLinearMap_apply, spinStructureTwo_def]
+
+/-- A combination of the two structures at a vector `s` orthogonal to `q`, on `(p_T, w)`. For `s`
+and `w` the two spectator directions this is the transverse component of the tensor. -/
+lemma smul_add_smul_spinStructures_apply_pTransverse (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ)
+    (K : DisKinematics V) {s : V} (hs : g s K.q = 0) (w : V) (a₁ a₂ : ℝ) :
+    (a₁ • spinStructureOneLinearMap ε K + a₂ • spinStructureTwoLinearMap g ε K) s
+        (pTransverse g K) w = ε ![s, w, K.p, K.q] * (a₁ + g K.p K.q * a₂) := by
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, spinStructureTwoLinearMap_apply, hs,
+    zero_smul, sub_zero, map_smul, spinStructureOneLinearMap_apply_pTransverse, smul_eq_mul]
+  ring
+
+/-- A combination of the two structures at the part of `q` orthogonal to `p`. For `v` and `w` the
+two spectator directions this is the longitudinal component of the tensor. For null `p` the
+totalized projection is `q` itself. -/
+lemma smul_add_smul_spinStructures_apply_orthogonalProjectionCompl (hSymm : g.IsSymm)
+    (ε : V [⋀^Fin 4]→ₗ[ℝ] ℝ) (K : DisKinematics V) (v w : V) (a₁ a₂ : ℝ) :
+    (a₁ • spinStructureOneLinearMap ε K + a₂ • spinStructureTwoLinearMap g ε K)
+        (g.orthogonalProjectionCompl K.p K.q) v w =
+      ε ![v, w, K.p, K.q] * (g K.p K.q / g K.p K.p * a₁ + g K.q K.q * a₂) := by
+  have hq : spinStructureOneLinearMap ε K K.q = 0 := by
+    rw [spinStructureOneLinearMap_apply, ε.bilinMap_pair_self]
+  simp only [spinStructureTwoLinearMap_apply, LinearMap.BilinForm.orthogonalProjectionCompl_apply,
+    map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    LinearMap.neg_apply, smul_eq_mul, hq, spinStructureOneLinearMap_apply_p, LinearMap.zero_apply,
+    AlternatingMap.bilinMap_apply, hSymm.eq K.q K.p, div_eq_mul_inv]
+  ring
+
+/-! ### Covariant, conserved and alternating families -/
+
+/-- The families of tensors linear in the spin vector `s` of a target, `s·p = 0`, that can occur in
+its hadronic tensor: those that are covariant, meaning that an isometry `f` fixing `p` and `q`
+carries the value at `s` to the value at the transformed spin vector `det f • f s`, conserved, and
+alternating. In a finite-dimensional space with a nondegenerate metric this is the transformation
+law of an axial vector, and covariance under the reflections contains parity; in infinite dimension
+`LinearMap.det` is `1` for every map. Alternation expresses invariance under time reversal;
+conservation in the second slot follows from it. -/
+def vectorPolarizedFamilies (g : Bilin V) (K : DisKinematics V) :
+    Submodule ℝ (LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V) where
+  carrier := {Φ | (∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f →
+      ∀ s s' : LinearMap.ker (g K.p), (s' : V) = LinearMap.det f • f s →
+        ∀ v w, Φ s' (f v) (f w) = Φ s v w) ∧
+    (∀ s v, Φ s K.q v = 0) ∧ ∀ s, (Φ s).IsAlt}
+  add_mem' := by
+    rintro Φ Ψ ⟨h₁, h₂, h₃⟩ ⟨h₁', h₂', h₃'⟩
+    refine ⟨fun f hf s s' h v w => ?_, fun s v => ?_, fun s => (h₃ s).add (h₃' s)⟩
+    · simp only [LinearMap.add_apply, h₁ f hf s s' h, h₁' f hf s s' h]
+    · simp only [LinearMap.add_apply, h₂, h₂', add_zero]
+  zero_mem' := ⟨by simp, by simp, fun _ => LinearMap.BilinForm.isAlt_zero⟩
+  smul_mem' := by
+    rintro c Φ ⟨h₁, h₂, h₃⟩
+    refine ⟨fun f hf s s' h v w => ?_, fun s v => ?_, fun s => (h₃ s).smul c⟩
+    · simp only [LinearMap.smul_apply, h₁ f hf s s' h]
+    · simp only [LinearMap.smul_apply, h₂, smul_zero]
+
+/-- Membership in `vectorPolarizedFamilies`: covariance, conservation and alternation. -/
+@[simp]
+lemma mem_vectorPolarizedFamilies_iff {K : DisKinematics V}
+    {Φ : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V} :
+    Φ ∈ vectorPolarizedFamilies g K ↔
+      (∀ f : V →ₗ[ℝ] V, IsKinematicStabilizer g K f →
+        ∀ s s' : LinearMap.ker (g K.p), (s' : V) = LinearMap.det f • f s →
+          ∀ v w, Φ s' (f v) (f w) = Φ s v w) ∧
+      (∀ s v, Φ s K.q v = 0) ∧ ∀ s, (Φ s).IsAlt := Iff.rfl
+
+/-- A family in `vectorPolarizedFamilies` is conserved in the second slot too, by alternation. -/
+lemma apply_apply_q_eq_zero_of_mem_vectorPolarizedFamilies {K : DisKinematics V}
+    {Φ : LinearMap.ker (g K.p) →ₗ[ℝ] Bilin V} (hΦ : Φ ∈ vectorPolarizedFamilies g K)
+    (s : LinearMap.ker (g K.p)) (v : V) : Φ s v K.q = 0 := by
+  obtain ⟨-, hcons, halt⟩ := mem_vectorPolarizedFamilies_iff.mp hΦ
+  rw [← (halt s).neg_eq, hcons, neg_zero]
 
 /-! ### Alternation and conservation -/
 
