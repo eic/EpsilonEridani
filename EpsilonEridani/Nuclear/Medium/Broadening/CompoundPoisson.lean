@@ -103,6 +103,10 @@ noncomputable def meanFreePath (ν : Measure V) : ℝ :=
 theorem meanFreePath_def (ν : Measure V) : meanFreePath ν = (ν.real Set.univ)⁻¹ :=
   (rfl)
 
+@[simp]
+theorem meanFreePath_zero : meanFreePath (0 : Measure V) = 0 := by
+  simp [meanFreePath_def]
+
 /-- The mean free path of a nonzero finite scattering intensity is positive. -/
 theorem meanFreePath_pos (ν : Measure V) [IsFiniteMeasure ν] [NeZero ν] : 0 < meanFreePath ν := by
   rw [meanFreePath_def, inv_pos]

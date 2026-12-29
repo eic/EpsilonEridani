@@ -46,6 +46,8 @@ interval between `omegaC qhat mfp` and `omegaC qhat L`.
   `ω = omegaC qhat L`, for the harmonic-oscillator kernel and for the compound Poisson kernel.
 * `formationTime_sqrt_mul_eq_iff_mediumFormationTime_eq`: `mediumFormationTime qhat ω` is the only
   positive solution of the self-consistency condition.
+* `mediumFormationTime_omegaC`, `omegaC_mediumFormationTime`: for `qhat > 0`, the formation time in
+  the medium and the characteristic energy are inverse to each other on the nonnegative reals.
 * `incoherentRegime_or_coherentRegime_or_fullyCoherentRegime`,
   `IncoherentRegime.not_coherentRegime`, `FullyCoherentRegime.not_coherentRegime`,
   `IncoherentRegime.not_fullyCoherentRegime`: the regimes are exhaustive, and they are mutually
@@ -85,6 +87,20 @@ noncomputable def formationTime (ω kT : ℝ) : ℝ :=
 theorem formationTime_def (ω kT : ℝ) : formationTime ω kT = 2 * ω / kT ^ 2 :=
   (rfl)
 
+@[simp]
+theorem formationTime_zero_left (kT : ℝ) : formationTime 0 kT = 0 := by
+  simp [formationTime_def]
+
+@[simp]
+theorem formationTime_zero_right (ω : ℝ) : formationTime ω 0 = 0 := by
+  simp [formationTime_def]
+
+/-- The formation time is positive for a positive emission energy and a nonzero transverse
+momentum. -/
+theorem formationTime_pos (hω : 0 < ω) (hkT : kT ≠ 0) : 0 < formationTime ω kT := by
+  rw [formationTime_def]
+  positivity
+
 /-- The formation time is at most `ℓ` exactly for emission energies up to `ℓ kT² / 2`. -/
 theorem formationTime_le_iff (hkT : kT ≠ 0) : formationTime ω kT ≤ ℓ ↔ ω ≤ ℓ * kT ^ 2 / 2 := by
   rw [formationTime_def, div_le_iff₀ (by positivity), le_div_iff₀' two_pos]
@@ -111,6 +127,14 @@ noncomputable def omegaC (qhat L : ℝ) : ℝ :=
 theorem omegaC_def (qhat L : ℝ) : omegaC qhat L = qhat * L ^ 2 / 2 :=
   (rfl)
 
+@[simp]
+theorem omegaC_zero_left (L : ℝ) : omegaC 0 L = 0 := by
+  simp [omegaC_def]
+
+@[simp]
+theorem omegaC_zero_right (qhat : ℝ) : omegaC qhat 0 = 0 := by
+  simp [omegaC_def]
+
 /-- The characteristic energy is positive for a positive transport coefficient and path length. -/
 theorem omegaC_pos (hq : 0 < qhat) (hL : 0 < L) : 0 < omegaC qhat L := by
   rw [omegaC_def]
@@ -126,6 +150,25 @@ noncomputable def mediumFormationTime (qhat ω : ℝ) : ℝ :=
 
 theorem mediumFormationTime_def (qhat ω : ℝ) : mediumFormationTime qhat ω = √(2 * ω / qhat) :=
   (rfl)
+
+@[simp]
+theorem mediumFormationTime_zero_left (ω : ℝ) : mediumFormationTime 0 ω = 0 := by
+  simp [mediumFormationTime_def]
+
+@[simp]
+theorem mediumFormationTime_zero_right (qhat : ℝ) : mediumFormationTime qhat 0 = 0 := by
+  simp [mediumFormationTime_def]
+
+/-- The formation time in the medium is nonnegative. -/
+theorem mediumFormationTime_nonneg (qhat ω : ℝ) : 0 ≤ mediumFormationTime qhat ω := by
+  rw [mediumFormationTime_def]
+  positivity
+
+/-- The formation time in the medium is positive for a positive transport coefficient and emission
+energy. -/
+theorem mediumFormationTime_pos (hq : 0 < qhat) (hω : 0 < ω) : 0 < mediumFormationTime qhat ω := by
+  rw [mediumFormationTime_def]
+  positivity
 
 /-- The formation time in the medium is at most `ℓ` exactly for emission energies up to the
 characteristic energy of the length `ℓ`. -/
@@ -148,6 +191,23 @@ theorem mediumFormationTime_eq_iff (hq : 0 < qhat) (hL : 0 < L) :
   rw [le_antisymm_iff, mediumFormationTime_le_iff hq hL.le, le_mediumFormationTime_iff hq hL,
     ← le_antisymm_iff]
 
+/-- The formation time in the medium at the characteristic energy of the length `L ≥ 0` is `L`. -/
+@[simp]
+theorem mediumFormationTime_omegaC (hq : 0 < qhat) (hL : 0 ≤ L) :
+    mediumFormationTime qhat (omegaC qhat L) = L := by
+  obtain rfl | hL := hL.eq_or_lt
+  · simp
+  · exact (mediumFormationTime_eq_iff hq hL).2 rfl
+
+/-- The characteristic energy of the formation length in the medium at the emission energy `ω ≥ 0`
+is `ω`. -/
+@[simp]
+theorem omegaC_mediumFormationTime (hq : 0 < qhat) (hω : 0 ≤ ω) :
+    omegaC qhat (mediumFormationTime qhat ω) = ω := by
+  obtain rfl | hω := hω.eq_or_lt
+  · simp
+  · exact ((mediumFormationTime_eq_iff hq (mediumFormationTime_pos hq hω)).1 rfl).symm
+
 /-- The formation time in the medium is strictly increasing in the emission energy `ω ≥ 0`. -/
 theorem strictMonoOn_mediumFormationTime (hq : 0 < qhat) :
     StrictMonoOn (mediumFormationTime qhat) (Set.Ici 0) := by
@@ -164,6 +224,12 @@ theorem formationTime_sqrt_mul_eq_iff_mediumFormationTime_eq (hq : 0 < qhat) (h�
   rw [mediumFormationTime_eq_iff hq hℓ, formationTime_def, omegaC_def,
     Real.sq_sqrt (by positivity), div_eq_iff (by positivity), eq_div_iff two_ne_zero]
   ring_nf
+
+/-- The formation time in the medium satisfies the self-consistency condition: it is the formation
+time at the squared transverse momentum accumulated over its own length. -/
+theorem formationTime_sqrt_mul_mediumFormationTime (hq : 0 < qhat) (hω : 0 < ω) :
+    formationTime ω √(qhat * mediumFormationTime qhat ω) = mediumFormationTime qhat ω :=
+  (formationTime_sqrt_mul_eq_iff_mediumFormationTime_eq hq (mediumFormationTime_pos hq hω)).2 rfl
 
 /-- The characteristic energy from the coherence condition, in the harmonic-oscillator
 approximation: the formation time at the root-mean-square transverse momentum accumulated over the
@@ -231,12 +297,15 @@ path length `L`. -/
 def FullyCoherentRegime (L ℓf : ℝ) : Prop :=
   L ≤ ℓf
 
+@[grind =]
 theorem incoherentRegime_iff : IncoherentRegime mfp ℓf ↔ ℓf ≤ mfp :=
   Iff.rfl
 
+@[grind =]
 theorem coherentRegime_iff : CoherentRegime mfp L ℓf ↔ mfp < ℓf ∧ ℓf < L :=
   Iff.rfl
 
+@[grind =]
 theorem fullyCoherentRegime_iff : FullyCoherentRegime L ℓf ↔ L ≤ ℓf :=
   Iff.rfl
 
@@ -247,14 +316,14 @@ theorem incoherentRegime_iff_coherenceNumber_le_one (hmfp : 0 < mfp) :
 
 /-- The regime is coherent exactly when the coherence number exceeds one while the formation
 length remains below the total path length. -/
-theorem coherentRegime_iff_one_lt_coherenceNumber (hmfp : 0 < mfp) :
+theorem coherentRegime_iff_one_lt_coherenceNumber_and_lt (hmfp : 0 < mfp) :
     CoherentRegime mfp L ℓf ↔ 1 < coherenceNumber mfp ℓf ∧ ℓf < L := by
   rw [coherentRegime_iff, coherenceNumber_def, one_lt_div hmfp]
 
 /-- Every formation length belongs to one of the three regimes. -/
 theorem incoherentRegime_or_coherentRegime_or_fullyCoherentRegime (mfp L ℓf : ℝ) :
     IncoherentRegime mfp ℓf ∨ CoherentRegime mfp L ℓf ∨ FullyCoherentRegime L ℓf := by
-  grind [incoherentRegime_iff, coherentRegime_iff, fullyCoherentRegime_iff]
+  grind
 
 /-- The incoherent and the coherent regime exclude each other. -/
 theorem IncoherentRegime.not_coherentRegime (h : IncoherentRegime mfp ℓf) :
