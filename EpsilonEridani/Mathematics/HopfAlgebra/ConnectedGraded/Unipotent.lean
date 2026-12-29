@@ -62,7 +62,7 @@ theorem hasNonzeroFixedVector_of_connectedGrading {k H M : Type*} [Field k] [Rin
       refine piece_le_ker_convMul G hΔ (p := 1) (fun j hj => ?_)
         (ih fun g hg => hl g (List.mem_cons_of_mem f hg)) (by simpa [add_comm] using hi)
       rw [Nat.lt_one_iff.mp hj]
-      exact piece_zero_le_ker h₀ (hl f List.mem_cons_self)
+      exact h₀.trans (Submodule.one_le.mpr (hl f List.mem_cons_self))
   obtain ⟨v, hv⟩ := exists_ne (0 : M)
   obtain ⟨s, hs⟩ := G.exists_finset_forall_tensorComponent_eq_zero
     (Comodule.coact (R := k) (C := H) (M := M) v)

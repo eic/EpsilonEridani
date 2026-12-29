@@ -5,12 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
-public import TauCeti.Algebra.DirectSum.HomogeneousExtend
+public import TauCeti.Algebra.Coalgebra.Graded.Convolution
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
-import TauCeti.Algebra.Coalgebra.Graded.Convolution
 
 /-!
 # Connected graded bialgebras are Hopf algebras
@@ -21,27 +19,18 @@ maps from `C` to an `R`-algebra `A`, the maps vanishing on `C_0, …, C_{p-1}` f
 filtration: a product of a map vanishing below degree `p` and one vanishing below degree `q`
 vanishes below degree `p + q`.
 
-Consequently a linear map `g` agreeing with the convolution unit `η ∘ ε` on `C_0` is invertible:
-`1 - g` vanishes on `C_0`, so its `k`-th convolution power vanishes below degree `k`, and the
-geometric series `∑_k (1 - g)^k`, which is finite on every homogeneous piece, is a two-sided
-inverse of `g`. On `C_n` the inverse is the truncated sum `∑_{k ≤ n} (1 - g)^k`.
-
 For a bialgebra `H` whose degree-zero piece lies in the image of `R`, the identity map agrees with
-`η ∘ ε` on `H_0`, so it has a convolution inverse and `H` is a Hopf algebra. Its antipode is given
-on `H_n` by Takeuchi's formula `S = ∑_{k ≤ n} (η ∘ ε - id)^k`. No compatibility of the grading
-with the multiplication is needed. In perturbative renormalisation this is how the commutative
-bialgebra of Feynman graphs, graded by loop number, acquires its antipode (Connes–Kreimer), so that
-its characters form a group under convolution.
+`η ∘ ε` on `H_0`. By Takeuchi's criterion (Tau Ceti's
+`LinearMap.isUnit_of_forall_mem_zero_apply_eq_convOne_apply`) it has a convolution inverse, so `H`
+is a Hopf algebra. Its antipode is given on `H_n` by Takeuchi's formula
+`S = ∑_{k ≤ n} (η ∘ ε - id)^k`. No compatibility of the grading with the multiplication is needed.
+In perturbative renormalisation this is how the commutative bialgebra of Feynman graphs, graded by
+loop number, acquires its antipode (Connes–Kreimer), so that its characters form a group under
+convolution.
 
 ## Main statements
 
 * `EpsilonEridani.piece_le_ker_convMul`: the convolution filtration is multiplicative.
-* `EpsilonEridani.isUnit_of_eqOn_piece_zero`: a map agreeing with the convolution unit on `C_0`
-  is a convolution unit.
-* `EpsilonEridani.ofConv_apply_eq_sum_of_convMul_eq_one_of_mem_piece`: its inverse on `C_n` is
-  `∑_{k ≤ n} (1 - g)^k`.
-* `EpsilonEridani.piece_zero_le_ker`: a map vanishing at `1` vanishes on a degree-zero piece
-  consisting of scalars.
 * `EpsilonEridani.HopfAlgebra.ofConnectedGrading`: a connected `ℕ`-graded bialgebra is a Hopf
   algebra.
 * `EpsilonEridani.HopfAlgebra.antipode_apply_eq_sum_of_mem_piece`: Takeuchi's formula for the
@@ -90,91 +79,6 @@ theorem piece_le_ker_convMul [Semiring A] [Algebra R A] {f g : WithConv (C →�
       · simp [LinearMap.mem_ker.mp (hg j (by omega) hv)]
   simpa [LinearMap.mem_ker, LinearMap.convMul_apply] using hle hmem
 
-variable [Ring A] [Algebra R A]
-
-/-- The truncated geometric series `∑_{k < N} (1 - g)^k` does not depend on `N ≥ n + 1` on the
-piece of degree `n`, when `g` agrees with the convolution unit on the degree-zero piece. -/
-private theorem geomSum_apply_eq {g : WithConv (C →ₗ[R] A)}
-    (hg : ∀ c ∈ G.piece 0, (1 - g).ofConv c = 0) {n : ℕ} {x : C} (hx : x ∈ G.piece n)
-    {N : ℕ} (hN : n + 1 ≤ N) :
-    (∑ k ∈ range N, (1 - g) ^ k).ofConv x = (∑ k ∈ range (n + 1), (1 - g) ^ k).ofConv x := by
-  induction N, hN using Nat.le_induction with
-  | base => rfl
-  | succ N hN ih =>
-    have hpow : ((1 - g) ^ N).ofConv x = 0 :=
-      LinearMap.convPow_apply_eq_zero_of_lt (by rwa [InternalGrading.ofDecomposition_piece_eq]) hg
-        hN hx
-    simpa [sum_range_succ, hpow] using ih
-
-omit hΔ in
-/-- In the convolution ring, if `a` and `b` both send `x` to `0`, then `a + (1 - b)` sends `x` to
-the value of the convolution unit. This is the partial-sum identity
-`a + (1 - b) = 1 + (a - b)` underlying the geometric-series inverse. -/
-private theorem ofConv_apply_add_one_sub_eq_one {a b : WithConv (C →ₗ[R] A)} {x : C}
-    (ha : a.ofConv x = 0) (hb : b.ofConv x = 0) :
-    (a + (1 - b)).ofConv x = (1 : WithConv (C →ₗ[R] A)).ofConv x := by
-  simp [ha, hb]
-
-/-- The two-sided convolution inverse of a map agreeing with the convolution unit on the
-degree-zero piece, assembled degree by degree from truncated geometric series. -/
-private theorem exists_convInverse {g : WithConv (C →ₗ[R] A)}
-    (hg₀ : Set.EqOn g.ofConv (1 : WithConv (C →ₗ[R] A)).ofConv (G.piece 0)) :
-    ∃ T : WithConv (C →ₗ[R] A), T * g = 1 ∧ g * T = 1 ∧
-      ∀ n, ∀ x ∈ G.piece n, T.ofConv x = (∑ k ∈ range (n + 1), (1 - g) ^ k).ofConv x := by
-  classical
-  have hg : ∀ x ∈ G.piece 0, (1 - g).ofConv x = 0 := fun x hx => by simp [hg₀ hx]
-  have hpow {n : ℕ} {x : C} (hx : x ∈ G.piece n) : ((1 - g) ^ (n + 1)).ofConv x = 0 :=
-    LinearMap.convPow_apply_eq_zero_of_lt (by rwa [InternalGrading.ofDecomposition_piece_eq]) hg
-      n.lt_succ_self hx
-  let s : ℕ → WithConv (C →ₗ[R] A) := fun N => ∑ k ∈ range N, (1 - g) ^ k
-  let T : C →ₗ[R] A :=
-    DirectSum.homogeneousExtend G.piece fun n => (s (n + 1)).ofConv ∘ₗ (G.piece n).subtype
-  have hT : ∀ n, ∀ x ∈ G.piece n, T x = (s (n + 1)).ofConv x := fun n x hx => by
-    simp [T, DirectSum.homogeneousExtend_of_mem G.piece _ hx]
-  -- `toConv T` agrees with every truncation `s N` on the pieces of degree `< N`.
-  have hTs : ∀ N, ∀ i < N, G.piece i ≤ LinearMap.ker (toConv T - s N).ofConv := by
-    intro N i hi x hx
-    simp only [LinearMap.mem_ker, ofConv_sub, LinearMap.sub_apply, hT i x hx, s,
-      geomSum_apply_eq G hΔ hg hx hi, sub_self]
-  -- The geometric-series identities reduce both equations to `(1 - g)^(n + 1)`.
-  have h1g : (1 : WithConv (C →ₗ[R] A)) - (1 - g) = g := sub_sub_cancel 1 g
-  refine ⟨toConv T, ?_, ?_, fun n x hx => hT n x hx⟩
-  · refine ofConv_injective (G.linearMap_ext fun n x hx => ?_)
-    have hsplit : toConv T * g = (toConv T - s (n + 1)) * g + (1 - (1 - g) ^ (n + 1)) := by
-      rw [sub_mul, ← geom_sum_mul_neg, h1g]
-      abel
-    rw [hsplit]
-    exact ofConv_apply_add_one_sub_eq_one
-      (LinearMap.mem_ker.mp (piece_le_ker_convMul G hΔ (q := 0) (hTs (n + 1)) (by simp)
-        (by omega) hx))
-      (hpow hx)
-  · refine ofConv_injective (G.linearMap_ext fun n x hx => ?_)
-    have hsplit : g * toConv T = g * (toConv T - s (n + 1)) + (1 - (1 - g) ^ (n + 1)) := by
-      rw [mul_sub, ← mul_neg_geom_sum, h1g]
-      abel
-    rw [hsplit]
-    exact ofConv_apply_add_one_sub_eq_one
-      (LinearMap.mem_ker.mp (piece_le_ker_convMul G hΔ (p := 0) (by simp) (hTs (n + 1))
-        (by omega) hx))
-      (hpow hx)
-
-/-- For a coalgebra whose comultiplication preserves an `ℕ`-grading, a linear map agreeing with
-the convolution unit `η ∘ ε` on the degree-zero piece is a unit of the convolution ring. -/
-theorem isUnit_of_eqOn_piece_zero {g : WithConv (C →ₗ[R] A)}
-    (hg : Set.EqOn g.ofConv (1 : WithConv (C →ₗ[R] A)).ofConv (G.piece 0)) : IsUnit g := by
-  obtain ⟨T, hTg, hgT, -⟩ := exists_convInverse G hΔ hg
-  exact ⟨⟨g, T, hgT, hTg⟩, rfl⟩
-
-/-- For a coalgebra whose comultiplication preserves an `ℕ`-grading, the convolution inverse of a
-linear map `g` agreeing with the convolution unit on the degree-zero piece is, on the piece of
-degree `n`, the truncated geometric series `∑_{k ≤ n} (1 - g)^k`. -/
-theorem ofConv_apply_eq_sum_of_convMul_eq_one_of_mem_piece {g h : WithConv (C →ₗ[R] A)}
-    (hg : Set.EqOn g.ofConv (1 : WithConv (C →ₗ[R] A)).ofConv (G.piece 0)) (hhg : h * g = 1)
-    {n : ℕ} {x : C} (hx : x ∈ G.piece n) :
-    h.ofConv x = (∑ k ∈ range (n + 1), (1 - g) ^ k).ofConv x := by
-  obtain ⟨T, -, hgT, hT⟩ := exists_convInverse G hΔ hg
-  rw [left_inv_eq_right_inv hhg hgT, hT n x hx]
-
 end Filtration
 
 section Hopf
@@ -190,14 +94,6 @@ theorem eqOn_toConv_id_one_submodule_one [Semiring H] [Bialgebra R H] :
   obtain ⟨r, rfl⟩ := Submodule.mem_one.mp hx
   simp
 
-/-- A linear map vanishing at `1` vanishes on a degree-zero piece consisting of scalars. -/
-theorem piece_zero_le_ker [Semiring H] [Algebra R H] {A : Type*} [AddCommMonoid A] [Module R A]
-    {G : InternalGrading R H ℕ} (h₀ : G.piece 0 ≤ 1) {f : H →ₗ[R] A} (hf : f 1 = 0) :
-    G.piece 0 ≤ LinearMap.ker f := by
-  intro x hx
-  obtain ⟨r, rfl⟩ := Submodule.mem_one.mp (h₀ hx)
-  rw [LinearMap.mem_ker, Algebra.algebraMap_eq_smul_one, map_smul, hf, smul_zero]
-
 /-- A connected `ℕ`-graded bialgebra is a Hopf algebra: if the comultiplication preserves the
 grading and the degree-zero piece lies in the image of `R`, the identity has a two-sided
 convolution inverse, which is the antipode. -/
@@ -207,7 +103,9 @@ noncomputable abbrev HopfAlgebra.ofConnectedGrading [Ring H] [Bialgebra R H]
       (G.tensorProduct G).piece 0)
     (h₀ : G.piece 0 ≤ 1) : _root_.HopfAlgebra R H :=
   have hu : IsUnit (toConv (LinearMap.id : H →ₗ[R] H)) :=
-    isUnit_of_eqOn_piece_zero G hΔ (eqOn_toConv_id_one_submodule_one.mono h₀)
+    LinearMap.isUnit_of_forall_mem_zero_apply_eq_convOne_apply (𝒞 := G.piece)
+      (by rwa [InternalGrading.ofDecomposition_piece_eq])
+      (eqOn_toConv_id_one_submodule_one.mono h₀)
   _root_.HopfAlgebra.ofConvInverse (↑hu.unit⁻¹ : WithConv (H →ₗ[R] H)).ofConv
     hu.val_inv_mul hu.mul_val_inv
 
@@ -220,9 +118,19 @@ theorem HopfAlgebra.antipode_apply_eq_sum_of_mem_piece [Ring H] [HopfAlgebra R H
       (G.tensorProduct G).piece 0)
     (h₀ : G.piece 0 ≤ 1) {n : ℕ} {x : H} (hx : x ∈ G.piece n) :
     HopfAlgebra.antipode R x =
-      (∑ k ∈ range (n + 1), (1 - toConv (LinearMap.id : H →ₗ[R] H)) ^ k).ofConv x :=
-  ofConv_apply_eq_sum_of_convMul_eq_one_of_mem_piece G hΔ
-    (eqOn_toConv_id_one_submodule_one.mono h₀) LinearMap.antipode_mul_id hx
+      (∑ k ∈ range (n + 1), (1 - toConv (LinearMap.id : H →ₗ[R] H)) ^ k).ofConv x := by
+  have hΔ' : LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := H)) G.piece
+      ((InternalGrading.ofDecomposition G.piece).tensorProduct
+        (InternalGrading.ofDecomposition G.piece)).piece 0 := by
+    rwa [InternalGrading.ofDecomposition_piece_eq]
+  have hid : ∀ y ∈ G.piece 0, (toConv (LinearMap.id : H →ₗ[R] H)).ofConv y =
+      (1 : WithConv (H →ₗ[R] H)).ofConv y := eqOn_toConv_id_one_submodule_one.mono h₀
+  have hS : (Ring.inverse (toConv (LinearMap.id : H →ₗ[R] H))).ofConv = HopfAlgebra.antipode R :=
+    _root_.HopfAlgebra.eq_antipode_of_convMul_id_eq_one <| by
+      rw [toConv_ofConv, Ring.inverse_mul_cancel _
+        (LinearMap.isUnit_of_forall_mem_zero_apply_eq_convOne_apply hΔ' hid)]
+  rw [← hS]
+  exact LinearMap.ringInverse_apply_of_mem hΔ' hid hx
 
 end Hopf
 

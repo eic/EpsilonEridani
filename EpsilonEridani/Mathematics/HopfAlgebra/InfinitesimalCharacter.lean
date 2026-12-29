@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.HopfAlgebra.ConnectedGraded.Unipotent
 public import EpsilonEridani.Mathematics.HopfAlgebra.ConvolutionExponential
-import TauCeti.Algebra.Coalgebra.Graded.Convolution
 
 /-!
 # Infinitesimal characters of a connected graded Hopf algebra
@@ -109,7 +108,7 @@ theorem expValuePointEquiv_apply_eq_sum_of_mem_piece
   unipotentCommHopfAlgProperty.expValuePointEquiv_apply_eq_sum _ d fun _ hi =>
     LinearMap.convPow_apply_eq_zero_of_lt (by rwa [InternalGrading.ofDecomposition_piece_eq])
       (fun _ hc => LinearMap.mem_ker.mp
-        (piece_zero_le_ker h₀ (exists_derivation_eq_iff.mp ⟨d, rfl⟩).1 hc)) hi hx
+        (h₀.trans (Submodule.one_le.mpr (exists_derivation_eq_iff.mp ⟨d, rfl⟩).1) hc)) hi hx
 
 /-- **The logarithm of a character, degree by degree.** On the piece of degree `n` of a connected
 graded commutative Hopf algebra, the infinitesimal character whose exponential is the character `g`
@@ -125,7 +124,7 @@ theorem algEquivSelf_expValuePointEquiv_symm_apply_eq_sum_of_mem_piece
         ((toConv g.ofConv.toLinearMap - 1) ^ i).ofConv x :=
   unipotentCommHopfAlgProperty.algEquivSelf_expValuePointEquiv_symm_apply_eq_sum _ g fun _ hi =>
     LinearMap.convPow_apply_eq_zero_of_lt (by rwa [InternalGrading.ofDecomposition_piece_eq])
-      (fun _ hc => LinearMap.mem_ker.mp (piece_zero_le_ker h₀ (by simp) hc)) hi hx
+      (fun _ hc => LinearMap.mem_ker.mp (h₀.trans (Submodule.one_le.mpr (by simp)) hc)) hi hx
 
 end Exponential
 
