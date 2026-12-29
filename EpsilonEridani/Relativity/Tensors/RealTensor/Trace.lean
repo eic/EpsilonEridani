@@ -35,7 +35,7 @@ variable {ι κ : Type*}
 /-- The trace projection is invariant under the real Lorentz action on two contravariant
 indices. -/
 @[simp]
-theorem tracePart_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
+theorem tracePart_minkowskiMatrix_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
     (X : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℝ) :
     tracePart minkowskiMatrix (s.val * X * s.valᵀ) = tracePart minkowskiMatrix X := by
   simpa only [transpose_transpose] using
@@ -46,7 +46,7 @@ theorem tracePart_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
 /-- The traceless projection commutes with the real Lorentz action on two contravariant
 indices. -/
 @[simp]
-theorem tracelessPart_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
+theorem tracelessPart_minkowskiMatrix_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
     (X : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℝ) :
     tracelessPart minkowskiMatrix (s.val * X * s.valᵀ) =
       s.val * tracelessPart minkowskiMatrix X * s.valᵀ := by

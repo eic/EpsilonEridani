@@ -39,7 +39,7 @@ theorem tracePart_minkowskiMatrix_map {d : ℕ} :
 
 /-- The trace projection is invariant under the Lorentz action on two contravariant indices. -/
 @[simp]
-theorem tracePart_toComplex_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
+theorem tracePart_minkowskiMatrix_toComplex_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
     (X : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℂ) :
     tracePart (minkowskiMatrix.map ofRealHom)
       (LorentzGroup.toComplex s * X * (LorentzGroup.toComplex s)ᵀ) =
@@ -61,7 +61,7 @@ theorem tracelessPart_minkowskiMatrix_map {d : ℕ} :
 
 /-- The traceless projection commutes with the Lorentz action on two contravariant indices. -/
 @[simp]
-theorem tracelessPart_toComplex_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
+theorem tracelessPart_minkowskiMatrix_toComplex_mul_mul_transpose {d : ℕ} (s : LorentzGroup d)
     (X : Matrix (Fin 1 ⊕ Fin d) (Fin 1 ⊕ Fin d) ℂ) :
     tracelessPart (minkowskiMatrix.map ofRealHom)
       (LorentzGroup.toComplex s * X * (LorentzGroup.toComplex s)ᵀ) =

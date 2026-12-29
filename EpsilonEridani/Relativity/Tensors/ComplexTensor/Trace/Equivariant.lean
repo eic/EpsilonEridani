@@ -58,11 +58,12 @@ theorem map_eq_map_tracePart_of_lorentzInvariant
     have h := tracePart_equivariant (Λ := Λ(s)ᵀ)
       (by simpa only [transpose_transpose] using hmetric) Y
     rw [transpose_transpose] at h
-    rw [← hf, ← h, tracePart_toComplex_mul_mul_transpose]
+    rw [← hf, ← h, tracePart_minkowskiMatrix_toComplex_mul_mul_transpose]
   let G := f.comp (tracelessPart η)
   have hG (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
       G (Λ(s) * Y * Λ(s)ᵀ) = ρ s (G Y) := by
-    simp only [G, LinearMap.comp_apply, tracelessPart_toComplex_mul_mul_transpose, hf]
+    simp only [G, LinearMap.comp_apply, tracelessPart_minkowskiMatrix_toComplex_mul_mul_transpose,
+      hf]
   have hGη : G η = 0 := by
     simp only [G, LinearMap.comp_apply, tracelessPart_minkowskiMatrix_map, map_zero]
   obtain ⟨c, hc⟩ := _root_.Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant
@@ -97,7 +98,7 @@ theorem tracePart_map_eq_of_lorentzEquivariant
   let f := (tracePart η).comp R
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
       f (Λ(s) * Y * Λ(s)ᵀ) = f Y := by
-    simp only [f, LinearMap.comp_apply, hR, tracePart_toComplex_mul_mul_transpose]
+    simp only [f, LinearMap.comp_apply, hR, tracePart_minkowskiMatrix_toComplex_mul_mul_transpose]
   have hproj := map_eq_map_tracePart_of_lorentzInvariant
     (ρ := Representation.trivial ℂ SL(2, ℂ) _) (f := f) (fun s Y => by simpa using hf s Y)
     (X := X) (fun _ => by simp)
