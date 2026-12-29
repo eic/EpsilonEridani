@@ -16,6 +16,7 @@ import subprocess
 import unittest
 
 import decl_graph
+import decl_leads
 
 SCRIPT = pathlib.Path(__file__).parent.parent / "web" / "static_files" / "decl-graph.js"
 E = "EpsilonEridani."
@@ -135,6 +136,94 @@ class AnalysisTest(unittest.TestCase):
             decl("_private.EpsilonEridani.A.0.w", auto=True, private=True),
             upstream("Lean.ParserDescr", "Init.Prelude"), decl("n", type=["Lean.ParserDescr"])),
             ["f"])
+
+    def explain(self, name, lines, leads=None):
+        """The first finding: its text, with declarations by name, and its lists by title."""
+        code = (f"const D = require({json.dumps(str(SCRIPT))});"
+                "let s = ''; process.stdin.on('data', d => s += d).on('end', () => {"
+                "const { graph, leads } = JSON.parse(s), g = graph && D.index(graph);"
+                f"console.log(JSON.stringify(D.explain(g, '{name}', D.{name}(leads || g)[0]))); }});")
+        graph = decl_graph.build(lines) if lines else None
+        out = subprocess.run(["node", "-e", code], input=json.dumps({"graph": graph, "leads": leads}),
+                             check=True, text=True, stdout=subprocess.PIPE).stdout
+        found = json.loads(out)
+        return self.flat(found["text"]), {x["title"]: x["items"] for x in found["lists"]}
+
+    def flat(self, parts):
+        return "".join(x if isinstance(x, str) else f"`{x['name']}`" for x in parts)
+
+    def test_explaining_an_assumption_names_what_assumes_it(self):
+        text, lists = self.explain("examples", [*self.PRED, decl(
+            "mono", "theorem", assumes=["P"], concludes=["P"], mod="B")])
+        self.assertIn("The predicate `P` heads the type of a hypothesis or argument in "
+                      "2 declarations (2 theorems) in 2 files. Apart from constructors", text)
+        self.assertEqual([x["name"] for x in lists["With it as a hypothesis or argument"]],
+                         ["mono", "t"])
+        self.assertEqual([x["name"] for x in lists["Of these, with it in the conclusion too"]],
+                         ["mono"])
+
+    def test_explaining_a_boundary_file_names_the_physlib_constants_and_the_users(self):
+        text, lists = self.explain("boundary", [
+            upstream("Lorentz.Vector", "Physlib.Vector"), decl(E + "a", type=["Lorentz.Vector"]),
+            decl("Lorentz.Vector.b", type=["Lorentz.Vector"]),
+            decl(E + "user", value=[E + "a"], mod="B")])
+        self.assertEqual(text, "All 2 declarations of this file in the graph refer to Physlib in "
+                               "their statements. Declarations of 1 other file here refer to this file.")
+        (constant,) = lists["Physlib constants its statements refer to"]
+        self.assertEqual((constant["name"], constant["note"]), ("Lorentz.Vector", ["in 2 statements"]))
+        self.assertEqual([x["name"] for x in lists["Names under EpsilonEridani"]], [E + "a"])
+        self.assertEqual(lists["Files here that refer to it"], [{"module": E + "B"}])
+
+    def test_explaining_uses_names_the_direct_ones(self):
+        lines = [decl("f"), decl("g", value=["f"]), decl("t", "theorem", ["g"])]
+        text, lists = self.explain("reliedOn", lines)
+        self.assertIn("1 theorem in the graph leads back to `f`", text)
+        self.assertEqual([x["name"] for x in lists["Direct references"]], ["g"])
+        _, lists = self.explain("unused", [decl("f"), decl("h", value=["f"])])
+        self.assertEqual([x["name"] for x in lists["Declarations here it refers to"]], ["f"])
+
+    # `c` has a namesake outside `EpsilonEridani`, and `t1` mentions `f` through a generated name.
+    PAIR = [decl(E + "f", value=["x", "y"]), decl(E + "g", value=["z"]), decl(E + "c"), decl("c"),
+            decl(E + "f2", value=["x", "y"]),
+            decl(E + "t1", "theorem", [E + "t1.match_1", E + "c"]),
+            decl(E + "t1.match_1", type=[E + "f"]),
+            decl(E + "t2", "theorem", [E + "g", E + "c"]),
+            decl(E + "t3", "theorem", [E + "f2", E + "g"]),
+            decl("_private.EpsilonEridani.A.0.both", "theorem", [E + "f", E + "g"], auto=True,
+                 private=True)]
+
+    def pair_leads(self):
+        data = decl_leads.build(decl_leads.load(self.PAIR), {}, 100)
+        return {"leads": [r for r in data["leads"] if (r["a"], r["b"]) == ("f", "g")]}
+
+    def test_explaining_a_pair_names_the_theorems_behind_it(self):
+        text, lists = self.explain("unconnected", self.PAIR, self.pair_leads())
+        self.assertIn("does not look at private theorems", text)
+        self.assertEqual([x["name"] for x in lists["Private theorems that mention both"]], ["both"])
+        (partner,) = lists["Definitions each is mentioned with"]
+        self.assertEqual((partner["name"], self.flat(partner["note"])),
+                         (E + "c", f"with the first in `{E}t1`; with the second in `{E}t2`"))
+        self.assertEqual({x["module"] for x in partner["note"] if isinstance(x, dict)}, {E + "A"})
+        (bridge,) = lists["Theorems that mention one with a definition similar to the other"]
+        self.assertEqual(bridge["name"], E + "t3")
+        self.assertIn(f"mentions `{E}g` and `{E}f2`", self.flat(bridge["note"]))
+
+    def test_a_pair_is_explained_without_the_graph_or_full_names(self):
+        """The published pairs can be older than the page."""
+        (lead,) = self.pair_leads()["leads"]
+        _, lists = self.explain("unconnected", [], {"leads": [lead]})
+        self.assertEqual([x["name"] for x in lists["Definitions each is mentioned with"]], [E + "c"])
+        old = {k: v for k, v in lead.items() if k not in ("names", "evidence", "shared")}
+        _, lists = self.explain("unconnected", self.PAIR, {"leads": [old]})
+        # Not looked up: the graph has another `c`.
+        self.assertEqual(lists["Definitions each is mentioned with, at most five, those with the "
+                               "fewest partners first"], [{"name": "c"}])
+
+    def test_a_pair_says_how_many_partners_are_not_listed(self):
+        (lead,) = self.pair_leads()["leads"]
+        text, lists = self.explain("unconnected", self.PAIR, {"leads": [{**lead, "shared": 7}]})
+        self.assertIn("7 other definitions are mentioned with each of the two", text)
+        self.assertIn("Definitions each is mentioned with, the 1 of 7 with the fewest partners", lists)
 
 
 if __name__ == "__main__":
