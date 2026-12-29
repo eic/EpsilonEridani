@@ -40,6 +40,8 @@ interval between `omegaC qhat mfp` and `omegaC qhat L`.
 
 ## Main results
 
+* `formationTime_eq_iff`, `mediumFormationTime_eq_iff`: the emission energy at which the formation
+  length equals a given length, at fixed transverse momentum and in the medium.
 * `formationTime_sqrt_integral_norm_sq_harmonicOscillatorKernel_eq_iff`,
   `formationTime_sqrt_integral_norm_sq_compoundPoissonKernel_eq_iff`: the formation time at the
   root-mean-square transverse momentum accumulated over `L` equals `L` exactly when
@@ -108,6 +110,11 @@ theorem formationTime_le_iff (hkT : kT ≠ 0) : formationTime ω kT ≤ ℓ ↔ 
 /-- The formation time is at least `ℓ` exactly for emission energies from `ℓ kT² / 2` on. -/
 theorem le_formationTime_iff (hkT : kT ≠ 0) : ℓ ≤ formationTime ω kT ↔ ℓ * kT ^ 2 / 2 ≤ ω := by
   rw [formationTime_def, le_div_iff₀ (by positivity), div_le_iff₀' two_pos]
+
+/-- At fixed nonzero transverse momentum the formation time equals `ℓ` exactly at the emission
+energy `ℓ kT² / 2`. -/
+theorem formationTime_eq_iff (hkT : kT ≠ 0) : formationTime ω kT = ℓ ↔ ω = ℓ * kT ^ 2 / 2 := by
+  rw [le_antisymm_iff, formationTime_le_iff hkT, le_formationTime_iff hkT, ← le_antisymm_iff]
 
 /-- At fixed nonzero transverse momentum the formation time is strictly increasing in the emission
 energy. -/
