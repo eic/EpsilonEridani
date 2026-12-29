@@ -236,7 +236,7 @@ theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
   have hsource := (g.hasPropagatorPowers_iff d ν).mp hg e
   have htarget := (h.hasPropagatorPowers_iff d ν').mp hh (f.edgeEquiv e)
   rw [f.endFieldDimSum_eq d e, ← hsource] at htarget
-  linarith only [htarget]
+  exact mul_left_cancel₀ two_ne_zero htarget
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism
 when corresponding internal edges have equal propagator powers. Each graph's numerator degree
