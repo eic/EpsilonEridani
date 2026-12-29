@@ -27,6 +27,10 @@ subset under exchanging the two factors, which Mathlib states only for rectangle
 
 * `EpsilonEridani.integral_indicator_comp_mk`, `EpsilonEridani.lintegral_indicator_comp_mk`: the
   integral of the extension by zero of `g` along a vertical line is the integral over the slice.
+* `EpsilonEridani.setLIntegral_prod_eq_lintegral_setLIntegral_mk_preimage`: Tonelli over a
+  measurable subset of a product, slice by slice; and
+  `EpsilonEridani.setLIntegral_prod_eq_setLIntegral_setLIntegral`, the form for given slices over a
+  measurable set of first coordinates.
 * `EpsilonEridani.setIntegral_prod_eq_integral_setIntegral_mk_preimage`: Fubini over a measurable
   subset of a product, slice by slice.
 * `EpsilonEridani.integrable_setIntegral_mk_preimage`: the outer integrand of that formula is
@@ -61,6 +65,27 @@ theorem lintegral_indicator_comp_mk (hS : MeasurableSet S) (g : α × β → ℝ
     ∫⁻ y, S.indicator g (x, y) ∂ν = ∫⁻ y in Prod.mk x ⁻¹' S, g (x, y) ∂ν := by
   rw [← lintegral_indicator (measurable_prodMk_left hS)]
   simp_rw [← indicator_comp_right (Prod.mk x) (g := g), Function.comp_def]
+
+/-- **Tonelli over a measurable subset of a product**: the lower integral of `g` over `S` is the
+integral over `x` of the integral of `g (x, ·)` over the slice `{y | (x, y) ∈ S}`. -/
+theorem setLIntegral_prod_eq_lintegral_setLIntegral_mk_preimage [SFinite ν] {g : α × β → ℝ≥0∞}
+    (hS : MeasurableSet S) (hg : AEMeasurable g ((μ.prod ν).restrict S)) :
+    ∫⁻ p in S, g p ∂μ.prod ν = ∫⁻ x, ∫⁻ y in Prod.mk x ⁻¹' S, g (x, y) ∂ν ∂μ := by
+  rw [← lintegral_indicator hS, lintegral_prod _ ((aemeasurable_indicator_iff hS).2 hg)]
+  simp only [lintegral_indicator_comp_mk hS]
+
+/-- Tonelli over a measurable subset `S` of a product whose slice at `x` is `T x` for `x ∈ s` and
+empty for `x ∉ s`. -/
+theorem setLIntegral_prod_eq_setLIntegral_setLIntegral [SFinite ν] {g : α × β → ℝ≥0∞} {s : Set α}
+    {T : α → Set β} (hS : MeasurableSet S) (hs : MeasurableSet s)
+    (hT : ∀ x ∈ s, Prod.mk x ⁻¹' S = T x) (hT' : ∀ x ∉ s, Prod.mk x ⁻¹' S = ∅)
+    (hg : AEMeasurable g ((μ.prod ν).restrict S)) :
+    ∫⁻ p in S, g p ∂μ.prod ν = ∫⁻ x in s, ∫⁻ y in T x, g (x, y) ∂ν ∂μ := by
+  rw [setLIntegral_prod_eq_lintegral_setLIntegral_mk_preimage hS hg, ← lintegral_indicator hs]
+  refine lintegral_congr fun x => ?_
+  by_cases hx : x ∈ s
+  · rw [indicator_of_mem hx, hT x hx]
+  · rw [indicator_of_notMem hx, hT' x hx, Measure.restrict_empty, lintegral_zero_measure]
 
 /-- **Fubini over a measurable subset of a product**: the integral of `g` over `S` is the integral
 over `x` of the integral of `g (x, ·)` over the slice `{y | (x, y) ∈ S}`. -/

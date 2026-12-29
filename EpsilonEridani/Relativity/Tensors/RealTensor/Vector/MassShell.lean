@@ -10,6 +10,7 @@ public import Physlib.Relativity.Tensors.RealTensor.Velocity.Basic
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.RotationsExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import EpsilonEridani.Relativity.Poincare.CausalityExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
@@ -27,7 +28,8 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   four-velocity `Lorentz.Velocity.ofSpatialPart` (`onShellMomentum_one_eq_ofSpatialPart`); the
   general mass, `m = 0` included, is what phase space needs. It is `E(p)` times `(1, v)` with the
   velocity `v = p / E(p)` (`onShellMomentum_eq_smul_ofTimeAndSpatial_one`), and `|v| ≤ 1`
-  (`norm_inv_onShellEnergy_smul_le_one`).
+  (`norm_inv_onShellEnergy_smul_le_one`). In three spatial dimensions its light-front components
+  are `((E(p) + p³) / √2, (E(p) - p³) / √2, p_T)` (`onShellMomentum_eq_ofLightFront`).
 * An upper limit `ω` on the energy restricts the spatial momentum to the ball of radius
   `√(ω² - m²)` (`onShellEnergy_le_iff`). A future timelike vector has a positive Minkowski product
   with every on-shell momentum of positive energy (`minkowskiProduct_onShellMomentum_pos`).
@@ -170,6 +172,12 @@ theorem timeComponent_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d))
 theorem spatialPart_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     (onShellMomentum m p).spatialPart = p := by
   rw [onShellMomentum_def, Lorentz.Vector.spatialPart_ofTimeAndSpatial_eq]
+
+/-- The light-front components of the on-shell four-momentum in three spatial dimensions. -/
+theorem onShellMomentum_eq_ofLightFront (m : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :
+    onShellMomentum m p = LightFront.ofLightFront ((onShellEnergy m p + p 2) / √2)
+      ((onShellEnergy m p - p 2) / √2) !₂[p 0, p 1] := by
+  rw [onShellMomentum_def, LightFront.ofTimeAndSpatial_eq_ofLightFront]
 
 /-- The spatial component `i` of the on-shell four-momentum is `pᵢ`: `spatialPart_onShellMomentum`
 in components, through Physlib's `Lorentz.Vector.spatialPart_apply_eq_toCoord`, which is `rfl`. -/

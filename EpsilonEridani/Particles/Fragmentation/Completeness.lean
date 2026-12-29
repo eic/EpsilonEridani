@@ -13,7 +13,6 @@ import EpsilonEridani.Mathematics.Basic.ENNReal.BigOperatorsExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.DiracExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.UnitIntervalUniform
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
-import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -671,14 +670,10 @@ private theorem hadronMomenta_twoHadronState (y : ℝ) (h : Fin 2) :
 private theorem exists_boost_collinearMomentum {z : ℝ} (hz : 0 < z) :
     ∃ Λ : LorentzGroup 3, (∀ a : ℝ, Λ • (a • collinearMomentum) = (a / z) • collinearMomentum) ∧
       Λ • nullDirection = z • nullDirection := by
-  have hβ : |Real.tanh (Real.log z)| < 1 := Real.abs_tanh_lt_one _
-  have hplus := LorentzGroup.γ_mul_one_sub_eq_exp_neg_artanh hβ
-  have hminus := LorentzGroup.γ_mul_one_add_eq_exp_artanh hβ
-  rw [Real.artanh_tanh, Real.exp_neg, Real.exp_log hz] at hplus
-  rw [Real.artanh_tanh, Real.exp_log hz] at hminus
-  refine ⟨LorentzGroup.boost 2 _ hβ, fun a => ext_lightFront ?_ ?_ ?_, ext_lightFront ?_ ?_ ?_⟩
-  · simp [collinearMomentum, hplus, div_eq_inv_mul]
-  all_goals simp [collinearMomentum, nullDirection, hminus]
+  refine ⟨LorentzGroup.boost 2 (Real.tanh (Real.log z)) (Real.abs_tanh_lt_one _), fun a => ?_, ?_⟩
+  all_goals
+    rw [boost_two_tanh_log_smul hz]
+    refine ext_lightFront ?_ ?_ ?_ <;> simp [collinearMomentum, nullDirection, div_eq_inv_mul]
 
 private theorem singlesOut_twoHadronState (Q2 : ℝ) (h : Fin 2) {z : ℝ} (hz : 0 < z) :
     (twoHadronCorrelator Q2 h).SinglesOut nullDirection (twoHadronState (![z, 1 - z] h))
