@@ -74,7 +74,7 @@ theorem complexificationMatrixFamilyEquiv_ofReal {X : ι → Matrix m n ℝ} :
       ofRealHom_eq_coe, ofReal_re, ofReal_im]
 
 /-- Scalar extension in matrix coordinates, as a real-linear map between spaces of linear maps. -/
-def complexifyMatrixFamily :
+def complexifyMatrixFamilyMap :
     ((ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)) →ₗ[ℝ]
       ((ι → Matrix m n ℂ) →ₗ[ℂ] (κ → Matrix p q ℂ)) where
   toFun Z :=
@@ -90,24 +90,51 @@ def complexifyMatrixFamily :
       RingHom.id_apply]
     exact LinearMap.map_smul_of_tower complexificationMatrixFamilyEquiv.toLinearMap r _
 
+/-- Scalar extension in matrix coordinates is the transport of `LinearMap.complexify`. -/
+theorem complexifyMatrixFamilyMap_def (Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)) :
+    complexifyMatrixFamilyMap Z =
+      complexificationMatrixFamilyEquiv.arrowCongr complexificationMatrixFamilyEquiv
+        Z.complexify := by rfl
+
+/-- Scalar extension preserves the identity map of a matrix family. -/
+@[simp]
+theorem complexifyMatrixFamilyMap_id :
+    complexifyMatrixFamilyMap (LinearMap.id : (ι → Matrix m n ℝ) →ₗ[ℝ] (ι → Matrix m n ℝ)) =
+      LinearMap.id := by
+  rw [complexifyMatrixFamilyMap_def, LinearMap.complexify_id]
+  exact LinearMap.ext fun X => by
+    simp only [LinearEquiv.arrowCongr_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
+
+/-- Scalar extension preserves composition of linear maps between matrix families. -/
+@[simp]
+theorem complexifyMatrixFamilyMap_comp {τ u v : Type*}
+    (W : (κ → Matrix p q ℝ) →ₗ[ℝ] (τ → Matrix u v ℝ))
+    (Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)) :
+    complexifyMatrixFamilyMap (W.comp Z) =
+      (complexifyMatrixFamilyMap W).comp (complexifyMatrixFamilyMap Z) := by
+  rw [complexifyMatrixFamilyMap_def, LinearMap.complexify_comp,
+    complexifyMatrixFamilyMap_def, complexifyMatrixFamilyMap_def]
+  exact LinearEquiv.arrowCongr_comp _ _ _ _ _
+
 /-- The scalar extension applies the real-linear map separately to the real and imaginary parts. -/
-theorem complexifyMatrixFamily_apply {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
+theorem complexifyMatrixFamilyMap_apply {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
     {X : ι → Matrix m n ℂ} (j : κ) (a : p) (b : q) :
-    complexifyMatrixFamily Z X j a b =
+    complexifyMatrixFamilyMap Z X j a b =
       ⟨Z (fun i => (X i).map re) j a b, Z (fun i => (X i).map im) j a b⟩ := by
-  simp only [complexifyMatrixFamily, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.arrowCongr_apply,
+  simp only [complexifyMatrixFamilyMap_def, LinearEquiv.arrowCongr_apply,
     complexificationMatrixFamilyEquiv_apply, LinearMap.complexify_apply_re,
     LinearMap.complexify_apply_im, complexificationMatrixFamilyEquiv_symm_re,
     complexificationMatrixFamilyEquiv_symm_im]
 
 /-- Scalar extension agrees with the original map on real matrix families. -/
 @[simp]
-theorem complexifyMatrixFamily_ofReal {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
+theorem complexifyMatrixFamilyMap_ofReal {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
     {X : ι → Matrix m n ℝ} :
-    complexifyMatrixFamily Z (fun i => (X i).map ofRealHom) = fun j => (Z X j).map ofRealHom := by
+    complexifyMatrixFamilyMap Z (fun i => (X i).map ofRealHom) =
+      fun j => (Z X j).map ofRealHom := by
   rw [← complexificationMatrixFamilyEquiv_ofReal]
-  simp only [complexifyMatrixFamily, LinearMap.coe_mk, AddHom.coe_mk,
-    LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply, LinearMap.complexify_ofReal]
+  simp only [complexifyMatrixFamilyMap_def, LinearEquiv.arrowCongr_apply,
+    LinearEquiv.symm_apply_apply, LinearMap.complexify_ofReal]
   exact complexificationMatrixFamilyEquiv_ofReal
 
 end EpsilonEridani
