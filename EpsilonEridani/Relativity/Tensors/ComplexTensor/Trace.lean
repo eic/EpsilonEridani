@@ -6,16 +6,17 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
-public import PhyslibAlpha.Relativity.Tensors.ComplexTensor.Metrics.Pre
+public import EpsilonEridani.Relativity.Tensors.ComplexTensor.Metrics.PreExtensions
 
 /-!
 # Trace projections of Lorentz-equivariant maps
 
 On complex rank-two Lorentz tensors in four dimensions, every linear map intertwining the
 action on two contravariant indices preserves the metric line and the traceless subspace.
-PhyslibAlpha's `Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal` identifies the
-metric line, and `Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant` gives the
-factorization of invariant linear maps through the trace.
+The characterization of the metric line in `lorentzInvariant_iff_exists_eq_smul_metric`
+handles the image of the metric. PhyslibAlpha's
+`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant` gives the factorization of invariant
+linear maps through the trace.
 -/
 
 public section
@@ -38,23 +39,8 @@ private theorem tracePart_lorentzTransform (s : SL(2, ℂ))
     tracePart η (Λ(s) * X * Λ(s)ᵀ) = tracePart η X := by
   have hη : Λ(s) * η * Λ(s)ᵀ = η :=
     LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose _
-  simpa only [transpose_transpose] using Matrix.tracePart_transpose_mul_mul
+  simpa only [transpose_transpose] using tracePart_transpose_mul_mul
     (Λ := Λ(s)ᵀ) (g := η) (by rwa [transpose_transpose]) X
-
-private theorem exists_eq_smul_metric_of_lorentzInvariant
-    {X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ}
-    (hX : ∀ s : SL(2, ℂ), Λ(s) * X * Λ(s)ᵀ = X) :
-    ∃ c : ℂ, X = c • η := by
-  have hmem : _root_.Lorentz.contrContrToMatrix.symm X ∈
-      (_root_.Lorentz.ComplexVector.SL2CRep.tprod
-        _root_.Lorentz.ComplexVector.SL2CRep).invariants := by
-    intro s
-    simp only [Representation.tprod_apply, _root_.Lorentz.contrContrToMatrix_ρ_symm, hX]
-  rw [_root_.Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal,
-    Submodule.mem_span_singleton] at hmem
-  obtain ⟨c, hc⟩ := hmem
-  refine ⟨c, _root_.Lorentz.contrContrToMatrix.symm.injective ?_⟩
-  simpa only [map_smul, _root_.Lorentz.ComplexVector.metricVal] using hc.symm
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V]
 
@@ -87,7 +73,7 @@ theorem tracePart_map_eq_of_lorentzEquivariant
     tracePart η (R X) = R (tracePart η X) := by
   have hRη (s : SL(2, ℂ)) : Λ(s) * R η * Λ(s)ᵀ = R η := by
     rw [← hR, LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose]
-  obtain ⟨c, hc⟩ := exists_eq_smul_metric_of_lorentzInvariant hRη
+  obtain ⟨c, hc⟩ := lorentzInvariant_iff_exists_eq_smul_metric.mp hRη
   -- The trace of the output is invariant, so it only sees the trace of the input.
   let f := (tracePart η).comp R
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :

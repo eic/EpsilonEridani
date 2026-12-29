@@ -48,29 +48,39 @@ theorem tracePart_mix_eq
     tracePart η (Z X j) = Z (fun i => tracePart η (X i)) j := by
   classical
   let evalMix : (ι → TensorMatrix) →ₗ[ℂ] TensorMatrix := (LinearMap.proj j).comp Z
+  have evalMix_apply (W : ι → TensorMatrix) : evalMix W = Z W j := by
+    simp only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply]
   have hblock (c : ι → ℂ) (Y : TensorMatrix) :
       tracePart η (Z (fun i => c i • Y) j) = Z (fun i => c i • tracePart η Y) j := by
     let block : Module.End ℂ TensorMatrix :=
       evalMix.comp (LinearMap.pi fun i => c i • LinearMap.id)
+    have block_apply (W : TensorMatrix) : block W = Z (fun i => c i • W) j := by
+      simp only [block, LinearMap.comp_apply, evalMix_apply]
+      apply congrArg (fun U : ι → TensorMatrix => Z U j)
+      funext i
+      simp only [LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.id_apply]
     have hblockEquiv (s : SL(2, ℂ)) (W : TensorMatrix) :
         block (Λ(s) * W * Λ(s)ᵀ) = Λ(s) * block W * Λ(s)ᵀ := by
-      change Z (fun i => c i • (Λ(s) * W * Λ(s)ᵀ)) j =
-        Λ(s) * Z (fun i => c i • W) j * Λ(s)ᵀ
-      simpa only [Matrix.mul_smul, Matrix.smul_mul] using hZ s (fun i => c i • W) j
-    exact tracePart_map_eq_of_lorentzEquivariant block hblockEquiv Y
+      simpa only [block_apply, Matrix.mul_smul, Matrix.smul_mul] using hZ s (fun i => c i • W) j
+    simpa only [block_apply] using tracePart_map_eq_of_lorentzEquivariant block hblockEquiv Y
   let entry (a b : Fin 1 ⊕ Fin 3) : ι → TensorMatrix :=
     fun i => X i a b • Matrix.single a b 1
   have hX : (∑ a, ∑ b, entry a b) = X := by
     funext i
     simpa only [Finset.sum_apply, entry, Matrix.smul_single, smul_eq_mul, mul_one] using
       (Matrix.matrix_eq_sum_single (X i)).symm
+  have tracePart_compLeft_apply (W : ι → TensorMatrix) :
+      (tracePart η).compLeft ι W = fun i => tracePart η (W i) := by
+    funext i
+    rw [LinearMap.compLeft_apply, Function.comp_apply]
   have hentry (a b : Fin 1 ⊕ Fin 3) :
       tracePart η (evalMix (entry a b)) = evalMix ((tracePart η).compLeft ι (entry a b)) := by
-    change tracePart η (Z (entry a b) j) = Z (fun i => tracePart η (entry a b i)) j
-    simpa only [entry, map_smul] using hblock (fun i => X i a b) (Matrix.single a b 1)
-  change tracePart η (evalMix X) = evalMix ((tracePart η).compLeft ι X)
-  rw [← hX]
-  simp only [map_sum, hentry]
+    simpa only [evalMix_apply, tracePart_compLeft_apply, entry, map_smul]
+      using hblock (fun i => X i a b) (Matrix.single a b 1)
+  have htrace : tracePart η (evalMix X) = evalMix ((tracePart η).compLeft ι X) := by
+    rw [← hX]
+    simp only [map_sum, hentry]
+  simpa only [evalMix_apply, tracePart_compLeft_apply] using htrace
 
 /-- Projecting the mixed operators onto their traceless parts gives the same result as
 mixing only the bare traceless parts. In particular a pure-trace input cannot generate a
