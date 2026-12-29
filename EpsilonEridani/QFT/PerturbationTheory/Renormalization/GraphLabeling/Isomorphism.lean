@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
 import EpsilonEridani.Mathematics.Data.Sym.Sym2
+import TauCeti.Data.Multiset.Fintype
 
 /-!
 # Isomorphisms of labelled Feynman graphs
@@ -164,15 +165,13 @@ include f
 theorem externalFields_eq [Fintype L] [Fintype L'] :
     h.externalFields = g.externalFields := by
   simp only [externalFields_def]
-  rw [← Multiset.map_univ_val_equiv f.legEquiv]
-  simp only [Multiset.map_map, Function.comp_def, f.legField_eq]
+  exact (Multiset.map_univ_val_eq_of_equiv f.legEquiv fun l => (f.legField_eq l).symm).symm
 
 /-- Relabelling preserves the multiset of interaction types. -/
 theorem vertexTypes_eq [Fintype V(G)] [Fintype V(H)] :
     h.vertexTypes = g.vertexTypes := by
   simp only [vertexTypes_def]
-  rw [← Multiset.map_univ_val_equiv f.vertexEquiv]
-  simp only [Multiset.map_map, Function.comp_def, f.vertexType_eq]
+  exact (Multiset.map_univ_val_eq_of_equiv f.vertexEquiv fun v => (f.vertexType_eq v).symm).symm
 
 /-- The incident field multiset at a vertex is preserved under relabelling. -/
 @[simp]
