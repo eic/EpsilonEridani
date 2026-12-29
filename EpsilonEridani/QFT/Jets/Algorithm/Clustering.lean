@@ -313,14 +313,17 @@ theorem isPairTieFree_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2)
   subst hr0
   exact (Multiset.cons_cons_eq_cons_singleton_iff.1 (hr'.trans hr.symm)).2.symm
 
+/-- Equal unordered pairs have the same pair distance. -/
+theorem ClusteringMeasure.pairDist_eq_of_sym2_eq (m : ClusteringMeasure V) {a b c d : V}
+    (h : s(a, b) = s(c, d)) : m.pairDist a b = m.pairDist c d := by
+  simpa only [Sym2.lift_mk] using congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩) h
+
 /-- The only pair at two distinct positions of a two-element multiset `a ::ₘ {b}` is `a`, `b` in
 one order or the other, so its pair distance is `m.pairDist a b`. -/
 theorem ClusteringMeasure.pairDist_eq_of_cons_cons_eq_cons_singleton (m : ClusteringMeasure V)
     {a b c d : V} {r : Multiset V} (h : c ::ₘ d ::ₘ r = a ::ₘ {b}) :
-    m.pairDist c d = m.pairDist a b := by
-  simpa only [Sym2.lift_mk] using
-    congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩)
-      (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2
+    m.pairDist c d = m.pairDist a b :=
+  m.pairDist_eq_of_sym2_eq (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2
 
 /-- When no pair distance is tied and the pair `a`, `b` meets the merge conditions, the beam
 condition of a member `c` fails on that pair, so a merge of `a` with `b` and a beam step on `c` do
@@ -408,6 +411,20 @@ theorem isMinPairMergeUnique_def {P : Multiset V} :
         R.merge c d ::ₘ r' = R.merge a b ::ₘ r :=
   Iff.rfl
 
+/-- With at most two pseudojets, any minimizing pair is the same unordered pair, so its
+recombination is unique. -/
+theorem isMinPairMergeUnique_of_card_le_two {P : Multiset V} (hP : P.card ≤ 2) :
+    IsMinPairMergeUnique m R yCut P := by
+  refine isMinPairMergeUnique_def.2 fun a b r hr _ _ c d r' hr' _ => ?_
+  have hr0 : r = 0 := Multiset.card_eq_zero.1 <| by
+    have := congrArg Multiset.card hr
+    simp only [Multiset.card_cons] at this
+    omega
+  subst r
+  have heq := hr'.trans hr.symm
+  exact R.merge_cons_eq_merge_cons_of_sym2_eq heq
+    (Multiset.cons_cons_eq_cons_singleton_iff.1 heq).2
+
 /-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
 theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :
     IsMinPairMergeUnique m R yCut P :=
@@ -420,7 +437,7 @@ theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m
 
 /-- A strictly closest unordered pair is minimal, and any pair with the same distance produces
 the same recombined pseudojets. -/
-theorem RecombinationScheme.le_pairDist_and_pairDist_eq_imp_merge_cons_eq_of_pairDist_lt
+private theorem RecombinationScheme.le_pairDist_and_pairDist_eq_imp_merge_cons_eq_of_pairDist_lt
     (R : RecombinationScheme V) {a b c d : V} {rest r : Multiset V}
     (hpair : ∀ (e f : V) (r' : Multiset V), e ::ₘ f ::ₘ r' = a ::ₘ b ::ₘ rest →
       s(e, f) ≠ s(a, b) → m.pairDist a b < m.pairDist e f)
@@ -428,10 +445,8 @@ theorem RecombinationScheme.le_pairDist_and_pairDist_eq_imp_merge_cons_eq_of_pai
     m.pairDist a b ≤ m.pairDist c d ∧
       (m.pairDist c d = m.pairDist a b → R.merge c d ::ₘ r = R.merge a b ::ₘ rest) := by
   by_cases hsame : s(c, d) = s(a, b)
-  · refine ⟨?_, fun _ => R.merge_cons_eq_merge_cons_of_sym2_eq h hsame⟩
-    have heq : m.pairDist c d = m.pairDist a b := by
-      simpa only [Sym2.lift_mk] using congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩) hsame
-    exact heq.ge
+  · exact ⟨(m.pairDist_eq_of_sym2_eq hsame).ge,
+      fun _ => R.merge_cons_eq_merge_cons_of_sym2_eq h hsame⟩
   · have hlt := hpair c d r h hsame
     exact ⟨hlt.le, fun heq => (hlt.ne heq.symm).elim⟩
 

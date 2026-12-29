@@ -323,15 +323,6 @@ theorem scales_eq_of_isMinPairMergeUnique {l' : List ℝ} {t' : ClusterState V}
     List.take_of_length_le h'.length_le_card_pseudojets] using
     take_scales_eq_of_isMinPairMergeUnique 0 hb (fun u hu _ => huniq u hu) h ht h' ht'
 
-/-- Pair tie-freeness in the reachable states of an exclusive clustering suffices for terminal
-histories from the same state to record the same merge scales. -/
-theorem scales_eq_of_isPairTieFree {l' : List ℝ} {t' : ClusterState V}
-    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
-    (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → IsPairTieFree m yCut u.pseudojets)
-    (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal)
-    (h' : ClusterHistory m R yCut s l' t') (ht' : t'.IsTerminal) : l = l' :=
-  h.scales_eq_of_isMinPairMergeUnique hb (fun u hu => (hsep u hu).isMinPairMergeUnique) ht h' ht'
-
 /-- Under a scheme merge-monotone for the pair distance, if every pair distance of the pseudojets
 of `s` is at least `y`, then `y` followed by the merge scales of a history from `s` is a
 non-decreasing list. -/
