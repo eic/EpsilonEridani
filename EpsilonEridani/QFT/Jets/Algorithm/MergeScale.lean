@@ -51,6 +51,11 @@ does (`Frame.Witness.not_isMergeMonotone_durhamDist_eScheme_restFrameFour`,
 * `ClusterHistory.eq_nil_of_le_pairDist`: from a state at which every pair distance is at least the
   cut, a history performs no merge, and `exists_clusterHistory_nil_isTerminal_of_le_pairDist`: from
   such a state some history with no merge reaches a terminal state.
+* `ClusterHistory.take_scales_eq_of_isMinPairMergeUnique`: at an exclusive cut, the prefix through
+  the merge to `k` pseudojets is determined if minimizing pairs recombine identically in all
+  reachable states with more than `k + 1` pseudojets.
+* `ClusterHistory.scales_eq_of_isMinPairMergeUnique`: the complete scale list is determined
+  if that uniqueness holds in every reachable state.
 * `RecombinationScheme.not_isMergeMonotone_of_lt`: a strict decrease at a closest pair of three
   pseudojets refutes merge-monotonicity.
 * `RecombinationScheme.IsMergeMonotone.le_pairDist_merge_cons`: after a merge of the closest pair,
@@ -144,10 +149,10 @@ namespace ClusterHistory
 
 variable {s t : ClusterState V} {l : List ℝ}
 
-/-- The first-step classification in `clusterStep_cons_cons_iff_of_minPair` (which specializes
-to `clusterStep_cons_cons_iff_of_pairDist_lt` for a strictly closest pair) also determines the
-first recorded scale of a terminal history. The rest of the history starts at the recombination. -/
-theorem exists_cons_of_minPair {a b : V} {rest jets : Multiset V}
+/-- A terminal history records the designated minimizing pair's distance first if it is
+strictly below every beam distance and the cut, and every tied minimizing pair produces the
+same recombined pseudojets. The remaining history starts at that recombination. -/
+theorem exists_cons_of_minPair_of_mergeUnique {a b : V} {rest jets : Multiset V}
     (h : ClusterHistory m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ l t) (ht : t.IsTerminal)
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
       m.pairDist a b ≤ m.pairDist c d)
@@ -159,7 +164,7 @@ theorem exists_cons_of_minPair {a b : V} {rest jets : Multiset V}
       ClusterHistory m R yCut ⟨R.merge a b ::ₘ rest, jets⟩ tail t := by
   have hstep {u : ClusterState V} : ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ u →
       u = ⟨R.merge a b ::ₘ rest, jets⟩ :=
-    (clusterStep_cons_cons_iff_of_minPair hmin hmerge hbeam hcut).1
+    (clusterStep_cons_cons_iff_of_minPair_of_mergeUnique hmin hmerge hbeam hcut).1
   generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h
   cases h with
   | refl => simp [← hs] at ht
@@ -173,20 +178,6 @@ theorem exists_cons_of_minPair {a b : V} {rest jets : Multiset V}
     have hd := le_antisymm (hmin' a b rest hp) (hmin c d r hp.symm)
     have hfirst := ClusterStep.merge (R := R) c d r J hmin' hbeam' hcut'
     exact ⟨_, by rw [hd], hstep (hs.symm ▸ hfirst) ▸ htail⟩
-
-/-- The strict closest-pair case of `exists_cons_of_minPair`: the forced first step identified
-by `clusterStep_cons_cons_iff_of_pairDist_lt` also fixes the first entry of the scale list. -/
-theorem exists_cons_of_pairDist_lt {a b : V} {rest jets : Multiset V}
-    (h : ClusterHistory m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ l t) (ht : t.IsTerminal)
-    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
-      s(c, d) ≠ s(a, b) → m.pairDist a b < m.pairDist c d)
-    (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
-    (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
-    ∃ tail, l = m.pairDist a b :: tail ∧
-      ClusterHistory m R yCut ⟨R.merge a b ::ₘ rest, jets⟩ tail t :=
-  h.exists_cons_of_minPair ht
-    (fun _ _ _ he => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair he).1)
-    (fun _ _ _ he => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair he).2) hbeam hcut
 
 /-- A history is a finite sequence of clustering steps. -/
 theorem reflTransGen (h : ClusterHistory m R yCut s l t) :
@@ -261,6 +252,85 @@ theorem eq_nil_of_le_pairDist (h : ClusterHistory m R yCut s l t)
       yCut ≤ (m.pairDist c d : WithTop ℝ)) : l = [] := by
   rw [← h.takeWhile_eq_nil_of_le_pairDist hs,
     List.takeWhile_eq_self_iff.2 fun y hy => by simpa using h.lt_of_mem hy]
+
+/-- At a cut at most every beam distance, two terminal histories from the same state
+agree on the first `s.pseudojets.card - k` merge scales if minimizing pairs recombine identically
+at each reachable state with more than `k + 1` pseudojets. This includes the scale of the merge
+to `k` pseudojets when it occurs. -/
+theorem take_scales_eq_of_isMinPairMergeUnique {l' : List ℝ} {t' : ClusterState V} (k : ℕ)
+    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
+    (huniq : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → k + 1 < u.pseudojets.card →
+      IsMinPairMergeUnique m R yCut u.pseudojets)
+    (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal)
+    (h' : ClusterHistory m R yCut s l' t') (ht' : t'.IsTerminal) :
+    l.take (s.pseudojets.card - k) = l'.take (s.pseudojets.card - k) := by
+  induction h generalizing l' t' with
+  | refl s =>
+    rw [h'.eq_nil_of_le_pairDist fun a b r hr => by simp [ClusterState.isTerminal_def.1 ht] at hr]
+  | beam a rest jets hstep h _ =>
+    have hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ rest →
+        yCut ≤ (m.pairDist c d : WithTop ℝ) :=
+      fun _ _ _ hr => hstep.le_pairDist_of_beam (hb a) le_rfl hr
+    rw [h'.eq_nil_of_le_pairDist hpair,
+      (ClusterHistory.beam a rest jets hstep h).eq_nil_of_le_pairDist hpair]
+  | merge a b rest jets hpair hbeam hcut h ih =>
+    have hb' (c : V) : m.pairDist a b < m.beamDist c := WithTop.coe_lt_coe.1 (hcut.trans_le (hb c))
+    simp only [Multiset.card_cons]
+    by_cases hmore : k + 1 < rest.card + 2
+    · have hstep := ClusterStep.merge (R := R) a b rest jets hpair hbeam hcut
+      have hsame := isMinPairMergeUnique_def.1 (huniq _ .refl (by simpa using hmore))
+        a b rest rfl hcut hpair
+      obtain ⟨tail, rfl, htail⟩ := h'.exists_cons_of_minPair_of_mergeUnique ht' hpair hsame
+        (fun c _ => hb' c) hcut
+      have hindex : rest.card + 1 + 1 - k = (rest.card + 1 - k) + 1 := by omega
+      rw [hindex, List.take_succ_cons, List.take_succ_cons]
+      simpa only [Multiset.card_cons] using congrArg (m.pairDist a b :: ·)
+        (ih (fun u hu => huniq u (.head hstep hu)) ht htail ht')
+    by_cases hlast : rest.card + 2 = k + 1
+    · have hindex : rest.card + 1 + 1 - k = 1 := by omega
+      rw [hindex]
+      generalize hs : (⟨a ::ₘ b ::ₘ rest, jets⟩ : ClusterState V) = start at h'
+      cases h' with
+      | refl => simp [← hs] at ht'
+      | beam c r J hbeam' _ =>
+        have hp := congrArg ClusterState.pseudojets hs
+        exact (hcut.not_ge (hbeam'.le_pairDist_of_beam (hb c) le_rfl hp)).elim
+      | merge c d r J hpair' _ _ _ =>
+        have hp := congrArg ClusterState.pseudojets hs
+        have hd := le_antisymm (hpair c d r hp.symm) (hpair' a b rest hp)
+        simp [hd]
+    · have hindex : rest.card + 1 + 1 - k = 0 := by omega
+      simp [hindex]
+
+private theorem length_le_card_pseudojets (h : ClusterHistory m R yCut s l t) :
+    l.length ≤ s.pseudojets.card := by
+  induction h with
+  | refl => simp
+  | merge a b rest jets _ _ _ _ ih =>
+    simpa only [List.length_cons, Multiset.card_cons] using Nat.succ_le_succ ih
+  | beam a rest jets _ _ ih => exact ih.trans (by simp)
+
+/-- At a cut at most every beam distance, terminal histories from the same state record the
+same scales if, at every reachable state, all minimizing pairs below the cut give the same
+recombined pseudojets. -/
+theorem scales_eq_of_isMinPairMergeUnique {l' : List ℝ} {t' : ClusterState V}
+    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
+    (huniq : ∀ u, ReflTransGen (ClusterStep m R yCut) s u →
+      IsMinPairMergeUnique m R yCut u.pseudojets)
+    (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal)
+    (h' : ClusterHistory m R yCut s l' t') (ht' : t'.IsTerminal) : l = l' := by
+  simpa only [Nat.sub_zero, List.take_of_length_le h.length_le_card_pseudojets,
+    List.take_of_length_le h'.length_le_card_pseudojets] using
+    take_scales_eq_of_isMinPairMergeUnique 0 hb (fun u hu _ => huniq u hu) h ht h' ht'
+
+/-- Pair tie-freeness in the reachable states of an exclusive clustering suffices for terminal
+histories from the same state to record the same merge scales. -/
+theorem scales_eq_of_isPairTieFree {l' : List ℝ} {t' : ClusterState V}
+    (hb : ∀ v, yCut ≤ (m.beamDist v : WithTop ℝ))
+    (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) s u → IsPairTieFree m yCut u.pseudojets)
+    (h : ClusterHistory m R yCut s l t) (ht : t.IsTerminal)
+    (h' : ClusterHistory m R yCut s l' t') (ht' : t'.IsTerminal) : l = l' :=
+  h.scales_eq_of_isMinPairMergeUnique hb (fun u hu => (hsep u hu).isMinPairMergeUnique) ht h' ht'
 
 /-- Under a scheme merge-monotone for the pair distance, if every pair distance of the pseudojets
 of `s` is at least `y`, then `y` followed by the merge scales of a history from `s` is a

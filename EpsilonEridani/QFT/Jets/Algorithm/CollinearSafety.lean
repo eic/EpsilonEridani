@@ -21,8 +21,6 @@ as every other distance and the cut are positive.
 
 ## Main statements
 
-* `clusterStep_cons_cons_iff_of_pairDist_lt`: a pair whose pair distance is strictly below every
-  other pair distance, every beam distance and the cut is merged by the only step that applies.
 * `reflTransGen_clusterStep_cons_cons_iff_of_pairDist_lt` and `jets_cons_cons_of_pairDist_lt`:
   merging such a pair first changes neither the terminal states reached nor the jets.
 * `RecombinationScheme.IsCollinearExactOn.jets_smul_cons_one_sub_smul_cons`: collinear safety of
@@ -56,19 +54,6 @@ section Separated
 variable {V : Type*} {m : ClusteringMeasure V} {R : RecombinationScheme V} {yCut : WithTop ℝ}
   {a b : V} {rest J : Multiset V} {t : ClusterState V}
 
-/-- A pair of pseudojets at a pair distance strictly below that of every other pair, every beam
-distance and the cut is merged first: the only step from `⟨a ::ₘ b ::ₘ rest, J⟩` merges `a` with
-`b`. -/
-theorem clusterStep_cons_cons_iff_of_pairDist_lt
-    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest → s(c, d) ≠ s(a, b) →
-      m.pairDist a b < m.pairDist c d)
-    (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
-    (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
-    ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, J⟩ t ↔ t = ⟨R.merge a b ::ₘ rest, J⟩ :=
-  clusterStep_cons_cons_iff_of_minPair
-    (fun _ _ _ h => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair h).1)
-    (fun _ _ _ h => (R.le_pairDist_and_merge_eq_of_pairDist_lt hpair h).2) hbeam hcut
-
 /-- Merging a pair at a pair distance strictly below that of every other pair, every beam distance
 and the cut changes none of the terminal states reached: a history from `⟨a ::ₘ b ::ₘ rest, J⟩`
 ends in a terminal state `t` exactly when a history from `⟨R.merge a b ::ₘ rest, J⟩` does. -/
@@ -80,7 +65,7 @@ theorem reflTransGen_clusterStep_cons_cons_iff_of_pairDist_lt
     ReflTransGen (ClusterStep m R yCut) ⟨a ::ₘ b ::ₘ rest, J⟩ t ↔
       ReflTransGen (ClusterStep m R yCut) ⟨R.merge a b ::ₘ rest, J⟩ t := by
   have hstep (u : ClusterState V) :=
-    clusterStep_cons_cons_iff_of_pairDist_lt (R := R) (J := J) (t := u) hpair hbeam hcut
+    clusterStep_cons_cons_iff_of_pairDist_lt (R := R) (jets := J) (t := u) hpair hbeam hcut
   refine ⟨fun h => ?_, fun h => .head ((hstep _).2 rfl) h⟩
   rcases h.cases_head with rfl | ⟨u, hu, hut⟩
   · simp at ht

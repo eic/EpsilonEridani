@@ -209,11 +209,44 @@ theorem durhamMergeScales_eq_of_clusterHistory {s : Multiset V} {l : List ℝ}
     (h.and_eventually (F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 s)).exists
   exact hu.scales_eq_of_isMinPairMergeUnique (by simp) huniq hut hl ht
 
+/-- At sufficiently large cuts, the complete Durham history after the first merge
+realizes the tail of the chosen scale list, starting from the designated pair's recombination.
+The pair must be minimizing, and all tied minimizing pairs must give that same recombination. -/
+theorem eventually_exists_clusterHistory_tail_durhamMergeScales_of_minPair_of_mergeUnique
+    {a b : V} {s : Multiset V}
+    (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
+      F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d)
+    (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
+      F.durhamDist Q2 c d = F.durhamDist Q2 a b → (c + d) ::ₘ r = (a + b) ::ₘ s) :
+    ∀ᶠ cut : ℝ in atTop,
+      let l := F.durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)
+      l = F.durhamDist Q2 a b :: l.tail ∧
+        ∃ t, ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut)
+          (.init ((a + b) ::ₘ s)) l.tail t ∧ t.IsTerminal := by
+  let l := F.durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)
+  filter_upwards [eventually_gt_atTop (F.durhamDist Q2 a b),
+    F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)]
+    with cut hcut ⟨t, h, ht, _⟩
+  rw [ClusterState.init_def] at h
+  obtain ⟨tail, hscales, htail⟩ := h.exists_cons_of_minPair_of_mergeUnique ht
+    (by simpa only [durhamMeasure_pairDist] using hmin)
+    (by simpa only [durhamMeasure_pairDist, eScheme_merge] using hmerge)
+    (fun _ _ => by simpa only [durhamMeasure_pairDist, durhamMeasure_beamDist] using hcut)
+    (by simpa only [durhamMeasure_pairDist, WithTop.coe_lt_coe] using hcut)
+  rw [durhamMeasure_pairDist] at hscales
+  have htailEq : l.tail = tail := by
+    simpa only [l, List.tail_cons] using congrArg List.tail hscales
+  have htail' : ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut)
+      (.init ((a + b) ::ₘ s)) l.tail t := by
+    simpa only [htailEq, ClusterState.init_def, eScheme_merge] using htail
+  exact ⟨by rw [htailEq]; simpa only [l] using hscales, t, htail', ht⟩
+
 /-- A minimizing pair contributes the first scale of a complete Durham history if all pairs
 tied with it give the same recombined event. The remaining scales are those of that event if,
 at arbitrarily large cuts, all minimizing pairs below the cut give the same recombined state
 at every state reachable from that event at that cut. -/
-theorem durhamMergeScales_cons_cons_of_minPair {a b : V} {s : Multiset V}
+theorem durhamMergeScales_cons_cons_of_minPair_of_mergeUnique_of_frequently_isMinPairMergeUnique
+    {a b : V} {s : Multiset V}
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
       F.durhamDist Q2 a b ≤ F.durhamDist Q2 c d)
     (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ s →
@@ -225,32 +258,15 @@ theorem durhamMergeScales_cons_cons_of_minPair {a b : V} {s : Multiset V}
     F.durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s) =
       F.durhamDist Q2 a b :: F.durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s) := by
   let l := F.durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)
-  have hsplit := F.eventually_exists_clusterHistory_durhamMergeScales hg hs Q2 hQ2 (a ::ₘ b ::ₘ s)
-  have hevents := huniq.and_eventually ((eventually_gt_atTop (F.durhamDist Q2 a b)).and hsplit)
-  have hfreq : ∃ᶠ cut : ℝ in atTop, l = F.durhamDist Q2 a b :: l.tail ∧
-      (∀ u, ReflTransGen (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut))
-        (.init ((a + b) ::ₘ s)) u →
-        IsMinPairMergeUnique (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut) u.pseudojets) ∧
-      ∃ t, ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut)
-        (.init ((a + b) ::ₘ s)) l.tail t ∧ t.IsTerminal := by
-    refine hevents.mono fun cut ⟨huniq', hcut, t, h, ht, _⟩ => ?_
-    rw [ClusterState.init_def] at h
-    obtain ⟨tail, hscales, htail⟩ := h.exists_cons_of_minPair ht
-      (by simpa only [durhamMeasure_pairDist] using hmin)
-      (by simpa only [durhamMeasure_pairDist, eScheme_merge] using hmerge)
-      (fun _ _ => by simpa only [durhamMeasure_pairDist, durhamMeasure_beamDist] using hcut)
-      (by simpa only [durhamMeasure_pairDist, WithTop.coe_lt_coe] using hcut)
-    rw [durhamMeasure_pairDist] at hscales
-    have htail' : ClusterHistory (F.durhamMeasure hg hs Q2 hQ2 cut) (eScheme V) (↑cut)
-        (.init ((a + b) ::ₘ s)) l.tail t := by
-      simpa only [l, hscales, List.tail_cons, ClusterState.init_def, eScheme_merge] using htail
-    exact ⟨by simp only [l, hscales, List.tail_cons], huniq', t, htail', ht⟩
-  obtain ⟨_, hscales, _⟩ := hfreq.exists
-  have htail := F.durhamMergeScales_eq_of_clusterHistory hg hs Q2 hQ2
-    (hfreq.mono fun _ h => h.2)
-  change l = _
+  have hevents := huniq.and_eventually
+    (F.eventually_exists_clusterHistory_tail_durhamMergeScales_of_minPair_of_mergeUnique
+      hg hs Q2 hQ2 hmin hmerge)
+  obtain ⟨_, _, hscales, _⟩ := hevents.exists
+  have htail : F.durhamMergeScales hg hs Q2 hQ2 ((a + b) ::ₘ s) = l.tail :=
+    F.durhamMergeScales_eq_of_clusterHistory hg hs Q2 hQ2
+      (hevents.mono fun _ ⟨hu, _, hhist⟩ => ⟨hu, hhist⟩)
   rw [htail]
-  exact hscales
+  simpa only [l] using hscales
 
 /-- The maximum of the first `s.card - k` scales in the chosen full Durham history,
 with value zero for an empty prefix. -/
@@ -283,15 +299,25 @@ theorem durhamMergeScale_zero (s : Multiset V) :
     F.durhamMergeScale hg hs Q2 hQ2 0 s = 0 := by
   simp [durhamMergeScale_def]
 
-/-- If an event has one extra particle and its complete merge scales are obtained by
-prepending zero, the scale of the merge to each target jet count is preserved. -/
+/-- Prepending zero to the complete merge scales preserves the scale of the merge to each
+target jet count. -/
 theorem durhamMergeScale_eq_of_mergeScales_eq_zero_cons {before after : Multiset V}
-    (hcard : after.card = before.card + 1)
     (hscales : F.durhamMergeScales hg hs Q2 hQ2 after =
       0 :: F.durhamMergeScales hg hs Q2 hQ2 before) (k : ℕ) :
     F.durhamMergeScale hg hs Q2 hQ2 k after = F.durhamMergeScale hg hs Q2 hQ2 k before := by
   rcases k.eq_zero_or_pos with rfl | hk
   · simp
+  have hlength := congrArg List.length hscales
+  simp only [List.length_cons, F.length_durhamMergeScales hg hs Q2 hQ2] at hlength
+  by_cases hempty : before.card = 0
+  · have hafter : after.card = 2 := by omega
+    rw [durhamMergeScale_def, durhamMergeScale_def, hscales, hempty, hafter]
+    by_cases h : k < 2
+    · have : k = 1 := by omega
+      subst k
+      simp
+    · simp [h]
+  have hcard : after.card = before.card + 1 := by omega
   rw [durhamMergeScale_def, durhamMergeScale_def, hscales, hcard]
   by_cases h : k < before.card
   · have hindex : before.card + 1 - (k + 1) = before.card - (k + 1) + 1 := by omega
@@ -469,20 +495,22 @@ theorem durhamMergeScale_eq_durhamResolution_of_card_eq_add_one {s : Multiset V}
     simp [durhamMergeScale_zero, durhamResolution_def, hl]
   · exact (F.durhamMergeScale_eq_durhamResolution_iff hg hs Q2 hQ2 hk (by omega)).2 (by simp [h])
 
-/-- At a positive cut with no pair ties below it at any state reachable from the input,
+/-- At a positive cut with unique recombination of minimizing pairs in each reachable state,
 a Durham run returns at most `k` jets exactly when the cut exceeds the resolution for `k` jets
 and nonempty input is allowed at least one jet. -/
 theorem jetMultiplicity_durhamMeasure_le_iff {s : Multiset V} {k : ℕ} {b : ℝ} (hb : 0 < b)
-    (hsep : ∀ u, Relation.ReflTransGen
+    (huniq : ∀ u, Relation.ReflTransGen
         (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b)) (.init s) u →
-      IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 b) (↑b) u.pseudojets) :
+      IsMinPairMergeUnique (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b) u.pseudojets) :
     jetMultiplicity (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b) s ≤ k ↔
       min s.card 1 ≤ k ∧ F.durhamResolution hg hs Q2 hQ2 k s < b := by
   let l := F.durhamMergeScales hg hs Q2 hQ2 s
   let p : ℝ → Bool := fun y => decide (y < b)
   obtain ⟨t, h, ht⟩ := F.exists_clusterHistory_takeWhile_durhamMergeScales hg hs Q2 hQ2 s b
-  have hcount : (l.takeWhile p).length + t.jets.card = s.card := h.length_add_card_jets ht
-  rw [jetMultiplicity_def, jets_eq_of_isPairTieFree hsep h.reflTransGen ht]
+  have hcount : jetMultiplicity (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b) s =
+      s.card - (l.takeWhile p).length :=
+    h.jetMultiplicity_eq_card_sub_length (by simp) huniq ht
+  rw [hcount]
   have hprefix : (l.take (s.card - k)).length ≤ (l.takeWhile p).length ↔
       ∀ y ∈ l.take (s.card - k), y < b := by
     simpa only [p, decide_eq_true_eq] using
@@ -493,18 +521,18 @@ theorem jetMultiplicity_durhamMeasure_le_iff {s : Multiset V} {k : ℕ} {b : ℝ
   simp only [List.length_take]
   omega
 
-/-- At a positive cut with no pair ties below it at any state reachable from the input,
+/-- At a positive cut with unique recombination of minimizing pairs in each reachable state,
 a Durham run returns at most two jets exactly when the cut exceeds the maximum of the merge
 scales needed to reach two jets. -/
 theorem jetMultiplicity_durhamMeasure_le_two_iff {s : Multiset V} {b : ℝ} (hb : 0 < b)
-    (hsep : ∀ u, Relation.ReflTransGen
+    (huniq : ∀ u, Relation.ReflTransGen
         (ClusterStep (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b)) (.init s) u →
-      IsPairTieFree (F.durhamMeasure hg hs Q2 hQ2 b) (↑b) u.pseudojets) :
+      IsMinPairMergeUnique (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b) u.pseudojets) :
     jetMultiplicity (F.durhamMeasure hg hs Q2 hQ2 b) (eScheme V) (↑b) s ≤ 2 ↔
       F.durhamResolution hg hs Q2 hQ2 2 s < b := by
   have hk : min s.card 1 ≤ 2 := (min_le_right _ _).trans (by decide)
   simpa only [hk, true_and] using
-    F.jetMultiplicity_durhamMeasure_le_iff hg hs Q2 hQ2 (k := 2) hb hsep
+    F.jetMultiplicity_durhamMeasure_le_iff hg hs Q2 hQ2 (k := 2) hb huniq
 
 /-- On adding a particle to an event with at most `k` particles, the merge scale for `k` jets
 is bounded by the added particle's energy squared times `4 / Q²`. -/

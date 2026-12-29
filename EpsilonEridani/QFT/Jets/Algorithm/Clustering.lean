@@ -55,6 +55,9 @@ never paired with itself.
   terminal state.
 * `ClusterStep.le_pairDist_of_beam`: for `y` at most the cut and at most the beam distance of a
   pseudojet, a step completing it as a jet applies only once every pair distance is at least `y`.
+* `IsMinPairMergeUnique`: all minimizing pairs below the cut give the same recombined state.
+* `clusterStep_cons_cons_iff_of_pairDist_lt`: a strictly closest pair below the cut and every
+  beam distance uniquely determines the first step.
 * `ClusterStep.eq_or_join_of_isPairTieFree`, `join_reflTransGen_clusterStep_of_isPairTieFree` and
   `eq_of_reflTransGen_clusterStep_of_isPairTieFree`: when no pair distance below the cut is tied
   with another pair distance or with a beam distance (`IsPairTieFree`) at every state a history
@@ -315,10 +318,9 @@ one order or the other, so its pair distance is `m.pairDist a b`. -/
 theorem ClusteringMeasure.pairDist_eq_of_cons_cons_eq_cons_singleton (m : ClusteringMeasure V)
     {a b c d : V} {r : Multiset V} (h : c ::ₘ d ::ₘ r = a ::ₘ {b}) :
     m.pairDist c d = m.pairDist a b := by
-  rcases Sym2.eq_iff.1 (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2 with
-    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · exact m.pairDist_comm _ _
+  simpa only [Sym2.lift_mk] using
+    congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩)
+      (Multiset.cons_cons_eq_cons_singleton_iff.1 h).2
 
 /-- When no pair distance is tied and the pair `a`, `b` meets the merge conditions, the beam
 condition of a member `c` fails on that pair, so a merge of `a` with `b` and a beam step on `c` do
@@ -389,10 +391,37 @@ theorem RecombinationScheme.merge_cons_eq_merge_cons_of_sym2_eq (R : Recombinati
   · rw [Multiset.cons_swap, Multiset.cons_inj_right, Multiset.cons_inj_right] at hs
     rw [hs, R.merge_comm]
 
+/-- All pairs attaining the minimum pair distance below the cut produce the same multiset
+after recombination. Ties at larger distances do not affect the choice of merge. -/
+def IsMinPairMergeUnique (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ)
+    (P : Multiset V) : Prop :=
+  ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
+    (∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist a b ≤ m.pairDist c d) →
+    ∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist c d = m.pairDist a b →
+      R.merge c d ::ₘ r' = R.merge a b ::ₘ r
+
+theorem isMinPairMergeUnique_def {P : Multiset V} :
+    IsMinPairMergeUnique m R yCut P ↔
+    ∀ (a b : V) (r : Multiset V), a ::ₘ b ::ₘ r = P → (m.pairDist a b : WithTop ℝ) < yCut →
+      (∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist a b ≤ m.pairDist c d) →
+      ∀ (c d : V) (r' : Multiset V), c ::ₘ d ::ₘ r' = P → m.pairDist c d = m.pairDist a b →
+        R.merge c d ::ₘ r' = R.merge a b ::ₘ r :=
+  Iff.rfl
+
+/-- Pair tie-freeness implies uniqueness of the recombined state for a minimizing pair. -/
+theorem IsPairTieFree.isMinPairMergeUnique {P : Multiset V} (h : IsPairTieFree m yCut P) :
+    IsMinPairMergeUnique m R yCut P :=
+  isMinPairMergeUnique_def.2 fun a b r hr hcut _ c d r' hr' heq =>
+    R.merge_cons_eq_merge_cons_of_sym2_eq (hr'.trans hr.symm)
+      (h.eq_of_pairDist_eq a b c d r r' hr hr' hcut heq.symm).symm
+
+/- The next two proofs extract and generalize the original argument of
+`clusterStep_cons_cons_iff_of_pairDist_lt` in `CollinearSafety.lean`. -/
+
 /-- A strictly closest unordered pair is minimal, and any pair with the same distance produces
 the same recombined pseudojets. -/
-theorem RecombinationScheme.le_pairDist_and_merge_eq_of_pairDist_lt (R : RecombinationScheme V)
-    {a b c d : V} {rest r : Multiset V}
+theorem RecombinationScheme.le_pairDist_and_pairDist_eq_imp_merge_cons_eq_of_pairDist_lt
+    (R : RecombinationScheme V) {a b c d : V} {rest r : Multiset V}
     (hpair : ∀ (e f : V) (r' : Multiset V), e ::ₘ f ::ₘ r' = a ::ₘ b ::ₘ rest →
       s(e, f) ≠ s(a, b) → m.pairDist a b < m.pairDist e f)
     (h : c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest) :
@@ -400,16 +429,16 @@ theorem RecombinationScheme.le_pairDist_and_merge_eq_of_pairDist_lt (R : Recombi
       (m.pairDist c d = m.pairDist a b → R.merge c d ::ₘ r = R.merge a b ::ₘ rest) := by
   by_cases hsame : s(c, d) = s(a, b)
   · refine ⟨?_, fun _ => R.merge_cons_eq_merge_cons_of_sym2_eq h hsame⟩
-    rcases Sym2.eq_iff.1 hsame with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact le_rfl
-    · exact (m.pairDist_comm _ _).le
+    have heq : m.pairDist c d = m.pairDist a b := by
+      simpa only [Sym2.lift_mk] using congrArg (Sym2.lift ⟨m.pairDist, m.pairDist_comm⟩) hsame
+    exact heq.ge
   · have hlt := hpair c d r h hsame
     exact ⟨hlt.le, fun heq => (hlt.ne heq.symm).elim⟩
 
 /-- If the designated pair is minimal, every pair tied with it gives the same recombined
 pseudojets, and the distance is below every beam distance and the cut, the only possible first
 step goes to that recombined state. -/
-theorem clusterStep_cons_cons_iff_of_minPair {a b : V} {rest jets : Multiset V}
+theorem clusterStep_cons_cons_iff_of_minPair_of_mergeUnique {a b : V} {rest jets : Multiset V}
     (hmin : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
       m.pairDist a b ≤ m.pairDist c d)
     (hmerge : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest →
@@ -431,6 +460,21 @@ theorem clusterStep_cons_cons_iff_of_minPair {a b : V} {rest jets : Multiset V}
     rcases hp a b rest hpseudo with h | h
     · exact ((hbeam c (hpseudo.symm ▸ Multiset.mem_cons_self c r)).not_ge h).elim
     · exact (hcut.not_ge h).elim
+
+/-- A pair of pseudojets at a pair distance strictly below that of every other pair, every beam
+distance and the cut is merged first: the only step from `⟨a ::ₘ b ::ₘ rest, jets⟩` merges `a` with
+`b`. -/
+theorem clusterStep_cons_cons_iff_of_pairDist_lt
+    {a b : V} {rest : Multiset V}
+    (hpair : ∀ (c d : V) (r : Multiset V), c ::ₘ d ::ₘ r = a ::ₘ b ::ₘ rest → s(c, d) ≠ s(a, b) →
+      m.pairDist a b < m.pairDist c d)
+    (hbeam : ∀ c ∈ a ::ₘ b ::ₘ rest, m.pairDist a b < m.beamDist c)
+    (hcut : (m.pairDist a b : WithTop ℝ) < yCut) :
+    ClusterStep m R yCut ⟨a ::ₘ b ::ₘ rest, jets⟩ t ↔ t = ⟨R.merge a b ::ₘ rest, jets⟩ :=
+  clusterStep_cons_cons_iff_of_minPair_of_mergeUnique
+    (fun _ _ _ h => (R.le_pairDist_and_pairDist_eq_imp_merge_cons_eq_of_pairDist_lt hpair h).1)
+    (fun _ _ _ h => (R.le_pairDist_and_pairDist_eq_imp_merge_cons_eq_of_pairDist_lt hpair h).2)
+    hbeam hcut
 
 /-- The local confluence of the clustering when no pair distance below the cut is tied: two steps
 from a state whose pair distances below the cut are not tied either agree or are joined by one
