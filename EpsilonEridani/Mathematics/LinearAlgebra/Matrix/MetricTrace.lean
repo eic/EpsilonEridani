@@ -303,6 +303,12 @@ theorem tracePart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g) (T 
   rw [tracePart_apply, tracePart_apply, trace_inv_mul_transpose_mul_mul hΛ, Matrix.mul_smul,
     Matrix.smul_mul, hΛ]
 
+/-- Acting on a tensor by a metric-preserving transformation leaves its trace part unchanged. -/
+theorem _root_.EpsilonEridani.Matrix.tracePart_transpose_mul_mul
+    {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g) (T : Matrix n n K) :
+    tracePart g (Λᵀ * T * Λ) = tracePart g T := by
+  rw [tracePart_apply, tracePart_apply, trace_inv_mul_transpose_mul_mul hΛ]
+
 /-- The traceless part of a tensor transforms as a tensor with two lower indices under a
 transformation preserving the metric. -/
 theorem tracelessPart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g) (T : Matrix n n K) :
