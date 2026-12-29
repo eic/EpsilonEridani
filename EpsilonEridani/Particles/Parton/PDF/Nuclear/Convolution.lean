@@ -195,14 +195,6 @@ theorem intervalIntegrable_convolve_perNucleus (fN : Pdf Flavor) (i : Flavor) (Q
   have hi := mellinDisConvergent_one_iff_intervalIntegrable.mp (hφ.mellinConv hf)
   simpa only [convolve_perNucleus] using hi.const_mul (nuc.massNumber : ℝ)
 
-/-- An absolutely integrable free density yields an integrable per-nucleon convolution. -/
-theorem intervalIntegrable_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
-    (hf : MellinDisConvergent (fun z => fN i z Q2) 1) :
-    IntervalIntegrable (fun x => (φ.convolve fN).perNucleon i x Q2) volume 0 nuc.massNumber := by
-  simpa only [mul_zero, mul_one] using
-    ((φ.convolve fN).intervalIntegrable_perNucleus_iff i Q2 0 1).1
-      (φ.intervalIntegrable_convolve_perNucleus fN i Q2 hf)
-
 /-- If the `n`-th Mellin moment of the free density converges, the integrand of the `n`-th moment
 of the per-nucleon convolution is integrable on the nuclear interval. -/
 theorem intervalIntegrable_pow_mul_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
@@ -210,9 +202,8 @@ theorem intervalIntegrable_pow_mul_convolve_perNucleon (fN : Pdf Flavor) (i : Fl
     IntervalIntegrable (fun x => x ^ n * (φ.convolve fN).perNucleon i x Q2)
       volume 0 nuc.massNumber := by
   have hA : (nuc.massNumber : ℝ) ≠ 0 := nuc.cast_massNumber_pos.ne'
-  have hi := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
-    (mellinDisConvergent_natCast_add_one_iff.1
-      ((φ.mellinDisConvergent_unitDensity (by simp)).mellinConv hf))
+  have hi := mellinDisConvergent_natCast_add_one_iff_intervalIntegrable.1
+    ((φ.mellinDisConvergent_unitDensity (by simp)).mellinConv hf)
   -- Substitute `x = A u`, which turns the per-nucleon convolution into the unit-interval one.
   have hcomp := IntervalIntegrable.comp_mul_left_iff
     (f := fun x => x ^ n * (φ.convolve fN).perNucleon i x Q2) (a := 0) (b := nuc.massNumber) hA
@@ -227,6 +218,12 @@ theorem intervalIntegrable_pow_mul_convolve_perNucleon (fN : Pdf Flavor) (i : Fl
     ring
   rw [hEq]
   exact hi.const_mul _
+
+/-- An absolutely integrable free density yields an integrable per-nucleon convolution. -/
+theorem intervalIntegrable_convolve_perNucleon (fN : Pdf Flavor) (i : Flavor) (Q2 : ℝ)
+    (hf : MellinDisConvergent (fun z => fN i z Q2) 1) :
+    IntervalIntegrable (fun x => (φ.convolve fN).perNucleon i x Q2) volume 0 nuc.massNumber := by
+  simpa using φ.intervalIntegrable_pow_mul_convolve_perNucleon fN i Q2 0 (by simpa using hf)
 
 /-- The nucleon convolution on the full nuclear support, `∫_x^A φ_A(y) f_N(x/y) dy/y`. -/
 theorem convolve_perNucleon_eq_integral (fN : Pdf Flavor) (i : Flavor) {x : ℝ} (Q2 : ℝ)

@@ -88,13 +88,6 @@ private lemma intervalIntegrable_pow_mul_perNucleon_zero_one
   (h.intervalIntegrable_pow_mul_perNucleon i Q2 n hf).mono_set (uIcc_subset_uIcc_left
     (by simp [uIcc_of_le, nuc.one_le_cast_massNumber, zero_le_one]))
 
-/-- The integrand of a convergent natural moment of the free density is integrable on `(0, 1]`. -/
-private lemma intervalIntegrable_pow_mul_of_mellinDisConvergent {i : Flavor} {Q2 : ℝ} {n : ℕ}
-    (hf : MellinDisConvergent (fun z => fN i z Q2) ((n : ℂ) + 1)) :
-    IntervalIntegrable (fun x => x ^ n * fN i x Q2) volume 0 1 :=
-  (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
-    (mellinDisConvergent_natCast_add_one_iff.1 hf)
-
 /-- **The moments of the convolution over the free-nucleon interval.** Under the convolution
 representation, the `n`-th moment of the nuclear density over `(0, 1]` is the product of the `n`-th
 moments of the nucleon momentum distribution and of the free density, minus the part of the nuclear
@@ -124,7 +117,7 @@ theorem ConvolutionRepresentation.integral_pow_mul_modificationRatio_sub_one
         ∫ x in (1 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2 := by
   refine (NuclearPdf.integral_mul_modificationRatio_sub_one (w := fun x => x ^ n)
     (intervalIntegrable_pow_mul_perNucleon_zero_one h i Q2 n hf)
-    (intervalIntegrable_pow_mul_of_mellinDisConvergent hf) ?_).trans ?_
+    (mellinDisConvergent_natCast_add_one_iff_intervalIntegrable.1 hf) ?_).trans ?_
   · rw [uIoc_of_le zero_le_one]
     filter_upwards [hsupp] with x hx h0
     rw [hx h0, mul_zero]
@@ -144,17 +137,17 @@ theorem ConvolutionRepresentation.integral_pow_mul_modificationRatio_sub_one_le
         ∫ x in (1 : ℝ)..nuc.massNumber, x ^ n * f.perNucleon i x Q2 := by
   refine (NuclearPdf.integral_mul_modificationRatio_sub_one_le (w := fun x => x ^ n) zero_le_one
     (intervalIntegrable_pow_mul_perNucleon_zero_one h i Q2 n hf)
-    (intervalIntegrable_pow_mul_of_mellinDisConvergent hf) ?_).trans_eq ?_
+    (mellinDisConvergent_natCast_add_one_iff_intervalIntegrable.1 hf) ?_).trans_eq ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
     exact mul_nonneg (pow_nonneg hx.1.le n) (h.perNucleon_nonneg i x Q2 hfN)
   · rw [h.integral_pow_mul_perNucleon_zero_one i Q2 n hf,
       ← mellinMoment_eq_intervalIntegral fN n i Q2]
     ring
 
-/-- **What the convolution representation cannot do.** Under the convolution representation with
-nucleons that carry all the nuclear momentum, if the nuclear density vanishes almost everywhere on
-the zero set of the free density in `(0, 1]`, the momentum-weighted deviation of the modification
-ratio from one is minus the momentum the flavour carries beyond `x = 1`:
+/-- **The momentum-weighted deviation in the convolution model.** Under the convolution
+representation with nucleons that carry all the nuclear momentum, if the nuclear density vanishes
+almost everywhere on the zero set of the free density in `(0, 1]`, the momentum-weighted deviation
+of the modification ratio from one is minus the momentum the flavour carries beyond `x = 1`:
 `∫_0^1 x f^N (R^A - 1) dx = -∫_1^A x f^A dx`. -/
 theorem ConvolutionRepresentation.integral_mul_modificationRatio_sub_one
     (h : f.ConvolutionRepresentation φ fN) (hφ : φ.NucleonsCarryAllMomentum) (i : Flavor) (Q2 : ℝ)
