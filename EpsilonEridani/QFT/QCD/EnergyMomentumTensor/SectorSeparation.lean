@@ -57,7 +57,7 @@ theorem tracePart_mix_eq
       change Z (fun i => c i • (Λ(s) * W * Λ(s)ᵀ)) j =
         Λ(s) * Z (fun i => c i • W) j * Λ(s)ᵀ
       simpa only [Matrix.mul_smul, Matrix.smul_mul] using hZ s (fun i => c i • W) j
-    exact block.tracePart_map_eq_of_lorentzEquivariant hblockEquiv Y
+    exact tracePart_map_eq_of_lorentzEquivariant block hblockEquiv Y
   let entry (a b : Fin 1 ⊕ Fin 3) : ι → TensorMatrix :=
     fun i => X i a b • Matrix.single a b 1
   have hX : (∑ a, ∑ b, entry a b) = X := by

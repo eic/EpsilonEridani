@@ -60,7 +60,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V]
 
 /-- Every Lorentz-invariant linear map out of complex rank-two tensors factors through the
 metric trace. The factor is its value on the metric divided by the spacetime dimension. -/
-theorem LinearMap.map_eq_map_tracePart_of_lorentzInvariant
+theorem map_eq_map_tracePart_of_lorentzInvariant
     (f : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ →ₗ[ℂ] V)
     (hf : ∀ (s : SL(2, ℂ)) X, f (Λ(s) * X * Λ(s)ᵀ) = f X)
     (X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
@@ -80,7 +80,7 @@ theorem LinearMap.map_eq_map_tracePart_of_lorentzInvariant
 
 /-- A Lorentz-equivariant linear map of complex rank-two tensors commutes with the trace
 projection. The action is the pushforward on the two contravariant indices. -/
-theorem Module.End.tracePart_map_eq_of_lorentzEquivariant
+theorem tracePart_map_eq_of_lorentzEquivariant
     (R : Module.End ℂ (Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ))
     (hR : ∀ (s : SL(2, ℂ)) X, R (Λ(s) * X * Λ(s)ᵀ) = Λ(s) * R X * Λ(s)ᵀ)
     (X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
@@ -93,7 +93,7 @@ theorem Module.End.tracePart_map_eq_of_lorentzEquivariant
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
       f (Λ(s) * Y * Λ(s)ᵀ) = f Y := by
     simp only [f, LinearMap.comp_apply, hR, tracePart_lorentzTransform]
-  have hproj := LinearMap.map_eq_map_tracePart_of_lorentzInvariant f hf X
+  have hproj := map_eq_map_tracePart_of_lorentzInvariant f hf X
   simp only [f, LinearMap.comp_apply] at hproj
   rw [hproj]
   have hfixed : tracePart η (R η) = R η := by rw [hc, map_smul, tracePart_metric]
