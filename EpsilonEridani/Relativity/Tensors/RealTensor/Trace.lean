@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Basic
+public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
 public import Physlib.Relativity.LorentzGroup.Restricted.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Complexification
 import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Equivariant
@@ -15,8 +15,8 @@ import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Equivariant
 
 A real-linear map mixing families of four-dimensional rank-two tensors commutes with the metric
 trace and traceless projections if it intertwines the restricted Lorentz action on the contravariant
-indices. This applies to real operator families such as the quark and gluon parts of the
-energy-momentum tensor.
+indices. The families consist of real-valued tensor matrices with arbitrary labels. The mixing
+of the quark and gluon parts of the energy-momentum tensor motivates this model.
 -/
 
 public section
@@ -59,15 +59,15 @@ private theorem complexifyMatrixFamily_lorentzEquivariant
     {Z : (ι → Mat ℝ) →ₗ[ℝ] (κ → Mat ℝ)} (s : LorentzGroup 3)
     (hZ : ∀ X j, Z (fun i => s.val * X i * s.valᵀ) j = s.val * Z X j * s.valᵀ)
     (Y : ι → Mat ℂ) (j : κ) :
-    complexifyMatrixFamily (Z := Z)
+    complexifyMatrixFamily Z
         (fun i => LorentzGroup.toComplex s * Y i * (LorentzGroup.toComplex s)ᵀ) j =
-      LorentzGroup.toComplex s * complexifyMatrixFamily (Z := Z) Y j *
+      LorentzGroup.toComplex s * complexifyMatrixFamily Z Y j *
         (LorentzGroup.toComplex s)ᵀ := by
   let A := LorentzGroup.toComplex s
   let act := LinearMap.mulLeftRight ℂ (A, Aᵀ)
   let e : TauCeti.Complexification (ι → Mat ℝ) ≃ₗ[ℂ] (ι → Mat ℂ) :=
-    matrixFamilyComplexification
-  let Zℂ := complexifyMatrixFamily (Z := Z)
+    complexificationMatrixFamilyEquiv
+  let Zℂ := complexifyMatrixFamily Z
   have hact (W : ι → Mat ℂ) : act.compLeft ι W = fun i => A * W i * Aᵀ := by
     funext i
     rw [LinearMap.compLeft_apply, Function.comp_apply]
@@ -82,7 +82,7 @@ private theorem complexifyMatrixFamily_lorentzEquivariant
     intro X
     funext k
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e,
-      matrixFamilyComplexification_ofReal, hact, LinearMap.compLeft_apply, Function.comp_apply,
+      complexificationMatrixFamilyEquiv_ofReal, hact, LinearMap.compLeft_apply, Function.comp_apply,
       act, LinearMap.mulLeftRight_apply, ← hmap, Zℂ, complexifyMatrixFamily_ofReal, hZ]
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     hact, LinearMap.compLeft_apply, Function.comp_apply, act, LinearMap.mulLeftRight_apply,
@@ -99,7 +99,7 @@ theorem tracePart_map_real_family_eq_of_lorentzEquivariant
     tracePart η (Z X j) = Z (fun i => tracePart η (X i)) j := by
   apply Matrix.map_injective (f := ofRealHom) ofReal_injective
   simpa only [complexifyMatrixFamily_ofReal, tracePart_map] using
-    tracePart_map_family_eq_of_lorentzEquivariant (Z := complexifyMatrixFamily (Z := Z))
+    tracePart_map_family_eq_of_lorentzEquivariant (Z := complexifyMatrixFamily Z)
       (fun s => complexifyMatrixFamily_lorentzEquivariant (Lorentz.SL2C.toLorentzGroup s)
         (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s)))
       (fun i => (X i).map ofRealHom) j

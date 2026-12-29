@@ -27,7 +27,7 @@ namespace EpsilonEridani
 variable {ι κ m n p q : Type*}
 
 /-- Pair the real and imaginary entries of a complexified matrix family. -/
-def matrixFamilyComplexification :
+def complexificationMatrixFamilyEquiv :
     Complexification (ι → Matrix m n ℝ) ≃ₗ[ℂ] (ι → Matrix m n ℂ) where
   toFun z i := Matrix.of fun a b => ⟨z.re i a b, z.im i a b⟩
   invFun X := ⟨fun i => (X i).map re, fun i => (X i).map im⟩
@@ -48,31 +48,53 @@ def matrixFamilyComplexification :
 
 /-- The coordinate equivalence pairs the entries at each label, row and column. -/
 @[simp]
-theorem matrixFamilyComplexification_apply {z : Complexification (ι → Matrix m n ℝ)}
+theorem complexificationMatrixFamilyEquiv_apply {z : Complexification (ι → Matrix m n ℝ)}
     (i : ι) (a : m) (b : n) :
-    matrixFamilyComplexification z i a b = ⟨z.re i a b, z.im i a b⟩ := by rfl
+    complexificationMatrixFamilyEquiv z i a b = ⟨z.re i a b, z.im i a b⟩ := by rfl
+
+/-- The inverse coordinate equivalence takes the real part entrywise. -/
+@[simp]
+theorem complexificationMatrixFamilyEquiv_symm_re (X : ι → Matrix m n ℂ) :
+    (complexificationMatrixFamilyEquiv.symm X).re = fun i => (X i).map re := by rfl
+
+/-- The inverse coordinate equivalence takes the imaginary part entrywise. -/
+@[simp]
+theorem complexificationMatrixFamilyEquiv_symm_im (X : ι → Matrix m n ℂ) :
+    (complexificationMatrixFamilyEquiv.symm X).im = fun i => (X i).map im := by rfl
 
 /-- Under the coordinate equivalence, the real embedding is entrywise coercion to ℂ. -/
 @[simp]
-theorem matrixFamilyComplexification_ofReal {X : ι → Matrix m n ℝ} :
-    matrixFamilyComplexification (Complexification.ofReal X) = fun i => (X i).map ofRealHom := by
+theorem complexificationMatrixFamilyEquiv_ofReal {X : ι → Matrix m n ℝ} :
+    complexificationMatrixFamilyEquiv (Complexification.ofReal X) =
+      fun i => (X i).map ofRealHom := by
   ext i a b
-  apply Complex.ext <;> simp only [matrixFamilyComplexification_apply, Complexification.ofReal_re,
-    Complexification.ofReal_im, Pi.zero_apply, Matrix.zero_apply, Matrix.map_apply,
-    ofRealHom_eq_coe, ofReal_re, ofReal_im]
+  apply Complex.ext <;>
+    simp only [complexificationMatrixFamilyEquiv_apply, Complexification.ofReal_re,
+      Complexification.ofReal_im, Pi.zero_apply, Matrix.zero_apply, Matrix.map_apply,
+      ofRealHom_eq_coe, ofReal_re, ofReal_im]
 
 /-- Scalar extension of a map between real matrix families in complex matrix coordinates. -/
-def complexifyMatrixFamily {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)} :
+def complexifyMatrixFamily (Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)) :
     (ι → Matrix m n ℂ) →ₗ[ℂ] (κ → Matrix p q ℂ) :=
-  matrixFamilyComplexification.arrowCongr matrixFamilyComplexification Z.complexify
+  complexificationMatrixFamilyEquiv.arrowCongr complexificationMatrixFamilyEquiv Z.complexify
+
+/-- The scalar extension applies the real-linear map separately to the real and imaginary parts. -/
+theorem complexifyMatrixFamily_apply (Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ))
+    (X : ι → Matrix m n ℂ) (j : κ) (a : p) (b : q) :
+    complexifyMatrixFamily Z X j a b =
+      ⟨Z (fun i => (X i).map re) j a b, Z (fun i => (X i).map im) j a b⟩ := by
+  simp only [complexifyMatrixFamily, LinearEquiv.arrowCongr_apply,
+    complexificationMatrixFamilyEquiv_apply, LinearMap.complexify_apply_re,
+    LinearMap.complexify_apply_im, complexificationMatrixFamilyEquiv_symm_re,
+    complexificationMatrixFamilyEquiv_symm_im]
 
 /-- Scalar extension agrees with the original map on real matrix families. -/
 @[simp]
-theorem complexifyMatrixFamily_ofReal {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
+theorem complexifyMatrixFamily_ofReal (Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ))
     {X : ι → Matrix m n ℝ} :
-    complexifyMatrixFamily (Z := Z) (fun i => (X i).map ofRealHom) =
-      fun j => (Z X j).map ofRealHom := by
-  rw [← matrixFamilyComplexification_ofReal, complexifyMatrixFamily, LinearEquiv.arrowCongr_apply,
-    LinearEquiv.symm_apply_apply, LinearMap.complexify_ofReal, matrixFamilyComplexification_ofReal]
+    complexifyMatrixFamily Z (fun i => (X i).map ofRealHom) = fun j => (Z X j).map ofRealHom := by
+  rw [← complexificationMatrixFamilyEquiv_ofReal, complexifyMatrixFamily,
+    LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply, LinearMap.complexify_ofReal,
+    complexificationMatrixFamilyEquiv_ofReal]
 
 end EpsilonEridani
