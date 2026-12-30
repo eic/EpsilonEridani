@@ -8,10 +8,9 @@ module
 public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.BoundaryValue
 public import Mathlib.Analysis.Calculus.DSlope
+public import Mathlib.MeasureTheory.Measure.Support
 import EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Basic.Complex.OfRealSub
-import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Dispersion relations on the upper half-plane
@@ -36,10 +35,10 @@ gives a subtracted dispersion relation. One subtraction at `a` replaces `F` by
 * `eq_integral_im_div_sub`: the dispersion relation for an integrable integrand.
 * `tendsto_dslope_cobounded`: if `F z / z` has a limit at infinity, then `dslope F a` has the same
   limit.
-* `integrable_ofReal_mul_div_sub`: integrability of `x g(x) / (x - w)` for `w` off the real line.
-* `integrableOn_ofReal_mul_div_sub` and `continuousAt_setIntegral_ofReal_mul_div_sub`: for `x` on a
-  cut `(c, ∞)`, integrability of `x g(x) / (x - w)` at every `w` outside the cut, and continuity of
-  its integral in `w`.
+* `integrable_ofReal_mul_div_sub` and `continuousAt_integral_ofReal_mul_div_sub`: integrability of
+  `x g(x) / (x - w)` for `w` off the support of the measure, and continuity of its integral in `w`.
+  For a measure on a cut `(c, ∞)` this covers every `w` outside the cut
+  (`notMem_image_support_restrict_Ioi`).
 
 ## References
 
@@ -150,25 +149,37 @@ theorem tendsto_dslope_cobounded {l : Filter ℂ} (hl : l ≤ cobounded ℂ) {b 
   rw [Pi.div_apply, dslope_of_ne _ hza, slope_def_field, ← sub_div, one_sub_div hz,
     div_div_div_cancel_right₀ hz]
 
-/-- The Cauchy kernel at a point off the real line gains one power of `x`: if `g` is integrable,
-then so is `x g(x) / (x - w)`. -/
-theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
-    (hw : w.im ≠ 0) : Integrable (fun x : ℝ ↦ x * g x / (x - w)) μ := by
-  refine (hg.add ((TauCeti.integrable_div_ofReal_sub hg hw).const_mul w)).congr
-    (ae_of_all _ fun x ↦ ?_)
-  have hne := ofReal_sub_ne_zero_of_im_ne_zero hw x
-  simp only [Pi.add_apply]
-  field_simp
-  ring
+/-- Near a point `w` off a closed set `S` of real numbers, `|x|` is at most a fixed multiple of
+`|x - z|`, uniformly for `x ∈ S`. -/
+private theorem exists_norm_ofReal_le_mul_norm_sub {S : Set ℝ} (hS : IsClosed S)
+    (hw : w ∉ ((↑) : ℝ → ℂ) '' S) :
+    ∃ C ≥ 0, ∀ᶠ z in 𝓝 w, ∀ x ∈ S, ‖(x : ℂ)‖ ≤ C * ‖(x - z : ℂ)‖ := by
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp
+    (isometry_ofReal.isClosedEmbedding.isClosedMap S hS).isOpen_compl w hw
+  refine ⟨1 + (‖w‖ + δ) / (δ / 2), by positivity, ?_⟩
+  filter_upwards [Metric.ball_mem_nhds w (half_pos hδ)] with z hz x hx
+  have hzw : ‖z - w‖ < δ / 2 := by rwa [← dist_eq_norm]
+  have hxw : δ ≤ ‖(x - w : ℂ)‖ := by
+    rw [← dist_eq_norm]
+    exact not_lt.mp fun h ↦ hball h (mem_image_of_mem _ hx)
+  have hxz : δ / 2 ≤ ‖(x - z : ℂ)‖ := by linarith [norm_sub_le_norm_sub_add_norm_sub (x : ℂ) z w]
+  have hz' : ‖z‖ ≤ ‖w‖ + δ := by linarith [norm_le_norm_add_norm_sub' z w]
+  calc ‖(x : ℂ)‖ ≤ ‖(x - z : ℂ)‖ + ‖z‖ := by simpa using norm_add_le (x - z : ℂ) z
+    _ ≤ ‖(x - z : ℂ)‖ + (‖w‖ + δ) / (δ / 2) * (δ / 2) := by
+        rw [div_mul_cancel₀ _ (half_pos hδ).ne']
+        gcongr
+    _ ≤ (1 + (‖w‖ + δ) / (δ / 2)) * ‖(x - z : ℂ)‖ := by
+        rw [add_mul, one_mul]
+        gcongr
 
-/-- The bound on the integrand `x g(x) / (x - z)` near a point outside the cut. -/
-private theorem norm_ofReal_mul_div_sub_le {g : ℝ → ℂ} {k x : ℝ} {z : ℂ} (hk : 0 < k)
-    (hz : z ∈ rightCutPlane c) (hx : c ≤ x) (hle : k * |x| ≤ ‖(x - z : ℂ)‖) :
-    ‖x * g x / (x - z)‖ ≤ k⁻¹ * ‖g x‖ := by
-  have h0 : 0 < ‖(x - z : ℂ)‖ := norm_pos_iff.mpr (ofReal_sub_ne_zero_of_mem_rightCutPlane hz hx)
-  rw [norm_div, norm_mul, norm_real, Real.norm_eq_abs, div_le_iff₀ h0, inv_mul_eq_div,
-    div_mul_eq_mul_div, le_div_iff₀ hk]
-  linarith [mul_le_mul_of_nonneg_left hle (norm_nonneg (g x))]
+/-- The bound on the integrand `x g(x) / (x - z)`. It holds for `z = x` as well, where the quotient
+is zero. -/
+private theorem norm_ofReal_mul_div_sub_le {g : ℝ → ℂ} {C x : ℝ} {z : ℂ} (hC : 0 ≤ C)
+    (hle : ‖(x : ℂ)‖ ≤ C * ‖(x - z : ℂ)‖) : ‖x * g x / (x - z)‖ ≤ C * ‖g x‖ := by
+  rw [norm_div, norm_mul]
+  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity) ?_
+  rw [mul_right_comm]
+  gcongr
 
 private theorem aestronglyMeasurable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ}
     (hg : AEStronglyMeasurable g μ) (z : ℂ) :
@@ -176,29 +187,40 @@ private theorem aestronglyMeasurable_ofReal_mul_div_sub {μ : Measure ℝ} {g : 
   (hg.mul (by fun_prop : Measurable fun x : ℝ ↦ (x / (x - z) : ℂ)).aestronglyMeasurable).congr
     (ae_of_all _ fun x ↦ by simp only [Pi.mul_apply]; ring)
 
-/-- For `g` integrable on the cut `(c, ∞)`, the function `x g(x) / (x - w)` is integrable there for
-every `w` outside the cut, including the real points `w < c`. -/
-theorem integrableOn_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi c) μ)
-    (hw : w ∈ rightCutPlane c) : IntegrableOn (fun x : ℝ ↦ x * g x / (x - w)) (Ioi c) μ := by
-  obtain ⟨k, hk, hle⟩ := exists_pos_mul_abs_le_norm_ofReal_sub hw
-  exact Integrable.mono' (hg.norm.const_mul k⁻¹)
-    (aestronglyMeasurable_ofReal_mul_div_sub hg.aestronglyMeasurable w)
-    ((ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : c < x) ↦
-      norm_ofReal_mul_div_sub_le hk hw hx.le (hle.self_of_nhds x hx.le)))
+/-- The Cauchy kernel at a point off the support of the measure gains one power of `x`: if `g` is
+integrable, then so is `x g(x) / (x - w)`. This includes every `w` off the real line, and the real
+points in the gaps of the support. -/
+theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
+    (hw : w ∉ ((↑) : ℝ → ℂ) '' μ.support) : Integrable (fun x : ℝ ↦ x * g x / (x - w)) μ := by
+  obtain ⟨C, hC, hle⟩ := exists_norm_ofReal_le_mul_norm_sub Measure.isClosed_support hw
+  refine Integrable.mono' (hg.norm.const_mul C)
+    (aestronglyMeasurable_ofReal_mul_div_sub hg.aestronglyMeasurable w) ?_
+  filter_upwards [Measure.support_mem_ae] with x hx
+  exact norm_ofReal_mul_div_sub_le hC (hle.self_of_nhds x hx)
 
-/-- For `g` integrable on the cut `(c, ∞)`, the integral of `x g(x) / (x - w)` over the cut is
-continuous in `w` outside the cut. -/
-theorem continuousAt_setIntegral_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ}
-    (hg : IntegrableOn g (Ioi c) μ) (hw : w ∈ rightCutPlane c) :
-    ContinuousAt (fun z : ℂ ↦ ∫ x in Ioi c, x * g x / (x - z) ∂μ) w := by
-  obtain ⟨k, hk, hle⟩ := exists_pos_mul_abs_le_norm_ofReal_sub hw
+/-- For integrable `g`, the integral of `x g(x) / (x - w)` is continuous in `w` off the support of
+the measure. -/
+theorem continuousAt_integral_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
+    (hw : w ∉ ((↑) : ℝ → ℂ) '' μ.support) :
+    ContinuousAt (fun z : ℂ ↦ ∫ x, x * g x / (x - z) ∂μ) w := by
+  obtain ⟨C, hC, hle⟩ := exists_norm_ofReal_le_mul_norm_sub Measure.isClosed_support hw
   refine continuousAt_of_dominated (.of_forall fun z ↦
     aestronglyMeasurable_ofReal_mul_div_sub hg.aestronglyMeasurable z) ?_
-    (hg.norm.const_mul k⁻¹) ?_
-  · filter_upwards [hle, (isOpen_rightCutPlane c).mem_nhds hw] with z hz hzc
-    exact (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : c < x) ↦
-      norm_ofReal_mul_div_sub_le hk hzc hx.le (hz x hx.le))
-  · refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : c < x) ↦ ?_)
-    exact continuousAt_const.div (by fun_prop) (ofReal_sub_ne_zero_of_mem_rightCutPlane hw hx.le)
+    (hg.norm.const_mul C) ?_
+  · filter_upwards [hle] with z hz
+    filter_upwards [Measure.support_mem_ae] with x hx
+    exact norm_ofReal_mul_div_sub_le hC (hz x hx)
+  · filter_upwards [Measure.support_mem_ae] with x hx
+    exact continuousAt_const.div (by fun_prop)
+      (sub_ne_zero.mpr fun h ↦ hw (h ▸ mem_image_of_mem _ hx))
+
+/-- A point outside the cut `[c, ∞)` lies off the support of every measure restricted to
+`(c, ∞)`. -/
+theorem notMem_image_support_restrict_Ioi (μ : Measure ℝ) (hw : w ∈ rightCutPlane c) :
+    w ∉ ((↑) : ℝ → ℂ) '' (μ.restrict (Ioi c)).support := by
+  rintro ⟨x, hx, rfl⟩
+  have hx' := (Measure.support_restrict_subset hx).1
+  rw [closure_Ioi] at hx'
+  exact (ofReal_mem_rightCutPlane.mp hw).not_ge hx'
 
 end EpsilonEridani

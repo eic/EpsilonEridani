@@ -490,14 +490,16 @@ private theorem ofReal_mul_div_sub_eq (s : ℝ) (w : ℂ) :
 the real points below the threshold. -/
 theorem integrableOn_im_div_mul_sub (hw : w ∈ rightCutPlane t₀) :
     IntegrableOn (fun s : ℝ ↦ ((A s).im : ℂ) / (s * (s - w))) (Ioi t₀) := by
-  simpa only [RCLike.ofReal_eq_complex_ofReal, ofReal_mul_div_sub_eq] using
-    integrableOn_ofReal_mul_div_sub h.integrableOn.ofReal hw
+  simpa only [IntegrableOn, RCLike.ofReal_eq_complex_ofReal, ofReal_mul_div_sub_eq] using
+    integrable_ofReal_mul_div_sub h.integrableOn.ofReal
+      (notMem_image_support_restrict_Ioi volume hw)
 
 /-- The integral in the spectral representation is continuous outside the cut. -/
 theorem continuousAt_integral_im_div_mul_sub (hw : w ∈ rightCutPlane t₀) :
     ContinuousAt (fun z : ℂ ↦ ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - z))) w := by
   simpa only [RCLike.ofReal_eq_complex_ofReal, ofReal_mul_div_sub_eq] using
-    continuousAt_setIntegral_ofReal_mul_div_sub h.integrableOn.ofReal hw
+    continuousAt_integral_ofReal_mul_div_sub h.integrableOn.ofReal
+      (notMem_image_support_restrict_Ioi volume hw)
 
 /-- The spectral representation in the upper half-plane. -/
 private theorem eq_add_integral_of_im_pos (ht₀ : 0 < t₀) (hw : 0 < w.im) :
@@ -528,35 +530,33 @@ factor is `F w = F 0 + (w / π) ∫_{t₀}^∞ Im A(s) / (s (s - w)) ds`: the sp
 determines it up to the constant `F 0`. -/
 theorem eq_add_integral (ht₀ : 0 < t₀) (hw : w ∈ rightCutPlane t₀) :
     F w = F 0 + (Real.pi : ℂ)⁻¹ * w * ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - w)) := by
-  rcases lt_trichotomy w.im 0 with him | him | him
+  rcases lt_or_ge w.im 0 with him | him
   · have key := congrArg conj (h.eq_add_integral_of_im_pos ht₀ (w := conj w) (by simpa using him))
     have hF0 : conj (F 0) = F 0 := by rw [h.apply_zero, conj_ofReal]
     rw [h.apply_conj hw, conj_conj] at key
     simpa [hF0, ← integral_conj] using key
-  · -- a real point below the threshold is a limit of points of the upper half-plane
-    obtain ⟨x, rfl⟩ : ∃ x : ℝ, (x : ℂ) = w := ⟨w.re, Complex.ext rfl (by simp [him])⟩
-    have := Real.nhdsWithin_upperHalfPlaneSet_neBot x
-    have hleft : ContinuousAt F x :=
+  · -- both sides are continuous outside the cut, so equality extends to the real points below `t₀`
+    have hleft : ContinuousAt F w :=
       h.differentiableOn.continuousOn.continuousAt ((isOpen_rightCutPlane t₀).mem_nhds hw)
     have hright : ContinuousAt (fun z : ℂ ↦ F 0 + (Real.pi : ℂ)⁻¹ * z *
-        ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - z))) x :=
-      continuousAt_const.add ((by fun_prop : ContinuousAt (fun z : ℂ ↦ (Real.pi : ℂ)⁻¹ * z) x).mul
+        ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - z))) w :=
+      continuousAt_const.add ((by fun_prop : ContinuousAt (fun z : ℂ ↦ (Real.pi : ℂ)⁻¹ * z) w).mul
         (h.continuousAt_integral_im_div_mul_sub hw))
-    refine tendsto_nhds_unique_of_eventuallyEq (hleft.tendsto.mono_left nhdsWithin_le_nhds)
-      (hright.tendsto.mono_left (nhdsWithin_le_nhds (s := upperHalfPlaneSet))) ?_
-    filter_upwards [self_mem_nhdsWithin] with z hz using h.eq_add_integral_of_im_pos ht₀ hz
-  · exact h.eq_add_integral_of_im_pos ht₀ him
+    exact eq_of_eqOn_upperHalfPlaneSet him (fun z hz ↦ h.eq_add_integral_of_im_pos ht₀ hz)
+      hleft.continuousWithinAt hright.continuousWithinAt
 
 /-- The spectral representation of the form factor in the spacelike region,
 `f t = f 0 + (t / π) ∫_{t₀}^∞ Im A(s) / (s (s - t)) ds` for `t ≤ 0`. -/
 theorem apply_eq_add_integral (ht₀ : 0 < t₀) {t : ℝ} (ht : t ≤ 0) :
     f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, (A s).im / (s * (s - t)) := by
   have key := h.eq_add_integral ht₀ (ofReal_mem_rightCutPlane.mpr (ht.trans_lt ht₀))
-  rw [h.apply_ofReal t ht, h.apply_zero] at key
-  apply ofReal_injective
-  rw [key]
-  push_cast [← integral_complex_ofReal]
-  rfl
+  have hint : ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - t)) =
+      ((∫ s in Ioi t₀, (A s).im / (s * (s - t)) : ℝ) : ℂ) := by
+    simpa only [ofReal_div, ofReal_mul, ofReal_sub] using
+      integral_complex_ofReal (μ := volume.restrict (Ioi t₀))
+        (f := fun s ↦ (A s).im / (s * (s - t)))
+  rw [h.apply_ofReal t ht, h.apply_zero, hint] at key
+  exact_mod_cast key
 
 /-- **Uniqueness of the spectral representation.** Two form factors with the same threshold agree in
 the spacelike region up to their values at zero, the charges, if and only if their spectral
