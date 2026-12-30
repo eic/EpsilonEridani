@@ -173,10 +173,11 @@ structure ProductionChannel where
 /-- The graded NRQCD production hypothesis with real short-distance coefficients. The sum uses
 every production basis label through total degree `d`, independent of the velocity and coupling
 error orders `n` and `k`. Each label selects a normalized production matrix element evaluated at
-the nonnegative hadron insertion for `H`. Taking the real part keeps the diagonal value and pairs
-the real part of an interference term with its coefficient. -/
+the nonnegative hadron insertion for `H`, and the sum uses its real part. For star-ordered `A`,
+`longDistanceMatrixElement_self_nonneg` shows that diagonal matrix elements are real and
+nonnegative. -/
 @[expose] def NRQCDProductionFactorisation {B Process State A : Type*} {N : ℕ}
-    [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A] [StarOrderedRing A]
+    [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A]
     (P : PowerCounting B) (basis : Set (FreeMonoid B)) (channel : FreeMonoid B → ProductionChannel)
     (σ : Process → State → ℝ × ℝ → ℝ)
     (C : Process → ℝ → ℝ × ℝ → FreeMonoid B → ℝ)
