@@ -66,6 +66,13 @@ def couplingDim (v : VertexType F) : ℚ :=
 theorem couplingDim_def (v : VertexType F) :
     T.couplingDim d v = d - (v.fields.map (T.fieldDim d)).sum - v.derivatives := (rfl)
 
+/-- The coupling dimensions depend on the field dimensions of the theory, not on its set of
+allowed vertices. -/
+@[simp]
+theorem couplingDim_with_vertices (S : Finset (VertexType F)) (v : VertexType F) :
+    ({ T with vertices := S } : TheoryDatum F).couplingDim d v = T.couplingDim d v := by
+  simp only [couplingDim_def]
+
 /-- A theory is renormalizable by power counting if every coupling dimension is nonnegative. -/
 def IsRenormalizable : Prop :=
   ∀ v ∈ T.vertices, 0 ≤ T.couplingDim d v
@@ -83,6 +90,20 @@ def IsStrictlyRenormalizable : Prop :=
 
 theorem isStrictlyRenormalizable_iff :
     T.IsStrictlyRenormalizable d ↔ ∀ v ∈ T.vertices, T.couplingDim d v = 0 := Iff.rfl
+
+/-- Allowing one more vertex keeps a theory renormalizable exactly when the coupling of the new
+vertex has nonnegative dimension. -/
+theorem isRenormalizable_insert_iff [DecidableEq F] (v : VertexType F) :
+    ({ T with vertices := insert v T.vertices } : TheoryDatum F).IsRenormalizable d ↔
+      0 ≤ T.couplingDim d v ∧ T.IsRenormalizable d := by
+  simp only [isRenormalizable_iff, couplingDim_with_vertices, Finset.forall_mem_insert]
+
+/-- Allowing one more vertex keeps a theory strictly renormalizable exactly when the coupling of
+the new vertex is dimensionless. -/
+theorem isStrictlyRenormalizable_insert_iff [DecidableEq F] (v : VertexType F) :
+    ({ T with vertices := insert v T.vertices } : TheoryDatum F).IsStrictlyRenormalizable d ↔
+      T.couplingDim d v = 0 ∧ T.IsStrictlyRenormalizable d := by
+  simp only [isStrictlyRenormalizable_iff, couplingDim_with_vertices, Finset.forall_mem_insert]
 
 variable {T d}
 
