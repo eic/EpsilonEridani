@@ -9,6 +9,7 @@ public import EpsilonEridani.Relativity.CliffordAlgebraExtensions
 public import Physlib.Relativity.Fermions.Dirac.Slash
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.VolumeForm
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import PhyslibAlpha.Mathematics.LeviCivita.Basic
 
 /-!
@@ -30,7 +31,10 @@ The spin tensor times `i` is half the commutator of two slashes in reverse order
 (`I_smul_endEquivMatrix_sigmaMatrix`). The lowered-index slash is linear, so it takes negations
 and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`).
 
-Lowered-component slashes of orthogonal vectors anticommute.
+The adjoint of a lowered-component slash is `γ⁰ /v γ⁰` (`conjTranspose_diracSlash`).
+Lowered-component slashes of orthogonal vectors anticommute. In particular the slash of a purely
+spatial vector anticommutes with `γ⁰` and is therefore anti-Hermitian
+(`conjTranspose_diracSlash_ofTimeAndSpatial_zero_left`).
 
 See Peskin and Schroeder, *An Introduction to Quantum Field Theory*, §5.1.
 -/
@@ -171,6 +175,12 @@ theorem diracBar_diracSlash (v : Vector 3) :
     simp [coord]
   rw [h, mul_assoc]
 
+/-- The slash of the unit vector along the time axis is `γ⁰`. -/
+@[simp]
+theorem diracSlash_basis_inl_zero :
+    Fermion.Dirac.Slash.slash (Lorentz.Vector.basis (Sum.inl 0)) = γ0 := by
+  simp [Fermion.Dirac.Slash.slash_eq_sum, γ0]
+
 /-- The lowered-index slash of a negated vector is the negated slash. -/
 @[simp]
 theorem diracSlash_neg (v : Vector 3) :
@@ -209,6 +219,25 @@ theorem diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
   have h' := congrArg Fermion.Dirac.endEquivMatrix
     (Fermion.Dirac.gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h)
   simpa only [Fermion.Dirac.Slash.slash, map_mul, map_neg] using h'
+
+/-- The adjoint of a lowered-index slash is its conjugate by `γ⁰`. -/
+theorem conjTranspose_diracSlash (v : Vector 3) :
+    (Fermion.Dirac.Slash.slash v)ᴴ = γ0 * Fermion.Dirac.Slash.slash v * γ0 := by
+  conv_rhs => rw [← diracBar_diracSlash v, diracBar_def]
+  simp only [← mul_assoc, γ0_mul_γ0, one_mul]
+  rw [mul_assoc, γ0_mul_γ0, mul_one]
+
+/-- The slash of a purely spatial vector is anti-Hermitian, because it anticommutes with `γ⁰`. -/
+@[simp]
+theorem conjTranspose_diracSlash_ofTimeAndSpatial_zero_left (x : EuclideanSpace ℝ (Fin 3)) :
+    (Fermion.Dirac.Slash.slash (Vector.ofTimeAndSpatial 0 x))ᴴ =
+      -Fermion.Dirac.Slash.slash (Vector.ofTimeAndSpatial 0 x) := by
+  have hanti : γ0 * Fermion.Dirac.Slash.slash (Vector.ofTimeAndSpatial 0 x) =
+      -(Fermion.Dirac.Slash.slash (Vector.ofTimeAndSpatial 0 x) * γ0) := by
+    rw [← diracSlash_basis_inl_zero, ← one_smul ℝ (Vector.basis _),
+      ← Vector.ofTimeAndSpatial_zero_right]
+    exact diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero (by simp)
+  rw [conjTranspose_diracSlash, hanti, neg_mul, mul_assoc, γ0_mul_γ0, mul_one]
 
 /-- The square of the lowered-index slash is the Minkowski square. -/
 theorem diracSlash_mul_self (v : Vector 3) :

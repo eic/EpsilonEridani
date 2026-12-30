@@ -31,6 +31,11 @@ The polarization-sum interpretation requires charge conservation and nonvanishin
 denominators for both currents, which are positive for future timelike momenta. The mixed
 contraction of two separately conserved currents enters their squared sum with a factor of two.
 
+The current itself is of order `1/ω` in the photon energy `ω`: its coupling to a polarisation vector
+is at most a constant over `ω`, for any finite family of future timelike legs
+(`abs_minkowskiProduct_eikonalCurrent_le`) and for a charged line
+(`abs_minkowskiProduct_eikonalCurrent_chargedLine_le`).
+
 The convention for the soft current is that of Yennie, Frautschi and Suura, Ann. Phys. 13
 (1961), 379–452. All integrals here are in the eikonal approximation and the coordinate frame
 in which the energy cutoff is imposed.
@@ -53,6 +58,46 @@ lemma norm_spatialPart_chargedLine_lt_timeComponent {p p' : Lorentz.Vector 3}
     (i : Fin 2) : ‖(chargedLine p p' Q i).momentum.spatialPart‖ <
       (chargedLine p p' Q i).momentum.timeComponent := by
   fin_cases i <;> simpa
+
+/-- The coupling of a photon of energy `ω` to the eikonal current of a family of legs with future
+timelike momenta is at most a constant times `1 / ω`. -/
+theorem abs_minkowskiProduct_eikonalCurrent_le (L : ι → ChargedLeg (Lorentz.Vector 3))
+    {ℓ : Lorentz.Vector 3}
+    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (ε : Lorentz.Vector 3) :
+    |⟪eikonalCurrent minkowskiProduct.toBilinForm L ℓ, ε⟫ₘ| ≤
+      (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (∑ i, |(L i).signedCharge| * ((L i).momentum.timeComponent /
+          ((L i).momentum.timeComponent - ‖(L i).momentum.spatialPart‖))) / ℓ.timeComponent := by
+  have hJ : ⟪eikonalCurrent minkowskiProduct.toBilinForm L ℓ, ε⟫ₘ =
+      ∑ i, (L i).signedCharge * (⟪(L i).momentum, ε⟫ₘ / ⟪(L i).momentum, ℓ⟫ₘ) := by
+    rw [← ContinuousLinearMap.toBilinForm_apply, apply_eikonalCurrent_left]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [ContinuousLinearMap.toBilinForm_apply]
+    ring
+  rw [hJ, Finset.mul_sum, Finset.sum_div]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul]
+  refine (mul_le_mul_of_nonneg_left
+    (abs_minkowskiProduct_div_minkowskiProduct_le (hL i) hℓ hω ε) (abs_nonneg _)).trans_eq ?_
+  rw [← div_div]
+  ring
+
+/-- The coupling of a photon of energy `ω` to the eikonal current of a charged line is at most a
+constant times `1 / ω`. -/
+theorem abs_minkowskiProduct_eikonalCurrent_chargedLine_le {p p' ℓ : Lorentz.Vector 3}
+    (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (Q : ℝ)
+    (ε : Lorentz.Vector 3) :
+    |⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ| ≤
+      |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) +
+          p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖)) / ℓ.timeComponent := by
+  refine (abs_minkowskiProduct_eikonalCurrent_le _
+    (norm_spatialPart_chargedLine_lt_timeComponent hp0 hp0' Q) hℓ hω ε).trans_eq ?_
+  simp only [Fin.sum_univ_two, chargedLine_zero, chargedLine_one, ChargedLeg.signedCharge_mk,
+    LegDirection.sign_incoming, LegDirection.sign_outgoing, neg_mul, one_mul, abs_neg]
+  ring
 
 /-- The angular contraction of two eikonal currents for a unit-energy photon with spatial
 velocity `u`. The negative sign is the polarization sum in the `(+,-,-,-)` metric for conserved
