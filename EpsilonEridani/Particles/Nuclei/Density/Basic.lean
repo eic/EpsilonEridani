@@ -309,11 +309,12 @@ lemma woodsSaxonDensity_le_mul_exp {ρ₀ : ℝ} (hρ₀ : 0 ≤ ρ₀) (R a r :
   gcongr
   exact Real.sigmoid_le_exp _
 
-/-- A Woods–Saxon profile composed with an almost everywhere measurable radius is integrable
-if the radius almost everywhere dominates a function with an integrable exponential tail at
-scale `a`. -/
+/-- For nonnegative diffuseness `a`, a Woods–Saxon profile composed with an almost everywhere
+measurable radius is integrable if the radius almost everywhere dominates a function with an
+integrable exponential majorant `exp (-(a⁻¹ * g x))`. At zero diffuseness the majorant
+is constant. -/
 lemma integrable_woodsSaxonDensity_of_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    (ρ₀ R : ℝ) {a : ℝ} (ha : 0 < a) {f g : X → ℝ} (hf : AEMeasurable f μ)
+    (ρ₀ R : ℝ) {a : ℝ} (ha : 0 ≤ a) {f g : X → ℝ} (hf : AEMeasurable f μ)
     (hgf : g ≤ᵐ[μ] f) (hg : Integrable (fun x => exp (-(a⁻¹ * g x))) μ) :
     Integrable (fun x => woodsSaxonDensity ρ₀ R a (f x)) μ := by
   simp_rw [woodsSaxonDensity_eq_mul ρ₀]
@@ -327,14 +328,14 @@ lemma integrable_woodsSaxonDensity_of_le {X : Type*} [MeasurableSpace X] {μ : M
     _ ≤ exp (R / a) * exp (-(a⁻¹ * g x)) := by
       rw [one_mul, ← exp_add, exp_le_exp]
       simp only [div_eq_mul_inv]
-      linarith [mul_le_mul_of_nonneg_right hx (inv_nonneg.mpr ha.le)]
+      linarith [mul_le_mul_of_nonneg_right hx (inv_nonneg.mpr ha)]
 
 /-- The Woods–Saxon profile is integrable over space whenever the surface diffuseness is
 positive. -/
 @[fun_prop]
 theorem integrable_woodsSaxonDensity_norm (ρ₀ R : ℝ) {a : ℝ} (ha : 0 < a) :
     Integrable fun x : Space => woodsSaxonDensity ρ₀ R a ‖x‖ :=
-  integrable_woodsSaxonDensity_of_le ρ₀ R ha continuous_norm.measurable.aemeasurable
+  integrable_woodsSaxonDensity_of_le ρ₀ R ha.le continuous_norm.measurable.aemeasurable
     (.of_forall fun _ => le_rfl)
     (TauCeti.integrable_exp_neg_mul_norm volume (inv_pos.2 ha))
 
@@ -357,9 +358,9 @@ lemma woodsSaxonUnitDensityIntegral_pos (R : ℝ) {a : ℝ} (ha : 0 < a) :
   rw [this]
   exact Measure.measure_univ_pos.2 (NeZero.ne _)
 
-/-- For nonnegative `R` the unit Woods–Saxon integral is at least half the ball volume,
-since the profile is at least half its plateau value throughout the ball. For negative `R`
-the same algebraic bound follows from positivity. -/
+/-- At positive diffuseness, the unit Woods–Saxon integral for nonnegative `R` is at least half
+the ball volume, since the profile is at least half its plateau value throughout the ball.
+For negative `R` the same algebraic bound follows from positivity. -/
 lemma le_woodsSaxonUnitDensityIntegral {R a : ℝ} (ha : 0 < a) :
     (4 / 3 * π * R ^ 3) / 2 ≤ woodsSaxonUnitDensityIntegral R a := by
   rcases le_or_gt 0 R with hR | hR
@@ -399,8 +400,8 @@ lemma woodsSaxonCentralDensity_pos {m : ℝ} (hm : 0 < m) (R : ℝ) {a : ℝ} (h
     0 < woodsSaxonCentralDensity m R a :=
   div_pos hm (woodsSaxonUnitDensityIntegral_pos R ha)
 
-/-- At fixed nonnegative mass, the Woods–Saxon central density is at most twice the density
-of the uniform ball of the same radius and mass. -/
+/-- For positive radius and diffuseness and nonnegative mass, the Woods–Saxon central density
+is at most twice the density of the uniform ball of the same radius and mass. -/
 lemma woodsSaxonCentralDensity_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
     (hR : 0 < R) (ha : 0 < a) :
     woodsSaxonCentralDensity m R a ≤ 2 * m / (4 / 3 * π * R ^ 3) := calc
@@ -409,16 +410,8 @@ lemma woodsSaxonCentralDensity_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
       (le_woodsSaxonUnitDensityIntegral ha)
   _ = _ := by ring
 
-/-- The absolute error between the unit Woods–Saxon profile and the closed-ball indicator
-is the sigmoid approximation error evaluated at the norm. -/
-lemma abs_woodsSaxonDensity_sub_indicator_closedBall {X : Type*} [SeminormedAddGroup X]
-    (R a : ℝ) (x : X) :
-    |woodsSaxonDensity 1 R a ‖x‖ - (Metric.closedBall 0 R).indicator (fun _ => 1) x| =
-      |sigmoid ((R - ‖x‖) / a) - (Iic R).indicator (fun _ => 1) ‖x‖| := by
-  rw [woodsSaxonDensity_def, one_mul, indicator_closedBall_zero_const]
-
-/-- The spatial L¹ error between the unit Woods–Saxon profile and the indicator of the
-closed ball of radius `R` is bounded by `16 * π * a * (R + 4 * a) ^ 2`. -/
+/-- For nonnegative radius `R` and positive diffuseness `a`, the spatial L¹ error between the
+unit Woods–Saxon profile and the closed-ball indicator is at most `16 * π * a * (R + 4 * a) ^ 2`. -/
 lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
     (hR : 0 ≤ R) (ha : 0 < a) :
     ∫ x : Space, |woodsSaxonDensity 1 R a ‖x‖ -
@@ -427,7 +420,8 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
   let e : ℝ → ℝ := fun r => |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r|
   calc
     _ = ∫ x : Space, e ‖x‖ :=
-      integral_congr_ae (.of_forall (abs_woodsSaxonDensity_sub_indicator_closedBall R a))
+      integral_congr_ae (.of_forall fun x => by
+        simp only [e, woodsSaxonDensity_def, one_mul, indicator_closedBall_zero_const])
     _ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * e r := by
       rw [integral_fun_norm_addHaar volume e, Space.finrank_eq_dim,
         Space.volume_metricBall_three_real]
@@ -435,10 +429,11 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
       ring
     _ ≤ _ := by
       have hπ : 0 ≤ 4 * π := by positivity
-      nlinarith [mul_le_mul_of_nonneg_left (integral_sq_mul_abs_sigmoid_sub_indicator_le hR ha) hπ]
+      have h := mul_le_mul_of_nonneg_left (setIntegral_sq_mul_abs_sigmoid_sub_indicator_le hR ha) hπ
+      nlinarith
 
-/-- The unit Woods–Saxon normalization integral differs from the volume of the ball of radius
-`R` by at most the spatial L¹ error bound. -/
+/-- For nonnegative radius and positive diffuseness, the unit Woods–Saxon normalization integral
+differs from the ball volume by at most the spatial L¹ error bound. -/
 lemma abs_woodsSaxonUnitDensityIntegral_sub_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
     |woodsSaxonUnitDensityIntegral R a - 4 / 3 * π * R ^ 3| ≤
       16 * π * a * (R + 4 * a) ^ 2 := by
@@ -454,8 +449,8 @@ lemma abs_woodsSaxonUnitDensityIntegral_sub_le {R a : ℝ} (hR : 0 ≤ R) (ha : 
   exact abs_integral_le_integral_abs.trans
     (integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le hR ha)
 
-/-- The Woods–Saxon central density approaches the density of the uniform ball at fixed mass,
-with the displayed bound in the diffuseness. -/
+/-- At fixed mass and positive radius, the Woods–Saxon central density approaches the density of
+the uniform ball as the diffuseness decreases to zero. The bound holds for positive diffuseness. -/
 lemma abs_woodsSaxonCentralDensity_sub_le (m : ℝ) {R a : ℝ}
     (hR : 0 < R) (ha : 0 < a) :
     |woodsSaxonCentralDensity m R a - m / (4 / 3 * π * R ^ 3)| ≤
@@ -475,7 +470,8 @@ lemma abs_woodsSaxonCentralDensity_sub_le (m : ℝ) {R a : ℝ}
       have h : m / U - m / V = -(m / U * (U - V) / V) := by
         field_simp
         ring
-      rw [h, abs_neg, abs_div, abs_mul, abs_div, abs_of_pos hU, abs_of_pos hV]
+      rw [h]
+      simp only [abs_neg, abs_div, abs_mul, abs_of_pos hU, abs_of_pos hV]
     _ ≤ _ := by gcongr
 
 /-- For `0 < a`, the Woods–Saxon profile integrates to `m` exactly when its parameter `ρ₀` is

@@ -103,7 +103,7 @@ Thus the line integral defining Woods–Saxon thickness is finite at every impac
 lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (ρ₀ R : ℝ) {a : ℝ}
     (ha : 0 < a) (b : Space d) :
     Integrable fun z : ℝ => woodsSaxonDensity ρ₀ R a ‖(Space.slice i).symm (z, b)‖ :=
-  integrable_woodsSaxonDensity_of_le ρ₀ R ha (by fun_prop)
+  integrable_woodsSaxonDensity_of_le ρ₀ R ha.le (by fun_prop)
     (.of_forall fun z => Space.abs_right_le_norm_slice_symm i z b)
     (TauCeti.integrable_exp_neg_mul_abs (inv_pos.mpr ha))
 

@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Nuclei.Density.Thickness
+import EpsilonEridani.Mathematics.Analysis.Normed.Group.Indicator
 import EpsilonEridani.Mathematics.SpecialFunctions.Sigmoid.Integral
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
@@ -55,15 +56,15 @@ private lemma abs_integral_woodsSaxonDensity_slice_sub_le {R a : ℝ}
     _ ≤ _ := by
       have hnorm (z : ℝ) : ‖(Space.slice 2).symm (z, b)‖ = √(z ^ 2 + ‖b‖ ^ 2) := by
         simp only [Space.norm_slice_symm_eq, Real.norm_eq_abs, sq_abs]
-      simp_rw [f, g, abs_woodsSaxonDensity_sub_indicator_closedBall, hnorm]
+      simp_rw [f, g, woodsSaxonDensity_def, one_mul, indicator_closedBall_zero_const, hnorm]
       exact integral_abs_sigmoid_sub_indicator_sqrt_sq_add_sq_le hR ha
 
 namespace Nucleus.DensityProfile
 
-/-- At fixed mass number and positive half-density radius, the Woods–Saxon thickness differs
-from the hard-sphere thickness by at most the displayed bound. The first two terms inside the
-parentheses bound the error from smoothing the edge. The last bounds the error from normalizing
-the density. The estimate holds at every impact parameter. -/
+/-- At fixed mass number, positive half-density radius, and positive diffuseness, the Woods–Saxon
+thickness differs from the hard-sphere thickness by at most the displayed bound. The first two terms
+inside the parentheses bound the error from smoothing the edge. The last bounds the error from
+normalizing the density. The estimate holds at every impact parameter. -/
 theorem abs_woodsSaxon_thickness_sub_hardSphere_thickness_le (nuc : Nucleus) {R a : ℝ}
     (hR : 0 < R) (ha : 0 < a) (b : Space 2) :
     |(woodsSaxon nuc R a ha).thickness b - (hardSphere nuc R hR).thickness b| ≤
@@ -104,7 +105,7 @@ theorem abs_woodsSaxon_thickness_sub_hardSphere_thickness_le (nuc : Nucleus) {R 
         m / U * ((∫ z, f z) - ∫ z, g z) + (m / U - m / V) * (∫ z, g z) := by ring
   rw [hwoods, hhard, hsplit, hg_int]
   refine (abs_add_le ..).trans ?_
-  rw [abs_mul, abs_mul, abs_of_nonneg (div_nonneg hm.le hU.le), abs_of_nonneg hc]
+  simp only [abs_mul, abs_of_nonneg (div_nonneg hm.le hU.le), abs_of_nonneg hc]
   calc
     _ ≤ (2 * m / V) * (2 * √(π * (4 * R * a)) + 8 * a) +
         ((2 * m / V) * (16 * π * a * (R + 4 * a) ^ 2) / V) * (2 * R) := by

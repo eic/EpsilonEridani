@@ -6,7 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.Complex.Exponential
-public import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
+import EpsilonEridani.Mathematics.Analysis.Real.Sqrt
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Positivity

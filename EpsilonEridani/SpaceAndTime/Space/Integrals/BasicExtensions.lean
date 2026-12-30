@@ -23,7 +23,8 @@ half-chord `√(R² - ‖b‖²)` of the ball of radius `R` over the plane.
 
 * `Space.integrable_indicator_closedBall_slice_symm`: a constant restricted to a chord is
   integrable for measures finite on compact sets.
-* `Space.integral_indicator_closedBall_slice_symm`: integrates a constant along the chord.
+* `Space.integral_indicator_closedBall_slice_symm`: integrates a constant along the chord
+  with respect to Lebesgue measure.
 * `Space.volume_real_closedBall_three`: `volume.real (closedBall x R) = 4 / 3 * π * R ^ 3`.
 * `Space.volume_real_closedBall_two`: `volume.real (closedBall x R) = π * R ^ 2` in `Space 2`.
 * `Space.integral_sqrt_sq_sub_norm_sq_pow`: in polar coordinates on `Space 2`,
@@ -50,8 +51,9 @@ lemma integrable_indicator_closedBall_slice_symm {E : Type*} [NormedAddCommGroup
       measurableSet_Icc
   · simp [slice_symm_notMem_closedBall i hb]
 
-/-- The integral of a constant on the part of a coordinate line inside a closed ball is the
-constant scaled by the chord length. For a line that misses the ball, the integral is zero. -/
+/-- The Lebesgue integral of a constant on the part of a coordinate line inside a closed ball
+is the constant scaled by the chord length. For a line that misses the ball, the integral
+is zero. -/
 @[simp]
 lemma integral_indicator_closedBall_slice_symm {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {d : ℕ} (i : Fin d.succ) {R : ℝ}
