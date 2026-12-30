@@ -32,6 +32,20 @@ local notation "η" => minkowskiMatrix (d := 3)
 
 variable {ι κ : Type*}
 
+private theorem lorentzToComplex_apply (s : LorentzGroup 3) :
+    LorentzGroup.toComplex s = s.val.map ofRealHom := rfl
+
+private theorem toRestrictedLorentzGroup_val (s : SL(2, ℂ)) :
+    (Lorentz.SL2C.toRestrictedLorentzGroup s).val = Lorentz.SL2C.toLorentzGroup s := by
+  rfl
+
+-- Use a function-valued equation when the action is an argument of a mixing map.
+private theorem compLeft_mulLeftRight_apply {K : Type*} [Field K] {α : Type*}
+    (A B : Mat K) (W : α → Mat K) :
+    (LinearMap.mulLeftRight K (A, B)).compLeft α W = fun i => A * W i * B := by
+  funext i
+  simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearMap.mulLeftRight_apply]
+
 private theorem complexifyMatrixFamilyMap_lorentzEquivariant
     {Z : (ι → Mat ℝ) →ₗ[ℝ] (κ → Mat ℝ)} (s : LorentzGroup 3)
     (hZ : ∀ X j, Z (fun i => s.val * X i * s.valᵀ) j = s.val * Z X j * s.valᵀ)
@@ -40,35 +54,22 @@ private theorem complexifyMatrixFamilyMap_lorentzEquivariant
         (fun i => LorentzGroup.toComplex s * Y i * (LorentzGroup.toComplex s)ᵀ) j =
       LorentzGroup.toComplex s * complexifyMatrixFamilyMap Z Y j *
         (LorentzGroup.toComplex s)ᵀ := by
-  let A := LorentzGroup.toComplex s
-  let act := LinearMap.mulLeftRight ℂ (A, Aᵀ)
-  let e : TauCeti.Complexification (ι → Mat ℝ) ≃ₗ[ℂ] (ι → Mat ℂ) :=
-    complexificationMatrixFamilyEquiv
-  let Zℂ := complexifyMatrixFamilyMap Z
-  have hact (W : ι → Mat ℂ) : act.compLeft ι W = fun i => A * W i * Aᵀ := by
-    funext i
-    rw [LinearMap.compLeft_apply, Function.comp_apply]
-    simp only [act, LinearMap.mulLeftRight_apply]
-  have hA : A = s.val.map ofRealHom := rfl
-  have hmap (U : Mat ℝ) :
-      (s.val * U * s.valᵀ).map ofRealHom = A * U.map ofRealHom * Aᵀ := by
-    rw [hA, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map]
-  have h : (Zℂ.comp (act.compLeft ι)).comp e.toLinearMap =
-      ((act.compLeft κ).comp Zℂ).comp e.toLinearMap := by
-    apply TauCeti.Complexification.ext_ofReal
+  let act := LinearMap.mulLeftRight ℝ (s.val, s.valᵀ)
+  have h : Z.comp (act.compLeft ι) = (act.compLeft κ).comp Z := by
+    apply LinearMap.ext
     intro X
     funext k
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e,
-      complexificationMatrixFamilyEquiv_ofReal, hact, LinearMap.compLeft_apply, Function.comp_apply,
-      act, LinearMap.mulLeftRight_apply, ← hmap, Zℂ, complexifyMatrixFamilyMap_ofReal, hZ]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-    hact, LinearMap.compLeft_apply, Function.comp_apply, act, LinearMap.mulLeftRight_apply,
-    A, Zℂ] using congrFun (LinearMap.congr_fun h (e.symm Y)) j
+    simpa only [LinearMap.comp_apply, act, compLeft_mulLeftRight_apply] using hZ X k
+  have hc := congrArg complexifyMatrixFamilyMap h
+  simp only [complexifyMatrixFamilyMap_comp, act, complexifyMatrixFamilyMap_mulLeftRight,
+    Matrix.transpose_map, ← lorentzToComplex_apply] at hc
+  simpa only [LinearMap.comp_apply, compLeft_mulLeftRight_apply] using
+    congrFun (LinearMap.congr_fun hc Y) j
 
 /-- A real-linear mixing of families of four-dimensional tensor matrices equivariant under the
 restricted Lorentz group commutes with pointwise trace projection for arbitrary input and output
 label types. -/
-theorem tracePart_map_real_family_eq_of_lorentzEquivariant
+theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     {Z : (ι → Mat ℝ) →ₗ[ℝ] (κ → Mat ℝ)}
     (hZ : ∀ (s : LorentzGroup.restricted 3) X j,
       Z (fun i => s.val.val * X i * s.val.valᵀ) j = s.val.val * Z X j * s.val.valᵀ)
@@ -76,20 +77,22 @@ theorem tracePart_map_real_family_eq_of_lorentzEquivariant
     tracePart η (Z X j) = Z (fun i => tracePart η (X i)) j := by
   apply Matrix.map_injective (f := ofRealHom) ofReal_injective
   simpa only [complexifyMatrixFamilyMap_ofReal, tracePart_map] using
-    tracePart_map_family_eq_of_lorentzEquivariant (Z := complexifyMatrixFamilyMap Z)
+    tracePart_family_linearMap_comm_apply_of_lorentzEquivariant (Z := complexifyMatrixFamilyMap Z)
       (fun s => complexifyMatrixFamilyMap_lorentzEquivariant (Lorentz.SL2C.toLorentzGroup s)
-        (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s)))
+        (by simpa only [toRestrictedLorentzGroup_val] using
+          hZ (Lorentz.SL2C.toRestrictedLorentzGroup s)))
       (fun i => (X i).map ofRealHom) j
 
 /-- A real-linear mixing of families of four-dimensional tensor matrices equivariant under the
 restricted Lorentz group commutes with pointwise traceless projection. -/
-theorem tracelessPart_map_real_family_eq_of_lorentzEquivariant
+theorem tracelessPart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     {Z : (ι → Mat ℝ) →ₗ[ℝ] (κ → Mat ℝ)}
     (hZ : ∀ (s : LorentzGroup.restricted 3) X j,
       Z (fun i => s.val.val * X i * s.val.valᵀ) j = s.val.val * Z X j * s.val.valᵀ)
     (X : ι → Mat ℝ) (j : κ) :
     tracelessPart η (Z X j) = Z (fun i => tracelessPart η (X i)) j := by
-  simp only [tracelessPart_apply, tracePart_map_real_family_eq_of_lorentzEquivariant hZ]
+  simp only [tracelessPart_apply,
+    tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant hZ]
   simpa only [Pi.sub_def] using congrFun (Z.map_sub X (fun i => tracePart η (X i))).symm j
 
 end EpsilonEridani

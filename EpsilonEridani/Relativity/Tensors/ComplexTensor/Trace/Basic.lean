@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
-public import Physlib.Relativity.LorentzGroup.Basic
-import PhyslibAlpha.Relativity.Tensors.ComplexTensor.Metrics.Pre
+public import Mathlib.Basic.Complex.Basic
+public import Physlib.Relativity.MinkowskiMatrix
 
 /-!
 # Trace projections for the complexified Minkowski metric
@@ -19,7 +19,7 @@ public section
 
 noncomputable section
 
-open Complex Matrix MatrixGroups
+open Complex Matrix
 
 namespace EpsilonEridani
 
@@ -28,7 +28,11 @@ namespace EpsilonEridani
 theorem tracePart_minkowskiMatrix_map {d : ℕ} :
     tracePart ((minkowskiMatrix (d := d)).map ofRealHom) (minkowskiMatrix.map ofRealHom) =
       minkowskiMatrix.map ofRealHom :=
-  tracePart_self (Matrix.det_ne_zero_of_left_inverse LorentzGroup.minkowskiMatrix_map_mul_self)
+  tracePart_self
+    (by
+      change (ofRealHom.mapMatrix (minkowskiMatrix (d := d))).det ≠ 0
+      rw [← RingHom.map_det, minkowskiMatrix.det_eq_neg_one_pow_d, map_pow, map_neg, map_one]
+      exact pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     (by
       simp only [Fintype.card_sum, Fintype.card_fin, Nat.one_add, Nat.cast_ne_zero]
       exact Nat.succ_ne_zero d)

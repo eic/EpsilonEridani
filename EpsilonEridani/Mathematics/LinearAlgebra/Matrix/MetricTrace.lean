@@ -70,8 +70,7 @@ by `T ↦ Λᵀ * T * Λ` and preserves `g` when `Λᵀ * g * Λ = g`.
   tensors under transformations preserving the metric.
 * `EpsilonEridani.tracePart_transpose_mul_mul`: the trace part is invariant under these
   transformations.
-* `EpsilonEridani.tracePart_mul_mul_transpose`,
-  `EpsilonEridani.tracePart_equivariant_mul_mul_transpose`, and
+* `EpsilonEridani.tracePart_mul_mul_transpose` and
   `EpsilonEridani.tracelessPart_equivariant_mul_mul_transpose`: the corresponding laws for
   the action on two upper indices.
 * `Matrix.adjugate_tracePart_one_fin_two`, `Matrix.adjugate_tracelessPart_one_fin_two`: for
@@ -317,6 +316,7 @@ theorem isSymm_tracelessPart (hg : g.IsSymm) {T : Matrix n n K} (hT : T.IsSymm) 
   exact hT.sub (isSymm_tracePart hg T)
 
 /-- The trace part of a tensor is unchanged by a transformation preserving the metric. -/
+@[simp]
 theorem _root_.EpsilonEridani.tracePart_transpose_mul_mul {Λ : Matrix n n K}
     (hΛ : Λᵀ * g * Λ = g) (T : Matrix n n K) :
     tracePart g (Λᵀ * T * Λ) = tracePart g T := by
@@ -336,24 +336,20 @@ theorem tracelessPart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g)
     Matrix.sub_mul]
 
 /-- The trace part is invariant under a metric-preserving action on two upper indices. -/
+@[simp]
 theorem _root_.EpsilonEridani.tracePart_mul_mul_transpose {Λ : Matrix n n K}
     (hΛ : Λ * g * Λᵀ = g) (T : Matrix n n K) :
     tracePart g (Λ * T * Λᵀ) = tracePart g T := by
   simpa only [transpose_transpose] using
     tracePart_transpose_mul_mul (Λ := Λᵀ) (by rwa [transpose_transpose]) T
 
-/-- The trace projection commutes with a metric-preserving action on two upper indices. -/
-theorem _root_.EpsilonEridani.tracePart_equivariant_mul_mul_transpose {Λ : Matrix n n K}
-    (hΛ : Λ * g * Λᵀ = g) (T : Matrix n n K) :
-    tracePart g (Λ * T * Λᵀ) = Λ * tracePart g T * Λᵀ := by
-  rw [tracePart_mul_mul_transpose hΛ, tracePart_apply, Matrix.mul_smul, Matrix.smul_mul, hΛ]
-
 /-- The traceless projection commutes with a metric-preserving action on two upper indices. -/
+@[simp]
 theorem _root_.EpsilonEridani.tracelessPart_equivariant_mul_mul_transpose {Λ : Matrix n n K}
     (hΛ : Λ * g * Λᵀ = g) (T : Matrix n n K) :
     tracelessPart g (Λ * T * Λᵀ) = Λ * tracelessPart g T * Λᵀ := by
-  rw [tracelessPart_apply, tracelessPart_apply, tracePart_equivariant_mul_mul_transpose hΛ,
-    Matrix.mul_sub, Matrix.sub_mul]
+  simpa only [transpose_transpose] using
+    tracelessPart_equivariant (Λ := Λᵀ) (by rwa [transpose_transpose]) T
 
 /-! ### The adjugate of the two parts in dimension two -/
 
