@@ -563,7 +563,7 @@ theorem sum_smul_edgeDifferential_eq_zero {M : Type*} [AddCommGroup M] [Module R
 private theorem edgeDifferential_dotProduct_eq_zero (f : V(G) → R) {z : E(G) → R}
     (hz : z ∈ cycleSpace R o) : edgeDifferential o.tail o.head f ⬝ᵥ z = 0 := by
   rw [dotProduct_comm]
-  exact sum_smul_edgeDifferential_eq_zero R o f hz
+  simpa only [dotProduct, smul_eq_mul] using sum_smul_edgeDifferential_eq_zero R o f hz
 
 /-- A cycle supported on an edge set vanishes at every bridge of the restricted graph. -/
 theorem apply_eq_zero_of_mem_cycleSpace_of_isBridge_restrict
