@@ -48,25 +48,30 @@ is assumed, in separate fields:
   `4κ` (`HasInverseTail`), and a term `4κ / ω` in the amplitude is a fixed pole at angular momentum
   `J = 0`.
 
-The third hypothesis is the absence of a term `δ(x)` in `g₂`, in the following sense. A mass at
-`x = 0` does not contribute to the dispersion integral of `S₂`, because of the weight `x²`, and the
-function `g₂` on `0 < x < 1` does not determine it. It is therefore represented separately, by the
-signed measure `spinFlipMeasure`, which is `g₂(x, Q²) dx + κ δ(x)` on `[0, 1]`. The coefficient `κ`
-is fixed by the requirement that `ω S₂` satisfies an unsubtracted dispersion relation with this
-measure (`HasEndpointMass`):
+Given the other two, the third hypothesis is the absence of a term `δ(x)` in the signed measure of
+a dispersion relation for `ω S₂`, in the following sense. A mass at `x = 0` does not contribute to
+the dispersion integral of `S₂`, because of the weight `x²`, and the function `g₂` on `0 < x < 1`
+does not determine it. It is therefore represented separately, by the signed measure
+`spinFlipMeasure`, which is `g₂(x, Q²) dx + κ δ(x)` on `[0, 1]`. For an integrable `g₂`, the
+requirement that `ω S₂` satisfies an unsubtracted dispersion relation with this measure
+(`HasEndpointMass`) selects the coefficient `κ`:
 
   `ω S₂(ω) = 4 ∫ (g₂(x, Q²) dx + κ δ(x)) / (1 - x² ω²)`.
 
 If `∫₀¹ dx g₂` converges absolutely, this holds if and only if `ω S₂(ω) → 4κ` along the imaginary
 axis (`IsSpinFlipAmplitude.hasEndpointMass_iff`), and both hold if and only if the total mass
-`∫₀¹ dx g₂ + κ` vanishes (`IsSpinFlipAmplitude.hasInverseTail_iff`). With a mass at `x = 0` the
-integral over `x > 0` is thus `-κ` instead of zero. The last two hypotheses do not follow from the
-first, and the third does not follow from the other two:
+`∫₀¹ dx g₂ + κ` vanishes (`IsSpinFlipAmplitude.hasInverseTail_iff`). The integral over `x > 0` is
+thus `-κ`. The mass `κ` belongs to the measure selected by this relation for `ω S₂`. The theorems do
+not show that the physical `g₂` contains a term `κ δ(x)`: for that, the physical `g₂` would have to
+be given independently as a measure, and the relation assumed for it.
+
+The last two hypotheses do not follow from the first, and the third does not follow from the other
+two:
 
 * `exists_isSpinFlipAmplitude_not_integrableOn`: an amplitude satisfies the dispersion relation with
   a `g₂` that is not integrable at `x = 0`;
 * `exists_isSpinFlipAmplitude_hasInverseTail`: another has an integrable `g₂` with the first moment
-  `1/2`, and the mass `-1/2` at `x = 0`;
+  `1/2`, and the measure selected by the relation for `ω S₂` has the mass `-1/2` at `x = 0`;
 * `exists_burkhardtCottinghamAssumptions`: all three hypotheses hold for a third one.
 
 As for `Inclusive.IsComptonAmplitude`, a finite limit is required at the branch point `ω = 1`. This
@@ -119,8 +124,8 @@ structure IsSpinFlipAmplitude (g : ℝ → ℝ → ℝ) (Q2 : ℝ) (S : ℂ → 
 /-- The amplitude `S` has the tail `4κ / ω` along the imaginary axis: `ω S(ω) → 4κ` for `ω = it`
 with `t → +∞`. The amplitude is superconvergent in this direction if `κ = 0`. In Regge theory a term
 `4κ / ω` with real `κ ≠ 0` corresponds to a fixed pole at `J = 0`. This is a statement about the
-amplitude alone; `IsSpinFlipAmplitude.hasEndpointMass_iff` relates it to a mass of the structure
-function at `x = 0`. -/
+amplitude alone; `IsSpinFlipAmplitude.hasEndpointMass_iff` relates it to the mass at `x = 0` of the
+signed measure in the unsubtracted dispersion relation of `ω S(ω)`. -/
 def HasInverseTail (S : ℂ → ℂ) (κ : ℝ) : Prop :=
   Tendsto (fun t : ℝ ↦ (t * I) * S (t * I)) atTop (𝓝 (4 * κ))
 
@@ -147,11 +152,12 @@ theorem HasInverseTail.const_smul (h : HasInverseTail S κ) (c : ℝ) :
     HasInverseTail ((c : ℂ) • S) (c * κ) := by
   simpa [hasInverseTail_iff_tendsto, mul_left_comm] using Tendsto.const_mul (c : ℂ) h
 
-/-! ### The structure function with a mass at `x = 0` -/
+/-! ### The signed measure with a mass at `x = 0` -/
 
 /-- The signed measure `g(x, Q²) dx + κ δ(x)` on `[0, 1]`: the structure function `g`, which is
 `g₂`, together with a mass `κ` at the endpoint `x = 0`. The function `g` does not determine `κ`. If
-`g` is not integrable on `[0, 1]`, the first term is zero by convention. -/
+`g` is not integrable on `[0, 1]`, the first term is zero by convention; `HasEndpointMass` therefore
+requires integrability. -/
 def spinFlipMeasure (g : ℝ → ℝ → ℝ) (Q2 κ : ℝ) : SignedMeasure ℝ :=
   (volume.restrict (Icc 0 1)).withDensityᵥ (fun x ↦ g x Q2) + VectorMeasure.dirac 0 κ
 
@@ -187,15 +193,17 @@ theorem integral_spinFlipMeasure (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)
     intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
   simp
 
-/-- The structure function `g` of the amplitude `S` has the mass `κ` at `x = 0`: outside the cuts,
-`ω S(ω)` satisfies the unsubtracted dispersion relation
-`ω S(ω) = 4 ∫ (g(x, Q²) dx + κ δ(x)) / (1 - x² ω²)`. -/
-def HasEndpointMass (g : ℝ → ℝ → ℝ) (Q2 : ℝ) (S : ℂ → ℂ) (κ : ℝ) : Prop :=
-  ∀ ω ∈ cutPlane (-1) 1,
+/-- The unsubtracted dispersion relation for `ω S(ω)` holds with the signed measure
+`g(x, Q²) dx + κ δ(x)`, where `g` is integrable on `[0, 1]`: outside the cuts,
+`ω S(ω) = 4 ∫ (g(x, Q²) dx + κ δ(x)) / (1 - x² ω²)`. The mass `κ` at `x = 0` is that of the measure
+in this relation. It is a mass of the physical structure function only if the latter is
+independently known to be this measure. -/
+structure HasEndpointMass (g : ℝ → ℝ → ℝ) (Q2 : ℝ) (S : ℂ → ℂ) (κ : ℝ) : Prop where
+  /-- The density is integrable. Otherwise `spinFlipMeasure` would discard it. -/
+  integrableOn : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)
+  /-- The unsubtracted dispersion relation for `ω S(ω)`, outside the cuts. -/
+  mul_eq : ∀ ω ∈ cutPlane (-1) 1,
     ω * S ω = 4 * ∫ᵛ x, (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹ ∂<•(spinFlipMeasure g Q2 κ)
-
-theorem hasEndpointMass_iff_forall : HasEndpointMass g Q2 S κ ↔ ∀ ω ∈ cutPlane (-1) 1,
-    ω * S ω = 4 * ∫ᵛ x, (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹ ∂<•(spinFlipMeasure g Q2 κ) := Iff.rfl
 
 /-- The denominator of the dispersion integral does not vanish outside the cuts. -/
 private theorem one_sub_sq_mul_sq_ne_zero {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
@@ -217,7 +225,7 @@ private theorem one_sub_sq_mul_sq_ne_zero {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
 theorem hasEndpointMass_iff_forall_eq_add (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
     HasEndpointMass g Q2 S κ ↔ ∀ ω ∈ cutPlane (-1) 1,
       ω * S ω = 4 * (κ + ∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) := by
-  refine forall₂_congr fun ω hω ↦ ?_
+  refine Iff.trans ⟨HasEndpointMass.mul_eq, HasEndpointMass.mk hg⟩ (forall₂_congr fun ω hω ↦ ?_)
   have hcont : ContinuousOn (fun x : ℝ ↦ (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹) (Icc 0 1) :=
     ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ one_sub_sq_mul_sq_ne_zero hx hω
   rw [integral_spinFlipMeasure hg hcont]
@@ -389,7 +397,8 @@ theorem hasEndpointMass_iff (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
 omit h in
 /-- **The two routes to the sum rule agree.** If the structure function of a spin-flip amplitude is
 the Wandzura-Wilczek `g₂` of an integrable `g₁`, then `ω S₂(ω) → 0` for `ω = it`, `t → +∞`. By
-`hasEndpointMass_iff` this `g₂` has no mass at `x = 0`. -/
+`hasEndpointMass_iff` the unsubtracted dispersion relation for `ω S₂` then holds with
+`g₂(x, Q²) dx` alone, without a mass at `x = 0`. -/
 theorem hasInverseTail_zero_of_wandzuraWilczek (h : IsSpinFlipAmplitude (g2WW G) Q2 S A)
     (hWW : WandzuraWilczekAssumptions G Q2) : HasInverseTail S 0 :=
   (h.hasInverseTail_iff hWW.g2WW_integrableOn).mpr (by simp [firstMoment_g2WW_eq_zero G Q2 hWW])
@@ -408,11 +417,12 @@ structure BurkhardtCottinghamAssumptions (G : StructureFunctions) (Q2 : ℝ) (S 
   /-- The integral `∫₀¹ dx g₂(x, Q²)` converges absolutely, in particular at `x = 0`. -/
   integrableOn_g2 : IntegrableOn (fun x ↦ G.g2 x Q2) (Icc 0 1)
   /-- The amplitude is superconvergent: `ω S₂(ω) → 0` for `ω = it`, `t → +∞`. Given the other two
-  hypotheses, this is the absence of a `δ(x)` contribution to `g₂`, see `hasEndpointMass_zero`. -/
+  hypotheses, this is the absence of a `δ(x)` term in the signed measure of the unsubtracted
+  dispersion relation for `ω S₂`, see `hasEndpointMass_zero`. -/
   hasInverseTail_zero : HasInverseTail S 0
 
-/-- Under the hypotheses of the sum rule `g₂` has no mass at `x = 0`: the unsubtracted dispersion
-relation of `ω S₂` holds with `g₂(x, Q²) dx` alone. -/
+/-- Under the hypotheses of the sum rule, the unsubtracted dispersion relation for `ω S₂` holds with
+`g₂(x, Q²) dx` alone, without a mass at `x = 0`. -/
 theorem BurkhardtCottinghamAssumptions.hasEndpointMass_zero
     (h : BurkhardtCottinghamAssumptions G Q2 S A) : HasEndpointMass G.g2 Q2 S 0 :=
   (h.isSpinFlipAmplitude.hasEndpointMass_iff h.integrableOn_g2).mpr h.hasInverseTail_zero
@@ -485,10 +495,10 @@ theorem exists_isSpinFlipAmplitude_not_integrableOn (Q2 : ℝ) :
   obtain ⟨b, hb⟩ := mem_atTop_sets.mp hs
   exact top_unique (Real.volume_Ici (a := b) ▸ measure_mono hb)
 
-/-- **A mass at `x = 0` violates the sum rule.** With `h = cutPlaneDiscMap 1`, the function `h + h³`
-is a spin-flip amplitude with `g₂ = (2/π) √(1 - x²)`, whose first moment is `1/2`. It behaves as
-`-2/ω` for `ω = it`, `t → +∞`, and `ω S₂` satisfies the unsubtracted dispersion relation of
-`g₂(x) dx - δ(x) / 2`. -/
+/-- **The first two hypotheses do not imply superconvergence.** With `h = cutPlaneDiscMap 1`, the
+function `h + h³` is a spin-flip amplitude with `g₂ = (2/π) √(1 - x²)`, whose first moment is `1/2`.
+It behaves as `-2/ω` for `ω = it`, `t → +∞`, and the signed measure selected by the unsubtracted
+dispersion relation for `ω S₂` is `g₂(x) dx - δ(x) / 2`. -/
 theorem exists_isSpinFlipAmplitude_hasInverseTail (Q2 : ℝ) :
     (∃ A, IsSpinFlipAmplitude (fun x _ ↦ 2 / Real.pi * √(1 - x ^ 2)) Q2
         (fun ω ↦ cutPlaneDiscMap 1 ω + cutPlaneDiscMap 1 ω ^ 3) A) ∧
