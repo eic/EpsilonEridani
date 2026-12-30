@@ -21,6 +21,7 @@ public section
 namespace EpsilonEridani.Set
 
 /-- Applying the subset embedding gives the subtype inclusion. -/
+@[simp]
 theorem embeddingOfSubset_apply {α : Type*} {s t : Set α} (h : s ⊆ t) (x : s) :
     Set.embeddingOfSubset s t h x = Set.inclusion h x := (rfl)
 
@@ -33,8 +34,9 @@ open _root_.Finset
 variable {α : Type*} {s t : Set α}
 
 /-- The subset embedding enumerates precisely the elements of the smaller set. -/
+@[simp]
 theorem map_univ_embeddingOfSubset [Fintype s] [Fintype t]
-    [DecidablePred (· ∈ s)] (h : s ⊆ t) :
+    [DecidablePred (fun x : t => (x : α) ∈ s)] (h : s ⊆ t) :
     univ.map (Set.embeddingOfSubset s t h) = univ.filter (fun x : t => (x : α) ∈ s) := by
   classical
   rw [Finset.map_eq_image, ← Finset.univ_filter_mem_range]
@@ -43,10 +45,11 @@ theorem map_univ_embeddingOfSubset [Fintype s] [Fintype t]
   simp only [hcoe, Set.range_inclusion, Set.mem_ofPred_eq]
 
 /-- Mapping a filtered subset enumeration includes the subset condition in the ambient filter. -/
+@[simp]
 theorem map_filter_univ_embeddingOfSubset [Fintype s] [Fintype t]
-    [DecidablePred (· ∈ s)] (h : s ⊆ t)
-    (p : α → Prop) [DecidablePred p] :
-    (univ.filter fun x : s => p x).map (Set.embeddingOfSubset s t h) =
+    [DecidablePred (fun x : t => (x : α) ∈ s)] (h : s ⊆ t)
+    (p : t → Prop) [DecidablePred p] :
+    (univ.filter fun x : s => p (Set.inclusion h x)).map (Set.embeddingOfSubset s t h) =
       univ.filter (fun x : t => (x : α) ∈ s ∧ p x) := by
   calc
     _ = (univ.map (Set.embeddingOfSubset s t h)).filter (fun x : t => p x) :=

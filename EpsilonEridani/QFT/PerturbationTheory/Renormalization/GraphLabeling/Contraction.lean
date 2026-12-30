@@ -108,7 +108,7 @@ theorem incidentFields_contractEdges (I : Set β) (types : V(G.contract I) → �
     ext e
     simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
       mem_range_contractEdgeEmbedding G I e
-  rw [incidentFields_def, fieldsOn_def, ← he, map_val, Multiset.bind_map]
+  rw [incidentFields_def, fieldsOn_eq_bind_add_map, ← he, map_val, Multiset.bind_map]
   simp only [contractEdges_endFields, Sym2.toMultiset_map, Multiset.filter_map,
     Multiset.map_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
     contractAttach_apply, contractEdges_legField, Set.mem_preimage, Set.mem_singleton_iff]
@@ -236,7 +236,7 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
     ext y
     simp [contractVertexMap_edgeSet_eq_iff hK hc, hx]
   rw [contract, incidentFields_contractEdges, hfibre, ← fieldsOn_empty_singleton]
-  simp only [fieldsOn_def, Set.mem_empty_iff_false, not_false_eq_true, filter_true,
+  simp only [fieldsOn_eq_bind_add_map, Set.mem_empty_iff_false, not_false_eq_true, filter_true,
     Set.mem_singleton_iff]
   congr 1
   rw [Finset.filter_val, Multiset.bind_filter]

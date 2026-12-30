@@ -176,29 +176,6 @@ theorem inr_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
   simp [taggedLegLabelsOn_def, Multiset.mem_add, Multiset.mem_bind,
     Multiset.mem_map]
 
-open Classical in
-private theorem count_taggedLegLabelsOn_of_mem [Fintype E(G)] [Fintype L]
-    [DecidableEq ((L ⊕ E(G)) × (V(G) × F))] [DecidableEq (V(G) × F)]
-    (attach : L → V(G)) (I : Set β) (W : Set V(G)) (a : L ⊕ E(G)) (p : V(G) × F)
-    (hp : p.1 ∈ W) :
-    (g.taggedLegLabelsOn attach I W).count (a, p) =
-      (∑ e : {e : E(G) // (e : β) ∉ I},
-        (g.endFields e).toMultiset.map fun x => (x, Sum.inr (e : E(G)))).count (p, a) +
-      (∑ l : L, ({(attach l, g.legField l)} : Multiset (V(G) × F)).map
-        fun x => (x, Sum.inl l)).count (p, a) := by
-  rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos (a := (a, p)) hp,
-    ← Multiset.count_map_eq_count' Prod.swap _ Prod.swap_injective (a, p),
-    Multiset.map_add, Multiset.count_add, Multiset.map_bind]
-  simp only [Multiset.map_map, Function.comp_def, Prod.swap_prod_mk, Multiset.map_singleton]
-  rw [Multiset.bind, Multiset.join, ← Finset.sum_eq_multiset_sum,
-    Finset.sum_subtype (p := fun e : E(G) => (e : β) ∉ I) _ (by simp) (fun e : E(G) =>
-      (g.endFields e).toMultiset.map fun x => (x, Sum.inr e)),
-    Finset.sum_eq_multiset_sum (s := (univ : Finset L))]
-  congr 2
-  simpa only [Multiset.map_map, Function.comp_def] using
-    (Multiset.sum_map_singleton ((univ : Finset L).val.map
-      fun l => ((attach l, g.legField l), (Sum.inl l : L ⊕ E(G))))).symm
-
 /-- Each retained ambient leg contributes one occurrence of its tagged label. -/
 @[simp]
 theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
@@ -207,12 +184,18 @@ theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     (ha : attach a ∈ W) :
     (g.taggedLegLabelsOn attach I W).count (Sum.inl a, (attach a, g.legField a)) = 1 := by
   classical
-  have h : Sum.inl a ∉ Set.range (fun e : {e : E(G) // (e : β) ∉ I} => Sum.inr (e : E(G))) := by
+  rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos (a := (Sum.inl a, _)) ha,
+    Multiset.count_add, Multiset.count_bind, ← Finset.sum_eq_multiset_sum]
+  have hEnds : (∑ e ∈ univ.filter (fun e : E(G) => (e : β) ∉ I),
+      ((g.endFields e).toMultiset.map fun p => (Sum.inr e, p)).count
+        (Sum.inl a, (attach a, g.legField a))) = 0 := by
+    refine Finset.sum_eq_zero fun e _ => Multiset.count_eq_zero_of_notMem ?_
     simp
-  rw [g.count_taggedLegLabelsOn_of_mem attach I W (Sum.inl a) _ ha,
-    Multiset.count_sum_map_prodMk_of_notMem_range _ _ h, zero_add,
-    Multiset.count_sum_map_prodMk_of_injective _ Sum.inl_injective _ a,
-    Multiset.count_singleton_self]
+  have hInjective : Function.Injective
+      (fun l : L => ((Sum.inl l : L ⊕ E(G)), (attach l, g.legField l))) :=
+    fun _ _ h => Sum.inl_injective (congrArg Prod.fst h)
+  rw [hEnds, zero_add, Multiset.count_map_eq_count' _ _ hInjective a]
+  simp
 
 /-- For a line outside `I`, each end label at a vertex in `W` occurs with its original
 endpoint multiplicity. -/
@@ -224,11 +207,18 @@ theorem count_inr_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     (g.taggedLegLabelsOn attach I W).count (Sum.inr e, p) =
       (g.endFields e).toMultiset.count p := by
   classical
-  have h : Sum.inr e ∉ Set.range (Sum.inl : L → L ⊕ E(G)) := by simp
-  rw [g.count_taggedLegLabelsOn_of_mem attach I W (Sum.inr e) p hp,
-    Multiset.count_sum_map_prodMk_of_notMem_range _ _ h, add_zero]
-  exact Multiset.count_sum_map_prodMk_of_injective _ (Sum.inr_injective.comp Subtype.val_injective)
-    p ⟨e, he⟩
+  rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos (a := (Sum.inr e, p)) hp,
+    Multiset.count_add, Multiset.count_bind, ← Finset.sum_eq_multiset_sum]
+  have hLegs : (univ.val.map fun l : L => (Sum.inl l, (attach l, g.legField l))).count
+      (Sum.inr e, p) = 0 := by
+    apply Multiset.count_eq_zero_of_notMem
+    simp
+  rw [hLegs, add_zero, Finset.sum_eq_single e]
+  · exact Multiset.count_map_eq_count' _ _ (fun x y hxy => congrArg Prod.snd hxy) p
+  · intro j _ hj
+    apply Multiset.count_eq_zero_of_notMem
+    simp [hj]
+  · simp [he]
 
 /-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
 Each end contributes separately, including both ends of a loop at a vertex in `W`. -/
@@ -237,20 +227,20 @@ noncomputable def fieldsOn [Fintype E(G)] [Fintype L]
   (g.taggedLegLabelsOn attach I W).map (Prod.snd ∘ Prod.snd)
 
 /-- Dropping the source and attachment from each occurrence gives its field. -/
-theorem fieldsOn_eq_map [Fintype E(G)] [Fintype L]
+theorem fieldsOn_def [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
     g.fieldsOn attach I W = (g.taggedLegLabelsOn attach I W).map (Prod.snd ∘ Prod.snd) := (rfl)
 
 open scoped Classical in
 /-- The multiset on `W` counts the surviving internal-line ends and external legs separately. -/
-theorem fieldsOn_def [Fintype E(G)] [Fintype L]
+theorem fieldsOn_eq_bind_add_map [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
     g.fieldsOn attach I W =
       ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
         ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
       ((univ.filter fun l => attach l ∈ W).val.map g.legField) := by
   classical
-  simp only [fieldsOn_eq_map, taggedLegLabelsOn_def, Multiset.filter_add, Multiset.map_add,
+  simp only [fieldsOn_def, taggedLegLabelsOn_def, Multiset.filter_add, Multiset.map_add,
     Multiset.filter_bind, Multiset.map_bind, Multiset.filter_map, Multiset.map_map,
     Function.comp_def, Finset.filter_val]
 
@@ -262,7 +252,7 @@ theorem mem_fieldsOn [Fintype E(G)] [Fintype L]
       (∃ e : E(G), (e : β) ∉ I ∧ ∃ v : V(G), v ∈ W ∧ (v, f) ∈ g.endFields e) ∨
       (∃ l, attach l ∈ W ∧ g.legField l = f) := by
   classical
-  simp [fieldsOn_def, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
+  simp [fieldsOn_eq_bind_add_map, Multiset.mem_bind, Multiset.mem_map, Prod.exists, and_comm]
 
 section BoundaryFields
 
@@ -292,7 +282,7 @@ theorem mem_boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) {f : F} 
 theorem boundaryFields_self [Fintype E(G)] [Fintype L] :
     g.boundaryFields attach G = g.externalFields := by
   classical
-  simp [boundaryFields_def, fieldsOn_def, externalFields_def, Subtype.coe_prop]
+  simp [boundaryFields_def, fieldsOn_eq_bind_add_map, externalFields_def, Subtype.coe_prop]
 
 end BoundaryFields
 
@@ -317,7 +307,7 @@ theorem fieldsOn_empty_singleton [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (v : V(G)) :
     g.fieldsOn attach ∅ {v} = g.incidentFields attach v := by
   classical
-  simp [fieldsOn_def, incidentFields_def]
+  simp [fieldsOn_eq_bind_add_map, incidentFields_def]
 
 @[simp]
 theorem mem_incidentFields [Fintype E(G)] [Fintype L]

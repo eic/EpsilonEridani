@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import EpsilonEridani.Mathematics.Graph.Union
+import Mathlib.Basic.Finite.Sigma
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Finite.Range
 
@@ -98,33 +99,34 @@ open scoped _root_.Graph
 
 variable {α β : Type*} {K : Graph α β}
 
-private theorem finite_vertexSet_of_preconnected [Finite E(K)]
-    (hc : K.toSimpleGraph.Preconnected) :
-    Finite V(K) := by
-  have hEdge : K.toSimpleGraph.edgeSet.Finite := (Set.finite_range K.edgeEnds).subset <| by
+private theorem finite_toSimpleGraph_edgeSet [Finite E(K)] :
+    K.toSimpleGraph.edgeSet.Finite :=
+  (Set.finite_range K.edgeEnds).subset <| by
     intro s hs
     induction s using Sym2.ind with
     | mk x y =>
       rw [SimpleGraph.mem_edgeSet, K.toSimpleGraph_adj] at hs
       obtain ⟨e, he⟩ := hs.2
       exact ⟨⟨e, he.edge_mem⟩, (K.edgeEnds_eq_iff_isLink _ x y).mpr he⟩
-  exact hc.finite_edgeSet_iff_finite.mp hEdge
+
+/-- A preconnected multigraph with finitely many edges has finitely many vertices. -/
+theorem finite_vertexSet_of_preconnected [Finite E(K)]
+    (hc : K.toSimpleGraph.Preconnected) : Finite V(K) :=
+  hc.finite_edgeSet_iff_finite.mp finite_toSimpleGraph_edgeSet
 
 /-- A multigraph with finitely many edges and connected components has finitely many vertices. -/
 theorem finite_vertexSet [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K) := by
-  have hCover : V(K) = ⋃ C : K.ConnectedComponent, V(C.val) := by
-    ext x
-    simp only [Set.mem_iUnion]
-    exact ⟨fun hx => ⟨K.connectedComponentOf x hx,
-      _root_.Graph.mem_vertexSet_connectedComponentOf_self hx⟩,
-      fun ⟨C, hx⟩ => C.property.le.vertexSet_mono hx⟩
-  apply Set.finite_coe_iff.mpr
-  rw [hCover]
-  apply Set.finite_iUnion
-  intro C
-  have := Finite.of_injective _ (Set.inclusion_injective C.property.le.edgeSet_mono)
-  exact Set.finite_coe_iff.mp (finite_vertexSet_of_preconnected
-    (_root_.Graph.connected_iff_toSimpleGraph_connected.mp C.property.connected).preconnected)
+  let S := K.toSimpleGraph
+  have : Finite S.ConnectedComponent := Finite.of_equiv _ K.connectedComponentEquiv
+  have : Finite S.edgeSet := finite_toSimpleGraph_edgeSet
+  have : Finite (Σ C : S.ConnectedComponent, C.toSimpleGraph.edgeSet) :=
+    Finite.of_equiv _ S.edgeSetEquivSigmaConnectedComponent
+  have (C : S.ConnectedComponent) : Finite C := by
+    have : Finite C.toSimpleGraph.edgeSet :=
+      Finite.of_injective _ (Function.Embedding.sigmaMk
+        (β := fun D : S.ConnectedComponent => D.toSimpleGraph.edgeSet) C).injective
+    exact C.connected_toSimpleGraph.preconnected.finite_edgeSet_iff_finite.mp (Set.toFinite _)
+  exact Finite.of_equiv _ S.verticesEquivSigmaConnectedComponent.symm
 
 end EpsilonEridani.Graph
 
