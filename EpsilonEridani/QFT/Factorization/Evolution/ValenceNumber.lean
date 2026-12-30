@@ -16,6 +16,10 @@ equation of `loKernelMatrix c`. A non-singlet combination `w ⬝ᵥ f`, such as 
 `q_i - qbar_i`, then solves the scalar equation of `P_qq`: the gluon drops out before any moment is
 taken. Its zeroth moment evolves by `γ_qq(1) = 0`, so it does not depend on the scale.
 
+The equation is assumed on a set `T` of log scales, and the integrals are compared at two scales of
+an open and preconnected `T`, that is, of an open interval. This covers the half-line above the
+Landau pole of a one-loop coupling. The coupling is not assumed to be continuous.
+
 The full moment system
 (`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loKernelMatrix`) does not give
 this, because the moments of `P_gq` and `P_gg` diverge at the index one. For the same reason the
@@ -30,7 +34,7 @@ that rises at least as fast as `1 / x` at small `x`.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix`: the
   `n`-th moment of a non-singlet combination evolves by `γ_qq(n + 1)`, for every `n ≥ 0`.
 * `IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_loKernelMatrix`: the integral
-  `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` is the same at all positive `Q²`.
+  `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` is the same at all `Q²` with `log Q²` in an open preconnected `T`.
 * `IsDGLAPGeneratorLogScaleEquation.integral_valenceDensity_eq_of_loKernelMatrix`: the case
   `∫₀¹ (q_i - qbar_i)(x, Q²) dx`.
 
@@ -52,40 +56,41 @@ namespace Evolution
 open Matrix MeasureTheory Set Particles.Parton Particles.Parton.Species QCD
 
 variable {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
-  {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
+  {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
 
 /-- **Non-singlet combinations of parton densities evolve with `P_qq` alone.** Let `f` solve the
-generator equation of `loKernelMatrix c`. For a non-singlet `w`, the combination `w ⬝ᵥ f` solves the
-scalar equation of `P_qq` at every `0 < x ≤ 1`, provided that the integral of the plus distribution
-`[1 / (1 - z)]₊` in the convolution converges at every `0 < x < 1` for every density with a non-zero
-weight. The gluon density has weight zero, so nothing is required of it.
+generator equation of `loKernelMatrix c` on a set `T` of log scales. For a non-singlet `w`, the
+combination `w ⬝ᵥ f` solves the scalar equation of `P_qq` on `T` at every `0 < x ≤ 1`, provided that
+the integral of the plus distribution `[1 / (1 - z)]₊` in the convolution converges at every
+`0 < x < 1` and every log scale in `T` for every density with a non-zero weight. The gluon density
+has weight zero, so nothing is required of it.
 
 At `x = 1` that integral diverges unless the density vanishes there. Both the equation of `f` and
 that of the combination then take it to be zero, the value of a divergent integral in Mathlib, so
 at this endpoint the theorem relates two equations with the same convention and does not assert
 that the convolution converges. The moments do not depend on the value at the endpoint. -/
 theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loKernelMatrix
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
-    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
       volume 0 1) :
-    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs T
       fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2 := by
   rw [loKernelMatrix_def] at hf
   exact hf.dotProduct_of_mem_nonSingletSector_of_pqq hw hplus
 
 /-- **The moments of a non-singlet combination evolve with `γ_qq` alone.** Let `f` solve the
-generator equation of `loKernelMatrix c`. For a non-singlet `w`, the `n`-th moment of the
-combination `w ⬝ᵥ f` has derivative `α_s / 2π` times `γ_qq(n + 1)` times itself. This holds at every
-`n`, including `n = 0`, which the full moment system excludes. The integrability, absolute
-convergence and domination hypotheses on the moment concern the combination only, not the
-densities separately. -/
+generator equation of `loKernelMatrix c` on a neighbourhood `T` of the log scale `τ`. For a
+non-singlet `w`, the `n`-th moment of the combination `w ⬝ᵥ f` has at `τ` the derivative `α_s / 2π`
+times `γ_qq(n + 1)` times itself. This holds at every `n`, including `n = 0`, which the full moment
+system excludes. The integrability, absolute convergence and domination hypotheses on the moment
+concern the combination only, not the densities separately. -/
 theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
-    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ}
-    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
+    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ} (hT : T ∈ nhds τ)
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
       volume 0 1)
@@ -106,82 +111,91 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment_dotProduct_of_l
   have hN : 0 < ((n : ℂ) + 1).re := by
     simpa using n.cast_add_one_pos (α := ℝ)
   rw [gammaQQ_eq_complexMoment c hN]
-  exact (hf.dotProduct_of_loKernelMatrix hw hplus).hasDerivAt_ofReal_mellinMoment_of_pairing
+  exact (hf.dotProduct_of_loKernelMatrix hw hplus).hasDerivAt_ofReal_mellinMoment_of_pairing hT
     (mellinDisConvergent_pqq_regular c hN) hmeas hint (Or.inr hplusN) hε hb hbound
 
 /-- **The integral of a non-singlet combination is conserved by leading-order evolution.** Let `f`
-solve the generator equation of `loKernelMatrix c`, and let `w` be non-singlet. Suppose that the
-integral of `[1 / (1 - z)]₊` in the convolution converges at every `0 < x < 1` for every density
-with a non-zero weight, and that at every log scale the combination `w ⬝ᵥ f` is integrable on
-`(0, 1]`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ (w ⬝ᵥ f)` converges absolutely at the index one,
-and the right-hand side of the scalar equation is dominated, at almost every `x ∈ (0, 1]`, by an
-integrable bound locally uniformly in the scale. Then `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` is the same at any
-two positive scales, because `γ_qq(1) = 0`. -/
+solve the generator equation of `loKernelMatrix c` on an open preconnected set `T` of log scales,
+and let `w` be non-singlet. Suppose that at every log scale in `T` the integral of `[1 / (1 - z)]₊`
+in the convolution converges at every `0 < x < 1` for every density with a non-zero weight, the
+combination `w ⬝ᵥ f` is integrable on `(0, 1]`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ (w ⬝ᵥ f)`
+converges absolutely at the index one, and the right-hand side of the scalar equation is dominated,
+at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale. Then
+`∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` is the same at any two positive scales with logarithms in `T`, because
+`γ_qq(1) = 0`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_loKernelMatrix
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
-    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
-    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f) (hTo : IsOpen T)
+    (hTc : IsPreconnected T) {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
       volume 0 1)
-    (hint : ∀ τ, IntegrableOn (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) (Ioc 0 1))
-    (hplusN : ∀ τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
-      (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) 1) (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hbound : ∀ τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+    (hint : ∀ τ ∈ T, IntegrableOn (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) (Ioc 0 1))
+    (hplusN : ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+      (fun z => (1 - z)⁻¹) (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) 1) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |dglapGeneratorRhsLogScale (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
           (fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2) () x s| ≤ bound x)
-    {Q1 Q2 : ℝ} (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) :
+    {Q1 Q2 : ℝ} (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) (hT1 : Real.log Q1 ∈ T)
+    (hT2 : Real.log Q2 ∈ T) :
     ∫ x in (0 : ℝ)..1, w ⬝ᵥ (fun s => f s x Q1) = ∫ x in (0 : ℝ)..1, w ⬝ᵥ fun s => f s x Q2 := by
   have h1 : ((0 : ℕ) : ℂ) + 1 = 1 := by simp
-  have hderiv (τ : ℝ) : HasDerivAt (fun σ => ((PDF.mellinMoment
+  have hderiv (τ : ℝ) (hτ : τ ∈ T) : HasDerivAt (fun σ => ((PDF.mellinMoment
       (fun _ : Unit => fun x Q2 => w ⬝ᵥ fun s => f s x Q2) 0 () (Real.exp σ) : ℝ) : ℂ)) 0 τ := by
-    obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound τ
-    have h := hf.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix hw (n := 0) hplus
-      (.of_forall fun σ => by simpa only [pow_zero, one_mul] using (hint σ).aestronglyMeasurable)
-      (by simpa only [pow_zero, one_mul] using hint τ) (by rw [h1]; exact hplusN τ)
+    obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound τ hτ
+    have h := hf.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix hw (n := 0) (hTo.mem_nhds hτ)
+      hplus ((hTo.eventually_mem hτ).mono fun σ hσ => by
+        simpa only [pow_zero, one_mul] using (hint σ hσ).aestronglyMeasurable)
+      (by simpa only [pow_zero, one_mul] using hint τ hτ) (by rw [h1]; exact hplusN τ hτ)
       hε hb (by simpa only [pow_zero, one_mul] using hbd)
     -- The rate is the anomalous dimension `γ_qq(1)`, which vanishes.
     rwa [h1, gammaQQ_one, mul_zero, zero_mul] at h
-  have h := Complex.ofReal_injective (eq_of_hasDerivAt_zero hderiv (Real.log Q1) (Real.log Q2))
+  have hconst := hTo.is_const_of_deriv_eq_zero hTc
+    (fun τ hτ => (hderiv τ hτ).differentiableAt.differentiableWithinAt)
+    (fun τ hτ => (hderiv τ hτ).deriv) hT1 hT2
+  have h := Complex.ofReal_injective hconst
   simpa only [PDF.mellinMoment_eq_intervalIntegral, pow_zero, one_mul, Real.exp_log hQ1,
     Real.exp_log hQ2] using h
 
 /-- **The valence numbers are conserved by leading-order evolution.** Let `f` solve the generator
-equation of `loKernelMatrix c`. Suppose that the integral of `[1 / (1 - z)]₊` in the convolution
-converges at every `0 < x < 1` for the quark and the antiquark density of the flavour `i`, and that
-at every log scale the valence density `q_i - qbar_i` is integrable on `(0, 1]`, the Mellin
-integrand of `[1 / (1 - z)]₊ ⊗ (q_i - qbar_i)` converges absolutely at the index one, and
-`(α_s / 2π) P_qq ⊗ (q_i - qbar_i)` is dominated, at almost every `x ∈ (0, 1]`, by an integrable
-bound locally uniformly in the scale. Then `∫₀¹ (q_i - qbar_i)(x, Q²) dx` is the same at any two
-positive scales. The quark and the antiquark density need not be integrable separately. -/
+equation of `loKernelMatrix c` on an open preconnected set `T` of log scales. Suppose that at every
+log scale in `T` the integral of `[1 / (1 - z)]₊` in the convolution converges at every `0 < x < 1`
+for the quark and the antiquark density of the flavour `i`, the valence density `q_i - qbar_i` is
+integrable on `(0, 1]`, the Mellin integrand of `[1 / (1 - z)]₊ ⊗ (q_i - qbar_i)` converges
+absolutely at the index one, and `(α_s / 2π) P_qq ⊗ (q_i - qbar_i)` is dominated, at almost every
+`x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale. Then
+`∫₀¹ (q_i - qbar_i)(x, Q²) dx` is the same at any two positive scales with logarithms in `T`. The
+quark and the antiquark density need not be integrable separately. -/
 theorem IsDGLAPGeneratorLogScaleEquation.integral_valenceDensity_eq_of_loKernelMatrix
-    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f) {i : Flavor}
-    (hplus : ∀ s ∈ flavorPair i, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f) (hTo : IsOpen T)
+    (hTc : IsPreconnected T) {i : Flavor}
+    (hplus : ∀ s ∈ flavorPair i, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
       volume 0 1)
-    (hint : ∀ τ, IntegrableOn (PDF.valenceDensity f i (Real.exp τ)) (Ioc 0 1))
-    (hplusN : ∀ τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
-      (PDF.valenceDensity f i (Real.exp τ)) 1) (Ioc 0 1 ×ˢ Ioc 0 1))
-    (hbound : ∀ τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+    (hint : ∀ τ ∈ T, IntegrableOn (PDF.valenceDensity f i (Real.exp τ)) (Ioc 0 1))
+    (hplusN : ∀ τ ∈ T, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+      (fun z => (1 - z)⁻¹) (PDF.valenceDensity f i (Real.exp τ)) 1) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ τ ∈ T, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
       ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
         |dglapGeneratorRhsLogScale (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
           (fun _ x Q2 => PDF.valenceDensity f i Q2 x) () x s| ≤ bound x)
-    {Q1 Q2 : ℝ} (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) :
+    {Q1 Q2 : ℝ} (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) (hT1 : Real.log Q1 ∈ T)
+    (hT2 : Real.log Q2 ∈ T) :
     ∫ x in (0 : ℝ)..1, PDF.valenceDensity f i Q1 x =
       ∫ x in (0 : ℝ)..1, PDF.valenceDensity f i Q2 x := by
   let w : Species Flavor → ℝ := Pi.single (quark i) 1 - Pi.single (antiquark i) 1
   have hval (x Q2 : ℝ) : (w ⬝ᵥ fun s => f s x Q2) = PDF.valenceDensity f i Q2 x := by
     simp [w, sub_dotProduct]
-  have key := hf.integral_dotProduct_eq_of_loKernelMatrix (w := w)
+  have key := hf.integral_dotProduct_eq_of_loKernelMatrix hTo hTc (w := w)
     (single_quark_sub_single_antiquark_mem_nonSingletSector i)
     (fun s hs => hplus s <| by
       by_contra hmem
       rw [mem_flavorPair, not_or] at hmem
       exact hs (by simp [w, hmem.1, hmem.2]))
     (by simpa only [hval] using hint) (by simpa only [hval] using hplusN)
-    (by simpa only [hval] using hbound) hQ1 hQ2
+    (by simpa only [hval] using hbound) hQ1 hQ2 hT1 hT2
   simpa only [hval] using key
 
 end Evolution

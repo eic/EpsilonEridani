@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Data.Multiset.AddSub
+public import Mathlib.Data.Multiset.MapFold
 
 /-!
 # Nonempty differences of multisets, and pairs at distinct positions
@@ -20,14 +21,16 @@ A pair `a`, `b` at two distinct positions of a multiset `s`, phrased as a decomp
 `a ::ₘ b ::ₘ r = s`, is the sub-multiset `a ::ₘ {b} ≤ s` (`Multiset.exists_cons_cons_eq_iff`);
 in a multiset without repetitions the two are distinct (`Multiset.ne_of_nodup_cons_cons`). A
 property of every such pair of `t` holds of every such pair of any `s ≤ t`
-(`Multiset.forall_cons_cons_eq_of_le`).
+(`Multiset.forall_cons_cons_eq_of_le`). Two distinct positions of an image `s.map f` come from two
+distinct positions of `s` (`Multiset.exists_cons_cons_eq_of_cons_cons_eq_map`), so a property of the
+images of every pair of `s` holds of every pair of `s.map f` (`Multiset.forall_cons_cons_eq_map`).
 -/
 
 public section
 
 namespace Multiset
 
-variable {α : Type*}
+variable {α β : Type*}
 
 /-- The elements `a`, `b` sit at two distinct positions of `s`, that is `s` decomposes as
 `a ::ₘ b ::ₘ r`, exactly when `a ::ₘ {b}` is a sub-multiset of `s`. -/
@@ -45,6 +48,24 @@ theorem forall_cons_cons_eq_of_le {P : α → α → Prop} {s t : Multiset α} (
     (h : ∀ c d r, c ::ₘ d ::ₘ r = t → P c d) :
     ∀ c d r, c ::ₘ d ::ₘ r = s → P c d := fun c d r hr =>
   (exists_cons_cons_eq_iff.2 ((exists_cons_cons_eq_iff.1 ⟨r, hr⟩).trans hst)).elim (h c d)
+
+/-- Two distinct positions of the image `s.map f` come from two distinct positions of `s`. -/
+theorem exists_cons_cons_eq_of_cons_cons_eq_map {f : α → β} {s : Multiset α} {c d : β}
+    {r : Multiset β} (h : c ::ₘ d ::ₘ r = s.map f) :
+    ∃ a b t, a ::ₘ b ::ₘ t = s ∧ f a = c ∧ f b = d ∧ t.map f = r := by
+  classical
+  obtain ⟨a, ha, hac, h₁⟩ := (map_eq_cons _ _ _ _).2 h.symm
+  obtain ⟨b, hb, hbd, h₂⟩ := (map_eq_cons _ _ _ _).2 h₁
+  exact ⟨a, b, _, by rw [cons_erase hb, cons_erase ha], hac, hbd, h₂⟩
+
+/-- A property of the images of every pair at two distinct positions of `s` holds of every pair at
+two distinct positions of `s.map f`. -/
+theorem forall_cons_cons_eq_map {f : α → β} {s : Multiset α} {P : β → β → Prop}
+    (h : ∀ a b r, a ::ₘ b ::ₘ r = s → P (f a) (f b)) :
+    ∀ c d r, c ::ₘ d ::ₘ r = s.map f → P c d := by
+  intro c d r hr
+  obtain ⟨a, b, t, hs, rfl, rfl, -⟩ := exists_cons_cons_eq_of_cons_cons_eq_map hr
+  exact h a b t hs
 
 variable [DecidableEq α]
 

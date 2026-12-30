@@ -48,8 +48,8 @@ domination of the right-hand side, almost everywhere in `z` and locally uniforml
 the integrability of the moment integrands, and the absolute convergence of the Mellin integrands
 of the plus distribution. At the momentum index this discharges the moment-space hypothesis of
 `sum_zMoment_one_eq_one_of_gamma_eq_flavorBlindMatrix_two`: a family solving the leading-order
-timelike equation in `z` satisfies the momentum sum rule at every positive scale once it does at
-one (`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation`).
+timelike equation in `z` at all log scales satisfies the momentum sum rule at every positive scale
+once it does at one (`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation`).
 
 A non-singlet combination of a solution decouples already in `z`: the gluon drops out of the
 right-hand side before any integral is evaluated, and the combination solves the scalar equation
@@ -58,6 +58,10 @@ of `P_qq` (`IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatri
 fragmentation of the gluon. The favoured-minus-unfavoured combination of a net valence flavour is
 such a combination.
 
+The equations in `z` are stated on a set `T` of log scales, such as the half-line above the Landau
+pole of the coupling. The moment-space system concerns all log scales, so the statements that pass
+through it take `T = Set.univ`.
+
 The equation is imposed for `0 < z ≤ 1`, the interval on which the moments integrate and on
 which `CoefficientFunctional.convolve` is the collinear convolution `∫_z^1 (dy / y) P(y) D(z / y)`;
 at `z ≤ 0` its value is not that of a convolution.
@@ -65,9 +69,9 @@ at `z ≤ 0` its value is not that of a convolution.
 ## Main definitions
 
 * `loTimelikeKernelMatrix c`: the leading-order timelike kernel matrix on the parton species.
-* `IsLOTimelikeDGLAPLogScaleEquation c αs D`: for every hadron `h`, the fragmentation functions
+* `IsLOTimelikeDGLAPLogScaleEquation c αs T D`: for every hadron `h`, the fragmentation functions
   `D h` solve the generator equation with the kernel matrix `loTimelikeKernelMatrix c` on
-  `0 < z ≤ 1`.
+  `0 < z ≤ 1` and on the set `T` of log scales.
 
 ## Main statements
 
@@ -178,52 +182,60 @@ section LeadingOrder
 
 variable (c : ColorFactors) {Hadron Flavor : Type} [Fintype Flavor] [DecidableEq Flavor]
 
-/-- The leading-order timelike DGLAP evolution equation in the log scale `τ = log Q²`: for every
-hadron `h`, the fragmentation functions `D_h^i` of the partons into `h` solve the generator
-equation `IsDGLAPGeneratorLogScaleEquation` with the kernel matrix `loTimelikeKernelMatrix c`.
-That is, for `0 < z ≤ 1`,
+/-- The leading-order timelike DGLAP evolution equation on a set `T` of log scales `τ = log Q²`: for
+every hadron `h`, the fragmentation functions `D_h^i` of the partons into `h` solve the generator
+equation `IsDGLAPGeneratorLogScaleEquation` with the kernel matrix `loTimelikeKernelMatrix c` on
+`T`. That is, for `0 < z ≤ 1` and `τ ∈ T`,
 
 `∂_τ D_h^i(z, e^τ) = (α_s(e^τ) / 2π) ∑_j (P^T_ij ⊗ D_h^j)(z, e^τ)`,
 
 the kernel `P^T_ij` being that for the parton `i` to produce the parton `j`. The hadron is a
 spectator, and the equation is that of the spacelike evolution with the kernel matrix
 transposed. -/
-def IsLOTimelikeDGLAPLogScaleEquation (αs : RunningCoupling) (D : Frag Hadron (Species Flavor)) :
-    Prop :=
-  ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h)
+def IsLOTimelikeDGLAPLogScaleEquation (αs : RunningCoupling) (T : Set ℝ)
+    (D : Frag Hadron (Species Flavor)) : Prop :=
+  ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs T (D h)
 
 variable {c} in
 /-- Characterisation of `IsLOTimelikeDGLAPLogScaleEquation`, whose body is not exposed. -/
-theorem isLOTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling}
+theorem isLOTimelikeDGLAPLogScaleEquation_iff {αs : RunningCoupling} {T : Set ℝ}
     {D : Frag Hadron (Species Flavor)} :
-    IsLOTimelikeDGLAPLogScaleEquation c αs D ↔
-      ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
+    IsLOTimelikeDGLAPLogScaleEquation c αs T D ↔
+      ∀ h, IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs T (D h) :=
   Iff.rfl
 
 variable {c} in
 /-- For each hadron `h`, a solution of the leading-order timelike equation solves the generator
-equation of `loTimelikeKernelMatrix c` in its parton index. -/
+equation of `loTimelikeKernelMatrix c` in its parton index, on the same set of log scales. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.isDGLAPGeneratorLogScaleEquation
-    {αs : RunningCoupling} {D : Frag Hadron (Species Flavor)}
-    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D) (h : Hadron) :
-    IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs (D h) :=
+    {αs : RunningCoupling} {T : Set ℝ} {D : Frag Hadron (Species Flavor)}
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D) (h : Hadron) :
+    IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs T (D h) :=
   isLOTimelikeDGLAPLogScaleEquation_iff.mp hD h
+
+variable {c} in
+/-- A solution of the leading-order timelike equation on a set of log scales is a solution on every
+subset. -/
+theorem IsLOTimelikeDGLAPLogScaleEquation.mono {αs : RunningCoupling} {T T' : Set ℝ}
+    {D : Frag Hadron (Species Flavor)} (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D)
+    (h : T' ⊆ T) : IsLOTimelikeDGLAPLogScaleEquation c αs T' D :=
+  fun h' => (hD h').mono h
 
 variable {c} in
 /-- **The moments of a solution of the leading-order timelike generator equation solve the
 transposed moment-space system.** Let `f` solve the generator equation of
-`loTimelikeKernelMatrix c` with running coupling `αs`, for instance the fragmentation functions
-`D h` into one hadron of a solution of `IsLOTimelikeDGLAPLogScaleEquation`, and let `S` be a
-moment-space system with log-scale coupling `τ ↦ αs(e^τ)` whose matrix at the index `n ≥ 1` is
-`flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the Mellin index `n + 1`. Suppose that at
-every log scale the moment integrands `z ^ n f_j(z)` are integrable on `(0, 1]`, the Mellin
-integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `n + 1`, and the moment integrand of
-the right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable bound locally
-uniformly in the scale. Then the `n`-th moment vector `momentVector f n`,
-`τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S` at index `n`. -/
+`loTimelikeKernelMatrix c` with running coupling `αs` at all log scales, for instance the
+fragmentation functions `D h` into one hadron of a solution of `IsLOTimelikeDGLAPLogScaleEquation`,
+and let `S` be a moment-space system with log-scale coupling `τ ↦ αs(e^τ)` whose matrix at the index
+`n ≥ 1` is `flavorBlindMatrix (γ_qq) (γ_gq) (γ_qg) (γ_gg)` at the Mellin index `n + 1`. Suppose that
+at every log scale the moment integrands `z ^ n f_j(z)` are integrable on `(0, 1]`, the Mellin
+integrands of `[1 / (1 - z)]₊ ⊗ f_j` converge absolutely at `n + 1`, and the moment integrand of the
+right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable bound locally uniformly
+in the scale. Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`,
+solves `S` at index `n`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix
     {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs f) {n : ℕ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs univ f) {n : ℕ}
     (hn : 1 ≤ n) {S : DglapMomentSystem (Species Flavor)}
     (hα : S.alphaSLogScale = fun τ => αs (Real.exp τ))
     (hS : S.gamma n = flavorBlindMatrix (gammaQQ c (n + 1)) (gammaGQ c (n + 1))
@@ -247,18 +259,17 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelik
 
 variable {c} in
 /-- **The momentum sum rule is conserved by the leading-order timelike evolution in `z`.** Let
-`D` solve the leading-order timelike equation with a running coupling `αs` continuous in the log
-scale, with `n_f` the number of quark flavours. Suppose that for every hadron `h`, at every log
-scale, the first-moment integrands `z D_h^j(z)` are integrable on `(0, 1]`, the Mellin integrands
-of `[1 / (1 - z)]₊ ⊗ D_h^j` converge absolutely at `N = 2`, and the first-moment integrand of the
-right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable bound locally
-uniformly in the scale. Then the momentum sum rule
-`∑_h ∫₀¹ z D_h^i(z, Q²) dz = 1` at one positive squared scale `Q2₀` gives it at every positive
-squared scale `Q2`. -/
+`D` solve the leading-order timelike equation at all log scales with a running coupling `αs`
+continuous in the log scale, with `n_f` the number of quark flavours. Suppose that for every hadron
+`h`, at every log scale, the first-moment integrands `z D_h^j(z)` are integrable on `(0, 1]`, the
+Mellin integrands of `[1 / (1 - z)]₊ ⊗ D_h^j` converge absolutely at `N = 2`, and the first-moment
+integrand of the right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable bound
+locally uniformly in the scale. Then the momentum sum rule `∑_h ∫₀¹ z D_h^i(z, Q²) dz = 1` at one
+positive squared scale `Q2₀` gives it at every positive squared scale `Q2`. -/
 theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Hadron]
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) {αs : RunningCoupling}
     (hα : Continuous fun τ => αs (Real.exp τ)) {D : Frag Hadron (Species Flavor)}
-    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D)
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs univ D)
     (hint : ∀ h j τ, IntegrableOn (fun z => z * D h j z (Real.exp τ)) (Ioc 0 1))
     (hplus : ∀ h j τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
       (fun z => (1 - z)⁻¹) (fun z => D h j z (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
@@ -290,10 +301,11 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
 
 variable {c} in
 /-- **Non-singlet combinations of fragmentation functions evolve with `P_qq` alone.** Let `f`
-solve the generator equation of `loTimelikeKernelMatrix c`. For a non-singlet `w`, the combination
-`w ⬝ᵥ f` solves the scalar equation of `P_qq` at every `0 < z ≤ 1`, provided that the integral of
-the plus distribution `[1 / (1 - z)]₊` in the convolution converges at every `0 < z < 1` for every
-member of the family with a non-zero weight. The fragmentation function of the gluon has weight
+solve the generator equation of `loTimelikeKernelMatrix c` on a set `T` of log scales. For a
+non-singlet `w`, the combination `w ⬝ᵥ f` solves the scalar equation of `P_qq` on `T` at every
+`0 < z ≤ 1`, provided that the integral of the plus distribution `[1 / (1 - z)]₊` in the convolution
+converges at every `0 < z < 1` and every log scale in `T` for every member of the family with a
+non-zero weight. The fragmentation function of the gluon has weight
 zero, so nothing is required of it.
 
 At `z = 1` that integral diverges unless the density vanishes there. Both the equation of `f` and
@@ -301,33 +313,33 @@ that of the combination then take it to be zero, the value of a divergent integr
 at this endpoint the theorem relates two equations with the same convention and does not assert
 that the convolution converges. -/
 theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix
-    {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs f)
+    {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs T f)
     {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
-    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
       volume 0 1) :
-    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs T
       fun _ z Q2 => w ⬝ᵥ fun s => f s z Q2 := by
   rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix] at hf
   exact hf.dotProduct_of_mem_nonSingletSector_of_pqq hw hplus
 
 variable {c} in
 /-- **The moments of a non-singlet combination evolve with `γ_qq` alone.** Let `f` solve the
-generator equation of `loTimelikeKernelMatrix c`. For a non-singlet `w`, the combination of the
-`n`-th moments of `f` has derivative `α_s / 2π` times `γ_qq(n + 1)` times itself. This holds at
-every `n`, including `n = 0`, where `γ_qq(1) = 0` and the combination is stationary; the full
-moment system
+generator equation of `loTimelikeKernelMatrix c` on a neighbourhood `T` of the log scale `τ`. For a
+non-singlet `w`, the combination of the `n`-th moments of `f` has at `τ` the derivative `α_s / 2π`
+times `γ_qq(n + 1)` times itself. This holds at every `n`, including `n = 0`, where `γ_qq(1) = 0`
+and the combination is stationary; the full moment system
 (`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix`) needs
-`1 ≤ n`, because the moments of `P_gq` and `P_gg` diverge at `n = 0`. The convergence and
-domination hypotheses concern the species with a non-zero weight only, never the gluon. -/
+`1 ≤ n`, because the moments of `P_gq` and `P_gg` diverge at `n = 0`. The convergence and domination
+hypotheses concern the species with a non-zero weight only, never the gluon. -/
 theorem
     IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinMoment_of_loTimelikeKernelMatrix
-    {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs f)
-    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ}
-    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loTimelikeKernelMatrix c) αs T f)
+    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ} (hT : T ∈ nhds τ)
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
       volume 0 1)
@@ -346,26 +358,28 @@ theorem
     simpa using n.cast_add_one_pos (α := ℝ)
   rw [gammaQQ_eq_complexMoment c hN]
   exact (hf.dotProduct_of_loTimelikeKernelMatrix hw hplus
-    ).hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing (mellinDisConvergent_pqq_regular c hN)
-      hint (Or.inr hplusN) hε hb hbound
+    ).hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing hT
+      (mellinDisConvergent_pqq_regular c hN) hint (Or.inr hplusN) hε hb hbound
 
 variable {c} in
 /-- **The favoured-minus-unfavoured combination evolves with `P_qq` alone.** Let `D` solve the
-leading-order timelike equation. At a net valence flavour `i` of the hadron `h`, the difference of
-the favoured and the unfavoured combination solves the scalar equation of `P_qq` at every
-`0 < z ≤ 1`, with no contribution from the fragmentation of the gluon. The only convergence
-required is that of the plus distribution, at `0 < z < 1`, against the fragmentation functions of
-the quark and the antiquark of the flavour `i`. The meaning of the endpoint `z = 1` is that in
+leading-order timelike equation on a set `T` of log scales. At a net valence flavour `i` of the
+hadron `h`, the difference of the favoured and the unfavoured combination solves the scalar equation
+of `P_qq` on `T` at every `0 < z ≤ 1`, with no contribution from the fragmentation of the gluon. The
+only convergence required is that of the plus distribution, at `0 < z < 1` and at the log scales in
+`T`, against the fragmentation functions of the quark and the antiquark of the flavour `i`. The
+meaning of the endpoint `z = 1` is that in
 `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix`. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.favored_sub_unfavored {αs : RunningCoupling}
-    {D : Frag Hadron (Species Flavor)} (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D)
+    {T : Set ℝ} {D : Frag Hadron (Species Flavor)}
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D)
     {valence : Hadron → Finset (Species Flavor)} {h : Hadron} {i : Flavor}
     (hi : IsNetValenceFlavor valence h i)
-    (hplus : ∀ s ∈ flavorPair i, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    (hplus : ∀ s ∈ flavorPair i, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => D h s y (Real.exp τ)) x z - D h s x (Real.exp τ)))
       volume 0 1) :
-    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs T
       fun _ z Q2 => favored valence D h i z Q2 - unfavored valence D h i z Q2 := by
   simp only [favored_sub_unfavored_eq_favoredSubUnfavoredVector_dotProduct]
   exact (hD.isDGLAPGeneratorLogScaleEquation h).dotProduct_of_loTimelikeKernelMatrix
@@ -374,18 +388,19 @@ theorem IsLOTimelikeDGLAPLogScaleEquation.favored_sub_unfavored {αs : RunningCo
 
 variable {c} in
 /-- **The moments of the favoured-minus-unfavoured combination evolve with `γ_qq` alone.** Let `D`
-solve the leading-order timelike equation. At a net valence flavour `i` of the hadron `h`, the
-difference of the `n`-th moments of the favoured and the unfavoured combination has derivative
-`α_s / 2π` times `γ_qq(n + 1)` times the difference itself, at every `n ≥ 0`. This is
+solve the leading-order timelike equation on a neighbourhood `T` of the log scale `τ`. At a net
+valence flavour `i` of the hadron `h`, the difference of the `n`-th moments of the favoured and the
+unfavoured combination has at `τ` the derivative `α_s / 2π` times `γ_qq(n + 1)` times the difference
+itself, at every `n ≥ 0`. This is
 `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinMoment_of_loTimelikeKernelMatrix` for
-the vector `favoredSubUnfavoredVector`. The convergence and domination hypotheses concern the
-quark and the antiquark of the flavour `i` only, never the fragmentation of the gluon. -/
+the vector `favoredSubUnfavoredVector`. The convergence and domination hypotheses concern the quark
+and the antiquark of the flavour `i` only, never the fragmentation of the gluon. -/
 theorem IsLOTimelikeDGLAPLogScaleEquation.hasDerivAt_zMoment_favored_sub_zMoment_unfavored
-    {αs : RunningCoupling} {D : Frag Hadron (Species Flavor)}
-    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs D)
+    {αs : RunningCoupling} {T : Set ℝ} {D : Frag Hadron (Species Flavor)}
+    (hD : IsLOTimelikeDGLAPLogScaleEquation c αs T D)
     {valence : Hadron → Finset (Species Flavor)} {h : Hadron} {i : Flavor}
-    (hi : IsNetValenceFlavor valence h i) {n : ℕ} {τ : ℝ}
-    (hplus : ∀ s ∈ flavorPair i, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+    (hi : IsNetValenceFlavor valence h i) {n : ℕ} {τ : ℝ} (hT : T ∈ nhds τ)
+    (hplus : ∀ s ∈ flavorPair i, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
       (fun z => (1 - z)⁻¹ *
         (Convolution.mellinTestFunction (fun y => D h s y (Real.exp τ)) x z - D h s x (Real.exp τ)))
       volume 0 1)
@@ -409,7 +424,7 @@ theorem IsLOTimelikeDGLAPLogScaleEquation.hasDerivAt_zMoment_favored_sub_zMoment
   simp only [zMoment_eq_mellinMoment]
   exact (hD.isDGLAPGeneratorLogScaleEquation h
     ).hasDerivAt_dotProduct_mellinMoment_of_loTimelikeKernelMatrix
-      (favoredSubUnfavoredVector_mem_nonSingletSector hi)
+      (favoredSubUnfavoredVector_mem_nonSingletSector hi) hT
       (fun s hs => hplus s (mem_flavorPair_of_favoredSubUnfavoredVector_ne_zero hs))
       (fun s hs => hint s (mem_flavorPair_of_favoredSubUnfavoredVector_ne_zero hs))
       hplusN hε hb hbound
