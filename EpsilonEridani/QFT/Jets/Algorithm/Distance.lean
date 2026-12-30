@@ -62,7 +62,8 @@ zero energy.
   are the case of a momentum softened along a fixed direction.
 * `Frame.genKtDist_le_min_of_angle_le_abs`: when the opening angle of a pair is at most `|R|` the
   pair distance is at most both beam distances, for every pair as soon as `π ≤ |R|`
-  (`Frame.genKtDist_le_min_of_pi_le_abs`).
+  (`Frame.genKtDist_le_min_of_pi_le_abs`). When it exceeds `|R|` the pair distance is above the
+  smaller beam distance (`Frame.min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle`).
 * `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
@@ -159,6 +160,11 @@ theorem genKtBeamDist_def (p : ℝ) (a : V) : F.genKtBeamDist p a = (F.energy a 
 @[simp]
 theorem genKtBeamDist_nonneg (p : ℝ) (a : V) : 0 ≤ F.genKtBeamDist p a :=
   Real.rpow_nonneg (sq_nonneg _) p
+
+/-- The beam distance of a momentum of nonzero energy is positive. -/
+theorem genKtBeamDist_pos_of_energy_ne_zero (p : ℝ) {a : V} (ha : F.energy a ≠ 0) :
+    0 < F.genKtBeamDist p a :=
+  Real.rpow_pos_of_pos (pow_pos (abs_pos.2 ha) 2 |>.trans_eq (sq_abs _)) p
 
 /-- For a momentum of nonnegative energy the beam distance is `E(a)^(2p)`. -/
 theorem genKtBeamDist_of_energy_nonneg (p : ℝ) {a : V} (ha : 0 ≤ F.energy a) :
@@ -265,6 +271,19 @@ theorem genKtDist_le_min_of_angle_le_abs (p : ℝ) {R : ℝ} {a b : V} (h : F.an
   refine mul_le_of_le_one_right (le_min (F.genKtBeamDist_nonneg p a) (F.genKtBeamDist_nonneg p b))
     (div_le_one_of_le₀ ?_ (sq_nonneg _))
   exact pow_le_pow_left₀ (F.angle_nonneg a b) h 2
+
+/-- When the opening angle of a pair of nonzero energies exceeds the radius `|R| ≠ 0`, the smaller
+of the two beam distances is below the pair distance, so the pair is not merged. -/
+theorem min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle (p : ℝ) {R : ℝ} (hR : R ≠ 0) {a b : V}
+    (ha : F.energy a ≠ 0) (hb : F.energy b ≠ 0) (h : |R| < F.angle a b) :
+    min (F.genKtBeamDist p a) (F.genKtBeamDist p b) < F.genKtDist p R a b := by
+  have hmin : 0 < min (F.genKtBeamDist p a) (F.genKtBeamDist p b) :=
+    lt_min (F.genKtBeamDist_pos_of_energy_ne_zero p ha) (F.genKtBeamDist_pos_of_energy_ne_zero p hb)
+  rw [genKtDist_def, mul_div_assoc]
+  refine lt_mul_of_one_lt_right hmin ((one_lt_div (pow_pos (abs_pos.2 hR) 2 |>.trans_eq
+    (sq_abs R))).2 ?_)
+  rw [← sq_abs R]
+  exact pow_lt_pow_left₀ h (abs_nonneg R) two_ne_zero
 
 /-- As soon as `π ≤ |R|`, the pair distance of every pair is at most both beam distances. -/
 theorem genKtDist_le_min_of_pi_le_abs (p : ℝ) {R : ℝ} (hR : Real.pi ≤ |R|) (a b : V) :

@@ -5,6 +5,8 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import Mathlib.Algebra.Group.Int.Defs
+public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.MeasureTheory.MeasurableSpace.Defs
@@ -33,6 +35,8 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `EpsilonEridani.Particles.Parton.Species.conj`: charge conjugation of species.
 * `EpsilonEridani.Particles.Parton.Species.map`: the species map induced by a map of flavours.
 * `EpsilonEridani.Particles.Parton.Species.flavorPair`: the quark and the antiquark of a flavour.
+* `EpsilonEridani.Particles.Parton.Species.netFlavor`: the signed count of the quarks of each
+  flavour, `1` for a quark, `-1` for an antiquark and `0` for the gluon.
 
 ## Main statements
 
@@ -296,6 +300,36 @@ theorem sum_flavorPair [DecidableEq Flavor] {M : Type*} [AddCommMonoid M]
     (f : Species Flavor → M) (i : Flavor) :
     ∑ s ∈ flavorPair i, f s = f (quark i) + f (antiquark i) :=
   Finset.sum_pair (by simp)
+
+/-! ### Net flavour -/
+
+section NetFlavor
+
+variable [DecidableEq Flavor]
+
+/-- The net flavour of a parton species, the number of quarks minus the number of antiquarks of
+each flavour: `1` in flavour `i` for the quark of flavour `i`, `-1` for its antiquark, and `0` for
+the gluon. -/
+def netFlavor : Species Flavor → Flavor → ℤ
+  | quark i => Pi.single i 1
+  | antiquark i => -Pi.single i 1
+  | gluon => 0
+
+@[simp]
+theorem netFlavor_quark (i : Flavor) : (quark i).netFlavor = Pi.single i 1 := (rfl)
+
+@[simp]
+theorem netFlavor_antiquark (i : Flavor) : (antiquark i).netFlavor = -Pi.single i 1 := (rfl)
+
+@[simp]
+theorem netFlavor_gluon : (gluon : Species Flavor).netFlavor = 0 := (rfl)
+
+/-- Charge conjugation reverses the net flavour. -/
+@[simp]
+theorem netFlavor_conj (s : Species Flavor) : s.conj.netFlavor = -s.netFlavor := by
+  cases s <;> simp
+
+end NetFlavor
 
 end Species
 
