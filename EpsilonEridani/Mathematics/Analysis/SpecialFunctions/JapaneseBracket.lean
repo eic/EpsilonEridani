@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 public import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.NormRpow
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # Integrals of powers of `‖k‖ ^ 2 + M`
@@ -31,18 +30,24 @@ squared mass `M` raised to the power `ν`; the measure `d ^ d k / π ^ (d / 2)` 
 is the reason the massless tadpole has no convergent value in any dimension (Smirnov,
 *Evaluating Feynman Integrals*, ch. 2–3; Weinzierl, *Feynman Integrals*, ch. 2).
 
-All the statements with `M > 0` reduce, by the dilation `k ↦ √M • k`, to the case `M = 1`, which
-is the Japanese bracket `(1 + ‖k‖ ^ 2) ^ (-r / 2)` with `r = 2 ν` treated in Tau Ceti
-(`TauCeti.integral_rpow_neg_one_add_norm_sq`, `TauCeti.not_integrableOn_rpow_neg_one_add_norm_sq`).
+The statements about `(‖k‖ ^ 2 + M) ^ (-ν)` with `M > 0` reduce, by the dilation `k ↦ √M • k`, to
+the case `M = 1`, which is the Japanese bracket `(1 + ‖k‖ ^ 2) ^ (-r / 2)` with `r = 2 ν` treated in
+Tau Ceti (`TauCeti.integral_rpow_neg_one_add_norm_sq`,
+`TauCeti.not_integrableOn_rpow_neg_one_add_norm_sq`).
 The massless statement is the case `p = -2 ν` of Tau Ceti's non-integrability of every power of
 the norm (`MeasureTheory.Measure.not_integrable_norm_sub_rpow`).
+
+The file also determines when `x ↦ (M + ‖x‖) ^ (-r)`, a power of a function linear in the norm, is
+integrable. This weight arises when the tadpole is integrated over a further variable `x` that
+shifts its squared mass to `M + ‖x‖`. It lies between constant multiples of
+`(‖x‖ ^ 2 + M ^ 2) ^ (-r / 2)`, so its threshold `d < r` is that of the tadpole at `ν = r / 2`.
 
 ## Main statements
 
 * `EpsilonEridani.integrable_rpow_neg_norm_sq_add_iff`: for `M > 0` and `V` non-trivial,
   `k ↦ (‖k‖ ^ 2 + M) ^ (-ν)` is integrable if and only if `d / 2 < ν`.
-* `EpsilonEridani.integrable_rpow_neg_const_add_abs_iff`: on the real line, `x ↦ (M + |x|) ^ (-r)`
-  with `M > 0` is integrable if and only if `1 < r`.
+* `EpsilonEridani.integrable_rpow_neg_const_add_norm_iff`: for `M > 0` and `V` non-trivial,
+  `x ↦ (M + ‖x‖) ^ (-r)` is integrable if and only if `d < r`.
 * `EpsilonEridani.integral_rpow_neg_norm_sq_add_eq_mul`,
   `EpsilonEridani.lintegral_rpow_neg_norm_sq_add_eq_mul`: the scaling law
   `∫ (‖k‖ ^ 2 + M) ^ (-ν) = M ^ (d / 2 - ν) ∫ (‖k‖ ^ 2 + 1) ^ (-ν)`, for every `ν`, as a Bochner
@@ -114,6 +119,29 @@ theorem integrable_rpow_neg_norm_sq_add_iff [Nontrivial V] {M ν : ℝ} (hM : 0 
   rw [integrableOn_univ]
   simpa only [rpow_neg_norm_sq_add_eq] using h₁
 
+/-- For `M > 0` on a non-trivial space of dimension `d`, the function `x ↦ (M + ‖x‖) ^ (-r)` is
+integrable for an additive Haar measure if and only if `d < r`. -/
+theorem integrable_rpow_neg_const_add_norm_iff [Nontrivial V] {M r : ℝ} (hM : 0 < M) :
+    Integrable (fun x : V ↦ (M + ‖x‖) ^ (-r)) μ ↔ (finrank ℝ V : ℝ) < r := by
+  refine ⟨fun h ↦ ?_, fun hr ↦ TauCeti.integrable_add_norm_rpow_neg μ hr hM⟩
+  -- The function dominates a multiple of `(‖x‖ ^ 2 + M ^ 2) ^ (-(r / 2))`.
+  have hsq (x : V) : (M + ‖x‖) ^ (-r) = ((M + ‖x‖) ^ 2) ^ (-(r / 2)) := by
+    rw [← Real.rpow_natCast_mul (by positivity), Nat.cast_ofNat, mul_neg,
+      mul_div_cancel₀ r two_ne_zero]
+  suffices hi : Integrable (fun x : V ↦ (‖x‖ ^ 2 + M ^ 2) ^ (-(r / 2))) μ by
+    linarith [(integrable_rpow_neg_norm_sq_add_iff μ (by positivity)).1 hi]
+  have hm : AEStronglyMeasurable (fun x : V ↦ (‖x‖ ^ 2 + M ^ 2) ^ (-(r / 2))) μ :=
+    Measurable.aestronglyMeasurable (by fun_prop)
+  rcases le_total 0 r with hr | hr
+  · refine (h.const_mul ((2⁻¹ : ℝ) ^ (-(r / 2)))).mono' hm (.of_forall fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity), hsq, ← Real.mul_rpow (by positivity) (by positivity)]
+    exact Real.rpow_le_rpow_of_nonpos (by positivity)
+      (by linarith [add_sq_le (a := M) (b := ‖x‖)]) (by linarith)
+  · refine h.mono' hm (.of_forall fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity), hsq]
+    exact Real.rpow_le_rpow (by positivity)
+      (by nlinarith [mul_nonneg hM.le (norm_nonneg x)]) (by linarith)
+
 /-- **Scaling law of the tadpole.** For `M > 0` and every exponent `ν`, the lower Lebesgue integral
 of `(‖k‖ ^ 2 + M) ^ (-ν)` over a space of dimension `d` is `M ^ (d / 2 - ν)` times that of
 `(‖k‖ ^ 2 + 1) ^ (-ν)`, for every additive Haar measure. -/
@@ -172,36 +200,6 @@ theorem lintegral_rpow_neg_norm_sq_eq_top [Nontrivial V] (ν : ℝ) :
     (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun _ ↦ by positivity)).1 h)
 
 end Integrability
-
-/-- On the real line, for `M > 0`, the function `x ↦ (M + |x|) ^ (-r)` is integrable if and only if
-`1 < r`. -/
-theorem integrable_rpow_neg_const_add_abs_iff {M r : ℝ} (hM : 0 < M) :
-    Integrable (fun x : ℝ => (M + |x|) ^ (-r)) ↔ 1 < r := by
-  constructor
-  · intro h
-    by_contra! hr
-    -- For `r ≤ 1` the function dominates `1 / (2 x)` for `x > max M 1`.
-    refine not_integrableOn_Ioi_inv (a := max M 1)
-      ((h.integrableOn.const_mul 2).mono' (by fun_prop) ?_)
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    obtain ⟨hMx, h1x⟩ := max_lt_iff.mp (mem_Ioi.mp hx)
-    have hx0 : 0 < x := one_pos.trans h1x
-    rw [Real.norm_of_nonneg (by positivity), abs_of_pos hx0]
-    calc x⁻¹ = 2 * (2 * x)⁻¹ := by field_simp
-      _ ≤ 2 * (M + x)⁻¹ := by gcongr; linarith
-      _ ≤ 2 * (M + x) ^ (-r) := by
-        rw [← Real.rpow_neg_one]
-        gcongr
-        linarith
-  · intro hr
-    have hm : 0 < min M 1 := lt_min hM one_pos
-    refine ((integrable_one_add_norm (E := ℝ) (μ := volume) (r := r) (by simpa using hr)).const_mul
-      ((min M 1) ^ (-r))).mono' (Measurable.aestronglyMeasurable (by fun_prop))
-      (.of_forall fun x => ?_)
-    rw [Real.norm_of_nonneg (by positivity), ← Real.mul_rpow hm.le (by positivity)]
-    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ (by linarith)
-    rw [Real.norm_eq_abs, mul_add, mul_one]
-    exact add_le_add (min_le_left _ _) (mul_le_of_le_one_left (abs_nonneg x) (min_le_right _ _))
 
 section Value
 

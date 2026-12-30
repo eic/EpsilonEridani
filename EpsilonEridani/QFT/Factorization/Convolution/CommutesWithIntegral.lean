@@ -30,14 +30,18 @@ module proves it for the three generators and shows that it is preserved by the 
 
 ## Main results
 
-* `CoefficientFunctional.commutesWithIntegral_deltaAtOne`,
-  `CoefficientFunctional.commutesWithIntegral_ofRegular`,
-  `CoefficientFunctional.commutesWithIntegral_plusFunctional`: the exchange for the generators,
-  under integrability of the integrand on the product space.
+* `CoefficientFunctional.commutesWithIntegral_deltaAtOne`: the exchange for `c δ(1 - z)`, when
+  `φ a 1` is integrable in `a`.
+* `CoefficientFunctional.commutesWithIntegral_ofRegular`: the exchange for a regular kernel `K`,
+  when `K z φ a z` is integrable in `(a, z)`.
+* `CoefficientFunctional.commutesWithIntegral_plusFunctional`: the exchange for the plus
+  distribution `[K]₊`, when `φ a 1` is integrable in `a` and the subtracted integrand
+  `K z (φ a z - φ a 1)` is integrable in `(a, z)`.
 * `CoefficientFunctional.commutesWithIntegral_plusFunctional_of_abs_sub_le`: for the plus
-  distribution `[K]₊` with `K z (1 - z)` integrable, it suffices that the test functions satisfy a
-  one-sided Lipschitz condition at `z = 1` with an integrable constant.
-* `CoefficientFunctional.CommutesWithIntegral.convolve_integral`: the convolution with an
+  distribution `[K]₊` with `K z (1 - z)` integrable, it suffices that the family `φ` is jointly
+  a.e. strongly measurable, that `φ a 1` is integrable in `a`, and that almost every test function
+  satisfies a one-sided Lipschitz condition at `z = 1` with a constant integrable in `a`.
+* `CoefficientFunctional.CommutesWithIntegral.convolve_integral_right`: the convolution with an
   integral of densities is the integral of the convolutions.
 
 ## References
@@ -54,16 +58,6 @@ open MeasureTheory Set
 namespace EpsilonEridani.QFT.Factorization
 
 variable {κ : Type*} [MeasurableSpace κ] {ν : Measure κ}
-
-/-- The test function of an integral of densities is the integral of their test functions. -/
-theorem Convolution.mellinTestFunction_integral (g : κ → ℝ → ℝ) (x : ℝ) :
-    mellinTestFunction (fun y => ∫ a, g a y ∂ν) x =
-      fun z => ∫ a, mellinTestFunction (g a) x z ∂ν := by
-  funext z
-  simp only [mellinTestFunction_eq_ite]
-  split_ifs
-  · exact (integral_div _ _).symm
-  · exact (integral_zero _ _).symm
 
 namespace CoefficientFunctional
 
@@ -135,10 +129,9 @@ theorem commutesWithIntegral_ofRegular
     exact (integral_integral_swap h).symm
 
 /-- The plus distribution `[K]₊` commutes with the integral of a family of test functions whose
-subtracted integrand `K z (φ a z - φ a 1)` is integrable in `(a, z)`, when the test functions are
-integrable in `a` at `z = 1` and at almost every `z ∈ (0, 1]`. -/
+subtracted integrand `K z (φ a z - φ a 1)` is integrable in `(a, z)`, when the values `φ a 1` are
+integrable in `a`. -/
 theorem commutesWithIntegral_plusFunctional (h1 : Integrable (fun a => φ a 1) ν)
-    (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), Integrable (fun a => φ a z) ν)
     (h : Integrable (fun p : κ × ℝ => K p.2 * (φ p.1 p.2 - φ p.1 1))
       (ν.prod (volume.restrict (Ioc 0 1)))) :
     CommutesWithIntegral (plusFunctional K) ν φ where
@@ -148,35 +141,38 @@ theorem commutesWithIntegral_plusFunctional (h1 : Integrable (fun a => φ a 1) �
   apply_integral := by
     simp only [plusFunctional_def, smul_eq_mul, intervalIntegral.integral_of_le zero_le_one]
     rw [integral_integral_swap h]
-    refine integral_congr_ae (hφ.mono fun z hz => ?_)
-    simp only [integral_const_mul, integral_sub hz h1]
+    refine integral_congr_ae (h.prod_left_ae.mono fun z hz => ?_)
+    simp only [integral_const_mul]
+    rcases eq_or_ne (K z) 0 with hKz | hKz
+    · simp only [hKz, zero_mul]
+    · -- Where `K z ≠ 0`, the subtracted integrand and `φ a 1` control `φ a z`.
+      have hd := (integrable_const_mul_iff (IsUnit.mk0 _ hKz) _).mp hz
+      have hφz : Integrable (fun a => φ a z) ν := by
+        simpa only [Pi.add_def, sub_add_cancel] using hd.add h1
+      rw [integral_sub hφz h1]
 
 /-- **The exchange for a plus distribution under a Lipschitz condition at the endpoint.** Let
 `K z (1 - z)` be integrable on `(0, 1]`. The plus distribution `[K]₊` commutes with the integral of
-a jointly measurable family of test functions with `|φ a z - φ a 1| ≤ L a (1 - z)` on `(0, 1]`,
-when `φ a 1` and the constants `L a` are integrable in `a`. -/
+a jointly a.e. strongly measurable family of test functions with
+`|φ a z - φ a 1| ≤ L a (1 - z)` on `(0, 1]` for almost every `a`, when `φ a 1` and the constants
+`L a` are integrable in `a`. -/
 theorem commutesWithIntegral_plusFunctional_of_abs_sub_le {L : κ → ℝ}
     (hK : IntegrableOn (fun z => K z * (1 - z)) (Ioc 0 1))
-    (hφm : Measurable fun p : κ × ℝ => φ p.1 p.2) (h1 : Integrable (fun a => φ a 1) ν)
-    (hL : Integrable L ν) (hφ : ∀ a, ∀ z ∈ Ioc (0 : ℝ) 1, |φ a z - φ a 1| ≤ L a * (1 - z)) :
+    (hφm : AEStronglyMeasurable (fun p : κ × ℝ => φ p.1 p.2)
+      (ν.prod (volume.restrict (Ioc 0 1))))
+    (h1 : Integrable (fun a => φ a 1) ν) (hL : Integrable L ν)
+    (hφ : ∀ᵐ a ∂ν, ∀ z ∈ Ioc (0 : ℝ) 1, |φ a z - φ a 1| ≤ L a * (1 - z)) :
     CommutesWithIntegral (plusFunctional K) ν φ := by
   have hKm : AEStronglyMeasurable K (volume.restrict (Ioc 0 1)) :=
     AEStronglyMeasurable.of_mul_const_sub hK.aestronglyMeasurable
-  have hdm : Measurable fun p : κ × ℝ => φ p.1 p.2 - φ p.1 1 :=
-    hφm.sub (hφm.comp (measurable_fst.prodMk measurable_const))
-  refine commutesWithIntegral_plusFunctional h1 ?_ ?_
-  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-    have hd : Integrable (fun a => φ a z - φ a 1) ν :=
-      (hL.mul_const (1 - z)).mono' (hdm.comp measurable_prodMk_right).aestronglyMeasurable
-        (.of_forall fun a => hφ a z hz)
-    simpa only [Pi.add_def, sub_add_cancel] using hd.add h1
-  · refine (hL.mul_prod hK.norm).mono' (hKm.comp_snd.mul hdm.aestronglyMeasurable) ?_
-    have hmem : ∀ᵐ p ∂ν.prod (volume.restrict (Ioc (0 : ℝ) 1)), p.2 ∈ Ioc (0 : ℝ) 1 :=
-      Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Ioc)
-    filter_upwards [hmem] with p hp
-    have hz : 0 ≤ 1 - p.2 := sub_nonneg.mpr hp.2
-    rw [norm_mul, norm_mul, Real.norm_of_nonneg hz, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (hφ p.1 p.2 hp) (norm_nonneg _)
+  have hmem : ∀ᵐ p ∂ν.prod (volume.restrict (Ioc (0 : ℝ) 1)), p.2 ∈ Ioc (0 : ℝ) 1 :=
+    Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Ioc)
+  refine commutesWithIntegral_plusFunctional h1 ((hL.mul_prod hK.norm).mono'
+    (hKm.comp_snd.mul (hφm.sub h1.aestronglyMeasurable.comp_fst)) ?_)
+  filter_upwards [hmem, Measure.quasiMeasurePreserving_fst.ae hφ] with p hp hφp
+  have hz : 0 ≤ 1 - p.2 := sub_nonneg.mpr hp.2
+  rw [norm_mul, norm_mul, Real.norm_of_nonneg hz, mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (hφp p.2 hp) (norm_nonneg _)
 
 /-! ## The convolution with an integral of densities -/
 
@@ -191,7 +187,7 @@ theorem CommutesWithIntegral.integrable_convolve {g : κ → ℝ → ℝ} {x : �
 omit [SFinite ν] in
 /-- The convolution with an integral of densities is the integral of the convolutions, when the
 functional commutes with the integral of the test functions of the densities. -/
-theorem CommutesWithIntegral.convolve_integral {g : κ → ℝ → ℝ} {x : ℝ}
+theorem CommutesWithIntegral.convolve_integral_right {g : κ → ℝ → ℝ} {x : ℝ}
     (h : CommutesWithIntegral C ν fun a => mellinTestFunction (g a) x) :
     convolve C (fun y => ∫ a, g a y ∂ν) x = ∫ a, convolve C (g a) x ∂ν := by
   simp only [convolve_def, mellinTestFunction_integral]

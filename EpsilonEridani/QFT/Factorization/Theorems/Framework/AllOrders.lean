@@ -29,8 +29,9 @@ instances. The facts that do not involve the factorised expression are proved he
 * `ApproximatesToAllOrders.mono_power`, `approximatesToAllOrders_scale_iff`: the statement weakens
   as the power decreases, and does not depend on the choice of the positive hadronic scale.
 * `ApproximatesToAllOrders.of_eq`, `ApproximatesToAllOrders.symm`, `ApproximatesToAllOrders.trans`,
-  `ApproximatesToAllOrders.congr`: exact agreement, symmetry, composition of two approximations,
-  and replacement of either series by one with the same values on `s`.
+  `ApproximatesToAllOrders.congr`, `ApproximatesToAllOrders.congr'`: exact agreement, symmetry,
+  composition of two approximations, and replacement of either series by one with the same values on
+  `s`, for all `Q` or for all large `Q`.
 * `ApproximatesToAllOrders.mono_set`: restriction to fewer kinematic points.
 * `ApproximatesToAllOrders.add`, `ApproximatesToAllOrders.smul`, `ApproximatesToAllOrders.neg`,
   `ApproximatesToAllOrders.sub`: closure under the linear operations.
@@ -89,6 +90,13 @@ theorem congr (h : ApproximatesToAllOrders s F G Λ p)
     ApproximatesToAllOrders s F' G' Λ p := by
   refine approximatesToAllOrders_iff.mpr fun n a ha => ?_
   simpa only [hF n a ha, hG n a ha] using approximatesToAllOrders_iff.mp h n a ha
+
+/-- Either series can be replaced by one with the same values on `s` for all large `Q`. -/
+theorem congr' (h : ApproximatesToAllOrders s F G Λ p)
+    (hF : ∀ n : ℕ, ∀ a ∈ s, F' n a =ᶠ[atTop] F n a)
+    (hG : ∀ n : ℕ, ∀ a ∈ s, G' n a =ᶠ[atTop] G n a) : ApproximatesToAllOrders s F' G' Λ p :=
+  approximatesToAllOrders_iff.mpr fun n a ha =>
+    (approximatesToAllOrders_iff.mp h n a ha).of_isBigO ((hF n a ha).sub (hG n a ha)).isBigO
 
 /-- For a positive hadronic scale, agreement at a given accuracy implies agreement at every lower
 power. -/
