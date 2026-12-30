@@ -16,14 +16,14 @@ This module provides consistency checks linking evolved PDFs to factorized
 observables across scales, and the conservation laws of the evolution in `x`.
 
 A solution `f` of the DGLAP generator equation has moments that evolve by the matrix `γ` through
-which the Mellin transform intertwines the generator. A left null vector `w` of `γ` therefore gives
-a combination `∑ i, w i * ∫₀¹ x ^ (N - 1) f_i dx` that does not depend on the scale, at any complex
-Mellin index `N`. For the leading-order spacelike kernels at `N = 2`, when `n_f` is the number of
-quark flavours, the vector `(1, …, 1)` is such a null vector, because every column of the
-anomalous-dimension matrix sums to zero there. The conserved combination is the total momentum of
-the partons.
+which the Mellin transform intertwines the generator. A left eigenvector `w` of `γ` therefore gives
+a combination `∑ i, w i * ∫₀¹ x ^ (N - 1) f_i dx` that evolves on its own, at any complex Mellin
+index `N`; for a left null vector it does not depend on the scale. For the leading-order spacelike
+kernels at `N = 2`, when `n_f` is the number of quark flavours, the vector `(1, …, 1)` is such a
+null vector, because every column of the anomalous-dimension matrix sums to zero there. The
+conserved combination is the total momentum of the partons.
 
-The conservation laws assume that the Mellin transforms converge, and that the right-hand side of
+These laws assume that the Mellin transforms converge, and that the right-hand side of
 the equation with the weight of the Mellin transform has an integrable bound, locally uniform in the
 scale. For the leading-order kernels the Mellin integrand of the plus part is also assumed to
 converge absolutely. The running coupling is not assumed to be continuous.
@@ -32,10 +32,14 @@ converge absolutely. The running coupling is not assumed to be continuous.
 
 * `loStructureFunction_scaleConsistency`: the leading-order structure function agrees at two scales
   at which the kernels and the densities agree.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinDis_of_vecMul_eq_smul`: a left
+  eigenvector of the matrix of a generator at one complex index, with eigenvalue `μ`, gives a
+  combination of the Mellin transforms of a solution whose derivative in the log scale is
+  `αs / 2π * μ` times itself, under these hypotheses near the scale.
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_mellinDis_eq_of_vecMul_eq_zero`: under these
   hypotheses, a left null vector of the matrix of a generator at one complex index gives a conserved
-  combination of the Mellin transforms of a solution. Nothing is assumed on the components on which
-  the null vector vanishes.
+  combination of the Mellin transforms of a solution. The convergence, domination and intertwining
+  hypotheses are required only for the components on which the null vector does not vanish.
 * `IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_of_loKernelMatrix`: under these
   hypotheses, when `n_f` is the number of quark flavours, the total momentum of a solution of the
   leading-order spacelike equation is the same at any two positive scales.
@@ -83,6 +87,46 @@ lemma loStructureFunction_scaleConsistency [Fintype Flavor]
 
 open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
 
+/-- **A left eigenvector gives a combination that evolves on its own.** Let `f` solve the generator
+equation of `C`, and let the Mellin transform at the complex index `N` intertwine the generator with
+the matrix `γ` at the log scale `τ`. If `w ᵥ* γ = μ • w`, then the combination
+`∑ i, w i * M[f_i](N)`, with `M[f_i](N) = ∫₀¹ x ^ (N - 1) f_i(x, e^s) dx`, has derivative
+`αs(e^τ) / 2π * μ` times itself at `τ`. For the components `i` with `w i ≠ 0`, the Mellin integrands
+are assumed to be measurable near `τ` and integrable at `τ`, and the right-hand side with the weight
+`x ^ (Re N - 1)` to be dominated, at almost every `x ∈ (0, 1]`, by an integrable bound uniformly
+near `τ`. The intertwining is also required only for these components. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_dotProduct_mellinDis_of_vecMul_eq_smul
+    {ι : Type} [Fintype ι] {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {N : ℂ}
+    {γ : Matrix ι ι ℂ} {w : ι → ℂ} {μ : ℂ} (hw : w ᵥ* γ = μ • w) {τ : ℝ}
+    (hmeas : ∀ i, w i ≠ 0 → ∀ᶠ s in nhds τ, AEStronglyMeasurable
+      (fun x : ℝ => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ)) (volume.restrict (Ioc 0 1)))
+    (hint : ∀ i, w i ≠ 0 → Convolution.MellinDisConvergent (fun x => f i x (Real.exp τ)) N)
+    (hbound : ∀ i, w i ≠ 0 → ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+    (hC : ∀ i, w i ≠ 0 →
+      Convolution.mellinDis (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N =
+        (γ *ᵥ fun j => Convolution.mellinDis (fun x => f j x (Real.exp τ)) N) i) :
+    HasDerivAt (fun s => w ⬝ᵥ fun i => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * μ *
+        (w ⬝ᵥ fun i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) N)) τ := by
+  -- Each term of the sum has the coupling times `w i * (γ *ᵥ M) i` as its derivative.
+  have hd (i : ι) : HasDerivAt
+      (fun s => w i * Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) *
+        (w i * (γ *ᵥ fun j => Convolution.mellinDis (fun x => f j x (Real.exp τ)) N) i)) τ := by
+    by_cases hi : w i = 0
+    · simpa only [hi, zero_mul, mul_zero] using hasDerivAt_const τ (0 : ℂ)
+    · obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i hi
+      rw [← hC i hi, mul_left_comm]
+      exact (hf.hasDerivAt_mellinDis (hmeas i hi) (hint i hi) hε hb hbd).const_mul (w i)
+  have hsum := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) => hd i
+  -- The sum of these derivatives is the coupling times `w ⬝ᵥ γ *ᵥ M = (w ᵥ* γ) ⬝ᵥ M`.
+  rw [← Finset.mul_sum, ← dotProduct, dotProduct_mulVec, hw, smul_dotProduct, smul_eq_mul,
+    ← mul_assoc] at hsum
+  simpa only [dotProduct] using hsum
+
 /-- **A left null vector gives a conserved combination of moments.** Let `f` solve the generator
 equation of `C`, and let the Mellin transform at the complex index `N` intertwine the generator of
 `C` with the matrix `γ` at every log scale. If `w ᵥ* γ = 0`, the combination
@@ -108,22 +152,11 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_mellinDis_eq_of_vecMul_eq_ze
   refine eq_of_hasDerivAt_zero
     (g := fun τ => w ⬝ᵥ fun i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) N)
     (fun τ => ?_) τ₁ τ₂
-  -- Each term of the sum has the coupling times `w i * (γ *ᵥ M) i` as its derivative.
-  have hd (i : ι) : HasDerivAt
-      (fun s => w i * Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
-      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) *
-        (w i * (γ *ᵥ fun j => Convolution.mellinDis (fun x => f j x (Real.exp τ)) N) i)) τ := by
-    by_cases hi : w i = 0
-    · simpa only [hi, zero_mul, mul_zero] using hasDerivAt_const τ (0 : ℂ)
-    · obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i hi τ
-      rw [← hC i hi τ, mul_left_comm]
-      exact (hf.hasDerivAt_mellinDis (.of_forall fun s =>
+  simpa only [mul_zero, zero_mul] using
+    hf.hasDerivAt_dotProduct_mellinDis_of_vecMul_eq_smul (μ := 0) (hw.trans (zero_smul ℂ w).symm)
+      (fun i hi => .of_forall fun s =>
         (Convolution.mellinDisConvergent_def.1 (hint i hi s)).aestronglyMeasurable)
-        (hint i hi τ) hε hb hbd).const_mul (w i)
-  have hsum := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) => hd i
-  -- The sum of these derivatives is the coupling times `w ⬝ᵥ γ *ᵥ M = (w ᵥ* γ) ⬝ᵥ M = 0`.
-  rw [← Finset.mul_sum, ← dotProduct, dotProduct_mulVec, hw, zero_dotProduct, mul_zero] at hsum
-  simpa only [dotProduct] using hsum
+      (fun i hi => hint i hi τ) (fun i hi => hbound i hi τ) fun i hi => hC i hi τ
 
 section Momentum
 
