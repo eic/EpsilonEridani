@@ -98,8 +98,6 @@ transverse-momentum-dependent distributions are written.
 * `LightConeBasis.transverseProj_eq_neg_sum_minkowskiProduct_smul`,
   `EpsilonEridani.sum_minkowskiMatrix_smul_transverseProj_eq_neg_sum`: the transverse projector and
   the transverse contraction in an orthonormal frame of the transverse subspace.
-* `EpsilonEridani.exists_lightConeBasis_nMinus_eq_of_null`: a light-like vector and an orthonormal
-  frame orthogonal to it are part of a light-cone basis and its transverse subspace.
 * `EpsilonEridani.sum_minkowskiMatrix_smul_eq_neg_sum_of_null`: the metric contraction of a
   bilinear map that vanishes along a light-like vector `n` is minus its sum over any orthonormal
   frame orthogonal to `n`.
@@ -712,38 +710,6 @@ theorem sum_minkowskiMatrix_smul_transverseProj_eq_neg_sum {ι : Type*} [Fintype
   simp only [hB, smul_neg, Finset.smul_sum, Finset.sum_neg_distrib, ← h]
   rw [Finset.sum_comm]
 
-/-- A nonzero light-like vector `n` and orthonormal vectors `e i · e j = -δ_{ij}` orthogonal to `n`
-extend to a light-cone basis: there is one with `n₋ = n` whose transverse subspace contains all the
-`e i`. The frame may have fewer vectors than there are transverse directions. -/
-theorem exists_lightConeBasis_nMinus_eq_of_null {ι : Type*} [Finite ι] [DecidableEq ι]
-    {n : Lorentz.Vector d} (hn0 : n ≠ 0) (hn : minkowskiProduct n n = 0) {e : ι → Lorentz.Vector d}
-    (hne : ∀ i, minkowskiProduct (e i) n = 0)
-    (hee : ∀ i j, minkowskiProduct (e i) (e j) = if i = j then -1 else 0) :
-    ∃ L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm,
-      L.nMinus = n ∧ ∀ i, e i ∈ L.transverse := by
-  have := Fintype.ofFinite ι
-  obtain ⟨x, hx⟩ : ∃ x, minkowskiProduct x n ≠ 0 := by
-    by_contra! h
-    exact hn0 (nondegenerate_toBilinForm_minkowskiProduct.2 n h)
-  -- The second light-like vector is orthogonal to the frame.
-  let w := (minkowskiProduct x n)⁻¹ • x
-  let y := w + ∑ i, minkowskiProduct w (e i) • e i
-  have hyn : minkowskiProduct y n = 1 := by simp [y, w, hne, hx]
-  have hye (j : ι) : minkowskiProduct y (e j) = 0 := by simp [y, hee]
-  have hny : minkowskiProduct n y = 1 := by rw [Lorentz.Vector.minkowskiProduct_symm, hyn]
-  let L : LightConeBasis (minkowskiProduct (d := d)).toBilinForm :=
-    { nPlus := y - (minkowskiProduct y y / 2) • n
-      nMinus := n
-      nPlus_nPlus_eq_zero := by simp [hn, hyn, hny]; ring
-      nMinus_nMinus_eq_zero := by simp [hn]
-      nPlus_nMinus_eq_one := by simp [hn, hyn]
-      nMinus_nPlus_eq_one := by simp [hn, hny] }
-  refine ⟨L, rfl, fun i => ?_⟩
-  rw [L.mem_transverse_iff, ← L.minkowskiProduct_nMinus_eq_plus,
-    ← L.minkowskiProduct_nPlus_eq_minus]
-  have := Lorentz.Vector.minkowskiProduct_symm n (e i)
-  simp [L, hye, hne, this]
-
 /-- **The polarisation sum of a transverse coupling.** Let `n` be a light-like vector and `B` a
 bilinear map that vanishes when either argument is `n`, as the square of an amplitude that satisfies
 the Ward identity for a gauge boson of momentum `n`. Then the contraction of `B` with the inverse
@@ -758,7 +724,12 @@ theorem sum_minkowskiMatrix_smul_eq_neg_sum_of_null {ι : Type*} [Fintype ι] [D
     (hee : ∀ i j, minkowskiProduct (e i) (e j) = if i = j then -1 else 0)
     {B : LinearMap.BilinMap ℝ (Lorentz.Vector d) E} (hBl : B n = 0) (hBr : B.flip n = 0) :
     ∑ μ : Fin 1 ⊕ Fin d, minkowskiMatrix μ μ • B (basis μ) (basis μ) = -∑ i, B (e i) (e i) := by
-  obtain ⟨L, rfl, he⟩ := exists_lightConeBasis_nMinus_eq_of_null hn0 hn hne hee
+  obtain ⟨x, hx⟩ : ∃ x, minkowskiProduct x n ≠ 0 := by
+    by_contra! h
+    exact hn0 (nondegenerate_toBilinForm_minkowskiProduct.2 n h)
+  obtain ⟨L, rfl, he⟩ := LightConeBasis.exists_nMinus_eq_and_forall_mem_transverse
+    isSymm_toBilinForm_minkowskiProduct hn hx hne
+    (iIsOrtho_def.2 fun i j hij => by simp [hee, hij]) fun i => by simp [hee]
   have hr (v : Lorentz.Vector d) : B v L.nMinus = 0 := by simpa using congrArg (· v) hBr
   rw [sum_minkowskiMatrix_smul_eq_add_transverseProj L,
     sum_minkowskiMatrix_smul_transverseProj_eq_neg_sum L B hι he hee]

@@ -304,13 +304,8 @@ theorem congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
   measurable_frequency := hK.measurable_frequency
   aemeasurable_stateWeight j := (hK.aemeasurable_stateWeight j).congr (h j)
   aemeasurable_sum_map_dirac_hadronMomenta := hK.aemeasurable_sum_map_dirac_hadronMomenta
-  exists_singlesOut j := by
-    have hN : (K j).stateNumberMeasure (μ j) (r j) A = (K j).stateNumberMeasure (μ j) (r j) A' := by
-      simp only [FragCorrelator.stateNumberMeasure_def]
-      refine withDensity_congr_ae ?_
-      filter_upwards [h j] with x hx
-      rw [hx]
-    exact hN ▸ hK.exists_singlesOut j
+  exists_singlesOut j :=
+    (K j).stateNumberMeasure_congr_stateWeight _ _ (h j) ▸ hK.exists_singlesOut j
 
 private theorem map_sum_map_dirac_hadronMomenta (S : Y → Multiset (Hadron × Lorentz.Vector))
     (k n : Lorentz.Vector) (h : Hadron) (y : Y) :

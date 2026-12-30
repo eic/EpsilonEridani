@@ -223,6 +223,18 @@ def spectralMeasure : Measure ℝ :=
 theorem spectralMeasure_def : K.spectralMeasure μ r A =
     (μ.withDensity fun x => (K.stateWeight A x : ℝ≥0∞)).map (fun x => K.frequency (r x)) := (rfl)
 
+/-- The spectrum depends on the amplitude only through the weights of almost all final states. The
+two amplitudes may take values in different spaces. -/
+theorem spectralMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
+    (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
+    K.spectralMeasure μ r A = K.spectralMeasure μ r A' := by
+  rw [spectralMeasure_def, spectralMeasure_def]
+  congr 1
+  refine withDensity_congr_ae ?_
+  filter_upwards [h] with x hx
+  rw [hx]
+
 /-- The weight of a measurable set of frequencies is the final-state sum restricted to that
 set of frequencies. -/
 theorem spectralMeasure_apply (hr : Measurable fun x => K.frequency (r x))
@@ -392,10 +404,7 @@ theorem fractionMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
     {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
     (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
     K.fractionMeasure μ r A = K.fractionMeasure μ r A' := by
-  have hd : (fun x => (K.stateWeight A x : ℝ≥0∞)) =ᵐ[μ] fun x => K.stateWeight A' x := by
-    filter_upwards [h] with x hx
-    rw [hx]
-  simp only [fractionMeasure_def, spectralMeasure_def, withDensity_congr_ae hd]
+  rw [fractionMeasure_def, fractionMeasure_def, K.spectralMeasure_congr_stateWeight μ r h]
 
 /-- The direct pushforward from the final states to the fraction is the same as the successive
 pushforwards via the Fourier frequency and its reciprocal. -/

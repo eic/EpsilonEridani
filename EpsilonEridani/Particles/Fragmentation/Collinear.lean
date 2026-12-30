@@ -199,6 +199,17 @@ theorem stateNumberMeasure_def : K.stateNumberMeasure μ r A =
     μ.withDensity fun x =>
       (K.stateWeight A x : ℝ≥0∞) * ENNReal.ofReal (K.fraction (r x) ^ 3) := (rfl)
 
+/-- The number density on the final states depends on the amplitude only through the weights of
+almost all final states. The two amplitudes may take values in different spaces. -/
+theorem stateNumberMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
+    (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
+    K.stateNumberMeasure μ r A = K.stateNumberMeasure μ r A' := by
+  rw [stateNumberMeasure_def, stateNumberMeasure_def]
+  refine withDensity_congr_ae ?_
+  filter_upwards [h] with x hx
+  rw [hx]
+
 /-- The number of observed hadrons in a measurable set of final states is the weighted sum over the
 final states in that set. -/
 theorem stateNumberMeasure_apply {t : Set X} (ht : MeasurableSet t) :
