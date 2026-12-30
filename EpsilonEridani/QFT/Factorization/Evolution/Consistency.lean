@@ -29,9 +29,6 @@ coupling is not assumed to be continuous.
 
 * `loStructureFunction_scaleConsistency`: the leading-order structure function agrees at two scales
   at which the kernels and the densities agree.
-* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis`: the Mellin transform of a solution at a
-  complex index is differentiable in the log scale, with derivative the coupling times the Mellin
-  transform of the generator.
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_mellinDis_eq_of_vecMul_eq_zero`: a left null vector
   of the matrix of a generator at one complex index gives a conserved combination of the Mellin
   transforms of a solution.
@@ -83,51 +80,6 @@ lemma loStructureFunction_scaleConsistency [Fintype Flavor]
 
 open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
 
-/-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
-generator equation of `C`. If at the complex index `N` the Mellin transform of `f_i` converges at
-every log scale, and for almost every `x ∈ (0, 1]` the right-hand side with the weight
-`x ^ (Re N - 1)` is dominated by an integrable `bound x`, uniformly in a ball around `τ`, then the
-Mellin transform of `f_i` at `N` has derivative `αs(e^τ) / 2π` times that of the generator. For the
-integer moments this is `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment`. -/
-theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis
-    {ι : Type} [Fintype ι] {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling}
-    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {N : ℂ} {i : ι} {τ : ℝ}
-    (hint : ∀ s, Convolution.MellinDisConvergent (fun x => f i x (Real.exp s)) N) {ε : ℝ}
-    (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
-    (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-      x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
-    HasDerivAt (fun s => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
-      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
-        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N) τ := by
-  have hdiff : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
-      HasDerivAt (fun s => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ))
-        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)) s :=
-    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s _ =>
-      (hf.hasDerivAt i hx s).ofReal_comp.const_mul _
-  have hmeas : ∀ᶠ s in nhds τ, AEStronglyMeasurable
-      (fun x : ℝ => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ)) (volume.restrict (Ioc 0 1)) :=
-    Filter.Eventually.of_forall fun s =>
-      (Convolution.mellinDisConvergent_def.1 (hint s)).aestronglyMeasurable
-  have hnorm : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
-      ‖(x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)‖ ≤ bound x := by
-    filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
-    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
-      Complex.sub_re, Complex.one_re]
-    exact hx s hs
-  have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds τ hε) hmeas
-    (Convolution.mellinDisConvergent_def.1 (hint τ)) (aestronglyMeasurable_of_hasDerivAt hmeas
-      (hdiff.mono fun x hx => hx τ (Metric.mem_ball_self hε))) hnorm hb hdiff).2
-  -- The Mellin transform of the right-hand side is the coupling times that of the generator.
-  have hpull : ∫ x in Ioc (0 : ℝ) 1,
-        (x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x τ : ℂ) =
-      ((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
-        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N := by
-    rw [Convolution.mellinDis_def, ← integral_const_mul]
-    congr 1 with x
-    rw [dglapGeneratorRhsLogScale_def, Complex.ofReal_mul]
-    ring
-  simpa only [Convolution.mellinDis_def, hpull] using key
-
 /-- **A left null vector gives a conserved combination of moments.** Let `f` solve the generator
 equation of `C`, and let the Mellin transform at the complex index `N` intertwine the generator of
 `C` with the matrix `γ` at every log scale. If `w ᵥ* γ = 0`, the combination
@@ -153,7 +105,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_mellinDis_eq_of_vecMul_eq_ze
     (g := fun τ => w ⬝ᵥ fun i => Convolution.mellinDis (fun x => f i x (Real.exp τ)) N)
     (fun τ => ?_) τ₁ τ₂
   have hd (i : ι) := (hbound i τ).elim fun _ ⟨hε, _, hb, hbd⟩ =>
-    hf.hasDerivAt_mellinDis (hint i) hε hb hbd
+    hf.hasDerivAt_mellinDis (Filter.Eventually.of_forall (hint i)) hε hb hbd
   -- The derivative is the coupling times `w ⬝ᵥ γ *ᵥ M = (w ᵥ* γ) ⬝ᵥ M`.
   have hzero : w ⬝ᵥ (fun i => Convolution.mellinDis
       (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N) = 0 := by

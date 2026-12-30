@@ -102,6 +102,9 @@ in `CoefficientFunctional`.
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
   solution are differentiable in the log scale with derivative the moment of the right-hand
   side.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis`: under the corresponding domination, the
+  Mellin transform of a solution at a complex index is differentiable in the log scale, with
+  derivative `αs / 2π` times the Mellin transform of the generator.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairing`: the moments of a
   solution of the scalar equation of one kernel evolve by the complex moment of that kernel.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing` is the
@@ -911,6 +914,51 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment
     ring
   rw [Convolution.mellinDis_natCast_add_one_eq_ofReal, ← Complex.ofReal_mul, ← hpull]
   exact hA.ofReal_comp
+
+/-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
+generator equation of `C`. If at the complex index `N` the Mellin transform of `f_i` converges at
+every log scale near `τ`, and for almost every `x ∈ (0, 1]` the right-hand side with the weight
+`x ^ (Re N - 1)` is dominated by an integrable `bound x`, uniformly in a ball around `τ`, then the
+Mellin transform of `f_i` at `N` has derivative `αs(e^τ) / 2π` times that of the generator. For the
+integer moments this is `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {N : ℂ} {i : ι} {τ : ℝ}
+    (hint : ∀ᶠ s in nhds τ, Convolution.MellinDisConvergent (fun x => f i x (Real.exp s)) N)
+    {ε : ℝ} (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
+    (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+      x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
+    HasDerivAt (fun s => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
+        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N) τ := by
+  have hdiff : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
+      HasDerivAt (fun s => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ))
+        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)) s :=
+    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s _ =>
+      (hf.hasDerivAt i hx s).ofReal_comp.const_mul _
+  have hmeas : ∀ᶠ s in nhds τ, AEStronglyMeasurable
+      (fun x : ℝ => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ)) (volume.restrict (Ioc 0 1)) :=
+    hint.mono fun s h => (Convolution.mellinDisConvergent_def.1 h).aestronglyMeasurable
+  have hnorm : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
+      ‖(x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)‖ ≤ bound x := by
+    filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
+    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
+      Complex.sub_re, Complex.one_re]
+    exact hx s hs
+  have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds τ hε) hmeas
+    (Convolution.mellinDisConvergent_def.1 hint.self_of_nhds)
+    (aestronglyMeasurable_of_hasDerivAt hmeas
+      (hdiff.mono fun x hx => hx τ (Metric.mem_ball_self hε))) hnorm hb hdiff).2
+  -- The Mellin transform of the right-hand side is the coupling times that of the generator.
+  have hpull : ∫ x in Ioc (0 : ℝ) 1,
+        (x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x τ : ℂ) =
+      ((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
+        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N := by
+    rw [Convolution.mellinDis_def, ← integral_const_mul]
+    congr 1 with x
+    rw [dglapGeneratorRhsLogScale_def, Complex.ofReal_mul]
+    ring
+  simpa only [Convolution.mellinDis_def, hpull] using key
 
 /-- **The moments of a solution of a scalar equation evolve by the moment of its kernel.** Let `f`
 solve the scalar generator equation of a kernel `P` in normal form. At an index `n + 1` at which
