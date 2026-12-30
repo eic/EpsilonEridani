@@ -13,7 +13,8 @@ public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
 
 Rapidity evolution of the colour dipole amplitude `N x y` — the linear BFKL equation and the
 non-linear Balitsky-Kovchegov equation — is posed as an evolution equation on a Banach space of
-amplitudes. This file constructs that space and the subset on which unitarity holds.
+amplitudes. This file constructs that space and two subsets of it: the amplitudes that satisfy the
+unitarity bound `0 ≤ N x y ≤ 1`, and the smaller set of admissible amplitudes.
 
 The *dipole space* `SmallX.dipoleSpace` consists of the bounded uniformly continuous real
 functions `N (x, y)` of the two transverse endpoints that vanish on the diagonal, `N (x, x) = 0`,
@@ -24,12 +25,17 @@ Banach space: the diagonal constraint, colour transparency, survives every limit
 norm. The supremum norm is used, rather than an `L²` norm, because the unitarity bound
 `0 ≤ N x y ≤ 1` is a pointwise statement, and in this norm it describes a closed, bounded set.
 
+The *unitarity set* `SmallX.unitaritySet` consists of the elements of the dipole space whose
+amplitude satisfies `0 ≤ N x y ≤ 1` at every pair of endpoints. A rapidity evolution preserves
+unitarity if it leaves this set invariant.
+
 The *admissible set* `SmallX.admissibleSet` consists of the elements of the dipole space whose
 amplitude `SmallX.toAmplitude f` is admissible in the sense of `SmallX.IsAdmissible`: its S-matrix
 `1 - N` is a positive-semidefinite kernel with values in `[0, 1]`. It is closed, convex and bounded,
 but it is not a linear subspace: an admissible amplitude is non-negative, so its negative is
-admissible only when it vanishes. Unitarity of a rapidity evolution is therefore a statement that
-this set is invariant, not that some subspace is preserved.
+admissible only when it vanishes. It is contained in the unitarity set. That an evolution leaves the
+admissible set invariant is a stronger statement than that it preserves unitarity for admissible
+initial amplitudes: it also requires `1 - N` to stay positive semidefinite.
 
 The Golec-Biernat-Wüsthoff amplitude is uniformly continuous and gives an element
 `SmallX.golecBiernatWusthoffDipole` of the admissible set, nonzero for a nonzero saturation scale.
@@ -50,6 +56,8 @@ continuous functions.
 - `SmallX.ofAmplitude`: the element of the dipole space with a given uniformly continuous, bounded
   amplitude vanishing on the diagonal.
 - `SmallX.admissibleSet`: the elements of the dipole space whose amplitude is admissible.
+- `SmallX.unitaritySet`: the elements of the dipole space whose amplitude satisfies the unitarity
+  bound `0 ≤ N x y ≤ 1`.
 - `SmallX.golecBiernatWusthoffDipole`: the Golec-Biernat-Wüsthoff amplitude as an element of the
   dipole space.
 
@@ -61,6 +69,7 @@ continuous functions.
 - `SmallX.isClosed_admissibleSet`, `SmallX.convex_admissibleSet` and
   `SmallX.isBounded_admissibleSet`: the admissible set is closed, convex and bounded, with
   `SmallX.norm_le_one_of_mem_admissibleSet` the explicit bound.
+- `SmallX.admissibleSet_subset_unitaritySet`: admissible amplitudes satisfy the unitarity bound.
 - `SmallX.dipoleSpace.norm_le_iff` and `SmallX.norm_toAmplitude_apply_le`: the supremum norm in
   terms of the values of the amplitude.
 - `SmallX.smul_notMem_admissibleSet` and `SmallX.not_exists_submodule_coe_eq_admissibleSet`: a
@@ -217,6 +226,39 @@ theorem norm_le_one_of_mem_admissibleSet {f : dipoleSpace} (hf : f ∈ admissibl
 `SmallX.norm_le_one_of_mem_admissibleSet`. -/
 theorem isBounded_admissibleSet : Bornology.IsBounded admissibleSet :=
   isBounded_iff_forall_norm_le.2 ⟨1, fun _ hf => norm_le_one_of_mem_admissibleSet hf⟩
+
+/-- The **unitarity set**: the elements of the dipole space whose amplitude satisfies the unitarity
+bound `0 ≤ N x y ≤ 1` at every pair of endpoints. It contains the admissible set
+(`SmallX.admissibleSet_subset_unitaritySet`), which in addition requires the S-matrix `1 - N` to be
+a positive-semidefinite kernel. -/
+def unitaritySet : Set dipoleSpace :=
+  toAmplitude ⁻¹' Set.Icc 0 1
+
+/-- An element of the dipole space lies in the unitarity set if and only if its amplitude takes
+values in the unit interval. -/
+@[simp]
+theorem mem_unitaritySet_iff {f : dipoleSpace} :
+    f ∈ unitaritySet ↔ ∀ x y, toAmplitude f x y ∈ Set.Icc (0 : ℝ) 1 := by
+  simp only [unitaritySet, Set.mem_preimage, Set.mem_Icc, Pi.le_def, Pi.zero_apply, Pi.one_apply,
+    forall_and]
+
+/-- Admissible amplitudes satisfy the unitarity bound (`SmallX.IsAdmissible.mem_Icc`). -/
+theorem admissibleSet_subset_unitaritySet : admissibleSet ⊆ unitaritySet := fun _ hf =>
+  mem_unitaritySet_iff.2 (mem_admissibleSet_iff.1 hf).mem_Icc
+
+/-- The unitarity set is closed in the dipole space. -/
+theorem isClosed_unitaritySet : IsClosed unitaritySet :=
+  isClosed_Icc.preimage toAmplitude.continuous
+
+/-- The unitarity set is convex. -/
+theorem convex_unitaritySet : Convex ℝ unitaritySet :=
+  (convex_Icc 0 1).linear_preimage toAmplitude.toLinearMap
+
+/-- An amplitude that satisfies the unitarity bound has supremum norm at most one. -/
+theorem norm_le_one_of_mem_unitaritySet {f : dipoleSpace} (hf : f ∈ unitaritySet) : ‖f‖ ≤ 1 :=
+  dipoleSpace.norm_le_iff.2 fun x y => by
+    have h := mem_unitaritySet_iff.1 hf x y
+    exact abs_le.2 ⟨by linarith [h.1], h.2⟩
 
 /-- A negative multiple of a nonzero admissible amplitude is not admissible: admissible amplitudes
 are non-negative, so `N` and `c • N` with `c < 0` are both admissible only for `N = 0`. -/
