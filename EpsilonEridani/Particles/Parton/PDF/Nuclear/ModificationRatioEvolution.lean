@@ -21,24 +21,25 @@ modification ratio therefore does not in general give its evolution, and the der
 involves the underlying densities as well as the ratio.
 
 The densities evolve on a set `T` of log scales, such as the half-line above the Landau pole of the
-coupling. The pointwise derivatives are taken at the log scales of which `T` is a neighbourhood.
+coupling. The pointwise derivatives are taken within `T` at every log scale in `T`, so at the
+initial scale of an interval they are one-sided.
 
 * **The exact derivative.** Write `(C ⊗ f)_i(x) = ∑_j ⟨C_ij, z ↦ f_j(x / z, Q²) / z⟩`. If the two
   densities evolve with the same positively homogeneous kernels and the same coupling, then, where
   `f_i^N` does not vanish,
   `∂R_i^A / ∂ log Q² = (αs / 2π) ((C ⊗ f^A)_i - R_i^A (C ⊗ f^N)_i) / f_i^N`
-  (`hasDerivAt_modificationRatio`). The reference may be another nucleus, such as the deuteron. If
-  moreover the nuclear modification `δf_i^A = f_i^A - f_i^N` solves the same equation, which is the
-  conclusion of the difference theorem of `Nuclear.Evolution`, then
+  (`hasDerivWithinAt_modificationRatio`). The reference may be another nucleus, such as the
+  deuteron. If moreover the nuclear modification `δf_i^A = f_i^A - f_i^N` solves the same equation,
+  which is the conclusion of the difference theorem of `Nuclear.Evolution`, then
   `∂R_i^A / ∂ log Q² = (αs / 2π) ((C ⊗ δf^A)_i - (R_i^A - 1) (C ⊗ f^N)_i) / f_i^N`
-  (`hasDerivAt_modificationRatio_of_sub_ofFreeNucleon`). The same expression is the
-  derivative for any reference nucleus, where the kernels of row `i` are subtractive on the two
-  densities (`hasDerivAt_modificationRatio_of_apply_sub`). For the flavour-blind matrix of four
-  kernels in normal form, such as the leading-order one, it is enough that the integrals in row `i`
-  of the convolution converge for both families, at the same momentum fraction and scale
-  (`hasDerivAt_modificationRatio_flavorBlindMatrix_pairing`). The kernels act on the densities; the
-  right-hand side involves the reference densities at all momentum fractions `y ≥ x`, not the ratios
-  alone.
+  (`hasDerivWithinAt_modificationRatio_of_sub_ofFreeNucleon`). The same expression is the derivative
+  for any reference nucleus, where the kernels of row `i` are subtractive on the two densities
+  (`hasDerivWithinAt_modificationRatio_of_apply_sub`). For the flavour-blind matrix of four kernels
+  in normal form, such as the leading-order one, it is enough that the integrals in row `i` of the
+  convolution converge for both families, at the same momentum fraction and scale
+  (`hasDerivWithinAt_modificationRatio_flavorBlindMatrix_pairing`). The kernels act on the
+  densities; the right-hand side involves the reference densities at all momentum fractions `y ≥ x`,
+  not the ratios alone.
 * **The weak scale derivative.** On an open set of log scales where the reference density does not
   vanish, the same expressions are the weak derivative of `log Q² ↦ R_i^A(x, Q²)`, in the sense of
   `TauCeti.HasWeakLineDerivOn` (`hasWeakLineDerivOn_modificationRatio`,
@@ -51,7 +52,7 @@ coupling. The pointwise derivatives are taken at the log scales of which `T` is 
   test function on `(-∞, 1]`. If at one scale `f_j^A(y) = r f_j^N(y)` at every `y ≥ x`, for every
   flavour `j` whose kernel `C_ij` is not zero and for `j = i` at `y = x`, with one constant `r > 0`,
   and `f_i^N(x)` is not zero, the derivative of the ratio at `x` is zero at that scale
-  (`hasDerivAt_zero_modificationRatio_of_eq_mul`).
+  (`hasDerivWithinAt_zero_modificationRatio_of_eq_mul`).
 * **The ratio is not a solution.** Let `f^N` solve the leading-order evolution equation, and let one
   quark density and the gluon density not vanish on `1 / 2 ≤ x < 1` at one scale at which the
   coupling is not zero and at which derivatives within the set of log scales are unique; let
@@ -96,31 +97,28 @@ variable [Fintype Flavor] {C : Matrix Flavor Flavor CoefficientFunctional} {αs 
 
 /-- **The scale derivative of the modification ratio.** Let the densities of two nuclei evolve with
 the same positively homogeneous kernels `C` and the same coupling on a set `T` of log scales. At
-every momentum fraction `x ∈ (0, A]` and log scale of which `T` is a neighbourhood and at which the
-reference density `g_i` does not vanish, the ratio
-`R_i = f_i / g_i` has the derivative
+every momentum fraction `x ∈ (0, A]` and log scale in `T` at which the reference density `g_i` does
+not vanish, the ratio `R_i = f_i / g_i` has within `T` the derivative
 
 `∂R_i(x, Q²) / ∂ log Q² = (αs(Q²) / 2π) (∑_j ⟨C_ij, z ↦ f_j(x / z, Q²) / z⟩`
 `  - R_i(x, Q²) ∑_j ⟨C_ij, z ↦ g_j(x / z, Q²) / z⟩) / g_i(x, Q²)`.
 
 The free nucleon as reference is `g = ofFreeNucleon Nucleus.proton fN hfN`. -/
-theorem hasDerivAt_modificationRatio
+theorem hasDerivWithinAt_modificationRatio
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hf : IsDGLAPGeneratorLogScaleEquation C αs T f.perNucleus)
     (hg : IsDGLAPGeneratorLogScaleEquation C αs T g.perNucleus) (i : Flavor) {x τ : ℝ}
-    (hT : T ∈ nhds τ) (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber)
+    (hτ : τ ∈ T) (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber)
     (h0 : g.perNucleon i x (Real.exp τ) ≠ 0) :
-    HasDerivAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s))
+    HasDerivWithinAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s))
       (αs (Real.exp τ) / (2 * Real.pi) *
         (((∑ j, C i j fun z => f.perNucleon j (x / z) (Real.exp τ) / z) -
           f.modificationRatio g.perNucleon i x (Real.exp τ) *
             ∑ j, C i j fun z => g.perNucleon j (x / z) (Real.exp τ) / z) /
-          g.perNucleon i x (Real.exp τ))) τ := by
-  have hτ := mem_of_mem_nhds hT
-  have hF := ((isDGLAPGeneratorLogScaleEquation_perNucleus_iff f hsmul).1 hf i x hx τ hτ
-    ).hasDerivAt hT
-  have hG := ((isDGLAPGeneratorLogScaleEquation_perNucleus_iff g hsmul).1 hg i x
-    (g.mem_Ioc_of_perNucleon_ne_zero h0) τ hτ).hasDerivAt hT
+          g.perNucleon i x (Real.exp τ))) T τ := by
+  have hF := (isDGLAPGeneratorLogScaleEquation_perNucleus_iff f hsmul).1 hf i x hx τ hτ
+  have hG := (isDGLAPGeneratorLogScaleEquation_perNucleus_iff g hsmul).1 hg i x
+    (g.mem_Ioc_of_perNucleon_ne_zero h0) τ hτ
   simp only [modificationRatio_def]
   convert hF.fun_div hG h0 using 1
   field_simp
@@ -128,7 +126,7 @@ theorem hasDerivAt_modificationRatio
 /-- **The weak scale derivative of the modification ratio.** Let the densities of two nuclei evolve
 with the same positively homogeneous kernels `C` and the same coupling on an open set `Ω` of log
 scales on which the reference density `g_i(x, ·)` does not vanish. If the expression of
-`hasDerivAt_modificationRatio` is locally integrable on `Ω`, it is the weak derivative of
+`hasDerivWithinAt_modificationRatio` is locally integrable on `Ω`, it is the weak derivative of
 `log Q² ↦ f_i(x, Q²) / g_i(x, Q²)` on `Ω`. -/
 theorem hasWeakLineDerivOn_modificationRatio
     {Ω : Opens ℝ} (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
@@ -148,13 +146,14 @@ theorem hasWeakLineDerivOn_modificationRatio
             ∑ j, C i j fun z => g.perNucleon j (x / z) (Real.exp τ) / z) /
           g.perNucleon i x (Real.exp τ))) 1 :=
   hasWeakLineDerivOn_of_hasDerivAt hR fun τ hτ =>
-    hasDerivAt_modificationRatio hsmul hf hg i (Ω.isOpen.mem_nhds hτ) hx (h0 τ hτ)
+    (hasDerivWithinAt_modificationRatio hsmul hf hg i hτ hx (h0 τ hτ)
+      ).hasDerivAt (Ω.isOpen.mem_nhds hτ)
 
 /-- **The scale derivative of the modification ratio from the difference of the densities.** Let the
 densities of two nuclei evolve with the same positively homogeneous kernels `C` and the same
-coupling on a neighbourhood of a log scale. Where at that scale the reference density `g_i` does not
-vanish and the kernels of row `i` are subtractive on the test functions of the two densities, the
-derivative of `hasDerivAt_modificationRatio` is
+coupling on a set `T` of log scales. Where at a log scale in `T` the reference density `g_i` does
+not vanish and the kernels of row `i` are subtractive on the test functions of the two densities,
+the derivative of `hasDerivWithinAt_modificationRatio` is
 
 `∂R_i(x, Q²) / ∂ log Q² = (αs(Q²) / 2π) (∑_j ⟨C_ij, z ↦ (f_j - g_j)(x / z, Q²) / z⟩`
 `  - (R_i(x, Q²) - 1) ∑_j ⟨C_ij, z ↦ g_j(x / z, Q²) / z⟩) / g_i(x, Q²)`.
@@ -162,31 +161,31 @@ derivative of `hasDerivAt_modificationRatio` is
 Coefficient functionals are not linear on all test functions, because the integrals defining them
 need not converge; for kernels in normal form the condition is supplied by
 `flavorBlindMatrix_pairing_apply_sub`. -/
-theorem hasDerivAt_modificationRatio_of_apply_sub
+theorem hasDerivWithinAt_modificationRatio_of_apply_sub
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hf : IsDGLAPGeneratorLogScaleEquation C αs T f.perNucleus)
     (hg : IsDGLAPGeneratorLogScaleEquation C αs T g.perNucleus) (i : Flavor) {x τ : ℝ}
-    (hT : T ∈ nhds τ) (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber)
+    (hτ : τ ∈ T) (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber)
     (hsub : ∀ j, (C i j fun z =>
         (f.perNucleon j (x / z) (Real.exp τ) - g.perNucleon j (x / z) (Real.exp τ)) / z) =
       (C i j fun z => f.perNucleon j (x / z) (Real.exp τ) / z) -
         C i j fun z => g.perNucleon j (x / z) (Real.exp τ) / z)
     (h0 : g.perNucleon i x (Real.exp τ) ≠ 0) :
-    HasDerivAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s))
+    HasDerivWithinAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s))
       (αs (Real.exp τ) / (2 * Real.pi) *
         (((∑ j, C i j fun z =>
             (f.perNucleon j (x / z) (Real.exp τ) - g.perNucleon j (x / z) (Real.exp τ)) / z) -
           (f.modificationRatio g.perNucleon i x (Real.exp τ) - 1) *
             ∑ j, C i j fun z => g.perNucleon j (x / z) (Real.exp τ) / z) /
-          g.perNucleon i x (Real.exp τ))) τ := by
-  convert hasDerivAt_modificationRatio hsmul hf hg i hT hx h0 using 1
+          g.perNucleon i x (Real.exp τ))) T τ := by
+  convert hasDerivWithinAt_modificationRatio hsmul hf hg i hτ hx h0 using 1
   simp only [hsub, Finset.sum_sub_distrib]
   ring
 
 /-- **The weak scale derivative of the modification ratio from the difference of the densities.**
-Under the hypotheses of `hasDerivAt_modificationRatio_of_apply_sub` at every log scale of an open
-set `Ω`, if the expression of that theorem is locally integrable on `Ω`, it is the weak derivative
-of `log Q² ↦ f_i(x, Q²) / g_i(x, Q²)` on `Ω`. -/
+Under the hypotheses of `hasDerivWithinAt_modificationRatio_of_apply_sub` at every log scale of an
+open set `Ω`, if the expression of that theorem is locally integrable on `Ω`, it is the weak
+derivative of `log Q² ↦ f_i(x, Q²) / g_i(x, Q²)` on `Ω`. -/
 theorem hasWeakLineDerivOn_modificationRatio_of_apply_sub
     {Ω : Opens ℝ} (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hf : IsDGLAPGeneratorLogScaleEquation C αs Ω f.perNucleus)
@@ -211,25 +210,26 @@ theorem hasWeakLineDerivOn_modificationRatio_of_apply_sub
             ∑ j, C i j fun z => g.perNucleon j (x / z) (Real.exp τ) / z) /
           g.perNucleon i x (Real.exp τ))) 1 :=
   hasWeakLineDerivOn_of_hasDerivAt hR fun τ hτ =>
-    hasDerivAt_modificationRatio_of_apply_sub hsmul hf hg i (Ω.isOpen.mem_nhds hτ) hx (hsub τ hτ)
-      (h0 τ hτ)
+    (hasDerivWithinAt_modificationRatio_of_apply_sub hsmul hf hg i hτ hx (hsub τ hτ) (h0 τ hτ)
+      ).hasDerivAt (Ω.isOpen.mem_nhds hτ)
 
 /-- **A common constant ratio is stationary.** Let the densities of two nuclei evolve with the same
-kernels `C` and the same coupling on a neighbourhood of a log scale. The kernels depend only on the
+kernels `C` and the same coupling on a set `T` of log scales. The kernels depend only on the
 values of the test function on `(-∞, 1]` and are positively homogeneous. Let `g_i(x)` not vanish at
-that scale, and let `r > 0` be a constant with `f_i(x) = r g_i(x)` at that scale. If there also
-`f_j(y) = r g_j(y)` at all momentum fractions `y ≥ x`, for every flavour `j` whose kernel `C_ij` is
-not zero, then the ratio `f_i / g_i` at `x` has derivative zero at that scale. -/
-theorem hasDerivAt_zero_modificationRatio_of_eq_mul (hC : ∀ i j, DependsOn (C i j) (Iic 1))
+one log scale in `T`, and let `r > 0` be a constant with `f_i(x) = r g_i(x)` at that scale. If there
+also `f_j(y) = r g_j(y)` at all momentum fractions `y ≥ x`, for every flavour `j` whose kernel
+`C_ij` is not zero, then the ratio `f_i / g_i` at `x` has derivative zero within `T` at that scale.
+-/
+theorem hasDerivWithinAt_zero_modificationRatio_of_eq_mul (hC : ∀ i j, DependsOn (C i j) (Iic 1))
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hf : IsDGLAPGeneratorLogScaleEquation C αs T f.perNucleus)
     (hg : IsDGLAPGeneratorLogScaleEquation C αs T g.perNucleus) {i : Flavor} {x τ r : ℝ}
-    (hT : T ∈ nhds τ)
+    (hτ : τ ∈ T)
     (h0 : g.perNucleon i x (Real.exp τ) ≠ 0) (hr : 0 < r)
     (hi : f.perNucleon i x (Real.exp τ) = r * g.perNucleon i x (Real.exp τ))
     (hfg : ∀ j, C i j ≠ 0 → ∀ y ≥ x,
       f.perNucleon j y (Real.exp τ) = r * g.perNucleon j y (Real.exp τ)) :
-    HasDerivAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s)) 0 τ := by
+    HasDerivWithinAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s)) 0 T τ := by
   have hx : x ∈ Ioc (0 : ℝ) nuc.massNumber :=
     f.mem_Ioc_of_perNucleon_ne_zero (hi ▸ mul_ne_zero hr.ne' h0)
   have hconv (j : Flavor) : (C i j fun z => f.perNucleon j (x / z) (Real.exp τ) / z) =
@@ -245,47 +245,47 @@ theorem hasDerivAt_zero_modificationRatio_of_eq_mul (hC : ∀ i j, DependsOn (C 
       rw [f.perNucleon_eq_zero_of_notMem _ _ _ fun h => hxz h.1,
         g.perNucleon_eq_zero_of_notMem _ _ _ fun h => hxz h.1, mul_zero]
     · rw [hfg j hCij _ (le_div_self hx.1.le hz0 hz)]
-  convert hasDerivAt_modificationRatio hsmul hf hg i hT hx h0 using 1
+  convert hasDerivWithinAt_modificationRatio hsmul hf hg i hτ hx h0 using 1
   rw [(modificationRatio_eq_iff h0).2 hi]
   simp only [hconv, ← Finset.mul_sum, sub_self, zero_div, mul_zero]
 
 /-- **The scale derivative of the modification ratio from the nuclear modification.** Let the
 nuclear modification `δf_i^A = f_i^A - f_i^N` and the free-nucleon densities solve the evolution
-equation of the same positively homogeneous kernels `C` and the same coupling on a neighbourhood of
-the log scale `log Q²`; the first is the
-conclusion of the difference theorem
-`isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon`. Where `f_i^N(x, Q²) ≠ 0`,
+equation of the same positively homogeneous kernels `C` and the same coupling on a set `T` of log
+scales; the first is the conclusion of the difference theorem
+`isDGLAPGeneratorLogScaleEquation_perNucleus_sub_ofFreeNucleon`. At `log Q² ∈ T` with
+`f_i^N(x, Q²) ≠ 0`, the derivative within `T` is
 
 `∂R_i^A(x, Q²) / ∂ log Q² = (αs(Q²) / 2π) (∑_j ⟨C_ij, z ↦ δf_j^A(x / z, Q²) / z⟩`
 `  - (R_i^A(x, Q²) - 1) ∑_j ⟨C_ij, z ↦ f_j^N(x / z, Q²) / z⟩) / f_i^N(x, Q²)`. -/
-theorem hasDerivAt_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flavor}
+theorem hasDerivWithinAt_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flavor}
     (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
     (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
     (hδ : IsDGLAPGeneratorLogScaleEquation C αs T (f - ofFreeNucleon nuc fN hfN).perNucleus)
     (hN : IsDGLAPGeneratorLogScaleEquation C αs T fN) (i : Flavor) {x τ : ℝ}
-    (hT : T ∈ nhds τ) (h0 : fN i x (Real.exp τ) ≠ 0) :
-    HasDerivAt (fun s => f.modificationRatio fN i x (Real.exp s))
+    (hτ : τ ∈ T) (h0 : fN i x (Real.exp τ) ≠ 0) :
+    HasDerivWithinAt (fun s => f.modificationRatio fN i x (Real.exp s))
       (αs (Real.exp τ) / (2 * Real.pi) *
         (((∑ j, C i j fun z =>
             (f.perNucleon j (x / z) (Real.exp τ) - fN j (x / z) (Real.exp τ)) / z) -
           (f.modificationRatio fN i x (Real.exp τ) - 1) *
-            ∑ j, C i j fun z => fN j (x / z) (Real.exp τ) / z) / fN i x (Real.exp τ))) τ := by
+            ∑ j, C i j fun z => fN j (x / z) (Real.exp τ) / z) / fN i x (Real.exp τ))) T τ := by
   have hx : x ∈ Ioc (0 : ℝ) 1 := not_imp_comm.1 (hfN i x _) h0
   -- The free nucleon is the nucleus with `A = 1`, and `R - 1` is the ratio of `δf` to `f^N`.
-  have key := hasDerivAt_modificationRatio (g := ofFreeNucleon Nucleus.proton fN hfN) hsmul hδ
-    (by rwa [perNucleus_ofFreeNucleon_proton]) i hT ⟨hx.1, hx.2.trans nuc.one_le_cast_massNumber⟩
+  have key := hasDerivWithinAt_modificationRatio (g := ofFreeNucleon Nucleus.proton fN hfN) hsmul hδ
+    (by rwa [perNucleus_ofFreeNucleon_proton]) i hτ ⟨hx.1, hx.2.trans nuc.one_le_cast_massNumber⟩
     (by rwa [ofFreeNucleon_perNucleon])
   simp only [ofFreeNucleon_perNucleon, perNucleon_sub, Pi.sub_apply] at key
   rw [modificationRatio_eq_one_add hfN h0, add_sub_cancel_left]
   -- The reference density does not vanish at nearby scales either.
-  have hne := (hN.hasDerivAt i hx hT).continuousAt.eventually_ne h0
-  exact (key.const_add 1).congr_of_eventuallyEq
-    (hne.mono fun s hs => modificationRatio_eq_one_add hfN hs)
+  have hne := (hN.hasDerivWithinAt i hx hτ).continuousWithinAt.eventually_ne h0
+  exact (key.const_add 1).congr_of_eventuallyEq_of_mem
+    (hne.mono fun s hs => modificationRatio_eq_one_add hfN hs) hτ
 
-/-- **The weak scale derivative of the modification ratio from the nuclear modification.** Under the
-evolution hypotheses of `hasDerivAt_modificationRatio_of_sub_ofFreeNucleon` on an open set `Ω` of
-log scales, on which `f_i^N(x, ·)` does not vanish. If the expression of that theorem is locally
-integrable on `Ω`, it is the weak derivative of `log Q² ↦ R_i^A(x, Q²)` on `Ω`. -/
+/-- **The weak scale derivative of the modification ratio from the nuclear modification.** Let the
+evolution hypotheses of `hasDerivWithinAt_modificationRatio_of_sub_ofFreeNucleon` hold on an open
+set `Ω` of log scales, and let `f_i^N(x, ·)` not vanish on `Ω`. If the expression of that theorem is
+locally integrable on `Ω`, it is the weak derivative of `log Q² ↦ R_i^A(x, Q²)` on `Ω`. -/
 theorem hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flavor}
     (hfN : ∀ i x Q2, x ∉ Ioc (0 : ℝ) 1 → fN i x Q2 = 0)
     {Ω : Opens ℝ} (hsmul : ∀ i j, ∀ c : ℝ, 0 < c → ∀ φ, C i j (c • φ) = c * C i j φ)
@@ -304,8 +304,8 @@ theorem hasWeakLineDerivOn_modificationRatio_of_sub_ofFreeNucleon {fN : Pdf Flav
           (f.modificationRatio fN i x (Real.exp τ) - 1) *
             ∑ j, C i j fun z => fN j (x / z) (Real.exp τ) / z) / fN i x (Real.exp τ))) 1 :=
   hasWeakLineDerivOn_of_hasDerivAt hR fun τ hτ =>
-    hasDerivAt_modificationRatio_of_sub_ofFreeNucleon hfN hsmul hδ hN i (Ω.isOpen.mem_nhds hτ)
-      (h0 τ hτ)
+    (hasDerivWithinAt_modificationRatio_of_sub_ofFreeNucleon hfN hsmul hδ hN i hτ (h0 τ hτ)
+      ).hasDerivAt (Ω.isOpen.mem_nhds hτ)
 
 end Equation
 
@@ -318,19 +318,19 @@ variable [Fintype Flavor] [DecidableEq Flavor] {Pqq Pqg Pgq Pgg : KernelForm} {�
 /-- **The scale derivative of the modification ratio for kernels in normal form.** Let the densities
 of two nuclei evolve with the flavour-blind matrix `C` of the same four kernels in normal form and
 the same coupling on a set `T` of log scales. At every momentum fraction `x ∈ (0, A]` and log scale
-of which `T` is a neighbourhood and at which the reference density
-`g_i` does not vanish and the integrals in the convolution converge for both families, the
-derivative of the ratio is that of `hasDerivAt_modificationRatio_of_apply_sub`. Convergence is asked
-channel by channel in row `i`: of the integral of the regular part of each kernel, and of that of
-the plus distribution `[1 / (1 - z)]₊` in the channels that have a plus part.
-The leading-order kernels are the case `loKernelMatrix_def`, and the free nucleon as reference is
+in `T` at which the reference density `g_i` does not vanish and the integrals in the convolution
+converge for both families, the derivative of the ratio is that of
+`hasDerivWithinAt_modificationRatio_of_apply_sub`. Convergence is asked channel by channel in row
+`i`: of the integral of the regular part of each kernel, and of that of the plus distribution
+`[1 / (1 - z)]₊` in the channels that have a plus part. The leading-order kernels are the case
+`loKernelMatrix_def`, and the free nucleon as reference is
 `g = ofFreeNucleon Nucleus.proton fN hfN`. -/
-theorem hasDerivAt_modificationRatio_flavorBlindMatrix_pairing
+theorem hasDerivWithinAt_modificationRatio_flavorBlindMatrix_pairing
     (hf : IsDGLAPGeneratorLogScaleEquation
       (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs T f.perNucleus)
     (hg : IsDGLAPGeneratorLogScaleEquation
       (flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing) αs T g.perNucleus)
-    (i : Species Flavor) {x τ : ℝ} (hT : T ∈ nhds τ) (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber)
+    (i : Species Flavor) {x τ : ℝ} (hτ : τ ∈ T) (hx : x ∈ Ioc (0 : ℝ) nuc.massNumber)
     (hfi : ∀ j, IntervalIntegrable (fun z =>
       flavorBlindMatrix Pqq.regular Pqg.regular Pgq.regular Pgg.regular i j z *
         (f.perNucleon j (x / z) (Real.exp τ) / z)) volume 0 1)
@@ -344,26 +344,26 @@ theorem hasDerivAt_modificationRatio_flavorBlindMatrix_pairing
           IntervalIntegrable (fun z => (1 - z)⁻¹ *
             (g.perNucleon j (x / z) (Real.exp τ) / z - g.perNucleon j x (Real.exp τ))) volume 0 1)
     (h0 : g.perNucleon i x (Real.exp τ) ≠ 0) :
-    HasDerivAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s))
+    HasDerivWithinAt (fun s => f.modificationRatio g.perNucleon i x (Real.exp s))
       (αs (Real.exp τ) / (2 * Real.pi) *
         (((∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
             (f.perNucleon j (x / z) (Real.exp τ) - g.perNucleon j (x / z) (Real.exp τ)) / z) -
           (f.modificationRatio g.perNucleon i x (Real.exp τ) - 1) *
             ∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
-              g.perNucleon j (x / z) (Real.exp τ) / z) / g.perNucleon i x (Real.exp τ))) τ :=
-  hasDerivAt_modificationRatio_of_apply_sub
-    (fun i j a _ => flavorBlindMatrix_pairing_apply_smul Pqq Pqg Pgq Pgg i j a) hf hg i hT hx
+              g.perNucleon j (x / z) (Real.exp τ) / z) / g.perNucleon i x (Real.exp τ))) T τ :=
+  hasDerivWithinAt_modificationRatio_of_apply_sub
+    (fun i j a _ => flavorBlindMatrix_pairing_apply_smul Pqq Pqg Pgq Pgg i j a) hf hg i hτ hx
     (fun j => by
       simp only [sub_div]
       exact flavorBlindMatrix_pairing_apply_sub i j (hfi j) (hgi j)
         (by simpa only [div_one] using hplus j)) h0
 
 /-- **The weak scale derivative of the modification ratio for kernels in normal form.** Let the
-densities of two nuclei evolve as in `hasDerivAt_modificationRatio_flavorBlindMatrix_pairing` on an
-open set `Ω` of log scales on which the reference density `g_i(x, ·)` does not vanish and
-the integrals in the convolution converge at `x` as in that theorem. If the expression of that
-theorem is locally integrable on `Ω`, it is the weak derivative of
-`log Q² ↦ f_i(x, Q²) / g_i(x, Q²)` on `Ω`. -/
+densities of two nuclei evolve as in `hasDerivWithinAt_modificationRatio_flavorBlindMatrix_pairing`
+on an open set `Ω` of log scales on which the reference density `g_i(x, ·)` does not vanish and the
+integrals in the convolution converge at `x` as in that theorem. If the expression of that theorem
+is locally integrable on `Ω`, it is the weak derivative of `log Q² ↦ f_i(x, Q²) / g_i(x, Q²)` on
+`Ω`. -/
 theorem hasWeakLineDerivOn_modificationRatio_flavorBlindMatrix_pairing
     {Ω : Opens ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation
@@ -398,8 +398,9 @@ theorem hasWeakLineDerivOn_modificationRatio_flavorBlindMatrix_pairing
             ∑ j, flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing i j fun z =>
               g.perNucleon j (x / z) (Real.exp τ) / z) / g.perNucleon i x (Real.exp τ))) 1 :=
   hasWeakLineDerivOn_of_hasDerivAt hR fun τ hτ =>
-    hasDerivAt_modificationRatio_flavorBlindMatrix_pairing hf hg i (Ω.isOpen.mem_nhds hτ) hx
+    (hasDerivWithinAt_modificationRatio_flavorBlindMatrix_pairing hf hg i hτ hx
       (hfi τ hτ) (hgi τ hτ) (hplus τ hτ) (h0 τ hτ)
+      ).hasDerivAt (Ω.isOpen.mem_nhds hτ)
 
 end NormalForm
 
