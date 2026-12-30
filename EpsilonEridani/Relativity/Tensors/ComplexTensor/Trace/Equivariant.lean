@@ -79,16 +79,17 @@ theorem tracePart_eq_self_of_lorentzInvariant
       LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * M *
         (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ = M) :
     tracePart ((η).map ofRealHom) M = M := by
+  let ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep
+  let f := Lorentz.contrContrToMatrix.symm.toLinearMap
+  have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+      f (Λ(s) * Y * Λ(s)ᵀ) = ρ s (f Y) := by
+    simp only [f, ρ, LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+      Lorentz.contrContrToMatrix_ρ_symm]
+  have hfixed (s : SL(2, ℂ)) : ρ s (f M) = f M :=
+    (hf s M).symm.trans (congrArg f (hM s))
   apply Lorentz.contrContrToMatrix.symm.injective
-  simpa only [LinearEquiv.coe_toLinearMap] using (map_eq_map_tracePart_of_lorentzInvariant
-    (ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep)
-    (f := Lorentz.contrContrToMatrix.symm.toLinearMap)
-    (fun s Y => by
-      simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
-        Lorentz.contrContrToMatrix_ρ_symm])
-    (X := M) (fun s => by
-      simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
-        Lorentz.contrContrToMatrix_ρ_symm, hM])).symm
+  simpa only [f, LinearEquiv.coe_toLinearMap] using
+    (map_eq_map_tracePart_of_lorentzInvariant hf hfixed).symm
 
 /-- An equivariant linear endomorphism of four-dimensional complex rank-two tensors commutes
 with the trace projection. The action on the two contravariant indices is induced by

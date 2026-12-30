@@ -47,6 +47,7 @@ theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     RingHom.ext fun x => (congrFun coe_algebraMap x).trans (ofRealHom_eq_coe x).symm
   have hCover (s : SL(2, ℂ)) : LorentzGroup.toComplex (Lorentz.SL2C.toLorentzGroup s) =
       (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := by
+    -- Expose the underlying matrix so the two cover coercion lemmas can rewrite it.
     change (Lorentz.SL2C.toLorentzGroup s).val.map ofRealHom = _
     rw [Lorentz.SL2C.toLorentzGroup_apply_coe, Lorentz.SL2C.toRestrictedLorentzGroup_apply_coe_coe]
   have hComplex (s : SL(2, ℂ)) :=

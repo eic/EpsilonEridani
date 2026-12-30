@@ -42,11 +42,6 @@ theorem algebraMapMatrixFamily_apply_apply (X : ι → Matrix m n R) (i : ι) :
   simp only [algebraMapMatrixFamily, LinearMap.compLeft_apply, Function.comp_apply,
     LinearMap.mapMatrix_apply, Matrix.map_apply, Algebra.linearMap_apply]
 
-/-- The matrix-family map applies the algebra map to each matrix in the family. -/
-theorem algebraMapMatrixFamily_apply (X : ι → Matrix m n R) :
-    algebraMapMatrixFamily X = fun i => (X i).map (algebraMap R S) :=
-  funext (algebraMapMatrixFamily_apply_apply X)
-
 /-- For a finite free algebra, the entrywise algebra map exhibits matrix families as a base
 change with arbitrary label and matrix index types. -/
 theorem isBaseChange_algebraMapMatrixFamily [Module.Free R S] [Module.Finite R S] :
@@ -86,18 +81,23 @@ theorem linearMapLeftRightHom_apply_mul_mul_of_intertwines
   let M := (mulRightLinearMap p S (D.map (algebraMap R S))).comp
     (mulLeftLinearMap q S (C.map (algebraMap R S)))
   let P := LinearMap.proj (R := S) (φ := fun _ : κ => Matrix p q S) j
+  have hL (W : ι → Matrix m n S) :
+      L W = fun i => A.map (algebraMap R S) * W i * B.map (algebraMap R S) := by
+    funext i
+    simp only [L, LinearMap.compLeft_apply, Function.comp_apply, LinearMap.comp_apply,
+      mulLeftLinearMap_apply, mulRightLinearMap_apply]
   have hcomp : P.comp (ZS.comp L) = M.comp (P.comp ZS) := by
     apply (isBaseChange_algebraMapMatrixFamily (R := R)).algHom_ext
     intro X
-    have hL :
+    have hLMap :
         L (algebraMapMatrixFamily X) = algebraMapMatrixFamily (fun i => A * X i * B) := by
       funext i
-      simp only [L, LinearMap.compLeft_apply, Function.comp_apply, LinearMap.comp_apply,
-        mulLeftLinearMap_apply, mulRightLinearMap_apply, algebraMapMatrixFamily_apply_apply,
-        Matrix.map_mul]
-    simp only [LinearMap.comp_apply, hL, ZS, IsBaseChange.linearMapLeftRightHom_comp_apply]
-    simp only [algebraMapMatrixFamily_apply, P, LinearMap.proj_apply, M, LinearMap.comp_apply,
-      mulRightLinearMap_apply, mulLeftLinearMap_apply, ← Matrix.map_mul, h]
-  exact LinearMap.congr_fun hcomp Y
+      simp only [hL, algebraMapMatrixFamily_apply_apply, Matrix.map_mul]
+    simp only [LinearMap.comp_apply, hLMap, ZS, IsBaseChange.linearMapLeftRightHom_comp_apply]
+    simp only [P, LinearMap.proj_apply, algebraMapMatrixFamily_apply_apply, M,
+      LinearMap.comp_apply, mulRightLinearMap_apply, mulLeftLinearMap_apply, ← Matrix.map_mul, h]
+  simpa only [P, ZS, hL, M, LinearMap.comp_apply, LinearMap.proj_apply,
+    mulRightLinearMap_apply, mulLeftLinearMap_apply] using
+    LinearMap.congr_fun hcomp Y
 
 end EpsilonEridani
