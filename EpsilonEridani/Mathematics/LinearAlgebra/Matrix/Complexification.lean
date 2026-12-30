@@ -5,9 +5,10 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Bilinear
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 public import TauCeti.LinearAlgebra.Complex.Complexification
 import EpsilonEridani.Mathematics.LinearAlgebra.Complex.Complexification
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Bilinear
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -82,127 +83,54 @@ theorem complexificationMatrixFamilyEquiv_ofReal {X : ι → Matrix m n ℝ} :
       Complexification.ofReal_im, Pi.zero_apply, Matrix.zero_apply, Matrix.map_apply,
       ofRealHom_eq_coe, ofReal_re, ofReal_im]
 
-/-- Scalar extension in matrix coordinates, as a real-linear map between spaces of linear maps. -/
-def complexifyMatrixFamilyMap :
-    ((ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)) →ₗ[ℝ]
-      ((ι → Matrix m n ℂ) →ₗ[ℂ] (κ → Matrix p q ℂ)) :=
-  ((complexificationMatrixFamilyEquiv.arrowCongr
-    complexificationMatrixFamilyEquiv).restrictScalars ℝ).toLinearMap ∘ₗ
-    ((Complexification.linearMapEquiv _ _).restrictScalars ℝ).toLinearMap ∘ₗ
-    Complexification.ofRealLm _
+/-- Embed a real matrix family into a complex matrix family entrywise. -/
+def ofRealMatrixFamily : (ι → Matrix m n ℝ) →ₗ[ℝ] (ι → Matrix m n ℂ) :=
+  ofRealAm.toLinearMap.mapMatrix.compLeft ι
 
-/-- Scalar extension in matrix coordinates is the transport of `LinearMap.complexify`. -/
-theorem complexifyMatrixFamilyMap_apply_eq_arrowCongr_complexify
-    {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)} :
-    complexifyMatrixFamilyMap Z =
-      complexificationMatrixFamilyEquiv.arrowCongr complexificationMatrixFamilyEquiv
-        Z.complexify := by
-  simp only [complexifyMatrixFamilyMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.restrictScalars_apply, Complexification.ofRealLm_apply,
-    Complexification.linearMapEquiv_ofReal]
+/-- The embedding maps each matrix by the real-to-complex ring homomorphism. -/
+theorem ofRealMatrixFamily_apply (X : ι → Matrix m n ℝ) :
+    ofRealMatrixFamily X = fun i => (X i).map ofRealHom := by
+  rfl
 
-/-- Scalar extension preserves the identity map of a matrix family. -/
-@[simp]
-theorem complexifyMatrixFamilyMap_id :
-    complexifyMatrixFamilyMap (LinearMap.id : (ι → Matrix m n ℝ) →ₗ[ℝ] (ι → Matrix m n ℝ)) =
-      LinearMap.id := by
-  rw [complexifyMatrixFamilyMap_apply_eq_arrowCongr_complexify, LinearMap.complexify_id]
-  apply LinearMap.ext
-  intro X
-  simp only [LinearEquiv.arrowCongr_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
-
-/-- Scalar extension preserves composition of linear maps between matrix families. -/
-@[simp]
-theorem complexifyMatrixFamilyMap_comp {τ u v : Type*}
-    {W : (κ → Matrix p q ℝ) →ₗ[ℝ] (τ → Matrix u v ℝ)}
-    {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)} :
-    complexifyMatrixFamilyMap (W.comp Z) =
-      (complexifyMatrixFamilyMap W).comp (complexifyMatrixFamilyMap Z) := by
-  simp only [complexifyMatrixFamilyMap_apply_eq_arrowCongr_complexify, LinearMap.complexify_comp]
-  exact LinearEquiv.arrowCongr_comp _ _ _ _ _
-
-/-- The scalar extension applies the real-linear map separately to the real and imaginary parts. -/
-@[simp]
-theorem complexifyMatrixFamilyMap_apply {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
-    {X : ι → Matrix m n ℂ} (j : κ) (a : p) (b : q) :
-    complexifyMatrixFamilyMap Z X j a b =
-      ⟨Z (fun i => (X i).map re) j a b, Z (fun i => (X i).map im) j a b⟩ := by
-  simp only [complexifyMatrixFamilyMap_apply_eq_arrowCongr_complexify, LinearEquiv.arrowCongr_apply,
-    complexificationMatrixFamilyEquiv_apply, LinearMap.complexify_apply_re,
-    LinearMap.complexify_apply_im, complexificationMatrixFamilyEquiv_symm_re,
-    complexificationMatrixFamilyEquiv_symm_im]
-
-/-- Scalar extension agrees with the original map on real matrix families. -/
-@[simp]
-theorem complexifyMatrixFamilyMap_ofReal {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
-    {X : ι → Matrix m n ℝ} :
-    complexifyMatrixFamilyMap Z (fun i => (X i).map ofRealHom) =
-      fun j => (Z X j).map ofRealHom := by
-  rw [← complexificationMatrixFamilyEquiv_ofReal]
-  simp only [complexifyMatrixFamilyMap_apply_eq_arrowCongr_complexify, LinearEquiv.arrowCongr_apply,
-    LinearEquiv.symm_apply_apply, LinearMap.complexify_ofReal]
-  exact complexificationMatrixFamilyEquiv_ofReal
-
-/-- A complex-linear map is the scalar extension of a given real-linear map exactly
-when it agrees with that map on all entrywise real embeddings. -/
-theorem eq_complexifyMatrixFamilyMap_iff
-    {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
-    {S : (ι → Matrix m n ℂ) →ₗ[ℂ] (κ → Matrix p q ℂ)} :
-    S = complexifyMatrixFamilyMap Z ↔
-      ∀ X, S (fun i => (X i).map ofRealHom) = fun j => (Z X j).map ofRealHom := by
-  let e :
-      (Complexification (ι → Matrix m n ℝ) →ₗ[ℂ] Complexification (κ → Matrix p q ℝ)) ≃ₗ[ℂ]
-        ((ι → Matrix m n ℂ) →ₗ[ℂ] (κ → Matrix p q ℂ)) :=
-    complexificationMatrixFamilyEquiv.arrowCongr complexificationMatrixFamilyEquiv
-  rw [complexifyMatrixFamilyMap_apply_eq_arrowCongr_complexify, ← e.symm_apply_eq]
-  rw [LinearMap.eq_complexify_iff]
-  simp only [e, LinearEquiv.arrowCongr_symm_apply, LinearEquiv.symm_apply_eq,
-    complexificationMatrixFamilyEquiv_ofReal]
-
-private theorem compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply
-    {R : Type*} [CommSemiring R] [Fintype m] [Fintype n]
-    (A : Matrix p m R) (B : Matrix n q R) (X : ι → Matrix m n R) :
-    (((mulRightLinearMap p R B).comp (mulLeftLinearMap n R A)).compLeft ι) X =
-      fun i => A * X i * B := by
-  funext i
-  simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearMap.comp_apply,
-    mulRightLinearMap_apply, mulLeftLinearMap_apply]
-
-/-- Scalar extension carries pointwise left and right multiplication to multiplication by
-the corresponding entrywise complex matrices. -/
-@[simp]
-theorem complexifyMatrixFamilyMap_compLeft_mulRightLinearMap_comp_mulLeftLinearMap
-    [Fintype m] [Fintype n] {A : Matrix p m ℝ} {B : Matrix n q ℝ} :
-    complexifyMatrixFamilyMap
-        (((mulRightLinearMap p ℝ B).comp (mulLeftLinearMap n ℝ A)).compLeft ι) =
-      ((mulRightLinearMap p ℂ (B.map ofRealHom)).comp
-        (mulLeftLinearMap n ℂ (A.map ofRealHom))).compLeft ι := by
-  symm
-  apply eq_complexifyMatrixFamilyMap_iff.mpr
-  intro X
-  simp only [compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply, Matrix.map_mul]
+/-- The entrywise embedding exhibits complex matrix families as the base change of real ones,
+with no finiteness assumption on the labels or matrix indices. -/
+theorem isBaseChange_ofRealMatrixFamily :
+    IsBaseChange ℂ (ofRealMatrixFamily (ι := ι) (m := m) (n := n)) :=
+  IsBaseChange.of_equiv ((tensorEquivComplexification _).trans complexificationMatrixFamilyEquiv)
+    fun X => by
+      simp only [LinearEquiv.trans_apply, tensorEquivComplexification_tmul, one_smul,
+        complexificationMatrixFamilyEquiv_ofReal, ofRealMatrixFamily_apply]
 
 /-- If a selected component intertwines two pointwise matrix actions over ℝ, its scalar
 extension intertwines the entrywise complexifications of those actions. -/
-theorem complexifyMatrixFamilyMap_apply_mul_mul_of_intertwines
+theorem linearMapLeftRightHom_apply_mul_mul_of_intertwines
     [Fintype m] [Fintype n] [Fintype p] [Fintype q]
     {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
     {A : Matrix m m ℝ} {B : Matrix n n ℝ} {C : Matrix p p ℝ} {D : Matrix q q ℝ}
     (j : κ) (h : ∀ X, Z (fun i => A * X i * B) j = C * Z X j * D)
     (Y : ι → Matrix m n ℂ) :
-    complexifyMatrixFamilyMap Z (fun i => A.map ofRealHom * Y i * B.map ofRealHom) j =
-      C.map ofRealHom * complexifyMatrixFamilyMap Z Y j * D.map ofRealHom := by
-  let L := ((mulRightLinearMap m ℝ B).comp (mulLeftLinearMap n ℝ A)).compLeft ι
-  let M := ((mulRightLinearMap p ℝ D).comp (mulLeftLinearMap q ℝ C)).compLeft κ
-  have hcomp (X : ι → Matrix m n ℝ) : (Z.comp L) X j = (M.comp Z) X j := by
-    simpa only [L, M, LinearMap.comp_apply,
-      compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply] using h X
-  have hc : complexifyMatrixFamilyMap (Z.comp L) Y j =
-      complexifyMatrixFamilyMap (M.comp Z) Y j := by
-    ext a b
-    simp only [complexifyMatrixFamilyMap_apply, hcomp]
-  simpa only [complexifyMatrixFamilyMap_comp, L, M,
-    complexifyMatrixFamilyMap_compLeft_mulRightLinearMap_comp_mulLeftLinearMap,
-    LinearMap.comp_apply, compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply] using hc
+    isBaseChange_ofRealMatrixFamily.linearMapLeftRightHom ofRealMatrixFamily Z
+        (fun i => A.map ofRealHom * Y i * B.map ofRealHom) j =
+      C.map ofRealHom *
+        isBaseChange_ofRealMatrixFamily.linearMapLeftRightHom ofRealMatrixFamily Z Y j *
+        D.map ofRealHom := by
+  let Zℂ := isBaseChange_ofRealMatrixFamily.linearMapLeftRightHom ofRealMatrixFamily Z
+  let L := ((mulRightLinearMap m ℂ (B.map ofRealHom)).comp
+    (mulLeftLinearMap n ℂ (A.map ofRealHom))).compLeft ι
+  let M := (mulRightLinearMap p ℂ (D.map ofRealHom)).comp
+    (mulLeftLinearMap q ℂ (C.map ofRealHom))
+  let P := LinearMap.proj (R := ℂ) (φ := fun _ : κ => Matrix p q ℂ) j
+  have hcomp : P.comp (Zℂ.comp L) = M.comp (P.comp Zℂ) := by
+    apply isBaseChange_ofRealMatrixFamily.algHom_ext
+    intro X
+    have hL : L (ofRealMatrixFamily X) = ofRealMatrixFamily (fun i => A * X i * B) := by
+      simp only [L, compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply,
+        ofRealMatrixFamily_apply, Matrix.map_mul]
+    simp only [LinearMap.comp_apply, hL, Zℂ, IsBaseChange.linearMapLeftRightHom_comp_apply]
+    simp only [ofRealMatrixFamily_apply, P, LinearMap.proj_apply, M, LinearMap.comp_apply,
+      mulRightLinearMap_apply, mulLeftLinearMap_apply, ← Matrix.map_mul, h]
+  simpa only [P, L, M, LinearMap.comp_apply, LinearMap.proj_apply,
+    compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply, mulRightLinearMap_apply,
+    mulLeftLinearMap_apply] using LinearMap.congr_fun hcomp Y
 
 end EpsilonEridani

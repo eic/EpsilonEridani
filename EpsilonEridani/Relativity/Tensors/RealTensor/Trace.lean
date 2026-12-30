@@ -42,18 +42,29 @@ theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     (X : ι → Mat ℝ) :
     tracePart (η : Mat ℝ) (Z X j) = Z (fun i => tracePart (η : Mat ℝ) (X i)) j := by
   apply Matrix.map_injective (f := ofRealHom) ofReal_injective
+  have toComplex_apply {d : ℕ} (Λ : LorentzGroup d) :
+      LorentzGroup.toComplex Λ = Λ.val.map ofRealHom := rfl
   have hCover (s : SL(2, ℂ)) : LorentzGroup.toComplex (Lorentz.SL2C.toLorentzGroup s) =
       (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := by
-    simp only [LorentzGroup.toComplex, MonoidHom.coe_mk, OneHom.coe_mk,
+    simp only [toComplex_apply,
       Lorentz.SL2C.toLorentzGroup_apply_coe, Lorentz.SL2C.toRestrictedLorentzGroup_apply_coe_coe]
   have hComplex (s : SL(2, ℂ)) :=
-    complexifyMatrixFamilyMap_apply_mul_mul_of_intertwines (Z := Z) j
+    linearMapLeftRightHom_apply_mul_mul_of_intertwines (Z := Z) j
       (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s))
-  simpa only [complexifyMatrixFamilyMap_ofReal, tracePart_map] using
-    tracePart_family_linearMap_comm_apply_of_lorentzEquivariant (Z := complexifyMatrixFamilyMap Z)
+  let Zℂ := isBaseChange_ofRealMatrixFamily.linearMapLeftRightHom ofRealMatrixFamily Z
+  have hTraceFamily :
+      (fun i => tracePart ((η : Mat ℝ).map ofRealHom) (ofRealMatrixFamily X i)) =
+        ofRealMatrixFamily (fun i => tracePart (η : Mat ℝ) (X i)) := by
+    funext i
+    simp only [ofRealMatrixFamily_apply, tracePart_map]
+  have hTrace :=
+    tracePart_family_linearMap_comm_apply_of_lorentzEquivariant (Z := Zℂ)
       j (fun s Y => by
         simpa only [hCover, Matrix.transpose_map] using hComplex s Y)
-      (fun i => (X i).map ofRealHom)
+      (ofRealMatrixFamily X)
+  rw [hTraceFamily] at hTrace
+  simp only [Zℂ, IsBaseChange.linearMapLeftRightHom_comp_apply] at hTrace
+  simpa only [ofRealMatrixFamily_apply, tracePart_map] using hTrace
 
 /-- A real-linear mixing of families of four-dimensional tensor matrices commutes with pointwise
 traceless projection at any output label where it is equivariant under the restricted Lorentz
