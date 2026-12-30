@@ -24,7 +24,8 @@ the Renormalization roadmap §6.4.
 renormalization-scale independence of each contraction. The
 `momentF` convention uses the weight `x^(n-2)` for `F₂` and `x^(n-1)` for `F₃`. To control
 the remainder after leading twist, we require vanishing of the twist-three term and a
-common summable majorant for the higher-twist contractions weighted at the reference hard scale.
+common summable majorant for the higher-twist terms multiplied by `Q2`. The extra inverse
+hard-scale powers beyond twist four can then absorb growth in their contractions.
 Pointwise convergence alone gives no uniform rate as `Q² → ∞`.
 
 The parton-model example realizes this interface with only twist two and unit Wilson
@@ -151,35 +152,24 @@ theorem hasSum_twistTerm_add_two (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2)
   rw [← eq_sub_of_add_eq' hsplit]
   exact htail.hasSum
 
-/-- A summable majorant for twists four and higher, weighted at the threshold `Qmin`, bounds
-the leading-twist remainder by the sum of the majorant divided by `Q2`. -/
+/-- A summable majorant for the norms of the twist-four and higher terms multiplied by `Q2`
+bounds the leading-twist remainder by the sum of the majorant divided by `Q2`. -/
 theorem norm_momentF_sub_leadingTwistMoment_le (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2)
     (h₃ : D.twistTerm n 1 Q2 mu2 = 0) {b : ℕ → ℝ} (hb : Summable b)
-    (hbound : ∀ k, ‖D.contraction n (k + 2) Q2 mu2‖ ≤
-      b k * (Real.sqrt Qmin) ^ k) :
+    (hbound : ∀ k, ‖Q2 * D.twistTerm n (k + 2) Q2 mu2‖ ≤ b k) :
     ‖momentF F w Q2 - D.leadingTwistMoment n Q2 mu2‖ ≤ (∑' k, b k) / Q2 := by
   have hpos : 0 < Q2 := h.threshold_pos.trans_le hQ2
   have hs := h.hasSum_twistTerm_add_two hQ2 hmu h₃
-  have hmajorant := hb.hasSum.div_const Q2
-  refine hs.norm_le_of_bounded hmajorant fun k => ?_
-  have hroot : 0 < Real.sqrt Q2 := Real.sqrt_pos.2 hpos
-  have href : 0 < Real.sqrt Qmin := Real.sqrt_pos.2 h.threshold_pos
-  have hb₀ : 0 ≤ b k :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hbound k)) (pow_pos href k)
-  rw [twistTerm_def, norm_div, Real.norm_of_nonneg (pow_nonneg hroot.le _),
-    pow_add, Real.sq_sqrt hpos.le, div_mul_eq_div_div]
-  refine div_le_div_of_nonneg_right ((div_le_iff₀ (pow_pos hroot k)).2 ?_) hpos.le
-  exact (hbound k).trans (mul_le_mul_of_nonneg_left
-    (pow_le_pow_left₀ href.le (Real.sqrt_le_sqrt hQ2) _) hb₀)
+  refine hs.norm_le_of_bounded (hb.hasSum.div_const Q2) fun k => (le_div_iff₀ hpos).2 ?_
+  simpa only [norm_mul, Real.norm_of_nonneg hpos.le, mul_comm Q2] using hbound k
 
-/-- Uniform control of the higher-twist contractions gives an `O(1/Q²)` leading-twist remainder
-as the squared hard scale tends to infinity, provided the twist-three term vanishes there. -/
+/-- A common summable majorant for the norms of the twist-four and higher terms multiplied by
+`Q2` gives an `O(1/Q²)` leading-twist remainder when twist three eventually vanishes. -/
 theorem isBigO_momentF_sub_leadingTwistMoment (hmu : 0 < mu2)
     (h₃ : ∀ᶠ Q2 in atTop, D.twistTerm n 1 Q2 mu2 = 0)
     {b : ℕ → ℝ} (hb : Summable b)
     (hbound : ∀ᶠ Q2 in atTop, ∀ k,
-      ‖D.contraction n (k + 2) Q2 mu2‖ ≤
-        b k * (Real.sqrt Qmin) ^ k) :
+      ‖Q2 * D.twistTerm n (k + 2) Q2 mu2‖ ≤ b k) :
     (fun Q2 => momentF F w Q2 - D.leadingTwistMoment n Q2 mu2)
       =O[atTop] (fun Q2 => (Q2 : ℝ)⁻¹) := by
   refine IsBigO.of_bound (∑' k, b k) ?_
