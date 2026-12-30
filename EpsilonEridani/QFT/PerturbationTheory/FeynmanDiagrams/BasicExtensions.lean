@@ -112,7 +112,7 @@ def regularizedDenominator (x ε : ℝ) : ℂ :=
 
 open Asymptotics in
 /-- Along any filter, the regularized denominator is of the same asymptotic order as the
-pair of its real input and regulator, via Mathlib's `Complex.equivRealProdCLM`. -/
+pair of its real input and regulator. It is `O(g)` exactly when both components are. -/
 theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε : α → ℝ) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] fun a ↦ (x a, ε a) := by
   let e := Complex.equivRealProdCLM
@@ -121,6 +121,20 @@ theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε :
     simp only [e, Complex.equivRealProdCLM_apply, regularizedDenominator_re,
       regularizedDenominator_im]
   exact ⟨(e.isBigO_comp_rev _ l).congr_right he, (e.isBigO_comp _ l).congr_left he⟩
+
+open Asymptotics in
+/-- If the real input is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
+regulator is `O(g)`. -/
+theorem isTheta_regularizedDenominator_iff {α E : Type*} [SeminormedAddCommGroup E] {l : Filter α}
+    {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
+    (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ ε =O[l] g := by
+  have hpair := isTheta_regularizedDenominator_prod l x ε
+  constructor
+  · intro h
+    exact isBigO_snd_prod.trans (hpair.symm.isBigO.trans h.isBigO)
+  · intro hε
+    exact ⟨hpair.isBigO.trans (hx.isBigO.prod_left hε),
+      hx.symm.isBigO.trans (isBigO_fst_prod.trans hpair.symm.isBigO)⟩
 
 /-- The $+i\varepsilon$ denominator is nonzero for all $\varepsilon > 0$. -/
 lemma regularizedDenominator_ne_zero (x ε : ℝ) (hε : 0 < ε) :
@@ -191,14 +205,6 @@ lemma regularizedDenominator_conj (x ε : ℝ) :
 lemma advancedDenominator_conj (x ε : ℝ) :
     star (advancedDenominator x ε) = regularizedDenominator x ε := by
   simp [regularizedDenominator, advancedDenominator]
-
-/-- The real parts of the $\pm i\varepsilon$ denominators coincide. -/
-lemma regularizedDenominator_re_eq_advanced_re (x ε : ℝ) :
-    (regularizedDenominator x ε).re = (advancedDenominator x ε).re := by simp
-
-/-- The imaginary parts differ by a sign between retarded and advanced prescriptions. -/
-lemma regularizedDenominator_im_eq_neg_advanced_im (x ε : ℝ) :
-    (regularizedDenominator x ε).im = - (advancedDenominator x ε).im := by simp
 
 /-- Placeholder for gluon propagator in momentum space with gauge-choice data.
     In covariant gauges: D_μν(k) = -g_μν / (k² + iε) + gauge-dependent term.

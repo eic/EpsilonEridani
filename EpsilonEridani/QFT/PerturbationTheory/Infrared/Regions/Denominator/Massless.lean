@@ -12,16 +12,22 @@ import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExten
 /-!
 # Scaling of a massless denominator with an explicit regulator
 
-For a momentum family satisfying `HasScalingLE` in a light-cone basis for a
-reflexive bilinear form (`B.IsRefl`), the real part of `k² + i ε` is
-`O(Q² * lam ^ s.virtExp)`. For `r ≤ s.virtExp`, the denominator is
-`O(Q² * lam ^ r)` exactly when the regulator is. If the regulator is
-`Θ(Q² * lam ^ r)`, it supplies the lower bound even when the real terms cancel.
-If the virtuality is `Θ(Q² * lam ^ s.virtExp)` and the regulator is
-`Θ(Q² * lam ^ r)`, the denominator is `Θ(Q² * lam ^ min s.virtExp r)`.
-These comparisons determine exact exponents when `Q ≠ 0`.
-For tied virtuality powers, `isTheta_bilinForm_self_of_tendsto` supplies the
-virtuality comparison when the normalized terms have limits with nonzero sum.
+The exponent of `k² + i ε` is the denominator contribution of a massless line
+to the power counting of a momentum region. For a momentum family satisfying
+`HasScalingLE` in a light-cone basis for a reflexive bilinear form (`B.IsRefl`),
+the virtuality `k²` is `O(Q² * lam ^ s.virtExp)`. For `r ≤ s.virtExp`, the
+denominator is `O(Q² * lam ^ r)` exactly when the regulator is. A regulator of
+order `Θ(Q² * lam ^ r)` supplies the lower bound even when the real terms cancel.
+In particular, for `Q ≠ 0` and `0 ≤ s.virtExp`, a fixed nonzero regulator gives
+denominator order `Θ(lam ^ 0)`.
+
+When the virtuality is `Θ(Q² * lam ^ s.virtExp)`, the denominator retains that
+order exactly when `ε = O(Q² * lam ^ s.virtExp)`. If the regulator has order
+`Θ(Q² * lam ^ r)`, the denominator has order `Θ(Q² * lam ^ min s.virtExp r)`.
+`HasScaling.isTheta_bilinForm_self` gives the virtuality comparison when the
+longitudinal and transverse powers differ. For tied powers,
+`isTheta_bilinForm_self_of_tendsto` gives it when the normalized terms have
+limits with nonzero sum.
 
 For the light-cone power counting see J. C. Collins, *Foundations of Perturbative QCD*
 (Cambridge University Press, 2011), §§5.5 and 5.8.
@@ -31,7 +37,7 @@ public section
 
 open Asymptotics Filter Topology LinearMap.BilinForm
 open EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams
-  (regularizedDenominator isTheta_regularizedDenominator_prod)
+  (regularizedDenominator isTheta_regularizedDenominator_prod isTheta_regularizedDenominator_iff)
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
 
@@ -62,34 +68,21 @@ theorem HasScalingLE.isTheta_regularizedDenominator_of_le (h : HasScalingLE L s 
   exact ⟨(h.isBigO_regularizedDenominator_iff hB hr).mpr hε.isBigO,
     hε.symm.isBigO.trans (isBigO_snd_prod.trans hpair.symm.isBigO)⟩
 
-/-- For a reflexive bilinear form (`B.IsRefl`) and a matching virtuality lower bound, the
-denominator is `Θ(Q² * lam ^ s.virtExp)` exactly when the regulator is
-`O(Q² * lam ^ s.virtExp)`. -/
-theorem HasScalingLE.isTheta_regularizedDenominator_iff (h : HasScalingLE L s Q k)
-    (hB : B.IsRefl)
-    (hvirt : (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) =O[𝓝[>] 0] fun lam ↦ B (k lam) (k lam)) :
-    (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =Θ[𝓝[>] 0]
-        (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) ↔
-      ε =O[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ s.virtExp := by
-  have hupper := h.isBigO_regularizedDenominator_iff (ε := ε) hB (le_refl s.virtExp)
-  have hpair := isTheta_regularizedDenominator_prod (𝓝[>] 0) (fun lam ↦ B (k lam) (k lam)) ε
-  exact ⟨fun hD ↦ hupper.mp hD.isBigO,
-    fun hε ↦ ⟨hupper.mpr hε, hvirt.trans (isBigO_fst_prod.trans hpair.symm.isBigO)⟩⟩
-
-/-- For a reflexive bilinear form (`B.IsRefl`), a matching virtuality lower bound and a
-regulator that is `Θ(Q² * lam ^ r)` give a denominator that is
-`Θ(Q² * lam ^ min s.virtExp r)`. -/
-theorem HasScalingLE.isTheta_regularizedDenominator (h : HasScalingLE L s Q k)
-    (hB : B.IsRefl)
-    (hvirt : (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) =O[𝓝[>] 0] fun lam ↦ B (k lam) (k lam))
-    {r : ℝ} (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
-    (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =Θ[𝓝[>] 0]
-      fun lam ↦ Q ^ 2 * lam ^ min s.virtExp r := by
-  rcases le_total r s.virtExp with hr | hr
+/-- If the real input and regulator have orders `Θ(Q² * lam ^ a)` and `Θ(Q² * lam ^ r)`,
+the denominator has order `Θ(Q² * lam ^ min a r)`. -/
+theorem isTheta_regularizedDenominator_rpow {x : ℝ → ℝ} {a r : ℝ}
+    (hx : x =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ a)
+    (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
+    (fun lam ↦ regularizedDenominator (x lam) (ε lam)) =Θ[𝓝[>] 0]
+      fun lam ↦ Q ^ 2 * lam ^ min a r := by
+  rcases le_total r a with hr | hr
   · rw [min_eq_right hr]
-    exact h.isTheta_regularizedDenominator_of_le hB hr hε
+    have hpair := isTheta_regularizedDenominator_prod (𝓝[>] 0) x ε
+    have hx' := hx.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr)
+    exact ⟨hpair.isBigO.trans (hx'.prod_left hε.isBigO),
+      hε.symm.isBigO.trans (isBigO_snd_prod.trans hpair.symm.isBigO)⟩
   · rw [min_eq_left hr]
-    exact (h.isTheta_regularizedDenominator_iff hB hvirt).mpr
+    exact (isTheta_regularizedDenominator_iff hx).mpr
       (hε.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared
