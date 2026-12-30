@@ -20,6 +20,8 @@ half-chord `√(R² - ‖b‖²)` of the ball of radius `R` over the plane.
 
 ## Main statements
 
+* `Space.integrable_indicator_closedBall_const`: a constant restricted to a closed ball is
+  integrable.
 * `Space.volume_real_closedBall_three`: `volume.real (closedBall x R) = 4 / 3 * π * R ^ 3`.
 * `Space.volume_real_closedBall_two`: `volume.real (closedBall x R) = π * R ^ 2` in `Space 2`.
 * `Space.integral_sqrt_sq_sub_norm_sq_pow`: in polar coordinates on `Space 2`,
@@ -31,6 +33,11 @@ public section
 open MeasureTheory Metric Real
 
 namespace Space
+
+/-- A constant restricted to a closed ball is integrable with respect to volume. -/
+lemma integrable_indicator_closedBall_const {d : ℕ} (x : Space d) (R c : ℝ) :
+    Integrable ((closedBall x R).indicator (fun _ => c)) :=
+  (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator measurableSet_closedBall
 
 /-- The closed ball of radius `R ≥ 0` about any point of `Space` has volume `4/3 π R³`. -/
 @[simp]

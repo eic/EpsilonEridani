@@ -12,12 +12,13 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 
 Extensions to `Mathlib.Analysis.SpecialFunctions.Sigmoid`: the bound `Real.sigmoid_le_exp`,
 `sigmoid x ≤ exp x`. It dominates the logistic function by its exponential tail, which is what
-makes the logistic (Woods–Saxon) nuclear density profile integrable over `ℝ³`
-(`EpsilonEridani.Particles.Nuclei.integrable_woodsSaxonDensity_norm`). The bound
-`EpsilonEridani.abs_sigmoid_sub_indicator_le` measures the error against a step function.
+makes the logistic (Woods–Saxon) nuclear density profile integrable over `ℝ³`.
+The bound `Real.abs_sigmoid_sub_indicator_le` measures the error against a step function.
 -/
 
 public section
+
+open Set
 
 namespace Real
 
@@ -27,12 +28,6 @@ lemma sigmoid_le_exp (x : ℝ) : sigmoid x ≤ exp x := by
   calc sigmoid x = (1 + exp (-x))⁻¹ := sigmoid_def x
     _ ≤ (exp (-x))⁻¹ := inv_anti₀ (exp_pos _) (le_add_of_nonneg_left zero_le_one)
     _ = exp x := by rw [← exp_neg, neg_neg]
-
-end Real
-
-namespace EpsilonEridani
-
-open Real Set
 
 /-- The error between the scaled sigmoid and a step at `R` is bounded by an exponential
 in the distance to the step. -/
@@ -53,4 +48,4 @@ lemma abs_sigmoid_sub_indicator_le (R a r : ℝ) :
       abs_of_nonneg (sub_nonneg.mpr (le_of_not_ge hr)), ← neg_div, neg_sub]
     exact sigmoid_le_exp _
 
-end EpsilonEridani
+end Real

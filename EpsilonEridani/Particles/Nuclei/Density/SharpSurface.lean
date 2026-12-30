@@ -86,8 +86,7 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
   let g : Space → ℝ := (Metric.closedBall 0 R).indicator fun _ => 1
   let e : ℝ → ℝ := fun r => |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r|
   have hf : Integrable f := integrable_woodsSaxonDensity_norm 1 R ha
-  have hg : Integrable g :=
-    (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator measurableSet_closedBall
+  have hg : Integrable g := Space.integrable_indicator_closedBall_const 0 R 1
   have he (x : Space) : |f x - g x| = e ‖x‖ := by
     by_cases hx : ‖x‖ ≤ R <;>
       simp [f, g, e, woodsSaxonDensity_def, hx, Metric.mem_closedBall]
@@ -96,9 +95,8 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
     simp_rw [Pi.sub_apply, Real.norm_eq_abs, he] at h
     simpa [Space.finrank_eq_dim, smul_eq_mul] using
       (integrable_fun_norm_addHaar (μ := (volume : Measure Space)) (f := e)).1 h
-  change ∫ x, |f x - g x| ≤ _
-  simp_rw [he]
   calc
+    _ = ∫ x : Space, e ‖x‖ := integral_congr_ae (.of_forall he)
     _ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * e r := by
       rw [integral_fun_norm_addHaar volume e, Space.finrank_eq_dim,
         Space.volume_metricBall_three_real]
@@ -113,11 +111,9 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
 lemma abs_woodsSaxonUnitDensityIntegral_sub_ballVolume_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
     |woodsSaxonUnitDensityIntegral R a - 4 / 3 * π * R ^ 3| ≤
       16 * π * a * (R + 4 * a) ^ 2 := by
-  let g : Space → ℝ := (Metric.closedBall 0 R).indicator fun _ => 1
-  have hg : Integrable g :=
-    (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator measurableSet_closedBall
-  have hg_int : ∫ x, g x = 4 / 3 * π * R ^ 3 := by
-    dsimp only [g]
+  have hg := Space.integrable_indicator_closedBall_const (0 : Space) R 1
+  have hg_int : ∫ x : Space, (Metric.closedBall 0 R).indicator (fun _ => 1) x =
+      4 / 3 * π * R ^ 3 := by
     rw [integral_indicator_const _ measurableSet_closedBall,
       Space.volume_real_closedBall_three _ hR, smul_eq_mul, mul_one]
   rw [woodsSaxonUnitDensityIntegral_def, ← hg_int,
@@ -235,28 +231,7 @@ lemma abs_woodsSaxonCentralDensity_sub_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
       rw [h, abs_neg, abs_div, abs_mul, abs_of_nonneg (div_nonneg hm hU.le), abs_of_pos hV]
     _ ≤ _ := by gcongr
 
-namespace Nucleus.DensityProfile
-
-private lemma woodsSaxon_density_slice_eq_mul (nuc : Nucleus) {R a : ℝ}
-    (ha : 0 < a) (b : Space 2) (z : ℝ) :
-    (woodsSaxon nuc R a ha).density ((Space.slice 2).symm (z, b)) =
-      woodsSaxonCentralDensity nuc.massNumber R a *
-        woodsSaxonDensity 1 R a ‖(Space.slice 2).symm (z, b)‖ := by
-  rw [woodsSaxon_density_apply, woodsSaxonDensity_eq_mul]
-
-private lemma hardSphere_density_slice_eq_mul_indicator (nuc : Nucleus) {R : ℝ}
-    (hR : 0 < R) (b : Space 2) (z : ℝ) :
-    (hardSphere nuc R hR).density ((Space.slice 2).symm (z, b)) =
-      (nuc.massNumber / (4 / 3 * π * R ^ 3)) *
-        (Metric.closedBall 0 R).indicator (fun _ => 1) ((Space.slice 2).symm (z, b)) := by
-  rw [hardSphere_density_apply]
-  have h := congrFun (hardSphereDensity_norm_eq_indicator nuc.massNumber R)
-    ((Space.slice 2).symm (z, b))
-  rw [h, ← indicator_const_mul, mul_one,
-    show 3 * (nuc.massNumber : ℝ) / (4 * π * R ^ 3) =
-      nuc.massNumber / (4 / 3 * π * R ^ 3) by ring]
-
-private lemma abs_integral_woodsSaxonDensity_slice_sub_le (nuc : Nucleus) {R a : ℝ}
+private lemma abs_integral_woodsSaxonDensity_slice_sub_le {R a : ℝ}
     (hR : 0 < R) (ha : 0 < a) (b : Space 2) :
     |(∫ z : ℝ, woodsSaxonDensity 1 R a ‖(Space.slice 2).symm (z, b)‖) -
       ∫ z : ℝ, (Metric.closedBall 0 R).indicator (fun _ => 1) ((Space.slice 2).symm (z, b))| ≤
@@ -264,27 +239,19 @@ private lemma abs_integral_woodsSaxonDensity_slice_sub_le (nuc : Nucleus) {R a :
   let f : ℝ → ℝ := fun z => woodsSaxonDensity 1 R a ‖(Space.slice 2).symm (z, b)‖
   let g : ℝ → ℝ := fun z => (Metric.closedBall 0 R).indicator (fun _ => 1)
     ((Space.slice 2).symm (z, b))
-  have hf : Integrable f := by
-    have H := (woodsSaxon nuc R a ha).integrable_density_slice_symm
-      (woodsSaxon_density_le_of_norm_le nuc R a ha) b
-    simp_rw [woodsSaxon_density_slice_eq_mul] at H
-    exact (integrable_const_mul_iff (isUnit_iff_ne_zero.mpr
-      (woodsSaxonCentralDensity_pos nuc.cast_massNumber_pos R ha).ne') f).mp H
-  have hg : Integrable g := by
-    have H := (hardSphere nuc R hR).integrable_density_slice_symm
-      (hardSphere_density_le_of_norm_le nuc R hR) b
-    simp_rw [hardSphere_density_slice_eq_mul_indicator] at H
-    have hm : 0 < (nuc.massNumber : ℝ) := nuc.cast_massNumber_pos
-    exact (integrable_const_mul_iff (isUnit_iff_ne_zero.mpr
-      (div_ne_zero hm.ne' (by positivity))) g).mp H
-  change |(∫ z, f z) - ∫ z, g z| ≤ _
-  rw [← integral_sub hf hg]
-  refine abs_integral_le_integral_abs.trans ?_
+  have hf : Integrable f := integrable_woodsSaxonDensity_slice_symm 2 R ha b
+  have hg : Integrable g := Space.integrable_indicator_closedBall_slice_symm 2 R b 1
   have h (z : ℝ) : g z =
       (Iic R).indicator (fun _ => 1) ‖(Space.slice 2).symm (z, b)‖ := by
     by_cases hz : ‖(Space.slice 2).symm (z, b)‖ ≤ R <;> simp [g, hz, Metric.mem_closedBall]
-  simpa only [f, h, woodsSaxonDensity_def, one_mul, Space.norm_slice_symm_eq, Real.norm_eq_abs,
-    sq_abs] using integral_abs_shell_slice_le (b := ‖b‖) hR ha
+  calc
+    _ = |∫ z, (f z - g z)| := by rw [integral_sub hf hg]
+    _ ≤ ∫ z, |f z - g z| := abs_integral_le_integral_abs
+    _ ≤ _ := by
+      simpa only [f, h, woodsSaxonDensity_def, one_mul, Space.norm_slice_symm_eq, Real.norm_eq_abs,
+        sq_abs] using integral_abs_shell_slice_le (b := ‖b‖) hR ha
+
+namespace Nucleus.DensityProfile
 
 /-- At fixed mass number and positive half-density radius, the Woods–Saxon thickness differs
 from the hard-sphere thickness by at most the displayed bound. The first two terms inside the
@@ -306,29 +273,35 @@ theorem abs_woodsSaxon_thickness_sub_hardSphere_le (nuc : Nucleus) {R a : ℝ}
   have hU : 0 < U := woodsSaxonUnitDensityIntegral_pos R ha
   have hV : 0 < V := by dsimp [V]; positivity
   have hg_int : ∫ z, g z = 2 * c := by
-    simpa only [one_mul] using integral_indicator_closedBall_slice_symm 2 hR.le b 1
+    simpa only [one_mul] using Space.integral_indicator_closedBall_slice_symm 2 hR.le b 1
   have hc : 0 ≤ 2 * c := by dsimp [c]; positivity
   have hc' : 2 * c ≤ 2 * R := by
     gcongr
     exact sqrt_le_left hR.le |>.2 (by linarith [sq_nonneg ‖b‖])
   have hw : m / U ≤ 2 * m / V := by
     simpa only [woodsSaxonCentralDensity_def] using woodsSaxonCentralDensity_le m hm.le hR ha
+  have hwoods : (woodsSaxon nuc R a ha).thickness b = m / U * ∫ z, f z := by
+    simp_rw [thickness_def, woodsSaxon_density_apply, woodsSaxonDensity_eq_mul
+      (woodsSaxonCentralDensity nuc.massNumber R a), integral_const_mul,
+      woodsSaxonCentralDensity_def]
+    rfl
+  have hhard : (hardSphere nuc R hR).thickness b = m / V * ∫ z, g z := by
+    rw [hardSphere_thickness R hR, hg_int]
+    dsimp [m, V]
+    ring
   -- Subtract the two thicknesses at the same normalization first, then bound the correction
   -- from changing the normalization using the hard-sphere chord length.
-  simp_rw [thickness_def, woodsSaxon_density_slice_eq_mul,
-    hardSphere_density_slice_eq_mul_indicator, woodsSaxonCentralDensity_def, integral_const_mul]
-  change |m / U * (∫ z, f z) - m / V * (∫ z, g z)| ≤ _
   have hsplit :
       m / U * (∫ z, f z) - m / V * (∫ z, g z) =
         m / U * ((∫ z, f z) - ∫ z, g z) + (m / U - m / V) * (∫ z, g z) := by ring
-  rw [hsplit, hg_int]
+  rw [hwoods, hhard, hsplit, hg_int]
   refine (abs_add_le ..).trans ?_
   rw [abs_mul, abs_mul, abs_of_nonneg (div_nonneg hm.le hU.le), abs_of_nonneg hc]
   calc
     _ ≤ (2 * m / V) * (2 * √(π * (4 * R * a)) + 8 * a) +
         ((2 * m / V) * (16 * π * a * (R + 4 * a) ^ 2) / V) * (2 * R) := by
       have hpoint : |(∫ z, f z) - ∫ z, g z| ≤ 2 * √(π * (4 * R * a)) + 8 * a :=
-        abs_integral_woodsSaxonDensity_slice_sub_le nuc hR ha b
+        abs_integral_woodsSaxonDensity_slice_sub_le hR ha b
       rw [hg_int] at hpoint
       have hnorm := abs_woodsSaxonCentralDensity_sub_le m hm.le hR ha
       rw [woodsSaxonCentralDensity_def] at hnorm

@@ -227,8 +227,7 @@ lemma hardSphereDensity_norm_eq_indicator (m R : ℝ) :
 theorem integrable_hardSphereDensity_norm (m R : ℝ) :
     Integrable fun x : Space => hardSphereDensity m R ‖x‖ := by
   rw [hardSphereDensity_norm_eq_indicator]
-  exact (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
-    measurableSet_closedBall
+  exact Space.integrable_indicator_closedBall_const 0 R _
 
 /-- The hard-sphere profile of radius `R > 0` integrates to `m` over space. -/
 @[simp]

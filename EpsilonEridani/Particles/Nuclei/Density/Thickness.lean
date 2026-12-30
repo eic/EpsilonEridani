@@ -16,6 +16,7 @@ import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The nuclear thickness function
@@ -94,6 +95,23 @@ namespace Particles
 namespace Nuclei
 
 open MeasureTheory Real Set Filter Topology
+
+/-- The unit Woods–Saxon profile with positive diffuseness is integrable along each coordinate
+line. -/
+lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (R : ℝ) {a : ℝ}
+    (ha : 0 < a) (b : Space d) :
+    Integrable fun z : ℝ => woodsSaxonDensity 1 R a ‖(Space.slice i).symm (z, b)‖ := by
+  have hdom := (TauCeti.integrable_exp_neg_mul_abs (inv_pos.mpr ha)).const_mul (exp (R / a))
+  refine hdom.mono' (by fun_prop) (.of_forall fun z => ?_)
+  rw [Real.norm_of_nonneg (woodsSaxonDensity_nonneg zero_le_one R a _)]
+  calc
+    _ ≤ 1 * exp (-((‖(Space.slice i).symm (z, b)‖ - R) / a)) :=
+      woodsSaxonDensity_le_mul_exp zero_le_one R a _
+    _ ≤ exp (R / a) * exp (-(a⁻¹ * |z|)) := by
+      rw [one_mul, ← exp_add, exp_le_exp]
+      have hz := Space.abs_right_le_norm_slice_symm i z b
+      simp only [div_eq_mul_inv]
+      nlinarith [mul_le_mul_of_nonneg_right hz (inv_nonneg.mpr ha.le)]
 
 namespace Nucleus.DensityProfile
 
@@ -230,7 +248,7 @@ theorem hardSphere_thickness (R : ℝ) (hR : 0 < R) (b : Space 2) :
   have h (z : ℝ) := congrFun (hardSphereDensity_norm_eq_indicator nuc.massNumber R)
     ((Space.slice 2).symm (z, b))
   simp_rw [h]
-  rw [integral_indicator_closedBall_slice_symm 2 hR.le]
+  rw [Space.integral_indicator_closedBall_slice_symm 2 hR.le]
   ring
 
 /-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/
