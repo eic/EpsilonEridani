@@ -164,7 +164,7 @@ theorem genKtBeamDist_nonneg (p : ℝ) (a : V) : 0 ≤ F.genKtBeamDist p a :=
 /-- The beam distance of a momentum of nonzero energy is positive. -/
 theorem genKtBeamDist_pos_of_energy_ne_zero (p : ℝ) {a : V} (ha : F.energy a ≠ 0) :
     0 < F.genKtBeamDist p a :=
-  Real.rpow_pos_of_pos (pow_pos (abs_pos.2 ha) 2 |>.trans_eq (sq_abs _)) p
+  Real.rpow_pos_of_pos (sq_pos_of_ne_zero ha) p
 
 /-- For a momentum of nonnegative energy the beam distance is `E(a)^(2p)`. -/
 theorem genKtBeamDist_of_energy_nonneg (p : ℝ) {a : V} (ha : 0 ≤ F.energy a) :
@@ -280,10 +280,8 @@ theorem min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle (p : ℝ) {R : ℝ} (hR :
   have hmin : 0 < min (F.genKtBeamDist p a) (F.genKtBeamDist p b) :=
     lt_min (F.genKtBeamDist_pos_of_energy_ne_zero p ha) (F.genKtBeamDist_pos_of_energy_ne_zero p hb)
   rw [genKtDist_def, mul_div_assoc]
-  refine lt_mul_of_one_lt_right hmin ((one_lt_div (pow_pos (abs_pos.2 hR) 2 |>.trans_eq
-    (sq_abs R))).2 ?_)
-  rw [← sq_abs R]
-  exact pow_lt_pow_left₀ h (abs_nonneg R) two_ne_zero
+  exact lt_mul_of_one_lt_right hmin ((one_lt_div (sq_pos_of_ne_zero hR)).2
+    (sq_lt_sq.2 (by rwa [abs_of_nonneg (F.angle_nonneg a b)])))
 
 /-- As soon as `π ≤ |R|`, the pair distance of every pair is at most both beam distances. -/
 theorem genKtDist_le_min_of_pi_le_abs (p : ℝ) {R : ℝ} (hR : Real.pi ≤ |R|) (a b : V) :

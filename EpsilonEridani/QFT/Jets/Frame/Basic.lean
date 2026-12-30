@@ -284,6 +284,11 @@ theorem spatialNorm_n : F.spatialNorm F.n = 0 := by
 theorem spatialNorm_spatialPart (p : V) : F.spatialNorm (F.spatialPart p) = F.spatialNorm p := by
   simp [spatialNorm_def]
 
+/-- The spatial norm depends only on the spatial part. -/
+theorem spatialNorm_congr {a b : V} (h : F.spatialPart a = F.spatialPart b) :
+    F.spatialNorm a = F.spatialNorm b := by
+  rw [spatialNorm_def, spatialNorm_def, h]
+
 @[simp]
 theorem spatialNorm_zero : F.spatialNorm 0 = 0 := by
   simp [spatialNorm_def]
@@ -552,6 +557,12 @@ theorem angle_neg_left (a b : V) : F.angle (-a) b = Real.pi - F.angle a b := by
 @[simp]
 theorem angle_neg_right (a b : V) : F.angle a (-b) = Real.pi - F.angle a b := by
   rw [angle_def, angle_def, cosAngle_neg_right, Real.arccos_neg]
+
+/-- The opening angle depends only on the spatial parts. -/
+theorem angle_congr {a a' b b' : V} (ha : F.spatialPart a = F.spatialPart a')
+    (hb : F.spatialPart b = F.spatialPart b') : F.angle a b = F.angle a' b' := by
+  rw [← angle_spatialPart_left, ← angle_spatialPart_right, ha, hb, angle_spatialPart_left,
+    angle_spatialPart_right]
 
 theorem angle_eq_zero_iff {a b : V} : F.angle a b = 0 ↔ 1 ≤ F.cosAngle a b := by
   rw [angle_def, Real.arccos_eq_zero]

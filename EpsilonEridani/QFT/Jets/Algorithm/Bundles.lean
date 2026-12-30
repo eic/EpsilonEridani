@@ -5,6 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Data.Multiset.Fiber
 public import EpsilonEridani.QFT.Jets.Algorithm.Map
 
 /-!
@@ -38,31 +39,6 @@ open Relation
 variable {V ι : Type*} [AddCommMonoid V] [DecidableEq ι] {m : ClusteringMeasure V}
   {yCut : WithTop ℝ} {κ : V → ι} {S : Set V} {s : Multiset V}
 
-/-- If no two positions of `P` carry the same label, then `P` consists of the sums of its
-fibres. -/
-private theorem eq_map_sum_filter_of_nodup {P : Multiset V} (h : (P.map κ).Nodup) :
-    P = (P.map κ).toFinset.val.map fun i => (P.filter (κ · = i)).sum := by
-  rw [Multiset.toFinset_val, h.dedup, Multiset.map_map]
-  conv_lhs => rw [← Multiset.map_id P]
-  refine Multiset.map_congr rfl fun x hx => ?_
-  obtain ⟨r, rfl⟩ := Multiset.exists_cons_of_mem hx
-  rw [Multiset.map_cons, Multiset.nodup_cons] at h
-  have hr : r.filter (κ · = κ x) = 0 :=
-    Multiset.filter_eq_nil.2 fun y hy hyx => h.1 (hyx ▸ Multiset.mem_map_of_mem κ hy)
-  simp [hr]
-
-omit [AddCommMonoid V] [DecidableEq ι] in
-/-- A multiset with a repeated label has two positions carrying the same label. -/
-private theorem exists_cons_cons_eq_of_not_nodup {P : Multiset V} (h : ¬ (P.map κ).Nodup) :
-    ∃ c d r, c ::ₘ d ::ₘ r = P ∧ κ c = κ d := by
-  classical
-  rw [Multiset.nodup_iff_ne_cons_cons] at h
-  push Not at h
-  obtain ⟨i, r, hr⟩ := h
-  obtain ⟨c, hc, hci, hr₁⟩ := (Multiset.map_eq_cons _ _ _ _).2 hr
-  obtain ⟨d, hd, hdi, -⟩ := (Multiset.map_eq_cons _ _ _ _).2 hr₁
-  exact ⟨c, d, _, by rw [Multiset.cons_erase hd, Multiset.cons_erase hc], hci.trans hdi.symm⟩
-
 /-- The states a clustering of separated bundles passes through: either no jet is completed and
 the bundles are partly merged, or the pseudojets and jets together are the bundle sums. -/
 private def BundleInvariant (κ : V → ι) (S : Set V) (s : Multiset V) (u : ClusterState V) : Prop :=
@@ -79,7 +55,7 @@ private theorem BundleInvariant.add_eq_of_nodup {u : ClusterState V}
       (s.map κ).toFinset.val.map fun i => (s.filter (κ · = i)).sum := by
   rcases hu with ⟨hJ, -, hsum, hlab⟩ | hu
   · rw [hJ, add_zero]
-    conv_lhs => rw [eq_map_sum_filter_of_nodup hn]
+    conv_lhs => rw [← Multiset.map_sum_filter_eq_self_of_nodup_map hn]
     simp only [hsum, hlab]
   · exact hu
 
@@ -100,7 +76,6 @@ include hadd hzero hpos hbeam hcut hsep
 /-- Every clustering step preserves the bundle invariant. -/
 private theorem BundleInvariant.step {u v : ClusterState V} (hu : BundleInvariant κ S s u)
     (h : ClusterStep m (eScheme V) yCut u v) : BundleInvariant κ S s v := by
-  classical
   cases h with
   | merge a b r J hmin hb hc =>
     -- two bundle sums are never merged
@@ -108,10 +83,11 @@ private theorem BundleInvariant.step {u v : ClusterState V} (hu : BundleInvarian
         (s.map κ).toFinset.val.map fun i => (s.filter (κ · = i)).sum := by
       intro h
       rw [Multiset.cons_add, Multiset.cons_add] at h
-      obtain ⟨i, hi, rfl, h₁⟩ := (Multiset.map_eq_cons _ _ _ _).2 h.symm
-      obtain ⟨j, hj, rfl, -⟩ := (Multiset.map_eq_cons _ _ _ _).2 h₁
-      obtain ⟨hji, hj⟩ := (Multiset.Nodup.mem_erase_iff (Finset.nodup _)).1 hj
-      rcases hsep i (by simpa using hi) j (by simpa using hj) hji.symm with h | h
+      obtain ⟨i, j, t, ht, rfl, rfl, -⟩ := Multiset.exists_cons_cons_eq_of_cons_cons_eq_map h
+      have hij : i ≠ j := Multiset.ne_of_nodup_cons_cons (ht ▸ Finset.nodup _)
+      have hmem {k : ι} (hk : k ∈ i ::ₘ j ::ₘ t) : k ∈ s.map κ := by
+        simpa [ht] using hk
+      rcases hsep i (hmem (by simp)) j (hmem (by simp)) hij with h | h
       · exact h.not_gt hc
       · exact (le_min (hb _ (by simp)) (hb _ (by simp))).not_gt h
     by_cases hn : ((a ::ₘ b ::ₘ r).map κ).Nodup
@@ -119,7 +95,7 @@ private theorem BundleInvariant.step {u v : ClusterState V} (hu : BundleInvarian
     rcases hu with ⟨hJ, hS, hsum, hlab⟩ | hu
     swap
     · exact absurd hu hno
-    obtain ⟨c, d, r', hr', hcd⟩ := exists_cons_cons_eq_of_not_nodup hn
+    obtain ⟨c, d, r', hr', hcd⟩ := Multiset.exists_cons_cons_eq_of_not_nodup_map hn
     have ha := hS a (by simp)
     have hb' := hS b (by simp)
     -- a pair at distance zero is available, so the merged pair lies in one bundle
@@ -145,7 +121,7 @@ private theorem BundleInvariant.step {u v : ClusterState V} (hu : BundleInvarian
       swap
       · exact hn.2 hu
       -- a pair at distance zero would be merged before a jet is completed
-      obtain ⟨c, d, r', hr', hcd⟩ := exists_cons_cons_eq_of_not_nodup hn.1
+      obtain ⟨c, d, r', hr', hcd⟩ := Multiset.exists_cons_cons_eq_of_not_nodup_map hn.1
       have h := hp c d r' hr'
       rw [hzero c (hS c (by simp [← hr'])) d (hS d (by simp [← hr'])) hcd] at h
       exact h.elim (hbeam a (hS a (by simp))).not_ge hcut.not_ge
@@ -227,19 +203,8 @@ section GenKt
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 
-variable {A V : Type} [AddCommMonoid A] [AddCommGroup V] [Module ℝ V] {g : Bilin V} (F : Frame g)
-
-/-- The total momentum of a nonempty collection of particles along `a` is along `a`. -/
-private theorem exists_pos_smul_eq_snd_sum {a : V} {u : Multiset (A × V)} (hu0 : u ≠ 0)
-    (hu : ∀ x ∈ u, ∃ c : ℝ, 0 < c ∧ x.2 = c • a) : ∃ c : ℝ, 0 < c ∧ u.sum.2 = c • a := by
-  induction u using Multiset.induction_on with
-  | empty => exact absurd rfl hu0
-  | cons x u ih =>
-    obtain ⟨c, hc, hx⟩ := hu x (by simp)
-    by_cases h0 : u = 0
-    · exact ⟨c, hc, by simp [h0, hx]⟩
-    obtain ⟨d, hd, hd'⟩ := ih h0 fun y hy => hu y (by simp [hy])
-    exact ⟨c + d, add_pos hc hd, by simp [hx, hd', add_smul]⟩
+variable {A : Type*} {V : Type} [AddCommMonoid A] [AddCommGroup V] [Module ℝ V] {g : Bilin V}
+  (F : Frame g)
 
 /-- **Two collinear bundles separated by more than the jet radius are two jets.** Let the momenta
 of `u` be positive multiples of `a` and those of `v` positive multiples of `b`, for momenta `a` and
@@ -277,8 +242,10 @@ theorem Frame.jets_comap_genKtMeasure_add (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} (
   · rintro x ⟨c, hc, hx⟩ y ⟨d, hd, hy⟩
     simpa [hx, hy] using (le_min (F.genKtBeamDist_nonneg _ _) (F.genKtBeamDist_nonneg _ _)).trans_lt
       (hlt hc hd)
-  · obtain ⟨c, hc, hcu⟩ := exists_pos_smul_eq_snd_sum hu0 hu
-    obtain ⟨d, hd, hdv⟩ := exists_pos_smul_eq_snd_sum hv0 hv
+  · obtain ⟨c, hc, hcu⟩ : u.sum ∈ ray a :=
+      Multiset.sum_induction_nonempty (· ∈ ray a) (fun x y hx hy => hadd a x hx y hy) hu0 hu
+    obtain ⟨d, hd, hdv⟩ : v.sum ∈ ray b :=
+      Multiset.sum_induction_nonempty (· ∈ ray b) (fun x y hx hy => hadd b x hx y hy) hv0 hv
     simpa [hcu, hdv] using hlt hc hd
 
 end GenKt

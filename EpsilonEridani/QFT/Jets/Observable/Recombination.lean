@@ -19,6 +19,8 @@ property of a scheme that a safety proof for an algorithm consumes.
 * `RecombinationScheme V` carries the merge map and its symmetry, symmetry being structural
   because the pair an algorithm selects is unordered.
 * `eScheme V` is the `E` scheme, which merges by adding momenta.
+* `RecombinationScheme.prod R₁ R₂` recombines pairs componentwise, for example a label by `R₁` and
+  a momentum by `R₂`. The product of two `E` schemes is the `E` scheme (`eScheme_prod_eScheme`).
 * `RecombinationScheme.IsAdditive`, `.IsPosHomogeneous` and `.IsUnital` are additivity of the
   merge map in the pair, positive homogeneity of degree one, and the normalisation that merging a
   vanishing momentum changes nothing. Additivity and homogeneity together say exactly that the
@@ -76,7 +78,7 @@ namespace EpsilonEridani.QFT.Jets
 
 open Filter Topology
 
-variable {V X : Type*}
+variable {W V X : Type*}
 
 /-- A recombination scheme: the rule by which a jet algorithm merges two pseudojets into one.
 The merged momentum does not depend on the order of the pair, because the pair a
@@ -370,6 +372,26 @@ theorem isCollinearExact_eScheme : (eScheme V).IsCollinearExact := fun p z _ => 
   simp [smul_add_one_sub_smul]
 
 end ESchemeModule
+
+/-! ### Products of schemes -/
+
+/-- The recombination scheme on pairs that recombines the first components by `R₁` and the second
+components by `R₂`. -/
+def RecombinationScheme.prod (R₁ : RecombinationScheme W) (R₂ : RecombinationScheme V) :
+    RecombinationScheme (W × V) where
+  merge a b := (R₁.merge a.1 b.1, R₂.merge a.2 b.2)
+  merge_comm _ _ := Prod.ext (R₁.merge_comm _ _) (R₂.merge_comm _ _)
+
+@[simp]
+theorem RecombinationScheme.prod_merge (R₁ : RecombinationScheme W) (R₂ : RecombinationScheme V)
+    (a b : W × V) : (R₁.prod R₂).merge a b = (R₁.merge a.1 b.1, R₂.merge a.2 b.2) :=
+  (rfl)
+
+/-- The componentwise `E` scheme is the `E` scheme of the product. -/
+@[simp]
+theorem eScheme_prod_eScheme [AddCommMonoid W] [AddCommMonoid V] :
+    (eScheme W).prod (eScheme V) = eScheme (W × V) := by
+  ext a b <;> simp
 
 namespace RecombinationScheme
 

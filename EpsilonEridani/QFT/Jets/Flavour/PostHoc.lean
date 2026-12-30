@@ -109,10 +109,12 @@ change the kinematics. -/
 theorem map_snd_postHocFlavorJets_of_isPairTieFree {s : Multiset (Species Flavor × V)}
     (hsep : ∀ u, ReflTransGen (ClusterStep m R yCut) (.init (s.map Prod.snd)) u →
       IsPairTieFree m yCut u.pseudojets) :
-    (postHocFlavorJets m R yCut s).map Prod.snd = jets m R yCut (s.map Prod.snd) :=
-  (jets_eq_of_isPairTieFree hsep
-    (reflTransGen_clusterStep_init_map_snd_postHocFlavorJets m R yCut s)
-    (ClusterState.isTerminal_def.2 rfl)).symm
+    (postHocFlavorJets m R yCut s).map Prod.snd = jets m R yCut (s.map Prod.snd) := by
+  simpa [postHocFlavorJets_def, Multiset.map_map, Function.comp_def] using
+    map_jets_comap_of_isPairTieFree (m := m) (R := R) (yCut := yCut)
+      (R' := (eScheme (Flavor → ℤ)).prod R) (f := Prod.snd) (fun _ _ => by simp)
+      (s := s.map (Prod.map Species.netFlavor id))
+      (by simpa [Multiset.map_map, Function.comp_def] using hsep)
 
 /-- The post-hoc flavours of the jets add up to the net flavour of the final state. -/
 @[simp]
@@ -120,8 +122,7 @@ theorem sum_map_fst_postHocFlavorJets (m : ClusteringMeasure V) (R : Recombinati
     (yCut : WithTop ℝ) (s : Multiset (Species Flavor × V)) :
     ((postHocFlavorJets m R yCut s).map Prod.fst).sum = netFlavor s := by
   obtain ⟨J, rfl, hJ⟩ := exists_jetTrees_postHocFlavorJets m R yCut s
-  rw [hJ, Multiset.map_map, netFlavor_def, Multiset.map_bind, Multiset.sum_bind]
-  simp [netFlavor_def]
+  simp [hJ, Multiset.map_map]
 
 /-- The sum of the post-hoc flavours of all jets is collinear safe. -/
 theorem isFlavorCollinearSafe_sum_map_fst_postHocFlavorJets [AddCommGroup V] [Module ℝ V]
@@ -165,10 +166,8 @@ theorem Frame.postHocFlavorJets_genKtMeasure_add (hρ : 0 < ρ) (ha : F.energy a
     postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤ (u + v) =
       (netFlavor u, (u.map Prod.snd).sum) ::ₘ {(netFlavor v, (v.map Prod.snd).sum)} := by
   have hsum (w : Multiset (Species Flavor × V)) :
-      (w.map (Prod.map Species.netFlavor id)).sum = (netFlavor w, (w.map Prod.snd).sum) := by
-    induction w using Multiset.induction_on with
-    | empty => exact Prod.ext (by simp) (by simp)
-    | cons x w ih => exact Prod.ext (by simp [ih]) (by simp [ih])
+      (w.map (Prod.map Species.netFlavor id)).sum = (netFlavor w, (w.map Prod.snd).sum) :=
+    Prod.ext (by simp [Multiset.fst_sum, netFlavor_def]) (by simp [Multiset.snd_sum])
   rw [postHocFlavorJets_def, eScheme_prod_eScheme, Multiset.map_add,
     F.jets_comap_genKtMeasure_add hg p hρ ha hb ha' hb' hab
       (u := u.map (Prod.map Species.netFlavor id)) (v := v.map (Prod.map Species.netFlavor id))
@@ -257,12 +256,10 @@ theorem Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure [N
   obtain ⟨a, haE, hav⟩ := F.exists_energy_eq_spatialPart_eq 1 v
   obtain ⟨b, hbE, hbv⟩ := F.exists_energy_eq_spatialPart_eq 1 (-v)
   have hab : F.angle a b = Real.pi := by
-    rw [← F.angle_spatialPart_left, ← F.angle_spatialPart_right, hav, hbv,
-      F.angle_spatialPart_left, F.angle_spatialPart_right, F.angle_neg_right, F.angle_self hv,
-      sub_zero]
+    rw [F.angle_congr hav hbv]
+    simp [F.angle_self hv]
   exact F.not_tendsto_postHocFlavorMultiplicity_genKtMeasure hg p hρ (by simp [haE]) (by simp [hbE])
-    (by rwa [← F.spatialNorm_spatialPart, hav, F.spatialNorm_spatialPart])
-    (by rwa [← F.spatialNorm_spatialPart, hbv, F.spatialNorm_spatialPart, F.spatialNorm_neg])
+    (by rwa [F.spatialNorm_congr hav]) (by rwa [F.spatialNorm_congr hbv, F.spatialNorm_neg])
     (hab ▸ hπ) (Classical.arbitrary Flavor) _ (h.tendsto_quarkPair _ _)
 
 end Unsafe

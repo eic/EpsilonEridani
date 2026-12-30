@@ -30,6 +30,10 @@ The two momenta of a soft pair tend to zero jointly and in independent direction
 not be collinear. The net flavour of the whole final state is safe in both senses
 (`isFlavorCollinearSafe_netFlavor`, `isFlavorInfraredSafe_netFlavor`).
 
+As for unflavoured observables, constants are safe, and safety is preserved by pairing
+(`IsFlavorCollinearSafe.prodMk`, `IsFlavorInfraredSafe.prodMk`) and by composition with a map
+(`IsFlavorCollinearSafe.map`, and `IsFlavorInfraredSafe.map` for a continuous one).
+
 ## References
 
 * A. Banfi, G. P. Salam and G. Zanderighi, *Infrared safe definition of jet flavor*, Eur. Phys. J.
@@ -42,7 +46,7 @@ namespace EpsilonEridani.QFT.Jets
 
 open EpsilonEridani.Particles.Parton Filter Topology
 
-variable {Flavor : Type} {V X : Type*}
+variable {Flavor : Type} {V X Y : Type*}
 
 /-! ### Net flavour -/
 
@@ -77,6 +81,13 @@ theorem netFlavor_singleton (x : Species Flavor × V) :
 theorem netFlavor_add (s t : Multiset (Species Flavor × V)) :
     netFlavor (s + t) = netFlavor s + netFlavor t := by
   simp [netFlavor_def]
+
+/-- The net flavour of a union of final states `f T`, one for each member `T` of `J`, is the sum of
+their net flavours. -/
+@[simp]
+theorem netFlavor_bind {ι : Type*} (J : Multiset ι) (f : ι → Multiset (Species Flavor × V)) :
+    netFlavor (J.bind f) = (J.map fun T => netFlavor (f T)).sum := by
+  simp [netFlavor_def, Multiset.map_bind, Multiset.sum_bind]
 
 end NetFlavor
 
@@ -134,6 +145,26 @@ theorem isFlavorCollinearSafe_def [AddCommGroup V] [Module ℝ V]
         O ((b, z • p) ::ₘ (c, (1 - z) • p) ::ₘ s) = O ((a, p) ::ₘ s) :=
   Iff.rfl
 
+section Collinear
+
+variable [AddCommGroup V] [Module ℝ V]
+
+theorem isFlavorCollinearSafe_const (x : X) :
+    IsFlavorCollinearSafe fun _ : Multiset (Species Flavor × V) => x :=
+  fun _ _ _ _ _ _ _ _ => rfl
+
+/-- Any function of a collinear safe flavoured observable is collinear safe. -/
+theorem IsFlavorCollinearSafe.map {O : Multiset (Species Flavor × V) → X} (f : X → Y)
+    (hO : IsFlavorCollinearSafe O) : IsFlavorCollinearSafe (f ∘ O) :=
+  fun _ _ _ h s p z hz => congrArg f (hO h s p z hz)
+
+theorem IsFlavorCollinearSafe.prodMk {O₁ : Multiset (Species Flavor × V) → X}
+    {O₂ : Multiset (Species Flavor × V) → Y} (h₁ : IsFlavorCollinearSafe O₁)
+    (h₂ : IsFlavorCollinearSafe O₂) : IsFlavorCollinearSafe fun s => (O₁ s, O₂ s) :=
+  fun _ _ _ h s p z hz => Prod.ext (h₁ h s p z hz) (h₂ h s p z hz)
+
+end Collinear
+
 /-- A flavoured observable is *infrared safe* if adding a soft gluon, or a soft quark–antiquark pair
 of one flavour, to any final state recovers the value on that state as the soft momenta tend to
 zero. -/
@@ -144,6 +175,28 @@ structure IsFlavorInfraredSafe [Zero V] [TopologicalSpace V] [TopologicalSpace X
   /-- A soft quark–antiquark pair does not change the observable in the limit. -/
   tendsto_quarkPair : ∀ (i : Flavor) (s), Tendsto
     (fun k : V × V => O ((.quark i, k.1) ::ₘ (.antiquark i, k.2) ::ₘ s)) (𝓝 0) (𝓝 (O s))
+
+section Infrared
+
+variable [Zero V] [TopologicalSpace V] [TopologicalSpace X] [TopologicalSpace Y]
+
+theorem isFlavorInfraredSafe_const (x : X) :
+    IsFlavorInfraredSafe fun _ : Multiset (Species Flavor × V) => x :=
+  ⟨fun _ => tendsto_const_nhds, fun _ _ => tendsto_const_nhds⟩
+
+/-- A continuous function of an infrared safe flavoured observable is infrared safe. -/
+theorem IsFlavorInfraredSafe.map {O : Multiset (Species Flavor × V) → X} {f : X → Y}
+    (hf : Continuous f) (hO : IsFlavorInfraredSafe O) : IsFlavorInfraredSafe (f ∘ O) :=
+  ⟨fun s => (hf.tendsto _).comp (hO.tendsto_gluon s),
+    fun i s => (hf.tendsto _).comp (hO.tendsto_quarkPair i s)⟩
+
+theorem IsFlavorInfraredSafe.prodMk {O₁ : Multiset (Species Flavor × V) → X}
+    {O₂ : Multiset (Species Flavor × V) → Y} (h₁ : IsFlavorInfraredSafe O₁)
+    (h₂ : IsFlavorInfraredSafe O₂) : IsFlavorInfraredSafe fun s => (O₁ s, O₂ s) :=
+  ⟨fun s => (h₁.tendsto_gluon s).prodMk_nhds (h₂.tendsto_gluon s),
+    fun i s => (h₁.tendsto_quarkPair i s).prodMk_nhds (h₂.tendsto_quarkPair i s)⟩
+
+end Infrared
 
 variable [DecidableEq Flavor]
 
