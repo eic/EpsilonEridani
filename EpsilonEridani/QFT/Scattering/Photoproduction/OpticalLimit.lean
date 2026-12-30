@@ -7,13 +7,15 @@ module
 
 public import EpsilonEridani.Particles.Nuclei.Density.FormFactor
 public import EpsilonEridani.QFT.Scattering.Diffractive.GoodWalker.Basic
+public import EpsilonEridani.QFT.Scattering.Diffractive.ImpactParameter.Amplitude
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Integral.Pi
+import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import EpsilonEridani.Mathematics.Analysis.Normed.Ring.Basic
-import EpsilonEridani.Mathematics.MeasureTheory.Function.LpSeminorm.BasicExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.OneSubProd
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.PiExtensions
 import Mathlib.Analysis.Fourier.Convolution
-import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -26,16 +28,16 @@ element, and let
 
   `a(q) = ∫ exp(-i b · q) Γ(b) d²b`
 
-be the nucleon amplitude at transverse momentum transfer `q` (`profileAmplitude`). In this
-normalisation `dσ/d|t| = ‖a(q)‖² / (4π)` with `|t| = ‖q‖²`. For a nucleus of `A` independent
-nucleons whose transverse positions `sᵢ` have the density `T_A / A`, with `T_A` the thickness
-function, two profiles are compared.
+be the nucleon amplitude at transverse momentum transfer `q` (`Diffractive.profileAmplitude`). For a
+nucleus of `A` independent nucleons whose transverse positions `sᵢ` have the density `T_A / A`, with
+`T_A` the thickness function, two profiles are compared.
 
 * **The Glauber profile** `⟨1 - ∏ᵢ (1 - Γ(b - sᵢ))⟩` (`glauberProfile`) averages the full
   multiple-scattering series over the nucleon positions. Averaging the amplitude is what leaves the
   nucleus in its ground state: the squared modulus of the transform of this profile is the
   Good–Walker coherent cross section of the model (`coherentCrossSection_profileAmplitude`).
-  In closed form the profile is `1 - (1 - χ(b) / A) ^ A` (`glauberProfile_eq_one_sub_pow`).
+  In closed form the profile is `1 - (1 - χ(b) / A) ^ A` (`glauberProfile_eq_one_sub_pow`), for a
+  nucleon profile that is integrable over the nucleon positions.
 * **The impulse profile** `χ(b) = ∫ T_A(s) Γ(b - s) d²s` (`impulseProfile`) adds the profiles of
   the nucleons.
 
@@ -44,16 +46,22 @@ the nuclear form factor, `A F(q) a(q)` (`opticalAmplitude`). Its cross section i
 `A² ‖F(q)‖² ‖a(q)‖²` (`norm_opticalAmplitude_sq`), so at every `q` where the nucleon amplitude does
 not vanish its zeros are those of the form factor (`opticalAmplitude_eq_zero_iff`). It is exactly
 the transform of the impulse profile (`profileAmplitude_impulseProfile`), and it is the leading term
-of the expansion of the Glauber amplitude in the nucleon amplitude. Under the unitarity bound
-`‖1 - Γ‖ ≤ 1`:
+of the expansion of the Glauber amplitude in the nucleon amplitude. For an integrable and
+essentially bounded nucleon profile:
+
+* the Glauber amplitude is a finite sum over the number `k ≤ A` of nucleons struck, with the
+  transform of `χ ^ k` in the `k`-th term. The term `k = 1` is the optical limit, and the term
+  `k = 2` is the double-scattering amplitude, `-((A - 1) / 2A)` times the transform of `χ²`
+  (`doubleScatteringAmplitude`, `profileAmplitude_glauberProfile`);
+* for the profiles `r Γ` with `r → 0` these two terms are of order `r` and `r²`, and the remainder
+  is of order `r³` (`isBigO_profileAmplitude_glauberProfile_sub`).
+
+Under the unitarity bound `‖1 - Γ‖ ≤ 1` the errors are explicit:
 
 * the Glauber amplitude differs from the optical limit by at most
   `((A - 1) / 2A) ∫ ‖χ(b)‖² d²b` (`norm_profileAmplitude_glauberProfile_sub_le`);
-* the next term is the double-scattering amplitude, `-((A - 1) / 2A)` times the transform of `χ²`
-  (`doubleScatteringAmplitude`), and the remainder after it is at most
-  `((A - 1) (A - 2) / 6A²) ∫ ‖χ(b)‖³ d²b` (`norm_profileAmplitude_glauberProfile_sub_add_le`);
-* for the profiles `r Γ` with `r → 0⁺` the two terms are of order `r` and `r²`, and the remainder is
-  of order `r³` (`isBigO_profileAmplitude_glauberProfile_sub`).
+* with the double-scattering amplitude included, the remainder is at most
+  `((A - 1) (A - 2) / 6A²) ∫ ‖χ(b)‖³ d²b` (`norm_profileAmplitude_glauberProfile_sub_add_le`).
 
 The coefficients are written with binomial coefficients, `A.choose 2 / A ^ 2 = (A - 1) / 2A` and
 `A.choose 3 / A ^ 3 = (A - 1) (A - 2) / 6A²`.
@@ -82,51 +90,9 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction
 
-open MeasureTheory Particles.Nuclei Diffractive.GoodWalker Filter Asymptotics Finset
+open MeasureTheory Particles.Nuclei Diffractive Diffractive.GoodWalker Filter Asymptotics Finset
 open Particles.Nuclei.Nucleus (DensityProfile)
 open scoped Convolution FourierTransform InnerProductSpace Real Topology
-
-/-- The scattering amplitude `∫ Γ(b) exp(-i b · q) d²b` at transverse momentum transfer `q` of the
-impact-parameter profile `Γ`. The factor `(2π)⁻¹` converts `q` to the variable of Mathlib's `𝓕`; see
-`profileAmplitude_eq_integral`. -/
-def profileAmplitude (Γ : Space 2 → ℂ) (q : Space 2) : ℂ :=
-  𝓕 Γ ((2 * π)⁻¹ • q)
-
-/-- The amplitude of a profile is Mathlib's Fourier transform at `(2π)⁻¹ q`. -/
-theorem profileAmplitude_def (Γ : Space 2 → ℂ) (q : Space 2) :
-    profileAmplitude Γ q = 𝓕 Γ ((2 * π)⁻¹ • q) := (rfl)
-
-/-- The amplitude of a profile in terms of the physical momentum transfer,
-`∫ exp(-i b · q) Γ(b) d²b`. -/
-theorem profileAmplitude_eq_integral (Γ : Space 2 → ℂ) (q : Space 2) :
-    profileAmplitude Γ q = ∫ b, Complex.exp (-(⟪b, q⟫_ℝ * Complex.I)) * Γ b := by
-  rw [profileAmplitude_def, Real.fourier_eq']
-  congr 1 with b
-  rw [real_inner_smul_right, smul_eq_mul]
-  congr 2
-  push_cast
-  field_simp
-
-/-- The amplitude is bounded at every momentum transfer by the integral of the norm of the
-profile. -/
-theorem norm_profileAmplitude_le (Γ : Space 2 → ℂ) (q : Space 2) :
-    ‖profileAmplitude Γ q‖ ≤ ∫ b, ‖Γ b‖ :=
-  Real.norm_fourier_le_integral_norm _ _
-
-/-- The amplitude of a difference of integrable profiles is the difference of the amplitudes. -/
-theorem profileAmplitude_sub {Γ Γ' : Space 2 → ℂ} (h : Integrable Γ) (h' : Integrable Γ')
-    (q : Space 2) :
-    profileAmplitude (fun b ↦ Γ b - Γ' b) q = profileAmplitude Γ q - profileAmplitude Γ' q := by
-  simp only [profileAmplitude_eq_integral, mul_sub]
-  refine integral_sub ?_ ?_ <;>
-  · refine Integrable.bdd_mul (c := 1) ‹_› (by fun_prop) (.of_forall fun b ↦ ?_)
-    rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
-
-/-- Scaling the profile by a constant scales the amplitude by that constant. -/
-@[simp]
-theorem profileAmplitude_const_mul (c : ℂ) (Γ : Space 2 → ℂ) (q : Space 2) :
-    profileAmplitude (fun b ↦ c * Γ b) q = c * profileAmplitude Γ q := by
-  simp only [profileAmplitude_eq_integral, mul_left_comm _ c, integral_const_mul]
 
 variable {nuc : Nucleus} (ρ : DensityProfile nuc)
 
@@ -147,6 +113,12 @@ theorem norm_opticalAmplitude_sq (M : Space 2 → ℂ) (q : Space 2) :
     ‖opticalAmplitude ρ M q‖ ^ 2 =
       nuc.massNumber ^ 2 * ‖ρ.formFactor ((Space.slice 2).symm (0, q))‖ ^ 2 * ‖M q‖ ^ 2 := by
   simp [opticalAmplitude_def, mul_pow]
+
+/-- Scaling the nucleon amplitude by a constant scales the optical amplitude by that constant. -/
+@[simp]
+theorem opticalAmplitude_const_mul (c : ℂ) (M : Space 2 → ℂ) (q : Space 2) :
+    opticalAmplitude ρ (fun q ↦ c * M q) q = c * opticalAmplitude ρ M q := by
+  simp only [opticalAmplitude_def, mul_left_comm _ c]
 
 /-- In the forward direction the nucleons add coherently: the optical amplitude is `A` times the
 nucleon one. -/
@@ -234,60 +206,110 @@ theorem profileAmplitude_impulseProfile (hΓ : Integrable Γ) (q : Space 2) :
   rw [profileAmplitude_def, impulseProfile_def, Real.fourier_mul_convolution_eq hT hΓ,
     ρ.fourier_thickness, opticalAmplitude_def, profileAmplitude_def]
 
-section Unitarity
+section Profile
 
-/-- The unitarity bound holds almost surely for a nucleon at a random position. -/
-private theorem ae_nucleon (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) (b : Space 2) :
+/-- A property that holds at almost every transverse position holds almost surely at the position
+`b - s`, for a nucleon at the random position `s`. -/
+private theorem ae_nucleon {p : Space 2 → Prop} (hp : ∀ᵐ b, p b) (b : Space 2) :
     ∀ᵐ s ∂volume.withDensity (fun x ↦ ENNReal.ofReal (ρ.thickness x / nuc.massNumber)),
-      ‖1 - Γ (b - s)‖ ≤ 1 :=
+      p (b - s) :=
   (withDensity_absolutelyContinuous _ _).ae_le
-    ((volume.measurePreserving_sub_left b).quasiMeasurePreserving.ae hΓ₁)
+    ((volume.measurePreserving_sub_left b).quasiMeasurePreserving.ae hp)
 
-/-- The profile of a nucleon at a random position is integrable. -/
-private theorem integrable_nucleon (hΓm : AEStronglyMeasurable Γ)
-    (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) (b : Space 2) :
+/-- The profile of a nucleon at a random position is measurable. -/
+private theorem aestronglyMeasurable_nucleon (hΓm : AEStronglyMeasurable Γ) (b : Space 2) :
+    AEStronglyMeasurable (fun s ↦ Γ (b - s))
+      (volume.withDensity fun x ↦ ENNReal.ofReal (ρ.thickness x / nuc.massNumber)) :=
+  (hΓm.comp_measurePreserving (volume.measurePreserving_sub_left b)).mono_ac
+    (withDensity_absolutelyContinuous _ _)
+
+/-- An essentially bounded nucleon profile, at any impact parameter `b`, is integrable over the
+nucleon position. -/
+theorem integrable_comp_sub_withDensity_thickness {C : ℝ} (hΓm : AEStronglyMeasurable Γ)
+    (hC : ∀ᵐ b, ‖Γ b‖ ≤ C) (b : Space 2) :
     Integrable (fun s ↦ Γ (b - s))
       (volume.withDensity fun x ↦ ENNReal.ofReal (ρ.thickness x / nuc.massNumber)) :=
-  memLp_one_iff_integrable.1 (.of_bound_const_sub
-    ((hΓm.comp_measurePreserving (volume.measurePreserving_sub_left b)).mono_ac
-      (withDensity_absolutelyContinuous _ _)) 1 1 (ae_nucleon hΓ₁ b))
+  .of_bound (aestronglyMeasurable_nucleon hΓm b) C (ae_nucleon hC b)
+
+/-- **Closed form of the Glauber profile**, `1 - (1 - χ(b) / A) ^ A`, at an impact parameter `b`
+where the nucleon profile is integrable over the nucleon position. This holds at every `b` for an
+essentially bounded profile; see `integrable_comp_sub_withDensity_thickness`. -/
+theorem glauberProfile_eq_one_sub_pow {b : Space 2}
+    (h : Integrable (fun s ↦ Γ (b - s))
+      (volume.withDensity fun x ↦ ENNReal.ofReal (ρ.thickness x / nuc.massNumber))) :
+    glauberProfile ρ Γ b =
+      1 - (1 - impulseProfile ρ Γ b / nuc.massNumber) ^ nuc.massNumber := by
+  rw [glauberProfile_def, integral_one_sub_prod_one_sub (a := fun _ s ↦ Γ (b - s)) fun _ ↦ h]
+  simp [integral_comp_sub_eq_impulseProfile_div]
+
+/-- If the nucleon profile is essentially bounded by `C`, the impulse profile is at most `C A`. -/
+theorem norm_impulseProfile_le {C : ℝ} (hC : ∀ᵐ b, ‖Γ b‖ ≤ C) (b : Space 2) :
+    ‖impulseProfile ρ Γ b‖ ≤ C * nuc.massNumber := by
+  rw [impulseProfile_eq_integral, ← ρ.integral_thickness, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (ρ.integrable_thickness.const_mul C) ?_
+  filter_upwards [(volume.measurePreserving_sub_left b).quasiMeasurePreserving.ae hC] with s hs
+  rw [norm_mul, Complex.norm_of_nonneg (ρ.thickness_nonneg s), mul_comm]
+  exact mul_le_mul_of_nonneg_right hs (ρ.thickness_nonneg s)
+
+/-- Every positive power of the impulse profile of an integrable and essentially bounded nucleon
+profile is integrable. -/
+theorem integrable_impulseProfile_pow {C : ℝ} (hΓ : Integrable Γ) (hC : ∀ᵐ b, ‖Γ b‖ ≤ C)
+    {n : ℕ} (hn : n ≠ 0) : Integrable fun b ↦ impulseProfile ρ Γ b ^ n := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  simp only [pow_succ]
+  have hχ := integrable_impulseProfile (ρ := ρ) hΓ
+  refine hχ.bdd_mul (c := (C * nuc.massNumber) ^ n) (hχ.aestronglyMeasurable.pow n)
+    (.of_forall fun b ↦ ?_)
+  rw [norm_pow]
+  gcongr
+  exact norm_impulseProfile_le hC b
+
+/-- The Glauber profile of an integrable and essentially bounded nucleon profile is integrable. -/
+theorem integrable_glauberProfile {C : ℝ} (hΓ : Integrable Γ) (hC : ∀ᵐ b, ‖Γ b‖ ≤ C) :
+    Integrable (glauberProfile ρ Γ) := by
+  rw [funext (glauberProfile_def ρ Γ)]
+  exact (hΓ.one_sub_prod_one_sub_comp_sub hC _).integral_prod_right
+
+section Unitarity
+
+/-- The unitarity bound on the nucleon profile bounds the profile itself by two. -/
+private theorem ae_norm_le_two (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) : ∀ᵐ b, ‖Γ b‖ ≤ 2 :=
+  hΓ₁.mono fun b hb ↦ by
+    have h := norm_le_norm_add_norm_sub (1 : ℂ) (Γ b)
+    rw [norm_one] at h
+    linarith
 
 variable (hΓm : AEStronglyMeasurable Γ) (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1)
 include hΓm hΓ₁
 
-/-- **Closed form of the Glauber profile**, `1 - (1 - χ(b) / A) ^ A`, under the unitarity bound on
-the nucleon profile. -/
-theorem glauberProfile_eq_one_sub_pow (b : Space 2) :
-    glauberProfile ρ Γ b =
-      1 - (1 - impulseProfile ρ Γ b / nuc.massNumber) ^ nuc.massNumber := by
-  have hint := integrable_nucleon (ρ := ρ) hΓm hΓ₁ b
-  rw [glauberProfile_def, integral_const_sub_of_isProbabilityMeasure 1
-      (Integrable.fintype_prod_dep (f := fun _ s ↦ 1 - Γ (b - s)) fun _ ↦
-        (integrable_const 1).sub hint),
-    integral_fintype_prod_eq_prod fun _ s ↦ 1 - Γ (b - s)]
-  simp [integral_const_sub_of_isProbabilityMeasure 1 hint, integral_comp_sub_eq_impulseProfile_div]
-
 /-- The mean nucleon S-matrix element `1 - χ(b) / A` obeys the unitarity bound of the nucleons. -/
 theorem norm_one_sub_impulseProfile_div_le (b : Space 2) :
     ‖1 - impulseProfile ρ Γ b / nuc.massNumber‖ ≤ 1 := by
-  have h := norm_integral_le_of_norm_le_const (ae_nucleon (ρ := ρ) hΓ₁ b)
-  rwa [integral_const_sub_of_isProbabilityMeasure 1 (integrable_nucleon hΓm hΓ₁ b),
-    integral_comp_sub_eq_impulseProfile_div, probReal_univ, mul_one] at h
+  rw [← integral_comp_sub_eq_impulseProfile_div]
+  exact norm_const_sub_integral_le (aestronglyMeasurable_nucleon hΓm b) (ae_nucleon hΓ₁ b)
+
+/-- **The multiple-scattering expansion of the Glauber profile, truncated at order `m`.** Under the
+unitarity bound on the nucleon profile, the terms with fewer than `m` nucleons struck approximate
+the Glauber profile up to `(A choose m) / A ^ m * ‖χ(b)‖ ^ m`. -/
+theorem norm_glauberProfile_sub_one_sub_sum_le (m : ℕ) (b : Space 2) :
+    ‖glauberProfile ρ Γ b - (1 - ∑ k ∈ range m,
+        (-1) ^ k * nuc.massNumber.choose k * (impulseProfile ρ Γ b / nuc.massNumber) ^ k)‖ ≤
+      nuc.massNumber.choose m / nuc.massNumber ^ m * ‖impulseProfile ρ Γ b‖ ^ m := by
+  have h := norm_one_sub_pow_sub_sum_le (norm_one_sub_impulseProfile_div_le (ρ := ρ) hΓm hΓ₁ b)
+    nuc.massNumber m
+  rw [glauberProfile_eq_one_sub_pow
+    (integrable_comp_sub_withDensity_thickness hΓm (ae_norm_le_two hΓ₁) b),
+    sub_sub_sub_cancel_left, norm_sub_rev]
+  refine h.trans_eq ?_
+  rw [norm_div, Complex.norm_natCast, div_pow, mul_div_assoc', div_mul_eq_mul_div]
 
 /-- The Glauber profile differs from the impulse profile by at most `((A - 1) / 2A) ‖χ(b)‖²`. -/
 theorem norm_glauberProfile_sub_impulseProfile_le (b : Space 2) :
     ‖glauberProfile ρ Γ b - impulseProfile ρ Γ b‖ ≤
       nuc.massNumber.choose 2 / nuc.massNumber ^ 2 * ‖impulseProfile ρ Γ b‖ ^ 2 := by
   have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
-  have h := norm_one_sub_pow_sub_sum_le (norm_one_sub_impulseProfile_div_le (ρ := ρ) hΓm hΓ₁ b)
-    nuc.massNumber 2
-  rw [glauberProfile_eq_one_sub_pow hΓm hΓ₁, ← norm_neg]
-  refine (congrArg norm ?_).trans_le (h.trans_eq ?_)
-  · simp [sum_range_succ]
-    field_simp
-    ring
-  · rw [norm_div, Complex.norm_natCast]
-    ring
+  simpa [sum_range_succ, mul_div_cancel₀, hA] using
+    norm_glauberProfile_sub_one_sub_sum_le (ρ := ρ) hΓm hΓ₁ 2 b
 
 /-- With the double-scattering term `-((A - 1) / 2A) χ(b)²` included, the Glauber profile is
 approximated up to `((A - 1) (A - 2) / 6A²) ‖χ(b)‖³`. -/
@@ -296,84 +318,30 @@ theorem norm_glauberProfile_sub_impulseProfile_sub_le (b : Space 2) :
         nuc.massNumber.choose 2 / nuc.massNumber ^ 2 * impulseProfile ρ Γ b ^ 2)‖ ≤
       nuc.massNumber.choose 3 / nuc.massNumber ^ 3 * ‖impulseProfile ρ Γ b‖ ^ 3 := by
   have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
-  have h := norm_one_sub_pow_sub_sum_le (norm_one_sub_impulseProfile_div_le (ρ := ρ) hΓm hΓ₁ b)
-    nuc.massNumber 3
-  rw [glauberProfile_eq_one_sub_pow hΓm hΓ₁, ← norm_neg]
-  refine (congrArg norm ?_).trans_le (h.trans_eq ?_)
-  · simp [sum_range_succ]
-    field_simp
-    ring
-  · rw [norm_div, Complex.norm_natCast]
-    ring
-
-/-- Under the unitarity bound the impulse profile is at most `2A`. -/
-theorem norm_impulseProfile_le (b : Space 2) :
-    ‖impulseProfile ρ Γ b‖ ≤ 2 * nuc.massNumber := by
-  have hA : (0 : ℝ) < nuc.massNumber := nuc.cast_massNumber_pos
-  have h := norm_le_norm_add_norm_sub (1 : ℂ) (impulseProfile ρ Γ b / nuc.massNumber)
-  have h' := norm_one_sub_impulseProfile_div_le (ρ := ρ) hΓm hΓ₁ b
-  rw [norm_div, Complex.norm_natCast, norm_one] at h
-  exact (div_le_iff₀ hA).1 (by linarith)
+  refine (congrArg norm ?_).trans_le
+    (norm_glauberProfile_sub_one_sub_sum_le (ρ := ρ) hΓm hΓ₁ 3 b)
+  simp [sum_range_succ]
+  field_simp
+  ring
 
 end Unitarity
 
+end Profile
+
 section Amplitude
-
-/-- Under the unitarity bound every positive power of the impulse profile is integrable. -/
-theorem integrable_impulseProfile_pow (hΓ : Integrable Γ) (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1)
-    {n : ℕ} (hn : n ≠ 0) : Integrable fun b ↦ impulseProfile ρ Γ b ^ n := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  simp only [pow_succ]
-  have hχ := integrable_impulseProfile (ρ := ρ) hΓ
-  refine hχ.bdd_mul (c := (2 * nuc.massNumber) ^ n) (hχ.aestronglyMeasurable.pow n)
-    (.of_forall fun b ↦ ?_)
-  rw [norm_pow]
-  gcongr
-  exact norm_impulseProfile_le hΓ.aestronglyMeasurable hΓ₁ b
-
-/-- The multiple-scattering profile is jointly integrable in the nucleon positions and the impact
-parameter: it is at most the sum of the nucleon profiles. -/
-private theorem integrable_eikonal (hΓ : Integrable Γ) (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1)
-    {ι : Type*} [Fintype ι] (P : Measure (ι → Space 2)) [IsFiniteMeasure P] :
-    Integrable (fun p : (ι → Space 2) × Space 2 ↦ 1 - ∏ i, (1 - Γ (p.2 - p.1 i)))
-      (P.prod volume) := by
-  have hshear (i : ι) : MeasurePreserving
-      (fun p : (ι → Space 2) × Space 2 ↦ (p.1, p.2 - p.1 i)) (P.prod volume) (P.prod volume) :=
-    (MeasurePreserving.id P).skew_product (g := fun s b ↦ b - s i) (by fun_prop)
-      (.of_forall fun s ↦ (measurePreserving_sub_right volume (s i)).map_eq)
-  have hint (i : ι) : Integrable (fun p : (ι → Space 2) × Space 2 ↦ Γ (p.2 - p.1 i))
-      (P.prod volume) := (hshear i).integrable_comp_of_integrable (hΓ.comp_snd P)
-  have hae (i : ι) : ∀ᵐ p ∂P.prod volume, ‖1 - Γ (p.2 - p.1 i)‖ ≤ 1 :=
-    (hshear i).quasiMeasurePreserving.ae (Measure.quasiMeasurePreserving_snd.ae hΓ₁)
-  refine (integrable_finsetSum univ fun i _ ↦ (hint i).norm).mono' ?_ ?_
-  · exact aestronglyMeasurable_const.sub (Finset.aestronglyMeasurable_fun_prod _ fun i _ ↦
-      aestronglyMeasurable_const.sub (hint i).aestronglyMeasurable)
-  · filter_upwards [ae_all_iff.2 hae] with p hp
-    simpa using TauCeti.norm_prod_sub_prod_le_sum_norm_sub univ
-      (a := fun _ ↦ (1 : ℂ)) (b := fun i ↦ 1 - Γ (p.2 - p.1 i)) (by simp) fun i _ ↦ hp i
-
-/-- The Glauber profile of an integrable nucleon profile that obeys the unitarity bound is
-integrable. -/
-theorem integrable_glauberProfile (hΓ : Integrable Γ) (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) :
-    Integrable (glauberProfile ρ Γ) := by
-  rw [funext (glauberProfile_def ρ Γ)]
-  exact (integrable_eikonal hΓ hΓ₁ _).integral_prod_right
 
 /-- **The Glauber amplitude is the coherent amplitude.** For `A` nucleons at independent transverse
 positions with density `T_A / A`, the Good–Walker coherent cross section of the multiple-scattering
 amplitude at momentum transfer `q` is the squared modulus of the amplitude of the Glauber
 profile. -/
-theorem coherentCrossSection_profileAmplitude (hΓ : Integrable Γ) (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1)
-    (q : Space 2) :
+theorem coherentCrossSection_profileAmplitude {C : ℝ} (hΓ : Integrable Γ)
+    (hC : ∀ᵐ b, ‖Γ b‖ ≤ C) (q : Space 2) :
     coherentCrossSection (Measure.pi fun _ : Fin nuc.massNumber ↦
         volume.withDensity fun x ↦ ENNReal.ofReal (ρ.thickness x / nuc.massNumber))
       (fun s ↦ profileAmplitude (fun b ↦ 1 - ∏ i, (1 - Γ (b - s i))) q) =
       ‖profileAmplitude (glauberProfile ρ Γ) q‖ ^ 2 := by
-  simp only [coherentCrossSection_def, profileAmplitude_eq_integral, glauberProfile_def]
-  rw [integral_integral_swap]
-  · simp only [integral_const_mul]
-  · refine (integrable_eikonal hΓ hΓ₁ _).bdd_mul (c := 1) (by fun_prop) (.of_forall fun p ↦ ?_)
-    rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
+  simp only [coherentCrossSection_def, profileAmplitude_def, funext (glauberProfile_def ρ Γ)]
+  rw [(hΓ.one_sub_prod_one_sub_comp_sub hC _).swap.fourier_integral_comm]
 
 variable (ρ) in
 /-- The double-scattering amplitude `-((A - 1) / 2A) ∫ χ(b)² exp(-i b · q) d²b`, the first
@@ -389,15 +357,104 @@ theorem doubleScatteringAmplitude_def (Γ : Space 2 → ℂ) (q : Space 2) :
     doubleScatteringAmplitude ρ Γ q = -(nuc.massNumber.choose 2 / nuc.massNumber ^ 2) *
       profileAmplitude (fun b ↦ impulseProfile ρ Γ b ^ 2) q := (rfl)
 
+variable (ρ) in
+/-- Scaling the nucleon profile by a constant scales the double-scattering amplitude by the square
+of that constant. -/
+@[simp]
+theorem doubleScatteringAmplitude_const_mul (c : ℂ) (Γ : Space 2 → ℂ) (q : Space 2) :
+    doubleScatteringAmplitude ρ (fun b ↦ c * Γ b) q = c ^ 2 * doubleScatteringAmplitude ρ Γ q := by
+  simp only [doubleScatteringAmplitude_def, impulseProfile_const_mul, mul_pow,
+    profileAmplitude_const_mul, mul_left_comm _ (c ^ 2)]
+
+/-- **The multiple-scattering series of the Glauber amplitude.** For an integrable and essentially
+bounded nucleon profile, the Glauber amplitude is the optical amplitude, plus the double-scattering
+amplitude, plus the terms in which `3 ≤ k ≤ A` nucleons are struck, each a multiple of the transform
+of `χ ^ k`. -/
+theorem profileAmplitude_glauberProfile {C : ℝ} (hΓ : Integrable Γ) (hC : ∀ᵐ b, ‖Γ b‖ ≤ C)
+    (q : Space 2) :
+    profileAmplitude (glauberProfile ρ Γ) q =
+      opticalAmplitude ρ (profileAmplitude Γ) q + doubleScatteringAmplitude ρ Γ q +
+        ∑ k ∈ Icc 3 nuc.massNumber, -((-1) ^ k * nuc.massNumber.choose k / nuc.massNumber ^ k) *
+          profileAmplitude (fun b ↦ impulseProfile ρ Γ b ^ k) q := by
+  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
+  have hpow {k : ℕ} (hk : k ≠ 0) (c : ℂ) : Integrable fun b ↦ c * impulseProfile ρ Γ b ^ k :=
+    (integrable_impulseProfile_pow hΓ hC hk).const_mul c
+  have hG : glauberProfile ρ Γ = fun b ↦ impulseProfile ρ Γ b +
+      -(nuc.massNumber.choose 2 / nuc.massNumber ^ 2) * impulseProfile ρ Γ b ^ 2 +
+        ∑ k ∈ Icc 3 nuc.massNumber, -((-1) ^ k * nuc.massNumber.choose k / nuc.massNumber ^ k) *
+          impulseProfile ρ Γ b ^ k := by
+    ext b
+    have hbin (x : ℂ) (n : ℕ) :
+        (1 - x) ^ n = ∑ k ∈ range (n + 1), (-1) ^ k * n.choose k * x ^ k := by
+      rw [sub_eq_neg_add, add_pow]
+      refine sum_congr rfl fun k _ ↦ ?_
+      rw [neg_pow, one_pow]
+      ring
+    -- The terms of degree above `A` vanish, so the first three can be split off for every `A`.
+    have hsub : range (nuc.massNumber + 1) ⊆ range (nuc.massNumber + 3) := by simp
+    have hsub' : Icc 3 nuc.massNumber ⊆ Ico 3 (nuc.massNumber + 3) := fun k hk ↦ by
+      simp only [mem_Icc, mem_Ico] at hk ⊢
+      lia
+    rw [glauberProfile_eq_one_sub_pow
+        (integrable_comp_sub_withDensity_thickness hΓ.aestronglyMeasurable hC b), hbin,
+      sum_subset hsub fun k _ hk ↦ by
+        rw [Nat.choose_eq_zero_of_lt (by simpa using hk), Nat.cast_zero, mul_zero, zero_mul],
+      sum_subset hsub' fun k hk hk' ↦ by
+        rw [Nat.choose_eq_zero_of_lt (by simp only [mem_Icc, mem_Ico] at hk hk'; lia)]
+        simp,
+      ← sum_range_add_sum_Ico _ (Nat.le_add_left 3 _), ← sub_sub,
+      sub_eq_add_neg _ (∑ k ∈ Ico _ _, _), ← sum_neg_distrib]
+    congr 1
+    · simp [sum_range_succ]
+      field_simp
+      ring
+    · refine sum_congr rfl fun k _ ↦ ?_
+      rw [div_pow]
+      ring
+  have h1 := integrable_impulseProfile (ρ := ρ) hΓ
+  have h12 : Integrable fun b ↦ impulseProfile ρ Γ b +
+      -(nuc.massNumber.choose 2 / nuc.massNumber ^ 2) * impulseProfile ρ Γ b ^ 2 :=
+    h1.add (hpow two_ne_zero _)
+  have h3 : ∀ k ∈ Icc 3 nuc.massNumber, Integrable fun b ↦
+      -((-1) ^ k * nuc.massNumber.choose k / nuc.massNumber ^ k) * impulseProfile ρ Γ b ^ k :=
+    fun k hk ↦ hpow (by simp only [mem_Icc] at hk; lia) _
+  rw [hG, profileAmplitude_add h12 (integrable_finsetSum _ h3),
+    profileAmplitude_add h1 (hpow two_ne_zero _), profileAmplitude_finsetSum _ h3,
+    profileAmplitude_impulseProfile hΓ, doubleScatteringAmplitude_def]
+  simp only [profileAmplitude_const_mul]
+
+/-- **The optical limit is the leading term of the Glauber amplitude.** For the nucleon profiles
+`r Γ` with `r → 0`, where `Γ` is integrable and essentially bounded, the Glauber amplitude is `r`
+times the optical amplitude of `Γ`, plus `r²` times its double-scattering amplitude, up to a
+remainder of order `r³`. -/
+theorem isBigO_profileAmplitude_glauberProfile_sub {C : ℝ} (hΓ : Integrable Γ)
+    (hC : ∀ᵐ b, ‖Γ b‖ ≤ C) (q : Space 2) :
+    (fun r : ℝ ↦ profileAmplitude (glauberProfile ρ fun b ↦ r * Γ b) q -
+        (r * opticalAmplitude ρ (profileAmplitude Γ) q +
+          r ^ 2 * doubleScatteringAmplitude ρ Γ q)) =O[𝓝 0] fun r ↦ r ^ 3 := by
+  have hr (r : ℝ) : ∀ᵐ b, ‖r * Γ b‖ ≤ ‖(r : ℂ)‖ * C := hC.mono fun b hb ↦ by
+    grw [norm_mul, hb]
+  simp only [profileAmplitude_glauberProfile (hΓ.const_mul _) (hr _), impulseProfile_const_mul,
+    funext (profileAmplitude_const_mul _ Γ), opticalAmplitude_const_mul,
+    doubleScatteringAmplitude_const_mul, mul_pow, profileAmplitude_const_mul, add_sub_cancel_left]
+  refine .fun_sum fun k hk ↦ ?_
+  have hk3 : (fun r : ℝ ↦ (r : ℂ) ^ k) =O[𝓝 0] fun r ↦ r ^ 3 := by
+    refine .of_bound 1 ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with r hr
+    rw [norm_pow, norm_pow, Complex.norm_real, one_mul]
+    exact pow_le_pow_of_le_one (norm_nonneg _) (by simpa using hr) (mem_Icc.1 hk).1
+  exact (hk3.const_mul_left (-((-1) ^ k * nuc.massNumber.choose k / nuc.massNumber ^ k) *
+    profileAmplitude (fun b ↦ impulseProfile ρ Γ b ^ k) q)).congr_left fun r ↦ by ring
+
 /-- **The error of the optical limit.** The Glauber amplitude differs from the optical amplitude by
 at most `((A - 1) / 2A) ∫ ‖χ(b)‖² d²b` at every momentum transfer. -/
 theorem norm_profileAmplitude_glauberProfile_sub_le (hΓ : Integrable Γ)
     (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) (q : Space 2) :
     ‖profileAmplitude (glauberProfile ρ Γ) q - opticalAmplitude ρ (profileAmplitude Γ) q‖ ≤
       nuc.massNumber.choose 2 / nuc.massNumber ^ 2 * ∫ b, ‖impulseProfile ρ Γ b‖ ^ 2 := by
-  have hG := integrable_glauberProfile (ρ := ρ) hΓ hΓ₁
+  have hG := integrable_glauberProfile (ρ := ρ) hΓ (ae_norm_le_two hΓ₁)
   have hχ := integrable_impulseProfile (ρ := ρ) hΓ
-  have h2 := (integrable_impulseProfile_pow (ρ := ρ) hΓ hΓ₁ two_ne_zero).norm
+  have h2 := (integrable_impulseProfile_pow (ρ := ρ) hΓ (ae_norm_le_two hΓ₁) two_ne_zero).norm
   simp only [norm_pow] at h2
   rw [← profileAmplitude_impulseProfile hΓ, ← profileAmplitude_sub hG hχ, ← integral_const_mul]
   exact (norm_profileAmplitude_le _ q).trans (integral_mono (hG.sub hχ).norm (h2.const_mul _)
@@ -411,13 +468,13 @@ theorem norm_profileAmplitude_glauberProfile_sub_add_le (hΓ : Integrable Γ)
     ‖profileAmplitude (glauberProfile ρ Γ) q -
         (opticalAmplitude ρ (profileAmplitude Γ) q + doubleScatteringAmplitude ρ Γ q)‖ ≤
       nuc.massNumber.choose 3 / nuc.massNumber ^ 3 * ∫ b, ‖impulseProfile ρ Γ b‖ ^ 3 := by
-  have hG := integrable_glauberProfile (ρ := ρ) hΓ hΓ₁
+  have hG := integrable_glauberProfile (ρ := ρ) hΓ (ae_norm_le_two hΓ₁)
   have hχ := integrable_impulseProfile (ρ := ρ) hΓ
-  have h2 := (integrable_impulseProfile_pow (ρ := ρ) hΓ hΓ₁ two_ne_zero).const_mul
+  have h2 := (integrable_impulseProfile_pow (ρ := ρ) hΓ (ae_norm_le_two hΓ₁) two_ne_zero).const_mul
     (nuc.massNumber.choose 2 / nuc.massNumber ^ 2 : ℂ)
   have h12 : Integrable fun b ↦ impulseProfile ρ Γ b -
       nuc.massNumber.choose 2 / nuc.massNumber ^ 2 * impulseProfile ρ Γ b ^ 2 := hχ.sub h2
-  have h3 := (integrable_impulseProfile_pow (ρ := ρ) hΓ hΓ₁ three_ne_zero).norm
+  have h3 := (integrable_impulseProfile_pow (ρ := ρ) hΓ (ae_norm_le_two hΓ₁) three_ne_zero).norm
   simp only [norm_pow] at h3
   rw [← profileAmplitude_impulseProfile hΓ, doubleScatteringAmplitude_def, neg_mul,
     ← sub_eq_add_neg, ← profileAmplitude_const_mul, ← profileAmplitude_sub hχ h2,
@@ -426,33 +483,6 @@ theorem norm_profileAmplitude_glauberProfile_sub_add_le (hΓ : Integrable Γ)
     (h3.const_mul _)
     (norm_glauberProfile_sub_impulseProfile_sub_le hΓ.aestronglyMeasurable hΓ₁))
 
-/-- **The optical limit is the leading term of the Glauber amplitude.** For the nucleon profiles
-`r Γ` with `r → 0⁺`, the Glauber amplitude is `r` times the optical amplitude of `Γ`, plus `r²`
-times its double-scattering amplitude, up to a remainder of order `r³`. -/
-theorem isBigO_profileAmplitude_glauberProfile_sub (hΓ : Integrable Γ)
-    (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) (q : Space 2) :
-    (fun r : ℝ ↦ profileAmplitude (glauberProfile ρ fun b ↦ r * Γ b) q -
-        (r * opticalAmplitude ρ (profileAmplitude Γ) q +
-          r ^ 2 * doubleScatteringAmplitude ρ Γ q)) =O[𝓝[≥] 0] fun r ↦ r ^ 3 := by
-  refine .of_bound (nuc.massNumber.choose 3 / nuc.massNumber ^ 3 *
-    ∫ b, ‖impulseProfile ρ Γ b‖ ^ 3) ?_
-  filter_upwards [Icc_mem_nhdsGE (zero_lt_one (α := ℝ))] with r hr
-  have hr₁ : ∀ᵐ b, ‖1 - r * Γ b‖ ≤ 1 := hΓ₁.mono fun b hb ↦ calc
-    ‖1 - r * Γ b‖ = ‖((1 - r : ℝ) : ℂ) + r * (1 - Γ b)‖ := by congr 1; push_cast; ring
-    _ ≤ (1 - r) + r * ‖1 - Γ b‖ := by
-      refine (norm_add_le _ _).trans_eq ?_
-      rw [norm_mul, Complex.norm_of_nonneg (sub_nonneg.2 hr.2), Complex.norm_of_nonneg hr.1]
-    _ ≤ 1 := by nlinarith [hr.1]
-  have h := norm_profileAmplitude_glauberProfile_sub_add_le (ρ := ρ) (hΓ.const_mul (r : ℂ)) hr₁ q
-  simp only [doubleScatteringAmplitude_def, opticalAmplitude_def, impulseProfile_const_mul,
-    profileAmplitude_const_mul, mul_pow, norm_mul, Complex.norm_of_nonneg hr.1,
-    integral_const_mul] at h
-  rw [norm_pow, Real.norm_of_nonneg hr.1]
-  refine (le_of_eq ?_).trans (h.trans_eq (by ring))
-  simp only [doubleScatteringAmplitude_def, opticalAmplitude_def]
-  congr 1
-  ring
-
 /-- **The error of the optical limit for a photoproduction amplitude.** Let the photon fluctuate
 into hadronic states `x` with nucleon profiles `Γ x`, and let `w x` be the overlap of the photon and
 final-state wave functions. The average of the Glauber amplitudes with weight `w` differs from the
@@ -460,7 +490,7 @@ optical amplitude of the averaged nucleon amplitude by at most the average of th
 theorem norm_integral_mul_profileAmplitude_glauberProfile_sub_le {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {w : X → ℂ} {Γ : X → Space 2 → ℂ} (hΓ : ∀ᵐ x ∂μ, Integrable (Γ x))
     (hΓ₁ : ∀ᵐ x ∂μ, ∀ᵐ b, ‖1 - Γ x b‖ ≤ 1) (q : Space 2)
-    (hG : Integrable (fun x ↦ w x * profileAmplitude (glauberProfile ρ (Γ x)) q) μ)
+    (hG : AEStronglyMeasurable (fun x ↦ w x * profileAmplitude (glauberProfile ρ (Γ x)) q) μ)
     (hM : Integrable (fun x ↦ w x * profileAmplitude (Γ x) q) μ)
     (hχ : Integrable (fun x ↦ ‖w x‖ * ∫ b, ‖impulseProfile ρ (Γ x) b‖ ^ 2) μ) :
     ‖∫ x, w x * profileAmplitude (glauberProfile ρ (Γ x)) q ∂μ -
@@ -469,12 +499,20 @@ theorem norm_integral_mul_profileAmplitude_glauberProfile_sub_le {X : Type*} [Me
         ∫ x, ‖w x‖ * (∫ b, ‖impulseProfile ρ (Γ x) b‖ ^ 2) ∂μ := by
   have hO : Integrable (fun x ↦ w x * opticalAmplitude ρ (profileAmplitude (Γ x)) q) μ := by
     simpa only [opticalAmplitude_def, mul_left_comm (w _)] using hM.const_mul _
-  rw [← integral_mul_opticalAmplitude, ← integral_sub hG hO, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hχ.const_mul _) ?_
-  filter_upwards [hΓ, hΓ₁] with x hx hx₁
-  rw [← mul_sub, norm_mul, mul_left_comm]
-  gcongr
-  exact norm_profileAmplitude_glauberProfile_sub_le hx hx₁ q
+  have herr : ∀ᵐ x ∂μ, ‖w x * profileAmplitude (glauberProfile ρ (Γ x)) q -
+      w x * opticalAmplitude ρ (profileAmplitude (Γ x)) q‖ ≤
+        nuc.massNumber.choose 2 / nuc.massNumber ^ 2 *
+          (‖w x‖ * ∫ b, ‖impulseProfile ρ (Γ x) b‖ ^ 2) := by
+    filter_upwards [hΓ, hΓ₁] with x hx hx₁
+    rw [← mul_sub, norm_mul, mul_left_comm]
+    gcongr
+    exact norm_profileAmplitude_glauberProfile_sub_le hx hx₁ q
+  -- The error bound makes the average of the Glauber amplitudes converge.
+  have hG' : Integrable (fun x ↦ w x * profileAmplitude (glauberProfile ρ (Γ x)) q) μ :=
+    (hO.norm.add (hχ.const_mul _)).mono' hG <| herr.mono fun x hx ↦
+      (norm_le_norm_add_norm_sub' _ _).trans (add_le_add le_rfl hx)
+  rw [← integral_mul_opticalAmplitude, ← integral_sub hG' hO, ← integral_const_mul]
+  exact norm_integral_le_of_norm_le (hχ.const_mul _) herr
 
 end Amplitude
 

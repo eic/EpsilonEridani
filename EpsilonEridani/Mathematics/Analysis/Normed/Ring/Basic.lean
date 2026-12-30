@@ -39,7 +39,8 @@ theorem norm_pow_le_pow_of_norm_le {a : R} {q : ℝ} (h : ‖a‖ ≤ q) {n : �
 open Finset in
 /-- **The binomial expansion of `(1 - x) ^ n`, truncated at order `m`.** If `‖1 - x‖ ≤ 1`, the sum
 of the terms of degree less than `m` differs from `(1 - x) ^ n` by at most
-`(n choose m) ‖x‖ ^ m`, the norm of the first omitted term when the norm is multiplicative. -/
+`(n choose m) ‖x‖ ^ m`. This is an upper bound for the norm of the first omitted term, and is equal
+to it for example in `ℝ` and `ℂ`. -/
 theorem norm_one_sub_pow_sub_sum_le {R : Type*} [SeminormedRing R] [NormOneClass R] {x : R}
     (hx : ‖1 - x‖ ≤ 1) (n m : ℕ) :
     ‖(1 - x) ^ n - ∑ k ∈ range m, (-1) ^ k * (n.choose k : R) * x ^ k‖ ≤

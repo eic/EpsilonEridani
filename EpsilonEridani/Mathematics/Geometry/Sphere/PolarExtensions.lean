@@ -6,8 +6,6 @@ Authors: The EpsilonEridani contributors
 module
 
 public import PhyslibAlpha.Mathematics.Geometry.Sphere.Polar
-public import Mathlib.Analysis.Fourier.FourierTransform
-import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 
 /-!
 # Fubini over a coordinate slice of `Space`
@@ -18,7 +16,7 @@ coordinate, preserves volume (`Sphere3.slice_measurePreserving`). This file reco
 for its inverse, and the resulting Fubini identity: an integrable function on `Space d.succ`,
 written in the coordinates `(z, b)` of `ℝ × Space d`, is integrable on the product, and its
 integral is the iterated integral over the line coordinate `z` and then the remaining
-coordinates `b`. Applied to a function times a plane wave, it gives the projection-slice theorem.
+coordinates `b`.
 
 ## Main statements
 
@@ -26,14 +24,11 @@ coordinates `b`. Applied to a function times a plane wave, it gives the projecti
 * `Space.integrable_comp_slice_symm`: an integrable function on `Space d.succ`, composed with
   the inverse slice, is integrable on `ℝ × Space d`.
 * `Space.integral_integral_slice_symm`: `∫ b, ∫ z, f ((slice i).symm (z, b)) = ∫ x, f x`.
-* `Space.fourier_integral_slice_symm`: the Fourier transform of `b ↦ ∫ z, f ((slice i).symm (z, b))`
-  is the restriction of the Fourier transform of `f` to the frequencies orthogonal to the line.
 -/
 
 public section
 
 open MeasureTheory
-open scoped FourierTransform
 
 namespace Sphere3
 
@@ -66,16 +61,5 @@ lemma integral_integral_slice_symm [NormedSpace ℝ E] {f : Space d.succ → E} 
   rw [← (Sphere3.slice_symm_measurePreserving i).integral_comp
     (slice_symm_measurableEmbedding i) f, Measure.volume_eq_prod,
     integral_prod_symm _ (integrable_comp_slice_symm hf i)]
-
-/-- **The projection-slice theorem.** The Fourier transform of the integral of `f` along the lines
-parallel to the `i`-th coordinate axis is the Fourier transform of `f` at the frequencies whose
-`i`-th coordinate vanishes. -/
-theorem fourier_integral_slice_symm [NormedSpace ℂ E]
-    {f : Space d.succ → E} (hf : Integrable f) (i : Fin d.succ) (ξ : Space d) :
-    𝓕 (fun b : Space d ↦ ∫ z : ℝ, f ((slice i).symm (z, b))) ξ =
-      𝓕 f ((slice i).symm (0, ξ)) := by
-  rw [Real.fourier_eq, Real.fourier_eq, ← integral_integral_slice_symm
-    ((Real.fourierIntegral_convergent_iff _).2 hf) i]
-  simp [inner_slice_symm, Circle.smul_def, integral_smul]
 
 end Space

@@ -15,6 +15,9 @@ import TauCeti.Analysis.Fourier.FourierTransformDeriv
 
 Joint integrability permits taking the Fourier transform under a parameter integral by Fubini.
 
+At the frequency `(2π)⁻¹ q` the Fourier transform on a finite-dimensional real inner product space
+is the integral with the phase `exp(-i ⟪x, q⟫)` (`Real.fourier_inv_two_pi_smul`).
+
 At the frequency `s / (2π)` the inverse Fourier transform on the real line is the integral with the
 phase `exp(i x s)` (`Real.fourierInv_div_two_pi`). In this normalisation differentiation in `s` is
 multiplication of the function by `i x` (`Real.hasDerivAt_integral_cexp_mul_I_smul`).
@@ -47,6 +50,18 @@ theorem _root_.MeasureTheory.Integrable.fourier_integral_comm {V β E : Type*}
       (ae_of_all _ fun p => (Circle.norm_smul (phase p.1) (F p.1 p.2)).le)
   simp only [Real.fourier_eq, Circle.smul_def, ← integral_smul]
   simpa only [phase, Circle.smul_def] using integral_integral_swap h
+
+/-- At the frequency `(2π)⁻¹ q` the Fourier transform has the phase `exp(-i ⟪x, q⟫)`. -/
+theorem _root_.Real.fourier_inv_two_pi_smul {V E : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] (f : V → E) (q : V) :
+    𝓕 f ((2 * Real.pi)⁻¹ • q) = ∫ x, Complex.exp (-(⟪x, q⟫ * Complex.I)) • f x := by
+  rw [Real.fourier_eq']
+  congr 1 with x
+  rw [real_inner_smul_right]
+  congr 2
+  push_cast
+  field_simp
 
 section Angular
 
