@@ -251,19 +251,12 @@ theorem inclusion_subgraphAttach [Fintype E(G)] [Fintype L] (hV : V(K) ⊆ V(G))
 theorem subgraph_legField [Fintype E(G)] [Fintype L] (hK : K ≤ G) (l : g.SubgraphLeg attach K) :
     (g.subgraph attach hK).legField l = l.label.2 := (rfl)
 
-/-- The vertex and field at a subgraph leg are the corresponding boundary label. -/
-theorem subgraphAttach_legField [Fintype E(G)] [Fintype L] (hK : K ≤ G)
-    (l : g.SubgraphLeg attach K) :
-    (Set.inclusion hK.vertexSet_mono (g.subgraphAttach attach K l),
-      (g.subgraph attach hK).legField l) = l.label := by
-  simp
-
 /-- A retained ambient leg keeps its original attachment and field. -/
 theorem subgraphAttach_legField_of_source_eq_inl [Fintype E(G)] [Fintype L] (hK : K ≤ G)
     (l : g.SubgraphLeg attach K) {a : L} (ha : l.source = Sum.inl a) :
     (Set.inclusion hK.vertexSet_mono (g.subgraphAttach attach K l),
       (g.subgraph attach hK).legField l) = (attach a, g.legField a) := by
-  rw [subgraphAttach_legField]
+  simp only [inclusion_subgraphAttach, subgraph_legField, Prod.mk.eta]
   classical
   have hm := l.source_label_mem
   rw [ha, g.inl_mem_taggedLegLabelsOn attach E(K) {v | (v : α) ∈ V(K)}] at hm
@@ -275,7 +268,7 @@ theorem notMem_edgeSet_and_mem_endFields_of_source_eq_inr [Fintype E(G)] [Fintyp
     (e : β) ∉ E(K) ∧
       (Set.inclusion hK.vertexSet_mono (g.subgraphAttach attach K l),
         (g.subgraph attach hK).legField l) ∈ g.endFields e := by
-  rw [subgraphAttach_legField]
+  simp only [inclusion_subgraphAttach, subgraph_legField, Prod.mk.eta]
   classical
   have hm := l.source_label_mem
   rw [he, g.inr_mem_taggedLegLabelsOn attach E(K) {v | (v : α) ∈ V(K)}] at hm
@@ -290,8 +283,8 @@ theorem map_univ_subgraphLeg_eq_subgraphTaggedLegLabels [Fintype E(G)] [Fintype 
           (g.subgraph attach hK).legField l))) =
       g.subgraphTaggedLegLabels attach K := by
   refine (Multiset.map_congr rfl fun l _ => ?_).trans (Multiset.map_univ_coe _)
-  exact (congrArg (Prod.mk l.source) (g.subgraphAttach_legField attach hK l)).trans
-    l.source_label_eq_coe
+  rw [← l.source_label_eq_coe]
+  simp only [inclusion_subgraphAttach, subgraph_legField, Prod.mk.eta]
 
 /-- The external field multiset of the subgraph is the field projection of its boundary. -/
 @[simp]
@@ -378,7 +371,7 @@ private theorem map_subgraph_omittedEndLabels [Fintype E(G)] [Fintype L] [Fintyp
 open Classical in
 /-- Nested restriction recovers the direct tagged boundary by including new internal ends and
 recovering the ambient source of each intermediate leg. -/
-@[simp]
+@[simp↓]
 theorem map_subgraphTaggedLegLabels_subgraph [Fintype E(G)] [Fintype L] [Fintype E(K)]
     {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K) :
     ((g.subgraph attach hK).subgraphTaggedLegLabels (g.subgraphAttach attach K) J).map
@@ -465,10 +458,11 @@ private theorem inclusion_nestedLegLabel_of_source_eq_inl [Fintype E(G)] [Fintyp
     Prod.map (Set.inclusion hK.vertexSet_mono) id l.label = x.label := by
   let k := g.subgraph attach hK
   let a := g.subgraphAttach attach K
-  have hl := (k.subgraphAttach_legField a hJ l).symm.trans
-    (k.subgraphAttach_legField_of_source_eq_inl a hJ l hx)
-  exact (congrArg (Prod.map (Set.inclusion hK.vertexSet_mono) id) hl).trans
-    (g.subgraphAttach_legField attach hK x)
+  have hl : l.label = (a x, k.legField x) := by
+    simpa only [inclusion_subgraphAttach, subgraph_legField, Prod.mk.eta] using
+      k.subgraphAttach_legField_of_source_eq_inl a hJ l hx
+  simpa only [Prod.map_apply', id_eq, inclusion_subgraphAttach, subgraph_legField, Prod.mk.eta,
+    k, a] using congrArg (Prod.map (Set.inclusion hK.vertexSet_mono) id) hl
 
 open Classical in
 private noncomputable def subgraphSubgraphLegMap [Fintype E(G)] [Fintype L] [Fintype E(K)]
@@ -508,21 +502,24 @@ private theorem subgraphSubgraphLegMap_source [Fintype E(G)] [Fintype L] [Fintyp
     {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K)
     (l : (g.subgraph attach hK).SubgraphLeg (g.subgraphAttach attach K) J) :
     (g.subgraphSubgraphLegMap attach hK hJ l).source =
-      g.subgraphSourceInclusion attach hK l.source := (rfl)
+      g.subgraphSourceInclusion attach hK l.source := by
+  simp only [subgraphSubgraphLegMap, SubgraphLeg.source_mkToType]
 
 open Classical in
 private theorem subgraphSubgraphLegMap_label [Fintype E(G)] [Fintype L] [Fintype E(K)]
     {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K)
     (l : (g.subgraph attach hK).SubgraphLeg (g.subgraphAttach attach K) J) :
     (g.subgraphSubgraphLegMap attach hK hJ l).label =
-      Prod.map (Set.inclusion hK.vertexSet_mono) id l.label := (rfl)
+      Prod.map (Set.inclusion hK.vertexSet_mono) id l.label := by
+  simp only [subgraphSubgraphLegMap, SubgraphLeg.label_mkToType]
 
 open Classical in
 private theorem subgraphSubgraphLegMap_index [Fintype E(G)] [Fintype L] [Fintype E(K)]
     {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K)
     (l : (g.subgraph attach hK).SubgraphLeg (g.subgraphAttach attach K) J) :
     (g.subgraphSubgraphLegMap attach hK hJ l).index =
-      Sum.elim SubgraphLeg.index (fun _ => l.index) l.source := (rfl)
+      Sum.elim SubgraphLeg.index (fun _ => l.index) l.source := by
+  simp only [subgraphSubgraphLegMap, SubgraphLeg.index_mkToType]
 
 open Classical in
 private theorem subgraphSubgraphLegMap_injective [Fintype E(G)] [Fintype L] [Fintype E(K)]
@@ -687,12 +684,9 @@ theorem Iso.map_subgraphTaggedLegLabels [Fintype E(G)] [Fintype E(H)] [Fintype L
 theorem Iso.boundaryFields_mapSubgraph [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
     (f : Iso g attach h attach') (S : Set.Iic G) :
     h.boundaryFields attach' (f.toIso.mapSubgraph S) = g.boundaryFields attach S.val := by
-  rw [boundaryFields_def, boundaryFields_def]
-  exact f.fieldsOn_eq
-    (fun e => by simp only [Graph.Iso.edgeSet_mapSubgraph, Graph.Iso.mem_mapEdgeSet_iff,
-      Equiv.symm_apply_apply])
-    (fun v => by simp only [Set.mem_ofPred_eq, Graph.Iso.vertexSet_mapSubgraph,
-      Graph.Iso.mem_mapVertexSet_iff, Equiv.symm_apply_apply])
+  simpa only [boundaryFields_def, fieldsOn_def, Multiset.map_map, Function.comp_def,
+    Iso.taggedLegLabelEquiv_apply] using
+    congrArg (Multiset.map (Prod.snd ∘ Prod.snd)) (f.map_subgraphTaggedLegLabels S).symm
 
 open Classical in
 private noncomputable def Iso.subgraphLegEquiv [Fintype E(G)] [Fintype E(H)] [Fintype L]
@@ -710,9 +704,9 @@ private noncomputable def Iso.subgraphLegEquiv [Fintype E(G)] [Fintype E(H)] [Fi
     rw [← f.map_subgraphTaggedLegLabels S,
       Multiset.count_map_eq_count' _ _ f.taggedLegLabelEquiv.injective]
   let indexEquiv (p) := finCongr (hCount p)
-  let e := Equiv.sigmaCongr
-    (β₁ := fun p => Fin (legs.count p)) (β₂ := fun p => Fin (legs'.count p))
-    f.taggedLegLabelEquiv indexEquiv
+  let e : g.SubgraphLeg attach S.val ≃ h.SubgraphLeg attach' (f.toIso.mapSubgraph S) :=
+    (Equiv.sigmaCongrRight indexEquiv).trans
+      (Equiv.sigmaCongrLeft (β := fun p => Fin (legs'.count p)) f.taggedLegLabelEquiv)
   have he (l : g.SubgraphLeg attach S.val) :
       e l = ⟨f.taggedLegLabelEquiv l.1, indexEquiv l.1 l.2⟩ := calc
     _ = (Equiv.sigmaCongrLeft (β := fun p => Fin (legs'.count p)) f.taggedLegLabelEquiv)
@@ -723,9 +717,8 @@ private noncomputable def Iso.subgraphLegEquiv [Fintype E(G)] [Fintype E(H)] [Fi
   refine ⟨e, fun l => ⟨?_, ?_⟩⟩
   · rw [SubgraphLeg.source_label_eq_coe]
     exact (congrArg Sigma.fst (he l)).trans (f.taggedLegLabelEquiv_apply l.1)
-  · change ((e l).2 : ℕ) = l.2
-    rw [he l]
-    exact finCongr_apply_coe (hCount l.1) l.2
+  · rw [he l]
+    simpa only [SubgraphLeg.index] using finCongr_apply_coe (hCount l.1) l.2
 
 /-- Restriction to a subgraph is preserved by relabelling the ambient graph. -/
 noncomputable def Iso.subgraph [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
@@ -907,6 +900,23 @@ theorem HasPropagatorPowers.subgraph [Fintype E(G)] [Fintype L] {d : ℕ} {ν : 
   (hasPropagatorPowers_subgraph_iff hK d ν).mpr fun e =>
     (g.hasPropagatorPowers_iff d ν).mp h (Set.inclusion hK.edgeSet_mono e)
 
+/-- The superficial degree of a candidate graph, counting derivatives at ambient vertices
+it retains. For fixed dimension and powers this gives the degree function on graphs used by
+renormalization parts and forests. -/
+noncomputable def superficialDegreeOn (g : GraphLabeling T G L) (d : ℝ) (ν : β → ℝ)
+    (K : Graph α β) : ℝ :=
+  FeynmanIntegrals.superficialDegree d K ν
+    (∑ᶠ v ∈ {v : V(G) | (v : α) ∈ V(K)}, (g.vertexType v).val.derivatives)
+
+/-- On a subgraph the ambient-labelled degree equals the degree computed from inherited labels. -/
+theorem superficialDegreeOn_eq_of_le [Fintype E(G)] [Fintype L] (hK : K ≤ G)
+    (d : ℝ) (ν : β → ℝ) :
+    g.superficialDegreeOn d ν K = FeynmanIntegrals.superficialDegree d K ν
+      (∑ᶠ v, ((g.subgraph attach hK).vertexType v).val.derivatives) := by
+  rw [superficialDegreeOn, ← Set.range_inclusion hK.vertexSet_mono,
+    finsum_mem_range (Set.inclusion_injective hK.vertexSet_mono)]
+  simp only [subgraph_vertexType]
+
 /-- A connected, superficially divergent subgraph has external fields allowed by power counting
 when the ambient labelling is compatible at its retained vertices and the powers in the degree
 satisfy the propagator-power relation on its retained lines. A compatible labelling of the
@@ -916,14 +926,14 @@ theorem externalFields_subgraph_mem_renormalizationStructures
     (h : ∀ v : V(K), let u := Set.inclusion hK.vertexSet_mono v
       (g.vertexType u).val.fields = g.incidentFields attach u)
     (hc : K.Connected) {d : ℕ} {ν : β → ℝ} (hν : (g.subgraph attach hK).HasPropagatorPowers d ν)
-    (hω : 0 ≤ FeynmanIntegrals.superficialDegree d K ν
-      (∑ᶠ v, ((g.subgraph attach hK).vertexType v).val.derivatives)) :
+    (hω : 0 ≤ g.superficialDegreeOn d ν K) :
     (g.subgraph attach hK).externalFields ∈ T.renormalizationStructures d := by
   let _ : Fintype E(K) := Fintype.ofInjective _ (Set.inclusion_injective hK.edgeSet_mono)
   let _ : DecidableEq V(K) := (Set.inclusion_injective hK.vertexSet_mono).decidableEq
   have := hc.finite_connectedComponent
   have := EpsilonEridani.Graph.finite_vertexSet (K := K)
   let _ := Fintype.ofFinite V(K)
+  rw [superficialDegreeOn_eq_of_le (attach := attach) hK] at hω
   exact ((isVertexCompatible_subgraph_iff hK).mpr h).externalFields_mem_renormalizationStructures
     hc d ν hν (by simpa only [finsum_eq_sum_of_fintype] using hω)
 
@@ -932,8 +942,7 @@ criterion on a connected, superficially divergent subgraph. -/
 theorem IsVertexCompatible.externalFields_subgraph_mem_renormalizationStructures
     [Fintype E(G)] [Fintype L] [DecidableEq V(G)] (h : g.IsVertexCompatible attach)
     (hK : K ≤ G) (hc : K.Connected) {d : ℕ} {ν : β → ℝ} (hν : g.HasPropagatorPowers d ν)
-    (hω : 0 ≤ FeynmanIntegrals.superficialDegree d K ν
-      (∑ᶠ v, ((g.subgraph attach hK).vertexType v).val.derivatives)) :
+    (hω : 0 ≤ g.superficialDegreeOn d ν K) :
     (g.subgraph attach hK).externalFields ∈ T.renormalizationStructures d := by
   exact GraphLabeling.externalFields_subgraph_mem_renormalizationStructures hK
     (fun v => (isVertexCompatible_iff ..).mp h (Set.inclusion hK.vertexSet_mono v))
