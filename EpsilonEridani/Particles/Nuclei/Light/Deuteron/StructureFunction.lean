@@ -51,6 +51,18 @@ energy transfer in the deuteron rest frame.
   momentum distributions of the nucleons enter
   (`Deuteron.convolutionF2_eq_integral_lightConeDistribution`).
 
+The transverse structure function `F₁` of the deuteron is likewise the sum over the two nucleons of
+the folds `∫ (2 / α) F₁(x / α, v) dρ(α, v)` (`Deuteron.convolutionF1`, `lightConeFoldF1`).
+
+* If the nucleon structure functions satisfy the Callan–Gross relation `F₂ = 2 z F₁`, those of the
+  deuteron satisfy it at the Bjorken variable `x / 2`: `F₂^D(x) = x F₁^D(x)`
+  (`Deuteron.mul_convolutionF1`).
+* Without a d-wave, `F₁^D` is the same for all polarisations of the same norm
+  (`Deuteron.convolutionF1_eq_of_dStateProbability_eq_zero`).
+* Let the nucleon structure functions be integrable over `z > 0`, uniformly in the invariant mass,
+  with integrals `I_p` and `I_n` that do not depend on it. Then for `χ` in the spin triplet
+  `∫₀^∞ F₁^D dx = 2 (I_p + I_n) ‖χ‖²` (`Deuteron.setIntegral_Ioi_convolutionF1`).
+
 ## References
 
 * L. L. Frankfurt and M. I. Strikman, *High-energy phenomena, short-range nuclear structure and
@@ -441,5 +453,158 @@ theorem exists_one_lt_convolutionF2_mul_pos_iff {m : ℝ} (hm : 0 < m)
     exact ⟨x / (2 * m / d.mass), (one_lt_div hr).2 h1, by rwa [mul_div_cancel₀ _ hr.ne']⟩
 
 end Reach
+
+/-! ### Dependence on the polarisation without a d-wave -/
+
+/-- For a vanishing d-state probability, polarisations of the same norm have the same joint
+distribution of the proton. -/
+theorem protonOffShellDistribution_eq_of_dStateProbability_eq_zero
+    (h : d.wave.dStateProbability = 0) {χ χ' : ℂ² ⊗[ℂ] ℂ²} (hχ : ‖χ‖ = ‖χ'‖) :
+    d.protonOffShellDistribution n χ = d.protonOffShellDistribution n χ' := by
+  rw [protonOffShellDistribution_def, protonOffShellDistribution_def,
+    DeuteronWave.momentumDistribution_eq_of_dStateProbability_eq_zero h hχ]
+
+/-- For a vanishing d-state probability, polarisations of the same norm have the same joint
+distribution of the neutron. -/
+theorem neutronOffShellDistribution_eq_of_dStateProbability_eq_zero
+    (h : d.wave.dStateProbability = 0) {χ χ' : ℂ² ⊗[ℂ] ℂ²} (hχ : ‖χ‖ = ‖χ'‖) :
+    d.neutronOffShellDistribution n χ = d.neutronOffShellDistribution n χ' := by
+  rw [neutronOffShellDistribution_def, neutronOffShellDistribution_def,
+    DeuteronWave.momentumDistribution_eq_of_dStateProbability_eq_zero h hχ]
+
+/-! ### The transverse structure function -/
+
+/-- The transverse structure function `F₁` of the deuteron with polarisation `χ` in the convolution
+picture, at a fixed hard scale: the sum of the folds `∫ (2 / α) F₁(x / α, v) dρ(α, v)` of the
+transverse structure functions `Fp z v` and `Fn z v` of the proton and the neutron, functions of the
+Bjorken variable `z` and the invariant mass squared `v` of the struck nucleon. The arguments `n` and
+`x` are those of `convolutionF2`. A fold that does not converge contributes `0`, as described at
+`lightConeFoldF1`. -/
+def convolutionF1 (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  lightConeFoldF1 2 (d.protonOffShellDistribution n χ) Fp x +
+    lightConeFoldF1 2 (d.neutronOffShellDistribution n χ) Fn x
+
+theorem convolutionF1_def (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : d.convolutionF1 n χ Fp Fn x =
+    lightConeFoldF1 2 (d.protonOffShellDistribution n χ) Fp x +
+      lightConeFoldF1 2 (d.neutronOffShellDistribution n χ) Fn x := (rfl)
+
+/-- The transverse structure function is quadratic in the polarisation; in particular it does not
+depend on its phase. -/
+@[simp]
+theorem convolutionF1_smul_polarization (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) (c : ℂ) :
+    d.convolutionF1 n (c • χ) Fp Fn x = ‖c‖ ^ 2 * d.convolutionF1 n χ Fp Fn x := by
+  simp [convolutionF1_def, mul_add]
+
+/-- The transverse structure function vanishes for the zero polarisation. -/
+@[simp]
+theorem convolutionF1_zero_polarization (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) :
+    d.convolutionF1 n 0 Fp Fn x = 0 := by
+  simpa using d.convolutionF1_smul_polarization n 0 Fp Fn x 0
+
+/-- Opposite polarisations have the same transverse structure function. -/
+@[simp]
+theorem convolutionF1_neg_polarization (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) :
+    d.convolutionF1 n (-χ) Fp Fn x = d.convolutionF1 n χ Fp Fn x := by
+  simp [convolutionF1_def]
+
+/-- The transverse structure function does not depend on the sign of the light-cone direction. -/
+@[simp]
+theorem convolutionF1_neg_left (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) :
+    d.convolutionF1 (-n) χ Fp Fn x = d.convolutionF1 n χ Fp Fn x := by
+  simp [convolutionF1_def]
+
+/-- The transverse structure function vanishes if those of the nucleons do. -/
+@[simp]
+theorem convolutionF1_zero (x : ℝ) : d.convolutionF1 n χ 0 0 x = 0 := by
+  simp [convolutionF1_def]
+
+/-- The transverse structure function is homogeneous in the pair of nucleon structure functions. -/
+@[simp]
+theorem convolutionF1_smul (Fp Fn : ℝ → ℝ → ℝ) (x c : ℝ) :
+    d.convolutionF1 n χ (c • Fp) (c • Fn) x = c * d.convolutionF1 n χ Fp Fn x := by
+  simp [convolutionF1_def, mul_add]
+
+/-- **The Callan–Gross relation of the deuteron.** If the structure functions of the nucleons are
+related by `F₂ = 2 z F₁`, those of the deuteron are related by the same formula at its Bjorken
+variable `x / 2`, that is `F₂(x) = x F₁(x)`. -/
+theorem mul_convolutionF1 (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : x * d.convolutionF1 n χ Fp Fn x =
+    d.convolutionF2 n χ (fun z v ↦ 2 * z * Fp z v) (fun z v ↦ 2 * z * Fn z v) x := by
+  rw [convolutionF1_def, convolutionF2_def, ← two_mul_div_mul_lightConeFoldF1 two_ne_zero,
+    ← two_mul_div_mul_lightConeFoldF1 two_ne_zero]
+  ring
+
+/-- If the nucleon structure functions vanish outside `(0, 1]`, the transverse structure function of
+the deuteron vanishes outside `(0, 2)`. -/
+theorem convolutionF1_eq_zero_of_notMem {Fp Fn : ℝ → ℝ → ℝ} {x : ℝ}
+    (hFp : ∀ v < d.protonMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fp z v = 0)
+    (hFn : ∀ v < d.neutronMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fn z v = 0) (hx : x ∉ Ioo (0 : ℝ) 2) :
+    d.convolutionF1 n χ Fp Fn x = 0 := by
+  have hp := d.ae_protonOffShellDistribution_mem n χ
+  have hn := d.ae_neutronOffShellDistribution_mem n χ
+  rw [convolutionF1_def,
+    lightConeFoldF1_eq_zero_of_notMem (hp.mono fun _ h ↦ h.1) (hp.mono fun _ h ↦ hFp _ h.2) hx,
+    lightConeFoldF1_eq_zero_of_notMem (hn.mono fun _ h ↦ h.1) (hn.mono fun _ h ↦ hFn _ h.2) hx,
+    add_zero]
+
+/-- For a vanishing d-state probability, polarisations of the same norm have the same transverse
+structure function. -/
+theorem convolutionF1_eq_of_dStateProbability_eq_zero (h : d.wave.dStateProbability = 0)
+    {χ χ' : ℂ² ⊗[ℂ] ℂ²} (hχ : ‖χ‖ = ‖χ'‖) (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) :
+    d.convolutionF1 n χ Fp Fn x = d.convolutionF1 n χ' Fp Fn x := by
+  rw [convolutionF1_def, convolutionF1_def,
+    d.protonOffShellDistribution_eq_of_dStateProbability_eq_zero n h hχ,
+    d.neutronOffShellDistribution_eq_of_dStateProbability_eq_zero n h hχ]
+
+section Moment
+
+variable {Fp Fn : ℝ → ℝ → ℝ} {Cp Cn : ℝ}
+  (hFp : Measurable (Function.uncurry Fp)) (hFn : Measurable (Function.uncurry Fn))
+  (hip : ∀ v < d.protonMass ^ 2, IntegrableOn (Fp · v) (Ioi 0))
+  (hin : ∀ v < d.neutronMass ^ 2, IntegrableOn (Fn · v) (Ioi 0))
+  (hCp : ∀ v < d.protonMass ^ 2, ∫ z in Ioi 0, |Fp z v| ≤ Cp)
+  (hCn : ∀ v < d.neutronMass ^ 2, ∫ z in Ioi 0, |Fn z v| ≤ Cn)
+
+include hFp hFn hip hin hCp hCn
+
+/-- The transverse structure function of the deuteron is integrable over `x > 0` if those of the
+nucleons are integrable over `z > 0`, uniformly in the invariant mass. -/
+theorem integrableOn_convolutionF1 : IntegrableOn (d.convolutionF1 n χ Fp Fn) (Ioi 0) := by
+  have hp := d.ae_protonOffShellDistribution_mem n χ
+  have hn := d.ae_neutronOffShellDistribution_mem n χ
+  exact (integrableOn_lightConeFoldF1 (hp.mono fun _ h ↦ h.1.1) hFp (hp.mono fun _ h ↦ hip _ h.2)
+    (integrable_setIntegral_Ioi_abs hFp (hp.mono fun _ h ↦ hCp _ h.2)) 2).add
+      (integrableOn_lightConeFoldF1 (hn.mono fun _ h ↦ h.1.1) hFn (hn.mono fun _ h ↦ hin _ h.2)
+        (integrable_setIntegral_Ioi_abs hFn (hn.mono fun _ h ↦ hCn _ h.2)) 2)
+
+/-- **The first moment of the transverse structure function.** Let the nucleon structure functions
+be integrable over `z > 0`, uniformly in the invariant mass, with integrals `Ip` and `In` that do
+not depend on it. Then for a polarisation `χ` in the spin triplet the integral of the transverse
+structure function of the deuteron over `x > 0` is `2 (Ip + In) ‖χ‖²`: it depends on the
+polarisation only through its norm. -/
+theorem setIntegral_Ioi_convolutionF1 {Ip In : ℝ}
+    (hIp : ∀ v < d.protonMass ^ 2, ∫ z in Ioi 0, Fp z v = Ip)
+    (hIn : ∀ v < d.neutronMass ^ 2, ∫ z in Ioi 0, Fn z v = In)
+    {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    ∫ x in Ioi 0, d.convolutionF1 n χ Fp Fn x = 2 * (Ip + In) * ‖χ‖ ^ 2 := by
+  have hp := d.ae_protonOffShellDistribution_mem n χ
+  have hn := d.ae_neutronOffShellDistribution_mem n χ
+  have hp0 : ∀ᵐ p ∂d.protonOffShellDistribution n χ, 0 < p.1 := hp.mono fun _ h ↦ h.1.1
+  have hn0 : ∀ᵐ p ∂d.neutronOffShellDistribution n χ, 0 < p.1 := hn.mono fun _ h ↦ h.1.1
+  have hp1 := integrable_setIntegral_Ioi_abs hFp (hp.mono fun _ h ↦ hCp _ h.2)
+  have hn1 := integrable_setIntegral_Ioi_abs hFn (hn.mono fun _ h ↦ hCn _ h.2)
+  have hpi := hp.mono fun _ h ↦ hip _ h.2
+  have hni := hn.mono fun _ h ↦ hin _ h.2
+  simp only [convolutionF1_def]
+  rw [integral_add (integrableOn_lightConeFoldF1 hp0 hFp hpi hp1 2)
+      (integrableOn_lightConeFoldF1 hn0 hFn hni hn1 2),
+    setIntegral_Ioi_lightConeFoldF1 hp0 hFp hpi hp1,
+    setIntegral_Ioi_lightConeFoldF1 hn0 hFn hni hn1,
+    integral_congr_ae (hp.mono fun _ h ↦ hIp _ h.2),
+    integral_congr_ae (hn.mono fun _ h ↦ hIn _ h.2)]
+  simp only [integral_const, measureReal_def, d.protonOffShellDistribution_univ n hχ,
+    d.neutronOffShellDistribution_univ n hχ, ENNReal.toReal_pow, toReal_eNorm, smul_eq_mul]
+  ring
+
+end Moment
 
 end EpsilonEridani.Particles.Nuclei.Deuteron

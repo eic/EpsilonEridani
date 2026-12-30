@@ -44,6 +44,19 @@ mass at `α = 1` and `v = m²`, is an instance (`lightConeFold_dirac`).
   `EpsilonEridani.Particles.Parton.PDF.NucleonLightConeDistribution.convolve`
   (`lightConeFold_eq_mul_convolve_perNucleon`).
 
+The transverse structure function `F₁` of the nucleus is a fold with a different weight,
+
+`F₁^A(x) = ∫ (A / α) F₁(x / α, v) dρ(α, v)`
+
+(`lightConeFoldF1`). The hadronic tensor of a target is defined with states normalised in proportion
+to the momentum, so that of the nucleus is the average of those of its nucleons with the weight
+`A / α`, the ratio of the light-cone momenta of the nucleus and of the struck nucleon. For the
+components transverse to the momenta this is the only factor, while in `F₂` the momenta that
+multiply it in the hadronic tensor absorb the factor. If the nucleons satisfy the Callan–Gross
+relation `F₂(z) = 2 z F₁(z)`, so does the nucleus, at its own Bjorken variable `x / A`
+(`two_mul_div_mul_lightConeFoldF1`). The integral of the fold over `x > 0` is `A` times the average
+over the distribution of the integral of `F₁` (`setIntegral_Ioi_lightConeFoldF1`).
+
 ## References
 
 * L. L. Frankfurt and M. I. Strikman, *High-energy phenomena, short-range nuclear structure and
@@ -248,5 +261,136 @@ theorem lightConeFold_eq_mul_convolve_perNucleon {nuc : Nucleus} {Flavor : Type}
     · rw [φ.density_eq_zero_of_notMem α h, ENNReal.ofReal_zero, ENNReal.toReal_zero, zero_smul]
   · simp only [ENNReal.toReal_ofReal (φ.density_nonneg α), smul_eq_mul]
     ring
+
+/-! ### The fold of the transverse structure function -/
+
+/-- The contribution of a nucleon species to the transverse structure function `F₁` of a nucleus of
+mass number `A`, as a function of the mass number times the Bjorken variable of the nucleus:
+`∫ (A / α) F (x / α) v dρ(α, v)`, for the transverse structure function `F z v` of a nucleon of
+invariant mass squared `v`, at its Bjorken variable `z`. The weight `A / α` is the ratio of the
+light-cone momenta of the nucleus and of the struck nucleon, in proportion to which their states are
+normalised. The integral is the Bochner integral, which is `0` when the integrand is not
+integrable. -/
+def lightConeFoldF1 (A : ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  ∫ p, A / p.1 * F (x / p.1) p.2 ∂ρ
+
+theorem lightConeFoldF1_def (A : ℝ) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    lightConeFoldF1 A ρ F x = ∫ p, A / p.1 * F (x / p.1) p.2 ∂ρ := (rfl)
+
+@[simp]
+theorem lightConeFoldF1_zero_measure (A : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    lightConeFoldF1 A 0 F x = 0 := by
+  simp [lightConeFoldF1_def]
+
+/-- The fold of `F₁` is homogeneous in the distribution. -/
+@[simp]
+theorem lightConeFoldF1_smul_measure (A : ℝ) (c : ℝ≥0∞) (ρ : Measure (ℝ × ℝ)) (F : ℝ → ℝ → ℝ)
+    (x : ℝ) : lightConeFoldF1 A (c • ρ) F x = c.toReal * lightConeFoldF1 A ρ F x := by
+  simp [lightConeFoldF1_def, integral_smul_measure]
+
+/-- The fold of the zero structure function vanishes. -/
+@[simp]
+theorem lightConeFoldF1_zero_right (A : ℝ) (ρ : Measure (ℝ × ℝ)) (x : ℝ) :
+    lightConeFoldF1 A ρ 0 x = 0 := by
+  simp [lightConeFoldF1_def]
+
+/-- The fold of `F₁` is homogeneous in the nucleon structure function. -/
+@[simp]
+theorem lightConeFoldF1_smul_right (A : ℝ) (ρ : Measure (ℝ × ℝ)) (c : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    lightConeFoldF1 A ρ (c • F) x = c * lightConeFoldF1 A ρ F x := by
+  simp only [lightConeFoldF1_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+
+/-- The fold of `F₁` is additive in the nucleon structure function. -/
+theorem lightConeFoldF1_add_right (hF : Integrable (fun p : ℝ × ℝ ↦ A / p.1 * F (x / p.1) p.2) ρ)
+    (hG : Integrable (fun p : ℝ × ℝ ↦ A / p.1 * G (x / p.1) p.2) ρ) :
+    lightConeFoldF1 A ρ (F + G) x = lightConeFoldF1 A ρ F x + lightConeFoldF1 A ρ G x := by
+  simp only [lightConeFoldF1_def, Pi.add_apply, mul_add]
+  exact integral_add hF hG
+
+/-- With a point mass the fold of `F₁` evaluates the nucleon structure function. In particular a
+nucleon at rest without binding, `α = 1` and `v = m²`, contributes `A` times its free structure
+function. -/
+@[simp]
+theorem lightConeFoldF1_dirac (A α v : ℝ) (F : ℝ → ℝ → ℝ) (x : ℝ) :
+    lightConeFoldF1 A (Measure.dirac (α, v)) F x = A / α * F (x / α) v := by
+  simp [lightConeFoldF1_def]
+
+/-- **The fold preserves the Callan–Gross relation.** If the nucleon structure functions are related
+by `F₂ = 2 z F₁`, so are those of the nucleus at its Bjorken variable `x / A`. -/
+theorem two_mul_div_mul_lightConeFoldF1 (hA : A ≠ 0) :
+    2 * (x / A) * lightConeFoldF1 A ρ F x = lightConeFold ρ (fun z v ↦ 2 * z * F z v) x := by
+  rw [lightConeFoldF1_def, lightConeFold_def, ← integral_const_mul]
+  congr with p
+  field_simp
+
+/-- If the light-cone fractions lie in `(0, B)` and the nucleon structure function vanishes outside
+`(0, 1]`, the fold of `F₁` vanishes outside `(0, B)`. -/
+theorem lightConeFoldF1_eq_zero_of_notMem {B : ℝ} (hα : ∀ᵐ p ∂ρ, p.1 ∈ Ioo 0 B)
+    (hF : ∀ᵐ p ∂ρ, ∀ z ∉ Ioc (0 : ℝ) 1, F z p.2 = 0) (hx : x ∉ Ioo 0 B) :
+    lightConeFoldF1 A ρ F x = 0 := by
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [hα, hF] with p hp hFp
+  refine mul_eq_zero_of_right _ (hFp _ fun hz ↦ hx ⟨(div_pos_iff_of_pos_right hp.1).1 hz.1, ?_⟩)
+  exact ((div_le_one hp.1).1 hz.2).trans_lt hp.2
+
+/-- For a finite distribution, the integral of the absolute value of the nucleon structure function
+over `z > 0` is integrable over the distribution if it is bounded uniformly in the invariant masses
+that occur. -/
+theorem integrable_setIntegral_Ioi_abs [IsFiniteMeasure ρ] (hF : Measurable (Function.uncurry F))
+    {C : ℝ} (hC : ∀ᵐ p ∂ρ, ∫ z in Ioi 0, |F z p.2| ≤ C) :
+    Integrable (fun p : ℝ × ℝ ↦ ∫ z in Ioi 0, |F z p.2|) ρ := by
+  have hm : Measurable fun q : (ℝ × ℝ) × ℝ ↦ |F q.2 q.1.2| :=
+    (hF.comp (f := fun q : (ℝ × ℝ) × ℝ ↦ (q.2, q.1.2)) (by fun_prop)).abs
+  refine .of_bound hm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable C ?_
+  filter_upwards [hC] with p hp
+  rwa [Real.norm_of_nonneg (integral_nonneg fun _ ↦ abs_nonneg _)]
+
+section Moment
+
+variable [SFinite ρ] (hα : ∀ᵐ p ∂ρ, 0 < p.1) (hF : Measurable (Function.uncurry F))
+  (hint : ∀ᵐ p ∂ρ, IntegrableOn (F · p.2) (Ioi 0))
+  (hnorm : Integrable (fun p ↦ ∫ z in Ioi 0, |F z p.2|) ρ)
+
+include hα hF hint hnorm
+
+/-- The integrand of the fold of `F₁` is integrable jointly in `x > 0` and in the light-cone
+fraction and invariant mass of the nucleon. -/
+theorem integrable_prod_lightConeFoldF1_integrand (A : ℝ) :
+    Integrable (fun q : ℝ × ℝ × ℝ ↦ A / q.2.1 * F (q.1 / q.2.1) q.2.2)
+      ((volume.restrict (Ioi 0)).prod ρ) := by
+  have hmeas : Measurable fun q : ℝ × ℝ × ℝ ↦ A / q.2.1 * F (q.1 / q.2.1) q.2.2 :=
+    (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ A / q.2.1).mul
+      (hF.comp (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ ↦ (q.1 / q.2.1, q.2.2)))
+  refine (integrable_prod_iff' hmeas.aestronglyMeasurable).2 ⟨?_, (hnorm.const_mul |A|).congr ?_⟩
+  · filter_upwards [hα, hint] with p hp hFp
+    simp only [div_eq_mul_inv _ p.1]
+    exact ((integrableOn_Ioi_comp_mul_right_iff (F · p.2) 0 (inv_pos.2 hp)).2
+      (by rwa [zero_mul])).const_mul _
+  · filter_upwards [hα] with p hp
+    simp only [Real.norm_eq_abs, abs_mul, integral_const_mul, div_eq_mul_inv _ p.1,
+      abs_of_pos (inv_pos.2 hp)]
+    rw [integral_comp_mul_right_Ioi (fun z ↦ |F z p.2|) 0 (inv_pos.2 hp)]
+    simp only [zero_mul, inv_inv, smul_eq_mul]
+    field_simp
+
+/-- The fold of `F₁` is integrable over `x > 0`. -/
+theorem integrableOn_lightConeFoldF1 (A : ℝ) : IntegrableOn (lightConeFoldF1 A ρ F) (Ioi 0) :=
+  (integrable_prod_lightConeFoldF1_integrand hα hF hint hnorm A).integral_prod_left
+
+/-- **The first moment of the fold of `F₁`.** The integral over `x > 0` is the mass number times the
+average over the distribution of the integral of the nucleon structure function. -/
+theorem setIntegral_Ioi_lightConeFoldF1 (A : ℝ) :
+    ∫ x in Ioi 0, lightConeFoldF1 A ρ F x = A * ∫ p, (∫ z in Ioi 0, F z p.2) ∂ρ := by
+  simp only [lightConeFoldF1_def]
+  rw [integral_integral_swap (integrable_prod_lightConeFoldF1_integrand hα hF hint hnorm A),
+    ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [hα] with p hp
+  simp only [integral_const_mul, div_eq_mul_inv _ p.1]
+  rw [integral_comp_mul_right_Ioi (F · p.2) 0 (inv_pos.2 hp)]
+  simp only [zero_mul, inv_inv, smul_eq_mul]
+  field_simp
+
+end Moment
 
 end EpsilonEridani.Particles.Nuclei
