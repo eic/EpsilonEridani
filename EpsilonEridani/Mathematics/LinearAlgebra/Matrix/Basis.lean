@@ -20,23 +20,23 @@ namespace EpsilonEridani
 
 /-- Linear maps out of matrix families are determined by families supported in a single matrix
 entry, with arbitrary coefficients over the labels. -/
-theorem ext_linearMap_matrixFamily {ι m n R V : Type*}
+theorem ext_linearMap_matrixFamily {ι m n R M V : Type*}
     [Finite m] [Finite n] [DecidableEq m] [DecidableEq n] [Semiring R]
-    [AddCommMonoid V] [Module R V] {f g : (ι → Matrix m n R) →ₗ[R] V}
-    (h : ∀ a b (c : ι → R),
-      f (fun i => c i • Matrix.single a b 1) = g (fun i => c i • Matrix.single a b 1)) :
+    [AddCommMonoid M] [Module R M] [AddCommMonoid V] [Module R V]
+    {f g : (ι → Matrix m n M) →ₗ[R] V}
+    (h : ∀ a b (c : ι → M),
+      f (fun i => Matrix.single a b (c i)) = g (fun i => Matrix.single a b (c i))) :
     f = g := by
   -- Only the matrix indices are expanded, so the label type can be infinite.
-  let e : Matrix m n (ι → R) ≃ₗ[R] (ι → Matrix m n R) := Matrix.piLinearEquiv R
+  let e : Matrix m n (ι → M) ≃ₗ[R] (ι → Matrix m n M) := Matrix.piLinearEquiv R
   apply (LinearMap.cancel_right (g := e.toLinearMap) e.surjective).mp
   apply Matrix.ext_linearMap
   intro a b
   apply LinearMap.ext
   intro c
-  have hsingle : e (Matrix.single a b c) = fun i => c i • Matrix.single a b 1 := by
+  have hsingle : e (Matrix.single a b c) = fun i => Matrix.single a b (c i) := by
     funext i
-    simp only [e, Matrix.piLinearEquiv_apply, AddEquiv.toFun_eq_coe, Matrix.piAddEquiv_apply,
-      Matrix.smul_single, smul_eq_mul, mul_one]
+    simp only [e, Matrix.piLinearEquiv_apply, AddEquiv.toFun_eq_coe, Matrix.piAddEquiv_apply]
     simpa only [LinearMap.coe_proj, Function.eval] using
       Matrix.map_single a b c (LinearMap.proj (R := R) i)
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.singleLinearMap_apply,

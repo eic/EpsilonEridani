@@ -108,8 +108,10 @@ theorem tracePart_linearMap_comm_apply_of_lorentzEquivariant
     (ρ := Representation.trivial ℂ SL(2, ℂ) _) (f := f) (fun s Y => by simpa using hf s Y)
     (X := X) (fun _ => by simp)
   simp only [f, LinearMap.comp_apply] at hproj
-  change tracePart ηℂ (R X) = R (tracePart ηℂ X)
-  rw [hproj, tracePart_apply ηℂ X, map_smul, map_smul, hfixed]
+  calc
+    tracePart ((η).map ofRealHom) (R X) = tracePart ηℂ (R (tracePart ηℂ X)) := hproj
+    _ = R (tracePart ηℂ X) := by
+      rw [tracePart_apply ηℂ X, map_smul, map_smul, hfixed]
 
 end Equivariant
 
@@ -150,14 +152,18 @@ theorem tracePart_family_linearMap_comm_apply_of_lorentzEquivariant
         hZ s (fun i => c i • W)
     simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily] using
       tracePart_linearMap_comm_apply_of_lorentzEquivariant hblockEquiv Y
+  have hpoint (Y : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+      (tracePart ηℂ).compLeft ι Y = fun i => tracePart ηℂ (Y i) := by
+    funext i
+    simp only [LinearMap.compLeft_apply, Function.comp_apply]
   have htrace : (tracePart ηℂ).comp evalMix = evalMix.comp ((tracePart ηℂ).compLeft ι) := by
     apply ext_linearMap_matrixFamily
     intro a b c
-    change tracePart ηℂ (Z (fun i => c i • Matrix.single a b 1) j) =
-      Z (tracePart ηℂ ∘ fun i => c i • Matrix.single a b 1) j
-    simpa only [Function.comp_def, map_smul] using hblock c (Matrix.single a b 1)
-  change tracePart ηℂ (Z X j) = Z (tracePart ηℂ ∘ X) j
-  exact LinearMap.congr_fun htrace X
+    simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hpoint,
+      ← (tracePart ηℂ).map_smul, Matrix.smul_single, smul_eq_mul, mul_one] using
+      hblock c (Matrix.single a b 1)
+  simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hpoint, ηℂ] using
+    LinearMap.congr_fun htrace X
 
 /-- A linear mixing of families of four-dimensional complex tensor matrices
 commutes with pointwise traceless projection at any output label where it is equivariant. -/

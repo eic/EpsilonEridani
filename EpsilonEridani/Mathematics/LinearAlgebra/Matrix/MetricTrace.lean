@@ -135,8 +135,9 @@ theorem tracePart_add_tracelessPart_apply (g T : Matrix n n K) :
 @[simp low]
 theorem _root_.EpsilonEridani.tracePart_map {L : Type*} [Field L] {f : K →+* L}
     {g T : Matrix n n K} : tracePart (g.map f) (T.map f) = (tracePart g T).map f := by
-  rw [tracePart_apply, tracePart_apply, ← map_nonsing_inv f, ← Matrix.map_mul,
-    Matrix.map_smul' _ _ _ (map_mul f), ← AddMonoidHom.map_trace f, map_div₀, map_natCast]
+  have htrace : f (trace (g⁻¹ * T)) = trace ((g.map f)⁻¹ * T.map f) := by
+    simpa only [Matrix.map_mul, map_nonsing_inv] using AddMonoidHom.map_trace f (g⁻¹ * T)
+  simp only [tracePart_apply, Matrix.map_smul' _ _ _ (map_mul f), map_div₀, map_natCast, htrace]
 
 /-- The traceless projection commutes with entrywise application of a field homomorphism. -/
 @[simp low]
