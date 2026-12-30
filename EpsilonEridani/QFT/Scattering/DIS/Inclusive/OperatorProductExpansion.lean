@@ -6,8 +6,8 @@ Authors: witeg4, Codex
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Moment
+import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
 import Mathlib.Analysis.Normed.Group.InfiniteSum
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The operator product expansion for inclusive DIS moments
@@ -20,7 +20,8 @@ coefficient takes both the ratio `Q2 / mu2` and `mu2`, allowing dependence on th
 scale through the running coupling `α_s(μ²)`.
 
 `OPEData.IsMomentExpansion` assumes the convergent expansion of the measured moment and
-renormalization-scale independence of each contraction. At spin `n`, callers supply the
+renormalization-scale independence of each contraction above a lower bound on the squared
+renormalization scale. At spin `n`, callers supply the
 weight `x^(n-2)` for `F₂` and `x^(n-1)` for `F₃`. The predicate takes the weight as an independent
 parameter. To control the remainder after leading twist, we require vanishing of the twist-three
 term and a common summable majorant for the higher-twist terms multiplied by `Q2`. The extra
@@ -97,63 +98,65 @@ theorem excessTwistTerm_two (D : OPEData) (n : ℕ) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) 
 
 /-- A convergent moment-space OPE on the squared hard scales `Q2 ≥ Qmin`. The spectral
 moment is the interval integral of the structure function against the caller-supplied weight
-`w`, which is independent of the spin parameter `n` in this predicate. The series at the
-reference renormalization scale `mu2 = 1` determines the series at every positive renormalization
-scale by the assumed termwise scale independence. -/
+`w`, which is independent of the spin parameter `n` in this predicate. The series sums to the
+moment and its contractions are scale independent for squared renormalization scales
+`mu2 > muMin`. The open lower bound allows `muMin` to be a Landau scale squared. -/
 structure IsMomentExpansion (D : OPEData) (n : ℕ) (F : ℝ → ℝ → ℝ) (w : ℝ → ℝ)
-    (Qmin : ℝ) : Prop where
+    (Qmin muMin : ℝ) : Prop where
+  /-- The squared hard-scale threshold is positive. -/
   threshold_pos : 0 < Qmin
+  /-- The lower bound on the squared renormalization scale is nonnegative. -/
+  muMin_nonneg : 0 ≤ muMin
   intervalIntegrable : ∀ Q2, Qmin ≤ Q2 →
     IntervalIntegrable (fun x => w x * F x Q2) volume 0 1
-  hasSum_at_one : ∀ Q2, Qmin ≤ Q2 →
-    HasSum (fun k => D.excessTwistTerm n k Q2 1) (momentF F w Q2)
-  scale_independent : ∀ k Q2, Qmin ≤ Q2 → ∀ mu2 > 0, ∀ nu2 > 0,
+  /-- The measured moment sums the twist expansion at every admissible scale. -/
+  hasSum : ∀ {Q2 mu2}, Qmin ≤ Q2 → muMin < mu2 →
+    HasSum (fun k => D.excessTwistTerm n k Q2 mu2) (momentF F w Q2)
+  scale_independent : ∀ k Q2, Qmin ≤ Q2 → ∀ mu2 > muMin, ∀ nu2 > muMin,
     D.contraction n k Q2 mu2 = D.contraction n k Q2 nu2
 
 namespace IsMomentExpansion
 
 variable {D : OPEData} {n : ℕ} {F G : ℝ → ℝ → ℝ} {w v : ℝ → ℝ}
-  {Qmin Qmin' Q2 mu2 : ℝ} (h : D.IsMomentExpansion n F w Qmin)
+  {Qmin Qmin' muMin muMin' Q2 mu2 : ℝ} (h : D.IsMomentExpansion n F w Qmin muMin)
 
 include h
 
-/-- Each twist contribution is independent of the positive renormalization scale. -/
-theorem excessTwistTerm_eq (k : ℕ) (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2) {nu2 : ℝ} (hnu : 0 < nu2) :
+/-- Each twist contribution is independent of the renormalization scale above `muMin`. -/
+theorem excessTwistTerm_eq (k : ℕ) (hQ2 : Qmin ≤ Q2) (hmu : muMin < mu2)
+    {nu2 : ℝ} (hnu : muMin < nu2) :
     D.excessTwistTerm n k Q2 mu2 = D.excessTwistTerm n k Q2 nu2 := by
   simp only [excessTwistTerm_def, h.scale_independent k Q2 hQ2 mu2 hmu nu2 hnu]
 
-/-- The measured moment sums the twist expansion at every positive renormalization scale. -/
-theorem hasSum (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2) :
-    HasSum (fun k => D.excessTwistTerm n k Q2 mu2) (momentF F w Q2) :=
-  (h.hasSum_at_one Q2 hQ2).congr_fun fun k => h.excessTwistTerm_eq k hQ2 hmu one_pos
-
 /-- The weighted moment is determined by the Wilson coefficients and matrix elements. -/
-theorem momentF_eq_tsum (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2) :
+theorem momentF_eq_tsum (hQ2 : Qmin ≤ Q2) (hmu : muMin < mu2) :
     momentF F w Q2 = ∑' k, D.excessTwistTerm n k Q2 mu2 :=
   (h.hasSum hQ2 hmu).tsum_eq.symm
 
 /-- Two weighted moments with the same OPE data at spin `n` agree at every `Q2` at or above
-both thresholds. -/
-theorem momentF_eq (h' : D.IsMomentExpansion n G v Qmin')
+both hard-scale thresholds. -/
+theorem momentF_eq (h' : D.IsMomentExpansion n G v Qmin' muMin')
     (hQ2 : Qmin ≤ Q2) (hQ2' : Qmin' ≤ Q2) :
-    momentF F w Q2 = momentF G v Q2 :=
-  (h.hasSum_at_one Q2 hQ2).unique (h'.hasSum_at_one Q2 hQ2')
+    momentF F w Q2 = momentF G v Q2 := by
+  obtain ⟨mu2, hmu⟩ := exists_gt (max muMin muMin')
+  exact (h.hasSum hQ2 ((le_max_left _ _).trans_lt hmu)).unique
+    (h'.hasSum hQ2' ((le_max_right _ _).trans_lt hmu))
 
 /-- Leading twist inherits renormalization-scale independence from the twist-two contraction. -/
-theorem leadingTwistMoment_eq (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2)
-    {nu2 : ℝ} (hnu : 0 < nu2) :
+theorem leadingTwistMoment_eq (hQ2 : Qmin ≤ Q2) (hmu : muMin < mu2)
+    {nu2 : ℝ} (hnu : muMin < nu2) :
     D.leadingTwistMoment n Q2 mu2 = D.leadingTwistMoment n Q2 nu2 := by
   simpa only [excessTwistTerm_zero] using h.excessTwistTerm_eq 0 hQ2 hmu hnu
 
 /-- Subtracting the first `N` contributions leaves the sum starting at twist `N + 2`. -/
-theorem hasSum_excessTwistTerm_add (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2) (N : ℕ) :
+theorem hasSum_excessTwistTerm_add (hQ2 : Qmin ≤ Q2) (hmu : muMin < mu2) (N : ℕ) :
     HasSum (fun k => D.excessTwistTerm n (k + N) Q2 mu2)
       (momentF F w Q2 - ∑ k ∈ Finset.range N, D.excessTwistTerm n k Q2 mu2) :=
   (hasSum_nat_add_iff' N).2 (h.hasSum hQ2 hmu)
 
 /-- A summable majorant for the norms of the twist-four and higher terms multiplied by `Q2`
 bounds the leading-twist remainder by the sum of the majorant divided by `Q2`. -/
-theorem norm_momentF_sub_leadingTwistMoment_le (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2)
+theorem norm_momentF_sub_leadingTwistMoment_le (hQ2 : Qmin ≤ Q2) (hmu : muMin < mu2)
     (h₃ : D.excessTwistTerm n 1 Q2 mu2 = 0) {b : ℕ → ℝ} (hb : Summable b)
     (hbound : ∀ k, ‖Q2 * D.excessTwistTerm n (k + 2) Q2 mu2‖ ≤ b k) :
     ‖momentF F w Q2 - D.leadingTwistMoment n Q2 mu2‖ ≤ (∑' k, b k) / Q2 := by
@@ -167,7 +170,7 @@ theorem norm_momentF_sub_leadingTwistMoment_le (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu
 
 /-- A common summable majorant for the norms of the twist-four and higher terms multiplied by
 `Q2` gives an `O(1/Q²)` leading-twist remainder when twist three eventually vanishes. -/
-theorem isBigO_momentF_sub_leadingTwistMoment (hmu : 0 < mu2)
+theorem isBigO_momentF_sub_leadingTwistMoment (hmu : muMin < mu2)
     (h₃ : ∀ᶠ Q2 in atTop, D.excessTwistTerm n 1 Q2 mu2 = 0)
     {b : ℕ → ℝ} (hb : Summable b)
     (hbound : ∀ᶠ Q2 in atTop, ∀ k,
@@ -217,19 +220,20 @@ def partonModelF2 {ι : Type} [Fintype ι] (e : ι → ℝ) (q : Pdf ι)
   simp [leadingTwistMoment_def, contraction_def, partonModelF2]
 
 /-- A parton-model `F₂` realizes the moment expansion at spin `n ≥ 2` when the required
-weighted densities are integrable at the fixed scale `Qref`. -/
+weighted densities are integrable at the fixed scale `Qref`. All positive squared
+renormalization scales are admissible. -/
 theorem isMomentExpansion_partonModelF2 {ι : Type} [Fintype ι] (e : ι → ℝ) {q : Pdf ι}
     (Qref : ℝ) {Qmin : ℝ} (hmin : 0 < Qmin) {n : ℕ} (hn : 2 ≤ n)
     (hq : ∀ i, IntervalIntegrable (fun x => x ^ (n - 1) * q i x Qref) volume 0 1) :
     (partonModelF2 e q Qref).IsMomentExpansion n (fun x _ => f2LO e q x Qref)
-      (fun x => x ^ (n - 2)) Qmin := by
+      (fun x => x ^ (n - 2)) Qmin 0 := by
   have hn' : n - 2 + 1 = n - 1 := by omega
   have hq' (i : ι) : IntervalIntegrable (fun x => x ^ (n - 2 + 1) * q i x Qref) volume 0 1 := by
     simpa only [hn'] using hq i
-  refine ⟨hmin, ?_, ?_, ?_⟩
+  refine ⟨hmin, le_rfl, ?_, ?_, ?_⟩
   · intros
     exact intervalIntegrable_pow_mul_f2LO hq' e
-  · intro Q2 hQ2
+  · intro Q2 mu2 _ _
     have hmoment : momentF (fun x _ => f2LO e q x Qref) (fun x => x ^ (n - 2)) Q2 =
         ∑ i, e i ^ 2 * mellinMoment q (n - 1) i Qref := by
       simpa only [momentF_def, hn'] using momentF_f2LO_pow (n := n - 2) hq' e
@@ -240,35 +244,43 @@ theorem isMomentExpansion_partonModelF2 {ι : Type} [Fintype ι] (e : ι → ℝ
   · intros
     simp [contraction_def, partonModelF2]
 
-/- A spin-two example with a logarithmic hard-scale dependence. The factor of `mu2` in the
-matrix element cancels the inverse factor in the Wilson coefficient, and the two logarithms
-combine to give `log Q2`. -/
-example : ∃ D : OPEData, D.IsMomentExpansion 2 (fun _ Q2 => Real.log Q2) 1 1 ∧
-    ∀ Q2 mu2, 0 < Q2 → 0 < mu2 → D.leadingTwistMoment 2 Q2 mu2 = Real.log Q2 := by
+open Factorization.Evolution in
+/- A spin-two example with one-loop running above the Landau scale. The matrix element cancels
+the running factor in the Wilson coefficient, leaving the logarithmic hard-scale dependence. -/
+example {β₀ a₀ Qref : ℝ} (hβ : 0 < β₀) (ha : 0 < a₀) (href : 0 < Qref) :
+    ∃ D : OPEData,
+      D.IsMomentExpansion 2 (fun _ Q2 => Real.log Q2) 1 1 (landauScaleSq β₀ a₀ Qref) ∧
+      ∀ Q2 mu2, 0 < Q2 → landauScaleSq β₀ a₀ Qref < mu2 →
+        D.leadingTwistMoment 2 Q2 mu2 = Real.log Q2 := by
+  let a (mu2 : ℝ) := oneLoopA4LogScale β₀ a₀ (Real.log (mu2 / Qref))
   let D : OPEData :=
     { OperatorIndex := fun _ _ => Unit
       operatorFintype := fun _ _ => inferInstance
-      wilson := fun _ k _ ratio mu2 => if k = 0 then (Real.log ratio + Real.log mu2) / mu2 else 0
-      reduced := fun _ _ _ mu2 => mu2 }
-  have hcontraction (k : ℕ) {Q2 mu2 : ℝ} (hQ2 : 0 < Q2) (hmu : 0 < mu2) :
-      D.contraction 2 k Q2 mu2 =
-        if k = 0 then Real.log Q2 else 0 := by
+      wilson := fun _ k _ ratio mu2 =>
+        if k = 0 then (Real.log ratio + Real.log mu2) * a mu2 else 0
+      reduced := fun _ _ _ mu2 => (a mu2)⁻¹ }
+  have hΛ := landauScaleSq_pos β₀ href (a₀ := a₀)
+  have hcontraction (k : ℕ) {Q2 mu2 : ℝ} (hQ2 : 0 < Q2)
+      (hmu : landauScaleSq β₀ a₀ Qref < mu2) :
+      D.contraction 2 k Q2 mu2 = if k = 0 then Real.log Q2 else 0 := by
+    have hmu_pos := hΛ.trans hmu
+    have ha_ne : a mu2 ≠ 0 := by
+      change oneLoopA4LogScale β₀ a₀ (Real.log (mu2 / Qref)) ≠ 0
+      rw [oneLoopA4LogScale_log_eq_inv hβ.ne' ha.ne' href hmu_pos]
+      exact inv_ne_zero (mul_pos hβ (Real.log_pos ((one_lt_div hΛ).2 hmu))).ne'
     by_cases hk : k = 0
-    · simp [contraction_def, D, hk, Real.log_div hQ2.ne' hmu.ne', hmu.ne']
+    · simp [contraction_def, D, hk, Real.log_div hQ2.ne' hmu_pos.ne', mul_inv_cancel_right₀ ha_ne]
     · simp [contraction_def, D, hk]
-  refine ⟨D, ⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨D, ⟨one_pos, hΛ.le, ?_, ?_, ?_⟩, ?_⟩
   · intro Q2 _
     simpa only [Pi.one_apply, one_mul] using
       (intervalIntegrable_const (c := Real.log Q2) (a := 0) (b := 1))
-  · intro Q2 hQ2
-    have hpos := one_pos.trans_le hQ2
+  · intro Q2 mu2 hQ2 hmu
     simp only [momentF_def, Pi.one_apply, one_mul, intervalIntegral.integral_const, sub_zero,
       one_smul]
     refine (hasSum_ite_eq 0 (Real.log Q2)).congr_fun fun k => ?_
-    rw [excessTwistTerm_def, hcontraction k hpos one_pos]
-    by_cases hk : k = 0
-    · simp [hk]
-    · simp [hk]
+    rw [excessTwistTerm_def, hcontraction k (one_pos.trans_le hQ2) hmu]
+    by_cases hk : k = 0 <;> simp [hk]
   · intro k Q2 hQ2 mu2 hmu nu2 hnu
     have hpos := one_pos.trans_le hQ2
     rw [hcontraction k hpos hmu, hcontraction k hpos hnu]
