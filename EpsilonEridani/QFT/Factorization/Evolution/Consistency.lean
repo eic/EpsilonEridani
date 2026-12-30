@@ -7,12 +7,35 @@ module
 
 public import EpsilonEridani.QFT.Factorization.DIS.LO
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
+public import EpsilonEridani.QFT.Factorization.Evolution.Generator
 /-!
 
 # Evolution/Factorization Consistency
 
 This module provides consistency checks linking evolved PDFs to factorized
-observables across scales.
+observables across scales, and the conservation laws of the evolution in `x`.
+
+A solution `f` of the DGLAP generator equation has moments that evolve by the matrix `γ` through
+which the Mellin transform intertwines the generator. A left null vector `w` of `γ` therefore gives
+a combination `∑ i, w i * ∫₀¹ xⁿ f_i dx` that does not depend on the scale. For the leading-order
+spacelike kernels at `n = 1`, the Mellin index `N = 2`, the vector `(1, …, 1)` is such a null
+vector, because every column of the anomalous-dimension matrix sums to zero there. The conserved
+combination is the total momentum of the partons.
+
+The moments are differentiated directly, not through a `DglapMomentSystem`, so the running
+coupling is not assumed to be continuous.
+
+## Main results
+
+* `loStructureFunction_scaleConsistency`: the leading-order structure function agrees at two scales
+  at which the kernels and the densities agree.
+* `IsDGLAPGeneratorLogScaleEquation.dotProduct_momentVector_eq_of_vecMul_eq_zero`: a left null
+  vector of the matrix of a generator at one moment gives a conserved combination of the moments
+  of a solution.
+* `IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_of_loKernelMatrix`: the total momentum
+  of a solution of the leading-order spacelike equation is the same at any two positive scales.
+* `IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_one_of_loKernelMatrix`: the momentum
+  sum rule at one positive scale gives it at every positive scale.
 
 -/
 
@@ -46,6 +69,111 @@ lemma loStructureFunction_scaleConsistency [Fintype Flavor]
     (hEq : ∀ i z, f i z Q2a = f i z Q2b) :
     DIS.loStructureFunction C f x Q2a = DIS.loStructureFunction C f x Q2b := by
   simp [DIS.loStructureFunction, DIS.loChannel, hKernelEq, hEq]
+
+/-! ### Conservation laws of the evolution in `x` -/
+
+open MeasureTheory Set Matrix QCD Particles.Parton Particles.Parton.Species
+
+/-- **A left null vector gives a conserved combination of moments.** Let `f` solve the generator
+equation of `C`, and let the Mellin transform at `n + 1` intertwine the generator of `C` with the
+matrix `γ` at every log scale. If `w ᵥ* γ = 0`, the combination `∑ i, w i * ∫₀¹ xⁿ f_i(x, e^τ) dx`
+of the `n`-th moments is the same at any two log scales. The moment integrands are assumed
+integrable on `(0, 1]` at every log scale, and the moment integrand of the right-hand side
+dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly in the scale. -/
+theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_momentVector_eq_of_vecMul_eq_zero
+    {ι : Type} [Fintype ι] {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ}
+    {γ : Matrix ι ι ℂ} {w : ι → ℂ} (hw : w ᵥ* γ = 0)
+    (hint : ∀ j τ, IntegrableOn (fun x => x ^ n * f j x (Real.exp τ)) (Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+    (hC : ∀ τ, (fun i => Convolution.mellinDis
+        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) ((n : ℂ) + 1)) =
+      γ *ᵥ fun j => Convolution.mellinDis (fun x => f j x (Real.exp τ)) ((n : ℂ) + 1))
+    (τ₁ τ₂ : ℝ) :
+    w ⬝ᵥ momentVector f n τ₁ = w ⬝ᵥ momentVector f n τ₂ := by
+  refine eq_of_hasDerivAt_zero (g := fun τ => w ⬝ᵥ momentVector f n τ) (fun τ => ?_) τ₁ τ₂
+  have hd (i : ι) : HasDerivAt (fun s => momentVector f n s i)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
+        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) ((n : ℂ) + 1)) τ := by
+    obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
+    simpa only [momentVector_apply] using hf.hasDerivAt_ofReal_mellinMoment
+      (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
+  -- The derivative is the coupling times `w ⬝ᵥ γ *ᵥ M = (w ᵥ* γ) ⬝ᵥ M`.
+  have hzero : w ⬝ᵥ (fun i => Convolution.mellinDis
+      (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) ((n : ℂ) + 1)) = 0 := by
+    rw [hC τ, dotProduct_mulVec, hw, zero_dotProduct]
+  have hsum := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) => (hd i).const_mul (w i)
+  simp only [mul_left_comm (w _), ← Finset.mul_sum] at hsum
+  rw [dotProduct] at hzero
+  rwa [hzero, mul_zero] at hsum
+
+section Momentum
+
+variable {c : ColorFactors} [Fintype Flavor] [DecidableEq Flavor]
+
+/-- **The leading-order spacelike evolution in `x` conserves the total momentum.** Let `f` solve
+the generator equation of `loKernelMatrix c`, with `n_f` the number of quark flavours. Suppose that
+at every log scale the integrands `x f_j(x)` are integrable on `(0, 1]`, the Mellin integrand of
+`[1 / (1 - z)]₊ ⊗ f_t` converges absolutely at `N = 2` for every entry with a plus part, and the
+first-moment integrand of the right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an
+integrable bound locally uniformly in the scale. Then `∑ s, ∫₀¹ x f_s(x, Q²) dx`, over the quarks,
+the antiquarks and the gluon, is the same at any two positive squared scales. -/
+theorem IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_of_loKernelMatrix
+    (hnf : (Fintype.card Flavor : ℂ) = c.nF) {αs : RunningCoupling}
+    {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
+    (hint : ∀ j τ, IntegrableOn (fun x => x * f j x (Real.exp τ)) (Ioc 0 1))
+    (hplus : ∀ s t,
+      flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff (pgg c).plusCoeff
+        s t = 0 ∨
+      ∀ τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+        (fun z => (1 - z)⁻¹) (fun x => f t x (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x)
+    {Q2₁ Q2₂ : ℝ} (hQ2₁ : 0 < Q2₁) (hQ2₂ : 0 < Q2₂) :
+    ∑ s, PDF.mellinMoment f 1 s Q2₁ = ∑ s, PDF.mellinMoment f 1 s Q2₂ := by
+  have h2 : ((1 : ℕ) : ℂ) + 1 = 2 := by norm_num
+  have hint' (j : Species Flavor) (τ : ℝ) :
+      IntegrableOn (fun x => x ^ 1 * f j x (Real.exp τ)) (Ioc 0 1) := by
+    simpa only [pow_one] using hint j τ
+  have key := hf.dotProduct_momentVector_eq_of_vecMul_eq_zero (n := 1)
+    (one_vecMul_flavorBlindMatrix_two_eq_zero c hnf) hint'
+    (by simpa only [pow_one] using hbound)
+    (fun τ => by
+      rw [h2]
+      exact mellinDis_dglapGenerator_loKernelMatrix c (by norm_num)
+        (fun t => h2 ▸ Convolution.mellinDisConvergent_natCast_add_one_iff.mpr (hint' t τ))
+        fun s t => (hplus s t).imp_right fun h => h τ)
+    (Real.log Q2₁) (Real.log Q2₂)
+  simpa only [one_dotProduct, momentVector_apply, Real.exp_log hQ2₁, Real.exp_log hQ2₂,
+    ← Complex.ofReal_sum, Complex.ofReal_inj] using key
+
+/-- **The momentum sum rule is preserved by the leading-order spacelike evolution in `x`.** Under
+the hypotheses of `IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_of_loKernelMatrix`, the
+sum rule `∑ s, ∫₀¹ x f_s(x, Q²) dx = 1` at one positive squared scale `Q2₀` gives it at every
+positive squared scale `Q2`. -/
+theorem IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_one_of_loKernelMatrix
+    (hnf : (Fintype.card Flavor : ℂ) = c.nF) {αs : RunningCoupling}
+    {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
+    (hint : ∀ j τ, IntegrableOn (fun x => x * f j x (Real.exp τ)) (Ioc 0 1))
+    (hplus : ∀ s t,
+      flavorBlindMatrix (pqq c).plusCoeff (pqg c).plusCoeff (pgq c).plusCoeff (pgg c).plusCoeff
+        s t = 0 ∨
+      ∀ τ, IntegrableOn (CoefficientFunctional.plusConvolveIntegrand
+        (fun z => (1 - z)⁻¹) (fun x => f t x (Real.exp τ)) 2) (Ioc 0 1 ×ˢ Ioc 0 1))
+    (hbound : ∀ i τ, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f i x s| ≤ bound x)
+    {Q2₀ Q2 : ℝ} (hQ2₀ : 0 < Q2₀) (hQ2 : 0 < Q2)
+    (h₀ : ∑ s, PDF.mellinMoment f 1 s Q2₀ = 1) :
+    ∑ s, PDF.mellinMoment f 1 s Q2 = 1 :=
+  (hf.sum_mellinMoment_one_eq_of_loKernelMatrix hnf hint hplus hbound hQ2 hQ2₀).trans h₀
+
+end Momentum
 
 end Evolution
 end Factorization
