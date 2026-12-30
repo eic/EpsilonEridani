@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.ChargeConjugation
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Conservation of valence numbers by leading-order evolution
@@ -31,7 +32,7 @@ that rises at least as fast as `1 / x` at small `x`.
 
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loKernelMatrix`: a non-singlet combination of a
   leading-order solution solves the scalar equation of `P_qq`.
-* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix`: the
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_dotProduct_of_loKernelMatrix`: the
   `n`-th moment of a non-singlet combination evolves by `γ_qq(n + 1)`, for every `n ≥ 0`.
 * `IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_loKernelMatrix`: the integral
   `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` is the same at all `Q²` with `log Q²` in an open preconnected `T`.
@@ -87,7 +88,7 @@ non-singlet `w`, the `n`-th moment of the combination `w ⬝ᵥ f` has at `τ` t
 times `γ_qq(n + 1)` times itself. This holds at every `n`, including `n = 0`, which the full moment
 system excludes. The integrability, absolute convergence and domination hypotheses on the moment
 concern the combination only, not the densities separately. -/
-theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_dotProduct_of_loKernelMatrix
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ} (hT : T ∈ nhds τ)
     (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
@@ -144,16 +145,15 @@ theorem IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_loKernelMatri
   have hderiv (τ : ℝ) (hτ : τ ∈ T) : HasDerivAt (fun σ => ((PDF.mellinMoment
       (fun _ : Unit => fun x Q2 => w ⬝ᵥ fun s => f s x Q2) 0 () (Real.exp σ) : ℝ) : ℂ)) 0 τ := by
     obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound τ hτ
-    have h := hf.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix hw (n := 0) (hTo.mem_nhds hτ)
-      hplus ((hTo.eventually_mem hτ).mono fun σ hσ => by
+    have h := hf.hasDerivAt_ofReal_mellinMoment_dotProduct_of_loKernelMatrix hw (n := 0)
+      (hTo.mem_nhds hτ) hplus ((hTo.eventually_mem hτ).mono fun σ hσ => by
         simpa only [pow_zero, one_mul] using (hint σ hσ).aestronglyMeasurable)
       (by simpa only [pow_zero, one_mul] using hint τ hτ) (by rw [h1]; exact hplusN τ hτ)
       hε hb (by simpa only [pow_zero, one_mul] using hbd)
     -- The rate is the anomalous dimension `γ_qq(1)`, which vanishes.
     rwa [h1, gammaQQ_one, mul_zero, zero_mul] at h
-  have hconst := hTo.is_const_of_deriv_eq_zero hTc
-    (fun τ hτ => (hderiv τ hτ).differentiableAt.differentiableWithinAt)
-    (fun τ hτ => (hderiv τ hτ).deriv) hT1 hT2
+  have hconst := hTc.eq_of_hasDerivWithinAt_zero
+    (fun τ hτ => (hderiv τ hτ).hasDerivWithinAt) hT1 hT2
   have h := Complex.ofReal_injective hconst
   simpa only [PDF.mellinMoment_eq_intervalIntegral, pow_zero, one_mul, Real.exp_log hQ1,
     Real.exp_log hQ2] using h

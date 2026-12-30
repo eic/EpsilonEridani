@@ -43,7 +43,7 @@ Mellin index `n + 1`
 (`IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector_loTimelikeKernelMatrix`), the
 instance of the direction-free `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`
 at the timelike kernels. Its step under the integral sign is
-`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`, so the hypotheses are a
+`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment`, so the hypotheses are a
 domination of the right-hand side, almost everywhere in `z` and locally uniformly in the scale,
 the integrability of the moment integrands, and the absolute convergence of the Mellin integrands
 of the plus distribution. At the momentum index this discharges the moment-space hypothesis of

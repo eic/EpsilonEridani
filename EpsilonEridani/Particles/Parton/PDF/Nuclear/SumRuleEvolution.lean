@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.MomentumSumRule
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.NumberSumRule
+public import EpsilonEridani.QFT.Factorization.Evolution.Consistency
 public import EpsilonEridani.QFT.Factorization.Evolution.ValenceNumber
 
 /-!
@@ -66,7 +67,7 @@ noncomputable section
 
 namespace EpsilonEridani.Particles.Parton.PDF.NuclearPdf
 
-open Matrix Nuclei MeasureTheory Set
+open Nuclei MeasureTheory Set
 open QFT.Factorization QFT.Factorization.Evolution
 
 variable {Flavor : Type} {nuc : Nucleus} [Fintype Flavor]
@@ -119,39 +120,9 @@ theorem MomentumSumRule.of_isDGLAPGeneratorLogScaleEquation {Q1 Q2 : ℝ}
         |x * dglapGeneratorRhsLogScale (loKernelMatrix c) αs f.perNucleus j x s| ≤ bound x)
     (hQ1 : 0 < Q1) (hQ2 : 0 < Q2) (hT1 : Real.log Q1 ∈ T) (hT2 : Real.log Q2 ∈ T) :
     f.MomentumSumRule Q2 := by
-  have h2 : ((1 : ℕ) : ℂ) + 1 = 2 := by norm_num
-  have hconv (j : Species Flavor) {τ : ℝ} (hτ : τ ∈ T) :
-      Convolution.MellinDisConvergent (fun x => f.perNucleus j x (Real.exp τ)) 2 :=
-    h2 ▸ Convolution.mellinDisConvergent_natCast_add_one_iff.mpr
-      (by simpa only [pow_one] using hint j τ hτ)
-  -- The derivative of the total momentum is a multiple of the column sums at `N = 2`.
-  have hderiv (τ : ℝ) (hτ : τ ∈ T) : HasDerivAt
-      (fun σ => ∑ s, ((mellinMoment f.perNucleus 1 s (Real.exp σ) : ℝ) : ℂ)) 0 τ := by
-    have hd (s : Species Flavor) : HasDerivAt
-        (fun σ => ((mellinMoment f.perNucleus 1 s (Real.exp σ) : ℝ) : ℂ))
-        (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
-          (dglapGenerator (loKernelMatrix c) (fun j w => f.perNucleus j w (Real.exp τ)) s)
-          (((1 : ℕ) : ℂ) + 1)) τ := by
-      obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound s τ hτ
-      exact hf.hasDerivAt_ofReal_mellinMoment (n := 1) (i := s) (hTo.mem_nhds hτ)
-        ((hTo.eventually_mem hτ).mono fun σ hσ => by
-          simpa only [pow_one] using (hint s σ hσ).aestronglyMeasurable)
-        (by simpa only [pow_one] using hint s τ hτ) hε hb (by simpa only [pow_one] using hbd)
-    have hgen : (fun s => Convolution.mellinDis
-        (dglapGenerator (loKernelMatrix c) (fun j w => f.perNucleus j w (Real.exp τ)) s) 2) =
-        Species.flavorBlindMatrix (gammaQQ c 2) (gammaQG c 2) (gammaGQ c 2) (gammaGG c 2) *ᵥ
-          fun t => Convolution.mellinDis (fun w => f.perNucleus t w (Real.exp τ)) 2 :=
-      mellinDis_dglapGenerator_loKernelMatrix c (by norm_num) (fun t => hconv t hτ)
-        fun _ t => Or.inr (hplus t τ hτ)
-    refine (HasDerivAt.fun_sum fun s (_ : s ∈ Finset.univ) => hd s).congr_deriv ?_
-    rw [← Finset.mul_sum, h2, ← one_dotProduct, hgen, dotProduct_mulVec,
-      one_vecMul_flavorBlindMatrix_two_eq_zero c hnf, zero_dotProduct, mul_zero]
-  have key := hTo.is_const_of_deriv_eq_zero hTc
-    (fun τ hτ => (hderiv τ hτ).differentiableAt.differentiableWithinAt)
-    (fun τ hτ => (hderiv τ hτ).deriv) hT1 hT2
-  simp only [Real.exp_log hQ1, Real.exp_log hQ2, ← Complex.ofReal_sum, Complex.ofReal_inj] at key
   rw [momentumSumRule_iff_sum_mellinMoment_perNucleus] at h ⊢
-  exact key.symm.trans h
+  exact (hf.sum_mellinMoment_one_eq_of_loKernelMatrix hnf hTo hTc hint
+    (fun _ t => Or.inr (hplus t)) hbound hQ1 hQ2 hT1 hT2).symm.trans h
 
 /-- **The nuclear number sum rules are preserved by leading-order evolution in `x`.** Let the
 per-nucleus densities solve the generator equation of `loKernelMatrix c` on an open preconnected set
