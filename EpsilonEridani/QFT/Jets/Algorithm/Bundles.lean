@@ -22,8 +22,8 @@ at distance zero, so the uniqueness theorem for tie-free clusterings
 is not: in the `E` scheme every history ends with the bundle sums
 (`jets_eq_of_reflTransGen_clusterStep_of_bundles`, `jets_eq_of_bundles`). For two bundles this is
 `jets_add_of_bundles`, and for the inclusive generalised-`k_T` algorithm it applies to any two
-collinear bundles whose opening angle exceeds the jet radius
-(`Frame.jets_comap_genKtMeasure_add`).
+collinear bundles along momenta of nonzero energy and spatial norm whose opening angle exceeds the
+jet radius (`Frame.jets_comap_genKtMeasure_add`).
 
 ## References
 

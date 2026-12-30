@@ -62,8 +62,9 @@ zero energy.
   are the case of a momentum softened along a fixed direction.
 * `Frame.genKtDist_le_min_of_angle_le_abs`: when the opening angle of a pair is at most `|R|` the
   pair distance is at most both beam distances, for every pair as soon as `π ≤ |R|`
-  (`Frame.genKtDist_le_min_of_pi_le_abs`). When it exceeds `|R|` the pair distance is above the
-  smaller beam distance (`Frame.min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle`).
+  (`Frame.genKtDist_le_min_of_pi_le_abs`). When it exceeds `|R| ≠ 0` and both energies are
+  nonzero, the pair distance is above the smaller beam distance
+  (`Frame.min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle`).
 * `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero

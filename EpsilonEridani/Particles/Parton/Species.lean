@@ -37,6 +37,8 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `EpsilonEridani.Particles.Parton.Species.flavorPair`: the quark and the antiquark of a flavour.
 * `EpsilonEridani.Particles.Parton.Species.netFlavor`: the signed count of the quarks of each
   flavour, `1` for a quark, `-1` for an antiquark and `0` for the gluon.
+* `EpsilonEridani.Particles.Parton.Species.IsCollinearSplitting`: the splittings `q → q g`,
+  `qbar → qbar g`, `g → g g` and `g → q qbar` of one species into two.
 
 ## Main statements
 
@@ -51,6 +53,9 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
 * `Species.flavorPair_inter_of_quark_mem`, `Species.flavorPair_sdiff_of_quark_mem` and their
   antiquark analogues: the species of a flavour inside and outside a set containing exactly one of
   them.
+* `Species.netFlavor_eq_zero_iff`: the gluon is the only species without net flavour.
+* `Species.isCollinearSplitting_iff`: the collinear splittings are exactly the splittings of one
+  species into two that conserve the net flavour.
 
 ## References
 
@@ -329,7 +334,48 @@ theorem netFlavor_gluon : (gluon : Species Flavor).netFlavor = 0 := (rfl)
 theorem netFlavor_conj (s : Species Flavor) : s.conj.netFlavor = -s.netFlavor := by
   cases s <;> simp
 
+/-- The gluon is the only parton species without net flavour. -/
+@[simp]
+theorem netFlavor_eq_zero_iff {s : Species Flavor} : s.netFlavor = 0 ↔ s = gluon := by
+  cases s <;> simp
+
 end NetFlavor
+
+/-! ### Collinear splittings -/
+
+/-- `IsCollinearSplitting a b c` holds if a parton of species `a` splits into partons of species
+`b` and `c` at a vertex of quantum chromodynamics. -/
+inductive IsCollinearSplitting : Species Flavor → Species Flavor → Species Flavor → Prop
+  /-- A quark emits a gluon. -/
+  | quark (i : Flavor) : IsCollinearSplitting (.quark i) (.quark i) .gluon
+  /-- An antiquark emits a gluon. -/
+  | antiquark (i : Flavor) : IsCollinearSplitting (.antiquark i) (.antiquark i) .gluon
+  /-- A gluon splits into two gluons. -/
+  | gluon : IsCollinearSplitting .gluon .gluon .gluon
+  /-- A gluon splits into a quark and an antiquark of the same flavour. -/
+  | quarkPair (i : Flavor) : IsCollinearSplitting .gluon (.quark i) (.antiquark i)
+  /-- The two products may be listed in either order. -/
+  | swap {a b c : Species Flavor} : IsCollinearSplitting a b c → IsCollinearSplitting a c b
+
+/-- A collinear splitting conserves the net flavour. -/
+theorem IsCollinearSplitting.netFlavor_add [DecidableEq Flavor] {a b c : Species Flavor}
+    (h : IsCollinearSplitting a b c) : b.netFlavor + c.netFlavor = a.netFlavor := by
+  induction h with
+  | swap _ ih => rw [add_comm, ih]
+  | _ => simp
+
+/-- The splittings of quantum chromodynamics are exactly the splittings of one parton species into
+two that conserve the net flavour. -/
+theorem isCollinearSplitting_iff [DecidableEq Flavor] {a b c : Species Flavor} :
+    IsCollinearSplitting a b c ↔ b.netFlavor + c.netFlavor = a.netFlavor := by
+  refine ⟨IsCollinearSplitting.netFlavor_add, fun h => ?_⟩
+  have key (l : Flavor) := congrFun h l
+  rcases a with i | i | _ <;> rcases b with j | j | _ <;> rcases c with k | k | _ <;>
+    simp only [netFlavor_quark, netFlavor_antiquark, netFlavor_gluon,
+      Pi.add_apply, Pi.neg_apply, Pi.zero_apply, Pi.single_apply] at key <;>
+    (try have hi := key i) <;> (try have hj := key j) <;> (try have hk := key k) <;>
+    grind [IsCollinearSplitting.quark, IsCollinearSplitting.antiquark, IsCollinearSplitting.gluon,
+      IsCollinearSplitting.quarkPair, IsCollinearSplitting.swap]
 
 end Species
 

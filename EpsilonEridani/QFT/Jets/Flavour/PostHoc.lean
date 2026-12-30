@@ -157,8 +157,10 @@ section Unsafe
 variable {Flavor : Type} [DecidableEq Flavor] {V : Type} [AddCommGroup V] [Module ℝ V]
   {g : Bilin V} (F : Frame g) (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} {a b : V}
 
-/-- For two collinear bundles separated by more than the jet radius, the post-hoc flavours of the
-two jets are the net flavours of the bundles. -/
+/-- Let the momenta of `u` be positive multiples of `a` and those of `v` positive multiples of `b`,
+for nonempty bundles `u` and `v` and momenta `a` and `b` of nonzero energy and spatial norm. If the
+opening angle of `a` and `b` exceeds the jet radius, there are exactly two jets, one for each
+bundle, with the net flavour and the total momentum of its bundle. -/
 theorem Frame.postHocFlavorJets_genKtMeasure_add (hρ : 0 < ρ) (ha : F.energy a ≠ 0)
     (hb : F.energy b ≠ 0) (ha' : F.spatialNorm a ≠ 0) (hb' : F.spatialNorm b ≠ 0)
     (hab : ρ < F.angle a b) {u v : Multiset (Species Flavor × V)} (hu0 : u ≠ 0) (hv0 : v ≠ 0)

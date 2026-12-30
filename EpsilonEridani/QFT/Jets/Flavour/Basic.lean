@@ -19,8 +19,8 @@ The soft and collinear operations on final states must say what happens to the f
 
 * A collinear splitting is one of the splittings of quantum chromodynamics, `q → q g`,
   `qbar → qbar g`, `g → g g` and `g → q qbar`, in either order of the products
-  (`IsCollinearSplitting`). These are exactly the splittings of one species into two that conserve
-  the net flavour (`isCollinearSplitting_iff`).
+  (`Species.IsCollinearSplitting`). These are exactly the splittings of one species into two that
+  conserve the net flavour (`Species.isCollinearSplitting_iff`).
 * A soft emission is a soft gluon, or a quark and an antiquark of the same flavour that are both
   soft, as produced by the splitting of a soft gluon. A single soft quark is not an infrared
   singular configuration, and it changes the net flavour.
@@ -32,7 +32,9 @@ not be collinear. The net flavour of the whole final state is safe in both sense
 
 As for unflavoured observables, constants are safe, and safety is preserved by pairing
 (`IsFlavorCollinearSafe.prodMk`, `IsFlavorInfraredSafe.prodMk`) and by composition with a map
-(`IsFlavorCollinearSafe.map`, and `IsFlavorInfraredSafe.map` for a continuous one).
+(`IsFlavorCollinearSafe.map`, and `IsFlavorInfraredSafe.map` for a continuous one). A collinear safe
+observable of the momenta alone is collinear safe as a flavoured observable
+(`IsCollinearSafe.isFlavorCollinearSafe_comp_map_snd`).
 
 ## References
 
@@ -91,42 +93,6 @@ theorem netFlavor_bind {ι : Type*} (J : Multiset ι) (f : ι → Multiset (Spec
 
 end NetFlavor
 
-/-! ### Collinear splittings -/
-
-/-- `IsCollinearSplitting a b c` holds if a parton of species `a` splits into partons of species
-`b` and `c` at a vertex of quantum chromodynamics. -/
-inductive IsCollinearSplitting : Species Flavor → Species Flavor → Species Flavor → Prop
-  /-- A quark emits a gluon. -/
-  | quark (i : Flavor) : IsCollinearSplitting (.quark i) (.quark i) .gluon
-  /-- An antiquark emits a gluon. -/
-  | antiquark (i : Flavor) : IsCollinearSplitting (.antiquark i) (.antiquark i) .gluon
-  /-- A gluon splits into two gluons. -/
-  | gluon : IsCollinearSplitting .gluon .gluon .gluon
-  /-- A gluon splits into a quark and an antiquark of the same flavour. -/
-  | quarkPair (i : Flavor) : IsCollinearSplitting .gluon (.quark i) (.antiquark i)
-  /-- The two products may be listed in either order. -/
-  | swap {a b c : Species Flavor} : IsCollinearSplitting a b c → IsCollinearSplitting a c b
-
-/-- A collinear splitting conserves the net flavour. -/
-theorem IsCollinearSplitting.netFlavor_add [DecidableEq Flavor] {a b c : Species Flavor}
-    (h : IsCollinearSplitting a b c) : b.netFlavor + c.netFlavor = a.netFlavor := by
-  induction h with
-  | swap _ ih => rw [add_comm, ih]
-  | _ => simp
-
-/-- The splittings of quantum chromodynamics are exactly the splittings of one parton species into
-two that conserve the net flavour. -/
-theorem isCollinearSplitting_iff [DecidableEq Flavor] {a b c : Species Flavor} :
-    IsCollinearSplitting a b c ↔ b.netFlavor + c.netFlavor = a.netFlavor := by
-  refine ⟨IsCollinearSplitting.netFlavor_add, fun h => ?_⟩
-  have key (l : Flavor) := congrFun h l
-  rcases a with i | i | _ <;> rcases b with j | j | _ <;> rcases c with k | k | _ <;>
-    simp only [Species.netFlavor_quark, Species.netFlavor_antiquark, Species.netFlavor_gluon,
-      Pi.add_apply, Pi.neg_apply, Pi.zero_apply, Pi.single_apply] at key <;>
-    (try have hi := key i) <;> (try have hj := key j) <;> (try have hk := key k) <;>
-    grind [IsCollinearSplitting.quark, IsCollinearSplitting.antiquark, IsCollinearSplitting.gluon,
-      IsCollinearSplitting.quarkPair, IsCollinearSplitting.swap]
-
 /-! ### Safety -/
 
 /-- A flavoured observable is *collinear safe* if it is invariant under replacing a parton of
@@ -134,13 +100,13 @@ species `a` and momentum `p` by the products `b`, `c` of a collinear splitting o
 `z • p` and `(1 - z) • p` for `z ∈ [0, 1]`. -/
 def IsFlavorCollinearSafe [AddCommGroup V] [Module ℝ V]
     (O : Multiset (Species Flavor × V) → X) : Prop :=
-  ∀ ⦃a b c : Species Flavor⦄, IsCollinearSplitting a b c →
+  ∀ ⦃a b c : Species Flavor⦄, Species.IsCollinearSplitting a b c →
     ∀ (s : Multiset (Species Flavor × V)) (p : V), ∀ z ∈ Set.Icc (0 : ℝ) 1,
       O ((b, z • p) ::ₘ (c, (1 - z) • p) ::ₘ s) = O ((a, p) ::ₘ s)
 
 theorem isFlavorCollinearSafe_def [AddCommGroup V] [Module ℝ V]
     {O : Multiset (Species Flavor × V) → X} :
-    IsFlavorCollinearSafe O ↔ ∀ ⦃a b c : Species Flavor⦄, IsCollinearSplitting a b c →
+    IsFlavorCollinearSafe O ↔ ∀ ⦃a b c : Species Flavor⦄, Species.IsCollinearSplitting a b c →
       ∀ (s : Multiset (Species Flavor × V)) (p : V), ∀ z ∈ Set.Icc (0 : ℝ) 1,
         O ((b, z • p) ::ₘ (c, (1 - z) • p) ::ₘ s) = O ((a, p) ::ₘ s) :=
   Iff.rfl
@@ -162,6 +128,13 @@ theorem IsFlavorCollinearSafe.prodMk {O₁ : Multiset (Species Flavor × V) → 
     {O₂ : Multiset (Species Flavor × V) → Y} (h₁ : IsFlavorCollinearSafe O₁)
     (h₂ : IsFlavorCollinearSafe O₂) : IsFlavorCollinearSafe fun s => (O₁ s, O₂ s) :=
   fun _ _ _ h s p z hz => Prod.ext (h₁ h s p z hz) (h₂ h s p z hz)
+
+/-- A collinear safe observable of the momenta, evaluated on a flavoured final state by forgetting
+the species, is collinear safe. -/
+theorem IsCollinearSafe.isFlavorCollinearSafe_comp_map_snd {O : Multiset V → X}
+    (hO : IsCollinearSafe O) :
+    IsFlavorCollinearSafe fun s : Multiset (Species Flavor × V) => O (s.map Prod.snd) :=
+  fun _ _ _ _ s p z hz => by simpa using isCollinearSafe_def.1 hO (s.map Prod.snd) p z hz
 
 end Collinear
 
