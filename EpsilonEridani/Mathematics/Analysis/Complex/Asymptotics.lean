@@ -38,8 +38,8 @@ theorem isTheta_complex_iff_of_isTheta_re {α E : Type*} [Norm E] {l : Filter α
     {g : α → E} (hre : (fun a ↦ (f a).re) =Θ[l] g) :
     f =Θ[l] g ↔ (fun a ↦ (f a).im) =O[l] g := by
   rw [(isTheta_complex_re_im l f).isTheta_congr_left]
-  exact ⟨fun h ↦ isBigO_snd_prod.trans h.isBigO,
-    fun him ↦ ⟨isBigO_prod_mk hre.isBigO him, hre.symm.isBigO.prod_rightl _⟩⟩
+  exact ⟨fun h ↦ (isBigO_prod_left_iff.mp h.isBigO).2,
+    fun him ↦ ⟨isBigO_prod_left_iff.mpr ⟨hre.isBigO, him⟩, hre.symm.isBigO.prod_rightl _⟩⟩
 
 /-- If the imaginary part is `Θ(g)`, the complex-valued function is `Θ(g)` exactly when its
 real part is `O(g)`. -/
@@ -47,7 +47,7 @@ theorem isTheta_complex_iff_of_isTheta_im {α E : Type*} [Norm E] {l : Filter α
     {g : α → E} (him : (fun a ↦ (f a).im) =Θ[l] g) :
     f =Θ[l] g ↔ (fun a ↦ (f a).re) =O[l] g := by
   rw [(isTheta_complex_re_im l f).isTheta_congr_left]
-  exact ⟨fun h ↦ isBigO_fst_prod.trans h.isBigO,
-    fun hre ↦ ⟨isBigO_prod_mk hre him.isBigO, him.symm.isBigO.prod_rightr _⟩⟩
+  exact ⟨fun h ↦ (isBigO_prod_left_iff.mp h.isBigO).1,
+    fun hre ↦ ⟨isBigO_prod_left_iff.mpr ⟨hre, him.isBigO⟩, him.symm.isBigO.prod_rightr _⟩⟩
 
 end EpsilonEridani

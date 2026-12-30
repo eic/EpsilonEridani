@@ -11,7 +11,7 @@ import Mathlib.Analysis.Asymptotics.Arith
 /-!
 # Big-O bounds for pairs
 
-A pair is bounded in Big-O by a common comparison function whenever both components are.
+A pair is bounded in Big-O by a common comparison function exactly when both components are.
 The comparison codomain needs only a `Norm` instance.
 -/
 
@@ -21,11 +21,13 @@ open Asymptotics
 
 namespace EpsilonEridani
 
-/-- Combine componentwise Big-O bounds into a Big-O bound on their pair.
-This variant of `Asymptotics.IsBigO.prod_left` requires only `Norm` on the comparison codomain. -/
-theorem isBigO_prod_mk {α E F G : Type*} [SeminormedAddCommGroup E]
+/-- A pair has a Big-O bound exactly when both components have that bound. This variant of
+`Asymptotics.isBigO_prod_left` requires only `Norm` on the comparison codomain. -/
+theorem isBigO_prod_left_iff {α E F G : Type*} [SeminormedAddCommGroup E]
     [SeminormedAddCommGroup F] [Norm G] {l : Filter α} {f : α → E} {g : α → F}
-    {k : α → G} (hf : f =O[l] k) (hg : g =O[l] k) : (fun a ↦ (f a, g a)) =O[l] k := by
+    {k : α → G} : (fun a ↦ (f a, g a)) =O[l] k ↔ f =O[l] k ∧ g =O[l] k := by
+  refine ⟨fun h ↦ ⟨isBigO_fst_prod.trans h, isBigO_snd_prod.trans h⟩, ?_⟩
+  rintro ⟨hf, hg⟩
   have hsum : (fun a ↦ (f a, g a)) =O[l] fun a ↦ ‖f a‖ + ‖g a‖ := by
     refine IsBigO.of_norm_le fun a ↦ ?_
     rw [Prod.norm_mk]
