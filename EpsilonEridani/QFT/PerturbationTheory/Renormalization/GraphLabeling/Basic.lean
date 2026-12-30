@@ -141,6 +141,19 @@ theorem taggedLegLabelsOn_def [Fintype E(G)] [Fintype L]
         univ.val.map fun l => (Sum.inl l, (attach l, g.legField l))).filter
           fun p => p.2.1 ∈ W := (rfl)
 
+/-- Filtering tagged legs to a smaller vertex set gives the tagged legs on that set. -/
+@[simp]
+theorem filter_taggedLegLabelsOn_of_subset [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) {W W' : Set V(G)} [DecidablePred (· ∈ W')]
+    (h : W' ⊆ W) :
+    (g.taggedLegLabelsOn attach I W).filter (fun p => p.2.1 ∈ W') =
+      g.taggedLegLabelsOn attach I W' := by
+  classical
+  rw [taggedLegLabelsOn_def, taggedLegLabelsOn_def, Multiset.filter_filter]
+  -- The filter in `taggedLegLabelsOn` uses classical decidability.
+  exact @Multiset.filter_congr _ _ _ _ (fun _ => Classical.propDecidable _) _
+    fun p _ => and_iff_left_of_imp (fun hp => h hp)
+
 /-- A tagged ambient leg occurs at exactly its retained attachment and field. -/
 @[simp]
 theorem inl_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]

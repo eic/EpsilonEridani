@@ -38,8 +38,9 @@ theorem map_univ_embeddingOfSubset [Fintype s] [Fintype t]
     univ.map (Set.embeddingOfSubset s t h) = univ.filter (fun x : t => (x : α) ∈ s) := by
   classical
   rw [Finset.map_eq_image, ← Finset.univ_filter_mem_range]
-  change univ.filter (fun x => x ∈ Set.range (Set.inclusion h)) = _
-  simp only [Set.range_inclusion, Set.mem_ofPred_eq]
+  have hcoe : ⇑(Set.embeddingOfSubset s t h) = Set.inclusion h :=
+    funext (EpsilonEridani.Set.embeddingOfSubset_apply h)
+  simp only [hcoe, Set.range_inclusion, Set.mem_ofPred_eq]
 
 /-- Mapping a filtered subset enumeration includes the subset condition in the ambient filter. -/
 theorem map_filter_univ_embeddingOfSubset [Fintype s] [Fintype t]

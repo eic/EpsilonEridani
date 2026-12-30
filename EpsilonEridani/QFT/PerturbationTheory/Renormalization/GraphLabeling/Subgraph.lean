@@ -359,19 +359,6 @@ private theorem map_subgraph_omittedEndLabels [Fintype E(G)] [Fintype L] [Fintyp
         EpsilonEridani.Set.embeddingOfSubset_apply])
 
 open Classical in
-private theorem filter_subgraphTaggedLegLabels [Fintype E(G)] [Fintype L]
-    {J : Graph α β} (hJ : J ≤ K) :
-    (g.subgraphTaggedLegLabels attach K).filter (fun x => (x.2.1 : α) ∈ V(J)) =
-      (((univ.filter fun e : E(G) => (e : β) ∉ E(K)).val.bind
-        fun e => (g.endFields e).toMultiset.map fun x => (Sum.inr e, x)) +
-        univ.val.map fun l => (Sum.inl l, (attach l, g.legField l))).filter
-          (fun x => (x.2.1 : α) ∈ V(J)) := by
-  simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def, Set.mem_ofPred_eq]
-  rw [Multiset.filter_comm]
-  exact Multiset.filter_eq_self.mpr fun _ hx =>
-    hJ.vertexSet_mono (Multiset.mem_filter.mp hx).2
-
-open Classical in
 /-- Nested restriction recovers the direct tagged boundary by including new internal ends and
 recovering the ambient source of each intermediate leg. -/
 theorem map_subgraphTaggedLegLabels_subgraph [Fintype E(G)] [Fintype L] [Fintype E(K)]
@@ -403,7 +390,12 @@ theorem map_subgraphTaggedLegLabels_subgraph [Fintype E(G)] [Fintype L] [Fintype
   calc
     _ = ((univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val.bind tag +
           ((univ.filter fun e : E(G) => (e : β) ∉ E(K)).val.bind tag + legs)).filter p := by
-      rw [Multiset.filter_add, g.filter_subgraphTaggedLegLabels attach hJ, ← Multiset.filter_add]
+      have hVertices : {v : V(G) | (v : α) ∈ V(J)} ⊆ {v | (v : α) ∈ V(K)} :=
+        fun _ hv => hJ.vertexSet_mono hv
+      have hFilter := g.filter_taggedLegLabelsOn_of_subset attach E(K) hVertices
+      simp only [Set.mem_ofPred_eq] at hFilter
+      rw [Multiset.filter_add, subgraphTaggedLegLabels, hFilter, taggedLegLabelsOn_def]
+      simp only [p, tag, legs, Set.mem_ofPred_eq, Multiset.filter_add]
     _ = (((univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val +
           (univ.filter fun e : E(G) => (e : β) ∉ E(K)).val).bind tag + legs).filter p := by
       rw [Multiset.add_bind, add_assoc]
@@ -864,14 +856,11 @@ private theorem subgraph_externalFields_at (hK : K ≤ G) (v : V(K)) :
     (b := ((g.subgraphTaggedLegLabels attach K).filter p).map (Prod.snd ∘ Prod.snd)) ?_ ?_
   · simpa only [p, u, Multiset.filter_map, Multiset.map_map, Function.comp_def,
       (Set.inclusion_injective hK.vertexSet_mono).eq_iff, Finset.filter_val] using h
-  · simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def, p, u, Set.mem_singleton_iff,
-      Set.mem_ofPred_eq]
-    rw [Multiset.filter_comm]
-    congr 1
-    apply Multiset.filter_eq_self.mpr
-    intro x hx
-    have hxu : x.2.1 = u := (Multiset.mem_filter.mp hx).2
-    exact hxu.symm ▸ v.property
+  · have hVertex : ({u} : Set V(G)) ⊆ {x | (x : α) ∈ V(K)} :=
+      Set.singleton_subset_iff.mpr v.property
+    simpa only [subgraphTaggedLegLabels, p, u, Set.mem_singleton_iff] using
+      congrArg (Multiset.map (Prod.snd ∘ Prod.snd))
+        (g.filter_taggedLegLabelsOn_of_subset attach E(K) hVertex)
 
 /-- At each retained vertex the subgraph sees exactly the original incident fields.
 The ends of omitted lines enter its external-leg contribution. -/
