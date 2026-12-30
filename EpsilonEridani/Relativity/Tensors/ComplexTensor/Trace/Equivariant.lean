@@ -88,17 +88,17 @@ theorem tracePart_linearMap_comm_apply_of_lorentzEquivariant
   have hRη (s : SL(2, ℂ)) : Λ(s) * R ηℂ * Λ(s)ᵀ = R ηℂ := by
     rw [← hR, LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose]
   have hfixed : tracePart ηℂ (R ηℂ) = R ηℂ := by
-    symm
-    apply Lorentz.contrContrToMatrix.symm.injective
-    exact map_eq_map_tracePart_of_lorentzInvariant
-      (ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep)
-      (f := Lorentz.contrContrToMatrix.symm.toLinearMap) (X := R ηℂ)
-      (fun s Y => by
-        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
-          Lorentz.contrContrToMatrix_ρ_symm])
-      (fun s => by
-        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
-          Lorentz.contrContrToMatrix_ρ_symm, hRη])
+    have hinv : Lorentz.contrContrToMatrix.symm (R ηℂ) ∈
+        (Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep).invariants := by
+      rw [Representation.mem_invariants]
+      intro s
+      rw [Representation.tprod_apply, Lorentz.contrContrToMatrix_ρ_symm, hRη]
+    rw [Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal] at hinv
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hinv
+    have hmetric : R ηℂ = c • ηℂ := by
+      apply Lorentz.contrContrToMatrix.symm.injective
+      simpa only [map_smul, Lorentz.ComplexVector.metricVal] using hc.symm
+    rw [hmetric, map_smul, tracePart_minkowskiMatrix_map]
   -- The trace of the output is invariant, so it only sees the trace of the input.
   let f := (tracePart ηℂ).comp R
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
