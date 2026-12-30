@@ -36,15 +36,19 @@ divided by `2 i`, determines `F` up to the constant `F 0`:
   `F w = F 0 + (w / π) ∫_{t₀}^∞ Im A(s) / (s (s - w)) ds`.
 
 The constant `F 0 = f 0` is the charge of the hadron, when the form factor is normalised by the Ward
-identity. For `w` outside the cut the integral converges absolutely; the values on the cut itself,
-where it is a principal value, are not treated here.
+identity. The formula holds for `w` outside the cut, where the integral converges absolutely. At a
+point `w = x > t₀` of the cut the right-hand side with a principal-value integral, where this
+exists, is only the real part of the boundary value from above: `A(x)` is that expression plus
+`i Im A(x)`. The principal-value formula is not proved here.
 
 The slope at `t = 0` then exists, and gives the squared charge radius
-`6 df/dt (0) = (6 / π) ∫_{t₀}^∞ Im A(s) / s² ds`. It is not divided by the charge `f 0`, so it is
-the mean squared radius `⟨r²⟩` when `f 0 = 1`. If the spectral function is nonnegative,
-`f 0 - f (-Q²)` is a complete Bernstein function of `Q² = -t ≥ 0`: it is nonnegative and
-nondecreasing, and its successive derivatives in `Q²` alternate in sign for `Q² > 0`. Equivalently,
-all derivatives of `f` in `t` are nonnegative for `t < 0`.
+`6 df/dt (0) = (6 / π) ∫_{t₀}^∞ Im A(s) / s² ds`. This needs only the representation at spacelike
+`t` and the convergence of the last integral, not the continuation `F`. The squared charge radius is
+not divided by the charge `f 0`, so it is the mean squared radius `⟨r²⟩` when `f 0 = 1`.
+
+If the spectral function is nonnegative, `f 0 - f (-Q²)` is a complete Bernstein function of
+`Q² = -t ≥ 0`: it is nonnegative and nondecreasing, and its successive derivatives in `Q²` alternate
+in sign for `Q² > 0`. Equivalently, all derivatives of `f` in `t` are nonnegative for `t < 0`.
 
 The analytic properties and the bound at infinity are **hypotheses, not results**: they are not
 derived here from properties of the current matrix element. Nonnegativity of the spectral function
@@ -70,8 +74,10 @@ is a further hypothesis. The single-pole form factor `singlePole` of nonzero cha
 * `HasSpectralFunction.eq_add_integral`: the once-subtracted spectral representation.
 * `HasSpectralFunction.forall_sub_apply_zero_eq_iff`: two form factors agree up to their charges
   exactly when their spectral functions agree on the cut.
-* `HasSpectralFunction.chargeRadiusSq_eq_integral`: the squared charge radius from the spectral
-  function.
+* `hasDerivWithinAt_zero_of_eq_add_integral` and `chargeRadiusSq_of_eq_add_integral`: the slope at
+  zero and the squared charge radius of any form factor with the spectral representation at
+  spacelike `t`. `HasSpectralFunction.chargeRadiusSq_eq_integral` is the case of a form factor with
+  a continuation.
 * `HasSpectralFunction.isCompleteBernsteinFunction` and
   `HasSpectralFunction.iteratedDeriv_succ_nonneg`: the consequences of a nonnegative spectral
   function.
@@ -386,6 +392,51 @@ theorem integrable_stieltjesWeight_subtractedSpectralMeasure (ht₀ : 0 ≤ t₀
           abs_of_pos (by positivity : 0 < s ^ 2)]
         field_simp
 
+/-! ### The charge radius from the spacelike representation -/
+
+/-- **The slope at zero from the spacelike representation.** Suppose that, for spacelike `t` near
+zero, `f t = f 0 + (t / π) ∫_{t₀}^∞ ρ(s) / (s (s - t)) ds` with a real spectral function `ρ`, and
+that `ρ(s) / s²` is integrable on the cut. Then `f` has the slope `π⁻¹ ∫_{t₀}^∞ ρ(s) / s² ds` at
+zero within the spacelike region. No continuation of `f` to complex momentum transfer is assumed,
+and the threshold may be zero. -/
+theorem hasDerivWithinAt_zero_of_eq_add_integral {ρ : ℝ → ℝ} (ht₀ : 0 ≤ t₀)
+    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀))
+    (hf : ∀ᶠ t in 𝓝[≤] 0,
+      f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
+    HasDerivWithinAt f (Real.pi⁻¹ * ∫ s in Ioi t₀, ρ s / s ^ 2) (Iic 0) 0 := by
+  have hker : ∀ s t : ℝ, ρ s / (s * (s - t)) = ρ s / s ^ 2 * (s / (s - t)) := fun s t ↦ by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simp
+    · rw [div_mul_div_comm, sq, mul_assoc, mul_comm (ρ s), mul_div_mul_left _ _ hs]
+  -- for `t ≤ 0 < s` the kernel is bounded by its value at `t = 0`
+  have hcont : ContinuousWithinAt (fun t ↦ ∫ s in Ioi t₀, ρ s / (s * (s - t))) (Iic 0) 0 := by
+    simp only [hker]
+    refine continuousWithinAt_of_dominated (.of_forall fun t ↦ hρ.aestronglyMeasurable.mul
+      (by fun_prop : Measurable fun s : ℝ ↦ s / (s - t)).aestronglyMeasurable) ?_ hρ.norm ?_
+    · filter_upwards [self_mem_nhdsWithin] with t (ht : t ≤ 0)
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+      have hs0 : 0 < s := ht₀.trans_lt hs
+      rw [norm_mul, Real.norm_of_nonneg (div_nonneg hs0.le (by linarith))]
+      exact mul_le_of_le_one_right (norm_nonneg _) (div_le_one_of_le₀ (by linarith) (by linarith))
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+      have hs0 : s - 0 ≠ 0 := by simpa using (ht₀.trans_lt hs).ne'
+      exact (continuousAt_const.mul (continuousAt_const.div (by fun_prop) hs0)).continuousWithinAt
+  have key := (hcont.hasDerivWithinAt_sub_smul.const_mul Real.pi⁻¹).const_add (f 0)
+  simp only [sub_zero, smul_eq_mul, ← mul_assoc, ← sq] at key
+  exact key.congr_of_eventuallyEq hf (by simp)
+
+/-- **The squared charge radius from the spacelike representation**,
+`(6 / π) ∫_{t₀}^∞ ρ(s) / s² ds`, for a form factor with the once-subtracted spectral representation
+at spacelike `t` near zero and a real spectral function `ρ` with `ρ(s) / s²` integrable on the
+cut. -/
+theorem chargeRadiusSq_of_eq_add_integral {ρ : ℝ → ℝ} (ht₀ : 0 ≤ t₀)
+    (hρ : IntegrableOn (fun s ↦ ρ s / s ^ 2) (Ioi t₀))
+    (hf : ∀ᶠ t in 𝓝[≤] 0,
+      f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, ρ s / (s * (s - t))) :
+    chargeRadiusSq f = 6 / Real.pi * ∫ s in Ioi t₀, ρ s / s ^ 2 := by
+  rw [chargeRadiusSq_eq (hasDerivWithinAt_zero_of_eq_add_integral ht₀ hρ hf)]
+  ring
+
 /-! ### Closure properties and continuity of the boundary value -/
 
 namespace HasSpectralFunction
@@ -595,20 +646,18 @@ theorem hasDerivAt_zero (ht₀ : 0 < t₀) :
 /-- The form factor has a slope at zero momentum transfer within the spacelike region. This slope is
 `π⁻¹ ∫_{t₀}^∞ Im A(s) / s² ds`. -/
 theorem hasDerivWithinAt_zero (ht₀ : 0 < t₀) :
-    HasDerivWithinAt f (Real.pi⁻¹ * ∫ s in Ioi t₀, (A s).im / s ^ 2) (Iic 0) 0 := by
-  have key := h.hasDerivAt_zero ht₀
-  rw [← ofReal_zero] at key
-  exact key.real_of_complex.hasDerivWithinAt.congr
-    (fun t ht ↦ by simp [h.apply_ofReal t ht]) (by simp [h.apply_zero])
+    HasDerivWithinAt f (Real.pi⁻¹ * ∫ s in Ioi t₀, (A s).im / s ^ 2) (Iic 0) 0 :=
+  hasDerivWithinAt_zero_of_eq_add_integral ht₀.le h.integrableOn
+    (eventually_nhdsWithin_of_forall fun _ ht ↦ h.apply_eq_add_integral ht₀ ht)
 
 /-- **The squared charge radius from the spectral function**, `(6 / π) ∫_{t₀}^∞ Im A(s) / s² ds`. A
 mass squared `s` contributes with the weight `Im A(s) / (π s)` the squared charge radius `6 / s` of
 a single pole at `t = s`. As in the definition of `chargeRadiusSq`, there is no division by the
 charge `f 0`. -/
 theorem chargeRadiusSq_eq_integral (ht₀ : 0 < t₀) :
-    chargeRadiusSq f = 6 / Real.pi * ∫ s in Ioi t₀, (A s).im / s ^ 2 := by
-  rw [chargeRadiusSq_eq (h.hasDerivWithinAt_zero ht₀)]
-  ring
+    chargeRadiusSq f = 6 / Real.pi * ∫ s in Ioi t₀, (A s).im / s ^ 2 :=
+  chargeRadiusSq_of_eq_add_integral ht₀.le h.integrableOn
+    (eventually_nhdsWithin_of_forall fun _ ht ↦ h.apply_eq_add_integral ht₀ ht)
 
 /-! ### Nonnegative spectral functions -/
 
