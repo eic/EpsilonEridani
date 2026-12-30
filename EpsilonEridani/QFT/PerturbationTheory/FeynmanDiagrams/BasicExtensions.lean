@@ -125,16 +125,22 @@ theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε :
 open Asymptotics in
 /-- If the real input is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
 regulator is `O(g)`. -/
-theorem isTheta_regularizedDenominator_iff {α E : Type*} [SeminormedAddCommGroup E] {l : Filter α}
-    {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
+theorem isTheta_regularizedDenominator_iff_of_isTheta_re {α E : Type*}
+    [SeminormedAddCommGroup E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ ε =O[l] g := by
-  have hpair := isTheta_regularizedDenominator_prod l x ε
-  constructor
-  · intro h
-    exact isBigO_snd_prod.trans (hpair.symm.isBigO.trans h.isBigO)
-  · intro hε
-    exact ⟨hpair.isBigO.trans (hx.isBigO.prod_left hε),
-      hx.symm.isBigO.trans (isBigO_fst_prod.trans hpair.symm.isBigO)⟩
+  rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
+  exact ⟨fun h ↦ isBigO_snd_prod.trans h.isBigO,
+    fun hε ↦ ⟨hx.isBigO.prod_left hε, hx.symm.isBigO.trans isBigO_fst_prod⟩⟩
+
+open Asymptotics in
+/-- If the regulator is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
+real input is `O(g)`. -/
+theorem isTheta_regularizedDenominator_iff_of_isTheta_im {α E : Type*}
+    [SeminormedAddCommGroup E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hε : ε =Θ[l] g) :
+    (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ x =O[l] g := by
+  rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
+  exact ⟨fun h ↦ isBigO_fst_prod.trans h.isBigO,
+    fun hx ↦ ⟨hx.prod_left hε.isBigO, hε.symm.isBigO.trans isBigO_snd_prod⟩⟩
 
 /-- The $+i\varepsilon$ denominator is nonzero for all $\varepsilon > 0$. -/
 lemma regularizedDenominator_ne_zero (x ε : ℝ) (hε : 0 < ε) :

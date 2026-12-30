@@ -37,7 +37,9 @@ public section
 
 open Asymptotics Filter Topology LinearMap.BilinForm
 open EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams
-  (regularizedDenominator isTheta_regularizedDenominator_prod isTheta_regularizedDenominator_iff)
+  (regularizedDenominator isTheta_regularizedDenominator_prod
+    isTheta_regularizedDenominator_iff_of_isTheta_re
+    isTheta_regularizedDenominator_iff_of_isTheta_im)
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
 
@@ -63,10 +65,10 @@ theorem HasScalingLE.isTheta_regularizedDenominator_of_le (h : HasScalingLE L s 
     (hB : B.IsRefl) {r : ℝ} (hr : r ≤ s.virtExp)
     (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
     (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =Θ[𝓝[>] 0]
-      fun lam ↦ Q ^ 2 * lam ^ r := by
-  have hpair := isTheta_regularizedDenominator_prod (𝓝[>] 0) (fun lam ↦ B (k lam) (k lam)) ε
-  exact ⟨(h.isBigO_regularizedDenominator_iff hB hr).mpr hε.isBigO,
-    hε.symm.isBigO.trans (isBigO_snd_prod.trans hpair.symm.isBigO)⟩
+      fun lam ↦ Q ^ 2 * lam ^ r :=
+  (isTheta_regularizedDenominator_iff_of_isTheta_im hε).mpr
+    ((h.isBigO_bilinForm_self hB).trans
+      (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
 /-- If the real input and regulator have orders `Θ(Q² * lam ^ a)` and `Θ(Q² * lam ^ r)`,
 the denominator has order `Θ(Q² * lam ^ min a r)`. -/
@@ -77,12 +79,10 @@ theorem isTheta_regularizedDenominator_rpow {x : ℝ → ℝ} {a r : ℝ}
       fun lam ↦ Q ^ 2 * lam ^ min a r := by
   rcases le_total r a with hr | hr
   · rw [min_eq_right hr]
-    have hpair := isTheta_regularizedDenominator_prod (𝓝[>] 0) x ε
-    have hx' := hx.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr)
-    exact ⟨hpair.isBigO.trans (hx'.prod_left hε.isBigO),
-      hε.symm.isBigO.trans (isBigO_snd_prod.trans hpair.symm.isBigO)⟩
+    exact (isTheta_regularizedDenominator_iff_of_isTheta_im hε).mpr
+      (hx.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
   · rw [min_eq_left hr]
-    exact (isTheta_regularizedDenominator_iff hx).mpr
+    exact (isTheta_regularizedDenominator_iff_of_isTheta_re hx).mpr
       (hε.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared
