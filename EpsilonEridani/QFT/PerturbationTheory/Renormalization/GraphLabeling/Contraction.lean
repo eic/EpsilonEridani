@@ -37,32 +37,6 @@ namespace EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
 variable {F α β L : Type*} {T : TheoryDatum F} {G K : Graph α β}
 variable (g : GraphLabeling T G L) (attach : L → V(G))
 
-/-- The fields of `G` at vertices in `V(K)`, counted with their multiplicities.
-Each external leg attached there contributes its field, and each internal line outside `E(K)`
-contributes the field at each of its ends there. -/
-noncomputable def boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) : Multiset F :=
-  g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)}
-
-/-- The boundary fields select vertices in `V(K)` and exclude internal lines in `E(K)`. -/
-theorem boundaryFields_def [Fintype E(G)] [Fintype L] (K : Graph α β) :
-    g.boundaryFields attach K = g.fieldsOn attach E(K) {v | (v : α) ∈ V(K)} := (rfl)
-
-/-- A boundary field labels an end of an internal line outside `E(K)` at a vertex in `V(K)`,
-or an external leg attached to a vertex in `V(K)`. -/
-@[simp]
-theorem mem_boundaryFields [Fintype E(G)] [Fintype L] (K : Graph α β) {f : F} :
-    f ∈ g.boundaryFields attach K ↔
-      (∃ e : E(G), (e : β) ∉ E(K) ∧ ∃ v : V(G), (v : α) ∈ V(K) ∧ (v, f) ∈ g.endFields e) ∨
-      (∃ l, (attach l : α) ∈ V(K) ∧ g.legField l = f) := by
-  simp only [boundaryFields_def, mem_fieldsOn, Set.mem_ofPred_eq]
-
-/-- The boundary fields of the whole graph are its external fields. -/
-@[simp]
-theorem boundaryFields_self [Fintype E(G)] [Fintype L] :
-    g.boundaryFields attach G = g.externalFields := by
-  classical
-  simp [boundaryFields_def, fieldsOn_def, externalFields_def, Subtype.coe_prop]
-
 /-- The attachment of an original external leg after contracting an edge set. -/
 def contractAttach (I : Set β) : L → V(G.contract I) :=
   contractVertexMap G I ∘ attach
@@ -134,7 +108,7 @@ theorem incidentFields_contractEdges (I : Set β) (types : V(G.contract I) → �
     ext e
     simpa only [mem_map, mem_univ, true_and, mem_filter, Set.mem_range] using
       mem_range_contractEdgeEmbedding G I e
-  rw [incidentFields_def, fieldsOn_def, ← he, map_val, Multiset.bind_map]
+  rw [incidentFields_def, fieldsOn_eq_bind_add_map, ← he, map_val, Multiset.bind_map]
   simp only [contractEdges_endFields, Sym2.toMultiset_map, Multiset.filter_map,
     Multiset.map_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
     contractAttach_apply, contractEdges_legField, Set.mem_preimage, Set.mem_singleton_iff]
@@ -278,7 +252,7 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
     ext y
     simp [contractVertexMap_edgeSet_eq_iff hK hc, hx]
   rw [contract, incidentFields_contractEdges, hfibre, ← fieldsOn_empty_singleton]
-  simp only [fieldsOn_def, Set.mem_empty_iff_false, not_false_eq_true, filter_true,
+  simp only [fieldsOn_eq_bind_add_map, Set.mem_empty_iff_false, not_false_eq_true, filter_true,
     Set.mem_singleton_iff]
   congr 1
   rw [Finset.filter_val, Multiset.bind_filter]
@@ -288,10 +262,7 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
   · symm
     rw [Multiset.filter_eq_nil.mpr, Multiset.map_zero]
     intro p hp hpx
-    have hmem : p.1 ∈ G.edgeEnds e := by
-      rw [← g.endFields_map_fst]
-      exact Sym2.mem_map.mpr ⟨p, Sym2.mem_toMultiset.mp hp, rfl⟩
-    obtain ⟨y, hxy⟩ := (Graph.mem_edgeEnds_iff G e p.1).mp hmem
+    obtain ⟨y, hxy⟩ := g.inc_of_mem_endFields (Sym2.mem_toMultiset.mp hp)
     exact hx (hpx ▸ ((hK.isLink_iff he).mpr hxy).left_mem)
   · rfl
 
