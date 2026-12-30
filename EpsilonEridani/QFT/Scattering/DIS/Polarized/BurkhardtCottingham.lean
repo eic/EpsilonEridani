@@ -8,8 +8,11 @@ module
 public import EpsilonEridani.QFT.Scattering.Amplitude.Superconvergence
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.ComptonAmplitude
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
+public import Mathlib.MeasureTheory.VectorMeasure.Integral
+public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntegralEqImproperExtensions
 import TauCeti.Analysis.SpecialFunctions.Integrals.OneSubSqMulSqrt
+import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
 # The Burkhardt-Cottingham sum rule from a dispersion relation
@@ -26,10 +29,12 @@ the absorptive part of the amplitude is `2π` times the hadronic tensor, and wit
 
 Analyticity and crossing give the unsubtracted dispersion relation
 
-  `S₂(ω) = 4 ω ∫₀¹ dx x² g₂(x, Q²) / (1 - x² ω²)`,
+  `S₂(ω) = 4 ω ∫₀¹ dx x² g₂(x, Q²) / (1 - x² ω²)`.
 
-whose behaviour at large `ω` is `ω S₂(ω) → -4 ∫₀¹ dx g₂(x, Q²)`. If `S₂` falls faster than `1/ω`,
-the integral vanishes. This is the Burkhardt-Cottingham sum rule.
+If `∫₀¹ dx g₂` converges absolutely, then `ω S₂(ω) → -4 ∫₀¹ dx g₂(x, Q²)` for `ω = it` with
+`t → +∞`. If `S₂` falls faster than `1/ω` in this direction, the integral vanishes. This is the
+Burkhardt-Cottingham sum rule. The statements about the `1/ω` behaviour below all refer to this
+direction, along the imaginary axis; nothing is claimed about paths that approach the cuts.
 
 ## The three hypotheses
 
@@ -39,20 +44,29 @@ is assumed, in separate fields:
 * the dispersion relation of `S₂`, through the analytic properties in `IsSpinFlipAmplitude`;
 * the convergence of `∫₀¹ dx g₂` at `x = 0`. The dispersion integral converges as soon as
   `∫₀¹ dx x² g₂` does, so this is a separate assumption about small `x`;
-* the absence of a term `δ(x)` in `g₂`. Such a term does not contribute to the dispersion integral
-  of `S₂`, because of the weight `x²`, and it is invisible at every `x > 0`. It appears in the
-  amplitude as a real term `4κ / ω` at large `ω`, a fixed pole at angular momentum `J = 0`
-  (`HasDeltaTerm`). The dispersion relation of `ω S₂` then has the additional constant `4κ`, as if
-  `κ δ(x)` were added to `g₂` (`IsSpinFlipAmplitude.mul_eq_of_hasDeltaTerm`).
+* superconvergence: `ω S₂(ω) → 0` for `ω = it`, `t → +∞`. In general the limit is a real number
+  `4κ` (`HasInverseTail`), and a term `4κ / ω` in the amplitude is a fixed pole at angular momentum
+  `J = 0`.
 
-With a `δ(x)` term the integral over `x > 0` is `-κ` instead of zero
-(`IsSpinFlipAmplitude.hasDeltaTerm_iff`). The last two hypotheses do not follow from the first, and
-the third does not follow from the other two:
+The third hypothesis is the absence of a term `δ(x)` in `g₂`, in the following sense. A mass at
+`x = 0` does not contribute to the dispersion integral of `S₂`, because of the weight `x²`, and the
+function `g₂` on `0 < x < 1` does not determine it. It is therefore represented separately, by the
+signed measure `spinFlipMeasure`, which is `g₂(x, Q²) dx + κ δ(x)` on `[0, 1]`. The coefficient `κ`
+is fixed by the requirement that `ω S₂` satisfies an unsubtracted dispersion relation with this
+measure (`HasEndpointMass`):
+
+  `ω S₂(ω) = 4 ∫ (g₂(x, Q²) dx + κ δ(x)) / (1 - x² ω²)`.
+
+If `∫₀¹ dx g₂` converges absolutely, this holds if and only if `ω S₂(ω) → 4κ` along the imaginary
+axis (`IsSpinFlipAmplitude.hasEndpointMass_iff`), and both hold if and only if the total mass
+`∫₀¹ dx g₂ + κ` vanishes (`IsSpinFlipAmplitude.hasInverseTail_iff`). With a mass at `x = 0` the
+integral over `x > 0` is thus `-κ` instead of zero. The last two hypotheses do not follow from the
+first, and the third does not follow from the other two:
 
 * `exists_isSpinFlipAmplitude_not_integrableOn`: an amplitude satisfies the dispersion relation with
   a `g₂` that is not integrable at `x = 0`;
-* `exists_isSpinFlipAmplitude_hasDeltaTerm`: another has an integrable `g₂` with the first moment
-  `1/2`;
+* `exists_isSpinFlipAmplitude_hasInverseTail`: another has an integrable `g₂` with the first moment
+  `1/2`, and the mass `-1/2` at `x = 0`;
 * `exists_burkhardtCottinghamAssumptions`: all three hypotheses hold for a third one.
 
 As for `Inclusive.IsComptonAmplitude`, a finite limit is required at the branch point `ω = 1`. This
@@ -65,8 +79,8 @@ excludes the elastic pole at `x = 1`. The first moment here is the integral of a
 built from any integrable `g₁`, with no assumption about an amplitude. The theorem
 `burkhardtCottingham_of_dispersion` proves it for any `g₂` that is the absorptive part of an
 amplitude with the properties above, with no assumption relating `g₂` to `g₁`. Where both apply they
-agree: a spin-flip amplitude of the Wandzura-Wilczek `g₂` has no `δ(x)` term
-(`IsSpinFlipAmplitude.hasDeltaTerm_zero_of_wandzuraWilczek`).
+agree: a spin-flip amplitude of the Wandzura-Wilczek `g₂` is superconvergent
+(`IsSpinFlipAmplitude.hasInverseTail_zero_of_wandzuraWilczek`).
 
 ## References
 
@@ -102,34 +116,86 @@ structure IsSpinFlipAmplitude (g : ℝ → ℝ → ℝ) (Q2 : ℝ) (S : ℂ → 
   function. -/
   im_eq : ∀ ω : ℝ, 1 < ω → (A ω).im = 2 * Real.pi * (ω⁻¹ ^ 2 * g ω⁻¹ Q2)
 
-/-- The amplitude `S` behaves as `4κ / ω` when `ω → ∞` along the imaginary axis. In Regge theory a
-real `κ ≠ 0` corresponds to a fixed pole at `J = 0`. By
-`IsSpinFlipAmplitude.mul_eq_of_hasDeltaTerm` it is the coefficient of a term `κ δ(x)` in `g₂`. -/
-def HasDeltaTerm (S : ℂ → ℂ) (κ : ℝ) : Prop :=
+/-- The amplitude `S` has the tail `4κ / ω` along the imaginary axis: `ω S(ω) → 4κ` for `ω = it`
+with `t → +∞`. The amplitude is superconvergent in this direction if `κ = 0`. In Regge theory a term
+`4κ / ω` with real `κ ≠ 0` corresponds to a fixed pole at `J = 0`. This is a statement about the
+amplitude alone; `IsSpinFlipAmplitude.hasEndpointMass_iff` relates it to a mass of the structure
+function at `x = 0`. -/
+def HasInverseTail (S : ℂ → ℂ) (κ : ℝ) : Prop :=
   Tendsto (fun t : ℝ ↦ (t * I) * S (t * I)) atTop (𝓝 (4 * κ))
 
-theorem hasDeltaTerm_iff_tendsto :
-    HasDeltaTerm S κ ↔ Tendsto (fun t : ℝ ↦ (t * I) * S (t * I)) atTop (𝓝 (4 * κ)) := Iff.rfl
+theorem hasInverseTail_iff_tendsto :
+    HasInverseTail S κ ↔ Tendsto (fun t : ℝ ↦ (t * I) * S (t * I)) atTop (𝓝 (4 * κ)) := Iff.rfl
 
-/-- An amplitude has at most one `δ(x)` coefficient. -/
-theorem HasDeltaTerm.unique (h : HasDeltaTerm S κ) (h' : HasDeltaTerm S κ') : κ = κ' := by
+/-- An amplitude has at most one tail coefficient. -/
+theorem HasInverseTail.unique (h : HasInverseTail S κ) (h' : HasInverseTail S κ') : κ = κ' := by
   simpa using tendsto_nhds_unique h h'
 
-/-- The `δ(x)` coefficients of two amplitudes add. -/
-theorem HasDeltaTerm.add (h : HasDeltaTerm S κ) (h' : HasDeltaTerm S' κ') :
-    HasDeltaTerm (S + S') (κ + κ') := by
-  simpa [hasDeltaTerm_iff_tendsto, mul_add] using Tendsto.add h h'
+/-- The tail coefficients of two amplitudes add. -/
+theorem HasInverseTail.add (h : HasInverseTail S κ) (h' : HasInverseTail S' κ') :
+    HasInverseTail (S + S') (κ + κ') := by
+  simpa [hasInverseTail_iff_tendsto, mul_add] using Tendsto.add h h'
 
-/-- The `δ(x)` coefficient of a difference is the difference of the coefficients. In particular the
-difference of two amplitudes with the same coefficient has no `δ(x)` term. -/
-theorem HasDeltaTerm.sub (h : HasDeltaTerm S κ) (h' : HasDeltaTerm S' κ') :
-    HasDeltaTerm (S - S') (κ - κ') := by
-  simpa [hasDeltaTerm_iff_tendsto, mul_sub] using Tendsto.sub h h'
+/-- The tail coefficient of a difference is the difference of the coefficients. In particular the
+difference of two amplitudes with the same coefficient is superconvergent. -/
+theorem HasInverseTail.sub (h : HasInverseTail S κ) (h' : HasInverseTail S' κ') :
+    HasInverseTail (S - S') (κ - κ') := by
+  simpa [hasInverseTail_iff_tendsto, mul_sub] using Tendsto.sub h h'
 
-/-- A real factor of the amplitude multiplies its `δ(x)` coefficient. -/
-theorem HasDeltaTerm.const_smul (h : HasDeltaTerm S κ) (c : ℝ) :
-    HasDeltaTerm ((c : ℂ) • S) (c * κ) := by
-  simpa [hasDeltaTerm_iff_tendsto, mul_left_comm] using Tendsto.const_mul (c : ℂ) h
+/-- A real factor of the amplitude multiplies its tail coefficient. -/
+theorem HasInverseTail.const_smul (h : HasInverseTail S κ) (c : ℝ) :
+    HasInverseTail ((c : ℂ) • S) (c * κ) := by
+  simpa [hasInverseTail_iff_tendsto, mul_left_comm] using Tendsto.const_mul (c : ℂ) h
+
+/-! ### The structure function with a mass at `x = 0` -/
+
+/-- The signed measure `g(x, Q²) dx + κ δ(x)` on `[0, 1]`: the structure function `g`, which is
+`g₂`, together with a mass `κ` at the endpoint `x = 0`. The function `g` does not determine `κ`. If
+`g` is not integrable on `[0, 1]`, the first term is zero by convention. -/
+def spinFlipMeasure (g : ℝ → ℝ → ℝ) (Q2 κ : ℝ) : SignedMeasure ℝ :=
+  (volume.restrict (Icc 0 1)).withDensityᵥ (fun x ↦ g x Q2) + VectorMeasure.dirac 0 κ
+
+theorem spinFlipMeasure_def : spinFlipMeasure g Q2 κ =
+    (volume.restrict (Icc 0 1)).withDensityᵥ (fun x ↦ g x Q2) + VectorMeasure.dirac 0 κ := (rfl)
+
+/-- The mass of the point `x = 0` is `κ`. -/
+@[simp]
+theorem spinFlipMeasure_singleton_zero : spinFlipMeasure g Q2 κ {0} = κ := by
+  have h0 : (volume.restrict (Icc (0 : ℝ) 1)).withDensityᵥ (fun x ↦ g x Q2) {0} = 0 :=
+    Measure.withDensityᵥ_absolutelyContinuous _ _ (by simp)
+  simp [spinFlipMeasure_def, h0]
+
+/-- The total mass is the first moment of the structure function plus the mass at `x = 0`. -/
+theorem spinFlipMeasure_univ (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
+    spinFlipMeasure g Q2 κ univ = (∫ x in Icc (0 : ℝ) 1, g x Q2) + κ := by
+  simp [spinFlipMeasure_def, withDensityᵥ_apply hg MeasurableSet.univ]
+
+/-- The integral of a function continuous on `[0, 1]` against `g(x, Q²) dx + κ δ(x)`. -/
+theorem integral_spinFlipMeasure (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) {f : ℝ → ℂ}
+    (hf : ContinuousOn f (Icc 0 1)) :
+    ∫ᵛ x, f x ∂<•(spinFlipMeasure g Q2 κ) =
+      κ * f 0 + ∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) * f x := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
+  have hint : ((volume.restrict (Icc (0 : ℝ) 1)).withDensityᵥ fun x ↦ g x Q2).Integrable f :=
+    VectorMeasure.integrable_withDensityᵥ_of_bound (hf.aestronglyMeasurable measurableSet_Icc) C
+      ((ae_restrict_iff' measurableSet_Icc).mpr (ae_of_all _ hC))
+  have hdirac : (VectorMeasure.dirac (0 : ℝ) κ).Integrable f := by
+    rw [VectorMeasure.Integrable, VectorMeasure.variation_dirac]
+    exact (integrable_dirac (by simp)).smul_measure (by simp)
+  rw [spinFlipMeasure_def, VectorMeasure.integral_add_vectorMeasure hint hdirac,
+    VectorMeasure.integral_withDensityᵥ _ hg hint, VectorMeasure.integral_dirac, add_comm,
+    intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
+  simp
+
+/-- The structure function `g` of the amplitude `S` has the mass `κ` at `x = 0`: outside the cuts,
+`ω S(ω)` satisfies the unsubtracted dispersion relation
+`ω S(ω) = 4 ∫ (g(x, Q²) dx + κ δ(x)) / (1 - x² ω²)`. -/
+def HasEndpointMass (g : ℝ → ℝ → ℝ) (Q2 : ℝ) (S : ℂ → ℂ) (κ : ℝ) : Prop :=
+  ∀ ω ∈ cutPlane (-1) 1,
+    ω * S ω = 4 * ∫ᵛ x, (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹ ∂<•(spinFlipMeasure g Q2 κ)
+
+theorem hasEndpointMass_iff_forall : HasEndpointMass g Q2 S κ ↔ ∀ ω ∈ cutPlane (-1) 1,
+    ω * S ω = 4 * ∫ᵛ x, (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹ ∂<•(spinFlipMeasure g Q2 κ) := Iff.rfl
 
 /-- The denominator of the dispersion integral does not vanish outside the cuts. -/
 private theorem one_sub_sq_mul_sq_ne_zero {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
@@ -146,6 +212,16 @@ private theorem one_sub_sq_mul_sq_ne_zero {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
   · rw [show ω = (-x⁻¹ : ℝ) by push_cast; field_simp; linear_combination h1,
       ofReal_mem_cutPlane] at hω
     linarith [hω.1]
+
+/-- The dispersion relation of `HasEndpointMass`, with the mass at `x = 0` written separately. -/
+theorem hasEndpointMass_iff_forall_eq_add (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
+    HasEndpointMass g Q2 S κ ↔ ∀ ω ∈ cutPlane (-1) 1,
+      ω * S ω = 4 * (κ + ∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) := by
+  refine forall₂_congr fun ω hω ↦ ?_
+  have hcont : ContinuousOn (fun x : ℝ ↦ (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹) (Icc 0 1) :=
+    ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ one_sub_sq_mul_sq_ne_zero hx hω
+  rw [integral_spinFlipMeasure hg hcont]
+  simp [div_eq_mul_inv]
 
 namespace IsSpinFlipAmplitude
 
@@ -250,15 +326,15 @@ theorem integral_im :
     setIntegral_congr_fun measurableSet_Ioo h.eqOn_im_inv, integral_const_mul,
     integral_Icc_eq_integral_Ioo]
 
-/-- **The first moment of `g₂` and the `δ(x)` term.** If `∫₀¹ dx g₂(x, Q²)` converges absolutely,
-the amplitude behaves as `4κ / ω` at infinity for exactly one `κ`, the one for which the first
-moment of `g₂(x, Q²) + κ δ(x)` vanishes. -/
-theorem hasDeltaTerm_iff (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
-    HasDeltaTerm S κ ↔ (∫ x in Icc (0 : ℝ) 1, g x Q2) + κ = 0 := by
-  have hlim : HasDeltaTerm S (-∫ x in Icc (0 : ℝ) 1, g x Q2) := by
+/-- **The first moment of `g₂` and the `1/ω` tail.** If `∫₀¹ dx g₂(x, Q²)` converges absolutely,
+then `ω S₂(ω) → 4κ` for `ω = it`, `t → +∞`, for exactly one `κ`, which is minus the first moment
+of `g₂`. -/
+theorem hasInverseTail_iff (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
+    HasInverseTail S κ ↔ (∫ x in Icc (0 : ℝ) 1, g x Q2) + κ = 0 := by
+  have hlim : HasInverseTail S (-∫ x in Icc (0 : ℝ) 1, g x Q2) := by
     have := h.tendsto_mul_I one_pos (h.integrableOn_im_iff.mpr hg)
     rw [h.integral_im] at this
-    rw [hasDeltaTerm_iff_tendsto]
+    rw [hasInverseTail_iff_tendsto]
     convert this using 2
     push_cast
     field_simp
@@ -266,11 +342,11 @@ theorem hasDeltaTerm_iff (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
   exact ⟨fun hκ ↦ by rw [hκ.unique hlim, add_neg_cancel],
     fun hκ ↦ by rwa [← eq_neg_of_add_eq_zero_right hκ] at hlim⟩
 
-/-- **The dispersion relation of `ω S₂`.** If `∫₀¹ dx g₂(x, Q²)` converges absolutely, then
-`ω S₂(ω) = 4 (κ + ∫₀¹ dx g₂(x, Q²) / (1 - x² ω²))` outside the cuts. This is an unsubtracted
-dispersion relation for `g₂(x, Q²) + κ δ(x)`. -/
-theorem mul_eq_of_hasDeltaTerm (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1))
-    (hκ : HasDeltaTerm S κ) (hω : ω ∈ cutPlane (-1) 1) :
+/-- **The dispersion relation of `ω S₂`.** If `∫₀¹ dx g₂(x, Q²)` converges absolutely and
+`ω S₂(ω) → 4κ` for `ω = it`, `t → +∞`, then
+`ω S₂(ω) = 4 (κ + ∫₀¹ dx g₂(x, Q²) / (1 - x² ω²))` outside the cuts. -/
+theorem mul_eq_of_hasInverseTail (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1))
+    (hκ : HasInverseTail S κ) (hω : ω ∈ cutPlane (-1) 1) :
     ω * S ω = 4 * (κ + ∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) := by
   have hne : ∀ x ∈ Icc (0 : ℝ) 1, (1 - x ^ 2 * ω ^ 2 : ℂ) ≠ 0 := fun x hx ↦
     one_sub_sq_mul_sq_ne_zero hx hω
@@ -283,7 +359,7 @@ theorem mul_eq_of_hasDeltaTerm (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1))
   have hκ' : (κ : ℂ) = -∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) := by
     rw [intervalIntegral.integral_ofReal, intervalIntegral.integral_of_le zero_le_one,
       ← integral_Icc_eq_integral_Ioc, ← ofReal_neg,
-      eq_neg_of_add_eq_zero_right ((h.hasDeltaTerm_iff hg).mp hκ)]
+      eq_neg_of_add_eq_zero_right ((h.hasInverseTail_iff hg).mp hκ)]
   rw [h.eq_mul_integral hω, hκ', neg_add_eq_sub, ← intervalIntegral.integral_sub hint' hint,
     show ω * (4 * ω * ∫ x in (0 : ℝ)..1, (x ^ 2 * g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) =
       4 * (ω ^ 2 * ∫ x in (0 : ℝ)..1, (x ^ 2 * g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) by ring,
@@ -295,12 +371,28 @@ theorem mul_eq_of_hasDeltaTerm (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1))
   congr 1
   ring
 
+/-- **The mass at `x = 0` and the `1/ω` tail.** If `∫₀¹ dx g₂(x, Q²)` converges absolutely, then
+`ω S₂` satisfies the unsubtracted dispersion relation of `g₂(x, Q²) dx + κ δ(x)` if and only if
+`ω S₂(ω) → 4κ` for `ω = it`, `t → +∞`. -/
+theorem hasEndpointMass_iff (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
+    HasEndpointMass g Q2 S κ ↔ HasInverseTail S κ := by
+  rw [hasEndpointMass_iff_forall_eq_add hg]
+  refine ⟨fun hS ↦ (h.hasInverseTail_iff hg).mpr ?_, fun hκ ω hω ↦
+    h.mul_eq_of_hasInverseTail hg hκ hω⟩
+  -- at `ω = 0` the dispersion relation says that the total mass vanishes
+  have h0 := hS 0 (zero_mem_cutPlane.mpr ⟨by norm_num, one_pos⟩)
+  simp only [zero_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_zero,
+    div_one, intervalIntegral.integral_ofReal, zero_eq_mul, false_or] at h0
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, add_comm]
+  exact_mod_cast h0
+
 omit h in
 /-- **The two routes to the sum rule agree.** If the structure function of a spin-flip amplitude is
-the Wandzura-Wilczek `g₂` of an integrable `g₁`, the amplitude has no `δ(x)` term. -/
-theorem hasDeltaTerm_zero_of_wandzuraWilczek (h : IsSpinFlipAmplitude (g2WW G) Q2 S A)
-    (hWW : WandzuraWilczekAssumptions G Q2) : HasDeltaTerm S 0 :=
-  (h.hasDeltaTerm_iff hWW.g2WW_integrableOn).mpr (by simp [firstMoment_g2WW_eq_zero G Q2 hWW])
+the Wandzura-Wilczek `g₂` of an integrable `g₁`, then `ω S₂(ω) → 0` for `ω = it`, `t → +∞`. By
+`hasEndpointMass_iff` this `g₂` has no mass at `x = 0`. -/
+theorem hasInverseTail_zero_of_wandzuraWilczek (h : IsSpinFlipAmplitude (g2WW G) Q2 S A)
+    (hWW : WandzuraWilczekAssumptions G Q2) : HasInverseTail S 0 :=
+  (h.hasInverseTail_iff hWW.g2WW_integrableOn).mpr (by simp [firstMoment_g2WW_eq_zero G Q2 hWW])
 
 end IsSpinFlipAmplitude
 
@@ -315,16 +407,23 @@ structure BurkhardtCottinghamAssumptions (G : StructureFunctions) (Q2 : ℝ) (S 
   isSpinFlipAmplitude : IsSpinFlipAmplitude G.g2 Q2 S A
   /-- The integral `∫₀¹ dx g₂(x, Q²)` converges absolutely, in particular at `x = 0`. -/
   integrableOn_g2 : IntegrableOn (fun x ↦ G.g2 x Q2) (Icc 0 1)
-  /-- There is no `δ(x)` contribution to `g₂`: the amplitude falls faster than `1/ω`. -/
-  hasDeltaTerm_zero : HasDeltaTerm S 0
+  /-- The amplitude is superconvergent: `ω S₂(ω) → 0` for `ω = it`, `t → +∞`. Given the other two
+  hypotheses, this is the absence of a `δ(x)` contribution to `g₂`, see `hasEndpointMass_zero`. -/
+  hasInverseTail_zero : HasInverseTail S 0
+
+/-- Under the hypotheses of the sum rule `g₂` has no mass at `x = 0`: the unsubtracted dispersion
+relation of `ω S₂` holds with `g₂(x, Q²) dx` alone. -/
+theorem BurkhardtCottinghamAssumptions.hasEndpointMass_zero
+    (h : BurkhardtCottinghamAssumptions G Q2 S A) : HasEndpointMass G.g2 Q2 S 0 :=
+  (h.isSpinFlipAmplitude.hasEndpointMass_iff h.integrableOn_g2).mpr h.hasInverseTail_zero
 
 /-- **The Burkhardt-Cottingham sum rule at one scale**, `∫₀¹ dx g₂(x, Q²) = 0`, from the dispersion
-relation of the spin-flip amplitude, the convergence of the integral, and the absence of a `δ(x)`
-term. -/
+relation of the spin-flip amplitude, the convergence of the integral, and superconvergence along the
+imaginary axis. -/
 theorem BurkhardtCottinghamAssumptions.firstMomentG2_eq_zero
     (h : BurkhardtCottinghamAssumptions G Q2 S A) : firstMomentG2 G Q2 = 0 := by
   simpa [firstMomentG2] using
-    (h.isSpinFlipAmplitude.hasDeltaTerm_iff h.integrableOn_g2).mp h.hasDeltaTerm_zero
+    (h.isSpinFlipAmplitude.hasInverseTail_iff h.integrableOn_g2).mp h.hasInverseTail_zero
 
 /-- **The Burkhardt-Cottingham sum rule from a dispersion relation.** It holds for a pair of
 structure functions whose `g₂` has, at every scale, a spin-flip amplitude with the properties in
@@ -386,14 +485,17 @@ theorem exists_isSpinFlipAmplitude_not_integrableOn (Q2 : ℝ) :
   obtain ⟨b, hb⟩ := mem_atTop_sets.mp hs
   exact top_unique (Real.volume_Ici (a := b) ▸ measure_mono hb)
 
-/-- **A `δ(x)` term violates the sum rule.** With `h = cutPlaneDiscMap 1`, the function `h + h³` is
-a spin-flip amplitude with `g₂ = (2/π) √(1 - x²)`, whose first moment is `1/2`. It behaves as
-`-2/ω` at infinity. -/
-theorem exists_isSpinFlipAmplitude_hasDeltaTerm (Q2 : ℝ) :
+/-- **A mass at `x = 0` violates the sum rule.** With `h = cutPlaneDiscMap 1`, the function `h + h³`
+is a spin-flip amplitude with `g₂ = (2/π) √(1 - x²)`, whose first moment is `1/2`. It behaves as
+`-2/ω` for `ω = it`, `t → +∞`, and `ω S₂` satisfies the unsubtracted dispersion relation of
+`g₂(x) dx - δ(x) / 2`. -/
+theorem exists_isSpinFlipAmplitude_hasInverseTail (Q2 : ℝ) :
     (∃ A, IsSpinFlipAmplitude (fun x _ ↦ 2 / Real.pi * √(1 - x ^ 2)) Q2
         (fun ω ↦ cutPlaneDiscMap 1 ω + cutPlaneDiscMap 1 ω ^ 3) A) ∧
       ∫ x in Icc (0 : ℝ) 1, 2 / Real.pi * √(1 - x ^ 2) = 1 / 2 ∧
-      HasDeltaTerm (fun ω ↦ cutPlaneDiscMap 1 ω + cutPlaneDiscMap 1 ω ^ 3) (-(1 / 2)) := by
+      HasInverseTail (fun ω ↦ cutPlaneDiscMap 1 ω + cutPlaneDiscMap 1 ω ^ 3) (-(1 / 2)) ∧
+      HasEndpointMass (fun x _ ↦ 2 / Real.pi * √(1 - x ^ 2)) Q2
+        (fun ω ↦ cutPlaneDiscMap 1 ω + cutPlaneDiscMap 1 ω ^ 3) (-(1 / 2)) := by
   have hS : IsSpinFlipAmplitude (fun x _ ↦ 2 / Real.pi * √(1 - x ^ 2)) Q2
       (fun ω ↦ cutPlaneDiscMap 1 ω + cutPlaneDiscMap 1 ω ^ 3)
       (fun ω ↦ discBoundary ω + discBoundary ω ^ 3) := by
@@ -414,12 +516,14 @@ theorem exists_isSpinFlipAmplitude_hasDeltaTerm (Q2 : ℝ) :
       intervalIntegral.integral_const_mul, TauCeti.integral_zero_one_sqrt_one_sub_sq]
     field_simp
     norm_num
-  refine ⟨⟨_, hS⟩, hmom, (hS.hasDeltaTerm_iff ?_).mpr (by rw [hmom]; norm_num)⟩
-  exact (by fun_prop : Continuous fun x : ℝ ↦ 2 / Real.pi * √(1 - x ^ 2)).integrableOn_Icc
+  have hint : IntegrableOn (fun x : ℝ ↦ 2 / Real.pi * √(1 - x ^ 2)) (Icc 0 1) :=
+    (by fun_prop : Continuous fun x : ℝ ↦ 2 / Real.pi * √(1 - x ^ 2)).integrableOn_Icc
+  have htail := (hS.hasInverseTail_iff (κ := -(1 / 2)) hint).mpr (by rw [hmom]; norm_num)
+  exact ⟨⟨_, hS⟩, hmom, htail, (hS.hasEndpointMass_iff hint).mpr htail⟩
 
 /-- **The hypotheses are satisfiable.** With `h = cutPlaneDiscMap 1`, the function `h (1 + h²)²` is
-a spin-flip amplitude with `g₂ = (2/π) √(1 - x²) (4x² - 1)`. It falls as `1/ω²` at infinity, and
-satisfies all the hypotheses of the Burkhardt-Cottingham sum rule, for any `g₁`. -/
+a spin-flip amplitude with `g₂ = (2/π) √(1 - x²) (4x² - 1)`. It falls as `1/ω²` for `ω = it`,
+`t → +∞`, and satisfies all the hypotheses of the Burkhardt-Cottingham sum rule, for any `g₁`. -/
 theorem exists_burkhardtCottinghamAssumptions (g₁ : ℝ → ℝ → ℝ) (Q2 : ℝ) :
     ∃ A, BurkhardtCottinghamAssumptions
       ⟨g₁, fun x _ ↦ 2 / Real.pi * (√(1 - x ^ 2) * (4 * x ^ 2 - 1))⟩ Q2
@@ -445,7 +549,7 @@ theorem exists_burkhardtCottinghamAssumptions (g₁ : ℝ → ℝ → ℝ) (Q2 :
           linear_combination (-2 * s - 10 * ω⁻¹ ^ 2 * s + s ^ 3 + s * (1 - ω⁻¹ ^ 2)) * hs2
       _ = _ := by field_simp; ring
   · -- `z S(z) = 4 h³ / z`, and `h` is bounded
-    rw [hasDeltaTerm_iff_tendsto, ofReal_zero, mul_zero]
+    rw [hasInverseTail_iff_tendsto, ofReal_zero, mul_zero]
     refine squeeze_zero_norm' ?_ ((tendsto_const_nhds (x := (4 : ℝ))).div_atTop tendsto_id)
     filter_upwards [eventually_gt_atTop 0] with t ht
     have hz : (t * I : ℂ) ≠ 0 := by simp [ht.ne']
