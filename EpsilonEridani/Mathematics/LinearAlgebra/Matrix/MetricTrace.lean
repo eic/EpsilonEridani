@@ -330,6 +330,7 @@ theorem tracePart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g) (T 
 
 /-- The traceless part of a tensor transforms as a tensor with two lower indices under a
 transformation preserving the metric. -/
+@[simp]
 theorem tracelessPart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g) (T : Matrix n n K) :
     tracelessPart g (Λᵀ * T * Λ) = Λᵀ * tracelessPart g T * Λ := by
   rw [tracelessPart_apply, tracelessPart_apply, tracePart_equivariant hΛ, Matrix.mul_sub,

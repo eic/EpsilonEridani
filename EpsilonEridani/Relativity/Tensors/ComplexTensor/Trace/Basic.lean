@@ -30,8 +30,10 @@ theorem tracePart_minkowskiMatrix_map {d : ℕ} :
       minkowskiMatrix.map ofRealHom :=
   tracePart_self
     (by
-      change (ofRealHom.mapMatrix (minkowskiMatrix (d := d))).det ≠ 0
-      rw [← RingHom.map_det, minkowskiMatrix.det_eq_neg_one_pow_d, map_pow, map_neg, map_one]
+      have hdet := ofRealHom.map_det (minkowskiMatrix (d := d))
+      rw [RingHom.mapMatrix_apply, minkowskiMatrix.det_eq_neg_one_pow_d,
+        map_pow, map_neg, map_one] at hdet
+      rw [← hdet]
       exact pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     (by
       simp only [Fintype.card_sum, Fintype.card_fin, Nat.one_add, Nat.cast_ne_zero]

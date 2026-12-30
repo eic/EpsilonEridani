@@ -11,8 +11,7 @@ public import TauCeti.LinearAlgebra.Complex.Complexification
 # Complexification of coordinate spaces
 
 The algebraic complexification of real-valued functions on any type is the space of
-complex-valued functions on that type. Transport along this equivalence extends real-linear
-maps between coordinate spaces to complex-linear maps.
+complex-valued functions on that type.
 -/
 
 public section
@@ -23,7 +22,7 @@ open Complex TauCeti
 
 namespace EpsilonEridani
 
-variable {α β : Type*}
+variable {α : Type*}
 
 /-- Pair the real and imaginary parts at each coordinate. -/
 def complexificationPiEquiv : Complexification (α → ℝ) ≃ₗ[ℂ] (α → ℂ) where
@@ -58,19 +57,5 @@ theorem complexificationPiEquiv_symm_re (f : α → ℂ) :
 theorem complexificationPiEquiv_symm_im (f : α → ℂ) :
     (complexificationPiEquiv.symm f).im = fun i => (f i).im := by
   rfl
-
-/-- Scalar extension in function coordinates, bundled as a real-linear map on Hom spaces. -/
-def complexifyPiMap : ((α → ℝ) →ₗ[ℝ] (β → ℝ)) →ₗ[ℝ] ((α → ℂ) →ₗ[ℂ] (β → ℂ)) :=
-  ((complexificationPiEquiv.arrowCongr complexificationPiEquiv).restrictScalars ℝ).toLinearMap ∘ₗ
-    ((Complexification.linearMapEquiv (α → ℝ) (β → ℝ)).restrictScalars ℝ).toLinearMap ∘ₗ
-    Complexification.ofRealLm _
-
-/-- Coordinate scalar extension is the transport of TauCeti's complexification of a linear map. -/
-theorem complexifyPiMap_def {Z : (α → ℝ) →ₗ[ℝ] (β → ℝ)} :
-    complexifyPiMap Z =
-      complexificationPiEquiv.arrowCongr complexificationPiEquiv Z.complexify := by
-  simp only [complexifyPiMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.restrictScalars_apply, Complexification.ofRealLm_apply,
-    Complexification.linearMapEquiv_ofReal]
 
 end EpsilonEridani

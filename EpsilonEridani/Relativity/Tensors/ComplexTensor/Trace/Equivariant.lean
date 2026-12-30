@@ -32,10 +32,10 @@ public section
 noncomputable section
 
 open Complex Matrix MatrixGroups
+open scoped minkowskiMatrix
 
 namespace EpsilonEridani
 
-local notation "η" => Matrix.map (minkowskiMatrix (d := 3)) ofRealHom
 local notation "Λ(" s ")" => LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s)
 
 section Equivariant
@@ -51,37 +51,24 @@ theorem map_eq_map_tracePart_of_lorentzInvariant
     (hf : ∀ s Y, f (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * Y *
       (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ) = ρ s (f Y))
     {X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ} (hX : ∀ s, ρ s (f X) = f X) :
-    f X = f (tracePart (minkowskiMatrix.map ofRealHom) X) := by
+    f X = f (tracePart ((η).map ofRealHom) X) := by
+  let ηℂ : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ := (η).map ofRealHom
   have hfixed (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-      ρ s (f (tracePart η Y)) = f (tracePart η Y) := by
+      ρ s (f (tracePart ηℂ Y)) = f (tracePart ηℂ Y) := by
     simp only [tracePart_apply, map_smul]
     rw [← hf, LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose]
-  let G := f.comp (tracelessPart η)
+  let G := f.comp (tracelessPart ηℂ)
   have hG (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
       G (Λ(s) * Y * Λ(s)ᵀ) = ρ s (G Y) := by
-    simp only [G, LinearMap.comp_apply, tracelessPart_equivariant_mul_mul_transpose
+    simp only [G, ηℂ, LinearMap.comp_apply, tracelessPart_equivariant_mul_mul_transpose
       (LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose _), hf]
-  have hGη : G η = 0 := by
-    simp only [G, LinearMap.comp_apply, tracelessPart_minkowskiMatrix_map, map_zero]
+  have hGη : G ηℂ = 0 := by
+    simp only [G, ηℂ, LinearMap.comp_apply, tracelessPart_minkowskiMatrix_map, map_zero]
   obtain ⟨c, hc⟩ := _root_.Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant
     (F := G) hG (X := X) (fun s => by
       simp only [G, LinearMap.comp_apply, tracelessPart_apply, map_sub, hX, hfixed])
   rw [hGη, smul_zero] at hc
   simpa only [G, LinearMap.comp_apply, tracelessPart_apply, map_sub, sub_eq_zero] using hc
-
-/-- A complex matrix fixed by the four-dimensional Lorentz action on two contravariant indices
-is a scalar multiple of the complexified Minkowski matrix. -/
-theorem exists_eq_smul_minkowskiMatrix_map_of_lorentzInvariant
-    {M : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ}
-    (hM : ∀ s : SL(2, ℂ), Λ(s) * M * Λ(s)ᵀ = M) :
-    ∃ c : ℂ, M = c • minkowskiMatrix.map ofRealHom := by
-  obtain ⟨c, hc⟩ := Representation.exists_eq_smul_of_invariants_eq_span
-    Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal
-    (x := Lorentz.contrContrToMatrix.symm M) fun s => by
-      simp only [Representation.tprod_apply, Lorentz.contrContrToMatrix_ρ_symm, hM]
-  refine ⟨c, ?_⟩
-  simpa only [map_smul, Lorentz.ComplexVector.metricVal, LinearEquiv.apply_symm_apply] using
-    congrArg Lorentz.contrContrToMatrix hc
 
 /-- An equivariant linear endomorphism of four-dimensional complex rank-two tensors commutes
 with the trace projection. The action on the two contravariant indices is induced by
@@ -94,25 +81,35 @@ theorem tracePart_linearMap_comm_apply_of_lorentzEquivariant
       LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * R X *
         (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ)
     (X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-    tracePart (minkowskiMatrix.map ofRealHom) (R X) =
-      R (tracePart (minkowskiMatrix.map ofRealHom) X) := by
-  have hRη (s : SL(2, ℂ)) : Λ(s) * R η * Λ(s)ᵀ = R η := by
+    tracePart ((η).map ofRealHom) (R X) =
+      R (tracePart ((η).map ofRealHom) X) := by
+  let ηℂ : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ := (η).map ofRealHom
+  have hRη (s : SL(2, ℂ)) : Λ(s) * R ηℂ * Λ(s)ᵀ = R ηℂ := by
     rw [← hR, LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose]
-  obtain ⟨c, hmetric⟩ := exists_eq_smul_minkowskiMatrix_map_of_lorentzInvariant hRη
+  have hfixed : tracePart ηℂ (R ηℂ) = R ηℂ := by
+    apply Lorentz.contrContrToMatrix.symm.injective
+    symm
+    exact map_eq_map_tracePart_of_lorentzInvariant
+      (ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep)
+      (f := Lorentz.contrContrToMatrix.symm.toLinearMap) (X := R ηℂ)
+      (fun s Y => by
+        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+          Lorentz.contrContrToMatrix_ρ_symm])
+      (fun s => by
+        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+          Lorentz.contrContrToMatrix_ρ_symm, hRη])
   -- The trace of the output is invariant, so it only sees the trace of the input.
-  let f := (tracePart η).comp R
+  let f := (tracePart ηℂ).comp R
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
       f (Λ(s) * Y * Λ(s)ᵀ) = f Y := by
-    simp only [f, LinearMap.comp_apply, hR, tracePart_mul_mul_transpose
+    simp only [f, ηℂ, LinearMap.comp_apply, hR, tracePart_mul_mul_transpose
       (LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose _)]
   have hproj := map_eq_map_tracePart_of_lorentzInvariant
     (ρ := Representation.trivial ℂ SL(2, ℂ) _) (f := f) (fun s Y => by simpa using hf s Y)
     (X := X) (fun _ => by simp)
   simp only [f, LinearMap.comp_apply] at hproj
-  rw [hproj]
-  have hfixed : tracePart η (R η) = R η := by
-    rw [hmetric, map_smul, tracePart_minkowskiMatrix_map]
-  rw [tracePart_apply η X, map_smul, map_smul, hfixed]
+  change tracePart ηℂ (R X) = R (tracePart ηℂ X)
+  rw [hproj, tracePart_apply ηℂ X, map_smul, map_smul, hfixed]
 
 end Equivariant
 
@@ -122,80 +119,73 @@ variable {ι κ : Type*}
   {Z : (ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) →ₗ[ℂ]
     (κ → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ)}
 
-/-- A Lorentz-equivariant linear mixing of families of four-dimensional complex tensor matrices
-commutes with pointwise trace projection for arbitrary input and output label types. -/
+/-- A linear mixing of families of four-dimensional complex tensor matrices
+commutes with pointwise trace projection at any output label where it is equivariant. -/
 theorem tracePart_family_linearMap_comm_apply_of_lorentzEquivariant
-    (hZ : ∀ (s : SL(2, ℂ)) X j,
+    (j : κ)
+    (hZ : ∀ (s : SL(2, ℂ)) X,
       Z (fun i => LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * X i *
         (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ) j =
       LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * Z X j *
         (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ)
-    (X : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) (j : κ) :
-    tracePart (minkowskiMatrix.map ofRealHom) (Z X j) =
-      Z (fun i => tracePart (minkowskiMatrix.map ofRealHom) (X i)) j := by
+    (X : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+    tracePart ((η).map ofRealHom) (Z X j) =
+      Z (fun i => tracePart ((η).map ofRealHom) (X i)) j := by
   classical
+  let ηℂ : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ := (η).map ofRealHom
   let evalMix := (LinearMap.proj j).comp Z
   have hblock (c : ι → ℂ) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-      tracePart η (Z (fun i => c i • Y) j) = Z (fun i => c i • tracePart η Y) j := by
+      tracePart ηℂ (Z (fun i => c i • Y) j) = Z (fun i => c i • tracePart ηℂ Y) j := by
     let family : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ →ₗ[ℂ]
         (ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :=
       LinearMap.pi fun i => c i • LinearMap.id
     let block := evalMix.comp family
     have hfamily (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
         family W = fun i => c i • W := by
-      funext i
-      simp only [family, LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.id_apply]
+      simp [family, LinearMap.pi]
     have hblockEquiv (s : SL(2, ℂ)) (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
         block (Λ(s) * W * Λ(s)ᵀ) = Λ(s) * block W * Λ(s)ᵀ := by
       simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily,
         Matrix.mul_smul, Matrix.smul_mul] using
-        hZ s (fun i => c i • W) j
+        hZ s (fun i => c i • W)
     simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily] using
       tracePart_linearMap_comm_apply_of_lorentzEquivariant hblockEquiv Y
-  have hproject (W : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-      (tracePart η).compLeft ι W = fun i => tracePart η (W i) := by
-    funext i
-    simp only [LinearMap.compLeft_apply, Function.comp_apply]
-  have htrace : (tracePart η).comp evalMix = evalMix.comp ((tracePart η).compLeft ι) := by
+  have htrace : (tracePart ηℂ).comp evalMix = evalMix.comp ((tracePart ηℂ).compLeft ι) := by
     apply ext_linearMap_matrixFamily
     intro a b c
-    simpa only [LinearMap.comp_apply, LinearMap.proj_apply, evalMix, hproject, map_smul] using
-      hblock c (Matrix.single a b 1)
-  simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hproject] using
-    LinearMap.congr_fun htrace X
+    change tracePart ηℂ (Z (fun i => c i • Matrix.single a b 1) j) =
+      Z (tracePart ηℂ ∘ fun i => c i • Matrix.single a b 1) j
+    simpa only [Function.comp_def, map_smul] using hblock c (Matrix.single a b 1)
+  change tracePart ηℂ (Z X j) = Z (tracePart ηℂ ∘ X) j
+  exact LinearMap.congr_fun htrace X
 
-/-- A Lorentz-equivariant linear mixing of families of four-dimensional complex tensor matrices
-commutes with pointwise traceless projection. -/
+/-- A linear mixing of families of four-dimensional complex tensor matrices
+commutes with pointwise traceless projection at any output label where it is equivariant. -/
 theorem tracelessPart_family_linearMap_comm_apply_of_lorentzEquivariant
-    (hZ : ∀ (s : SL(2, ℂ)) X j,
+    (j : κ)
+    (hZ : ∀ (s : SL(2, ℂ)) X,
       Z (fun i => LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * X i *
         (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ) j =
       LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * Z X j *
         (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ)
-    (X : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) (j : κ) :
-    tracelessPart (minkowskiMatrix.map ofRealHom) (Z X j) =
-      Z (fun i => tracelessPart (minkowskiMatrix.map ofRealHom) (X i)) j := by
-  simp only [tracelessPart_apply, tracePart_family_linearMap_comm_apply_of_lorentzEquivariant hZ]
-  simpa only [Pi.sub_def] using congrFun (Z.map_sub X (fun i => tracePart η (X i))).symm j
+    (X : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+    tracelessPart ((η).map ofRealHom) (Z X j) =
+      Z (fun i => tracelessPart ((η).map ofRealHom) (X i)) j := by
+  simp only [tracelessPart_apply, tracePart_family_linearMap_comm_apply_of_lorentzEquivariant j hZ]
+  simpa only [Pi.sub_def] using
+    congrFun (Z.map_sub X (fun i => tracePart ((η).map ofRealHom) (X i))).symm j
 
 end Mixing
 
 /-- An equivariant linear endomorphism of four-dimensional complex rank-two tensors commutes
-with the traceless projection, by the family result with a single label. -/
+with the traceless projection. -/
 theorem tracelessPart_linearMap_comm_apply_of_lorentzEquivariant
     {R : Module.End ℂ (Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ)}
     (hR : ∀ (s : SL(2, ℂ)) X, R (Λ(s) * X * Λ(s)ᵀ) = Λ(s) * R X * Λ(s)ᵀ)
     (X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-    tracelessPart (minkowskiMatrix.map ofRealHom) (R X) =
-      R (tracelessPart (minkowskiMatrix.map ofRealHom) X) := by
-  let Z : (PUnit.{1} → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) →ₗ[ℂ]
-      (PUnit.{1} → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :=
-    (LinearMap.pi fun _ : PUnit.{1} => R).comp (LinearMap.proj PUnit.unit)
-  simpa only [Z, LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.proj_apply] using
-    tracelessPart_family_linearMap_comm_apply_of_lorentzEquivariant (Z := Z)
-      (fun s Y _ => by
-        simpa only [Z, LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.proj_apply] using
-          hR s (Y PUnit.unit))
-      (fun _ => X) PUnit.unit
+    tracelessPart ((η).map ofRealHom) (R X) =
+      R (tracelessPart ((η).map ofRealHom) X) := by
+  rw [tracelessPart_apply, tracelessPart_apply, map_sub,
+    tracePart_linearMap_comm_apply_of_lorentzEquivariant hR]
 
 end EpsilonEridani
