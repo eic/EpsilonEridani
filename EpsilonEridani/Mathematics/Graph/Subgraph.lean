@@ -57,10 +57,8 @@ theorem ncard_vertexSet_add_ncard_edgeSet_lt_of_lt [Finite V(G)] [Finite E(G)] {
     (h : H < G) : V(H).ncard + E(H).ncard < V(G).ncard + E(G).ncard := by
   have hV := ncard_le_ncard h.le.vertexSet_mono
   have hE := ncard_le_ncard h.le.edgeSet_mono
-  by_contra hlt
-  exact h.ne ((Compatible.of_le_le h.le le_rfl).ext
-    (eq_of_subset_of_ncard_le h.le.vertexSet_mono (by omega))
-    (eq_of_subset_of_ncard_le h.le.edgeSet_mono (by omega)))
+  rcases vertexSet_ssubset_or_edgeSet_ssubset_of_lt h with h | h <;>
+    have := ncard_lt_ncard h <;> omega
 
 /-- Compatible graphs that share an edge are not disjoint. -/
 theorem Compatible.not_disjoint_of_mem_edgeSet {H : Graph α β} {e : β} (h : G.Compatible H)

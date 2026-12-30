@@ -31,17 +31,23 @@ Zimmermann's forest formula solves this recursion. For a forest `F` of `Γ`, the
 `Π_{γ ∈ F} (-T_γ) U(Γ)` (`forestTerm`) applies the subtractions from the innermost element of the
 forest outwards: the cograph of `Γ` by the maximal elements of `F` below `Γ` is multiplied by
 `-T` of the terms of these maximal elements, each computed from the elements of `F` strictly
-inside it, and `-T` is applied once more if `Γ ∈ F`. The forest formula states that `R‾(Γ)` is the
-sum of these terms over the normal forests of `Γ`, `C(Γ)` the sum over its full forests and `R(Γ)`
-the sum over all of its forests. Its proof is the bijection `normalForestEquivSigma` between normal
-forests and sets of disjoint parts carrying a normal forest each.
+inside it, and `-T` is applied once more if `Γ ∈ F`. The forest formula states that, for every
+finite graph `Γ`, `R‾(Γ)` is the sum of these terms over the normal forests of `Γ`. If moreover `Γ`
+is a renormalisation part of itself (`IsRenormalizationPart ω Γ Γ`), then `C(Γ)` is the sum over its
+full forests and `R(Γ)` the sum over all of its forests. The proof is the bijection
+`normalForestEquivSigma` between normal forests and sets of disjoint parts carrying a normal forest
+each.
+
+The condition on `Γ` is needed for `C` and `R` because their definitions apply the overall
+subtraction `-T` to every graph. A graph `Γ` which is not a renormalisation part of itself has no
+full forest, so the sum over all of its forests is `R‾(Γ)`, whereas `R(Γ) = (1 - T) R‾(Γ)`.
 
 This is the R-operation on values, in which subtracting a part `γ` of `Γ` produces the product
 `C(γ) · U(Γ/γ)`, as for dimensionally regularised values with the pole-part projection as `T`.
 The forest formula is a combinatorial identity: no property of `T` beyond additivity is used, and
-no property of `U`, so it holds for every subtraction operator and every choice of unrenormalised
-values. The momentum-space form, in which the Taylor operator of `γ` acts on the integrand of `Γ`,
-is not of this product form and is not treated here.
+no property of `U`, so under the conditions on `Γ` above it holds for every subtraction operator and
+every choice of unrenormalised values. The momentum-space form, in which the Taylor operator of `γ`
+acts on the integrand of `Γ`, is not of this product form and is not treated here.
 
 ## Main definitions
 
@@ -51,8 +57,11 @@ is not of this product form and is not treated here.
 ## Main statements
 
 * `preparedValue_eq`: the recursion defining `R‾`, valid for finite graphs.
-* `preparedValue_eq_finsum_forestTerm`, `counterterm_eq_finsum_forestTerm`,
-  `renormalizedValue_eq_finsum_forestTerm`: the forest formula.
+* `preparedValue_eq_finsum_forestTerm`: the forest formula for `R‾(Γ)`, for every finite `Γ`.
+* `counterterm_eq_finsum_neg_forestTerm`: for every finite `Γ`, `C(Γ)` is the sum over the normal
+  forests of `-T` of their terms.
+* `counterterm_eq_finsum_forestTerm`, `renormalizedValue_eq_finsum_forestTerm`: the forest formula
+  for `C(Γ)` and `R(Γ)`, for a finite `Γ` which is a renormalisation part of itself.
 * `preparedValue_of_forall_not_lt`, `renormalizedValue_of_forall_not_lt`: for a graph without
   proper renormalisation parts, `R‾(Γ) = U(Γ)` and `R(Γ) = (1 - T) U(Γ)`.
 
@@ -95,12 +104,17 @@ decreasing_by
   have := _h.2.2.to_subtype
   exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt _h.1
 
-/-- The counterterm `C(Γ) = -T(R‾(Γ))` of the R-operation. -/
+/-- The counterterm `C(Γ) = -T(R‾(Γ))` of the R-operation. The definition does not test whether `Γ`
+is a renormalisation part of itself: `-T` is applied to every graph, so this is the usual
+counterterm when `Γ` is a renormalisation part, or when `T` annihilates `R‾(Γ)`. -/
 noncomputable def counterterm (ω : Graph α β → ℝ) (U : Graph α β → Set β → A) (T : A →+ A)
     (Γ : Graph α β) : A :=
   -T (preparedValue ω U T Γ)
 
-/-- The renormalised value `R(Γ) = R‾(Γ) + C(Γ)` of the R-operation. -/
+/-- The renormalised value `R(Γ) = R‾(Γ) + C(Γ)` of the R-operation. As for `counterterm`, the
+overall subtraction is made for every graph, so `R(Γ) = (1 - T) R‾(Γ)` even if `Γ` is not a
+renormalisation part of itself. This is the usual renormalised value when `Γ` is a renormalisation
+part, or when `T` annihilates `R‾(Γ)`; the usual value of any other graph is `R‾(Γ)`. -/
 noncomputable def renormalizedValue (ω : Graph α β → ℝ) (U : Graph α β → Set β → A)
     (T : A →+ A) (Γ : Graph α β) : A :=
   preparedValue ω U T Γ + counterterm ω U T Γ
@@ -133,7 +147,7 @@ open scoped Classical in
 the set of maximal elements of `F` strictly inside `Γ`. The term is
 `U(Γ/M) · Π_{γ ∈ M} (-T)(Π_{δ ∈ F, δ < γ} (-T_δ) U(γ))`, to which `-T` is applied once more
 when `Γ ∈ F`. The recursion is over proper subgraphs of finite graphs; see
-`forestTerm_of_isNormalForest` and `forestTerm_of_isFullForest`. -/
+`forestTerm_of_forall_lt` and `forestTerm_of_mem`. -/
 noncomputable def forestTerm (U : Graph α β → Set β → A) (T : A →+ A) (Γ : Graph α β)
     (F : Set (Graph α β)) : A :=
   (if Γ ∈ F then -T else AddMonoidHom.id A)
@@ -147,48 +161,45 @@ decreasing_by
   have := _h.2.2.to_subtype
   exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt _h.1
 
-/-- The term of a normal forest `F` of a finite graph `Γ`: the cograph of `Γ` by the maximal
-elements of `F`, times `-T` of the terms of these maximal elements, each with the forest of the
-elements of `F` strictly inside it. -/
-theorem forestTerm_of_isNormalForest [Finite V(Γ)] [Finite E(Γ)] (hF : IsNormalForest ω Γ F) :
+/-- The term of a set `F` of proper subgraphs of a finite graph `Γ`, such as a normal forest: the
+cograph of `Γ` by the maximal elements of `F`, times `-T` of the terms of these maximal elements,
+each with the elements of `F` strictly inside it. -/
+theorem forestTerm_of_forall_lt [Finite V(Γ)] [Finite E(Γ)] (hF : ∀ γ ∈ F, γ < Γ) :
     forestTerm U T Γ F = U Γ (⋃ γ ∈ {γ | Maximal (· ∈ F) γ}, E(γ)) *
       ∏ᶠ γ : {γ | Maximal (· ∈ F) γ}, -T (forestTerm U T γ {δ ∈ F | δ < γ}) := by
-  have hF' : {δ ∈ F | δ < Γ} = F := sep_eq_self_iff_mem_true.mpr fun _ => hF.lt
+  have hF' : {δ ∈ F | δ < Γ} = F := sep_eq_self_iff_mem_true.mpr hF
+  have hΓ : Γ ∉ F := fun h => (hF Γ h).false
   rw [forestTerm, hF']
-  simp only [hF.notMem, ↓reduceIte, AddMonoidHom.id_apply]
+  simp only [hΓ, ↓reduceIte, AddMonoidHom.id_apply]
   refine congrArg _ (finprod_congr fun γ => ?_)
-  simp [hF.lt γ.property.prop, toFinite]
+  simp [hF γ γ.property.prop, toFinite]
 
-/-- Adding `Γ` to a normal forest of `Γ` applies `-T` to its term. -/
-theorem forestTerm_insert_self [Finite V(Γ)] [Finite E(Γ)] (hF : IsNormalForest ω Γ F) :
+/-- Adding `Γ` to a set of subgraphs not containing it, such as a normal forest of `Γ`, applies
+`-T` to its term. -/
+theorem forestTerm_insert_self (hΓ : Γ ∉ F) :
     forestTerm U T Γ (insert Γ F) = -T (forestTerm U T Γ F) := by
-  have hF' : {δ ∈ insert Γ F | δ < Γ} = F := by
-    ext δ
-    simp only [mem_insert_iff]
-    exact ⟨fun h => h.1.resolve_left h.2.ne, fun h => ⟨.inr h, hF.lt h⟩⟩
-  have hsub (γ : Graph α β) (hγ : γ < Γ) : {δ ∈ insert Γ F | δ < γ} = {δ ∈ F | δ < γ} := by
+  -- the two sets have the same elements strictly inside any `γ ≤ Γ`
+  have hsub (γ : Graph α β) (hγ : γ ≤ Γ) : {δ ∈ insert Γ F | δ < γ} = {δ ∈ F | δ < γ} := by
     ext δ
     simp only [mem_sep_iff, mem_insert_iff]
-    exact ⟨fun h => ⟨h.1.resolve_left fun he => (he ▸ h.2).not_gt hγ, h.2⟩,
+    exact ⟨fun h => ⟨h.1.resolve_left fun he => (he ▸ h.2).not_ge hγ, h.2⟩,
       fun h => ⟨.inr h.1, h.2⟩⟩
-  rw [forestTerm, hF', forestTerm_of_isNormalForest hF]
-  simp only [mem_insert, ↓reduceIte, AddMonoidHom.neg_apply]
+  rw [forestTerm, forestTerm, hsub Γ le_rfl]
+  simp only [mem_insert, hΓ, ↓reduceIte, AddMonoidHom.neg_apply, AddMonoidHom.id_apply]
   refine congrArg (fun x => -T (_ * x)) (finprod_congr fun γ => ?_)
-  simp only [hsub _ (hF.lt γ.property.prop)]
-  simp [hF.lt γ.property.prop, toFinite]
+  simp only [hsub _ γ.property.prop.2.le]
 
-/-- The term of a full forest `F` of a finite graph `Γ` is `-T` of the term of the normal forest
-`F \ {Γ}`. -/
-theorem forestTerm_of_isFullForest [Finite V(Γ)] [Finite E(Γ)] (hF : IsFullForest ω Γ F) :
+/-- The term of a set `F` of subgraphs containing `Γ`, such as a full forest of `Γ`, is `-T` of the
+term of `F \ {Γ}`. -/
+theorem forestTerm_of_mem (hΓ : Γ ∈ F) :
     forestTerm U T Γ F = -T (forestTerm U T Γ (F \ {Γ})) := by
-  have hF' : IsNormalForest ω Γ (F \ {Γ}) :=
-    (hF.isZimmermannForest.mono sdiff_subset).isNormalForest fun h => h.2 rfl
-  rw [← forestTerm_insert_self hF', insert_sdiff_singleton, insert_eq_of_mem hF.mem]
+  rw [← forestTerm_insert_self (notMem_sdiff_of_mem (mem_singleton Γ)), insert_sdiff_singleton,
+    insert_eq_of_mem hΓ]
 
 /-- The term of the empty forest is the unrenormalised value. -/
 @[simp]
 theorem forestTerm_empty [Finite V(Γ)] [Finite E(Γ)] : forestTerm U T Γ ∅ = U Γ ∅ := by
-  rw [forestTerm_of_isNormalForest (ω := fun _ => 0) isNormalForest_empty]
+  rw [forestTerm_of_forall_lt (forall_mem_empty.mpr trivial)]
   simp [finprod_of_isEmpty]
 
 /-! ### The forest formula -/
@@ -203,9 +214,8 @@ theorem preparedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Fi
       counterterm ω U T γ = ∑ᶠ F : {F // IsNormalForest ω γ F}, -T (forestTerm U T γ F) := by
     have : Finite V(γ) := Finite.Set.subset V(Γ) hγ.le.vertexSet_mono
     have : Finite E(γ) := Finite.Set.subset E(Γ) hγ.le.edgeSet_mono
-    have : Fintype {F // IsNormalForest ω γ F} := Fintype.ofFinite _
-    rw [counterterm_def, preparedValue_eq_finsum_forestTerm γ, finsum_eq_sum_of_fintype,
-      finsum_eq_sum_of_fintype, map_sum, Finset.sum_neg_distrib]
+    rw [counterterm_def, preparedValue_eq_finsum_forestTerm γ]
+    exact (-T).map_finsum (toFinite _)
   -- reindex the forest sum by the maximal elements and the forests inside them
   let g : (Σ M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id},
       (γ : M.val) → {F // IsNormalForest ω γ F}) → A := fun p =>
@@ -213,21 +223,16 @@ theorem preparedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Fi
   have hg (F : {F // IsNormalForest ω Γ F}) :
       forestTerm U T Γ F = g (normalForestEquivSigma F) := by
     simp only [g, coe_normalForestEquivSigma_apply_snd]
-    rw [coe_normalForestEquivSigma_apply_fst, forestTerm_of_isNormalForest F.property]
+    rw [coe_normalForestEquivSigma_apply_fst, forestTerm_of_forall_lt fun _ => F.property.lt]
   rw [finsum_congr hg, finsum_comp_equiv, preparedValue_eq]
   -- expand the products of sums of forests of the maximal elements
-  have : Finite {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id} :=
-    Finite.of_injective (β := {F // IsNormalForest ω Γ F}) (fun M => ⟨M.val, M.property.1⟩)
-      fun _ _ h => Subtype.ext (by simpa using congrArg Subtype.val h)
   have : Fintype {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id} := Fintype.ofFinite _
   have (M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id}) : Fintype M.val :=
     have := M.property.1.isZimmermannForest.finite.to_subtype
     Fintype.ofFinite _
   have (M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id}) (γ : M.val) :
       Fintype {F // IsNormalForest ω γ F} :=
-    have : Finite V(γ.val) := Finite.Set.subset V(Γ) (M.property.1.lt γ.property).le.vertexSet_mono
-    have : Finite E(γ.val) := Finite.Set.subset E(Γ) (M.property.1.lt γ.property).le.edgeSet_mono
-    Fintype.ofFinite _
+    (finite_setOf_isNormalForest_of_le (M.property.1.lt γ.property).le).fintype
   simp only [g, finsum_eq_sum_of_fintype, finprod_eq_prod_of_fintype, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun M _ => ?_
   rw [Finset.prod_congr rfl fun (γ : M.val) _ => (ih γ (M.property.1.lt γ.property)).trans
@@ -235,19 +240,23 @@ theorem preparedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Fi
 termination_by V(Γ).ncard + E(Γ).ncard
 decreasing_by exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt hγ
 
+/-- The counterterm as a sum over normal forests: for a finite graph `Γ`, not necessarily a
+renormalisation part of itself, `C(Γ)` is the sum of `-T` of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over
+the normal forests `F` of `Γ`. -/
+theorem counterterm_eq_finsum_neg_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
+    counterterm ω U T Γ = ∑ᶠ F : {F // IsNormalForest ω Γ F}, -T (forestTerm U T Γ F) := by
+  rw [counterterm_def, preparedValue_eq_finsum_forestTerm]
+  exact (-T).map_finsum (toFinite _)
+
 /-- **Zimmermann's forest formula** for the counterterm: for a finite graph `Γ` which is itself a
 renormalisation part, `C(Γ)` is the sum of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the full
 forests `F` of `Γ`. -/
 theorem counterterm_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)]
     (hΓ : IsRenormalizationPart ω Γ Γ) :
     counterterm ω U T Γ = ∑ᶠ F : {F // IsFullForest ω Γ F}, forestTerm U T Γ F := by
-  classical
-  have : Fintype {F // IsNormalForest ω Γ F} := Fintype.ofFinite _
-  rw [← finsum_comp_equiv (normalForestEquivFullForest hΓ)]
-  simp only [coe_normalForestEquivFullForest_apply]
-  rw [finsum_congr fun F => forestTerm_insert_self F.property, counterterm_def,
-    preparedValue_eq_finsum_forestTerm, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
-    map_sum, Finset.sum_neg_distrib]
+  rw [counterterm_eq_finsum_neg_forestTerm, ← finsum_comp_equiv (normalForestEquivFullForest hΓ)]
+  refine finsum_congr fun F => ?_
+  rw [coe_normalForestEquivFullForest_apply, forestTerm_insert_self F.property.notMem]
 
 /-- **Zimmermann's forest formula** for the renormalised value: for a finite graph `Γ` which is
 itself a renormalisation part, `R(Γ)` is the sum of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over all
@@ -255,29 +264,18 @@ forests `F` of `Γ`. -/
 theorem renormalizedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)]
     (hΓ : IsRenormalizationPart ω Γ Γ) :
     renormalizedValue ω U T Γ = ∑ᶠ F : {F // IsZimmermannForest ω Γ F}, forestTerm U T Γ F := by
-  classical
-  -- a forest is normal or full, according to whether it contains `Γ`
-  let e : {F // IsZimmermannForest ω Γ F} ≃
-      {F // IsNormalForest ω Γ F} ⊕ {F // IsFullForest ω Γ F} :=
-    { toFun F := if h : Γ ∈ F.val then .inr ⟨F, F.property.isFullForest h⟩
-        else .inl ⟨F, F.property.isNormalForest h⟩
-      invFun := Sum.elim (fun F => ⟨F, F.property.isZimmermannForest⟩)
-        fun F => ⟨F, F.property.isZimmermannForest⟩
-      left_inv F := by by_cases h : Γ ∈ F.val <;> simp [h]
-      right_inv := by
-        rintro (F | F)
-        · simp [F.property.notMem]
-        · simp [F.property.mem] }
-  have : Fintype {F // IsZimmermannForest ω Γ F} := Fintype.ofFinite _
-  have : Fintype {F // IsNormalForest ω Γ F} := Fintype.ofFinite _
-  have : Fintype {F // IsFullForest ω Γ F} := Fintype.ofFinite _
+  -- a forest is full or normal, according to whether it contains `Γ`
+  have hfull : {F | IsZimmermannForest ω Γ F} ∩ {F | Γ ∈ F} = {F | IsFullForest ω Γ F} :=
+    ext fun _ => isFullForest_iff.symm
+  have hnormal : {F | IsZimmermannForest ω Γ F} \ {F | Γ ∈ F} = {F | IsNormalForest ω Γ F} :=
+    ext fun _ => isNormalForest_iff.symm
+  have hsplit := finsum_mem_inter_add_sdiff (f := forestTerm U T Γ) {F | Γ ∈ F}
+    (finite_setOf_isZimmermannForest (ω := ω) (G := Γ))
+  rw [hfull, hnormal, add_comm] at hsplit
   rw [renormalizedValue_def, preparedValue_eq_finsum_forestTerm,
-    counterterm_eq_finsum_forestTerm Γ hΓ, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
-    finsum_eq_sum_of_fintype, Fintype.sum_equiv e _
-      (Sum.elim (fun F => forestTerm U T Γ F.val) fun F => forestTerm U T Γ F.val) fun F => ?_,
-    Fintype.sum_sum_type]
-  · simp only [Sum.elim_inl, Sum.elim_inr]
-  · by_cases h : Γ ∈ F.val <;> simp [e, h]
+    counterterm_eq_finsum_forestTerm Γ hΓ, finsum_subtype_eq_finsum_cond,
+    finsum_subtype_eq_finsum_cond, finsum_subtype_eq_finsum_cond]
+  exact hsplit
 
 /-! ### Primitive graphs -/
 
