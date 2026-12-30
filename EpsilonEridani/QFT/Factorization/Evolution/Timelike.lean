@@ -323,11 +323,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loTimelikeKernelMatrix
     IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs T
       fun _ z Q2 => w ⬝ᵥ fun s => f s z Q2 := by
   rw [loTimelikeKernelMatrix_eq_flavorBlindMatrix] at hf
-  exact hf.dotProduct_of_mem_nonSingletSector_of_pairing hw
-    (fun s hs x hx τ hτ => intervalIntegrable_pqq_regular_mul c <|
-      intervalIntegrable_of_plusOneMinus_integrand <| by
-        simpa only [Convolution.mellinTestFunction_one _ hx.2.le] using hplus s hs x hx τ hτ)
-    fun s hs x hx τ hτ => Or.inr (hplus s hs x hx τ hτ)
+  exact hf.dotProduct_of_mem_nonSingletSector_of_pqq hw hplus
 
 variable {c} in
 /-- **The moments of a non-singlet combination evolve with `γ_qq` alone.** Let `f` solve the

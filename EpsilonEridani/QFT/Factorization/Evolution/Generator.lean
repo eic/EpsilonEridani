@@ -74,6 +74,8 @@ in `CoefficientFunctional`.
   of a solution of a flavour-blind equation solves the scalar equation of the quark-quark entry.
   `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pairing` is the case of
   a quark-quark kernel in normal form, in which only the convergence of its integrals is required.
+  `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq` is the case of
+  `P_qq`, in which only the integral of the plus distribution has to converge.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
   `dglapGenerator_sub`: linearity in the matrix.
 * `mellinDis_dglapGenerator_loKernelMatrix`: at a complex index with `1 < Re N`,
@@ -882,6 +884,35 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
   hf.dotProduct_of_mem_nonSingletSector hw fun x hx τ hτ =>
     P.convolve_pairing_dotProduct w _ hx.2 (fun s hs hx1 => hreg s hs x ⟨hx.1, hx1⟩ τ hτ)
       fun s hs hx1 => hplus s hs x ⟨hx.1, hx1⟩ τ hτ
+
+/-- **Non-singlet combinations evolve with `P_qq` alone.** This is
+`IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pairing` for the
+leading-order quark-quark kernel and arbitrary other channels. The regular part of `P_qq` is
+bounded, so the only convergence required is that of the integral of `[1 / (1 - z)]₊`, at every
+`0 < x < 1` and every log scale in `T`, for every density with a non-zero weight. The spacelike and
+the timelike leading-order kernel matrices are both of this form.
+
+At `x = 1` that integral diverges unless the density vanishes there. Both the equation of `f` and
+that of the combination then take it to be zero, the value of a divergent integral in Mathlib, so
+at this endpoint the theorem relates two equations with the same convention and does not assert
+that the convolution converges. The moments do not depend on the value at the endpoint. -/
+theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq
+    {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
+    {qg gq gg : CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (flavorBlindMatrix (pqq c).pairing qg gq gg) αs T f)
+    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
+      (fun z => (1 - z)⁻¹ *
+        (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
+      volume 0 1) :
+    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs T
+      fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2 :=
+  hf.dotProduct_of_mem_nonSingletSector_of_pairing hw
+    (fun s hs x hx τ hτ => intervalIntegrable_pqq_regular_mul c <|
+      intervalIntegrable_of_plusOneMinus_integrand <| by
+        simpa only [Convolution.mellinTestFunction_one _ hx.2.le] using hplus s hs x hx τ hτ)
+    fun s hs x hx τ hτ => Or.inr (hplus s hs x hx τ hτ)
 
 /-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
 generator equation of `C` on a neighbourhood `T` of the log scale `τ`, and let `N` be a complex
