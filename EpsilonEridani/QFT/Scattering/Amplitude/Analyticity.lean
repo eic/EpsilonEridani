@@ -198,6 +198,35 @@ theorem sub_ofReal_mem_slitPlane (hs : s ∈ cutPlane sL sR) : (s - sL : ℂ) �
   · exact Or.inr (by simpa using hs)
   · exact Or.inl (by simpa using hs.1)
 
+/-- On the plane cut symmetrically from `±a`, `a² - s²` avoids the cut of the principal square
+root. -/
+theorem sq_sub_sq_mem_slitPlane {a : ℝ} (ha : 0 < a) (hs : s ∈ cutPlane (-a) a) :
+    (a ^ 2 - s ^ 2 : ℂ) ∈ slitPlane := by
+  have ha0 : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr ha.ne'
+  have hsub := TauCeti.div_ofReal_mem_slitPlane (ofReal_sub_mem_slitPlane hs) ha
+  have hadd := TauCeti.div_ofReal_mem_slitPlane (sub_ofReal_mem_slitPlane hs) ha
+  rw [sub_div, div_self ha0] at hsub
+  rw [ofReal_neg, sub_neg_eq_add, add_div, div_self ha0, add_comm] at hadd
+  have key := TauCeti.ofReal_mul_mem_slitPlane (pow_pos ha 2)
+    (one_sub_sq_mem_slitPlane_iff.mpr ⟨hsub, hadd⟩)
+  rwa [show ((a ^ 2 : ℝ) : ℂ) * (1 - (s / a) ^ 2) = a ^ 2 - s ^ 2 by
+    push_cast; field_simp] at key
+
+/-- On the plane cut symmetrically from `±a`, the denominator `1 - x² s²` of a dispersion integral
+does not vanish when `|x| a ≤ 1`: its zeros `s = ±1 / x` lie on the cuts. -/
+theorem one_sub_sq_mul_sq_ne_zero {a x : ℝ} (hx : |x| * a ≤ 1) (hs : s ∈ cutPlane (-a) a) :
+    (1 - x ^ 2 * s ^ 2 : ℂ) ≠ 0 := fun h ↦ by
+  have key : ∀ w ∈ cutPlane (-a) a, (x * w : ℂ) ≠ 1 := fun w hw h1 ↦ by
+    have hx0 : x ≠ 0 := by rintro rfl; simp at h1
+    rw [eq_inv_of_mul_eq_one_right h1, ← ofReal_inv, ofReal_mem_cutPlane] at hw
+    have := mul_lt_mul_of_pos_left (abs_lt.mpr hw) (abs_pos.mpr hx0)
+    rw [← abs_mul, mul_inv_cancel₀ hx0, abs_one] at this
+    exact this.not_ge hx
+  have hsq : (x * s : ℂ) ^ 2 = 1 := by linear_combination -h
+  rcases sq_eq_one_iff.mp hsq with h1 | h1
+  · exact key s hs h1
+  · exact key (-s) (neg_mem_cutPlane.mpr hs) (by linear_combination -h1)
+
 /-! ### Continuation from the right-hand cut -/
 
 /-- `F` is an analytic continuation of the amplitude `A` to the plane cut along `(-∞, sL]` and
