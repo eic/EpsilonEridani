@@ -18,6 +18,11 @@ the step that writes a light-cone component of a four-vector as its transverse m
 exponential of its rapidity.
 
 The function `t / √(1 + t²)` tends to `1` at `+∞` (`Real.tendsto_div_sqrt_one_add_sq_atTop`).
+
+For diffuse-edge estimates along an offset line, `EpsilonEridani.sq_sub_sqrt_sq_sub_sq_le`
+controls the squared distance to the nonnegative chord endpoint by a weighted radial distance
+to the circle, uniformly up to tangency. For offsets outside the circle, the bound is centered
+at the point of closest approach.
 -/
 
 public section
@@ -29,7 +34,7 @@ namespace EpsilonEridani
 /-- For `R ≥ 0` and `z ≥ 0`, the squared distance to `√(R² - b²)` is bounded by the radial
 distance times the displayed weight. The center is the nonnegative chord coordinate when
 `|b| ≤ R` and is zero otherwise. -/
-lemma chord_endpoint_distance_sq_le {R b z : ℝ} (hR : 0 ≤ R) (hz : 0 ≤ z) :
+lemma sq_sub_sqrt_sq_sub_sq_le {R b z : ℝ} (hR : 0 ≤ R) (hz : 0 ≤ z) :
     (z - √(R ^ 2 - b ^ 2)) ^ 2 ≤
       |√(z ^ 2 + b ^ 2) - R| * (2 * R + |√(z ^ 2 + b ^ 2) - R|) := by
   let r := √(z ^ 2 + b ^ 2)

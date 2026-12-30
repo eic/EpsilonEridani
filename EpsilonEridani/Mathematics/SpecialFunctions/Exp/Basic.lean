@@ -14,14 +14,18 @@ import Mathlib.Tactic.Positivity
 /-!
 # Elementary exponential bounds
 
-An elementary bound on the real exponential, in the form in which exponentially decaying
-estimates such as those for the modified Bessel function `K₁`
-(`EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic`) are made uniform:
+Elementary bounds on the real exponential give uniform decay estimates for the modified Bessel
+function `K₁` (`EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic`). They also control the
+radial and offset-line errors when approximating a step by a sigmoid.
 
-* `one_add_mul_exp_neg_le_one`: `(1 + y) exp (-y) ≤ 1` for every real `y`;
+* `one_add_mul_exp_neg_le_one`: `(1 + y) exp (-y) ≤ 1` for every real `y`.
 * `add_inv_mul_exp_neg_le_inv`: its rescaling `(a + 1/b) exp (-a b) ≤ 1 / b` for `b > 0`, and
   its square `add_inv_sq_mul_exp_neg_le_one_div_sq` (for `a ≥ 0`):
   `(a + 1/b)² exp (-2 a b) ≤ 1 / b²`.
+* `sq_mul_exp_neg_abs_sub_div_le` absorbs the quadratic radial weight by halving the exponential
+  decay rate away from the step.
+* `exp_neg_abs_sqrt_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs` bounds radial exponential decay
+  along an offset line by the sum of a Gaussian and a two-sided exponential.
 -/
 
 public section
@@ -99,7 +103,7 @@ lemma exp_neg_abs_sqrt_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs
   -- Farther away it controls the chord distance itself.
   let d := |√(z ^ 2 + b ^ 2) - R|
   let t := z - √(R ^ 2 - b ^ 2)
-  have ht := chord_endpoint_distance_sq_le (b := b) hR.le hz
+  have ht := sq_sub_sqrt_sq_sub_sq_le (b := b) hR.le hz
   have hd : 0 ≤ d := abs_nonneg _
   rcases le_or_gt d (2 * R) with h | h
   · have hsq : t ^ 2 ≤ 4 * R * d := ht.trans (by nlinarith [mul_nonneg hd (sub_nonneg.mpr h)])

@@ -71,6 +71,11 @@ All declarations live in the namespace `EpsilonEridani.Particles.Nuclei`.
 * `existsUnique_integral_woodsSaxonDensity_norm_eq`: for `0 < a`, exactly one value of `ρ₀`
   normalises the Woods–Saxon profile to a given value, and `woodsSaxonCentralDensity_pos` shows
   it is positive when the value is.
+* `integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le`,
+  `abs_woodsSaxonUnitDensityIntegral_sub_le` and `abs_woodsSaxonCentralDensity_sub_le` give
+  explicit bounds for positive diffuseness on the spatial L¹ error of the unit Woods–Saxon
+  profile, the difference between its normalisation integral and the ball volume, and the
+  difference between the normalised central density and the uniform-ball density.
 * `Nucleus.DensityProfile.hardSphere_density_le_of_norm_le`, `gaussian_density_le_of_norm_le`
   and `woodsSaxon_density_le_of_norm_le`: the three profiles do not increase with the distance
   from the centre (from `antitone_hardSphereDensity`, `Gaussian.isotropicDensity_le_of_norm_le`
@@ -452,8 +457,10 @@ lemma abs_woodsSaxonUnitDensityIntegral_sub_le {R a : ℝ} (hR : 0 ≤ R) (ha : 
   exact abs_integral_le_integral_abs.trans
     (integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le hR ha)
 
-/-- At fixed mass and positive radius, the Woods–Saxon central density approaches the density of
-the uniform ball as the diffuseness decreases to zero. The bound holds for positive diffuseness. -/
+/-- For positive radius `R` and diffuseness `a`, the Woods–Saxon central density normalised to
+`m` differs from the uniform-ball density `m / V`, where `V = 4 / 3 * π * R ^ 3`, by at most
+`(2 * |m| / V) * (16 * π * a * (R + 4 * a) ^ 2) / V`. This bound is `O(a)` as `a → 0` at
+fixed `m` and `R`. -/
 lemma abs_woodsSaxonCentralDensity_sub_le (m : ℝ) {R a : ℝ}
     (hR : 0 < R) (ha : 0 < a) :
     |woodsSaxonCentralDensity m R a - m / (4 / 3 * π * R ^ 3)| ≤
