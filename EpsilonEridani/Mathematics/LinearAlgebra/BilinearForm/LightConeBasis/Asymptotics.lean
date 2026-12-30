@@ -23,9 +23,10 @@ namespace EpsilonEridani
 
 /-- For a reflexive bilinear form (`B.IsRefl`), the self-pairing is `Θ(g)` along `l` if the
 longitudinal and transverse terms divided by `g` converge along `l` to limits with nonzero sum. -/
-theorem isTheta_bilinForm_self_of_tendsto {V α : Type*} [AddCommGroup V] [Module ℝ V]
-    {B : LinearMap.BilinForm ℝ V} (L : LightConeBasis B) (hB : B.IsRefl)
-    {l : Filter α} {k : α → V} {g : α → ℝ} {a b : ℝ}
+theorem isTheta_bilinForm_self_of_tendsto {𝕜 V α : Type*} [NormedField 𝕜]
+    [AddCommGroup V] [Module 𝕜 V]
+    {B : LinearMap.BilinForm 𝕜 V} (L : LightConeBasis B) (hB : B.IsRefl)
+    {l : Filter α} {k : α → V} {g : α → 𝕜} {a b : 𝕜}
     (hlong : Tendsto (fun i ↦ (2 * L.plus (k i) * L.minus (k i)) / g i) l (𝓝 a))
     (htrans : Tendsto (fun i ↦ B (L.transverseProj (k i)) (L.transverseProj (k i)) / g i) l (𝓝 b))
     (hne : a + b ≠ 0) : (fun i ↦ B (k i) (k i)) =Θ[l] g := by
