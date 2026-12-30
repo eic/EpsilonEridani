@@ -18,10 +18,10 @@ In the nucleon convolution model a nucleon carries light-cone momentum fraction 
 The nucleon momentum density `φ_A` is probability normalised on `(0, A]`. Its first moment equals
 one only if nucleons carry all the nuclear momentum; its moments of order below zero or above one,
 such as the second, then exceed one
-(`NucleonMomentumDistribution.NucleonsCarryAllMomentum.one_lt_integral_rpow_of_neg_or_one_lt`,
-`NucleonMomentumDistribution.NucleonsCarryAllMomentum.one_lt_integral_sq`), and the second
-moment bounds those of order at most one from below
-(`NucleonMomentumDistribution.NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow`).
+(`NucleonsCarryAllMomentum.one_lt_integral_rpow_mul_density_of_neg_or_one_lt`,
+`NucleonsCarryAllMomentum.one_lt_integral_sq_mul_density`), and the second moment bounds those of
+order at most one from below
+(`NucleonsCarryAllMomentum.rpow_integral_sq_mul_density_le_integral_rpow_mul_density`).
 Convolving an isospin-appropriate free nucleon PDF with this density is a model of the nuclear PDF;
 the convolution representation is an explicit hypothesis on the nuclear PDF.
 
@@ -354,7 +354,7 @@ variable {φ} in
 momentum, the moment of order `a < 0` or `1 < a` of their light-cone momentum fraction is larger
 than one. The inequality is strict because a nucleon momentum distribution has a density, so `y` is
 not concentrated at `y = 1`. -/
-theorem NucleonsCarryAllMomentum.one_lt_integral_rpow_of_neg_or_one_lt
+theorem NucleonsCarryAllMomentum.one_lt_integral_rpow_mul_density_of_neg_or_one_lt
     (hφ : φ.NucleonsCarryAllMomentum) {a : ℝ} (ha : a < 0 ∨ 1 < a)
     (hint : IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber) :
     1 < ∫ y in (0 : ℝ)..nuc.massNumber, y ^ a * φ.density y := by
@@ -395,23 +395,24 @@ theorem NucleonsCarryAllMomentum.one_lt_integral_rpow_of_neg_or_one_lt
 variable {φ} in
 /-- If the nucleons carry all the nuclear momentum, the second moment of their light-cone momentum
 fraction is larger than one, the square of the mean: the fraction has positive variance. -/
-theorem NucleonsCarryAllMomentum.one_lt_integral_sq (hφ : φ.NucleonsCarryAllMomentum) :
+theorem NucleonsCarryAllMomentum.one_lt_integral_sq_mul_density (hφ : φ.NucleonsCarryAllMomentum) :
     1 < ∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y := by
-  simpa only [Real.rpow_two] using hφ.one_lt_integral_rpow_of_neg_or_one_lt (Or.inr one_lt_two)
-    (φ.intervalIntegrable_rpow_mul_density zero_le_two)
+  simpa only [Real.rpow_two] using
+    hφ.one_lt_integral_rpow_mul_density_of_neg_or_one_lt (Or.inr one_lt_two)
+      (φ.intervalIntegrable_rpow_mul_density zero_le_two)
 
 variable {φ} in
 /-- **The lower bound on the fractional moments.** If the nucleons carry all the nuclear momentum,
 the moment of order `a ≤ 1` of their light-cone momentum fraction is at least `⟨y²⟩ ^ (a - 1)`, with
 `⟨y²⟩` the second moment. This is Jensen's inequality for the convex function `y ↦ y ^ (a - 1)` and
 the probability density `y φ_A(y)`. -/
-theorem NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow
+theorem NucleonsCarryAllMomentum.rpow_integral_sq_mul_density_le_integral_rpow_mul_density
     (hφ : φ.NucleonsCarryAllMomentum) {a : ℝ} (ha : a ≤ 1)
     (hint : IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber) :
     (∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y) ^ (a - 1) ≤
       ∫ y in (0 : ℝ)..nuc.massNumber, y ^ a * φ.density y := by
   set m := ∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y with hm_def
-  have hm : 0 < m := one_pos.trans hφ.one_lt_integral_sq
+  have hm : 0 < m := one_pos.trans hφ.one_lt_integral_sq_mul_density
   have h1 := φ.intervalIntegrable_mul_density
   have h2 := φ.intervalIntegrable_pow_mul_density 2
   -- The tangent line of `y ^ (a - 1)` at `y = m`, multiplied by `y`.

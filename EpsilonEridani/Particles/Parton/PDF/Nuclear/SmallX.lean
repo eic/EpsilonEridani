@@ -21,7 +21,7 @@ momentum fraction `y` of the struck nucleon. This file computes the modification
 `R^A = f^A / f^N` as `x → 0⁺` and shows how little depletion the model allows there.
 
 Let the free density grow like a power, `x f^N(x) ≈ c x ^ (-a)` with `c ≠ 0`. Then
-(`NuclearPdf.ConvolutionRepresentation.tendsto_modificationRatio_nhdsGT_zero`)
+(`ConvolutionRepresentation.tendsto_modificationRatio_nhdsGT_zero`)
 
 `R^A(x) → ∫_0^A y ^ a φ_A(y) dy` as `x → 0⁺`,
 
@@ -31,16 +31,16 @@ one are both one, and convexity constrains the moment of order `a`:
 
 * For `a < 0`, a density less singular than `1 / x` such as a valence density, and for `1 < a`, the
   moment exceeds one
-  (`NucleonMomentumDistribution.NucleonsCarryAllMomentum.one_lt_integral_rpow_of_neg_or_one_lt`).
+  (`NucleonsCarryAllMomentum.one_lt_integral_rpow_mul_density_of_neg_or_one_lt`).
   The ratio is then above one near `x = 0`, and there is no shadowing on any interval `(0, x₁)`
-  (`NuclearPdf.ConvolutionRepresentation.not_shadowing_of_neg_or_one_lt`).
+  (`ConvolutionRepresentation.not_shadowing_of_neg_or_one_lt`).
 * For `0 ≤ a ≤ 1`, the range of sea-quark and gluon densities, the moment is at least
   `⟨y²⟩ ^ (a - 1)`, where `⟨y²⟩ = ∫_0^A y ^ 2 φ_A(y) dy > 1`
-  (`NucleonMomentumDistribution.NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow`). A
+  (`NucleonsCarryAllMomentum.rpow_integral_sq_mul_density_le_integral_rpow_mul_density`). A
   ratio that is at most `r` at arbitrarily small `x` therefore satisfies `⟨y²⟩ ^ (a - 1) ≤ r`
-  (`NuclearPdf.ConvolutionRepresentation.rpow_sub_one_le_of_frequently_modificationRatio_le`)
+  (`ConvolutionRepresentation.rpow_integral_sq_mul_density_le_of_frequently_modificationRatio_le`)
   and `1 - r ≤ (1 - a) (⟨y²⟩ - 1)`
-  (`NuclearPdf.ConvolutionRepresentation.one_sub_le_of_frequently_modificationRatio_le`).
+  (`ConvolutionRepresentation.one_sub_le_of_frequently_modificationRatio_le`).
 
 Since the mean of `y` is one, `⟨y²⟩ - 1` is the variance of the light-cone fraction: the small-`x`
 depletion is at most the spread of the nucleon momenta. In a Fermi gas with Fermi momentum `k_F`
@@ -54,11 +54,11 @@ out of reach of a convolution with unmodified nucleons that carry all the moment
 * `NucleonLightConeDistribution.tendsto_rpow_mul_convolve_perNucleon_nhdsGT_zero`: the small-`x`
   power of the free density survives the convolution, with its coefficient multiplied by
   `∫_0^A y ^ a φ_A(y) dy`.
-* `NuclearPdf.ConvolutionRepresentation.tendsto_modificationRatio_nhdsGT_zero`: the small-`x` limit
+* `ConvolutionRepresentation.tendsto_modificationRatio_nhdsGT_zero`: the small-`x` limit
   of the modification ratio.
-* `NuclearPdf.ConvolutionRepresentation.not_shadowing_of_neg_or_one_lt`,
-  `NuclearPdf.ConvolutionRepresentation.rpow_sub_one_le_of_frequently_modificationRatio_le`,
-  `NuclearPdf.ConvolutionRepresentation.one_sub_le_of_frequently_modificationRatio_le`: the
+* `ConvolutionRepresentation.not_shadowing_of_neg_or_one_lt`,
+  `ConvolutionRepresentation.rpow_integral_sq_mul_density_le_of_frequently_modificationRatio_le`,
+  `ConvolutionRepresentation.one_sub_le_of_frequently_modificationRatio_le`: the
   obstruction to small-`x` depletion.
 
 ## References
@@ -150,7 +150,7 @@ theorem not_shadowing_of_neg_or_one_lt (h : f.ConvolutionRepresentation φ fN)
     (hc : Tendsto (fun x => x ^ (a + 1) * fN i x Q2) (𝓝[>] 0) (𝓝 c)) (hc0 : c ≠ 0)
     {x₁ : ℝ} (hx₁ : 0 < x₁) : ¬Shadowing (f.modificationRatio fN i · Q2) x₁ := fun hs => by
   obtain ⟨x, hx1, hx⟩ := (((h.tendsto_modificationRatio_nhdsGT_zero hφa hm hC hc hc0).eventually
-    (lt_mem_nhds (hφ.one_lt_integral_rpow_of_neg_or_one_lt ha hφa))).and
+    (lt_mem_nhds (hφ.one_lt_integral_rpow_mul_density_of_neg_or_one_lt ha hφa))).and
     (Ioo_mem_nhdsGT hx₁)).exists
   exact ((shadowing_iff _ _).1 hs x hx).not_gt hx1
 
@@ -159,7 +159,7 @@ nucleons that carry all the nuclear momentum, let `x ^ (a + 1) f^N(x)` be bounde
 tend to `c ≠ 0` as `x → 0⁺`, with `0 ≤ a ≤ 1`. If the modification ratio is at most `r` at
 arbitrarily small `x`, then `r` is at least `⟨y²⟩ ^ (a - 1)`, with `⟨y²⟩` the second moment of the
 nucleon momentum distribution. -/
-theorem rpow_sub_one_le_of_frequently_modificationRatio_le
+theorem rpow_integral_sq_mul_density_le_of_frequently_modificationRatio_le
     (h : f.ConvolutionRepresentation φ fN) (hφ : φ.NucleonsCarryAllMomentum)
     (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
     (hm : AEStronglyMeasurable (fN i · Q2) (volume.restrict (Ioo 0 1)))
@@ -168,13 +168,14 @@ theorem rpow_sub_one_le_of_frequently_modificationRatio_le
     {r : ℝ} (hr : ∃ᶠ x in 𝓝[>] 0, f.modificationRatio fN i x Q2 ≤ r) :
     (∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y) ^ (a - 1) ≤ r :=
   have hφa := φ.intervalIntegrable_rpow_mul_density ha0
-  (hφ.rpow_integral_sq_le_integral_rpow ha1 hφa).trans
+  (hφ.rpow_integral_sq_mul_density_le_integral_rpow_mul_density ha1 hφa).trans
     (le_of_tendsto_of_frequently (h.tendsto_modificationRatio_nhdsGT_zero hφa hm hC hc hc0) hr)
 
 /-- **The depth of the small-`x` depletion is bounded by the spread of the nucleon momenta.** Under
-the hypotheses of `rpow_sub_one_le_of_frequently_modificationRatio_le`, a modification ratio
-that is at most `r` at arbitrarily small `x` satisfies `1 - r ≤ (1 - a) (⟨y²⟩ - 1)`, where
-`⟨y²⟩ - 1` is the variance of the light-cone momentum fraction of the nucleons. -/
+the hypotheses of `rpow_integral_sq_mul_density_le_of_frequently_modificationRatio_le`, a
+modification ratio that is at most `r` at arbitrarily small `x` satisfies
+`1 - r ≤ (1 - a) (⟨y²⟩ - 1)`, where `⟨y²⟩ - 1` is the variance of the light-cone momentum fraction
+of the nucleons. -/
 theorem one_sub_le_of_frequently_modificationRatio_le
     (h : f.ConvolutionRepresentation φ fN) (hφ : φ.NucleonsCarryAllMomentum)
     (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
@@ -183,10 +184,11 @@ theorem one_sub_le_of_frequently_modificationRatio_le
     (hc : Tendsto (fun x => x ^ (a + 1) * fN i x Q2) (𝓝[>] 0) (𝓝 c)) (hc0 : c ≠ 0)
     {r : ℝ} (hr : ∃ᶠ x in 𝓝[>] 0, f.modificationRatio fN i x Q2 ≤ r) :
     1 - r ≤ (1 - a) * ((∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y) - 1) := by
-  have hle := h.rpow_sub_one_le_of_frequently_modificationRatio_le hφ ha0 ha1 hm hC hc hc0 hr
+  have hle := h.rpow_integral_sq_mul_density_le_of_frequently_modificationRatio_le hφ ha0 ha1 hm hC
+    hc hc0 hr
   have hB := one_add_mul_self_le_rpow_one_add_of_nonpos
     (s := (∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y) - 1)
-    (by linarith [hφ.one_lt_integral_sq]) (sub_nonpos.2 ha1)
+    (by linarith [hφ.one_lt_integral_sq_mul_density]) (sub_nonpos.2 ha1)
   rw [add_sub_cancel] at hB
   linarith
 
