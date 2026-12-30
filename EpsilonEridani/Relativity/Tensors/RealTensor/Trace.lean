@@ -47,8 +47,8 @@ theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     RingHom.ext fun x => (congrFun coe_algebraMap x).trans (ofRealHom_eq_coe x).symm
   have hCover (s : SL(2, ℂ)) : LorentzGroup.toComplex (Lorentz.SL2C.toLorentzGroup s) =
       (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := by
-    simp only [LorentzGroup.toComplex, MonoidHom.coe_mk, OneHom.coe_mk,
-      Lorentz.SL2C.toLorentzGroup_apply_coe, Lorentz.SL2C.toRestrictedLorentzGroup_apply_coe_coe]
+    change (Lorentz.SL2C.toLorentzGroup s).val.map ofRealHom = _
+    rw [Lorentz.SL2C.toLorentzGroup_apply_coe, Lorentz.SL2C.toRestrictedLorentzGroup_apply_coe_coe]
   have hComplex (s : SL(2, ℂ)) :=
     linearMapLeftRightHom_apply_mul_mul_of_intertwines (S := ℂ) (Z := Z) j
       (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s))
@@ -77,10 +77,8 @@ theorem tracelessPart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     (hZ : ∀ (s : LorentzGroup.restricted 3) X,
       Z (fun i => s.val.val * X i * s.val.valᵀ) j = s.val.val * Z X j * s.val.valᵀ)
     (X : ι → Mat ℝ) :
-    tracelessPart (η : Mat ℝ) (Z X j) = Z (fun i => tracelessPart (η : Mat ℝ) (X i)) j := by
-  simp only [tracelessPart_apply,
-    tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant j hZ]
-  simpa only [Pi.sub_def] using
-    congrFun (Z.map_sub X (fun i => tracePart (η : Mat ℝ) (X i))).symm j
+    tracelessPart (η : Mat ℝ) (Z X j) = Z (fun i => tracelessPart (η : Mat ℝ) (X i)) j :=
+  tracelessPart_family_linearMap_comm_apply_of_tracePart
+    (tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant j hZ X)
 
 end EpsilonEridani

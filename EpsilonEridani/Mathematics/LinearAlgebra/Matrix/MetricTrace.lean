@@ -39,6 +39,8 @@ The conventions for tensors with lower indices, the metric `g` and its inverse a
 `EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Isometry`: `g⁻¹` is the inverse of
 `Mathlib.LinearAlgebra.Matrix.NonsingularInverse`, and a transformation `Λ` acts on lower indices
 by `T ↦ Λᵀ * T * Λ` and preserves `g` when `Λᵀ * g * Λ = g`.
+On two upper indices, `Λ` acts by `T ↦ Λ * T * Λᵀ`, and `g` is the upper-index metric,
+preserved when `Λ * g * Λᵀ = g`.
 
 ## Main definitions
 
@@ -73,6 +75,8 @@ by `T ↦ Λᵀ * T * Λ` and preserves `g` when `Λᵀ * g * Λ = g`.
 * `EpsilonEridani.tracePart_mul_mul_transpose` and
   `EpsilonEridani.tracelessPart_equivariant_mul_mul_transpose`: the corresponding laws for
   the action on two upper indices.
+* `EpsilonEridani.tracelessPart_family_linearMap_comm_apply_of_tracePart`: a family map that
+  commutes with the trace projection at an output label also commutes with the traceless projection.
 * `Matrix.adjugate_tracePart_one_fin_two`, `Matrix.adjugate_tracelessPart_one_fin_two`: for
   `2 × 2` matrices and the identity metric, the adjugate is `+1` on the trace part and `-1` on the
   traceless part.
@@ -119,6 +123,16 @@ lemma tracelessPart_eq_one_sub (g : Matrix n n K) : tracelessPart g = 1 - traceP
 
 lemma tracelessPart_apply (g T : Matrix n n K) : tracelessPart g T = T - tracePart g T := by
   rw [tracelessPart_eq_one_sub, LinearMap.sub_apply, one_apply_eq_self]
+
+/-- Commutation with pointwise trace projection at an output label implies commutation with
+pointwise traceless projection at that label. -/
+theorem _root_.EpsilonEridani.tracelessPart_family_linearMap_comm_apply_of_tracePart
+    {ι κ : Type*} {g : Matrix n n K}
+    {Z : (ι → Matrix n n K) →ₗ[K] (κ → Matrix n n K)} {X : ι → Matrix n n K} {j : κ}
+    (h : tracePart g (Z X j) = Z (fun i => tracePart g (X i)) j) :
+    tracelessPart g (Z X j) = Z (fun i => tracelessPart g (X i)) j := by
+  simp only [tracelessPart_apply, h]
+  simpa only [Pi.sub_def] using congrFun (Z.map_sub X (fun i => tracePart g (X i))).symm j
 
 /-- The trace part and the traceless part add up to the identity. -/
 @[simp]
@@ -337,7 +351,7 @@ theorem tracelessPart_equivariant {Λ : Matrix n n K} (hΛ : Λᵀ * g * Λ = g)
   rw [tracelessPart_apply, tracelessPart_apply, tracePart_equivariant hΛ, Matrix.mul_sub,
     Matrix.sub_mul]
 
-/-- The trace part is invariant under a metric-preserving action on two upper indices. -/
+/-- The trace part is invariant under the action on two upper indices when `Λ * g * Λᵀ = g`. -/
 @[simp]
 theorem _root_.EpsilonEridani.tracePart_mul_mul_transpose {Λ : Matrix n n K}
     (hΛ : Λ * g * Λᵀ = g) (T : Matrix n n K) :
@@ -345,7 +359,8 @@ theorem _root_.EpsilonEridani.tracePart_mul_mul_transpose {Λ : Matrix n n K}
   simpa only [transpose_transpose] using
     tracePart_transpose_mul_mul (Λ := Λᵀ) (by rwa [transpose_transpose]) T
 
-/-- The traceless projection commutes with a metric-preserving action on two upper indices. -/
+/-- The traceless projection commutes with the action on two upper indices when
+`Λ * g * Λᵀ = g`. -/
 @[simp]
 theorem _root_.EpsilonEridani.tracelessPart_equivariant_mul_mul_transpose {Λ : Matrix n n K}
     (hΛ : Λ * g * Λᵀ = g) (T : Matrix n n K) :

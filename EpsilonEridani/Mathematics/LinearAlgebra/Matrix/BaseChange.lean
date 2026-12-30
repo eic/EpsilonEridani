@@ -14,8 +14,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 # Base change of matrix families
 
 For a finite free algebra, applying the algebra map entrywise exhibits matrix families over the
-algebra as the scalar extension of matrix families over the base semiring. The base-change proof
-uses Tau Ceti's `piMatrixLinearEquiv` and `TensorProduct.piScalarRightHom_bijective`.
+algebra as the scalar extension of matrix families over the base semiring.
+`linearMapLeftRightHom_apply_mul_mul_of_intertwines` transfers intertwining of two-sided matrix
+actions at a selected output label over the base semiring to the extended actions over the algebra.
+This lets equivariance results over `ℂ` be applied to real matrix families.
 -/
 
 public section

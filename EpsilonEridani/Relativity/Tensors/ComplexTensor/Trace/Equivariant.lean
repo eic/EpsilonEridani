@@ -19,9 +19,9 @@ The same separation holds for equivariant linear mixing of label-indexed familie
 complex tensor matrices, including maps acting on spacetime indices as well as on labels.
 Quark–gluon operator mixing motivates this matrix model.
 
-The proofs use PhyslibAlpha's characterization of invariant images,
-`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant`, to show that invariant images depend only
-on the trace projection.
+`map_eq_map_tracePart_of_lorentzInvariant` says that an equivariant linear map with invariant
+value at a tensor takes the same value on its trace projection. This refines PhyslibAlpha's
+`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant`.
 
 ## References
 
@@ -71,6 +71,25 @@ theorem map_eq_map_tracePart_of_lorentzInvariant
   rw [hGη, smul_zero] at hc
   simpa only [G, LinearMap.comp_apply, tracelessPart_apply, map_sub, sub_eq_zero] using hc
 
+/-- The trace projection fixes matrices invariant under the four-dimensional Lorentz action on
+two contravariant indices induced by `Lorentz.SL2C.toLorentzGroup`. -/
+theorem tracePart_eq_self_of_lorentzInvariant
+    {M : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ}
+    (hM : ∀ s : SL(2, ℂ),
+      LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * M *
+        (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ = M) :
+    tracePart ((η).map ofRealHom) M = M := by
+  apply Lorentz.contrContrToMatrix.symm.injective
+  simpa only [LinearEquiv.coe_toLinearMap] using (map_eq_map_tracePart_of_lorentzInvariant
+    (ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep)
+    (f := Lorentz.contrContrToMatrix.symm.toLinearMap)
+    (fun s Y => by
+      simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+        Lorentz.contrContrToMatrix_ρ_symm])
+    (X := M) (fun s => by
+      simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+        Lorentz.contrContrToMatrix_ρ_symm, hM])).symm
+
 /-- An equivariant linear endomorphism of four-dimensional complex rank-two tensors commutes
 with the trace projection. The action on the two contravariant indices is induced by
 `Lorentz.SL2C.toLorentzGroup`. -/
@@ -87,17 +106,7 @@ theorem tracePart_linearMap_comm_apply_of_lorentzEquivariant
   let ηℂ : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ := (η).map ofRealHom
   have hRη (s : SL(2, ℂ)) : Λ(s) * R ηℂ * Λ(s)ᵀ = R ηℂ := by
     rw [← hR, LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose]
-  have hfixed : tracePart ηℂ (R ηℂ) = R ηℂ := by
-    apply Lorentz.contrContrToMatrix.symm.injective
-    exact (map_eq_map_tracePart_of_lorentzInvariant
-      (ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep)
-      (f := Lorentz.contrContrToMatrix.symm.toLinearMap)
-      (fun s Y => by
-        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
-          Lorentz.contrContrToMatrix_ρ_symm])
-      (X := R ηℂ) (fun s => by
-        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
-          Lorentz.contrContrToMatrix_ρ_symm, hRη])).symm
+  have hfixed : tracePart ηℂ (R ηℂ) = R ηℂ := tracePart_eq_self_of_lorentzInvariant hRη
   -- The trace of the output is invariant, so it only sees the trace of the input.
   let f := (tracePart ηℂ).comp R
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
@@ -193,10 +202,9 @@ theorem tracelessPart_family_linearMap_comm_apply_of_lorentzEquivariant
         (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ)
     (X : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
     tracelessPart ((η).map ofRealHom) (Z X j) =
-      Z (fun i => tracelessPart ((η).map ofRealHom) (X i)) j := by
-  simp only [tracelessPart_apply, tracePart_family_linearMap_comm_apply_of_lorentzEquivariant j hZ]
-  simpa only [Pi.sub_def] using
-    congrFun (Z.map_sub X (fun i => tracePart ((η).map ofRealHom) (X i))).symm j
+      Z (fun i => tracelessPart ((η).map ofRealHom) (X i)) j :=
+  tracelessPart_family_linearMap_comm_apply_of_tracePart
+    (tracePart_family_linearMap_comm_apply_of_lorentzEquivariant j hZ X)
 
 end Mixing
 
