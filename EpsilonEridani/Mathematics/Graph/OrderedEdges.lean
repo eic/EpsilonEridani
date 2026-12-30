@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Graph.CycleMatroid
+public import EpsilonEridani.Mathematics.Order.Interval.Set.Fin
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 import TauCeti.Combinatorics.Matroid.MaxWeightBase
 
@@ -18,7 +19,9 @@ by `Graph.cycleMatroid_isBase_iff` and
 `Graph.isSpanningForest_restrict_iff_cycleMatroid_isBasis'`.
 We use `Matroid.exists_isMaxWeightBase` and `Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'`
 with the sum of the prefix indicators as the weight. The prefixes distinguish individual edges,
-so `Matroid.IsMaxWeightBase.eq_of_injOn` gives uniqueness.
+so `Matroid.IsMaxWeightBase.eq_of_injOn` gives uniqueness. On a graph with finite vertex set,
+this forest simultaneously minimizes the number of omitted edges in every prefix. Its complement
+supplies the unique monomial of lowest sector exponents in the first Symanzik polynomial.
 -/
 
 public section
@@ -26,46 +29,6 @@ public section
 open Graph Set
 
 namespace EpsilonEridani
-
-section Prefix
-
-variable {β : Type*} {S : Set β} {n : ℕ}
-
-/-- The first `j + 1` elements in the enumeration of `S`. For an edge set, this is the edge
-prefix through index `j`. -/
-def edgePrefix (σ : Fin n ≃ S) (j : Fin n) : Set β :=
-  (fun i => (σ i : β)) '' Iic j
-
-/-- An ambient element belongs to a prefix if it belongs to the enumerated set and its index
-lies in the prefix. -/
-theorem mem_edgePrefix_iff (σ : Fin n ≃ S) {e : β} {j : Fin n} :
-    e ∈ edgePrefix σ j ↔ ∃ he : e ∈ S, σ.symm ⟨e, he⟩ ≤ j := by
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    exact ⟨(σ i).property, by simpa using hi⟩
-  · rintro ⟨he, h⟩
-    exact ⟨σ.symm ⟨e, he⟩, h, congrArg Subtype.val (σ.apply_symm_apply ⟨e, he⟩)⟩
-
-@[simp]
-theorem apply_mem_edgePrefix_iff (σ : Fin n ≃ S) (i j : Fin n) :
-    (σ i : β) ∈ edgePrefix σ j ↔ i ≤ j := by
-  rw [mem_edgePrefix_iff]
-  simp
-
-/-- Every prefix is contained in the enumerated set. -/
-theorem edgePrefix_subset (σ : Fin n ≃ S) (j : Fin n) : edgePrefix σ j ⊆ S :=
-  fun _ h => ((mem_edgePrefix_iff σ).mp h).choose
-
-/-- The prefixes increase in the given order. -/
-theorem edgePrefix_mono (σ : Fin n ≃ S) : Monotone (edgePrefix σ) :=
-  fun _ _ h => image_mono (Iic_subset_Iic.mpr h)
-
-@[simp]
-theorem edgePrefix_last {k : ℕ} (σ : Fin (k + 1) ≃ S) : edgePrefix σ (Fin.last k) = S :=
-  Subset.antisymm (edgePrefix_subset σ _) fun e he =>
-    (mem_edgePrefix_iff σ).mpr ⟨he, Fin.le_last (σ.symm ⟨e, he⟩)⟩
-
-end Prefix
 
 /-- Exactly one spanning forest meets every edge prefix in a spanning forest of that prefix. -/
 theorem existsUnique_isSpanningForest_edgePrefix {α β : Type*} {G : Graph α β} {n : ℕ}
@@ -78,10 +41,7 @@ theorem existsUnique_isSpanningForest_edgePrefix {α β : Type*} {G : Graph α �
   have hmem (j : Fin n) : edgePrefix σ j ∈ prefixes :=
     Finset.mem_image_of_mem _ (Finset.mem_univ _)
   have hchain : IsChain (· ⊆ ·) (prefixes : Set (Set β)) := by
-    intro F hF H hH _
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hF
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hH
-    exact (le_total i j).imp (fun h => edgePrefix_mono σ h) (fun h => edgePrefix_mono σ h)
+    simpa only [prefixes, Fintype.coe_image_univ] using (edgePrefix_mono σ).isChain_range
   have hpositive : ∀ F ∈ prefixes, 0 < (fun _ : Set β => (1 : ℕ)) F :=
     fun _ _ => Nat.one_pos
   let w : β → ℕ := ∑ F ∈ prefixes, F.indicator fun _ => 1
@@ -90,10 +50,8 @@ theorem existsUnique_isSpanningForest_edgePrefix {α β : Type*} {G : Graph α �
         ∀ j, (G.restrict (edgePrefix σ j)).IsSpanningForest (T ∩ edgePrefix σ j) := by
     rw [Matroid.isMaxWeightBase_sum_indicator_iff_isBasis' hchain hpositive,
       cycleMatroid_isBase_iff]
-    refine and_congr_right fun _ => ⟨fun h j => ?_, fun h F hF => ?_⟩
-    · exact isSpanningForest_restrict_iff_cycleMatroid_isBasis'.mpr (h _ (hmem j))
-    · obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hF
-      exact isSpanningForest_restrict_iff_cycleMatroid_isBasis'.mp (h j)
+    simp only [prefixes, Finset.forall_mem_image, Finset.mem_univ, true_implies,
+      isSpanningForest_restrict_iff_cycleMatroid_isBasis']
   have hinj : InjOn w G.cycleMatroid.E := by
     rw [cycleMatroid_ground]
     intro e he f hf hef
