@@ -117,7 +117,7 @@ def regularizedDenominator (x ε : ℝ) : ℂ :=
 @[simp] lemma regularizedDenominator_im (x ε : ℝ) : (regularizedDenominator x ε).im = ε := by
   simp [regularizedDenominator]
 
-open Asymptotics in
+open _root_.Asymptotics in
 /-- Along any filter, the regularized denominator is of the same asymptotic order as the
 pair of its real input and regulator. It is `O(g)` exactly when both components are. -/
 theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε : α → ℝ) :
@@ -129,7 +129,7 @@ theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε :
       regularizedDenominator_im]
   exact ⟨(e.isBigO_comp_rev _ l).congr_right he, (e.isBigO_comp _ l).congr_left he⟩
 
-open Asymptotics in
+open EpsilonEridani _root_.Asymptotics in
 /-- If the real input is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
 regulator is `O(g)`. -/
 theorem isTheta_regularizedDenominator_iff_of_isTheta_re {α E : Type*}
@@ -137,9 +137,9 @@ theorem isTheta_regularizedDenominator_iff_of_isTheta_re {α E : Type*}
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ ε =O[l] g := by
   rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
   exact ⟨fun h ↦ isBigO_snd_prod.trans h.isBigO,
-    fun hε ↦ ⟨isBigO_prod_left_of_isBigO hx.isBigO hε, hx.symm.isBigO.prod_rightl ε⟩⟩
+    fun hε ↦ ⟨hx.isBigO.prod_left' hε, hx.symm.isBigO.prod_rightl ε⟩⟩
 
-open Asymptotics in
+open EpsilonEridani _root_.Asymptotics in
 /-- If the regulator is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
 real input is `O(g)`. -/
 theorem isTheta_regularizedDenominator_iff_of_isTheta_im {α E : Type*}
@@ -147,9 +147,9 @@ theorem isTheta_regularizedDenominator_iff_of_isTheta_im {α E : Type*}
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ x =O[l] g := by
   rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
   exact ⟨fun h ↦ isBigO_fst_prod.trans h.isBigO,
-    fun hx ↦ ⟨isBigO_prod_left_of_isBigO hx hε.isBigO, hε.symm.isBigO.prod_rightr x⟩⟩
+    fun hx ↦ ⟨hx.prod_left' hε.isBigO, hε.symm.isBigO.prod_rightr x⟩⟩
 
-open Asymptotics Topology in
+open _root_.Asymptotics Topology in
 /-- As `lam → 0⁺`, if the real input and regulator have orders `Θ(Q² * lam ^ a)` and
 `Θ(Q² * lam ^ r)`, the denominator has order `Θ(Q² * lam ^ min a r)`. -/
 theorem isTheta_regularizedDenominator_rpow {x ε : ℝ → ℝ} {Q a r : ℝ}

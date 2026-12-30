@@ -35,10 +35,9 @@ is not bounded by those of its terms.
 The *virtuality exponent* is `virtExp (a, b, c) = min (a + b) (2 c)`. Under `HasScalingLE` and
 `B.IsRefl`, the virtuality is `O(Q ^ 2 * lam ^ virtExp s)`. Under `HasScaling` and `B.IsRefl`, it
 is `Θ(Q ^ 2 * lam ^ virtExp s)` when `a + b ≠ 2 c`. The named scalings lie on the boundary
-`a + b = 2 c`, where the two terms can cancel. For a reflexive form,
-`EpsilonEridani.isTheta_lightConeBasis_bilinForm_self_of_tendsto` in `LightConeBasis.Asymptotics`
-gives the same `Θ` comparison if the two terms divided by `Q ^ 2 * lam ^ virtExp s` have limits
-with nonzero sum.
+`a + b = 2 c`, where the two terms can cancel. For a reflexive form, see
+`LightConeBasis/Asymptotics.lean` for the `Θ` comparison when the two terms divided by
+`Q ^ 2 * lam ^ virtExp s` have limits with nonzero sum.
 The comparison determines an exact power of `lam` when `Q ≠ 0`.
 
 ## Main definitions

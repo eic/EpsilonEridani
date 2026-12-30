@@ -28,8 +28,9 @@ order `Θ(Q² * lam ^ min s.virtExp r)`. Interpreting any of these `Θ` comparis
 as exact powers of `lam` requires `Q ≠ 0`.
 `HasScaling.isTheta_bilinForm_self` gives the virtuality comparison when
 `HasScaling` and `B.IsRefl` hold and the longitudinal and transverse powers
-differ. For tied powers, `EpsilonEridani.isTheta_lightConeBasis_bilinForm_self_of_tendsto`
-in `LightConeBasis.Asymptotics` gives it under `B.IsRefl` when the two terms divided by
+differ. For tied powers,
+`EpsilonEridani.LinearMap.BilinForm.LightConeBasis.isTheta_bilinForm_self_of_tendsto`
+in `LightConeBasis/Asymptotics.lean` gives it under `B.IsRefl` when the two terms divided by
 `Q² * lam ^ s.virtExp` have limits with nonzero sum.
 
 For the light-cone power counting see J. C. Collins, *Foundations of Perturbative QCD*
