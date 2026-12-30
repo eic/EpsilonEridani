@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Haar.MultHaarExtensions
-import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The Mellin convolution at small `x`
@@ -94,7 +94,8 @@ theorem tendsto_rpow_mul_mellinConv_nhdsGT_zero {f g : ℝ → ℝ} {a c C : ℝ
     rw [norm_mul, Real.norm_eq_abs (k _)]
     exact mul_le_mul_of_nonneg_left (hkC _) (norm_nonneg _)
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hy
-    exact (hk0.comp (tendsto_div_const_nhdsGT_zero hy.1)).const_mul _
+    exact (hk0.comp ((TauCeti.tendsto_const_mul_nhdsGT_zero (inv_pos.2 hy.1)).congr
+      (inv_mul_eq_div y))).const_mul _
 
 end Convolution
 end Factorization

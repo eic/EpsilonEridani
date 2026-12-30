@@ -8,8 +8,8 @@ module
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Convolution
 public import EpsilonEridani.Particles.Parton.PDF.Nuclear.Regions
 import EpsilonEridani.Mathematics.Analysis.Convex.SpecificFunctions.BasicExtensions
-import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
 import EpsilonEridani.QFT.Factorization.Convolution.SmallX
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The small-`x` limit of the modification ratio of the nucleon convolution
@@ -35,8 +35,9 @@ one are both one, and convexity constrains the moment of order `a`:
   The ratio is then above one near `x = 0`, and there is no shadowing on any interval `(0, x₁)`
   (`NuclearPdf.ConvolutionRepresentation.not_shadowing_of_neg_or_one_lt`).
 * For `0 ≤ a ≤ 1`, the range of sea-quark and gluon densities, the moment is at least
-  `⟨y²⟩ ^ (a - 1)`, where `⟨y²⟩ = ∫_0^A y ^ 2 φ_A(y) dy > 1`. A ratio that is at most `r` at
-  arbitrarily small `x` therefore satisfies `⟨y²⟩ ^ (a - 1) ≤ r`
+  `⟨y²⟩ ^ (a - 1)`, where `⟨y²⟩ = ∫_0^A y ^ 2 φ_A(y) dy > 1`
+  (`NucleonMomentumDistribution.NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow`). A
+  ratio that is at most `r` at arbitrarily small `x` therefore satisfies `⟨y²⟩ ^ (a - 1) ≤ r`
   (`NuclearPdf.ConvolutionRepresentation.rpow_sub_one_le_of_frequently_modificationRatio_le`)
   and `1 - r ≤ (1 - a) (⟨y²⟩ - 1)`
   (`NuclearPdf.ConvolutionRepresentation.one_sub_le_of_frequently_modificationRatio_le`).
@@ -55,8 +56,6 @@ out of reach of a convolution with unmodified nucleons that carry all the moment
   `∫_0^A y ^ a φ_A(y) dy`.
 * `NuclearPdf.ConvolutionRepresentation.tendsto_modificationRatio_nhdsGT_zero`: the small-`x` limit
   of the modification ratio.
-* `NucleonMomentumDistribution.NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow`: the
-  lower bound on the fractional moments.
 * `NuclearPdf.ConvolutionRepresentation.not_shadowing_of_neg_or_one_lt`,
   `NuclearPdf.ConvolutionRepresentation.rpow_sub_one_le_of_frequently_modificationRatio_le`,
   `NuclearPdf.ConvolutionRepresentation.one_sub_le_of_frequently_modificationRatio_le`: the
@@ -99,8 +98,9 @@ theorem tendsto_rpow_mul_convolve_perNucleon_nhdsGT_zero (fN : Pdf Flavor) (i : 
   have hA : 0 < A := nuc.cast_massNumber_pos
   have hint := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1
     (φ.intervalIntegrable_rpow_mul_unitDensity_iff.2 hφ)
-  have h := ((tendsto_rpow_mul_mellinConv_nhdsGT_zero hint hm hC hc).comp
-    (tendsto_div_const_nhdsGT_zero hA)).const_mul (A ^ a)
+  have hdiv : Tendsto (fun x : ℝ => x / A) (𝓝[>] 0) (𝓝[>] 0) :=
+    (TauCeti.tendsto_const_mul_nhdsGT_zero (inv_pos.2 hA)).congr (inv_mul_eq_div A)
+  have h := ((tendsto_rpow_mul_mellinConv_nhdsGT_zero hint hm hC hc).comp hdiv).const_mul (A ^ a)
   rw [← mul_assoc, ← intervalIntegral.integral_of_le zero_le_one,
     φ.rpow_mul_integral_rpow_mul_unitDensity] at h
   refine h.congr' ?_
@@ -111,45 +111,6 @@ theorem tendsto_rpow_mul_convolve_perNucleon_nhdsGT_zero (fN : Pdf Flavor) (i : 
   field_simp
 
 end NucleonLightConeDistribution
-
-namespace NucleonMomentumDistribution
-
-variable {nuc : Nucleus} {φ : NucleonMomentumDistribution nuc}
-
-/-- **The lower bound on the fractional moments.** If the nucleons carry all the nuclear momentum,
-the moment of order `a ≤ 1` of their light-cone momentum fraction is at least `⟨y²⟩ ^ (a - 1)`, with
-`⟨y²⟩` the second moment. This is Jensen's inequality for the convex function `y ↦ y ^ (a - 1)` and
-the probability density `y φ_A(y)`. -/
-theorem NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow
-    (hφ : φ.NucleonsCarryAllMomentum) {a : ℝ} (ha : a ≤ 1)
-    (hint : IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber) :
-    (∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y) ^ (a - 1) ≤
-      ∫ y in (0 : ℝ)..nuc.massNumber, y ^ a * φ.density y := by
-  set m := ∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y with hm_def
-  have hm : 0 < m := one_pos.trans hφ.one_lt_integral_sq
-  have h1 := φ.intervalIntegrable_mul_density
-  have h2 := φ.intervalIntegrable_pow_mul_density 2
-  -- The tangent line of `y ^ (a - 1)` at `y = m`, multiplied by `y`.
-  have hpt : ∀ y : ℝ, 0 < y →
-      m ^ (a - 1) * ((2 - a) * y + (a - 1) / m * y ^ 2) ≤ y ^ a := fun y hy => by
-    have hB := one_add_mul_self_le_rpow_one_add_of_nonpos (s := y / m - 1)
-      (by linarith [div_pos hy hm]) (sub_nonpos.2 ha)
-    rw [add_sub_cancel, Real.div_rpow hy.le hm.le, le_div_iff₀ (Real.rpow_pos_of_pos hm _)] at hB
-    calc m ^ (a - 1) * ((2 - a) * y + (a - 1) / m * y ^ 2)
-        = (1 + (a - 1) * (y / m - 1)) * m ^ (a - 1) * y := by ring
-      _ ≤ y ^ (a - 1) * y := mul_le_mul_of_nonneg_right hB hy.le
-      _ = y ^ a := by rw [← Real.rpow_add_one hy.ne', sub_add_cancel]
-  have hle := intervalIntegral.integral_mono_on_of_le_Ioo nuc.cast_massNumber_pos.le
-    (((h1.const_mul (2 - a)).add (h2.const_mul ((a - 1) / m))).const_mul (m ^ (a - 1))) hint
-    fun y hy => by
-      have := mul_le_mul_of_nonneg_right (hpt y hy.1) (φ.density_nonneg y)
-      linarith
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add (h1.const_mul _)
-    (h2.const_mul _), intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    φ.nucleonsCarryAllMomentum_iff.1 hφ, ← hm_def, div_mul_cancel₀ _ hm.ne'] at hle
-  linarith
-
-end NucleonMomentumDistribution
 
 namespace NuclearPdf.ConvolutionRepresentation
 

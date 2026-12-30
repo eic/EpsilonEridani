@@ -19,9 +19,11 @@ The nucleon momentum density `φ_A` is probability normalised on `(0, A]`. Its f
 one only if nucleons carry all the nuclear momentum; its moments of order below zero or above one,
 such as the second, then exceed one
 (`NucleonMomentumDistribution.NucleonsCarryAllMomentum.one_lt_integral_rpow_of_neg_or_one_lt`,
-`NucleonMomentumDistribution.NucleonsCarryAllMomentum.one_lt_integral_sq`). Convolving an
-isospin-appropriate free nucleon PDF with this density is a model of the nuclear PDF; the
-convolution representation is an explicit hypothesis on the nuclear PDF.
+`NucleonMomentumDistribution.NucleonsCarryAllMomentum.one_lt_integral_sq`), and the second
+moment bounds those of order at most one from below
+(`NucleonMomentumDistribution.NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow`).
+Convolving an isospin-appropriate free nucleon PDF with this density is a model of the nuclear PDF;
+the convolution representation is an explicit hypothesis on the nuclear PDF.
 
 The convolution and the factorisation of its moments use only the support and the unit integral
 of the density, so they are stated for a `NucleonLightConeDistribution`, which may change sign.
@@ -397,6 +399,40 @@ theorem NucleonsCarryAllMomentum.one_lt_integral_sq (hφ : φ.NucleonsCarryAllMo
     1 < ∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y := by
   simpa only [Real.rpow_two] using hφ.one_lt_integral_rpow_of_neg_or_one_lt (Or.inr one_lt_two)
     (φ.intervalIntegrable_rpow_mul_density zero_le_two)
+
+variable {φ} in
+/-- **The lower bound on the fractional moments.** If the nucleons carry all the nuclear momentum,
+the moment of order `a ≤ 1` of their light-cone momentum fraction is at least `⟨y²⟩ ^ (a - 1)`, with
+`⟨y²⟩` the second moment. This is Jensen's inequality for the convex function `y ↦ y ^ (a - 1)` and
+the probability density `y φ_A(y)`. -/
+theorem NucleonsCarryAllMomentum.rpow_integral_sq_le_integral_rpow
+    (hφ : φ.NucleonsCarryAllMomentum) {a : ℝ} (ha : a ≤ 1)
+    (hint : IntervalIntegrable (fun y => y ^ a * φ.density y) volume 0 nuc.massNumber) :
+    (∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y) ^ (a - 1) ≤
+      ∫ y in (0 : ℝ)..nuc.massNumber, y ^ a * φ.density y := by
+  set m := ∫ y in (0 : ℝ)..nuc.massNumber, y ^ 2 * φ.density y with hm_def
+  have hm : 0 < m := one_pos.trans hφ.one_lt_integral_sq
+  have h1 := φ.intervalIntegrable_mul_density
+  have h2 := φ.intervalIntegrable_pow_mul_density 2
+  -- The tangent line of `y ^ (a - 1)` at `y = m`, multiplied by `y`.
+  have hpt : ∀ y : ℝ, 0 < y →
+      m ^ (a - 1) * ((2 - a) * y + (a - 1) / m * y ^ 2) ≤ y ^ a := fun y hy => by
+    have hB := one_add_mul_self_le_rpow_one_add_of_nonpos (s := y / m - 1)
+      (by linarith [div_pos hy hm]) (sub_nonpos.2 ha)
+    rw [add_sub_cancel, Real.div_rpow hy.le hm.le, le_div_iff₀ (Real.rpow_pos_of_pos hm _)] at hB
+    calc m ^ (a - 1) * ((2 - a) * y + (a - 1) / m * y ^ 2)
+        = (1 + (a - 1) * (y / m - 1)) * m ^ (a - 1) * y := by ring
+      _ ≤ y ^ (a - 1) * y := mul_le_mul_of_nonneg_right hB hy.le
+      _ = y ^ a := by rw [← Real.rpow_add_one hy.ne', sub_add_cancel]
+  have hle := intervalIntegral.integral_mono_on_of_le_Ioo nuc.cast_massNumber_pos.le
+    (((h1.const_mul (2 - a)).add (h2.const_mul ((a - 1) / m))).const_mul (m ^ (a - 1))) hint
+    fun y hy => by
+      have := mul_le_mul_of_nonneg_right (hpt y hy.1) (φ.density_nonneg y)
+      linarith
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add (h1.const_mul _)
+    (h2.const_mul _), intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    φ.nucleonsCarryAllMomentum_iff.1 hφ, ← hm_def, div_mul_cancel₀ _ hm.ne'] at hle
+  linarith
 
 /-- The rescaling preserves non-negativity of the probability density. -/
 lemma unitDensity_nonneg (u : ℝ) : 0 ≤ φ.unitDensity u := by
