@@ -35,40 +35,53 @@ namespace EpsilonEridani
 
 open Real Set
 
+/-- The absolute error of the scaled sigmoid against a step at `R` is the sigmoid evaluated
+at the negative scaled distance to the step. -/
+@[simp]
+lemma abs_sigmoid_sub_indicator_eq (R a r : ℝ) :
+    |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => (1 : ℝ)) r| =
+      sigmoid (-(|r - R| / a)) := by
+  by_cases hr : r ≤ R
+  · have hdist : |r - R| = R - r :=
+      (abs_sub_comm r R).trans (abs_of_nonneg (sub_nonneg.mpr hr))
+    have hnonneg : 0 ≤ 1 - sigmoid ((R - r) / a) := sub_nonneg.mpr (sigmoid_le_one _)
+    simp only [indicator_of_mem (mem_Iic.mpr hr), hdist, sigmoid_neg,
+      abs_sub_comm (sigmoid ((R - r) / a)) 1, abs_of_nonneg hnonneg]
+  · have hdist : |r - R| = r - R := abs_of_nonneg (sub_nonneg.mpr (le_of_not_ge hr))
+    simp only [indicator_of_notMem (show r ∉ Iic R from hr), sub_zero,
+      abs_of_nonneg (sigmoid_nonneg _), hdist, ← neg_div, neg_sub]
+
 /-- The error between the scaled sigmoid and a step at `R` is bounded by an exponential
 in the distance to the step. -/
 lemma abs_sigmoid_sub_indicator_le (R a r : ℝ) :
     |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => (1 : ℝ)) r| ≤
       exp (-(|r - R| / a)) := by
-  have herror :
-      |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => (1 : ℝ)) r| =
-        sigmoid (-(|r - R| / a)) := by
-    by_cases hr : r ≤ R
-    · rw [indicator_of_mem (mem_Iic.mpr hr), abs_sub_comm,
-        abs_of_nonneg (sub_nonneg.mpr (sigmoid_le_one _)),
-        abs_sub_comm r R, abs_of_nonneg (sub_nonneg.mpr hr)]
-      exact (sigmoid_neg _).symm
-    · rw [indicator_of_notMem (fun h => hr (mem_Iic.mp h)), sub_zero,
-        abs_of_nonneg (sigmoid_nonneg _), abs_of_nonneg (sub_nonneg.mpr (le_of_not_ge hr)),
-        ← neg_div, neg_sub]
-  rw [herror]
-  exact sigmoid_le_exp _
+  simpa only [abs_sigmoid_sub_indicator_eq] using sigmoid_le_exp (-(|r - R| / a))
+
+/-- For `a > 0`, a lower bound `t - C` on the distance to the step at `R` bounds the
+sigmoid error by `exp (C / a) * exp (-(a⁻¹ * t))`. -/
+lemma abs_sigmoid_sub_indicator_le_mul_exp {R a r t C : ℝ} (ha : 0 < a)
+    (ht : t - C ≤ |r - R|) :
+    |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| ≤
+      exp (C / a) * exp (-(a⁻¹ * t)) := by
+  refine (abs_sigmoid_sub_indicator_le R a r).trans ?_
+  rw [← exp_add, exp_le_exp]
+  simp only [div_eq_inv_mul]
+  linarith [mul_le_mul_of_nonneg_left ht (inv_nonneg.mpr ha.le)]
 
 /-- The absolute error of the scaled sigmoid against a step is measurable. -/
 lemma measurable_abs_sigmoid_sub_indicator (R a : ℝ) :
     Measurable fun r : ℝ => |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| := by
-  have hsigmoid : Measurable fun r : ℝ => sigmoid ((R - r) / a) := by fun_prop
-  have hindicator : Measurable ((Iic R).indicator fun _ => (1 : ℝ)) :=
-    measurable_const.indicator measurableSet_Iic
-  simpa only [Real.norm_eq_abs, Pi.sub_apply] using (hsigmoid.sub hindicator).norm
+  simp only [abs_sigmoid_sub_indicator_eq]
+  fun_prop
 
-/-- For nonnegative radius and positive diffuseness, a quadratic weight in the sigmoid error
+/-- For positive diffuseness and any step location, a quadratic weight in the sigmoid error
 is absorbed by halving the exponential decay rate. -/
-lemma sq_mul_abs_sigmoid_sub_indicator_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) (r : ℝ) :
+lemma sq_mul_abs_sigmoid_sub_indicator_le {R a : ℝ} (ha : 0 < a) (r : ℝ) :
     r ^ 2 * |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| ≤
-      (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) :=
+      (|R| + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) :=
   (mul_le_mul_of_nonneg_left (abs_sigmoid_sub_indicator_le R a r) (sq_nonneg r)).trans
-    (sq_mul_exp_neg_abs_sub_div_le hR ha)
+    (sq_mul_exp_neg_abs_sub_div_le ha)
 
 /-- For positive radius and diffuseness, the sigmoid error on the nonnegative half of an
 offset line is bounded by the sum of a Gaussian and a two-sided exponential. -/

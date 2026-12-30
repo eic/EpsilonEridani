@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.Sigmoid.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -28,73 +27,44 @@ namespace EpsilonEridani
 open MeasureTheory Real Set
 
 private lemma integrable_radial_majorant {R a : ℝ} (ha : 0 < a) :
-    Integrable fun r : ℝ => (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) :=
+    Integrable fun r : ℝ => (|R| + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) :=
   ((TauCeti.integrable_exp_neg_mul_abs (by positivity : 0 < (2 * a)⁻¹)).comp_sub_right R)
     |>.const_mul _
-
-private lemma abs_sigmoid_sub_indicator_le_mul_exp {R a r t C : ℝ} (ha : 0 < a)
-    (ht : t - C ≤ |r - R|) :
-    |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| ≤
-      exp (C / a) * exp (-(a⁻¹ * t)) := by
-  refine (abs_sigmoid_sub_indicator_le R a r).trans ?_
-  rw [← exp_add, exp_le_exp]
-  simp only [div_eq_inv_mul]
-  linarith [mul_le_mul_of_nonneg_left ht (inv_nonneg.mpr ha.le)]
 
 /-- For positive diffuseness, the quadratic-weighted sigmoid approximation error is
 integrable on the real line. -/
 lemma integrable_sq_mul_abs_sigmoid_sub_indicator {R a : ℝ} (ha : 0 < a) :
     Integrable fun r : ℝ =>
       r ^ 2 * |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| := by
-  have htail : Integrable fun r : ℝ => r ^ 2 * exp (-(a⁻¹ * |r|)) := by
-    simpa only [sq_abs] using TauCeti.MeasureTheory.integrable_comp_abs
-      (TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi 2 (inv_pos.mpr ha))
-  refine (htail.const_mul (exp (|R| / a))).mono'
+  refine (integrable_radial_majorant (R := R) ha).mono'
     (Measurable.aestronglyMeasurable
       ((measurable_id.pow_const 2).mul (measurable_abs_sigmoid_sub_indicator R a)))
     (.of_forall fun r => ?_)
-  rw [Real.norm_of_nonneg (by positivity), mul_left_comm]
-  have hdist : |r| ≤ |r - R| + |R| := by
-    simpa only [sub_add_cancel] using abs_add_le (r - R) R
-  exact mul_le_mul_of_nonneg_left
-    (abs_sigmoid_sub_indicator_le_mul_exp ha (sub_le_iff_le_add.mpr hdist)) (sq_nonneg r)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact sq_mul_abs_sigmoid_sub_indicator_le ha r
 
-/-- For positive diffuseness, the quadratic-weighted sigmoid approximation error is
-integrable on the positive half-line. -/
-lemma integrableOn_sq_mul_abs_sigmoid_sub_indicator {R a : ℝ} (ha : 0 < a) :
-    IntegrableOn
-      (fun r : ℝ => r ^ 2 * |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r|)
-      (Ioi 0) :=
-  (integrable_sq_mul_abs_sigmoid_sub_indicator ha).integrableOn
-
-/-- For nonnegative radius and positive diffuseness, the quadratic-weighted integral of the
-sigmoid approximation error over the real line is at most `4 * a * (R + 4 * a) ^ 2`. -/
-lemma integral_sq_mul_abs_sigmoid_sub_indicator_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
+/-- For any step location and positive diffuseness, the quadratic-weighted integral of the
+sigmoid approximation error over the real line is at most `4 * a * (|R| + 4 * a) ^ 2`. -/
+lemma integral_sq_mul_abs_sigmoid_sub_indicator_le {R a : ℝ} (ha : 0 < a) :
     ∫ r : ℝ, r ^ 2 * |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| ≤
-      4 * a * (R + 4 * a) ^ 2 := by
+      4 * a * (|R| + 4 * a) ^ 2 := by
   calc
-    _ ≤ ∫ r : ℝ, (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) :=
+    _ ≤ ∫ r : ℝ, (|R| + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) :=
       integral_mono (integrable_sq_mul_abs_sigmoid_sub_indicator ha) (integrable_radial_majorant ha)
-        (sq_mul_abs_sigmoid_sub_indicator_le hR ha)
+        (sq_mul_abs_sigmoid_sub_indicator_le ha)
     _ = _ := by
       rw [integral_const_mul,
         integral_sub_right_eq_self (fun r : ℝ => exp (-((2 * a)⁻¹ * |r|))) R,
         TauCeti.integral_exp_neg_mul_abs (by positivity), div_inv_eq_mul]
       ring
 
-/-- For nonnegative radius and positive diffuseness, the quadratic-weighted integral of the
-sigmoid approximation error on the positive half-line is at most `4 * a * (R + 4 * a) ^ 2`. -/
-lemma setIntegral_sq_mul_abs_sigmoid_sub_indicator_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
+/-- For any step location and positive diffuseness, the quadratic-weighted integral of the
+sigmoid approximation error on the positive half-line is at most `4 * a * (|R| + 4 * a) ^ 2`. -/
+lemma setIntegral_sq_mul_abs_sigmoid_sub_indicator_le {R a : ℝ} (ha : 0 < a) :
     ∫ r in Ioi (0 : ℝ), r ^ 2 * |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| ≤
-      4 * a * (R + 4 * a) ^ 2 :=
+      4 * a * (|R| + 4 * a) ^ 2 :=
   (setIntegral_le_integral (integrable_sq_mul_abs_sigmoid_sub_indicator ha)
-    (.of_forall fun _ => by positivity)).trans (integral_sq_mul_abs_sigmoid_sub_indicator_le hR ha)
-
-private lemma integrable_line_majorant {R a : ℝ} (hR : 0 < R) (ha : 0 < a) (c : ℝ) :
-    Integrable fun z : ℝ =>
-      exp (-(4 * R * a)⁻¹ * (z - c) ^ 2) + exp (-((2 * a)⁻¹ * |z - c|)) :=
-  ((integrable_exp_neg_mul_sq (by positivity : 0 < (4 * R * a)⁻¹)).add
-    (TauCeti.integrable_exp_neg_mul_abs (by positivity : 0 < (2 * a)⁻¹))).comp_sub_right c
+    (.of_forall fun _ => by positivity)).trans (integral_sq_mul_abs_sigmoid_sub_indicator_le ha)
 
 /-- For positive diffuseness, the absolute sigmoid approximation error is integrable
 along a line at any offset `b`. -/
@@ -123,7 +93,7 @@ lemma integral_abs_sigmoid_sub_indicator_sqrt_sq_add_sq_le {R a b : ℝ} (hR : 0
   let E : ℝ → ℝ := fun z => exp (-((2 * a)⁻¹ * |z|))
   have hG : Integrable G := integrable_exp_neg_mul_sq (by positivity)
   have hE : Integrable E := TauCeti.integrable_exp_neg_mul_abs (by positivity)
-  have hdom : Integrable fun z => G (z - c) + E (z - c) := integrable_line_majorant hR ha c
+  have hdom : Integrable fun z => G (z - c) + E (z - c) := (hG.add hE).comp_sub_right c
   have heven : (fun z : ℝ => f |z|) = f := by
     funext z
     simp [f, sq_abs]

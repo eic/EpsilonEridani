@@ -26,8 +26,9 @@ open Real
 
 namespace EpsilonEridani
 
-/-- The squared distance to `√(R² - b²)` is bounded by the radial distance times the displayed
-weight. The center is the nonnegative chord coordinate when `|b| ≤ R` and is zero otherwise. -/
+/-- For `R ≥ 0` and `z ≥ 0`, the squared distance to `√(R² - b²)` is bounded by the radial
+distance times the displayed weight. The center is the nonnegative chord coordinate when
+`|b| ≤ R` and is zero otherwise. -/
 lemma chord_endpoint_distance_sq_le {R b z : ℝ} (hR : 0 ≤ R) (hz : 0 ≤ z) :
     (z - √(R ^ 2 - b ^ 2)) ^ 2 ≤
       |√(z ^ 2 + b ^ 2) - R| * (2 * R + |√(z ^ 2 + b ^ 2) - R|) := by

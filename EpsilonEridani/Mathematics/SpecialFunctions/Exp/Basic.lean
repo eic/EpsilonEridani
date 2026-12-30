@@ -56,17 +56,18 @@ theorem add_inv_sq_mul_exp_neg_le_one_div_sq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 
     _ ≤ b⁻¹ ^ 2 := pow_le_pow_left₀ (by positivity) (add_inv_mul_exp_neg_le_inv hb) 2
     _ = 1 / b ^ 2 := by rw [inv_pow, one_div]
 
-/-- A quadratic radial weight can be absorbed by halving the exponential decay rate. -/
-lemma sq_mul_exp_neg_abs_sub_div_le {R a r : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
+/-- For a step at any `R : ℝ` and decay scale `a > 0`, a quadratic weight can be absorbed
+by halving the exponential decay rate. -/
+lemma sq_mul_exp_neg_abs_sub_div_le {R a r : ℝ} (ha : 0 < a) :
     r ^ 2 * exp (-(|r - R| / a)) ≤
-      (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) := by
+      (|R| + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) := by
   let x := |r - R| / (4 * a)
   have hx : 0 ≤ x := by dsimp [x]; positivity
   have hscale : 4 * a * x = |r - R| := by dsimp [x]; field_simp
-  have hr : |r| ≤ (R + 4 * a) * (1 + x) := calc
+  have hr : |r| ≤ (|R| + 4 * a) * (1 + x) := calc
     |r| = |(r - R) + R| := by rw [sub_add_cancel]
-    _ ≤ |r - R| + R := by simpa only [abs_of_nonneg hR] using abs_add_le (r - R) R
-    _ ≤ _ := by nlinarith [mul_nonneg hR hx]
+    _ ≤ |r - R| + |R| := abs_add_le (r - R) R
+    _ ≤ _ := by nlinarith [mul_nonneg (abs_nonneg R) hx]
   have hdecay : (1 + x) ^ 2 * exp (-(2 * x)) ≤ 1 := by
     simpa [add_comm x 1] using add_inv_sq_mul_exp_neg_le_one_div_sq hx (b := 1) zero_lt_one
   have hexp : -(|r - R| / a) = -(2 * x) + -(2 * x) := by
@@ -76,18 +77,18 @@ lemma sq_mul_exp_neg_abs_sub_div_le {R a r : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
     dsimp [x]
     ring
   calc
-    _ ≤ ((R + 4 * a) * (1 + x)) ^ 2 * exp (-(|r - R| / a)) := by
+    _ ≤ ((|R| + 4 * a) * (1 + x)) ^ 2 * exp (-(|r - R| / a)) := by
       rw [← sq_abs r]
       exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) hr _) (exp_pos _).le
-    _ = ((1 + x) ^ 2 * exp (-(2 * x))) * ((R + 4 * a) ^ 2 * exp (-(2 * x))) := by
+    _ = ((1 + x) ^ 2 * exp (-(2 * x))) * ((|R| + 4 * a) ^ 2 * exp (-(2 * x))) := by
       rw [hexp, exp_add]
       ring
     _ ≤ _ := by
       rw [← hhalf]
       exact mul_le_of_le_one_left (by positivity) hdecay
 
-/-- On `z ≥ 0`, exponential decay in the radial distance to the circle is bounded by the
-sum of a Gaussian and a two-sided exponential, both centered at `√(R² - b²)`.
+/-- For `R > 0`, `a > 0`, and `z ≥ 0`, exponential decay in the radial distance to the circle
+is bounded by the sum of a Gaussian and a two-sided exponential, both centered at `√(R² - b²)`.
 The center is the nonnegative chord coordinate when `|b| ≤ R` and is zero otherwise. -/
 lemma exp_neg_abs_sqrt_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs
     {R b z a : ℝ} (hR : 0 < R) (ha : 0 < a) (hz : 0 ≤ z) :

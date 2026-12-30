@@ -220,7 +220,7 @@ lemma hardSphereDensity_norm_eq_indicator (m R : ℝ) :
     (fun x : Space => hardSphereDensity m R ‖x‖) =
       (closedBall (0 : Space) R).indicator fun _ => 3 * m / (4 * π * R ^ 3) := by
   ext x
-  rw [hardSphereDensity_def, indicator_closedBall_zero_const]
+  rw [hardSphereDensity_def, indicator_closedBall_zero_norm R (fun _ => 3 * m / (4 * π * R ^ 3))]
 
 /-- The hard-sphere profile is integrable over space. -/
 @[fun_prop]
@@ -421,7 +421,8 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
   calc
     _ = ∫ x : Space, e ‖x‖ :=
       integral_congr_ae (.of_forall fun x => by
-        simp only [e, woodsSaxonDensity_def, one_mul, indicator_closedBall_zero_const])
+        rw [indicator_closedBall_zero_norm R (fun _ => (1 : ℝ)) x]
+        simp only [e, woodsSaxonDensity_def, one_mul])
     _ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * e r := by
       rw [integral_fun_norm_addHaar volume e, Space.finrank_eq_dim,
         Space.volume_metricBall_three_real]
@@ -429,7 +430,9 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
       ring
     _ ≤ _ := by
       have hπ : 0 ≤ 4 * π := by positivity
-      have h := mul_le_mul_of_nonneg_left (setIntegral_sq_mul_abs_sigmoid_sub_indicator_le hR ha) hπ
+      have h := mul_le_mul_of_nonneg_left
+        (setIntegral_sq_mul_abs_sigmoid_sub_indicator_le (R := R) ha) hπ
+      rw [abs_of_nonneg hR] at h
       nlinarith
 
 /-- For nonnegative radius and positive diffuseness, the unit Woods–Saxon normalization integral

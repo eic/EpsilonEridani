@@ -56,7 +56,10 @@ private lemma abs_integral_woodsSaxonDensity_slice_sub_le {R a : ℝ}
     _ ≤ _ := by
       have hnorm (z : ℝ) : ‖(Space.slice 2).symm (z, b)‖ = √(z ^ 2 + ‖b‖ ^ 2) := by
         simp only [Space.norm_slice_symm_eq, Real.norm_eq_abs, sq_abs]
-      simp_rw [f, g, woodsSaxonDensity_def, one_mul, indicator_closedBall_zero_const, hnorm]
+      have hindicator (z : ℝ) :
+          g z = (Iic R).indicator (fun _ => (1 : ℝ)) ‖(Space.slice 2).symm (z, b)‖ :=
+        indicator_closedBall_zero_norm R (fun _ => 1) _
+      simp_rw [f, hindicator, woodsSaxonDensity_def, one_mul, hnorm]
       exact integral_abs_sigmoid_sub_indicator_sqrt_sq_add_sq_le hR ha
 
 namespace Nucleus.DensityProfile
@@ -90,10 +93,8 @@ theorem abs_woodsSaxon_thickness_sub_hardSphere_thickness_le (nuc : Nucleus) {R 
   have hw : m / U ≤ 2 * m / V := by
     simpa only [woodsSaxonCentralDensity_def] using woodsSaxonCentralDensity_le m hm.le hR ha
   have hwoods : (woodsSaxon nuc R a ha).thickness b = m / U * ∫ z, f z := by
-    simp_rw [thickness_def, woodsSaxon_density_apply, woodsSaxonDensity_eq_mul
-      (woodsSaxonCentralDensity nuc.massNumber R a), integral_const_mul,
-      woodsSaxonCentralDensity_def]
-    rfl
+    simpa only [woodsSaxonCentralDensity_def, m, U, f] using
+      (woodsSaxon_thickness (nuc := nuc) R a ha b)
   have hhard : (hardSphere nuc R hR).thickness b = m / V * ∫ z, g z := by
     rw [hardSphere_thickness R hR, hg_int]
     dsimp [m, V]

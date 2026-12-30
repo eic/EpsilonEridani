@@ -13,7 +13,6 @@ import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Constructions.BorelSpace.MetricExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -71,6 +70,8 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
   `bddAbove_range_thickness`: `T_A` is bounded by its central value `T_A(0)`.
 * `Nucleus.DensityProfile.thickness_mul_le_massNumber`: for such a profile,
   `T_A(b) · π ‖b‖² ≤ A`, and `tendsto_thickness_cocompact`: `T_A(b) → 0` as `‖b‖ → ∞`.
+* `Nucleus.DensityProfile.woodsSaxon_thickness`: the central density times the line integral
+  of the unit Woods–Saxon profile.
 * `Nucleus.DensityProfile.hardSphere_thickness`: the closed form of the hard-sphere thickness,
   and `hardSphere_thickness_eq_zero_of_ge`: it vanishes for `R ≤ ‖b‖`.
 * `Nucleus.DensityProfile.hardSphere_thickness_zero`: the hard-sphere central thickness
@@ -229,6 +230,16 @@ theorem tendsto_thickness_cocompact : Tendsto ρ.thickness (cocompact (Space 2))
   exact thickness_mul_le_massNumber hρ b
 
 end RadiallyDecreasing
+
+/-! ### The Woods–Saxon profile -/
+
+/-- For positive diffuseness, the Woods–Saxon thickness is the central density times the
+line integral of the unit profile at the given impact parameter. -/
+theorem woodsSaxon_thickness (R a : ℝ) (ha : 0 < a) (b : Space 2) :
+    (woodsSaxon nuc R a ha).thickness b = woodsSaxonCentralDensity nuc.massNumber R a *
+      ∫ z : ℝ, woodsSaxonDensity 1 R a ‖(Space.slice 2).symm (z, b)‖ := by
+  simp_rw [thickness_def, woodsSaxon_density_apply, woodsSaxonDensity_eq_mul
+    (woodsSaxonCentralDensity nuc.massNumber R a), integral_const_mul]
 
 /-! ### The hard sphere -/
 
