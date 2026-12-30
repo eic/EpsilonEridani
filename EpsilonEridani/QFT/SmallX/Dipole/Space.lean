@@ -66,6 +66,10 @@ continuous functions.
 - `SmallX.mem_dipoleSpace_iff`: membership in the dipole space, with
   `SmallX.uniformContinuous_coe_dipoleSpace` and `SmallX.coe_dipoleSpace_apply_self` its
   consequences for an element.
+- `SmallX.toAmplitude_le_toAmplitude`: the order on the dipole space is the pointwise order of
+  amplitudes.
+- `HasDerivAt.toAmplitude_apply`: the values of the amplitude along a differentiable curve in the
+  dipole space are differentiable.
 - `SmallX.isClosed_admissibleSet`, `SmallX.convex_admissibleSet` and
   `SmallX.isBounded_admissibleSet`: the admissible set is closed, convex and bounded, with
   `SmallX.norm_le_one_of_mem_admissibleSet` the explicit bound.
@@ -151,6 +155,22 @@ theorem dipoleSpace.ext {f g : dipoleSpace} (h : ∀ x y, toAmplitude f x y = to
     f = g :=
   toAmplitude_injective <| funext fun x => funext (h x)
 
+/-- The order on the dipole space is the pointwise order of amplitudes. -/
+@[simp]
+theorem toAmplitude_le_toAmplitude {f g : dipoleSpace} :
+    toAmplitude f ≤ toAmplitude g ↔ f ≤ g :=
+  ⟨fun h p => by simpa using h p.1 p.2, fun h x y => by simpa using h (x, y)⟩
+
+/-- An element of the dipole space is non-negative if and only if its amplitude is. -/
+@[simp]
+theorem toAmplitude_nonneg {f : dipoleSpace} : 0 ≤ toAmplitude f ↔ 0 ≤ f := by
+  rw [← toAmplitude_le_toAmplitude, map_zero]
+
+/-- An element of the dipole space is non-negative if and only if every value of its amplitude is
+non-negative. -/
+theorem dipoleSpace.nonneg_iff {f : dipoleSpace} : 0 ≤ f ↔ ∀ x y, 0 ≤ toAmplitude f x y := by
+  simp only [← toAmplitude_nonneg, Pi.le_def, Pi.zero_apply]
+
 /-- The element of the dipole space with amplitude `N`, for an amplitude `N` that is uniformly
 continuous in the pair of endpoints, bounded by `C`, and vanishes on the diagonal. -/
 def ofAmplitude (N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ)
@@ -188,6 +208,15 @@ theorem dipoleSpace.norm_le_iff {f : dipoleSpace} {C : ℝ} :
     ‖f‖ ≤ C ↔ ∀ x y, ‖toAmplitude f x y‖ ≤ C := by
   rw [← ClosedSubmodule.norm_coe, BoundedContinuousFunction.norm_le_of_nonempty, Prod.forall]
   simp only [toAmplitude_apply]
+
+/-- The values of the amplitude along a differentiable curve in the dipole space are differentiable,
+with derivative the values of the amplitude of the derivative. -/
+theorem _root_.HasDerivAt.toAmplitude_apply {N : ℝ → dipoleSpace} {N' : dipoleSpace} {Y : ℝ}
+    (hN : HasDerivAt N N' Y) (x y : EuclideanSpace ℝ (Fin 2)) :
+    HasDerivAt (fun Y ↦ toAmplitude (N Y) x y) (toAmplitude N' x y) Y := by
+  have h := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
+    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt Y hN
+  simpa [Function.comp_def] using h
 
 /-- The **admissible set**: the elements of the dipole space whose amplitude is admissible,
 `SmallX.IsAdmissible`. -/
