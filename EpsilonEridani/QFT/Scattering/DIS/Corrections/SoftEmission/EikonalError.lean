@@ -6,8 +6,10 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
+public import EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 import EpsilonEridani.Relativity.Fermions.Dirac.Norm
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 
@@ -26,17 +28,23 @@ the difference exactly and bounds it.
 
 The dropped terms are the couplings `/ε /ℓ` and `/ℓ /ε` of the photon to the spin of the particle,
 the term `ℓ²` in the propagators, and the dependence of the hard vertex on the photon momentum.
-As the photon energy `ω = ℓ⁰` goes to zero the eikonal amplitude grows like `1 / ω`, while the
-dropped terms stay bounded. Relative to the scale `1 / ω` of the eikonal amplitude the error is
-therefore linear in `ω / E`, with `E` the energy of the particle.
+As the photon energy `ω = ℓ⁰` goes to zero the eikonal amplitude is at most a constant times
+`1 / ω`. At a fixed hard vertex the dropped terms are bounded uniformly in `ω`. The change of the
+vertex with the photon momentum is multiplied by the eikonal current, so its contribution is
+bounded if the vertex changes by at most a constant times `ω`; this is a hypothesis on the hard
+process. Under it, the absolute error times `ω` is at most linear in `ω / E`, with `E` the energy
+of the particle. This is not an error relative to the eikonal amplitude, which can be smaller than
+`1 / ω` and vanishes for `p = p'`.
 
-The photon may have a mass, so the estimates apply to an amplitude regularised with a photon mass.
-The constants contain `E - |𝐩|`, which is positive because the particle is massive and vanishes in
-the massless limit: the estimate is not uniform for photons collinear with a massless particle.
-Energies, and the norms of matrices and spinors, refer to one fixed frame. The polarisation vector
-is real; a complex polarisation is a combination of two real ones, in which the amplitude is
-linear. The size of a polarisation vector is measured by `|ε⁰| + ‖ε.spatialPart‖`, which is one for
-a purely spatial unit vector. The coupling `J(ℓ)·ε` is the eikonal amplitude of
+The photon may have a mass `λ` up to the mass `m` of the particle, so the estimates apply to an
+amplitude regularised with a photon mass. For such a photon `ℓ² ≤ p·ℓ` at every energy, by the
+reverse Cauchy-Schwarz inequality, which keeps the propagator before the hard vertex away from its
+pole. The constants contain `E - |𝐩|`, which is positive because the particle is massive and
+vanishes in the massless limit: the estimate is not uniform for photons collinear with a massless
+particle. Energies, and the norms of matrices and spinors, refer to one fixed frame. The
+polarisation vector is real; a complex polarisation is a combination of two real ones, in which the
+amplitude is linear. The size of a polarisation vector is measured by `|ε⁰| + ‖ε.spatialPart‖`,
+which is one for a purely spatial unit vector. The coupling `J(ℓ)·ε` is the eikonal amplitude of
 `EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.MultiPhoton` for a single photon.
 
 ## Main definitions
@@ -49,12 +57,15 @@ a purely spatial unit vector. The coupling `J(ℓ)·ε` is the eikonal amplitude
 * `diracEmissionAmplitude_self_eq_zero`: the amplitude vanishes for `ε = ℓ` (the Ward identity).
 * `diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear`: the exact difference from the
   eikonal amplitude.
-* `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le`: the difference is
-  bounded uniformly in the photon energy.
+* `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le`: at a fixed hard
+  vertex the difference is bounded uniformly in the photon energy.
 * `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: the same bound including
   the change of the hard vertex with the photon momentum.
 * `timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: for
-  photon energies up to `ω₀` the error times the photon energy is at most a constant times `ω₀ / E`.
+  photon energies up to `ω₀` the error times the photon energy is at most a constant times
+  `ω₀ / E`, if the hard vertex changes by at most a constant times the photon energy.
+* `ae_timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: this
+  bound on the phase space of a photon of mass `0 < λ ≤ m` and energy at most `ω₀`.
 
 ## References
 
@@ -69,7 +80,8 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.DIS.Corrections
 
-open DIS.Kinematics Lorentz Lorentz.Vector Matrix spaceTime Fermion.Dirac.Slash
+open DIS.Kinematics Kinematics.PhaseSpace Lorentz Lorentz.Vector MeasureTheory Matrix spaceTime
+open Fermion.Dirac.Slash
 open scoped Matrix.Norms.L2Operator
 
 variable {p p' ℓ : Vector 3} {m : ℝ} {v u : Fin 4 → ℂ}
@@ -235,15 +247,14 @@ private lemma norm_div_add_abs_mul_norm_le {X Y : ℂ} {E δ ω a D s w e G : �
     _ = _ := by ring
 
 /-- **The error of the eikonal approximation is bounded uniformly in the photon energy.** For a
-future causal photon momentum `ℓ`, the emission amplitude differs from its eikonal approximation by
-at most a constant independent of `ℓ`, while the eikonal amplitude itself is of order `1 / ℓ⁰`.
-The condition `ℓ² ≤ p·ℓ` keeps the propagator before the hard vertex away from its pole. It holds
-for every massless photon, and for a massive one of energy at most `p⁰ - ‖p.spatialPart‖`
-(`Lorentz.Vector.minkowskiProduct_self_le_minkowskiProduct_of_timeComponent_le`). -/
+future causal photon momentum `ℓ` with `ℓ² ≤ m²`, and the same hard vertex `Γ` with and without the
+photon, the emission amplitude differs from its eikonal approximation by at most a constant
+independent of `ℓ`. The condition `ℓ² ≤ m²`, a photon not heavier than the particle, keeps the
+propagator before the hard vertex away from its pole. -/
 theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le
     (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
     (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent)
-    (hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ) (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hℓm : ⟪ℓ, ℓ⟫ₘ ≤ m ^ 2) (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
     (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
     (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ε : Vector 3) :
     ‖diracEmissionAmplitude Q p p' m Γ ℓ ε v u -
@@ -263,6 +274,9 @@ theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le
     rw [minkowskiProduct_self_eq_sq_sub]
     exact sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) hℓ 2)
   have hs := minkowskiProduct_self_le_timeComponent_sq ℓ
+  have hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ := minkowskiProduct_self_le_minkowskiProduct_of_causallyFollows
+    (causallyFollows_zero_iff.mpr ⟨hp ▸ sq_nonneg m, (norm_nonneg _).trans hp0.le⟩)
+    (causallyFollows_zero_iff.mpr ⟨hs0, hω.le⟩) (hℓm.trans_eq hp.symm)
   have hℓnorm : ‖slash ℓ‖ ≤ 2 * ℓ.timeComponent := by
     have h := norm_diracSlash_le ℓ
     rw [abs_of_pos hω] at h
@@ -306,11 +320,12 @@ theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le
 
 /-- The error of the eikonal approximation when the hard vertex `Γ` of the process with the photon
 differs from the vertex `Γ₀` of the process without it, because the photon carries away momentum.
-The change of the vertex is multiplied by the eikonal current, which is of order `1 / ℓ⁰`. -/
+The change of the vertex is multiplied by the eikonal current, which is at most a constant times
+`1 / ℓ⁰`, so this term is bounded when `‖Γ - Γ₀‖` is at most a constant times `ℓ⁰`. -/
 theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
     (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
     (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent)
-    (hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ) (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hℓm : ⟪ℓ, ℓ⟫ₘ ≤ m ^ 2) (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
     (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
     (Γ Γ₀ : Matrix (Fin 4) (Fin 4) ℂ) (ε : Vector 3) :
     ‖diracEmissionAmplitude Q p p' m Γ ℓ ε v u -
@@ -324,7 +339,7 @@ theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
               (‖Γ - Γ₀‖ / ℓ.timeComponent)) *
         (‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) := by
   have h1 := norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le hp0 hp0' hℓ hω
-    hsoft Q hp hp' hv hu Γ ε
+    hℓm Q hp hp' hv hu Γ ε
   have h2 := mul_le_mul (abs_minkowskiProduct_eikonalCurrent_chargedLine_le hp0 hp0' hℓ hω Q ε)
     (norm_diracBilinear_le v u (Γ - Γ₀)) (norm_nonneg _) ((abs_nonneg _).trans
       (abs_minkowskiProduct_eikonalCurrent_chargedLine_le hp0 hp0' hℓ hω Q ε))
@@ -332,17 +347,17 @@ theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
   refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans ((add_le_add h1 h2).trans_eq ?_)
   ring
 
-/-- **The error of the eikonal approximation on the soft region.** The hard vertex
+/-- **The error of the eikonal approximation for a soft photon.** The hard vertex
 `Γ` of the process with the photon is bounded by `B` and differs by at most `K ℓ⁰` from the vertex
 `Γ₀` of the process without it. For photon energies up to `ω₀`, the difference between the emission
 amplitude and the eikonal current times the amplitude without the photon, multiplied by the photon
-energy to compensate the `1 / ℓ⁰` of the current, is at most a constant times `ω₀ / E`, with
-`E = p⁰` the energy of the incoming particle. For given `B` and `K` the constant does not depend on
-the photon momentum or on `ω₀`. -/
+energy, is at most a constant times `ω₀ / E`, with `E = p⁰` the energy of the incoming particle.
+This bounds the absolute error weighted with `ℓ⁰`, not the error relative to the eikonal amplitude.
+For given `B` and `K` the constant does not depend on the photon momentum or on `ω₀`. -/
 theorem timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
     (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
     (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent)
-    (hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ) {ω₀ : ℝ} (hω₀ : ℓ.timeComponent ≤ ω₀) (Q : ℝ)
+    (hℓm : ⟪ℓ, ℓ⟫ₘ ≤ m ^ 2) {ω₀ : ℝ} (hω₀ : ℓ.timeComponent ≤ ω₀) (Q : ℝ)
     (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
     (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
     {Γ Γ₀ : Matrix (Fin 4) (Fin 4) ℂ} {B K : ℝ} (hB : ‖Γ‖ ≤ B)
@@ -364,11 +379,46 @@ theorem timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_dir
   have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
   have hK' : ‖Γ - Γ₀‖ / ℓ.timeComponent ≤ K := (div_le_iff₀ hω).mpr hK
   have h := (norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le hp0 hp0' hℓ hω
-    hsoft Q hp hp' hv hu Γ Γ₀ ε).trans
+    hℓm Q hp hp' hv hu Γ Γ₀ ε).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (add_le_add
         (mul_le_mul_of_nonneg_left hB (by positivity))
         (mul_le_mul_of_nonneg_left hK' (by positivity))) (by positivity)) (by positivity))
   calc _ ≤ ω₀ * _ := mul_le_mul hω₀ h (norm_nonneg _) (hω.le.trans hω₀)
     _ = _ := by field_simp
+
+/-- **The error of the eikonal approximation on the regulated soft region.** The bound of
+`timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le` holds at
+almost every momentum of the invariant phase space of a photon of mass `0 < λ ≤ m` and energy at
+most `ω₀`, the domain of the soft-real correction
+`eikonalSoftRealContraction_eq_setIntegral_massShellMeasure`. The hard vertex `Γ ℓ` may depend on
+the photon momentum, and the bound holds for all polarisation vectors at once. -/
+theorem ae_timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
+    (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
+    {lam ω₀ : ℝ} (hlam : 0 < lam) (hlamm : lam ≤ m) (Q : ℝ)
+    (hp : ⟪p, p⟫ₘ = m ^ 2) (hp' : ⟪p', p'⟫ₘ = m ^ 2)
+    (hv : slash p' *ᵥ v = (m : ℂ) • v) (hu : slash p *ᵥ u = (m : ℂ) • u)
+    {Γ : Vector 3 → Matrix (Fin 4) (Fin 4) ℂ} {Γ₀ : Matrix (Fin 4) (Fin 4) ℂ} {B K : ℝ}
+    (hB : ∀ᵐ ℓ ∂(massShellMeasure lam).restrict {ℓ | ℓ.timeComponent ≤ ω₀}, ‖Γ ℓ‖ ≤ B)
+    (hK : ∀ᵐ ℓ ∂(massShellMeasure lam).restrict {ℓ | ℓ.timeComponent ≤ ω₀},
+      ‖Γ ℓ - Γ₀‖ ≤ K * ℓ.timeComponent) :
+    ∀ᵐ ℓ ∂(massShellMeasure lam).restrict {ℓ | ℓ.timeComponent ≤ ω₀}, ∀ ε : Vector 3,
+      ℓ.timeComponent * ‖diracEmissionAmplitude Q p p' m (Γ ℓ) ℓ ε v u -
+          ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ *
+            diracBilinear v Γ₀ u‖ ≤
+        |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) * p.timeComponent *
+          (3 * (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) ^ 2 +
+              p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖) ^ 2) * B +
+            (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) +
+              p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖)) * K) *
+          (‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) * (ω₀ / p.timeComponent) := by
+  filter_upwards [hB, hK, ae_restrict_of_ae (ae_onShell_massShellMeasure lam),
+    ae_restrict_mem (measurableSet_le measurable_timeComponent measurable_const)]
+    with ℓ hBℓ hKℓ hℓ hω₀ ε
+  have hcausal : causallyFollows 0 ℓ := causallyFollows_zero_iff.mpr ⟨hℓ.1 ▸ sq_nonneg lam, hℓ.2⟩
+  exact timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
+    hp0 hp0' (norm_spatialPart_le_timeComponent_of_causallyFollows hcausal)
+    (timeComponent_pos_of_causallyFollows_zero_of_minkowskiProduct_self_pos hcausal
+      (hℓ.1 ▸ pow_pos hlam 2))
+    (hℓ.1.trans_le (pow_le_pow_left₀ hlam.le hlamm 2)) hω₀ Q hp hp' hv hu hBℓ hKℓ ε
 
 end EpsilonEridani.QFT.Scattering.DIS.Corrections
