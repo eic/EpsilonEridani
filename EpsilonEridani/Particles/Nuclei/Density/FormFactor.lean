@@ -6,13 +6,15 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.Basic
-public import EpsilonEridani.Particles.Nuclei.Density.Basic
+public import EpsilonEridani.Particles.Nuclei.Density.Thickness
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Fourier.FourierTransform
+import EpsilonEridani.Mathematics.Analysis.Fourier.ProjectionSlice
 import EpsilonEridani.Mathematics.Analysis.Fourier.Radial
 import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.Integral
 import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.Zeros
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Decay
 
 /-!
 # The nuclear form factor and its diffractive minima
@@ -50,6 +52,8 @@ coherent cross section, tests:
 * `formFactor_zero`, `norm_formFactor_le_one`, `continuous_formFactor`, `formFactor_neg`: general
   properties.
 * `formFactor_eq_integral_sinc`: the radial reduction for a spherically symmetric density.
+* `fourier_thickness`: at a momentum transfer transverse to the third axis, the form factor is the
+  two-dimensional Fourier transform of the thickness function, divided by the mass number.
 * `hardSphere_formFactor`, `hardSphere_formFactor_of_ne_zero`: the closed form for the uniform
   sphere.
 * `hardSphere_formFactor_eq_zero_iff`, `lineDeriv_hardSphere_formFactor_ne_zero_of_eq_zero`,
@@ -96,12 +100,7 @@ lemma formFactor_def (q : Space) :
 theorem formFactor_eq_integral (q : Space) :
     ρ.formFactor q =
       (nuc.massNumber : ℂ)⁻¹ * ∫ x, Complex.exp (-(⟪x, q⟫_ℝ * Complex.I)) * ρ.density x := by
-  rw [formFactor_def, Real.fourier_eq']
-  congr 2 with x
-  rw [real_inner_smul_right, smul_eq_mul]
-  congr 2
-  push_cast
-  field_simp
+  simp only [formFactor_def, ← TauCeti.integral_exp_smul_eq_fourier, smul_eq_mul]
 
 /-- The form factor is one at zero momentum transfer. -/
 @[simp]
@@ -151,6 +150,19 @@ theorem formFactor_eq_integral_sinc {f : ℝ → ℝ} (hf : ∀ x, ρ.density x 
   rw [Complex.ofReal_mul, ← integral_complex_ofReal]
   push_cast
   ring
+
+/-- **The transverse form factor is the transform of the thickness function.** At a momentum
+transfer `q` in the plane transverse to the third axis, `∫ T_A(b) exp(-i b · q) d²b = A F(q)`. The
+factor `(2π)⁻¹` converts `q` to the variable of Mathlib's `𝓕`, as in `formFactor`. -/
+theorem fourier_thickness (q : Space 2) :
+    𝓕 (fun b ↦ (ρ.thickness b : ℂ)) ((2 * π)⁻¹ • q) =
+      nuc.massNumber * ρ.formFactor ((Space.slice 2).symm (0, q)) := by
+  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
+  have h := Space.fourier_integral_slice_symm (f := fun x ↦ (ρ.density x : ℂ)) ρ.integrable.ofReal 2
+    ((2 * π)⁻¹ • q)
+  simp only [integral_complex_ofReal, ← thickness_def] at h
+  rw [h, formFactor_def, mul_inv_cancel_left₀ hA, ← map_smul]
+  simp
 
 /-! ### The uniform sphere -/
 
