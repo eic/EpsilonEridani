@@ -47,14 +47,18 @@ Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4.
 
 ## Main results
 
-- `SmallX.integrable_cutoffDipoleKernel_mul_bfklBracket` and
-  `SmallX.integrable_cutoffDipoleKernel_mul_toAmplitude_mul`: the integrands of both operators are
-  integrable for every element of the dipole space.
+- `SmallX.integrable_cutoffDipoleKernel_mul_bfklBracket`,
+  `SmallX.integrable_cutoffDipoleKernel_mul_toAmplitude_mul` and
+  `SmallX.integrable_cutoffDipoleKernel_mul_bfklBracket_sub_mul`: the integrands of both operators
+  and of the Balitsky-Kovchegov right-hand side are integrable for every element of the dipole
+  space.
 - `SmallX.norm_cutoffSmallXSystem_bfklKernel_le` and
   `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`: the explicit bounds on the BFKL operator and on
   the dipole pairing.
 - `SmallX.toAmplitude_bkRhs_cutoffSmallXSystem`: the Balitsky-Kovchegov right-hand side in terms of
   amplitudes.
+- `SmallX.bkRhs_cutoffSmallXSystem_le_bfklKernel`: on non-negative amplitudes the
+  Balitsky-Kovchegov right-hand side is at most that of the BFKL equation.
 - `SmallX.tendsto_toAmplitude_cutoffSmallXSystem_bfklKernel`: convergence to the leading-order BFKL
   operator as the cut-off is removed.
 -/
@@ -136,6 +140,16 @@ theorem integrable_cutoffDipoleKernel_mul_toAmplitude_mul (hε : 0 < ε) (N M : 
   (integrable_cutoffDipoleKernel hε x y).mul_bdd
     ((uniformContinuous_pair N M).continuous.comp
       (Continuous.prodMk_right (x, y))).aestronglyMeasurable (ae_of_all _ (norm_pair_le N M x y))
+
+/-- With a positive cut-off, the integrand of the Balitsky-Kovchegov right-hand side is integrable
+over the emission point for every element of the dipole space. -/
+theorem integrable_cutoffDipoleKernel_mul_bfklBracket_sub_mul (hε : 0 < ε) (N : dipoleSpace)
+    (x y : EuclideanSpace ℝ (Fin 2)) :
+    Integrable fun z ↦ cutoffDipoleKernel ε x y z *
+      (bfklBracket (toAmplitude N) x y z - toAmplitude N x z * toAmplitude N z y) := by
+  simp only [mul_sub]
+  exact (integrable_cutoffDipoleKernel_mul_bfklBracket hε N x y).sub
+    (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N N x y)
 
 /-! ### The cut-off operators on the dipole space -/
 
@@ -318,6 +332,17 @@ theorem coe_bkRhs_cutoffSmallXSystem_apply (αbar : ℝ) (hε : 0 < ε) (N : dip
       αbar / (2 * Real.pi) * ∫ z, cutoffDipoleKernel ε x y z *
         (bfklBracket (toAmplitude N) x y z - toAmplitude N x z * toAmplitude N z y) := by
   rw [← toAmplitude_apply, toAmplitude_bkRhs_cutoffSmallXSystem]
+
+/-- On non-negative amplitudes the Balitsky-Kovchegov right-hand side is at most that of the linear
+BFKL equation: the simultaneous scattering of the two daughter dipoles slows the evolution. -/
+theorem bkRhs_cutoffSmallXSystem_le_bfklKernel {αbar : ℝ} (hα : 0 ≤ αbar) (hε : 0 < ε)
+    {N : dipoleSpace} (hN : 0 ≤ N) :
+    bkRhs (cutoffSmallXSystem αbar hε) N ≤ (cutoffSmallXSystem αbar hε).bfklKernel N := by
+  rw [dipoleSpace.nonneg_iff] at hN
+  refine sub_le_self _ (dipoleSpace.nonneg_iff.2 fun x y ↦ ?_)
+  rw [toAmplitude_cutoffSmallXSystem_dipolePairing]
+  exact mul_nonneg (by positivity) (integral_nonneg fun z ↦
+    mul_nonneg (cutoffDipoleKernel_nonneg ε x y z) (mul_nonneg (hN x z) (hN z y)))
 
 /-- **Removal of the cut-off.** At every pair of endpoints where the BFKL integrand of `N` is
 integrable, the cut-off BFKL operator converges to the leading-order operator

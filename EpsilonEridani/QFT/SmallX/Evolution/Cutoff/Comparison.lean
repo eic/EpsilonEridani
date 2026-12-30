@@ -25,9 +25,10 @@ non-negative emission terms. The brackets under the integral differ by
 `(1 - N z y) D x z + (1 - M x z) D z y - D x y`,
 
 and the coefficients `1 - N z y` and `1 - M x z`, the S-matrix elements of the daughter dipoles, are
-non-negative by the unitarity bound. For the difference of a BFKL and a Balitsky-Kovchegov solution
-the coefficients are `1`, and the pairing of the non-negative amplitude `N` with itself adds a
-non-negative source. The claim then follows from the minimum principle
+non-negative by the unitarity bound. For the linear BFKL equation both coefficients are `1`, and its
+comparison principle needs no unitarity bound. A non-negative solution of the Balitsky-Kovchegov
+equation is a subsolution of the BFKL equation, `SmallX.bkRhs_cutoffSmallXSystem_le_bfklKernel`, so
+it stays below the BFKL solution. Both comparison principles follow from the minimum principle
 `nonneg_of_forall_neg_mul_le_deriv_add_mul`. The infimum of `D` over the pairs of endpoints need not
 be attained, so there is in general no pair at which `D` first vanishes.
 
@@ -46,6 +47,8 @@ those of the BFKL equation.
 - `SmallX.monotone_cutoffBKFlow`: **the comparison principle** for the semiflow of the equation.
 - `SmallX.le_of_isIntegralCurveOn_bkRhs`: the comparison principle for solutions on an interval of
   rapidities.
+- `SmallX.le_of_le_bfklKernel_of_bfklKernel_le`: the comparison principle for sub- and
+  supersolutions of the linear BFKL equation.
 - `SmallX.cutoffBKFlow_le_bfklFlow`: the BFKL solution dominates the Balitsky-Kovchegov solution.
 -/
 
@@ -66,13 +69,12 @@ variable {αbar ε : ℝ}
 `D ≥ -m` implies `∂D/∂Y ≥ Γ (-2 m - D)`, then `D` stays non-negative. The two terms `-m` stand for
 the two daughter dipoles and `-D` for the virtual term. -/
 private theorem nonneg_of_deriv {D D' : ℝ → dipoleSpace} {a b Γ : ℝ}
-    (hD : ∀ Y ∈ Icc a b, HasDerivWithinAt D (D' Y) (Icc a b) Y)
+    (hDc : ContinuousOn D (Icc a b)) (hD : ∀ Y ∈ Ioo a b, HasDerivAt D (D' Y) Y)
     (h : ∀ Y ∈ Ioo a b, ∀ m, 0 ≤ m → (∀ x y, -m ≤ toAmplitude (D Y) x y) →
       ∀ x y, Γ * (-(2 * m) - toAmplitude (D Y) x y) ≤ toAmplitude (D' Y) x y)
     (h₀ : 0 ≤ D a) {Y : ℝ} (hY : Y ∈ Icc a b) : 0 ≤ D Y := by
-  have hDc : ContinuousOn D (Icc a b) := fun Y hY ↦ (hD Y hY).continuousWithinAt
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hDc
-  rw [← toAmplitude_le_toAmplitude, map_zero] at h₀ ⊢
+  rw [dipoleSpace.nonneg_iff] at h₀ ⊢
   intro x y
   refine nonneg_of_forall_neg_mul_le_deriv_add_mul
     (u := fun (p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) Y ↦
@@ -81,29 +83,11 @@ private theorem nonneg_of_deriv {D D' : ℝ → dipoleSpace} {a b Γ : ℝ}
     (fun Y hY m hm hj p ↦ ?_) (fun p ↦ h₀ p.1 p.2) (x, y) hY
   · exact (continuous_apply_apply p.1 p.2).comp_continuousOn
       (toAmplitude.continuous.comp_continuousOn hDc)
-  · exact hasDerivAt_toAmplitude_apply
-      ((hD Y (Ioo_subset_Icc_self hY)).hasDerivAt (Icc_mem_nhds hY.1 hY.2)) p.1 p.2
+  · exact (hD Y hY).toAmplitude_apply p.1 p.2
   · exact neg_le_of_abs_le ((norm_toAmplitude_apply_le (D Y) p.1 p.2).trans (hC Y hY))
   · linarith [h Y hY m hm (fun x y ↦ hj (x, y)) p.1 p.2]
 
-/-! ### The difference of two right-hand sides -/
-
-/-- An integral against the cut-off kernel is at least the emission rate times a constant lower
-bound of the integrand. A dipole of zero size does not emit, and for it the bound must be
-non-positive. -/
-private theorem mul_le_integral_cutoffDipoleKernel_mul (hα : 0 ≤ αbar) (hε : 0 < ε)
-    {x y : EuclideanSpace ℝ (Fin 2)} {g : EuclideanSpace ℝ (Fin 2) → ℝ} {c : ℝ}
-    (hg : Integrable fun z ↦ cutoffDipoleKernel ε x y z * g z) (hc : ∀ z, c ≤ g z)
-    (h₀ : x = y → c ≤ 0) :
-    αbar / (2 * Real.pi) * cutoffEmissionRate ε * c ≤
-      αbar / (2 * Real.pi) * ∫ z, cutoffDipoleKernel ε x y z * g z := by
-  rw [mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  rcases eq_or_ne x y with rfl | hxy
-  · simpa using mul_nonpos_of_nonneg_of_nonpos (cutoffEmissionRate_nonneg ε) (h₀ rfl)
-  rw [← integral_cutoffDipoleKernel ε hxy, ← integral_mul_const]
-  exact integral_mono ((integrable_cutoffDipoleKernel hε x y).mul_const _) hg fun z ↦
-    mul_le_mul_of_nonneg_left (hc z) (cutoffDipoleKernel_nonneg ε x y z)
+/-! ### Lower bounds for the right-hand sides -/
 
 /-- Where `M - N ≥ -m`, the right-hand sides of the Balitsky-Kovchegov equation at `M` and `N`
 differ at `(x, y)` by at least `Γ (-2 m - (M - N) x y)`, with `Γ` the emission rate of the parent
@@ -115,18 +99,16 @@ private theorem mul_le_toAmplitude_bkRhs_sub (hα : 0 ≤ αbar) (hε : 0 < ε) 
       toAmplitude (bkRhs (cutoffSmallXSystem αbar hε) M - bkRhs (cutoffSmallXSystem αbar hε) N)
         x y := by
   rw [mem_unitaritySet_iff] at hN hM
-  have hint (P : dipoleSpace) : Integrable fun z ↦ cutoffDipoleKernel ε x y z *
-      (bfklBracket (toAmplitude P) x y z - toAmplitude P x z * toAmplitude P z y) := by
-    simp only [mul_sub]
-    exact (integrable_cutoffDipoleKernel_mul_bfklBracket hε P x y).sub
-      (integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε P P x y)
-  have hsub := (hint M).sub (hint N)
+  have hMi := integrable_cutoffDipoleKernel_mul_bfklBracket_sub_mul hε M x y
+  have hNi := integrable_cutoffDipoleKernel_mul_bfklBracket_sub_mul hε N x y
+  have hsub := hMi.sub hNi
   simp only [Pi.sub_def, ← mul_sub] at hsub
   simp only [map_sub, Pi.sub_apply] at h ⊢
   simp only [toAmplitude_bkRhs_cutoffSmallXSystem]
-  rw [← mul_sub, ← integral_sub (hint M) (hint N)]
+  rw [← mul_sub, ← integral_sub hMi hNi, mul_assoc]
   simp only [← mul_sub]
-  refine mul_le_integral_cutoffDipoleKernel_mul hα hε hsub (fun z ↦ ?_) ?_
+  refine mul_le_mul_of_nonneg_left
+    (mul_le_integral_cutoffDipoleKernel_mul hε hsub (fun z ↦ ?_) ?_) (by positivity)
   · simp only [bfklBracket_def]
     nlinarith [mul_nonneg (sub_nonneg.2 (hN z y).2) (neg_le_iff_add_nonneg.1 (h x z)),
       mul_nonneg (sub_nonneg.2 (hM x z).2) (neg_le_iff_add_nonneg.1 (h z y)),
@@ -134,31 +116,16 @@ private theorem mul_le_toAmplitude_bkRhs_sub (hα : 0 ≤ αbar) (hε : 0 < ε) 
   · rintro rfl
     simpa using hm
 
-/-- Where `M - N ≥ -m` and `N ≥ 0`, the right-hand side of the BFKL equation at `M` exceeds that of
-the Balitsky-Kovchegov equation at `N` by at least `Γ (-2 m - (M - N) x y)` at `(x, y)`, with `Γ`
-the emission rate of the parent dipole. -/
-private theorem mul_le_toAmplitude_bfklKernel_sub (hα : 0 ≤ αbar) (hε : 0 < ε) {N M : dipoleSpace}
-    (hN : 0 ≤ N) {m : ℝ} (hm : 0 ≤ m)
-    (h : ∀ x y, -m ≤ toAmplitude (M - N) x y) (x y : EuclideanSpace ℝ (Fin 2)) :
-    αbar / (2 * Real.pi) * cutoffEmissionRate ε * (-(2 * m) - toAmplitude (M - N) x y) ≤
-      toAmplitude ((cutoffSmallXSystem αbar hε).bfklKernel M -
-        bkRhs (cutoffSmallXSystem αbar hε) N) x y := by
-  rw [← toAmplitude_le_toAmplitude, map_zero] at hN
-  have hK := integrable_cutoffDipoleKernel_mul_bfklBracket hε (M - N) x y
-  have hB := integrable_cutoffDipoleKernel_mul_toAmplitude_mul hε N N x y
-  have hadd := hK.add hB
-  simp only [Pi.add_def, ← mul_add] at hadd
-  have heq : (cutoffSmallXSystem αbar hε).bfklKernel M - bkRhs (cutoffSmallXSystem αbar hε) N =
-      (cutoffSmallXSystem αbar hε).bfklKernel (M - N) +
-        (cutoffSmallXSystem αbar hε).dipolePairing N N := by
-    rw [bkRhs, map_sub]
-    abel
-  rw [heq, map_add, Pi.add_apply, Pi.add_apply, toAmplitude_cutoffSmallXSystem_bfklKernel,
-    toAmplitude_cutoffSmallXSystem_dipolePairing, ← mul_add, ← integral_add hK hB]
-  simp only [← mul_add]
-  refine mul_le_integral_cutoffDipoleKernel_mul hα hε hadd (fun z ↦ ?_) ?_
+/-- Where `D ≥ -m`, the BFKL operator applied to `D` is at least `Γ (-2 m - D x y)` at `(x, y)`,
+with `Γ` the emission rate of the parent dipole. -/
+private theorem mul_le_toAmplitude_bfklKernel (hα : 0 ≤ αbar) (hε : 0 < ε) {D : dipoleSpace}
+    {m : ℝ} (hm : 0 ≤ m) (h : ∀ x y, -m ≤ toAmplitude D x y) (x y : EuclideanSpace ℝ (Fin 2)) :
+    αbar / (2 * Real.pi) * cutoffEmissionRate ε * (-(2 * m) - toAmplitude D x y) ≤
+      toAmplitude ((cutoffSmallXSystem αbar hε).bfklKernel D) x y := by
+  rw [toAmplitude_cutoffSmallXSystem_bfklKernel, mul_assoc]
+  refine mul_le_mul_of_nonneg_left (mul_le_integral_cutoffDipoleKernel_mul hε
+    (integrable_cutoffDipoleKernel_mul_bfklBracket hε D x y) (fun z ↦ ?_) ?_) (by positivity)
   · rw [bfklBracket_def]
-    have hNN : 0 ≤ toAmplitude N x z * toAmplitude N z y := mul_nonneg (hN x z) (hN z y)
     linarith [h x z, h z y]
   · rintro rfl
     simpa using hm
@@ -170,14 +137,14 @@ bound on an interval `[a, b]` of rapidities. If `N` is a subsolution of the cut-
 Balitsky-Kovchegov equation, `∂N/∂Y ≤ K N - B(N, N)`, and `M` is a supersolution,
 `∂M/∂Y ≥ K M - B(M, M)`, and `N ≤ M` at `a`, then `N ≤ M` on `[a, b]`. -/
 theorem le_of_le_bkRhs_of_bkRhs_le (hα : 0 ≤ αbar) (hε : 0 < ε) {N M N' M' : ℝ → dipoleSpace}
-    {a b : ℝ} (hN : ∀ Y ∈ Icc a b, HasDerivWithinAt N (N' Y) (Icc a b) Y)
-    (hM : ∀ Y ∈ Icc a b, HasDerivWithinAt M (M' Y) (Icc a b) Y)
+    {a b : ℝ} (hNc : ContinuousOn N (Icc a b)) (hN : ∀ Y ∈ Ioo a b, HasDerivAt N (N' Y) Y)
+    (hMc : ContinuousOn M (Icc a b)) (hM : ∀ Y ∈ Ioo a b, HasDerivAt M (M' Y) Y)
     (hN' : ∀ Y ∈ Ioo a b, N' Y ≤ bkRhs (cutoffSmallXSystem αbar hε) (N Y))
     (hM' : ∀ Y ∈ Ioo a b, bkRhs (cutoffSmallXSystem αbar hε) (M Y) ≤ M' Y)
     (hNu : ∀ Y ∈ Ioo a b, N Y ∈ unitaritySet) (hMu : ∀ Y ∈ Ioo a b, M Y ∈ unitaritySet)
     (h₀ : N a ≤ M a) {Y : ℝ} (hY : Y ∈ Icc a b) : N Y ≤ M Y := by
   refine sub_nonneg.1 (nonneg_of_deriv (D := fun Y ↦ M Y - N Y)
-    (fun Y hY ↦ (hM Y hY).sub (hN Y hY))
+    (hMc.sub hNc) (fun Y hY ↦ (hM Y hY).sub (hN Y hY))
     (fun Y hY m hm h x y ↦
       (mul_le_toAmplitude_bkRhs_sub hα hε (hNu Y hY) (hMu Y hY) hm h x y).trans ?_)
     (sub_nonneg.2 h₀) hY)
@@ -197,8 +164,11 @@ theorem le_of_isIntegralCurveOn_bkRhs (hα : 0 ≤ αbar) (hε : 0 < ε) {N M : 
     (hMu : M Y₀ ∈ unitaritySet) (h₀ : N Y₀ ≤ M Y₀) (hY : Y ∈ s) (hle : Y₀ ≤ Y) : N Y ≤ M Y := by
   have hsub : Icc Y₀ Y ⊆ s := hs.out hY₀ hY
   have hmem {Z : ℝ} (hZ : Z ∈ Ioo Y₀ Y) : Z ∈ s := hsub (Ioo_subset_Icc_self hZ)
-  exact le_of_le_bkRhs_of_bkRhs_le hα hε (hN.mono hsub) (hM.mono hsub) (fun _ _ ↦ le_rfl)
-    (fun _ _ ↦ le_rfl)
+  have hnhds {Z : ℝ} (hZ : Z ∈ Ioo Y₀ Y) : s ∈ nhds Z :=
+    Filter.mem_of_superset (Icc_mem_nhds hZ.1 hZ.2) hsub
+  exact le_of_le_bkRhs_of_bkRhs_le hα hε (hN.continuousOn.mono hsub)
+    (fun Z hZ ↦ (hN Z (hmem hZ)).hasDerivAt (hnhds hZ)) (hM.continuousOn.mono hsub)
+    (fun Z hZ ↦ (hM Z (hmem hZ)).hasDerivAt (hnhds hZ)) (fun _ _ ↦ le_rfl) (fun _ _ ↦ le_rfl)
     (fun _ hZ ↦ mem_unitaritySet_of_isIntegralCurveOn hα hε hN hs hY₀ hNu (hmem hZ) hZ.1.le)
     (fun _ hZ ↦ mem_unitaritySet_of_isIntegralCurveOn hα hε hM hs hY₀ hMu (hmem hZ) hZ.1.le)
     h₀ (right_mem_Icc.2 hle)
@@ -213,6 +183,24 @@ theorem monotone_cutoffBKFlow (hα : 0 ≤ αbar) (hε : 0 < ε) (Y : ℝ≥0) :
     (Subtype.property _) (by simpa using h₀) (mem_Ici.2 Y.coe_nonneg) Y.coe_nonneg
   simpa using h
 
+/-- **The comparison principle for the BFKL equation.** If `N` is a subsolution of the cut-off BFKL
+equation on an interval `[a, b]` of rapidities, `∂N/∂Y ≤ K N`, and `M` is a supersolution,
+`∂M/∂Y ≥ K M`, and `N ≤ M` at `a`, then `N ≤ M` on `[a, b]`. The equation is linear, and no
+unitarity bound is needed. -/
+theorem le_of_le_bfklKernel_of_bfklKernel_le (hα : 0 ≤ αbar) (hε : 0 < ε)
+    {N M N' M' : ℝ → dipoleSpace} {a b : ℝ} (hNc : ContinuousOn N (Icc a b))
+    (hN : ∀ Y ∈ Ioo a b, HasDerivAt N (N' Y) Y) (hMc : ContinuousOn M (Icc a b))
+    (hM : ∀ Y ∈ Ioo a b, HasDerivAt M (M' Y) Y)
+    (hN' : ∀ Y ∈ Ioo a b, N' Y ≤ (cutoffSmallXSystem αbar hε).bfklKernel (N Y))
+    (hM' : ∀ Y ∈ Ioo a b, (cutoffSmallXSystem αbar hε).bfklKernel (M Y) ≤ M' Y)
+    (h₀ : N a ≤ M a) {Y : ℝ} (hY : Y ∈ Icc a b) : N Y ≤ M Y := by
+  refine sub_nonneg.1 (nonneg_of_deriv (D := fun Y ↦ M Y - N Y)
+    (hMc.sub hNc) (fun Y hY ↦ (hM Y hY).sub (hN Y hY))
+    (fun Y hY m hm h x y ↦ (mul_le_toAmplitude_bfklKernel hα hε hm h x y).trans ?_)
+    (sub_nonneg.2 h₀) hY)
+  rw [map_sub]
+  exact toAmplitude_le_toAmplitude.2 (sub_le_sub (hM' Y hY) (hN' Y hY)) x y
+
 /-- **The BFKL solution dominates the Balitsky-Kovchegov solution.** If `N₀` satisfies the unitarity
 bound and `N₀ ≤ M₀`, then at all later rapidities the solution of the cut-off Balitsky-Kovchegov
 equation that starts from `N₀` is at most the solution of the linear equation that starts from `M₀`,
@@ -222,16 +210,14 @@ theorem cutoffBKFlow_le_bfklFlow (hα : 0 ≤ αbar) (hε : 0 < ε) {N₀ : unit
     {M₀ : dipoleSpace} (h₀ : N₀ ≤ M₀) {Y₀ Y : ℝ} (hY : Y₀ ≤ Y) :
     (cutoffBKFlow hα hε (Y - Y₀).toNNReal N₀ : dipoleSpace) ≤
       bfklFlow (cutoffSmallXSystem αbar hε) M₀ Y₀ Y := by
-  have hN := (isIntegralCurveOn_cutoffBKFlow hα hε N₀ Y₀).mono
-    (Icc_subset_Ici_self : Icc Y₀ Y ⊆ Ici Y₀)
-  have hN₀ (Z : ℝ≥0) : 0 ≤ (cutoffBKFlow hα hε Z N₀ : dipoleSpace) := by
-    rw [← toAmplitude_le_toAmplitude, map_zero]
-    exact fun x y ↦ (mem_unitaritySet_iff.1 (Subtype.property _) x y).1
-  refine sub_nonneg.1 (nonneg_of_deriv (D := fun Y ↦
-    bfklFlow (cutoffSmallXSystem αbar hε) M₀ Y₀ Y - cutoffBKFlow hα hε (Y - Y₀).toNNReal N₀)
-    (fun Z hZ ↦ (hasDerivAt_bfklFlow _ M₀ Y₀ Z).hasDerivWithinAt.sub (hN Z hZ))
-    (fun Z _ m hm h ↦ mul_le_toAmplitude_bfklKernel_sub hα hε (hN₀ _) hm h)
-    (sub_nonneg.2 (by simpa using h₀)) (right_mem_Icc.2 hY))
+  have hN := isIntegralCurveOn_cutoffBKFlow hα hε N₀ Y₀
+  have hM := hasDerivAt_bfklFlow (cutoffSmallXSystem αbar hε) M₀ Y₀
+  exact le_of_le_bfklKernel_of_bfklKernel_le hα hε (hN.continuousOn.mono Icc_subset_Ici_self)
+    (fun Z hZ ↦ (hN Z hZ.1.le).hasDerivAt (Ici_mem_nhds hZ.1))
+    (HasDerivAt.continuousOn fun Z _ ↦ hM Z) (fun Z _ ↦ hM Z)
+    (fun Z _ ↦ bkRhs_cutoffSmallXSystem_le_bfklKernel hα hε (dipoleSpace.nonneg_iff.2 fun x y ↦
+      (mem_unitaritySet_iff.1 (Subtype.property _) x y).1))
+    (fun _ _ ↦ le_rfl) (by simpa using h₀) (right_mem_Icc.2 hY)
 
 end SmallX
 end QFT

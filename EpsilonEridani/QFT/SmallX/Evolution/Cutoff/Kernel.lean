@@ -58,6 +58,9 @@ and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 
 - `SmallX.cutoffDipoleKernel_emissionPoint`: dilatation covariance of the cut-off kernel.
 - `SmallX.integral_cutoffDipoleKernel`: all non-degenerate dipoles have the same total emission
   rate, bounded explicitly by `SmallX.cutoffEmissionRate_le`.
+- `SmallX.mul_le_integral_cutoffDipoleKernel_mul` and
+  `SmallX.integral_cutoffDipoleKernel_mul_le_mul`: a pointwise lower or upper bound of a function
+  bounds its average over the emission point by the total emission rate times the same constant.
 - `SmallX.uniformContinuous_integral_cutoffDipoleKernel_mul`: averages over the emission point of
   a bounded, uniformly continuous function that vanishes when the quark, antiquark and emission
   point coincide are uniformly continuous in the parent dipole.
@@ -387,6 +390,31 @@ theorem norm_integral_cutoffDipoleKernel_mul_le (hε : 0 < ε) (x y : EuclideanS
     (ae_of_all _ fun z ↦ ?_)
   rw [norm_mul, Real.norm_of_nonneg (cutoffDipoleKernel_nonneg _ _ _ _)]
   exact mul_le_mul_of_nonneg_left (hC z) (cutoffDipoleKernel_nonneg _ _ _ _)
+
+/-- The integral against the cut-off kernel of a function that is at least `c` is at least `c` times
+the total emission rate. A dipole of zero size does not emit, so for it the bound requires
+`c ≤ 0`. -/
+theorem mul_le_integral_cutoffDipoleKernel_mul (hε : 0 < ε) {g : EuclideanSpace ℝ (Fin 2) → ℝ}
+    {c : ℝ} (hg : Integrable fun z ↦ cutoffDipoleKernel ε x y z * g z) (hc : ∀ z, c ≤ g z)
+    (h₀ : x = y → c ≤ 0) :
+    cutoffEmissionRate ε * c ≤ ∫ z, cutoffDipoleKernel ε x y z * g z := by
+  rcases eq_or_ne x y with rfl | hxy
+  · simpa using mul_nonpos_of_nonneg_of_nonpos (cutoffEmissionRate_nonneg ε) (h₀ rfl)
+  rw [← integral_cutoffDipoleKernel ε hxy, ← integral_mul_const]
+  exact integral_mono ((integrable_cutoffDipoleKernel hε x y).mul_const _) hg fun z ↦
+    mul_le_mul_of_nonneg_left (hc z) (cutoffDipoleKernel_nonneg ε x y z)
+
+/-- The integral against the cut-off kernel of a function that is at most `c` is at most `c` times
+the total emission rate. A dipole of zero size does not emit, so for it the bound requires
+`0 ≤ c`. -/
+theorem integral_cutoffDipoleKernel_mul_le_mul (hε : 0 < ε) {g : EuclideanSpace ℝ (Fin 2) → ℝ}
+    {c : ℝ} (hg : Integrable fun z ↦ cutoffDipoleKernel ε x y z * g z) (hc : ∀ z, g z ≤ c)
+    (h₀ : x = y → 0 ≤ c) :
+    ∫ z, cutoffDipoleKernel ε x y z * g z ≤ cutoffEmissionRate ε * c := by
+  have h := mul_le_integral_cutoffDipoleKernel_mul hε (g := fun z ↦ -g z) (c := -c)
+    (by simpa only [mul_neg] using hg.fun_neg) (fun z ↦ neg_le_neg (hc z))
+    fun hxy ↦ neg_nonpos.2 (h₀ hxy)
+  simpa only [mul_neg, integral_neg, neg_le_neg_iff] using h
 
 /-- **Averages over the emission point are uniformly continuous in the parent dipole.** If `b x y z`
 is bounded, uniformly continuous in the three positions together, and vanishes when they coincide,
