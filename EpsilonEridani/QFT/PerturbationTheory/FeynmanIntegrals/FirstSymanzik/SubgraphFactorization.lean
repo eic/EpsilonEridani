@@ -9,7 +9,6 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanz
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -50,7 +49,7 @@ factoring is the sum of the monomials of the forests that span every restriction
 
 ## Main results
 
-* `exists_eval_symanzikU_edgeRescaling_eq_mul`: simultaneous rescaling along a finite family
+* `exists_eval_symanzikU_rescalingFactor_eq_mul`: simultaneous rescaling along a finite family
   extracts the product of the loop-number powers.
 * `weightedHomogeneousComponent_symanzikU_eq_finsum`: the part of `U_G` with exactly `k`
   variables of edges of a set `S` is the sum over the spanning forests leaving `k` edges of `S`
@@ -263,51 +262,68 @@ theorem aeval_pow_indicator_compl_mul_symanzikU {A : Type*} [CommSemiring A] [Al
   rw [Finset.sum_range_succ, weightedHomogeneousComponent_compl_loopNumber_contract_symanzikU F,
     map_mul]
 
-private theorem prod_edgeRescalingParameters_eq_loopNumber_mul
+/-- The power of a rescaling variable left in a forest monomial after extracting the loop power. -/
+private noncomputable def rescalingExcess (T F : Set β) : ℕ :=
+  ((E(G) \ T) ∩ F).ncard - loopNumber (G.restrict F)
+
+private theorem rescalingExcess_eq_zero_iff {T : Set β} (hT : G.IsSpanningForest T)
+    (F : Set β) :
+    rescalingExcess (G := G) T F = 0 ↔ (G.restrict F).IsSpanningForest (T ∩ F) := by
+  rw [rescalingExcess, Nat.sub_eq_zero_iff_le, ← hT.ncard_sdiff_inter_eq_loopNumber_restrict_iff F]
+  exact ⟨fun h => le_antisymm h (hT.loopNumber_restrict_le_ncard F), Eq.le⟩
+
+/-- A forest's monomial in the rescaling variables after extracting the loop powers. -/
+private noncomputable def rescalingTerm {ι : Type*} [Fintype ι]
+    (F : ι → Set β) (x : β → R) (T : Set β) : MvPolynomial ι R :=
+  C (∏ e ∈ (E(G) \ T).toFinite.toFinset, x e) * ∏ j, X j ^ rescalingExcess (G := G) T (F j)
+
+private theorem prod_rescalingFactor_eq_loopNumber_mul
     {ι A : Type*} [Fintype ι] [CommMonoid A] (F : ι → Set β) (x : β → A) (t : ι → A)
     {T : Set β} (hT : G.IsSpanningForest T) :
-    (∏ e ∈ (E(G) \ T).toFinite.toFinset, (x e * edgeRescalingParameters F t e)) =
+    (∏ e ∈ (E(G) \ T).toFinite.toFinset, (x e * rescalingFactor F t e)) =
       (∏ j, t j ^ loopNumber (G.restrict (F j))) *
         ((∏ e ∈ (E(G) \ T).toFinite.toFinset, x e) *
-          ∏ j, t j ^ (((E(G) \ T) ∩ F j).ncard - loopNumber (G.restrict (F j)))) := by
+          ∏ j, t j ^ rescalingExcess (G := G) T (F j)) := by
   classical
   let S := (E(G) \ T).toFinite.toFinset
   let loops (j : ι) := loopNumber (G.restrict (F j))
   let count (j : ι) := ((E(G) \ T) ∩ F j).ncard
-  have hcount : ∏ e ∈ S, edgeRescalingParameters F t e = ∏ j, t j ^ count j := by
-    simp only [edgeRescalingParameters_def]
-    rw [Finset.prod_prod_filter_eq_prod_pow_card]
-    refine Finset.prod_congr rfl fun j _ => ?_
-    have hset : (↑(S.filter fun e => e ∈ F j) : Set β) = (E(G) \ T) ∩ F j := by
-      ext e
-      simp [S]
-    have hcard : (S.filter fun e => e ∈ F j).card = count j := by
-      simpa only [Set.ncard_coe_finset] using congrArg Set.ncard hset
-    rw [hcard]
+  have hcount : ∏ e ∈ S, rescalingFactor F t e = ∏ j, t j ^ count j := by
+    simpa only [S, Set.Finite.coe_toFinset, count] using prod_rescalingFactor F t S
   have hsplit : (∏ j, t j ^ count j) =
       (∏ j, t j ^ loops j) * ∏ j, t j ^ (count j - loops j) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun j _ => ?_
     rw [← pow_add, Nat.add_sub_of_le (hT.loopNumber_restrict_le_ncard (F j))]
   calc
-    (∏ e ∈ S, (x e * edgeRescalingParameters F t e)) =
-        (∏ e ∈ S, x e) * ∏ e ∈ S, edgeRescalingParameters F t e :=
+    (∏ e ∈ S, (x e * rescalingFactor F t e)) =
+        (∏ e ∈ S, x e) * ∏ e ∈ S, rescalingFactor F t e :=
       Finset.prod_mul_distrib
     _ = (∏ e ∈ S, x e) * ((∏ j, t j ^ loops j) * ∏ j, t j ^ (count j - loops j)) := by
       rw [hcount, hsplit]
     _ = (∏ j, t j ^ loops j) * ((∏ e ∈ S, x e) * ∏ j, t j ^ (count j - loops j)) := by
       ac_rfl
 
+private theorem eval_rescaledForestMonomial {ι A : Type*} [Fintype ι] [CommSemiring A]
+    (F : ι → Set β) (x : β → R) (f : R →+* A) (t : ι → A)
+    {T : Set β} (hT : G.IsSpanningForest T) :
+    eval (fun e => f (x e) * rescalingFactor F t e)
+        (∏ e ∈ (E(G) \ T).toFinite.toFinset, X e) =
+      (∏ j, t j ^ loopNumber (G.restrict (F j))) *
+        eval₂ f t (rescalingTerm (G := G) F x T) := by
+  simpa [rescalingTerm, eval₂_mul, eval₂_prod, eval₂_pow, Function.comp_def] using
+    prod_rescalingFactor_eq_loopNumber_mul F (f ∘ x) t hT
+
 /-- For a graph with finitely many vertices and edges, rescaling along a family of edge sets
 extracts the loop-number monomial. The constant term of the quotient in the rescaling variables
 is the sum of the omitted-edge monomials of the forests that span every restriction in the
 family. The remainder `P` has zero constant term. Taking `x = X` retains the edge variables
 as polynomial coefficients, and taking a nested family gives simultaneous subgraph rescaling. -/
-theorem exists_eval_symanzikU_edgeRescaling_eq_mul
+theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     {ι : Type*} [Fintype ι] (F : ι → Set β) (x : β → R) :
     ∃ P : MvPolynomial ι R, constantCoeff P = 0 ∧
       ∀ {A : Type*} [CommSemiring A] (f : R →+* A) (t : ι → A),
-        eval (fun e => f (x e) * edgeRescalingParameters F t e) (symanzikU A G) =
+        eval (fun e => f (x e) * rescalingFactor F t e) (symanzikU A G) =
           (∏ j, t j ^ loopNumber (G.restrict (F j))) *
             (f (∑ᶠ T ∈ {T | G.IsSpanningForest T ∧
                 ∀ j, (G.restrict (F j)).IsSpanningForest (T ∩ F j)},
@@ -315,49 +331,39 @@ theorem exists_eval_symanzikU_edgeRescaling_eq_mul
   classical
   let forests := (finite_setOf_isSpanningForest (G := G)).toFinset
   let adapted (T : Set β) := ∀ j, (G.restrict (F j)).IsSpanningForest (T ∩ F j)
-  let loops (j : ι) := loopNumber (G.restrict (F j))
-  let count (T : Set β) (j : ι) := ((E(G) \ T) ∩ F j).ncard
-  let term (T : Set β) : MvPolynomial ι R :=
-    C (∏ e ∈ (E(G) \ T).toFinite.toFinset, x e) * ∏ j, X j ^ (count T j - loops j)
   have hmem {T : Set β} : T ∈ forests ↔ G.IsSpanningForest T := by simp [forests]
-  have hexponent {T : Set β} (hT : G.IsSpanningForest T) (j : ι) :
-      count T j - loops j = 0 ↔ (G.restrict (F j)).IsSpanningForest (T ∩ F j) := by
-    rw [Nat.sub_eq_zero_iff_le, ← hT.ncard_sdiff_inter_eq_loopNumber_restrict_iff (F j)]
-    exact ⟨fun h => le_antisymm h (hT.loopNumber_restrict_le_ncard (F j)), Eq.le⟩
-  refine ⟨∑ T ∈ forests.filter (fun T => ¬ adapted T), term T, ?_, ?_⟩
+  -- The remainder collects the quotient monomials of forests missing at least one minimum.
+  refine ⟨∑ T ∈ forests.filter (fun T => ¬ adapted T), rescalingTerm (G := G) F x T, ?_, ?_⟩
+  -- Every such forest has positive excess in some variable, so its constant coefficient is zero.
   · rw [map_sum]
     refine Finset.sum_eq_zero fun T hT => ?_
     have hTF := hmem.mp (Finset.mem_filter.mp hT).1
     obtain ⟨j, hj⟩ := not_forall.mp (Finset.mem_filter.mp hT).2
-    have hne : count T j - loops j ≠ 0 := fun h => hj ((hexponent hTF j).mp h)
-    have hzero : (∏ j, (0 : R) ^ (count T j - loops j)) = 0 :=
+    have hne : rescalingExcess (G := G) T (F j) ≠ 0 :=
+      fun h => hj ((rescalingExcess_eq_zero_iff hTF (F j)).mp h)
+    have hzero : (∏ j, (0 : R) ^ rescalingExcess (G := G) T (F j)) = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ j) (zero_pow hne)
-    simp [term, hzero]
+    simp [rescalingTerm, hzero]
   · intro A _ f t
     have hfin : {T | G.IsSpanningForest T ∧ adapted T}.Finite :=
       finite_setOf_isSpanningForest.subset fun _ h => h.1
     have hfilter : hfin.toFinset = forests.filter adapted := by
       ext T
       simp [hmem]
-    let scale (e : β) := f (x e) * edgeRescalingParameters F t e
+    let scale (e : β) := f (x e) * rescalingFactor F t e
     let value (T : Set β) := eval scale (∏ e ∈ (E(G) \ T).toFinite.toFinset, X e)
-    let factor := ∏ j, t j ^ loops j
+    let factor := ∏ j, t j ^ loopNumber (G.restrict (F j))
     let original (T : Set β) := ∏ᶠ e ∈ E(G) \ T, x e
-    have hterm {T : Set β} (hT : G.IsSpanningForest T) :
-        value T = factor * eval₂ f t (term T) := by
-      calc
-        value T = ∏ e ∈ (E(G) \ T).toFinite.toFinset, scale e := by simp [value]
-        _ = factor * eval₂ f t (term T) := by
-          simpa [term, factor, scale, count, loops, eval₂_mul, eval₂_prod, eval₂_pow] using
-            prod_edgeRescalingParameters_eq_loopNumber_mul F (f ∘ x) t hT
     have hadapted {T : Set β} (hT : T ∈ forests.filter adapted) :
         value T = factor * f (original T) := by
       obtain ⟨hTF, hTa⟩ := Finset.mem_filter.mp hT
-      have heq (j : ι) := (hexponent (hmem.mp hTF) j).mpr (hTa j)
-      rw [hterm (hmem.mp hTF)]
+      have heq (j : ι) := (rescalingExcess_eq_zero_iff (hmem.mp hTF) (F j)).mpr (hTa j)
+      change eval scale (∏ e ∈ (E(G) \ T).toFinite.toFinset, X e) = factor * f (original T)
+      rw [eval_rescaledForestMonomial F x f t (hmem.mp hTF)]
       simp only [original]
       rw [finprod_mem_eq_finite_toFinset_prod _ (E(G) \ T).toFinite]
-      simp [term, heq]
+      simp [factor, rescalingTerm, heq]
+    -- Adapted forests contribute their original monomials. The other forests give the remainder.
     calc
       eval scale (symanzikU A G) = ∑ T ∈ forests, value T := by
         rw [symanzikU_eq_sum_prod, map_sum]
@@ -365,11 +371,13 @@ theorem exists_eval_symanzikU_edgeRescaling_eq_mul
           ∑ T ∈ forests.filter (fun T => ¬ adapted T), value T :=
         (Finset.sum_filter_add_sum_filter_not forests adapted value).symm
       _ = (∑ T ∈ forests.filter adapted, factor * f (original T)) +
-          ∑ T ∈ forests.filter (fun T => ¬ adapted T), factor * eval₂ f t (term T) :=
+          ∑ T ∈ forests.filter (fun T => ¬ adapted T),
+            factor * eval₂ f t (rescalingTerm (G := G) F x T) :=
         congrArg₂ (· + ·) (Finset.sum_congr rfl fun _ hT => hadapted hT)
-          (Finset.sum_congr rfl fun _ hT => hterm (hmem.mp (Finset.mem_filter.mp hT).1))
+          (Finset.sum_congr rfl fun _ hT =>
+            eval_rescaledForestMonomial F x f t (hmem.mp (Finset.mem_filter.mp hT).1))
       _ = _ := by
         rw [finsum_mem_eq_finite_toFinset_sum _ hfin, hfilter, mul_add, eval₂_sum, map_sum]
-        simp only [Finset.mul_sum, factor, loops, original]
+        simp only [Finset.mul_sum, factor, original]
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

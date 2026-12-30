@@ -22,7 +22,7 @@ monomials of the forests that attain all the bounds.
 
 In the edge order of a Hepp sector, replace the parameter of edge `i` by the product of the
 sector variables from `i` onwards. The prefixes admit exactly one spanning forest attaining
-all the minima, by `existsUnique_isSpanningForest_edgePrefix`. That forest contributes one
+all the minima, by `existsUnique_isSpanningForest_prefixSet`. That forest contributes one
 after the original edge parameters are specialized to one. The remaining polynomial has
 natural coefficients and zero constant term. Extracting the prefix-loop monomial makes explicit
 the sector powers contributed by `U` in the Schwinger integrand for ultraviolet power counting.
@@ -47,15 +47,15 @@ theorem exists_eval_symanzikU_heppSectorParameters_eq_mul [Finite V(G)] (σ : Fi
     ∃ P : MvPolynomial (Fin n) ℕ, constantCoeff P = 0 ∧
       ∀ {A : Type*} [CommSemiring A] (t : Fin n → A),
         eval (heppSectorParameters σ t) (symanzikU A G) =
-          (∏ j, t j ^ loopNumber (G.restrict (edgePrefix σ j))) *
+          (∏ j, t j ^ loopNumber (G.restrict (prefixSet σ j))) *
             (1 + eval₂ (Nat.castRingHom A) t P) := by
   classical
   let : Finite E(G) := Finite.of_equiv (Fin n) σ
-  obtain ⟨P, hP, hfactor⟩ := exists_eval_symanzikU_edgeRescaling_eq_mul (G := G)
-    (edgePrefix σ) (fun _ => (1 : ℕ))
-  obtain ⟨T, hT, huniq⟩ := existsUnique_isSpanningForest_edgePrefix σ
+  obtain ⟨P, hP, hfactor⟩ := exists_eval_symanzikU_rescalingFactor_eq_mul (G := G)
+    (prefixSet σ) (fun _ => (1 : ℕ))
+  obtain ⟨T, hT, huniq⟩ := existsUnique_isSpanningForest_prefixSet σ
   have hset : {U | G.IsSpanningForest U ∧
-      ∀ j, (G.restrict (edgePrefix σ j)).IsSpanningForest (U ∩ edgePrefix σ j)} = {T} :=
+      ∀ j, (G.restrict (prefixSet σ j)).IsSpanningForest (U ∩ prefixSet σ j)} = {T} :=
     Set.eq_singleton_iff_unique_mem.mpr ⟨hT, huniq⟩
   refine ⟨P, hP, ?_⟩
   intro A _ t
