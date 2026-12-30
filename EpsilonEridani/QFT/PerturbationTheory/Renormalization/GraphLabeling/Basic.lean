@@ -22,6 +22,9 @@ weighted handshake identity. Together with Euler's relation, this identifies the
 degree computed from momentum powers with the expression in terms of coupling and external
 field dimensions.
 
+Enumerating line ends and legs on a vertex set with their ambient sources gives the boundary
+fields of a subgraph.
+
 The power-counting argument follows J. C. Collins, *Renormalization*, chapter 5. The propagator
 powers in this argument are effective powers: for example, a Dirac propagator has power `1/2`
 when its degree-one numerator is absorbed into the propagator's large-momentum degree.

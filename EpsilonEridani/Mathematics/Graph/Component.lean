@@ -24,6 +24,7 @@ the edge set. Reachability transfers to any graph joining the ends of every edge
 whose vertices are vertices of `G` and which joins every pair that `G` joins has at most as many
 components as `G`; graphs with the same reachability relation have equally many components.
 Every connected subgraph is contained in a unique connected component.
+A multigraph with finitely many edges and components has finitely many vertices.
 A component transversal, `Graph.IsComponentTransversal`, is a set of vertices with exactly one
 vertex in each connected component; every graph has one, and it has as many vertices as the graph
 has components.

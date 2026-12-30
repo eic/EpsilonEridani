@@ -348,6 +348,17 @@ private def subgraphSourceInclusion [Fintype E(G)] [Fintype L] (hK : K ≤ G) :
     g.SubgraphLeg attach K ⊕ E(K) → L ⊕ E(G) :=
   Sum.elim SubgraphLeg.source (Sum.inr ∘ Set.inclusion hK.edgeSet_mono)
 
+@[simp]
+private theorem subgraphSourceInclusion_inl [Fintype E(G)] [Fintype L] (hK : K ≤ G)
+    (l : g.SubgraphLeg attach K) :
+    g.subgraphSourceInclusion attach hK (Sum.inl l) = l.source := (rfl)
+
+@[simp]
+private theorem subgraphSourceInclusion_inr [Fintype E(G)] [Fintype L] (hK : K ≤ G)
+    (e : E(K)) :
+    g.subgraphSourceInclusion attach hK (Sum.inr e) =
+      Sum.inr (Set.inclusion hK.edgeSet_mono e) := (rfl)
+
 open Classical in
 private theorem map_subgraph_omittedEndLabels [Fintype E(G)] [Fintype L] [Fintype E(K)]
     {J : Graph α β} (hK : K ≤ G) :
@@ -363,8 +374,7 @@ private theorem map_subgraph_omittedEndLabels [Fintype E(G)] [Fintype L] [Fintyp
     (fun e => ((g.subgraph attach hK).endFields e).toMultiset)
     (fun e => (g.endFields e).toMultiset) Sum.inr Sum.inr
     (g.subgraphSourceInclusion attach hK) _ (fun e _ => by
-      rw [EpsilonEridani.Set.embeddingOfSubset_apply]
-      rfl) (fun e _ => by
+      rw [EpsilonEridani.Set.embeddingOfSubset_apply, subgraphSourceInclusion_inr]) (fun e _ => by
       rw [← Sym2.toMultiset_map, g.map_subgraph_endFields attach hK e,
         EpsilonEridani.Set.embeddingOfSubset_apply])
 
@@ -390,13 +400,17 @@ theorem map_subgraphTaggedLegLabels_subgraph [Fintype E(G)] [Fintype L] [Fintype
         (Prod.map (g.subgraphSourceInclusion attach hK)
           (Prod.map (Set.inclusion hK.vertexSet_mono) id)) =
         g.subgraphTaggedLegLabels attach K := by
-    simpa only [Multiset.map_map, Function.comp_def, Prod.map_apply', subgraphSourceInclusion,
-      Sum.elim_inl, id_eq] using g.map_univ_subgraphLeg_eq_subgraphTaggedLegLabels attach hK
+    simpa only [Multiset.map_map, Function.comp_def, Prod.map_apply', subgraphSourceInclusion_inl,
+      id_eq] using g.map_univ_subgraphLeg_eq_subgraphTaggedLegLabels attach hK
   -- Transport both contributions, then combine the lines omitted at either step.
+  have hSource : Sum.elim SubgraphLeg.source (Sum.inr ∘ Set.inclusion hK.edgeSet_mono) =
+      g.subgraphSourceInclusion attach hK := rfl
   conv_lhs => rw [subgraphTaggedLegLabels, taggedLegLabelsOn_def]
-  refine (Multiset.filter_map (p := p)
-    (Prod.map (g.subgraphSourceInclusion attach hK) (Prod.map (Set.inclusion hK.vertexSet_mono) id))
-    _).symm.trans ?_
+  rw [hSource]
+  rw [Multiset.filter_congr (q := p ∘ Prod.map (g.subgraphSourceInclusion attach hK)
+    (Prod.map (Set.inclusion hK.vertexSet_mono) id)) (fun _ _ => by
+      simp only [p, Set.mem_ofPred_eq, Function.comp_apply, Prod.map_fst, Prod.map_snd,
+        Set.coe_inclusion]), ← Multiset.filter_map]
   rw [Multiset.map_add, g.map_subgraph_omittedEndLabels attach (J := J) hK, hLegs]
   calc
     _ = ((univ.filter fun e : E(G) => (e : β) ∈ E(K) ∧ (e : β) ∉ E(J)).val.bind tag +
@@ -483,15 +497,19 @@ private noncomputable def subgraphSubgraphLegMap [Fintype E(G)] [Fintype L] [Fin
   | inl x =>
     have hl : label l.label = x.label :=
       g.inclusion_nestedLegLabel_of_source_eq_inl attach hK hJ l hs
-    simp only [subgraphSourceInclusion, Sum.elim_inl, hl]
+    simp only [subgraphSourceInclusion_inl, Sum.elim_inl, hl]
     exact x.index_lt_count_of_vertex_mem g attach hJ (hl ▸ hv)
   | inr e =>
     have he := k.notMem_edgeSet_and_mem_endFields_of_source_eq_inr a hJ l hs
+    have hvK : (l.label.1 : α) ∈ V(J) := by
+      simpa only [label, Prod.map_fst, Set.coe_inclusion] using hv
+    have heG : ((Set.inclusion hK.edgeSet_mono e : E(G)) : β) ∉ E(J) := by
+      simpa only [Set.coe_inclusion] using he.1
     have hi := l.index_lt_count
-    rw [hs, k.count_inr_taggedLegLabelsOn a E(J) {v | (v : α) ∈ V(J)} e l.label he.1 hv] at hi
-    simp only [subgraphSourceInclusion, Sum.elim_inr, Function.comp_apply,
+    rw [hs, k.count_inr_taggedLegLabelsOn a E(J) {v | (v : α) ∈ V(J)} e l.label he.1 hvK] at hi
+    simp only [subgraphSourceInclusion_inr, Sum.elim_inr,
       g.count_inr_taggedLegLabelsOn attach E(J) {v | (v : α) ∈ V(J)}
-        (Set.inclusion hK.edgeSet_mono e) _ he.1 hv,
+        (Set.inclusion hK.edgeSet_mono e) _ heG hv,
       ← g.map_subgraph_endFields attach hK e, Sym2.toMultiset_map]
     rw [Multiset.count_map_eq_count' _ _
       ((Set.inclusion_injective hK.vertexSet_mono).prodMap Function.injective_id)]
@@ -538,30 +556,18 @@ private theorem subgraphSubgraphLegMap_injective [Fintype E(G)] [Fintype L] [Fin
   simp only [subgraphSubgraphLegMap_label] at hp
   simp only [subgraphSubgraphLegMap_index] at hi
   have hSame : l.source = r.source := by
-    cases hls : l.source with
-    | inl x =>
-      cases hrs : r.source with
-      | inl y =>
-        have hx := g.inclusion_nestedLegLabel_of_source_eq_inl attach hK hJ l hls
-        have hy := g.inclusion_nestedLegLabel_of_source_eq_inl attach hK hJ r hrs
-        have hxy : x.label = y.label := hx.symm.trans (hp.trans hy)
-        exact congrArg Sum.inl (SubgraphLeg.ext
-          (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl] using hs) hxy
-          (by simpa only [hls, hrs, Sum.elim_inl] using hi))
-      | inr e =>
-        exact (x.source_ne_retained_edge g attach hK e
-          (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl, Sum.elim_inr,
-            Function.comp_apply] using hs)).elim
-    | inr e =>
-      cases hrs : r.source with
-      | inl y =>
-        exact (y.source_ne_retained_edge g attach hK e
-          (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inl, Sum.elim_inr,
-            Function.comp_apply] using hs.symm)).elim
-      | inr e' =>
-        exact congrArg Sum.inr (Set.inclusion_injective hK.edgeSet_mono
-          (Sum.inr.inj (by simpa only [hls, hrs, subgraphSourceInclusion, Sum.elim_inr,
-            Function.comp_apply] using hs)))
+    cases hls : l.source <;> cases hrs : r.source <;>
+      simp only [hls, hrs, subgraphSourceInclusion_inl, subgraphSourceInclusion_inr] at hs
+    case inl.inl x y =>
+      have hx := g.inclusion_nestedLegLabel_of_source_eq_inl attach hK hJ l hls
+      have hy := g.inclusion_nestedLegLabel_of_source_eq_inl attach hK hJ r hrs
+      have hxy : x.label = y.label := hx.symm.trans (hp.trans hy)
+      exact congrArg Sum.inl
+        (SubgraphLeg.ext hs hxy (by simpa only [hls, hrs, Sum.elim_inl] using hi))
+    case inl.inr x e => exact (x.source_ne_retained_edge g attach hK e hs).elim
+    case inr.inl e y => exact (y.source_ne_retained_edge g attach hK e hs.symm).elim
+    case inr.inr =>
+      exact congrArg Sum.inr (Set.inclusion_injective hK.edgeSet_mono (Sum.inr.inj hs))
   refine SubgraphLeg.ext hSame (hlab hp) ?_
   cases hls : l.source with
   | inl x =>
@@ -705,15 +711,9 @@ private noncomputable def Iso.subgraphLegEquiv [Fintype E(G)] [Fintype E(H)] [Fi
       Multiset.count_map_eq_count' _ _ f.taggedLegLabelEquiv.injective]
   let indexEquiv (p) := finCongr (hCount p)
   let e : g.SubgraphLeg attach S.val ≃ h.SubgraphLeg attach' (f.toIso.mapSubgraph S) :=
-    (Equiv.sigmaCongrRight indexEquiv).trans
-      (Equiv.sigmaCongrLeft (β := fun p => Fin (legs'.count p)) f.taggedLegLabelEquiv)
+    Equiv.sigmaCongr (β₂ := fun p => Fin (legs'.count p)) f.taggedLegLabelEquiv indexEquiv
   have he (l : g.SubgraphLeg attach S.val) :
-      e l = ⟨f.taggedLegLabelEquiv l.1, indexEquiv l.1 l.2⟩ := calc
-    _ = (Equiv.sigmaCongrLeft (β := fun p => Fin (legs'.count p)) f.taggedLegLabelEquiv)
-        (Equiv.sigmaCongrRight indexEquiv l) := Equiv.trans_apply _ _ _
-    _ = _ := by
-      rw [Equiv.sigmaCongrRight_apply indexEquiv l]
-      exact Equiv.sigmaCongrLeft_apply f.taggedLegLabelEquiv _
+      e l = ⟨f.taggedLegLabelEquiv l.1, indexEquiv l.1 l.2⟩ := rfl
   refine ⟨e, fun l => ⟨?_, ?_⟩⟩
   · rw [SubgraphLeg.source_label_eq_coe]
     exact (congrArg Sigma.fst (he l)).trans (f.taggedLegLabelEquiv_apply l.1)
@@ -822,8 +822,7 @@ theorem Iso.trans_subgraph_legEquiv [Fintype E(G)] [Fintype E(H)] [Fintype L] [F
     let S' : Set.Iic H := ⟨f.toIso.mapSubgraph S, f.toIso.mapSubgraph_le S⟩
     let hS : (f.trans f').toIso.mapSubgraph S = f'.toIso.mapSubgraph S' := by
       rw [Iso.trans_toIso, Graph.Iso.mapSubgraph_trans]
-      exact congrArg f'.toIso.mapSubgraph
-        (Subtype.ext (Graph.Iso.coe_subgraphOrderIso_apply f.toIso S))
+      exact congrArg f'.toIso.mapSubgraph (Graph.Iso.mk_mapSubgraph f.toIso S).symm
     Multiset.cast (congrArg (k.subgraphTaggedLegLabels attach'') hS)
       (((f.trans f').subgraph S).legEquiv l) =
       (f'.subgraph S').legEquiv ((f.subgraph S).legEquiv l) := by
@@ -900,22 +899,66 @@ theorem HasPropagatorPowers.subgraph [Fintype E(G)] [Fintype L] {d : ℕ} {ν : 
   (hasPropagatorPowers_subgraph_iff hK d ν).mpr fun e =>
     (g.hasPropagatorPowers_iff d ν).mp h (Set.inclusion hK.edgeSet_mono e)
 
-/-- The superficial degree of a candidate graph, counting derivatives at ambient vertices
-it retains. For fixed dimension and powers this gives the degree function on graphs used by
-renormalization parts and forests. -/
+/-- The superficial degree of a candidate graph uses the finsum of the derivative counts at
+retained ambient vertices. The power-counting interpretation is for finite vertex and edge sets.
+The derivative finsum is zero if infinitely many retained vertices have nonzero derivative count.
+For fixed dimension and powers this gives the degree function used by renormalization parts
+and forests. -/
 noncomputable def superficialDegreeOn (g : GraphLabeling T G L) (d : ℝ) (ν : β → ℝ)
     (K : Graph α β) : ℝ :=
   FeynmanIntegrals.superficialDegree d K ν
     (∑ᶠ v ∈ {v : V(G) | (v : α) ∈ V(K)}, (g.vertexType v).val.derivatives)
 
+/-- The numerator degree is the finsum of derivative counts at the retained ambient vertices. -/
+theorem superficialDegreeOn_def (g : GraphLabeling T G L) (d : ℝ) (ν : β → ℝ) (K : Graph α β) :
+    g.superficialDegreeOn d ν K = FeynmanIntegrals.superficialDegree d K ν
+      (∑ᶠ v ∈ {v : V(G) | (v : α) ∈ V(K)}, (g.vertexType v).val.derivatives) := (rfl)
+
 /-- On a subgraph the ambient-labelled degree equals the degree computed from inherited labels. -/
-theorem superficialDegreeOn_eq_of_le [Fintype E(G)] [Fintype L] (hK : K ≤ G)
+theorem superficialDegreeOn_eq_of_le [Fintype E(G)] [Fintype L] (attach : L → V(G)) (hK : K ≤ G)
     (d : ℝ) (ν : β → ℝ) :
     g.superficialDegreeOn d ν K = FeynmanIntegrals.superficialDegree d K ν
       (∑ᶠ v, ((g.subgraph attach hK).vertexType v).val.derivatives) := by
-  rw [superficialDegreeOn, ← Set.range_inclusion hK.vertexSet_mono,
+  rw [superficialDegreeOn_def, ← Set.range_inclusion hK.vertexSet_mono,
     finsum_mem_range (Set.inclusion_injective hK.vertexSet_mono)]
   simp only [subgraph_vertexType]
+
+/-- The degree of a nested subgraph is the same when computed from the intermediate labels. -/
+@[simp]
+theorem superficialDegreeOn_subgraph [Fintype E(G)] [Fintype L] (attach : L → V(G))
+    (hK : K ≤ G) {J : Graph α β} (hJ : J ≤ K) (d : ℝ) (ν : β → ℝ) :
+    (g.subgraph attach hK).superficialDegreeOn d ν J = g.superficialDegreeOn d ν J := by
+  rw [superficialDegreeOn_def, superficialDegreeOn_def,
+    ← Set.range_inclusion hJ.vertexSet_mono, ← Set.range_inclusion (hJ.trans hK).vertexSet_mono,
+    finsum_mem_range (Set.inclusion_injective hJ.vertexSet_mono),
+    finsum_mem_range (Set.inclusion_injective (hJ.trans hK).vertexSet_mono)]
+  simp only [subgraph_vertexType, Set.inclusion_inclusion]
+
+/-- Relabelling preserves the degree on a subgraph when powers agree on its corresponding lines. -/
+theorem Iso.superficialDegreeOn_mapSubgraph {α' β' L' : Type*} {H : Graph α' β'}
+    {h : GraphLabeling T H L'} {attach' : L' → V(H)} (f : Iso g attach h attach')
+    (S : Set.Iic G) (d : ℝ) {ν : β → ℝ} {ν' : β' → ℝ}
+    (hν : ∀ e : E(S.val), ν e = ν' (f.edgeEquiv (Set.inclusion S.property.edgeSet_mono e))) :
+    h.superficialDegreeOn d ν' (f.toIso.mapSubgraph S) = g.superficialDegreeOn d ν S.val := by
+  let e := f.toIso.subgraphIso S
+  have hS := f.toIso.mapSubgraph_le S
+  rw [superficialDegreeOn_def, superficialDegreeOn_def,
+    ← Set.range_inclusion hS.vertexSet_mono, ← Set.range_inclusion S.property.vertexSet_mono,
+    finsum_mem_range (Set.inclusion_injective hS.vertexSet_mono),
+    finsum_mem_range (Set.inclusion_injective S.property.vertexSet_mono)]
+  have hDerivatives :
+      (∑ᶠ v : V(S.val),
+        (g.vertexType (Set.inclusion S.property.vertexSet_mono v)).val.derivatives) =
+      ∑ᶠ v : V(f.toIso.mapSubgraph S),
+        (h.vertexType (Set.inclusion hS.vertexSet_mono v)).val.derivatives :=
+    finsum_eq_of_bijective e.vertexEquiv e.vertexEquiv.bijective fun v => by
+      have hv : f.vertexEquiv (Set.inclusion S.property.vertexSet_mono v) =
+          Set.inclusion hS.vertexSet_mono (e.vertexEquiv v) :=
+        Subtype.ext (f.toIso.coe_subgraphIso_vertexEquiv_apply S v).symm
+      rw [← hv, f.vertexType_eq]
+  rw [← hDerivatives]
+  exact e.superficialDegree_eq fun a => by
+    simpa only [e, Graph.Iso.coe_subgraphIso_edgeEquiv_apply] using hν a
 
 /-- A connected, superficially divergent subgraph has external fields allowed by power counting
 when the ambient labelling is compatible at its retained vertices and the powers in the degree
@@ -933,12 +976,13 @@ theorem externalFields_subgraph_mem_renormalizationStructures
   have := hc.finite_connectedComponent
   have := EpsilonEridani.Graph.finite_vertexSet (K := K)
   let _ := Fintype.ofFinite V(K)
-  rw [superficialDegreeOn_eq_of_le (attach := attach) hK] at hω
+  rw [superficialDegreeOn_eq_of_le attach hK] at hω
   exact ((isVertexCompatible_subgraph_iff hK).mpr h).externalFields_mem_renormalizationStructures
     hc d ν hν (by simpa only [finsum_eq_sum_of_fintype] using hω)
 
-/-- A compatible ambient labelling and propagator powers restrict to the power-counting
-criterion on a connected, superficially divergent subgraph. -/
+/-- If the ambient labelling is vertex compatible and satisfies the propagator-power relation,
+the external fields of every connected, superficially divergent subgraph lie in
+`T.renormalizationStructures d`. -/
 theorem IsVertexCompatible.externalFields_subgraph_mem_renormalizationStructures
     [Fintype E(G)] [Fintype L] [DecidableEq V(G)] (h : g.IsVertexCompatible attach)
     (hK : K ≤ G) (hc : K.Connected) {d : ℕ} {ν : β → ℝ} (hν : g.HasPropagatorPowers d ν)

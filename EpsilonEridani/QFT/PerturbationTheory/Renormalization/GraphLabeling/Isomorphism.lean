@@ -300,7 +300,8 @@ theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism
 when corresponding internal edges have equal propagator powers. Each graph's numerator degree
-is the sum of its vertex interaction derivative counts. -/
+is the finsum of its vertex interaction derivative counts. This equals their sum when only
+finitely many counts are nonzero and is zero otherwise. -/
 theorem superficialDegree_eq (d : ℝ)
     (hν : ∀ e : E(G), ν e = ν' (f.edgeEquiv e)) :
     FeynmanIntegrals.superficialDegree d H ν' (∑ᶠ v, (h.vertexType v).val.derivatives) =
@@ -313,7 +314,8 @@ theorem superficialDegree_eq (d : ℝ)
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism when the
 propagator powers on both graphs satisfy the canonical-dimension relation. Each graph's numerator
-degree is the sum of its vertex interaction derivative counts. -/
+degree is the finsum of its vertex interaction derivative counts. This equals their sum when only
+finitely many counts are nonzero and is zero otherwise. -/
 theorem superficialDegree_eq_of_hasPropagatorPowers (d : ℕ)
     (hg : g.HasPropagatorPowers d ν) (hh : h.HasPropagatorPowers d ν') :
     FeynmanIntegrals.superficialDegree d H ν' (∑ᶠ v, (h.vertexType v).val.derivatives) =
