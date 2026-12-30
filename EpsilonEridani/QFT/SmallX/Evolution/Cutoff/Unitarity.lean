@@ -73,6 +73,15 @@ open scoped NNReal BoundedContinuousFunction
 
 variable {αbar ε : ℝ}
 
+/-- The values of the amplitude along a differentiable curve in the dipole space are differentiable,
+with derivative the values of the amplitude of the derivative. -/
+theorem hasDerivAt_toAmplitude_apply {N : ℝ → dipoleSpace} {N' : dipoleSpace} {Y : ℝ}
+    (hN : HasDerivAt N N' Y) (x y : EuclideanSpace ℝ (Fin 2)) :
+    HasDerivAt (fun Y ↦ toAmplitude (N Y) x y) (toAmplitude N' x y) Y := by
+  have h := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
+    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt Y hN
+  simpa [Function.comp_def] using h
+
 /-! ### The right-hand side on the unitarity set -/
 
 private theorem integrable_bkIntegrand (hε : 0 < ε) (N : dipoleSpace)
@@ -199,14 +208,6 @@ private theorem hasDerivAt_truncatedFlow (αbar : ℝ) (hε : 0 < ε) (N : dipol
       (truncatedRhs αbar hε (truncatedFlow αbar hε Y N)) Y :=
   TauCeti.hasDerivAt_flowOfLipschitz (exists_lipschitzWith_truncatedRhs αbar hε).choose_spec N Y
 
-private theorem hasDerivAt_toAmplitude_truncatedFlow (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace)
-    (x y : EuclideanSpace ℝ (Fin 2)) (Y : ℝ) :
-    HasDerivAt (fun Y ↦ toAmplitude (truncatedFlow αbar hε Y N) x y)
-      (toAmplitude (truncatedRhs αbar hε (truncatedFlow αbar hε Y N)) x y) Y := by
-  have h := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
-    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt Y (hasDerivAt_truncatedFlow αbar hε N Y)
-  simpa [Function.comp_def] using h
-
 /-- With `Γ` the emission rate of the parent dipole, `u = N x y` and `u = 1 - N x y` both satisfy
 `u' ≥ -Γ u` along the flow, so they stay non-negative if they start non-negative. -/
 private theorem truncatedFlow_mem (hα : 0 ≤ αbar) (hε : 0 < ε) {N : dipoleSpace}
@@ -215,7 +216,7 @@ private theorem truncatedFlow_mem (hα : 0 ≤ αbar) (hε : 0 < ε) {N : dipole
   refine mem_unitaritySet_iff.2 fun x y ↦ ?_
   have h₀ := mem_unitaritySet_iff.1 hN x y
   rw [← (truncatedFlow αbar hε).map_zero_apply N] at h₀
-  have hu := hasDerivAt_toAmplitude_truncatedFlow αbar hε N x y
+  have hu (Y : ℝ) := hasDerivAt_toAmplitude_apply (hasDerivAt_truncatedFlow αbar hε N Y) x y
   have hu' (Y : ℝ) := (hu Y).const_sub 1
   have hmem (Y : ℝ) := truncate_mem_unitaritySet (truncatedFlow αbar hε Y N)
   constructor
