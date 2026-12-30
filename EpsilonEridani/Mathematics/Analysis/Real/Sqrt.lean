@@ -26,9 +26,9 @@ open Real
 
 namespace EpsilonEridani
 
-/-- The squared distance to the nonnegative chord endpoint of a circle is bounded by
-the radial distance times the displayed weight. For a missed chord the endpoint is zero. -/
-lemma chord_distance_sq_le {R b z : ℝ} (hR : 0 ≤ R) (hz : 0 ≤ z) :
+/-- The squared distance to `√(R² - b²)` is bounded by the radial distance times the displayed
+weight. The center is the nonnegative chord coordinate when `|b| ≤ R` and is zero otherwise. -/
+lemma chord_endpoint_distance_sq_le {R b z : ℝ} (hR : 0 ≤ R) (hz : 0 ≤ z) :
     (z - √(R ^ 2 - b ^ 2)) ^ 2 ≤
       |√(z ^ 2 + b ^ 2) - R| * (2 * R + |√(z ^ 2 + b ^ 2) - R|) := by
   let r := √(z ^ 2 + b ^ 2)
@@ -39,7 +39,8 @@ lemma chord_distance_sq_le {R b z : ℝ} (hR : 0 ≤ R) (hz : 0 ≤ z) :
     rw [sq_sub_sq, abs_mul, abs_of_nonneg (add_nonneg (sqrt_nonneg _) hR), mul_comm]
   have hchord : (z - c) ^ 2 ≤ |r ^ 2 - R ^ 2| := by
     have h := Real.abs_sqrt_sub_sqrt_le (z ^ 2) (R ^ 2 - b ^ 2)
-    rw [sqrt_sq hz, show z ^ 2 - (R ^ 2 - b ^ 2) = r ^ 2 - R ^ 2 by rw [hr]; ring] at h
+    have hradicand : z ^ 2 - (R ^ 2 - b ^ 2) = r ^ 2 - R ^ 2 := by rw [hr]; ring
+    rw [sqrt_sq hz, hradicand] at h
     simpa only [sq_abs] using (Real.le_sqrt (abs_nonneg _) (abs_nonneg _)).mp h
   rw [hs] at hchord
   exact hchord.trans (mul_le_mul_of_nonneg_left hsum (abs_nonneg _))

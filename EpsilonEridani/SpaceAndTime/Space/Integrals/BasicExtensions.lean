@@ -7,7 +7,6 @@ module
 
 public import Physlib.SpaceAndTime.Space.Integrals.Basic
 public import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
@@ -47,9 +46,8 @@ lemma integrable_indicator_closedBall_slice_symm {E : Type*} [NormedAddCommGroup
       ((slice i).symm (z, b))) μ := by
   rcases le_or_gt ‖b‖ R with hb | hb
   · rw [indicator_closedBall_slice_symm i hb]
-    exact memLp_one_iff_integrable.mp
-      (memLp_indicator_const 1 measurableSet_Icc.nullMeasurableSet c
-        (.inr isCompact_Icc.measure_lt_top.ne))
+    exact (integrableOn_const isCompact_Icc.measure_lt_top.ne).integrable_indicator
+      measurableSet_Icc
   · simp [slice_symm_notMem_closedBall i hb]
 
 /-- The integral of a constant on the part of a coordinate line inside a closed ball is the

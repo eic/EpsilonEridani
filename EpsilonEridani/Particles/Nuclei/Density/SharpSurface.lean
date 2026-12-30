@@ -6,8 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Nuclei.Density.Thickness
-import EpsilonEridani.Mathematics.Analysis.Normed.Group.Indicator
-import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidIntegral
+import EpsilonEridani.Mathematics.SpecialFunctions.Sigmoid.Integral
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
@@ -16,20 +15,20 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 For a fixed positive half-density radius and fixed mass number, the thickness of the
 Woods–Saxon profile converges uniformly to the hard-sphere thickness as the diffuseness
-vanishes. The error bound includes the change in density normalization and is valid
-even on lines tangent to the hard sphere.
+vanishes. The bound also applies to lines tangent to the hard sphere.
 
 R. D. Woods and D. S. Saxon introduced the radial form `1 / (1 + exp ((r - R) / a))`
 for the optical potential in *Diffuse Surface Optical Model for Nucleon-Nuclei Scattering*,
 Phys. Rev. 95 (1954), 577. See `EpsilonEridani.Particles.Nuclei.Density.Basic` for the density
 convention and its normalization to the mass number.
 
-The normalization estimate uses Mathlib's radial integration formula
-`integral_fun_norm_addHaar` and TauCeti's `TauCeti.integral_exp_neg_mul_abs` to integrate
-the radial error bound. On a beam line, TauCeti's square-root Hölder bound
-`Real.abs_sqrt_sub_sqrt_le` controls the distance to the chord endpoint, including at
-tangency. Mathlib's `integral_gaussian` and TauCeti's two-sided exponential integral
-then bound the line error uniformly in the impact parameter.
+At fixed radius and mass number, the thickness error is uniformly `O(√a)` as the diffuseness
+`a` decreases to zero. Smoothing the edge contributes terms of order `√a` and `a`, and the
+change in density normalization contributes a term of order `a`.
+
+The estimates use Mathlib's radial integration formula `integral_fun_norm_addHaar` and
+Gaussian integral `integral_gaussian`, and TauCeti's square-root bound
+`Real.abs_sqrt_sub_sqrt_le` and two-sided exponential integral `TauCeti.integral_exp_neg_mul_abs`.
 -/
 
 public section
@@ -54,9 +53,10 @@ private lemma abs_integral_woodsSaxonDensity_slice_sub_le {R a : ℝ}
     _ = |∫ z, (f z - g z)| := by rw [integral_sub hf hg]
     _ ≤ ∫ z, |f z - g z| := abs_integral_le_integral_abs
     _ ≤ _ := by
-      simpa only [f, g, indicator_closedBall_zero_const, woodsSaxonDensity_def, one_mul,
-        Space.norm_slice_symm_eq, Real.norm_eq_abs, sq_abs] using
-        integral_abs_sigmoid_sub_indicator_sqrt_sq_add_sq_le (b := ‖b‖) hR ha
+      have hnorm (z : ℝ) : ‖(Space.slice 2).symm (z, b)‖ = √(z ^ 2 + ‖b‖ ^ 2) := by
+        simp only [Space.norm_slice_symm_eq, Real.norm_eq_abs, sq_abs]
+      simp_rw [f, g, abs_woodsSaxonDensity_sub_indicator_closedBall, hnorm]
+      exact integral_abs_sigmoid_sub_indicator_sqrt_sq_add_sq_le hR ha
 
 namespace Nucleus.DensityProfile
 
@@ -64,7 +64,7 @@ namespace Nucleus.DensityProfile
 from the hard-sphere thickness by at most the displayed bound. The first two terms inside the
 parentheses bound the error from smoothing the edge. The last bounds the error from normalizing
 the density. The estimate holds at every impact parameter. -/
-theorem abs_woodsSaxon_thickness_sub_hardSphere_le (nuc : Nucleus) {R a : ℝ}
+theorem abs_woodsSaxon_thickness_sub_hardSphere_thickness_le (nuc : Nucleus) {R a : ℝ}
     (hR : 0 < R) (ha : 0 < a) (b : Space 2) :
     |(woodsSaxon nuc R a ha).thickness b - (hardSphere nuc R hR).thickness b| ≤
       (3 * nuc.massNumber / (2 * π * R ^ 3)) *
@@ -133,7 +133,8 @@ theorem tendstoUniformly_woodsSaxon_thickness (nuc : Nucleus) {R : ℝ} (hR : 0 
         (𝓝 0) := tendsto_comap.mono_right nhdsWithin_le_nhds
     simpa only [hB0, Function.comp_def] using (hB.continuousAt (x := 0)).tendsto.comp hv
   refine TauCeti.tendstoUniformly_of_eventually_norm_sub_le ht (.of_forall fun a b => ?_)
-  simpa only [Real.norm_eq_abs] using abs_woodsSaxon_thickness_sub_hardSphere_le nuc hR a.property b
+  simpa only [Real.norm_eq_abs] using
+    abs_woodsSaxon_thickness_sub_hardSphere_thickness_le nuc hR a.property b
 
 end Nucleus.DensityProfile
 

@@ -6,13 +6,13 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Gaussian
-public import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidExtensions
+public import EpsilonEridani.Mathematics.SpecialFunctions.Sigmoid.Basic
 public import EpsilonEridani.Particles.Nuclei.Basic
 public import Physlib.SpaceAndTime.Space.Module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import EpsilonEridani.Mathematics.Analysis.Normed.Group.Indicator
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
-import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidIntegral
+import EpsilonEridani.Mathematics.SpecialFunctions.Sigmoid.Integral
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -227,9 +227,8 @@ lemma hardSphereDensity_norm_eq_indicator (m R : ℝ) :
 theorem integrable_hardSphereDensity_norm (m R : ℝ) :
     Integrable fun x : Space => hardSphereDensity m R ‖x‖ := by
   rw [hardSphereDensity_norm_eq_indicator]
-  exact memLp_one_iff_integrable.mp
-    (memLp_indicator_const 1 measurableSet_closedBall.nullMeasurableSet _
-      (.inr measure_closedBall_lt_top.ne))
+  exact (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
+    measurableSet_closedBall
 
 /-- The hard-sphere profile of radius `R > 0` integrates to `m` over space. -/
 @[simp]
@@ -310,29 +309,33 @@ lemma woodsSaxonDensity_le_mul_exp {ρ₀ : ℝ} (hρ₀ : 0 ≤ ρ₀) (R a r :
   gcongr
   exact Real.sigmoid_le_exp _
 
-/-- A Woods–Saxon profile composed with a measurable radius is integrable if the radius
-dominates a function with an integrable exponential tail at scale `a`. -/
+/-- A Woods–Saxon profile composed with an almost everywhere measurable radius is integrable
+if the radius almost everywhere dominates a function with an integrable exponential tail at
+scale `a`. -/
 lemma integrable_woodsSaxonDensity_of_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    (ρ₀ R : ℝ) {a : ℝ} (ha : 0 < a) {f g : X → ℝ} (hf : Measurable f)
-    (hgf : g ≤ f) (hg : Integrable (fun x => exp (-(a⁻¹ * g x))) μ) :
+    (ρ₀ R : ℝ) {a : ℝ} (ha : 0 < a) {f g : X → ℝ} (hf : AEMeasurable f μ)
+    (hgf : g ≤ᵐ[μ] f) (hg : Integrable (fun x => exp (-(a⁻¹ * g x))) μ) :
     Integrable (fun x => woodsSaxonDensity ρ₀ R a (f x)) μ := by
   simp_rw [woodsSaxonDensity_eq_mul ρ₀]
-  refine Integrable.const_mul ((hg.const_mul (exp (R / a))).mono' (by fun_prop)
-    (.of_forall fun x => ?_)) ρ₀
+  have hmeas : AEStronglyMeasurable (fun x => woodsSaxonDensity 1 R a (f x)) μ :=
+    ((continuous_woodsSaxonDensity 1 R a).measurable.comp_aemeasurable hf).aestronglyMeasurable
+  refine Integrable.const_mul ((hg.const_mul (exp (R / a))).mono' hmeas
+    (hgf.mono fun x hx => ?_)) ρ₀
   rw [Real.norm_of_nonneg (woodsSaxonDensity_nonneg zero_le_one R a _)]
   calc
     _ ≤ 1 * exp (-((f x - R) / a)) := woodsSaxonDensity_le_mul_exp zero_le_one R a _
     _ ≤ exp (R / a) * exp (-(a⁻¹ * g x)) := by
       rw [one_mul, ← exp_add, exp_le_exp]
       simp only [div_eq_mul_inv]
-      linarith [mul_le_mul_of_nonneg_right (hgf x) (inv_nonneg.mpr ha.le)]
+      linarith [mul_le_mul_of_nonneg_right hx (inv_nonneg.mpr ha.le)]
 
 /-- The Woods–Saxon profile is integrable over space whenever the surface diffuseness is
 positive. -/
 @[fun_prop]
 theorem integrable_woodsSaxonDensity_norm (ρ₀ R : ℝ) {a : ℝ} (ha : 0 < a) :
     Integrable fun x : Space => woodsSaxonDensity ρ₀ R a ‖x‖ :=
-  integrable_woodsSaxonDensity_of_le ρ₀ R ha continuous_norm.measurable le_rfl
+  integrable_woodsSaxonDensity_of_le ρ₀ R ha continuous_norm.measurable.aemeasurable
+    (.of_forall fun _ => le_rfl)
     (TauCeti.integrable_exp_neg_mul_norm volume (inv_pos.2 ha))
 
 /-- The integral over space of the Woods–Saxon profile with `ρ₀ = 1`. -/
@@ -369,7 +372,8 @@ lemma le_woodsSaxonUnitDensityIntegral {R a : ℝ} (ha : 0 < a) :
         exact antitone_woodsSaxonDensity zero_le_one R ha.le (mem_closedBall_zero_iff.mp hx)
     rw [Space.volume_real_closedBall_three _ hR] at h
     linarith
-  · have hcube : R ^ 3 ≤ 0 := (show Odd (3 : ℕ) by decide).pow_nonpos_iff.mpr hR.le
+  · have hodd : Odd (3 : ℕ) := by decide
+    have hcube : R ^ 3 ≤ 0 := hodd.pow_nonpos_iff.mpr hR.le
     calc
       _ ≤ 0 := div_nonpos_of_nonpos_of_nonneg
         (mul_nonpos_of_nonneg_of_nonpos (by positivity) hcube) (by positivity)
@@ -405,6 +409,14 @@ lemma woodsSaxonCentralDensity_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
       (le_woodsSaxonUnitDensityIntegral ha)
   _ = _ := by ring
 
+/-- The absolute error between the unit Woods–Saxon profile and the closed-ball indicator
+is the sigmoid approximation error evaluated at the norm. -/
+lemma abs_woodsSaxonDensity_sub_indicator_closedBall {X : Type*} [SeminormedAddGroup X]
+    (R a : ℝ) (x : X) :
+    |woodsSaxonDensity 1 R a ‖x‖ - (Metric.closedBall 0 R).indicator (fun _ => 1) x| =
+      |sigmoid ((R - ‖x‖) / a) - (Iic R).indicator (fun _ => 1) ‖x‖| := by
+  rw [woodsSaxonDensity_def, one_mul, indicator_closedBall_zero_const]
+
 /-- The spatial L¹ error between the unit Woods–Saxon profile and the indicator of the
 closed ball of radius `R` is bounded by `16 * π * a * (R + 4 * a) ^ 2`. -/
 lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
@@ -412,21 +424,18 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
     ∫ x : Space, |woodsSaxonDensity 1 R a ‖x‖ -
         (Metric.closedBall 0 R).indicator (fun _ => 1) x| ≤
       16 * π * a * (R + 4 * a) ^ 2 := by
-  let f : Space → ℝ := fun x => woodsSaxonDensity 1 R a ‖x‖
-  let g : Space → ℝ := (Metric.closedBall 0 R).indicator fun _ => 1
   let e : ℝ → ℝ := fun r => |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r|
-  have he (x : Space) : |f x - g x| = e ‖x‖ := by
-    simp only [f, g, e, woodsSaxonDensity_def, one_mul, indicator_closedBall_zero_const]
   calc
-    _ = ∫ x : Space, e ‖x‖ := integral_congr_ae (.of_forall he)
+    _ = ∫ x : Space, e ‖x‖ :=
+      integral_congr_ae (.of_forall (abs_woodsSaxonDensity_sub_indicator_closedBall R a))
     _ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * e r := by
       rw [integral_fun_norm_addHaar volume e, Space.finrank_eq_dim,
         Space.volume_metricBall_three_real]
       simp only [nsmul_eq_mul, Nat.cast_ofNat, Nat.reduceSub, smul_eq_mul]
       ring
     _ ≤ _ := by
-      nlinarith [mul_le_mul_of_nonneg_left (integral_sq_mul_abs_sigmoid_sub_indicator_le hR ha)
-        (show 0 ≤ 4 * π by positivity)]
+      have hπ : 0 ≤ 4 * π := by positivity
+      nlinarith [mul_le_mul_of_nonneg_left (integral_sq_mul_abs_sigmoid_sub_indicator_le hR ha) hπ]
 
 /-- The unit Woods–Saxon normalization integral differs from the volume of the ball of radius
 `R` by at most the spatial L¹ error bound. -/
@@ -434,9 +443,8 @@ lemma abs_woodsSaxonUnitDensityIntegral_sub_le {R a : ℝ} (hR : 0 ≤ R) (ha : 
     |woodsSaxonUnitDensityIntegral R a - 4 / 3 * π * R ^ 3| ≤
       16 * π * a * (R + 4 * a) ^ 2 := by
   have hg : Integrable ((closedBall (0 : Space) R).indicator fun _ => (1 : ℝ)) :=
-    memLp_one_iff_integrable.mp
-      (memLp_indicator_const 1 measurableSet_closedBall.nullMeasurableSet 1
-        (.inr measure_closedBall_lt_top.ne))
+    (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
+      measurableSet_closedBall
   have hg_int : ∫ x : Space, (Metric.closedBall 0 R).indicator (fun _ => 1) x =
       4 / 3 * π * R ^ 3 := by
     rw [integral_indicator_const _ measurableSet_closedBall,

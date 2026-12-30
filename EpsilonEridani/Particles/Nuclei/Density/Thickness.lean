@@ -13,7 +13,6 @@ import EpsilonEridani.Mathematics.Geometry.Sphere.PolarExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Constructions.BorelSpace.MetricExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
-import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -81,6 +80,8 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 
 ## References
 
+The Woods–Saxon line integrability estimate uses TauCeti's `TauCeti.integrable_exp_neg_mul_abs`.
+
 * EIC Yellow Report, `arXiv:2103.05419`, Vol. II, §7.3.3.
 * R. J. Glauber, *High-energy collision theory*, in Lectures in Theoretical Physics, vol. 1
   (Interscience, New York, 1959), p. 315.
@@ -97,13 +98,13 @@ namespace Nuclei
 open MeasureTheory Real Set Filter Topology
 
 /-- The Woods–Saxon profile with positive diffuseness is integrable along each coordinate line.
-The exponential majorant is integrable by `TauCeti.integrable_exp_neg_mul_abs`. -/
+Thus the line integral defining Woods–Saxon thickness is finite at every impact parameter. -/
 @[fun_prop]
 lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (ρ₀ R : ℝ) {a : ℝ}
     (ha : 0 < a) (b : Space d) :
     Integrable fun z : ℝ => woodsSaxonDensity ρ₀ R a ‖(Space.slice i).symm (z, b)‖ :=
   integrable_woodsSaxonDensity_of_le ρ₀ R ha (by fun_prop)
-    (fun z => Space.abs_right_le_norm_slice_symm i z b)
+    (.of_forall fun z => Space.abs_right_le_norm_slice_symm i z b)
     (TauCeti.integrable_exp_neg_mul_abs (inv_pos.mpr ha))
 
 namespace Nucleus.DensityProfile
