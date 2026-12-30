@@ -22,7 +22,8 @@ open Asymptotics
 namespace EpsilonEridani.Asymptotics
 
 /-- Combine componentwise Big-O bounds into a Big-O bound on their pair.
-This variant of `Asymptotics.IsBigO.prod_left` requires only `Norm` on the comparison codomain. -/
+This variant of `Asymptotics.IsBigO.prod_left` requires only `Norm` on the comparison codomain.
+With `open EpsilonEridani`, use `hf.prod_left' hg`. -/
 theorem IsBigO.prod_left' {α E F G : Type*} [SeminormedAddCommGroup E]
     [SeminormedAddCommGroup F] [Norm G] {l : Filter α} {f : α → E} {g : α → F}
     {k : α → G} (hf : f =O[l] k) (hg : g =O[l] k) : (fun a ↦ (f a, g a)) =O[l] k := by

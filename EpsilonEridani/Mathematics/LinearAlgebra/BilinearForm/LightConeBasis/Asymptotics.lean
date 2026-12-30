@@ -23,7 +23,8 @@ open Asymptotics Filter Topology LinearMap.BilinForm
 namespace EpsilonEridani.LinearMap.BilinForm.LightConeBasis
 
 /-- For a reflexive bilinear form (`B.IsRefl`), the self-pairing is `Θ(g)` along `l` if the
-longitudinal and transverse terms divided by `g` converge along `l` to limits with nonzero sum. -/
+longitudinal and transverse terms divided by `g` converge along `l` to limits with nonzero sum.
+With `open EpsilonEridani`, use `L.isTheta_bilinForm_self_of_tendsto hB`. -/
 theorem isTheta_bilinForm_self_of_tendsto {𝕜 V α : Type*} [NormedField 𝕜]
     [AddCommGroup V] [Module 𝕜 V]
     {B : LinearMap.BilinForm 𝕜 V} (L : LightConeBasis B) (hB : B.IsRefl)
