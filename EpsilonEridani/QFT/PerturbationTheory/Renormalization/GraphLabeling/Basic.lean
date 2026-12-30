@@ -57,6 +57,13 @@ attribute [simp] endFields_map_fst
 variable {F α β L : Type*} {T : TheoryDatum F} {G : Graph α β}
 variable (g : GraphLabeling T G L)
 
+/-- The vertex of a labelled end is incident to its line. -/
+theorem inc_of_mem_endFields {e : E(G)} {p : V(G) × F} (hp : p ∈ g.endFields e) :
+    G.Inc e p.1 := by
+  apply (G.mem_edgeEnds_iff e p.1).mp
+  rw [← g.endFields_map_fst]
+  exact Sym2.mem_map.mpr ⟨p, hp, rfl⟩
+
 /-- The multiset of fields on the external legs. -/
 def externalFields [Fintype L] : Multiset F :=
   univ.val.map g.legField
@@ -145,7 +152,8 @@ theorem inl_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     Multiset.mem_map,
     eq_comm (a := p)]
 
-/-- A tagged internal end occurs when its line is omitted and its vertex is retained. -/
+/-- A tagged internal end occurs exactly when its line lies outside `I` and its vertex lies
+in `W`. -/
 @[simp]
 theorem inr_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) {e : E(G)} {p : V(G) × F} :
@@ -155,13 +163,14 @@ theorem inr_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
   simp [taggedLegLabelsOn_def, Multiset.mem_add, Multiset.mem_bind,
     Multiset.mem_map]
 
-open Classical in
 /-- Each retained ambient leg contributes one occurrence of its tagged label. -/
 @[simp]
 theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
+    [DecidableEq ((L ⊕ E(G)) × (V(G) × F))]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) (a : L)
     (ha : attach a ∈ W) :
     (g.taggedLegLabelsOn attach I W).count (Sum.inl a, (attach a, g.legField a)) = 1 := by
+  classical
   rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos
     (a := (Sum.inl a, (attach a, g.legField a))) ha, Multiset.count_add, Multiset.count_bind,
     ← Finset.sum_eq_multiset_sum,
@@ -172,14 +181,16 @@ theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     fun _ _ h => Sum.inl.inj (congrArg Prod.fst h)
   simp [Multiset.count_map_eq_count' _ _ hinj a]
 
-open Classical in
-/-- Each retained label of an omitted line occurs with its original endpoint multiplicity. -/
+/-- For a line outside `I`, each end label at a vertex in `W` occurs with its original
+endpoint multiplicity. -/
 @[simp]
 theorem count_inr_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
+    [DecidableEq ((L ⊕ E(G)) × (V(G) × F))] [DecidableEq (V(G) × F)]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) (e : E(G)) (p : V(G) × F)
     (he : (e : β) ∉ I) (hp : p.1 ∈ W) :
     (g.taggedLegLabelsOn attach I W).count (Sum.inr e, p) =
       (g.endFields e).toMultiset.count p := by
+  classical
   rw [taggedLegLabelsOn_def,
     Multiset.count_filter_of_pos (a := (Sum.inr e, p)) hp, Multiset.count_add]
   have hLegs : (Sum.inr e, p) ∉ (univ : Finset L).val.map

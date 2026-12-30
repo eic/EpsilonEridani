@@ -246,10 +246,7 @@ theorem incidentFields_contract_of_notMem (hK : K ≤ G) (hc : K.Connected)
   · symm
     rw [Multiset.filter_eq_nil.mpr, Multiset.map_zero]
     intro p hp hpx
-    have hmem : p.1 ∈ G.edgeEnds e := by
-      rw [← g.endFields_map_fst]
-      exact Sym2.mem_map.mpr ⟨p, Sym2.mem_toMultiset.mp hp, rfl⟩
-    obtain ⟨y, hxy⟩ := (Graph.mem_edgeEnds_iff G e p.1).mp hmem
+    obtain ⟨y, hxy⟩ := g.inc_of_mem_endFields (Sym2.mem_toMultiset.mp hp)
     exact hx (hpx ▸ ((hK.isLink_iff he).mpr hxy).left_mem)
   · rfl
 
