@@ -78,6 +78,18 @@ theorem postHocFlavorJets_def (m : ClusteringMeasure V) (R : RecombinationScheme
       (s.map (Prod.map Species.netFlavor id)) :=
   (rfl)
 
+@[simp]
+theorem postHocFlavorJets_zero (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) : postHocFlavorJets m R yCut (0 : Multiset (Species Flavor × V)) = 0 := by
+  simp [postHocFlavorJets_def]
+
+/-- There are at most as many jets with post-hoc flavour as partons. -/
+theorem card_postHocFlavorJets_le (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) (s : Multiset (Species Flavor × V)) :
+    (postHocFlavorJets m R yCut s).card ≤ s.card := by
+  simpa [postHocFlavorJets_def] using card_jets_le (m.comap Prod.snd)
+    ((eScheme (Flavor → ℤ)).prod R) yCut (s.map (Prod.map Species.netFlavor id))
+
 /-- The post-hoc flavour of a jet is the net flavour of its constituents: the jets are the
 evaluations of recombination trees whose leaves together are the partons of the final state, and
 each is paired with the net flavour of the leaves of its tree. -/
@@ -150,6 +162,25 @@ theorem postHocFlavorMultiplicity_def (m : ClusteringMeasure V) (R : Recombinati
     postHocFlavorMultiplicity m R yCut s = (postHocFlavorJets m R yCut s).countP (·.1 ≠ 0) :=
   (rfl)
 
+@[simp]
+theorem postHocFlavorMultiplicity_zero (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) :
+    postHocFlavorMultiplicity m R yCut (0 : Multiset (Species Flavor × V)) = 0 := by
+  simp [postHocFlavorMultiplicity_def]
+
+/-- There are at most as many flavoured jets as partons. -/
+theorem postHocFlavorMultiplicity_le (m : ClusteringMeasure V) (R : RecombinationScheme V)
+    (yCut : WithTop ℝ) (s : Multiset (Species Flavor × V)) :
+    postHocFlavorMultiplicity m R yCut s ≤ s.card := by
+  classical
+  rw [postHocFlavorMultiplicity_def]
+  exact (Multiset.countP_le_card _ _).trans (card_postHocFlavorJets_le m R yCut s)
+
+/-- There is no flavoured jet exactly when every jet has zero post-hoc flavour. -/
+theorem postHocFlavorMultiplicity_eq_zero_iff {s : Multiset (Species Flavor × V)} :
+    postHocFlavorMultiplicity m R yCut s = 0 ↔ ∀ j ∈ postHocFlavorJets m R yCut s, j.1 = 0 := by
+  simp [postHocFlavorMultiplicity_def, Multiset.countP_eq_zero]
+
 end Definition
 
 section Unsafe
@@ -171,7 +202,7 @@ theorem Frame.postHocFlavorJets_genKtMeasure_add (hρ : 0 < ρ) (ha : F.energy a
       (w.map (Prod.map Species.netFlavor id)).sum = (netFlavor w, (w.map Prod.snd).sum) :=
     Prod.ext (by simp [Multiset.fst_sum, netFlavor_def]) (by simp [Multiset.snd_sum])
   rw [postHocFlavorJets_def, eScheme_prod_eScheme, Multiset.map_add,
-    F.jets_comap_genKtMeasure_add hg p hρ ha hb ha' hb' hab
+    F.jets_comap_genKtMeasure_add hg p hρ ha hb ha' hb' hab Prod.snd_add
       (u := u.map (Prod.map Species.netFlavor id)) (v := v.map (Prod.map Species.netFlavor id))
       (by simpa using hu0) (by simpa using hv0) (Multiset.forall_mem_map_iff.2 hu)
       (Multiset.forall_mem_map_iff.2 hv), hsum, hsum]

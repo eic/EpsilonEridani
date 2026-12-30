@@ -17,7 +17,8 @@ sending a labelled pseudojet to its momentum. For pairs `(label, momentum)` the 
 recombined independently by the product scheme `RecombinationScheme.prod`.
 
 * `ClusteringMeasure.comap m f` is the clustering measure on `W` whose distances are those of the
-  images under `f`.
+  images under `f`. Pulling back in two stages is pulling back along the composition
+  (`ClusteringMeasure.comap_comap`).
 * `ClusterStep.map` and `reflTransGen_clusterStep_map`: if `f` intertwines the recombination
   schemes, it carries the steps and histories of the labelled clustering to those of the
   unlabelled one.
@@ -54,6 +55,16 @@ theorem ClusteringMeasure.comap_beamDist (m : ClusteringMeasure V) (f : W → V)
     (m.comap f).beamDist a = m.beamDist (f a) :=
   (rfl)
 
+@[simp]
+theorem ClusteringMeasure.comap_id (m : ClusteringMeasure V) : m.comap id = m := by
+  ext <;> simp
+
+/-- Pulling back in two stages is pulling back along the composition. -/
+@[simp]
+theorem ClusteringMeasure.comap_comap {U : Type*} (m : ClusteringMeasure V) (f : W → V)
+    (g : U → W) : (m.comap f).comap g = m.comap (f ∘ g) := by
+  ext <;> simp
+
 /-- The image of a clustering state under a map of pseudojets. -/
 def ClusterState.map (f : W → V) (s : ClusterState W) : ClusterState V :=
   ⟨s.pseudojets.map f, s.jets.map f⟩
@@ -72,6 +83,15 @@ theorem ClusterState.map_pseudojets (f : W → V) (s : ClusterState W) :
 theorem ClusterState.map_jets (f : W → V) (s : ClusterState W) :
     (s.map f).jets = s.jets.map f :=
   (rfl)
+
+@[simp]
+theorem ClusterState.map_id (s : ClusterState V) : s.map id = s :=
+  ClusterState.ext (by simp) (by simp)
+
+@[simp]
+theorem ClusterState.map_map {U : Type*} (g : U → W) (f : W → V) (s : ClusterState U) :
+    (s.map g).map f = s.map (f ∘ g) :=
+  ClusterState.ext (by simp) (by simp)
 
 @[simp]
 theorem ClusterState.map_init (f : W → V) (s : Multiset W) :

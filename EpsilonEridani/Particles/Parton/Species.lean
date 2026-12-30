@@ -339,6 +339,14 @@ theorem netFlavor_conj (s : Species Flavor) : s.conj.netFlavor = -s.netFlavor :=
 theorem netFlavor_eq_zero_iff {s : Species Flavor} : s.netFlavor = 0 ↔ s = gluon := by
   cases s <;> simp
 
+/-- An injective relabelling of the flavours carries the net flavour along: the relabelled species
+has in flavour `σ i` the net flavour of the original one in flavour `i`. -/
+@[simp]
+theorem netFlavor_map_apply [DecidableEq Flavor'] {σ : Flavor → Flavor'}
+    (hσ : Function.Injective σ) (s : Species Flavor) (i : Flavor) :
+    (s.map σ).netFlavor (σ i) = s.netFlavor i := by
+  cases s <;> simp [Pi.single_apply, hσ.eq_iff]
+
 end NetFlavor
 
 /-! ### Collinear splittings -/
@@ -356,6 +364,33 @@ inductive IsCollinearSplitting : Species Flavor → Species Flavor → Species F
   | quarkPair (i : Flavor) : IsCollinearSplitting .gluon (.quark i) (.antiquark i)
   /-- The two products may be listed in either order. -/
   | swap {a b c : Species Flavor} : IsCollinearSplitting a b c → IsCollinearSplitting a c b
+
+/-- A relabelling of the flavours, injective or not, carries collinear splittings to collinear
+splittings. -/
+theorem IsCollinearSplitting.map {a b c : Species Flavor} (h : IsCollinearSplitting a b c)
+    (σ : Flavor → Flavor') : IsCollinearSplitting (a.map σ) (b.map σ) (c.map σ) := by
+  induction h with
+  | quark i => exact .quark (σ i)
+  | antiquark i => exact .antiquark (σ i)
+  | gluon => exact .gluon
+  | quarkPair i => exact .quarkPair (σ i)
+  | swap _ ih => exact ih.swap
+
+/-- The charge conjugate of a collinear splitting is a collinear splitting. -/
+theorem IsCollinearSplitting.conj {a b c : Species Flavor} (h : IsCollinearSplitting a b c) :
+    IsCollinearSplitting a.conj b.conj c.conj := by
+  induction h with
+  | quark i => exact .antiquark i
+  | antiquark i => exact .quark i
+  | gluon => exact .gluon
+  | quarkPair i => exact (IsCollinearSplitting.quarkPair i).swap
+  | swap _ ih => exact ih.swap
+
+/-- Charge conjugation preserves and reflects the collinear splittings. -/
+@[simp]
+theorem isCollinearSplitting_conj_iff {a b c : Species Flavor} :
+    IsCollinearSplitting a.conj b.conj c.conj ↔ IsCollinearSplitting a b c :=
+  ⟨fun h => by simpa using h.conj, IsCollinearSplitting.conj⟩
 
 /-- A collinear splitting conserves the net flavour. -/
 theorem IsCollinearSplitting.netFlavor_add [DecidableEq Flavor] {a b c : Species Flavor}

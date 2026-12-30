@@ -34,7 +34,9 @@ As for unflavoured observables, constants are safe, and safety is preserved by p
 (`IsFlavorCollinearSafe.prodMk`, `IsFlavorInfraredSafe.prodMk`) and by composition with a map
 (`IsFlavorCollinearSafe.map`, and `IsFlavorInfraredSafe.map` for a continuous one). A collinear safe
 observable of the momenta alone is collinear safe as a flavoured observable
-(`IsCollinearSafe.isFlavorCollinearSafe_comp_map_snd`).
+(`IsCollinearSafe.isFlavorCollinearSafe_comp_map_snd`). An infrared safe one is infrared safe as a
+flavoured observable if it is also insensitive to a pair of momenta that become soft jointly
+(`IsInfraredSafe.isFlavorInfraredSafe_comp_map_snd`).
 
 ## References
 
@@ -168,6 +170,17 @@ theorem IsFlavorInfraredSafe.prodMk {O₁ : Multiset (Species Flavor × V) → X
     (h₂ : IsFlavorInfraredSafe O₂) : IsFlavorInfraredSafe fun s => (O₁ s, O₂ s) :=
   ⟨fun s => (h₁.tendsto_gluon s).prodMk_nhds (h₂.tendsto_gluon s),
     fun i s => (h₁.tendsto_quarkPair i s).prodMk_nhds (h₂.tendsto_quarkPair i s)⟩
+
+/-- An infrared safe observable of the momenta that also has the soft limit for two added momenta
+tending to zero jointly, evaluated on a flavoured final state by forgetting the species, is infrared
+safe. The hypothesis `hpair` is needed: `IsInfraredSafe O` controls one soft momentum at a time, at
+a fixed final state, which gives the iterated limits for a pair but not the joint one. -/
+theorem IsInfraredSafe.isFlavorInfraredSafe_comp_map_snd {O : Multiset V → X}
+    (hO : IsInfraredSafe O)
+    (hpair : ∀ s, Tendsto (fun k : V × V => O (k.1 ::ₘ k.2 ::ₘ s)) (𝓝 0) (𝓝 (O s))) :
+    IsFlavorInfraredSafe fun s : Multiset (Species Flavor × V) => O (s.map Prod.snd) where
+  tendsto_gluon s := by simpa using isInfraredSafe_def.1 hO (s.map Prod.snd)
+  tendsto_quarkPair _ s := by simpa using hpair (s.map Prod.snd)
 
 end Infrared
 

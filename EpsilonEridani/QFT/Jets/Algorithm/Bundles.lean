@@ -23,7 +23,8 @@ is not: in the `E` scheme every history ends with the bundle sums
 (`jets_eq_of_reflTransGen_clusterStep_of_bundles`, `jets_eq_of_bundles`). For two bundles this is
 `jets_add_of_bundles`, and for the inclusive generalised-`k_T` algorithm it applies to any two
 collinear bundles along momenta of nonzero energy and spatial norm whose opening angle exceeds the
-jet radius (`Frame.jets_comap_genKtMeasure_add`).
+jet radius (`Frame.jets_genKtMeasure_add`), also when the pseudojets carry additional labels
+(`Frame.jets_comap_genKtMeasure_add`).
 
 ## References
 
@@ -203,21 +204,22 @@ section GenKt
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 
-variable {A : Type*} {V : Type} [AddCommMonoid A] [AddCommGroup V] [Module ℝ V] {g : Bilin V}
+variable {W : Type*} {V : Type} [AddCommMonoid W] [AddCommGroup V] [Module ℝ V] {g : Bilin V}
   (F : Frame g)
 
-/-- **Two collinear bundles separated by more than the jet radius are two jets.** Let the momenta
-of `u` be positive multiples of `a` and those of `v` positive multiples of `b`, for momenta `a` and
-`b` of nonzero energy and spatial norm whose opening angle exceeds the radius `ρ > 0`. The
-inclusive generalised-`k_T` algorithm with any exponent, clustering the momenta in the `E` scheme
-and adding up labels in `A`, finds the two jets `u.sum` and `v.sum`. -/
+/-- **Two labelled collinear bundles separated by more than the jet radius are two jets.** Let the
+pseudojets in `W` have momenta given by an additive map `f : W → V`, for example the second
+projection of pairs of a label and a momentum. Let the momenta of `u` be positive multiples of `a`
+and those of `v` positive multiples of `b`, for nonempty `u` and `v` and momenta `a` and `b` of
+nonzero energy and spatial norm whose opening angle exceeds the radius `ρ > 0`. The inclusive
+generalised-`k_T` algorithm with any exponent, with the distances of the momenta and the `E` scheme
+on `W`, finds the two jets `u.sum` and `v.sum`. -/
 theorem Frame.jets_comap_genKtMeasure_add (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} (hρ : 0 < ρ) {a b : V}
     (ha : F.energy a ≠ 0) (hb : F.energy b ≠ 0) (ha' : F.spatialNorm a ≠ 0)
-    (hb' : F.spatialNorm b ≠ 0) (hab : ρ < F.angle a b) {u v : Multiset (A × V)} (hu0 : u ≠ 0)
-    (hv0 : v ≠ 0) (hu : ∀ x ∈ u, ∃ c : ℝ, 0 < c ∧ x.2 = c • a)
-    (hv : ∀ x ∈ v, ∃ c : ℝ, 0 < c ∧ x.2 = c • b) :
-    jets ((F.genKtMeasure hg p ρ).comap Prod.snd) (eScheme (A × V)) ⊤ (u + v) =
-      u.sum ::ₘ {v.sum} := by
+    (hb' : F.spatialNorm b ≠ 0) (hab : ρ < F.angle a b) {f : W → V}
+    (hf : ∀ x y, f (x + y) = f x + f y) {u v : Multiset W} (hu0 : u ≠ 0) (hv0 : v ≠ 0)
+    (hu : ∀ x ∈ u, ∃ c : ℝ, 0 < c ∧ f x = c • a) (hv : ∀ x ∈ v, ∃ c : ℝ, 0 < c ∧ f x = c • b) :
+    jets ((F.genKtMeasure hg p ρ).comap f) (eScheme W) ⊤ (u + v) = u.sum ::ₘ {v.sum} := by
   have hlt {c d : ℝ} (hc : 0 < c) (hd : 0 < d) :
       min (F.genKtBeamDist p (c • a)) (F.genKtBeamDist p (d • b)) <
         F.genKtDist p ρ (c • a) (d • b) :=
@@ -225,16 +227,16 @@ theorem Frame.jets_comap_genKtMeasure_add (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} (
       (by simp [hd.ne', hb])
       (by rwa [F.angle_smul_left_of_pos hc, F.angle_smul_right_of_pos hd, abs_of_pos hρ])
   -- the particles along a momentum `e`
-  let ray (e : V) : Set (A × V) := {x | ∃ c : ℝ, 0 < c ∧ x.2 = c • e}
+  let ray (e : V) : Set W := {x | ∃ c : ℝ, 0 < c ∧ f x = c • e}
   have hadd (e : V) : ∀ x ∈ ray e, ∀ y ∈ ray e, x + y ∈ ray e := by
     rintro x ⟨c, hc, hx⟩ y ⟨d, hd, hy⟩
-    exact ⟨c + d, add_pos hc hd, by simp [hx, hy, add_smul]⟩
+    exact ⟨c + d, add_pos hc hd, by rw [hf, hx, hy, add_smul]⟩
   have hzero {e : V} (he : F.spatialNorm e ≠ 0) : ∀ x ∈ ray e, ∀ y ∈ ray e,
-      ((F.genKtMeasure hg p ρ).comap Prod.snd).pairDist x y = 0 := by
+      ((F.genKtMeasure hg p ρ).comap f).pairDist x y = 0 := by
     rintro x ⟨c, hc, hx⟩ y ⟨d, hd, hy⟩
     simpa [hx, hy] using F.genKtDist_smul_smul_self p ρ he hc hd
   have hbeam {e : V} (he : F.energy e ≠ 0) : ∀ x ∈ ray e,
-      0 < ((F.genKtMeasure hg p ρ).comap Prod.snd).beamDist x := by
+      0 < ((F.genKtMeasure hg p ρ).comap f).beamDist x := by
     rintro x ⟨c, hc, hx⟩
     simpa [hx] using F.genKtBeamDist_pos_of_energy_ne_zero p (a := c • e) (by simp [hc.ne', he])
   refine jets_add_of_bundles (hadd a) (hadd b) (hzero ha') (hzero hb') ?_ (hbeam ha) (hbeam hb)
@@ -247,6 +249,20 @@ theorem Frame.jets_comap_genKtMeasure_add (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} (
     obtain ⟨d, hd, hdv⟩ : v.sum ∈ ray b :=
       Multiset.sum_induction_nonempty (· ∈ ray b) (fun x y hx hy => hadd b x hx y hy) hv0 hv
     simpa [hcu, hdv] using hlt hc hd
+
+/-- **Two collinear bundles separated by more than the jet radius are two jets.** Let `u` consist of
+positive multiples of `a` and `v` of positive multiples of `b`, both nonempty, for momenta `a` and
+`b` of nonzero energy and spatial norm whose opening angle exceeds the radius `ρ > 0`. The
+inclusive generalised-`k_T` algorithm with any exponent, in the `E` scheme, finds the two jets
+`u.sum` and `v.sum`. -/
+theorem Frame.jets_genKtMeasure_add (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} (hρ : 0 < ρ) {a b : V}
+    (ha : F.energy a ≠ 0) (hb : F.energy b ≠ 0) (ha' : F.spatialNorm a ≠ 0)
+    (hb' : F.spatialNorm b ≠ 0) (hab : ρ < F.angle a b) {u v : Multiset V} (hu0 : u ≠ 0)
+    (hv0 : v ≠ 0) (hu : ∀ x ∈ u, ∃ c : ℝ, 0 < c ∧ x = c • a)
+    (hv : ∀ x ∈ v, ∃ c : ℝ, 0 < c ∧ x = c • b) :
+    jets (F.genKtMeasure hg p ρ) (eScheme V) ⊤ (u + v) = u.sum ::ₘ {v.sum} := by
+  simpa using F.jets_comap_genKtMeasure_add hg p hρ ha hb ha' hb' hab (f := id)
+    (fun _ _ => rfl) hu0 hv0 hu hv
 
 end GenKt
 
