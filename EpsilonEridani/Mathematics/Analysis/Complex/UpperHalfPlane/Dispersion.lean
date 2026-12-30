@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Boundar
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.MeasureTheory.Measure.Support
 import EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact
+import EpsilonEridani.Mathematics.Analysis.Normed.Group.BasicExtensions
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -149,28 +150,10 @@ theorem tendsto_dslope_cobounded {l : Filter ℂ} (hl : l ≤ cobounded ℂ) {b 
   rw [Pi.div_apply, dslope_of_ne _ hza, slope_def_field, ← sub_div, one_sub_div hz,
     div_div_div_cancel_right₀ hz]
 
-/-- Near a point `w` off a closed set `S` of real numbers, `|x|` is at most a fixed multiple of
-`|x - z|`, uniformly for `x ∈ S`. -/
-private theorem exists_norm_ofReal_le_mul_norm_sub {S : Set ℝ} (hS : IsClosed S)
-    (hw : w ∉ ((↑) : ℝ → ℂ) '' S) :
-    ∃ C ≥ 0, ∀ᶠ z in 𝓝 w, ∀ x ∈ S, ‖(x : ℂ)‖ ≤ C * ‖(x - z : ℂ)‖ := by
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp
-    (isometry_ofReal.isClosedEmbedding.isClosedMap S hS).isOpen_compl w hw
-  refine ⟨1 + (‖w‖ + δ) / (δ / 2), by positivity, ?_⟩
-  filter_upwards [Metric.ball_mem_nhds w (half_pos hδ)] with z hz x hx
-  have hzw : ‖z - w‖ < δ / 2 := by rwa [← dist_eq_norm]
-  have hxw : δ ≤ ‖(x - w : ℂ)‖ := by
-    rw [← dist_eq_norm]
-    exact not_lt.mp fun h ↦ hball h (mem_image_of_mem _ hx)
-  have hxz : δ / 2 ≤ ‖(x - z : ℂ)‖ := by linarith [norm_sub_le_norm_sub_add_norm_sub (x : ℂ) z w]
-  have hz' : ‖z‖ ≤ ‖w‖ + δ := by linarith [norm_le_norm_add_norm_sub' z w]
-  calc ‖(x : ℂ)‖ ≤ ‖(x - z : ℂ)‖ + ‖z‖ := by simpa using norm_add_le (x - z : ℂ) z
-    _ ≤ ‖(x - z : ℂ)‖ + (‖w‖ + δ) / (δ / 2) * (δ / 2) := by
-        rw [div_mul_cancel₀ _ (half_pos hδ).ne']
-        gcongr
-    _ ≤ (1 + (‖w‖ + δ) / (δ / 2)) * ‖(x - z : ℂ)‖ := by
-        rw [add_mul, one_mul]
-        gcongr
+/-- The points of the support of a measure on the real line form a closed subset of `ℂ`. -/
+private theorem isClosed_image_support (μ : Measure ℝ) :
+    IsClosed (((↑) : ℝ → ℂ) '' μ.support) :=
+  isometry_ofReal.isClosedEmbedding.isClosedMap _ Measure.isClosed_support
 
 /-- The bound on the integrand `x g(x) / (x - z)`. It holds for `z = x` as well, where the quotient
 is zero. -/
@@ -192,24 +175,24 @@ integrable, then so is `x g(x) / (x - w)`. This includes every `w` off the real 
 points in the gaps of the support. -/
 theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
     (hw : w ∉ ((↑) : ℝ → ℂ) '' μ.support) : Integrable (fun x : ℝ ↦ x * g x / (x - w)) μ := by
-  obtain ⟨C, hC, hle⟩ := exists_norm_ofReal_le_mul_norm_sub Measure.isClosed_support hw
+  obtain ⟨C, hC, hle⟩ := (isClosed_image_support μ).exists_norm_le_mul_norm_sub hw
   refine Integrable.mono' (hg.norm.const_mul C)
     (aestronglyMeasurable_ofReal_mul_div_sub hg.aestronglyMeasurable w) ?_
   filter_upwards [Measure.support_mem_ae] with x hx
-  exact norm_ofReal_mul_div_sub_le hC (hle.self_of_nhds x hx)
+  exact norm_ofReal_mul_div_sub_le hC (hle.self_of_nhds x (mem_image_of_mem _ hx))
 
 /-- For integrable `g`, the integral of `x g(x) / (x - w)` is continuous in `w` off the support of
 the measure. -/
 theorem continuousAt_integral_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
     (hw : w ∉ ((↑) : ℝ → ℂ) '' μ.support) :
     ContinuousAt (fun z : ℂ ↦ ∫ x, x * g x / (x - z) ∂μ) w := by
-  obtain ⟨C, hC, hle⟩ := exists_norm_ofReal_le_mul_norm_sub Measure.isClosed_support hw
+  obtain ⟨C, hC, hle⟩ := (isClosed_image_support μ).exists_norm_le_mul_norm_sub hw
   refine continuousAt_of_dominated (.of_forall fun z ↦
     aestronglyMeasurable_ofReal_mul_div_sub hg.aestronglyMeasurable z) ?_
     (hg.norm.const_mul C) ?_
   · filter_upwards [hle] with z hz
     filter_upwards [Measure.support_mem_ae] with x hx
-    exact norm_ofReal_mul_div_sub_le hC (hz x hx)
+    exact norm_ofReal_mul_div_sub_le hC (hz x (mem_image_of_mem _ hx))
   · filter_upwards [Measure.support_mem_ae] with x hx
     exact continuousAt_const.div (by fun_prop)
       (sub_ne_zero.mpr fun h ↦ hw (h ▸ mem_image_of_mem _ hx))
