@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Parton.Species
+public import EpsilonEridani.QFT.Jets.Frame.Basic
 public import EpsilonEridani.QFT.Jets.Observable.Basic
 
 /-!
@@ -20,15 +21,25 @@ The soft and collinear operations on final states must say what happens to the f
 * A collinear splitting is one of the splittings of quantum chromodynamics, `q → q g`,
   `qbar → qbar g`, `g → g g` and `g → q qbar`, in either order of the products
   (`Species.IsCollinearSplitting`). These are exactly the splittings of one species into two that
-  conserve the net flavour (`Species.isCollinearSplitting_iff`).
+  conserve the net flavour (`Species.isCollinearSplitting_iff`). Both products carry a nonzero
+  fraction of the momentum, `z ∈ (0, 1)`. At `z = 0` the splitting `q → q g` would identify a hard
+  quark with a hard gluon and a quark of zero momentum, which no longer has a direction. An
+  observable invariant under this could not see which of several hard partons carries the flavour.
 * A soft emission is a soft gluon, or a quark and an antiquark of the same flavour that are both
   soft, as produced by the splitting of a soft gluon. A single soft quark is not an infrared
   singular configuration, and it changes the net flavour.
 
 `IsFlavorCollinearSafe` and `IsFlavorInfraredSafe` are the safety conditions for these operations.
-The two momenta of a soft pair tend to zero jointly and in independent directions, so the pair need
-not be collinear. The net flavour of the whole final state is safe in both senses
-(`isFlavorCollinearSafe_netFlavor`, `isFlavorInfraredSafe_netFlavor`).
+The momenta `t • u` and `t • v` of a soft pair tend to zero together along independent fixed
+directions `u` and `v`, so the pair need not be collinear. Neither direction is that of a parton of
+the final state: the opening angles, in the frame `F` in which directions are compared, are nonzero.
+A soft quark exactly along a hard gluon is a simultaneous soft and collinear limit rather than a
+soft one, and every distance proportional to the opening angle vanishes on the two however soft the
+quark is. This includes the flavour-`k_T` distance, so without the restriction flavour-`k_T` jets
+would not be safe either. Away from the directions of the hard partons the flavour-`k_T` distance of
+a soft quark from a hard gluon does not vanish in the soft limit, while for a positive exponent its
+distance from the soft antiquark does. The net flavour of the whole final state is safe in both
+senses (`isFlavorCollinearSafe_netFlavor`, `isFlavorInfraredSafe_netFlavor`).
 
 As for unflavoured observables, constants are safe, and safety is preserved by pairing
 (`IsFlavorCollinearSafe.prodMk`, `IsFlavorInfraredSafe.prodMk`) and by composition with a map
@@ -49,6 +60,7 @@ public section
 namespace EpsilonEridani.QFT.Jets
 
 open EpsilonEridani.Particles.Parton Filter Topology
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin)
 
 variable {Flavor : Type} {V X Y : Type*}
 
@@ -99,17 +111,18 @@ end NetFlavor
 
 /-- A flavoured observable is *collinear safe* if it is invariant under replacing a parton of
 species `a` and momentum `p` by the products `b`, `c` of a collinear splitting of `a`, with momenta
-`z • p` and `(1 - z) • p` for `z ∈ [0, 1]`. -/
+`z • p` and `(1 - z) • p` for `z ∈ (0, 1)`. The endpoints are excluded: there one product has zero
+momentum, and if it carries the flavour the other, hard product has lost it. -/
 def IsFlavorCollinearSafe [AddCommGroup V] [Module ℝ V]
     (O : Multiset (Species Flavor × V) → X) : Prop :=
   ∀ ⦃a b c : Species Flavor⦄, Species.IsCollinearSplitting a b c →
-    ∀ (s : Multiset (Species Flavor × V)) (p : V), ∀ z ∈ Set.Icc (0 : ℝ) 1,
+    ∀ (s : Multiset (Species Flavor × V)) (p : V), ∀ z ∈ Set.Ioo (0 : ℝ) 1,
       O ((b, z • p) ::ₘ (c, (1 - z) • p) ::ₘ s) = O ((a, p) ::ₘ s)
 
 theorem isFlavorCollinearSafe_def [AddCommGroup V] [Module ℝ V]
     {O : Multiset (Species Flavor × V) → X} :
     IsFlavorCollinearSafe O ↔ ∀ ⦃a b c : Species Flavor⦄, Species.IsCollinearSplitting a b c →
-      ∀ (s : Multiset (Species Flavor × V)) (p : V), ∀ z ∈ Set.Icc (0 : ℝ) 1,
+      ∀ (s : Multiset (Species Flavor × V)) (p : V), ∀ z ∈ Set.Ioo (0 : ℝ) 1,
         O ((b, z • p) ::ₘ (c, (1 - z) • p) ::ₘ s) = O ((a, p) ::ₘ s) :=
   Iff.rfl
 
@@ -136,51 +149,62 @@ the species, is collinear safe. -/
 theorem IsCollinearSafe.isFlavorCollinearSafe_comp_map_snd {O : Multiset V → X}
     (hO : IsCollinearSafe O) :
     IsFlavorCollinearSafe fun s : Multiset (Species Flavor × V) => O (s.map Prod.snd) :=
-  fun _ _ _ _ s p z hz => by simpa using isCollinearSafe_def.1 hO (s.map Prod.snd) p z hz
+  fun _ _ _ _ s p z hz => by
+    simpa using isCollinearSafe_def.1 hO (s.map Prod.snd) p z (Set.Ioo_subset_Icc_self hz)
 
 end Collinear
 
-/-- A flavoured observable is *infrared safe* if adding a soft gluon, or a soft quark–antiquark pair
-of one flavour, to any final state recovers the value on that state as the soft momenta tend to
-zero. -/
-structure IsFlavorInfraredSafe [Zero V] [TopologicalSpace V] [TopologicalSpace X]
-    (O : Multiset (Species Flavor × V) → X) : Prop where
-  /-- A soft gluon does not change the observable in the limit. -/
-  tendsto_gluon : ∀ s, Tendsto (fun p : V => O ((.gluon, p) ::ₘ s)) (𝓝 0) (𝓝 (O s))
-  /-- A soft quark–antiquark pair does not change the observable in the limit. -/
-  tendsto_quarkPair : ∀ (i : Flavor) (s), Tendsto
-    (fun k : V × V => O ((.quark i, k.1) ::ₘ (.antiquark i, k.2) ::ₘ s)) (𝓝 0) (𝓝 (O s))
-
 section Infrared
 
-variable [Zero V] [TopologicalSpace V] [TopologicalSpace X] [TopologicalSpace Y]
+variable {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V} {F : Frame g} [TopologicalSpace V]
+  [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- A flavoured observable is *infrared safe* if adding a soft gluon, or a soft quark–antiquark pair
+of one flavour, to any final state recovers the value on that state in the soft limit. The momenta
+of the pair are `t • u` and `t • v` with `t → 0⁺`, where `u` and `v` are at nonzero angles, in the
+frame `F`, from every parton of the final state. A soft quark exactly along a hard parton is
+excluded: the distances of a jet algorithm that vanish with the angle, flavour-`k_T` included,
+cluster it with that parton however soft it is. -/
+structure IsFlavorInfraredSafe (F : Frame g) (O : Multiset (Species Flavor × V) → X) : Prop where
+  /-- A soft gluon does not change the observable in the limit. -/
+  tendsto_gluon : ∀ s, Tendsto (fun p : V => O ((.gluon, p) ::ₘ s)) (𝓝 0) (𝓝 (O s))
+  /-- A soft quark–antiquark pair away from the directions of the partons does not change the
+  observable in the limit. -/
+  tendsto_quarkPair : ∀ (i : Flavor) (s : Multiset (Species Flavor × V)) (u v : V),
+    (∀ x ∈ s, F.angle x.2 u ≠ 0) → (∀ x ∈ s, F.angle x.2 v ≠ 0) →
+      Tendsto (fun t : ℝ => O ((.quark i, t • u) ::ₘ (.antiquark i, t • v) ::ₘ s))
+        (𝓝[>] 0) (𝓝 (O s))
 
 theorem isFlavorInfraredSafe_const (x : X) :
-    IsFlavorInfraredSafe fun _ : Multiset (Species Flavor × V) => x :=
-  ⟨fun _ => tendsto_const_nhds, fun _ _ => tendsto_const_nhds⟩
+    IsFlavorInfraredSafe F fun _ : Multiset (Species Flavor × V) => x :=
+  ⟨fun _ => tendsto_const_nhds, fun _ _ _ _ _ _ => tendsto_const_nhds⟩
 
 /-- A continuous function of an infrared safe flavoured observable is infrared safe. -/
 theorem IsFlavorInfraredSafe.map {O : Multiset (Species Flavor × V) → X} {f : X → Y}
-    (hf : Continuous f) (hO : IsFlavorInfraredSafe O) : IsFlavorInfraredSafe (f ∘ O) :=
+    (hf : Continuous f) (hO : IsFlavorInfraredSafe F O) : IsFlavorInfraredSafe F (f ∘ O) :=
   ⟨fun s => (hf.tendsto _).comp (hO.tendsto_gluon s),
-    fun i s => (hf.tendsto _).comp (hO.tendsto_quarkPair i s)⟩
+    fun i s u v hu hv => (hf.tendsto _).comp (hO.tendsto_quarkPair i s u v hu hv)⟩
 
 theorem IsFlavorInfraredSafe.prodMk {O₁ : Multiset (Species Flavor × V) → X}
-    {O₂ : Multiset (Species Flavor × V) → Y} (h₁ : IsFlavorInfraredSafe O₁)
-    (h₂ : IsFlavorInfraredSafe O₂) : IsFlavorInfraredSafe fun s => (O₁ s, O₂ s) :=
+    {O₂ : Multiset (Species Flavor × V) → Y} (h₁ : IsFlavorInfraredSafe F O₁)
+    (h₂ : IsFlavorInfraredSafe F O₂) : IsFlavorInfraredSafe F fun s => (O₁ s, O₂ s) :=
   ⟨fun s => (h₁.tendsto_gluon s).prodMk_nhds (h₂.tendsto_gluon s),
-    fun i s => (h₁.tendsto_quarkPair i s).prodMk_nhds (h₂.tendsto_quarkPair i s)⟩
+    fun i s u v hu hv =>
+      (h₁.tendsto_quarkPair i s u v hu hv).prodMk_nhds (h₂.tendsto_quarkPair i s u v hu hv)⟩
 
 /-- An infrared safe observable of the momenta that also has the soft limit for two added momenta
 tending to zero jointly, evaluated on a flavoured final state by forgetting the species, is infrared
 safe. The hypothesis `hpair` is needed: `IsInfraredSafe O` controls one soft momentum at a time, at
 a fixed final state, which gives the iterated limits for a pair but not the joint one. -/
-theorem IsInfraredSafe.isFlavorInfraredSafe_comp_map_snd {O : Multiset V → X}
+theorem IsInfraredSafe.isFlavorInfraredSafe_comp_map_snd [ContinuousSMul ℝ V] {O : Multiset V → X}
     (hO : IsInfraredSafe O)
     (hpair : ∀ s, Tendsto (fun k : V × V => O (k.1 ::ₘ k.2 ::ₘ s)) (𝓝 0) (𝓝 (O s))) :
-    IsFlavorInfraredSafe fun s : Multiset (Species Flavor × V) => O (s.map Prod.snd) where
+    IsFlavorInfraredSafe F fun s : Multiset (Species Flavor × V) => O (s.map Prod.snd) where
   tendsto_gluon s := by simpa using isInfraredSafe_def.1 hO (s.map Prod.snd)
-  tendsto_quarkPair _ s := by simpa using hpair (s.map Prod.snd)
+  tendsto_quarkPair _ s u v _ _ := by
+    have h : Tendsto (fun t : ℝ => (t • u, t • v)) (𝓝[>] 0) (𝓝 0) :=
+      tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
+    simpa [Function.comp_def] using (hpair (s.map Prod.snd)).comp h
 
 end Infrared
 
@@ -193,9 +217,10 @@ theorem isFlavorCollinearSafe_netFlavor [AddCommGroup V] [Module ℝ V] :
     simp [← h.netFlavor_add, add_assoc]
 
 /-- **The net flavour of the whole final state is infrared safe.** -/
-theorem isFlavorInfraredSafe_netFlavor [Zero V] [TopologicalSpace V] :
-    IsFlavorInfraredSafe (netFlavor : Multiset (Species Flavor × V) → Flavor → ℤ) where
+theorem isFlavorInfraredSafe_netFlavor {V : Type} [AddCommGroup V] [Module ℝ V] {g : Bilin V}
+    (F : Frame g) [TopologicalSpace V] :
+    IsFlavorInfraredSafe F (netFlavor : Multiset (Species Flavor × V) → Flavor → ℤ) where
   tendsto_gluon s := by simp
-  tendsto_quarkPair i s := by simp
+  tendsto_quarkPair i s u v _ _ := by simp
 
 end EpsilonEridani.QFT.Jets

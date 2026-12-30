@@ -26,17 +26,26 @@ when no pair distance is tied (`map_snd_postHocFlavorJets_of_isPairTieFree`).
 ## The failure
 
 Two hard gluons are separated by more than the jet radius, and a soft gluon splits into a quark and
-an antiquark of one flavour. When the quark is along one hard gluon and the antiquark along the
-other, each of the two jets absorbs one of them. The jet momenta tend to those of the hard gluons
-as the pair becomes soft, but one jet carries the flavour of the quark and the other that of the
-antiquark, however soft the pair is (`Frame.postHocFlavorJets_genKtMeasure_soft_pair`). When both
-are along the same hard gluon the flavours cancel
-(`Frame.postHocFlavorJets_genKtMeasure_soft_collinear_pair`). The number of flavoured jets
-`postHocFlavorMultiplicity` therefore has no limit as the pair becomes soft
+an antiquark of one flavour. The quark is emitted at a nonzero angle below the jet radius from one
+hard gluon, and the antiquark likewise from the other. Each of the two jets absorbs one of them. The
+jet momenta tend to those of the hard gluons as the pair becomes soft, but one jet carries the
+flavour of the quark and the other that of the antiquark, however soft the pair is
+(`Frame.eventually_postHocFlavorJets_genKtMeasure_soft_pair`). When both are near the same hard
+gluon the flavours cancel
+(`Frame.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair`). The number of flavoured
+jets `postHocFlavorMultiplicity` therefore has no limit as the pair becomes soft, even if its
+directions are kept away from those of the hard gluons
 (`Frame.not_tendsto_postHocFlavorMultiplicity_genKtMeasure`), and is not infrared safe
 (`Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure`). This holds for the
 inclusive generalised-`k_T` algorithm with every exponent, the `k_T`, Cambridge–Aachen and
-anti-`k_T` algorithms among them, and every radius below `π`.
+anti-`k_T` algorithms among them, and every radius below `π`, as soon as there are two orthogonal
+spatial directions.
+
+No momentum of the pair is collinear to a hard gluon, so the failure is that of the assignment and
+not of a simultaneous soft and collinear limit. A distance between flavoured and unflavoured
+particles that stays away from zero in the soft limit, as that of the flavour-`k_T` algorithm, is
+not covered by the argument, which uses that the generalised-`k_T` distance of a soft particle from
+a hard one within the radius is below its beam distance.
 
 The damage is confined to the assignment of flavour to individual jets: the flavours of all jets
 add up to the net flavour of the final state (`sum_map_fst_postHocFlavorJets`), which is infrared
@@ -144,11 +153,12 @@ theorem isFlavorCollinearSafe_sum_map_fst_postHocFlavorJets [AddCommGroup V] [Mo
   simpa using isFlavorCollinearSafe_netFlavor
 
 /-- The sum of the post-hoc flavours of all jets is infrared safe. -/
-theorem isFlavorInfraredSafe_sum_map_fst_postHocFlavorJets [Zero V] [TopologicalSpace V]
-    (m : ClusteringMeasure V) (R : RecombinationScheme V) (yCut : WithTop ℝ) :
-    IsFlavorInfraredSafe fun s : Multiset (Species Flavor × V) =>
+theorem isFlavorInfraredSafe_sum_map_fst_postHocFlavorJets {V : Type} [AddCommGroup V] [Module ℝ V]
+    {g : Bilin V} (F : Frame g) [TopologicalSpace V] (m : ClusteringMeasure V)
+    (R : RecombinationScheme V) (yCut : WithTop ℝ) :
+    IsFlavorInfraredSafe F fun s : Multiset (Species Flavor × V) =>
       ((postHocFlavorJets m R yCut s).map Prod.fst).sum := by
-  simpa using isFlavorInfraredSafe_netFlavor
+  simpa using isFlavorInfraredSafe_netFlavor F
 
 open Classical in
 /-- The number of flavoured jets: the jets whose post-hoc flavour is nonzero. -/
@@ -186,114 +196,178 @@ end Definition
 section Unsafe
 
 variable {Flavor : Type} [DecidableEq Flavor] {V : Type} [AddCommGroup V] [Module ℝ V]
-  {g : Bilin V} (F : Frame g) (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} {a b : V}
+  {g : Bilin V} (F : Frame g) (hg : g.IsSymm) (p : ℝ) {ρ : ℝ} {a b u v : V}
 
-/-- Let the momenta of `u` be positive multiples of `a` and those of `v` positive multiples of `b`,
-for nonempty bundles `u` and `v` and momenta `a` and `b` of nonzero energy and spatial norm. If the
-opening angle of `a` and `b` exceeds the jet radius, there are exactly two jets, one for each
-bundle, with the net flavour and the total momentum of its bundle. -/
-theorem Frame.postHocFlavorJets_genKtMeasure_add (hρ : 0 < ρ) (ha : F.energy a ≠ 0)
-    (hb : F.energy b ≠ 0) (ha' : F.spatialNorm a ≠ 0) (hb' : F.spatialNorm b ≠ 0)
-    (hab : ρ < F.angle a b) {u v : Multiset (Species Flavor × V)} (hu0 : u ≠ 0) (hv0 : v ≠ 0)
-    (hu : ∀ x ∈ u, ∃ c : ℝ, 0 < c ∧ x.2 = c • a) (hv : ∀ x ∈ v, ∃ c : ℝ, 0 < c ∧ x.2 = c • b) :
-    postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤ (u + v) =
-      (netFlavor u, (u.map Prod.snd).sum) ::ₘ {(netFlavor v, (v.map Prod.snd).sum)} := by
-  have hsum (w : Multiset (Species Flavor × V)) :
-      (w.map (Prod.map Species.netFlavor id)).sum = (netFlavor w, (w.map Prod.snd).sum) :=
-    Prod.ext (by simp [Multiset.fst_sum, netFlavor_def]) (by simp [Multiset.snd_sum])
-  rw [postHocFlavorJets_def, eScheme_prod_eScheme, Multiset.map_add,
-    F.jets_comap_genKtMeasure_add hg p hρ ha hb ha' hb' hab Prod.snd_add
-      (u := u.map (Prod.map Species.netFlavor id)) (v := v.map (Prod.map Species.netFlavor id))
-      (by simpa using hu0) (by simpa using hv0) (Multiset.forall_mem_map_iff.2 hu)
-      (Multiset.forall_mem_map_iff.2 hv), hsum, hsum]
+section Configuration
 
-/-- **A soft quark–antiquark pair flavours two gluon jets.** Two hard gluons of momenta `a` and
-`b` separated by more than the jet radius are accompanied by a soft quark along `a` and a soft
-antiquark along `b`. The momenta `(1 + t) • a` and `(1 + t) • b` of the two jets tend to `a` and `b`
-as the soft momenta vanish, but for every `t > 0` one jet has the flavour of the quark and the
-other that of the antiquark. -/
-theorem Frame.postHocFlavorJets_genKtMeasure_soft_pair (hρ : 0 < ρ) (ha : F.energy a ≠ 0)
-    (hb : F.energy b ≠ 0) (ha' : F.spatialNorm a ≠ 0) (hb' : F.spatialNorm b ≠ 0)
-    (hab : ρ < F.angle a b) (i : Flavor) {t : ℝ} (ht : 0 < t) :
-    postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
-        ((.quark i, t • a) ::ₘ (.antiquark i, t • b) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) =
-      (Pi.single i 1, (1 + t) • a) ::ₘ {(-Pi.single i 1, (1 + t) • b)} := by
-  have h := F.postHocFlavorJets_genKtMeasure_add hg p hρ ha hb ha' hb' hab
-    (u := (.quark i, t • a) ::ₘ {(.gluon, a)}) (v := (.antiquark i, t • b) ::ₘ {(.gluon, b)})
-    (by simp) (by simp) (by simpa using ⟨⟨t, ht, rfl⟩, 1, one_pos, (one_smul ℝ a).symm⟩)
-    (by simpa using ⟨⟨t, ht, rfl⟩, 1, one_pos, (one_smul ℝ b).symm⟩)
-  convert h using 2
-  · simp only [← Multiset.singleton_add]
+variable (hE : ∀ x ∈ ({a, b, u, v} : Set V), F.energy x ≠ 0)
+  (hN : ∀ x ∈ ({a, b, u, v} : Set V), F.spatialNorm x ≠ 0)
+  (hau : F.angle a u < ρ) (hbv : F.angle b v < ρ)
+  (hsep : ∀ x ∈ ({a, u} : Set V), ∀ y ∈ ({b, v} : Set V), ρ < F.angle x y)
+
+include hE hN hau hbv hsep
+
+/-- Let `a` and `b` be the momenta of two hard partons, `u` a direction at an angle below the jet
+radius from `a`, and `v` one at an angle below it from `b`, while `a` and `u` are further than the
+radius from `b` and `v`, all four of nonzero energy and spatial norm. Add at most `N` partons of
+momentum `t • u` and at most `N` of momentum `t • v`. For all sufficiently small `t > 0` there are
+exactly two jets, each with the net flavour and the total momentum of a hard parton and its soft
+companions. -/
+theorem Frame.eventually_postHocFlavorJets_genKtMeasure_add (N : ℕ) :
+    ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ (c d : Species Flavor) (P Q : Multiset (Species Flavor)),
+      P.card ≤ N → Q.card ≤ N →
+      postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
+          (((c, a) ::ₘ P.map (·, t • u)) + ((d, b) ::ₘ Q.map (·, t • v))) =
+        (c.netFlavor + (P.map Species.netFlavor).sum, a + ((P.card : ℝ) * t) • u) ::ₘ
+          {(d.netFlavor + (Q.map Species.netFlavor).sum, b + ((Q.card : ℝ) * t) • v)} := by
+  have hsum (w : V) (t : ℝ) (P : Multiset (Species Flavor)) :
+      (P.map fun x => (x.netFlavor, t • w)).sum =
+        ((P.map Species.netFlavor).sum, (P.card * t) • w) :=
+    Prod.ext (by simp [Multiset.fst_sum, Multiset.map_map])
+      (by simp [Multiset.snd_sum, Multiset.map_map, mul_smul, Nat.cast_smul_eq_nsmul])
+  filter_upwards [F.eventually_jets_comap_genKtMeasure_add hg p hE hN hau hbv hsep
+    (AddMonoidHom.snd (Flavor → ℤ) V) N] with t ht c d P Q hP hQ
+  have h := ht (c.netFlavor, a) (d.netFlavor, b) (P.map fun x => (x.netFlavor, t • u))
+    (Q.map fun x => (x.netFlavor, t • v)) rfl rfl (by simp) (by simp) (by simpa) (by simpa)
+  rw [hsum, hsum] at h
+  simpa [postHocFlavorJets_def, Multiset.map_map, Function.comp_def] using h
+
+/-- **A soft quark–antiquark pair flavours two gluon jets.** Two hard gluons of momenta `a` and `b`
+are accompanied by a soft quark of momentum `t • u`, within the jet radius of `a`, and a soft
+antiquark of momentum `t • v`, within the jet radius of `b`. The momenta `a + t • u` and `b + t • v`
+of the two jets tend to `a` and `b` as `t → 0⁺`, but for all sufficiently small `t > 0` one jet has
+the flavour of the quark and the other that of the antiquark. -/
+theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_pair (i : Flavor) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
+        ((.quark i, t • u) ::ₘ (.antiquark i, t • v) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) =
+      (Pi.single i 1, a + t • u) ::ₘ {(-Pi.single i 1, b + t • v)} := by
+  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_add (Flavor := Flavor) hg p hE hN hau
+    hbv hsep 1] with t ht
+  convert ht .gluon .gluon {.quark i} {.antiquark i} (by simp) (by simp) using 2
+  · simp only [Multiset.map_singleton, ← Multiset.singleton_add]
     abel
-  · simp [add_smul, add_comm]
-  · simp [add_smul, add_comm]
+  · simp
+  · simp
 
-/-- If the soft quark and antiquark are both along `a`, their flavours cancel in the jet along
-`a`. -/
-theorem Frame.postHocFlavorJets_genKtMeasure_soft_collinear_pair (hρ : 0 < ρ)
-    (ha : F.energy a ≠ 0) (hb : F.energy b ≠ 0) (ha' : F.spatialNorm a ≠ 0)
-    (hb' : F.spatialNorm b ≠ 0) (hab : ρ < F.angle a b) (i : Flavor) {t : ℝ} (ht : 0 < t) :
-    postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
-        ((.quark i, t • a) ::ₘ (.antiquark i, t • a) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) =
-      (0, (1 + 2 * t) • a) ::ₘ {(0, b)} := by
-  have h := F.postHocFlavorJets_genKtMeasure_add hg p hρ ha hb ha' hb' hab
-    (u := (.quark i, t • a) ::ₘ (.antiquark i, t • a) ::ₘ {(.gluon, a)}) (v := {(.gluon, b)})
-    (by simp) (by simp) (by simpa using ⟨⟨t, ht, rfl⟩, 1, one_pos, (one_smul ℝ a).symm⟩)
-    (by simpa using ⟨1, one_pos, (one_smul ℝ b).symm⟩)
-  convert h using 2
+/-- If the soft quark and antiquark are both along `u`, within the jet radius of `a`, their flavours
+cancel in the jet of `a`. -/
+theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair (i : Flavor) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
+        ((.quark i, t • u) ::ₘ (.antiquark i, t • u) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) =
+      (0, a + (2 * t) • u) ::ₘ {(0, b)} := by
+  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_add (Flavor := Flavor) hg p hE hN hau
+    hbv hsep 2] with t ht
+  convert ht .gluon .gluon (.quark i ::ₘ {.antiquark i}) 0 (by simp) (by simp) using 2
+  · simp only [Multiset.map_cons, Multiset.map_singleton, Multiset.map_zero]
+    simp only [← Multiset.singleton_add]
+    abel
   · simp
-  · simp only [netFlavor_cons, netFlavor_singleton, Species.netFlavor_quark,
-      Species.netFlavor_antiquark, Species.netFlavor_gluon, Multiset.map_cons,
-      Multiset.map_singleton, Multiset.sum_cons, Multiset.sum_singleton, Prod.mk.injEq]
-    exact ⟨by simp, by module⟩
   · simp
+
+/-- With the soft quark near one hard gluon and the soft antiquark near the other, there are two
+flavoured jets however soft the pair is. -/
+theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair (i : Flavor) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤
+      ((.quark i, t • u) ::ₘ (.antiquark i, t • v) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) = 2 := by
+  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_soft_pair hg p hE hN hau hbv hsep i]
+    with t ht
+  simp [postHocFlavorMultiplicity_def, ht, Multiset.countP_eq_card_filter,
+    Multiset.filter_singleton]
+
+/-- With the soft quark and antiquark both near the same hard gluon, there is no flavoured jet. -/
+theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair (i : Flavor) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤
+      ((.quark i, t • u) ::ₘ (.antiquark i, t • u) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) = 0 := by
+  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair hg p hE hN hau hbv
+    hsep i] with t ht
+  simp [postHocFlavorMultiplicity_eq_zero_iff, ht]
 
 /-- **The number of flavoured jets has no soft limit.** For two hard gluons separated by more than
 the jet radius, the number of jets of nonzero post-hoc flavour does not converge as the momenta of
-an added quark–antiquark pair tend to zero: it is `2` along pairs aligned with the two gluons and
-`0` along pairs aligned with one of them. -/
+an added quark–antiquark pair tend to zero, even if both are kept at angles at least `δ` from the
+two gluons. It is `2` for a quark near one gluon and an antiquark near the other, and `0` for both
+near the same gluon. -/
 theorem Frame.not_tendsto_postHocFlavorMultiplicity_genKtMeasure [TopologicalSpace V]
-    [ContinuousSMul ℝ V] (hρ : 0 < ρ) (ha : F.energy a ≠ 0) (hb : F.energy b ≠ 0)
-    (ha' : F.spatialNorm a ≠ 0) (hb' : F.spatialNorm b ≠ 0) (hab : ρ < F.angle a b)
-    (i : Flavor) (L : ℕ) :
+    [ContinuousSMul ℝ V] {δ : ℝ} (hδu : δ ≤ F.angle a u) (hδv : δ ≤ F.angle b v) (i : Flavor)
+    (L : ℕ) :
     ¬ Tendsto (fun k : V × V => postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤
       ((.quark i, k.1) ::ₘ (.antiquark i, k.2) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}))
-      (𝓝 0) (𝓝 L) := by
+      (𝓝[{k | ∀ x ∈ ({a, b} : Set V), δ ≤ F.angle x k.1 ∧ δ ≤ F.angle x k.2}] 0) (𝓝 L) := by
   intro h
-  have hsoft (c d : V) : Tendsto (fun t : ℝ => (t • c, t • d)) (𝓝[>] 0) (𝓝 0) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' ?_ _ _ (by simp))
-    fun_prop
-  have h2 : L = 2 := tendsto_nhds_unique (h.comp (hsoft a b)) <|
-    tendsto_const_nhds.congr' <| by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      simp [postHocFlavorMultiplicity_def, Multiset.countP_eq_card_filter,
-        Multiset.filter_singleton,
-        F.postHocFlavorJets_genKtMeasure_soft_pair hg p hρ ha hb ha' hb' hab i ht]
-  have h0 : L = 0 := tendsto_nhds_unique (h.comp (hsoft a a)) <|
-    tendsto_const_nhds.congr' <| by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      simp [postHocFlavorMultiplicity_def, Multiset.countP_eq_card_filter,
-        Multiset.filter_singleton,
-        F.postHocFlavorJets_genKtMeasure_soft_collinear_pair hg p hρ ha hb ha' hb' hab i ht]
+  have hbu : δ ≤ F.angle b u := by
+    rw [F.angle_comm hg]
+    exact (hδu.trans_lt hau).le.trans (hsep u (by simp) b (by simp)).le
+  have hav : δ ≤ F.angle a v := (hδu.trans_lt hau).le.trans (hsep a (by simp) v (by simp)).le
+  have hsoft {c d : V} (hc : δ ≤ F.angle a c ∧ δ ≤ F.angle b c)
+      (hd : δ ≤ F.angle a d ∧ δ ≤ F.angle b d) : Tendsto (fun t : ℝ => (t • c, t • d)) (𝓝[>] 0)
+        (𝓝[{k | ∀ x ∈ ({a, b} : Set V), δ ≤ F.angle x k.1 ∧ δ ≤ F.angle x k.2}] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨tendsto_nhdsWithin_of_tendsto_nhds
+      (Continuous.tendsto' (by fun_prop) _ _ (by simp)), ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    simp [F.angle_smul_right_of_pos ht, hc, hd]
+  have h2 : L = 2 := tendsto_nhds_unique (h.comp (hsoft ⟨hδu, hbu⟩ ⟨hav, hδv⟩)) <|
+    tendsto_const_nhds.congr' <| EventuallyEq.symm <|
+      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair hg p hE hN hau hbv hsep i
+  have h0 : L = 0 := tendsto_nhds_unique (h.comp (hsoft ⟨hδu, hbu⟩ ⟨hδu, hbu⟩)) <|
+    tendsto_const_nhds.congr' <| EventuallyEq.symm <|
+      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair hg p hE hN hau hbv
+        hsep i
   omega
 
+end Configuration
+
 /-- **Post-hoc flavour assignment is not infrared safe.** For the inclusive generalised-`k_T`
-algorithm with any exponent `p` and radius `0 < ρ < π`, in any frame with a momentum of nonzero
-spatial norm, the number of jets of nonzero post-hoc flavour is not infrared safe. -/
+algorithm with any exponent `p` and radius `0 < ρ < π`, in any frame with two orthogonal spatial
+directions `e₁` and `e₂`, the number of jets of nonzero post-hoc flavour is not infrared safe. The
+soft quark and antiquark of the counterexample are at nonzero angles from the hard gluons. -/
 theorem Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure [Nonempty Flavor]
-    [TopologicalSpace V] [ContinuousSMul ℝ V] (hρ : 0 < ρ) (hπ : ρ < Real.pi) {v : V}
-    (hv : F.spatialNorm v ≠ 0) :
-    ¬ IsFlavorInfraredSafe fun s : Multiset (Species Flavor × V) =>
+    [TopologicalSpace V] (hρ : 0 < ρ) (hπ : ρ < Real.pi) {e₁ e₂ : V} (h₁ : F.spatialNorm e₁ ≠ 0)
+    (h₂ : F.spatialNorm e₂ ≠ 0) (h₁₂ : g (F.spatialPart e₁) (F.spatialPart e₂) = 0) :
+    ¬ IsFlavorInfraredSafe F fun s : Multiset (Species Flavor × V) =>
       postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤ s := by
   intro h
-  obtain ⟨a, haE, hav⟩ := F.exists_energy_eq_spatialPart_eq 1 v
-  obtain ⟨b, hbE, hbv⟩ := F.exists_energy_eq_spatialPart_eq 1 (-v)
-  have hab : F.angle a b = Real.pi := by
-    rw [F.angle_congr hav hbv]
-    simp [F.angle_self hv]
-  exact F.not_tendsto_postHocFlavorMultiplicity_genKtMeasure hg p hρ (by simp [haE]) (by simp [hbE])
-    (by rwa [F.spatialNorm_congr hav]) (by rwa [F.spatialNorm_congr hbv, F.spatialNorm_neg])
-    (hab ▸ hπ) (Classical.arbitrary Flavor) _ (h.tendsto_quarkPair _ _)
+  obtain ⟨x, hxE, hxN, hx⟩ := F.exists_forall_angle_eq_arccos_cos_sub hg h₁ h₂ h₁₂
+  -- gluons at `0` and `π`, the quark at `δ` and the antiquark at `π - δ`
+  obtain ⟨δ, hδ, hδρ, hδπ⟩ : ∃ δ, 0 < δ ∧ δ < ρ ∧ ρ < Real.pi - 2 * δ := by
+    obtain ⟨δ, hδ, h⟩ := exists_between (lt_min hρ (half_pos (sub_pos.2 hπ)))
+    exact ⟨δ, hδ, h.trans_le (min_le_left _ _), by linarith [h.trans_le (min_le_right _ _)]⟩
+  have hangle {φ ψ : ℝ} (h0 : φ ≤ ψ) (h1 : ψ - φ ≤ Real.pi) : F.angle (x φ) (x ψ) = ψ - φ := by
+    rw [hx, ← neg_sub, Real.cos_neg, Real.arccos_cos (sub_nonneg.2 h0) h1]
+  have hau : F.angle (x 0) (x δ) = δ := by rw [hangle] <;> linarith
+  have hbv : F.angle (x Real.pi) (x (Real.pi - δ)) = δ := by
+    rw [F.angle_comm hg, hangle] <;> linarith
+  have hab : F.angle (x 0) (x Real.pi) = Real.pi := by rw [hangle] <;> linarith
+  have hav : F.angle (x 0) (x (Real.pi - δ)) = Real.pi - δ := by rw [hangle] <;> linarith
+  have hub : F.angle (x δ) (x Real.pi) = Real.pi - δ := by rw [hangle] <;> linarith
+  have huv : F.angle (x δ) (x (Real.pi - δ)) = Real.pi - 2 * δ := by rw [hangle] <;> linarith
+  have hE : ∀ y ∈ ({x 0, x Real.pi, x δ, x (Real.pi - δ)} : Set V), F.energy y ≠ 0 := by
+    simp [hxE]
+  have hN : ∀ y ∈ ({x 0, x Real.pi, x δ, x (Real.pi - δ)} : Set V), F.spatialNorm y ≠ 0 := by
+    simp [hxN]
+  have hsep : ∀ y ∈ ({x 0, x δ} : Set V), ∀ z ∈ ({x Real.pi, x (Real.pi - δ)} : Set V),
+      ρ < F.angle y z := by
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq, hab, hav,
+      hub, huv]
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
+  let i : Flavor := Classical.arbitrary Flavor
+  have hu : ∀ y ∈ ((.gluon, x 0) ::ₘ {(.gluon, x Real.pi)} : Multiset (Species Flavor × V)),
+      F.angle y.2 (x δ) ≠ 0 := by
+    simp only [Multiset.mem_cons, Multiset.mem_singleton, forall_eq_or_imp, forall_eq, hau,
+      F.angle_comm hg (x Real.pi), hub]
+    constructor <;> linarith
+  have hv : ∀ y ∈ ((.gluon, x 0) ::ₘ {(.gluon, x Real.pi)} : Multiset (Species Flavor × V)),
+      F.angle y.2 (x (Real.pi - δ)) ≠ 0 := by
+    simp only [Multiset.mem_cons, Multiset.mem_singleton, forall_eq_or_imp, forall_eq, hav, hbv]
+    constructor <;> linarith
+  have h2 := tendsto_nhds_unique (h.tendsto_quarkPair i _ _ _ hu hv) <|
+    tendsto_const_nhds.congr' <| EventuallyEq.symm <|
+      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair hg p hE hN (hau.trans_lt hδρ)
+        (hbv.trans_lt hδρ) hsep i
+  have h0 := tendsto_nhds_unique (h.tendsto_quarkPair i _ _ _ hu hu) <|
+    tendsto_const_nhds.congr' <| EventuallyEq.symm <|
+      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair hg p hE hN
+        (hau.trans_lt hδρ) (hbv.trans_lt hδρ) hsep i
+  omega
 
 end Unsafe
 

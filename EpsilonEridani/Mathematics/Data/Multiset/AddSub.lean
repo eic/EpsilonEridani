@@ -23,9 +23,7 @@ in a multiset without repetitions the two are distinct (`Multiset.ne_of_nodup_co
 property of every such pair of `t` holds of every such pair of any `s ≤ t`
 (`Multiset.forall_cons_cons_eq_of_le`). Two distinct positions of an image `s.map f` come from two
 distinct positions of `s` (`Multiset.exists_cons_cons_eq_of_cons_cons_eq_map`), so a property of the
-images of every pair of `s` holds of every pair of `s.map f` (`Multiset.forall_cons_cons_eq_map`),
-and an image with a repetition comes from two positions with equal images
-(`Multiset.exists_cons_cons_eq_of_not_nodup_map`).
+images of every pair of `s` holds of every pair of `s.map f` (`Multiset.forall_cons_cons_eq_map`).
 -/
 
 public section
@@ -68,16 +66,6 @@ theorem forall_cons_cons_eq_map {f : α → β} {s : Multiset α} {P : β → β
   intro c d r hr
   obtain ⟨a, b, t, hs, rfl, rfl, -⟩ := exists_cons_cons_eq_of_cons_cons_eq_map hr
   exact h a b t hs
-
-/-- If the image `s.map f` has a repetition, then `s` has two distinct positions whose members have
-the same image. -/
-theorem exists_cons_cons_eq_of_not_nodup_map {f : α → β} {s : Multiset α}
-    (h : ¬ (s.map f).Nodup) : ∃ a b r, a ::ₘ b ::ₘ r = s ∧ f a = f b := by
-  rw [nodup_iff_ne_cons_cons] at h
-  push Not at h
-  obtain ⟨i, r, hr⟩ := h
-  obtain ⟨a, b, t, hs, ha, hb, -⟩ := exists_cons_cons_eq_of_cons_cons_eq_map hr.symm
-  exact ⟨a, b, t, hs, ha.trans hb.symm⟩
 
 variable [DecidableEq α]
 

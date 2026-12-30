@@ -62,9 +62,10 @@ zero energy.
   are the case of a momentum softened along a fixed direction.
 * `Frame.genKtDist_le_min_of_angle_le_abs`: when the opening angle of a pair is at most `|R|` the
   pair distance is at most both beam distances, for every pair as soon as `π ≤ |R|`
-  (`Frame.genKtDist_le_min_of_pi_le_abs`). When it exceeds `|R| ≠ 0` and both energies are
-  nonzero, the pair distance is above the smaller beam distance
-  (`Frame.min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle`).
+  (`Frame.genKtDist_le_min_of_pi_le_abs`). When both energies are nonzero, the pair distance is
+  below both beam distances for an opening angle below `|R|`
+  (`Frame.genKtDist_lt_min_of_angle_lt_abs`), and above the smaller one for an opening angle above
+  `|R| ≠ 0` (`Frame.min_genKtBeamDist_lt_genKtDist_of_abs_lt_angle`).
 * `Frame.tendsto_genKtDist_of_tendsto_angle`: for every `p`, along any filter on which the
   opening angle from `a` tends to zero, the pair distance from `a` tends to zero;
   `Frame.tendsto_genKtDist_nhds_self` is the case of a partner tending to `a`, for `a` of nonzero
@@ -272,6 +273,17 @@ theorem genKtDist_le_min_of_angle_le_abs (p : ℝ) {R : ℝ} {a b : V} (h : F.an
   refine mul_le_of_le_one_right (le_min (F.genKtBeamDist_nonneg p a) (F.genKtBeamDist_nonneg p b))
     (div_le_one_of_le₀ ?_ (sq_nonneg _))
   exact pow_le_pow_left₀ (F.angle_nonneg a b) h 2
+
+/-- When the opening angle of a pair of nonzero energies is below the radius `|R|`, the pair
+distance is below both beam distances. -/
+theorem genKtDist_lt_min_of_angle_lt_abs (p : ℝ) {R : ℝ} {a b : V} (ha : F.energy a ≠ 0)
+    (hb : F.energy b ≠ 0) (h : F.angle a b < |R|) :
+    F.genKtDist p R a b < min (F.genKtBeamDist p a) (F.genKtBeamDist p b) := by
+  have hR : R ≠ 0 := abs_pos.1 ((F.angle_nonneg a b).trans_lt h)
+  rw [genKtDist_def, mul_div_assoc]
+  exact mul_lt_of_lt_one_right (lt_min (F.genKtBeamDist_pos_of_energy_ne_zero p ha)
+    (F.genKtBeamDist_pos_of_energy_ne_zero p hb)) ((div_lt_one (sq_pos_of_ne_zero hR)).2
+    (sq_lt_sq.2 (by rwa [abs_of_nonneg (F.angle_nonneg a b)])))
 
 /-- When the opening angle of a pair of nonzero energies exceeds the radius `|R| ≠ 0`, the smaller
 of the two beam distances is below the pair distance, so the pair is not merged. -/
