@@ -348,6 +348,20 @@ lemma woodsSaxonUnitDensityIntegral_pos (R : ℝ) {a : ℝ} (ha : 0 < a) :
   rw [this]
   exact Measure.measure_univ_pos.2 (NeZero.ne _)
 
+/-- The unit Woods–Saxon integral is at least half the volume of the ball of radius `R`,
+since the profile is at least half its plateau value throughout the ball. -/
+lemma half_ballVolume_le_woodsSaxonUnitDensityIntegral {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
+    (4 / 3 * π * R ^ 3) / 2 ≤ woodsSaxonUnitDensityIntegral R a := by
+  rw [woodsSaxonUnitDensityIntegral_def]
+  have h := mul_measureReal_le_integral_of_le_on
+    (ae_of_all _ fun x : Space => woodsSaxonDensity_nonneg zero_le_one R a ‖x‖)
+    (integrable_woodsSaxonDensity_norm 1 R ha) (s := Metric.closedBall 0 R)
+    (c := (1 / 2 : ℝ)) fun x hx => by
+      rw [← woodsSaxonDensity_self 1 R a]
+      exact antitone_woodsSaxonDensity zero_le_one R ha.le (mem_closedBall_zero_iff.mp hx)
+  rw [Space.volume_real_closedBall_three _ hR] at h
+  linarith
+
 /-- The integral of the Woods–Saxon profile is linear in its parameter `ρ₀`. -/
 lemma integral_woodsSaxonDensity_norm_eq_mul (ρ₀ R a : ℝ) :
     ∫ x : Space, woodsSaxonDensity ρ₀ R a ‖x‖ = ρ₀ * woodsSaxonUnitDensityIntegral R a := by
@@ -367,6 +381,16 @@ lemma woodsSaxonCentralDensity_def (m R a : ℝ) :
 lemma woodsSaxonCentralDensity_pos {m : ℝ} (hm : 0 < m) (R : ℝ) {a : ℝ} (ha : 0 < a) :
     0 < woodsSaxonCentralDensity m R a :=
   div_pos hm (woodsSaxonUnitDensityIntegral_pos R ha)
+
+/-- At fixed nonnegative mass, the Woods–Saxon central density is at most twice the density
+of the uniform ball of the same radius and mass. -/
+lemma woodsSaxonCentralDensity_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
+    (hR : 0 < R) (ha : 0 < a) :
+    woodsSaxonCentralDensity m R a ≤ 2 * m / (4 / 3 * π * R ^ 3) := calc
+  _ ≤ m / ((4 / 3 * π * R ^ 3) / 2) :=
+    div_le_div_of_nonneg_left hm (by positivity)
+      (half_ballVolume_le_woodsSaxonUnitDensityIntegral hR.le ha)
+  _ = _ := by ring
 
 /-- For `0 < a`, the Woods–Saxon profile integrates to `m` exactly when its parameter `ρ₀` is
 `woodsSaxonCentralDensity m R a`. -/

@@ -227,26 +227,11 @@ theorem hardSphere_thickness (R : ℝ) (hR : 0 < R) (b : Space 2) :
     (hardSphere nuc R hR).thickness b =
       3 * nuc.massNumber / (2 * π * R ^ 3) * √(R ^ 2 - ‖b‖ ^ 2) := by
   simp only [thickness_def, hardSphere_density_apply]
-  rcases le_or_gt ‖b‖ R with hb | hb
-  · -- The line through `b` meets the ball `‖x‖ ≤ R` in the chord `|z| ≤ √(R² - ‖b‖²)`, on
-    -- which the profile takes its constant interior value `3A / (4π R³)`.
-    have hchord : (fun z : ℝ => hardSphereDensity nuc.massNumber R ‖(Space.slice 2).symm (z, b)‖) =
-        (Icc (-√(R ^ 2 - ‖b‖ ^ 2)) √(R ^ 2 - ‖b‖ ^ 2)).indicator
-          fun _ => 3 * nuc.massNumber / (4 * π * R ^ 3) := by
-      have h := Space.indicator_closedBall_slice_symm 2 hb
-        fun _ => 3 * nuc.massNumber / (4 * π * R ^ 3)
-      rwa [← hardSphereDensity_norm_eq_indicator] at h
-    have hs : -√(R ^ 2 - ‖b‖ ^ 2) ≤ √(R ^ 2 - ‖b‖ ^ 2) := by
-      linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
-    rw [hchord, integral_indicator_const _ measurableSet_Icc, volume_real_Icc_of_le hs,
-      smul_eq_mul]
-    field_simp
-    ring
-  · -- The line misses the ball, so the profile vanishes along all of it.
-    have hmiss (z : ℝ) : hardSphereDensity nuc.massNumber R ‖(Space.slice 2).symm (z, b)‖ = 0 :=
-      hardSphereDensity_of_gt (hb.trans_le (Space.norm_left_le_norm_slice_symm 2 z b))
-    have hneg : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith [norm_nonneg b]
-    simp [hmiss, sqrt_eq_zero'.2 hneg]
+  have h (z : ℝ) := congrFun (hardSphereDensity_norm_eq_indicator nuc.massNumber R)
+    ((Space.slice 2).symm (z, b))
+  simp_rw [h]
+  rw [integral_indicator_closedBall_slice_symm 2 hR.le]
+  ring
 
 /-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/
 theorem hardSphere_thickness_eq_zero_of_ge (R : ℝ) (hR : 0 < R) {b : Space 2} (hb : R ≤ ‖b‖) :

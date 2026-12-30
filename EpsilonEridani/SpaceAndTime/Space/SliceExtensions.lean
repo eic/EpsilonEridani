@@ -6,6 +6,8 @@ Authors: The EpsilonEridani contributors
 module
 
 public import Physlib.SpaceAndTime.Space.Slice
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The chord of a ball along a coordinate line
@@ -20,6 +22,8 @@ origin in the chord `|z| ≤ √(R² - ‖b‖²)`, provided `‖b‖ ≤ R`.
   `z ∈ [-√(R² - ‖b‖²), √(R² - ‖b‖²)]`, for `‖b‖ ≤ R`.
 * `Space.indicator_closedBall_slice_symm`: along that line, the indicator of the ball is the
   indicator of the chord.
+* `EpsilonEridani.integral_indicator_closedBall_slice_symm`: integrates a constant along
+  the chord.
 -/
 
 public section
@@ -57,3 +61,27 @@ lemma indicator_closedBall_slice_symm {M : Type*} [Zero M] {d : ℕ} (i : Fin d.
   exact (indicator_comp_right _).symm
 
 end Space
+
+namespace EpsilonEridani
+
+open MeasureTheory
+
+/-- The integral of a constant on the part of a coordinate line inside a closed ball is the
+constant times the chord length. For a line that misses the ball, the integral is zero. -/
+lemma integral_indicator_closedBall_slice_symm {d : ℕ} (i : Fin d.succ) {R : ℝ}
+    (hR : 0 ≤ R) (b : Space d) (c : ℝ) :
+    (∫ z : ℝ, (Metric.closedBall 0 R).indicator (fun _ => c) ((Space.slice i).symm (z, b))) =
+      c * (2 * √(R ^ 2 - ‖b‖ ^ 2)) := by
+  rcases le_or_gt ‖b‖ R with hb | hb
+  · have hs : -√(R ^ 2 - ‖b‖ ^ 2) ≤ √(R ^ 2 - ‖b‖ ^ 2) := by
+      linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
+    rw [Space.indicator_closedBall_slice_symm i hb, integral_indicator_const _ measurableSet_Icc,
+      volume_real_Icc_of_le hs, smul_eq_mul]
+    ring
+  · have hmiss (z : ℝ) : (Space.slice i).symm (z, b) ∉ Metric.closedBall 0 R :=
+      fun hz => (hb.trans_le (Space.norm_left_le_norm_slice_symm i z b)).not_ge
+        (mem_closedBall_zero_iff.mp hz)
+    have hneg : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith
+    simp [hmiss, sqrt_eq_zero'.2 hneg]
+
+end EpsilonEridani
