@@ -49,6 +49,19 @@ theorem endLift_endLift (A B : Module.End ℂ Dirac) (ψ : QuarkSpinor C) :
     endLift A (endLift B ψ) = endLift (A * B) ψ := by
   rw [map_mul, mul_apply_eq_comp]
 
+/-- The spin action of an involution undoes itself: acting twice with `A`, where `A * A = 1`,
+gives back the spinor. -/
+theorem endLift_endLift_of_mul_self_eq_one {A : Module.End ℂ Dirac} (h : A * A = 1)
+    (ψ : QuarkSpinor C) : endLift A (endLift A ψ) = ψ := by
+  rw [endLift_endLift, h, map_one, one_apply_eq_self]
+
+/-- The spin action of an involution undoes itself on a linear map into spinors: composing twice
+with the action of `A`, where `A * A = 1`, gives back the map. -/
+theorem endLift_comp_endLift_comp_of_mul_self_eq_one {M : Type*} [AddCommGroup M] [Module ℂ M]
+    {A : Module.End ℂ Dirac} (h : A * A = 1) (φ : M →ₗ[ℂ] QuarkSpinor C) :
+    (endLift A).comp ((endLift A).comp φ) = φ :=
+  LinearMap.ext fun w => endLift_endLift_of_mul_self_eq_one h (φ w)
+
 end QuarkSpinor
 
 end EpsilonEridani.Particles.Parton

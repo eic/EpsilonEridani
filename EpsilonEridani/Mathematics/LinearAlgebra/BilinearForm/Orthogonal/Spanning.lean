@@ -40,6 +40,9 @@ vectors fixed by the stabilizer of the pair.
   both properties are independent of the order of the pair.
 * `LinearMap.BilinForm.IsAnisotropicOrthogonalCompl.separatingRight`:
   anisotropy of the spectator space implies right-separation.
+* `EpsilonEridani.exists_isPairStabilizer_apply_eq_of_isAnisotropicOrthogonalCompl`:
+  for symmetric `g`, the pair stabilizer acts transitively on vectors orthogonal to the pair
+  with equal self-pairing when the orthogonal complement is anisotropic.
 * `LinearMap.BilinForm.apply_eq_zero_of_forall_isPairStabilizer`: for symmetric `g` in
   characteristic `≠ 2`, a vector fixed by the stabilizer `IsPairStabilizer g a b` is
   `g`-orthogonal to every non-null vector orthogonal to `a` and `b`, since the reflection in that
@@ -327,3 +330,26 @@ theorem IsAnisotropicOrthogonalCompl.linearMap_apply_eq_smul_add_smul
 end Field
 
 end LinearMap.BilinForm
+
+namespace EpsilonEridani
+
+open LinearMap (BilinForm)
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- For a symmetric form with anisotropic orthogonal complement to `(a, b)`, its pair
+stabilizer sends any vector in that complement to any other with equal self-pairing. -/
+theorem exists_isPairStabilizer_apply_eq_of_isAnisotropicOrthogonalCompl
+    {g : BilinForm K V} {a b u u' : V} (han : g.IsAnisotropicOrthogonalCompl a b)
+    (hSymm : g.IsSymm) (hau : g a u = 0) (hbu : g b u = 0)
+    (hau' : g a u' = 0) (hbu' : g b u' = 0) (h : g u u = g u' u') :
+    ∃ f, g.IsPairStabilizer a b f ∧ f u = u' := by
+  by_cases huu' : u = u'
+  · exact ⟨LinearMap.id, g.isPairStabilizer_id a b, huu'⟩
+  have had : g a (u - u') = 0 := by simp [hau, hau']
+  have hbd : g b (u - u') = 0 := by simp [hbu, hbu']
+  exact ⟨g.reflection (u - u'),
+    g.isPairStabilizer_reflection hSymm _ (by rwa [hSymm.eq]) (by rwa [hSymm.eq]),
+    g.reflection_sub_apply_left hSymm h (han.apply_self_ne_zero _ had hbd (sub_ne_zero.mpr huu'))⟩
+
+end EpsilonEridani

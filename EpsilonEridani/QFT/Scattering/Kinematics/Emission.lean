@@ -61,6 +61,7 @@ theorem emissionVirtuality_def (m E E' θ : ℝ) :
   (rfl)
 
 /-- The emission virtuality is continuous in the scattering angle. -/
+@[fun_prop]
 theorem continuous_emissionVirtuality (m E E' : ℝ) : Continuous (emissionVirtuality m E E') := by
   unfold emissionVirtuality
   fun_prop

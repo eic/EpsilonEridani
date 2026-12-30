@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Bounds
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.AccessMethods
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Spectators
+public import EpsilonEridani.QFT.Scattering.DIS.Tensors.MinkowskiSpectators
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Longitudinal
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.ParityOdd
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Decomposition
@@ -39,6 +40,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Examples.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Examples.Elastic
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Basic
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.PhotonAbsorption
+public import EpsilonEridani.QFT.Scattering.DIS.Polarized.CrossSection
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.Positivity
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
 public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Basic

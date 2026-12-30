@@ -26,7 +26,7 @@ hadronic tensor is the intended interpretation; it is not derived here.
 
 A massless fermion of helicity `λ = ±1` has only one chiral component, with chirality equal to
 its helicity, so the `Z` vertex `γ^μ (g_V - g_A γ⁵)` acts on it as the number
-`g_V - λ g_A` (`FermionNeutralCurrentCouplings.helicityCoupling`): `2 g_R` for `λ = 1` and
+`g_V - λ g_A` (`VectorAxialCouplings.helicityCoupling`): `2 g_R` for `λ = 1` and
 `2 g_L` for `λ = -1`. The photon vertex acts as the charge `q`. Both leptonic currents of the
 squared amplitude then see the same helicity-projected spin trace, so the leptonic factor of
 the term with currents `i, j` is the product `c_i c_j` of the beam couplings `c_γ = q` and
@@ -78,11 +78,21 @@ used in this file.
   coupling `a + λ b` affine in the helicity sign
   (`CrossSection.add_helicitySign_mul_mul_dSigmaDxDQ2` and its `true_sub_false` and
   `true_add_false` corollaries).
+* `CrossSection.neutralCurrent_not`: reversing the beam helicity is the same as the parity
+  reflection `VectorAxialCouplings.parityConj` of the couplings together with
+  `NeutralCurrentStructureFunctions.parityConj` of the hadronic input, which negates the
+  parity-odd structure functions.
 * `CrossSection.neutralCurrent_true_add_false_div_two`: for every charge `q` and couplings `ℓ`,
   the helicity average is the unpolarised cross section `Inclusive.dSigmaDxDQ2` at the fixed sign
   `-1` of the parity-odd term (the beam enters only through `q` and `ℓ`, charge-conjugated for an
   antilepton as above), with the familiar effective structure functions
   `q² F^γ + q g_V η F^{γZ} + (g_V² + g_A²) η² F^Z` and `q g_A η F₃^{γZ} + 2 g_V g_A η² F₃^Z`.
+* `CrossSection.neutralCurrent_true_sub_false_eq_mul` and
+  `CrossSection.neutralCurrent_true_add_false_eq_mul`: `σ_R - σ_L` and `σ_R + σ_L` of the full
+  cross section as `2 K / (x Q²)` times a polynomial in `η` whose coefficients are linear in the
+  parity-even and parity-odd brackets; with `CrossSection.neutralCurrent_const_mul_flux`, the
+  linearity in the flux factor, they are the inputs to the single-spin asymmetry
+  `PVES.asymmetryPV`.
 * `CrossSection.neutralCurrentDecomposition`: the neutral-current cross section as an
   instance of the abstract `Electroweak.NeutralCurrentDecomposition` on which the asymmetry
   chain of `Interference` and `Processes` is stated, with
@@ -98,7 +108,7 @@ used in this file.
 * `CrossSection.gammaZTerm_electron_true_sub_false`: for the Standard Model electron,
   `σ_R - σ_L` of the interference term is `-η K/(xQ²) (B^{γZ} + Q_W^e Y₋ x F₃^{γZ})`, which
   exhibits the suppression of the parity-odd structure function by the electron weak charge
-  `Q_W^e = 1 - 4 sin²θ_W` (`FermionNeutralCurrentCouplings.leptonWeakCharge`).
+  `Q_W^e = 1 - 4 sin²θ_W` (`VectorAxialCouplings.leptonWeakCharge`).
 
 ## Conventions
 
@@ -107,7 +117,7 @@ factor `K` are those of `Inclusive.CrossSection`; every term is normalised to th
 factor, which is `K = 2π α² / Q²` in the comparison with `loNCdSigma`. The helicity is a
 `Bool`, read through `Electroweak.helicitySign`: `true` is right-handed (`λ = 1`) and `false`
 left-handed (`λ = -1`). The couplings `g_V`, `g_A` are in the normalisation of
-`Electroweak.FermionNeutralCurrentCouplings.ofQuantumNumbers`. The interference structure
+`Electroweak.VectorAxialCouplings.ofQuantumNumbers`. The interference structure
 functions `F_i^{γZ}` are those of the full interference term of the squared amplitude, so they
 include both orderings of the two currents; at leading order
 `F₂^{γZ} = 2 x Σ_f e_f g_V^f (f + f_bar)`, with `f_bar` the antiparton density. The hadronic
@@ -159,9 +169,51 @@ structure NeutralCurrentStructureFunctions where
   /-- `F₃^Z`. -/
   zBosonF3 : ℝ
 
+namespace NeutralCurrentStructureFunctions
+
+variable (H : NeutralCurrentStructureFunctions)
+
+/-- The parity-conjugate hadronic input: the parity-odd structure functions `F₃^{γZ}` and `F₃^Z`
+change sign, the parity-even ones are unchanged. It is the hadronic input of the
+parity-reflected currents. -/
+def parityConj : NeutralCurrentStructureFunctions :=
+  { H with gammaZF3 := -H.gammaZF3, zBosonF3 := -H.zBosonF3 }
+
+@[simp] theorem parityConj_photonF1 : H.parityConj.photonF1 = H.photonF1 := (rfl)
+
+@[simp] theorem parityConj_photonF2 : H.parityConj.photonF2 = H.photonF2 := (rfl)
+
+@[simp] theorem parityConj_gammaZF1 : H.parityConj.gammaZF1 = H.gammaZF1 := (rfl)
+
+@[simp] theorem parityConj_gammaZF2 : H.parityConj.gammaZF2 = H.gammaZF2 := (rfl)
+
+@[simp] theorem parityConj_gammaZF3 : H.parityConj.gammaZF3 = -H.gammaZF3 := (rfl)
+
+@[simp] theorem parityConj_zBosonF1 : H.parityConj.zBosonF1 = H.zBosonF1 := (rfl)
+
+@[simp] theorem parityConj_zBosonF2 : H.parityConj.zBosonF2 = H.zBosonF2 := (rfl)
+
+@[simp] theorem parityConj_zBosonF3 : H.parityConj.zBosonF3 = -H.zBosonF3 := (rfl)
+
+/-- Parity conjugation of the hadronic input is an involution. -/
+@[simp]
+theorem parityConj_parityConj : H.parityConj.parityConj = H := by
+  ext <;> simp
+
+/-- The hadronic input is parity-invariant exactly when both parity-odd structure functions
+vanish. -/
+theorem parityConj_eq_self_iff : H.parityConj = H ↔ H.gammaZF3 = 0 ∧ H.zBosonF3 = 0 := by
+  rw [NeutralCurrentStructureFunctions.ext_iff]
+  simp only [parityConj_photonF1, parityConj_photonF2, parityConj_gammaZF1, parityConj_gammaZF2,
+    parityConj_gammaZF3, parityConj_zBosonF1, parityConj_zBosonF2, parityConj_zBosonF3,
+    true_and]
+  grind
+
+end NeutralCurrentStructureFunctions
+
 section
 
-variable (K M x Q2 y q η : ℝ) (ℓ : FermionNeutralCurrentCouplings)
+variable (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplings)
   (H : NeutralCurrentStructureFunctions) (h : Bool) (F1 F2 F3 : ℝ)
 
 /-- The neutral-current cross section `d²σ/dx dQ²` of a massless lepton of charge `q`,
@@ -345,7 +397,7 @@ theorem gammaZTerm_eq_mul_crossSectionBracket_sub :
       η * q * (K / (x * Q2)) *
         ((ℓ.gV - helicitySign h * ℓ.gA) * crossSectionBracket M 0 x Q2 y F1 F2 0
           - (helicitySign h * ℓ.gV - ℓ.gA) * (Yminus y * (x * F3))) := by
-  rw [gammaZTerm_def, FermionNeutralCurrentCouplings.helicityCoupling_def]
+  rw [gammaZTerm_def, VectorAxialCouplings.helicityCoupling_def]
   linear_combination add_helicitySign_mul_mul_dSigmaDxDQ2 K M x Q2 y h F1 F2 F3
     (η * q * ℓ.gV) (-(η * q * ℓ.gA))
 
@@ -359,7 +411,7 @@ theorem zBosonTerm_eq_mul_crossSectionBracket_sub :
             * crossSectionBracket M 0 x Q2 y F1 F2 0
           - (helicitySign h * (ℓ.gV ^ 2 + ℓ.gA ^ 2) - 2 * ℓ.gV * ℓ.gA)
             * (Yminus y * (x * F3))) := by
-  rw [zBosonTerm_def, FermionNeutralCurrentCouplings.helicityCoupling_sq]
+  rw [zBosonTerm_def, VectorAxialCouplings.helicityCoupling_sq]
   linear_combination add_helicitySign_mul_mul_dSigmaDxDQ2 K M x Q2 y h F1 F2 F3
     (η ^ 2 * (ℓ.gV ^ 2 + ℓ.gA ^ 2)) (-(2 * η ^ 2 * ℓ.gV * ℓ.gA))
 
@@ -371,7 +423,7 @@ theorem gammaZTerm_true_sub_false :
     gammaZTerm K M x Q2 y q η ℓ true F1 F2 F3 - gammaZTerm K M x Q2 y q η ℓ false F1 F2 F3 =
       -2 * η * q * (K / (x * Q2)) *
         (ℓ.gA * crossSectionBracket M 0 x Q2 y F1 F2 0 + ℓ.gV * (Yminus y * (x * F3))) := by
-  simp only [gammaZTerm_def, FermionNeutralCurrentCouplings.helicityCoupling_def]
+  simp only [gammaZTerm_def, VectorAxialCouplings.helicityCoupling_def]
   linear_combination add_helicitySign_mul_mul_dSigmaDxDQ2_true_sub_false K M x Q2 y F1 F2 F3
     (η * q * ℓ.gV) (-(η * q * ℓ.gA))
 
@@ -384,7 +436,7 @@ theorem gammaZTerm_true_add_false :
     gammaZTerm K M x Q2 y q η ℓ true F1 F2 F3 + gammaZTerm K M x Q2 y q η ℓ false F1 F2 F3 =
       2 * η * q * (K / (x * Q2)) *
         (ℓ.gV * crossSectionBracket M 0 x Q2 y F1 F2 0 + ℓ.gA * (Yminus y * (x * F3))) := by
-  simp only [gammaZTerm_def, FermionNeutralCurrentCouplings.helicityCoupling_def]
+  simp only [gammaZTerm_def, VectorAxialCouplings.helicityCoupling_def]
   linear_combination add_helicitySign_mul_mul_dSigmaDxDQ2_true_add_false K M x Q2 y F1 F2 F3
     (η * q * ℓ.gV) (-(η * q * ℓ.gA))
 
@@ -417,7 +469,7 @@ theorem zBosonTerm_true_sub_false :
       -2 * η ^ 2 * (K / (x * Q2)) *
         (2 * ℓ.gV * ℓ.gA * crossSectionBracket M 0 x Q2 y F1 F2 0
           + (ℓ.gV ^ 2 + ℓ.gA ^ 2) * (Yminus y * (x * F3))) := by
-  simp only [zBosonTerm_def, FermionNeutralCurrentCouplings.helicityCoupling_sq]
+  simp only [zBosonTerm_def, VectorAxialCouplings.helicityCoupling_sq]
   linear_combination add_helicitySign_mul_mul_dSigmaDxDQ2_true_sub_false K M x Q2 y F1 F2 F3
     (η ^ 2 * (ℓ.gV ^ 2 + ℓ.gA ^ 2)) (-(2 * η ^ 2 * ℓ.gV * ℓ.gA))
 
@@ -428,7 +480,7 @@ theorem zBosonTerm_true_add_false :
       2 * η ^ 2 * (K / (x * Q2)) *
         ((ℓ.gV ^ 2 + ℓ.gA ^ 2) * crossSectionBracket M 0 x Q2 y F1 F2 0
           + 2 * ℓ.gV * ℓ.gA * (Yminus y * (x * F3))) := by
-  simp only [zBosonTerm_def, FermionNeutralCurrentCouplings.helicityCoupling_sq]
+  simp only [zBosonTerm_def, VectorAxialCouplings.helicityCoupling_sq]
   linear_combination add_helicitySign_mul_mul_dSigmaDxDQ2_true_add_false K M x Q2 y F1 F2 F3
     (η ^ 2 * (ℓ.gV ^ 2 + ℓ.gA ^ 2)) (-(2 * η ^ 2 * ℓ.gV * ℓ.gA))
 
@@ -480,6 +532,44 @@ theorem neutralCurrent_true_add_false_div_two :
   linear_combination (gammaZTerm_true_add_false K M x Q2 y q η ℓ H.gammaZF1 H.gammaZF2 H.gammaZF3
     + zBosonTerm_true_add_false K M x Q2 y η ℓ H.zBosonF1 H.zBosonF2 H.zBosonF3) / 2
 
+/-- **Linearity in the flux factor.** The neutral-current cross section is proportional to the
+photon flux factor `K`, which carries its overall normalisation. -/
+theorem neutralCurrent_const_mul_flux (c : ℝ) :
+    neutralCurrent (c * K) M x Q2 y q η ℓ H h = c * neutralCurrent K M x Q2 y q η ℓ H h := by
+  simp only [neutralCurrent_def, dSigmaDxDQ2_def]
+  ring
+
+/-- The helicity difference of the neutral-current cross section in structure functions:
+`σ_R - σ_L = -2 (K / (x Q²)) (η q N₁ + η² N₂)`, with
+`N₁ = g_A B^{γZ} + g_V Y₋ x F₃^{γZ}` from `gammaZTerm_true_sub_false` and
+`N₂ = 2 g_V g_A B^Z + (g_V² + g_A²) Y₋ x F₃^Z` from `zBosonTerm_true_sub_false`. -/
+theorem neutralCurrent_true_sub_false_eq_mul :
+    neutralCurrent K M x Q2 y q η ℓ H true - neutralCurrent K M x Q2 y q η ℓ H false =
+      -2 * (K / (x * Q2)) *
+        (η * (q * (ℓ.gA * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
+              + ℓ.gV * (Yminus y * (x * H.gammaZF3))))
+          + η ^ 2 * (2 * ℓ.gV * ℓ.gA * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
+              + (ℓ.gV ^ 2 + ℓ.gA ^ 2) * (Yminus y * (x * H.zBosonF3)))) := by
+  rw [neutralCurrent_true_sub_false, gammaZTerm_true_sub_false, zBosonTerm_true_sub_false]
+  ring
+
+/-- The helicity sum of the neutral-current cross section in structure functions:
+`σ_R + σ_L = 2 (K / (x Q²)) (q² B^γ + η q D₁ + η² D₂)`, with
+`D₁ = g_V B^{γZ} + g_A Y₋ x F₃^{γZ}` from `gammaZTerm_true_add_false` and
+`D₂ = (g_V² + g_A²) B^Z + 2 g_V g_A Y₋ x F₃^Z` from `zBosonTerm_true_add_false`. The
+electromagnetic structure functions enter through the parity-even bracket `B^γ` alone. -/
+theorem neutralCurrent_true_add_false_eq_mul :
+    neutralCurrent K M x Q2 y q η ℓ H true + neutralCurrent K M x Q2 y q η ℓ H false =
+      2 * (K / (x * Q2)) *
+        (q ^ 2 * crossSectionBracket M 0 x Q2 y H.photonF1 H.photonF2 0
+          + η * (q * (ℓ.gV * crossSectionBracket M 0 x Q2 y H.gammaZF1 H.gammaZF2 0
+              + ℓ.gA * (Yminus y * (x * H.gammaZF3))))
+          + η ^ 2 * ((ℓ.gV ^ 2 + ℓ.gA ^ 2) * crossSectionBracket M 0 x Q2 y H.zBosonF1 H.zBosonF2 0
+              + 2 * ℓ.gV * ℓ.gA * (Yminus y * (x * H.zBosonF3)))) := by
+  rw [neutralCurrent_eq_add, neutralCurrent_eq_add, photonTerm_def, dSigmaDxDQ2_def]
+  linear_combination gammaZTerm_true_add_false K M x Q2 y q η ℓ H.gammaZF1 H.gammaZF2 H.gammaZF3
+    + zBosonTerm_true_add_false K M x Q2 y η ℓ H.zBosonF1 H.zBosonF2 H.zBosonF3
+
 /-- **The electron's interference asymmetry.** For the Standard Model electron (`q = -1`,
 `g_V = -1/2 + 2 sin²θ_W`, `g_A = -1/2`) the helicity difference of the interference term is
 `-η (K / (x Q²)) (B^{γZ} + Q_W^e Y₋ x F₃^{γZ})`: the parity-odd structure function
@@ -495,6 +585,24 @@ theorem gammaZTerm_electron_true_sub_false (s2 : ℝ) :
     smTreeLevelCouplings_electron]
   ring
 
+/-- **Parity.** Reversing the beam helicity is the same as reflecting the couplings and the
+hadronic input by parity: the cross section at helicity `-λ` equals the cross section at
+helicity `λ` with the lepton's axial coupling and the parity-odd structure functions negated. -/
+theorem neutralCurrent_not :
+    neutralCurrent K M x Q2 y q η ℓ H (!h) =
+      neutralCurrent K M x Q2 y q η ℓ.parityConj H.parityConj h := by
+  simp only [neutralCurrent_def, VectorAxialCouplings.helicityCoupling_parityConj,
+    helicitySign_not, dSigmaDxDQ2_neg_sign, NeutralCurrentStructureFunctions.parityConj_photonF1,
+    NeutralCurrentStructureFunctions.parityConj_photonF2,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF1,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF2,
+    NeutralCurrentStructureFunctions.parityConj_gammaZF3,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF1,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF2,
+    NeutralCurrentStructureFunctions.parityConj_zBosonF3]
+  congr 1
+  ring
+
 end
 
 /-!
@@ -504,7 +612,7 @@ end
 section decomposition
 
 variable (K : ℝ → ℝ → ℝ) (M : ℝ) (Q2 : ℝ → ℝ → ℝ) (q : ℝ) (η : ℝ → ℝ → ℝ)
-  (ℓ : FermionNeutralCurrentCouplings) (H : ℝ → ℝ → NeutralCurrentStructureFunctions)
+  (ℓ : VectorAxialCouplings) (H : ℝ → ℝ → NeutralCurrentStructureFunctions)
   (h : Bool) (x y : ℝ)
 
 /-- The neutral-current cross section with flux factor `K x y`, target mass `M`, virtuality

@@ -419,6 +419,7 @@ lemma totalChiSq_eq_of_sub_mem_blindSubspace (X : Experiment E m) (data sigma : 
   rw [totalChiSq, totalChiSq, predict_eq_of_sub_mem_blindSubspace X f g h]
 
 /-- The total chi-square is continuous in the density, since each measurement is. -/
+@[fun_prop]
 lemma continuous_totalChiSq (X : Experiment E m) (data sigma : Fin m → ℝ) :
     Continuous (totalChiSq X data sigma) := by
   have h : totalChiSq X data sigma

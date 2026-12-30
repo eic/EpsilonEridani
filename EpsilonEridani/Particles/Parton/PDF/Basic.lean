@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith, Wouter Deconinck
 module
 
 public import Mathlib
+public import EpsilonEridani.Mathematics.Logic.Function.DependsOn
 /-!
 
 # Collinear PDF Object Model
@@ -171,6 +172,13 @@ lemma Assumptions.isPartonDensity {f : Pdf Flavor} (h : Assumptions f) :
     IsPartonDensity f :=
   { support := h.support, nonneg := h.nonneg }
 
+/-- Every Mellin moment of a parton density is non-negative, since the moment integrand
+`xⁿ f` is non-negative on `[0, 1]`. -/
+lemma IsPartonDensity.mellinMoment_nonneg {f : Pdf Flavor} (h : IsPartonDensity f) (n : ℕ)
+    (i : Flavor) (Q2 : ℝ) : 0 ≤ mellinMoment f n i Q2 :=
+  MeasureTheory.setIntegral_nonneg measurableSet_Icc fun x hx =>
+    mul_nonneg (pow_nonneg hx.1 n) (h.nonneg i x Q2 hx.1 hx.2)
+
 /-- The analytic half of a full assumption bundle. -/
 lemma Assumptions.regularity {f : Pdf Flavor} (h : Assumptions f) : Regularity f :=
   { measurable := h.measurable, momentIntegrable := h.momentIntegrable }
@@ -288,6 +296,14 @@ lemma comap_neg (σ : κ → ι) (f : Pdf ι) : comap σ (-f) = -comap σ f :=
 @[simp]
 lemma comap_sub (σ : κ → ι) (f g : Pdf ι) : comap σ (f - g) = comap σ f - comap σ g :=
   rfl
+
+/-- A function of the densities determined by the densities of the partons in `S` becomes, after
+pulling its argument back along `σ`, determined by the densities of the partons in `σ '' S`. -/
+lemma dependsOn_comp_comap {β : Type*} (σ : κ → ι) {F : Pdf κ → β} {S : Set κ}
+    (hF : DependsOn F S) : DependsOn (F ∘ comap σ) (σ '' S) := by
+  convert hF.comp_precomp (α := fun _ => ℝ → ℝ → ℝ) using 1
+  funext f
+  rw [Function.comp_apply, comap_eq_comp, Function.comp_def]
 
 @[simp]
 lemma mellinMoment_comap (σ : κ → ι) (f : Pdf ι) (n : ℕ) (k : κ) (Q2 : ℝ) :

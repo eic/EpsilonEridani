@@ -72,8 +72,17 @@ open Set MeasureTheory EpsilonEridani.Polynomial EpsilonEridani.QFT.Factorizatio
 `mellinDis (P_N (2x - 1)) (n + 1) = ∫₀¹ xⁿ P_N (2x - 1) dx = 0` for `n < N`. -/
 theorem mellinDis_legendre_two_mul_sub_one_of_lt {n N : ℕ} (h : n < N) :
     mellinDis (fun x => (legendre N).eval (2 * x - 1)) ((n : ℂ) + 1) = 0 := by
-  rw [mellinDis_natCast_add_one_eq_ofReal, ← intervalIntegral.integral_of_le zero_le_one,
-    integral_pow_mul_legendre_two_mul_sub_one_of_lt h, Complex.ofReal_zero]
+  rw [mellinDis_natCast_add_one_eq_ofReal, ← Complex.ofReal_zero]
+  congr 1
+  calc
+    _ = ∫ x in Ioc (0 : ℝ) 1, (-1) ^ N *
+        (x ^ n * ((Polynomial.shiftedLegendre N).map (Int.castRingHom ℝ)).eval x) := by
+      apply integral_congr_ae
+      exact Filter.Eventually.of_forall fun x => by
+        dsimp only
+        rw [legendre_eval_two_mul_sub_one_eq_neg_one_pow_mul_shiftedLegendre,
+          mul_left_comm (x ^ n) ((-1 : ℝ) ^ N)]
+    _ = 0 := by rw [integral_const_mul, setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt h, mul_zero]
 
 /-- **Adding a shifted Legendre polynomial preserves the low moments.** For every density `f`,
 every `c` and every `n < N`, the density `f + c P_N (2x - 1)` has the same Mellin moment

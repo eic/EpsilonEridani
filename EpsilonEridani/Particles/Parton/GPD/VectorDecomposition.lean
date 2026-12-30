@@ -21,6 +21,11 @@ and scalar bilinears. Two traces of the sandwiched matrix determine the two coef
 when `t < t₀(ξ)`. This establishes uniqueness on the actual mass-shell spinor spaces.
 At `t = t₀(ξ)` the nonzero coefficient pair `(ξ², 1 - ξ²)` gives zero on shell.
 At forward kinematics the Pauli structure vanishes, so the vector correlator cannot fix `E` there.
+The Dirac bar maps the vertex to the vertex at exchanged hadron momenta with conjugated
+coefficients. Thus for matrix elements admitting this decomposition, at nonzero mass and
+`t < t₀(ξ)`, hermiticity makes the coefficients at `-ξ` the complex conjugates of those at `ξ`.
+This is a statement about the vertex; existence of the decomposition for the quark correlator
+is not proved here.
 
 The linear equivalence onto the range of the two structures is the coefficient extraction
 for correlators admitting this decomposition. Lorentz and discrete-symmetry restrictions
@@ -63,12 +68,9 @@ theorem vectorGpdVertex_eq_commutator (c : ℂ × ℂ) :
       (c.2 / (4 * (M : ℂ))) •
         (slash K.delta * slash K.normalizedLightConeDirection -
           slash K.normalizedLightConeDirection * slash K.delta) := by
-  simp only [vectorGpdVertex_apply, sigmaMatrix_def, map_smul, map_sub, map_mul,
-    Fermion.Dirac.Slash.slash, smul_smul]
-  rw [← neg_sub, _root_.smul_neg, ← _root_.neg_smul]
-  congr 2
-  rw [div_mul_div_comm, I_mul_I]
-  ring
+  simp only [vectorGpdVertex_apply, div_eq_inv_mul I, ← smul_smul,
+    I_smul_endEquivMatrix_sigmaMatrix]
+  module
 
 /-- The vector vertex between the outgoing and incoming Dirac numerators, as a linear
 map of its coefficient pair. The sandwiched matrix encodes the restriction to on-shell
@@ -82,6 +84,12 @@ theorem vectorGpdSandwich_apply (c : ℂ × ℂ) :
       diracMassShellNumerator K.p M := by
   rw [vectorGpdSandwich, diracMassShellSandwich_apply]
 
+/-- At the exchanged kinematics the vector vertex is sandwiched between the numerators of the
+original momenta, with the roles of `p` and `p'` exchanged. -/
+theorem vectorGpdSandwich_swap :
+    vectorGpdSandwich K.swap = diracMassShellSandwich K.pPrime K.p M (vectorGpdVertex K.swap) := by
+  rw [vectorGpdSandwich, K.toOnShellPair_swap, OnShellPair.p_swap, OnShellPair.pPrime_swap]
+
 local notation "N" => slash K.normalizedLightConeDirection
 local notation "S₁" => diracMassShellNumerator K.pPrime M
 local notation "S₂" => diracMassShellNumerator K.p M
@@ -92,74 +100,41 @@ theorem vectorGpdSandwich_eq_gordon (hm : M ≠ 0) (c : ℂ × ℂ) :
     vectorGpdSandwich K c = (c.1 + c.2) • (S₁ * N * S₂) -
       (c.2 / (M : ℂ)) • (S₁ * S₂) := by
   have hmC := Complex.ofReal_ne_zero.mpr hm
-  have hp := diracSlash_mul_diracMassShellNumerator K.minkowskiProduct_p_self
-  have hp' := diracMassShellNumerator_mul_diracSlash K.minkowskiProduct_pPrime_self
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  have hcomm := diracSlash_anticomm K.p K.normalizedLightConeDirection
-  have hcomm' := diracSlash_anticomm K.normalizedLightConeDirection K.pPrime
-  rw [minkowskiProduct_symm K.p, hnp] at hcomm
-  rw [hnp'] at hcomm'
-  have hΔ : slash K.delta = slash K.pPrime - slash K.p := by
-    rw [K.delta_def, ← slashLinear_apply, map_sub, slashLinear_apply, slashLinear_apply]
-  have hG : S₁ * (slash K.delta * N - N * slash K.delta) * S₂ =
-      (4 * (M : ℂ)) • (S₁ * N * S₂) - (4 : ℂ) • (S₁ * S₂) := by
-    rw [hΔ]
-    have he : (slash K.pPrime - slash K.p) * N - N * (slash K.pPrime - slash K.p) =
-        (slash K.pPrime * N + N * slash K.p) + (slash K.pPrime * N + N * slash K.p) -
-          (4 : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) := by
-      rw [sub_mul, mul_sub, eq_sub_of_add_eq hcomm, eq_sub_of_add_eq hcomm']
-      push_cast
-      module
-    rw [he]
-    simp only [mul_add, add_mul, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one,
-      ← mul_assoc, hp']
-    simp only [mul_assoc, hp, mul_smul_comm]
-    module
-  rw [vectorGpdSandwich_apply, vectorGpdVertex_eq_commutator]
-  have hmul : c.2 / (4 * (M : ℂ)) * (4 * (M : ℂ)) = c.2 :=
-    div_mul_cancel₀ _ (mul_ne_zero (by norm_num) hmC)
-  have hmul' : c.2 / (4 * (M : ℂ)) * 4 = c.2 / (M : ℂ) := by
-    field_simp
-  simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hG]
-  simp only [_root_.smul_sub, smul_smul, hmul, hmul', add_smul, add_sub_assoc]
+  have hG :=
+    diracMassShellNumerator_mul_I_smul_endEquivMatrix_sigmaMatrix_mul_diracMassShellNumerator
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self K.normalizedLightConeDirection
+  -- `(p + p') · n̂ = 2`, since `n̂ · P = 1`
+  have hn : (⟪K.p + K.pPrime, K.normalizedLightConeDirection⟫ₘ : ℂ) = 2 := by
+    rw [K.minkowskiProduct_p_add_pPrime_eq,
+      K.minkowskiProduct_avgMomentum_normalizedLightConeDirection]
+    norm_num
+  rw [← K.delta_def, hn, ← two_mul, mul_smul_comm, smul_mul_assoc] at hG
+  simp only [vectorGpdSandwich_apply, vectorGpdVertex_apply, div_eq_inv_mul I, ← smul_smul,
+    mul_add, add_mul, mul_smul_comm, smul_mul_assoc, hG]
+  match_scalars <;> field_simp
 
 private theorem trace_vector : trace (S₁ * N * S₂) = 8 * (M : ℂ) := by
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, trace_diracSlash_mul_diracSlash_mul_diracSlash,
-    trace_diracSlash_mul_diracSlash, trace_diracSlash, minkowskiProduct_symm K.pPrime, hnp, hnp']
-  push_cast
-  ring
-
-private theorem trace_scalar : trace (S₁ * S₂) = 8 * (M : ℂ) ^ 2 - 2 * (K.tMom : ℂ) := by
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, trace_diracSlash_mul_diracSlash, trace_diracSlash,
-    trace_one, Fintype.card_fin, minkowskiProduct_symm K.pPrime, K.minkowskiProduct_p_pPrime_eq]
+  rw [trace_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+    minkowskiProduct_symm K.pPrime, minkowskiProduct_symm K.p,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
   push_cast
   ring
 
 private theorem trace_slash_vector :
     trace (N * (S₁ * N * S₂)) = 8 * (1 - (K.skewness : ℂ) ^ 2) := by
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, ← mul_assoc,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash_mul_diracSlash,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
-    K.minkowskiProduct_normalizedLightConeDirection_self, minkowskiProduct_symm K.pPrime,
-    hnp, hnp']
+  rw [trace_diracSlash_mul_diracMassShellNumerator_mul_diracSlash_mul_diracMassShellNumerator,
+    K.minkowskiProduct_normalizedLightConeDirection_self,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq,
+    K.minkowskiProduct_pPrime_normalizedLightConeDirection_eq]
   push_cast
   ring
 
 private theorem trace_slash_scalar : trace (N * (S₁ * S₂)) = 8 * (M : ℂ) := by
-  have hnp := K.minkowskiProduct_normalizedLightConeDirection_p_eq
-  have hnp' := K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
-  simp only [diracMassShellNumerator_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-    one_mul, mul_one, trace_add, trace_smul, ← mul_assoc,
-    trace_diracSlash_mul_diracSlash_mul_diracSlash, trace_diracSlash_mul_diracSlash,
-    trace_diracSlash, hnp, hnp']
+  rw [trace_diracSlash_mul_diracMassShellNumerator_mul_diracMassShellNumerator,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq]
   push_cast
   ring
 
@@ -168,7 +143,10 @@ theorem trace_vectorGpdSandwich (hm : M ≠ 0) (c : ℂ × ℂ) :
     trace (vectorGpdSandwich K c) = (c.1 + c.2) * (8 * (M : ℂ)) -
       c.2 / (M : ℂ) * (8 * (M : ℂ) ^ 2 - 2 * (K.tMom : ℂ)) := by
   simp only [vectorGpdSandwich_eq_gordon K hm, trace_sub, trace_smul, trace_vector,
-    trace_scalar, smul_eq_mul]
+    trace_diracMassShellNumerator_mul_diracMassShellNumerator_of_minkowskiProduct_self_eq
+      K.minkowskiProduct_p_self K.minkowskiProduct_pPrime_self, ← K.delta_def,
+    K.minkowskiProduct_delta_self_eq, smul_eq_mul]
+  ring
 
 /-- The trace against `/n̂` is the second linear probe of the coefficients. -/
 theorem trace_slash_mul_vectorGpdSandwich (hm : M ≠ 0) (c : ℂ × ℂ) :
@@ -288,5 +266,39 @@ theorem vectorGpdSandwich_injective_iff (hm : M ≠ 0) :
   · have hc := hi ((vectorGpdSandwich_eq_zero_of_tMom_eq_tZero K hm ht).trans (map_zero _).symm)
     have he := congrArg (fun c : ℂ × ℂ => c.1 + c.2) hc
     simp at he
+
+/-! ### Hermiticity -/
+
+/-- The Dirac bar of the vector vertex is the vertex at the exchanged kinematics with conjugated
+coefficients. Both structures are self-adjoint in the Dirac sense, the `i` of the Pauli
+structure is conjugated, and exchanging the hadrons reverses `Δ`. -/
+theorem diracBar_vectorGpdVertex (c : ℂ × ℂ) :
+    diracBar (vectorGpdVertex K c) = vectorGpdVertex K.swap (star c) := by
+  have hΔ : slash K.swap.delta = -slash K.delta := by
+    rw [K.toOnShellPair_swap, OnShellPair.delta_swap, diracSlash_neg]
+  rw [vectorGpdVertex_eq_commutator, vectorGpdVertex_eq_commutator, hΔ,
+    K.normalizedLightConeDirection_swap]
+  simp only [diracBar_add, diracBar_smul, diracBar_sub, diracBar_mul, diracBar_diracSlash,
+    Prod.fst_star, Prod.snd_star, star_div₀, star_mul', Complex.star_def, Complex.conj_ofReal,
+    map_ofNat, neg_mul, mul_neg]
+  module
+
+/-- Hermiticity fixes the vector coefficients at the exchanged kinematics. Suppose the
+on-shell matrix elements with coefficients `c'` at the exchanged kinematics are the complex
+conjugates of those with coefficients `c`. Then `c' = c*` strictly below the minimum-transfer
+boundary. Since exchanging the hadrons reverses the skewness and keeps `t`, this is the
+vertex-level form of `(H, E)(x, -ξ, t) = (H, E)(x, ξ, t)*` for matrix elements admitting the
+decomposition. -/
+theorem vectorGpdVertex_swap_coeff_eq_star (hm : M ≠ 0) (ht : K.tMom < tZero M K.skewness)
+    {c c' : ℂ × ℂ}
+    (h : ∀ (v u : Fin 4 → ℂ), slash K.pPrime *ᵥ v = (M : ℂ) • v →
+      slash K.p *ᵥ u = (M : ℂ) • u →
+      diracBilinear u (vectorGpdVertex K.swap c') v =
+        star (diracBilinear v (vectorGpdVertex K c) u)) :
+    c' = star c := by
+  have hi := vectorGpdSandwich_injective K.swap hm (by simpa using ht)
+  rw [vectorGpdSandwich_swap] at hi
+  exact diracMassShellSandwich_coeff_eq_star K.minkowskiProduct_p_self
+    K.minkowskiProduct_pPrime_self (diracBar_vectorGpdVertex K) hi h
 
 end EpsilonEridani.Particles.Parton.GPD

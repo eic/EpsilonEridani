@@ -50,6 +50,8 @@ then `min l m < k`, so `Δ ^ k (p q) = 0` and Pizzetti's formula gives `∫_S p 
 * `MvPolynomial.IsHomogeneous.prod_mul_integral_sphereEval`: Pizzetti's formula.
 * `MvPolynomial.integral_sphereEval_mul_eq_zero_of_ne`: spherical harmonics of different degrees
   are orthogonal.
+* `MvPolynomial.sphereEval_card_nsmul_X_mul_X_sub_ite_normSq_apply`: the value of the traceless
+  quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` at a point `x` of `S` is `n xᵢ xⱼ - δᵢⱼ x ⬝ x`.
 
 ## References
 
@@ -166,5 +168,16 @@ theorem integral_sphereEval_mul_eq_zero_of_ne {p q : MvPolynomial σ ℝ} {l m :
     · rw [mul_comm]
       exact hq.1.laplacian_pow_mul_eq_zero hq.2 hp.2 (by omega)
   · exact hpq.integral_sphereEval_eq_zero_of_odd μ hodd
+
+/-- The value of the traceless quadratic `n Xᵢ Xⱼ - δᵢⱼ r²` in `n = card σ` variables at a point
+`x` of the unit sphere is `n xᵢ xⱼ - δᵢⱼ x ⬝ x`. -/
+theorem sphereEval_card_nsmul_X_mul_X_sub_ite_normSq_apply [DecidableEq σ] (i j : σ)
+    (x : sphere (0 : EuclideanSpace ℝ σ) 1) :
+    sphereEval (Fintype.card σ • (X i * X j) - (if i = j then normSq σ ℝ else 0)) x =
+      Fintype.card σ * (x : EuclideanSpace ℝ σ) i * (x : EuclideanSpace ℝ σ) j -
+        if i = j then (x : EuclideanSpace ℝ σ).ofLp ⬝ᵥ (x : EuclideanSpace ℝ σ).ofLp else 0 := by
+  rw [sphereEval_apply]
+  simpa only [RingHom.id_apply, Algebra.algebraMap_self] using
+    eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq (RingHom.id ℝ) (x : EuclideanSpace ℝ σ).ofLp i j
 
 end MvPolynomial

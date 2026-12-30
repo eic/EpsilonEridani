@@ -10,6 +10,8 @@ public import EpsilonEridani.Particles.Parton.TMD.LinkPath
 public import Physlib.Relativity.Causality.CausallyFollows
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
 # The final-state spectral representation of a fragmentation correlator
@@ -157,9 +159,34 @@ theorem fraction_mem_Ioc {r : Lorentz.Vector} (hr : causallyFollows 0 r) :
   have h := K.one_le_frequency hr
   exact ⟨inv_pos.mpr (by linarith), inv_le_one_of_one_le₀ h⟩
 
+/-- The momentum fraction does not depend on the frame or on the normalization of the light-cone
+direction. If a Lorentz transformation `Λ` takes the momenta `p` of a hadron and `k` of the full
+final state to the observed momentum `P_h` and the total momentum `P_h + r`, and `n` to a nonzero
+multiple of the light-cone direction of the correlator, then the fraction is `(p · n) / (k · n)`. -/
+theorem fraction_eq_div_of_lorentz {p k n r : Lorentz.Vector} (Λ : LorentzGroup 3) {c : ℝ}
+    (hc : c ≠ 0) (hp : Λ • p = K.momentum) (hk : Λ • k = K.momentum + r)
+    (hn : Λ • n = c • K.lightConeDirection) :
+    K.fraction r = ⟪p, n⟫ₘ / ⟪k, n⟫ₘ := by
+  rw [fraction_def, frequency_def, ← minkowskiProduct_invariant p n Λ,
+    ← minkowskiProduct_invariant k n Λ, hp, hk, hn]
+  simp only [map_smul, smul_eq_mul, K.lightConeDirection_normalized]
+  field_simp
+
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
   (μ : Measure X) (r : X → Lorentz.Vector)
   (A : FragCorrelator Hadron Flavor → ℝ → X → E)
+
+/-- Weighting an integrable function on the final states by a power of the momentum fraction
+preserves integrability, since the fraction of every physical final state lies in `(0, 1]`. -/
+theorem integrable_fraction_pow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hr : Measurable fun x => K.frequency (r x)) (hX : ∀ᵐ x ∂μ, causallyFollows 0 (r x))
+    {g : X → F} (hg : Integrable g μ) (n : ℕ) :
+    Integrable (fun x => K.fraction (r x) ^ n • g x) μ := by
+  refine hg.bdd_smul 1 ((K.measurable_fraction_comp hr).pow_const n).aestronglyMeasurable ?_
+  filter_upwards [hX] with x hx
+  have hz := K.fraction_mem_Ioc hx
+  rw [norm_pow, Real.norm_of_nonneg hz.1.le]
+  exact pow_le_one₀ hz.1.le hz.2
 
 /-- The nonnegative spin- and colour-summed weight of a final state. -/
 def stateWeight (x : X) : ℝ≥0 := ‖A K 0 x‖₊ ^ 2
@@ -178,6 +205,14 @@ theorem measurable_stateWeight [MeasurableSpace E] [OpensMeasurableSpace E]
     (hA : Measurable (A K 0)) : Measurable (K.stateWeight A) := by
   rw [funext (K.stateWeight_def A)]
   exact hA.nnNorm.pow_const 2
+
+/-- An almost everywhere strongly measurable origin amplitude gives almost everywhere measurable
+final-state weights. -/
+@[fun_prop]
+theorem aemeasurable_stateWeight (hA : AEStronglyMeasurable (A K 0) μ) :
+    AEMeasurable (K.stateWeight A) μ := by
+  rw [funext (K.stateWeight_def A)]
+  exact hA.nnNorm.aemeasurable.pow_const 2
 
 /-- The spectral weight grouped by light-cone Fourier frequency. -/
 def spectralMeasure : Measure ℝ :=
@@ -308,6 +343,28 @@ theorem lightConeProfile_eq_charFun_of_translation {H : Type*} [AddCommGroup H] 
   simpa only [quarkAmplitudeOfField_apply, zero_smul, neg_mul, Complex.ofReal_neg,
     Complex.exp_neg] using (eq_inv_smul_iff₀ (Complex.exp_ne_zero _)).2 hx
 
+/-- For a translation-covariant field with a σ-finite, absolutely continuous spectrum, the
+light-cone bilocal is the Fourier integral of the spectral Radon–Nikodym density. -/
+theorem lightConeProfile_eq_integral_rnDeriv_smul_of_translation
+    {H : Type*} [AddCommGroup H] [Module ℂ H]
+    {T : Representation ℂ (Multiplicative Lorentz.Vector) H}
+    (ψ : FragCorrelator Hadron Flavor → Lorentz.Vector → H →ₗ[ℂ] E)
+    (v : (x : X) → MomentumEigenstate T (K.momentum + r x))
+    (hr : Measurable fun x => K.frequency (r x))
+    [SigmaFinite (K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val))]
+    (hac : K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val) ≪ volume)
+    (hB : AEMeasurable (K.stateWeight (quarkAmplitudeOfField ψ fun x => (v x).val)) μ)
+    (s : ℝ)
+    (htranslate : ∀ᵐ x ∂μ, ψ K (s • K.lightConeDirection)
+      (T (Multiplicative.ofAdd (s • K.lightConeDirection)) (v x).val) = ψ K 0 (v x).val) :
+    K.lightConeProfile μ (quarkAmplitudeOfField ψ fun x => (v x).val) s =
+      ∫ ω, ((K.spectralMeasure μ r (quarkAmplitudeOfField ψ fun x => (v x).val)).rnDeriv
+        volume ω).toReal • Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I) := by
+  rw [K.lightConeProfile_eq_charFun_of_translation μ r ψ v hr hB s htranslate,
+    charFun_apply_real]
+  exact (integral_rnDeriv_smul
+    (f := fun ω : ℝ => Complex.exp ((-s : ℝ) * (ω : ℂ) * Complex.I)) hac).symm
+
 end Profile
 
 /-- The spectrum is concentrated on frequencies at least one, as a consequence of the causal
@@ -349,6 +406,19 @@ theorem fractionMeasure_apply (hr : Measurable fun x => K.frequency (r x))
 theorem isFiniteMeasure_fractionMeasure_iff :
     IsFiniteMeasure (K.fractionMeasure μ r A) ↔ IsFiniteMeasure (K.spectralMeasure μ r A) := by
   rw [fractionMeasure_def, Measure.isFiniteMeasure_map_iff measurable_inv.aemeasurable]
+
+/-- A square-integrable origin amplitude has a finite fraction spectrum. -/
+theorem isFiniteMeasure_fractionMeasure_of_memLp (hr : Measurable fun x => K.frequency (r x))
+    (hA : MemLp (A K 0) 2 μ) : IsFiniteMeasure (K.fractionMeasure μ r A) := by
+  rw [isFiniteMeasure_fractionMeasure_iff, K.isFiniteMeasure_spectralMeasure_iff μ r A hr]
+  simpa only [← coe_stateWeight, ENNReal.ofReal_coe_nnreal] using
+    hA.norm.integrable_sq.lintegral_lt_top
+
+/-- The fraction spectrum inherits σ-finiteness from the frequency spectrum. -/
+instance instSigmaFiniteFractionMeasure [SigmaFinite (K.spectralMeasure μ r A)] :
+    SigmaFinite (K.fractionMeasure μ r A) := by
+  rw [fractionMeasure_def]
+  exact (MeasurableEquiv.inv ℝ).sigmaFinite_map
 
 /-- Lower integration against the fraction spectrum is the weighted lower integral of the test
 function evaluated at each state's momentum fraction. -/

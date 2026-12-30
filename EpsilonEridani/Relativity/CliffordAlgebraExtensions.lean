@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Physlib.Relativity.MinkowskiMatrix
+public import Physlib.Relativity.PauliMatrices.Basic
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Physlib.Mathematics.LeviCivita.Basic
 public import Physlib.Mathematics.KroneckerDelta.Basic
@@ -37,7 +38,11 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
 
 ## Main results
 
+- `EpsilonEridani.linearIndependent_γProd_complex`: the ordered gamma products are linearly
+  independent over `ℂ`.
 - `spaceTime.isHermitian_γ0_mul_γ`: each `γ⁰ γ^μ` is Hermitian.
+- `EpsilonEridani.γ0_mul_γ_succ_submatrix`: each spatial `γ⁰ γⁱ` has the Pauli matrix
+  `σᵢ` in both off-diagonal blocks.
 - `spaceTime.isHermitian_γ0_mul_γDown`: each `γ⁰ γ_μ` is Hermitian.
 - `spaceTime.γ.gamma_anticomm`: the Clifford anticommutator `{γ^μ, γ^ν} = 2 η^{μν}`.
 - `spaceTime.γ.Slash.slash_mul_add_mul_slash`: the anticommutator `{/a, /b} = 2 (a·b)`.
@@ -51,6 +56,9 @@ computations, the chiral projectors in the Dirac representation, and the Dirac b
   `spaceTime.leftChiralProjector_mul_rightChiralProjector_mul`, ...: idempotence and orthogonality
   of the chiral projectors in the associated forms `A P P'` and `P (P' A)` that simp meets.
 - `spaceTime.star_diracBilinear`: `(\bar{ψ} Γ χ)* = \bar{χ} \bar{Γ} ψ`.
+- `spaceTime.star_diracBilinear_star`: the conjugate of the bilinear of `ψ*` and `χ*` with `Γ` is
+  the bilinear of `ψ` and `χ` with the entrywise conjugate of `Γ`, since `γ⁰` is real
+  (`spaceTime.map_starRingEnd_γ0`).
 - `spaceTime.diracBilinear_mulVec_left`, `spaceTime.diracBilinear_mulVec_right`: a matrix
   acting on either spinor moves into the bilinear, through its Dirac bar on the left.
 - `spaceTime.diracBar_γ`, `spaceTime.diracBar_leftChiralProjector`,
@@ -77,6 +85,22 @@ transported to `ℂ` through `GaussianInt.toComplex`.
 -/
 
 @[expose] public section
+
+namespace EpsilonEridani
+
+-- Adapted from Physlib's `spaceTime.γ.linearIndependent_γProd`.
+open spaceTime.γ in
+/-- The ordered gamma products are linearly independent over `ℂ`. -/
+theorem linearIndependent_γProd_complex : LinearIndependent ℂ γProd := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc t
+  have h := congrArg (fun M => (star (γProd t) * M).trace) hc
+  simp only [Finset.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
+    trace_star_γProd_mul_γProd, smul_ite, smul_zero, Finset.sum_ite_eq, Finset.mem_univ,
+    ↓reduceIte, Matrix.mul_zero, Matrix.trace_zero] at h
+  simpa using h
+
+end EpsilonEridani
 
 namespace spaceTime
 open Complex
@@ -139,6 +163,17 @@ forms. -/
 lemma isHermitian_γ0_mul_γ (μ : Fin 4) : (γ0 * γ μ).IsHermitian := by
   refine Matrix.IsHermitian.ext fun i j => ?_
   fin_cases μ <;> fin_cases i <;> fin_cases j <;> simp [γ0_eq, γ1_eq, γ2_eq, γ3_eq]
+
+open PauliMatrix in
+/-- In the Dirac representation, the spatial `γ⁰ γⁱ` exchanges the upper and lower Pauli
+doublets and acts on each by `σᵢ`. -/
+lemma _root_.EpsilonEridani.γ0_mul_γ_succ_submatrix (i : Fin 3) :
+    (γ0 * γ i.succ).submatrix (@finSumFinEquiv 2 2) (@finSumFinEquiv 2 2) =
+      Matrix.fromBlocks 0 (pauliMatrix (Sum.inr i)) (pauliMatrix (Sum.inr i)) 0 := by
+  ext a b
+  fin_cases i <;> fin_cases a <;> fin_cases b <;>
+    norm_num [Matrix.submatrix_apply, finSumFinEquiv, Fin.castAdd, Fin.castLE, Fin.natAdd,
+      γ0_eq_matrix, γ1_eq_matrix, γ2_eq_matrix, γ3_eq_matrix, pauliMatrix, Matrix.fromBlocks]
 
 /-- Each `γ⁰ γ_μ` is Hermitian, so the bilinears `ψ‾ γ_μ χ = ψ† γ⁰ γ_μ χ` are Hermitian
 forms. -/
@@ -874,6 +909,21 @@ lemma star_diracBilinear (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) �
   rw [diracBilinear_def, diracBilinear_def, hM, ← star_dotProduct_star, star_mulVec, star_star,
     dotProduct_mulVec]
 
+/-- `γ⁰` is real in the Dirac representation. -/
+@[simp]
+lemma map_starRingEnd_γ0 : γ0.map (starRingEnd ℂ) = γ0 := by
+  rw [γ0_eq]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The complex conjugate of the bilinear of two conjugated spinors is the bilinear of the original
+spinors with the entrywise conjugate matrix. -/
+lemma star_diracBilinear_star (ψ χ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) :
+    star (diracBilinear (star ψ) Γ (star χ)) = diracBilinear ψ (Γ.map (starRingEnd ℂ)) χ := by
+  rw [diracBilinear_def, diracBilinear_def, ← map_starRingEnd_γ0, ← Matrix.map_mul,
+    map_starRingEnd_γ0]
+  simp [dotProduct, mulVec]
+
 /-- A matrix acting on the right spinor moves into the bilinear:
 `\bar{ψ} Γ (M χ) = \bar{ψ} (Γ M) χ`. -/
 @[simp]
@@ -936,6 +986,13 @@ lemma diracBilinear_zero_right (ψ : Fin 4 → ℂ) (Γ : Matrix (Fin 4) (Fin 4)
 lemma diracBilinear_add (ψ χ : Fin 4 → ℂ) (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) :
     diracBilinear ψ (Γ + Γ') χ = diracBilinear ψ Γ χ + diracBilinear ψ Γ' χ := by
   simp [diracBilinear_def, mul_add, add_mulVec, dotProduct_add]
+
+/-- A Dirac bilinear is additive over finite sums in its matrix. -/
+@[simp]
+lemma diracBilinear_sum {ι : Type*} (ψ χ : Fin 4 → ℂ) (s : Finset ι)
+    (Γ : ι → Matrix (Fin 4) (Fin 4) ℂ) :
+    diracBilinear ψ (∑ i ∈ s, Γ i) χ = ∑ i ∈ s, diracBilinear ψ (Γ i) χ := by
+  simp [diracBilinear_def, Finset.mul_sum, Matrix.sum_mulVec, dotProduct_sum]
 
 /-- A Dirac bilinear is linear in its matrix. -/
 @[simp]

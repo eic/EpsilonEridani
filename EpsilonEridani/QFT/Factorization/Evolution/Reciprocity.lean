@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.MetricSpace.Contracting
+public import EpsilonEridani.Mathematics.Analysis.RCLike.Basic
 /-!
 
 # Reciprocity: spacelike and timelike anomalous dimensions
@@ -71,11 +72,19 @@ spacelike one.
 - `ReggeTrajectory.reciprocity` is the reciprocity relation `γ_T N = γ_S (N - γ_T N)`.
 - `ReggeTrajectory.norm_timelike_sub_spacelike_le` is the quantitative Gribov-Lipatov
   statement: `‖γ_T N - γ_S N‖ ≤ lip * ‖γ_T N‖`, so the two anomalous dimensions differ only at
-  second order in the trajectory's departure from the free line.
+  second order in the trajectory's departure from the free line;
+  `ReggeTrajectory.norm_timelike_sub_spacelike_le_div` restates it through the spacelike
+  anomalous dimension, `‖γ_T N - γ_S N‖ ≤ lip * ‖γ_S N‖ / (1 - lip)`.
 - `ReggeTrajectory.dimension_injective` is the no-turning-back statement that makes `γ_T` well
   defined.
 - `affineTrajectory` and `affineTrajectory_spacelike_sub_timelike` exhibit the whole structure
   on a solvable trajectory and display the reciprocity-violating difference explicitly.
+- `ReggeTrajectory.affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff`: on the
+  affine trajectory the two anomalous dimensions agree exactly where `a = 0` or `a * N + b = 0`;
+  so they need not coincide, and the affine trajectory `γ_S(J) = J / 2` with `lip = 1/2` has
+  `γ_T 1 = 1/3` (`ReggeTrajectory.affineTrajectory_half_timelikeAnomalousDim_one`) against
+  `γ_S 1 = 1/2`, so `γ_T 1 ≠ γ_S 1`
+  (`ReggeTrajectory.affineTrajectory_half_timelikeAnomalousDim_one_ne_spacelikeAnomalousDim_one`).
 
 ## iv. Conventions
 
@@ -290,6 +299,14 @@ theorem reciprocity_spacelike (J : ℂ) :
   congr 1
   ring
 
+/-- The timelike anomalous dimension vanishes at a spin exactly where the spacelike one does:
+a conserved operator is conserved in both directions. -/
+@[simp]
+theorem timelikeAnomalousDim_eq_zero_iff {J : ℂ} :
+    T.timelikeAnomalousDim J = 0 ↔ T.spacelikeAnomalousDim J = 0 := by
+  refine ⟨fun h => ?_, fun h => by simpa [h] using T.reciprocity_spacelike J⟩
+  simpa [h] using (T.reciprocity J).symm
+
 /-! ## D. Gribov-Lipatov: how far spacelike and timelike differ -/
 
 /-- **Quantitative Gribov-Lipatov.** The timelike and spacelike anomalous dimensions at the
@@ -315,6 +332,23 @@ lemma norm_timelikeAnomalousDim_le (N : ℂ) :
   have htri : ‖T.timelikeAnomalousDim N‖ - ‖T.spacelikeAnomalousDim N‖
       ≤ ‖T.timelikeAnomalousDim N - T.spacelikeAnomalousDim N‖ := norm_sub_norm_le _ _
   nlinarith
+
+/-- **Quantitative Gribov-Lipatov through the spacelike anomalous dimension.** The timelike and
+spacelike anomalous dimensions at the same spin differ by at most `lip / (1 - lip)` times the
+spacelike one, the quantity known from a fixed-order calculation. -/
+lemma norm_timelike_sub_spacelike_le_div (N : ℂ) :
+    ‖T.timelikeAnomalousDim N - T.spacelikeAnomalousDim N‖
+      ≤ (T.lip : ℝ) * ‖T.spacelikeAnomalousDim N‖ / (1 - T.lip) := by
+  rw [le_div_iff₀ T.one_sub_coe_lip_pos]
+  calc ‖T.timelikeAnomalousDim N - T.spacelikeAnomalousDim N‖ * (1 - T.lip)
+      ≤ T.lip * ‖T.timelikeAnomalousDim N‖ * (1 - T.lip) := by
+        gcongr
+        · exact T.one_sub_coe_lip_pos.le
+        · exact T.norm_timelike_sub_spacelike_le N
+    _ = T.lip * ((1 - T.lip) * ‖T.timelikeAnomalousDim N‖) := by ring
+    _ ≤ T.lip * ‖T.spacelikeAnomalousDim N‖ := by
+        gcongr
+        exact T.norm_timelikeAnomalousDim_le N
 
 /-- If the trajectory is exactly parallel to the free line — a spin-independent anomalous
 dimension — then spacelike and timelike anomalous dimensions coincide. This is the degenerate
@@ -346,6 +380,21 @@ def affineTrajectory (twist a b : ℂ) (ha : ‖a‖₊ < 1) : ReggeTrajectory w
     exact hEq.le
   lip_lt_one := ha
 
+@[simp]
+lemma affineTrajectory_twist (twist a b : ℂ) (ha : ‖a‖₊ < 1) :
+    (affineTrajectory twist a b ha).twist = twist :=
+  (rfl)
+
+@[simp]
+lemma affineTrajectory_spacelikeAnomalousDim (twist a b : ℂ) (ha : ‖a‖₊ < 1) (J : ℂ) :
+    (affineTrajectory twist a b ha).spacelikeAnomalousDim J = a * J + b :=
+  (rfl)
+
+@[simp]
+lemma affineTrajectory_lip (twist a b : ℂ) (ha : ‖a‖₊ < 1) :
+    (affineTrajectory twist a b ha).lip = ‖a‖₊ :=
+  (rfl)
+
 lemma affineTrajectory_one_add_ne_zero {a : ℂ} (ha : ‖a‖₊ < 1) : (1 : ℂ) + a ≠ 0 := by
   intro h
   have hva : a = -1 := by linear_combination h
@@ -360,7 +409,7 @@ lemma affineTrajectory_timelikeAnomalousDim (twist a b : ℂ) (ha : ‖a‖₊ <
   refine ((affineTrajectory twist a b ha).eq_timelikeAnomalousDim_of_isTimelikeAnomalousDim
     ?_).symm
   rw [(affineTrajectory twist a b ha).isTimelikeAnomalousDim_iff]
-  change (a * N + b) / (1 + a) = a * (N - (a * N + b) / (1 + a)) + b
+  rw [affineTrajectory_spacelikeAnomalousDim]
   field_simp
   ring
 
@@ -372,9 +421,37 @@ lemma affineTrajectory_spacelike_sub_timelike (twist a b : ℂ) (ha : ‖a‖₊
       - (affineTrajectory twist a b ha).timelikeAnomalousDim N = a * (a * N + b) / (1 + a) := by
   have hne := affineTrajectory_one_add_ne_zero ha
   rw [affineTrajectory_timelikeAnomalousDim]
-  change a * N + b - (a * N + b) / (1 + a) = a * (a * N + b) / (1 + a)
+  rw [affineTrajectory_spacelikeAnomalousDim]
   field_simp
   ring
+
+/-- On the affine trajectory the timelike and spacelike anomalous dimensions at spin `N` agree
+exactly when the slope `a` vanishes or the spacelike anomalous dimension `a * N + b` does. -/
+theorem affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff (twist a b : ℂ)
+    (ha : ‖a‖₊ < 1) (N : ℂ) :
+    (affineTrajectory twist a b ha).timelikeAnomalousDim N =
+        (affineTrajectory twist a b ha).spacelikeAnomalousDim N ↔ a = 0 ∨ a * N + b = 0 := by
+  rw [eq_comm, ← sub_eq_zero, affineTrajectory_spacelike_sub_timelike]
+  simp [affineTrajectory_one_add_ne_zero ha]
+
+/-- The timelike anomalous dimension of the affine trajectory `γ_S(J) = J / 2` at spin one is
+`1/3`, against the spacelike value `γ_S 1 = 1/2` (`affineTrajectory_spacelikeAnomalousDim`). -/
+theorem affineTrajectory_half_timelikeAnomalousDim_one (twist : ℂ) :
+    (affineTrajectory twist (1 / 2) 0 RCLike.nnnorm_one_half_lt_one).timelikeAnomalousDim 1 =
+      1 / 3 := by
+  rw [affineTrajectory_timelikeAnomalousDim]
+  norm_num
+
+/-- **The timelike and spacelike anomalous dimensions need not coincide.** For the affine
+trajectory `γ_S(J) = J / 2`, with Lipschitz constant `lip = ‖1/2‖₊ = 1/2`, they are `1/3` and
+`1/2` at spin one (`affineTrajectory_half_timelikeAnomalousDim_one`), attaining the bound of
+`norm_timelike_sub_spacelike_le`. -/
+theorem affineTrajectory_half_timelikeAnomalousDim_one_ne_spacelikeAnomalousDim_one
+    (twist : ℂ) :
+    (affineTrajectory twist (1 / 2) 0 RCLike.nnnorm_one_half_lt_one).timelikeAnomalousDim 1 ≠
+      (affineTrajectory twist (1 / 2) 0 RCLike.nnnorm_one_half_lt_one).spacelikeAnomalousDim 1 :=
+  (affineTrajectory_timelikeAnomalousDim_eq_spacelikeAnomalousDim_iff twist _ _ _ 1).not.2
+    (by norm_num)
 
 end ReggeTrajectory
 

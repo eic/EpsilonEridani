@@ -12,9 +12,6 @@ public import Mathlib.MeasureTheory.Group.Integral
 /-!
 # Integral identities
 
-* `integral_sq_eq_zero_iff`: a real function whose square is integrable has `∫ f ^ 2 = 0`
-  exactly when it vanishes almost everywhere. So a channel weight `∫ u ^ 2` of a wave function,
-  or a profile overlap `∫ G ^ 2`, vanishes only for a null function.
 * `integral_mul_conj_neg`: conjugating and reflecting a factor in a product integral
   gives the conjugated integral with the other factor reflected and conjugated, under a
   negation-invariant measure.
@@ -26,15 +23,6 @@ namespace EpsilonEridani
 
 open MeasureTheory
 open scoped ComplexConjugate
-
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
-
-/-- A real function with integrable square has vanishing integral of its square exactly when it
-vanishes almost everywhere. -/
-theorem integral_sq_eq_zero_iff {f : α → ℝ} (hf : Integrable (fun x => f x ^ 2) μ) :
-    ∫ x, f x ^ 2 ∂μ = 0 ↔ f =ᵐ[μ] 0 := by
-  rw [integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _) hf]
-  refine ⟨fun h => ?_, fun h => ?_⟩ <;> filter_upwards [h] with x hx <;> simpa using hx
 
 /-- Under a negation-invariant measure, conjugating and reflecting one factor in a product
 integral gives the conjugate of the integral with the other factor reflected and conjugated. -/

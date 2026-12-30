@@ -69,19 +69,20 @@ puts the coupling inside the kernel, at a dipole-size-dependent scale; that is a
 
 Four honest gaps, none of them papered over:
 
-1. `E` is an abstract Banach space. The dipole space is constructed as
-   `SmallX.dipoleSpace` (in `EpsilonEridani.QFT.SmallX.Dipole.Space`), but `E` is not
-   specialised to it here, and the physical BK kernel is not built as an operator on it.
-   Every statement below is about the algebraic shape of the equation, not about the
-   leading-order kernel.
+1. `E` is an abstract Banach space, and every statement below is about the algebraic shape
+   of the equation, not about the leading-order kernel. The system of the leading-order
+   kernel with a cut-off on the size of the daughter dipoles, on the dipole space
+   `SmallX.dipoleSpace`, is `SmallX.cutoffSmallXSystem` (in
+   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.System`).
 2. `bfklKernel` is *bounded*. The physical LO BFKL operator is not bounded on the natural
    sup-norm dipole space: its eigenvalues `χ (γ) = 2 ψ (1) - ψ (γ) - ψ (1 - γ)` are
    unbounded as `γ → 0` or `γ → 1`. Boundedness is therefore a genuine restriction, met
-   after a cutoff on dipole sizes or on a space with a restricted Mellin contour, and not by
-   the LO kernel on its natural domain.
+   after a cutoff on dipole sizes (`SmallX.norm_cutoffSmallXSystem_bfklKernel_le`) or on a
+   space with a restricted Mellin contour, and not by the LO kernel on its natural domain.
 3. `dipolePairing` is bounded bilinear. This assumption is the mild one: the non-linear term
    is the dipole kernel integrated against a product of two amplitudes, so an integrable
-   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space.
+   kernel gives `‖B (N, N)‖ ≤ ‖K‖₁ ‖N‖ ^ 2` on a sup-norm space. For the cut-off dipole
+   kernel this is `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`.
 4. The unitarity bound is absent. That `0 ≤ N ≤ 1` is preserved by BK -- the a priori bound
    that rules out blow-up and upgrades local to global existence for the *physical* equation
    -- is not stated or used anywhere below. `exists_no_global_bkSolution` is precisely the
@@ -309,10 +310,11 @@ solution on *some* rapidity interval around the initial rapidity, with no contro
 length beyond what the Lipschitz constant of section B provides. Section F shows that this
 is the best that follows from the structure assumed here. -/
 
-/-- The BK vector field is continuously differentiable. -/
-lemma contDiff_bkRhs (S : SmallXSystem E) : ContDiff ℝ 1 (bkRhs S) := by
-  have h1 : ContDiff ℝ 1 (fun N : E => S.bfklKernel N) := S.bfklKernel.contDiff
-  have h2 : ContDiff ℝ 1 (fun N : E => S.dipolePairing N N) :=
+/-- The BK vector field is smooth: it is continuously differentiable to every order `n`. -/
+@[fun_prop]
+lemma contDiff_bkRhs {n : WithTop ℕ∞} (S : SmallXSystem E) : ContDiff ℝ n (bkRhs S) := by
+  have h1 : ContDiff ℝ n (fun N : E => S.bfklKernel N) := S.bfklKernel.contDiff
+  have h2 : ContDiff ℝ n (fun N : E => S.dipolePairing N N) :=
     S.dipolePairing.contDiff.clm_apply contDiff_id
   exact h1.sub h2
 
@@ -325,8 +327,8 @@ be, for systems of this generality. -/
 lemma bk_exists_local [CompleteSpace E] (S : SmallXSystem E) (N₀ : E) (Y₀ : ℝ) :
     ∃ N : ℝ → E, N Y₀ = N₀ ∧ ∃ ε > (0 : ℝ),
       ∀ Y ∈ Set.Ioo (Y₀ - ε) (Y₀ + ε), HasDerivAt N (bkRhs S (N Y)) Y :=
-  (contDiff_bkRhs S).contDiffAt.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt₀
-    Y₀
+  (contDiff_bkRhs (n := 1) S).contDiffAt
+    |>.exists_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt₀ Y₀
 
 /-! ## E. BFKL: global well-posedness of the linearized system
 

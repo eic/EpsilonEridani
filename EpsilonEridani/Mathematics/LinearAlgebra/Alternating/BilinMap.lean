@@ -37,8 +37,9 @@ parity-odd parts of the leptonic and hadronic tensors of deep-inelastic scatteri
 - `AlternatingMap.isAlt_bilinMap`: `f.bilinMap m` is alternating.
 - `AlternatingMap.bilinMap_apply_left_eq_zero`, `AlternatingMap.bilinMap_apply_right_eq_zero`:
   it vanishes when either argument is one of the fixed vectors `m i`.
-- `AlternatingMap.bilinMap_eq_zero_of_eq`, `AlternatingMap.bilinMap_comp_swap`: it vanishes when
-  two fixed vectors coincide, and changes sign when two fixed vectors are exchanged.
+- `AlternatingMap.bilinMap_eq_zero_of_eq`, `AlternatingMap.bilinMap_comp_swap`,
+  `AlternatingMap.bilinMap_pair_swap`: it vanishes when two fixed vectors coincide, and changes sign
+  when two fixed vectors are exchanged.
 - `AlternatingMap.smul_bilinMap`: it is homogeneous in `f`.
 - `AlternatingMap.neg_bilinMap`, `AlternatingMap.bilinMap_update_neg`,
   `AlternatingMap.bilinMap_pair_neg_snd`: it changes sign when `f` or one fixed vector is negated.
@@ -58,7 +59,7 @@ public section
 
 namespace AlternatingMap
 
-open Matrix (vecCons_update vecCons_pair_eq_update)
+open Matrix (vecCons_update vecCons_pair_eq_update vecCons_pair_eq_update_zero)
 
 section CommSemiring
 
@@ -133,6 +134,26 @@ theorem bilinMap_update_add (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → 
   ext v w
   simp only [bilinMap_apply, LinearMap.add_apply, vecCons_update, f.map_update_add]
 
+/-- The bilinear map vanishes when both fixed vectors are the same. -/
+@[simp]
+theorem bilinMap_pair_self (f : M [⋀^Fin 4]→ₗ[R] N) (a : M) :
+    f.bilinMap ![a, a] = 0 :=
+  f.bilinMap_eq_zero_of_eq (i := (0 : Fin 2)) (j := 1) (by simp) (by decide)
+
+/-- Scaling the first of two fixed vectors scales the bilinear map. -/
+@[simp]
+theorem bilinMap_pair_smul_fst (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) (r : R) :
+    f.bilinMap ![r • a, b] = r • f.bilinMap ![a, b] := by
+  rw [vecCons_pair_eq_update_zero a b (r • a), bilinMap_update_smul,
+    ← vecCons_pair_eq_update_zero]
+
+/-- Adding in the first of two fixed vectors adds the bilinear maps. -/
+@[simp]
+theorem bilinMap_pair_add_fst (f : M [⋀^Fin 4]→ₗ[R] N) (a b c : M) :
+    f.bilinMap ![a + b, c] = f.bilinMap ![a, c] + f.bilinMap ![b, c] := by
+  rw [vecCons_pair_eq_update_zero a c (a + b), bilinMap_update_add,
+    ← vecCons_pair_eq_update_zero, ← vecCons_pair_eq_update_zero]
+
 /-- Scaling the second of two fixed vectors scales the bilinear map. -/
 @[simp]
 theorem bilinMap_pair_smul_snd (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) (r : R) :
@@ -162,6 +183,14 @@ theorem bilinMap_comp_swap (f : M [⋀^Fin (n + 2)]→ₗ[R] N) (m : Fin n → M
     rw [Matrix.cons_swap, Matrix.cons_swap]
   rw [bilinMap_apply, h, f.map_swap _ (by simpa using hij), LinearMap.neg_apply,
     LinearMap.neg_apply, bilinMap_apply]
+
+/-- Exchanging two fixed vectors negates the bilinear map. -/
+theorem bilinMap_pair_swap (f : M [⋀^Fin 4]→ₗ[R] N) (a b : M) :
+    f.bilinMap ![b, a] = -f.bilinMap ![a, b] := by
+  have h : ![b, a] = ![a, b] ∘ Equiv.swap 0 1 := by
+    ext1 i
+    fin_cases i <;> rfl
+  rw [h, f.bilinMap_comp_swap _ (by decide)]
 
 /-- Negating the alternating map negates its bilinear map. -/
 @[simp]

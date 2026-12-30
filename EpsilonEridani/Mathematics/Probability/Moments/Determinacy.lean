@@ -46,6 +46,8 @@ them.
   vanish on its span.
 - `integral_eval_mul_eq_zero_of_degree_lt`: a member of a `Polynomial.Sequence` orthogonal to its
   predecessors is orthogonal to every polynomial of lower degree.
+- `map_eq_C_mul_of_integral_eval_mul_eval_map_comm`: such a member is an eigenvector of every
+  linear map of polynomials that does not raise the degree and is symmetric for a definite pairing.
 - `ae_eq_zero_of_forall_setIntegral_Icc_eval_mul_eq_zero` and
   `ae_eq_of_forall_setIntegral_Icc_eval_mul_eq`: the same from the integrals against any family of
   polynomials spanning all polynomials, such as a `Polynomial.Sequence`.
@@ -137,6 +139,55 @@ theorem integral_eval_mul_eq_zero_of_degree_lt {S : Polynomial.Sequence ℝ} {n 
   have h := integral_eval_mul_eq_zero_of_mem_span hint
     (by rintro _ ⟨i, hi, rfl⟩; exact horth i hi) hmem
   simpa only [mul_comm] using h
+
+open Polynomial in
+/-- **A symmetric operator that does not raise the degree has the orthogonal polynomials as
+eigenvectors.** Let `T` be a linear map of real polynomials that does not raise the degree and is
+symmetric for the pairing `∫ p q dμ`, definite on polynomials, and let `Sₙ` be orthogonal to
+`S₀, …, Sₙ₋₁`. Then `T Sₙ = e Sₙ`, the eigenvalue `e` being the diagonal entry of `T` on degree `n`:
+`T Sₙ - e Sₙ` has degree below `n`, so it is orthogonal to `Sₙ` and, by symmetry, to `T Sₙ`, hence
+to itself. -/
+theorem map_eq_C_mul_of_integral_eval_mul_eval_map_comm {S : Polynomial.Sequence ℝ} {n : ℕ}
+    {T : ℝ[X] →ₗ[ℝ] ℝ[X]} {e : ℝ}
+    (hint : ∀ p q : ℝ[X], Integrable (fun x => p.eval x * q.eval x) μ)
+    (hdef : ∀ r : ℝ[X], ∫ x, r.eval x * r.eval x ∂μ = 0 → r = 0)
+    (horth : ∀ i < n, ∫ x, (S i).eval x * (S n).eval x ∂μ = 0)
+    (hdeg : ∀ p, (T p).natDegree ≤ p.natDegree)
+    (hcomm : ∀ p q, ∫ x, q.eval x * (T p).eval x ∂μ = ∫ x, p.eval x * (T q).eval x ∂μ)
+    (he : (T (S n)).coeff n = e * (S n).coeff n) :
+    T (S n) = C e * S n := by
+  have hdeg_lt : ∀ {q : ℝ[X]}, q.degree < n → (T q).degree < n := fun {q} hq => by
+    rw [degree_lt_iff_coeff_zero]
+    intro m hm
+    rcases eq_or_ne q 0 with rfl | hq0
+    · simp
+    · exact coeff_eq_zero_of_natDegree_lt
+        (((hdeg q).trans_lt ((natDegree_lt_iff_degree_lt hq0).2 hq)).trans_le hm)
+  set r := T (S n) - C e * S n
+  -- The difference `r` has degree below `n`: its `n`-th coefficient is the diagonal entry.
+  have hr : r.degree < n := by
+    rw [degree_lt_iff_coeff_zero]
+    intro m hm
+    rcases hm.eq_or_lt with rfl | hm
+    · rw [coeff_sub, coeff_C_mul, he, sub_self]
+    · have hm' : (S n).natDegree < m := by rwa [S.natDegree_eq]
+      rw [coeff_sub, coeff_C_mul, coeff_eq_zero_of_natDegree_lt ((hdeg _).trans_lt hm'),
+        coeff_eq_zero_of_natDegree_lt hm', mul_zero, sub_zero]
+  have hint' : ∀ q : ℝ[X], Integrable (fun x => q.eval x * (S n).eval x) μ := fun q => hint _ _
+  have h1 : ∫ x, r.eval x * (S n).eval x ∂μ = 0 := by
+    simpa only [mul_comm] using integral_eval_mul_eq_zero_of_degree_lt hint' horth hr
+  have h2 : ∫ x, r.eval x * (T (S n)).eval x ∂μ = 0 := by
+    rw [hcomm (S n) r]
+    simpa only [mul_comm] using integral_eval_mul_eq_zero_of_degree_lt hint' horth (hdeg_lt hr)
+  refine sub_eq_zero.1 (hdef r ?_)
+  calc ∫ x, r.eval x * r.eval x ∂μ =
+      ∫ x, (r.eval x * (T (S n)).eval x - e * (r.eval x * (S n).eval x)) ∂μ := by
+        refine integral_congr_ae (ae_of_all _ fun x => ?_)
+        simp only [r, eval_sub, eval_mul, eval_C]
+        ring
+    _ = 0 := by
+      rw [integral_sub (hint _ _) ((hint _ _).const_mul e), integral_const_mul, h1, h2, mul_zero,
+        sub_zero]
 
 /-- **Determinacy from the integrals against a spanning family of polynomials.** An integrable
 function on a compact interval whose integral against every member of a family of polynomials

@@ -53,7 +53,7 @@ with a hadronic tensor of invariant structure functions `F₁`, `F₂`, `F₃`.
 Both indices of the hadronic tensor are raised with the inverse Minkowski metric. Its
 imaginary part is
 `i F₃ ε(·, ·, p, q)/(2 p·q)`. The real coupling pairs `c`, `d` specify the two lepton vertices. -/
-def helicityLeptonicContraction (h : Bool) (c d : FermionNeutralCurrentCouplings)
+def helicityLeptonicContraction (h : Bool) (c d : VectorAxialCouplings)
     (F1 F2 F3 : ℝ) : ℝ :=
   ∑ i : Fin 1 ⊕ Fin 3, ∑ j : Fin 1 ⊕ Fin 3,
     minkowskiMatrix i i * minkowskiMatrix j j *
@@ -63,7 +63,7 @@ def helicityLeptonicContraction (h : Bool) (c d : FermionNeutralCurrentCouplings
             aOfAlt minkowskiVolumeForm K (basis i) (basis j) : ℝ) : ℂ))).re
 
 /-- Component formula for the real part of the contraction, retaining the Dirac trace. -/
-theorem helicityLeptonicContraction_def (h : Bool) (c d : FermionNeutralCurrentCouplings)
+theorem helicityLeptonicContraction_def (h : Bool) (c d : VectorAxialCouplings)
     (F1 F2 F3 : ℝ) :
     helicityLeptonicContraction K h c d F1 F2 F3 =
       ∑ i : Fin 1 ⊕ Fin 3, ∑ j : Fin 1 ⊕ Fin 3,
@@ -74,18 +74,29 @@ theorem helicityLeptonicContraction_def (h : Bool) (c d : FermionNeutralCurrentC
                 aOfAlt minkowskiVolumeForm K (basis i) (basis j) : ℝ) : ℂ))).re :=
   (rfl)
 
+/-- The contraction of a leptonic tensor with parity-odd coefficient `s` against the transposed
+hadronic tensor, split into its parity-even part and its parity-odd part: the mixed
+symmetric–alternating contractions vanish, and the transpose reverses the sign of `F₃`. -/
+private theorem minkowskiContract_lMuNu_add_smul_lMuNuOdd_fromF1F2F3_flip (s F1 F2 F3 : ℝ) :
+    minkowskiContract (lMuNu g K + s • lMuNuOdd minkowskiVolumeForm K)
+        (fromF1F2F3 g K ((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip =
+      minkowskiContract (lMuNu g K) (fromF1F2 g K F1 (F2 / g K.p K.q)) +
+        s * (-F3 / g K.p K.q * 2⁻¹) *
+          minkowskiContract (lMuNuOdd minkowskiVolumeForm K) (aOfAlt minkowskiVolumeForm K) := by
+  rw [fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct
+    ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def, smul_smul,
+    minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
+      (isAlt_aOfAlt minkowskiVolumeForm K)]
+
 /-- The trace contraction in the real tensor convention. Transposing the hadronic form
 incorporates the minus sign from multiplying the two imaginary parts. -/
-theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCouplings)
+theorem helicityLeptonicContraction_eq (h : Bool) (c d : VectorAxialCouplings)
     (F1 F2 F3 : ℝ) :
     helicityLeptonicContraction K h c d F1 F2 F3 =
       2 * c.helicityCoupling h * d.helicityCoupling h *
         minkowskiContract (lMuNu g K + (-helicitySign h) • lMuNuOdd minkowskiVolumeForm K)
           (fromF1F2F3 g K ((2 : ℝ)⁻¹ • aOfAlt minkowskiVolumeForm K) F1 F2 F3).flip := by
-  rw [fromF1F2F3_flip isSymm_toBilinForm_minkowskiProduct
-    ((isAlt_aOfAlt minkowskiVolumeForm K).smul _), fromF1F2F3_def, smul_smul,
-    minkowskiContract_add_smul_odd K _ _ _ _ (isAlt_lMuNuOdd minkowskiVolumeForm K)
-      (isAlt_aOfAlt minkowskiVolumeForm K)]
+  rw [minkowskiContract_lMuNu_add_smul_lMuNuOdd_fromF1F2F3_flip]
   simp only [helicityLeptonicContraction_def, minkowskiContract_apply, mul_add, Finset.mul_sum,
     ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
@@ -97,11 +108,34 @@ theorem helicityLeptonicContraction_eq (h : Bool) (c d : FermionNeutralCurrentCo
     Complex.I_re, Complex.I_im, Complex.re_ofNat, Complex.im_ofNat]
   ring
 
+/-- The contraction split into its parity-even and parity-odd parts, `2 c_λ d_λ (S + λ F₃ A)`,
+where `S` and `A` depend neither on the helicity, nor on the couplings, nor on `F₃`. -/
+theorem helicityLeptonicContraction_eq_mul_add (h : Bool) (c d : VectorAxialCouplings)
+    (F1 F2 F3 : ℝ) :
+    helicityLeptonicContraction K h c d F1 F2 F3 =
+      2 * (c.helicityCoupling h * d.helicityCoupling h) *
+        (minkowskiContract (lMuNu g K) (fromF1F2 g K F1 (F2 / g K.p K.q)) +
+          helicitySign h * F3 * (minkowskiContract (lMuNuOdd minkowskiVolumeForm K)
+            (aOfAlt minkowskiVolumeForm K) / (2 * g K.p K.q))) := by
+  rw [helicityLeptonicContraction_eq, minkowskiContract_lMuNu_add_smul_lMuNuOdd_fromF1F2F3_flip]
+  ring
+
+/-- The contraction depends on the helicity and on the parity-odd structure function only through
+the product `λ F₃`, and on the two vertices only through the product `c_λ d_λ` of their chiral
+couplings. This holds at every kinematic point. -/
+theorem helicityLeptonicContraction_congr {h h' : Bool} {c d c' d' : VectorAxialCouplings}
+    {F3 F3' : ℝ} (hcd : c.helicityCoupling h * d.helicityCoupling h =
+      c'.helicityCoupling h' * d'.helicityCoupling h')
+    (hF : helicitySign h * F3 = helicitySign h' * F3') (F1 F2 : ℝ) :
+    helicityLeptonicContraction K h c d F1 F2 F3 =
+      helicityLeptonicContraction K h' c' d' F1 F2 F3' := by
+  rw [helicityLeptonicContraction_eq_mul_add, helicityLeptonicContraction_eq_mul_add, hcd, hF]
+
 /-- The contraction evaluated in the DIS invariants, for massless incident and outgoing
 leptons and target mass `M`. The factor of the coupling product comes from the two vertices.
 The identity remains valid when `p·q = 0`, since both sides then vanish. -/
 theorem yInel_sq_mul_helicityLeptonicContraction (h : Bool)
-    (c d : FermionNeutralCurrentCouplings) (M F1 F2 F3 : ℝ)
+    (c d : VectorAxialCouplings) (M F1 F2 F3 : ℝ)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
     (hpk : g K.p K.k ≠ 0) :
     K.yInel g ^ 2 * helicityLeptonicContraction K h c d F1 F2 F3 =
@@ -111,12 +145,25 @@ theorem yInel_sq_mul_helicityLeptonicContraction (h : Bool)
     yInel_sq_mul_minkowskiContract_eq_minkowskiProduct_mul_crossSectionBracket
       K M (-helicitySign h) F1 F2 F3 hk hk' hp hpk, neg_neg]
 
+/-- The contraction normalised by the factor `y² / (2 p·q)` of the inclusive cross section is the
+coupling product `c_λ d_λ` times the inclusive bracket, for massless incident and outgoing leptons,
+target mass `M` and `p·q ≠ 0`. -/
+theorem yInel_sq_div_mul_helicityLeptonicContraction (h : Bool)
+    (c d : VectorAxialCouplings) (M F1 F2 F3 : ℝ)
+    (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
+    (hpk : g K.p K.k ≠ 0) (hpq : g K.p K.q ≠ 0) :
+    K.yInel g ^ 2 / (2 * g K.p K.q) * helicityLeptonicContraction K h c d F1 F2 F3 =
+      c.helicityCoupling h * d.helicityCoupling h *
+        crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3 := by
+  rw [div_mul_eq_mul_div, yInel_sq_mul_helicityLeptonicContraction K h c d M F1 F2 F3 hk hk' hp hpk]
+  field_simp
+
 /-- The spin-summed contraction in terms of `F₂`, `F_L = F₂ - 2 x F₁`, and `x F₃`, with
 exact target-mass kinematics. The parity-even coefficients are weighted by
 `c_V d_V + c_A d_A`, while the parity-odd coefficient is weighted by `c_V d_A + c_A d_V`.
 In particular, the latter coefficient vanishes for two vector vertices. -/
 theorem yInel_sq_mul_helicityLeptonicContraction_true_add_false
-    (c d : FermionNeutralCurrentCouplings) (M F1 F2 F3 : ℝ)
+    (c d : VectorAxialCouplings) (M F1 F2 F3 : ℝ)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
     (hpk : g K.p K.k ≠ 0) :
     K.yInel g ^ 2 * (helicityLeptonicContraction K true c d F1 F2 F3 +
@@ -128,7 +175,7 @@ theorem yInel_sq_mul_helicityLeptonicContraction_true_add_false
           (c.gV * d.gA + c.gA * d.gV) * Yminus (K.yInel g) * (K.xBj g * F3)) := by
   rw [mul_add, yInel_sq_mul_helicityLeptonicContraction K true c d M F1 F2 F3 hk hk' hp hpk,
     yInel_sq_mul_helicityLeptonicContraction K false c d M F1 F2 F3 hk hk' hp hpk]
-  simp only [crossSectionBracket_eq_FL, FermionNeutralCurrentCouplings.helicityCoupling_def,
+  simp only [crossSectionBracket_eq_FL, VectorAxialCouplings.helicityCoupling_def,
     helicitySign_true, helicitySign_false]
   ring
 
@@ -136,7 +183,7 @@ theorem yInel_sq_mul_helicityLeptonicContraction_true_add_false
 cross section for the current pair, with the appropriate product of lepton couplings.
 When `p·q = 0`, both sides vanish under the totalised division convention. -/
 theorem flux_mul_helicityLeptonicContraction_eq_mul_dSigmaDxDQ2 (h : Bool)
-    (c d : FermionNeutralCurrentCouplings)
+    (c d : VectorAxialCouplings)
     (flux M F1 F2 F3 : ℝ)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
     (hpk : g K.p K.k ≠ 0) :
@@ -146,27 +193,15 @@ theorem flux_mul_helicityLeptonicContraction_eq_mul_dSigmaDxDQ2 (h : Bool)
         dSigmaDxDQ2 flux M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3 := by
   by_cases hpq : g K.p K.q = 0
   · simp [dSigmaDxDQ2_def, DisKinematics.xBj_def, hpq]
-  calc
-    _ = flux / (K.xBj g * K.Q2 g) *
-        (K.yInel g ^ 2 * helicityLeptonicContraction K h c d F1 F2 F3 / (2 * g K.p K.q)) := by
-      ring
-    _ = _ := by
-      rw [yInel_sq_mul_helicityLeptonicContraction K h c d M F1 F2 F3 hk hk' hp hpk,
-        dSigmaDxDQ2_def]
-      have hn : 2 * g K.p K.q ≠ 0 := mul_ne_zero two_ne_zero hpq
-      have hfactor : 2 * c.helicityCoupling h * d.helicityCoupling h * (g K.p K.q *
-          crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3) =
-          (c.helicityCoupling h * d.helicityCoupling h *
-            crossSectionBracket M (helicitySign h) (K.xBj g) (K.Q2 g) (K.yInel g) F1 F2 F3) *
-              (2 * g K.p K.q) := by ring
-      rw [hfactor, mul_div_cancel_right₀ _ hn]
-      ring
+  rw [mul_assoc, yInel_sq_div_mul_helicityLeptonicContraction K h c d M F1 F2 F3 hk hk' hp hpk hpq,
+    dSigmaDxDQ2_def]
+  ring
 
 /-- The full neutral-current cross section equals the sum of the Dirac trace contractions
 for the photon, interference and `Z` terms. The photon has vertex `(q, 0)` and no odd
 hadronic structure function. The interference tensor includes both current orderings. -/
 theorem neutralCurrent_eq_helicityLeptonicContraction (h : Bool)
-    (ℓ : FermionNeutralCurrentCouplings) (flux M q η : ℝ) (H : NeutralCurrentStructureFunctions)
+    (ℓ : VectorAxialCouplings) (flux M q η : ℝ) (H : NeutralCurrentStructureFunctions)
     (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2)
     (hpk : g K.p K.k ≠ 0) :
     neutralCurrent flux M (K.xBj g) (K.Q2 g) (K.yInel g) q η ℓ H h =
@@ -179,7 +214,7 @@ theorem neutralCurrent_eq_helicityLeptonicContraction (h : Bool)
   -- Distribute the common flux before applying the trace evaluation to each current pair.
   simp only [mul_add, mul_left_comm _ η, mul_left_comm _ (η ^ 2),
     flux_mul_helicityLeptonicContraction_eq_mul_dSigmaDxDQ2 K h _ _ flux M _ _ _ hk hk' hp hpk,
-    FermionNeutralCurrentCouplings.helicityCoupling_def]
+    VectorAxialCouplings.helicityCoupling_def]
   ring
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.CrossSection

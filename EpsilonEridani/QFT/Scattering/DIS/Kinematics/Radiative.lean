@@ -46,6 +46,8 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   invariants of the covariant methods are in `Kinematics.AccessMethods`.
 * `RadiativeEvent.electronMethod_eq_trueInvariants_of_photon_eq_zero` and its analogues: without
   a photon, every method returns the true invariants.
+* `RadiativeEvent.trueInvariants_Q2_eq_electronMethod_Q2_add`: for a real photon the true
+  virtuality is the electron-method virtuality plus `2 (k - k')·ℓ`, whichever line radiates.
 * `RadiativeEvent.shiftXQ2_hadronicMethod_eq_zero`: the hadronic method recovers `x` and `Q²`
   whichever line radiates, and `RadiativeEvent.hadronicMethod_eq_trueInvariants_finalState` it is
   exact for final-state radiation, while after collinear final-state emission the electron method
@@ -60,6 +62,14 @@ the shift `ReconstructedInvariants.shiftXQ2` (or `ReconstructedInvariants.shiftX
   true inelasticity after any initial-state emission, and
   `RadiativeEvent.shiftXY_sigmaMethod_eq_zero_of_collinear_initialState` it is exact in `(x, y)`
   after an exactly collinear one, for massless leptons.
+* `RadiativeEvent.x_eq_mul_trueInvariants_x_initialState`,
+  `RadiativeEvent.shiftXQ2_ne_zero_or_shiftXY_ne_zero_initialState`: after initial-state emission
+  of a photon with `p·ℓ = (1 - z) p·k`, collinear or not, a reconstruction that closes
+  `x_r = Q²_r / (2 (p·k) y_r)` with the nominal beam momentum `k` and returns the true `Q²` and `y`
+  returns `x_r = z x`, so for `z ≠ 1` and `x ≠ 0` no such reconstruction is exact in all of `x`,
+  `Q²` and `y`. For the Sigma method, whose `y` is exact after any initial-state emission, the
+  `(x, Q²)` shift therefore does not vanish
+  (`RadiativeEvent.shiftXQ2_sigmaMethod_ne_zero_initialState`).
 * `RadiativeEvent.electronMethod_x_of_collinear_initialState`,
   `RadiativeEvent.electronMethod_x_ne_trueInvariants_x_of_collinear_initialState`: after collinear
   initial-state emission of energy fraction `1 - z` the electron method returns
@@ -179,6 +189,16 @@ theorem pX_sub_p_eq_k_sub_kPrime_sub_photon : e.pX - e.p = e.k - e.kPrime - e.ph
   calc e.pX - e.p = e.kPrime + e.photon + e.pX - e.kPrime - e.photon - e.p := by abel
     _ = e.k + e.p - e.kPrime - e.photon - e.p := by rw [e.conservation]
     _ = e.k - e.kPrime - e.photon := by abel
+
+/-- The energy balance of a radiative event as measured by any vector `a`, for any bilinear form:
+`a·k = a·(p_X - p) + a·k' + a·ℓ`. For the target, `a = p`, it splits the beam-lepton energy in the
+target rest frame into the energy transfer to the hadrons, the scattered-lepton energy and the
+photon energy. -/
+theorem apply_k_eq_apply_pX_sub_p_add_apply_kPrime_add_apply_photon (g : Bilin V) (a : V) :
+    g a e.k = g a (e.pX - e.p) + g a e.kPrime + g a e.photon := by
+  rw [pX_sub_p_eq_k_sub_kPrime_sub_photon]
+  simp only [map_sub]
+  ring
 
 omit [Module ℝ V] in
 /-- Whichever line radiates, the hard lepton line transfers `p_X - p` to the hadrons. -/
@@ -484,6 +504,29 @@ theorem mixedMethod_eq_trueInvariants_of_photon_eq_zero (h : e.photon = 0) :
 
 end BornLimit
 
+/-! ### The true virtuality from the electron method -/
+
+/-- For a symmetric `g` and a real photon, `ℓ² = 0`, the true virtuality equals the
+electron-method virtuality plus `2 q_e·ℓ`, for the lepton momentum transfer `q_e = k - k'`,
+whichever line radiates. -/
+theorem trueInvariants_Q2_eq_electronMethod_Q2_add {g : Bilin V} (hg : g.IsSymm)
+    (l : EmissionLine) (hl : g e.photon e.photon = 0) :
+    (e.trueInvariants g l).Q2 =
+      (electronMethod g e.k e.p e.kPrime).Q2 + 2 * g (e.k - e.kPrime) e.photon := by
+  rw [trueInvariants_Q2_eq_neg_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
+    electronMethod_Q2]
+  simp only [map_sub, LinearMap.sub_apply, hl, hg.eq e.photon]
+  ring
+
+/-- The true Bjorken variable is `Q² / (2 (p·q_e - p·ℓ))`, for the lepton momentum transfer
+`q_e = k - k'`, whichever line radiates. -/
+theorem trueInvariants_x_eq_Q2_div_two_mul_apply_k_sub_kPrime_sub (g : Bilin V)
+    (l : EmissionLine) :
+    (e.trueInvariants g l).x =
+      (e.trueInvariants g l).Q2 / (2 * (g e.p (e.k - e.kPrime) - g e.p e.photon)) := by
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, pX_sub_p_eq_k_sub_kPrime_sub_photon,
+    map_sub (g e.p) (e.k - e.kPrime)]
+
 /-! ### Initial-state radiation -/
 
 section InitialState
@@ -623,9 +666,10 @@ emission, for massless leptons (`k² = k'² = 0`). With
 from the electron method (`sigmaMethod`), and so exceeds the true `Q² = z Q²_e` for `z < 1` and
 `Q²_e > 0` (`trueInvariants_Q2_lt_electronMethod_Q2_of_collinear_initialState`). The exactness of
 `x` proved here depends on that choice: with `x_Σ = Q²_Σ / (2 (p·k) y_Σ)`
-(`sigmaMethod_x_eq_Q2_div`) only one of `x` and `Q²` can be exact for `z < 1`, `Q²_e > 0` and
-`x ≠ 0`, and the transverse-momentum virtuality of Bassler and Bernardi, which gives the true
-`Q²`, would instead give `x_Σ = z x`. -/
+(`sigmaMethod_x_eq_Q2_div`) only one of `x` and `Q²` can be exact for `z ≠ 1` and `x ≠ 0`
+(`shiftXQ2_ne_zero_or_shiftXY_ne_zero_initialState`), and the transverse-momentum
+virtuality of Bassler and Bernardi, which gives the true `Q²`, would instead give `x_Σ = z x`
+(`x_eq_mul_trueInvariants_x_initialState`). -/
 theorem sigmaMethod_x_eq_trueInvariants_x_of_collinear_initialState (hk : g e.k e.k = 0)
     (hk' : g e.kPrime e.kPrime = 0) (hcol : e.photon = (1 - z) • e.k) (hpk : g e.p e.k ≠ 0) :
     (sigmaMethod g e.k e.p e.kPrime e.pX).x = (e.trueInvariants g .initialState).x := by
@@ -642,6 +686,74 @@ theorem shiftXY_sigmaMethod_eq_zero_of_collinear_initialState (hk : g e.k e.k = 
   ReconstructedInvariants.shiftXY_eq_zero_iff.2
     ⟨sigmaMethod_x_eq_trueInvariants_x_of_collinear_initialState g hk hk' hcol hpk,
       sigmaMethod_y_eq_trueInvariants_y_initialState g⟩
+
+/-- After initial-state emission of a photon carrying the fraction `1 - z` of the projection of
+the incoming lepton momentum on the target, `p·ℓ = (1 - z) p·k`, the true virtuality and
+inelasticity, closed with the nominal `2 p·k`, give `Q² / (2 (p·k) y) = z x` rather than the true
+Bjorken variable `x = Q² / (2 p·(k - ℓ) y)`. The photon need not be collinear, and no mass-shell
+condition is needed. -/
+theorem trueInvariants_Q2_div_eq_mul_trueInvariants_x_initialState
+    (hfrac : g e.p e.photon = (1 - z) * g e.p e.k) (hpk : g e.p e.k ≠ 0) :
+    (e.trueInvariants g .initialState).Q2 /
+        (2 * g e.p e.k * (e.trueInvariants g .initialState).y) =
+      z * (e.trueInvariants g .initialState).x := by
+  have hin : g e.p (e.leptonIn .initialState) = z * g e.p e.k := by
+    rw [leptonIn_initialState, map_sub, hfrac]
+    ring
+  rw [trueInvariants_x_eq_Q2_div_two_mul_apply_pX_sub_p, trueInvariants_y_eq_div_leptonIn, hin]
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  · rcases eq_or_ne (g e.p (e.pX - e.p)) 0 with h | h
+    · simp [h]
+    · field_simp
+
+/-- After initial-state emission with `p·ℓ = (1 - z) p·k`, a reconstruction that closes
+`x_r = Q²_r / (2 (p·k) y_r)` with the nominal beam momentum `k`, and whose `Q²_r` and `y_r` are
+the true ones, returns `x_r = z x`. -/
+theorem x_eq_mul_trueInvariants_x_initialState {r : ReconstructedInvariants}
+    (hr : r.x = r.Q2 / (2 * g e.p e.k * r.y)) (hfrac : g e.p e.photon = (1 - z) * g e.p e.k)
+    (hpk : g e.p e.k ≠ 0) (hQ : r.Q2 = (e.trueInvariants g .initialState).Q2)
+    (hy : r.y = (e.trueInvariants g .initialState).y) :
+    r.x = z * (e.trueInvariants g .initialState).x := by
+  rw [hr, hQ, hy, trueInvariants_Q2_div_eq_mul_trueInvariants_x_initialState g hfrac hpk]
+
+/-- No reconstruction at the nominal beam energy is exact in all of `x`, `Q²` and `y` after
+initial-state radiation: if `x_r = Q²_r / (2 (p·k) y_r)` and the photon has `p·ℓ = (1 - z) p·k`,
+then for `z ≠ 1` and a nonvanishing true Bjorken variable the `(x, Q²)` and `(x, y)` shifts do not
+both vanish. This covers exactly collinear emission `ℓ = (1 - z) k` in particular. Exactness in all
+three requires the radiatively reduced `2 p·(k - ℓ)` in place of `2 p·k`. -/
+theorem shiftXQ2_ne_zero_or_shiftXY_ne_zero_initialState
+    {r : ReconstructedInvariants} (hr : r.x = r.Q2 / (2 * g e.p e.k * r.y))
+    (hfrac : g e.p e.photon = (1 - z) * g e.p e.k) (hz1 : z ≠ 1)
+    (hx : (e.trueInvariants g .initialState).x ≠ 0) :
+    r.shiftXQ2 (e.trueInvariants g .initialState) ≠ 0 ∨
+      r.shiftXY (e.trueInvariants g .initialState) ≠ 0 := by
+  by_contra! h
+  obtain ⟨hrx, hQ⟩ := ReconstructedInvariants.shiftXQ2_eq_zero_iff.1 h.1
+  have hy := (ReconstructedInvariants.shiftXY_eq_zero_iff.1 h.2).2
+  rcases eq_or_ne (g e.p e.k) 0 with hpk | hpk
+  · -- Here the nominal closure divides by zero and returns `x_r = 0`.
+    rw [hpk, mul_zero, zero_mul, div_zero] at hr
+    exact hx (hrx.symm.trans hr)
+  · have hzx := x_eq_mul_trueInvariants_x_initialState g hr hfrac hpk hQ hy
+    rw [hrx] at hzx
+    exact hz1 (mul_right_cancel₀ hx (by rw [one_mul, ← hzx])).symm
+
+/-- After initial-state emission with `p·ℓ = (1 - z) p·k` and `z ≠ 1`, the `(x, Q²)` shift of the
+Sigma method does not vanish for a nonvanishing true Bjorken variable: its inelasticity is exact
+after any initial-state emission (`sigmaMethod_y_eq_trueInvariants_y_initialState`), so an exact
+`x` and `Q²` would make it exact in all three invariants. This covers exactly collinear emission
+`ℓ = (1 - z) k`, after which its `(x, y)` shift does vanish for massless leptons
+(`shiftXY_sigmaMethod_eq_zero_of_collinear_initialState`). -/
+theorem shiftXQ2_sigmaMethod_ne_zero_initialState
+    (hfrac : g e.p e.photon = (1 - z) * g e.p e.k) (hz1 : z ≠ 1)
+    (hx : (e.trueInvariants g .initialState).x ≠ 0) :
+    (sigmaMethod g e.k e.p e.kPrime e.pX).shiftXQ2 (e.trueInvariants g .initialState) ≠ 0 :=
+  fun h => (shiftXQ2_ne_zero_or_shiftXY_ne_zero_initialState g
+    (sigmaMethod_x_eq_Q2_div g e.k e.p e.kPrime e.pX) hfrac hz1 hx).elim (· h)
+    (· (ReconstructedInvariants.shiftXY_eq_zero_iff.2
+      ⟨(ReconstructedInvariants.shiftXQ2_eq_zero_iff.1 h).1,
+        sigmaMethod_y_eq_trueInvariants_y_initialState g⟩))
 
 end InitialState
 

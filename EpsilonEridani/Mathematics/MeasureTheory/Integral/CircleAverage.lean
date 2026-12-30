@@ -85,6 +85,7 @@ end Real
 
 /-- The circle average of a strongly measurable function is strongly measurable as a function of
     the radius. -/
+@[fun_prop]
 theorem MeasureTheory.StronglyMeasurable.circleAverage {f : ℂ → E} (hf : StronglyMeasurable f)
     (c : ℂ) : StronglyMeasurable (Real.circleAverage f c) := by
   -- The average is `(2π)⁻¹` times the parametric integral over the angle of the jointly

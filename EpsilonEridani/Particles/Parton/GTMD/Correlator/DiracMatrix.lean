@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Basic
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
 import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
@@ -20,6 +20,11 @@ this gives the normalization of `Φ` in Bacchetta et al., where `Φ^[Γ] = (1/2)
 The gauge link follows an explicit path at finite staple cutoff. The construction uses
 integrable light-front profiles in the external classical gauge-link model and describes
 the unsubtracted correlator prior to rapidity subtraction and renormalisation.
+
+Under a transverse isometry with spin action `S`, the open spin matrix transforms by
+`M ↦ S M S†`. This follows from transverse covariance of the scalar projections and
+nondegeneracy of the trace pairing. The Dirac matrix transforms with the Dirac adjoint
+`γ⁰ S† γ⁰` on its right.
 
 ## References
 
@@ -190,5 +195,53 @@ theorem regularQuarkDiracMatrix_gaugeLink_smul (Ω : Lorentz.Vector → G) (x : 
       regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT := by
   rw [regularQuarkDiracMatrix_def, regularQuarkDiracMatrix_def,
     regularQuarkSpinMatrix_gaugeLink_smul W ρ ψ f L Λ v u h Ω]
+
+section TransverseCovariance
+
+variable {W' : TMD.GaugeLink Lorentz.Vector G}
+  {ψ' : Flavor → Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C}
+  (R : Transverse ≃ₗᵢ[ℝ] Transverse) (U : H →ₗ[ℂ] H) (S : Module.End ℂ Dirac)
+  (hW : ∀ a b, W' (transverseIsometry R a) (transverseIsometry R b) = W a b)
+  (hψ : ∀ a w, ψ' f (transverseIsometry R a) (U w) = QuarkSpinor.endLift S (ψ f a w))
+  (hU : ∀ a w, T (Multiplicative.ofAdd (transverseIsometry R a)) (U w) =
+    U (T (Multiplicative.ofAdd a) w))
+
+local notation "transport[" w "]" =>
+  MomentumEigenstate.mapLorentz w (transverseIsometry R)
+    (minkowskiProduct_transverseIsometry R) U hU
+
+/-- The transformed open spin matrix is the congruence by the spin action `S`.
+Both external momenta, the states, and the parton transverse momentum are transformed. -/
+theorem regularQuarkSpinMatrix_transverseIsometry (x : ℝ) (kT : Transverse) :
+    regularQuarkSpinMatrix W' ρ ψ' f L Λ (transport[v]) (transport[u])
+        (forall_integrable_quarkLightFrontProfile_transverseIsometry
+          ρ f L R U S hW hψ hU Λ v u h) x (R kT) =
+      mat S * regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT * mat (chiralAdjoint S) := by
+  apply Matrix.ext_iff_trace_mul_left.mpr
+  intro M
+  obtain ⟨A, rfl⟩ := (mat).surjective M
+  apply (mul_left_cancel₀ (a := (2 : ℂ)⁻¹) (by norm_num))
+  rw [trace_mul_regularQuarkSpinMatrix,
+    regularQuarkCorrelator_transverseIsometry ρ A f L R U S hW hψ hU Λ v u (h _),
+    ← trace_mul_regularQuarkSpinMatrix W ρ ψ f L Λ v u h]
+  congr 1
+  simp only [LinearMap.toMatrix_mul, Matrix.mul_assoc]
+  rw [Matrix.trace_mul_comm (mat (chiralAdjoint S))]
+  simp only [Matrix.mul_assoc]
+
+/-- Transverse covariance of the open Dirac matrix, with `S` acting on the incoming Dirac
+index and its Dirac adjoint `γ⁰ S† γ⁰` on the barred index. -/
+theorem regularQuarkDiracMatrix_transverseIsometry (x : ℝ) (kT : Transverse) :
+    regularQuarkDiracMatrix W' ρ ψ' f L Λ (transport[v]) (transport[u])
+        (forall_integrable_quarkLightFrontProfile_transverseIsometry
+          ρ f L R U S hW hψ hU Λ v u h) x (R kT) =
+      mat S * regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT *
+        (g₀ * mat (chiralAdjoint S) * g₀) := by
+  rw [regularQuarkDiracMatrix_def,
+    regularQuarkSpinMatrix_transverseIsometry W ρ ψ f L Λ v u h R U S hW hψ hU]
+  rw [← regularQuarkDiracMatrix_mul_gamma_inl_zero W ρ ψ f L Λ v u h]
+  simp only [Matrix.mul_assoc]
+
+end TransverseCovariance
 
 end EpsilonEridani.Particles.Parton.GTMD

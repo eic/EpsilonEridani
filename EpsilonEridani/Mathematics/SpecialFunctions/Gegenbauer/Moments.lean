@@ -78,6 +78,9 @@ Gegenbauer terms is read off.
   `EpsilonEridani.integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one`, with
   its vanishing cases `…_of_lt` and `…_of_odd`: the same on the unit interval, against
   `u (1 - u) du`, as functions of `2u - 1`.
+* `EpsilonEridani.integral_gegenbauerThreeHalves_two_mul_sub_one_mul_eval_of_degree_lt`:
+  `C_n^{(3/2)}(2u - 1)` is orthogonal on the unit interval to every polynomial of degree less
+  than `n`.
 * `EpsilonEridani.intervalIntegral_gegenbauerThreeHalves` and
   `EpsilonEridani.intervalIntegral_mul_gegenbauerThreeHalves`: without the weight,
   `∫₋₁¹ C_n^{(3/2)}(x) dx = 1 + (-1)ⁿ` and `∫₋₁¹ x C_n^{(3/2)}(x) dx = 1 - (-1)ⁿ`; on the unit
@@ -102,6 +105,40 @@ namespace EpsilonEridani
 
 open MeasureTheory Polynomial
 open scoped Nat
+
+/-! ### The zeroth moment on the unit interval -/
+
+section
+
+local notation "μ" => gegenbauerThreeHalvesUnitIntervalMeasure
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The weighted integral of an `L²` function is its zeroth Gegenbauer coordinate divided
+by `√6`. -/
+theorem integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero
+    (f : Lp 𝕜 2 μ) :
+    ∫ u, f u ∂μ =
+      (Real.sqrt 6 : 𝕜)⁻¹ * (gegenbauerThreeHalvesUnitIntervalHilbertBasis 𝕜).repr f 0 := by
+  have hsqrt : (Real.sqrt 6 : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (by positivity)
+  rw [gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_apply_eq_mul_integral]
+  simp only [sqrt_eight_div_sqrt_gegenbauerThreeHalvesNormSq_zero, gegenbauerThreeHalves_zero,
+    eval_one, map_one, one_mul, RCLike.algebraMap_eq_ofReal, ← mul_assoc,
+    inv_mul_cancel₀ hsqrt]
+
+/-- The normalized shifted Gegenbauer modes of positive degree have zero weighted integral.
+The constant mode has weighted integral `1 / √6`. -/
+@[simp↓]
+theorem integral_gegenbauerThreeHalvesUnitIntervalHilbertBasis (n : ℕ) :
+    ∫ u, (gegenbauerThreeHalvesUnitIntervalHilbertBasis 𝕜 n) u ∂μ =
+      if n = 0 then (Real.sqrt 6 : 𝕜)⁻¹ else 0 := by
+  rw [integral_eq_inv_sqrt_six_mul_gegenbauerThreeHalvesUnitIntervalHilbertBasis_repr_zero,
+    HilbertBasis.repr_self]
+  by_cases hn : n = 0
+  · simp [hn]
+  · simp [hn, lp.single_apply_ne _ _ _ (Ne.symm hn)]
+
+end
 
 /-! ### The moments of the weight -/
 
@@ -316,6 +353,20 @@ theorem integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one_o
       fun x => x ^ k * (gegenbauerThreeHalves ℝ n).eval x
   rw [integral_pow_mul_gegenbauerThreeHalves_of_odd h, smul_eq_mul] at h'
   linarith
+
+/-- **`C_n^{(3/2)}(2u - 1)` is orthogonal to every polynomial of degree less than `n`** for the
+weight `u (1 - u)` on the unit interval, the shifted family `C_m^{(3/2)}(2u - 1)` having exact
+degrees. -/
+theorem integral_gegenbauerThreeHalves_two_mul_sub_one_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]}
+    (hq : q.degree < n) :
+    ∫ u, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * q.eval u
+      ∂gegenbauerThreeHalvesUnitIntervalMeasure = 0 := by
+  have h := integral_eval_mul_eq_zero_of_degree_lt (S := shiftedGegenbauerThreeHalvesSequence ℝ)
+    (μ := gegenbauerThreeHalvesUnitIntervalMeasure)
+    (fun p => (p.continuous.mul (shiftedGegenbauerThreeHalvesSequence ℝ n).continuous).continuousOn
+      |>.integrable_gegenbauerThreeHalvesUnitIntervalMeasure)
+    (fun i hi => by simp [hi.ne]) hq
+  simpa using h
 
 /-! ### The integrals without the weight -/
 

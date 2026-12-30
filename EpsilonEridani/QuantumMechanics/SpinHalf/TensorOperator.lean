@@ -6,12 +6,22 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Orbital
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Quadrupole
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.LinearAlgebra.CrossProduct
+public import EpsilonEridani.Mathematics.Analysis.MvPolynomial.SphereExtensions
 import EpsilonEridani.Relativity.PauliMatrices.BasicExtensions
 import EpsilonEridani.Relativity.PauliMatrices.SelfAdjointExtensions
 import EpsilonEridani.Mathematics.InnerProductSpace.PiL2
 import EpsilonEridani.Mathematics.Analysis.Normed.Lp.Matrix
+import EpsilonEridani.Mathematics.Analysis.Calculus.FDeriv.CompCLMExtensions
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The tensor operator of two spin-`1/2` particles
@@ -32,8 +42,9 @@ homogeneous quadratic form `3 (σ(1) · a) (σ(2) · a) - (a · a) σ(1) · σ(2
 `tensorForceOperatorAt (c • a) = c² • tensorForceOperatorAt a` (`tensorForceOperatorAt_smul`): the
 operator depends on `a` only through its direction, up to the factor `|a|²`, and is even,
 `S₁₂(-a) = S₁₂(a)` (`tensorForceOperatorAt_neg`). For a unit vector `r̂` it is the value at the
-direction `r̂` of the tensor operator on the spin-orbital space, which multiplies a
-spin-valued function of the relative position `r` by `S₁₂(r / |r|)`. The spin operators `σ · a`
+direction `r̂` of the tensor operator on the orbital-spin space, `tensorForceOperator`, which
+multiplies a spin-valued wave function `ψ : ℝ³ → ℂ² ⊗ ℂ²` of the relative position `r` by
+`S₁₂(r / |r|)`. The spin operators `σ · a`
 are Physlib's `PauliMatrix.vectorMatrix a`, acting on `ℂ² = EuclideanSpace ℂ (Fin 2)` through
 `Matrix.toEuclideanLin` as in `EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions`.
 The name refers to the tensor force: `S₁₂(a)` is a single operator on the spin space, not a
@@ -49,15 +60,32 @@ The results are the spin-space properties of the tensor operator:
 * it annihilates the spin singlet and preserves the spin triplet: its products with the
   antisymmetrizer of `ℂ² ⊗ ℂ²` vanish (`tensorForceOperatorAt_mul_antisymmetrizer`,
   `antisymmetrizer_mul_tensorForceOperatorAt`), and it is unchanged by the symmetrizer
-  (`tensorForceOperatorAt_mul_symmetrizer`, `symmetrizer_mul_tensorForceOperatorAt`). So the
+  (`tensorForceOperatorAt_mul_symmetrizer`, `symmetrizer_mul_tensorForceOperatorAt`), so `S₁₂ χ`
+  lies in the triplet for every `χ` (`tensorForceOperatorAt_apply_mem_symmetricTensors`). So the
   tensor force acts only between particles of total spin one;
 * in terms of the total spin `S` of the pair, the angular momentum of
   `tensor pauliSpinHalf pauliSpinHalf`, and its component `S · a` along `a`
   (`PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jalong`),
-  `S₁₂ = 2 (3 (S · a)² - (a · a) S²)` (`tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf`);
+  `S₁₂ = 2 (3 (S · a)² - (a · a) S²)` (`tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf`),
+  that is, six times the quadrupole tensor `Q_S(a, a) = (S · a)² - (a · a) S² / 3` of the total
+  spin (`tensorForceOperatorAt_eq_smul_quadrupole`,
+  `PhyslibAlpha.Sl2.AngularMomentumRepresentation.quadrupole`);
 * it satisfies `S₁₂² = -2 (a · a) S₁₂ + 8 (a · a)² Π₁`, where `Π₁` is the projector onto the
   spin triplet (`tensorForceOperatorAt_mul_self`). For a unit vector its eigenvalues on the
   triplet are therefore among the roots `2` and `-4` of `x² + 2 x - 8`.
+
+On the unit sphere the tensor operator averages to zero, and it has the orbital character of
+degree two:
+
+* every matrix element `⟪χ', S₁₂(r) χ⟫` is a harmonic homogeneous polynomial of degree two in `r`
+  (`exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply`), so on the unit
+  sphere the matrix elements of `S₁₂(n)` are spherical harmonics of degree two;
+* hence `∫_{S²} S₁₂(n) χ dσ(n) = 0` for the sphere measure `σ = μ.toSphere` of an additive Haar
+  measure (`integral_toSphere_tensorForceOperatorAt_apply_eq_zero`), and, for `χ` in the spin
+  triplet, where `S₁₂(n)² = 8 - 2 S₁₂(n)` at a unit vector `n`
+  (`tensorForceOperatorAt_tensorForceOperatorAt_apply`),
+  `∫_{S²} ⟪S₁₂(n) χ', S₁₂(n) χ⟫ dσ(n) = 8 |S²| ⟪χ', χ⟫`
+  (`integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorAt_apply`).
 
 The tensor operator does not commute with the total spin: rotating the spins alone about an axis
 `b` changes it, `[S · b, S₁₂(a)] = 3 i ((σ · (b × a)) ⊗ (σ · a) + (σ · a) ⊗ (σ · (b × a)))`
@@ -71,13 +99,34 @@ orbital angular momentum `L · b` acts on a function of the relative position as
 that rotation, this is the spin-space content of the statement that `S₁₂` commutes with the total
 angular momentum `J = L + S` but with neither `L` nor `S` alone.
 The tensor operator does commute with the spin component along its own axis
-(`commute_Jalong_tensor_pauliSpinHalf_tensorForceOperatorAt_self`). The orbital space itself is
-not formalised here.
+(`commute_Jalong_tensor_pauliSpinHalf_tensorForceOperatorAt_self`).
+
+On the orbital-spin space, with the orbital angular momentum
+`(L · b) ψ (r) = -i (b × r) · ∇ψ (r)` and the total angular momentum `J · b = L · b + S · b` of
+`EpsilonEridani.QuantumMechanics.AngularMomentum.Orbital`, these two changes cancel:
+
+* the orbital angular momentum of the operator field `r ↦ S₁₂(r) = |r|² S₁₂(r̂)` is
+  `-[S · b, S₁₂(r)]` (`orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt`), so
+  by `totalAngularMomentumAlong_clm_apply_of_orbitalAngularMomentumAlong_eq` the quadratic tensor
+  operator commutes with `J · b` at every point at which the wave function is differentiable
+  (`totalAngularMomentumAlong_tensorForceOperatorAt_apply`);
+* the tensor operator `S₁₂(r̂)`, which is `|r|⁻²` times it
+  (`tensorForceOperator_apply_eq_inv_norm_sq_smul`), keeps a wave function differentiable at every
+  point `r ≠ 0` at which it is differentiable (`differentiableAt_tensorForceOperator`), and there
+  it commutes with `J · b` (`totalAngularMomentumAlong_tensorForceOperator`), multiplication by a
+  radial function commuting with `J`. At the origin the direction `r̂` is undefined and `S₁₂ ψ` is
+  in general not differentiable, so the commutation is stated on the punctured space;
+* it does not commute with `L · b`: already on a smooth compactly supported wave function vanishing
+  near the origin, whose image under `S₁₂` is differentiable everywhere, the two orders differ
+  (`exists_orbitalAngularMomentumAlong_tensorForceOperator_ne`), so the tensor force does not
+  conserve the orbital angular momentum, while it conserves the total angular momentum.
 
 ## Main definitions
 
 * `EpsilonEridani.QuantumMechanics.SpinHalf.tensorForceOperatorAt a`: the tensor operator
   `3 (σ(1) · a) (σ(2) · a) - (a · a) σ(1) · σ(2)` at the vector `a`, on the spin space `ℂ² ⊗ ℂ²`.
+* `EpsilonEridani.QuantumMechanics.SpinHalf.tensorForceOperator`: the tensor operator `S₁₂(r̂)`
+  on the wave functions `ℝ³ → ℂ² ⊗ ℂ²` of the relative position.
 
 ## References
 
@@ -89,6 +138,7 @@ public section
 
 open Matrix TensorProduct PauliMatrix PhyslibAlpha.Sl2
 open PhyslibAlpha.Sl2.AngularMomentumRepresentation
+open scoped ContDiff
 
 namespace EpsilonEridani.QuantumMechanics.SpinHalf
 
@@ -221,6 +271,12 @@ theorem symmetrizer_mul_tensorForceOperatorAt (a : Fin 3 → ℝ) :
   rw [symmetrizer_eq_one_sub_antisymmetrizer, sub_mul, antisymmetrizer_mul_tensorForceOperatorAt,
     one_mul, sub_zero]
 
+/-- The tensor operator takes values in the spin triplet: `S₁₂(a) χ` is a symmetric tensor for
+every spin state `χ`. -/
+theorem tensorForceOperatorAt_apply_mem_symmetricTensors (a : Fin 3 → ℝ) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    tensorForceOperatorAt a χ ∈ TauCeti.symmetricTensors ℂ ℂ² := by
+  rw [← symmetrizer_apply_eq_self_iff, ← mul_apply_eq_comp, symmetrizer_mul_tensorForceOperatorAt]
+
 /-- The square of the tensor operator: `S₁₂² = -2 (a · a) S₁₂ + 8 (a · a)² Π₁`, where `Π₁` is
 the symmetrizer of `ℂ² ⊗ ℂ²`, the projector onto the spin triplet. For a unit vector `a` this is
 `S₁₂² = 6 + 2 σ(1) · σ(2) - 2 S₁₂`, and on the triplet `S₁₂² + 2 S₁₂ - 8 = 0`. -/
@@ -239,6 +295,31 @@ theorem tensorForceOperatorAt_mul_self (a : Fin 3 → ℝ) :
   simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, mul_one, one_mul, smul_sub,
     hPB, hBP, hBB, comm_mul_comm, invOf_eq_inv]
   module
+
+/-- On the spin triplet the tensor operator satisfies
+`S₁₂(a)² χ = 8 (a · a)² χ - 2 (a · a) S₁₂(a) χ`. For a unit vector `a` this is
+`S₁₂(a)² χ = 8 χ - 2 S₁₂(a) χ`, so the eigenvalues there lie among the roots `2` and `-4` of
+`x² + 2 x - 8`. -/
+theorem tensorForceOperatorAt_tensorForceOperatorAt_apply (a : Fin 3 → ℝ) {χ : ℂ² ⊗[ℂ] ℂ²}
+    (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    tensorForceOperatorAt a (tensorForceOperatorAt a χ) =
+      (8 * ((a ⬝ᵥ a : ℝ) : ℂ) ^ 2) • χ - (2 * ((a ⬝ᵥ a : ℝ) : ℂ)) • tensorForceOperatorAt a χ := by
+  rw [← mul_apply_eq_comp, tensorForceOperatorAt_mul_self, LinearMap.add_apply,
+    LinearMap.smul_apply, LinearMap.smul_apply, (symmetrizer_apply_eq_self_iff χ).2 hχ]
+  module
+
+/-- On the spin triplet the tensor operator at a unit vector `n` satisfies
+`S₁₂(n)² χ = 8 χ - 2 S₁₂(n) χ`: the case `n · n = 1` of
+`tensorForceOperatorAt_tensorForceOperatorAt_apply`. -/
+theorem tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one
+    {n : EuclideanSpace ℝ (Fin 3)} (hn : ‖n‖ = 1) {χ : ℂ² ⊗[ℂ] ℂ²}
+    (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    tensorForceOperatorAt n.ofLp (tensorForceOperatorAt n.ofLp χ) =
+      (8 : ℂ) • χ - (2 : ℂ) • tensorForceOperatorAt n.ofLp χ := by
+  have h1 : n.ofLp ⬝ᵥ n.ofLp = 1 := by
+    simpa [hn] using EuclideanSpace.star_dotProduct_self_eq_norm_sq (𝕜 := ℝ) n
+  rw [tensorForceOperatorAt_tensorForceOperatorAt_apply _ hχ, h1]
+  simp
 
 /-! ### The total spin -/
 
@@ -259,6 +340,13 @@ theorem tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf (a : Fin 3 → ℝ)
     rw [Module.End.mul_eq_comp, LinearMap.lTensor_comp_rTensor]
   simp only [smul_mul_smul_comm, add_mul, mul_add, hrr, hll, hrl, hlr, invOf_eq_inv]
   module
+
+/-- The tensor operator is six times the quadrupole tensor of the total spin `S` of the pair:
+`S₁₂(a) = 6 Q_S(a, a) = 6 ((S · a)² - (a · a) S² / 3)`. -/
+theorem tensorForceOperatorAt_eq_smul_quadrupole (a : Fin 3 → ℝ) :
+    tensorForceOperatorAt a = (6 : ℂ) • (tensor pauliSpinHalf pauliSpinHalf).quadrupole a a := by
+  rw [tensorForceOperatorAt_eq_Jalong_tensor_pauliSpinHalf, quadrupole_self, smul_sub, smul_smul]
+  ring_nf
 
 /-- The commutator of the total spin along `b` with the tensor operator:
 `[S · b, S₁₂(a)] = 3 i ((σ · (b × a)) ⊗ (σ · a) + (σ · a) ⊗ (σ · (b × a)))`. -/
@@ -339,5 +427,295 @@ theorem exists_not_commute_Jalong_tensor_pauliSpinHalf_tensorForceOperatorAt :
   simp only [map_zero, map_smul, map_add, b, TensorProduct.toMatrix_map_toEuclideanLin,
     vectorMatrix_single] at this
   simp [pauliMatrix] at this
+
+/-! ### The tensor operator on the orbital-spin space -/
+
+/-- The bounded scalar action of `ℂ` on the operators on `ℂ² ⊗ ℂ²`, which instance synthesis does
+not find through the normed space structure of `ℂ² ⊗ ℂ² →L[ℂ] ℂ² ⊗ ℂ²`; it is needed to
+differentiate the operator-valued tensor operator field. -/
+private local instance : IsBoundedSMul ℂ (ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) :=
+  NormedSpace.toIsBoundedSMul (𝕜 := ℂ) (E := ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²)
+
+/-- The tensor operator `S₁₂(r̂)` on the orbital-spin space of two spin-`1/2` particles: it
+multiplies a wave function `ψ : ℝ³ → ℂ² ⊗ ℂ²` of the relative position `r` by the tensor operator
+`S₁₂(r / |r|)` at the direction of `r`. At the origin, where the direction is undefined, it
+multiplies by `S₁₂(0) = 0`. -/
+noncomputable def tensorForceOperator :
+    Module.End ℂ (EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²) :=
+  LinearMap.piMap fun x ↦ tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp
+
+/-- `(S₁₂ ψ)(r) = S₁₂(r / |r|) ψ(r)`. -/
+@[simp]
+theorem tensorForceOperator_apply (ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²)
+    (x : EuclideanSpace ℝ (Fin 3)) :
+    tensorForceOperator ψ x = tensorForceOperatorAt (‖x‖⁻¹ • x).ofLp (ψ x) :=
+  (rfl)
+
+/-- `(S₁₂ ψ)(r) = |r|⁻² S₁₂(r) ψ(r)`: the tensor operator at the direction of `r` is the
+homogeneous quadratic tensor operator at `r` divided by `|r|²`. -/
+theorem tensorForceOperator_apply_eq_inv_norm_sq_smul
+    (ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²) (x : EuclideanSpace ℝ (Fin 3)) :
+    tensorForceOperator ψ x =
+      (((‖x‖ ^ 2)⁻¹ : ℝ) : ℂ) • tensorForceOperatorAt x.ofLp (ψ x) := by
+  simp [inv_pow]
+
+/-- The tensor operator `S₁₂(r)`, as a continuous linear operator on the spin space, depends
+differentiably on `r`, being a quadratic polynomial in `r`. -/
+theorem differentiable_toContinuousLinearMap_tensorForceOperatorAt :
+    Differentiable ℝ fun y : EuclideanSpace ℝ (Fin 3) ↦
+      LinearMap.toContinuousLinearMap (tensorForceOperatorAt y.ofLp) := by
+  intro x
+  simp only [tensorForceOperatorAt_eq_sum, map_sum, map_smul]
+  refine DifferentiableAt.fun_sum fun i _ ↦ DifferentiableAt.fun_sum fun j _ ↦ ?_
+  have hc : DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin 3) ↦ 3 * y.ofLp i * y.ofLp j -
+      if i = j then y.ofLp ⬝ᵥ y.ofLp else 0) x := by
+    split_ifs <;> simp only [dotProduct, Fin.sum_univ_three] <;> fun_prop
+  exact (Complex.ofRealCLM.differentiableAt.comp x hc).smul_const
+    (F := ℂ² ⊗[ℂ] ℂ² →L[ℂ] ℂ² ⊗[ℂ] ℂ²) _
+
+/-- The wave function `r ↦ S₁₂(r) ψ(r)` is differentiable wherever `ψ` is, the tensor operator
+`S₁₂(r)` being a quadratic polynomial in `r`. -/
+theorem differentiableAt_tensorForceOperatorAt_apply
+    {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)}
+    (hψ : DifferentiableAt ℝ ψ x) :
+    DifferentiableAt ℝ (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x :=
+  (differentiable_toContinuousLinearMap_tensorForceOperatorAt x).clm_apply_restrictScalars hψ
+
+/-- The tensor operator `S₁₂(r̂)` on the orbital-spin space keeps a wave function differentiable
+away from the origin: if `ψ` is differentiable at `r ≠ 0`, so is `S₁₂ ψ`. -/
+theorem differentiableAt_tensorForceOperator
+    {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0)
+    (hψ : DifferentiableAt ℝ ψ x) :
+    DifferentiableAt ℝ (tensorForceOperator ψ) x := by
+  rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ)]
+  exact (Complex.ofRealCLM.differentiableAt.comp x
+      ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx))).smul
+    (differentiableAt_tensorForceOperatorAt_apply hψ)
+
+/-- The orbital angular momentum of the quadratic tensor operator field `r ↦ S₁₂(r)` is
+`-[S · b, S₁₂(r)]`, its commutator `[S₁₂(r), S · b]` with the total spin:
+`(L · b) S₁₂ (r) = S₁₂(r) (S · b) - (S · b) S₁₂(r)`. Rotating the
+position changes `S₁₂(r)` as rotating the spins does
+(`tensorForceOperatorAt_add_smul_cross`). -/
+theorem orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt (b : Fin 3 → ℝ)
+    (x : EuclideanSpace ℝ (Fin 3)) :
+    orbitalAngularMomentumAlong b
+        (fun y ↦ LinearMap.toContinuousLinearMap (tensorForceOperatorAt y.ofLp)) x =
+      LinearMap.toContinuousLinearMap
+        (tensorForceOperatorAt x.ofLp * (tensor pauliSpinHalf pauliSpinHalf).Jalong b -
+          (tensor pauliSpinHalf pauliSpinHalf).Jalong b * tensorForceOperatorAt x.ofLp) := by
+  set w := TauCeti.euclideanCrossProduct (WithLp.toLp 2 b) x
+  set S := (tensor pauliSpinHalf pauliSpinHalf).Jalong b
+  set T := tensorForceOperatorAt x.ofLp
+  set K : Module.End ℂ (ℂ² ⊗[ℂ] ℂ²) ≃ₗ[ℂ] _ := LinearMap.toContinuousLinearMap
+  -- Along the rotation orbit `x + t w`, `S₁₂(x + t w) = S₁₂(x) - i t [S · b, S₁₂(x)] + t² S₁₂(w)`.
+  have hexp : (fun t : ℝ ↦ K (tensorForceOperatorAt (x + t • w).ofLp)) =
+      fun t : ℝ ↦ K T - ((t : ℂ) * Complex.I) • K (S * T - T * S) +
+        ((t : ℂ) ^ 2) • K (tensorForceOperatorAt (b ⨯₃ x.ofLp)) := by
+    funext t
+    simp [w, tensorForceOperatorAt_add_smul_cross, T, S]
+  have hc : HasDerivAt (fun t : ℝ ↦ (t : ℂ) * Complex.I) Complex.I 0 := by
+    simpa using (hasDerivAt_id' (0 : ℝ)).ofReal_comp.mul_const Complex.I
+  have hc2 : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ 2) 0 0 := by
+    simpa using (hasDerivAt_pow 2 (0 : ℝ)).ofReal_comp
+  have hd : HasDerivAt (fun t : ℝ ↦ K (tensorForceOperatorAt (x + t • w).ofLp))
+      (-(Complex.I • K (S * T - T * S))) 0 := by
+    rw [hexp]
+    exact (((hasDerivAt_const (0 : ℝ) (K T)).sub (hc.smul_const (K (S * T - T * S)))).add
+      (hc2.smul_const (K (tensorForceOperatorAt (b ⨯₃ x.ofLp))))).congr_deriv (by simp)
+  rw [orbitalAngularMomentumAlong_eq_of_hasDerivAt b
+    (differentiable_toContinuousLinearMap_tensorForceOperatorAt x) hd]
+  ext v
+  simp [smul_smul]
+
+/-- The quadratic tensor operator `r ↦ S₁₂(r) = |r|² S₁₂(r̂)` commutes with the total angular
+momentum `J = L + S` of the two particles: `J · b (S₁₂ ψ) = S₁₂ (J · b ψ)` at every point at which
+the wave function `ψ` is differentiable. -/
+theorem totalAngularMomentumAlong_tensorForceOperatorAt_apply (b : Fin 3 → ℝ)
+    {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)}
+    (hψ : DifferentiableAt ℝ ψ x) :
+    totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf)
+        (fun y ↦ tensorForceOperatorAt y.ofLp (ψ y)) x =
+      tensorForceOperatorAt x.ofLp
+        (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ x) := by
+  have h := totalAngularMomentumAlong_clm_apply_of_orbitalAngularMomentumAlong_eq b
+    (tensor pauliSpinHalf pauliSpinHalf)
+    (differentiable_toContinuousLinearMap_tensorForceOperatorAt x) hψ fun v ↦ by
+      simp [orbitalAngularMomentumAlong_toContinuousLinearMap_tensorForceOperatorAt]
+  simp only [LinearMap.coe_toContinuousLinearMap'] at h
+  exact h
+
+/-- The tensor operator `S₁₂(r̂)` on the orbital-spin space commutes with the total angular
+momentum `J = L + S` of the two particles: `J · b (S₁₂ ψ) = S₁₂ (J · b ψ)` at every point `r ≠ 0`
+at which the wave function `ψ` is differentiable. There `S₁₂ ψ` is differentiable as well
+(`differentiableAt_tensorForceOperator`), so both sides are genuine derivatives. -/
+theorem totalAngularMomentumAlong_tensorForceOperator (b : Fin 3 → ℝ)
+    {ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²} {x : EuclideanSpace ℝ (Fin 3)} (hx : x ≠ 0)
+    (hψ : DifferentiableAt ℝ ψ x) :
+    totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) (tensorForceOperator ψ) x =
+      tensorForceOperator
+        (totalAngularMomentumAlong b (tensor pauliSpinHalf pauliSpinHalf) ψ) x := by
+  rw [funext (tensorForceOperator_apply_eq_inv_norm_sq_smul ψ),
+    totalAngularMomentumAlong_smul_comp_norm (f := fun s ↦ (((s ^ 2)⁻¹ : ℝ) : ℂ)) b _
+      (Complex.ofRealCLM.differentiableAt.comp x
+        ((differentiableAt_id.norm_sq ℝ).inv (by simpa using hx)))
+      (differentiableAt_tensorForceOperatorAt_apply hψ),
+    totalAngularMomentumAlong_tensorForceOperatorAt_apply b hψ,
+    tensorForceOperator_apply_eq_inv_norm_sq_smul]
+
+/-- The tensor operator `S₁₂(r̂)` does not commute with the orbital angular momentum: there are
+a vector `b` and a smooth compactly supported wave function `ψ` vanishing near the origin, with
+`S₁₂ ψ` differentiable everywhere, such that `L · b (S₁₂ ψ) ≠ S₁₂ (L · b ψ)`. Both orders are thus
+compared on wave functions at which every derivative involved exists. Since `S₁₂` commutes with
+`J · b = L · b + S · b` (`totalAngularMomentumAlong_tensorForceOperator`), it then does not commute
+with the spin part `S · b` either. -/
+theorem exists_orbitalAngularMomentumAlong_tensorForceOperator_ne :
+    ∃ (b : Fin 3 → ℝ) (ψ : EuclideanSpace ℝ (Fin 3) → ℂ² ⊗[ℂ] ℂ²), ContDiff ℝ ∞ ψ ∧
+      HasCompactSupport ψ ∧ 0 ∉ tsupport ψ ∧ Differentiable ℝ (tensorForceOperator ψ) ∧
+      orbitalAngularMomentumAlong b (tensorForceOperator ψ) ≠
+        tensorForceOperator (orbitalAngularMomentumAlong b ψ) := by
+  obtain ⟨a, b, hab⟩ := exists_not_commute_Jalong_tensor_pauliSpinHalf_tensorForceOperatorAt
+  set S := (tensor pauliSpinHalf pauliSpinHalf).Jalong b
+  have ha : a ≠ 0 := by
+    rintro rfl
+    exact hab (by simp [Commute, SemiconjBy])
+  set x : EuclideanSpace ℝ (Fin 3) := WithLp.toLp 2 a
+  have hx : x ≠ 0 := fun h ↦ ha (by simpa [x] using congrArg WithLp.ofLp h)
+  obtain ⟨v, hv⟩ : ∃ v, S (tensorForceOperatorAt a v) ≠ tensorForceOperatorAt a (S v) := by
+    by_contra! h
+    exact hab (LinearMap.ext fun v ↦ by simpa using h v)
+  -- The witness is `v` times a bump `φ` equal to `1` near `x` and vanishing near the origin.
+  obtain ⟨φ, hφ, -, hφ1, hφc, hφ0⟩ :=
+    (isCompact_singleton (x := x)).exists_contDiff_cutoff_eventuallyEq_one isOpen_compl_singleton
+      (Set.singleton_subset_iff.2 hx)
+  replace hφ1 : φ =ᶠ[nhds x] 1 := hφ1 x rfl
+  set g : EuclideanSpace ℝ (Fin 3) → ℂ := fun y ↦ (φ y : ℂ)
+  have hψ : (fun y ↦ g y • v) =ᶠ[nhds x] fun _ ↦ v := hφ1.mono fun y hy ↦ by simp [g, hy]
+  have hsmooth : ContDiff ℝ ∞ fun y ↦ g y • v :=
+    (Complex.ofRealCLM.contDiff.comp hφ).smul contDiff_const
+  have h0 : (0 : EuclideanSpace ℝ (Fin 3)) ∉ tsupport fun y ↦ g y • v :=
+    fun h0 ↦ hφ0 (tsupport_comp_subset Complex.ofReal_zero φ (tsupport_smul_subset_left _ _ h0)) rfl
+  refine ⟨b, fun y ↦ g y • v, hsmooth, (hφc.comp_left Complex.ofReal_zero).smul_right, h0,
+    fun y ↦ ?_, fun h ↦ hv ?_⟩
+  · -- Away from the origin `S₁₂` keeps `ψ` differentiable; near the origin `S₁₂ ψ` vanishes.
+    rcases eq_or_ne y 0 with rfl | hy
+    · refine (differentiableAt_const 0).congr_of_eventuallyEq ?_
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.mp h0] with z hz
+      simp [hz]
+    · exact differentiableAt_tensorForceOperator hy (hsmooth.differentiable (by simp) y)
+  -- Near `x` the wave function is the constant `v`, so `L · b ψ` vanishes at `x`, and
+  -- `L · b (S₁₂ ψ)` at `x` is that of `S₁₂` applied to the constant.
+  have hL : orbitalAngularMomentumAlong b (tensorForceOperator fun _ ↦ v) x = 0 := by
+    have hT : tensorForceOperator (fun y ↦ g y • v) =ᶠ[nhds x] tensorForceOperator fun _ ↦ v :=
+      hψ.mono fun y hy ↦ by simp only [tensorForceOperator_apply, hy]
+    rw [← orbitalAngularMomentumAlong_eq_of_eventuallyEq b hT, congrFun h x,
+      tensorForceOperator_apply, orbitalAngularMomentumAlong_eq_of_eventuallyEq b hψ,
+      orbitalAngularMomentumAlong_const, Pi.zero_apply, map_zero]
+  -- `J · b` commutes with `S₁₂` on the constant `v` at `x`, and its orbital part `hL` vanishes
+  -- there, so the spin part `S · b` commutes with `S₁₂(x̂) = |x|⁻² S₁₂(a)` on `v`: dividing out
+  -- `|x|⁻² ≠ 0` contradicts `hv`.
+  have hJ := totalAngularMomentumAlong_tensorForceOperator b hx
+    (differentiableAt_const (c := v))
+  rw [totalAngularMomentumAlong_def, hL] at hJ
+  simp only [orbitalAngularMomentumAlong_const, tensorForceOperator_apply_eq_inv_norm_sq_smul,
+    totalAngularMomentumAlong_def, Pi.zero_apply, zero_add, map_smul, x] at hJ
+  exact smul_right_injective _ (by simpa using ha) hJ
+
+/-! ### The orbital character and the angular averages -/
+
+section AngularAverage
+
+open MeasureTheory Metric Set
+
+local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
+
+/-- The spin vector `S₁₂(r) χ` depends continuously on `r`. -/
+theorem continuous_tensorForceOperatorAt_apply (χ : ℂ² ⊗[ℂ] ℂ²) :
+    Continuous fun y : ℝ³ ↦ tensorForceOperatorAt y.ofLp χ := by
+  simpa using differentiable_toContinuousLinearMap_tensorForceOperatorAt.continuous.clm_apply
+    (continuous_const (y := χ))
+
+/-- **The orbital character of the tensor operator.** Every matrix element `⟪χ', S₁₂(r) χ⟫` of
+the quadratic tensor operator `S₁₂(r) = |r|² S₁₂(r̂)` is a harmonic homogeneous polynomial of
+degree two in the relative position `r`. On the unit sphere the matrix elements of `S₁₂(r̂)` are
+therefore spherical harmonics of degree two: multiplying a wave function of orbital angular
+momentum zero by `S₁₂(r̂)` produces one of orbital angular momentum two. -/
+theorem exists_mem_harmonicSubmodule_eval_eq_inner_tensorForceOperatorAt_apply
+    (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
+    ∃ p ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℂ 2, ∀ a : Fin 3 → ℝ,
+      MvPolynomial.eval (fun i ↦ (a i : ℂ)) p = inner ℂ χ' (tensorForceOperatorAt a χ) := by
+  refine ⟨∑ i : Fin 3, ∑ j : Fin 3, inner ℂ χ' (map (toEuclideanLin (pauliMatrix (Sum.inr i)))
+      (toEuclideanLin (pauliMatrix (Sum.inr j))) χ) •
+    (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
+      (if i = j then MvPolynomial.normSq (Fin 3) ℂ else 0)),
+    Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _
+      (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j), fun a ↦ ?_⟩
+  have h := MvPolynomial.eval_ringHom_card_nsmul_X_mul_X_sub_ite_normSq Complex.ofRealHom a
+  simp only [Complex.ofRealHom_eq_coe, Fintype.card_fin, Nat.cast_ofNat] at h
+  simp only [map_sum, MvPolynomial.smul_eval, Fintype.card_fin, h, tensorForceOperatorAt_eq_sum,
+    LinearMap.sum_apply, LinearMap.smul_apply, inner_sum, inner_smul_right]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+
+variable (μ : Measure ℝ³) [μ.IsAddHaarMeasure]
+
+/-- **The angular average of the tensor operator vanishes**: `∫_{S²} S₁₂(n) χ dσ(n) = 0`, since
+each coefficient `3 nᵢ nⱼ - δᵢⱼ` of `S₁₂(n)` is a spherical harmonic of degree two. Here `σ` is
+the sphere measure `μ.toSphere` of an additive Haar measure `μ` on `ℝ³`. -/
+theorem integral_toSphere_tensorForceOperatorAt_apply_eq_zero (χ : ℂ² ⊗[ℂ] ℂ²) :
+    ∫ x : sphere (0 : ℝ³) 1,
+      tensorForceOperatorAt (x : ℝ³).ofLp χ ∂μ.toSphere = 0 := by
+  -- The coefficient of `σᵢ ⊗ σⱼ` is a harmonic homogeneous quadratic, which integrates to zero.
+  have hc (i j : Fin 3) (x : sphere (0 : ℝ³) 1) :
+      (3 * (x : ℝ³) i * (x : ℝ³) j - if i = j then (x : ℝ³).ofLp ⬝ᵥ (x : ℝ³).ofLp else 0) =
+        MvPolynomial.sphereEval (Fintype.card (Fin 3) • (MvPolynomial.X i * MvPolynomial.X j) -
+          if i = j then MvPolynomial.normSq (Fin 3) ℝ else 0) x := by
+    rw [MvPolynomial.sphereEval_card_nsmul_X_mul_X_sub_ite_normSq_apply, Fintype.card_fin,
+      Nat.cast_ofNat]
+  simp only [tensorForceOperatorAt_eq_sum, LinearMap.sum_apply, LinearMap.smul_apply, hc]
+  refine (integral_finsetSum _ fun i _ ↦ ?_).trans (Finset.sum_eq_zero fun i _ ↦ ?_)
+  · exact integrable_finsetSum _ fun j _ ↦
+      ((MvPolynomial.sphereEval _).integrable _).ofReal.smul_const _
+  refine (integral_finsetSum _ fun j _ ↦ ?_).trans (Finset.sum_eq_zero fun j _ ↦ ?_)
+  · exact ((MvPolynomial.sphereEval _).integrable _).ofReal.smul_const _
+  rw [integral_smul_const, integral_complex_ofReal,
+    MvPolynomial.integral_sphereEval_eq_zero_of_mem_harmonicSubmodule μ
+      (MvPolynomial.card_nsmul_X_mul_X_sub_ite_normSq_mem_harmonicSubmodule i j) two_ne_zero,
+    Complex.ofReal_zero, zero_smul]
+
+/-- The angular average of every matrix element of the tensor operator vanishes:
+`∫_{S²} ⟪χ', S₁₂(n) χ⟫ dσ(n) = 0`. -/
+theorem integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero (χ' χ : ℂ² ⊗[ℂ] ℂ²) :
+    ∫ x : sphere (0 : ℝ³) 1,
+      inner ℂ χ' (tensorForceOperatorAt (x : ℝ³).ofLp χ) ∂μ.toSphere = 0 := by
+  rw [integral_inner ((continuous_tensorForceOperatorAt_apply χ).comp'
+      continuous_subtypeVal).integrable_of_compactSpace,
+    integral_toSphere_tensorForceOperatorAt_apply_eq_zero, inner_zero_right]
+
+/-- The angular average of `⟪S₁₂(n) χ', S₁₂(n) χ⟫` for `χ` in the spin triplet:
+`∫_{S²} ⟪S₁₂(n) χ', S₁₂(n) χ⟫ dσ(n) = 8 |S²| ⟪χ', χ⟫`, where `|S²|` is the total mass of the sphere
+measure. So `n ↦ S₁₂(n) χ / √8` has the angular norm of the constant `χ`. -/
+theorem integral_toSphere_inner_tensorForceOperatorAt_apply_tensorForceOperatorAt_apply
+    (χ' : ℂ² ⊗[ℂ] ℂ²) {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    ∫ x : sphere (0 : ℝ³) 1,
+      inner ℂ (tensorForceOperatorAt (x : ℝ³).ofLp χ')
+        (tensorForceOperatorAt (x : ℝ³).ofLp χ) ∂μ.toSphere =
+      8 * μ.toSphere.real univ * inner ℂ χ' χ := by
+  have h (x : sphere (0 : ℝ³) 1) :
+      inner ℂ (tensorForceOperatorAt (x : ℝ³).ofLp χ')
+        (tensorForceOperatorAt (x : ℝ³).ofLp χ) =
+      8 * inner ℂ χ' χ - 2 * inner ℂ χ' (tensorForceOperatorAt (x : ℝ³).ofLp χ) := by
+    rw [(LinearMap.isSymmetric_iff_isSelfAdjoint _).2 (isSelfAdjoint_tensorForceOperatorAt _),
+      tensorForceOperatorAt_tensorForceOperatorAt_apply_of_norm_eq_one (by simp) hχ,
+      inner_sub_right, inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²),
+      inner_smul_right (E := ℂ² ⊗[ℂ] ℂ²)]
+  simp_rw [h]
+  rw [integral_sub (integrable_const _), integral_const_mul, integral_const_mul,
+    integral_toSphere_inner_tensorForceOperatorAt_apply_eq_zero, integral_const]
+  · simp only [Complex.real_smul, mul_zero, sub_zero]
+    ring
+  · exact ((((continuous_tensorForceOperatorAt_apply χ).comp'
+      continuous_subtypeVal).integrable_of_compactSpace).const_inner χ').const_mul 2
+
+end AngularAverage
 
 end EpsilonEridani.QuantumMechanics.SpinHalf

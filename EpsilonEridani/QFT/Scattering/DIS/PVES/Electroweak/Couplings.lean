@@ -26,7 +26,7 @@ The vector and axial couplings of the Particle Data Group, in which the `Z` vert
 `g_V = T³ - 2 Q sin²θ_W` and `g_A = T³`.
 
 The couplings of an arbitrary fermion, as functions of `(T³, Q, sin²θ_W)`, are `chiralCoupling`
-and `FermionNeutralCurrentCouplings.ofQuantumNumbers` of `Electroweak.Parameters`. This file
+and `VectorAxialCouplings.ofQuantumNumbers` of `Electroweak.Parameters`. This file
 evaluates them at the quantum numbers of one Standard Model generation: the weak-isospin
 weights `isospinWeight` of a doublet and the electric charges `Q = T³ + Y / 2` that the
 hypercharges of `GenerationAssignments.standardModel` give through `doubletElectricCharge` and
@@ -41,10 +41,10 @@ general coupling function at these quantum numbers, rather than independent data
   `smTreeLevelCouplings_downType_eq_ofQuantumNumbers`: the tabulated electron, up-quark and
   down-quark couplings are the values of `ofQuantumNumbers` at the Standard Model quantum numbers;
   `smTreeLevelCouplings_eq_ofQuantumNumbers` collects the three.
-* `FermionNeutralCurrentCouplings.ofQuantumNumbers_neutrino`: the neutrino is electrically
+* `VectorAxialCouplings.ofQuantumNumbers_neutrino`: the neutrino is electrically
   neutral, but it couples to the `Z` with `g_V = g_A = 1/2` at every value of `sin²θ_W`;
-  `FermionNeutralCurrentCouplings.ofQuantumNumbers_neutrino_gR` and
-  `FermionNeutralCurrentCouplings.ofQuantumNumbers_neutrino_gV_ne_zero` state that its
+  `VectorAxialCouplings.ofQuantumNumbers_neutrino_gR` and
+  `VectorAxialCouplings.ofQuantumNumbers_neutrino_gV_ne_zero` state that its
   right-handed coupling vanishes and that its vector coupling does not.
 
 ## References
@@ -60,7 +60,7 @@ noncomputable section
 
 namespace EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak
 
-open GenerationAssignments FermionNeutralCurrentCouplings
+open GenerationAssignments VectorAxialCouplings
 
 /-!
 ## The tabulated couplings are derived
@@ -120,7 +120,7 @@ theorem smTreeLevelCouplings_eq_ofQuantumNumbers (s2 : ℝ) :
     ← smTreeLevelCouplings_upType_eq_ofQuantumNumbers,
     ← smTreeLevelCouplings_downType_eq_ofQuantumNumbers]
 
-namespace FermionNeutralCurrentCouplings
+namespace VectorAxialCouplings
 
 /-- **The neutrino couples to the `Z` but not to the photon.** The upper component of the
 Standard Model lepton doublet has electric charge `0`
@@ -148,6 +148,6 @@ theorem ofQuantumNumbers_neutrino_gV_ne_zero (s2 : ℝ) :
   rw [ofQuantumNumbers_neutrino]
   norm_num
 
-end FermionNeutralCurrentCouplings
+end VectorAxialCouplings
 
 end EpsilonEridani.QFT.Scattering.DIS.PVES.Electroweak

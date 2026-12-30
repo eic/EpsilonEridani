@@ -24,6 +24,10 @@ transfer `q = (0, 0, -2)` of a lepton backscattered from `k = (1, 0, -1)` to `k'
 There `Q² = 4` and `x = 1`, and the struck quark `x p + q = (1, 0, -1)` moves along `-z` with
 energy `Q / 2 = 1`.
 
+The `+---` Minkowski form `gFour` on `ℝ⁴` carries the rest frame `n = (1, 0, 0, 0)`, with three
+spatial directions, in which the energy, the spatial norm and `cos θ` are the Euclidean
+expressions in the components.
+
 ## Main statements
 
 * `Frame.Witness.apply_spatialPart_self_restFrameWit_nonpos`: the Minkowski form is nonpositive on
@@ -42,6 +46,8 @@ energy `Q / 2 = 1`.
 * `Frame.Witness.energy_xBj_smul_p_add_q_restFrameWit`,
   `Frame.Witness.spatialPart_xBj_smul_p_add_q_restFrameWit`: the struck quark has energy `1 = Q / 2`
   and spatial part `(0, 0, -1)`.
+* `Frame.Witness.cosAngle_restFrameFour_apply`: in the rest frame of `gFour`, `cos θ` is the
+  Euclidean cosine of the angle between the spatial components.
 -/
 
 public section
@@ -55,7 +61,8 @@ namespace Frame
 namespace Witness
 
 open EpsilonEridani.QFT.Scattering.DIS.Kinematics (DisKinematics)
-open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gWit gWit_apply gWit_isSymm)
+open EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness (gFour gFour_apply gWit gWit_apply
+  gWit_isSymm)
 
 /-- The rest frame `n = (1, 0, 0)` of the Minkowski form `gWit`. -/
 def restFrameWit : Frame gWit where
@@ -188,6 +195,58 @@ theorem spatialPart_xBj_smul_p_add_q_restFrameWit :
   rw [isBreit_restFrameWit.spatialPart_xBj_smul_p_add_q gWit_isSymm (by simp)
     (by norm_num), breitAxis_def, Q2_disKinWit]
   norm_num
+
+/-! ### The rest frame of the `+---` Minkowski form -/
+
+/-- The rest frame `n = (1, 0, 0, 0)` of the `+---` Minkowski form `gFour` on `ℝ⁴`, which has three
+spatial directions. -/
+def restFrameFour : Frame gFour where
+  n := ![1, 0, 0, 0]
+  timelike := by simp
+
+/-- The rest frame vector of `gFour` is the time direction `(1, 0, 0, 0)`. -/
+@[simp]
+theorem restFrameFour_n : restFrameFour.n = ![1, 0, 0, 0] :=
+  (rfl)
+
+/-- In the rest frame of `gFour` the energy of a momentum is its time component. -/
+@[simp]
+theorem energy_restFrameFour_apply (p : Fin 4 → ℝ) : restFrameFour.energy p = p 0 := by
+  simp [energy_apply]
+
+/-- In the rest frame of `gFour` the spatial part of a momentum is its last three components. -/
+@[simp]
+theorem spatialPart_restFrameFour_apply (p : Fin 4 → ℝ) :
+    restFrameFour.spatialPart p = ![0, p 1, p 2, p 3] := by
+  ext i
+  fin_cases i <;> simp [spatialPart_apply]
+
+/-- In the rest frame of `gFour` the spatial norm of a momentum is the Euclidean norm of its last
+three components. -/
+theorem spatialNorm_restFrameFour_apply (p : Fin 4 → ℝ) :
+    restFrameFour.spatialNorm p = Real.sqrt (p 1 ^ 2 + p 2 ^ 2 + p 3 ^ 2) := by
+  rw [spatialNorm_def, spatialPart_restFrameFour_apply, gFour_apply]
+  congr 1
+  simp only [Matrix.cons_val]
+  ring
+
+/-- In the rest frame of `gFour`, `cos θ` is the Euclidean cosine of the angle between the last
+three components. -/
+theorem cosAngle_restFrameFour_apply (a b : Fin 4 → ℝ) :
+    restFrameFour.cosAngle a b = (a 1 * b 1 + a 2 * b 2 + a 3 * b 3) /
+      (Real.sqrt (a 1 ^ 2 + a 2 ^ 2 + a 3 ^ 2) * Real.sqrt (b 1 ^ 2 + b 2 ^ 2 + b 3 ^ 2)) := by
+  rw [cosAngle_def, spatialNorm_restFrameFour_apply, spatialNorm_restFrameFour_apply,
+    spatialPart_restFrameFour_apply, spatialPart_restFrameFour_apply, gFour_apply]
+  congr 1
+  simp only [Matrix.cons_val]
+  ring
+
+/-- The Minkowski form `gFour` is nonpositive on the spatial parts of its rest frame, so the
+bounds `|cos θ| ≤ 1` and the Durham-distance bounds apply to it. -/
+theorem apply_spatialPart_self_restFrameFour_nonpos (v : Fin 4 → ℝ) :
+    gFour (restFrameFour.spatialPart v) (restFrameFour.spatialPart v) ≤ 0 := by
+  simp only [spatialPart_restFrameFour_apply, gFour_apply, Matrix.cons_val]
+  nlinarith [sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
 
 end Witness
 end Frame

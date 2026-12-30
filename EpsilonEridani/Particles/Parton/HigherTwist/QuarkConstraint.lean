@@ -5,8 +5,9 @@ Authors: witeg4
 -/
 module
 
+public import EpsilonEridani.Particles.MomentumEigenstate
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
-public import EpsilonEridani.Particles.Parton.TMD.GaugeLink
+public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Derivative
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightConeProjectors
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -99,12 +100,26 @@ theorem badComponent_goodComponent : badComponent L (goodComponent L ψ) = 0 := 
   rw [badComponent, goodComponent, endLift_endLift, L.badProjector_mul_goodProjector_eq_zero,
     map_zero, LinearMap.zero_apply]
 
+/-- The real-bilinear map `(v, w) ↦ D v (ℓ ∘ /w)` of a spinor-valued differential `D` tested against
+`ℓ`. Its contraction with the inverse metric is the test of `/D` against `ℓ`. -/
+def slashBilin (D : Lorentz.Vector →ₗ[ℝ] QuarkSpinor C) (ℓ : Module.Dual ℂ Dirac) :
+    Lorentz.Vector →ₗ[ℝ] Lorentz.Vector →ₗ[ℝ] C :=
+  (LinearMap.lcomp ℝ C ((LinearMap.compRight ℝ ℓ).comp gammaMatrix)).comp
+    ((LinearMap.restrictScalarsₗ ℝ ℂ _ _ ℝ).comp D)
+
+@[simp]
+theorem slashBilin_apply (D : Lorentz.Vector →ₗ[ℝ] QuarkSpinor C) (ℓ : Module.Dual ℂ Dirac)
+    (v w : Lorentz.Vector) : slashBilin D ℓ v w = D v (ℓ ∘ₗ gammaMatrix w) := by
+  simp only [slashBilin, LinearMap.comp_apply, LinearMap.lcomp_apply,
+    LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply, LinearMap.compRight_apply]
+
 end QuarkSpinor
 
 open HigherTwist.QuarkSpinor
 
-variable {G C : Type*} [Group G] [NormedAddCommGroup C] [NormedSpace ℂ C]
-  (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* (C →L[ℂ] C)) (m : ℝ)
+variable {G C F : Type*} [Group G] [NormedAddCommGroup C] [NormedSpace ℂ C]
+  [Monoid F] [FunLike F C C]
+  (W : TMD.GaugeLink Lorentz.Vector G) (ρ : G →* F) (m : ℝ)
   (ψ : Lorentz.Vector → QuarkSpinor C)
 
 /-- The classical quark Dirac equation `i /D ψ = m ψ` at `x`. The real-linear differential
@@ -142,15 +157,48 @@ theorem satisfiesDiracEquationAt_iff_lightCone {x : Lorentz.Vector} :
   rw [satisfiesDiracEquationAt_iff]
   refine exists_congr fun D => and_congr_right fun _ => forall_congr' fun ℓ => ?_
   -- Pair the two real-linear slots (derivative and Clifford multiplication) against ℓ.
-  let test : Lorentz.Vector →ₗ[ℝ] Module.Dual ℂ Dirac :=
-    (LinearMap.compRight ℝ ℓ).comp gammaMatrix
-  let F : Lorentz.Vector →ₗ[ℝ] Lorentz.Vector →ₗ[ℝ] C :=
-    (LinearMap.lcomp ℝ C test).comp ((LinearMap.restrictScalarsₗ ℝ ℂ _ _ ℝ).comp D)
-  have he (v w : Lorentz.Vector) : F v w = D v (ℓ ∘ₗ gammaMatrix w) := by
-    simp only [F, test, LinearMap.comp_apply, LinearMap.lcomp_apply,
-      LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply, LinearMap.compRight_apply]
-  simp only [← he, map_smul, LinearMap.smul_apply,
-    EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj L F]
+  simp only [← slashBilin_apply, map_smul, LinearMap.smul_apply,
+    EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj L (slashBilin D ℓ)]
+
+variable {W ρ m ψ} in
+/-- **Translation of the Dirac equation.** If the field `χ` translated by `c` is the image of `ψ`
+under a colour operator `B`, and `B` intertwines the links with the translated links, the Dirac
+equation passes from `ψ` at `x` to `χ` at `x + c`. -/
+theorem SatisfiesDiracEquationAt.translate {χ : Lorentz.Vector → QuarkSpinor C}
+    {x c : Lorentz.Vector} (h : SatisfiesDiracEquationAt W ρ m ψ x) (B : C →L[ℂ] C)
+    (hχ : ∀ z ℓ, χ (z + c) ℓ = B (ψ z ℓ))
+    (hW : ∀ a b y, ρ (W (a + c) (b + c)) (B y) = B (ρ (W a b) y)) :
+    SatisfiesDiracEquationAt W ρ m χ (x + c) := by
+  obtain ⟨D, hD, hE⟩ := satisfiesDiracEquationAt_iff.1 h
+  refine satisfiesDiracEquationAt_iff.2
+    ⟨((LinearMap.llcomp ℂ (Module.Dual ℂ Dirac) C C B.toLinearMap).restrictScalars ℝ).comp D,
+      fun v ℓ => ?_, fun ℓ => ?_⟩
+  · have hd := (B.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hD v ℓ)
+    refine hd.congr_of_eventuallyEq (.of_forall fun s => ?_)
+    simp only [add_right_comm x c, hχ, hW, Function.comp_apply,
+      ContinuousLinearMap.coe_restrictScalars']
+  · have hE' := congrArg B (hE ℓ)
+    rw [map_smul, map_smul, map_sum] at hE'
+    simpa only [hχ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.llcomp_apply, ContinuousLinearMap.coe_coe] using hE'
+
+variable [LinearMapClass F ℂ C C] {W ρ m} in
+/-- **Translation of the Dirac equation on a momentum eigenstate.** If a translation by `c` acts on
+the field and the links through a colour operator `B`, the Dirac equation for the field on a
+momentum eigenstate passes from `x` to `x + c`. -/
+theorem SatisfiesDiracEquationAt.translate_of_momentumEigenstate {H : Type*} [AddCommGroup H]
+    [Module ℂ H] {T : Representation ℂ (Multiplicative Lorentz.Vector) H} {p : Lorentz.Vector}
+    {ψ : Lorentz.Vector → H →ₗ[ℂ] QuarkSpinor C} {u : MomentumEigenstate T p}
+    {x c : Lorentz.Vector} (h : SatisfiesDiracEquationAt W ρ m (fun z => ψ z u.val) x)
+    (B : C →L[ℂ] C) (hψ : ∀ z ℓ, ψ (z + c) (T (Multiplicative.ofAdd c) u.val) ℓ = B (ψ z u.val ℓ))
+    (hW : ∀ a b y, ρ (W (a + c) (b + c)) (B y) = B (ρ (W a b) y)) :
+    SatisfiesDiracEquationAt W ρ m (fun z => ψ z u.val) (x + c) := by
+  refine h.translate ((Complex.exp (↑(minkowskiProduct p c) * Complex.I))⁻¹ • B) (fun z ℓ => ?_)
+    fun a b y => ?_
+  · have hz := hψ z ℓ
+    rw [u.property c, map_smul, LinearMap.smul_apply] at hz
+    simp [← hz, smul_smul]
+  · simp [hW, map_smul]
 
 /-- The source `(2i)⁻¹ (i /D_T + m) γ⁺ ψ` for the twist-two quark component, tested
 against `ℓ`. Only the twist-one projection of `ψ` contributes. The transverse derivatives
@@ -160,8 +208,8 @@ def badComponentSource (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) : C :=
   (2 * Complex.I)⁻¹ •
     (Complex.I • (∑ μ : Fin 1 ⊕ Fin 3,
       let v := L.transverseProj (minkowskiMatrix μ μ • basis μ)
-      deriv (fun s : ℝ => ρ (W x (x + s • v)) (ψ (x + s • v)
-        (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus)))) 0) +
+      W.covariantDerivAlong ρ x v (fun s => ψ (x + s • v)
+        (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus))) 0) +
       (m : ℂ) • ψ x (ℓ ∘ₗ gammaMatrix L.nMinus))
 
 theorem badComponentSource_apply (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
@@ -169,8 +217,8 @@ theorem badComponentSource_apply (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dir
       (2 * Complex.I)⁻¹ •
         (Complex.I • (∑ μ : Fin 1 ⊕ Fin 3,
           let v := L.transverseProj (minkowskiMatrix μ μ • basis μ)
-          deriv (fun s : ℝ => ρ (W x (x + s • v)) (ψ (x + s • v)
-            (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus)))) 0) +
+          W.covariantDerivAlong ρ x v (fun s => ψ (x + s • v)
+            (ℓ ∘ₗ (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus))) 0) +
           (m : ℂ) • ψ x (ℓ ∘ₗ gammaMatrix L.nMinus)) := (rfl)
 
 /-- The source factors through the good projection, including in its derivative term. -/
@@ -182,6 +230,7 @@ theorem badComponentSource_goodComponent :
   simp only [badComponentSource_apply, goodComponent_apply, LinearMap.comp_assoc,
     ← Module.End.mul_eq_comp, mul_assoc, L.gammaMatrix_nMinus_mul_goodProjector]
 
+variable [ZeroHomClass F C C] in
 /-- A purely bad field contributes no source. -/
 @[simp]
 theorem badComponentSource_badComponent :
@@ -201,6 +250,7 @@ theorem badComponentSource_comp_badProjector (x : Lorentz.Vector) (ℓ : Module.
     (L.commute_badProjector_gammaMatrix_of_mem_transverse
       (L.isProj_transverseProj.map_mem _)).left_comm, L.badProjector_mul_gammaMatrix_nMinus]
 
+variable [ZeroHomClass F C C] in
 /-- The good projection of the source vanishes. -/
 @[simp]
 theorem badComponentSource_comp_goodProjector (x : Lorentz.Vector) (ℓ : Module.Dual ℂ Dirac) :
@@ -223,13 +273,11 @@ theorem badComponentSource_congr {χ : Lorentz.Vector → QuarkSpinor C} {x : Lo
     badComponentSource L W ρ m ψ x = badComponentSource L W ρ m χ x := by
   funext ℓ
   have hd (v : Lorentz.Vector) (k : Module.Dual ℂ Dirac) :
-      deriv (fun s : ℝ => ρ (W x (x + s • v)) (ψ (x + s • v) k)) 0 =
-        deriv (fun s : ℝ => ρ (W x (x + s • v)) (χ (x + s • v) k)) 0 := by
+      W.covariantDerivAlong ρ x v (fun s => ψ (x + s • v) k) 0 =
+        W.covariantDerivAlong ρ x v (fun s => χ (x + s • v) k) 0 := by
     have ht : Filter.Tendsto (fun s : ℝ => x + s • v) (𝓝 0) (𝓝 x) := by
       simpa using (show Continuous (fun s : ℝ => x + s • v) by fun_prop).tendsto 0
-    apply Filter.EventuallyEq.deriv_eq
-    filter_upwards [h.comp_tendsto ht] with s hs
-    exact congrArg (fun z : QuarkSpinor C => ρ (W x (x + s • v)) (z k)) hs
+    exact W.covariantDerivAlong_congr ρ x v ((h.comp_tendsto ht).fun_comp (· k))
   simp only [badComponentSource_apply, hd, h.eq_of_nhds]
 
 variable (L) in
@@ -251,9 +299,12 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent_zero {x : Lorentz.Vecto
   suffices hs : badComponentSource L W ρ m ψ x ℓ = D L.nMinus (ℓ ∘ₗ L.badProjector) by
     simp only [hs, badComponent_apply]
     exact hD _ _
-  simp only [badComponentSource_apply, (hD _ _).deriv, ← he]
+  simp only [badComponentSource_apply, W.covariantDerivAlong_zero_eq_of_hasDerivAt ρ x _ (hD _ _),
+    ← he]
   rw [inv_smul_eq_iff₀ (mul_ne_zero two_ne_zero Complex.I_ne_zero)]
   module
+
+variable [ContinuousLinearMapClass F ℂ C C] [IsMulApplyEqComp F]
 
 variable (L) in
 /-- After parallel transport to a common base point, the covariant constraint is an
@@ -265,13 +316,18 @@ theorem SatisfiesDiracEquationAt.hasDerivAt_badComponent {x : Lorentz.Vector} {t
       (ρ (W x (x + t • L.nMinus)) (badComponentSource L W ρ m ψ (x + t • L.nMinus) ℓ)) t := by
   -- Move the local derivative from zero to t, then compose the two collinear links.
   have hd := h.hasDerivAt_badComponent_zero L ℓ
-  have ht := ((ρ (W x (x + t • L.nMinus))).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
+  let R : C →L[ℂ] C :=
+    ⟨LinearMap.ofClass (ρ (W x (x + t • L.nMinus))), map_continuous (ρ (W x (x + t • L.nMinus)))⟩
+  have hR (z : C) : R z = ρ (W x (x + t • L.nMinus)) z := rfl
+  have ht := (R.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     (HasDerivAt.comp_sub_const t t (by simpa only [sub_self] using hd))
   have he (s : ℝ) : x + t • L.nMinus + (s - t) • L.nMinus = x + s • L.nMinus := by
     module
-  simp only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', he,
+  simp only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars', hR, he,
     W.map_apply_map_apply_add_smul ρ] at ht
   exact ht
+
+variable [IsOneApplyEqSelf F]
 
 /-- Equal sources on the null segment and equal initial bad components determine equal
 bad components at the endpoint. No integrability assumption is needed. -/

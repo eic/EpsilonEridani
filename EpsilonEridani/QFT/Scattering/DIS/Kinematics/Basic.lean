@@ -97,6 +97,11 @@ lemma two_xBj_mul_pq (g : Bilin V) (K : DisKinematics V) (hpq : g K.p K.q ≠ 0)
   rw [xBj_def]
   field_simp
 
+/-- At nonzero hard scale, `Q² / x` recovers twice the target-transfer product. -/
+lemma Q2_div_xBj (g : Bilin V) (K : DisKinematics V) (hQ : K.Q2 g ≠ 0) :
+    K.Q2 g / K.xBj g = 2 * g K.p K.q := by
+  rw [K.xBj_def, div_div_cancel₀ hQ]
+
 /-- Elastic kinematics for a massless collinear parton. The struck parton with incoming
 momentum `z • p` has null outgoing momentum precisely at the Bjorken fraction. -/
 theorem outgoingParton_sq_eq_zero_iff (g : Bilin V) (K : DisKinematics V) (hg : g.IsSymm)
@@ -125,6 +130,12 @@ def W2 (g : Bilin V) (K : DisKinematics V) : ℝ :=
 omit [Module ℝ V] in
 lemma q_eq_sub (K : DisKinematics V) : K.q = K.k - K.kPrime := K.hq
 
+/-- For null incoming and outgoing lepton momenta, the hard scale is twice their pairing. -/
+lemma Q2_eq_two_mul_apply_k_kPrime (g : Bilin V) (K : DisKinematics V) (hg : g.IsSymm)
+    (hk : g K.k K.k = 0) (hk' : g K.kPrime K.kPrime = 0) :
+    K.Q2 g = 2 * g K.k K.kPrime := by
+  simp only [K.Q2_def, K.q_eq_sub, Bilin.apply_sub_self g hg, hk, hk', zero_sub, add_zero, neg_neg]
+
 omit [Module ℝ V] in
 lemma kPrime_eq (K : DisKinematics V) : K.kPrime = K.k - K.q := by
   have hSub : K.k - K.q = K.kPrime := by
@@ -144,6 +155,12 @@ lemma W2_eq_with_Q2 (g : Bilin V) (K : DisKinematics V) (hSymm : g.IsSymm) :
     K.W2 g = g K.p K.p + 2 * g K.p K.q - K.Q2 g := by
   rw [W2_expand g K hSymm]
   unfold Q2
+  ring
+
+/-- The virtuality and hadronic invariant mass give `Q² + W² - P² = 2 P·q`. -/
+lemma Q2_add_W2_sub_apply_p_p_eq_two_mul (g : Bilin V) (K : DisKinematics V)
+    (hSymm : g.IsSymm) : K.Q2 g + K.W2 g - g K.p K.p = 2 * g K.p K.q := by
+  rw [W2_eq_with_Q2 g K hSymm]
   ring
 
 /-- A non-zero Bjorken variable forces `p·q ≠ 0`, since `x = Q² / (2 p·q)`. -/

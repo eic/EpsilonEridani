@@ -46,19 +46,19 @@ open Particles.Parton.PDF (Pdf quarkAddAntiquark quarkAddAntiquark_apply)
 /-- The coefficient of the massless lepton-quark scattering amplitude relative to the photon
 propagator, in the channel with lepton helicity `h` and quark chirality `r`. The latter refers
 to the quark field, including when it creates an antiquark. -/
-def chiralNeutralCurrentAmplitudeFactor (q e η : ℝ) (ℓ c : FermionNeutralCurrentCouplings)
+def chiralNeutralCurrentAmplitudeFactor (q e η : ℝ) (ℓ c : VectorAxialCouplings)
     (h r : Bool) : ℝ :=
   q * e + η * ℓ.helicityCoupling h * c.helicityCoupling r
 
 /-- The chiral amplitude factor in terms of the two exchange couplings. -/
-lemma chiralNeutralCurrentAmplitudeFactor_def (q e η : ℝ) (ℓ c : FermionNeutralCurrentCouplings)
+lemma chiralNeutralCurrentAmplitudeFactor_def (q e η : ℝ) (ℓ c : VectorAxialCouplings)
     (h r : Bool) :
     chiralNeutralCurrentAmplitudeFactor q e η ℓ c h r =
       q * e + η * ℓ.helicityCoupling h * c.helicityCoupling r := (rfl)
 
 /-- Without `Z` exchange, the chiral amplitude factor reduces to the photon coupling. -/
 @[simp]
-lemma chiralNeutralCurrentAmplitudeFactor_eta_zero (q e : ℝ) (ℓ c : FermionNeutralCurrentCouplings)
+lemma chiralNeutralCurrentAmplitudeFactor_eta_zero (q e : ℝ) (ℓ c : VectorAxialCouplings)
     (h r : Bool) : chiralNeutralCurrentAmplitudeFactor q e 0 ℓ c h r = q * e := by
   simp [chiralNeutralCurrentAmplitudeFactor_def]
 
@@ -68,16 +68,16 @@ variable {Flavor : Type} [Fintype Flavor]
 in the leading-order parton model. The same coefficient multiplies quarks and antiquarks,
 with interchanged kinematic weights. The unpolarised target spin average cancels the factor
 of two in the fixed-channel angular bracket. -/
-def neutralCurrentChiralTermLO (K M x Q2 y q η : ℝ) (ℓ : FermionNeutralCurrentCouplings)
-    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+def neutralCurrentChiralTermLO (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplings)
+    (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
     (h r : Bool) : ℝ :=
   K / (x * Q2) * (x * ∑ i, (chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h r) ^ 2 *
     (((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
       ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2))
 
 /-- The angular-weighted flavour sum defining the chiral channel. -/
-lemma neutralCurrentChiralTermLO_def (K M x Q2 y q η : ℝ) (ℓ : FermionNeutralCurrentCouplings)
-    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+lemma neutralCurrentChiralTermLO_def (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplings)
+    (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
     (h r : Bool) :
     neutralCurrentChiralTermLO K M x Q2 y q η ℓ e c f h r =
       K / (x * Q2) * (x * ∑ i, (chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h r) ^ 2 *
@@ -88,8 +88,8 @@ lemma neutralCurrentChiralTermLO_def (K M x Q2 y q η : ℝ) (ℓ : FermionNeutr
 /-- Summing the two quark field chiralities at fixed beam helicity recovers the neutral-current
 cross section evaluated on the leading-order parton-model structure functions. -/
 theorem neutralCurrent_eq_sum_chiralTermLO (K M x Q2 y q η : ℝ)
-    (ℓ : FermionNeutralCurrentCouplings) (e : Flavor → ℝ)
-    (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor)) (h : Bool) :
+    (ℓ : VectorAxialCouplings) (e : Flavor → ℝ)
+    (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (h : Bool) :
     neutralCurrent K M x Q2 y q η ℓ (neutralCurrentStructureFunctionsLO e c f x Q2) h =
       ∑ r : Bool, neutralCurrentChiralTermLO K M x Q2 y q η ℓ e c f h r := by
   rw [neutralCurrent_def, dSigmaDxDQ2_def, crossSectionBracket_def, Fintype.sum_bool]
@@ -112,12 +112,12 @@ theorem neutralCurrent_eq_sum_chiralTermLO (K M x Q2 y q η : ℝ)
   apply Finset.sum_congr rfl
   intro i _
   -- At each flavour the two squares give the even coupling sum and odd coupling difference.
-  cases h <;> simp [FermionNeutralCurrentCouplings.helicityCoupling_def, Yminus_def] <;> ring
+  cases h <;> simp [VectorAxialCouplings.helicityCoupling_def, Yminus_def] <;> ring
 
 section
 
-variable (K M x Q2 y q η : ℝ) (ℓ : FermionNeutralCurrentCouplings)
-    (e : Flavor → ℝ) (c : Flavor → FermionNeutralCurrentCouplings) (f : Pdf (Species Flavor))
+variable (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplings)
+    (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
 
 /-- The neutral-current cross section averaged over beam helicities is the sum of all four
 lepton/quark chiral channels with the incident-lepton spin average `1/2`. -/

@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Convolution.Functional
 public import EpsilonEridani.QFT.Factorization.DIS.LO
-public import EpsilonEridani.QFT.Factorization.Theorems.Framework.PowerSuppressed
+public import EpsilonEridani.QFT.Factorization.Theorems.Framework.AllOrders
 
 /-!
 # Collinear factorisation to all perturbative orders
@@ -18,7 +18,9 @@ sum of coefficient functionals convolved with parton densities, summed over flav
 coefficient of an independently given perturbative observable at fixed momentum fraction
 `0 < x < 1`. The remainder is suppressed by a
 power of the hard scale, with a logarithmic exponent allowed to vary with the perturbative
-order and momentum fraction. No sum over all perturbative orders is needed.
+order and momentum fraction. No sum over all perturbative orders is needed. The predicate is the
+case of one momentum fraction of `ApproximatesToAllOrders`, whose monotonicity in the power,
+independence of the scale, composition and large-`Q` limit apply to it directly.
 
 The hard scale argument `Q` is independent of the momentum fraction. Factorisation and
 renormalisation scales can be fixed independently in the input families before taking this
@@ -111,6 +113,48 @@ theorem orderConvolution_sub_left (C D : ℕ → Flavor → ℝ → CoefficientF
       orderConvolution C f n x Q - orderConvolution D f n x Q := by
   simp [orderConvolution_def, Finset.sum_sub_distrib]
 
+/-- The convolution with a coefficient functional `C` distributes over the order-`n` collinear
+sum of coefficient functionals `D` with densities `f`, when `C` is additive on an additive
+submonoid `S` of test functions containing the test functions of the individual terms (see
+`CoefficientFunctional.convolve_finsetSum_right`). It supplies the distributivity hypothesis of
+`orderConvolution_orderConvolution`. -/
+theorem convolve_orderConvolution {C : CoefficientFunctional} {S : AddSubmonoid (ℝ → ℝ)}
+    (hC : ∀ φ ∈ S, ∀ ψ ∈ S, C (φ + ψ) = C φ + C ψ) (D : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (Q x : ℝ)
+    (hf : ∀ kl ∈ antidiagonal n, ∀ i,
+      Convolution.mellinTestFunction (convolve (D kl.1 i Q) fun y => f kl.2 i y Q) x ∈ S) :
+    convolve C (fun z => orderConvolution D f n z Q) x =
+      ∑ kl ∈ antidiagonal n, ∑ i, convolve C (convolve (D kl.1 i Q) fun y => f kl.2 i y Q) x := by
+  simp only [orderConvolution_def]
+  rw [convolve_finsetSum_right hC _ _ _ fun kl hkl => ?_]
+  · exact Finset.sum_congr rfl fun kl hkl =>
+      convolve_finsetSum_right hC _ _ x fun i _ => hf kl hkl i
+  · rw [Convolution.mellinTestFunction_sum]
+    exact sum_mem fun i _ => hf kl hkl i
+
+/-- The order-`n` sum splits into the order-zero coefficient functionals, which meet the
+order-`n` densities, and the terms with densities of order `l < n`. -/
+theorem orderConvolution_eq_sum_add_sum_range (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : ℕ → Flavor → ℝ → ℝ → ℝ) (n : ℕ) (x Q : ℝ) :
+    orderConvolution C f n x Q =
+      ∑ i, convolve (C 0 i Q) (fun z => f n i z Q) x +
+        ∑ l ∈ Finset.range n, ∑ i, convolve (C (n - l) i Q) (fun z => f l i z Q) x := by
+  rw [orderConvolution_def, ← Finset.Nat.sum_antidiagonal_swap]
+  simp only [Prod.fst_swap, Prod.snd_swap]
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun l k => ∑ i, convolve (C k i Q) (fun z => f l i z Q) x),
+    Finset.sum_range_succ, Nat.sub_self, add_comm]
+
+/-- At `0 < x`, the order-`n` sum involves the densities of order at most `n` only through their
+values on `(0, 1]`. -/
+theorem orderConvolution_congr_of_eqOn (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+    {f g : ℕ → Flavor → ℝ → ℝ → ℝ} {n : ℕ} {Q : ℝ}
+    (h : ∀ l ≤ n, ∀ i, EqOn (fun z => f l i z Q) (fun z => g l i z Q) (Ioc 0 1)) {x : ℝ}
+    (hx : 0 < x) : orderConvolution C f n x Q = orderConvolution C g n x Q := by
+  rw [orderConvolution_def, orderConvolution_def]
+  exact Finset.sum_congr rfl fun _ hkl => Finset.sum_congr rfl fun i _ =>
+    convolve_congr_of_eqOn _ (h _ (antidiagonal.snd_le hkl) i) hx
+
 /-- If only the Born coefficient functionals `w i δ(1 - z)` are present, the order-`n`
 convolution is the weighted sum of the order-`n` densities for `x ≤ 1`. In DIS the weights
 are squared partonic charges. -/
@@ -166,106 +210,58 @@ fraction in `(0,1)`. Here `F n x Q` is the order-`n` coefficient in the renormal
 of the perturbative observable at fraction `x` and hard scale `Q`. The remainder is suppressed
 at hadronic scale `Λ` with power `p`. The density and coefficient families are specified inputs.
 The bound is pointwise in the momentum fraction and order. -/
-def FactorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ)
+abbrev FactorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ)
     (C : ℕ → Flavor → ℝ → CoefficientFunctional) (f : ℕ → Flavor → ℝ → ℝ → ℝ)
     (Λ p : ℝ) : Prop :=
-  ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1,
-    PowerSuppressed (fun Q => F n x Q - orderConvolution C f n x Q) Λ p
+  ApproximatesToAllOrders (Ioo 0 1) F (orderConvolution C f) Λ p
 
 variable {F G : ℕ → ℝ → ℝ → ℝ} {C : ℕ → Flavor → ℝ → CoefficientFunctional}
-  {f : ℕ → Flavor → ℝ → ℝ → ℝ} {Λ Λ' p q : ℝ}
+  {f : ℕ → Flavor → ℝ → ℝ → ℝ} {Λ p : ℝ}
 
 /-- Characterisation by the power-suppressed difference at each order and physical fraction. -/
 theorem factorizesToAllOrders_iff :
     FactorizesToAllOrders F C f Λ p ↔
       ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1,
         PowerSuppressed (fun Q => F n x Q - orderConvolution C f n x Q) Λ p :=
-  Iff.rfl
-
-/-- Exact agreement with the order-by-order formula implies factorisation with any remainder
-power. -/
-theorem FactorizesToAllOrders.of_eq
-    (h : ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ Q, F n x Q = orderConvolution C f n x Q) :
-    FactorizesToAllOrders F C f Λ p := by
-  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
-  simpa only [h n x hx, sub_self, Pi.zero_def] using
-    (powerSuppressed_zero (E := ℝ) (Λ := Λ) (p := p))
-
-/-- For a positive hadronic scale, factorisation at a given accuracy implies factorisation
-at every lower power. -/
-theorem FactorizesToAllOrders.mono_power (h : FactorizesToAllOrders F C f Λ p)
-    (hΛ : 0 < Λ) (hq : q ≤ p) : FactorizesToAllOrders F C f Λ q :=
-  factorizesToAllOrders_iff.mpr fun n x hx =>
-    (factorizesToAllOrders_iff.mp h n x hx).mono_power hΛ hq
-
-/-- The factorisation statement is invariant under changing the positive hadronic scale
-in the remainder bound. -/
-theorem factorizesToAllOrders_scale_iff (hΛ : 0 < Λ) (hΛ' : 0 < Λ') :
-    FactorizesToAllOrders F C f Λ p ↔ FactorizesToAllOrders F C f Λ' p := by
-  simp only [factorizesToAllOrders_iff, powerSuppressed_scale_iff hΛ hΛ']
+  approximatesToAllOrders_iff
 
 /-- The zero observable factorises with the zero coefficient series for any densities,
 hadronic scale and remainder power. -/
 @[simp]
 theorem FactorizesToAllOrders.zero : FactorizesToAllOrders 0 0 f Λ p :=
-  FactorizesToAllOrders.of_eq fun _ _ _ _ => by simp
+  ApproximatesToAllOrders.of_eq fun _ _ _ _ => by simp
 
 /-- Adding two factorised observables with the same densities, hadronic scale and remainder
 power gives a factorised observable with the sum of their coefficient series. -/
 theorem FactorizesToAllOrders.add {C' : ℕ → Flavor → ℝ → CoefficientFunctional}
     (hF : FactorizesToAllOrders F C f Λ p) (hG : FactorizesToAllOrders G C' f Λ p) :
-    FactorizesToAllOrders (F + G) (C + C') f Λ p := by
-  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
-  simpa only [Pi.add_apply, orderConvolution_add_left, add_sub_add_comm] using
-    (factorizesToAllOrders_iff.mp hF n x hx).fun_add (factorizesToAllOrders_iff.mp hG n x hx)
+    FactorizesToAllOrders (F + G) (C + C') f Λ p :=
+  (ApproximatesToAllOrders.add hF hG).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-- Scaling a factorised observable and its coefficient series by the same real scalar
 preserves factorisation with the same densities, scale and remainder power. -/
 theorem FactorizesToAllOrders.smul (h : FactorizesToAllOrders F C f Λ p) (a : ℝ) :
-    FactorizesToAllOrders (a • F) (a • C) f Λ p := by
-  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
-  simpa only [Pi.smul_apply, orderConvolution_smul_left, smul_eq_mul, mul_sub] using
-    (factorizesToAllOrders_iff.mp h n x hx).fun_const_smul a
+    FactorizesToAllOrders (a • F) (a • C) f Λ p :=
+  (ApproximatesToAllOrders.smul h a).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-- Negating a factorised observable and its coefficient series preserves factorisation. -/
 theorem FactorizesToAllOrders.neg (h : FactorizesToAllOrders F C f Λ p) :
-    FactorizesToAllOrders (-F) (-C) f Λ p := by
-  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
-  simpa only [Pi.neg_apply, orderConvolution_neg_left, neg_sub_neg, neg_sub] using
-    (factorizesToAllOrders_iff.mp h n x hx).fun_neg
+    FactorizesToAllOrders (-F) (-C) f Λ p :=
+  (ApproximatesToAllOrders.neg h).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-- Subtracting two factorised observables with the same densities, scale and remainder power
 gives a factorised observable with the difference of their coefficient series. -/
 theorem FactorizesToAllOrders.sub {C' : ℕ → Flavor → ℝ → CoefficientFunctional}
     (hF : FactorizesToAllOrders F C f Λ p) (hG : FactorizesToAllOrders G C' f Λ p) :
-    FactorizesToAllOrders (F - G) (C - C') f Λ p := by
-  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
-  simpa only [Pi.sub_apply, orderConvolution_sub_left, sub_sub_sub_comm] using
-    (factorizesToAllOrders_iff.mp hF n x hx).fun_sub (factorizesToAllOrders_iff.mp hG n x hx)
-
-/-- Adding a correction suppressed by the same power preserves the factorisation statement.
-This allows successive remainder estimates to be combined while keeping the coefficient and
-density families fixed. -/
-theorem FactorizesToAllOrders.of_sub (h : FactorizesToAllOrders F C f Λ p)
-    (hGF : ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1, PowerSuppressed (fun Q => G n x Q - F n x Q) Λ p) :
-    FactorizesToAllOrders G C f Λ p := by
-  refine factorizesToAllOrders_iff.mpr fun n x hx => ?_
-  simpa only [sub_add_sub_cancel] using
-    (hGF n x hx).fun_add (factorizesToAllOrders_iff.mp h n x hx)
-
-/-- At positive hadronic scale and remainder power, the difference at every fixed order and
-momentum fraction in `(0,1)` tends to zero as the hard scale grows. -/
-theorem FactorizesToAllOrders.tendsto_sub_zero (h : FactorizesToAllOrders F C f Λ p)
-    (hΛ : 0 < Λ) (hp : 0 < p) (n : ℕ) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    Tendsto (fun Q => F n x Q - orderConvolution C f n x Q) atTop (𝓝 0) :=
-  (factorizesToAllOrders_iff.mp h n x hx).tendsto_zero hΛ hp
+    FactorizesToAllOrders (F - G) (C - C') f Λ p :=
+  (ApproximatesToAllOrders.sub hF hG).congr (fun _ _ _ _ => rfl) fun _ _ _ _ => by simp
 
 /-- A constant nonzero observable cannot factorise with the zero coefficient series at
 positive hadronic scale and remainder power, regardless of the supplied density. -/
 theorem not_factorizesToAllOrders_const_zero (a : ℝ) (ha : a ≠ 0) (hΛ : 0 < Λ) (hp : 0 < p) :
     ¬ FactorizesToAllOrders (fun _ _ _ => a) 0 f Λ p := by
   intro h
-  have ht := h.tendsto_sub_zero hΛ hp 0 (x := 1 / 2) (by norm_num)
+  have ht := h.tendsto_sub_zero hΛ hp 0 (a := 1 / 2) (by norm_num)
   simp only [orderConvolution_zero_left, sub_zero] at ht
   exact ha (tendsto_nhds_unique tendsto_const_nhds ht)
 
@@ -276,7 +272,7 @@ why the physical predicate must specify the densities beforehand. -/
 theorem exists_density_factorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ) (Λ p : ℝ) :
     ∃ f : ℕ → Unit → ℝ → ℝ → ℝ,
       FactorizesToAllOrders F (fun k _ _ => if k = 0 then deltaAtOne 1 else 0) f Λ p := by
-  refine ⟨fun n _ x Q => F n x Q, FactorizesToAllOrders.of_eq fun n x hx Q => ?_⟩
+  refine ⟨fun n _ x Q => F n x Q, ApproximatesToAllOrders.of_eq fun n x hx Q => ?_⟩
   rw [orderConvolution_deltaAtOne (fun _ => 1) _ _ _ _ hx.2.le]
   simp
 

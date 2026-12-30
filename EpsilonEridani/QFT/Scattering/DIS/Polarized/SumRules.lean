@@ -263,6 +263,7 @@ lemma WandzuraWilczekAssumptions.g1_integrableOn
 /-- The Wandzura-Wilczek `g₂(·, Q²)` is almost-everywhere strongly measurable on the whole line
 whenever `g₁(·, Q²)` is: the tail `x ↦ ∫_(x,1] dy g₁(y)/y` is a parametric integral of the jointly
 measurable integrand `1_{x < y ≤ 1} g₁(y)/y`. -/
+@[fun_prop]
 lemma aestronglyMeasurable_g2WW {G : StructureFunctions} {Q2 : ℝ}
     (h : MeasureTheory.AEStronglyMeasurable (fun x : ℝ => G.g1 x Q2)) :
     MeasureTheory.AEStronglyMeasurable (fun x : ℝ => g2WW G x Q2) := by

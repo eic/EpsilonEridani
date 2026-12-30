@@ -53,6 +53,7 @@ The charged legs `L`, their net charge `netCharge L = ∑ᵢ ηᵢ Qᵢ`, the ch
 * `eikonalCurrent_sumElim`: the current of a union of legs is the sum of the currents, so the
   current of a scattering process splits into a lepton current and a hadron current.
 * `eikonalCurrent_chargedLine`: the current of a charged line, `J(ℓ) = Q (p'/(p'·ℓ) - p/(p·ℓ))`.
+* `eikonalCurrent_chargedLine_swap`: exchanging `p` and `p'` reverses the current.
 * `eikonalCurrent_chargedLine_conserved_left`, `eikonalCurrent_chargedLine_conserved_right`: the
   current of a single charged line is conserved by itself, `J(ℓ)·ℓ = 0`, and `ℓ·J(ℓ) = 0` for a
   symmetric `g`.
@@ -86,6 +87,17 @@ variable {V : Type} {ι κ : Type*} [Fintype ι] [Fintype κ] [AddCommGroup V] [
 photon of momentum `ℓ`, with scalar products taken with `g`. -/
 noncomputable def eikonalCurrent (g : Bilin V) (L : ι → ChargedLeg V) (ℓ : V) : V :=
   ∑ i, ((L i).signedCharge / g (L i).momentum ℓ) • (L i).momentum
+
+/-- The eikonal current is invariant under independent nonzero rescalings of the leg momenta
+with the signed charges fixed. -/
+theorem eikonalCurrent_eq_of_momentum_eq_smul (g : Bilin V) (L L' : ι → ChargedLeg V)
+    (ℓ : V) (c : ι → ℝ) (hQ : ∀ i, (L' i).signedCharge = (L i).signedCharge)
+    (hp : ∀ i, (L' i).momentum = c i • (L i).momentum) (hc : ∀ i, c i ≠ 0) :
+    eikonalCurrent g L' ℓ = eikonalCurrent g L ℓ := by
+  simp only [eikonalCurrent]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [hQ i, hp i, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_smul]
+  rw [div_mul_eq_mul_div₀, mul_comm (c i), mul_div_mul_right _ _ (hc i)]
 
 /-- The eikonal current contracted with a vector `v` in the first slot:
 `J(ℓ)·v = ∑ᵢ ηᵢ Qᵢ (pᵢ·v) / (pᵢ·ℓ)`. -/
@@ -166,6 +178,11 @@ theorem apply_eikonalCurrent_eikonalCurrent (g : Bilin V) (L : ι → ChargedLeg
   simp only [eikonalCurrent, Fin.sum_univ_two, chargedLine_zero, chargedLine_one,
     ChargedLeg.signedCharge_mk, LegDirection.sign_incoming, LegDirection.sign_outgoing]
   module
+
+/-- Exchanging the incoming and outgoing momenta of a charged line reverses its eikonal current. -/
+theorem eikonalCurrent_chargedLine_swap (g : Bilin V) (p p' : V) (Q : ℝ) (ℓ : V) :
+    eikonalCurrent g (chargedLine p' p Q) ℓ = -eikonalCurrent g (chargedLine p p' Q) ℓ := by
+  rw [eikonalCurrent_chargedLine, eikonalCurrent_chargedLine, ← smul_neg, neg_sub]
 
 /-- The eikonal current of a single charged line is conserved by itself: `J(ℓ)·ℓ = 0` whenever
 neither momentum of the line is orthogonal to `ℓ`. -/

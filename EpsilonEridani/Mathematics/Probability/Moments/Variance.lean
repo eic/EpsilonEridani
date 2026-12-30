@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Moments.Variance
+import EpsilonEridani.Mathematics.MeasureTheory.Function.L2Space.Extensions
 
 /-!
 # The variance of a function with values in a real inner product space
@@ -97,18 +98,8 @@ normed space and a finite measure `μ`, the integral `∫ ‖f - ∫ f dμ‖² 
 the variance of `f` and `∫ f dμ` is its mean. -/
 theorem integral_norm_sub_integral_sq_eq_zero_iff [NormedSpace ℝ E] [IsFiniteMeasure μ]
     (hf : MemLp f 2 μ) :
-    ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ = 0 ↔ f =ᵐ[μ] fun _ ↦ ∫ y, f y ∂μ := by
-  have hint : Integrable (fun x ↦ ‖f x - ∫ y, f y ∂μ‖ ^ 2) μ :=
-    (memLp_two_iff_integrable_sq_norm (hf.sub (memLp_const _)).aestronglyMeasurable).1
-      (hf.sub (memLp_const _))
-  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
-  constructor
-  · intro h
-    filter_upwards [h] with x hx
-    simpa [sub_eq_zero] using hx
-  · intro h
-    filter_upwards [h] with x hx
-    simp [hx]
+    ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ = 0 ↔ f =ᵐ[μ] fun _ ↦ ∫ y, f y ∂μ :=
+  hf.integral_norm_sub_sq_eq_zero_iff (memLp_const _)
 
 end MeasureTheory.MemLp
 

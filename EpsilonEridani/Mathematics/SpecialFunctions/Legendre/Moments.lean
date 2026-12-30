@@ -15,23 +15,23 @@ The Legendre polynomial `Pₙ` is orthogonal on `[-1, 1]` to every polynomial of
 `n`, because such a polynomial is a combination of `P₀, …, Pₙ₋₁`, the family having exact degrees.
 In particular its moments `∫₋₁¹ xᵏ Pₙ (x) dx` vanish for `k < n`.
 
-After the affine change of variable `x = 2u - 1`, which maps the unit interval onto `[-1, 1]`,
-the same holds for the shifted polynomials `Pₙ (2u - 1)` on `[0, 1]`, and in particular for the
-moments `∫₀¹ uᵏ Pₙ (2u - 1) du`, `k < n`. Adding a multiple of `Pₙ (2u - 1)` to a function on the
-unit interval therefore leaves its moments of order `0, …, n - 1` unchanged: this is the explicit
-form of the statement that no finite set of moments determines a function on a compact interval
+On the unit interval the moments of Mathlib's shifted Legendre polynomial `Pₙ(1 - 2u)` also
+vanish below degree `n`. The polynomial `Pₙ(2u - 1)` differs from it by the sign `(-1)^n`
+(`EpsilonEridani.Polynomial.legendre_comp_two_mul_X_sub_one`).
+Adding a multiple of either polynomial leaves the first `n` moments unchanged, illustrating why
+no finite set of moments determines a function on a compact interval
 (`EpsilonEridani.exists_polynomial_not_ae_eq_zero_forall_le_setIntegral_Icc_pow_mul_eq_zero`).
 
 ## Main statements
 
 * `EpsilonEridani.Polynomial.integral_legendre_mul_eval_of_degree_lt`: `Pₙ` is orthogonal on
   `[-1, 1]` to every polynomial of degree less than `n`;
+* `EpsilonEridani.Polynomial.setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt`: the
+  corresponding lower-degree orthogonality for `Pₙ*` on `(0, 1]`;
 * `EpsilonEridani.Polynomial.integral_pow_mul_legendre_of_lt`: `∫₋₁¹ xᵏ Pₙ (x) dx = 0` for
   `k < n`;
-* `EpsilonEridani.Polynomial.integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt`:
-  `Pₙ (2u - 1)` is orthogonal on `[0, 1]` to every polynomial of degree less than `n`;
-* `EpsilonEridani.Polynomial.integral_pow_mul_legendre_two_mul_sub_one_of_lt`:
-  `∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`;
+* `EpsilonEridani.Polynomial.setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt`: the moments of
+  Mathlib's `shiftedLegendre n`, corresponding to `Pₙ (1 - 2u)`, vanish on `(0, 1]` for `k < n`;
 * `EpsilonEridani.Polynomial.not_eval_legendre_two_mul_sub_one_ae_eq_zero`: `Pₙ (2x - 1)` is not
   almost everywhere zero on a nondegenerate interval, so adding a nonzero multiple of it changes a
   function on a set of positive measure.
@@ -62,6 +62,27 @@ theorem integral_legendre_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]} (hq : q.d
   rw [← intervalIntegral.integral_of_le (by norm_num)]
   exact integral_legendre_mul_legendre_of_ne (ne_of_lt hi)
 
+/-- The shifted Legendre polynomial of degree `n` is orthogonal on `(0, 1]` to every real
+polynomial of degree less than `n`. -/
+theorem setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt {n : ℕ} {q : ℝ[X]}
+    (hq : q.degree < n) :
+    ∫ x in Ioc (0 : ℝ) 1, q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x =
+      0 := by
+  let affine : ℝ[X] := C (-1 / 2) * X + C (1 / 2)
+  have haffine : affine.degree = 1 := degree_linear (by norm_num)
+  have hcomp : (q.comp affine).degree < n := by
+    rwa [degree_comp (by rw [haffine]; exact zero_lt_one), haffine, mul_one]
+  have heval (t : ℝ) : (q.comp affine).eval t = q.eval ((1 - t) / 2) := by
+    simp only [affine, eval_comp, eval_add, eval_mul, eval_C, eval_X]
+    congr 1
+    ring
+  rw [setIntegral_Ioc_mul_shiftedLegendre_eq_half_integral]
+  calc
+    _ = (2 : ℝ)⁻¹ * ∫ t in (-1 : ℝ)..1, (legendre n).eval t * (q.comp affine).eval t := by
+      congr 1
+      exact intervalIntegral.integral_congr fun t _ => by rw [heval, mul_comm]
+    _ = 0 := by rw [integral_legendre_mul_eval_of_degree_lt hcomp, mul_zero]
+
 /-- **The moments of `Pₙ` below its degree vanish**: `∫₋₁¹ xᵏ Pₙ (x) dx = 0` for `k < n`. -/
 theorem integral_pow_mul_legendre_of_lt {k n : ℕ} (h : k < n) :
     ∫ x in (-1 : ℝ)..1, x ^ k * (legendre n).eval x = 0 := by
@@ -69,34 +90,13 @@ theorem integral_pow_mul_legendre_of_lt {k n : ℕ} (h : k < n) :
     (by rw [degree_X_pow]; exact_mod_cast h)
   simpa only [eval_pow, eval_X, mul_comm] using h₀
 
-/-- **The shifted Legendre polynomial `Pₙ (2u - 1)` is orthogonal on `[0, 1]` to every
-polynomial of degree less than `n`**: under `x = 2u - 1` a polynomial `q (u)` becomes
-`q ((x + 1) / 2)`, of degree at most that of `q`, to which `Pₙ` is orthogonal on `[-1, 1]`. -/
-theorem integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt {n : ℕ} {q : ℝ[X]}
-    (hq : q.degree < n) :
-    ∫ u in (0 : ℝ)..1, (legendre n).eval (2 * u - 1) * q.eval u = 0 := by
-  -- `q (u) = r (2u - 1)` with `r = q ∘ ((X + 1) / 2)`, of the same degree as `q`
-  obtain ⟨r, hr⟩ : ∃ r : ℝ[X], r = q.comp (C (1 / 2 : ℝ) * (X + 1)) := ⟨_, rfl⟩
-  have hlin : (C (1 / 2 : ℝ) * (X + 1)).degree = 1 := by
-    rw [mul_add, mul_one, degree_linear (by norm_num)]
-  have hrdeg : r.degree < n := by
-    rwa [hr, degree_comp (by rw [hlin]; exact zero_lt_one), hlin, mul_one]
-  have hu : ∀ u : ℝ, (legendre n).eval (2 * u - 1) * q.eval u =
-      (legendre n).eval (2 * u - 1) * r.eval (2 * u - 1) := fun u => by
-    simp only [hr, eval_comp, eval_mul, eval_C, eval_add, eval_X, eval_one]
-    ring_nf
-  have key := intervalIntegral.integral_comp_mul_sub (a := 0) (b := 1)
-    (fun x => (legendre n).eval x * r.eval x) two_ne_zero 1
-  rw [intervalIntegral.integral_congr fun u _ => hu u, key]
-  norm_num [integral_legendre_mul_eval_of_degree_lt hrdeg]
-
-/-- **The moments of the shifted Legendre polynomial below its degree vanish**:
-`∫₀¹ uᵏ Pₙ (2u - 1) du = 0` for `k < n`. -/
-theorem integral_pow_mul_legendre_two_mul_sub_one_of_lt {k n : ℕ} (h : k < n) :
-    ∫ u in (0 : ℝ)..1, u ^ k * (legendre n).eval (2 * u - 1) = 0 := by
-  have h₀ := integral_legendre_two_mul_sub_one_mul_eval_of_degree_lt (q := X ^ k)
-    (by rw [degree_X_pow]; exact_mod_cast h)
-  simpa only [eval_pow, eval_X, mul_comm] using h₀
+/-- The moments of Mathlib's shifted Legendre polynomial of degree `n` vanish below degree `n`
+on `(0, 1]`. -/
+theorem setIntegral_Ioc_pow_mul_shiftedLegendre_of_lt {k n : ℕ} (h : k < n) :
+    ∫ x in Ioc (0 : ℝ) 1, x ^ k * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval x = 0 := by
+  simpa only [eval_pow, eval_X] using
+    setIntegral_Ioc_eval_mul_shiftedLegendre_of_degree_lt (q := X ^ k)
+      (by rw [degree_X_pow]; exact_mod_cast h)
 
 /-- **The shifted Legendre polynomial is not almost everywhere zero** on any nondegenerate
 interval `[a, b]`: `Pₙ (2x - 1)` is a nonzero polynomial in `x`, taking the value `1` at `x = 1`. -/

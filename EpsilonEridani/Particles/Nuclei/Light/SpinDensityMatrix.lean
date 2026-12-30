@@ -8,6 +8,7 @@ module
 public import Physlib.Mathematics.Modules.CrossProductMatrix
 public import EpsilonEridani.QFT.QCD.SU2Generators
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
+public import EpsilonEridani.QuantumMechanics.AngularMomentum.Quadrupole
 public import EpsilonEridani.QuantumMechanics.AngularMomentum.Spin.HalfExtensions
 
 /-!
@@ -23,7 +24,10 @@ on the `2s + 1`-dimensional spin space. Given spin matrices `S₀, S₁, S₂` o
 is the symmetric traceless rank-two *spin tensor operator*. For an irreducible spin the Casimir
 `∑ₖ Sₖ Sₖ` is `s (s + 1)`, so `Σᵢⱼ` is the usual `(3/2) {Sᵢ, Sⱼ} - s (s + 1) δᵢⱼ`; for spin one
 `P₂₂ = tr (ρ (3 S₂² - 2))` is the tensor polarization `P_zz = n₊ + n₋ - 2 n₀` along the
-quantization axis, in terms of the populations `n_m` of the magnetic substates. For hermitian
+quantization axis, in terms of the populations `n_m` of the magnetic substates. When the spin
+matrices are the components of an angular momentum representation, `Σᵢⱼ` is three times its
+quadrupole tensor `PhyslibAlpha.Sl2.AngularMomentumRepresentation.quadrupole` at the basis vectors
+`eᵢ`, `eⱼ` (`toEuclideanLin_spinTensorOperator`). For hermitian
 spin matrices and a hermitian `ρ` both polarizations are real (`vectorPolarization_im`,
 `tensorPolarization_im`).
 
@@ -66,9 +70,12 @@ projection along a perpendicular axis, which has `Pₖₖ = 1`.
 
 ## Main results
 
+* `EpsilonEridani.Spin.toEuclideanLin_spinTensorOperator`: the spin tensor operator is three
+  times the quadrupole tensor of the angular momentum that the spin matrices represent.
 * `EpsilonEridani.Spin.spinOneMatrix_commutator` and
   `EpsilonEridani.Spin.sum_spinOneMatrix_mul_self`: `spinOneMatrix` is a spin-one
   representation.
+* `EpsilonEridani.Spin.sq_sum_smul_spinOneMatrix`: `(n · S)² = |n|² - n nᵀ`.
 * `EpsilonEridani.Spin.spinOneMatrix_decomposition`: completeness of the decomposition.
 * `EpsilonEridani.Spin.trace_spinOneMatrix_mul_spinOneMatrix`,
   `EpsilonEridani.Spin.trace_spinOneMatrix_mul_spinTensorOperator_spinOneMatrix`,
@@ -152,6 +159,32 @@ lemma sum_spinTensorOperator_self : ∑ i, spinTensorOperator S i i = 0 := by
   simp only [spinTensorOperator_def, ite_true, Finset.sum_sub_distrib, ← Finset.smul_sum,
     Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
   module
+
+variable {S} in
+/-- **The spin tensor operator is three times the quadrupole tensor.** If the spin matrices `S`
+act on `EuclideanSpace ℂ n` as the components of an angular momentum representation `J`, then
+`Σᵢⱼ` acts as `3 Q(eᵢ, eⱼ)`, where
+`Q(a, b) = ((J · a)(J · b) + (J · b)(J · a)) / 2 - (a · b) J² / 3` is the quadrupole tensor
+`PhyslibAlpha.Sl2.AngularMomentumRepresentation.quadrupole` of `J`. -/
+theorem toEuclideanLin_spinTensorOperator [DecidableEq n]
+    {J : PhyslibAlpha.Sl2.AngularMomentumRepresentation (EuclideanSpace ℂ n)}
+    (hx : toEuclideanLin (S 0) = J.Jx) (hy : toEuclideanLin (S 1) = J.Jy)
+    (hz : toEuclideanLin (S 2) = J.Jz) (i j : Fin 3) :
+    toEuclideanLin (spinTensorOperator S i j) =
+      (3 : ℂ) • J.quadrupole (Pi.single i 1) (Pi.single j 1) := by
+  have hS (k : Fin 3) : toEuclideanLin (S k) = J.Jalong (Pi.single k 1) := by
+    fin_cases k <;> simp [hx, hy, hz]
+  have hsq : toEuclideanLin (∑ k, S k * S k) = J.Jsq := by
+    simp only [map_add, Matrix.toLpLin_mul_same, Fin.sum_univ_three, hx, hy, hz,
+      ← Module.End.mul_eq_comp, PhyslibAlpha.Sl2.AngularMomentumRepresentation.Jsq]
+  rw [spinTensorOperator_def, map_sub, map_smul, map_add, Matrix.toLpLin_mul_same,
+    Matrix.toLpLin_mul_same, hS, hS, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp,
+    PhyslibAlpha.Sl2.AngularMomentumRepresentation.quadrupole_def, single_dotProduct, one_mul]
+  rcases eq_or_ne i j with rfl | hij
+  · rw [ite_eq_left rfl, hsq, Pi.single_eq_same, ofReal_one]
+    module
+  · rw [ite_eq_right hij, map_zero, Pi.single_eq_of_ne hij, ofReal_zero]
+    module
 
 /-- The tensor polarization is symmetric in its two indices. -/
 lemma tensorPolarization_comm (ρ : Matrix n n ℂ) (i j : Fin 3) :
@@ -253,6 +286,17 @@ lemma sum_spinOneMatrix_mul_self : ∑ k, spinOneMatrix k * spinOneMatrix k = (2
   simp only [Matrix.sum_apply, spinOneMatrix_mul_spinOneMatrix_apply, Fin.sum_univ_three,
     Matrix.smul_apply, Matrix.one_apply]
   fin_cases a <;> fin_cases b <;> norm_num
+
+/-- The square of the spin component along `n` is `(n · S)² = |n|² - n nᵀ`. For a unit vector `n`
+it is the projector onto the states of spin projection `±1` along `n`. -/
+lemma sq_sum_smul_spinOneMatrix (n : Fin 3 → ℝ) :
+    (∑ k, (n k : ℂ) • spinOneMatrix k) ^ 2 =
+      ((n ⬝ᵥ n : ℝ) : ℂ) • 1 - (vecMulVec n n).map ((↑) : ℝ → ℂ) := by
+  ext a b
+  simp only [sq, Finset.sum_mul, Finset.mul_sum, smul_mul_smul, Matrix.sum_apply,
+    Matrix.smul_apply, spinOneMatrix_mul_spinOneMatrix_apply]
+  fin_cases a <;> fin_cases b <;>
+    simp [Fin.sum_univ_three, vecMulVec_apply, dotProduct] <;> ring
 
 /-- The spin-one matrices are traceless. -/
 @[simp]
@@ -410,6 +454,14 @@ section Bounds
 open scoped ComplexOrder
 
 variable {ρ : Matrix (Fin 3) (Fin 3) ℂ}
+
+/-- The real part of the tensor polarization of a spin-one state:
+`re Pᵢⱼ = δᵢⱼ re (tr ρ) - (3/2) (re ρᵢⱼ + re ρⱼᵢ)`. -/
+lemma re_tensorPolarization_spinOneMatrix (ρ : Matrix (Fin 3) (Fin 3) ℂ) (i j : Fin 3) :
+    (tensorPolarization spinOneMatrix ρ i j).re =
+      (if i = j then ρ.trace.re else 0) - 3 / 2 * ((ρ i j).re + (ρ j i).re) := by
+  rw [tensorPolarization_spinOneMatrix]
+  split_ifs <;> simp
 
 /-- The real part of the diagonal tensor polarization of a spin-one state:
 `re Pᵢᵢ = re (tr ρ) - 3 re ρᵢᵢ`. -/

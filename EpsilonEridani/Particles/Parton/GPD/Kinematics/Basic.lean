@@ -9,6 +9,7 @@ public import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 public import EpsilonEridani.Mathematics.Algebra.Order.Ring.AbsExtensions
 public import EpsilonEridani.Particles.OnShellPair
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.LightFront
+public import Mathlib.Analysis.Complex.Exponential
 import EpsilonEridani.Relativity.Causality.TimeLikeExtensions
 
 /-!
@@ -42,8 +43,10 @@ The Minkowski pairings among these vectors are stated once, with the arguments i
 `Lorentz.Vector.minkowskiProduct_symm`. Since `simp` cannot reorient a pairing, these one-sided
 pairings are rewrite lemmas, not `@[simp]`. The exceptions are the squares, such as
 `⟪P, P⟫ₘ = M² - t / 4`, the pairing `P · Δ = 0`, and the normalized light-cone pairings
-`n̂ · P = 1`, `n̂ · p = 1 + ξ` and `n̂ · p' = 1 - ξ`. These are `@[simp]`, with the
-mixed pairings stated in both orders.
+`n̂ · P = 1`, `n̂ · p = 1 + ξ`, `n̂ · p' = 1 - ξ`, `Δ · n̂ = -2ξ` and `n̂ · w = 0`.
+These are `@[simp]`.
+The pairings of `n̂` with `P`, `p` and `p'`, and of `P` with `Δ`, are stated in both orders.
+`Δ · n̂ = -2ξ` is stated with the transfer first.
 
 The main results are:
 
@@ -110,7 +113,7 @@ namespace Parton
 namespace GPD
 
 open Lorentz Lorentz.Vector
-open scoped InnerProductSpace
+open scoped InnerProductSpace ComplexConjugate
 
 /-- The minimal momentum transfer `t₀(ξ) = -4 ξ² M² / (1 - ξ²)` of an elastic transition of a
 hadron of mass `M` at skewness `ξ`. For `|ξ| < 1` and in at least two spatial dimensions it is
@@ -298,6 +301,10 @@ lemma skewness_eq_div :
   simp only [skewness_def, minkowskiProduct_n_avgMomentum_eq, delta_def, map_sub, neg_sub,
     mul_div_cancel₀ _ (two_ne_zero (α := ℝ))]
 
+/-- Forward kinematics have zero skewness. -/
+lemma skewness_eq_zero_of_p_eq_pPrime (h : K.p = K.pPrime) : K.skewness = 0 := by
+  rw [skewness_eq_div, h, sub_self, zero_div]
+
 /-- The incoming plus-momentum is `p⁺ = (1 + ξ) P⁺`. -/
 lemma minkowskiProduct_n_p_eq : ⟪K.n, K.p⟫ₘ = (1 + K.skewness) * ⟪K.n, K.avgMomentum⟫ₘ := by
   have h : ⟪K.n, K.p⟫ₘ + ⟪K.n, K.pPrime⟫ₘ ≠ 0 :=
@@ -341,6 +348,19 @@ lemma minkowskiProduct_pPrime_normalizedLightConeDirection_eq :
     ⟪K.pPrime, K.normalizedLightConeDirection⟫ₘ = 1 - K.skewness :=
   (minkowskiProduct_symm _ _).trans K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
 
+/-- The relative phase of the outgoing and incoming states under a translation by half the
+light-cone separation `s n̂` is `exp(i ξ s)`. -/
+lemma conj_exp_pPrime_mul_exp_p (s : ℝ) :
+    conj (Complex.exp (↑⟪K.pPrime, (s / 2) • K.normalizedLightConeDirection⟫ₘ * Complex.I)) *
+      Complex.exp (↑⟪K.p, (s / 2) • K.normalizedLightConeDirection⟫ₘ * Complex.I) =
+      Complex.exp (↑(K.skewness * s) * Complex.I) := by
+  rw [← Complex.exp_conj, ← Complex.exp_add]
+  simp only [map_smul, smul_eq_mul, K.minkowskiProduct_pPrime_normalizedLightConeDirection_eq,
+    K.minkowskiProduct_p_normalizedLightConeDirection_eq, map_mul, Complex.conj_ofReal,
+    Complex.conj_I]
+  push_cast
+  ring_nf
+
 /-- Positivity of both plus-momenta bounds the skewness: `|ξ| < 1`. -/
 lemma abs_skewness_lt_one : |K.skewness| < 1 := by
   rw [skewness_eq_div]
@@ -358,10 +378,25 @@ lemma minkowskiProduct_n_delta_eq :
   rw [skewness_def]
   field_simp
 
+/-- The transfer paired with the normalized null direction is minus twice the skewness. -/
+@[simp]
+lemma minkowskiProduct_delta_normalizedLightConeDirection_eq :
+    ⟪K.delta, K.normalizedLightConeDirection⟫ₘ = -2 * K.skewness := by
+  rw [minkowskiProduct_symm, K.delta_def, map_sub,
+    K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq,
+    K.minkowskiProduct_normalizedLightConeDirection_p_eq]
+  ring
+
 /-- The vector `w = Δ + 2 ξ P` has vanishing plus-component. -/
 lemma minkowskiProduct_n_deltaOrthN_eq_zero : ⟪K.n, K.deltaOrthN⟫ₘ = 0 := by
   simp only [deltaOrthN_def, map_add, map_smul, smul_eq_mul, minkowskiProduct_n_delta_eq]
   ring
+
+/-- The orthogonalized transfer is also orthogonal to the normalized light-cone direction. -/
+@[simp]
+lemma minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero :
+    ⟪K.normalizedLightConeDirection, K.deltaOrthN⟫ₘ = 0 := by
+  simp [K.normalizedLightConeDirection_def, K.minkowskiProduct_n_deltaOrthN_eq_zero]
 
 /-- The covariant form of `t = -(4 ξ² M² + Δ⊥²) / (1 - ξ²)`: for `w = Δ + 2 ξ P`,
 `⟪w, w⟫ₘ = (1 - ξ²) t + 4 ξ² M²`. -/
@@ -373,6 +408,24 @@ lemma minkowskiProduct_deltaOrthN_self_eq :
     K.minkowskiProduct_avgMomentum_self_eq]
   simp only [map_smul, smul_eq_mul, K.minkowskiProduct_delta_avgMomentum_eq_zero, tMom_def]
   ring
+
+/-- At strict transfer in four-dimensional space-time, the normalized light-cone direction,
+the orthogonalized transfer, and a non-null vector orthogonal to both span the orthogonal
+complement of the light-cone direction. -/
+theorem exists_eq_smul_add_smul_deltaOrthN_add_smul {M : ℝ} (K : OffForwardKinematics 3 M)
+    (ht : K.tMom < tZero M K.skewness) {e a : Vector 3}
+    (hne : ⟪K.normalizedLightConeDirection, e⟫ₘ = 0) (hwe : ⟪K.deltaOrthN, e⟫ₘ = 0)
+    (he : ⟪e, e⟫ₘ ≠ 0) (ha : ⟪K.normalizedLightConeDirection, a⟫ₘ = 0) :
+    ∃ b d f : ℝ, a = b • K.normalizedLightConeDirection + d • K.deltaOrthN + f • e := by
+  have hn : K.normalizedLightConeDirection ≠ 0 := by
+    intro h
+    simpa [h] using K.minkowskiProduct_normalizedLightConeDirection_avgMomentum
+  have hw : ⟪K.deltaOrthN, K.deltaOrthN⟫ₘ ≠ 0 := by
+    rw [K.minkowskiProduct_deltaOrthN_self_eq]
+    exact ((lt_tZero_iff M K.abs_skewness_lt_one K.tMom).mp ht).ne
+  exact exists_eq_smul_add_smul_add_smul_of_minkowskiProduct_eq_zero hn
+    K.minkowskiProduct_normalizedLightConeDirection_self
+    K.minkowskiProduct_normalizedLightConeDirection_deltaOrthN_eq_zero hne hwe hw he ha
 
 /-- The average momentum paired with the vector `w = Δ + 2 ξ P` is `⟪P, w⟫ₘ = 2 ξ (M² - t / 4)`,
 which is in general non-zero, so `w` is not orthogonal to `P`. -/

@@ -23,8 +23,9 @@ spin `S`, has
   spin-exchange factor `(-1)^(S+1)`, and a factor `-1` from anticommuting the two fermion fields;
 
 and, since each constituent has spin `1/2`, `S ∈ {0, 1}` with `|L - S| ≤ J ≤ L + S`. In this module
-the two sign formulas are the definition of `QuantumNumbers.qqbar`; their derivation from the
-transformation of the quark and antiquark fields is not part of it.
+the two sign formulas are the definition of `QuantumNumbers.qqbar`; they are derived from the
+transformation of the quark and antiquark fields in
+`EpsilonEridani.QFT.Quarkonium.NRQCD.ParityChargeConjugation`.
 
 This module records which `J^{PC}` arise this way. The predicate `QuantumNumbers.QqbarAttainable`
 asks for an `(L, S)` reproducing a given assignment. The search for `(L, S)` is bounded by

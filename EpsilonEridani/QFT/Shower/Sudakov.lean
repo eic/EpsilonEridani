@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import EpsilonEridani.Mathematics.Calculus.Primitive
 public import EpsilonEridani.Mathematics.OrderedSimplexIntegral
+import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Sudakov form factors and the veto algorithm
@@ -73,13 +74,20 @@ the coordinates listed smallest first,
 the region is empty when `n ≥ 1`, while the iterated integral is signed.
 
 Everything in this file is an identity between real numbers: there is no probability space here.
+`EpsilonEridani.QFT.Shower.Emission.Process` supplies one: for the Poisson process of emissions with
+intensity `K`, `EpsilonEridani.QFT.Shower.measure_apply_Ioc_eq_zero_eq_sudakov` proves that the
+Sudakov factor is the probability of no emission between the two scales.
 `EpsilonEridani.QFT.Shower.Veto` models the veto algorithm, for continuous kernels, as a
 composition of Markov kernels on the scales, one composite for each number of rejections, and
 `EpsilonEridani.QFT.Shower.vetoLaw_apply` identifies the sum of those composites with the Sudakov
 emission law of the true kernel.  The multiplicativity `sudakov_mul_sudakov` of the Sudakov factor
-over adjacent scale intervals is what lets the rejected trials compose there.  Still open is the
-identification of that sum with the law of the scale the algorithm accepts, as a process on a
-trajectory space stopped at its first acceptance.
+over adjacent scale intervals is what lets the rejected trials compose there.
+In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.map_restrict_vetoTrajectory_stoppedValue_eq_vetoLaw` identifies that sum
+with the law of the scale at first acceptance on trajectories with finite acceptance time.
+`EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` gives the Sudakov law
+on the full trajectory measure for continuous rates `0 ≤ K ≤ G` with divergent integrated
+true intensity. The identification with the Sudakov law for merely measurable rates remains open.
 
 Everything here is real-valued.  The executable shower is a `Float` transcription and is
 not connected to these theorems by any proof; see the generator plan for why that bridge is
@@ -202,6 +210,24 @@ lemma sudakov_mul_sudakov {K : ℝ → ℝ} {t u T : ℝ}
   rw [sudakov, sudakov, sudakov, ← Real.exp_add,
     ← intervalIntegral.integral_add_adjacent_intervals htu huT, neg_add]
 
+/-- **The Sudakov form factor of a sum of kernels is the product of their Sudakov factors**, for
+kernels integrable between the two scales: the probability of no emission in any of several
+channels is the product of the no-emission probabilities of the channels. -/
+lemma sudakov_sum {ι : Type*} {s : Finset ι} {K : ι → ℝ → ℝ} {t T : ℝ}
+    (hK : ∀ j ∈ s, IntervalIntegrable (K j) MeasureTheory.volume t T) :
+    sudakov (∑ j ∈ s, K j) t T = ∏ j ∈ s, sudakov (K j) t T := by
+  simp only [sudakov, Finset.sum_apply, intervalIntegral.integral_finsetSum hK, ← Real.exp_sum,
+    Finset.sum_neg_distrib]
+
+/-- The Sudakov form factor is continuous in the lower scale between `t` and `T`, for a kernel that
+is integrable there. -/
+lemma continuousOn_uIcc_sudakov {K : ℝ → ℝ} {t T : ℝ}
+    (hK : IntervalIntegrable K MeasureTheory.volume t T) :
+    ContinuousOn (fun s => sudakov K s T) (Set.uIcc t T) := by
+  simp only [sudakov]
+  exact (intervalIntegral.continuousOn_primitive_interval_left
+    ((intervalIntegrable_iff' (by finiteness)).1 hK)).neg.rexp
+
 /-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
 kernel that is integrable between each of those scales and `T`. The kernel above `T` does not
 enter. -/
@@ -209,32 +235,19 @@ lemma continuousOn_sudakov {K : ℝ → ℝ} {T : ℝ}
     (hK : ∀ t ≤ T, IntervalIntegrable K MeasureTheory.volume t T) :
     ContinuousOn (fun t => sudakov K t T) (Set.Iic T) := by
   intro t ht
-  have hle : t - 1 ≤ T := by linarith [Set.mem_Iic.1 ht]
-  have hint : MeasureTheory.IntegrableOn K (Set.uIcc (t - 1) T) := by
-    rw [Set.uIcc_of_le hle]
-    exact (intervalIntegrable_iff_integrableOn_Icc_of_le hle).1 (hK (t - 1) hle)
-  have hprim := intervalIntegral.continuousOn_primitive_interval_left hint
-  rw [Set.uIcc_of_le hle] at hprim
-  have hmem : Set.Icc (t - 1) T ∈ nhdsWithin t (Set.Iic T) := by
-    rw [← Set.Ici_inter_Iic, Set.inter_comm]
-    exact inter_mem_nhdsWithin _ (Ici_mem_nhds (by linarith))
-  unfold sudakov
-  exact ((hprim t ⟨by linarith, ht⟩).mono_of_mem_nhdsWithin hmem).neg.rexp
-
-/-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
-kernel continuous there. The kernel above `T` does not enter. -/
-lemma continuousOn_sudakov_of_continuousOn {K : ℝ → ℝ} {T : ℝ}
-    (hK : ContinuousOn K (Set.Iic T)) :
-    ContinuousOn (fun t => sudakov K t T) (Set.Iic T) :=
-  continuousOn_sudakov fun _ ht => (hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht
+  have hle : t - 1 ≤ T := (sub_one_lt t).le.trans ht
+  have hmem : Set.uIcc (t - 1) T ∈ nhdsWithin t (Set.Iic T) := by
+    rw [Set.uIcc_of_le hle, ← Set.Ici_inter_Iic, Set.inter_comm]
+    exact inter_mem_nhdsWithin _ (Ici_mem_nhds (sub_one_lt t))
+  exact (continuousOn_uIcc_sudakov (hK _ hle) t
+    (Set.mem_uIcc_of_le (sub_one_lt t).le ht)).mono_of_mem_nhdsWithin hmem
 
 /-- **The derivative of the Sudakov form factor in its lower limit** is `K t` times the factor
 itself, at a point `t` where the kernel is continuous, for a kernel that is integrable between
 `t` and `T` and strongly measurable near `t`.
 
-This makes the Sudakov factor the primitive of `K t * sudakov K t T`; see
-`EpsilonEridani.QFT.Shower.integral_Iic_mul_sudakov` and
-`EpsilonEridani.QFT.Shower.emissionLaw_Iic` for its use as one. -/
+This makes the Sudakov factor a primitive of `K t * sudakov K t T`. The integrated form,
+`EpsilonEridani.QFT.Shower.integral_mul_sudakov`, needs no continuity of the kernel. -/
 lemma hasDerivAt_sudakov {K : ℝ → ℝ} {t T : ℝ}
     (hint : IntervalIntegrable K MeasureTheory.volume t T)
     (hmeas : StronglyMeasurableAtFilter K (nhds t)) (hcont : ContinuousAt K t) :
@@ -251,7 +264,7 @@ a kernel continuous on the scales up to `T`. The kernel above `T` does not enter
 lemma hasDerivAt_sudakov_of_continuousOn {K : ℝ → ℝ} {t T : ℝ}
     (hK : ContinuousOn K (Set.Iic T)) (ht : t < T) :
     HasDerivAt (fun s => sudakov K s T) (K t * sudakov K t T) t :=
-  hasDerivAt_sudakov ((hK.mono Set.Icc_subset_Iic_self).intervalIntegrable_of_Icc ht.le)
+  hasDerivAt_sudakov (hK.intervalIntegrable_of_Iic ht.le)
     ((hK.mono Set.Iio_subset_Iic_self).stronglyMeasurableAtFilter isOpen_Iio t ht)
     (hK.continuousAt (Iic_mem_nhds ht))
 
@@ -282,15 +295,6 @@ lemma hasDerivAt_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {t T : ℝ} (hK0 : �
     (eqOn_sudakov_of_hasDerivAt hK0 hΓc hΓ).eventuallyEq_of_mem (Iic_mem_nhds ht)
   rw [heq.eq_of_nhds, mul_comm]
   exact ((hΓ t ht).sub_const (Γ T)).exp.congr_of_eventuallyEq heq
-
-/-- The Sudakov form factor is continuous in the lower scale on the scales below `T`, for a
-kernel non-negative with a primitive `Γ` below `T`, `Γ` continuous from the left at `T`. The
-kernel at and above `T` does not enter. -/
-lemma continuousOn_sudakov_of_hasDerivAt {K Γ : ℝ → ℝ} {T : ℝ} (hK0 : ∀ s < T, 0 ≤ K s)
-    (hΓc : ContinuousWithinAt Γ (Set.Iic T) T) (hΓ : ∀ s < T, HasDerivAt Γ (K s) s) :
-    ContinuousOn (fun t => sudakov K t T) (Set.Iic T) := by
-  have hc := continuousOn_Iic_of_continuousWithinAt hΓc fun s hs => (hΓ s hs).continuousAt
-  exact (hc.sub continuousOn_const).rexp.congr (eqOn_sudakov_of_hasDerivAt hK0 hΓc hΓ)
 
 /-- The veto identity in the shower's own vocabulary: the veto chain built from the
 overestimate `G` sums to the Sudakov factor of the true kernel `K`. -/
@@ -358,7 +362,9 @@ over the number of rejections gives the Sudakov form factor of the *true* kernel
 This is the analysis half of the veto argument end to end: no step between the ordered
 `n`-fold integrals and `Δ_K` is left on paper.  `EpsilonEridani.QFT.Shower.vetoLaw_apply`
 identifies the sum of the composed-trial kernels of the veto algorithm with the emission law of
-`K`; the form at the first-acceptance stopping time is open.  See the module docstring. -/
+`K`. In `QFT/Shower/FirstAcceptance.lean`,
+`EpsilonEridani.QFT.Shower.hasLaw_stoppedValue_vetoAcceptanceTime` identifies the law at
+first acceptance for continuous rates `0 ≤ K ≤ G` with divergent integrated true intensity. -/
 lemma sudakov_veto_ordered {K G : ℝ → ℝ} (hK : Continuous K) (hG : Continuous G) (t T : ℝ) :
     ∑' n : ℕ, sudakov G t T *
         OrderedSimplex.orderedProdIntegral (fun s => G s - K s) T n t = sudakov K t T := by

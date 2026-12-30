@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.OneParticleIrreducible
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.SuperficialDegree
 public import Mathlib.Basic.Real.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 import Mathlib.Tactic.NormNum.Basic
 
 /-!
@@ -91,6 +92,18 @@ contained in `γ`: being a renormalisation part is intrinsic to the subgraph. -/
 theorem isRenormalizationPart_iff_of_le (hγ : γ ≤ G) :
     IsRenormalizationPart ω γ δ ↔ δ ≤ γ ∧ IsRenormalizationPart ω G δ :=
   ⟨fun h => ⟨h.le, h.mono hγ⟩, fun h => ⟨h.1, h.2.2⟩⟩
+
+variable {α' β' : Type*} {H : Graph α' β'} {ω' : Graph α' β' → ℝ}
+
+/-- Transporting a subgraph preserves the renormalisation-part condition when the degree test
+is preserved. -/
+theorem isRenormalizationPart_mapSubgraph_iff (f : G.Iso H) (S : Iic G)
+    (hω : 0 ≤ ω' (f.mapSubgraph S) ↔ 0 ≤ ω S.val) :
+    IsRenormalizationPart ω' H (f.mapSubgraph S) ↔ IsRenormalizationPart ω G S.val := by
+  have hS : S.val ≤ G := S.property
+  simp only [isRenormalizationPart_iff, f.mapSubgraph_le, hS, true_and,
+    GraphIso.isOneParticleIrreducible_iff (f.subgraphIso S), f.edgeSet_mapSubgraph,
+    f.mapEdgeSet_nonempty_iff S.property.edgeSet_mono, hω]
 
 /-! ### Two-line subgraphs of a banana graph -/
 

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
 public import EpsilonEridani.Mathematics.Graph.Bridge
+public import EpsilonEridani.Mathematics.Graph.Contract.Subgraph
 import EpsilonEridani.Mathematics.Graph.Subgraph
+public import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 
 /-!
 # One-particle irreducibility and bridge components
@@ -17,7 +19,9 @@ be disconnected by deleting one internal edge. External legs play no role in thi
 The maximal 1PI subgraphs are exactly TauCeti's `Graph.BridgeComponent`s, the connected
 components obtained by deleting every bridge. In particular every non-bridge edge lies in
 exactly one such block, including self-loops. This identifies the irreducible pieces of an
-arbitrary subgraph, as needed in the combinatorics of subdivergences.
+arbitrary subgraph, as needed in the combinatorics of subdivergences. Contracting edges that
+are not bridges preserves and reflects one-particle irreducibility
+(`Graph.isOneParticleIrreducible_contract_iff`).
 
 ## References
 
@@ -161,5 +165,46 @@ theorem exists_overlapping_isOneParticleIrreducible_not_isOneParticleIrreducible
       grind
     rw [hinf, isOneParticleIrreducible_banana_iff huv, encard_singleton]
     decide
+
+end Graph
+
+namespace EpsilonEridani.GraphIso
+
+/-- One-particle irreducibility is invariant under multigraph isomorphism. -/
+theorem isOneParticleIrreducible_iff {α β α' β' : Type*}
+    {G : Graph α β} {H : Graph α' β'} (f : G.Iso H) :
+    H.IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
+  simp only [Graph.isOneParticleIrreducible_iff_nonempty_and_isEdgeConnected_two,
+    f.isEdgeConnected_iff, ← Set.nonempty_coe_sort, f.vertexEquiv.nonempty_congr]
+
+end EpsilonEridani.GraphIso
+
+namespace Graph
+
+open Set EpsilonEridani
+
+variable {α β : Type*} {G H : Graph α β}
+
+/-- Contracting a set of edges none of which is a bridge preserves and reflects one-particle
+irreducibility. -/
+theorem isOneParticleIrreducible_contract_iff {F : Set β} (hF : ∀ e ∈ F, ¬ G.IsBridge e) :
+    (G.contract F).IsOneParticleIrreducible ↔ G.IsOneParticleIrreducible := by
+  simp only [isOneParticleIrreducible_iff, connected_contract_iff, isBridge_contract_iff, not_and]
+  exact and_congr_right fun _ => forall_congr' fun e =>
+    ⟨fun h he => hF e (by_contra fun heF => h heF he) he, fun h _ => h⟩
+
+/-- Let each member of a family `M` of bridgeless subgraphs of `G` be contained in `H` or disjoint
+from `H`. The image of `H` in the contraction of `G` by `M` is 1PI exactly when `H` is. -/
+theorem isOneParticleIrreducible_contractSubgraph_iff {M : Set (Graph α β)} (hM : M ⊆ Iic G)
+    (hb : ∀ γ ∈ M, ∀ e, ¬ γ.IsBridge e) (hH : H ≤ G) (hMH : ∀ γ ∈ M, γ ≤ H ∨ Disjoint γ H) :
+    (G.contractSubgraph (⋃ γ ∈ M, E(γ)) H).IsOneParticleIrreducible ↔
+      H.IsOneParticleIrreducible := by
+  rw [GraphIso.isOneParticleIrreducible_iff
+    (contractSubgraphIso (isClosedSubgraph_restrict_biUnion_edgeSet hM hH hMH))]
+  refine isOneParticleIrreducible_contract_iff fun e he hbr => ?_
+  -- A bridge of `H` on an edge of a member `γ` would be a bridge of `γ`.
+  obtain ⟨γ, hγ, hle, heγ⟩ :=
+    exists_mem_le_of_mem_biUnion_edgeSet hM hH hMH he hbr.mem_edgeSet
+  exact hb γ hγ e (hbr.anti_of_mem hle heγ)
 
 end Graph

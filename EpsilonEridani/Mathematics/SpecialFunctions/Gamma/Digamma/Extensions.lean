@@ -20,6 +20,8 @@ negative integers in `ℂ` that the pole structure rests on:
 
 * `EpsilonEridani.analyticAt_Gamma`: `Γ` is analytic away from the non-positive integers;
 * `EpsilonEridani.analyticAt_digamma`: `ψ` is analytic away from the non-positive integers;
+* `EpsilonEridani.hasDerivAt_Gamma`: away from the non-positive integers the derivative of `Γ`
+  is `Γ' = ψ Γ`;
 * `EpsilonEridani.eventually_forall_ne_neg_nat_succ`: near a negative integer `-(m + 1)`, every
   other point avoids all negative integers, the punctured neighbourhood on which `Γ` and `ψ`
   are analytic there;
@@ -55,6 +57,12 @@ theorem analyticAt_digamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -m) : AnalyticAt �
   have hΓ := analyticAt_Gamma hs
   rw [digamma_def, logDeriv]
   exact hΓ.deriv.div hΓ (Gamma_ne_zero hs)
+
+/-- Away from its poles `0, -1, -2, …`, the derivative of `Γ` is `Γ' = ψ Γ`. -/
+theorem hasDerivAt_Gamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -m) :
+    HasDerivAt Gamma (digamma s * Gamma s) s := by
+  rw [digamma_def, logDeriv_apply, div_mul_cancel₀ _ (Gamma_ne_zero hs)]
+  exact (differentiableAt_Gamma s hs).hasDerivAt
 
 /-- Near a negative integer `-(m + 1)`, every other point avoids the negative integers. -/
 theorem eventually_forall_ne_neg_nat_succ (m : ℕ) :

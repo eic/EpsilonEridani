@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.CrossSection
-public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration
+public import EpsilonEridani.QFT.Scattering.Diffractive.TIntegration
 
 /-!
 # Momentum-transfer integrated diffractive structure functions
@@ -36,6 +36,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Scattering.DIS.Diffractive
 
 open MeasureTheory Set
+open _root_.EpsilonEridani.QFT.Scattering.Diffractive
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Tensors (HadronicTensorDensity)
 open Tensors.Hadronic (Assumptions IsLorentzCovariant SpectatorAssumptions pTransverse
@@ -86,6 +87,7 @@ theorem FLD3_eq_zero_of_ge (h : tHi ≤ tLo) : FLD3 g K w mY MYmax tLo tHi = 0 :
 
 /-- If the `F1D4` profile is integrable and nonnegative on `[a, b]`, then `F1D3` over
 `[tLo, tHi]` with `a ≤ tLo` and `tHi ≤ b` is at most `F1D3` over `[a, b]`. -/
+@[gcongr]
 theorem F1D3_mono_set {a b : ℝ}
     (hi : IntegrableOn (fun t => F1D4 g e (w t) (mY t) MYmax) (Icc a b))
     (hn : ∀ t ∈ Icc a b, 0 ≤ F1D4 g e (w t) (mY t) MYmax)
@@ -95,6 +97,7 @@ theorem F1D3_mono_set {a b : ℝ}
 
 /-- If the `F2D4` profile is integrable and nonnegative on `[a, b]`, then `F2D3` over
 `[tLo, tHi]` with `a ≤ tLo` and `tHi ≤ b` is at most `F2D3` over `[a, b]`. -/
+@[gcongr]
 theorem F2D3_mono_set {a b : ℝ}
     (hi : IntegrableOn (fun t => F2D4 g K e (w t) (mY t) MYmax) (Icc a b))
     (hn : ∀ t ∈ Icc a b, 0 ≤ F2D4 g K e (w t) (mY t) MYmax)
@@ -104,6 +107,7 @@ theorem F2D3_mono_set {a b : ℝ}
 
 /-- If the `FLD4` profile is integrable and nonnegative on `[a, b]`, then `FLD3` over
 `[tLo, tHi]` with `a ≤ tLo` and `tHi ≤ b` is at most `FLD3` over `[a, b]`. -/
+@[gcongr]
 theorem FLD3_mono_set {a b : ℝ}
     (hi : IntegrableOn (fun t => FLD4 g K (w t) (mY t) MYmax) (Icc a b))
     (hn : ∀ t ∈ Icc a b, 0 ≤ FLD4 g K (w t) (mY t) MYmax)

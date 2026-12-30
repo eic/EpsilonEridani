@@ -45,7 +45,10 @@ QCD kernels have this shape. For such a matrix `P`:
 The transpose of `flavorBlindMatrix qq qg gq gg` is `flavorBlindMatrix qq gq qg gg`
 (`transpose_flavorBlindMatrix`). The evolution of the fragmentation functions into a fixed hadron
 is governed by the transposed (timelike) kernel matrix, which therefore has the same shape, so
-every statement here applies to it as well.
+every statement here applies to it as well. Entrywise statements about a flavour-blind matrix, or
+relating several with the same shape, such as a kernel matrix and its matrix of moments, reduce to
+the zero entry and the four channels (`flavorBlindMatrix_induction`,
+`flavorBlindMatrix_induction₂`, `flavorBlindMatrix_induction₃`).
 
 ## Main definitions
 
@@ -66,6 +69,9 @@ every statement here applies to it as well.
 * `Species.flavorBlindMatrix_mulVec_mem_singletSector`: the singlet sector is invariant.
 * `Species.one_vecMul_flavorBlindMatrix`: the column sums, `qq + gq` on every quark and
   antiquark and `2 n_f qg + gg` on the gluon.
+* `Species.one_vecMul_singletGluonMatrix`: the same two column sums for the matrix on the pair
+  `(Σ, g)`, and `Species.one_vecMul_singletGluonMatrix_eq_smul_one`: when they agree, `(1, 1)` is
+  a left eigenvector.
 * `Species.sub_smul_singletVector_add_smul_single_gluon_mem_nonSingletSector`: the explicit
   decomposition of a vector into its singlet-sector part and a non-singlet remainder.
 * `Species.isCompl_singletSector_nonSingletSector`: the two sectors are complementary.
@@ -372,7 +378,11 @@ end Field
 
 section Matrix
 
-variable {R : Type*} [CommSemiring R] [DecidableEq Flavor]
+variable [DecidableEq Flavor]
+
+section Zero
+
+variable {R : Type*} [Zero R]
 
 /-- The flavour structure of a kernel matrix on the parton species whose quark lines conserve
 flavour and whose four channels are blind to the flavour and to the distinction between quark and
@@ -430,12 +440,61 @@ theorem flavorBlindMatrix_gluon_antiquark (i : Flavor) :
 theorem flavorBlindMatrix_gluon_gluon :
     flavorBlindMatrix qq qg gq gg (gluon : Species Flavor) gluon = gg := (rfl)
 
+/-- The quark and antiquark rows of a flavour-blind matrix depend only on `qq` and `qg`. -/
+theorem flavorBlindMatrix_apply_of_ne_gluon (gq' gg' : R) {s : Species Flavor}
+    (hs : s ≠ gluon) (t : Species Flavor) :
+    flavorBlindMatrix qq qg gq gg s t = flavorBlindMatrix qq qg gq' gg' s t := by
+  cases s with
+  | quark i => cases t <;> rfl
+  | antiquark i => cases t <;> rfl
+  | gluon => exact (hs rfl).elim
+
 /-- A flavour-blind kernel is blind to charge conjugation in both indices: conjugating the row
 and the column species leaves every entry unchanged. -/
 @[simp]
 theorem flavorBlindMatrix_conj_conj (s t : Species Flavor) :
     flavorBlindMatrix qq qg gq gg s.conj t.conj = flavorBlindMatrix qq qg gq gg s t := by
   cases s <;> cases t <;> simp
+
+section Induction
+
+variable {S T : Type*} [Zero S] [Zero T] {qq qg gq gg : R}
+  {qq' qg' gq' gg' : S} {qq'' qg'' gq'' gg'' : T}
+
+/-- **Entrywise relations between three flavour-blind matrices.** A relation `p` holds between the
+corresponding entries of three flavour-blind matrices if it holds between their zero entries and
+between their entries in each of the four channels `qq`, `qg`, `gq` and `gg`. -/
+theorem flavorBlindMatrix_induction₃ {p : R → S → T → Prop} (h0 : p 0 0 0)
+    (hqq : p qq qq' qq'') (hqg : p qg qg' qg'') (hgq : p gq gq' gq'') (hgg : p gg gg' gg'')
+    (s t : Species Flavor) :
+    p (flavorBlindMatrix qq qg gq gg s t) (flavorBlindMatrix qq' qg' gq' gg' s t)
+      (flavorBlindMatrix qq'' qg'' gq'' gg'' s t) := by
+  cases s <;> cases t <;>
+    simp only [flavorBlindMatrix_quark_quark, flavorBlindMatrix_antiquark_antiquark,
+      flavorBlindMatrix_quark_antiquark, flavorBlindMatrix_antiquark_quark,
+      flavorBlindMatrix_quark_gluon, flavorBlindMatrix_antiquark_gluon,
+      flavorBlindMatrix_gluon_quark, flavorBlindMatrix_gluon_antiquark,
+      flavorBlindMatrix_gluon_gluon] <;>
+    first | assumption | (split_ifs <;> assumption)
+
+/-- **Entrywise relations between two flavour-blind matrices.** A relation `p` holds between the
+corresponding entries of two flavour-blind matrices if it holds between their zero entries and
+between their entries in each of the four channels `qq`, `qg`, `gq` and `gg`. -/
+theorem flavorBlindMatrix_induction₂ {p : R → S → Prop} (h0 : p 0 0) (hqq : p qq qq')
+    (hqg : p qg qg') (hgq : p gq gq') (hgg : p gg gg') (s t : Species Flavor) :
+    p (flavorBlindMatrix qq qg gq gg s t) (flavorBlindMatrix qq' qg' gq' gg' s t) :=
+  flavorBlindMatrix_induction₃ (p := fun a b (_ : S) => p a b) (qq'' := qq') (qg'' := qg')
+    (gq'' := gq') (gg'' := gg') h0 hqq hqg hgq hgg s t
+
+/-- **Entrywise properties of a flavour-blind matrix.** A property `p` holds of every entry of a
+flavour-blind matrix if it holds of its zero entry and of its entries in each of the four channels
+`qq`, `qg`, `gq` and `gg`. -/
+theorem flavorBlindMatrix_induction {p : R → Prop} (h0 : p 0) (hqq : p qq) (hqg : p qg)
+    (hgq : p gq) (hgg : p gg) (s t : Species Flavor) : p (flavorBlindMatrix qq qg gq gg s t) :=
+  flavorBlindMatrix_induction₂ (p := fun a (_ : R) => p a) (qq' := qq) (qg' := qg) (gq' := gq)
+    (gg' := gg) h0 hqq hqg hgq hgg s t
+
+end Induction
 
 /-- Transposing the flavour structure exchanges the quark-from-gluon and gluon-from-quark
 channels. -/
@@ -445,6 +504,10 @@ theorem transpose_flavorBlindMatrix :
       flavorBlindMatrix qq gq qg gg := by
   ext s t
   cases s <;> cases t <;> simp [eq_comm]
+
+end Zero
+
+variable {R : Type*} [CommSemiring R] (qq qg gq gg : R)
 
 /-- The `2 × 2` matrix by which a flavour-blind kernel acts on the pair `(Σ, g)` of the quark
 singlet and the gluon: its quark-from-gluon entry is the singlet combination `2 n_f qg`. The flavour
@@ -476,6 +539,22 @@ theorem singletGluonMatrix_mulVec (nf a b : R) :
       ![qq * a + 2 * nf * qg * b, gq * a + gg * b] := by
   ext k
   fin_cases k <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- **Column sums of `singletGluonMatrix`.** The quark-singlet column sums to `qq + gq` and the
+gluon column to `2 n_f qg + gg`, as in `one_vecMul_flavorBlindMatrix`. -/
+theorem one_vecMul_singletGluonMatrix (nf : R) :
+    1 ᵥ* singletGluonMatrix qq qg gq gg nf = ![qq + gq, 2 * nf * qg + gg] := by
+  ext k
+  fin_cases k <;> simp [vecMul, dotProduct, Fin.sum_univ_two]
+
+variable {qq qg gq gg} in
+/-- When the two columns of `singletGluonMatrix` have the same sum, `(1, 1)` is a left eigenvector
+with that sum as its eigenvalue. -/
+theorem one_vecMul_singletGluonMatrix_eq_smul_one {nf : R} (h : qq + gq = 2 * nf * qg + gg) :
+    1 ᵥ* singletGluonMatrix qq qg gq gg nf = (qq + gq) • 1 := by
+  rw [one_vecMul_singletGluonMatrix, ← h]
+  ext k
+  fin_cases k <;> simp
 
 variable [Fintype Flavor]
 

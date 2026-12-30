@@ -5,7 +5,7 @@ Authors: witeg4
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Covariance
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Relativity.Fermions.Dirac.LightFrontParity
 
 /-!
@@ -15,6 +15,9 @@ Light-front parity is a reflection in the transverse plane, leaving both light-c
 unchanged. The transverse covariance theorem gives parity of the helicity matrix using the spin
 representative of this reflection. In a parity-invariant model the transformed field and gauge
 link are the original ones.
+
+For open spin or Dirac indices this is congruence by the self-adjoint spin reflection.
+Both laws apply to the forward TMD correlator when the two external momenta coincide.
 
 The light-front parity convention follows C. Lorcé and B. Pasquini, *Structure analysis of the
 generalized correlator of quark and gluon for a spin-1/2 target*, JHEP 09 (2013) 138,
@@ -44,13 +47,13 @@ local notation "R[" n "]" => Submodule.reflection ((ℝ ∙ n)ᗮ)
 local notation "F[" n "]" => transverseIsometry (R[n])
 local notation "S[" n "]" => transverseReflectionSpin n
 
-variable (n : Transverse) (hn : ‖n‖ = 1)
+variable (n : Transverse)
   (hPW : ∀ a b, W' (F[n] a) (F[n] b) = W a b)
   (hPψ : ∀ a w, ψ' f (F[n] a) (U w) = QuarkSpinor.endLift (S[n]) (ψ f a w))
   (hPU : ∀ a w, T (Multiplicative.ofAdd (F[n] a)) (U w) =
     U (T (Multiplicative.ofAdd a) w))
 
-include hn hPW hPψ hPU in
+include hPW hPψ hPU in
 /-- **Light-front parity of the helicity matrix.** Reflection of the two transverse momenta
 and transformation of the two hadron helicity families by the parity action on states
 conjugates the Dirac projection `Γ` by the spin reflection. The momentum fraction, skewness,
@@ -67,12 +70,12 @@ theorem regularQuarkCorrelatorMatrix_lightFrontParity {ι κ : Type*}
         (fun j => (us j).mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
         (fun i j => integrable_quarkLightFrontProfile_transverseIsometry
           ρ (gamma (Sum.inl 0) * Γ) f L (R[n]) U (S[n]) hPW hPψ hPU Λ (vs i) (us j)
-          (by rw [transverseReflectionSpin_congr_gamma_inl_zero_mul hn]; exact h i j))
+          (by rw [transverseReflectionSpin_congr_gamma_inl_zero_mul n]; exact h i j))
         (Kinematics.ofMomenta (F[n] p) (F[n] p') (F[n] k)).x
         (Kinematics.ofMomenta (F[n] p) (F[n] p') (F[n] k)).kT =
       regularQuarkCorrelatorMatrix W ρ ψ (gamma (Sum.inl 0) * (S[n] * Γ * S[n])) f L Λ
         vs us h (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT := by
-  have hc := transverseReflectionSpin_congr_gamma_inl_zero_mul hn Γ
+  have hc := transverseReflectionSpin_congr_gamma_inl_zero_mul n Γ
   have h' (i : ι) (j : κ) : Integrable (quarkLightFrontProfile W ρ ψ
       (chiralAdjoint (S[n]) * ((gamma (Sum.inl 0) * Γ) * S[n])) f L Λ (vs i) (us j)) := by
     rw [hc]
@@ -82,5 +85,44 @@ theorem regularQuarkCorrelatorMatrix_lightFrontParity {ι κ : Type*}
     ρ (gamma (Sum.inl 0) * Γ) f L (R[n]) U (S[n]) hPW hPψ hPU Λ vs us h'
     (Kinematics.ofMomenta p p' k).x (Kinematics.ofMomenta p p' k).kT]
   congr 1
+
+local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
+
+/-- **Light-front parity of the open spin matrix.** Reflecting the transverse momentum and
+both external states, with the corresponding transformation of fields and links, acts by
+congruence `M ↦ S M S` with the self-adjoint spin representative `S`. The longitudinal
+fraction and link path are unchanged. -/
+theorem regularQuarkSpinMatrix_lightFrontParity
+    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
+    (h : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkSpinMatrix W' ρ ψ' f L Λ
+        (v.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (u.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (forall_integrable_quarkLightFrontProfile_transverseIsometry
+          ρ f L (R[n]) U (S[n]) hPW hPψ hPU Λ v u h) x (R[n] kT) =
+      mat (S[n]) * regularQuarkSpinMatrix W ρ ψ f L Λ v u h x kT * mat (S[n]) := by
+  rw [regularQuarkSpinMatrix_transverseIsometry W ρ ψ f L Λ v u h
+    (R[n]) U (S[n]) hPW hPψ hPU, chiralAdjoint_transverseReflectionSpin]
+
+/-- **Light-front parity of the open Dirac correlator.** Reflect the transverse momentum
+and both external states, with the corresponding transformation of fields and links.
+The Dirac matrix transforms by `Φ ↦ S Φ S`, where for a unit transverse normal `n`,
+`S = /n γ⁵` is the spin representative of the reflection. The formula holds at the same
+longitudinal fraction and path, and relates correlators within a parity-invariant background
+when the transformed fields and links equal the original ones. -/
+theorem regularQuarkDiracMatrix_lightFrontParity
+    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p)
+    (h : ∀ A, Integrable (quarkLightFrontProfile W ρ ψ A f L Λ v u))
+    (x : ℝ) (kT : Transverse) :
+    regularQuarkDiracMatrix W' ρ ψ' f L Λ
+        (v.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (u.mapLorentz (F[n]) (minkowskiProduct_transverseIsometry (R[n])) U hPU)
+        (forall_integrable_quarkLightFrontProfile_transverseIsometry
+          ρ f L (R[n]) U (S[n]) hPW hPψ hPU Λ v u h) x (R[n] kT) =
+      mat (S[n]) * regularQuarkDiracMatrix W ρ ψ f L Λ v u h x kT * mat (S[n]) := by
+  rw [regularQuarkDiracMatrix_transverseIsometry W ρ ψ f L Λ v u h
+    (R[n]) U (S[n]) hPW hPψ hPU, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul,
+    chiralAdjoint_transverseReflectionSpin, gamma_inl_zero_mul_transverseReflectionSpin_mul]
 
 end EpsilonEridani.Particles.Parton.GTMD

@@ -6,13 +6,15 @@ Authors: The EpsilonEridani contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Union
+public import Mathlib.Combinatorics.Graph.Delete
 public import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Unions of compatible multigraphs
 
 Closed subgraphs of one piece remain closed in a compatible union when their vertices are
-disjoint from the other piece. Compatible unions also preserve finiteness of edge sets.
+disjoint from the other piece. Compatible unions preserve finiteness of vertex and edge sets,
+and edge restriction distributes over the union.
 These properties support component-count and cycle-rank formulas for disjoint unions and
 one-vertex gluings.
 -/
@@ -24,6 +26,18 @@ namespace Graph.Compatible
 open Set
 
 variable {α β : Type*} {G H K : Graph α β}
+
+/-- Restricting the union to an edge set restricts both pieces to that edge set. -/
+@[simp]
+theorem restrict_union (h : G.Compatible H) (F : Set β) :
+    h.union.restrict F = (h.anti restrict_le restrict_le :
+      (G.restrict F).Compatible (H.restrict F)).union := by
+  ext <;> simp [and_or_left]
+
+/-- A compatible union of graphs with finite vertex sets has a finite vertex set. -/
+instance [Finite V(G)] [Finite V(H)] (h : G.Compatible H) : Finite V(h.union) := by
+  rw [h.vertexSet_union]
+  infer_instance
 
 /-- A closed subgraph of the left piece remains closed in a compatible union if its vertices
 are disjoint from the right piece. -/

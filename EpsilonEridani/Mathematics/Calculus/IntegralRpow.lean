@@ -15,11 +15,7 @@ computed monomial by monomial from Mathlib's `integral_rpow`:
 
   `∫₀¹ (∑ₖ aₖ z ^ k) z ^ s dz = ∑ₖ aₖ / (s + k + 1)`.
 
-This is the Mellin moment of a polynomial at index `N = s + 1`. The regular parts of the
-leading-order splitting kernels of collinear evolution are cubic polynomials, possibly divided by
-`z`, so their moments in closed form reduce to the cubic case
-(`EpsilonEridani.QFT.Factorization.Evolution.moment_pgq` and its siblings in
-`Evolution/Kernel/LeadingOrder.lean`).
+This is the Mellin moment of a polynomial at index `N = s + 1`.
 
 The file also holds the natural-power integral over `[a, b)` for any `a ≤ b`, in set-integral
 form, `∫_[a,b) xⁿ dx = (bⁿ⁺¹ − aⁿ⁺¹)/(n + 1)`, the `Set.Ico` form of Mathlib's `integral_pow`.

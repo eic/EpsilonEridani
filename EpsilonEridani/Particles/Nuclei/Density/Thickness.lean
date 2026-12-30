@@ -15,6 +15,7 @@ import EpsilonEridani.Mathematics.MeasureTheory.Integral.Bochner.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The nuclear thickness function
@@ -63,6 +64,8 @@ hard-sphere central thickness is `(3 / 2π r₀²) A^{1/3}`.
 * `Nucleus.DensityProfile.integrable_thickness`: the thickness function is integrable over the
   transverse plane.
 * `Nucleus.DensityProfile.integral_thickness`: `∫ T_A(b) d²b = A`.
+* `Nucleus.DensityProfile.integral_thickness_div_massNumber`: `∫ T_A(b) / A d²b = 1`, so
+  `T_A / A` is a probability density on the transverse plane.
 * `Nucleus.DensityProfile.thickness_le_of_norm_le`: for a profile that does not increase with
   the distance from the origin, `‖b‖ ≤ ‖b'‖ → T_A(b') ≤ T_A(b)`; hence
   `bddAbove_range_thickness`: `T_A` is bounded by its central value `T_A(0)`.
@@ -120,6 +123,27 @@ theorem integrable_thickness : Integrable ρ.thickness :=
 theorem integral_thickness : ∫ b, ρ.thickness b = nuc.massNumber := by
   simp_rw [thickness_def]
   rw [Space.integral_integral_slice_symm ρ.integrable 2, ρ.integral_density]
+
+/-- The thickness function per nucleon, `T_A(b) / A`, is non-negative. -/
+theorem thickness_div_massNumber_nonneg (b : Space 2) : 0 ≤ ρ.thickness b / nuc.massNumber :=
+  div_nonneg (ρ.thickness_nonneg b) (Nat.cast_nonneg _)
+
+/-- The thickness function per nucleon, `T_A(b) / A`, is integrable over the transverse plane. -/
+@[fun_prop]
+theorem integrable_thickness_div_massNumber :
+    Integrable fun b => ρ.thickness b / nuc.massNumber :=
+  ρ.integrable_thickness.div_const _
+
+/-- The thickness function per nucleon integrates to one over the transverse plane,
+`∫ T_A(b) / A d²b = 1`. -/
+theorem integral_thickness_div_massNumber : ∫ b, ρ.thickness b / nuc.massNumber = 1 := by
+  rw [integral_div, ρ.integral_thickness, div_self nuc.cast_massNumber_pos.ne']
+
+/-- The law on the transverse plane with density `T_A(b) / A` is a probability measure. -/
+instance : IsProbabilityMeasure
+    (volume.withDensity fun b => ENNReal.ofReal (ρ.thickness b / nuc.massNumber)) :=
+  TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (ae_of_all _ ρ.thickness_div_massNumber_nonneg) ρ.integral_thickness_div_massNumber
 
 /-! ### Radially decreasing profiles -/
 
@@ -249,9 +273,7 @@ theorem hardSphere_thickness_zero_of_radiusCubeRootScaling {radius : Nucleus →
     rw [← rpow_natCast, ← rpow_mul (Nat.cast_nonneg _)]
     norm_num
   have hrad := h.eq nuc
-  have hr₀ : r₀ ≠ 0 := by
-    rintro rfl
-    simp [hrad] at hR
+  have hr₀ : r₀ ≠ 0 := (h.coeff_pos_of_radius_pos nuc hR).ne'
   rw [hardSphere_thickness_zero, hrad, hT, hA]
   field_simp
 

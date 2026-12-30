@@ -69,7 +69,7 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   and range the momenta `p` with `g p n = 0`, which by `Frame.ker_energy` are the momenta of zero
   energy.
 * `Frame.eq_of_energy_eq_of_spatialPart_eq`: a momentum is determined by its energy and its spatial
-  part.
+  part, and by `Frame.exists_energy_eq_spatialPart_eq` every energy and spatial part occur together.
 * `Frame.spatialPart_pairing_spatialPart`: `g a_s b_s = g a b - E(a) E(b)`.
 * `Frame.spatialNorm_eq_sqrt_energy_sq_sub`: `|p_s| = √(E(p)² - g p p)`, and
   `Frame.spatialNorm_eq_abs_energy_of_massless`: a massless momentum has `|p_s| = |E(p)|`, and
@@ -86,6 +86,11 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
+* `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
+  every momentum.
+* `Frame.spatialNorm_ne_zero_left_of_angle_eq_zero`,
+  `Frame.spatialNorm_ne_zero_right_of_angle_eq_zero`: two momenta at angle zero both have nonzero
+  spatial norm.
 * `Frame.tendsto_energy_smul_nhdsGT_zero`: a momentum of nonzero energy softened along its own
   direction has energy tending to zero through nonzero values.
 
@@ -207,6 +212,13 @@ theorem spatialPart_eq_self_iff {p : V} : F.spatialPart p = p ↔ g p F.n = 0 :=
 theorem spatialPart_spatialPart (p : V) : F.spatialPart (F.spatialPart p) = F.spatialPart p :=
   g.orthogonalProjectionCompl_orthogonalProjectionCompl F.n p
 
+/-- Any energy and the spatial part of any momentum are carried together by some momentum:
+`p = (E / √(g n n)) • n + v_s` has `E(p) = E` and `p_s = v_s`. -/
+theorem exists_energy_eq_spatialPart_eq (E : ℝ) (v : V) :
+    ∃ p, F.energy p = E ∧ F.spatialPart p = F.spatialPart v :=
+  ⟨(E / Real.sqrt (g F.n F.n)) • F.n + F.spatialPart v,
+    by simp [div_mul_cancel₀ _ (Real.sqrt_pos.mpr F.timelike).ne'], by simp⟩
+
 /-- The momenta with vanishing spatial part are the multiples of the frame vector. -/
 theorem ker_spatialPart : LinearMap.ker F.spatialPart = ℝ ∙ F.n :=
   g.ker_orthogonalProjectionCompl F.timelike.ne'
@@ -246,6 +258,11 @@ def spatialNorm (p : V) : ℝ :=
 theorem spatialNorm_def (p : V) :
     F.spatialNorm p = Real.sqrt (-g (F.spatialPart p) (F.spatialPart p)) :=
   (rfl)
+
+/-- The square of the spatial norm is the negated self-pairing when that pairing is nonpositive. -/
+theorem spatialNorm_sq {p : V} (hp : g (F.spatialPart p) (F.spatialPart p) ≤ 0) :
+    F.spatialNorm p ^ 2 = -g (F.spatialPart p) (F.spatialPart p) := by
+  rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 hp)]
 
 @[simp]
 theorem spatialNorm_nonneg (p : V) : 0 ≤ F.spatialNorm p := by
@@ -289,10 +306,12 @@ theorem spatialNorm_eq_sqrt_energy_sq_sub (hg : g.IsSymm) (p : V) :
   ring
 
 /-- With the canonical topology on the momentum space, the energy is continuous. -/
+@[fun_prop]
 theorem continuous_energy [TopologicalSpace V] [IsModuleTopology ℝ V] : Continuous F.energy :=
   IsModuleTopology.continuous_of_linearMap F.energy
 
 /-- With the canonical topology on the momentum space, the spatial projection is continuous. -/
+@[fun_prop]
 theorem continuous_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ V] :
     Continuous F.spatialPart :=
   have : ContinuousAdd V := IsModuleTopology.toContinuousAdd ℝ V
@@ -309,6 +328,7 @@ theorem continuous_apply_spatialPart [TopologicalSpace V] [IsModuleTopology ℝ 
 
 /-- On a finite-dimensional momentum space with its canonical topology, the spatial norm is
 continuous. -/
+@[fun_prop]
 theorem continuous_spatialNorm [TopologicalSpace V] [IsModuleTopology ℝ V] [Module.Finite ℝ V] :
     Continuous F.spatialNorm := by
   rw [funext F.spatialNorm_def]
@@ -324,6 +344,13 @@ theorem spatialNorm_eq_abs_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p 
 theorem spatialNorm_eq_zero_of_spatialPart_eq_zero {p : V} (h : F.spatialPart p = 0) :
     F.spatialNorm p = 0 := by
   rw [← spatialNorm_spatialPart, h, spatialNorm_zero]
+
+/-- Every momentum of a final state of zero total spatial norm has spatial norm zero. -/
+theorem spatialNorm_eq_zero_of_mem_of_sum_map_spatialNorm_eq_zero {s : Multiset V}
+    (h : (s.map F.spatialNorm).sum = 0) {a : V} (ha : a ∈ s) : F.spatialNorm a = 0 :=
+  Multiset.all_zero_of_le_zero_le_of_sum_eq_zero
+    (Multiset.forall_mem_map_iff.2 fun c _ => F.spatialNorm_nonneg c) h _
+    (Multiset.mem_map_of_mem _ ha)
 
 /-- A massless momentum of nonnegative energy has spatial norm equal to its energy. -/
 theorem spatialNorm_eq_energy_of_massless (hg : g.IsSymm) {p : V} (hp : g p p = 0)
@@ -411,20 +438,49 @@ theorem abs_apply_spatialPart_le (hg : g.IsSymm)
   rw [spatialNorm_def, spatialNorm_def, ← Real.sqrt_mul (neg_nonneg.2 (hs a))]
   exact Real.abs_le_sqrt h
 
+/-- For a symmetric `g` nonpositive on spatial momenta, multiplying the opening-angle cosine
+by the product of the spatial norms recovers the negated spatial pairing, including at zero norm. -/
+theorem cosAngle_mul_spatialNorm_mul_spatialNorm (hg : g.IsSymm)
+    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (a b : V) :
+    F.cosAngle a b * (F.spatialNorm a * F.spatialNorm b) =
+      -g (F.spatialPart a) (F.spatialPart b) := by
+  by_cases h : F.spatialNorm a * F.spatialNorm b = 0
+  · have hab := F.abs_apply_spatialPart_le hg hs a b
+    rw [h, abs_nonpos_iff] at hab
+    simp [h, hab]
+  rw [cosAngle_def, div_mul_cancel₀ _ h]
+
 /-- The spatial momentum magnitude satisfies the triangle inequality for a symmetric form
 that is nonpositive on spatial momenta. -/
 theorem spatialNorm_add_le (hg : g.IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) (a b : V) :
     F.spatialNorm (a + b) ≤ F.spatialNorm a + F.spatialNorm b := by
-  have ha : F.spatialNorm a ^ 2 = -g (F.spatialPart a) (F.spatialPart a) := by
-    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 (hs a))]
-  have hb : F.spatialNorm b ^ 2 = -g (F.spatialPart b) (F.spatialPart b) := by
-    rw [spatialNorm_def, Real.sq_sqrt (neg_nonneg.2 (hs b))]
+  have ha := F.spatialNorm_sq (hs a)
+  have hb := F.spatialNorm_sq (hs b)
   have hab := (abs_le.1 (F.abs_apply_spatialPart_le hg hs a b)).1
   rw [spatialNorm_def, Real.sqrt_le_left (add_nonneg (F.spatialNorm_nonneg a)
     (F.spatialNorm_nonneg b))]
   simp only [map_add, LinearMap.add_apply, hg.eq (F.spatialPart b) (F.spatialPart a)]
   nlinarith
+
+/-- For a symmetric `g` nonpositive on spatial momenta, the spatial norm of a multiset sum
+is at most the sum of the spatial norms. -/
+theorem spatialNorm_sum_le (hg : g.IsSymm)
+    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) (s : Multiset V) :
+    F.spatialNorm s.sum ≤ (s.map F.spatialNorm).sum :=
+  Multiset.le_sum_of_subadditive F.spatialNorm (by simp) (F.spatialNorm_add_le hg hs) s
+
+/-- For a symmetric `g` nonpositive on spatial momenta, a sum with nonzero spatial norm
+has a summand with nonzero spatial norm. -/
+theorem exists_mem_spatialNorm_ne_zero_of_spatialNorm_sum_ne_zero (hg : g.IsSymm)
+    (hs : ∀ p, g (F.spatialPart p) (F.spatialPart p) ≤ 0) {s : Multiset V}
+    (h : F.spatialNorm s.sum ≠ 0) : ∃ p ∈ s, F.spatialNorm p ≠ 0 := by
+  by_contra! hz
+  have hsum : (s.map F.spatialNorm).sum = 0 :=
+    Multiset.sum_eq_zero (Multiset.forall_mem_map_iff.2 hz)
+  have hle := F.spatialNorm_sum_le hg hs s
+  rw [hsum] at hle
+  exact h (hle.antisymm (F.spatialNorm_nonneg _))
 
 /-- For a symmetric `g` that is nonpositive on spatial momenta, `cos θ_ab` lies in `[-1, 1]`. -/
 theorem abs_cosAngle_le_one (hg : g.IsSymm)
@@ -510,6 +566,30 @@ theorem angle_eq_zero_iff_cosAngle_eq_one (hg : g.IsSymm)
 /-- A momentum of nonzero spatial norm makes angle zero with itself. -/
 theorem angle_self {p : V} (hp : F.spatialNorm p ≠ 0) : F.angle p p = 0 := by
   rw [angle_def, F.cosAngle_self hp, Real.arccos_one]
+
+/-- The zero momentum makes angle `π / 2` with every momentum: `cos θ_0b` is `0 / 0 = 0`. -/
+@[simp]
+theorem angle_zero_left (b : V) : F.angle 0 b = Real.pi / 2 := by
+  simp [angle_def, cosAngle_def]
+
+/-- Every momentum makes angle `π / 2` with the zero momentum: `cos θ_a0` is `0 / 0 = 0`. -/
+@[simp]
+theorem angle_zero_right (a : V) : F.angle a 0 = Real.pi / 2 := by
+  simp [angle_def, cosAngle_def]
+
+/-- A momentum at angle zero to another has nonzero spatial norm: `cos θ_ab` is `0` when
+`|a_s| = 0`. -/
+theorem spatialNorm_ne_zero_left_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
+    F.spatialNorm a ≠ 0 := by
+  intro ha
+  norm_num [angle_eq_zero_iff, cosAngle_def, ha] at h
+
+/-- A momentum to which another is at angle zero has nonzero spatial norm: `cos θ_ab` is `0`
+when `|b_s| = 0`. -/
+theorem spatialNorm_ne_zero_right_of_angle_eq_zero {a b : V} (h : F.angle a b = 0) :
+    F.spatialNorm b ≠ 0 := by
+  intro hb
+  norm_num [angle_eq_zero_iff, cosAngle_def, hb] at h
 
 /-- Rescaling a momentum by a positive factor does not change the opening angle. -/
 theorem angle_smul_left_of_pos {c : ℝ} (hc : 0 < c) (a b : V) :

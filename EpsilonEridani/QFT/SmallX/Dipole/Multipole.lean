@@ -5,9 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.Algebra.BigOperators.Fin
 public import EpsilonEridani.Mathematics.DataStructures.Matrix.UnitaryTrace
 public import EpsilonEridani.QFT.SmallX.Dipole.WilsonLine
+import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Higher Wilson-line correlators
@@ -168,7 +169,7 @@ theorem multipoleS_comp_rev (U : WilsonConfiguration Nc) {n : ℕ}
     multipoleS U (x ∘ Fin.rev) (y ∘ Fin.rev) = multipoleS U y x := by
   have h : (List.ofFn fun i => U ((x ∘ Fin.rev) i) * star (U ((y ∘ Fin.rev) i))).prod =
       star (List.ofFn fun i => U (y i) * star (U (x i))).prod := by
-    simp only [Unitary.star_eq_inv, ← List.prod_ofFn_inv_rev, Function.comp_apply,
+    simp only [Unitary.star_eq_inv, List.inv_prod_ofFn, Function.comp_apply,
       _root_.mul_inv_rev, inv_inv]
   rw [multipoleS_def, multipoleS_def, h, Unitary.coe_star, star_eq_conjTranspose,
     trace_conjTranspose, Complex.star_def, Complex.conj_re]

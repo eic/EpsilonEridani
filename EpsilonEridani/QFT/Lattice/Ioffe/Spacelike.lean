@@ -116,8 +116,8 @@ theorem separationSq_ofInvariants (hM : 0 < M) (i : Fin d) (ν : ℝ) (s : Set.I
 /-- At fixed nonzero mass, two kinematics are related by a simultaneous Minkowski isometry
 exactly when their Ioffe times and invariant separations agree. -/
 theorem exists_isometryEquiv_iff {K' : SpacelikeKinematics d M} (hM : M ≠ 0) :
-    (∃ e : (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap.IsometryEquiv
-        (minkowskiProduct (d := d)).toBilinForm.toQuadraticMap,
+    (∃ e : (minkowskiQuadraticForm (d := d)).IsometryEquiv
+        (minkowskiQuadraticForm (d := d)),
       e K.p = K'.p ∧ e K.z = K'.z) ↔
       K.ioffeTime = K'.ioffeTime ∧ K.separationSq = K'.separationSq := by
   constructor
@@ -253,6 +253,28 @@ def ioffeTimeDistribution (F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] 
 theorem ioffeTimeDistribution_def (F : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ)
     (hM : 0 < M) (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
     ioffeTimeDistribution F hM ν s = (vectorIoffeTimeAmplitudes F hM ν s).1 := (rfl)
+
+/-- A multiplicative relation on the contracted matrix elements with factor depending only
+on the invariant separation induces the same relation on their primary rest-frame amplitudes. -/
+theorem ioffeTimeDistribution_eq_mul (hM : 0 < M) {Z : ℝ → ℂ}
+    (h : ∀ (L : SpacelikeKinematics d M) w, F L w = Z L.separationSq * F' L w)
+    (ν : ℝ) (s : Set.Iio (0 : ℝ)) :
+    ioffeTimeDistribution F hM ν s = Z s.val * ioffeTimeDistribution F' hM ν s := by
+  simp only [ioffeTimeDistribution_def, vectorIoffeTimeAmplitudes_def,
+    h, separationSq_ofInvariants, mul_div_assoc]
+
+omit [NeZero d] in
+/-- A nonzero separation-dependent multiplicative factor cancels from the ratio of
+two contractions at equal invariant separation. -/
+theorem div_eq_div_of_mul_of_separationSq_eq
+    {bare ren : SpacelikeKinematics d M → Vector d →ₗ[ℝ] ℂ}
+    {K K' : SpacelikeKinematics d M} {w w' : Vector d}
+    (hs : K.separationSq = K'.separationSq)
+    {Z : ℝ → ℂ} (hZ : Z K.separationSq ≠ 0)
+    (hν : bare K w = Z K.separationSq * ren K w)
+    (h0 : bare K' w' = Z K'.separationSq * ren K' w') :
+    bare K w / bare K' w' = ren K w / ren K' w' := by
+  rw [hν, h0, ← hs, mul_div_mul_left _ _ hZ]
 
 /-- Evaluating the invariant amplitudes at the invariants of any physical kinematics gives
 the two dual contractions of its matrix element. -/

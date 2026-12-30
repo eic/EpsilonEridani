@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
+public import EpsilonEridani.Mathematics.HarmonicSum.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.LogPower
 
 /-!
@@ -15,7 +16,11 @@ The endpoint terms of perturbative coefficient functions include the distributio
 `[log^k (1 - z) / (1 - z)]₊`. For every nonnegative integer `k`, subtraction of the
 endpoint value of the test function gives an integrable expression under the same one-sided
 Lipschitz hypothesis as for `plusOneMinus`. The pairing is bounded by `k!` times that
-Lipschitz constant, and its polynomial moments are finite sums of logarithmic weight integrals.
+Lipschitz constant, and its polynomial moments are finite sums of logarithmic weight integrals,
+equal to `(-1) ^ (k + 1) k!` times the nested harmonic sums `S_{1,…,1}(n)` of depth `k + 1`
+(`plusLogOneMinus_pow_eq_harmonicSum`).
+Like every plus distribution it depends only on the values of the test function on `(0, 1]`
+(`dependsOn_plusLogOneMinus`).
 
 The logarithmic weight integrals are evaluated using
 `TauCeti.integral_pow_mul_log_pow` and `TauCeti.integral_pow_mul_neg_log_pow`.
@@ -43,6 +48,12 @@ def plusLogOneMinus (k : ℕ) (φ : ℝ → ℝ) : ℝ :=
 theorem plusLogOneMinus_def (k : ℕ) (φ : ℝ → ℝ) :
     plusLogOneMinus k φ = plusFunctional (fun z => log (1 - z) ^ k / (1 - z)) φ :=
   (rfl)
+
+/-- `[log^k (1 - z) / (1 - z)]₊` depends only on the values of the test function on `(0, 1]`. -/
+theorem dependsOn_plusLogOneMinus (k : ℕ) : DependsOn (plusLogOneMinus k) (Ioc 0 1) :=
+  fun _ _ h => by
+    rw [plusLogOneMinus_def, plusLogOneMinus_def]
+    exact dependsOn_plusFunctional _ h
 
 /-- At logarithmic order zero, the distribution is `[1 / (1 - z)]₊`. -/
 @[simp high] -- Prefer the harmonic-number moments at logarithmic order zero.
@@ -80,14 +91,22 @@ theorem intervalIntegrable_plusLogOneMinus_integrand (k : ℕ) {φ : ℝ → ℝ
     (hφm : AEStronglyMeasurable φ (volume.restrict (Ioc 0 1)))
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     IntervalIntegrable (fun z => log (1 - z) ^ k / (1 - z) * (φ z - φ 1)) volume 0 1 := by
-  exact intervalIntegrable_plusFunctional_integrand
-    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφm hφ
+  simpa only [smul_eq_mul] using intervalIntegrable_plusFunctional_integrand
+    (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφm
+    (by simpa only [Real.norm_eq_abs] using hφ)
 
 /-- The logarithmic plus pairing commutes with scaling of the test function. -/
 @[simp]
 theorem plusLogOneMinus_const_mul (k : ℕ) (c : ℝ) (φ : ℝ → ℝ) :
     plusLogOneMinus k (fun z => c * φ z) = c * plusLogOneMinus k φ := by
   simp only [plusLogOneMinus_def, plusFunctional_const_mul_right]
+
+/-- The logarithmic plus pairing is homogeneous on arbitrary test functions, in the
+scalar-multiplication form of `plusLogOneMinus_const_mul`. -/
+@[simp]
+theorem plusLogOneMinus_apply_smul (k : ℕ) (c : ℝ) (φ : ℝ → ℝ) :
+    plusLogOneMinus k (c • φ) = c * plusLogOneMinus k φ := by
+  rw [plusLogOneMinus_def, plusLogOneMinus_def, plusFunctional_apply_smul, smul_eq_mul]
 
 /-- The logarithmic plus pairing is additive in the test function, provided both integrands
 converge (for instance under `intervalIntegrable_plusLogOneMinus_integrand`). -/
@@ -113,8 +132,8 @@ theorem plusLogOneMinus_mul (k : ℕ) {g φ : ℝ → ℝ}
 theorem abs_plusLogOneMinus_le (k : ℕ) {φ : ℝ → ℝ} {L : ℝ}
     (hφ : ∀ᵐ z ∂volume.restrict (Ioc 0 1), |φ z - φ 1| ≤ L * (1 - z)) :
     |plusLogOneMinus k φ| ≤ L * k.factorial := by
-  rw [plusLogOneMinus_def]
-  refine (abs_plusFunctional_le
+  simp only [← Real.norm_eq_abs, plusLogOneMinus_def] at hφ ⊢
+  refine (norm_plusFunctional_le
     (intervalIntegrable_log_one_sub_pow_div_one_sub_mul_one_sub k) hφ).trans_eq ?_
   congr 1
   calc
@@ -141,14 +160,14 @@ private theorem logOneMinus_integrand_one_sub_pow_succ_ae (k j : ℕ) :
 theorem plusLogOneMinus_one_sub_pow_succ (k j : ℕ) :
     plusLogOneMinus k (fun z => (1 - z) ^ (j + 1)) =
       (-1 : ℝ) ^ k * k.factorial / (j + 1 : ℝ) ^ (k + 1) := by
-  rw [plusLogOneMinus_def, plusFunctional_def]
+  simp only [plusLogOneMinus_def, plusFunctional_def, smul_eq_mul]
   rw [intervalIntegral.integral_congr_ae
     ((logOneMinus_integrand_one_sub_pow_succ_ae k j).mono fun _ hz _ => hz),
     integral_one_sub_pow_mul_log_one_sub_pow]
 
 /-- The `n`-th monomial moment of the logarithmic plus distribution, obtained by expanding
-`z^n = (1 - (1 - z))^n`. The constant term cancels under the plus prescription. -/
-@[simp]
+`z^n = (1 - (1 - z))^n`. The constant term cancels under the plus prescription. In closed form
+the moment is a nested harmonic sum, `plusLogOneMinus_pow_eq_harmonicSum`. -/
 theorem plusLogOneMinus_pow (k n : ℕ) :
     plusLogOneMinus k (fun z => z ^ n) =
       ∑ j ∈ Finset.range n, (-1 : ℝ) ^ (j + 1) * n.choose (j + 1) *
@@ -159,5 +178,19 @@ theorem plusLogOneMinus_pow (k n : ℕ) :
     simpa only [sub_self, zero_pow (Nat.succ_ne_zero _), sub_zero] using
       (intervalIntegrable_one_sub_pow_mul_log_one_sub_pow j k).congr_ae
       (ae_restrict_of_ae (logOneMinus_integrand_one_sub_pow_succ_ae k j).symm)
+
+/-- **The moments of `[log^k (1 - z) / (1 - z)]₊` are nested harmonic sums**: the `n`-th monomial
+moment is `(-1) ^ (k + 1) k! S_{1,…,1}(n)`, with `k + 1` indices equal to `1`. At `k = 1` it is
+`S₁,₁(n) = ∑_{i ≤ n} H_i / i = (H_n² + ∑_{i ≤ n} 1 / i²) / 2`. The binomial form is
+`plusLogOneMinus_pow`. -/
+@[simp]
+theorem plusLogOneMinus_pow_eq_harmonicSum (k n : ℕ) :
+    plusLogOneMinus k (fun z => z ^ n) =
+      (-1 : ℝ) ^ (k + 1) * k.factorial * harmonicSum (List.replicate (k + 1) 1) n := by
+  rw [plusLogOneMinus_pow, harmonicSum_replicate_one_eq_sum_range_choose]
+  push_cast
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring
 
 end EpsilonEridani

@@ -58,6 +58,8 @@ species with the two flavours exchanged.
 * `PDF.mellinMoment_isospinConj`, `PDF.sum_mellinMoment_isospinConj`: it relabels every moment and
   preserves every flavour-summed moment.
 * `PDF.speciesSwapFlavor_apply`: `speciesSwapFlavor i j f s = f (s.map (swap i j))`.
+* `PDF.quarkAddAntiquark_speciesSwapFlavor`, `PDF.quarkSubAntiquark_speciesSwapFlavor`: on the
+  flavour combinations `q + qbar` and `q - qbar`, exchanging two flavours is `isospinConj`.
 * `PDF.speciesSwapFlavor_speciesSwapFlavor`: the species-level exchange is an involution.
 * `PDF.speciesSwapFlavor_comm`, `PDF.speciesSwapFlavor_self`: the order of the exchanged flavours
   does not matter, and exchanging a flavour with itself is the identity.
@@ -211,6 +213,24 @@ theorem chargeConj_speciesSwapFlavor (i j : Flavor) (f : Pdf (Species Flavor)) :
   ext s x Q2
   rw [chargeConj_apply, speciesSwapFlavor_apply, speciesSwapFlavor_apply, chargeConj_apply,
     Species.conj_map]
+
+/-- The quark plus antiquark density of the flavour-exchanged density is the isospin conjugate of
+the quark plus antiquark density. -/
+@[simp]
+theorem quarkAddAntiquark_speciesSwapFlavor (i j : Flavor) (f : Pdf (Species Flavor)) :
+    quarkAddAntiquark (speciesSwapFlavor i j f) = isospinConj i j (quarkAddAntiquark f) := by
+  ext k x Q2
+  simp only [quarkAddAntiquark_apply, speciesSwapFlavor_apply, Species.map_quark,
+    Species.map_antiquark, isospinConj_apply]
+
+/-- The signed valence density of the flavour-exchanged density is the isospin conjugate of the
+signed valence density. -/
+@[simp]
+theorem quarkSubAntiquark_speciesSwapFlavor (i j : Flavor) (f : Pdf (Species Flavor)) :
+    quarkSubAntiquark (speciesSwapFlavor i j f) = isospinConj i j (quarkSubAntiquark f) := by
+  ext k x Q2
+  simp only [quarkSubAntiquark_apply, speciesSwapFlavor_apply, Species.map_quark,
+    Species.map_antiquark, isospinConj_apply]
 
 /-- Exchanging two flavours commutes with a species-wise rescaling: the exchange of a rescaled
 density is the exchanged density rescaled by the exchanged weight. -/

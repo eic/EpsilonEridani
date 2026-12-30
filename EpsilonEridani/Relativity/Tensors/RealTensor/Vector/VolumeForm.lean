@@ -321,15 +321,10 @@ theorem minkowskiContract_minkowskiVolumeForm_bilinMap (a b c d : Vector 3) :
           eq_comm (a := m) (b := l), eq_comm (a := n) (b := k)]
         ring
   -- Extend the basis identity by linearity in each of the four external vectors.
-  have hUpdate (u v x : Vector 3) : Function.update ![u, v] 0 x = ![x, v] := by
-    ext i
-    fin_cases i <;> rfl
   let E : Vector 3 →ₗ[ℝ] Vector 3 →ₗ[ℝ] LinearMap.BilinForm ℝ (Vector 3) :=
     LinearMap.mk₂ ℝ (fun u v => minkowskiVolumeForm.bilinMap ![u, v])
-      (fun u w v => by
-        simpa only [hUpdate] using minkowskiVolumeForm.bilinMap_update_add ![u, v] 0 u w)
-      (fun r u v => by
-        simpa only [hUpdate] using minkowskiVolumeForm.bilinMap_update_smul ![u, v] 0 r u)
+      (fun u w v => minkowskiVolumeForm.bilinMap_pair_add_fst u w v)
+      (fun r u v => minkowskiVolumeForm.bilinMap_pair_smul_fst u v r)
       (fun u v w => minkowskiVolumeForm.bilinMap_pair_add_snd u v w)
       (fun r u v => minkowskiVolumeForm.bilinMap_pair_smul_snd u v r)
   -- The difference of the two contractions is a multilinear map in the external vectors.
