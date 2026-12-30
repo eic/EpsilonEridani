@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Asymptotics
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
@@ -609,17 +609,6 @@ theorem HasScaling.isTheta_bilinForm_self (h : HasScaling L s Q k)
       (h.isTheta_two_mul_plus_mul_minus h)
   · rw [Scaling.virtExp_eq_two_mul_transverse hs.le]
     exact (h.bilinForm_self_isEquivalent_transverseProj_self hB hs).isTheta.trans h.transverse
-
-/-- For a reflexive bilinear form (`B.IsRefl`), if the longitudinal and transverse terms divided
-by `g` converge to limits with nonzero sum, the virtuality is `Θ(g)`. -/
-theorem isTheta_bilinForm_self_of_tendsto {g : ℝ → ℝ} {a b : ℝ}
-    (hlong : Tendsto (fun lam ↦ (2 * L.plus (k lam) * L.minus (k lam)) / g lam)
-      (𝓝[>] 0) (𝓝 a))
-    (htrans : Tendsto (fun lam ↦ B (L.transverseProj (k lam)) (L.transverseProj (k lam)) / g lam)
-      (𝓝[>] 0) (𝓝 b))
-    (hne : a + b ≠ 0) : (fun lam ↦ B (k lam) (k lam)) =Θ[𝓝[>] 0] g := by
-  refine (isTheta_of_div_tendsto_nhds_ne_zero ?_ hne).symm
-  simpa only [← add_div, ← L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB] using hlong.add htrans
 
 /-- **The defining property of the Glauber set.** For a scaling `s` in the Glauber set, a momentum
 with longitudinal term `2 k⁺ k⁻ = O(Q ^ 2 lam ^ (a + b))` and transverse square at least of order

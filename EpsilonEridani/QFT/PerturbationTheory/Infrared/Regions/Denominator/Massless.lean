@@ -48,8 +48,8 @@ namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
   {L : LightConeBasis B} {s : Scaling} {Q : ℝ} {k : ℝ → V} {ε : ℝ → ℝ}
 
-/-- For a reflexive bilinear form (`B.IsRefl`) and `r ≤ s.virtExp`, the massless denominator
-is `O(Q² * lam ^ r)` exactly when the regulator is. -/
+/-- If the momentum family satisfies `HasScalingLE L s Q k`, the form is reflexive (`B.IsRefl`),
+and `r ≤ s.virtExp`, the massless denominator is `O(Q² * lam ^ r)` exactly when the regulator is. -/
 theorem HasScalingLE.isBigO_regularizedDenominator_iff (h : HasScalingLE L s Q k)
     (hB : B.IsRefl) {r : ℝ} (hr : r ≤ s.virtExp) :
     (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =O[𝓝[>] 0]
@@ -60,9 +60,9 @@ theorem HasScalingLE.isBigO_regularizedDenominator_iff (h : HasScalingLE L s Q k
   exact and_iff_right ((h.isBigO_bilinForm_self hB).trans
     (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
-/-- For a reflexive bilinear form (`B.IsRefl`) and `r ≤ s.virtExp`, a regulator that is
-`Θ(Q² * lam ^ r)` makes the massless denominator `Θ(Q² * lam ^ r)`, even when the real terms
-cancel. -/
+/-- If the momentum family satisfies `HasScalingLE L s Q k`, the form is reflexive (`B.IsRefl`),
+and `r ≤ s.virtExp`, a regulator of order `Θ(Q² * lam ^ r)` makes the massless denominator
+`Θ(Q² * lam ^ r)`, even when the real terms cancel. -/
 theorem HasScalingLE.isTheta_regularizedDenominator_of_le (h : HasScalingLE L s Q k)
     (hB : B.IsRefl) {r : ℝ} (hr : r ≤ s.virtExp)
     (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :

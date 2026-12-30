@@ -91,8 +91,14 @@ def spatialNormSq (k : Momentum) : ℝ :=
   ⟪Lorentz.Vector.spatialPart k, Lorentz.Vector.spatialPart k⟫_ℝ
 
 /-- Minkowski momentum square with $(+,-,-,-)$ signature. -/
-def minkowskiSquare (k : Momentum) : ℝ :=
+@[no_expose] def minkowskiSquare (k : Momentum) : ℝ :=
   ⟪k, k⟫ₘ
+
+/-- The Minkowski momentum square is the Minkowski bilinear form evaluated on the momentum
+twice. -/
+lemma minkowskiSquare_eq_minkowskiProduct_toBilinForm (k : Momentum) :
+    minkowskiSquare k = (Lorentz.Vector.minkowskiProduct (d := 3)).toBilinForm k k := by
+  simp only [minkowskiSquare, ContinuousLinearMap.toBilinForm_apply]
 
 /-- Mass-shell polynomial $k^2 - m^2$. -/
 def massShellPolynomial (k : Momentum) (mass : ℝ) : ℝ :=
@@ -123,24 +129,35 @@ theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε :
   exact ⟨(e.isBigO_comp_rev _ l).congr_right he, (e.isBigO_comp _ l).congr_left he⟩
 
 open Asymptotics in
+private theorem isBigO_prod_of_isBigO {α E : Type*} [Norm E] {l : Filter α}
+    {x ε : α → ℝ} {g : α → E} (hx : x =O[l] g) (hε : ε =O[l] g) :
+    (fun a ↦ (x a, ε a)) =O[l] g := by
+  have hprod : (fun a ↦ (x a, ε a)) =O[l] fun a ↦ ‖x a‖ + ‖ε a‖ := by
+    apply isBigO_of_le
+    intro a
+    rw [Prod.norm_def, Real.norm_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
+    exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
+  exact hprod.trans ((isBigO_norm_left.mpr hx).add (isBigO_norm_left.mpr hε))
+
+open Asymptotics in
 /-- If the real input is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
 regulator is `O(g)`. -/
 theorem isTheta_regularizedDenominator_iff_of_isTheta_re {α E : Type*}
-    [SeminormedAddCommGroup E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
+    [Norm E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ ε =O[l] g := by
   rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
-  exact ⟨fun h ↦ h.isBigO.prod_left_snd,
-    fun hε ↦ ⟨hx.isBigO.prod_left hε, IsBigO.prod_rightl ε hx.symm.isBigO⟩⟩
+  exact ⟨fun h ↦ isBigO_snd_prod.trans h.isBigO,
+    fun hε ↦ ⟨isBigO_prod_of_isBigO hx.isBigO hε, hx.symm.isBigO.prod_rightl ε⟩⟩
 
 open Asymptotics in
 /-- If the regulator is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
 real input is `O(g)`. -/
 theorem isTheta_regularizedDenominator_iff_of_isTheta_im {α E : Type*}
-    [SeminormedAddCommGroup E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hε : ε =Θ[l] g) :
+    [Norm E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hε : ε =Θ[l] g) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ x =O[l] g := by
   rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
-  exact ⟨fun h ↦ h.isBigO.prod_left_fst,
-    fun hx ↦ ⟨hx.prod_left hε.isBigO, IsBigO.prod_rightr x hε.symm.isBigO⟩⟩
+  exact ⟨fun h ↦ isBigO_fst_prod.trans h.isBigO,
+    fun hx ↦ ⟨isBigO_prod_of_isBigO hx hε.isBigO, hε.symm.isBigO.prod_rightr x⟩⟩
 
 open Asymptotics Topology in
 /-- If the real input and regulator have orders `Θ(Q² * lam ^ a)` and `Θ(Q² * lam ^ r)`,
