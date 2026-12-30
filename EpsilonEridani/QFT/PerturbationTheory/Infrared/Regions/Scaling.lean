@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Asymptotics
+public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.LightConeBasis.Basic
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
@@ -35,9 +35,10 @@ is not bounded by those of its terms.
 The *virtuality exponent* is `virtExp (a, b, c) = min (a + b) (2 c)`. Under `HasScalingLE` and
 `B.IsRefl`, the virtuality is `O(Q ^ 2 * lam ^ virtExp s)`. Under `HasScaling` and `B.IsRefl`, it
 is `Θ(Q ^ 2 * lam ^ virtExp s)` when `a + b ≠ 2 c`. The named scalings lie on the boundary
-`a + b = 2 c`, where the two terms can cancel. For a reflexive form the same `Θ` comparison holds
-if the two terms divided by `Q ^ 2 * lam ^ virtExp s` have limits with nonzero sum. The comparison
-determines an exact power of `lam` when `Q ≠ 0`.
+`a + b = 2 c`, where the two terms can cancel. For a reflexive form,
+`isTheta_bilinForm_self_of_tendsto` in `LightConeBasis.Asymptotics` gives the same `Θ` comparison
+if the two terms divided by `Q ^ 2 * lam ^ virtExp s` have limits with nonzero sum.
+The comparison determines an exact power of `lam` when `Q ≠ 0`.
 
 ## Main definitions
 
@@ -68,8 +69,6 @@ determines an exact power of `lam` when `Q ≠ 0`.
   `HasScaling.bilinForm_self_isEquivalent_transverseProj_self` follow.
 * `HasScaling.isTheta_bilinForm_self`: under `HasScaling` and `B.IsRefl`, if `a + b ≠ 2 c`,
   then `k² ≍ Q ^ 2 lam ^ virtExp s`. This determines an exact power when `Q ≠ 0`.
-* `isTheta_bilinForm_self_of_tendsto`: for a reflexive form, `k² ≍ g` when the two terms
-  divided by `g` converge to limits with nonzero sum.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.

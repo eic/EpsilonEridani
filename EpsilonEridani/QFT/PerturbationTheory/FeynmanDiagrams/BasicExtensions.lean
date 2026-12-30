@@ -12,6 +12,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.On
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Topology.Instances.Complex
+import EpsilonEridani.Mathematics.Analysis.Asymptotics.ProdExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
 
 /-!
@@ -127,17 +128,6 @@ theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε :
     simp only [e, Complex.equivRealProdCLM_apply, regularizedDenominator_re,
       regularizedDenominator_im]
   exact ⟨(e.isBigO_comp_rev _ l).congr_right he, (e.isBigO_comp _ l).congr_left he⟩
-
-open Asymptotics in
-private theorem isBigO_prod_of_isBigO {α E : Type*} [Norm E] {l : Filter α}
-    {x ε : α → ℝ} {g : α → E} (hx : x =O[l] g) (hε : ε =O[l] g) :
-    (fun a ↦ (x a, ε a)) =O[l] g := by
-  have hprod : (fun a ↦ (x a, ε a)) =O[l] fun a ↦ ‖x a‖ + ‖ε a‖ := by
-    apply isBigO_of_le
-    intro a
-    rw [Prod.norm_def, Real.norm_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
-    exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
-  exact hprod.trans ((isBigO_norm_left.mpr hx).add (isBigO_norm_left.mpr hε))
 
 open Asymptotics in
 /-- If the real input is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its

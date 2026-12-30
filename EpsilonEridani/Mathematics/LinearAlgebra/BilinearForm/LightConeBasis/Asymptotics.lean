@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Asymptotics.Theta
 /-!
 # Asymptotics in a light-cone basis
 
-The self-pairing `B k k` has order `Θ(g)` if its longitudinal and transverse terms, divided
-by `g`, converge along the same filter to limits whose sum is nonzero.
+For a reflexive bilinear form `B` (`B.IsRefl`), the self-pairing `B k k` has order `Θ(g)`
+if its longitudinal and transverse terms, divided by `g`, converge along the same filter
+to limits whose sum is nonzero.
 -/
 
 public section
