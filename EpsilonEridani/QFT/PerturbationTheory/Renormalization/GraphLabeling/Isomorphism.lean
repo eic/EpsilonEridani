@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling.Basic
 public import TauCeti.Data.Sym.Sym2
+import EpsilonEridani.Mathematics.Data.Multiset.Bind
 import EpsilonEridani.Mathematics.Data.Sym.Sym2
 import TauCeti.Data.Multiset.Fintype
 
@@ -192,21 +193,75 @@ private theorem endFields_toMultiset_eq (e : E(G)) :
       (g.endFields e).toMultiset.map (f.vertexEquiv.prodCongr (Equiv.refl F)) := by
   rw [f.endFields_eq, Sym2.equivCongr_apply, Sym2.toMultiset_map]
 
+/-- Relabel the source and vertex of a tagged leg, preserving its field. -/
+def taggedLegLabelEquiv :
+    ((L ⊕ E(G)) × (V(G) × F)) ≃ ((L' ⊕ E(H)) × (V(H) × F)) :=
+  (f.legEquiv.sumCongr f.edgeEquiv).prodCongr (f.vertexEquiv.prodCongr (Equiv.refl F))
+
+/-- The tagged label equivalence acts on the source and the vertex. -/
+@[simp]
+theorem taggedLegLabelEquiv_apply (p : (L ⊕ E(G)) × (V(G) × F)) :
+    f.taggedLegLabelEquiv p =
+      (Sum.map f.legEquiv f.edgeEquiv p.1, (f.vertexEquiv p.2.1, p.2.2)) := (rfl)
+
+/-- Relabelling transports tagged boundary labels when the excluded lines and selected vertices
+correspond under the isomorphism. -/
+theorem map_taggedLegLabelsOn [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
+    {I : Set β} {I' : Set β'} {W : Set V(G)} {W' : Set V(H)}
+    (hI : ∀ e : E(G), (f.edgeEquiv e : β') ∈ I' ↔ (e : β) ∈ I)
+    (hW : ∀ v : V(G), f.vertexEquiv v ∈ W' ↔ v ∈ W) :
+    (g.taggedLegLabelsOn attach I W).map f.taggedLegLabelEquiv =
+      h.taggedLegLabelsOn attach' I' W' := by
+  classical
+  have hEdges :
+      (univ.filter fun e : E(G) => (e : β) ∉ I).map f.edgeEquiv.toEmbedding =
+        univ.filter (fun e : E(H) => (e : β') ∉ I') := by
+    rw [← Finset.map_univ_equiv f.edgeEquiv, Finset.filter_map]
+    exact congrArg (Finset.map f.edgeEquiv.toEmbedding)
+      (Finset.filter_congr fun e _ => (hI e).not.symm)
+  have hEnds :
+      ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind fun e =>
+        (g.endFields e).toMultiset.map fun p => (Sum.inr e, p)).map f.taggedLegLabelEquiv =
+      (univ.filter fun e : E(H) => (e : β') ∉ I').val.bind
+        (fun e => (h.endFields e).toMultiset.map fun p => (Sum.inr e, p)) := by
+    rw [← hEdges, Finset.map_val]
+    have hm : ⇑f.taggedLegLabelEquiv =
+        Prod.map (Sum.map f.legEquiv f.edgeEquiv) (f.vertexEquiv.prodCongr (Equiv.refl F)) := by
+      funext p
+      simp only [taggedLegLabelEquiv_apply, Prod.map_apply', Equiv.prodCongr_apply,
+        Equiv.refl_apply]
+    rw [hm]
+    exact EpsilonEridani.Multiset.map_prodMap_bind_map f.edgeEquiv
+      (fun e => (g.endFields e).toMultiset) (fun e => (h.endFields e).toMultiset)
+      Sum.inr Sum.inr _ _ (fun _ _ => rfl) (fun e _ => (f.endFields_toMultiset_eq e).symm)
+  have hLegs :
+      ((univ : Finset L).val.map fun l =>
+        (Sum.inl l, (attach l, g.legField l))).map f.taggedLegLabelEquiv =
+      (univ : Finset L').val.map fun l => (Sum.inl l, (attach' l, h.legField l)) := by
+    rw [Multiset.map_map]
+    exact Multiset.map_univ_val_eq_of_equiv f.legEquiv fun l => by
+      simp [taggedLegLabelEquiv_apply, f.attach_eq]
+  simp only [taggedLegLabelsOn_def]
+  rw [← hLegs, ← hEnds, ← Multiset.map_add, Multiset.filter_map]
+  exact congrArg (Multiset.map f.taggedLegLabelEquiv) (Multiset.filter_congr fun p _ => by
+    simp only [Function.comp_apply, taggedLegLabelEquiv_apply, hW])
+
+/-- Relabelling preserves the fields when the excluded lines and selected vertices correspond. -/
+theorem fieldsOn_eq [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
+    {I : Set β} {I' : Set β'} {W : Set V(G)} {W' : Set V(H)}
+    (hI : ∀ e : E(G), (f.edgeEquiv e : β') ∈ I' ↔ (e : β) ∈ I)
+    (hW : ∀ v : V(G), f.vertexEquiv v ∈ W' ↔ v ∈ W) :
+    h.fieldsOn attach' I' W' = g.fieldsOn attach I W := by
+  simpa only [fieldsOn_def, Multiset.map_map, Function.comp_def, taggedLegLabelEquiv_apply] using
+    (congrArg (Multiset.map (Prod.snd ∘ Prod.snd)) (f.map_taggedLegLabelsOn hI hW)).symm
+
 /-- The incident field multiset at a vertex is preserved under relabelling. -/
 @[simp]
 theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
     [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L'] (v : V(G)) :
     h.incidentFields attach' (f.vertexEquiv v) = g.incidentFields attach v := by
-  simp only [incidentFields_def]
-  congr 1
-  · rw [← Multiset.map_univ_val_equiv f.edgeEquiv]
-    simp only [Multiset.bind_map]
-    refine Multiset.bind_congr fun e _ => ?_
-    simp only [f.endFields_toMultiset_eq, Multiset.filter_map, Multiset.map_map, Function.comp_def,
-      Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, Equiv.refl_apply,
-      f.vertexEquiv.injective.eq_iff]
-  · rw [← map_univ_equiv f.legEquiv, Finset.filter_map]
-    simp [Multiset.map_map, f.attach_eq, f.vertexEquiv.injective.eq_iff]
+  rw [← h.fieldsOn_empty_singleton attach', ← g.fieldsOn_empty_singleton attach]
+  exact f.fieldsOn_eq (by simp) (by simp)
 
 /-- Vertex compatibility is invariant under labelled graph isomorphism. -/
 theorem isVertexCompatible_iff [DecidableEq V(G)] [DecidableEq V(H)]
@@ -245,27 +300,26 @@ theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism
 when corresponding internal edges have equal propagator powers. Each graph's numerator degree
-is the sum of its vertex interaction derivative counts. -/
-theorem superficialDegree_eq [Fintype V(G)] [Fintype V(H)] (d : ℝ)
+is the finsum of its vertex interaction derivative counts. This equals their sum when only
+finitely many counts are nonzero and is zero otherwise. -/
+theorem superficialDegree_eq (d : ℝ)
     (hν : ∀ e : E(G), ν e = ν' (f.edgeEquiv e)) :
-    FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
-      FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) := by
-  -- The vertex labels identify the numerator degrees for `Graph.Iso.superficialDegree_eq`.
-  have hderiv : (∑ v, (h.vertexType v).val.derivatives) =
-      ∑ v, (g.vertexType v).val.derivatives := by
-    simpa only [sum_map_vertexTypes] using
-      congrArg (fun ts : Multiset ↥T.vertices => (ts.map fun t => t.val.derivatives).sum)
-        f.vertexTypes_eq
-  rw [hderiv]
+    FeynmanIntegrals.superficialDegree d H ν' (∑ᶠ v, (h.vertexType v).val.derivatives) =
+      FeynmanIntegrals.superficialDegree d G ν (∑ᶠ v, (g.vertexType v).val.derivatives) := by
+  have hderiv : (∑ᶠ v, (g.vertexType v).val.derivatives) =
+      ∑ᶠ v, (h.vertexType v).val.derivatives :=
+    finsum_eq_of_bijective f.vertexEquiv f.vertexEquiv.bijective fun v => by rw [f.vertexType_eq]
+  rw [← hderiv]
   exact f.toIso.superficialDegree_eq hν
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism when the
 propagator powers on both graphs satisfy the canonical-dimension relation. Each graph's numerator
-degree is the sum of its vertex interaction derivative counts. -/
-theorem superficialDegree_eq_of_hasPropagatorPowers [Fintype V(G)] [Fintype V(H)] (d : ℕ)
+degree is the finsum of its vertex interaction derivative counts. This equals their sum when only
+finitely many counts are nonzero and is zero otherwise. -/
+theorem superficialDegree_eq_of_hasPropagatorPowers (d : ℕ)
     (hg : g.HasPropagatorPowers d ν) (hh : h.HasPropagatorPowers d ν') :
-    FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
-      FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) :=
+    FeynmanIntegrals.superficialDegree d H ν' (∑ᶠ v, (h.vertexType v).val.derivatives) =
+      FeynmanIntegrals.superficialDegree d G ν (∑ᶠ v, (g.vertexType v).val.derivatives) :=
   f.superficialDegree_eq d fun e => (f.propagatorPower_eq d hg hh e).symm
 
 end Iso
