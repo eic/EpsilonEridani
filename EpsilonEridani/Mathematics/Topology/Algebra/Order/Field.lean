@@ -13,7 +13,8 @@ import Mathlib.Topology.Order.DenselyOrdered
 
 A positive constant divided by a variable tending to zero from the right tends to positive
 infinity. In regulated integrals this lets an upper endpoint expressed as a positive fixed
-cutoff divided by the regulator tend to infinity as the regulator tends to zero.
+cutoff divided by the regulator tend to infinity as the regulator tends to zero. Division by a
+positive constant preserves the limit at zero from the right (`tendsto_div_const_nhdsGT_zero`).
 
 A neighbourhood of a point `x` contains the start `x, x r, …, x r ^ N` of a geometric progression
 of any given length, for some ratio `0 < r < 1` (`exists_mem_Ioo_forall_mul_pow_mem`).
@@ -32,6 +33,13 @@ theorem tendsto_const_div_nhdsGT_zero_atTop {𝕜 : Type*} [Semifield 𝕜] [Lin
     [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
     Tendsto (fun x : 𝕜 => c / x) (𝓝[>] 0) atTop := by
   simpa only [div_eq_mul_inv] using tendsto_inv_nhdsGT_zero.const_mul_atTop hc
+
+/-- Division by a positive constant preserves the limit at zero from the right. -/
+theorem tendsto_div_const_nhdsGT_zero {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {c : 𝕜} (hc : 0 < c) :
+    Tendsto (fun x : 𝕜 => x / c) (𝓝[>] 0) (𝓝[>] 0) := by
+  simpa only [div_eq_inv_mul] using
+    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero (inv_pos.2 hc)).ge
 
 /-- Every neighbourhood `s` of `x` contains the points `x * r ^ n` with `n ≤ N`, for some ratio `r`
 strictly between zero and one. -/
