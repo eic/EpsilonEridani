@@ -54,10 +54,11 @@ integrable over virtuality and transverse momentum
   factorisation**, its case of one collinear momentum fraction, when the hadronic integral
   converges and the coefficient functionals commute with the integral defining the hadronic
   densities.
-* `factorizesUniformly_born`: the Born term with a correction of relative order `μ² / Q²` factorises
-  uniformly in the parton state.
-* `SoftHadronVertex.factorizesToAllOrders_born`: the parton model with that correction to the hard
-  scattering, for which every hypothesis is verified, for jointly measurable vertices.
+* `factorizesUniformly_born`: a hard scattering that differs from the Born term by a correction of
+  order `μ² / Q²` factorises uniformly in the parton state.
+* `SoftHadronVertex.factorizesToAllOrders_born`: the parton model with such a hard scattering and a
+  bounded weight for the propagators and the phase space of the parton, for which every hypothesis
+  is verified, for jointly measurable vertices.
 
 ## Implementation notes
 
@@ -307,57 +308,70 @@ theorem SoftHadronVertex.factorizesToAllOrders (hV : ∀ j, SoftHadronVertex (V 
 /-! ## The parton model -/
 
 omit [MeasurableSpace Flavor] in
-/-- **The parton model of an off-shell parton.** Let the hard scattering on a parton of flavour `j`
-be `δ(1 - z)` times the squared charge `e j ^ 2` with a correction `r j μ² / Q²` for the scale
-`μ² = |k²| + kT²` of the parton, and let the parton have the momentum-fraction density `‖v ξ‖ ^ 2`
-for a bounded continuous function `v`. With the density `δᵢⱼ δ(1 - z)` of a parton in a parton, the
-observable factorises with the Born coefficients `e i ^ 2 δ(1 - z)` and a remainder of power two in
-`μ / Q`, uniformly in the parton state and in `v` up to the factor `‖v‖ ^ 2`. -/
+/-- **The parton model of an off-shell parton.** Let the hard scattering on a parton in the state
+`a` be `h a Q δ(1 - z)`, where `h a Q` differs from the squared charge `e j ^ 2` of its flavour by
+at most `r μ² / Q²` for the scale `μ² = |k²| + kT²` of the parton, and let the parton have the
+momentum-fraction density `w a ξ ‖v ξ‖ ^ 2` for a bounded weight `w` and a bounded continuous
+function `v`. With the density `δᵢⱼ δ(1 - z)` of a parton in a parton, the observable factorises
+with the Born coefficients `e i ^ 2 δ(1 - z)` and a remainder of power two in `μ / Q`, uniformly in
+the parton state and in `v` up to the factor `‖v‖ ^ 2`. -/
 theorem factorizesUniformly_born [DecidableEq Flavor] {𝓥 : Type*} [SeminormedAddCommGroup 𝓥]
-    (e r : Flavor → ℝ) :
+    {e : Flavor → ℝ} {h : PartonState Flavor → ℝ → ℝ} {w : PartonState Flavor → ℝ → ℝ}
+    {r B Q₀ : ℝ} (hw : ∀ a, ∀ ξ ∈ Ioo (0 : ℝ) 1, |w a ξ| ≤ B)
+    (hh : ∀ a, ∀ Q ≥ Q₀,
+      |h a Q - e a.1 ^ 2| ≤ r * (offShellScale a.2.1 ‖a.2.2‖ / Q) ^ 2) :
     FactorizesUniformly (κ := PartonState Flavor × (ℝ →ᵇ 𝓥))
-      (fun b n x Q => convolve
-        (if n = 0 then
-          deltaAtOne (e b.1.1 ^ 2 + r b.1.1 * (offShellScale b.1.2.1 ‖b.1.2.2‖ / Q) ^ 2) else 0)
-        (fun ξ => ‖b.2 ξ‖ ^ 2) x)
+      (fun b n x Q => convolve (if n = 0 then deltaAtOne (h b.1 Q) else 0)
+        (fun ξ => w b.1 ξ * ‖b.2 ξ‖ ^ 2) x)
       (fun k i _ => if k = 0 then deltaAtOne (e i ^ 2) else 0)
       (fun b l i y _ => convolve (if l = 0 ∧ i = b.1.1 then deltaAtOne 1 else 0)
-        (fun ξ => ‖b.2 ξ‖ ^ 2) y)
+        (fun ξ => w b.1 ξ * ‖b.2 ξ‖ ^ 2) y)
       (fun b => offShellScale b.1.2.1 ‖b.1.2.2‖) (fun b => ‖b.2‖ ^ 2) 2 := by
-  refine factorizesUniformly_iff.mpr fun n x hx => ⟨∑ j, |r j|, 0, 0, fun Q _ b => ?_⟩
+  refine factorizesUniformly_iff.mpr fun n x hx => ⟨|r| * B, Q₀, 0, fun Q hQ b => ?_⟩
+  have hB : 0 ≤ B := (abs_nonneg _).trans (hw b.1 x hx)
   rw [orderConvolution_deltaAtOne _ _ _ _ _ hx.2.le]
   simp only [convolve_ite_deltaAtOne_one _ _ hx.2.le, pow_zero, mul_one, Real.rpow_two]
   rcases eq_or_ne n 0 with rfl | hn
   · simp only [ite_true, true_and, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
       convolve_deltaAtOne _ _ hx.2.le]
-    rw [add_mul, add_sub_cancel_left, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (_ / Q)),
-      abs_of_nonneg (sq_nonneg ‖_‖)]
-    gcongr
-    · exact Finset.single_le_sum (f := fun j => |r j|) (fun j _ => abs_nonneg _)
-        (Finset.mem_univ _)
-    · exact BoundedContinuousFunction.norm_coe_le_norm _ x
+    rw [← sub_mul, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg ‖_‖)]
+    calc |h b.1 Q - e b.1.1 ^ 2| * (|w b.1 x| * ‖b.2 x‖ ^ 2)
+        ≤ (|r| * (offShellScale b.1.2.1 ‖b.1.2.2‖ / Q) ^ 2) * (B * ‖b.2‖ ^ 2) := by
+          gcongr
+          · exact (hh b.1 Q hQ).trans (by gcongr; exact le_abs_self r)
+          · exact hw b.1 x hx
+          · exact BoundedContinuousFunction.norm_coe_le_norm _ x
+      _ = _ := by ring
   · simp only [hn, ite_false, false_and, convolve_zero, mul_zero, Finset.sum_const_zero, sub_zero,
       abs_zero]
     positivity
 
-/-- **The parton model of a hadron with off-shell partons.** Let the hard scattering on a parton of
-flavour `j` be `δ(1 - z)` times the squared charge `e j ^ 2` with a correction `r j μ² / Q²` for the
-scale `μ² = |k²| + kT²` of the parton. For vertices of fall-off power at least two, valued in the
-bounded continuous functions of the momentum fraction and jointly measurable in virtuality and
-transverse momentum, the observable on the hadron is `∑ j, e j ^ 2 * f j x` up to a remainder
-suppressed by two powers of `Λ / Q`, where the density `f j x` is the integral of the squared
-vertex over virtuality and transverse momentum. -/
+/-- **The parton model of a hadron with off-shell partons.** Let the hard scattering on a parton in
+the state `a` be `h a Q δ(1 - z)`, where `h a Q` differs from the squared charge `e j ^ 2` of its
+flavour by at most `r μ² / Q²` for the scale `μ² = |k²| + kT²` of the parton. Let the hadron couple
+to its partons through vertices of fall-off power at least two, valued in the bounded continuous
+functions of the momentum fraction and jointly measurable in virtuality and transverse momentum,
+and let `w` be a bounded weight for the propagators and the phase space of the parton. Then the
+observable on the hadron is `∑ j, e j ^ 2 * f j x` up to a remainder suppressed by two powers of
+`Λ / Q`, where the density `f j x` is the integral of the weighted squared vertex over virtuality
+and transverse momentum. -/
 theorem SoftHadronVertex.factorizesToAllOrders_born [MeasurableSingletonClass Flavor]
     {𝓥 : Type*} [SeminormedAddCommGroup 𝓥] {V : Flavor → ℝ → Space 2 → ℝ →ᵇ 𝓥}
     (hV : ∀ j, SoftHadronVertex (V j) Λ N) (hN : 2 ≤ N)
-    (hVm : ∀ j, AEStronglyMeasurable (fun k : ℝ × Space 2 => V j k.1 k.2)) (e r : Flavor → ℝ) :
+    (hVm : ∀ j, AEStronglyMeasurable (fun k : ℝ × Space 2 => V j k.1 k.2)) {e : Flavor → ℝ}
+    {h : PartonState Flavor → ℝ → ℝ} {w : PartonState Flavor → ℝ → ℝ} {r B Q₀ : ℝ}
+    (hw : ∀ a, ∀ ξ ∈ Ioo (0 : ℝ) 1, |w a ξ| ≤ B)
+    (hh : ∀ a, ∀ Q ≥ Q₀,
+      |h a Q - e a.1 ^ 2| ≤ r * (offShellScale a.2.1 ‖a.2.2‖ / Q) ^ 2)
+    (hwm : ∀ j ξ, AEStronglyMeasurable (fun k : ℝ × Space 2 => w (j, k) ξ))
+    (hhm : ∀ j Q, AEStronglyMeasurable (fun k : ℝ × Space 2 => h (j, k) Q)) :
     FactorizesToAllOrders
       (fun n x Q => hadronicConvolution
-        (fun a => if n = 0 then
-          deltaAtOne (e a.1 ^ 2 + r a.1 * (offShellScale a.2.1 ‖a.2.2‖ / Q) ^ 2) else 0)
-        (fun a ξ => ‖V a.1 a.2.1 a.2.2 ξ‖ ^ 2) x)
+        (fun a => if n = 0 then deltaAtOne (h a Q) else 0)
+        (fun a ξ => w a ξ * ‖V a.1 a.2.1 a.2.2 ξ‖ ^ 2) x)
       (fun k i _ => if k = 0 then deltaAtOne (e i ^ 2) else 0)
-      (fun l i x _ => if l = 0 then ∫ k : ℝ × Space 2, ‖V i k.1 k.2 x‖ ^ 2 else 0) Λ 2 := by
+      (fun l i x _ => if l = 0 then ∫ k : ℝ × Space 2, w (i, k) x * ‖V i k.1 k.2 x‖ ^ 2 else 0)
+      Λ 2 := by
   classical
   have hpN : (2 : ℝ) < 4 * ((N : ℝ) - 1) := by
     have : (2 : ℝ) ≤ N := by exact_mod_cast hN
@@ -366,20 +380,33 @@ theorem SoftHadronVertex.factorizesToAllOrders_born [MeasurableSingletonClass Fl
   have hVx (j : Flavor) (x : ℝ) := (hV j).eval_const x
   have hVxm (j : Flavor) (x : ℝ) : AEStronglyMeasurable (fun k : ℝ × Space 2 => V j k.1 k.2 x) :=
     (BoundedContinuousFunction.lipschitz_eval_const x).continuous.comp_aestronglyMeasurable (hVm j)
-  have hsq (j : Flavor) (x : ℝ) := (hVx j x).integrable_prod_sq hN (hVxm j x)
-  refine (SoftHadronVertex.factorizesToAllOrders (V := V) (ρ := fun _ v ξ => ‖v ξ‖ ^ 2)
-    (A := fun n a Q => if n = 0 then
-      deltaAtOne (e a.1 ^ 2 + r a.1 * (offShellScale a.2.1 ‖a.2.2‖ / Q) ^ 2) else 0)
+  have hsq (j : Flavor) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+      Integrable fun k : ℝ × Space 2 => w (j, k) x * ‖V j k.1 k.2 x‖ ^ 2 :=
+    ((hVx j x).integrable_prod_sq hN (hVxm j x)).bdd_mul (hwm j x) (.of_forall fun k => hw _ x hx)
+  refine (SoftHadronVertex.factorizesToAllOrders (V := V) (ρ := fun a v ξ => w a ξ * ‖v ξ‖ ^ 2)
+    (A := fun n a Q => if n = 0 then deltaAtOne (h a Q) else 0)
     (D := fun l i a _ => if l = 0 ∧ i = a.1 then deltaAtOne 1 else 0)
-    hV two_pos hpN (factorizesUniformly_born e r) ?_ ?_).congr
+    hV two_pos hpN (factorizesUniformly_born hw hh) ?_ ?_).congr
     (fun _ _ _ _ => rfl) fun n x hx Q => ?_
   · -- The integral defining the hadronic observable converges.
-    refine fun n x hx => .of_forall fun Q => integrable_count_prod_iff.mpr fun j => ?_
+    refine fun n x hx => (eventually_ge_atTop Q₀).mono fun Q hQ =>
+      integrable_count_prod_iff.mpr fun j => ?_
     rcases eq_or_ne n 0 with rfl | hn
     · simp only [ite_true, convolve_deltaAtOne _ _ hx.2.le]
-      refine (((hsq j x).const_mul (e j ^ 2)).add
-        (((hVx j x).integrable_offShellScale_sq_mul_sq hN (hVxm j x)).const_mul
-          (r j / Q ^ 2))).congr (.of_forall fun k => ?_)
+      -- The correction to the squared charge is bounded by the second moment of the vertex.
+      have hcorr : Integrable fun k : ℝ × Space 2 =>
+          (h (j, k) Q - e j ^ 2) * (w (j, k) x * ‖V j k.1 k.2 x‖ ^ 2) := by
+        refine (((hVx j x).integrable_offShellScale_sq_mul_sq hN (hVxm j x)).const_mul
+          (r / Q ^ 2 * B)).mono' (((hhm j Q).sub aestronglyMeasurable_const).mul
+            (hsq j hx).aestronglyMeasurable) (.of_forall fun k => ?_)
+        rw [norm_mul, norm_mul, norm_pow, norm_norm, Real.norm_eq_abs, Real.norm_eq_abs]
+        calc |h (j, k) Q - e j ^ 2| * (|w (j, k) x| * ‖V j k.1 k.2 x‖ ^ 2)
+            ≤ (r * (offShellScale k.1 ‖k.2‖ / Q) ^ 2) * (B * ‖V j k.1 k.2 x‖ ^ 2) :=
+              mul_le_mul (hh (j, k) Q hQ)
+                (mul_le_mul_of_nonneg_right (hw _ x hx) (sq_nonneg _)) (by positivity)
+                ((abs_nonneg _).trans (hh (j, k) Q hQ))
+          _ = _ := by ring
+      refine (hcorr.add ((hsq j hx).const_mul (e j ^ 2))).congr (.of_forall fun k => ?_)
       simp only [Pi.add_apply]
       ring
     · simp [hn]
@@ -388,11 +415,12 @@ theorem SoftHadronVertex.factorizesToAllOrders_born [MeasurableSingletonClass Fl
     split_ifs
     · refine commutesWithIntegral_deltaAtOne _ ?_
       simpa only [mellinTestFunction_one _ hx.2.le] using
-        integrable_convolve_ite_deltaAtOne l hx.2.le (hsq i x)
+        integrable_convolve_ite_deltaAtOne l hx.2.le (hsq i hx)
     · exact commutesWithIntegral_zero
-  · -- The hadronic densities are the integrals of the squared vertex.
-    exact orderConvolution_congr_of_eqOn _ (fun l _ i y hy =>
-      (hadronicConvolution_ite_deltaAtOne (g := fun a ξ => ‖V a.1 a.2.1 a.2.2 ξ‖ ^ 2) l hy.2
-        (hsq i y)).symm) hx.1
+  · -- The hadronic densities are the integrals of the weighted squared vertex.
+    rw [orderConvolution_deltaAtOne _ _ _ _ _ hx.2.le,
+      orderConvolution_deltaAtOne _ _ _ _ _ hx.2.le]
+    exact Finset.sum_congr rfl fun i _ => congrArg _ (hadronicConvolution_ite_deltaAtOne
+      (g := fun a ξ => w a ξ * ‖V a.1 a.2.1 a.2.2 ξ‖ ^ 2) n hx.2.le (hsq i hx)).symm
 
 end EpsilonEridani.QFT.Factorization
