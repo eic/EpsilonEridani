@@ -9,7 +9,6 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
 public import Physlib.Relativity.LorentzGroup.Restricted.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Complexification
 import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Equivariant
-import Physlib.Relativity.SL2C.Basic
 
 /-!
 # Trace projections of real Lorentz-equivariant maps
@@ -43,15 +42,16 @@ theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     (X : ι → Mat ℝ) :
     tracePart (η : Mat ℝ) (Z X j) = Z (fun i => tracePart (η : Mat ℝ) (X i)) j := by
   apply Matrix.map_injective (f := ofRealHom) ofReal_injective
+  have hCover (s : SL(2, ℂ)) : LorentzGroup.toComplex (Lorentz.SL2C.toLorentzGroup s) =
+      (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := by
+    rfl
   have hComplex (s : SL(2, ℂ)) :=
-    complexifyMatrixFamilyMap_intertwines_mulLeftRight (Z := Z) j
+    complexifyMatrixFamilyMap_apply_mul_mul_of_intertwines (Z := Z) j
       (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s))
   simpa only [complexifyMatrixFamilyMap_ofReal, tracePart_map] using
     tracePart_family_linearMap_comm_apply_of_lorentzEquivariant (Z := complexifyMatrixFamilyMap Z)
       j (fun s Y => by
-        simpa only [LorentzGroup.toComplex, MonoidHom.coe_mk, OneHom.coe_mk,
-          Lorentz.SL2C.toRestrictedLorentzGroup, MonoidHom.codRestrict, Matrix.transpose_map]
-          using hComplex s Y)
+        simpa only [hCover, Matrix.transpose_map] using hComplex s Y)
       (fun i => (X i).map ofRealHom)
 
 /-- A real-linear mixing of families of four-dimensional tensor matrices commutes with pointwise

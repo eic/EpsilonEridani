@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.LinearAlgebra.Complex.Complexification
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Coordinates
+import EpsilonEridani.Mathematics.LinearAlgebra.PiExtensions
 
 /-!
 # Complexification of matrix families
@@ -127,20 +128,6 @@ theorem complexifyMatrixFamilyMap_apply {Z : (ι → Matrix m n ℝ) →ₗ[ℝ]
     LinearMap.complexify_apply_im, complexificationMatrixFamilyEquiv_symm_re,
     complexificationMatrixFamilyEquiv_symm_im]
 
-/-- The real part of an extended map is its original action on the real parts. -/
-@[simp]
-theorem complexifyMatrixFamilyMap_apply_re {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
-    {X : ι → Matrix m n ℂ} (j : κ) (a : p) (b : q) :
-    (complexifyMatrixFamilyMap Z X j a b).re = Z (fun i => (X i).map re) j a b := by
-  rw [complexifyMatrixFamilyMap_apply]
-
-/-- The imaginary part of an extended map is its original action on the imaginary parts. -/
-@[simp]
-theorem complexifyMatrixFamilyMap_apply_im {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
-    {X : ι → Matrix m n ℂ} (j : κ) (a : p) (b : q) :
-    (complexifyMatrixFamilyMap Z X j a b).im = Z (fun i => (X i).map im) j a b := by
-  rw [complexifyMatrixFamilyMap_apply]
-
 /-- Scalar extension agrees with the original map on real matrix families. -/
 @[simp]
 theorem complexifyMatrixFamilyMap_ofReal {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
@@ -184,14 +171,9 @@ theorem complexifyMatrixFamilyMap_compLeft_mulRightLinearMap_comp_mulLeftLinearM
   simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearMap.comp_apply,
     mulLeftLinearMap_apply, mulRightLinearMap_apply, Matrix.map_mul]
 
-private theorem compLeft_eq_comp {R τ U V : Type*} [Semiring R]
-    [AddCommMonoid U] [Module R U] [AddCommMonoid V] [Module R V]
-    (f : U →ₗ[R] V) (X : τ → U) : f.compLeft τ X = f ∘ X :=
-  funext (LinearMap.compLeft_apply f τ X)
-
 /-- If a selected component intertwines two pointwise matrix actions over ℝ, its scalar
 extension intertwines the entrywise complexifications of those actions. -/
-theorem complexifyMatrixFamilyMap_intertwines_mulLeftRight
+theorem complexifyMatrixFamilyMap_apply_mul_mul_of_intertwines
     [Fintype m] [Fintype n] [Fintype p] [Fintype q]
     {Z : (ι → Matrix m n ℝ) →ₗ[ℝ] (κ → Matrix p q ℝ)}
     {A : Matrix m m ℝ} {B : Matrix n n ℝ} {C : Matrix p p ℝ} {D : Matrix q q ℝ}
