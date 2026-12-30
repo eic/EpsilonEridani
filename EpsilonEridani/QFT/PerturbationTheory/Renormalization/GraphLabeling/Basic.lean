@@ -117,7 +117,7 @@ theorem hasPropagatorPowers_iff (d : ℕ) (ν : β → ℝ) :
 open Classical in
 /-- The line ends and external legs at vertices in `W`, tagged by their ambient source.
 Lines in `I` are excluded. Both ends of a loop at a vertex in `W` contribute. -/
-noncomputable def legSourcesOn [Fintype E(G)] [Fintype L]
+noncomputable def taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
     Multiset ((L ⊕ E(G)) × (V(G) × F)) :=
   (((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind
@@ -126,24 +126,83 @@ noncomputable def legSourcesOn [Fintype E(G)] [Fintype L]
 
 open Classical in
 /-- The tagged enumeration selects ends of lines outside `I` and ambient legs attached in `W`. -/
-theorem legSourcesOn_def [Fintype E(G)] [Fintype L]
+theorem taggedLegLabelsOn_def [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
-    g.legSourcesOn attach I W =
+    g.taggedLegLabelsOn attach I W =
       (((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind
         fun e => (g.endFields e).toMultiset.map fun p => (Sum.inr e, p)) +
         univ.val.map fun l => (Sum.inl l, (attach l, g.legField l))).filter
           fun p => p.2.1 ∈ W := (rfl)
 
+/-- A tagged ambient leg occurs at exactly its retained attachment and field. -/
+@[simp]
+theorem inl_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) {a : L} {p : V(G) × F} :
+    (Sum.inl a, p) ∈ g.taggedLegLabelsOn attach I W ↔
+      p = (attach a, g.legField a) ∧ p.1 ∈ W := by
+  classical
+  simp [taggedLegLabelsOn_def, Multiset.mem_add, Multiset.mem_bind,
+    Multiset.mem_map,
+    eq_comm (a := p)]
+
+/-- A tagged internal end occurs when its line is omitted and its vertex is retained. -/
+@[simp]
+theorem inr_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) {e : E(G)} {p : V(G) × F} :
+    (Sum.inr e, p) ∈ g.taggedLegLabelsOn attach I W ↔
+      ((e : β) ∉ I ∧ p ∈ g.endFields e) ∧ p.1 ∈ W := by
+  classical
+  simp [taggedLegLabelsOn_def, Multiset.mem_add, Multiset.mem_bind,
+    Multiset.mem_map]
+
+open Classical in
+/-- Each retained ambient leg contributes one occurrence of its tagged label. -/
+@[simp]
+theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) (a : L)
+    (ha : attach a ∈ W) :
+    (g.taggedLegLabelsOn attach I W).count (Sum.inl a, (attach a, g.legField a)) = 1 := by
+  rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos
+    (a := (Sum.inl a, (attach a, g.legField a))) ha, Multiset.count_add, Multiset.count_bind,
+    ← Finset.sum_eq_multiset_sum,
+    Finset.sum_eq_zero (fun e _ => Multiset.count_eq_zero_of_notMem (by simp [Multiset.mem_map])),
+    zero_add]
+  have hinj : Function.Injective (fun l : L =>
+      ((Sum.inl l, (attach l, g.legField l)) : (L ⊕ E(G)) × (V(G) × F))) :=
+    fun _ _ h => Sum.inl.inj (congrArg Prod.fst h)
+  simp [Multiset.count_map_eq_count' _ _ hinj a]
+
+open Classical in
+/-- Each retained label of an omitted line occurs with its original endpoint multiplicity. -/
+@[simp]
+theorem count_inr_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) (e : E(G)) (p : V(G) × F)
+    (he : (e : β) ∉ I) (hp : p.1 ∈ W) :
+    (g.taggedLegLabelsOn attach I W).count (Sum.inr e, p) =
+      (g.endFields e).toMultiset.count p := by
+  rw [taggedLegLabelsOn_def,
+    Multiset.count_filter_of_pos (a := (Sum.inr e, p)) hp, Multiset.count_add]
+  have hLegs : (Sum.inr e, p) ∉ (univ : Finset L).val.map
+      (fun l => (Sum.inl l, (attach l, g.legField l))) := by
+    simp [Multiset.mem_map]
+  rw [Multiset.count_eq_zero_of_notMem hLegs, add_zero, Multiset.count_bind,
+    ← Finset.sum_eq_multiset_sum]
+  rw [Finset.sum_eq_single e]
+  · exact Multiset.count_map_eq_count' _ _ (fun _ _ h => (Prod.mk.inj h).2) _
+  · intro e' _ hne
+    exact Multiset.count_eq_zero_of_notMem (by simp [Multiset.mem_map, hne])
+  · simp [he]
+
 /-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
 Each end contributes separately, including both ends of a loop at a vertex in `W`. -/
 noncomputable def fieldsOn [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) : Multiset F :=
-  (g.legSourcesOn attach I W).map (Prod.snd ∘ Prod.snd)
+  (g.taggedLegLabelsOn attach I W).map (Prod.snd ∘ Prod.snd)
 
 /-- Dropping the source and attachment from each occurrence gives its field. -/
 theorem fieldsOn_eq_map [Fintype E(G)] [Fintype L]
     (attach : L → V(G)) (I : Set β) (W : Set V(G)) :
-    g.fieldsOn attach I W = (g.legSourcesOn attach I W).map (Prod.snd ∘ Prod.snd) := (rfl)
+    g.fieldsOn attach I W = (g.taggedLegLabelsOn attach I W).map (Prod.snd ∘ Prod.snd) := (rfl)
 
 open scoped Classical in
 /-- The multiset on `W` counts the surviving internal-line ends and external legs separately. -/
@@ -154,7 +213,7 @@ theorem fieldsOn_def [Fintype E(G)] [Fintype L]
         ((g.endFields e).toMultiset.filter fun p => p.1 ∈ W).map Prod.snd) +
       ((univ.filter fun l => attach l ∈ W).val.map g.legField) := by
   classical
-  simp only [fieldsOn_eq_map, legSourcesOn_def, Multiset.filter_add, Multiset.map_add,
+  simp only [fieldsOn_eq_map, taggedLegLabelsOn_def, Multiset.filter_add, Multiset.map_add,
     Multiset.filter_bind, Multiset.map_bind, Multiset.filter_map, Multiset.map_map,
     Function.comp_def, Finset.filter_val]
 

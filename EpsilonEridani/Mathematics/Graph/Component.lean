@@ -98,7 +98,7 @@ open scoped _root_.Graph
 
 variable {α β : Type*} {K : Graph α β}
 
-private theorem finite_vertices_of_preconnected [Finite E(K)]
+private theorem finite_vertexSet_of_preconnected [Finite E(K)]
     (hc : K.toSimpleGraph.Preconnected) :
     Finite V(K) := by
   have hEdge : K.toSimpleGraph.edgeSet.Finite := (Set.finite_range K.edgeEnds).subset <| by
@@ -111,7 +111,7 @@ private theorem finite_vertices_of_preconnected [Finite E(K)]
   exact hc.finite_edgeSet_iff_finite.mp hEdge
 
 /-- A multigraph with finitely many edges and connected components has finitely many vertices. -/
-theorem finite_vertices [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K) := by
+theorem finite_vertexSet [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K) := by
   have hCover : V(K) = ⋃ C : K.ConnectedComponent, V(C.val) := by
     ext x
     simp only [Set.mem_iUnion]
@@ -123,7 +123,7 @@ theorem finite_vertices [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K
   apply Set.finite_iUnion
   intro C
   have := Finite.of_injective _ (Set.inclusion_injective C.property.le.edgeSet_mono)
-  exact Set.finite_coe_iff.mp (finite_vertices_of_preconnected
+  exact Set.finite_coe_iff.mp (finite_vertexSet_of_preconnected
     (_root_.Graph.connected_iff_toSimpleGraph_connected.mp C.property.connected).preconnected)
 
 end EpsilonEridani.Graph
