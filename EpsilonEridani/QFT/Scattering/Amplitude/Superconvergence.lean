@@ -5,11 +5,12 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.CutPlaneDiscMap
 public import EpsilonEridani.QFT.Scattering.Amplitude.Dispersion
-import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
-import EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 
 /-!
 # Crossing-odd amplitudes and superconvergence
@@ -27,8 +28,7 @@ If moreover `∫ₐ^∞ Im A(x) dx` converges absolutely, then `z F z` has a lim
 imaginary axis, and this limit is `-(2/π) ∫ₐ^∞ Im A(x) dx`. The amplitude therefore falls faster
 than `1/z` there if and only if the absorptive part satisfies the *superconvergence sum rule*
 `∫ₐ^∞ Im A(x) dx = 0`. A term `c / z` in the asymptotic behaviour, with real `c`, has no absorptive
-part. In Regge theory it is a fixed pole at angular momentum `J = 0`, and it is what violates the
-sum rule.
+part, and it is what violates the sum rule.
 
 The analytic properties and the bound at infinity are **hypotheses, not results**, as for the
 crossing-even amplitudes of `EpsilonEridani.QFT.Scattering.Amplitude.Dispersion`.
@@ -36,14 +36,14 @@ crossing-even amplitudes of `EpsilonEridani.QFT.Scattering.Amplitude.Dispersion`
 ## Main definitions
 
 * `IsOddDispersive a F A`: the hypotheses above, for the threshold `a`.
-* `cutPlaneDiscMap a`: the function `z / (a + √(a² - z²))`, which maps the cut plane into the closed
-  unit disc.
 
 ## Main results
 
 * `IsOddDispersive.isEvenDispersive_mul`: `z F z` satisfies the hypotheses of the subtracted
   dispersion relation of a crossing-even amplitude.
 * `IsOddDispersive.eq_mul_integral`: the unsubtracted dispersion relation, on the whole cut plane.
+* `IsOddDispersive.eqOn_iff`: two amplitudes agree on the cut plane if and only if their absorptive
+  parts agree on the cut.
 * `IsOddDispersive.tendsto_mul_I`: the limit of `z F z` along the imaginary axis.
 * `IsOddDispersive.tendsto_mul_I_zero_iff`: superconvergence is equivalent to the sum rule
   `∫ₐ^∞ Im A(x) dx = 0`.
@@ -180,6 +180,18 @@ theorem eq_mul_integral (ha : 0 < a) (hw : w ∈ cutPlane (-a) a) :
   refine mul_left_cancel₀ hw0 ?_
   linear_combination key
 
+/-- **Uniqueness of the spectral representation.** Two crossing-odd amplitudes with the same
+threshold agree outside the cuts if and only if their absorptive parts agree on the cut. -/
+theorem eqOn_iff (h' : IsOddDispersive a G B) (ha : 0 < a) :
+    EqOn F G (cutPlane (-a) a) ↔ ∀ x, a < x → (A x).im = (B x).im := by
+  have key := h.isEvenDispersive_mul.forall_sub_apply_zero_eq_iff h'.isEvenDispersive_mul ha
+  simp only [zero_mul, sub_zero, im_ofReal_mul] at key
+  refine Iff.trans ⟨fun heq w hw ↦ by rw [heq hw], fun heq w hw ↦ ?_⟩ (key.trans
+    (forall₂_congr fun x hx ↦ mul_right_inj' (ha.trans hx).ne'))
+  rcases eq_or_ne w 0 with rfl | hw0
+  · rw [h.apply_zero ha, h'.apply_zero ha]
+  · exact mul_left_cancel₀ hw0 (heq w hw)
+
 /-! ### Superconvergence -/
 
 /-- **The leading behaviour at infinity.** If the absorptive part is integrable on the cut, then
@@ -198,16 +210,8 @@ theorem tendsto_mul_I (ha : 0 < a) (hA : IntegrableOn (fun x ↦ (A x).im) (Ioi 
       refine mul_le_of_le_one_right (norm_nonneg _) ?_
       rw [Real.norm_of_nonneg (by positivity)]
       exact div_le_one_of_le₀ (by nlinarith [sq_nonneg x]) (by positivity)
-    · refine ae_of_all _ fun x ↦ ?_
-      have hinv : Tendsto (fun t : ℝ ↦ x ^ 2 / (x ^ 2 + t ^ 2)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop
-          (tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero))
-      have := (hinv.const_sub 1).const_mul (A x).im
-      rw [sub_zero, mul_one] at this
-      refine this.congr' ?_
-      filter_upwards [eventually_gt_atTop 0] with t ht
-      field_simp
-      ring
+    · exact ae_of_all _ fun x ↦ by
+        simpa using (Real.tendsto_sq_div_sq_add_sq_atTop x).const_mul (A x).im
   refine ((continuous_ofReal.tendsto _).comp (hlim.const_mul (-(2 / Real.pi)))).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
   have hmem : (t * I : ℂ) ∈ cutPlane (-a) a := mem_cutPlane.mpr (Or.inl (by simpa using ht.ne'))
@@ -236,121 +240,6 @@ end IsOddDispersive
 
 /-! ### Amplitudes with these properties -/
 
-/-- The function `z / (a + √(a² - z²))`, with the principal square root. For `a > 0` it is
-holomorphic on the plane with the cuts `(-∞, -a]` and `[a, ∞)`, where it is bounded by one
-(`norm_cutPlaneDiscMap_le_one`), and it takes a point `x` of the right-hand cut, approached from
-above, to the point `e^{iθ}` of the unit circle with `cos θ = a / x`. -/
-def cutPlaneDiscMap (a : ℝ) (z : ℂ) : ℂ := z / (a + (a ^ 2 - z ^ 2) ^ (2⁻¹ : ℂ))
-
-theorem cutPlaneDiscMap_def (a : ℝ) (z : ℂ) :
-    cutPlaneDiscMap a z = z / (a + (a ^ 2 - z ^ 2) ^ (2⁻¹ : ℂ)) := (rfl)
-
-@[simp]
-theorem cutPlaneDiscMap_neg (a : ℝ) (z : ℂ) : cutPlaneDiscMap a (-z) = -cutPlaneDiscMap a z := by
-  simp [cutPlaneDiscMap_def, neg_div]
-
-private theorem re_cpow_inv_two_nonneg (z : ℂ) : 0 ≤ (z ^ (2⁻¹ : ℂ)).re := by
-  rw [cpow_inv_two_re]
-  positivity
-
-private theorem ofReal_add_cpow_inv_two_ne_zero (ha : 0 < a) (z : ℂ) :
-    (a + z ^ (2⁻¹ : ℂ) : ℂ) ≠ 0 := fun h ↦ by
-  have := congrArg re h
-  rw [add_re, ofReal_re, zero_re] at this
-  linarith [re_cpow_inv_two_nonneg z]
-
-/-- The quadratic equation that inverts `cutPlaneDiscMap a`: `z (1 + h²) = 2 a h` for
-`h = cutPlaneDiscMap a z`. -/
-theorem mul_one_add_cutPlaneDiscMap_sq (ha : 0 < a) (z : ℂ) :
-    z * (1 + cutPlaneDiscMap a z ^ 2) = 2 * a * cutPlaneDiscMap a z := by
-  have hne := ofReal_add_cpow_inv_two_ne_zero ha (a ^ 2 - z ^ 2)
-  have hsq : ((a ^ 2 - z ^ 2 : ℂ) ^ (2⁻¹ : ℂ)) ^ 2 = a ^ 2 - z ^ 2 := cpow_ofNat_inv_pow _ 2
-  rw [cutPlaneDiscMap_def]
-  generalize (a ^ 2 - z ^ 2 : ℂ) ^ (2⁻¹ : ℂ) = s at hne hsq ⊢
-  field_simp
-  linear_combination z * hsq
-
-theorem norm_cutPlaneDiscMap_le_one (ha : 0 < a) (z : ℂ) : ‖cutPlaneDiscMap a z‖ ≤ 1 := by
-  set s : ℂ := (a ^ 2 - z ^ 2) ^ (2⁻¹ : ℂ) with hs
-  have hsq : s ^ 2 = a ^ 2 - z ^ 2 := cpow_ofNat_inv_pow _ 2
-  have hre : 0 ≤ s.re := re_cpow_inv_two_nonneg _
-  -- `z² = (a - s) (a + s)`, and `a + s` is the larger factor because `Re s ≥ 0`
-  have hle : ‖(a - s : ℂ)‖ ≤ ‖(a + s : ℂ)‖ := by
-    refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, add_re, sub_im, add_im, ofReal_re,
-      ofReal_im]
-    nlinarith [mul_nonneg ha.le hre]
-  have hz : ‖z‖ ^ 2 = ‖(a - s : ℂ)‖ * ‖(a + s : ℂ)‖ := by
-    rw [← norm_pow, ← norm_mul]
-    congr 1
-    linear_combination hsq
-  rw [cutPlaneDiscMap_def, ← hs, norm_div]
-  refine div_le_one_of_le₀ ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_) (norm_nonneg _)
-  rw [hz, sq]
-  gcongr
-
-/-- The boundary value of `√(a² - z²)` on the right-hand cut from above. -/
-private theorem tendsto_sq_sub_sq_cpow (ha : 0 < a) {x : ℝ} (hx : a ≤ x) :
-    Tendsto (fun z : ℂ ↦ (a ^ 2 - z ^ 2 : ℂ) ^ (2⁻¹ : ℂ)) (𝓝[upperHalfPlaneSet] (x : ℂ))
-      (𝓝 (-(√(x ^ 2 - a ^ 2) * I))) := by
-  have hr : 0 ≤ x ^ 2 - a ^ 2 := sub_nonneg.mpr (by gcongr)
-  -- squaring maps the upper half-plane near `x` to the upper half-plane near `x²`
-  have hmap : Tendsto (fun z : ℂ ↦ z ^ 2) (𝓝[upperHalfPlaneSet] (x : ℂ))
-      (𝓝[upperHalfPlaneSet] ((x ^ 2 : ℝ) : ℂ)) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds ?_, ?_⟩
-    · rw [ofReal_pow]
-      exact (continuous_pow 2).tendsto _
-    · filter_upwards [self_mem_nhdsWithin, tendsto_nhdsWithin_of_tendsto_nhds
-        (continuous_re.tendsto (x : ℂ)) |>.eventually_const_lt (ha.trans_le hx)] with z hz hz'
-      rw [sq, mul_im]
-      positivity
-  have hexp : exp (-(Real.pi * I * 2⁻¹)) = -I := by
-    rw [show -(Real.pi * I * 2⁻¹ : ℂ) = -(Real.pi / 2 * I) by ring, exp_neg,
-      exp_pi_div_two_mul_I, inv_I]
-  have := (tendsto_ofReal_sub_cpow (x := x ^ 2) (c := a ^ 2) (α := 2⁻¹)
-    (Or.inr (by norm_num))).comp hmap
-  convert this using 2
-  · simp
-  · rw [hexp, ← ofReal_sub, Real.sqrt_eq_rpow, ofReal_cpow hr]
-    push_cast
-    ring_nf
-
-/-- The boundary value of `cutPlaneDiscMap a` on the right-hand cut from above, including the branch
-point. -/
-theorem tendsto_cutPlaneDiscMap (ha : 0 < a) {x : ℝ} (hx : a ≤ x) :
-    Tendsto (cutPlaneDiscMap a) (𝓝[upperHalfPlaneSet] (x : ℂ))
-      (𝓝 ((a + √(x ^ 2 - a ^ 2) * I) / x)) := by
-  have hr2 : (√(x ^ 2 - a ^ 2) : ℂ) ^ 2 = x ^ 2 - a ^ 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt (sub_nonneg.mpr (by gcongr))]
-    push_cast
-    ring
-  have hne : (a + -(√(x ^ 2 - a ^ 2) * I) : ℂ) ≠ 0 := fun h ↦ ha.ne' (by
-    simpa using congrArg re h)
-  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ha.trans_le hx).ne'
-  have hval : (x : ℂ) / (a + -(√(x ^ 2 - a ^ 2) * I)) = (a + √(x ^ 2 - a ^ 2) * I) / x := by
-    rw [div_eq_div_iff hne hx0]
-    linear_combination -hr2 + (√(x ^ 2 - a ^ 2) : ℂ) ^ 2 * I_sq
-  rw [← hval]
-  exact ((tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).div
-    ((tendsto_sq_sub_sq_cpow ha hx).const_add _) hne).congr fun z ↦ (cutPlaneDiscMap_def a z).symm
-
-private theorem sq_sub_sq_mem_slitPlane (hz : z ∈ cutPlane (-a) a) :
-    (a ^ 2 - z ^ 2 : ℂ) ∈ slitPlane := by
-  rw [mem_slitPlane_iff]
-  have hre : (a ^ 2 - z ^ 2 : ℂ).re = a ^ 2 - z.re ^ 2 + z.im ^ 2 := by
-    simp [sq, ← ofReal_mul]
-    ring
-  have him : (a ^ 2 - z ^ 2 : ℂ).im = -(2 * (z.re * z.im)) := by
-    simp [sq, ← ofReal_mul]
-    ring
-  rw [hre, him]
-  rcases eq_or_ne z.im 0 with h0 | h0
-  · have hz' : z.re ∈ Ioo (-a) a := (mem_cutPlane.mp hz).resolve_left (not_not.mpr h0)
-    exact Or.inl (by nlinarith [hz'.1, hz'.2])
-  · rcases eq_or_ne z.re 0 with h1 | h1
-    · exact Or.inl (by rw [h1]; nlinarith [sq_pos_of_ne_zero h0, sq_nonneg a])
-    · exact Or.inr (by simp [h0, h1])
-
 /-- **Bounded crossing-odd amplitudes.** The odd powers of `cutPlaneDiscMap a` satisfy the
 hypotheses of the unsubtracted dispersion relation. On the cut they are `e^{inθ}` with
 `cos θ = a / x`. -/
@@ -359,22 +248,18 @@ theorem isOddDispersive_cutPlaneDiscMap_pow (ha : 0 < a) {n : ℕ} (hn : Odd n) 
       fun x ↦ ((a + √(x ^ 2 - a ^ 2) * I) / x : ℂ) ^ n := by
   have hcont : IsCutPlaneContinuation (-a) a (fun z ↦ cutPlaneDiscMap a z ^ n)
       fun x ↦ ((a + √(x ^ 2 - a ^ 2) * I) / x : ℂ) ^ n := by
-    refine ⟨DifferentiableOn.pow ?_ n, fun x hx ↦ (tendsto_cutPlaneDiscMap ha hx.le).pow n⟩
-    have hsqrt : DifferentiableOn ℂ (fun z : ℂ ↦ (a ^ 2 - z ^ 2 : ℂ) ^ (2⁻¹ : ℂ))
-        (cutPlane (-a) a) :=
-      ((differentiableOn_const _).sub (differentiableOn_pow 2)).cpow_const
-        fun _ ↦ sq_sub_sq_mem_slitPlane
-    exact (differentiableOn_id.div (hsqrt.const_add _)
-      fun z _ ↦ ofReal_add_cpow_inv_two_ne_zero ha _).congr fun z _ ↦ cutPlaneDiscMap_def a z
+    exact ⟨DifferentiableOn.pow (fun z hz ↦ (differentiableAt_cutPlaneDiscMap ha
+      (sq_sub_sq_mem_slitPlane ha hz)).differentiableWithinAt) n,
+      fun x hx ↦ (tendsto_cutPlaneDiscMap ha hx.le).pow n⟩
   have hle : ∀ z, ‖cutPlaneDiscMap a z ^ n‖ ≤ 1 := fun z ↦ by
     rw [norm_pow]
     exact pow_le_one₀ (norm_nonneg _) (norm_cutPlaneDiscMap_le_one ha z)
   refine ⟨hcont, isCrossingRelated_iff.mpr fun z _ ↦ by simp [hn.neg_pow], fun x hx ↦ ?_,
     (tendsto_cutPlaneDiscMap ha le_rfl).pow n, ?_, ?_⟩
   · have hr : 0 ≤ a ^ 2 - x ^ 2 := by nlinarith [hx.1, hx.2]
-    have hreal : cutPlaneDiscMap a x = ((x / (a + (a ^ 2 - x ^ 2) ^ (2⁻¹ : ℝ)) : ℝ) : ℂ) := by
-      rw [cutPlaneDiscMap_def]
-      push_cast [ofReal_cpow hr]
+    have hreal : cutPlaneDiscMap a x = ((x / (a + √(a ^ 2 - x ^ 2)) : ℝ) : ℂ) := by
+      rw [cutPlaneDiscMap_def, ← ofReal_pow, ← ofReal_pow, ← ofReal_sub, sqrt_ofReal_of_nonneg hr]
+      push_cast
       rfl
     rw [hreal, ← ofReal_pow, ofReal_im]
   · refine (squeeze_zero_norm (fun z ↦ ?_)

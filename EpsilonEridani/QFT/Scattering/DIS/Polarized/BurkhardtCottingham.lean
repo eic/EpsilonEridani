@@ -9,7 +9,7 @@ public import EpsilonEridani.QFT.Scattering.Amplitude.Superconvergence
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.ComptonAmplitude
 public import EpsilonEridani.QFT.Scattering.DIS.Polarized.SumRules
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntegralEqImproperExtensions
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.OneSubSqMulSqrt
 
 /-!
 # The Burkhardt-Cottingham sum rule from a dispersion relation
@@ -87,7 +87,8 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Polarized
 open Amplitude Complex Filter MeasureTheory Set Topology
 open Inclusive (IsComptonAmplitude)
 
-variable {g : ℝ → ℝ → ℝ} {G : StructureFunctions} {Q2 κ : ℝ} {S : ℂ → ℂ} {A : ℝ → ℂ} {ω : ℂ}
+variable {g g' : ℝ → ℝ → ℝ} {G : StructureFunctions} {Q2 κ κ' : ℝ} {S S' : ℂ → ℂ} {A A' : ℝ → ℂ}
+  {ω : ℂ}
 
 /-- `S` is a spin-flip forward Compton amplitude `S₂` at the scale `Q2`, as a function of `ω = 1/x`,
 with the structure function `g`, which is `g₂`. It is holomorphic outside the cuts `|ω| ≥ 1`, real
@@ -111,8 +112,24 @@ theorem hasDeltaTerm_iff_tendsto :
     HasDeltaTerm S κ ↔ Tendsto (fun t : ℝ ↦ (t * I) * S (t * I)) atTop (𝓝 (4 * κ)) := Iff.rfl
 
 /-- An amplitude has at most one `δ(x)` coefficient. -/
-theorem HasDeltaTerm.unique {κ' : ℝ} (h : HasDeltaTerm S κ) (h' : HasDeltaTerm S κ') : κ = κ' := by
+theorem HasDeltaTerm.unique (h : HasDeltaTerm S κ) (h' : HasDeltaTerm S κ') : κ = κ' := by
   simpa using tendsto_nhds_unique h h'
+
+/-- The `δ(x)` coefficients of two amplitudes add. -/
+theorem HasDeltaTerm.add (h : HasDeltaTerm S κ) (h' : HasDeltaTerm S' κ') :
+    HasDeltaTerm (S + S') (κ + κ') := by
+  simpa [hasDeltaTerm_iff_tendsto, mul_add] using Tendsto.add h h'
+
+/-- The `δ(x)` coefficient of a difference is the difference of the coefficients. In particular the
+difference of two amplitudes with the same coefficient has no `δ(x)` term. -/
+theorem HasDeltaTerm.sub (h : HasDeltaTerm S κ) (h' : HasDeltaTerm S' κ') :
+    HasDeltaTerm (S - S') (κ - κ') := by
+  simpa [hasDeltaTerm_iff_tendsto, mul_sub] using Tendsto.sub h h'
+
+/-- A real factor of the amplitude multiplies its `δ(x)` coefficient. -/
+theorem HasDeltaTerm.const_smul (h : HasDeltaTerm S κ) (c : ℝ) :
+    HasDeltaTerm ((c : ℂ) • S) (c * κ) := by
+  simpa [hasDeltaTerm_iff_tendsto, mul_left_comm] using Tendsto.const_mul (c : ℂ) h
 
 /-- The denominator of the dispersion integral does not vanish outside the cuts. -/
 private theorem one_sub_sq_mul_sq_ne_zero {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
@@ -132,8 +149,47 @@ private theorem one_sub_sq_mul_sq_ne_zero {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
 
 namespace IsSpinFlipAmplitude
 
+/-- The hypotheses constrain the structure function only at the scale `Q2` for `0 < x < 1`, the
+amplitude only on the closed right-hand cut, and its continuation only on the cut plane. -/
+theorem congr (h : IsSpinFlipAmplitude g Q2 S A) (hS : EqOn S' S (cutPlane (-1) 1))
+    (hA : EqOn A' A (Ici 1)) (hg : ∀ x ∈ Ioo (0 : ℝ) 1, g' x Q2 = g x Q2) :
+    IsSpinFlipAmplitude g' Q2 S' A' where
+  toIsOddDispersive := h.toIsOddDispersive.congr hS hA
+  im_eq ω hω := by
+    rw [hA (mem_Ici.mpr hω.le), h.im_eq ω hω,
+      hg _ ⟨inv_pos.mpr (one_pos.trans hω), inv_lt_one_of_one_lt₀ hω⟩]
+
+/-- The sum of two spin-flip amplitudes at the same scale, such as those of two quark flavours, has
+the sum of their structure functions. -/
+theorem add (h : IsSpinFlipAmplitude g Q2 S A) (h' : IsSpinFlipAmplitude g' Q2 S' A') :
+    IsSpinFlipAmplitude (fun x Q2 ↦ g x Q2 + g' x Q2) Q2 (S + S') (A + A') where
+  toIsOddDispersive := h.toIsOddDispersive.add h'.toIsOddDispersive
+  im_eq ω hω := by simp [h.im_eq ω hω, h'.im_eq ω hω, mul_add]
+
+/-- The difference of two spin-flip amplitudes at the same scale, such as a nonsinglet one, has the
+difference of their structure functions. -/
+theorem sub (h : IsSpinFlipAmplitude g Q2 S A) (h' : IsSpinFlipAmplitude g' Q2 S' A') :
+    IsSpinFlipAmplitude (fun x Q2 ↦ g x Q2 - g' x Q2) Q2 (S - S') (A - A') where
+  toIsOddDispersive := h.toIsOddDispersive.sub h'.toIsOddDispersive
+  im_eq ω hω := by simp [h.im_eq ω hω, h'.im_eq ω hω, mul_sub]
+
+/-- A real factor of the amplitude, such as a squared quark charge, multiplies the structure
+function. -/
+theorem const_smul (h : IsSpinFlipAmplitude g Q2 S A) (c : ℝ) :
+    IsSpinFlipAmplitude (fun x Q2 ↦ c * g x Q2) Q2 ((c : ℂ) • S) ((c : ℂ) • A) where
+  toIsOddDispersive := h.toIsOddDispersive.const_smul c
+  im_eq ω hω := by
+    simp only [Pi.smul_apply, smul_eq_mul, im_ofReal_mul, h.im_eq ω hω]
+    ring
+
 variable (h : IsSpinFlipAmplitude g Q2 S A)
 include h
+
+/-- The optical theorem in the variable `x = 1/ω`: `Im A(1/x) = 2π x² g₂(x, Q²)` for
+`0 < x < 1`. -/
+theorem im_inv_eq {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    (A x⁻¹).im = 2 * Real.pi * (x ^ 2 * g x Q2) := by
+  rw [h.im_eq _ ((one_lt_inv₀ hx.1).mpr hx.2), inv_inv]
 
 /-- The amplitude `ω S₂` is even under crossing. It is a forward Compton amplitude in the sense of
 the unpolarised structure functions, with `x g₂(x, Q²)` in the place of `F₁(x, Q²)`. -/
@@ -156,12 +212,27 @@ theorem eq_mul_integral (hω : ω ∈ cutPlane (-1) 1) :
   refine mul_left_cancel₀ hω0 ?_
   linear_combination key
 
+/-- **Uniqueness of the spectral representation.** Two spin-flip amplitudes at the same scale agree
+outside the cuts if and only if their structure functions agree for `0 < x < 1`. -/
+theorem eqOn_iff (h' : IsSpinFlipAmplitude g' Q2 S' A') :
+    EqOn S S' (cutPlane (-1) 1) ↔ ∀ x ∈ Ioo (0 : ℝ) 1, g x Q2 = g' x Q2 := by
+  rw [h.toIsOddDispersive.eqOn_iff h'.toIsOddDispersive one_pos]
+  constructor
+  · intro heq x hx
+    have him := heq x⁻¹ ((one_lt_inv₀ hx.1).mpr hx.2)
+    rw [h.im_inv_eq hx, h'.im_inv_eq hx] at him
+    have hx0 : 0 < x := hx.1
+    exact mul_left_cancel₀ (by positivity) (mul_left_cancel₀ (by positivity) him)
+  · intro heq ω hω
+    rw [h.im_eq ω hω, h'.im_eq ω hω,
+      heq _ ⟨inv_pos.mpr (one_pos.trans hω), inv_lt_one_of_one_lt₀ hω⟩]
+
 /-- The absorptive part in the variable `x = 1/ω`, with the Jacobian of the substitution. -/
 private theorem eqOn_im_inv :
     EqOn (fun x : ℝ ↦ (x ^ 2)⁻¹ • (A x⁻¹).im) (fun x ↦ 2 * Real.pi * g x Q2) (Ioo 0 1) :=
   fun x hx ↦ by
     have hx0 : x ≠ 0 := hx.1.ne'
-    simp only [h.im_eq _ ((one_lt_inv₀ hx.1).mpr hx.2), inv_inv, smul_eq_mul]
+    simp only [h.im_inv_eq hx, smul_eq_mul]
     field_simp
 
 /-- The absorptive part is integrable on the cut if and only if `∫₀¹ dx g₂(x, Q²)` converges
@@ -338,19 +409,9 @@ theorem exists_isSpinFlipAmplitude_hasDeltaTerm (Q2 : ℝ) :
     have hω0 : ω ≠ 0 := (one_pos.trans hω).ne'
     calc s + 3 * ω⁻¹ ^ 2 * s - s ^ 3 = 4 * ω⁻¹ ^ 2 * s := by linear_combination -s * hs2
       _ = _ := by field_simp; ring
-  have hhalf : ∫ x in (0 : ℝ)..1, √(1 - x ^ 2) = Real.pi / 4 := by
-    have hcont : Continuous fun x : ℝ ↦ √(1 - x ^ 2) := by fun_prop
-    have hneg : ∫ x in (-1 : ℝ)..0, √(1 - x ^ 2) = ∫ x in (0 : ℝ)..1, √(1 - x ^ 2) := by
-      have := intervalIntegral.integral_comp_neg (a := 0) (b := 1) fun x : ℝ ↦ √(1 - x ^ 2)
-      simp only [neg_zero, even_two.neg_pow] at this
-      exact this.symm
-    have := intervalIntegral.integral_add_adjacent_intervals
-      (hcont.intervalIntegrable (μ := volume) (-1) 0) (hcont.intervalIntegrable 0 1)
-    rw [hneg, integral_sqrt_one_sub_sq] at this
-    linarith
   have hmom : ∫ x in Icc (0 : ℝ) 1, 2 / Real.pi * √(1 - x ^ 2) = 1 / 2 := by
     rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-      intervalIntegral.integral_const_mul, hhalf]
+      intervalIntegral.integral_const_mul, TauCeti.integral_zero_one_sqrt_one_sub_sq]
     field_simp
     norm_num
   refine ⟨⟨_, hS⟩, hmom, (hS.hasDeltaTerm_iff ?_).mpr (by rw [hmom]; norm_num)⟩
