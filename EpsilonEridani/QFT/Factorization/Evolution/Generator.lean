@@ -110,6 +110,9 @@ in `CoefficientFunctional`.
   solution of the scalar equation of one kernel evolve by the complex moment of that kernel.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing` is the
   same for the moments of a family of densities, a combination of which solves that equation.
+  `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_dotProduct_of_pqq` is the case
+  of a non-singlet combination and a flavour-blind matrix with `P_qq` in the quark-quark channel:
+  its `n`-th moment evolves by `γ_qq(n + 1)`, for every `n ≥ 0`.
   These statements hold at every log scale of which `T` is a neighbourhood.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
@@ -890,7 +893,12 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
 leading-order quark-quark kernel and arbitrary other channels. The regular part of `P_qq` is
 bounded, so the only convergence required is that of the integral of `[1 / (1 - z)]₊`, at every
 `0 < x < 1` and every log scale in `T`, for every density with a non-zero weight. The spacelike and
-the timelike leading-order kernel matrices are both of this form. -/
+the timelike leading-order kernel matrices are both of this form.
+
+At `x = 1` that integral diverges unless the density vanishes there. Both the equation of `f` and
+that of the combination then take it to be zero, the value of a divergent integral in Mathlib, so
+at this endpoint the theorem relates two equations with the same convention and does not assert
+that the convolution converges. The moments do not depend on the value at the endpoint. -/
 theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq
     {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
     {qg gq gg : CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
@@ -1012,6 +1020,44 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairi
   rwa [hgen, P.mellinDis_convolve_pairing hP
     (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr hint) hplus,
     Convolution.mellinDis_eq_mellinMoment, ← mul_assoc] at h
+
+/-- **The moments of a non-singlet combination evolve with `γ_qq` alone.** Let `f` solve the
+generator equation of a flavour-blind matrix with `P_qq` in the quark-quark channel, such as
+`loKernelMatrix c`, on a neighbourhood `T` of the log scale `τ`. For a non-singlet `w`, the `n`-th
+moment of the combination `w ⬝ᵥ f` has at `τ` the derivative `α_s / 2π` times `γ_qq(n + 1)` times
+itself. This holds at every `n`, including `n = 0`, which the full moment system excludes. The
+integrability, absolute convergence and domination hypotheses on the moment concern the combination
+only, not the densities separately. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_dotProduct_of_pqq
+    {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
+    {qg gq gg : CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (flavorBlindMatrix (pqq c).pairing qg gq gg) αs T f)
+    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ} (hT : T ∈ nhds τ)
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
+      (fun z => (1 - z)⁻¹ *
+        (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
+      volume 0 1)
+    (hmeas : ∀ᶠ σ in nhds τ, AEStronglyMeasurable
+      (fun x => x ^ n * (w ⬝ᵥ fun s => f s x (Real.exp σ))) (volume.restrict (Ioc 0 1)))
+    (hint : IntegrableOn (fun x => x ^ n * (w ⬝ᵥ fun s => f s x (Real.exp τ))) (Ioc 0 1))
+    (hplusN : IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
+      (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) ((n : ℂ) + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
+    {ε : ℝ} (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
+    (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+      |x ^ n * dglapGeneratorRhsLogScale (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+        (fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2) () x s| ≤ bound x) :
+    HasDerivAt (fun σ => ((PDF.mellinMoment
+        (fun _ : Unit => fun x Q2 => w ⬝ᵥ fun s => f s x Q2) n () (Real.exp σ) : ℝ) : ℂ))
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * gammaQQ c (n + 1) *
+        ((PDF.mellinMoment
+          (fun _ : Unit => fun x Q2 => w ⬝ᵥ fun s => f s x Q2) n () (Real.exp τ) : ℝ) : ℂ)) τ := by
+  have hN : 0 < ((n : ℂ) + 1).re := by
+    simpa using n.cast_add_one_pos (α := ℝ)
+  rw [gammaQQ_eq_complexMoment c hN]
+  exact (hf.dotProduct_of_mem_nonSingletSector_of_pqq hw
+    hplus).hasDerivAt_ofReal_mellinMoment_of_pairing hT (mellinDisConvergent_pqq_regular c hN)
+    hmeas hint (Or.inr hplusN) hε hb hbound
 
 /-- **The moments of a combination that solves a scalar equation evolve by the moment of its
 kernel.** Let the combination `w ⬝ᵥ f` of a family of densities solve the scalar generator equation
