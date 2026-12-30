@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.JapaneseBracket
 public import Physlib.SpaceAndTime.Space.Module
+import EpsilonEridani.Mathematics.SpecialFunctions.Log.PowerBound
 
 /-!
 # Soft hadron vertices
@@ -19,8 +20,10 @@ factorisation statements.
 At each fixed virtuality, the squared norm of a measurable vertex with this fall-off is integrable
 over the two-dimensional transverse plane for every positive natural fall-off power. The bound
 also controls its second transverse moment for powers at least two, as needed when a hard part
-is expanded to quadratic order in transverse momentum. Both thresholds are sharp for the cutoff
-profile itself.
+is expanded to quadratic order in transverse momentum. Over virtuality and transverse momentum
+together the squared norm is integrable for powers at least two, and it then has a finite second
+moment in the scale `√(|k²| + kT²)` of the off-shell parton, with any power of its logarithm. The
+three integrability thresholds are sharp for the cutoff profile itself.
 
 ## Reference
 
@@ -139,6 +142,39 @@ theorem not_softHadronVertex_const [NormedAddGroup E] {a : E} (ha : a ≠ 0) (hN
     ¬ SoftHadronVertex (fun _ _ => a) Λ N := by
   intro h
   exact ha (congrFun (h.eq_zero_of_const_virtuality hN) 0)
+
+/-! ## The scale of an off-shell parton -/
+
+/-- The scale `√(|k²| + kT²)` of a parton of virtuality `k2` and transverse momentum magnitude `kT`:
+the size of the deviation of its momentum from that of a massless collinear parton. -/
+def offShellScale (k2 kT : ℝ) : ℝ :=
+  √(|k2| + kT ^ 2)
+
+/-- Defining equation of `offShellScale`. -/
+theorem offShellScale_def (k2 kT : ℝ) : offShellScale k2 kT = √(|k2| + kT ^ 2) :=
+  (rfl)
+
+/-- The scale of an off-shell parton is nonnegative. -/
+theorem offShellScale_nonneg (k2 kT : ℝ) : 0 ≤ offShellScale k2 kT :=
+  Real.sqrt_nonneg _
+
+/-- The square of the scale of an off-shell parton. -/
+@[simp]
+theorem offShellScale_sq (k2 kT : ℝ) : offShellScale k2 kT ^ 2 = |k2| + kT ^ 2 :=
+  Real.sq_sqrt (by positivity)
+
+/-- The scale of a parton vanishes exactly for an on-shell collinear parton. -/
+@[simp]
+theorem offShellScale_eq_zero_iff {k2 kT : ℝ} : offShellScale k2 kT = 0 ↔ k2 = 0 ∧ kT = 0 := by
+  rw [← sq_eq_zero_iff, offShellScale_sq, add_eq_zero_iff_of_nonneg (abs_nonneg _) (sq_nonneg _),
+    abs_eq_zero, sq_eq_zero_iff]
+
+/-- The cutoff factor is `1 / (1 + μ² / Λ²)` with `μ` the scale of the off-shell parton. -/
+theorem inv_hadronVertexCutoff (hΛ : Λ ≠ 0) (k2 kT : ℝ) :
+    (hadronVertexCutoff Λ k2 kT)⁻¹ = 1 + (offShellScale k2 kT / Λ) ^ 2 := by
+  rw [hadronVertexCutoff_def, div_pow, offShellScale_sq, inv_div]
+  field_simp
+  ring
 
 /-! ## Transverse integrability -/
 
@@ -263,5 +299,110 @@ theorem SoftHadronVertex.integrable_norm_sq_mul_sq [SeminormedAddCommGroup E]
   rw [mul_left_comm (c ^ 2), ← mul_pow c]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hbound k2 k) 2)
     (sq_nonneg _)
+
+/-! ## Integrability over virtuality and transverse momentum -/
+
+/-- The cutoff raised to the real power `ν` is integrable over virtuality and transverse momentum
+together exactly when `ν > 2`. The integral over the virtuality raises the threshold `ν > 1` of
+the transverse integral at fixed virtuality by one. -/
+theorem integrable_prod_hadronVertexCutoff_rpow_iff (hΛ : 0 < Λ) (ν : ℝ) :
+    Integrable (fun p : ℝ × Space 2 => hadronVertexCutoff Λ p.1 ‖p.2‖ ^ ν) ↔ 2 < ν := by
+  have hM (x : ℝ) : 0 < Λ ^ 2 + |x| := by positivity
+  have heq (x : ℝ) (k : Space 2) : hadronVertexCutoff Λ x ‖k‖ ^ ν =
+      (Λ ^ 2) ^ ν * (‖k‖ ^ 2 + (Λ ^ 2 + |x|)) ^ (-ν) := by
+    rw [hadronVertexCutoff_def, Real.div_rpow (by positivity) (by positivity),
+      Real.rpow_neg (by positivity), div_eq_mul_inv, add_comm (‖k‖ ^ 2)]
+  have hc : (Λ ^ 2) ^ ν ≠ 0 := by positivity
+  have hd : (Module.finrank ℝ (Space 2) : ℝ) / 2 = 1 := by simp [Space.finrank_eq_dim]
+  have hsec (x : ℝ) : Integrable (fun k : Space 2 => (‖k‖ ^ 2 + (Λ ^ 2 + |x|)) ^ (-ν)) ↔ 1 < ν := by
+    rw [integrable_rpow_neg_norm_sq_add_iff volume (hM x), hd]
+  -- The transverse integral at fixed virtuality is `c (Λ ^ 2 + |k2|) ^ (1 - ν)`.
+  have hint (x : ℝ) : ∫ k : Space 2, ‖(‖k‖ ^ 2 + (Λ ^ 2 + |x|)) ^ (-ν)‖ =
+      (∫ k : Space 2, (‖k‖ ^ 2 + 1) ^ (-ν)) * (Λ ^ 2 + |x|) ^ (-(ν - 1)) := by
+    simp_rw [Real.norm_of_nonneg (Real.rpow_nonneg (add_nonneg (sq_nonneg ‖_‖) (hM x).le) (-ν))]
+    rw [integral_rpow_neg_norm_sq_add_eq_mul volume ν (hM x), hd, mul_comm, neg_sub]
+  simp only [heq]
+  rw [integrable_const_mul_iff (IsUnit.mk0 _ hc), Measure.volume_eq_prod, integrable_prod_iff
+    (Measurable.aestronglyMeasurable (by fun_prop))]
+  simp only [hsec, hint, Filter.eventually_const]
+  constructor
+  · rintro ⟨hν, h⟩
+    have hI : (∫ k : Space 2, (‖k‖ ^ 2 + 1) ^ (-ν)) ≠ 0 := by
+      rw [integral_rpow_neg_norm_sq_add one_pos (by rwa [hd]), hd]
+      have h1 := Real.Gamma_pos_of_pos (sub_pos.mpr hν)
+      have h2 := Real.Gamma_pos_of_pos (one_pos.trans hν)
+      positivity
+    rw [integrable_const_mul_iff (IsUnit.mk0 _ hI),
+      integrable_rpow_neg_const_add_abs_iff (by positivity)] at h
+    linarith
+  · intro hν
+    exact ⟨by linarith, ((integrable_rpow_neg_const_add_abs_iff (by positivity)).mpr
+      (by linarith)).const_mul _⟩
+
+/-- **The least fall-off power.** The squared cutoff vertex is integrable over virtuality and
+transverse momentum together exactly when its natural fall-off power is at least two. At power one
+the transverse integral converges at each virtuality and the integral over the virtuality diverges
+logarithmically. -/
+theorem integrable_prod_hadronVertexCutoff_pow_sq_iff (hΛ : 0 < Λ) (N : ℕ) :
+    Integrable (fun k : ℝ × Space 2 => (hadronVertexCutoff Λ k.1 ‖k.2‖ ^ N) ^ 2) ↔ 2 ≤ N := by
+  have h := integrable_prod_hadronVertexCutoff_rpow_iff hΛ ((N * 2 : ℕ) : ℝ)
+  simp only [Real.rpow_natCast, pow_mul] at h
+  rw [h, ← Nat.cast_ofNat, Nat.cast_lt]
+  omega
+
+/-- The squared cutoff vertex of fall-off power `N` has logarithmic moments of every order
+`0 < p < 4 (N - 1)` in the scale of the off-shell parton, over virtuality and transverse momentum
+together. For `N = 2` this includes the second moment. -/
+theorem integrable_offShellScale_rpow_mul_log_pow_mul_cutoff {p : ℝ} (hΛ : 0 < Λ)
+    (hp : 0 < p) (hpN : p < 4 * ((N : ℝ) - 1)) (m : ℕ) :
+    Integrable (fun k : ℝ × Space 2 => (offShellScale k.1 ‖k.2‖ / Λ) ^ p *
+      (1 + |Real.log (offShellScale k.1 ‖k.2‖ / Λ)|) ^ m *
+        (hadronVertexCutoff Λ k.1 ‖k.2‖ ^ N) ^ 2) := by
+  set ε : ℝ := (2 * N - 2 - p / 2) / 2 with hε
+  obtain ⟨B, hB, hbound⟩ :=
+    exists_rpow_mul_one_add_abs_log_pow_le hp (show 0 < ε by rw [hε]; linarith) m
+  refine (((integrable_prod_hadronVertexCutoff_rpow_iff hΛ (2 * N - (p / 2 + ε))).mpr
+    (by rw [hε]; linarith)).const_mul B).mono' ?_ (.of_forall fun k => ?_)
+  · simp only [offShellScale_def, hadronVertexCutoff_def]
+    exact Measurable.aestronglyMeasurable (by fun_prop)
+  have hc := hadronVertexCutoff_pos hΛ k.1 ‖k.2‖
+  have hu : 0 ≤ offShellScale k.1 ‖k.2‖ / Λ := div_nonneg (offShellScale_nonneg _ _) hΛ.le
+  rw [Real.norm_of_nonneg (by positivity)]
+  refine (mul_le_mul_of_nonneg_right (hbound _ hu) (by positivity)).trans_eq ?_
+  rw [← inv_hadronVertexCutoff hΛ.ne', Real.inv_rpow hc.le, ← Real.rpow_neg hc.le, mul_assoc,
+    ← pow_mul, ← Real.rpow_natCast, ← Real.rpow_add hc]
+  congr 2
+  push_cast
+  ring
+
+/-- The squared norm of a jointly measurable soft vertex has the logarithmic moments of
+`integrable_offShellScale_rpow_mul_log_pow_mul_cutoff` in the scale of the off-shell parton. -/
+theorem SoftHadronVertex.integrable_offShellScale_rpow_mul_log_pow_mul_sq
+    [SeminormedAddCommGroup E] {p : ℝ} (h : SoftHadronVertex V Λ N) (hp : 0 < p)
+    (hpN : p < 4 * ((N : ℝ) - 1)) (m : ℕ)
+    (hV : AEStronglyMeasurable (fun k : ℝ × Space 2 => V k.1 k.2)) :
+    Integrable (fun k : ℝ × Space 2 => (offShellScale k.1 ‖k.2‖ / Λ) ^ p *
+      (1 + |Real.log (offShellScale k.1 ‖k.2‖ / Λ)|) ^ m * ‖V k.1 k.2‖ ^ 2) := by
+  obtain ⟨hΛ, c, hc, hbound⟩ := softHadronVertex_iff.mp h
+  refine ((integrable_offShellScale_rpow_mul_log_pow_mul_cutoff hΛ hp hpN m).const_mul
+    (c ^ 2)).mono' (.mul ?_ (hV.norm.pow 2)) (.of_forall fun k => ?_)
+  · simp only [offShellScale_def]
+    exact Measurable.aestronglyMeasurable (by fun_prop)
+  have hu : 0 ≤ offShellScale k.1 ‖k.2‖ / Λ := div_nonneg (offShellScale_nonneg _ _) hΛ.le
+  rw [Real.norm_of_nonneg (by positivity), mul_left_comm (c ^ 2), ← mul_pow c]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hbound k.1 k.2) 2)
+    (by positivity)
+
+/-- The squared norm of a jointly measurable soft vertex of fall-off power at least two is
+integrable over virtuality and transverse momentum together. -/
+theorem SoftHadronVertex.integrable_prod_sq [SeminormedAddCommGroup E]
+    (h : SoftHadronVertex V Λ N) (hN : 2 ≤ N)
+    (hV : AEStronglyMeasurable (fun k : ℝ × Space 2 => V k.1 k.2)) :
+    Integrable (fun k : ℝ × Space 2 => ‖V k.1 k.2‖ ^ 2) := by
+  obtain ⟨hΛ, c, hc, hbound⟩ := softHadronVertex_iff.mp h
+  refine (((integrable_prod_hadronVertexCutoff_pow_sq_iff hΛ N).mpr hN).const_mul
+    (c ^ 2)).mono' (hV.norm.pow 2) (.of_forall fun k => ?_)
+  rw [Real.norm_of_nonneg (sq_nonneg _), ← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hbound k.1 k.2) 2
 
 end EpsilonEridani.QFT.Factorization

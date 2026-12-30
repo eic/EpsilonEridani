@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 public import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.NormRpow
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # Integrals of powers of `‖k‖ ^ 2 + M`
@@ -40,6 +41,8 @@ the norm (`MeasureTheory.Measure.not_integrable_norm_sub_rpow`).
 
 * `EpsilonEridani.integrable_rpow_neg_norm_sq_add_iff`: for `M > 0` and `V` non-trivial,
   `k ↦ (‖k‖ ^ 2 + M) ^ (-ν)` is integrable if and only if `d / 2 < ν`.
+* `EpsilonEridani.integrable_rpow_neg_const_add_abs_iff`: on the real line, `x ↦ (M + |x|) ^ (-r)`
+  with `M > 0` is integrable if and only if `1 < r`.
 * `EpsilonEridani.integral_rpow_neg_norm_sq_add_eq_mul`,
   `EpsilonEridani.lintegral_rpow_neg_norm_sq_add_eq_mul`: the scaling law
   `∫ (‖k‖ ^ 2 + M) ^ (-ν) = M ^ (d / 2 - ν) ∫ (‖k‖ ^ 2 + 1) ^ (-ν)`, for every `ν`, as a Bochner
@@ -169,6 +172,36 @@ theorem lintegral_rpow_neg_norm_sq_eq_top [Nontrivial V] (ν : ℝ) :
     (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun _ ↦ by positivity)).1 h)
 
 end Integrability
+
+/-- On the real line, for `M > 0`, the function `x ↦ (M + |x|) ^ (-r)` is integrable if and only if
+`1 < r`. -/
+theorem integrable_rpow_neg_const_add_abs_iff {M r : ℝ} (hM : 0 < M) :
+    Integrable (fun x : ℝ => (M + |x|) ^ (-r)) ↔ 1 < r := by
+  constructor
+  · intro h
+    by_contra! hr
+    -- For `r ≤ 1` the function dominates `1 / (2 x)` for `x > max M 1`.
+    refine not_integrableOn_Ioi_inv (a := max M 1)
+      ((h.integrableOn.const_mul 2).mono' (by fun_prop) ?_)
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+    obtain ⟨hMx, h1x⟩ := max_lt_iff.mp (mem_Ioi.mp hx)
+    have hx0 : 0 < x := one_pos.trans h1x
+    rw [Real.norm_of_nonneg (by positivity), abs_of_pos hx0]
+    calc x⁻¹ = 2 * (2 * x)⁻¹ := by field_simp
+      _ ≤ 2 * (M + x)⁻¹ := by gcongr; linarith
+      _ ≤ 2 * (M + x) ^ (-r) := by
+        rw [← Real.rpow_neg_one]
+        gcongr
+        linarith
+  · intro hr
+    have hm : 0 < min M 1 := lt_min hM one_pos
+    refine ((integrable_one_add_norm (E := ℝ) (μ := volume) (r := r) (by simpa using hr)).const_mul
+      ((min M 1) ^ (-r))).mono' (Measurable.aestronglyMeasurable (by fun_prop))
+      (.of_forall fun x => ?_)
+    rw [Real.norm_of_nonneg (by positivity), ← Real.mul_rpow hm.le (by positivity)]
+    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ (by linarith)
+    rw [Real.norm_eq_abs, mul_add, mul_one]
+    exact add_le_add (min_le_left _ _) (mul_le_of_le_one_left (abs_nonneg x) (min_le_right _ _))
 
 section Value
 
