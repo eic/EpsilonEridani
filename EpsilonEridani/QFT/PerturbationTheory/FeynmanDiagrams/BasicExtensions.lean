@@ -12,7 +12,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.On
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Topology.Instances.Complex
-import Mathlib.Analysis.Normed.Operator.Asymptotics
+import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
 
 /-!
 # Feynman diagram extensions
@@ -129,8 +129,8 @@ theorem isTheta_regularizedDenominator_iff_of_isTheta_re {α E : Type*}
     [SeminormedAddCommGroup E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ ε =O[l] g := by
   rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
-  exact ⟨fun h ↦ isBigO_snd_prod.trans h.isBigO,
-    fun hε ↦ ⟨hx.isBigO.prod_left hε, hx.symm.isBigO.trans isBigO_fst_prod⟩⟩
+  exact ⟨fun h ↦ h.isBigO.prod_left_snd,
+    fun hε ↦ ⟨hx.isBigO.prod_left hε, IsBigO.prod_rightl ε hx.symm.isBigO⟩⟩
 
 open Asymptotics in
 /-- If the regulator is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
@@ -139,8 +139,24 @@ theorem isTheta_regularizedDenominator_iff_of_isTheta_im {α E : Type*}
     [SeminormedAddCommGroup E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hε : ε =Θ[l] g) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ x =O[l] g := by
   rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
-  exact ⟨fun h ↦ isBigO_fst_prod.trans h.isBigO,
-    fun hx ↦ ⟨hx.prod_left hε.isBigO, hε.symm.isBigO.trans isBigO_snd_prod⟩⟩
+  exact ⟨fun h ↦ h.isBigO.prod_left_fst,
+    fun hx ↦ ⟨hx.prod_left hε.isBigO, IsBigO.prod_rightr x hε.symm.isBigO⟩⟩
+
+open Asymptotics Topology in
+/-- If the real input and regulator have orders `Θ(Q² * lam ^ a)` and `Θ(Q² * lam ^ r)`,
+the denominator has order `Θ(Q² * lam ^ min a r)`. -/
+theorem isTheta_regularizedDenominator_rpow {x ε : ℝ → ℝ} {Q a r : ℝ}
+    (hx : x =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ a)
+    (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
+    (fun lam ↦ regularizedDenominator (x lam) (ε lam)) =Θ[𝓝[>] 0]
+      fun lam ↦ Q ^ 2 * lam ^ min a r := by
+  rcases le_total r a with hr | hr
+  · rw [min_eq_right hr]
+    exact (isTheta_regularizedDenominator_iff_of_isTheta_im hε).mpr
+      (hx.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
+  · rw [min_eq_left hr]
+    exact (isTheta_regularizedDenominator_iff_of_isTheta_re hx).mpr
+      (hε.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
 /-- The $+i\varepsilon$ denominator is nonzero for all $\varepsilon > 0$. -/
 lemma regularizedDenominator_ne_zero (x ε : ℝ) (hε : 0 < ε) :
@@ -167,14 +183,6 @@ lemma massiveDenominator_ne_zero (k : Momentum) (mass ε : ℝ) (hε : 0 < ε) :
 /-- Advanced denominator implementing the $-i\varepsilon$ prescription. -/
 def advancedDenominator (x ε : ℝ) : ℂ :=
   (x : ℂ) - Complex.I * (ε : ℂ)
-
-/-- The real part of the advanced denominator is its real input. -/
-@[simp] lemma advancedDenominator_re (x ε : ℝ) : (advancedDenominator x ε).re = x := by
-  simp [advancedDenominator]
-
-/-- The imaginary part of the advanced denominator is the negated regulator. -/
-@[simp] lemma advancedDenominator_im (x ε : ℝ) : (advancedDenominator x ε).im = -ε := by
-  simp [advancedDenominator]
 
 /-- Generic right-limit (approach from positive side) at the origin. -/
 def rightLimitAtZero (F : ℝ → ℂ) (L : ℂ) : Prop :=
@@ -211,6 +219,16 @@ lemma regularizedDenominator_conj (x ε : ℝ) :
 lemma advancedDenominator_conj (x ε : ℝ) :
     star (advancedDenominator x ε) = regularizedDenominator x ε := by
   simp [regularizedDenominator, advancedDenominator]
+
+/-- The real part of the advanced denominator is its real input. -/
+@[simp] lemma advancedDenominator_re (x ε : ℝ) : (advancedDenominator x ε).re = x := by
+  rw [← regularizedDenominator_conj]
+  simp only [Complex.star_def, Complex.conj_re, regularizedDenominator_re]
+
+/-- The imaginary part of the advanced denominator is the negated regulator. -/
+@[simp] lemma advancedDenominator_im (x ε : ℝ) : (advancedDenominator x ε).im = -ε := by
+  rw [← regularizedDenominator_conj]
+  simp only [Complex.star_def, Complex.conj_im, regularizedDenominator_im]
 
 /-- Placeholder for gluon propagator in momentum space with gauge-choice data.
     In covariant gauges: D_μν(k) = -g_μν / (k² + iε) + gauge-dependent term.

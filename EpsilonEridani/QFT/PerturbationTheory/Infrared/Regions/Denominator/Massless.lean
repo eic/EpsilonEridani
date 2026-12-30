@@ -23,11 +23,14 @@ denominator order `Θ(lam ^ 0)`.
 
 When the virtuality is `Θ(Q² * lam ^ s.virtExp)`, the denominator retains that
 order exactly when `ε = O(Q² * lam ^ s.virtExp)`. If the regulator has order
-`Θ(Q² * lam ^ r)`, the denominator has order `Θ(Q² * lam ^ min s.virtExp r)`.
-`HasScaling.isTheta_bilinForm_self` gives the virtuality comparison when the
-longitudinal and transverse powers differ. For tied powers,
-`isTheta_bilinForm_self_of_tendsto` gives it when the normalized terms have
-limits with nonzero sum.
+`Θ(Q² * lam ^ r)`, `FeynmanDiagrams.isTheta_regularizedDenominator_rpow` gives
+order `Θ(Q² * lam ^ min s.virtExp r)`. Interpreting any of these `Θ` comparisons
+as exact powers of `lam` requires `Q ≠ 0`.
+`HasScaling.isTheta_bilinForm_self` gives the virtuality comparison when
+`HasScaling` and `B.IsRefl` hold and the longitudinal and transverse powers
+differ. For tied powers, `isTheta_bilinForm_self_of_tendsto` gives it under
+`B.IsRefl` when the two terms divided by `Q² * lam ^ s.virtExp` have limits
+with nonzero sum.
 
 For the light-cone power counting see J. C. Collins, *Foundations of Perturbative QCD*
 (Cambridge University Press, 2011), §§5.5 and 5.8.
@@ -38,7 +41,6 @@ public section
 open Asymptotics Filter Topology LinearMap.BilinForm
 open EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams
   (regularizedDenominator isTheta_regularizedDenominator_prod
-    isTheta_regularizedDenominator_iff_of_isTheta_re
     isTheta_regularizedDenominator_iff_of_isTheta_im)
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
@@ -69,20 +71,5 @@ theorem HasScalingLE.isTheta_regularizedDenominator_of_le (h : HasScalingLE L s 
   (isTheta_regularizedDenominator_iff_of_isTheta_im hε).mpr
     ((h.isBigO_bilinForm_self hB).trans
       (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
-
-/-- If the real input and regulator have orders `Θ(Q² * lam ^ a)` and `Θ(Q² * lam ^ r)`,
-the denominator has order `Θ(Q² * lam ^ min a r)`. -/
-theorem isTheta_regularizedDenominator_rpow {x : ℝ → ℝ} {a r : ℝ}
-    (hx : x =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ a)
-    (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
-    (fun lam ↦ regularizedDenominator (x lam) (ε lam)) =Θ[𝓝[>] 0]
-      fun lam ↦ Q ^ 2 * lam ^ min a r := by
-  rcases le_total r a with hr | hr
-  · rw [min_eq_right hr]
-    exact (isTheta_regularizedDenominator_iff_of_isTheta_im hε).mpr
-      (hx.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
-  · rw [min_eq_left hr]
-    exact (isTheta_regularizedDenominator_iff_of_isTheta_re hx).mpr
-      (hε.isBigO.trans (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
 end EpsilonEridani.QFT.PerturbationTheory.Infrared

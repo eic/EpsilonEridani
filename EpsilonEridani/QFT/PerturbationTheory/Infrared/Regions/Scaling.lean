@@ -32,11 +32,12 @@ negative semidefinite on the transverse subspace (`B.IsSymm` and `∀ w ∈ L.tr
 as the Minkowski product is; on an indefinite transverse subspace the transverse square of a sum
 is not bounded by those of its terms.
 
-The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
-bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
-named scalings all lie on the boundary `a + b = 2 c`, where the two terms can cancel. There the
-bound is attained for a reflexive form if the two terms, divided by `Q ^ 2 * lam ^ virtExp s`,
-have limits with nonzero sum.
+The *virtuality exponent* is `virtExp (a, b, c) = min (a + b) (2 c)`. Under `HasScalingLE` and
+`B.IsRefl`, the virtuality is `O(Q ^ 2 * lam ^ virtExp s)`. Under `HasScaling` and `B.IsRefl`, it
+is `Θ(Q ^ 2 * lam ^ virtExp s)` when `a + b ≠ 2 c`. The named scalings lie on the boundary
+`a + b = 2 c`, where the two terms can cancel. For a reflexive form the same `Θ` comparison holds
+if the two terms divided by `Q ^ 2 * lam ^ virtExp s` have limits with nonzero sum. The comparison
+determines an exact power of `lam` when `Q ≠ 0`.
 
 ## Main definitions
 
@@ -58,17 +59,17 @@ have limits with nonzero sum.
 * `Scaling.virtExp_hard`, `Scaling.virtExp_collinearPlus`, `Scaling.virtExp_collinearMinus`,
   `Scaling.virtExp_soft`, `Scaling.virtExp_ultrasoft`, `Scaling.virtExp_of_mem_glauber`: the
   table of virtuality exponents, `0, 2, 2, 2, 4` and `2` on the Glauber set.
-* `HasScalingLE.isBigO_bilinForm_self`: `k² = O(Q ^ 2 lam ^ virtExp s)`.
+* `HasScalingLE.isBigO_bilinForm_self`: for a reflexive form, `k² = O(Q ^ 2 lam ^ virtExp s)`.
 * `bilinForm_self_isEquivalent_two_mul_plus_mul_minus_of_isBigO`,
   `bilinForm_self_isEquivalent_transverseProj_self_of_isBigO`: when `a + b < 2 c` the virtuality
   is asymptotic to `2 k⁺ k⁻`, and when `2 c < a + b` to `k_T · k_T`, given only an upper bound on
   the subleading term and a lower bound on the dominant one; the `HasScaling` forms
   `HasScaling.bilinForm_self_isEquivalent_two_mul_plus_mul_minus` and
   `HasScaling.bilinForm_self_isEquivalent_transverseProj_self` follow.
-* `HasScaling.isTheta_bilinForm_self`: when `a + b ≠ 2 c` the bound is attained,
-  `k² ≍ Q ^ 2 lam ^ virtExp s`.
-* `isTheta_bilinForm_self_of_tendsto`: for a reflexive form, the bound is also attained when the
-  two terms divided by `Q ^ 2 lam ^ virtExp s` converge to limits with nonzero sum.
+* `HasScaling.isTheta_bilinForm_self`: under `HasScaling` and `B.IsRefl`, if `a + b ≠ 2 c`,
+  then `k² ≍ Q ^ 2 lam ^ virtExp s`. This determines an exact power when `Q ≠ 0`.
+* `isTheta_bilinForm_self_of_tendsto`: for a reflexive form, `k² ≍ g` when the two terms
+  divided by `g` converge to limits with nonzero sum.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.
@@ -609,18 +610,14 @@ theorem HasScaling.isTheta_bilinForm_self (h : HasScaling L s Q k)
   · rw [Scaling.virtExp_eq_two_mul_transverse hs.le]
     exact (h.bilinForm_self_isEquivalent_transverseProj_self hB hs).isTheta.trans h.transverse
 
-/-- For a reflexive bilinear form (`B.IsRefl`), if the longitudinal and transverse terms
-divided by `Q ^ 2 * lam ^ s.virtExp` converge to limits with nonzero sum, the virtuality is
-`Θ(Q ^ 2 * lam ^ s.virtExp)`.
-This applies in particular when the longitudinal and transverse exponents coincide. -/
-theorem isTheta_bilinForm_self_of_tendsto {a b : ℝ}
-    (hlong : Tendsto (fun lam ↦
-      (2 * L.plus (k lam) * L.minus (k lam)) / (Q ^ 2 * lam ^ s.virtExp)) (𝓝[>] 0) (𝓝 a))
-    (htrans : Tendsto (fun lam ↦
-      B (L.transverseProj (k lam)) (L.transverseProj (k lam)) / (Q ^ 2 * lam ^ s.virtExp))
+/-- For a reflexive bilinear form (`B.IsRefl`), if the longitudinal and transverse terms divided
+by `g` converge to limits with nonzero sum, the virtuality is `Θ(g)`. -/
+theorem isTheta_bilinForm_self_of_tendsto {g : ℝ → ℝ} {a b : ℝ}
+    (hlong : Tendsto (fun lam ↦ (2 * L.plus (k lam) * L.minus (k lam)) / g lam)
+      (𝓝[>] 0) (𝓝 a))
+    (htrans : Tendsto (fun lam ↦ B (L.transverseProj (k lam)) (L.transverseProj (k lam)) / g lam)
       (𝓝[>] 0) (𝓝 b))
-    (hne : a + b ≠ 0) :
-    (fun lam ↦ B (k lam) (k lam)) =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ s.virtExp := by
+    (hne : a + b ≠ 0) : (fun lam ↦ B (k lam) (k lam)) =Θ[𝓝[>] 0] g := by
   refine (isTheta_of_div_tendsto_nhds_ne_zero ?_ hne).symm
   simpa only [← add_div, ← L.bilinForm_self_eq_two_mul_plus_mul_minus_add hB] using hlong.add htrans
 
