@@ -96,24 +96,15 @@ namespace Nuclei
 
 open MeasureTheory Real Set Filter Topology
 
-/-- The Woods–Saxon profile with positive diffuseness is integrable along each coordinate line. -/
+/-- The Woods–Saxon profile with positive diffuseness is integrable along each coordinate line.
+The exponential majorant is integrable by `TauCeti.integrable_exp_neg_mul_abs`. -/
 @[fun_prop]
 lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (ρ₀ R : ℝ) {a : ℝ}
     (ha : 0 < a) (b : Space d) :
-    Integrable fun z : ℝ => woodsSaxonDensity ρ₀ R a ‖(Space.slice i).symm (z, b)‖ := by
-  simp_rw [woodsSaxonDensity_eq_mul ρ₀]
-  refine Integrable.const_mul ?_ ρ₀
-  have hdom := (TauCeti.integrable_exp_neg_mul_abs (inv_pos.mpr ha)).const_mul (exp (R / a))
-  refine hdom.mono' (by fun_prop) (.of_forall fun z => ?_)
-  rw [Real.norm_of_nonneg (woodsSaxonDensity_nonneg zero_le_one R a _)]
-  calc
-    _ ≤ 1 * exp (-((‖(Space.slice i).symm (z, b)‖ - R) / a)) :=
-      woodsSaxonDensity_le_mul_exp zero_le_one R a _
-    _ ≤ exp (R / a) * exp (-(a⁻¹ * |z|)) := by
-      rw [one_mul, ← exp_add, exp_le_exp]
-      have hz := Space.abs_right_le_norm_slice_symm i z b
-      simp only [div_eq_mul_inv]
-      nlinarith [mul_le_mul_of_nonneg_right hz (inv_nonneg.mpr ha.le)]
+    Integrable fun z : ℝ => woodsSaxonDensity ρ₀ R a ‖(Space.slice i).symm (z, b)‖ :=
+  integrable_woodsSaxonDensity_of_le ρ₀ R ha (by fun_prop)
+    (fun z => Space.abs_right_le_norm_slice_symm i z b)
+    (TauCeti.integrable_exp_neg_mul_abs (inv_pos.mpr ha))
 
 namespace Nucleus.DensityProfile
 

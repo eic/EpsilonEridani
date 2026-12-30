@@ -6,11 +6,9 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Particles.Nuclei.Density.Thickness
-import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidExtensions
+import EpsilonEridani.Mathematics.Analysis.Normed.Group.Indicator
+import EpsilonEridani.Mathematics.SpecialFunctions.SigmoidIntegral
 import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
-import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
-import TauCeti.Analysis.Real.Sqrt
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
@@ -25,6 +23,13 @@ R. D. Woods and D. S. Saxon introduced the radial form `1 / (1 + exp ((r - R) / 
 for the optical potential in *Diffuse Surface Optical Model for Nucleon-Nuclei Scattering*,
 Phys. Rev. 95 (1954), 577. See `EpsilonEridani.Particles.Nuclei.Density.Basic` for the density
 convention and its normalization to the mass number.
+
+The normalization estimate uses Mathlib's radial integration formula
+`integral_fun_norm_addHaar` and TauCeti's `TauCeti.integral_exp_neg_mul_abs` to integrate
+the radial error bound. On a beam line, TauCeti's square-root Hölder bound
+`Real.abs_sqrt_sub_sqrt_le` controls the distance to the chord endpoint, including at
+tangency. Mathlib's `integral_gaussian` and TauCeti's two-sided exponential integral
+then bound the line error uniformly in the impact parameter.
 -/
 
 public section
@@ -34,184 +39,6 @@ noncomputable section
 namespace EpsilonEridani.Particles.Nuclei
 
 open MeasureTheory Real Set Filter Topology
-
-private lemma radial_shell_weight_le {R a r : ℝ} (hR : 0 ≤ R) (ha : 0 < a) (hr : 0 ≤ r) :
-    r ^ 2 * exp (-(|r - R| / a)) ≤
-      (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) := by
-  have hx : 0 ≤ (4 * a)⁻¹ * |r - R| := by positivity
-  have hr' : r ≤ (R + 4 * a) * exp ((4 * a)⁻¹ * |r - R|) := calc
-    r ≤ R + |r - R| := by linarith [le_abs_self (r - R)]
-    _ ≤ (R + 4 * a) * (1 + (4 * a)⁻¹ * |r - R|) := by
-      have h : (4 * a) * ((4 * a)⁻¹ * |r - R|) = |r - R| := by field_simp
-      nlinarith [mul_nonneg hR hx]
-    _ ≤ _ := mul_le_mul_of_nonneg_left (by rw [add_comm 1]; exact add_one_le_exp _) (by positivity)
-  calc
-    _ ≤ ((R + 4 * a) * exp ((4 * a)⁻¹ * |r - R|)) ^ 2 *
-        exp (-(|r - R| / a)) :=
-      mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hr hr' _) (exp_pos _).le
-    _ = _ := by
-      rw [mul_pow, ← exp_natCast_mul, mul_assoc, ← exp_add]
-      congr 2
-      field_simp
-      ring
-
-private lemma integral_radial_shell_error_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
-    ∫ r in Ioi (0 : ℝ), r ^ 2 * |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| ≤
-      4 * a * (R + 4 * a) ^ 2 := by
-  have hdom : Integrable (fun r : ℝ => exp (-((2 * a)⁻¹ * |r - R|))) :=
-    (TauCeti.integrable_exp_neg_mul_abs (by positivity : 0 < (2 * a)⁻¹)).comp_sub_right R
-  calc
-    _ ≤ ∫ r in Ioi (0 : ℝ), (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) := by
-      refine integral_mono_of_nonneg (ae_of_all _ fun _ => by positivity)
-        (hdom.const_mul _).integrableOn ((ae_restrict_mem measurableSet_Ioi).mono ?_)
-      intro r hr
-      exact (mul_le_mul_of_nonneg_left (abs_sigmoid_sub_indicator_le R a r) (sq_nonneg r)).trans
-        (radial_shell_weight_le hR ha hr.le)
-    _ ≤ ∫ r : ℝ, (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) :=
-      setIntegral_le_integral (hdom.const_mul _) (ae_of_all _ fun _ => by positivity)
-    _ = _ := by
-      rw [integral_const_mul,
-        integral_sub_right_eq_self (fun r : ℝ => exp (-((2 * a)⁻¹ * |r|))) R,
-        TauCeti.integral_exp_neg_mul_abs (by positivity), div_inv_eq_mul]
-      ring
-
-/-- The spatial L¹ error between the unit Woods–Saxon profile and the indicator of the
-closed ball of radius `R` is bounded by `16 * π * a * (R + 4 * a) ^ 2`. -/
-lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
-    (hR : 0 ≤ R) (ha : 0 < a) :
-    ∫ x : Space, |woodsSaxonDensity 1 R a ‖x‖ -
-        (Metric.closedBall 0 R).indicator (fun _ => 1) x| ≤
-      16 * π * a * (R + 4 * a) ^ 2 := by
-  let f : Space → ℝ := fun x => woodsSaxonDensity 1 R a ‖x‖
-  let g : Space → ℝ := (Metric.closedBall 0 R).indicator fun _ => 1
-  let e : ℝ → ℝ := fun r => |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r|
-  have he (x : Space) : |f x - g x| = e ‖x‖ := by
-    by_cases hx : ‖x‖ ≤ R <;>
-      simp [f, g, e, woodsSaxonDensity_def, hx, Metric.mem_closedBall]
-  calc
-    _ = ∫ x : Space, e ‖x‖ := integral_congr_ae (.of_forall he)
-    _ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * e r := by
-      rw [integral_fun_norm_addHaar volume e, Space.finrank_eq_dim,
-        Space.volume_metricBall_three_real]
-      simp only [nsmul_eq_mul, Nat.cast_ofNat, Nat.reduceSub, smul_eq_mul]
-      ring
-    _ ≤ _ := by
-      nlinarith [mul_le_mul_of_nonneg_left (integral_radial_shell_error_le hR ha)
-        (show 0 ≤ 4 * π by positivity)]
-
-/-- The unit Woods–Saxon normalization integral differs from the volume of the ball of radius
-`R` by at most the spatial L¹ error bound. -/
-lemma abs_woodsSaxonUnitDensityIntegral_sub_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
-    |woodsSaxonUnitDensityIntegral R a - 4 / 3 * π * R ^ 3| ≤
-      16 * π * a * (R + 4 * a) ^ 2 := by
-  have hg := Space.integrable_indicator_closedBall_const (0 : Space) R (1 : ℝ)
-  have hg_int : ∫ x : Space, (Metric.closedBall 0 R).indicator (fun _ => 1) x =
-      4 / 3 * π * R ^ 3 := by
-    rw [integral_indicator_const _ measurableSet_closedBall,
-      Space.volume_real_closedBall_three _ hR, smul_eq_mul, mul_one]
-  rw [woodsSaxonUnitDensityIntegral_def, ← hg_int,
-    ← integral_sub (integrable_woodsSaxonDensity_norm 1 R ha) hg]
-  exact abs_integral_le_integral_abs.trans
-    (integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le hR ha)
-
-private lemma chord_distance_sq_le {R b z : ℝ} (hR : 0 ≤ R) (hz : 0 ≤ z) :
-    (z - √(R ^ 2 - b ^ 2)) ^ 2 ≤
-      |√(z ^ 2 + b ^ 2) - R| * (2 * R + |√(z ^ 2 + b ^ 2) - R|) := by
-  let r := √(z ^ 2 + b ^ 2)
-  let c := √(R ^ 2 - b ^ 2)
-  have hr : r ^ 2 = z ^ 2 + b ^ 2 := sq_sqrt (by positivity)
-  have hsum : r + R ≤ 2 * R + |r - R| := by linarith [le_abs_self (r - R)]
-  have hs : |r ^ 2 - R ^ 2| = |r - R| * (r + R) := by
-    rw [sq_sub_sq, abs_mul, abs_of_nonneg (add_nonneg (sqrt_nonneg _) hR), mul_comm]
-  have hchord : (z - c) ^ 2 ≤ |r ^ 2 - R ^ 2| := by
-    have h := Real.abs_sqrt_sub_sqrt_le (z ^ 2) (R ^ 2 - b ^ 2)
-    rw [sqrt_sq hz, show z ^ 2 - (R ^ 2 - b ^ 2) = r ^ 2 - R ^ 2 by rw [hr]; ring] at h
-    simpa only [sq_abs] using (Real.le_sqrt (abs_nonneg _) (abs_nonneg _)).mp h
-  rw [hs] at hchord
-  exact hchord.trans (mul_le_mul_of_nonneg_left hsum (abs_nonneg _))
-
-private lemma shell_exp_le_chord_exp {R b z a : ℝ} (hR : 0 < R) (ha : 0 < a) (hz : 0 ≤ z) :
-    exp (-(|√(z ^ 2 + b ^ 2) - R| / a)) ≤
-      exp (-(4 * R * a)⁻¹ * (z - √(R ^ 2 - b ^ 2)) ^ 2) +
-      exp (-((2 * a)⁻¹ * |z - √(R ^ 2 - b ^ 2)|)) := by
-  -- Near the surface the radial distance controls a square of the chord distance.
-  -- Farther away it controls the chord distance itself.
-  let d := |√(z ^ 2 + b ^ 2) - R|
-  let t := z - √(R ^ 2 - b ^ 2)
-  have ht := chord_distance_sq_le (b := b) hR.le hz
-  have hd : 0 ≤ d := abs_nonneg _
-  rcases le_or_gt d (2 * R) with h | h
-  · have hsq : t ^ 2 ≤ 4 * R * d := ht.trans (by nlinarith [mul_nonneg hd (sub_nonneg.mpr h)])
-    refine (exp_le_exp.mpr ?_).trans (le_add_of_nonneg_right (exp_pos _).le)
-    have hdiv := (div_le_div_iff_of_pos_right (show 0 < 4 * R * a by positivity)).mpr hsq
-    calc
-      -(d / a) = -(4 * R * d / (4 * R * a)) := by field_simp
-      _ ≤ -(t ^ 2 / (4 * R * a)) := neg_le_neg hdiv
-      _ = -(4 * R * a)⁻¹ * t ^ 2 := by rw [div_eq_inv_mul, neg_mul]
-  · have hsq : t ^ 2 ≤ (2 * d) ^ 2 := ht.trans (by nlinarith [mul_nonneg hd (sub_nonneg.mpr h.le)])
-    have habs : |t| ≤ 2 * d := (abs_le_of_sq_le_sq hsq (by positivity))
-    refine (exp_le_exp.mpr ?_).trans (le_add_of_nonneg_left (exp_pos _).le)
-    have hdiv := (div_le_div_iff_of_pos_right (show 0 < 2 * a by positivity)).mpr habs
-    calc
-      -(d / a) = -(2 * d / (2 * a)) := by field_simp
-      _ ≤ -(|t| / (2 * a)) := neg_le_neg hdiv
-      _ = _ := by rw [div_eq_inv_mul]
-
-private lemma integral_abs_shell_slice_le {R a b : ℝ} (hR : 0 < R) (ha : 0 < a) :
-    ∫ z : ℝ, |sigmoid ((R - √(z ^ 2 + b ^ 2)) / a) -
-        (Iic R).indicator (fun _ => (1 : ℝ)) √(z ^ 2 + b ^ 2)| ≤
-      2 * √(π * (4 * R * a)) + 8 * a := by
-  let c := √(R ^ 2 - b ^ 2)
-  let f : ℝ → ℝ := fun z => |sigmoid ((R - √(z ^ 2 + b ^ 2)) / a) -
-        (Iic R).indicator (fun _ => (1 : ℝ)) √(z ^ 2 + b ^ 2)|
-  let G : ℝ → ℝ := fun z => exp (-(4 * R * a)⁻¹ * z ^ 2)
-  let E : ℝ → ℝ := fun z => exp (-((2 * a)⁻¹ * |z|))
-  have hG : Integrable G := integrable_exp_neg_mul_sq (by positivity)
-  have hE : Integrable E := TauCeti.integrable_exp_neg_mul_abs (by positivity)
-  have hdom : Integrable fun z => G (z - c) + E (z - c) := by
-    simpa only [Pi.add_apply] using (hG.add hE).comp_sub_right c
-  have hle (z : ℝ) (hz : z ∈ Ioi (0 : ℝ)) : f z ≤ G (z - c) + E (z - c) :=
-    (abs_sigmoid_sub_indicator_le _ _ _).trans (shell_exp_le_chord_exp hR ha hz.le)
-  have heven : (fun z : ℝ => f |z|) = f := by
-    funext z
-    simp [f, sq_abs]
-  calc
-    _ = 2 * ∫ z in Ioi (0 : ℝ), f z := by rw [← integral_comp_abs, heven]
-    _ ≤ 2 * ∫ z : ℝ, (G (z - c) + E (z - c)) := by
-      gcongr
-      exact (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) hdom.integrableOn
-        ((ae_restrict_mem measurableSet_Ioi).mono hle)).trans
-        (setIntegral_le_integral hdom (ae_of_all _ fun z => by dsimp [G, E]; positivity))
-    _ = _ := by
-      have hshift := integral_sub_right_eq_self (μ := (volume : Measure ℝ)) (G + E) c
-      rw [Pi.add_def] at hshift
-      rw [hshift, integral_add hG hE]
-      simp only [G, E, integral_gaussian, TauCeti.integral_exp_neg_mul_abs (by positivity :
-        0 < (2 * a)⁻¹), div_inv_eq_mul]
-      ring
-
-/-- The Woods–Saxon central density approaches the density of the uniform ball at fixed mass,
-with the displayed bound in the diffuseness. -/
-lemma abs_woodsSaxonCentralDensity_sub_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
-    (hR : 0 < R) (ha : 0 < a) :
-    |woodsSaxonCentralDensity m R a - m / (4 / 3 * π * R ^ 3)| ≤
-      (2 * m / (4 / 3 * π * R ^ 3)) * (16 * π * a * (R + 4 * a) ^ 2) /
-        (4 / 3 * π * R ^ 3) := by
-  let V := 4 / 3 * π * R ^ 3
-  let U := woodsSaxonUnitDensityIntegral R a
-  have hV : 0 < V := by dsimp [V]; positivity
-  have hU : 0 < U := woodsSaxonUnitDensityIntegral_pos R ha
-  have hw : m / U ≤ 2 * m / V := by
-    simpa only [woodsSaxonCentralDensity_def] using woodsSaxonCentralDensity_le m hm hR ha
-  have he := abs_woodsSaxonUnitDensityIntegral_sub_le hR.le ha
-  rw [woodsSaxonCentralDensity_def]
-  calc
-    |m / U - m / V| = m / U * |U - V| / V := by
-      have h : m / U - m / V = -(m / U * (U - V) / V) := by
-        field_simp
-        ring
-      rw [h, abs_neg, abs_div, abs_mul, abs_of_nonneg (div_nonneg hm hU.le), abs_of_pos hV]
-    _ ≤ _ := by gcongr
 
 private lemma abs_integral_woodsSaxonDensity_slice_sub_le {R a : ℝ}
     (hR : 0 < R) (ha : 0 < a) (b : Space 2) :
@@ -223,15 +50,13 @@ private lemma abs_integral_woodsSaxonDensity_slice_sub_le {R a : ℝ}
     ((Space.slice 2).symm (z, b))
   have hf : Integrable f := integrable_woodsSaxonDensity_slice_symm 2 1 R ha b
   have hg : Integrable g := Space.integrable_indicator_closedBall_slice_symm 2 R b 1
-  have h (z : ℝ) : g z =
-      (Iic R).indicator (fun _ => 1) ‖(Space.slice 2).symm (z, b)‖ := by
-    by_cases hz : ‖(Space.slice 2).symm (z, b)‖ ≤ R <;> simp [g, hz, Metric.mem_closedBall]
   calc
     _ = |∫ z, (f z - g z)| := by rw [integral_sub hf hg]
     _ ≤ ∫ z, |f z - g z| := abs_integral_le_integral_abs
     _ ≤ _ := by
-      simpa only [f, h, woodsSaxonDensity_def, one_mul, Space.norm_slice_symm_eq, Real.norm_eq_abs,
-        sq_abs] using integral_abs_shell_slice_le (b := ‖b‖) hR ha
+      simpa only [f, g, indicator_closedBall_zero_const, woodsSaxonDensity_def, one_mul,
+        Space.norm_slice_symm_eq, Real.norm_eq_abs, sq_abs] using
+        integral_abs_sigmoid_sub_indicator_sqrt_sq_add_sq_le (b := ‖b‖) hR ha
 
 namespace Nucleus.DensityProfile
 
@@ -286,8 +111,8 @@ theorem abs_woodsSaxon_thickness_sub_hardSphere_le (nuc : Nucleus) {R a : ℝ}
       have hpoint : |(∫ z, f z) - ∫ z, g z| ≤ 2 * √(π * (4 * R * a)) + 8 * a :=
         abs_integral_woodsSaxonDensity_slice_sub_le hR ha b
       rw [hg_int] at hpoint
-      have hnorm := abs_woodsSaxonCentralDensity_sub_le m hm.le hR ha
-      rw [woodsSaxonCentralDensity_def] at hnorm
+      have hnorm := abs_woodsSaxonCentralDensity_sub_le m hR ha
+      rw [woodsSaxonCentralDensity_def, abs_of_pos hm] at hnorm
       gcongr
     _ = _ := by
       dsimp [m, V]

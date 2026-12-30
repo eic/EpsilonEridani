@@ -245,7 +245,8 @@ theorem integral_abs_survivalFactor_sub_blackDiskSurvival_le (hσ : 0 ≤ σNN) 
   have hout : MeasurableSet {b : Space 2 | R < ‖b‖} :=
     measurableSet_lt measurable_const measurable_norm
   have h₁ : Integrable ((closedBall (0 : Space 2) R).indicator fun _ => exp (-(σNN * τ))) :=
-    Space.integrable_indicator_closedBall_const 0 R _
+    (integrable_indicator_iff measurableSet_closedBall).2
+      (integrableOn_const measure_closedBall_lt_top.ne)
   have h₂ : Integrable ({b : Space 2 | R < ‖b‖}.indicator fun b => σNN * ρA.overlap ρB b) :=
     ((ρA.integrable_overlap ρB).const_mul σNN).indicator hout
   refine (integral_mono_of_nonneg (.of_forall fun _ => abs_nonneg _) (h₁.add h₂)
