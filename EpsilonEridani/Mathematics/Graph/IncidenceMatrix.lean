@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import TauCeti.LinearAlgebra.Pi.Coordinates
 import EpsilonEridani.Mathematics.Algebra.BigOperators.GroupWithZero.ActionExtensions
+import EpsilonEridani.Mathematics.Algebra.Module.BigOperatorsExtensions
 
 /-!
 # Incidence matrices and the cycle space of multigraphs

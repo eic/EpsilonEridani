@@ -84,6 +84,12 @@ theorem contractedLines_eq_iff {x : E(G) → ℝ} {S : Set β} (hS : S ⊆ E(G))
   rintro ⟨d, hd, rfl⟩
   exact (h d).mp hd
 
+/-- Rescaling the multipliers by a common nonzero factor does not change the reduced graph. -/
+@[simp]
+theorem contractedLines_smul {t : ℝ} (ht : t ≠ 0) (x : E(G) → ℝ) :
+    contractedLines (t • x) = contractedLines x :=
+  (contractedLines_eq_iff (contractedLines_subset x)).mpr fun e => by simp [ht]
+
 /-- Some line survives in the reduced graph exactly when the multipliers are not all zero. -/
 theorem contractedLines_ssubset_iff {x : E(G) → ℝ} : contractedLines x ⊂ E(G) ↔ x ≠ 0 := by
   rw [Set.ssubset_iff_subset_ne, and_iff_right (contractedLines_subset x), Ne,

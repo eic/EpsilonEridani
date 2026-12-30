@@ -95,6 +95,12 @@ theorem isSpacetimePicture_vadd_iff (b : M) :
     IsSpacetimePicture o S x q (b +ᵥ y) ↔ IsSpacetimePicture o S x q y := by
   simp [isSpacetimePicture_def]
 
+/-- Rescaling all multipliers by a common factor dilates the spacetime picture by that factor. -/
+theorem IsSpacetimePicture.smul (hy : IsSpacetimePicture o S x q y) (t : ℝ) :
+    IsSpacetimePicture o S (t • x) q (t • y) :=
+  isSpacetimePicture_def.mpr fun e => by
+    simp only [Pi.smul_apply, ← smul_sub, isSpacetimePicture_def.mp hy e, smul_assoc]
+
 /-- **Existence of the spacetime picture.** For multipliers that vanish on the contracted lines, the
 vertices of the reduced graph can be placed in spacetime exactly when the multiplier-weighted
 momenta sum to zero around every cycle of the graph. -/
