@@ -97,6 +97,7 @@ namespace Nuclei
 open MeasureTheory Real Set Filter Topology
 
 /-- The Woods–Saxon profile with positive diffuseness is integrable along each coordinate line. -/
+@[fun_prop]
 lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (ρ₀ R : ℝ) {a : ℝ}
     (ha : 0 < a) (b : Space d) :
     Integrable fun z : ℝ => woodsSaxonDensity ρ₀ R a ‖(Space.slice i).symm (z, b)‖ := by
@@ -249,7 +250,7 @@ theorem hardSphere_thickness (R : ℝ) (hR : 0 < R) (b : Space 2) :
   have h (z : ℝ) := congrFun (hardSphereDensity_norm_eq_indicator nuc.massNumber R)
     ((Space.slice 2).symm (z, b))
   simp_rw [h]
-  rw [Space.integral_indicator_closedBall_slice_symm 2 hR.le]
+  rw [Space.integral_indicator_closedBall_slice_symm 2 hR.le, smul_eq_mul]
   ring
 
 /-- The hard-sphere thickness vanishes on lines that miss or touch the sphere, `R ≤ ‖b‖`. -/

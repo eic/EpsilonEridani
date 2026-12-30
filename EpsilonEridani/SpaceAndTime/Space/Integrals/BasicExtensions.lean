@@ -35,7 +35,9 @@ open MeasureTheory Metric Real
 namespace Space
 
 /-- A constant restricted to a closed ball is integrable with respect to volume. -/
-lemma integrable_indicator_closedBall_const {d : ℕ} (x : Space d) (R c : ℝ) :
+@[fun_prop]
+lemma integrable_indicator_closedBall_const {E : Type*} [NormedAddCommGroup E]
+    {d : ℕ} (x : Space d) (R : ℝ) (c : E) :
     Integrable ((closedBall x R).indicator (fun _ => c)) :=
   (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator measurableSet_closedBall
 

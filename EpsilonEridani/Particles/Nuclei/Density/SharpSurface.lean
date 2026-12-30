@@ -101,10 +101,10 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
 
 /-- The unit Woods–Saxon normalization integral differs from the volume of the ball of radius
 `R` by at most the spatial L¹ error bound. -/
-lemma abs_woodsSaxonUnitDensityIntegral_sub_ballVolume_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
+lemma abs_woodsSaxonUnitDensityIntegral_sub_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
     |woodsSaxonUnitDensityIntegral R a - 4 / 3 * π * R ^ 3| ≤
       16 * π * a * (R + 4 * a) ^ 2 := by
-  have hg := Space.integrable_indicator_closedBall_const (0 : Space) R 1
+  have hg := Space.integrable_indicator_closedBall_const (0 : Space) R (1 : ℝ)
   have hg_int : ∫ x : Space, (Metric.closedBall 0 R).indicator (fun _ => 1) x =
       4 / 3 * π * R ^ 3 := by
     rw [integral_indicator_const _ measurableSet_closedBall,
@@ -203,7 +203,7 @@ lemma abs_woodsSaxonCentralDensity_sub_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
   have hU : 0 < U := woodsSaxonUnitDensityIntegral_pos R ha
   have hw : m / U ≤ 2 * m / V := by
     simpa only [woodsSaxonCentralDensity_def] using woodsSaxonCentralDensity_le m hm hR ha
-  have he := abs_woodsSaxonUnitDensityIntegral_sub_ballVolume_le hR.le ha
+  have he := abs_woodsSaxonUnitDensityIntegral_sub_le hR.le ha
   rw [woodsSaxonCentralDensity_def]
   calc
     |m / U - m / V| = m / U * |U - V| / V := by
@@ -255,7 +255,8 @@ theorem abs_woodsSaxon_thickness_sub_hardSphere_le (nuc : Nucleus) {R a : ℝ}
   have hU : 0 < U := woodsSaxonUnitDensityIntegral_pos R ha
   have hV : 0 < V := by dsimp [V]; positivity
   have hg_int : ∫ z, g z = 2 * c := by
-    simpa only [one_mul] using Space.integral_indicator_closedBall_slice_symm 2 hR.le b 1
+    simpa only [smul_eq_mul, mul_one] using
+      Space.integral_indicator_closedBall_slice_symm 2 hR.le b (1 : ℝ)
   have hc : 0 ≤ 2 * c := by dsimp [c]; positivity
   have hc' : 2 * c ≤ 2 * R := by
     gcongr

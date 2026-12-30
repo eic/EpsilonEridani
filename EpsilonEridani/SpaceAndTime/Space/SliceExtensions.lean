@@ -70,8 +70,9 @@ lemma slice_symm_notMem_closedBall {d : ℕ} (i : Fin d.succ) {R : ℝ} {b : Spa
     (mem_closedBall_zero_iff.mp hz)
 
 /-- A constant restricted to the part of a coordinate line inside a closed ball is integrable. -/
-lemma integrable_indicator_closedBall_slice_symm {d : ℕ} (i : Fin d.succ) (R : ℝ)
-    (b : Space d) (c : ℝ) :
+@[fun_prop]
+lemma integrable_indicator_closedBall_slice_symm {E : Type*} [NormedAddCommGroup E]
+    {d : ℕ} (i : Fin d.succ) (R : ℝ) (b : Space d) (c : E) :
     Integrable (fun z : ℝ => (Metric.closedBall 0 R).indicator (fun _ => c)
       ((slice i).symm (z, b))) := by
   rcases le_or_gt ‖b‖ R with hb | hb
@@ -81,17 +82,17 @@ lemma integrable_indicator_closedBall_slice_symm {d : ℕ} (i : Fin d.succ) (R :
   · simp [slice_symm_notMem_closedBall i hb]
 
 /-- The integral of a constant on the part of a coordinate line inside a closed ball is the
-constant times the chord length. For a line that misses the ball, the integral is zero. -/
-lemma integral_indicator_closedBall_slice_symm {d : ℕ} (i : Fin d.succ) {R : ℝ}
-    (hR : 0 ≤ R) (b : Space d) (c : ℝ) :
+constant scaled by the chord length. For a line that misses the ball, the integral is zero. -/
+lemma integral_indicator_closedBall_slice_symm {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {d : ℕ} (i : Fin d.succ) {R : ℝ}
+    (hR : 0 ≤ R) (b : Space d) (c : E) :
     (∫ z : ℝ, (Metric.closedBall 0 R).indicator (fun _ => c) ((slice i).symm (z, b))) =
-      c * (2 * √(R ^ 2 - ‖b‖ ^ 2)) := by
+      (2 * √(R ^ 2 - ‖b‖ ^ 2)) • c := by
   rcases le_or_gt ‖b‖ R with hb | hb
   · have hs : -√(R ^ 2 - ‖b‖ ^ 2) ≤ √(R ^ 2 - ‖b‖ ^ 2) := by
       linarith [sqrt_nonneg (R ^ 2 - ‖b‖ ^ 2)]
     rw [indicator_closedBall_slice_symm i hb, integral_indicator_const _ measurableSet_Icc,
-      volume_real_Icc_of_le hs, smul_eq_mul]
-    ring
+      volume_real_Icc_of_le hs, sub_neg_eq_add, ← two_mul]
   · have hneg : R ^ 2 - ‖b‖ ^ 2 ≤ 0 := by nlinarith
     simp [slice_symm_notMem_closedBall i hb, sqrt_eq_zero'.2 hneg]
 

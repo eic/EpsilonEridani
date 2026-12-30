@@ -349,7 +349,7 @@ lemma woodsSaxonUnitDensityIntegral_pos (R : ℝ) {a : ℝ} (ha : 0 < a) :
 
 /-- The unit Woods–Saxon integral is at least half the volume of the ball of radius `R`,
 since the profile is at least half its plateau value throughout the ball. -/
-lemma half_ballVolume_le_woodsSaxonUnitDensityIntegral {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
+lemma le_woodsSaxonUnitDensityIntegral {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
     (4 / 3 * π * R ^ 3) / 2 ≤ woodsSaxonUnitDensityIntegral R a := by
   rw [woodsSaxonUnitDensityIntegral_def]
   have h := mul_measureReal_le_integral_of_le_on
@@ -388,7 +388,7 @@ lemma woodsSaxonCentralDensity_le (m : ℝ) (hm : 0 ≤ m) {R a : ℝ}
     woodsSaxonCentralDensity m R a ≤ 2 * m / (4 / 3 * π * R ^ 3) := calc
   _ ≤ m / ((4 / 3 * π * R ^ 3) / 2) :=
     div_le_div_of_nonneg_left hm (by positivity)
-      (half_ballVolume_le_woodsSaxonUnitDensityIntegral hR.le ha)
+      (le_woodsSaxonUnitDensityIntegral hR.le ha)
   _ = _ := by ring
 
 /-- For `0 < a`, the Woods–Saxon profile integrates to `m` exactly when its parameter `ρ₀` is
