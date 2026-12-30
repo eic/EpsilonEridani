@@ -40,6 +40,7 @@ momentum. In the application `M` is Minkowski space. No sign condition on `Q` is
   fundamental cycles of a spanning forest.
 * `IsPhysicalLandauSolution.smul`: physical solutions are stable under positive rescaling of the
   multipliers.
+* `isLandauSolution_reverseOn_iff`: reversing the orientation of a line negates its momentum.
 
 ## References
 
@@ -64,15 +65,19 @@ variable {α β L M : Type*} {G : Graph α β}
 def contractedLines (x : E(G) → ℝ) : Set β :=
   Subtype.val '' {e | x e = 0}
 
+/-- An edge label is a contracted line when it is a line of the graph with vanishing multiplier. -/
+theorem mem_contractedLines_iff {x : E(G) → ℝ} {e : β} :
+    e ∈ contractedLines x ↔ ∃ h : e ∈ E(G), x ⟨e, h⟩ = 0 := by
+  simp [contractedLines]
+
 @[simp]
 theorem coe_mem_contractedLines {x : E(G) → ℝ} {e : E(G)} :
     e.val ∈ contractedLines x ↔ x e = 0 := by
-  simp [contractedLines]
+  simp [mem_contractedLines_iff]
 
 /-- The contracted lines are lines of the graph. -/
-theorem contractedLines_subset (x : E(G) → ℝ) : contractedLines x ⊆ E(G) := by
-  rintro _ ⟨e, -, rfl⟩
-  exact e.property
+theorem contractedLines_subset (x : E(G) → ℝ) : contractedLines x ⊆ E(G) :=
+  fun _ he => (mem_contractedLines_iff.mp he).1
 
 /-- The contracted lines are a given set of lines exactly when the multipliers vanish on precisely
 that set. -/
@@ -80,9 +85,8 @@ theorem contractedLines_eq_iff {x : E(G) → ℝ} {S : Set β} (hS : S ⊆ E(G))
     contractedLines x = S ↔ ∀ e : E(G), x e = 0 ↔ e.val ∈ S := by
   refine ⟨fun h e => by rw [← h, coe_mem_contractedLines], fun h => ?_⟩
   ext e
-  refine ⟨?_, fun he => coe_mem_contractedLines.mpr ((h ⟨e, hS he⟩).mpr he)⟩
-  rintro ⟨d, hd, rfl⟩
-  exact (h d).mp hd
+  rw [mem_contractedLines_iff]
+  exact ⟨fun ⟨he, hx⟩ => (h ⟨e, he⟩).mp hx, fun he => ⟨hS he, (h ⟨e, hS he⟩).mpr he⟩⟩
 
 /-- Rescaling the multipliers by a common nonzero factor does not change the reduced graph. -/
 @[simp]
@@ -155,6 +159,36 @@ theorem IsPhysicalLandauSolution.smul (h : IsPhysicalLandauSolution o Q m a p x 
     (ht : 0 < t) : IsPhysicalLandauSolution o Q m a p (t • x) q where
   toIsLandauSolution := h.toIsLandauSolution.smul ht.ne'
   nonneg := smul_nonneg ht.le h.nonneg
+
+/-- Reversing the orientation of the lines selected by `r` corresponds to negating their momenta.
+The multipliers do not change. -/
+theorem isLandauSolution_reverseOn_iff (r : E(G) → Prop) [DecidablePred r] :
+    IsLandauSolution (o.reverseOn r) Q m a p x q ↔
+      IsLandauSolution o Q m a p x (TauCeti.piSignChange ℝ r q) := by
+  have hQ (e : E(G)) : Q (TauCeti.piSignChange ℝ r q e) = Q (q e) := by
+    by_cases h : r e <;> simp [h]
+  have hsum (c : E(G) → ℝ) : ∑ e, TauCeti.piSignChange ℝ r c e • x e • q e =
+      ∑ e, c e • x e • TauCeti.piSignChange ℝ r q e :=
+    sum_congr rfl fun e _ => by by_cases h : r e <;> simp [h]
+  have hloop : (∀ c ∈ cycleSpace ℝ (o.reverseOn r), ∑ e, c e • x e • q e = 0) ↔
+      ∀ c ∈ cycleSpace ℝ o, ∑ e, c e • x e • TauCeti.piSignChange ℝ r q e = 0 := by
+    simp only [cycleSpace_reverseOn, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, hsum]
+  constructor
+  · rintro ⟨hr, hne, hon, hl⟩
+    exact ⟨(mem_momentumRoutings_reverseOn_iff r).mp hr, hne, by simpa only [hQ] using hon,
+      hloop.mp hl⟩
+  · rintro ⟨hr, hne, hon, hl⟩
+    exact ⟨(mem_momentumRoutings_reverseOn_iff r).mpr hr, hne, by simpa only [hQ] using hon,
+      hloop.mpr hl⟩
+
+/-- Reversing the orientation of the lines selected by `r` corresponds to negating their momenta,
+also for physical solutions. -/
+theorem isPhysicalLandauSolution_reverseOn_iff (r : E(G) → Prop) [DecidablePred r] :
+    IsPhysicalLandauSolution (o.reverseOn r) Q m a p x q ↔
+      IsPhysicalLandauSolution o Q m a p x (TauCeti.piSignChange ℝ r q) :=
+  ⟨fun h => ⟨(isLandauSolution_reverseOn_iff r).mp h.toIsLandauSolution, h.nonneg⟩,
+    fun h => ⟨(isLandauSolution_reverseOn_iff r).mpr h.toIsLandauSolution, h.nonneg⟩⟩
 
 /-- The multiplier of a line that survives in the reduced graph of a physical solution is
 positive. -/

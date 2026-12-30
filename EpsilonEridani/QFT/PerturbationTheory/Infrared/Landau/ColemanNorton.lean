@@ -47,6 +47,8 @@ length along such lines is therefore never closed, whatever the momenta of the o
 * `exists_isSpacetimePicture_iff`: positions exist exactly when the loop equations hold.
 * `IsSpacetimePicture.setOf_eq_orbit`: positions are unique up to translation.
 * `colemanNortonEquiv_apply_eq_iff`: the characterisation of the correspondence.
+* `isSpacetimePicture_reverseOn_iff`: reversing a line negates its momentum and leaves the positions
+  unchanged.
 * `IsSpacetimePicture.map_tail_lt_map_head_iff`: lines propagate forward in time in the direction
   of their energy.
 * `IsPhysicalLandauSolution.arrowWalk_length_eq_zero`: a closed directed walk in the reduced graph
@@ -100,6 +102,15 @@ theorem IsSpacetimePicture.smul (hy : IsSpacetimePicture o S x q y) (t : ℝ) :
     IsSpacetimePicture o S (t • x) q (t • y) :=
   isSpacetimePicture_def.mpr fun e => by
     simp only [Pi.smul_apply, ← smul_sub, isSpacetimePicture_def.mp hy e, smul_assoc]
+
+/-- Reversing the orientation of the lines selected by `r` corresponds to negating their momenta.
+The positions and the multipliers do not change. -/
+theorem isSpacetimePicture_reverseOn_iff (r : E(G) → Prop) [DecidablePred r] :
+    IsSpacetimePicture (o.reverseOn r) S x q y ↔
+      IsSpacetimePicture o S x (TauCeti.piSignChange ℝ r q) y := by
+  simp only [isSpacetimePicture_def, Orientation.contract_reverseOn]
+  refine forall_congr' fun e => ?_
+  by_cases h : r (G.contractEdgeEmbedding S e) <;> simp [h, ← neg_eq_iff_eq_neg]
 
 /-- **Existence of the spacetime picture.** For multipliers that vanish on the contracted lines, the
 vertices of the reduced graph can be placed in spacetime exactly when the multiplier-weighted

@@ -23,6 +23,7 @@ restriction to the surviving edges is exact on the contraction.
 
 ## Main results
 
+* `Graph.Orientation.contract_reverseOn`: contraction commutes with the reversal of edges.
 * `Graph.Orientation.exists_comp_contractVertexMap_eq_iff`: the potentials that descend to the
   contraction.
 * `Graph.Orientation.comp_contractEdgeEmbedding_mem_exactCochains_iff`: exactness on the contraction
@@ -52,6 +53,14 @@ theorem contract_tail (e : E(G.contract F)) :
 theorem contract_head (e : E(G.contract F)) :
     (o.contract F).head e = G.contractVertexMap F (o.head (G.contractEdgeEmbedding F e)) :=
   (rfl)
+
+/-- Contracting after reversing the edges selected by `r` is the same as reversing the surviving
+edges selected by `r` after contracting. -/
+theorem contract_reverseOn (r : E(G) → Prop) [DecidablePred r] :
+    (o.reverseOn r).contract F =
+      (o.contract F).reverseOn fun e => r (G.contractEdgeEmbedding F e) := by
+  ext e : 2
+  simp [apply_ite (G.contractVertexMap F)]
 
 variable [AddCommGroup A]
 
