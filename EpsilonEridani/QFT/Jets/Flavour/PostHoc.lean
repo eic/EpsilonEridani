@@ -249,21 +249,6 @@ theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_pair (i : Flavor) :
   · simp
   · simp
 
-/-- If the soft quark and antiquark are both along `u`, within the jet radius of `a`, their flavours
-cancel in the jet of `a`. -/
-theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair (i : Flavor) :
-    ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
-        ((.quark i, t • u) ::ₘ (.antiquark i, t • u) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) =
-      (0, a + (2 * t) • u) ::ₘ {(0, b)} := by
-  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_add (Flavor := Flavor) hg p hE hN hau
-    hbv hsep 2] with t ht
-  convert ht .gluon .gluon (.quark i ::ₘ {.antiquark i}) 0 (by simp) (by simp) using 2
-  · simp only [Multiset.map_cons, Multiset.map_singleton, Multiset.map_zero]
-    simp only [← Multiset.singleton_add]
-    abel
-  · simp
-  · simp
-
 /-- With the soft quark near one hard gluon and the soft antiquark near the other, there are two
 flavoured jets however soft the pair is. -/
 theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair (i : Flavor) :
@@ -274,12 +259,39 @@ theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair (i : F
   simp [postHocFlavorMultiplicity_def, ht, Multiset.countP_eq_card_filter,
     Multiset.filter_singleton]
 
+end Configuration
+
+/-- If the soft quark and antiquark are both along `u`, within the jet radius of `a`, while `a` and
+`u` are further than the radius from `b`, their flavours cancel in the jet of `a`. -/
+theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair
+    (hE : ∀ x ∈ ({a, b, u} : Set V), F.energy x ≠ 0)
+    (hN : ∀ x ∈ ({a, b, u} : Set V), F.spatialNorm x ≠ 0)
+    (hau : F.angle a u < ρ) (hab : ρ < F.angle a b) (hub : ρ < F.angle u b) (i : Flavor) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
+        ((.quark i, t • u) ::ₘ (.antiquark i, t • u) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) =
+      (0, a + (2 * t) • u) ::ₘ {(0, b)} := by
+  have hbb : F.angle b b < ρ := by
+    simpa [F.angle_self (hN b (by simp))] using (F.angle_nonneg a u).trans_lt hau
+  -- no parton is added near `b`, so `b` itself serves as the second soft direction
+  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_add (Flavor := Flavor) (v := b) hg p
+    (fun x hx => hE x (by aesop)) (fun x hx => hN x (by aesop)) hau hbb (by simp [hab, hub]) 2]
+    with t ht
+  convert ht .gluon .gluon (.quark i ::ₘ {.antiquark i}) 0 (by simp) (by simp) using 2
+  · simp only [Multiset.map_cons, Multiset.map_singleton, Multiset.map_zero]
+    simp only [← Multiset.singleton_add]
+    abel
+  · simp
+  · simp
+
 /-- With the soft quark and antiquark both near the same hard gluon, there is no flavoured jet. -/
-theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair (i : Flavor) :
+theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair
+    (hE : ∀ x ∈ ({a, b, u} : Set V), F.energy x ≠ 0)
+    (hN : ∀ x ∈ ({a, b, u} : Set V), F.spatialNorm x ≠ 0)
+    (hau : F.angle a u < ρ) (hab : ρ < F.angle a b) (hub : ρ < F.angle u b) (i : Flavor) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤
       ((.quark i, t • u) ::ₘ (.antiquark i, t • u) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) = 0 := by
-  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair hg p hE hN hau hbv
-    hsep i] with t ht
+  filter_upwards [F.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair hg p hE hN hau hab
+    hub i] with t ht
   simp [postHocFlavorMultiplicity_eq_zero_iff, ht]
 
 /-- **The number of flavoured jets has no soft limit.** For two hard gluons separated by more than
@@ -288,8 +300,11 @@ an added quark–antiquark pair tend to zero, even if both are kept at angles at
 two gluons. It is `2` for a quark near one gluon and an antiquark near the other, and `0` for both
 near the same gluon. -/
 theorem Frame.not_tendsto_postHocFlavorMultiplicity_genKtMeasure [TopologicalSpace V]
-    [ContinuousSMul ℝ V] {δ : ℝ} (hδu : δ ≤ F.angle a u) (hδv : δ ≤ F.angle b v) (i : Flavor)
-    (L : ℕ) :
+    [ContinuousSMul ℝ V] (hE : ∀ x ∈ ({a, b, u, v} : Set V), F.energy x ≠ 0)
+    (hN : ∀ x ∈ ({a, b, u, v} : Set V), F.spatialNorm x ≠ 0)
+    (hau : F.angle a u < ρ) (hbv : F.angle b v < ρ)
+    (hsep : ∀ x ∈ ({a, u} : Set V), ∀ y ∈ ({b, v} : Set V), ρ < F.angle x y)
+    {δ : ℝ} (hδu : δ ≤ F.angle a u) (hδv : δ ≤ F.angle b v) (i : Flavor) (L : ℕ) :
     ¬ Tendsto (fun k : V × V => postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤
       ((.quark i, k.1) ::ₘ (.antiquark i, k.2) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}))
       (𝓝[{k | ∀ x ∈ ({a, b} : Set V), δ ≤ F.angle x k.1 ∧ δ ≤ F.angle x k.2}] 0) (𝓝 L) := by
@@ -310,11 +325,10 @@ theorem Frame.not_tendsto_postHocFlavorMultiplicity_genKtMeasure [TopologicalSpa
       F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair hg p hE hN hau hbv hsep i
   have h0 : L = 0 := tendsto_nhds_unique (h.comp (hsoft ⟨hδu, hbu⟩ ⟨hδu, hbu⟩)) <|
     tendsto_const_nhds.congr' <| EventuallyEq.symm <|
-      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair hg p hE hN hau hbv
-        hsep i
+      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair hg p
+        (fun x hx => hE x (by aesop)) (fun x hx => hN x (by aesop)) hau
+        (hsep a (by simp) b (by simp)) (hsep u (by simp) b (by simp)) i
   omega
-
-end Configuration
 
 /-- **Post-hoc flavour assignment is not infrared safe.** For the inclusive generalised-`k_T`
 algorithm with any exponent `p` and radius `0 < ρ < π`, in any frame with two orthogonal spatial
@@ -365,8 +379,8 @@ theorem Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure [N
         (hbv.trans_lt hδρ) hsep i
   have h0 := tendsto_nhds_unique (h.tendsto_quarkPair i _ _ _ hu hu) <|
     tendsto_const_nhds.congr' <| EventuallyEq.symm <|
-      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair hg p hE hN
-        (hau.trans_lt hδρ) (hbv.trans_lt hδρ) hsep i
+      F.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair hg p (by simp [hxE])
+        (by simp [hxN]) (hau.trans_lt hδρ) (by rwa [hab]) (by rw [hub]; linarith) i
   omega
 
 end Unsafe

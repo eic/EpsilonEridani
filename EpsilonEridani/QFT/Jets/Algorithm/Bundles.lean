@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Jets.Algorithm.Map
+import EpsilonEridani.Mathematics.Topology.Order.Basic
 
 /-!
 # The jets of separated bundles
@@ -212,14 +213,6 @@ private theorem map_sum_mem_bundleMomenta (f : W →+ V) {h : W} {P : Multiset W
   · rw [Multiset.mem_powerset] at hB
     exact .inr ⟨_, ⟨by positivity, hlt hB⟩, by rw [Multiset.sum_cons, map_add, hsum hB]⟩
 
-private theorem eventually_forall_mem_Ico {P : ℝ × ℝ → Prop} (h : ∀ᶠ x in 𝓝 0, P x) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ c ∈ Set.Ico 0 ε, ∀ d ∈ Set.Ico 0 ε, P (c, d) := by
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 h
-  filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε c hc d hd
-  refine h ?_
-  rw [dist_zero_right, Prod.norm_mk, Real.norm_of_nonneg hc.1, Real.norm_of_nonneg hd.1]
-  exact max_lt (hc.2.trans hε.2) (hd.2.trans hε.2)
-
 variable {ρ : ℝ} {a b u v : V}
 
 private theorem Frame.eventually_energy_ne_zero_of_mem_bundleMomenta (ha : F.energy a ≠ 0)
@@ -228,7 +221,8 @@ private theorem Frame.eventually_energy_ne_zero_of_mem_bundleMomenta (ha : F.ene
   have h : Tendsto (fun x : ℝ × ℝ => F.energy (a + x.1 • u)) (𝓝 0) (𝓝 (F.energy a)) := by
     simp only [map_add, map_smul, smul_eq_mul]
     exact Continuous.tendsto' (by fun_prop) _ _ (by simp)
-  filter_upwards [eventually_forall_mem_Ico (h.eventually_ne ha)] with ε h
+  filter_upwards [nhdsWithin_le_nhds <|
+    eventually_forall_mem_Ico_forall_mem_Ico (h.eventually_ne ha)] with ε h
   rintro _ (⟨c, hc, rfl⟩ | ⟨c, hc, rfl⟩)
   · simp [hc.1.ne', hu]
   · exact h c hc c hc
@@ -244,8 +238,9 @@ private theorem Frame.eventually_angle_mem_of_mem_bundleMomenta {U : Set ℝ} (h
   have h₁ := (F.tendsto_angle_add_smul_add_smul ha hb u v).eventually (hU.mem_nhds hab)
   have h₂ := (F.tendsto_angle_add_smul_add_smul ha hv u 0).eventually (hU.mem_nhds hav)
   have h₃ := (F.tendsto_angle_add_smul_add_smul hu hb 0 v).eventually (hU.mem_nhds hub)
-  filter_upwards [eventually_forall_mem_Ico h₁, eventually_forall_mem_Ico h₂,
-    eventually_forall_mem_Ico h₃] with ε h₁ h₂ h₃
+  filter_upwards [nhdsWithin_le_nhds (eventually_forall_mem_Ico_forall_mem_Ico h₁),
+    nhdsWithin_le_nhds (eventually_forall_mem_Ico_forall_mem_Ico h₂),
+    nhdsWithin_le_nhds (eventually_forall_mem_Ico_forall_mem_Ico h₃)] with ε h₁ h₂ h₃
   rintro _ (⟨c, hc, rfl⟩ | ⟨c, hc, rfl⟩) _ (⟨d, hd, rfl⟩ | ⟨d, hd, rfl⟩)
   · rwa [F.angle_smul_left_of_pos hc.1, F.angle_smul_right_of_pos hd.1]
   · simpa [F.angle_smul_left_of_pos hc.1] using h₃ c ⟨hc.1.le, hc.2⟩ d hd
@@ -273,22 +268,23 @@ theorem Frame.eventually_jets_comap_genKtMeasure_add (hg : g.IsSymm) (p : ℝ)
   obtain ⟨hEa, hEb, hEu, hEv⟩ := hE
   obtain ⟨hNa, hNb, hNu, hNv⟩ := hN
   have hρ : 0 < ρ := (F.angle_nonneg a u).trans_lt hau
-  have hsoft : Tendsto (fun t : ℝ => (N + 1) * t) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨tendsto_nhdsWithin_of_tendsto_nhds
-      (Continuous.tendsto' (by fun_prop) _ _ (by simp)), ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    exact Set.mem_Ioi.2 (by positivity)
+  have hN₀ : (0 : ℝ) < N + 1 := by positivity
   have hself {x : V} (hx : F.spatialNorm x ≠ 0) : F.angle x x ∈ Set.Iio ρ := by
     simpa [F.angle_self hx] using hρ
   filter_upwards [self_mem_nhdsWithin,
-    hsoft.eventually (F.eventually_energy_ne_zero_of_mem_bundleMomenta hEa hEu),
-    hsoft.eventually (F.eventually_energy_ne_zero_of_mem_bundleMomenta hEb hEv),
-    hsoft.eventually (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNa hNa hNu hNu
-      (hself hNa) hau (by rwa [F.angle_comm hg]) (hself hNu)),
-    hsoft.eventually (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNb hNb hNv hNv
-      (hself hNb) hbv (by rwa [F.angle_comm hg]) (hself hNv)),
-    hsoft.eventually (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Ioi hNa hNb hNu hNv
-      hsep.1.1 hsep.1.2 hsep.2.1 hsep.2.2)]
+    eventually_nhdsGT_zero_mul_left hN₀
+      (F.eventually_energy_ne_zero_of_mem_bundleMomenta hEa hEu),
+    eventually_nhdsGT_zero_mul_left hN₀
+      (F.eventually_energy_ne_zero_of_mem_bundleMomenta hEb hEv),
+    eventually_nhdsGT_zero_mul_left hN₀
+      (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNa hNa hNu hNu
+        (hself hNa) hau (by rwa [F.angle_comm hg]) (hself hNu)),
+    eventually_nhdsGT_zero_mul_left hN₀
+      (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Iio hNb hNb hNv hNv
+        (hself hNb) hbv (by rwa [F.angle_comm hg]) (hself hNv)),
+    eventually_nhdsGT_zero_mul_left hN₀
+      (F.eventually_angle_mem_of_mem_bundleMomenta isOpen_Ioi hNa hNb hNu hNv
+        hsep.1.1 hsep.1.2 hsep.2.1 hsep.2.2)]
     with t (ht : 0 < t) hEu' hEv' hnu hnv hfar h k P Q hh hk hP hQ hPN hQN
   subst hh hk
   have hcard {R : Multiset W} (hR : R.card ≤ N) : R.card * t < (N + 1) * t := by
