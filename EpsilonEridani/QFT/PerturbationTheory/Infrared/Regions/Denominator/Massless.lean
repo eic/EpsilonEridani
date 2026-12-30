@@ -28,7 +28,7 @@ order `Θ(Q² * lam ^ min s.virtExp r)`. Interpreting any of these `Θ` comparis
 as exact powers of `lam` requires `Q ≠ 0`.
 `HasScaling.isTheta_bilinForm_self` gives the virtuality comparison when
 `HasScaling` and `B.IsRefl` hold and the longitudinal and transverse powers
-differ. For tied powers, `isTheta_bilinForm_self_of_tendsto` gives it under
+differ. For tied powers, `LightConeBasis.isTheta_bilinForm_self_of_tendsto` gives it under
 `B.IsRefl` when the two terms divided by `Q² * lam ^ s.virtExp` have limits
 with nonzero sum.
 
