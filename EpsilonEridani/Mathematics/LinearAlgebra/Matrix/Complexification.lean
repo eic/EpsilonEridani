@@ -160,10 +160,7 @@ private theorem compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply
     {R : Type*} [CommSemiring R] [Fintype m] [Fintype n]
     (A : Matrix p m R) (B : Matrix n q R) (X : ι → Matrix m n R) :
     ((mulRightLinearMap p R B).comp (mulLeftLinearMap n R A)).compLeft ι X =
-      fun i => A * X i * B := by
-  funext i
-  simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearMap.comp_apply,
-    mulLeftLinearMap_apply, mulRightLinearMap_apply]
+      fun i => A * X i * B := rfl
 
 /-- Scalar extension carries pointwise left and right multiplication to multiplication by
 the corresponding entrywise complex matrices. -/

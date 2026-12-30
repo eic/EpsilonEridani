@@ -143,9 +143,7 @@ theorem tracePart_family_linearMap_comm_apply_of_lorentzEquivariant
       LinearMap.pi fun i => c i • LinearMap.id
     let block := evalMix.comp family
     have hfamily (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-        family W = fun i => c i • W := by
-      funext i
-      simp only [family, LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.id_apply]
+        family W = fun i => c i • W := rfl
     have hblockEquiv (s : SL(2, ℂ)) (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
         block (Λ(s) * W * Λ(s)ᵀ) = Λ(s) * block W * Λ(s)ᵀ := by
       simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily,
@@ -153,16 +151,18 @@ theorem tracePart_family_linearMap_comm_apply_of_lorentzEquivariant
         hZ s (fun i => c i • W)
     simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily] using
       tracePart_linearMap_comm_apply_of_lorentzEquivariant hblockEquiv Y
+  have htraceFamily (W : ι → Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+      (tracePart ηℂ).compLeft ι W = fun i => tracePart ηℂ (W i) := by
+    funext i
+    simp only [LinearMap.compLeft_apply, Function.comp_apply]
   have htrace : (tracePart ηℂ).comp evalMix = evalMix.comp ((tracePart ηℂ).compLeft ι) := by
     apply ext_linearMap_matrixFamily
     intro a b c
-    change tracePart ηℂ (Z (fun i => Matrix.single a b (c i)) j) =
-      Z (fun i => tracePart ηℂ (Matrix.single a b (c i))) j
-    simpa only [← (tracePart ηℂ).map_smul, Matrix.smul_single, smul_eq_mul, mul_one] using
+    simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, htraceFamily,
+      ← (tracePart ηℂ).map_smul, Matrix.smul_single, smul_eq_mul, mul_one] using
       hblock c (Matrix.single a b 1)
-  have h := LinearMap.congr_fun htrace X
-  change tracePart ηℂ (Z X j) = Z (fun i => tracePart ηℂ (X i)) j at h
-  exact h
+  simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, htraceFamily] using
+    LinearMap.congr_fun htrace X
 
 /-- A linear mixing of families of four-dimensional complex tensor matrices
 commutes with pointwise traceless projection at any output label where it is equivariant. -/

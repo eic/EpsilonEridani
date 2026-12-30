@@ -32,11 +32,6 @@ local notation "Mat" => Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3)
 
 variable {ι κ : Type*}
 
-/-- On a Lorentz transformation, `LorentzGroup.toComplex` maps each entry by `ofRealHom`. -/
-private theorem toComplex_apply (g : LorentzGroup 3) :
-    LorentzGroup.toComplex g = g.val.map ofRealHom := by
-  simp only [LorentzGroup.toComplex, MonoidHom.coe_mk, OneHom.coe_mk]
-
 /-- A real-linear mixing of families of four-dimensional tensor matrices commutes with pointwise
 trace projection at any output label where it is equivariant under the restricted Lorentz group. -/
 theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
@@ -48,9 +43,7 @@ theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     tracePart (η : Mat ℝ) (Z X j) = Z (fun i => tracePart (η : Mat ℝ) (X i)) j := by
   apply Matrix.map_injective (f := ofRealHom) ofReal_injective
   have hCover (s : SL(2, ℂ)) : LorentzGroup.toComplex (Lorentz.SL2C.toLorentzGroup s) =
-      (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := by
-    rw [toComplex_apply, Lorentz.SL2C.toLorentzGroup_apply_coe,
-      Lorentz.SL2C.toRestrictedLorentzGroup_apply_coe_coe]
+      (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := rfl
   have hComplex (s : SL(2, ℂ)) :=
     complexifyMatrixFamilyMap_apply_mul_mul_of_intertwines (Z := Z) j
       (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s))
