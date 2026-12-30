@@ -27,8 +27,9 @@ subtractions:
 If moreover `∫ₐ^∞ Im A(x) dx` converges absolutely, then `z F z` has a limit as `z → ∞` along the
 imaginary axis, and this limit is `-(2/π) ∫ₐ^∞ Im A(x) dx`. The amplitude therefore falls faster
 than `1/z` there if and only if the absorptive part satisfies the *superconvergence sum rule*
-`∫ₐ^∞ Im A(x) dx = 0`. A term `c / z` in the asymptotic behaviour, with real `c`, has no absorptive
-part, and it is what violates the sum rule.
+`∫ₐ^∞ Im A(x) dx = 0`. The coefficient of the `1/z` tail in this direction is thus not independent
+of the absorptive part: it is fixed by the moment `∫ₐ^∞ Im A(x) dx`, and it is nonzero if and only
+if superconvergence fails.
 
 The analytic properties and the bound at infinity are **hypotheses, not results**, as for the
 crossing-even amplitudes of `EpsilonEridani.QFT.Scattering.Amplitude.Dispersion`.

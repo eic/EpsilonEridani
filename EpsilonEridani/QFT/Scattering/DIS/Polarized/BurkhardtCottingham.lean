@@ -27,9 +27,15 @@ the absorptive part of the amplitude is `2π` times the hadronic tensor, and wit
 
   `Im S₂(ω + i0) = 2π x² g₂(x, Q²)`, `x = 1/ω`.
 
-Analyticity and crossing give the unsubtracted dispersion relation
+The hypotheses on the amplitude are collected in `IsSpinFlipAmplitude`. Besides this optical theorem
+they are: `S₂` is holomorphic outside the cuts `|ω| ≥ 1`, real between them and odd under crossing,
+it has a finite limit at the branch point `ω = 1`, it grows more slowly than `ω` at high energy, and
+`∫₀¹ dx x² g₂` converges absolutely. Together they give the unsubtracted dispersion relation
 
   `S₂(ω) = 4 ω ∫₀¹ dx x² g₂(x, Q²) / (1 - x² ω²)`.
+
+Analyticity and crossing alone do not: a real multiple of `ω` has no absorptive part, and only the
+bound at high energy excludes such a term.
 
 If `∫₀¹ dx g₂` converges absolutely, then `ω S₂(ω) → -4 ∫₀¹ dx g₂(x, Q²)` for `ω = it` with
 `t → +∞`. If `S₂` falls faster than `1/ω` in this direction, the integral vanishes. This is the
