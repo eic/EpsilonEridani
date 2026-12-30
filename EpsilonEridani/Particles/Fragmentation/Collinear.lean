@@ -111,11 +111,11 @@ theorem collinearDensity_def :
     K.collinearDensity μ r A = (Ioc (0 : ℝ) 1).indicator (fun z => z ^ 3 *
       ((K.fractionMeasure μ r A).rnDeriv (volume.restrict (Ioc (0 : ℝ) 1)) z).toReal) := (rfl)
 
-/-- The collinear density depends on the amplitude only through the weights of the final states.
-The two amplitudes may take values in different spaces. -/
+/-- The collinear density depends on the amplitude only through the weights of almost all final
+states. The two amplitudes may take values in different spaces. -/
 theorem collinearDensity_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
     {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
-    (h : K.stateWeight A = K.stateWeight A') :
+    (h : K.stateWeight A =ᵐ[μ] K.stateWeight A') :
     K.collinearDensity μ r A = K.collinearDensity μ r A' := by
   simp only [collinearDensity_def, K.fractionMeasure_congr_stateWeight μ r h]
 

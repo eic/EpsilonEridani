@@ -74,8 +74,9 @@ total weight of the final states.
   nonzero light-cone momentum and absolute continuity of the fraction spectra, the first moments at
   a fixed flavour and scale add up to the total weight of the complete final states, if that is
   finite.
-* `IsHadronComplete.sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff`: for normalized
-  complete final states the sum rule fixes the constant factor of the collinear densities.
+* `IsHadronComplete.sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff`: under completeness,
+  conservation of a nonzero light-cone momentum, normalization and absolute continuity of the
+  fraction spectra on `(0, 1]`, the sum rule fixes the constant factor of the collinear densities.
 * `IsHadronComplete.setLIntegral_collinearDensity`: under completeness, σ-finiteness and absolute
   continuity of the fraction spectrum, the zeroth moment of the collinear density of the species `h`
   is the integral over `ν` of the number of hadrons of species `h`, both possibly infinite.
@@ -291,20 +292,25 @@ variable {i : Flavor} {Q2 : ℝ}
   {r : Hadron → X → Lorentz.Vector} {A : FragCorrelator Hadron Flavor → ℝ → X → E}
   {ν : Measure Y} {S : Y → Multiset (Hadron × Lorentz.Vector)} {k n : Lorentz.Vector}
 
-/-- Completeness of the hadron sum depends on the amplitude only through the weights of the final
-states. The two amplitudes may take values in different spaces. -/
+/-- Completeness of the hadron sum depends on the amplitude only through the weights of almost all
+final states. The two amplitudes may take values in different spaces. -/
 theorem congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
     {A' : FragCorrelator Hadron Flavor → ℝ → X → E'} (hK : IsHadronComplete i Q2 K μ r A ν S n)
-    (h : ∀ h, (K h).stateWeight A = (K h).stateWeight A') :
+    (h : ∀ h, (K h).stateWeight A =ᵐ[μ h] (K h).stateWeight A') :
     IsHadronComplete i Q2 K μ r A' ν S n where
   hadron_eq := hK.hadron_eq
   flavor_eq := hK.flavor_eq
   scaleSq_eq := hK.scaleSq_eq
   measurable_frequency := hK.measurable_frequency
-  aemeasurable_stateWeight j := h j ▸ hK.aemeasurable_stateWeight j
+  aemeasurable_stateWeight j := (hK.aemeasurable_stateWeight j).congr (h j)
   aemeasurable_sum_map_dirac_hadronMomenta := hK.aemeasurable_sum_map_dirac_hadronMomenta
   exists_singlesOut j := by
-    simpa only [FragCorrelator.stateNumberMeasure_def, h] using hK.exists_singlesOut j
+    have hN : (K j).stateNumberMeasure (μ j) (r j) A = (K j).stateNumberMeasure (μ j) (r j) A' := by
+      simp only [FragCorrelator.stateNumberMeasure_def]
+      refine withDensity_congr_ae ?_
+      filter_upwards [h j] with x hx
+      rw [hx]
+    exact hN ▸ hK.exists_singlesOut j
 
 private theorem map_sum_map_dirac_hadronMomenta (S : Y → Multiset (Hadron × Lorentz.Vector))
     (k n : Lorentz.Vector) (h : Hadron) (y : Y) :
@@ -537,9 +543,11 @@ theorem sum_setIntegral_mul_collinearDensity [Fintype Hadron] [IsFiniteMeasure �
     hK.lintegral_ofReal_numberMeasure_ne_top hS h,
     hK.sum_lintegral_ofReal_numberMeasure hk hS, measureReal_def]
 
-/-- **The momentum sum rule fixes the normalization.** For complete final states of total
-probability one that carry the nonzero light-cone momentum of the parton, the first moments of the
-collinear densities multiplied by a common constant `c` add up to one only for `c = 1`. -/
+/-- **The momentum sum rule fixes the normalization.** Suppose that the hadron sum over finitely
+many species is complete, that the complete final states have total probability one and carry the
+nonzero light-cone momentum of the parton, and that the fraction spectra of all species are
+absolutely continuous on `(0, 1]`. Then the first moments of the collinear densities multiplied by a
+common constant `c` add up to one exactly for `c = 1`. -/
 theorem sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff [Fintype Hadron]
     [IsProbabilityMeasure ν] (hK : IsHadronComplete i Q2 K μ r A ν S n)
     (hac : ∀ h, (K h).fractionMeasure (μ h) (r h) A ≪ volume.restrict (Ioc (0 : ℝ) 1))

@@ -35,16 +35,15 @@ There are two differences from the quark.
 
 The gluon density is therefore `z ^ 2` times the spectral density of the field strength at the
 light-cone frequency `1 / z`, while the quark density has a single factor `z`
-(`FragCorrelator.collinearDensity_ae_eq_mul`). For a translation-covariant field strength this
-spectral density is the Fourier transform of the bilocal in the formula above, by
+(`FragCorrelator.collinearDensity_ae_eq_mul`). For a translation-covariant field strength the
+bilocal in the formula above is the Fourier integral of this spectral density, by
 `FragCorrelator.lightConeProfile_eq_integral_rnDeriv_smul_of_translation` applied to `gluonField`
-and `FragCorrelator.lightConeProfile_gluonField`. As for the quark, constant factors such as the
-average over the colours and polarisations of the gluon are absorbed into the amplitude. Their
-product is fixed by the momentum sum rule
-(`IsHadronComplete.sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff`). So is the power of
-`z`: without the factor `1 / k⁺` the first moment would be the multiplicity of the hadron and not
-its share of the momentum
-(`IsHadronComplete.setLIntegral_ofReal_mul_collinearDensity_of_gluonAmplitude`).
+and `FragCorrelator.lightConeProfile_gluonField`. The displayed formula is the formal inverse of
+this relation. As for the quark, constant factors such as the average over the colours and
+polarisations of the gluon are absorbed into the amplitude. Their product is fixed by the momentum
+sum rule (`IsHadronComplete.sum_setIntegral_mul_const_mul_collinearDensity_eq_one_iff`). Without the
+factor `1 / k⁺` the first moment is the multiplicity of the hadron instead of its share of the
+momentum (`IsHadronComplete.setLIntegral_ofReal_mul_collinearDensity_of_gluonAmplitude`).
 
 The quarks, the antiquarks and the gluon together form the vector `fragmentationVector`, indexed by
 the hadron and the parton species, on which the evolution with the scale acts as a matrix. The gluon
@@ -69,7 +68,7 @@ the operator.
 * `FragCorrelator.collinearDensity_gluonField_eq_of_frame`: the gluon density does not depend on the
   transverse frame.
 * `FragCorrelator.collinearDensity_gluonAmplitude_ae_eq_sq_mul`: the gluon density as `z ^ 2` times
-  the spectral density of the field strength.
+  the spectral density of the field strength, for a σ-finite, absolutely continuous spectrum.
 * `momentumSumRule_fragmentationVector`: the momentum sum rule for all parton species.
 
 ## References
@@ -101,12 +100,12 @@ variable {H C : Type*} [AddCommGroup H] [Module ℂ H] [NormedAddCommGroup C] [I
     H →ₗ[ℂ] Lorentz.Vector →ₗ[ℝ] Lorentz.Vector →ₗ[ℝ] C)
   (e : FragCorrelator Hadron Flavor → Fin 2 → Lorentz.Vector)
 
-/-- The gluon field of the fragmentation correlator `K` at the point `y`: the components
-`F^{+i} = F(n, e i)` of the gauge-dressed field strength along the light-cone direction `n` of `K`
-and the two transverse directions `e K i`. The matrix elements `F K y w` of the field strength on a
-state `w` are bilinear in the two directions, with values in the space `C` of colour amplitudes. The
-result is a field in the sense of `quarkAmplitudeOfField`, whose amplitudes are the matrix elements
-on the final states. -/
+/-- The gluon field of the fragmentation correlator `K` at the point `y`: the components `F^{+i} =
+F(n, e i)` of the gauge-dressed field strength along the light-cone direction `n` of `K` and the two
+transverse directions `e K i`. The matrix elements `F K y w` of the field strength on a state `w`
+are bilinear in the two directions, with values in the space `C` of colour amplitudes. The result is
+a field in the sense of `amplitudeOfField`, whose amplitudes are the matrix elements on the final
+states. -/
 def gluonField (K : FragCorrelator Hadron Flavor) (y : Lorentz.Vector) :
     H →ₗ[ℂ] PiLp 2 fun _ : Fin 2 => C where
   toFun w := WithLp.toLp 2 fun i => F K y w K.lightConeDirection (e K i)
@@ -141,33 +140,37 @@ theorem inner_gluonField (he : ∀ i, ⟪e K i, K.lightConeDirection⟫ₘ = 0)
 variable [MeasurableSpace X] (μ : Measure X) {u : X → H}
 
 /-- The light-cone bilocal of the gluon field is the final-state sum of
-`-g_{κλ} F^{+κ}(0)^* F^{+λ}(s n)`. -/
+`-g_{κλ} F^{+κ}(0)^* F^{+λ}(s n)`, if the field strength is alternating at the two points on almost
+every final state. -/
 theorem FragCorrelator.lightConeProfile_gluonField
     (he : ∀ i, ⟪e K i, K.lightConeDirection⟫ₘ = 0)
-    (hee : ∀ i j, ⟪e K i, e K j⟫ₘ = if i = j then -1 else 0)
-    (hF : ∀ y x, (F K y (u x)).IsAlt) (s : ℝ) :
-    K.lightConeProfile μ (quarkAmplitudeOfField (gluonField F e) u) s =
+    (hee : ∀ i j, ⟪e K i, e K j⟫ₘ = if i = j then -1 else 0) (s : ℝ)
+    (hF : ∀ᵐ x ∂μ, (F K 0 (u x)).IsAlt)
+    (hFs : ∀ᵐ x ∂μ, (F K (s • K.lightConeDirection) (u x)).IsAlt) :
+    K.lightConeProfile μ (amplitudeOfField (gluonField F e) u) s =
       -∫ x, ∑ κ, minkowskiMatrix κ κ • ⟪F K 0 (u x) K.lightConeDirection (basis κ),
         F K (s • K.lightConeDirection) (u x) K.lightConeDirection (basis κ)⟫_ℂ ∂μ := by
-  simp only [K.lightConeProfile_def, quarkAmplitudeOfField_apply, zero_smul,
-    inner_gluonField he hee (hF _ _) (hF _ _), integral_neg]
+  rw [K.lightConeProfile_def, ← integral_neg]
+  refine integral_congr_ae ?_
+  filter_upwards [hF, hFs] with x hx hxs
+  simp only [amplitudeOfField_apply, zero_smul, inner_gluonField he hee hx hxs]
 
 omit [MeasurableSpace X] in
-/-- The weight of a final state in the gluon correlator does not depend on the orthonormal
-transverse frame. -/
+/-- The weight of a final state on which the field strength is alternating does not depend on the
+orthonormal transverse frame. -/
 theorem FragCorrelator.stateWeight_gluonField_eq_of_frame
     {e' : FragCorrelator Hadron Flavor → Fin 2 → Lorentz.Vector}
     (he : ∀ i, ⟪e K i, K.lightConeDirection⟫ₘ = 0)
     (hee : ∀ i j, ⟪e K i, e K j⟫ₘ = if i = j then -1 else 0)
     (he' : ∀ i, ⟪e' K i, K.lightConeDirection⟫ₘ = 0)
     (hee' : ∀ i j, ⟪e' K i, e' K j⟫ₘ = if i = j then -1 else 0)
-    (hF : ∀ x, (F K 0 (u x)).IsAlt) :
-    K.stateWeight (quarkAmplitudeOfField (gluonField F e) u) =
-      K.stateWeight (quarkAmplitudeOfField (gluonField F e') u) := by
-  ext x
-  simp only [coe_stateWeight, quarkAmplitudeOfField_apply, zero_smul,
-    ← inner_self_eq_norm_sq (𝕜 := ℂ), inner_gluonField he hee (hF x) (hF x),
-    inner_gluonField he' hee' (hF x) (hF x)]
+    {x : X} (hF : (F K 0 (u x)).IsAlt) :
+    K.stateWeight (amplitudeOfField (gluonField F e) u) x =
+      K.stateWeight (amplitudeOfField (gluonField F e') u) x := by
+  ext
+  simp only [coe_stateWeight, amplitudeOfField_apply, zero_smul,
+    ← inner_self_eq_norm_sq (𝕜 := ℂ), inner_gluonField he hee hF hF,
+    inner_gluonField he' hee' hF hF]
 
 end Field
 
@@ -196,6 +199,7 @@ variable (K : FragCorrelator Hadron Flavor)
 
 /-- The gluon operator weights a final state with the momentum fraction of the hadron in addition to
 the squared field strength. -/
+@[simp]
 theorem coe_stateWeight_gluonAmplitude (x : X) :
     (K.stateWeight (gluonAmplitude r A) x : ℝ≥0∞) =
       ENNReal.ofReal (K.fraction (r K x)) * K.stateWeight A x := by
@@ -206,6 +210,16 @@ theorem coe_stateWeight_gluonAmplitude (x : X) :
   simp [Real.sq_sqrt', Real.coe_toNNReal']
 
 variable [MeasurableSpace X] (μ : Measure X)
+
+/-- Almost everywhere measurable weights of the field strength give almost everywhere measurable
+weights of the gluon operator. -/
+@[fun_prop]
+theorem aemeasurable_stateWeight_gluonAmplitude (hr : Measurable fun x => K.frequency (r K x))
+    (hA : AEMeasurable (K.stateWeight A) μ) :
+    AEMeasurable (K.stateWeight (gluonAmplitude r A)) μ := by
+  rw [← aemeasurable_coe_nnreal_ennreal_iff]
+  simp only [coe_stateWeight_gluonAmplitude]
+  exact (K.measurable_fraction_comp hr).ennreal_ofReal.aemeasurable.mul hA.coe_nnreal_ennreal
 
 /-- The fraction spectrum of the gluon operator is `z` times that of the field strength. -/
 theorem fractionMeasure_gluonAmplitude (hr : Measurable fun x => K.frequency (r K x))
@@ -218,8 +232,9 @@ theorem fractionMeasure_gluonAmplitude (hr : Measurable fun x => K.frequency (r 
     ← withDensity_mul₀ hA.coe_nnreal_ennreal hf.ennreal_ofReal.aemeasurable, Pi.mul_def]
   simp only [K.coe_stateWeight_gluonAmplitude r A, mul_comm]
 
-/-- The gluon density is `z` times the density that the field strength would have with the
-normalisation of a quark operator. -/
+/-- If the fraction spectrum of the field strength is σ-finite and absolutely continuous on
+`(0, 1]`, then the gluon density is `z` times the density that the field strength would have with
+the normalisation of a quark operator. -/
 theorem collinearDensity_gluonAmplitude_ae_eq (hr : Measurable fun x => K.frequency (r K x))
     (hA : AEMeasurable (K.stateWeight A) μ) [SigmaFinite (K.fractionMeasure μ (r K) A)]
     (hac : K.fractionMeasure μ (r K) A ≪ volume.restrict (Ioc (0 : ℝ) 1)) :
@@ -233,9 +248,10 @@ theorem collinearDensity_gluonAmplitude_ae_eq (hr : Measurable fun x => K.freque
     ENNReal.toReal_mul, ENNReal.toReal_ofReal hmem.1.le]
   ring
 
-/-- **The gluon fragmentation function from the field strength.** In frequency coordinates the gluon
-density is the spectral density of the field strength at `1 / z` multiplied by `z ^ 2`. One factor
-`z` is the collinear prefactor that a quark has as well, and the other is `1 / k⁺`. -/
+/-- **The gluon fragmentation function from the field strength.** Let the frequency spectrum of the
+field strength be σ-finite, absolutely continuous and concentrated on frequencies at least one. Then
+the gluon density is the spectral density of the field strength at `1 / z` multiplied by `z ^ 2`.
+One factor `z` is the collinear prefactor that a quark has as well, and the other is `1 / k⁺`. -/
 theorem collinearDensity_gluonAmplitude_ae_eq_sq_mul
     (hr : Measurable fun x => K.frequency (r K x)) (hA : AEMeasurable (K.stateWeight A) μ)
     (hω : ∀ᵐ ω ∂K.spectralMeasure μ (r K) A, 1 ≤ ω) [SigmaFinite (K.spectralMeasure μ (r K) A)]
@@ -249,7 +265,8 @@ theorem collinearDensity_gluonAmplitude_ae_eq_sq_mul
   ring
 
 /-- The gluon fragmentation function does not depend on the orthonormal transverse frame in which
-the polarisations of the gluon are summed. -/
+the polarisations of the gluon are summed, if the field strength at the origin is alternating on
+almost every final state. -/
 theorem collinearDensity_gluonField_eq_of_frame {H C : Type*} [AddCommGroup H] [Module ℂ H]
     [NormedAddCommGroup C] [InnerProductSpace ℂ C]
     {F : FragCorrelator Hadron Flavor → Lorentz.Vector →
@@ -259,23 +276,25 @@ theorem collinearDensity_gluonField_eq_of_frame {H C : Type*} [AddCommGroup H] [
     (hee : ∀ i j, ⟪e K i, e K j⟫ₘ = if i = j then -1 else 0)
     (he' : ∀ i, ⟪e' K i, K.lightConeDirection⟫ₘ = 0)
     (hee' : ∀ i j, ⟪e' K i, e' K j⟫ₘ = if i = j then -1 else 0)
-    (hF : ∀ x, (F K 0 (u x)).IsAlt) :
-    K.collinearDensity μ (r K) (gluonAmplitude r (quarkAmplitudeOfField (gluonField F e) u)) =
+    (hF : ∀ᵐ x ∂μ, (F K 0 (u x)).IsAlt) :
+    K.collinearDensity μ (r K) (gluonAmplitude r (amplitudeOfField (gluonField F e) u)) =
       K.collinearDensity μ (r K)
-        (gluonAmplitude r (quarkAmplitudeOfField (gluonField F e') u)) := by
-  refine K.collinearDensity_congr_stateWeight μ (r K) (funext fun x => ?_)
+        (gluonAmplitude r (amplitudeOfField (gluonField F e') u)) := by
+  refine K.collinearDensity_congr_stateWeight μ (r K) ?_
+  filter_upwards [hF] with x hx
   rw [← ENNReal.coe_inj, coe_stateWeight_gluonAmplitude, coe_stateWeight_gluonAmplitude,
-    stateWeight_gluonField_eq_of_frame he hee he' hee' hF]
+    stateWeight_gluonField_eq_of_frame he hee he' hee' hx]
 
 end FragCorrelator
 
 variable {r A}
 
 /-- **Without the factor `1 / k⁺` the first moment counts hadrons.** Let the hadron sum be complete
-for the gluon operator. If the factor `1 / k⁺` is left out, the first moment of the density is the
-integral over `ν` of the number of hadrons of species `h` in the complete final states, the mean
-multiplicity if `ν` is a probability measure, and not their share of the momentum. Both sides may be
-infinite. -/
+for the gluon operator, and let the fraction spectrum of the field strength for the hadron species
+`h` be σ-finite and absolutely continuous on `(0, 1]`. If the factor `1 / k⁺` is left out, the first
+moment of the density is the integral over `ν` of the number of hadrons of species `h` in the
+complete final states, the mean multiplicity if `ν` is a probability measure, and not their share of
+the momentum. Both sides may be infinite. -/
 theorem IsHadronComplete.setLIntegral_ofReal_mul_collinearDensity_of_gluonAmplitude
     [MeasurableSpace X] [MeasurableSpace Y] [DecidableEq Hadron] {i : Flavor} {Q2 : ℝ}
     {K : Hadron → FragCorrelator Hadron Flavor} {μ : Hadron → Measure X} {ν : Measure Y}
@@ -337,12 +356,14 @@ theorem partonAmplitude_of_flavor_ne_gluon (hK : K.flavor ≠ .gluon) (s : ℝ) 
   split <;> simp_all
 
 /-- In a gluon correlator the final states have the weights of the gluon operator. -/
+@[simp]
 theorem stateWeight_partonAmplitude_of_flavor_eq_gluon (hK : K.flavor = .gluon) :
     K.stateWeight (partonAmplitude r Aq Ag) = K.stateWeight (gluonAmplitude r Ag) := by
   ext x
   simp [hK]
 
 /-- In a quark or antiquark correlator the final states have the weights of the quark field. -/
+@[simp]
 theorem stateWeight_partonAmplitude_of_flavor_ne_gluon (hK : K.flavor ≠ .gluon) :
     K.stateWeight (partonAmplitude r Aq Ag) = K.stateWeight Aq := by
   ext x
@@ -358,27 +379,36 @@ variable {H : Type} [MeasurableSpace X]
   (Ag : FragCorrelator H (Species Quark) → ℝ → X → Vg)
 
 /-- The collinear fragmentation functions `D_h^i(z, Q²)` of all parton species `i`, the gluon
-included, as one family: the densities of the correlators `C h i Q²` with the amplitude of the
-species `i`. -/
+included, as one family. The component `i` is the density of the correlator `C h i Q²`, with the
+amplitude selected by the flavour label of this correlator (`partonAmplitude`). It is the
+fragmentation function of the species `i` when `(C h i Q²).flavor = i`, which completeness of the
+hadron sum ensures (`IsHadronComplete.flavor_eq`). -/
 def fragmentationVector : Frag H (Species Quark) := fun h i z Q2 =>
   (C h i Q2).collinearDensity (m h i Q2) (r (C h i Q2)) (partonAmplitude r Aq Ag) z
 
-/-- The gluon component is the collinear density of the gluon operator. -/
+theorem fragmentationVector_def : fragmentationVector C m r Aq Ag = fun h i z Q2 =>
+    (C h i Q2).collinearDensity (m h i Q2) (r (C h i Q2)) (partonAmplitude r Aq Ag) z := (rfl)
+
+/-- The gluon component is the collinear density of the gluon operator, if its correlator has the
+gluon label. -/
+@[simp]
 theorem fragmentationVector_gluon {h : H} {Q2 : ℝ} (hC : (C h .gluon Q2).flavor = .gluon)
     (z : ℝ) :
     fragmentationVector C m r Aq Ag h .gluon z Q2 =
       (C h .gluon Q2).collinearDensity (m h .gluon Q2) (r (C h .gluon Q2))
         (gluonAmplitude r Ag) z :=
   congrFun ((C h .gluon Q2).collinearDensity_congr_stateWeight _ _
-    (stateWeight_partonAmplitude_of_flavor_eq_gluon r Aq Ag hC)) z
+    (.of_eq (stateWeight_partonAmplitude_of_flavor_eq_gluon r Aq Ag hC))) z
 
-/-- The component of a quark or an antiquark is the collinear density of the quark field. -/
+/-- A component whose correlator has a quark or antiquark label is the collinear density of the
+quark field. -/
+@[simp]
 theorem fragmentationVector_of_flavor_ne_gluon {h : H} {i : Species Quark} {Q2 : ℝ}
     (hC : (C h i Q2).flavor ≠ .gluon) (z : ℝ) :
     fragmentationVector C m r Aq Ag h i z Q2 =
       (C h i Q2).collinearDensity (m h i Q2) (r (C h i Q2)) Aq z :=
   congrFun ((C h i Q2).collinearDensity_congr_stateWeight _ _
-    (stateWeight_partonAmplitude_of_flavor_ne_gluon r Aq Ag hC)) z
+    (.of_eq (stateWeight_partonAmplitude_of_flavor_ne_gluon r Aq Ag hC))) z
 
 /-- The fragmentation functions of all parton species are supported on the unit interval and
 non-negative. -/
@@ -391,8 +421,9 @@ variable {C m r Aq Ag}
 /-- **The gluon enters the momentum sum rule with unit weight.** Suppose that at every scale the
 hadron sum is complete for the quark field of every quark and antiquark and for the gluon operator,
 that the complete final states of each species have total probability one and carry the nonzero
-light-cone momentum of the parton, and that the densities exist. Then the momentum fractions of the
-hadrons produced by any parton species, the gluon included, add up to one. -/
+light-cone momentum of the parton, and that the fraction spectra are absolutely continuous on `(0,
+1]`. Then the momentum fractions of the hadrons produced by any parton species, the gluon included,
+add up to one. -/
 theorem momentumSumRule_fragmentationVector [MeasurableSpace Y] [Fintype H] [DecidableEq H]
     {ν : Species Quark → ℝ → Measure Y} [∀ i Q2, IsProbabilityMeasure (ν i Q2)]
     {S : Species Quark → ℝ → Y → Multiset (H × Lorentz.Vector)}
@@ -417,12 +448,13 @@ theorem momentumSumRule_fragmentationVector [MeasurableSpace Y] [Fintype H] [Dec
     (fun h i Q2 => ?_) hk hS
   · by_cases hi : i = .gluon
     · subst hi
-      exact (hg Q2).congr_stateWeight fun h => (hwg h Q2).symm
-    · exact (hq i Q2 hi).congr_stateWeight fun h => (hwq h i Q2 hi).symm
+      exact (hg Q2).congr_stateWeight fun h => .of_eq (hwg h Q2).symm
+    · exact (hq i Q2 hi).congr_stateWeight fun h => .of_eq (hwq h i Q2 hi).symm
   · by_cases hi : i = .gluon
     · subst hi
-      exact (C h .gluon Q2).fractionMeasure_congr_stateWeight _ _ (hwg h Q2) ▸ hacg h Q2
-    · exact (C h i Q2).fractionMeasure_congr_stateWeight _ _ (hwq h i Q2 hi) ▸ hacq h i Q2 hi
+      exact (C h .gluon Q2).fractionMeasure_congr_stateWeight _ _ (.of_eq (hwg h Q2)) ▸ hacg h Q2
+    · exact (C h i Q2).fractionMeasure_congr_stateWeight _ _ (.of_eq (hwq h i Q2 hi)) ▸
+        hacq h i Q2 hi
 
 end Vector
 
