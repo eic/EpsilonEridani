@@ -23,8 +23,10 @@ upper half-plane. This file gives their limits at a real point `x`, which is any
 * `(c - z) ^ α` tends to `(x - c) ^ α e^{-iπα}` (`tendsto_ofReal_sub_cpow`). For `x > c`
   this differs in general from its value at `x`: the point `c - z` approaches the negative real axis
   from below, across the cut of the principal power. For real `α` and `x ≥ c` the imaginary part of
-  this limit is `-sin(πα) (x - c) ^ α` (`im_sub_cpow_mul_exp`). For `α ≥ 0` and `|c| ≤ |z|` the
-  power is bounded by `(2 |z|) ^ α` (`norm_ofReal_sub_cpow_le`).
+  the value `(x - c) ^ α e^{-iπα}` is `-sin(πα) (x - c) ^ α` (`im_sub_cpow_mul_exp`), an algebraic
+  identity that holds at the branch point `x = c` for every real `α` and gives the imaginary part
+  of this limit wherever `tendsto_ofReal_sub_cpow` applies. For `α ≥ 0` and `|c| ≤ |z|` the power
+  is bounded by `(2 |z|) ^ α` (`norm_ofReal_sub_cpow_le`).
 
 For the two branch points `±a`, `√(a² - z²)` tends to `-i √(x² - a²)` at a point `x ≥ a`
 (`tendsto_sqrt_sq_sub_sq`).
@@ -68,8 +70,11 @@ theorem tendsto_ofReal_sub_cpow (h : x ≠ c ∨ 0 < α.re) :
   rw [TauCeti.sub_cpow_eq_exp_mul_sub_cpow_of_im_pos hz, mul_right_comm, ← exp_add, hphase,
     exp_zero, one_mul]
 
-/-- For a real exponent `α`, the imaginary part of the limit of `(c - z) ^ α` on the cut from the
-upper half-plane (`tendsto_ofReal_sub_cpow`) is `-sin(πα) (x - c) ^ α`. -/
+/-- For a real exponent `α` and `c ≤ x`, the imaginary part of the value
+`(x - c) ^ α e^{-iπα}` is `-sin(πα) (x - c) ^ α`. This is an algebraic identity about the value of
+the power at the nonnegative real number `x - c`, and holds at the branch point `x = c` for every
+real `α`. By `tendsto_ofReal_sub_cpow` it gives the imaginary part of the limit of `(c - z) ^ α`
+from the upper half-plane at every `x` with `x ≠ c` or `0 < α`, the hypotheses of that theorem. -/
 theorem im_sub_cpow_mul_exp {α : ℝ} (h : c ≤ x) :
     ((x - c : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α))).im =
       -Real.sin (Real.pi * α) * (x - c) ^ α := by

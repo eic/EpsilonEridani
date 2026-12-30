@@ -607,8 +607,16 @@ theorem norm_twoCutPowerAmplitude_le {α : ℝ} (hα : 0 ≤ α) (η : ℂ) (hL 
   rw [norm_mul]
   gcongr
 
-/-- For real `α` and `η` the absorptive part of the two-cut power amplitude on the right-hand cut is
-`-sin(πα) (x - sR) ^ α`. Only the branch point `sR` contributes. -/
+/-- For real `α` and `η` and a real point `x` with `sR ≤ x` and `sL ≤ x`, the imaginary part of
+`(x - sR) ^ α e^{-iπα} + η (x - sL) ^ α` is `-sin(πα) (x - sR) ^ α`: only the branch point `sR`
+contributes, the second term being real. This is an algebraic identity. The expression is the
+boundary value on the right-hand cut that `isCutPlaneContinuation_twoCutPowerAmplitude` assigns
+to the two-cut power amplitude, so wherever that boundary value exists the identity gives the
+absorptive part, the imaginary part of the amplitude's upper boundary value. When the cuts
+overlap the identity holds also at the left-hand branch point `x = sL` on the right-hand cut, a
+singular point where the boundary value need not exist;
+`isCutPlaneContinuation_twoCutPowerAmplitude` guarantees it there only for `α` of positive real
+part. -/
 theorem im_sub_cpow_mul_exp_add_mul_sub_cpow {α η x : ℝ} (hR : sR ≤ x) (hL : sL ≤ x) :
     ((x - sR : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α)) + η * (x - sL : ℂ) ^ (α : ℂ)).im =
       -Real.sin (Real.pi * α) * (x - sR) ^ α := by
