@@ -94,6 +94,29 @@ theorem range_mulVecLin_transpose_map_fundamentalCycleMatrix (R : Type*) [CommRi
   rw [range_mulVecLin, col_transpose, h, range_comp, Submodule.span_image,
     (hT.cycleBasis R o).span_eq, Submodule.map_top, Submodule.range_subtype]
 
+/-- Module-valued edge coefficients sum to zero against every cycle as soon as they do so against
+the fundamental cycles of a spanning forest. -/
+theorem forall_mem_cycleSpace_sum_smul_eq_zero_iff (R : Type*) [CommRing R] {M : Type*}
+    [AddCommGroup M] [Module R M] (d : E(G) → M) :
+    (∀ c ∈ cycleSpace R o, ∑ e, c e • d e = 0) ↔
+      ∀ i, ∑ e, fundamentalCycleMatrix o hT i e • d e = 0 := by
+  have : Fintype (E(G) \ T : Set β) := Fintype.ofFinite _
+  let φ : cycleSpace R o →ₗ[R] M := Fintype.linearCombination R d ∘ₗ (cycleSpace R o).subtype
+  have hφ (c : cycleSpace R o) : φ c = ∑ e, c.val e • d e := by
+    simp [φ, Fintype.linearCombination_apply]
+  have hrow (i : (E(G) \ T : Set β)) :
+      φ (hT.cycleBasis R o i) = ∑ e, fundamentalCycleMatrix o hT i e • d e := by
+    rw [hφ]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    rw [← hT.intCast_cycleBasis_apply R o, Int.cast_smul_eq_zsmul, fundamentalCycleMatrix_apply]
+  constructor
+  · intro h i
+    rw [← hrow, hφ]
+    exact h _ (hT.cycleBasis R o i).property
+  · intro h c hc
+    have h0 : φ = 0 := (hT.cycleBasis R o).ext fun i => by rw [hrow, h, LinearMap.zero_apply]
+    rw [← hφ ⟨c, hc⟩, h0, LinearMap.zero_apply]
+
 /-- **Fundamental cycles and fundamental cuts.** For an edge `e` of the forest and an edge `i`
 outside it, the coefficient of `e` in the fundamental cycle of `i` is minus the sign with which `i`
 crosses the cut that separates the two ends of `e` in the forest. -/
