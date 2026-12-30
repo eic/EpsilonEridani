@@ -9,8 +9,8 @@ public import EpsilonEridani.QFT.SmallX.Evolution.Cutoff.System
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Dynamics.Flow
 import TauCeti.Analysis.ODE.ExistUnique
-import TauCeti.Analysis.ODE.GlobalSolution
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.ScalarComparison
+import TauCeti.Dynamics.Flow.OfLipschitz
 
 /-!
 # Unitarity and global existence for the cut-off Balitsky-Kovchegov equation
@@ -102,15 +102,13 @@ theorem neg_mul_toAmplitude_le_toAmplitude_bkRhs (hα : 0 ≤ αbar) (hε : 0 < 
   rw [bfklBracket_sub_mul]
   nlinarith [(hN x z).1, (hN x z).2, (hN z y).1, (hN z y).2]
 
-/-- **The right-hand side at the upper face.** On amplitudes with values in `[0, 1]` the
-Balitsky-Kovchegov right-hand side is at most `Γ (1 - N x y)`, with `Γ` the emission rate of the
-parent dipole. In particular it is non-positive where the amplitude saturates the unitarity
-bound. -/
+/-- **The right-hand side at the upper face.** On amplitudes with `N ≤ 1` the Balitsky-Kovchegov
+right-hand side is at most `Γ (1 - N x y)`, with `Γ` the emission rate of the parent dipole. In
+particular it is non-positive where `N x y = 1`. -/
 theorem toAmplitude_bkRhs_le_mul_one_sub (hα : 0 ≤ αbar) (hε : 0 < ε) {N : dipoleSpace}
-    (hN : N ∈ unitaritySet) (x y : EuclideanSpace ℝ (Fin 2)) :
+    (hN : ∀ x y, toAmplitude N x y ≤ 1) (x y : EuclideanSpace ℝ (Fin 2)) :
     toAmplitude (bkRhs (cutoffSmallXSystem αbar hε) N) x y ≤
       αbar / (2 * Real.pi) * cutoffEmissionRate ε * (1 - toAmplitude N x y) := by
-  rw [mem_unitaritySet_iff] at hN
   rcases eq_or_ne x y with rfl | hxy
   · simpa using mul_nonneg (by positivity) (cutoffEmissionRate_nonneg ε)
   rw [toAmplitude_bkRhs_cutoffSmallXSystem, mul_assoc,
@@ -120,7 +118,7 @@ theorem toAmplitude_bkRhs_le_mul_one_sub (hα : 0 ≤ αbar) (hε : 0 < ε) {N :
     ((integrable_cutoffDipoleKernel hε x y).mul_const _) fun z ↦ ?_
   refine mul_le_mul_of_nonneg_left ?_ (cutoffDipoleKernel_nonneg ε x y z)
   rw [bfklBracket_sub_mul]
-  nlinarith [(hN x z).2, (hN z y).2]
+  nlinarith [hN x z, hN z y]
 
 /-! ### The truncated equation
 
@@ -139,6 +137,11 @@ private def truncate (N : dipoleSpace) : dipoleSpace :=
     ⟨lipschitzWith_coe_projIcc.uniformContinuous.comp (uniformContinuous_coe_dipoleSpace N),
       fun x ↦ by simp⟩⟩
 
+private theorem coe_truncate (N : dipoleSpace) :
+    (truncate N : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) =
+      BoundedContinuousFunction.comp _ lipschitzWith_coe_projIcc N :=
+  rfl
+
 private theorem toAmplitude_truncate (N : dipoleSpace) (x y : EuclideanSpace ℝ (Fin 2)) :
     toAmplitude (truncate N) x y = projIcc (0 : ℝ) 1 zero_le_one (toAmplitude N x y) := by
   simp [truncate]
@@ -152,15 +155,26 @@ private theorem truncate_of_mem {N : dipoleSpace} (hN : N ∈ unitaritySet) : tr
   ext x y
   rw [toAmplitude_truncate, projIcc_of_mem _ (mem_unitaritySet_iff.1 hN x y)]
 
-private theorem lipschitzWith_truncate : LipschitzWith 1 truncate := fun N M ↦
-  BoundedContinuousFunction.lipschitz_comp lipschitzWith_coe_projIcc
-    (N : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) M
+private theorem lipschitzWith_truncate : LipschitzWith 1 truncate :=
+  LipschitzWith.mk_one fun N M ↦ by
+    rw [Subtype.dist_eq, Subtype.dist_eq, coe_truncate, coe_truncate]
+    simpa using (BoundedContinuousFunction.lipschitz_comp lipschitzWith_coe_projIcc).dist_le_mul
+      (N : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →ᵇ ℝ) M
 
 /-- The right-hand side at the truncated amplitude, with a linear term that pulls the amplitude
 back to its truncation. -/
 private def truncatedRhs (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace) : dipoleSpace :=
   bkRhs (cutoffSmallXSystem αbar hε) (truncate N) +
     (αbar / (2 * Real.pi) * cutoffEmissionRate ε) • (truncate N - N)
+
+private theorem toAmplitude_truncatedRhs (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace)
+    (x y : EuclideanSpace ℝ (Fin 2)) :
+    toAmplitude (truncatedRhs αbar hε N) x y =
+      toAmplitude (bkRhs (cutoffSmallXSystem αbar hε) (truncate N)) x y +
+        αbar / (2 * Real.pi) * cutoffEmissionRate ε *
+          (toAmplitude (truncate N) x y - toAmplitude N x y) := by
+  simp only [truncatedRhs, map_add, map_smul, map_sub, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
+    smul_eq_mul]
 
 private theorem truncatedRhs_of_mem (αbar : ℝ) (hε : 0 < ε) {N : dipoleSpace}
     (hN : N ∈ unitaritySet) :
@@ -175,53 +189,51 @@ private theorem exists_lipschitzWith_truncatedRhs (αbar : ℝ) (hε : 0 < ε) :
   exact ⟨_, (lipschitzOnWith_univ.1 h).add
     ((lipschitzWith_smul _).comp (lipschitzWith_truncate.sub LipschitzWith.id))⟩
 
-/-- The global solution of the truncated equation. -/
-private def truncatedSolution (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace) : ℝ → dipoleSpace :=
-  ODE.globalSolution _ (exists_lipschitzWith_truncatedRhs αbar hε).choose_spec N
+/-- The flow of the truncated equation. -/
+private def truncatedFlow (αbar : ℝ) (hε : 0 < ε) : Flow ℝ dipoleSpace :=
+  TauCeti.flowOfLipschitz (truncatedRhs αbar hε)
+    (exists_lipschitzWith_truncatedRhs αbar hε).choose_spec
 
-private theorem hasDerivAt_truncatedSolution (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace) (Y : ℝ) :
-    HasDerivAt (truncatedSolution αbar hε N)
-      (truncatedRhs αbar hε (truncatedSolution αbar hε N Y)) Y :=
-  ODE.hasDerivAt_globalSolution _ _ N Y
+private theorem hasDerivAt_truncatedFlow (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace) (Y : ℝ) :
+    HasDerivAt (fun Y ↦ truncatedFlow αbar hε Y N)
+      (truncatedRhs αbar hε (truncatedFlow αbar hε Y N)) Y :=
+  TauCeti.hasDerivAt_flowOfLipschitz (exists_lipschitzWith_truncatedRhs αbar hε).choose_spec N Y
 
-private theorem hasDerivAt_toAmplitude_truncatedSolution (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace)
+private theorem hasDerivAt_toAmplitude_truncatedFlow (αbar : ℝ) (hε : 0 < ε) (N : dipoleSpace)
     (x y : EuclideanSpace ℝ (Fin 2)) (Y : ℝ) :
-    HasDerivAt (fun Y ↦ toAmplitude (truncatedSolution αbar hε N Y) x y)
-      (toAmplitude (truncatedRhs αbar hε (truncatedSolution αbar hε N Y)) x y) Y := by
+    HasDerivAt (fun Y ↦ toAmplitude (truncatedFlow αbar hε Y N) x y)
+      (toAmplitude (truncatedRhs αbar hε (truncatedFlow αbar hε Y N)) x y) Y := by
   have h := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
-    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt Y (hasDerivAt_truncatedSolution αbar hε N Y)
+    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt Y (hasDerivAt_truncatedFlow αbar hε N Y)
   simpa [Function.comp_def] using h
 
-private theorem truncatedSolution_mem (hα : 0 ≤ αbar) (hε : 0 < ε) {N : dipoleSpace}
+/-- With `Γ` the emission rate of the parent dipole, `u = N x y` and `u = 1 - N x y` both satisfy
+`u' ≥ -Γ u` along the flow, so they stay non-negative if they start non-negative. -/
+private theorem truncatedFlow_mem (hα : 0 ≤ αbar) (hε : 0 < ε) {N : dipoleSpace}
     (hN : N ∈ unitaritySet) {Y : ℝ} (hY : 0 ≤ Y) :
-    truncatedSolution αbar hε N Y ∈ unitaritySet := by
-  -- Grönwall: a function with `u' ≥ -c u` that starts non-negative stays non-negative.
-  have key {u u' : ℝ → ℝ} {c : ℝ} (h0 : 0 ≤ u 0) (hu : ∀ t, HasDerivAt u (u' t) t)
-      (hle : ∀ t, -c * u t ≤ u' t) : 0 ≤ u Y := by
-    have h := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g := -u) (g' := -u') (lam := c)
-      (continuous_iff_continuousAt.2 fun s ↦ (hu s).continuousAt).neg.continuousOn
-      (fun s _ ↦ (hu s).neg.hasDerivWithinAt) (fun s _ ↦ by simpa using neg_le_neg (hle s)) hY
-    have h' : 0 ≤ u 0 * Real.exp (-(c * (Y - 0))) := by positivity
-    simp only [Pi.neg_apply, neg_mul] at h
-    linarith
+    truncatedFlow αbar hε Y N ∈ unitaritySet := by
   refine mem_unitaritySet_iff.2 fun x y ↦ ?_
-  have h0 : truncatedSolution αbar hε N 0 = N := ODE.globalSolution_zero _ _ N
-  have hN' := mem_unitaritySet_iff.1 hN x y
-  have hu := hasDerivAt_toAmplitude_truncatedSolution αbar hε N x y
-  have hmem (Y : ℝ) := truncate_mem_unitaritySet (truncatedSolution αbar hε N Y)
+  have h₀ := mem_unitaritySet_iff.1 hN x y
+  rw [← (truncatedFlow αbar hε).map_zero_apply N] at h₀
+  have hu := hasDerivAt_toAmplitude_truncatedFlow αbar hε N x y
+  have hu' (Y : ℝ) := (hu Y).const_sub 1
+  have hmem (Y : ℝ) := truncate_mem_unitaritySet (truncatedFlow αbar hε Y N)
   constructor
-  · refine key (c := αbar / (2 * Real.pi) * cutoffEmissionRate ε) (by rw [h0]; exact hN'.1) hu
-      fun Y ↦ ?_
-    have := neg_mul_toAmplitude_le_toAmplitude_bkRhs hα hε (hmem Y) x y
-    simp only [truncatedRhs, map_add, map_smul, map_sub, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
-      smul_eq_mul]
-    linarith
-  · refine sub_nonneg.1 (key (c := αbar / (2 * Real.pi) * cutoffEmissionRate ε)
-      (by rw [h0]; exact sub_nonneg.2 hN'.2) (fun Y ↦ (hu Y).const_sub 1) fun Y ↦ ?_)
-    have := toAmplitude_bkRhs_le_mul_one_sub hα hε (hmem Y) x y
-    simp only [truncatedRhs, map_add, map_smul, map_sub, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
-      smul_eq_mul]
-    linarith
+  · refine (mul_nonneg h₀.1 (Real.exp_nonneg _)).trans
+      (TauCeti.mul_exp_neg_integral_le_of_deriv_add_mul_nonneg
+        (q := fun _ ↦ αbar / (2 * Real.pi) * cutoffEmissionRate ε) hY
+        (HasDerivAt.continuousOn fun t _ ↦ hu t) continuousOn_const intervalIntegrable_const
+        (fun t _ ↦ hu t) fun t _ ↦ ?_)
+    rw [toAmplitude_truncatedRhs]
+    linarith [neg_mul_toAmplitude_le_toAmplitude_bkRhs hα hε (hmem t) x y]
+  · refine sub_nonneg.1 ((mul_nonneg (sub_nonneg.2 h₀.2) (Real.exp_nonneg _)).trans
+      (TauCeti.mul_exp_neg_integral_le_of_deriv_add_mul_nonneg
+        (q := fun _ ↦ αbar / (2 * Real.pi) * cutoffEmissionRate ε) hY
+        (HasDerivAt.continuousOn fun t _ ↦ hu' t) continuousOn_const intervalIntegrable_const
+        (fun t _ ↦ hu' t) fun t _ ↦ ?_))
+    rw [toAmplitude_truncatedRhs]
+    linarith [toAmplitude_bkRhs_le_mul_one_sub hα hε
+      (fun x y ↦ (mem_unitaritySet_iff.1 (hmem t) x y).2) x y]
 
 /-! ### The semiflow -/
 
@@ -230,16 +242,14 @@ that satisfy the unitarity bound: `cutoffBKFlow hα hε Y N` is the amplitude a 
 the amplitude `N`. It is the solution of the equation by `SmallX.isIntegralCurveOn_cutoffBKFlow` and
 `SmallX.eq_cutoffBKFlow_of_isIntegralCurveOn`. -/
 def cutoffBKFlow (hα : 0 ≤ αbar) (hε : 0 < ε) : Flow ℝ≥0 unitaritySet where
-  toFun Y N := ⟨truncatedSolution αbar hε N Y, truncatedSolution_mem hα hε N.property Y.val_nonneg⟩
-  cont' := by
-    refine Continuous.subtype_mk ?_ _
-    exact (ODE.continuous_globalSolution _ _).comp
-      ((NNReal.continuous_coe.comp continuous_fst).prodMk
-        (continuous_subtypeVal.comp continuous_snd))
-  map_add' Y₁ Y₂ N := Subtype.ext <| by
-    rw [add_comm]
-    exact ODE.globalSolution_add _ _ (N : dipoleSpace) Y₂ Y₁
-  map_zero' N := Subtype.ext <| ODE.globalSolution_zero _ _ _
+  toFun Y N := ⟨truncatedFlow αbar hε Y N, truncatedFlow_mem hα hε N.property Y.coe_nonneg⟩
+  cont' := ((truncatedFlow αbar hε).continuous (by fun_prop) (by fun_prop)).subtype_mk _
+  map_add' _ _ _ := Subtype.ext ((truncatedFlow αbar hε).map_add _ _ _)
+  map_zero' _ := Subtype.ext ((truncatedFlow αbar hε).map_zero_apply _)
+
+private theorem coe_cutoffBKFlow_apply (hα : 0 ≤ αbar) (hε : 0 < ε) (Y : ℝ≥0) (N : unitaritySet) :
+    (cutoffBKFlow hα hε Y N : dipoleSpace) = truncatedFlow αbar hε Y N :=
+  rfl
 
 /-- **Global existence.** For every initial amplitude that satisfies the unitarity bound at rapidity
 `Y₀`, the semiflow solves the cut-off Balitsky-Kovchegov equation at all rapidities `Y ≥ Y₀`. -/
@@ -247,12 +257,12 @@ theorem isIntegralCurveOn_cutoffBKFlow (hα : 0 ≤ αbar) (hε : 0 < ε) (N₀ 
     IsIntegralCurveOn (fun Y ↦ (cutoffBKFlow hα hε (Y - Y₀).toNNReal N₀ : dipoleSpace))
       (fun _ ↦ bkRhs (cutoffSmallXSystem αbar hε)) (Ici Y₀) := by
   have heq {Y : ℝ} (hY : Y ∈ Ici Y₀) : (cutoffBKFlow hα hε (Y - Y₀).toNNReal N₀ : dipoleSpace) =
-      truncatedSolution αbar hε N₀ (Y - Y₀) :=
-    congrArg (truncatedSolution αbar hε N₀) (Real.coe_toNNReal _ (sub_nonneg.2 hY))
+      truncatedFlow αbar hε (Y - Y₀) N₀ := by
+    rw [coe_cutoffBKFlow_apply, Real.coe_toNNReal _ (sub_nonneg.2 hY)]
   intro Y hY
-  have h := (hasDerivAt_truncatedSolution αbar hε N₀ (Y - Y₀)).comp_sub_const Y Y₀
+  have h := (hasDerivAt_truncatedFlow αbar hε N₀ (Y - Y₀)).comp_sub_const Y Y₀
   rw [truncatedRhs_of_mem αbar hε
-    (truncatedSolution_mem hα hε N₀.property (sub_nonneg.2 hY)), ← heq hY] at h
+    (truncatedFlow_mem hα hε N₀.property (sub_nonneg.2 hY)), ← heq hY] at h
   exact h.hasDerivWithinAt.congr (fun _ ↦ heq) (heq hY)
 
 /-- **Uniqueness.** A solution of the cut-off Balitsky-Kovchegov equation on an interval `s` of

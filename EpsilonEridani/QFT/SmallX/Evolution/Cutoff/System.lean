@@ -33,8 +33,9 @@ The dipole space is complete, so the results for a general `SmallXSystem` apply:
 `Factorization.Evolution.bk_exists_local` gives solutions of the cut-off Balitsky-Kovchegov
 equation on a short rapidity interval, `Factorization.Evolution.bkSolution_unique_on_Icc` their
 uniqueness, and `Factorization.Evolution.bfkl_exists_unique` global solutions of the linear
-equation. Global existence for the non-linear equation needs the unitarity bound `0 ≤ N ≤ 1`; both
-are proved in `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Unitarity`.
+equation. For the non-linear equation with `αbar ≥ 0` and initial data with `0 ≤ N ≤ 1`, a solution
+exists at all later rapidities and keeps this bound; this is proved in
+`EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Unitarity`.
 
 See Mueller, *Nucl. Phys.* **B415** (1994) 373, for the dipole kernel with an ultraviolet cut-off,
 Kovchegov, *Phys. Rev.* **D60** (1999) 034008, for the non-linear equation, and Kovchegov and

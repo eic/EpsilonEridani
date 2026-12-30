@@ -13,7 +13,8 @@ public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
 
 Rapidity evolution of the colour dipole amplitude `N x y` — the linear BFKL equation and the
 non-linear Balitsky-Kovchegov equation — is posed as an evolution equation on a Banach space of
-amplitudes. This file constructs that space and the subset on which unitarity holds.
+amplitudes. This file constructs that space and two subsets of it: the amplitudes that satisfy the
+unitarity bound `0 ≤ N x y ≤ 1`, and the smaller set of admissible amplitudes.
 
 The *dipole space* `SmallX.dipoleSpace` consists of the bounded uniformly continuous real
 functions `N (x, y)` of the two transverse endpoints that vanish on the diagonal, `N (x, x) = 0`,
@@ -24,12 +25,17 @@ Banach space: the diagonal constraint, colour transparency, survives every limit
 norm. The supremum norm is used, rather than an `L²` norm, because the unitarity bound
 `0 ≤ N x y ≤ 1` is a pointwise statement, and in this norm it describes a closed, bounded set.
 
+The *unitarity set* `SmallX.unitaritySet` consists of the elements of the dipole space whose
+amplitude satisfies `0 ≤ N x y ≤ 1` at every pair of endpoints. A rapidity evolution preserves
+unitarity if it leaves this set invariant.
+
 The *admissible set* `SmallX.admissibleSet` consists of the elements of the dipole space whose
 amplitude `SmallX.toAmplitude f` is admissible in the sense of `SmallX.IsAdmissible`: its S-matrix
 `1 - N` is a positive-semidefinite kernel with values in `[0, 1]`. It is closed, convex and bounded,
 but it is not a linear subspace: an admissible amplitude is non-negative, so its negative is
-admissible only when it vanishes. Unitarity of a rapidity evolution is therefore a statement that
-this set is invariant, not that some subspace is preserved.
+admissible only when it vanishes. It is contained in the unitarity set. That an evolution leaves the
+admissible set invariant is a stronger statement than that it preserves unitarity for admissible
+initial amplitudes: it also requires `1 - N` to stay positive semidefinite.
 
 The Golec-Biernat-Wüsthoff amplitude is uniformly continuous and gives an element
 `SmallX.golecBiernatWusthoffDipole` of the admissible set, nonzero for a nonzero saturation scale.

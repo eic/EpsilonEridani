@@ -87,9 +87,10 @@ Four honest gaps, none of them papered over:
    that rules out blow-up and upgrades local to global existence for the *physical* equation
    -- is not stated or used anywhere below. `exists_no_global_bkSolution` is precisely the
    statement that without it the abstract structure is not enough. For the cut-off dipole
-   kernel the bound is `SmallX.mem_unitaritySet_of_isIntegralCurveOn` and global existence is
-   `SmallX.isIntegralCurveOn_cutoffBKFlow` (in
-   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Unitarity`).
+   kernel with coupling `αbar ≥ 0`, and initial data with `0 ≤ N ≤ 1`, a solution exists at all
+   later rapidities (`SmallX.isIntegralCurveOn_cutoffBKFlow`) and keeps the bound
+   (`SmallX.mem_unitaritySet_of_isIntegralCurveOn`); both are in
+   `EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Unitarity`.
 
 ## iv. Table of contents
 
@@ -410,8 +411,9 @@ The pairing used is the negative of multiplication, i.e. the *wrong* sign relati
 physical BK, where the quadratic term subtracts from the linear growth. That is the content
 of the statement: the sign of the dipole term is load-bearing. With the physical sign and
 the unitarity bound `0 ≤ N ≤ 1` there is no blow-up, but neither the sign convention alone
-nor the abstract bounds assumed in `SmallXSystem` deliver that -- the unitarity bound is an
-input this development does not have. -/
+nor the abstract bounds assumed in `SmallXSystem` deliver that: the unitarity bound is not part
+of that structure. For the cut-off dipole kernel it is proved in
+`SmallX.mem_unitaritySet_of_isIntegralCurveOn`. -/
 
 /-- The scalar equation `F' = F ^ 2` has no solution on all of `ℝ` with `F 0 = 1`.
 
