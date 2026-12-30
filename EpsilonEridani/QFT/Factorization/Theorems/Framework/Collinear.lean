@@ -5,9 +5,9 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.QFT.Factorization.Convolution.CommutesWithIntegral
 public import EpsilonEridani.QFT.Factorization.DIS.LO
-public import EpsilonEridani.QFT.Factorization.Theorems.Framework.AllOrders
+public import EpsilonEridani.QFT.Factorization.Theorems.Framework.Uniform
 
 /-!
 # Collinear factorisation to all perturbative orders
@@ -35,6 +35,19 @@ parton-model flavour sum directly. With unconstrained densities, the Born term c
 reproduce an arbitrary observable, so the factorisation predicate takes the densities as
 explicit arguments.
 
+When the densities are integrals over a family, `orderConvolution_integral_right` exchanges the
+collinear sum with that integral, provided that each coefficient functional commutes with it
+(`CoefficientFunctional.CommutesWithIntegral`).
+
+The same formula for a family of targets, with constants uniform in the target, is
+`FactorizesUniformly`. It is the case of one momentum fraction of `ApproximatesUniformly`, whose
+reindexing and change of weight apply to it directly. The linear operations act on the coefficient
+series, through `FactorizesUniformly.add`, `FactorizesUniformly.smul`, `FactorizesUniformly.neg` and
+`FactorizesUniformly.sub`. By `FactorizesUniformly.integral` the integral over such a family
+factorises with the integrated densities, when the weight has logarithmic moments, the observables
+are integrable over the targets for large `Q`, and the coefficient functionals commute with the
+integral of the densities.
+
 ## References
 
 * J. C. Collins, D. E. Soper and G. Sterman, *Factorization of hard processes in QCD*,
@@ -47,7 +60,7 @@ public section
 noncomputable section
 
 open scoped BigOperators
-open Finset.HasAntidiagonal Filter Topology Set Asymptotics
+open Finset.HasAntidiagonal Filter MeasureTheory Topology Set Asymptotics
 
 namespace EpsilonEridani.QFT.Factorization
 
@@ -131,6 +144,39 @@ theorem convolve_orderConvolution {C : CoefficientFunctional} {S : AddSubmonoid 
       convolve_finsetSum_right hC _ _ x fun i _ => hf kl hkl i
   · rw [Convolution.mellinTestFunction_sum]
     exact sum_mem fun i _ => hf kl hkl i
+
+section Integral
+
+variable {κ : Type*} [MeasurableSpace κ] {ν : Measure κ}
+  {C : ℕ → Flavor → ℝ → CoefficientFunctional} {f : κ → ℕ → Flavor → ℝ → ℝ → ℝ} {n : ℕ} {x Q : ℝ}
+
+/-- The order-`n` collinear sums with a family of densities `f a` are integrable in `a`, when each
+coefficient functional in the sum commutes with the integral of the test functions of the
+densities it meets. -/
+theorem integrable_orderConvolution
+    (h : ∀ kl ∈ antidiagonal n, ∀ i, CommutesWithIntegral (C kl.1 i Q) ν
+      fun a => mellinTestFunction (fun y => f a kl.2 i y Q) x) :
+    Integrable (fun a => orderConvolution C (f a) n x Q) ν := by
+  simp only [orderConvolution_def]
+  exact integrable_finsetSum _ fun kl hkl =>
+    integrable_finsetSum _ fun i _ => (h kl hkl i).integrable_convolve
+
+/-- The order-`n` collinear sum with an integral of densities is the integral of the collinear sums,
+when each coefficient functional in the sum commutes with the integral of the test functions of the
+densities it meets. -/
+theorem orderConvolution_integral_right
+    (h : ∀ kl ∈ antidiagonal n, ∀ i, CommutesWithIntegral (C kl.1 i Q) ν
+      fun a => mellinTestFunction (fun y => f a kl.2 i y Q) x) :
+    orderConvolution C (fun l i x Q => ∫ a, f a l i x Q ∂ν) n x Q =
+      ∫ a, orderConvolution C (f a) n x Q ∂ν := by
+  simp only [orderConvolution_def]
+  rw [integral_finsetSum _ fun kl hkl =>
+    integrable_finsetSum _ fun i _ => (h kl hkl i).integrable_convolve]
+  refine Finset.sum_congr rfl fun kl hkl => ?_
+  rw [integral_finsetSum _ fun i _ => (h kl hkl i).integrable_convolve]
+  exact Finset.sum_congr rfl fun i _ => (h kl hkl i).convolve_integral_right
+
+end Integral
 
 /-- The order-`n` sum splits into the order-zero coefficient functionals, which meet the
 order-`n` densities, and the terms with densities of order `l < n`. -/
@@ -275,5 +321,121 @@ theorem exists_density_factorizesToAllOrders (F : ℕ → ℝ → ℝ → ℝ) (
   refine ⟨fun n _ x Q => F n x Q, ApproximatesToAllOrders.of_eq fun n x hx Q => ?_⟩
   rw [orderConvolution_deltaAtOne (fun _ => 1) _ _ _ _ hx.2.le]
   simp
+
+/-! ## Uniform factorisation of a family of targets -/
+
+section Uniform
+
+variable {κ : Type*}
+
+/-- A family of targets, indexed by `a : κ`, *factorises uniformly*: at each order `n` and momentum
+fraction `x ∈ (0, 1)`, the observable `F a n x Q` is the collinear sum of the common coefficient
+functionals `C` with the densities `f a` of the target, up to a remainder bounded by
+`c (μ a / Q) ^ p (1 + |log (Q / μ a)|) ^ m * w a` for `Q ≥ Q₀`, with `c`, `Q₀` and `m` the same for
+all targets. Here `μ a` is the scale of the target and `w a` its weight. -/
+abbrev FactorizesUniformly (F : κ → ℕ → ℝ → ℝ → ℝ) (C : ℕ → Flavor → ℝ → CoefficientFunctional)
+    (f : κ → ℕ → Flavor → ℝ → ℝ → ℝ) (μ w : κ → ℝ) (p : ℝ) : Prop :=
+  ApproximatesUniformly (Ioo 0 1) F (fun a => orderConvolution C (f a)) μ w p
+
+variable {F G : κ → ℕ → ℝ → ℝ → ℝ} {C C' : ℕ → Flavor → ℝ → CoefficientFunctional}
+  {f : κ → ℕ → Flavor → ℝ → ℝ → ℝ} {μ w : κ → ℝ} {p Λ : ℝ}
+
+/-- Defining property of `FactorizesUniformly`. -/
+theorem factorizesUniformly_iff :
+    FactorizesUniformly F C f μ w p ↔
+      ∀ n : ℕ, ∀ x ∈ Ioo (0 : ℝ) 1, ∃ (c Q₀ : ℝ) (m : ℕ), ∀ Q ≥ Q₀, ∀ a,
+        |F a n x Q - orderConvolution C (f a) n x Q| ≤
+          c * (μ a / Q) ^ p * (1 + |Real.log (Q / μ a)|) ^ m * w a :=
+  approximatesUniformly_iff
+
+omit [Fintype Flavor] in
+/-- Commutation of each coefficient functional with the integral of the densities for all large `Q`
+holds for all large `Q` at once for the finitely many functionals and densities at order `n`. -/
+private theorem eventually_commutesWithIntegral [Finite Flavor] [MeasurableSpace κ] {ν : Measure κ}
+    {x : ℝ} (hC : ∀ k l i, ∀ᶠ Q in atTop, CommutesWithIntegral (C k i Q) ν
+      fun a => mellinTestFunction (fun y => f a l i y Q) x) (n : ℕ) :
+    ∀ᶠ Q in atTop, ∀ kl ∈ antidiagonal n, ∀ i, CommutesWithIntegral (C kl.1 i Q) ν
+      fun a => mellinTestFunction (fun y => f a kl.2 i y Q) x :=
+  (Filter.eventually_all_finset _).mpr fun kl _ => Filter.eventually_all.mpr fun i => hC kl.1 kl.2 i
+
+/-- When the coefficient functionals commute with the integral of the densities for all large `Q`,
+the collinear sums at order `n` are integrable over the targets for all large `Q`. -/
+theorem eventually_integrable_orderConvolution
+    [MeasurableSpace κ] {ν : Measure κ} {x : ℝ}
+    (hC : ∀ k l i, ∀ᶠ Q in atTop, CommutesWithIntegral (C k i Q) ν
+      fun a => mellinTestFunction (fun y => f a l i y Q) x) (n : ℕ) :
+    ∀ᶠ Q in atTop, Integrable (fun a => orderConvolution C (f a) n x Q) ν :=
+  (eventually_commutesWithIntegral hC n).mono fun _ => integrable_orderConvolution
+
+/-- When the coefficient functionals commute with the integral of the densities for all large `Q`,
+the collinear sum at order `n` with the integrated densities is the integral of the collinear sums
+for all large `Q`. -/
+theorem eventually_orderConvolution_integral_right
+    [MeasurableSpace κ] {ν : Measure κ} {x : ℝ}
+    (hC : ∀ k l i, ∀ᶠ Q in atTop, CommutesWithIntegral (C k i Q) ν
+      fun a => mellinTestFunction (fun y => f a l i y Q) x) (n : ℕ) :
+    ∀ᶠ Q in atTop, orderConvolution C (fun l i x Q => ∫ a, f a l i x Q ∂ν) n x Q =
+      ∫ a, orderConvolution C (f a) n x Q ∂ν :=
+  (eventually_commutesWithIntegral hC n).mono fun _ => orderConvolution_integral_right
+
+namespace FactorizesUniformly
+
+/-- Each member of a uniformly factorising family factorises to all orders, at its own scale. -/
+theorem factorizesToAllOrders (h : FactorizesUniformly F C f μ w p) (a : κ) :
+    FactorizesToAllOrders (F a) C (f a) (μ a) p :=
+  h.approximatesToAllOrders a
+
+/-- The zero observables factorise uniformly with the zero coefficient series. -/
+@[simp]
+theorem zero : FactorizesUniformly 0 0 f μ w p :=
+  .of_eq fun _ _ _ _ _ => by simp
+
+/-- Adding two uniformly factorising families with the same densities, scales and weight gives a
+uniformly factorising family with the sum of their coefficient series. -/
+theorem add (hF : FactorizesUniformly F C f μ w p) (hG : FactorizesUniformly G C' f μ w p) :
+    FactorizesUniformly (F + G) (C + C') f μ w p :=
+  (ApproximatesUniformly.add hF hG).congr (fun _ _ _ _ _ => rfl) fun _ _ _ _ _ => by simp
+
+/-- Scaling a uniformly factorising family and its coefficient series by the same real scalar
+preserves uniform factorisation. -/
+theorem smul (h : FactorizesUniformly F C f μ w p) (r : ℝ) :
+    FactorizesUniformly (r • F) (r • C) f μ w p :=
+  (ApproximatesUniformly.smul h r).congr (fun _ _ _ _ _ => rfl) fun _ _ _ _ _ => by simp
+
+/-- Negating a uniformly factorising family and its coefficient series preserves uniform
+factorisation. -/
+theorem neg (h : FactorizesUniformly F C f μ w p) : FactorizesUniformly (-F) (-C) f μ w p :=
+  (ApproximatesUniformly.neg h).congr (fun _ _ _ _ _ => rfl) fun _ _ _ _ _ => by simp
+
+/-- Subtracting two uniformly factorising families with the same densities, scales and weight gives
+a uniformly factorising family with the difference of their coefficient series. -/
+theorem sub (hF : FactorizesUniformly F C f μ w p) (hG : FactorizesUniformly G C' f μ w p) :
+    FactorizesUniformly (F - G) (C - C') f μ w p :=
+  (ApproximatesUniformly.sub hF hG).congr (fun _ _ _ _ _ => rfl) fun _ _ _ _ _ => by simp
+
+/-- **Factorisation of an integral over targets.** Let a family of targets factorise uniformly with
+coefficient functionals `C`, densities `f a` and nonnegative scales `μ a`. If the moments
+`∫ (μ a / Λ) ^ p (1 + |log (μ a / Λ)|) ^ m w a dν(a)` of the weight converge, if the observables are
+integrable over the targets for all large `Q`, and if the coefficient functionals commute with the
+integral of the densities for all large `Q`, then the integrated observable factorises with the same
+coefficient functionals and the integrated densities, with a remainder suppressed by the same power
+of `Λ / Q`. -/
+theorem integral [MeasurableSpace κ] {ν : Measure κ} (h : FactorizesUniformly F C f μ w p)
+    (hμ : ∀ a, 0 ≤ μ a) (hΛ : 0 < Λ)
+    (hmom : ∀ m : ℕ, Integrable
+      (fun a => (μ a / Λ) ^ p * (1 + |Real.log (μ a / Λ)|) ^ m * w a) ν)
+    (hF : ∀ n, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ᶠ Q in atTop, Integrable (fun a => F a n x Q) ν)
+    (hC : ∀ k l i, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ᶠ Q in atTop, CommutesWithIntegral (C k i Q) ν
+      fun a => mellinTestFunction (fun y => f a l i y Q) x) :
+    FactorizesToAllOrders (fun n x Q => ∫ a, F a n x Q ∂ν) C
+      (fun l i x Q => ∫ a, f a l i x Q ∂ν) Λ p :=
+  (ApproximatesUniformly.integral h hμ hΛ hmom hF fun n x hx =>
+    eventually_integrable_orderConvolution (fun k l i => hC k l i x hx) n).congr'
+    (fun _ _ _ => .rfl) fun n x hx =>
+      eventually_orderConvolution_integral_right (fun k l i => hC k l i x hx) n
+
+end FactorizesUniformly
+
+end Uniform
 
 end EpsilonEridani.QFT.Factorization

@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Factorization.Convolution.Functional
+public import EpsilonEridani.QFT.Factorization.Theorems.Framework.Collinear
 import EpsilonEridani.Mathematics.Logic.Function.DependsOn
 
 /-!
@@ -37,6 +37,11 @@ coefficient functionals are finite at the physical dimension and are the same on
 in the hadronic formula `FactorizesToAllOrders`. What is proved here is that no other choice is
 possible.
 
+The last section connects the partonic sum with the hadronic formula. Folded with a density `g` of
+the parton `j`, which may be off shell, the partonic sum is the collinear sum `orderConvolution`
+with the densities `D l i j ⊗ g`. Observables that are exactly partonic sums therefore factorise
+uniformly in the target.
+
 ## Main definitions
 
 * `partonicOrderConvolution C D n j`: the order-`n` Cauchy sum
@@ -61,6 +66,11 @@ possible.
 * `partonicCoefficient_induction`: an induction principle for the coefficient functionals, from
   which `partonicCoefficient_apply_zero` and `dependsOn_partonicCoefficient` (the coefficient
   functionals inherit the locality of the observables in the test function) follow.
+* `convolve_partonicOrderConvolution`: the convolution of the partonic sum with a density `g` of the
+  parton `j` is the collinear sum `orderConvolution` with the densities `D l i j ⊗ g`, under the
+  support and homogeneity conditions of `CoefficientFunctional.convolve_conv`.
+* `factorizesUniformly_partonicOrderConvolution`: under the same conditions, partonic observables
+  that are exactly the partonic sums factorise uniformly in the target, without remainder.
 
 ## Implementation notes
 
@@ -74,10 +84,13 @@ partonic sums. For the same reason `conv` is additive only in its left factor, s
 coefficient series do not form a power-series ring and the inversion of power series with
 invertible constant term does not apply; the recursion is written out instead.
 
-Only the order of the perturbative expansion is indexed here. The hard scale, the
+In the recursion and the uniqueness results only the order of the perturbative expansion is indexed.
+The hard scale, the
 factorisation scale and the kinematic variables are held fixed. A family depending on them, such
 as the coefficient functionals `C k i Q` of `FactorizesToAllOrders`, is treated at each value of
-them separately.
+them separately. The last section takes families depending on `Q`, with densities `D a` that may
+also depend on the state `a` of the target, because `orderConvolution` and `FactorizesUniformly`
+are statements about such families.
 
 ## References
 
@@ -370,5 +383,45 @@ theorem partonicOrderConvolution_partonicCoefficient [DecidableEq Flavor]
     (hD : ∀ l i j, D (l + 1) i j 0 = 0) (n : ℕ) (j : Flavor) :
     partonicOrderConvolution (partonicCoefficient F D) D n j = F n j :=
   (forall_partonicOrderConvolution_eq_iff hD0 (partonicCoefficient_apply_zero hF hD)).mpr rfl n j
+
+/-! ## Partonic factorisation with densities of a parton in a parton -/
+
+section FoldedDensity
+
+variable {κ : Type*} {C : ℕ → Flavor → ℝ → CoefficientFunctional}
+
+/-- The convolution of the partonic Cauchy sum with a density `g` of the parton `j` is the collinear
+sum with the densities `D l i j ⊗ g`: the density of `i` in `j`, folded with the density of `j`. The
+hypotheses are those of `CoefficientFunctional.convolve_conv`. -/
+theorem convolve_partonicOrderConvolution {D : ℕ → Flavor → Flavor → ℝ → CoefficientFunctional}
+    {Q : ℝ} (hC : ∀ k i, DependsOn (C k i Q) (Set.Ioi 0))
+    (hD : ∀ l i j, DependsOn (D l i j Q) (Set.Iic 1))
+    (hDsmul : ∀ l i j, ∀ c : ℝ, 0 < c → ∀ φ, D l i j Q (c • φ) = c * D l i j Q φ)
+    (g : ℝ → ℝ) (n : ℕ) (j : Flavor) (x : ℝ) :
+    convolve (partonicOrderConvolution (fun k i => C k i Q) (fun l i j => D l i j Q) n j) g x =
+      orderConvolution C (fun l i y Q => convolve (D l i j Q) g y) n x Q := by
+  simp only [partonicOrderConvolution_def, orderConvolution_def, convolve_sum,
+    convolve_conv (hC _ _) (hD _ _ _) (hDsmul _ _ _)]
+
+/-- **Exact partonic factorisation is uniform.** Let the observable on the parton `j a` in the state
+`a` be the partonic Cauchy sum of `C` with parton-in-parton densities `D a`, and let `g a` be the
+momentum-fraction density of that parton. Suppose, as in `CoefficientFunctional.convolve_conv`, that
+`C k i Q` depends only on the values of the test function on `(0, ∞)`, that `D a l i j Q` depends
+only on its values on `(-∞, 1]`, and that `D a l i j Q` is positively homogeneous. Then the
+observables folded with `g a` factorise uniformly, for every scale, weight and power. -/
+theorem factorizesUniformly_partonicOrderConvolution
+    {D : κ → ℕ → Flavor → Flavor → ℝ → CoefficientFunctional}
+    (hC : ∀ k i Q, DependsOn (C k i Q) (Set.Ioi 0))
+    (hD : ∀ a l i j Q, DependsOn (D a l i j Q) (Set.Iic 1))
+    (hDsmul : ∀ a l i j Q, ∀ c : ℝ, 0 < c → ∀ φ, D a l i j Q (c • φ) = c * D a l i j Q φ)
+    (j : κ → Flavor) (g : κ → ℝ → ℝ) (μ w : κ → ℝ) (p : ℝ) :
+    FactorizesUniformly
+      (fun a n x Q => convolve
+        (partonicOrderConvolution (fun k i => C k i Q) (fun l i j => D a l i j Q) n (j a)) (g a) x)
+      C (fun a l i y Q => convolve (D a l i (j a) Q) (g a) y) μ w p :=
+  .of_eq fun a n x _ Q => convolve_partonicOrderConvolution (fun k i => hC k i Q)
+    (fun l i j => hD a l i j Q) (fun l i j => hDsmul a l i j Q) (g a) n (j a) x
+
+end FoldedDensity
 
 end EpsilonEridani.QFT.Factorization
