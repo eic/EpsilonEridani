@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.Sigmoid.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
