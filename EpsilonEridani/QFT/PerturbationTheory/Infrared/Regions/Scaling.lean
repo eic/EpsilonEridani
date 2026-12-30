@@ -21,8 +21,9 @@ order `Q (lam ^ a, lam ^ b, lam ^ c)`. The words "hard", "collinear", "soft", "u
 that depends on which soft scaling is meant has to say so: in the literature "soft" denotes
 `(1, 1, 1)` in some places and `(2, 2, 2)` in others.
 
-The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`, so that
-`k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part is measured by its square
+The light-cone components are those of a `LinearMap.BilinForm.LightConeBasis`. For a reflexive
+form (`B.IsRefl`), they satisfy `k² = 2 k⁺ k⁻ + k_T · k_T`. The size of the transverse part
+is measured by its square
 `k_T · k_T`, of order `Q ^ 2 lam ^ (2 c)`; for Minkowski space `k_T · k_T = -|k_T|²` is minus the
 Euclidean square of the transverse components, so this is the statement `|k_T| ≍ Q lam ^ c`.
 The results on transverse scalar products and on sums of momenta (the Cauchy–Schwarz bound, the
@@ -34,7 +35,8 @@ is not bounded by those of its terms.
 The *virtuality exponent* `virtExp (a, b, c) = min (a + b) (2 c)` is the power of `lam` that
 bounds `k² / Q²`, and it is attained when the two terms of `k²` do not have the same order. The
 named scalings all lie on the boundary `a + b = 2 c`, where the two terms can cancel. There the
-bound is attained if the two terms, divided by the common power, have limits with nonzero sum.
+bound is attained for a reflexive form if the two terms, divided by `Q ^ 2 * lam ^ virtExp s`,
+have limits with nonzero sum.
 
 ## Main definitions
 
@@ -65,8 +67,8 @@ bound is attained if the two terms, divided by the common power, have limits wit
   `HasScaling.bilinForm_self_isEquivalent_transverseProj_self` follow.
 * `HasScaling.isTheta_bilinForm_self`: when `a + b ≠ 2 c` the bound is attained,
   `k² ≍ Q ^ 2 lam ^ virtExp s`.
-* `isTheta_bilinForm_self_of_tendsto`: the bound is also attained when the two terms divided by
-  `Q ^ 2 lam ^ virtExp s` converge to limits with nonzero sum.
+* `isTheta_bilinForm_self_of_tendsto`: for a reflexive form, the bound is also attained when the
+  two terms divided by `Q ^ 2 lam ^ virtExp s` converge to limits with nonzero sum.
 * `bilinForm_self_isEquivalent_transverseProj_self_of_mem_glauber`: the defining
   property of the Glauber set, `k² = k_T · k_T (1 + o(1))`; it needs no lower bound on the
   longitudinal components, which may vanish identically.
@@ -607,8 +609,9 @@ theorem HasScaling.isTheta_bilinForm_self (h : HasScaling L s Q k)
   · rw [Scaling.virtExp_eq_two_mul_transverse hs.le]
     exact (h.bilinForm_self_isEquivalent_transverseProj_self hB hs).isTheta.trans h.transverse
 
-/-- If the longitudinal and transverse terms divided by `Q ^ 2 * lam ^ s.virtExp` converge to
-limits with nonzero sum, the virtuality has exact order `Q ^ 2 * lam ^ s.virtExp`.
+/-- For a reflexive bilinear form (`B.IsRefl`), if the longitudinal and transverse terms
+divided by `Q ^ 2 * lam ^ s.virtExp` converge to limits with nonzero sum, the virtuality is
+`Θ(Q ^ 2 * lam ^ s.virtExp)`.
 This applies in particular when the longitudinal and transverse exponents coincide. -/
 theorem isTheta_bilinForm_self_of_tendsto {a b : ℝ}
     (hlong : Tendsto (fun lam ↦

@@ -12,6 +12,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.On
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Topology.Instances.Complex
+import Mathlib.Analysis.Normed.Operator.Asymptotics
 
 /-!
 # Feynman diagram extensions
@@ -101,16 +102,34 @@ def massShellPolynomial (k : Momentum) (mass : ℝ) : ℝ :=
 def regularizedDenominator (x ε : ℝ) : ℂ :=
   (x : ℂ) + Complex.I * (ε : ℂ)
 
+/-- The real part of the regularized denominator is its real input. -/
+@[simp] lemma regularizedDenominator_re (x ε : ℝ) : (regularizedDenominator x ε).re = x := by
+  simp [regularizedDenominator]
+
+/-- The imaginary part of the regularized denominator is the regulator. -/
+@[simp] lemma regularizedDenominator_im (x ε : ℝ) : (regularizedDenominator x ε).im = ε := by
+  simp [regularizedDenominator]
+
+open Asymptotics in
+/-- Along any filter, the regularized denominator is of the same asymptotic order as the
+pair of its real input and regulator, via Mathlib's `Complex.equivRealProdCLM`. -/
+theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε : α → ℝ) :
+    (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] fun a ↦ (x a, ε a) := by
+  let e := Complex.equivRealProdCLM
+  have he : ∀ a, e (regularizedDenominator (x a) (ε a)) = (x a, ε a) := by
+    intro a
+    change ((regularizedDenominator (x a) (ε a)).re, (regularizedDenominator (x a) (ε a)).im) = _
+    rw [regularizedDenominator_re, regularizedDenominator_im]
+  exact ⟨(e.isBigO_comp_rev _ l).congr_right he, (e.isBigO_comp _ l).congr_left he⟩
+
 /-- The $+i\varepsilon$ denominator is nonzero for all $\varepsilon > 0$. -/
 lemma regularizedDenominator_ne_zero (x ε : ℝ) (hε : 0 < ε) :
     regularizedDenominator x ε ≠ 0 := by
   intro h
-  have him : (regularizedDenominator x ε).im = ε := by
-    simp [regularizedDenominator]
   have hz : (regularizedDenominator x ε).im = 0 := by
     simp [h]
   have hε0 : ε = 0 := by
-    simpa [him] using hz
+    simpa only [regularizedDenominator_im] using hz
   exact hε.ne' hε0
 
 /-- The massless denominator for gluon/ghost lines is nonzero for $\varepsilon > 0$. -/

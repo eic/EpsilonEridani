@@ -8,19 +8,20 @@ module
 public import EpsilonEridani.QFT.PerturbationTheory.Infrared.Regions.Scaling
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
-import Mathlib.Analysis.Normed.Operator.Asymptotics
 
 /-!
 # Scaling of a massless denominator with an explicit regulator
 
-For a momentum family in a light-cone region, the real part of the denominator
-`k² + i ε` is bounded by the virtuality power. The complex denominator obeys
-that same bound exactly when the regulator does. If the virtuality attains its
-predicted order and the regulator also has a definite power, the denominator
-has the smaller of the two exponents. The imaginary part can also supply the
-lower bound on its own, including when the terms of the virtuality cancel.
-For tied exponents, `isTheta_bilinForm_self_of_tendsto` supplies the virtuality
-lower bound when the normalized terms have limits with nonzero sum.
+For a momentum family satisfying `HasScalingLE` in a light-cone basis for a
+reflexive bilinear form (`B.IsRefl`), the real part of `k² + i ε` is
+`O(Q² * lam ^ s.virtExp)`. For `r ≤ s.virtExp`, the denominator is
+`O(Q² * lam ^ r)` exactly when the regulator is. If the regulator is
+`Θ(Q² * lam ^ r)`, it supplies the lower bound even when the real terms cancel.
+If the virtuality is `Θ(Q² * lam ^ s.virtExp)` and the regulator is
+`Θ(Q² * lam ^ r)`, the denominator is `Θ(Q² * lam ^ min s.virtExp r)`.
+These comparisons determine exact exponents when `Q ≠ 0`.
+For tied virtuality powers, `isTheta_bilinForm_self_of_tendsto` supplies the
+virtuality comparison when the normalized terms have limits with nonzero sum.
 
 For the light-cone power counting see J. C. Collins, *Foundations of Perturbative QCD*
 (Cambridge University Press, 2011), §§5.5 and 5.8.
@@ -29,46 +30,41 @@ For the light-cone power counting see J. C. Collins, *Foundations of Perturbativ
 public section
 
 open Asymptotics Filter Topology LinearMap.BilinForm
-open EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams (regularizedDenominator)
+open EpsilonEridani.QFT.PerturbationTheory.FeynmanDiagrams
+  (regularizedDenominator isTheta_regularizedDenominator_prod)
 
 namespace EpsilonEridani.QFT.PerturbationTheory.Infrared
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] {B : LinearMap.BilinForm ℝ V}
   {L : LightConeBasis B} {s : Scaling} {Q : ℝ} {k : ℝ → V} {ε : ℝ → ℝ}
 
-/-- For any exponent `r` up to the virtuality exponent, the massless denominator is
-bounded by `Q² lam ^ r` exactly when the regulator is. -/
+/-- For a reflexive bilinear form (`B.IsRefl`) and `r ≤ s.virtExp`, the massless denominator
+is `O(Q² * lam ^ r)` exactly when the regulator is. -/
 theorem HasScalingLE.isBigO_regularizedDenominator_iff (h : HasScalingLE L s Q k)
     (hB : B.IsRefl) {r : ℝ} (hr : r ≤ s.virtExp) :
     (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =O[𝓝[>] 0]
         (fun lam ↦ Q ^ 2 * lam ^ r) ↔
       ε =O[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r := by
-  let e := Complex.equivRealProdCLM.symm
-  have he : ∀ lam, e (B (k lam) (k lam), ε lam) =
-      regularizedDenominator (B (k lam) (k lam)) (ε lam) := by
-    intro lam
-    simp [e, Complex.equivRealProdCLM_symm_apply, regularizedDenominator, mul_comm]
-  have hpair : (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =Θ[𝓝[>] 0]
-      fun lam ↦ (B (k lam) (k lam), ε lam) :=
-    ⟨(e.isBigO_comp _ _).congr_left he, (e.isBigO_comp_rev _ _).congr_right he⟩
+  have hpair := isTheta_regularizedDenominator_prod (𝓝[>] 0) (fun lam ↦ B (k lam) (k lam)) ε
   rw [hpair.isBigO_congr_left, isBigO_prod_left]
   exact and_iff_right ((h.isBigO_bilinForm_self hB).trans
     (IsBigO.const_mul_rpow_const_mul_rpow_nhdsGT_zero_of_le _ hr))
 
-/-- A regulator of power `r ≤ s.virtExp` determines the exact order of the massless denominator,
-even if the virtuality itself fails to attain its bound. -/
+/-- For a reflexive bilinear form (`B.IsRefl`) and `r ≤ s.virtExp`, a regulator that is
+`Θ(Q² * lam ^ r)` makes the massless denominator `Θ(Q² * lam ^ r)`, even when the real terms
+cancel. -/
 theorem HasScalingLE.isTheta_regularizedDenominator_of_le (h : HasScalingLE L s Q k)
     (hB : B.IsRefl) {r : ℝ} (hr : r ≤ s.virtExp)
     (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
     (fun lam ↦ regularizedDenominator (B (k lam) (k lam)) (ε lam)) =Θ[𝓝[>] 0]
       fun lam ↦ Q ^ 2 * lam ^ r := by
-  refine ⟨(h.isBigO_regularizedDenominator_iff hB hr).mpr hε.isBigO, hε.symm.isBigO.trans ?_⟩
-  exact isBigO_of_le _ fun lam ↦ by
-    simpa [regularizedDenominator, Real.norm_eq_abs] using
-      Complex.abs_im_le_norm (regularizedDenominator (B (k lam) (k lam)) (ε lam))
+  have hpair := isTheta_regularizedDenominator_prod (𝓝[>] 0) (fun lam ↦ B (k lam) (k lam)) ε
+  exact ⟨(h.isBigO_regularizedDenominator_iff hB hr).mpr hε.isBigO,
+    hε.symm.isBigO.trans (isBigO_snd_prod.trans hpair.symm.isBigO)⟩
 
-/-- Given a matching virtuality lower bound, the denominator attains the virtuality power
-exactly when the regulator is bounded by that power. -/
+/-- For a reflexive bilinear form (`B.IsRefl`) and a matching virtuality lower bound, the
+denominator is `Θ(Q² * lam ^ s.virtExp)` exactly when the regulator is
+`O(Q² * lam ^ s.virtExp)`. -/
 theorem HasScalingLE.isTheta_regularizedDenominator_iff (h : HasScalingLE L s Q k)
     (hB : B.IsRefl)
     (hvirt : (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) =O[𝓝[>] 0] fun lam ↦ B (k lam) (k lam)) :
@@ -76,13 +72,13 @@ theorem HasScalingLE.isTheta_regularizedDenominator_iff (h : HasScalingLE L s Q 
         (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) ↔
       ε =O[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ s.virtExp := by
   have hupper := h.isBigO_regularizedDenominator_iff (ε := ε) hB (le_refl s.virtExp)
-  refine ⟨fun hD ↦ hupper.mp hD.isBigO, fun hε ↦ ⟨hupper.mpr hε, ?_⟩⟩
-  refine hvirt.trans (isBigO_of_le _ fun lam ↦ ?_)
-  simpa [regularizedDenominator, Real.norm_eq_abs] using
-    Complex.abs_re_le_norm (regularizedDenominator (B (k lam) (k lam)) (ε lam))
+  have hpair := isTheta_regularizedDenominator_prod (𝓝[>] 0) (fun lam ↦ B (k lam) (k lam)) ε
+  exact ⟨fun hD ↦ hupper.mp hD.isBigO,
+    fun hε ↦ ⟨hupper.mpr hε, hvirt.trans (isBigO_fst_prod.trans hpair.symm.isBigO)⟩⟩
 
-/-- Given a matching virtuality lower bound, the exact exponent of the massless denominator
-is the minimum of the virtuality exponent and the regulator exponent. -/
+/-- For a reflexive bilinear form (`B.IsRefl`), a matching virtuality lower bound and a
+regulator that is `Θ(Q² * lam ^ r)` give a denominator that is
+`Θ(Q² * lam ^ min s.virtExp r)`. -/
 theorem HasScalingLE.isTheta_regularizedDenominator (h : HasScalingLE L s Q k)
     (hB : B.IsRefl)
     (hvirt : (fun lam ↦ Q ^ 2 * lam ^ s.virtExp) =O[𝓝[>] 0] fun lam ↦ B (k lam) (k lam))
