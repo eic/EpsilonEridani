@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
+public import EpsilonEridani.Mathematics.Graph.Simple
 public import EpsilonEridani.Mathematics.Graph.Union
 import Mathlib.Basic.Finite.Sigma
 import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Data.Set.Finite.Range
 
 /-!
 # Equivalences from connected components of a multigraph
@@ -98,21 +98,6 @@ namespace EpsilonEridani.Graph
 open scoped _root_.Graph
 
 variable {α β : Type*} {K : Graph α β}
-
-private theorem finite_toSimpleGraph_edgeSet [Finite E(K)] :
-    K.toSimpleGraph.edgeSet.Finite :=
-  (Set.finite_range K.edgeEnds).subset <| by
-    intro s hs
-    induction s using Sym2.ind with
-    | mk x y =>
-      rw [SimpleGraph.mem_edgeSet, K.toSimpleGraph_adj] at hs
-      obtain ⟨e, he⟩ := hs.2
-      exact ⟨⟨e, he.edge_mem⟩, (K.edgeEnds_eq_iff_isLink _ x y).mpr he⟩
-
-/-- A preconnected multigraph with finitely many edges has finitely many vertices. -/
-theorem finite_vertexSet_of_preconnected [Finite E(K)]
-    (hc : K.toSimpleGraph.Preconnected) : Finite V(K) :=
-  hc.finite_edgeSet_iff_finite.mp finite_toSimpleGraph_edgeSet
 
 /-- A multigraph with finitely many edges and connected components has finitely many vertices. -/
 theorem finite_vertexSet [Finite E(K)] [Finite K.ConnectedComponent] : Finite V(K) := by

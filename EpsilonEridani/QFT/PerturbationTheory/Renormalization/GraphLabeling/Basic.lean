@@ -154,6 +154,19 @@ theorem filter_taggedLegLabelsOn_of_subset [Fintype E(G)] [Fintype L]
   exact @Multiset.filter_congr _ _ _ _ (fun _ => Classical.propDecidable _) _
     fun p _ => and_iff_left_of_imp (fun hp => h hp)
 
+/-- Excluding fewer lines adds tagged ends while keeping the vertex selection fixed. -/
+theorem taggedLegLabelsOn_le_of_subset [Fintype E(G)] [Fintype L]
+    (attach : L → V(G)) {I J : Set β} (W : Set V(G)) (h : I ⊆ J) :
+    g.taggedLegLabelsOn attach J W ≤ g.taggedLegLabelsOn attach I W := by
+  classical
+  have hEdges : (univ.filter fun e : E(G) => (e : β) ∉ J) ⊆
+      (univ.filter fun e : E(G) => (e : β) ∉ I) :=
+    fun e he => Finset.mem_filter.mpr
+      ⟨Finset.mem_univ e, fun hi => (Finset.mem_filter.mp he).2 (h hi)⟩
+  obtain ⟨rest, hRest⟩ := Multiset.le_iff_exists_add.mp (Finset.val_le_iff.mpr hEdges)
+  rw [taggedLegLabelsOn_def, taggedLegLabelsOn_def, hRest, Multiset.add_bind]
+  exact Multiset.filter_le_filter _ (add_le_add_left (Multiset.le_add_right _ _) _)
+
 /-- A tagged ambient leg occurs at exactly its retained attachment and field. -/
 @[simp]
 theorem inl_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
@@ -176,6 +189,15 @@ theorem inr_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
   simp [taggedLegLabelsOn_def, Multiset.mem_add, Multiset.mem_bind,
     Multiset.mem_map]
 
+private theorem map_swap_taggedEnds (s : Finset E(G)) :
+    (s.val.bind fun e => (g.endFields e).toMultiset.map
+        fun p => ((Sum.inr e : L ⊕ E(G)), p)).map Prod.swap =
+      ∑ e : s, (g.endFields e).toMultiset.map fun p => (p, Sum.inr (e : E(G))) := by
+  rw [Multiset.map_bind, Finset.sum_coe_sort s (fun e : E(G) =>
+    (g.endFields e).toMultiset.map fun p => (p, (Sum.inr e : L ⊕ E(G)))),
+    Finset.sum_eq_multiset_sum]
+  simp only [Multiset.bind, Multiset.join, Multiset.map_map, Function.comp_def, Prod.swap]
+
 /-- Each retained ambient leg contributes one occurrence of its tagged label. -/
 @[simp]
 theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
@@ -185,12 +207,14 @@ theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     (g.taggedLegLabelsOn attach I W).count (Sum.inl a, (attach a, g.legField a)) = 1 := by
   classical
   rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos (a := (Sum.inl a, _)) ha,
-    Multiset.count_add, Multiset.count_bind, ← Finset.sum_eq_multiset_sum]
-  have hEnds : (∑ e ∈ univ.filter (fun e : E(G) => (e : β) ∉ I),
-      ((g.endFields e).toMultiset.map fun p => (Sum.inr e, p)).count
-        (Sum.inl a, (attach a, g.legField a))) = 0 := by
-    refine Finset.sum_eq_zero fun e _ => Multiset.count_eq_zero_of_notMem ?_
-    simp
+    Multiset.count_add]
+  have hEnds : ((univ.filter fun e : E(G) => (e : β) ∉ I).val.bind
+      fun e => (g.endFields e).toMultiset.map fun p => (Sum.inr e, p)).count
+        (Sum.inl a, (attach a, g.legField a)) = 0 := by
+    rw [← Multiset.count_map_eq_count' Prod.swap _ Prod.swap_injective,
+      g.map_swap_taggedEnds]
+    exact Multiset.count_sum_map_prodMk_of_notMem_range _
+      (attach a, g.legField a) (by simp)
   have hInjective : Function.Injective
       (fun l : L => ((Sum.inl l : L ⊕ E(G)), (attach l, g.legField l))) :=
     fun _ _ h => Sum.inl_injective (congrArg Prod.fst h)
@@ -208,17 +232,16 @@ theorem count_inr_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
       (g.endFields e).toMultiset.count p := by
   classical
   rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos (a := (Sum.inr e, p)) hp,
-    Multiset.count_add, Multiset.count_bind, ← Finset.sum_eq_multiset_sum]
+    Multiset.count_add]
   have hLegs : (univ.val.map fun l : L => (Sum.inl l, (attach l, g.legField l))).count
       (Sum.inr e, p) = 0 := by
     apply Multiset.count_eq_zero_of_notMem
     simp
-  rw [hLegs, add_zero, Finset.sum_eq_single e]
-  · exact Multiset.count_map_eq_count' _ _ (fun x y hxy => congrArg Prod.snd hxy) p
-  · intro j _ hj
-    apply Multiset.count_eq_zero_of_notMem
-    simp [hj]
-  · simp [he]
+  rw [hLegs, add_zero, ← Multiset.count_map_eq_count' Prod.swap _ Prod.swap_injective,
+    g.map_swap_taggedEnds]
+  let i : (univ.filter fun j : E(G) => (j : β) ∉ I) := ⟨e, by simp [he]⟩
+  exact Multiset.count_sum_map_prodMk_of_injective _
+    (Sum.inr_injective.comp Subtype.val_injective) p i
 
 /-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
 Each end contributes separately, including both ends of a loop at a vertex in `W`. -/
