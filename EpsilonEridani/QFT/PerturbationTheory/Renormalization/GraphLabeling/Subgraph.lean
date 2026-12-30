@@ -351,7 +351,7 @@ private theorem map_subgraph_omittedEndLabels [Fintype E(G)] [Fintype L] [Fintyp
         (fun e => (g.endFields e).toMultiset.map fun x => (Sum.inr e, x)) := by
   rw [← EpsilonEridani.Finset.map_filter_univ_embeddingOfSubset hK.edgeSet_mono
     (fun e => e ∉ E(J)), Finset.map_val]
-  exact EpsilonEridani.map_prodMap_bind_map _ (Set.embeddingOfSubset _ _ hK.edgeSet_mono)
+  exact EpsilonEridani.Multiset.map_prodMap_bind_map (Set.embeddingOfSubset _ _ hK.edgeSet_mono)
     (fun e => ((g.subgraph attach hK).endFields e).toMultiset)
     (fun e => (g.endFields e).toMultiset) Sum.inr Sum.inr
     (g.subgraphSourceInclusion attach hK) _ (fun _ _ => rfl) (fun e _ => by
@@ -366,8 +366,10 @@ private theorem filter_subgraphTaggedLegLabels [Fintype E(G)] [Fintype L]
         fun e => (g.endFields e).toMultiset.map fun x => (Sum.inr e, x)) +
         univ.val.map fun l => (Sum.inl l, (attach l, g.legField l))).filter
           (fun x => (x.2.1 : α) ∈ V(J)) := by
-  simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def, Multiset.filter_filter]
-  exact Multiset.filter_congr fun _ _ => ⟨And.left, fun hx => ⟨hx, hJ.vertexSet_mono hx⟩⟩
+  simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def, Set.mem_ofPred_eq]
+  rw [Multiset.filter_comm]
+  exact Multiset.filter_eq_self.mpr fun _ hx =>
+    hJ.vertexSet_mono (Multiset.mem_filter.mp hx).2
 
 open Classical in
 /-- Nested restriction recovers the direct tagged boundary by including new internal ends and
@@ -407,8 +409,8 @@ theorem map_subgraphTaggedLegLabels_subgraph [Fintype E(G)] [Fintype L] [Fintype
       rw [Multiset.add_bind, add_assoc]
     _ = g.subgraphTaggedLegLabels attach J := by
       simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def, Finset.filter_val]
-      rw [EpsilonEridani.filter_and_add_filter_not (univ : Finset E(G)).val
-        (fun e => (e : β) ∈ E(K)) (fun e => (e : β) ∉ E(J))
+      rw [EpsilonEridani.Multiset.filter_and_add_filter_not
+        (fun e : E(G) => (e : β) ∈ E(K)) (fun e => (e : β) ∉ E(J))
         (fun _ _ hn he => hn (hJ.edgeSet_mono he))]
       simp only [tag, legs, p, Set.mem_ofPred_eq]
 
@@ -450,9 +452,7 @@ private theorem SubgraphLeg.source_ne_retained_edge [Fintype E(G)] [Fintype L]
     (l : g.SubgraphLeg attach K) (hK : K ≤ G) (e : E(K)) :
     l.source ≠ Sum.inr (Set.inclusion hK.edgeSet_mono e) := by
   intro he
-  have hm := l.source_label_mem
-  rw [he, g.inr_mem_taggedLegLabelsOn attach E(K) {v | (v : α) ∈ V(K)}] at hm
-  exact hm.1.1 e.property
+  exact (g.notMem_edgeSet_and_mem_endFields_of_source_eq_inr attach hK l he).1 e.property
 
 private theorem inclusion_nestedLegLabel_of_source_eq_inl [Fintype E(G)] [Fintype L] [Fintype E(K)]
     {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K)
@@ -667,7 +667,7 @@ theorem Iso.map_subgraphTaggedLegLabels [Fintype E(G)] [Fintype E(H)] [Fintype L
       (univ.filter fun e : E(H) => (e : β') ∉ E(f.toIso.mapSubgraph S)).val.bind
         (fun e => (h.endFields e).toMultiset.map fun p => (Sum.inr e, p)) := by
     rw [← hEdges, Finset.map_val]
-    exact EpsilonEridani.map_prodMap_bind_map _ f.edgeEquiv
+    exact EpsilonEridani.Multiset.map_prodMap_bind_map f.edgeEquiv
       (fun e => (g.endFields e).toMultiset) (fun e => (h.endFields e).toMultiset)
       Sum.inr Sum.inr _ _ (fun _ _ => rfl) (fun e _ => by
         rw [← Sym2.toMultiset_map, ← Sym2.equivCongr_apply, ← f.endFields_eq e])
@@ -864,11 +864,14 @@ private theorem subgraph_externalFields_at (hK : K ≤ G) (v : V(K)) :
     (b := ((g.subgraphTaggedLegLabels attach K).filter p).map (Prod.snd ∘ Prod.snd)) ?_ ?_
   · simpa only [p, u, Multiset.filter_map, Multiset.map_map, Function.comp_def,
       (Set.inclusion_injective hK.vertexSet_mono).eq_iff, Finset.filter_val] using h
-  · simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def, Multiset.filter_filter]
+  · simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def, p, u, Set.mem_singleton_iff,
+      Set.mem_ofPred_eq]
+    rw [Multiset.filter_comm]
     congr 1
-    refine @Multiset.filter_congr _ _ _ _ (fun _ => Classical.propDecidable _) _ fun x _ => ?_
-    rw [Set.mem_singleton_iff]
-    exact ⟨And.left, fun hx => ⟨hx, hx.symm ▸ v.property⟩⟩
+    apply Multiset.filter_eq_self.mpr
+    intro x hx
+    have hxu : x.2.1 = u := (Multiset.mem_filter.mp hx).2
+    exact hxu.symm ▸ v.property
 
 /-- At each retained vertex the subgraph sees exactly the original incident fields.
 The ends of omitted lines enter its external-leg contribution. -/

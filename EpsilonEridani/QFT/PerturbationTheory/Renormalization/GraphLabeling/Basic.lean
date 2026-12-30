@@ -163,6 +163,29 @@ theorem inr_mem_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
   simp [taggedLegLabelsOn_def, Multiset.mem_add, Multiset.mem_bind,
     Multiset.mem_map]
 
+open Classical in
+private theorem count_taggedLegLabelsOn_of_mem [Fintype E(G)] [Fintype L]
+    [DecidableEq ((L ⊕ E(G)) × (V(G) × F))] [DecidableEq (V(G) × F)]
+    (attach : L → V(G)) (I : Set β) (W : Set V(G)) (a : L ⊕ E(G)) (p : V(G) × F)
+    (hp : p.1 ∈ W) :
+    (g.taggedLegLabelsOn attach I W).count (a, p) =
+      (∑ e : {e : E(G) // (e : β) ∉ I},
+        (g.endFields e).toMultiset.map fun x => (x, Sum.inr (e : E(G)))).count (p, a) +
+      (∑ l : L, ({(attach l, g.legField l)} : Multiset (V(G) × F)).map
+        fun x => (x, Sum.inl l)).count (p, a) := by
+  rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos (a := (a, p)) hp,
+    ← Multiset.count_map_eq_count' Prod.swap _ Prod.swap_injective (a, p),
+    Multiset.map_add, Multiset.count_add, Multiset.map_bind]
+  simp only [Multiset.map_map, Function.comp_def, Prod.swap_prod_mk, Multiset.map_singleton]
+  rw [Multiset.bind, Multiset.join, ← Finset.sum_eq_multiset_sum,
+    Finset.sum_subtype (p := fun e : E(G) => (e : β) ∉ I) _ (by simp) (fun e : E(G) =>
+      (g.endFields e).toMultiset.map fun x => (x, Sum.inr e)),
+    Finset.sum_eq_multiset_sum (s := (univ : Finset L))]
+  congr 2
+  simpa only [Multiset.map_map, Function.comp_def] using
+    (Multiset.sum_map_singleton ((univ : Finset L).val.map
+      fun l => ((attach l, g.legField l), (Sum.inl l : L ⊕ E(G))))).symm
+
 /-- Each retained ambient leg contributes one occurrence of its tagged label. -/
 @[simp]
 theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
@@ -171,15 +194,12 @@ theorem count_inl_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     (ha : attach a ∈ W) :
     (g.taggedLegLabelsOn attach I W).count (Sum.inl a, (attach a, g.legField a)) = 1 := by
   classical
-  rw [taggedLegLabelsOn_def, Multiset.count_filter_of_pos
-    (a := (Sum.inl a, (attach a, g.legField a))) ha, Multiset.count_add, Multiset.count_bind,
-    ← Finset.sum_eq_multiset_sum,
-    Finset.sum_eq_zero (fun e _ => Multiset.count_eq_zero_of_notMem (by simp [Multiset.mem_map])),
-    zero_add]
-  have hinj : Function.Injective (fun l : L =>
-      ((Sum.inl l, (attach l, g.legField l)) : (L ⊕ E(G)) × (V(G) × F))) :=
-    fun _ _ h => Sum.inl.inj (congrArg Prod.fst h)
-  simp [Multiset.count_map_eq_count' _ _ hinj a]
+  have h : Sum.inl a ∉ Set.range (fun e : {e : E(G) // (e : β) ∉ I} => Sum.inr (e : E(G))) := by
+    simp
+  rw [g.count_taggedLegLabelsOn_of_mem attach I W (Sum.inl a) _ ha,
+    Multiset.count_sum_map_prodMk_of_notMem_range _ _ h, zero_add,
+    Multiset.count_sum_map_prodMk_of_injective _ Sum.inl_injective _ a,
+    Multiset.count_singleton_self]
 
 /-- For a line outside `I`, each end label at a vertex in `W` occurs with its original
 endpoint multiplicity. -/
@@ -191,18 +211,11 @@ theorem count_inr_taggedLegLabelsOn [Fintype E(G)] [Fintype L]
     (g.taggedLegLabelsOn attach I W).count (Sum.inr e, p) =
       (g.endFields e).toMultiset.count p := by
   classical
-  rw [taggedLegLabelsOn_def,
-    Multiset.count_filter_of_pos (a := (Sum.inr e, p)) hp, Multiset.count_add]
-  have hLegs : (Sum.inr e, p) ∉ (univ : Finset L).val.map
-      (fun l => (Sum.inl l, (attach l, g.legField l))) := by
-    simp [Multiset.mem_map]
-  rw [Multiset.count_eq_zero_of_notMem hLegs, add_zero, Multiset.count_bind,
-    ← Finset.sum_eq_multiset_sum]
-  rw [Finset.sum_eq_single e]
-  · exact Multiset.count_map_eq_count' _ _ (fun _ _ h => (Prod.mk.inj h).2) _
-  · intro e' _ hne
-    exact Multiset.count_eq_zero_of_notMem (by simp [Multiset.mem_map, hne])
-  · simp [he]
+  have h : Sum.inr e ∉ Set.range (Sum.inl : L → L ⊕ E(G)) := by simp
+  rw [g.count_taggedLegLabelsOn_of_mem attach I W (Sum.inr e) p hp,
+    Multiset.count_sum_map_prodMk_of_notMem_range _ _ h, add_zero]
+  exact Multiset.count_sum_map_prodMk_of_injective _ (Sum.inr_injective.comp Subtype.val_injective)
+    p ⟨e, he⟩
 
 /-- The fields on line ends and external legs at vertices in `W`, excluding the lines in `I`.
 Each end contributes separately, including both ends of a loop at a vertex in `W`. -/

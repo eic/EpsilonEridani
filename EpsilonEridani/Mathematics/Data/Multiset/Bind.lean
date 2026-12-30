@@ -18,10 +18,10 @@ A filter identity partitions the index multiset when collecting members in stage
 
 public section
 
-namespace EpsilonEridani
+namespace EpsilonEridani.Multiset
 
 /-- Reindexing tagged multisets commutes with mapping each family member's labels. -/
-theorem map_prodMap_bind_map {A B C D P Q : Type*} (s : Multiset A) (i : A → B)
+theorem map_prodMap_bind_map {A B C D P Q : Type*} {s : Multiset A} (i : A → B)
     (ends : A → Multiset P) (ends' : B → Multiset Q) (tag : A → C) (tag' : B → D)
     (source : C → D) (label : P → Q)
     (ht : ∀ a ∈ s, source (tag a) = tag' (i a))
@@ -35,16 +35,13 @@ theorem map_prodMap_bind_map {A B C D P Q : Type*} (s : Multiset A) (i : A → B
 
 /-- A filter splits into its parts satisfying and failing a second predicate, if every element
 failing the second predicate passes the filter. -/
-theorem filter_and_add_filter_not {α : Type*} (m : Multiset α) (p q : α → Prop)
+theorem filter_and_add_filter_not {α : Type*} {m : Multiset α} (p q : α → Prop)
     [DecidablePred p] [DecidablePred q] (h : ∀ a ∈ m, ¬p a → q a) :
     m.filter (fun a => p a ∧ q a) + m.filter (fun a => ¬p a) = m.filter q := by
   rw [← Multiset.filter_filter]
-  calc
-    _ = (m.filter q).filter p + (m.filter q).filter (fun a => ¬p a) := by
-      rw [Multiset.filter_filter (fun a => ¬p a)]
-      congr 1
-      exact Multiset.filter_congr fun a ha =>
-        ⟨fun hp => ⟨hp, h a ha hp⟩, And.left⟩
-    _ = _ := Multiset.filter_add_not p _
+  have hq : (m.filter (fun a => ¬p a)).filter q = m.filter (fun a => ¬p a) :=
+    Multiset.filter_eq_self.mpr fun a ha =>
+      h a (Multiset.mem_filter.mp ha).1 (Multiset.mem_filter.mp ha).2
+  rw [← hq, Multiset.filter_comm q, Multiset.filter_add_not]
 
-end EpsilonEridani
+end EpsilonEridani.Multiset
