@@ -10,6 +10,7 @@ public import EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor.Basic
 public import EpsilonEridani.QFT.Scattering.Amplitude.Analyticity
 public import TauCeti.Analysis.CompletelyMonotone.Stieltjes.CompleteBernstein
 import EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact
+import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.SlopeExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Dispersion
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
@@ -38,10 +39,12 @@ The constant `F 0 = f 0` is the charge of the hadron, when the form factor is no
 identity. For `w` outside the cut the integral converges absolutely; the values on the cut itself,
 where it is a principal value, are not treated here.
 
-The slope at `t = 0` then exists, and gives the charge radius `(6 / π) ∫_{t₀}^∞ Im A(s) / s² ds`. If
-the spectral function is nonnegative, `f 0 - f (-Q²)` is a complete Bernstein function of
-`Q² = -t ≥ 0`: it is nonnegative and nondecreasing, and its successive derivatives in `Q²` alternate
-in sign for `Q² > 0`. Equivalently, all derivatives of `f` in `t` are nonnegative for `t < 0`.
+The slope at `t = 0` then exists, and gives the squared charge radius
+`6 df/dt (0) = (6 / π) ∫_{t₀}^∞ Im A(s) / s² ds`. It is not divided by the charge `f 0`, so it is
+the mean squared radius `⟨r²⟩` when `f 0 = 1`. If the spectral function is nonnegative,
+`f 0 - f (-Q²)` is a complete Bernstein function of `Q² = -t ≥ 0`: it is nonnegative and
+nondecreasing, and its successive derivatives in `Q²` alternate in sign for `Q² > 0`. Equivalently,
+all derivatives of `f` in `t` are nonnegative for `t < 0`.
 
 The analytic properties and the bound at infinity are **hypotheses, not results**: they are not
 derived here from properties of the current matrix element. Nonnegativity of the spectral function
@@ -61,16 +64,19 @@ is a further hypothesis. The single-pole form factor `singlePole` of nonzero cha
 
 * `HasElasticCut.eqOn_of_frequently_eq`: the form factor on an arbitrarily short spacelike interval
   determines its continuation.
-* `HasElasticCut.eqOn_boundaryValue_of_frequently_eq`: it also determines the boundary value on the
+* `HasElasticCut.boundaryValue_eq_of_frequently_eq`: it also determines the boundary value on the
   cut.
 * `HasElasticCut.tendsto_discontinuity`: the discontinuity across the cut is `2 i Im A`.
 * `HasSpectralFunction.eq_add_integral`: the once-subtracted spectral representation.
 * `HasSpectralFunction.forall_sub_apply_zero_eq_iff`: two form factors agree up to their charges
   exactly when their spectral functions agree on the cut.
-* `HasSpectralFunction.chargeRadiusSq_eq_integral`: the charge radius from the spectral function.
-* `HasSpectralFunction.isCompleteBernsteinFunction` and `HasSpectralFunction.iteratedDeriv_nonneg`:
-  the consequences of a nonnegative spectral function.
-* `hasSpectralFunction_sub_cpow`: the power `(t₀ - t) ^ α` satisfies the hypotheses for `0 < α < 1`.
+* `HasSpectralFunction.chargeRadiusSq_eq_integral`: the squared charge radius from the spectral
+  function.
+* `HasSpectralFunction.isCompleteBernsteinFunction` and
+  `HasSpectralFunction.iteratedDeriv_succ_nonneg`: the consequences of a nonnegative spectral
+  function.
+* `hasSpectralFunction_ofReal_sub_cpow`: the power `(t₀ - t) ^ α` satisfies the hypotheses for
+  `0 < α < 1`.
 
 ## Relation to other modules
 
@@ -109,8 +115,7 @@ public section
 namespace EpsilonEridani.Particles.Hadron.ElectromagneticFormFactor
 
 open Bornology Complex ComplexConjugate Filter MeasureTheory Set Topology
-open EpsilonEridani.QFT.Scattering.Amplitude (IsCutPlaneContinuation cutPlane_subset_rightCutPlane
-  twoCutPowerAmplitude_def norm_twoCutPowerAmplitude_le)
+open EpsilonEridani.QFT.Scattering.Amplitude (IsCutPlaneContinuation cutPlane_subset_rightCutPlane)
 open UpperHalfPlane (upperHalfPlaneSet)
 open scoped NNReal
 
@@ -128,6 +133,15 @@ structure HasElasticCut (t₀ : ℝ) (f : ℝ → ℝ) (F : ℂ → ℂ) : Prop 
   apply_ofReal : ∀ t : ℝ, t ≤ 0 → F t = f t
 
 namespace HasElasticCut
+
+/-- The continuation at zero momentum transfer is the charge `f 0`. -/
+theorem apply_zero (hF : HasElasticCut t₀ f F) : F 0 = f 0 := by
+  simpa using hF.apply_ofReal 0 le_rfl
+
+/-- The hypothesis remains true for a lower threshold, that is, a longer cut. -/
+theorem mono (hF : HasElasticCut t₀ f F) {t₁ : ℝ} (h : t₁ ≤ t₀) : HasElasticCut t₁ f F where
+  differentiableOn := hF.differentiableOn.mono (rightCutPlane_mono h)
+  apply_ofReal := hF.apply_ofReal
 
 /-- Only the values outside the cut, and the form factor in the spacelike region, matter. -/
 theorem congr (hF : HasElasticCut t₀ f F) (ht₀ : 0 < t₀) (hFG : EqOn G F (rightCutPlane t₀))
@@ -159,11 +173,11 @@ values at distinct spacelike momentum transfers accumulating at a point `t₁` b
 their continuations agree outside the cut. An arbitrarily short spacelike interval suffices. When
 the threshold is positive the points may also accumulate at `t₁ = 0`, as `t = -1/n` does. The
 agreement is required only within the spacelike region `Iic 0`, where the form factor coincides with
-its continuation. The proof is the identity theorem on the real axis,
-`DifferentiableOn.eqOn_of_frequently_ofReal_eq` of `TauCeti.Analysis.Complex.RealIdentity`. -/
+its continuation. -/
 theorem eqOn_of_frequently_eq (hF : HasElasticCut t₀ f F) (hG : HasElasticCut t₀ g G) {t₁ : ℝ}
     (ht₁ : t₁ < t₀) (hfg : ∃ᶠ t in 𝓝[≠] t₁ ⊓ 𝓟 (Iic 0), f t = g t) :
     EqOn F G (rightCutPlane t₀) := by
+  -- the identity theorem on the real axis, from `TauCeti.Analysis.Complex.RealIdentity`
   refine hF.differentiableOn.eqOn_of_frequently_ofReal_eq hG.differentiableOn
     (isOpen_rightCutPlane t₀) (isPreconnected_rightCutPlane t₀)
     (ofReal_mem_rightCutPlane.mpr ht₁) ?_
@@ -183,11 +197,10 @@ theorem eqOn (hF : HasElasticCut t₀ f F) (hG : HasElasticCut t₀ f G) :
     (hmem.frequently.and_eventually (Eventually.of_forall fun _ ↦ rfl)))
 
 /-- **Hermitian analyticity.** Since the form factor is real in the spacelike region, its
-continuation takes conjugate values at conjugate points. The reflected function
-`z ↦ conj (F (conj z))` is holomorphic by `TauCeti.differentiableOn_conj_conj_of_symmetric`, and
-equals `F` by the uniqueness of the continuation. -/
+continuation takes conjugate values at conjugate points. -/
 theorem apply_conj (hF : HasElasticCut t₀ f F) (hz : z ∈ rightCutPlane t₀) :
     F (conj z) = conj (F z) := by
+  -- the reflected function is holomorphic, and equals `F` by the uniqueness of the continuation
   have hconj : HasElasticCut t₀ f fun z ↦ conj (F (conj z)) :=
     ⟨TauCeti.differentiableOn_conj_conj_of_symmetric
       (fun _ hz ↦ conj_mem_rightCutPlane.mpr hz) hF.differentiableOn,
@@ -218,16 +231,15 @@ theorem tendsto_discontinuity (hF : HasElasticCut t₀ f F) {s : ℝ} {a : ℂ}
   exact hF.apply_conj (upperHalfPlaneSet_subset_rightCutPlane hz)
 
 /-- **The spacelike form factor determines the boundary value on the cut.** If two form factors take
-equal values at spacelike momentum transfers accumulating at a point `t₁` below the threshold, their
-continuations have the same boundary values on the cut, and in particular the same spectral
-function. -/
-theorem eqOn_boundaryValue_of_frequently_eq (hF : HasElasticCut t₀ f F) (hG : HasElasticCut t₀ g G)
-    (hA : ∀ s : ℝ, t₀ ≤ s → Tendsto F (𝓝[upperHalfPlaneSet] (s : ℂ)) (𝓝 (A s)))
-    (hB : ∀ s : ℝ, t₀ ≤ s → Tendsto G (𝓝[upperHalfPlaneSet] (s : ℂ)) (𝓝 (B s))) {t₁ : ℝ}
-    (ht₁ : t₁ < t₀) (hfg : ∃ᶠ t in 𝓝[≠] t₁ ⊓ 𝓟 (Iic 0), f t = g t) :
-    EqOn A B (Ici t₀) := fun s hs ↦
+equal values at spacelike momentum transfers accumulating at a point `t₁` below the threshold, the
+boundary values of their continuations agree at every real point `s` where both exist. In particular
+the spectral functions agree on the cut. -/
+theorem boundaryValue_eq_of_frequently_eq (hF : HasElasticCut t₀ f F) (hG : HasElasticCut t₀ g G)
+    {s : ℝ} {a b : ℂ} (ha : Tendsto F (𝓝[upperHalfPlaneSet] (s : ℂ)) (𝓝 a))
+    (hb : Tendsto G (𝓝[upperHalfPlaneSet] (s : ℂ)) (𝓝 b)) {t₁ : ℝ}
+    (ht₁ : t₁ < t₀) (hfg : ∃ᶠ t in 𝓝[≠] t₁ ⊓ 𝓟 (Iic 0), f t = g t) : a = b :=
   haveI := Real.nhdsWithin_upperHalfPlaneSet_neBot s
-  tendsto_nhds_unique_of_eventuallyEq (hA s hs) (hB s hs)
+  tendsto_nhds_unique_of_eventuallyEq ha hb
     (((hF.eqOn_of_frequently_eq hG ht₁ hfg).mono
       upperHalfPlaneSet_subset_rightCutPlane).eventuallyEq_of_mem self_mem_nhdsWithin)
 
@@ -420,6 +432,12 @@ theorem const_smul (hF : HasSpectralFunction t₀ f F A) (c : ℝ) :
   integrableOn := (hF.integrableOn.const_mul c).congr
     (ae_of_all _ fun s ↦ by simp [mul_div_assoc])
 
+/-- A real constant may be added to the form factor. This changes the charge and leaves the spectral
+function `Im A` unchanged. -/
+theorem add_const (hF : HasSpectralFunction t₀ f F A) (c : ℝ) :
+    HasSpectralFunction t₀ (fun t ↦ f t + c) (fun z ↦ F z + c) (fun s ↦ A s + c) :=
+  hF.add (hasSpectralFunction_const t₀ c)
+
 variable (h : HasSpectralFunction t₀ f F A)
 include h
 
@@ -430,16 +448,19 @@ theorem continuousOn_boundaryValue : ContinuousOn A (Ici t₀) :=
 
 /-! ### The spectral representation -/
 
+/-- The subtracted form factor is holomorphic outside the cut. -/
+private theorem differentiableOn_dslope (ht₀ : 0 < t₀) :
+    DifferentiableOn ℂ (dslope F 0) (rightCutPlane t₀) :=
+  (Complex.differentiableOn_dslope ((isOpen_rightCutPlane t₀).mem_nhds
+    (zero_mem_rightCutPlane.mpr ht₀))).mpr h.differentiableOn
+
 /-- The boundary values on the real line of the subtracted form factor `(F z - F 0) / z`, extended
 to the origin by the derivative, and their imaginary parts. -/
 private theorem exists_tendsto_dslope (ht₀ : 0 < t₀) (x : ℝ) :
     ∃ c, Tendsto (dslope F 0) (𝓝[upperHalfPlaneSet] (x : ℂ)) (𝓝 c) ∧
       (x ≠ 0 → c.im = (Ici t₀).indicator (fun s ↦ (A s).im / s) x) := by
-  have h0 : (0 : ℂ) ∈ rightCutPlane t₀ := zero_mem_rightCutPlane.mpr ht₀
-  have hF0 : (F 0).im = 0 := by simpa using h.im_apply_ofReal ht₀
-  have hd : ContinuousOn (dslope F 0) (rightCutPlane t₀) :=
-    ((Complex.differentiableOn_dslope ((isOpen_rightCutPlane t₀).mem_nhds h0)).mpr
-      h.differentiableOn).continuousOn
+  have hF0 : (F 0).im = 0 := by rw [h.apply_zero, ofReal_im]
+  have hd := (h.differentiableOn_dslope ht₀).continuousOn
   rcases lt_or_ge x t₀ with hx | hx
   · have hmem : (x : ℂ) ∈ rightCutPlane t₀ := ofReal_mem_rightCutPlane.mpr hx
     refine ⟨dslope F 0 x, (hd.continuousAt ((isOpen_rightCutPlane t₀).mem_nhds
@@ -483,7 +504,6 @@ private theorem eq_add_integral_of_im_pos (ht₀ : 0 < t₀) (hw : 0 < w.im) :
     F w = F 0 + (Real.pi : ℂ)⁻¹ * w * ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - w)) := by
   choose C hC hCim using h.exists_tendsto_dslope ht₀
   have hw0 : w ≠ 0 := by rintro rfl; simp at hw
-  have h0 : (0 : ℂ) ∈ rightCutPlane t₀ := zero_mem_rightCutPlane.mpr ht₀
   -- the Cauchy integrand over the line is supported on the cut
   have hae : (fun x : ℝ ↦ ((C x).im : ℂ) / (x - w)) =ᵐ[volume]
       (Ioi t₀).indicator fun s : ℝ ↦ ((A s).im : ℂ) / (s * (s - w)) := by
@@ -494,11 +514,9 @@ private theorem eq_add_integral_of_im_pos (ht₀ : 0 < t₀) (hw : 0 < w.im) :
     · rw [indicator_of_mem (mem_Ici.mpr hx.le), indicator_of_mem (mem_Ioi.mpr hx)]
       push_cast
       rw [div_div]
-  have hint := h.integrableOn_im_div_mul_sub
-    (upperHalfPlaneSet_subset_rightCutPlane (show w ∈ upperHalfPlaneSet from hw))
+  have hint := h.integrableOn_im_div_mul_sub (mem_rightCutPlane.mpr (Or.inl hw.ne'))
   have key := eq_integral_im_div_sub
-    (((Complex.differentiableOn_dslope ((isOpen_rightCutPlane t₀).mem_nhds h0)).mpr
-      h.differentiableOn).mono upperHalfPlaneSet_subset_rightCutPlane) hC
+    ((h.differentiableOn_dslope ht₀).mono upperHalfPlaneSet_subset_rightCutPlane) hC
     (tendsto_dslope_cobounded inf_le_left h.tendsto_div 0) hw
     (((integrable_indicator_iff measurableSet_Ioi).mpr hint).congr hae.symm)
   rw [integral_congr_ae hae, integral_indicator measurableSet_Ioi, dslope_of_ne _ hw0,
@@ -512,8 +530,7 @@ theorem eq_add_integral (ht₀ : 0 < t₀) (hw : w ∈ rightCutPlane t₀) :
     F w = F 0 + (Real.pi : ℂ)⁻¹ * w * ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - w)) := by
   rcases lt_trichotomy w.im 0 with him | him | him
   · have key := congrArg conj (h.eq_add_integral_of_im_pos ht₀ (w := conj w) (by simpa using him))
-    have hF0 : conj (F 0) = F 0 := by
-      simpa using (h.apply_conj (zero_mem_rightCutPlane.mpr ht₀)).symm
+    have hF0 : conj (F 0) = F 0 := by rw [h.apply_zero, conj_ofReal]
     rw [h.apply_conj hw, conj_conj] at key
     simpa [hF0, ← integral_conj] using key
   · -- a real point below the threshold is a limit of points of the upper half-plane
@@ -535,8 +552,7 @@ theorem eq_add_integral (ht₀ : 0 < t₀) (hw : w ∈ rightCutPlane t₀) :
 theorem apply_eq_add_integral (ht₀ : 0 < t₀) {t : ℝ} (ht : t ≤ 0) :
     f t = f 0 + Real.pi⁻¹ * t * ∫ s in Ioi t₀, (A s).im / (s * (s - t)) := by
   have key := h.eq_add_integral ht₀ (ofReal_mem_rightCutPlane.mpr (ht.trans_lt ht₀))
-  have h0 : F 0 = f 0 := by simpa using h.apply_ofReal 0 le_rfl
-  rw [h.apply_ofReal t ht, h0] at key
+  rw [h.apply_ofReal t ht, h.apply_zero] at key
   apply ofReal_injective
   rw [key]
   push_cast [← integral_complex_ofReal]
@@ -549,15 +565,12 @@ theorem forall_sub_apply_zero_eq_iff (h' : HasSpectralFunction t₀ g G B) (ht�
     (∀ t ≤ 0, f t - f 0 = g t - g 0) ↔ ∀ s, t₀ < s → (A s).im = (B s).im := by
   refine ⟨fun heq s hs ↦ ?_, fun heq t ht ↦ ?_⟩
   · have hfg : ∀ᶠ t in 𝓝[≠] (-1 : ℝ), t ∈ Iic 0 ∧
-        f t = (g + fun _ ↦ f 0 - g 0 : ℝ → ℝ) t := by
+        f t = g t + (f 0 - g 0) := by
       filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds neg_one_lt_zero)] with t ht
-      refine ⟨ht.le, ?_⟩
-      simp only [Pi.add_apply]
-      linarith [heq t ht.le]
-    have h'' := h'.add (hasSpectralFunction_const t₀ (f 0 - g 0))
-    have hAB := h.eqOn_boundaryValue_of_frequently_eq h''.toHasElasticCut h.tendsto h''.tendsto
-      (by linarith)
-      (frequently_inf_principal.mpr hfg.frequently) hs.le
+      exact ⟨ht.le, by linarith [heq t ht.le]⟩
+    have h'' := h'.add_const (f 0 - g 0)
+    have hAB := h.boundaryValue_eq_of_frequently_eq h''.toHasElasticCut (h.tendsto s hs.le)
+      (h''.tendsto s hs.le) (by linarith) (frequently_inf_principal.mpr hfg.frequently)
     simpa using congrArg im hAB
   · rw [h.apply_eq_add_integral ht₀ ht, h'.apply_eq_add_integral ht₀ ht, add_sub_cancel_left,
       add_sub_cancel_left, setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by rw [heq s hs]]
@@ -573,14 +586,11 @@ theorem hasDerivAt_zero (ht₀ : 0 < t₀) :
       ((Real.pi⁻¹ * ∫ s in Ioi t₀, (A s).im / s ^ 2 : ℝ) : ℂ) := by
     push_cast [← integral_complex_ofReal]
     simp [sq]
-  rw [hasDerivAt_iff_tendsto_slope, ← hval]
-  refine (((h.continuousAt_integral_im_div_mul_sub h0).tendsto.const_mul _).mono_left
-    nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-    ((isOpen_rightCutPlane t₀).mem_nhds h0)] with z (hz : z ≠ 0) hzt
-  rw [slope_def_field, sub_zero, h.eq_add_integral ht₀ hzt]
-  field_simp
-  ring
+  have key := ((h.continuousAt_integral_im_div_mul_sub h0).hasDerivAt_sub_smul.const_mul
+    (Real.pi : ℂ)⁻¹).const_add (F 0)
+  refine (key.congr_deriv hval).congr_of_eventuallyEq ?_
+  filter_upwards [(isOpen_rightCutPlane t₀).mem_nhds h0] with z hz
+  rw [h.eq_add_integral ht₀ hz, sub_zero, smul_eq_mul, mul_assoc]
 
 /-- The form factor has a slope at zero momentum transfer within the spacelike region. This slope is
 `π⁻¹ ∫_{t₀}^∞ Im A(s) / s² ds`. -/
@@ -589,12 +599,12 @@ theorem hasDerivWithinAt_zero (ht₀ : 0 < t₀) :
   have key := h.hasDerivAt_zero ht₀
   rw [← ofReal_zero] at key
   exact key.real_of_complex.hasDerivWithinAt.congr
-    (fun t ht ↦ by simp [h.apply_ofReal t ht]) (by simpa using
-      (congrArg re (h.apply_ofReal 0 le_rfl)).symm)
+    (fun t ht ↦ by simp [h.apply_ofReal t ht]) (by simp [h.apply_zero])
 
-/-- **The charge radius from the spectral function**, `(6 / π) ∫_{t₀}^∞ Im A(s) / s² ds`. A mass
-squared `s` contributes with the weight `Im A(s) / (π s)` the charge radius `6 / s` of a single pole
-at `t = s`. As in the definition of `chargeRadiusSq`, there is no division by the charge `f 0`. -/
+/-- **The squared charge radius from the spectral function**, `(6 / π) ∫_{t₀}^∞ Im A(s) / s² ds`. A
+mass squared `s` contributes with the weight `Im A(s) / (π s)` the squared charge radius `6 / s` of
+a single pole at `t = s`. As in the definition of `chargeRadiusSq`, there is no division by the
+charge `f 0`. -/
 theorem chargeRadiusSq_eq_integral (ht₀ : 0 < t₀) :
     chargeRadiusSq f = 6 / Real.pi * ∫ s in Ioi t₀, (A s).im / s ^ 2 := by
   rw [chargeRadiusSq_eq (h.hasDerivWithinAt_zero ht₀)]
@@ -631,7 +641,7 @@ theorem representsCompleteBernstein (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s →
 `f 0 - f (-Q²)` is a complete Bernstein function of `Q² = -t ≥ 0`. By
 `TauCeti.IsCompleteBernsteinFunction.isBernsteinFunction` it is in particular nonnegative, and its
 derivative in `Q²` is completely monotone for `Q² > 0`. In terms of `t` every derivative of the form
-factor is nonnegative at `t < 0` (`iteratedDeriv_nonneg`). -/
+factor is nonnegative at `t < 0` (`iteratedDeriv_succ_nonneg`). -/
 theorem isCompleteBernsteinFunction (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s → 0 ≤ (A s).im) :
     TauCeti.IsCompleteBernsteinFunction fun Q2 ↦ f 0 - f (-Q2) :=
   TauCeti.isCompleteBernsteinFunction_iff.mpr ⟨0, 0, _, h.representsCompleteBernstein ht₀ hA⟩
@@ -639,7 +649,7 @@ theorem isCompleteBernsteinFunction (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s →
 /-- **The signs of the derivatives.** For a nonnegative spectral function every derivative of the
 form factor in `t` is nonnegative at `t < 0`. In terms of `Q² = -t` the successive derivatives of
 `f (-Q²)` alternate in sign, starting with a nonpositive first derivative. -/
-theorem iteratedDeriv_nonneg (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s → 0 ≤ (A s).im) (n : ℕ) {t : ℝ}
+theorem iteratedDeriv_succ_nonneg (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s → 0 ≤ (A s).im) (n : ℕ) {t : ℝ}
     (ht : t < 0) : 0 ≤ iteratedDeriv (n + 1) f t := by
   have key := (h.isCompleteBernsteinFunction ht₀ hA).isBernsteinFunction
     |>.deriv_isCompletelyMonotoneOnIoi.neg_one_pow_mul_iteratedDeriv_nonneg n (neg_pos.mpr ht)
@@ -657,7 +667,7 @@ theorem monotoneOn (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s → 0 ≤ (A s).im) 
   simp only [neg_neg] at this
   linarith
 
-/-- For a nonnegative spectral function the charge radius `6 dF/dt (0)` is nonnegative. -/
+/-- For a nonnegative spectral function the squared charge radius `6 df/dt (0)` is nonnegative. -/
 theorem chargeRadiusSq_nonneg (ht₀ : 0 < t₀) (hA : ∀ s, t₀ < s → 0 ≤ (A s).im) :
     0 ≤ chargeRadiusSq f := by
   rw [h.chargeRadiusSq_eq_integral ht₀]
@@ -671,7 +681,7 @@ end HasSpectralFunction
 /-- **The power `(t₀ - t) ^ α` satisfies the hypotheses** of the spectral representation for
 `0 < α < 1`. Its spectral function is `-sin(πα) (s - t₀) ^ α`
 (`EpsilonEridani.im_sub_cpow_mul_exp`). -/
-theorem hasSpectralFunction_sub_cpow (ht₀ : 0 < t₀) {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1) :
+theorem hasSpectralFunction_ofReal_sub_cpow (ht₀ : 0 < t₀) {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1) :
     HasSpectralFunction t₀ (fun t ↦ (t₀ - t) ^ α) (fun z ↦ (t₀ - z : ℂ) ^ (α : ℂ))
       fun s ↦ (s - t₀ : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α)) where
   differentiableOn := fun z hz ↦ ((by fun_prop : DifferentiableAt ℂ (fun z : ℂ ↦ (t₀ - z : ℂ)) z)
@@ -685,13 +695,10 @@ theorem hasSpectralFunction_sub_cpow (ht₀ : 0 < t₀) {α : ℝ} (hα : α ∈
     refine (squeeze_zero_norm' ?_ hlim).mono_left inf_le_left
     filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop t₀] with z hz
     have hz0 : 0 < ‖z‖ := ht₀.trans_le hz
-    -- the case `η = 0` of the bound on the two-cut power amplitude
-    have hle : ‖(t₀ - z : ℂ) ^ (α : ℂ)‖ ≤ (2 * ‖z‖) ^ α := by
-      simpa [twoCutPowerAmplitude_def] using norm_twoCutPowerAmplitude_le (sL := 0) (sR := t₀)
-        hα.1.le 0 (by simp) (by rwa [abs_of_pos ht₀])
     rw [norm_div, Real.rpow_sub_one hz0.ne', ← mul_div_assoc,
       ← Real.mul_rpow zero_le_two hz0.le]
     gcongr
+    exact norm_ofReal_sub_cpow_le hα.1.le (by rwa [abs_of_pos ht₀])
   integrableOn := by
     have hint := integrableOn_Ioi_sub_rpow_mul_rpow (s := α) (t := -2) ht₀ (by linarith [hα.1])
       (by linarith [hα.2])
@@ -707,7 +714,7 @@ example (ht₀ : 0 < t₀) (e : ℝ) : ∃ f F A, HasSpectralFunction t₀ f F A
     ∀ s, t₀ < s → 0 < (A s).im := by
   have hα : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := by norm_num
   refine ⟨_, _, _, (hasSpectralFunction_const t₀ (e + t₀ ^ (1 / 2 : ℝ))).sub
-    (hasSpectralFunction_sub_cpow ht₀ hα), by simp, fun s hs ↦ ?_⟩
+    (hasSpectralFunction_ofReal_sub_cpow ht₀ hα), by simp, fun s hs ↦ ?_⟩
   have hsin : Real.sin (Real.pi * (1 / 2)) = 1 := by
     rw [mul_one_div, Real.sin_pi_div_two]
   rw [Pi.sub_apply, sub_im, ofReal_im, im_sub_cpow_mul_exp hs.le, hsin]

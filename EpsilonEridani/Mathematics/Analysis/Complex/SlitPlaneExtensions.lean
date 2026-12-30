@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 import Mathlib.Analysis.Complex.Convex
-import Mathlib.Topology.Algebra.Group.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
@@ -61,6 +60,11 @@ theorem ofReal_sub_mem_slitPlane_iff : (c - z : ℂ) ∈ slitPlane ↔ z ∈ rig
 theorem mem_rightCutPlane : z ∈ rightCutPlane c ↔ z.im ≠ 0 ∨ z.re < c := by
   rw [← ofReal_sub_mem_slitPlane_iff, mem_slitPlane_iff, or_comm]
   simp
+
+/-- The plane grows when the cut is shortened. -/
+@[gcongr]
+theorem rightCutPlane_mono {c' : ℝ} (h : c ≤ c') : rightCutPlane c ⊆ rightCutPlane c' :=
+  fun _ hz ↦ mem_rightCutPlane.mpr ((mem_rightCutPlane.mp hz).imp_right h.trans_lt')
 
 /-- The real points outside the cut are those below its end point. -/
 @[simp]

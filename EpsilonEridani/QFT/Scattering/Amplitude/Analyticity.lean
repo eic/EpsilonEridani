@@ -599,14 +599,11 @@ theorem isCutPlaneContinuation_twoCutPowerAmplitude {α : ℂ} (h : sR < sL → 
 is bounded by `(1 + |η|) (2 |s|) ^ α`. -/
 theorem norm_twoCutPowerAmplitude_le {α : ℝ} (hα : 0 ≤ α) (η : ℂ) (hL : |sL| ≤ ‖s‖)
     (hR : |sR| ≤ ‖s‖) : ‖twoCutPowerAmplitude sL sR α η s‖ ≤ (1 + ‖η‖) * (2 * ‖s‖) ^ α := by
-  rw [← Real.norm_eq_abs, ← norm_real] at hL hR
-  have hpow : ∀ u : ℂ, ‖u‖ ≤ 2 * ‖s‖ → ‖u ^ (α : ℂ)‖ ≤ (2 * ‖s‖) ^ α := fun u hu ↦ by
-    rw [norm_cpow_real]
-    exact Real.rpow_le_rpow (norm_nonneg u) hu hα
-  have h₁ := hpow (sR - s) ((norm_sub_le _ _).trans (by linarith))
-  have h₂ := hpow (s - sL) ((norm_sub_le _ _).trans (by linarith))
+  have h₂ : ‖(s - sL : ℂ) ^ (α : ℂ)‖ ≤ (2 * ‖s‖) ^ α := by
+    rw [norm_cpow_real, norm_sub_rev, ← norm_cpow_real]
+    exact norm_ofReal_sub_cpow_le hα hL
   rw [twoCutPowerAmplitude_def, add_mul, one_mul]
-  refine (norm_add_le _ _).trans (add_le_add h₁ ?_)
+  refine (norm_add_le _ _).trans (add_le_add (norm_ofReal_sub_cpow_le hα hR) ?_)
   rw [norm_mul]
   gcongr
 

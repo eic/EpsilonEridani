@@ -23,7 +23,8 @@ upper half-plane. This file gives their limits at a real point `x`, which is any
 * `(c - z) ^ α` tends to `(x - c) ^ α e^{-iπα}` (`tendsto_ofReal_sub_cpow`). For `x > c`
   this differs in general from its value at `x`: the point `c - z` approaches the negative real axis
   from below, across the cut of the principal power. For real `α` and `x ≥ c` the imaginary part of
-  this limit is `-sin(πα) (x - c) ^ α` (`im_sub_cpow_mul_exp`).
+  this limit is `-sin(πα) (x - c) ^ α` (`im_sub_cpow_mul_exp`). For `α ≥ 0` and `|c| ≤ |z|` the
+  power is bounded by `(2 |z|) ^ α` (`norm_ofReal_sub_cpow_le`).
 
 For the two branch points `±a`, `√(a² - z²)` tends to `-i √(x² - a²)` at a point `x ≥ a`
 (`tendsto_sqrt_sq_sub_sq`).
@@ -76,6 +77,15 @@ theorem im_sub_cpow_mul_exp {α : ℝ} (h : c ≤ x) :
   rw [← ofReal_sub, ← ofReal_cpow (sub_nonneg.mpr h), hexp, im_ofReal_mul, exp_ofReal_mul_I_im,
     Real.sin_neg]
   ring
+
+/-- For a real exponent `α ≥ 0`, and `|z|` at least `|c|`, the power `(c - z) ^ α` is bounded by
+`(2 |z|) ^ α`. -/
+theorem norm_ofReal_sub_cpow_le {α : ℝ} {z : ℂ} (hα : 0 ≤ α) (hc : |c| ≤ ‖z‖) :
+    ‖(c - z : ℂ) ^ (α : ℂ)‖ ≤ (2 * ‖z‖) ^ α := by
+  rw [norm_cpow_real]
+  rw [← Real.norm_eq_abs, ← norm_real] at hc
+  gcongr
+  linarith [norm_sub_le (c : ℂ) z]
 
 /-- As `z` tends to a real point `x ≥ a > 0` from the upper half-plane, the principal square root
 `√(a² - z²)` tends to `-i √(x² - a²)`. The point `x` may be the branch point `a`. -/
