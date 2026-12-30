@@ -10,6 +10,7 @@ public import EpsilonEridani.QFT.Quarkonium.Production.MatrixElements
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.Group.ConstantGenerator
 public import Mathlib.Analysis.Asymptotics.Arith
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import Mathlib.Data.Finset.Preimage
 
 /-!
 # NRQCD production factorisation
@@ -22,11 +23,12 @@ while the error orders specify the accuracy with which that pairing describes th
 
 `ProductionFactorisation` is the finite-channel hypothesis of the QuarkoniaAndExotics roadmap
 §2.1. `NRQCDProductionFactorisation` specializes it as in §2.3 to the channels selected by
-`PowerCounting.productionChannels` and the real parts of `longDistanceMatrixElement`.
-These entries have no spin or colour average, and the hadron polarizations are specified by the
-insertion. Any conversion to the normalization of the cross section belongs in the short-distance
-coefficients. The vacuum functional can depend on the process, so universality is a separate
-hypothesis.
+`ProductionBasis.truncation` and the real parts of `longDistanceMatrixElement`.
+The basis identifies the operators with graded words whose velocity degrees count the relative
+momenta in their kernels. The hadron insertion sums the orthogonal out-state projections for the
+selected polarizations. These entries have no spin or colour average. Any conversion to the
+normalization of the cross section belongs in the short-distance coefficients. The vacuum
+functional can depend on the process, so universality is a separate hypothesis.
 
 The finite pairing is invariant under dual renormalisation-group evolution of the two vectors.
 The scale transfer theorem treats a constant anomalous-dimension matrix on the retained channels.
@@ -46,33 +48,6 @@ open Filter NormedSpace
 open EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
 namespace EpsilonEridani.QFT.Quarkonium
-
-namespace PowerCounting
-
-variable {B : Type*} (P : PowerCounting B)
-
-/-- Retain the members of the chosen production operator basis through total degree `n`.
-The basis is indexed by composite operators and may be infinite before truncation. -/
-noncomputable def productionChannels (basis : Set (FreeMonoid B)) (n : ℕ) :
-    Finset (FreeMonoid B) := by
-  classical
-  exact (P.truncation n).filter (· ∈ basis)
-
-/-- An operator is retained exactly when it belongs to the basis and meets the degree cutoff. -/
-@[simp]
-theorem mem_productionChannels {basis : Set (FreeMonoid B)} {n : ℕ} {o : FreeMonoid B} :
-    o ∈ P.productionChannels basis n ↔
-      o ∈ basis ∧ totalDegree (compositeDeg P.deg o) ≤ n := by
-  classical
-  simp [productionChannels, and_comm]
-
-/-- Raising the degree cutoff retains every previously retained production channel. -/
-theorem productionChannels_mono (basis : Set (FreeMonoid B)) :
-    Monotone (P.productionChannels basis) := by
-  classical
-  exact (Finset.monotone_filter_left (· ∈ basis)).comp P.truncation_mono
-
-end PowerCounting
 
 section Factorisation
 
@@ -105,8 +80,7 @@ theorem productionFactorisation_iff :
   Asymptotics.isBigO_iff
 
 /-- Given factorisation on the larger channel set, passing to a subset preserves the stated
-accuracy exactly when the sum of omitted channel contributions satisfies the error bound.
-Use `PowerCounting.productionChannels_mono` when the subset comes from a lower degree cutoff. -/
+accuracy exactly when the sum of omitted channel contributions satisfies the error bound. -/
 theorem ProductionFactorisation.iff_isBigO_sum_sdiff [DecidableEq ι] {retained : Finset ι}
     (h : ProductionFactorisation σ C M channels p H L n k) (hsub : retained ⊆ channels) :
     ProductionFactorisation σ C M retained p H L n k ↔
@@ -156,38 +130,130 @@ theorem productionFactorisation_iff_of_dualRenormalizationGroup
 
 end Factorisation
 
-/-- The colour and two matched kernel families of a production operator. The families coincide
-for a diagonal channel and share a finite multiplet index for an interference term. -/
+universe u
+
+/-- The colour and two matched kernel families of a homogeneous production operator. The families
+coincide for a diagonal channel and share a finite multiplet index for an interference term.
+Each relative momentum contributes one velocity power. The remaining velocity and inverse-mass
+orders are supplied by the power counting for the channel. -/
 structure ProductionChannel where
   /-- The singlet or octet colour contraction. -/
   color : ColorChannel
   /-- The common spin and orbital multiplet index of the kernels. -/
-  Index : Type*
+  Index : Type u
   /-- The multiplet is finite. -/
   fintypeIndex : Fintype Index
   /-- The kernel family on the left of the hadron insertion. -/
   leftKernel : Index → PairKernel
   /-- The kernel family on the right of the hadron insertion. -/
   rightKernel : Index → PairKernel
+  /-- The velocity and inverse-mass orders before counting the explicit relative momenta. -/
+  baseDegree : ℕ × ℕ
+  /-- The combined number of relative momenta in the two kernels of a summand. -/
+  momentumOrder : ℕ
+  /-- Every supported product of momentum words has the declared derivative order. -/
+  length_add_length_eq : ∀ i u v,
+    u ∈ (leftKernel i).support → v ∈ (rightKernel i).support →
+      u.length + v.length = momentumOrder
+
+/-- The velocity and inverse-mass orders of the production operator. -/
+def ProductionChannel.degree (c : ProductionChannel) : ℕ × ℕ :=
+  c.baseDegree + (c.momentumOrder, 0)
+
+/-- A basis of production operators represented by distinct composite words of the same grading.
+The coefficients and matrix elements are indexed by the production operators in this basis. -/
+structure ProductionBasis {B : Type*} (P : PowerCounting B) where
+  /-- The production operators of the basis. -/
+  channels : Set ProductionChannel.{u}
+  /-- The composite word representing each operator in the basis. -/
+  word : channels ↪ FreeMonoid B
+  /-- The grading of the word agrees with that of the production operator it represents. -/
+  degree_word : ∀ c : channels, compositeDeg P.deg (word c) = c.val.degree
+
+namespace ProductionBasis
+
+variable {B : Type*} {P : PowerCounting B} (basis : ProductionBasis P)
+
+/-- The production operators through total degree `d`, pulled back from the finite truncation
+of the composite words. -/
+noncomputable def truncation (d : ℕ) : Finset basis.channels :=
+  (P.truncation d).preimage basis.word basis.word.injective.injOn
+
+/-- A production operator is retained exactly when its degree meets the cutoff. -/
+@[simp]
+theorem mem_truncation {d : ℕ} {c : basis.channels} :
+    c ∈ basis.truncation d ↔ totalDegree c.val.degree ≤ d := by
+  rw [truncation, Finset.mem_preimage, PowerCounting.mem_truncation, basis.degree_word]
+
+/-- Raising the degree cutoff retains every previously retained production operator. -/
+theorem truncation_mono : Monotone basis.truncation :=
+  (Finset.monotone_preimage basis.word.injective).comp P.truncation_mono
+
+end ProductionBasis
+
+/-- In a model of the field algebra, the projections onto out states containing a given hadron
+in each polarization. Distinct polarizations of the same hadron are orthogonal. -/
+structure HadronOutProjectors (Hadron Polarization A : Type*) [Semiring A] [StarRing A] where
+  /-- The out-state projection for a hadron with a resolved polarization. -/
+  projector : Hadron → Polarization → A
+  /-- Each polarization projection is self-adjoint. -/
+  isSelfAdjoint : ∀ H a, IsSelfAdjoint (projector H a)
+  /-- The polarization projections of a hadron are orthogonal idempotents. -/
+  orthogonalIdempotents : ∀ H, OrthogonalIdempotents (projector H)
+
+/-- The projection onto out states containing the hadron in one of the selected polarizations.
+A singleton resolves one polarization. Selecting all polarizations gives the inclusive sum. -/
+def HadronOutProjectors.insertion {Hadron Polarization A : Type*} [Semiring A] [StarRing A]
+    (out : HadronOutProjectors Hadron Polarization A) (H : Hadron) (pol : Finset Polarization) :
+    {a : A // IsStarProjection a} :=
+  ⟨∑ a ∈ pol, out.projector H a, (out.orthogonalIdempotents H).isIdempotentElem_sum,
+    isSelfAdjoint_sum pol fun a _ ↦ out.isSelfAdjoint H a⟩
+
+section NRQCD
+
+variable {B Process Hadron Polarization A : Type*} {N : ℕ}
+  [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A]
+  {P : PowerCounting B} (basis : ProductionBasis P)
+  (σ : Process → Hadron × Finset Polarization → ℝ × ℝ → ℝ)
+  (C : Process → ℝ → ℝ × ℝ → basis.channels → ℝ)
+  (vev : Process → ℝ → ℝ × ℝ → (A →ₚ[ℂ] ℂ))
+  (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
+  (out : HadronOutProjectors Hadron Polarization A)
+
+/-- The real part of the production matrix element for a channel and the selected hadron
+polarizations, with the normalization of `longDistanceMatrixElement`. -/
+noncomputable def ProductionChannel.matrixElementRe (c : ProductionChannel) (p : Process)
+    (H : Hadron × Finset Polarization) (L : ℝ) (x : ℝ × ℝ) : ℝ :=
+  letI := c.fintypeIndex
+  (longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.color (out.insertion H.1 H.2).val
+    c.leftKernel c.rightKernel).re
 
 /-- The graded NRQCD production hypothesis with real short-distance coefficients. The sum uses
-every production basis label through total degree `d`, independent of the velocity and coupling
-error orders `n` and `k`. Each label selects a normalized production matrix element evaluated at
-the nonnegative hadron insertion for `H`, and the sum uses its real part. For star-ordered `A`,
-`longDistanceMatrixElement_self_nonneg` shows that diagonal matrix elements are real and
-nonnegative. -/
-@[expose] def NRQCDProductionFactorisation {B Process State A : Type*} {N : ℕ}
-    [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A]
-    (P : PowerCounting B) (basis : Set (FreeMonoid B)) (channel : FreeMonoid B → ProductionChannel)
-    (σ : Process → State → ℝ × ℝ → ℝ)
-    (C : Process → ℝ → ℝ × ℝ → FreeMonoid B → ℝ)
-    (vev : Process → ℝ → ℝ × ℝ → (A →ₚ[ℂ] ℂ))
-    (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
-    (insertion : State → Set.Ici (0 : A)) (p : Process) (H : State) (L : ℝ) (d n k : ℕ) : Prop :=
-  ProductionFactorisation σ C (fun p H L x o ↦
-    let c := channel o
-    letI := c.fintypeIndex
-    (longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.color (insertion H)
-      c.leftKernel c.rightKernel).re) (P.productionChannels basis d) p H L n k
+every production operator through total degree `d`, independent of the velocity and coupling
+error orders `n` and `k`. The selection `H` specifies the hadron and its polarizations.
+In the star-ordered algebra the diagonal matrix elements are nonnegative by
+`longDistanceMatrixElement_self_nonneg`. -/
+@[expose] def NRQCDProductionFactorisation [StarOrderedRing A]
+    (p : Process) (H : Hadron × Finset Polarization) (L : ℝ) (d n k : ℕ) : Prop :=
+  ProductionFactorisation σ C
+    (fun p H L x c ↦ c.val.matrixElementRe vev DL DR χdag ψ out p H L x)
+    (basis.truncation d) p H L n k
+
+variable [StarOrderedRing A]
+
+/-- At fixed error orders, lowering the total-degree cutoff preserves NRQCD factorisation exactly
+when the omitted production matrix elements, weighted by their coefficients, obey the same bound. -/
+theorem NRQCDProductionFactorisation.iff_isBigO_sum_sdiff
+    [DecidableEq basis.channels] {p : Process} {H : Hadron × Finset Polarization}
+    {L : ℝ} {d₁ d₂ n k : ℕ}
+    (h : NRQCDProductionFactorisation basis σ C vev DL DR χdag ψ out p H L d₂ n k)
+    (hd : d₁ ≤ d₂) :
+    NRQCDProductionFactorisation basis σ C vev DL DR χdag ψ out p H L d₁ n k ↔
+      (fun x ↦ ∑ c ∈ basis.truncation d₂ \ basis.truncation d₁,
+        C p L x c * c.val.matrixElementRe vev DL DR χdag ψ out p H L x)
+        =O[𝓝[Set.Ioi 0 ×ˢ Set.Ioi 0] (0 : ℝ × ℝ)] (fun x ↦ x.1 ^ (n + 1) + x.2 ^ (k + 1)) :=
+  ProductionFactorisation.iff_isBigO_sum_sdiff h (basis.truncation_mono hd)
+
+end NRQCD
 
 end EpsilonEridani.QFT.Quarkonium
