@@ -43,7 +43,13 @@ subtraction `-T` to every graph. A graph `Γ` which is not a renormalisation par
 full forest, so the sum over all of its forests is `R‾(Γ)`, whereas `R(Γ) = (1 - T) R‾(Γ)`.
 
 This is the R-operation on values, in which subtracting a part `γ` of `Γ` produces the product
-`C(γ) · U(Γ/γ)`, as for dimensionally regularised values with the pole-part projection as `T`.
+`C(γ) · U(Γ/γ)` in `A`. It covers dimensionally regularised values, with the pole-part projection as
+`T`, when each counterterm `C(γ)` is independent of the loop momenta of `Γ/γ`, for example when the
+divergent parts are logarithmically divergent with constant counterterms. A counterterm that depends
+on the external momenta of `γ`, as is possible when `ω γ > 0`, is inserted under the integral of
+`Γ/γ` and does not factor out; it needs a sum over the external structures of `γ` (its counterterm
+vertices), which is not treated here.
+
 The forest formula is a combinatorial identity: no property of `T` beyond additivity is used, and
 no property of `U`, so under the conditions on `Γ` above it holds for every subtraction operator and
 every choice of unrenormalised values. The momentum-space form, in which the Taylor operator of `γ`
