@@ -17,8 +17,8 @@ Dirac matrices carry the operator norm of the Hermitian norm on spinors (the sco
 `Matrix.Norms.L2Operator`). It depends on the frame, as the time component of a four-vector does.
 In this norm `γ⁰` is unitary, so a Dirac bilinear obeys `|\bar{ψ} Γ χ| ≤ ‖Γ‖ ‖ψ‖ ‖χ‖`
 (`spaceTime.norm_diracBilinear_le`). The slash of a purely spatial vector is anti-Hermitian
-(`conjTranspose_diracSlash_ofTimeAndSpatial_zero`) and its norm is the length of the vector
-(`norm_diracSlash_ofTimeAndSpatial_zero`), so the slash of a four-vector obeys
+(`conjTranspose_diracSlash_ofTimeAndSpatial_zero_left`) and its norm is the length of the vector
+(`norm_diracSlash_ofTimeAndSpatial_zero_left`), so the slash of a four-vector obeys
 `‖/a‖ ≤ |a⁰| + ‖a.spatialPart‖` (`norm_diracSlash_le`), which is at most `2 a⁰` for a future causal
 vector (`norm_diracSlash_le_two_mul_timeComponent`). These bounds turn an algebraic identity
 between amplitudes into an estimate.
@@ -59,22 +59,12 @@ namespace EpsilonEridani
 
 open spaceTime Lorentz Lorentz.Vector Fermion.Dirac.Slash
 
-/-- The slash of a purely spatial vector is anti-Hermitian, because it anticommutes with `γ⁰`. -/
-theorem conjTranspose_diracSlash_ofTimeAndSpatial_zero (x : EuclideanSpace ℝ (Fin 3)) :
-    (slash (ofTimeAndSpatial 0 x))ᴴ = -slash (ofTimeAndSpatial 0 x) := by
-  have hanti : γ0 * slash (ofTimeAndSpatial 0 x) = -(slash (ofTimeAndSpatial 0 x) * γ0) := by
-    rw [← diracSlash_basis_inl_zero, ← one_smul ℝ (basis _), ← ofTimeAndSpatial_zero_right]
-    exact diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero (by simp)
-  have h := congrArg (γ0 * · * γ0) (diracBar_diracSlash (ofTimeAndSpatial 0 x))
-  simp only [diracBar_def, ← mul_assoc, γ0_mul_γ0, one_mul] at h
-  rwa [mul_assoc, γ0_mul_γ0, mul_one, hanti, neg_mul, mul_assoc, γ0_mul_γ0, mul_one] at h
-
 /-- The operator norm of the slash of a purely spatial vector is the length of the vector. -/
 @[simp]
-theorem norm_diracSlash_ofTimeAndSpatial_zero (x : EuclideanSpace ℝ (Fin 3)) :
+theorem norm_diracSlash_ofTimeAndSpatial_zero_left (x : EuclideanSpace ℝ (Fin 3)) :
     ‖slash (ofTimeAndSpatial 0 x)‖ = ‖x‖ := by
   have h := l2_opNorm_conjTranspose_mul_self (slash (ofTimeAndSpatial 0 x))
-  rw [conjTranspose_diracSlash_ofTimeAndSpatial_zero, neg_mul, diracSlash_mul_self, norm_neg,
+  rw [conjTranspose_diracSlash_ofTimeAndSpatial_zero_left, neg_mul, diracSlash_mul_self, norm_neg,
     norm_smul, norm_one, mul_one, minkowskiProduct_ofTimeAndSpatial_eq,
     real_inner_self_eq_norm_mul_norm] at h
   simp only [mul_zero, zero_sub, Complex.ofReal_neg, norm_neg, Complex.norm_real, norm_mul,
@@ -92,7 +82,7 @@ theorem norm_diracSlash_le (a : Vector 3) :
         conv_lhs => rw [ha, slash_add, slash_smul, diracSlash_basis_inl_zero]
     _ ≤ |a.timeComponent| + ‖a.spatialPart‖ := by
         refine (norm_add_le _ _).trans (add_le_add ?_
-          (norm_diracSlash_ofTimeAndSpatial_zero _).le)
+          (norm_diracSlash_ofTimeAndSpatial_zero_left _).le)
         rw [norm_smul, norm_γ0, mul_one, Real.norm_eq_abs]
 
 /-- The operator norm of the slash of a future causal vector is at most twice its time component. -/

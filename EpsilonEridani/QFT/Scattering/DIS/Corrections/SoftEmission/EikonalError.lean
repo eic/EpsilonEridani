@@ -13,6 +13,7 @@ import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Interference
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 import EpsilonEridani.Relativity.Fermions.Dirac.Norm
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
+import PhyslibAlpha.Relativity.Causality.LightCone
 
 /-!
 # The error of the eikonal approximation
@@ -28,14 +29,14 @@ without the photon times the coupling to the eikonal current, `(J(ℓ)·ε) ū' 
 the difference exactly and bounds it.
 
 The dropped terms are the couplings `/ε /ℓ` and `/ℓ /ε` of the photon to the spin of the particle,
-the term `ℓ²` in the propagators, and the dependence of the hard vertex on the photon momentum.
-As the photon energy `ω = ℓ⁰` goes to zero the eikonal amplitude is at most a constant times
-`1 / ω`. At a fixed hard vertex the dropped terms are bounded uniformly in `ω`. The change of the
-vertex with the photon momentum is multiplied by the eikonal current, so its contribution is
-bounded if the vertex changes by at most a constant times `ω`; this is a hypothesis on the hard
-process. Under it, the absolute error times `ω` is at most linear in `ω / E`, with `E` the energy
-of the particle. This is not an error relative to the eikonal amplitude, which can be smaller than
-`1 / ω` and vanishes for `p = p'`.
+the term `ℓ²` in the propagators, and the dependence of the hard vertex on the photon momentum. As
+the photon energy `ω = ℓ⁰` goes to zero the eikonal amplitude is at most a constant times `1 / ω`.
+At a fixed hard vertex the dropped terms are bounded uniformly in `ω`. The change of the vertex with
+the photon momentum is multiplied by the eikonal current, so its contribution is bounded if the
+vertex changes by at most a constant times `ω`; this is a hypothesis on the hard process. Under it,
+the absolute error times `ω` is at most linear in `ω / E` at fixed external momenta, with `E` the
+energy of the particle; the coefficient depends on these momenta. This is not an error relative to
+the eikonal amplitude, which can be smaller than `1 / ω` and vanishes for `p = p'`.
 
 The photon may have a mass `λ` up to the mass `m` of the particle, so the estimates apply to an
 amplitude regularised with a photon mass. For such a photon `ℓ² ≤ p·ℓ` at every energy, by the
@@ -65,8 +66,9 @@ which is one for a purely spatial unit vector. The coupling `J(ℓ)·ε` is the 
 * `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: the same bound including
   the change of the hard vertex with the photon momentum.
 * `timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: for
-  photon energies up to `ω₀` the error times the photon energy is at most a constant times
-  `ω₀ / E`, if the hard vertex changes by at most a constant times the photon energy.
+  photon energies up to `ω₀` the error times the photon energy is, at fixed external momenta, at
+  most a constant times `ω₀ / E`, if the hard vertex changes by at most a constant times the photon
+  energy.
 * `ae_timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: this
   bound on the phase space of a photon of mass `0 < λ ≤ m` and energy at most `ω₀`.
 
@@ -90,10 +92,10 @@ open scoped Matrix.Norms.L2Operator
 variable {p p' ℓ : Vector 3} {m : ℝ} {v u : Fin 4 → ℂ}
 
 /-- The tree amplitude for the emission of a photon of momentum `ℓ` and polarisation `ε` from a
-Dirac particle of charge `Q` and mass `m`, which enters the hard vertex `Γ` with momentum `p` and
-spinor `u` and leaves the process with momentum `p'` and spinor `v`. The photon is emitted after
-the hard vertex in the first term and before it in the second. The common phase of the two
-diagrams is dropped. -/
+Dirac particle of charge `Q` and mass `m`, which enters the process with momentum `p` and spinor `u`
+and leaves it with momentum `p'` and spinor `v`; the hard vertex is the matrix `Γ`. The photon is
+emitted after the hard vertex in the first term and before it in the second. The common phase of the
+two diagrams is dropped. -/
 def diracEmissionAmplitude (Q : ℝ) (p p' : Vector 3) (m : ℝ) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
     (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) : ℂ :=
   Q * (diracBilinear v (slash ε * diracMassShellNumerator (p' + ℓ) m * Γ) u /
@@ -139,11 +141,143 @@ theorem diracEmissionAmplitude_add_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ)
 
 /-- The emission amplitude is homogeneous in the hard vertex. -/
 @[simp]
-theorem diracEmissionAmplitude_smul_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ) (c : ℂ)
-    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+theorem diracEmissionAmplitude_smul_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (c : ℂ) (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
     diracEmissionAmplitude Q p p' m (c • Γ) ℓ ε v u =
       c * diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
   simp only [diracEmissionAmplitude_def, smul_mul_assoc, mul_smul_comm, diracBilinear_smul]
+  ring
+
+/-- The emission amplitude vanishes for zero polarisation. -/
+@[simp]
+theorem diracEmissionAmplitude_zero_polarization (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ 0 v u = 0 := by
+  simp [diracEmissionAmplitude_def]
+
+/-- The emission amplitude is odd in the polarisation. -/
+@[simp]
+theorem diracEmissionAmplitude_neg_polarization (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ (-ε) v u = -diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, diracSlash_neg, neg_mul, mul_neg, diracBilinear_neg]
+  ring
+
+/-- The emission amplitude of a difference of polarisations. -/
+@[simp]
+theorem diracEmissionAmplitude_sub_polarization (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε ε' : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ (ε - ε') v u =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u - diracEmissionAmplitude Q p p' m Γ ℓ ε' v u := by
+  simp only [diracEmissionAmplitude_def, diracSlash_sub, sub_mul, mul_sub, diracBilinear_sub]
+  ring
+
+/-- The emission amplitude vanishes for zero hard vertex. -/
+@[simp]
+theorem diracEmissionAmplitude_zero_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m 0 ℓ ε v u = 0 := by
+  simp [diracEmissionAmplitude_def]
+
+/-- The emission amplitude is odd in the hard vertex. -/
+@[simp]
+theorem diracEmissionAmplitude_neg_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m (-Γ) ℓ ε v u = -diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, neg_mul, mul_neg, diracBilinear_neg]
+  ring
+
+/-- The emission amplitude of a difference of hard vertices. -/
+@[simp]
+theorem diracEmissionAmplitude_sub_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m (Γ - Γ') ℓ ε v u =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u - diracEmissionAmplitude Q p p' m Γ' ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, sub_mul, mul_sub, diracBilinear_sub]
+  ring
+
+/-- The emission amplitude is additive in the outgoing spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_add_spinor_left (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v v' u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε (v + v') u =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u + diracEmissionAmplitude Q p p' m Γ ℓ ε v' u := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_add_left]
+  ring
+
+/-- The emission amplitude is conjugate-homogeneous in the outgoing spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_smul_spinor_left (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (c : ℂ) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε (c • v) u =
+      star c * diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_smul_left]
+  ring
+
+/-- The emission amplitude vanishes for zero outgoing spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_zero_spinor_left (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε 0 u = 0 := by
+  simp [diracEmissionAmplitude_def]
+
+/-- The emission amplitude is odd in the outgoing spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_neg_spinor_left (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε (-v) u = -diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_neg_left]
+  ring
+
+/-- The emission amplitude of a difference of outgoing spinors. -/
+@[simp]
+theorem diracEmissionAmplitude_sub_spinor_left (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v v' u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε (v - v') u =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u - diracEmissionAmplitude Q p p' m Γ ℓ ε v' u := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_sub_left]
+  ring
+
+/-- The emission amplitude is additive in the incoming spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_add_spinor_right (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u u' : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v (u + u') =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u + diracEmissionAmplitude Q p p' m Γ ℓ ε v u' := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_add_right]
+  ring
+
+/-- The emission amplitude is homogeneous in the incoming spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_smul_spinor_right (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (c : ℂ) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v (c • u) =
+      c * diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_smul_right]
+  ring
+
+/-- The emission amplitude vanishes for zero incoming spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_zero_spinor_right (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v 0 = 0 := by
+  simp [diracEmissionAmplitude_def]
+
+/-- The emission amplitude is odd in the incoming spinor. -/
+@[simp]
+theorem diracEmissionAmplitude_neg_spinor_right (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v (-u) = -diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_neg_right]
+  ring
+
+/-- The emission amplitude of a difference of incoming spinors. -/
+@[simp]
+theorem diracEmissionAmplitude_sub_spinor_right (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u u' : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m Γ ℓ ε v (u - u') =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u - diracEmissionAmplitude Q p p' m Γ ℓ ε v u' := by
+  simp only [diracEmissionAmplitude_def, diracBilinear_sub_right]
   ring
 
 /-- The amplitude on the mass shell, with the scalar and spin couplings of the photon separated and
@@ -182,15 +316,6 @@ theorem diracEmissionAmplitude_self_eq_zero (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 
   rw [e', e, mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr h'),
     mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr h), sub_self, mul_zero]
 
-/-- The coupling of a photon to the eikonal current of a charged line,
-`J(ℓ)·ε = Q (p'·ε / p'·ℓ - p·ε / p·ℓ)`. -/
-theorem minkowskiProduct_eikonalCurrent_chargedLine (p p' : Vector 3) (Q : ℝ) (ℓ ε : Vector 3) :
-    ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ =
-      Q * (⟪p', ε⟫ₘ / ⟪p', ℓ⟫ₘ - ⟪p, ε⟫ₘ / ⟪p, ℓ⟫ₘ) := by
-  simp only [eikonalCurrent_chargedLine, map_smul, map_sub, _root_.smul_apply, _root_.sub_apply,
-    smul_eq_mul, ContinuousLinearMap.toBilinForm_apply]
-  ring
-
 /-- **The terms dropped by the eikonal approximation**: the spin couplings `/ε /ℓ` and `/ℓ /ε`, and
 a scalar term proportional to `ℓ²`, which vanishes for a massless photon. -/
 theorem diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2)
@@ -205,7 +330,9 @@ theorem diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear (Q : ℝ) (h
         diracBilinear v (Γ * slash ℓ * slash ε) u / ((2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ) -
         ((⟪ℓ, ℓ⟫ₘ * (⟪p', ε⟫ₘ / (⟪p', ℓ⟫ₘ * (2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ)) +
           ⟪p, ε⟫ₘ / (⟪p, ℓ⟫ₘ * (2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ))) : ℝ) : ℂ) * diracBilinear v Γ u) := by
-  rw [diracEmissionAmplitude_eq Q hp hp' hv hu, minkowskiProduct_eikonalCurrent_chargedLine]
+  have hJ := apply_eikonalCurrent_chargedLine_left minkowskiProduct.toBilinForm p p' Q ℓ ε
+  simp only [ContinuousLinearMap.toBilinForm_apply] at hJ
+  rw [diracEmissionAmplitude_eq Q hp hp' hv hu, hJ]
   have c1 := Complex.ofReal_ne_zero.mpr hpℓ'
   have c2 := Complex.ofReal_ne_zero.mpr hpℓ
   have c3 := Complex.ofReal_ne_zero.mpr h'
@@ -339,12 +466,13 @@ theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le
   have ha' := sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct p' hℓ
   have ha0 := (mul_pos hδ hω).trans_le ha
   have ha0' := (mul_pos hδ' hω).trans_le ha'
-  have hℓc := causallyFollows_zero_iff_norm_spatialPart_le.mpr hℓ
+  have hℓc := (Minkowski.causallyFollows_iff_norm 0 ℓ).mpr (by simpa only [sub_zero] using hℓ)
   have hs0 : 0 ≤ ⟪ℓ, ℓ⟫ₘ := (causallyFollows_zero_iff.mp hℓc).1
   have hs := minkowskiProduct_self_le_timeComponent_sq ℓ
   -- the propagator before the hard vertex stays away from its pole
   have hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ := minkowskiProduct_self_le_minkowskiProduct_of_causallyFollows
-    (causallyFollows_zero_iff_norm_spatialPart_le.mpr hp0.le) hℓc (hℓm.trans_eq hp.symm)
+    ((Minkowski.causallyFollows_iff_norm 0 p).mpr (by simpa only [sub_zero] using hp0.le)) hℓc
+    (hℓm.trans_eq hp.symm)
   have hout := norm_diracBilinear_diracSlash_mul_diracSlash_mul_le hℓ ε Γ v u
   have hin := norm_diracBilinear_mul_diracSlash_mul_diracSlash_le hℓ ε Γ v u
   have hY := norm_diracBilinear_le v u Γ
@@ -406,7 +534,9 @@ theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
 amplitude and the eikonal current times the amplitude without the photon, multiplied by the photon
 energy, is at most a constant times `ω₀ / E`, with `E = p⁰` the energy of the incoming particle.
 This bounds the absolute error weighted with `ℓ⁰`, not the error relative to the eikonal amplitude.
-For given `B` and `K` the constant does not depend on the photon momentum or on `ω₀`. -/
+The constant does not depend on the photon momentum or on `ω₀`. It depends on `B`, `K`, `p`, `p'`,
+`ε` and the spinors, and contains a factor `E`: the bound is linear in `ω₀` at fixed external
+momenta, and does not by itself show a decrease with `E`. -/
 theorem timeComponent_mul_norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le
     (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
     (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent)

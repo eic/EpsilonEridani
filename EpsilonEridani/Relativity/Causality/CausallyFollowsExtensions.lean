@@ -16,9 +16,6 @@ component (`timeComponent_pos_of_causallyFollows_zero_of_minkowskiProduct_self_p
 (`time_component_ne_zero_of_timelike`). It is what keeps the energy of an on-shell momentum of
 positive mass positive under an orthochronous Lorentz transformation.
 
-A vector is in the causal future of the origin exactly when the length of its spatial part is at
-most its time component (`causallyFollows_zero_iff_norm_spatialPart_le`).
-
 The Minkowski product of two vectors in the causal future of the origin is non-negative
 (`minkowskiProduct_nonneg_of_causallyFollows`), by the reverse Cauchy-Schwarz inequality. In
 particular the light-cone component of a physical momentum along a future-directed light-like
@@ -56,15 +53,6 @@ lemma mem_interiorFutureLightCone_iff {d : ℕ} {x y : Vector d} :
 lemma mem_interiorFutureLightCone_zero_iff {d : ℕ} {y : Vector d} :
     y ∈ interiorFutureLightCone 0 ↔ 0 < ⟪y, y⟫ₘ ∧ 0 < y.timeComponent := by
   rw [mem_interiorFutureLightCone_iff, sub_zero]
-
-/-- A vector is in the causal future of the origin exactly when the length of its spatial part is at
-most its time component. -/
-lemma causallyFollows_zero_iff_norm_spatialPart_le {d : ℕ} {u : Vector d} :
-    causallyFollows 0 u ↔ ‖u.spatialPart‖ ≤ u.timeComponent := by
-  refine ⟨norm_spatialPart_le_timeComponent_of_causallyFollows, fun h =>
-    causallyFollows_zero_iff.mpr ⟨?_, (norm_nonneg _).trans h⟩⟩
-  rw [minkowskiProduct_self_eq_sq_sub]
-  exact sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) h 2)
 
 /-- A vector in the causal future of the origin with positive Minkowski square, `0 < ⟪y, y⟫ₘ`,
 has positive time component. -/
