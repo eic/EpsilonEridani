@@ -199,6 +199,7 @@ def taggedLegLabelEquiv :
   (f.legEquiv.sumCongr f.edgeEquiv).prodCongr (f.vertexEquiv.prodCongr (Equiv.refl F))
 
 /-- The tagged label equivalence acts on the source and the vertex. -/
+@[simp]
 theorem taggedLegLabelEquiv_apply (p : (L ⊕ E(G)) × (V(G) × F)) :
     f.taggedLegLabelEquiv p =
       (Sum.map f.legEquiv f.edgeEquiv p.1, (f.vertexEquiv p.2.1, p.2.2)) := (rfl)
@@ -245,16 +246,22 @@ theorem map_taggedLegLabelsOn [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype
   exact congrArg (Multiset.map f.taggedLegLabelEquiv) (Multiset.filter_congr fun p _ => by
     simp only [Function.comp_apply, taggedLegLabelEquiv_apply, hW])
 
+/-- Relabelling preserves the fields when the excluded lines and selected vertices correspond. -/
+theorem fieldsOn_eq [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
+    {I : Set β} {I' : Set β'} {W : Set V(G)} {W' : Set V(H)}
+    (hI : ∀ e : E(G), (f.edgeEquiv e : β') ∈ I' ↔ (e : β) ∈ I)
+    (hW : ∀ v : V(G), f.vertexEquiv v ∈ W' ↔ v ∈ W) :
+    h.fieldsOn attach' I' W' = g.fieldsOn attach I W := by
+  simpa only [fieldsOn_def, Multiset.map_map, Function.comp_def, taggedLegLabelEquiv_apply] using
+    (congrArg (Multiset.map (Prod.snd ∘ Prod.snd)) (f.map_taggedLegLabelsOn hI hW)).symm
+
 /-- The incident field multiset at a vertex is preserved under relabelling. -/
 @[simp]
 theorem incidentFields_eq [DecidableEq V(G)] [DecidableEq V(H)]
     [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L'] (v : V(G)) :
     h.incidentFields attach' (f.vertexEquiv v) = g.incidentFields attach v := by
-  have hTags := f.map_taggedLegLabelsOn (I := ∅) (I' := ∅)
-    (W := {v}) (W' := {f.vertexEquiv v}) (by simp) (by simp)
   rw [← h.fieldsOn_empty_singleton attach', ← g.fieldsOn_empty_singleton attach]
-  simpa only [fieldsOn_def, Multiset.map_map, Function.comp_def, taggedLegLabelEquiv_apply] using
-    (congrArg (Multiset.map (Prod.snd ∘ Prod.snd)) hTags).symm
+  exact f.fieldsOn_eq (by simp) (by simp)
 
 /-- Vertex compatibility is invariant under labelled graph isomorphism. -/
 theorem isVertexCompatible_iff [DecidableEq V(G)] [DecidableEq V(H)]
@@ -294,26 +301,23 @@ theorem propagatorPower_eq (d : ℕ) (hg : g.HasPropagatorPowers d ν)
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism
 when corresponding internal edges have equal propagator powers. Each graph's numerator degree
 is the sum of its vertex interaction derivative counts. -/
-theorem superficialDegree_eq [Fintype V(G)] [Fintype V(H)] (d : ℝ)
+theorem superficialDegree_eq (d : ℝ)
     (hν : ∀ e : E(G), ν e = ν' (f.edgeEquiv e)) :
-    FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
-      FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) := by
-  -- The vertex labels identify the numerator degrees for `Graph.Iso.superficialDegree_eq`.
-  have hderiv : (∑ v, (h.vertexType v).val.derivatives) =
-      ∑ v, (g.vertexType v).val.derivatives := by
-    simpa only [sum_map_vertexTypes] using
-      congrArg (fun ts : Multiset ↥T.vertices => (ts.map fun t => t.val.derivatives).sum)
-        f.vertexTypes_eq
-  rw [hderiv]
+    FeynmanIntegrals.superficialDegree d H ν' (∑ᶠ v, (h.vertexType v).val.derivatives) =
+      FeynmanIntegrals.superficialDegree d G ν (∑ᶠ v, (g.vertexType v).val.derivatives) := by
+  have hderiv : (∑ᶠ v, (g.vertexType v).val.derivatives) =
+      ∑ᶠ v, (h.vertexType v).val.derivatives :=
+    finsum_eq_of_bijective f.vertexEquiv f.vertexEquiv.bijective fun v => by rw [f.vertexType_eq]
+  rw [← hderiv]
   exact f.toIso.superficialDegree_eq hν
 
 /-- The superficial degree of divergence is invariant under labelled graph isomorphism when the
 propagator powers on both graphs satisfy the canonical-dimension relation. Each graph's numerator
 degree is the sum of its vertex interaction derivative counts. -/
-theorem superficialDegree_eq_of_hasPropagatorPowers [Fintype V(G)] [Fintype V(H)] (d : ℕ)
+theorem superficialDegree_eq_of_hasPropagatorPowers (d : ℕ)
     (hg : g.HasPropagatorPowers d ν) (hh : h.HasPropagatorPowers d ν') :
-    FeynmanIntegrals.superficialDegree d H ν' (∑ v, (h.vertexType v).val.derivatives) =
-      FeynmanIntegrals.superficialDegree d G ν (∑ v, (g.vertexType v).val.derivatives) :=
+    FeynmanIntegrals.superficialDegree d H ν' (∑ᶠ v, (h.vertexType v).val.derivatives) =
+      FeynmanIntegrals.superficialDegree d G ν (∑ᶠ v, (g.vertexType v).val.derivatives) :=
   f.superficialDegree_eq d fun e => (f.propagatorPower_eq d hg hh e).symm
 
 end Iso

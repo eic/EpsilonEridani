@@ -44,16 +44,4 @@ theorem map_univ_embeddingOfSubset [Fintype s] [Fintype t]
     funext (EpsilonEridani.Set.embeddingOfSubset_apply h)
   simp only [hcoe, Set.range_inclusion, Set.mem_ofPred_eq]
 
-/-- Mapping a filtered subset enumeration includes the subset condition in the ambient filter. -/
-@[simp]
-theorem map_filter_univ_embeddingOfSubset [Fintype s] [Fintype t]
-    [DecidablePred (fun x : t => (x : α) ∈ s)] (h : s ⊆ t)
-    (p : t → Prop) [DecidablePred p] :
-    (univ.filter fun x : s => p (Set.inclusion h x)).map (Set.embeddingOfSubset s t h) =
-      univ.filter (fun x : t => (x : α) ∈ s ∧ p x) := by
-  calc
-    _ = (univ.map (Set.embeddingOfSubset s t h)).filter (fun x : t => p x) :=
-      (Finset.filter_map (p := fun x : t => p x)).symm
-    _ = _ := by rw [map_univ_embeddingOfSubset h, Finset.filter_filter]
-
 end EpsilonEridani.Finset
