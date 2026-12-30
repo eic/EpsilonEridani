@@ -914,24 +914,27 @@ theorem superficialDegreeOn_def (g : GraphLabeling T G L) (d : ℝ) (ν : β →
     g.superficialDegreeOn d ν K = FeynmanIntegrals.superficialDegree d K ν
       (∑ᶠ v ∈ {v : V(G) | (v : α) ∈ V(K)}, (g.vertexType v).val.derivatives) := (rfl)
 
+/-- When all vertices of `K` lie in `G`, the derivative finsum can be indexed by `V(K)`. -/
+theorem superficialDegreeOn_eq_finsum (hV : V(K) ⊆ V(G)) (d : ℝ) (ν : β → ℝ) :
+    g.superficialDegreeOn d ν K = FeynmanIntegrals.superficialDegree d K ν
+      (∑ᶠ v : V(K), (g.vertexType (Set.inclusion hV v)).val.derivatives) := by
+  rw [superficialDegreeOn_def, ← Set.range_inclusion hV,
+    finsum_mem_range (Set.inclusion_injective hV)]
+
 /-- On a subgraph the ambient-labelled degree equals the degree computed from inherited labels. -/
 theorem superficialDegreeOn_eq_of_le [Fintype E(G)] [Fintype L] (attach : L → V(G)) (hK : K ≤ G)
     (d : ℝ) (ν : β → ℝ) :
     g.superficialDegreeOn d ν K = FeynmanIntegrals.superficialDegree d K ν
       (∑ᶠ v, ((g.subgraph attach hK).vertexType v).val.derivatives) := by
-  rw [superficialDegreeOn_def, ← Set.range_inclusion hK.vertexSet_mono,
-    finsum_mem_range (Set.inclusion_injective hK.vertexSet_mono)]
-  simp only [subgraph_vertexType]
+  simp only [superficialDegreeOn_eq_finsum hK.vertexSet_mono, subgraph_vertexType]
 
 /-- The degree of a nested subgraph is the same when computed from the intermediate labels. -/
 @[simp]
 theorem superficialDegreeOn_subgraph [Fintype E(G)] [Fintype L] (attach : L → V(G))
     (hK : K ≤ G) {J : Graph α β} (hJ : J ≤ K) (d : ℝ) (ν : β → ℝ) :
     (g.subgraph attach hK).superficialDegreeOn d ν J = g.superficialDegreeOn d ν J := by
-  rw [superficialDegreeOn_def, superficialDegreeOn_def,
-    ← Set.range_inclusion hJ.vertexSet_mono, ← Set.range_inclusion (hJ.trans hK).vertexSet_mono,
-    finsum_mem_range (Set.inclusion_injective hJ.vertexSet_mono),
-    finsum_mem_range (Set.inclusion_injective (hJ.trans hK).vertexSet_mono)]
+  rw [superficialDegreeOn_eq_finsum hJ.vertexSet_mono,
+    superficialDegreeOn_eq_finsum (hJ.trans hK).vertexSet_mono]
   simp only [subgraph_vertexType, Set.inclusion_inclusion]
 
 /-- Relabelling preserves the degree on a subgraph when powers agree on its corresponding lines. -/
@@ -942,10 +945,8 @@ theorem Iso.superficialDegreeOn_mapSubgraph {α' β' L' : Type*} {H : Graph α' 
     h.superficialDegreeOn d ν' (f.toIso.mapSubgraph S) = g.superficialDegreeOn d ν S.val := by
   let e := f.toIso.subgraphIso S
   have hS := f.toIso.mapSubgraph_le S
-  rw [superficialDegreeOn_def, superficialDegreeOn_def,
-    ← Set.range_inclusion hS.vertexSet_mono, ← Set.range_inclusion S.property.vertexSet_mono,
-    finsum_mem_range (Set.inclusion_injective hS.vertexSet_mono),
-    finsum_mem_range (Set.inclusion_injective S.property.vertexSet_mono)]
+  rw [superficialDegreeOn_eq_finsum hS.vertexSet_mono,
+    superficialDegreeOn_eq_finsum S.property.vertexSet_mono]
   have hDerivatives :
       (∑ᶠ v : V(S.val),
         (g.vertexType (Set.inclusion S.property.vertexSet_mono v)).val.derivatives) =
