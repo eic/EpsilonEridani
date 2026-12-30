@@ -80,8 +80,8 @@ variable (c : ColorFactors) {σ : ℝ} {N : ℂ}
 private def singletDiagonal (hcF : 0 ≤ c.cF) (hcA : 0 ≤ c.cA) (hσ : 1 ≤ σ) :
     ContractionSemigroup (Fin 2 → DensitySpace σ) :=
   piContractionSemigroup ![nonSingletSemigroup c hcF hσ,
-    plusSemigroup (ae_nonneg_pgg_plusWeight c hcA)
-      (integrableOn_pgg_plusWeight_mul_one_sub c) hσ]
+    plusSemigroup ((pgg c).ae_nonneg_plusWeight (pgg_plusCoeff_nonneg c hcA))
+      (pgg c).integrableOn_plusWeight_mul_one_sub hσ]
 
 /-- The bounded part of the singlet generator: regular off-diagonal convolutions and the
 regular and delta contributions of the gluon diagonal entry. -/
@@ -169,8 +169,8 @@ private theorem mem_graph_singletSemigroup_iff_diagonal {f g : Fin 2 → Density
       (f 0, g 0 - singletBoundedPerturbation c hσ f 0) ∈
         (nonSingletSemigroup c hcF hσ.le).generator.graph ∧
       (f 1, g 1 - singletBoundedPerturbation c hσ f 1) ∈
-        (plusSemigroup (ae_nonneg_pgg_plusWeight c hcA)
-          (integrableOn_pgg_plusWeight_mul_one_sub c) hσ.le).generator.graph := by
+        (plusSemigroup ((pgg c).ae_nonneg_plusWeight (pgg_plusCoeff_nonneg c hcA))
+          (pgg c).integrableOn_plusWeight_mul_one_sub hσ.le).generator.graph := by
   rw [generator_singletSemigroup]
   have hgraph : (f, g) ∈ ((singletBoundedPerturbation c hσ :
         (Fin 2 → DensitySpace σ) →ₗ[ℝ] (Fin 2 → DensitySpace σ)) +ᵥ

@@ -312,7 +312,9 @@ lemma momentEvolution_mul_adjacent (S : DglapMomentSystem ι) (N : ℂ) (τ₀ �
   simp only [momentEvolution_def]
   rw [← Matrix.exp_add_of_commute _ _ (((Commute.refl (S.gamma N)).smul_left _).smul_right _),
     ← add_smul,
-    ← integratedCouplingLogScale_add_adjacent S.alphaSLogScale_continuous τ₀ τ₁ τ₂,
+    ← integratedCouplingLogScale_add_adjacent
+      (S.alphaSLogScale_continuous.intervalIntegrable τ₀ τ₁)
+      (S.alphaSLogScale_continuous.intervalIntegrable τ₁ τ₂),
     add_comm (integratedCouplingLogScale S.alphaSLogScale τ₀ τ₁), Complex.ofReal_add]
 
 /-- Evolving backwards from `τ` to `τ₀` inverts evolving from `τ₀` to `τ`. -/

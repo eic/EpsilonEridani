@@ -721,6 +721,50 @@ theorem complexMoment_smul (c : ℝ) (P : KernelForm) (N : ℂ) :
     Convolution.mellinDis_const_mul, Complex.ofReal_mul]
   ring
 
+/-- The zero kernel: no regular part and vanishing coefficients. -/
+instance : Zero KernelForm where
+  zero := ⟨0, 0, 0⟩
+
+@[simp]
+theorem zero_regular : (0 : KernelForm).regular = 0 :=
+  (rfl)
+
+@[simp]
+theorem zero_plusCoeff : (0 : KernelForm).plusCoeff = 0 :=
+  (rfl)
+
+@[simp]
+theorem zero_deltaCoeff : (0 : KernelForm).deltaCoeff = 0 :=
+  (rfl)
+
+/-- The zero kernel pairs to zero with every test function. -/
+@[simp]
+theorem pairing_zero : (0 : KernelForm).pairing = 0 := by
+  funext φ
+  simp [pairing_def]
+
+/-- The complex Mellin moments of the zero kernel vanish. -/
+@[simp]
+theorem complexMoment_zero (N : ℂ) : (0 : KernelForm).complexMoment N = 0 := by
+  simp [complexMoment_def, Convolution.mellinDis_def]
+
+/-! ### The weight of the plus part -/
+
+/-- The weight `p / (1 - z)` under the plus prescription is non-negative on `(0, 1]` when the plus
+coefficient `p` is. -/
+theorem ae_nonneg_plusWeight (P : KernelForm) (hp : 0 ≤ P.plusCoeff) :
+    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ P.plusCoeff * (1 - z)⁻¹ := by
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+  exact mul_nonneg hp (inv_nonneg.mpr (sub_nonneg.mpr hz.2))
+
+/-- The weight `p / (1 - z)` under the plus prescription is integrable on `(0, 1]` after
+multiplication by `1 - z`. -/
+theorem integrableOn_plusWeight_mul_one_sub (P : KernelForm) :
+    IntegrableOn (fun z => P.plusCoeff * (1 - z)⁻¹ * (1 - z)) (Ioc 0 1) := by
+  refine (integrableOn_const (C := P.plusCoeff) (by simp)).congr ?_
+  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz1
+  rw [mul_assoc, inv_mul_cancel₀ (sub_ne_zero.mpr hz1.symm), mul_one]
+
 /-! ### Uniqueness of the normal form -/
 
 section Uniqueness

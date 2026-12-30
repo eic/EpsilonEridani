@@ -167,6 +167,11 @@ emission off a quark is weighted by the colour charge of the quark. -/
 theorem pqq_plusCoeff : (pqq c).plusCoeff = 2 * c.cF :=
   (rfl)
 
+/-- The plus coefficient of `P_qq` is non-negative when the fundamental colour factor is. -/
+theorem pqq_plusCoeff_nonneg (hcF : 0 ≤ c.cF) : 0 ≤ (pqq c).plusCoeff := by
+  rw [pqq_plusCoeff]
+  positivity
+
 @[simp]
 theorem pqq_deltaCoeff : (pqq c).deltaCoeff = 3 / 2 * c.cF :=
   (rfl)
@@ -239,20 +244,10 @@ theorem pgg_plusCoeff : (pgg c).plusCoeff = 2 * c.cA :=
 theorem pgg_deltaCoeff : (pgg c).deltaCoeff = 11 / 6 * c.cA - 2 / 3 * c.nF * c.tF :=
   (rfl)
 
-/-- The plus part of `P_gg` has nonnegative weight when the adjoint colour factor is
-nonnegative. -/
-theorem ae_nonneg_pgg_plusWeight (hcA : 0 ≤ c.cA) :
-    ∀ᵐ z ∂volume.restrict (Ioc 0 1), 0 ≤ (pgg c).plusCoeff * (1 - z)⁻¹ := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+/-- The plus coefficient of `P_gg` is non-negative when the adjoint colour factor is. -/
+theorem pgg_plusCoeff_nonneg (hcA : 0 ≤ c.cA) : 0 ≤ (pgg c).plusCoeff := by
   rw [pgg_plusCoeff]
-  exact mul_nonneg (by positivity) (inv_nonneg.mpr (sub_nonneg.mpr hz.2))
-
-/-- The weight of the `P_gg` plus part is integrable after multiplication by `1 - z`. -/
-theorem integrableOn_pgg_plusWeight_mul_one_sub :
-    IntegrableOn (fun z => (pgg c).plusCoeff * (1 - z)⁻¹ * (1 - z)) (Ioc 0 1) := by
-  refine (integrableOn_const (C := (pgg c).plusCoeff) (by simp)).congr ?_
-  filter_upwards [ae_restrict_of_ae (Measure.ae_ne volume (1 : ℝ))] with z hz1
-  rw [mul_assoc, inv_mul_cancel₀ (sub_ne_zero.mpr hz1.symm), mul_one]
+  positivity
 
 /-- The coefficient of `δ(1-z)` in `P_gg` is half the one-loop beta-function coefficient,
 `β₀ / 2 = (11/6) C_A - (2/3) n_f T_F`. This is what makes the gluon-column momentum identity
