@@ -71,21 +71,6 @@ section Degree
 
 variable [Fintype V(G)] [Fintype V(G.contract E(K))]
 
-/-- Contracting a connected subgraph exchanges the vertex types on the subgraph for the
-replacement type, in the product of any weight of the vertex types. -/
-@[to_additive /-- Contracting a connected subgraph exchanges the vertex types on the subgraph for
-the replacement type, in the sum of any weight of the vertex types. -/]
-theorem prod_vertexType_contract_mul_prod_subgraph {M : Type*} [CommMonoid M]
-    (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ) (hS : T.vertices ⊆ S)
-    (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) (w : VertexType F → M) :
-    (∏ v, w ((g.contract attach hK hc derivatives hS hr).vertexType v).val) *
-        ∏ v : V(K), w (g.vertexType (Set.inclusion hK.vertexSet_mono v)).val =
-      w ⟨g.boundaryFields attach K, derivatives⟩ * ∏ v, w (g.vertexType v).val := by
-  classical
-  rw [prod_contract_mul_prod_subgraph hK hc (f := fun v => w (g.vertexType v).val)
-    fun x hx => by rw [contract_vertexType_val, ite_eq_right hx],
-    contract_vertexType_replacementVertex_val]
-
 /-- **The degree law for a labelled contraction.** The degree of a connected subgraph and that of
 its cograph add up to the degree of the graph, increased by the number of derivatives at the
 replacement vertex. The numerator degree of each graph is the derivative count of its vertices. -/
