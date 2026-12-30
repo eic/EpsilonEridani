@@ -99,9 +99,10 @@ declaration order, the file contains:
   (`minkowskiProduct_ofTimeAndSpatial_one_pos`) and nonvanishing for timelike vectors in either
   time cone (`EpsilonEridani.minkowskiProduct_ofTimeAndSpatial_one_ne_zero`);
 * bounds of the product with a future causal vector: `⟪p, k⟫ₘ ≥ (p⁰ - ‖p.spatialPart‖) k⁰` for
-  such a `k` (`sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct`), and
+  such a `k` (`sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct`),
   `|⟪p, v⟫ₘ| ≤ p⁰ (|v⁰| + ‖v.spatialPart‖)` for such a `p`
-  (`abs_minkowskiProduct_le_timeComponent_mul`);
+  (`abs_minkowskiProduct_le_timeComponent_mul`), and the resulting bound of the ratio
+  `⟪p, v⟫ₘ / ⟪p, k⟫ₘ` (`abs_minkowskiProduct_div_minkowskiProduct_le`);
 * the causal-orthogonality bound: the Minkowski orthogonal complement of a non-zero causal
   (time-like or light-like) vector `n` contains no time-like vector, i.e. every `w` with
   `⟪n, w⟫ₘ = 0` has `⟪w, w⟫ₘ ≤ 0` (`minkowskiProduct_self_nonpos_of_causal_of_orthogonal`). For
@@ -487,6 +488,19 @@ lemma abs_minkowskiProduct_le_timeComponent_mul {d : ℕ} {p : Vector d}
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)
   · rw [abs_mul, abs_of_nonneg hp0]
   · exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hp (norm_nonneg _))
+
+/-- For a future timelike `p` and a future causal `k`, the ratio `⟪p, v⟫ₘ / ⟪p, k⟫ₘ` is at most
+`p⁰ / (p⁰ - ‖p.spatialPart‖)` times the size of `v` over the energy of `k`. -/
+lemma abs_minkowskiProduct_div_minkowskiProduct_le {d : ℕ} {p k : Vector d}
+    (hp : ‖p.spatialPart‖ < p.timeComponent) (hk : ‖k.spatialPart‖ ≤ k.timeComponent)
+    (hk0 : 0 < k.timeComponent) (v : Vector d) :
+    |⟪p, v⟫ₘ / ⟪p, k⟫ₘ| ≤ p.timeComponent * (|v.timeComponent| + ‖v.spatialPart‖) /
+      ((p.timeComponent - ‖p.spatialPart‖) * k.timeComponent) := by
+  have hδk := mul_pos (sub_pos.mpr hp) hk0
+  have h := sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct p hk
+  rw [abs_div, abs_of_pos (hδk.trans_le h)]
+  exact div_le_div₀ (mul_nonneg ((norm_nonneg _).trans hp.le) (by positivity))
+    (abs_minkowskiProduct_le_timeComponent_mul hp.le v) hδk h
 
 /-- A vector Minkowski-orthogonal to a non-zero causal vector is space-like or light-like:
 if `0 ≤ ⟪n, n⟫ₘ`, `n ≠ 0` and `⟪n, w⟫ₘ = 0`, then `⟪w, w⟫ₘ ≤ 0`. -/

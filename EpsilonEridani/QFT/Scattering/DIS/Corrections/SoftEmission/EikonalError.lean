@@ -9,6 +9,7 @@ public import EpsilonEridani.QFT.Scattering.DIS.Corrections.Eikonal
 public import EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.MassShell
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+import EpsilonEridani.QFT.Scattering.DIS.Corrections.SoftEmission.Interference
 import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 import EpsilonEridani.Relativity.Fermions.Dirac.Norm
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
@@ -57,6 +58,8 @@ which is one for a purely spatial unit vector. The coupling `J(ℓ)·ε` is the 
 * `diracEmissionAmplitude_self_eq_zero`: the amplitude vanishes for `ε = ℓ` (the Ward identity).
 * `diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear`: the exact difference from the
   eikonal amplitude.
+* `abs_minkowskiProduct_eikonalCurrent_le`: the coupling of a photon to the eikonal current of any
+  finite family of legs is at most a constant over the photon energy.
 * `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le`: at a fixed hard
   vertex the difference is bounded uniformly in the photon energy.
 * `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: the same bound including
@@ -107,7 +110,8 @@ lemma diracEmissionAmplitude_def (Q : ℝ) (p p' : Vector 3) (m : ℝ)
             ((⟪p - ℓ, p - ℓ⟫ₘ - m ^ 2 : ℝ) : ℂ)) := (rfl)
 
 /-- The emission amplitude is additive in the polarisation. -/
-theorem diracEmissionAmplitude_add_polarisation (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+@[simp]
+theorem diracEmissionAmplitude_add_polarization (Q : ℝ) (p p' : Vector 3) (m : ℝ)
     (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε ε' : Vector 3) (v u : Fin 4 → ℂ) :
     diracEmissionAmplitude Q p p' m Γ ℓ (ε + ε') v u =
       diracEmissionAmplitude Q p p' m Γ ℓ ε v u + diracEmissionAmplitude Q p p' m Γ ℓ ε' v u := by
@@ -115,12 +119,31 @@ theorem diracEmissionAmplitude_add_polarisation (Q : ℝ) (p p' : Vector 3) (m :
   ring
 
 /-- The emission amplitude is homogeneous in the polarisation. -/
-theorem diracEmissionAmplitude_smul_polarisation (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+@[simp]
+theorem diracEmissionAmplitude_smul_polarization (Q : ℝ) (p p' : Vector 3) (m : ℝ)
     (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ : Vector 3) (c : ℝ) (ε : Vector 3) (v u : Fin 4 → ℂ) :
     diracEmissionAmplitude Q p p' m Γ ℓ (c • ε) v u =
       c * diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
   simp only [diracEmissionAmplitude_def, slash_smul, ← Complex.coe_smul, smul_mul_assoc,
     mul_smul_comm, diracBilinear_smul]
+  ring
+
+/-- The emission amplitude is additive in the hard vertex. -/
+@[simp]
+theorem diracEmissionAmplitude_add_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ)
+    (Γ Γ' : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m (Γ + Γ') ℓ ε v u =
+      diracEmissionAmplitude Q p p' m Γ ℓ ε v u + diracEmissionAmplitude Q p p' m Γ' ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, add_mul, mul_add, diracBilinear_add]
+  ring
+
+/-- The emission amplitude is homogeneous in the hard vertex. -/
+@[simp]
+theorem diracEmissionAmplitude_smul_vertex (Q : ℝ) (p p' : Vector 3) (m : ℝ) (c : ℂ)
+    (Γ : Matrix (Fin 4) (Fin 4) ℂ) (ℓ ε : Vector 3) (v u : Fin 4 → ℂ) :
+    diracEmissionAmplitude Q p p' m (c • Γ) ℓ ε v u =
+      c * diracEmissionAmplitude Q p p' m Γ ℓ ε v u := by
+  simp only [diracEmissionAmplitude_def, smul_mul_assoc, mul_smul_comm, diracBilinear_smul]
   ring
 
 /-- The amplitude on the mass shell, with the scalar and spin couplings of the photon separated and
@@ -159,6 +182,15 @@ theorem diracEmissionAmplitude_self_eq_zero (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 
   rw [e', e, mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr h'),
     mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr h), sub_self, mul_zero]
 
+/-- The coupling of a photon to the eikonal current of a charged line,
+`J(ℓ)·ε = Q (p'·ε / p'·ℓ - p·ε / p·ℓ)`. -/
+theorem minkowskiProduct_eikonalCurrent_chargedLine (p p' : Vector 3) (Q : ℝ) (ℓ ε : Vector 3) :
+    ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ =
+      Q * (⟪p', ε⟫ₘ / ⟪p', ℓ⟫ₘ - ⟪p, ε⟫ₘ / ⟪p, ℓ⟫ₘ) := by
+  simp only [eikonalCurrent_chargedLine, map_smul, map_sub, _root_.smul_apply, _root_.sub_apply,
+    smul_eq_mul, ContinuousLinearMap.toBilinForm_apply]
+  ring
+
 /-- **The terms dropped by the eikonal approximation**: the spin couplings `/ε /ℓ` and `/ℓ /ε`, and
 a scalar term proportional to `ℓ²`, which vanishes for a massless photon. -/
 theorem diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear (Q : ℝ) (hp : ⟪p, p⟫ₘ = m ^ 2)
@@ -173,9 +205,7 @@ theorem diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear (Q : ℝ) (h
         diracBilinear v (Γ * slash ℓ * slash ε) u / ((2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ : ℝ) : ℂ) -
         ((⟪ℓ, ℓ⟫ₘ * (⟪p', ε⟫ₘ / (⟪p', ℓ⟫ₘ * (2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ)) +
           ⟪p, ε⟫ₘ / (⟪p, ℓ⟫ₘ * (2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ))) : ℝ) : ℂ) * diracBilinear v Γ u) := by
-  rw [diracEmissionAmplitude_eq Q hp hp' hv hu, eikonalCurrent_chargedLine]
-  simp only [map_smul, map_sub, _root_.smul_apply, _root_.sub_apply, smul_eq_mul,
-    ContinuousLinearMap.toBilinForm_apply]
+  rw [diracEmissionAmplitude_eq Q hp hp' hv hu, minkowskiProduct_eikonalCurrent_chargedLine]
   have c1 := Complex.ofReal_ne_zero.mpr hpℓ'
   have c2 := Complex.ofReal_ne_zero.mpr hpℓ
   have c3 := Complex.ofReal_ne_zero.mpr h'
@@ -186,20 +216,32 @@ theorem diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear (Q : ℝ) (h
 
 /-! ### Bounds on the soft region -/
 
-/-- The ratio of a momentum component along `ε` to one along a soft photon momentum is at most
-`E / (E - |𝐩|)` times the size of `ε` over the photon energy. -/
-private lemma abs_minkowskiProduct_div_le (hp0 : ‖p.spatialPart‖ < p.timeComponent)
+/-- The coupling of a photon of energy `ω` to the eikonal current of a family of legs with future
+timelike momenta is at most a constant times `1 / ω`. -/
+theorem abs_minkowskiProduct_eikonalCurrent_le {ι : Type*} [Fintype ι]
+    (L : ι → ChargedLeg (Vector 3))
+    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
     (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (ε : Vector 3) :
-    |⟪p, ε⟫ₘ / ⟪p, ℓ⟫ₘ| ≤ p.timeComponent * (|ε.timeComponent| + ‖ε.spatialPart‖) /
-      ((p.timeComponent - ‖p.spatialPart‖) * ℓ.timeComponent) := by
-  have hδω := mul_pos (sub_pos.mpr hp0) hω
-  have ha := sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct p hℓ
-  rw [abs_div, abs_of_pos (hδω.trans_le ha)]
-  exact div_le_div₀ (by have := (norm_nonneg _).trans hp0.le; positivity)
-    (abs_minkowskiProduct_le_timeComponent_mul hp0.le ε) hδω ha
+    |⟪eikonalCurrent minkowskiProduct.toBilinForm L ℓ, ε⟫ₘ| ≤
+      (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (∑ i, |(L i).signedCharge| * ((L i).momentum.timeComponent /
+          ((L i).momentum.timeComponent - ‖(L i).momentum.spatialPart‖))) / ℓ.timeComponent := by
+  have hJ : ⟪eikonalCurrent minkowskiProduct.toBilinForm L ℓ, ε⟫ₘ =
+      ∑ i, (L i).signedCharge * (⟪(L i).momentum, ε⟫ₘ / ⟪(L i).momentum, ℓ⟫ₘ) := by
+    refine (apply_eikonalCurrent_left minkowskiProduct.toBilinForm L ℓ ε).trans
+      (Finset.sum_congr rfl fun i _ => ?_)
+    simp only [ContinuousLinearMap.toBilinForm_apply]
+    ring
+  rw [hJ, Finset.mul_sum, Finset.sum_div]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul]
+  refine (mul_le_mul_of_nonneg_left
+    (abs_minkowskiProduct_div_minkowskiProduct_le (hL i) hℓ hω ε) (abs_nonneg _)).trans_eq ?_
+  rw [← div_div]
+  ring
 
-/-- The coupling of a photon of energy `ω` to the eikonal current of a charged line grows at most
-like `1 / ω`. -/
+/-- The coupling of a photon of energy `ω` to the eikonal current of a charged line is at most a
+constant times `1 / ω`. -/
 theorem abs_minkowskiProduct_eikonalCurrent_chargedLine_le
     (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
     (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (Q : ℝ) (ε : Vector 3) :
@@ -207,18 +249,45 @@ theorem abs_minkowskiProduct_eikonalCurrent_chargedLine_le
       |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) *
         (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) +
           p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖)) / ℓ.timeComponent := by
-  have hJ : ⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ =
-      Q * (⟪p', ε⟫ₘ / ⟪p', ℓ⟫ₘ - ⟪p, ε⟫ₘ / ⟪p, ℓ⟫ₘ) := by
-    simp only [eikonalCurrent_chargedLine, map_smul, map_sub, _root_.smul_apply,
-      _root_.sub_apply, smul_eq_mul, ContinuousLinearMap.toBilinForm_apply]
-    ring
-  have h := abs_minkowskiProduct_div_le hp0 hℓ hω ε
-  have h' := abs_minkowskiProduct_div_le hp0' hℓ hω ε
-  rw [hJ, abs_mul]
-  refine (mul_le_mul_of_nonneg_left ((abs_sub _ _).trans (add_le_add h' h))
-    (abs_nonneg Q)).trans_eq ?_
-  rw [← div_div, ← div_div]
+  refine (abs_minkowskiProduct_eikonalCurrent_le _
+    (norm_spatialPart_chargedLine_lt_timeComponent hp0 hp0' Q) hℓ hω ε).trans_eq ?_
+  simp only [Fin.sum_univ_two, chargedLine_zero, chargedLine_one, ChargedLeg.signedCharge_mk,
+    LegDirection.sign_incoming, LegDirection.sign_outgoing, neg_mul, one_mul, abs_neg]
   ring
+
+/-- The coupling `/ε /ℓ` of a future causal photon momentum to the spin of the outgoing particle is
+linear in the photon energy. -/
+private lemma norm_diracBilinear_diracSlash_mul_diracSlash_mul_le
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (ε : Vector 3) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
+    (v u : Fin 4 → ℂ) :
+    ‖diracBilinear v (slash ε * slash ℓ * Γ) u‖ ≤
+      2 * ℓ.timeComponent * (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) := by
+  have hω := (norm_nonneg _).trans hℓ
+  calc _ ≤ ‖slash ε‖ * ‖slash ℓ‖ * ‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ :=
+        (norm_diracBilinear_le v u _).trans (by gcongr; exact norm_mul₃_le)
+    _ ≤ (|ε.timeComponent| + ‖ε.spatialPart‖) * (2 * ℓ.timeComponent) * ‖Γ‖ *
+          ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ := by
+        gcongr
+        exacts [norm_diracSlash_le ε, norm_diracSlash_le_two_mul_timeComponent hℓ]
+    _ = _ := by ring
+
+/-- The coupling `/ℓ /ε` of a future causal photon momentum to the spin of the incoming particle is
+linear in the photon energy. -/
+private lemma norm_diracBilinear_mul_diracSlash_mul_diracSlash_le
+    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (ε : Vector 3) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
+    (v u : Fin 4 → ℂ) :
+    ‖diracBilinear v (Γ * slash ℓ * slash ε) u‖ ≤
+      2 * ℓ.timeComponent * (|ε.timeComponent| + ‖ε.spatialPart‖) *
+        (‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) := by
+  have hω := (norm_nonneg _).trans hℓ
+  calc _ ≤ ‖Γ‖ * ‖slash ℓ‖ * ‖slash ε‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ :=
+        (norm_diracBilinear_le v u _).trans (by gcongr; exact norm_mul₃_le)
+    _ ≤ ‖Γ‖ * (2 * ℓ.timeComponent) * (|ε.timeComponent| + ‖ε.spatialPart‖) *
+          ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ := by
+        gcongr
+        exacts [norm_diracSlash_le_two_mul_timeComponent hℓ, norm_diracSlash_le ε]
+    _ = _ := by ring
 
 /-- The error of the eikonal approximation from one leg, for a spin term `X` of size `ω` and a
 scalar term with the photon mass squared `s`, where `a` stands for `p·ℓ` and `D ≥ a` for the
@@ -270,45 +339,29 @@ theorem norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le
   have ha' := sub_norm_spatialPart_mul_timeComponent_le_minkowskiProduct p' hℓ
   have ha0 := (mul_pos hδ hω).trans_le ha
   have ha0' := (mul_pos hδ' hω).trans_le ha'
-  have hs0 : 0 ≤ ⟪ℓ, ℓ⟫ₘ := by
-    rw [minkowskiProduct_self_eq_sq_sub]
-    exact sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) hℓ 2)
+  have hℓc := causallyFollows_zero_iff_norm_spatialPart_le.mpr hℓ
+  have hs0 : 0 ≤ ⟪ℓ, ℓ⟫ₘ := (causallyFollows_zero_iff.mp hℓc).1
   have hs := minkowskiProduct_self_le_timeComponent_sq ℓ
+  -- the propagator before the hard vertex stays away from its pole
   have hsoft : ⟪ℓ, ℓ⟫ₘ ≤ ⟪p, ℓ⟫ₘ := minkowskiProduct_self_le_minkowskiProduct_of_causallyFollows
-    (causallyFollows_zero_iff.mpr ⟨hp ▸ sq_nonneg m, (norm_nonneg _).trans hp0.le⟩)
-    (causallyFollows_zero_iff.mpr ⟨hs0, hω.le⟩) (hℓm.trans_eq hp.symm)
-  have hℓnorm : ‖slash ℓ‖ ≤ 2 * ℓ.timeComponent := by
-    have h := norm_diracSlash_le ℓ
-    rw [abs_of_pos hω] at h
-    linarith
-  have hε := norm_diracSlash_le ε
+    (causallyFollows_zero_iff_norm_spatialPart_le.mpr hp0.le) hℓc (hℓm.trans_eq hp.symm)
+  have hout := norm_diracBilinear_diracSlash_mul_diracSlash_mul_le hℓ ε Γ v u
+  have hin := norm_diracBilinear_mul_diracSlash_mul_diracSlash_le hℓ ε Γ v u
+  have hY := norm_diracBilinear_le v u Γ
   set e := |ε.timeComponent| + ‖ε.spatialPart‖
   have he : 0 ≤ e := by positivity
-  set G := ‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ with hG
-  -- the spin couplings are linear in the photon energy
-  have hspin {A : Matrix (Fin 4) (Fin 4) ℂ} (hA : ‖A‖ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖) :
-      ‖diracBilinear v A u‖ ≤ 2 * ℓ.timeComponent * e * G := by
-    refine (norm_diracBilinear_le v u A).trans ?_
-    calc _ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ := by gcongr
-      _ = _ := by rw [hG]; ring
-  have hout : ‖slash ε * slash ℓ * Γ‖ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖ :=
-    calc _ ≤ e * (2 * ℓ.timeComponent) * ‖Γ‖ :=
-          (norm_mul₃_le).trans (by gcongr)
-      _ = _ := by ring
-  have hin : ‖Γ * slash ℓ * slash ε‖ ≤ 2 * ℓ.timeComponent * e * ‖Γ‖ :=
-    calc _ ≤ ‖Γ‖ * (2 * ℓ.timeComponent) * e :=
-          (norm_mul₃_le).trans (by gcongr)
-      _ = _ := by ring
-  have hY := norm_diracBilinear_le v u Γ
+  set G := ‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖
+  -- the error of each leg
   have h' := norm_div_add_abs_mul_norm_le hδ' (sub_le_self _ (norm_nonneg _)) hω he ha'
     (by linarith : ⟪p', ℓ⟫ₘ ≤ 2 * ⟪p', ℓ⟫ₘ + ⟪ℓ, ℓ⟫ₘ) hs0 hs
-    (abs_minkowskiProduct_le_timeComponent_mul hp0'.le ε) (hspin hout) hY
+    (abs_minkowskiProduct_le_timeComponent_mul hp0'.le ε) hout hY
   have h := norm_div_add_abs_mul_norm_le hδ (sub_le_self _ (norm_nonneg _)) hω he ha
     (by linarith : ⟪p, ℓ⟫ₘ ≤ 2 * ⟪p, ℓ⟫ₘ - ⟪ℓ, ℓ⟫ₘ) hs0 hs
-    (abs_minkowskiProduct_le_timeComponent_mul hp0.le ε) (hspin hin) hY
+    (abs_minkowskiProduct_le_timeComponent_mul hp0.le ε) hin hY
   rw [diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear Q hp hp' hv hu Γ ε ha0'.ne'
     ha0.ne' (by linarith) (by linarith), norm_mul, Complex.norm_real, Real.norm_eq_abs,
     mul_add ⟪ℓ, ℓ⟫ₘ]
+  -- the exact error is the sum of the errors of the two legs
   calc _ ≤ |Q| * (3 * e * (p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖) ^ 2) * G +
         3 * e * (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) ^ 2) * G) := by
         refine mul_le_mul_of_nonneg_left (le_trans ?_ (add_le_add h' h)) (abs_nonneg Q)
