@@ -26,7 +26,9 @@ and Parasiuk define, by recursion over subgraphs,
 * the *prepared value* `R‾(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} C(γ)` (`preparedValue`), the sum over the
   sets `M` of pairwise disjoint proper renormalisation parts of `Γ`, the term `M = ∅` being
   `U(Γ)`;
-* the *counterterm* `C(Γ) = -T_Γ(R‾(Γ))` (`counterterm`);
+* the *counterterm* `C(Γ) = -T_Γ(R‾(Γ))` (`counterterm`) if `Γ` is a renormalisation part of
+  itself (`IsRenormalizationPart ω Γ Γ`), and `C(Γ) = 0` otherwise: a graph without an overall
+  divergence has no overall subtraction;
 * the *renormalised value* `R(Γ) = R‾(Γ) + C(Γ)` (`renormalizedValue`).
 
 Zimmermann's forest formula solves this recursion. For a forest `F` of `Γ`, the term
@@ -38,14 +40,13 @@ finite graph `Γ`, `R‾(Γ)` is the sum of these terms over the normal forests 
 bijection `normalForestEquivSigma` between normal forests and sets of disjoint parts carrying a
 normal forest each.
 
-The definitions of `C` and `R` apply the overall subtraction `-T_Γ` to every graph, so for every
-finite `Γ` they are sums over the normal forests `F` as well: of `-T_Γ` of the term of `F` for
-`C(Γ)`, and of the term of `F` with and without the overall subtraction,
-`(1 - T_Γ) Π_{γ ∈ F} (-T_γ) U(Γ)`, for `R(Γ)`. If `Γ` is a renormalisation part of itself
-(`IsRenormalizationPart ω Γ Γ`), the overall subtraction amounts to adding `Γ` to the forest, and
-`C(Γ)` is the sum over the full forests of `Γ` and `R(Γ)` the sum over all of its forests. A graph
-which is not a renormalisation part of itself has no full forest, so the sum over all of its forests
-is `R‾(Γ)`; the same two formulas then hold when the overall subtraction vanishes, `T_Γ(R‾(Γ)) = 0`.
+The operator of the overall subtraction, equal to `T_Γ` if `Γ` is a renormalisation part of itself
+and to `0` otherwise, is written `S_Γ` below (`overallSubtraction`), so that `C(Γ) = -S_Γ(R‾(Γ))`
+and `R(Γ) = (1 - S_Γ) R‾(Γ)` for every `Γ`. For every finite `Γ`, `C(Γ)` is therefore the sum over
+the normal forests `F` of `-S_Γ` of the term of `F`. If `Γ` is a renormalisation part of itself, the
+overall subtraction amounts to adding `Γ` to the forest; if it is not, no forest contains `Γ`. In
+both cases `C(Γ)` is the sum of the terms over the full forests of `Γ`, and `R(Γ)` the sum over all
+of its forests.
 
 This is the R-operation on values, in which subtracting a part `γ` of `Γ` produces the product
 `C(γ) · U(Γ/γ)` in `A`. It applies when inserting the counterterm of each part into the cograph acts
@@ -65,13 +66,15 @@ Both need a sum over the external structures of `γ` (its counterterm vertices),
 here.
 
 The forest formula is a combinatorial identity: no property of the `T_γ` beyond additivity is used,
-and no property of `U`, so the sums over normal forests hold for every finite graph, every
+and no property of `U`, so the formulas for `R‾`, `C` and `R` hold for every finite graph, every
 subtraction operator and every choice of unrenormalised values. The momentum-space form, in which
 the Taylor operator of `γ` acts on the integrand of `Γ`, is not of this product form and is not
 treated here.
 
 ## Main definitions
 
+* `overallSubtraction ω T Γ`: the operator `S_Γ`, which is `T_Γ` on renormalisation parts and `0`
+  on other graphs.
 * `preparedValue ω U T Γ`, `counterterm ω U T Γ`, `renormalizedValue ω U T Γ`: the R-operation.
 * `forestTerm U T Γ F`: the term `Π_{γ ∈ F} (-T_γ) U(Γ)` of the forest formula.
 
@@ -82,15 +85,13 @@ treated here.
 * `eq_preparedValue_of_forall_le`: on the subgraphs of a finite graph, the recursion determines
   `R‾`.
 * `preparedValue_eq_finsum_forestTerm`: the forest formula for `R‾(Γ)`, for every finite `Γ`.
-* `counterterm_eq_finsum_neg_map_forestTerm`: for every finite `Γ`, `C(Γ)` is the sum over the
-  normal forests of `-T_Γ` of their terms.
-* `renormalizedValue_eq_finsum_forestTerm_sub_map`: for every finite `Γ`, `R(Γ)` is the sum over the
-  normal forests of `1 - T_Γ` of their terms.
+* `counterterm_eq_finsum_neg_map_forestTerm`, `renormalizedValue_eq_finsum_forestTerm_sub_map`: for
+  every finite `Γ`, `C(Γ)` and `R(Γ)` are the sums over the normal forests of `-S_Γ` and of
+  `1 - S_Γ` of their terms.
 * `counterterm_eq_finsum_forestTerm`, `renormalizedValue_eq_finsum_forestTerm`: the forest formula
-  for `C(Γ)` over full forests and for `R(Γ)` over all forests, for a finite `Γ` which is a
-  renormalisation part of itself or has `T_Γ(R‾(Γ)) = 0`.
+  for `C(Γ)`, over full forests, and for `R(Γ)`, over all forests, for every finite `Γ`.
 * `preparedValue_of_forall_not_lt`, `renormalizedValue_of_forall_not_lt`: for a graph without
-  proper renormalisation parts, `R‾(Γ) = U(Γ)` and `R(Γ) = (1 - T_Γ) U(Γ)`.
+  proper renormalisation parts, `R‾(Γ) = U(Γ)` and `R(Γ) = (1 - S_Γ) U(Γ)`.
 
 ## References
 
@@ -131,30 +132,59 @@ decreasing_by
   have := _h.2.2.to_subtype
   exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt _h.1
 
-/-- The counterterm `C(Γ) = -T_Γ(R‾(Γ))` of the R-operation. The definition does not test whether
-`Γ` is a renormalisation part of itself: `-T_Γ` is applied to every graph, so this is the usual
-counterterm when `Γ` is a renormalisation part, or when `T_Γ` annihilates `R‾(Γ)`. -/
+open scoped Classical in
+/-- The operator `S_Γ` of the overall subtraction of `Γ`: the subtraction operator `T_Γ` if `Γ` is a
+renormalisation part of itself, and `0` otherwise, since a graph without an overall divergence has
+no overall subtraction. -/
+noncomputable def overallSubtraction (ω : Graph α β → ℝ) (T : Graph α β → A →+ A)
+    (Γ : Graph α β) : A →+ A :=
+  if IsRenormalizationPart ω Γ Γ then T Γ else 0
+
+/-- The overall subtraction of a renormalisation part, of itself or of a larger graph `G`, is its
+subtraction operator. -/
+theorem overallSubtraction_of_isRenormalizationPart {G : Graph α β}
+    (h : IsRenormalizationPart ω G Γ) : overallSubtraction ω T Γ = T Γ :=
+  ite_eq_left (isRenormalizationPart_iff.mpr ⟨le_rfl, (isRenormalizationPart_iff.mp h).2⟩)
+
+/-- A graph which is not a renormalisation part of itself has no overall subtraction. -/
+theorem overallSubtraction_of_not_isRenormalizationPart (h : ¬ IsRenormalizationPart ω Γ Γ) :
+    overallSubtraction ω T Γ = 0 :=
+  ite_eq_right h
+
+/-- The counterterm `C(Γ) = -S_Γ(R‾(Γ))` of the R-operation. It is `-T_Γ(R‾(Γ))` if `Γ` is a
+renormalisation part of itself, and `0` otherwise. -/
 noncomputable def counterterm (ω : Graph α β → ℝ) (U : Graph α β → Set β → A)
     (T : Graph α β → A →+ A) (Γ : Graph α β) : A :=
-  -T Γ (preparedValue ω U T Γ)
+  -overallSubtraction ω T Γ (preparedValue ω U T Γ)
 
-/-- The renormalised value `R(Γ) = R‾(Γ) + C(Γ)` of the R-operation. As for `counterterm`, the
-overall subtraction is made for every graph, so `R(Γ) = (1 - T_Γ) R‾(Γ)` even if `Γ` is not a
-renormalisation part of itself. This is the usual renormalised value when `Γ` is a renormalisation
-part, or when `T_Γ` annihilates `R‾(Γ)`; the usual value of any other graph is `R‾(Γ)`. -/
+/-- The renormalised value `R(Γ) = R‾(Γ) + C(Γ)` of the R-operation. It is `(1 - T_Γ) R‾(Γ)` if `Γ`
+is a renormalisation part of itself, and `R‾(Γ)` otherwise. -/
 noncomputable def renormalizedValue (ω : Graph α β → ℝ) (U : Graph α β → Set β → A)
     (T : Graph α β → A →+ A) (Γ : Graph α β) : A :=
   preparedValue ω U T Γ + counterterm ω U T Γ
 
 theorem counterterm_def (Γ : Graph α β) :
-    counterterm ω U T Γ = -T Γ (preparedValue ω U T Γ) := (rfl)
+    counterterm ω U T Γ = -overallSubtraction ω T Γ (preparedValue ω U T Γ) := (rfl)
 
 theorem renormalizedValue_def (Γ : Graph α β) :
     renormalizedValue ω U T Γ = preparedValue ω U T Γ + counterterm ω U T Γ := (rfl)
 
-/-- The renormalised value is `(1 - T_Γ)` applied to the prepared value. -/
+/-- The counterterm of a renormalisation part, of itself or of a larger graph `G`, is
+`C(Γ) = -T_Γ(R‾(Γ))`. -/
+theorem counterterm_of_isRenormalizationPart {G : Graph α β} (h : IsRenormalizationPart ω G Γ) :
+    counterterm ω U T Γ = -T Γ (preparedValue ω U T Γ) := by
+  rw [counterterm_def, overallSubtraction_of_isRenormalizationPart h]
+
+/-- A graph which is not a renormalisation part of itself has no counterterm. -/
+theorem counterterm_of_not_isRenormalizationPart (h : ¬ IsRenormalizationPart ω Γ Γ) :
+    counterterm ω U T Γ = 0 := by
+  rw [counterterm_def, overallSubtraction_of_not_isRenormalizationPart h, AddMonoidHom.zero_apply,
+    neg_zero]
+
+/-- The renormalised value is `(1 - S_Γ)` applied to the prepared value. -/
 theorem renormalizedValue_eq_sub (Γ : Graph α β) :
-    renormalizedValue ω U T Γ = preparedValue ω U T Γ - T Γ (preparedValue ω U T Γ) := by
+    renormalizedValue ω U T Γ =
+      preparedValue ω U T Γ - overallSubtraction ω T Γ (preparedValue ω U T Γ) := by
   rw [renormalizedValue_def, counterterm_def, sub_eq_add_neg]
 
 /-- **Bogoliubov's recursion.** For a finite graph `Γ`,
@@ -165,7 +195,9 @@ theorem preparedValue_eq (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
       U Γ (⋃ γ ∈ M.val, E(γ)) * ∏ᶠ γ : M.val, counterterm ω U T γ := by
   rw [preparedValue]
   refine finsum_congr fun M => congrArg _ (finprod_congr fun γ => ?_)
-  simp [counterterm_def, M.property.1.lt γ.property, toFinite]
+  rw [counterterm_of_isRenormalizationPart
+    (M.property.1.isZimmermannForest.isRenormalizationPart γ.property)]
+  simp [M.property.1.lt γ.property, toFinite]
 
 /-- Bogoliubov's recursion with the unrenormalised value split off: for a finite graph `Γ`,
 `R‾(Γ) = U(Γ) + Σ_{M ≠ ∅} U(Γ/M) · Π_{γ ∈ M} C(γ)`, the sum over the nonempty sets `M` of pairwise
@@ -203,7 +235,9 @@ theorem eq_preparedValue_of_forall_le {P : Graph α β → A} (Γ : Graph α β)
   have hγ : (γ : Graph α β) < Γ := M.property.1.lt γ.property
   have : Finite V(γ.val) := Graph.finite_vertexSet_of_le hγ.le
   have : Finite E(γ.val) := Graph.finite_edgeSet_of_le hγ.le
-  rw [counterterm_def, eq_preparedValue_of_forall_le γ.val fun δ hδ => hP δ (hδ.trans hγ.le)]
+  rw [counterterm_of_isRenormalizationPart
+      (M.property.1.isZimmermannForest.isRenormalizationPart γ.property),
+    eq_preparedValue_of_forall_le γ.val fun δ hδ => hP δ (hδ.trans hγ.le)]
 termination_by V(Γ).ncard + E(Γ).ncard
 decreasing_by exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt hγ
 
@@ -273,13 +307,13 @@ the sum of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the normal forests `F` o
 theorem preparedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
     preparedValue ω U T Γ = ∑ᶠ F : {F // IsNormalForest ω Γ F}, forestTerm U T Γ F := by
   classical
-  -- the counterterms of the proper subgraphs, by the forest formula for them
-  have ih (γ : Graph α β) (hγ : γ < Γ) :
+  -- the counterterms of the proper renormalisation parts, by the forest formula for them
+  have ih (γ : Graph α β) (hpart : IsRenormalizationPart ω Γ γ) (hγ : γ < Γ) :
       counterterm ω U T γ = ∑ᶠ F : {F // IsNormalForest ω γ F}, -T γ (forestTerm U T γ F) := by
     have : Finite V(γ) := Graph.finite_vertexSet_of_le hγ.le
     have : Finite E(γ) := Graph.finite_edgeSet_of_le hγ.le
-    rw [counterterm_def, preparedValue_eq_finsum_forestTerm γ, map_finsum (T γ) (toFinite _),
-      finsum_neg_distrib]
+    rw [counterterm_of_isRenormalizationPart hpart, preparedValue_eq_finsum_forestTerm γ,
+      map_finsum (T γ) (toFinite _), finsum_neg_distrib]
   -- reindex the forest sum by the maximal elements and the forests inside them
   let g : (Σ M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id},
       (γ : M.val) → {F // IsNormalForest ω γ F}) → A := fun p =>
@@ -299,52 +333,50 @@ theorem preparedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Fi
     (finite_setOf_isNormalForest_of_le (M.property.1.lt γ.property).le).fintype
   simp only [g, finsum_eq_sum_of_fintype, finprod_eq_prod_of_fintype, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun M _ => ?_
-  rw [Finset.prod_congr rfl fun (γ : M.val) _ => (ih γ (M.property.1.lt γ.property)).trans
-    (finsum_eq_sum_of_fintype _), Fintype.prod_sum, Finset.mul_sum]
+  rw [Finset.prod_congr rfl fun (γ : M.val) _ =>
+    (ih γ (M.property.1.isZimmermannForest.isRenormalizationPart γ.property)
+      (M.property.1.lt γ.property)).trans (finsum_eq_sum_of_fintype _),
+    Fintype.prod_sum, Finset.mul_sum]
 termination_by V(Γ).ncard + E(Γ).ncard
 decreasing_by exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt hγ
 
-/-- The counterterm as a sum over normal forests: for a finite graph `Γ`, not necessarily a
-renormalisation part of itself, `C(Γ)` is the sum of `-T_Γ` of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)`
-over the normal forests `F` of `Γ`. -/
+/-- The counterterm as a sum over normal forests: for a finite graph `Γ`, `C(Γ)` is the sum of
+`-S_Γ` of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the normal forests `F` of `Γ`. -/
 theorem counterterm_eq_finsum_neg_map_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
-    counterterm ω U T Γ = ∑ᶠ F : {F // IsNormalForest ω Γ F}, -T Γ (forestTerm U T Γ F) := by
-  rw [counterterm_def, preparedValue_eq_finsum_forestTerm, map_finsum (T Γ) (toFinite _),
-    finsum_neg_distrib]
+    counterterm ω U T Γ =
+      ∑ᶠ F : {F // IsNormalForest ω Γ F}, -overallSubtraction ω T Γ (forestTerm U T Γ F) := by
+  rw [counterterm_def, preparedValue_eq_finsum_forestTerm,
+    map_finsum (overallSubtraction ω T Γ) (toFinite _), finsum_neg_distrib]
 
-/-- **The forest formula for every finite graph**, not necessarily a renormalisation part of itself:
-`R(Γ)` is the sum over the normal forests `F` of `Γ` of the term `Π_{γ ∈ F} (-T_γ) U(Γ)` without the
-overall subtraction, plus the same term with it. -/
+/-- The renormalised value as a sum over normal forests: for a finite graph `Γ`, `R(Γ)` is the sum
+of `1 - S_Γ` of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the normal forests `F` of `Γ`. -/
 theorem renormalizedValue_eq_finsum_forestTerm_sub_map (Γ : Graph α β) [Finite V(Γ)]
     [Finite E(Γ)] :
-    renormalizedValue ω U T Γ =
-      ∑ᶠ F : {F // IsNormalForest ω Γ F}, (forestTerm U T Γ F - T Γ (forestTerm U T Γ F)) := by
-  rw [renormalizedValue_eq_sub, preparedValue_eq_finsum_forestTerm, map_finsum (T Γ) (toFinite _),
+    renormalizedValue ω U T Γ = ∑ᶠ F : {F // IsNormalForest ω Γ F},
+      (forestTerm U T Γ F - overallSubtraction ω T Γ (forestTerm U T Γ F)) := by
+  rw [renormalizedValue_eq_sub, preparedValue_eq_finsum_forestTerm,
+    map_finsum (overallSubtraction ω T Γ) (toFinite _),
     finsum_sub_distrib (toFinite _) (toFinite _)]
 
-/-- **Zimmermann's forest formula** for the counterterm: for a finite graph `Γ` which is itself a
-renormalisation part, `C(Γ)` is the sum of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the full
-forests `F` of `Γ`. It also holds, with both sides zero, for a graph that is not a renormalisation
-part when its overall subtraction `T_Γ(R‾(Γ))` vanishes. -/
-theorem counterterm_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)]
-    (h : IsRenormalizationPart ω Γ Γ ∨ T Γ (preparedValue ω U T Γ) = 0) :
+/-- **Zimmermann's forest formula** for the counterterm: for a finite graph `Γ`, `C(Γ)` is the sum
+of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the full forests `F` of `Γ`. If `Γ` is not a
+renormalisation part of itself, it has no full forest and both sides are zero. -/
+theorem counterterm_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
     counterterm ω U T Γ = ∑ᶠ F : {F // IsFullForest ω Γ F}, forestTerm U T Γ F := by
   by_cases hΓ : IsRenormalizationPart ω Γ Γ
   · rw [counterterm_eq_finsum_neg_map_forestTerm,
+      overallSubtraction_of_isRenormalizationPart hΓ,
       ← finsum_comp_equiv (normalForestEquivFullForest hΓ)]
     refine finsum_congr fun F => ?_
     rw [coe_normalForestEquivFullForest_apply, forestTerm_insert_self F.property.notMem]
   · -- `Γ` has no full forest
     have : IsEmpty {F // IsFullForest ω Γ F} :=
       ⟨fun F => hΓ (F.property.isZimmermannForest.isRenormalizationPart F.property.mem)⟩
-    rw [counterterm_def, h.resolve_left hΓ, neg_zero, finsum_of_isEmpty]
+    rw [counterterm_of_not_isRenormalizationPart hΓ, finsum_of_isEmpty]
 
-/-- **Zimmermann's forest formula** for the renormalised value: for a finite graph `Γ` which is
-itself a renormalisation part, or whose overall subtraction `T_Γ(R‾(Γ))` vanishes, `R(Γ)` is the sum
-of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over all forests `F` of `Γ`. For any other finite graph see
-`renormalizedValue_eq_finsum_forestTerm_sub_map`. -/
-theorem renormalizedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)]
-    (h : IsRenormalizationPart ω Γ Γ ∨ T Γ (preparedValue ω U T Γ) = 0) :
+/-- **Zimmermann's forest formula** for the renormalised value: for a finite graph `Γ`, `R(Γ)` is
+the sum of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over all forests `F` of `Γ`. -/
+theorem renormalizedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
     renormalizedValue ω U T Γ = ∑ᶠ F : {F // IsZimmermannForest ω Γ F}, forestTerm U T Γ F := by
   -- a forest is full or normal, according to whether it contains `Γ`
   have hfull : {F | IsZimmermannForest ω Γ F} ∩ {F | Γ ∈ F} = {F | IsFullForest ω Γ F} := by
@@ -357,7 +389,7 @@ theorem renormalizedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)]
     (finite_setOf_isZimmermannForest (ω := ω) (G := Γ))
   rw [hfull, hnormal, add_comm] at hsplit
   rw [renormalizedValue_def, preparedValue_eq_finsum_forestTerm,
-    counterterm_eq_finsum_forestTerm Γ h, finsum_subtype_eq_finsum_cond,
+    counterterm_eq_finsum_forestTerm, finsum_subtype_eq_finsum_cond,
     finsum_subtype_eq_finsum_cond, finsum_subtype_eq_finsum_cond]
   simpa only [mem_ofPred_eq] using hsplit
 
@@ -373,9 +405,11 @@ theorem preparedValue_of_forall_not_lt (h : ∀ γ, IsRenormalizationPart ω Γ 
     fun M hne => (hne (Subtype.ext (hM M))).elim]
   simp [finprod_of_isEmpty]
 
-/-- For a graph without proper renormalisation parts, `R(Γ) = (1 - T_Γ) U(Γ)`. -/
+/-- For a graph without proper renormalisation parts, `R(Γ) = (1 - S_Γ) U(Γ)`. This is
+`(1 - T_Γ) U(Γ)` if `Γ` is a renormalisation part of itself
+(`overallSubtraction_of_isRenormalizationPart`), and `U(Γ)` otherwise. -/
 theorem renormalizedValue_of_forall_not_lt (h : ∀ γ, IsRenormalizationPart ω Γ γ → ¬ γ < Γ) :
-    renormalizedValue ω U T Γ = U Γ ∅ - T Γ (U Γ ∅) := by
+    renormalizedValue ω U T Γ = U Γ ∅ - overallSubtraction ω T Γ (U Γ ∅) := by
   rw [renormalizedValue_eq_sub, preparedValue_of_forall_not_lt h]
 
 /-- For a finite graph with a single proper renormalisation part `γ`,
@@ -393,6 +427,6 @@ theorem preparedValue_of_forall_lt_eq [Finite V(Γ)] [Finite E(Γ)] {γ : Graph 
   have hdef : (default : {M // (IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id) ∧ M.Nonempty}).val =
     {γ} := rfl
   rw [preparedValue_eq_add_finsum_nonempty, finsum_unique, hdef]
-  simp [finprod_unique, counterterm_def, sub_eq_add_neg, mul_comm]
+  simp [finprod_unique, counterterm_of_isRenormalizationPart hγ, sub_eq_add_neg, mul_comm]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
