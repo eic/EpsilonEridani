@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Inclusive.Moment
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The operator product expansion for inclusive DIS moments
@@ -14,7 +15,9 @@ import Mathlib.Analysis.Normed.Group.InfiniteSum
 The operator product expansion relates a weighted structure-function moment to Wilson
 coefficients and reduced matrix elements. We use `Q2` and `mu2` for the squared hard and
 renormalization scales. The series is indexed by the excess twist `k` so that its term has
-twist `k + 2` and denominator `(√Q2)^k`.
+twist `k + 2` and denominator `(√Q2)^k`. The Wilson coefficient takes both the ratio
+`Q2 / mu2` and `mu2`, which allows the dependence through the running coupling in
+the Renormalization roadmap §6.4.
 
 `OPEData.IsMomentExpansion` assumes the convergent expansion of the measured moment and
 renormalization-scale independence of each coefficient–matrix-element product. The
@@ -42,8 +45,9 @@ namespace EpsilonEridani.QFT.Scattering.DIS.Inclusive
 /-- Scalar Wilson coefficients and reduced matrix elements for one structure-function
 channel. The two natural indices are spin and excess twist (twist minus two). -/
 structure OPEData where
-  /-- Wilson coefficient as a function of the positive squared scale ratio `Q²/μ²`. -/
-  wilson : ℕ → ℕ → ℝ → ℝ
+  /-- Wilson coefficient at `Q²/μ²` and `μ²`, in that order. The latter can enter through
+  the running coupling. -/
+  wilson : ℕ → ℕ → ℝ → ℝ → ℝ
   /-- Reduced matrix element as a function of the positive squared scale `μ²`. -/
   reduced : ℕ → ℕ → ℝ → ℝ
 
@@ -51,18 +55,18 @@ namespace OPEData
 
 /-- The coefficient times the matrix element, with the hard-scale power for twist `k + 2`. -/
 def twistTerm (D : OPEData) (n k : ℕ) (Q2 mu2 : ℝ) : ℝ :=
-  D.wilson n k (Q2 / mu2) * D.reduced n k mu2 / (Real.sqrt Q2) ^ k
+  D.wilson n k (Q2 / mu2) mu2 * D.reduced n k mu2 / (Real.sqrt Q2) ^ k
 
 theorem twistTerm_def (D : OPEData) (n k : ℕ) (Q2 mu2 : ℝ) :
     D.twistTerm n k Q2 mu2 =
-      D.wilson n k (Q2 / mu2) * D.reduced n k mu2 / (Real.sqrt Q2) ^ k := (rfl)
+      D.wilson n k (Q2 / mu2) mu2 * D.reduced n k mu2 / (Real.sqrt Q2) ^ k := (rfl)
 
 /-- The leading-twist moment is the twist-two coefficient times its matrix element. -/
 def leadingTwistMoment (D : OPEData) (n : ℕ) (Q2 mu2 : ℝ) : ℝ :=
-  D.wilson n 0 (Q2 / mu2) * D.reduced n 0 mu2
+  D.wilson n 0 (Q2 / mu2) mu2 * D.reduced n 0 mu2
 
 theorem leadingTwistMoment_def (D : OPEData) (n : ℕ) (Q2 mu2 : ℝ) :
-    D.leadingTwistMoment n Q2 mu2 = D.wilson n 0 (Q2 / mu2) * D.reduced n 0 mu2 := (rfl)
+    D.leadingTwistMoment n Q2 mu2 = D.wilson n 0 (Q2 / mu2) mu2 * D.reduced n 0 mu2 := (rfl)
 
 /-- The twist-two term has no inverse power of the hard scale. -/
 @[simp] theorem twistTerm_zero (D : OPEData) (n : ℕ) (Q2 mu2 : ℝ) :
@@ -71,7 +75,7 @@ theorem leadingTwistMoment_def (D : OPEData) (n : ℕ) (Q2 mu2 : ℝ) :
 
 /-- The twist-four term carries one inverse power of the squared hard scale. -/
 theorem twistTerm_two (D : OPEData) (n : ℕ) {Q2 : ℝ} (hQ2 : 0 ≤ Q2) (mu2 : ℝ) :
-    D.twistTerm n 2 Q2 mu2 = D.wilson n 2 (Q2 / mu2) * D.reduced n 2 mu2 / Q2 := by
+    D.twistTerm n 2 Q2 mu2 = D.wilson n 2 (Q2 / mu2) mu2 * D.reduced n 2 mu2 / Q2 := by
   rw [twistTerm_def, Real.sq_sqrt hQ2]
 
 /-- A convergent moment-space OPE on the squared hard scales `Q2 ≥ Qmin`. The spectral
@@ -86,8 +90,8 @@ structure IsMomentExpansion (D : OPEData) (n : ℕ) (F : ℝ → ℝ → ℝ) (w
   hasSum_at_one : ∀ Q2, Qmin ≤ Q2 →
     HasSum (fun k => D.twistTerm n k Q2 1) (momentF F w Q2)
   scale_independent : ∀ k Q2, Qmin ≤ Q2 → ∀ mu2 > 0, ∀ nu2 > 0,
-    D.wilson n k (Q2 / mu2) * D.reduced n k mu2 =
-      D.wilson n k (Q2 / nu2) * D.reduced n k nu2
+    D.wilson n k (Q2 / mu2) mu2 * D.reduced n k mu2 =
+      D.wilson n k (Q2 / nu2) nu2 * D.reduced n k nu2
 
 namespace IsMomentExpansion
 
@@ -141,7 +145,7 @@ theorem hasSum_twistTerm_add_two (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2)
 the leading-twist remainder by the sum of the majorant divided by `Q2`. -/
 theorem norm_momentF_sub_leadingTwistMoment_le (hQ2 : Qmin ≤ Q2) (hmu : 0 < mu2)
     (h₃ : D.twistTerm n 1 Q2 mu2 = 0) {b : ℕ → ℝ} (hb : Summable b)
-    (hbound : ∀ k, ‖D.wilson n (k + 2) (Q2 / mu2) * D.reduced n (k + 2) mu2‖ ≤
+    (hbound : ∀ k, ‖D.wilson n (k + 2) (Q2 / mu2) mu2 * D.reduced n (k + 2) mu2‖ ≤
       b k * (Real.sqrt Qmin) ^ k) :
     ‖momentF F w Q2 - D.leadingTwistMoment n Q2 mu2‖ ≤ (∑' k, b k) / Q2 := by
   have hpos : 0 < Q2 := h.threshold_pos.trans_le hQ2
@@ -164,7 +168,7 @@ theorem isBigO_momentF_sub_leadingTwistMoment (hmu : 0 < mu2)
     (h₃ : ∀ᶠ Q2 in atTop, D.twistTerm n 1 Q2 mu2 = 0)
     {b : ℕ → ℝ} (hb : Summable b)
     (hbound : ∀ᶠ Q2 in atTop, ∀ k,
-      ‖D.wilson n (k + 2) (Q2 / mu2) * D.reduced n (k + 2) mu2‖ ≤
+      ‖D.wilson n (k + 2) (Q2 / mu2) mu2 * D.reduced n (k + 2) mu2‖ ≤
         b k * (Real.sqrt Qmin) ^ k) :
     (fun Q2 => momentF F w Q2 - D.leadingTwistMoment n Q2 mu2)
       =O[atTop] (fun Q2 => (Q2 : ℝ)⁻¹) := by
@@ -179,7 +183,7 @@ end IsMomentExpansion
 coefficient. The input density is evaluated at a fixed squared scale `Qref`. -/
 def partonModelF2 {ι : Type} [Fintype ι] (e : ι → ℝ) (q : Pdf ι)
     (Qref : ℝ) : OPEData where
-  wilson _ k _ := if k = 0 then 1 else 0
+  wilson _ k _ _ := if k = 0 then 1 else 0
   reduced n k _ := if k = 0 then ∑ i, e i ^ 2 * mellinMoment q (n - 1) i Qref else 0
 
 /-- The leading-twist moment of the parton-model data is the charge-weighted Mellin sum. -/
@@ -218,6 +222,39 @@ theorem isMomentExpansion_partonModelF2 {ι : Type} [Fintype ι] (e : ι → ℝ
   scale_independent := by
     intros
     simp [partonModelF2]
+
+/- A spin-two example with a logarithmic hard-scale dependence. The factor of `mu2` in the
+matrix element cancels the inverse factor in the Wilson coefficient, and the two logarithms
+combine to give `log Q2`. -/
+example : ∃ D : OPEData, D.IsMomentExpansion 2 (fun _ Q2 => Real.log Q2) 1 1 ∧
+    ∀ Q2 mu2, 0 < Q2 → 0 < mu2 → D.leadingTwistMoment 2 Q2 mu2 = Real.log Q2 := by
+  let D : OPEData :=
+    { wilson := fun _ k ratio mu2 => if k = 0 then (Real.log ratio + Real.log mu2) / mu2 else 0
+      reduced := fun _ _ mu2 => mu2 }
+  have hproduct (k : ℕ) {Q2 mu2 : ℝ} (hQ2 : 0 < Q2) (hmu : 0 < mu2) :
+      D.wilson 2 k (Q2 / mu2) mu2 * D.reduced 2 k mu2 =
+        if k = 0 then Real.log Q2 else 0 := by
+    by_cases hk : k = 0
+    · simp [D, hk, Real.log_div hQ2.ne' hmu.ne', hmu.ne']
+    · simp [D, hk]
+  refine ⟨D, ⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
+  · intro Q2 _
+    simpa only [Pi.one_apply, one_mul] using
+      (intervalIntegrable_const (c := Real.log Q2) (a := 0) (b := 1))
+  · intro Q2 hQ2
+    have hpos := one_pos.trans_le hQ2
+    simp only [momentF_def, Pi.one_apply, one_mul, intervalIntegral.integral_const, sub_zero,
+      one_smul]
+    refine (hasSum_ite_eq 0 (Real.log Q2)).congr_fun fun k => ?_
+    rw [twistTerm_def, hproduct k hpos one_pos]
+    by_cases hk : k = 0
+    · simp [hk]
+    · simp [hk]
+  · intro k Q2 hQ2 mu2 hmu nu2 hnu
+    have hpos := one_pos.trans_le hQ2
+    rw [hproduct k hpos hmu, hproduct k hpos hnu]
+  · intro Q2 mu2 hQ2 hmu
+    simpa [leadingTwistMoment_def] using hproduct 0 hQ2 hmu
 
 end OPEData
 end EpsilonEridani.QFT.Scattering.DIS.Inclusive
