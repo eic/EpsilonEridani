@@ -19,18 +19,26 @@ contributes `D`, so the superficial degrees satisfy
   `ω(K) + ω(G / K) = ω(G) + D`.
 
 A replacement vertex without derivatives gives the additive law `ω(G) = ω(K) + ω(G / K)`. A
-counterterm vertex with `D = ω(K)` derivatives gives a cograph of the same degree as `G`.
+counterterm vertex with `D = ω(K)` derivatives gives a cograph of the same degree as `G`. The degree
+law holds for any labelling and any propagator powers.
 
-The dimension of the coupling at the replacement vertex is `ω(K) - D`, increased by the total
-coupling dimension of the vertices of `K`. If the theory is renormalizable, it therefore stays so
-when it is enlarged by a replacement vertex with `D ≤ ω(K)` derivatives. In a strictly
-renormalizable theory the couplings of `K` are dimensionless. The enlarged theory is then
-renormalizable exactly when `D ≤ ω(K)`, and strictly renormalizable exactly when `D = ω(K)`.
+The remaining results relate degrees to coupling dimensions and need two assumptions: the fields
+incident to each vertex of `G` are those of its interaction type
+(`GraphLabeling.IsVertexCompatible`), and the propagator powers agree with the canonical dimensions
+of the fields at the line ends (`GraphLabeling.HasPropagatorPowers`). Then the dimension of the
+coupling at the replacement vertex is `ω(K) - D`, increased by the total coupling dimension of the
+vertices of `K`. If the theory is renormalizable, it therefore stays so when it is enlarged by a
+replacement vertex with `D ≤ ω(K)` derivatives. In a strictly renormalizable theory the couplings
+of `K` are dimensionless. The enlarged theory is then renormalizable exactly when `D ≤ ω(K)`, and
+strictly renormalizable exactly when `D = ω(K)`.
 
 ## Main statements
 
 * `GraphLabeling.superficialDegree_subgraph_add_contract`: the degree law for the contraction of a
-  connected subgraph.
+  connected subgraph, for any labelling and any propagator powers.
+
+For a vertex-compatible labelling whose propagator powers match the field dimensions:
+
 * `GraphLabeling.IsVertexCompatible.couplingDim_boundaryFields`: the dimension of the coupling at
   the replacement vertex.
 * `GraphLabeling.IsVertexCompatible.isRenormalizable_insert_boundaryFields`: a renormalizable
@@ -64,15 +72,17 @@ section Degree
 variable [Fintype V(G)] [Fintype V(G.contract E(K))]
 
 /-- Contracting a connected subgraph exchanges the vertex types on the subgraph for the
-replacement type, in the sum of any additive weight of the vertex types. -/
-theorem sum_vertexType_contract_add_sum_subgraph {M : Type*} [AddCommMonoid M]
+replacement type, in the product of any weight of the vertex types. -/
+@[to_additive /-- Contracting a connected subgraph exchanges the vertex types on the subgraph for
+the replacement type, in the sum of any weight of the vertex types. -/]
+theorem prod_vertexType_contract_mul_prod_subgraph {M : Type*} [CommMonoid M]
     (hK : K ≤ G) (hc : K.Connected) (derivatives : ℕ) (hS : T.vertices ⊆ S)
     (hr : ⟨g.boundaryFields attach K, derivatives⟩ ∈ S) (w : VertexType F → M) :
-    ∑ v, w ((g.contract attach hK hc derivatives hS hr).vertexType v).val +
-        ∑ v : V(K), w (g.vertexType (Set.inclusion hK.vertexSet_mono v)).val =
-      w ⟨g.boundaryFields attach K, derivatives⟩ + ∑ v, w (g.vertexType v).val := by
+    (∏ v, w ((g.contract attach hK hc derivatives hS hr).vertexType v).val) *
+        ∏ v : V(K), w (g.vertexType (Set.inclusion hK.vertexSet_mono v)).val =
+      w ⟨g.boundaryFields attach K, derivatives⟩ * ∏ v, w (g.vertexType v).val := by
   classical
-  rw [sum_contract_add_sum_subgraph hK hc (f := fun v => w (g.vertexType v).val)
+  rw [prod_contract_mul_prod_subgraph hK hc (f := fun v => w (g.vertexType v).val)
     fun x hx => by rw [contract_vertexType_val, ite_eq_right hx],
     contract_vertexType_replacementVertex_val]
 
@@ -125,7 +135,7 @@ theorem IsVertexCompatible.couplingDim_boundaryFields (h : g.IsVertexCompatible 
       (hν.contract attach hK hc derivatives hS hr), componentCount_contract] at hdeg
   rw [TheoryDatum.labelDegree_def, TheoryDatum.labelDegree_def, sum_map_vertexTypes,
     sum_map_vertexTypes, externalFields_contract] at hdeg
-  simp only [TheoryDatum.couplingDim_def, Rat.cast_sub, Rat.cast_sum] at hdeg hsum ⊢
+  simp only [TheoryDatum.couplingDim_with_vertices, Rat.cast_sub, Rat.cast_sum] at hdeg hsum
   linarith only [hdeg, hsum]
 
 /-- Enlarging a renormalizable theory by the vertex that replaces a connected subgraph gives a
@@ -138,13 +148,10 @@ theorem IsVertexCompatible.isRenormalizable_insert_boundaryFields [DecidableEq F
       (∑ v : V(K), (g.vertexType (Set.inclusion hK.vertexSet_mono v)).val.derivatives)) :
     ({ T with vertices := insert ⟨g.boundaryFields attach K, derivatives⟩ T.vertices } :
         TheoryDatum F).IsRenormalizable d := by
-  have hrest := (T.isRenormalizable_iff d).mp hT
-  have hr : 0 ≤ T.couplingDim d ⟨g.boundaryFields attach K, derivatives⟩ := by
-    rw [← Rat.cast_nonneg (K := ℝ), h.couplingDim_boundaryFields hν hK hc]
-    exact add_nonneg (sub_nonneg.mpr hD) <| Finset.sum_nonneg fun v _ =>
-      Rat.cast_nonneg.mpr (hrest _ (g.vertexType _).property)
-  simp only [TheoryDatum.isRenormalizable_iff, TheoryDatum.couplingDim_def] at hrest hr ⊢
-  exact (Finset.forall_mem_insert ..).mpr ⟨hr, hrest⟩
+  refine (T.isRenormalizable_insert_iff d _).mpr ⟨?_, hT⟩
+  rw [← Rat.cast_nonneg (K := ℝ), h.couplingDim_boundaryFields hν hK hc]
+  exact add_nonneg (sub_nonneg.mpr hD) <| Finset.sum_nonneg fun v _ =>
+    Rat.cast_nonneg.mpr ((T.isRenormalizable_iff d).mp hT _ (g.vertexType _).property)
 
 /-- In a strictly renormalizable theory the coupling at the vertex that replaces a connected
 subgraph has the superficial degree of the subgraph as its dimension, lowered by the derivatives
@@ -170,12 +177,9 @@ theorem IsVertexCompatible.isRenormalizable_insert_boundaryFields_iff [Decidable
         TheoryDatum F).IsRenormalizable d ↔
       derivatives ≤ superficialDegree d K ν
         (∑ v : V(K), (g.vertexType (Set.inclusion hK.vertexSet_mono v)).val.derivatives) := by
-  refine ⟨fun hT' => ?_, h.isRenormalizable_insert_boundaryFields hT.isRenormalizable hν hK hc⟩
-  rw [← sub_nonneg,
-    ← h.couplingDim_boundaryFields_of_isStrictlyRenormalizable hT hν hK hc derivatives,
-    Rat.cast_nonneg]
-  simpa only [TheoryDatum.couplingDim_def] using
-    (TheoryDatum.isRenormalizable_iff _ d).mp hT' _ (Finset.mem_insert_self _ _)
+  rw [T.isRenormalizable_insert_iff, and_iff_left hT.isRenormalizable,
+    ← Rat.cast_nonneg (K := ℝ),
+    h.couplingDim_boundaryFields_of_isStrictlyRenormalizable hT hν hK hc, sub_nonneg]
 
 /-- Enlarging a strictly renormalizable theory by the vertex that replaces a connected subgraph
 gives a strictly renormalizable theory exactly when the vertex has as many derivatives as the
@@ -188,10 +192,7 @@ theorem IsVertexCompatible.isStrictlyRenormalizable_insert_boundaryFields_iff [D
       superficialDegree d K ν
         (∑ v : V(K), (g.vertexType (Set.inclusion hK.vertexSet_mono v)).val.derivatives) =
           derivatives := by
-  have hrest := (T.isStrictlyRenormalizable_iff d).mp hT
-  have hr := h.couplingDim_boundaryFields_of_isStrictlyRenormalizable hT hν hK hc derivatives
-  rw [← sub_eq_zero, ← hr, Rat.cast_eq_zero]
-  simp only [TheoryDatum.isStrictlyRenormalizable_iff, TheoryDatum.couplingDim_def] at hrest ⊢
-  rw [Finset.forall_mem_insert, and_iff_left hrest]
+  rw [T.isStrictlyRenormalizable_insert_iff, and_iff_left hT, ← Rat.cast_eq_zero (α := ℝ),
+    h.couplingDim_boundaryFields_of_isStrictlyRenormalizable hT hν hK hc, sub_eq_zero]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization.GraphLabeling
