@@ -50,7 +50,7 @@ namespace QFT
 namespace Factorization
 namespace Evolution
 
-open Matrix MeasureTheory Set Particles.Parton Particles.Parton.Species QCD
+open MeasureTheory Set Particles.Parton Particles.Parton.Species QCD
 
 variable {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
   {αs : RunningCoupling} {T : Set ℝ} {f : Species Flavor → ℝ → ℝ → ℝ}
