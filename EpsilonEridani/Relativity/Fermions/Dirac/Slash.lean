@@ -31,6 +31,7 @@ The spin tensor times `i` is half the commutator of two slashes in reverse order
 (`I_smul_endEquivMatrix_sigmaMatrix`). The lowered-index slash is linear, so it takes negations
 and differences to negations and differences (`diracSlash_neg`, `diracSlash_sub`).
 
+The adjoint of a lowered-component slash is `γ⁰ /v γ⁰` (`conjTranspose_diracSlash`).
 Lowered-component slashes of orthogonal vectors anticommute. In particular the slash of a purely
 spatial vector anticommutes with `γ⁰` and is therefore anti-Hermitian
 (`conjTranspose_diracSlash_ofTimeAndSpatial_zero_left`).
@@ -219,7 +220,15 @@ theorem diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero
     (Fermion.Dirac.gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h)
   simpa only [Fermion.Dirac.Slash.slash, map_mul, map_neg] using h'
 
+/-- The adjoint of a lowered-index slash is its conjugate by `γ⁰`. -/
+theorem conjTranspose_diracSlash (v : Vector 3) :
+    (Fermion.Dirac.Slash.slash v)ᴴ = γ0 * Fermion.Dirac.Slash.slash v * γ0 := by
+  conv_rhs => rw [← diracBar_diracSlash v, diracBar_def]
+  simp only [← mul_assoc, γ0_mul_γ0, one_mul]
+  rw [mul_assoc, γ0_mul_γ0, mul_one]
+
 /-- The slash of a purely spatial vector is anti-Hermitian, because it anticommutes with `γ⁰`. -/
+@[simp]
 theorem conjTranspose_diracSlash_ofTimeAndSpatial_zero_left (x : EuclideanSpace ℝ (Fin 3)) :
     (Fermion.Dirac.Slash.slash (Vector.ofTimeAndSpatial 0 x))ᴴ =
       -Fermion.Dirac.Slash.slash (Vector.ofTimeAndSpatial 0 x) := by
@@ -228,9 +237,7 @@ theorem conjTranspose_diracSlash_ofTimeAndSpatial_zero_left (x : EuclideanSpace 
     rw [← diracSlash_basis_inl_zero, ← one_smul ℝ (Vector.basis _),
       ← Vector.ofTimeAndSpatial_zero_right]
     exact diracSlash_mul_diracSlash_eq_neg_mul_of_minkowskiProduct_eq_zero (by simp)
-  have h := congrArg (γ0 * · * γ0) (diracBar_diracSlash (Vector.ofTimeAndSpatial 0 x))
-  simp only [diracBar_def, ← mul_assoc, γ0_mul_γ0, one_mul] at h
-  rwa [mul_assoc, γ0_mul_γ0, mul_one, hanti, neg_mul, mul_assoc, γ0_mul_γ0, mul_one] at h
+  rw [conjTranspose_diracSlash, hanti, neg_mul, mul_assoc, γ0_mul_γ0, mul_one]
 
 /-- The square of the lowered-index slash is the Minkowski square. -/
 theorem diracSlash_mul_self (v : Vector 3) :

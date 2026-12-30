@@ -53,8 +53,8 @@ The charged legs `L`, their net charge `netCharge L = ∑ᵢ ηᵢ Qᵢ`, the ch
 * `eikonalCurrent_sumElim`: the current of a union of legs is the sum of the currents, so the
   current of a scattering process splits into a lepton current and a hadron current.
 * `eikonalCurrent_chargedLine`: the current of a charged line, `J(ℓ) = Q (p'/(p'·ℓ) - p/(p·ℓ))`.
-* `apply_eikonalCurrent_chargedLine_left`: its contraction,
-  `J(ℓ)·v = Q (p'·v / p'·ℓ - p·v / p·ℓ)`.
+* `apply_eikonalCurrent_chargedLine_left`, `apply_eikonalCurrent_chargedLine_right`: its
+  contractions `J(ℓ)·v = Q (p'·v / p'·ℓ - p·v / p·ℓ)` and `v·J(ℓ) = Q (v·p' / p'·ℓ - v·p / p·ℓ)`.
 * `eikonalCurrent_chargedLine_swap`: exchanging `p` and `p'` reverses the current.
 * `eikonalCurrent_chargedLine_conserved_left`, `eikonalCurrent_chargedLine_conserved_right`: the
   current of a single charged line is conserved by itself, `J(ℓ)·ℓ = 0`, and `ℓ·J(ℓ) = 0` for a
@@ -187,6 +187,13 @@ theorem apply_eikonalCurrent_chargedLine_left (g : Bilin V) (p p' : V) (Q : ℝ)
     g (eikonalCurrent g (chargedLine p p' Q) ℓ) v = Q * (g p' v / g p' ℓ - g p v / g p ℓ) := by
   simp only [eikonalCurrent_chargedLine, map_smul, map_sub, LinearMap.smul_apply,
     LinearMap.sub_apply, smul_eq_mul]
+  ring
+
+/-- The eikonal current of a charged line contracted with a vector `v` in the second slot:
+`v·J(ℓ) = Q (v·p' / p'·ℓ - v·p / p·ℓ)`. -/
+theorem apply_eikonalCurrent_chargedLine_right (g : Bilin V) (p p' : V) (Q : ℝ) (ℓ v : V) :
+    g v (eikonalCurrent g (chargedLine p p' Q) ℓ) = Q * (g v p' / g p' ℓ - g v p / g p ℓ) := by
+  simp only [eikonalCurrent_chargedLine, map_smul, map_sub, smul_eq_mul]
   ring
 
 /-- Exchanging the incoming and outgoing momenta of a charged line reverses its eikonal current. -/

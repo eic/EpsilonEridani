@@ -59,8 +59,6 @@ which is one for a purely spatial unit vector. The coupling `J(ℓ)·ε` is the 
 * `diracEmissionAmplitude_self_eq_zero`: the amplitude vanishes for `ε = ℓ` (the Ward identity).
 * `diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear`: the exact difference from the
   eikonal amplitude.
-* `abs_minkowskiProduct_eikonalCurrent_le`: the coupling of a photon to the eikonal current of any
-  finite family of legs is at most a constant over the photon energy.
 * `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_self_le`: at a fixed hard
   vertex the difference is bounded uniformly in the photon energy.
 * `norm_diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear_le`: the same bound including
@@ -342,79 +340,6 @@ theorem diracEmissionAmplitude_sub_eikonalCurrent_mul_diracBilinear (Q : ℝ) (h
   ring
 
 /-! ### Bounds on the soft region -/
-
-/-- The coupling of a photon of energy `ω` to the eikonal current of a family of legs with future
-timelike momenta is at most a constant times `1 / ω`. -/
-theorem abs_minkowskiProduct_eikonalCurrent_le {ι : Type*} [Fintype ι]
-    (L : ι → ChargedLeg (Vector 3))
-    (hL : ∀ i, ‖(L i).momentum.spatialPart‖ < (L i).momentum.timeComponent)
-    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (ε : Vector 3) :
-    |⟪eikonalCurrent minkowskiProduct.toBilinForm L ℓ, ε⟫ₘ| ≤
-      (|ε.timeComponent| + ‖ε.spatialPart‖) *
-        (∑ i, |(L i).signedCharge| * ((L i).momentum.timeComponent /
-          ((L i).momentum.timeComponent - ‖(L i).momentum.spatialPart‖))) / ℓ.timeComponent := by
-  have hJ : ⟪eikonalCurrent minkowskiProduct.toBilinForm L ℓ, ε⟫ₘ =
-      ∑ i, (L i).signedCharge * (⟪(L i).momentum, ε⟫ₘ / ⟪(L i).momentum, ℓ⟫ₘ) := by
-    refine (apply_eikonalCurrent_left minkowskiProduct.toBilinForm L ℓ ε).trans
-      (Finset.sum_congr rfl fun i _ => ?_)
-    simp only [ContinuousLinearMap.toBilinForm_apply]
-    ring
-  rw [hJ, Finset.mul_sum, Finset.sum_div]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  rw [abs_mul]
-  refine (mul_le_mul_of_nonneg_left
-    (abs_minkowskiProduct_div_minkowskiProduct_le (hL i) hℓ hω ε) (abs_nonneg _)).trans_eq ?_
-  rw [← div_div]
-  ring
-
-/-- The coupling of a photon of energy `ω` to the eikonal current of a charged line is at most a
-constant times `1 / ω`. -/
-theorem abs_minkowskiProduct_eikonalCurrent_chargedLine_le
-    (hp0 : ‖p.spatialPart‖ < p.timeComponent) (hp0' : ‖p'.spatialPart‖ < p'.timeComponent)
-    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (hω : 0 < ℓ.timeComponent) (Q : ℝ) (ε : Vector 3) :
-    |⟪eikonalCurrent minkowskiProduct.toBilinForm (chargedLine p p' Q) ℓ, ε⟫ₘ| ≤
-      |Q| * (|ε.timeComponent| + ‖ε.spatialPart‖) *
-        (p.timeComponent / (p.timeComponent - ‖p.spatialPart‖) +
-          p'.timeComponent / (p'.timeComponent - ‖p'.spatialPart‖)) / ℓ.timeComponent := by
-  refine (abs_minkowskiProduct_eikonalCurrent_le _
-    (norm_spatialPart_chargedLine_lt_timeComponent hp0 hp0' Q) hℓ hω ε).trans_eq ?_
-  simp only [Fin.sum_univ_two, chargedLine_zero, chargedLine_one, ChargedLeg.signedCharge_mk,
-    LegDirection.sign_incoming, LegDirection.sign_outgoing, neg_mul, one_mul, abs_neg]
-  ring
-
-/-- The coupling `/ε /ℓ` of a future causal photon momentum to the spin of the outgoing particle is
-linear in the photon energy. -/
-private lemma norm_diracBilinear_diracSlash_mul_diracSlash_mul_le
-    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (ε : Vector 3) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
-    (v u : Fin 4 → ℂ) :
-    ‖diracBilinear v (slash ε * slash ℓ * Γ) u‖ ≤
-      2 * ℓ.timeComponent * (|ε.timeComponent| + ‖ε.spatialPart‖) *
-        (‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) := by
-  have hω := (norm_nonneg _).trans hℓ
-  calc _ ≤ ‖slash ε‖ * ‖slash ℓ‖ * ‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ :=
-        (norm_diracBilinear_le v u _).trans (by gcongr; exact norm_mul₃_le)
-    _ ≤ (|ε.timeComponent| + ‖ε.spatialPart‖) * (2 * ℓ.timeComponent) * ‖Γ‖ *
-          ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ := by
-        gcongr
-        exacts [norm_diracSlash_le ε, norm_diracSlash_le_two_mul_timeComponent hℓ]
-    _ = _ := by ring
-
-/-- The coupling `/ℓ /ε` of a future causal photon momentum to the spin of the incoming particle is
-linear in the photon energy. -/
-private lemma norm_diracBilinear_mul_diracSlash_mul_diracSlash_le
-    (hℓ : ‖ℓ.spatialPart‖ ≤ ℓ.timeComponent) (ε : Vector 3) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
-    (v u : Fin 4 → ℂ) :
-    ‖diracBilinear v (Γ * slash ℓ * slash ε) u‖ ≤
-      2 * ℓ.timeComponent * (|ε.timeComponent| + ‖ε.spatialPart‖) *
-        (‖Γ‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖) := by
-  have hω := (norm_nonneg _).trans hℓ
-  calc _ ≤ ‖Γ‖ * ‖slash ℓ‖ * ‖slash ε‖ * ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ :=
-        (norm_diracBilinear_le v u _).trans (by gcongr; exact norm_mul₃_le)
-    _ ≤ ‖Γ‖ * (2 * ℓ.timeComponent) * (|ε.timeComponent| + ‖ε.spatialPart‖) *
-          ‖WithLp.toLp 2 v‖ * ‖WithLp.toLp 2 u‖ := by
-        gcongr
-        exacts [norm_diracSlash_le_two_mul_timeComponent hℓ, norm_diracSlash_le ε]
-    _ = _ := by ring
 
 /-- The error of the eikonal approximation from one leg, for a spin term `X` of size `ω` and a
 scalar term with the photon mass squared `s`, where `a` stands for `p·ℓ` and `D ≥ a` for the

@@ -20,7 +20,11 @@ In this norm `γ⁰` is unitary, so a Dirac bilinear obeys `|\bar{ψ} Γ χ| ≤
 (`conjTranspose_diracSlash_ofTimeAndSpatial_zero_left`) and its norm is the length of the vector
 (`norm_diracSlash_ofTimeAndSpatial_zero_left`), so the slash of a four-vector obeys
 `‖/a‖ ≤ |a⁰| + ‖a.spatialPart‖` (`norm_diracSlash_le`), which is at most `2 a⁰` for a future causal
-vector (`norm_diracSlash_le_two_mul_timeComponent`). These bounds turn an algebraic identity
+vector (`norm_diracSlash_le_two_mul_timeComponent`). A Dirac bilinear with two slashes on one
+side of a matrix, one of them the slash of a future causal vector next to the matrix, is then at
+most linear in the time component of that vector
+(`norm_diracBilinear_diracSlash_mul_diracSlash_mul_le`,
+`norm_diracBilinear_mul_diracSlash_mul_diracSlash_le`). These bounds turn an algebraic identity
 between amplitudes into an estimate.
 -/
 
@@ -91,5 +95,39 @@ theorem norm_diracSlash_le_two_mul_timeComponent {a : Vector 3}
   have h := norm_diracSlash_le a
   rw [abs_of_nonneg ((norm_nonneg _).trans ha)] at h
   linarith
+
+/-- A Dirac bilinear with two slashes to the left of a matrix `Γ`, the slash of a future causal
+vector `b` standing next to `Γ`, is at most linear in the time component of `b`. -/
+theorem norm_diracBilinear_diracSlash_mul_diracSlash_mul_le {b : Vector 3}
+    (hb : ‖b.spatialPart‖ ≤ b.timeComponent) (a : Vector 3) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
+    (ψ χ : Fin 4 → ℂ) :
+    ‖diracBilinear ψ (slash a * slash b * Γ) χ‖ ≤
+      2 * b.timeComponent * (|a.timeComponent| + ‖a.spatialPart‖) *
+        (‖Γ‖ * ‖WithLp.toLp 2 ψ‖ * ‖WithLp.toLp 2 χ‖) := by
+  have hb0 := (norm_nonneg _).trans hb
+  calc _ ≤ ‖slash a‖ * ‖slash b‖ * ‖Γ‖ * ‖WithLp.toLp 2 ψ‖ * ‖WithLp.toLp 2 χ‖ :=
+        (norm_diracBilinear_le ψ χ _).trans (by gcongr; exact norm_mul₃_le)
+    _ ≤ (|a.timeComponent| + ‖a.spatialPart‖) * (2 * b.timeComponent) * ‖Γ‖ *
+          ‖WithLp.toLp 2 ψ‖ * ‖WithLp.toLp 2 χ‖ := by
+        gcongr
+        exacts [norm_diracSlash_le a, norm_diracSlash_le_two_mul_timeComponent hb]
+    _ = _ := by ring
+
+/-- A Dirac bilinear with two slashes to the right of a matrix `Γ`, the slash of a future causal
+vector `b` standing next to `Γ`, is at most linear in the time component of `b`. -/
+theorem norm_diracBilinear_mul_diracSlash_mul_diracSlash_le {b : Vector 3}
+    (hb : ‖b.spatialPart‖ ≤ b.timeComponent) (a : Vector 3) (Γ : Matrix (Fin 4) (Fin 4) ℂ)
+    (ψ χ : Fin 4 → ℂ) :
+    ‖diracBilinear ψ (Γ * slash b * slash a) χ‖ ≤
+      2 * b.timeComponent * (|a.timeComponent| + ‖a.spatialPart‖) *
+        (‖Γ‖ * ‖WithLp.toLp 2 ψ‖ * ‖WithLp.toLp 2 χ‖) := by
+  have hb0 := (norm_nonneg _).trans hb
+  calc _ ≤ ‖Γ‖ * ‖slash b‖ * ‖slash a‖ * ‖WithLp.toLp 2 ψ‖ * ‖WithLp.toLp 2 χ‖ :=
+        (norm_diracBilinear_le ψ χ _).trans (by gcongr; exact norm_mul₃_le)
+    _ ≤ ‖Γ‖ * (2 * b.timeComponent) * (|a.timeComponent| + ‖a.spatialPart‖) *
+          ‖WithLp.toLp 2 ψ‖ * ‖WithLp.toLp 2 χ‖ := by
+        gcongr
+        exacts [norm_diracSlash_le_two_mul_timeComponent hb, norm_diracSlash_le a]
+    _ = _ := by ring
 
 end EpsilonEridani
