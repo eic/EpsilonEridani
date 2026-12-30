@@ -62,10 +62,13 @@ acts on the integrand of `Γ`, is not of this product form and is not treated he
 
 ## Main statements
 
-* `preparedValue_eq`: the recursion defining `R‾`, valid for finite graphs.
+* `preparedValue_eq`, `preparedValue_eq_add_finsum_nonempty`: the recursion defining `R‾`, valid
+  for finite graphs, without and with the term `U(Γ)` of `M = ∅` split off.
+* `eq_preparedValue_of_forall_le`: on the subgraphs of a finite graph, the recursion determines
+  `R‾`.
 * `preparedValue_eq_finsum_forestTerm`: the forest formula for `R‾(Γ)`, for every finite `Γ`.
-* `counterterm_eq_finsum_neg_forestTerm`: for every finite `Γ`, `C(Γ)` is the sum over the normal
-  forests of `-T` of their terms.
+* `counterterm_eq_finsum_neg_map_forestTerm`: for every finite `Γ`, `C(Γ)` is the sum over the
+  normal forests of `-T` of their terms.
 * `counterterm_eq_finsum_forestTerm`, `renormalizedValue_eq_finsum_forestTerm`: the forest formula
   for `C(Γ)` and `R(Γ)`, for a finite `Γ` which is a renormalisation part of itself.
 * `preparedValue_of_forall_not_lt`, `renormalizedValue_of_forall_not_lt`: for a graph without
@@ -146,6 +149,45 @@ theorem preparedValue_eq (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
   refine finsum_congr fun M => congrArg _ (finprod_congr fun γ => ?_)
   simp [counterterm_def, M.property.1.lt γ.property, toFinite]
 
+/-- Bogoliubov's recursion with the unrenormalised value split off: for a finite graph `Γ`,
+`R‾(Γ) = U(Γ) + Σ_{M ≠ ∅} U(Γ/M) · Π_{γ ∈ M} C(γ)`, the sum over the nonempty sets `M` of pairwise
+disjoint proper renormalisation parts of `Γ`. -/
+theorem preparedValue_eq_add_finsum_nonempty (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
+    preparedValue ω U T Γ = U Γ ∅ +
+      ∑ᶠ M : {M // (IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id) ∧ M.Nonempty},
+        U Γ (⋃ γ ∈ M.val, E(γ)) * ∏ᶠ γ : M.val, counterterm ω U T γ := by
+  let S : Set (Set (Graph α β)) := {M | IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id}
+  let f (M : Set (Graph α β)) : A := U Γ (⋃ γ ∈ M, E(γ)) * ∏ᶠ γ : M, counterterm ω U T γ
+  have hS : insert ∅ {M ∈ S | M.Nonempty} = S := by
+    ext M
+    rcases M.eq_empty_or_nonempty with rfl | hM
+    · simp [S]
+    · simp [hM, hM.ne_empty]
+  have hfin : S.Finite := finite_setOf_isNormalForest.subset fun _ hM => hM.1
+  have hempty : ∅ ∉ {M ∈ S | M.Nonempty} := fun h => not_nonempty_empty h.2
+  have h := finsum_mem_insert f hempty (hfin.subset (sep_subset S Set.Nonempty))
+  have hf : f ∅ = U Γ ∅ := by simp [f, finprod_of_isEmpty]
+  rw [hS, hf, ← finsum_set_coe_eq_finsum_mem, ← finsum_set_coe_eq_finsum_mem] at h
+  rw [preparedValue_eq]
+  exact h
+
+/-- **Uniqueness of the prepared value.** On the subgraphs of a finite graph `Γ`, Bogoliubov's
+recursion determines `R‾`: a function `P` satisfying
+`P(γ) = Σ_M U(γ/M) · Π_{δ ∈ M} (-T(P(δ)))` for every `γ ≤ Γ` agrees with `R‾` at `Γ`. -/
+theorem eq_preparedValue_of_forall_le {P : Graph α β → A} (Γ : Graph α β) [Finite V(Γ)]
+    [Finite E(Γ)]
+    (hP : ∀ γ ≤ Γ, P γ = ∑ᶠ M : {M // IsNormalForest ω γ M ∧ M.PairwiseDisjoint id},
+      U γ (⋃ δ ∈ M.val, E(δ)) * ∏ᶠ δ : M.val, -T (P δ)) :
+    P Γ = preparedValue ω U T Γ := by
+  rw [hP Γ le_rfl, preparedValue_eq]
+  refine finsum_congr fun M => congrArg _ (finprod_congr fun γ => ?_)
+  have hγ : (γ : Graph α β) < Γ := M.property.1.lt γ.property
+  have : Finite V(γ.val) := Finite.Set.subset V(Γ) hγ.le.vertexSet_mono
+  have : Finite E(γ.val) := Finite.Set.subset E(Γ) hγ.le.edgeSet_mono
+  rw [counterterm_def, eq_preparedValue_of_forall_le γ.val fun δ hδ => hP δ (hδ.trans hγ.le)]
+termination_by V(Γ).ncard + E(Γ).ncard
+decreasing_by exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt hγ
+
 /-! ### The terms of the forest formula -/
 
 open scoped Classical in
@@ -185,11 +227,8 @@ theorem forestTerm_of_forall_lt [Finite V(Γ)] [Finite E(Γ)] (hF : ∀ γ ∈ F
 theorem forestTerm_insert_self (hΓ : Γ ∉ F) :
     forestTerm U T Γ (insert Γ F) = -T (forestTerm U T Γ F) := by
   -- the two sets have the same elements strictly inside any `γ ≤ Γ`
-  have hsub (γ : Graph α β) (hγ : γ ≤ Γ) : {δ ∈ insert Γ F | δ < γ} = {δ ∈ F | δ < γ} := by
-    ext δ
-    simp only [mem_sep_iff, mem_insert_iff]
-    exact ⟨fun h => ⟨h.1.resolve_left fun he => (he ▸ h.2).not_ge hγ, h.2⟩,
-      fun h => ⟨.inr h.1, h.2⟩⟩
+  have hsub (γ : Graph α β) (hγ : γ ≤ Γ) : {δ ∈ insert Γ F | δ < γ} = {δ ∈ F | δ < γ} :=
+    insert_inter_of_notMem (t := Iio γ) hγ.not_gt
   rw [forestTerm, forestTerm, hsub Γ le_rfl]
   simp only [mem_insert, hΓ, ↓reduceIte, AddMonoidHom.neg_apply, AddMonoidHom.id_apply]
   refine congrArg (fun x => -T (_ * x)) (finprod_congr fun γ => ?_)
@@ -199,8 +238,8 @@ theorem forestTerm_insert_self (hΓ : Γ ∉ F) :
 term of `F \ {Γ}`. -/
 theorem forestTerm_of_mem (hΓ : Γ ∈ F) :
     forestTerm U T Γ F = -T (forestTerm U T Γ (F \ {Γ})) := by
-  rw [← forestTerm_insert_self (notMem_sdiff_of_mem (mem_singleton Γ)), insert_sdiff_singleton,
-    insert_eq_of_mem hΓ]
+  rw [← forestTerm_insert_self (notMem_sdiff_of_mem (mem_singleton Γ)),
+    insert_sdiff_self_of_mem hΓ]
 
 /-- The term of the empty forest is the unrenormalised value. -/
 @[simp]
@@ -249,7 +288,7 @@ decreasing_by exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt hγ
 /-- The counterterm as a sum over normal forests: for a finite graph `Γ`, not necessarily a
 renormalisation part of itself, `C(Γ)` is the sum of `-T` of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over
 the normal forests `F` of `Γ`. -/
-theorem counterterm_eq_finsum_neg_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
+theorem counterterm_eq_finsum_neg_map_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
     counterterm ω U T Γ = ∑ᶠ F : {F // IsNormalForest ω Γ F}, -T (forestTerm U T Γ F) := by
   rw [counterterm_def, preparedValue_eq_finsum_forestTerm]
   exact (-T).map_finsum (toFinite _)
@@ -260,7 +299,8 @@ forests `F` of `Γ`. -/
 theorem counterterm_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)]
     (hΓ : IsRenormalizationPart ω Γ Γ) :
     counterterm ω U T Γ = ∑ᶠ F : {F // IsFullForest ω Γ F}, forestTerm U T Γ F := by
-  rw [counterterm_eq_finsum_neg_forestTerm, ← finsum_comp_equiv (normalForestEquivFullForest hΓ)]
+  rw [counterterm_eq_finsum_neg_map_forestTerm,
+    ← finsum_comp_equiv (normalForestEquivFullForest hΓ)]
   refine finsum_congr fun F => ?_
   rw [coe_normalForestEquivFullForest_apply, forestTerm_insert_self F.property.notMem]
 
@@ -306,21 +346,15 @@ theorem preparedValue_of_forall_lt_eq [Finite V(Γ)] [Finite E(Γ)] {γ : Graph 
     (hγ : IsRenormalizationPart ω Γ γ) (hlt : γ < Γ)
     (h : ∀ δ, IsRenormalizationPart ω Γ δ → δ < Γ → δ = γ) :
     preparedValue ω U T Γ = U Γ ∅ - T (preparedValue ω U T γ) * U Γ E(γ) := by
-  classical
-  let M₀ : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id} :=
-    ⟨∅, isNormalForest_empty, pairwiseDisjoint_empty⟩
-  let M₁ : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id} :=
-    ⟨{γ}, isNormalForest_and_pairwiseDisjoint_iff.mpr
-      ⟨by rintro δ rfl; exact ⟨hγ, hlt⟩, pairwiseDisjoint_singleton _ _⟩⟩
-  have hM (M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id}) : M = M₀ ∨ M = M₁ := by
-    have hsub : M.val ⊆ {γ} := fun δ hδ =>
-      h δ (M.property.1.isZimmermannForest.isRenormalizationPart hδ) (M.property.1.lt hδ)
-    rcases subset_singleton_iff_eq.mp hsub with h₀ | h₁
-    · exact .inl (Subtype.ext h₀)
-    · exact .inr (Subtype.ext h₁)
-  have hne : M₀ ≠ M₁ := fun he => (singleton_nonempty γ).ne_empty (congrArg Subtype.val he).symm
-  rw [preparedValue_eq, finsum_eq_sum_of_support_subset (s := {M₀, M₁}) _ fun M _ => by
-    rcases hM M with rfl | rfl <;> simp, Finset.sum_pair hne]
-  simp [M₀, M₁, finprod_of_isEmpty, finprod_unique, counterterm_def, sub_eq_add_neg, mul_comm]
+  -- `{γ}` is the only nonempty family of disjoint proper parts
+  let _ : Unique {M // (IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id) ∧ M.Nonempty} :=
+    { default := ⟨{γ}, isNormalForest_and_pairwiseDisjoint_iff.mpr
+        ⟨by rintro δ rfl; exact ⟨hγ, hlt⟩, pairwiseDisjoint_singleton _ _⟩, singleton_nonempty γ⟩
+      uniq := fun M => Subtype.ext <| M.property.2.subset_singleton_iff.mp fun δ hδ =>
+        h δ (M.property.1.1.isZimmermannForest.isRenormalizationPart hδ) (M.property.1.1.lt hδ) }
+  have hdef : (default : {M // (IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id) ∧ M.Nonempty}).val =
+    {γ} := rfl
+  rw [preparedValue_eq_add_finsum_nonempty, finsum_unique, hdef]
+  simp [finprod_unique, counterterm_def, sub_eq_add_neg, mul_comm]
 
 end EpsilonEridani.QFT.PerturbationTheory.Renormalization
