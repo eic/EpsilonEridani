@@ -231,15 +231,13 @@ noncomputable def ProductionChannel.matrixElementRe (c : ProductionChannel) (p :
 /-- The graded NRQCD production hypothesis with real short-distance coefficients. The sum uses
 every production operator through total degree `d`, independent of the velocity and coupling
 error orders `n` and `k`. The selection `H` specifies the hadron and its polarizations.
-In the star-ordered algebra the diagonal matrix elements are nonnegative by
+When `A` is star-ordered, the diagonal matrix elements are nonnegative by
 `longDistanceMatrixElement_self_nonneg`. -/
-@[expose] def NRQCDProductionFactorisation [StarOrderedRing A]
+@[expose] def NRQCDProductionFactorisation
     (p : Process) (H : Hadron × Finset Polarization) (L : ℝ) (d n k : ℕ) : Prop :=
   ProductionFactorisation σ C
     (fun p H L x c ↦ c.val.matrixElementRe vev DL DR χdag ψ out p H L x)
     (basis.truncation d) p H L n k
-
-variable [StarOrderedRing A]
 
 /-- At fixed error orders, lowering the total-degree cutoff preserves NRQCD factorisation exactly
 when the omitted production matrix elements, weighted by their coefficients, obey the same bound. -/
