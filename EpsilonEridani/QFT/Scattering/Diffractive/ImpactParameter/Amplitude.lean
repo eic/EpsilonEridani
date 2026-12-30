@@ -5,10 +5,12 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.QFT.Scattering.Diffractive.ImpactParameter.Transform
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Physlib.SpaceAndTime.Space.Integrals.Basic
-import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
+import EpsilonEridani.Mathematics.Analysis.Fourier.Radial
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Decay
 
 /-!
 # The scattering amplitude of an impact-parameter profile
@@ -26,7 +28,12 @@ above.
 The amplitude is linear in the profile (`profileAmplitude_add`, `profileAmplitude_sub`,
 `profileAmplitude_finsetSum`, `profileAmplitude_const_mul`), its forward value is the integral of
 the profile (`profileAmplitude_zero`), and it is bounded by the integral of the norm of the profile
-(`norm_profileAmplitude_le`).
+(`norm_profileAmplitude_le`). It is continuous in `q` for an integrable profile
+(`continuous_profileAmplitude`).
+
+For an azimuthally symmetric profile `f(‖b‖)` the amplitude is the radial transform
+`impactParameterTransform f` at `‖q‖` (`profileAmplitude_comp_norm`), so the results on the forward
+slope of that transform apply.
 
 ## References
 
@@ -38,7 +45,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory Set
 open scoped FourierTransform InnerProductSpace Real
 
 namespace EpsilonEridani.QFT.Scattering.Diffractive
@@ -57,7 +64,21 @@ theorem profileAmplitude_def (Γ : Space 2 → ℂ) (q : Space 2) :
 `∫ exp(-i b · q) Γ(b) d²b`. -/
 theorem profileAmplitude_eq_integral (Γ : Space 2 → ℂ) (q : Space 2) :
     profileAmplitude Γ q = ∫ b, Complex.exp (-(⟪b, q⟫_ℝ * Complex.I)) * Γ b :=
-  Real.fourier_inv_two_pi_smul Γ q
+  (TauCeti.integral_exp_smul_eq_fourier Γ q).symm
+
+/-- **The amplitude of an azimuthally symmetric profile** `f(‖b‖)` is the impact-parameter transform
+of `f` at the size `‖q‖` of the momentum transfer. -/
+theorem profileAmplitude_comp_norm {f : ℝ → ℂ} (hf : IntegrableOn (fun b ↦ b • f b) (Ioi 0))
+    (q : Space 2) : profileAmplitude (fun b ↦ f ‖b‖) q = impactParameterTransform f ‖q‖ := by
+  have hq (r : ℝ) : 2 * π * ‖(2 * π)⁻¹ • q‖ * r = ‖q‖ * r := by
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg Real.two_pi_pos.le]
+    field_simp
+  simp only [Complex.real_smul, mul_comm _ (f _)] at hf
+  rw [profileAmplitude_def, fourier_radial_of_finrank_eq_two (Space.finrank_eq_dim) hf,
+    impactParameterTransform_def]
+  simp only [hq, ← ofReal_impactParameterKernel, Complex.real_smul, mul_comm (f _)]
+  push_cast
+  rfl
 
 /-- The forward amplitude of a profile is its integral over the impact-parameter plane. -/
 @[simp]
@@ -69,6 +90,12 @@ profile. -/
 theorem norm_profileAmplitude_le (Γ : Space 2 → ℂ) (q : Space 2) :
     ‖profileAmplitude Γ q‖ ≤ ∫ b, ‖Γ b‖ :=
   Real.norm_fourier_le_integral_norm _ _
+
+/-- The amplitude of an integrable profile is continuous in the momentum transfer. -/
+@[fun_prop]
+theorem continuous_profileAmplitude {Γ : Space 2 → ℂ} (hΓ : Integrable Γ) :
+    Continuous (profileAmplitude Γ) :=
+  hΓ.continuous_fourier.comp (continuous_const_smul _)
 
 /-- The amplitude of a sum of two integrable profiles is the sum of the amplitudes. -/
 theorem profileAmplitude_add {Γ Γ' : Space 2 → ℂ} (h : Integrable Γ) (h' : Integrable Γ')

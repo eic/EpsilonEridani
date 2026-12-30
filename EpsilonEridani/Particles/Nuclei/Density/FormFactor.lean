@@ -9,12 +9,12 @@ public import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.Basic
 public import EpsilonEridani.Particles.Nuclei.Density.Thickness
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Fourier.FourierTransform
-import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import EpsilonEridani.Mathematics.Analysis.Fourier.ProjectionSlice
 import EpsilonEridani.Mathematics.Analysis.Fourier.Radial
 import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.Integral
 import EpsilonEridani.Mathematics.SpecialFunctions.SphericalBessel.Zeros
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Decay
 
 /-!
 # The nuclear form factor and its diffractive minima
@@ -100,7 +100,7 @@ lemma formFactor_def (q : Space) :
 theorem formFactor_eq_integral (q : Space) :
     ρ.formFactor q =
       (nuc.massNumber : ℂ)⁻¹ * ∫ x, Complex.exp (-(⟪x, q⟫_ℝ * Complex.I)) * ρ.density x := by
-  simp only [formFactor_def, Real.fourier_inv_two_pi_smul, smul_eq_mul]
+  simp only [formFactor_def, ← TauCeti.integral_exp_smul_eq_fourier, smul_eq_mul]
 
 /-- The form factor is one at zero momentum transfer. -/
 @[simp]
