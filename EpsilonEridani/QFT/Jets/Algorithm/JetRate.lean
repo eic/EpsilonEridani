@@ -16,10 +16,12 @@ with measure `m`, recombination scheme `R` and cut `yCut` has `n` jets and to ze
 rate of a sample of events is the average of this observable over the sample.
 
 The rates of a final state sum to one at every cut. A final state of `N` particles has at most `N`
-jets, and at least one if it is nonempty, so the sum runs over `1 ≤ n ≤ N`. The partial sums are
-the observables that select at most `k` jets (`sum_range_succ_jetRate`). These statements hold for
-every clustering measure, recombination scheme and cut, including at ties, where `jets` is one
-choice among the outputs of the algorithm.
+jets, and at least one if it is nonempty, so for nonempty input the sum runs over `1 ≤ n ≤ N`
+(`sum_Icc_jetRate_eq_one`); an empty final state contributes entirely to the zero-jet bin, since
+its clustering has no jets. The partial sums are the observables that select at most `k` jets
+(`sum_range_succ_jetRate`). These statements hold for every clustering measure, recombination
+scheme and cut, including at ties, where `jets` is one choice among the outputs of the
+algorithm.
 
 ## Main definitions
 
