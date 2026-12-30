@@ -71,7 +71,7 @@ acts on the integrand of `Γ`, is not of this product form and is not treated he
   Quantentheorie der Felder*, Acta Math. **97** (1957) 227–266.
 * W. Zimmermann, *Convergence of Bogoliubov's method of renormalization in momentum space*,
   Commun. Math. Phys. **15** (1969) 208–234, §2–3.
-* J. C. Collins, *Renormalization*, Cambridge University Press (1984), §5.7–5.8.
+* J. C. Collins, *Renormalization*, Cambridge University Press (1984), ch. 5.
 -/
 
 public section
@@ -198,8 +198,8 @@ theorem forestTerm_of_mem (hΓ : Γ ∈ F) :
 
 /-- The term of the empty forest is the unrenormalised value. -/
 @[simp]
-theorem forestTerm_empty [Finite V(Γ)] [Finite E(Γ)] : forestTerm U T Γ ∅ = U Γ ∅ := by
-  rw [forestTerm_of_forall_lt (forall_mem_empty.mpr trivial)]
+theorem forestTerm_empty : forestTerm U T Γ ∅ = U Γ ∅ := by
+  rw [forestTerm]
   simp [finprod_of_isEmpty]
 
 /-! ### The forest formula -/
@@ -279,19 +279,18 @@ theorem renormalizedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)]
 
 /-! ### Primitive graphs -/
 
-/-- For a finite graph without proper renormalisation parts, `R‾(Γ) = U(Γ)`. -/
-theorem preparedValue_of_forall_not_lt [Finite V(Γ)] [Finite E(Γ)]
-    (h : ∀ γ, IsRenormalizationPart ω Γ γ → ¬ γ < Γ) : preparedValue ω U T Γ = U Γ ∅ := by
+/-- For a graph without proper renormalisation parts, `R‾(Γ) = U(Γ)`. -/
+theorem preparedValue_of_forall_not_lt (h : ∀ γ, IsRenormalizationPart ω Γ γ → ¬ γ < Γ) :
+    preparedValue ω U T Γ = U Γ ∅ := by
   have hM (M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id}) : M.val = ∅ :=
     eq_empty_of_forall_notMem fun γ hγ => h γ
       (M.property.1.isZimmermannForest.isRenormalizationPart hγ) (M.property.1.lt hγ)
-  rw [preparedValue_eq, finsum_eq_single _ ⟨∅, isNormalForest_empty, pairwiseDisjoint_empty⟩
+  rw [preparedValue, finsum_eq_single _ ⟨∅, isNormalForest_empty, pairwiseDisjoint_empty⟩
     fun M hne => (hne (Subtype.ext (hM M))).elim]
   simp [finprod_of_isEmpty]
 
-/-- For a finite graph without proper renormalisation parts, `R(Γ) = (1 - T) U(Γ)`. -/
-theorem renormalizedValue_of_forall_not_lt [Finite V(Γ)] [Finite E(Γ)]
-    (h : ∀ γ, IsRenormalizationPart ω Γ γ → ¬ γ < Γ) :
+/-- For a graph without proper renormalisation parts, `R(Γ) = (1 - T) U(Γ)`. -/
+theorem renormalizedValue_of_forall_not_lt (h : ∀ γ, IsRenormalizationPart ω Γ γ → ¬ γ < Γ) :
     renormalizedValue ω U T Γ = U Γ ∅ - T (U Γ ∅) := by
   rw [renormalizedValue_eq_sub, preparedValue_of_forall_not_lt h]
 
