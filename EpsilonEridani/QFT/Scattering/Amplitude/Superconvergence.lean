@@ -15,12 +15,12 @@ import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 /-!
 # Crossing-odd amplitudes and superconvergence
 
-Let `F` be holomorphic in the complex plane with the cuts `(-∞, -a]` and `[a, ∞)`, real between the
-cuts, with the boundary value `A` on the right-hand cut from above and a finite limit at the branch
-point `a`. Suppose `F` is odd, `F (-z) = -F z`, as a crossing-antisymmetric amplitude is in a
-variable odd under crossing. If `F z` grows more slowly than `z` in the upper half-plane, and
-`∫ₐ^∞ Im A(x) / x² dx` converges absolutely, then `F` satisfies a dispersion relation without
-subtractions:
+Let `a > 0`, and let `F` be holomorphic in the complex plane with the cuts `(-∞, -a]` and `[a, ∞)`,
+real between the cuts, with the boundary value `A` on the right-hand cut from above and a finite
+limit at the branch point `a`. Suppose `F` is odd, `F (-z) = -F z`, as a crossing-antisymmetric
+amplitude is in a variable odd under crossing. If `F z` grows more slowly than `z` in the upper
+half-plane, and `∫ₐ^∞ Im A(x) / x² dx` converges absolutely, then `F` satisfies a dispersion
+relation without subtractions:
 
   `F w = (2/π) w ∫ₐ^∞ Im A(x) / (x² - w²) dx`.
 
@@ -36,7 +36,8 @@ crossing-even amplitudes of `EpsilonEridani.QFT.Scattering.Amplitude.Dispersion`
 
 ## Main definitions
 
-* `IsOddDispersive a F A`: the hypotheses above, for the threshold `a`.
+* `IsOddDispersive a F A`: the hypotheses above on `F` and `A`, for the threshold `a`. The condition
+  `a > 0` is not part of it, and is a separate hypothesis of the results that need it.
 
 ## Main results
 
@@ -70,11 +71,15 @@ open UpperHalfPlane (upperHalfPlaneSet)
 
 variable {a : ℝ} {F G : ℂ → ℂ} {A B : ℝ → ℂ} {w z : ℂ}
 
-/-- The hypotheses of the unsubtracted dispersion relation for a crossing-odd amplitude with the
-threshold `a`. The function `F` is holomorphic outside the cuts `(-∞, -a]` and `[a, ∞)`, with the
-boundary value `A` on the right-hand cut from above, including the branch point. It is odd, real
-between the cuts and `o(z)` at infinity in the upper half-plane, and `Im A(x) / x²` is integrable
-on the cut. For a scattering amplitude these are assumptions. -/
+/-- The hypotheses on a crossing-odd amplitude with the threshold `a` in the unsubtracted dispersion
+relation. The relation also requires `a > 0`, which is not a field of this structure but a separate
+hypothesis of `IsOddDispersive.eq_mul_integral`: for `a ≤ 0` the cuts cover the real line, and the
+fields do not imply the relation.
+
+The function `F` is holomorphic outside the cuts `(-∞, -a]` and `[a, ∞)`, with the boundary value
+`A` on the right-hand cut from above, including the branch point. It is odd, real between the cuts
+and `o(z)` at infinity in the upper half-plane, and `Im A(x) / x²` is integrable on the cut. For a
+scattering amplitude these are assumptions. -/
 structure IsOddDispersive (a : ℝ) (F : ℂ → ℂ) (A : ℝ → ℂ) : Prop
     extends IsCutPlaneContinuation (-a) a F A where
   /-- The amplitude is odd under crossing, `F (-z) = -F z`. -/
@@ -142,7 +147,8 @@ include h
 theorem apply_neg (hz : z ∈ cutPlane (-a) a) : F (-z) = -F z := by
   simpa [neg_eq_iff_eq_neg] using isCrossingRelated_iff.mp h.crossing z hz
 
-/-- An amplitude odd under crossing vanishes at the origin. -/
+/-- An amplitude odd under crossing vanishes at the origin, which lies between the cuts for
+`a > 0`. -/
 theorem apply_zero (ha : 0 < a) : F 0 = 0 := by
   simpa [self_eq_neg] using h.apply_neg (zero_mem_cutPlane.mpr ⟨neg_lt_zero.mpr ha, ha⟩)
 
@@ -167,8 +173,9 @@ theorem isEvenDispersive_mul : IsEvenDispersive a (fun z ↦ z * F z) (fun x ↦
     · simp only [im_ofReal_mul]
       field_simp)
 
-/-- **The unsubtracted dispersion relation.** Outside the cuts, a crossing-odd amplitude is
-`F w = (2/π) w ∫ₐ^∞ Im A(x) / (x² - w²) dx`: the absorptive part determines the amplitude. -/
+/-- **The unsubtracted dispersion relation.** For a threshold `a > 0`, a crossing-odd amplitude is
+`F w = (2/π) w ∫ₐ^∞ Im A(x) / (x² - w²) dx` outside the cuts: the absorptive part determines the
+amplitude. -/
 theorem eq_mul_integral (ha : 0 < a) (hw : w ∈ cutPlane (-a) a) :
     F w = 2 / Real.pi * w * ∫ x in Ioi a, ((A x).im : ℂ) / (x ^ 2 - w ^ 2) := by
   rcases eq_or_ne w 0 with rfl | hw0
@@ -182,7 +189,7 @@ theorem eq_mul_integral (ha : 0 < a) (hw : w ∈ cutPlane (-a) a) :
   linear_combination key
 
 /-- **Uniqueness of the spectral representation.** Two crossing-odd amplitudes with the same
-threshold agree outside the cuts if and only if their absorptive parts agree on the cut. -/
+threshold `a > 0` agree outside the cuts if and only if their absorptive parts agree on the cut. -/
 theorem eqOn_iff (h' : IsOddDispersive a G B) (ha : 0 < a) :
     EqOn F G (cutPlane (-a) a) ↔ ∀ x, a < x → (A x).im = (B x).im := by
   have key := h.isEvenDispersive_mul.forall_sub_apply_zero_eq_iff h'.isEvenDispersive_mul ha
@@ -195,8 +202,8 @@ theorem eqOn_iff (h' : IsOddDispersive a G B) (ha : 0 < a) :
 
 /-! ### Superconvergence -/
 
-/-- **The leading behaviour at infinity.** If the absorptive part is integrable on the cut, then
-`z F z` tends to `-(2/π) ∫ₐ^∞ Im A(x) dx` as `z → ∞` along the imaginary axis. -/
+/-- **The leading behaviour at infinity.** If `a > 0` and the absorptive part is integrable on the
+cut, then `z F z` tends to `-(2/π) ∫ₐ^∞ Im A(x) dx` as `z → ∞` along the imaginary axis. -/
 theorem tendsto_mul_I (ha : 0 < a) (hA : IntegrableOn (fun x ↦ (A x).im) (Ioi a)) :
     Tendsto (fun t : ℝ ↦ (t * I) * F (t * I)) atTop
       (𝓝 ((-(2 / Real.pi) * ∫ x in Ioi a, (A x).im : ℝ) : ℂ)) := by
@@ -228,8 +235,8 @@ theorem tendsto_mul_I (ha : 0 < a) (hA : IntegrableOn (fun x ↦ (A x).im) (Ioi 
   linear_combination (-(2 / Real.pi * t ^ 2 *
     ∫ x in Ioi a, ((A x).im : ℂ) / (x ^ 2 - (t * I) ^ 2)) : ℂ) * I_sq
 
-/-- **The superconvergence sum rule.** For a crossing-odd amplitude with an absorptive part
-integrable on the cut, `z F z` tends to zero along the imaginary axis if and only if
+/-- **The superconvergence sum rule.** For a crossing-odd amplitude with a threshold `a > 0` and an
+absorptive part integrable on the cut, `z F z` tends to zero along the imaginary axis if and only if
 `∫ₐ^∞ Im A(x) dx = 0`. -/
 theorem tendsto_mul_I_zero_iff (ha : 0 < a) (hA : IntegrableOn (fun x ↦ (A x).im) (Ioi a)) :
     Tendsto (fun t : ℝ ↦ (t * I) * F (t * I)) atTop (𝓝 0) ↔ ∫ x in Ioi a, (A x).im = 0 := by
@@ -241,8 +248,8 @@ end IsOddDispersive
 
 /-! ### Amplitudes with these properties -/
 
-/-- **Bounded crossing-odd amplitudes.** The odd powers of `cutPlaneDiscMap a` satisfy the
-hypotheses of the unsubtracted dispersion relation. On the cut they are `e^{inθ}` with
+/-- **Bounded crossing-odd amplitudes.** For `a > 0` the odd powers of `cutPlaneDiscMap a` satisfy
+the hypotheses of the unsubtracted dispersion relation. On the cut they are `e^{inθ}` with
 `cos θ = a / x`. -/
 theorem isOddDispersive_cutPlaneDiscMap_pow (ha : 0 < a) {n : ℕ} (hn : Odd n) :
     IsOddDispersive a (fun z ↦ cutPlaneDiscMap a z ^ n)
