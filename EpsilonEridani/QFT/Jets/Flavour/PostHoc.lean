@@ -38,7 +38,7 @@ directions are kept away from those of the hard gluons
 (`Frame.not_tendsto_postHocFlavorMultiplicity_genKtMeasure`), and is not infrared safe
 (`Frame.not_isFlavorInfraredSafe_postHocFlavorMultiplicity_genKtMeasure`). This holds for the
 inclusive generalised-`k_T` algorithm with every exponent, the `k_T`, Cambridge–Aachen and
-anti-`k_T` algorithms among them, and every radius below `π`, as soon as there are two orthogonal
+anti-`k_T` algorithms among them, and every radius `0 < ρ < π`, as soon as there are two orthogonal
 spatial directions.
 
 No momentum of the pair is collinear to a hard gluon, so the failure is that of the assignment and
@@ -234,9 +234,10 @@ theorem Frame.eventually_postHocFlavorJets_genKtMeasure_add (N : ℕ) :
 
 /-- **A soft quark–antiquark pair flavours two gluon jets.** Two hard gluons of momenta `a` and `b`
 are accompanied by a soft quark of momentum `t • u`, within the jet radius of `a`, and a soft
-antiquark of momentum `t • v`, within the jet radius of `b`. The momenta `a + t • u` and `b + t • v`
-of the two jets tend to `a` and `b` as `t → 0⁺`, but for all sufficiently small `t > 0` one jet has
-the flavour of the quark and the other that of the antiquark. -/
+antiquark of momentum `t • v`, within the jet radius of `b`, while `a` and `u` are further than the
+radius from `b` and `v`, all four of nonzero energy and spatial norm. The momenta `a + t • u` and
+`b + t • v` of the two jets tend to `a` and `b` as `t → 0⁺`, but for all sufficiently small `t > 0`
+one jet has the flavour of the quark and the other that of the antiquark. -/
 theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_pair (i : Flavor) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorJets (F.genKtMeasure hg p ρ) (eScheme V) ⊤
         ((.quark i, t • u) ::ₘ (.antiquark i, t • v) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) =
@@ -249,8 +250,9 @@ theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_pair (i : Flavor) :
   · simp
   · simp
 
-/-- With the soft quark near one hard gluon and the soft antiquark near the other, there are two
-flavoured jets however soft the pair is. -/
+/-- In the configuration of `Frame.eventually_postHocFlavorJets_genKtMeasure_soft_pair`, with the
+soft quark near one hard gluon and the soft antiquark near the other, there are exactly two
+flavoured jets for all sufficiently small `t > 0`. -/
 theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair (i : Flavor) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ), postHocFlavorMultiplicity (F.genKtMeasure hg p ρ) (eScheme V) ⊤
       ((.quark i, t • u) ::ₘ (.antiquark i, t • v) ::ₘ (.gluon, a) ::ₘ {(.gluon, b)}) = 2 := by
@@ -262,7 +264,8 @@ theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_pair (i : F
 end Configuration
 
 /-- If the soft quark and antiquark are both along `u`, within the jet radius of `a`, while `a` and
-`u` are further than the radius from `b`, their flavours cancel in the jet of `a`. -/
+`u` are further than the radius from `b`, all three of nonzero energy and spatial norm, then their
+flavours cancel in the jet of `a` for all sufficiently small `t > 0`. -/
 theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair
     (hE : ∀ x ∈ ({a, b, u} : Set V), F.energy x ≠ 0)
     (hN : ∀ x ∈ ({a, b, u} : Set V), F.spatialNorm x ≠ 0)
@@ -283,7 +286,10 @@ theorem Frame.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair
   · simp
   · simp
 
-/-- With the soft quark and antiquark both near the same hard gluon, there is no flavoured jet. -/
+/-- In the configuration of
+`Frame.eventually_postHocFlavorJets_genKtMeasure_soft_collinear_pair`, with the soft quark and
+antiquark both near the same hard gluon, there is no flavoured jet for all sufficiently small
+`t > 0`. -/
 theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_pair
     (hE : ∀ x ∈ ({a, b, u} : Set V), F.energy x ≠ 0)
     (hN : ∀ x ∈ ({a, b, u} : Set V), F.spatialNorm x ≠ 0)
@@ -294,11 +300,13 @@ theorem Frame.eventually_postHocFlavorMultiplicity_genKtMeasure_soft_collinear_p
     hub i] with t ht
   simp [postHocFlavorMultiplicity_eq_zero_iff, ht]
 
-/-- **The number of flavoured jets has no soft limit.** For two hard gluons separated by more than
-the jet radius, the number of jets of nonzero post-hoc flavour does not converge as the momenta of
-an added quark–antiquark pair tend to zero, even if both are kept at angles at least `δ` from the
-two gluons. It is `2` for a quark near one gluon and an antiquark near the other, and `0` for both
-near the same gluon. -/
+/-- **The number of flavoured jets has no soft limit.** Let `a` and `b` be the momenta of two hard
+gluons, and suppose there are directions `u` within the jet radius `ρ` of `a` and `v` within `ρ` of
+`b`, with `a` and `u` further than `ρ` from `b` and `v`, all four of nonzero energy and spatial
+norm. Let `δ` be at most the angle of `u` from `a` and at most that of `v` from `b`. Then the number
+of jets of nonzero post-hoc flavour does not converge as the momenta of an added quark–antiquark
+pair tend to zero, even if both are kept at angles at least `δ` from the two gluons. It is `2` for a
+soft pair along `u` and `v`, and `0` for one with both momenta along `u`. -/
 theorem Frame.not_tendsto_postHocFlavorMultiplicity_genKtMeasure [TopologicalSpace V]
     [ContinuousSMul ℝ V] (hE : ∀ x ∈ ({a, b, u, v} : Set V), F.energy x ≠ 0)
     (hN : ∀ x ∈ ({a, b, u, v} : Set V), F.spatialNorm x ≠ 0)

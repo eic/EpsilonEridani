@@ -86,8 +86,8 @@ unchanged when `n` is replaced by `c • n` with `0 < c`; the last four hold for
   the opening angle is continuous in the pair wherever both spatial norms are nonzero.
 * `Frame.exists_forall_angle_eq_arccos_cos_sub`: two orthogonal spatial directions span a circle of
   directions, with momenta at every angle from each other.
-* `Frame.tendsto_angle_add_smul_add_smul`: the opening angle is continuous under small additions
-  along fixed directions, on any momentum space.
+* `Frame.tendsto_angle_add_smul_add_smul`: the opening angle between two momenta of nonzero spatial
+  norm is continuous under small additions along fixed directions, on any momentum space.
 * `Frame.angle_eq_zero_iff_cosAngle_eq_one`: for a symmetric `g` nonpositive on spatial momenta,
   the opening angle vanishes exactly when `cos θ_ab = 1`.
 * `Frame.angle_zero_left`, `Frame.angle_zero_right`: the zero momentum makes angle `π / 2` with
