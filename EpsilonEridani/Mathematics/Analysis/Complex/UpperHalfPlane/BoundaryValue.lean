@@ -66,15 +66,6 @@ theorem mem_closure_upperHalfPlaneSet {z : ℂ} (hz : 0 ≤ z.im) : z ∈ closur
   rw [upperHalfPlaneSet, closure_setOfPred_lt_im]
   exact hz
 
-/-- Two functions that are equal on the open upper half-plane are equal at every point of the closed
-one at which both are continuous from the open half-plane. -/
-theorem eq_of_eqOn_upperHalfPlaneSet {z : ℂ} (hz : 0 ≤ z.im) (h : EqOn F G upperHalfPlaneSet)
-    (hF : ContinuousWithinAt F upperHalfPlaneSet z)
-    (hG : ContinuousWithinAt G upperHalfPlaneSet z) : F z = G z :=
-  haveI := mem_closure_iff_nhdsWithin_neBot.mp (mem_closure_upperHalfPlaneSet hz)
-  tendsto_nhds_unique_of_eventuallyEq hF.tendsto hG.tendsto
-    (h.eventuallyEq_of_mem self_mem_nhdsWithin)
-
 /-- The extension of `F` by its limits takes the boundary value at a real point where there is
 one. -/
 theorem extendFrom_upperHalfPlaneSet_ofReal {x : ℝ} {c : ℂ}

@@ -14,6 +14,7 @@ import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Dispersion
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
 import EpsilonEridani.Mathematics.Analysis.SpecificLimits.NormedExtensions
 import EpsilonEridani.Mathematics.Calculus.EvenFunction
+import EpsilonEridani.Mathematics.Topology.Separation.HausdorffExtensions
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
@@ -266,8 +267,8 @@ private theorem integrable_and_integral_eq (ha : 0 < a) (hw : 0 < w.im)
   have hφ : ∀ u x, φ u x = if a < x then (x * ((A x).im / x ^ 3 : ℝ) : ℂ) / (x - u) else 0 :=
     fun u x ↦ indicator_apply _ _ _
   have hφint : ∀ {u : ℂ}, u.im ≠ 0 → Integrable (φ u) := fun hu ↦
-    (integrable_indicator_iff measurableSet_Ioi).mpr (integrable_ofReal_mul_div_sub hA.ofReal
-      (by rintro ⟨x, -, rfl⟩; exact hu (ofReal_im x)))
+    (integrable_indicator_iff measurableSet_Ioi).mpr
+      (integrable_ofReal_mul_div_sub hA.ofReal (notMem_image_ofReal_of_im_ne_zero hu))
   have h₁ := hφint hw.ne'
   have h₂ := hφint (u := -w) (by simpa using hw.ne')
   have hae : (fun x ↦ φ w x + φ (-w) (-x)) =ᵐ[volume] fun x : ℝ ↦ (C x : ℂ) / (x - w) := by
@@ -387,7 +388,8 @@ theorem eq_add_integral (ha : 0 < a) (hw : w ∈ cutPlane (-a) a) :
         ∫ x in Ioi a, ((A x).im : ℂ) / (x * (x ^ 2 - z ^ 2))) x :=
       continuousAt_const.add ((by fun_prop : ContinuousAt (fun z : ℂ ↦ 2 / Real.pi * z ^ 2) x).mul
         (h.continuousAt_integral hx))
-    exact eq_of_eqOn_upperHalfPlaneSet him.ge (fun z hz ↦ h.eq_add_integral_of_im_pos ha hz)
+    exact EqOn.eq_of_mem_closure (f := F) (s := upperHalfPlaneSet) (x := (x : ℂ))
+      (fun z hz ↦ h.eq_add_integral_of_im_pos ha hz) (mem_closure_upperHalfPlaneSet him.ge)
       hleft.continuousWithinAt hright.continuousWithinAt
   · exact h.eq_add_integral_of_im_pos ha him
 

@@ -35,7 +35,7 @@ gives a subtracted dispersion relation. One subtraction at `a` replaces `F` by
   the limit of the integrals over `[-R, R]`.
 * `eq_integral_im_div_sub`: the dispersion relation for an integrable integrand.
 * `tendsto_dslope_cobounded`: if `F z / z` has a limit at infinity, then `dslope F a` has the same
-  limit.
+  limit. This holds over every nontrivially normed field.
 * `integrable_ofReal_mul_div_sub` and `continuousAt_integral_ofReal_mul_div_sub`: integrability of
   `x g(x) / (x - w)` for `w` off the support of the measure, and continuity of its integral in `w`.
   For a measure on a cut `(c, ∞)` this covers every `w` outside the cut
@@ -139,9 +139,10 @@ theorem eq_integral_im_div_sub (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
 /-- **One subtraction.** If `F z / z` tends to `b` at infinity, then so does the difference quotient
 `(F z - F a) / (z - a)`. For `b = 0`, a function that grows more slowly than `z` vanishes at
 infinity after one subtraction. -/
-theorem tendsto_dslope_cobounded {l : Filter ℂ} (hl : l ≤ cobounded ℂ) {b : ℂ}
-    (h : Tendsto (fun z ↦ F z / z) l (𝓝 b)) (a : ℂ) : Tendsto (dslope F a) l (𝓝 b) := by
-  have hdiv : ∀ c : ℂ, Tendsto (fun z : ℂ ↦ c / z) l (𝓝 0) := fun c ↦ by
+theorem tendsto_dslope_cobounded {𝕜 : Type*} [NontriviallyNormedField 𝕜] {F : 𝕜 → 𝕜}
+    {l : Filter 𝕜} (hl : l ≤ cobounded 𝕜) {b : 𝕜} (h : Tendsto (fun z ↦ F z / z) l (𝓝 b)) (a : 𝕜) :
+    Tendsto (dslope F a) l (𝓝 b) := by
+  have hdiv : ∀ c : 𝕜, Tendsto (fun z : 𝕜 ↦ c / z) l (𝓝 0) := fun c ↦ by
     simpa using (tendsto_const_div_pow_cobounded one_ne_zero c).mono_left hl
   have hlim := (h.sub (hdiv (F a))).div ((hdiv a).const_sub 1) (by simp)
   rw [sub_zero, sub_zero, div_one] at hlim

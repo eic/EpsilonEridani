@@ -14,6 +14,7 @@ import EpsilonEridani.Mathematics.Analysis.Calculus.Deriv.SlopeExtensions
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Cpow
 import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.Dispersion
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrability.BasicExtensions
+import EpsilonEridani.Mathematics.Topology.Separation.HausdorffExtensions
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.Conformal.Reflection.Basic
 import TauCeti.Analysis.Complex.RealIdentity
@@ -673,7 +674,8 @@ theorem eq_add_integral (ht₀ : 0 < t₀) (hw : w ∈ rightCutPlane t₀) :
         ∫ s in Ioi t₀, ((A s).im : ℂ) / (s * (s - z))) w :=
       continuousAt_const.add ((by fun_prop : ContinuousAt (fun z : ℂ ↦ (Real.pi : ℂ)⁻¹ * z) w).mul
         (h.continuousAt_integral_im_div_mul_sub hw))
-    exact eq_of_eqOn_upperHalfPlaneSet him (fun z hz ↦ h.eq_add_integral_of_im_pos ht₀ hz)
+    exact EqOn.eq_of_mem_closure (f := F) (s := upperHalfPlaneSet) (x := w)
+      (fun z hz ↦ h.eq_add_integral_of_im_pos ht₀ hz) (mem_closure_upperHalfPlaneSet him)
       hleft.continuousWithinAt hright.continuousWithinAt
 
 /-- The spectral representation of the form factor in the spacelike region,
