@@ -6,6 +6,7 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.QFT.Quarkonium.NRQCD.PowerCounting
+public import EpsilonEridani.QFT.Quarkonium.Production.MatrixElements
 public import EpsilonEridani.QFT.PerturbationTheory.Renormalization.Group.ConstantGenerator
 public import Mathlib.Analysis.Asymptotics.Arith
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -19,10 +20,13 @@ long-distance matrix elements. The remainder is bounded jointly in the relative 
 the hard coupling. The cut on operator degree specifies which channels enter the pairing,
 while the error orders specify the accuracy with which that pairing describes the cross section.
 
-The long-distance entries use the normalization of `longDistanceMatrixElement`, with no spin
-or colour average and with the hadron polarizations specified by the insertion. Any conversion
-to the normalization of the cross section belongs in the short-distance coefficients.
-Universality is a further hypothesis, so the matrix elements may depend on the process.
+`ProductionFactorisation` is the finite-channel hypothesis of the QuarkoniaAndExotics roadmap
+§2.1. `NRQCDProductionFactorisation` specializes it as in §2.3 to the channels selected by
+`PowerCounting.productionChannels` and the real parts of `longDistanceMatrixElement`.
+These entries have no spin or colour average, and the hadron polarizations are specified by the
+insertion. Any conversion to the normalization of the cross section belongs in the short-distance
+coefficients. The vacuum functional can depend on the process, so universality is a separate
+hypothesis.
 
 The finite pairing is invariant under dual renormalisation-group evolution of the two vectors.
 The scale transfer theorem treats a constant anomalous-dimension matrix on the retained channels.
@@ -37,7 +41,7 @@ Sections III and VI, arXiv:hep-ph/9407339.
 
 public section
 
-open scoped Asymptotics Matrix Topology
+open scoped Asymptotics ComplexOrder Matrix Topology
 open Filter NormedSpace
 open EpsilonEridani.QFT.PerturbationTheory.Renormalization
 
@@ -74,11 +78,10 @@ section Factorisation
 
 variable {Process State ι : Type*}
 
-/-- The NRQCD production hypothesis at process and kinematic point `p`, state `H`, and
+/-- The finite-channel production hypothesis at process and kinematic point `p`, state `H`, and
 logarithmic factorisation scale `L = log μF`. The inputs to `σ`, `C`, and `M` include the
 pair `(v, αs)`. The error is uniformly of order `v^(n + 1) + αs^(k + 1)` as both parameters
-approach zero from above, with the point, state and scale fixed. For a graded basis, the finite
-channel set `channels` is `PowerCounting.productionChannels P basis d`. -/
+approach zero from above, with the point, state and scale fixed. -/
 def ProductionFactorisation
     (σ : Process → State → ℝ × ℝ → ℝ)
     (C : Process → ℝ → ℝ × ℝ → ι → ℝ)
@@ -152,5 +155,38 @@ theorem productionFactorisation_iff_of_dualRenormalizationGroup
   exact Asymptotics.isBigO_congr (pairing.mono fun _ hx ↦ congrArg (_ - ·) hx) .rfl
 
 end Factorisation
+
+/-- The colour and two matched kernel families of a production operator. The families coincide
+for a diagonal channel and share a finite multiplet index for an interference term. -/
+structure ProductionChannel where
+  /-- The singlet or octet colour contraction. -/
+  color : ColorChannel
+  /-- The common spin and orbital multiplet index of the kernels. -/
+  Index : Type*
+  /-- The multiplet is finite. -/
+  fintypeIndex : Fintype Index
+  /-- The kernel family on the left of the hadron insertion. -/
+  leftKernel : Index → PairKernel
+  /-- The kernel family on the right of the hadron insertion. -/
+  rightKernel : Index → PairKernel
+
+/-- The graded NRQCD production hypothesis with real short-distance coefficients. The sum uses
+every production basis label through total degree `d`, independent of the velocity and coupling
+error orders `n` and `k`. Each label selects a normalized production matrix element evaluated at
+the nonnegative hadron insertion for `H`. Taking the real part keeps the diagonal value and pairs
+the real part of an interference term with its coefficient. -/
+@[expose] def NRQCDProductionFactorisation {B Process State A : Type*} {N : ℕ}
+    [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A] [PartialOrder A] [StarOrderedRing A]
+    (P : PowerCounting B) (basis : Set (FreeMonoid B)) (channel : FreeMonoid B → ProductionChannel)
+    (σ : Process → State → ℝ × ℝ → ℝ)
+    (C : Process → ℝ → ℝ × ℝ → FreeMonoid B → ℝ)
+    (vev : Process → ℝ → ℝ × ℝ → (A →ₚ[ℂ] ℂ))
+    (DL DR : Fin 3 → Module.End ℂ (PauliField N A)) (χdag ψ : PauliField N A)
+    (insertion : State → Set.Ici (0 : A)) (p : Process) (H : State) (L : ℝ) (d n k : ℕ) : Prop :=
+  ProductionFactorisation σ C (fun p H L x o ↦
+    let c := channel o
+    letI := c.fintypeIndex
+    (longDistanceMatrixElement (vev p L x) DL DR χdag ψ c.color (insertion H)
+      c.leftKernel c.rightKernel).re) (P.productionChannels basis d) p H L n k
 
 end EpsilonEridani.QFT.Quarkonium
