@@ -32,9 +32,9 @@ hypothesis the positions do not determine the solution: both ends of a line of z
 the same point whatever its multiplier is. Existence and uniqueness of the positions for given
 multipliers hold with or without lines of zero momentum.
 
-If a linear functional `t`, such as the time component, is positive on the momenta of the lines of
-the reduced graph, then `t` increases from the tail to the head of every line. The reduced graph
-then has no closed directed walk.
+If a linear functional `t`, such as the time component, is positive on the momentum of a line of the
+reduced graph, then `t` increases from the tail to the head of the line. A directed walk of positive
+length along such lines is therefore never closed, whatever the momenta of the other lines are.
 
 ## Main definitions
 
@@ -49,8 +49,8 @@ then has no closed directed walk.
 * `colemanNortonEquiv_apply_eq_iff`: the characterisation of the correspondence.
 * `IsSpacetimePicture.map_tail_lt_map_head_iff`: lines propagate forward in time in the direction
   of their energy.
-* `IsPhysicalLandauSolution.arrowWalk_length_eq_zero`: the reduced graph has no closed directed
-  walk of lines of positive energy.
+* `IsPhysicalLandauSolution.arrowWalk_length_eq_zero`: a closed directed walk in the reduced graph
+  that traverses only lines of positive energy has length zero.
 
 ## References
 
@@ -116,11 +116,8 @@ theorem IsSpacetimePicture.setOf_eq_orbit (hG : G.Connected) (hy : IsSpacetimePi
   · have hG' : (G.contract S).Connected := connected_contract_iff.mpr hG
     obtain ⟨v, hv⟩ := hG'.nonempty
     have hd : edgeDifferential (o.contract S).tail (o.contract S).head (z - y) = 0 := by
-      funext e
-      have h := (hz e).trans (hy e).symm
-      simp only [edgeDifferential_apply, Pi.sub_apply, Pi.zero_apply]
-      rw [sub_sub_sub_comm, ← neg_sub (z ((o.contract S).head e)), h]
-      abel
+      rw [edgeDifferential_sub, isSpacetimePicture_iff_edgeDifferential_eq.mp hz,
+        isSpacetimePicture_iff_edgeDifferential_eq.mp hy, sub_self]
     refine ⟨z ⟨v, hv⟩ - y ⟨v, hv⟩, funext fun w => ?_⟩
     have h := (edgeDifferential_eq_zero_iff _ _).mp hd ⟨v, hv⟩ w (hG'.reachable hv w.property)
     simp only [Pi.sub_apply] at h
@@ -173,9 +170,8 @@ private theorem mk_eq_mk_iff (hG : G.Connected) {y z : positionAssignments o S q
     (hy : IsSpacetimePicture o S x q y.val) :
     (Quotient.mk'' y : AddAction.orbitRel.Quotient M (positionAssignments o S q)) =
       Quotient.mk'' z ↔ IsSpacetimePicture o S x q z.val := by
-  rw [eq_comm, Quotient.eq'', AddAction.orbitRel_apply, ← Set.mem_ofPred_eq (p := fun z =>
-    IsSpacetimePicture o S x q z), hy.setOf_eq_orbit hG]
-  exact ⟨fun ⟨b, hb⟩ => ⟨b, congrArg Subtype.val hb⟩, fun ⟨b, hb⟩ => ⟨b, Subtype.ext hb⟩⟩
+  rw [eq_comm, Quotient.eq'', AddAction.orbitRel_apply, SubAddAction.mem_orbit_subAdd_iff]
+  exact (Set.ext_iff.mp (hy.setOf_eq_orbit hG) z.val).symm
 
 section Correspondence
 
@@ -188,8 +184,9 @@ theorem IsLandauSolution.exists_isSpacetimePicture (h : IsLandauSolution o Q m a
     ∃ y, IsSpacetimePicture o (contractedLines x) x q y :=
   (exists_isSpacetimePicture_iff fun _ he => coe_mem_contractedLines.mp he).mpr h.sum_smul_eq_zero
 
-/-- Conversely, a spacetime picture gives a physical solution of the Landau equations if its
-multipliers vanish on the contracted lines and are positive on the others, which are on shell. -/
+/-- Conversely, let `q` conserve momentum and let `S` not be the whole set of lines. A spacetime
+picture then gives a physical solution of the Landau equations if its multipliers vanish on the
+lines in `S` and are positive on the others, which are on shell. -/
 theorem IsSpacetimePicture.isPhysicalLandauSolution (hy : IsSpacetimePicture o S x q y)
     (hr : q ∈ momentumRoutings ℝ o a p) (hS : S ⊂ E(G))
     (hon : ∀ e : E(G), e.val ∉ S → Q (q e) = m e ^ 2) (hx₀ : ∀ e : E(G), e.val ∈ S → x e = 0)
@@ -274,38 +271,37 @@ theorem IsSpacetimePicture.map_tail_lt_map_head_iff (hy : IsSpacetimePicture o S
       0 < t (q (G.contractEdgeEmbedding S e)) := by
   rw [← sub_pos, ← map_sub, hy e, map_smul, smul_eq_mul, mul_pos_iff_of_pos_left he]
 
-/-- If the functional `t` is positive on the momentum of every line of the reduced graph, it
-increases along every directed walk of positive length. -/
+/-- If the multiplier and the value of the functional `t` on the momentum are positive for every
+line traversed by a directed walk of positive length, then `t` increases along the walk. -/
 theorem IsSpacetimePicture.map_lt_map_of_arrowWalk (hy : IsSpacetimePicture o S x q y)
-    (hx : ∀ e : E(G), e.val ∉ S → 0 < x e) (hq : ∀ e : E(G), e.val ∉ S → 0 < t (q e))
-    {v w : V(G.contract S)} (r : ArrowWalk (o.contract S).Hom v w) (hr : r.length ≠ 0) :
-    t (y v) < t (y w) := by
-  have hstep {u w : V(G.contract S)} (e : (o.contract S).Hom u w) : t (y u) < t (y w) := by
-    have h := G.contractEdgeEmbedding_notMem S e.edge
-    have := (hy.map_tail_lt_map_head_iff t (hx _ h)).mpr (hq _ h)
-    rwa [e.tail_eq, e.head_eq] at this
-  have hle {u w : V(G.contract S)} (r : ArrowWalk (o.contract S).Hom u w) :
-      t (y u) ≤ t (y w) := by
-    induction r with
-    | nil => exact le_rfl
-    | cons _ e ih => exact ih.trans (hstep e).le
-  cases r with
+    {v w : V(G.contract S)} (r : ArrowWalk (o.contract S).Hom v w)
+    (hx : ∀ a ∈ r.arrows, 0 < x (G.contractEdgeEmbedding S a.2.2.edge))
+    (hq : ∀ a ∈ r.arrows, 0 < t (q (G.contractEdgeEmbedding S a.2.2.edge)))
+    (hr : r.length ≠ 0) : t (y v) < t (y w) := by
+  induction r with
   | nil => exact (hr rfl).elim
-  | cons r e => exact (hle r).trans_lt (hstep e)
+  | @cons u w r e ih =>
+    simp only [ArrowWalk.arrows_cons, List.forall_mem_append, List.forall_mem_singleton] at hx hq
+    have he : t (y u) < t (y w) := by
+      simpa only [e.tail_eq, e.head_eq] using (hy.map_tail_lt_map_head_iff t hx.2).mpr hq.2
+    cases r with
+    | nil => exact he
+    | cons r e' => exact (ih hx.1 hq.1 (Nat.succ_ne_zero _)).trans he
 
-/-- **No closed directed walk.** If the functional `t`, such as the energy, is positive on the
-momentum of every line of the reduced graph of a physical solution, then every closed directed walk
-in the reduced graph has length zero. -/
+/-- **No closed directed walk.** In the reduced graph of a physical solution, consider a closed
+directed walk. If the functional `t`, such as the energy, is positive on the momentum of every line
+that the walk traverses, then the walk has length zero. -/
 theorem IsPhysicalLandauSolution.arrowWalk_length_eq_zero
     [Fintype E(G)] [DecidableEq V(G)] [Fintype L]
     {Q : QuadraticForm ℝ M} {m : E(G) → ℝ} {a : L → V(G)} {p : L → M}
-    (h : IsPhysicalLandauSolution o Q m a p x q)
-    (hq : ∀ e : E(G), e.val ∉ contractedLines x → 0 < t (q e))
-    {v : V(G.contract (contractedLines x))}
-    (r : ArrowWalk (o.contract (contractedLines x)).Hom v v) : r.length = 0 := by
+    (h : IsPhysicalLandauSolution o Q m a p x q) {v : V(G.contract (contractedLines x))}
+    (r : ArrowWalk (o.contract (contractedLines x)).Hom v v)
+    (hq : ∀ a ∈ r.arrows, 0 < t (q (G.contractEdgeEmbedding (contractedLines x) a.2.2.edge))) :
+    r.length = 0 := by
   obtain ⟨y, hy⟩ := h.exists_isSpacetimePicture
   by_contra hr
-  exact lt_irrefl _ (hy.map_lt_map_of_arrowWalk t (fun _ he => h.pos he) hq r hr)
+  exact lt_irrefl _ (hy.map_lt_map_of_arrowWalk t r
+    (fun _ _ => h.pos (G.contractEdgeEmbedding_notMem _ _)) hq hr)
 
 end Time
 

@@ -257,6 +257,18 @@ theorem sum_edgeDifferential_smul_eq_sum_smul_boundaryLinear [Ring R] [Module R 
   rw [sum_smul_sum_fiberwise_of_maps_to (fun e _ => ht e),
     sum_smul_sum_fiberwise_of_maps_to (fun e _ => hh e)]
 
+/-- **Summation by parts.** Summing scalar edge coefficients against the differential of a
+module-valued function `f` on the vertices equals summing their boundary against `f`, over any
+finite set containing all edge endpoints. -/
+theorem sum_smul_edgeDifferential_eq_sum_boundaryLinear_smul [Ring R] [Module R M]
+    (tail head : E(G) → V(G)) (f : V(G) → M) (z : E(G) → R) (s : Finset V(G))
+    (ht : ∀ e, tail e ∈ s) (hh : ∀ e, head e ∈ s) :
+    ∑ e, z e • edgeDifferential tail head f e =
+      ∑ v ∈ s, boundaryLinear R tail head z v • f v := by
+  simp only [boundaryLinear_apply, edgeDifferential_apply, smul_sub, sub_smul, sum_sub_distrib]
+  rw [sum_sum_fiberwise_smul_of_maps_to (fun e _ => ht e),
+    sum_sum_fiberwise_smul_of_maps_to (fun e _ => hh e)]
+
 /-- If the boundary of module-valued edge coefficients is the source with the elements `x i` at the
 vertices `g i`, then summing the coefficients against the differential of a function `f` on the
 vertices equals summing the `x i` against the values of `f`. -/
@@ -541,16 +553,11 @@ theorem sum_smul_edgeDifferential_eq_zero {M : Type*} [AddCommGroup M] [Module R
     (f : V(G) → M) {z : E(G) → R} (hz : z ∈ cycleSpace R o) :
     ∑ e, z e • edgeDifferential o.tail o.head f e = 0 := by
   classical
+  rw [mem_cycleSpace_iff, transpose_signedIncMatrix_mulVec_eq_boundaryLinear] at hz
   let s := univ.image o.tail ∪ univ.image o.head
-  have hfiber (g : E(G) → V(G)) (hg : ∀ e, g e ∈ s) :
-      ∑ e, z e • f (g e) = ∑ v ∈ s, (∑ e with g e = v, z e) • f v := by
-    rw [← sum_fiberwise_of_maps_to (fun e _ => hg e)]
-    refine sum_congr rfl fun v _ => ?_
-    rw [sum_smul]
-    exact sum_congr rfl fun e he => by rw [(mem_filter.mp he).2]
-  simp only [edgeDifferential_apply, smul_sub, sum_sub_distrib]
-  rw [hfiber o.tail (by simp [s]), hfiber o.head (by simp [s]), sub_eq_zero]
-  exact sum_congr rfl fun v _ => by rw [(mem_cycleSpace_iff_forall_vertex R o z).mp hz v]
+  rw [sum_smul_edgeDifferential_eq_sum_boundaryLinear_smul R o.tail o.head f z s
+    (by simp [s]) (by simp [s]), hz]
+  simp
 
 private theorem edgeDifferential_dotProduct_eq_zero (f : V(G) → R) {z : E(G) → R}
     (hz : z ∈ cycleSpace R o) : edgeDifferential o.tail o.head f ⬝ᵥ z = 0 := by

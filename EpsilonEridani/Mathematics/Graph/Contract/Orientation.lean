@@ -7,7 +7,6 @@ module
 
 public import EpsilonEridani.Mathematics.Graph.Contract.Basic
 public import TauCeti.Combinatorics.Graph.Orientation.Cochains
-import TauCeti.Combinatorics.Graph.Orientation.Subgraph
 
 /-!
 # Orientations and exact cochains of a contraction
@@ -77,20 +76,17 @@ theorem exists_comp_contractVertexMap_eq_iff {f : V(G) → A} :
       Subtype.ext (by simpa using (o.isLink e).contractVertex_eq he)
     simp [h]
   · intro h
-    have hF : G.restrict F ≤ G := restrict_le
-    have hd : edgeDifferential (o.restrict hF).tail (o.restrict hF).head
-        (f ∘ Set.inclusion hF.vertexSet_mono) = 0 := by
-      ext e
-      have he : e.val ∈ E(G) ∧ e.val ∈ F := by simpa using e.property
-      have ht : Set.inclusion hF.vertexSet_mono ((o.restrict hF).tail e) =
-          o.tail ⟨e.val, he.1⟩ := Subtype.ext (o.coe_restrict_tail hF e)
-      have hh : Set.inclusion hF.vertexSet_mono ((o.restrict hF).head e) =
-          o.head ⟨e.val, he.1⟩ := Subtype.ext (o.coe_restrict_head hF e)
-      simpa [ht, hh] using h ⟨e.val, he.1⟩ he.2
-    have hf : Function.FactorsThrough f (G.contractVertexMap F) := fun x y hxy =>
-      (edgeDifferential_eq_zero_iff _ _).mp hd ⟨x, x.property⟩ ⟨y, y.property⟩
-        ((G.contractVertexMap_eq_iff F x y).mp hxy)
-    exact ⟨Function.extend (G.contractVertexMap F) f 0, funext fun x => hf.extend_apply 0 x⟩
+    have hval (v : V(G)) : Function.extend Subtype.val f 0 v.val = f v :=
+      Subtype.val_injective.extend_apply f 0 v
+    have hf ⦃e : β⦄ ⦃a b : α⦄ (he : e ∈ F) (hab : G.IsLink e a b) :
+        Function.extend Subtype.val f 0 a = Function.extend Subtype.val f 0 b := by
+      have hd := h ⟨e, hab.edge_mem⟩ he
+      rw [edgeDifferential_apply, sub_eq_zero, ← hval, ← hval] at hd
+      rcases (o.isLink ⟨e, hab.edge_mem⟩).eq_and_eq_or_eq_and_eq hab with ⟨ht, hh⟩ | ⟨ht, hh⟩
+      · rwa [ht, hh] at hd
+      · rw [ht, hh] at hd
+        exact hd.symm
+    exact ⟨fun v => G.contractLift F _ hf v.val, funext fun v => by simp⟩
 
 /-- A cochain that vanishes on the contracted edges is exact on the original graph if and only if
 its restriction to the surviving edges is exact on the contraction. -/
