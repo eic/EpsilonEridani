@@ -5,9 +5,10 @@ Authors: Codex
 -/
 module
 
-public import EpsilonEridani.Mathematics.LinearAlgebra.Complex.Complexification
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
-import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Coordinates
+public import TauCeti.LinearAlgebra.Complex.Complexification
+import EpsilonEridani.Mathematics.LinearAlgebra.Complex.Complexification
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Complexification of matrix families
@@ -32,9 +33,10 @@ coordinates indexed by labels, rows and columns. -/
 def complexificationMatrixFamilyEquiv :
     Complexification (ι → Matrix m n ℝ) ≃ₗ[ℂ] (ι → Matrix m n ℂ) :=
   (tensorEquivComplexification _).symm.trans <|
-    (LinearEquiv.baseChange ℝ ℂ _ _ (matrixFamilyCoordinates ℝ)).trans <|
+    (LinearEquiv.baseChange ℝ ℂ _ _
+      (piMatrixLinearEquiv ℝ (fun _ : ι => m) (fun _ => n) ℝ)).trans <|
       (tensorEquivComplexification _).trans <|
-        complexificationPiEquiv.trans (matrixFamilyCoordinates ℂ).symm
+        complexificationPiEquiv.trans (piMatrixLinearEquiv ℂ (fun _ : ι => m) (fun _ => n) ℂ).symm
 
 /-- The coordinate equivalence pairs the entries at each label, row and column. -/
 @[simp]
@@ -42,13 +44,14 @@ theorem complexificationMatrixFamilyEquiv_apply {z : Complexification (ι → Ma
     (i : ι) (a : m) (b : n) :
     complexificationMatrixFamilyEquiv z i a b = ⟨z.re i a b, z.im i a b⟩ := by
   have h := LinearMap.tensorEquivComplexification_baseChange
-    (matrixFamilyCoordinates ℝ).toLinearMap ((tensorEquivComplexification _).symm z)
+    (piMatrixLinearEquiv ℝ (fun _ : ι => m) (fun _ => n) ℝ).toLinearMap
+    ((tensorEquivComplexification _).symm z)
   rw [← LinearEquiv.coe_baseChange] at h
   simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
   simp only [complexificationMatrixFamilyEquiv, LinearEquiv.trans_apply,
-    matrixFamilyCoordinates_symm_apply, h,
+    piMatrixLinearEquiv_symm_apply, h,
     complexificationPiEquiv_apply, LinearMap.complexify_apply_re, LinearMap.complexify_apply_im,
-    LinearEquiv.coe_toLinearMap, matrixFamilyCoordinates_apply]
+    LinearEquiv.coe_toLinearMap, piMatrixLinearEquiv_apply]
 
 /-- The inverse coordinate equivalence takes the real part entrywise. -/
 @[simp]
@@ -104,7 +107,9 @@ theorem complexifyMatrixFamilyMap_id :
     complexifyMatrixFamilyMap (LinearMap.id : (ι → Matrix m n ℝ) →ₗ[ℝ] (ι → Matrix m n ℝ)) =
       LinearMap.id := by
   rw [complexifyMatrixFamilyMap_apply_eq_arrowCongr_complexify, LinearMap.complexify_id]
-  exact LinearEquiv.conj_id complexificationMatrixFamilyEquiv
+  apply LinearMap.ext
+  intro X
+  simp only [LinearEquiv.arrowCongr_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
 
 /-- Scalar extension preserves composition of linear maps between matrix families. -/
 @[simp]
