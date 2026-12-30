@@ -154,6 +154,15 @@ theorem eq_complexifyMatrixFamilyMap_iff
   simp only [e, LinearEquiv.arrowCongr_symm_apply, LinearEquiv.symm_apply_eq,
     complexificationMatrixFamilyEquiv_ofReal]
 
+private theorem compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply
+    {R : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    (A : Matrix p m R) (B : Matrix n q R) (X : ι → Matrix m n R) :
+    (((mulRightLinearMap p R B).comp (mulLeftLinearMap n R A)).compLeft ι) X =
+      fun i => A * X i * B := by
+  funext i
+  simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearMap.comp_apply,
+    mulRightLinearMap_apply, mulLeftLinearMap_apply]
+
 /-- Scalar extension carries pointwise left and right multiplication to multiplication by
 the corresponding entrywise complex matrices. -/
 @[simp]
@@ -166,9 +175,7 @@ theorem complexifyMatrixFamilyMap_compLeft_mulRightLinearMap_comp_mulLeftLinearM
   symm
   apply eq_complexifyMatrixFamilyMap_iff.mpr
   intro X
-  funext i
-  simp only [LinearMap.compLeft_apply, Function.comp_apply, LinearMap.comp_apply,
-    mulRightLinearMap_apply, mulLeftLinearMap_apply, Matrix.map_mul]
+  simp only [compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply, Matrix.map_mul]
 
 /-- If a selected component intertwines two pointwise matrix actions over ℝ, its scalar
 extension intertwines the entrywise complexifications of those actions. -/
@@ -183,18 +190,14 @@ theorem complexifyMatrixFamilyMap_apply_mul_mul_of_intertwines
   let L := ((mulRightLinearMap m ℝ B).comp (mulLeftLinearMap n ℝ A)).compLeft ι
   let M := ((mulRightLinearMap p ℝ D).comp (mulLeftLinearMap q ℝ C)).compLeft κ
   have hcomp (X : ι → Matrix m n ℝ) : (Z.comp L) X j = (M.comp Z) X j := by
-    change Z (fun i => A * X i * B) j = _
-    simpa only [M, LinearMap.comp_apply, LinearMap.compLeft_apply, Function.comp_apply,
-      mulRightLinearMap_apply, mulLeftLinearMap_apply] using h X
+    simpa only [L, M, LinearMap.comp_apply,
+      compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply] using h X
   have hc : complexifyMatrixFamilyMap (Z.comp L) Y j =
       complexifyMatrixFamilyMap (M.comp Z) Y j := by
     ext a b
     simp only [complexifyMatrixFamilyMap_apply, hcomp]
-  simp only [complexifyMatrixFamilyMap_comp, L, M,
+  simpa only [complexifyMatrixFamilyMap_comp, L, M,
     complexifyMatrixFamilyMap_compLeft_mulRightLinearMap_comp_mulLeftLinearMap,
-    LinearMap.comp_apply, LinearMap.compLeft_apply, Function.comp_apply,
-    mulRightLinearMap_apply, mulLeftLinearMap_apply] at hc
-  change complexifyMatrixFamilyMap Z (fun i => A.map ofRealHom * Y i * B.map ofRealHom) j = _ at hc
-  exact hc
+    LinearMap.comp_apply, compLeft_mulRightLinearMap_comp_mulLeftLinearMap_apply] using hc
 
 end EpsilonEridani

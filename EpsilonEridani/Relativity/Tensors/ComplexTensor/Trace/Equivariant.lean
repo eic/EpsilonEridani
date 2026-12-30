@@ -6,8 +6,9 @@ Authors: Codex
 module
 
 public import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Basic
-public import PhyslibAlpha.Relativity.Tensors.ComplexTensor.Metrics.Pre
+public import Physlib.Relativity.SL2C.Basic
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Basis
+import PhyslibAlpha.Relativity.Tensors.ComplexTensor.Metrics.Pre
 
 /-!
 # Trace projections of Lorentz-equivariant maps
@@ -18,9 +19,9 @@ The same separation holds for equivariant linear mixing of label-indexed familie
 complex tensor matrices, including maps acting on spacetime indices as well as on labels.
 Quark–gluon operator mixing motivates this matrix model.
 
-PhyslibAlpha supplies the invariant metric line
-`Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal` and the characterization
-`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant` of invariant images.
+The proofs use PhyslibAlpha's characterization of invariant images,
+`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant`, which also yields the invariant metric line
+`Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal`.
 
 ## References
 
@@ -87,17 +88,17 @@ theorem tracePart_linearMap_comm_apply_of_lorentzEquivariant
   have hRη (s : SL(2, ℂ)) : Λ(s) * R ηℂ * Λ(s)ᵀ = R ηℂ := by
     rw [← hR, LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose]
   have hfixed : tracePart ηℂ (R ηℂ) = R ηℂ := by
-    have hInv : Lorentz.contrContrToMatrix.symm (R ηℂ) ∈
-        (Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep).invariants := by
-      rw [Representation.mem_invariants]
-      intro s
-      rw [Representation.tprod_apply, Lorentz.contrContrToMatrix_ρ_symm, hRη]
-    rw [Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal] at hInv
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hInv
-    have hmetric : c • ηℂ = R ηℂ := by
-      apply Lorentz.contrContrToMatrix.symm.injective
-      simpa only [map_smul, Lorentz.ComplexVector.metricVal] using hc
-    rw [← hmetric, map_smul, tracePart_minkowskiMatrix_map]
+    symm
+    apply Lorentz.contrContrToMatrix.symm.injective
+    exact map_eq_map_tracePart_of_lorentzInvariant
+      (ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep)
+      (f := Lorentz.contrContrToMatrix.symm.toLinearMap) (X := R ηℂ)
+      (fun s Y => by
+        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+          Lorentz.contrContrToMatrix_ρ_symm])
+      (fun s => by
+        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+          Lorentz.contrContrToMatrix_ρ_symm, hRη])
   -- The trace of the output is invariant, so it only sees the trace of the input.
   let f := (tracePart ηℂ).comp R
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
