@@ -16,7 +16,6 @@ import EpsilonEridani.Mathematics.Graph.Component
 import EpsilonEridani.Mathematics.Logic.Embedding.Set
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Data.Fintype.Fiber
-import TauCeti.Data.Multiset.Fintype
 
 /-!
 # Inherited labels and power counting for subgraphs
