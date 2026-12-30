@@ -225,31 +225,87 @@ structure HasEndpointMass (g : ℝ → ℝ → ℝ) (Q2 : ℝ) (S : ℂ → ℂ)
   mul_eq : ∀ ω ∈ cutPlane (-1) 1,
     ω * S ω = 4 * ∫ᵛ x, (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹ ∂<•(spinFlipMeasure g Q2 κ)
 
-/-- The denominator of the dispersion integral does not vanish outside the cuts. -/
-private theorem one_sub_sq_mul_sq_ne_zero {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
-    (hω : ω ∈ cutPlane (-1) 1) : (1 - x ^ 2 * ω ^ 2 : ℂ) ≠ 0 := fun h ↦ by
-  have hsq : (x * ω : ℂ) ^ 2 = 1 := by linear_combination -h
-  have hx0 : x ≠ 0 := by rintro rfl; simp at hsq
-  have hpos : 0 < x := lt_of_le_of_ne hx.1 hx0.symm
-  have hx0' : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx0
-  have hinv : 1 ≤ x⁻¹ := (one_le_inv₀ hpos).mpr hx.2
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsq.trans (one_pow 2).symm) with h1 | h1
-  · rw [show ω = (x⁻¹ : ℝ) by push_cast; field_simp; linear_combination h1,
-      ofReal_mem_cutPlane] at hω
-    exact hinv.not_gt hω.2
-  · rw [show ω = (-x⁻¹ : ℝ) by push_cast; field_simp; linear_combination h1,
-      ofReal_mem_cutPlane] at hω
-    linarith [hω.1]
+/-- The kernel of the dispersion integral is continuous on `[0, 1]` outside the cuts. -/
+private theorem continuousOn_inv_one_sub_sq_mul_sq (hω : ω ∈ cutPlane (-1) 1) :
+    ContinuousOn (fun x : ℝ ↦ (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹) (Icc 0 1) :=
+  ContinuousOn.inv₀ (by fun_prop) fun x hx ↦
+    one_sub_sq_mul_sq_ne_zero (by rw [mul_one, abs_of_nonneg hx.1]; exact hx.2) hω
+
+private theorem intervalIntegrable_div_one_sub_sq_mul_sq
+    (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) (hω : ω ∈ cutPlane (-1) 1) :
+    IntervalIntegrable (fun x : ℝ ↦ (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) volume 0 1 := by
+  have hint : IntervalIntegrable (fun x ↦ (g x Q2 : ℂ)) volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mpr hg.ofReal
+  simp only [div_eq_mul_inv]
+  refine hint.mul_continuousOn ?_
+  rw [uIcc_of_le zero_le_one]
+  exact continuousOn_inv_one_sub_sq_mul_sq hω
 
 /-- The dispersion relation of `HasEndpointMass`, with the mass at `x = 0` written separately. -/
 theorem hasEndpointMass_iff_forall_eq_add (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
     HasEndpointMass g Q2 S κ ↔ ∀ ω ∈ cutPlane (-1) 1,
       ω * S ω = 4 * (κ + ∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) := by
   refine Iff.trans ⟨HasEndpointMass.mul_eq, HasEndpointMass.mk hg⟩ (forall₂_congr fun ω hω ↦ ?_)
-  have hcont : ContinuousOn (fun x : ℝ ↦ (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹) (Icc 0 1) :=
-    ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ one_sub_sq_mul_sq_ne_zero hx hω
-  rw [integral_spinFlipMeasure hg hcont]
+  rw [integral_spinFlipMeasure hg (continuousOn_inv_one_sub_sq_mul_sq hω)]
   simp [div_eq_mul_inv]
+
+namespace HasEndpointMass
+
+/-- The dispersion relation of `ω S(ω)` with the mass at `x = 0` written separately:
+`ω S(ω) = 4 (κ + ∫₀¹ dx g(x, Q²) / (1 - x² ω²))` outside the cuts. -/
+theorem mul_eq_add (h : HasEndpointMass g Q2 S κ) (hω : ω ∈ cutPlane (-1) 1) :
+    ω * S ω = 4 * (κ + ∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) :=
+  (hasEndpointMass_iff_forall_eq_add h.integrableOn).mp h ω hω
+
+/-- The total mass of the measure in the dispersion relation of `ω S(ω)` vanishes, which is the
+relation at `ω = 0`. -/
+theorem integral_add_eq_zero (h : HasEndpointMass g Q2 S κ) :
+    (∫ x in Icc (0 : ℝ) 1, g x Q2) + κ = 0 := by
+  have h0 := h.mul_eq_add (zero_mem_cutPlane.mpr ⟨by norm_num, one_pos⟩)
+  simp only [zero_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_zero,
+    div_one, intervalIntegral.integral_ofReal, zero_eq_mul, false_or] at h0
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, add_comm]
+  exact_mod_cast h0
+
+/-- The structure function determines the mass at `x = 0` in the dispersion relation. The amplitudes
+may differ. -/
+theorem unique (h : HasEndpointMass g Q2 S κ) (h' : HasEndpointMass g Q2 S' κ') : κ = κ' :=
+  add_left_cancel (h.integral_add_eq_zero.trans h'.integral_add_eq_zero.symm)
+
+/-- The masses at `x = 0` of two amplitudes at the same scale add, as their structure functions
+do. -/
+theorem add (h : HasEndpointMass g Q2 S κ) (h' : HasEndpointMass g' Q2 S' κ') :
+    HasEndpointMass (fun x Q2 ↦ g x Q2 + g' x Q2) Q2 (S + S') (κ + κ') := by
+  have hint : IntegrableOn (fun x ↦ g x Q2 + g' x Q2) (Icc 0 1) :=
+    Integrable.add h.integrableOn h'.integrableOn
+  refine (hasEndpointMass_iff_forall_eq_add hint).mpr fun ω hω ↦ ?_
+  simp only [ofReal_add, add_div, Pi.add_apply]
+  rw [intervalIntegral.integral_add (intervalIntegrable_div_one_sub_sq_mul_sq h.integrableOn hω)
+    (intervalIntegrable_div_one_sub_sq_mul_sq h'.integrableOn hω)]
+  linear_combination h.mul_eq_add hω + h'.mul_eq_add hω
+
+/-- The mass at `x = 0` of a difference of two amplitudes at the same scale is the difference of the
+masses. -/
+theorem sub (h : HasEndpointMass g Q2 S κ) (h' : HasEndpointMass g' Q2 S' κ') :
+    HasEndpointMass (fun x Q2 ↦ g x Q2 - g' x Q2) Q2 (S - S') (κ - κ') := by
+  have hint : IntegrableOn (fun x ↦ g x Q2 - g' x Q2) (Icc 0 1) :=
+    Integrable.sub h.integrableOn h'.integrableOn
+  refine (hasEndpointMass_iff_forall_eq_add hint).mpr fun ω hω ↦ ?_
+  simp only [ofReal_sub, sub_div, Pi.sub_apply]
+  rw [intervalIntegral.integral_sub (intervalIntegrable_div_one_sub_sq_mul_sq h.integrableOn hω)
+    (intervalIntegrable_div_one_sub_sq_mul_sq h'.integrableOn hω)]
+  linear_combination h.mul_eq_add hω - h'.mul_eq_add hω
+
+/-- A real factor of the amplitude multiplies the structure function and the mass at `x = 0`. -/
+theorem const_smul (h : HasEndpointMass g Q2 S κ) (c : ℝ) :
+    HasEndpointMass (fun x Q2 ↦ c * g x Q2) Q2 ((c : ℂ) • S) (c * κ) := by
+  have hint : IntegrableOn (fun x ↦ c * g x Q2) (Icc 0 1) := Integrable.const_mul h.integrableOn c
+  refine (hasEndpointMass_iff_forall_eq_add hint).mpr fun ω hω ↦ ?_
+  simp only [ofReal_mul, mul_div_assoc, Pi.smul_apply, smul_eq_mul]
+  rw [intervalIntegral.integral_const_mul]
+  linear_combination c * h.mul_eq_add hω
+
+end HasEndpointMass
 
 namespace IsSpinFlipAmplitude
 
@@ -377,18 +433,15 @@ theorem mul_eq_of_hasInverseTail (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)
     (hκ : HasInverseTail S κ) (hω : ω ∈ cutPlane (-1) 1) :
     ω * S ω = 4 * (κ + ∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) := by
   have hne : ∀ x ∈ Icc (0 : ℝ) 1, (1 - x ^ 2 * ω ^ 2 : ℂ) ≠ 0 := fun x hx ↦
-    one_sub_sq_mul_sq_ne_zero hx hω
+    one_sub_sq_mul_sq_ne_zero (by rw [mul_one, abs_of_nonneg hx.1]; exact hx.2) hω
   have hint : IntervalIntegrable (fun x ↦ (g x Q2 : ℂ)) volume 0 1 :=
     (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mpr hg.ofReal
-  have hint' : IntervalIntegrable (fun x : ℝ ↦ (g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) volume 0 1 := by
-    simp only [div_eq_mul_inv]
-    refine hint.mul_continuousOn (ContinuousOn.inv₀ (by fun_prop) ?_)
-    rwa [uIcc_of_le zero_le_one]
   have hκ' : (κ : ℂ) = -∫ x in (0 : ℝ)..1, (g x Q2 : ℂ) := by
     rw [intervalIntegral.integral_ofReal, intervalIntegral.integral_of_le zero_le_one,
       ← integral_Icc_eq_integral_Ioc, ← ofReal_neg,
       eq_neg_of_add_eq_zero_right ((h.hasInverseTail_iff hg).mp hκ)]
-  rw [h.eq_mul_integral hω, hκ', neg_add_eq_sub, ← intervalIntegral.integral_sub hint' hint,
+  rw [h.eq_mul_integral hω, hκ', neg_add_eq_sub, ← intervalIntegral.integral_sub
+      (intervalIntegrable_div_one_sub_sq_mul_sq hg hω) hint,
     show ω * (4 * ω * ∫ x in (0 : ℝ)..1, (x ^ 2 * g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) =
       4 * (ω ^ 2 * ∫ x in (0 : ℝ)..1, (x ^ 2 * g x Q2 : ℂ) / (1 - x ^ 2 * ω ^ 2)) by ring,
     ← intervalIntegral.integral_const_mul]
@@ -403,16 +456,9 @@ theorem mul_eq_of_hasInverseTail (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)
 `ω S₂` satisfies the unsubtracted dispersion relation of `g₂(x, Q²) dx + κ δ(x)` if and only if
 `ω S₂(ω) → 4κ` for `ω = it`, `t → +∞`. -/
 theorem hasEndpointMass_iff (hg : IntegrableOn (fun x ↦ g x Q2) (Icc 0 1)) :
-    HasEndpointMass g Q2 S κ ↔ HasInverseTail S κ := by
-  rw [hasEndpointMass_iff_forall_eq_add hg]
-  refine ⟨fun hS ↦ (h.hasInverseTail_iff hg).mpr ?_, fun hκ ω hω ↦
-    h.mul_eq_of_hasInverseTail hg hκ hω⟩
-  -- at `ω = 0` the dispersion relation says that the total mass vanishes
-  have h0 := hS 0 (zero_mem_cutPlane.mpr ⟨by norm_num, one_pos⟩)
-  simp only [zero_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_zero,
-    div_one, intervalIntegral.integral_ofReal, zero_eq_mul, false_or] at h0
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, add_comm]
-  exact_mod_cast h0
+    HasEndpointMass g Q2 S κ ↔ HasInverseTail S κ :=
+  ⟨fun hS ↦ (h.hasInverseTail_iff hg).mpr hS.integral_add_eq_zero, fun hκ ↦
+    (hasEndpointMass_iff_forall_eq_add hg).mpr fun _ hω ↦ h.mul_eq_of_hasInverseTail hg hκ hω⟩
 
 omit h in
 /-- **The two routes to the sum rule agree.** If the structure function of a spin-flip amplitude is
