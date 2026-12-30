@@ -52,6 +52,14 @@ theorem finite_Iic [Finite V(G)] [Finite E(G)] : (Iic G).Finite := by
   · intro H₁ hH₁ H₂ hH₂ h
     exact (Compatible.of_le_le hH₁ hH₂).ext (congrArg Prod.fst h) (congrArg Prod.snd h)
 
+/-- A subgraph of a graph with finitely many vertices has finitely many vertices. -/
+theorem finite_vertexSet_of_le [Finite V(G)] {H : Graph α β} (h : H ≤ G) : Finite V(H) :=
+  Finite.Set.subset V(G) h.vertexSet_mono
+
+/-- A subgraph of a graph with finitely many edges has finitely many edges. -/
+theorem finite_edgeSet_of_le [Finite E(G)] {H : Graph α β} (h : H ≤ G) : Finite E(H) :=
+  Finite.Set.subset E(G) h.edgeSet_mono
+
 /-- A proper subgraph of a finite graph has strictly fewer vertices and edges in total. -/
 theorem ncard_vertexSet_add_ncard_edgeSet_lt_of_lt [Finite V(G)] [Finite E(G)] {H : Graph α β}
     (h : H < G) : V(H).ncard + E(H).ncard < V(G).ncard + E(G).ncard := by

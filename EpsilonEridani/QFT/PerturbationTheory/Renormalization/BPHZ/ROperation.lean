@@ -196,8 +196,8 @@ theorem eq_preparedValue_of_forall_le {P : Graph α β → A} (Γ : Graph α β)
   rw [hP Γ le_rfl, preparedValue_eq]
   refine finsum_congr fun M => congrArg _ (finprod_congr fun γ => ?_)
   have hγ : (γ : Graph α β) < Γ := M.property.1.lt γ.property
-  have : Finite V(γ.val) := Finite.Set.subset V(Γ) hγ.le.vertexSet_mono
-  have : Finite E(γ.val) := Finite.Set.subset E(Γ) hγ.le.edgeSet_mono
+  have : Finite V(γ.val) := Graph.finite_vertexSet_of_le hγ.le
+  have : Finite E(γ.val) := Graph.finite_edgeSet_of_le hγ.le
   rw [counterterm_def, eq_preparedValue_of_forall_le γ.val fun δ hδ => hP δ (hδ.trans hγ.le)]
 termination_by V(Γ).ncard + E(Γ).ncard
 decreasing_by exact Graph.ncard_vertexSet_add_ncard_edgeSet_lt_of_lt hγ
@@ -271,10 +271,10 @@ theorem preparedValue_eq_finsum_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Fi
   -- the counterterms of the proper subgraphs, by the forest formula for them
   have ih (γ : Graph α β) (hγ : γ < Γ) :
       counterterm ω U T γ = ∑ᶠ F : {F // IsNormalForest ω γ F}, -T (forestTerm U T γ F) := by
-    have : Finite V(γ) := Finite.Set.subset V(Γ) hγ.le.vertexSet_mono
-    have : Finite E(γ) := Finite.Set.subset E(Γ) hγ.le.edgeSet_mono
+    have : Finite V(γ) := Graph.finite_vertexSet_of_le hγ.le
+    have : Finite E(γ) := Graph.finite_edgeSet_of_le hγ.le
     rw [counterterm_def, preparedValue_eq_finsum_forestTerm γ]
-    exact (-T).map_finsum (toFinite _)
+    rw [map_finsum T (toFinite _), finsum_neg_distrib]
   -- reindex the forest sum by the maximal elements and the forests inside them
   let g : (Σ M : {M // IsNormalForest ω Γ M ∧ M.PairwiseDisjoint id},
       (γ : M.val) → {F // IsNormalForest ω γ F}) → A := fun p =>
@@ -304,8 +304,8 @@ renormalisation part of itself, `C(Γ)` is the sum of `-T` of the terms `Π_{γ 
 the normal forests `F` of `Γ`. -/
 theorem counterterm_eq_finsum_neg_map_forestTerm (Γ : Graph α β) [Finite V(Γ)] [Finite E(Γ)] :
     counterterm ω U T Γ = ∑ᶠ F : {F // IsNormalForest ω Γ F}, -T (forestTerm U T Γ F) := by
-  rw [counterterm_def, preparedValue_eq_finsum_forestTerm]
-  exact (-T).map_finsum (toFinite _)
+  rw [counterterm_def, preparedValue_eq_finsum_forestTerm, map_finsum T (toFinite _),
+    finsum_neg_distrib]
 
 /-- **The forest formula for every finite graph**, not necessarily a renormalisation part of itself:
 `R(Γ)` is the sum over the normal forests `F` of `Γ` of the term `Π_{γ ∈ F} (-T_γ) U(Γ)` without the
@@ -314,8 +314,8 @@ theorem renormalizedValue_eq_finsum_forestTerm_sub_map (Γ : Graph α β) [Finit
     [Finite E(Γ)] :
     renormalizedValue ω U T Γ =
       ∑ᶠ F : {F // IsNormalForest ω Γ F}, (forestTerm U T Γ F - T (forestTerm U T Γ F)) := by
-  rw [renormalizedValue_eq_sub, preparedValue_eq_finsum_forestTerm]
-  exact (AddMonoidHom.id A - T).map_finsum (toFinite _)
+  rw [renormalizedValue_eq_sub, preparedValue_eq_finsum_forestTerm, map_finsum T (toFinite _),
+    finsum_sub_distrib (toFinite _) (toFinite _)]
 
 /-- **Zimmermann's forest formula** for the counterterm: for a finite graph `Γ` which is itself a
 renormalisation part, `C(Γ)` is the sum of the terms `Π_{γ ∈ F} (-T_γ) U(Γ)` over the full
