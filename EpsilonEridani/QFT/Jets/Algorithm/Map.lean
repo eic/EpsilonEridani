@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.Algorithm.Partition
+public import EpsilonEridani.QFT.Jets.Algorithm.Clustering
 
 /-!
 # Clustering pseudojets that carry additional labels
