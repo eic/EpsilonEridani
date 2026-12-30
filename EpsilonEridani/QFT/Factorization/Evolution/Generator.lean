@@ -98,13 +98,12 @@ in `CoefficientFunctional`.
   for the test functions of two densities, and
   `IsDGLAPGeneratorLogScaleEquation.sub_of_loKernelMatrix` the resulting statement for them, in
   which only the integrals of the plus distribution are required to converge.
-* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`: under a domination of the
-  right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
-  solution are differentiable in the log scale with derivative the moment of the right-hand
-  side.
-* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis`: under the corresponding domination, the
-  Mellin transform of a solution at a complex index is differentiable in the log scale, with
-  derivative `αs / 2π` times the Mellin transform of the generator.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis`: under a domination of the right-hand
+  side, almost everywhere in `x` and locally uniformly in the scale, the Mellin transform of a
+  solution at a complex index is differentiable in the log scale, with derivative `αs / 2π` times
+  the Mellin transform of the generator.
+  `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment` is the case of the integer
+  moments.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairing`: the moments of a
   solution of the scalar equation of one kernel evolve by the complex moment of that kernel.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing` is the
@@ -849,48 +848,50 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
     P.convolve_pairing_dotProduct w _ hx.2 (fun s hs hx1 => hreg s hs x ⟨hx.1, hx1⟩ τ)
       fun s hs hx1 => hplus s hs x ⟨hx.1, hx1⟩ τ
 
-/-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
-equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly
-measurable on `(0, 1]` at every scale `s` near `τ` and integrable at `τ`, and for almost every
-`x ∈ (0, 1]` the moment integrand `x ^ n` times the right-hand side is dominated by an integrable
-`bound x`, uniformly for `s` in a ball around `τ`, then the `n`-th moment `mellinMoment f n i` is
-differentiable in the log scale at `τ` with derivative the `n`-th moment of the right-hand
-side. -/
-theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment
+/-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
+generator equation of `C`, and let `N` be a complex index. If the Mellin integrands
+`x ^ (N - 1) f_i(x, e^s)` are almost everywhere strongly measurable on `(0, 1]` at every scale `s`
+near `τ` and integrable at `τ`, and for almost every `x ∈ (0, 1]` the right-hand side with the
+weight `x ^ (Re N - 1)` is dominated by an integrable `bound x`, uniformly for `s` in a ball around
+`τ`, then the Mellin transform of `f_i` at `N` is differentiable in the log scale at `τ` with
+derivative `αs(e^τ) / 2π` times the Mellin transform of the generator. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
-    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {i : ι} {τ : ℝ}
-    (hmeas : ∀ᶠ s in nhds τ, AEStronglyMeasurable (fun x => x ^ n * f i x (Real.exp s))
-      (volume.restrict (Ioc 0 1)))
-    (hint : IntegrableOn (fun x => x ^ n * f i x (Real.exp τ)) (Ioc 0 1)) {ε : ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {N : ℂ} {i : ι} {τ : ℝ}
+    (hmeas : ∀ᶠ s in nhds τ, AEStronglyMeasurable
+      (fun x : ℝ => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ)) (volume.restrict (Ioc 0 1)))
+    (hint : Convolution.MellinDisConvergent (fun x => f i x (Real.exp τ)) N) {ε : ℝ}
     (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
     (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-      |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
-    HasDerivAt (fun s => PDF.mellinMoment f n i (Real.exp s))
-      (∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ) τ := by
-  have hdiff (x : ℝ) (hx : x ∈ Ioc (0 : ℝ) 1) (s : ℝ) :
-      HasDerivAt (fun s => x ^ n * f i x (Real.exp s))
-        (x ^ n * dglapGeneratorRhsLogScale C αs f i x s) s :=
-    (hf.hasDerivAt i hx s).const_mul _
-  have hdiff' : ∀ᵐ x ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
-      HasDerivAt (fun s => x ^ n * f i x (Real.exp s))
-        (x ^ n * dglapGeneratorRhsLogScale C αs f i x s) s :=
-    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s _ => hdiff x hx s
-  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F := fun s x => x ^ n * f i x (Real.exp s))
-    (F' := fun s x => x ^ n * dglapGeneratorRhsLogScale C αs f i x s)
-    (Metric.ball_mem_nhds τ hε) hmeas hint
-    (aestronglyMeasurable_of_hasDerivAt hmeas
-      (hdiff'.mono fun x hx => hx τ (Metric.mem_ball_self hε)))
-    (hbound.mono fun x hx s hs => by
-      rw [Real.norm_eq_abs]
-      exact hx s hs) hb hdiff'
-  simpa only [PDF.mellinMoment_eq_intervalIntegral, intervalIntegral.integral_of_le zero_le_one]
-    using key.2
+      x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
+    HasDerivAt (fun s => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
+        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) N) τ := by
+  have hdiff : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
+      HasDerivAt (fun s => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ))
+        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)) s :=
+    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s _ =>
+      (hf.hasDerivAt i hx s).ofReal_comp.const_mul _
+  have hnorm : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
+      ‖(x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)‖ ≤ bound x := by
+    filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
+    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
+      Complex.sub_re, Complex.one_re]
+    exact hx s hs
+  have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds τ hε) hmeas
+    (Convolution.mellinDisConvergent_def.1 hint) (aestronglyMeasurable_of_hasDerivAt hmeas
+      (hdiff.mono fun x hx => hx τ (Metric.mem_ball_self hε))) hnorm hb hdiff).2
+  rw [← Convolution.mellinDis_const_mul]
+  simpa only [Convolution.mellinDis_def, dglapGeneratorRhsLogScale_def] using key
 
-/-- **The moments of a solution are driven by the Mellin transform of the generator.** Under the
-hypotheses of `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`, the `n`-th moment of a
-solution, as a complex number, has derivative `αs(e^τ) / 2π` times the Mellin transform of the
-generator at the index `n + 1`. -/
+/-- **The moments of a solution are driven by the Mellin transform of the generator.** Let `f` solve
+the generator equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere
+strongly measurable on `(0, 1]` at every scale `s` near `τ` and integrable at `τ`, and for almost
+every `x ∈ (0, 1]` the moment integrand `x ^ n` times the right-hand side is dominated by an
+integrable `bound x`, uniformly for `s` in a ball around `τ`, then the `n`-th moment
+`mellinMoment f n i`, as a complex number, has derivative `αs(e^τ) / 2π` times the Mellin transform
+of the generator at the index `n + 1`. This is
+`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis` at `N = n + 1`. -/
 theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment
     {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {f : ι → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {n : ℕ} {i : ι} {τ : ℝ}
@@ -903,68 +904,21 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment
     HasDerivAt (fun s => ((PDF.mellinMoment f n i (Real.exp s) : ℝ) : ℂ))
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
         (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) τ := by
-  have hA := hf.hasDerivAt_mellinMoment hmeas hint hε hb hbound
-  -- The moment of the right-hand side is the coupling times the moment of the generator.
-  have hpull : ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGeneratorRhsLogScale C αs f i x τ =
-      αs (Real.exp τ) / (2 * Real.pi) *
-        ∫ x in Ioc (0 : ℝ) 1, x ^ n * dglapGenerator C (fun j w => f j w (Real.exp τ)) i x := by
-    rw [← integral_const_mul]
-    congr 1 with x
-    rw [dglapGeneratorRhsLogScale_def]
-    ring
-  rw [Convolution.mellinDis_natCast_add_one_eq_ofReal, ← Complex.ofReal_mul, ← hpull]
-  exact hA.ofReal_comp
-
-/-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the
-generator equation of `C`. If at the complex index `N` the Mellin transform of `f_i` converges at
-every log scale near `τ`, and for almost every `x ∈ (0, 1]` the right-hand side with the weight
-`x ^ (Re N - 1)` is dominated by an integrable `bound x`, uniformly in a ball around `τ`, then the
-Mellin transform of `f_i` at `N` has derivative `αs(e^τ) / 2π` times that of the generator. For the
-integer moments this is `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment`. -/
-theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinDis
-    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling}
-    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs f) {N : ℂ} {i : ι} {τ : ℝ}
-    (hint : ∀ᶠ s in nhds τ, Convolution.MellinDisConvergent (fun x => f i x (Real.exp s)) N)
-    {ε : ℝ} (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
-    (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
-      x ^ (N.re - 1) * |dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x) :
-    HasDerivAt (fun s => Convolution.mellinDis (fun x => f i x (Real.exp s)) N)
-      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
-        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N) τ := by
-  have hdiff : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
-      HasDerivAt (fun s => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ))
-        ((x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)) s :=
-    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx s _ =>
-      (hf.hasDerivAt i hx s).ofReal_comp.const_mul _
-  have hmeas : ∀ᶠ s in nhds τ, AEStronglyMeasurable
-      (fun x : ℝ => (x : ℂ) ^ (N - 1) * (f i x (Real.exp s) : ℂ)) (volume.restrict (Ioc 0 1)) :=
-    hint.mono fun s h => (Convolution.mellinDisConvergent_def.1 h).aestronglyMeasurable
-  have hnorm : ∀ᵐ x : ℝ ∂volume.restrict (Ioc (0 : ℝ) 1), ∀ s ∈ Metric.ball τ ε,
-      ‖(x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x s : ℂ)‖ ≤ bound x := by
-    filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
-    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx0.1, Complex.norm_real, Real.norm_eq_abs,
-      Complex.sub_re, Complex.one_re]
-    exact hx s hs
-  have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds τ hε) hmeas
-    (Convolution.mellinDisConvergent_def.1 hint.self_of_nhds)
-    (aestronglyMeasurable_of_hasDerivAt hmeas
-      (hdiff.mono fun x hx => hx τ (Metric.mem_ball_self hε))) hnorm hb hdiff).2
-  -- The Mellin transform of the right-hand side is the coupling times that of the generator.
-  have hpull : ∫ x in Ioc (0 : ℝ) 1,
-        (x : ℂ) ^ (N - 1) * (dglapGeneratorRhsLogScale C αs f i x τ : ℂ) =
-      ((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
-        (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) N := by
-    rw [Convolution.mellinDis_def, ← integral_const_mul]
-    congr 1 with x
-    rw [dglapGeneratorRhsLogScale_def, Complex.ofReal_mul]
-    ring
-  simpa only [Convolution.mellinDis_def, hpull] using key
+  have hre : ((n : ℂ) + 1).re - 1 = n := by simp
+  have key := hf.hasDerivAt_mellinDis (N := (n : ℂ) + 1)
+    (hmeas.mono fun s h => (Complex.continuous_ofReal.comp_aestronglyMeasurable h).congr
+      (.of_forall fun x => by simp))
+    (Convolution.mellinDisConvergent_natCast_add_one_iff.mpr hint) hε hb (by
+      filter_upwards [hbound, ae_restrict_mem measurableSet_Ioc] with x hx hx0 s hs
+      rw [hre, Real.rpow_natCast]
+      simpa only [abs_mul, abs_pow, abs_of_pos hx0.1] using hx s hs)
+  simpa only [Convolution.mellinDis_eq_mellinMoment] using key
 
 /-- **The moments of a solution of a scalar equation evolve by the moment of its kernel.** Let `f`
 solve the scalar generator equation of a kernel `P` in normal form. At an index `n + 1` at which
 the regular part of `P` converges, and under the domination of
-`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment` and the absolute convergence of the
-plus part at the scale `τ`, the `n`-th moment of `f` has derivative `αs(e^τ) / 2π` times
+`IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment` and the absolute convergence of
+the plus part at the scale `τ`, the `n`-th moment of `f` has derivative `αs(e^τ) / 2π` times
 `P.complexMoment (n + 1)` times the moment itself. -/
 theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_of_pairing
     {P : KernelForm} {αs : RunningCoupling} {f : Unit → ℝ → ℝ → ℝ}
