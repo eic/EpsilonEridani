@@ -8,14 +8,18 @@ module
 public import Physlib.SpaceAndTime.Space.Slice
 
 /-!
-# The chord of a ball along a coordinate line
+# Inner products and chords of balls along a coordinate line
 
-Extensions to `Physlib.SpaceAndTime.Space.Slice`. The line through a point `b` of `Space d`
-along the `i`-th coordinate axis of `Space d.succ` meets the closed ball of radius `R` about the
-origin in the chord `|z| ≤ √(R² - ‖b‖²)`, provided `‖b‖ ≤ R`.
+Extensions to `Physlib.SpaceAndTime.Space.Slice`. The inner product of `Space d.succ` is the product
+of the coordinates split off by the slice plus the inner product of the rest.
+
+The line through a point `b` of `Space d` along the `i`-th coordinate axis of `Space d.succ` meets
+the closed ball of radius `R` about the origin in the chord `|z| ≤ √(R² - ‖b‖²)`, provided
+`‖b‖ ≤ R`.
 
 ## Main statements
 
+* `Space.inner_slice_symm`: `⟪(slice i).symm (r, x), (slice i).symm (s, y)⟫ = r * s + ⟪x, y⟫`.
 * `Space.norm_slice_symm_le_iff`: `‖(slice i).symm (z, b)‖ ≤ R` if and only if
   `z ∈ [-√(R² - ‖b‖²), √(R² - ‖b‖²)]`, for `‖b‖ ≤ R`.
 * `Space.indicator_closedBall_slice_symm`: along that line, the indicator of the ball is the
@@ -25,8 +29,15 @@ origin in the chord `|z| ≤ √(R² - ‖b‖²)`, provided `‖b‖ ≤ R`.
 public section
 
 open Real Set
+open scoped InnerProductSpace
 
 namespace Space
+
+/-- The inner product in the coordinates split off by the `i`-th coordinate slice. -/
+@[simp]
+lemma inner_slice_symm {d : ℕ} (i : Fin d.succ) (r s : ℝ) (x y : Space d) :
+    ⟪(slice i).symm (r, x), (slice i).symm (s, y)⟫_ℝ = r * s + ⟪x, y⟫_ℝ := by
+  simp [Space.inner_eq_sum, Fin.sum_univ_succAbove _ i]
 
 /-- The line through `b` along the `i`-th coordinate axis meets the closed ball of radius
 `R ≥ ‖b‖` about the origin in the chord `z ∈ [-√(R² - ‖b‖²), √(R² - ‖b‖²)]`. -/
