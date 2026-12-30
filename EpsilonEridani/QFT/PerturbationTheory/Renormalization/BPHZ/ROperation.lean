@@ -147,6 +147,7 @@ theorem overallSubtraction_of_isRenormalizationPart {G : Graph α β}
   ite_eq_left (isRenormalizationPart_iff.mpr ⟨le_rfl, (isRenormalizationPart_iff.mp h).2⟩)
 
 /-- A graph which is not a renormalisation part of itself has no overall subtraction. -/
+@[simp]
 theorem overallSubtraction_of_not_isRenormalizationPart (h : ¬ IsRenormalizationPart ω Γ Γ) :
     overallSubtraction ω T Γ = 0 :=
   ite_eq_right h
@@ -176,6 +177,7 @@ theorem counterterm_of_isRenormalizationPart {G : Graph α β} (h : IsRenormaliz
   rw [counterterm_def, overallSubtraction_of_isRenormalizationPart h]
 
 /-- A graph which is not a renormalisation part of itself has no counterterm. -/
+@[simp]
 theorem counterterm_of_not_isRenormalizationPart (h : ¬ IsRenormalizationPart ω Γ Γ) :
     counterterm ω U T Γ = 0 := by
   rw [counterterm_def, overallSubtraction_of_not_isRenormalizationPart h, AddMonoidHom.zero_apply,
@@ -186,6 +188,20 @@ theorem renormalizedValue_eq_sub (Γ : Graph α β) :
     renormalizedValue ω U T Γ =
       preparedValue ω U T Γ - overallSubtraction ω T Γ (preparedValue ω U T Γ) := by
   rw [renormalizedValue_def, counterterm_def, sub_eq_add_neg]
+
+/-- The renormalised value of a renormalisation part, of itself or of a larger graph `G`, is
+`R(Γ) = (1 - T_Γ) R‾(Γ)`. -/
+theorem renormalizedValue_of_isRenormalizationPart {G : Graph α β}
+    (h : IsRenormalizationPart ω G Γ) :
+    renormalizedValue ω U T Γ = preparedValue ω U T Γ - T Γ (preparedValue ω U T Γ) := by
+  rw [renormalizedValue_eq_sub, overallSubtraction_of_isRenormalizationPart h]
+
+/-- The renormalised value of a graph which is not a renormalisation part of itself is its prepared
+value. -/
+@[simp]
+theorem renormalizedValue_of_not_isRenormalizationPart (h : ¬ IsRenormalizationPart ω Γ Γ) :
+    renormalizedValue ω U T Γ = preparedValue ω U T Γ := by
+  rw [renormalizedValue_def, counterterm_of_not_isRenormalizationPart h, add_zero]
 
 /-- **Bogoliubov's recursion.** For a finite graph `Γ`,
 `R‾(Γ) = Σ_M U(Γ/M) · Π_{γ ∈ M} C(γ)`, the sum over the sets `M` of pairwise disjoint proper
@@ -277,6 +293,7 @@ theorem forestTerm_of_forall_lt [Finite V(Γ)] [Finite E(Γ)] (hF : ∀ γ ∈ F
 
 /-- Adding `Γ` to a set of subgraphs not containing it, such as a normal forest of `Γ`, applies
 `-T_Γ` to its term. -/
+@[simp]
 theorem forestTerm_insert_self (hΓ : Γ ∉ F) :
     forestTerm U T Γ (insert Γ F) = -T Γ (forestTerm U T Γ F) := by
   -- the two sets have the same elements strictly inside any `γ ≤ Γ`
