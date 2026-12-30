@@ -5,9 +5,8 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
+public import EpsilonEridani.Mathematics.Logic.Embedding.Set
 public import Mathlib.Data.Finset.BooleanAlgebra
-public import Mathlib.Logic.Embedding.Set
-public import Mathlib.Data.Set.Inclusion
 
 /-!
 # Enumerating nested subsets
@@ -17,15 +16,6 @@ subtype.
 -/
 
 public section
-
-namespace EpsilonEridani.Set
-
-/-- Applying the subset embedding gives the subtype inclusion. -/
-@[simp]
-theorem embeddingOfSubset_apply {α : Type*} {s t : Set α} (h : s ⊆ t) (x : s) :
-    Set.embeddingOfSubset s t h x = Set.inclusion h x := (rfl)
-
-end EpsilonEridani.Set
 
 namespace EpsilonEridani.Finset
 

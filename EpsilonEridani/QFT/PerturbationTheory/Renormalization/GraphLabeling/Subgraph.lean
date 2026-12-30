@@ -10,8 +10,10 @@ public import Mathlib.Data.Multiset.Fintype
 public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 import EpsilonEridani.Mathematics.Data.Finset.Subset
 import EpsilonEridani.Mathematics.Data.Multiset.Bind
+import EpsilonEridani.Mathematics.Data.Multiset.Filter
 import EpsilonEridani.Mathematics.Data.Sym.Sym2
 import EpsilonEridani.Mathematics.Graph.Component
+import EpsilonEridani.Mathematics.Logic.Embedding.Set
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.Data.Multiset.Fintype
