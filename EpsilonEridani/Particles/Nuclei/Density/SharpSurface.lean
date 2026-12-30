@@ -220,7 +220,7 @@ private lemma abs_integral_woodsSaxonDensity_slice_sub_le {R a : ℝ}
   let f : ℝ → ℝ := fun z => woodsSaxonDensity 1 R a ‖(Space.slice 2).symm (z, b)‖
   let g : ℝ → ℝ := fun z => (Metric.closedBall 0 R).indicator (fun _ => 1)
     ((Space.slice 2).symm (z, b))
-  have hf : Integrable f := integrable_woodsSaxonDensity_slice_symm 2 R ha b
+  have hf : Integrable f := integrable_woodsSaxonDensity_slice_symm 2 1 R ha b
   have hg : Integrable g := Space.integrable_indicator_closedBall_slice_symm 2 R b 1
   have h (z : ℝ) : g z =
       (Iic R).indicator (fun _ => 1) ‖(Space.slice 2).symm (z, b)‖ := by

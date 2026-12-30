@@ -96,11 +96,12 @@ namespace Nuclei
 
 open MeasureTheory Real Set Filter Topology
 
-/-- The unit Woods–Saxon profile with positive diffuseness is integrable along each coordinate
-line. -/
-lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (R : ℝ) {a : ℝ}
+/-- The Woods–Saxon profile with positive diffuseness is integrable along each coordinate line. -/
+lemma integrable_woodsSaxonDensity_slice_symm {d : ℕ} (i : Fin d.succ) (ρ₀ R : ℝ) {a : ℝ}
     (ha : 0 < a) (b : Space d) :
-    Integrable fun z : ℝ => woodsSaxonDensity 1 R a ‖(Space.slice i).symm (z, b)‖ := by
+    Integrable fun z : ℝ => woodsSaxonDensity ρ₀ R a ‖(Space.slice i).symm (z, b)‖ := by
+  simp_rw [woodsSaxonDensity_eq_mul ρ₀]
+  refine Integrable.const_mul ?_ ρ₀
   have hdom := (TauCeti.integrable_exp_neg_mul_abs (inv_pos.mpr ha)).const_mul (exp (R / a))
   refine hdom.mono' (by fun_prop) (.of_forall fun z => ?_)
   rw [Real.norm_of_nonneg (woodsSaxonDensity_nonneg zero_le_one R a _)]
