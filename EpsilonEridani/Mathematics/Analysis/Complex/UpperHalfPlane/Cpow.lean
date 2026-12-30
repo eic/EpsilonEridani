@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.Analysis.RCLike.Sqrt
-public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cpow
 import TauCeti.Analysis.Complex.UpperLogContinuity
 
@@ -22,7 +22,8 @@ upper half-plane. This file gives their limits at a real point `x`, which is any
   is continuous up to the negative real axis from above (`tendsto_sub_ofReal_cpow`).
 * `(c - z) ^ α` tends to `(x - c) ^ α e^{-iπα}` (`tendsto_ofReal_sub_cpow`). For `x > c`
   this differs in general from its value at `x`: the point `c - z` approaches the negative real axis
-  from below, across the cut of the principal power.
+  from below, across the cut of the principal power. For real `α` and `x ≥ c` the imaginary part of
+  this limit is `-sin(πα) (x - c) ^ α` (`im_sub_cpow_mul_exp`).
 
 For the two branch points `±a`, `√(a² - z²)` tends to `-i √(x² - a²)` at a point `x ≥ a`
 (`tendsto_sqrt_sq_sub_sq`).
@@ -65,6 +66,16 @@ theorem tendsto_ofReal_sub_cpow (h : x ≠ c ∨ 0 < α.re) :
   have hphase : (Real.pi * α * I + -(Real.pi * I * α) : ℂ) = 0 := by ring
   rw [TauCeti.sub_cpow_eq_exp_mul_sub_cpow_of_im_pos hz, mul_right_comm, ← exp_add, hphase,
     exp_zero, one_mul]
+
+/-- For a real exponent `α`, the imaginary part of the limit of `(c - z) ^ α` on the cut from the
+upper half-plane (`tendsto_ofReal_sub_cpow`) is `-sin(πα) (x - c) ^ α`. -/
+theorem im_sub_cpow_mul_exp {α : ℝ} (h : c ≤ x) :
+    ((x - c : ℂ) ^ (α : ℂ) * exp (-(Real.pi * I * α))).im =
+      -Real.sin (Real.pi * α) * (x - c) ^ α := by
+  have hexp : (-(Real.pi * I * α) : ℂ) = ((-(Real.pi * α) : ℝ) : ℂ) * I := by push_cast; ring
+  rw [← ofReal_sub, ← ofReal_cpow (sub_nonneg.mpr h), hexp, im_ofReal_mul, exp_ofReal_mul_I_im,
+    Real.sin_neg]
+  ring
 
 /-- As `z` tends to a real point `x ≥ a > 0` from the upper half-plane, the principal square root
 `√(a² - z²)` tends to `-i √(x² - a²)`. The point `x` may be the branch point `a`. -/

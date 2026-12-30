@@ -5,7 +5,10 @@ Authors: Wouter Deconinck
 -/
 module
 
+public import EpsilonEridani.Mathematics.Analysis.Complex.SlitPlaneExtensions
 public import EpsilonEridani.Mathematics.Analysis.Complex.UpperHalfPlane.BoundaryValue
+public import Mathlib.Analysis.Calculus.DSlope
+import EpsilonEridani.Mathematics.Analysis.Asymptotics.Cocompact
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
@@ -22,7 +25,8 @@ on `[-R, R]` and the integrals `upperBoxIntegral F (-R) R R` over the other thre
   `F w = π⁻¹ ∫ Im A x / (x - w) dx`.
 
 A function that does not vanish at infinity is treated by dividing it by a polynomial first, which
-gives a subtracted dispersion relation.
+gives a subtracted dispersion relation. One subtraction at `a` replaces `F` by
+`dslope F a z = (F z - F a) / (z - a)`.
 
 ## Main results
 
@@ -30,7 +34,12 @@ gives a subtracted dispersion relation.
 * `tendsto_integral_im_div_sub`: the dispersion relation, with the integral over the real line as
   the limit of the integrals over `[-R, R]`.
 * `eq_integral_im_div_sub`: the dispersion relation for an integrable integrand.
+* `tendsto_dslope_cobounded`: if `F z / z` has a limit at infinity, then `dslope F a` has the same
+  limit.
 * `integrable_ofReal_mul_div_sub`: integrability of `x g(x) / (x - w)` for `w` off the real line.
+* `integrableOn_ofReal_mul_div_sub` and `continuousAt_setIntegral_ofReal_mul_div_sub`: for `x` on a
+  cut `(c, ∞)`, integrability of `x g(x) / (x - w)` at every `w` outside the cut, and continuity of
+  its integral in `w`.
 
 ## References
 
@@ -46,7 +55,7 @@ namespace EpsilonEridani
 open Bornology Complex ComplexConjugate Filter MeasureTheory Set Topology
 open UpperHalfPlane (upperHalfPlaneSet)
 
-variable {F : ℂ → ℂ} {A : ℝ → ℂ} {w : ℂ}
+variable {F : ℂ → ℂ} {A : ℝ → ℂ} {w : ℂ} {c : ℝ}
 
 /-- **The other sides of a large box do not contribute.** If `F` vanishes at infinity in the upper
 half-plane, its Cauchy integral over the three sides in the half-plane of the box
@@ -127,6 +136,20 @@ theorem eq_integral_im_div_sub (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
   tendsto_nhds_unique (tendsto_integral_im_div_sub hF hA h0 hw)
     ((intervalIntegral_tendsto_integral hint tendsto_neg_atTop_atBot tendsto_id).const_mul _)
 
+/-- **One subtraction.** If `F z / z` tends to `b` at infinity, then so does the difference quotient
+`(F z - F a) / (z - a)`. For `b = 0`, a function that grows more slowly than `z` vanishes at
+infinity after one subtraction. -/
+theorem tendsto_dslope_cobounded {l : Filter ℂ} (hl : l ≤ cobounded ℂ) {b : ℂ}
+    (h : Tendsto (fun z ↦ F z / z) l (𝓝 b)) (a : ℂ) : Tendsto (dslope F a) l (𝓝 b) := by
+  have hdiv : ∀ c : ℂ, Tendsto (fun z : ℂ ↦ c / z) l (𝓝 0) := fun c ↦ by
+    simpa using (tendsto_const_div_pow_cobounded one_ne_zero c).mono_left hl
+  have hlim := (h.sub (hdiv (F a))).div ((hdiv a).const_sub 1) (by simp)
+  rw [sub_zero, sub_zero, div_one] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hl (eventually_ne_cobounded a), hl (eventually_ne_cobounded 0)] with z hza hz
+  rw [Pi.div_apply, dslope_of_ne _ hza, slope_def_field, ← sub_div, one_sub_div hz,
+    div_div_div_cancel_right₀ hz]
+
 /-- The Cauchy kernel at a point off the real line gains one power of `x`: if `g` is integrable,
 then so is `x g(x) / (x - w)`. -/
 theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : Integrable g μ)
@@ -137,5 +160,45 @@ theorem integrable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg :
   simp only [Pi.add_apply]
   field_simp
   ring
+
+/-- The bound on the integrand `x g(x) / (x - z)` near a point outside the cut. -/
+private theorem norm_ofReal_mul_div_sub_le {g : ℝ → ℂ} {k x : ℝ} {z : ℂ} (hk : 0 < k)
+    (hz : z ∈ rightCutPlane c) (hx : c ≤ x) (hle : k * |x| ≤ ‖(x - z : ℂ)‖) :
+    ‖x * g x / (x - z)‖ ≤ k⁻¹ * ‖g x‖ := by
+  have h0 : 0 < ‖(x - z : ℂ)‖ := norm_pos_iff.mpr (ofReal_sub_ne_zero_of_mem_rightCutPlane hz hx)
+  rw [norm_div, norm_mul, norm_real, Real.norm_eq_abs, div_le_iff₀ h0, inv_mul_eq_div,
+    div_mul_eq_mul_div, le_div_iff₀ hk]
+  linarith [mul_le_mul_of_nonneg_left hle (norm_nonneg (g x))]
+
+private theorem aestronglyMeasurable_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ}
+    (hg : AEStronglyMeasurable g μ) (z : ℂ) :
+    AEStronglyMeasurable (fun x : ℝ ↦ x * g x / (x - z)) μ :=
+  (hg.mul (by fun_prop : Measurable fun x : ℝ ↦ (x / (x - z) : ℂ)).aestronglyMeasurable).congr
+    (ae_of_all _ fun x ↦ by simp only [Pi.mul_apply]; ring)
+
+/-- For `g` integrable on the cut `(c, ∞)`, the function `x g(x) / (x - w)` is integrable there for
+every `w` outside the cut, including the real points `w < c`. -/
+theorem integrableOn_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ} (hg : IntegrableOn g (Ioi c) μ)
+    (hw : w ∈ rightCutPlane c) : IntegrableOn (fun x : ℝ ↦ x * g x / (x - w)) (Ioi c) μ := by
+  obtain ⟨k, hk, hle⟩ := exists_pos_mul_abs_le_norm_ofReal_sub hw
+  exact Integrable.mono' (hg.norm.const_mul k⁻¹)
+    (aestronglyMeasurable_ofReal_mul_div_sub hg.aestronglyMeasurable w)
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : c < x) ↦
+      norm_ofReal_mul_div_sub_le hk hw hx.le (hle.self_of_nhds x hx.le)))
+
+/-- For `g` integrable on the cut `(c, ∞)`, the integral of `x g(x) / (x - w)` over the cut is
+continuous in `w` outside the cut. -/
+theorem continuousAt_setIntegral_ofReal_mul_div_sub {μ : Measure ℝ} {g : ℝ → ℂ}
+    (hg : IntegrableOn g (Ioi c) μ) (hw : w ∈ rightCutPlane c) :
+    ContinuousAt (fun z : ℂ ↦ ∫ x in Ioi c, x * g x / (x - z) ∂μ) w := by
+  obtain ⟨k, hk, hle⟩ := exists_pos_mul_abs_le_norm_ofReal_sub hw
+  refine continuousAt_of_dominated (.of_forall fun z ↦
+    aestronglyMeasurable_ofReal_mul_div_sub hg.aestronglyMeasurable z) ?_
+    (hg.norm.const_mul k⁻¹) ?_
+  · filter_upwards [hle, (isOpen_rightCutPlane c).mem_nhds hw] with z hz hzc
+    exact (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : c < x) ↦
+      norm_ofReal_mul_div_sub_le hk hzc hx.le (hz x hx.le))
+  · refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun x (hx : c < x) ↦ ?_)
+    exact continuousAt_const.div (by fun_prop) (ofReal_sub_ne_zero_of_mem_rightCutPlane hw hx.le)
 
 end EpsilonEridani
