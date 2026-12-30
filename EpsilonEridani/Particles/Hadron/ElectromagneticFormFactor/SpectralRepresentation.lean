@@ -55,7 +55,8 @@ is a further hypothesis. The single-pole form factor `singlePole` of nonzero cha
   `f` in the spacelike region.
 * `HasSpectralFunction t₀ f F A`: in addition, `F` has the boundary value `A` on the cut and
   satisfies the two conditions on growth and convergence above.
-* `subtractedSpectralMeasure t₀ A`: the measure `Im A(s) / (π s) ds` on the cut.
+* `subtractedSpectralMeasure t₀ A`: the measure `Im A(s) / (π s) ds` on the cut, pushed forward
+to `ℝ≥0` along `Real.toNNReal`.
 
 ## Main results
 
@@ -169,24 +170,30 @@ theorem const_smul (hF : HasElasticCut t₀ f F) (c : ℝ) :
   apply_ofReal t ht := by simp [hF.apply_ofReal t ht]
 
 /-- **The spacelike form factor determines its continuation.** If two form factors take equal
-values at spacelike momentum transfers accumulating at a point `t₁ < 0`, for instance on an
-arbitrarily short spacelike interval, their continuations agree outside the cut. -/
+values at spacelike momentum transfers accumulating at a point `t₁` below the threshold, for
+instance on an arbitrarily short spacelike interval, or only at the origin `t₁ = 0` itself, their
+continuations agree outside the cut. The agreement is required only within the spacelike region
+`Iic 0`, where the form factor coincides with its continuation. -/
 theorem eqOn_of_frequently_eq (hF : HasElasticCut t₀ f F) (hG : HasElasticCut t₀ g G) {t₁ : ℝ}
-    (ht₁ : t₁ < 0) (ht₁₀ : t₁ < t₀) (hfg : ∃ᶠ t in 𝓝[≠] t₁, f t = g t) :
+    (ht₁ : t₁ < t₀) (hfg : ∃ᶠ t in 𝓝[≠] t₁ ⊓ 𝓟 (Iic 0), f t = g t) :
     EqOn F G (elasticCutPlane t₀) := by
   refine hF.differentiableOn.eqOn_of_frequently_ofReal_eq hG.differentiableOn
     (isOpen_elasticCutPlane t₀) (isPreconnected_elasticCutPlane t₀)
-    (ofReal_mem_elasticCutPlane.mpr ht₁₀) ?_
-  refine (hfg.and_eventually (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds ht₁))).mono ?_
-  rintro t ⟨ht, ht'⟩
-  rw [hF.apply_ofReal t (le_of_lt ht'), hG.apply_ofReal t (le_of_lt ht'), ht]
+    (ofReal_mem_elasticCutPlane.mpr ht₁) ?_
+  rw [frequently_inf_principal] at hfg
+  refine hfg.mono fun t ⟨ht, hfe⟩ ↦ ?_
+  rw [hF.apply_ofReal t ht, hG.apply_ofReal t ht, hfe]
 
 /-- The continuation of a form factor is unique. -/
 theorem eqOn (hF : HasElasticCut t₀ f F) (hG : HasElasticCut t₀ f G) :
     EqOn F G (elasticCutPlane t₀) := by
   obtain ⟨t₁, ht₁⟩ := exists_lt (min 0 t₀)
-  exact hF.eqOn_of_frequently_eq hG (ht₁.trans_le (min_le_left _ _))
-    (ht₁.trans_le (min_le_right _ _)) (Frequently.of_forall fun _ ↦ rfl)
+  have hmem : ∀ᶠ t in 𝓝[≠] t₁, t ∈ Iic 0 := by
+    filter_upwards [mem_nhdsWithin_of_mem_nhds
+      (Iio_mem_nhds (ht₁.trans_le (min_le_left _ _)))] with t ht
+    exact ht.le
+  exact hF.eqOn_of_frequently_eq hG (ht₁.trans_le (min_le_right _ _)) (frequently_inf_principal.mpr
+    (hmem.frequently.and_eventually (Eventually.of_forall fun _ ↦ rfl)))
 
 /-- **Hermitian analyticity.** Since the form factor is real in the spacelike region, its
 continuation takes conjugate values at conjugate points. -/
@@ -233,10 +240,16 @@ theorem hasSpectralFunction_const (t₀ c : ℝ) :
     simpa using (tendsto_const_div_pow_cobounded one_ne_zero (c : ℂ)).mono_left inf_le_left
   integrableOn := by simp
 
-/-- The measure `Im A(s) / (π s) ds` on the cut `(t₀, ∞)`, as a measure on `ℝ≥0`. For a nonnegative
-spectral function `Im A` it represents the subtracted form factor `f 0 - f (-Q²)`
-(`HasSpectralFunction.representsCompleteBernstein`). Where `Im A` is negative the density is
-replaced by `0`. -/
+/-- The measure `Im A(s) / (π s) ds` on the cut `(t₀, ∞)`, pushed forward to `ℝ≥0` along
+`Real.toNNReal`. For a nonnegative spectral function `Im A` it represents the subtracted form
+factor `f 0 - f (-Q²)` (`HasSpectralFunction.representsCompleteBernstein`). Where `Im A` is
+negative the density is replaced by `0`.
+
+The threshold of a hadron is positive, and for `0 ≤ t₀` the measure has no atom at zero
+(`subtractedSpectralMeasure_singleton_zero`). The definition also admits a negative threshold,
+which the representing theorems never use: then the interval `(t₀, 0]` of the cut lies outside
+`ℝ≥0`, and `Real.toNNReal` collapses it to the single point `0`, so the measure acquires an atom
+there, of mass `∫⁻ s in Ioc t₀ 0, ENNReal.ofReal ((A s).im / (Real.pi * s)) ∂volume`. -/
 noncomputable def subtractedSpectralMeasure (t₀ : ℝ) (A : ℝ → ℂ) : Measure ℝ≥0 :=
   ((volume.restrict (Ioi t₀)).withDensity
     fun s ↦ ENNReal.ofReal ((A s).im / (Real.pi * s))).map Real.toNNReal
@@ -479,14 +492,15 @@ theorem apply_eq_add_integral (ht₀ : 0 < t₀) {t : ℝ} (ht : t ≤ 0) :
   rfl
 
 /-- **The spacelike form factor determines the spectral function.** If two form factors take equal
-values at spacelike momentum transfers accumulating at a point `t₁ < 0`, their continuations have
-the same boundary values on the cut, and in particular the same spectral function. -/
+values at spacelike momentum transfers accumulating at a point `t₁` below the threshold, within
+the spacelike region `Iic 0`, their continuations have the same boundary values on the cut, and in
+particular the same spectral function. -/
 theorem eqOn_boundaryValue_of_frequently_eq (h' : HasSpectralFunction t₀ g G B) {t₁ : ℝ}
-    (ht₁ : t₁ < 0) (ht₁₀ : t₁ < t₀) (hfg : ∃ᶠ t in 𝓝[≠] t₁, f t = g t) :
+    (ht₁ : t₁ < t₀) (hfg : ∃ᶠ t in 𝓝[≠] t₁ ⊓ 𝓟 (Iic 0), f t = g t) :
     EqOn A B (Ici t₀) := fun s hs ↦ by
   have := Real.nhdsWithin_upperHalfPlaneSet_neBot s
   refine tendsto_nhds_unique ((h.tendsto s hs).congr' ?_) (h'.tendsto s hs)
-  exact ((h.toHasElasticCut.eqOn_of_frequently_eq h'.toHasElasticCut ht₁ ht₁₀ hfg).mono
+  exact ((h.toHasElasticCut.eqOn_of_frequently_eq h'.toHasElasticCut ht₁ hfg).mono
     upperHalfPlaneSet_subset_elasticCutPlane).eventuallyEq_of_mem self_mem_nhdsWithin
 
 /-- **Uniqueness of the spectral representation.** Two form factors with the same threshold agree in
@@ -495,13 +509,15 @@ functions agree on the cut. -/
 theorem forall_sub_apply_zero_eq_iff (h' : HasSpectralFunction t₀ g G B) (ht₀ : 0 < t₀) :
     (∀ t ≤ 0, f t - f 0 = g t - g 0) ↔ ∀ s, t₀ < s → (A s).im = (B s).im := by
   refine ⟨fun heq s hs ↦ ?_, fun heq t ht ↦ ?_⟩
-  · have hfg : ∀ᶠ t in 𝓝[≠] (-1 : ℝ), f t = (g + fun _ ↦ f 0 - g 0 : ℝ → ℝ) t := by
+  · have hfg : ∀ᶠ t in 𝓝[≠] (-1 : ℝ), t ∈ Iic 0 ∧
+        f t = (g + fun _ ↦ f 0 - g 0 : ℝ → ℝ) t := by
       filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds neg_one_lt_zero)] with t ht
+      refine ⟨ht.le, ?_⟩
       simp only [Pi.add_apply]
-      linarith [heq t (le_of_lt ht)]
+      linarith [heq t ht.le]
     have hAB := h.eqOn_boundaryValue_of_frequently_eq
-      (h'.add (hasSpectralFunction_const t₀ (f 0 - g 0))) neg_one_lt_zero (by linarith)
-      hfg.frequently hs.le
+      (h'.add (hasSpectralFunction_const t₀ (f 0 - g 0))) (by linarith)
+      (frequently_inf_principal.mpr hfg.frequently) hs.le
     simpa using congrArg im hAB
   · rw [h.apply_eq_add_integral ht₀ ht, h'.apply_eq_add_integral ht₀ ht, add_sub_cancel_left,
       add_sub_cancel_left, setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by rw [heq s hs]]
