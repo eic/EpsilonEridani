@@ -143,7 +143,9 @@ theorem tracePart_family_linearMap_comm_apply_of_lorentzEquivariant
       LinearMap.pi fun i => c i • LinearMap.id
     let block := evalMix.comp family
     have hfamily (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-        family W = fun i => c i • W := rfl
+        family W = fun i => c i • W := by
+      funext i
+      simp only [family, LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.id_apply]
     have hblockEquiv (s : SL(2, ℂ)) (W : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
         block (Λ(s) * W * Λ(s)ᵀ) = Λ(s) * block W * Λ(s)ᵀ := by
       simpa only [block, evalMix, LinearMap.comp_apply, LinearMap.proj_apply, hfamily,

@@ -43,7 +43,9 @@ theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     tracePart (η : Mat ℝ) (Z X j) = Z (fun i => tracePart (η : Mat ℝ) (X i)) j := by
   apply Matrix.map_injective (f := ofRealHom) ofReal_injective
   have hCover (s : SL(2, ℂ)) : LorentzGroup.toComplex (Lorentz.SL2C.toLorentzGroup s) =
-      (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := rfl
+      (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := by
+    simp only [Lorentz.SL2C.toRestrictedLorentzGroup, MonoidHom.codRestrict,
+      LorentzGroup.toComplex, MonoidHom.coe_mk, OneHom.coe_mk]
   have hComplex (s : SL(2, ℂ)) :=
     complexifyMatrixFamilyMap_apply_mul_mul_of_intertwines (Z := Z) j
       (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s))
