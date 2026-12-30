@@ -223,6 +223,17 @@ theorem subgraph_endFields_map [Fintype E(G)] [Fintype L] (hK : K ≤ G) (e : E(
       g.endFields (Set.inclusion hK.edgeSet_mono e) :=
   (g.restrictEndFields hK e).property
 
+/-- An endpoint label on a retained line is inherited from its label in the ambient graph. -/
+@[simp]
+theorem mem_subgraph_endFields [Fintype E(G)] [Fintype L] (hK : K ≤ G) (e : E(K))
+    {p : V(K) × F} :
+    p ∈ (g.subgraph attach hK).endFields e ↔
+      Prod.map (Set.inclusion hK.vertexSet_mono) id p ∈
+        g.endFields (Set.inclusion hK.edgeSet_mono e) := by
+  rw [← g.subgraph_endFields_map attach hK e]
+  simp only [Sym2.mem_map, (inclusion_prodMap_id_injective (F := F) hK.vertexSet_mono).eq_iff,
+    exists_eq_right]
+
 /-- Re-embedding a boundary attachment gives the vertex recorded by the occurrence. -/
 @[simp]
 theorem inclusion_subgraphAttach [Fintype E(G)] [Fintype L] (hV : V(K) ⊆ V(G))
@@ -400,6 +411,17 @@ theorem map_subgraphTaggedLegLabels_subgraph [Fintype E(G)] [Fintype L] [Fintype
         (fun e => (e : β) ∈ E(K)) (fun e => (e : β) ∉ E(J))
         (fun _ _ hn he => hn (hJ.edgeSet_mono he))]
       simp only [tag, legs, p, Set.mem_ofPred_eq]
+
+/-- Computing the boundary fields of a nested subgraph agrees with direct restriction. -/
+@[simp]
+theorem boundaryFields_subgraph [Fintype E(G)] [Fintype L] [Fintype E(K)]
+    {J : Graph α β} (hK : K ≤ G) (hJ : J ≤ K) :
+    (g.subgraph attach hK).boundaryFields (g.subgraphAttach attach K) J =
+      g.boundaryFields attach J := by
+  simpa only [boundaryFields_def, fieldsOn_eq_map, Multiset.map_map, Function.comp_def,
+    Prod.map_apply', id_eq] using
+    congrArg (Multiset.map (Prod.snd ∘ Prod.snd))
+      (g.map_subgraphTaggedLegLabels_subgraph attach hK hJ)
 
 open Classical in
 private theorem SubgraphLeg.index_lt_count_of_vertex_mem [Fintype E(G)] [Fintype L]
@@ -657,6 +679,15 @@ theorem Iso.map_subgraphTaggedLegLabels [Fintype E(G)] [Fintype E(H)] [Fintype L
   simp only [subgraphTaggedLegLabels, taggedLegLabelsOn_def]
   rw [← hLegs, ← hEnds, ← Multiset.map_add, Multiset.filter_map]
   exact congrArg (Multiset.map m) (Multiset.filter_congr fun p _ => by simp [m])
+
+/-- Relabelling preserves the boundary field multiset, including its multiplicities. -/
+@[simp]
+theorem Iso.boundaryFields_mapSubgraph [Fintype E(G)] [Fintype E(H)] [Fintype L] [Fintype L']
+    (f : Iso g attach h attach') (S : Set.Iic G) :
+    h.boundaryFields attach' (f.toIso.mapSubgraph S) = g.boundaryFields attach S.val := by
+  simpa only [boundaryFields_def, fieldsOn_eq_map, Multiset.map_map, Function.comp_def,
+    Prod.map_apply', Equiv.prodCongr_apply, Equiv.refl_apply] using
+    (congrArg (Multiset.map (Prod.snd ∘ Prod.snd)) (f.map_subgraphTaggedLegLabels S)).symm
 
 open Classical in
 private noncomputable def Iso.subgraphLegEquiv [Fintype E(G)] [Fintype E(H)] [Fintype L]
