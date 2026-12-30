@@ -12,7 +12,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.DimensionalRegularization.On
 public import Physlib.Relativity.Tensors.RealTensor.Vector.MinkowskiProduct
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Topology.Instances.Complex
-import EpsilonEridani.Mathematics.Analysis.Asymptotics.ProdExtensions
+import EpsilonEridani.Mathematics.Analysis.Complex.Asymptotics
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.AsymptoticsExtensions
 
 /-!
@@ -117,46 +117,42 @@ def regularizedDenominator (x ε : ℝ) : ℂ :=
 @[simp] lemma regularizedDenominator_im (x ε : ℝ) : (regularizedDenominator x ε).im = ε := by
   simp [regularizedDenominator]
 
-open _root_.Asymptotics in
+open Asymptotics in
 /-- Along any filter, the regularized denominator is of the same asymptotic order as the
 pair of its real input and regulator. It is `O(g)` exactly when both components are. -/
 theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε : α → ℝ) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] fun a ↦ (x a, ε a) := by
-  let e := Complex.equivRealProdCLM
-  have he : ∀ a, e (regularizedDenominator (x a) (ε a)) = (x a, ε a) := by
-    intro a
-    simp only [e, Complex.equivRealProdCLM_apply, regularizedDenominator_re,
-      regularizedDenominator_im]
-  exact ⟨(e.isBigO_comp_rev _ l).congr_right he, (e.isBigO_comp _ l).congr_left he⟩
+  simpa only [regularizedDenominator_re, regularizedDenominator_im] using
+    isTheta_complex_re_im l (fun a ↦ regularizedDenominator (x a) (ε a))
 
-open EpsilonEridani _root_.Asymptotics in
+open Asymptotics in
 /-- If the real input is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
 regulator is `O(g)`. -/
 theorem isTheta_regularizedDenominator_iff_of_isTheta_re {α E : Type*}
     [Norm E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hx : x =Θ[l] g) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ ε =O[l] g := by
-  rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
-  exact ⟨fun h ↦ isBigO_snd_prod.trans h.isBigO,
-    fun hε ↦ ⟨hx.isBigO.prod_left' hε, hx.symm.isBigO.prod_rightl ε⟩⟩
+  simpa only [regularizedDenominator_im] using
+    isTheta_complex_iff_of_isTheta_re (f := fun a ↦ regularizedDenominator (x a) (ε a))
+      (by simpa only [regularizedDenominator_re] using hx)
 
-open EpsilonEridani _root_.Asymptotics in
+open Asymptotics in
 /-- If the regulator is `Θ(g)`, the regularized denominator is `Θ(g)` exactly when its
 real input is `O(g)`. -/
 theorem isTheta_regularizedDenominator_iff_of_isTheta_im {α E : Type*}
     [Norm E] {l : Filter α} {x ε : α → ℝ} {g : α → E} (hε : ε =Θ[l] g) :
     (fun a ↦ regularizedDenominator (x a) (ε a)) =Θ[l] g ↔ x =O[l] g := by
-  rw [(isTheta_regularizedDenominator_prod l x ε).isTheta_congr_left]
-  exact ⟨fun h ↦ isBigO_fst_prod.trans h.isBigO,
-    fun hx ↦ ⟨hx.prod_left' hε.isBigO, hε.symm.isBigO.prod_rightr x⟩⟩
+  simpa only [regularizedDenominator_re] using
+    isTheta_complex_iff_of_isTheta_im (f := fun a ↦ regularizedDenominator (x a) (ε a))
+      (by simpa only [regularizedDenominator_im] using hε)
 
-open _root_.Asymptotics Topology in
-/-- As `lam → 0⁺`, if the real input and regulator have orders `Θ(Q² * lam ^ a)` and
-`Θ(Q² * lam ^ r)`, the denominator has order `Θ(Q² * lam ^ min a r)`. -/
-theorem isTheta_regularizedDenominator_rpow {x ε : ℝ → ℝ} {Q a r : ℝ}
-    (hx : x =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ a)
-    (hε : ε =Θ[𝓝[>] 0] fun lam ↦ Q ^ 2 * lam ^ r) :
+open Asymptotics Topology in
+/-- As `lam → 0⁺`, if the real input and regulator have orders `Θ(c * lam ^ a)` and
+`Θ(c * lam ^ r)`, the denominator has order `Θ(c * lam ^ min a r)`. -/
+theorem isTheta_regularizedDenominator_rpow {x ε : ℝ → ℝ} {c a r : ℝ}
+    (hx : x =Θ[𝓝[>] 0] fun lam ↦ c * lam ^ a)
+    (hε : ε =Θ[𝓝[>] 0] fun lam ↦ c * lam ^ r) :
     (fun lam ↦ regularizedDenominator (x lam) (ε lam)) =Θ[𝓝[>] 0]
-      fun lam ↦ Q ^ 2 * lam ^ min a r := by
+      fun lam ↦ c * lam ^ min a r := by
   rcases le_total r a with hr | hr
   · rw [min_eq_right hr]
     exact (isTheta_regularizedDenominator_iff_of_isTheta_im hε).mpr

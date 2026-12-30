@@ -23,13 +23,13 @@ denominator order `Θ(lam ^ 0)`.
 
 When the virtuality is `Θ(Q² * lam ^ s.virtExp)`, the denominator retains that
 order exactly when `ε = O(Q² * lam ^ s.virtExp)`. If the regulator has order
-`Θ(Q² * lam ^ r)`, `FeynmanDiagrams.isTheta_regularizedDenominator_rpow` gives
+`Θ(Q² * lam ^ r)`, `FeynmanDiagrams.isTheta_regularizedDenominator_rpow` with `c := Q ^ 2` gives
 order `Θ(Q² * lam ^ min s.virtExp r)`. Interpreting any of these `Θ` comparisons
 as exact powers of `lam` requires `Q ≠ 0`.
 `HasScaling.isTheta_bilinForm_self` gives the virtuality comparison when
 `HasScaling` and `B.IsRefl` hold and the longitudinal and transverse powers
 differ. For tied powers,
-`EpsilonEridani.LinearMap.BilinForm.LightConeBasis.isTheta_bilinForm_self_of_tendsto`
+`EpsilonEridani.isTheta_lightConeBasis_bilinForm_self_of_tendsto`
 in `LightConeBasis/Asymptotics.lean` gives it under `B.IsRefl` when the two terms divided by
 `Q² * lam ^ s.virtExp` have limits with nonzero sum.
 
