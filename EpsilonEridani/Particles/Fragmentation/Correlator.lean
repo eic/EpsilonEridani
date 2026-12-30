@@ -63,7 +63,7 @@ is normalized with respect to the observed hadron momentum, and the gauge-link p
 structure FragCorrelator (Hadron Flavor : Type*) where
   /-- Observed hadron species. -/
   hadron : Hadron
-  /-- Fragmenting quark flavour. -/
+  /-- Label of the fragmenting parton: a quark flavour, or a species that may be the gluon. -/
   flavor : Flavor
   /-- Renormalisation scale squared. -/
   scaleSq : ℝ
@@ -383,6 +383,14 @@ def fractionMeasure : Measure ℝ := (K.spectralMeasure μ r A).map (fun ω : �
 
 theorem fractionMeasure_def : K.fractionMeasure μ r A =
     (K.spectralMeasure μ r A).map (fun ω : ℝ => ω⁻¹) := (rfl)
+
+/-- The fraction spectrum depends on the amplitude only through the weights of the final states.
+The two amplitudes may take values in different spaces. -/
+theorem fractionMeasure_congr_stateWeight {E' : Type*} [NormedAddCommGroup E']
+    {A : FragCorrelator Hadron Flavor → ℝ → X → E} {A' : FragCorrelator Hadron Flavor → ℝ → X → E'}
+    (h : K.stateWeight A = K.stateWeight A') :
+    K.fractionMeasure μ r A = K.fractionMeasure μ r A' := by
+  simp only [fractionMeasure_def, spectralMeasure_def, h]
 
 /-- The direct pushforward from the final states to the fraction is the same as the successive
 pushforwards via the Fourier frequency and its reciprocal. -/
