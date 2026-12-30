@@ -118,8 +118,8 @@ theorem isTheta_regularizedDenominator_prod {α : Type*} (l : Filter α) (x ε :
   let e := Complex.equivRealProdCLM
   have he : ∀ a, e (regularizedDenominator (x a) (ε a)) = (x a, ε a) := by
     intro a
-    change ((regularizedDenominator (x a) (ε a)).re, (regularizedDenominator (x a) (ε a)).im) = _
-    rw [regularizedDenominator_re, regularizedDenominator_im]
+    simp only [e, Complex.equivRealProdCLM_apply, regularizedDenominator_re,
+      regularizedDenominator_im]
   exact ⟨(e.isBigO_comp_rev _ l).congr_right he, (e.isBigO_comp _ l).congr_left he⟩
 
 /-- The $+i\varepsilon$ denominator is nonzero for all $\varepsilon > 0$. -/
@@ -147,6 +147,14 @@ lemma massiveDenominator_ne_zero (k : Momentum) (mass ε : ℝ) (hε : 0 < ε) :
 /-- Advanced denominator implementing the $-i\varepsilon$ prescription. -/
 def advancedDenominator (x ε : ℝ) : ℂ :=
   (x : ℂ) - Complex.I * (ε : ℂ)
+
+/-- The real part of the advanced denominator is its real input. -/
+@[simp] lemma advancedDenominator_re (x ε : ℝ) : (advancedDenominator x ε).re = x := by
+  simp [advancedDenominator]
+
+/-- The imaginary part of the advanced denominator is the negated regulator. -/
+@[simp] lemma advancedDenominator_im (x ε : ℝ) : (advancedDenominator x ε).im = -ε := by
+  simp [advancedDenominator]
 
 /-- Generic right-limit (approach from positive side) at the origin. -/
 def rightLimitAtZero (F : ℝ → ℂ) (L : ℂ) : Prop :=
@@ -186,13 +194,11 @@ lemma advancedDenominator_conj (x ε : ℝ) :
 
 /-- The real parts of the $\pm i\varepsilon$ denominators coincide. -/
 lemma regularizedDenominator_re_eq_advanced_re (x ε : ℝ) :
-    (regularizedDenominator x ε).re = (advancedDenominator x ε).re := by
-  simp [regularizedDenominator, advancedDenominator]
+    (regularizedDenominator x ε).re = (advancedDenominator x ε).re := by simp
 
 /-- The imaginary parts differ by a sign between retarded and advanced prescriptions. -/
 lemma regularizedDenominator_im_eq_neg_advanced_im (x ε : ℝ) :
-    (regularizedDenominator x ε).im = - (advancedDenominator x ε).im := by
-  simp [regularizedDenominator, advancedDenominator]
+    (regularizedDenominator x ε).im = - (advancedDenominator x ε).im := by simp
 
 /-- Placeholder for gluon propagator in momentum space with gauge-choice data.
     In covariant gauges: D_μν(k) = -g_μν / (k² + iε) + gauge-dependent term.
