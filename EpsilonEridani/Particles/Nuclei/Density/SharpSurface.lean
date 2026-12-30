@@ -11,6 +11,7 @@ import EpsilonEridani.SpaceAndTime.Space.Integrals.BasicExtensions
 import EpsilonEridani.SpaceAndTime.Space.SliceExtensions
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Sharp-surface limit of the Woods–Saxon thickness
@@ -305,11 +306,8 @@ theorem tendstoUniformly_woodsSaxon_thickness (nuc : Nucleus) {R : ℝ} (hR : 0 
     have hv : Tendsto (Subtype.val : Ioi (0 : ℝ) → ℝ) (comap Subtype.val (𝓝[>] (0 : ℝ)))
         (𝓝 0) := tendsto_comap.mono_right nhdsWithin_le_nhds
     simpa only [hB0, Function.comp_def] using (hB.continuousAt (x := 0)).tendsto.comp hv
-  rw [Metric.tendstoUniformly_iff]
-  intro ε hε
-  filter_upwards [ht.eventually_lt_const hε] with a ha b
-  rw [dist_comm, Real.dist_eq]
-  exact (abs_woodsSaxon_thickness_sub_hardSphere_le nuc hR a.property b).trans_lt ha
+  refine TauCeti.tendstoUniformly_of_eventually_norm_sub_le ht (.of_forall fun a b => ?_)
+  simpa only [Real.norm_eq_abs] using abs_woodsSaxon_thickness_sub_hardSphere_le nuc hR a.property b
 
 end Nucleus.DensityProfile
 
