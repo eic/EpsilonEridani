@@ -29,11 +29,16 @@ any nucleus, including the up and down counts and zero net valence for all other
   diverge, so the valence numbers do not follow from the full moment system. They follow from the
   scalar equation of `P_qq` solved by each valence density `q_i - qbar_i`, with `γ_qq(1) = 0`.
 
-Integrability at positive scales is needed for the signed valence combinations only, including those
-of zero net valence, and not for the quark and antiquark densities separately. The remaining
-hypotheses in `x` are the convergence of the integrals of the plus distribution `[1 / (1 - z)]₊` and
-the domination that justifies differentiating the moments under the integral sign. They are stated
-for the per-nucleus densities on `(0, 1]`.
+For the number sum rules, integrability at positive scales is needed for the signed valence
+combinations only, including those of zero net valence, and not for the quark and antiquark
+densities separately. The momentum sum rule from the equation in `x` needs `x f_j` to be integrable
+for every species `j`. The remaining hypotheses in `x` are the convergence of the integrals of the
+plus distribution `[1 / (1 - z)]₊` and the domination that justifies differentiating the moments
+under the integral sign. They are stated for the per-nucleus densities on `(0, 1]`.
+
+Both routes assume the evolution at every log scale `τ = log Q²`, and the momentum statements assume
+a coupling that is continuous there, as `DglapMomentSystem` does. A one-loop coupling with a Landau
+pole, whose evolution holds on one side of the pole only, is not covered.
 
 ## Main statements
 

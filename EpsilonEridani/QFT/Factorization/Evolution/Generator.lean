@@ -74,6 +74,8 @@ in `CoefficientFunctional`.
   of a solution of a flavour-blind equation solves the scalar equation of the quark-quark entry.
   `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pairing` is the case of
   a quark-quark kernel in normal form, in which only the convergence of its integrals is required.
+  `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq` is the case of
+  `P_qq`, in which only the integral of the plus distribution has to converge.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
   `dglapGenerator_sub`: linearity in the matrix.
 * `mellinDis_dglapGenerator_loKernelMatrix`: at a complex index with `1 < Re N`,
@@ -845,6 +847,29 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
   hf.dotProduct_of_mem_nonSingletSector hw fun x hx τ =>
     P.convolve_pairing_dotProduct w _ hx.2 (fun s hs hx1 => hreg s hs x ⟨hx.1, hx1⟩ τ)
       fun s hs hx1 => hplus s hs x ⟨hx.1, hx1⟩ τ
+
+/-- **Non-singlet combinations evolve with `P_qq` alone.** This is
+`IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pairing` for the
+leading-order quark-quark kernel and arbitrary other channels. The regular part of `P_qq` is
+bounded, so the only convergence required is that of the integral of `[1 / (1 - z)]₊`, at every
+`0 < x < 1` and every scale, for every density with a non-zero weight. The spacelike and the
+timelike leading-order kernel matrices are both of this form. -/
+theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq
+    {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors}
+    {qg gq gg : CoefficientFunctional} {αs : RunningCoupling} {f : Species Flavor → ℝ → ℝ → ℝ}
+    (hf : IsDGLAPGeneratorLogScaleEquation (flavorBlindMatrix (pqq c).pairing qg gq gg) αs f)
+    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+      (fun z => (1 - z)⁻¹ *
+        (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
+      volume 0 1) :
+    IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+      fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2 :=
+  hf.dotProduct_of_mem_nonSingletSector_of_pairing hw
+    (fun s hs x hx τ => intervalIntegrable_pqq_regular_mul c <|
+      intervalIntegrable_of_plusOneMinus_integrand <| by
+        simpa only [Convolution.mellinTestFunction_one _ hx.2.le] using hplus s hs x hx τ)
+    fun s hs x hx τ => Or.inr (hplus s hs x hx τ)
 
 /-- **Differentiation of the moments under the integral sign.** Let `f` solve the generator
 equation of `C`. If the moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly

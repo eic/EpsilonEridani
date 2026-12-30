@@ -27,6 +27,8 @@ that rises at least as fast as `1 / x` at small `x`.
 
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loKernelMatrix`: a non-singlet combination of a
   leading-order solution solves the scalar equation of `P_qq`.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix`: the
+  `n`-th moment of a non-singlet combination evolves by `γ_qq(n + 1)`, for every `n ≥ 0`.
 * `IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_loKernelMatrix`: the integral
   `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` is the same at all positive `Q²`.
 * `IsDGLAPGeneratorLogScaleEquation.integral_valenceDensity_eq_of_loKernelMatrix`: the case
@@ -56,7 +58,12 @@ variable {Flavor : Type} [Fintype Flavor] [DecidableEq Flavor] {c : ColorFactors
 generator equation of `loKernelMatrix c`. For a non-singlet `w`, the combination `w ⬝ᵥ f` solves the
 scalar equation of `P_qq` at every `0 < x ≤ 1`, provided that the integral of the plus distribution
 `[1 / (1 - z)]₊` in the convolution converges at every `0 < x < 1` for every density with a non-zero
-weight. The gluon density has weight zero, so nothing is required of it. -/
+weight. The gluon density has weight zero, so nothing is required of it.
+
+At `x = 1` that integral diverges unless the density vanishes there. Both the equation of `f` and
+that of the combination then take it to be zero, the value of a divergent integral in Mathlib, so
+at this endpoint the theorem relates two equations with the same convention and does not assert
+that the convolution converges. The moments do not depend on the value at the endpoint. -/
 theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loKernelMatrix
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
     {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector)
@@ -67,11 +74,40 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loKernelMatrix
     IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
       fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2 := by
   rw [loKernelMatrix_def] at hf
-  exact hf.dotProduct_of_mem_nonSingletSector_of_pairing hw
-    (fun s hs x hx τ => intervalIntegrable_pqq_regular_mul c <|
-      intervalIntegrable_of_plusOneMinus_integrand <| by
-        simpa only [Convolution.mellinTestFunction_one _ hx.2.le] using hplus s hs x hx τ)
-    fun s hs x hx τ => Or.inr (hplus s hs x hx τ)
+  exact hf.dotProduct_of_mem_nonSingletSector_of_pqq hw hplus
+
+/-- **The moments of a non-singlet combination evolve with `γ_qq` alone.** Let `f` solve the
+generator equation of `loKernelMatrix c`. For a non-singlet `w`, the `n`-th moment of the
+combination `w ⬝ᵥ f` has derivative `α_s / 2π` times `γ_qq(n + 1)` times itself. This holds at every
+`n`, including `n = 0`, which the full moment system excludes. The integrability, absolute
+convergence and domination hypotheses on the moment concern the combination only, not the
+densities separately. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
+    {w : Species Flavor → ℝ} (hw : w ∈ nonSingletSector) {n : ℕ} {τ : ℝ}
+    (hplus : ∀ s, w s ≠ 0 → ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ, IntervalIntegrable
+      (fun z => (1 - z)⁻¹ *
+        (Convolution.mellinTestFunction (fun y => f s y (Real.exp τ)) x z - f s x (Real.exp τ)))
+      volume 0 1)
+    (hmeas : ∀ᶠ σ in nhds τ, AEStronglyMeasurable
+      (fun x => x ^ n * (w ⬝ᵥ fun s => f s x (Real.exp σ))) (volume.restrict (Ioc 0 1)))
+    (hint : IntegrableOn (fun x => x ^ n * (w ⬝ᵥ fun s => f s x (Real.exp τ))) (Ioc 0 1))
+    (hplusN : IntegrableOn (CoefficientFunctional.plusConvolveIntegrand (fun z => (1 - z)⁻¹)
+      (fun x => w ⬝ᵥ fun s => f s x (Real.exp τ)) ((n : ℂ) + 1)) (Ioc 0 1 ×ˢ Ioc 0 1))
+    {ε : ℝ} (hε : 0 < ε) {bound : ℝ → ℝ} (hb : IntegrableOn bound (Ioc 0 1))
+    (hbound : ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+      |x ^ n * dglapGeneratorRhsLogScale (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs
+        (fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2) () x s| ≤ bound x) :
+    HasDerivAt (fun σ => ((PDF.mellinMoment
+        (fun _ : Unit => fun x Q2 => w ⬝ᵥ fun s => f s x Q2) n () (Real.exp σ) : ℝ) : ℂ))
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * gammaQQ c (n + 1) *
+        ((PDF.mellinMoment
+          (fun _ : Unit => fun x Q2 => w ⬝ᵥ fun s => f s x Q2) n () (Real.exp τ) : ℝ) : ℂ)) τ := by
+  have hN : 0 < ((n : ℂ) + 1).re := by
+    simpa using n.cast_add_one_pos (α := ℝ)
+  rw [gammaQQ_eq_complexMoment c hN]
+  exact (hf.dotProduct_of_loKernelMatrix hw hplus).hasDerivAt_ofReal_mellinMoment_of_pairing
+    (mellinDisConvergent_pqq_regular c hN) hmeas hint (Or.inr hplusN) hε hb hbound
 
 /-- **The integral of a non-singlet combination is conserved by leading-order evolution.** Let `f`
 solve the generator equation of `loKernelMatrix c`, and let `w` be non-singlet. Suppose that the
@@ -101,13 +137,12 @@ theorem IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_loKernelMatri
   have hderiv (τ : ℝ) : HasDerivAt (fun σ => ((PDF.mellinMoment
       (fun _ : Unit => fun x Q2 => w ⬝ᵥ fun s => f s x Q2) 0 () (Real.exp σ) : ℝ) : ℂ)) 0 τ := by
     obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound τ
-    have h := (hf.dotProduct_of_loKernelMatrix hw hplus).hasDerivAt_ofReal_mellinMoment_of_pairing
-      (n := 0) (τ := τ) (by rw [h1]; exact mellinDisConvergent_pqq_regular c (by simp))
+    have h := hf.hasDerivAt_mellinMoment_dotProduct_of_loKernelMatrix hw (n := 0) hplus
       (.of_forall fun σ => by simpa only [pow_zero, one_mul] using (hint σ).aestronglyMeasurable)
-      (by simpa only [pow_zero, one_mul] using hint τ) (Or.inr (by rw [h1]; exact hplusN τ))
+      (by simpa only [pow_zero, one_mul] using hint τ) (by rw [h1]; exact hplusN τ)
       hε hb (by simpa only [pow_zero, one_mul] using hbd)
     -- The rate is the anomalous dimension `γ_qq(1)`, which vanishes.
-    rwa [h1, ← gammaQQ_eq_complexMoment c (by simp), gammaQQ_one, mul_zero, zero_mul] at h
+    rwa [h1, gammaQQ_one, mul_zero, zero_mul] at h
   have h := Complex.ofReal_injective (eq_of_hasDerivAt_zero hderiv (Real.log Q1) (Real.log Q2))
   simpa only [PDF.mellinMoment_eq_intervalIntegral, pow_zero, one_mul, Real.exp_log hQ1,
     Real.exp_log hQ2] using h
