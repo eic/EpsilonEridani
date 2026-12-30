@@ -32,8 +32,8 @@ that rises at least as fast as `1 / x` at small `x`.
 
 * `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_loKernelMatrix`: a non-singlet combination of a
   leading-order solution solves the scalar equation of `P_qq`.
-* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_dotProduct_of_loKernelMatrix`: the
-  `n`-th moment of a non-singlet combination evolves by `γ_qq(n + 1)`, for every `n ≥ 0`.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment_dotProduct_of_loKernelMatrix`:
+  the `n`-th moment of a non-singlet combination evolves by `γ_qq(n + 1)`, for every `n ≥ 0`.
 * `IsDGLAPGeneratorLogScaleEquation.integral_dotProduct_eq_of_loKernelMatrix`: the integral
   `∫₀¹ (w ⬝ᵥ f)(x, Q²) dx` is the same at all `Q²` with `log Q²` in an open preconnected `T`.
 * `IsDGLAPGeneratorLogScaleEquation.integral_valenceDensity_eq_of_loKernelMatrix`: the case
