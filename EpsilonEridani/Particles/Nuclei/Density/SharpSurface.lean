@@ -54,16 +54,15 @@ private lemma radial_shell_weight_le {R a r : ℝ} (hR : 0 ≤ R) (ha : 0 < a) (
       field_simp
       ring
 
-private lemma integral_radial_shell_error_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a)
-    (hrad : IntegrableOn (fun r : ℝ => r ^ 2 *
-      |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r|) (Ioi 0)) :
+private lemma integral_radial_shell_error_le {R a : ℝ} (hR : 0 ≤ R) (ha : 0 < a) :
     ∫ r in Ioi (0 : ℝ), r ^ 2 * |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r| ≤
       4 * a * (R + 4 * a) ^ 2 := by
   have hdom : Integrable (fun r : ℝ => exp (-((2 * a)⁻¹ * |r - R|))) :=
     (TauCeti.integrable_exp_neg_mul_abs (by positivity : 0 < (2 * a)⁻¹)).comp_sub_right R
   calc
     _ ≤ ∫ r in Ioi (0 : ℝ), (R + 4 * a) ^ 2 * exp (-((2 * a)⁻¹ * |r - R|)) := by
-      refine setIntegral_mono_on hrad (hdom.const_mul _).integrableOn measurableSet_Ioi ?_
+      refine integral_mono_of_nonneg (ae_of_all _ fun _ => by positivity)
+        (hdom.const_mul _).integrableOn ((ae_restrict_mem measurableSet_Ioi).mono ?_)
       intro r hr
       exact (mul_le_mul_of_nonneg_left (abs_sigmoid_sub_indicator_le R a r) (sq_nonneg r)).trans
         (radial_shell_weight_le hR ha hr.le)
@@ -85,16 +84,9 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
   let f : Space → ℝ := fun x => woodsSaxonDensity 1 R a ‖x‖
   let g : Space → ℝ := (Metric.closedBall 0 R).indicator fun _ => 1
   let e : ℝ → ℝ := fun r => |sigmoid ((R - r) / a) - (Iic R).indicator (fun _ => 1) r|
-  have hf : Integrable f := integrable_woodsSaxonDensity_norm 1 R ha
-  have hg : Integrable g := Space.integrable_indicator_closedBall_const 0 R 1
   have he (x : Space) : |f x - g x| = e ‖x‖ := by
     by_cases hx : ‖x‖ ≤ R <;>
       simp [f, g, e, woodsSaxonDensity_def, hx, Metric.mem_closedBall]
-  have hrad : IntegrableOn (fun r : ℝ => r ^ 2 * e r) (Ioi 0) := by
-    have h := (hf.sub hg).norm
-    simp_rw [Pi.sub_apply, Real.norm_eq_abs, he] at h
-    simpa [Space.finrank_eq_dim, smul_eq_mul] using
-      (integrable_fun_norm_addHaar (μ := (volume : Measure Space)) (f := e)).1 h
   calc
     _ = ∫ x : Space, e ‖x‖ := integral_congr_ae (.of_forall he)
     _ = 4 * π * ∫ r in Ioi (0 : ℝ), r ^ 2 * e r := by
@@ -103,7 +95,7 @@ lemma integral_abs_woodsSaxonDensity_sub_indicator_closedBall_le {R a : ℝ}
       simp only [nsmul_eq_mul, Nat.cast_ofNat, Nat.reduceSub, smul_eq_mul]
       ring
     _ ≤ _ := by
-      nlinarith [mul_le_mul_of_nonneg_left (integral_radial_shell_error_le hR ha hrad)
+      nlinarith [mul_le_mul_of_nonneg_left (integral_radial_shell_error_le hR ha)
         (show 0 ≤ 4 * π by positivity)]
 
 /-- The unit Woods–Saxon normalization integral differs from the volume of the ball of radius
@@ -179,18 +171,6 @@ private lemma integral_abs_shell_slice_le {R a b : ℝ} (hR : 0 < R) (ha : 0 < a
     simpa only [Pi.add_apply] using (hG.add hE).comp_sub_right c
   have hle (z : ℝ) (hz : z ∈ Ioi (0 : ℝ)) : f z ≤ G (z - c) + E (z - c) :=
     (abs_sigmoid_sub_indicator_le _ _ _).trans (shell_exp_le_chord_exp hR ha hz.le)
-  have hf : IntegrableOn f (Ioi 0) := by
-    refine hdom.integrableOn.mono' ?_ ?_
-    · have hi : Measurable ((Iic R).indicator (fun _ => (1 : ℝ))) :=
-        measurable_const.indicator measurableSet_Iic
-      have hrad : Measurable fun z : ℝ => √(z ^ 2 + b ^ 2) := by fun_prop
-      have hs : Measurable fun z : ℝ => sigmoid ((R - √(z ^ 2 + b ^ 2)) / a) :=
-        continuous_sigmoid.measurable.comp ((measurable_const.sub hrad).div_const a)
-      simpa only [f, Real.norm_eq_abs, Pi.sub_apply, Function.comp_apply] using
-        (hs.sub (hi.comp hrad)).norm.aestronglyMeasurable
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with z hz
-      rw [norm_of_nonneg (abs_nonneg _)]
-      exact hle z hz
   have heven : (fun z : ℝ => f |z|) = f := by
     funext z
     simp [f, sq_abs]
@@ -198,7 +178,8 @@ private lemma integral_abs_shell_slice_le {R a b : ℝ} (hR : 0 < R) (ha : 0 < a
     _ = 2 * ∫ z in Ioi (0 : ℝ), f z := by rw [← integral_comp_abs, heven]
     _ ≤ 2 * ∫ z : ℝ, (G (z - c) + E (z - c)) := by
       gcongr
-      exact (setIntegral_mono_on hf hdom.integrableOn measurableSet_Ioi hle).trans
+      exact (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) hdom.integrableOn
+        ((ae_restrict_mem measurableSet_Ioi).mono hle)).trans
         (setIntegral_le_integral hdom (ae_of_all _ fun z => by dsimp [G, E]; positivity))
     _ = _ := by
       have hshift := integral_sub_right_eq_self (μ := (volume : Measure ℝ)) (G + E) c
