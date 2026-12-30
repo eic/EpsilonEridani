@@ -8,7 +8,6 @@ module
 public import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Basic
 public import PhyslibAlpha.Relativity.Tensors.ComplexTensor.Metrics.Pre
 import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Basis
-import EpsilonEridani.Mathematics.LinearAlgebra.PiExtensions
 
 /-!
 # Trace projections of Lorentz-equivariant maps
@@ -157,12 +156,13 @@ theorem tracePart_family_linearMap_comm_apply_of_lorentzEquivariant
   have htrace : (tracePart ηℂ).comp evalMix = evalMix.comp ((tracePart ηℂ).compLeft ι) := by
     apply ext_linearMap_matrixFamily
     intro a b c
-    simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, compLeft_eq_comp,
-      Function.comp_def,
-      ← (tracePart ηℂ).map_smul, Matrix.smul_single, smul_eq_mul, mul_one] using
+    change tracePart ηℂ (Z (fun i => Matrix.single a b (c i)) j) =
+      Z (fun i => tracePart ηℂ (Matrix.single a b (c i))) j
+    simpa only [← (tracePart ηℂ).map_smul, Matrix.smul_single, smul_eq_mul, mul_one] using
       hblock c (Matrix.single a b 1)
-  simpa only [evalMix, LinearMap.comp_apply, LinearMap.proj_apply, compLeft_eq_comp,
-    Function.comp_def, ηℂ] using LinearMap.congr_fun htrace X
+  have h := LinearMap.congr_fun htrace X
+  change tracePart ηℂ (Z X j) = Z (fun i => tracePart ηℂ (X i)) j at h
+  exact h
 
 /-- A linear mixing of families of four-dimensional complex tensor matrices
 commutes with pointwise traceless projection at any output label where it is equivariant. -/
@@ -181,16 +181,5 @@ theorem tracelessPart_family_linearMap_comm_apply_of_lorentzEquivariant
     congrFun (Z.map_sub X (fun i => tracePart ((η).map ofRealHom) (X i))).symm j
 
 end Mixing
-
-/-- An equivariant linear endomorphism of four-dimensional complex rank-two tensors commutes
-with the traceless projection. -/
-theorem tracelessPart_linearMap_comm_apply_of_lorentzEquivariant
-    {R : Module.End ℂ (Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ)}
-    (hR : ∀ (s : SL(2, ℂ)) X, R (Λ(s) * X * Λ(s)ᵀ) = Λ(s) * R X * Λ(s)ᵀ)
-    (X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
-    tracelessPart ((η).map ofRealHom) (R X) =
-      R (tracelessPart ((η).map ofRealHom) X) := by
-  rw [tracelessPart_apply, tracelessPart_apply, map_sub,
-    tracePart_linearMap_comm_apply_of_lorentzEquivariant hR]
 
 end EpsilonEridani
