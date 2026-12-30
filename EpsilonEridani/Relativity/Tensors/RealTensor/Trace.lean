@@ -7,8 +7,9 @@ module
 
 public import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.MetricTrace
 public import Physlib.Relativity.LorentzGroup.Restricted.Basic
-import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Complexification
+import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.BaseChange
 import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Equivariant
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Trace projections of real Lorentz-equivariant maps
@@ -30,6 +31,11 @@ namespace EpsilonEridani
 
 local notation "Mat" => Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3)
 
+/-- The complex matrix of a Lorentz transformation is obtained by mapping its real entries. -/
+theorem lorentzGroup_toComplex_apply {d : ℕ} (Λ : LorentzGroup d) :
+    LorentzGroup.toComplex Λ = Λ.val.map ofRealHom := by
+  simp only [LorentzGroup.toComplex, MonoidHom.coe_mk, OneHom.coe_mk]
+
 variable {ι κ : Type*}
 
 /-- A real-linear mixing of families of four-dimensional tensor matrices commutes with pointwise
@@ -42,29 +48,30 @@ theorem tracePart_real_family_linearMap_comm_apply_of_lorentzEquivariant
     (X : ι → Mat ℝ) :
     tracePart (η : Mat ℝ) (Z X j) = Z (fun i => tracePart (η : Mat ℝ) (X i)) j := by
   apply Matrix.map_injective (f := ofRealHom) ofReal_injective
-  have toComplex_apply {d : ℕ} (Λ : LorentzGroup d) :
-      LorentzGroup.toComplex Λ = Λ.val.map ofRealHom := rfl
+  have hAlgebraMap : algebraMap ℝ ℂ = ofRealHom :=
+    RingHom.ext fun x => (congrFun coe_algebraMap x).trans (ofRealHom_eq_coe x).symm
   have hCover (s : SL(2, ℂ)) : LorentzGroup.toComplex (Lorentz.SL2C.toLorentzGroup s) =
       (Lorentz.SL2C.toRestrictedLorentzGroup s).val.val.map ofRealHom := by
-    simp only [toComplex_apply,
+    simp only [lorentzGroup_toComplex_apply,
       Lorentz.SL2C.toLorentzGroup_apply_coe, Lorentz.SL2C.toRestrictedLorentzGroup_apply_coe_coe]
   have hComplex (s : SL(2, ℂ)) :=
-    linearMapLeftRightHom_apply_mul_mul_of_intertwines (Z := Z) j
+    linearMapLeftRightHom_apply_mul_mul_of_intertwines (S := ℂ) (Z := Z) j
       (hZ (Lorentz.SL2C.toRestrictedLorentzGroup s))
-  let Zℂ := isBaseChange_ofRealMatrixFamily.linearMapLeftRightHom ofRealMatrixFamily Z
+  let Zℂ := (isBaseChange_algebraMapMatrixFamily (S := ℂ)).linearMapLeftRightHom
+    (algebraMapMatrixFamily (S := ℂ)) Z
   have hTraceFamily :
-      (fun i => tracePart ((η : Mat ℝ).map ofRealHom) (ofRealMatrixFamily X i)) =
-        ofRealMatrixFamily (fun i => tracePart (η : Mat ℝ) (X i)) := by
+      (fun i => tracePart ((η : Mat ℝ).map ofRealHom) (algebraMapMatrixFamily X i)) =
+        algebraMapMatrixFamily (fun i => tracePart (η : Mat ℝ) (X i)) := by
     funext i
-    simp only [ofRealMatrixFamily_apply, tracePart_map]
+    simp only [algebraMapMatrixFamily_apply_apply, hAlgebraMap, tracePart_map]
   have hTrace :=
     tracePart_family_linearMap_comm_apply_of_lorentzEquivariant (Z := Zℂ)
       j (fun s Y => by
-        simpa only [hCover, Matrix.transpose_map] using hComplex s Y)
-      (ofRealMatrixFamily X)
+        simpa only [hCover, Matrix.transpose_map, hAlgebraMap] using hComplex s Y)
+      (algebraMapMatrixFamily X)
   rw [hTraceFamily] at hTrace
   simp only [Zℂ, IsBaseChange.linearMapLeftRightHom_comp_apply] at hTrace
-  simpa only [ofRealMatrixFamily_apply, tracePart_map] using hTrace
+  simpa only [algebraMapMatrixFamily_apply_apply, hAlgebraMap, tracePart_map] using hTrace
 
 /-- A real-linear mixing of families of four-dimensional tensor matrices commutes with pointwise
 traceless projection at any output label where it is equivariant under the restricted Lorentz

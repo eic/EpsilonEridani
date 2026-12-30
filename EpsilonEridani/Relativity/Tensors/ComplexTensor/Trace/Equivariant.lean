@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Relativity.Tensors.ComplexTensor.Trace.Basic
 public import Physlib.Relativity.SL2C.Basic
-import EpsilonEridani.Mathematics.LinearAlgebra.Matrix.Basis
+import EpsilonEridani.Mathematics.Data.Matrix.Basis
 import PhyslibAlpha.Relativity.Tensors.ComplexTensor.Metrics.Pre
 
 /-!
@@ -20,8 +20,8 @@ complex tensor matrices, including maps acting on spacetime indices as well as o
 Quark–gluon operator mixing motivates this matrix model.
 
 The proofs use PhyslibAlpha's characterization of invariant images,
-`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant`, which also yields the invariant metric line
-`Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal`.
+`Lorentz.map_eq_smul_map_minkowskiMatrix_of_invariant`, to show that invariant images depend only
+on the trace projection.
 
 ## References
 
@@ -88,17 +88,16 @@ theorem tracePart_linearMap_comm_apply_of_lorentzEquivariant
   have hRη (s : SL(2, ℂ)) : Λ(s) * R ηℂ * Λ(s)ᵀ = R ηℂ := by
     rw [← hR, LorentzGroup.toComplex_mul_minkowskiMatrix_mul_transpose]
   have hfixed : tracePart ηℂ (R ηℂ) = R ηℂ := by
-    have hinv : Lorentz.contrContrToMatrix.symm (R ηℂ) ∈
-        (Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep).invariants := by
-      rw [Representation.mem_invariants]
-      intro s
-      rw [Representation.tprod_apply, Lorentz.contrContrToMatrix_ρ_symm, hRη]
-    rw [Lorentz.ComplexVector.invariants_tprod_eq_span_metricVal] at hinv
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hinv
-    have hmetric : R ηℂ = c • ηℂ := by
-      apply Lorentz.contrContrToMatrix.symm.injective
-      simpa only [map_smul, Lorentz.ComplexVector.metricVal] using hc.symm
-    rw [hmetric, map_smul, tracePart_minkowskiMatrix_map]
+    apply Lorentz.contrContrToMatrix.symm.injective
+    exact (map_eq_map_tracePart_of_lorentzInvariant
+      (ρ := Lorentz.ComplexVector.SL2CRep.tprod Lorentz.ComplexVector.SL2CRep)
+      (f := Lorentz.contrContrToMatrix.symm.toLinearMap)
+      (fun s Y => by
+        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+          Lorentz.contrContrToMatrix_ρ_symm])
+      (X := R ηℂ) (fun s => by
+        simp only [LinearEquiv.coe_toLinearMap, Representation.tprod_apply,
+          Lorentz.contrContrToMatrix_ρ_symm, hRη])).symm
   -- The trace of the output is invariant, so it only sees the trace of the input.
   let f := (tracePart ηℂ).comp R
   have hf (s : SL(2, ℂ)) (Y : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
@@ -113,6 +112,22 @@ theorem tracePart_linearMap_comm_apply_of_lorentzEquivariant
     tracePart ((η).map ofRealHom) (R X) = tracePart ηℂ (R (tracePart ηℂ X)) := hproj
     _ = R (tracePart ηℂ X) := by
       rw [tracePart_apply ηℂ X, map_smul, map_smul, hfixed]
+
+/-- An equivariant linear endomorphism of four-dimensional complex rank-two tensors commutes
+with the traceless projection. The action on the two contravariant indices is induced by
+`Lorentz.SL2C.toLorentzGroup`. -/
+theorem tracelessPart_linearMap_comm_apply_of_lorentzEquivariant
+    {R : Module.End ℂ (Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ)}
+    (hR : ∀ (s : SL(2, ℂ)) X,
+      R (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * X *
+        (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ) =
+      LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s) * R X *
+        (LorentzGroup.toComplex (_root_.Lorentz.SL2C.toLorentzGroup s))ᵀ)
+    (X : Matrix (Fin 1 ⊕ Fin 3) (Fin 1 ⊕ Fin 3) ℂ) :
+    tracelessPart ((η).map ofRealHom) (R X) =
+      R (tracelessPart ((η).map ofRealHom) X) := by
+  rw [tracelessPart_apply, tracelessPart_apply, map_sub,
+    tracePart_linearMap_comm_apply_of_lorentzEquivariant hR]
 
 end Equivariant
 
