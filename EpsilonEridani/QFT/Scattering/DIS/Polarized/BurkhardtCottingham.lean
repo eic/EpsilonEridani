@@ -38,45 +38,58 @@ direction, along the imaginary axis; nothing is claimed about paths that approac
 
 ## The three hypotheses
 
-The sum rule is not a consequence of analyticity alone. `BurkhardtCottinghamAssumptions` lists what
-is assumed, in separate fields:
+The sum rule is not a consequence of analyticity alone. The function `g₂` on `0 < x < 1` does not
+determine a term `δ(x)` in the physical structure function, so the latter is given as a signed
+measure `μ` on `[0, 1]`. `BurkhardtCottinghamAssumptions` lists what is assumed, in separate fields:
 
-* the dispersion relation of `S₂`, through the analytic properties in `IsSpinFlipAmplitude`;
-* the convergence of `∫₀¹ dx g₂` at `x = 0`. The dispersion integral converges as soon as
+* the dispersion relations. The amplitude `S₂` has the analytic properties in `IsSpinFlipAmplitude`,
+  with the absorptive part given by `g₂`. The measure `μ` is `g₂(x, Q²) dx` apart from a possible
+  mass at `x = 0`, and `ω S₂` satisfies the unsubtracted dispersion relation with `μ`,
+  `ω S₂(ω) = 4 ∫ dμ(x) / (1 - x² ω²)`;
+* the convergence of `∫₀¹ dx g₂` at `x = 0`. The dispersion integral of `S₂` converges as soon as
   `∫₀¹ dx x² g₂` does, so this is a separate assumption about small `x`;
-* superconvergence: `ω S₂(ω) → 0` for `ω = it`, `t → +∞`. In general the limit is a real number
-  `4κ` (`HasInverseTail`), and a term `4κ / ω` in the amplitude is a fixed pole at angular momentum
-  `J = 0`.
+* the absence of a term `δ(x)`: the mass of `μ` at `x = 0` vanishes.
 
-Given the other two, the third hypothesis is the absence of a term `δ(x)` in the signed measure of
-a dispersion relation for `ω S₂`, in the following sense. A mass at `x = 0` does not contribute to
-the dispersion integral of `S₂`, because of the weight `x²`, and the function `g₂` on `0 < x < 1`
-does not determine it. It is therefore represented separately, by the signed measure
-`spinFlipMeasure`, which is `g₂(x, Q²) dx + κ δ(x)` on `[0, 1]`. For an integrable `g₂`, the
-requirement that `ω S₂` satisfies an unsubtracted dispersion relation with this measure
-(`HasEndpointMass`) selects the coefficient `κ`:
+The relation between `μ` and `ω S₂` is a separate assumption, because a mass at `x = 0` does not
+contribute to the dispersion integral of `S₂`, which has the weight `x²`. At `ω = 0` it says that
+the total mass of `μ` vanishes. The integral of `g₂` over `x > 0` is therefore minus the mass at
+`x = 0`, and the third hypothesis is what gives the sum rule.
 
-  `ω S₂(ω) = 4 ∫ (g₂(x, Q²) dx + κ δ(x)) / (1 - x² ω²)`.
+The analytic properties of `S₂` do not imply the convergence of `∫₀¹ dx g₂`, and the first two
+hypotheses do not imply the third:
 
-If `∫₀¹ dx g₂` converges absolutely, this holds if and only if `ω S₂(ω) → 4κ` along the imaginary
-axis (`IsSpinFlipAmplitude.hasEndpointMass_iff`), and both hold if and only if the total mass
-`∫₀¹ dx g₂ + κ` vanishes (`IsSpinFlipAmplitude.hasInverseTail_iff`). The integral over `x > 0` is
-thus `-κ`. The mass `κ` belongs to the measure selected by this relation for `ω S₂`. The theorems do
-not show that the physical `g₂` contains a term `κ δ(x)`: for that, the physical `g₂` would have to
-be given independently as a measure, and the relation assumed for it.
-
-The last two hypotheses do not follow from the first, and the third does not follow from the other
-two:
-
-* `exists_isSpinFlipAmplitude_not_integrableOn`: an amplitude satisfies the dispersion relation with
-  a `g₂` that is not integrable at `x = 0`;
+* `exists_isSpinFlipAmplitude_not_integrableOn`: an amplitude has these properties with a
+  `g₂` that is not integrable at `x = 0`;
 * `exists_isSpinFlipAmplitude_hasInverseTail`: another has an integrable `g₂` with the first moment
-  `1/2`, and the measure selected by the relation for `ω S₂` has the mass `-1/2` at `x = 0`;
+  `1/2`. The dispersion relation for `ω S₂` holds with the measure `g₂ dx - δ(x) / 2`, so everything
+  but the vanishing of the mass at `x = 0` is satisfied;
 * `exists_burkhardtCottinghamAssumptions`: all three hypotheses hold for a third one.
 
 As for `Inclusive.IsComptonAmplitude`, a finite limit is required at the branch point `ω = 1`. This
 excludes the elastic pole at `x = 1`. The first moment here is the integral of a function on
 `[0, 1]`, which does not contain an elastic contribution `δ(1 - x)` either.
+
+## The mass at `x = 0` and the tail of the amplitude
+
+The assumptions about `μ` can be replaced by superconvergence, `ω S₂(ω) → 0` for `ω = it`,
+`t → +∞`, which refers to the amplitude alone. If `∫₀¹ dx g₂` converges absolutely, the limit is in
+general a real number `4κ` (`HasInverseTail`). A term `4κ / ω` is the inverse-energy behaviour that
+a fixed pole at angular momentum `J = 0` would contribute. The limit along the imaginary axis does
+not establish such a pole, which is a property of the partial-wave amplitudes continued in `J`.
+
+Let `spinFlipMeasure` be the signed measure `g₂(x, Q²) dx + κ δ(x)` on `[0, 1]`. `HasEndpointMass`
+says that `ω S₂` satisfies the unsubtracted dispersion relation with this measure:
+
+  `ω S₂(ω) = 4 ∫ (g₂(x, Q²) dx + κ δ(x)) / (1 - x² ω²)`.
+
+If `∫₀¹ dx g₂` converges absolutely, this holds if and only if `ω S₂(ω) → 4κ` along the imaginary
+axis (`IsSpinFlipAmplitude.hasEndpointMass_iff`), and both hold if and only if the total mass
+`∫₀¹ dx g₂ + κ` vanishes (`IsSpinFlipAmplitude.hasInverseTail_iff`). Given only the amplitude, `κ`
+is the mass of the measure selected by this relation. It is the mass of the physical structure
+function `μ` if `μ` satisfies the relation, which `BurkhardtCottinghamAssumptions` assumes. If the
+amplitude is superconvergent, the measure `g₂(x, Q²) dx` satisfies all the assumptions
+(`BurkhardtCottinghamAssumptions.of_hasInverseTail_zero`), and conversely they imply
+superconvergence (`BurkhardtCottinghamAssumptions.hasInverseTail_zero`).
 
 ## Two routes to the sum rule
 
@@ -122,10 +135,11 @@ structure IsSpinFlipAmplitude (g : ℝ → ℝ → ℝ) (Q2 : ℝ) (S : ℂ → 
   im_eq : ∀ ω : ℝ, 1 < ω → (A ω).im = 2 * Real.pi * (ω⁻¹ ^ 2 * g ω⁻¹ Q2)
 
 /-- The amplitude `S` has the tail `4κ / ω` along the imaginary axis: `ω S(ω) → 4κ` for `ω = it`
-with `t → +∞`. The amplitude is superconvergent in this direction if `κ = 0`. In Regge theory a term
-`4κ / ω` with real `κ ≠ 0` corresponds to a fixed pole at `J = 0`. This is a statement about the
-amplitude alone; `IsSpinFlipAmplitude.hasEndpointMass_iff` relates it to the mass at `x = 0` of the
-signed measure in the unsubtracted dispersion relation of `ω S(ω)`. -/
+with `t → +∞`. The amplitude is superconvergent in this direction if `κ = 0`. A tail with `κ ≠ 0` is
+compatible with the contribution of a fixed pole at `J = 0` in Regge theory, but does not by itself
+establish one. This is a statement about the amplitude alone;
+`IsSpinFlipAmplitude.hasEndpointMass_iff` relates it to the mass at `x = 0` of the signed measure in
+the unsubtracted dispersion relation of `ω S(ω)`. -/
 def HasInverseTail (S : ℂ → ℂ) (κ : ℝ) : Prop :=
   Tendsto (fun t : ℝ ↦ (t * I) * S (t * I)) atTop (𝓝 (4 * κ))
 
@@ -407,39 +421,72 @@ end IsSpinFlipAmplitude
 
 /-! ### The sum rule -/
 
-/-- The hypotheses under which the Burkhardt-Cottingham sum rule holds at the scale `Q2`, for a
-structure function `g₂` with the spin-flip amplitude `S`. -/
-structure BurkhardtCottinghamAssumptions (G : StructureFunctions) (Q2 : ℝ) (S : ℂ → ℂ)
-    (A : ℝ → ℂ) : Prop where
+/-- The hypotheses under which the Burkhardt-Cottingham sum rule holds at the scale `Q2`. The
+physical structure function `g₂` is given as a signed measure `μ` on `[0, 1]`, which may have a mass
+at `x = 0`, and `G.g2` is its density for `x > 0`. The spin-flip amplitude is `S`, with the boundary
+value `A` on the cut. -/
+structure BurkhardtCottinghamAssumptions (G : StructureFunctions) (Q2 : ℝ) (μ : SignedMeasure ℝ)
+    (S : ℂ → ℂ) (A : ℝ → ℂ) : Prop where
   /-- The amplitude satisfies the hypotheses of the unsubtracted dispersion relation, and its
   absorptive part is given by `g₂`. -/
   isSpinFlipAmplitude : IsSpinFlipAmplitude G.g2 Q2 S A
   /-- The integral `∫₀¹ dx g₂(x, Q²)` converges absolutely, in particular at `x = 0`. -/
   integrableOn_g2 : IntegrableOn (fun x ↦ G.g2 x Q2) (Icc 0 1)
-  /-- The amplitude is superconvergent: `ω S₂(ω) → 0` for `ω = it`, `t → +∞`. Given the other two
-  hypotheses, this is the absence of a `δ(x)` term in the signed measure of the unsubtracted
-  dispersion relation for `ω S₂`, see `hasEndpointMass_zero`. -/
-  hasInverseTail_zero : HasInverseTail S 0
+  /-- The measure `μ` is `g₂(x, Q²) dx` apart from its mass at `x = 0`, which is arbitrary here. -/
+  eq_spinFlipMeasure : μ = spinFlipMeasure G.g2 Q2 (μ {0})
+  /-- The unsubtracted dispersion relation for `ω S₂(ω)` holds with the measure `μ`, including its
+  mass at `x = 0`. -/
+  mul_eq : ∀ ω ∈ cutPlane (-1) 1, ω * S ω = 4 * ∫ᵛ x, (1 - x ^ 2 * ω ^ 2 : ℂ)⁻¹ ∂<•μ
+  /-- The physical structure function has no `δ(x)` term: the mass of `μ` at `x = 0` vanishes. -/
+  singleton_zero : μ {0} = 0
+
+namespace BurkhardtCottinghamAssumptions
+
+variable {μ : SignedMeasure ℝ}
 
 /-- Under the hypotheses of the sum rule, the unsubtracted dispersion relation for `ω S₂` holds with
 `g₂(x, Q²) dx` alone, without a mass at `x = 0`. -/
-theorem BurkhardtCottinghamAssumptions.hasEndpointMass_zero
-    (h : BurkhardtCottinghamAssumptions G Q2 S A) : HasEndpointMass G.g2 Q2 S 0 :=
-  (h.isSpinFlipAmplitude.hasEndpointMass_iff h.integrableOn_g2).mpr h.hasInverseTail_zero
+theorem hasEndpointMass_zero (h : BurkhardtCottinghamAssumptions G Q2 μ S A) :
+    HasEndpointMass G.g2 Q2 S 0 where
+  integrableOn := h.integrableOn_g2
+  mul_eq := by
+    rw [← h.singleton_zero, ← h.eq_spinFlipMeasure]
+    exact h.mul_eq
+
+/-- Under the hypotheses of the sum rule the amplitude is superconvergent: `ω S₂(ω) → 0` for
+`ω = it`, `t → +∞`. -/
+theorem hasInverseTail_zero (h : BurkhardtCottinghamAssumptions G Q2 μ S A) :
+    HasInverseTail S 0 :=
+  (h.isSpinFlipAmplitude.hasEndpointMass_iff h.integrableOn_g2).mp h.hasEndpointMass_zero
+
+/-- **Superconvergence as the third hypothesis.** If `∫₀¹ dx g₂(x, Q²)` converges absolutely and
+`ω S₂(ω) → 0` for `ω = it`, `t → +∞`, then the hypotheses of the sum rule hold for the structure
+function `g₂(x, Q²) dx`, without a mass at `x = 0`. -/
+theorem of_hasInverseTail_zero (h : IsSpinFlipAmplitude G.g2 Q2 S A)
+    (hg : IntegrableOn (fun x ↦ G.g2 x Q2) (Icc 0 1)) (hS : HasInverseTail S 0) :
+    BurkhardtCottinghamAssumptions G Q2 (spinFlipMeasure G.g2 Q2 0) S A where
+  isSpinFlipAmplitude := h
+  integrableOn_g2 := hg
+  eq_spinFlipMeasure := by rw [spinFlipMeasure_singleton_zero]
+  mul_eq := ((h.hasEndpointMass_iff hg).mpr hS).mul_eq
+  singleton_zero := spinFlipMeasure_singleton_zero
 
 /-- **The Burkhardt-Cottingham sum rule at one scale**, `∫₀¹ dx g₂(x, Q²) = 0`, from the dispersion
-relation of the spin-flip amplitude, the convergence of the integral, and superconvergence along the
-imaginary axis. -/
-theorem BurkhardtCottinghamAssumptions.firstMomentG2_eq_zero
-    (h : BurkhardtCottinghamAssumptions G Q2 S A) : firstMomentG2 G Q2 = 0 := by
+relations, the convergence of the integral, and the absence of a `δ(x)` term in the structure
+function. -/
+theorem firstMomentG2_eq_zero (h : BurkhardtCottinghamAssumptions G Q2 μ S A) :
+    firstMomentG2 G Q2 = 0 := by
   simpa [firstMomentG2] using
     (h.isSpinFlipAmplitude.hasInverseTail_iff h.integrableOn_g2).mp h.hasInverseTail_zero
 
+end BurkhardtCottinghamAssumptions
+
 /-- **The Burkhardt-Cottingham sum rule from a dispersion relation.** It holds for a pair of
-structure functions whose `g₂` has, at every scale, a spin-flip amplitude with the properties in
-`BurkhardtCottinghamAssumptions`. -/
-theorem burkhardtCottingham_of_dispersion {S : ℝ → ℂ → ℂ} {A : ℝ → ℝ → ℂ}
-    (h : ∀ Q2, BurkhardtCottinghamAssumptions G Q2 (S Q2) (A Q2)) : BurkhardtCottingham G :=
+structure functions whose `g₂` has, at every scale, a signed measure and a spin-flip amplitude with
+the properties in `BurkhardtCottinghamAssumptions`. -/
+theorem burkhardtCottingham_of_dispersion {μ : ℝ → SignedMeasure ℝ} {S : ℝ → ℂ → ℂ}
+    {A : ℝ → ℝ → ℂ} (h : ∀ Q2, BurkhardtCottinghamAssumptions G Q2 (μ Q2) (S Q2) (A Q2)) :
+    BurkhardtCottingham G :=
   ⟨fun Q2 ↦ (h Q2).firstMomentG2_eq_zero⟩
 
 /-! ### Explicit amplitudes
@@ -495,10 +542,10 @@ theorem exists_isSpinFlipAmplitude_not_integrableOn (Q2 : ℝ) :
   obtain ⟨b, hb⟩ := mem_atTop_sets.mp hs
   exact top_unique (Real.volume_Ici (a := b) ▸ measure_mono hb)
 
-/-- **The first two hypotheses do not imply superconvergence.** With `h = cutPlaneDiscMap 1`, the
+/-- **The first two hypotheses do not exclude a mass at `x = 0`.** With `h = cutPlaneDiscMap 1`, the
 function `h + h³` is a spin-flip amplitude with `g₂ = (2/π) √(1 - x²)`, whose first moment is `1/2`.
-It behaves as `-2/ω` for `ω = it`, `t → +∞`, and the signed measure selected by the unsubtracted
-dispersion relation for `ω S₂` is `g₂(x) dx - δ(x) / 2`. -/
+It behaves as `-2/ω` for `ω = it`, `t → +∞`, and the unsubtracted dispersion relation for `ω S₂`
+holds with the signed measure `g₂(x) dx - δ(x) / 2`. -/
 theorem exists_isSpinFlipAmplitude_hasInverseTail (Q2 : ℝ) :
     (∃ A, IsSpinFlipAmplitude (fun x _ ↦ 2 / Real.pi * √(1 - x ^ 2)) Q2
         (fun ω ↦ cutPlaneDiscMap 1 ω + cutPlaneDiscMap 1 ω ^ 3) A) ∧
@@ -533,14 +580,16 @@ theorem exists_isSpinFlipAmplitude_hasInverseTail (Q2 : ℝ) :
 
 /-- **The hypotheses are satisfiable.** With `h = cutPlaneDiscMap 1`, the function `h (1 + h²)²` is
 a spin-flip amplitude with `g₂ = (2/π) √(1 - x²) (4x² - 1)`. It falls as `1/ω²` for `ω = it`,
-`t → +∞`, and satisfies all the hypotheses of the Burkhardt-Cottingham sum rule, for any `g₁`. -/
+`t → +∞`, and satisfies all the hypotheses of the Burkhardt-Cottingham sum rule with the measure
+`g₂(x) dx`, for any `g₁`. -/
 theorem exists_burkhardtCottinghamAssumptions (g₁ : ℝ → ℝ → ℝ) (Q2 : ℝ) :
     ∃ A, BurkhardtCottinghamAssumptions
       ⟨g₁, fun x _ ↦ 2 / Real.pi * (√(1 - x ^ 2) * (4 * x ^ 2 - 1))⟩ Q2
+      (spinFlipMeasure (fun x _ ↦ 2 / Real.pi * (√(1 - x ^ 2) * (4 * x ^ 2 - 1))) Q2 0)
       (fun ω ↦ cutPlaneDiscMap 1 ω * (1 + cutPlaneDiscMap 1 ω ^ 2) ^ 2) A := by
-  refine ⟨fun ω ↦ discBoundary ω + 2 * discBoundary ω ^ 3 + discBoundary ω ^ 5, ⟨?_, ?_⟩,
-    (by fun_prop : Continuous fun x : ℝ ↦
-      2 / Real.pi * (√(1 - x ^ 2) * (4 * x ^ 2 - 1))).integrableOn_Icc, ?_⟩
+  refine ⟨fun ω ↦ discBoundary ω + 2 * discBoundary ω ^ 3 + discBoundary ω ^ 5,
+    .of_hasInverseTail_zero ⟨?_, ?_⟩ (by fun_prop : Continuous fun x : ℝ ↦
+      2 / Real.pi * (√(1 - x ^ 2) * (4 * x ^ 2 - 1))).integrableOn_Icc ?_⟩
   · refine (((isOddDispersive_pow odd_one).add
       ((isOddDispersive_pow (n := 3) (by decide)).const_smul 2)).add
       (isOddDispersive_pow (n := 5) (by decide))).congr (fun _ _ ↦ ?_) (fun _ _ ↦ by simp)
