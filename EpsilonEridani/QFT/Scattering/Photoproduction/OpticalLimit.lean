@@ -138,8 +138,7 @@ theorem opticalAmplitude_zero (M : Space 2 → ℂ) :
 nucleon amplitude does not vanish. -/
 theorem opticalAmplitude_eq_zero_iff {M : Space 2 → ℂ} {q : Space 2} (hM : M q ≠ 0) :
     opticalAmplitude ρ M q = 0 ↔ ρ.formFactor ((Space.slice 2).symm (0, q)) = 0 := by
-  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
-  simp [opticalAmplitude_def, hA, hM]
+  simp [opticalAmplitude_def, hM]
 
 /-- The optical limit commutes with averages over the hadronic fluctuations `x` of the photon: if
 the nucleon amplitude is the average of `M x` with weight `w x`, then the optical amplitude is the
@@ -336,21 +335,21 @@ theorem norm_glauberProfile_sub_sum_le (m : ℕ) (b : Space 2) :
   simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
   ring
 
-/-- The Glauber profile differs from the impulse profile by at most `((A - 1) / 2A) ‖χ(b)‖²`. -/
+/-- Under the unitarity bound `‖1 - Γ‖ ≤ 1` on the nucleon profile, the Glauber profile differs from
+the impulse profile by at most `((A - 1) / 2A) ‖χ(b)‖²`. -/
 theorem norm_glauberProfile_sub_impulseProfile_le (b : Space 2) :
     ‖glauberProfile ρ Γ b - impulseProfile ρ Γ b‖ ≤
       nuc.massNumber.choose 2 / nuc.massNumber ^ 2 * ‖impulseProfile ρ Γ b‖ ^ 2 := by
-  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
-  simpa [hA] using norm_glauberProfile_sub_sum_le (ρ := ρ) hΓm hΓ₁ 1 b
+  simpa using norm_glauberProfile_sub_sum_le (ρ := ρ) hΓm hΓ₁ 1 b
 
-/-- With the double-scattering term `-((A - 1) / 2A) χ(b)²` included, the Glauber profile is
-approximated up to `((A - 1) (A - 2) / 6A²) ‖χ(b)‖³`. -/
+/-- Under the unitarity bound `‖1 - Γ‖ ≤ 1` on the nucleon profile, the impulse profile with the
+double-scattering term `-((A - 1) / 2A) χ(b)²` included approximates the Glauber profile up to
+`((A - 1) (A - 2) / 6A²) ‖χ(b)‖³`. -/
 theorem norm_glauberProfile_sub_impulseProfile_sub_le (b : Space 2) :
     ‖glauberProfile ρ Γ b - (impulseProfile ρ Γ b -
         nuc.massNumber.choose 2 / nuc.massNumber ^ 2 * impulseProfile ρ Γ b ^ 2)‖ ≤
       nuc.massNumber.choose 3 / nuc.massNumber ^ 3 * ‖impulseProfile ρ Γ b‖ ^ 3 := by
-  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
-  simpa [sum_range_succ, hA, neg_div, ← sub_eq_add_neg] using
+  simpa [sum_range_succ, neg_div, ← sub_eq_add_neg] using
     norm_glauberProfile_sub_sum_le (ρ := ρ) hΓm hΓ₁ 2 b
 
 end Unitarity
@@ -420,7 +419,6 @@ theorem isBigO_profileAmplitude_glauberProfile_sub {C : ℝ} (hΓ : Integrable �
     (fun r : ℝ ↦ profileAmplitude (glauberProfile ρ fun b ↦ r * Γ b) q -
         (r * opticalAmplitude ρ (profileAmplitude Γ) q +
           r ^ 2 * doubleScatteringAmplitude ρ Γ q)) =O[𝓝 0] fun r ↦ r ^ 3 := by
-  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
   -- `T k` is the amplitude for `k + 1` nucleons struck. It vanishes for `k ≥ A`, so the first two
   -- terms can be split off for every `A`.
   set T : ℕ → ℂ := fun k ↦ (-1) ^ k * nuc.massNumber.choose (k + 1) / nuc.massNumber ^ (k + 1) *
@@ -435,7 +433,7 @@ theorem isBigO_profileAmplitude_glauberProfile_sub {C : ℝ} (hΓ : Integrable �
       ring
     · simp [hT, Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le (by simpa using hk))]
   have h0 : T 0 = opticalAmplitude ρ (profileAmplitude Γ) q := by
-    simp [hT, hA, ← profileAmplitude_impulseProfile hΓ]
+    simp [hT, ← profileAmplitude_impulseProfile hΓ]
   have h1 : T 1 = doubleScatteringAmplitude ρ Γ q := by
     simp [hT, doubleScatteringAmplitude_def, neg_div]
   have hsub (r : ℝ) : profileAmplitude (glauberProfile ρ fun b ↦ r * Γ b) q -
@@ -475,33 +473,33 @@ theorem norm_profileAmplitude_glauberProfile_sub_sum_le (hΓ : Integrable Γ)
     (hG.sub (integrable_finsetSum _ hS)).norm (hm.const_mul _)
     (norm_glauberProfile_sub_sum_le hΓ.aestronglyMeasurable hΓ₁ m))
 
-/-- **The error of the optical limit.** The Glauber amplitude differs from the optical amplitude by
-at most `((A - 1) / 2A) ∫ ‖χ(b)‖² d²b` at every momentum transfer. -/
+/-- **The error of the optical limit.** Under the unitarity bound `‖1 - Γ‖ ≤ 1` on the nucleon
+profile, the Glauber amplitude differs from the optical amplitude by at most
+`((A - 1) / 2A) ∫ ‖χ(b)‖² d²b` at every momentum transfer. -/
 theorem norm_profileAmplitude_glauberProfile_sub_le (hΓ : Integrable Γ)
     (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) (q : Space 2) :
     ‖profileAmplitude (glauberProfile ρ Γ) q - opticalAmplitude ρ (profileAmplitude Γ) q‖ ≤
       nuc.massNumber.choose 2 / nuc.massNumber ^ 2 * ∫ b, ‖impulseProfile ρ Γ b‖ ^ 2 := by
-  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
-  simpa [hA, ← profileAmplitude_impulseProfile hΓ] using
+  simpa [← profileAmplitude_impulseProfile hΓ] using
     norm_profileAmplitude_glauberProfile_sub_sum_le (ρ := ρ) hΓ hΓ₁ 1 q
 
-/-- **The error after double scattering.** The Glauber amplitude differs from the sum of the optical
-and the double-scattering amplitude by at most `((A - 1) (A - 2) / 6A²) ∫ ‖χ(b)‖³ d²b` at every
-momentum transfer. -/
+/-- **The error after double scattering.** Under the unitarity bound `‖1 - Γ‖ ≤ 1` on the nucleon
+profile, the Glauber amplitude differs from the sum of the optical and the double-scattering
+amplitude by at most `((A - 1) (A - 2) / 6A²) ∫ ‖χ(b)‖³ d²b` at every momentum transfer. -/
 theorem norm_profileAmplitude_glauberProfile_sub_add_le (hΓ : Integrable Γ)
     (hΓ₁ : ∀ᵐ b, ‖1 - Γ b‖ ≤ 1) (q : Space 2) :
     ‖profileAmplitude (glauberProfile ρ Γ) q -
         (opticalAmplitude ρ (profileAmplitude Γ) q + doubleScatteringAmplitude ρ Γ q)‖ ≤
       nuc.massNumber.choose 3 / nuc.massNumber ^ 3 * ∫ b, ‖impulseProfile ρ Γ b‖ ^ 3 := by
-  have hA : (nuc.massNumber : ℂ) ≠ 0 := by exact_mod_cast nuc.cast_massNumber_pos.ne'
-  simpa [sum_range_succ, hA, neg_div, ← profileAmplitude_impulseProfile hΓ,
+  simpa [sum_range_succ, neg_div, ← profileAmplitude_impulseProfile hΓ,
     doubleScatteringAmplitude_def] using
     norm_profileAmplitude_glauberProfile_sub_sum_le (ρ := ρ) hΓ hΓ₁ 2 q
 
 /-- **The error of the optical limit for a photoproduction amplitude.** Let the photon fluctuate
 into hadronic states `x` with nucleon profiles `Γ x`, and let `w x` be the overlap of the photon and
-final-state wave functions. The average of the Glauber amplitudes with weight `w` differs from the
-optical amplitude of the averaged nucleon amplitude by at most the average of the error bounds. -/
+final-state wave functions. If the unitarity bound `‖1 - Γ x‖ ≤ 1` holds for almost every `x`, the
+average of the Glauber amplitudes with weight `w` differs from the optical amplitude of the averaged
+nucleon amplitude by at most the average of the error bounds. -/
 theorem norm_integral_mul_profileAmplitude_glauberProfile_sub_le {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {w : X → ℂ} {Γ : X → Space 2 → ℂ} (hΓ : ∀ᵐ x ∂μ, Integrable (Γ x))
     (hΓ₁ : ∀ᵐ x ∂μ, ∀ᵐ b, ‖1 - Γ x b‖ ≤ 1) (q : Space 2)
