@@ -155,8 +155,10 @@ lemma ellisJaffe_prediction
 /-- The Burkhardt-Cottingham sum rule, `∫₀¹ dx g₂(x, Q²) = 0` at every scale.
 
 It follows from the analytic structure of the forward virtual Compton amplitude rather
-than from the parton model, so at this level it is a hypothesis; `g2WW` below gives a
-family of structure functions that provably satisfies it. -/
+than from the parton model, so at this level it is a hypothesis. The derivation from a
+dispersion relation, with its assumptions, is in
+`EpsilonEridani.QFT.Scattering.DIS.Polarized.BurkhardtCottingham`; `g2WW` below gives a
+family of structure functions that provably satisfies it without them. -/
 structure BurkhardtCottingham (G : StructureFunctions) : Prop where
   /-- The vanishing of the first moment of `g₂`, at every scale. -/
   bc : ∀ Q2, firstMomentG2 G Q2 = 0
