@@ -6,18 +6,19 @@ Authors: The EpsilonEridani contributors
 module
 
 public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.PrefixSet
-public import Mathlib.Combinatorics.Matroid.IndepAxioms
+public import Mathlib.Combinatorics.Matroid.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 import TauCeti.Combinatorics.Matroid.MaxWeightBase
 
 /-!
 # Bases of ordered matroid ground sets
 
-An enumeration of a matroid ground set determines a unique base that meets every prefix in
-a basis of that prefix. This is a maximum-weight base by
-`Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'` with weight given by the sum of the
-prefix indicators. The prefixes distinguish individual elements, so
-`Matroid.IsMaxWeightBase.eq_of_injOn` gives uniqueness.
+A finite bijective enumeration of a matroid ground set determines a unique base that meets
+every prefix in a basis of that prefix. TauCeti's `Matroid.exists_isMaxWeightBase` supplies
+a base maximizing the sum of the prefix indicators, and
+`Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'` gives the basis condition on each prefix.
+`IsChain.sum_indicator_apply_le_iff` shows that the prefix weights distinguish the elements,
+so `Matroid.IsMaxWeightBase.eq_of_injOn` gives uniqueness.
 -/
 
 public section
@@ -26,7 +27,8 @@ open Set
 
 namespace EpsilonEridani.Matroid
 
-/-- A finite ground-set enumeration has a unique base that meets every prefix in a basis. -/
+/-- A finite bijective enumeration of the ground set has a unique base that meets every prefix
+in a basis of that prefix. -/
 theorem existsUnique_isBase_prefixSet {β : Type*} {M : Matroid β} {S : Set β} {n : ℕ}
     (hS : M.E = S) (σ : Fin n ≃ S) :
     ∃! B, M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ prefixSet σ j) (prefixSet σ j) := by

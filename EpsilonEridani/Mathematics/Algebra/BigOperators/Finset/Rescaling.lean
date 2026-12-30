@@ -5,16 +5,14 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Data.Set.Card
-import TauCeti.Algebra.BigOperators.Finset.Filter
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 
 /-!
 # Simultaneous rescaling along a finite family of sets
 
 Each index supplies a factor on the elements of its set. The factors multiply on overlaps.
-In a product of rescaling factors over a finite set, the exponent of each variable counts
-the selected elements in its set. For graph edge sets, these factors implement simultaneous
+TauCeti's `Finset.prod_prod_filter_eq_prod_pow_card` counts the occurrences of each variable
+in a product of rescaling factors. For graph edge sets, these factors implement simultaneous
 rescaling of Schwinger parameters. Taking a full chain of edge prefixes gives Hepp coordinates.
 -/
 
@@ -42,15 +40,5 @@ theorem rescalingFactor_of_forall_notMem {F : ι → Set β} (t : ι → A) {e :
     (h : ∀ j, e ∉ F j) : rescalingFactor F t e = 1 := by
   classical
   simp [rescalingFactor_def, h]
-
-/-- Each rescaling variable occurs once for every selected element in its set. -/
-theorem prod_rescalingFactor (F : ι → Set β) (t : ι → A) (S : Finset β) :
-    ∏ e ∈ S, rescalingFactor F t e = ∏ j, t j ^ ((S : Set β) ∩ F j).ncard := by
-  classical
-  simp only [rescalingFactor_def]
-  rw [Finset.prod_prod_filter_eq_prod_pow_card]
-  refine Finset.prod_congr rfl fun j _ => ?_
-  rw [← Set.ncard_coe_finset, Finset.coe_filter, Set.inter_def]
-  rfl
 
 end EpsilonEridani

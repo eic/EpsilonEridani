@@ -12,8 +12,8 @@ import EpsilonEridani.Mathematics.Combinatorics.Matroid.OrderedGroundSet
 /-!
 # Spanning forests of ordered edges
 
-An ordering of the edges determines a unique spanning forest whose intersection with every
-prefix spans that prefix. This is the ordered-base theorem for the cycle matroid, with
+A finite enumeration of the edge set determines a unique spanning forest whose intersection
+with every prefix spans that prefix. This is the ordered-base theorem for the cycle matroid, with
 `Graph.cycleMatroid_isBase_iff` and `Graph.isSpanningForest_restrict_iff_cycleMatroid_isBasis'`
 translating the basis conditions. On a graph with finite vertex set, this forest simultaneously
 minimizes the number of omitted edges in every prefix. Its complement supplies the unique
@@ -26,7 +26,8 @@ open Graph Set
 
 namespace EpsilonEridani
 
-/-- Exactly one spanning forest meets every edge prefix in a spanning forest of that prefix. -/
+/-- For a finite enumeration of the edge set, exactly one spanning forest meets every prefix
+in a spanning forest of that prefix. -/
 theorem existsUnique_isSpanningForest_prefixSet {α β : Type*} {G : Graph α β} {n : ℕ}
     (σ : Fin n ≃ E(G)) :
     ∃! T, G.IsSpanningForest T ∧

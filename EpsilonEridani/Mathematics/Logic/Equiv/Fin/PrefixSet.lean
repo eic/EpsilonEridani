@@ -33,8 +33,7 @@ def prefixSet (σ : Fin n ≃ S) (j : Fin n) : Set β :=
 /-- A prefix is the image of the corresponding closed initial interval in the ambient type. -/
 theorem prefixSet_def (σ : Fin n ≃ S) (j : Fin n) :
     prefixSet σ j = (fun i => (σ i : β)) '' Iic j := by
-  rw [prefixSet, ← Set.image_comp]
-  rfl
+  exact Set.image_image Subtype.val σ (Iic j)
 
 /-- An ambient element belongs to a prefix if it belongs to the enumerated set and its index
 lies in the prefix. -/
