@@ -37,6 +37,12 @@ coupling is not assumed to be continuous.
 * `IsDGLAPGeneratorLogScaleEquation.sum_mellinMoment_one_eq_one_of_loKernelMatrix`: the momentum
   sum rule at one positive scale gives it at every positive scale.
 
+## References
+
+* G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977)
+  298.
+* G. Altarelli, *Partons in quantum chromodynamics*, Phys. Rep. 81 (1982) 1, §4.
+
 -/
 
 @[expose] public section
@@ -94,6 +100,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_momentVector_eq_of_vecMul_eq
     (τ₁ τ₂ : ℝ) :
     w ⬝ᵥ momentVector f n τ₁ = w ⬝ᵥ momentVector f n τ₂ := by
   refine eq_of_hasDerivAt_zero (g := fun τ => w ⬝ᵥ momentVector f n τ) (fun τ => ?_) τ₁ τ₂
+  simp only [dotProduct]
   have hd (i : ι) : HasDerivAt (fun s => momentVector f n s i)
       (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) * Convolution.mellinDis
         (dglapGenerator C (fun j x => f j x (Real.exp τ)) i) ((n : ℂ) + 1)) τ := by
@@ -106,7 +113,7 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_momentVector_eq_of_vecMul_eq
     rw [hC τ, dotProduct_mulVec, hw, zero_dotProduct]
   have hsum := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) => (hd i).const_mul (w i)
   simp only [mul_left_comm (w _), ← Finset.mul_sum] at hsum
-  rw [dotProduct] at hzero
+  simp only [dotProduct] at hzero
   rwa [hzero, mul_zero] at hsum
 
 section Momentum
