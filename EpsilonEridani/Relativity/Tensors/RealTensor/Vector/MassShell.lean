@@ -120,10 +120,22 @@ theorem norm_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ ≤ onShellEnergy m p :=
   Real.le_sqrt_of_sq_le (by nlinarith)
 
+/-- The energy dominates the mass. -/
+theorem abs_mass_le_onShellEnergy (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    |m| ≤ onShellEnergy m p :=
+  Real.abs_le_sqrt (le_add_of_nonneg_right (sq_nonneg _))
+
 /-- The energy of a massive particle strictly dominates the size of the spatial momentum. -/
 theorem norm_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) (p : EuclideanSpace ℝ (Fin d)) :
     ‖p‖ < onShellEnergy m p :=
   Real.lt_sqrt_of_sq_lt (lt_add_of_pos_left _ (by positivity))
+
+/-- For a massive particle the component of the spatial momentum along any `n` with `‖n‖ ≤ 1` lies
+strictly below the energy in magnitude, so that `E(p) ± n · p` is positive. -/
+theorem abs_inner_lt_onShellEnergy {m : ℝ} (hm : m ≠ 0) {n : EuclideanSpace ℝ (Fin d)}
+    (hn : ‖n‖ ≤ 1) (p : EuclideanSpace ℝ (Fin d)) : |inner ℝ n p| < onShellEnergy m p :=
+  ((abs_real_inner_le_norm n p).trans (mul_le_of_le_one_left (norm_nonneg p) hn)).trans_lt
+    (norm_lt_onShellEnergy hm p)
 
 /-- For a cutoff `ω` at or above the mass, the energy is at most `ω` exactly when the spatial
 momentum lies in the ball of radius `√(ω² - m²)`. -/
@@ -183,6 +195,14 @@ theorem timeComponent_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d))
 theorem spatialPart_onShellMomentum (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
     (onShellMomentum m p).spatialPart = p := by
   rw [onShellMomentum_def, Lorentz.Vector.spatialPart_ofTimeAndSpatial_eq]
+
+/-- Two on-shell particles of opposite spatial momenta are together at rest, with energy
+`E₁ + E₂`. -/
+theorem onShellMomentum_add_onShellMomentum_neg (m₁ m₂ : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    onShellMomentum m₁ p + onShellMomentum m₂ (-p) =
+      Lorentz.Vector.ofTimeAndSpatial (onShellEnergy m₁ p + onShellEnergy m₂ p) 0 := by
+  rw [onShellMomentum_def, onShellMomentum_def, ← Lorentz.Vector.ofTimeAndSpatial_add,
+    add_neg_cancel, onShellEnergy_neg_right]
 
 /-- The light-front components of the on-shell four-momentum in three spatial dimensions. -/
 theorem onShellMomentum_eq_ofLightFront (m : ℝ) (p : EuclideanSpace ℝ (Fin 3)) :

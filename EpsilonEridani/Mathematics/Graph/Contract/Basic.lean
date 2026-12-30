@@ -44,7 +44,11 @@ the canonical relabelling `Graph.contractContractEquiv` of the two vertex quotie
 (`Graph.contractContractIso`). In particular contractions of two edge sets commute
 (`Graph.contractCommIso`). These are the identities by which contracting nested or disjoint
 subgraphs of a Feynman graph one after another agrees with contracting them together.
-The construction also commutes with graph isomorphisms (`Graph.Iso.contractIso`).
+The bridges of a contraction are the bridges of the original graph outside the contracted set
+(`Graph.isBridge_contract_iff`).
+The construction also commutes with graph isomorphisms (`Graph.Iso.contractIso`),
+and up to isomorphism it depends only on the edges of the graph in the contracted set
+(`Graph.contractIsoOfInterEq`).
 It uses TauCeti's `Graph.Iso.subgraphIso` on the spanning restrictions and edge deletions,
 and `Graph.Iso.connectedComponentEquiv` on the components of the restrictions.
 -/
@@ -207,6 +211,15 @@ theorem reachable_contract_iff :
   rwa [Set.univ_union, (restrict_eq_self_iff _ _).mpr (subset_univ _),
     (restrict_eq_self_iff _ _).mpr (subset_univ _)] at h
 
+/-- Reachability after contracting `F` and deleting `I` is precisely reachability after deleting
+the edges of `I` outside `F` from the original graph. -/
+@[simp]
+theorem reachable_contract_deleteEdges_iff (I : Set β) :
+    ((G.contract F).deleteEdges I).Reachable (G.contractVertex F x) (G.contractVertex F y) ↔
+      (G.deleteEdges (I \ F)).Reachable x y := by
+  rw [← restrict_compl, ← restrict_compl, reachable_contract_restrict_iff, sdiff_eq, compl_inter,
+    compl_compl]
+
 /-- Reachability is preserved by contracting any edge set. -/
 theorem Reachable.contract (h : G.Reachable x y) (F : Set β) :
     (G.contract F).Reachable (G.contractVertex F x) (G.contractVertex F y) :=
@@ -224,6 +237,19 @@ theorem connected_contract_iff : (G.contract F).Connected ↔ G.Connected := by
     refine ⟨hne.image _, ?_⟩
     rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
     exact (h hx hy).contract F
+
+/-- The bridges of a contraction are the bridges of the original graph outside the contracted
+set. -/
+@[simp]
+theorem isBridge_contract_iff : (G.contract F).IsBridge e ↔ e ∉ F ∧ G.IsBridge e := by
+  by_cases he : e ∈ E(G) \ F
+  · obtain ⟨x, y, hxy⟩ := exists_isLink_of_mem_edgeSet he.1
+    rw [(IsLink.contract hxy he.2).isBridge_iff_not_reachable_deleteEdges,
+      hxy.isBridge_iff_not_reachable_deleteEdges, reachable_contract_deleteEdges_iff,
+      sdiff_eq_left.mpr (disjoint_singleton_left.mpr he.2)]
+    exact (and_iff_right he.2).symm
+  · refine ⟨fun h => (he (G.edgeSet_contract F ▸ h.mem_edgeSet)).elim,
+      fun h => (he ⟨h.2.mem_edgeSet, h.1⟩).elim⟩
 
 /-- The vertex map of a contraction restricted to actual vertices. -/
 def contractVertexMap (G : Graph α β) (F : Set β) (x : V(G)) : V(G.contract F) :=
@@ -749,3 +775,43 @@ theorem contractIso_edgeEquiv (f : Iso G H) (F : Set β) (h : f.mapEdgeSet F = F
     (contractIso f F h).edgeEquiv = contractIsoEdgeEquiv f F h := (rfl)
 
 end Graph.Iso
+
+namespace Graph
+
+variable {F' : Set β}
+
+/-- Contractions of `G` by two sets that contain the same edges of `G` are isomorphic, by the
+identity on edges and on representatives of vertex classes. -/
+noncomputable def contractIsoOfInterEq (h : F ∩ E(G) = F' ∩ E(G)) :
+    Iso (G.contract F) (G.contract F') :=
+  -- Both contractions are isomorphic to the contraction by the common intersection with `E(G)`.
+  ((Iso.refl G).contractIso F rfl).trans
+    ((Iso.refl G).contractIso F' (by rw [Iso.mapEdgeSet_refl, Iso.mapEdgeSet_refl, h])).symm
+
+/-- The isomorphism sends the class of a vertex `x` in one contraction to its class in the other. -/
+@[simp]
+theorem contractIsoOfInterEq_vertexEquiv_apply (h : F ∩ E(G) = F' ∩ E(G)) (x : V(G)) :
+    (contractIsoOfInterEq h).vertexEquiv (G.contractVertexMap F x) = G.contractVertexMap F' x := by
+  simp [contractIsoOfInterEq]
+
+/-- The isomorphism keeps every edge. -/
+@[simp]
+theorem coe_contractIsoOfInterEq_edgeEquiv_apply (h : F ∩ E(G) = F' ∩ E(G))
+    (e : E(G.contract F)) : ((contractIsoOfInterEq h).edgeEquiv e : β) = e := by
+  simp [contractIsoOfInterEq]
+
+/-- The inverse isomorphism sends the class of a vertex `x` to its class in the first
+contraction. -/
+@[simp]
+theorem contractIsoOfInterEq_vertexEquiv_symm_apply (h : F ∩ E(G) = F' ∩ E(G)) (x : V(G)) :
+    (contractIsoOfInterEq h).vertexEquiv.symm (G.contractVertexMap F' x) =
+      G.contractVertexMap F x := by
+  rw [Equiv.symm_apply_eq, contractIsoOfInterEq_vertexEquiv_apply]
+
+/-- The inverse isomorphism keeps every edge. -/
+@[simp]
+theorem coe_contractIsoOfInterEq_edgeEquiv_symm_apply (h : F ∩ E(G) = F' ∩ E(G))
+    (e : E(G.contract F')) : ((contractIsoOfInterEq h).edgeEquiv.symm e : β) = e := by
+  rw [← coe_contractIsoOfInterEq_edgeEquiv_apply h, Equiv.apply_symm_apply]
+
+end Graph

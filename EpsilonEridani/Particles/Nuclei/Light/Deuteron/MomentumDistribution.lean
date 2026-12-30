@@ -43,6 +43,7 @@ distribution is invariant under `k ↦ -k`, because the wave function is even in
   polarisation.
 * `DeuteronWave.momentumDistribution_univ`,
   `DeuteronWave.isProbabilityMeasure_momentumDistribution`: the normalisation.
+* `DeuteronWave.momentumDistribution_absolutelyContinuous`: absolute continuity.
 * The instance `Measure.IsNegInvariant (ψ.momentumDistribution χ)`: invariance under `k ↦ -k`.
 
 ## References
@@ -130,6 +131,13 @@ def momentumDistribution : Measure ℝ³ :=
 
 theorem momentumDistribution_def : ψ.momentumDistribution χ =
     (finalStateMeasure volume (ψ.momentumWave χ)).map ((2 * π) • ·) := (rfl)
+
+/-- The momentum distribution is absolutely continuous: a set of relative momenta of volume zero
+has probability zero. -/
+theorem momentumDistribution_absolutelyContinuous : ψ.momentumDistribution χ ≪ volume := by
+  rw [momentumDistribution_def]
+  exact ((finalStateMeasure_absolutelyContinuous _ _).map (by fun_prop)).trans
+    (Measure.quasiMeasurePreserving_smul volume (by positivity)).absolutelyContinuous
 
 /-- The integral of a function of the relative momentum over the momentum distribution. -/
 theorem integral_momentumDistribution {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

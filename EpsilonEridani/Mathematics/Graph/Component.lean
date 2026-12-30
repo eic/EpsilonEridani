@@ -370,6 +370,15 @@ theorem ConnectedComponent.mapOfLE_val_of_isClosedSubgraph (h : H ≤c G)
     (C : H.ConnectedComponent) : (C.mapOfLE h.le).val = C.val :=
   C.mapOfLE_val_of_val_isClosedSubgraph h.le (C.property.isClosedSubgraph.trans h)
 
+/-- From a vertex of a closed subgraph the same vertices are reachable in the subgraph as in the
+ambient graph. -/
+theorem IsClosedSubgraph.reachable_iff (h : H ≤c G) (hx : x ∈ V(H)) :
+    H.Reachable x y ↔ G.Reachable x y := by
+  rw [← mem_vertexSet_connectedComponentOf_iff hx,
+    ← mem_vertexSet_connectedComponentOf_iff (h.le.vertexSet_mono hx),
+    ← ConnectedComponent.mapOfLE_connectedComponentOf h.le hx,
+    ConnectedComponent.mapOfLE_val_of_isClosedSubgraph h]
+
 /-- A component of the left graph disjoint from the right graph is unchanged in the union. -/
 theorem ConnectedComponent.mapOfLE_union_left_val_of_disjoint (h : G.Compatible H)
     (C : G.ConnectedComponent) (hd : Disjoint V(C.val) V(H)) :
