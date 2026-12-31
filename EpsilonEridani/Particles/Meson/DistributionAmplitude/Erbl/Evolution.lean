@@ -344,10 +344,10 @@ theorem IsErblSolutionOn.tendsto_gegenbauerCoeff (h : φ.IsErblSolutionOn c a (I
   have hsub : uIcc τ₀ τ ⊆ Ici τ₀ := uIcc_of_le hτ ▸ Icc_subset_Ici_self
   exact (h.gegenbauerCoeff_eq_exp_mul hsub (ha.mono hsub) (n + 1)).symm
 
-/-- **The coefficients tend to those of the asymptotic amplitude, for a one-loop coupling.** The
-integrated coupling diverges, as `IsErblSolutionOn.tendsto_gegenbauerCoeff` requires, when
-`a / (4π)` solves the one-loop renormalisation-group equation with `β₀ > 0` at all scales above
-`e^τ₀` and `a(τ₀) ≠ 0`. -/
+/-- **The coefficients tend to those of the asymptotic amplitude, for a one-loop coupling.** Let
+`C_F > 0` and let `φ` solve the leading-order ERBL equation at all scales above `e^τ₀`, with a
+coupling for which `a / (4π)` solves the one-loop renormalisation-group equation with `β₀ > 0`
+there, and `a(τ₀) ≠ 0`. Then `aₙ(e^τ) → δ_{n0}` as `τ → ∞`. -/
 theorem IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution
     (h : φ.IsErblSolutionOn c a (Ici τ₀)) (hc : 0 < c.cF) (hβ : 0 < β₀)
     (ha : IsOneLoopRGSolution β₀ (Ici τ₀) fun t => a t / (4 * Real.pi)) (h₀ : a τ₀ ≠ 0) (n : ℕ) :
@@ -357,8 +357,8 @@ theorem IsErblSolutionOn.tendsto_gegenbauerCoeff_of_isOneLoopRGSolution
 
 /-! ### The evolution semigroup -/
 
-/-- **Solutions are orbits of the evolution semigroup.** Let `φ` solve the leading-order ERBL
-equation between `τ₀` and `τ`, with a continuous coupling whose integral
+/-- **Solutions are orbits of the evolution semigroup.** Let `0 ≤ C_F` and let `φ` solve the
+leading-order ERBL equation between `τ₀` and `τ`, with a continuous coupling whose integral
 `T = ∫_{τ₀}^{τ} a / (2π)` is nonnegative, and let the reduced amplitude `φ / (u (1 - u))` at the
 initial scale lie in `L²(u (1 - u) du)`. Then at the final scale `φ` is `u (1 - u)` times the image
 of the initial reduced amplitude under the evolution semigroup at `T`. -/

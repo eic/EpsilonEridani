@@ -31,9 +31,13 @@ two normalisations and derived here, not quoted:
   `exp (T γ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ / β₀)`.
 
 The hypothesis on the coupling is that `a₄ = α_s / (4π)` solves the one-loop equation
-(`IsOneLoopRGSolution`) on the closed scale interval between `τ₀` and `τ`; the statements that
-form the coupling ratio assume in addition that `a₄(τ₀) ≠ 0`, which excludes the identically
-zero solution, the only one vanishing on the interval. A solution nonzero at `τ₀` cannot reach
+(`IsOneLoopRGSolution`) on a set of log scales. For the integrated coupling and the power laws
+between two scales the set is the closed interval between `τ₀` and `τ`; for the positivity of the
+coupling ratio and the logarithmic primitive it is any preconnected set containing `τ₀`; for the
+derivative and the continuity of the coupling it is arbitrary; and for the divergence of the
+integrated coupling it is the half line above `τ₀`. The statements that form the coupling ratio, and
+the divergence, assume in addition that `a₄(τ₀) ≠ 0`, which excludes the identically zero solution,
+the only one vanishing somewhere on a preconnected set. A solution nonzero at `τ₀` cannot reach
 its Landau pole or change sign there, so the coupling ratio is positive and its complex power
 is the principal one.
 
@@ -53,6 +57,8 @@ is the principal one.
   contribution from the other channels, such as a non-singlet one, evolves as
   `F(τ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ(N) / β₀) F(τ₀)`.
 * `div_pos_of_isOneLoopRGSolution`: the coupling ratio `α_s(τ) / α_s(τ₀)` is positive.
+* `hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution`: for `β₀ ≠ 0`,
+  `-(2/β₀) log (α_s / α_s(τ₀))` is a primitive of `α_s / (2π)`.
 * `IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution`: for a real anomalous dimension
   `γ(N)` the power is the real power of the positive coupling ratio.
 * `IsMomentSolution.apply_eq_rpow_mul_of_gamma_eq_gammaQQ_two`: a channel whose anomalous
