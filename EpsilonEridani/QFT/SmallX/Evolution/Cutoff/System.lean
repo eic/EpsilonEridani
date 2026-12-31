@@ -6,6 +6,7 @@ Authors: Wouter Deconinck
 module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.SmallX
+public import EpsilonEridani.QFT.SmallX.Dipole.LargeDipoles
 public import EpsilonEridani.QFT.SmallX.Dipole.Space
 public import EpsilonEridani.QFT.SmallX.Evolution.Cutoff.Kernel
 
@@ -55,12 +56,16 @@ Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 4.
 - `SmallX.norm_cutoffSmallXSystem_bfklKernel_le` and
   `SmallX.norm_cutoffSmallXSystem_dipolePairing_le`: the explicit bounds on the BFKL operator and on
   the dipole pairing.
+- `SmallX.norm_cutoffSmallXSystem_bfklKernel_add_smul_one_le`: the bound on the emission terms of
+  the BFKL operator, without the virtual term.
 - `SmallX.toAmplitude_bkRhs_cutoffSmallXSystem`: the Balitsky-Kovchegov right-hand side in terms of
   amplitudes.
 - `SmallX.bkRhs_cutoffSmallXSystem_le_bfklKernel`: on non-negative amplitudes the
   Balitsky-Kovchegov right-hand side is at most that of the BFKL equation.
 - `SmallX.tendsto_toAmplitude_cutoffSmallXSystem_bfklKernel`: convergence to the leading-order BFKL
   operator as the cut-off is removed.
+- `SmallX.tendsto_toAmplitude_bfklKernel_largeDipoles`: the limit of the cut-off BFKL operator for
+  large dipoles.
 -/
 
 public section
@@ -94,13 +99,9 @@ private theorem uniformContinuous_daughter_right (N : dipoleSpace) :
 
 private theorem uniformContinuous_bracket (N : dipoleSpace) :
     UniformContinuous fun p : (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) ×
-      EuclideanSpace ℝ (Fin 2) ↦ bfklBracket (toAmplitude N) p.1.1 p.1.2 p.2 := by
-  have h : UniformContinuous fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
-      toAmplitude N p.1 p.2 := by
-    simpa only [toAmplitude_apply] using uniformContinuous_coe_dipoleSpace N
-  simp only [bfklBracket_def]
-  exact ((uniformContinuous_daughter_left N).add (uniformContinuous_daughter_right N)).sub
-    (h.comp uniformContinuous_fst)
+      EuclideanSpace ℝ (Fin 2) ↦ bfklBracket (toAmplitude N) p.1.1 p.1.2 p.2 :=
+  uniformContinuous_bfklBracket <| by
+    simpa only [Function.uncurry_def, toAmplitude_apply] using uniformContinuous_coe_dipoleSpace N
 
 private theorem norm_bracket_le (N : dipoleSpace) (x y z : EuclideanSpace ℝ (Fin 2)) :
     ‖bfklBracket (toAmplitude N) x y z‖ ≤ 3 * ‖N‖ :=
@@ -298,6 +299,37 @@ theorem norm_cutoffSmallXSystem_bfklKernel_le (αbar : ℝ) (hε : 0 < ε) :
   exact LinearMap.mkContinuous_norm_le _
     (mul_nonneg (by positivity) (mul_nonneg (by norm_num) (cutoffEmissionRate_nonneg ε))) _
 
+/-- The emission terms of the cut-off BFKL operator, without the virtual term, have operator norm at
+most `2 |αbar| / (2 π)` times the total emission rate, the factor `2` counting the two daughter
+dipoles. -/
+theorem norm_cutoffSmallXSystem_bfklKernel_add_smul_one_le (αbar : ℝ) (hε : 0 < ε) :
+    ‖(cutoffSmallXSystem αbar hε).bfklKernel +
+        (αbar / (2 * Real.pi) * cutoffEmissionRate ε) • (1 : dipoleSpace →L[ℝ] dipoleSpace)‖ ≤
+      |αbar| / (2 * Real.pi) * (2 * cutoffEmissionRate ε) := by
+  refine ContinuousLinearMap.opNorm_le_bound _
+    (mul_nonneg (by positivity) (mul_nonneg two_pos.le (cutoffEmissionRate_nonneg ε))) fun N ↦ ?_
+  have hN : ((cutoffSmallXSystem αbar hε).bfklKernel +
+      (αbar / (2 * Real.pi) * cutoffEmissionRate ε) • (1 : dipoleSpace →L[ℝ] dipoleSpace)) N =
+      cutoffAverage αbar hε (fun x y z ↦ toAmplitude N x z + toAmplitude N z y)
+        ((uniformContinuous_daughter_left N).add (uniformContinuous_daughter_right N)) (2 * ‖N‖)
+        (fun x y z ↦ (norm_add_le_of_le (norm_toAmplitude_apply_le N x z)
+          (norm_toAmplitude_apply_le N z y)).trans_eq (two_mul _).symm) (by simp) := by
+    ext x y
+    rcases eq_or_ne x y with rfl | hxy
+    · simp
+    have hb (z : EuclideanSpace ℝ (Fin 2)) : toAmplitude N x z + toAmplitude N z y =
+        bfklBracket (toAmplitude N) x y z + toAmplitude N x y := by
+      rw [bfklBracket_def, sub_add_cancel]
+    simp only [toAmplitude_cutoffAverage, hb, mul_add]
+    rw [integral_add (integrable_cutoffDipoleKernel_mul_bfklBracket hε N x y)
+      ((integrable_cutoffDipoleKernel hε x y).mul_const _), integral_mul_const,
+      integral_cutoffDipoleKernel ε hxy]
+    simp only [add_apply, smul_apply, one_apply_eq_self, map_add, map_smul, Pi.add_apply,
+      Pi.smul_apply, smul_eq_mul, toAmplitude_cutoffSmallXSystem_bfklKernel]
+    ring
+  rw [hN]
+  exact (norm_cutoffAverage_le ..).trans_eq (by ring)
+
 /-- The norm of the cut-off dipole pairing is at most `|αbar| / (2 π)` times the total emission
 rate. With `SmallX.cutoffEmissionRate_le` this is at most
 `4 |αbar| (1 + 2 log⁺ (1 / (2 ε)))`. -/
@@ -356,6 +388,41 @@ theorem tendsto_toAmplitude_cutoffSmallXSystem_bfklKernel (αbar : ℝ) (N : dip
       (comap (↑) (𝓝 (0 : ℝ))) (𝓝 (bfklOperator αbar (toAmplitude N) x y)) := by
   simp only [toAmplitude_cutoffSmallXSystem_bfklKernel, bfklOperator_def]
   exact ((tendsto_integral_cutoffDipoleKernel_mul hN).const_mul _).comp tendsto_comap
+
+/-- **The BFKL operator on large dipoles.** If the amplitude `N` tends to `c` for large dipoles, the
+cut-off BFKL operator applied to `N` tends to `Γ c`, with `Γ` the emission rate of the parent
+dipole. -/
+theorem tendsto_toAmplitude_bfklKernel_largeDipoles (αbar : ℝ) (hε : 0 < ε) {N : dipoleSpace}
+    {c : ℝ} (hN : Tendsto (fun p ↦ toAmplitude N p.1 p.2) largeDipoles (𝓝 c)) :
+    Tendsto (fun p ↦ toAmplitude ((cutoffSmallXSystem αbar hε).bfklKernel N) p.1 p.2)
+      largeDipoles (𝓝 (αbar / (2 * Real.pi) * cutoffEmissionRate ε * c)) := by
+  have hcoord (p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :
+      toAmplitude ((cutoffSmallXSystem αbar hε).bfklKernel N) p.1 p.2 = αbar / (2 * Real.pi) *
+        ∫ u, emissionProfile ε u *
+          bfklBracket (toAmplitude N) p.1 p.2 (emissionPoint p.1 p.2 u) := by
+    simp only [toAmplitude_cutoffSmallXSystem_bfklKernel]
+    rw [integral_cutoffDipoleKernel_mul]
+    intro h
+    simp [bfklBracket_def, ← h]
+  simp only [hcoord, mul_assoc, cutoffEmissionRate_def, ← integral_mul_const]
+  refine (tendsto_integral_filter_of_dominated_convergence
+    (fun u ↦ emissionProfile ε u * (3 * ‖N‖)) (.of_forall fun p ↦ ?_)
+    (.of_forall fun p ↦ .of_forall fun u ↦ ?_) ((integrable_emissionProfile hε).mul_const _)
+    ?_).const_mul _
+  · exact (measurable_emissionProfile ε).aestronglyMeasurable.mul
+      ((uniformContinuous_bracket N).continuous.comp
+        ((Continuous.prodMk_right p).comp (continuous_emissionPoint p.1 p.2))).aestronglyMeasurable
+  · rw [norm_mul, Real.norm_of_nonneg (emissionProfile_nonneg ε u)]
+    exact mul_le_mul_of_nonneg_left (norm_bracket_le N _ _ _) (emissionProfile_nonneg ε u)
+  · have hsize : Tendsto (fun p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦
+        ‖p.1 - p.2‖) largeDipoles atTop := tendsto_largeDipoles_iff.1 tendsto_id
+    filter_upwards [Measure.ae_ne volume (0 : ℂ), Measure.ae_ne volume (1 : ℂ)] with u h₀ h₁
+    have hl : Tendsto (fun p ↦ (p.1, emissionPoint p.1 p.2 u)) largeDipoles largeDipoles :=
+      tendsto_largeDipoles_iff.2 (tendsto_norm_sub_emissionPoint_atTop hsize h₀)
+    have hr : Tendsto (fun p ↦ (emissionPoint p.1 p.2 u, p.2)) largeDipoles largeDipoles :=
+      tendsto_largeDipoles_iff.2 (tendsto_norm_emissionPoint_sub_atTop hsize h₁)
+    simpa [bfklBracket_def] using
+      (((hN.comp hl).add (hN.comp hr)).sub hN).const_mul (emissionProfile ε u)
 
 end SmallX
 end QFT

@@ -50,6 +50,8 @@ those of the BFKL equation.
   rapidities.
 - `SmallX.le_of_le_bfklKernel_of_bfklKernel_le`: the comparison principle for sub- and
   supersolutions of the linear BFKL equation.
+- `SmallX.monotone_bfklEvolution`: at non-negative coupling, evolution with the BFKL equation
+  towards larger rapidity preserves the pointwise order.
 - `SmallX.cutoffBKFlow_le_bfklFlow`: the BFKL solution dominates the Balitsky-Kovchegov solution.
 -/
 
@@ -213,6 +215,17 @@ theorem le_of_le_bfklKernel_of_bfklKernel_le (hα : 0 ≤ αbar) (hε : 0 < ε)
     (sub_nonneg.2 h₀) hY)
   rw [map_sub]
   exact toAmplitude_le_toAmplitude.2 (sub_le_sub (hM' Y hY) (hN' Y hY)) x y
+
+/-- **Evolution with the BFKL equation preserves the order.** At coupling `αbar ≥ 0` the solution
+operator of the cut-off BFKL equation from `Y₀` to a rapidity `Y ≥ Y₀` preserves the pointwise order
+of the amplitudes. -/
+theorem monotone_bfklEvolution (hα : 0 ≤ αbar) (hε : 0 < ε) {Y₀ Y : ℝ} (hY : Y₀ ≤ Y) :
+    Monotone (bfklEvolution (cutoffSmallXSystem αbar hε) Y₀ Y) := fun N₀ M₀ h₀ ↦ by
+  have hsol (N : dipoleSpace) := hasDerivAt_bfklFlow (cutoffSmallXSystem αbar hε) N Y₀
+  rw [← bfklFlow_apply, ← bfklFlow_apply]
+  exact le_of_le_bfklKernel_of_bfklKernel_le hα hε (HasDerivAt.continuousOn fun Z _ ↦ hsol N₀ Z)
+    (fun Z _ ↦ hsol N₀ Z) (HasDerivAt.continuousOn fun Z _ ↦ hsol M₀ Z) (fun Z _ ↦ hsol M₀ Z)
+    (fun _ _ ↦ le_rfl) (fun _ _ ↦ le_rfl) (by simpa using h₀) (right_mem_Icc.2 hY)
 
 /-- **The BFKL solution dominates the Balitsky-Kovchegov solution.** If `N₀` satisfies the unitarity
 bound and `N₀ ≤ M₀`, then at all later rapidities the solution of the cut-off Balitsky-Kovchegov
