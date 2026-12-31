@@ -9,7 +9,7 @@ public import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Orthogonal.P
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Normalization
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 
 /-!
 # Reference frames: energy, spatial part and opening angle

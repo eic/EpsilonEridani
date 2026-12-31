@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Kinematics.Witness
 public import EpsilonEridani.QFT.Scattering.DIS.Tensors.Basic
-import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Normalization
+import EpsilonEridani.Mathematics.LinearAlgebra.BilinearForm.Rescaling
 
 /-!
 # Polarised DIS kinematics
