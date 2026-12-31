@@ -10,6 +10,7 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.PrefixSet
 public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+import Mathlib.Order.SuccPred.Fin
 
 /-!
 # Hepp sector coordinates
@@ -66,8 +67,8 @@ theorem heppSectorParameters_castSucc {k : ℕ} (σ : Fin (k + 1) ≃ E(G))
     heppSectorParameters σ t (σ i.castSucc) =
       t i.castSucc * heppSectorParameters σ t (σ i.succ) := by
   have hinterval : Finset.Ioi i.castSucc = Finset.Ici i.succ := by
-    ext j
-    simp [Fin.castSucc_lt_iff_succ_le]
+    simpa only [Fin.orderSucc_castSucc] using
+      (Finset.Ici_succ_eq_Ioi_of_not_isMax (not_isMax_of_lt i.castSucc_lt_succ)).symm
   simpa only [heppSectorParameters_apply, hinterval] using
     (Finset.mul_prod_Ioi_eq_prod_Ici (f := t) i.castSucc).symm
 
