@@ -68,8 +68,8 @@ continuous functions.
   consequences for an element.
 - `SmallX.toAmplitude_le_toAmplitude`: the order on the dipole space is the pointwise order of
   amplitudes.
-- `HasDerivAt.toAmplitude_apply`: the values of the amplitude along a differentiable curve in the
-  dipole space are differentiable.
+- `HasDerivWithinAt.toAmplitude_apply` and `HasDerivAt.toAmplitude_apply`: the values of the
+  amplitude along a differentiable curve in the dipole space are differentiable.
 - `SmallX.isClosed_admissibleSet`, `SmallX.convex_admissibleSet` and
   `SmallX.isBounded_admissibleSet`: the admissible set is closed, convex and bounded, with
   `SmallX.norm_le_one_of_mem_admissibleSet` the explicit bound.
@@ -209,14 +209,22 @@ theorem dipoleSpace.norm_le_iff {f : dipoleSpace} {C : ℝ} :
   rw [← ClosedSubmodule.norm_coe, BoundedContinuousFunction.norm_le_of_nonempty, Prod.forall]
   simp only [toAmplitude_apply]
 
+/-- The values of the amplitude along a curve in the dipole space that is differentiable within a
+set are differentiable within that set, with derivative the values of the amplitude of the
+derivative. -/
+theorem _root_.HasDerivWithinAt.toAmplitude_apply {N : ℝ → dipoleSpace} {N' : dipoleSpace}
+    {s : Set ℝ} {Y : ℝ} (hN : HasDerivWithinAt N N' s Y) (x y : EuclideanSpace ℝ (Fin 2)) :
+    HasDerivWithinAt (fun Y ↦ toAmplitude (N Y) x y) (toAmplitude N' x y) s Y := by
+  have h := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
+    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivWithinAt Y hN
+  simpa [Function.comp_def] using h
+
 /-- The values of the amplitude along a differentiable curve in the dipole space are differentiable,
 with derivative the values of the amplitude of the derivative. -/
 theorem _root_.HasDerivAt.toAmplitude_apply {N : ℝ → dipoleSpace} {N' : dipoleSpace} {Y : ℝ}
     (hN : HasDerivAt N N' Y) (x y : EuclideanSpace ℝ (Fin 2)) :
-    HasDerivAt (fun Y ↦ toAmplitude (N Y) x y) (toAmplitude N' x y) Y := by
-  have h := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
-    dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt Y hN
-  simpa [Function.comp_def] using h
+    HasDerivAt (fun Y ↦ toAmplitude (N Y) x y) (toAmplitude N' x y) Y :=
+  hasDerivWithinAt_univ.1 (hN.hasDerivWithinAt.toAmplitude_apply x y)
 
 /-- The **admissible set**: the elements of the dipole space whose amplitude is admissible,
 `SmallX.IsAdmissible`. -/

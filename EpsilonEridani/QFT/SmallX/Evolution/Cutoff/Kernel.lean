@@ -59,6 +59,8 @@ and Kovchegov and Levin, *Quantum Chromodynamics at High Energy*, CUP 2012, ch. 
 - `SmallX.integral_cutoffDipoleKernel`: all non-degenerate dipoles have the same total emission
   rate, positive by `SmallX.cutoffEmissionRate_pos` and bounded explicitly by
   `SmallX.cutoffEmissionRate_le`.
+- `SmallX.integral_emissionProfile_mul_pos`: a non-negative continuous weight that is positive at
+  one point outside the cut-off discs has a positive integral against the emission profile.
 - `SmallX.mul_le_integral_cutoffDipoleKernel_mul` and
   `SmallX.integral_cutoffDipoleKernel_mul_le_mul`: a pointwise lower or upper bound of a function
   bounds its average over the emission point by the total emission rate times the same constant.
@@ -338,24 +340,38 @@ theorem cutoffEmissionRate_def (ε : ℝ) : cutoffEmissionRate ε = ∫ u, emiss
 theorem cutoffEmissionRate_nonneg (ε : ℝ) : 0 ≤ cutoffEmissionRate ε :=
   integral_nonneg (emissionProfile_nonneg ε)
 
+/-- The integral against the emission profile of a non-negative continuous function `g` is positive
+if `g` is positive at one point where both daughter dipoles are larger than the cut-off. -/
+theorem integral_emissionProfile_mul_pos (hε : 0 < ε) {g : ℂ → ℝ} (hg : Continuous g)
+    (hg₀ : ∀ u, 0 ≤ g u) (hi : Integrable fun u ↦ emissionProfile ε u * g u) {u₀ : ℂ}
+    (h₀ : ε < ‖u₀‖) (h₁ : ε < ‖u₀ - 1‖) (hu₀ : 0 < g u₀) :
+    0 < ∫ u, emissionProfile ε u * g u := by
+  rw [integral_pos_iff_support_of_nonneg
+    (fun u ↦ mul_nonneg (emissionProfile_nonneg ε u) (hg₀ u)) hi]
+  -- The integrand is positive on an open set that contains `u₀`.
+  have ho : IsOpen {u : ℂ | (ε < ‖u‖ ∧ ε < ‖u - 1‖) ∧ 0 < g u} :=
+    ((isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u‖)).inter
+      (isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u - 1‖))).inter
+      (isOpen_lt continuous_const hg)
+  refine (ho.measure_pos volume ⟨u₀, ⟨h₀, h₁⟩, hu₀⟩).trans_le (measure_mono fun u hu ↦ ?_)
+  have h₂ := hε.trans hu.1.1
+  have h₃ := hε.trans hu.1.2
+  have h₄ : 0 < g u := hu.2
+  rw [Function.mem_support, emissionProfile_of_le hu.1.1.le hu.1.2.le]
+  positivity
+
 /-- With a positive cut-off the total emission rate is positive. -/
 theorem cutoffEmissionRate_pos (hε : 0 < ε) : 0 < cutoffEmissionRate ε := by
-  rw [cutoffEmissionRate_def,
-    integral_pos_iff_support_of_nonneg (emissionProfile_nonneg ε) (integrable_emissionProfile hε)]
-  -- The profile is positive on a non-empty open set, the exterior of both cut-off discs.
-  have ho : IsOpen {u : ℂ | ε < ‖u‖ ∧ ε < ‖u - 1‖} :=
-    (isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u‖)).inter
-      (isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u - 1‖))
-  refine (ho.measure_pos volume ⟨((ε + 2 : ℝ) : ℂ), ?_, ?_⟩).trans_le (measure_mono fun u hu ↦ ?_)
-  · rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have h₀ : ε < ‖((ε + 2 : ℝ) : ℂ)‖ := by
+    rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     linarith
-  · rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+  have h₁ : ε < ‖((ε + 2 : ℝ) : ℂ) - 1‖ := by
+    rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
       Real.norm_of_nonneg (by linarith)]
     linarith
-  · rw [Function.mem_support, emissionProfile_of_le hu.1.le hu.2.le]
-    have h₀ := hε.trans hu.1
-    have h₁ := hε.trans hu.2
-    positivity
+  simpa [cutoffEmissionRate_def] using integral_emissionProfile_mul_pos hε (g := fun _ ↦ 1)
+    continuous_const (fun _ ↦ zero_le_one) (by simpa using integrable_emissionProfile hε) h₀ h₁
+    one_pos
 
 /-- **Every non-degenerate dipole has the same total emission rate**: the integral of the cut-off
 kernel over the emission point does not depend on the endpoints. The content is in `ε > 0`; for

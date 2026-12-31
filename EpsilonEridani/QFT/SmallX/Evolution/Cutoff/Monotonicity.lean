@@ -52,11 +52,14 @@ Chromodynamics at High Energy*, CUP 2012, ch. 4, for the black-disc limit.
   if the initial amplitude is a subsolution.
 - `SmallX.exists_tendsto_toAmplitude_cutoffBKFlow`: the solution that starts from a subsolution
   converges pointwise.
-- `SmallX.integral_cutoffDipoleKernel_mul_eq_zero_of_tendsto`: **a pointwise limit at large rapidity
-  is a fixed point**.
-- `SmallX.integral_cutoffDipoleKernel_mul_blackDisc` and `SmallX.eq_blackDisc_of_forall_le`: the
-  black disc is a fixed point, and the only one bounded below by a positive constant off the
-  diagonal; `SmallX.eq_blackDisc_of_tendsto` applies this to limits of solutions.
+- `SmallX.integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_eq_zero_of_tendsto`: **a pointwise
+  limit at large rapidity is a fixed point**.
+- `SmallX.integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_eq_zero_iff`: the fixed-point equation
+  in terms of the S-matrix, `S x y` is the average of `S x z S z y`.
+- `SmallX.integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_blackDisc` and
+  `SmallX.eq_blackDisc_of_forall_le`: the black disc is a fixed point, and the only one bounded
+  below by a positive constant off the diagonal; `SmallX.eq_blackDisc_of_tendsto` applies this to
+  limits of solutions.
 - `SmallX.bkRhs_cutoffSmallXSystem_nonneg_of_mul_le`: a sufficient condition for a subsolution, with
   the example `SmallX.exists_mem_unitaritySet_bkRhs_nonneg`.
 - `SmallX.not_bkRhs_golecBiernatWusthoffDipole_nonneg`: the Golec-Biernat-Wüsthoff amplitude is not
@@ -88,11 +91,10 @@ theorem monotone_cutoffBKFlow_apply_iff (hα : 0 ≤ αbar) (hε : 0 < ε) {N₀
   · intro h
     rw [dipoleSpace.nonneg_iff]
     intro x y
-    have hd := (.comp (.proj y) (.comp (.proj x) toAmplitude) :
-      dipoleSpace →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivWithinAt 0 (hsol 0 self_mem_Ici)
     have hacc : AccPt (0 : ℝ) (𝓟 (Ici 0)) := by
       rw [accPt_principal_iff_nhdsWithin, Ici_sdiff_left]
       infer_instance
+    have hd := (hsol 0 self_mem_Ici).toAmplitude_apply x y
     simpa using hd.nonneg_of_monotoneOn hacc fun Y _ Z _ hYZ ↦
       toAmplitude_le_toAmplitude.2 (h (Real.toNNReal_le_toNNReal hYZ)) x y
   · -- `N₀`, as a curve constant in rapidity, stays below its evolution, and evolution preserves
@@ -131,8 +133,8 @@ theorem exists_tendsto_toAmplitude_cutoffBKFlow (hα : 0 ≤ αbar) (hε : 0 < �
 equation converges to `L` at every pair of endpoints as the rapidity tends to infinity, the
 integral on the right-hand side of the equation vanishes at `L`. The solution need not be monotone.
 The coupling must be non-zero: for `αbar = 0` every amplitude is constant in rapidity. -/
-theorem integral_cutoffDipoleKernel_mul_eq_zero_of_tendsto (hα : 0 < αbar) (hε : 0 < ε)
-    {N₀ : unitaritySet} {L : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ}
+theorem integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_eq_zero_of_tendsto (hα : 0 < αbar)
+    (hε : 0 < ε) {N₀ : unitaritySet} {L : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ}
     (hL : Tendsto (fun Y ↦ toAmplitude (cutoffBKFlow hα.le hε Y N₀)) atTop (𝓝 L))
     (x y : EuclideanSpace ℝ (Fin 2)) :
     ∫ z, cutoffDipoleKernel ε x y z * (bfklBracket L x y z - L x z * L z y) = 0 := by
@@ -168,7 +170,8 @@ theorem integral_cutoffDipoleKernel_mul_eq_zero_of_tendsto (hα : 0 < αbar) (h�
 
 /-- **The black disc is a fixed point** of the cut-off Balitsky-Kovchegov equation: the integral on
 the right-hand side of the equation vanishes at every pair of endpoints. -/
-theorem integral_cutoffDipoleKernel_mul_blackDisc (ε : ℝ) (x y : EuclideanSpace ℝ (Fin 2)) :
+theorem integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_blackDisc (ε : ℝ)
+    (x y : EuclideanSpace ℝ (Fin 2)) :
     ∫ z, cutoffDipoleKernel ε x y z *
       (bfklBracket blackDisc x y z - blackDisc x z * blackDisc z y) = 0 := by
   rcases eq_or_ne x y with rfl | hxy
@@ -179,15 +182,17 @@ theorem integral_cutoffDipoleKernel_mul_blackDisc (ε : ℝ) (x y : EuclideanSpa
   · simp
   · simp [hxz]
 
-/-- At a fixed point with values in `[0, 1]`, the S-matrix `1 - N` of a non-degenerate dipole is the
+/-- **The fixed-point equation in terms of the S-matrix.** For an amplitude `N` with values in
+`[0, 1]` and a non-degenerate dipole, the integral on the right-hand side of the cut-off
+Balitsky-Kovchegov equation vanishes if and only if the S-matrix `1 - N` of the dipole is the
 average over the emission point of the product of those of its daughters. -/
-private theorem cutoffEmissionRate_mul_one_sub_eq (hε : 0 < ε)
+theorem integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_eq_zero_iff (hε : 0 < ε)
     {N : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → ℝ} {x y : EuclideanSpace ℝ (Fin 2)}
     (hxy : x ≠ y) (hNx : Measurable (N x)) (hNy : Measurable fun z ↦ N z y)
-    (hN : ∀ x y, N x y ∈ Icc (0 : ℝ) 1)
-    (h : ∫ z, cutoffDipoleKernel ε x y z * (bfklBracket N x y z - N x z * N z y) = 0) :
-    cutoffEmissionRate ε * (1 - N x y) =
-      ∫ z, cutoffDipoleKernel ε x y z * ((1 - N x z) * (1 - N z y)) := by
+    (hN : ∀ x y, N x y ∈ Icc (0 : ℝ) 1) :
+    ∫ z, cutoffDipoleKernel ε x y z * (bfklBracket N x y z - N x z * N z y) = 0 ↔
+      cutoffEmissionRate ε * (1 - N x y) =
+        ∫ z, cutoffDipoleKernel ε x y z * ((1 - N x z) * (1 - N z y)) := by
   have hK := integrable_cutoffDipoleKernel hε x y
   have hi : Integrable fun z ↦ cutoffDipoleKernel ε x y z * ((1 - N x z) * (1 - N z y)) := by
     refine hK.mul_bdd (c := 1)
@@ -195,9 +200,9 @@ private theorem cutoffEmissionRate_mul_one_sub_eq (hε : 0 < ε)
       (.of_forall fun z ↦ ?_)
     rw [Real.norm_of_nonneg (mul_nonneg (sub_nonneg.2 (hN x z).2) (sub_nonneg.2 (hN z y).2))]
     nlinarith [(hN x z).1, (hN x z).2, (hN z y).1, (hN z y).2]
-  simp only [bfklBracket_sub_mul, mul_sub (cutoffDipoleKernel ε x y _) (1 - N x y)] at h
-  rwa [integral_sub (hK.mul_const _) hi, integral_mul_const, integral_cutoffDipoleKernel ε hxy,
-    sub_eq_zero] at h
+  simp only [bfklBracket_sub_mul, mul_sub (cutoffDipoleKernel ε x y _) (1 - N x y)]
+  rw [integral_sub (hK.mul_const _) hi, integral_mul_const, integral_cutoffDipoleKernel ε hxy,
+    sub_eq_zero]
 
 /-- **The black disc is the only fixed point bounded away from zero.** Let `N` be a measurable,
 colour transparent amplitude with `N ≤ 1` that is a fixed point of the cut-off Balitsky-Kovchegov
@@ -222,7 +227,8 @@ theorem eq_blackDisc_of_forall_le (hε : 0 < ε)
       have hq₀ : 0 ≤ 1 - c := by linarith [hcN x y hxy, h₁ x y]
       have hq₁ : 1 - c ≤ 1 := by linarith
       refine le_of_mul_le_mul_left ?_ (cutoffEmissionRate_pos hε)
-      rw [cutoffEmissionRate_mul_one_sub_eq hε hxy (hNx x) (hNy y) hmem (hN x y),
+      rw [(integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_eq_zero_iff hε hxy (hNx x) (hNy y)
+          hmem).1 (hN x y),
         ← integral_cutoffDipoleKernel ε hxy, ← integral_mul_const]
       refine integral_mono_of_nonneg (.of_forall fun z ↦ mul_nonneg
         (cutoffDipoleKernel_nonneg ε x y z)
@@ -256,7 +262,7 @@ theorem eq_blackDisc_of_tendsto (hα : 0 < αbar) (hε : 0 < ε) {N₀ : unitari
   have hcont (Y : ℝ≥0) := (uniformContinuous_coe_dipoleSpace
     (cutoffBKFlow hα.le hε Y N₀ : dipoleSpace)).continuous
   refine eq_blackDisc_of_forall_le hε (fun x ↦ ?_) (fun y ↦ ?_) (fun x ↦ ?_) (fun x y ↦ ?_)
-    (integral_cutoffDipoleKernel_mul_eq_zero_of_tendsto hα hε hL) hc hcL
+    (integral_cutoffDipoleKernel_mul_bfklBracket_sub_mul_eq_zero_of_tendsto hα hε hL) hc hcL
   · refine measurable_of_tendsto_metrizable' atTop (fun Y ↦ ?_) (tendsto_pi_nhds.1 hL x)
     simpa only [Function.comp_def, ← toAmplitude_apply] using
       ((hcont Y).comp (Continuous.prodMk_right x)).measurable
@@ -292,10 +298,8 @@ theorem exists_mem_unitaritySet_bkRhs_nonneg (hα : 0 ≤ αbar) (hε : 0 < ε) 
       1 - Real.exp (-(κ * ‖x - y‖))) := by
     rcases hκ.eq_or_lt with rfl | hκ
     · simpa [Function.uncurry_def] using uniformContinuous_const
-    have hS : UniformContinuous fun r : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (-(κ * ‖r‖)) :=
-      Continuous.uniformContinuous_of_tendsto_cocompact (x := 0) (by fun_prop) <|
-        Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_norm_cocompact_atTop.const_mul_atTop hκ)
-    exact uniformContinuous_const.sub (hS.comp (uniformContinuous_fst.sub uniformContinuous_snd))
+    exact uniformContinuous_uncurry_one_sub_comp_norm_sub (φ := fun r ↦ Real.exp (-(κ * r)))
+      (by fun_prop) (Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hκ))
   refine ⟨ofAmplitude _ huc 1 (fun x y ↦ abs_le.2 ⟨?_, (hmem x y).2⟩) (by simp), ?_, ?_, ?_⟩
   · linarith [(hmem x y).1]
   · exact mem_unitaritySet_iff.2 fun x y ↦ by simpa using hmem x y
@@ -312,12 +316,13 @@ private noncomputable def sizeDefect (u : ℂ) : ℝ := max (1 - ‖u‖ ^ 2 - �
 
 private theorem sizeDefect_nonneg (u : ℂ) : 0 ≤ sizeDefect u := le_max_right _ _
 
+private theorem continuous_sizeDefect : Continuous sizeDefect := by
+  unfold sizeDefect
+  fun_prop
+
 private theorem integrable_emissionProfile_mul_sizeDefect (hε : 0 < ε) :
     Integrable fun u ↦ emissionProfile ε u * sizeDefect u := by
-  have hc : Continuous sizeDefect := by
-    unfold sizeDefect
-    fun_prop
-  refine (integrable_emissionProfile hε).mul_bdd (c := 1) hc.aestronglyMeasurable
+  refine (integrable_emissionProfile hε).mul_bdd (c := 1) continuous_sizeDefect.aestronglyMeasurable
     (.of_forall fun u ↦ ?_)
   rw [Real.norm_of_nonneg (sizeDefect_nonneg u)]
   exact max_le (by linarith [sq_nonneg ‖u‖, sq_nonneg ‖u - 1‖]) zero_le_one
@@ -326,38 +331,27 @@ private theorem integrable_emissionProfile_mul_sizeDefect (hε : 0 < ε) :
 into this disc has a positive rate. -/
 private theorem integral_emissionProfile_mul_sizeDefect_pos (hε : 0 < ε) (hε' : 2 * ε ^ 2 < 1) :
     0 < ∫ u, emissionProfile ε u * sizeDefect u := by
-  rw [integral_pos_iff_support_of_nonneg
-    (fun u ↦ mul_nonneg (emissionProfile_nonneg ε u) (sizeDefect_nonneg u))
-    (integrable_emissionProfile_mul_sizeDefect hε)]
-  have ho : IsOpen {u : ℂ | (ε < ‖u‖ ∧ ε < ‖u - 1‖) ∧ ‖u‖ ^ 2 + ‖u - 1‖ ^ 2 < 1} :=
-    ((isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u‖)).inter
-      (isOpen_lt continuous_const (by fun_prop : Continuous fun u : ℂ ↦ ‖u - 1‖))).inter
-      (isOpen_lt (by fun_prop : Continuous fun u : ℂ ↦ ‖u‖ ^ 2 + ‖u - 1‖ ^ 2) continuous_const)
-  refine (ho.measure_pos volume ?_).trans_le (measure_mono fun u hu ↦ ?_)
-  · -- A point on the perpendicular bisector of the parent dipole.
-    obtain ⟨s, hs, hs'⟩ := exists_between (max_lt (by linarith : ε ^ 2 - 1 / 4 < 1 / 4)
-      (by norm_num : (0 : ℝ) < 1 / 4))
-    obtain ⟨hs₁, hs₀⟩ := max_lt_iff.1 hs
-    have h₀ : ‖(⟨1 / 2, √s⟩ : ℂ)‖ ^ 2 = 1 / 4 + s := by
-      rw [Complex.sq_norm, Complex.normSq_mk, Real.mul_self_sqrt hs₀.le]
-      ring
-    have h₁ : ‖(⟨1 / 2, √s⟩ : ℂ) - 1‖ ^ 2 = 1 / 4 + s := by
-      rw [Complex.sq_norm, Complex.normSq_apply]
-      simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, sub_zero]
-      rw [Real.mul_self_sqrt hs₀.le]
-      ring
-    exact ⟨⟨1 / 2, √s⟩, ⟨lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith),
-      lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)⟩,
-      (congrArg₂ (· + ·) h₀ h₁).trans_lt (by linarith)⟩
-  · have h₀ := hε.trans hu.1.1
-    have h₁ := hε.trans hu.1.2
-    have h₂ : 0 < sizeDefect u := lt_max_of_lt_left (by linarith [hu.2])
-    rw [Function.mem_support, emissionProfile_of_le hu.1.1.le hu.1.2.le]
-    positivity
+  -- A point on the perpendicular bisector of the parent dipole.
+  obtain ⟨s, hs, hs'⟩ := exists_between (max_lt (by linarith : ε ^ 2 - 1 / 4 < 1 / 4)
+    (by norm_num : (0 : ℝ) < 1 / 4))
+  obtain ⟨hs₁, hs₀⟩ := max_lt_iff.1 hs
+  have h₀ : ‖(⟨1 / 2, √s⟩ : ℂ)‖ ^ 2 = 1 / 4 + s := by
+    rw [Complex.sq_norm, Complex.normSq_mk, Real.mul_self_sqrt hs₀.le]
+    ring
+  have h₁ : ‖(⟨1 / 2, √s⟩ : ℂ) - 1‖ ^ 2 = 1 / 4 + s := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, sub_zero]
+    rw [Real.mul_self_sqrt hs₀.le]
+    ring
+  exact integral_emissionProfile_mul_pos hε continuous_sizeDefect sizeDefect_nonneg
+    (integrable_emissionProfile_mul_sizeDefect hε) (u₀ := ⟨1 / 2, √s⟩)
+    (lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith))
+    (lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith))
+    (lt_max_of_lt_left (by linarith))
 
 /-- If the Golec-Biernat-Wüsthoff amplitude is a subsolution, the rate of emission weighted with
-`sizeDefect` is at most `Γ / A` for every `A > 0`, as the parent dipole of squared size
-`4 A / Q_s²` shows. -/
+`sizeDefect` is at most `cutoffEmissionRate ε / A` for every `A > 0`, as the parent dipole of
+squared size `4 A / Q_s²` shows. -/
 private theorem mul_integral_sizeDefect_le (hα : 0 < αbar) (hε : 0 < ε) {Qs : ℝ} (hQs : Qs ≠ 0)
     (h : 0 ≤ bkRhs (cutoffSmallXSystem αbar hε) (golecBiernatWusthoffDipole Qs)) {A : ℝ}
     (hA : 0 < A) : A * ∫ u, emissionProfile ε u * sizeDefect u ≤ cutoffEmissionRate ε := by
