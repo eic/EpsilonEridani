@@ -8,9 +8,9 @@ module
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.PrefixSet
 public import Mathlib.Combinatorics.Graph.Basic
-public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Interval.Finset.Fin
-import TauCeti.Algebra.BigOperators.Finset.Filter
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+import Mathlib.Order.SuccPred.Fin
 
 /-!
 # Hepp sector coordinates
@@ -56,6 +56,7 @@ theorem heppSectorParameters_apply (σ : Fin n ≃ E(G)) (t : Fin n → A) (i : 
     Finset.filter_le_eq_Ici]
 
 /-- The last edge parameter is the last sector variable. -/
+@[simp high]
 theorem heppSectorParameters_last {k : ℕ} (σ : Fin (k + 1) ≃ E(G)) (t : Fin (k + 1) → A) :
     heppSectorParameters σ t (σ (Fin.last k)) = t (Fin.last k) := by
   rw [heppSectorParameters_apply, ← Fin.top_eq_last, Finset.Ici_top, Finset.prod_singleton]
@@ -65,11 +66,9 @@ theorem heppSectorParameters_castSucc {k : ℕ} (σ : Fin (k + 1) ≃ E(G))
     (t : Fin (k + 1) → A) (i : Fin k) :
     heppSectorParameters σ t (σ i.castSucc) =
       t i.castSucc * heppSectorParameters σ t (σ i.succ) := by
-  have htail : Finset.Ioi i.castSucc = Finset.Ici i.succ := by
-    ext j
-    simp only [Finset.mem_Ioi, Finset.mem_Ici, Fin.castSucc_lt_iff_succ_le]
-  rw [heppSectorParameters_apply, heppSectorParameters_apply, ← Finset.insert_Ioi,
-    Finset.prod_insert (by simp), htail]
+  rw [heppSectorParameters_apply, heppSectorParameters_apply, ← Finset.mul_prod_Ioi_eq_prod_Ici,
+    ← Finset.Ici_succ_eq_Ioi_of_not_isMax (not_isMax_of_lt i.castSucc_lt_last),
+    Fin.orderSucc_castSucc]
 
 @[simp]
 theorem heppSectorParameters_of_notMem (σ : Fin n ≃ E(G)) (t : Fin n → A) {e : β}
@@ -81,15 +80,7 @@ theorem heppSectorParameters_of_notMem (σ : Fin n ≃ E(G)) (t : Fin n → A) {
 edges of the corresponding prefix, by TauCeti's `Finset.prod_prod_filter_eq_prod_pow_card`. -/
 theorem prod_heppSectorParameters (σ : Fin n ≃ E(G)) (t : Fin n → A) (S : Finset β) :
     ∏ e ∈ S, heppSectorParameters σ t e =
-      ∏ j, t j ^ ((S : Set β) ∩ prefixSet σ j).ncard := by
-  classical
-  simp only [heppSectorParameters_def, rescalingFactor_def]
-  rw [Finset.prod_prod_filter_eq_prod_pow_card S univ t (fun j e => e ∈ prefixSet σ j)]
-  refine Finset.prod_congr rfl fun j _ => ?_
-  have hset : (↑(S.filter fun e => e ∈ prefixSet σ j) : Set β) = ↑S ∩ prefixSet σ j := by
-    rw [Finset.coe_filter]
-    ext e
-    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Finset.mem_coe]
-  rw [← Set.ncard_coe_finset, hset]
+      ∏ j, t j ^ ((S : Set β) ∩ prefixSet σ j).ncard :=
+  prod_rescalingFactor (prefixSet σ) t S
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

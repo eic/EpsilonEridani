@@ -57,9 +57,9 @@ theorem prefixSet_mono (σ : Fin n ≃ S) : Monotone (prefixSet σ) :=
 
 @[simp]
 theorem prefixSet_subset_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
-    prefixSet σ i ⊆ prefixSet σ j ↔ i ≤ j :=
-  ⟨fun h => (apply_mem_prefixSet_iff σ i j).mp <|
-    h ((apply_mem_prefixSet_iff σ i i).mpr le_rfl), fun h => prefixSet_mono σ h⟩
+    prefixSet σ i ⊆ prefixSet σ j ↔ i ≤ j := by
+  rw [prefixSet, prefixSet, Set.image_subset_image_iff Subtype.val_injective, σ.image_subset,
+    Set.Iic_subset_Iic]
 
 @[simp]
 theorem prefixSet_last {k : ℕ} (σ : Fin (k + 1) ≃ S) : prefixSet σ (Fin.last k) = S := by

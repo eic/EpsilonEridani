@@ -14,11 +14,13 @@ import TauCeti.Combinatorics.Matroid.MaxWeightBase
 # Bases of ordered matroid ground sets
 
 A finite bijective enumeration of a matroid ground set determines a unique base that meets
-every prefix in a basis of that prefix. TauCeti's `Matroid.exists_isMaxWeightBase` supplies
-a base maximizing the sum of the prefix indicators, and
-`Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'` gives the basis condition on each prefix.
-`IsChain.sum_indicator_apply_le_iff` shows that the prefix weights distinguish the elements,
-so `Matroid.IsMaxWeightBase.eq_of_injOn` gives uniqueness.
+every prefix in a basis of that prefix. Thus one base simultaneously attains the rank of
+every prefix. For cycle matroids, this gives the ordered spanning forest that spans every
+edge prefix in `EpsilonEridani.Mathematics.Graph.OrderedEdges`.
+
+The proof uses TauCeti's `Matroid.exists_isMaxWeightBase`,
+`Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'`, `IsChain.sum_indicator_apply_le_iff`,
+and `Matroid.IsMaxWeightBase.eq_of_injOn` with the sum of the prefix indicators as weights.
 -/
 
 public section

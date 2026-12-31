@@ -13,12 +13,12 @@ import EpsilonEridani.Mathematics.Graph.OrderedEdges
 # The first Symanzik polynomial in Hepp sector coordinates
 
 For a graph with finitely many vertices and edges, rescaling the edge parameters along a
-family of restrictions gives a factor of the corresponding loop number in each rescaling
-variable. The exponent in a forest monomial counts the edges of the restriction outside
-the forest. `Graph.IsSpanningForest.loopNumber_restrict_le_ncard` bounds this count below,
-and `Graph.IsSpanningForest.ncard_sdiff_inter_eq_loopNumber_restrict_iff` identifies the
-forests that attain the bound. The constant term after factoring is the sum of the original
-monomials of the forests that attain all the bounds.
+family of restrictions extracts a monomial in which each rescaling variable is raised to
+the loop number of its restriction. The exponent in a forest monomial counts the edges of
+the restriction outside the forest. `Graph.IsSpanningForest.loopNumber_restrict_le_ncard`
+bounds this count below, and `Graph.IsSpanningForest.ncard_sdiff_inter_eq_loopNumber_restrict_iff`
+identifies the forests that attain the bound. The constant term after factoring is the sum
+of the original monomials of the forests that attain all the bounds.
 
 In the edge order of a Hepp sector, replace the parameter of edge `i` by the product of the
 sector variables from `i` onwards. The prefixes admit exactly one spanning forest attaining

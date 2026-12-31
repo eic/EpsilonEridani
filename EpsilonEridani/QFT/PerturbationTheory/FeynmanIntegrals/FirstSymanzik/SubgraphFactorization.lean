@@ -10,7 +10,6 @@ public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.Algebra.MvPolynomial.Division
-import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -46,8 +45,9 @@ form `aeval_pow_indicator_edgeSet_mul_symanzikU`.
 
 This is the `U` part of the combinatorial input to ultraviolet power counting in a Hepp sector,
 where the parameters of a nested family of subgraphs are scaled to zero. For simultaneous
-rescaling, each coordinate contributes its restriction's loop number. The constant term after
-factoring is the sum of the monomials of the forests that span every restriction in the family.
+rescaling along `F`, the extracted monomial is `∏ j, t j ^ loopNumber (G.restrict (F j))`.
+The constant term after factoring is the sum of the monomials of the forests that span
+every restriction in the family.
 
 ## Main results
 
@@ -321,16 +321,8 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     let factor := ∏ j, t j ^ loopNumber (G.restrict (F j))
     have hvalue (T : Set β) : eval scale (∏ e ∈ edges T, X e) = eval₂ f t (term T) := by
       simp only [term, eval₂_monomial, Finsupp.prod_fintype _ _ (fun j => pow_zero (t j)),
-        map_prod, eval_X, scale, Finset.prod_mul_distrib, original, rescalingFactor_def]
-      rw [Finset.prod_prod_filter_eq_prod_pow_card (edges T) univ t (fun j e => e ∈ F j)]
-      congr 1
-      refine Finset.prod_congr rfl fun j _ => ?_
-      have hset : (↑((edges T).filter fun e => e ∈ F j) : Set β) = ↑(edges T) ∩ F j := by
-        rw [Finset.coe_filter]
-        ext e
-        simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Finset.mem_coe]
-      rw [← Set.ncard_coe_finset, hset]
-      simp only [edges, Set.Finite.coe_toFinset, degree, Finsupp.coe_equivFunOnFinite_symm]
+        map_prod, eval_X, scale, Finset.prod_mul_distrib, original, prod_rescalingFactor, edges,
+        Set.Finite.coe_toFinset, degree, Finsupp.coe_equivFunOnFinite_symm]
     have hloop (c : R) : eval₂ f t (monomial loops c) = factor * f c := by
       rw [eval₂_monomial, Finsupp.prod_fintype _ _ (fun j => pow_zero (t j)), mul_comm]
       simp only [loops, Finsupp.coe_equivFunOnFinite_symm, factor]
