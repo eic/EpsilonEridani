@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricCircleIntegral
 import EpsilonEridani.Mathematics.Analysis.Calculus.ContDiff.ProdExtensions
-import EpsilonEridani.Mathematics.MeasureTheory.Integral.Circle.IntegralExtensions
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 
 /-!
@@ -30,6 +29,8 @@ integral formula or of a Laurent coefficient.
   parameter derivative, for the parameter in a neighbourhood of the given one.
 * `EpsilonEridani.hasFDerivAt_circleIntegral_smul_of_contDiffOn`: the same for a jointly `C¹`
   family.
+* `ContDiffOn.deriv_circleMap_smul`: the integrand of the interval integral that defines the circle
+  integral of a family is as smooth, in the parameter and the angle, as the family is on the circle.
 * `ContDiffOn.parametric_circleIntegral`: on an open set of parameters, the circle integral of a
   `C^n` family is `C^n`.
 -/
@@ -88,15 +89,33 @@ theorem hasFDerivAt_circleIntegral_smul_of_contDiffOn {g : ℂ → ℂ} {x₀ : 
       (∮ z in C(c, R), g z • fderiv ℝ (fun x ↦ f x z) x₀) x₀ := by
   have hf' := hf.mono (prod_mono_left interior_subset)
   exact hasFDerivAt_circleIntegral_smul_of_continuousOn_fderiv (interior_mem_nhds.2 hu) hg
-    hf'.continuousOn (fun _ hz ↦ hf'.differentiableOn_uncurry_right hz)
-    (hf'.continuousOn_fderiv_uncurry isOpen_interior)
+    hf'.continuousOn (fun _ hz ↦ (hf'.uncurry_right hz).differentiableOn_one)
+    (ContDiffOn.fderiv_left (n := 0) isOpen_interior
+      (by simpa only [zero_add] using hf')).continuousOn
 
 end EpsilonEridani
+
+/-- If `(x, z) ↦ f x z` is `C^n` on `u × C(c, R)`, then the integrand
+`(x, θ) ↦ deriv (circleMap c R) θ • f x (circleMap c R θ)` of the interval integral that defines
+`∮ z in C(c, R), f x z` is `C^n` on `u ×ˢ t`, for every set `t` of angles. -/
+theorem ContDiffOn.deriv_circleMap_smul {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [NormedAddCommGroup H] [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H}
+    {n : WithTop ℕ∞} (hf : ContDiffOn ℝ n f.uncurry (u ×ˢ sphere c |R|)) (t : Set ℝ) :
+    ContDiffOn ℝ n (Function.uncurry fun x θ ↦ deriv (circleMap c R) θ • f x (circleMap c R θ))
+      (u ×ˢ t) := by
+  have hc : ContDiff ℝ n fun p : H × ℝ ↦ circleMap c R p.2 :=
+    (contDiff_circleMap c R).comp contDiff_snd
+  have hd : ContDiff ℝ n fun p : H × ℝ ↦ deriv (circleMap c R) p.2 := by
+    simp only [deriv_circleMap]
+    exact ((contDiff_circleMap 0 R).comp contDiff_snd).mul contDiff_const
+  exact hd.contDiffOn.smul (hf.comp (contDiff_fst.prodMk hc).contDiffOn
+    fun p hp ↦ ⟨hp.1, circleMap_mem_sphere' c R p.2⟩)
 
 /-- **Smoothness of a circle integral in a parameter.** If `(x, z) ↦ f x z` is `C^n` on
 `u × C(c, R)` with `u` open, then `x ↦ ∮ z in C(c, R), f x z` is `C^n` on `u`. -/
 theorem ContDiffOn.parametric_circleIntegral {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [NormedAddCommGroup H] [NormedSpace ℝ H] {f : H → ℂ → E} {c : ℂ} {R : ℝ} {u : Set H} {n : ℕ∞}
     (hu : IsOpen u) (hf : ContDiffOn ℝ n f.uncurry (u ×ˢ sphere c |R|)) :
-    ContDiffOn ℝ n (fun x ↦ ∮ z in C(c, R), f x z) u :=
-  (hf.deriv_circleMap_smul _).parametric_intervalIntegral hu
+    ContDiffOn ℝ n (fun x ↦ ∮ z in C(c, R), f x z) u := by
+  simpa only [circleIntegral] using
+    (hf.deriv_circleMap_smul (uIcc 0 (2 * π))).parametric_intervalIntegral hu

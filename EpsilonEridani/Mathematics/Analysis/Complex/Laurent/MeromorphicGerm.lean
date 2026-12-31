@@ -94,14 +94,11 @@ theorem DifferentiableOn.meromorphicAt_and_le_meromorphicOrderAt_iff_circleLaure
   -- singularity.
   have hg : DifferentiableOn ℂ (fun z ↦ (z - a) ^ (-k) • f z) (eball a r \ closedBall a 0) := by
     rw [closedBall_zero]
-    exact hf.sub_zpow_smul (fun ha ↦ ha.2 rfl) _
+    exact hf.sub_zpow_smul (.inl fun ha ↦ ha.2 rfl)
   have hext := (hg.hasLaurentSeriesOnAnnulus le_rfl hρ hρr).exists_analyticAt_eventuallyEq_iff
   simp only [circleLaurentCoeff_sub_zpow_smul_apply] at hext
-  have hiff (g : ℂ → E) : f =ᶠ[𝓝[≠] a] (fun z ↦ (z - a) ^ k • g z) ↔
-      (fun z ↦ (z - a) ^ (-k) • f z) =ᶠ[𝓝[≠] a] g := by
-    refine eventually_congr (eventually_mem_nhdsWithin.mono fun z (hz : z ≠ a) ↦ ?_)
-    simp only [zpow_neg, inv_smul_eq_iff₀ (zpow_ne_zero k (sub_ne_zero.2 hz))]
-  simp only [meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt, hiff, hext]
+  simp only [meromorphicAt_and_le_meromorphicOrderAt_iff_exists_analyticAt,
+    eventuallyEq_sub_zpow_smul_iff, hext]
   refine ⟨fun h n hn ↦ ?_, fun h j ↦ h _ (by omega)⟩
   -- The criterion runs over the negative degrees `-(j + 1)`, `j : ℕ`, of the shifted function. The
   -- degree `n < k` of `f` is the degree `n - k` of the shifted function, so `j = k - n - 1`.

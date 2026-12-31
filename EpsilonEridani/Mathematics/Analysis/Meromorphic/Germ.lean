@@ -81,8 +81,8 @@ theorem meromorphicGermOf_eq_iff (hf : MeromorphicAt f a) {φ : meromorphicGerms
 theorem meromorphicGermOf_congr (h : f =ᶠ[𝓝[≠] a] g) :
     meromorphicGermOf f a = meromorphicGermOf g a := by
   by_cases hf : MeromorphicAt f a
-  · rw [meromorphicGermOf_eq_iff hf, coe_meromorphicGermOf (hf.congr h), Germ.coe_eq]
-    exact h.symm
+  · rwa [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk (hf.congr h),
+      meromorphicGerms.mk_eq_mk_iff]
   · rw [meromorphicGermOf_of_not_meromorphicAt hf,
       meromorphicGermOf_of_not_meromorphicAt fun hg ↦ hf (hg.congr h.symm)]
 
@@ -97,23 +97,25 @@ theorem meromorphicGermOf_const (c : 𝕜) :
 @[simp]
 theorem meromorphicGermOf_add (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
     meromorphicGermOf (fun z ↦ f z + g z) a = meromorphicGermOf f a + meromorphicGermOf g a := by
-  rw [meromorphicGermOf_eq_iff (hf.fun_add hg), Subring.coe_add, coe_meromorphicGermOf hf,
-    coe_meromorphicGermOf hg]
-  exact (Germ.coe_add f g).symm
+  rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk hg,
+    meromorphicGermOf_eq_mk (hf.fun_add hg)]
+  exact meromorphicGerms.mk_add hf hg
 
 /-- The germ of a product of functions meromorphic at `a` is the product of the germs. -/
 @[simp]
 theorem meromorphicGermOf_mul (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
     meromorphicGermOf (fun z ↦ f z * g z) a = meromorphicGermOf f a * meromorphicGermOf g a := by
-  rw [meromorphicGermOf_eq_iff (hf.fun_mul hg), Subring.coe_mul, coe_meromorphicGermOf hf,
-    coe_meromorphicGermOf hg]
-  exact (Germ.coe_mul f g).symm
+  rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk hg,
+    meromorphicGermOf_eq_mk (hf.fun_mul hg)]
+  exact meromorphicGerms.mk_mul hf hg
 
 /-- The germ of a constant multiple of a function meromorphic at `a` is the multiple of the germ. -/
+-- Not a simp lemma: simp first rewrites the left-hand side with `smul_eq_mul`, and then normalises
+-- it with `meromorphicGermOf_mul` and `meromorphicGermOf_const`.
 theorem meromorphicGermOf_smul (c : 𝕜) (hf : MeromorphicAt f a) :
     meromorphicGermOf (fun z ↦ c • f z) a = c • meromorphicGermOf f a := by
-  simp only [smul_eq_mul, meromorphicGermOf_mul (.const c a) hf, meromorphicGermOf_const,
-    Algebra.smul_def]
+  rw [meromorphicGermOf_eq_mk hf, meromorphicGermOf_eq_mk (hf.fun_const_smul c)]
+  exact meromorphicGerms.mk_smul c hf
 
 /-- The germ of the negative of a function meromorphic at `a` is the negative of the germ. -/
 @[simp]
@@ -153,26 +155,20 @@ theorem meromorphicGermOf_eval_inv_sub (P : 𝕜[X]) :
 theorem meromorphicGermOf_sum {ι : Type*} {s : Finset ι} {f : ι → 𝕜 → 𝕜}
     (hf : ∀ i ∈ s, MeromorphicAt (f i) a) :
     meromorphicGermOf (fun z ↦ ∑ i ∈ s, f i z) a = ∑ i ∈ s, meromorphicGermOf (f i) a := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    have hs : ∀ j ∈ s, MeromorphicAt (f j) a := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
-    simp only [Finset.sum_insert hi, ← ih hs]
-    exact meromorphicGermOf_add (hf i (Finset.mem_insert_self i s)) (.fun_sum hs)
+  refine (meromorphicGerms 𝕜 a).subtype_injective ?_
+  rw [map_sum, Subring.subtype_apply, coe_meromorphicGermOf (.fun_sum hf),
+    Finset.sum_congr rfl fun i hi ↦ by rw [Subring.subtype_apply, coe_meromorphicGermOf (hf i hi)]]
+  simpa only [Germ.coe_coeRingHom, Finset.sum_fn] using map_sum (Germ.coeRingHom (𝓝[≠] a)) f s
 
 /-- The germ of a finite product of functions meromorphic at `a` is the product of the germs. -/
 @[simp]
 theorem meromorphicGermOf_prod {ι : Type*} {s : Finset ι} {f : ι → 𝕜 → 𝕜}
     (hf : ∀ i ∈ s, MeromorphicAt (f i) a) :
     meromorphicGermOf (fun z ↦ ∏ i ∈ s, f i z) a = ∏ i ∈ s, meromorphicGermOf (f i) a := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    have hs : ∀ j ∈ s, MeromorphicAt (f j) a := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
-    simp only [Finset.prod_insert hi, ← ih hs]
-    exact meromorphicGermOf_mul (hf i (Finset.mem_insert_self i s)) (.fun_prod hs)
+  refine (meromorphicGerms 𝕜 a).subtype_injective ?_
+  rw [map_prod, Subring.subtype_apply, coe_meromorphicGermOf (.fun_prod hf),
+    Finset.prod_congr rfl fun i hi ↦ by rw [Subring.subtype_apply, coe_meromorphicGermOf (hf i hi)]]
+  simpa only [Germ.coe_coeRingHom, Finset.prod_fn] using map_prod (Germ.coeRingHom (𝓝[≠] a)) f s
 
 end EpsilonEridani
 

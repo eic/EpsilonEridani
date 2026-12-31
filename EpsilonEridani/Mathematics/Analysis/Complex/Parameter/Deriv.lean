@@ -28,9 +28,9 @@ holomorphic in `z ∈ D` for every `p ∈ U`, one can therefore take `k` paramet
 
 ## Main statement
 
-* `EpsilonEridani.differentiableOn_fderiv_of_continuousOn_fderiv`: the parameter derivative of a
-  family of holomorphic functions with values in a Banach space is holomorphic, if the family and
-  its parameter derivative are jointly continuous.
+* `EpsilonEridani.differentiableOn_fderiv_slice_of_continuousOn_fderiv`: the parameter derivative
+  of a family of holomorphic functions with values in a Banach space is holomorphic in the complex
+  variable, if the family and its parameter derivative are jointly continuous.
 -/
 
 public section
@@ -44,7 +44,7 @@ complex Banach space, `U` a neighbourhood of `p` and `D` an open set. Suppose th
 is continuous on `U × D`, that `q ↦ F q z` is differentiable on `U` for every `z ∈ D`, with a
 derivative that is continuous on `U × D`, and that `F q` is holomorphic on `D` for every `q ∈ U`.
 Then the derivative of `F` in the parameter at `p` is holomorphic in `z` on `D`. -/
-theorem differentiableOn_fderiv_of_continuousOn_fderiv {𝕜 E G : Type*} [RCLike 𝕜]
+theorem differentiableOn_fderiv_slice_of_continuousOn_fderiv {𝕜 E G : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace ℂ G]
     [NormedSpace 𝕜 G] [SMulCommClass 𝕜 ℂ G] [CompleteSpace G] {F : E → ℂ → G} {U : Set E}
     {D : Set ℂ} {p : E} (hU : U ∈ 𝓝 p) (hD : IsOpen D)

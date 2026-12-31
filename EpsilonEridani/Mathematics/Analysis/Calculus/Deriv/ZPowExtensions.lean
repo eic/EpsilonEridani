@@ -12,17 +12,17 @@ public import Mathlib.Analysis.Calculus.Deriv.ZPow
 
 ## Main statement
 
-* `DifferentiableOn.sub_zpow_smul`: if `f` is differentiable on a set that does not contain `a`,
-  then so is `z ↦ (z - a) ^ k • f z`.
+* `DifferentiableOn.sub_zpow_smul`: if `f` is differentiable on a set, then so is
+  `z ↦ (z - a) ^ k • f z`, if the set does not contain `a` or `0 ≤ k`.
 -/
 
 public section
 
-/-- If `f` is differentiable on a set `s` that does not contain `a`, then so is
-`z ↦ (z - a) ^ k • f z`, for every integer `k`. -/
+/-- If `f` is differentiable on a set `s`, then so is `z ↦ (z - a) ^ k • f z`, for an integer `k`,
+provided that `s` does not contain `a` or `k` is nonnegative. -/
 theorem DifferentiableOn.sub_zpow_smul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {s : Set 𝕜} {a : 𝕜}
-    (hf : DifferentiableOn 𝕜 f s) (ha : a ∉ s) (k : ℤ) :
+    {k : ℤ} (hf : DifferentiableOn 𝕜 f s) (ha : a ∉ s ∨ 0 ≤ k) :
     DifferentiableOn 𝕜 (fun z ↦ (z - a) ^ k • f z) s :=
   ((differentiableOn_id.sub_const a).zpow
-    (.inl fun _ hz ↦ sub_ne_zero.2 (ne_of_mem_of_not_mem hz ha))).smul hf
+    (ha.imp_left fun h _ hz ↦ sub_ne_zero.2 (ne_of_mem_of_not_mem hz h))).smul hf
