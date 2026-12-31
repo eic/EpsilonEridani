@@ -48,8 +48,9 @@ factorises with the integrated densities, when the weight has logarithmic moment
 are integrable over the targets for large `Q`, and the coefficient functionals commute with the
 integral of the densities.
 
-Densities that obey an evolution equation whose kernels start at order one in the coupling do not
-depend on the scale at order zero (`eq_of_hasDerivAt_orderConvolution_zero_order`).
+Densities that obey, on a convex set of log scales, an evolution equation whose kernels start at
+order one in the coupling do not depend on the scale there at order zero
+(`eq_of_hasDerivWithinAt_orderConvolution_zero_order`).
 
 ## References
 
@@ -314,22 +315,23 @@ theorem not_factorizesToAllOrders_const_zero (a : ℝ) (ha : a ≠ 0) (hΛ : 0 <
   simp only [orderConvolution_zero_left, sub_zero] at ht
   exact ha (tendsto_nhds_unique tendsto_const_nhds ht)
 
-/-- **Order-zero densities do not evolve.** Let the order-zero densities obey, on `(0, 1]` and in
-the logarithm `t` of the hard scale, an evolution equation whose kernels `P i` start at order one in
-the coupling, as every perturbative kernel does. Then they do not depend on the scale. The terms
-that a running coupling adds to the equation are also of order one and higher, so they do not change
-the order-zero equation. -/
-theorem eq_of_hasDerivAt_orderConvolution_zero_order
-    {P : Flavor → ℕ → Flavor → ℝ → CoefficientFunctional} (hP : ∀ i, P i 0 = 0)
-    (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t, HasDerivAt (fun s => f 0 i ξ (Real.exp s))
-      (orderConvolution (P i) f 0 ξ (Real.exp t)) t)
-    (i : Flavor) {ξ : ℝ} (hξ : ξ ∈ Ioc (0 : ℝ) 1) {Q Q' : ℝ} (hQ : 0 < Q) (hQ' : 0 < Q') :
-    f 0 i ξ Q = f 0 i ξ Q' := by
-  have hd (t : ℝ) : HasDerivAt (fun s => f 0 i ξ (Real.exp s)) 0 t := by
-    simpa [hP] using hf i ξ hξ t
-  simpa only [Real.exp_log hQ, Real.exp_log hQ'] using
-    is_const_of_deriv_eq_zero (fun t => (hd t).differentiableAt) (fun t => (hd t).deriv)
-      (Real.log Q) (Real.log Q')
+/-- **Order-zero densities do not evolve.** Let the order-zero densities obey, on `(0, 1]` and for
+the logarithm `t` of the hard scale in a convex set `T`, an evolution equation whose kernels `P i`
+start at order one in the coupling, as every perturbative kernel does. Then they take the same value
+at any two scales with logarithms in `T`. The set `T` allows for a coupling that runs only above
+some scale. The terms that a running coupling adds to the equation are also of order one and higher,
+so they do not change the order-zero equation. -/
+theorem eq_of_hasDerivWithinAt_orderConvolution_zero_order
+    {P : Flavor → ℕ → Flavor → ℝ → CoefficientFunctional} (hP : ∀ i, P i 0 = 0) {T : Set ℝ}
+    (hT : Convex ℝ T)
+    (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t ∈ T, HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s))
+      (orderConvolution (P i) f 0 ξ (Real.exp t)) T t)
+    (i : Flavor) {ξ : ℝ} (hξ : ξ ∈ Ioc (0 : ℝ) 1) {t t' : ℝ} (ht : t ∈ T) (ht' : t' ∈ T) :
+    f 0 i ξ (Real.exp t) = f 0 i ξ (Real.exp t') := by
+  have hd : ∀ s ∈ T, HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s)) 0 T s := fun s hs => by
+    simpa [hP] using hf i ξ hξ s hs
+  have h := hT.norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0) hd (by simp) ht' ht
+  rwa [zero_mul, norm_le_zero_iff, sub_eq_zero] at h
 
 /-- The purely existential density version of factorisation is satisfied by every observable
 if densities are freely chosen as functions of order, fraction and scale. The witness is

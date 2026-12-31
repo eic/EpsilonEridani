@@ -19,8 +19,9 @@ the transverse momentum of the parton. This module shows that the assumption can
 evaluates one parton model for two kinds of vertex. For a soft vertex the hadronic observable
 factorises. A nonzero constant vertex, as of a point-like hadron, is not soft
 (`not_softHadronVertex_const`). The observable is then finite at each hard scale `Q` but grows with
-the logarithm of `Q`, and it does not factorise with any densities that obey a perturbative
-evolution equation. The hard scattering, the propagators and the phase space are the same in both
+the logarithm of `Q`. It does not factorise with order-zero coefficient functionals that do not
+depend on the scale and densities that obey an evolution equation whose kernels start at order one
+in the coupling. The hard scattering, the propagators and the phase space are the same in both
 cases, so the difference is due to the vertex alone.
 
 In the model a hadron of light-like momentum `P` emits a scalar parton of momentum fraction `ξ`,
@@ -35,7 +36,7 @@ disc, and `∫ d|k²| |k²| / (|k²| + m²)²` diverges logarithmically unless t
 ## Main definitions
 
 * `spectatorWeight m k2 kT ξ`: the propagators and the phase space of the parton.
-* `virtualityCutCharge e a Q`: the squared charge of a parton in the state `a`, cut off at
+* `virtualityCutChargeSq e a Q`: the squared charge of a parton in the state `a`, cut off at
   virtuality `Q²`.
 * `spectatorModel e m V`: the observable on a hadron with vertices `V`.
 
@@ -51,15 +52,16 @@ disc, and `∫ d|k²| |k²| / (|k²| + m²)²` diverges logarithmically unless t
   does not factorise when the factorised expression is bounded at order zero.
 * `not_factorizesToAllOrders_spectatorModel_const`: in particular the conclusion of
   `SoftHadronVertex.factorizesToAllOrders_spectatorModel` fails.
-* `not_factorizesToAllOrders_spectatorModel_const_of_hasDerivAt`: nor does the observable factorise
-  with densities that evolve with kernels starting at order one in the coupling.
+* `not_factorizesToAllOrders_spectatorModel_const_of_hasDerivWithinAt`: nor does the observable
+  factorise with densities that evolve, above some scale, with kernels starting at order one in the
+  coupling, when the order-zero coefficient functionals do not depend on the scale there.
 
 ## Implementation notes
 
 The integral over parton states that defines the density in the factorised expression diverges for a
 constant vertex, and the Bochner integral then has the value zero. The failure does not rest on this
-convention, since `not_factorizesToAllOrders_spectatorModel_const_of_isBigO` excludes every density
-that stays bounded at order zero.
+convention, since `not_factorizesToAllOrders_spectatorModel_const_of_isBigO` excludes all
+coefficient functionals and densities whose order-zero convolution at `x` stays bounded in `Q`.
 
 The density of the quarks in a photon has a logarithm of this origin at order zero. Its evolution
 equation has an inhomogeneous term of order zero in the strong coupling, so it is not of the form
@@ -219,20 +221,20 @@ variable {Flavor : Type*}
 
 /-- The Born weight of a parton in the state `a`: the squared charge `e j ^ 2` of its flavour if its
 virtuality is at most `Q²` in magnitude, and zero otherwise. -/
-def virtualityCutCharge (e : Flavor → ℝ) (a : PartonState Flavor) (Q : ℝ) : ℝ :=
+def virtualityCutChargeSq (e : Flavor → ℝ) (a : PartonState Flavor) (Q : ℝ) : ℝ :=
   if |a.2.1| ≤ Q ^ 2 then e a.1 ^ 2 else 0
 
-/-- Defining equation of `virtualityCutCharge`. -/
-theorem virtualityCutCharge_def (e : Flavor → ℝ) (a : PartonState Flavor) (Q : ℝ) :
-    virtualityCutCharge e a Q = if |a.2.1| ≤ Q ^ 2 then e a.1 ^ 2 else 0 :=
+/-- Defining equation of `virtualityCutChargeSq`. -/
+theorem virtualityCutChargeSq_def (e : Flavor → ℝ) (a : PartonState Flavor) (Q : ℝ) :
+    virtualityCutChargeSq e a Q = if |a.2.1| ≤ Q ^ 2 then e a.1 ^ 2 else 0 :=
   (rfl)
 
 /-- The cut on the virtuality is a correction to the squared charge of relative order `μ² / Q²`,
 with `μ² = |k²| + kT²` the scale of the parton. -/
-theorem abs_virtualityCutCharge_sub_le (e : Flavor → ℝ) (a : PartonState Flavor) (hQ : 0 < Q) :
-    |virtualityCutCharge e a Q - e a.1 ^ 2| ≤
+theorem abs_virtualityCutChargeSq_sub_le (e : Flavor → ℝ) (a : PartonState Flavor) (hQ : 0 < Q) :
+    |virtualityCutChargeSq e a Q - e a.1 ^ 2| ≤
       e a.1 ^ 2 * (offShellScale a.2.1 ‖a.2.2‖ / Q) ^ 2 := by
-  rw [virtualityCutCharge_def]
+  rw [virtualityCutChargeSq_def]
   split_ifs with h
   · rw [sub_self, abs_zero]
     positivity
@@ -245,11 +247,11 @@ variable [Fintype Flavor] [MeasurableSpace Flavor] {𝓥 : Type*} [SeminormedAdd
 
 /-- The observable on a hadron that couples to scalar partons of mass `m` through the vertices `V`.
 At order zero the hard scattering on a parton is `δ(1 - z)` with the squared charge
-`virtualityCutCharge e`, and there are no higher orders. The parton has the momentum-fraction
+`virtualityCutChargeSq e`, and there are no higher orders. The parton has the momentum-fraction
 density `spectatorWeight m k² kT ξ * ‖V j k² kT ξ‖ ^ 2`. -/
 def spectatorModel (e : Flavor → ℝ) (m : ℝ) (V : Flavor → ℝ → Space 2 → ℝ →ᵇ 𝓥) (n : ℕ)
     (x Q : ℝ) : ℝ :=
-  hadronicConvolution (fun a => if n = 0 then deltaAtOne (virtualityCutCharge e a Q) else 0)
+  hadronicConvolution (fun a => if n = 0 then deltaAtOne (virtualityCutChargeSq e a Q) else 0)
     (fun a ξ => spectatorWeight m a.2.1 ‖a.2.2‖ ξ * ‖V a.1 a.2.1 a.2.2 ξ‖ ^ 2) x
 
 omit [Fintype Flavor] in
@@ -257,7 +259,7 @@ omit [Fintype Flavor] in
 theorem spectatorModel_def (e : Flavor → ℝ) (m : ℝ) (V : Flavor → ℝ → Space 2 → ℝ →ᵇ 𝓥) (n : ℕ)
     (x Q : ℝ) :
     spectatorModel e m V n x Q =
-      hadronicConvolution (fun a => if n = 0 then deltaAtOne (virtualityCutCharge e a Q) else 0)
+      hadronicConvolution (fun a => if n = 0 then deltaAtOne (virtualityCutChargeSq e a Q) else 0)
         (fun a ξ => spectatorWeight m a.2.1 ‖a.2.2‖ ξ * ‖V a.1 a.2.1 a.2.2 ξ‖ ^ 2) x :=
   (rfl)
 
@@ -282,17 +284,18 @@ theorem SoftHadronVertex.factorizesToAllOrders_spectatorModel
       (fun k i _ => if k = 0 then deltaAtOne (e i ^ 2) else 0)
       (fun l i x _ => if l = 0 then
         ∫ k : ℝ × Space 2, spectatorWeight m k.1 ‖k.2‖ x * ‖V i k.1 k.2 x‖ ^ 2 else 0) Λ 2 := by
-  refine SoftHadronVertex.factorizesToAllOrders_born (h := virtualityCutCharge e)
-    (w := fun a ξ => spectatorWeight m a.2.1 ‖a.2.2‖ ξ) (r := ∑ j, e j ^ 2) (B := (m ^ 4)⁻¹)
-    (Q₀ := 1) hV hN hVm (fun a ξ hξ => ?_) (fun a Q hQ => ?_) (fun j ξ => ?_) fun j Q => ?_
+  refine SoftHadronVertex.factorizesToAllOrders_born (h := virtualityCutChargeSq e)
+    (w := fun a ξ => spectatorWeight m a.2.1 ‖a.2.2‖ ξ) (r := ∑ j, e j ^ 2) (Q₀ := 1)
+    (B := fun _ => (m ^ 4)⁻¹) hV hN hVm (fun a ξ hξ => ?_) (fun a Q hQ => ?_) (fun j ξ => ?_)
+    fun j Q => ?_
   · rw [abs_of_nonneg (spectatorWeight_nonneg _ _ _ _)]
     exact spectatorWeight_le hm _ _ hξ.2
-  · refine (abs_virtualityCutCharge_sub_le e a (one_pos.trans_le hQ)).trans ?_
+  · refine (abs_virtualityCutChargeSq_sub_le e a (one_pos.trans_le hQ)).trans ?_
     gcongr
     exact Finset.single_le_sum (f := fun j => e j ^ 2) (fun j _ => sq_nonneg _) (Finset.mem_univ _)
   · exact ((measurable_spectatorWeight m ξ).comp
       (by fun_prop : Measurable fun k : ℝ × Space 2 => (k.1, ‖k.2‖))).aestronglyMeasurable
-  · simp only [virtualityCutCharge_def]
+  · simp only [virtualityCutChargeSq_def]
     exact (Measurable.ite (measurableSet_le (by fun_prop) (by fun_prop)) measurable_const
       measurable_const).aestronglyMeasurable
 
@@ -305,12 +308,12 @@ theorem spectatorModel_const_zero_order (hm : 0 < m) (e : Flavor → ℝ) (g : F
         (Real.log (1 + Q ^ 2 / m ^ 2) - Q ^ 2 / (Q ^ 2 + m ^ 2)) := by
   have hs : MeasurableSet {k : ℝ × Space 2 | |k.1| ≤ Q ^ 2} :=
     measurableSet_le (by fun_prop) (by fun_prop)
-  have heq (j : Flavor) : (fun k : ℝ × Space 2 => virtualityCutCharge e (j, k) Q *
+  have heq (j : Flavor) : (fun k : ℝ × Space 2 => virtualityCutChargeSq e (j, k) Q *
       (spectatorWeight m k.1 ‖k.2‖ x * ‖g j x‖ ^ 2)) =
       fun k => (e j ^ 2 * ‖g j x‖ ^ 2) *
         {k : ℝ × Space 2 | |k.1| ≤ Q ^ 2}.indicator (fun k => spectatorWeight m k.1 ‖k.2‖ x) k := by
     ext k
-    simp only [virtualityCutCharge_def, Set.indicator_apply, mem_ofPred_eq]
+    simp only [virtualityCutChargeSq_def, Set.indicator_apply, mem_ofPred_eq]
     split_ifs <;> ring
   simp only [spectatorModel_def, ite_true]
   rw [hadronicConvolution_deltaAtOne _ _ hx.le, integral_count_prod fun j => ?_]
@@ -395,22 +398,30 @@ theorem not_factorizesToAllOrders_spectatorModel_const (hm : 0 < m) {g : Flavor 
 
 /-- **No perturbative evolution equation reproduces the logarithm.** Under the conditions of
 `not_factorizesToAllOrders_spectatorModel_const_of_isBigO`, the observable does not factorise with
-densities that obey, in the logarithm `t` of the hard scale, an evolution equation whose kernels
-`P i` start at order one in the coupling, when the order-zero coefficient functionals do not depend
-on the scale. Only the order-zero equation is used. -/
-theorem not_factorizesToAllOrders_spectatorModel_const_of_hasDerivAt (hm : 0 < m)
+densities that obey, for the logarithm `t` of the hard scale above some `t₀`, an evolution equation
+whose kernels `P i` start at order one in the coupling, when the order-zero coefficient functionals
+do not depend on the scale there. Only the order-zero equation is used. -/
+theorem not_factorizesToAllOrders_spectatorModel_const_of_hasDerivWithinAt (hm : 0 < m)
     {g : Flavor → ℝ →ᵇ 𝓥} (hx : x ∈ Ioo (0 : ℝ) 1) {j : Flavor} (he : e j ≠ 0)
     (hg : ‖g j x‖ ≠ 0) (hΛ : 0 < Λ) (hp : 0 < p) {C : ℕ → Flavor → ℝ → CoefficientFunctional}
-    (hC : ∀ i Q Q', C 0 i Q = C 0 i Q') {f : ℕ → Flavor → ℝ → ℝ → ℝ}
+    {t₀ : ℝ} (hC : ∀ i, ∀ Q > Real.exp t₀, ∀ Q' > Real.exp t₀, C 0 i Q = C 0 i Q')
+    {f : ℕ → Flavor → ℝ → ℝ → ℝ}
     {P : Flavor → ℕ → Flavor → ℝ → CoefficientFunctional} (hP : ∀ i, P i 0 = 0)
-    (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t, HasDerivAt (fun s => f 0 i ξ (Real.exp s))
-      (orderConvolution (P i) f 0 ξ (Real.exp t)) t) :
+    (hf : ∀ i, ∀ ξ ∈ Ioc (0 : ℝ) 1, ∀ t ∈ Ioi t₀,
+      HasDerivWithinAt (fun s => f 0 i ξ (Real.exp s))
+        (orderConvolution (P i) f 0 ξ (Real.exp t)) (Ioi t₀) t) :
     ¬ FactorizesToAllOrders (spectatorModel e m fun j _ _ => g j) C f Λ p := by
   refine not_factorizesToAllOrders_spectatorModel_const_of_isBigO hm hx he hg hΛ hp
-    ((isBigO_const_const (orderConvolution C f 0 x 1) one_ne_zero atTop).congr' ?_ .rfl)
-  filter_upwards [eventually_gt_atTop 0] with Q hQ
-  simp only [orderConvolution_zero_order, hC _ Q 1]
-  exact Finset.sum_congr rfl fun i _ => convolve_congr_of_eqOn _ (fun ξ hξ =>
-    eq_of_hasDerivAt_orderConvolution_zero_order hP hf i hξ one_pos hQ) hx.1
+    ((isBigO_const_const (orderConvolution C f 0 x (Real.exp (t₀ + 1))) one_ne_zero
+      atTop).congr' ?_ .rfl)
+  -- Above `exp t₀` the order-zero convolution equals its value at the scale `exp (t₀ + 1)`.
+  filter_upwards [(Real.tendsto_log_atTop.eventually_gt_atTop t₀).and (eventually_gt_atTop 0)]
+    with Q ⟨ht, hQ⟩
+  have ht₁ : t₀ < t₀ + 1 := lt_add_one t₀
+  rw [← Real.exp_log hQ, orderConvolution_zero_order, orderConvolution_zero_order]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hC i _ (Real.exp_lt_exp.2 ht₁) _ (Real.exp_lt_exp.2 ht)]
+  exact convolve_congr_of_eqOn _ (fun ξ hξ =>
+    eq_of_hasDerivWithinAt_orderConvolution_zero_order hP (convex_Ioi t₀) hf i hξ ht₁ ht) hx.1
 
 end EpsilonEridani.QFT.Factorization
