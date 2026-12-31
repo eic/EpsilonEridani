@@ -34,7 +34,7 @@ energy transfer in the deuteron rest frame.
   (`Deuteron.ae_protonOffShellDistribution_mem`, `Deuteron.ae_neutronOffShellDistribution_mem`).
   The structure functions `F_p` and `F_n` are therefore never evaluated on the mass shell.
 * If `F_p` and `F_n` vanish outside `(0, 1]`, then `F₂^D` vanishes for `x` outside `(0, 2)`
-  (`Deuteron.convolutionF2_eq_zero_of_notMem`).
+  (`Deuteron.weightedConvolution_eq_zero_of_notMem`).
 * Let `F_p` and `F_n` be nonnegative and positive exactly on `(0, 1)`, and let the folds converge at
   the values of `x` concerned (`integrable_lightConeFold_integrand` is a sufficient condition).
   Then `F₂^D` is positive at `x > 0` exactly when one of the nucleons has light-cone fractions
@@ -47,9 +47,29 @@ energy transfer in the deuteron rest frame.
   probability (`Deuteron.exists_one_lt_convolutionF2_mul_pos_iff`). For the physical masses
   `2 m / M` slightly exceeds one, so this is a condition on the wave function and does not follow
   from the previous statement: the relative motion has to outweigh the binding.
+
+The transverse structure function `F₁` of the deuteron is likewise the sum over the two nucleons of
+the folds `∫ (2 / α) F₁(x / α, v) dρ(α, v)` (`Deuteron.convolutionF1`, `lightConeFoldF1`).
+
+* If the nucleon structure functions satisfy the Callan–Gross relation `F₂ = 2 z F₁`, those of the
+  deuteron satisfy it at the Bjorken variable `x / 2`: `F₂^D(x) = x F₁^D(x)`
+  (`Deuteron.mul_convolutionF1`).
+* Let the nucleon structure functions be integrable over `z > 0`, uniformly in the invariant mass,
+  with integrals `I_p` and `I_n` that do not depend on it. Then for `χ` in the spin triplet
+  `∫₀^∞ F₁^D dx = 2 (I_p + I_n) ‖χ‖²` (`Deuteron.setIntegral_Ioi_convolutionF1`).
+
+Both are cases of the sum of folds `∫ w(α) F(x / α, v) dρ(α, v)` with a weight `w`
+(`Deuteron.weightedConvolution`), with `w = 1` for `F₂` and `w(α) = 2 / α` for `F₁`. The properties
+that do not depend on the form of the weight are stated for it: it is quadratic in the polarisation
+and linear in the pair of nucleon structure functions, it vanishes outside `(0, 2)` under the
+support condition above, and it is nonnegative if the weight and the nucleon structure functions
+are. In particular, for `F₂^D` and `F₁^D` alike:
+
 * If the nucleon structure functions do not depend on the invariant mass, only the light-cone
   momentum distributions of the nucleons enter
-  (`Deuteron.convolutionF2_eq_integral_lightConeDistribution`).
+  (`Deuteron.weightedConvolution_eq_integral_lightConeDistribution`).
+* Without a d-wave, all polarisations of the same norm have the same structure function
+  (`Deuteron.weightedConvolution_eq_of_dStateProbability_eq_zero`).
 
 ## References
 
@@ -219,105 +239,171 @@ theorem ae_neutronOffShellDistribution_mem :
 
 /-! ### The structure function -/
 
+/-! ### The weighted convolution -/
+
+/-- The sum over the two nucleons of the light-cone folds with the weight `w`, a function of the
+light-cone fraction: `∫ w α * Fp (x / α) v dρ_p(α, v) + ∫ w α * Fn (x / α) v dρ_n(α, v)`, for the
+deuteron with polarisation `χ` and structure functions `Fp z v` and `Fn z v` of the proton and the
+neutron, functions of the Bjorken variable `z` and the invariant mass squared `v` of the struck
+nucleon. The structure functions `F₂` (`convolutionF2`) and `F₁` (`convolutionF1`) are the cases
+`w = 1` and `w α = 2 / α`. A fold that does not converge contributes `0`, as described at
+`weightedLightConeFold`. -/
+def weightedConvolution (w : ℝ → ℝ) (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  weightedLightConeFold w (d.protonOffShellDistribution n χ) Fp x +
+    weightedLightConeFold w (d.neutronOffShellDistribution n χ) Fn x
+
+section Weighted
+
+variable (w : ℝ → ℝ) (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ)
+
+theorem weightedConvolution_def : d.weightedConvolution n χ w Fp Fn x =
+    weightedLightConeFold w (d.protonOffShellDistribution n χ) Fp x +
+      weightedLightConeFold w (d.neutronOffShellDistribution n χ) Fn x := (rfl)
+
+/-- The weighted convolution is quadratic in the polarisation; in particular it does not depend on
+its phase. -/
+@[simp]
+theorem weightedConvolution_smul_polarization (c : ℂ) :
+    d.weightedConvolution n (c • χ) w Fp Fn x = ‖c‖ ^ 2 * d.weightedConvolution n χ w Fp Fn x := by
+  simp [weightedConvolution_def, mul_add]
+
+/-- The weighted convolution vanishes for the zero polarisation. -/
+@[simp]
+theorem weightedConvolution_zero_polarization : d.weightedConvolution n 0 w Fp Fn x = 0 := by
+  simp [weightedConvolution_def]
+
+/-- Opposite polarisations have the same weighted convolution. -/
+@[simp]
+theorem weightedConvolution_neg_polarization :
+    d.weightedConvolution n (-χ) w Fp Fn x = d.weightedConvolution n χ w Fp Fn x := by
+  simp [weightedConvolution_def]
+
+/-- The weighted convolution does not depend on the sign of the light-cone direction. -/
+@[simp]
+theorem weightedConvolution_neg_left :
+    d.weightedConvolution (-n) χ w Fp Fn x = d.weightedConvolution n χ w Fp Fn x := by
+  simp [weightedConvolution_def]
+
+/-- The weighted convolution vanishes if the structure functions of the nucleons do. -/
+@[simp]
+theorem weightedConvolution_zero : d.weightedConvolution n χ w 0 0 x = 0 := by
+  simp [weightedConvolution_def]
+
+/-- The weighted convolution is homogeneous in the pair of nucleon structure functions. -/
+@[simp]
+theorem weightedConvolution_smul (c : ℝ) :
+    d.weightedConvolution n χ w (c • Fp) (c • Fn) x = c * d.weightedConvolution n χ w Fp Fn x := by
+  simp [weightedConvolution_def, mul_add]
+
+variable {w Fp Fn x}
+
+/-- The weighted convolution is additive in the pair of nucleon structure functions, provided the
+folds converge. -/
+theorem weightedConvolution_add {Gp Gn : ℝ → ℝ → ℝ}
+    (hFp : Integrable (fun p : ℝ × ℝ ↦ w p.1 * Fp (x / p.1) p.2)
+      (d.protonOffShellDistribution n χ))
+    (hGp : Integrable (fun p : ℝ × ℝ ↦ w p.1 * Gp (x / p.1) p.2)
+      (d.protonOffShellDistribution n χ))
+    (hFn : Integrable (fun p : ℝ × ℝ ↦ w p.1 * Fn (x / p.1) p.2)
+      (d.neutronOffShellDistribution n χ))
+    (hGn : Integrable (fun p : ℝ × ℝ ↦ w p.1 * Gn (x / p.1) p.2)
+      (d.neutronOffShellDistribution n χ)) :
+    d.weightedConvolution n χ w (Fp + Gp) (Fn + Gn) x =
+      d.weightedConvolution n χ w Fp Fn x + d.weightedConvolution n χ w Gp Gn x := by
+  simp only [weightedConvolution_def, weightedLightConeFold_add_right hFp hGp,
+    weightedLightConeFold_add_right hFn hGn]
+  ring
+
+/-- For nucleon structure functions that do not depend on the invariant mass, the weighted
+convolution is determined by the light-cone momentum distributions of the nucleons: it is
+`∫ w(α) f_p(x / α) dρ_p(α) + ∫ w(α) f_n(x / α) dρ_n(α)`. -/
+theorem weightedConvolution_eq_integral_lightConeDistribution {fp fn : ℝ → ℝ} (hw : Measurable w)
+    (hfp : Measurable fp) (hfn : Measurable fn) :
+    d.weightedConvolution n χ w (fun z _ ↦ fp z) (fun z _ ↦ fn z) x =
+      ∫ α, w α * fp (x / α) ∂d.protonLightConeDistribution n χ +
+        ∫ α, w α * fn (x / α) ∂d.neutronLightConeDistribution n χ := by
+  have hdiv : Measurable fun α : ℝ ↦ x / α := measurable_const.div measurable_id
+  rw [weightedConvolution_def,
+    weightedLightConeFold_eq_integral_fst (f := fp) (.of_forall fun _ _ ↦ rfl)
+      (hw.mul (hfp.comp hdiv)).aestronglyMeasurable,
+    weightedLightConeFold_eq_integral_fst (f := fn) (.of_forall fun _ _ ↦ rfl)
+      (hw.mul (hfn.comp hdiv)).aestronglyMeasurable,
+    fst_protonOffShellDistribution, fst_neutronOffShellDistribution]
+
+/-- **The support of the deuteron structure functions.** If the nucleon structure functions vanish
+outside `(0, 1]`, the weighted convolution vanishes outside `(0, 2)`. -/
+theorem weightedConvolution_eq_zero_of_notMem
+    (hFp : ∀ v < d.protonMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fp z v = 0)
+    (hFn : ∀ v < d.neutronMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fn z v = 0) (hx : x ∉ Ioo (0 : ℝ) 2) :
+    d.weightedConvolution n χ w Fp Fn x = 0 := by
+  have hp := d.ae_protonOffShellDistribution_mem n χ
+  have hn := d.ae_neutronOffShellDistribution_mem n χ
+  rw [weightedConvolution_def,
+    weightedLightConeFold_eq_zero_of_notMem (hp.mono fun _ h ↦ h.1)
+      (hp.mono fun _ h ↦ hFp _ h.2) hx,
+    weightedLightConeFold_eq_zero_of_notMem (hn.mono fun _ h ↦ h.1)
+      (hn.mono fun _ h ↦ hFn _ h.2) hx,
+    add_zero]
+
+/-- The weighted convolution is nonnegative if the nucleon structure functions are, and the weight
+is on the light-cone fractions in `(0, 2)`. -/
+theorem weightedConvolution_nonneg (hw : ∀ α ∈ Ioo (0 : ℝ) 2, 0 ≤ w α)
+    (hFp : ∀ v < d.protonMass ^ 2, ∀ z, 0 ≤ Fp z v)
+    (hFn : ∀ v < d.neutronMass ^ 2, ∀ z, 0 ≤ Fn z v) : 0 ≤ d.weightedConvolution n χ w Fp Fn x :=
+  have hp := d.ae_protonOffShellDistribution_mem n χ
+  have hn := d.ae_neutronOffShellDistribution_mem n χ
+  add_nonneg
+    (weightedLightConeFold_nonneg (hp.mono fun _ h ↦ hw _ h.1) (hp.mono fun _ h ↦ hFp _ h.2))
+    (weightedLightConeFold_nonneg (hn.mono fun _ h ↦ hw _ h.1) (hn.mono fun _ h ↦ hFn _ h.2))
+
+end Weighted
+
+/-! ### Dependence on the polarisation without a d-wave -/
+
+/-- For a vanishing d-state probability, polarisations of the same norm have the same joint
+distribution of the proton. -/
+theorem protonOffShellDistribution_eq_of_dStateProbability_eq_zero
+    (h : d.wave.dStateProbability = 0) {χ χ' : ℂ² ⊗[ℂ] ℂ²} (hχ : ‖χ‖ = ‖χ'‖) :
+    d.protonOffShellDistribution n χ = d.protonOffShellDistribution n χ' := by
+  rw [protonOffShellDistribution_def, protonOffShellDistribution_def,
+    DeuteronWave.momentumDistribution_eq_of_dStateProbability_eq_zero h hχ]
+
+/-- For a vanishing d-state probability, polarisations of the same norm have the same joint
+distribution of the neutron. -/
+theorem neutronOffShellDistribution_eq_of_dStateProbability_eq_zero
+    (h : d.wave.dStateProbability = 0) {χ χ' : ℂ² ⊗[ℂ] ℂ²} (hχ : ‖χ‖ = ‖χ'‖) :
+    d.neutronOffShellDistribution n χ = d.neutronOffShellDistribution n χ' := by
+  rw [neutronOffShellDistribution_def, neutronOffShellDistribution_def,
+    DeuteronWave.momentumDistribution_eq_of_dStateProbability_eq_zero h hχ]
+
+/-- For a vanishing d-state probability, polarisations of the same norm have the same weighted
+convolution. For the weights `1` and `2 / α` this is the statement for the structure functions `F₂`
+and `F₁`. -/
+theorem weightedConvolution_eq_of_dStateProbability_eq_zero (h : d.wave.dStateProbability = 0)
+    {χ χ' : ℂ² ⊗[ℂ] ℂ²} (hχ : ‖χ‖ = ‖χ'‖) (w : ℝ → ℝ) (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) :
+    d.weightedConvolution n χ w Fp Fn x = d.weightedConvolution n χ' w Fp Fn x := by
+  rw [weightedConvolution_def, weightedConvolution_def,
+    d.protonOffShellDistribution_eq_of_dStateProbability_eq_zero n h hχ,
+    d.neutronOffShellDistribution_eq_of_dStateProbability_eq_zero n h hχ]
+
+/-! ### The structure function `F₂` -/
+
 /-- The structure function `F₂` of the deuteron with polarisation `χ` in the convolution picture,
 at a fixed hard scale: the sum of the light-cone folds of the proton and neutron structure functions
 `Fp z v` and `Fn z v`, functions of the Bjorken variable `z` and the invariant mass squared `v` of
 the struck nucleon. The argument `x` is twice the Bjorken variable of the deuteron, and `n` is the
 direction opposite to the virtual photon. A fold that does not converge contributes `0`, as
-described at `lightConeFold`. -/
-def convolutionF2 (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
-  lightConeFold (d.protonOffShellDistribution n χ) Fp x +
-    lightConeFold (d.neutronOffShellDistribution n χ) Fn x
+described at `lightConeFold`. The dependence on the polarisation and on the nucleon structure
+functions, the support and the sign are those of `weightedConvolution`. -/
+abbrev convolutionF2 (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  d.weightedConvolution n χ (fun _ ↦ 1) Fp Fn x
 
-variable (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ)
-
-theorem convolutionF2_def : d.convolutionF2 n χ Fp Fn x =
+theorem convolutionF2_def (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : d.convolutionF2 n χ Fp Fn x =
     lightConeFold (d.protonOffShellDistribution n χ) Fp x +
-      lightConeFold (d.neutronOffShellDistribution n χ) Fn x := (rfl)
+      lightConeFold (d.neutronOffShellDistribution n χ) Fn x :=
+  d.weightedConvolution_def n χ _ Fp Fn x
 
-/-- The structure function is quadratic in the polarisation; in particular it does not depend on
-its phase. -/
-@[simp]
-theorem convolutionF2_smul_polarization (c : ℂ) :
-    d.convolutionF2 n (c • χ) Fp Fn x = ‖c‖ ^ 2 * d.convolutionF2 n χ Fp Fn x := by
-  simp [convolutionF2_def, mul_add]
-
-/-- The structure function vanishes for the zero polarisation. -/
-@[simp]
-theorem convolutionF2_zero_polarization : d.convolutionF2 n 0 Fp Fn x = 0 := by
-  simp [convolutionF2_def]
-
-/-- Opposite polarisations have the same structure function. -/
-@[simp]
-theorem convolutionF2_neg_polarization :
-    d.convolutionF2 n (-χ) Fp Fn x = d.convolutionF2 n χ Fp Fn x := by
-  simp [convolutionF2_def]
-
-/-- The structure function does not depend on the sign of the light-cone direction. -/
-@[simp]
-theorem convolutionF2_neg_left : d.convolutionF2 (-n) χ Fp Fn x = d.convolutionF2 n χ Fp Fn x := by
-  simp [convolutionF2_def]
-
-/-- The structure function vanishes if those of the nucleons do. -/
-@[simp]
-theorem convolutionF2_zero : d.convolutionF2 n χ 0 0 x = 0 := by
-  simp [convolutionF2_def]
-
-/-- The structure function is homogeneous in the pair of nucleon structure functions. -/
-@[simp]
-theorem convolutionF2_smul (c : ℝ) :
-    d.convolutionF2 n χ (c • Fp) (c • Fn) x = c * d.convolutionF2 n χ Fp Fn x := by
-  simp [convolutionF2_def, mul_add]
-
-variable {Fp Fn x}
-
-/-- The structure function is additive in the pair of nucleon structure functions, provided the
-folds converge. -/
-theorem convolutionF2_add {Gp Gn : ℝ → ℝ → ℝ}
-    (hFp : Integrable (fun p : ℝ × ℝ ↦ Fp (x / p.1) p.2) (d.protonOffShellDistribution n χ))
-    (hGp : Integrable (fun p : ℝ × ℝ ↦ Gp (x / p.1) p.2) (d.protonOffShellDistribution n χ))
-    (hFn : Integrable (fun p : ℝ × ℝ ↦ Fn (x / p.1) p.2) (d.neutronOffShellDistribution n χ))
-    (hGn : Integrable (fun p : ℝ × ℝ ↦ Gn (x / p.1) p.2) (d.neutronOffShellDistribution n χ)) :
-    d.convolutionF2 n χ (Fp + Gp) (Fn + Gn) x =
-      d.convolutionF2 n χ Fp Fn x + d.convolutionF2 n χ Gp Gn x := by
-  simp only [convolutionF2_def, lightConeFold_add_right hFp hGp, lightConeFold_add_right hFn hGn]
-  ring
-
-/-- For nucleon structure functions that do not depend on the invariant mass, the deuteron
-structure function is determined by the light-cone momentum distributions of the nucleons:
-`F₂^D(x) = ∫ f_p(x / α) dρ_p(α) + ∫ f_n(x / α) dρ_n(α)`. -/
-theorem convolutionF2_eq_integral_lightConeDistribution {fp fn : ℝ → ℝ}
-    (hfp : Measurable fp) (hfn : Measurable fn) :
-    d.convolutionF2 n χ (fun z _ ↦ fp z) (fun z _ ↦ fn z) x =
-      ∫ α, fp (x / α) ∂d.protonLightConeDistribution n χ +
-        ∫ α, fn (x / α) ∂d.neutronLightConeDistribution n χ := by
-  have hdiv : Measurable fun α : ℝ ↦ x / α := measurable_const.div measurable_id
-  rw [convolutionF2_def,
-    lightConeFold_eq_integral_fst (f := fp) (.of_forall fun _ _ ↦ rfl)
-      (hfp.comp hdiv).aestronglyMeasurable,
-    lightConeFold_eq_integral_fst (f := fn) (.of_forall fun _ _ ↦ rfl)
-      (hfn.comp hdiv).aestronglyMeasurable,
-    fst_protonOffShellDistribution, fst_neutronOffShellDistribution]
-
-/-- **The support of the deuteron structure function.** If the nucleon structure functions vanish
-outside `(0, 1]`, that of the deuteron vanishes outside `(0, 2)`. -/
-theorem convolutionF2_eq_zero_of_notMem
-    (hFp : ∀ v < d.protonMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fp z v = 0)
-    (hFn : ∀ v < d.neutronMass ^ 2, ∀ z ∉ Ioc (0 : ℝ) 1, Fn z v = 0) (hx : x ∉ Ioo (0 : ℝ) 2) :
-    d.convolutionF2 n χ Fp Fn x = 0 := by
-  have hp := d.ae_protonOffShellDistribution_mem n χ
-  have hn := d.ae_neutronOffShellDistribution_mem n χ
-  rw [convolutionF2_def,
-    lightConeFold_eq_zero_of_notMem (hp.mono fun _ h ↦ h.1) (hp.mono fun _ h ↦ hFp _ h.2) hx,
-    lightConeFold_eq_zero_of_notMem (hn.mono fun _ h ↦ h.1) (hn.mono fun _ h ↦ hFn _ h.2) hx,
-    add_zero]
-
-/-- The deuteron structure function is nonnegative if those of the nucleons are. -/
-theorem convolutionF2_nonneg (hFp : ∀ v < d.protonMass ^ 2, ∀ z, 0 ≤ Fp z v)
-    (hFn : ∀ v < d.neutronMass ^ 2, ∀ z, 0 ≤ Fn z v) : 0 ≤ d.convolutionF2 n χ Fp Fn x :=
-  add_nonneg
-    (lightConeFold_nonneg ((d.ae_protonOffShellDistribution_mem n χ).mono fun _ h ↦ hFp _ h.2))
-    (lightConeFold_nonneg ((d.ae_neutronOffShellDistribution_mem n χ).mono fun _ h ↦ hFn _ h.2))
+variable {Fp Fn : ℝ → ℝ → ℝ} {x : ℝ}
 
 /-! ### The reach in the Bjorken variable -/
 
@@ -334,10 +420,12 @@ when the contribution of one of the nucleons is. -/
 theorem convolutionF2_pos_iff_lightConeFold_pos_or : 0 < d.convolutionF2 n χ Fp Fn x ↔
     0 < lightConeFold (d.protonOffShellDistribution n χ) Fp x ∨
       0 < lightConeFold (d.neutronOffShellDistribution n χ) Fn x := by
-  have h0p := lightConeFold_nonneg (x := x)
-    ((d.ae_protonOffShellDistribution_mem n χ).mono fun _ h ↦ hFp _ h.2)
-  have h0n := lightConeFold_nonneg (x := x)
-    ((d.ae_neutronOffShellDistribution_mem n χ).mono fun _ h ↦ hFn _ h.2)
+  have h0p : 0 ≤ lightConeFold (d.protonOffShellDistribution n χ) Fp x :=
+    weightedLightConeFold_nonneg (.of_forall fun _ ↦ zero_le_one)
+      ((d.ae_protonOffShellDistribution_mem n χ).mono fun _ h ↦ hFp _ h.2)
+  have h0n : 0 ≤ lightConeFold (d.neutronOffShellDistribution n χ) Fn x :=
+    weightedLightConeFold_nonneg (.of_forall fun _ ↦ zero_le_one)
+      ((d.ae_neutronOffShellDistribution_mem n χ).mono fun _ h ↦ hFn _ h.2)
   rw [convolutionF2_def]
   grind
 
@@ -369,10 +457,12 @@ theorem exists_one_lt_convolutionF2_pos
     ← fst_neutronOffShellDistribution] at h
   simp only [d.convolutionF2_pos_iff_lightConeFold_pos_or n χ hFp hFn, and_or_left, exists_or]
   exact h.imp
-    (exists_lt_lightConeFold_pos zero_le_one (hmp.mono fun _ h ↦ hFp _ h.2)
-      (hmp.mono fun _ h ↦ hp _ h.2) hip)
-    (exists_lt_lightConeFold_pos zero_le_one (hmn.mono fun _ h ↦ hFn _ h.2)
-      (hmn.mono fun _ h ↦ hn _ h.2) hin)
+    (exists_lt_weightedLightConeFold_pos zero_le_one (.of_forall fun _ ↦ one_pos)
+      (hmp.mono fun _ h ↦ hFp _ h.2) (hmp.mono fun _ h ↦ hp _ h.2)
+      (by simpa only [one_mul] using hip))
+    (exists_lt_weightedLightConeFold_pos zero_le_one (.of_forall fun _ ↦ one_pos)
+      (hmn.mono fun _ h ↦ hFn _ h.2) (hmn.mono fun _ h ↦ hn _ h.2)
+      (by simpa only [one_mul] using hin))
 
 variable
   (hp : ∀ v < d.protonMass ^ 2, ∀ z, 0 < Fp z v ↔ z ∈ Ioo 0 1)
@@ -393,10 +483,12 @@ theorem convolutionF2_pos_iff (hx : 0 < x)
   have hmp := d.ae_protonOffShellDistribution_mem n χ
   have hmn := d.ae_neutronOffShellDistribution_mem n χ
   rw [d.convolutionF2_pos_iff_lightConeFold_pos_or n χ hFp hFn,
-    lightConeFold_pos_iff hx (hmp.mono fun _ h ↦ hFp _ h.2)
-      (hmp.mono fun _ h ↦ hp _ h.2) hip,
-    lightConeFold_pos_iff hx (hmn.mono fun _ h ↦ hFn _ h.2)
-      (hmn.mono fun _ h ↦ hn _ h.2) hin]
+    weightedLightConeFold_pos_iff (w := fun _ ↦ 1) hx (.of_forall fun _ ↦ one_pos)
+      (hmp.mono fun _ h ↦ hFp _ h.2) (hmp.mono fun _ h ↦ hp _ h.2)
+      (by simpa only [one_mul] using hip),
+    weightedLightConeFold_pos_iff (w := fun _ ↦ 1) hx (.of_forall fun _ ↦ one_pos)
+      (hmn.mono fun _ h ↦ hFn _ h.2) (hmn.mono fun _ h ↦ hn _ h.2)
+      (by simpa only [one_mul] using hin)]
   simp [add_eq_zero, imp_iff_not_or]
 
 /-- For nonnegative nucleon structure functions that are positive exactly on `(0, 1)`, and provided
@@ -413,10 +505,12 @@ theorem exists_lt_convolutionF2_pos_iff {a : ℝ} (ha : 0 ≤ a)
   have hmp := d.ae_protonOffShellDistribution_mem n χ
   have hmn := d.ae_neutronOffShellDistribution_mem n χ
   simp only [d.convolutionF2_pos_iff_lightConeFold_pos_or n χ hFp hFn, and_or_left, exists_or]
-  rw [exists_lt_lightConeFold_pos_iff ha (hmp.mono fun _ h ↦ hFp _ h.2)
-      (hmp.mono fun _ h ↦ hp _ h.2) hip,
-    exists_lt_lightConeFold_pos_iff ha (hmn.mono fun _ h ↦ hFn _ h.2)
-      (hmn.mono fun _ h ↦ hn _ h.2) hin]
+  rw [exists_lt_weightedLightConeFold_pos_iff (w := fun _ ↦ 1) ha (.of_forall fun _ ↦ one_pos)
+      (hmp.mono fun _ h ↦ hFp _ h.2) (hmp.mono fun _ h ↦ hp _ h.2)
+      (by simpa only [one_mul] using hip),
+    exists_lt_weightedLightConeFold_pos_iff (w := fun _ ↦ 1) ha (.of_forall fun _ ↦ one_pos)
+      (hmn.mono fun _ h ↦ hFn _ h.2) (hmn.mono fun _ h ↦ hn _ h.2)
+      (by simpa only [one_mul] using hin)]
   simp [add_eq_zero, imp_iff_not_or]
 
 /-- For nonnegative nucleon structure functions that are positive exactly on `(0, 1)`, and provided
@@ -441,5 +535,84 @@ theorem exists_one_lt_convolutionF2_mul_pos_iff {m : ℝ} (hm : 0 < m)
     exact ⟨x / (2 * m / d.mass), (one_lt_div hr).2 h1, by rwa [mul_div_cancel₀ _ hr.ne']⟩
 
 end Reach
+
+/-! ### The transverse structure function -/
+
+/-- The transverse structure function `F₁` of the deuteron with polarisation `χ` in the convolution
+picture, at a fixed hard scale: the sum of the folds `∫ (2 / α) F₁(x / α, v) dρ(α, v)` of the
+transverse structure functions `Fp z v` and `Fn z v` of the proton and the neutron, functions of the
+Bjorken variable `z` and the invariant mass squared `v` of the struck nucleon. The arguments `n` and
+`x` are those of `convolutionF2`. A fold that does not converge contributes `0`, as described at
+`lightConeFoldF1`; `integrable_lightConeFoldF1_integrand` is a sufficient condition for convergence
+at `x > 0`. The dependence on the polarisation and on the nucleon structure functions, the support
+and the sign are those of `weightedConvolution`. -/
+abbrev convolutionF1 (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : ℝ :=
+  d.weightedConvolution n χ (fun α ↦ 2 / α) Fp Fn x
+
+theorem convolutionF1_def (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : d.convolutionF1 n χ Fp Fn x =
+    lightConeFoldF1 2 (d.protonOffShellDistribution n χ) Fp x +
+      lightConeFoldF1 2 (d.neutronOffShellDistribution n χ) Fn x :=
+  d.weightedConvolution_def n χ _ Fp Fn x
+
+/-- **The Callan–Gross relation of the deuteron.** If the structure functions of the nucleons are
+related by `F₂ = 2 z F₁`, those of the deuteron are related by the same formula at its Bjorken
+variable `x / 2`, that is `F₂(x) = x F₁(x)`. -/
+theorem mul_convolutionF1 (Fp Fn : ℝ → ℝ → ℝ) (x : ℝ) : x * d.convolutionF1 n χ Fp Fn x =
+    d.convolutionF2 n χ (fun z v ↦ 2 * z * Fp z v) (fun z v ↦ 2 * z * Fn z v) x := by
+  rw [convolutionF1_def, convolutionF2_def, ← two_mul_div_mul_lightConeFoldF1 two_ne_zero,
+    ← two_mul_div_mul_lightConeFoldF1 two_ne_zero]
+  ring
+
+section Moment
+
+variable {Fp Fn : ℝ → ℝ → ℝ} {Cp Cn : ℝ}
+  (hFp : Measurable (Function.uncurry Fp)) (hFn : Measurable (Function.uncurry Fn))
+  (hip : ∀ v < d.protonMass ^ 2, IntegrableOn (Fp · v) (Ioi 0))
+  (hin : ∀ v < d.neutronMass ^ 2, IntegrableOn (Fn · v) (Ioi 0))
+  (hCp : ∀ v < d.protonMass ^ 2, ∫ z in Ioi 0, |Fp z v| ≤ Cp)
+  (hCn : ∀ v < d.neutronMass ^ 2, ∫ z in Ioi 0, |Fn z v| ≤ Cn)
+
+include hFp hFn hip hin hCp hCn
+
+/-- The transverse structure function of the deuteron is integrable over `x > 0` if those of the
+nucleons are integrable over `z > 0`, uniformly in the invariant mass. -/
+theorem integrableOn_convolutionF1 : IntegrableOn (d.convolutionF1 n χ Fp Fn) (Ioi 0) := by
+  have hp := d.ae_protonOffShellDistribution_mem n χ
+  have hn := d.ae_neutronOffShellDistribution_mem n χ
+  exact (integrableOn_lightConeFoldF1 (hp.mono fun _ h ↦ h.1.1) hFp (hp.mono fun _ h ↦ hip _ h.2)
+    (integrable_setIntegral_Ioi_abs hFp (hp.mono fun _ h ↦ hCp _ h.2)) 2).add
+      (integrableOn_lightConeFoldF1 (hn.mono fun _ h ↦ h.1.1) hFn (hn.mono fun _ h ↦ hin _ h.2)
+        (integrable_setIntegral_Ioi_abs hFn (hn.mono fun _ h ↦ hCn _ h.2)) 2)
+
+/-- **The first moment of the transverse structure function.** Let the nucleon structure functions
+be integrable over `z > 0`, uniformly in the invariant mass, with integrals `Ip` and `In` that do
+not depend on it. Then for a polarisation `χ` in the spin triplet the integral of the transverse
+structure function of the deuteron over `x > 0` is `2 (Ip + In) ‖χ‖²`: it depends on the
+polarisation only through its norm. -/
+theorem setIntegral_Ioi_convolutionF1 {Ip In : ℝ}
+    (hIp : ∀ v < d.protonMass ^ 2, ∫ z in Ioi 0, Fp z v = Ip)
+    (hIn : ∀ v < d.neutronMass ^ 2, ∫ z in Ioi 0, Fn z v = In)
+    {χ : ℂ² ⊗[ℂ] ℂ²} (hχ : χ ∈ TauCeti.symmetricTensors ℂ ℂ²) :
+    ∫ x in Ioi 0, d.convolutionF1 n χ Fp Fn x = 2 * (Ip + In) * ‖χ‖ ^ 2 := by
+  have hp := d.ae_protonOffShellDistribution_mem n χ
+  have hn := d.ae_neutronOffShellDistribution_mem n χ
+  have hp0 : ∀ᵐ p ∂d.protonOffShellDistribution n χ, 0 < p.1 := hp.mono fun _ h ↦ h.1.1
+  have hn0 : ∀ᵐ p ∂d.neutronOffShellDistribution n χ, 0 < p.1 := hn.mono fun _ h ↦ h.1.1
+  have hp1 := integrable_setIntegral_Ioi_abs hFp (hp.mono fun _ h ↦ hCp _ h.2)
+  have hn1 := integrable_setIntegral_Ioi_abs hFn (hn.mono fun _ h ↦ hCn _ h.2)
+  have hpi := hp.mono fun _ h ↦ hip _ h.2
+  have hni := hn.mono fun _ h ↦ hin _ h.2
+  simp only [convolutionF1_def]
+  rw [integral_add (integrableOn_lightConeFoldF1 hp0 hFp hpi hp1 2)
+      (integrableOn_lightConeFoldF1 hn0 hFn hni hn1 2),
+    setIntegral_Ioi_lightConeFoldF1 hp0 hFp hpi hp1,
+    setIntegral_Ioi_lightConeFoldF1 hn0 hFn hni hn1,
+    integral_congr_ae (hp.mono fun _ h ↦ hIp _ h.2),
+    integral_congr_ae (hn.mono fun _ h ↦ hIn _ h.2)]
+  simp only [integral_const, measureReal_def, d.protonOffShellDistribution_univ n hχ,
+    d.neutronOffShellDistribution_univ n hχ, ENNReal.toReal_pow, toReal_eNorm, smul_eq_mul]
+  ring
+
+end Moment
 
 end EpsilonEridani.Particles.Nuclei.Deuteron

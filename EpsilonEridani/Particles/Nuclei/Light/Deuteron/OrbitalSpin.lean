@@ -72,7 +72,9 @@ of the spin-angle functions normalises the channels: for the volume measure `|S�
 normalisation `∫₀^∞ (u_S² + u_D²) dr = 1` of `DeuteronWave`: the deuteron wave function is square
 integrable on `ℝ³` (`DeuteronWave.memLp_orbitalSpinWave`), with norm `‖χ‖` for `χ` in the spin
 triplet (`DeuteronWave.integral_norm_sq_orbitalSpinWave`). It is even in `r`
-(`DeuteronWave.orbitalSpinWave_apply_neg`). Consequently, for `χ` in the spin
+(`DeuteronWave.orbitalSpinWave_apply_neg`), and almost everywhere equal to its `³S₁` term when the
+d-state probability vanishes (`DeuteronWave.orbitalSpinWave_ae_eq_of_dStateProbability_eq_zero`).
+Consequently, for `χ` in the spin
 triplet, the matrix elements of the tensor operator between the channels are the standard ones,
 
 `⟨³S₁|S₁₂|³S₁⟩ = 0`, `⟨³D₁|S₁₂|³S₁⟩ = ⟨³S₁|S₁₂|³D₁⟩ = √8`, `⟨³D₁|S₁₂|³D₁⟩ = -2`,
@@ -908,6 +910,20 @@ theorem memLp_orbitalSpinWave (ψ : DeuteronWave) (χ : ℂ² ⊗[ℂ] ℂ²) :
     MemLp (ψ.orbitalSpinWave χ) 2 μ := by
   rw [orbitalSpinWave_def]
   exact (memLp_tripletS1Wave μ ψ.memLp_uS_Ioi χ).add (memLp_tripletD1Wave μ ψ.memLp_uD_Ioi χ)
+
+/-- For a vanishing d-state probability the deuteron wave function is almost everywhere its `³S₁`
+part, a radial function times the constant polarisation. -/
+theorem orbitalSpinWave_ae_eq_of_dStateProbability_eq_zero {ψ : DeuteronWave}
+    (h : ψ.dStateProbability = 0) (χ : ℂ² ⊗[ℂ] ℂ²) :
+    ψ.orbitalSpinWave χ =ᵐ[μ] tripletS1Wave ψ.uS χ := by
+  have hD := (ae_restrict_iff' measurableSet_Ioi).1 (ψ.dStateProbability_eq_zero_iff.1 h)
+  filter_upwards [TauCeti.quasiMeasurePreserving_norm.ae hD] with x hx
+  have h0 : ψ.uD ‖x‖ = 0 := by
+    rcases (norm_nonneg x).eq_or_lt with h0 | h0
+    · exact ψ.uD_eq_zero_of_nonpos _ h0.ge
+    · exact hx h0
+  rw [orbitalSpinWave_def, Pi.add_apply, tripletD1Wave_apply, h0]
+  simp
 
 /-- The inner product of two deuteron wave functions on `ℝ³`, for `χ` in the spin triplet, is the
 overlap of their radial amplitudes times that of their polarisations:
