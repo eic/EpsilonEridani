@@ -10,8 +10,10 @@ public import EpsilonEridani.Particles.Parton.GTMD.Correlator.DiracMatrix
 public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
+import EpsilonEridani.Relativity.Fermions.Dirac.VectorSpinInsertion
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Bochner.Fourier.Criterion
+import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
 # Positive-definiteness of the forward quark correlator
@@ -54,6 +56,14 @@ that differs from the identity in the limit when its parameter `q` is non-zero.
   definite on the translation group of the null plane.
 * `GTMD.IsCutoffLimit.posSemidef_lightFrontFourier`,
   `GTMD.IsCutoffLimit.posSemidef_of_tendsto_regularQuarkSpinMatrix`: positivity in momentum space.
+* `GTMD.IsCutoffLimit.nonneg_of_tendsto_regularQuarkCorrelator`: between equal states, the
+  correlator with a spin insertion whose chiral matrix is positive semidefinite is non-negative.
+* `GTMD.IsCutoffLimit.trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix`: between
+  equal states, `Tr(γ·w Φ)` is real and non-negative for every `w` in the closed future light cone.
+  For the light-like `w` with `γ·w = γ⁺` this is
+  `GTMD.IsCutoffLimit.trace_gammaPlus_mul_nonneg_of_tendsto_regularQuarkDiracMatrix`. For a
+  space-like `w` positivity does not fix the sign of the trace, by
+  `EpsilonEridani.exists_posSemidef_trace_vectorSpinInsertion_mul_neg_and_pos`.
 
 ## References
 
@@ -71,7 +81,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.GTMD
 
 open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac LightFront Filter Topology TauCeti
-open scoped InnerProductSpace ComplexConjugate ComplexOrder Matrix FourierTransform
+open scoped InnerProductSpace ComplexConjugate ComplexOrder Matrix FourierTransform Lorentz.Vector
 
 /-! ### Fourier transforms of positive-definite profiles -/
 
@@ -270,6 +280,66 @@ theorem posSemidef_of_tendsto_regularQuarkSpinMatrix [Finite ι]
     ring
   rw [hΦ']
   exact (h.posSemidef_lightFrontFourier hcov hflat _ kT).smul (by positivity)
+
+/-- **Non-negativity of the forward correlator with a positive spin insertion.** Under the
+hypotheses of `posSemidef_of_tendsto_regularQuarkSpinMatrix`, let the chiral matrix of the spin
+insertion `A` be positive semidefinite. Then the limit as `Λ → ∞` of the correlator with insertion
+`A` between equal states is real and non-negative. -/
+theorem nonneg_of_tendsto_regularQuarkCorrelator [Finite ι]
+    (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
+    (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
+      (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) {A : Module.End ℂ Dirac}
+    (hA : (LinearMap.toMatrix chiralBasis chiralBasis A).PosSemidef) (α : ι) (x : ℝ)
+    (kT : Transverse) {c : ℂ}
+    (hc : Tendsto (fun Λ => regularQuarkCorrelator W ρ ψ A f L Λ (v α) (v α)
+      (h.integrable Λ α α A) x kT) atTop (𝓝 c)) : 0 ≤ c := by
+  rw [tendsto_nhds_unique hc (h.tendsto_regularQuarkCorrelator A α α x kT)]
+  -- The bra index comes first in the positive matrix, so the trace with `A` is with its transpose.
+  obtain ⟨B, hB⟩ := Matrix.posSemidef_iff_eq_conjTranspose_mul_self.1
+    ((h.posSemidef_lightFrontFourier hcov hflat (x * plusComponent p) kT).submatrix
+      (Prod.mk α)).transpose
+  have htr := (hA.mul_mul_conjTranspose_same B).trace_nonneg
+  rw [Matrix.trace_mul_comm, ← mul_assoc, ← hB, Matrix.trace_mul_comm] at htr
+  refine mul_nonneg (by exact_mod_cast (by positivity : 0 ≤ (16 * Real.pi ^ 3)⁻¹)) ?_
+  simpa [Matrix.trace, Matrix.mul_apply] using htr
+
+/-- **The projection of the forward correlator on a future causal vector is non-negative.** Under
+the hypotheses of `posSemidef_of_tendsto_regularQuarkSpinMatrix`, let `Φ` be the limit as `Λ → ∞` of
+the Dirac matrix `GTMD.regularQuarkDiracMatrix` between equal states. Then `Tr(γ·w Φ)` is real and
+non-negative for every four-vector `w` with `0 ≤ w⁰` and `0 ≤ w · w`. -/
+theorem trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite ι]
+    (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
+    (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
+      (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) {w : Lorentz.Vector}
+    (hw₀ : 0 ≤ w.timeComponent) (hw : 0 ≤ ⟪w, w⟫ₘ) (α : ι) (x : ℝ) (kT : Transverse)
+    {Φ : Matrix (Fin 4) (Fin 4) ℂ}
+    (hΦ : Tendsto (fun Λ => regularQuarkDiracMatrix W ρ ψ f L Λ (v α) (v α) (h.integrable Λ α α)
+      x kT) atTop (𝓝 Φ)) :
+    0 ≤ (LinearMap.toMatrix chiralBasis chiralBasis (gammaMatrix w) * Φ).trace := by
+  have hcont : Continuous fun M : Matrix (Fin 4) (Fin 4) ℂ =>
+      (LinearMap.toMatrix chiralBasis chiralBasis (gammaMatrix w) * M).trace :=
+    (continuous_const.matrix_mul continuous_id).matrix_trace
+  have htr := ((hcont.tendsto Φ).comp hΦ).const_mul (2 : ℂ)⁻¹
+  simp only [Function.comp_def, trace_mul_regularQuarkDiracMatrix] at htr
+  have hA := (posSemidef_toMatrix_vectorSpinInsertion_iff w).2 ⟨hw₀, hw⟩
+  rw [vectorSpinInsertion_apply] at hA
+  have hc := h.nonneg_of_tendsto_regularQuarkCorrelator hcov hflat hA α x kT htr
+  simpa using mul_nonneg (zero_le_two (α := ℂ)) hc
+
+/-- The case of `trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix` with
+`γ·w = γ⁺`, for the light-like vector `w = ofLightFront 0 1 0` along the gauge link:
+`Tr(γ⁺ Φ)` is real and non-negative. Averaged over the target spin, this is `0 ≤ f₁`. -/
+theorem trace_gammaPlus_mul_nonneg_of_tendsto_regularQuarkDiracMatrix [Finite ι]
+    (hcov : IsNullPlaneCovariant W ρ ψ f T τ)
+    (hflat : L.IsAsymptoticallyFlat W ρ (ofLightFront 0 1 0)
+      (Set.range fun z : ℝ × Transverse => ofLightFront 0 z.1 z.2)) (α : ι) (x : ℝ)
+    (kT : Transverse) {Φ : Matrix (Fin 4) (Fin 4) ℂ}
+    (hΦ : Tendsto (fun Λ => regularQuarkDiracMatrix W ρ ψ f L Λ (v α) (v α) (h.integrable Λ α α)
+      x kT) atTop (𝓝 Φ)) :
+    0 ≤ (LinearMap.toMatrix chiralBasis chiralBasis (gammaMatrix (ofLightFront 0 1 0)) *
+      Φ).trace :=
+  h.trace_gammaMatrix_mul_nonneg_of_tendsto_regularQuarkDiracMatrix hcov hflat
+    (by simp) (by simp) α x kT hΦ
 
 end IsCutoffLimit
 
