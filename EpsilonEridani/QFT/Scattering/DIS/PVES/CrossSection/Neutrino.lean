@@ -73,8 +73,9 @@ theorem leptonNeutralCurrent_zero_eq_chargedCurrentCrossSection (hk : g K.k K.k 
   have hℓ : ({ gV := 2 * (1 / 2), gA := 2 * (1 / 2) } : VectorAxialCouplings) =
       leptonChargedCurrentCouplings := by
     ext <;> simp
-  rw [leptonNeutralCurrent_zero, zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection K α GF mZ _ h
-    M _ _ _ hk hk' hp hpk hα, hℓ]
+  rw [leptonNeutralCurrent_zero,
+    zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection_two_mul_couplings K α GF mZ _ h M _ _ _
+      hk hk' hp hpk hα, hℓ]
 
 /-- **The antineutrino-nucleon cross section** is the antilepton cross section at the quantum
 numbers of the antineutrino. Under the hypotheses of

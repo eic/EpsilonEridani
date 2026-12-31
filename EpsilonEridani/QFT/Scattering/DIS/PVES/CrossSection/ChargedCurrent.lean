@@ -43,9 +43,10 @@ of `DIS.f2CCMinusLO`, which at leading order gives `F₂ = 2 x Σ ‖V_ij‖² (
   target mass `M` and `p·k ≠ 0`, the charged-current cross section is
   `G_F²/(16π x) (M_W²/(M_W² + Q²))² (g_V - λ g_A)²` times the inclusive bracket
   `Inclusive.crossSectionBracket` at helicity sign `λ`.
-* `CrossSection.zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection`: under the same hypotheses
-  and for `α ≠ 0`, the pure-`Z` term of the tree-level neutral-current cross section, for any beam
-  couplings, is this cross section at the mass of the `Z` and twice the couplings.
+* `CrossSection.zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection_two_mul_couplings`: under
+  the same hypotheses and for `α ≠ 0`, the pure-`Z` term of the tree-level neutral-current cross
+  section, for any beam couplings, is this cross section at the mass of the `Z` and twice the
+  couplings.
 * **The helicity theorem.** `CrossSection.chargedCurrentCrossSection_true_eq_zero_of_gR_eq_zero`:
   for a purely left-handed vertex (`g_R = 0`), the cross section of a right-handed beam vanishes
   identically, at every kinematic point and for all structure functions `F₁`, `F₂`, `F₃`. The
@@ -177,9 +178,9 @@ theorem chargedCurrentCrossSection_eq_mul_crossSectionBracket (GF mW : ℝ) (ℓ
 `α ≠ 0`, the pure-`Z` term of a beam with any couplings `(g_V, g_A)`, at the photon flux factor
 `2π α² / Q²` and the tree-level ratio `Electroweak.zPhotonRatio`, is the charged-current cross
 section with vertex `(2 g_V, 2 g_A)`, at the mass of the `Z` and the same structure functions. The
-factor `2` is the ratio of the normalisation of the `Z` couplings, where `g_A = T³ = 1/2` for a
-neutrino, to that of the `W` vertex `γ^μ (1 - γ⁵)`. -/
-theorem zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection (α GF mZ : ℝ)
+factor `2` appears because the `W` vertex `γ^μ (1 - γ⁵)` has twice the normalisation of the `Z`
+vertex `γ^μ (g_V - g_A γ⁵)` of a neutrino, where `g_V = g_A = T³ = 1/2`. -/
+theorem zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection_two_mul_couplings (α GF mZ : ℝ)
     (ℓ : VectorAxialCouplings) (h : Bool) (M F1 F2 F3 : ℝ) (hk : g K.k K.k = 0)
     (hk' : g K.kPrime K.kPrime = 0) (hp : g K.p K.p = M ^ 2) (hpk : g K.p K.k ≠ 0) (hα : α ≠ 0) :
     zBosonTerm (2 * Real.pi * α ^ 2 / K.Q2 g) M (K.xBj g) (K.Q2 g) (K.yInel g)
@@ -188,7 +189,7 @@ theorem zBosonTerm_zPhotonRatio_eq_chargedCurrentCrossSection (α GF mZ : ℝ)
   rw [chargedCurrentCrossSection_eq_mul_crossSectionBracket K GF mZ _ h M _ _ _ hk hk' hp hpk]
   by_cases hQ : K.Q2 g = 0
   · -- At `Q² = 0` also `x = 0`, and both prefactors vanish under the totalised division.
-    simp [zBosonTerm_def, dSigmaDxDQ2_def, DisKinematics.xBj_def, hQ]
+    simp [DisKinematics.xBj_def, hQ]
   rw [zBosonTerm_zPhotonRatio (hα := hα) (hQ := hQ), VectorAxialCouplings.helicityCoupling_def,
     VectorAxialCouplings.helicityCoupling_def]
   ring

@@ -21,18 +21,21 @@ opposite helicity for the same field chirality, hence their weights are intercha
 
 `neutralCurrentChiralTermLO` allows the same target-mass kinematic term as the inclusive
 cross-section bracket. This gives an algebraic identity also when that term is retained with
-Callan–Gross structure functions. No dynamical target-mass correction to the parton densities
+Callan–Gross structure functions. The weighted sum of the quark and antiquark densities of one
+flavour is `chiralDensityLO`. No dynamical target-mass correction to the parton densities
 is included.
 
 The sum over quark chiralities at fixed beam helicity reproduces the three-exchange
 structure-function formula evaluated using `neutralCurrentStructureFunctionsLO`.
 
 A neutrino has no electric charge, so only `Z` exchange contributes to its channels. When `α`, `x`
-and `Q²` are nonzero, its cross section is
+and `Q²` are nonzero, the cross section of a left-handed neutrino is
 `G_F²/π (M_Z²/(M_Z²+Q²))² Σᵢ (g_{L,i}² (w qᵢ + w' qbarᵢ) + g_{R,i}² (w' qᵢ + w qbarᵢ))`, with
 `w = 1 - μ`, `w' = (1-y)² - μ` and the target-mass term `μ = M² x² y² / Q²`
-(`leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false`). For an antineutrino `w` and
-`w'` are exchanged (`antileptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_true`).
+(`leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false`). For a right-handed
+antineutrino `w` and `w'` are exchanged
+(`antileptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_true`). The opposite helicities
+have no neutral-current cross section.
 
 ## References
 
@@ -79,6 +82,31 @@ lemma chiralNeutralCurrentAmplitudeFactor_charge_zero (e η : ℝ) (ℓ c : Vect
       η * ℓ.helicityCoupling h * c.helicityCoupling r := by
   simp [chiralNeutralCurrentAmplitudeFactor_def]
 
+/-- The quark and antiquark densities of flavour `i`, each multiplied by its kinematic weight, for
+beam helicity `h` and quark field chirality `r`. With `μ = M² x² y² / Q²`, the quark density has the
+weight `1 - μ` for `h = r` and `(1-y)² - μ` for `h ≠ r`, and the antiquark density has the other
+weight. -/
+def chiralDensityLO {Flavor : Type} (M x Q2 y : ℝ) (f : Pdf (Species Flavor)) (h r : Bool)
+    (i : Flavor) : ℝ :=
+  ((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
+    ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2
+
+/-- The weighted quark and antiquark densities unfolded. -/
+lemma chiralDensityLO_def {Flavor : Type} (M x Q2 y : ℝ) (f : Pdf (Species Flavor)) (h r : Bool)
+    (i : Flavor) :
+    chiralDensityLO M x Q2 y f h r i =
+      ((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
+        ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2 :=
+  (rfl)
+
+/-- The kinematic weights are unchanged when the beam helicity and the quark chirality are both
+reversed. -/
+@[simp]
+lemma chiralDensityLO_not_not {Flavor : Type} (M x Q2 y : ℝ) (f : Pdf (Species Flavor))
+    (h r : Bool) (i : Flavor) :
+    chiralDensityLO M x Q2 y f (!h) (!r) i = chiralDensityLO M x Q2 y f h r i := by
+  simp only [chiralDensityLO_def, Bool.not_inj_iff]
+
 variable {Flavor : Type} [Fintype Flavor]
 
 /-- The contribution to `d²σ/dx dQ²` from beam helicity `h` and quark field chirality `r`
@@ -89,8 +117,7 @@ def neutralCurrentChiralTermLO (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplin
     (e : Flavor → ℝ) (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor))
     (h r : Bool) : ℝ :=
   K / (x * Q2) * (x * ∑ i, (chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h r) ^ 2 *
-    (((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-      ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2))
+    chiralDensityLO M x Q2 y f h r i)
 
 /-- The angular-weighted flavour sum defining the chiral channel. -/
 lemma neutralCurrentChiralTermLO_def (K M x Q2 y q η : ℝ) (ℓ : VectorAxialCouplings)
@@ -98,9 +125,7 @@ lemma neutralCurrentChiralTermLO_def (K M x Q2 y q η : ℝ) (ℓ : VectorAxialC
     (h r : Bool) :
     neutralCurrentChiralTermLO K M x Q2 y q η ℓ e c f h r =
       K / (x * Q2) * (x * ∑ i, (chiralNeutralCurrentAmplitudeFactor q (e i) η ℓ (c i) h r) ^ 2 *
-        (((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-          ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
-            f (antiquark i) x Q2)) := (rfl)
+        chiralDensityLO M x Q2 y f h r i) := (rfl)
 
 /-- Summing the two quark field chiralities at fixed beam helicity recovers the neutral-current
 cross section evaluated on the leading-order parton-model structure functions. -/
@@ -122,7 +147,7 @@ theorem neutralCurrent_eq_sum_chiralTermLO (K M x Q2 y q η : ℝ)
     neutralCurrentStructureFunctionsLO_photonF2,
     neutralCurrentStructureFunctionsLO_gammaZF1_eq, neutralCurrentStructureFunctionsLO_gammaZF2_eq,
     neutralCurrentStructureFunctionsLO_zBosonF1_eq, neutralCurrentStructureFunctionsLO_zBosonF2_eq,
-    chiralNeutralCurrentAmplitudeFactor_def, f1LO_def, f2LO_def, xf3NCLO_def,
+    chiralNeutralCurrentAmplitudeFactor_def, chiralDensityLO_def, f1LO_def, f2LO_def, xf3NCLO_def,
     quarkAddAntiquark_apply]
   simp only [div_eq_mul_inv, mul_add, mul_sub, sub_mul, Finset.mul_sum, Finset.sum_mul,
     ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
@@ -178,10 +203,7 @@ theorem neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (ℓ : VectorAxialCo
     neutralCurrentChiralTermLO (2 * Real.pi * α ^ 2 / Q2) M x Q2 y 0 (zPhotonRatio α GF mZ Q2)
         ℓ e c f h r =
       GF ^ 2 / (4 * Real.pi) * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 * ℓ.helicityCoupling h ^ 2 *
-        ∑ i, (c i).helicityCoupling r ^ 2 *
-          (((if h = r then 1 else (1 - y) ^ 2) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-            ((if h = r then (1 - y) ^ 2 else 1) - M ^ 2 * x ^ 2 * y ^ 2 / Q2) *
-              f (antiquark i) x Q2) := by
+        ∑ i, (c i).helicityCoupling r ^ 2 * chiralDensityLO M x Q2 y f h r i := by
   have hflux : 2 * Real.pi * α ^ 2 / Q2 / (x * Q2) * x = 2 * Real.pi * α ^ 2 / Q2 ^ 2 := by
     field_simp
   rw [neutralCurrentChiralTermLO_def, ← mul_assoc, hflux,
@@ -193,23 +215,21 @@ theorem neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (ℓ : VectorAxialCo
 target with parton densities `f` and quark couplings `c`, for nonzero `α`, `x` and `Q²`, a
 left-handed neutrino has the neutral-current cross section
 `G_F²/π (M_Z²/(M_Z²+Q²))² Σᵢ (g_{L,i}² (w qᵢ + w' qbarᵢ) + g_{R,i}² (w' qᵢ + w qbarᵢ))`, with
-`w = 1 - μ`, `w' = (1-y)² - μ` and `μ = M² x² y² / Q²`. The quark charges `e` do not enter. -/
+`w = 1 - μ`, `w' = (1-y)² - μ` and `μ = M² x² y² / Q²`. The two weighted sums of densities are
+`chiralDensityLO` at the quark chiralities `L` and `R`. The quark charges `e` do not enter. -/
 theorem leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false (hα : α ≠ 0)
     (hx : x ≠ 0) (hQ : Q2 ≠ 0) :
     leptonNeutralCurrent α GF mZ s2 M x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2)
         false 0 =
       GF ^ 2 / Real.pi * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 *
-        ∑ i, ((c i).gL ^ 2 * ((1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-            ((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2) +
-          (c i).gR ^ 2 * (((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-            (1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2)) := by
-  rw [leptonNeutralCurrent_def, VectorAxialCouplings.ofQuantumNumbers_neutrino,
-    doubletElectricCharge_standardModel_YL_zero, neutralCurrent_eq_sum_chiralTermLO]
+        ∑ i, ((c i).gL ^ 2 * chiralDensityLO M x Q2 y f false false i +
+          (c i).gR ^ 2 * chiralDensityLO M x Q2 y f false true i) := by
+  rw [leptonNeutralCurrent_zero_eq_neutralCurrent, neutralCurrent_eq_sum_chiralTermLO]
   simp only [Fintype.sum_bool,
     neutralCurrentChiralTermLO_charge_zero_zPhotonRatio (hα := hα) (hx := hx) (hQ := hQ),
     VectorAxialCouplings.helicityCoupling_true, VectorAxialCouplings.helicityCoupling_false,
-    VectorAxialCouplings.gL_def { gV := 1 / 2, gA := 1 / 2 }, Bool.false_eq_true, ↓reduceIte,
-    ← mul_add, ← Finset.sum_add_distrib, Finset.mul_sum]
+    VectorAxialCouplings.gL_def { gV := 1 / 2, gA := 1 / 2 }, ← mul_add,
+    ← Finset.sum_add_distrib, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- **The leading-order antineutrino cross section.** For a right-handed antineutrino, under the
@@ -220,19 +240,20 @@ theorem antileptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_true (h
     antileptonNeutralCurrent α GF mZ s2 M x Q2 y (neutralCurrentStructureFunctionsLO e c f x Q2)
         true 0 =
       GF ^ 2 / Real.pi * (mZ ^ 2 / (mZ ^ 2 + Q2)) ^ 2 *
-        ∑ i, ((c i).gL ^ 2 * (((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-            (1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2) +
-          (c i).gR ^ 2 * ((1 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (quark i) x Q2 +
-            ((1 - y) ^ 2 - M ^ 2 * x ^ 2 * y ^ 2 / Q2) * f (antiquark i) x Q2)) := by
+        ∑ i, ((c i).gL ^ 2 * chiralDensityLO M x Q2 y f true false i +
+          (c i).gR ^ 2 * chiralDensityLO M x Q2 y f true true i) := by
   -- This is the neutrino formula at the parity-conjugate quark couplings, which exchange `g_L`
   -- and `g_R`.
   rw [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not, Bool.not_true,
     neutralCurrentStructureFunctionsLO_parityConj,
     leptonNeutralCurrent_neutralCurrentStructureFunctionsLO_zero_false (hα := hα)
       (hx := hx) (hQ := hQ)]
-  simp only [VectorAxialCouplings.parityConj_gL, VectorAxialCouplings.parityConj_gR]
   congr 1
-  exact Finset.sum_congr rfl fun i _ => add_comm _ _
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [VectorAxialCouplings.parityConj_gL, VectorAxialCouplings.parityConj_gR, add_comm,
+    ← chiralDensityLO_not_not M x Q2 y f false true,
+    ← chiralDensityLO_not_not M x Q2 y f false false,
+    Bool.not_true, Bool.not_false]
 
 end Neutrino
 

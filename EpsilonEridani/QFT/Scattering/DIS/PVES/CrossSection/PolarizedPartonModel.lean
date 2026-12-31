@@ -226,8 +226,8 @@ theorem neutralCurrentSpinDifference_eq_sum_chiralTermLO
   dsimp only
   rw [neutralCurrentSpinDifference_polarizedNeutralCurrentStructureFunctionsLO, Fintype.sum_bool]
   simp only [neutralCurrentChiralTermLO_def, chiralNeutralCurrentAmplitudeFactor_def,
-    weight_apply, quarkAddAntiquark_apply, quarkSubAntiquark_apply, one_mul, neg_one_mul,
-    zero_pow (by decide : 2 ≠ 0), zero_mul, zero_div, sub_zero, mul_add, mul_sub,
+    chiralDensityLO_def, weight_apply, quarkAddAntiquark_apply, quarkSubAntiquark_apply, one_mul,
+    neg_one_mul, zero_pow (by decide : 2 ≠ 0), zero_mul, zero_div, sub_zero, mul_add, mul_sub,
     Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i _

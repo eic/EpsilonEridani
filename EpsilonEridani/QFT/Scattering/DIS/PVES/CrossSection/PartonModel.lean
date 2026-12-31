@@ -175,10 +175,7 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_gammaZF3 (e : Flavor → ℝ)
     (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     x * (neutralCurrentStructureFunctionsLO e c f x Q2).gammaZF3 =
       xf3NCLO e (fun i => (c i).gA) f x Q2 := by
-  rw [neutralCurrentStructureFunctionsLO_gammaZF3]
-  by_cases hx : x = 0
-  · simp [hx, xf3NCLO_def]
-  · exact mul_div_cancel₀ _ hx
+  rw [neutralCurrentStructureFunctionsLO_gammaZF3, mul_xf3NCLO_div_cancel]
 
 /-- The pure-`Z` `xF₃` agrees with the existing valence-density structure function. -/
 @[simp↓]
@@ -186,10 +183,7 @@ lemma x_mul_neutralCurrentStructureFunctionsLO_zBosonF3 (e : Flavor → ℝ)
     (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     x * (neutralCurrentStructureFunctionsLO e c f x Q2).zBosonF3 =
       xf3NCLO (fun i => (c i).gV) (fun i => (c i).gA) f x Q2 := by
-  rw [neutralCurrentStructureFunctionsLO_zBosonF3]
-  by_cases hx : x = 0
-  · simp [hx, xf3NCLO_def]
-  · exact mul_div_cancel₀ _ hx
+  rw [neutralCurrentStructureFunctionsLO_zBosonF3, mul_xf3NCLO_div_cancel]
 
 /-- **Parity in the parton model.** The parity-conjugate leading-order structure functions are
 those of the parity-conjugate quark couplings `(g_V, -g_A)`. -/
@@ -198,7 +192,7 @@ theorem neutralCurrentStructureFunctionsLO_parityConj (e : Flavor → ℝ)
     (c : Flavor → VectorAxialCouplings) (f : Pdf (Species Flavor)) (x Q2 : ℝ) :
     (neutralCurrentStructureFunctionsLO e c f x Q2).parityConj =
       neutralCurrentStructureFunctionsLO e (fun i => (c i).parityConj) f x Q2 := by
-  ext <;> simp [xf3NCLO_def, neg_div]
+  ext <;> simp
 
 /-- **The interference pair obeys the Callan-Gross relation.** The leading-order photon-`Z`
 interference structure functions satisfy `F₂ = 2 x F₁`, since each of the three leading-order

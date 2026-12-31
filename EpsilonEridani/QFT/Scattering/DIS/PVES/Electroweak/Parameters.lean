@@ -5,12 +5,7 @@ Authors: Joseph Tooby-Smith, The EpsilonEridani contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Tactic.Linarith
-public import Mathlib.Tactic.NormNum
-public import Mathlib.Tactic.Ring
 /-!
 
 # PVES Electroweak Parameters
@@ -39,8 +34,8 @@ Its chiral couplings are `chiralCoupling t3 q s2` and `-Q sin²θ_W`, the value
 
 `zPhotonRatio` is the tree-level ratio `η = G_F M_Z² / (2 √2 π α) · Q² / (Q² + M_Z²)` of `Z` to
 photon exchange in the normalisation of these couplings. For parameters that satisfy the tree-level
-relations, with nonzero `SU(2)` coupling and nonzero `M_W`, it is
-`Q² / (4 sin²θ_W cos²θ_W (Q² + M_Z²))`
+relations, with nonzero `SU(2)` coupling `g` and nonzero `M_W`, its value at `α = e² / (4π)` and
+`G_F = √2 g² / (8 M_W²)` is `Q² / (4 sin²θ_W cos²θ_W (Q² + M_Z²))`
 (`zPhotonRatio_eq_one_div_four_mul_sin2ThetaW_mul_cos2ThetaW_mul`).
 
 -/
@@ -376,11 +371,6 @@ downstream module can use the identity rather than assume it.
 def cos2ThetaW (P : Parameters) : ℝ :=
   1 - P.sin2ThetaW
 
-/-- The mass-ratio contract in terms of the weak-mixing cosine, `m_W^2 = m_Z^2 cos^2(theta_W)`. -/
-lemma mW_sq_eq_mZ_sq_mul_cos2ThetaW (P : Parameters) (h : weakMassRatioConsistency P) :
-    P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := by
-  simpa only [weakMassRatioConsistency, cos2ThetaW] using h
-
 /-- Companion of `weakMixingConsistency`: `cos^2(theta_W) (g^2 + g'^2) = g^2`. -/
 lemma cos2ThetaW_mul_couplingSq (P : Parameters) (h : weakMixingConsistency P) :
     cos2ThetaW P * (P.gSU2 ^ 2 + P.gU1 ^ 2) = P.gSU2 ^ 2 := by
@@ -426,7 +416,8 @@ radiative corrections that current PVES analyses apply. -/
 lemma rhoParameter_eq_one_of_weakMassRatio (P : Parameters)
     (h : weakMassRatioConsistency P) (hNe : P.mZ ^ 2 * cos2ThetaW P ≠ 0) :
     rhoParameter P = 1 := by
-  rw [rhoParameter, mW_sq_eq_mZ_sq_mul_cos2ThetaW P h, div_self hNe]
+  have hEq : P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := h
+  rw [rhoParameter, hEq, div_self hNe]
 
 /-- Converse of `rhoParameter_eq_one_of_weakMassRatio`. -/
 lemma weakMassRatioConsistency_of_rhoParameter_eq_one (P : Parameters)
@@ -462,6 +453,16 @@ theorem zPhotonRatio_def (α GF mZ Q2 : ℝ) :
     zPhotonRatio α GF mZ Q2 = GF * mZ ^ 2 / (2 * √2 * Real.pi * α) * (Q2 / (Q2 + mZ ^ 2)) :=
   (rfl)
 
+/-- The `Z`-to-photon ratio vanishes at zero momentum transfer. -/
+@[simp]
+theorem zPhotonRatio_Q2_zero (α GF mZ : ℝ) : zPhotonRatio α GF mZ 0 = 0 := by
+  simp [zPhotonRatio_def]
+
+/-- At `α = 0` the `Z`-to-photon ratio is `0` under the totalised division. -/
+@[simp]
+theorem zPhotonRatio_alpha_zero (GF mZ Q2 : ℝ) : zPhotonRatio 0 GF mZ Q2 = 0 := by
+  simp [zPhotonRatio_def]
+
 /-- **The fine-structure constant cancels from pure-`Z` exchange.** For nonzero `α` and `Q²`, the
 photon-exchange factor `2π α² / Q⁴` times the square of the `Z`-to-photon ratio is
 `G_F² / (4π) (M_Z² / (M_Z² + Q²))²`. -/
@@ -483,13 +484,14 @@ theorem zPhotonRatio_eq_one_div_four_mul_sin2ThetaW_mul_cos2ThetaW_mul {P : Para
       1 / (4 * P.sin2ThetaW * cos2ThetaW P) * (Q2 / (Q2 + P.mZ ^ 2)) := by
   have he : P.electricCharge ^ 2 = P.gSU2 ^ 2 * P.sin2ThetaW :=
     electricCharge_sq_eq_gSU2_sq_mul_sin2ThetaW P hP.weakMixing hP.electricCharge (by positivity)
-  have hm := mW_sq_eq_mZ_sq_mul_cos2ThetaW P hP.weakMassRatio
+  have hm : P.mW ^ 2 = P.mZ ^ 2 * cos2ThetaW P := hP.weakMassRatio
   have hZc : P.mZ ^ 2 * cos2ThetaW P ≠ 0 := hm ▸ pow_ne_zero 2 hW
   have hZ : P.mZ ≠ 0 := by simpa using left_ne_zero_of_mul hZc
   have hc : cos2ThetaW P ≠ 0 := right_ne_zero_of_mul hZc
-  rw [zPhotonRatio_def, he, hm]
+  rw [he, hm]
   by_cases hs : P.sin2ThetaW = 0
   · simp [hs]
+  rw [zPhotonRatio_def]
   congr 1
   field_simp
   norm_num

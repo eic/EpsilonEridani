@@ -18,7 +18,8 @@ two sets of quantum numbers.
 * `CrossSection.leptonNeutralCurrent` is `neutralCurrent` at the photon flux factor
   `K = 2π α² / Q²`, at the tree-level ratio `Electroweak.zPhotonRatio`, and at the charge
   `Q = T³ + Y/2` and the couplings of the component `i` of the lepton doublet: `i = 0` is the
-  neutrino and `i = 1` the electron (`CrossSection.leptonNeutralCurrent_one`).
+  neutrino (`CrossSection.leptonNeutralCurrent_zero_eq_neutralCurrent`) and `i = 1` the electron
+  (`CrossSection.leptonNeutralCurrent_one`).
 * `CrossSection.antileptonNeutralCurrent` is the cross section of the antiparticle. It is defined as
   the lepton cross section at the opposite helicity, with both parity-odd structure functions, the
   photon-`Z` interference `F₃^{γZ}` and the pure-`Z` `F₃^Z`, negated.
@@ -79,7 +80,7 @@ theorem leptonNeutralCurrent_def (i : Fin 2) :
 @[simp]
 theorem leptonNeutralCurrent_Q2_zero (i : Fin 2) :
     leptonNeutralCurrent α GF mZ s2 M x 0 y H h i = 0 := by
-  simp [leptonNeutralCurrent_def, neutralCurrent_def, dSigmaDxDQ2_def]
+  simp [leptonNeutralCurrent_def, photonTerm_def, dSigmaDxDQ2_def]
 
 /-- The lower component of the lepton doublet is the electron: charge `-1` and the tree-level
 electron couplings. -/
@@ -128,9 +129,8 @@ theorem antileptonNeutralCurrent_one :
     antileptonNeutralCurrent α GF mZ s2 M x Q2 y H h 1 =
       neutralCurrent (2 * Real.pi * α ^ 2 / Q2) M x Q2 y 1 (zPhotonRatio α GF mZ Q2)
         (smTreeLevelCouplings s2).electron.chargeConj H h := by
-  rw [antileptonNeutralCurrent_eq_neutralCurrent_neg_chargeConj,
-    ← smTreeLevelCouplings_electron_eq_ofQuantumNumbers, doubletElectricCharge_standardModel_YL_one,
-    neg_neg]
+  rw [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not, leptonNeutralCurrent_one,
+    ← neutralCurrent_neg_chargeConj, neg_neg]
 
 /-- The antilepton cross section vanishes at `Q² = 0` under the totalised division. -/
 @[simp]
@@ -148,14 +148,22 @@ section
 
 variable (α GF mZ s2 M x Q2 y : ℝ) (H : NeutralCurrentStructureFunctions)
 
+/-- The upper component of the lepton doublet is the neutrino: charge `0` and the couplings
+`g_V = g_A = 1/2`, for every value of `sin²θ_W`. -/
+theorem leptonNeutralCurrent_zero_eq_neutralCurrent (h : Bool) :
+    leptonNeutralCurrent α GF mZ s2 M x Q2 y H h 0 =
+      neutralCurrent (2 * Real.pi * α ^ 2 / Q2) M x Q2 y 0 (zPhotonRatio α GF mZ Q2)
+        { gV := 1 / 2, gA := 1 / 2 } H h := by
+  rw [leptonNeutralCurrent_def, VectorAxialCouplings.ofQuantumNumbers_neutrino,
+    doubletElectricCharge_standardModel_YL_zero]
+
 /-- The neutrino cross section is the pure-`Z` term at the couplings `g_V = g_A = 1/2`: the
 neutrino has no electric charge, so the photon and interference terms are absent. -/
 theorem leptonNeutralCurrent_zero (h : Bool) :
     leptonNeutralCurrent α GF mZ s2 M x Q2 y H h 0 =
       zBosonTerm (2 * Real.pi * α ^ 2 / Q2) M x Q2 y (zPhotonRatio α GF mZ Q2)
         { gV := 1 / 2, gA := 1 / 2 } h H.zBosonF1 H.zBosonF2 H.zBosonF3 := by
-  rw [leptonNeutralCurrent_def, VectorAxialCouplings.ofQuantumNumbers_neutrino,
-    doubletElectricCharge_standardModel_YL_zero, neutralCurrent_charge_zero]
+  rw [leptonNeutralCurrent_zero_eq_neutralCurrent, neutralCurrent_charge_zero]
 
 /-- The antineutrino cross section is the pure-`Z` term at the charge conjugate of the neutrino
 couplings `g_V = g_A = 1/2`: the photon and interference terms are absent. -/
@@ -164,9 +172,9 @@ theorem antileptonNeutralCurrent_zero (h : Bool) :
       zBosonTerm (2 * Real.pi * α ^ 2 / Q2) M x Q2 y (zPhotonRatio α GF mZ Q2)
         (VectorAxialCouplings.chargeConj { gV := 1 / 2, gA := 1 / 2 }) h
         H.zBosonF1 H.zBosonF2 H.zBosonF3 := by
-  rw [antileptonNeutralCurrent_eq_neutralCurrent_neg_chargeConj,
-    VectorAxialCouplings.ofQuantumNumbers_neutrino, doubletElectricCharge_standardModel_YL_zero,
-    neg_zero, neutralCurrent_charge_zero]
+  rw [antileptonNeutralCurrent_eq_leptonNeutralCurrent_parityConj_not,
+    leptonNeutralCurrent_zero_eq_neutralCurrent, ← neutralCurrent_neg_chargeConj, neg_zero,
+    neutralCurrent_charge_zero]
 
 /-- A right-handed neutrino has no neutral-current cross section. -/
 @[simp]
