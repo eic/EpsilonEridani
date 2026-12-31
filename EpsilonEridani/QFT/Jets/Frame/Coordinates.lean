@@ -18,12 +18,14 @@ momentum tensor `∑ p_i p_j / |p|` of a final state, need a choice of axes. Thi
 a choice by the coordinates it assigns to momenta: a linear map `x : V → ℝ^ι` is a system of
 **spatial coordinates** for the frame when `-g a_s b_s = ∑_i x_i(a) x_i(b)`, that is, when it
 carries the spatial pairing to the dot product. For a Minkowski form the components along any
-orthonormal triad of spatial directions are such a system.
+orthonormal basis of the space of spatial momenta, a triad in the signature `+---`, are such a
+system.
 
-On a finite-dimensional momentum space, spatial coordinates exist for every symmetric form that is
-nonpositive on spatial momenta, the hypotheses under which `cos θ` is a cosine, and as many of them
-suffice as there are spatial dimensions. The form need not be definite on spatial momenta: a
-momentum whose spatial part is null for `g` has all its coordinates zero.
+On a finite-dimensional momentum space, spatial coordinates exist for every form that is symmetric
+and nonpositive on spatial momenta, and as many of them suffice as there are spatial dimensions.
+Nothing is asked of the pairings of spatial momenta with the frame vector. The form need not be
+definite on spatial momenta: a momentum whose spatial part is null for `g` has all its coordinates
+zero.
 
 ## Main definitions
 
@@ -34,6 +36,8 @@ momentum whose spatial part is null for `g` has all its coordinates zero.
 * `Frame.IsSpatialCoordinates.spatialNorm_sq`,
   `Frame.IsSpatialCoordinates.spatialNorm_mul_spatialNorm_mul_cosAngle`: spatial norms and
   opening angles are those of the coordinate vectors.
+* `Frame.IsSpatialCoordinates.apply_spatialPart`, `Frame.IsSpatialCoordinates.apply_n`: spatial
+  coordinates only see the spatial part of a momentum, and vanish on the frame vector.
 * `Frame.exists_isSpatialCoordinates`: a system of `d` spatial coordinates exists, with `d` the
   dimension of the space of spatial parts.
 -/
@@ -81,6 +85,17 @@ theorem apply_eq_zero_iff (hx : F.IsSpatialCoordinates x) {p : V} :
     x p = 0 ↔ F.spatialNorm p = 0 := by
   rw [← dotProduct_self_eq_zero, ← hx.spatialNorm_sq, pow_eq_zero_iff two_ne_zero]
 
+/-- The coordinates of the frame vector vanish. -/
+@[simp]
+theorem apply_n (hx : F.IsSpatialCoordinates x) : x F.n = 0 :=
+  hx.apply_eq_zero_iff.2 F.spatialNorm_n
+
+/-- Spatial coordinates only see the spatial part of a momentum. -/
+@[simp]
+theorem apply_spatialPart (hx : F.IsSpatialCoordinates x) (p : V) :
+    x (F.spatialPart p) = x p := by
+  simp [spatialPart_apply, hx.apply_n]
+
 /-- The opening angle is that of the coordinate vectors, `|a| |b| cos θ_ab = x(a) · x(b)`. -/
 theorem spatialNorm_mul_spatialNorm_mul_cosAngle (hx : F.IsSpatialCoordinates x) (a b : V) :
     F.spatialNorm a * F.spatialNorm b * F.cosAngle a b = x a ⬝ᵥ x b := by
@@ -94,15 +109,17 @@ end IsSpatialCoordinates
 
 variable (F)
 
-/-- A symmetric form nonpositive on spatial momenta, as a Minkowski form is, has spatial
-coordinates, as many as the dimension of the space of spatial parts. -/
-theorem exists_isSpatialCoordinates [Module.Finite ℝ V] (hg : g.IsSymm)
+/-- On a finite-dimensional momentum space, a form symmetric and nonpositive on spatial momenta, as
+a Minkowski form is, has spatial coordinates, as many as the dimension of the space of spatial
+parts. -/
+theorem exists_isSpatialCoordinates [Module.Finite ℝ V]
+    (hg : (g.restrict (LinearMap.range F.spatialPart)).IsSymm)
     (hs : ∀ v, g (F.spatialPart v) (F.spatialPart v) ≤ 0) :
     ∃ x : V →ₗ[ℝ] (Fin (finrank ℝ (LinearMap.range F.spatialPart)) → ℝ),
       F.IsSpatialCoordinates x := by
   have hB : (-g.restrict (LinearMap.range F.spatialPart)).IsPosSemidef := by
     refine (LinearMap.BilinForm.isPosSemidef_iff_forall_nonneg _ ⟨fun a b => ?_⟩).2 ?_
-    · simp [hg.eq (a : V) b]
+    · simpa using hg.eq a b
     · rintro ⟨_, v, rfl⟩
       simpa using hs v
   obtain ⟨x, hx⟩ := hB.exists_linearMap_apply_eq_dotProduct

@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Jets.EventShape.MomentumTensor
+public import EpsilonEridani.QFT.Jets.EventShape.CParameter.Tensor
 public import EpsilonEridani.QFT.Jets.Frame.Witness
 
 /-!
@@ -77,7 +77,8 @@ theorem cParameter_restFrameFour_orthogonal :
 by three momenta of equal energy along orthogonal axes. -/
 theorem cParameter_restFrameFour_le_one (s : Multiset (Fin 4 → ℝ)) :
     restFrameFour.cParameter s ≤ 1 :=
-  cParameter_le_one gFour_isSymm apply_spatialPart_self_restFrameFour_nonpos (by simp) s
+  cParameter_le_one (gFour_isSymm.restrict _) apply_spatialPart_self_restFrameFour_nonpos
+    (by simp) s
 
 end Witness
 end Frame

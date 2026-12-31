@@ -22,7 +22,8 @@ the ordered pairs of particles, diagonal pairs included. Here `sin² θ_ab` is w
 
 In three spatial dimensions this is the usual definition through the linearised momentum tensor
 `Θ_ij = ∑_a a_i a_j / |a| / ∑_a |a|`, `C = 3 (λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁)` with `λ_i` the eigenvalues of
-`Θ`: since `tr Θ = 1`, `λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁ = (1 - tr Θ²) / 2`, and
+`Θ`: here `λ₁ λ₂ + λ₂ λ₃ + λ₃ λ₁ = ((tr Θ)² - tr Θ²) / 2`, which is `(1 - tr Θ²) / 2` when the total
+spatial norm `∑_a |a|` is nonzero, since then `tr Θ = 1`, and
 `tr Θ² = ∑_{a, b} (a · b)² / (|a| |b|) / (∑_a |a|)²`. The pair form needs no basis and no
 eigenvalues, so it is the definition over the abstract momentum space used here.
 
@@ -41,8 +42,9 @@ where the quotient is `0 / 0 = 0`, an added momentum is the only one with a dire
 parameter stays `0`.
 
 Each term `sin² θ_ab` is at most `1`, which bounds `C` by `3 / 2` in any number of spatial
-dimensions. The tensor `Θ`, the eigenvalue formula and the sharp bound `C ≤ 1` in three spatial
-dimensions are in `EpsilonEridani.QFT.Jets.EventShape.MomentumTensor`.
+dimensions. The tensor `Θ` is in `EpsilonEridani.QFT.Jets.EventShape.MomentumTensor`; the eigenvalue
+formula and the sharp bound `C ≤ 1` in three spatial dimensions are in
+`EpsilonEridani.QFT.Jets.EventShape.CParameter.Tensor`.
 
 ## Main definitions
 
