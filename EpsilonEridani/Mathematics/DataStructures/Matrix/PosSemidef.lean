@@ -77,6 +77,8 @@ the admissibility of the Golec-Biernat-Wüsthoff dipole amplitude of
 - `Matrix.posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose`: if `M = c • ∑ i, Vᵢ Nᵢ Vᵢᴴ` with
   `0 ≤ c` and `Vᵢᴴ M Vᵢ = d • Nᵢ` with `0 < d`, then `M` is positive semidefinite exactly when
   every `Nᵢ` is.
+- `Matrix.exists_posSemidef_trace_mul_eq`: an eigenvalue of `M` is, up to a positive factor, the
+  trace of `M` with a positive-semidefinite matrix.
 - `Matrix.PosSemidef.apply_self_le_trace`: a diagonal entry is at most the trace.
 - `Matrix.posSemidef_single_self_iff`: positive semidefiniteness of diagonal matrix units.
 - `Matrix.posSemidef_fin_three_xz_iff`: positive semidefiniteness of a `3 × 3` matrix with real
@@ -226,6 +228,15 @@ lemma posSemidef_iff_of_eq_smul_sum_mul_mul_conjTranspose [Fintype n] {m ι : Ty
     rwa [hN, smul_smul, inv_mul_cancel₀ hd.ne', one_smul] at this
   · rw [hM]
     exact (posSemidef_sum _ fun i _ ↦ (h i).mul_mul_conjTranspose_same (V i)).smul hc
+
+/-- For an eigenvector `x` of `M` with eigenvalue `a`, the trace of `M` with the
+positive-semidefinite matrix `x xᴴ` is a positive multiple of `a`. -/
+lemma exists_posSemidef_trace_mul_eq [Fintype n] {M : Matrix n n 𝕜} {a : 𝕜} {x : n → 𝕜}
+    (hx : x ≠ 0) (hMx : M *ᵥ x = a • x) :
+    ∃ Φ : Matrix n n 𝕜, Φ.PosSemidef ∧ ∃ r : 𝕜, 0 < r ∧ (M * Φ).trace = a * r :=
+  ⟨vecMulVec x (star x), posSemidef_vecMulVec_self_star x, x ⬝ᵥ star x,
+    dotProduct_self_star_pos_iff.2 hx, by
+      rw [mul_vecMulVec, hMx, trace_vecMulVec, smul_dotProduct, smul_eq_mul]⟩
 
 end RCLike
 

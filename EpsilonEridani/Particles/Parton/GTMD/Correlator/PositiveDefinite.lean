@@ -11,9 +11,9 @@ public import EpsilonEridani.Particles.Parton.TMD.AsymptoticFlatness
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import EpsilonEridani.Particles.Parton.GTMD.Correlator.Fourier
 import EpsilonEridani.Relativity.Fermions.Dirac.VectorSpinInsertion
+import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Bochner.Fourier.Criterion
-import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
 # Positive-definiteness of the forward quark correlator
@@ -294,14 +294,14 @@ theorem nonneg_of_tendsto_regularQuarkCorrelator [Finite ι]
     (hc : Tendsto (fun Λ => regularQuarkCorrelator W ρ ψ A f L Λ (v α) (v α)
       (h.integrable Λ α α A) x kT) atTop (𝓝 c)) : 0 ≤ c := by
   rw [tendsto_nhds_unique hc (h.tendsto_regularQuarkCorrelator A α α x kT)]
-  -- The bra index comes first in the positive matrix, so the trace with `A` is with its transpose.
-  obtain ⟨B, hB⟩ := Matrix.posSemidef_iff_eq_conjTranspose_mul_self.1
-    ((h.posSemidef_lightFrontFourier hcov hflat (x * plusComponent p) kT).submatrix
-      (Prod.mk α)).transpose
-  have htr := (hA.mul_mul_conjTranspose_same B).trace_nonneg
-  rw [Matrix.trace_mul_comm, ← mul_assoc, ← hB, Matrix.trace_mul_comm] at htr
-  refine mul_nonneg (by exact_mod_cast (by positivity : 0 ≤ (16 * Real.pi ^ 3)⁻¹)) ?_
-  simpa [Matrix.trace, Matrix.mul_apply] using htr
+  -- `∑ᵢⱼ Aᵢⱼ Pᵢⱼ` is the quadratic form of the Hadamard product `A ⊙ P` at the vector of ones.
+  have hP := (h.posSemidef_lightFrontFourier hcov hflat (x * plusComponent p) kT).submatrix
+    (Prod.mk α)
+  have hsum := (hA.hadamard hP).dotProduct_mulVec_nonneg 1
+  simp only [Matrix.dot_mulVec_eq_sum_sum, star_one, Pi.one_apply, one_mul, mul_one,
+    Matrix.hadamard_apply, Matrix.submatrix_apply, Matrix.of_apply] at hsum
+  rw [Finset.sum_comm] at hsum
+  exact mul_nonneg (by exact_mod_cast (by positivity : 0 ≤ (16 * Real.pi ^ 3)⁻¹)) hsum
 
 /-- **The projection of the forward correlator on a future causal vector is non-negative.** Under
 the hypotheses of `posSemidef_of_tendsto_regularQuarkSpinMatrix`, let `Φ` be the limit as `Λ → ∞` of

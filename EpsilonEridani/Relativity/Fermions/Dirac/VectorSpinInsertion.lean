@@ -8,10 +8,12 @@ module
 public import EpsilonEridani.Relativity.Fermions.Dirac.GammaMatricesExtensions
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import EpsilonEridani.Mathematics.DataStructures.Matrix.PosSemidef
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Eigenvalues and positivity of the vector spin insertion
@@ -47,30 +49,11 @@ open scoped Lorentz.Vector ComplexOrder
 
 local notation "mat" => LinearMap.toMatrix chiralBasis chiralBasis
 
-/-- The chiral matrix of `γ⁰ γ·v` is block diagonal, with blocks `v^μ σ^μ` and `v_μ σ^μ`. -/
-theorem toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
-    mat (vectorSpinInsertion v) =
-      (fromBlocks (∑ μ, v μ • PauliMatrix.pauliMatrix μ) 0 0
-        (∑ μ, (minkowskiMatrix μ μ * v μ) • PauliMatrix.pauliMatrix μ)).submatrix
-          finSumFinEquiv.symm finSumFinEquiv.symm := by
-  rw [vectorSpinInsertion_apply, LinearMap.toMatrix_mul, gamma_inl_zero_toMatrix,
-    gammaMatrix_toMatrix, submatrix_mul_equiv, fromBlocks_multiply]
-  simp
-
-/-- A `2 × 2` matrix of trace `2 t` and determinant `t² - n²` has the eigenvalues `t ± n`. -/
-private theorem charpoly_eq_of_trace_of_det {M : Matrix (Fin 2) (Fin 2) ℂ} {t n : ℂ}
-    (ht : M.trace = 2 * t) (hd : M.det = t ^ 2 - n ^ 2) :
-    M.charpoly = (X - C (t + n)) * (X - C (t - n)) := by
-  rw [charpoly_fin_two, ht, hd]
-  simp only [map_add, map_sub, map_mul, map_pow, map_ofNat]
-  ring
-
 private theorem norm_spatialPart_sq (v : Lorentz.Vector) :
     ((‖v.spatialPart‖ : ℝ) : ℂ) ^ 2 =
       (v (Sum.inr 0) : ℂ) ^ 2 + (v (Sum.inr 1) : ℂ) ^ 2 + (v (Sum.inr 2) : ℂ) ^ 2 := by
   rw [← Complex.ofReal_pow, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-  push_cast
-  rfl
+  simp only [Complex.ofReal_add, Complex.ofReal_pow]
 
 /-- **The eigenvalues of `γ⁰ γ·v`** are `v⁰ + |𝐯|` and `v⁰ - |𝐯|`, each with multiplicity two: the
 characteristic polynomial of its chiral matrix is `(X - (v⁰ + |𝐯|))² (X - (v⁰ - |𝐯|))²`. -/
@@ -79,8 +62,12 @@ theorem charpoly_toMatrix_vectorSpinInsertion (v : Lorentz.Vector) :
       (X - C ((v.timeComponent + ‖v.spatialPart‖ : ℝ) : ℂ)) ^ 2 *
         (X - C ((v.timeComponent - ‖v.spatialPart‖ : ℝ) : ℂ)) ^ 2 := by
   have h (M : Matrix (Fin 2) (Fin 2) ℂ) (ht : M.trace = 2 * (v.timeComponent : ℂ))
-      (hd : M.det = (v.timeComponent : ℂ) ^ 2 - ((‖v.spatialPart‖ : ℝ) : ℂ) ^ 2) :=
-    charpoly_eq_of_trace_of_det ht hd
+      (hd : M.det = (v.timeComponent : ℂ) ^ 2 - ((‖v.spatialPart‖ : ℝ) : ℂ) ^ 2) :
+      M.charpoly = (X - C ((v.timeComponent : ℂ) + (‖v.spatialPart‖ : ℝ))) *
+        (X - C ((v.timeComponent : ℂ) - (‖v.spatialPart‖ : ℝ))) := by
+    rw [charpoly_fin_two, ht, hd]
+    simp only [map_add, map_sub, map_mul, map_pow, map_ofNat]
+    ring
   rw [toMatrix_vectorSpinInsertion, ← reindex_apply, charpoly_reindex, charpoly_fromBlocks_zero₁₂,
     h, h]
   · push_cast
@@ -112,12 +99,6 @@ theorem hasEigenvalue_vectorSpinInsertion_iff (v : Lorentz.Vector) (c : ℂ) :
     charpoly_toMatrix_vectorSpinInsertion]
   simp [sub_eq_zero]
 
-private theorem norm_spatialPart_le_timeComponent_iff (v : Lorentz.Vector) :
-    ‖v.spatialPart‖ ≤ v.timeComponent ↔ 0 ≤ v.timeComponent ∧ 0 ≤ ⟪v, v⟫ₘ := by
-  rw [Lorentz.Vector.minkowskiProduct_self_eq_sq_sub, sub_nonneg]
-  exact ⟨fun h => ⟨(norm_nonneg _).trans h, pow_le_pow_left₀ (norm_nonneg _) h 2⟩,
-    fun h => le_of_sq_le_sq h.2 h.1⟩
-
 /-- **The matrix of `γ⁰ γ·v` is positive semidefinite exactly on the closed future light cone**:
 if and only if `0 ≤ v⁰` and `0 ≤ v · v`. -/
 theorem posSemidef_toMatrix_vectorSpinInsertion_iff (v : Lorentz.Vector) :
@@ -132,7 +113,7 @@ theorem posSemidef_toMatrix_vectorSpinInsertion_iff (v : Lorentz.Vector) :
       hA.roots_charpoly_eq_eigenvalues]
     simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and, Function.comp_apply,
       Complex.coe_algebraMap]
-  rw [hA.posSemidef_iff_eigenvalues_nonneg, ← norm_spatialPart_le_timeComponent_iff]
+  rw [hA.posSemidef_iff_eigenvalues_nonneg, ← Lorentz.Vector.norm_spatialPart_le_timeComponent_iff]
   constructor
   · intro h
     obtain ⟨i, hi⟩ := (hroots _).2 (.inr rfl)
@@ -154,21 +135,6 @@ theorem exists_hasEigenvalue_vectorSpinInsertion_neg_and_pos {v : Lorentz.Vector
   exact ⟨_, _, sub_neg.2 h₂, by linarith, (hasEigenvalue_vectorSpinInsertion_iff v _).2 (.inr rfl),
     (hasEigenvalue_vectorSpinInsertion_iff v _).2 (.inl rfl)⟩
 
-/-- An eigenvalue of an endomorphism is a positive multiple of the trace of its matrix with a
-positive-semidefinite matrix, the projection on an eigenvector. -/
-private theorem exists_posSemidef_trace_mul_eq {A : Module.End ℂ Dirac} {a : ℂ}
-    (ha : A.HasEigenvalue a) :
-    ∃ Φ : Matrix (Fin 4) (Fin 4) ℂ, Φ.PosSemidef ∧ ∃ r : ℂ, 0 < r ∧ (mat A * Φ).trace = a * r := by
-  obtain ⟨w, hw⟩ := ha.exists_hasEigenvector
-  let x : Fin 4 → ℂ := chiralBasis.repr w
-  have hx : x ≠ 0 := by simpa [x] using hw.2
-  have hAx : mat A *ᵥ x = a • x := by
-    rw [LinearMap.toMatrix_mulVec_repr, hw.apply_eq_smul]
-    simp [x]
-  refine ⟨vecMulVec x (star x), posSemidef_vecMulVec_self_star x, x ⬝ᵥ star x,
-    dotProduct_self_star_pos_iff.2 hx, ?_⟩
-  rw [mul_vecMulVec, hAx, trace_vecMulVec, smul_dotProduct, smul_eq_mul]
-
 /-- For a space-like vector the trace of `γ⁰ γ·v` with a positive-semidefinite matrix takes both
 signs: positivity of the matrix does not fix the sign of the trace. -/
 theorem exists_posSemidef_trace_vectorSpinInsertion_mul_neg_and_pos {v : Lorentz.Vector}
@@ -176,9 +142,15 @@ theorem exists_posSemidef_trace_vectorSpinInsertion_mul_neg_and_pos {v : Lorentz
     ∃ Φ Φ' : Matrix (Fin 4) (Fin 4) ℂ, Φ.PosSemidef ∧ Φ'.PosSemidef ∧
       (mat (vectorSpinInsertion v) * Φ).trace < 0 ∧
         0 < (mat (vectorSpinInsertion v) * Φ').trace := by
+  have hvec {c : ℂ} (hc : (vectorSpinInsertion v).HasEigenvalue c) :
+      ∃ x : Fin 4 → ℂ, x ≠ 0 ∧ mat (vectorSpinInsertion v) *ᵥ x = c • x :=
+    isRoot_charpoly_iff_exists_mulVec_eq_smul.1 <| by
+      rwa [LinearMap.charpoly_toMatrix, ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
   obtain ⟨a, b, ha, hb, hea, heb⟩ := exists_hasEigenvalue_vectorSpinInsertion_neg_and_pos hv
-  obtain ⟨Φ, hΦ, r, hr, h⟩ := exists_posSemidef_trace_mul_eq hea
-  obtain ⟨Φ', hΦ', r', hr', h'⟩ := exists_posSemidef_trace_mul_eq heb
+  obtain ⟨x, hx, hax⟩ := hvec hea
+  obtain ⟨y, hy, hby⟩ := hvec heb
+  obtain ⟨Φ, hΦ, r, hr, h⟩ := exists_posSemidef_trace_mul_eq hx hax
+  obtain ⟨Φ', hΦ', r', hr', h'⟩ := exists_posSemidef_trace_mul_eq hy hby
   refine ⟨Φ, Φ', hΦ, hΦ', ?_, ?_⟩
   · rw [h]
     exact mul_neg_of_neg_of_pos (by exact_mod_cast ha) hr
