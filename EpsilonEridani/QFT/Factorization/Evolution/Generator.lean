@@ -78,7 +78,8 @@ in `CoefficientFunctional`.
   `IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_pqq` is the case of
   `P_qq`, in which only the integral of the plus distribution has to converge.
 * `dglapGenerator_zero`, `dglapGenerator_add`, `dglapGenerator_smul`, `dglapGenerator_neg`,
-  `dglapGenerator_sub`: linearity in the matrix.
+  `dglapGenerator_sub`: linearity in the matrix. `dglapGenerator_sub_right`: subtractivity in the
+  densities, where the entries of the matrix are subtractive.
 * `mellinDis_dglapGenerator_loKernelMatrix`: at a complex index with `1 < Re N`,
   `M[A f](N) = γ(N) M[f](N)` for the leading-order anomalous-dimension matrix.
   `mellinDisConvergent_dglapGenerator_loKernelMatrix` gives convergence.
@@ -205,6 +206,18 @@ theorem dglapGenerator_sub (C D : Matrix ι ι CoefficientFunctional) (f : ι �
   funext s x
   simp only [dglapGenerator_apply, Matrix.sub_apply, CoefficientFunctional.convolve_sub,
     Finset.sum_sub_distrib, Pi.sub_apply]
+
+/-- The generator is subtractive in the densities at `x` when every entry of the row `s` is
+subtractive on their test functions at `x`. -/
+theorem dglapGenerator_sub_right {C : Matrix ι ι CoefficientFunctional} {f g : ι → ℝ → ℝ} {s : ι}
+    {x : ℝ} (hC : ∀ t,
+      C s t (Convolution.mellinTestFunction (f t) x - Convolution.mellinTestFunction (g t) x) =
+        C s t (Convolution.mellinTestFunction (f t) x) -
+          C s t (Convolution.mellinTestFunction (g t) x)) :
+    dglapGenerator C (fun t y => f t y - g t y) s x =
+      dglapGenerator C f s x - dglapGenerator C g s x := by
+  simp only [dglapGenerator_apply, CoefficientFunctional.convolve_def,
+    Convolution.mellinTestFunction_sub, hC, Finset.sum_sub_distrib]
 
 /-- At `0 < x` the generator vanishes on densities that vanish on `[x, 1]`, when the entries of the
 matrix depend only on the values of the test function on `(0, 1]` and vanish on the zero test
@@ -895,10 +908,8 @@ theorem IsDGLAPGeneratorLogScaleEquation.sub {C : Matrix ι ι CoefficientFuncti
     IsDGLAPGeneratorLogScaleEquation C αs T (f - g) := by
   intro i x hx τ hτ
   convert (hf.hasDerivWithinAt i hx hτ).sub (hg.hasDerivWithinAt i hx hτ) using 1
-  simp only [dglapGeneratorRhsLogScale_def, dglapGenerator_apply,
-    CoefficientFunctional.convolve_def, Pi.sub_apply, Convolution.mellinTestFunction_sub]
-  rw [← mul_sub, ← Finset.sum_sub_distrib]
-  exact congrArg _ (Finset.sum_congr rfl fun j _ => hC i j x hx τ hτ)
+  simp only [dglapGeneratorRhsLogScale_def, Pi.sub_apply]
+  rw [dglapGenerator_sub_right fun j => hC i j x hx τ hτ, mul_sub]
 
 /-- **The difference of two leading-order solutions is a solution.** If `f` and `g` solve the
 generator equation of the leading-order kernels with the same coupling on a set `T` of log scales,
@@ -995,9 +1006,9 @@ theorem IsDGLAPGeneratorLogScaleEquation.dotProduct_of_mem_nonSingletSector_of_p
     IsDGLAPGeneratorLogScaleEquation (Matrix.of fun _ _ : Unit => (pqq c).pairing) αs T
       fun _ x Q2 => w ⬝ᵥ fun s => f s x Q2 :=
   hf.dotProduct_of_mem_nonSingletSector_of_pairing hw
-    (fun s hs x hx τ hτ => intervalIntegrable_pqq_regular_mul c <|
-      intervalIntegrable_of_plusOneMinus_integrand <| by
-        simpa only [Convolution.mellinTestFunction_one _ hx.2.le] using hplus s hs x hx τ hτ)
+    (fun s hs x hx τ hτ => intervalIntegrable_pqq_regular_mul c
+      (Convolution.intervalIntegrable_mellinTestFunction_of_plusOneMinus_integrand hx.2.le
+        (hplus s hs x hx τ hτ)))
     fun s hs x hx τ hτ => Or.inr (hplus s hs x hx τ hτ)
 
 /-- **Differentiation of the Mellin transform under the integral sign.** Let `f` solve the

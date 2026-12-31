@@ -214,11 +214,7 @@ theorem splittingMomentum_pos (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c
   · refine intervalIntegral.intervalIntegral_pos_of_pos_on
       ((intervalIntegrable_iff_integrableOn_Icc_of_le hx1.le).2
         (integrableOn_mul_splittingPairDensity c _ _ hx hf)) (fun w hw => ?_) hx1
-    have hsplit : IsCollinearSplitting i i .gluon := by
-      cases i with
-      | quark q => exact .quark q
-      | antiquark q => exact .antiquark q
-      | gluon => exact .gluon
+    have hsplit : IsCollinearSplitting i i .gluon := isCollinearSplitting_iff.2 (by simp)
     rw [splittingPairDensity_apply]
     refine mul_pos hw.1 (div_pos (Finset.sum_pos' (fun j _ => hterm j _ hw)
       ⟨i, Finset.mem_univ _, ?_⟩) (add_pos hx.1 hw.1))
@@ -394,25 +390,23 @@ theorem sum_integral_mul_fractureSource [Fintype Hadron] {f : PDF.Pdf (Species F
     ∑ h, ∫ ζ in 0..1 - x, ζ * fractureSource c f D h i x ζ Q2 =
       splittingMomentum c (fun j y => f j y Q2) i x := by
   have hG (k : Species Flavor) := mellinDisConvergent_splittingPairDensity c hf1 i k hx hf
-  have hsupp {g : ℝ → ℝ} (hg : ∀ ζ, 1 - x < ζ → 0 < ζ → g ζ = 0) :
+  have hsupp {g : ℝ → ℝ} (hg : ∀ ζ ∈ Ioc (1 - x) 1, g ζ = 0) :
       ∫ ζ in 0..1 - x, g ζ = ∫ ζ in Ioc 0 1, g ζ := by
-    rw [intervalIntegral.integral_of_le (sub_nonneg.2 hx.2.le)]
-    refine (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
-      (Ioc_subset_Ioc_right (by linarith [hx.1])) fun ζ hζ => hg ζ ?_ hζ.1.1).symm
-    by_contra! h
-    exact hζ.2 ⟨hζ.1.1, h⟩
+    rw [intervalIntegral_eq_of_forall_mem_Ioc_eq_zero (sub_nonneg.2 hx.2.le)
+      (by linarith [hx.1]) hg, intervalIntegral.integral_of_le zero_le_one]
   have key (h : Hadron) : ∫ ζ in 0..1 - x, ζ * fractureSource c f D h i x ζ Q2 =
       ∑ k, (∫ w in 0..1 - x, w * splittingPairDensity c (fun j y => f j y Q2) i k x w) *
         zMoment D 1 h k Q2 := by
-    rw [hsupp fun ζ h1 _ => by rw [fractureSource_eq_zero_of_one_sub_lt c D h i hf1 h1, mul_zero]]
+    rw [hsupp fun ζ hζ => by
+      rw [fractureSource_eq_zero_of_one_sub_lt c D h i hf1 hζ.1, mul_zero]]
     simp only [fractureSource_apply, Finset.mul_sum]
     rw [integral_finsetSum _ fun k _ =>
       integrableOn_mul_mellinConv_splittingPairDensity c i hx hf1 hf (hD h k)]
     refine Finset.sum_congr rfl fun k _ => ?_
     have h1 := moment_mellinConv _ _ 1 (hG k) (mellinDisConvergent_frag (hD h k))
     simp only [pow_one] at h1
-    rw [h1, hsupp fun w h1 _ => by
-      rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf1 i k h1, mul_zero]]
+    rw [h1, hsupp fun w hw => by
+      rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf1 i k hw.1, mul_zero]]
     simp only [zMoment, integral_Icc_eq_integral_Ioc, pow_one]
   rw [Finset.sum_congr rfl fun h _ => key h, Finset.sum_comm, splittingMomentum_apply]
   exact Finset.sum_congr rfl fun k _ => by rw [← Finset.mul_sum, hD1 k, mul_one]

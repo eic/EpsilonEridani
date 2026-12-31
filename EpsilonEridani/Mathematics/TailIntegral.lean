@@ -23,7 +23,8 @@ lower endpoint `x`, as used for densities on the momentum-fraction interval.
 - `setIntegral_Icc_eq_setIntegral_comp_div_sub`, `integrableOn_Icc_iff_comp_div_sub`: the
   substitution `w = x / z - x` between `[ζ, 1 - x]` and `[x, x / (x + ζ)]`, for `0 < x` and `0 ≤ ζ`.
 - `setIntegral_Icc_eq_intervalIntegral_of_eq_zero`: the integral over `[x, b]` of a function that
-  vanishes on `(a, x)` is its integral from `a` to `b`.
+  vanishes on `(a, x)` is its integral from `a` to `b`;
+  `intervalIntegral_eq_of_forall_mem_Ioc_eq_zero` is the analogue at the upper endpoint.
 - `setLIntegral_Icc_ofReal_inv_mul_enorm_lt_top`: a function integrable on `[x, b]` with `0 < x`
   stays integrable against `dy / y` there, as a finite lower integral.
 - `tendsto_setIntegral_Icc_nhdsLT`: the tail integral `∫ y in Icc x b, h y` tends to `0` as
@@ -156,6 +157,16 @@ theorem setIntegral_Icc_eq_intervalIntegral_of_eq_zero {E : Type*} [NormedAddCom
     (Ioc_subset_Ioc_left hax) ?_).symm
   filter_upwards [Measure.ae_ne volume x] with z hzx hz
   exact hg z ⟨hz.1.1, lt_of_le_of_ne (not_lt.1 fun h => hz.2 ⟨h, hz.1.2⟩) hzx⟩
+
+/-- If `g` vanishes on `(b, b']`, with `a ≤ b ≤ b'`, then its integral from `a` to `b` is its
+integral from `a` to `b'`. -/
+theorem intervalIntegral_eq_of_forall_mem_Ioc_eq_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ → E} {a b b' : ℝ} (hab : a ≤ b) (hbb' : b ≤ b')
+    (hg : ∀ z ∈ Ioc b b', g z = 0) : ∫ z in a..b, g z = ∫ z in a..b', g z := by
+  rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le (hab.trans hbb')]
+  refine (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+    (Ioc_subset_Ioc_right hbb') fun z hz => hg z ⟨?_, hz.1.2⟩).symm
+  exact not_le.1 fun h => hz.2 ⟨hz.1.1, h⟩
 
 /-- A function integrable on `[x, b]` with `0 < x` has finite lower integral against `dy / y`
 there: `∫⁻_{[x,b]} y⁻¹ ‖h y‖ dy < ∞`, since `y⁻¹ ≤ x⁻¹` on `[x, b]`. -/

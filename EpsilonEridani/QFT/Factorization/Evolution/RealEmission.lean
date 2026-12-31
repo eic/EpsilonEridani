@@ -202,26 +202,17 @@ theorem loUnregularizedKernelMatrix_nonneg (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (
     0 ≤ loUnregularizedKernelMatrix c s t z := by
   have hz0 := hz.1
   have h1z : 0 < 1 - z := sub_pos.2 hz.2
-  rcases s with p | p | _ <;> rcases t with q | q | _
-  · rcases eq_or_ne p q with rfl | h
-    · rw [loUnregularizedKernelMatrix_quark_quark c p hz.2.ne]
-      positivity
-    · rw [loUnregularizedKernelMatrix_quark_quark_of_ne c h]
-  · rw [loUnregularizedKernelMatrix_quark_antiquark]
-  · rw [loUnregularizedKernelMatrix_quark_gluon]
+  have hgg := loUnregularizedKernelMatrix_gluon_gluon (Flavor := Flavor) c hz0.ne' hz.2.ne
+  rw [loUnregularizedKernelMatrix_def, flavorBlindMatrix_gluon_gluon] at hgg
+  rw [loUnregularizedKernelMatrix_def]
+  refine flavorBlindMatrix_induction (p := fun r : ℝ → ℝ => 0 ≤ r z) le_rfl ?_ ?_ ?_ ?_ s t
+  · rw [add_comm, pqq_plusCoeff_mul_inv_add_regular c hz.2.ne]
     positivity
-  · rw [loUnregularizedKernelMatrix_antiquark_quark]
-  · rcases eq_or_ne p q with rfl | h
-    · rw [loUnregularizedKernelMatrix_antiquark_antiquark c p hz.2.ne]
-      positivity
-    · rw [loUnregularizedKernelMatrix_antiquark_antiquark_of_ne c h]
-  · rw [loUnregularizedKernelMatrix_antiquark_gluon]
+  · simp only [pqg_regular, pqg_plusCoeff]
     positivity
-  · rw [loUnregularizedKernelMatrix_gluon_quark]
+  · simp only [pgq_regular, pgq_plusCoeff]
     positivity
-  · rw [loUnregularizedKernelMatrix_gluon_antiquark]
-    positivity
-  · rw [loUnregularizedKernelMatrix_gluon_gluon c hz0.ne' hz.2.ne]
+  · rw [hgg]
     positivity
 
 /-- For `C_F > 0` the unregularised kernel for finding a quark or an antiquark in itself is positive

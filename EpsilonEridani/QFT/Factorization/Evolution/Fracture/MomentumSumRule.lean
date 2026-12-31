@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.QFT.Factorization.Evolution.Fracture.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.Fracture.Source
 public import EpsilonEridani.QFT.Factorization.Evolution.Uniqueness
+import EpsilonEridani.Mathematics.TailIntegral
 
 /-!
 # The evolution of fracture functions and the momentum sum rule
@@ -25,12 +26,15 @@ with `W_i(x)` the momentum of the partons emitted together with `i` (`splittingM
 
 * With the source `fractureSource c f D`, and fragmentation functions that satisfy their own
   momentum sum rule, the last two terms cancel. The defect is then a solution of the homogeneous
-  evolution equation of the parton densities, so if it is moment-regular and vanishes at one scale
-  it vanishes at every scale.
-* Without the source the last term remains. If the sum rule for the parton `i` at `x` holds at one
-  scale at which the coupling and `W_i(x)` do not vanish, it fails at all nearby ones. This is the
-  case for a quark or an antiquark whose density is positive above `x`, with the other densities
-  non-negative, for `C_F > 0` and `C_A, T_F ≥ 0`.
+  evolution equation of the parton densities. On an open interval of log scales with a continuous
+  coupling, if the defect is moment-regular, the Mellin integrand of its convolution with
+  `[1 / (1 - z)]₊` is integrable, and it vanishes at one scale, then it vanishes at every scale of
+  the interval.
+* Without the source the last term remains. If the sum rule holds at one scale, for all partons and
+  all momentum fractions in `[x, 1)`, and the coupling and `W_i(x)` do not vanish there, then the
+  sum rule for `i` at `x` fails at every other nearby scale. For non-negative densities and colour
+  factors `W_i(x)` is positive if the density of `i` is positive above `x`, with `C_F > 0` for a
+  quark or an antiquark and `C_A > 0` for the gluon.
 
 The sum rule is the one weighted by the momentum of the hadron. The solutions, their regularity and
 that of the defect are hypotheses; existence of solutions is not proved here. The parton densities
@@ -38,7 +42,7 @@ and the fragmentation functions in the source are at the scale of the fracture f
 
 ## Main definitions
 
-* `IsFractureEvolutionRegular c αs T S M f`: the integrability and domination hypotheses.
+* `IsFractureEvolutionRegular c αs T S M`: the integrability and domination hypotheses.
 
 ## Main results
 
@@ -52,8 +56,9 @@ and the fragmentation functions in the source are at the scale of the fracture f
 * `momentumDefect_eq_zero_of_eq_zero`: **the evolution preserves the momentum sum rule**, from one
   scale to every scale of an open interval.
 * `eventually_momentumDefect_ne_zero_of_source_eq_zero`: **without the source it does not**, for a
-  parton with `W_i(x) ≠ 0`; `eventually_momentumDefect_ne_zero_of_ne_gluon` is the case of a quark
-  or an antiquark.
+  parton with `W_i(x) ≠ 0`. `eventually_momentumDefect_ne_zero_of_source_eq_zero_of_ne_gluon` and
+  `eventually_momentumDefect_gluon_ne_zero_of_source_eq_zero` are the cases of a quark or an
+  antiquark and of the gluon, with a positive density above `x`.
 
 ## References
 
@@ -79,11 +84,11 @@ variable {c : ColorFactors} {Hadron Flavor : Type} [DecidableEq Flavor] [Fintype
 
 /-! ### The evolution of the momentum defect -/
 
-/-- The regularity under which the momentum defect of a solution `M` of the fracture evolution
-equation with source `S`, against the parton densities `f`, can be differentiated in the scale and
-convolved with the leading-order kernels, on the set `T` of log scales. -/
+/-- The regularity under which the momentum integrals over the hadron of a solution `M` of the
+fracture evolution equation with source `S` can be differentiated in the scale and convolved with
+the leading-order kernels, on the set `T` of log scales. -/
 structure IsFractureEvolutionRegular (c : ColorFactors) (αs : RunningCoupling) (T : Set ℝ)
-    (S M : Fracture Hadron (Species Flavor)) (f : PDF.Pdf (Species Flavor)) : Prop where
+    (S M : Fracture Hadron (Species Flavor)) : Prop where
   /-- The momentum integrands of the fracture functions are integrable. -/
   integrableOn : ∀ h j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T,
     IntegrableOn (fun ζ => ζ * M h j x ζ (Real.exp τ)) (Ioc 0 (1 - x))
@@ -99,12 +104,8 @@ structure IsFractureEvolutionRegular (c : ColorFactors) (αs : RunningCoupling) 
     IntegrableOn bound (Ioc 0 (1 - x)) ∧ ∀ᵐ ζ ∂volume.restrict (Ioc 0 (1 - x)),
       ∀ s ∈ Metric.ball τ ε,
         |ζ * fractureRhsLogScale (loKernelMatrix c) αs S M h i x ζ s| ≤ bound ζ
-  /-- The integral of `[1 / (1 - z)]₊` in the convolution with the parton densities converges. -/
-  intervalIntegrable_plusOneMinus : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable
-    (fun z => (1 - z)⁻¹ * (mellinTestFunction (fun y => f j y (Real.exp τ)) x z -
-      f j x (Real.exp τ))) volume 0 1
 
-private theorem integrable_plus_prod (hreg : IsFractureEvolutionRegular c αs T S M f) {x τ : ℝ}
+private theorem integrable_plus_prod (hreg : IsFractureEvolutionRegular c αs T S M) {x τ : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T) (h : Hadron) (j : Species Flavor) :
     Integrable (fun p : ℝ × ℝ => (1 - p.2)⁻¹ * (mellinTestFunction
       (fun y => p.1 * M h j y p.1 (Real.exp τ)) x p.2 - p.1 * M h j x p.1 (Real.exp τ)))
@@ -112,7 +113,7 @@ private theorem integrable_plus_prod (hreg : IsFractureEvolutionRegular c αs T 
   have := hreg.integrableOn_plusOneMinus h j x hx τ hτ
   rwa [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict] at this
 
-private theorem commutesWithIntegral_mul (hreg : IsFractureEvolutionRegular c αs T S M f) {x τ : ℝ}
+private theorem commutesWithIntegral_mul (hreg : IsFractureEvolutionRegular c αs T S M) {x τ : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T) (h : Hadron) (i j : Species Flavor) :
     CoefficientFunctional.CommutesWithIntegral (loKernelMatrix c i j)
       (volume.restrict (Ioc 0 (1 - x)))
@@ -132,7 +133,7 @@ private theorem mul_dglapGenerator_eq_sum (M : Fracture Hadron (Species Flavor))
 /-- The momentum integrand of the generator term of the fracture evolution equation is integrable
 over the momentum fraction of the hadron. -/
 theorem IsFractureEvolutionRegular.integrableOn_mul_dglapGenerator
-    (hreg : IsFractureEvolutionRegular c αs T S M f) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hreg : IsFractureEvolutionRegular c αs T S M) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
     (hτ : τ ∈ T) (h : Hadron) (i : Species Flavor) :
     IntegrableOn (fun ζ => ζ * dglapGenerator (loKernelMatrix c)
       (fun j y => M h j y ζ (Real.exp τ)) i x) (Ioc 0 (1 - x)) := by
@@ -144,7 +145,7 @@ theorem IsFractureEvolutionRegular.integrableOn_mul_dglapGenerator
 momentum integral of the generator term of the fracture evolution equation at `x` is the generator
 applied to the momentum integrals `∫₀^{1-x} ζ M_h^j(y, ζ) dζ` as functions of `y`. -/
 theorem IsFractureEvolutionRegular.integral_mul_dglapGenerator
-    (hreg : IsFractureEvolutionRegular c αs T S M f) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hreg : IsFractureEvolutionRegular c αs T S M) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
     (hτ : τ ∈ T) (h : Hadron) (i : Species Flavor) :
     ∫ ζ in 0..1 - x, ζ * dglapGenerator (loKernelMatrix c)
         (fun j y => M h j y ζ (Real.exp τ)) i x =
@@ -163,7 +164,7 @@ momentum `∫₀^{1-x} ζ M_h^i(x, ζ) dζ` evolves by the generator applied to 
 plus the momentum supplied by the source. -/
 theorem IsFractureEvolutionLogScaleEquation.hasDerivAt_integral_mul
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T S M) (hTo : IsOpen T)
-    (hreg : IsFractureEvolutionRegular c αs T S M f) (h : Hadron) (i : Species Flavor) {x τ : ℝ}
+    (hreg : IsFractureEvolutionRegular c αs T S M) (h : Hadron) (i : Species Flavor) {x τ : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
     (hS : IntegrableOn (fun ζ => ζ * S h i x ζ (Real.exp τ)) (Ioc 0 (1 - x))) :
     HasDerivAt (fun s => ∫ ζ in 0..1 - x, ζ * M h i x ζ (Real.exp s))
@@ -206,13 +207,10 @@ private theorem momentumDefect_eq_of_mem_Icc (hsupp : ∀ h i x ζ Q2, (x, ζ) �
       (∑ h, ∫ ζ in 0..1 - x, ζ * M h j y ζ Q2) - (1 - y) * f j y Q2 := by
   rw [momentumDefect_apply]
   congr 1
-  refine Finset.sum_congr rfl fun h _ => ?_
-  rw [intervalIntegral.integral_of_le (sub_nonneg.2 hy.2),
-    intervalIntegral.integral_of_le (sub_nonneg.2 (hy.1.trans hy.2))]
-  refine (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
-    (Ioc_subset_Ioc_right (by linarith [hy.1])) fun ζ hζ => ?_).symm
+  refine Finset.sum_congr rfl fun h _ => intervalIntegral_eq_of_forall_mem_Ioc_eq_zero
+    (sub_nonneg.2 hy.2) (by linarith [hy.1]) fun ζ hζ => ?_
   have hn : ((y, ζ) : ℝ × ℝ) ∉ unitTriangle :=
-    fun h => hζ.2 ⟨hζ.1.1, by linarith [(mem_unitTriangle.1 h).2.2]⟩
+    fun h => hζ.1.not_ge (by linarith [(mem_unitTriangle.1 h).2.2])
   rw [hsupp h j y ζ Q2 hn, mul_zero]
 
 /-- The terms of the momentum defect: the momentum of each hadron species, and the momentum of the
@@ -251,16 +249,18 @@ private theorem momentumDefect_eq_dotProduct (hsupp : ∀ h i x ζ Q2, (x, ζ) �
 
 omit [Fintype Hadron] in
 private theorem intervalIntegrable_plus_defectPart
-    (hreg : IsFractureEvolutionRegular c αs T S M f) {x τ : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T) (j : Species Flavor) (r : Option Hadron) :
+    (hreg : IsFractureEvolutionRegular c αs T S M) {x τ : ℝ}
+    (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
+    (j : Species Flavor) (r : Option Hadron) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (defectPart M f x (Real.exp τ) j r) x z -
         defectPart M f x (Real.exp τ) j r x)) volume 0 1 := by
   cases r with
   | none =>
     simp only [defectPart_none]
-    exact intervalIntegrable_plusOneMinus_integrand_one_sub_mul hx
-      (hreg.intervalIntegrable_plusOneMinus j x hx τ hτ)
+    exact intervalIntegrable_plusOneMinus_integrand_one_sub_mul hx (hfp j)
   | some h =>
     simp only [defectPart_some, intervalIntegral.integral_of_le (sub_nonneg.2 hx.2.le)]
     exact CoefficientFunctional.intervalIntegrable_plusOneMinus_integrand_integral
@@ -268,16 +268,19 @@ private theorem intervalIntegrable_plus_defectPart
       (integrable_plus_prod hreg hx hτ h j)
 
 /-- The integral of `[1 / (1 - z)]₊` in the convolution with the momentum defect converges at every
-`0 < x < 1`. -/
+`0 < x < 1` at which it converges for each parton density. -/
 theorem IsFractureEvolutionRegular.intervalIntegrable_plusOneMinus_momentumDefect
-    (hreg : IsFractureEvolutionRegular c αs T S M f)
+    (hreg : IsFractureEvolutionRegular c αs T S M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0) {x τ : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T) (j : Species Flavor) :
+    (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
+    (j : Species Flavor) :
     IntervalIntegrable (fun z => (1 - z)⁻¹ *
       (mellinTestFunction (fun y => momentumDefect M f j y (Real.exp τ)) x z -
         momentumDefect M f j x (Real.exp τ))) volume 0 1 := by
   have h := IntervalIntegrable.sum Finset.univ fun r (_ : r ∈ Finset.univ) =>
-    (intervalIntegrable_plus_defectPart hreg hx hτ j r).const_mul (defectWeight r)
+    (intervalIntegrable_plus_defectPart hreg hx hτ hfp j r).const_mul (defectWeight r)
   refine h.congr fun z hz => ?_
   rw [uIoc_of_le zero_le_one] at hz
   have hmTF : mellinTestFunction (fun y => momentumDefect M f j y (Real.exp τ)) x z =
@@ -293,9 +296,12 @@ theorem IsFractureEvolutionRegular.intervalIntegrable_plusOneMinus_momentumDefec
   exact Finset.sum_congr rfl fun r _ => by ring
 
 /-- The leading-order generator of the momentum defect, from those of its terms. -/
-private theorem dglapGenerator_momentumDefect (hreg : IsFractureEvolutionRegular c αs T S M f)
+private theorem dglapGenerator_momentumDefect (hreg : IsFractureEvolutionRegular c αs T S M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0) {x τ : ℝ}
-    (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T) (i : Species Flavor) :
+    (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
+    (i : Species Flavor) :
     dglapGenerator (loKernelMatrix c) (fun j y => momentumDefect M f j y (Real.exp τ)) i x =
       (∑ h, dglapGenerator (loKernelMatrix c)
         (fun j y => ∫ ζ in 0..1 - x, ζ * M h j y ζ (Real.exp τ)) i x) -
@@ -306,13 +312,14 @@ private theorem dglapGenerator_momentumDefect (hreg : IsFractureEvolutionRegular
   rw [CoefficientFunctional.convolve_congr_of_eqOn_Icc (dependsOn_loKernelMatrix c i j) hx.1
       fun y hy => momentumDefect_eq_dotProduct hsupp hy j _,
     convolve_loKernelMatrix_dotProduct c i j _ _ hx
-      (intervalIntegrable_plus_defectPart hreg hx hτ j), defectWeight_dotProduct]
+      (intervalIntegrable_plus_defectPart hreg hx hτ hfp j), defectWeight_dotProduct]
   simp only [defectPart_none, defectPart_some]
 
 /-- **The evolution of the momentum defect.** Let `f` solve the leading-order evolution equation and
 `M` the evolution equation of the fracture functions with an arbitrary source `S`, on an open set
 `T` of log scales. Suppose that `M` vanishes outside the unit triangle, that
-`IsFractureEvolutionRegular` holds, and that `ζ S_h^i(x, ζ)` is integrable over `(0, 1 - x]`. At
+`IsFractureEvolutionRegular` holds, that the integral of `[1 / (1 - z)]₊` in the convolution with
+each parton density converges at `x`, and that `ζ S_h^i(x, ζ)` is integrable over `(0, 1 - x]`. At
 `0 < x < 1` the momentum defect evolves by the leading-order generator, with the inhomogeneous term
 `∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ - W_i(x)`: the momentum the source provides, minus the momentum
 `W_i(x)` of the partons emitted together with `i`. -/
@@ -320,8 +327,10 @@ theorem hasDerivAt_momentumDefect (hTo : IsOpen T)
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T S M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0)
-    (hreg : IsFractureEvolutionRegular c αs T S M f) (i : Species Flavor) {x τ : ℝ}
+    (hreg : IsFractureEvolutionRegular c αs T S M) (i : Species Flavor) {x τ : ℝ}
     (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
     (hS : ∀ h, IntegrableOn (fun ζ => ζ * S h i x ζ (Real.exp τ)) (Ioc 0 (1 - x))) :
     HasDerivAt (fun s => momentumDefect M f i x (Real.exp s))
       (αs (Real.exp τ) / (2 * Real.pi) *
@@ -333,38 +342,38 @@ theorem hasDerivAt_momentumDefect (hTo : IsOpen T)
     funext fun s => momentumDefect_apply M f i x (Real.exp s)]
   refine ((HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) =>
     hM.hasDerivAt_integral_mul hTo hreg h i hx hτ (hS h)).fun_sub hf').congr_deriv ?_
-  rw [dglapGenerator_momentumDefect hreg hsupp hx hτ, splittingMomentum_eq_sub c i hx
-    fun j => hreg.intervalIntegrable_plusOneMinus j x hx τ hτ, dglapGeneratorRhsLogScale_def,
+  rw [dglapGenerator_momentumDefect hreg hsupp hx hτ hfp, splittingMomentum_eq_sub c i hx hfp,
+    dglapGeneratorRhsLogScale_def,
     ← Finset.mul_sum, Finset.sum_add_distrib]
   ring
 
 /-! ### Preservation of the momentum sum rule -/
 
 omit [DecidableEq Flavor] [Fintype Flavor] in
-/-- The momentum defect always vanishes at `y = 1`, so the momentum sum rule on `0 < y < 1` makes it
-vanish on `(0, 1]`. -/
-private theorem momentumDefect_eq_zero_of_mem_Ioc {Q2 : ℝ}
-    (h₀ : ∀ j, ∀ y ∈ Ioo (0 : ℝ) 1, momentumDefect M f j y Q2 = 0) (j : Species Flavor) {y : ℝ}
-    (hy : y ∈ Ioc (0 : ℝ) 1) : momentumDefect M f j y Q2 = 0 := by
-  rcases hy.2.lt_or_eq with hy1 | rfl
-  · exact h₀ j y ⟨hy.1, hy1⟩
+/-- The momentum defect always vanishes at `y = 1`, so at `y ≤ 1` the sum rule is needed only for
+`y < 1`. -/
+private theorem momentumDefect_eq_zero_of_le_one {Q2 y : ℝ} {j : Species Flavor} (hy : y ≤ 1)
+    (h : y < 1 → momentumDefect M f j y Q2 = 0) : momentumDefect M f j y Q2 = 0 := by
+  rcases hy.lt_or_eq with hy1 | rfl
+  · exact h hy1
   · exact momentumDefect_one M f j Q2
-
-variable {D : Frag Hadron (Species Flavor)}
 
 /-- **The momentum defect solves the evolution equation of the parton densities.** Let `f` solve the
 leading-order evolution equation, and `M` the evolution equation of the fracture functions with the
 source `fractureSource c f D`, where the fragmentation functions `D` satisfy at every scale in `T`
 the momentum sum rule stated for all scales in `Fragmentation.MomentumSumRule`, with `z D_h^k(z)`
-integrable on `[0, 1]`. Suppose further that `IsFractureEvolutionRegular` holds, that `f_j(y) = 0`
-for `y > 1`, and that `M` vanishes outside the unit triangle, the field `support` of
+integrable on `[0, 1]`. Suppose further that `IsFractureEvolutionRegular` holds, that the integral
+of `[1 / (1 - z)]₊` in the convolution with each parton density converges at every `0 < x < 1`, that
+`f_j(y) = 0` for `y > 1`, and that `M` vanishes outside the unit triangle, the field `support` of
 `Fracture.Assumptions`. Then the inhomogeneous terms cancel in the evolution of the momentum
 defect. -/
 theorem isDGLAPGeneratorLogScaleEquation_momentumDefect (hTo : IsOpen T)
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T (fractureSource c f D) M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0)
-    (hreg : IsFractureEvolutionRegular c αs T (fractureSource c f D) M f)
+    (hreg : IsFractureEvolutionRegular c αs T (fractureSource c f D) M)
+    (hfp : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
     (hf1 : ∀ j y Q2, 1 < y → f j y Q2 = 0)
     (hD : ∀ h k, ∀ τ ∈ T, IntegrableOn (fun z => z * D h k z (Real.exp τ)) (Icc 0 1))
     (hD1 : ∀ k, ∀ τ ∈ T, ∑ h, zMoment D 1 h k (Real.exp τ) = 1) :
@@ -373,8 +382,8 @@ theorem isDGLAPGeneratorLogScaleEquation_momentumDefect (hTo : IsOpen T)
   rw [dglapGeneratorRhsLogScale_def]
   rcases hx.2.lt_or_eq with hx1 | rfl
   · have hx' : x ∈ Ioo (0 : ℝ) 1 := ⟨hx.1, hx1⟩
-    have hp := fun j => hreg.intervalIntegrable_plusOneMinus j x hx' τ hτ
-    have h := hasDerivAt_momentumDefect hTo hf hM hsupp hreg i hx' hτ fun h =>
+    have hp := fun j => hfp j x hx' τ hτ
+    have h := hasDerivAt_momentumDefect hTo hf hM hsupp hreg i hx' hτ hp fun h =>
       (integrableOn_mul_fractureSource c h i hx' (fun j y => hf1 j y _) hp
         fun k => hD h k τ hτ).mono_set (Ioc_subset_Ioc_right (by linarith [hx.1]))
     rw [sum_integral_mul_fractureSource c i hx' (fun j y => hf1 j y _) hp (fun h k => hD h k τ hτ)
@@ -396,7 +405,9 @@ theorem momentumDefect_eq_zero_of_eq_zero (hTo : IsOpen T) (hTc : IsPreconnected
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T (fractureSource c f D) M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0)
-    (hreg : IsFractureEvolutionRegular c αs T (fractureSource c f D) M f)
+    (hreg : IsFractureEvolutionRegular c αs T (fractureSource c f D) M)
+    (hfp : ∀ j, ∀ x ∈ Ioo (0 : ℝ) 1, ∀ τ ∈ T, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
     (hf1 : ∀ j y Q2, 1 < y → f j y Q2 = 0)
     (hD : ∀ h k, ∀ τ ∈ T, IntegrableOn (fun z => z * D h k z (Real.exp τ)) (Icc 0 1))
     (hD1 : ∀ k, ∀ τ ∈ T, ∑ h, zMoment D 1 h k (Real.exp τ) = 1)
@@ -409,52 +420,57 @@ theorem momentumDefect_eq_zero_of_eq_zero (hTo : IsOpen T) (hTc : IsPreconnected
     momentumDefect M f i x (Real.exp τ) = 0 := by
   refine eq_zero_of_ae_eq_zero_of_intervalIntegrable_plusOneMinus
     (g := fun y => momentumDefect M f i y (Real.exp τ)) hx ?_
-    (hreg.intervalIntegrable_plusOneMinus_momentumDefect hsupp hx hτ i)
-  refine (isDGLAPGeneratorLogScaleEquation_momentumDefect hTo hf hM hsupp hreg hf1 hD
+    (hreg.intervalIntegrable_plusOneMinus_momentumDefect hsupp hx hτ (fun j => hfp j x hx τ hτ) i)
+  refine (isDGLAPGeneratorLogScaleEquation_momentumDefect hTo hf hM hsupp hreg hfp hf1 hD
     hD1).ae_eq_zero_of_loKernelMatrix hTo hTc hα hreg' hplus hτ₀ hτ (fun j => ?_) i
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hy
-  exact momentumDefect_eq_zero_of_mem_Ioc h₀ j hy
+  exact momentumDefect_eq_zero_of_le_one hy.2 fun hy1 => h₀ j y ⟨hy.1, hy1⟩
 
 /-! ### Failure without the source -/
 
 /-- For a regular solution (`IsFractureEvolutionRegular`) of the equation without the source that
-vanishes outside the unit triangle, at a scale at which the momentum sum rule holds, the momentum
-defect has the derivative `-(α_s / 2π) W_i(x)`, with `W_i(x)` the momentum of the partons emitted
-together with `i`. -/
+vanishes outside the unit triangle, at a scale at which the momentum sum rule holds on `[x, 1)` and
+the integral of `[1 / (1 - z)]₊` in the convolution with each parton density converges at `x`, the
+momentum defect has at `x` the derivative `-(α_s / 2π) W_i(x)`, with `W_i(x)` the momentum of the
+partons emitted together with `i`. -/
 theorem hasDerivAt_momentumDefect_of_source_eq_zero (hTo : IsOpen T)
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T 0 M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0)
-    (hreg : IsFractureEvolutionRegular c αs T 0 M f) {τ : ℝ} (hτ : τ ∈ T)
-    (h₀ : ∀ j, ∀ y ∈ Ioo (0 : ℝ) 1, momentumDefect M f j y (Real.exp τ) = 0)
-    (i : Species Flavor) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    (hreg : IsFractureEvolutionRegular c αs T 0 M) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
+    (h₀ : ∀ j, ∀ y ∈ Ico x 1, momentumDefect M f j y (Real.exp τ) = 0)
+    (i : Species Flavor) :
     HasDerivAt (fun s => momentumDefect M f i x (Real.exp s))
       (-(αs (Real.exp τ) / (2 * Real.pi) * splittingMomentum c (fun j y => f j y (Real.exp τ)) i x))
       τ := by
   have hgen := dglapGenerator_loKernelMatrix_eq_zero_of_forall_mem_Icc c
     (g := fun j y => momentumDefect M f j y (Real.exp τ)) hx.1
-    (fun j y hy => momentumDefect_eq_zero_of_mem_Ioc h₀ j ⟨hx.1.trans_le hy.1, hy.2⟩) i
-  refine (hasDerivAt_momentumDefect hTo hf hM hsupp hreg i hx hτ fun h => ?_).congr_deriv ?_
+    (fun j y hy => momentumDefect_eq_zero_of_le_one hy.2 fun hy1 => h₀ j y ⟨hy.1, hy1⟩) i
+  refine (hasDerivAt_momentumDefect hTo hf hM hsupp hreg i hx hτ hfp fun h => ?_).congr_deriv ?_
   · simp
   · simp [hgen]
 
 /-- **Without the source the evolution violates the momentum sum rule.** Let `M` be a regular
 solution (`IsFractureEvolutionRegular`) of the homogeneous equation that vanishes outside the unit
-triangle, for parton densities `f` that solve the leading-order evolution equation, and let the
-momentum sum rule hold at the scale `e^τ`, at which the coupling does not vanish. If the momentum
-`W_i(x)` of the partons emitted together with `i` is not zero at that scale, then the sum rule for
-`i` at `x` fails at every other scale near `e^τ`. -/
+triangle, for parton densities `f` that solve the leading-order evolution equation. At the scale
+`e^τ` let the integral of `[1 / (1 - z)]₊` in the convolution with each density converge at `x`, let
+the coupling not vanish, and let the momentum sum rule hold on `[x, 1)`. If the momentum `W_i(x)` of
+the partons emitted together with `i` is not zero at that scale, then the sum rule for `i` at `x`
+fails at every other scale near `e^τ`. -/
 theorem eventually_momentumDefect_ne_zero_of_source_eq_zero (hTo : IsOpen T)
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T 0 M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0)
-    (hreg : IsFractureEvolutionRegular c αs T 0 M f) {τ : ℝ} (hτ : τ ∈ T)
+    (hreg : IsFractureEvolutionRegular c αs T 0 M) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
     (hα : αs (Real.exp τ) ≠ 0)
-    (h₀ : ∀ j, ∀ y ∈ Ioo (0 : ℝ) 1, momentumDefect M f j y (Real.exp τ) = 0)
-    (i : Species Flavor) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
-    (hW : splittingMomentum c (fun j y => f j y (Real.exp τ)) i x ≠ 0) :
+    (h₀ : ∀ j, ∀ y ∈ Ico x 1, momentumDefect M f j y (Real.exp τ) = 0)
+    (i : Species Flavor) (hW : splittingMomentum c (fun j y => f j y (Real.exp τ)) i x ≠ 0) :
     ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f i x (Real.exp s) ≠ 0 :=
-  (hasDerivAt_momentumDefect_of_source_eq_zero hTo hf hM hsupp hreg hτ h₀ i hx).eventually_ne
+  (hasDerivAt_momentumDefect_of_source_eq_zero hTo hf hM hsupp hreg hx hτ hfp h₀ i).eventually_ne
     (neg_ne_zero.2 (mul_ne_zero (div_ne_zero hα (by positivity)) hW))
 
 /-- **Without the source the evolution violates the momentum sum rule of the quarks.** For `C_F > 0`
@@ -462,21 +478,41 @@ and `C_A, T_F ≥ 0`, under the hypotheses of `eventually_momentumDefect_ne_zero
 the solution and the scale: if the densities are non-negative above `x` and that of the quark or
 antiquark `i` is positive there, then the sum rule for `i` at `x` fails at every other scale near
 `e^τ`. -/
-theorem eventually_momentumDefect_ne_zero_of_ne_gluon (hTo : IsOpen T)
+theorem eventually_momentumDefect_ne_zero_of_source_eq_zero_of_ne_gluon (hTo : IsOpen T)
     (hF : 0 < c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
     (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T 0 M)
     (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0)
-    (hreg : IsFractureEvolutionRegular c αs T 0 M f) {τ : ℝ} (hτ : τ ∈ T)
+    (hreg : IsFractureEvolutionRegular c αs T 0 M) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
     (hα : αs (Real.exp τ) ≠ 0)
-    (h₀ : ∀ j, ∀ y ∈ Ioo (0 : ℝ) 1, momentumDefect M f j y (Real.exp τ) = 0)
-    {i : Species Flavor} (hi : i ≠ .gluon) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
-    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y (Real.exp τ))
+    (h₀ : ∀ j, ∀ y ∈ Ico x 1, momentumDefect M f j y (Real.exp τ) = 0)
+    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y (Real.exp τ)) {i : Species Flavor} (hi : i ≠ .gluon)
     (hfi : ∀ y ∈ Ioo x 1, 0 < f i y (Real.exp τ)) :
     ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f i x (Real.exp s) ≠ 0 :=
-  eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hsupp hreg hτ hα h₀ i hx
-    (splittingMomentum_pos_of_ne_gluon c hF hA hTF hx
-      (fun j => hreg.intervalIntegrable_plusOneMinus j x hx τ hτ) hf0 hi hfi).ne'
+  eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hsupp hreg hx hτ hfp hα h₀ i
+    (splittingMomentum_pos_of_ne_gluon c hF hA hTF hx hfp hf0 hi hfi).ne'
+
+/-- **Without the source the evolution violates the momentum sum rule of the gluon.** For `C_A > 0`
+and `C_F, T_F ≥ 0`, under the hypotheses of `eventually_momentumDefect_ne_zero_of_source_eq_zero` on
+the solution and the scale: if the densities are non-negative above `x` and that of the gluon is
+positive there, then the sum rule for the gluon at `x` fails at every other scale near `e^τ`. -/
+theorem eventually_momentumDefect_gluon_ne_zero_of_source_eq_zero (hTo : IsOpen T)
+    (hF : 0 ≤ c.cF) (hA : 0 < c.cA) (hTF : 0 ≤ c.tF)
+    (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs T f)
+    (hM : IsFractureEvolutionLogScaleEquation (loKernelMatrix c) αs T 0 M)
+    (hsupp : ∀ h i x ζ Q2, (x, ζ) ∉ unitTriangle → M h i x ζ Q2 = 0)
+    (hreg : IsFractureEvolutionRegular c αs T 0 M) {x τ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) (hτ : τ ∈ T)
+    (hfp : ∀ j, IntervalIntegrable (fun z => (1 - z)⁻¹ *
+      (mellinTestFunction (fun y => f j y (Real.exp τ)) x z - f j x (Real.exp τ))) volume 0 1)
+    (hα : αs (Real.exp τ) ≠ 0)
+    (h₀ : ∀ j, ∀ y ∈ Ico x 1, momentumDefect M f j y (Real.exp τ) = 0)
+    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y (Real.exp τ))
+    (hfg : ∀ y ∈ Ioo x 1, 0 < f .gluon y (Real.exp τ)) :
+    ∀ᶠ s in nhdsWithin τ {τ}ᶜ, momentumDefect M f .gluon x (Real.exp s) ≠ 0 :=
+  eventually_momentumDefect_ne_zero_of_source_eq_zero hTo hf hM hsupp hreg hx hτ hfp hα h₀ .gluon
+    (splittingMomentum_gluon_pos c hF hA hTF hx hfp hf0 hfg).ne'
 
 end Evolution
 end Factorization
