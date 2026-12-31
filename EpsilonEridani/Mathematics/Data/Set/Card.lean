@@ -21,7 +21,6 @@ namespace EpsilonEridani
 /-- Filtering a finset by set membership counts the elements in the intersection. -/
 theorem card_filter_mem_eq_ncard_inter {β : Type*} (s : Finset β) (F : Set β)
     [DecidablePred (· ∈ F)] : (s.filter (· ∈ F)).card = ((s : Set β) ∩ F).ncard := by
-  rw [← Set.ncard_coe_finset, Finset.coe_filter]
-  rfl
+  simp only [← Set.ncard_coe_finset, Finset.coe_filter, Set.inter_def, Finset.mem_coe]
 
 end EpsilonEridani
