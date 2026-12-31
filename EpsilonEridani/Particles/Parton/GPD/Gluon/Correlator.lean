@@ -71,7 +71,7 @@ theorem gluonBilocalOfLinks_swap (U V : G) (a b : Lorentz.Vector) (i j : Fin 2) 
 /-- Conjugating the fields and transforming both links by their endpoint gauge elements
 preserves the gluon bilocal. -/
 @[simp]
-theorem gluonBilocalOfLinks_gauge (Ω : Lorentz.Vector → G) (U V : G)
+theorem gluonBilocalOfLinks_mul_mul_inv (Ω : Lorentz.Vector → G) (U V : G)
     (a b : Lorentz.Vector) (i j : Fin 2) (v u : H) :
     gluonBilocalOfLinks ρ
       (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
@@ -124,7 +124,7 @@ theorem gluonLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → G) (i j : 
     gluonLightConeProfile (Ω • W) ρ
       (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
       v u i j s = gluonLightConeProfile W ρ F v u i j s := by
-  simp only [gluonLightConeProfile, TMD.GaugeLink.smul_apply, gluonBilocalOfLinks_gauge]
+  simp only [gluonLightConeProfile, TMD.GaugeLink.smul_apply, gluonBilocalOfLinks_mul_mul_inv]
 
 /-- Gauge transformations of the link and the fields preserve profile integrability. -/
 @[simp]

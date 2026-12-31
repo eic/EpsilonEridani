@@ -162,7 +162,8 @@ theorem gluonBilocal_gaugeLink_smul (Ω : Lorentz.Vector → G)
       (fun a i => (Unitary.conjStarAlgAut ℂ _ (ρ (Ω a))).toAlgEquiv.toLinearMap.comp (F a i))
       L n Λ a b i j v u =
       gluonBilocal W ρ F L n Λ a b i j v u := by
-  simp only [gluonBilocal, TMD.LinkPath.pathLink_cutoffPath_smul, GPD.gluonBilocalOfLinks_gauge]
+  simp only [gluonBilocal, TMD.LinkPath.pathLink_cutoffPath_smul,
+    GPD.gluonBilocalOfLinks_mul_mul_inv]
 
 /-- At separation along the staple direction, both links collapse onto the straight
 segments, giving the same bilocal independently of the link topology. -/
