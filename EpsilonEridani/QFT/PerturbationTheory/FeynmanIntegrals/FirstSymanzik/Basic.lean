@@ -211,13 +211,21 @@ theorem mem_support_symanzikU_iff [Nontrivial R] [Finite E(G)] {n : β →₀ �
   rw [mem_support_iff, coeff_symanzikU]
   simp only [h, ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true]
 
-/-- **Homogeneity.** The first Symanzik polynomial is homogeneous of degree the loop number. -/
-theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
-    (symanzikU R G).IsHomogeneous (loopNumber G) := by
+/-- The first Symanzik polynomial is homogeneous of degree the size of the complement
+of any spanning forest. -/
+theorem symanzikU_isHomogeneous_of_isSpanningForest [Finite E(G)] {T : Set β}
+    (hT : G.IsSpanningForest T) : (symanzikU R G).IsHomogeneous (E(G) \ T).ncard := by
   rw [symanzikU_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   rw [Finite.mem_toFinset, mem_ofPred_eq] at hF
-  exact hF.ncard_sdiff_eq_loopNumber ▸ isHomogeneous_prod_X_sdiff F
+  exact ncard_sdiff_eq_of_isSpanningForest hF hT ▸ isHomogeneous_prod_X_sdiff F
+
+/-- **Homogeneity.** The first Symanzik polynomial is homogeneous of degree the loop number. -/
+theorem symanzikU_isHomogeneous [Finite V(G)] [Finite E(G)] :
+    (symanzikU R G).IsHomogeneous (loopNumber G) := by
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    (symanzikU_isHomogeneous_of_isSpanningForest (R := R) hT)
 
 /-- The first Symanzik polynomial has degree at most one in each variable. -/
 theorem degreeOf_symanzikU_le_one [Finite E(G)] (e : β) : degreeOf e (symanzikU R G) ≤ 1 := by

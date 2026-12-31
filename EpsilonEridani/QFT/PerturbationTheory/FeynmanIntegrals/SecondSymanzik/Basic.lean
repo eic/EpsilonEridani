@@ -291,21 +291,51 @@ theorem vars_symanzikF_subset_edgeSet (Q : QuadraticForm ℝ M) (a : L → V(G))
     (X_mem_supported.mpr ((Set.Finite.mem_toFinset _).mp he))
 
 /-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
-more than the cycle rank. -/
-theorem symanzikF₀_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
-    (p : L → M) : (symanzikF₀ G Q a p).IsHomogeneous (G.loopNumber + 1) := by
+more than the size of the complement of any spanning forest. -/
+theorem symanzikF₀_isHomogeneous_of_isSpanningForest {T : Set β} (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) :
+    (symanzikF₀ G Q a p).IsHomogeneous ((E(G) \ T).ncard + 1) := by
   rw [symanzikF₀_eq_sum_prod]
   refine IsHomogeneous.sum _ _ _ fun F hF => ?_
   have hforest : G.IsSpanningKForest 2 F := by simpa using hF
-  exact hforest.ncard_sdiff_eq_loopNumber_add ▸ (isHomogeneous_prod_X_sdiff F).C_mul _
+  obtain ⟨S, hS, hFS, hcard⟩ := hforest.exists_isSpanningForest
+  have hfin : (S \ F).Finite := ((Set.toFinite E(G)).subset hS.subset_edgeSet).sdiff
+  have hdiff : (S \ F).ncard = 1 := by
+    rw [← hfin.cast_ncard_eq, Nat.cast_inj] at hcard
+    exact hcard
+  have hcompl : (E(G) \ F).ncard = (E(G) \ T).ncard + 1 := by
+    rw [← sdiff_sdiff_cancel_left hFS,
+      sdiff_sdiff_eq_sdiff_union (sdiff_subset.trans hS.subset_edgeSet),
+      ncard_union_eq (disjoint_sdiff_self_left.mono_right sdiff_subset)
+        (Set.toFinite E(G)).sdiff hfin, hdiff,
+      ncard_sdiff_eq_of_isSpanningForest hS hT]
+  exact hcompl ▸ (isHomogeneous_prod_X_sdiff F).C_mul _
+
+/-- The second Symanzik polynomial is homogeneous of degree one more than the size of the
+complement of any spanning forest. -/
+theorem symanzikF_isHomogeneous_of_isSpanningForest {T : Set β} (hT : G.IsSpanningForest T)
+    (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M) (m : β → ℝ) :
+    (symanzikF G Q a p m).IsHomogeneous ((E(G) \ T).ncard + 1) := by
+  rw [symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
+  exact (symanzikF₀_isHomogeneous_of_isSpanningForest hT Q a p).add
+    ((symanzikU_isHomogeneous_of_isSpanningForest hT).mul
+      (IsHomogeneous.sum _ _ _ fun e _ => isHomogeneous_C_mul_X _ _))
+
+/-- The momentum part of the second Symanzik polynomial is homogeneous of degree one
+more than the cycle rank. -/
+theorem symanzikF₀_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
+    (p : L → M) : (symanzikF₀ G Q a p).IsHomogeneous (G.loopNumber + 1) := by
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    symanzikF₀_isHomogeneous_of_isSpanningForest hT Q a p
 
 /-- The second Symanzik polynomial is homogeneous of degree one more than the cycle rank. -/
 theorem symanzikF_isHomogeneous [Finite V(G)] (Q : QuadraticForm ℝ M) (a : L → V(G))
     (p : L → M) (m : β → ℝ) :
     (symanzikF G Q a p m).IsHomogeneous (G.loopNumber + 1) := by
-  rw [symanzikF_def, finsum_mem_eq_finite_toFinset_sum _ (toFinite E(G))]
-  exact (symanzikF₀_isHomogeneous Q a p).add
-    (symanzikU_isHomogeneous.mul (IsHomogeneous.sum _ _ _ fun e _ => isHomogeneous_C_mul_X _ _))
+  obtain ⟨T, hT⟩ := G.exists_isSpanningForest
+  simpa only [hT.ncard_sdiff_eq_loopNumber] using
+    symanzikF_isHomogeneous_of_isSpanningForest hT Q a p m
 
 /-- A nonnegative quadratic form gives nonnegative coefficients in the momentum polynomial. -/
 theorem coeff_symanzikF₀_nonneg (Q : QuadraticForm ℝ M) (a : L → V(G)) (p : L → M)

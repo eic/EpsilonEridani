@@ -8,16 +8,16 @@ module
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.MomentumRouting.LoopMomentum
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Determinant
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.QuadraticMap
 import Mathlib.LinearAlgebra.QuadraticForm.Prod
-import Mathlib.LinearAlgebra.Matrix.Module
+import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
 # Stationary momentum routings
 
-When the first Symanzik polynomial is a unit, the weighted fundamental-cycle equations
-select a unique routing of the external momenta, if a routing exists. For a quadratic
+When the first Symanzik polynomial evaluates to a unit in the coefficient ring at the supplied
+weights, the weighted fundamental-cycle equations select a unique routing of the external
+momenta, if a routing exists. For a quadratic
 form with separating polar form, these equations express stationarity in the loop momenta.
 -/
 
@@ -41,14 +41,16 @@ theorem sum_smul_loopRouting_eq [Fintype (E(G) \ T : Set β)]
     (ℓ : (E(G) \ T : Set β) → M) (i : (E(G) \ T : Set β)) :
     ∑ e, (fundamentalCycleMatrix o hT i e * x e : R) • loopRouting R M o hT ℓ e =
       ∑ j, loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val) i j • ℓ j := by
-  simp only [loopRouting_apply, loopMatrix_apply, Function.comp_apply,
-    ← Int.cast_smul_eq_zsmul R, smul_sum, sum_smul, smul_smul]
-  exact sum_comm
+  classical
+  rw [loopMatrix_def, Matrix.sum_mul_apply_smul]
+  simp only [Matrix.mul_diagonal, Matrix.transpose_apply, Matrix.map_apply, Int.coe_castRingHom,
+    Function.comp_apply, loopRouting_apply, Int.cast_smul_eq_zsmul]
 
 variable [Fintype L] {a : L → V(G)} {p : L → M} {x : β → R}
 
 open scoped Matrix.Module in
-/-- When `U` is a unit, there is exactly one routing satisfying the weighted cycle conditions.
+/-- When the first Symanzik polynomial evaluates to a unit in the coefficient ring at the
+supplied weights, there is exactly one routing satisfying the weighted cycle conditions.
 The external momenta must admit a routing, equivalently they must sum to zero in each
 connected component. -/
 theorem existsUnique_mem_momentumRoutings_and_sum_smul_eq_zero (hT : G.IsSpanningForest T)
@@ -89,6 +91,29 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Module 𝕜 M] {x : β �
 
 variable {Q : QuadraticForm 𝕜 M}
 
+/-- The first variation of the weighted momentum quadratic in a fundamental-cycle direction
+pairs the weighted cycle sum with the variation via the polar form. -/
+theorem hasLineDerivAt_weightedMomentumQuadratic (hT : G.IsSpanningForest T)
+    (q : E(G) → M) (i : (E(G) \ T : Set β)) (v : M) :
+    HasLineDerivAt 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e))
+      (Q.polarBilin (∑ e, (fundamentalCycleMatrix o hT i e * x e : 𝕜) • q e) v) q
+      (fun e => fundamentalCycleMatrix o hT i e • v) := by
+  have hquad : (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) =
+      (QuadraticMap.pi fun e : E(G) => x e • Q) := by
+    funext k
+    simp only [QuadraticMap.pi_apply, smul_apply, smul_eq_mul]
+  have hpolar : QuadraticMap.polar (QuadraticMap.pi fun e : E(G) => x e • Q) q
+        (fun e => fundamentalCycleMatrix o hT i e • v) =
+        Q.polarBilin (∑ e, (fundamentalCycleMatrix o hT i e * x e : 𝕜) • q e) v := by
+    rw [QuadraticMap.Ring.polar_pi]
+    simp only [FunLike.coe_smul, QuadraticMap.polar_smul]
+    simp only [← QuadraticMap.polarBilin_apply_apply,
+      ← Int.cast_smul_eq_zsmul 𝕜, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
+      smul_eq_mul]
+    exact sum_congr rfl fun e _ => by ring
+  rw [hquad, ← hpolar]
+  exact QuadraticMap.hasLineDerivAt _ _ _
+
 /-- For a nondegenerate momentum square, the weighted cycle equations are equivalent to
 stationarity of the weighted momentum quadratic under every independent loop variation. -/
 theorem forall_lineDeriv_loop_eq_zero_iff_sum_smul_eq_zero (hT : G.IsSpanningForest T)
@@ -97,26 +122,13 @@ theorem forall_lineDeriv_loop_eq_zero_iff_sum_smul_eq_zero (hT : G.IsSpanningFor
       lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
         (fun e => fundamentalCycleMatrix o hT i e • v) = 0) ↔
       ∀ i, ∑ e, (fundamentalCycleMatrix o hT i e * x e : 𝕜) • q e = 0 := by
-  have hquad : (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) =
-      (QuadraticMap.pi fun e : E(G) => x e • Q) := by
-    funext k
-    simp only [QuadraticMap.pi_apply, smul_apply, smul_eq_mul]
-  have hderiv (i : (E(G) \ T : Set β)) (v : M) :
-      lineDeriv 𝕜 (fun k : E(G) → M => ∑ e : E(G), x e * Q (k e)) q
-        (fun e => fundamentalCycleMatrix o hT i e • v) =
-        Q.polarBilin (∑ e, (fundamentalCycleMatrix o hT i e * x e : 𝕜) • q e) v := by
-    rw [hquad, QuadraticMap.lineDeriv, QuadraticMap.Ring.polar_pi]
-    simp only [FunLike.coe_smul, QuadraticMap.polar_smul]
-    simp only [← QuadraticMap.polarBilin_apply_apply,
-      ← Int.cast_smul_eq_zsmul 𝕜, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-      smul_eq_mul]
-    exact sum_congr rfl fun e _ => by ring
-  simp only [hderiv]
+  simp only [(hasLineDerivAt_weightedMomentumQuadratic hT q _ _).lineDeriv]
   exact ⟨fun h i => hQ _ (h i), fun h i v => by rw [h i, map_zero, LinearMap.zero_apply]⟩
 
 variable [Fintype L] {a : L → V(G)} {p : L → M}
 
-/-- For a nondegenerate momentum square and `U ≠ 0`, there is a unique routing at which
+/-- For a nondegenerate momentum square and weights where the first Symanzik polynomial
+evaluates to a nonzero value, there is a unique routing at which
 the weighted momentum quadratic has zero derivative in every loop momentum, provided the
 external momenta admit a routing, equivalently they sum to zero in each connected component. -/
 theorem existsUnique_mem_momentumRoutings_and_lineDeriv_loop_eq_zero (hT : G.IsSpanningForest T)

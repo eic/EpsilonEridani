@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -65,7 +66,7 @@ theorem loopMatrix_apply (C : Matrix ι E(G) ℤ) (x : E(G) → R) (i j : ι) :
 
 /-- A ring homomorphism sends the loop matrix to the loop matrix of the mapped weights. -/
 @[simp]
-theorem loopMatrix_map {S : Type*} [CommRing S] (f : R →+* S)
+theorem map_loopMatrix {S : Type*} [CommRing S] (f : R →+* S)
     (C : Matrix ι E(G) ℤ) (x : E(G) → R) :
     (loopMatrix C x).map f = loopMatrix C (f ∘ x) := by
   ext i j
@@ -213,5 +214,27 @@ theorem det_loopMatrix_eq_eval_symanzikU
   split_ifs
   · exact powersetCard.prod_comp_ofFinEmbEquiv_symm A (x ∘ Subtype.val)
   · rfl
+
+/-- At weights where the first Symanzik polynomial is nonzero, its value times an entry
+of the inverse loop matrix equals the evaluation of the corresponding polynomial adjugate
+entry. This specializes TauCeti's `Matrix.GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map`. -/
+theorem eval_symanzikU_mul_inv_loopMatrix {K : Type*} [Field K]
+    [Fintype (E(G) \ T : Set β)] [DecidableEq (E(G) \ T : Set β)]
+    {x : β → K} (hU : eval x (symanzikU K G) ≠ 0) (i j : (E(G) \ T : Set β)) :
+    eval x (symanzikU K G) *
+        (loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val))⁻¹ i j =
+      eval x ((loopMatrix (fundamentalCycleMatrix o hT)
+        (fun e => X e.val : E(G) → MvPolynomial β K)).adjugate i j) := by
+  let A := loopMatrix (fundamentalCycleMatrix o hT) (x ∘ Subtype.val)
+  have hdet : A.det = eval x (symanzikU K G) := det_loopMatrix_eq_eval_symanzikU o hT x
+  let g := Matrix.GeneralLinearGroup.mkOfDetNeZero A (hdet.trans_ne hU)
+  have hg : (g : Matrix _ _ K) = A := Matrix.GeneralLinearGroup.val_mkOfDetNeZero ..
+  have heval : (g : Matrix _ _ K) = (loopMatrix (fundamentalCycleMatrix o hT)
+      (fun e => X e.val : E(G) → MvPolynomial β K)).map (eval x) := by
+    simp only [map_loopMatrix, Function.comp_def, eval_X, hg, A]
+  have h := congrFun₂ (Matrix.GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map
+    (eval x) heval) i j
+  simpa only [Matrix.GeneralLinearGroup.coe_inv, hg, Matrix.smul_apply, smul_eq_mul,
+    Matrix.map_apply, hdet, A] using h
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals
