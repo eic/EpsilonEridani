@@ -52,8 +52,7 @@ where `R_st` is the unregularised kernel and `x / z - x` is the momentum of the 
 
 ## References
 
-* G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977)
-  298.
+* G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977) 298.
 * R. K. Ellis, W. J. Stirling and B. R. Webber, *QCD and Collider Physics*, Cambridge University
   Press (1996), §4.3 and ch. 5.
 -/
@@ -142,11 +141,13 @@ theorem loUnregularizedKernelMatrix_antiquark_antiquark (q : Flavor) {z : ℝ} (
     add_comm, pqq_plusCoeff_mul_inv_add_regular c hz]
 
 /-- At leading order a quark is not found in a quark of another flavour. -/
+@[simp]
 theorem loUnregularizedKernelMatrix_quark_quark_of_ne {p q : Flavor} (h : p ≠ q) (z : ℝ) :
     loUnregularizedKernelMatrix c (.quark p) (.quark q) z = 0 := by
   simp [loUnregularizedKernelMatrix_def, h]
 
 /-- At leading order an antiquark is not found in an antiquark of another flavour. -/
+@[simp]
 theorem loUnregularizedKernelMatrix_antiquark_antiquark_of_ne {p q : Flavor} (h : p ≠ q) (z : ℝ) :
     loUnregularizedKernelMatrix c (.antiquark p) (.antiquark q) z = 0 := by
   simp [loUnregularizedKernelMatrix_def, h]

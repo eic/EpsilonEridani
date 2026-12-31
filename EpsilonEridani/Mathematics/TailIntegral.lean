@@ -89,22 +89,13 @@ theorem setLIntegral_Icc_comp_div_div (h : ℝ → ℝ≥0∞) {x : ℝ} (hx : 0
 private theorem image_div_sub_Icc {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :
     (fun z => x / z - x) '' Icc x (x / (x + ζ)) = Icc ζ (1 - x) := by
   have hxζ : 0 < x + ζ := by linarith
-  ext w
-  constructor
-  · rintro ⟨z, ⟨hz, hz'⟩, rfl⟩
-    have hz0 : 0 < z := hx.trans_le hz
-    refine ⟨?_, ?_⟩
-    · have := (le_div_iff₀ hz0).2 (by rwa [mul_comm, ← le_div_iff₀ hxζ] : (x + ζ) * z ≤ x)
-      linarith
-    · have := (div_le_one hz0).2 hz
-      linarith
-  · rintro ⟨hw, hw'⟩
-    have hxw : 0 < x + w := by linarith
-    refine ⟨x / (x + w), ⟨?_, ?_⟩, ?_⟩
-    · exact (le_div_iff₀ hxw).2 (by nlinarith)
-    · exact div_le_div_of_nonneg_left hx.le hxζ (by linarith)
-    · simp only [div_div_cancel₀ hx.ne']
-      ring
+  refine Subset.antisymm (image_subset_iff.2 fun z hz => ?_) fun w hw => ?_
+  · have hz0 : 0 < z := hx.trans_le hz.1
+    exact ⟨le_sub_iff_add_le'.2 ((le_div_comm₀ hz0 hxζ).1 hz.2),
+      sub_le_sub_right ((div_le_one hz0).2 hz.1) x⟩
+  · have hxw : 0 < x + w := by linarith [hw.1]
+    exact ⟨x / (x + w), ⟨(le_div_iff₀ hxw).2 (by nlinarith [hw.2]),
+      div_le_div_of_nonneg_left hx.le hxζ (by linarith [hw.1])⟩, by simp [div_div_cancel₀ hx.ne']⟩
 
 /-- For `0 ≤ ζ`, the interval `[x, x / (x + ζ)]` lies in `[x, 1]`. -/
 private theorem Icc_div_add_subset {x ζ : ℝ} (hx : 0 < x) (hζ : 0 ≤ ζ) :

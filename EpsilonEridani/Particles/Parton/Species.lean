@@ -54,8 +54,7 @@ The two species of one flavour, its quark and its antiquark, form `Species.flavo
   antiquark analogues: the species of a flavour inside and outside a set containing exactly one of
   them.
 * `Species.netFlavor_eq_zero_iff`: the gluon is the only species without net flavour.
-* `Species.netFlavor_injective`, `Species.netFlavor_inj`: a species is determined by its net
-  flavour.
+* `Species.netFlavor_injective`: a species is determined by its net flavour.
 * `Species.isCollinearSplitting_iff`: the collinear splittings are exactly the splittings of one
   species into two that conserve the net flavour.
 
@@ -349,11 +348,6 @@ theorem netFlavor_injective : Function.Injective (netFlavor : Species Flavor →
     simp only [netFlavor_quark, netFlavor_antiquark, netFlavor_gluon, Pi.neg_apply,
       Pi.zero_apply, Pi.single_apply] at key <;>
     (try have hi := key i) <;> (try have hj := key j) <;> grind
-
-/-- Two parton species have the same net flavour only if they are equal. -/
-@[simp]
-theorem netFlavor_inj {s t : Species Flavor} : s.netFlavor = t.netFlavor ↔ s = t :=
-  netFlavor_injective.eq_iff
 
 /-- An injective relabelling of the flavours carries the net flavour along: the relabelled species
 has in flavour `σ i` the net flavour of the original one in flavour `i`. -/

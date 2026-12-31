@@ -42,8 +42,7 @@ of the plus distribution in the convolution converges it holds without exception
 
 ## References
 
-* G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977)
-  298.
+* G. Altarelli and G. Parisi, *Asymptotic freedom in parton language*, Nucl. Phys. B 126 (1977) 298.
 -/
 
 public section

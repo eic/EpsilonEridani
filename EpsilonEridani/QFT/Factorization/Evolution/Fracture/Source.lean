@@ -52,12 +52,15 @@ the evolution kernels alone (`splittingMomentum_eq_sub`):
 ## Main results
 
 * `splittingMomentum_eq_sub`: the momentum of the emitted partons from the evolution kernels.
-* `splittingMomentum_pos`: it is positive for a species whose density is positive above `x`, for
-  non-negative densities and a positive kernel for finding that species in itself.
+* `splittingMomentum_nonneg`, `splittingMomentum_pos`: it is non-negative, and positive for a
+  species whose density and whose kernel for finding it in itself are positive, if the products of
+  the kernels and the densities are non-negative. `splittingPairDensity_nonneg` and
+  `fractureSource_nonneg` are the analogues for the pair density and the source.
 * `fractureSource_eq_sum_setIntegral`, `fractureSource_eq_sum_setIntegral_loSplittingFunction`: the
   source as an integral over the momentum of the emitted parton, and over the splitting variable.
-* `sum_integral_mul_fractureSource`: the momentum of the source is the momentum of the emitted
-  partons, when the fragmentation functions satisfy their momentum sum rule.
+* `integral_mul_fractureSource`, `sum_integral_mul_fractureSource`: the momentum of one hadron
+  species in the source, and that of all, which is the momentum of the emitted partons when the
+  fragmentation functions satisfy their momentum sum rule.
 
 ## References
 
@@ -80,6 +83,12 @@ open EpsilonEridani.QFT.Factorization.Convolution
 variable (c : ColorFactors) {Flavor : Type} [DecidableEq Flavor]
 
 /-! ### The pair of partons -/
+
+private theorem loSplittingFunction_mul_nonneg {b a : Species Flavor} (k : Species Flavor) {z r : ℝ}
+    (h : 0 ≤ loUnregularizedKernelMatrix c b a z * r) : 0 ≤ loSplittingFunction c b a k z * r := by
+  by_cases hs : IsCollinearSplitting a b k
+  · rwa [loSplittingFunction_of_isCollinearSplitting c hs]
+  · rw [loSplittingFunction_of_not_isCollinearSplitting c hs, zero_mul]
 
 variable [Fintype Flavor]
 
@@ -174,46 +183,57 @@ theorem splittingMomentum_eq_sub {f : Species Flavor → ℝ → ℝ}
     ← intervalIntegral.integral_finsetSum fun k _ => hint j k]
   simp only [← Finset.sum_mul, sum_loSplittingFunction]
 
-/-- For non-negative colour factors, and densities that are non-negative above `x`, the partons
-emitted together with `i` carry positive momentum if the density of `i` is positive above `x`, the
-unregularised kernel for finding `i` in `i` is positive on `0 < z < 1`, and the test function of
-each density at `x` is integrable. The emission `i → i + g` alone then contributes a positive
-momentum. The kernel is positive for a quark or an antiquark if
+variable {f : Species Flavor → ℝ → ℝ} {i : Species Flavor} {x : ℝ}
+
+/-- `G_ik(x, w) ≥ 0` if the products of the unregularised kernels `P_ij` and the densities `f_j` are
+non-negative at the momentum `x + w ≥ 0` of the parent. For non-negative colour factors and
+densities they are, by `loUnregularizedKernelMatrix_nonneg`. -/
+theorem splittingPairDensity_nonneg (k : Species Flavor) {w : ℝ} (hxw : 0 ≤ x + w)
+    (h : ∀ j, 0 ≤ loUnregularizedKernelMatrix c i j (x / (x + w)) * f j (x + w)) :
+    0 ≤ splittingPairDensity c f i k x w := by
+  rw [splittingPairDensity_apply]
+  exact div_nonneg (Finset.sum_nonneg fun j _ => loSplittingFunction_mul_nonneg c k (h j)) hxw
+
+private theorem integral_mul_splittingPairDensity_nonneg (k : Species Flavor)
+    (hx : x ∈ Icc (0 : ℝ) 1) (h : ∀ j, ∀ w ∈ Ioo 0 (1 - x),
+      0 ≤ loUnregularizedKernelMatrix c i j (x / (x + w)) * f j (x + w)) :
+    0 ≤ ∫ w in 0..1 - x, w * splittingPairDensity c f i k x w := by
+  rw [intervalIntegral.integral_of_le (sub_nonneg.2 hx.2), integral_Ioc_eq_integral_Ioo]
+  exact setIntegral_nonneg measurableSet_Ioo fun w hw => mul_nonneg hw.1.le
+    (splittingPairDensity_nonneg c k (add_nonneg hx.1 hw.1.le) fun j => h j w hw)
+
+/-- The momentum of the emitted partons is non-negative if the products `P_ij f_j` are. -/
+theorem splittingMomentum_nonneg (hx : x ∈ Icc (0 : ℝ) 1) (h : ∀ j, ∀ w ∈ Ioo 0 (1 - x),
+      0 ≤ loUnregularizedKernelMatrix c i j (x / (x + w)) * f j (x + w)) :
+    0 ≤ splittingMomentum c f i x := by
+  rw [splittingMomentum_apply]
+  exact Finset.sum_nonneg fun k _ => integral_mul_splittingPairDensity_nonneg c k hx h
+
+/-- The partons emitted together with `i` carry positive momentum if the products `P_ij f_j` of the
+unregularised kernels and the densities are non-negative above `x`, that with `j = i` is positive
+there, and the test function of each density at `x` is integrable: the emission `i → i + g` alone
+contributes a positive momentum. The kernel `P_ii` is positive for a quark or an antiquark if
 `C_F > 0` (`loUnregularizedKernelMatrix_self_pos_of_ne_gluon`), and for the gluon if `C_A > 0`
 (`loUnregularizedKernelMatrix_gluon_gluon_pos`). -/
-theorem splittingMomentum_pos (hF : 0 ≤ c.cF) (hA : 0 ≤ c.cA) (hTF : 0 ≤ c.tF)
-    {f : Species Flavor → ℝ → ℝ} {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
+theorem splittingMomentum_pos (hx : x ∈ Ioo (0 : ℝ) 1)
     (hf : ∀ j, IntervalIntegrable (mellinTestFunction (f j) x) volume 0 1)
-    (hf0 : ∀ j, ∀ y ∈ Ioo x 1, 0 ≤ f j y) {i : Species Flavor}
-    (hi : ∀ z ∈ Ioo (0 : ℝ) 1, 0 < loUnregularizedKernelMatrix c i i z)
-    (hfi : ∀ y ∈ Ioo x 1, 0 < f i y) : 0 < splittingMomentum c f i x := by
+    (h : ∀ j, ∀ w ∈ Ioo 0 (1 - x),
+      0 ≤ loUnregularizedKernelMatrix c i j (x / (x + w)) * f j (x + w))
+    (hi : ∀ w ∈ Ioo 0 (1 - x), 0 < loUnregularizedKernelMatrix c i i (x / (x + w)) * f i (x + w)) :
+    0 < splittingMomentum c f i x := by
   have hx1 : 0 < 1 - x := sub_pos.2 hx.2
-  have hz {w : ℝ} (hw : w ∈ Ioo 0 (1 - x)) : x / (x + w) ∈ Ioo (0 : ℝ) 1 := by
-    have hxw : 0 < x + w := add_pos hx.1 hw.1
-    exact ⟨div_pos hx.1 hxw, (div_lt_one hxw).2 (by linarith [hw.1])⟩
-  have hy {w : ℝ} (hw : w ∈ Ioo 0 (1 - x)) : x + w ∈ Ioo x 1 :=
-    ⟨by linarith [hw.1], by linarith [hw.2]⟩
-  have hterm (j k : Species Flavor) {w : ℝ} (hw : w ∈ Ioo 0 (1 - x)) :
-      0 ≤ loSplittingFunction c i j k (x / (x + w)) * f j (x + w) :=
-    mul_nonneg (loSplittingFunction_nonneg c hF hA hTF _ _ _ (hz hw)) (hf0 j _ (hy hw))
-  have hnn (k : Species Flavor) {w : ℝ} (hw : w ∈ Ioo 0 (1 - x)) :
-      0 ≤ w * splittingPairDensity c f i k x w := by
-    rw [splittingPairDensity_apply]
-    exact mul_nonneg hw.1.le (div_nonneg (Finset.sum_nonneg fun j _ => hterm j k hw)
-      (add_pos hx.1 hw.1).le)
   rw [splittingMomentum_apply]
-  refine Finset.sum_pos' (fun k _ => ?_) ⟨.gluon, Finset.mem_univ _, ?_⟩
-  · rw [intervalIntegral.integral_of_le hx1.le, integral_Ioc_eq_integral_Ioo]
-    exact setIntegral_nonneg measurableSet_Ioo fun w hw => hnn k hw
-  · refine intervalIntegral.intervalIntegral_pos_of_pos_on
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le hx1.le).2
-        (integrableOn_mul_splittingPairDensity c _ _ hx.1 hf)) (fun w hw => ?_) hx1
-    have hsplit : IsCollinearSplitting i i .gluon := isCollinearSplitting_iff.2 (by simp)
-    rw [splittingPairDensity_apply]
-    refine mul_pos hw.1 (div_pos (Finset.sum_pos' (fun j _ => hterm j _ hw)
-      ⟨i, Finset.mem_univ _, ?_⟩) (add_pos hx.1 hw.1))
-    rw [loSplittingFunction_of_isCollinearSplitting c hsplit]
-    exact mul_pos (hi _ (hz hw)) (hfi _ (hy hw))
+  refine Finset.sum_pos' (fun k _ => integral_mul_splittingPairDensity_nonneg c k
+    (Ioo_subset_Icc_self hx) h) ⟨.gluon, Finset.mem_univ _, ?_⟩
+  refine intervalIntegral.intervalIntegral_pos_of_pos_on
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hx1.le).2
+      (integrableOn_mul_splittingPairDensity c _ _ hx.1 hf)) (fun w hw => ?_) hx1
+  have hsplit : IsCollinearSplitting i i .gluon := isCollinearSplitting_iff.2 (by simp)
+  rw [splittingPairDensity_apply]
+  refine mul_pos hw.1 (div_pos (Finset.sum_pos' (fun j _ => loSplittingFunction_mul_nonneg c _
+    (h j w hw)) ⟨i, Finset.mem_univ _, ?_⟩) (add_pos hx.1 hw.1))
+  rw [loSplittingFunction_of_isCollinearSplitting c hsplit]
+  exact hi w hw
 
 /-! ### The source term -/
 
@@ -274,6 +294,18 @@ theorem fractureSource_eq_sum_setIntegral_loSplittingFunction {f : PDF.Pdf (Spec
   simp only [smul_eq_mul, splittingPairDensity_apply, add_sub_cancel, div_div_cancel₀ hx.ne',
     ← hw]
   field_simp
+
+/-- The source is non-negative if the products `P_ij f_j` are, for emitted partons of momentum
+`0 < w ≤ 1`, and the fragmentation functions of `h` are non-negative on `(0, 1]`. -/
+theorem fractureSource_nonneg {f : PDF.Pdf (Species Flavor)} {D : Frag Hadron (Species Flavor)}
+    {h : Hadron} {i : Species Flavor} {x Q2 : ℝ} (hx : 0 ≤ x)
+    (hf : ∀ j, ∀ w ∈ Ioc (0 : ℝ) 1,
+      0 ≤ loUnregularizedKernelMatrix c i j (x / (x + w)) * f j (x + w) Q2)
+    (hD : ∀ k, ∀ z ∈ Ioc (0 : ℝ) 1, 0 ≤ D h k z Q2) (ζ : ℝ) :
+    0 ≤ fractureSource c f D h i x ζ Q2 := by
+  rw [fractureSource_apply]
+  exact Finset.sum_nonneg fun k _ => mellinConv_apply_nonneg (fun w hw =>
+    splittingPairDensity_nonneg c k (add_nonneg hx hw.1.le) fun j => hf j w hw) (hD k) ζ
 
 /-- The source vanishes for `ζ ≤ 0`, whatever the densities. -/
 theorem fractureSource_eq_zero_of_nonpos (f : PDF.Pdf (Species Flavor))
@@ -343,11 +375,38 @@ theorem integrableOn_mul_fractureSource {f : PDF.Pdf (Species Flavor)}
   exact integrable_finsetSum _ fun k _ =>
     integrableOn_mul_mellinConv_splittingPairDensity c i hx hf1 hf (hD k)
 
-/-- **The momentum of the source is that of the emitted partons**, when the fragmentation functions
-satisfy their momentum sum rule at the scale:
-`∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ = ∑_k ∫₀^{1-x} w G_ik(x, w) dw`. Here `0 < x ≤ 1`, the densities
-vanish above `1`, the test function of each density at `x` is integrable, and `z D_h^k(z)` is
-integrable on `[0, 1]` for every hadron `h` and parton `k`. -/
+/-- **The momentum of one hadron species in the source** is that of the emitted partons `k` times
+the momentum fraction `∫₀¹ z D_h^k(z) dz` they pass to `h`:
+`∫₀^{1-x} ζ S_h^i(x, ζ) dζ = ∑_k (∫₀^{1-x} w G_ik(x, w) dw) (∫₀¹ z D_h^k(z) dz)`. Here `0 < x ≤ 1`,
+the densities vanish above `1`, the test function of each density at `x` is integrable, and
+`z D_h^k(z)` is integrable on `[0, 1]` for every parton `k`. -/
+theorem integral_mul_fractureSource {f : PDF.Pdf (Species Flavor)}
+    {D : Frag Hadron (Species Flavor)} (h : Hadron) (i : Species Flavor) {x Q2 : ℝ}
+    (hx : x ∈ Ioc (0 : ℝ) 1) (hf1 : ∀ j y, 1 < y → f j y Q2 = 0)
+    (hf : ∀ j, IntervalIntegrable (mellinTestFunction (fun y => f j y Q2) x) volume 0 1)
+    (hD : ∀ k, IntegrableOn (fun z => z * D h k z Q2) (Icc 0 1)) :
+    ∫ ζ in 0..1 - x, ζ * fractureSource c f D h i x ζ Q2 =
+      ∑ k, (∫ w in 0..1 - x, w * splittingPairDensity c (fun j y => f j y Q2) i k x w) *
+        zMoment D 1 h k Q2 := by
+  have hsupp {g : ℝ → ℝ} (hg : ∀ ζ ∈ Ioc (1 - x) 1, g ζ = 0) :
+      ∫ ζ in 0..1 - x, g ζ = ∫ ζ in Ioc 0 1, g ζ := by
+    rw [intervalIntegral_eq_of_forall_mem_Ioc_eq_zero (sub_nonneg.2 hx.2)
+      (by linarith [hx.1]) hg, intervalIntegral.integral_of_le zero_le_one]
+  rw [hsupp fun ζ hζ => by rw [fractureSource_eq_zero_of_one_sub_lt c D h i hf1 hζ.1, mul_zero]]
+  simp only [fractureSource_apply, Finset.mul_sum]
+  rw [integral_finsetSum _ fun k _ =>
+    integrableOn_mul_mellinConv_splittingPairDensity c i hx.1 hf1 hf (hD k)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have h1 := moment_mellinConv _ _ 1 (mellinDisConvergent_splittingPairDensity c hf1 i k hx.1 hf)
+    (mellinDisConvergent_frag (hD k))
+  simp only [pow_one] at h1
+  rw [h1, hsupp fun w hw => by
+    rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf1 i k hw.1, mul_zero]]
+  simp only [zMoment, integral_Icc_eq_integral_Ioc, pow_one]
+
+/-- **The momentum of the source is that of the emitted partons**, under the hypotheses of
+`integral_mul_fractureSource` for every hadron, when the fragmentation functions satisfy their
+momentum sum rule at the scale: `∑_h ∫₀^{1-x} ζ S_h^i(x, ζ) dζ = ∑_k ∫₀^{1-x} w G_ik(x, w) dw`. -/
 theorem sum_integral_mul_fractureSource [Fintype Hadron] {f : PDF.Pdf (Species Flavor)}
     {D : Frag Hadron (Species Flavor)} (i : Species Flavor) {x Q2 : ℝ}
     (hx : x ∈ Ioc (0 : ℝ) 1) (hf1 : ∀ j y, 1 < y → f j y Q2 = 0)
@@ -356,26 +415,8 @@ theorem sum_integral_mul_fractureSource [Fintype Hadron] {f : PDF.Pdf (Species F
     (hD1 : ∀ k, ∑ h, zMoment D 1 h k Q2 = 1) :
     ∑ h, ∫ ζ in 0..1 - x, ζ * fractureSource c f D h i x ζ Q2 =
       splittingMomentum c (fun j y => f j y Q2) i x := by
-  have hG (k : Species Flavor) := mellinDisConvergent_splittingPairDensity c hf1 i k hx.1 hf
-  have hsupp {g : ℝ → ℝ} (hg : ∀ ζ ∈ Ioc (1 - x) 1, g ζ = 0) :
-      ∫ ζ in 0..1 - x, g ζ = ∫ ζ in Ioc 0 1, g ζ := by
-    rw [intervalIntegral_eq_of_forall_mem_Ioc_eq_zero (sub_nonneg.2 hx.2)
-      (by linarith [hx.1]) hg, intervalIntegral.integral_of_le zero_le_one]
-  have key (h : Hadron) : ∫ ζ in 0..1 - x, ζ * fractureSource c f D h i x ζ Q2 =
-      ∑ k, (∫ w in 0..1 - x, w * splittingPairDensity c (fun j y => f j y Q2) i k x w) *
-        zMoment D 1 h k Q2 := by
-    rw [hsupp fun ζ hζ => by
-      rw [fractureSource_eq_zero_of_one_sub_lt c D h i hf1 hζ.1, mul_zero]]
-    simp only [fractureSource_apply, Finset.mul_sum]
-    rw [integral_finsetSum _ fun k _ =>
-      integrableOn_mul_mellinConv_splittingPairDensity c i hx.1 hf1 hf (hD h k)]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have h1 := moment_mellinConv _ _ 1 (hG k) (mellinDisConvergent_frag (hD h k))
-    simp only [pow_one] at h1
-    rw [h1, hsupp fun w hw => by
-      rw [splittingPairDensity_eq_zero_of_one_sub_lt c hf1 i k hw.1, mul_zero]]
-    simp only [zMoment, integral_Icc_eq_integral_Ioc, pow_one]
-  rw [Finset.sum_congr rfl fun h _ => key h, Finset.sum_comm, splittingMomentum_apply]
+  rw [Finset.sum_congr rfl fun h _ => integral_mul_fractureSource c h i hx hf1 hf (hD h),
+    Finset.sum_comm, splittingMomentum_apply]
   exact Finset.sum_congr rfl fun k _ => by rw [← Finset.mul_sum, hD1 k, mul_one]
 
 end Evolution

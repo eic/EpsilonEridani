@@ -29,15 +29,13 @@ and any source; the leading-order source is `fractureSource`, in `Evolution/Frac
 
 ## Main results
 
-* `IsFractureEvolutionLogScaleEquation.hasDerivWithinAt`,
-  `IsFractureEvolutionLogScaleEquation.hasDerivAt`,
-  `IsFractureEvolutionLogScaleEquation.deriv_eq`: the derivative of a solution in the scale.
+* `IsFractureEvolutionLogScaleEquation.hasDerivAt`: the derivative of a solution in the scale.
 * `IsFractureEvolutionLogScaleEquation.mono`: restriction to a smaller set of log scales.
 
 ## References
 
-* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of inclusive
-  hard processes in QCD*, Phys. Lett. B323 (1994) 201.
+* L. Trentadue and G. Veneziano, *Fracture functions: an improved description of inclusive hard
+  processes in QCD*, Phys. Lett. B323 (1994) 201.
 -/
 
 public section
@@ -92,29 +90,13 @@ theorem IsFractureEvolutionLogScaleEquation.mono
     IsFractureEvolutionLogScaleEquation C αs T' S M :=
   fun k i x ζ hx hζ hxζ τ hτ => (hM k i x ζ hx hζ hxζ τ (h hτ)).mono h
 
-/-- A solution has the derivative `fractureRhsLogScale` within `T` at every log scale in `T` and
-every interior point of the unit triangle. -/
-theorem IsFractureEvolutionLogScaleEquation.hasDerivWithinAt
-    (hM : IsFractureEvolutionLogScaleEquation C αs T S M) (h : Hadron) (i : ι) {x ζ τ : ℝ}
-    (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ < 1) (hτ : τ ∈ T) :
-    HasDerivWithinAt (fun s => M h i x ζ (Real.exp s)) (fractureRhsLogScale C αs S M h i x ζ τ)
-      T τ :=
-  hM h i x ζ hx hζ hxζ τ hτ
-
 /-- A solution has the derivative `fractureRhsLogScale` at every log scale of which `T` is a
 neighbourhood, at every interior point of the unit triangle. -/
 theorem IsFractureEvolutionLogScaleEquation.hasDerivAt
     (hM : IsFractureEvolutionLogScaleEquation C αs T S M) (h : Hadron) (i : ι) {x ζ τ : ℝ}
     (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ < 1) (hT : T ∈ nhds τ) :
     HasDerivAt (fun s => M h i x ζ (Real.exp s)) (fractureRhsLogScale C αs S M h i x ζ τ) τ :=
-  (hM.hasDerivWithinAt h i hx hζ hxζ (mem_of_mem_nhds hT)).hasDerivAt hT
-
-/-- The derivative of a solution at a log scale of which `T` is a neighbourhood. -/
-theorem IsFractureEvolutionLogScaleEquation.deriv_eq
-    (hM : IsFractureEvolutionLogScaleEquation C αs T S M) (h : Hadron) (i : ι) {x ζ τ : ℝ}
-    (hx : 0 < x) (hζ : 0 < ζ) (hxζ : x + ζ < 1) (hT : T ∈ nhds τ) :
-    deriv (fun s => M h i x ζ (Real.exp s)) τ = fractureRhsLogScale C αs S M h i x ζ τ :=
-  (hM.hasDerivAt h i hx hζ hxζ hT).deriv
+  (hM h i x ζ hx hζ hxζ τ (mem_of_mem_nhds hT)).hasDerivAt hT
 
 end Evolution
 end Factorization
