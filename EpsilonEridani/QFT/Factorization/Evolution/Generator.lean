@@ -111,6 +111,9 @@ in `CoefficientFunctional`.
   `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMoment_of_pairing` is the
   same for the moments of a family of densities, a combination of which solves that equation.
   These statements hold at every log scale of which `T` is a neighbourhood.
+* `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector`: when the Mellin transform intertwines
+  the generator with a matrix at a log scale of which `T` is a neighbourhood, the vector of moments
+  of a solution has as its derivative there `αs / 2π` times that matrix applied to itself.
 * `IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector`: when the Mellin transform
   intertwines the generator with the matrix of a moment-space system, the moments of a solution
   at all log scales (`T = Set.univ`) solve that system.
@@ -1068,12 +1071,44 @@ theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_dotProduct_mellinMome
     (hsum.mono fun σ h => h.aestronglyMeasurable) hsum.self_of_nhds hplus hε hb hbound
     ).congr_of_eventuallyEq (hmom.mono fun σ h => congrArg Complex.ofReal h)
 
+/-- **The vector of moments of a solution evolves by the matrix of the generator.** Let `f` solve
+the generator equation of `C` on a neighbourhood `T` of the log scale `τ`, and let the Mellin
+transform at `n + 1` intertwine the generator of `C` with the matrix `γ` at `τ`. Suppose that the
+moment integrands `x ^ n f_i(x, e^s)` are almost everywhere strongly measurable on `(0, 1]` at every
+scale `s` near `τ` and integrable at `τ`, and that the moment integrand of the right-hand side is
+dominated, at almost every `x ∈ (0, 1]`, by an integrable bound uniformly near `τ`. Then the `n`-th
+moment vector `momentVector f n` has at `τ` the derivative `αs(e^τ) / 2π` times `γ` applied to
+itself. -/
+theorem IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector
+    {C : Matrix ι ι CoefficientFunctional} {αs : RunningCoupling} {T : Set ℝ}
+    {f : ι → ℝ → ℝ → ℝ} (hf : IsDGLAPGeneratorLogScaleEquation C αs T f) {n : ℕ}
+    {γ : Matrix ι ι ℂ} {τ : ℝ} (hT : T ∈ nhds τ)
+    (hmeas : ∀ i, ∀ᶠ s in nhds τ, AEStronglyMeasurable (fun x => x ^ n * f i x (Real.exp s))
+      (volume.restrict (Ioc 0 1)))
+    (hint : ∀ i, IntegrableOn (fun x => x ^ n * f i x (Real.exp τ)) (Ioc 0 1))
+    (hbound : ∀ i, ∃ ε > 0, ∃ bound : ℝ → ℝ, IntegrableOn bound (Ioc 0 1) ∧
+      ∀ᵐ x ∂volume.restrict (Ioc 0 1), ∀ s ∈ Metric.ball τ ε,
+        |x ^ n * dglapGeneratorRhsLogScale C αs f i x s| ≤ bound x)
+    (hC : (fun i => Convolution.mellinDis
+        (dglapGenerator C (fun j w => f j w (Real.exp τ)) i) ((n : ℂ) + 1)) =
+      γ *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
+    HasDerivAt (momentVector f n)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector f n τ)) τ := by
+  refine hasDerivAt_pi.2 fun i => ?_
+  obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i
+  have hA := hf.hasDerivAt_ofReal_mellinMoment hT (hmeas i) (hint i) hε hb hbd
+  -- The Mellin transform of the generator is the matrix applied to the moments.
+  have hgen := congrFun hC i
+  simp only [Convolution.mellinDis_eq_mellinMoment] at hgen
+  simpa only [momentVector_apply, Pi.smul_apply, smul_eq_mul, hgen, Matrix.mulVec, dotProduct]
+    using hA
+
 /-- **The moments of a solution of the generator equation solve the moment-space system.** Let
 `f` solve the generator equation of `C` with running coupling `αs` at all log scales, and let `S` be
 a moment-space system with log-scale coupling `τ ↦ αs(e^τ)`. The whole line is needed because
 `DglapMomentSystem` and `IsMomentSolution` concern all log scales; on a smaller set of log scales
-use `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_ofReal_mellinMoment`. Suppose that at every log
-scale the moment integrands `x ^ n f_j(x)` are integrable on `(0, 1]`, the moment integrand of the
+use `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_momentVector`. Suppose that at every log scale
+the moment integrands `x ^ n f_j(x)` are integrable on `(0, 1]`, the moment integrand of the
 right-hand side is dominated, at almost every `x ∈ (0, 1]`, by an integrable bound locally uniformly
 in the scale, and the Mellin transform at `n + 1` intertwines the generator of `C` with `S.gamma n`.
 Then the `n`-th moment vector `momentVector f n`, `τ ↦ (mellinMoment f n j (e^τ))_j`, solves `S` at
@@ -1091,13 +1126,10 @@ theorem IsDGLAPGeneratorLogScaleEquation.isMomentSolution_momentVector
       S.gamma n *ᵥ fun j => Convolution.mellinDis (fun w => f j w (Real.exp τ)) ((n : ℂ) + 1)) :
     IsMomentSolution S n (momentVector f n) := by
   intro i τ
-  obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound i τ
-  have hA := hf.hasDerivAt_ofReal_mellinMoment Filter.univ_mem
-    (Filter.Eventually.of_forall fun s => (hint i s).aestronglyMeasurable) (hint i τ) hε hb hbd
-  -- The Mellin transform of the generator is the moment matrix applied to the moments.
-  have hgen := congrFun (hC τ) i
-  simp only [Convolution.mellinDis_eq_mellinMoment] at hgen
-  simpa only [momentVector_apply, momentRhs, hα, hgen, Matrix.mulVec, dotProduct] using hA
+  rw [momentRhs_eq_smul_mulVec, hα]
+  exact hasDerivAt_pi.1 (hf.hasDerivAt_momentVector Filter.univ_mem
+    (fun j => .of_forall fun s => (hint j s).aestronglyMeasurable) (fun j => hint j τ)
+    (fun j => hbound j τ) (hC τ)) i
 
 /-- **The moments of a solution of a flavour-blind evolution equation solve the moment-space
 system of the kernel moments.** Let `f` solve the generator equation of the flavour-blind matrix

@@ -7,8 +7,6 @@ module
 
 public import EpsilonEridani.QFT.Factorization.Evolution.FragmentationSumRule
 public import EpsilonEridani.QFT.Factorization.Evolution.Generator
-import TauCeti.Analysis.ODE.Gronwall.Uniqueness
-import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Leading-order timelike evolution of fragmentation functions
@@ -52,11 +50,8 @@ of the plus distribution.
 
 A family solving the leading-order timelike equation in `z` on an open interval of log scales, with
 a coupling continuous there, satisfies the momentum sum rule at every scale of the interval once it
-does at one (`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation`). The sums over the
-hadrons of the first moments, one for each parton, solve a linear system whose matrix has vanishing
-row sums at `N = 2`. The constant vector one solves the same system, and the two agree by uniqueness
-on the interval. The proof uses the derivatives of the moments on the interval directly, not a
-moment-space system, so the interval may be the half-line above a Landau pole.
+does at one (`sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation`). The interval may be
+the half-line above a Landau pole.
 
 A non-singlet combination of a solution decouples already in `z`: the gluon drops out of the
 right-hand side before any integral is evaluated, and the combination solves the scalar equation
@@ -275,12 +270,7 @@ the first-moment integrands `z D_h^j(z)` are integrable on `(0, 1]`, the Mellin 
 right-hand side is dominated, at almost every `z ∈ (0, 1]`, by an integrable bound locally uniformly
 in the scale. Then the momentum sum rule `∑_h ∫₀¹ z D_h^i(z, Q²) dz = 1` for every parton `i` at one
 positive squared scale `Q2₀` with logarithm in `T` gives it at every positive squared scale `Q2`
-with logarithm in `T`, above or below `Q2₀`.
-
-The sums over the hadrons, one for each parton, solve the linear system of the transposed matrix
-`γ(2)ᵀ`. Its rows sum to zero, so the constant vector one is a solution, and the two agree by
-uniqueness. Continuity of the coupling is what gives uniqueness; the sums are not conserved for
-other initial values. -/
+with logarithm in `T`, above or below `Q2₀`. -/
 theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Hadron]
     (hnf : (Fintype.card Flavor : ℂ) = c.nF) {αs : RunningCoupling} {T : Set ℝ}
     (hTo : IsOpen T) (hTc : IsPreconnected T)
@@ -299,39 +289,24 @@ theorem sum_zMoment_one_eq_one_of_isLOTimelikeDGLAPLogScaleEquation [Fintype Had
   set γ := flavorBlindMatrix (Flavor := Flavor) (gammaQQ c 2) (gammaGQ c 2) (gammaQG c 2)
     (gammaGG c 2) with hγ
   -- The first moments of the fragmentation functions into one hadron evolve by `γ = γ(2)ᵀ`.
-  have hd (h : Hadron) (τ : ℝ) (hτ : τ ∈ T) :
-      HasDerivAt (fun s => momentVector (D h) 1 s)
-        ((αs (Real.exp τ) / (2 * Real.pi)) • (γ *ᵥ momentVector (D h) 1 τ)) τ := by
-    refine hasDerivAt_pi.2 fun j => ?_
-    obtain ⟨ε, hε, bound, hb, hbd⟩ := hbound h j τ hτ
-    have key := (hD.isDGLAPGeneratorLogScaleEquation h).hasDerivAt_ofReal_mellinMoment (n := 1)
-      (hTo.mem_nhds hτ) (Filter.eventually_of_mem (hTo.mem_nhds hτ) fun s hs => by
+  have hd (h : Hadron) (τ : ℝ) (hτ : τ ∈ T) : HasDerivAt (momentVector (D h) 1)
+      (((αs (Real.exp τ) / (2 * Real.pi) : ℝ) : ℂ) • (γ *ᵥ momentVector (D h) 1 τ)) τ := by
+    refine (hD.isDGLAPGeneratorLogScaleEquation h).hasDerivAt_momentVector (hTo.mem_nhds hτ)
+      (fun j => Filter.eventually_of_mem (hTo.mem_nhds hτ) fun s hs => by
         simpa only [pow_one] using (hint h j s hs).aestronglyMeasurable)
-      (by simpa only [pow_one] using hint h j τ hτ) hε hb (by simpa only [pow_one] using hbd)
-    -- The Mellin transform of the generator at `N = 2` is `γ` applied to the first moments.
-    have hgen := congrFun (mellinDis_dglapGenerator_loTimelikeKernelMatrix c (by norm_num)
-      (fun t => Convolution.mellinDisConvergent_natCast_add_one_iff.mpr
-        (by simpa only [pow_one] using hint h t τ hτ))
-      fun _ t => Or.inr (h2.symm ▸ hplus h t τ hτ)) j
-    simp only [hgen, Convolution.mellinDis_eq_mellinMoment] at key
-    rw [h2] at key
-    rw [Pi.smul_apply, Complex.real_smul]
-    exact key
+      (fun j => by simpa only [pow_one] using hint h j τ hτ)
+      (fun j => by simpa only [pow_one] using hbound h j τ hτ) ?_
+    rw [h2]
+    exact mellinDis_dglapGenerator_loTimelikeKernelMatrix c (by norm_num)
+      (fun t => h2 ▸ Convolution.mellinDisConvergent_natCast_add_one_iff.mpr
+        (by simpa only [pow_one] using hint h t τ hτ)) fun _ t => Or.inr (hplus h t τ hτ)
   -- The constant vector one is in the kernel of `γ`, whose rows sum to zero.
   have hone : γ *ᵥ (1 : Species Flavor → ℂ) = 0 := by
     rw [hγ, ← transpose_flavorBlindMatrix, mulVec_transpose,
       one_vecMul_flavorBlindMatrix_two_eq_zero c hnf]
-  -- The sum over the hadrons and the constant vector one solve the same linear system.
-  have key := hTo.eqOn_of_hasDerivAt_clm_apply hTc
-    (A := fun τ => (αs (Real.exp τ) / (2 * Real.pi)) • (mulVecCLM γ).restrictScalars ℝ)
-    (v := fun τ => ∑ h, momentVector (D h) 1 τ) (w := fun _ => 1)
-    ((hα.div_const _).smul continuousOn_const)
-    (fun τ hτ => by
-      simpa [mulVec_sum, Finset.smul_sum] using
-        HasDerivAt.fun_sum fun h (_ : h ∈ Finset.univ) => hd h τ hτ)
-    (fun τ _ => by simpa [hone] using hasDerivAt_const τ (1 : Species Flavor → ℂ)) hT₀
-    (funext fun j => by
-      simpa [Real.exp_log hQ2₀, zMoment_eq_mellinMoment] using congrArg Complex.ofReal (h₀ j)) hT
+  have key := sum_eq_of_hasDerivAt_smul_mulVec_of_mulVec_eq_zero hTo hTc (hα.div_const _) hd hone
+    hT₀ hT (funext fun j => by
+      simpa [Real.exp_log hQ2₀, zMoment_eq_mellinMoment] using congrArg Complex.ofReal (h₀ j))
   have hi := congrFun key i
   simp only [Finset.sum_apply, momentVector_apply, Real.exp_log hQ2, Pi.one_apply] at hi
   exact_mod_cast hi
