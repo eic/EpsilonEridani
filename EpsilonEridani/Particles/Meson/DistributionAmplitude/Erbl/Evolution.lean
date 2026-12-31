@@ -8,9 +8,9 @@ module
 public import EpsilonEridani.Particles.Meson.DistributionAmplitude.Erbl.Semigroup
 public import EpsilonEridani.QFT.Factorization.Evolution.Basic
 public import EpsilonEridani.QFT.Factorization.Evolution.OneLoopCoupling
+import EpsilonEridani.Mathematics.Analysis.Calculus.ParametricIntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Measure.Typeclasses.NullSingletonClassExtensions
 import EpsilonEridani.QFT.Factorization.Evolution.PowerLaw
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
@@ -30,10 +30,11 @@ The equation is imposed weakly, on integrals against polynomials `q`: the operat
 by its transpose `C_F erblPolynomial`. An amplitude need then only be integrable in `u`, as every
 `DistributionAmplitude` is, and nothing is assumed about its behaviour at the endpoints. In
 particular the reduced amplitude `φ / (u (1 - u))` need not lie in the `L²` space of the evolution
-semigroup. If the equation holds at almost every `u`, with a locally uniform integrable bound on the
-scale derivative and a plus-prescription integrand that is integrable on the unit square, then it
-holds weakly
-(`DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivAt`).
+semigroup. If the equation holds at almost every `u`, with derivatives within the set of log scales,
+an integrable bound on the difference quotients in the scale near each scale of the set, and a
+plus-prescription integrand that is integrable on the unit square, then it holds weakly
+(`DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivWithinAt`). One-sided derivatives at the
+endpoints of a closed interval of scales are therefore enough.
 
 The polynomials `C_n^{(3/2)}(2u - 1)` span all polynomials and are eigenvectors of the transposed
 operator, so the equation is equivalent to one scalar equation for each Gegenbauer coefficient,
@@ -57,9 +58,11 @@ the one-loop coupling. Beyond leading order the coefficients mix.
 
 ## Main statements
 
-* `DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivAt`: solutions of the equation at almost
-  every momentum fraction, with an integrable bound and an integrable plus-prescription integrand,
-  are solutions in weak form.
+* `DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivWithinAt`: solutions of the equation at
+  almost every momentum fraction, with an integrable bound on the difference quotients in the scale
+  and an integrable plus-prescription integrand, are solutions in weak form;
+  `DistributionAmplitude.isErblSolutionOn_of_ae_hasDerivWithinAt_of_abs_le` bounds the scale
+  derivative instead.
 * `DistributionAmplitude.isErblSolutionOn_iff_gegenbauerCoeff`: the equation holds if and only if
   each Gegenbauer coefficient solves its own scalar equation.
 * `DistributionAmplitude.IsErblSolutionOn.gegenbauerCoeff_eq_exp_mul`: evolution of the
@@ -114,18 +117,38 @@ variable {φ ψ : DistributionAmplitude} {c : ColorFactors} {a : ℝ → ℝ} {s
 `∂_τ φ = (a / (2π)) V φ`: for every polynomial `q`,
 `d/dτ ∫₀¹ q(u) φ(u, e^τ) du = (a(τ) / (2π)) ∫₀¹ (Vᵀ q)(u) φ(u, e^τ) du`,
 where `Vᵀ q = C_F erblPolynomial q` is the transpose of the ERBL operator
-(`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`) and derivatives are taken within `s`. -/
-@[expose]
+(`setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel`) and derivatives are taken within `s`. It is
+proved with `isErblSolutionOn_of_forall_hasDerivWithinAt` and used, for a given `q`, through
+`IsErblSolutionOn.hasDerivWithinAt_setIntegral`. -/
 def IsErblSolutionOn (φ : DistributionAmplitude) (c : ColorFactors) (a : ℝ → ℝ) (s : Set ℝ) :
     Prop :=
   ∀ q : ℝ[X], ∀ τ ∈ s, HasDerivWithinAt (fun t => ∫ u in Icc (0 : ℝ) 1, q.eval u * φ u (Real.exp t))
     (a τ / (2 * Real.pi) *
       (c.cF * ∫ u in Icc (0 : ℝ) 1, (erblPolynomial q).eval u * φ u (Real.exp τ))) s τ
 
+/-- An amplitude whose integral against every polynomial `q` has the scale derivative
+`(a(τ) / (2π)) ∫₀¹ (Vᵀ q)(u) φ(u, e^τ) du` within `s` solves the ERBL equation on `s`. -/
+theorem isErblSolutionOn_of_forall_hasDerivWithinAt
+    (h : ∀ q : ℝ[X], ∀ τ ∈ s,
+      HasDerivWithinAt (fun t => ∫ u in Icc (0 : ℝ) 1, q.eval u * φ u (Real.exp t))
+        (a τ / (2 * Real.pi) *
+          (c.cF * ∫ u in Icc (0 : ℝ) 1, (erblPolynomial q).eval u * φ u (Real.exp τ))) s τ) :
+    φ.IsErblSolutionOn c a s :=
+  h
+
+/-- The scale derivative of the integral of a solution against a polynomial `q`. -/
+theorem IsErblSolutionOn.hasDerivWithinAt_setIntegral (h : φ.IsErblSolutionOn c a s) (q : ℝ[X])
+    (hτ : τ ∈ s) :
+    HasDerivWithinAt (fun t => ∫ u in Icc (0 : ℝ) 1, q.eval u * φ u (Real.exp t))
+      (a τ / (2 * Real.pi) *
+        (c.cF * ∫ u in Icc (0 : ℝ) 1, (erblPolynomial q).eval u * φ u (Real.exp τ))) s τ :=
+  h q τ hτ
+
 /-- A solution on a set of log scales is a solution on every smaller set. -/
 theorem IsErblSolutionOn.mono (h : φ.IsErblSolutionOn c a t) (hst : s ⊆ t) :
     φ.IsErblSolutionOn c a s :=
-  fun q τ hτ => (h q τ (hst hτ)).mono hst
+  isErblSolutionOn_of_forall_hasDerivWithinAt fun q _ hτ =>
+    (h.hasDerivWithinAt_setIntegral q (hst hτ)).mono hst
 
 /-- An amplitude that agrees with a solution almost everywhere at each of the scales considered is a
 solution. -/
@@ -138,62 +161,88 @@ theorem IsErblSolutionOn.congr (h : φ.IsErblSolutionOn c a s)
     refine integral_congr_ae ?_
     filter_upwards [hφψ τ hτ] with u hu
     rw [hu]
-  intro q τ hτ
+  refine isErblSolutionOn_of_forall_hasDerivWithinAt fun q τ hτ => ?_
   rw [hcongr _ τ hτ]
-  exact (h q τ hτ).congr_of_mem (hcongr q) hτ
+  exact (h.hasDerivWithinAt_setIntegral q hτ).congr_of_mem (hcongr q) hτ
 
-/-- **Almost everywhere solutions are solutions.** Suppose that every `τ ∈ s` has a neighbourhood
-`v` such that, for almost every `u ∈ [0, 1]`, `∂_t φ = (a / (2π)) V φ` holds at `u` for all `t ∈ v`,
-with the right-hand side bounded there by an integrable function of `u` alone. Let the
-plus-prescription integrand of `φ` be integrable on the unit square at each scale, as it is for a
-Hölder continuous amplitude (`integrable_erblKernel_mul_sub_erblKernel_mul`). Then `φ` solves the
-ERBL equation on `s`. -/
-theorem isErblSolutionOn_of_ae_hasDerivAt
-    (h : ∀ τ ∈ s, ∃ v ∈ 𝓝 τ, ∃ B : ℝ → ℝ, IntegrableOn B (Icc 0 1) ∧
-      ∀ᵐ u ∂volume.restrict (Icc (0 : ℝ) 1), ∀ t ∈ v,
-        HasDerivAt (fun t => φ u (Real.exp t))
-          (a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u) t ∧
-        |a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u| ≤ B u)
+/-- **Almost everywhere solutions are solutions.** Suppose that at every `τ ∈ s` the equation
+`∂_τ φ = (a / (2π)) V φ` holds for almost every `u ∈ [0, 1]`, with the derivative taken within `s`,
+and that `|φ(u, e^t) - φ(u, e^τ)| ≤ B(u) |t - τ|` for `t ∈ s` near `τ` and almost every `u`, with
+`B` integrable. Let the plus-prescription integrand of `φ` be integrable on the unit square at each
+scale, as it is for a Hölder continuous amplitude (`integrable_erblKernel_mul_sub_erblKernel_mul`).
+Then `φ` solves the ERBL equation on `s`. -/
+theorem isErblSolutionOn_of_ae_hasDerivWithinAt
+    (h : ∀ τ ∈ s, ∀ᵐ u ∂volume.restrict (Icc (0 : ℝ) 1),
+      HasDerivWithinAt (fun t => φ u (Real.exp t))
+        (a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u) s τ)
+    (hbound : ∀ τ ∈ s, ∃ B : ℝ → ℝ, IntegrableOn B (Icc 0 1) ∧
+      ∀ᶠ t in 𝓝[s] τ, ∀ᵐ u ∂volume.restrict (Icc (0 : ℝ) 1),
+        |φ u (Real.exp t) - φ u (Real.exp τ)| ≤ B u * |t - τ|)
     (hint : ∀ τ ∈ s, Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 (Real.exp τ) -
         erblKernel p.2 p.1 * φ p.1 (Real.exp τ))
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
     φ.IsErblSolutionOn c a s := by
-  intro q τ hτ
-  obtain ⟨v, hv, B, hB, hφ⟩ := h τ hτ
+  refine isErblSolutionOn_of_forall_hasDerivWithinAt fun q τ hτ => ?_
+  obtain ⟨B, hB, hle⟩ := hbound τ hτ
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (q.continuous (R := ℝ)).continuousOn (s := Icc (0 : ℝ) 1)
   have hqint (t : ℝ) : IntegrableOn (fun u => q.eval u * φ u (Real.exp t)) (Icc 0 1) :=
     φ.integrableOn_Icc_mul q.continuous.continuousOn (Real.exp t)
-  have hmeas : AEStronglyMeasurable (fun u => a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u)
-      (volume.restrict (Icc (0 : ℝ) 1)) := by
-    simp_rw [erbl_eq_integral]
-    exact ((hint τ hτ).aestronglyMeasurable.integral_prod_right'.const_mul _).const_mul _
-  have key := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  have key := hasDerivWithinAt_integral_of_dominated_loc_of_lip'
     (μ := volume.restrict (Icc (0 : ℝ) 1)) (F := fun t u => q.eval u * φ u (Real.exp t))
-    (F' := fun t u => q.eval u * (a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u))
-    (bound := fun u => M * B u) hv
+    (F' := fun u => q.eval u * (a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u))
+    (bound := fun u => M * B u) (s := s) (x₀ := τ)
     (.of_forall fun t => (hqint t).aestronglyMeasurable) (hqint τ)
-    (q.continuous.aestronglyMeasurable.mul hmeas)
     (by
-      filter_upwards [hφ, ae_restrict_mem measurableSet_Icc] with u hu hmem t ht
-      rw [norm_mul]
-      exact mul_le_mul (hM u hmem) (hu t ht).2 (norm_nonneg _) ((norm_nonneg _).trans (hM u hmem)))
+      filter_upwards [hle] with t ht
+      filter_upwards [ht, ae_restrict_mem measurableSet_Icc] with u hu hmem
+      rw [← mul_sub, norm_mul, mul_assoc]
+      exact mul_le_mul (hM u hmem) hu (norm_nonneg _) ((norm_nonneg _).trans (hM u hmem)))
     (hB.const_mul M)
     (by
-      filter_upwards [hφ] with u hu t ht
-      exact (hu t ht).1.const_mul _)).2
-  refine (key.congr_deriv ?_).hasDerivWithinAt
+      filter_upwards [h τ hτ] with u hu
+      exact hu.const_mul _)
+  refine key.congr_deriv ?_
   -- move the operator onto `q`
   simp_rw [erbl_def, mul_left_comm (q.eval _)]
   rw [integral_const_mul, integral_const_mul,
     setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel q (φ.integrableOn_Icc _) (hint τ hτ)]
   simp_rw [mul_comm]
 
+/-- **Almost everywhere solutions with a bounded scale derivative are solutions.** Suppose that
+every `τ ∈ s` has a convex neighbourhood `v` within `s` such that, for almost every `u ∈ [0, 1]`,
+`∂_t φ = (a / (2π)) V φ` holds at `u` for all `t ∈ v`, with the derivative taken within `v` and the
+right-hand side bounded there by an integrable function of `u` alone. Let the plus-prescription
+integrand of `φ` be integrable on the unit square at each scale. Then `φ` solves the ERBL equation
+on `s`. On a closed interval `s` one can take `v = s` when the bound is uniform, and the derivatives
+at its endpoints are one-sided. -/
+theorem isErblSolutionOn_of_ae_hasDerivWithinAt_of_abs_le
+    (h : ∀ τ ∈ s, ∃ v ∈ 𝓝[s] τ, Convex ℝ v ∧ ∃ B : ℝ → ℝ, IntegrableOn B (Icc 0 1) ∧
+      ∀ᵐ u ∂volume.restrict (Icc (0 : ℝ) 1), ∀ t ∈ v,
+        HasDerivWithinAt (fun t => φ u (Real.exp t))
+          (a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u) v t ∧
+        |a t / (2 * Real.pi) * erbl c (φ · (Real.exp t)) u| ≤ B u)
+    (hint : ∀ τ ∈ s, Integrable (fun p : ℝ × ℝ => erblKernel p.1 p.2 * φ p.2 (Real.exp τ) -
+        erblKernel p.2 p.1 * φ p.1 (Real.exp τ))
+      ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
+    φ.IsErblSolutionOn c a s := by
+  refine isErblSolutionOn_of_ae_hasDerivWithinAt (fun τ hτ => ?_) (fun τ hτ => ?_) hint
+  · obtain ⟨v, hv, -, B, -, hφ⟩ := h τ hτ
+    filter_upwards [hφ] with u hu
+    exact (hu τ (mem_of_mem_nhdsWithin hτ hv)).1.mono_of_mem_nhdsWithin hv
+  · obtain ⟨v, hv, hconv, B, hB, hφ⟩ := h τ hτ
+    refine ⟨B, hB, ?_⟩
+    filter_upwards [hv] with t ht
+    filter_upwards [hφ] with u hu
+    exact hconv.norm_image_sub_le_of_norm_hasDerivWithin_le (fun r hr => (hu r hr).1)
+      (fun r hr => (hu r hr).2) (mem_of_mem_nhdsWithin hτ hv) ht
+
 /-- **Pointwise solutions are solutions.** Let `φ` satisfy `∂_τ φ = (a / (2π)) V φ` at every
 `u ∈ (0, 1)` and every `τ` in an open set `s`, with the right-hand side bounded, locally uniformly
 in `τ`, by an integrable function of `u`, and let the plus-prescription integrand of `φ` be
 integrable on the unit square at each scale. Then `φ` solves the ERBL equation on `s`. This is
-`isErblSolutionOn_of_ae_hasDerivAt` without exceptional momentum fractions in `(0, 1)`. -/
+`isErblSolutionOn_of_ae_hasDerivWithinAt_of_abs_le` on open intervals of scales, without exceptional
+momentum fractions in `(0, 1)`. -/
 theorem isErblSolutionOn_of_hasDerivAt (hs : IsOpen s)
     (h : ∀ τ ∈ s, ∀ u ∈ Ioo (0 : ℝ) 1, HasDerivAt (fun t => φ u (Real.exp t))
       (a τ / (2 * Real.pi) * erbl c (φ · (Real.exp τ)) u) τ)
@@ -203,11 +252,12 @@ theorem isErblSolutionOn_of_hasDerivAt (hs : IsOpen s)
         erblKernel p.2 p.1 * φ p.1 (Real.exp τ))
       ((volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc (0 : ℝ) 1)))) :
     φ.IsErblSolutionOn c a s := by
-  refine isErblSolutionOn_of_ae_hasDerivAt (fun τ hτ => ?_) hint
+  refine isErblSolutionOn_of_ae_hasDerivWithinAt_of_abs_le (fun τ hτ => ?_) hint
   obtain ⟨B, hB, hle⟩ := hbound τ hτ
-  refine ⟨_, inter_mem (hs.mem_nhds hτ) hle, B, hB, ?_⟩
+  obtain ⟨ε, hε, hv⟩ := Metric.mem_nhds_iff.1 (inter_mem (hs.mem_nhds hτ) hle)
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds τ hε), convex_ball τ ε, B, hB, ?_⟩
   filter_upwards [ae_restrict_Icc_mem_Ioo] with u hu t ht
-  exact ⟨h t ht.1 u hu, ht.2 u hu⟩
+  exact ⟨(h t (hv ht).1 u hu).hasDerivWithinAt, (hv ht).2 u hu⟩
 
 /-! ### The Gegenbauer coefficients evolve independently -/
 
@@ -218,10 +268,9 @@ private theorem cF_mul_setIntegral_erblPolynomial (φ : DistributionAmplitude) (
         (erblPolynomial ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1))).eval u * φ u Q2 =
       -erblAnomalousDimension c n *
         ∫ u in Icc (0 : ℝ) 1, ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)).eval u * φ u Q2 := by
-  rw [erblPolynomial_gegenbauerThreeHalves_comp, erblAnomalousDimension_eq]
-  simp_rw [eval_mul, eval_C, mul_assoc]
-  rw [integral_const_mul]
-  ring
+  have hγ (u : ℝ) := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
+  simp only [eval_smul, smul_eq_mul] at hγ
+  simp_rw [← integral_const_mul, ← mul_assoc, hγ]
 
 /-- **The Gegenbauer coefficients evolve independently.** A distribution amplitude solves the
 leading-order ERBL equation if and only if, for every `n`, its `n`-th Gegenbauer coefficient solves
@@ -233,8 +282,8 @@ theorem isErblSolutionOn_iff_gegenbauerCoeff :
         s τ := by
   simp_rw [gegenbauerCoeff_def, ← eval_shiftedGegenbauerThreeHalvesSequence,
     shiftedGegenbauerThreeHalvesSequence_apply]
-  refine ⟨fun h n τ hτ => ?_, fun h q => ?_⟩
-  · refine ((h _ τ hτ).const_mul _).congr_deriv ?_
+  refine ⟨fun h n τ hτ => ?_, fun h => isErblSolutionOn_of_forall_hasDerivWithinAt fun q => ?_⟩
+  · refine ((h.hasDerivWithinAt_setIntegral _ hτ).const_mul _).congr_deriv ?_
     rw [cF_mul_setIntegral_erblPolynomial]
     ring
   · have hint (p : ℝ[X]) (t : ℝ) :
@@ -423,7 +472,7 @@ theorem isErblSolutionOn_ofGegenbauerCoeff_rpow (hs : IsPreconnected s) (hτ₀ 
   -- `-(2 / β₀) log (a / a(τ₀))` is a primitive of `a / (2π)`
   have hT (τ : ℝ) (hτ : τ ∈ s) :
       HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * Real.pi)) s τ :=
-    hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution hs hτ₀ hβ ha h₀ hτ
+    hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha hτ (hr τ hτ).ne'
   refine (isErblSolutionOn_ofGegenbauerCoeff_exp hT N b).congr fun τ hτ =>
     ae_restrict_of_forall_mem measurableSet_Icc fun u hu => ?_
   have hpow (n : ℕ) : Real.exp (-erblAnomalousDimension c n *

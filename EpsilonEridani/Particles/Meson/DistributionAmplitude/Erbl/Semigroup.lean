@@ -248,14 +248,15 @@ theorem toLp_mem_graph_generator_erblSemigroup {φ : ℝ → ℝ}
       simpa only [div_eq_inv_mul, smul_eq_mul] using hφ.integrable one_le_two
   have h := setIntegral_Icc_eval_mul_plusConvolveAt_erblKernel
     ((gegenbauerThreeHalves ℝ n).comp (C 2 * X - 1)) hφ' hint
-  rw [erblPolynomial_gegenbauerThreeHalves_comp] at h
-  simp only [eval_mul, eval_C, eval_comp, eval_sub, eval_X, eval_one] at h
+  have hγ (u : ℝ) := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
+  simp only [eval_smul, smul_eq_mul, eval_comp, eval_sub, eval_mul, eval_C, eval_X,
+    eval_one] at h hγ
   rw [integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure,
     integral_mul_toLp_div_gegenbauerThreeHalvesUnitIntervalMeasure]
   simp_rw [erbl_def, mul_left_comm _ c.cF]
-  rw [integral_const_mul, h, erblAnomalousDimension_eq, ← integral_const_mul, ← integral_const_mul]
+  rw [integral_const_mul, h, ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
-  ring
+  linear_combination φ u * hγ u
 
 /-- **The generator on polynomials.** The reduced amplitude `p`, a polynomial, lies in the domain of
 the generator of the ERBL evolution, which maps it to `C_F erblPolynomial p`, the function
@@ -269,12 +270,12 @@ theorem toLp_eval_mem_graph_generator_erblSemigroup (p : ℝ[X]) :
   rw [integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp,
     integral_gegenbauerThreeHalves_two_mul_sub_one_mul_toLp]
   simp only [eval_smul, smul_eq_mul, mul_left_comm _ c.cF]
-  rw [integral_const_mul, integral_eval_mul_eval_erblPolynomial_comm,
-    erblPolynomial_gegenbauerThreeHalves_comp, erblAnomalousDimension_eq, ← integral_const_mul,
+  rw [integral_const_mul, integral_eval_mul_eval_erblPolynomial_comm, ← integral_const_mul,
     ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun u => ?_)
-  simp only [eval_mul, eval_C]
-  ring
+  have hγ := congrArg (eval u) (cF_smul_erblPolynomial_gegenbauerThreeHalves_comp c n)
+  simp only [eval_smul, smul_eq_mul] at hγ
+  linear_combination p.eval u * hγ
 
 /-- The `n`-th vector of the Gegenbauer basis is the class of a polynomial, on which the ERBL
 operator is multiplication by `-γ_n`. -/
@@ -290,11 +291,7 @@ private theorem exists_polynomial_toLp_eq_hilbertBasis (n : ℕ) :
     rw [h, Algebra.algebraMap_self_apply, normalizedGegenbauerThreeHalves_def]
     simp only [eval_smul, eval_comp, eval_sub, eval_mul, eval_C, eval_X, eval_one, smul_eq_mul]
     ring
-  · rw [map_smul, erblPolynomial_gegenbauerThreeHalves_comp, erblAnomalousDimension_eq,
-      ← smul_eq_C_mul]
-    simp only [smul_smul]
-    congr 1
-    ring
+  · rw [map_smul, smul_comm, cF_smul_erblPolynomial_gegenbauerThreeHalves_comp, smul_comm]
 
 /-- **The ERBL operator on polynomials determines the evolution.** A strongly continuous semigroup
 on `L²(u (1 - u) du)` whose generator maps every polynomial `p` to `C_F erblPolynomial p` is the

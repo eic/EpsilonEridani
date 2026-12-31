@@ -74,7 +74,8 @@ Gegenbauer terms is read off.
   `∫₋₁¹ C_n^{(3/2)}(x) (1 - x²) dx = (4 / 3) δ_{n0}`.
 * `EpsilonEridani.integral_gegenbauerThreeHalves_two_mul_sub_one`,
   `EpsilonEridani.setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub`
-  (the same against `6 u (1 - u) du` on `[0, 1]`),
+  (the same against `6 u (1 - u) du` on `[0, 1]`, with its variant `…_mul_sum` for the moments of a
+  finite Gegenbauer expansion),
   `EpsilonEridani.integral_two_mul_sub_one_pow_mul_gegenbauerThreeHalves_two_mul_sub_one`, with
   its vanishing cases `…_of_lt` and `…_of_odd`: the same on the unit interval, against
   `u (1 - u) du`, as functions of `2u - 1`.
@@ -312,6 +313,34 @@ theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_on
   simp only [smul_eq_mul, integral_gegenbauerThreeHalves_two_mul_sub_one] at h
   simp_rw [mul_comm ((gegenbauerThreeHalves ℝ n).eval _), h]
   split_ifs <;> norm_num
+
+/-- **The Gegenbauer moments of a finite expansion** on the unit interval: the integral of
+`C_n^{(3/2)}(2u - 1)` against `6 u (1 - u) ∑_{k < N} b_k C_k^{(3/2)}(2u - 1)` is
+`3 (n + 1) (n + 2) / (2 (2n + 3)) b_n` for `n < N` and zero otherwise, by the orthogonality of the
+`C_k^{(3/2)}(2u - 1)` for the weight `u (1 - u)`. -/
+theorem setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum
+    (N : ℕ) (b : ℕ → ℝ) (n : ℕ) :
+    ∫ u in Set.Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u) *
+        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
+      if n < N then 3 * (n + 1) * (n + 2) / (2 * (2 * n + 3)) * b n else 0 := by
+  have hint (u : ℝ) : (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * (6 * u * (1 - u) *
+      ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) =
+      (6 * u * (1 - u)) • ∑ k ∈ Finset.range N, b k * ((gegenbauerThreeHalves ℝ n).eval
+        (2 * u - 1) * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) := by
+    simp_rw [smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  simp_rw [hint]
+  rw [setIntegral_Icc_six_mul_mul_one_sub_smul, smul_eq_mul,
+    integral_finsetSum _ fun k _ =>
+      (ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure (by fun_prop)).const_mul _]
+  simp_rw [integral_const_mul,
+    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_gegenbauerThreeHalves_two_mul_sub_one,
+    mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
+  split_ifs
+  · rw [gegenbauerThreeHalvesNormSq_def]
+    field_simp
+    ring
+  · simp
 
 /-- **The moments on the unit interval.** In the variable `ξ = 2u - 1`,
 `∫₀¹ ξ^{n+2j} C_n^{(3/2)}(ξ) u (1 - u) du = (n + 1) (n + 2) (n + 2j)! / (4 · 2ʲ j! (2n + 2j + 3)‼)`,

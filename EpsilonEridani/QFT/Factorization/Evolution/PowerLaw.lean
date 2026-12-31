@@ -33,13 +33,13 @@ two normalisations and derived here, not quoted:
 The hypothesis on the coupling is that `a₄ = α_s / (4π)` solves the one-loop equation
 (`IsOneLoopRGSolution`) on a set of log scales. For the integrated coupling and the power laws
 between two scales the set is the closed interval between `τ₀` and `τ`; for the positivity of the
-coupling ratio and the logarithmic primitive it is any preconnected set containing `τ₀`; for the
-derivative and the continuity of the coupling it is arbitrary; and for the divergence of the
-integrated coupling it is the half line above `τ₀`. The statements that form the coupling ratio, and
-the divergence, assume in addition that `a₄(τ₀) ≠ 0`, which excludes the identically zero solution,
-the only one vanishing somewhere on a preconnected set. A solution nonzero at `τ₀` cannot reach
-its Landau pole or change sign there, so the coupling ratio is positive and its complex power
-is the principal one.
+coupling ratio it is any preconnected set containing `τ₀`; for the derivative and the continuity of
+the coupling, and for the logarithmic primitive wherever the coupling ratio is nonzero, it is
+arbitrary; and for the divergence of the integrated coupling it is the half line above `τ₀`. The
+other statements that form the coupling ratio, and the divergence, assume in addition that
+`a₄(τ₀) ≠ 0`, which excludes the identically zero solution, the only one vanishing somewhere on a
+preconnected set. A solution nonzero at `τ₀` cannot reach its Landau pole or change sign there, so
+the coupling ratio is positive and its complex power is the principal one.
 
 ## Main statements
 
@@ -58,7 +58,7 @@ is the principal one.
   `F(τ) = (α_s(τ) / α_s(τ₀)) ^ (-2 γ(N) / β₀) F(τ₀)`.
 * `div_pos_of_isOneLoopRGSolution`: the coupling ratio `α_s(τ) / α_s(τ₀)` is positive.
 * `hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution`: for `β₀ ≠ 0`,
-  `-(2/β₀) log (α_s / α_s(τ₀))` is a primitive of `α_s / (2π)`.
+  `-(2/β₀) log (α_s / α_s(τ₀))` is a primitive of `α_s / (2π)` where the ratio is nonzero.
 * `IsMomentSolution.apply_eq_rpow_mul_of_isOneLoopRGSolution`: for a real anomalous dimension
   `γ(N)` the power is the real power of the positive coupling ratio.
 * `IsMomentSolution.apply_eq_rpow_mul_of_gamma_eq_gammaQQ_two`: a channel whose anomalous
@@ -174,19 +174,18 @@ theorem continuousOn_of_isOneLoopRGSolution {s : Set ℝ}
   fun _ hτ => (hasDerivWithinAt_of_isOneLoopRGSolution ha hτ).continuousWithinAt
 
 /-- **The logarithm of the coupling ratio is a primitive of the coupling.** If `a / (4π)` solves
-the one-loop renormalisation-group equation with `β₀ ≠ 0` on a preconnected set of log scales
-containing `τ₀`, and `a(τ₀) ≠ 0`, then `-(2/β₀) log (a / a(τ₀))` has derivative `a / (2π)`
-within the set. -/
+the one-loop renormalisation-group equation with `β₀ ≠ 0` on a set of log scales, then
+`-(2/β₀) log (a / a(τ₀))` has derivative `a / (2π)` within the set wherever the ratio `a / a(τ₀)`
+is nonzero. The reference scale `τ₀` need not lie in the set; when it does and the set is
+preconnected, the ratio is positive by `div_pos_of_isOneLoopRGSolution`. -/
 theorem hasDerivWithinAt_neg_two_div_mul_log_div_of_isOneLoopRGSolution {s : Set ℝ}
-    (hs : IsPreconnected s) (hτ₀ : τ₀ ∈ s) (hβ : β₀ ≠ 0)
-    (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) (h₀ : a τ₀ ≠ 0) (hτ : τ ∈ s) :
+    (hβ : β₀ ≠ 0) (ha : IsOneLoopRGSolution β₀ s fun t => a t / (4 * π)) (hτ : τ ∈ s)
+    (hr : a τ / a τ₀ ≠ 0) :
     HasDerivWithinAt (fun t => -(2 / β₀) * Real.log (a t / a τ₀)) (a τ / (2 * π)) s τ := by
-  have hr : 0 < a τ / a τ₀ :=
-    div_pos_of_isOneLoopRGSolution ha hs hτ₀ hτ h₀
   have hda : HasDerivWithinAt a (-β₀ * a τ ^ 2 / (4 * π)) s τ :=
     hasDerivWithinAt_of_isOneLoopRGSolution ha hτ
-  refine (((hda.div_const (a τ₀)).log hr.ne').const_mul (-(2 / β₀))).congr_deriv ?_
-  have := (div_ne_zero_iff.1 hr.ne').1
+  refine (((hda.div_const (a τ₀)).log hr).const_mul (-(2 / β₀))).congr_deriv ?_
+  obtain ⟨_, _⟩ := div_ne_zero_iff.1 hr
   field_simp
   ring
 
@@ -237,10 +236,10 @@ with `β₀ ≠ 0` and `a(τ₀) ≠ 0`, then `exp (g ∫_{τ₀}^{τ} a / (2π)
 theorem exp_mul_integratedCouplingLogScale_of_isOneLoopRGSolution (hβ : β₀ ≠ 0)
     (ha : IsOneLoopRGSolution β₀ (uIcc τ₀ τ) fun s => a s / (4 * π)) (h₀ : a τ₀ ≠ 0) (g : ℝ) :
     Real.exp (g * integratedCouplingLogScale a τ₀ τ) = (a τ / a τ₀) ^ (-(2 / β₀) * g) := by
-  rw [integratedCouplingLogScale_eq_neg_two_div_mul_log_div_of_isOneLoopRGSolution hβ ha h₀,
-    Real.rpow_def_of_pos (div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc
-      right_mem_uIcc h₀)]
-  ring_nf
+  have hpos := div_pos_of_isOneLoopRGSolution ha isPreconnected_uIcc left_mem_uIcc right_mem_uIcc h₀
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_exp, Complex.ofReal_cpow hpos.le, mul_comm g]
+  exact_mod_cast exp_integratedCouplingLogScale_mul_of_isOneLoopRGSolution hβ ha h₀ (g : ℂ)
 
 /-! ### The evolved moments -/
 

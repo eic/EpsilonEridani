@@ -255,24 +255,11 @@ theorem gegenbauerCoeff_eq_of_eqOn {N : ℕ} {b : ℕ → ℝ}
       (fun u => 6 * u * (1 - u) *
         ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) (Icc 0 1))
     (n : ℕ) : φ.gegenbauerCoeff n Q2 = if n < N then b n else 0 := by
-  have hint : ∀ u ∈ Icc (0 : ℝ) 1, (gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * φ u Q2 =
-      (6 * u * (1 - u)) • ∑ k ∈ Finset.range N, b k * ((gegenbauerThreeHalves ℝ n).eval
-        (2 * u - 1) * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)) := fun u hu => by
-    have hu' : φ u Q2 = 6 * u * (1 - u) *
-        ∑ k ∈ Finset.range N, b k * (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) := h hu
-    simp_rw [hu', smul_eq_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ => by ring
-  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc hint,
-    setIntegral_Icc_six_mul_mul_one_sub_smul, smul_eq_mul,
-    integral_finsetSum _ fun k _ =>
-      (ContinuousOn.integrable_gegenbauerThreeHalvesUnitIntervalMeasure (by fun_prop)).const_mul _]
-  simp_rw [integral_const_mul,
-    integral_gegenbauerThreeHalves_two_mul_sub_one_mul_gegenbauerThreeHalves_two_mul_sub_one,
-    mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
+  rw [gegenbauerCoeff_def, setIntegral_congr_fun measurableSet_Icc fun u hu =>
+      congrArg ((gegenbauerThreeHalves ℝ n).eval (2 * u - 1) * ·) (h hu),
+    setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum]
   split_ifs
-  · rw [gegenbauerThreeHalvesNormSq_def]
-    field_simp
-    ring
+  · field_simp
   · simp
 
 /-- **The Gegenbauer coefficients determine the amplitude.** Two distribution amplitudes have the
@@ -425,19 +412,11 @@ def ofGegenbauerCoeff (N : ℕ) (b : ℕ → ℝ → ℝ) : DistributionAmplitud
           (gegenbauerThreeHalves ℝ k).eval (2 * u - 1)).integrableOn_Icc
   setIntegral_Icc_eq_one' Q2 := by
     rw [setIntegral_congr_fun measurableSet_Icc fun _ hu => indicator_of_mem hu _]
-    have h (u : ℝ) : 6 * u * (1 - u) * ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
-        (gegenbauerThreeHalves ℝ k).eval (2 * u - 1) =
-        ∑ k ∈ Finset.range (N + 1), (if k = 0 then 1 else b k Q2) *
-          ((gegenbauerThreeHalves ℝ k).eval (2 * u - 1) * (6 * u * (1 - u))) := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun k _ => by ring
-    simp_rw [h]
-    rw [integral_finsetSum _ fun k _ =>
-      (by fun_prop : Continuous fun u : ℝ => (if k = 0 then 1 else b k Q2) *
-        ((gegenbauerThreeHalves ℝ k).eval (2 * u - 1) * (6 * u * (1 - u)))).integrableOn_Icc]
-    simp_rw [integral_const_mul,
-      setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub]
-    simp
+    -- the zeroth Gegenbauer moment of the expansion
+    have h := setIntegral_Icc_gegenbauerThreeHalves_two_mul_sub_one_mul_six_mul_mul_one_sub_mul_sum
+      (N + 1) (fun k => if k = 0 then 1 else b k Q2) 0
+    norm_num at h ⊢
+    exact h
 
 variable (N : ℕ) (b : ℕ → ℝ → ℝ)
 
