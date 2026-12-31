@@ -73,9 +73,9 @@ and a choice of the roots `√hᵢ(s)`, `√h T √h` is the amplitude of this f
 * `SheetLabel n`: a sign for each channel.
 * `sheetMomentumMatrix s₀ σ s`: the diagonal matrix of the momenta `σᵢ kᵢ(s)` on the sheet `σ`.
 * `sheetAmplitude s₀ K σ s`: the amplitude `K (1 - i k K)⁻¹` on the sheet `σ`.
-* `crossingSign s₀ x`: the sheet label with `-1` in the channels open at the real point `x`.
-* `crossedSheet s₀ σ x s`: the sheet reached at `s` on leaving the upper half-plane of the sheet `σ`
-  through the real axis at `x`, namely `σ` for `0 ≤ Im s` and `σ * crossingSign s₀ x` below.
+* `openChannelSign s₀ x`: the sheet label with `-1` in the channels open at the real point `x`.
+* `continuedSheet s₀ σ x s`: the sheet reached at `s` on leaving the upper half-plane of the sheet
+  `σ` through the real axis at `x`, namely `σ` for `0 ≤ Im s` and `σ * openChannelSign s₀ x` below.
 
 ## Main results
 
@@ -88,21 +88,21 @@ and a choice of the roots `√hᵢ(s)`, `√h T √h` is the amplitude of this f
   physical-sheet amplitude is unitary at every real point, also between thresholds.
 * `meromorphicAt_sheetAmplitude_apply`: off the cuts the amplitude on each sheet is meromorphic
   wherever the K-matrix is, with no condition on `1 - i k K`.
-* `analyticAt_sheetMomentumMatrix_crossedSheet_apply`: the entries of the momentum matrix on the
+* `analyticAt_sheetMomentumMatrix_continuedSheet_apply`: the entries of the momentum matrix on the
   sheet reached through the real axis at `x` are analytic off the real axis and across the interval
   between thresholds that contains `x`.
-* `analyticAt_sheetAmplitude_crossedSheet_apply`: the amplitude on the sheet `σ` above the real axis
-  and the amplitude on `σ * crossingSign s₀ x` below it form one analytic function across the
-  interval between thresholds that contains `x`, wherever the K-matrix is analytic and `1 - i k K`
-  is invertible.
-* `meromorphicAt_sheetAmplitude_crossedSheet_apply`: the amplitude on those sheets is meromorphic
+* `analyticAt_sheetAmplitude_continuedSheet_apply`: the amplitude on the sheet `σ` above the real
+  axis and the amplitude on `σ * openChannelSign s₀ x` below it form one analytic function across
+  the interval between thresholds that contains `x`, wherever the K-matrix is analytic and
+  `1 - i k K` is invertible.
+* `meromorphicAt_sheetAmplitude_continuedSheet_apply`: the amplitude on those sheets is meromorphic
   off the real axis and across that interval wherever the K-matrix is, with no condition on
   `1 - i k K`.
-* `eventuallyEq_sheetAmplitude_mul_crossingSign_apply`: every analytic continuation of the amplitude
-  on the sheet `σ` along a path from the upper to the lower half-plane through that interval ends on
-  the sheet `σ * crossingSign s₀ x`, if the K-matrix is analytic and `1 - i k K` is invertible along
-  the path. Continuation reverses the momenta of the open channels.
-  `eventuallyEq_sheetAmplitude_crossedSheet_apply` is the statement for arbitrary endpoints.
+* `eventuallyEq_sheetAmplitude_mul_openChannelSign_apply`: every analytic continuation of the
+  amplitude on the sheet `σ` along a path from the upper to the lower half-plane through that
+  interval ends on the sheet `σ * openChannelSign s₀ x`, if the K-matrix is analytic and `1 - i k K`
+  is invertible along the path. Continuation reverses the momenta of the open channels.
+  `eventuallyEq_sheetAmplitude_continuedSheet_apply` is the statement for arbitrary endpoints.
 * `sheetAmplitude_conj` and `meromorphicOrderAt_sheetAmplitude_conj_apply`: for `K(s*) = K(s)ᴴ` the
   amplitude on each sheet satisfies `T(s*) = T(s)ᴴ`, so its poles off the cuts come in complex
   conjugate pairs on the same sheet.
@@ -254,36 +254,38 @@ theorem card_sheetLabel [Fintype n] [DecidableEq n] :
 
 /-- The sheet label with the sign `-1` in the channels open at the real point `x`, those with
 threshold below `x`, and `1` in the closed channels. -/
-noncomputable def crossingSign (s₀ : n → ℝ) (x : ℝ) : SheetLabel n :=
+noncomputable def openChannelSign (s₀ : n → ℝ) (x : ℝ) : SheetLabel n :=
   fun i ↦ if s₀ i < x then -1 else 1
 
-theorem crossingSign_apply (s₀ : n → ℝ) (x : ℝ) (i : n) :
-    crossingSign s₀ x i = if s₀ i < x then -1 else 1 :=
+theorem openChannelSign_apply (s₀ : n → ℝ) (x : ℝ) (i : n) :
+    openChannelSign s₀ x i = if s₀ i < x then -1 else 1 :=
   (rfl)
 
 /-- Below every threshold no momentum changes sign. -/
-theorem crossingSign_eq_one {s₀ : n → ℝ} {x : ℝ} (hx : ∀ i, x ≤ s₀ i) : crossingSign s₀ x = 1 :=
-  funext fun i ↦ by simp [crossingSign_apply, (hx i).not_gt]
+theorem openChannelSign_eq_one {s₀ : n → ℝ} {x : ℝ} (hx : ∀ i, x ≤ s₀ i) :
+    openChannelSign s₀ x = 1 :=
+  funext fun i ↦ by simp [openChannelSign_apply, (hx i).not_gt]
 
 /-- The sign flip on crossing the real axis at `x` is an involution, so that crossing twice through
 the same interval between thresholds returns to the same sheet
-(`eventuallyEq_sheetAmplitude_mul_crossingSign_apply` and
-`eventuallyEq_sheetAmplitude_mul_crossingSign_apply_of_im_neg`). -/
+(`eventuallyEq_sheetAmplitude_mul_openChannelSign_apply` and
+`eventuallyEq_sheetAmplitude_mul_openChannelSign_apply_of_im_neg`). -/
 @[simp]
-theorem crossingSign_mul_self (s₀ : n → ℝ) (x : ℝ) : crossingSign s₀ x * crossingSign s₀ x = 1 :=
+theorem openChannelSign_mul_self (s₀ : n → ℝ) (x : ℝ) :
+    openChannelSign s₀ x * openChannelSign s₀ x = 1 :=
   funext fun _ ↦ Int.units_mul_self _
 
 /-- The sheet reached at the point `s` on leaving the upper half-plane of the sheet `σ` through the
-real axis at `x`: it is `σ` for `0 ≤ Im s`, and `σ * crossingSign s₀ x` for `Im s < 0`. -/
-noncomputable def crossedSheet (s₀ : n → ℝ) (σ : SheetLabel n) (x : ℝ) (s : ℂ) : SheetLabel n :=
-  if 0 ≤ s.im then σ else σ * crossingSign s₀ x
+real axis at `x`: it is `σ` for `0 ≤ Im s`, and `σ * openChannelSign s₀ x` for `Im s < 0`. -/
+noncomputable def continuedSheet (s₀ : n → ℝ) (σ : SheetLabel n) (x : ℝ) (s : ℂ) : SheetLabel n :=
+  if 0 ≤ s.im then σ else σ * openChannelSign s₀ x
 
-theorem crossedSheet_of_im_nonneg (s₀ : n → ℝ) (σ : SheetLabel n) (x : ℝ) (hs : 0 ≤ s.im) :
-    crossedSheet s₀ σ x s = σ :=
+theorem continuedSheet_of_im_nonneg (s₀ : n → ℝ) (σ : SheetLabel n) (x : ℝ) (hs : 0 ≤ s.im) :
+    continuedSheet s₀ σ x s = σ :=
   ite_eq_left hs
 
-theorem crossedSheet_of_im_neg (s₀ : n → ℝ) (σ : SheetLabel n) (x : ℝ) (hs : s.im < 0) :
-    crossedSheet s₀ σ x s = σ * crossingSign s₀ x :=
+theorem continuedSheet_of_im_neg (s₀ : n → ℝ) (σ : SheetLabel n) (x : ℝ) (hs : s.im < 0) :
+    continuedSheet s₀ σ x s = σ * openChannelSign s₀ x :=
   ite_eq_right hs.not_ge
 
 /-! ### The amplitude on a sheet -/
@@ -431,12 +433,12 @@ theorem meromorphicAt_sheetAmplitude_apply (hs : ∀ i, (s₀ i : ℂ) - s ∈ s
 omit [DecidableEq n] [Fintype n] in
 /-- The momentum on the sheet reached through the real axis at `x`: in an open channel it is the
 principal root `√(s - s₀)`, which has no cut at `x`, and a closed channel keeps its momentum. -/
-private theorem crossedSheet_mul_channelMomentum (σ : SheetLabel n) (x : ℝ) (s : ℂ) (i : n) :
-    ((crossedSheet s₀ σ x s i : ℤ) : ℂ) * channelMomentum (s₀ i) s =
+private theorem continuedSheet_mul_channelMomentum (σ : SheetLabel n) (x : ℝ) (s : ℂ) (i : n) :
+    ((continuedSheet s₀ σ x s i : ℤ) : ℂ) * channelMomentum (s₀ i) s =
       ((σ i : ℤ) : ℂ) * if s₀ i < x then sqrt (s - s₀ i) else channelMomentum (s₀ i) s := by
   rcases le_or_gt 0 s.im with hs | hs
-  · rw [crossedSheet_of_im_nonneg s₀ σ x hs, channelMomentum_of_im_nonneg _ hs, ite_self]
-  · rw [crossedSheet_of_im_neg s₀ σ x hs, Pi.mul_apply, crossingSign_apply]
+  · rw [continuedSheet_of_im_nonneg s₀ σ x hs, channelMomentum_of_im_nonneg _ hs, ite_self]
+  · rw [continuedSheet_of_im_neg s₀ σ x hs, Pi.mul_apply, openChannelSign_apply]
     split_ifs <;> simp [channelMomentum_of_im_neg _ hs]
 
 omit [Fintype n] in
@@ -444,11 +446,11 @@ omit [Fintype n] in
 analytic off the real axis and across the interval between thresholds that contains `x`: in an
 open channel the momentum is the principal root `√(s - s₀)`, which has no cut at `x`, and a closed
 channel keeps its momentum. -/
-theorem analyticAt_sheetMomentumMatrix_crossedSheet_apply
+theorem analyticAt_sheetMomentumMatrix_continuedSheet_apply
     (hs : s.im ≠ 0 ∨ ∀ i, s₀ i ≠ s.re ∧ (s₀ i < x ↔ s₀ i < s.re))
     (σ : SheetLabel n) (i j : n) :
-    AnalyticAt ℂ (fun z ↦ sheetMomentumMatrix s₀ (crossedSheet s₀ σ x z) z i j) s := by
-  simp only [sheetMomentumMatrix_def, crossedSheet_mul_channelMomentum]
+    AnalyticAt ℂ (fun z ↦ sheetMomentumMatrix s₀ (continuedSheet s₀ σ x z) z i j) s := by
+  simp only [sheetMomentumMatrix_def, continuedSheet_mul_channelMomentum]
   refine AnalyticAt.matrix_diagonal_apply (fun k ↦ analyticAt_const.mul ?_) i j
   by_cases hk : s₀ k < x
   · simp only [hk, ite_true]
@@ -463,103 +465,105 @@ theorem analyticAt_sheetMomentumMatrix_crossedSheet_apply
     simpa using ((h k).1.lt_or_gt.resolve_left ((h k).2.not.1 hk))
 
 /-- **Continuation across the real axis.** The amplitude on the sheet `σ` in the closed upper
-half-plane, and on the sheet `σ * crossingSign s₀ x` in the open lower half-plane, is a single
+half-plane, and on the sheet `σ * openChannelSign s₀ x` in the open lower half-plane, is a single
 analytic function off the real axis and across the interval between thresholds that contains `x`,
 wherever the K-matrix is analytic and `1 - i k K` is invertible. -/
-theorem analyticAt_sheetAmplitude_crossedSheet_apply
+theorem analyticAt_sheetAmplitude_continuedSheet_apply
     (hs : s.im ≠ 0 ∨ ∀ i, s₀ i ≠ s.re ∧ (s₀ i < x ↔ s₀ i < s.re))
     (hK : ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) s)
-    (hdet : IsUnit (1 - I • (sheetMomentumMatrix s₀ (crossedSheet s₀ σ x s) s * K s)).det)
+    (hdet : IsUnit (1 - I • (sheetMomentumMatrix s₀ (continuedSheet s₀ σ x s) s * K s)).det)
     (i j : n) :
-    AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ K (crossedSheet s₀ σ x z) z i j) s :=
+    AnalyticAt ℂ (fun z ↦ sheetAmplitude s₀ K (continuedSheet s₀ σ x z) z i j) s :=
   analyticAt_kMatrixAmplitude_apply
-    (D := fun z ↦ sheetMomentumMatrix s₀ (crossedSheet s₀ σ x z) z)
-    (fun k l ↦ analyticAt_sheetMomentumMatrix_crossedSheet_apply hs σ k l) hK hdet i j
+    (D := fun z ↦ sheetMomentumMatrix s₀ (continuedSheet s₀ σ x z) z)
+    (fun k l ↦ analyticAt_sheetMomentumMatrix_continuedSheet_apply hs σ k l) hK hdet i j
 
 /-- The amplitude on the sheet `σ` in the closed upper half-plane, and on the sheet
-`σ * crossingSign s₀ x` in the open lower half-plane, is meromorphic off the real axis and across
+`σ * openChannelSign s₀ x` in the open lower half-plane, is meromorphic off the real axis and across
 the interval between thresholds that contains `x`, wherever the K-matrix is meromorphic. The
 matrix `1 - i k K` may be singular at `s`, as it is at a pole of the amplitude where the K-matrix
 is analytic. -/
-theorem meromorphicAt_sheetAmplitude_crossedSheet_apply
+theorem meromorphicAt_sheetAmplitude_continuedSheet_apply
     (hs : s.im ≠ 0 ∨ ∀ i, s₀ i ≠ s.re ∧ (s₀ i < x ↔ s₀ i < s.re))
     (hK : ∀ i j, MeromorphicAt (fun z ↦ K z i j) s) (i j : n) :
-    MeromorphicAt (fun z ↦ sheetAmplitude s₀ K (crossedSheet s₀ σ x z) z i j) s :=
+    MeromorphicAt (fun z ↦ sheetAmplitude s₀ K (continuedSheet s₀ σ x z) z i j) s :=
   meromorphicAt_kMatrixAmplitude_apply
-    (D := fun z ↦ sheetMomentumMatrix s₀ (crossedSheet s₀ σ x z) z)
-    (fun k l ↦ (analyticAt_sheetMomentumMatrix_crossedSheet_apply hs σ k l).meromorphicAt) hK i j
+    (D := fun z ↦ sheetMomentumMatrix s₀ (continuedSheet s₀ σ x z) z)
+    (fun k l ↦ (analyticAt_sheetMomentumMatrix_continuedSheet_apply hs σ k l).meromorphicAt) hK i j
 
 /-- **Continuation through an interval between thresholds.** Let `γ` be a path that meets the real
 axis only in the interval between thresholds that contains `x`. Every analytic continuation along
-`γ` that starts with the amplitude on the sheet `crossedSheet s₀ σ x` ends with it: it is the
-amplitude on `σ` in the upper half-plane and on `σ * crossingSign s₀ x` in the lower half-plane. The
-endpoints are arbitrary points of the path. The K-matrix is assumed analytic along `γ`, with
+`γ` that starts with the amplitude on the sheet `continuedSheet s₀ σ x` ends with it: it is the
+amplitude on `σ` in the upper half-plane and on `σ * openChannelSign s₀ x` in the lower half-plane.
+The endpoints are arbitrary points of the path. The K-matrix is assumed analytic along `γ`, with
 `1 - i k K` invertible there. -/
-theorem eventuallyEq_sheetAmplitude_crossedSheet_apply {X : Type*} [TopologicalSpace X] {t : Set X}
-    {γ : X → ℂ} {f : X → ℂ → ℂ} {i j : n} (hf : TauCeti.IsAnalyticContinuationAlong f γ t)
-    (ht : IsPreconnected t)
-    (hγ : ∀ u ∈ t, (γ u).im ≠ 0 ∨ ∀ i, s₀ i ≠ (γ u).re ∧ (s₀ i < x ↔ s₀ i < (γ u).re))
-    (hK : ∀ u ∈ t, ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) (γ u))
-    (hdet : ∀ u ∈ t, IsUnit
-      (1 - I • (sheetMomentumMatrix s₀ (crossedSheet s₀ σ x (γ u)) (γ u) * K (γ u))).det)
-    {a b : X} (ha : a ∈ t) (hb : b ∈ t)
-    (hfa : f a =ᶠ[𝓝 (γ a)] fun z ↦ sheetAmplitude s₀ K (crossedSheet s₀ σ x z) z i j) :
-    f b =ᶠ[𝓝 (γ b)] fun z ↦ sheetAmplitude s₀ K (crossedSheet s₀ σ x z) z i j :=
-  hf.eventuallyEq (TauCeti.IsAnalyticContinuationAlong.const hf.continuousOn fun u hu ↦
-    analyticAt_sheetAmplitude_crossedSheet_apply (hγ u hu) (hK u hu) (hdet u hu) i j) ht ha hb hfa
-
-omit [DecidableEq n] [Fintype n] in
-private theorem eventually_crossedSheet_eq_of_im_pos (σ : SheetLabel n) (x : ℝ) (hs : 0 < s.im) :
-    ∀ᶠ z in 𝓝 s, crossedSheet s₀ σ x z = σ := by
-  filter_upwards [continuous_im.continuousAt.eventually_const_lt hs] with z hz using
-    crossedSheet_of_im_nonneg s₀ σ x hz.le
-
-omit [DecidableEq n] [Fintype n] in
-private theorem eventually_crossedSheet_eq_of_im_neg (σ : SheetLabel n) (x : ℝ) (hs : s.im < 0) :
-    ∀ᶠ z in 𝓝 s, crossedSheet s₀ σ x z = σ * crossingSign s₀ x := by
-  filter_upwards [continuous_im.continuousAt.eventually_lt_const hs] with z hz using
-    crossedSheet_of_im_neg s₀ σ x hz
-
-/-- **The sheet adjacent to an interval between thresholds.** Let `γ` be a path that starts in the
-upper half-plane, ends in the lower half-plane and meets the real axis only in the interval between
-thresholds that contains `x`. Every analytic continuation along `γ` of the amplitude on the sheet
-`σ` ends with the amplitude on the sheet `σ * crossingSign s₀ x`: the momenta of the channels open
-at `x` have changed sign and those of the closed channels have not. The K-matrix is assumed analytic
-along `γ`, with `1 - i k K` invertible there. -/
-theorem eventuallyEq_sheetAmplitude_mul_crossingSign_apply {X : Type*} [TopologicalSpace X]
+theorem eventuallyEq_sheetAmplitude_continuedSheet_apply {X : Type*} [TopologicalSpace X]
     {t : Set X} {γ : X → ℂ} {f : X → ℂ → ℂ} {i j : n}
     (hf : TauCeti.IsAnalyticContinuationAlong f γ t) (ht : IsPreconnected t)
     (hγ : ∀ u ∈ t, (γ u).im ≠ 0 ∨ ∀ i, s₀ i ≠ (γ u).re ∧ (s₀ i < x ↔ s₀ i < (γ u).re))
     (hK : ∀ u ∈ t, ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) (γ u))
     (hdet : ∀ u ∈ t, IsUnit
-      (1 - I • (sheetMomentumMatrix s₀ (crossedSheet s₀ σ x (γ u)) (γ u) * K (γ u))).det)
+      (1 - I • (sheetMomentumMatrix s₀ (continuedSheet s₀ σ x (γ u)) (γ u) * K (γ u))).det)
+    {a b : X} (ha : a ∈ t) (hb : b ∈ t)
+    (hfa : f a =ᶠ[𝓝 (γ a)] fun z ↦ sheetAmplitude s₀ K (continuedSheet s₀ σ x z) z i j) :
+    f b =ᶠ[𝓝 (γ b)] fun z ↦ sheetAmplitude s₀ K (continuedSheet s₀ σ x z) z i j :=
+  hf.eventuallyEq (TauCeti.IsAnalyticContinuationAlong.const hf.continuousOn fun u hu ↦
+    analyticAt_sheetAmplitude_continuedSheet_apply (hγ u hu) (hK u hu) (hdet u hu) i j) ht ha hb hfa
+
+omit [DecidableEq n] [Fintype n] in
+private theorem eventually_continuedSheet_eq_of_im_pos (σ : SheetLabel n) (x : ℝ) (hs : 0 < s.im) :
+    ∀ᶠ z in 𝓝 s, continuedSheet s₀ σ x z = σ := by
+  filter_upwards [continuous_im.continuousAt.eventually_const_lt hs] with z hz using
+    continuedSheet_of_im_nonneg s₀ σ x hz.le
+
+omit [DecidableEq n] [Fintype n] in
+private theorem eventually_continuedSheet_eq_of_im_neg (σ : SheetLabel n) (x : ℝ) (hs : s.im < 0) :
+    ∀ᶠ z in 𝓝 s, continuedSheet s₀ σ x z = σ * openChannelSign s₀ x := by
+  filter_upwards [continuous_im.continuousAt.eventually_lt_const hs] with z hz using
+    continuedSheet_of_im_neg s₀ σ x hz
+
+/-- **The sheet adjacent to an interval between thresholds.** Let `γ` be a path that starts in the
+upper half-plane, ends in the lower half-plane and meets the real axis only in the interval between
+thresholds that contains `x`. Every analytic continuation along `γ` of the amplitude on the sheet
+`σ` ends with the amplitude on the sheet `σ * openChannelSign s₀ x`: the momenta of the channels
+open at `x` have changed sign and those of the closed channels have not. The K-matrix is assumed
+analytic along `γ`, with `1 - i k K` invertible there. -/
+theorem eventuallyEq_sheetAmplitude_mul_openChannelSign_apply {X : Type*} [TopologicalSpace X]
+    {t : Set X} {γ : X → ℂ} {f : X → ℂ → ℂ} {i j : n}
+    (hf : TauCeti.IsAnalyticContinuationAlong f γ t) (ht : IsPreconnected t)
+    (hγ : ∀ u ∈ t, (γ u).im ≠ 0 ∨ ∀ i, s₀ i ≠ (γ u).re ∧ (s₀ i < x ↔ s₀ i < (γ u).re))
+    (hK : ∀ u ∈ t, ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) (γ u))
+    (hdet : ∀ u ∈ t, IsUnit
+      (1 - I • (sheetMomentumMatrix s₀ (continuedSheet s₀ σ x (γ u)) (γ u) * K (γ u))).det)
     {a b : X} (ha : a ∈ t) (hb : b ∈ t) (hγa : 0 < (γ a).im) (hγb : (γ b).im < 0)
     (hfa : f a =ᶠ[𝓝 (γ a)] fun z ↦ sheetAmplitude s₀ K σ z i j) :
-    f b =ᶠ[𝓝 (γ b)] fun z ↦ sheetAmplitude s₀ K (σ * crossingSign s₀ x) z i j := by
-  refine (eventuallyEq_sheetAmplitude_crossedSheet_apply (i := i) (j := j) hf ht hγ hK hdet
+    f b =ᶠ[𝓝 (γ b)] fun z ↦ sheetAmplitude s₀ K (σ * openChannelSign s₀ x) z i j := by
+  refine (eventuallyEq_sheetAmplitude_continuedSheet_apply (i := i) (j := j) hf ht hγ hK hdet
     ha hb (hfa.trans ?_)).trans ?_
-  · filter_upwards [eventually_crossedSheet_eq_of_im_pos σ x hγa] with z hz using by rw [hz]
-  · filter_upwards [eventually_crossedSheet_eq_of_im_neg σ x hγb] with z hz using by rw [hz]
+  · filter_upwards [eventually_continuedSheet_eq_of_im_pos σ x hγa] with z hz using by rw [hz]
+  · filter_upwards [eventually_continuedSheet_eq_of_im_neg σ x hγb] with z hz using by rw [hz]
 
 /-- The sheet adjacent to an interval between thresholds, for a path from the lower to the upper
 half-plane. Continuation of the amplitude on the sheet `σ` ends on the sheet
-`σ * crossingSign s₀ x`, as in the opposite direction
-(`eventuallyEq_sheetAmplitude_mul_crossingSign_apply`). -/
-theorem eventuallyEq_sheetAmplitude_mul_crossingSign_apply_of_im_neg {X : Type*}
+`σ * openChannelSign s₀ x`, as in the opposite direction
+(`eventuallyEq_sheetAmplitude_mul_openChannelSign_apply`). -/
+theorem eventuallyEq_sheetAmplitude_mul_openChannelSign_apply_of_im_neg {X : Type*}
     [TopologicalSpace X] {t : Set X} {γ : X → ℂ} {f : X → ℂ → ℂ} {i j : n}
     (hf : TauCeti.IsAnalyticContinuationAlong f γ t) (ht : IsPreconnected t)
     (hγ : ∀ u ∈ t, (γ u).im ≠ 0 ∨ ∀ i, s₀ i ≠ (γ u).re ∧ (s₀ i < x ↔ s₀ i < (γ u).re))
     (hK : ∀ u ∈ t, ∀ i j, AnalyticAt ℂ (fun z ↦ K z i j) (γ u))
     (hdet : ∀ u ∈ t, IsUnit (1 - I • (sheetMomentumMatrix s₀
-      (crossedSheet s₀ (σ * crossingSign s₀ x) x (γ u)) (γ u) * K (γ u))).det)
+      (continuedSheet s₀ (σ * openChannelSign s₀ x) x (γ u)) (γ u) * K (γ u))).det)
     {a b : X} (ha : a ∈ t) (hb : b ∈ t) (hγa : (γ a).im < 0) (hγb : 0 < (γ b).im)
     (hfa : f a =ᶠ[𝓝 (γ a)] fun z ↦ sheetAmplitude s₀ K σ z i j) :
-    f b =ᶠ[𝓝 (γ b)] fun z ↦ sheetAmplitude s₀ K (σ * crossingSign s₀ x) z i j := by
-  refine (eventuallyEq_sheetAmplitude_crossedSheet_apply (i := i) (j := j) hf ht hγ hK hdet
+    f b =ᶠ[𝓝 (γ b)] fun z ↦ sheetAmplitude s₀ K (σ * openChannelSign s₀ x) z i j := by
+  refine (eventuallyEq_sheetAmplitude_continuedSheet_apply (i := i) (j := j) hf ht hγ hK hdet
     ha hb (hfa.trans ?_)).trans ?_
-  · filter_upwards [eventually_crossedSheet_eq_of_im_neg (σ * crossingSign s₀ x) x hγa] with z hz
-    rw [hz, mul_assoc, crossingSign_mul_self, mul_one]
-  · filter_upwards [eventually_crossedSheet_eq_of_im_pos (σ * crossingSign s₀ x) x hγb] with z hz
+  · filter_upwards [eventually_continuedSheet_eq_of_im_neg (σ * openChannelSign s₀ x) x hγa]
+      with z hz
+    rw [hz, mul_assoc, openChannelSign_mul_self, mul_one]
+  · filter_upwards [eventually_continuedSheet_eq_of_im_pos (σ * openChannelSign s₀ x) x hγb]
+      with z hz
     rw [hz]
 
 /-! ### Complex conjugation, and the poles on each sheet -/
