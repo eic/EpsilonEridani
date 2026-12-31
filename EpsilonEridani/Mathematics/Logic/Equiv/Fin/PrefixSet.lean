@@ -30,11 +30,6 @@ prefix through index `j`. -/
 def prefixSet (σ : Fin n ≃ S) (j : Fin n) : Set β :=
   Subtype.val '' (σ '' Iic j)
 
-/-- A prefix is the image of the corresponding closed initial interval in the ambient type. -/
-theorem prefixSet_def (σ : Fin n ≃ S) (j : Fin n) :
-    prefixSet σ j = (fun i => (σ i : β)) '' Iic j := by
-  exact Set.image_image Subtype.val σ (Iic j)
-
 /-- An ambient element belongs to a prefix if it belongs to the enumerated set and its index
 lies in the prefix. -/
 theorem mem_prefixSet_iff (σ : Fin n ≃ S) {e : β} {j : Fin n} :
@@ -58,13 +53,12 @@ theorem prefixSet_mono (σ : Fin n ≃ S) : Monotone (prefixSet σ) :=
 @[simp]
 theorem prefixSet_subset_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
     prefixSet σ i ⊆ prefixSet σ j ↔ i ≤ j := by
-  refine ⟨fun h => (apply_mem_prefixSet_iff σ i j).mp ?_, fun h => prefixSet_mono σ h⟩
-  exact h ((apply_mem_prefixSet_iff σ i i).mpr le_rfl)
+  rw [prefixSet, prefixSet, Set.image_subset_image_iff Subtype.val_injective, σ.image_subset,
+    Set.Iic_subset_Iic]
 
 @[simp]
 theorem prefixSet_last {k : ℕ} (σ : Fin (k + 1) ≃ S) : prefixSet σ (Fin.last k) = S := by
-  ext e
-  rw [mem_prefixSet_iff]
-  exact ⟨fun ⟨he, _⟩ => he, fun he => ⟨he, Fin.le_last _⟩⟩
+  rw [prefixSet, ← Fin.top_eq_last, Set.Iic_top, Set.image_univ_of_surjective σ.surjective,
+    Subtype.coe_image_univ]
 
 end EpsilonEridani

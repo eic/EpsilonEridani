@@ -7,10 +7,10 @@ module
 
 public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanzik.Duality
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
+public import EpsilonEridani.Mathematics.Data.Set.Card
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Division
-import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Factorisation of the first Symanzik polynomial under rescaling of a subgraph
@@ -305,14 +305,9 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     simp only [eval₂_monomial, Finsupp.prod_pow, Finsupp.coe_equivFunOnFinite_symm]
   have hvalue (T : Set β) :
       eval scale (∏ e ∈ edges T, X e) = eval₂ f t (monomial (degree T) (original T)) := by
-    have hcount : (∏ e ∈ edges T, ∏ j ∈ univ with e ∈ F j, t j) =
-        ∏ j, t j ^ ((edges T : Set β) ∩ F j).ncard := by
-      simpa only [← Set.ncard_coe_finset, Finset.coe_filter, Set.inter_def, Finset.mem_coe] using
-        Finset.prod_prod_filter_eq_prod_pow_card (edges T) univ t (fun j e => e ∈ F j)
     have hedges : (edges T : Set β) = E(G) \ T := Set.Finite.coe_toFinset _
-    rw [hedges] at hcount
-    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, rescalingFactor_def, hcount,
-      degree, heval, original]
+    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, prod_rescalingFactor,
+      card_filter_mem_eq_ncard_inter, hedges, degree, heval, original]
   have horiginal (T : Set β) : (∏ᶠ e ∈ E(G) \ T, x e) = original T :=
     finprod_mem_eq_finite_toFinset_prod _ (E(G) \ T).toFinite
   calc
