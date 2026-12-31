@@ -24,8 +24,8 @@ radial and offset-line errors when approximating a step by a sigmoid.
   `(a + 1/b)² exp (-2 a b) ≤ 1 / b²`.
 * `sq_mul_exp_neg_abs_sub_div_le` absorbs the quadratic radial weight by halving the exponential
   decay rate away from the step.
-* `exp_neg_abs_sqrt_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs` bounds radial exponential decay
-  along an offset line by the sum of a Gaussian and a two-sided exponential.
+* `exp_neg_abs_sqrt_sq_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs` bounds radial exponential
+  decay along an offset line by the sum of a Gaussian and a two-sided exponential.
 -/
 
 public section
@@ -94,7 +94,7 @@ lemma sq_mul_exp_neg_abs_sub_div_le {R a r : ℝ} (ha : 0 < a) :
 /-- For `R > 0`, `a > 0`, and `z ≥ 0`, exponential decay in the radial distance to the circle
 is bounded by the sum of a Gaussian and a two-sided exponential, both centered at `√(R² - b²)`.
 The center is the nonnegative chord coordinate when `|b| ≤ R` and is zero otherwise. -/
-lemma exp_neg_abs_sqrt_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs
+lemma exp_neg_abs_sqrt_sq_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs
     {R b z a : ℝ} (hR : 0 < R) (ha : 0 < a) (hz : 0 ≤ z) :
     exp (-(|√(z ^ 2 + b ^ 2) - R| / a)) ≤
       exp (-(4 * R * a)⁻¹ * (z - √(R ^ 2 - b ^ 2)) ^ 2) +

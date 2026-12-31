@@ -79,6 +79,6 @@ lemma abs_sigmoid_sub_indicator_sqrt_sq_add_sq_le {R a b z : ℝ}
       exp (-(4 * R * a)⁻¹ * (z - √(R ^ 2 - b ^ 2)) ^ 2) +
       exp (-((2 * a)⁻¹ * |z - √(R ^ 2 - b ^ 2)|)) :=
   (abs_sigmoid_sub_indicator_le _ _ _).trans
-    (exp_neg_abs_sqrt_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs hR ha hz)
+    (exp_neg_abs_sqrt_sq_add_sq_sub_le_exp_neg_sq_add_exp_neg_abs hR ha hz)
 
 end EpsilonEridani
