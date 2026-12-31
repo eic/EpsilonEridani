@@ -9,6 +9,8 @@ public import EpsilonEridani.Particles.Parton.Diffractive.Correlator
 public import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 import EpsilonEridani.Mathematics.MeasureTheory.WithDensity
 import EpsilonEridani.Mathematics.Probability.Kernel.ProductDensity
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Weighted
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -47,6 +49,8 @@ These are squared-matrix-element densities at a fixed flavour and scale in the p
 Their conditional-probability interpretation uses positivity in that scheme. The marginal
 formula uses Tau Ceti's `Measure.fst_withDensity_prod`. Tau Ceti previously formalized the finite
 product-density formula in `Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod`.
+The density-version and integrability lemmas use Tau Ceti's `Measure.ae_ae_snd_of_ae_prod` and
+`TauCeti.MeasureTheory.integrable_of_eq_withDensity`.
 The kernel is constructed using Tau Ceti's `Measure.weighted` and
 `Measure.measurable_weighted_const`.
 
@@ -130,19 +134,13 @@ theorem integral_conditionalBetaDensity_eq_one {q : ℝ × ℝ}
   simp_rw [conditionalBetaDensity_def]
   rw [integral_div, ← targetSurvivalDensity_def, div_self hq.ne']
 
-private theorem ae_ae_eq_diffractiveDensity_slice {g : ℝ × ℝ × ℝ → ℝ}
-    (hg : diffractiveDensity n a T =ᵐ[volume] g) :
-    ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), ∀ᵐ β ∂(volume : Measure ℝ),
-      diffractiveDensity n a T (β, q) = g (β, q) := by
-  rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hg
-  exact Measure.ae_ae_of_ae_prod (Measure.measurePreserving_swap.quasiMeasurePreserving.ae hg)
-
 /-- A Lebesgue-almost-everywhere version of the joint density gives the same target-survival
 integral for almost every conditioning pair. -/
 theorem targetSurvivalDensity_ae_eq_integral {g : ℝ × ℝ × ℝ → ℝ}
     (hg : diffractiveDensity n a T =ᵐ[volume] g) :
-    targetSurvivalDensity n a T =ᵐ[volume] fun q => ∫ β : ℝ, g (β, q) :=
-  (ae_ae_eq_diffractiveDensity_slice n a T hg).mono fun _ hq => integral_congr_ae hq
+    targetSurvivalDensity n a T =ᵐ[volume] fun q => ∫ β : ℝ, g (β, q) := by
+  rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hg
+  exact (Measure.ae_ae_snd_of_ae_prod _ _ hg).mono fun _ hq => integral_congr_ae hq
 
 /-- A Lebesgue-almost-everywhere version of the joint density gives the same quotient
 β-almost everywhere for almost every conditioning pair. -/
@@ -150,10 +148,11 @@ theorem conditionalBetaDensity_ae_ae_eq_div_integral {g : ℝ × ℝ × ℝ → 
     (hg : diffractiveDensity n a T =ᵐ[volume] g) :
     ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), conditionalBetaDensity n a T q =ᵐ[volume]
       fun β : ℝ => g (β, q) / ∫ b : ℝ, g (b, q) := by
-  filter_upwards [ae_ae_eq_diffractiveDensity_slice n a T hg,
-    targetSurvivalDensity_ae_eq_integral n a T hg] with q hq hInt
+  have hInt := targetSurvivalDensity_ae_eq_integral n a T hg
+  rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hg
+  filter_upwards [Measure.ae_ae_snd_of_ae_prod _ _ hg, hInt] with q hq hqInt
   filter_upwards [hq] with β hβ
-  rw [conditionalBetaDensity_def, hInt, hβ]
+  rw [conditionalBetaDensity_def, hqInt, hβ]
 
 local notation "D" => fun r : (ℝ × ℝ) × ℝ => ENNReal.ofReal (diffractiveDensity n a T r.swap)
 local notation "Z" => fun q : ℝ × ℝ =>
@@ -253,30 +252,27 @@ theorem integrable_conditionalBetaDensity (q : ℝ × ℝ) :
     Integrable (conditionalBetaDensity n a T q) := by
   have hmeas : Measurable (conditionalBetaDensity n a T q) :=
     (measurable_uncurry_conditionalBetaDensity n a T).comp measurable_prodMk_left
-  refine (lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
-    (.of_forall (conditionalBetaDensity_nonneg n a T q))).1 ?_
-  apply isFiniteMeasure_withDensity_iff.mp
-  rw [← conditionalBetaKernel_apply]
-  infer_instance
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
+    (conditionalBetaKernel_apply n a T q) hmeas.aemeasurable
+    (.of_forall (conditionalBetaDensity_nonneg n a T q))
 
 section Spectrum
 
 local notation "ρ" => Measure.restrict (diffractiveSpectrum n a T) diffractiveRegion
 
-private theorem map_swap_eq_withDensity_diffractiveDensity :
-    ((volume : Measure (ℝ × ℝ × ℝ)).withDensity
-      (fun r => ENNReal.ofReal (diffractiveDensity n a T r))).map Prod.swap =
-      ((volume : Measure (ℝ × ℝ)).prod (volume : Measure ℝ)).withDensity D := by
+private theorem map_swap_volume_withDensity (w : ℝ × ℝ × ℝ → ℝ≥0∞) :
+    ((volume : Measure (ℝ × ℝ × ℝ)).withDensity w).map Prod.swap =
+      ((volume : Measure (ℝ × ℝ)).prod (volume : Measure ℝ)).withDensity
+        (fun r => w r.swap) := by
   rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)]
   simpa only [← MeasurableEquiv.coe_toEquiv_symm, MeasurableEquiv.prodComm,
     MeasurableEquiv.coe_mk, Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap] using
-    MeasurableEquiv.prodComm.map_withDensity ((volume : Measure ℝ).prod volume)
-      (fun r => ENNReal.ofReal (diffractiveDensity n a T r))
+    MeasurableEquiv.prodComm.map_withDensity ((volume : Measure ℝ).prod volume) w
 
 private theorem snd_withDensity_diffractiveDensity :
     (volume.withDensity fun r => ENNReal.ofReal (diffractiveDensity n a T r)).snd =
       volume.withDensity Z := by
-  rw [← Measure.fst_map_swap, map_swap_eq_withDensity_diffractiveDensity n a T]
+  rw [← Measure.fst_map_swap, map_swap_volume_withDensity]
   exact Measure.fst_withDensity_prod (measurable_swapped_density n a T).aemeasurable
 
 /-- The (ξ, t) marginal of the σ-finite, absolutely continuous physical-region spectrum has
@@ -294,7 +290,7 @@ theorem snd_restrict_diffractiveSpectrum_of_ae_integrable [SigmaFinite ρ]
       Integrable (fun β => diffractiveDensity n a T (β, q))) :
     (ρ).snd = volume.withDensity fun q => ENNReal.ofReal (targetSurvivalDensity n a T q) := by
   rw [← Measure.fst_map_swap, ← withDensity_diffractiveDensity n a T hac,
-    map_swap_eq_withDensity_diffractiveDensity n a T]
+    map_swap_volume_withDensity]
   exact fst_withDensity_prod_ofReal
     ((measurable_diffractiveDensity n a T).comp measurable_swap).aemeasurable
     (.of_forall fun r => diffractiveDensity_nonneg n a T r.swap) hSlice
@@ -346,8 +342,7 @@ theorem compProd_conditionalBetaKernel_eq_map_swap [SigmaFinite ρ] (hac : ρ �
       compProd_eq_withDensity_prod (measurable_swapped_density n a T).aemeasurable
         (.of_forall (conditionalBetaKernel_eq_withDensity_div n a T)) hfin
     _ = _ := by
-      rw [← map_swap_eq_withDensity_diffractiveDensity n a T,
-        withDensity_diffractiveDensity n a T hac]
+      rw [← withDensity_diffractiveDensity n a T hac, map_swap_volume_withDensity]
 
 /-- For a σ-finite, absolutely continuous restricted spectrum, the quotient kernel is a
 probability law marginal-almost everywhere exactly when the β-slices are integrable
@@ -379,8 +374,7 @@ theorem sigmaFiniteCondKernel_ae_eq_withDensity_conditionalBetaDensity
     (inferInstanceAs (SigmaFinite (ρ).snd))
   have hP : (ρ).map Prod.swap =
       ((volume : Measure (ℝ × ℝ)).prod (volume : Measure ℝ)).withDensity D := by
-    rw [← map_swap_eq_withDensity_diffractiveDensity n a T,
-      withDensity_diffractiveDensity n a T hac]
+    rw [← withDensity_diffractiveDensity n a T hac, map_swap_volume_withDensity]
   have heq := sigmaFiniteCondKernel_ae_eq_withDensity_of_eq_withDensity_prod hP
     (measurable_swapped_density n a T).aemeasurable
   have hae : ae (ρ).snd ≤ ae ((ρ).map Prod.swap).fst := by rw [Measure.fst_map_swap]
@@ -474,13 +468,11 @@ theorem withDensity_diffractiveProbabilityDensity (hac : ρ ≪ volume) :
 /-- The normalized joint density is integrable for an absolutely continuous
 restricted spectrum. -/
 theorem integrable_diffractiveProbabilityDensity (hac : ρ ≪ volume) :
-    Integrable (diffractiveProbabilityDensity n a T) := by
-  refine (lintegral_ofReal_ne_top_iff_integrable
-    (measurable_diffractiveProbabilityDensity n a T).aestronglyMeasurable
-    (.of_forall (diffractiveProbabilityDensity_nonneg n a T))).1 ?_
-  apply isFiniteMeasure_withDensity_iff.mp
-  rw [withDensity_diffractiveProbabilityDensity n a T hac]
-  infer_instance
+    Integrable (diffractiveProbabilityDensity n a T) :=
+  TauCeti.MeasureTheory.integrable_of_eq_withDensity
+    (withDensity_diffractiveProbabilityDensity n a T hac).symm
+    (measurable_diffractiveProbabilityDensity n a T).aemeasurable
+    (.of_forall (diffractiveProbabilityDensity_nonneg n a T))
 
 /-- For an absolutely continuous restricted spectrum, the normalized target-survival density
 represents the marginal of the scaled spectrum. -/
@@ -490,12 +482,7 @@ theorem withDensity_targetSurvivalProbabilityDensity (hac : ρ ≪ volume) :
   have hInt := integrable_diffractiveProbabilityDensity n a T hac
   rw [Measure.volume_eq_prod ℝ (ℝ × ℝ)] at hInt
   rw [← withDensity_diffractiveProbabilityDensity n a T hac, ← Measure.fst_map_swap,
-    Measure.volume_eq_prod ℝ (ℝ × ℝ)]
-  have hmap := MeasurableEquiv.prodComm.map_withDensity ((volume : Measure ℝ).prod volume)
-    (fun r => ENNReal.ofReal (diffractiveProbabilityDensity n a T r))
-  simp only [← MeasurableEquiv.coe_toEquiv_symm, MeasurableEquiv.prodComm,
-    MeasurableEquiv.coe_mk, Equiv.prodComm_symm, Equiv.coe_prodComm, Measure.prod_swap] at hmap
-  rw [hmap]
+    map_swap_volume_withDensity]
   have hfst := fst_withDensity_prod_ofReal
     ((measurable_diffractiveProbabilityDensity n a T).comp measurable_swap).aemeasurable
     (.of_forall fun r => diffractiveProbabilityDensity_nonneg n a T r.swap) hInt.prod_left_ae
@@ -505,13 +492,11 @@ theorem withDensity_targetSurvivalProbabilityDensity (hac : ρ ≪ volume) :
 /-- The normalized target-survival density is integrable for an absolutely continuous
 restricted spectrum. -/
 theorem integrable_targetSurvivalProbabilityDensity (hac : ρ ≪ volume) :
-    Integrable (targetSurvivalProbabilityDensity n a T) := by
-  refine (lintegral_ofReal_ne_top_iff_integrable
-    (measurable_targetSurvivalProbabilityDensity n a T).aestronglyMeasurable
-    (.of_forall (targetSurvivalProbabilityDensity_nonneg n a T))).1 ?_
-  apply isFiniteMeasure_withDensity_iff.mp
-  rw [withDensity_targetSurvivalProbabilityDensity n a T hac]
-  infer_instance
+    Integrable (targetSurvivalProbabilityDensity n a T) :=
+  TauCeti.MeasureTheory.integrable_of_eq_withDensity
+    (withDensity_targetSurvivalProbabilityDensity n a T hac).symm
+    (measurable_targetSurvivalProbabilityDensity n a T).aemeasurable
+    (.of_forall (targetSurvivalProbabilityDensity_nonneg n a T))
 
 /-- Joint probability normalization for an absolutely continuous restricted spectrum of
 finite, nonzero mass. -/
